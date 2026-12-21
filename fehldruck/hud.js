@@ -1,12 +1,13 @@
 import {book,mastered} from './bilanz.js'
 import {displayPoint,rounds,compatible,receipt} from './beute.js'
 import {desks,optionsAt,offered} from './story.js'
-import {gauges} from './pruefpult.js'
 import {noiseCue,floorGain} from './soundscape.js'
 import {fittings,darkAt} from './revier.js'
 import {editions} from './extras.js'
-import {pending} from './assignments.js'
-import {documents,found} from './spuren.js'
+import {deployed} from './dienst.js'
+import {FOKUS,focusLeft,focusAllowed,focusReady,focusGain} from './fokus.js'
+import {pending,assignmentPoint} from './assignments.js'
+import {documents} from './spuren.js'
 import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
 import {point,eyes,dist,angle,face,clear,clamp} from './space.js'
@@ -26,6 +27,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  let slips=[],paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,words=[],pageAt=-1,shotAt=-1
  function reset(){slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;words=[];pageAt=shotAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
+  const now=s.uiTime??s.t
   if(e.type==='unlock'){
    slips=[];ammoUntil=s.t+5.5;$('salvage').textContent='★   '+e.text
   }
@@ -35,16 +37,16 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    slips=receipt(slips,s.t,e.id,e.amount,name)
    $('salvage').textContent=slips.map(q=>'+'+q.amount+'  ·  '+q.name).join('\n')
   }
-  if(e.type==='watch'&&['elite','phase'].includes(e.action)&&s.t>=hintAt){
-   hintAt=s.t+2.1;$('hint').textContent=(e.name||'Werksschutz')+(e.action==='phase'?' · Geht in die Flanke':' · Schwere Weste')
+  if(e.type==='watch'&&['elite','phase'].includes(e.action)&&now>=hintAt){
+   hintAt=now+2.1;$('hint').textContent=(e.name||'Werksschutz')+(e.action==='phase'?' · Geht in die Flanke':' · Schwere Weste')
   }
   if(e.type==='speechEnd'){
    dialog=[];until=0;$('bubble').hidden=true;audio.endSpeech?.()
   }
   if(e.type==='say'&&e.key==='boss')hintAt=0
-  if(e.type==='hint'){hintAt=s.t+(e.duration??2.42);$('hint').textContent=e.text}
+  if(e.type==='hint'){hintAt=now+(e.duration??2.42);$('hint').textContent=e.text}
   if(e.type==='word'&&words.length<6)words.push({...e,born:s.t})
-  if(e.type==='chapter'){hintAt=s.t+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
+  if(e.type==='chapter'){hintAt=now+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
   if(e.type==='say'){
    if(e.ambient&&((s.uiTime??s.t)<until||dialog.length||audio.speaking?.()))return
    if(e.interrupt||['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key?.endsWith('Final')){dialog=[];until=0}
@@ -70,7 +72,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const pos=actor?{x:actor.x,y:actor.y+1.54,z:actor.z}:turn.pos
   const face=images[name.toLowerCase()]
   img.hidden=!face;if(face)img.src=face.src
-  b.querySelector('b').textContent=name;b.querySelector('span').textContent=text;b.hidden=false
+  const bearing=actor?angle(Math.atan2(actor.x-s.p.x,s.p.z-actor.z)-s.p.yaw):0
+  const direction=!actor?'':Math.abs(bearing)>2.44?'↓ Hinten · ':bearing<-.52?'◀ Links · ':bearing>.52?'Rechts ▶ · ':'↑ Vorne · '
+  b.querySelector('b').textContent=direction+name;b.querySelector('span').textContent=text;b.hidden=false
   until=(s.uiTime??s.t)+Math.max(1.4,text.length*.043,name?audio.voice(name,pos,text)+.18:2.1)
  }
  function interview(s){
@@ -95,30 +99,22 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('decision').hidden=!s.conversation
   document.querySelector('.puzzleLine').hidden=!!s.conversation
   if(s.conversation){
-   $('negative').hidden=$('compareBook').hidden=true
+   $('negative').hidden=true
    $('puzzle').classList.remove('lifting')
    interview(s);return
   }
-  const compare=s.lockTarget==='compare'
-  $('compareBook').hidden=!compare;$('negative').hidden=compare
+  $('negative').hidden=false
   document.querySelector('.puzzleLine span').textContent=table?'Maske nach rechts ziehen · D / →':'Bis zur roten Marke drehen · D / →'
   $('cancel').textContent=table&&s.flags.proof?'Zurück':'Abbrechen'
   $('hold').hidden=table&&!!s.flags.proof
   $('puzzle').classList.toggle('lifting',s.mode==='crane')
-  if(compare){
-   $('hold').hidden=true
-   for(const b of $('compareBook').querySelectorAll('button'))b.classList.toggle('selected',Number(b.dataset.entry)===s.entry)
-   $('bookNote').textContent=s.mistake==null?'Vergleiche Zeile für Zeile. Markiere das betroffene Konto.':'Gleiche Beträge. Prüfe die nächste Buchung.'
-   document.querySelector('.puzzleLine span').textContent='Zeile antippen · 1–3 oder ↑ ↓ und F'
-  }else if(s.lockTarget==='pressure'){
-   gauges(g,s);document.querySelector('.puzzleLine span').textContent='Im grünen Bereich loslassen · A / D oder ziehen'
-  }else if(s.mode==='crane'){
-   document.querySelector('.puzzleLine span').textContent='HUB '+(s.hoist*9).toFixed(1)+' / 9 m · A / D'
+  if(s.mode==='crane'){
+   document.querySelector('.puzzleLine span').textContent=(s.hoist<.24?'ANHEBEN ':s.hoist>.76?'ABSENKEN ':'SCHWENKEN ')+Math.round(s.hoist*100)+' % · A / D'
    $('puzzle').style.setProperty('--hoist',s.hoist*100+'%')
   }else if(s.reading){
    $('cancel').textContent='Zurück';$('hold').hidden=true
    document.querySelector('.puzzleLine span').textContent=s.reading==='archiv'?
-    'Korrektor auf Band · «'+lines.tape[0][1]+'»':found(s)+' / 3 Indizien   ·   F / Esc'
+    'Korrektor auf Band · «'+lines.tape[0][1]+'»':'F / Esc · Schliessen'
    g.drawImage(papers[s.reading],0,0)
   }else if(table){
    if(s.flags.proof)document.querySelector('.puzzleLine span').textContent='Originalbeleg · F / Esc schliesst die Ansicht'
@@ -127,18 +123,6 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    g.fillStyle=red;g.fillRect(x-5,0,8,640)
    g.fillStyle=white;g.font='39px Block';g.fillText('RAND  09     →',x+21,330)
    g.font='24px monospace';g.fillText('MORGENROT    /    NEG. 09',x+21,600)
-  }else if(s.lockTarget==='print'){
-   document.querySelector('.puzzleLine span').textContent='Kurbeln und Fahrbefehl ausgeben · D / →'
-   g.fillStyle=ink;g.fillRect(0,0,1200,640)
-   g.fillStyle=mint;g.font='35px Block';g.fillText('DEPOT WEST    /    HANDVORSCHUB',68,72)
-   g.save();g.beginPath();g.rect(50,102,1100,460);g.clip()
-   const x=162,y=508-s.dial*372
-   g.fillStyle=white;g.fillRect(x,y,872,425)
-   g.fillStyle=ink;g.font='49px Block';g.fillText('09      DIENSTFAHRT',x+44,y+73)
-   g.fillRect(x+42,y+92,775,6);g.font='28px monospace'
-   const rows=['LINIE 9     05:14','HAUPTGLEIS   →   ABSTELLGLEIS','SPERRSIGNAL   /   GESETZT','FREIGABE   09 – W']
-   rows.forEach((line,n)=>{g.fillStyle=n===2?red:ink;g.fillText(line,x+42,y+161+n*61)})
-   g.restore();g.fillStyle=red;g.fillRect(55,593,1090*s.dial,14)
   }else{
    g.fillStyle=ink;g.fillRect(0,0,1200,640);g.save();g.translate(600,331)
    for(let i=0;i<60;i++){g.fillStyle=i===16?red:white;g.fillRect(-4,-235,8,i%5?16:38);g.rotate(Math.PI/30)}
@@ -147,7 +131,30 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    g.fillStyle=red;g.font='38px Block';g.fillText('◀  OFFEN',850,377)
   }
  }
+ const reserve=$('reserve'),timeKey=$('timeKey'),dots=$('screenDots')
+ function gauge(s,opt,mobile){
+  const show=opt.bulletTime!==false&&focusAllowed(s)&&s.mode==='play'
+  const left=focusLeft(s),running=show&&left>0
+  reserve.hidden=!show;timeKey.hidden=!show||!mobile
+  dots.hidden=!running||opt.motion
+  if(!show)return
+  const gain=focusGain(s)
+  const ready=focusReady(s)&&$('weaponWheel').hidden
+  const remaining=left.toFixed(1).replace('.',',')+' s'
+  label(reserve.firstElementChild,running?remaining:mobile?'Fokus':'Z · Fokus')
+  label(reserve.lastElementChild,gain?'+'+gain:'')
+  label(timeKey.firstElementChild,running?remaining:'Fokus')
+  timeKey.setAttribute('aria-pressed',String(running))
+  for(const el of [reserve,timeKey]){
+   el.classList.toggle('activeTime',running)
+   el.classList.toggle('lockedTime',!ready)
+   if(el.dataset.energy===String(s.energy))continue
+   el.dataset.energy=String(s.energy)
+   el.querySelectorAll('i').forEach((part,j)=>part.style.setProperty('--fill',clamp(s.energy/FOKUS.cost-j)*100+'%'))
+  }
+ }
  function draw(s,opt,mobile){
+  gauge(s,opt,mobile)
   const w=innerWidth,h=innerHeight,mid=w/2,cy=h/2,dpi=Math.min(2,devicePixelRatio)
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,w,h)
@@ -187,11 +194,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   picker.hidden=!(currentFocus?.count>1&&s.mode==='play'&&!s.pose&&$('weaponWheel').hidden)
   if(!picker.hidden)label(picker, (mobile?'↻  ':'X   ')+currentFocus.index+' / '+currentFocus.count)
   $('prompt').hidden=!currentFocus&&!s.held&&!(s.pose?.id==='plate')
-  if(s.pose?.id==='plate')$('hint').hidden=true
   if(currentFocus||s.held)label($('prompt'),(mobile?'': 'F   ')+(currentFocus?.text||'Ablegen'))
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
   document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
-  $('hint').hidden=t>hintAt||!!s.w.inspect
+  $('hint').hidden=(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
   bubble(s)
   if(s.conversation)$('bubble').hidden=true
   const cinema=s.mode==='ending'||s.mode==='finale'
@@ -215,7 +221,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   if(s.crew?.clueUntil>t&&view.aim<.75)marker(s.crew.clue,true,'TED · '+Math.round(dist(s.crew.clue,p))+' m')
   if(s.crew?.scoutUntil>t)for(const e of s.enemies){
-   if(e.hp<=0||e.drillAbsent||e.onCall||e.resigned||e.escaped||e.group>s.stage||dist(e,p)>24)continue
+   if(e.hp<=0||e.drillAbsent||e.onCall||e.resigned||e.escaped||!deployed(s,e)||dist(e,p)>24)continue
    const spot={x:e.x,y:e.y+1.86,z:e.z}
    if(project(spot).visible)marker(spot,false,'+'+Math.round(dist(e,p))+' m')
   }
@@ -225,8 +231,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,Math.round(d)+' m')
   }
   if(map&&target&&view.aim<.4)for(const key of pending(s)){
-   const b=point(map.spots[key])
-   if(map.spots[key]!==target&&Math.abs(b.y-a.y)<2&&dist(b,p)>2.33)marker(b,false,map.tasks[key].tag)
+   const location=assignmentPoint(s,key),b=point(location)
+   if(location!==target&&dist(b,point(target))>.2&&Math.abs(b.y-a.y)<2&&dist(b,p)>2.33)marker(b,false,map.tasks[key].tag)
   }
   if(!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
    if(key===target||map?.tasks[key]||!available(s,key))continue
@@ -259,7 +265,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(!f[key]&&dist(b,p)<8.4&&clear(s,a,b,.18))marker(b,false,'Indiz')
   }
   for(const e of s.enemies){
-   if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.drillAbsent||e.onCall||e.resigned||e.escaped||e.group>s.stage||e.group===5&&!f.swap)continue
+   if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.drillAbsent||e.onCall||e.resigned||e.escaped||!deployed(s,e))continue
    if((s.drill?.id==='folge'&&s.drill.target===e.id||e.markUntil>t)&&clear(s,a,eyes(e))){
     const q=project({...e,y:e.y+2.04})
     if(q.visible)text(s.drill?'▼  '+(e.id+1):'◆  '+Math.ceil(e.markUntil-t),q.x,q.y,21,mint)

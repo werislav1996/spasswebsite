@@ -3,7 +3,7 @@ import {editions} from './extras.js'
 export const spots = {
   flare:[20.3,1.46,48.5], rivet:[54.97,1.47,11.63], shield:[96.39,5.99,23.64],
   air:[69.55,1.45,59.05], baton:[77.36,5.99,5.15],
-  newspaper:[15.9,1.05,74], call:[15,1.276,65.84], card:[6,1.35,50],
+  newspaper:[15.9,1.05,74], call:[15,1.276,65.84],
   dual:[7,1,56], med1:[6,1,54], bottle:[15.7,1.05,76], entrance:[19.75,1.25,32.5],
   mp:[18.2,1.05,28], ammo1:[16.9,1.05,28], bow:[30,2,28], hook:[29,2.5,26],
   roll:[14.5,1.12,22], ladder:[31,1.5,20.43], carbine:[49,5.95,18.95],
@@ -11,7 +11,7 @@ export const spots = {
   chair:[78,5.52,20], ashtray:[79.3,5.9,9], lock:[87.7,6.19,12],
   extinguisher:[82.4,6,17], table:[85,5.95,26], plate:[89,6,29], med2:[92,5.96,28],
   ted:[64.5,6,42], shotgun:[78,6,41], grenades:[85,1,57], med3:[83,1,57],
-  conveyor:[72.3,1.12,51], jam:[60,1.15,49], bypass:[55,1.22,47.9],
+  conveyor:[72.3,1.12,51],
   stop:[43,1.25,33.5], swap:[51,1.28,34.12], ammo2:[37.38,1.04,46],
   bundle:[56,1.22,42.5], press:[36.8,1.1,55], start:[50.5,1.26,60],
   compact:[9.18,.1,47.66],bar:[20.71,1.196,59.78],nail:[53.27,1.486,11.67],
@@ -84,6 +84,7 @@ export function gateLift(s,name) {
     const start=closedAt(s.victoryAt??s.t);
     return start+(1-start)*ease((s.t-(s.victoryAt??-3))/.85);
   }
+  if(name==='entry'&&s.flags.remoteEntry)return ease((s.t-s.remoteEntryAt)/.95);
   if(name==='staff')return s.flags.staff?ease((s.t-(s.crew?.gateAt??-2))/1.12):0;
   if(name==='crane')return s.hoist??(s.flags.crane?ease((s.t-s.hoistAt)/5):0);
   if(name==='lift')return s.flags.lift?ease((s.t-s.openAt)/.94):0;
@@ -218,7 +219,7 @@ east(.4,4,40,0,3.45,'brick',.24);east(.4,4,64.5,0,3.45,'brick',.24)
 prop('chute','metal',3.1,43.55,1.8,.3,1.9,1.34)
 east(2.2,4,42.6,0,1.34,'partition',.1);east(2.2,4,44.5,0,1.34,'partition',.1)
 // Retusche mit Aussentreppe zum Nordsteg. Der Dachweg führt in
-// dieselbe Halle zurück, ohne die Werkskarte oder die Redaktion zu umgehen.
+// dieselbe Halle zurück, ohne die Redaktion zu umgehen.
 east(4,9,4);east(9,11.4,4,2.48,7.52,'lintel');east(11.4,29.85,4)
 east(29.85,32.35,4,0,5);east(29.85,32.35,4,7.48,2.52,'lintel');east(32.35,100,4)
 east(6,16,.4,0,3.5,'brick',.24);south(.4,4,6,0,3.5,'brick',.24)

@@ -35,6 +35,9 @@ for(const op of ops){
  assert(rank(e,s)?.leader&&stand(s,s.p.x,s.p.y,s.p.z)&&clear(s,eyes(s.p),eyes(e)))
  assert.equal(s.enemies.filter(q=>!q.drillAbsent).length,3)
  assert.equal(s.enemies.filter(q=>active(s,q)).length,op==='tower'?1:3)
+ if(op==='tower')for(const q of s.enemies.filter(q=>q.onCall)){
+  assert(stand(s,q.x,q.y,q.z));assert(!clear(s,eyes(s.p),eyes(q)))
+ }
  // Der Spieler lässt alle sechs Manöver beginnen. Danach werden Eingaben
  // an die normale Missionsschleife geschickt, ohne Schaden direkt zu setzen.
  for(let i=0;i<1440&&s.p.hp&&e.hp;i++){
@@ -257,3 +260,30 @@ for(const op of ops){
  assert.equal(count('BoxGeometry'),boxes);assert.equal(count('CylinderGeometry'),cylinders)
 }
 console.log('Dellen, Duellkulissen und bleibende Auswürfe mit den echten Three.js-Modellen bestanden.')
+
+// Das rechte Bein entspricht durch die 180°-Drehung der negativen
+// X-Seite im Modell. Die Einstellung darf im laufenden Bild wechseln.
+{
+ const images=Object.fromEntries(['ted','diana','lara','martin'].map(k=>[k,{width:30,height:40}]))
+ const pool=cast(scene,images,newGame(false,'tower'))
+ for(const height of [.5,1,1.34,1.71])for(const side of [-1,1])for(const weapon of ['rifle','mp']){
+  const s=newGame(false,'tower'),e=s.enemies[0],hits=[]
+  s.energy=0;e.yaw=.57
+  const q={x:e.x+.27*side*Math.cos(e.yaw),y:height,z:e.z+.27*side*Math.sin(e.yaw)}
+  injure(s,e,130,q,weapon,ev=>hits.push(ev),{owner:'player',direct:true})
+  const hit=hits.find(ev=>ev.type==='blood')
+  assert.equal(hit.lethal,true);assert.deepEqual(hit.at,q)
+  const cut=weapon==='rifle'&&height<1.5
+  assert.equal(!!e.sever,cut);assert.equal(s.energy,height>1.5?50:25)
+  for(const gore of ['full','reduced','off','full']){
+   pool.update(s,dt,{gore})
+   for(const limb of pool.rigs[0].limbs){
+    const gone=cut&&gore==='full'&&limb.side===-side
+    assert.equal(limb.arm.visible,!(gone&&height>=.77))
+    assert.equal(limb.leg.visible,!(gone&&height<.77))
+   }
+  }
+  assert.equal(s.energy,height>1.5?50:25)
+ }
+}
+console.log('Waffenarm, Gegenarm, beide Beine und Umschalten der Comicgewalt am wiederverwendeten Modell bestanden.')

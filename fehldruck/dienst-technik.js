@@ -30,7 +30,7 @@ export function flash(s,a,hit,emit,active){
 export function discharge(s,e,a,at,emit,injure){
  const protectedGuard=rank(e,s)&&e.vest!==0&&!a.alt
  const ko=e.kind!=='boss'&&!protectedGuard&&!(s.duel&&rank(e,s)?.leader)
- injure(s,e,a.damage,at,a.id,emit,{alt:a.alt,ko})
+ injure(s,e,a.damage,at,a.id,emit,{owner:'player',alt:a.alt,ko})
  if(e.hp&&!e.shield&&!protectedGuard)e.stun=Math.max(e.stun,s.t+.54)
  if(e.hp&&protectedGuard)emit({type:'hint',text:'Weste · B für zwei Zellen'})
 }
@@ -45,9 +45,9 @@ export function pressure(s,a,dir,emit,active,injure){
  }
  for(const e of s.enemies){
   if(!active(s,e)||!within(eyes(e),.28)&&!within({...e,y:e.y+.84},.34))continue
-  injure(s,e,a.damage,{x:e.x,y:e.y+1,z:e.z},a.id,emit)
+  injure(s,e,a.damage,{x:e.x,y:e.y+1,z:e.z},a.id,emit,{owner:'player'})
   const scale=(a.alt?7.6:13)*(1-.41*dist(s.p,e)/reach)
-  e.fall=face(s.p,e);e.fallFrom=e.y
+  e.fall=face(s.p,e);e.fallFrom=e.y;e.pushOwner='player'
   e.push=scale*(e.kind==='boss'?.21:e.shield?.44:1)
   if(e.hp&&!e.shield&&e.kind!=='boss')e.stun=Math.max(e.stun,s.t+.45)
  }

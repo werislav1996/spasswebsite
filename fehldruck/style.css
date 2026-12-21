@@ -91,6 +91,7 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 @media(orientation:portrait){#dial{bottom:min(clamp(12vh,32vw,30vh),calc(100dvh - min(84vmin,442px,100dvh - 96px) - 78px))}}
 .touch #health,.touch #ammo{bottom:auto;top:calc(var(--safe) + 49px);font-size:23px;padding:4px 7px}
 .touch #ammo{right:var(--safe)}.touch #health{top:calc(var(--safe) + 62px)}.touch #bubble{bottom:4%;max-width:43%;left:45%;font-size:13px;gap:6px}.touch #bubble img{width:30px;height:34px}
+.touch #goal{pointer-events:auto;touch-action:none}
 .touch #prompt{top:64%;max-width:39%;font-size:16px}
 @media(max-width:800px),(max-height:490px){
  #menu{padding-left:4vw}.menuPanel{min-width:0;width:min(52vw,78vh);padding:3vh 3vw}#actions{margin:2vh 0 .8vh;gap:4px}
@@ -189,19 +190,7 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
  #dragHint{width:100%;text-align:center}#layoutBar .layoutTools{flex-wrap:wrap}
  #layoutBar .row{justify-content:space-between}#layoutBar button{padding-inline:8px}
 }
-#compareBook{width:min(600px,95vw);background:var(--paper);color:var(--ink);border-top:7px solid var(--red);padding:clamp(8px,2.8vh,23px) clamp(10px,3vw,32px);box-shadow:0 6px 20px #0009}
-#compareBook h3{font:clamp(20px,4.7vh,36px)/1.06 Block;margin:.2em 0 .4em;text-transform:uppercase}
-#compareBook>div,#compareBook button{display:grid;grid-template-columns:1fr 1fr 1.1fr;align-items:center;text-align:right;padding:0 2%;width:100%;min-height:clamp(39px,7.5vh,57px);font:700 clamp(13px,min(4.2vw,3.8vh),22px)/1.2 Text;letter-spacing:0;font-variant-numeric:tabular-nums;background:transparent;color:var(--ink);border-top:1px solid #716c5e}
-#compareBook>div{font:700 clamp(11px,min(3vw,3.3vh),16px) Text;min-height:26px;background:var(--ink);color:var(--paper)}
-#compareBook span:first-child{text-align:left}
-#compareBook .selected,#compareBook button:hover{background:#b1e1cc;box-shadow:inset 4px 0 var(--red)}
-#bookNote{font:700 clamp(12px,2.8vh,17px)/1.25 Text;margin:.6em 0 .1em}
 .puzzleLine span{text-align:center;padding:4px 7px}
-@media(max-height:355px){
- #compareBook small{display:none}#compareBook{padding-block:4px}
- #compareBook h3{margin:.15em 0}#bookNote{margin:.3em 0}
-}
-
 /* Zwei Antworten auf demselben Andruck. Der Inhalt bleibt auch ohne Ton lesbar. */
 #sideQuest{border-left:4px solid var(--red);padding:3px 10px;font-weight:700}
 #puzzle:has(#decision:not([hidden])){background:#0a0b0dbf;cursor:default}
@@ -358,4 +347,30 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 }
 @media(orientation:landscape) and (pointer:coarse){
  .touch #salvage{top:4%;max-width:40vw}
+}
+
+/* Zwei Druckfelder neben dem Magazin. Auf Touch wiederholt die Daumentaste
+   denselben Stand, auch wenn die linke Hand die Steuerung übernimmt. */
+#armament{position:absolute;display:flex;align-items:stretch;gap:3px;bottom:var(--safe);right:var(--safe)}
+#armament #ammo{position:static}
+#reserve{position:relative;background:#101113ed;color:var(--paper);display:grid;align-content:center;min-width:5.2em;padding:.4em .62em;gap:.27em;font:clamp(15px,2.55vh,25px)/1 Block;text-align:center}
+#reserve b,#timeKey b{font-weight:400;text-transform:uppercase}
+#reserve output{position:absolute;right:100%;top:22%;color:var(--mint);background:var(--ink);line-height:1.1;padding:0 .2em}
+#reserve output:empty{display:none}
+.inkGauge{display:flex;gap:3px;transform:skew(-12deg);width:100%}
+.inkGauge i{flex:1;height:.48em;background:linear-gradient(90deg,var(--mint) var(--fill,0%),#4a4b49 var(--fill,0%));outline:1px solid #eee5ce59}
+#reserve.activeTime,#touch #timeKey.activeTime{color:#ffdd83;border-color:#ffdd83;box-shadow:inset 0 -3px #ffcc50}
+.lockedTime{opacity:.59}
+.touch #armament{bottom:auto;top:calc(var(--safe) + 49px)}
+.touch #reserve{pointer-events:auto;touch-action:none;font-size:14px;min-width:4.1em;padding:4px 7px}
+#touch #timeKey{right:calc(var(--r) + 3.43*var(--gap));bottom:calc(var(--d) + 2.64*var(--gap));color:var(--mint);border-color:var(--mint);background:#111317d9;font:calc(var(--b)*.29)/1 Block;gap:3px}
+#timeKey .inkGauge{width:calc(var(--b)*.64)}
+#screenDots{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#83e5da96 1px,transparent 1.4px) 0 0/5px 5px;mask-image:radial-gradient(ellipse 71% 69%,transparent 69%,#000 100%)}
+@media(max-width:500px){.touch #reserve output{top:100%;right:0}.touch #armament{max-width:58vw}.touch #ammo small{font-size:9px}}
+
+#game:has(#radio7:not([hidden])) #alarm{right:calc(var(--safe) + 116px)}
+#timeKey>*{pointer-events:none}
+@media(max-width:560px){
+ #game:has(#radio7:not([hidden])) #alarm{right:auto;left:var(--safe);top:calc(var(--safe) + 103px);font-size:12px}
+ #goal{max-width:56vw}
 }

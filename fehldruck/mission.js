@@ -1,3 +1,5 @@
+import {wegHinweis} from './wegweiser.js'
+import {FOKUS,worldInput,focusReady,focusLeft,resetFocus} from './fokus.js'
 import {counterTarget,stopCommand} from './dienst-einsatz.js'
 import {tickRadio,command} from './nachtfunk.js'
 import {trialText} from './bilanz.js'
@@ -6,12 +8,11 @@ import {ways,useWay,updateWays} from './nebenwege.js'
 import {trackInk} from './druckspur.js'
 import {specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
-import {adjust} from './pruefpult.js'
 import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
 import {prepareGate,advanceGate,moveBolts} from './environment.js'
 import {editions} from './extras.js'
-import {assignment,perform,pending,extraEvents,liftTravel,shunt} from './assignments.js'
+import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,craneDrive} from './assignments.js'
 import {documents,found} from './spuren.js'
 import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy,DEPART_AT} from './layout.js'
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
@@ -19,24 +20,27 @@ import {enemies,active,notice,ai,injure,hurt,push,shot,fly,toss,pullToCover} fro
 import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,resetTrigger,GUNS,weaponSpec} from './weapons.js'
 export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
 export const labels={
- call:'Diana das Einfahrtsignal geben',card:'Werkskarte nehmen',entrance:'Rollenannahme öffnen',newspaper:'Echte Ausgabe nehmen',
+ call:'Diana das Einfahrtsignal geben',entrance:'Rollenannahme öffnen',newspaper:'Echte Ausgabe nehmen',
  med1:'Verbandskasten',med2:'Verbandskasten',med3:'Verbandskasten',bottle:'Flasche greifen',bottle2:'Flasche greifen',chair:'Stuhl vorhalten',ashtray:'Aschenbecher nehmen',
  extinguisher:'Löschwolke auslösen',extinguisher2:'Löschwolke auslösen',ammo1:'Munition',ammo2:'Munition',ammo3:'Munition',roll:'Sicherung lösen',
  hook:'Wartungshaken einhängen',ladder:'Leiter hinauf',power:'Bürostrom abschalten',lock:'Archivschloss drehen',table:'Ausschnitt prüfen',
  plate:'Beweisplatte nehmen',ted:'Ted durch den Schacht schicken',grenades:'Zwei Satzfehler nehmen',conveyor:'Bündel versetzen',
- jam:'Lichtschranke freilegen',bypass:'Stau überbrücken',stop:'Turm 02 anhalten',swap:'Druckplatte wechseln',bundle:'Papierbündel ausklinken',
+ stop:'Turm 02 anhalten',swap:'Druckplatte wechseln',bundle:'Papierbündel ausklinken',
  press:'Korrektor in die Presse stossen',start:'▲ Druck starten',grip:'Lautlos überwältigen',bolt:'Bolzen bergen'
 }
 export function newGame(practice=false,op=null){
  const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,t:0,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice}
  if(op){
   if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
+  if(m.chronik)s.schichtWeg=1
+  else {s.einsatzWeg=1;s.lineTime=0}
+  if(op==='server')s.flags.kaltA=s.flags.kaltB=true
   s.op=op;s.items={bonus5:makeGun(specials[op][0])};s.flags.shot=true
   Object.assign(s.p,{x,y,z,yaw})
   w.slots=[w.slots[0],...m.guns.map(makeGun)];w.slot=1;w.grenades=2
@@ -53,18 +57,13 @@ export function objective(s){
  if(s.op)return assignment(s)
  if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+Object.keys(GUNS).length+' Waffen',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
- if(!f.card){
-  const q=s.dropCard
-  if(q&&dist(p,q)<dist(p,point(spots.card))&&clear(s,eyes(p),q,.18))
-   return ['Werkskarte des Pförtners',[q.x,q.y+.3,q.z]]
+ if(!f.entry){
   if(s.armory===5&&!s.legacyVan&&s.t-s.vanAt<2.65){
    const v=truck(s)
    return ['Rechts · Diana fährt ein',[v.x,2.72,v.z]]
   }
-  if(s.t-s.vanAt<(s.armory===5&&!s.legacyVan?5.1:3.6))return ['Hinter Diana zur Loge','card']
-  return ['Karte in der Loge oder beim Pförtner','card']
+  return f.remoteEntry?['Durchs offene Rolltor',[23,1,31]]:['Rollenannahme · Hinter der Rampe','entrance']
  }
- if(!f.entry)return ['Zur Rollenannahme','entrance']
  if(s.stage===2){
   if(p.y<4)return p.z<14?['Nordtreppe zum Steg',[25,6,8]]:p.z<24&&p.x>26?['Leiter am Steg','ladder']:['Haken oder Nordtreppe','hook']
   return p.z<15?['Auf den Maschinensteg',[31,6,18]]:['Über den Steg zur Redaktion',[65,6,18]]
@@ -78,7 +77,6 @@ export function objective(s){
  }
  if(!f.side&&p.x>=64&&p.y>3)return p.z<32?['In die Plattenkammer',[89,6,34]]:f.ted?['Durch Teds Gitter',[62,6,38]]:['Ted rufen oder Osttreppe','ted']
  if(!f.side&&p.x>=64)return ['Zum Falzwerk',[62,1,54]]
- if(!f.jam)return ['Papierstau lösen oder überbrücken','jam']
  if(!f.stopped&&!f.started)return ['Turm 02 anhalten','stop']
  if(!f.swap)return ['Platte einsetzen','swap']
  if(!f.bossDead){
@@ -104,7 +102,7 @@ export function available(s,key){
  if(s.op)return key in editions[s.op].tasks?pending(s).includes(key):!f[key]
  if(key in s.items||additions.includes(key))return !!s.items[key]
  switch(key){
- case 'entrance':return !f.entry
+ case 'entrance':return !f.entry&&!f.remoteEntry
  case 'newspaper':return f.started
  case 'plate':return f.proof&&!f.plate&&!(s.t-s.proofAt<1.05)
  case 'table':return !f.plate
@@ -115,7 +113,6 @@ export function available(s,key){
  case 'start':return f.bossDead&&!f.started
  case 'bundle':return f.swap&&!f.bossDead&&!f.bundle
  case 'press':return f.swap&&!f.bossDead&&s.enemies.at(-1).hp<=115
- case 'jam':case 'bypass':return f.plate&&!f.jam
  default:return !f[key]
  }
 }
@@ -141,16 +138,16 @@ export function focus(s,cycle=false){
  const choices=[]
  const prior=selection.get(s)
  function consider(key,b,text,extra,range=2.54){
-  const ground=key==='loot'||key==='card'&&b===s.dropCard||key==='compact'
+  const ground=key==='loot'||key==='compact'
   const d=len(a,b),flat=dist(p,b),near=ground&&flat<=1.55&&Math.abs(b.y-p.y)<.62
   if((ground?flat>range||Math.abs(b.y-p.y)>.84:d>range)||Math.abs(b.y-a.y)>2.2)return
   const dot=((b.x-a.x)*dir.x+(b.y-a.y)*dir.y+(b.z-a.z)*dir.z)/(d||1)
-  const panel=key==='call'||key==='swap',card=key==='card'&&!s.flags.card
+  const panel=key==='call'||key==='swap'
   const g=key==='loot'?s.enemies[extra].drop.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
   if(empty&&!g.mag&&!g.reserve||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
-  const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)-(card?.74:0)-(stick?.065:0)
+  const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)-(stick?.065:0)
   if(!near&&dot<(d<1.48?-.13:panel?.08:.34))return
   if(!clear(s,a,b,ground?.06:panel?.12:.63)){
    if(!panel&&key!=='bow')return
@@ -167,14 +164,15 @@ export function focus(s,cycle=false){
  if(counter)consider('counter',point(counter.pos),counter.prompt,null,counter.range)
  if(!s.duel)for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
   if(map?.tasks[key]){
-   if(key!=='lift'||p.z<3.3)consider(key,point(location),key==='print'&&s.t<s.printReady?'Fahrbefehl von Hand drucken':map.tasks[key].label,null,2.68)
+   if(key==='tram'&&Math.abs(p.x-54)>1.48)continue
+   if(key!=='lift'||p.z<3.3)consider(key,point(assignmentPoint(s,key)),key==='bankrot'&&s.flags.bandBereit?'Band mitnehmen':map.tasks[key].label,null,2.68)
    continue
   }
   const gun=s.items[key]
   consider(key,itemPosition(s,key,location),gun?offer(s.w,gun):key==='press'&&s.rules?.includes('friedlich')?'Korrektor an der Presse überwältigen':key==='lock'&&current(s.w).id==='bar'?'Archiv aufhebeln · laut':key==='table'&&s.flags.proof?'Originalbeleg nochmals ansehen':labels[key],null,key==='hook'?4.6:key==='call'?3.08:2.72)
  }
  if(!s.duel&&!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
-  consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen')+' · '+found(s)+'/3',null,2.36)
+  consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen'),null,2.36)
  if(!s.duel&&!s.op)for(const key of optionsAt)if(offered(s,key))consider(key,point(desks[key].pos),desks[key].prompt,null,2.42)
  if(map)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(!s.duel&&map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
@@ -182,7 +180,6 @@ export function focus(s,cycle=false){
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of staffWays(s))consider(key,pos,label,null,range)
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
- if(s.dropCard&&!s.flags.card)consider('card',s.dropCard,labels.card)
  s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
   consider('grip',eyes(e),labels.grip,e.id,1.93)
@@ -253,17 +250,16 @@ function use(s,target,emit){
   f[k]=true;s.clouds.push({...pos,until:t+6});sound(emit,'hiss',pos);notice(s,pos,10);return
  }
  switch(k){
- case 'card':f.card=true;s.dropCard=null;speak(emit,'key');break
  case 'call':
   f.call=true;s.vanAt=t;sound(emit,'callSwitch',pos)
   emit({type:'say',key:s.armory===5?'van':'vanLegacy',interrupt:true})
   if(s.armory!==5)sound(emit,'van',[25,1,61])
   hint(emit,'Signal bestätigt · Rechts fährt Diana ein');break
  case 'entrance':
-  if(!f.call||!f.card){hint(emit,!f.call?'Zuerst Diana am Hoftor einweisen':'Werkskarte in der Loge oder beim Pförtner');return}
+  if(!f.call){hint(emit,'Diana wartet am Signalknopf des Hoftors');return}
   f.entry=true;s.entryAt=t;checkpoint(s,2,emit);sound(emit,'door',pos);break
  case 'grip':{
-  const e=s.enemies[extra];action(s,'grip',.61);injure(s,e,999,eyes(e),'grip',emit,{ko:true})
+  const e=s.enemies[extra];action(s,'grip',.61);injure(s,e,999,eyes(e),'grip',emit,{ko:true,owner:'player'})
   pullToCover(s,e)
   return}
  case 'hook':case 'ladder':
@@ -288,18 +284,16 @@ function use(s,target,emit){
  case 'table':s.mode='table';if(!f.proof){s.tableAt=t;s.tableUiAt=s.uiTime;speak(emit,'table')}sound(emit,'paper');return
  case 'plate':
   f.plate=true;s.plateAt=t
-  if(f.caseClosed){f.service=true;s.serviceAt=t;speak(emit,'caseProof');hint(emit,'Wartung · 09  /  Tür in der Redaktion')}
+  if(f.archiv){f.service=true;s.serviceAt=t;speak(emit,'caseProof');hint(emit,'Wartung · 09  /  Tür in der Redaktion')}
   else speak(emit,'plate')
   checkpoint(s,4,emit);break
  case 'ted':f.calledTed=true;f.tedSent=true;s.tedAt=t;speak(emit,'ted');sound(emit,'mrr',pos);break
  case 'grenades':w.grenades=2;f.grenades=true;hint(emit,'Satzfehler · G weit, beim Zielen kurz');break
- case 'jam':case 'bypass':f.jam=true;speak(emit,'jam');sound(emit,'paper',pos);break
  case 'stop':
-  if(!f.jam){hint(emit,'Zuerst die Lichtschranke freilegen');return}
   f.stopped=true;s.stopAt=t;speak(emit,'stop');sound(emit,'lever',pos);break
  case 'swap':action(s,'plate',2.65);s.plateStep=0;sound(emit,'latch',pos);return
  case 'press':if(dist(s.enemies.at(-1),pos)>4.6){hint(emit,'Locke ihn an die Presse und stosse ihn mit V.');return}
-  injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true});sound(emit,'press',pos);return
+  injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true,owner:'player'});sound(emit,'press',pos);return
  case 'start':f.started=true;f.stopped=false;s.printAt=t;emit({type:'say',key:endings[outcome(s)].run,interrupt:true});sound(emit,'press',pos);break
  case 'newspaper':s.mode='ending';s.endAt=t;s.elapsed=s.uiTime??t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
  case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;g.reserve++;s.bolts.splice(extra,1);break}
@@ -324,7 +318,7 @@ function machinery(s,emit){
     }
     if(!active(s,e)||e[k+'Hit']||!overlaps(b,e.x,e.y,e.z,e.kind==='boss'?.54:k==='conveyor'?.47:.34,e.kind==='boss'?2.05:1.83))continue
     e[k+'Hit']=true
-    injure(s,e,drop?55:145,{x:e.x,y:e.y+1,z:e.z},k,emit,{environment:true,source:pos})
+    injure(s,e,drop?55:145,{x:e.x,y:e.y+1,z:e.z},k,emit,{environment:true,source:pos,owner:'player'})
     if(!drop){
      e.fall=roll?Math.PI/2:-Math.PI/2;e.push=7
      if(!roll)e.z=pos.z+(e.z>pos.z?1:-1)*1.42
@@ -375,8 +369,9 @@ function events(s,emit){
  if(f.call&&!f.brake&&t-s.vanAt>(s.armory===5&&!s.legacyVan?5.03:3.5)){
   f.brake=true
   if(s.armory!==5)sound(emit,'brake',[25,1,46])
-  if(!f.card)hint(emit,'Links zur Loge · Fahrerliste am Tisch, Karte auch beim Pförtner')
+  if(!f.entry&&!f.listDecided)hint(emit,'Fahrerliste links in der Loge · Rolltor geradeaus')
  }
+ if(f.remoteEntry&&!f.entry&&p.z<32){f.entry=true;s.entryAt=t;checkpoint(s,2,emit)}
  if(s.stage===2&&p.x>48&&p.y>4&&!f.warning){f.warning=true;s.blindAt=t;speak(emit,'blind')}
  if(f.warning&&!f.blind&&t-s.blindAt>1.65){
   f.blind=true;s.salvo=0;sound(emit,'shutter',[63.8,6.7,14.2])
@@ -387,7 +382,7 @@ function events(s,emit){
   emit({type:'hostile',id:'mp',time:s.blindAt+end.delay,pos:{x:71,y:6.51,z:14.4},end})
   emit({type:'impact',pos:end,mat:'metal',force:4});sound(emit,'metal',end)
  }
- if(s.stage===2&&p.x>64.4&&p.y>4&&p.z<32){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office');hint(emit,'Drei Indizien · Kopierer, Redaktion, Archiv · optional')}
+ if(s.stage===2&&p.x>64.4&&p.y>4&&p.z<32){s.officeAt=t;checkpoint(s,3,emit);speak(emit,'office');hint(emit,'Fotolabor · Rotes Licht hinter der Redaktion')}
  if(f.plate&&!f.pa&&p.z>32){
   f.pa=true
   if(f.service&&p.x<81){
@@ -423,7 +418,6 @@ function events(s,emit){
 
 function locomotion(s,i,dt,emit){
  const {p,t}=s
- p.yaw=angle(p.yaw+(i.dx||0));p.pitch=clamp(p.pitch+(i.dy||0),-1.47,1.47)
  if(s.transit){
   const {from,to,start,duration,kind}=s.transit,u=clamp((t-start)/duration),a=u*u*(3-2*u)
   p.x=from.x+(to.x-from.x)*a+(kind==='hook'?Math.sin(u*Math.PI):0)
@@ -480,6 +474,7 @@ export function step(s,i,dt,emit=()=>{}){
   if(e.type==='save'||e.type==='extraSave')write=e
   else emit(e)
  })
+ if(s.mode!=='paused'&&focusLeft(s)&&!focusReady(s))resetFocus(s)
  if(write&&s.mode==='play')emit(write)
 }
 function tick(s,i,dt,emit){
@@ -503,7 +498,7 @@ function tick(s,i,dt,emit){
  }
  if(s.mode==='crane'){
   if(i.cancel){s.mode='play';resetTrigger(s.w);return}
-  s.hoist=clamp(s.hoist+(i.drag||0)+((i.x||0)+(i.hold?1:0))*dt*.3)
+  s.hoist=craneDrive(s,i,dt)
   if(s.hoist>=.997){s.unlocked='crane';s.mode='play';perform(s,'crane',emit)}
   return
  }
@@ -517,32 +512,29 @@ function tick(s,i,dt,emit){
   if(s.reading){
    if(i.cancel||i.use||i.hold){
     s.reading=null;s.mode='play';resetTrigger(w);sound(emit,'paper')
-    if(found(s)===3&&!f.caseClosed){f.caseClosed=true;speak(emit,'caseLead');hint(emit,'Drei Indizien · Die Spur führt zu Negativ 09.')}
+    if(found(s)===3)f.caseClosed=true
    }
    return
   }
   const table=s.mode==='table'
   if(i.cancel||table&&f.proof&&(i.use||i.hold)){s.mode='play';resetTrigger(w);return}
   if(table&&f.proof)return
-  if(s.op&&!table&&['pressure','compare'].includes(s.lockTarget)){
-   if(adjust(s,i,dt,emit)){
-    s.mode='play';s.unlocked=s.lockTarget;sound(emit,'latch');perform(s,s.lockTarget,emit)
-   }
-   return
-  }
   const key=table?'mask':'dial'
   s[key]=clamp(s[key]+(i.drag||0)+(i.x||0)*dt*.6+(i.hold?dt*.48:0))
   if(s[key]>=.997){
    if(table){f.proof=true;s.proofAt=t;speak(emit,'proof');sound(emit,'camera');hint(emit,'Optional · Mit Lara die Bildzeile am Rotstift festlegen')}
-   else if(s.op){
-    s.mode='play';s.unlocked=s.lockTarget;sound(emit,'latch');perform(s,s.lockTarget,emit);return
-   }else{f.lock=true;s.unlockedAt=t;sound(emit,'latch')}
+   else{f.lock=true;s.unlockedAt=t;sound(emit,'latch')}
    s.mode='play';resetTrigger(w)
   }
   return
  }
- s.t+=dt
+ // Die Aussenwelt läuft ausschliesslich in ganzen 1/120-s-Schritten.
+ s.p.yaw=angle(s.p.yaw+(i.dx||0));s.p.pitch=clamp(s.p.pitch+(i.dy||0),-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
+ if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:wegHinweis(s),duration:4.2})
+ i=worldInput(s,i,dt,emit)
+ if(!i)return
+ s.t+=dt
  if(i.order)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
  if(s.practice){

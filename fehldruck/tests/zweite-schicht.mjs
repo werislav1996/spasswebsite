@@ -6,18 +6,22 @@ import assert from 'node:assert/strict'
 import {folge} from '../schicht-orte.js'
 import {editions} from '../extras.js'
 import {newGame,step,focus,objective,available} from '../mission.js'
+import {assignmentPoint} from '../assignments.js'
 import {active} from '../combat.js'
 import {floorAt} from '../layout.js'
 import {stand,path,point,dist,eyes,face,angle,clear,clamp} from '../space.js'
 import {current} from '../weapons.js'
 import {save,load} from '../save.js'
 
-const dt=1/120
+const dt=1/120,friedlich=process.argv.includes('--friedlich')
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function run(id,reverse=false){
  const s=newGame(false,id),frames=[],cuts=[]
+ if(friedlich)s.rules=['friedlich']
  s.difficulty=difficulty
- if(id==='villa')s.flags.presseWeg=process.argv.includes('--offen')
+ if(id==='villa')s.flags.presseWeg=reverse||process.argv.includes('--offen')
+ if(id==='hotel')s.flags.laraWeg=reverse
+ if(id==='bahnhof')s.flags.emilWeg=reverse
  const m=editions[id],checks=[1]
  for(const e of [s.p,...s.enemies]){
   assert.ok(stand(s,e.x,e.y,e.z),'Start in Wand '+id+' '+e.id)
@@ -27,7 +31,7 @@ function run(id,reverse=false){
  for(let i=0;i<4*120;i++)step(start,{},dt)
  assert.equal(start.p.hp+start.p.armor,130,'Zeit zur Orientierung am Start')
  assert.equal(save(s),false)
- assert.ok(!available(s,m.steps.at(-1).at(-1)[0]))
+ assert.equal(available(s,m.steps.at(-1).at(-1)[0]),id!=='hotel')
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
   if(e.type==='hostile')shots++
@@ -38,7 +42,7 @@ function run(id,reverse=false){
    store(s);const back=resumeMission(s.op,difficulty)
    assert.equal(back?.stage,s.stage,'Speichern '+s.op+' '+s.stage)
    assert.deepEqual(back.damage,s.damage);assert.deepEqual(back.marks,s.marks)
-   cuts.push(frames.length)
+   cuts.push([frames.length,s.stage])
    checks.push(checkpoint.stage)
   }
   assert.notEqual(e.type,'save','Kampagne nicht überschreiben')
@@ -80,7 +84,7 @@ function run(id,reverse=false){
   if(!s.w.reload&&g.mag<(aim?1:5)&&g.reserve)i.reload=true
   if(!g.mag&&!g.reserve)i.slot=0
   if(dest){
-   const ang=face(p,dest)-p.yaw-i.dx
+   const ang=face(p,dest)-p.yaw-(i.dx||0)
    i.z=Math.cos(ang);i.x=Math.sin(ang)
   }
   advance(i)
@@ -99,44 +103,84 @@ function run(id,reverse=false){
   }
  }
 
- for(const [n,section] of m.steps.entries()){
-  assert.equal(s.stage,n+1)
-  for(const group of section)for(const key of reverse?[...group].reverse():group){
-   const b=point(m.spots[key]),to={x:b.x,y:Math.round(b.y-1.2),z:b.z}
-   trace(id,key,s.t.toFixed(2),s.p.hp,s.p.armor)
-   // Die neue Schleuse ist erst nach dem mechanischen Hub passierbar.
-   if(m.solids.some(b=>b.gate&&s.actionAt?.[b.gate]>s.t-.6))for(let f=0;f<74;f++)fight()
-   go(to)
-   while(s.pose)fight()
-   const aim=()=>advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
-   aim()
-   assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
-   advance({use:true})
-
-   if(key==='hotelLift'){
-    assert.equal(s.transit.kind,'lift')
-    let y=0
-    while(s.transit){advance();assert.ok(s.p.y>=y&&s.p.y<=5);y=s.p.y}
-    assert.ok(Math.cos(s.p.yaw)<-.98)
-   }
-   assert.ok(s.flags[key],key)
+ const via=(x,y,z)=>go({x,y,z})
+ function use(key,approach=true){
+  if(approach){
+   const q=point(assignmentPoint(s,key))
+   go({x:q.x,y:Math.round(q.y-1.2),z:q.z})
   }
+  while(s.pose)fight()
+  const b=point(assignmentPoint(s,key))
+  advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
+  assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
+  advance({use:true})
+  if(key==='hotelLift'){
+   assert.equal(s.transit.kind,'lift')
+   let y=0
+   while(s.transit){advance();assert.ok(s.p.y>=y&&s.p.y<=5);y=s.p.y}
+   assert.ok(Math.cos(s.p.yaw)<-.98)
+  }
+  assert.ok(s.flags[key],key)
  }
- assert.deepEqual(checks,[1,2,3,4])
+ switch(id){
+  case 'bahnhof':{
+   if(reverse){
+    via(16,0,59)
+    via(11,0,50)
+    // Bei einem laufenden Gepäckwagen muss die Benutzung am Wagen möglich sein.
+    for(let n=0;n<26&&!s.flags.gepaeck;n++){
+     const [x,,z]=assignmentPoint(s,'gepaeck')
+     if(dist(s.p,{x,z})<2.3)break
+     via(11,0,Math.max(6,z-2))
+    }
+   }else{
+    via(36,5,28);via(36,0,10)
+    while(assignmentPoint(s,'gepaeck')[2]>6&&s.t<65)fight()
+    via(11,0,6)
+   }
+   assert.equal(assignmentPoint(s,'gepaeck')[2]>6,reverse)
+   use('gepaeck',false)
+   break
+  }
+  case 'hotel':
+   use('hotelLift')
+   if(reverse){via(10,5,42);via(5,5,51);via(5,10,36)}
+   else {via(41.5,5,26);via(41.5,10,9)}
+   use('antenne');break
+  case 'server':
+   via(24,0,reverse?12:57);via(42,0,reverse?12:57)
+   use('bankrot');break
+  case 'zug':
+   if(reverse){via(6,5,38);via(6,5,27);via(6,0,11)}
+   else{via(1.5,0,39);via(1.5,0,26)}
+   use('brief');break
+  case 'sturm':
+   via(30.5,5,12);via(44,5,12)
+   use(reverse?'seefunk':'praege');break
+  case 'villa':
+   if(!s.flags.presseWeg){
+    use('buchwand')
+    for(let n=0;n<74;n++)fight()
+   }else via(47,0,46)
+   use('ausgabe');break
+ }
+ assert(checks.length>=2)
+ assert(checks.every((k,i)=>!i||checks[i-1]<k),'Checkpoints nicht monoton')
+ trace(m.name,checks)
  assert.equal(s.mode,'finale')
  if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts,difficulty,unsteady}))
  if(reverse)advance({cancel:true})
  else for(let k=0;k<722;k++)advance()
  assert.equal(s.mode,'report');assert.ok(s.stats.hits>0,'Die Fahrt muss echte Gefechte enthalten')
- measure(s,id+(reverse?' rückwärts':' direkt'))
- console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,unsteady?'ungenau':'präzise',Math.round(tick*dt)+' s',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
+ if(friedlich){assert.equal(s.stats.kills,0);assert(s.stats.ko>0);assert.equal(s.energy,200);assert(!s.focusUsed)}
+ measure(s,id+(reverse?' Alternative':' direkt'))
+ console.log(m.name,reverse?'Alternative':'direkt',difficulty,unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s Spielzeit',s.stats.kills+' Gegner',shots+' Gegenschüsse',s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
-const mussTauschen=id=>editions[id].steps.flat().some(group=>group.length>1)
 const campaign=newGame()
 campaign.p.hp=67
 save(campaign)
-for(const id of folge)if(!process.argv[2]||process.argv[2]===id){
+for(const id of folge)if(!process.argv[2]||process.argv[2]==='--friedlich'||process.argv[2]===id){
  run(id)
- if(process.argv[3]!=='--out'&&mussTauschen(id))run(id,true)
+ if(process.argv[3]!=='--out')run(id,true)
 }
 assert.equal(load().p.hp,67)

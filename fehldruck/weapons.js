@@ -476,7 +476,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   if(w.mode&&t>=w.mode.start+w.mode.duration)w.mode=null;
   const scope=id==='rifle'||id==='bow';
   const aim=input.aim&&!blocked&&!run&&id!=='dual'&&id!=='bar'&&!(id==='lever'&&g.alt)&&!w.reload&&(t>=w.ready||scope&&w.mode)&&w.near<.52;
-  w.aim=clamp(w.aim+(aim?1:-1.24)*dt/spec.ads);
+  w.aim=clamp(w.aim+(aim?1:-1.24)*(input.aimDt??dt)/spec.ads);
   const rest=aim&&w.aim>.55&&support(s);
   w.brace=clamp((w.brace||0)+(rest?1:-2)*dt/.21);
   dirt(s,dt);

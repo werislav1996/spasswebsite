@@ -1,5 +1,7 @@
 // Ortsfeste Bediengeräusche und die beweglichen Schallquellen der Folgemissionen.
 import {editions,tramPose,boatPose,tubePose} from '../extras.js'
+import {deliveryPose} from '../world-maps.js'
+import {gepaeckZ} from '../schicht-orte.js'
 import {darkAt,cartAt} from '../revier.js'
 import {cycles,pulse,railSpeed,liftLevel,counterPosition,steamAge,bahnfahrt,imTunnel} from '../soundscape.js'
 
@@ -27,40 +29,18 @@ export function soundRoom(s){
  }
 }
 export const contacts={
- gepaeck:['latch','paper3'],fach:['open','key'],weiche:['railPoints','lineBell'],billet:['paper2','key'],
- buch:['paper1','stampTable'],hotelLift:['shutter'],suite:['latch','camera'],linse:['camera','roller'],antenne:['squelch','verified'],
- strom:['breakerOff','breakerOn'],kaltA:['lever','airValve'],kaltB:['lever','airValve'],bankrot:['tapeStart','latch'],fracht:['register','paper1'],
- post:['rollTear0','gateOpen'],luke:['latch','shutter'],bremse:['coupler','airValve'],brief:['paper3','radio'],
- stromkai:['breakerOn'],ketteA:['hook','chainLoad'],ketteB:['hook','chainLoad'],praege:['stampTable','latch'],seefunk:['squelch','radio'],
- loge:['bell','gateOpen'],fluegel:['latch','piano'],buchwand:['paper2','gateOpen'],tresor:['vaultBolts','paper3'],satz:['register','stampTable'],ausgabe:['verified','roller'],
- pass:['click'],current:['breakerOn'],index:['paper3','key'],reel:['tapeStart'],lift:['shutter'],
- original:['open','tapeStart'],studio:['click','squelch'],west:['lever','roller'],east:['lever','roller'],air:['tapeStart'],
- orders:['paper1'],keyring:['hook','latch'],a:['railPoints'],b:['railPoints'],signal:['lever','alarm'],
- printReady:['register','bell'],print:['register','paper2'],brake:['airValve'],couple:['coupler'],tram:['lineBell'],
- bill:['paper2'],seal:['camera'],manifest:['paper3','register'],bow:['latch','verified'],stern:['latch','verified'],
- winch:['hook','chainLoad'],crane:['chainLoad','coupler'],radio:['squelch','radio'],proofBox:['paper1','latch'],boat:['airValve'],
- bag:['rollTear0','paper3'],postmark:['stampTable'],routeCard:['register'],points:['railPoints'],carriage:['paper1','verified'],
- valveWest:['lever','airValve'],valveEast:['lever','airValve'],pressure:['airValve','verified'],
- capsule:['open','latch'],address:['register','click'],sendTube:['capsuleSend'],
- receipt:['capsuleCatch'],sealBook:['paper0','stampTable'],ledger:['register'],duplicate:['key','paper1'],compare:['verified'],
- witness:['paper3','stampTable'],copy:['camera','roller'],secure:['latch','stampTable'],relay:['breakerOn'],
- screen:['lever','gateOpen'],publish:['register','verified']
-}
-const remote={
- routeCard:['gateOpen',[18,2,42]],carriage:['gateOpen',[47,2,19]],
- sealBook:['vaultBolts',[25,2,60]],compare:['vaultBolts',[24,2,24]],secure:['vaultBolts',[80,2,24]]
+ lift:['shutter'],air:['lever','tapeStart'],signal:['lever','alarm'],tram:['lever','airValve'],
+ crane:['chainLoad','coupler'],boat:['airValve'],carriage:['latch','capsuleCatch'],sendTube:['capsuleSend'],
+ duplicate:['latch','paper1'],publish:['camera','register'],
+ gepaeck:['latch','paper3'],hotelLift:['shutter'],antenne:['squelch','verified'],
+ bankrot:['tapeStart','latch'],brief:['paper3','radio'],praege:['lever','latch'],seefunk:['breakerOff','roller'],
+ buchwand:['paper2','gateOpen'],ausgabe:['verified','roller']
 }
 export function operate(s,key,pos,at){
  const sounds=contacts[key]
  if(!sounds)return false
- const rate=key==='b'||key==='east'||key==='valveEast'||key==='stern'?.887:1
- const first=at(sounds[0],pos,.66,14,rate,8)
- if(sounds[1])at(sounds[1],pos,.47,13,rate,6,.126)
- if(key==='pass'&&!s.flags.current)at('breakerOff',pos,.69,19,1,8,.093)
- if(remote[key]){
-  const [clip,door]=remote[key]
-  at(clip,door,.81,36,1,7,.115)
- }
+ const first=at(sounds[0],pos,.66,14,1,8)
+ if(sounds[1])at(sounds[1],pos,.47,13,1,6,.126)
  return !!first
 }
 
@@ -104,6 +84,9 @@ export function soundscape(s,history,at,bed){
  }
  bed('lamp',fixture&&[fixture.x,fixture.y-.17,fixture.z],fixture?.092:0,10,1,.107)
  if(op==='bahnhof'){
+  const z=gepaeckZ(s)
+  bed('railRun',[9.65,.25,z],!s.gepaeckHalt&&z>6&&z<51&&!final?.21:0,12,1.6,.089,'koffer')
+  edge('gepaeckAmGleis',z<=6,arrived=>{if(arrived)at('lineBell',[9.65,1,z],.52,36,1.4)})
   for(const side of [-1,1]){
    const q=bahnfahrt(t,side,p)
    bed('railRun',[q.x,.45,q.z],.051+.47*q.speed,43,.69+.43*q.speed,.09,'reise'+side)
@@ -133,6 +116,7 @@ export function soundscape(s,history,at,bed){
   periodic('stoss',2.33,.63,n=>at('railPoints',[n%2?0:12,0,p.z-4],.28,17,1.23))
  }
  if(op==='sturm'){
+  bed('belt',[61,6.21,35],final?0:.44,21,1.4,.052,'einzug')
   const shelter=p.y>4&&p.z>51&&p.z<67&&p.x>46&&p.x<65
   bed('rain',null,shelter?.079:.285,1,.94,.16,'gewitter')
   bed('quayWater',[41,1,p.z],.49,43,1.33)
@@ -163,9 +147,8 @@ export function soundscape(s,history,at,bed){
  if(op==='depot'){
   for(const x of [10,84,54]){
    const q=tramPose(s,x,u),id='car'+x,main=x===54
-   if(main&&!final)continue
    const past=history.get(id),elapsed=t-past?.time
-   const speed=!main?railSpeed(s):elapsed>0&&elapsed<.4?cut(Math.abs(q.z-past.z)/elapsed/11):0
+   const speed=!main?railSpeed(s):elapsed>0&&elapsed<.4?cut(Math.abs(q.z-past.z)/elapsed/.95):0
    history.set(id,{...q,time:t})
    const bogie=[q.x,.51,q.z+(p.z<q.z?-7:7)],near=[q.x,2.13,q.z]
    bed('railRun',bogie,(main?.62:.59)*speed,main?63:25,.56+speed*.64,.08,id)
@@ -176,14 +159,16 @@ export function soundscape(s,history,at,bed){
     if(spark)at('contactArc',[q.x,main?4.6:6.7,q.z],.45,main?49:24,.96+.09*q.spark,3)
    })
    edge(id+'Run',speed>.2,moving=>{
-    if(!main&&moving)at('lineBell',near,.29,25,x===10?1.12:.91,4)
+    if(moving)at('lineBell',near,main?.49:.29,main?44:25,x===10?1.12:.91,4)
+    else if(main&&!final)at('airValve',near,.46,27,.85,5)
    })
   }
   bed('vaultVent',[47,8.43,40],.112,19,1.31)
   if(final){
-   once('points',u>.485,()=>at('railPoints',[54,.35,43],.73,54,.92,6))
-   once('halt',u>.87,()=>at('airValve',[47,1.3,18],.87,73,.9,6))
-   once('dock',u>.945,()=>at('coupler',[47,.7,18],.86,74,.83,6))
+   const car=tramPose(s,54,u),bogie=[54,.47,car.z-6]
+   once('points',u>.06,()=>at('railPoints',bogie,.61,54,.87,6))
+   once('halt',u>.13,()=>at('airValve',[54,1.3,car.z-8],.87,73,.9,6))
+   once('dock',u>.27,()=>at('coupler',bogie,.76,74,.83,6))
   }
  }
  if(op==='port'){
@@ -200,8 +185,15 @@ export function soundscape(s,history,at,bed){
    once('alongside',app>=.955&&app<1,()=>at('airValve',boat,.43,43,1.16))
   }else once('castOff',u>.31,()=>at('shipHorn',boat,.49,46,1.115,6))
  }
+ if(m.delivery){
+  const v=deliveryPose(m,s),last=history.get('deliveryTime'),now=s.lineTime||0
+  const moving=!final&&!v.stopped&&last!=null&&now>last
+  history.set('deliveryTime',now)
+  bed('railRun',[v.x,.32,v.z],moving?(op==='vault'?.17:.34):0,21,op==='vault'?1.44:1.19,.056,'delivery')
+  edge('endStop',v.stopped,done=>{if(done)at(op==='vault'?'bell':'airValve',[v.x,1,v.z],.54,31,1.12)})
+ }
  if(op==='tunnel'){
-  bed('pipeAir',[73,5.4,22],f.pressure?.372:.213,37,f.pressure?1.14:.84)
+  bed('pipeAir',[73,5.4,22],final?.372:.213,37,final?1.14:.84)
   bed('belt',[p.x<47?18:81,2.7,p.x<47?52:57],.161,21,.74)
   if(!final){
    periodic('drop',3.54,1.76,n=>at('drip',[19+17*(n%5),2.3,38],.29,32,.82+.085*(n%4)))

@@ -257,7 +257,7 @@ for(const {prefix} of Object.values(desks)){
   console.log(prefix+'Ask',seconds(prefix+'Ask').toFixed(3),'s')
 }
 for(const key of ['tedCopy','tedBoth','tape',...Object.keys(editions).map(op=>op+'Note')])assert(seconds(key)>1,key)
-for(const key of ['caseLead','caseProof','teamDiana','tedRoute'])assert(seconds(key)>1.4)
+for(const key of ['caseProof','teamDiana','tedRoute','towerPost','towerFake'])assert(seconds(key)>1.4)
 const music=new Set(),effects=new Set()
 let total=0
 for(const [op,map] of Object.entries(editions)){
@@ -289,6 +289,7 @@ for(const [op,map] of Object.entries(editions)){
   for(let i=0;i<480;i++){
     s.t=i/24
     if(op==='depot')s.shuntTime=s.t
+    if(op==='depot'||map.delivery)s.lineTime=s.t
     if(op==='tower'){
       s.transit=i<88?{kind:'lift',start:0,duration:3.6}:null
       s.flags.lift=i>=88;s.openAt=3.96
@@ -296,11 +297,11 @@ for(const [op,map] of Object.entries(editions)){
     soundscape(s,history,at,at)
   }
   const targets={
-    tower:['liftDrive','liftCable','breakerOff','breakerOn','roofWind'],
+    tower:['liftDrive','liftCable','shutter','lever','tapeStart','roofWind'],
     depot:['railRun','contactArc','lineBell','airValve','railPoints','coupler'],
     port:['quayWater','gullCry','diesel','boatEngine','shipHorn','chainLoad','chainRun'],
-    tunnel:['airValve','pipeAir','inTube','capsuleSend','capsuleCatch','blowdown','sorter'],
-    vault:['vaultVent','vaultBolts','register','verified','counter']
+    tunnel:['railRun','latch','pipeAir','inTube','capsuleSend','capsuleCatch','blowdown','sorter'],
+    vault:['vaultVent','railRun','paper1','camera','register','verified','counter']
   }
   const played=[]
   s.mode='finale';s.finalAt=20

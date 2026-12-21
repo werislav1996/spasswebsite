@@ -6,7 +6,7 @@
 
 Je einen Durchgang auf einem Android-Gerät und einem iPhone aufnehmen. Gerätebezeichnung, Betriebssystem, Browser, Ausrichtung, Dauer und die gewählte Klangabstimmung notieren. Die Prüfungen am PC mit Touch-Emulation oder einem simulierten Gamepad sind gesondert dokumentiert.
 
-1. Ohne Anleitung Diana rufen, den Wagen beobachten und das Funkrad öffnen. Den Befehl für Teds Werkskarte finden. Prüfen, ob die Finger die Beschriftung verdecken.
+1. Ohne Anleitung Diana rufen, den Wagen beobachten und das Funkrad öffnen. Ted das Rolltor der Rollenannahme öffnen lassen. Im zweiten Lauf den Taster am Tor selbst bedienen. Prüfen, ob die Finger die Beschriftung verdecken.
 2. Beim Laufen zielen und schiessen, nachladen, die Haltung ändern und im Waffenrad zwischen benachbarten Feldern wechseln. Im Hochformat alle 20 Modelle und die 3D-Werkstatt prüfen.
 3. Im Versand die Seitenräume aufsuchen. Auf ein stockendes Bild beim Live-Monitor und in spiegelnden Pfützen achten. In der Zweiten Schicht den Wechsel zwischen Zug, Gewitter und Villa prüfen.
 4. Über die eingebauten Lautsprecher vergleichen, ob Funk, Musik und Schüsse auch leise verständlich bleiben. App wechseln, Display sperren und zurückkehren. Ton, Eingabe und Speicherstand nach dem Fortsetzen prüfen.
@@ -43,11 +43,13 @@ Pro Person zuerst einen Einsatz frei wählen lassen. Danach mit Einverständnis 
 
 | Einsatz | Beobachtung | Ergebnis |
 | --- | --- | --- |
-| Hochhaus | Bleiben Liftbeschriftung, Überfall und Notstrom nach dem Laden verständlich? | |
-| Tramdepot | Wird die Handkurbel gefunden? Lässt sich der Wagen gefahrlos verlassen? | |
-| Güterhafen | Sind die beiden Lasten, ihre Hubhöhe und das Boot zu erkennen? | |
-| Posttunnel | Werden beide Ventile ohne Tipp eingestellt und finden die Spieler den Abstieg zur Kapsel? | |
-| Banktresor | Wird die richtige Zeile ohne Hilfe erkannt? Können die Spieler die Differenz nach dem Schlussbild benennen? | |
+| Hochhaus | Wird die Anmeldung auf 20 verstanden? Gelingt der Ausstieg nach dem Laden mit leerem Magazin links und rechts? Ist der Wechsel vom Nachruf zum Interview zu hören? | |
+| Tramdepot | Gelingt der Einstieg von Grube und Steg? Wird bei verpasstem Wagen der Weg ins Stellwerk erkannt? | |
+| Güterhafen | Sind Schwenkweg, veränderte Deckung und Dianas Boot zu erkennen? | |
+| Posttunnel | Wird die Galerie zum Überholen genutzt? Ist die Kapsel am Endhalt gut zu erreichen? | |
+| Banktresor | Wo wird das Doppelbuch abgefangen? Verstehen die Spieler die Reaktion der Kunden und können sie die Differenz beziffern? | |
+
+Halte die tatsächliche Dauer bis zum ersten erfolgreichen Abschluss auf Normal fest. Notiere getrennt, wie viel Zeit für Orientierung und Wiederholungen gebraucht wurde. Als Richtwert gelten rund fünf Minuten.
 
 Für die Geräteprobe je ein Android-Telefon und ein iPhone mit Modell, Browser und Betriebssystem protokollieren. Feuertaste verschieben, drehen, zweite Position sichern, neu laden, bei laufendem Ton die App wechseln und die Bedienung nach der Rückkehr prüfen. Warnung, Funk und Waffen mit Lautsprecher und Kopfhörer beurteilen.
 
@@ -60,7 +62,7 @@ Gib keine Wegbeschreibung. Beobachte zuerst, was die Person von sich aus versuch
 | 01 Der eigene Nachruf | Wird der Rufknopf erkannt? Welcher Kartenweg wird gewählt? | |
 | 02 Die Rotation | Werden Pressentakt, Deckung und Weg nach oben verstanden? | |
 | 03 Der Rand des Bildes | Welche Spuren werden bemerkt, welche bewusst ausgelassen? | |
-| 04 Spätausgabe | Sind Gitter, Treppe, Stau und Plattenfach voneinander zu unterscheiden? | |
+| 04 Spätausgabe | Sind Teds Gitter und die Osttreppe als zwei Wege erkennbar? Sind das Anhalten von Turm 02 und der Wechsel der Druckplatte nachvollziehbar? | |
 | 05 Redaktionsschluss | Werden Schuss, Stempel, Konter und Rückweg rechtzeitig erkannt? | |
 
 Der Bericht zählt aktive Simulationszeit einschliesslich Wiederholungen, separate Lese- und Rätselzeit, Tode und abgegebene Schüsse je Waffe. Die Ortsfolge ist eine Schätzung aus der Position im Halbsekundentakt. Ein nicht geöffnetes Blatt kann bewusst ausgelassen worden sein. Der Bericht kann keine Absicht ablesen. Notiere zusätzlich die tatsächliche Dauer von «Neue Ausgabe» bis zur letzten Zeitung ohne Unterbrechungen. Bei «Fortsetzen» beginnt die Beobachtung mit dem aktuellen Tab.

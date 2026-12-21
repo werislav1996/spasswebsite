@@ -1,3 +1,4 @@
+import {resetFocus,discardInput,worldBlend} from './fokus.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
@@ -33,10 +34,10 @@ import {eyes,clamp} from './space.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
- quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
+ bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,impulse:.5,assist:.5,
  phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
 }
-const captions={quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Empfindlichkeit',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
@@ -54,7 +55,7 @@ function preferences(audio,qualityChanged){
   }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
   function read(){options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
   read()
-  el.oninput=()=>{read();if(key==='quality')qualityChanged();else audio.set(options);try{localStorage.setItem(optionKey,JSON.stringify(options))}catch{}}
+  el.oninput=()=>{read();if(key==='quality')qualityChanged();else audio.set(options);try{localStorage.setItem(optionKey,JSON.stringify(options,Object.keys(captions)))}catch{}}
  }
  audio.set(options)
 }
@@ -109,6 +110,7 @@ async function boot(){
   if(s.duel){logbook.rematch(s);return}
   if(s.practice){const next=fresh(null,true);begin(s.drill?prepareTrial(next,s.drill.id):next);return}
   const next=structuredClone(checkpoint||load()||fresh())
+  next.focusUsed||=s.focusUsed
   next.retries=(s.retries||0)+1
   next.stats.alarms=Math.max(next.stats.alarms,s.stats.alarms)
   next.stats.detections=Math.max(next.stats.detections||0,s.stats.detections||0)
@@ -141,7 +143,7 @@ async function boot(){
  function begin(next,write=false){
   // Derselbe historische Kontrollpunkt erhält beim Laden dieselbe Nummer.
   if(!next.practice&&!next.runId)next.runId=['alt',next.op||'story',next.difficulty||'normal',next.plus?1:0,next.checkpoint,Math.round(next.t*120),next.stats.shots].join('-')
-  clear();s=next;checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  clear();s=next;resetFocus(s);checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice)
   if(write&&!persist(s,{chapterStart:!s.retries}))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
   if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'1–0 und Umschalt + 1–0 · ⇄ halten für das Waffenrad'})
@@ -149,7 +151,7 @@ async function boot(){
  function pause(){
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
   flushBook();logbook.paused(s,checkpoint)
-  pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
+  discardInput(s);pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   $('checkpoint').textContent=s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
   $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
   $('discretion').hidden=!!(s.practice||s.replay)
@@ -290,6 +292,7 @@ async function boot(){
   else if(e.type==='mechanic')audio.mechanic(e)
   else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
+  else if(e.type==='focusStart'){strip.reset();audio.play('focusStart')}
   else if(e.type==='kill')strip.start(s,e,options)
   else if(e.type==='dead'||e.type==='ending'||e.type==='finale'){controls.flush();unlock();strip.reset()}
   hud.event(s,e);fx.event(s,e,options,emit)
@@ -326,7 +329,7 @@ async function boot(){
     camera.position.set(...start.map((v,i)=>v+pan[i]*d));camera.lookAt(...target)
    }
   }else{
-   const eye=eyes(p),a=clamp(lag/dt)
+   const eye=eyes(p),a=clamp(worldBlend(s,lag/dt))
    if(previous){eye.x+=(previous.x-eye.x)*(1-a);eye.y+=(previous.y-eye.y)*(1-a);eye.z+=(previous.z-eye.z)*(1-a)}
    camera.position.copy(eye)
    const kick=weaponKick(s,options.impulse,options.motion),drift=breath(s)
@@ -357,10 +360,13 @@ async function boot(){
   playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
   if(s.mode==='title'){s.t+=delta;render(delta);return}
+  options.mobile=controls.mobile()
+  const worldBefore=s.t
   lag=Math.min(lag+delta,.1)
   while(lag>=dt-1e-8){
-   previous=eyes(s.p);const mode=s.mode;playtest?.sample(s);countTime(s)
+   const before=eyes(s.p),time=s.t,mode=s.mode;playtest?.sample(s);countTime(s)
    step(s,pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt),dt,emit);lag-=dt
+   if(s.t!==time)previous=before
    if(s.duel&&logbook.finished(s)){trialReport();return}
    if(s.drill&&finishTrial(s)){trialReport();return}
    if(mode!==s.mode){
@@ -372,7 +378,7 @@ async function boot(){
   if(s.mode==='report'){report();return}
   if(s.mode==='dead'&&s.t-s.died>1.28){retry();return}
   if(s.mode==='ending'&&s.t-s.endAt>15.32){finish();return}
-  audio.update(s,delta);render(delta)
+  audio.update(s,delta);render(Math.max(0,s.t-worldBefore))
   if(options.quality==='ultra')return
   if(elapsedMs<250){mean+=elapsedMs;samples++}
   elapsed+=delta

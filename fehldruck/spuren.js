@@ -46,7 +46,7 @@ export function files(scene,photo){
    type('KORREKTOR AG',58,298,71)
    type('Einzelunterschrift',58,360,37,ink,700,'Georgia')
    type('Leiter Werkschutz, Verlag Morgenrot',58,415,39,ink,711,'Georgia')
-   type('EINZAHLUNG  /  RENTENKASSE',58,477,28,red,685,'monospace')
+   type('RENTENKASSE  /  KOSTENSTELLE 09',58,477,30,red,685,'monospace')
    g.save();g.translate(950,362);g.rotate(-.21);g.strokeStyle=red;g.lineWidth=7
    for(const r of [119,132]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()}
    type('GEBUCHT',-105,-5,55,red,214);type('3 480 000.–',-99,43,30,red,200,'monospace');g.restore()

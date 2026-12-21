@@ -1,0 +1,29 @@
+// Freiwillige Wegauskunft. Keine eigene Fortschrittslogik und kein Karten-Trigger.
+export function wegHinweis({op,flags:f,p,stage,transit}){
+ if(transit)return op==='tower'?'Nach der Glocke sofort links oder rechts hinter einen Kopierer.':'Auf Etage 1 beginnt die rote Kameraleitung.'
+ switch(op){
+ case 'tower':
+  if(!f.lift)return p.y<4.9?'Geh über die Loge oder an den Säulen vorbei zu einer der beiden Seitentreppen.':'Durchs Regal oder quer durch den Lesesaal. In der Kabine auf 20 drücken.'
+  if(p.y<14.9)return p.z<8?'Hinter den Kopierern kommst du in beide Seitengänge.':'Folge der Bürofront. Beide Treppen führen aufs Dach.'
+  return 'An den Lüftern vorbei zum Mast. Stell dort von Studio auf Reserve.'
+ case 'depot':return p.y>4?'Im Stellwerk das Ausfahrsignal auf Halt stellen.':'Über die Grube zum vorderen Führerstand. Verpasst du die Neun, nimm den Steg zum Stellwerk.'
+ case 'port':return f.crane?'Zurück an den Kai. Diana wartet mit dem Beiboot am äusseren Pier.':'Oben auf der Kranbrücke den Hebel bis zum Anschlag ziehen. Die Last hängt schon.'
+ case 'tunnel':return f.carriage?'Bring die Kapsel zur Rohrpost an der Endstation.':'Am roten Gleis bleiben oder über die Galerie abkürzen. R 17 hält am Ende der Strecke.'
+ case 'vault':return f.duplicate?'Das Doppelbuch unter die Dokumentenkamera im Kundensaal legen.':'Fang den Transport im Gang ab oder warte im Kundensaal auf das Doppelbuch.'
+ case 'bahnhof':return 'Geh zum roten Gepäckwagen. Emils Koffer bleibt an Gleis 2 liegen.'
+ case 'hotel':return p.y<4?'Mit dem Lift auf Etage 1. Folge dort dem roten Kamerakabel.':'Osttreppe oder Westbalkon führen aufs Dach zur Antenne.'
+ case 'server':return 'Beide Kühlringe führen zum roten Band. Wechsle die Seite, wenn der Gang bewacht wird.'
+ case 'zug':return 'Arbeite dich zur Zugleitung vor. Über das Dach kannst du den Innenraum umgehen.'
+ case 'sturm':return 'Über den Steg auf die Möwe. Stoppe die Presse vor Ort oder kehre den Einzug im Steuerhaus um.'
+ case 'villa':return f.presseWeg||f.buchwand?'Durchs Archiv zur Privatdruckerei. Lege die Gegendarstellung auf.':'Im Musikzimmer die Bücherwand öffnen. Dahinter führt das grüne Band zur Presse.'
+ }
+ if(!f.call)return 'Am Hoftor ruft der Knopf Diana. Ihr Wagen gibt dir Deckung.'
+ if(!f.entry)return 'Hinter der Rampe liegt die Rollenannahme. Am offenen Rolltor kannst du direkt rein.'
+ if(stage===2)return 'Haken, Leiter und Nordtreppe führen auf den Steg über der Rotation.'
+ if(!f.proof)return 'Im Fotolabor die Maske am Leuchttisch verschieben, bis das ganze Bild erscheint.'
+ if(!f.plate)return 'Die freigegebene Druckplatte liegt am Ausgabefach des Labors.'
+ if(!f.side&&p.x>=64)return 'Durch Teds Gitter oder über die Osttreppe zum Falzwerk.'
+ if(!f.swap)return f.stopped?'Setze die Beweisplatte in den stillstehenden Turm 02 ein.':'An Turm 02 die Presse anhalten. Dort wechselst du die Platte.'
+ if(!f.bossDead)return 'Ziel auf die Scharniere des Schilds. Weiche dem Stempel seitlich aus.'
+ return f.started?'Durch den Versand zur Strasse. Die fertige Ausgabe liegt am Kiosk.':'Am grünen Schalter die Presse wieder anlaufen lassen.'
+}

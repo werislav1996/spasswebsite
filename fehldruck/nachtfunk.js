@@ -10,7 +10,7 @@ export const commands=[
  ['signal','Bildschleife','Schalte Kameras und Suchlicht für 20 Sekunden aus.','Lara'],
  ['trace','Aufklären','Wachen im Umkreis von 24 Metern für acht Sekunden markieren.','Lara'],
  ['horn','Durchsage','Lara lockt die Wachen zum nächsten Lautsprecher in Blickrichtung.','Lara'],
- ['getCard','Karte holen','Ted gelangt durch den Lüftungsschacht an die Werkskarte.','Ted'],
+ ['getCard','Tor öffnen','Ted löst den Riegel der Rollenannahme. Du kannst den Taster auch selber bedienen.','Ted'],
  ['coax','Ablenken','Ted pirscht sich an die anvisierte Stelle und ruft die Wachen.','Ted'],
  ['scent','Spur suchen','Ted weist dir den Weg zu einem übersehenen Fund.','Ted'],
  ['pet','Streicheln','Ted kommt zu dir und schnurrt. Bei Gefahr sucht er Deckung.','Ted']
@@ -23,7 +23,7 @@ export function blocked(s,id){
  if(['vanCover','sideExit'].includes(id)&&s.op)return 'Nur im Druckhaus'
  if(id==='vanCover'&&(s.stage!==1||s.legacyVan||s.armory!==5||s.t-s.vanAt<5.1))return 'Im Hof nach der Anfahrt'
  if(id==='sideExit'&&(!f.started||f.staff))return f.staff?'Tor bereits offen':'Nach dem Druckstart'
- if(id==='getCard'&&(s.op||f.card||s.stage!==1))return 'Nur vor der Kartenübergabe'
+ if(id==='getCard'&&(s.op||f.remoteEntry||s.stage!==1))return 'Nur bei geschlossenem Rolltor'
  if(id==='signal'&&s.op)return 'Nur bei Werkskameras'
  if(['getCard','coax','pet','scent'].includes(id)&&s.op&&id!=='scent')return 'Ted wartet im Druckhaus'
  if(['getCard','pet','coax','scent'].includes(id)&&c.cat&&c.cat.until>s.t)return 'Ted ist unterwegs'
@@ -57,7 +57,7 @@ export function command(s,id,emit){
  if(['getCard','pet','coax','scent'].includes(id)&&!s.op){
   const origin=aimPoint(s,.78),goal=aimPoint(s,id==='coax'?6:id==='pet'?1.1:3.8)
   c.cat={kind:id,start:t,until:t+(id==='getCard'?5.4:4.8),origin,goal}
-  if(id==='getCard'){c.cat.origin={x:4.69,y:0,z:53.14};c.cat.goal={x:6.13,y:0,z:52.03}}
+  if(id==='getCard'){c.cat.origin={x:18.73,y:0,z:34.74};c.cat.goal={x:19.75,y:0,z:32.94}}
   sound(emit,id==='pet'?'purr':'tedCall',origin)
  }
  say(emit,id,id==='horn'?c.source:undefined)
@@ -78,9 +78,9 @@ export function tickRadio(s,emit,notice){
    if(a.kind==='coax'){c.source=a.goal;c.divertUntil=t+4;sound(emit,'tedCall',c.source);notice(s,c.source,16,true)}
    if(a.kind==='pet')sound(emit,'purr',a.goal)
   }
-  if(a.kind==='getCard'&&age>=3.9&&!s.flags.card&&!a.abort){
-   s.flags.card=true;s.dropCard=null;sound(emit,'pickup',s.p);say(emit,'courier')
-   emit({type:'hint',text:'General Ted · Werkskarte geborgen'})
+  if(a.kind==='getCard'&&age>=3.9&&!s.flags.remoteEntry&&!s.flags.entry&&!a.abort){
+   s.flags.remoteEntry=true;s.remoteEntryAt=t;sound(emit,'door',[20,1,32]);say(emit,'courier')
+   emit({type:'hint',text:'General Ted · Rollenannahme offen'})
   }
  }
  if(c.soundAt!=null&&t>=c.soundAt){notice(s,c.source,19,true);delete c.soundAt}

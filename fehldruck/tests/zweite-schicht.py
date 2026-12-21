@@ -75,18 +75,18 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
         assert first[:3]==[id,'play',1],first
         shot(id+'-start')
         last=1
-        for stage,cut in enumerate(tape['cuts'],2):
+        for cut,stage in tape['cuts']:
             middle=(cut+last)//2
             if args.shots:
                 tick(last,middle);shot(id+'-weg'+str(stage));last=middle
             state=tick(last,cut)
             assert state[:3]==[id,'play',stage],state
             last=cut
-        # Jeder vierte Abschnitt beginnt aus einem neu geladenen Dokument.
+        # Die letzte tatsächlich erreichte Sicherung in einem neuen Dokument laden.
         start();click('#schichtWeiter')
         assert p.evaluate('probe.state()')==state,state
         load();last_state=tick(last,len(tape['frames']))
-        assert last_state[:3]==[id,'finale',4],last_state
+        assert last_state[:3]==[id,'finale',state[2]],last_state
         assert p.is_visible('#skip')
         tick(0,329);shot(id+'-schluss')
         if args.touch:click('#skip')

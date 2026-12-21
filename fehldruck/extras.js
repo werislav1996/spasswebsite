@@ -1,5 +1,5 @@
-import {tunnel,vault} from './world-maps.js'
-import {zweiteOrte} from './schicht-orte.js'
+import {tunnel,vault,deliveryPose} from './world-maps.js'
+import {zweiteOrte,gepaeckZ} from './schicht-orte.js'
 import {outfit,cartAt} from './revier.js'
 // Sondereinsätze. Alle Masse in Metern. Positionen sind auch für Gegner,
 // Geschosse, Zielmarken und die tatsächlich gezeichneten Körper verbindlich.
@@ -34,10 +34,10 @@ const P=Math.PI,R=P/2
 function tower(){
  const m=plan({
   name:'Hochhaus',title:'Über den Dächern',zone:'Verlagsturm',width:58,depth:48,
-  lead:'Im Verlagsturm soll der falsche Nachruf auf Sendung gehen. Hol das Original und übernimm die Dachantenne.',
+  lead:'Das Studio sendet Martins Nachruf. Lara hat das echte Interview auf die Reserveleitung gelegt. Schalte oben am Mast um.',
   result:'Ganz Zürich hört das ungeschnittene Interview.',
   spawn:[29,0,45,0],guns:['mp','pump'],sections:['18 · Sky-Lobby','19 · Archiv','20 · Direktion','21 · Sendemast'],
-  steps:[[['pass','current']],[['index','reel'],['lift']],[['original','studio']],[['west','east'],['air']]],
+  steps:[[],[['lift']],[],[['air']]],
   patrols:[
    [[23,0,31,'guard'],[38,0,29,'guard'],[12,0,17,'radio'],[8,0,30,'melee'],[47,0,13,'guard'],[32,0,9,'guard']],
    [[9,5,10,'guard'],[14,5,27,'radio'],[33,5,36,'guard'],[44,5,38,'melee'],[51,5,12,'guard'],[29,5,11,'shield']],
@@ -78,7 +78,7 @@ function tower(){
  block('shutter',29,10,5,3.4,3,.28,'metal',{dynamic:'upperShutter'})
  block('shutter',29,5,5,3.4,3,.28,'metal',{dynamic:'lowerShutter'})
  m.spots.lift=[29,6.23,.62]
- m.tasks.lift={title:'Glaslift im Norden · 20',label:'Lift zur Direktion starten',tag:'20 ↑'}
+ m.tasks.lift={title:'Glaslift im Norden · 20',label:'20 drücken · Direktion',tag:'20 ↑'}
  sign('20  ↑  DIREKTION',29,8.54,5.21,5.8,.8,0)
  sign('19  /  ARCHIV',29,7.44,15.12,6.5,1,0)
  // Empfang, zwei Seitentrakte und Türen zum Umlaufen der Pförtner.
@@ -100,9 +100,15 @@ function tower(){
  }
  sign('← LOGE',14.24,2.4,22,4,.79,R)
  sign('TECHNIK →',43.76,2.4,22,5,.79,-R)
- task('pass',6,0,28,'Loge · Dienstausweis','Dienstausweis nehmen','LOGE')
- task('current',51,0,7,'Technik · Notstrom','Notstrom einschalten','NOTSTROM')
  supply('med1',30,0,20);supply('ammo1',18,0,7)
+ // Die Loge hat eine tiefe Rückwand. Unter den Sichtfenstern lässt sich
+ // geduckt zur Treppe vorrücken, stehend bleibt die Galerie ein Risiko.
+ for(const z of [24,30.92,37.84])block('screen',3.6,0,z,.37,1.49,6.88)
+ shelf(6.64,5,9.02,.9,9.2)
+ shelf(14.88,5,4.27,17.36,.98)
+ shelf(21.7,5,7.94,.94,5.9)
+ block('screen',5.86,10,24.25,.27,3.71,5.56)
+ for(const z of [12,18.92])block('screen',3.1,10,z,.37,1.59,6.89)
  // Archiv, Magazin und Lesesaal. Mehrere Querverbindungen zwischen den Regalen.
  for(const x of [8,11,14,17]){
   shelf(x,5,18+(x%2)*3,1.04,9);shelf(x,5,31+(x%2)*3,1.04,7)
@@ -112,40 +118,48 @@ function tower(){
  wall(29,5,44,20,.35)
  sign('NEGATIVE  /  09',29,7.8,43.79,7,.88,P)
  sign('×  TREPPE GESPERRT    •    LIFT ↑',29,8.68,15.12,10,.76,0)
- task('index',5,5,41,'Kartei · Fachnummer','Fachnummer ablesen','KARTEI',P)
- task('reel',52,5,26,'Bandarchiv · Tonspur','Tonband sicherstellen','TONBAND',-R)
+ block('screen',27.9,5,8.75,5.53,1.45,.73)
  supply('med2',24,5,8);supply('ammo2',34,5,8)
  // Ein Schild rückt aus der Mitte vor. Zwei Kopierer schützen die Flanken der Kabine.
- for(const x of [25.8,32.2])cover(x,10,7.4,2.3,2,1.52)
+ for(const x of [25.8,32.2])block('copier',x,10,7.4,2.3,1.74,2,'metal')
+ for(const x of [12,46])sign('DACH ↑ 21',x,13.2,8.76,5.9,.8,P)
+ sign('← DACH    /    DACH →',29,12,20.78,8,.52,P)
+ // Sichtschutz schliesst die diagonale Schusslinie durch beide Bürotüren.
+ for(const x of [14,44])shelf(x,10,20,4,.72)
+ shelf(42.54,10,16,2.74,.76)
  wall(29,10,21,12,.38)
  sign('DIREKTION   /   20',29,12.91,20.78,10,.92,P)
  for(const x of [18,40]){
-  for(const z of [8,23,39])wall(x,10,z,.41,10)
+  for(const z of [8,23,39])glazing(m,'buero-'+x+'-'+z,false,x,z-5,z+5,10,4.8,4)
   const cx=x===18?10:48
   desk(cx,10,17,8,2);wall(cx,10,9,9,.38)
   shelf(cx,10,30,1.4,10)
   desk(cx+1,10,40,6,1.5)
  }
  for(const z of [26,30,34,38])for(const x of [24,34])desk(x,10,z,6,1.65)
- task('original',6,10,4,'Tresor · Original','Originalband nehmen','ORIGINAL',P)
- task('studio',53,10,44,'Studio · Freigabe','Mikrofon freischalten','STUDIO',P)
  supply('med3',29,10,24);supply('ammo3',13,10,22)
  for(const [x,z,w,d] of [[15,34,7,4],[43,34,7,4],[29,24,12,6],[10,14,5,5],[48,14,5,5]])block('fan',x,15,z,w,2.6,d)
  for(const x of [20,38])cover(x,15,12,3,3)
+ // Lüftungskanal am Rand der Westtreppe. Der niedrige Rücklauf
+ // schirmt den schmalen Wartungsweg neben dem Dachrand ab.
+ block('duct',6.28,15,35.4,.45,2.38,12.8)
+ block('duct',3.5,15,41.51,5.8,1.84,.71)
+ block('duct',3.34,15,18.8,1.24,1.75,23.8)
+ block('duct',14.46,15,4.12,20,1.62,1.23)
+ block('duct',25.48,15,7.66,.89,1.61,5.38)
  block('mast',29,15,7,3,13,3)
- task('west',6,15,7,'Westantenne','Westantenne ausrichten','WEST')
- task('east',52,15,7,'Ostantenne','Ostantenne ausrichten','OST')
- task('air',29,15,42,'Dach · Auf Sendung','Original ausstrahlen','ON AIR',P)
+ task('air',29,15,9.18,'Mast · Auf Reserve umschalten','Reserveleitung auf Sendung','RESERVE')
+ sign('91,7 MHz   /   RESERVE',29,18.2,8.6,4.8,.61,0)
  return m
 }
 
 function depot(){
  const m=plan({
   name:'Tramdepot',title:'Die letzte Neun',zone:'Depot West',width:94,depth:88,
-  lead:'Die Fälschungen fahren als Sonderkurs 9 aus dem Depot. Stell beide Weichen um und bring den Wagen aufs Abstellgleis.',
+  lead:'Linie 9 rollt mit den falschen Zeitungen zum Ausfahrsignal. Brems im Führerstand oder stell das Signal vom Stellwerk aus auf Halt.',
   result:'Linie 9 bleibt im Depot. Keine einzige Zeitung erreicht den Kiosk.',
-  spawn:[47,0,84,0],guns:['carbine','revolver'],sections:['Wagenhalle','Gleisfeld','Stellwerk','Abstellgleis'],
-  steps:[[['orders','keyring']],[['a','b']],[['signal'],['print']],[['brake','couple'],['tram']]],
+  spawn:[7,0,84,0],guns:['carbine','revolver'],sections:['Wagenhalle','Gleisfeld','Stellwerk','Abstellgleis'],
+  steps:[[],[],[['signal']],[['tram']]],
   patrols:[
    [[39,0,66,'guard'],[58,0,65,'guard'],[11,0,67,'radio'],[19,0,77,'melee'],[79,0,65,'guard'],[86,0,74,'radio'],[46,0,49,'sniper']],
    [[14,0,42,'guard'],[7,0,24,'shield'],[27,0,13,'guard'],[43,0,26,'radio'],[67,0,11,'melee'],[80,0,38,'guard'],[88,0,20,'guard']],
@@ -158,7 +172,7 @@ function depot(){
  for(const x of [16,34,60,78])for(const z of [11,33,55,77])block('pier',x,0,z,1.1,11,1.1)
  for(const x of [10,25,40,54,69,84]){
   const z=x===40?52:x===54?64:x===25?72:x===69?55:39
-  const car={track:x,centre:z,dynamic:'tram'}
+  const car={track:x,centre:z,dynamic:'tram',sweepZ:x===54?46:0}
   // Zweiflüglige Aussenschiebetüren und ein durchgehender Mittelgang.
   for(const i of [-1,1]){
    block('cab',x,0,z+i*11,3.5,3.65,2,'metal',{...car,side:i})
@@ -170,10 +184,14 @@ function depot(){
   block('roof',x,3.5,z,3.6,.21,23.9,'metal',car)
  }
  for(const [x,z,w,d] of [[8,63,16,.4],[16,70,.4,8],[86,60,16,.4],[78,69,.4,10],[35,21,19,.4],[66,25,15,.4],[47,76,7,1]])wall(x,0,z,w,d,4.4)
+ wall(6,0,81.86,7.7,.48,3.7)
+ wall(12,0,83.6,.38,8.8,3.7)
+ sign('LINIE   9     /     DEPOT WEST',7,2.21,82.174,3.28,.37,0)
+ sign('←  STEG       GRUBE  →',7,1.42,82.174,3.28,.36,0)
  sign('DEPOT WEST',47,3.14,76.54,6.7,.94,0)
- sign('←  DIENST     /     WERKSTATT  →',47,2,76.54,6.6,.55,0)
+ sign('←   STEG     /     GRUBE   →',47,2,76.54,6.6,.55,0)
  desk(8,0,72,7,1.6);desk(87,0,72,6,2)
- for(const [x,z,w,d,h] of [[32,81,5,3],[62,80,5,3],[32,69,4,3,2],[20,39,4,8],[32,31,6,4],[56,20,7,2,2],[67,32,4,4],[73,70,3,4],[64,15,4,3],[23,23,4,3],[47,59,3,3]])cover(x,0,z,w,d,h)
+ for(const [x,z,w,d,h] of [[32,81,5,3,2.05],[62,80,5,3],[32,69,4,3,2],[20,39,4,8],[32,31,6,4],[59.6,20,6,2,2],[67,32,4,4],[73,70,3,4],[64,15,4,3],[23,23,4,3],[47,59,3,3]])cover(x,0,z,w,d,h)
  for(const x of [20,74]){
   ramps.push([x-2,x+2,15,37,'z',0,5],[x-2,x+2,43,63,'z',5,0])
   decks.push([x-2,x+2,37,43,5])
@@ -181,20 +199,18 @@ function depot(){
   rails.push([a,37,a,43,5])
  }
  decks.push([22,38,38,42,5],[38,56,32,47,5],[56,72,38,42,5])
- for(const z of [38,42])for(const x of [22,56])rails.push([x,z,x+16,z,5])
+ // Der kurze Wartungssteg führt vom Stellwerk zum vorderen Einstieg.
+ ramps.push([56.6,59.05,42,61,'z',5,0])
+ rails.push([22,38,38,38,5],[22,42,38,42,5],[56,38,72,38,5],[59.05,42,72,42,5])
+ sign('↑   STEG   /   09',57.84,4.18,46,3.91,.62,0)
  for(const z of [32,47])glazing(m,'depot-z'+z,true,z,38,56,5,4.6,5)
  for(const x of [38,56]){wall(x,5,35,.3,6);wall(x,5,44.5,.3,5)}
  for(const x of [42,52])desk(x,5,39,3,2)
  sign('STELLWERK  09',47,8.5,47.21,12,1.38,0)
- task('orders',5,0,80,'Dienstzimmer · Kursblatt','Kursblatt mitnehmen','KURS 09',R)
- task('keyring',89,0,65,'Werkstatt · Schlüssel','Vierkant nehmen','VIERKANT',P)
- task('a',6,0,8,'Weiche A · West','Weiche A umlegen','A')
- task('b',88,0,11,'Weiche B · Ost','Weiche B umlegen','B')
  task('signal',44,5,34,'Stellwerk · Sperrsignal','Ausfahrt sperren','HALT')
- task('print',50,5,45,'Stellwerk · Fahrbefehl','Fahrbefehl abholen','AUFTRAG',P)
- task('brake',29,0,51,'Wagen 2 · Handbremse','Handbremse lösen','BREMSE')
- task('couple',74,0,77,'Wagen 5 · Kupplung','Kupplung trennen','KUPPLUNG',P)
- task('tram',54,0,72,'Linie 9 · Führerstand','Wagen abstellen','09',P)
+ m.spots.tram=[54,1.33,55.1];m.tasks.tram={title:'Linie 9 · Im Führerstand bremsen',label:'Fahrhebel auf Notbremse',tag:'09'}
+ sign('LINIE 9  /  ÜBER DIE GRUBE  →',47,3.86,76.54,6.85,.49,0)
+ sign('↑   STELLWERK   /   AUSFAHRT',60,3.77,77.62,7.1,.68,0)
  for(const [n,x,z] of [[1,19,69],[2,59,9],[3,46,44]]){
   supply('med'+n,x,n===3?5:0,z);supply('ammo'+n,x+2,n===3?5:0,z)
  }
@@ -204,10 +220,10 @@ function depot(){
 function port(){
  const m=plan({
   name:'Güterhafen',title:'Schwarze Fracht',zone:'Werdhölzli',width:96,depth:90,
-  lead:'Zwei Kisten mit illegalen Druckplatten liegen an Bord. Prüfe die Frachtpapiere, markiere die Kisten und hol sie mit dem Kran vom Schiff.',
-  result:'Die Platten hängen am Kran. Der Frachter legt mit leeren Laderäumen ab.',
+  lead:'Die Druckplatten sind schon am Kran angeschlagen. Schwenke das Gestell vom Frachter an Land und entkomme mit Diana im Beiboot.',
+  result:'Die Platten liegen am Kai. Der Frachter legt mit leeren Laderäumen ab.',
   spawn:[10,0,85,0],guns:['rifle','mp'],sections:['Zollhof','Frachter','Portalkran','Extraktion'],
-  steps:[[['bill','seal'],['manifest']],[['bow','stern']],[['winch'],['crane']],[['radio','proofBox'],['boat']]],
+  steps:[[],[],[['crane']],[['boat']]],
   patrols:[
    [[9,0,67,'guard'],[25,0,64,'radio'],[35,0,79,'guard'],[44,0,57,'melee'],[11,0,39,'guard'],[37,0,32,'guard'],[19,0,18,'sniper']],
    [[57,0,20,'guard'],[84,0,13,'radio'],[90,0,29,'guard'],[76,0,52,'shield'],[69,0,67,'melee'],[88,0,75,'guard']],
@@ -221,7 +237,7 @@ function port(){
  wall(14,0,56,28,.4,7);wall(29,0,62,.4,12,7);wall(29,0,83,.4,14,7)
  wall(14,0,67,.38,13);desk(6,0,62,6,2);desk(22,0,72,7,2)
  m.shelf(11,0,80,9,1.24)
- sign('ZOLL   /   FRACHTBRIEFE   →',11,1.78,80.68,6.5,.76,0)
+ sign('KRANBRÜCKE   →',11,1.78,80.68,6.5,.76,0)
  block('roof',14,7,73,30,.33,34)
  sign('ZOLL  /  04',29.25,5,62,7,1.2,R)
  for(const [x,z,w,d,h] of [[8,23,4,18,6],[17,38,4,15],[22,12,17,4],[31,27,14,4,6],[32,46,18,4],[42,36,4,12],[40,12,4,14],[37,66,4,15,6],[48,79,14,4],[69,15,4,16],[78,25,4,14],[90,20,4,17],[81,43,15,4],[69,53,4,16],[88,57,4,19,6],[79,70,4,13]])block('container',x,0,z,w,h||3.1,d)
@@ -237,18 +253,12 @@ function port(){
  for(const x of [51,72])for(const z of [36,46])block('pier',x,0,z,1.3,14,1.3)
  for(const x of [54,64])cover(x,5,41,2,3,1.28)
  sign('K  04',73,8,46.72,4,1.52,0)
- task('bill',23,0,60,'Zollbüro · Frachtbrief','Frachtbrief prüfen','ZOLL')
- task('seal',6,0,8,'Nordkai · Siegel','Siegelnummer kopieren','SIEGEL')
- task('manifest',35,0,38,'Umschlag · Ladungsplan','Zielkisten orten','PLAN')
- block('freight',85,0,3.7,3.5,2.4,3,'wood',{dynamic:'freight',travel:9,serial:'17'})
- block('freight',72,0,85.3,3.5,2.4,3,'wood',{dynamic:'freight',travel:9,serial:'42'})
- for(const [x,z] of [[85,3.7],[72,85.3]])for(const a of [-1,1])block('gantry',x+a*3.92,0,z,.78,14,.77)
- task('bow',85,0,6,'Bug · Kiste 17','Peilsender anbringen','17')
- task('stern',72,0,83,'Heck · Kiste 42','Peilsender anbringen','42',P)
- task('winch',53,0,6,'Nordkai · Seilwinde','Winde einkuppeln','WINDE')
- task('crane',73,5,41,'Kranbrücke · Heben','Kisten ausheben','HUB',-R)
- task('radio',5,0,49,'Funkhaus · Übergabe','Diana zum Pier rufen','FUNK',R)
- task('proofBox',45,0,86,'Südkai · Beweis','Druckprobe einpacken','PROBE',P)
+ // Zwei gebündelte Paletten am selben Joch. Die Rückfahrt setzt sie hinter dem Südsteg ab.
+ for(const [serial,z] of [['17',72.1],['42',75.3]]){
+  block('freight',71,0,z,3.5,2.4,3,'wood',{dynamic:'freight',sweepX:24,serial})
+ }
+ for(const x of [44,75])for(const z of [70,79])block('gantry',x,0,z,.78,14,.77)
+ task('crane',73,5,41,'Kranbrücke · Gestell ans Ufer','Kran selbst schwenken','KRAN',-R)
  task('boat',92,0,86,'Zum Beiboot','Mit Diana ablegen','PIER',P)
  for(const [n,x,z] of [[1,16,23],[2,84,36],[3,50,52]]){
   supply('med'+n,x,0,z);supply('ammo'+n,x+2,0,z)
@@ -262,8 +272,8 @@ export function tramPose(s,x,u=0){
  if(x===69&&s.command?.kind==='depot')return {x,z:55-s.command.shift,yaw:0,door:1,spark:0}
  const t=s.shuntTime??s.t??0
  if(x===54){
-  const f=smooth((u-.083)/.854),z=64-46*f,b=cut((43-z)/21)
-  return {x:54-7*smooth(b),z,yaw:Math.atan(2*b*(1-b)),door:1-smooth(u/.095),spark:u>.12&&u<.88?Math.pow(Math.max(0,Math.sin(u*96)),13):0}
+  const age=s.lineTime??0,z=Math.max(18,64-.78*age-.64*smooth(u/.27))
+  return {x,z,yaw:0,door:1,spark:z>18&&age>0&&u===0?Math.pow(Math.max(0,Math.sin(age*7)),27):0}
  }
  const travel=x===10||x===84
  const phase=(t+(x===10?0:8))%16,dir=x===10?1:-1
@@ -287,9 +297,14 @@ export function tubePose(u){
  return {x,y,z,index:i,dx:b[0]-a[0],dy:b[1]-a[1],dz:b[2]-a[2]}
 }
 export function extraPose(s,b,u=0){
+ if(b.dynamic==='gepaeck')return {dz:gepaeckZ(s)-b.z}
  if(!b.dynamic)return null
  let dx=0,dy=0,dz=0,gone=false
  switch(b.dynamic){
+ case 'courier':{
+  const pose=deliveryPose(editions[s.op],s)
+  dx=pose.x-b.x;dz=pose.z-b.z;break
+ }
  case 'cart':return cartAt(s,b)
  case 'tram':case 'tramDoor':{
   const v=tramPose(s,b.track,u)
@@ -299,9 +314,9 @@ export function extraPose(s,b,u=0){
  }
  case 'freight':{
   const q=cut(s.hoist??(s.flags.crane?smooth((s.t-(s.hoistAt??-7))/5):0))
-  const phase=(s.t||0)*1.94+q*7+(b.serial==='42'?2.9:0)
-  const amp=Math.sin(q*P)*.4+q*.163
-  dx=Math.sin(phase)*amp;dz=Math.cos(phase*.81)*amp*.58;dy=9*q
+  const swing=smooth((q-.24)/.52)
+  dx=-23*swing;dz=-1.1*Math.sin(swing*P)
+  dy=9*(smooth(q/.24)-smooth((q-.76)/.24))
   break
  }
  case 'cabin':dy=s.flags.lift?5:s.transit?.kind==='lift'?s.p.y-5:0;break

@@ -440,10 +440,7 @@ function details(k,prints,moving,fadeGroup){
     });
   }
   // Förderband gibt die neue Ausgabe nach dem Wiederanlauf frei.
-  const jam=begin(60,1.1,49);
-  for(let j=0;j<7;j++)poster(prints.bad,60+random()*.25,1.03+j*.064,49+random()*.25,.82,1.07,j*.32,0,-1.2+j*.13);
   box(60,1.2,49,.026,.026,1.78,red,12);
-  end();moving.push(s=>jam.visible=!s.flags.jam);
   for(const f of [-1,1])box(60,1.26,49+f*.879,.21,1.26,.12,charcoal);
   box(55,1.09,48.01,.61,.57,.25,black);box(55,1.138,47.871,.37,.26,.052,petrol,12);
   dispatch(k,prints,moving);

@@ -108,7 +108,7 @@ function compose(page,images,photo,final,f,stats,hole){
   const count=(n,sing,plur)=>n+' '+(n===1?sing:plur)
   const data=[count(a.shots,'Schuss','Schüsse'),count(a.kills,'Abschuss','Abschüsse'),
    count(a.ko,'Griff','Griffe'),count(a.alarms,'Alarm','Alarme'),
-   ['abzug','nachtrag','archiv'].filter(k=>f?.[k]).length+'/3 Indizien']
+   f?.archiv?'Tonaufnahme gesichert':f?.postTed?'Teds Durchschlag':'Druck frei']
   label(c,data.join('   •   '),26,985,36,ink,744)
  }else{
   label(c,final?caption(f):'NACHTSCHICHT VERLIERT IHRE RENTEN',25,917,44,ink,750)

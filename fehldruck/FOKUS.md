@@ -1,0 +1,128 @@
+# FEHLDRUCK · Fokus und Einsatzwege
+
+Stand vom 21. Dezember 2026. [Zum Spiel](index.html) · [Bedienung und Karten](README.md) · [Hochhaus und Fahrzeuge](KULISSEN.md) · [Werksschutz](WERKSSCHUTZ.md) · [Zweite Schicht](ZWEITE-SCHICHT.md)
+
+Starte im Stammverzeichnis mit `python fehldruck/serve.py` und öffne [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8197/fehldruck/). Zum Ausprobieren eignet sich **Sondereinsätze → Hochhaus** auf Normal. In der Kabine kannst du das Magazin wechseln. Beim ersten Türspalt ist Fokus wieder frei. Geh hinter einen der beiden Kopierer oder am Schild vorbei. Die Anmeldung der Kabine erklärt den Empfang durch die Wachen auch bei einer lautlosen Ankunft.
+
+[Empfang im Fokus, 1366 × 768](previews/fokus-lobby.jpg) · [Vier gleichzeitige Berührungen, 390 × 844](previews/fokus-touch.jpg)
+
+## Bedienung
+
+| Aktion | Tastatur | Standard-Gamepad | Touch |
+| --- | --- | --- | --- |
+| Fokus starten oder abbrechen | Z | Steuerkreuz rechts ohne LT | Fokustaste beim Feuerknopf oder die beiden Segmente neben der Munition |
+| Weghinweis abrufen | H | LT und Steuerkreuz oben | Auf den Auftrag oben links tippen |
+| Normale Waffenfunktion | B | RB | B |
+| Seitlich lehnen | Q oder E | LT und Steuerkreuz links oder rechts | Pfeiltasten am linken Rand |
+
+Unter **Optionen → Manueller Fokus** lässt sich die Funktion abschalten. Halten löst keine weitere Ladung aus. Ein zweiter Druck bricht sofort ab. Der Spieler behält die Blickrichtung und kann weiter feuern. Neben der Munition steht die Restzeit, auf Touch auch auf der Fokustaste. Die Ziffer neben den Balken zeigt für 0,78 Sekunden die tatsächlich gutgeschriebenen Punkte. Bei 175 Punkten und einem tödlichen Kopfschuss erscheint +25. Bei 200 bleibt die Anzeige leer.
+
+## Abstimmung und Zeit
+
+Die Spielwerte stehen in [fokus.js](fokus.js) in `FOKUS`. Ein neuer Einsatz beginnt mit 200 Punkten. Eine Aktivierung kostet 100, dauert höchstens 3 Sekunden aktiver Spielzeit und lässt die Welt mit Faktor 0,4 laufen. Jeder zugerechnete Abschuss gibt 25, ein direkter tödlicher Kopfkontakt mit Kugel oder Pfeil insgesamt 50. Das gilt auch bei laufender Zeitlupe. Eine Teilfüllung bleibt erhalten. Weder Zeit, Etage noch Kontrollpunkt bringen Punkte.
+
+`injure` in [combat.js](combat.js) bucht beim Tod genau einmal. Die Herkunft reist mit Projektil, Wurf, Stoss und ausgelöstem Sturz. Beim Schrot zählt der tödliche Strahl. Erst die Darstellung bündelt die Reaktion pro Opfer. Granate, Presse und Umweltschaden mit eindeutigem Auslöser geben maximal 25 pro Opfer. Schild, Aufgabe, K. o., blosse Treffer sowie fremde und ungeklärte Ursachen bringen keine Punkte. Die Statistik und das gemeinsame Ereignis für Tod und K. o. dienen weiter der Auswertung.
+
+- [main.js](main.js) behält 120 Eingabeschritte pro Sekunde und die bisherige Obergrenze von 100 ms Nachholzeit je Bild. Die Messungen beziehen sich auf aktive Spielzeit. Längere Hänger lassen sich damit nicht als verstrichene Wandzeit nachholen.
+- [mission.js](mission.js) führt `s.uiTime`, Blick und Zeitwertung in Echtzeit weiter. `worldInput` liefert im Fokus zwei ganze Weltschritte je fünf Echtzeitschritte. `s.t`, Bewegung, Gegner, Schussfolge, Rückstoss, Lade- und Wechselvorgänge, Würfe, Bolzen, Hülsen und Tropfen folgen dieser Uhr. Die Blickbewegung und das Anheben des Visiers folgen der Eingabe. `worldBlend` interpoliert die Kameraposition. Die Renderauflösung bleibt unabhängig.
+- Schusswaffen entscheiden den Treffer sofort. Der Bogen wartet auf den physischen Kontakt. Ein Puffer übernimmt kurze Tastendrücke bis zum nächsten Weltschritt. Sperren gelten auch bei offenem Waffenrad, der Liftfahrt, dem Plattenwechsel, Gesprächen, Rätseln und Schlussbildern. Die Pause und ein Tabwechsel frieren den laufenden Versuch ein.
+- Restdauer, Eingabepuffer und Gutschriftanzeige bleiben im Arbeitsspeicher. Der Kontrollpunkt übernimmt `energy` und `focusUsed`. Laden beginnt mit normaler Geschwindigkeit. Ein fehlendes Energiefeld erhält einmal 200, eine gespeicherte Null bleibt Null. Gebrochene, negative und zu hohe Werte werden abgelehnt. Wiederholtes Laden addiert nichts.
+- `score` führt unter `nassfutter.fehldruck.archiv.v1` die bisherigen Einträge `record` und die neue Reihe `focusRecord` getrennt nach Auftrag und Stufe. Die aktive Zeit enthält Rätsel, Lesen und bisherige Wiederholungsstrafen. Auch nach dem Tod bleibt ein begonnener Fokuslauf entsprechend markiert. Sonderregeln und Ausgabe+ behalten ihre eigene Wertung. Duell, Übung, Zeitprüfung und Eilsache sperren den Fokus.
+
+## Bild und Ton
+
+Beim Einschalten rasten zwei mechanische Kontakte ein. Die Umgebung wird gedämpft, Sprache bleibt auf einem eigenen Signalweg. Papierstaub, Balken und ein Randraster zeigen den Zustand. **Bewegungsarm** blendet das Raster aus. Der Kontaktstreifen bleibt während des Fokus ausgeblendet und verwirft seine alten Bilder. Es gibt keine automatisch ausgelöste Zeitlupe. [Aufnahmen und Messung](TON.md)
+
+**Voll** zeichnet den Spritzer an der Trefferstelle entlang des Geschosses. Bei einem tödlichen Kopftreffer kommen grössere Tropfen und schwarze Akzente dazu. Schwere Treffer können die tatsächlich getroffene Gliedmasse betreffen. Helmteile lösen sich nur beim Bruch der vorhandenen Schutzausrüstung. Papier, Holz, Metall und Glas haben eigene Splitter und Geräusche. **Reduziert** verkleinert den Spritzer und lässt die zusätzlichen Spuren weg. **Aus** löscht auch bereits laufende Bluteffekte. Die für die Wachen relevante Spur bleibt als neutrale Druckfarbe sichtbar.
+
+[fx.js](fx.js) verwendet 96 Tropfen, 54 Abziehbilder, 240 allgemeine Partikel, 58 Hülsen und 14 Magazine in getrennten, wiederverwendeten Speichern. Die erste getroffene ruhende Fläche begrenzt die Spur. Eine Lache braucht durchgehend tragfähigen Boden auf derselben Höhe. Sie wächst über 1,42 Weltsekunden und verschwindet nach 11 Sekunden, auf Touch oder bei kleiner Auflösung nach 5 Sekunden. Die zusätzlichen Spuren kommen ausschliesslich aus der Darstellung. Wachen lesen weiterhin nur `e.stain`.
+
+## Gemessene Fahrten
+
+Die folgenden Werte stammen aus wiederholbaren Eingabefolgen auf **Normal**. Die Uhr läuft vom Start bis zum abschliessenden Handgriff. Die beiden Fokusreihen laden den im Lauf erzeugten Kontrollpunkt vor Etage 20 neu. Dessen bisherige Spielzeit bleibt erhalten. Die zweite Route nimmt jeweils das andere Treppenpaar und hält das Visier beim Gehen oben.
+
+| Hochhaus | Direkter Weg | Zweiter Weg | Ergebnis |
+| --- | ---: | ---: | --- |
+| Ohne Fokus | 1:09,45 | 1:34,56 | Beide Aufgänge und beide Dachwege bis zum Mast |
+| Mit Fokus | 1:14,82 | 1:38,91 | Je 3 Aktivierungen ab Lift, am Ende je 200 Punkte |
+| Mit Fokus und «Ohne Todesopfer» | 1:13,02 | 1:37,11 | Je 2 Aktivierungen, 0 Abschüsse, 0 Punkte übrig |
+| Leise über die Westseite | 2:37,0 | — | 0 Abschüsse, Griffe, Entdeckungen, Alarme und Neustarts |
+
+Die Fahrt dauert 3,6 Sekunden. Zwischen Kontrollpunkt und Türöffnung liegen 0,32 Sekunden, bis zum begehbaren Spalt weitere 0,55 Sekunden. Die beiden Warnschüsse gehen in den Rahmen. Für Körpertreffer sind ab dem freien Durchgang mindestens 0,9 Weltsekunden gesperrt. Bei stillstehender Figur vergingen auf Normal 1,60 Sekunden bis zum ersten Schaden. Beide Kopierer waren mit leerem Magazin ohne Schaden erreichbar. Auch der Durchbruch in der Mitte gelang. Die sechs Ausstiegsvarianten liefen mit und ohne Fokus von demselben Stand aus.
+
+Die [Tabelle der fünf Sondereinsätze](README.md#laufzeiten-in-der-simulation) enthält beide Wege pro Karte. Der [Stufenvergleich](tests/STUFEN.md) umfasst 84 erfolgreiche Fahrten ohne Fokus. In der ersten Kampagne blieben die vier Ausgaben und Teds Ersatzweg erreichbar. Zwei separate Fahrten mit der Regel «Ohne Todesopfer» erreichten den Kiosk mit null Abschüssen. Auch die zwölf Routen der [Zweiten Schicht](ZWEITE-SCHICHT.md) liefen mit dieser Regel durch.
+
+## Prüfungen zum Wiederholen
+
+Die Befehle gelten im Ordner `fehldruck/`. Für Browserprüfungen wurden Python, Playwright und Chrome 159.0.8154.108 verwendet. Das Spiel selbst benötigt diese Prüfbibliothek nicht.
+
+~~~powershell
+node tests/fokus.mjs
+node tests/dienst-wege.mjs
+node tests/sondereinsaetze.mjs tower
+node tests/sondereinsaetze.mjs tower --fokus
+node tests/sondereinsaetze.mjs tower --fokus --friedlich
+node tests/schatten.mjs
+node tests/stufen.mjs
+node tests/zweite-schicht.mjs
+python -B tests/altstaende.py
+python -B tests/fokus.py
+python -B tests/audio.browser.py
+python -B tests/zeitlupe.py
+python -B -X utf8 tests/einsaetze.py
+python -B -X utf8 tests/panels.py
+python -B -X utf8 tests/lesepause.py
+python -B -X utf8 tests/bedienung7.py
+~~~
+
+- **Simulation.** Bei 30, 60 und 120 simulierten Bildern pro Sekunde ergaben 3,0 aktive Sekunden je 1,2 Weltsekunden und 16 MP-Schüsse. Ein vier Millisekunden kurzer Tastendruck ergab einen Schuss. Nachladen, Waffenwechsel, Bewegung, Wurf und Pfeilflug ergaben bei gleicher Weltzeit dieselben Stichproben. Der Test deckt auch die Aufladereihen, Schrot, mehrere Opfer, Sperren, Abbruch, Pause, Tod, Sicherung, Import und getrennte Bestzeiten ab.
+- **Migration.** Die Originalrouten älterer Git-Versionen erzeugten 210 Kontrollpunkte der ersten Kampagne aus neun Versionen, 210 Sondereinsatzstände aus sechs Versionen und 30 Stände der Zweiten Schicht aus `ac20615`. Alle 450 liessen sich laden und fortsetzen. Bei der ersten Prüfung lag eine Depotwand in einer alten Startposition. Nach dem Versetzen der Wand wurde die betroffene Serie vollständig wiederholt.
+- **Browser.** Chrome prüfte die fünf Einsätze samt Neuladen, Bericht und Neustart, alle vier Ausgaben, Teds Ersatzweg, beide Varianten der Zweiten Schicht und sechs Duelle. Der Eingabetest verwendete Tastatur und Maus über Playwright, einen simulierten Standard-Controller sowie vier gleichzeitige emulierte Berührungen. Er prüfte auch einen Tabwechsel, die Optionen und die Quer- und Hochformate 844 × 390 und 390 × 844.
+- **Grafik.** 108 Kombinationen aus neun Trefferfolgen, drei Gewaltstufen, zwei Geschwindigkeiten und zwei Grafikprofilen wurden in einer isolierten Three.js-Szene verglichen. Dazu gehören 260 aufeinanderfolgende MP-Treffer, Schrot, Schild, K. o., Arm und Bein. Die Energie und die Simulationswerte blieben je Trefferfolge identisch. Ohne Fokus ergab der tödliche Kopfkontakt auf Voll 23 Tropfen, der Körperkontakt 12 und der Kopfkontakt mit niedriger Grafik 12. Zusätzlich geprüft wurden Etagen, Wandseite, Ablauf und der Wechsel von Voll über Aus zurück auf Voll.
+- **Ton.** Die Web-Audio-Prüfung erfasste 626 Puffer und 194 Sprachzeilen in beiden Ausgabeprofilen. Beim Eintritt blieben die Sprachquelle und die mechanischen Kontakte hörbar geschaltet. Der Filter der Umgebung schloss und öffnete beim Abbruch wieder. Die Modellprüfung umfasste unter anderem 290 Abbrüche an den Lademarken.
+
+Auch die 29 einzelnen Node-Prüfprogramme neben den vier Routen- und Sammelprogrammen liefen fehlerfrei. Die WebGL-Prüfung des Kontaktstreifens bestand bei 1366 × 768 und 740 × 360. Die Lesepause wurde am Schloss, am Leuchttisch und beim Nachtrag jeweils mit fliegender Granate und laufendem Nachladen geprüft. Der Test wartet jetzt auf das tatsächliche Ende der Wurfbewegung. Die letzte Kranänderung verhindert, dass eine Wache beim Absetzen in der Last stecken bleibt. Beide Hafenwege und die beiden Hubrichtungen wurden in der Simulation erneut geprüft, die Fahrt mit Spielbericht und Neustart zusätzlich in Chrome.
+
+## Grenzen der Prüfung
+
+Die Fahrten kennen die Wege. Der Richtwert von rund fünf Minuten für einen ersten erfolgreichen Einsatz ist mit ihnen nicht belegt. Das Tramdepot ist mit früher Abkürzung besonders kurz. Ein unbeeinflusster Erstspieltest und die subjektive Beurteilung von Schwierigkeit, Mischung und Sichtbarkeit stehen aus. Die Chrome-Tests liefen lokal, die WebGL-Prüfungen mit SwiftShader. Es wurden weder physische Smartphones, Tablets und Gamepads noch Safari, Firefox, Mobil-GPUs, Lautsprecherlatenz oder echte 120-Hz-Geräte geprüft. Die [Anleitung für den Erstspieltest](SPIELTEST.md) trennt diese Messungen von den Wiederholungen in der Simulation.
+
+## Geänderte Dateien
+
+Alle Pfade gelten ab `fehldruck/`. Zu Beginn wurde `origin/main` bei `ac20615` geprüft. Ein weiterer Abgleich mit `834ac9c` ergab für den Spielordner denselben Ausgangsstand. Die lokale Arbeitskopie mit ihren vorhandenen Änderungen blieb getrennt.
+
+### Dokumentation
+
+`FOKUS.md` (neu), `KULISSEN.md`, `README.md`, `SPIELTEST.md`, `TON.md`, `WERKSSCHUTZ.md`, `ZWEITE-SCHICHT.md`, `tests/STUFEN.md`
+
+### Geometrie, Bewegung und Fahrzeuge
+
+`extras.js`, `layout.js`, `revier.js`, `space.js`, `welt-schicht.js`, `world-below.js`, `world-extras.js`, `world-maps.js`, `world-night.js`, `world-props.js`, `world-revier.js`, `world-transport.js`
+
+### Missionsablauf und Kampagnen
+
+`assignments.js`, `mission.js`, `nachtfunk.js`, `paper.js`, `pickups.js`, `pruefpult.js` (entfernt), `schicht-orte.js`, `schicht-weg.js` (neu), `spuren.js`, `story.js`, `zweite-schicht.js`
+
+### Speichern und Wertung
+
+`archive.js`, `bilanz.js`, `progress.js`, `save.js`, `sicherung.js`
+
+### Spielaufnahmen
+
+`previews/depot-finale.jpg`, `previews/fokus-lobby.jpg` (neu), `previews/fokus-touch.jpg` (neu), `previews/port-cart.jpg`, `previews/port-finale.jpg`, `previews/tower-circuit0.jpg`, `previews/tower-finale.jpg`, `previews/tunnel-finale.jpg`, `previews/tunnel-steam.jpg`, `previews/vault-finale.jpg`
+
+### Spieluhr, Eingabe und Anzeige
+
+`controls.js`, `fokus.js` (neu), `hud.js`, `index.html`, `leitstand.js`, `main.js`, `style.css`, `wegweiser.js` (neu)
+
+### Tests
+
+`tests/altstaende.py`, `tests/audio-bank.mjs`, `tests/audio.browser.py`, `tests/beute.mjs`, `tests/combat.mjs`, `tests/dienst-wege.mjs` (neu), `tests/duelle.py`, `tests/einsaetze.py`, `tests/entscheidungen.mjs`, `tests/fokus.mjs` (neu), `tests/fokus.py` (neu), `tests/fundorte.mjs`, `tests/kontrollpunkt.mjs`, `tests/kulissen.mjs`, `tests/lesepause.py`, `tests/nachtdienst.mjs`, `tests/panels.py`, `tests/physik.mjs`, `tests/revier.mjs`, `tests/route.mjs`, `tests/schatten.mjs`, `tests/schicht-akte.mjs`, `tests/sondereinsaetze.mjs`, `tests/strahlen.mjs`, `tests/taktik.mjs`, `tests/umgebung.mjs`, `tests/werksschutz.mjs`, `tests/zweite-schicht.mjs`, `tests/zweite-schicht.py`
+
+### Ton und Text
+
+`audio.js`, `audio/einsatzklang.js`, `audio/partitur.js`, `audio/satz.wav`, `audio/stimmen.js`, `dialogue.js`, `funk-schicht.js`, `funk-texte.js`
+
+### Wachverhalten, Waffen und Treffer
+
+`actors.js`, `combat.js`, `dienst-einsatz.js`, `dienst-hilfe.js`, `dienst-taktik.js`, `dienst-technik.js`, `dienst-wege.js` (neu), `dienst.js`, `fx.js`, `strip.js`, `weapons.js`

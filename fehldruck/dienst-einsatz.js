@@ -1,4 +1,4 @@
-import {rank} from './dienst.js'
+import {rank,deployed} from './dienst.js'
 import {tacticSolid} from './dienst-raum.js'
 import {allEditions} from './extras.js'
 import {floorAt} from './layout.js'
@@ -45,12 +45,29 @@ export function hitPanel(s,start,v,range,emit){
 const validPoint=q=>q&&['x','y','z'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<256)
 const available=e=>e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent
 export function validDuty(s){
+ if(['nextAttack','nextSplit'].some(k=>s[k]!=null&&(!Number.isFinite(s[k])||s[k]>s.t+12)))return false
+ if(s.enemies.filter(e=>e.wing!=null).length>1)return false
+ if(!Array.isArray(s.projectiles))return false
+ for(const q of s.projectiles){
+  if(!q||q.owner!=null&&q.owner!=='player'||q.origin!=null&&!validPoint(q.origin))return false
+ }
  if(s.reloadCall!=null&&!Number.isFinite(s.reloadCall)||s.w?.guardHit!=null&&!Number.isFinite(s.w.guardHit))return false
  if(s.beacon&&(!validPoint(s.beacon)||!Number.isFinite(s.beacon.until)||s.beacon.until>s.t+12))return false
  for(const e of s.enemies){
   if(e.drillAbsent||e.onCall||e.resigned!=null&&typeof e.resigned!=='boolean'||e.escaped!=null&&typeof e.escaped!=='boolean')return false
   for(const k of ['rescuedBy','assisting','examining','escorting'])if(e[k]!=null&&(!Number.isInteger(e[k])||!s.enemies[e[k]]||e[k]===e))return false
   for(const k of ['aidUntil','examUntil','fleeUntil','resignedAt','helmetHit','vestHit','distractedAt','sweptAt','aidAt','screenUntil','screenAt','wasDragged','examKneel','doorAt','flashUntil'])if(e[k]!=null&&!Number.isFinite(e[k]))return false
+  if(e.wing&&(!Number.isInteger(e.wing.partner)||s.enemies[e.wing.partner]?.edge?.mover!==e.id||
+    e.wing.partner===e.id||!Number.isFinite(e.wing.until)||e.wing.until>s.t+7||
+    e.wing.exit!=null&&!validPoint(e.wing.exit)||!validPoint(e.flank)))return false
+  if(e.edge&&(!Number.isInteger(e.edge.mover)||s.enemies[e.edge.mover]?.wing?.partner!==e.id||
+    !Number.isFinite(e.edge.callAt)||!Number.isFinite(e.edge.until)||e.edge.until>s.t+7))return false
+  if(e.dispatch&&(s.op!=='tower'||!s.flags?.roofCall||e.home.x!==46||e.home.z!==38||e.home.y!==10||
+    e.dispatch.x!==54||e.dispatch.y!==10||e.dispatch.z!==26.5))return false
+  if(e.duck!=null&&(!Number.isFinite(e.duck)||!Number.isFinite(e.eye)||e.duck<0||e.duck>.231||Math.abs(1.56-e.duck-e.eye)>.0001))return false
+  if(e.stall!=null&&(!Number.isFinite(e.stall)||e.stall<0)||[e.fallOwner,e.pushOwner].some(id=>id!=null&&id!=='player'))return false
+  if(e.sever!=null&&typeof e.sever!=='boolean'&&(!['leg','arm'].includes(e.sever.limb)||
+    ![-1,1].includes(e.sever.side)||e.hp>0||e.ko))return false
   if(e.aidGoal&&!validPoint(e.aidGoal)||e.escapeGoal&&!validPoint(e.escapeGoal))return false
   if(e.assisting!=null&&(!e.aidGoal||e.aidUntil==null||e.rescuedBy!=null)||e.escapeGoal&&e.fleeUntil==null)return false
   if((e.resigned||e.escaped)&&(!e.disarmed||!e.id||e.kind!=='guard'||e.hp<=0||rank(e,s)||e.resigned&&e.escaped))return false
@@ -85,7 +102,10 @@ export function setDuel(s){
  Object.assign(s.p,p,{yaw:face(p,leader),pitch:0})
  leader.yaw=face(leader,p);leader.hp=235;leader.visor=2
  for(const [i,e] of team.entries()){
-  const spot=drillPoint(s,leader,leader.yaw+(i?1.92:-1.92),2.5,6,[leader,p,...(i?[team[0]]:[])])
+  // Die Bereitschaft steht ab dem ersten Bild hinter den beiden Lüftern.
+  // Der Funkruf setzt die vorhandenen Posten in Bewegung.
+  const spot=kind==='tower'?{x:i?30:8,y:15,z:i?28:11}:
+   drillPoint(s,leader,leader.yaw+(i?1.92:-1.92),2.5,6,[leader,p,...(i?[team[0]]:[])])
   if(spot)Object.assign(e,spot,{home:{x:spot.x,y:spot.y,z:spot.z}})
   e.yaw=face(e,p)
   if(kind==='tower')e.onCall=true
@@ -98,7 +118,7 @@ function mobileCover(s,c,dt,reverse){
  if(c.shift===old)return
  const bodies=rail?cars.map(b=>obstacle(s,b)):[tacticSolid(s)]
  const unsafe=q=>bodies.some(b=>overlaps(b,q.x,q.y,q.z,.36,1.81))
- if(unsafe(s.p)||s.enemies.some(e=>available(e)&&e.group<=s.stage&&unsafe(e))){
+ if(unsafe(s.p)||s.enemies.some(e=>available(e)&&deployed(s,e)&&unsafe(e))){
   c.shift=old
   return
  }
@@ -106,9 +126,9 @@ function mobileCover(s,c,dt,reverse){
 }
 export function runCommand(s,dt,emit,hurt,handoff){
  const kind=s.op||'story',a=commands[kind]
- if(!a||s.armory!==5||s.practice||s.command?.done||(!s.duel&&s.stage<3))return
+ if(!a||s.armory!==5||s.practice||s.command?.done||(!s.op&&!s.duel&&s.stage<3))return
  const e=s.command?s.enemies[s.command.owner]:s.enemies.find(q=>rank(q,s)?.leader)
- if(!e||e.group>s.stage)return
+ if(!e||!deployed(s,e))return
  const t=s.t,p=s.p
  if(!s.command){
   if(!e.hp||!s.duel&&e.stun>t||!s.duel&&(!e.visible&&e.hit<t-1||e.state!=='combat'||dist(e,p)>24))return

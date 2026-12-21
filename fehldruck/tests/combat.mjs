@@ -86,7 +86,10 @@ function fire(s,emit,id='pistol',aim=true){
   const shots=events.filter(x=>x.type==='shot')
   assert.equal(shots.length,1);assert.equal(shots[0].pellets,10)
   assert.equal(current(s.w).mag,4);assert.equal(s.stats.shots,1)
-  assert(events.filter(x=>x.type==='blood').length>=4)
+  const splash=events.filter(x=>x.type==='blood')
+  assert.equal(splash.length,1);assert(splash[0].pellets>=4)
+  assert.equal(splash[0].pellets,s.stats.hits)
+  assert.equal(events.filter(x=>x.type==='sound'&&x.name==='flesh').length,1)
   assert.equal(events.filter(x=>x.type==='kill').length,1)
 }
 // Falke verursacht beim Loslassen noch keinen Schaden. Beim Holz bleibt ein Bolzen.

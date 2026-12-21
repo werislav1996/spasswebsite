@@ -36,7 +36,6 @@ function use(s,key){
 {
  const s=newGame(false,'tower'),events=[]
  Object.assign(s,{t:7,stage:2,checkpoint:2})
- Object.assign(s.flags,{pass:true,current:true,index:true,reel:true})
  Object.assign(s.p,{x:29,y:5,z:2.05,yaw:0,pitch:-1.19})
  for(const e of s.enemies)e.stun=20
  const guard=s.enemies[6]

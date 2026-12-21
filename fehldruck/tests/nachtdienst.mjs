@@ -9,6 +9,7 @@ import {floorAt,gateLift,tedPosition} from '../layout.js'
 import {staffTick,patrol,cuttings,fixtures,ignite,useStaff} from '../personal.js'
 import {command,tickRadio,commands,validCrew} from '../nachtfunk.js'
 import {allEditions} from '../extras.js'
+import {deployed} from '../dienst.js'
 import {saveProfiles} from '../werkstatt-profil.js'
 
 const prefix='nassfutter.fehldruck.',data=new Map([['anderesSpiel','nicht überschreiben']])
@@ -31,7 +32,11 @@ for(const [id,,,who] of commands){
  if(id!=='sideExit')assert(restore(JSON.stringify(s)),id+' lässt sich nicht laden')
  const pos=truck(s)
  s.t+=4;tickRadio(s,emit,()=>{})
- if(id==='getCard')assert(s.flags.card)
+ if(id==='getCard'){
+  assert(s.flags.remoteEntry&&!s.flags.entry);assert(restore(JSON.stringify(s)))
+  assert.equal(s.stage,1);assert(deployed(s,s.enemies.find(e=>e.group===2)))
+  s.t++;assert(stand(s,23,0,32));assert.equal(gateLift(s,'entry'),1)
+ }
  if(id==='scent')assert(s.crew.clueUntil>s.t&&s.crew.clue)
  if(id==='trace')assert(s.crew.scoutUntil>s.t)
  if(id==='signal')assert(yardLight(s).blocked)

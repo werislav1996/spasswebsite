@@ -154,7 +154,7 @@ function fire(s,emit,to,id='pistol',pellets=1){
  s.flags.call=true
  injure(s,e,999,eyes(e),'pistol',emit)
  Object.assign(s.p,{x:17,z:58})
- assert(objective(s)[0].includes('Pförtner'))
+ assert.equal(objective(s)[1],'entrance');assert(!s.dropCard)
 }
 console.log(breakables.length,'Schadenstellen, Deckung, Durchlässe, beide Sicherheitsstopps, Tischkontakt, Teamwechsel und Trefferzonen bestanden.')
 

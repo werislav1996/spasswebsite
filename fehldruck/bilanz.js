@@ -158,12 +158,12 @@ export function recordEvent(s,e){
  else if(g&&Object.hasOwn(tests,e.id)){
   if(!s.replay&&(e.type==='kill'||e.type==='blood')&&!e.ko){
    const per=(s.personal??={})[e.id]??={hits:0,kills:0,heads:0}
-   if(e.type==='blood')per.hits++
+   if(e.type==='blood')per.hits+=e.pellets??1
    else {per.kills++;if(e.head)per.heads++}
   }
   const before=mastered(book,e.id)
   if(e.type==='shot')g.shots++
-  else if(e.type==='blood'&&!e.ko)g.hits++
+  else if(e.type==='blood'&&!e.ko)g.hits+=e.pellets??1
   else if(e.type==='kill'){g.kills++;if(e.head)g.heads++}
   else return
   dirty=true

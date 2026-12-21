@@ -1,0 +1,246 @@
+import {clear,dist,eyes,path,stand} from './space.js'
+import {floorAt} from './layout.js'
+import {callGuard} from './dienst-einsatz.js'
+
+// Pro Schutzauftrag stehen die geschützte Kante, der Zugang durch den
+// Nebenraum, der Austritt und der Rückzugsort in dieser Reihenfolge.
+// Die Wege werden auf der begehbaren Karte berechnet. Kein Ortswechsel
+// setzt die Position der Wache direkt.
+function post(name,y,cover,entry,exit,back){
+ const at=([x,z])=>({x,y,z})
+ return {name,cover:at(cover),entry:at(entry),exit:at(exit),back:at(back)}
+}
+export const stations={
+ tower:[
+  [post('Empfang und Loge',0,[22,36],[15.6,32],[12,31],[22,23]),
+   post('Technik',0,[38,36],[42,32],[46,30],[46,26]),
+   post('Nordtreppen',0,[38,13],[41,13],[45,14],[34,11])],
+  [post('Archiv West',5,[9.5,16],[12.5,13],[15.5,14],[8,11]),
+   post('Lesesaal',5,[39.7,32],[45,32],[50.5,29],[42,38])],
+  [post('Redaktion West',10,[22,22],[19.7,16],[15.5,15],[20,27]),
+   post('Redaktion Ost',10,[36,22],[38,16],[42,15],[38,27]),
+   post('Dachtreppe',10,[47,24],[50,23],[53,25],[44,28])],
+  [post('Westlüfter',15,[14,31],[20,33],[21,28],[18,25]),
+   post('Ostlüfter',15,[44,31],[38,33],[37,28],[40,25]),
+   post('Sender',15,[31,8],[36,9],[42,10],[29,4])]
+ ],
+ story:[
+  [post('Werktor',0,[12,54],[15,52],[18,51],[11,51])],
+  [post('Rotation',0,[21,23],[24,24],[25,20],[20,18]),
+   post('Maschinensteg',5,[42,18],[45,17],[50,18],[55,18])],
+  [post('Fotolabor',5,[76,17],[76,12],[80,12],[71,15])],
+  [post('Plattenkammer',5,[82,37],[85,38],[88,40],[78,39]),
+   post('Falzwerk',0,[80,54],[78,55],[73,55],[84,55]),
+   post('Westtreppe',0,[47,48],[47,53],[51,53],[42,44])],
+  [post('Versand',0,[47,48],[47,54],[50,56],[42,57]),
+   post('Pressensteg',5,[51,38],[54,38],[59,38],[48,38])]
+ ],
+ depot:[
+  [post('Wagenhalle',0,[38,66],[36,68],[36,72],[43,63]),
+   post('Dienstschuppen',0,[13,65],[12,70],[8,70],[8,67]),
+   post('Werkstatt',0,[80,66],[84,67],[87,70],[88,64])],
+  [post('Gleis West',0,[15,42],[14,36],[13,31],[14,46]),
+   post('Weichen',0,[67,16],[63,18],[62,22],[68,12]),
+   post('Gleisfeld',0,[32,27],[28,25],[27,22],[37,27]),
+   post('Gleis Ost',0,[80,37],[81,32],[81,27],[79,41])],
+  [post('Stellwerk',5,[48,36],[45,39],[45,42],[53,42]),
+   post('Unterführung',0,[32,34],[36,35],[37,40],[28,37])],
+  [post('Wagen 9',0,[57,60],[59,64],[58,69],[62,57]),
+   post('Grube',0,[35,69],[33,72],[29,72],[36,65]),
+   post('Querbrücke',5,[26,40],[29,40],[35,40],[23,40]),
+   post('Oststeg',5,[68,40],[65,40],[60,40],[71,40])]
+ ],
+ port:[
+  [post('Zollhof',0,[11,69],[12,75],[17,75],[11,63]),
+   post('Containerkai',0,[22,41],[21,36],[23,32],[19,47]),
+   post('Nordkai',0,[22,16],[25,19],[31,20],[17,17]),
+   post('Zollausfahrt',0,[41,69],[42,63],[42,58],[43,73])],
+  [post('Buggang',0,[81,21],[83,18],[85,14],[82,26]),
+   post('Nordsteg',0,[66,19],[66,14],[66,9],[67,24]),
+   post('Achterschiff',0,[84,66],[84,72],[87,74],[83,60])],
+  [post('Kranbrücke',5,[56,41],[60,44],[65,44],[51,41]),
+   post('Kranfuss',0,[52,20],[56,18],[60,17],[53,24]),
+   post('Kranwinde',0,[53,48],[54,42],[59,41],[54,53]),
+   post('Gangway',0,[73,38],[70,41],[65,41],[77,37])],
+  [post('Beiboot',0,[84,81],[84,77],[88,76],[83,85]),
+   post('Südkai',0,[54,76],[56,80],[58,83],[52,74]),
+   post('Pier',0,[27,42],[22,42],[22,47],[32,41])]
+ ],
+ tunnel:[
+  [post('Briefannahme',0,[14,62],[14,66],[10,66],[15,58]),
+   post('Verlad',0,[32,61],[32,66],[36,66],[28,58])],
+  [post('Postbahn',0,[29,32],[29,26],[29,20],[25,33]),
+   post('Ausfahrt',0,[18,17],[18,11],[18,6],[19,21])],
+  [post('Verdichter',0,[67,18],[68,13],[70,9],[64,21]),
+   post('Ostdruckleitung',0,[96,19],[98,22],[97,28],[99,16]),
+   post('Galerie',5,[72,33],[76,31],[81,32],[68,33])],
+  [post('Rohrpost',0,[84,57],[85,62],[88,65],[84,53]),
+   post('Sortierband',0,[62,57],[63,61],[66,64],[61,52])]
+ ],
+ vault:[
+  [post('Kapselstelle',0,[13,67],[11,71],[12,76],[16,65]),
+   post('Empfang',0,[35,67],[36,71],[36,76],[33,64])],
+  [post('Register',0,[16,50],[16,44],[18,40],[12,55]),
+   post('Kontoarchiv',0,[37,49],[37,44],[37,39],[34,53])],
+  [post('Mikrofilm',0,[85,16],[84,10],[84,5],[80,18]),
+   post('Tresorfächer',0,[16,18],[17,13],[17,8],[21,19]),
+   post('Geldtransport',0,[54,16],[57,12],[60,11],[52,18])],
+  [post('Schalter',0,[83,65],[81,61],[81,57],[87,68]),
+   post('Kundensaal',0,[60,59],[58,62],[59,67],[64,60]),
+   post('Saalportal',0,[84,34],[80,36],[75,35],[88,33])]
+ ],
+ bahnhof:[
+  [post('Gepäckabgabe',0,[15,56],[16,53],[12,51],[18,55]),
+   post('Ostschalter',0,[40,55],[37,52],[33,50],[45,55])],
+  [post('Schliessfächer',5,[28,27],[30,29],[35,29],[22,28])],
+  [post('Stellwerk',0,[39,14],[39,10],[43,9],[45,15])],
+  [post('Gleis 2',0,[10,19],[9,14],[12,10],[8,23])]
+ ],
+ hotel:[
+  [post('Réception',0,[12,32],[17,32],[18,36],[10,30]),
+   post('Eingang Ost',0,[36,33],[38,30],[36,26],[35,36])],
+  [post('Suite',5,[12,31],[13,27],[9,25],[12,35]),
+   post('Kameragang',5,[31,15],[31,10],[27,9],[29,19])],
+  [post('Seebalkon',5,[26,35],[31,36],[36,37],[20,34]),
+   post('Dachzugang',5,[37,19],[37,23],[39,27],[37,15])],
+  [post('Dachgarten',10,[16,12],[17,9],[20,7],[13,14])]
+ ],
+ server:[
+  [post('Netzersatz',0,[10,39],[11,34],[11,29],[13,43]),
+   post('Netzzugang',0,[18,23],[17,19],[16,14],[21,23])],
+  [post('Kühlringe',0,[31,21],[30,26],[32,30],[29,17]),
+   post('Rücklauf',0,[30,47],[29,52],[30,56],[30,44])],
+  [post('Bandarchiv',0,[50,41],[52,37],[52,31],[48,45]),
+   post('Laufwerk',0,[51,15],[53,19],[53,24],[50,10])],
+  [post('Verlad',5,[48,6],[43,7],[38,7],[53,8]),
+   post('Archivsteg',5,[14,11],[14,7],[18,7],[12,15])]
+ ],
+ zug:[
+  [post('Postwagen',0,[4,73],[7,72],[7,66],[5,76])],
+  [post('Dachluke',5,[6,36],[6,32],[6,28],[8,39]),
+   post('Aufstieg',0,[9,53],[10,47],[9,46],[9,56])],
+  [post('Druckluft',0,[3,21],[2,17],[3,12],[4,24])],
+  [post('Zugleitung',0,[8,7],[7,5],[3,5],[9,3])]
+ ],
+ sturm:[
+  [post('Westkai',0,[12,51],[12,46],[13,41],[14,57]),
+   post('Zollcontainer',0,[8,21],[7,26],[9,30],[13,23])],
+  [post('Drehkran',0,[28,40],[28,35],[26,30],[27,44]),
+   post('Kranaufstieg',0,[24,15],[23,10],[28,8],[24,20])],
+  [post('Oberdeck',5,[54,27],[54,22],[56,18],[54,34])],
+  [post('Steuerhaus',5,[54,53],[57,56],[61,56],[51,58])]
+ ],
+ villa:[
+  [post('Gartenloge',0,[19,50],[17,47],[14,44],[22,49]),
+   post('Ostgarten',0,[48,51],[49,56],[51,59],[43,52])],
+  [post('Musikzimmer',0,[14,11],[14,15],[16,19],[14,8])],
+  [post('Geheimgang',0,[48,16],[49,12],[53,10],[49,20])],
+  [post('Privatdruckerei',0,[43,33],[46,36],[46,41],[44,29])]
+ ]
+}
+const open=(s,q)=>stand(s,q.x,q.y,q.z,.34)&&Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)<.29
+export function reserved(s,e,q){
+ return s.enemies.some(o=>o!==e&&o.hp>0&&!o.resigned&&!o.escaped&&!o.drillAbsent&&!o.onCall&&
+  Math.abs(o.y-q.y)<1&&[o,o.cover,o.flank,o.wing?.exit,o.aidGoal,o.dispatch].some(p=>p&&dist(p,q)<1.14))
+}
+export function station(s,e){
+ const options=stations[s.op||'story']?.[e.group-1]
+ if(!options||s.duel||s.practice)return
+ let nearest,best=23
+ for(const plan of options){
+  if(Math.abs(plan.cover.y-e.y)>.65)continue
+  const d=dist(plan.cover,e)
+  if(d<best){best=d;nearest=plan}
+ }
+ return nearest
+}
+function reachable(s,e,q,radius){
+ if(!open(s,q)||reserved(s,e,q)||dist(e,q)>radius)return false
+ const route=path(s,e,q,96)
+ return route.length>0&&route.length<=radius*1.55&&dist(route.at(-1),q)<.8&&route.every(p=>Math.abs(e.y-p.y)<.35)
+}
+export function shelter(s,e,threat,retreat){
+ const plan=station(s,e)
+ if(!plan)return
+ for(const goal of retreat?[plan.back,plan.cover]:[plan.cover,plan.back]){
+  if(dist(e,goal)<.3||dist(e,goal)>(retreat?3.55:4.9)||clear(s,threat,{...goal,y:goal.y+1.07})||
+   retreat&&dist(goal,threat)<dist(e,threat)-.25)continue
+  if(reachable(s,e,goal,retreat?3.55:4.9))return {...goal}
+ }
+}
+export function detach(s,e){
+ if(e.edge){
+  const mover=s.enemies[e.edge.mover]
+  delete e.edge
+  if(mover?.wing?.partner===e.id)detach(s,mover)
+ }
+ if(!e.wing)return
+ const partner=s.enemies[e.wing.partner]
+ if(partner?.edge?.mover===e.id)delete partner.edge
+ delete e.wing;e.flank=null;e.route=[];e.think=0
+}
+export function split(s,e,partner,alternate,emit){
+ if(!partner||partner.edge||partner.stun>s.t||partner.reload>s.t||partner.ammo===0||
+    !partner.visible||partner.withdrawUntil>s.t||partner.assisting!=null||partner.rescuedBy!=null||
+    s.enemies.some(o=>o.wing&&o.hp>0&&o.wing.until>s.t)||
+    !clear(s,eyes(e),eyes(partner))||s.t<(s.nextSplit??0))return false
+ const plan=station(s,e)
+ const chosen=plan&&dist(e,plan.entry)>1&&reachable(s,e,plan.entry,9)&&
+  reachable(s,plan.entry,plan.exit,8)&&!reserved(s,e,plan.exit)
+ const via=chosen?{...plan.entry}:alternate()
+ if(!via)return false
+ const exit=chosen?{...plan.exit}:null
+ const until=s.t+(chosen?Math.min(6.4,1.19+(dist(e,via)+dist(via,exit))*.48):1.48)
+ e.flank=via;e.wing={partner:partner.id,exit,until};e.peekAt=until;e.cover=null
+ e.route=[];e.think=0;e.signalAt=s.t
+ partner.edge={mover:e.id,until,callAt:s.t+.62};partner.flank=null
+ s.nextSplit=until+(s.difficulty==='hard'?.65:2.3)
+ callGuard(e,'Ich nehme den Nebenweg!',emit)
+ emit({type:'watch',action:'flank',attacker:e.id,partner:partner.id,pos:{x:e.x,y:e.y,z:e.z},post:plan?.name})
+ return true
+}
+export function coordinate(s,e,dt,emit,order){
+ const t=s.t
+ if(e.edge){
+  const q=s.enemies[e.edge.mover]
+  if(!q?.wing||q.hp<=0||t>=e.edge.until||e.reload>t||e.withdrawUntil>t||e.ammo===0)detach(s,e)
+  else if(!e.edge.called&&t>=e.edge.callAt){
+   e.edge.called=true;e.signalAt=t;callGuard(e,'Ich halte die Ecke!',emit)
+  }
+ }
+ if(!e.wing)return false
+ const partner=s.enemies[e.wing.partner]
+ if(!partner?.edge||!partner.hp||t>=e.wing.until||!e.flank||
+    e.withdrawUntil>t||e.reload>t||e.ammo===0||e.state!=='combat'){
+  detach(s,e);return false
+ }
+ if(!open(s,e.flank)||e.stall>.47){
+  // Eine fahrende Deckung kann den geplanten Zwischenhalt sperren.
+  // Dann den Ausgang neu ansteuern, andernfalls den Auftrag freigeben.
+  const exit=e.wing.exit
+  if(!exit||!reachable(s,e,exit,9)){detach(s,e);e.seekAt=t+.37;return false}
+  e.flank=exit;e.wing.exit=null;e.think=0;e.stall=0;e.route=[]
+ }
+ if(dist(e,e.flank)<.45){
+  if(!e.wing.exit){detach(s,e);return false}
+  e.flank=e.wing.exit;e.wing.exit=null;e.think=0;e.route=[]
+ }
+ if(e.wind||e.visible&&e.goal&&dist(e,e.goal)<3.5)return false
+ order(s,e,e.flank,s.difficulty==='hard'?3.26:2.81,dt,emit)
+ return true
+}
+
+export function deployReserve(s,radio,emit){
+ if(s.op!=='tower'||s.duel||!s.flags.lift||radio.group!==3||s.flags.roofCall)return
+ const guard=s.enemies.find(q=>q.home.x===46&&q.home.z===38&&q.home.y===10)
+ if(!guard?.hp||guard.resigned||guard.escaped||guard.assisting!=null||guard.rescuedBy!=null)return
+ s.flags.roofCall=true
+ detach(s,guard)
+ guard.dispatch={x:54,y:10,z:26.5};guard.think=0;guard.route=[];guard.relayAt=s.t
+ guard.signalAt=s.t
+ if(!guard.visible){
+  guard.state='inspect';guard.goal={...guard.dispatch};guard.heardUntil=s.t+7;guard.until=s.t+14
+ }
+ callGuard(radio,'Reserve zum Ostaufgang!',emit)
+ emit({type:'watch',action:'reserve',attacker:radio.id,partner:guard.id,pos:{...guard.dispatch}})
+}

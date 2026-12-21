@@ -1,5 +1,6 @@
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
+import {FOKUS} from './fokus.js'
 import {validDuty} from './dienst-einsatz.js'
 import {validCrew} from './nachtfunk.js'
 import {validWorkshop} from './werkstatt-profil.js'
@@ -8,6 +9,8 @@ import {serviceGun} from './dienst.js'
 import {additions} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
+import {LIFT} from './assignments.js'
+import {schichtFortschritt} from './schicht-weg.js'
 import {GUNS,resetTrigger,VARIANTS,loads} from './weapons.js'
 import {floorAt,breakables,solids} from './layout.js'
 import {restoreGate} from './environment.js'
@@ -154,13 +157,14 @@ function progress(s){
   if(f.tedSent&&(!f.calledTed||!between(s.tedAt,0,s.t))||
      f.postTed&&(!f.tedSent||!f.ted||s.t-s.tedAt<1.89-1e-6))return false
   if(f.caseClosed&&(!f.archiv||!f.abzug||!f.nachtrag))return false
-  if(f.service&&(!f.caseClosed||!f.plate||!finite(s.serviceAt)))return false
-  if(k>=2&&(!f.call||!f.card||!finite(s.entryAt)||s.vanAt>s.t))return false
+  if(f.service&&(!f.archiv||!f.plate||!finite(s.serviceAt)))return false
+  if(f.remoteEntry&&(!f.call||!between(s.remoteEntryAt,s.vanAt,s.t)))return false
+  if(k>=2&&(!f.call||!finite(s.entryAt)||s.vanAt>s.t))return false
   if(k>=4&&(!f.proof||s.mask<.997||!finite(s.proofAt)||!finite(s.plateAt)))return false
-  if(k>=5&&(!f.jam||!f.stopped||!f.side||!finite(s.stopAt)||!finite(s.bossAt)))return false
+  if(k>=5&&(!f.stopped||!f.side||!finite(s.stopAt)||!finite(s.bossAt)))return false
   if(k===6&&(!finite(s.victoryAt)||s.enemies.at(-1).hp!==0||!bool(f.crushed)))return false
   if(k<6&&s.enemies.at(-1).hp===0)return false
-  if(f.stopped&&!f.jam||f.calledTed&&s.tedAt>s.t||f.blind&&!f.warning)return false
+  if(f.calledTed&&s.tedAt>s.t||f.blind&&!f.warning)return false
   for(const flag of ['roll','conveyor','bundle','warning'])
     if(f[flag]&&!finite(s[flag==='warning'?'blindAt':flag+'At']))return false
   return true
@@ -192,19 +196,53 @@ function surroundings(s){
     Math.abs(u*u*(3-2*u)-s.dispatchLift)<1e-6&&[-1,0,1].includes(s.dispatchMotor)
 }
 
+// Nur alte Versionen werden gegen die damaligen Gruppen geprüft. Die Zuordnung
+// trennt echte Besitz- und Maschinenzustände von ausgemusterten Laufaufträgen.
+const formerSteps={
+  tower:[['pass','current'],['index','reel','lift'],['original','studio'],['west','east','air']],
+  depot:[['orders','keyring'],['a','b'],['signal','print'],['brake','couple','tram']],
+  port:[['bill','seal','manifest'],['bow','stern'],['winch','crane'],['radio','proofBox','boat']],
+  tunnel:[['bag','postmark','routeCard'],['points','carriage'],['valveWest','valveEast','pressure'],['capsule','address','sendTube']],
+  vault:[['receipt','sealBook'],['ledger','duplicate','compare'],['witness','copy','secure'],['relay','screen','publish']]
+}
 function assignmentProgress(s,m){
-  const {stage,checkpoint,flags:f}=s
-  if(!integer(stage,m.steps.length)||!stage||stage!==checkpoint||!record(f)||!Object.values(f).every(bool))return false
+  const {stage,checkpoint,flags:f,op}=s
+  if(!integer(stage,m.sections.length)||!stage||stage!==checkpoint||!record(f)||!Object.values(f).every(bool))return false
   if(['list','listDecided','foto','fotoDecided','tour','tourDecided','tedSent','postTed','caseClosed'].some(k=>Object.hasOwn(f,k))||
      ['listAt','fotoAt','tourAt'].some(k=>Object.hasOwn(s,k)))return false
-  for(const [i,groups] of m.steps.entries()){
-    for(const key of groups.flat())if(!!f[key] !== (i<stage-1))return false
+  if(m.chronik)return schichtFortschritt(s,m)
+  const old=s.einsatzWeg===undefined
+  if(s.actionAt!=null&&(!record(s.actionAt)||!Object.entries(s.actionAt).every(([k,t])=>
+     (old?formerSteps[op].flat().includes(k):Object.hasOwn(m.tasks,k)||op==='port'&&k==='radio')&&between(t,0,s.t))))return false
+  if(old){
+    for(const [i,group] of formerSteps[op].entries())for(const k of group){
+      if(!!f[k] !== (i<stage-1))return false
+      if(['lift','crane','duplicate'].includes(k))continue
+      // Der alte Wagen enthielt lediglich ein Journal. Die adressierte
+      // Kapsel wartet beim Laden der früheren Endstation bereits dort.
+      delete f[k];if(s.actionAt)delete s.actionAt[k]
+    }
+    for(const k of ['printReady','lockTarget','entry','gauge','settle','falling','mistake'])delete s[k]
+    if(f.crane){f.radio=true;(s.actionAt??={}).radio=s.actionAt.crane??s.t}
+    s.einsatzWeg=1;s.lineTime=op==='tunnel'&&stage>=3?m.delivery.duration:0
+    s.lineAt=s.t
   }
-  if(s.actionAt!=null&&(!record(s.actionAt)||!Object.entries(s.actionAt).every(([k,t])=>Object.hasOwn(m.tasks,k)&&between(t,0,s.t))))return false
+  if(s.einsatzWeg!==1||!between(s.lineTime,0,m.delivery?.duration??(op==='depot'?46/.78:0))||
+     s.lineAt!=null&&!between(s.lineAt,0,s.t))return false
+  if(op==='tower'){
+    if(!!f.lift!==(stage>=3)||!!f.riding!==!!f.lift||f.air)return false
+    if(f.lift){
+      if(!between(s.openAt,0,s.t+LIFT.opening+.001))return false
+      s.liftExitAt=s.openAt+LIFT.clear
+      if(s.t>s.openAt+.26)f.warnLeft=f.warnRight=true
+    }
+  }
+  if(op==='depot'&&(f.tram||f.signal)||op==='tunnel'&&f.sendTube||op==='vault'&&f.publish)return false
+  if(op==='port'&&(f.boat||!!f.crane!==(stage===4)||!!f.radio!==!!f.crane||
+      s.hoist!=null&&!between(s.hoist,0,1)||f.crane&&s.hoist!==1))return false
   if(s.cartProgress!=null&&!between(s.cartProgress,0,1)||s.cartTarget!=null&&![0,1].includes(s.cartTarget)||
      s.cartHeld!=null&&!bool(s.cartHeld)||s.ventReady!=null&&!between(s.ventReady,0,s.t+14.001))return false
   if(s.shuntTime!=null&&!between(s.shuntTime,0,s.t+.001))return false
-  if(f.crane&&s.hoist!==1||f.lift&&!finite(s.openAt)||f.signal&&!finite(s.printReady))return false
   return true
 }
 export function restore(raw,op=null){
@@ -215,6 +253,9 @@ export function restore(raw,op=null){
   // Bei alten Fortschritten gelten die damaligen Waffen und die frühere
   // Startposition des Wagens. Ein Neubeginn verwendet den neuen Dienstplan.
   if(s.armory===undefined)s.armory=4
+  if(s.energy===undefined)s.energy=FOKUS.max
+  if(s.focusUsed===undefined)s.focusUsed=false
+  if(!integer(s.energy,FOKUS.max)||!bool(s.focusUsed))return null
   if(s.remapped!=null&&(!bool(s.remapped)||s.armory!==5)||
      s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2)||
      s.legacyVan!=null&&(!bool(s.legacyVan)||s.op||!s.flags?.call)||
@@ -269,8 +310,8 @@ export function restore(raw,op=null){
     if(!integer(s.reporting.id,n-1))return null
     s.reporting=s.enemies[s.reporting.id]
   }
-  // Die fest montierte Ersatzkarte in der Loge bleibt immer erreichbar.
-  if(!s.op&&(s.flags.card||s.dropCard&&(!xyz(s.dropCard)||floorAt(s.dropCard.x,s.dropCard.z,s.dropCard.y)<0)))s.dropCard=null
+  // Alte v2-Stände können noch eine gefallene Werkskarte enthalten.
+  if(!s.op&&s.dropCard!=null)s.dropCard=null
   // Alte v2-Stände haben den Wurf bereits beim Tastendruck ausgelöst.
   if(s.pose?.id==='throw'&&s.pose.high===undefined)s.pose.released=true
   if(s.flags.blind&&s.salvo===undefined)s.salvo=3

@@ -2,7 +2,7 @@
 
 ## Phase 7 und 8 · Druck, Distanz und Funk
 
-Der Audiokontext hält **627 Klänge**. Die 379 Aufnahmen in der Werkbank und 195 gesprochenen deutschen Zeilen kommen aus den beiden PCM-Dateien. General Ted steuert drei weitere Aufnahmen bei. Beim ersten Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 45 Puffer für die fünf neuen Waffen und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
+Der Audiokontext hält **626 Klänge**. Die 379 Aufnahmen in der Werkbank und 194 gesprochenen deutschen Zeilen kommen aus den beiden PCM-Dateien. General Ted steuert drei weitere Aufnahmen bei. Beim ersten Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 45 Puffer für die fünf neuen Waffen und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
 
 Eine nahe Explosion dämpft kurz die Höhen im Spielkanal. Stärke und Erholung hängen vom Abstand und den Hindernissen ab. Dialog und Menü bleiben verständlich. Geschlossene Tore dämpfen Pegel und Höhen. Die Ausrüstung klappert beim Sprint deutlicher als beim Gehen. In geduckter Haltung bleibt sie still. Die Werkstatt hat Metallboden, der Waschraum Fliesen, das Pausenzimmer Holz und das Büro einen mit Papier bedeckten Boden.
 
@@ -73,15 +73,15 @@ Jede Karte hat eine eigene [Partitur](audio/fahrplan.js) mit acht Takten, Grundt
 
 | Stück | Takt und Tempo in Vierteln pro Minute | Ort und charakteristische Schichten |
 | --- | --- | --- |
-| Aufzug nach oben | 4/4 · 103 | Celesta über E-Piano. Im Turm summen die Leuchten bis zum Stromausfall. Luft pfeift durch zerstörte Scheiben. Die Seile laufen auf der einen Seite der Kabine, der Motor dreht beim Anfahren hoch. Auf dem Dach rauscht der Wind durch die Abspannung. Die Spule läuft an und der Korrektor ist auf dem Originalband zu hören. |
-| Rangiergang | 4/4 · 122 | Marimba und kurze Messingstösse. Die beiden Drehgestelle schlagen nacheinander über die Schienenfugen. Druckluft begleitet die Türen, der Stromabnehmer knistert beim Funken. Die Weichenzungen rasten ein. Im Finale folgt das Rollgeräusch der Neun bis zur Bremse am Abstellgleis. |
-| Halbe Fahrt | 6/8 · 90 | Holzbläser und Cello. Wellen an der Kaimauer, Möwen, Schiffshorn, ein langsamer Diesel an Bord des Frachters und das schneller drehende Beiboot. Die Winde läuft nur beim Drehen. Die Kette schlägt beim Anziehen und beim Einrasten an. |
-| Unter der Sihl | 7/8 · 113 | Kurze Cellobögen und versetzte Marimba. Verladung und Postbahn führen in die Druckkammer. Die Ventile zischen, die Leitung füllt sich. Das Laufgeräusch der Kapsel wandert mit ihr. An den Rohrweichen klackt der Verschluss. |
-| Gegenbuchung | 5/4 · 84 | E-Piano und Celesta. Ein leises Lüftungsgeräusch, die Uhr an der Wand und das Register lassen Raum für die schweren Riegel. Beim Abgleich und im Kundensaal bestätigen aufsteigende Töne die Anzeige. |
+| Aufzug nach oben | 4/4 · 103 | Celesta über E-Piano. Lara erklärt die Reserveleitung. Am Empfang sendet das Studio den Nachruf. Vor dem Türspalt hört man den Posten, den Schild und die Glocke. Luft pfeift durch zerstörte Scheiben. Die Seile laufen auf der einen Seite der Kabine, der Motor dreht beim Anfahren hoch. Auf dem Dach rauscht der Wind durch die Abspannung. Der Schalter am Mast bringt das Geständnis des Korrektors auf die Lautsprecher. |
+| Rangiergang | 4/4 · 122 | Marimba und kurze Messingstösse. Die beiden Drehgestelle schlagen nacheinander über die Schienenfugen. Druckluft begleitet die Türen, der Stromabnehmer knistert beim Funken. Die Weichenzungen rasten ein. Das Rollgeräusch der Neun folgt der gemessenen Wagenbewegung bis zum Halt durch Bremse oder Sperrsignal. |
+| Halbe Fahrt | 6/8 · 90 | Holzbläser und Cello. Wellen an der Kaimauer, Möwen, Schiffshorn, ein langsamer Diesel an Bord des Frachters und das schneller drehende Beiboot. Die Last hängt beim Eintreffen bereits am Kran. Die Kette schlägt beim Anziehen und beim Einrasten an. |
+| Unter der Sihl | 7/8 · 113 | Kurze Cellobögen und versetzte Marimba. Der Wagen R 17 rollt bis zur Übergabe oder zur Endstation. Die Ventile zischen, die Leitung füllt sich. Das Laufgeräusch der Kapsel wandert mit ihr. An den Rohrweichen klackt der Verschluss. |
+| Gegenbuchung | 5/4 · 84 | E-Piano und Celesta. Ein leises Lüftungsgeräusch, die Uhr an der Wand und das Register lassen Raum für die schweren Riegel. Der Transport bringt das Doppelbuch in den Kundensaal. Die Kamera bestätigt die Projektion mit aufsteigenden Tönen. |
 
-[einsatzklang.js](audio/einsatzklang.js) ordnet den 51 Arbeitsschritten eigene Kombinationen aus Kontakten, Maschinen und Rückmeldungen zu. Entfernte Tore haben ihren eigenen Schallort. `tramPose`, `boatPose` und `tubePose` in [extras.js](extras.js) liefern die Positionen von Wagen, Boot und Kapsel für Bild und Ton. Die Simulation liefert die Stellung der Liftkabine. Die räumliche Mischung verwendet zwölf weitere Reflexionsprofile. Der Regler für Dialog steuert auch den Sprechfunk und das Originalband.
+[einsatzklang.js](audio/einsatzklang.js) ordnet den zehn Bedienstellen der fünf Sondereinsätze eigene Kombinationen aus Kontakten, Maschinen und Rückmeldungen zu. `tramPose`, `boatPose` und `tubePose` in [extras.js](extras.js) liefern die Positionen von Wagen, Boot und Kapsel für Bild und Ton. Die Simulation liefert die Stellung der Liftkabine. Die räumliche Mischung verwendet zwölf weitere Reflexionsprofile. Der Regler für Dialog steuert auch den Sprechfunk und das Originalband.
 
-Beim manuellen Druck des Fahrbefehls, der Druckprüfung und am Kran zählen die tatsächlich zurückgelegten Schritte am Rad. Solange die Bedienung die Spieluhr anhält, bleiben diese Geräusche und die Dialoge hörbar. Die Musik und der übrige Spielton blenden aus. Ein Abbruch oder Ortswechsel gibt die laufende Winde frei.
+Am Kran bestimmt der tatsächliche Hebelweg die Abfolge von Kette und Winde. Solange die Bedienung die Spieluhr anhält, bleiben diese Geräusche und die Dialoge hörbar. Die Musik und der übrige Spielton blenden aus. Ein Abbruch oder Ortswechsel gibt die laufende Winde frei.
 
 In der Kampagne haben Laras Hinweis nach dem dritten Beleg, der Türcode, Dianas Deckung am Posttor, die geöffnete Abkürzung und das Kleingedruckte am Kiosk eigene Sprachaufnahmen.
 
@@ -155,6 +155,8 @@ node fehldruck/tests/audio-bank.mjs --blind "$env:TEMP\fehldruck-hoerprobe.wav"
 Die Torprobe setzt reproduzierbare Standplätze und taktet die Simulation bildweise. Sie gibt die Aktionen über F oder die Touch-Taste in Chrome ein. Die Blickrichtungen lassen sich mit `--shots ORDNER` festhalten. Für die Beuteprobe liegen in einer Korrex elf Patronen, fünf passen noch in die Reserve. Die Prüfung verlangt dieselbe Teilübernahme bei automatischer und manueller Aufnahme und behält die gewählte MP.
 
 Die optionale Blindprobe schreibt 15 zufällig angeordnete Schüsse und Schläge mit jeweils zwei Sekunden Platz. Der Lösungsschlüssel steht in der gleichnamigen Datei mit angehängtem .txt. Bereits bestehende Dateien werden geschützt.
+
+Am 21. Dezember 2026 hat `tests/audio.browser.py` in Chrome 159.0.8154.108 den Stereo- und Monolauf mit jeweils 626 Puffern und 194 Sprachzeilen abgeschlossen. Alle zehn Bedienstellen, die fünf Schlussklänge und die Liftfahrt wurden erfasst. Die Tramprobe nimmt die Geschwindigkeit jetzt in kurzen Schritten vor dem Halt ab. `tests/zeitlupe.py` prüfte Waffenton und Animation, einschliesslich 290 Ladeabbrüchen. Beim Fokus senkt ein Tiefpass die Umgebung mit einer Zeitkonstante von 35 ms auf 1150 Hz und öffnet in 92 ms wieder auf 21 kHz. Sprache hat einen eigenen Signalweg. Die akustische Wirkung auf Telefonlautsprechern und die Latenz der Hardware wurden nicht gemessen.
 
 Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand folgende Resultate.
 

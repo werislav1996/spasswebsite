@@ -37,7 +37,8 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {werk} from '/fehldruck/audio/werk.js'
           import {stimmen} from '/fehldruck/audio/stimmen.js'
           import {editions} from '/fehldruck/extras.js'
-          import {newGame} from '/fehldruck/mission.js'
+          import {newGame,step} from '/fehldruck/mission.js'
+          window.stepTest=step
           import {GUNS} from '/fehldruck/weapons.js'
           window.gunKeys=Object.keys(GUNS)
           import {desks,decide} from '/fehldruck/story.js'
@@ -66,6 +67,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
         page.add_init_script("window.checkMono="+str(mono).lower()+";"+"""
           const nativeConnect=AudioNode.prototype.connect,nativeStart=AudioBufferSourceNode.prototype.start
           const next=new WeakMap()
+          window.connectedTo=n=>next.get(n)
           const labels=new WeakMap(),store=Map.prototype.set
           Map.prototype.set=function(key,val){
             if(val instanceof AudioBuffer)labels.set(val,key)
@@ -549,7 +551,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(a.voice(role,null,line)>.6,op+' Schlusswort')
             const voice=starts.at(-1)
             ok(voice.pan===0&&voice.gain>.79,op+' Schluss ausserhalb des Bildes')
-            const start=op==='depot'?4.85:4.38
+            // Zwei kurze Schritte messen die Fahrt bis zum Halt aus der Wagenposition.
+            if(op==='depot')await move(end,4.22)
+            const start=op==='depot'?4.55:4.38
             for(const t of [start,6.4,6.57,7.4,8.74,9.73,9.88])await move(end,t)
             const tone={tower:'squelch',depot:'coupler',port:'shipHorn',tunnel:'capsuleCatch',vault:'verified'}[op]
             ok(starts.filter(v=>v.name===tone).length===(op==='tower'?2:1),op+' / '+tone+' '+starts.map(v=>v.name))
@@ -568,18 +572,38 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           tower.transit=null;tower.flags.lift=true;tower.p.y=15
           await move(tower,4)
           ok(present('roofWind')&&a.stats().room==='roof','Dach')
-          for(const [op,id,mode] of [['port','chainLoad','crane'],['depot','roller','lock'],['tunnel','hiss','lock']]){
+          {
+            const op='port',mode='crane',id='chainLoad'
             a.reset();starts.length=0
             const q=session(false,op)
-            Object.assign(q,{mode,dial:0,hoist:0,uiTime:8,lockTarget:op==='depot'?'print':'pressure'})
+            Object.assign(q,{mode,hoist:0,uiTime:8})
             a.update(q,0)
             for(let i=1;i<=6;i++){
-              q.uiTime+=.035;q.hoist=q.dial=i*.11;a.update(q,0)
+              q.uiTime+=.035;q.hoist=i*.11;a.update(q,0)
             }
             ok(a.stats().reading&&present(id),op+' Kurbelschritte')
-            if(mode==='crane')ok(present('winchWheel')&&a.stats().loops===1,'Kranmotor')
+            ok(present('chainRun')&&present('winchWheel')&&a.stats().loops===1,'Kranmotor')
             q.mode='play';a.update(q,.016)
             ok(!a.stats().reading&&a.stats().loops===starts.filter(v=>v.src.loop&&v.name!=='winchWheel').length,'Kurbel läuft weiter')
+          }
+          {
+            a.reset();starts.length=0
+            const q=session(false,'tower')
+            a.update(q,.016)
+            const [name,text]=lines.tower1[0]
+            a.voice(name,null,text)
+            const speech=starts.at(-1)
+            stepTest(q,{slowPress:true},1/120,e=>{if(e.type==='focusStart')a.play(e.type)})
+            a.update(q,.016)
+            ok(present('latch')&&present('lock')&&a.speaking(),'Mechanik und Stimme bei Eintritt')
+            await audioWait(180)
+            const path=src=>{const chain=[];for(let n=src;n;n=connectedTo(n))chain.push(n);return chain}
+            const damped=starts.flatMap(v=>path(v.src)).find(n=>n instanceof BiquadFilterNode&&
+              n.type==='lowpass'&&n.frequency.value>=1100&&n.frequency.value<1550)
+            ok(damped&&!path(speech.src).includes(damped),'Umgebung und Sprache im Fokus')
+            stepTest(q,{slowPress:true},1/120)
+            a.update(q,.016);await audioWait(280)
+            ok(damped.frequency.value>19000,'Dämpfung nach Abbruch')
           }
           // Der Zusatzweg wird im Test direkt hinter beiden Faltungen
           // abgegriffen. Das Messsignal gelangt nicht zurück zum Ausgang.
