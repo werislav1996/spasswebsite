@@ -159,7 +159,7 @@ test('a short action can start stowing in the shot frame without dropping the fl
 
 test('the support hand lifts the belt cover before removing the box',()=>{
   const {frame,part}=range();
-  for(const id of [11,25]){
+  for(const id of [11,12,25]){
     frame(id,.45,0,{reload:.13,empty:true});
     const lid=part('Gurtdeckel');
     assert.ok(lid.rotation.x<-.1);
@@ -290,7 +290,7 @@ test('the glove carries each visible shell, including those in extended tubes',(
 
 test('cover closes in the palm before the charging stroke, and dry manual actions stay in hand',()=>{
   const {frame,part}=range();
-  for(const id of [11,25])for(const empty of [false,true]){
+  for(const id of [11,12,25])for(const empty of [false,true]){
     for(const reload of [.09,.13,.159,.685,.71,.729]){
       frame(id,.016,0,{empty,reload});
       const lid=part('Gurtdeckel');

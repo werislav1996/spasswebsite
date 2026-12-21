@@ -100,7 +100,7 @@ body:not(.adjusting) #touch.still button:not(#jump):not(#duck){visibility:hidden
 #hitX{position:absolute;pointer-events:none;left:50%;top:50%;width:48px;height:48px;margin:-24px;z-index:3;opacity:0;fill:none;stroke:white;stroke-width:3.4;stroke-linecap:square;filter:drop-shadow(0 0 2px #00101e) drop-shadow(0 1px 1px #000)}
 #hitX.final{stroke:#ffcc43;stroke-width:4.3}
 
-#logbook{color:#edf8fa;width:min(500px,96vw);max-height:92dvh;border:1px solid #476074;border-top:4px solid #ffc447;overflow:auto;padding:0 20px 18px;background:#0a202a;box-shadow:0 10px 60px #0009;touch-action:pan-y;overscroll-behavior:contain}
+#logbook{scroll-padding-top:88px;color:#edf8fa;width:min(500px,96vw);max-height:92dvh;border:1px solid #476074;border-top:4px solid #ffc447;overflow:auto;padding:0 20px 18px;background:#0a202a;box-shadow:0 10px 60px #0009;touch-action:pan-y;overscroll-behavior:contain}
 #logbook::backdrop{background:#031017cd}
 #logbook header{position:sticky;top:0;background:#0a202a;display:flex;justify-content:space-between;align-items:center;padding:12px 0;z-index:1}
 #logbook h2{margin:3px 0;font-size:26px;letter-spacing:-.04em}
@@ -156,3 +156,13 @@ body:not(.adjusting) #touch.still button:not(#jump):not(#duck){visibility:hidden
  .landing #help{display:none}
  .landing #go{margin-bottom:6px}
 }
+
+#weaponOptions{margin:18px 0 10px;padding:0 0 10px;border-block:1px solid #436171}
+#weaponOptionsTitle{text-transform:uppercase;letter-spacing:.09em}
+#weaponOptions .weapon-switches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,204px),1fr));column-gap:20px}
+#weaponOptions .weapon-switches label{border-bottom:1px solid #94c4ca22;padding:5px 0;line-height:1.23}
+#weaponOptions input{flex-shrink:0}
+#weaponOptions label:has(input:disabled){color:#9aafb7}
+#weaponOptions output{min-width:3.1em;text-align:right;font-variant-numeric:tabular-nums;color:#ffd36a}
+#weaponOptions #weaponHint{margin:4px 0 10px;font-size:13px;line-height:1.4;color:#bed5dc}
+#weaponOptions input[type=range]{width:clamp(74px,28%,140px)}
