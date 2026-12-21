@@ -135,5 +135,36 @@ with game_url() as url, sync_playwright() as pw:
       return maxError;
     }""")
     print("90 settled sight positions, maximum error in CSS pixels", max_error)
+    # Sweep the occupied magazine geometry, including the bottom of the belt
+    # box. Bounding the grip or magazine origin alone would miss a clipped base.
+    extents = page.evaluate("""()=>{
+      const {match:m,world:w}=rexGame,cam=w.handCam,p=new THREE.Vector3(),matrix=new THREE.Matrix4();
+      const {release,seat}=Rex.loadMarks,bottom={};
+      m.focus=false;m.aim=0;m.stride=0;
+      for(const [width,height] of [[390,844],[844,390],[360,800],[800,360],[568,320],[768,1024],[1366,768],[1920,1080]]){
+        cam.aspect=width/height;
+        for(const id of [23,33,38,43]){
+          const g=Rex.gear[id];
+          m.give(id);m.time+=1;m.cool=0;m.item.ammo=0;m.fill();
+          for(let i=0;i<=80;i++){
+            const f=release+(seat-release)*i/80;
+            m.reload=m.reloadDuration*(1-f**(1/g.reloadPhase));
+            const root=w.prop(m,m.time+=.01,[],cam.aspect,.01,{reduce:false}).parent;
+            const mag=root.getObjectByName('magazine'),points=mag.geometry.attributes.position;
+            if(!mag.parent.visible||!points.count)throw Error(g.model+' missing magazine');
+            cam.updateMatrixWorld(true);
+            matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(mag.matrixWorld);
+            for(let k=0;k<points.count;k++){
+              p.fromBufferAttribute(points,k).applyMatrix4(matrix);
+              if(!(Math.max(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z))<=1))
+                throw Error([g.model,width,height,'magazine clip',f,p.toArray()].join(' '));
+              bottom[g.model]=Math.max(bottom[g.model]||0,(1-p.y)/2);
+            }
+          }
+        }
+      }
+      return bottom;
+    }""")
+    print("4 feeds x 8 camera aspects x 81 positions, lowest fraction of screen", extents)
     assert not errors, errors
     browser.close()
