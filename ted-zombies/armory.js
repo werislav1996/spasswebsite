@@ -35,6 +35,13 @@ const drawings={
   'WA2000':[605,354,79,-193,-50,316,-80,123,8,'rear','scope',1.23,1.09,-.31],
   'M21':[798,435,64,109,-48,344,-65,111,14,'box','scope',1.16,.94,.61]
 };
+// Support palm in magazine coordinates, then ejection port in receiver coordinates.
+const contacts={
+  'P90':  [-.048,.018,.063,  0,-.072,.088],
+  'M4A1': [-.055,-.083,-.012, .036,.014,-.067],
+  'AK-47':[-.056,-.092,-.031, .038,.018,-.059],
+  'MG4':  [-.109,-.067,.008, .047,.022,-.09]
+};
 function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
   const name=g.model;
   const [end,tail,width,feedU,feedY,holdU,holdY,axis,eye,feed,sight,mass,recoil,twist]=drawings[name];
@@ -570,8 +577,10 @@ function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
     }
     for(let i=0;i<7;i++)m.tube(-43,40,24+Math.sin(i*.7)*11,8,'brass',-37-i*13);
   }else if(pistol){
-    m.casing(-21,21,41,28,84,'iron',3);
-    m.casing(-27,28,-2,38,14,name==='M9'?'steel':'grip',3);
+    const depth=width*.51,lip=name==='Glock 18'?23:name==='Desert Eagle'?17:14;
+    const length=-feedY-50;
+    m.casing(-depth,depth,length/2-1,width*.68,length,'iron',3);
+    m.casing(-depth-6,depth+7,5-lip/2,width*.92,lip,name==='M9'?'steel':'grip',3);
     for(let i=0;i<5;i++)for(const k of sides)m.stud(0,16+i*12,k*14,3,'black');
   }else{
     const [length,h,bend,width]=({
@@ -674,8 +683,8 @@ function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
   })[name]??(pistol?[.126,-.137,-.343,.25,.082]:optic?[.181,-.207,-.473,.18,.064]:
     [.168+(width-60)*.0004,-.16-axis*.00026,-.389-end*.000047,.19,.072]);
   return {d:end*.001,w:width*.001,rear:tail*.001,mag,reach:-holdU*.001,holdY:holdY*.001,
-    back,fore,feed,line,optic,mass,recoil,twist,stance,aperture,
-    hand:name==='P90'?[.032,-.084,-.025]:pistol?[.018,-.091,.052]:
+    back,fore,feed,line,optic,mass,recoil,twist,stance,aperture,contacts:contacts[name],
+    hand:name==='P90'?[.032,-.084,-.025]:pistol?[.018+(width-41)*.00052,feedY*.00068,-feedU*.001-.003]:
       name==='M21'||feed==='lever'?[.023,-.072,.111]:[.022,-.11,.052]};
 }
 R.buildClassic=build;

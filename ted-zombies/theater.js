@@ -3062,6 +3062,39 @@ function propModel(camera){
     reachHand(.52*around+.18*releaseSlide+.29*inspecting,0);
     support.position.y-=.1*inspecting;
   }
+  // All four actions share the simulation's contact marks. The P90 clears
+  // the bridge vertically, the AK unhooks, the M4 keeps its axis through the
+  // well and the MG4 hand moves back to the hinged lid after feeding the box.
+  function feedPose(v,f,path,empty,aspect){
+    const {mag,contacts,feed}=v.classic,{cell,unit}=v;
+    const {grip:take,release,seat,rack,close}=R.loadMarks;
+    const top=feed==='top',belt=feed==='belt',hook=feed==='banana';
+    const lift=path(belt?.305:release,.406,.48,seat);
+    const out=path(belt?.35:.303,.435,.475,.58);
+    const rock=hook?path(release,.326,.553,seat):0;
+    const lid=belt?path(.008,take,release,.306)+path(seat,rack,close,.989):0;
+    const hold=path(belt?.22:.02,belt?.305:.195,seat,belt?rack:.798);
+    const rackHand=empty&&!belt?path(seat,rack,.871,.984):0;
+    const pose=path(.018,.228,.699,.978);
+    const snap=path(.603,seat,.655,.704);
+    cell.position.set(mag[0]-(top?.149:belt?.14:hook?.113:.085)*out,
+      mag[1]+(top?.119:belt?-.157:hook?-.139:-.174)*lift,
+      mag[2]+(top?.042:belt?.019:.035)*out-.064*rock*(1-lift));
+    cell.rotation.set(.56*rock-.057*out,(top?-.31:.17)*out,(top?-.21:belt?.095:.18)*out);
+    palm.fromArray(contacts).applyQuaternion(cell.quaternion).add(cell.position);
+    support.position.lerp(palm,hold);
+    station.set(-v.w*.64,belt?.061:.014,belt?.045:hook?-.026:-.061)
+      .applyQuaternion(unit.quaternion).add(unit.position);
+    support.position.lerp(station,Math.max(lid,rackHand));
+    support.rotation.set(-.35+hold*(top?.6:.33)+.33*rock-.37*lid,
+      -.31+hold*(top?-.59:.15)+cell.rotation.y,.43+hold*(top?-1.31:belt?.09:.29)+cell.rotation.z-.97*lid);
+    reachHand(.72*path(.012,.093,.145,release)+.61*path(seat,.74,.77,.948),0);
+    rig.position.y+=.009*snap-(top?.041:belt?-.026:0)*pose;
+    rig.rotation.x-=.038*snap;
+    rig.rotation.z+=((top?-.19:belt?.21:hook?.34:.23)-rig.rotation.z)*pose;
+    rig.position.x+=((aspect<1?.04:.11)-rig.position.x)*pose;
+    if(aspect<1)rig.position.z-=.117*pose;
+  }
   const view=(m,t,pending,aspect,dt,opts)=>{
     const a=m.item,p=m.player;
     const ease=1-Math.exp(-dt*12),still=opts.reduce;
@@ -3329,9 +3362,10 @@ function propModel(camera){
         rig.position.y+=(aspect<1?.027:.052)*free;
         rig.position.z-=(aspect<1?.111:.158)*free;
         coltPose(v,m,aspect,f,path,smooth);
+      }else if(standard.contacts&&m.reload){
+        feedPose(v,f,path,m.reloadEmpty,aspect);
       }else{
-        // Lift the P90 clear of its bridge before moving sideways. Rock the
-        // hooked AK magazine forward first, and support a drum under its hub.
+        // Tube, drum and detachable box feeds retain their own number of strokes.
         const hand=shells?path(.01,first,last,rack):path(.01,.19,seat+.02,m.reloadEmpty||lid?rack:.83);
         let pull=path(lid?.3:release,.405,.48,seat);
         v.cell.visible=!shells;
@@ -3342,14 +3376,22 @@ function propModel(camera){
           v.cell.visible=at>0&&at<count&&u<contact;
           pull=1-smooth(u/contact)+smooth((u-contact)/(1-contact));
         }
-        const clear=smooth((pull-.32)/.68),rock=feed==='banana'?smooth(pull*1.7):0;
-        const drop=small?(m.reloadEmpty?.217:.14):drum?.174:.151;
+        const clear=smooth((pull-.32)/.68);
+        const drop=small?.129:drum?.174:.151;
+        if(small){
+          // Keep the wrist aligned with the pistol even with a longer double stack.
+          grip.rotation.x=0;
+          rig.rotation.z+=(-.27+.12*twist-rig.rotation.z)*tilt;
+          rig.position.x+=((aspect<1?.027:.085)-rig.position.x)*tilt;
+          rig.position.z-=.099*tilt;
+          rig.position.y+=.042*tilt;
+        }
         v.cell.position.set(mag[0]-(top?.109:drum?.151:shells?.106:.123)*clear,
-          mag[1]+(top?.113:shells?-.074:-drop)*pull,mag[2]+(top?.046:.081)*pull-.11*rock*(1-pull));
-        v.cell.rotation.set(.22*pull*twist+.55*rock,.23*clear,(drum?.14:.29)*clear);
+          mag[1]+(top?.113:shells?-.074:-drop)*pull,mag[2]+(top?.046:.081)*pull);
+        v.cell.rotation.set(.22*pull*twist,.23*clear,(drum?.14:.29)*clear);
         support.position.z+=fore.position.z;
         const graspY=top?.012:shells?-.049:small?-.012:drum?-.103:-.058;
-        const wrist=new T.Vector3(drum||lid?-.091:shells?-.077:-.047,graspY,top?-.057:shells?.048:0);
+        const wrist=palm.set(drum||lid?-.091:shells?-.077:-.047,graspY,top?-.057:shells?.048:0);
         wrist.applyEuler(v.cell.rotation).add(v.cell.position);
         support.position.lerp(wrist,hand);
         support.rotation.x+=v.cell.rotation.x*hand;
@@ -3359,7 +3401,9 @@ function propModel(camera){
           support.position.lerp(wrist,path(.01,take,release,.3)+path(seat,rack,close,.99));
         }else if(current!==19&&feed!=='lever'){
           const charging=m.reloadEmpty?path(shells?last:seat,rack,close,.99):0;
-          wrist.set(-v.w*.6,.004,-.054+v.unit.position.z);
+          // The Intervention handle follows the full bolt stroke. The
+          // semi-automatics only need a charging gesture on an empty reload.
+          wrist.set(-v.w*.6,current===44?.026:.004,(current===44?.04:-.054)+v.unit.position.z);
           support.position.lerp(wrist,Math.max(charging,current===44?cycle:0));
         }
       }
