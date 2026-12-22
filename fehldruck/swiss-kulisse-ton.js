@@ -85,7 +85,11 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  if(n===2){
   if(sw.freigabe!=null&&sw.rollweg<1)schlag('Parkdeck','reversePulse',1.15,24,.28,.91)
   einmal('Abflughalle','swissKloten',31,.72)
-  quelle('Sortierband','belt',.35,16,1.26);schlag('Fahrspur','reversePulse',4.69,12,.22,1.14)
+  quelle('Bandzufuhr','belt',.17,12,1.12)
+  quelle('Sortierband','belt',.31,15,1.26)
+  quelle('Rücklauf','belt',.19,9,.93)
+  schlag('Fahrspur','reversePulse',4.69,10,.2,1.14)
+  if(!drinnen)schlag('Busgarage','reversePulse',6.37,25,.19,.96)
  }
  if(n===3){quelle('Waschplatz','waterJet',.56,12,1.21);quelle('Küche','vaultVent',.19,8)}
  if(n===4){

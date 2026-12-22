@@ -2,6 +2,9 @@
 // fertigen Kanten dieser Räume, einschliesslich versetzter Flügel und Portale.
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {reussbild} from './swiss-reussbild.js'
+import {terminalBild} from './swiss-kloten-terminal.js'
+import {sortierBild} from './swiss-kloten-sortierung.js'
+import {vorfeldBild} from './swiss-kloten-vorfeld.js'
 import {arbeitsbild} from './swiss-arbeitsbild.js'
 import {werkbild} from './swiss-werkbild.js'
 import {ortskanten} from './swiss-ortskanten.js'
@@ -137,12 +140,10 @@ function parzelle(k,m,namen){
  }
 }
 function kloten(k,m,bewegung){
- const {box:B,cyl:C,sign:S,wire:W}=k
- const r=m.nodes.Parkdeck
- for(let j=0;j<12;j++){
-  const x=r.x-21+j*3.64
-  for(const z of [-106.3,-86.7])B(x,12.019,z,.08,.023,5.86,0xe3d6b4)
- }
+ const {box:B,sign:S}=k
+ terminalBild(k,m,bewegung)
+ sortierBild(k,m,bewegung)
+ vorfeldBild(k,m,bewegung)
  for(const z of [-104.17,-98.74]){
   B(-254,12.017,z,15,.02,.097,paper)
   for(let i=0;i<4;i++)B(-265+i*4,12.017,z,.125,.022,.88,black,7)
@@ -154,13 +155,6 @@ function kloten(k,m,bewegung){
  }
  S('AUSFAHRT  /  SORTIE',-261.08,15.49,-101,5.28,.69,-R,paper,blau)
  S('P 3',-248.17,14.11,-91.72,2.08,.53,-R,white,blau)
- for(let i=0;i<11;i++){
-  const x=-245+i*3.48
-  for(const z of [-108.5,-98.3]){
-   B(x,12.59,z,.138,1.183,.137,light)
-   if(i<10)W(x,13.17,z,x+3.48,13.17,z,.085,steel)
-  }
- }
  // Durchlaufende Oberlichtbinder und Passagiergalerie.
  for(let j=0;j<13;j++){
   const x=-141+j*4.62,y=16.15+1.93*Math.sin(j*P/12)
@@ -169,26 +163,17 @@ function kloten(k,m,bewegung){
   B(x,15.35,-62,.134,.57,38,0x455e70,6)
   B(x,14.986,-62,.11,.05,37,0xe1effd,12)
  }
- for(let i=0;i<5;i++){
-  const X=-179+i*3.96
-  B(X,9.32,-69,.07,3.1,.087,slate)
-  B(X,8.87,-69,3.44,1.07,.108,black)
-  if(i===2)S('R17   /   SPERRGUT',X,8.87,-68.93,3.17,.56,0,white,ox)
- }
- for(const s of [-1,1]){
-  for(let x=-139;x<-86;x+=4.6)if(Math.abs(x+120)>1.8)B(x,10.08,-62+11.55*s,.064,.93,.1,steel)
- }
  const b=m.props.find(b=>b.type==='band'&&b.room==='Sortierband')
  if(b){
-  const koffer=k.begin(b.x,b.y+b.h/2,b.z)
-  B(b.x,b.y+b.h/2+.213,b.z,.75,.41,.45,0xb95d34,6)
-  B(b.x,b.y+b.h/2+.213,b.z,.11,.427,.46,licht)
+  const auflage=.89,koffer=k.begin(b.x,auflage,b.z)
+  B(b.x,auflage+.213,b.z,.75,.41,.45,0xb95d34,6)
+  B(b.x,auflage+.213,b.z,.11,.427,.46,licht)
   k.end()
   bewegung.push((s,o)=>{koffer.position.x=b.x+(o.motion?0:1.92*Math.sin(s.t*.65))})
  }
  for(let u=0;u<7;u++)B(20.6+u*.38,2.82,11.23,.36,1.2,.064,u%2?0xbc9374:0x805830,8)
  parzelle(k,m,[['Frachthangar','atelier'],['Gepäcktunnel','leitung'],['Werkstatt','leitung']])
- for(let i=0;i<4;i++)geruest(k,286,0,178+i*12.6,59,10.61,0)
+ for(const z of [177,181.8,203.5,208])geruest(k,286,0,z,59,10.61,0)
  S('R17  ·  SENDEBILD',267,4.2,218.9,5.2,.7,P,paper,ox)
 }
 function rast(k,m){

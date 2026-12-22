@@ -1,5 +1,6 @@
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {villa} from './swiss-villa.js'
+import {kloten} from './swiss-kloten.js'
 // Handgesetzte Ortspläne. P(Name, Ost, Süd, Höhe, Abschnitt, Breite, Tiefe, innen).
 // Die Achsen der Hallen schneiden ihre eigenen Tore. K setzt einen Atlas-Grundriss ein.
 export function entwurf(m,b){
@@ -67,7 +68,7 @@ export function entwurf(m,b){
   break
  }
  case 2:{
-  const c=K(3,0,0,0,[['Gepäckabgang','a','W',4],['Tunnelmund','i','S',4]],{h:6.6})
+  const c=K(3,0,0,0,[['Gepäckabgang','a','W',4],['Tunnelmund','i','S',4],['Lagerzugang','d','W',4]],{h:6.6})
   A('Bandkurve',c.b);A('Sortierhalle',c.e)
   hof('Parkdeck',-268,-96,12,1,46,33);P('Aufzugskern',-211,-104,12,1)
   haus('Schalter',-174,-62,6,2,32,24,6);haus('Abflughalle',-113,-62,6,2,57,38,10)
@@ -99,17 +100,15 @@ export function entwurf(m,b){
    }
   }
   loge('Reisebüro',-113,-93,6,2,'Abflughalle')
-  haus('Fluggastbrücke',-64,-62,6,2,32,10,5);P('Bandzufuhr',-64,5.625,0,3)
-  gang('Parkdeck|Aufzugskern',9);stiege('Aufzugskern|Schalter',6);gang('Schalter|Abflughalle|Fluggastbrücke',10)
-  stiege('Fluggastbrücke|Bandzufuhr',6);gang('Bandzufuhr|Gepäckabgang')
+  haus('Fluggastbrücke',-64,-62,6,2,32,10,5);P('Bandzufuhr',-64,5.625,0,3,5,5)
+  gang('Parkdeck|Aufzugskern',9);gang('Schalter|Abflughalle|Fluggastbrücke',10)
   P('Parktreppe',-268,22,0,1);haus('Ankunftshalle',-147,54,0,2,51,24,7)
-  stiege('Parkdeck|Parktreppe',4.5);gang('Ankunftshalle|Tunnelmund',8)
   P('Zubringer',-180,-145,6,2);hof('Vorfahrt',-180,-93,6,2,18,17)
   f('R1','Zubringer|Vorfahrt');gang('Vorfahrt|Schalter')
   haus('Gepäcktunnel',46.125,87,0,3,14,50);P('Aussentreppe',91,87,0,3)
   hof('Standplatz',135,87,0,4,62,43);hof('Vorfeld',225,107,0,4,48,41)
   P('Flieger',180,87,0,4);P('Flügel',180,108,0,4);hof('Frachtannahme',225,157,0,4,30,19)
-  gang('Tunnelmund|Gepäcktunnel|Aussentreppe|Standplatz',8);gang('Standplatz|Flieger|Vorfeld');gang('Standplatz|Flügel|Vorfeld')
+  gang('Tunnelmund|Gepäcktunnel|Aussentreppe|Standplatz',8);gang('Standplatz|Flieger|Vorfeld');gang('Flügel|Vorfeld')
   hof('Busgarage',240,54,0,4,31,22);f('R3','Busgarage|Vorfeld',13)
   P('Busausgang',249,63,0,4);P('Serviceweg',286,54,0,5);gang('Vorfeld|Busausgang|Serviceweg',6);haus('Hangarwerkstatt',286,125,0,5,24,29)
   haus('Frachthangar',286,197,0,5,61,46,12);hof('Schlepperhof',343,197,0,5,30,21)
@@ -119,16 +118,17 @@ export function entwurf(m,b){
   P('Zollschleuse',206,358,0,6)
   L('Fahrzeughalle|Ausfahrt R17|Zollschleuse',7,'road')
   P('Werkzeuggang',135,213,0,5);P('Kulisse',248,220,0,5)
-  gang('Vorfeld|Frachtannahme|Frachthangar|Kulisse|Fahrzeughalle',9)
+  gang('Vorfeld|Frachtannahme',9);gang('Frachthangar|Kulisse',9)
   gang('Busgarage|Serviceweg|Hangarwerkstatt|Frachthangar');haus('Geräteausgabe',135,150,0,5,14,24,3.6)
   haus('Motorenprüfung',166,237,0,5,19,15,4.8)
   P('Vorfeldbogen',144,128,0,4)
-  gang('Standplatz|Vorfeldbogen|Geräteausgabe|Werkzeuggang|Motorenprüfung|Fahrzeughalle',5)
+  gang('Standplatz|Vorfeldbogen|Geräteausgabe|Werkzeuggang',5)
   gang('Flügel|Vorfeldbogen',4.4)
-  haus('Schleusengang',-222,33,0,2,27,11)
+  haus('Schleusengang',-222,33,0,2,27,12)
   gang('Parktreppe|Schleusengang|Ankunftshalle',5)
-  Z('Parkdeck','Fahrzeughalle','Parkdeck|Aufzugskern|Schalter|Abflughalle|Fluggastbrücke|Gepäckabgang|Sortierband|Fahrspur|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Flieger|Vorfeld|Busausgang|Hangarwerkstatt|Frachthangar|Fahrzeughalle',
-   'Parkdeck|Parktreppe|Ankunftshalle|Wartung|Zwischenlager|Rücklauf|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Werkzeuggang|Fahrzeughalle')
+  kloten(m,b)
+  Z('Parkdeck','Fahrzeughalle','Parkdeck|Aufzugskern|Schalter|Abflughalle|Fluggastbrücke|Service B14|Bandzufuhr|Gepäckabgang|Abgang|Sortierband|Fahrspur|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Flieger|Vorfeld|Busausgang|Serviceweg|Hangarwerkstatt|Frachthangar|Kulisse|Fahrzeughalle',
+   'Parkdeck|Parktreppe|Ankunftshalle|Annahme West|Zwischenlager|Rücklauf|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Vorfeldbogen|Geräteausgabe|Werkzeuggang|Motorenprüfung|Fahrzeughalle')
   break
  }
  case 3:{

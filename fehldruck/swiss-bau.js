@@ -1,5 +1,7 @@
 // Bauliche Anschlüsse und Schutzräume sind Kartendaten. Antriebe und
 // Freigaben bleiben in der laufenden Partie, auch beim Zurückgehen.
+import {sortierBau} from './swiss-kloten-sortierung.js'
+import {terminalBau} from './swiss-kloten-terminal.js'
 const ausstattung={
  Geräteausgabe:'werkbankW43 kofferE75 spindW77 telefonN72',Motorenprüfung:'motorW27 werkbankN74 reifenS25',
  Schleusengang:'bankN72 schildS17 telefonN28',Reifendienst:'reifenW29 reifenW39 werkbankE33 motorE70',
@@ -52,7 +54,7 @@ export function anschluesse(m){
  if(m.n===7)m.start.yaw=1.1
  if(m.n===6)ort.Flughalle.mat='metal'
  if(m.n===5)m.start.yaw=2.03
- if(m.n===2)m.start.yaw=1.32
+ if(m.n===2)m.start.yaw=1.76
 }
 // Die baulichen Teile erhalten dieselbe Begrenzung für Schüsse und Bewegung.
 // Zargen, Griffe und Kanten werden vom Zeichner auf diese Flächen gesetzt.
@@ -98,6 +100,8 @@ export function einbauten(m){
   for(const z of [-112,-80])B('Deckbrüstung',-254,12.47,z,15,.94,.33,0x929092,17)
   fenster('Liftkern',-248,12,-91.7,.16,5)
   dach('Liftdach',-247.3,14.65,-91.7,3,5.4,0x283c53)
+  terminalBau(m)
+  sortierBau(m)
   break
  case 3:
   B('Werkgrubenrand',2785.42,.14,83,.31,.28,5.2,0xd59732,11)
