@@ -132,3 +132,12 @@ export const streifen={
 // Frachtabnahme auf zwei Bahnen, Übergabe an der Bahnquerung und
 // gegenläufiger Kontrollgang am Steg. Keine gemeinsame Marschuhr.
 export const team={2:{24:25,25:24},11:{15:16,16:15},12:{14:15,15:14}}
+
+stellen[13]=[
+ [-49.8,106],[-54,104],[-57.3,102],[-58.5,104],[-69.3,58],[-66.4,58],
+ [-19.7,57],[-15.8,59],[-2.5,1.1],[5.7,.9],
+ [-66,-99],[-64.5,-99],[-63,-99],[-61.5,-99],[-62,-97.1],[-7,-91],[-5,-91],[-9,-91],
+ ...Array(14).fill(null),[67,-68],[69,-68],[67,-66],[69,-66]
+]
+streifen[13]={2:'Treppenfuss',3:'Werkzeugausgabe',4:'Verteiler West',7:'Gittersteg'}
+team[13]={0:1,1:0,2:3,3:2,4:5,5:4,6:7,7:6,8:9,9:8}

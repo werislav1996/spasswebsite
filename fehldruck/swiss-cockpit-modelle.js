@@ -2,7 +2,8 @@
 // Die Sitze, Türöffnungen und der Fährsteg nutzen dieselben lokalen Masse
 // wie der physische Ein- und Ausstieg. Alle Scharniere sind echte Gruppen.
 import {bordstand,suchscheinwerfer} from './swiss-helibild.js'
-import {fahrzeugMasse,platz,schachtOffen,bootshaus} from './swiss-fuhrpark.js'
+import {fahrzeugMasse,platz,schachtOffen,bootshaus,achse} from './swiss-fuhrpark.js'
+import {zufahrtWest} from './swiss-adlerauge-talplan.js'
 const P=Math.PI,R=P*.5,B=0x111418,K=0x272d32,S=0x555d61,E=0x909797,L=0xd2d0bf,W=0xfffcec,
  rot=0xd82b2d,ox=0x7d2726,gelb=0xf6ba41,gruen=0x397966,heu=0xbdbba2,petrol=0x2ce2cc,blau=0x2c5c7e
 function teil(k,parent,x=0,y=0,z=0){
@@ -598,7 +599,12 @@ export function modell(k,v,map){
   if(!root.visible)return
   root.position.set(q.x,q.y,q.z)
   if(q.kind==='heli')root.rotation.set(q.lafette?.nicken||0,-q.yaw,q.bank||0,'YXZ')
-  else if(q.kind==='car'&&q.antrieb){
+  else if(q.id==='swiss13/R1'){
+   // Beide Radachsen liegen auf der .15 m hohen Asphaltauflage.
+   const vorn=zufahrtWest(achse(q,0,-m.d*.32)),hinten=zufahrtWest(achse(q,0,m.d*.33))
+   root.position.y=(vorn*.33+hinten*.32)/.65+.15
+   root.rotation.set(Math.atan2(vorn-hinten,m.d*.65),-q.yaw,0,'YXZ')
+  }else if(q.kind==='car'&&q.antrieb){
    const faktor=drin&&options.motion?0:1
    root.position.y+=q.antrieb.hub*faktor
    root.rotation.set(q.antrieb.nicken*.58*faktor,-q.yaw,q.antrieb.rollen*.51*faktor,'YXZ')

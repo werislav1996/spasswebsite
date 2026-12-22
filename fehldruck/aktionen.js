@@ -16,6 +16,7 @@ const bord={
  ac:{minigun:['auto','Minigun'],spreng:['grenade','Spreng'],schwer:['cannon','Schwer']},heli:[['grenade','Spreng'],['auto','Minigun']]
 }
 export function waffenAktion(s){
+ if(s.sw?.adlerauge?.drohnen.aktiv)return eintrag('alt','swap','Wechsel',s.sw.adlerauge.drohnen.angriff)
  const {w,t}=s,g=current(w),id=g.id,v=eigeneFahrt(s)
  if(v){
   const q=v.kind==='ac'?bord.ac[wechsel(v)]:bord[v.kind]?.[+(v.kind==='car'?v.look:v.secondary)]
@@ -45,6 +46,7 @@ export function waffenAktion(s){
  return options?alt(options[0],options[g.alt?2:1]):null
 }
 export function laufAktion(s){
+ if(s.sw?.adlerauge?.drohnen.aktiv)return null
  const g=current(s.w)
  if(!g.under||s.sw?.seat||s.held||s.transit)return null
  const werfer=g.support==='werfer',an=g.under.active
@@ -64,6 +66,7 @@ export function objektAktion(s,q){
  if(s.held&&!q)return use('hand','Ablegen')
  if(!q)return null
  const {key,text=''}=q
+ if(key==='drohne')return s.sw.adlerauge.drohnen.aktiv?use('exit','Zurück'):use('drone','Drohne')
  if(key==='tuer'){
   const offen=s.sw.doors[q.extra].ziel===1,leise=s.sw.n===4
   if(offen)return use('shut','Schliessen')

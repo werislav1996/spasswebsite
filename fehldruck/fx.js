@@ -936,6 +936,7 @@ export function createFX(scene){
     }
   }
   function sights(s,options){
+    if(s.sw?.adlerauge?.drohnen.aktiv)return;
     const w=s.w,g=current(w);
     if(g?.laser!=='on'||w.reload||w.inspect||w.outgoing||w.install||s.held||s.pose||s.mode!=='play')return;
     for(const hand of g.akimbo?['L','R']:['R']){
@@ -1080,7 +1081,7 @@ export function createFX(scene){
   function warnings(s){
     const p=s.p;
     for(const e of s.enemies){
-      if(e.hp<=0||!deployed(s,e)||e.drillAbsent||e.onCall||e.resigned||e.escaped||dist(e,p)>46)continue;
+      if(e.hp<=0||!deployed(s,e)||e.drillAbsent||e.onCall||e.resigned||e.escaped||dist(e,p)>(s.sw?.adlerauge?.warnung?.id===e.id?145:46))continue;
       if(e.wind>s.t&&e.aim&&s.armory===5&&!emptyHanded(e)&&heldDuty(e,s)===posts.sniper){
         const src=eyes(e),target=e.aim,d=len(src,target)
         const v={x:(target.x-src.x)/(d||1),y:(target.y-src.y)/(d||1),z:(target.z-src.z)/(d||1)}
@@ -1089,7 +1090,7 @@ export function createFX(scene){
         const a=add(src,v,.51),end=wall(s,a,v,Math.max(0,d-1.29)).at
         const u=clamp((s.t-e.raise)/(e.wind-e.raise||1))
         put(glows,a.x,a.y,a.z,.21+.23*u,.21+.23*u,.21+.23*u,brass)
-        line(a,end,.008+.009*u,brass)
+        if(s.sw?.n!==13)line(a,end,.008+.009*u,brass)
       }
       if(e.wind>s.t&&e.aim&&e.kind==='boss'){
         const a=eyes(e),r=clamp((s.t-e.raise)/(e.wind-e.raise||1));

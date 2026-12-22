@@ -2,6 +2,8 @@
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
 import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
+import {folge,rangVon,internAn,nachfolger,istFinale} from './swiss-reihenfolge.js'
+import {pruefeAdlerauge,sicher,angekommen} from './swiss-adlerauge.js'
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
 import {schadenGueltig} from './einrichtung.js'
@@ -17,7 +19,7 @@ import {resetTrigger} from './weapons.js'
 const prefix='nassfutter.fehldruck.swissman.v1.'
 const level=['easy','normal','hard']
 const number=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
-const index=(n,max=12)=>Number.isInteger(n)&&n>=1&&n<=max
+const index=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max
 function gruppe(ids){
  return Array.isArray(ids)&&ids.length<=3&&new Set(ids).size===ids.length&&ids.every(k=>['R1','R2','R3'].includes(k))
 }
@@ -35,7 +37,7 @@ export function lesen(raw){
   if(typeof raw!=='string'||raw.length>1350000)return null
   const s=JSON.parse(raw),q=s.sw
   if(!swissID(s.op)||!q||s.mode!=='play'||s.practice!==false||s.version!==2||s.armory!==5||![5,6].includes(s.waffenstand)||
-    q.bau!==undefined&&q.bau!==2||q.v!==1||q.probe!==undefined&&typeof q.probe!=='boolean'||q.done!==false||!index(q.n)||atlas[q.n-1].id!==s.op||!index(q.phase,6)||!index(q.reached,6)||
+    q.bau!==undefined&&q.bau!==2||q.v!==1||q.probe!==undefined&&typeof q.probe!=='boolean'||q.done!==false||!rangVon(q.n)||atlas[q.n-1].id!==s.op||!index(q.phase,6)||!index(q.reached,6)||
     s.stage!==q.phase||!index(s.checkpoint,5)||s.checkpoint>s.stage||!level.includes(s.difficulty)||
     !number(s.t,0,1e7)||!number(s.energy,0,200)||!Number.isInteger(s.energy)||!number(s.p.hp,.0001,100)||
     !number(s.p.armor,0,100)||!number(q.tram,0,1)||!number(q.signal,0,1)||!number(q.active,0,1e7)||!number(q.meters,0,1e8)||
@@ -65,7 +67,7 @@ export function lesen(raw){
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||
       !['dienst','normal','sturm','leise'].includes(d.art))||
      !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!ladeBord(q)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
-  if(!vorEinrichtung(s,m)||!pruefeVorrat(s))return null
+  if(!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
   if(alteKante)alterFussradius(s,m)
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]
@@ -75,23 +77,52 @@ export function lesen(raw){
  }catch{return null}
 }
 export function lauf(storage){
- let sitzung,hinweis='',erreicht=1
+ let sitzung,hinweis='',erreicht=1,tabEnde
  const get=id=>{try{return storage.getItem(prefix+id)}catch{return null}}
- const set=(id,value)=>{try{storage.setItem(prefix+id,value);return true}catch{return false}}
+ const set=(id,value)=>{try{storage.setItem(prefix+id,value);return get(id)===value}catch{return false}}
+ // Der Altwert 8 steht für Réduit. Einmal konvertieren, die alten Schlüssel
+ // unangetastet lassen und nur einen vollständig gelesenen v2-Satz verwenden.
+ function freigabe(raw){
+  try{
+   const v=JSON.parse(raw)
+   if(v?.version===2&&internAn(v.rang)&&typeof v.ende==='boolean'&&(!v.ende||v.rang===folge.length))return v
+  }catch{}
+ }
+ function bewahren(rang,ende){
+  const raw=JSON.stringify({version:2,rang,ende})
+  if(!freigabe(raw)||!set('freigabe.v2',raw)){
+   hinweis='Freigabe nur in diesem Tab. Der bisherige Stand bleibt erhalten.'
+   return false
+  }
+  return true
+ }
+ function stand(){
+  const aktuell=freigabe(get('freigabe.v2'))
+  if(aktuell)return aktuell
+  const alt=get('kapitel')
+  if(!/^(?:[1-9]|1[0-2])$/.test(alt))return {rang:1,ende:false}
+  const rang=rangVon(Number(alt)),ende=alt==='12'&&get('ende')==='1'
+  bewahren(rang,ende)
+  return {rang,ende}
+ }
  function fortsetzen(){
   for(const key of ['aktuell','zuvor']){
    const raw=get(key)
    if(!raw)continue
    const s=lesen(raw)
-   if(s){erreicht=Math.max(erreicht,s.sw.n);return s}
+   if(s){erreicht=Math.max(erreicht,rangVon(s.sw.n));return s}
    hinweis='Kontrollpunkt passt nicht zur Karte. Letzten sicheren Abschnitt fortsetzen oder freigeschaltetes Kapitel neu beginnen.'
   }
   return null
  }
  function schreibe(s){
   if(!s?.sw||s.sw.probe||s.mode!=='play')return true
-  vorrat(s)
-  const raw=JSON.stringify(s)
+  let raw
+  try{
+   if(!sicher(s))return false
+   vorrat(s)
+   raw=JSON.stringify(s)
+  }catch{hinweis='Kontrollpunkt unvollständig. Der vorherige bleibt erhalten.';return false}
   if(!lesen(raw)){hinweis='Kontrollpunkt unvollständig. Der vorherige bleibt erhalten.';return false}
   const alt=get('aktuell')
   if(alt&&alt!==raw){
@@ -105,33 +136,36 @@ export function lauf(storage){
   }
   sitzung=raw
   const ok=set('aktuell',raw)
-  if(s.sw.n===1&&s.sw.phase===1&&ok&&get('ende')==='1')set('ende','0')
+  if(s.sw.n===1&&s.sw.phase===1&&fertig()){
+   tabEnde=false
+   if(ok&&bewahren(frei(),false))set('ende','0')
+  }
   if(!ok)hinweis='Speicher belegt. Dieser Stand gilt im geöffneten Tab.'
   return ok
  }
- const fertig=()=>get('ende')==='1'&&get('kapitel')==='12'
+ const fertig=()=>tabEnde??stand().ende
  const weiter=()=>sitzung&&lesen(sitzung)||fortsetzen()
- const frei=()=>{
-  const k=Number(get('kapitel'))
-  return Math.max(erreicht,index(k)?k:1)
- }
+ const frei=()=>Math.max(erreicht,stand().rang)
  function start(n=1,probe=false,d=preferred().difficulty,carry=[]){
-  if(!index(n)||!level.includes(d)||n>frei())return null
+  if(!rangVon(n)||!level.includes(d)||rangVon(n)>frei())return null
   const s=fresh(atlas[n-1].id,false,[],structuredClone(carry))
   s.difficulty=d;s.sw.probe=!!probe
   vorrat(s)
   return s
  }
  function ziel(s){
-  if(!s.sw.done||s.mode!=='report')return null
+  if(!s.sw.done||s.mode!=='report'||!rangVon(s.sw.n)||s.op!==atlas[s.sw.n-1].id)return null
   const n=s.sw.n,probe=s.sw.probe
+  if(n===13&&!angekommen(s,karte(s.op)))return null
   const carry=n===10?uebergabe(s):[]
   if(!probe){
-   erreicht=Math.min(12,Math.max(n+1,frei()))
-   set('kapitel',String(erreicht))
+   const next=nachfolger(n)
+   erreicht=Math.max(frei(),rangVon(next??n))
+   tabEnde=istFinale(n)
+   bewahren(erreicht,tabEnde)
    set('bericht.'+n,JSON.stringify({meters:s.sw.meters,active:s.sw.active,repeat:s.sw.repeat,bildzeit:s.sw.bildzeit,nochmals:s.sw.nochmals,rows:s.sw.rows}))
-   if(n===12)set('ende','1')
-   else schreibe(start(n+1,false,s.difficulty,carry))
+   if(tabEnde)set('ende','1')
+   else schreibe(start(next,false,s.difficulty,carry))
   }
   return {n,probe,carry,d:s.difficulty}
  }
@@ -142,5 +176,5 @@ export function lauf(storage){
   }catch{return null}
  }
  return {start,weiter,frei,fertig,schreibe,ziel,bericht,hinweis:()=>hinweis,
-  naechste:q=>q&&!q.probe&&q.n<12?start(q.n+1,false,q.d,q.carry):null}
+  naechste:q=>q&&!q.probe&&nachfolger(q.n)?start(nachfolger(q.n),false,q.d,q.carry):null}
 }

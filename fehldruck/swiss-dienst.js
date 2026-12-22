@@ -1,3 +1,4 @@
+import {talSchritt} from './swiss-adlerauge-tal.js'
 import {beobachteWeg,kabelarbeit} from './swiss-sender.js'
 export {gefahr,stoert} from './swiss-sender.js'
 import {planeDienst,postOrt,schicht,pruefeSchicht,unterbreche} from './swiss-schicht.js'
@@ -66,6 +67,8 @@ function spuren(m){
 // Handgesetzte Arbeitsstellen müssen die gleichen Stand- und Fahrspurproben
 // wie die übrigen Posten bestehen. Nie in der Nähe des Spielers nachsetzen.
 function platz(s,m,q,id){
+ // Talposten erhalten in talStart ihre händisch gesetzten Arbeitsplätze.
+ if(m.n===13&&id>=10)return pos(q)
  const fest=postOrt(m,id,q)
  const [x,z]=stellen[m.n][id]||[]
  if(!fest&&x==null)throw Error(m.id+' · fehlender Arbeitsplatz '+id)
@@ -356,6 +359,7 @@ function dienstMeldungen(s,map,emit){
 export function dienstSchritt(s,map,dt,emit){
  if(map.n===10)platzSchritt(s,dt,emit,zuweisen)
  dienstMeldungen(s,map,emit)
+ if(map.n===13){talSchritt(s,dt,emit);return}
  for(const v of s.sw.konvoi){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
   if(map.n===10&&v.anlass==='ac'){

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {lauf,lesen} from '../swiss-lauf.js'
 import {karte} from '../swiss-karte.js'
+import {folge,rangVon,nachfolger,istFinale} from '../swiss-reihenfolge.js'
 import {atlas} from '../swiss-atlas.js'
 import {spielen} from './swiss-weg.mjs'
 import {editions,allEditions} from '../extras.js'
@@ -14,8 +15,10 @@ const l=lauf(storage)
 assert.equal(l.frei(),1);assert.equal(l.start(2),null)
 assert.equal(Object.keys(editions).length,5)
 assert(!Object.keys(allEditions).some(k=>k.startsWith('swiss')))
-assert.equal(atlas.flatMap(m=>m.jobs).reduce((n,[k])=>n+k,0),373)
-assert.equal(atlas.flatMap(m=>m.reserve).reduce((n,[k])=>n+k,0),96)
+assert.equal(atlas.slice(0,12).flatMap(m=>m.jobs).reduce((n,[k])=>n+k,0),373)
+assert.equal(atlas.slice(0,12).flatMap(m=>m.reserve).reduce((n,[k])=>n+k,0),96)
+assert.equal(atlas.flatMap(m=>m.jobs).reduce((n,[k])=>n+k,0),397)
+assert.equal(atlas.flatMap(m=>m.reserve).reduce((n,[k])=>n+k,0),108)
 let s=l.start(1,false,'normal')
 const fehler=[]
 function sichern(s){
@@ -35,7 +38,7 @@ function sichern(s){
  assert.equal(neu.energy,s.energy)
  assert.deepEqual(neu.enemies.map(e=>[e.posten,e.hp,e.board]),s.enemies.map(e=>[e.posten,e.hp,e.board]))
 }
-for(let n=1;n<=12;n++){
+for(const n of folge){
  assert.equal(s.op,atlas[n-1].id)
  sichern(s)
  const before=db.get(prefix+'aktuell')
@@ -48,12 +51,12 @@ for(let n=1;n<=12;n++){
  assert(s.sw.done&&s.mode==='report')
  const ziel=l.ziel(s)
  console.log(JSON.stringify({...daten,cps,geleit:ziel.carry.length,phasen:s.sw.rows.map(r=>[Math.round(r.m),Math.round(r.t)])}))
- assert.equal(l.frei(),Math.min(12,n+1))
+ assert.equal(l.frei(),Math.min(13,rangVon(n)+1))
  assert.equal(l.bericht(n).rows.length,6)
  assert.equal(l.fertig(),n===12)
- if(n<12){
+ if(!istFinale(n)){
   const fort=lauf(storage).weiter()
-  assert.equal(fort.sw.n,n+1);assert.deepEqual(fort.sw.carry,ziel.carry)
+  assert.equal(fort.sw.n,nachfolger(n));assert.deepEqual(fort.sw.carry,ziel.carry)
  }
  s=l.naechste(ziel)
 }

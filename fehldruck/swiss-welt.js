@@ -1,4 +1,6 @@
 import {versorgungsbild} from './swiss-fundbild.js'
+import {drohnenBild} from './swiss-adlerauge-anzeige.js'
+import {drohnenBlick} from './swiss-adlerauge-drohnen.js'
 import {einbauBild} from './swiss-gefechtsbild.js'
 import {wegAchse,roehrenBild} from './swiss-roehren.js'
 // Operation Alpenrot. Ein Druckbogen pro Ort, ein gemeinsamer Instanzsatz für
@@ -264,7 +266,7 @@ function abschnitte(root,m,c){
  const stationaer=root.children.filter(o=>o.isInstancedMesh&&o.boundingSphere)
  return (s)=>{
   if(s.sw.seat==='ac'){for(const g of stationaer)g.visible=true;return}
-  const {x,y,z}=s.p
+  const {x,y,z}=drohnenBlick(s)||s.p
   for(const g of stationaer){
    const {center:p,radius}=g.boundingSphere
    g.visible=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2<(radius+c.weite+27)**2
@@ -286,6 +288,7 @@ export function buildSwiss(scene,map,images,camera){
  kontrolleBild(k,map,bewegt)
  ortsbau(k,map,bewegt)
  versorgungsbild(k,map,bewegt)
+ if(map.n===13)drohnenBild(k,bewegt)
  k.finish()
  bewegt.push(abschnitte(root,map,c))
  haut(root,k,c,map)

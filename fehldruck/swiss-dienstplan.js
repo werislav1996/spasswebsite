@@ -307,8 +307,33 @@ ersatz[12]=[
 
 // Dieselben Kennungen bleiben bei einer Wiederaufnahme Teil ihres bisherigen
 // Trupps. Für einen neuen Einsatz sind Auftrag und Rolle pro Posten definiert.
+// Sonnrain. Der Sitzindex ist zugleich die Reihenfolge im Dienstplan.
+// Der Fahrer und die Piloten bleiben im Fahrzeug, S3 ist der letzte Sitz in R2.
+const talfahrt={weiter:true,pilot:true,bleiben:true}
+posten[13]=[
+ [post('Lieferhof','Lieferliste prüfen','foreman watch','Festungstor'),
+  post('Pförtnerloge','Zum Treppenfuss gehen','patrol patrol','Lieferhof','Treppenfuss')],
+ [post('Unteres Aussenpodest','Westtreppe prüfen','watch patrol','Treppenfuss','Verteiler West'),
+  post('Pumpenraum','Pumpen kontrollieren','pump patrol','Kabelzugang','Gittersteg'),
+  post('Leitstand','Unterlagen räumen','radio watch','Quergang Mitte')],
+ [post('Westgalerie','Bahnsteig sichern','watch patrol escort watch','Abfahrtssignal'),
+  post('Westgalerie','Abfahrt beobachten','sniper','Abfahrtssignal')],
+ [post('Werkhof','Brückensignal sperren','patrol watch','Brückensignal'),
+  post('Werkhof','Dachstellung beziehen','sniper','Werkdach'),
+  auto('apcWest','Brückensignal angreifen','escort heavy','apcWest','apc',[],'evakuierung',talfahrt)],
+ [auto('apcOst','Portal sperren','escort heavy','apcOst','apc',[],'evakuierung',talfahrt),
+  auto('heliAngriff','Torantrieb angreifen','escort heavy','heliAngriff','heli',[],'evakuierung',talfahrt)],
+ []
+]
+const transport={weiter:true,pilot:true,anlass:'evakuierung'}
+ersatz[13]=[
+ r('escort patrol watch patrol','Westgalerie verstärken','abfahrt',['R1','Westgalerie'],'van',0,transport),
+ r('escort patrol watch sniper','Am Landefeld absetzen','viadukt',['R2','Landefeld','Ostwachhaus'],'heli',0,transport),
+ r('patrol watch escort radio','Wartungszugang besetzen','ostportal',['Pförtnerraum','Torantrieb'])
+]
 export const alteBesetzung={}
 const wechsel={
+ 13:{},
  1:{9:'pump',19:'pump',31:'hunter',36:'pump'},
  2:{2:'pump',4:'shield',8:'pump',15:'melee',16:'breach',22:'hunter',26:'shield',30:'pump',34:'breach',41:'breach',45:'pump'},
  3:{6:'hunter',11:'melee',19:'pump',20:'foreman',23:'breach',29:'hunter',32:'pump',33:'breach'},

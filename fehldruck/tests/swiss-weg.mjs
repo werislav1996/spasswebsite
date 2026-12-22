@@ -1,5 +1,6 @@
 // Der Testspieler gibt nur Richtungs-, Blick- und Aktionseingaben an step().
 // Keine Positionszuweisungen, keine Unverwundbarkeit und kein Missionsabschluss per Fixture.
+import {sichern} from './swiss-adlerauge-lauf.mjs'
 import assert from 'node:assert/strict'
 import {newGame,step,focus} from '../mission.js'
 import {koffer,unbewaffnet} from '../swiss-auftakt.js'
@@ -41,6 +42,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   reihe.splice(i+1,0,...via.slice(1).map(k=>N[k]))
   if(m.n===4)reihe.splice(reihe.indexOf(N.Poolrand)+1,1,N.Badehaus,N.Liegewiese,N.Bootsanleger,N.Bootshaus,N.Seeweg)
  }
+ const gefechte=sw.rows.map(()=>({feuer:0,schuesse:0}))
  const zeiten={fahrt:0,kampf:0,bedienung:0,weg:0,blick:0,ruhe:0}
  let sicht=null,bewegung=sw.meters,vorher=sw.active,anfang=sw.active
  // Bei Schräglage, Knien oder am Boden richtet sich auch der Testspieler
@@ -58,7 +60,13 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   if(++ticks>120*1350)throw Error(s.op+' Zeitüberschreitung')
   if(sw.seat)fahrt.vorTakt?.(s,i)
   else fahrt.zuFuss?.(s,i,ticks)
+  const abzug=s.stats.shots,phase=s.stage
   step(s,i,dt,e=>observe(e,s))
+  if(m.n===13){
+   const g=gefechte[phase-1]
+   if(i.fire||i.pressed||i.reload)g.feuer+=sw.active-vorher
+   g.schuesse+=s.stats.shots-abzug
+  }
   if(sw.active>vorher){
    const art=sw.seat?'fahrt':i.fire||i.pressed||i.reload?'kampf':i.use?'bedienung':
      sw.meters-bewegung>.0001?'weg':i.dx||i.dy||i.aim?'blick':'ruhe'
@@ -115,14 +123,14 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
      if(modus!==2&&len(opfer,p)<44&&++stop<245){i.x=i.z=0;stockt=0}
     }
     const gewehr=s.w.slots.findIndex(g=>g?.id==='sg550'&&(g.mag||g.reserve))
-    if(gewehr>=0&&s.w.slot!==gewehr&&!s.w.reload)i.slot=gewehr
+    if(gewehr>=0&&s.w.slot!==gewehr&&!s.w.reload&&(m.n!==13||s.stage<3||opfer?.hp>0))i.slot=gewehr
     else if(!gun.mag&&!s.w.reload){
      if(gun.reserve)i.reload=true
      else i.slot=s.w.slots.findLastIndex(g=>g&&(g.mag||g.reserve))
     }
    }else if(leise&&!p.crouch)i.crouch=true
    const q=m.doors.find(q=>!sw.doors[q.id].ziel&&dist(p,q)<1.69&&Math.abs(q.y-p.y-1.2)<1.1&&Math.abs(angle(h-face(p,q)))<.85&&Math.abs(q.x-ziel.x)+Math.abs(q.z-ziel.z)<.12)
-   if(q){
+   if(q&&!q.sonnrain){
     Object.assign(i,nach(q),{fire:false,pressed:false,z:0,x:0,aim:false,hold:leise})
     if(ticks-griff>58){i.use=true;griff=ticks}
    }
@@ -146,7 +154,10 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   assert(sw.auftakt.ausgeruestet,'Gezielter Griff zum Ostregal '+ort(p)+' '+focus(s)?.text)
   if(!fahrt.leitweg&&reihe[0]===N.Wohnzimmer)reihe.shift()
  }
+ let gerettet=false
  for(const z of reihe){
+  if(gerettet&&z!==N.Personalportal)continue
+  gerettet=false
   if(s.mode!=='play')break
   if(sw.seat==='car1'){
    steuern(s,m,tick,modus===1,fahrt)
@@ -154,6 +165,11 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   }
   if(sw.passed.car1&&z===N.Halten)continue
   if(len(p,z)>.55)gehe(z)
+  if(m.n===13&&z===N.Westfenster){
+   sichern(s,modus,{lauf,nach,tick,N,option:fahrt})
+   gerettet=true
+   continue
+  }
   if([4,8].includes(m.n)&&!sw.evidence&&['Schnitt','Regie','Aufnahmeraum','Schnittplatz','Filmarchiv'].includes(z.name)){
    // Der Spieler schwenkt zur sichtbaren Aufnahme. Die Auswertung erfolgt
    // im normalen Einsatz mit Sichtkegel, Blickhöhe und Verdeckung.
@@ -208,7 +224,10 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  assert(sw.done,'Ziel nicht erreicht: '+s.op+' '+ort(p))
  const f=x=>x==null?null:+x.toFixed(2)
  assert(Math.abs(Object.values(zeiten).reduce((a,b)=>a+b,0)-sw.active+anfang)<.01,'Zeitbilanz')
- return {id:m.id,modus,stufe:s.difficulty,sicht,zeiten:Object.fromEntries(Object.entries(zeiten).map(([k,v])=>[k,f(v)])),
+ const bahn=m.n===13?{abwehr:gefechte.map(g=>[f(g.feuer),g.schuesse]),fokus:!!s.focusUsed,
+  ladungen:sw.adlerauge.drohnen.ladungen,fahrzeuge:sw.konvoi.map(v=>[v.id,v.zustand,!!v.abbruch,f(v.stand)]),
+  m82:s.w.slots.filter(g=>g?.id==='m82').map(g=>[g.mag,g.reserve])}:{}
+ return {id:m.id,modus,stufe:s.difficulty,...bahn,sicht,zeiten:Object.fromEntries(Object.entries(zeiten).map(([k,v])=>[k,f(v)])),
   ereignisse:sw.rows.map(r=>[f(r.from),f(r.first),r.end]),reserve:sw.reserve.map(q=>[q.id,q.status,f(q.ankunft)]),
   sekunden:+sw.active.toFixed(2),meter:+sw.meters.toFixed(1),hp:+s.p.hp.toFixed(1),abschuesse:s.stats.kills,alarm:s.stats.alarms,schuesse:s.stats.shots,phasen:sw.rows.map(r=>[+r.m.toFixed(1),+r.t.toFixed(2),+r.wait.toFixed(2),r.acts])}
 }

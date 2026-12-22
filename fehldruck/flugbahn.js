@@ -243,7 +243,7 @@ function validSalvo(s,q){
  if(guard){
   const e=Number.isInteger(q.shooter)&&s.enemies[q.shooter]
   if(!e||!service.has(id)||q.boss!==(e.kind==='boss')||q.hand!=='R'||!bool(q.passed)||
-    q.range>90||!inside(q.damage,1,22)||q.setup!=null||q.load!=null)return false
+    q.range>(s.sw?.n===13&&[14,17,31].includes(e.id)&&id==='rifle'?145:90)||!inside(q.damage,1,22)||q.setup!=null||q.load!=null)return false
   count=id==='double'?7:id==='pump'?5:1
  }else{
   if(q.owner!=='player'||q.shooter!=null||!schussAusruestung(q)||

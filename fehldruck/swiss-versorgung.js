@@ -7,7 +7,7 @@ import {capacity,freieReserve,nachtrag,GUNS,makeGun} from './weapons.js'
 import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
 import {unbewaffnet} from './swiss-auftakt.js'
 import {fitsSlot} from './ausruestung.js'
-import {validLoad,initialAmmo} from './munition.js'
+import {validLoad,initialAmmo,limit,addReserve,reserveOf} from './munition.js'
 
 const name={verband:'Verband',set:'Erste-Hilfe-Set',koffer:'Sanitätskoffer',station:'Sanitätsstation',
  platte:'Schutzplatte',ersatz:'Ersatzplatten',weste:'Schutzweste',klein:'Munition',mittel:'Munitionspaket',gross:'Grosse Kiste'}
@@ -61,12 +61,14 @@ export function erreichbar(s,f){
 // Nach einem Tausch, Umbau oder Laden bleibt die angebrochene Packung gleich.
 const selten={gl:1,rocket:1,quad:1,sechser:2,flare:1,bow:3,m82:3,flamer:30,gatling:40,rivet:2,nail:7,taser:2}
 function patronenzahl(s,f,g){
+ if(f.m82)return g.id==='m82'?f.m82:0
  const p=profil(s),faktor=(regel(s,'spar')?.33:1)*(regel(s,'ueberleben')?.5:1)
  const menge=selten[g.id]
  if(menge!==undefined&&f.art!=='gross')return 0
  return Math.round((menge??p[f.art]*capacity(g))*faktor)
 }
 function packungen(s,f){
+ if(f.m82)return [{id:'m82',magazine:'standard',sorte:'normal',rest:f.m82}]
  const {w}=s,a=f.art==='gross'?[1,2]:[...new Set([w.slot,1,2,0])],list=[]
  for(const j of a){
   const g=w.slots[j]
@@ -103,8 +105,14 @@ function zahl(s,f,nehmen=false){
  const list=q.packungen??packungen(s,f)
  let sum=0
  for(const p of list){
-  const g=s.w.slots.find(g=>g?.id===p.id&&(g.baseLoad??'normal')===p.sorte)
+  const g=s.w.slots.find(g=>g?.id===p.id&&(f.m82||(g.baseLoad??'normal')===p.sorte))
   if(!g)continue
+  if(f.m82&&g.baseLoad){
+   const n=Math.min(p.rest,Math.max(0,limit(g.id,'normal')-reserveOf(g,'normal')-(g.rounds||[]).filter(k=>k==='normal').length))
+   if(nehmen&&n){addReserve(g,'normal',n);p.rest-=n}
+   sum+=n
+   continue
+  }
   const n=Math.min(p.rest,freieReserve(s.w,g))
   if(nehmen&&n){buchen(s.w,g,n);p.rest-=n}
   sum+=n
@@ -116,7 +124,7 @@ export function fundtext(s,f){
  const n=zahl(s,f),rest=menge(s,f)
  const hinweis=n?'+'+n+' '+einheit[f.typ]:f.typ==='ammo'?
   (rest?'Reserve voll oder Modell fehlt':'Reguläre Waffe wählen'):einheit[f.typ]+' voll'
- const titel=f.modell==='set'?'Kleines Medkit':name[f.modell??f.art]
+ const titel=f.fach|| (f.modell==='set'?'Kleines Medkit':name[f.modell??f.art])
  return titel+' · '+hinweis
 }
 function erreicht(s,f){
@@ -193,6 +201,7 @@ export function pruefeVorrat(s){
   for(const p of lots){
    if(!objekt(p)||!Object.hasOwn(GUNS,p.id)||p.id==='bar'||!fitsSlot(p.id,1)&&!(f.art!=='gross'&&fitsSlot(p.id,0))||
       !['normal','hard','soft'].includes(p.sorte)||!validLoad(p.id,null,p.sorte)||typeof p.magazine!=='string'||!capacity(p))return false
+   if(f.m82&&(p.sorte!=='normal'||p.magazine!=='standard'))return false
    const n=patronenzahl(s,f,p)
    if(!n||!ganz(p.rest,n))return false
    benutzt+=n-p.rest

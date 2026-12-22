@@ -13,15 +13,24 @@ Ab Mission 02 hat jedes Depot drei frei wählbare Gegenstände am selben Ort. Ei
 | 05 Die letzte Brücke | Kornmarkt | Brückenbogen · Hallenstiege |
 | 06 Tiefschlag | Flughalle | Aussentor |
 | 07 Teufelsbrücke | Alte Strasse | Wendeplatz |
-| 08 Réduit | Kantine | Schaltgang |
-| 09 Weisser Tod | Talstation | Empfang |
-| 10 Schwarzer Himmel | Westhangar | Nordhalle |
-| 11 Stahlgewitter | Personalgang | Kulissenbau · Montage |
-| 12 Eidgenosse | Passage | Bühne · Hofeingang |
+| 08 Adlerauge | Verteilervorplatz | Leitstand |
+| 09 Réduit | Kantine | Schaltgang |
+| 10 Weisser Tod | Talstation | Empfang |
+| 11 Schwarzer Himmel | Westhangar | Nordhalle |
+| 12 Stahlgewitter | Personalgang | Kulissenbau · Montage |
+| 13 Eidgenosse | Passage | Bühne · Hofeingang |
 
-In 03 liegen die ersten beiden Depots nach der ersten Autofahrt. Am Werkhof vor dem zweiten Wagen gibt es auch auf Schwer ein Set, eine Platte und kleine Munition. In 05 führen beide Brückenzugänge an einem grossen Depot vorbei. In 06 liegt das Depot am Aussentor westlich des Fahrzeugs, vor der Aufteilung in Hallensteg und Unterführung. In 08 steht die Reserve im Schaltgang vor der Regie. In 11 decken Personalgang und Montage die beiden Anmärsche ab. Nach der Panzerfahrt gibt es Vorräte am Glasdach und im Kulissenbau. In 12 führen die beiden Wege über Bühne oder Hofeingang zur letzten Versorgung vor der Bildtechnik.
+In 03 liegen die ersten beiden Depots nach der ersten Autofahrt. Am Werkhof vor dem zweiten Wagen gibt es auch auf Schwer ein Set, eine Platte und kleine Munition. In 05 führen beide Brückenzugänge an einem grossen Depot vorbei. In 06 liegt das Depot am Aussentor westlich des Fahrzeugs, vor der Aufteilung in Hallensteg und Unterführung. In 09 steht die Reserve im Schaltgang vor der Regie. In 12 decken Personalgang und Montage die beiden Anmärsche ab. Nach der Panzerfahrt gibt es Vorräte am Glasdach und im Kulissenbau. In 13 führen die beiden Wege über Bühne oder Hofeingang zur letzten Versorgung vor der Bildtechnik.
 
-## Zusätzliche Fundorte
+## 08 Adlerauge
+
+Beide Depots enthalten hier ein Set, Ersatzplatten und eine grosse Munitionskiste. Im Leitstand liegt das Depot links vom geschützten Bedienplatz. An der Werkzeugausgabe und im Waschraum liegen Verbände, im Wartungsraum eine Platte und im Pumpenraum kleine Munition. Alle drei Stufen haben dieselben 13 [Fundkennungen](swiss-adlerauge-funde.js).
+
+Die Barrett startet regulär mit fünf Patronen im Magazin und acht in Reserve. Im Leitstand liegen zwei getrennte Fächer mit je acht normalen Patronen. Am Oststeg liegen fünf weitere. Was du nicht aufnehmen kannst, bleibt im Fach. Mit **X** das Ziel auswählen und mit **F** nehmen. Nach einem Waffentausch kannst du die abgelegte M82 am Tauschort zurückholen.
+
+Ist die Barrett einschliesslich Sondermunition leer und ein schweres Fahrzeug bedroht die Strecke, schau am Pult auf das rote Fach. Es enthält pro Fahrzeug einmal die noch nötigen Treffer plus zwei Patronen. Danach nachladen. Ein unbeschädigtes Panzerfahrzeug bricht nach drei M82-Treffern ab, ein Heli nach zwei.
+
+## Zusätzliche Fundorte der übrigen Kapitel
 
 In jeder Zelle stehen die drei Orte in der Reihenfolge **Gesundheit / Rüstung / Munition**. Die ersten drei Spalten mit Ortsangaben gelten auf allen Stufen. Normal nimmt die vierte dazu, Leicht alle fünf. So ergeben sich 3, 4 oder 5 optionale Punkte je Ressource. Die Zielwerte sind auf ganze Fundorte gerundet, etwa 4 × 0,8 = 3,2 auf Schwer. Die Depots oben zählen separat.
 
@@ -35,13 +44,13 @@ In jeder Zelle stehen die drei Orte in der Reihenfolge **Gesundheit / Rüstung /
 | 05 | Bootssteg / Alte Markthalle / Bäckergasse | Brückenkopf / Brückenkopf / Alte Markthalle | Zollhalle / Kaiweg / Zollhalle | Konditorei / Materialraum / Abschlepphof | Alte Markthalle / Kehrplatz / Brückenkopf |
 | 06 | Werkbank / Stegaufgang / Boot auf Böcken | Flugstand / Kaimauer / Werkzeugraum | Kaimauer / Kranstand / Kranstand | Umkleide / Schichtbüro / Segelmacherei | Hallensteg / Hoftor / Werkbank |
 | 07 | Strassengalerie / Bauhof / Materiallager | Bauhof / Oberer Lauf / Strassengalerie | Mittelpodest / Obere Galerie / Steinbrücke | Bauhütte / Pförtnerhaus / Werkbude | Brückenansatz / Strassengalerie / Obere Galerie |
-| 08 | Schlaftrakt / Prüfstand / Druckschleuse | Pumpenraum / Werkstatt / Materialgang | Unterkunft / Schaltnische / Maschinensaal | Sanität / Schichtzimmer / Schichtausgabe | Maschinensaal / Kabelgang / Kabelgang |
-| 09 | Skiverleih / Bergstation / Gasthaus | Gasthaus / Hotelbar / Dachgarten | Hotelbar / Dachtreppe / Dachtreppe | Bergrettung / Garderobe / Skikeller | Bergstation / Skiverleih / Bergstation |
-| 10 | Wetterhütte / Spinde / Werkbucht | Werkbucht / Tankhof / Tankhof | Waschraum / Begleitgarage / Spinde | Ruheraum / Hofbus / Begleitgarage | Verbindungsgang / Werkbucht / Leiterhaus |
-| 11 | Umkleide / Umkleide / Werkzeug | Pausenraum / Requisite / Pausenraum | Requisite / Glasdach / Glasdach | Portierloge / Fundus / Malersaal | Reifentreppe / Prüfstand / Reifentreppe |
-| 12 | Café / Pförtnerraum / Dachatelier | Setzerei / Innenhof / Zeitungsbüro | Publikumsfoyer / Kulissen / Kulissen | Maske / Schaltraum / Presselounge | Dachatelier / Rang / Rang |
+| 09 | Schlaftrakt / Prüfstand / Druckschleuse | Pumpenraum / Werkstatt / Materialgang | Unterkunft / Schaltnische / Maschinensaal | Sanität / Schichtzimmer / Schichtausgabe | Maschinensaal / Kabelgang / Kabelgang |
+| 10 | Skiverleih / Bergstation / Gasthaus | Gasthaus / Hotelbar / Dachgarten | Hotelbar / Dachtreppe / Dachtreppe | Bergrettung / Garderobe / Skikeller | Bergstation / Skiverleih / Bergstation |
+| 11 | Wetterhütte / Spinde / Werkbucht | Werkbucht / Tankhof / Tankhof | Waschraum / Begleitgarage / Spinde | Ruheraum / Hofbus / Begleitgarage | Verbindungsgang / Werkbucht / Leiterhaus |
+| 12 | Umkleide / Umkleide / Werkzeug | Pausenraum / Requisite / Pausenraum | Requisite / Glasdach / Glasdach | Portierloge / Fundus / Malersaal | Reifentreppe / Prüfstand / Reifentreppe |
+| 13 | Café / Pförtnerraum / Dachatelier | Setzerei / Innenhof / Zeitungsbüro | Publikumsfoyer / Kulissen / Kulissen | Maske / Schaltraum / Presselounge | Dachatelier / Rang / Rang |
 
-Das ergibt einschliesslich der Depots je Mission 15 / 18 / 21 Einzelbestände auf Schwer / Normal / Leicht, in 05, 11 und 12 jeweils 18 / 21 / 24. Ein Raum kann mehrere verschiedene Gegenstände beherbergen. Die Orts-ID setzt sich aus Missionskennung, Raumname und Ressource zusammen, etwa `swiss08/Kantine/hp`. Die Standorte und Versätze zu den Raumankern stehen in [swiss-fundplan.js](swiss-fundplan.js).
+Das ergibt einschliesslich der Depots je Mission 15 / 18 / 21 Einzelbestände auf Schwer / Normal / Leicht, in 05, 12 und 13 jeweils 18 / 21 / 24. Ein Raum kann mehrere verschiedene Gegenstände beherbergen. Die Orts-ID setzt sich aus Missionskennung, Raumname und Ressource zusammen, etwa `swiss08/Kantine/hp`. Die Standorte und Versätze zu den Raumankern stehen in [swiss-fundplan.js](swiss-fundplan.js).
 
 ## Welche Menge wird gutgeschrieben?
 
@@ -76,7 +85,7 @@ F, Controller-A und die Touch-Aktion verwenden dasselbe Ziel. Bei mehreren Ziele
 
 Das Angebot in der Routenbilanz bezieht sich auf die Startausrüstung. Die erstmals greifbare Menge wird bei Annäherung vor einer Entnahme mit der zu diesem Zeitpunkt geführten Ausrüstung berechnet. Wegen Waffenwechseln kann die Patronenzahl von der Startvorschau abweichen. Die tatsächlich gutgeschriebene Menge wird über das Ereignis `versorgung` gezählt. Beute, Kontrollpunkthilfe und Notreserve stehen separat.
 
-## Prüfungen
+## Frühere Prüfungen der zwölf Karten vor Adlerauge
 
 - `node tests/fundorte.mjs` enthält die bisherigen Hauptspiel- und Ausgabeproben sowie [tests/swiss-fundorte.mjs](tests/swiss-fundorte.mjs). 675 lokale Aktionen auf 36 Plänen prüfen Boden und Modellauflage, Fokus, abwechselnd Tastatur- und Touch-Zielkennung, Entnahme und Sichtbarkeit des Restbestands. Die Proben setzen die Figur zum jeweiligen Ort. Sie prüfen ausserdem Teilentnahme, Wechsel, Regeln, Laden, Tod und Neustart. Die Modellprobe erfasst die Bauaufrufe und die Sichtbarkeit der Gruppen. Die vollständigen Eingabeläufe und Browserprüfungen sind separat dokumentiert.
 - `node tests/swiss-fundorte.mjs --alt <Verzeichnis> [weiteres Verzeichnis]` hat zwei Reihen zu je 67 vorigen Kontrollpunkten aus allen zwölf Missionen geladen. Pro Reihe blieben die vorhandenen Werte von Gesundheit, Rüstung, Magazinen und Reserven unverändert. An 55 Fusspositionen pro Reihe wurde zusätzlich eine Teilentnahme durchgeführt und der Rest erneut geladen. Die übrigen 12 Fahrten und Übergänge pro Reihe wurden ohne Entnahme geprüft.

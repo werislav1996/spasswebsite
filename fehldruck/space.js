@@ -262,7 +262,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (!b.strahl||b.test(x,y,z,r,h))&&(b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
- if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8))for(const b of bewegteBauten(s))if(overlaps(b,x,y,z,r,h)&&!pass?.(b))return false
+ if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8||s.sw.n===13))for(const b of bewegteBauten(s))if(overlaps(b,x,y,z,r,h)&&!pass?.(b))return false
  if(s.sw)for(const b of fuhrparkSperre(s,false)){
   if(overlaps(b,x,y,z,r,h)&&(!b.test||b.test(x,y,z,r,h))&&!pass?.(b))return false
  }
@@ -382,7 +382,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   check(boxes.roll,old?.roll);check(boxes.conveyor,old?.conveyor);if(boxes.bundle)check(boxes.bundle,old?.bundle)
   check(truckBox(s),previous?.truck)
  }
- if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8))for(const b of bewegteBauten(s))check(b)
+ if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8||s.sw.n===13))for(const b of bewegteBauten(s))check(b)
  if(s.sw)for(const b of fuhrparkSperre(s,false)){
   if(!b.strahl)check(b)
   else if(slab(p,q,b,limit)<limit){const d=b.strahl(p,v,limit);if(d>=0&&d<limit){body=b;limit=d}}

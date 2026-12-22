@@ -4,6 +4,7 @@ import {haltMs,radAktionen,waffenAktion,laufAktion} from './aktionen.js'
 import {benutzt,zielId} from './eingabeart.js'
 import {zeichen} from './aktionszeichen.js'
 import {focus} from './mission.js'
+import {amPult,drohneZurueck} from './swiss-adlerauge-drohnen.js'
 import {maus} from './maus.js'
 import {discardInput} from './fokus.js'
 import {GUNS,current,zoom,resetTrigger,applyDefault,makeGun,capacity} from './weapons.js'
@@ -302,7 +303,7 @@ export function input(getState,getOptions,pause){
   if(e.pointerType==='mouse'&&!button&&!wheel.open())return
   if(!button&&e.target!==canvas&&!wheel.open())return
   setTouch(true)
-  const kind=wheel.open()?'pick':button?.dataset.key||((touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43?'walk':'look')
+  const kind=wheel.open()?'pick':button?.dataset.key||(!amPult(getState())&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43?'walk':'look')
   if(kind!=='look'&&has(kind))return
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
   const s=getState(),g=current(s.w)
@@ -403,7 +404,7 @@ export function input(getState,getOptions,pause){
  })
  function release(e){
   if((e.type==='pointercancel'||e.type==='lostpointercapture')&&pointers.has(e.pointerId)){
-   flush();const s=getState();if(s?.w){discardInput(s);resetTrigger(s.w)}return
+   flush();const s=getState();if(s?.w){drohneZurueck(s);discardInput(s);resetTrigger(s.w)}return
   }
   const q=pointers.get(e.pointerId);if(!q)return
   if(q.kind==='alt'&&q.lauf){
@@ -444,7 +445,7 @@ export function input(getState,getOptions,pause){
   if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
   if(mouse.diagnose){i.pitchBefore=s.p.pitch;i.diagnose=true}
   if(i.dx||i.dy||i.lookReport){
-   const z=zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
+   const z=amPult(s)?1:zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
    const factor=Math.sqrt(z)/sensitivity
    if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor

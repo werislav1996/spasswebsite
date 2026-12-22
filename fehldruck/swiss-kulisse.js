@@ -1,5 +1,7 @@
 // Stadtsilhouetten, Felsbänder und Wetter folgen den gebauten Wegen.
 // Alle Farbwerte benutzen wie der Satzspiegel die bereits gedruckten sRGB-Werte.
+import {sonnrainBild} from './swiss-adlerauge-kartebild.js'
+import {talBild} from './swiss-adlerauge-talbild.js'
 import {strassenbild} from './swiss-strassenbild.js'
 import {dachraum} from './swiss-bau.js'
 import {ende} from './swiss-kulisse-ende.js'
@@ -23,7 +25,8 @@ const paletten=[
  [0xd1e0eb,0x5880ac,0xfff1d5,0xb24230,0xcbb49d,0xc8d7e1,1470],
  [0x35495c,0x0b192a,0xc1d7df,0xdda742,0xa4aea9,0x687174,790],
  [0x918c91,0x243441,0xffb476,0x35646c,0xc0bc9f,0x888880,564],
- [0xdcd5bd,0x628ca3,0xf1cd92,0x8a2a33,0xc6ac7d,0xaa9f87,315]
+ [0xdcd5bd,0x628ca3,0xf1cd92,0x8a2a33,0xc6ac7d,0xaa9f87,315],
+ [0xb4cad1,0x477797,0xffdfa4,0xb74f31,0xa6aca4,0x818887,442]
 ]
 export function licht(n){
  const [fog,sky,sun,accent,wall,floor,weite]=paletten[n-1]
@@ -195,6 +198,7 @@ function wegweiser(k,m,c){
  }
 }
 export function umfeld(k,m,c,bewegt){
+ if(m.n===13){sonnrainBild(k,m,c,bewegt);talBild(k,m,c,bewegt);return}
  const y=Math.min(...m.rooms.map(r=>r.y)),base=y-(m.n===7?31:.57)
  const [[x0,x1],,[z0,z1]]=m.bounds
  k.box((x0+x1)*.5,base-.31,(z0+z1)*.5,x1-x0+650,.6,z1-z0+650,[5,6,7].includes(m.n)?see:m.n===9?0xdae5e9:[3,4,10,11].includes(m.n)?0x465c40:0x474d4e,[5,6,7].includes(m.n)?20:m.n===9?21:23)

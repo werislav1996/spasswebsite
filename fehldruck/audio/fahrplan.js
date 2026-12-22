@@ -68,7 +68,8 @@ export const scores={
 const alpenrot=[
  [91,'piano','cello'],[113,'marimba','mute'],[126,'cello','reed'],[72,'piano','celesta'],
  [111,'cello','brass'],[107,'reed','piano'],[118,'mute','cello'],[89,'stab','celesta'],
- [95,'celesta','piano'],[99,'cello','mute'],[115,'brass','cello'],[108,'piano','brass']
+ [95,'celesta','piano'],[99,'cello','mute'],[115,'brass','cello'],[108,'piano','brass'],
+ [104,'cello','marimba']
 ].map(([bpm,lead,reply],i)=>({
  bpm,lead,reply,meter:16,roots:i===11?[0,3,5,7,0,5,7,0]:[0,-3,0,2,-5,-2,-5,-3],
  bass:i===3?[0,10]:[0,3,8,14],back:[4,12],kick:[0,3,6,8,10,14],

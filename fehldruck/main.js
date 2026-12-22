@@ -18,9 +18,11 @@ import {suggestion,outcome} from './story.js'
 import {observe} from './spieltest.js'
 import {tedPosition} from './layout.js'
 import {spielorte as editions} from './extras.js'
+import {kapitel} from './swiss-reihenfolge.js'
 import {swissMenue} from './swiss-menue.js'
 import {buildSwiss} from './swiss-welt.js'
 import {fahrtBlick} from './swiss-fahrt.js'
+import {amPult,drohnenBlick,drohneZurueck,pultGriff} from './swiss-adlerauge-drohnen.js'
 import * as fahrzeuge from './swiss-fuhrpark.js'
 import {buildEdition} from './world-extras.js'
 import {files} from './spuren.js'
@@ -113,7 +115,7 @@ async function boot(){
  function unlock(){controls.unlock()}
  function clear(){
   flushBook();controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
-  $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending','fernstation');dialog(null)
+  $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending','fernstation','predator');dialog(null)
  }
  function selectMap(){
   const training=trainingsplatz(s)
@@ -193,6 +195,7 @@ async function boot(){
  function pause(){
   if(s.mode==='montage')montage.command('back',true)
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
+  drohneZurueck(s,emit)
   flushBook();if(!s.sw)logbook.paused(s,checkpoint)
   discardInput(s);if(s.sw)delete s.sw.griff;pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   const training=trainingsplatz(s)
@@ -202,7 +205,7 @@ async function boot(){
   $('trainingDamage').hidden=!training
   trainingLabel()
   $('checkpoint').textContent=training?'Wachen neu starten':s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
-  $('chapter').textContent=s.op?editions[s.op].name+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
+  $('chapter').textContent=s.op?(s.sw?kapitel(editions[s.op]):editions[s.op].name)+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
   $('discretion').hidden=!!(s.practice||s.replay)
   if(!$('discretion').hidden)$('discretion').textContent=discretion(s).status
   $('sideQuest').textContent=s.sw?'':suggestion(s)
@@ -389,7 +392,7 @@ async function boot(){
   else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
   else if(e.type==='focusStart'){strip.reset();audio.play('focusStart')}
-  else if(e.type==='kill'&&!s.sw?.seat)strip.start(s,e,options)
+  else if(e.type==='kill'&&!s.sw?.seat&&!amPult(s))strip.start(s,e,options)
   else if(e.type==='dead'||e.type==='ending'||e.type==='finale'){controls.flush();unlock();strip.reset()}
   hud.event(s,e);fx.event(s,e,options,emit)
  }
@@ -399,6 +402,7 @@ async function boot(){
   const ratio=innerWidth/innerHeight
   options.leftHanded=$('touch').classList.contains('mirrored')
   const umbau=montage.view(options.leftHanded,options.motion)
+  const hand=pultGriff(s,options)
   finds(s)
   if(edition&&!final)edition.update(s,delta,options)
   if(final)edition.finale(camera,s,clamp((s.t-s.finalAt)/6),options)
@@ -436,7 +440,7 @@ async function boot(){
    camera.fov=blickfeld(umbau?{...s.w,aim:s.w.aim*Math.max(0,1-umbau.time/.14)}:s.w,ratio,options.fov)
   }
   if(s.sw){
-   const q=fahrtBlick(s,editions[s.op],options)
+   const q=!hand&&drohnenBlick(s)||fahrtBlick(s,editions[s.op],options)
    if(q){
     camera.position.set(q.x,q.y,q.z)
     camera.rotation.set(q.pitch,-q.yaw,q.roll||0,'YXZ')
@@ -451,7 +455,8 @@ async function boot(){
   else if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
-  const outlet=!unbewaffnet(s)&&!s.sw?.seat&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
+  const frei=!s.sw?.seat&&!amPult(s)
+  const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
   fx.update(s,delta,options,outlet,clamp(lag/dt))
   if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
@@ -462,8 +467,9 @@ async function boot(){
    montage.lines(arms.anchors())
    return
   }
-  if(!s.sw?.seat&&!end&&!final&&!crane)strip.render(s,options)
-  if(!unbewaffnet(s)&&!s.sw?.seat&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
+  if(frei&&!end&&!final&&!crane)strip.render(s,options)
+  if(hand)arms.render(renderer,{...s,pose:{id:'use',start:s.sw.adlerauge.drohnen.aktiv.ab,duration:.21}},delta,options)
+  if(!unbewaffnet(s)&&frei&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
   hud.draw(s,options,controls.mobile())
  }
  function trialReport(){
@@ -471,7 +477,7 @@ async function boot(){
   $('game').hidden=true;logbook.result(s)
  }
  function aktionsmenü(input){
-  if(unbewaffnet(s)||s.sw?.seat||s.mode!=='play'||input.inputLocked)return false
+  if(unbewaffnet(s)||s.sw?.seat||amPult(s)||s.mode!=='play'||input.inputLocked)return false
   if(input.wahl&&wahl.open())return true
   if((input.umbau||input.load||input.underLoad)&&montage.open(input.underLoad?'underLoad':input.load?'load':undefined)){
    render(0);return true

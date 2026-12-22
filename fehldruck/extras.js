@@ -478,7 +478,8 @@ for(const [id,m] of Object.entries(allEditions)){
 import {karte} from './swiss-karte.js'
 // Die alten Menüs, Quoten und Speicherprüfungen enumerieren nur ihre eigenen IDs.
 export const spielorte=Object.create(allEditions)
-for(let n=1;n<=12;n++){
- const id='swiss'+String(n).padStart(2,'0')
+import {folge,kennung} from './swiss-reihenfolge.js'
+for(const n of folge){
+ const id=kennung(n)
  Object.defineProperty(spielorte,id,{get:()=>karte(id)})
 }

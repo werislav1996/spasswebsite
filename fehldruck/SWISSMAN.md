@@ -6,9 +6,22 @@
 
 [Zürich in 47 Bildern](previews/zuerich-2212/index.html) · [Kampagnengalerie](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Gegnerbewegung und Vergleichsfilme](SWISSMAN-GANG.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
 
+## 08 Adlerauge · Der letzte Zug aus Sonnrain
+
+Nach **07 Teufelsbrücke** bringt dich **Weiter** zum Festungstor am Gotthard, Tag II um 08.15 Uhr. Für eine Wiederholung wähle **FEHLDRUCK → SWISSMAN → 08 Adlerauge**. Vom Lieferhof gehst du links über die Westtreppe oder rechts durch den Kabelstollen. Der Verteiler auf Höhe 18 verbindet beide Aufstiege. Am ersten Aussichtspunkt beginnt die Evakuierung. Der Zugpfiff weist vom Oststeg zum Westfenster.
+
+- **A Westfenster** gibt den Blick auf den Bahnhof frei. Bei einem Reflex in der Galerie hinter die Betonwange treten. Die Gegner müssen die Anlage erreichen und bedienen. Bei rotem Signal zählt die Zeit bis zur Übernahme. Auf Normal bleiben 18 Sekunden, auf Leicht 24 und auf Schwer 15.
+- **B Leitstand** blickt auf den Viadukt. Hinter der versetzten Wand rechts steht das Pult. Mit **F** einsteigen oder zurückkehren, mit der Maus schwenken, rechts zoomen und mit **B** die Kamera wechseln. Wenn das Ziel frei ist, links neu drücken. Am Controller gelten **A**, rechter Stick, **LT**, **RB kurz** und **RT**. Auf Touch stehen **Drohne / Zurück**, Wischen, Lupe, **Wechsel** und **Feuer** zur Verfügung.
+- Jede Predator hat zwei Angriffe. Nur die zwei Panzerfahrzeuge und die zwei Helis sind zulässig. Wer den Transportheli vor der Landung stoppt, verhindert den Einsatz des dritten Schützen. Während der Bedienung läuft die Zeit weiter. Hinter Martin kann noch eine Streife eintreffen.
+- **C Oststeg** überblickt Portal und Wachhaus. Auch ohne Drohne kannst du die Fahrzeuge mit der Barrett zum Abbruch zwingen. Nach dem letzten roten Schlusslicht und der Torschliessung folgst du der grünen Lampe durch den Wartungsgang zur Fahrzeughalle. Erst dort endet der Auftrag. **Weiter** öffnet **09 Réduit** um 09.00 Uhr.
+
+In diesem Kapitel erhältst du das SG 550 und die Barrett M82 mit 4–8×-Optik. Die gespeicherte Werkstattauswahl bleibt erhalten. [Vorräte und Notreserve](SWISSMAN-FUNDORTE.md) · [Karte, Eingabeläufe und technische Prüfung](SWISSMAN-ADLERAUGE-ABNAHME.md)
+
+Die sichtbaren Kapitel 01–13 folgen [swiss-reihenfolge.js](swiss-reihenfolge.js). Zwischen `swiss07` und `swiss08` steht `swiss13`. Die bisherigen Spielstände für Réduit und die späteren Orte behalten ihre Kartenkennung. Ein älterer Abschluss bleibt erhalten.
+
 ## Gegner und Versorgung
 
-Zur aktuellen Fassung gehören [Spielregeln und Prüfbericht](SWISSMAN-KI-UND-VERSORGUNG.md), [Fundorte je Stufe](SWISSMAN-FUNDORTE.md) und die [Bilanz beider Wege durch alle Kapitel](SWISSMAN-ROUTENBILANZ.md). Über **X** oder **↻** wählst du bei überlappenden Zielen zwischen Tür, Waffe und Vorrat. Mit **F** oder der Aktionstaste bestätigst du. In den Einstellungen kannst du die automatische Aufnahme kleiner Verbände und Schutzplatten getrennt von der Munition schalten.
+Die [Fundorte je Stufe](SWISSMAN-FUNDORTE.md) enthalten alle 13 Kapitel. Der [frühere Prüfbericht](SWISSMAN-KI-UND-VERSORGUNG.md) und die [frühere Routenbilanz](SWISSMAN-ROUTENBILANZ.md) beziehen sich auf zwölf Karten. Über **X** oder **↻** wählst du bei überlappenden Zielen zwischen Tür, Waffe und Vorrat. Mit **F** oder der Aktionstaste bestätigst du. In den Einstellungen kannst du die automatische Aufnahme kleiner Verbände und Schutzplatten getrennt von der Munition schalten.
 
 ## Änderungen im Spiel
 
@@ -27,9 +40,9 @@ In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder 
 
 ## Wege und Laufzeiten
 
-Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen Läufen auf Normal. Die Eingabesteuerung nutzt die normalen 120 Simulationsschritte pro Sekunde, kennt die Route und zielt sehr genau. Sie setzt keine Positionen und schreibt keine Ziele oder Lebenspunkte. Die Zahlen enthalten die jeweils gefahrenen und geflogenen Strecken. Bei der Fernstation bleibt Martin am Sitz. Die Flugkurve der Optik erhöht seinen Wegzähler nicht.
+Die Zeile Adlerauge stammt aus der Prüfung des neuen Kapitels. Die übrigen Zeilen, die verlinkten Galerien und die früheren Messreihen dokumentieren den Stand vor der Einfügung. Die Nummern der Tabelle folgen der heutigen Kapitelwahl. Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen Läufen auf Normal. Die Eingabesteuerung nutzt die normalen 120 Simulationsschritte pro Sekunde, kennt die Route und zielt sehr genau. Sie setzt keine Positionen und schreibt keine Ziele oder Lebenspunkte. Die Zahlen enthalten die jeweils gefahrenen und geflogenen Strecken. Bei der Fernstation bleibt Martin am Sitz. Die Flugkurve der Optik erhöht seinen Wegzähler nicht.
 
-**Die Entwurfsvorgabe von 9 bis 11 Minuten je menschlichem Erstlauf ist offen.** Die vorgesehenen 121:15 für die ganze Kampagne sind eine Planzeit. Keine unabhängigen menschlichen Erstläufe liegen vor. Ein Strich in der Spalte Mensch bezeichnet eine fehlende Messung. Für einen belastbaren Median sind noch fünf unabhängige Erstläufe auf Normal je Kapitel erforderlich. Die automatischen Zeiten messen Eingabeschritte bis zum Bericht und enthalten weder Menüs noch Wiederholungen nach einem Tod.
+**Die Entwurfsvorgabe von 9 bis 11 Minuten je menschlichem Erstlauf ist offen.** Die bisherige Planzeit von 121:15 und die 10:20 für Adlerauge ergeben zusammen 131:35. Keine unabhängigen menschlichen Erstläufe liegen vor. Ein Strich in der Spalte Mensch bezeichnet eine fehlende Messung. Für einen belastbaren Median sind noch fünf unabhängige Erstläufe auf Normal je Kapitel erforderlich. Die automatischen Zeiten messen Eingabeschritte bis zum Bericht und enthalten weder Menüs noch Wiederholungen nach einem Tod.
 
 | Mission | Status und Wege | Hauptweg | Alternative | Sprint | Plan | Mensch | Befund |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -40,21 +53,22 @@ Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen
 | 05 Die letzte Brücke | Durchgespielt · Markthalle und Zoll / Bäckergasse und Kai | 833,1 m · 4:05 | 817,5 m · 4:00 | 2:40 | 10:05 | – | Dauer hängt von realer Störung am Bildwagen ab. |
 | 06 Tiefschlag | Durchgespielt · Seeanflug und Hallensteg / Flugstand und Unterführung | 5044,5 m · 5:54 | 5053,1 m · 5:56 | 5:02 | 10:00 | – | Der zusätzliche Rundgang führt über Verladeplatz und Tauwerk zurück. |
 | 07 Teufelsbrücke | Durchgespielt · Galerie und Kanzel / Stollen und Kehre | 878,8 m · 4:18 | 885,4 m · 4:20 | 2:36 | 10:10 | – | Freie Wahl an der ersten Gabelung. Höhe bei Nebel von Hand prüfen. |
-| 08 Réduit | Durchgespielt · Kantine, Regie und Lift / Wartungsbrücke und Archiv | 745,6 m · 3:42 | 911,9 m · 4:29 | 2:16 | 10:25 | – | Lift und Nottreppe geprüft. Kein automatischer Türfokus. |
-| 09 Weisser Tod | Durchgespielt · Skiverleih, Gondel und Terrasse / Gasthaus und Hoteltreppe | 4675,8 m · 6:02 | 4658,8 m · 5:57 | 5:10 | 9:50 | – | Zwei Luftabschnitte. Sicht im Schneefeld am echten Gerät prüfen. |
-| 10 Schwarzer Himmel | Durchgespielt · Hangar und Fernstation / Zaunweg und Südhof | 700,0 m · 5:16 | 913,7 m · 6:20 | 3:54 | 10:11 | – | Flugkurve ohne Laufmeter. Abfangen ändert die Übernahme. |
-| 11 Stahlgewitter | Durchgespielt · Panzer durch Unterführung / Ostring und Liefergasse | 1634,1 m · 3:46 | 1705,0 m · 3:51 | 3:00 | 9:59 | – | Kapitelstart ohne Übernahme weicht vom Folgelauf ab. |
-| 12 Eidgenosse | Durchgespielt · Uferlift und Rang / Setzerei und Innenhof | 942,2 m · 4:39 | 912,6 m · 4:30 | 3:09 | 10:30 | – | Der Sprint hatte mehr Kontakt am Sender und einen längeren Weg. |
+| 08 Adlerauge | Durchgespielt · Westtreppe / Kabelstollen | 492,6 m · 4:40 | 543,3 m · 4:46 | – | 10:20 | – | West ohne Fokus und vorzeitiges Abfangen von H1, Ost mit Fokus und Landung. |
+| 09 Réduit | Durchgespielt · Kantine, Regie und Lift / Wartungsbrücke und Archiv | 745,6 m · 3:42 | 911,9 m · 4:29 | 2:16 | 10:25 | – | Lift und Nottreppe geprüft. Kein automatischer Türfokus. |
+| 10 Weisser Tod | Durchgespielt · Skiverleih, Gondel und Terrasse / Gasthaus und Hoteltreppe | 4675,8 m · 6:02 | 4658,8 m · 5:57 | 5:10 | 9:50 | – | Zwei Luftabschnitte. Sicht im Schneefeld am echten Gerät prüfen. |
+| 11 Schwarzer Himmel | Durchgespielt · Hangar und Fernstation / Zaunweg und Südhof | 700,0 m · 5:16 | 913,7 m · 6:20 | 3:54 | 10:11 | – | Flugkurve ohne Laufmeter. Abfangen ändert die Übernahme. |
+| 12 Stahlgewitter | Durchgespielt · Panzer durch Unterführung / Ostring und Liefergasse | 1634,1 m · 3:46 | 1705,0 m · 3:51 | 3:00 | 9:59 | – | Kapitelstart ohne Übernahme weicht vom Folgelauf ab. |
+| 13 Eidgenosse | Durchgespielt · Uferlift und Rang / Setzerei und Innenhof | 942,2 m · 4:39 | 912,6 m · 4:30 | 3:09 | 10:30 | – | Der Sprint hatte mehr Kontakt am Sender und einen längeren Weg. |
 
 Die [48 Messreihen mit sechs Abschnitten](tests/SWISSMAN-Wege.csv) enthalten die Einzelstarts, einschliesslich eines zusätzlichen Rundgangs je Ort. Die Anzeige oben rundet auf ganze Sekunden. Der Schleichweg durch die Villa ergab 446,5 m in 259,47 s bei 100 HP, null Entdeckungen, null Alarmen und null Schüssen.
 
-**Der frühere zusammenhängende Hauptlauf vor dem Zürcher Umbau ergab 22 723,5 m in 53:29,43.** Beide Begleitwagen entkamen. Mit den fünf zusätzlichen Personen dauerte 11 im Folgelauf 229,67 s. Die Tabelle zeigt den getrennten Start. Alle vier Kombinationen der Wagen wurden mit geladenem Kapitelanfang geprüft.
+**Der frühere zusammenhängende Hauptlauf vor dem Zürcher Umbau ergab 22 723,5 m in 53:29,43.** Beide Begleitwagen entkamen. Mit den fünf zusätzlichen Personen dauerte Stahlgewitter im Folgelauf 229,67 s. Die Tabelle zeigt den getrennten Start. Alle vier Kombinationen der Wagen wurden mit geladenem Kapitelanfang geprüft.
 
 ### Eigene Messung und Grenzen
 
 Im Kapitelbericht die aufklappbare Zeile öffnen oder über **SWISSMAN → Lokale Laufzeiten** zurückkehren. Die Messung bleibt im Browser. Pro Abschnitt werden unter anderem Weg, Zeit, erste Wahrnehmung, Aktionen, Leerlauf, Reserve und Austrittsgrund geführt. Ein ausgelassener Abschnitt ist als umgangen erkennbar. Der Zeitwert im Browser stammt aus sichtbaren Spielbildern. Pause, Umbau, Hintergrund, Berichte und der Kartenaufbau zählen nicht. Die ausgewiesene aktive Zeit enthält den separat angegebenen Stillstand. Ohne Eingabe zu warten erhöht den nachgewiesenen Spielumfang nicht. Ab dem letzten Kontrollpunkt erneut gespielte Zeit erscheint separat. Zeitlupe verändert das Welttempo, nicht die Messuhr.
 
-Die kürzesten automatischen Abschnitte waren das Verlassen der Wohnung, die Übernahme am Flughafen, der Weg zum Sitz in 10 und das offene Vorgehen in der Villa. Ergänzt wurden begehbare Nebenräume mit Rückwegen, die Personalräume im Terminal, die Garten- und Badeanlage, die Reprografie und die Aussicht am Ende. Die Abkürzungen bleiben offen. Es gibt keine Mindestlaufzeit, Abschlussquote für Abschüsse oder nachgefüllte Welle. Wer die Route kennt, ist im Test deutlich schneller als die Planzeit.
+Die kürzesten automatischen Abschnitte waren das Verlassen der Wohnung, die Übernahme am Flughafen, der Weg zum Sitz in Schwarzer Himmel und das offene Vorgehen in der Villa. Ergänzt wurden begehbare Nebenräume mit Rückwegen, die Personalräume im Terminal, die Garten- und Badeanlage, die Reprografie und die Aussicht am Ende. Die Abkürzungen bleiben offen. Es gibt keine Mindestlaufzeit, Abschlussquote für Abschüsse oder nachgefüllte Welle. Wer die Route kennt, ist im Test deutlich schneller als die Planzeit.
 
 ## Technische Orientierung
 
@@ -67,12 +81,13 @@ Die kürzesten automatischen Abschnitte waren das Verlassen der Wohnung, die Üb
 | Personal und Fahrzeuge | `combat.js`, `actors.js`, `dienst.js`, `dienst-wege.js`, `dienst-taktik.js`, `swiss-dienst.js`, `swiss-dienstplan.js`, `swiss-villa.js`, `swiss-konvoi.js`, `swiss-fahrt.js`, `swiss-fuhrpark.js` und beide `swiss-cockpit`-Module. [Dienst und 36 Beobachtungsproben](SWISSMAN-DIENST.md) und [Fahrzeuge](SWISSMAN-FAHRT.md). |
 | Schauplätze und Ton | `swiss-welt.js`, `swiss-kulisse*.js`, `swiss-requisiten*.js`, `audio.js`, `audio/fahrplan.js`, `audio/swiss-aufnahme.js`, `.py` und `.wav`. [Welt, Tonquellen und Ansichten](SWISSMAN-WELT.md). |
 
-Die 373 regulären Posten und 96 Reservisten werden vor der ersten Eingabe angelegt. Die Fahrzeugbesatzung ist in diesen Zahlen enthalten. Die fünf möglichen Übernahmen aus 10 behalten in 11 ihre Kennungen. Die abziehende Kolonne im Schlussbild ist entfernte Kulisse. Für die abschaltbare Diagnose die Seite mit `?swissDebug` öffnen und im laufenden Kapitel `window.swissDienst()` abfragen. Die Ausgabe enthält Figuren, Sitze, Meldungen, Wege, Reserven, Ereignisse und Zeitdaten. Im normalen HUD erscheinen keine internen IDs.
+Über alle 13 Kapitel gibt es 397 reguläre Posten und 108 Reservisten. Jede Karte legt ihren Bestand vor der ersten Eingabe an. In Adlerauge sind es 24 plus 12. Die acht Techniker zählen separat. Die Fahrzeugbesatzung ist in diesen Zahlen enthalten. Die fünf möglichen Übernahmen aus Schwarzer Himmel behalten in Stahlgewitter ihre Kennungen. Die abziehende Kolonne im Schlussbild ist entfernte Kulisse. Für die abschaltbare Diagnose die Seite mit `?swissDebug` öffnen und im laufenden Kapitel `window.swissDienst()` abfragen. Die Ausgabe enthält Figuren, Sitze, Meldungen, Wege, Reserven, Ereignisse und Zeitdaten. Im normalen HUD erscheinen keine internen IDs.
 
 ## Nachprüfung ab Repository-Wurzel
 
 ```powershell
 node fehldruck/tests/swiss-folge.mjs
+node fehldruck/tests/swiss-weg.mjs 13 0,1 easy,normal,hard
 node fehldruck/tests/swiss-weg.mjs 1,2,3,4,5,6,7,8,9,10,11,12 0,1,2,3
 node fehldruck/tests/swiss-sicht.mjs --galerie
 node fehldruck/tests/swiss-altbau.mjs
@@ -94,7 +109,7 @@ python -B -X utf8 fehldruck/tests/swiss-fahrt.py --touch --profil --hafen --shot
 
 Die Routensteuerung in `swiss-weg.mjs` und `swiss-fahrer.mjs` verwendet 0 für den Hauptweg, 1 für die Alternative, 2 für Sprint und 3 für den Rundgang durch weitere Räume. Der durchgehende Test in `swiss-folge.mjs` prüft die Freischaltfolge, speichert und liest Kontrollpunkte, vergleicht die Personenzuordnung und prüft die Wiederherstellung aus der Vorgängerversion. Die Stand-, Dienst- und Bildproben verwenden zusätzlich gezielte Ausgangszustände für einzelne Fälle.
 
-`swiss-kampagne.py` startet mit leerem Browserspeicher, klickt sich durch das Hauptmenü und die elf Weiter-Schaltflächen und überprüft nach dem Ende die zwölf freigeschalteten Kapitel und die Berichte. Der lokale Testserver lässt zwischen den Menüaktionen den Eingabespieler beschleunigt arbeiten. Er zeichnet die Einstiege und Kontrollpunkte und prüft andere Speicherschlüssel. Die getrennte Browserprobe lässt die reguläre Bildschleife laufen. Für ihre Einzelbilder aller Kapitel wird die Kapitelwahl gezielt freigeschaltet.
+`swiss-kampagne.py` startet mit leerem Browserspeicher, klickt sich durch das Hauptmenü und die zwölf Weiter-Schaltflächen und überprüft nach dem Ende die 13 freigeschalteten Kapitel und die Berichte. Der lokale Testserver lässt zwischen den Menüaktionen den Eingabespieler beschleunigt arbeiten. Er zeichnet die Einstiege und Kontrollpunkte und prüft andere Speicherschlüssel. Die getrennte Browserprobe lässt die reguläre Bildschleife laufen. Für ihre Einzelbilder aller Kapitel wird die Kapitelwahl gezielt freigeschaltet.
 
 ### Frühere Modi
 
@@ -113,11 +128,11 @@ python -B -X utf8 fehldruck/tests/browser.py --gpu
 python -B -X utf8 fehldruck/tests/altstaende.py
 ```
 
-Der vollständige Vergleich historischer Spielstände aus Git bestand für 14 Generationen der Hauptgeschichte, 11 der Sondereinsätze und 6 der Zweiten Schicht. Die Prüfung erzeugt Sicherungen mit dem jeweiligen alten Code und setzt sie mit dem aktuellen Spiel fort.
+Der frühere vollständige Vergleich historischer Spielstände aus Git bestand für 14 Generationen der Hauptgeschichte, 11 der Sondereinsätze und 6 der Zweiten Schicht. Die Prüfung erzeugt Sicherungen mit dem jeweiligen alten Code und setzt sie mit dem aktuellen Spiel fort.
 
 Ebenfalls geprüft wurden unter anderem `zweite-schicht`, `schicht-akte`, `training`, `gameplay`, `save`, `paar`, `munition`, `werkstatt7`, `schwer`, `dienst6`, `blickfahrt`, `arsenal`, `wiederantritt`, `mechanik-bestand`, `werksschutz`, `fokusflug`, `combat`, `beute`, `streuung`, `soldaten`, `taktik`, `dienst-wege`, `dienst-trupp` und `flugbahn` jeweils mit `node fehldruck/tests/<Name>.mjs`. Die Stufenprüfung benötigt die Berechtigung, lokale Node-Unterprozesse zu starten.
 
-### Gerät und Aussagekraft
+### Gerät und Aussagekraft der früheren Prüfung mit zwölf Kapiteln
 
 Einstiege und Vergleichsläufe unter Windows mit Node 24.15.0, Python 3.10 und Chrome 159.0.8154.108. Chrome startete mit ANGLE und Direct3D 11. Die Gerätebezeichnung aus einer früheren Probe ist für diese Messung nicht separat bestätigt. Die echten Einstiege liefen in 1366 × 768 und in einer Touch-Emulation mit 740 × 360. Die isolierten Sitzproben verwendeten zusätzlich 844 × 390. In kurzen Messfenstern von je 48 Bildzeitpunkten lagen die Mediane bei 16,7 ms. Das höchste P95 im emulierten Querformat betrug 33,3 ms. Beim wiederholten Wechsel 01 → 04 → 10 → 12 blieben in den letzten beiden Durchgängen die Listenerzahl bei 36, die Texturzahl bei 17 und die Geometriezähler am jeweils gleichen Ort stabil. Die Tests meldeten keine Seitenfehler oder fehlenden Ressourcen.
 

@@ -208,9 +208,11 @@ export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe'){
  }
  return true
 }
-export function einschlagWagen(s,id,schaden,emit){
+import {talTreffer} from './swiss-adlerauge-fahrzeuge.js'
+export function einschlagWagen(s,id,schaden,emit,waffe){
  if(id==='swiss10/dienst')return platzTreffer(s,schaden,emit)
  const v=s.sw.konvoi.find(q=>q.id===id)
+ if(v&&s.sw.n===13)return talTreffer(s,v,schaden,emit,waffe)
  if(v)return transportTreffer(s,v,schaden,emit)
  const q=s.sw.ride?.flotte?.find(q=>q.id===id)
  if(q&&q.id!==s.sw.seat)return fahrzeugSchaden(s,q,schaden,emit)
@@ -222,7 +224,7 @@ function platz(s,v,e,p){
  p.y=f
  return true
 }
-function ausladen(s,v,dt,emit){
+export function ausladen(s,v,dt,emit){
  if(v.door<1){
   if(!v.door&&dist(v,s.p)<37)sound(emit,'door',pos(v))
   v.door=Math.min(1,v.door+dt/(v.kind==='ferry'?1.38:.62))

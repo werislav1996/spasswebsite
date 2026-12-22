@@ -1,3 +1,4 @@
+import {adlerAtlas} from './swiss-adlerauge-karte.js'
 // Verbindliche Raumpläne in Metern. Die räumliche Einbettung und die Verkehrswege liegen in swiss-plan.js.
 export const atlas = [
  {
@@ -2874,5 +2875,16 @@ export const atlas = [
     "Dachterrasse"
    ]
   ]
+ },
+ {
+  "id": "swiss13", n:13, name:'Adlerauge', zone:'Gotthard · Festung Sonnrain, Werksbahn',
+  time:'Tag II • 08.15 Uhr',
+  intro:'Die letzte Werksbahn fährt ab. Die Techniker müssen durch das Ostportal. Vom Leitstand aus erkennt Martin die Flugsoftware aus dem Seehangar.',
+  result:'Die roten Schlusslichter verschwinden im Schutztunnel. Hinter der Wartungsschleuse hört Martin die Lastwagen. In der Fahrzeughalle läuft noch ein Motor.',
+  sections:['Festungstor','Aufstieg','Westfenster','Viadukt','Oststeg','Rückweg'],
+  jobs:[[4,'Lieferung kontrollieren und Loge sichern'],[6,'Aufstiege prüfen und Leitstand räumen'],
+   [5,'Westgalerie und Abfahrtssignal'],[5,'Werkhof, Dach und Brückensignal'],[4,'Portalzufahrt und Anflug'],[0,'Abzug']],
+  reserve:[[4,['R1','Westgalerie']],[4,['R2','Landefeld','Ostwachhaus']],[4,['Pförtnerraum','Torantrieb']]],
+  ...adlerAtlas
  }
 ]

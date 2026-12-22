@@ -6,6 +6,7 @@ import {markiereImpuls,trefferKlang,salvoKlang} from './trefferklang.js'
 import {wachbetrieb,verwundbar,trainingsplatz} from './trainingsart.js'
 import {postenDienst} from './dienstplan.js'
 import {patrouille,schweizerWeg,anKlinke,keinFussdienst,laerm,haendeHoch} from './swiss-dienst.js'
+import {fernwache} from './swiss-adlerauge-schuss.js'
 import {einschlagWagen} from './swiss-konvoi.js'
 import {pruefeKabine} from './swiss-fuhrpark.js'
 import {bodyStep,dropGun,fallAuswahl,weaponStep,fallUebergabe,druckstoss} from './dienst-sturz.js'
@@ -516,7 +517,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  if(hit.panel)return
  if(a.id==='nail'||a.id==='bar')sound(emit,a.id+'Hit',at)
  if(!e){
-  if(hit.body?.fahrzeug&&s.sw)einschlagWagen(s,hit.body.fahrzeug,a.damage,emit)
+  if(hit.body?.fahrzeug&&s.sw)einschlagWagen(s,hit.body.fahrzeug,a.damage,emit,a.id)
   impact(s,hit,a,emit,cosmetic)
   // Eine nahe Scheibe oder ein harter Abprall bleibt selbst neben
   // einem leisen Lauf hörbar. Der Suchpunkt ist der Einschlag.
@@ -777,6 +778,11 @@ export function shot(s,a,emit){
   else notice(s,p,noise.report*(1-.72*mask),noise.report<9)
  }
  if(noise.flash)s.muzzleFlash={...copy(origin),until:s.t+.109,radius:noise.flash}
+ if(s.sw?.n===13&&a.id==='m82'){
+  const ziel=aimHit(s,start,vec(a.yaw,a.pitch),a.range)
+  if(!clear(s,start,origin,0)||ziel.d>8&&!clear(s,origin,ziel.at,.06))
+   emit({type:'hint',text:'Mündung verdeckt · näher ans Fenster',duration:1.45})
+ }
  if(!clear(s,start,origin,0)){
   const d=len(start,origin),dir={x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d}
   const q=wall(s,start,dir,d)
@@ -1338,12 +1344,23 @@ function entscheidungen(s,dt,emit){
  runCommand(s,dt,emit,hurt,handoff)
  if(s.beacon&&s.beacon.until<t)delete s.beacon
  const bevorzugt=fallAuswahl(s)
+ if(s.sw?.n===13)fernwache(s,dt,emit,fireBack,impact,gasClear)
  let count=s.enemies.reduce((n,e)=>n+Number(active(s,e)&&e.wind>0),0);s.alert=0;s.reporting=null
  for(const e of s.enemies){
   if(e.wing&&(e.wing.until<=t||e.state!=='combat'||e.stun>t||!e.hp)||
      e.edge&&(e.edge.until<=t||e.state!=='combat'||e.stun>t||!e.hp))detach(s,e)
   if(s.sw&&e.board)continue
   if(e.drop||e.sideDrop||e.parts)weaponStep(s,e,dt,emit)
+  // Talwege und Sitze gehören dem Fahrplan. Kein normales Verfolgen
+  // über die Schlucht und kein zusätzlicher Unterdrückungsschuss.
+  if(s.sw?.n===13&&e.hp>0&&(e.id>=10||s.sw.adlerauge.zug.gesichert)){
+   if(e.id<10){
+    e.wind=0;e.aim=null;e.visible=false
+    if(e.state!=='patrol'){e.state='patrol';e.goal=null;e.think=0}
+    order(s,e,e.home,1.72,dt,emit)
+   }
+   continue
+  }
   if(s.sw&&e.hp>0&&keinFussdienst(s,e,dt))continue
   if(e.hp<=0){
    if(e.verschüttet)continue

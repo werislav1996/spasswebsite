@@ -1,3 +1,4 @@
+import {notOrt} from './swiss-adlerauge-funde.js'
 import {fundplan} from './swiss-fundplan.js'
 import {vorhanden} from './swiss-versorgung.js'
 import {fundmoebelBild} from './swiss-zuerich-fundbild.js'
@@ -7,6 +8,12 @@ const gelb=0xfcbc43
 // bleibt für einen angebrochenen Vorrat erhalten und verschwindet erst leer.
 export function versorgungsbild(k,m,bewegt){
  if(m.n===1)fundmoebelBild(k,m)
+ if(m.n===13){
+  const {x,y,z}=notOrt
+  k.box(x,y,z,.56,.62,.44,0x9b2a1d,6)
+  for(const h of [-.12,.12])k.box(x,y+h,z,.57,.048,.45,gelb,12)
+  for(let i=-2;i<=2;i++)k.box(x+i*.075,y+.32,z,.044,.035,.21,0xe6ba64,6)
+ }
  const modelle=fundplan(m,'easy').funde.map(f=>{
   const {x,y,z,typ}=f,art=f.modell??f.art,gruppe=k.begin(x,y,z)
   if(f.winkel)gruppe.rotation.y=f.winkel
@@ -47,7 +54,8 @@ export function versorgungsbild(k,m,bewegt){
    teil(0,weste?-.051:0,weste?.164:anzahl*.076,.259,.065,.009,0x9ce8f5,12)
   }else{
    const [w,d,h]=({klein:[.32,.22,.145],mittel:[.47,.29,.25],gross:[.68,.43,.36]})[art]
-   teil(0,0,0,w,d,h,0x495434,6)
+   teil(0,0,0,w,d,h,f.m82?0x245065:0x495434,6)
+   if(f.m82)for(const j of [-1,1])teil(j*.10,0,h+.012,.024,d,.025,0xfce3ae,12)
    teil(0,0,h-.047,w+.019,d+.016,.051,0x81844a,6)
    for(const j of [-1,1]){
     teil(j*w*.38,0,0,.042,d+.026,h+.015,charcoal)
