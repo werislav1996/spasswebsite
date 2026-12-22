@@ -7,7 +7,7 @@ import * as sturz from './dienst-sturz.js'
 
 export const profile=Object.freeze(Object.fromEntries([
  ['pistol compact dual shield',55,.10],['mp mp5 uzi',50,.20],['revolver eagle',105,.50],
- ['carbine sg550 akm',70,.30],['lever',100,.50],['lmg',75,.30],['pump double rotation',20,.60],
+ ['carbine sg550 akm',70,.30],['lever',100,.50],['lmg',75,.30],['pump double rotation repetier automatik',20,.60],
  ['slug',125,.60],['rifle fern',135,.50],['m82',180,.75],['gatling',60,.75],
  ['bow',64,.20],['nail',34,.10],['rivet',84,.35]
 ].flatMap(([ids,stress,arcade])=>ids.split(' ').map(id=>[id,{stress,arcade}]))))
@@ -59,7 +59,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const w=zustand(s,e),t=s.t,grade=o.contact?.grade??1
  const dir=o.explosive&&o.source?vec(e.impactYaw):o.velocity||vec(e.impactYaw)
  const load=o.load||'normal',shielded=o.contact?.zone==='shield'
- const faktor=clamp(amount/Math.max(.01,o.initial??raw))*(o.through&&!o.initial ? .52 : 1)*(shielded?.32:1)*
+ const faktor=(o.kornAnteil??1)*clamp(amount/Math.max(.01,o.initial??raw))*(o.through&&!o.initial ? .52 : 1)*(shielded?.32:1)*
   (grade<.48?.26+grade:1)*clamp(1-(distance-24)/95,.46,1)
  const profil=profile[load==='slug'?'slug':id],korn=profil?.stress===20
  const serie=[id,o.serial??t,o.hand||'R',o.tube||0].join('/')
@@ -111,12 +111,13 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
 // eine einzelne sichtbare Hand nur deren Anteil am Körper.
 export function exponiert(s,e,src,reach,power,kurve){
  const p=koerper(e,s.t),exposure={},body=p.abdomen
- let visible=0
+ let visible=0,anteilig=0
  for(const [zone,anteil] of [['head',.12],['chest',.34],['abdomen',.22],['legL',.09],['legR',.09],['armL',.07],['armR',.07]]){
   if(e.impact?.missing[zone])continue
   const q=p[zone],d=len(q,src)
   if(d>=reach||!clear(s,src,q,.001))continue
   exposure[zone]=Math.max(0,kurve?kurve(d):power*(1-d/reach));visible+=anteil
+  anteilig+=anteil*exposure[zone]
  }
- return {body,exposure,visible:Math.min(1,visible)}
+ return {body,exposure,visible:Math.min(1,visible),anteilig}
 }

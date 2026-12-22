@@ -26,7 +26,7 @@ Im Hauptmenü führt **Zweite Schicht** vom Zürcher Hauptbahnhof über Seehotel
 
 ## Funk, Personalräume und Belege
 
-Rufe Diana am Hoftor. Öffne danach den **Funk** mit T, der Schaltfläche neben der Pause oder der Ansichtstaste am Controller. Während der Auswahl steht die Spielzeit still. Eine Zahl von 1 bis 9 sendet den Auftrag direkt. Die Pfeiltasten wechseln die Auswahl, F bestätigt und Esc schliesst den Funk. Bei gesperrten Befehlen zeigt das Rad die Voraussetzung oder die verbleibende Wartezeit.
+Rufe Diana am Hoftor. Öffne danach den **Funk** mit L, der Schaltfläche neben der Pause oder der Ansichtstaste am Controller. Während der Auswahl steht die Spielzeit still. Eine Zahl von 1 bis 9 sendet den Auftrag direkt. Die Pfeiltasten wechseln die Auswahl, F bestätigt und Esc schliesst den Funk. Bei gesperrten Befehlen zeigt das Rad die Voraussetzung oder die verbleibende Wartezeit.
 
 - **Diana** zieht den Wagen im Hof für 13 Sekunden in die Schusslinie. Nach dem Druckstart kann sie den Personalausgang zur Strasse öffnen.
 - **Lara** schaltet Kameras und Suchlicht für 20 Sekunden ab, markiert Wachen oder lenkt sie über die Lautsprecher ab.
@@ -118,24 +118,41 @@ python fehldruck/serve.py
 | Gehen und sprinten | WASD, Umschalt | Links aufsetzen und ziehen, für Sprint über den Ring hinaus |
 | Blick und Visier | Maussperre bestätigen, rechte Maustaste halten. Im Ziehmodus mit der mittleren Taste ziehen. | Rechts ziehen, ◎ schaltet das Visier um |
 | Schiessen | Linke Maustaste | ✛ halten und zum Nachführen ziehen |
-| Waffe und Funktion | 1–3 oder Mausrad, B, R zum Nachladen | ⇄ antippen für Wechsel, für das Waffenrad halten und zur Waffe ziehen, B, ↻ |
+| Waffe und Funktion | 1–3 oder Mausrad, B für die Waffenfunktion, R zum Laden | Wechsel antippen, für das Rad halten. Funktionssymbol und Nachladetaste rechts |
 | Waffe prüfen | I | ⇄ halten, dann «Prüfen» wählen |
-| Umbauen | U, Pfeile, U oder Eingabe zum Übernehmen, Esc für Zurück | ⇄ halten und «Umbauen» wählen oder in den Touch-Optionen die verschiebbare U-Taste einschalten |
-| Zwischen nahen Zielen wählen | X, dann F zum Benutzen | Auf den Zähler bei der Aktion tippen, dann F |
-| Gegenstand, Werkzeug, Griff | F im Nahbereich, F ohne Ziel legt den Gegenstand ab | Eingeblendete F-Taste |
-| Nahkampf und Granate | V, G für weiten Wurf, mit Visier kurz | V, G mit bzw. ohne ◎ |
+| Umbauen | U, Pfeile, U oder Eingabe zum Übernehmen, Esc für Zurück | ⇄ halten und «Umbauen» wählen oder in den Touch-Optionen die verschiebbare Umbautaste einschalten |
+| Zwischen nahen Zielen wählen | X, dann F zum Benutzen | Auf den Zähler tippen, dann auf die beschriftete Aktion |
+| Gegenstand, Werkzeug, Griff | F im Nahbereich, F ohne Ziel legt den Gegenstand ab | Beschriftete Aktion antippen, für die leise Villatür halten |
+| Nahkampf und Granate | V, G für weiten Wurf, mit Visier kurz | Nahkampf direkt oder im Rad, Granatensymbol links. Mit Visier kurz werfen |
 | Ducken, springen, übersteigen | C oder Strg, Leertaste | ↓, ↑ |
 | Rutschen | Im vollen Sprint C oder Strg antippen | Über den Laufring ziehen, dann ↓ |
 | Seitlich hechten | Umschalt + A/D + Leertaste, optional A/D + J | Weit seitwärts ziehen, dann mit dem anderen Daumen ↑ |
-| Lehnen | Q und E | ‹ und › |
+| Lehnen | Q und E | Beim Zielen an einer Kante oder über eigene Direkttasten |
 | Schloss und Negativ | Rechts ziehen, D oder →, auch F halten. Esc bricht ab | Nach rechts schieben oder «Halten →» drücken |
-| Fokus ein- oder ausschalten | Z | Fokustaste oder die beiden Segmente neben der Munition |
+| Fokus ein- oder ausschalten | Z | Fokusleiste antippen |
 | Weghinweis anfordern | H | Auftrag oben links antippen |
 | Pause | Esc oder P | Ⅱ |
 
+### Unterlauf und Trommeln
+
+Rüste die Spalte 5, das SG 550 oder die AKM über **U → Unterlauf** aus. Du kannst einen Vordergriff, einen Einzellader für Granaten, eine Repetierflinte oder eine automatische Schrotflinte montieren. Magazin, Laser, Visier und Mündung wählst du getrennt aus. Die Werkstatt zeigt die Vorschau. Erst **Übernehmen** beginnt den Einbau. Die gemeinsame Reserve bleibt beim Abmontieren erhalten.
+
+| Aktion | Tastatur und Maus | Touch | Controller |
+| --- | --- | --- | --- |
+| Lauf wechseln | T | Laufzeichen antippen | RB 300 ms halten |
+| Waffenfunktion oder Munitionswahl | B | Laufzeichen 300 ms halten oder im Rad wählen | RB kurz |
+| Aktiven Lauf nachladen | R | Nachladen | X |
+| Sorte bestätigen oder verwerfen | Eingabe oder Esc | Übernehmen oder Abbrechen | A oder B |
+
+**Geladen** ist die nächste abgefeuerte Patrone. **Nächste** wird beim Nachladen übernommen. Auch leer bleibt das Modul gewählt. Im Repetierer braucht jede Patrone einen neuen Abzugsimpuls. Beim Automatikmodul kannst du halten. Der Dämpfer wirkt am Gewehrlauf. Slug ist ein Einzelgeschoss, Explosivschrot zündet an jedem tatsächlichen Kornkontakt.
+
+Neue Touch-Profile beginnen mit **Kompakt**. **Standard** bietet weitere Direkttasten. Unter **Experte** kannst du Platzierung, Grösse und Deckkraft anpassen. Die Vorschau lässt sich verwerfen. Beim Fahrzeugwechsel zeigt das Spiel die passenden Bordfunktionen.
+
+[Kapazitäten, Wirkungen, Bedienproben und Altstände](UNTERLAUF.md)
+
 **Manueller Fokus** kostet 100 der maximal 200 Punkte. Für drei aktive Sekunden laufen Welt, Gegner, gegnerische Geschosse und Waffenmechanik mit 40 Prozent Geschwindigkeit. Martin bewegt sich mit 85 Prozent, eigene Geschosse fliegen mit 100 Prozent. Du kannst nach dem Mündungsfeuer noch ausweichen. Drücke erneut, um vorzeitig abzubrechen. Ein Abschuss bringt 25 Punkte, ein direkter tödlicher Kopfschuss insgesamt 50. Die kleine Zahl zeigt die tatsächliche Gutschrift. «Optionen → Manueller Fokus» schaltet die Funktion ab. Im freien Gefecht ist Z sofort verfügbar. Auf Papier, am ruhigen Stand, im Duell, in Zeitprüfungen und bei Eilsache bleibt der Fokus gesperrt.
 
-Mit I oder «Prüfen» zeigt Martin die Mechanik der aktuellen Waffe. Schuss, Visier und Wechsel beenden den Handgriff. Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Das Repetieren läuft beim Wechsel zu Ende. Bei montiertem Zielfernrohr wechselt B die Vergrösserung. Die offene Visierung behält ihr eigenes Sichtfeld. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
+Mit I oder «Prüfen» zeigt Martin die Mechanik der aktuellen Waffe. Schuss, Visier und Wechsel beenden den Handgriff. Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Beim Wegstecken merkt sich die Unterlaufflinte die erreichte Pumpbewegung. Bei montiertem Zielfernrohr wechselt B die Vergrösserung. Die offene Visierung behält ihr eigenes Sichtfeld. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
 
 **1 und 2** ziehen die Hauptwaffen, **3** die Seitenwaffe. Du beginnst im Druckhaus mit der Korrex auf 3. MPs passen auf alle drei Plätze. Bei voller Belegung wähle zuerst die passende Waffe, die du abgeben möchtest. Der Hinweis vor F nennt das Tauschpaar und die Nummer. Die abgelegte Waffe bleibt mit beiden Magazinen am Ort. Die Loge liefert ein Magazin für die Korrex.
 
@@ -182,7 +199,8 @@ Die Belegung ist für Standard-Gamepads ausgelegt. In Menüs bewegst du den Foku
 | Laufen, sprinten und schauen | Linker Stick, zum Sprinten drücken. Rechter Stick für den Blick. |
 | Zielen und feuern | LT und RT. Mit LT und links oder rechts am Steuerkreuz lehnst du dich zur Seite. |
 | Benutzen, ducken, nachladen, Waffe wechseln | A, B, X, Y |
-| Springen, Waffenfunktion, Nahkampf | LB, RB, rechten Stick drücken |
+| Springen, Waffenfunktion, Nahkampf | LB, RB kurz, rechten Stick drücken |
+| Lauf wechseln | RB mit montiertem Modul 300 ms halten. Im Fahrzeug bleibt RB die Bordfunktion. |
 | Rutschen, Hechtsprung | Im Sprint L3 + B. Linken Stick seitlich halten, L3 drücken und LB antippen zum Hechten. |
 | Ziel wechseln, inspizieren, Granate | Steuerkreuz links, oben kurz, unten |
 | Umbauen | Steuerkreuz oben halten. Oben und unten wechseln die Gruppe, links und rechts das Teil. A übernimmt, B verwirft. |
@@ -195,7 +213,7 @@ Die Belegung ist für Standard-Gamepads ausgelegt. In Menüs bewegst du den Foku
 
 Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spielwelt. Laufende Dialoge und Untertitel bleiben hör- und lesbar. Ein Tabwechsel pausiert auch die Erklärung. Die sechs Kontrollpunkte speichern beschädigte Scheiben, Lampen, Rollen, Bildschirme und Farbtöpfe. In der Redaktion fliegen beim Treffer Stifte und Papier vom Tisch. Wer durch ausgelaufene Druckfarbe läuft, hinterlässt eine Spur. Schwere Treffer lösen jeweils eine Lage einer stehenden Rolle. Fensterrahmen und Sicherungsstreben bleiben stehen.
 
-1. **Der eigene Nachruf** – Am Knopf neben dem Hoftor Diana zur Rampe rufen. Hinter der Laderampe das Rolltor der Rollenannahme mit F öffnen. Alternativ entriegelt Ted das Tor auf Funkbefehl (T, dann 6). Die Fahrerliste in der Loge bleibt bis zum eigenen Öffnen oder Betreten der Halle zugänglich.
+1. **Der eigene Nachruf** – Am Knopf neben dem Hoftor Diana zur Rampe rufen. Hinter der Laderampe das Rolltor der Rollenannahme mit F öffnen. Alternativ entriegelt Ted das Tor auf Funkbefehl (L, dann 6). Die Fahrerliste in der Loge bleibt bis zum eigenen Öffnen oder Betreten der Halle zugänglich.
 2. **Die Rotation** – Links an den Papierrollen zur Nordtreppe oder rechts zum Wartungshaken. Die Leiter ist eine weitere Möglichkeit, den Steg zu erreichen. Der Doppelanschlag der Presse kaschiert leise Schritte. Auf Laras Zeichen ducken.
 3. **Der Rand des Bildes** – Durch die Redaktion oder über die Küche zum Fotolabor. Am Leuchttisch die Maske nach rechts ziehen. Vor der Abholung der Beweisplatte lässt sich das ganze Bild erneut ansehen. Der direkte Weg durch die Plattenkammer ist immer offen. Wer vorher im Archiv die Kostenstelle auf dem Registerauszug liest, bekommt nach der Plattenabholung von Lara den Zugang zur Wartungstür 09. Verlasse das Fotolabor nach Norden und halte dich in der Redaktion links. Wer die Tür benutzt, umgeht den Lautsprecher. Diana lenkt die Postwache ab. Das Kopierprotokoll und die Korrekturfahne liefern Hintergründe zur Fälschung. F und «Zurück» schliessen die Leseansicht.
 4. **Spätausgabe** – Ted am Gitter rufen oder die Osttreppe in den Versand nehmen. Turm 02 anhalten und die Platte am Fach wechseln. Weggehen, F oder Feuern unterbricht den Vorgang. Danach kann man neu ansetzen. Erst wenn die Platte einrastet, schliesst der Korrektor das innere Versandtor. Die Lichtschranke stoppt es bei belegter Schwelle.
@@ -233,7 +251,7 @@ Im **Archiv** wählst du für neue Einsätze beide Hauptwaffen und eine Seitenwa
 
 Um eine andere Waffe zu nehmen, drücke **F**. Wenn beide zusätzlichen Plätze belegt sind, siehst du vorher, welche Waffe samt Munition du abgibst. Von der Korrex aus tauschst du Platz 3. Eine volle Munitionskiste bleibt stehen, wenn sie keine deiner Reserven erhöhen kann.
 
-Unter **Optionen → Touch-Tasten verschieben** ziehst du die dreizehn Tasten in freie Bereiche. Mit **Linkshändig** wechseln die Seiten für Gehen und Blicksteuerung. Der Grössenregler reicht von 85 bis 125 Prozent. Drehe das Gerät für die zweite Belegung. **Speichern** übernimmt beide Ausrichtungen, **Standard** setzt das aktuelle Format zurück, **Zurück** verwirft den Entwurf. Die Belegungen liegen unter `nassfutter.fehldruck.touch.v1`.
+Unter **Optionen → Touch-Tasten verschieben** kannst du bis zu 14 Direktaktionen je nach Profil und Spielsituation auf dem Bildschirm anordnen. Mit **Linkshändig** wechseln die Seiten für Gehen und Blicksteuerung. Der Grössenregler reicht von 85 bis 125 Prozent. Drehe das Gerät für die zweite Belegung. **Speichern** übernimmt beide Ausrichtungen, **Zurücksetzen** stellt die Vorgaben für das aktuelle Format wieder her. **Abbrechen** verwirft den Entwurf. Die Belegungen liegen unter `nassfutter.fehldruck.touch.v1`.
 
 [Am 21. Dezember überprüfte Fahrten](tests/STUFEN.md) umfassen 84 Abschlüsse auf drei Stufen mit präzisen und ungenauen Eingaben.
 

@@ -151,10 +151,11 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(a.id==='nail'&&mat==='wood')mark.effect='nail'
  s.marks.push(mark)
 }
-export function blastDamage(s,src,emit,reach=5.3,staerke=3){
+export function blastDamage(s,src,emit,reach=5.3,staerke=3,teile){
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
  for(const base of s.op?editions[s.op].breakables:breakables){
+  if(teile?.includes(base.damageId))continue
   const b=obstacle(s,base)
   if(!b)continue
   // Am Glas sitzt der erste freie Punkt etwas innerhalb des vorspringenden Rahmens.
@@ -171,7 +172,14 @@ export function blastDamage(s,src,emit,reach=5.3,staerke=3){
  // Unterlagen vor losen Teilen auswerten, unabhängig von der Baureihenfolge.
  hits.sort((a,b)=>Number(kleinteil(a.body))-Number(kleinteil(b.body))||
   (a.body.damageId<b.body.damageId?-1:1))
- for(const hit of hits)impact(s,hit,{id:staerke>=3?'grenade':'explosive',staerke,src},emit,false)
+ for(const hit of hits){
+  // Die kurzen Wellen einer Patrone tragen höchstens eine Lage je Objekt ab.
+  if(teile){
+   if(teile.length>=128||teile.includes(hit.body.damageId))continue
+   teile.push(hit.body.damageId)
+  }
+  impact(s,hit,{id:staerke>=3?'grenade':'explosive',staerke,src},emit,false)
+ }
 }
 
 const brandstellen=new WeakMap()

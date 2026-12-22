@@ -5,6 +5,8 @@ import {allEditions,spielorte} from './extras.js'
 import {config,validConfig,migrateConfig} from './ausruestung.js'
 import {FOKUS} from './fokus.js'
 import {validLoad,loadedSpec} from './weapons.js'
+import {modul,schrot} from './munition.js'
+import {pulver} from './ladungsprofile.js'
 import {validEffects} from './wirkung.js'
 import {sorte4} from './waffen-bestand.js'
 
@@ -20,9 +22,17 @@ export const flightProfiles=Object.freeze({
  rocket:profile(56,.51,.06,110,190),
  quad:profile(43,0,0,100,88)
 })
-const heavyBolt=profile(35,8.5,.59,90,140)
-export const flightProfile=(id,load)=>id==='bow'&&load==='explosive'?heavyBolt:flightProfiles[id]
-export const flightItem=id=>typeof id==='string'&&Object.hasOwn(flightProfiles,id)
+const heavyBolt=profile(35,8.5,.59,90,140),kurzerWerfer=profile(24,12,1.43,65,98)
+export const flightProfile=(id,load)=>id==='werfer'?kurzerWerfer:id==='bow'&&load==='explosive'?heavyBolt:flightProfiles[id]
+export const flightItem=id=>id==='werfer'||typeof id==='string'&&Object.hasOwn(flightProfiles,id)
+function traeger(a){
+ return modul(a.id)?{carrier:a.carrier,carrierVariant:a.carrierVariant??null}:{}
+}
+function schussAusruestung(q){
+ if(!modul(q.item))return q.carrier===undefined&&q.carrierVariant===undefined&&validConfig({id:q.item},q.variant,q.setup)
+ return ['carbine','akm','sg550'].includes(q.carrier)&&q.variant===null&&q.alt===false&&q.hand==='R'&&
+  q.setup?.support===q.item&&q.setup.silencer===false&&!q.silent&&validConfig({id:q.carrier},q.carrierVariant,q.setup)
+}
 const envelopes=new Map()
 // Die ursprüngliche Grenze von 95 m schnitt den erweiterten Kai, den
 // Rollenhof und hinter der Werkstatt mehr als die Hälfte des Zugs ab.
@@ -65,7 +75,7 @@ export function launchBolt(s,a,origin,target){
  const {x,y,z}=origin,quad=a.id==='quad'
  s.projectiles.push({item:a.id,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
-   flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,setup:config(a),variant:a.variant??null,load:a.load??'normal',
+   flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,...traeger(a),setup:config(a),variant:a.variant??null,load:a.load??'normal',
    ...(quad?{tube:a.tube??0,guided:!!a.target,target:a.target?{id:a.target.id,generation:a.target.generation??0}:null,lost:0}:{})})
  return true
 }
@@ -99,7 +109,7 @@ function intactQuad(s,q){
 function intact(s,q){
  const id=q.item,p=flightProfile(id,q.load)
  if(q.owner!=null&&q.owner!=='player'||id!=='bow'&&q.owner!=='player')return false
- const status=q.load==='gas'||q.load==='flash'
+ const status=q.load==='gas'||q.load==='flash'||id==='werfer'&&q.load==='fire'
  if(!inside(q.damage,0,1000)||id!=='taser'&&!status&&!q.damage||id==='taser'&&q.damage!==0)return false
  if(q.range!=null&&!inside(q.range,1e-9,120))return false
  if(q.origin!=null&&(!point(q.origin)||!inMap(s,q.origin)))return false
@@ -116,7 +126,7 @@ function intact(s,q){
  // unterwegs sein. Keine nachträgliche Gutschrift für unbekannte Herkunft.
  if(q.flight===undefined)return old.has(id)&&q.setup==null&&q.direction==null&&(q.load==null||q.load==='normal')&&(q.age==null||inside(q.age,0,4))
  if(q.flight!==1||q.owner!=='player'||!q.origin||!q.range||!bool(q.alt)||q.hand!=='R'||
-    !validConfig({id},q.variant,q.setup)||!validLoad(id,q.variant,q.load)||!point(q.direction)||
+    !schussAusruestung(q)||!validLoad(id,q.variant,q.load)||!point(q.direction)||
     Math.abs(size(q.direction)-1)>1e-6||!validClock(s,q,4))return false
  const d=q.direction,age=q.age
  // Ein Schuss darf im selben Schritt wie sein Entstehen schon bewegt
@@ -170,23 +180,58 @@ function validClock(s,q,max){
    q.age<=(q.owner==='guard'?elapsed:elapsed/FOKUS.rate)+.035
 }
 export const bulletSpeed=120
-export const instant=new Set(['pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
+export const instant=new Set(['repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
  'lmg','rifle','fern','m82','lever','double','pump','rotation','shield','gatling'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
 const position=({x,y,z})=>({x,y,z})
 // Eine Patrone belegt genau einen Platz in der Simulation. Schrotkörner
 // behalten ihre Richtungen und können zu verschiedenen Zeiten eintreffen.
 export function launchSalvo(s,a,vectors,guard){
+ const q=salve(s,a,vectors,guard)
+ if(q)s.projectiles.push(q)
+ return q
+}
+export function salve(s,a,vectors,guard){
  if(!vectors.length)return
  const origin=position(a.origin)
  const rays=vectors.map((v,index)=>({...origin,direction:position(v),damage:a.damage,index}))
  const q={flight:2,item:a.id,origin,born:s.t,age:0,range:a.range,damage:a.damage,
   owner:guard?'guard':'player',hand:a.hand||'R',rays}
  if(guard)Object.assign(q,{shooter:guard.id,boss:guard.kind==='boss',passed:false})
- else Object.assign(q,{serial:a.serial??0,alt:!!a.alt,setup:config(a.variant==='kurier'?{...a,silencer:false}:a),variant:a.variant??null,load:a.load||'normal',
+ else Object.assign(q,{...traeger(a),serial:a.serial??0,alt:!!a.alt,setup:config(a.variant==='kurier'?{...a,silencer:false}:a),variant:a.variant??null,load:a.load||'normal',
   silent:!!a.silent,ruhig:!!a.ruhig})
- s.projectiles.push(q)
+ if(!guard&&a.load==='explosive'&&schrot(a.id))q.garbe={kontakte:0,ziele:[],teile:[]}
  return q
+}
+// Vor Version 6 verwendete Explosivschrot Reichweite und Anzahl eines
+// Slugs. Eine bereits gestartete Bahn darf weder aufgeteilt noch verstärkt werden.
+export function alteGarben(s){
+ if(!Array.isArray(s.projectiles)||s.schrotBis!==undefined)return false
+ for(const q of s.projectiles){
+  if(!q||q.altkorn!==undefined||q.garbe!==undefined||modul(q.item)||q.setup?.magazine==='drum'||
+   ['kurz','schraeg','werfer','repetier','automatik'].includes(q.setup?.support)||q.item==='eagle'&&q.setup?.silencer)return false
+  if(q.flight===2&&q.owner==='player'&&schrot(q.item)&&q.load==='explosive'){
+   q.altkorn=true
+   s.schrotBis??={t:s.t,serial:s.w.serial}
+  }
+ }
+ return true
+}
+function garbenstand(s,q,n){
+ const k=q.garbe
+ if(!k||!Number.isInteger(k.kontakte)||!inside(k.kontakte,0,(1<<n)-1)||q.rays.some(r=>!r||k.kontakte&(1<<r.index))||
+   !Array.isArray(k.teile)||k.teile.length>128||new Set(k.teile).size!==k.teile.length||
+   !k.teile.every(id=>typeof id==='string'&&id.length<=120)||
+   !Array.isArray(k.ziele)||k.ziele.length>s.enemies.length+1)return false
+ const getroffene=new Set(),bereits=k.kontakte.toString(2).split('1').length-1
+ let direkt=0
+ for(const z of k.ziele){
+  if(!z||!Number.isInteger(z.id)||getroffene.has(z.id)||!Number.isSafeInteger(z.generation)||z.generation<0||
+    (z.id===-1?z.generation!==0||z.n!==0:!s.enemies[z.id]||z.generation>(s.enemies[z.id].generation??0))||
+    !Number.isInteger(z.n)||!inside(z.n,0,bereits)||!inside(z.druck,0,pulver(q.item).fläche*bereits/n+.000001))return false
+  getroffene.add(z.id);direkt+=z.n
+ }
+ return direkt<=bereits
 }
 const schaden4={normal:248,hard:248,fire:164,explosive:79}
 function validSalvo(s,q){
@@ -201,18 +246,21 @@ function validSalvo(s,q){
     q.range>90||!inside(q.damage,1,22)||q.setup!=null||q.load!=null)return false
   count=id==='double'?7:id==='pump'?5:1
  }else{
-  if(q.owner!=='player'||q.shooter!=null||!validConfig({id},q.variant,q.setup)||
+  if(q.owner!=='player'||q.shooter!=null||!schussAusruestung(q)||
      !bool(q.alt)||!bool(q.silent)||!bool(q.ruhig)||!['R','L'].includes(q.hand)||
      q.hand==='L'&&!q.setup.akimbo||!validLoad(id,q.variant,q.load))return false
   const spec=loadedSpec(id,q.variant,q.load)
-  if(!spec||q.range>spec.range+.001)return false
+  if(!spec||q.range>(q.altkorn?72:spec.range)+.001)return false
   if(q.legacy4){
    if(!s.flug4Bis||q.born>s.flug4Bis.t||!Number.isSafeInteger(q.serial)||q.serial>s.flug4Bis.serial||
       !(id==='m82'||id==='double'&&q.alt)||!sorte4(id,q.variant,q.load))return false
   }else if(id==='double'&&q.alt&&(q.setup.fireMode!=='both'||q.load==='explosive'))return false
-  const damage=q.legacy4&&id==='m82'?schaden4[q.load]:spec.damage
+  if(q.altkorn&&(!s.schrotBis||q.born>s.schrotBis.t||!Number.isSafeInteger(q.serial)||q.serial>s.schrotBis.serial||
+    !schrot(id)||modul(id)||q.load!=='explosive'))return false
+  const damage=q.legacy4&&id==='m82'?schaden4[q.load]:q.altkorn?Math.round(spec.damage*spec.pellets):spec.damage
   if(q.damage!==damage)return false
-  count=spec.pellets*(id==='double'&&q.alt?2:1)
+  count=(q.altkorn?1:spec.pellets)*(id==='double'&&q.alt?2:1)
+  if(q.load==='explosive'&&schrot(id)&&!q.altkorn&&!garbenstand(s,q,count))return false
  }
  const penetrates=q.load==='hard'||q.load==='normal'&&['rifle','fern','lever','m82'].includes(id)
  let prior=-1
@@ -240,11 +288,19 @@ export function validProjectiles(s,xyz){
  if(!Array.isArray(s.enemies)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
  if(s.flug4Bis!==undefined&&(!inside(s.flug4Bis?.t,0,s.t)||!Number.isSafeInteger(s.flug4Bis.serial)||
     s.flug4Bis.serial<0||s.flug4Bis.serial>s.w.serial))return false
- const guards=new Map()
+ if(s.schrotBis!==undefined&&(!inside(s.schrotBis?.t,0,s.t)||!Number.isSafeInteger(s.schrotBis.serial)||
+    !inside(s.schrotBis.serial,0,s.w.serial)))return false
+ const guards=new Map(),patronen=new Set()
  let thrownCount=0,own=0
  return s.projectiles.every(q=>{
   if(q?.initial!=null&&(!q.through||!inside(q.initial,q.damage,1000)))return false
   if(q?.serial!==undefined&&(!Number.isSafeInteger(q.serial)||q.serial<0))return false
+  if(q?.altkorn!==undefined&&(q.altkorn!==true||q.flight!==2||q.owner!=='player'))return false
+  if(q?.garbe!==undefined&&(q.altkorn||q.flight!==2||q.owner!=='player'||q.load!=='explosive'||!schrot(q.item)))return false
+  if(q?.garbe){
+   if(!Number.isSafeInteger(q.serial)||patronen.has(q.serial))return false
+   patronen.add(q.serial)
+  }
   if(q?.legacy4!==undefined&&(q.legacy4!==true||q.flight!==2||q.owner!=='player'))return false
   if(q?.item!=='quad'&&(q?.flight===3||q?.tube!==undefined||q?.target!==undefined||q?.guided!==undefined||q?.lost!==undefined))return false
   if(q?.flight===2){

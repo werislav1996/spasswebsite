@@ -30,7 +30,7 @@ export function seitenlage(a,g,view,front){
  const radius=(front-z)*.5;
  const schmal=ratio<.91,bildweite=schmal?(paar?.704:.825):ratio>2?.495:.56;
  const scale=Math.tan(fov*Math.PI/360),width=scale*ratio;
- const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+(paar?(g.magazine==='long'?490:426):g.id==='flamer'?446:g.id==='uzi'||g.id==='rotation'?364:g.id==='shield'?420:286)/scale*.645);
+ const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+(paar?(g.magazine==='drum'?559:g.magazine==='long'?490:426):g.id==='flamer'?446:g.id==='uzi'||g.id==='rotation'?364:g.id==='shield'?420:286)/scale*.645);
  const d=tiefe+l*.078;
  // Eine leichte Verkürzung gibt dem Gehäuse in der Seitenansicht Tiefe.
  // Auch die kurze Version bleibt mit langem Dämpfer vollständig im Bild.
@@ -40,7 +40,7 @@ export function seitenlage(a,g,view,front){
  const ang=1.305-(schmal?.09:0),versatz=paar?(oben?1:-1)*(schmal?.075:.118):0;
  turn.setFromEuler(angles.set(.175,mirror*ang,mirror*-.083,'YXZ'));
  pivot.set(0,-13,-radius).applyQuaternion(turn);
- const centre=(schmal?.12:g.id==='flamer'?.216:g.id==='uzi'||g.magazine==='long'?.115:.032)+(menu?.shift||0);
+ const centre=(schmal?.12:g.id==='flamer'?.216:g.id==='uzi'||g.magazine==='long'||g.magazine==='drum'?.115:.032)+(menu?.shift||0);
  nn.set((-.046*mirror+(paar?side*(schmal?.088:.114):0))*width*d,
    (centre+versatz*2.2)*d*scale,-d*(paar&&(schmal||view.left?oben:!oben)?1.064:1)).sub(pivot);
  body.position.lerp(nn,blend);
@@ -59,7 +59,7 @@ export function ladespur(w,g,t,hand){
   const u=clamp((t-a.start)/a.duration);
   return {hand:'L',u:hand==='L'?u:0,prog:u,r:hand==='L'?{initial:0,initialLeft:0,empty:true,fromCase:true}:null};
  }
- if(!r)return {hand:null,u:0,r:null,prog:0};
+ if(!r||r.kind==='under')return {hand:null,u:0,r:null,prog:0};
  const prog=clamp((t-r.start)/r.duration),n=r.hands?.length||1;
  const k=Math.min(n-1,Math.floor(prog*n));
  const active=r.hands?.[k]||'R';
@@ -139,8 +139,8 @@ export function ausgabePose(a,g,w,t,v){
  }else if(id==='akm'){
   // Der vordere Haken greift beim Eindrehen zuerst. Der Magazinboden
   // beschreibt einen Bogen um die Kante der Aufnahme.
-  const lift=pulse(rp,.154,.331,.414,.53);
-  const seat=pulse(rp,.43,.54,.612,.69);
+  const lift=(g.magazine==='drum'?.24:1)*pulse(rp,.154,.331,.414,.53);
+  const seat=(g.magazine==='drum'?.24:1)*pulse(rp,.43,.54,.612,.69);
   const aussen=reload?.initial&&!reload.fast;
   const old=a.mag,next=a.spare;
   old.rotation.x+=.55*lift;old.position.z-=53*lift;
@@ -335,7 +335,13 @@ export function ausgabeHands(a,g,v,main,off,track){
   if(!g.akimbo){
    // Beim Präsentieren stützt der Handballen die Unterkante. Beim Einrasten
    // wandert der Daumen vom gewählten Beschlag zurück zum Vorderschaft.
-   track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
+   if(view.menu&&a.mag&&a.supports[g.support]&&a.magHold&&(a.module||a.hands[g.support])){
+    // Zur Bemusterung wird die Waffe unter dem Magazin gehalten.
+    // Schiene, Unterlauf und Verschluss bleiben auf ganzer Länge frei.
+    const [x,y]=a.magHold,drum=g.magazine==='drum';
+    const tiefe=drum?-y+(id==='carbine'?42:Math.abs(x)-12):Math.abs(y)*1.55+11;
+    track(off.g,a.mag,-9,-tiefe,12,.03,.14,1.47,raised);
+   }else track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
     const teile=['load','magazine','silencer','laser','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
@@ -344,9 +350,11 @@ export function ausgabeHands(a,g,v,main,off,track){
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);
     track(off.g,a.points[end],-20,2,-4,.12,.19,.55,snap);
     if(before.magazine!==after.magazine&&a.spare){
-     const hold=a.holds[after.magazine];
-     track(off.g,a.spare,...hold,.16,.21,.74,pulse(seq,.26,.384,.59,.69));
-     track(off.g,a.mag,...hold,.18,.21,.66,pulse(seq,.66,.692,.734,.85));
+     const hold=a.holds[after.magazine],phase=now.magPhase??seq;
+     const trommel=before.magazine==='drum'||after.magazine==='drum';
+     if(trommel)track(off.g,a.mag,...a.holds[before.magazine],.21,.23,.69,pulse(phase,.01,.109,.301,.368));
+     track(off.g,a.spare,...hold,.16,.21,.74,pulse(phase,trommel?.36:.26,.395,.64,now.magPhase!=null?.789:.69));
+     if(now.magPhase==null)track(off.g,a.mag,...hold,.18,.21,.66,pulse(seq,.66,.692,.734,.85));
     }
     off.thumb.rotation.y-=.56*snap;
    }

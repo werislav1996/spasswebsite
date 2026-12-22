@@ -2,6 +2,9 @@
 // Öffnen des Audiogeräts. Die Schussfolge hat danach nur noch Lesekosten.
 // Ausklang in s, tiefer Körper, oberer Anschlag, Feder, 2. Rastung in s.
 const voice={
+ werfer:[.381,74,823,311,.093],
+ repetier:[.356,79,1787,471,.071],
+ automatik:[.254,96,1994,627,.043],
  quad:[.48,78,1387,395,.112],
  gatling:[.177,95,2567,679,.031],
  fern:[.791,71,1784,332,.154],
@@ -19,7 +22,7 @@ const voice={
  taser:[.292,193,5740,1546,.032]
 }
 const damping={
- fern:voice.fern,m82:voice.m82,rotation:voice.rotation,
+ fern:voice.fern,m82:[.95,48,1081,209,.159],eagle:[.415,88,1494,506,.102],rotation:voice.rotation,
  rifle:[.386,103,1641,324,.094],revolver:[.232,127,1861,739,.062],
  pump:[.329,84,1472,296,.126],
  compact:[.172,183,2180,822,.082],
@@ -66,7 +69,7 @@ function sample(id,take,quiet,mechanic){
    v+=trail*(1.53*low+.43*air+.14*tone(high,t*(1-.36*t)))+.28*frame
   }else{
    const kick=tone(bass,t+.014*(1-Math.exp(-t*94)))
-   const plosive=id==='gl'||id==='sechser',heavy=id==='m82'
+   const plosive=id==='gl'||id==='sechser'||id==='werfer',heavy=id==='m82'
    const decay=(heavy?8.4:plosive?16:8.1/length)*(quiet?1.49:1)
    const body=.84*kick+(heavy?1.69:1.24)*low+.28*tone(bass*1.486,t)
    const metal=(quiet?.092:plosive?.116:.58)*air*Math.exp(-t*(quiet?184:99))
@@ -77,6 +80,8 @@ function sample(id,take,quiet,mechanic){
    if(heavy&&!quiet)v+=.39*low*Math.exp(-3.9*t)+.28*latch(t-.074,104,11)
    if(id==='eagle')v+=.45*latch(t-.018,271,28)+.32*latch(t-.073,647,76)
    if(id==='rotation'&&!quiet)v+=.79*(air+middle)*Math.exp(-t*45)+.34*latch(t-.032,148,42)
+   if(id==='repetier'||id==='automatik')v+=.4*latch(t-.012,119,39)+.42*air*Math.exp(-t*61)
+   if(id==='werfer')v+=.34*latch(t-.047,176,23)
    if(id==='sechser')v+=.31*latch(t-.019,340,41)+.26*latch(t-.077,189,33)
    if(id==='revolver')v+=.39*latch(t-.021,529,49)+.27*latch(t-.043,997,77)
    if(id==='fern')v+=(quiet?.11:.43)*latch(t-.018,147,25)
@@ -124,6 +129,16 @@ export function installArsenal(ctx,clips){
  }
  add('gatlingMotor',motor);add('quadLock',lock)
  add('drumIndex',pawl)
+ // Kurzer gemeinsamer Zündkern. Laufzeit und Klangfarbe variiert der
+ // räumliche Anschlag passend zur getroffenen Oberfläche.
+ const korn=new Float32Array(Math.floor(hz*.095))
+ let r=7346,band=0
+ for(let i=0;i<korn.length;i++){
+  const t=i/hz,noise=(r=Math.imul(r,1664525)+1013904223>>>0)/2147483648-1
+  band+=.23*(noise-band)
+  korn[i]=.92*Math.tanh((band*1.2+.53*Math.sin(tau*(205*t+.84*(1-Math.exp(-t*113)))))*Math.exp(-t*57)+.46*noise*Math.exp(-t*146))
+ }
+ add('korn',korn)
  add('furnace',brenner(false))
  add('burnOff',brenner(true))
  for(const id of Object.keys(voice)){

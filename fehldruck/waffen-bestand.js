@@ -1,5 +1,6 @@
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
+import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
 import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes} from './munition.js'
 import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
@@ -160,7 +161,7 @@ function schwererBestand(g,s){
  return true
 }
 export function pruefeWaffe(g,s,platz=-1){
- if(!basis(g)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
+ if(!basis(g)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
     !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
@@ -180,7 +181,7 @@ export function pruefeWaffe(g,s,platz=-1){
 }
 export function pruefeMontage(s){
  const w=s.w,g=w.slots[w.slot],a=w.install,r=w.reload
- if(w.dual!==undefined||s.altbestand!==undefined&&s.altbestand!==true||s.logeLeer!==undefined&&
+ if(!pruefeModule(s)||w.dual!==undefined||s.altbestand!==undefined&&s.altbestand!==true||s.logeLeer!==undefined&&
    (s.logeLeer!==true||s.op||s.items.dual!==null))return false
  if(r?.hands!==undefined&&(!g.akimbo||!Array.isArray(r.hands)||!r.hands.length||
     new Set(r.hands).size!==r.hands.length||!r.hands.every(h=>h==='R'||h==='L')))return false
@@ -188,7 +189,7 @@ export function pruefeMontage(s){
  if(r?.altPlan!==undefined){
   if(r.altPlan!==true||schwer(g.id)||neu.includes(g.id)||g.magazine!=='standard'||g.extra!=='none'||
      g.support!=='none'||g.grip==='rubber'||r.initialReserve!==undefined||r.zugang!==undefined)return false
- }else if(r&&(g.id!=='sechser'||r.ammo)&&!pruefeWechsel(w,g,s.t))return false
+ }else if(r&&r.kind!=='under'&&(g.id!=='sechser'||r.ammo)&&!pruefeWechsel(w,g,s.t))return false
  if(r?.id==='sechser'&&!r.ammo){
   if(g.id!=='sechser'||!trommel(r.chambers,r.chamber,r.initial)||!zahl(r.initialReserve,maxReserve(g.id))||
     !r.initialReserve||r.initial===6||!zeit(r.start,s.t)||r.closing!==false||r.empty!==!r.initial||

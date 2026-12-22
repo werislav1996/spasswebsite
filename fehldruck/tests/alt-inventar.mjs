@@ -114,7 +114,7 @@ function frueher(slot){
  s.w.slot=slot
  s.w.slots[slot].mag=2;s.w.slots[slot].reserve=7
  if(!historisch){
-  delete s.waffenstand;s.w.dual=false
+  delete s.waffenstand;delete s.w.underStock;s.w.dual=false
   for(const id of Object.keys(ausgaben.port))delete s.items[id]
   for(const g of [...s.w.slots,...Object.values(s.items)])
    for(const k of ['magazine','support','extra','grip','akimbo','optic','laser','fireMode','zoom','leftLoaded','leftFireAt','leftSpent','nextAt'])delete g[k]
@@ -125,7 +125,7 @@ for(const slot of [1,2]){
  const vorher=frueher(slot),id=vorher.w.slots[slot].id
  const laden=s=>restore(JSON.stringify(s),s.op)
  const s=laden(vorher)
- assert(s&&s.altbestand&&s.waffenstand===5)
+ assert(s&&s.altbestand&&s.waffenstand===6)
  assert.equal(s.armory,vorher.armory)
  assert.equal(s.w.slot,slot)
  assert.deepEqual(s.w.slots.map(g=>g.id),['pistol','compact','revolver'])

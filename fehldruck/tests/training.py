@@ -68,7 +68,7 @@ class Site(Handler):
             js = ("import {focusLeft} from './fokus.js'\nimport {sperre} from './montage.js'\n" +
                   js.replace('resize();menu()', PROBE))
         else:
-            js = js.replace('return {event,update,reset,prepare};', """
+            js = js.replace('return {event,update,reset,prepare,statistics};', """
               function aktiv(){
                 const pools=[particles,inkDrops,decals,casings,magazines,traces]
                 return {active:pools.reduce((n,a)=>n+a.filter(v=>v.life>0).length,0),
@@ -137,8 +137,8 @@ def run(browser, origin, mobile, args):
         if mobile:
             for w, h in [(844,390), (390,844)]:
                 r.resize(w, h)
-                r.visible('#timeKey')
-                for sel in ['#timeKey','[data-key=fire]','[data-key=aim]','#goal','#pause']:
+                r.visible('#reserve')
+                for sel in ['#reserve','[data-key=fire]','[data-key=aim]','#goal','#pause']:
                     assert p.eval_on_selector(sel, """e=>{
                      const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
                      return r.left>=0&&r.right<=innerWidth+.1&&r.bottom<=innerHeight+.1&&e.contains(hit)
@@ -149,7 +149,7 @@ def run(browser, origin, mobile, args):
                  return g.bottom<=a.top||g.right<=a.left
                 }"""), 'Papierprobe überdeckt Munition'
                 r.shot('Uebungshof')
-                r.click('#timeKey')
+                r.click('#reserve')
                 r.wait('hofprobe().focus>0')
                 r.click('#goal')
                 r.wait('hofprobe().papier && !hofprobe().focus && !hofprobe().flights')
@@ -238,7 +238,7 @@ def run(browser, origin, mobile, args):
                 r.resize(w, h)
                 ready()
                 r.shot('Uebungshof')
-                r.click('#timeKey')
+                r.click('#reserve')
                 r.wait('hofprobe().focus>0')
                 r.click('#goal')
                 r.wait('hofprobe().papier&&!hofprobe().focus')

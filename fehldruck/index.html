@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
 <title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css">
 </head><body>
 <canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
 <div id="loading" class="veil"><strong>MORGENROT</strong><span>Die Walzen laufen an …</span><button id="reloadGraphics" hidden>Spiel neu laden</button></div>
@@ -27,23 +27,36 @@
  </div>
  <div class="locator">ZÜRICH-WEST &nbsp; / &nbsp; NACHTVERKAUF</div>
 </section>
+<dialog id="unterwahl" aria-labelledby="wahlTitel">
+ <header><div><small></small><h2 id="wahlTitel"></h2></div><output aria-live="polite"></output></header>
+ <section aria-label="Nächste Ladung und Vorrat"></section>
+ <footer><button type="button" data-back>Abbrechen</button><button type="button" class="red">Übernehmen</button></footer>
+</dialog>
 <div id="game" hidden>
  <button id="dragMouse" hidden>Maussperre fehlt · Ziehen aktivieren</button>
  <div id="screenDots" hidden></div><canvas id="overlay"></canvas>
  <button id="skip" hidden>Überspringen ↗</button>
  <div id="layoutBar" hidden>
   <div class="layoutTools"><strong id="dragHint">Tasten verschieben</strong>
+   <select id="touchProfil" aria-label="Touch-Profil"><option value="kompakt">Kompakt</option><option value="standard">Standard</option><option value="experte">Experte</option></select>
    <label><input type="checkbox" id="southpaw"> Linkshändig</label>
    <label><input type="checkbox" id="umbauTaste"> Umbau-Taste</label>
    <label>Grösse <input id="buttonSize" type="range" min="85" max="125" step="5" value="100"></label>
   </div>
-  <div class="row"><button id="layoutCancel">Zurück</button><button id="layoutReset">Standard</button><button id="layoutSave" class="red">Speichern</button></div>
+  <div id="touchDetail" hidden>
+   <select id="touchTaste" aria-label="Direkttaste"></select>
+   <label><input type="checkbox" id="touchAktiv"> Sichtbar</label>
+   <label>Grösse <input type="range" id="touchEinzel" min="85" max="135" step="5"></label>
+   <label>Deckkraft <input type="range" id="touchDeckung" min="35" max="100" step="5"></label>
+  </div>
+  <div class="row"><button id="layoutCancel">Abbrechen</button><button id="layoutReset">Zurücksetzen</button><button id="layoutSave" class="red">Speichern</button></div>
  </div>
  <div id="goal" title="Weghinweis abrufen"><strong></strong><span></span></div>
- <div id="alarm"></div><button id="radio7" aria-label="Funk öffnen" title="Funk · T">Funk</button><button id="pause" aria-label="Pause">Ⅱ</button>
+ <div id="alarm"></div><button id="radio7" aria-label="Funk öffnen" title="Funk · L">Funk</button><button id="pause" aria-label="Pause">Ⅱ</button>
  <div id="strip" hidden></div>
  <div id="health"></div><div id="armament">
-  <div id="reserve" hidden><b></b><span class="inkGauge"><i></i><i></i></span><output></output></div>
+  <div id="kurzbefehle" hidden></div>
+  <div id="reserve" role="button" tabindex="0" aria-label="Fokus ein- oder ausschalten" hidden><b></b><span class="inkGauge"><i></i><i></i></span><output></output></div>
   <div id="ammo"></div>
  </div><div id="salvage" role="status" hidden></div>
  <div id="bubble" hidden><img alt=""><div><b></b><span></span></div></div>
@@ -51,19 +64,19 @@
  <div id="touch" hidden>
   <div id="stick"><i></i></div>
   <button data-key="slowPress" id="timeKey" aria-label="Fokus ein- oder ausschalten" hidden><b>Fokus</b><span class="inkGauge"><i></i><i></i></span></button>
-  <button data-key="aim" aria-label="Zielen">◎</button>
-  <button data-key="fire" aria-label="Feuern">✛</button>
-  <button data-key="reload" aria-label="Nachladen">↻</button>
-  <button data-key="jump" aria-label="Springen oder seitlich hechten">↑</button>
-  <button data-key="crouch" aria-label="Ducken oder im Sprint rutschen">↓</button>
-  <button data-key="grenade" aria-label="Granate">G</button>
-  <button data-key="alt" aria-label="Alternativfunktion">B</button>
-  <button data-key="swap" aria-label="Waffe wechseln, für Waffenrad halten" aria-expanded="false" aria-controls="weaponWheel">⇄</button>
-  <button data-key="umbau" aria-label="Waffe umbauen" hidden>U</button>
-  <button data-key="melee" aria-label="Stoss">V</button>
-  <button data-key="left" aria-label="Links lehnen">‹</button>
-  <button data-key="right" aria-label="Rechts lehnen">›</button>
-  <button data-key="use" aria-label="Benutzen">F</button>
+  <button data-key="aim" aria-label="Zielen"></button>
+  <button data-key="fire" aria-label="Feuern"></button>
+  <button data-key="reload" aria-label="Nachladen"></button>
+  <button data-key="jump" aria-label="Springen oder seitlich hechten"></button>
+  <button data-key="crouch" aria-label="Ducken oder im Sprint rutschen"></button>
+  <button data-key="grenade" aria-label="Granate"></button>
+  <button data-key="alt" aria-label="Alternativfunktion"></button>
+  <button data-key="swap" aria-label="Waffe wechseln, für Waffenrad halten" aria-expanded="false" aria-controls="weaponWheel"></button>
+  <button data-key="umbau" aria-label="Waffe umbauen" hidden></button>
+  <button data-key="melee" aria-label="Stoss"></button>
+  <button data-key="left" aria-label="Links lehnen"></button>
+  <button data-key="right" aria-label="Rechts lehnen"></button>
+  <button data-key="use" aria-label="Benutzen"></button>
   <div id="weaponWheel" hidden role="group" aria-label="Waffenrad">
    <div id="dial">
     <svg viewBox="0 0 100 100" aria-hidden="true"><g id="sectors"></g></svg>
@@ -74,7 +87,7 @@
     </button>
     <button id="umbauen" type="button">Umbauen</button>
    </div>
-   <div id="waffengruppen"></div>
+   <div id="waffengruppen"></div><div id="radleiste"></div>
   </div>
  </div>
  <div id="puzzle" hidden>
@@ -174,13 +187,14 @@
   <h3>Bedienung</h3>
   <p><strong>Üben</strong> startet das freie Gefecht mit drei Wachen. In der Pause kannst du die Wachen neu starten, Spielerschaden ein- oder ausschalten und zum Schiessstand oder zu den Zeitprüfungen wechseln.</p>
   <p><strong>Rutschen</strong> im vollen Sprint mit C, am Controller mit B oder auf Touch mit ↓. Zieh den Laufdaumen dafür über den Rand des Sticks.</p>
-  <p><strong>Hechtsprung</strong> mit Umschalt + A/D + Leertaste. Unter «Hechtsprung» kannst du zusätzlich A/D + J erlauben oder den Sprung abschalten. Am Controller den linken Stick seitlich drücken und LB antippen. Auf Touch weit nach links oder rechts ziehen und mit dem zweiten Daumen ↑ antippen. Vorwärts bleibt ↑ ein normaler Sprung. Z, Steuerkreuz rechts oder die Fokus-Anzeige schalten die Zeitlupe unabhängig zu. In der Hocke mit der Ducktaste aufstehen.</p><p id="keys">WASD bewegen · Maus blicken · bei fehlender Sperre im Bild klicken oder «Ziehen» wählen und die mittlere Maustaste zum Schauen halten · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · Z Fokus ein/aus · H Weghinweis · X bei mehreren Zielen · T Funk · R nachladen · U Umbauen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1 und 2 Hauptwaffen · 3 Seitenwaffe · Mausrad wechseln · Esc Pause</p>
-  <p><strong>Funk</strong> mit T, der Schaltfläche oben rechts oder der Ansichtstaste am Controller öffnen. Wähle eine Nummer oder tippe auf den Befehl. Im Druckhaus musst du zuerst Diana am Hoftor rufen. Der Personalgang mit Werkstatt und Kameras liegt im Osten des Versands.</p>
-  <p><strong>Controller</strong> · linker Stick laufen, drücken zum Sprinten · rechter Stick blicken, drücken für Nahkampf · LT zielen · RT feuern · A benutzen · B ducken oder abbrechen · X nachladen · Y wechseln · LB springen · RB Waffenfunktion · Steuerkreuz oben kurz prüfen, lang umbauen, LT + oben Weghinweis, unten Granate, links Ziel wechseln, rechts Fokus, beim Zielen seitlich lehnen · Menü für Pause.</p>
+  <p><strong>Hechtsprung</strong> mit Umschalt + A/D + Leertaste. Unter «Hechtsprung» kannst du zusätzlich A/D + J erlauben oder den Sprung abschalten. Am Controller den linken Stick seitlich auslenken, L3 gedrückt halten und LB antippen. Auf Touch weit nach links oder rechts ziehen und mit dem zweiten Daumen ↑ antippen. Vorwärts bleibt ↑ ein normaler Sprung. Z, Steuerkreuz rechts oder die Fokus-Anzeige schalten die Zeitlupe unabhängig zu. In der Hocke mit der Ducktaste aufstehen.</p><p id="keys">WASD bewegen · Maus blicken · bei fehlender Sperre im Bild klicken oder «Ziehen» wählen und die mittlere Maustaste zum Schauen halten · links feuern · rechts zielen · Umschalt sprinten · Strg/C ducken · Leertaste springen oder übersteigen · Q/E lehnen · F benutzen oder ablegen · Z Fokus ein/aus · H Weghinweis · X bei mehreren Zielen · T Lauf wechseln · L Funk · R nachladen · U Umbauen · I Waffe prüfen · V stossen · B Waffenfunktion · G Granate · 1 und 2 Hauptwaffen · 3 Seitenwaffe · Mausrad wechseln · Esc Pause</p>
+  <p><strong>Funk</strong> mit L, der Schaltfläche oben rechts oder der Ansichtstaste am Controller öffnen. Wähle eine Nummer oder tippe auf den Befehl. Im Druckhaus musst du zuerst Diana am Hoftor rufen. Der Personalgang mit Werkstatt und Kameras liegt im Osten des Versands.</p>
+  <p><strong>Unterlauf</strong> · T wechselt den Lauf. B wählt am Gewehr den Feuermodus, am aktiven Modul die nächste Munition. Mit den Pfeiltasten oder 1–4 wählen, Eingabe übernimmt, Esc bricht ab. R lädt nur den aktiven Lauf und tauscht bei Bedarf die geladene Sorte. G wirft eine Handgranate. Auch ein leeres Modul bleibt ausgewählt. An Villatüren F halten zum leisen Öffnen. Sprint plus Benutzen stürmt die beiden Sturmtüren.</p>
+  <p><strong>Controller</strong> · linker Stick laufen, drücken zum Sprinten · rechter Stick blicken, drücken für Nahkampf · LT zielen · RT feuern · A benutzen · B ducken oder abbrechen · X nachladen · Y wechseln · LB springen · RB kurz für die Waffenfunktion, mit Modul 0,3 s halten zum Laufwechsel. Munitionswahl mit dem Steuerkreuz, A übernimmt, B bricht ab. In Fahrzeugen schaltet RB direkt um. · Steuerkreuz oben kurz prüfen, lang umbauen, LT + oben Weghinweis, unten Granate, links Ziel wechseln, rechts Fokus, beim Zielen seitlich lehnen · Menü für Pause.</p>
   <p><strong>Munition wechseln</strong> · U drücken, Munition und die nächste Sorte wählen, dann übernehmen. R lädt dieselbe Sorte nach. B schaltet am Fernsatz zwischen 5× und 10× um. Beim Hitzesatz wechselt B zwischen Strahl und kurzem Fächer mit doppeltem Verbrauch. Explosivbolzen verraten das Ziel durch den Knall am Einschlag.</p>
   <p><strong>Papierprobe im freien Üben</strong> · O, LT + oben oder das Übungsziel oben links öffnet das Blatt. Schiessen, nochmals drücken, mit U umbauen und die zweite Serie daneben setzen. Ein weiterer Druck schliesst den Vergleich. N übernimmt die jüngste Serie. Die Punkte zeigen die Abgangsrichtung auf 12 m ohne Geschossfall. Links rot, rechts schwarz, Schrot nach Ladung eingefärbt. Je Blatt bleiben 90 Schüsse sichtbar. Das Fadenkreuz umfasst ungefähr 90 % der Richtungen. Bei Akimbo markiert Türkis die nächste Hand. Im Anschlag dient das Visier zum Zielen.</p>
-  <p><strong>Fokus</strong> · Z, Steuerkreuz rechts ohne LT oder die Fokus-Taste. Tippe für einen Weghinweis auf den Auftrag oben links. Drei Sekunden pro Ladung. Gegner, ihre Kugeln und Waffenmechanik laufen mit 40 %, Martin bewegt sich mit 85 %. Eigene Geschosse, Blick und Visier bleiben bei 100 %. Ein Seitenschritt kann im Fokus noch nach dem Schuss retten. Erneut drücken beendet die Zeitlupe. Ein Abschuss füllt ein Viertel, ein tödlicher direkter Kopfschuss die Hälfte einer Ladung. In Übung, Duell und Eilsache bleibt die Uhr unverändert.</p>
-  <p>Touch links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ kurz antippen, um weiterzuschalten. Für das Waffenrad gedrückt halten, zur Waffe ziehen und loslassen oder danach ein Feld antippen. «Prüfen» zeigt die Waffe in deiner Hand. «Umbauen» öffnet die Materialausgabe. Unter «Touch-Tasten verschieben» kannst du für jedes Format eine eigene Umbau-Taste einblenden und platzieren. Pfeile oder Steuerkreuz wechseln Gruppe und Teil. U, Eingabe oder A übernimmt. Esc oder Controller-B verwirft. Am Controller prüft ein kurzer Druck nach oben die Waffe, ein langer öffnet den Umbau. LT + oben zeigt den Weg. Die Mitte schliesst das Rad. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Stehen mehrere Dinge zur Auswahl, tippe auf den Zähler neben der Aktion oder drücke X. In «Laufbahn» findest du Aufträge, Zeitprüfungen und Neue Ausgabe+. Im Archiv wählst du die Munition für die nächste Partie. Unter «Üben» wählst du die ersten acht Waffen mit 1–8, die nächsten sieben mit Umschalt + 1–7. Umschalt + 5 zieht Fernsatz, Umschalt + 8 Leuchtfeuer, 9 Nietwerk, 0 Deckblatt und Umschalt + 9 Hitzesatz. Per Mausrad erreichst du alle 30 Einträge, auch Desert Eagle, Sechserdruck und Rotationsdruck. Auf Touch blätterst du im Rad nach Klasse. Munition für deine Waffen nimmst du im Vorbeigehen auf. Du kannst das oben ausschalten. Zum Tauschen wähle zuerst die abzugebende Waffe und dann F.</p>
+  <p><strong>Fokus</strong> · Z, Steuerkreuz rechts ohne LT oder die antippbare Fokusleiste. Tippe für einen Weghinweis auf den Auftrag oben links. Drei Sekunden pro Ladung. Gegner, ihre Kugeln und Waffenmechanik laufen mit 40 %, Martin bewegt sich mit 85 %. Eigene Geschosse, Blick und Visier bleiben bei 100 %. Ein Seitenschritt kann im Fokus noch nach dem Schuss retten. Erneut drücken beendet die Zeitlupe. Ein Abschuss füllt ein Viertel, ein tödlicher direkter Kopfschuss die Hälfte einer Ladung. Im freien Übungsgefecht ist Fokus verfügbar. Am ruhigen Stand, auf Papier, in Zeitprüfungen, im Duell und in Eilsache bleibt die Uhr unverändert.</p>
+  <p><strong>Touch</strong> · Auf der Lauftaste kurz tippen zum Umschalten, 0,3 s halten für Feuerwahl oder Munition. Das Waffenrad bietet diese Befehle auch einzeln an. An Villatüren die Aktion halten zum leisen Öffnen. Im kompakten Profil steuerst du den Fokus über die Leiste. Standard blendet mehr Direktaktionen ein, Experte erlaubt individuelle Grösse, Deckkraft und Sichtbarkeit pro Ausrichtung. Links laufen, aussen sprinten. Rechts ziehen zum Blicken, auch auf der Feuertaste. ◎ schaltet das Visier um. ⇄ kurz antippen, um weiterzuschalten. Für das Waffenrad gedrückt halten, zur Waffe ziehen und loslassen oder danach ein Feld antippen. «Prüfen» zeigt die Waffe in deiner Hand. «Umbauen» öffnet die Materialausgabe. Unter «Touch-Tasten verschieben» kannst du für jedes Format eine eigene Umbau-Taste einblenden und platzieren. Pfeile oder Steuerkreuz wechseln Gruppe und Teil. U, Eingabe oder A übernimmt. Esc oder Controller-B verwirft. Am Controller prüft ein kurzer Druck nach oben die Waffe, ein langer öffnet den Umbau. LT + oben zeigt den Weg. Die Mitte schliesst das Rad. F benutzt Gegenstände. B aktiviert die Waffenfunktion. Stehen mehrere Dinge zur Auswahl, tippe auf den Zähler neben der Aktion oder drücke X. In «Laufbahn» findest du Aufträge, Zeitprüfungen und Neue Ausgabe+. Im Archiv wählst du die Munition für die nächste Partie. Unter «Üben» wählst du die ersten acht Waffen mit 1–8, die nächsten sieben mit Umschalt + 1–7. Umschalt + 5 zieht Fernsatz, Umschalt + 8 Leuchtfeuer, 9 Nietwerk, 0 Deckblatt und Umschalt + 9 Hitzesatz. Per Mausrad erreichst du alle 30 Einträge, auch Desert Eagle, Sechserdruck und Rotationsdruck. Auf Touch blätterst du im Rad nach Klasse. Munition für deine Waffen nimmst du im Vorbeigehen auf. Du kannst das oben ausschalten. Zum Tauschen wähle zuerst die abzugebende Waffe und dann F.</p>
  </div>
 </div>
 <div id="credits" hidden>

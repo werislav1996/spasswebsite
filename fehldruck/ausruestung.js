@@ -12,7 +12,7 @@ const werkzeuge=['double','bar','shield','flare','flamer','nail','rivet','gl','r
 const modelle=[...nurSeite,...mp,...lang,...fern,...werkzeuge,'pump','sechser','rotation']
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
 const canLaser=id=>paar.includes(id)||lang.includes(id)||['pump','rotation','nail'].includes(id)
-const muzzleMount=id=>['pistol','compact','carbine','sg550','akm','revolver','rotation','pump','rifle','m82','fern',...mp].includes(id)
+const muzzleMount=id=>['pistol','compact','carbine','sg550','akm','eagle','revolver','rotation','pump','rifle','m82','fern',...mp].includes(id)
 const muzzleFixed=variant=>['match','kurier','sturm'].includes(variant)
 export const canPair=id=>paar.includes(id)
 export function fitsSlot(id,index){
@@ -53,9 +53,9 @@ function optics(id){
 // Die erste Zahl ist die Seriengrösse. Varianten ändern die Mündung oder
 // den Verschluss, keine davon verändert den Magazinschacht.
 const magazin={
- pistol:{standard:12,long:17},compact:{standard:9,long:12},eagle:{standard:7,long:9},
- mp:{standard:30,long:40},mp5:{standard:30,long:40},uzi:{standard:32,long:40},
- carbine:{standard:20,long:30},sg550:{standard:20,long:30},akm:{standard:30,long:40},
+ pistol:{standard:12,long:17,drum:32},compact:{standard:9,long:12,drum:24},eagle:{standard:7,long:9,drum:15},
+ mp:{standard:30,long:40,drum:60},mp5:{standard:30,long:40,drum:50},uzi:{standard:32,long:40,drum:50},
+ carbine:{standard:20,long:30,drum:60},sg550:{standard:20,long:30,drum:60},akm:{standard:30,long:40,drum:75},
  rifle:{standard:5,long:8},m82:{standard:5,long:10},lmg:{standard:60,long:90},
  pump:{standard:5,long:7},lever:{standard:7,long:9},rotation:{standard:12,long:20,box:8},
  nail:{standard:15,long:22,light:10},rivet:{standard:4,long:6},fern:{standard:5,long:7},
@@ -71,8 +71,10 @@ export function capacity(g,variant=null){
 function grips(id){
  return paar.includes(id)||id==='taser'?['factory','rush','weight','rubber']:['factory','rush','weight']
 }
-function supports(id){
- if(mp.includes(id)||['sg550','carbine','akm','rotation'].includes(id))return ['none','vertical','angled']
+export const traeger=id=>['sg550','carbine','akm'].includes(id)
+export function supports(id){
+ if(traeger(id))return ['none','vertical','angled','schraeg','kurz','werfer','repetier','automatik']
+ if(mp.includes(id)||id==='rotation')return ['none','vertical','angled',...id==='uzi'?[]:['schraeg'],'kurz']
  if(id==='rifle')return ['none','brace','light','bipod']
  if(id==='m82')return ['none','pad','bipod']
  if(id==='fern')return ['none','brace','bipod']
@@ -192,6 +194,8 @@ export function groups(g,variant){
    lever:'Rohr',pump:'Rohr',lmg:'Gurtkasten'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(key==='drum')return o(key,(id==='carbine'?'Doppeltrommel':'Trommel')+' · '+n,
+    (g.akimbo?'Je Hand '+n+' Plätze. ':'')+'Grösster Vorrat. Langsamer im Anschlag und beim Wechsel.')
    const name=serie?'Standard':gross?(id==='rotation'?'Grosse Trommel':id==='flamer'?'Grosstank':'Lang'):key==='box'?'Kasten':'Leicht'
    const grund=serie?'Seriengewicht und normaler Wechsel.':gross?' Plätze mehr. Anschlag und Laden dauern länger.':' Plätze weniger. Schneller im Anschlag und beim Laden.'
    return o(key,name+' · '+n,serie?grund:Math.abs(n-magazin[id].standard)+grund)
@@ -201,7 +205,7 @@ export function groups(g,variant){
   if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
  }
  const schlag=id==='bar'
- beschlag('grip','Griff',grips(id),{
+ beschlag('grip','Hauptgriff',grips(id),{
   factory:['Standardgriff','Gewohntes Gewicht und Tempo.'],
   rush:[schlag||['gl','rocket'].includes(id)?'Leichtgriff':'Sportgriff',
     schlag?'Schnellere Erholung, weniger Wucht.':'Schneller im Anschlag. Unruhiger bei Schussfolgen.'],
@@ -209,9 +213,14 @@ export function groups(g,variant){
   rubber:['Gummiert','Fängt den Rückstoss ab. Etwas schwerer im Anschlag.']
  })
  const ruht='Bei Akimbo im Holster. Wirkt wieder an der Einzelwaffe.'
- beschlag('support','Stützhand',supports(id),{
+ beschlag('support',traeger(id)||mp.includes(id)||id==='rotation'?'Unterlauf':'Stützhand',supports(id),{
   none:['Ohne','Unveränderte Haltung.'],
   vertical:[id==='rivet'?'Schwerer Stützgriff':'Senkrecht',g.akimbo?ruht:id==='rivet'?'Ruhigerer Rücklauf, langsameres Anlegen.':'Ruhiger bei langen Folgen, langsamer im Anschlag.'],
+  schraeg:['Schräggriff',g.akimbo?ruht:'Schneller im Visier. Weniger Halt bei Dauerfeuer als mit dem senkrechten Griff.'],
+  kurz:['Kurzgriff',g.akimbo?ruht:'Schnell bereit nach dem Sprint. Leichte Dämpfung beim Hüftfeuer.'],
+  werfer:['Granatwerfer','Einzelschuss im Bogen. Spreng-, Blend-, Gas- oder Brandgranate.'],
+  repetier:['Repetierschrot','Drei Patronen einzeln laden. Eine enge Garbe pro Abzugsimpuls.'],
+  automatik:['Automatikschrot','Vier Patronen im Kasten. Abzug für mehrere Garben halten.'],
   angled:['Handstopp',g.akimbo?ruht:'Schnellere Rückkehr nach kurzen Folgen.'],
   bipod:['Zweibein','Ruhiger bei echter Auflage. Keine Wirkung in Bewegung.'],
   light:['Leichter Schaft','Schneller im Anschlag, mehr Rückstoss.'],

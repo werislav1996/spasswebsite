@@ -4,6 +4,7 @@ import {releasePair} from './dienst-hilfe.js'
 // Die Weltuhr begrenzt Tank, Strahl und Nachbrand gemeinsam. Die Grafik
 // liest nur die aktuelle Front. Kein Funke löst selbst einen Treffer aus.
 import {impact} from './environment.js'
+import {modul} from './munition.js'
 import {pulver} from './ladungsprofile.js'
 import {canPair} from './ausruestung.js'
 import {GUNS,VARIANTS,muzzle} from './weapons.js'
@@ -13,6 +14,7 @@ import {add,angle,clamp,clear,dist,eyes,face,len,sound,stand,vec,wall} from './s
 const copy=({x,y,z})=>({x,y,z})
 const flashRadius=8.4,gasRadius=3.15,fireRadius=1.03
 const limits={gas:4,fire:10}
+export const zonenRadius=z=>z.kind==='gas'?gasRadius:z.id==='werfer'?2.15:fireRadius
 export const flameSpeed=21
 export const flameAngle=wide=>wide?.305:.084
 const streams=wide=>wide?11:7
@@ -108,18 +110,23 @@ export function igniteTarget(s,e,a,src,emit,at){
   if(!old){w.flinchUntil=s.t+.35;releasePair(s,e)}
   unterbrechen(e);interrupt(s,e)
  }
- e.burn=erneuern(old,{anchor:e.impact?.missing[anchor]?'chest':anchor,since:old?.since??s.t,id:a.id,load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
+ e.burn=erneuern(old,{anchor:e.impact?.missing[anchor]?'chest':anchor,since:old?.since??s.t,id:a.id,...(a.carrier?{carrier:a.carrier}:{}),load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
   owner:'player',until:s.t+brenndauer(a),next:old?.next??s.t+.3,source:copy(src)})
 }
 export function fireZone(s,a,src,emit){
- const gas=a.load==='gas',kind=gas?'gas':'fire',radius=gas?gasRadius:fireRadius
+ const gas=a.load==='gas',kind=gas?'gas':'fire',radius=zonenRadius({kind,id:a.id})
  const zones=s.fireZones??=[]
- const old=zones.find(z=>z.kind===kind&&len(z,src)<radius*.73&&clear(s,z,src,.001))
- const until=s.t+(gas?5.1:1.55)
- const origin={owner:'player',id:a.id,load:a.load||'normal',variant:a.variant??null,
+ const old=zones.find(z=>z.kind===kind&&zonenRadius(z)===radius&&len(z,src)<radius*.73&&clear(s,z,src,.001))
+ const until=s.t+(gas?5.1:a.id==='werfer'?3:1.55)
+ const origin={owner:'player',id:a.id,...(a.carrier?{carrier:a.carrier}:{}),load:a.load||'normal',variant:a.variant??null,
   serial:a.serial??0,hand:a.hand||'R',until}
+ if(!gas&&a.id==='werfer'){
+  emit({type:'brandfront',pos:copy(src),radius,serial:origin.serial})
+  sound(emit,'brandfront',src)
+ }
  if(old){
   if(gas)Object.assign(old,origin)
+  else if(a.id==='werfer')Object.assign(old,origin,copy(src))
   else{
    const neu=erneuern(old,{...origin,...copy(old),kind,next:old.next})
    if(neu!==old)zones[zones.indexOf(old)]=neu
@@ -166,7 +173,7 @@ function flee(s,e,src,until){
   if(!candidate)continue
   const d=dist(candidate,src)
   if(d<=dist(e,src)&&src.kind)continue
-  if(s.fireZones?.some(z=>z!==src&&z.until>s.t&&exposed(s,z,candidate,z.kind==='gas'?gasRadius:fireRadius)))continue
+  if(s.fireZones?.some(z=>z!==src&&z.until>s.t&&exposed(s,z,candidate,zonenRadius(z))))continue
   const score=Math.min(d,gas?4:2.45)+(!clear(s,src,body(candidate),.001)?5:0)+Math.cos(j*Math.PI/6)*.38
   if(score>best){best=score;goal=candidate}
  }
@@ -226,7 +233,7 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   z.next=s.t+.1
   const gas=z.kind==='gas'
   for(const e of [s.p,...s.enemies]){
-   if(e!==s.p&&!active(s,e)||!exposed(s,z,e,gas?gasRadius:fireRadius))continue
+   if(e!==s.p&&!active(s,e)||!exposed(s,z,e,zonenRadius(z)))continue
    if(gas){
     e.gasUntil=s.t+.49
     if(e!==s.p)interrupt(s,e)
@@ -242,7 +249,7 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   if(!b)continue
   if(active(s,e)&&b.next<=s.t+1e-7&&b.next<=b.until+1e-7){
    b.next+=.3
-   injure(s,e,brandstärke(b),e.impact&&b.anchor?koerper(e,s.t)[b.anchor]:body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand})
+   injure(s,e,brandstärke(b),e.impact&&b.anchor?koerper(e,s.t)[b.anchor]:body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand,carrier:b.carrier})
   }
   if(e.hp>0&&b.until<=s.t+1e-7&&b.tail?.until>s.t)e.burn={...b.tail,next:b.next}
   else if(e.hp<=0||b.until<=s.t+1e-7)delete e.burn
@@ -257,7 +264,7 @@ export function validEffects(s,inMap,validLoad){
  const owned=q=>q&&q.owner==='player'&&Number.isSafeInteger(q.serial)&&q.serial>=0
  const flash=s.muzzleFlash
  if(flash!==undefined&&(!point(flash)||!between(flash.until,0,s.t+.11)||!between(flash.radius,0,22)))return false
- const source=q=>owned(q)&&(q.variant==null||typeof q.variant==='string'&&VARIANTS[q.variant]?.id===q.id)&&['R','L'].includes(q.hand)&&
+ const source=q=>owned(q)&&(modul(q.id)?['sg550','carbine','akm'].includes(q.carrier):q.carrier===undefined)&&(q.variant==null||typeof q.variant==='string'&&VARIANTS[q.variant]?.id===q.id)&&['R','L'].includes(q.hand)&&
   (q.hand==='R'||canPair(q.id))&&validLoad(q.id,q.variant,q.load)
  const fiery=q=>q.load==='fire'||q.load==='dragon'||q.id==='flamer'&&q.load==='normal'
  const validTail=(b,zone)=>{
@@ -290,7 +297,7 @@ export function validEffects(s,inMap,validLoad){
   const count={fire:0,gas:0}
   for(const z of s.fireZones){
    if(!point(z)||!source(z)||!validTail(z,true)||!Object.hasOwn(limits,z.kind)||++count[z.kind]>limits[z.kind]||
-      (z.kind==='gas'?z.load!=='gas':!fiery(z))||!between(z.until,0,s.t+(z.kind==='gas'?5.101:1.551))||
+      (z.kind==='gas'?z.load!=='gas':!fiery(z))||!between(z.until,0,s.t+(z.kind==='gas'?5.101:z.id==='werfer'?3.001:1.551))||
       !between(z.next,0,s.t+.101))return false
   }
  }
@@ -301,7 +308,7 @@ export function validEffects(s,inMap,validLoad){
      e.hazardGoal!=null&&(!point(e.hazardGoal)||!between(e.hazardUntil,0,s.t+3.2)))return false
   if(e.wellen!==undefined&&(!Array.isArray(e.wellen)||e.wellen.length>58||!e.wellen.every(q=>
    Array.isArray(q)&&q.length===3&&between(q[0],0,s.t+.001)&&Number.isInteger(q[1])&&q[1]>0&&q[1]<=q[2]&&
-   [5,7,16,19,22,32,52,68,73].includes(q[2]))))return false
+   [5,7,16,19,21,22,32,52,68,73].includes(q[2]))))return false
   for(const [k,d] of [['kopfBis',.32],['druckBis',.18],['entwaffnetBis',1.5]])
    if(e[k]!==undefined&&!between(e[k],0,s.t+d+.001))return false
   if(e.helmAb!=null&&!between(e.helmAb,0,s.t+.001)||e.kopfArt!=null&&!['brand','schwer','explosiv'].includes(e.kopfArt))return false

@@ -25,7 +25,7 @@ function start(op){
   return s
  }
  const s=newGame(false,op)
- s.waffenstand=2
+ s.waffenstand=2;delete s.w.underStock
  delete s.items.quad;delete s.items.gatling
  const altIds={fern:'baton',flamer:'air',mp5:'paint'}
  for(const [key,g] of Object.entries(s.items))if((!op||key==='bonus5')&&altIds[g?.id]){
@@ -42,7 +42,7 @@ function upgrade(s){
  const raw=JSON.stringify(s)
  if(laden)assert(laden(raw,s.op),'Original abgewiesen: '+s.op)
  const v=restore(raw,s.op)
- assert.equal(v?.waffenstand,5,s.op+' erneut lesen')
+ assert.equal(v?.waffenstand,6,s.op+' erneut lesen')
  assert.equal(v.armory,s.armory)
  assert.equal(v.w.slot,s.w.slot)
  assert.deepEqual(v.stats,s.stats)

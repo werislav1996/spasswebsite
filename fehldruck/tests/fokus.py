@@ -148,7 +148,7 @@ def drive(browser, url, mobile, shots):
                 # Erst prüfen, wenn Kamera und Touch-Editor die neue Fenstergrösse benutzt haben.
                 r.wait(f"innerWidth==={w} && innerHeight==={h}")
                 r.frames(2)
-                r.visible('#timeKey')
+                r.visible('#reserve')
                 blocked = p.evaluate("""()=>[...document.querySelectorAll('#touch>button:not([hidden])')].flatMap(b=>{
                   const q=b.getBoundingClientRect(),hit=document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)?.closest('button')
                   return hit===b?[]:[[b.dataset.key,q.x,q.y,hit?.dataset.key||hit?.id]]
@@ -159,7 +159,7 @@ def drive(browser, url, mobile, shots):
             r.wait("document.querySelector('#hint').textContent.includes('Säulen')")
             start = read()
             stick, look = (55, 590), (224, 356)
-            fire, key = r.center('[data-key=fire]'), r.center('#timeKey')
+            fire, key = r.center('[data-key=fire]'), r.center('#reserve')
             for points in [(stick,), (stick, look), (stick, look, fire), (stick, look, fire, key)]:
                 r.fingers('Start', *points)
             r.fingers('Move', (55, 551), (258, 350), fire, key)

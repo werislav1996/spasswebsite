@@ -1,0 +1,102 @@
+// Neun Wechselsysteme. Die Breite der beiden Körper der Spalte 5 ändert
+// weder den Zubringer noch die Anzeige des gemeinsamen Restbestands.
+import {K,PI,brass,coal,iron,nickel,steel,group,bevel,box,oval,barrel,ring,legend} from './arms-mesh.js';
+import {behalten,menge} from './arms-ladung.js';
+
+const beidseits=[-1,1];
+// Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
+const form={
+ pistol:[-53,39,46,0x474e54,0xdf6754],compact:[-45,33,39,0x303a42,0x66cec1],
+ eagle:[-59,45,58,0x555863,0xd49a47],mp:[-106,62,56,0x39434b,0x54ccb7],
+ mp5:[-103,57,57,0x373941,0xb55448],uzi:[-154,46,47,0x464952,0xd4b95c],
+ carbine:[-91,49,75,0x373b41,0xdf7458],sg550:[-119,69,77,0x464f4a,0x85cfd0],
+ akm:[-121,75,81,0x575550,0xcb9c64]
+};
+export function trommel(g,a,n){
+ const {id,side}=a,[y,r,d,c,akzent]=form[id];
+ const paar=id==='carbine',anschluss=['pistol','compact','eagle'].includes(id)?94:7;
+ const hals=anschluss>10?25:32,tiefe=d*.73;
+ const h=anschluss-y-(paar?0:.6*r);
+ bevel(g,iron,0,anschluss-h/2,0,hals,h,tiefe,4);
+ for(const s of beidseits){
+  box(g,coal,s*hals*.5,anschluss-h*.55,0,3,h*.77,tiefe*.55);
+  box(g,steel,s*hals*.5,anschluss-6,1,3,11,tiefe*.88);
+ }
+ const mund=group(g,0,anschluss+2,0);mund.name='Zubringerpatrone';
+ barrel(mund,brass,0,2,5.4,tiefe-6);barrel(mund,nickel,0,tiefe/2-1,6,2);
+ oval(mund,akzent,0,0,-tiefe/2+3,5,5,9);
+ const panel=group(g);panel.name='Sichtpatronen';panel.userData.felder=10;
+ const links=paar?-51:0;
+ for(const x of paar?[links,-links]:[0]){
+  const f=group(g,x,y,0);f.name=paar?'Doppeltrommel · '+(x<0?'links':'rechts'):'Trommel · '+id;
+  const deckel=d*.5;
+  barrel(f,c,0,0,r,d);
+  for(const s of beidseits){
+   const z=s*deckel;
+   barrel(f,coal,0,z,r+1.8,6);
+   barrel(f,c,0,z+s*3,r-4,3);
+   ring(f,id==='akm'?iron:steel,0,0,z+s*5,r-8,1.5);
+   barrel(f,coal,0,z+s*5,r*.37,4);
+   barrel(f,iron,0,z+s*8,r*.27,3);
+  }
+  if(id==='eagle'){
+   bevel(f,iron,0,0,0,2*r+6,2*r-2,d-6,16);
+   for(const s of beidseits)box(f,coal,s*(r+3),0,0,4,42,d-10);
+  }
+  const rippen=id==='mp5'?21:id==='akm'?12:id==='compact'?5:8;
+  for(let j=0;j<rippen;j++){
+   const winkel=PI*2*j/rippen,dx=Math.sin(winkel),dy=Math.cos(winkel);
+   if(id==='mp5'||id==='akm'){
+    for(const s of beidseits)box(f,id==='akm'?steel:iron,dx*r*.61,dy*r*.61,(deckel+5)*s,
+      id==='mp5'?3:6,r*.4,4,0,0,-winkel);
+   }
+   if(id!=='eagle')box(f,j===0?akzent:coal,r*dx,r*dy,0,6,4,d-6,0,0,-winkel);
+  }
+  if(paar&&x===links)box(g,iron,0,y+17,0,50,31,d-13);
+  for(const s of beidseits){
+   const wy=id==='mp'||id==='sg550'?r*.85:r*.63;
+   box(f,K,s*(r+1),0,0,5,wy,d*.42);
+   box(f,akzent,s*(r+3),wy*.5,0,2,5,d*.48);
+  }
+  // Beide Hälften der Doppeltrommel teilen eine Kapazitätsprägung.
+  if(x===links){
+   const seite=-side,abstand=(r+4)*seite;
+   box(f,coal,abstand,r*.54,0,3,14,d*.80);
+   legend(f,(paar?'D':'T')+' • '+n,abstand+seite*1.8,r*.54,0,d*.77,11,seite*PI*.5,0,'#ffdb8b');
+   legend(f,String(n),r*.27,-1,deckel+10,r*.86,r*.36,0,0,'#ffe9b6');
+  }
+  // Bei der Doppeltrommel gibt es eine Anzeige am gemeinsamen Zubringer.
+  if(x!==links)continue;
+  const rad=r*.66;
+  for(let j=0;j<panel.userData.felder;j++){
+   const t=(j/9-.5)*PI*1.18,xx=x+Math.sin(t)*rad,yy=y+Math.cos(t)*rad;
+   const breite=r*.070;
+   barrel(g,K,yy,deckel+7,breite*1.48,4,xx);
+   barrel(panel,brass,yy,deckel+9.2,breite,2.5,xx);
+   barrel(panel,nickel,yy,deckel+11,breite*.46,1,xx);
+   const xRand=x-side*(r+4.3),span=id==='mp'||id==='sg550'?r*.85:r*.63;
+   box(panel,akzent,xRand,y+(.45-j*.1)*span,0,2.4,span*.063,d*.34);
+   if(j===0)panel.userData.indices=panel.userData.build.i.length;
+  }
+ }
+ g.userData.plakette=[paar?0:-side*(r+4),paar?y-12:y-.5*r,paar?d/2+2:0,paar?0:-side*PI/2];
+ return [(links-r-7)*side,y-7,9];
+}
+const clamp=t=>Math.min(1,Math.max(0,t));
+const ramp=(t,a,b)=>{const k=clamp((t-a)/(b-a));return k*k*(3-2*k)};
+export function trommelWechsel(a,g,r,u,loadedRounds){
+ const {mag,spare,side}=a,[x,y,z]=a.magHome,left=side<0;
+ const alt=left?r.initialLeft:r.initial,ab=ramp(u,.181,.387),an=1-ramp(u,.409,.69);
+ // Zuerst gerade aus dem Schacht. Der Bogen zum Gurt verläuft hinten
+ // am Modul vorbei. Während der Übergabe ist immer nur eine Trommel in der Hand.
+ function bahn(p,q,weg){
+  const b=ramp(q,.22,1),bogen=Math.sin(b*PI);
+  p.position.set(x-side*(96*b+35*bogen),y-103*q-384*b,z+88*b+18*bogen);
+  p.rotation.set(.093*q+.26*b,side*(weg?-.72:.63)*bogen,-.39*side*b);
+ }
+ mag.visible=u<.39||u>=.69;
+ spare.visible=u>=.405&&u<.69;
+ bahn(mag,u<.69?ab:0,true);bahn(spare,an,false);
+ loadedRounds(a.feeder,u<.69?alt:left?g.left:g.mag,g);
+ if(spare.visible)loadedRounds(a.spareFeeder,(r.fast?0:behalten(r,left))+menge(g),g);
+}

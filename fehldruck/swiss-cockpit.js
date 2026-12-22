@@ -144,7 +144,7 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  ctx.textAlign='center';ctx.textBaseline='middle'
  const anzeige=str?Math.round(v.speed*3.6)+' KM/H':v.kind==='ac'?Math.round(v.optik.y)+' M':Math.round(v.y)+' M'
  const r=v.kind==='ac'||v.kind==='heli'?v.secondary?'SPRENG':'SERIE':v.secondary?'MG':'KANONE'
- const seite=schuss?(v.hot?'KÜHLUNG':r)+(v.zoom?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'B · RÜCKBLICK':v.state==='halt'?'STAND':'FAHRT'
+ const seite=schuss?(v.hot?'KÜHLUNG':r)+(v.zoom?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'VORWÄRTS':v.state==='halt'?'STAND':'FAHRT'
  const label=beschriftung[v.kind]+'    '+anzeige+'     '+seite
  ctx.font='700 '+basis+'px "Arial Narrow", sans-serif'
  const breite=Math.min(w*.66,ctx.measureText(label).width+29)

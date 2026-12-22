@@ -213,7 +213,7 @@ def check(browser, origin, mobile, shots):
             assert p.locator('[data-ruf="trace"]').get_attribute("aria-pressed") == "true"
             tap(0)
             wait("v.mode==='play'&&v.crew.scoutUntil>v.t")
-            p.keyboard.press("t")
+            p.keyboard.press("l")
             radio()
             p.keyboard.press("Digit3")
             wait("v.mode==='play'&&v.crew.blindUntil>v.t")

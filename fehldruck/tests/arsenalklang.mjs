@@ -7,9 +7,10 @@ installArsenal({createBuffer(channels,length,rate){
  const data=new Float32Array(length)
  return {getChannelData:()=>data}
 }},clips)
-const ids=['quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
-const quiet=['mp5','uzi','sg550','akm','mp','compact','carbine','revolver','pump','rotation','rifle','fern','m82']
-assert.equal(clips.size,ids.length*5+quiet.length*4+5)
+const ids=['werfer','repetier','automatik','quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
+const quiet=['eagle','mp5','uzi','sg550','akm','mp','compact','carbine','revolver','pump','rotation','rifle','fern','m82']
+assert.equal(clips.size,ids.length*5+quiet.length*4+6)
+assert(clips.has('korn'))
 assert(clips.has('drumIndex'))
 const signatures=new Set()
 for(const [name,buffer] of clips){

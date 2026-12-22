@@ -4,6 +4,9 @@ import {baueHof} from './world-training.js'
 import {FREI} from './kran.js'
 import {blickfeld} from './blick.js'
 import {resetFocus,discardInput,playerBlend} from './fokus.js'
+import {unterwahl} from './unterwahl.js'
+import {radUmbau} from './aktionen.js'
+import {eingabeart} from './eingabeart.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
@@ -221,7 +224,8 @@ async function boot(){
  const montage=materialausgabe(()=>s,controls,emit,(offen,blur)=>{
   lag=0;last=performance.now();previous=null;pad.freeze();audio.pause(offen||!!blur)
  })
- const pad=leitstand(()=>s,pause,resume,dialog,emit,options,montage)
+ const wahl=unterwahl(()=>s,pause,resume,dialog)
+ const pad=leitstand(()=>s,pause,resume,dialog,emit,options,montage,wahl)
  // WebKit kann bei raschem Neuladen noch die Grafikspeicher alter Tabs halten.
  // Beim Zurückblättern aus dem Seitencache muss der Kontext intakt bleiben.
  let exiting=false,loading=true,losses=0,resuming=null,restored=null
@@ -285,7 +289,7 @@ async function boot(){
  }
  on('skip',skip)
  addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat||$('issueReader').open||$('bench')?.open)return
+  if(e.defaultPrevented||e.repeat||wahl.aktiv()||$('issueReader').open||$('bench')?.open)return
   if(['ending','finale'].includes(s.mode)&&['Space','Escape','KeyF'].includes(e.code)){
    e.preventDefault();skip();return
   }
@@ -336,10 +340,15 @@ async function boot(){
   if(e.type==='sitzwechsel'){controls.flush();pad.freeze();previous=null;strip.reset();return}
   if(s.sw&&['cutting','discovery','extraSave','save','storySave','collect'].includes(e.type))return
   if(s.sw&&e.type==='hint'&&controls.mobile()){
-   const text=e.text.replace('W / S · Gas und Bremse     A / D · Lenken','Stick · Gas, Bremse, Lenken')
+   const text=e.text.replace('W / S · Gas und Bremse     A / D · Lenken','Stick · Gas, Bremse, Lenken ·')
     .replace('W / S · Fahren     A / D · Wenden','Stick · Fahren und Wenden')
+    .replace('B · Rückblick','Rückblick').replace('B · Kaliber','Kaliber wechseln').replace('B · Kanone / MG','Kanone / MG').replace('B wechselt die Ladung','Ladung wechseln')
     .replace('F zum Aussteigen','Aktion zum Aussteigen').replace('F zum Aufstehen','Aktion zum Aufstehen')
    e={...e,text}
+  }else if(s.sw&&e.type==='hint'&&eingabeart==='pad'){
+   e={...e,text:e.text.replace('W / S · Gas und Bremse     A / D · Lenken','Stick · Gas, Bremse, Lenken ·')
+    .replace('W / S · Fahren     A / D · Wenden','Stick · Fahren und Wenden')
+    .replace(/\bB\b/g,'RB').replace(/\bF\b/g,'A')}
   }
   const reward=!s.sw&&recordEvent(s,e)
   if(reward)hud.event(s,{type:'hint',text:reward,duration:3.5})
@@ -369,7 +378,10 @@ async function boot(){
    const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
-  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt,null,e.load,e.hand,e.silencer,e.tube);if(e.last)audio.play('last')}
+  else if(e.type==='shot'){
+   if(e.lauf!==1||e.serialPair==null)audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube)
+   if(e.last)audio.play('last')
+  }
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='motif')audio.motif(e.name)
   else if(e.type==='mechanic')audio.mechanic(e)
@@ -456,6 +468,15 @@ async function boot(){
   s.mode='trial';controls.flush();unlock();audio.pause(true);strip.reset()
   $('game').hidden=true;logbook.result(s)
  }
+ function aktionsmenü(input){
+  if(s.sw?.seat||s.mode!=='play'||input.inputLocked)return false
+  if(input.wahl&&wahl.open())return true
+  if((input.umbau||input.load||input.underLoad)&&montage.open(input.underLoad?'underLoad':input.load?'load':undefined)){
+   render(0);return true
+  }
+  if(input.laser||input.silencer)radUmbau(s,input.laser?'laser':'silencer',emit)
+  return false
+ }
  function animate(now){
   requestAnimationFrame(animate)
   const elapsedMs=now-last;last=now
@@ -478,7 +499,7 @@ async function boot(){
   while(lag>=dt-1e-8){
    const before=eyes(s.p),time=s.t,mode=s.mode
    const input=pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt)
-   if(!s.sw?.seat&&input.umbau&&mode==='play'&&!input.inputLocked&&montage.open()){render(0);return}
+   if(aktionsmenü(input))return
    playtest?.sample(s);if(!s.sw)countTime(s)
    step(s,input,dt,emit);controls.applied(s,input);lag-=dt
    if(mode==='play'||s.t!==time)previous=before

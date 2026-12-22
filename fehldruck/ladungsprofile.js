@@ -11,6 +11,7 @@ gruppe('revolver eagle',19,1.15,.29,15,.33,2,5,[12,8],[4,3])
 gruppe('carbine sg550 akm',22,1.35,.34,18,.40,2,5,[36,24],[12,8])
 gruppe('lever',22,1.35,.34,18,.40,2,5,[16,12],[5,4])
 gruppe('pump double rotation',32,1.55,.46,20,.52,3,4,[12,8],[4,3])
+gruppe('repetier automatik',21,.42,.32,17,.15,2,3,[2,2],[1,1])
 gruppe('lmg',16,1.12,.28,15,.31,2,5,[60,42],[20,14])
 gruppe('gatling',7,.80,.14,9,.21,1,4,[120,80],[40,26])
 gruppe('rifle fern',52,1.85,.61,24,.66,3,6,[10,6],[3,2])
@@ -24,8 +25,10 @@ export function sprengprofil(a){
  if(a.load==='explosive'){
   if(a.id==='bow')return {fläche:61,radius:2.5,impuls:.55,laut:29,ball:.75}
   if(a.legacy4)return {fläche:73,radius:2.13,impuls:.76,laut:29,ball:.85}
+  if(!a.altkorn&&['pump','double','rotation','repetier','automatik'].includes(a.id))return {...klasse[a.id],radius:.42,ball:.15}
   return klasse[a.id]
  }
+ if(a.id==='werfer')return {fläche:a.damage,radius:3.75,impuls:.69,laut:34,ball:1.11}
  if(a.id==='quad')return {fläche:88,radius:3.2,impuls:.72,laut:32,ball:1.15}
  if(a.id==='rocket')return {fläche:190,radius:5.8,impuls:1,laut:38,ball:1.9}
  return {fläche:a.damage,radius:4.7,impuls:.84,laut:38,ball:1.32}

@@ -1,3 +1,4 @@
+import {zielId} from './eingabeart.js'
 import {koerper} from './impact-pose.js'
 import {wachwechsel,nachbesetzen} from './training.js'
 import {gefecht,wachbetrieb,trainingsplatz} from './trainingsart.js'
@@ -27,6 +28,7 @@ import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,groun
 import {redaktionBetreten,amFalzwerk} from './werksausbau.js'
 import {schutzplan} from './dienstplan.js'
 import {enemies,active,notice,ai,injure,hurt,push,shot,fly,beginFlight,toss,pullToCover} from './combat.js'
+import {ausgabe as unterAusgabe} from './unterlauf.js'
 import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,zielSchritt,resetTrigger,capacity,maxReserve,nachtrag,GUNS,weaponSpec} from './weapons.js'
 export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
 export const labels={
@@ -48,7 +50,7 @@ export function newGame(practice=false,op=null,plan=2,carry=[]){
  const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,waffenstand:5,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,waffenstand:6,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice:!!practice}
  if(swissID(op))return vorbereiten(s,op,carry)
@@ -70,6 +72,7 @@ export function newGame(practice=false,op=null,plan=2,carry=[]){
  if(op==='zug')s.wagenplan=1
  schutzplan(s,plan)
  if(practice){
+  w.underStock=unterAusgabe(true);w.rack={}
   s.training='range'
   Object.assign(s.p,{x:18,z:64,yaw:0});s.flags.shot=true;s.flags.call=true;s.vanAt=-4;w.grenades=2
   if(practice==='combat')return wachwechsel(s,enemies)
@@ -645,6 +648,8 @@ function tick(s,i,dt,emit){
  if(!s.sw)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
+ // Beim Halten oder in Zeitlupe darf die erste Aktion nicht zum neuen Ziel wandern.
+ if(i.touchZiel&&i.touchZiel!==zielId(s,focus(s)))i.use=i.hold=false
  if(s.sw){
   const m=karte(s.op)
   tueren(s,dt,emit);verkehr(s,dt)
@@ -676,7 +681,10 @@ function tick(s,i,dt,emit){
    const target=focus(s)
    if(t<=q.until&&q.key===target?.key&&q.extra===target.extra)i={...i,use:true}
   }
-  if(i.use&&!p.motion)use(s,focus(s),emit)
+  if(i.use&&!p.motion){
+   const q=focus(s)
+   if(!i.touchZiel||i.touchZiel===zielId(s,q))use(s,q,emit)
+  }
   else if(i.slot!==undefined){
    if(s.practice&&typeof i.slot==='number'){
     const id=uebung[i.slot]

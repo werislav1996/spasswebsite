@@ -167,8 +167,8 @@ export function recordEvent(s,e){
  if(s.practice||s.duel)return
  // Die frühere Doppel-Korrex hat eine eigene, bereits verbuchte Laufbahn.
  // Kein Treffer wird zusätzlich unter dem Grundmodell gezählt.
- const id=e.id==='pistol'&&e.akimbo?'dual':e.id
- const treffer=e.type==='signalHit'||e.type==='blood'&&(!e.ko||id==='taser')
+ const id=e.id==='pistol'&&e.akimbo?'dual':e.carrier??e.id
+ const treffer=e.type==='signalHit'||e.type==='blood'&&!e.folge&&(!e.ko||id==='taser')
  const t=book.totals,g=book.guns[id]
  if(e.type==='salvage')t.salvage+=e.amount
  else if(e.type==='dead')t.deaths++

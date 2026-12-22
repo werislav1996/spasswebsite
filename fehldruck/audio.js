@@ -30,10 +30,14 @@ const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
 const impacts=new Set(['gunDrop','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={quad:.74,gatling:.58,sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
+const softShots={werfer:.79,repetier:.94,automatik:.83,quad:.74,gatling:.58,sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
 const alternate={flare:'flareAlt',rivet:'rivetAlt',shield:'shieldAlt',double:'both',nail:'pressure',bar:'heave'}
 const frameRates={boltLift:1.19,boltBack:.86,boltForward:.92,boltClose:1.28,valve:.87,index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
-const frameBass={quad:.76,gatling:.83,fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const unterlaufTon={
+ underSwitch:['switch',1.23,.4],underOpen:['open',.82,.56],underInsert:['shellIn',.93,.54],
+ underClose:['lock',.92,.61],underPump:['pumpBack',1.26,.6],underMag:['insert',.88,.57]
+}
+const frameBass={werfer:.89,repetier:.98,automatik:1.05,quad:.76,gatling:.83,fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
@@ -289,7 +293,7 @@ export function createAudio() {
     const key=courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft'
-    const heavy=base==='m82'||base==='rotation',long=base==='fern'||base==='rifle'||base==='pump'
+    const heavy=base==='m82'||base==='rotation'||base==='eagle',long=base==='fern'||base==='rifle'||base==='pump'
     const roomSend=damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1)
     const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
@@ -379,6 +383,11 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='korn'){
+      const rate=detail?.mat==='metal'?1.37:detail?.mat==='wood'?.88:1.04
+      return !!locationSound('korn',pos,.37,14,rate+.07*(detail?.folge||0),4,.017*(detail?.folge||0))
+    }
+    if(name==='brandfront')return !!locationSound('burnOff',pos,.82,19,.73,7)
     if(name==='quadLock')return !!sound('quadLock','ui',.46,7)
     if(name==='explode'&&detail?.klasse<=2){
       const klein=detail.klasse===1
@@ -607,6 +616,13 @@ export function createAudio() {
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
     const {action,hand,variant,empty,id}=event
     const pan=hand==='L'?-.31:.31
+    if(Object.hasOwn(unterlaufTon,action)){
+      const [clip,rate,gain]=unterlaufTon[action]
+      const schlag=sound(clip,'foley',gain,6,0,rate*frameRate(id),-.19)
+      if(action==='underPump')sound('pumpForward','foley',.48,5,ctx.currentTime+.21,1.24,-.19)
+      if(clips.has('frame_'+id))sound('frame_'+id,'foley',.31,4,ctx.currentTime+.009,rate,-.11)
+      return !!schlag
+    }
     const key=action==='index'?'drumIndex':action==='eject'?'shell':action==='shell'?'shellIn':action==='belt'?'feedBelt':action
     // Beim Feuern läuft genau ein Kettenglied bzw. ein kurzer Luftstoss.
     // Der ganze Aufnahmeweg gehört allein zum Laden und Inspizieren.

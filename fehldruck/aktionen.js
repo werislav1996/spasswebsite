@@ -1,0 +1,114 @@
+// Ein Plan für Tasten, Controller, Rad und die Beschriftung der Handgriffe.
+// Nur von realen Eingaben ausführen. Die Anzeige selbst schreibt keinen Spielzustand.
+import {config,fireModes,groups} from './ausruestung.js'
+import {current,variantFor,commitConfig} from './weapons.js'
+import {loadTypes} from './munition.js'
+import {unterWechsel} from './unterlauf.js'
+import {eigeneFahrt} from './swiss-fuhrpark.js'
+import {sperre} from './montage.js'
+
+export const haltMs=300
+export const modus={single:'Einzel',burst:'Salve',auto:'Auto',both:'Beide'}
+const eintrag=(key,icon,text,locked=false)=>({key,icon,text,locked:!!locked})
+const bord={
+ car:[['mirror','Rückblick'],['front','Vorne']],tank:[['auto','MG'],['cannon','Kanone']],
+ ac:[['cannon','Spreng'],['burst','Serie']],heli:[['grenade','Spreng'],['auto','Serie']]
+}
+export function waffenAktion(s){
+ const {w,t}=s,g=current(w),id=g.id,v=eigeneFahrt(s)
+ if(v){
+  const q=bord[v.kind]?.[+(v.kind==='car'?v.look:v.secondary)]
+  return q?eintrag('alt',...q,!['fahrt','halt'].includes(v.state)):null
+ }
+ if(s.held||s.transit)return null
+ const wait=!!(s.pose||w.mode||w.install||w.reload||w.outgoing||w.switchUnder||w.swing||w.contact||t<w.ready)
+ const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
+ if(g.under?.active)return eintrag('wahl','ammo','Munition',wait)
+ if(id==='quad')return alt('lock',g.seek?'Frei':'Erfassen')
+ if(id==='gatling')return alt('rotor',g.motor?'Stopp':'Vorlauf',g.hot||!g.mag)
+ if(id==='pump')return alt('shove','Stossen')
+ if(id==='revolver')return g.alt?null:alt('cock','Spannen',!(g.mag||g.left))
+ const modes=fireModes(id)
+ if(modes.length>1){
+  const m=modes[(modes.indexOf(g.fireMode)+1)%modes.length]
+  return id==='double'?alt(m==='single'?'one':'both',m==='single'?'Ein Lauf':'Beide'):
+   alt(m,m==='burst'&&id==='compact'?'Doppel':modus[m])
+ }
+ if(id==='pistol')return variantFor(w,g)==='match'?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
+ if(g.optic==='scope')return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
+ const options={
+  lever:['lever','Schnell','Gezielt'],bar:['bar','Wucht','Querhieb'],shield:['shield','Heben','Senken'],
+  nail:['nail','Druck','Leise'],rivet:['rivet','Doppel','Einzel'],flare:['flash','Leuchten','Blenden'],
+  flamer:['flame','Fächer','Strahl']
+ }[id]
+ return options?alt(options[0],options[g.alt?2:1]):null
+}
+export function laufAktion(s){
+ const g=current(s.w)
+ if(!g.under||s.sw?.seat||s.held||s.transit)return null
+ const werfer=g.support==='werfer',an=g.under.active
+ return eintrag('under',an?'upper':werfer?'lower':'scatter',an?'Gewehr':werfer?'Werfer':'Schrot',s.pose||!unterWechsel(s.w,s.t))
+}
+const objekt={
+ call:['signal','Rufen'],entrance:['door','Öffnen'],newspaper:['paper','Nehmen'],chair:['hand','Greifen'],
+ roll:['hand','Lösen'],hook:['hook','Einhängen'],ladder:['ladder','Klettern'],power:['plug','Abschalten'],
+ lock:['key','Öffnen'],table:['paper','Prüfen'],plate:['paper','Nehmen'],ted:['signal','Schicken'],
+ conveyor:['swap','Verschieben'],stop:['brake','Anhalten'],swap:['swap','Wechseln'],bundle:['hook','Lösen'],
+ press:['shove','Stossen'],start:['power','Starten'],grip:['melee','Greifen'],bolt:['pickup','Bergen'],
+ crane:['hook','Bedienen'],lift:['lift','Fahren'],tram:['enter','Einsteigen']
+}
+export function objektAktion(s,q){
+ const use=(icon,text)=>eintrag('use',icon,text,!!s.w.install)
+ if(s.pose?.id==='plate')return use('cancel','Abbrechen')
+ if(s.held&&!q)return use('hand','Ablegen')
+ if(!q)return null
+ const {key,text=''}=q
+ if(key==='tuer'){
+  const offen=s.sw.doors[q.extra].ziel===1,leise=s.sw.n===4
+  if(offen)return use('shut','Schliessen')
+  if(leise&&q.pos.storm&&(s.sw.griff?.sprint??s.p.sprinting))return use('breach','Stürmen')
+  if(leise&&s.sw.griff)return use('quiet','Leise öffnen')
+  return {...use('door','Öffnen'),leise}
+ }
+ if(key==='fahrt'){
+  if(q.aktion==='aus')return use('exit',q.id==='ac'?'Verlassen':'Aussteigen')
+  if(q.aktion==='ruf')return use('lift','Rufen')
+  if(q.id==='ac')return use('thermal','Wärmebild')
+  return q.id==='lift'||q.id==='gondel'?use('lift','Fahren'):use('enter','Einsteigen')
+ }
+ if(key==='sendung')return s.sw.n===2?use('enter','Übernehmen'):use('plug','Anschliessen')
+ if(key==='loot'||s.items?.[key])return use('pickup',/tausch|abgeben|ersetzen/i.test(text)?'Tauschen':'Nehmen')
+ if(objekt[key])return use(...objekt[key])
+ if(/^med/.test(key))return use('med','Heilen')
+ if(/^ammo/.test(key)||key==='grenades')return use('ammo','Nehmen')
+ if(/^extinguisher/.test(key))return use('flash','Löschen')
+ if(/öffnen/i.test(text))return use('door','Öffnen')
+ if(/anschliessen/i.test(text))return use('plug','Anschliessen')
+ if(/(nehmen|greifen|bergen|einstecken)/i.test(text))return use('hand','Nehmen')
+ if(/(lesen|ansehen|prüfen|abgleichen|abhören)/i.test(text))return use('paper','Prüfen')
+ const verb=text.split(' · ')[0].trim().split(' ').at(-1)
+ return use('hand',/^[a-zäöü]{2,10}en$/.test(verb)?verb[0].toUpperCase()+verb.slice(1):'Benutzen')
+}
+export function radAktionen(s){
+ const w=s.w,g=current(w),v=variantFor(w,g),rows=groups(g,v)
+ const options=k=>rows.find(q=>q.key===k)?.options
+ const frei=!sperre(s),liste=[]
+ const a=waffenAktion(s),u=laufAktion(s)
+ if(a)liste.push(a)
+ if(u)liste.push(u)
+ if(loadTypes(g.id,v).length>1)liste.push(eintrag('load','ammo','Hauptmunition',!frei))
+ if(g.under&&!g.under.active)liste.push(eintrag('underLoad','scatter','Unterlaufmunition',!frei))
+ if(options('laser'))liste.push(eintrag('laser','laser',g.laser==='on'?'Laser aus':'Laser ein',!frei))
+ if(options('silencer')?.some(o=>o.value&&!o.disabled)&&a?.icon!=='can')
+  liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':'Dämpfen',!frei))
+ liste.push(eintrag('melee','melee','Nahkampf',s.pose||w.install))
+ return liste
+}
+export function radUmbau(s,key,emit){
+ const {w,t}=s,g=current(w),c=config(g),grund=sperre(s)
+ if(key==='laser')c.laser=c.laser==='on'?'off':'on'
+ else if(key==='silencer')c.silencer=!c.silencer
+ else return false
+ if(grund||!commitConfig(w,c,t,emit))emit({type:'hint',text:grund||'Umbau zurzeit gesperrt'})
+ return true
+}

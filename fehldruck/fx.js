@@ -1,6 +1,8 @@
 import {koerper,ort} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
+import {modul} from './munition.js'
+import {zonenRadius} from './wirkung.js'
 import {flammenspur} from './flammenspur.js'
 import {focusLeft} from './fokus.js'
 import {deployed,emptyHanded,heldDuty,posts} from './dienst.js'
@@ -218,6 +220,23 @@ export function createFX(scene){
     for(let i=wellen.length-1;i>=0;i--){
       const q=wellen[i],a=s.t-q.start,{x,y,z}=q.p,k=q.klasse,b=q.ball
       if(a<0||a>q.dauer){wellen.splice(i,1);continue}
+      if(q.korn){
+        const u=a/q.dauer,r=b*(.55+.68*Math.sin(P*u))*(1-u**3)
+        const center=add(q.p,q.normal,.056)
+        put(blob,center.x,center.y,center.z,r*.65,r*.71,r*.65,hell&&u<.68?0xfff9c1:0xffb427)
+        put(flames,x,y+u*.062,z,r*1.27,r*1.44,r*1.36,0xf45007,i,u,i)
+        if(hell&&u<.54)put(glows,x,y,z,r*1.87,r*1.87,r*1.87,0xffd55c)
+        if(q.stahl&&u<.76){
+          // Kurze helle Kanten in der Kontaktebene, keine zusätzliche Lichtquelle.
+          for(let j=0;j<(klein?2:4);j++){
+            const a=q.nr*1.87+j*1.67,l=r*(.68+.52*Math.sin(q.nr*4+j*7)**2)*(.9+.45*u)
+            const h=l*Math.cos(a),v=l*Math.sin(a),n=q.normal
+            const ziel={x:center.x+(n.x?0:h),y:center.y+(n.y?0:v),z:center.z+(n.z?0:n.x?h:v)}
+            line(center,ziel,klein?.021:.014,j%2?0xffc046:0xffedb8)
+          }
+        }
+        continue
+      }
       const u=a/q.dauer,feuer=a/[0,.1,.17,.32][k],spitze=1-a/[0,.035,.055,.09][k]
       if(feuer<1&&(k<3||++gross<=(klein?4:10))){
         const size=b*(.22+1.78*Math.sin(Math.min(1,feuer*1.44)*R))*(1-.72*feuer**3)
@@ -604,7 +623,7 @@ export function createFX(scene){
         }
       }
       const origin=e.origin;
-      if(!e.silent && (s.w.chain>=4||['pump','double','rotation','lmg','lever','revolver','eagle','rifle','fern','m82','rocket','quad','gl','sechser'].includes(e.id))&&s.t-lastCloud>.074){
+      if(!e.silent && (s.w.chain>=4||modul(e.id)||['pump','double','rotation','lmg','lever','revolver','eagle','rifle','fern','m82','rocket','quad','gl','sechser'].includes(e.id))&&s.t-lastCloud>.074){
         lastCloud=s.t;
         for(let j=0;j<3;j++)toss('smoke',origin,signed()*.38,.26+random()*.32,signed()*.36,.104,grey,.42+random()*.08);
       }
@@ -624,6 +643,17 @@ export function createFX(scene){
         toss('spark',p,-v.x*speed+v.z*side,.67+random()*1.71,-v.z*speed-v.x*side,.068,j?brass:0xff7c17,.153)
       }
       if(!options.low)toss('smoke',p,-.25*v.x,.94,-.25*v.z,.16,charcoal,.49)
+      return
+    }
+    if(e.type==='brandfront'){
+      const n=options.low?9:17
+      for(let j=0;j<n;j++){
+        const v=vec(j*2*P/n),d=Math.max(0,wall(s,e.pos,v,e.radius).d-.08)
+        if(d<.1)continue
+        const p=add(e.pos,v,d*.36)
+        toss('flash',p,v.x*d*.98,.53,v.z*d*.98,options.flash?.11:.23,0xff7a1e,.24)
+        toss('spark',p,v.x*d*1.1,1.8+random(),v.z*d*1.1,.08,brass,.27)
+      }
       return
     }
     if(e.type==='embers'){
@@ -646,16 +676,18 @@ export function createFX(scene){
       const f=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),sgn=e.hand==='L'?-1:1;
       const p=add(muzzle(s,e.hand),f,-.265);p.y-=.17;
       const speed=sgn*(.61+random()*.46),long=['mp','rifle','fern','carbine','rivet','mp5','akm','sg550','m82'].includes(e.id);
-      toss('magazine',p,side.x*speed+f.x*.23,-.91,side.z*speed+f.z*.23,long?.227:.155,charcoal,Infinity,e.remaining);
+      const mag=toss('magazine',p,side.x*speed+f.x*.23,-.91,side.z*speed+f.z*.23,long?.227:.155,charcoal,Infinity,e.remaining)
+      mag.trommel=e.magazine==='drum'?e.id:null
       return;
     }
     if(e.type==='case'){
-      const v=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),left=e.hand==='L'?-1:1;
-      const cartridge=['pump','double','rotation','gl','sechser','flare'].includes(e.id),long=['rifle','fern','lmg','gatling','lever','m82','akm','sg550'].includes(e.id);
-      const p=add(muzzle(s,e.hand),v,cartridge||long?-.49:-.225);
+      const v=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),left=e.hand==='L'||modul(e.id)?-1:1;
+      const unten=modul(e.id),cartridge=unten||['pump','double','rotation','gl','sechser','flare'].includes(e.id),long=['rifle','fern','lmg','gatling','lever','m82','akm','sg550'].includes(e.id);
+      const p=unten?add(add(muzzle(s,e.hand),v,-.16),side,-.05):add(muzzle(s,e.hand),v,cartridge||long?-.49:-.225);
       const vel=left*(1.7+random()*1.25);
       const hülse=toss('case',p,side.x*vel-v.x*.8,1.7+random()*.6,side.z*vel-v.z*.8,
-        (e.id==='gl'||e.id==='sechser')?.165:cartridge?.116:e.id==='m82'?.13:long?.099:.071,cartridge?ox:brass,Infinity);
+        (e.id==='gl'||e.id==='sechser'||e.id==='werfer')?.165:cartridge?.116:e.id==='m82'?.13:long?.099:.071,
+        unten?({flash:white,gas:0xbadb39,fire:0xf15414,slug:0x54acdf,dragon:0xff751e,explosive:0xecc329}[e.load]||ox):cartridge?ox:brass,Infinity);
       hülse.gurt=e.id==='gatling';
       if(options.low&&hülse.gurt){
         let aktiv=0;
@@ -692,6 +724,23 @@ export function createFX(scene){
     if(e.type==='boom') {
       const klasse=e.klasse??(e.small?2:3),ball=e.ball??(e.small?.63:1.53)
       const normal=e.normal||{x:0,y:1,z:0},low=!!options.low
+      if(e.index!=null){
+        // Jede Detonation hat eine eigene, kurze Instanz. Auch im
+        // Sparmodus verschluckt die Bündelung keinen benachbarten Kontakt.
+        if(wellen.length>=48)wellen.shift()
+        wellen.push({p:{...e.pos},start:s.t,ball,klasse,normal,dauer:.155,korn:true,stahl:e.mat==='metal',nr:e.index})
+        const art=e.mat==='metal'?'spark':e.mat==='wood'?'chip':'dust'
+        for(let j=0;j<(low?1:art==='spark'?4:2);j++){
+          const speed=.6+random()*(art==='spark'?2.1:.63)
+          const p=add(e.pos,normal,.018)
+          const teil=toss(art,p,signed()*speed+normal.x*.91,.46+random()*speed+normal.y*.91,
+            signed()*speed+normal.z*.91,art==='spark'?.078:.046,art==='chip'?0xbb8752:art==='spark'?brass:0xafa99e,.12+random()*.13)
+          teil.spreng=true
+        }
+        if(e.normal&&!e.mobil)mark(add(e.pos,normal,.014),charcoal,ball*1.16,0,normal.y?-normal.y*R:0,
+          normal.x?normal.x*R:normal.z<0?P:0,5.3).damageId=e.damageId
+        return
+      }
       // Mehrere Schüsse am selben Punkt teilen nur das Bild. Die
       // Schadensberechnung ist vor und nach dieser Bündelung identisch.
       if(klasse<3&&wellen.some(q=>q.klasse===klasse&&s.t-q.start<.085&&len(q.p,e.pos)<ball*.72))return
@@ -789,7 +838,7 @@ export function createFX(scene){
       a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
       const floor=floorAt(a.x,a.z,a.y+.27,s);
-      const stop=floor+(kind==='case'?size*.19:kind==='magazine'?.024:kind==='radio'?.059:.019);
+      const stop=floor+(kind==='case'?size*.19:kind==='magazine'?a.trommel?.041:.024:kind==='radio'?.059:.019);
       if(a.y<=stop){
         a.y=stop;
         if(kind==='drop'){
@@ -814,6 +863,21 @@ export function createFX(scene){
         const d1=v*Math.sin(tilt);
         put(bits,x+d1*Math.sin(yaw),y+v*Math.cos(tilt),z+d1*Math.cos(yaw),w,h,d,c,tilt,yaw);
       };
+      if(a.trommel){
+        // Schnellwechsel wirft genau einen Körper ab. Die Doppeltrommel
+        // verwendet denselben Schwerpunkt und dieselbe Flugbahn.
+        const d=a.trommel==='carbine'?.14:size*.93
+        part(size*.22,.062,size*.62,.04,c)
+        for(const dx of a.trommel==='carbine'?[-.07,.07]:[0]){
+          const px=x+dx*Math.cos(yaw),pz=z-dx*Math.sin(yaw)
+          put(reeds,px,y,pz,d,.075,d,c,R+tilt,yaw)
+          const sign=a.bounces?-1:1
+          put(reeds,px+sign*.039*Math.cos(tilt)*Math.sin(yaw),y-sign*.039*Math.sin(tilt),
+            pz+sign*.039*Math.cos(tilt)*Math.cos(yaw),d*.84,.008,d*.84,grey,R+tilt,yaw)
+        }
+        if(a.payload)part(size*.5,.059,.014,.027,brass)
+        return
+      }
       part(0,.082,size,.046,c);
       part(-size*.47,.095,.024,.054,black);part(size*.42,.087,.027,.05,grey);
       if(a.payload)part(size*.5,.069,.018,.027,brass);
@@ -901,7 +965,7 @@ export function createFX(scene){
     if(q.flight===2){
       // Nur der bereits zurückgelegte Weg ist sichtbar. Auch im sparsamen
       // Modus behält jedes Korn eine Spitze, nur das Nachglühen entfällt.
-      const incoming=q.owner==='guard',pellet=q.rays.length>1;
+      const incoming=q.owner==='guard',pellet=q.garbe||q.rays.length>1;
       for(const r of q.rays){
         if(r.sheet)continue;
         const size=q.load==='slug'?.065:q.load==='dragon'?.049:pellet?.028:incoming?.051:.043;
@@ -921,7 +985,7 @@ export function createFX(scene){
       return;
     }
     if(item==='taser'){wires(q.origin,q);return}
-    if(item==='gl'||item==='sechser'||item==='rocket'||item==='quad'||item==='flare'){
+    if(item==='gl'||item==='werfer'||item==='sechser'||item==='rocket'||item==='quad'||item==='flare'){
       const speed=Math.hypot(q.vx,q.vy,q.vz)||1;
       const back={x:-q.vx/speed,y:-q.vy/speed,z:-q.vz/speed};
       const tail=d=>add(q,back,d),flare=item==='flare',rocket=item==='rocket'||item==='quad';
@@ -929,10 +993,10 @@ export function createFX(scene){
       line(q,tail(rear),rocket?.129:flare?.069:.116,rocket?0x49584c:flare?brass:charcoal);
       line(q,tail(rear*.31),rocket?.134:.121,rocket?ox:flare?white:brass);
       line(tail(rear*.74),tail(rear*.92),rocket?.154:.143,brass);
-      if(item==='sechser'||item==='gl'){
-        const tint=q.load==='gas'?0xbadb39:q.load==='flash'?white:item==='sechser'?0xefa047:teal;
+      if(item==='sechser'||item==='gl'||item==='werfer'){
+        const tint=q.load==='fire'?0xff5c15:q.load==='gas'?0xbadb39:q.load==='flash'?white:item==='sechser'?0xefa047:teal;
         line(tail(rear*.42),tail(rear*.66),.137,tint);
-        if(q.load==='flash'||q.load==='gas')put(glows,x,y,z,.32,.32,.32,tint);
+        if(q.load==='flash'||q.load==='gas'||q.load==='fire')put(glows,x,y,z,.32,.32,.32,tint);
         const run=Math.min(len(q.origin,q)-rear,1.2);
         const steps=options.low?3:6;
         if(run>0)for(let j=0;j<steps;j++){
@@ -1120,7 +1184,34 @@ export function createFX(scene){
         put(flames,q.x+w*.62*a,y+h*.5,q.z+.05*a,w*.54,h,w*.67,0xff6510,.23,0,.2*Math.sin(f))
       }
     }
-    for(const q of s.fireZones||[])if(q.kind==='fire')ember(q,q.y,q.until)
+    for(const q of s.fireZones||[])if(q.kind==='fire'){
+      ember(q,q.y,q.until)
+      if(q.id!=='werfer')continue
+      // Derselbe Radius und dieselben Wandgrenzen wie die Gefahr. Der
+      // Saum wächst aus dem Einschlag, ohne durch die Rückseite zu leuchten.
+      let rim=gasBounds.get(q)
+      if(!rim||rim.until<=s.t||rim.end!==q.until){
+        rim={until:s.t+.22,end:q.until,points:[]}
+        for(let j=0;j<18;j++){
+          const v=vec(j*P/9)
+          const d=Math.max(0,wall(s,q,v,zonenRadius(q)).d-.11)
+          if(d<.16)continue
+          const p=add(q,v,d)
+          const floor=floorAt(p.x,p.z,q.y+.14,s)
+          if(Math.abs(q.y-floor)<1.96&&clear(s,q,{...p,y:floor+.04},.001))
+            p.y=floor+.04
+          rim.points.push(p)
+        }
+        gasBounds.set(q,rim)
+      }
+      const phase=clamp((s.t-q.until+3)*5)
+      for(const [j,p] of rim.points.entries()){
+        if(options.low&&j%2)continue
+        const t=phase*(j%3?.97:.65)
+        const v=add(q,{x:p.x-q.x,y:p.y-q.y,z:p.z-q.z},t)
+        ember(v,v.y,q.until)
+      }
+    }
     // Alle Flammen werden aus derselben Weltuhr und den aktuellen Gelenken
     // aufgebaut. Beim Abrollen, Pausieren und in Zeitlupe gibt es keinen
     // zweiten Fortschrittszähler und keine zurückbleibende Feuerquelle.
@@ -1247,7 +1338,7 @@ export function createFX(scene){
   }
   function statistics(){
     const live=list=>list.reduce((n,q)=>n+Number(q.life>0),0)
-    return {particles:live(particles)+live(inkDrops),decals:live(decals),shells:live(casings)+live(magazines),
+    return {particles:live(particles)+live(inkDrops),detonations:wellen.filter(q=>q.korn).length,decals:live(decals),shells:live(casings)+live(magazines),
       maxParticles:particles.length+inkDrops.length,instances:pools.reduce((n,m)=>n+m.count,0)}
   }
   return {event,update,reset,prepare,statistics};

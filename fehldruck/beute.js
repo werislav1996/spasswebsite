@@ -1,6 +1,6 @@
 // Die zusätzlichen Fundstücke liegen an tatsächlich begehbaren Arbeitsplätzen.
 // Auch bei einem Tausch bleibt das abgelegte Exemplar mit seinem Ladestand erhalten.
-import {current,pickup,weaponSpec,reserveOf,transfer as bergen} from './weapons.js'
+import {current,pickup,hauptSpec as weaponSpec,reserveOf,transfer as bergen} from './weapons.js'
 import {targetSlot,slotNumber} from './ausruestung.js'
 import {editions} from './extras.js'
 import {cartAt} from './revier.js'
