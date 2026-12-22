@@ -54,7 +54,8 @@ const orte=[
  [['Passage','Bühne','Hofeingang'],
   ['Café','Setzerei','Publikumsfoyer','Maske','Dachatelier'],
   ['Pförtnerraum','Innenhof','Kulissen','Schaltraum','Rang'],
-  ['Dachatelier','Zeitungsbüro','Kulissen','Presselounge','Rang']]
+  ['Dachatelier','Zeitungsbüro','Kulissen','Presselounge','Rang'],
+  (m,raum,typ)=>m.bernAblagen.get(raum+'/'+typ).ort]
 ]
 
 // Abstände von den Raumankern in Metern. Die Fahrzeuge in Werkhof,

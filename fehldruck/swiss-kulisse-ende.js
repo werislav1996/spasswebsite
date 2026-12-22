@@ -6,9 +6,11 @@ import {werkStrassen} from './swiss-thun-werk.js'
 import {glasdach} from './swiss-thun-glas.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
-import {modell} from './swiss-cockpit-modelle.js'
+import {hofbild} from './swiss-bern-hof.js'
 import {bodencrew} from './swiss-flugplatz.js'
-import {signaltafel} from './swiss-kulisse-mitte.js'
+import {altstadt} from './swiss-bern-altstadt.js'
+import {medienhaus} from './swiss-bern-medienhaus.js'
+import {bernFundbild} from './swiss-bern-funde.js'
 const P=Math.PI,R=P/2,schnee=0xdee8ef,honig=0xffbd44,blau=0x244b69,holz=0x785138
 
 function dach(k,x,y,z,w,d){
@@ -178,138 +180,11 @@ function werk(k,m,c,bewegt,stadt){
 }
 // Die Maschine bleibt hinter der Werkverglasung. Nach dem letzten Sendebild
 // wandert der Bogen zwischen den Walzen bis zum Auslagetisch.
-function morgenrot(k,bewegt){
- const {box:B,cyl:C,sign:S}=k
- B(216,17.16,30,23,34,61,0x987e66,2)
- B(202,21.13,36,6.4,.62,33,slate,6)
- B(202,27.71,36,6.41,.38,33,slate,6)
- for(let i=0;i<6;i++)B(198.81,24.42,20.24+i*6.51,.21,6.43,.186,charcoal)
- B(198.81,24.42,36,.094,6.43,32.44,0x9ac6ca,8)
- for(let i=0;i<5;i++){
-  const z=26.66+i*4
-  B(201.19,22.76,z,2.86,2.63,.778,ox,6)
-  C(201.19,23.1,z+1.6,1.43,2.86,1.43,steel,0,0,0,R)
- }
- B(201.19,22.22,48,2.9,.47,8.42,blau)
- S('MORGENROT    /    FREIE PRESSE',198.51,29.18,37,27.6,2.45,-R,white,ox)
- const lauf=[]
- for(let i=0;i<8;i++){
-  const g=k.begin(201.16,23.937,25)
-  B(201.16,23.937,25,2.35,.102,2.65,paper)
-  B(201.16,24,25.95,2.11,.041,.467,ox)
-  B(201.16,24.039,24.41,1.47,.03,.78,charcoal)
-  k.end();lauf.push(g)
- }
- bewegt.push(s=>lauf.forEach((q,i)=>{
-  const f=(i/8+(s.sw.signal>=1?s.t*.24:0))%1
-  q.position.z=25+f*26;q.position.y=23.937-Math.max(0,(f-.78)*6.4)
- }))
-}
-function abfahrt(k,bewegt){
- // Sichtbare, unbesetzte Fahrzeuge auf der Fernstrasse. Keine weiteren
- // Posten oder Reservisten werden bei der Übertragung erzeugt.
- k.box(193.17,22.32,-16,7.24,1.32,354,0x53555a,4)
- for(const side of [-1,1]){
-  k.box(193.17+side*3.34,23.062,-16,.158,.34,354,steel)
-  for(let i=-7;i<=6;i++)k.box(193.17,11.25,-9+i*24,2.77,22.5,2.71,slate,17)
- }
- const kolonne=['van','truck','truck','van'].map((kind,i)=>{
-  const v={id:'Abzug '+i,kind,sitze:[],x:193.17,y:22.98,z:56+11.4*i,yaw:0,hp:1,maxHP:1,door:0,speed:0}
-  return {v,w:modell(k,v)}
- })
- bewegt.push(s=>{
-  const los=s.sw.abzug
-  const t=los==null?0:Math.max(0,s.t-los),weg=t<2?t*t*1.58:6.32*(t-1)
-  for(const [i,{v,w}] of kolonne.entries()){
-   v.z=56+i*11.4-weg;v.speed=Math.min(t*3.16,6.32)
-   w.update(v,s)
-  }
- })
-}
 function bern(k,m,c,bewegt,stadt){
- const {box:B,cyl:C,wire:W,sign:S}=k
- // Der Fluss umschliesst den Altstadtsporn. Der Uferlift steht vor der
- // Stützmauer und hat keinen zweiten, verdeckenden Deckel.
- B(-279,-.319,84,37,.436,479,0x246969,20)
- B(-237,-.332,143,46,.41,41,0x867b66,22)
- B(-15,4.94,21,390,13.38,306,0x9e8c71,2)
- B(-15,11.737,21,390,.16,306,0xb2a083,22)
- B(-231,5.42,80,35,12.88,26,0x907d63,2)
- // Stützmauer, Widerlager und zwei Stützenpaare der offenen Ufergalerie.
- for(const z of [133.31,150.69]){
-  B(-221.95,10.81,z,21.21,1.83,.86,0xa59071,2)
-  for(const x of [-231.69,-226.69,-217.21,-212.31]){
-   B(x,5.19,z,.967,10.92,1.105,0x958768,2)
-   B(x,9.87,z,1.4,.51,1.57,0xb7a07f)
-   B(x,.49,z,1.42,1.32,1.47,0x85745d)
-  }
- }
- for(const x of [-230.91,-214.44])B(x,11.31,142,1.19,1.14,16.4,slate,6)
- for(const z of [135.87,148.14])B(-231.83,11.519,z,1.61,.24,3.27,0xffda97,12)
- B(-222,5.78,114,25,12,40,0x9a876c,2)
- B(-222,5.78,162,25,12,23,0x9a876c,2)
- B(-146,5.83,175,151,12,17,0x9a876c,2)
- for(const x of [-324,-309])for(let j=0;j<10;j++)stadt(k,x,-.63,-16+j*21,13.5,15+(j%3)*3,19,0xc99d6c,[1],true)
- for(const [x,z,n,p] of [[-197,109,14,0],[-199,176,3,0],[-134,176,7,0],[-187,37,5,0],[-37,109,9,0],[41,-51,9,0],[148,-38,4,0],[155,113,5,0]]){
-  for(let i=0;i<n;i++){
-   const X=x+i*11.32
-   // Die Passage liegt in der Flucht der Marktgasse. Die erste Häuserzeile
-   // wird hier zu zwei Kopfbauten mit freier Gasse dazwischen.
-   if(z===109&&Math.abs(X+90)<9)continue
-   stadt(k,X,11.81,z,11.27,13.7+i%3*3,14.84,[0xc9ad86,0xc69a75,0xac805c,0xc5b498][i%4],i===0||i===n-1||z===109&&Math.abs(X+90)<19?[0,1,2,3]:[0,2],true)
-  }
- }
- for(let j=0;j<7;j++){
-  const X=-175+j*8.31
-  B(X,14.08,132.87,.417,4.16,.13,0x806c55,2)
-  B(X,16.49,132.87,7.72,.35,1.32,ox,6,0,0,0)
-  for(let i=0;i<8;i++)B(X-3.75+i*.988,16.482,132.87,.415,.37,1.33,paper)
- }
- // Rathausuhr über dem Markt und das offene Dachtragwerk der Sendebühne.
- B(-49,25.3,162,11,28,11,0xad8656,2)
- k.shaft(-49,46.31,162,16,16,16,0x425e56)
- C(-49,32,156.33,6.1,.441,6.1,0xe6c67b,0,R)
- for(let j=0;j<12;j++)B(-49+2.54*Math.sin(j*P/6),32+2.54*Math.cos(j*P/6),156.07,.139,.46,.139,charcoal,0,0,0,-j*P/6)
- W(-49,32,156,-50.94,30.91,156,.131,charcoal)
- W(-49,32,156,-50.51,32.48,156,.26,charcoal)
- // Laubengang und Rampen stehen auf Querjochen am Atelier.
- for(let i=0;i<4;i++){
-  const x=-72+i*11.67
-  for(const j of [-1,1])B(x,17.89,-71+j*1.97,.28,12.04,.36,slate)
-  B(x,23.65,-71,.31,.4,5.07,charcoal)
- }
- for(let i=0;i<5;i++){
-  const z=-69+i*14.23,y=23.76-(z+71)*9/75.375
-  for(const j of [-1,1])B(-31+j*1.94,5.86+y*.5,z,.291,y-11.67,.31,slate)
-  B(-31,y-.253,z,5.028,.37,.381,charcoal)
- }
- for(const x of [-69,-55,-41,-27,-13,34,48])for(const z of [51,99]){
-  if(z===99&&x>-39||z===51&&x>36)continue
-  stadt(k,x,11.72,z,13.95,15+k.random()*5,16.21,0xb39573,[0,2],true)
- }
- for(const z of [10.1,13.99,17.73]){
-  B(20.21,19.36,z,18.92,.18,.21,black)
-  for(const i of [-1,1])W(20.21+i*7.64,19.36,z,20.21+i*7.64,21.21,z,.057,steel)
-  for(let j=0;j<6;j++){
-   const x=12.6+j*2.93
-   C(x,19,z,.51,.642,.51,charcoal,0,.13)
-   C(x,18.673,z-.04,.477,.032,.477,0xffe6b9,12,.13)
-  }
- }
- signaltafel(k,bewegt,24.63,17.63,19.017,P,6.721)
- signaltafel(k,bewegt,-150,15.34,133.45,0,4.83)
- signaltafel(k,bewegt,95,15.63,.763,0,6.375)
- signaltafel(k,bewegt,20.12,17.07,27.63,P,6.147)
- S('REGIE   •   ORIGINAL',20.12,12.041,23.65,2.39,.36,0,paper,ox,0,-R)
- B(191,-.261,28,21,.25,343,0x275f66,20)
- morgenrot(k,bewegt)
- abfahrt(k,bewegt)
- B(215,19.91,3,23.04,41,33,0x8c7967,2)
- signaltafel(k,bewegt,203.23,30.12,3,-R,22.45)
- signaltafel(k,bewegt,165,30.5,-14.4,0,17.18)
- for(const s of [-1,1])B(165+s*7.96,18.47,-14.56,.326,23.8,.36,slate)
- for(let j=0;j<16;j++)B(186.38,24.77,1.1+j*1.78,.109,1.54,.109,charcoal)
- B(186.38,25.53,14,.16,.149,27.62,steel)
+ hofbild(k,m,stadt)
+ altstadt(k,m,c,bewegt,stadt)
+ medienhaus(k,m,c,bewegt,stadt)
+ bernFundbild(k,m)
 }
 export function ende(k,m,c,bewegt,stadt){
  if(m.n===9)oberland(k,m,c,bewegt,stadt)

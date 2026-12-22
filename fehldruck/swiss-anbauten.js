@@ -1,6 +1,7 @@
 import {thunerAblagen} from './swiss-thun-funde.js'
 // Die zusätzlichen Verbindungen sind von beiden Seiten begehbar. Der Spieler
 // kann statt der Hauptachse durch den Betrieb oder am Hof entlang ausweichen.
+import {bernAblagen} from './swiss-bern-funde.js'
 export function nebenwege(m,{P,L}){
  const innen=(name,x,z,y,ph,w,d,inventar,seite,h=3.9)=>{
   const r=P(name,x,z,y,ph,w,d,true,null,h)
@@ -91,6 +92,7 @@ export function nebenwege(m,{P,L}){
   innen('Presselounge',95,-20,12,5,24,18,'sofaS26 sofaS68 tischE41 kameraW65 fernseherN51','W',5)
   innen('Maske',126,-20,12,5,14,11,'badN24 badN51 stuhlE33 mantelS77 schrankW25','E')
   rundgang('Publikumsfoyer|Presselounge|Maske|Terrassentreppe')
+  bernAblagen(m)
   break
  }
 }

@@ -1,0 +1,112 @@
+{
+  "chromium": "153.0.8010.12",
+  "tastatur": {
+    "viewport": {
+      "width": 1120,
+      "height": 630
+    },
+    "ton": "stumm",
+    "einsteigen": "F · Aufzug · Einsteigen",
+    "pauseBeiY": 3.7947083333333245,
+    "kabinenweg": 0.40633333333333654,
+    "ausstieg": 12,
+    "weg": 0.661250000000284,
+    "tuernummer": 2,
+    "tür": "F · Tür öffnen",
+    "anschluss": "F · Kamera anschliessen",
+    "ziel": "Sendung 1/3 · 1 % · Bildtechnik",
+    "breite": 229,
+    "inhalt": 229,
+    "signal": 0.019761904761904796,
+    "rueckweg": 0.6041916210913092,
+    "letzteSchritte": [
+      {
+        "probe": true,
+        "blick": 180.56303200497896,
+        "bericht": 180.79194393755247,
+        "zeilen": 6,
+        "abschluss": false
+      },
+      {
+        "probe": false,
+        "blick": 180.57138721889805,
+        "bericht": 180.79987201713288,
+        "zeilen": 6,
+        "abschluss": true
+      }
+    ],
+    "wiederholung": true
+  },
+  "pad": {
+    "viewport": {
+      "width": 1120,
+      "height": 630
+    },
+    "ton": "stumm",
+    "einsteigen": "A · Aufzug · Einsteigen",
+    "kabinenweg": 0.40537343593029873,
+    "ausstieg": 12,
+    "weg": 0.6596879028110694,
+    "tuernummer": 2,
+    "tür": "A · Tür öffnen",
+    "anschluss": "A · Kamera anschliessen",
+    "ziel": "Sendung 1/3 · 1 % · Bildtechnik",
+    "breite": 229,
+    "inhalt": 229,
+    "signal": 0.019880952380952416,
+    "rueckweg": 0.6042102852932857,
+    "letzteSchritte": [
+      {
+        "probe": true,
+        "blick": 180.56303200497896,
+        "bericht": 180.79194393755247,
+        "zeilen": 6,
+        "abschluss": false
+      },
+      {
+        "probe": false,
+        "blick": 180.57138721889805,
+        "bericht": 180.79987201713288,
+        "zeilen": 6,
+        "abschluss": true
+      }
+    ],
+    "wiederholung": true
+  },
+  "touch": {
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "ton": "ohne AudioContext",
+    "einsteigen": "Aufzug · Einsteigen",
+    "kabinenweg": 0.3585294117647179,
+    "ausstieg": 12,
+    "weg": 0.5834558823530199,
+    "tuernummer": 2,
+    "tür": "Öffnen",
+    "anschluss": "Kamera anschliessen",
+    "ziel": "Sendung 1 %",
+    "breite": 97,
+    "inhalt": 97,
+    "signal": 0.019761904761904796,
+    "rueckweg": 0.5834558823529424,
+    "letzteSchritte": [
+      {
+        "probe": true,
+        "blick": 180.56303200497896,
+        "bericht": 180.79194393755247,
+        "zeilen": 6,
+        "abschluss": false
+      },
+      {
+        "probe": false,
+        "blick": 180.57138721889805,
+        "bericht": 180.79987201713288,
+        "zeilen": 6,
+        "abschluss": true
+      }
+    ],
+    "wiederholung": true
+  }
+}

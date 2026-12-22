@@ -83,11 +83,12 @@ for(let n=1;n<=12;n++)for(const [i,d] of stufen.entries()){
  s.sw.seat=null
  for(const e of s.enemies)e.stun=1e5
  for(const f of liste){
-  if([1,4,6,7].includes(n)){
+  if([1,4,6,7,12].includes(n)){
    // In Meggen ist die Auflage ein regulärer Baukörper, in den anderen
-   // drei Karten ist die Platte zusätzlich bei der Ablage hinterlegt.
+   // Karten ist die Platte zusätzlich bei der Ablage hinterlegt.
    const platte=n===1?m.ablagen.find(q=>q.f===f).platte:
     n===4?m.solids.find(b=>b.id==='Ablage '+f.id.slice(m.id.length+1)&&b.y+b.h/2===f.y):
+    n===12?m.bernAblagen.get(f.raum+'/'+f.typ).platte:
     (n===6?m.werftAblagen:m.bergablagen).get(f.id).platte
    assert(m.solids.includes(platte)&&platte.y+platte.h/2===f.y&&f.y>f.boden,f.id+' Auflage')
    assert(Math.abs(f.x-platte.x)<=platte.w/2&&Math.abs(f.z-platte.z)<=platte.d/2,f.id+' Auflagefläche')
