@@ -5,6 +5,12 @@ import {villa} from './swiss-villa.js'
 export function entwurf(m,b){
  const {P,K,W,L,A,R,Z,N,solid}=b
  m.konvoi={}
+ // Die bisherige Stützpunktfolge bleibt für laufende Kontrollpunkte
+ // unverändert erhalten, einschliesslich ihrer Ortsnamen und Kartengrenzen.
+ const tiefflug=(kurve,ab)=>{
+  const alt=m.altflug=m.routes.heli
+  m.routes.heli=[alt[0],...kurve.map(([x,y,z],j)=>({x,y,z,phase:alt[0].phase+Number(j>=ab)})),alt.at(-1)]
+ }
  const f=(id,names,w=10,kind='road')=>m.konvoi[id]=L(names,w,kind)
  const gang=(names,w=6)=>L(names,w,'walk'),stiege=(names,w=3.4)=>L(names,w,'stairs')
  const haus=(name,x,z,y,ph,w,d,h=4.2)=>P(name,x,z,y,ph,w,d,true,null,h)
@@ -142,19 +148,30 @@ export function entwurf(m,b){
   P('Aussenring',2730,-67,0,5);P('Nordtor',3000,-67,0,5)
   L('Halten|Aussenring|Nordtor|Werkhof',13,'road')
   R('car2','Werkhof|Ausfahrt Süd|Landstrasse|Milchhof|Dorfplatz|Feldkurve|Waldrand',22)
-  L('Ausfahrt Süd|Obstgarten|Feldkurve',16,'road')
+  // Zwischen den Baumreihen verengt sich der Weg an der Mosterei.
+  // Die Höhen schliessen an die beiden bisherigen Steigungen an.
+  P('Mosterei',3789,76,5.71,6);P('Obstreihe',3851,79,5.903,6)
+  L('Ausfahrt Süd|Mosterei',16,'road')
+  L('Mosterei|Obstgarten|Obstreihe',13,'road')
+  L('Obstreihe|Feldkurve',16,'road')
   const spur=p=>({x:p.x,y:p.y,z:p.z+4,phase:p.phase})
-  m.konvoi.verfolger=m.routes.car1.slice(2,6).map(spur)
+  // Der zweite Wagen nimmt am Zubringer die Seeseite. Erst hinter der
+  // Seemauer trifft seine Spur wieder auf diejenige des schwarzen Wagens.
+  m.konvoi.verfolger=['Zubringer','Uferkehre','Uferkurve','Seemauer','Uferstrasse','Leuchttafel'].map(k=>({...N[k],z:N[k].z-4.2}))
+  m.konvoi.verfolger.push({x:2658,y:0,z:-5.6})
   // Der schwarze Wagen bleibt auf der Umfahrung des Rasthofs. Am zweiten
   // Anschluss sieht Martin denselben Wagen wieder, sofern er ihn nicht aufhielt.
-  m.konvoi.kolonne=[...m.routes.car1.slice(4,-1).map(spur),{x:2711,y:0,z:4},
+  m.konvoi.kolonne=[...m.routes.car1.slice(4,-1).map(spur),{x:2711.9,y:0,z:-3.52},{x:2716,y:0,z:-5.82},
    {x:2719,y:0,z:-15},N.Aussenring,N.Nordtor,{x:3001,y:0,z:-27},
    {x:3005,y:0,z:4},{x:3179,y:0,z:4},{x:3286,y:1.94,z:-46}]
-  m.konvoi.vorhut=m.routes.car2.slice(2).map(spur)
+  m.konvoi.vorhut=[spur(N.Landstrasse),{x:3710,y:7.4375,z:-174.75},
+   {x:3761,y:7.916,z:-192.4},{x:3770,y:8,z:-194.2},{x:4081,y:6.116,z:-118.8},
+   {x:4100,y:6,z:-113.7},{x:4117,y:5.906,z:-105.9},{x:4460,y:4,z:55.7},
+   {x:4711,y:4,z:55.7},{x:4723,y:4,z:51.9}]
   Z('Parkrampe','Waldrand','Parkrampe|Halten|Parkfelder|Windfang|Gastraum|Lieferflur|Lieferhof|Servicehalle|Waschplatz|Werkhof|Waldrand',
    'Parkrampe|Halten|Parkfelder|Busbucht|Gastraum|Küche|Lieferhof|Werkgrube|Waschplatz|Werkhof|Waldrand')
   m.routes.ufer=['Parkrampe','Vorsortierung','Zubringer','Uferkehre','Uferkurve','Seemauer','Uferstrasse','Leuchttafel','Halten'].map(k=>N[k])
-  m.routes.obst=['Werkhof','Ausfahrt Süd','Obstgarten','Feldkurve','Waldrand'].map(k=>N[k])
+  m.routes.obst=['Werkhof','Ausfahrt Süd','Mosterei','Obstgarten','Obstreihe','Feldkurve','Waldrand'].map(k=>N[k])
   break
  }
  case 4:{
@@ -232,6 +249,9 @@ export function entwurf(m,b){
    ['Hafenkurve',3140,176,93,3],['Landekurve',3080,-164,70,3],['Anflug',2815,-75,24,3]])P(name,x,z,y,ph)
   hof('Landefeld',2800,0,0,4,35,29)
   R('heli','Seeausflug|Steigflug|Stadtseite|Querkurs Nord|Felsnase|Kap|Felswand|Bucht|Querkurs|Hafenkurve|Landekurve|Anflug|Landefeld',2,'air')
+  tiefflug([[52,13,-2],[242,19,-1],[471,14,22],[709,14,28],[998,14,11],[1224,18,-11],
+   [1397,36,-63],[1535,32,-56],[1656,21,27],[1834,15,141],[2010,16,159],[2230,14,120],
+   [2480,17,57],[2630,19,6],[2756,10,5]],8)
   P('Bootshaus',230,103,0,2);P('Schilfufer',482,30,0,2);P('Bootsbucht',685,-382,0,2);P('Seearm',1190,160,0,2)
   P('Steilufer',1860,-100,0,3);P('Hafenbecken',2470,253,0,3);P('See',1090,-38,0,2)
   P('Fährrampe',2580,32,0,3);hof('Kaimauer',2783,32,0,4,29,18)
@@ -240,10 +260,11 @@ export function entwurf(m,b){
   // Ein fahrender Kutter im ersten Schwenkbereich, ein zweiter Bug hinter
   // dem Kap und die Einfahrt zwischen den beiden Pollerreihen am Slip.
   const boje=(x,z)=>({x,y:0,z})
-  m.konvoi.boot1=[N.Bootsbucht,boje(450,-253),boje(649,-219),boje(1148,-204),N.Seearm]
-  m.konvoi.boot2=[N.Schilfufer,boje(898,-117),boje(1218,-178),boje(1350,-112),boje(1326,40),boje(1270,135)]
-  m.konvoi.boot3=[N.Hafenbecken,boje(2140,250),boje(1720,388),boje(1790,463),boje(1937,562),
-   P('Fahrwassertonne',2160,660,0,3),boje(2402,670),boje(2582,559),boje(2650,382),boje(2650,91),boje(2720,42.52),boje(2775,42.52)]
+  P('Fahrwassertonne',2160,660,0,3)
+  m.konvoi.boot1=[N.Bootsbucht,boje(670,-121),boje(688,51),boje(822,56),boje(898,136),N.Seearm]
+  m.konvoi.boot2=[N.Schilfufer,boje(773,73),boje(1046,33),boje(1208,28),boje(1290,59),boje(1260,157)]
+  m.konvoi.boot3=[N.Hafenbecken,boje(2160,232),boje(1760,136),boje(1662,117),boje(1802,160),
+   boje(2015,183),boje(2230,146),boje(2460,92),boje(2613,56),boje(2720,42.52),boje(2775,42.52)]
   // Nur der massive Kern der auch in seeufer gebauten Felsnase hält die Schusslinie zu.
   solid('sflug',1440,44,75,136,110,90)
   solid('sflug',1462,33,189,116,82,98)
@@ -357,6 +378,9 @@ export function entwurf(m,b){
   hof('Flugplatzrand',2880,0,0,6,32,30);P('Pistenrand',1700,192,93,6);P('Schneefeld',1802,600,78,6)
   P('Raupenhalle',1450,45,91,6);hof('Landepiste',2150,60,21,6,76,24)
   R('heli','Kameraplatz|Startkurve|Gipfel|Hotelkehre|Sattel|Gebirgskamm|Talflug|Talschleife|Waldkante|Seitenwind|Platzrunde|Endanflug|Flugplatzrand',2,'air')
+  tiefflug([[612,177,-50],[732,216,-211],[849,238,-362],[965,252,-419],[1084,232,-365],
+   [1192,208,-212],[1314,184,-111],[1540,127,5],[1716,111,170],[1718,102,401],[1827,95,528],
+   [2068,90,623],[2330,63,524],[2652,35,304],[2772,24,108],[2840,12,32]],7)
   // Der südliche Pistenbogen bleibt vom Seitensitz erreichbar. Die Raupe
   // fährt die ganze Strecke bis zur Abzweigung unterhalb der Landepiste.
   for(const [name,x,z,y] of [['Schneeband',1825,528,85],['Schussfahrt',2076,662,69],['Waldweg Ost',2350,546,48],
@@ -370,11 +394,11 @@ export function entwurf(m,b){
   P('Pistenkontrolle',2234,391,37,6);P('Rettungskehre',2263,208,28,6)
   L('Waldweg Ost|Pistenkontrolle|Rettungskehre|Landepiste',8,'piste')
   const luft=(x,y,z)=>({x,y,z})
-  m.konvoi.leitung=[N.Helideck,luft(618,202,-7),luft(866,244,-113),luft(1104,261,-210),
-   luft(1394,214,-135),luft(1580,216,133),luft(1742,197,384),luft(1911,201,499),
-   luft(2264,170,534),luft(2588,142,356),luft(2817,69,126),luft(2864,33,21)]
-  m.konvoi.R3=[N.Landepiste,luft(2150,183,60),luft(2440,198,315),luft(1930,216,485),
-   luft(1640,244,103),luft(1836,225,244),luft(2272,182,336),luft(2670,139,216),luft(2820,97,-82)]
+  m.konvoi.leitung=[N.Helideck,luft(647,177,-50),luft(746,221,-204),luft(842,222,-213),
+   luft(960,222,-172),luft(1091,212,-187),luft(1232,199,-128),luft(1452,148,-12),luft(1631,152,190),
+   luft(1804,154,354),luft(2065,134,367),luft(2470,142,270),luft(2692,82,61)]
+  m.konvoi.R3=[N.Landepiste,luft(2150,119,60),luft(1950,146,272),luft(1705,113,384),
+   luft(1788,101,538),luft(2035,88,663),luft(2360,68,545),luft(2680,39,319),luft(2851,25,83)]
   // Der Felssporn liegt zwischen den Flugbahnen. Auf beiden Seiten des
   // Grates bleibt die Linie zum jeweils anderen Helikopter wieder frei.
   solid('sflug',965,127,-292,118,330,61)
@@ -411,6 +435,22 @@ export function entwurf(m,b){
   gang('Südhof|Vorfeldtreppe',7)
   L('Werkbucht|Rollweg|Südhof|Ausweichspur',15,'road')
   L('Tankhof|Hofbus|Rollweg|Luftbild West',11,'road')
+  // Die Stopplinie liegt vor der Kreuzung. Hinter der zweiten Betonwand
+  // verläuft die schmalere Betriebsstrasse bis zur Einfahrt der Werkbucht.
+  P('Vorfeld',-31,108,0,4);P('Stopplinie',-31,60,0,4)
+  P('Schutzspur',-31,28,0,4);P('Werkzufahrt',-67,28,0,4)
+  L('Vorfeld|Stopplinie|Schutzspur|Werkzufahrt',10,'road')
+  W('Stopplinie','Rollweg',9,'road');W('Werkzufahrt','Rollweg',10,'road')
+  W('Werkzufahrt','Werkbucht',10,'road')
+  P('Tankdeckung',-80,64,0,4);P('Süddeckung',-10,57,0,5)
+  W('Tankdeckung','Rollweg',4);W('Süddeckung','Stopplinie',4);W('Süddeckung','Südhof',4)
+  for(const [x,z,w,d,h] of [[-36,75,.46,9,2.6],[-26,75,.46,9,2.6],[-49,33,25,.44,3.4],
+   [-36,42,.44,14,3.4],[-26,42,.44,14,3.4],[-81,66,6,.45,1.3],[-10,55.5,6,.45,1.3]]){
+   solid('swall',x,h/2,z,w,h,d,'concrete')
+  }
+  solid('sroof',-31,3.56,42,10.5,.3,14.2,'metal')
+  // Hinter der H1-Tafel schliesst der Torsturz die Öffnung bis zum Dach.
+  solid('swall',-67,5.89,-16.5,7.4,2.22,.15,'metal')
   f('R3','Begleitgarage|Talstrasse|Hallengasse|Luftbild Süd',12)
   // Zwei überdachte Bereitschaftsbuchten. Die Rückseiten bleiben für
   // die Anlieferung frei. Die Dächer decken Wärmebild und Geschosse.
@@ -424,8 +464,9 @@ export function entwurf(m,b){
   m.konvoi.R3.push(...L('Luftbild Süd|Ausweichspur|Südkehre|Südtunnel',12,'road').slice(1))
   m.konvoi.escort=[N.Südhof,...L('Ausweichspur|Talabfahrt|Abfahrtstunnel',14,'road')]
   for(const w of m.ways)if(w.b===N.Südtunnel||w.b===N.Abfahrtstunnel)w.kind='tunnel'
-  m.konvoi.hofbus=[N.Hofbus,N.Rollweg,N['Luftbild West']]
+  m.konvoi.hofbus=[N.Hofbus,{x:-71.5,y:0,z:73}]
   f('ausladen','Transporter|Südhof',10)
+  m.konvoi.ausladen=[N.Transporter,{x:26,y:0,z:74},{x:23,y:0,z:70},{x:14,y:0,z:66},{x:-6,y:0,z:63}]
   const orbit=[]
   for(let j=0;j<=24;j++){
    const a=j*Math.PI/12
@@ -461,13 +502,15 @@ export function entwurf(m,b){
   const ost=L('Werkring|Ostring|Brückenkurve|Liefergasse|Glasdach',27,'road')
   m.routes.ostring=[...m.routes.tank.slice(0,4),...ost]
   L('Messstrecke|Waschplatz|Innenhof',22,'road');f('R2','Gegentor|Bahnquerung',14)
+  m.konvoi.R2[1]={x:518,y:6,z:-60.5}
   f('R3','Fahrzeuglift|Westtor',15);L('Westtor|Innenhof',15,'road')
   L('Nebenstrasse|Glasdach',13,'road')
   m.konvoi.ausweich=ost.slice(1)
   hof('Deckung Ost',508,-58,6,3,24,18)
   W('Bahnquerung','Deckung Ost',4.75,'indoor')
   P('Weststellung',819,132,6,4)
-  m.konvoi.schuetze=[{x:356,y:6,z:-43},N['Deckung Ost']]
+  m.konvoi.schuetze=[{x:341,y:6,z:-57},{x:368,y:6,z:-56},{x:426,y:6,z:-53.2},
+   {x:496,y:6,z:-50.2},N['Deckung Ost']]
   m.konvoi.gegenpanzer=[N.Westtor,N.Weststellung]
   haus('Pausenraum',1237,-30,6,6,21,16);haus('Kulissenbau',1268,0,6,6,33,25,6)
   haus('Requisite',1237,18,6,6,22,19);hof('Laderampe',1308,0,6,6);hof('Ausfalltor',1345,0,6,6)

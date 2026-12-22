@@ -6,7 +6,7 @@ Vergleich mit f999369 im Repository werislav1996/spasswebsite. Der Umbau betriff
 
 Alle zwölf Missionen wurden in Chrome nacheinander bis zum Kampagnenabschluss gespielt. Das Menü schaltete zwölf Einträge frei. Alle 48 automatisierten Durchläufe auf Normal erreichten das Missionsziel, vier Eingabevarianten je Mission. Zusammengerechnet beanspruchten die Hauptwege 55:20 Minuten aktive Spielzeit. Diese Simulationszeit ist keine Vorhersage für einen Menschen.
 
-Der [Raumkatalog](SWISSMAN-AAA-FORTSCHRITT.md) führt 376 Orte auf 51 missionsbezogenen Höhen mit 121 Türen. Darunter sind 244 Innenräume. Der [interaktive Grundriss](previews/alpenrot/grundriss/index.html) enthält 1 104 beidseitige Verbindungen. Die Ebenen, Türen, Blickrichtungen, Umgänge, Verstärkungen, Fahrzeugkurse und die gemessenen Rundgänge lassen sich einzeln einblenden.
+Der [Raumkatalog](SWISSMAN-AAA-FORTSCHRITT.md) führt 376 Orte auf 51 missionsbezogenen Höhen mit 121 Türen. Darunter sind 244 Innenräume. Diese Abnahme zählte 1 104 beidseitige Verbindungen. Der [interaktive Grundriss](previews/alpenrot/grundriss/index.html) wurde beim [Fahrzeugumbau](SWISSMAN-FAHRT.md) neu erzeugt und enthält nun 1 115. Die Ebenen, Türen, Blickrichtungen, Umgänge, Verstärkungen, Fahrzeugkurse und die gemessenen Rundgänge lassen sich einzeln einblenden.
 
 Weitere Einzelheiten stehen in den Berichten zu [Einrichtung](SWISSMAN-EINRICHTUNG.md), [Strassen und Aussenräumen](SWISSMAN-STRASSEN.md) und [Wachdienst](SWISSMAN-POSTEN.md). Der Ausbau umfasst 548 zusätzliche platzierte Requisiten, insgesamt 2 004, sowie 112 taktische Einbauten, 135 Strassenobjekte und 39 begehbare Randfelder. Die 337 regulären Fusswachen mit 138 Rundgängen, 36 weiteren Insassen und 96 Mitgliedern der 36 Reserven ergeben 469 Personen in den Startbesetzungen. Das aus Mission 10 übernommene Geleit kommt gegebenenfalls hinzu.
 
@@ -45,7 +45,7 @@ Bereitschaft · 2 ab Nachbarwohnung → Treppe 3. OG · 3 ab Lieferbucht → Dru
 
 Alle Zugangsproben und vier Durchläufe bestanden. Galerie 01 mit 115 Desktop- und 8 Touch-Vergleichen. Besonders aufschlussreich sind Wohnzimmer, Diele, Tramstrasse, Drucksaal. Die Messwerte stehen in Zeile 01 beider Tabellen.
 
-### 02 · Ground Zero · Kloten · Fiktives Terminal Nord
+### 02 · Ground Zero · Kloten · Terminal Nord
 
 33 Orte, 24 innen, 4 Höhen, 8 Türen. Die Abflughalle liess den direkten Durchblick vom Schalter bis zur Fluggastbrücke zu. Zollfilter, Sperrgepäck und Automaten teilen diese Achse. Die Emporen haben eigene Warte- und Beobachtungsbereiche. Die Hangarwache steht an der Werkzeugausgabe.
 
@@ -105,7 +105,7 @@ Bereitschaft · 3 ab Bootshaus im Fahrzeug · 3 ab Fährrampe → Landefeld · 2
 
 Alle Zugangsproben und vier Durchläufe bestanden. Galerie 06 mit 53 Desktop- und 8 Touch-Vergleichen. Besonders aufschlussreich sind Stegaufgang, Hallensteg, Kaimauer, Aussentor. Die Messwerte stehen in Zeile 06 beider Tabellen.
 
-### 07 · Teufelsbrücke · Schöllenen · Freie Interpretation
+### 07 · Teufelsbrücke · Schöllenen · Teufelsbrücke
 
 23 Orte, 14 innen, 12 Höhen, 7 Türen. Steig, Bergungsbucht und Galerie passten in der Höhe nicht zusammen. Der Anschluss erfolgt jetzt über den Bergungssteg. Das Strassenprofil trägt die sichtbaren Tunnelwände, auch an Steigungen. Kieskipper, Bohrschutz und Gerätemagazin decken verschiedene Distanzen.
 
@@ -129,7 +129,7 @@ Bereitschaft · 2 ab Fahrdienst → Kantine · 3 ab Pumpenraum → Maschinenhall
 
 Alle Zugangsproben und vier Durchläufe bestanden. Galerie 08 mit 77 Desktop- und 8 Touch-Vergleichen. Besonders aufschlussreich sind Druckschleuse, Schlaftrakt, Liftvorraum, Lift oben. Die Messwerte stehen in Zeile 08 beider Tabellen.
 
-### 09 · Weisser Tod · Oberalp und Haslital · Fiktive Passroute
+### 09 · Weisser Tod · Oberalp und Haslital · Passroute
 
 29 Orte, 17 innen, 4 Höhen, 10 Türen. Die Rückseiten der Häuser verengten den Weg zu Verleih und Gasthaus. Giebel, Seitenfenster und Holzstapel rahmen die geräumte Spur. In der Suite hängt ein eigenes Seebild. Auf der Bergseite sichern winterlich gekleidete Wachen den Antrieb und das Perron.
 
@@ -165,7 +165,7 @@ Bereitschaft · 2 ab Portierloge → Montage · 3 ab Gegentor → Werkring · 3 
 
 Alle Zugangsproben und vier Durchläufe bestanden. Galerie 11 mit 88 Desktop- und 11 Touch-Vergleichen. Besonders aufschlussreich sind Bahnquerung, Innenhof, Glasdach, Ostring am Containerweg. Die Messwerte stehen in Zeile 11 beider Tabellen.
 
-### 12 · Eidgenosse · Bern · Fiktives Medienquartier
+### 12 · Eidgenosse · Bern · Medienquartier
 
 28 Orte, 20 innen, 4 Höhen, 5 Türen. Die alte Häuserfront versperrte den Weg durch die Marktgasse. Eine Öffnung und zurückgesetzte Fronten verbinden Lauben, Verkaufsstände und Hof. Wachen sichern Marktseiten, Steg, Rang und den Kommandanten. Bildflügel, Kameras, Regie und Zuschauerplätze gliedern die Bühne.
 

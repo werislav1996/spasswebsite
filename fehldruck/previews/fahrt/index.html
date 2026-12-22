@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FEHLDRUCK · SWISSMAN · Fahrzeugvergleich</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--t:#50ecd1;--soft:#acb6b7;--rule:#394043;--bg:#121617;--paper:#fcf7e9}
+body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1470px,96%);margin:auto;padding:22px 0 38px}
+header,.row,.group,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,.row{justify-content:space-between}
+header{border-top:4px solid #ed483e;padding-top:14px}
+.brand{font:900 clamp(20px,3.2vw,44px)/1 Arial,sans-serif;letter-spacing:-.05em}
+.brand b{color:#f34b3d}small,.tag,h2{font:700 12px/1.5 ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase}
+small{color:var(--soft)}h2{margin:0 0 6px;color:var(--t)}h1{font-size:clamp(22px,2.6vw,38px);letter-spacing:-.035em;margin:0}
+button,a{color:inherit;font:inherit}button{border:1px solid var(--rule);background:#1c2224;font-size:14px;padding:9px 12px;cursor:pointer;border-radius:3px;min-height:41px}
+button:hover{border-color:var(--paper)}button[aria-pressed=true]{background:var(--t);border-color:var(--t);color:#092822;font-weight:720}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffa13e;outline-offset:3px}
+nav{border-block:1px solid var(--rule);padding:12px 0;margin:20px 0}
+nav button{flex:1;text-align:left;white-space:nowrap}
+nav b{padding-right:9px;font:800 16px monospace}
+#reihe{margin:10px 0}#reihe button{font-size:13px;padding:6px 10px;min-height:36px}
+#reihe button.film:before{content:"▶ ";font-size:11px}
+p{margin:.5em 0;color:var(--soft)}
+#bild{margin:12px 0;background:#08090a;position:relative;isolation:isolate;overflow:hidden}
+#bild img,video{display:block;width:100%;height:100%;object-fit:contain}
+#bild img{position:absolute;inset:0}
+#bild .alt{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.tag{position:absolute;top:13px;z-index:1;background:#0a1111de;padding:5px 9px;color:white;pointer-events:none}
+.links{left:12px}.rechts{right:12px;color:var(--t)}
+#teilung{position:absolute;inset:0 auto 0 var(--x);width:2px;background:var(--t);pointer-events:none}
+#teilung:after{content:"◀ ▶";position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);border-radius:24px;background:var(--t);color:#0b2421;font:bold 14px monospace;padding:11px 7px;white-space:nowrap}
+#schieber{position:absolute;display:block;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#bild:focus-within{outline:2px solid var(--t)}
+[hidden]{display:none!important}#wechsel button{min-height:35px;padding:6px 13px}
+footer{border-top:1px solid var(--rule);padding-top:12px;margin-top:17px;font-size:13px;color:var(--soft)}
+@media(min-width:1050px){#bild{max-width:min(100%,calc((100vh - 270px)*1.778));min-width:70%;margin:12px auto}}
+@media(max-width:760px){main{width:94%}header{gap:13px}nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}nav button{font-size:13px;white-space:normal;min-width:0}#reihe{gap:4px}button{padding:7px}p{font-size:14px}.tag{font-size:10px;top:4px}.links{left:4px}.rechts{right:4px}}
+</style>
+<main>
+<header><div class="brand">FEHL<b>DRUCK</b> / SWISSMAN</div><small>Operation Alpenrot &nbsp; · &nbsp; Fahrproben &nbsp; / &nbsp; 22.12.2026</small></header>
+<nav id="missionen" aria-label="Mission"></nav>
+<section>
+<div class="row"><div><h2 id="nummer"></h2><h1 id="titel"></h1></div>
+<div class="group" id="format" aria-label="Anzeigeformat"><button id="desktop">Desktop · 1366</button><button id="touch">Touch · 844</button></div></div>
+<div id="reihe" class="group" aria-label="Aufnahmen"></div>
+<p id="detail" aria-live="polite"></p>
+<div id="bild" style="--x:50%"></div>
+<div class="row">
+<div class="group" id="wechsel"><button data-wert="100">Vorher</button><button data-wert="50">Vergleichen</button><button data-wert="0">Nachher</button></div>
+<small id="hilfe"></small>
+</div>
+</section>
+<footer>Vorher &nbsp; <b>caef2ae</b> auf Basis von 7a1d8c9 &nbsp; / &nbsp; Nachher &nbsp; <b>Fahrzeugupdate</b>
+<p>Bildpaare stammen aus Eingabefahrten auf Normal mit aktiver KI. Die Zeit zählt ab Sitzübernahme. Die Nahaufnahmen der Dachkante sind ein gesonderter Sichttest. Touch bezeichnet die mobile Ansicht in Chrome. Die Filme zeigen Spielbilder ohne Ton.</p>
+<a href="messwerte.json" download>Messdaten der Fahrten herunterladen (JSON)</a>
+</footer>
+</main>
+<script src="reihe.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const missionen=[['03','Feindliche Übernahme'],['06','Tiefschlag'],['09','Weisser Tod'],['10','Schwarzer Himmel'],['11','Stahlgewitter']]
+const einzel=[
+ ['10','5° · Frei','frei','Dieselbe Figur vor dem Westhangar · isolierter Tiefentest'],
+ ['10','5° · Kante','kante','Die Dachkante verdeckt einen Teil des Körpers · isolierter Tiefentest'],
+ ['10','5° · Dach','dach','Vollständig unter dem Dach · isolierter Tiefentest'],
+ ['10','Crew','crew','Die Besatzung verlässt den Dienstwagen und läuft zum Hangar.'],
+ ['10','Fernstation','bedienung-ac','Spieloberfläche bei laufender Fernbedienung'],
+ ['10','Nach Abbruch','nach-abbruch','Martin steht wieder an der Konsole. Gesundheit und Munition sind eingeblendet.']]
+let w=1366,n='10',auswahl
+function taste(el,ja){el.setAttribute('aria-pressed',String(ja))}
+function waehlen(nr){
+ n=nr
+ for(const el of $('missionen').children)taste(el,el.dataset.nr===nr)
+ $('reihe').replaceChildren()
+ for(const [art,liste] of [['paar',reihe.szenen],['film',reihe.filme],['einzel',einzel]]){
+  for(const [nummer,name,key,detail] of liste){
+   if(nummer!==n)continue
+   const knopf=document.createElement('button')
+   knopf.className=art;knopf.textContent=name
+   knopf.onclick=()=>{auswahl={art,name,key,detail,knopf};anzeigen()}
+   $('reihe').append(knopf)
+  }
+ }
+ $('reihe').firstChild.click()
+}
+function schieben(wert){
+ $('bild').style.setProperty('--x',wert+'%')
+ $('schieber').value=wert
+ $('teilung').hidden=+wert===0||+wert===100
+ $('links').hidden=+wert<16;$('rechts').hidden=+wert>84
+ for(const btn of $('wechsel').children)taste(btn,+btn.dataset.wert===+wert)
+}
+function anzeigen(){
+ const {art,name,key,detail,knopf}=auswahl
+ const film=art==='film',paar=art==='paar',bild=$('bild')
+ $('format').hidden=film;$('wechsel').hidden=!paar
+ taste($('desktop'),w===1366);taste($('touch'),w===844)
+ for(const btn of $('reihe').children)taste(btn,btn===knopf)
+ $('titel').textContent=name
+ $('nummer').textContent='Mission '+n+' · '+(film?'Bewegungsprobe':paar?'Bildvergleich':'Einzelbild')
+ $('detail').textContent=detail
+ $('hilfe').textContent=paar?'Trennlinie ziehen oder Pfeiltasten verwenden':film?'Aufnahme aus dem Spiel':w===844?'844 × 390':'1366 × 768'
+ bild.style.aspectRatio=film?'16/9':w===1366?'1366/768':'844/390'
+ bild.replaceChildren()
+ function foto(pfad,titel,klasse){
+  const el=document.createElement('img');el.src=pfad+'-'+w+'.jpg';el.alt=name+' · '+titel;el.className=klasse;bild.append(el)
+ }
+ if(film){
+  const v=document.createElement('video');v.controls=true;v.playsInline=true;v.loop=true;v.muted=true;v.src=key+'.webm';v.setAttribute('aria-label',name)
+  bild.append(v);v.play().catch(()=>{})
+ }else if(paar){
+  foto('nach-'+key,'Nachher','neu');foto('vor-'+key,'Vorher','alt')
+  bild.insertAdjacentHTML('beforeend','<span class="tag links" id="links">Vorher</span><span class="tag rechts" id="rechts">Nachher</span><i id="teilung"></i><input type="range" id="schieber" aria-label="Anteil des früheren Bildes" min="0" max="100" value="50">')
+  $('schieber').oninput=e=>schieben(e.target.value)
+  schieben(50)
+ }else foto(key,detail,'neu')
+}
+for(const [nr,name] of missionen){
+ const btn=document.createElement('button');btn.dataset.nr=nr;btn.innerHTML='<b>'+nr+'</b>'+name
+ btn.onclick=()=>waehlen(nr);$('missionen').append(btn)
+}
+for(const btn of $('wechsel').children)btn.onclick=()=>schieben(btn.dataset.wert)
+$('desktop').onclick=()=>{w=1366;anzeigen()};$('touch').onclick=()=>{w=844;anzeigen()}
+waehlen(n)
+</script>
+</html>

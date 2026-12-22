@@ -6,9 +6,10 @@ import {einsatzbereit as mobil} from './impact-pose.js'
 // Standorte werden nur hier, vor der ersten Eingabe, besetzt. Im Spiel und
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
-import {posten,ersatz,alteBesetzung,aussenposten} from './swiss-dienstplan.js'
+import {posten,ersatz,alteBesetzung,aussenposten,platzposten} from './swiss-dienstplan.js'
 import {stellen} from './swiss-postenorte.js'
 import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
+import {platzSchritt} from './swiss-flugplatz.js'
 import {fahrzeugMasse,sitz,lokal,achse,ausstieg} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
 import {stand,dist,len,eyes,face,angle,clear,vec,add,sound,clamp,move} from './space.js'
@@ -165,6 +166,10 @@ function auftrag(s,r,quelle,emit){
  }
  const anfang=v||leute[0]
  protokoll(s,r.id,'Beorderung · '+quelle,anfang)
+ if(s.sw.n===11&&s.sw.seat==='tank'&&r.nr>1){
+  sound(emit,'radio')
+  emit({type:'hint',text:r.nr===2?'Funk · Verstärkung vom Gegentor':'Funk · Fahrzeuglift fährt hoch',duration:2.7})
+ }
  if(r.durchsage&&len(s.p,anfang)<32)sound(emit,'radio',pos(anfang))
  if(v)abfahrt(s,v,emit)
  else if(dist(anfang,s.p)<31)sound(emit,'radio',pos(anfang))
@@ -225,13 +230,20 @@ function gesendet(s,e){
 }
 function ausgeloest(s,r,map){
  const a=r.auslöser,sw=s.sw
+ if(map.n===11&&sw.seat==='tank'&&r.nr>1){
+  const funk=s.enemies[r.nr===2?17:22]
+  if(aktiv(funk)&&!funk.disarmed&&funk.stun<=s.t&&funk.state!=='report'&&
+    dist(s.p,funk)<(s.difficulty==='hard'?134:s.difficulty==='easy'?76:103)&&
+    clear(s,eyes(funk),eyes(s.p)))return 'Sichtmeldung · '+funk.posten
+ }
  if(r.geräusch)return r.durchsage?'Durchsage aus der Servicehalle':'Lärm am Dienstort'
  if(a==='signal'&&sw.connected)return 'Kamera angeschlossen'
  if(a==='start'&&sw.belegt==='heli'&&sw.seat==='heli')return 'Abheben'
  if(a==='landung'&&sw.passed.heli)return 'Landung'
+ if(sw.n===6&&r.nr===2&&sw.seat==='heli'&&s.p.x>2320&&sw.ride.flotte.some(v=>v.tief))return 'Hafeneinfahrt'
  if(a==='fahrt'&&sw.seat==='tank')return 'Motorentest'
  if(a==='lift'&&(sw.belegt==='lift'||sw.ride?.flotte.some(v=>v.id==='lift'&&v.state==='ruf')))return 'Liftmotor'
- if(a==='abzug'&&sw.belegt==='ac'&&abflug(s))return 'Bildwagen fährt ab'
+ if(a==='abzug'&&abflug(s))return 'Bildwagen fährt ab'
  if(a==='sicht'){
   const e=s.enemies[r.ids[0]]
   if(aktiv(e)&&dist(e,s.p)<(s.op==='swiss03'&&sw.seat==='car1'?172:66)&&clear(s,eyes(e),eyes(s.p))&&Math.abs(angle(face(e,s.p)-e.yaw))<1.54)return 'Sicht vom Fahrersitz'
@@ -342,11 +354,22 @@ function dienstMeldungen(s,map,emit){
  }
 }
 export function dienstSchritt(s,map,dt,emit){
+ if(map.n===10)platzSchritt(s,dt,emit,zuweisen)
  dienstMeldungen(s,map,emit)
  for(const v of s.sw.konvoi){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
+  if(map.n===10&&v.anlass==='ac'){
+   const f=s.sw.flugplatz
+   const anlauf=platzposten.transportStart
+   if(v.weiter?abflug(s):s.sw.belegt==='ac'&&(v.id!=='swiss10/ausladen'||f?.start==null||f.sekunden>=anlauf))abfahrt(s,v,emit)
+   continue
+  }
+  // Die Fahrzeuge warten an ihren realen Standorten. Nach dem Ausrücken
+  // bleiben sie auch bei einem Halt oder einer Umkehr des Spielers unterwegs.
+  if(v.id==='swiss03/verfolger'&&s.p.x<279||v.id==='swiss03/kolonne'&&s.p.x<499||
+   v.id==='swiss03/vorhut'&&s.p.x<(s.p.z>0?3195:3324)||v.id==='swiss11/schuetze'&&s.p.x<151)continue
   if(v.anlass==='querung'&&s.sw.phase>=4&&dist(s.p,map.nodes.Glasdach)<(v.kind==='car'?530:225)||
-   s.sw.belegt===v.anlass&&(v.id!=='swiss10/escort'||abflug(s))||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true)||
+   s.sw.belegt===v.anlass||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true)||
    v.anlass==='betrieb'&&s.t>0||v.anlass==='signal'&&s.sw.connected)abfahrt(s,v,emit)
  }
  konvoiSchritt(s,dt,emit,injure,fireBack)
@@ -610,9 +633,10 @@ const geleit={
 }
 export function uebergabe(s){
  if(s.op!=='swiss10')return []
- return s.sw.konvoi.filter(v=>geleit[v.id]&&v.escaped&&v.hp===v.maxHP&&v.fahrt===v.kurs.length)
+ return s.sw.konvoi.filter(v=>geleit[v.id]&&v.escaped&&v.zustand==='abgefahren'&&v.hp===v.maxHP&&v.kurs.length&&
+   v.fahrt===v.kurs.length&&len(v,v.kurs.at(-1))<.01&&v.strecke+.01>=len(v.ursprung,v))
   .map(v=>({id:v.id,kind:v.kind,hp:v.hp,sitze:v.sitze.map(i=>s.enemies[i])
-   .filter(e=>e.hp>0&&!e.resigned&&e.board===v.id)
+   .filter(e=>e.hp>0&&!e.resigned&&e.escaped&&e.board===v.id)
    .map(e=>({sitz:e.seat,person:e.posten,rolle:e.sw.rolle,hp:e.hp,helm:!!e.helmetOff,entwaffnet:!!e.disarmed}))}))
   .filter(q=>q.sitze.length&&q.sitze[0].sitz===0)
 }

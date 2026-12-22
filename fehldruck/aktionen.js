@@ -4,6 +4,7 @@ import {config,fireModes,groups} from './ausruestung.js'
 import {current,variantFor,commitConfig} from './weapons.js'
 import {loadTypes} from './munition.js'
 import {unterWechsel} from './unterlauf.js'
+import {wechsel} from './swiss-bord.js'
 import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {sperre} from './montage.js'
 
@@ -12,12 +13,12 @@ export const modus={single:'Einzel',burst:'Salve',auto:'Auto',both:'Beide'}
 const eintrag=(key,icon,text,locked=false)=>({key,icon,text,locked:!!locked})
 const bord={
  car:[['mirror','Rückblick'],['front','Vorne']],tank:[['auto','MG'],['cannon','Kanone']],
- ac:[['cannon','Spreng'],['burst','Serie']],heli:[['grenade','Spreng'],['auto','Serie']]
+ ac:{minigun:['auto','Minigun'],spreng:['grenade','Spreng'],schwer:['cannon','Schwer']},heli:[['grenade','Spreng'],['auto','Minigun']]
 }
 export function waffenAktion(s){
  const {w,t}=s,g=current(w),id=g.id,v=eigeneFahrt(s)
  if(v){
-  const q=bord[v.kind]?.[+(v.kind==='car'?v.look:v.secondary)]
+  const q=v.kind==='ac'?bord.ac[wechsel(v)]:bord[v.kind]?.[+(v.kind==='car'?v.look:v.secondary)]
   return q?eintrag('alt',...q,!['fahrt','halt'].includes(v.state)):null
  }
  if(s.held||s.transit)return null

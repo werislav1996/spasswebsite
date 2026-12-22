@@ -1,6 +1,6 @@
 """Lokale Studiomitschnitte für SWISSMAN. Siehe TON.md für Piper und Modelllizenz."""
 from pathlib import Path
-import argparse,json,wave
+import argparse,json,wave,subprocess
 import numpy as np
 from piper_tts import PiperVoice,SynthesisConfig
 
@@ -16,13 +16,31 @@ takes=[
 ]
 cfg=argparse.ArgumentParser()
 cfg.add_argument('thorsten',type=Path,help='Lokales de_DE-thorsten-high.onnx samt JSON')
-voice=PiperVoice.load(cfg.parse_args().thorsten)
+cfg.add_argument('--ergaenzen',action='store_true',help='Die acht vorhandenen Studioaufnahmen unverändert übernehmen')
+args=cfg.parse_args()
+voice=PiperVoice.load(args.thorsten)
 target=Path(__file__).with_suffix('.wav')
 rate=16000
 table={}
+funk=json.loads(subprocess.check_output(['node','--input-type=module','-e',
+    "import {platzfunk} from './platzfunk.js';console.log(JSON.stringify(platzfunk))"],cwd=target.parent))
+archiv={}
+if args.ergaenzen:
+    old=json.loads(target.with_suffix('.js').read_text('utf-8').split('export const aufnahme=')[1])
+    with wave.open(str(target),'rb') as src:
+        assert src.getparams()[:3]==(1,2,rate)
+        for name,(at,count) in old.items():
+            src.setpos(at)
+            archiv[name]=src.readframes(count)
+            assert len(archiv[name])==2*count
+takes += [('Flugplatz/'+t,t,.94,1.058) for t in funk.values()]
 with wave.open(str(target),'wb') as out:
     out.setparams((1,2,rate,0,'NONE','NONE'))
     for name,text,pace,tone in takes:
+        if name in archiv:
+            table[name]=[out.getnframes(),len(archiv[name])//2]
+            out.writeframes(archiv[name])
+            continue
         samples=list(voice.synthesize(text,SynthesisConfig(length_scale=pace,noise_scale=.46,noise_w_scale=.38)))
         x=np.concatenate([q.audio_float_array for q in samples])
         active=np.flatnonzero(np.abs(x)>.012)

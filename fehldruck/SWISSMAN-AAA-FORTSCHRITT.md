@@ -65,7 +65,7 @@ Die letzte Spalte nennt freie Standproben von allen Rasterpunkten, die Zahl der 
 | 51 Zeitungsverkauf | 4 | 5 Körper, 5 ab 82 cm | «Abendausgabe» · Zeitungsständer, Kassenband | Tresen, Regal, Holzkiste | – | Papierlager, Abonnementsbüro | 77/84 · 2 · OK |
 | 52 Abonnementsbüro | 4 | 5 Körper, 5 ab 82 cm | «Adressänderungen» · Ordnerwand, Kopierer, Schreibtisch | Aktenschrank, Pult, Schrank | – | Zeitungsverkauf, Drucksaal | 47/63 · 2 · OK |
 
-## 02 · Ground Zero · Kloten · Fiktives Terminal Nord
+## 02 · Ground Zero · Kloten · Terminal Nord
 
 | Nr. und Ort | m | Befund vorher | Ausbau | Schutz | Posten | Verbindungen und Umgänge | Stand · Bilder · Status |
 |---|---:|---|---|---|---|---|---|
@@ -241,7 +241,7 @@ Die letzte Spalte nennt freie Standproben von allen Rasterpunkten, die Zahl der 
 | 21 Segelmacherei | 0 | 6 Körper, 6 ab 82 cm | «Fock · Schnitt 7» · Zuschneidetisch, Papierrollen | Tischgruppe, Papierrollen, Werkbank | – | Werkzeugraum, Packerei | 224/252 · 3 · OK |
 | 22 Packerei | 0 | 5 Körper, 5 ab 82 cm | «Segelsäcke · 12» · Rollbehälter, Hubwagen | Palette, Förderband, Holzkiste | – | Segelmacherei, Transporthof | 184/196 · 2 · OK |
 
-## 07 · Teufelsbrücke · Schöllenen · Freie Interpretation
+## 07 · Teufelsbrücke · Schöllenen · Teufelsbrücke
 
 | Nr. und Ort | m | Befund vorher | Ausbau | Schutz | Posten | Verbindungen und Umgänge | Stand · Bilder · Status |
 |---|---:|---|---|---|---|---|---|
@@ -310,7 +310,7 @@ Die letzte Spalte nennt freie Standproben von allen Rasterpunkten, die Zahl der 
 | 35 Stationszimmer | 10 | 4 Körper, 4 ab 82 cm | «Wachbuch» · Verbandswagen, Stuhl | Schreibtisch, Aktenschrank, Schrank | – | Schlaftrakt, Behandlung | 68/72 · 2 · OK |
 | 36 Behandlung | 10 | 5 Körper, 5 ab 82 cm | «Behandlung II» · Medikamentenschrank, Verbandswagen, Stuhl | Behandlungsliege, Schrank, Waschplatz | – | Stationszimmer, Sanität | 69/80 · 2 · OK |
 
-## 09 · Weisser Tod · Oberalp und Haslital · Fiktive Passroute
+## 09 · Weisser Tod · Oberalp und Haslital · Passroute
 
 | Nr. und Ort | m | Befund vorher | Ausbau | Schutz | Posten | Verbindungen und Umgänge | Stand · Bilder · Status |
 |---|---:|---|---|---|---|---|---|
@@ -411,7 +411,7 @@ Die letzte Spalte nennt freie Standproben von allen Rasterpunkten, die Zahl der 
 | 33 Malersaal | 6 | 5 Körper, 5 ab 82 cm | «Farbmuster» · Zuschneidetisch, Werkzeugwagen, Kleiderständer | Kulisse, Werkbank, Fass | – | Requisite, Fundus | 146/165 · 2 · OK |
 | 34 Fundus | 6 | 5 Körper, 5 ab 82 cm | «Schrank 16 · Westen» · Rollbehälter, Filmrollenregal, Kleiderständer | Schrank, Holzkiste, Kulisse | – | Malersaal, Laderampe | 186/221 · 2 · OK |
 
-## 12 · Eidgenosse · Bern · Fiktives Medienquartier
+## 12 · Eidgenosse · Bern · Medienquartier
 
 | Nr. und Ort | m | Befund vorher | Ausbau | Schutz | Posten | Verbindungen und Umgänge | Stand · Bilder · Status |
 |---|---:|---|---|---|---|---|---|

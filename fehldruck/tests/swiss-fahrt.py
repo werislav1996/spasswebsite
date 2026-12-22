@@ -11,6 +11,7 @@ from http.server import ThreadingHTTPServer
 from threading import Thread
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import browser as server
 from browser import Handler,GAME
 
 seite="""<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='icon' href='data:,'>
@@ -22,13 +23,14 @@ probe="""async () => {
  const {fuhrpark,eigeneFahrt,achse,fahrzeugMasse}=await import('./swiss-fuhrpark.js')
  const {fahrtBlick,einsteigen,fahren,fahrtZiel,pruefeFahrt}=await import('./swiss-fahrt.js')
  const {newGame}=await import('./mission.js'),{face,angle,clamp,stand}=await import('./space.js')
+ const {platzSchritt}=await import('./swiss-flugplatz.js')
  const {abfahrt,konvoiSchritt}=await import('./swiss-konvoi.js')
  const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({canvas:document.getElementById('view'),preserveDrawingBuffer:true})
  const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.048,196)
  renderer.setSize(innerWidth,innerHeight)
  let s,map,welt,wagen,v,besatzung,steg
  const figurenTeile=new Set()
- let serie=[]
+ let serie=[],laufbilder={}
  function kontrolle(){
   if(!pruefeFahrt(s,map))throw Error('Sitzdaten ungültig '+JSON.stringify(s.sw.ride))
  }
@@ -37,13 +39,14 @@ probe="""async () => {
   s.p.yaw=angle(s.p.yaw+(i.dx||0));s.p.pitch=clamp(s.p.pitch+(i.dy||0),-1.47,1.47)
   if(i.use&&fahrtZiel(s,map))einsteigen(s,map)
   fahren(s,map,i,1/120,1/120,()=>{})
+  if(s.sw.n===10)platzSchritt(s,1/120,()=>{},()=>{})
  }
  window.render=()=>{
   const a=fahrtBlick(s,map)||{...s.p,y:s.p.y+s.p.eye,fov:69,far:1200}
   camera.position.set(a.x,a.y,a.z);camera.rotation.set(a.pitch,-a.yaw,a.roll||0,'YXZ')
   camera.fov=steg&&!serie.length?53:a.fov;camera.far=a.far
-  welt.update(s,1/60,{});wagen.update(s,1/60,{mobile:innerHeight<500})
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  wagen.update(s,1/60,{mobile:innerHeight<500});welt.update(s,1/60,{})
   besatzung?.update(s,1/60,{camera,viewHeight:innerHeight})
   // Der Darstellerpool hält beim Wechsel der Detailstufe auch die
   // abgehängte Nah- oder Ferngeometrie für die nächste Verwendung bereit.
@@ -74,7 +77,7 @@ probe="""async () => {
   halt()
   const op='swiss'+String(num).padStart(2,'0')
   map=karte(op);s=newGame(false,op)
-  welt=buildSwiss(scene,map,{},camera);wagen=fuhrpark(scene,camera,map,welt.kit)
+  welt=buildSwiss(scene,map,{},camera);wagen=fuhrpark(scene,camera,map,welt.kit,renderer)
   v=s.sw.ride.flotte.find(v=>v.id===key)
   if(!v)throw Error('Kein Fahrzeug '+key)
   if(key==='car2'){tick({use:true});for(let j=0;j<150;j++)tick()}
@@ -127,12 +130,17 @@ probe="""async () => {
   for(let j=0;j<dauer*120;j++)tick({z:.84})
   kontrolle();return render()
  }
- window.profil=async()=>{
+ window.profil=async(key)=>{
   // Separate Stichprobe. Die dargestellte Geometrie bleibt dabei am Messpunkt,
   // damit alle Abschnitte auch bei langsamen Rechnern denselben Halt prüfen.
-  const lauf=[]
+  const lauf=[],bilder=key&&laufbilder[key]
+  if(key){
+   if(bilder?.length!==27)throw Error('Unvollständige Bildfolge '+key)
+   await personal();s=bilder[0];v=eigeneFahrt(s);render()
+  }
   let vor=await new Promise(requestAnimationFrame)
   for(let j=0;j<27;j++){
+   if(key){s=bilder[j];v=eigeneFahrt(s)}
    render()
    const jetzt=await new Promise(requestAnimationFrame)
    if(j>2)lauf.push(jetzt-vor)
@@ -144,30 +152,35 @@ probe="""async () => {
  }
  // Echt gefahrene Vergleichsbilder. Hier führt ausschliesslich spielen()
  // die Simulation. Die Wiedergabe erhält vollständige Zustände pro Bild.
- window.fahrprobe=async n=>{
+ window.fahrprobe=async (n,aktiv=false)=>{
   const {spielen}=await import('./tests/swiss-weg.mjs')
   const spiel=newGame(false,'swiss'+String(n).padStart(2,'0'))
   spiel.difficulty='normal'
   const marken={
    3:{car1:[11,38,39,41,42,64,67,69],car2:[8,29]},
-   6:{heli:[12,36,73,94,131,141,160,218,223]},
+   6:{heli:[12,27,36,39,54,73,94,102,131,134,141,160,218,223]},
    8:{lift:[1.5,2.25,3.8]},
-   9:{gondel:[12,43],heli:[9,22,29,36,95,118,161,175]},
+   9:{gondel:[12,43],heli:[5,9,15,22,29,36,50,85,95,108,118,121,161,175]},
    10:{ac:[.2,2,18,52,58,60,72,90]},
    11:{tank:[16,28,36,59,63,71,74,84]},
    12:{lift:[1.5,2.25,3.8]}
   }[n]
-  serie=[]
-  const anfang={},ziele=({6:['boot3','boot2'],9:['raupe1','R3'],10:['R3','escort']})[n]
+  serie=[];laufbilder={}
+  const anfang={},ziele=({6:['boot3','boot2'],9:['raupe1','R3'],10:['crew','R3','escort']})[n]
   let schuss=0
   const foto=(s,v,wort)=>serie.push([v.id+'-'+wort,JSON.stringify(s)])
   const aus=new Set()
-  const lauf=spielen(spiel,0,()=>{},{ziele,vorTakt(s,i){
+  const lauf=spielen(spiel,0,()=>{},{ziele:aktiv?[]:ziele,vorTakt(s,i){
    const v=eigeneFahrt(s)
    if(v.state==='ein'&&v.zeit<.011)foto(s,v,'einstieg')
    if(v.state==='aus'&&v.zeit>(v.kind==='ac'?.405:.94)&&!aus.has(v.id)){aus.add(v.id);foto(s,v,'ausstieg')}
    if(v.state!=='fahrt')return
    const t=s.t-(anfang[v.id]??=s.t)
+   if(aktiv){
+    const start=({car1:38,car2:29,tank:28,ac:18,heli:n===6?36:22})[v.id]
+    const frame=Math.round((t-start)*120)
+    if(frame>=0&&frame<=52&&frame%2===0)(laufbilder[v.id]??=[]).push(structuredClone(s))
+   }
    if(t>=marken[v.id][0])foto(s,v,'sek-'+marken[v.id].shift())
    if(i.fire&&schuss<1){foto(s,v,'ziel');schuss++}
    if(s.sw.ride.flug.some(g=>g.flug>21)&&schuss===1){foto(s,v,'geschoss');schuss++}
@@ -196,7 +209,13 @@ if __name__=='__main__':
     p.add_argument('--profil',action='store_true')
     p.add_argument('--hafen',action='store_true')
     p.add_argument('--kontakt',action='store_true')
+    p.add_argument('--aktivprofil',action='store_true')
+    p.add_argument('--basis',type=Path,default=GAME)
     o=p.parse_args()
+    GAME=o.basis.resolve()
+    server.GAME=GAME
+    if not (GAME/'swiss-flugplatz.js').exists():
+        probe=probe.replace("const {platzSchritt}=await import('./swiss-flugplatz.js')","const platzSchritt=()=>{}")
     if o.shots:o.shots.mkdir(parents=True,exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as web,sync_playwright() as pw:
         Thread(target=web.serve_forever,daemon=True).start()
@@ -220,8 +239,17 @@ assert.equal=(a,b)=>assert(a===b,a+' != '+b)
             page.route('**/fehldruck/tests/'+module,eingaben)
         page.goto(f'http://127.0.0.1:{web.server_port}/fehldruck/steuerstand')
         page.evaluate(probe)
+        if o.aktivprofil:
+            for n,key in [(3,'car1'),(6,'heli'),(9,'heli'),(10,'ac'),(11,'tank')]:
+                if o.ids and n not in o.ids:continue
+                page.evaluate('probe',[n,key])
+                page.evaluate('(n)=>fahrprobe(n,true)',n)
+                for name in ([key,'car2'] if n==3 else [key]):
+                    print('Aktivprofil',n,name,page.evaluate('profil',name),flush=True)
+                    if o.shots:page.screenshot(path=o.shots/f"{n:02}-aktiv-{name}-{w}.jpg",quality=90)
+                    assert not errors,errors
         for n,key in [(3,'car1'),(3,'car2'),(6,'heli'),(8,'lift'),(9,'gondel'),(9,'heli'),(10,'ac'),(11,'tank'),(12,'lift')]:
-            if o.ids and n not in o.ids:continue
+            if o.aktivprofil or o.ids and n not in o.ids:continue
             for label in ['probe','start','weiter','ende']:
                 result=page.evaluate('([n,key])=>'+label+'([n,key])',[n,key])
                 print(label,result,flush=True)

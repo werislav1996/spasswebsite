@@ -5,6 +5,7 @@ import {auftrag} from './dienstplan.js'
 import {benchModel} from './arms.js'
 import {variantFor} from './weapons.js'
 import {ankleiden} from './dienst-bekleidung.js'
+import {waermePerson} from './swiss-waerme.js'
 import {faceRig,appearance,expression,profileFor,detailFor} from './dienst-gesichter.js'
 import {uniforms,fatigues,seams,wear,hardware} from './dienst-modelle.js'
 import {duty,posts,sweep,rank,role,gunProfile,emptyHanded,deployed} from './dienst.js'
@@ -1211,6 +1212,7 @@ export function cast(scene,images,s,stage=scene){
   const {t,flags:f,p}=s
   for(const e of s.enemies){
    const r=rigs[e.id]
+   if(r.root.userData.ir)waermePerson(r.root,false)
    if(r.actor!==e)assign(r,e,s)
    floorWeapon(r,e,p,t,s.w)
    if(e.sideDrop){
@@ -1222,6 +1224,7 @@ export function cast(scene,images,s,stage=scene){
    if(r.root.visible){
     setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
     pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting],f.bossDead?s.victoryAt+5:null,followTurn(e,t),s,options);aimLight(r,s)
+    if(s.sw?.seat==='ac'&&options.camera?.fov<=53)waermePerson(r.root,true)
     if(e.verschüttet){
      const u=clamp((s.kranZeit-e.quetschZeit)/.114)
      r.root.scale.y=1-u*.96;r.root.position.y=e.y-.08*u

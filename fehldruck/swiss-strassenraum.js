@@ -135,11 +135,19 @@ export function strassenraum(m){
   mast(-184,0,70.2);mast(-146,0,48.7);mast(-158.9,0,119.6)
   break
  case 10:
+  feld('Vorfeld Süd',-54,-14,88,121,.012,4,0x62676a,4)
+  feld('Transportbucht',11,42,131,169,.012,5,0x5e6464,4)
+  for(const z of [95,103,111])auto(-47,.012,z,4)
+  for(const x of [-52,-16])for(const z of [90,119])signal(x,.012,z)
+  for(const z of [136,162])mast(39,.012,z,8.8)
   for(const x of [-147,-110.6])bau('diesel',x,0,115,1.23,2.01,.77,0xa34632)
   for(const [x,z] of [[-93,73.66],[-42,46.1],[43.7,46.8]])mast(x,0,z,8.8)
   verteiler(-131,0,117.5);signal(84,0,192.5)
   break
  case 11:
+  // Massiver Portalfuss am südlichen Rand der Zufahrt. Beide Fahrspuren
+  // bleiben neben dem Pfeiler offen. Er schirmt den Blick zum Westtor ab.
+  bau('stuetze',799.65,6,106.1,1.7,6.15,2.84,0xcb9637)
   for(const z of [86,140])bau('stuetze',844,6,z,.79,8.49,.81,0x51666b)
   for(const x of [366,375])bau('diesel',x,6,220,1.23,2.01,.77,0xd29139)
   verteiler(1111,6,-142.8);hydrant(1115,6,-143.1)

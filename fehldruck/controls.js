@@ -307,6 +307,14 @@ export function input(getState,getOptions,pause){
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
   const s=getState(),g=current(s.w)
   const q={kind,x,y,button,start:at(e),target:button||e.target}
+  if(kind==='swap'&&s.sw?.seat==='ac'){
+   e.preventDefault()
+   if(tapAim&&s.sw.ride.flotte.find(v=>v.kind==='ac').stufe===2){
+    tapAim=false;keep(e,'tapAim',false)
+    touch.querySelector('[data-key=aim]').classList.remove('on')
+   }
+   send(e,'zoomCycle');return
+  }
   if(kind==='alt'){
    const a=waffenAktion(s),u=laufAktion(s)
    if(!u&&!a||u?.locked||!u&&a?.locked)return
@@ -442,7 +450,8 @@ export function input(getState,getOptions,pause){
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.wheel){
-   i.slot=nextWeapon(s,i.wheel)
+   if(s.sw?.seat==='ac')i.zoomStep=-Math.sign(i.wheel)
+   else i.slot=nextWeapon(s,i.wheel)
    delete i.wheel
   }
   i.dive=o.dive!=='off'

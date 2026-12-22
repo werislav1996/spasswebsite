@@ -8,6 +8,7 @@ import {schadenGueltig} from './einrichtung.js'
 import {pruefeSwissBestand} from './save.js'
 import {fresh,preferred} from './progress.js'
 import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
+import {ladeBord} from './swiss-bord.js'
 import {pruefeFahrt} from './swiss-fahrt.js'
 import {pruefeVorrat,vorrat} from './swiss-versorgung.js'
 import {resetTrigger} from './weapons.js'
@@ -49,12 +50,14 @@ export function lesen(raw){
   // Die Bestandsprüfer tragen ihre Versionsmarker beim Lesen nach.
   const alteKante=q.ausbau===1&&q.beutestand===undefined&&q.nachschub===undefined&&q.vorrat===undefined
   if(alt&&!vorUmbau(s,m)||!vorKai(s))return null
+  // Nur vollständige alte AC-Spielstände dürfen den Flugauftrag nachtragen.
+  if(q.n===10&&q.ride?.bordVersion===1&&!q.flugplatz||q.n!==10&&q.flugplatz!==undefined)return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
   if(!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||
       !['dienst','normal','sturm','leise'].includes(d.art))||
-     !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
+     !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!ladeBord(q)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
   if(!vorEinrichtung(s,m)||!pruefeVorrat(s))return null
   if(alteKante)alterFussradius(s,m)
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null

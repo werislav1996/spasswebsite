@@ -148,7 +148,7 @@ const kapitel=[
   "name": "Schwarzer Himmel",
   "ort": "Blick aus der Bodenstation",
   "ansicht": "Nachts führt der Graben zur hellen Hangaröffnung. Durch das Fenster der Kanzel sind Vorfeld und Südhof zu sehen.",
-  "aktion": "Der Hofbus setzt den Trupp ab. Entkommene Wagen verstärken den Werkring in 11, jeder getroffene Wagen verändert die Übergabe.",
+  "aktion": "Der Hofbus setzt einen Trupp am Rollweg ab. Martin deckt die Bodencrew bis zum Westhangar. Entkommene Begleitwagen verstärken den Werkring in Thun.",
   "spiel": "Gezielter Fahrzeugeinsatz",
   "alt": "314,87",
   "neu": "316,45",

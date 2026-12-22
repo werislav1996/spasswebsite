@@ -210,6 +210,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('swissTouch',!!s.sw&&mobile)
   label($('goal').lastElementChild,s.sw&&mobile?(kompakt||goal):!papier?goal:mobile?tip:'O · '+compare)
   $('goal').title=papier?compare:'Weghinweis abrufen'
+  const fern=s.sw?.seat==='ac'&&s.mode!=='dead'
+  $('game').classList.toggle('fernstation',fern)
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
   const info=karte(s.w,s.w.slot)
@@ -262,7 +264,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(s.conversation)$('bubble').hidden=true
   const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
-  if(s.mode!=='play')return
+  if(s.mode!=='play'||fern)return
   if(currentFocus?.key==='call'||f.call)paperDown=true
   if(!s.op&&!s.practice&&!paperDown&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024

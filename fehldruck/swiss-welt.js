@@ -295,6 +295,7 @@ export function buildSwiss(scene,map,images,camera){
  return {id:map.id,root,kit:k,
   update(s,dt,options={}){
    k.uniforms.tick.value=s.t
+   if(k.uniforms.infrarot)k.uniforms.infrarot.value=+(s.sw?.seat==='ac'&&camera?.fov<=53)
    k.uniforms.details.value=options.low||options.mobile?.32:1
    for(const f of bewegt)f(s,options)
   },

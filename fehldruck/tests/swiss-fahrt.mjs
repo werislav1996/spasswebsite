@@ -40,9 +40,10 @@ function pruefeOptik(s){
  const m=karte(s.op),v=eigeneFahrt(s),art=v.kind
  if(v.state!=='fahrt'||!['heli','ac','tank'].includes(art))return
  const nah=fahrtBlick(s,m)
- const ursprung={...s.p},auswahl=v.secondary
+ const ursprung={...s.p},auswahl=art==='ac'?v.waffe:v.secondary
  step(s,{alt:true,dx:.11,aim:!v.zoom},dt)
- assert.notEqual(v.secondary,auswahl)
+ const neu=art==='ac'?({minigun:'spreng',spreng:'schwer',schwer:'minigun'})[auswahl]:!auswahl
+ assert.equal(art==='ac'?v.waffe:v.secondary,neu)
  assert.notEqual(fahrtBlick(s,m).fov,nah.fov)
  if(art==='ac'){
   assert(len(s.p,ursprung)<.01)
@@ -54,7 +55,7 @@ function pruefeOptik(s){
  const anzahl=s.sw.ride.schuss
  takte(s,42,{inputLocked:true,alt:true,fire:true})
  assert.equal(s.sw.ride.schuss,anzahl)
- assert.equal(v.secondary,!auswahl)
+ assert.equal(art==='ac'?v.waffe:v.secondary,neu)
  s.mode='paused'
  const stand=JSON.stringify(s.sw.ride)
  takte(s,120,{alt:true,fire:true,x:1,z:1})
@@ -116,7 +117,7 @@ function abschnitt(n,weg=0,gefolge=[],angriff=[]){
    }
    sitz??={...g.p}
    assert(len(g.p,sitz)<.001,'Martin hat die Fernstation während des Beschusses verlassen')
-   if(!spur&&g.sw.ride.flug.some(q=>q.sek&&q.flug>5)){
+   if(!spur&&g.sw.ride.flug.some(q=>['minigun','spreng','schwer'].includes(q.waffe)&&!('sek' in q)&&q.flug>5)){
     spur=true
     laden(g)
     ungueltig(g,t=>t.sw.ride.flug[0].x+=9)

@@ -436,3 +436,6 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
  #game.swissTouch #goal strong{margin-bottom:2px}
  #game.swissTouch #hint{top:var(--safe);max-width:36vw;line-height:1.12;padding:4px 7px}
 }
+
+/* Die Fernstation hat eine eigene Instrumentierung. */
+#game.fernstation :is(#health,#armament,#salvage,#alarm,#kurzbefehle,#ammo){display:none}

@@ -46,6 +46,7 @@ import {inDerNaehe,fundorte,fundziel,vorhanden,erreichbar,fundtext,entnehmen,sam
 import {verkehr} from './swiss-requisiten.js'
 import {tuerGriff,tueren} from './swiss-wege.js'
 import {dienstSchritt} from './swiss-dienst.js'
+import {optikFaktor} from './swiss-bord.js'
 import * as fahrt from './swiss-fahrt.js'
 export function newGame(practice=false,op=null,plan=2,carry=[]){
  const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
@@ -623,7 +624,8 @@ function tick(s,i,dt,emit){
   return
  }
  // Die Aussenwelt läuft ausschliesslich in ganzen 1/120-s-Schritten.
- s.p.yaw=angle(s.p.yaw+(i.dx||0));s.p.pitch=clamp(s.p.pitch+(i.dy||0),-1.47,1.47)
+ const optik=optikFaktor(s)
+ s.p.yaw=angle(s.p.yaw+(i.dx||0)*optik);s.p.pitch=clamp(s.p.pitch+(i.dy||0)*optik,s.sw?.seat==='ac'?-1.49:-1.47,1.47)
  if(!s.practice)s.stats.seconds[s.stage-1]+=dt
  if(s.practice&&!s.drill&&!i.inputLocked&&(i.guide||i.newSheet)){
   const offen=!!s.papier

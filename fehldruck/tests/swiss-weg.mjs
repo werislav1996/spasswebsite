@@ -139,7 +139,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  for(const z of reihe){
   if(s.mode!=='play')break
   if(sw.seat==='car1'){
-   steuern(s,m,tick,modus===1)
+   steuern(s,m,tick,modus===1,fahrt)
    continue
   }
   if(sw.passed.car1&&z===N.Halten)continue

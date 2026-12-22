@@ -103,7 +103,8 @@ export function aufFahrzeug(v,p,richtung,max){
 // Der Flughafenwagen im Kapitel 02 geht an der Nordausfahrt in 03 über.
 // Die lackierte Karosserie hält die Fahrertür frei neben dem Übergabepunkt.
 const vorfahrt=[Object.freeze({id:'car1',kind:'car',x:207.73,y:0,z:257.7,yaw:0,hp:340,maxHP:340,door:.7})]
-export const zivil=s=>s.sw.n===2?vorfahrt:s.sw.ride?.flotte
+export const zivil=s=>s.sw.n===2?vorfahrt:s.sw.flugplatz?.wagen&&!s.sw.flugplatz.alt?
+ [...s.sw.ride.flotte,s.sw.flugplatz.wagen]:s.sw.ride?.flotte
 
 // Beide Haltestellen besitzen einen eigenen Abschluss. Die Türen gehen nur
 // an der Ebene auf, in der die Kabine physisch in den Schacht eingerastet ist.
@@ -182,11 +183,16 @@ export function fuhrparkSperre(s,statisch=true){
 }
 export function fahrklang(s,loop){
  const v=eigeneFahrt(s)
+ let fremd=0,fremdPan=0
  let rotor=0,diesel=0,kette=0,pan=0,rpm=1,schiff=0,welle=0,richtung=0,fahrt=1
  for(const q of s.sw.konvoi||[]){
   if(q.escaped||q.gone||q.hp<=0)continue
   const x=q.x-s.p.x,z=q.z-s.p.z,d=Math.hypot(x,q.y-s.p.y,z)
-  if(q.kind==='heli'&&(q.speed||q.rotor||q.airborne))rotor=Math.max(rotor,.46/(1+(d/83)**2))
+  if(v&&q.speed&&(v.kind==='tank'||v.kind==='car')){
+   const gain=(q.kind==='apc'?.32:.245)/(1+(d/(q.kind==='apc'?157:46))**2)
+   if(gain>fremd){fremd=gain;fremdPan=(Math.cos(s.p.yaw)*x+Math.sin(s.p.yaw)*z)/(d||1)}
+  }
+  if(q.kind==='heli'&&q.rotor)rotor=Math.max(rotor,.46*q.rotor/(1+(d/83)**2))
   if(q.speed&&(q.kind==='boat'||q.kind==='ferry')){
    const gain=.41/(1+(d/65)**2)
    if(gain>schiff){
@@ -200,18 +206,31 @@ export function fahrklang(s,loop){
  }
  if(v){
   const a=Math.abs(v.speed||0)
-  if(v.kind==='heli')rotor=.43
+  if(v.kind==='heli')rotor=Math.max(rotor,.43*(v.lafette?.rotor??1))
   if(v.kind==='car'||v.kind==='tank'){
-   diesel=(v.kind==='tank'?.34:.24)+Math.min(.15,a*.008)
-   rpm=v.kind==='tank'?.75+a*.034:.88+.32*Math.min(1,a/7)+.23*(a/7%1)
-   if(v.kind==='tank')kette=Math.min(.27,a*.025)
+   const f=v.antrieb,last=f?.last||0,drehung=Math.abs((f?.lastL||0)-(f?.lastR||0))
+   diesel=(v.kind==='tank'?.3:.216)+.072*last+Math.min(.122,a*.006+drehung*.03)
+   rpm=v.kind==='tank'?.68+a*.029+.096*drehung+.132*last:.77+.24*Math.min(1,a/7)+.209*last+.198*(a/7%1)
   }
   if(v.kind==='gondel'||v.kind==='kabine'||v.kind==='ac')kette=.13
  }
  loop('diesel',schiff,richtung,.14,6400,fahrt,'fahrBoot')
  loop('quayWater',welle,richtung,.16,11200,fahrt,'fahrKiel')
  loop('diesel',diesel,pan,.14,9800,rpm,'fahrDiesel')
- loop('rotor',rotor,0,.15,13100,1.37,'fahrRotor')
+ const f=v?.antrieb,auto=v?.kind==='car',tank=v?.kind==='tank',tempo=Math.abs(v?.speed||0)
+ loop('diesel',fremd,fremdPan,.14,7600,tank?.83:1.45,'fahrGegner')
+ loop('diesel',f?.hall?diesel*.46:0,-.31,.37,1430,rpm*.948,'fahrHall')
+ loop('tyres',auto?Math.min(.29,tempo*(.004+.0037*Math.abs(v.steer)+.005*(f?.bremslicht||0))):0,
+  auto?v.steer*.39:0,.072,8400,.57+Math.min(.96,tempo*.026),'fahrReifen')
+ for(const side of [-1,1]){
+  const a=Math.abs((side<0?f?.lastL:f?.lastR)||0)
+  loop('belt',tank?Math.min(.194,.045*Math.sqrt(a)*(1+.75*(f?.gleis||0))):0,side*.56,.044,6500,
+   .61+Math.min(.85,a*.063)+side*.012,side<0?'fahrKetteLinks':'fahrKetteRechts')
+ }
+ const h=s.sw.ride?.flotte.find(q=>q.kind==='heli')
+ const dreh=h?.lafette?.rotor||0
+ if(h&&dreh&&!v)rotor=Math.max(rotor,.36*dreh/(1+((h.x-s.p.x)**2+(h.z-s.p.z)**2)/2500))
+ loop('rotor',rotor,0,.15,13100,h?.lafette&&dreh?.51+.86*dreh:1.37,'fahrRotor')
  loop('belt',kette,0,.12,7200,.82+Math.min(.6,Math.abs(v?.speed||0)*.06),'fahrKette')
 }
 export {fuhrpark} from './swiss-cockpit.js'

@@ -1,0 +1,54 @@
+import {kaliber,ladezeit} from './swiss-bord.js'
+import {clear} from './space.js'
+import {flugauftrag as auftrag} from './swiss-flugplatz.js'
+const namen={minigun:'MINIGUN',spreng:'SPRENG',schwer:'SCHWER'}
+const sek=t=>(Math.ceil(t*10)/10).toFixed(1)
+export function fernstand(ctx,s,v,camera,vec,basis,klein){
+ const {width:w,height:h}=ctx.canvas,mitte=w/2
+ const info=auftrag(s)
+ ctx.save()
+ ctx.textAlign='center';ctx.textBaseline='middle'
+ ctx.font='bold '+basis+'px monospace'
+ // Die Kennung sitzt über dem Wagen. Die Fahrzeugkontur bleibt frei.
+ for(const p of info?.marker||[]){
+  vec.set(p.x,p.y,p.z).project(camera)
+  if(Math.abs(vec.x)>.94||Math.abs(vec.y)>.72||vec.z<0||vec.z>1)continue
+  if(!clear(s,camera.position,p,.25))continue
+  const x=(vec.x+1)*mitte,y=(1-vec.y)*h/2-1.1*basis
+  const farbe=p.art==='crew'?'#70ffe3':p.art==='hangar'?'#f4fff8':'#ffc764'
+  const l=Math.min(10*basis,ctx.measureText(p.text).width+14)
+  ctx.fillStyle='#071113e0';ctx.fillRect(x-l/2,y-1.3*basis,l,1.22*basis)
+  ctx.fillStyle=farbe;ctx.fillText(p.text,x,y-.66*basis,l-6)
+  ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.fill()
+ }
+ const b=Math.min(w*(klein?.142:.17),basis*11.3),y=h-(klein?2.97:3.57)*basis
+ const t=klein?basis*.94:basis
+ ctx.font='700 '+t+'px monospace'
+ for(const [j,id] of kaliber.entries()){
+  const g=v.bord[id],aktiv=v.waffe===id,x=mitte+(j-1)*(b+3),links=x-b/2
+  const warn=g.hot||g.reload>0||v.altsperre
+  const name=b<90?['MG','SP','SW'][j]:namen[id]
+  const zustand=v.altsperre?'LADEN '+sek(v.altsperre)+'s':id==='minigun'?(g.hot?'KÜHLEN ':g.spin>.1?'LAUF ':'')+Math.round(g.heat*100)+'%':
+   g.mag+'/'+(id==='spreng'?4:1)+(g.reload?'  '+sek(g.reload)+'s':'')
+  ctx.fillStyle=aktiv?'#d9ffef':'#081516eb';ctx.fillRect(links,y,b,2.59*basis)
+  ctx.fillStyle=aktiv?'#041211':'#e3f2ef'
+  ctx.fillText((aktiv?'▶ ':'')+name,x,y+.67*basis,b-8)
+  ctx.fillStyle=warn?(aktiv?'#992a11':'#ffc066'):aktiv?'#0d5246':'#85dcc4'
+  ctx.fillText(zustand,x,y+1.79*basis,b-7)
+  ctx.fillRect(links,y+2.34*basis,b*(id==='minigun'?g.heat:1-g.reload/ladezeit[id]),basis*.21)
+ }
+ ctx.textAlign='left'
+ const fov=Math.round(camera.fov),anflug=s.sw.ride.flug.length
+ const zeile='IR  '+fov+'°  /  '+(Math.tan(53*Math.PI/360)/Math.tan(camera.fov*Math.PI/360)).toFixed(1)+'×'
+ const x=w*.232
+ ctx.lineWidth=3;ctx.strokeStyle='#06110dad';ctx.fillStyle='#f6fff9'
+ for(const [wort,yy] of [[zeile,h*.269],[anflug?'IM FLUG  × '+anflug:'AC-130',h*.725]]){
+  ctx.strokeText(wort,x,yy);ctx.fillText(wort,x,yy)
+ }
+ if(info?.auftrag){
+  const text=info.auftrag,breite=Math.min(w*.53,ctx.measureText(text).width+23)
+  ctx.textAlign='center';ctx.fillStyle='#081516df';ctx.fillRect(mitte-breite/2,h*.161,breite,1.7*basis)
+  ctx.fillStyle='#dbffea';ctx.fillText(text,mitte,h*.161+.88*basis,breite-12)
+ }
+ ctx.restore()
+}

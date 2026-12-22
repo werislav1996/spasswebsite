@@ -47,7 +47,8 @@ function reize(s,art,quelle,schuetze){
 }
 function eingabe(n,alt,id,explosiv,stufe){
  const {s,tick,ereignisse}=szene(n,stufe)
- tick({fire:true,alt})
+ for(let j=0;j<Number(alt);j++)tick({alt:true})
+ for(let j=0;j<80&&!s.sw.ride.schuss;j++)tick({fire:true})
  const schuss=ereignisse.find(a=>a.type==='shot')
  assert(schuss?.bord&&schuss.id===id)
  assert.equal(s.sw.ride.schuss,1);assert.equal(s.sw.ride.flug.length,1)
@@ -65,7 +66,7 @@ function eingabe(n,alt,id,explosiv,stufe){
  assert(!ereignisse.some(a=>a.type==='boom'))
  for(let k=0;k<400&&s.sw.ride.flug.length;k++)tick()
  assert.equal(s.sw.ride.flug.length,0)
- assert.equal(ereignisse.filter(a=>a.type==='shot').length,1)
+ assert.equal(ereignisse.filter(a=>a.type==='shot').length,n===10&&id==='gatling'?2:1)
  const explosionen=ereignisse.filter(a=>a.type==='boom')
  assert.equal(explosionen.length,Number(explosiv))
  if(!explosiv){
@@ -96,17 +97,21 @@ function gegenwehr(n,anBord,stufe){
   konvoiSchritt(s,dt,emit,injure,fireBack)
  }
  let schuss
- for(let k=0;k<600&&!schuss;k++){
+ for(let k=0;k<(n===9?3000:900)&&!schuss;k++){
   weiter()
   schuss=ereignisse.find(a=>a.type==='hostile')
   if(!schuss)assert(s.enemies.every(e=>!e.akustik),'Warnung als Schuss gebucht')
  }
- assert(schuss&&ereignisse.some(a=>a.name==='heavyWarn'))
+ assert(schuss&&ereignisse.some(a=>a.name==='heavyWarn'),n+' Warnung und Gegenschuss '+anBord)
  assert.equal(schuss.attacker,gegner.sitze[1]);assert.equal(!!schuss.flight,anBord)
  assert.equal(schuss.id,n===9?'lmg':'m82')
  assert(dist(schuss.pos,s.p)>15);assert(!s.enemies[schuss.attacker].akustik)
  const gehört=reize(s,'shot',schuss.pos,schuss.attacker)
- assert.deepEqual(gehört,n===9?[23,24]:[21,22,23])
+ if(n===9){
+  // Der erste Gegenschuss fällt jetzt über dem Aussenbogen vor dem Felssporn.
+  assert.deepEqual(gehört,[])
+  assert(s.enemies.filter(e=>[23,24].includes(e.id)).every(e=>len(e,schuss.pos)>111||Math.abs(e.y-schuss.pos.y)>5.6))
+ }else assert.deepEqual(gehört,[21,22,23])
  assert.equal(s.sw.ride.schuss,0)
  if(!anBord)return [gehört.length,0]
  const geschoss=s.sw.ride.beschuss[0]
@@ -125,8 +130,8 @@ function gegenwehr(n,anBord,stufe){
 const protokoll=[]
 for(const stufe of stufen){
  const proben={}
- for(const [n,alt,id,explosiv] of [[6,false,'lmg',false],[6,true,'gl',true],[9,false,'lmg',false],
-  [9,true,'gl',true],[10,false,'m82',true],[10,true,'rocket',true],[11,false,'rocket',true],[11,true,'lmg',false]])
+ for(const [n,alt,id,explosiv] of [[6,false,'gatling',false],[6,true,'gl',true],[9,false,'gatling',false],
+  [9,true,'gl',true],[10,0,'gatling',false],[10,1,'gl',true],[10,2,'rocket',true],[11,false,'rocket',true],[11,true,'lmg',false]])
   proben[n+'-'+id]=eingabe(n,alt,id,explosiv,stufe)
  proben['9-Begleitheli']=gegenwehr(9,true,stufe)
  proben['11-gegenFuss']=gegenwehr(11,false,stufe)
@@ -135,4 +140,4 @@ for(const stufe of stufen){
  protokoll.push(proben)
  console.log(stufe,'· Wachen mit Schuss- bzw. Explosionshinweis',JSON.stringify(proben))
 }
-console.log('33 Abschüsse · 24 eigene und 9 gegnerische · 18 Explosionen räumlich und zeitlich getrennt geprüft.')
+console.log('39 Abschüsse · 30 eigene und 9 gegnerische · 18 Explosionen räumlich und zeitlich getrennt geprüft.')

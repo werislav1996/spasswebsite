@@ -1,10 +1,13 @@
 // Jede Fahrt führt dieselben Figuren von ihrem ursprünglichen Sitz auf die Strasse.
 // Es gibt keinen Abgleich mit der Kamera und keine Ersatzbesatzung.
 import {notice} from './combat.js'
+import {platzAbfahrt,platzTreffer} from './swiss-flugplatz.js'
 import {sitz,ausstieg,achse,lokal,fahrzeugMasse,fuhrparkSperre,fahrzeugSchaden} from './swiss-fuhrpark.js'
 import {add,vec,angle,face,clear,dist,len,sound,eyes,clamp,stand} from './space.js'
 import {floorAt} from './layout.js'
+import {rotorLauf} from './swiss-heligeschuetz.js'
 import {bordziel,gegenflug,verloren} from './swiss-bordabwehr.js'
+import {kettenweg,pruefeAntrieb,lager} from './swiss-strassenantrieb.js'
 
 const daten={
  // Rumpfpunkte, Marschgeschwindigkeit, Beschleunigung und Verzögerung
@@ -16,9 +19,16 @@ const daten={
 export function konvoiGrenzen(v,plan){
  if(v.kind!==plan.kind||!Object.hasOwn(daten,v.kind))return false
  const [max,tempo,beschl,bremse]=daten[v.kind]
- return v.maxHP===max&&v.tempo===(plan.tempo??tempo)&&v.beschl===beschl&&v.bremse===bremse&&
+ // Ältere Dienste fahren ihren gespeicherten Kurs mit der damaligen Reisegeschwindigkeit zu Ende.
+ const alt=v.id==='swiss03/verfolger'&&v.tempo===21||v.id==='swiss03/vorhut'&&v.tempo===16||
+  v.id==='swiss03/kolonne'&&v.tempo===22
+ if((v.kind==='tank'||v.kind==='apc')&&!pruefeAntrieb(v))return false
+ return v.maxHP===max&&(alt||v.tempo===(plan.tempo??tempo))&&v.beschl===beschl&&v.bremse===bremse&&
   (v.bremslicht==null||typeof v.bremslicht==='boolean')&&Number.isFinite(v.strecke)&&v.strecke>=0&&Number.isFinite(v.turret)&&Number.isFinite(v.pitch)&&
   Number.isFinite(v.rotor)&&v.rotor>=0&&v.rotor<=1&&
+  (v.suchflug===undefined||v.suchflug===true&&v.id==='swiss09/R3')&&
+  (v.kind!=='heli'||[v.haupt,v.heck].every(x=>x===undefined||Number.isFinite(x)&&x>=0&&x<=2*Math.PI)&&
+   (v.bank===undefined||Number.isFinite(v.bank)&&Math.abs(v.bank)<=.32))&&
   (v.id!=='swiss06/R1'||Number.isFinite(v.ursprung?.yaw)&&Number.isFinite(v.bootstor)&&v.bootstor>=0&&
    v.bootstor<=1&&(!v.strecke||v.bootstor===1))
 }
@@ -121,10 +131,6 @@ export function fahrdienst(s,map,gruppe,start,folge,config,kennung){
  Object.assign(v,pos(init[0]),{yaw:init[0].yaw})
  if(!vorgegeben?.length)kurs=[...init.slice(1),...kurs]
  else kurs=kurs.slice(1)
- if(key==='swiss11/schuetze'){
-  const b=map.nodes['Deckung Ost']
-  kurs=[{x:b.x-9,y:b.y,z:b.z+8},...kurs]
- }
  if(map.n===11&&config.anlass==='querung'){
   // Auf der Werksstrasse queren die Wagen die Panzerfahrbahn, dann halten
   // sie auf getrennten Seiten des Vorplatzes. Der Ostring ist zweispurig.
@@ -169,11 +175,9 @@ export function fahrdienst(s,map,gruppe,start,folge,config,kennung){
  s.sw.konvoi.push(v)
  return v
 }
-// Mit dem ostwärtigen Schwenk über dem Rollweg erreicht die zweite
-// Flugkurve die Ausweichspur. Die Eskorte rückt auf den dortigen Abzug aus.
+// Der Fahrbefehl bleibt nach Verlassen der Fernstation bestehen.
 export function abflug(s){
- const v=s.sw.ride?.flotte.find(w=>w.id==='ac')
- return !v?.optik||s.sw.reached>=5||v.optik.x>22&&v.optik.z>60
+ return platzAbfahrt(s)
 }
 export function abfahrt(s,v,emit){
  if(v.zustand!=='bereit')return
@@ -205,6 +209,7 @@ export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe'){
  return true
 }
 export function einschlagWagen(s,id,schaden,emit){
+ if(id==='swiss10/dienst')return platzTreffer(s,schaden,emit)
  const v=s.sw.konvoi.find(q=>q.id===id)
  if(v)return transportTreffer(s,v,schaden,emit)
  const q=s.sw.ride?.flotte?.find(q=>q.id===id)
@@ -263,7 +268,21 @@ function ausladen(s,v,dt,emit){
 // Die Landung kann an genau dieser Stelle ausfallen. Die Warteposition aus
 // dem Anflug wird dann auch für den Abbruch benutzt, niemals ein Ersatzplatz.
 function fahren(s,v,dt,emit,injure){
- if(v.kind==='heli')v.rotor=Math.min(1,v.rotor+dt*.97)
+ // Die zweite Welle folgt dem Tal, statt bereits beim Abheben auf der
+ // unteren Piste zu sein. Die ursprüngliche Fahrt bleibt im alten Spielstand.
+ const tief=(s.sw.n===6||s.sw.n===9)&&s.sw.ride?.flotte.find(q=>q.kind==='heli')?.tief
+ if(tief&&v.id==='swiss09/R3'&&!v.suchflug&&!v.strecke&&
+   s.sw.konvoi.some(q=>q.id==='swiss09/leitung'&&!q.hp&&q.x<910)){
+  // Der Ausfall vor dem Grat löst den Alarmstart an der Landepiste aus.
+  // Erst die Steigkurve, dann die äussere Schulter des Sporns. Ab der
+  // Schneise wird der ursprüngliche Talauftrag wieder aufgenommen.
+  v.suchflug=true
+  v.kurs=[{x:2080,y:145,z:-13},{x:1115,y:218,z:-191},{x:1160,y:213,z:-205},
+   {x:1262,y:188,z:-105},{x:1452,y:143,z:-12},{x:1625,y:124,z:170},...v.kurs.slice(2)]
+  protokoll(s,v.id,'Alarmstart am Grat',v)
+ }
+ if(v.suchflug&&!v.strecke&&v.rotor<.78)return
+ if(tief&&!v.suchflug&&s.t-v.start<({'swiss06/boot3':9.6,'swiss09/raupe1':37,'swiss09/raupe2':39,'swiss09/R3':34}[v.id]||0))return
  const kaputt=v.defekt||!alive(s.enemies[v.sitze[0]])
  if(kaputt){
   v.speed=Math.max(0,v.speed-dt*v.bremse*1.6)
@@ -280,7 +299,7 @@ function fahren(s,v,dt,emit,injure){
      const e=s.enemies[id]
      if(alive(e))injure(s,e,Math.round(v.sturz*5.1),eyes(e),'fall',emit,{owner:'environment',environment:true})
     }
-    v.zustand='Wrack';v.speed=0;v.rotor=0;protokoll(s,v.id,'Notlandung',v);return
+    v.zustand='Wrack';v.speed=0;protokoll(s,v.id,'Notlandung',v);return
    }
   }
   if(v.hub&&v.y<v.hub-.04||v.rampe||v.kind==='boat'){
@@ -314,12 +333,29 @@ function fahren(s,v,dt,emit,injure){
  }
  const turn=(v.kind==='heli'?1.4:wasser(v.kind)?.64:1.51)*dt
  const yaw=v.yaw+clamp(angle(winkel-v.yaw),-turn,turn)
- const max=hebung?1.48:eben<.4&&v.kind==='heli'?5.75:v.tempo
+ if(v.kind==='heli')v.bank=((v.bank||0)+(clamp(-angle(yaw-v.yaw)/dt*.31,-.31,.31)-(v.bank||0))*(1-Math.exp(-dt*2.5)))
+ const eilig=!tief?v.tempo:v.suchflug?(v.fahrt<2?43:v.fahrt<7?29.3:v.tempo):v.id==='swiss06/boot3'?(v.fahrt<3?12.4:v.fahrt<5?18.8:26.9):
+  v.id==='swiss06/boot1'&&v.fahrt<2?16.6:
+  v.id==='swiss09/leitung'?(v.fahrt<2?24.5:v.fahrt<6?18.45:22.3):v.tempo
+ const max=hebung?1.48:eben<.4&&v.kind==='heli'?5.75:eilig
  const naechster=v.kurs[v.fahrt+1]
  const folge=naechster&&dist(v.kurs[v.fahrt-1]||v.ursprung,ziel)>.2&&dist(ziel,naechster)>.2
  const kurve=folge?Math.abs(angle(face(ziel,naechster)-winkel)):Math.PI
  const auslauf=!folge?0:Math.min(max,(v.kind==='heli'?15:5)/Math.max(.2,kurve))
  let zieltempo=Math.min(max,Math.sqrt(auslauf**2+2*v.bremse*d))
+ if(v.id==='swiss03/kolonne'&&v.x<1408){
+  // Der Fahrer bremst vor der dunklen Innenkurve und zieht danach
+  // wieder an. Das Bremslicht geht bereits mit dem ersten Lastwechsel an.
+  zieltempo=Math.min(zieltempo,v.x>1370?12.8:22)
+ }
+ if(v.id==='swiss03/verfolger'&&v.x<930&&v.tempo>21){
+  zieltempo=Math.min(zieltempo,29.4)
+  const auto=s.sw.ride.flotte[0],abstand=lokal(v,auto)
+  // Angleichung nur in der eigenen Sichtweite auf dem gemeinsamen Ast.
+  if(Math.abs(abstand.x)<11&&Math.abs(abstand.z)<45&&auto.speed>15)
+   zieltempo=Math.min(zieltempo,clamp(auto.speed-.42*(abstand.z-3.8),17.5,29.4))
+ }
+ if(v.id==='swiss03/verfolger'&&v.x>1950&&v.x<2290)zieltempo=Math.min(zieltempo,25.1)
  // In Schattenried kreuzen sich beide Begleitwagen an der Einmündung.
  // Der aus der Hallengasse kommende Wagen bremst vor der Haltelinie, bis
  // die Heckstossstange des Transporters die Kreuzung verlassen hat.
@@ -347,6 +383,7 @@ function fahren(s,v,dt,emit,injure){
  delete v.stau
  if(v.zustand!=='abdrehen')v.zustand='unterwegs'
  v.bremslicht=speed<v.speed-.0001||kaputt
+ if(v.kind==='tank'||v.kind==='apc')kettenweg(v,schritt,angle(p.yaw-v.yaw),dt)
  Object.assign(v,p);v.speed=speed;v.strecke+=schritt
  if(schritt>=d-1e-7){
   v.speed=Math.min(v.speed,auslauf);v.fahrt++
@@ -359,7 +396,7 @@ function gegenfeuer(s,v,dt,emit,feuern){
  if(!v.hp||v.escaped||v.door||!['tank','apc','boat','snow','heli'].includes(v.kind)){verloren(v);return}
  const e=s.enemies[v.sitze[1]]
  if(!alive(e)||!e.board||e.stun>s.t||e.disarmed||e.burn){verloren(v);return}
- const src=achse(v,0,0,fahrzeugMasse(v.kind).h-.18),ziel=eyes(s.p),d=len(src,ziel)
+ const src=['tank','apc'].includes(v.kind)?lager(v):achse(v,0,0,fahrzeugMasse(v.kind).h-.18),ziel=eyes(s.p),d=len(src,ziel)
  if(bordziel(s,v,src,dt,emit,protokoll))return
  if(d>116||d<2||s.t<(v.suche??0))return
  v.suche=s.t+.083
@@ -381,6 +418,13 @@ export function konvoiSchritt(s,dt,emit,injure,feuern){
  gegenflug(s,dt,emit,protokoll)
  for(const v of s.sw.konvoi){
   if(v.escaped)continue
+  if(v.kind==='tank'||v.kind==='apc')kettenweg(v,0,0,dt)
+  if(v.kind==='heli'){
+   const geht=v.hp>0&&v.zustand!=='bereit'&&(v.zustand!=='Posten'||v.y>v.ursprung.y+4)&&
+    (v.id!=='swiss09/R3'||v.suchflug||s.t-v.start>33||!s.sw.ride.flotte.find(q=>q.id==='heli')?.tief)
+   rotorLauf(v,geht,dt)
+   if(!v.speed)v.bank=(v.bank||0)*Math.exp(-dt*3)
+  }
   if(['anfahren','unterwegs','ausfall','abdrehen'].includes(v.zustand))fahren(s,v,dt,emit,injure)
   if(v.zustand==='öffnen')ausladen(s,v,dt,emit)
   for(const id of v.sitze){

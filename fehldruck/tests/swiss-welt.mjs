@@ -7,6 +7,7 @@ import {bewegteBauten,verkehr} from '../swiss-requisiten.js'
 import {teilbild} from '../swiss-requisiten-bild.js'
 import {swissSound,swissRoom} from '../swiss-kulisse-ton.js'
 import {aufnahme} from '../audio/swiss-aufnahme.js'
+import {platzfunk} from '../audio/platzfunk.js'
 import {werk} from '../audio/werk.js'
 import {scoreStep,playScore} from '../audio/fahrplan.js'
 
@@ -96,6 +97,12 @@ for(let n=1;n<=12;n++){
  assert.equal(new Set(gespielt).size,gespielt.length,'Doppelte Ansage '+id)
 }
 assert.equal(tempi.size,12)
+// Die dynamischen Flugsprüche werden vom Missionsablauf ausgelöst.
+// Für jeden Untertitel muss ein eigener, hörbarer Dialogclip vorliegen.
+for(const t of Object.values(platzfunk)){
+ const key='Flugplatz/'+t
+ assert(Object.hasOwn(aufnahme,key),key);gebraucht.add(key)
+}
 assert.deepEqual([...gebraucht].sort(),Object.keys(aufnahme).sort())
 const [s]=szenen
 const [tram,arm]=bewegteBauten(s)

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {ladeBord} from '../swiss-bord.js'
 import {lesen} from '../swiss-lauf.js'
 import {stand,len} from '../space.js'
 import {achse,ausstieg,sitz} from '../swiss-fuhrpark.js'
@@ -11,10 +12,19 @@ import {karte,untergrund} from '../swiss-karte.js'
 import {newGame} from '../mission.js'
 let count=0
 const orte=new Set()
-function pruefe(raw){
+function pruefe(raw,standDamals){
  const vor=JSON.parse(raw),s=lesen(raw)
  assert(s,vor.op+' / '+vor.sw.phase)
  assert.equal(s.sw.ausbau,1)
+ // Die Altwerte bleiben vergleichbar, auch bei den versionierten Ergänzungen.
+ if(vor.sw.n===10&&vor.sw.ride.bordVersion===undefined){
+  const alt=vor.sw.ride.flotte.find(v=>v.kind==='ac')
+  const {secondary,zoom}=alt
+  assert(ladeBord(vor.sw))
+  assert.equal(alt.waffe,secondary?'schwer':'minigun')
+  assert.equal(alt.bildwinkel,zoom?15:53)
+  alt.platzVersion=1
+ }
  for(const k of ['phase','meters','active','reached','seat','passed','doors','reserve','carry','konvoi','signal','ride','rows'])assert.deepEqual(s.sw[k],vor.sw[k],k)
  for(const k of ['energy','checkpoint','stage','stats'])assert.deepEqual(s[k],vor[k],k)
  assert.deepEqual(s.w.slots,vor.w.slots)
@@ -22,13 +32,21 @@ function pruefe(raw){
  assert.deepEqual(posten(s),posten(vor))
  const m=karte(s.op)
  function frei(p){
-  assert(stand(s,p.x,p.y,p.z,.32),s.op+' '+(p.posten||'Spieler'))
+  // --referenz kann auch einen bereits umgebauten Stand vergleichen. Die
+  // damalige Patrouille in Kloten verwendet während der Bewegung 30 cm.
+  // Das neue Spiel darf eine davor freie Position keinesfalls versperren.
+  const alt=vor.enemies[p.id]
+  if(standDamals&&!stand(s,p.x,p.y,p.z,.32)&&vor.sw.ausbau===1&&p.posten&&alt?.posten===p.posten&&!standDamals(vor,alt.x,alt.y,alt.z,.32)){
+   assert.deepEqual([p.x,p.y,p.z],[alt.x,alt.y,alt.z])
+   assert(standDamals(vor,alt.x,alt.y,alt.z,.30)&&stand(s,p.x,p.y,p.z,.30),s.op+' '+p.posten)
+  }else assert(stand(s,p.x,p.y,p.z,.32),s.op+' '+(p.posten||'Spieler'))
   assert(Math.abs(untergrund(m,p.x,p.z,p.y)-p.y)<.235)
  }
  if(!s.sw.seat&&!s.transit&&!s.p.motion)frei(s.p)
  for(const e of s.enemies)if(e.hp&&!e.escaped&&!e.board)frei(e)
  const neu=lesen(JSON.stringify(s))
  assert(neu)
+ assert.deepEqual(neu.sw.ride,s.sw.ride)
  assert.deepEqual(neu.p,s.p)
  assert.deepEqual(neu.enemies,s.enemies)
  count++;orte.add(s.op)
@@ -37,12 +55,13 @@ function pruefe(raw){
 if(process.argv[2]==='--referenz'){
  const root=pathToFileURL(resolve(process.argv[3])+'/')
  const {newGame}=await import(new URL('mission.js',root))
+ const standDamals=(await import(new URL('space.js',root))).stand
  const {spielen}=await import(new URL('tests/swiss-weg.mjs',root))
  for(let i=1;i<=12;i++){
   const s=newGame(false,'swiss'+String(i).padStart(2,'0'))
   s.difficulty='normal'
-  pruefe(JSON.stringify(s))
-  spielen(s,0,e=>{if(e.type==='swissSave')pruefe(JSON.stringify(s))})
+  pruefe(JSON.stringify(s),standDamals)
+  spielen(s,0,e=>{if(e.type==='swissSave')pruefe(JSON.stringify(s),standDamals)})
  }
 }else if(process.argv[2]){
  const dir=process.argv[2]

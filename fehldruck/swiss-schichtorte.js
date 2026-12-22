@@ -67,7 +67,13 @@ export const kataster={
   0:{pose:'lesen',art:'liste',platz:[-113.5,56.65],blick:[-113.5,57.35]},
   1:{pose:'tragen',art:'werkzeug',platz:[-117,66],blick:[-115,66],gang:'Uferseite'},
   5:{pose:'prüfen',art:'bund'},7:{pose:'tragen',art:'werkzeug'},9:{pose:'prüfen',art:'bund'},
-  10:{pose:'einweisen',art:'kelle'},11:{pose:'schrauben',art:'werkzeug'},32:{pose:'tragen',art:'kiste',gang:'Kulissenbau'}
+  10:{pose:'einweisen',art:'kelle'},11:{pose:'schrauben',art:'werkzeug'},
+  15:{gang:[524,-56],blick:'Werkring'},16:{gang:[531,-30],blick:'Deckung Ost'},
+  17:{blick:'Bahnquerung'},24:{blick:'Liefergasse'},25:{blick:'Requisite'},
+  26:{gang:[574,-261],blick:'Werkring'},
+  27:{platz:[898,-246],gang:[874,-240],blick:'Ostring'},
+  28:{platz:[1072,-117.5],gang:[1095,-121],blick:'Brückenkurve'},
+  32:{pose:'tragen',art:'kiste',gang:'Kulissenbau'}
  },
  12:{
   0:{pose:'prüfen',art:'bund'},1:{pose:'funken',art:'funk'},3:{pose:'lesen',art:'liste',gang:'Zeitungsbüro'},
