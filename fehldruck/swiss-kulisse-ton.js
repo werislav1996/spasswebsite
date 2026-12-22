@@ -102,6 +102,14 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   }
   schlag('Wohnzimmer','tick',1,8,.12,.932)
  }
+ if(n===5){
+  quelle('Reusswehr','waterJet',.39,15,.78)
+  quelle('Kühlraum','vaultVent',.24,11,.84)
+  schlag('Alte Markthalle','roller',7.61,23,.26,.91)
+  schlag('Bäckergasse','roller',5.47,12,.22,1.27)
+  schlag('Anleger','drip',3.83,13,.23,.72)
+  schlag('Schiffskai','shipHorn',35.13,39,.18,.89)
+ }
  if(n===5||n===12){
   quelle(n===5?'Bildwagen':'Bildtechnik','vaultVent',.144,8,1.15)
   if(sw.signal>=1){
