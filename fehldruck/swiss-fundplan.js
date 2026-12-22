@@ -90,6 +90,8 @@ function depotsUndExtras(m){
   extras[i].forEach((raum,j)=>setze(raum,typ,arten[typ][j],j+1))
  if(m.n===2)for(const [i,f] of alle.entries())alle[i]=Object.freeze({...f,...m.klotenFunde[f.id]})
  if(m.n===4)for(const [i,f] of alle.entries())alle[i]=Object.freeze({...f,...m.meggenFunde[f.id]})
+ // In der Schöllenen bleiben die IDs und das Budget der alten Depots erhalten.
+ if(m.n===7)return alle.map(f=>Object.freeze({...f,...m.bergablagen.get(f.id).ort}))
  return alle
 }
 function bauen(m){

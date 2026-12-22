@@ -131,7 +131,16 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   bed('quayWater',amSteg?rampe:null,amSteg?.209:0,9,1.16,.19,'swiss/Planken')
   schlag('Kaimauer','shipHorn',22,123,.42,.887)
  }
- if(n===7){quelle('Treppenturm','waterJet',.32,23,.861);schlag('Felsgang','drip',2.85,13,.37)}
+ if(n===7){
+  // Das gemeinsame Wasserbett reagiert schon auf den Hallraum des Stollens.
+  // Nur der Sturz selbst bekommt eine gerichtete Quelle unter der Brücke.
+  const fall=m.reussfall,gleis=m.werksbahn
+  bed('waterJet',fall,drinnen?.064:.59,56,.89,.18,'swiss/Reussfall')
+  schlag('Felsgang','drip',2.85,13,.29)
+  if(raum==='tube'&&p.z>3)schlag('Stollen','drip',3.71,81,.23,.92)
+  if(!history.has('Werksbahn')&&dist(p,gleis)<18&&at('brake',gleis,.71,22,.78,5))
+   history.set('Werksbahn',true)
+ }
  if(n===8){
   quelle('Maschinensaal','rotor',.384,18,.834);quelle('Pumpenraum','pipeAir',.38,14,1.044)
   if(sw.freigabe!=null&&sw.rollweg<1)schlag('Fahrzeughalle','reversePulse',1.31,26,.25,.76)

@@ -1,5 +1,6 @@
 import {reussufer} from './swiss-luzern-bild.js'
 import {vierwaldstaettersee} from './swiss-vierwaldstaettersee.js'
+import {passbild} from './swiss-schoellenen-bild.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
 import {sendung,teilbild} from './swiss-requisiten-bild.js'
@@ -59,95 +60,8 @@ function luzern(k,m,bewegt,stadt){
 function seeufer(k,m,c,bewegt,stadt){
  vierwaldstaettersee(k,m,c,bewegt,stadt)
 }
-function galerien(k,m){
- const {box:B,cyl:C,wire:W,sign:S}=k
- for(const {a,b,kind,w} of m.ways){
-  if(!['road','walk','tunnel','stairs'].includes(kind)||a.code||b.code)continue
-  const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,L=Math.hypot(dx,dz)
-  if(L<12)continue
-  const pos=(s,u,y)=>[a.x+u*dx/L+s*dz/L,a.y+u*dy/L+y,a.z+u*dz/L-s*dx/L]
-  const angle=Math.atan2(dx,dz),pitch=-Math.atan2(dy,L)
-  const Bogen=(s,t,y,W,H,D,f,art=0,rot=pitch)=>B(...pos(s,t,y),W,H,D,f,art,rot,angle)
-  // Stärke und Ansatz der Krone folgen der sichtbaren Fahrbahn.
-  // Die letzten Meter an einer Verzweigung teilen sich ein niedrigeres Widerlager.
-  const an=a.name==='Gischt'?13:0,ab=b.name==='Steig'?12:b.name==='Gischt'&&kind==='stairs'?13:0
-  if(L>an+ab)Bogen(0,(L+an-ab)*.5,-1.06,w+.133,1.98,Math.hypot(dy,L)*(1-(an+ab)/L),0x756f64,2)
-  for(let j=5;j<L;j+=11.8){
-   const [x,y,z]=pos(0,j,0)
-   const h=y+30
-   B(x,y-h*.5-1.86,z,w*.72,h,3.41,0x75695d,17,0,angle)
-   B(x,y-3.04,z,w+.62,1.96,5.91,0x8a7e6d,2,0,angle)
-   if(kind==='road'&&j<L-5){
-    for(const i of [-1,1])Bogen(i*w*.495,j,.276,.274,.638,12.01,0x97846b,2)
-   }
-  }
-  if(a.name!=='Unteres Portal'||kind!=='road')continue
-  // Auskragende Lawinengalerie. Links gegen den Felsen, rechts freie
-  // Ausblicke zur Reuss zwischen den einzelnen schrägen Rippen.
-  const V=w*.5+.293
-  Bogen(-V,34,3.19,.887,6.75,48.23,0x897d69,2)
-  Bogen(0,34,6.77,w+1.57,.91,48.2,0x76766c,17)
-  for(let i=0;i<8;i++){
-   const u=10.44+i*6.66
-   Bogen(V,u,3.16,.79,6.61,.91,0x897d69,2,0)
-   Bogen(0,u,6.21,w+.92,.619,.918,slate)
-   Bogen(0,u,5.79,3.17,.2,.48,0xffeabe,12)
-   W(...pos(V,u,4.018),...pos(V-2.63,u,6.01),.302,steel,'beam')
-   for(const s of [-1,1]){
-    Bogen(s*V,u,1.142,.85,.754,.988,0xe3ac37,11,0)
-    Bogen(s*V,u,.323,.91,.597,1.127,slate,5,0)
-   }
-  }
-  Bogen(0,9.98,6.22,w+1.48,1.87,.63,0x70695f,17,0)
-  S('SCHÖLLENEN  ·  WERK  B',...pos(-3.17,9.61,6.16),3.24,.42,angle+P,paper,slate)
-  for(const side of [-1,1])C(...pos(side*(V-.746),9.53,6.23),.361,.246,.361,honig,12,R,angle)
-  for(let u=9;u<=53;u+=5.5){
-   const [x,y,z]=pos(-11.91,u,0)
-   felsen(k,x,y-12,z,13,18+6*k.random(),11)
-   const q=pos(14.82,u,0)
-   felsen(k,q[0],q[1]-17,q[2],17,16,14)
-   baum(k,q[0],q[1]-3.7,q[2],.91+.451*k.random())
-  }
- }
- const q=m.nodes.Festungstor
- B(q.x+15,q.y+4,q.z,4.63,10.1,14.52,slate,17)
- for(let i=-4;i<=4;i++)B(q.x+12.65,q.y+4,q.z+i*1.114,.31,8.1,.973,0x3e5551,6)
- B(q.x+12.4,q.y+2,q.z,.22,.45,10.19,honig,11)
- B(q.x+12.4,q.y+5.33,q.z,.19,.074,6.6,0xffe6bd,12)
-}
 function schlucht(k,m,c){
- galerien(k,m)
- const {box:B,cyl:C,wire:W,sign:S}=k
- for(const [x,z,w,h,d] of [[-335,4,112,114,343],[-291,-105,94,89,70],[-168,-158,172,163,87],[-129,8,71,64,70],[-33,-57,128,84,63],[14,77,83,85,58],[158,125,148,97,92],[42,-89,74,94,199],[251,39,44,103,69],[305,-37,40,97,73],[356,45,221,104,109],[219,-189,141,181,76],[380,-213,156,193,75],[447,-74,54,194,151]]){
-  felsen(k,x,-38,z,w,h,d,true)
- }
- for(let i=0;i<11;i++){
-  felsen(k,-298+i*62,-42,219,123,108+k.random()*82,137,true)
-  felsen(k,-289+i*62,-42,-288,126,138+k.random()*74,143,true)
- }
- // Ein durchgehender Mauerbogen trägt den Oberbau auf beiden Talseiten.
- for(let i=0;i<35;i++){
-  const a=P*(i+.5)/35
-  for(const z of [12.4,21.35]){
-   const y=-.12+33.32*Math.sin(a)
-   B(92+31*Math.cos(a),y,z,3.19,2.36,.723,0x897866,2,0,0,a-P*.5)
-   if(i%3===0)B(92+31*Math.cos(a),(y+35.58)*.5,z,.919,35.58-y,.723,0x7a7066,2)
-  }
- }
- B(92,35.338,16.875,64,.97,9.31,0x847a6a,2)
- for(const i of [-1,1]){
-  B(92,36.37,16.875+4.53*i,64,.727,.22,0x867867,2)
-  for(let j=0;j<12;j++)B(62+j*5.4,36.756,16.875+4.53*i,.27,.078,.265,light)
- }
- // Todwasser und Gischt unter den tatsächlich bespielten Läufen.
- for(let i=0;i<24;i++){
-  const x=89+5.91*Math.sin(i*3.14+.141*i)
-  k.ell(x,.161,4*i-46,3.4,.85,6.271,i%3?0x9cb9b7:0x849c9f,17)
- }
- const f=m.nodes.Festungstor
- for(const s of [-1,1])B(f.x+12,f.y+5,f.z+s*14,8,10,5.32,0x5b6762,5)
- B(f.x+12,f.y+9.83,f.z,8,3.62,32,0x5b6762,5)
- S('SONNRAIN    /    08',f.x+7.94,f.y+9.45,f.z,12.4,1.54,-R,paper,charcoal)
+ passbild(k,m,c)
 }
 function festung(k,m,c,bewegt){
  const {box:B,cyl:C,wire:W,sign:S}=k

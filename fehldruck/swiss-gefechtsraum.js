@@ -1,3 +1,7 @@
+import {bergBau} from './swiss-schoellenen-berg.js'
+import {schluchtbau} from './swiss-schoellenen.js'
+import {talbau} from './swiss-schoellenen-talbau.js'
+import {fundablagen} from './swiss-schoellenen-funde.js'
 // Baukörper in Ortskoordinaten. An den Inseln laufen die kürzere
 // Innenkurve und der längere geschützte Weg um dieselbe Deckung herum.
 // Die ungeteilte Wegplatte bleibt erhalten, nur ihre Graphkante verzweigt.
@@ -131,6 +135,10 @@ export function gefechtsraum(m,{P,W}){
   bau('Bauhof','Schalung am Stollenportal','holz',-201.3,61.5,6.2,2.16,1.72,'wood')
   bau('Obere Galerie','Bergungscontainer','fracht',212.7,-28.9,5.8,2.48,2.35,'metal',0x486661)
   bau('Wendeplatz','Sicherung der Festungszufahrt','sperre',346.4,-137.22,3.87,.73,1.14,'concrete')
+  talbau(m,{P,W})
+  bergBau(m)
+  schluchtbau(m)
+  fundablagen(m)
   break
  case 8:
   umlauf('Druckschleuse','Grossküche','Druckschott mit Handrad','schott',5.15,1.24,5.3,3.35,.76,-3.5,4.85)
