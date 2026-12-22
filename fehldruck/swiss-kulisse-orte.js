@@ -1,3 +1,4 @@
+import {villaBild} from './swiss-villa.js'
 // Markante Aussenansichten. Die Flugzeugkabine und die Rettungsgasse
 // benutzen genau die freien Mittelachsen der Fahr- und Fusswege.
 import {felsen} from './swiss-kulisse-fels.js'
@@ -226,83 +227,8 @@ function autobahn(k,m,c,bewegt){
   S(label,a.x-.146,a.y+6.61,a.z,8.66,1.31,-R,white,0x156345)
  }
 }
-function meggen(k,m,c){
- const {box:B,cyl:C,wire:W}=k
- B(0,-.397,167,372,.35,192,0x244655,20)
- B(0,-.452,216,492,.35,248,0x244655,20)
- // Westliche Gartenmauer mit Pförtnerlicht und Gefälle zur Doppelgarage.
- // Auf der Ostseite fällt die Zufahrt zur Garage ab. Die obere Terrasse endet vor der Rampe.
- B(-18.5,1.68,-46.5,99,4.36,25.81,0x47603b,23)
- B(-40.77,1.64,-14.19,32,4.39,40.29,0x52623f,23)
- B(-44.1,1.62,22,26.56,4.28,31.46,0x415338,23)
- B(-23.48,1.582,40.01,52.77,4.428,12.81,0x43553e,23)
- for(const side of [-1,1]){
-  const dx=35,dz=9,L=Math.hypot(dx,dz),angle=Math.atan2(dx,dz)
-  const point=(dist,off=3.29)=>[-56+dist*dx/L+side*off*dz/L,-41+dist*dz/L-side*off*dx/L]
-  const [x,z]=point(19.25,3.39)
-  B(x,4.133,z,.52,.637,25.6,0x997e66,2,0,angle)
-  B(x,4.478,z,.576,.108,25.85,0xb5ac93,5,0,angle)
-  for(let j=0;j<5;j++){
-   const [X,Z]=point(7.4+j*5.96,3.44)
-   B(X,4.33,Z,.752,1.18,.752,0x94785d,2,0,angle)
-   B(X,4.973,Z,.87,.113,.87,0xaca791,5,0,angle)
-   C(X,5.368,Z,.179,.73,.179,charcoal)
-   C(X,5.836,Z,.512,.664,.512,0xffdda8,12)
-   C(X,6.184,Z,.651,.133,.651,charcoal)
-   k.flat(X,4.017,Z,4.8,4.8,0xf0ad63,13)
-   for(let a=0;a<3;a++)k.ell(X-1.13+a*.81,4.76,Z-side*(1.1+.21*a),2.08,1.81,2.1,a%2?0x325735:0x395531)
-  }
- }
- for(let j=0;j<15;j++){
-  const Z=-30+j*2.47,Y=4-(Z+32)*4/42.5
-  B(-24.19,Y-.96,Z,.33,2.81,2.55,0x876c57,2,.094)
-  B(-24.19,Y+.478,Z,.49,.136,2.55,0x9d8e7e,5,.094)
-  B(-17.71,Y-.63,Z,.62,2.17,2.57,0x79644e,2,.094)
-  if(j%4===1)B(-17.98,Y+.29,Z,.22,.131,.471,0xffc265,12)
- }
- for(let i=0;i<7;i++){
-  baum(k,-12+i*5.55,3.64,-48-.6*Math.sin(i),.99+.66*k.random())
-  if(i<5)baum(k,-13+i*6.4,-.56,-20,.84+k.random()*.57)
- }
- for(let j=0;j<12;j++)B(-17.3+j*3.16,4.54,-57.62,3.32,1.7,1.34,0x30492d,17)
- for(const x of [-13,-2])for(const z of [-26.5,-35.5])B(x,4.276,z,.491,8.8,.491,0x60472c,19)
- B(-7.5,8.59,-31,12.29,.321,9.92,0x49392e)
- dach(k,-7.5,8.71,-31,12.77,10.36)
- B(-7.5,4.032,-31,12.29,.249,9.92,0x986a4f,19)
- B(-7.5,8.31,-31,1.31,.39,1.31,0xffc574,12)
- const p=m.nodes.Poolrand
- B(p.x,p.y-1,p.z-10,12.77,1.8,7.94,0x3c7d88,20)
- for(const i of [-1,1]){
-  B(p.x+6.388*i,p.y-1,p.z-10,.16,2,8.03,light)
-  B(p.x,p.y-1,p.z-10+i*3.966,12.91,2,.17,light)
- }
- for(let i=0;i<53;i++){
-  const X=-115+i*4.19
-  baum(k,X,2.83,-69-3.4*Math.sin(i),1.1+k.random()*.8)
-  if(i<38)baum(k,78+k.random()*11,-1,-58+i*3.85,1.26+k.random())
-  if(i<31)baum(k,-69+k.random()*6,2.94,-53+i*3.264,1+k.random()*1.4)
- }
- for(let i=0;i<11;i++)huette(k,-80+i*19,-.4,181+9*Math.cos(i))
- // Doppelte Antritte liegen in getrennten, an der Fassade verglasten Kernen.
- for(const [x,h,w] of [[3,11.84,5.14],[21.5,15.81,4.83]]){
-  for(const s of [-1,1])B(x+s*w/2,h*.5,-5.36,.12,h,10.72,0x637e93,8)
-  B(x,h*.5,-10.78,w,h,.12,0x7396ad,8);B(x,h,-5.41,w+.46,.155,11.21,0x74584a)
-  for(const i of [-1,1])for(const j of [0,-3,-6,-9,-10.82])B(x+i*w/2,h*.5,j,.124,h,.11,0x453b37)
-  for(let j=0;j<h;j+=2.06)B(x,j,-10.85,w,.097,.139,0x6e5643)
- }
- dach(k,12,16,8,25.71,16.37)
- B(15.62,17.8,6.45,1.14,4.63,1.1,0x84513e,2)
- for(const i of [-1,1]){
-  B(-11+i*5,-.34,86,.24,1.95,22,0x825638,19)
-  for(let j=0;j<6;j++)C(-11+i*4.86,.13,76.5+j*3.7,.21,2.12,.21,0x624934)
- }
- for(let i=0;i<17;i++)B(-13+i*2.4,4.255,-64,2.51,1.76,1.36,0x254f37,17)
- for(let i=0;i<10;i++)C(-56+i*1.77,5.71,38,.143,3.42,.143,0x634d32)
- for(let i=-4;i<5;i++)B(-48,7.46,40+i*1.57,17.22,.186,.312,0x8b5934)
- for(let i=0;i<13;i++)W(-56+i*1.36,7.37,33,-56+i*1.36,7.37,47,.144,0x58432d)
-}
 export function vorland(k,m,c,bewegt){
  if(m.n===2)flughafen(k,m,c,bewegt)
  if(m.n===3)autobahn(k,m,c,bewegt)
- if(m.n===4)meggen(k,m,c)
+ if(m.n===4)villaBild(k,m)
 }

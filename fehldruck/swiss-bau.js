@@ -126,6 +126,7 @@ export function einbauten(m){
    for(const Z of [z0,z1])B('Stegprofil',x,7.885,Z,x1-x0,.232,.066,0x434041,6,'metal')
   }
   B('Brieföffnung',-51.9,4.84,-44.78,.48,1.68,.47,0x70564a,19,'wood')
+  m.villenausbau()
   break
  case 5:
   B('Landstrom',-232.9,.65,-122,.75,1.3,.56,0x365467,6,'metal')
