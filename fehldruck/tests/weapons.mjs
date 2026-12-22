@@ -7,7 +7,7 @@ import { newGame,step } from '../mission.js';
 const dt = 1/120;
 function testRig(id){
   const state={t:0,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0,speed:0,ground:true},w:createWeapons()};
-  if(id!=='pistol')pickup(state.w,id,-.5);
+  if(id!=='pistol')pickup(state.w,id,-1);
   if(id==='dual'){
     // Die Paarfolge selbst wird in paar.mjs ab dem ersten Einsetzen gespielt.
     const g=current(state.w);
@@ -23,6 +23,7 @@ function testRig(id){
 }
 function laden(g,mag){
   g.mag=mag;g.left=0;
+  if(g.id==='quad'){g.tubes=g.tubes.map((_,i)=>i<mag);g.tube=0;}
   if(g.id==='sechser'){
     g.chambers=g.chambers.map((_,j)=>j<mag?'live':'empty');
     g.chamber=0;
@@ -76,7 +77,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
       const saved=g.mag;
       advance(200);
       assert.equal(g.mag,saved);
-      tick({reload:true}); advance(id==='sechser'?517:420);
+      tick({reload:true}); advance(id==='sechser'||id==='gatling'?517:420);
       assert.equal(g.mag,GUNS[id].cap);
       assert.equal(g.mag+g.left+g.reserve,total);
     }
@@ -189,11 +190,11 @@ for(const practice of [false,true]){
 }
 for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const reference=testRig(id);
-  if(id==='flamer')reference.advance(13,{fire:true});else reference.tick({pressed:true});reference.advance(150);
+  if(id==='gatling')reference.advance(49,{fire:true});else if(id==='flamer')reference.advance(13,{fire:true});else reference.tick({pressed:true});reference.advance(150);
   const needed=reference.events.filter(e=>e.action!=='switch'&&e.id===id&&e.type!=='shot'&&id!=='bow');
   for(const delay of [0,1,12,24,48,70,95]){
     const r=testRig(id);
-    if(id==='flamer')r.advance(13,{fire:true});else r.tick({pressed:true});r.advance(delay);
+    if(id==='gatling')r.advance(49,{fire:true});else if(id==='flamer')r.advance(13,{fire:true});else r.tick({pressed:true});r.advance(delay);
     const slot=id==='pistol'?'mp':'pistol';
     pickup(r.w,slot,r.state.t);
     assert.equal(current(r.w).id,slot);
@@ -297,9 +298,21 @@ for(const [id,n,interval] of [['compact',2,.084],['lmg',5,.094]]){
   assert.equal(r.g.mag,4);assert.equal(r.w.reload,null);assert.equal(r.shots().length,4);
 }
 {
-  const r=alternate('flamer');r.advance(12,{fire:true});assert(!r.shots().length);r.tick({fire:true});r.advance(69);
-  assert.equal(r.shots()[0].damage,9);assert(!r.shots()[0].silent&&r.shots()[0].alt);
+  const r=alternate('flamer');r.advance(9,{fire:true});assert(!r.shots().length);r.tick({fire:true});r.advance(69);
+  assert.equal(r.shots()[0].damage,10);assert(!r.shots()[0].silent&&r.shots()[0].alt);
   assert.equal(r.g.mag,78);assert.equal(r.events.filter(e=>e.type==='case').length,0);
+}
+// Eine Restmenge von eins bleibt im Fächer erhalten. Nach Umstellen und
+// neuem Abzugsdruck ist genau ein schmaler Stoss möglich.
+{
+  const r=alternate('flamer');r.g.mag=1;
+  r.advance(49,{fire:true});assert.equal(r.g.mag,1);assert.equal(r.w.ignite,undefined);
+  assert.equal(r.events.filter(e=>e.type==='dry').length,1);
+  r.tick({alt:true});r.advance(21);
+  r.advance(5,{fire:true});assert(Number.isFinite(r.w.ignite));
+  r.tick({fire:true,inputLocked:true});r.advance(19);assert.equal(r.w.ignite,undefined);
+  r.advance(10,{fire:true});assert.equal(r.shots().length,1);assert.equal(r.g.mag,0);
+  assert.equal(r.w.ignite,undefined);
 }
 for(const heavy of [false,true]){
   const r=heavy?alternate('bar'):testRig('bar');
@@ -348,7 +361,8 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
       if(stop==='fire'){
         if(id==='bar'){assert.ok(r.w.swing);assert.equal(r.shots().length,0);}
         else{
-          if(id==='flamer'){assert.equal(r.shots().length,0);r.advance(12,{fire:true})}
+          if(id==='gatling'){assert.equal(r.shots().length,0);r.advance(48,{fire:true})}
+          if(id==='flamer'){assert.equal(r.shots().length,0);r.advance(9,{fire:true})}
           assert.equal(r.shots().length,1);
           assert.equal(r.shots()[0].time,r.state.t);
           assert.equal(r.g.mag+r.g.left,before.mag+before.left-1);
@@ -366,7 +380,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   // Gleichzeitig gedrückter Abzug hat Vorrang. Ein leeres Patronenlager
   // bleibt bei der Prüfung leer, auch der vorgespannte Hahn bleibt gespannt.
   const r=testRig(id);
-  r.tick({inspect:true,pressed:true,fire:id==='flamer'});if(id==='bar')r.advance(17);if(id==='flamer')r.advance(12,{fire:true});
+  r.tick({inspect:true,pressed:true,fire:id==='flamer'});if(id==='bar')r.advance(17);if(id==='flamer')r.advance(12,{fire:true});if(id==='gatling')r.advance(48,{fire:true});
   assert.equal(r.shots().length,1);assert.ok(!r.w.inspect);
   const empty=testRig(id);
   laden(empty.g,0);

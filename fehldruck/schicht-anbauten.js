@@ -10,7 +10,7 @@ export function seitenbau(m){
   quer(x-w/2,x+w/2,y+2.39,z,h-2.39)
  }
  const glas=(x,y,z,w,h,d)=>block('seefenster',x,y,z,w,h,d,'glass')
- const teil=(typ,x,y,z,w,h,d,mat='metal')=>block('anbau',x,y,z,w,h,d,mat,{typ})
+ const teil=(typ,x,y,z,w,h,d,mat='metal',extra)=>block('anbau',x,y,z,w,h,d,mat,{typ,...extra})
  const dach=(x,y,z,w,d)=>block('roof',x,y,z,w,.19,d)
  const pfosten=(x,z,h)=>block('pier',x,0,z,.33,h,.33)
  switch(m.id){
@@ -152,9 +152,9 @@ export function seitenbau(m){
   // steht vor dem verschlossenen Gitter zur Druckerei.
   for(const x of [2,19])for(const z of [64.4,78])pfosten(x,z,5.16)
   dach(10.57,5.17,71.19,18.19,14.27)
-  teil('laster',6.26,0,71,3.25,3.61,8.46)
-  teil('sack',17.21,0,70,2.17,1.34,1.69,'paper')
-  teil('sack',17.21,0,72,2.21,1.61,1.69,'paper')
+  teil('laster',6.26,0,71,3.25,3.61,8.46,'metal',{damageId:'villaLaster',brand:'tank'})
+  teil('sack',17.21,0,70,2.17,1.34,1.69,'paper',{damageId:'villaBallenNord',brand:'papier'})
+  teil('sack',17.21,0,72,2.21,1.61,1.69,'paper',{damageId:'villaBallenSued',brand:'papier'})
   for(const [a,b] of [[53,60],[63,79]])lang(30,0,a,b,3.42)
   for(const x of [34,43,57])for(const z of [66,75])block('planter',x,0,z,5.36,1.12,1.84)
   for(const x of [39,52,59])teil('bank',x,0,72,2.49,.88,.6,'wood')

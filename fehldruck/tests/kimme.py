@@ -51,9 +51,15 @@ SHOT="""key=>{
    if(started.loaded!==ammo||fired.loaded!==ammo-1||after.loaded!==fired.loaded||f.log.filter(e=>e[0]==='shot').length!==1)throw Error('Zündfolge')
    return {hp:after.hp,ko:after.ko,shortRange:true}
  }
- const fired=f.bild({aim:true,tap:true},1)
+ // Vor dem ersten eingerasteten Lauf bleiben alle Patronen im Kasten.
+ // Nach 48 Hochlauftakten hält der Abzug nur noch einen Schusstakt.
+ if(key==='gatling'){
+   const motor=f.bild({aim:true,tap:true,fire:true},48)
+   if(motor.loaded!==ammo||motor.spin!==1||f.log.some(e=>e[0]==='shot'))throw Error('Fehler im Gatling-Hochlauf')
+ }
+ const fired=f.bild(key==='gatling'?{aim:true,fire:true}:{aim:true,tap:true},1)
  const after=f.bild({aim:true},129)
- if(f.log.filter(e=>e[0]==='shot').length!==1||fired.loaded!==ammo-1)throw Error('Kein Einzelschuss '+after.id)
+ if(f.log.filter(e=>e[0]==='shot').length!==1||fired.loaded!==ammo-1||key==='gatling'&&after.loaded!==fired.loaded)throw Error('Kein Einzelschuss '+after.id)
  const result={hp:after.hp,ko:after.ko,kills:after.kills,signal:f.log.some(e=>e[0]==='signalHit')}
  if(['m82','rifle','bow','fern'].includes(after.id)){
    f.bild({reload:true},505)
@@ -75,7 +81,7 @@ def pruefen(page,base,args):
     page.click('#practice')
     page.wait_for_selector('#game:visible')
     ids=page.evaluate("""async()=>Object.keys((await import('./weapons.js')).GUNS).filter(id=>!['bar','dual'].includes(id))""")
-    assert len(ids)==28
+    assert len(ids)==30 and {'quad','gatling'} <= set(ids),ids
     errors=[]
     for id in [*ids,'prisma']:
         states=page.evaluate(SETUP,id)

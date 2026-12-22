@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+[Werksschutz im 10×-Glas, Hörvergleich und Flammenvideos](previews/soldaten/index.html) · [Figuren und Abnahme](WERKSSCHUTZ.md) · [Klang](TON.md)
+
 [Freies Gefecht](TRAINING.md) · [Waffen, Munition und Dämpfer](ARSENAL.md) · [Treffer und Brandwirkung](WIRKUNG.md) · [24 Bilder aus dem Spiel](previews/gefecht/index.html) · [Tests und geänderte Dateien](GEFECHT.md)
 
 **Schnellstart im Hof.** Klicke auf **Üben** und drücke **3** für Falke. Schiesse auf die Holzscheibe und wechsle mit **U → Munition → Explosivbolzen → Übernehmen** die Ladung. Nach dem Einsetzen ist der nächste Schuss bereit. **R** lädt dieselbe Sorte nach. **Umschalt + 5** zieht den Fernsatz, **B** wechselt am Glas zwischen 5× und 10×. Mit **Z** kannst du den ersten Gegenschuss in Zeitlupe beobachten. Für den kurzen, breiten Feuerfächer ziehe mit **Umschalt + 9** den Hitzesatz und drücke **B**.
@@ -36,7 +38,7 @@ Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausg
 
 - **Nach dem Abspann** findest du unter **Bilanz → Neue Ausgabe+** die Gegenschicht. Du startest mit zwei Hauptwaffen aus der letzten Ausgabe oder der Werkstatt und einer Seitenwaffe. Dein normaler Kontrollpunkt bleibt erhalten. Zum Weiterspielen wähle dieselbe Stufe im Archiv und gehe zurück zu **Bilanz → Ausgabe+ fortsetzen**.
 - **Aufträge** lassen sich kombinieren. Spiele ohne Funkalarm, unter Zeitdruck oder mit einem Drittel der Startreserve. Jeder Abschluss, jedes Meisterstück und jede erstmals bestandene Zeitprüfung bringen einen Freischaltpunkt. Mit einem, zwei und drei Punkten kommen «Nach Augenmass», «Ohne Sanität» und «Gegenschicht» dazu. Die Auswahl gilt ab der nächsten Partie. Sonderregeln und Ausgabe+ haben keinen Einfluss auf reguläre Bestzeiten.
-- **Waffen** zeigt dir Aufgaben für 29 Grundmodelle und die Doppel-Korrex. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Waffen** zeigt dir Aufgaben für 31 Grundmodelle und die Doppel-Korrex. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
 - **Duelle** starten sechs Prüfungen von je 90 Sekunden gegen die Wachleitung und ihre Begleitung. Es gilt die im Archiv gewählte Stufe. Bestzeiten zählen je Gegner und Stufe.
 - **Geist**, **Ohne Todesopfer**, **Überleben** und **Diensttausch** ergänzen die Aufträge. «Überleben» halbiert Gesundheit und Startreserve, streicht die Weste und die automatische Versorgung. «Letzte Reserve» gewährt einmal pro Abschnitt drei Notpatronen.
 - **Zeitprüfung** beginnt nach zwei Sekunden Vorlauf. «Blitzlicht» verlangt sechs Abschüsse in 20 Sekunden, «Punktlandung» fünf abschliessende Kopftreffer in 30 Sekunden. Bei «Setzkasten» hast du 35 Sekunden für sieben Ziele in der angezeigten Reihenfolge.
@@ -51,7 +53,7 @@ Achte in der Loge und auf dem Weg zum Steg auf die kleinen Glocken. General Ted 
 
 In zwei Verstecken liegen die schallgedämpfte **Kurier 17** für die MP und die **Prisma 7** für das Gewehr. Beide nutzen den Platz der zugehörigen Grundwaffe und haben eigene Anbauteile und Schussklänge. Du kannst den gefundenen Umbau später im Archiv wieder wählen.
 
-Wähle im **Archiv** die Ladung für die nächste Partie. **Hartkern** durchschlägt eine dünne Schicht Holz oder Papier, erhöht aber den Rückstoss und bremst die Schussfolge. Die Prisma verwendet immer Hartkern. **Leuchtspur** markiert Gegner sechs Sekunden lang und verursacht weniger Schaden. Die Standardladung der beiden langläufigen Gewehre kann sehr dünnes Material ebenfalls durchdringen.
+Wähle im **Archiv** die Ladung für die nächste Partie. **Hartkern** durchschlägt eine dünne Schicht Holz oder Papier, erhöht aber den Rückstoss und bremst die Schussfolge. Die Prisma startet mit Hartkern. Über **U** kannst du auch Brand oder Explosiv einsetzen. **Leuchtspur** markiert Gegner sechs Sekunden lang und verursacht weniger Schaden. Die Standardladung der beiden langläufigen Gewehre kann sehr dünnes Material ebenfalls durchdringen.
 
 [Prisma 7](previews/prisma-7.jpg) · [Kurier 17](previews/kurier-17.jpg) · [Notlicht](previews/notlicht.jpg) · [Beide Wege mit Fundorten](NEBENWEGE.md) · [Klang für Telefonlautsprecher](TON.md)
 
@@ -61,7 +63,7 @@ Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an 
 
 Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten sowie auf die Werkselite und einen eigenen Zwischengegner pro Schauplatz. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
 
-**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 29 Grundmodelle und die Doppel-Korrex ausprobieren, ohne einen laufenden Spielstand anzutasten.
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 31 Grundmodelle und die Doppel-Korrex ausprobieren, ohne einen laufenden Spielstand anzutasten.
 
 [Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
 
@@ -157,7 +159,7 @@ Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser R
 | 6 | Locher · Druckluftgerät | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
 | 7 | Schlagzeile · Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
 
-**Umschalt + 8** zieht Leuchtfeuer, **9** das Nietwerk, **0** Deckblatt und **Umschalt + 9** den Hitzesatz. Mit dem Mausrad oder über die sechs Klassen im Touch-Rad erreichst du zusätzlich MP5, Mini-Uzi, SG 550, AKM, Barrett M82, Granatwerfer, Raketenwerfer, Distanz-Taser, Desert Eagle, Sechserdruck und Rotationsdruck. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
+**Umschalt + 8** zieht Leuchtfeuer, **9** das Nietwerk, **0** Deckblatt und **Umschalt + 9** den Hitzesatz. Mit dem Mausrad oder über die sechs Klassen im Touch-Rad erreichst du zusätzlich MP5, Mini-Uzi, SG 550, AKM, Barrett M82, Granatwerfer, Raketenwerfer, Distanz-Taser, Desert Eagle, Sechserdruck, Rotationsdruck, Vierdruck und Dauerfeuer. Beim **Vierdruck** wechselt **B** zur Zielsuche. Halte die Wache etwa 0,6 Sekunden im Rahmen und drücke nach dem Bestätigungston ab. Bei **Dauerfeuer** lässt **B** das Laufbündel vorrotieren. Kurze Feuerfolgen verhindern die Kühlpause. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
 
 [Schlussstrich bis Kleingedrucktes](previews/waffen-1.png) · [Fernsatz im Hof](previews/gefecht/fernsatz-hof.jpg) · [Hitzesatz im Einsatz](previews/gefecht/wirkung-faecher.jpg)
 
@@ -265,6 +267,8 @@ Alle Pfade ohne Präfix liegen im Ordner `fehldruck/`.
 | Optionaler Erstspielbericht | `spieltest.js` mit `sessionReport` und `observe`. Der Bericht bleibt im Tab und lässt sich separat herunterladen |
 | Ort und Bewegung | `layout.js` mit `spots`, `patrols`, `solids`, `ramps`, `decks`, `rails`, `gateLift`, `tedPosition` und `printedCopy`. `space.js` mit `truck`, `machineBoxes`, `stand`, `move`, `wall` und `path` |
 | Druckhaus und Licht | `world.js` mit `buildWorld`, `world-ink.js` mit `pressKit`, `world-print.js` mit `printing`, `world-street.js` mit `street`, `world-props.js` mit `furnish` |
+| Werksschutz im Bild | `dienst-gesichter.js` für Profile, Mimik und Detailstufen, `dienst-haltung.js` für Blick und Trefferbewegung, `strip.js` für den Kontaktstreifen |
+| Schuss und Feuer | `trefferklang.js` bündelt Kontakte. `wirkung.js` begrenzt Hitze und Schwenk, `flammenspur.js` zeichnet ab der Düse. |
 | Figuren und Beweis | `actors.js` mit `cast`, `person`, `delivery` und `cat`, `world-acting.js` mit `reach` und `portrait`, `labor.js` mit `labGlass`, `laraWalk` und `labPose`, `paper.js` mit `negative`, `front` und `paperScene` |
 | Waffen und Kampf | `weapons.js` mit `GUNS`, `weaponView`, `weaponKick`, `breath`, `muzzle`, `updateWeapons`. `combat.js` mit `sense`, `ai`, `position`, `fireBack`, `displacement`, `shot`, `injure`, `fly` und `toss` |
 | Wachen, Beute und Spuren | `dienst.js` mit `posts`, `duty` und `serviceGun`, `dienst-modelle.js` für Kleidung und Waffen. `beute.js` mit `gather`, `take` und `displayPoint`. `druckspur.js` und `world-spur.js` für Farbtöpfe, Abdrücke und Monitore. |

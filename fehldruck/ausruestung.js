@@ -8,7 +8,7 @@ const mp=['mp','mp5','uzi']
 const paar=['pistol','compact','revolver','eagle',...mp]
 const lang=['carbine','sg550','akm','lmg','lever']
 const fern=['rifle','m82','bow','fern']
-const werkzeuge=['double','bar','shield','flare','flamer','nail','rivet','gl','rocket']
+const werkzeuge=['double','bar','shield','flare','flamer','nail','rivet','gl','rocket','quad','gatling']
 const modelle=[...nurSeite,...mp,...lang,...fern,...werkzeuge,'pump','sechser','rotation']
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
 const canLaser=id=>paar.includes(id)||lang.includes(id)||['pump','rotation','nail'].includes(id)
@@ -29,6 +29,7 @@ export function targetSlot(w,id,preferred=w.slot){
 }
 
 const modi={
+ gatling:['auto'],
  mp:['auto','burst'],mp5:['auto','burst','single'],uzi:['auto','single'],
  compact:['single','burst'],carbine:['single','auto'],akm:['auto','single'],
  sg550:['auto','burst','single'],double:['single','both'],lmg:['auto','burst'],rotation:['auto','single']
@@ -43,6 +44,7 @@ function optics(id){
  if(id==='rifle')return ['iron','dot','prism','scope']
  if(id==='m82'||id==='fern')return ['iron','prism','scope']
  if(id==='bow')return ['iron','dot','scope']
+ if(id==='quad')return ['iron']
  if(id==='gl'||id==='rocket')return ['iron','ladder','dot']
  if(id==='sechser'||id==='flare')return ['iron','ladder']
  if(id==='taser')return ['iron','twin']
@@ -59,7 +61,7 @@ const magazin={
  nail:{standard:15,long:22,light:10},rivet:{standard:4,long:6},fern:{standard:5,long:7},
  flamer:{standard:80,long:120},
  revolver:{standard:6},double:{standard:2},sechser:{standard:6},bow:{standard:1},
- shield:{standard:10},gl:{standard:1},rocket:{standard:1},bar:{standard:1},
+ shield:{standard:10},gl:{standard:1},rocket:{standard:1},quad:{standard:4},gatling:{standard:120},bar:{standard:1},
  taser:{standard:1},flare:{standard:1},dual:{standard:12}
 }
 export function capacity(g,variant=null){
@@ -112,7 +114,7 @@ export function validConfig(g,variant,c){
 // Nur historisch gültige Kombinationen übernehmen. Neue IDs und Anbauten
 // können so nie über einen heruntergestuften Altstand eingeschleust werden.
 export function migrateConfig(id,variant,c,grip='factory'){
- if(!genau(c,altKeys)||['rotation','eagle','sechser','flamer','fern'].includes(id)||c.silencer&&['pump','m82','rifle','revolver'].includes(id))return null
+ if(!genau(c,altKeys)||['quad','gatling','rotation','eagle','sechser','flamer','fern'].includes(id)||c.silencer&&['pump','m82','rifle','revolver'].includes(id))return null
  const oldSight=fern.includes(id)?c.optic==='scope':lang.includes(id)||mp.includes(id)||
   ['pistol','compact','revolver','pump'].includes(id)||c.optic==='iron'
  const neu={...config({id}),...c,grip}

@@ -9,7 +9,7 @@ import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
 import {serviceGun} from './dienst.js'
 import {retired,validLoad} from './munition.js'
-import {alteOrte,altbestand,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
+import {alteOrte,altbestand,exemplare,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
 import {validProjectiles,migrateFlights} from './flugbahn.js'
 import {fitsSlot} from './ausruestung.js'
 import {additions} from './beute.js'
@@ -139,7 +139,9 @@ const states=['patrol','suspect','inspect','report','combat','search','return','
 function enemy(e,i,initial,s){
   const xyz=raum(s)
   const spawn=initial.enemies[i]
-  if(!spawn||!record(e)||e.slot!==spawn.slot||e.posten!==spawn.posten)return false
+  if(!spawn||!record(e)||e.slot!==spawn.slot||e.posten!==spawn.posten||
+     e.generation!==undefined&&!integer(e.generation,1e8)||e.helmAb!==undefined&&!e.helmetOff||
+     (e.kopfBis!==undefined)!==(e.kopfArt!==undefined))return false
   if(e.verschüttet!=null||e.quetschZeit!=null){
    if(s.op!=='port'||!s.flags?.crane||e.verschüttet!==true||e.hp!==0||e.ko||
       !between(e.quetschZeit,.22,1.59)||s.kranTreffer==null)return false
@@ -215,15 +217,15 @@ function surroundings(s){
   const surfaces=map?new Set([...materials,...map.solids.map(b=>b.mat)]):materials
   if(!record(s.damage)||!Object.entries(s.damage).every(([id,h])=>{
     const b=fixtures.get(id)
-    return b&&record(h)&&integer(h.level,b.kind==='roll'?2:1)&&h.level>0&&
-      between(h.at,0,s.t)&&between(h.from,.46,1)
+    return b&&record(h)&&integer(h.level,b.kind==='roll'||b.brand?2:1)&&h.level>0&&
+      between(h.at,0,s.t)&&(b.brand?h.from===1:between(h.from,.46,1))
   }))return false
   if(s.tracks!=null&&(s.op||!list(s.tracks,18,p=>xyz(p)&&p.y===0&&between(p.yaw,-1e6,1e6)&&
      integer(p.ink,2)&&s.damage['farbe'+p.ink]&&bool(p.left)&&between(p.at,0,s.t))))return false
   if(s.sole!=null&&(!record(s.sole)||!integer(s.sole.ink,2)||!s.damage['farbe'+s.sole.ink]||
      !integer(s.sole.steps,8)||!bool(s.sole.left)))return false
   if(!list(s.marks,32,m=>xyz(m)&&(m.effect==null||m.effect==='nail')&&surfaces.has(m.mat)&&[m.nx,m.ny,m.nz].every(finite)&&
-    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll')))return false
+    Math.abs(Math.hypot(m.nx,m.ny,m.nz)-1)<.01&&(m.id===undefined||fixtures.get(m.id)?.kind==='roll'||!!fixtures.get(m.id)?.brand)))return false
   if(s.uiTime!==undefined&&!between(s.uiTime,s.t-1e-6,1e9)||
      s.tableUiAt!==undefined&&!between(s.tableUiAt,0,s.uiTime))return false
   if([s.dispatchMotor,s.dispatchPhase,s.dispatchLift].every(k=>k===undefined))return true
@@ -312,7 +314,7 @@ function restoreCopy(raw,op){
   if(s.focusUsed===undefined)s.focusUsed=false
   if(!integer(s.energy,FOKUS.max)||!bool(s.focusUsed))return null
   if(s.remapped!=null&&(!bool(s.remapped)||s.armory!==5)||
-     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2&&!s.altFunde&&s.waffenstand===4)||
+     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2&&!s.altFunde&&[4,5].includes(s.waffenstand))||
      s.legacyVan!=null&&(!bool(s.legacyVan)||s.op||!s.flags?.call)||
      s.runId!=null&&!validRun(s.runId)||s.rosterSeed!=null&&!integer(s.rosterSeed,2147483647)||
      s.emergencyAt!=null&&(!integer(s.emergencyAt,5)||s.emergencyAt<1)||
@@ -341,14 +343,19 @@ function restoreCopy(raw,op){
   if(op==='hotel'&&!alterSeefluegel(s,initial))return null
   if(op==='zug'?!alterZug(s,initial):s.wagenplan!=null)return null
   const versionVorUpgrade=s.waffenstand
-  if(!altbestand(s)||versionVorUpgrade!==4&&!migrateFlights(s,versionVorUpgrade))return null
+  if(!altbestand(s)||versionVorUpgrade!==5&&!migrateFlights(s,versionVorUpgrade))return null
   // Die MP5 im Hochhaus ist ein regulärer Ausgabepunkt, auch im alten Dienstplan.
   if(s.armory===4)for(const key of op?['bonus5']:additions)delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
   if(!op&&s.armory===5&&record(s.items)){
    const added=['flare','rivet','shield','flamer','fern']
-   if(versionVorUpgrade!==4&&!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=s.altFunde&&alteOrte(null).includes(id)?null:structuredClone(initial.items[id])
+   if(![4,5].includes(versionVorUpgrade)&&!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=s.altFunde&&alteOrte(null).includes(id)?null:structuredClone(initial.items[id])
+  }
+  // Unberührte Ausgabepunkte sind Bestandteil der jeweiligen Karte.
+  // In Ausgabe 5 darf ein bereits getauschter oder leerer Koffer so bleiben.
+  if(versionVorUpgrade!==5)for(const id of ['quad','gatling']){
+   if(initial.items[id])s.items[id]=structuredClone(initial.items[id])
   }
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.
   for(const k of ['foamAt','burnAt','exposedAt','cameraAt','falzAt'])if(s[k]!=null&&(s.op||!between(s[k],0,s.t)))return null
@@ -406,6 +413,10 @@ function restoreCopy(raw,op){
   // Alte v2-Stände haben den Wurf bereits beim Tastendruck ausgelöst.
   if(s.pose?.id==='throw'&&s.pose.high===undefined)s.pose.released=true
   if(s.flags.blind&&s.salvo===undefined)s.salvo=3
+  // Eine alte Betätigung des Abzugs oder der Zielsuche ist keine Eingabe
+  // nach dem Laden. Der physische Füllstand und die Restwärme bleiben.
+  for(const g of exemplare(s))if(g?.id==='gatling'){g.motor=false;g.spin=0}
+  if(s.flug4Bis&&!s.projectiles.some(q=>q.legacy4))delete s.flug4Bis
   resetTrigger(s.w)
   if(s.w.slots[s.w.slot].id==='bow'&&s.w.slots[s.w.slot].mag===0&&!s.w.reload)s.w.queuedReload=true
   return s

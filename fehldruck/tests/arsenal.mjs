@@ -344,12 +344,12 @@ for(const id of Object.keys(GUNS).filter(id=>id!=='dual')){
  w.slots[0]=g
  const offen=groups(g,null).find(k=>k.key==='optic')?.options.some(q=>q.value==='iron')
  if(id==='bar'){assert(!offen);continue}
- if(id==='flamer')assert.deepEqual(g.optic,'iron');else
+ if(id==='flamer'||id==='quad')assert.deepEqual(g.optic,'iron');else
  assert(offen,id)
  setConfig(g,{...config(g),optic:'iron'})
  const schuesse=[]
  for(let j=0;j<135;j++){
-  s.t+=dt;updateWeapons(s,{aim:true,pressed:j===130,fire:id==='flamer'&&j>=118},dt,e=>{if(e.type==='shot')schuesse.push(e)})
+  s.t+=dt;updateWeapons(s,{aim:true,pressed:j===130,fire:id==='gatling'?j>=82:id==='flamer'&&j>=118},dt,e=>{if(e.type==='shot')schuesse.push(e)})
  }
  assert.equal(zoom(w),1.29,id)
  assert.equal(schuesse.length,1,id)

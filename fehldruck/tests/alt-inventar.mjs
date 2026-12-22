@@ -55,7 +55,7 @@ for(const op of orte){
  assert.equal(rounds(w,makeGun('pistol')),0)
  assert.equal(rounds(w,makeGun('dual')),0)
  const fund=makeGun('uzi')
- assert.equal(rounds(w,fund),maxReserve('uzi')-partner.reserve+fund.stock.hard+fund.stock.soft)
+ assert.equal(rounds(w,fund),maxReserve('uzi')-partner.reserve+fund.stock.hard+fund.stock.soft+fund.stock.fire+fund.stock.explosive)
  for(const i of [1,1,2,0,0]){
   step(s,{slot:i},dt)
   assert.equal(w.slot,i)
@@ -125,13 +125,13 @@ for(const slot of [1,2]){
  const vorher=frueher(slot),id=vorher.w.slots[slot].id
  const laden=s=>restore(JSON.stringify(s),s.op)
  const s=laden(vorher)
- assert(s&&s.altbestand&&s.waffenstand===4)
+ assert(s&&s.altbestand&&s.waffenstand===5)
  assert.equal(s.armory,vorher.armory)
  assert.equal(s.w.slot,slot)
  assert.deepEqual(s.w.slots.map(g=>g.id),['pistol','compact','revolver'])
  assert.equal(current(s.w).altPlatz,slot)
  assert.deepEqual([current(s.w).mag,current(s.w).reserve],[2,7])
- assert.deepEqual(Object.keys(s.items).sort(),['akm','bonus5','m82','sechser'])
+ assert.deepEqual(Object.keys(s.items).sort(),['akm','bonus5','m82','quad','sechser'])
  assert.deepEqual(laden(s).w.slots,s.w.slots)
  const altNummer=slot===1?2:1
  assert(select(s.w,altNummer,.1))

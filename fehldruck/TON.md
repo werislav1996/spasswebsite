@@ -2,11 +2,51 @@
 
 ## Waffenklang und Mündungsgeräusch
 
-Der Audiokontext hält **759 Klänge**. Die Werkbank enthält 366 PCM-Aufnahmen, die Sprachbank 238 deutsche Zeilen. Dazu kommen drei Katzenlaute. Beim Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 27 Puffer für Leuchtfeuer, Nietwerk und Deckblatt, [arsenalklang.js](arsenalklang.js) weitere 120 und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
+Der Audiokontext hält **795 Klänge**. Die Werkbank enthält 402 PCM-Aufnahmen, die Sprachbank 238 deutsche Zeilen. Dazu kommen drei Katzenlaute. Beim Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 27 Puffer für Leuchtfeuer, Nietwerk und Deckblatt, [arsenalklang.js](arsenalklang.js) weitere 120 und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
 
 **Fernsatz** hat einen langen, tiefen Nachhall. Der Verschluss meldet sich einzeln beim Anheben, Zurückziehen, Vorschieben und Schliessen. Bei **Hitzesatz** startet der Zündimpuls einmal pro Feuerstoss. Eine einzige Schleife trägt den Strahl. Beim Loslassen klingt das Ventil kurz aus. Pause und Neustart trennen die Schleife vom Audiobus. Die Wirkungstakte lösen keine weiteren Zündungen aus.
 
 Der fiktive Dämpfer des **Setzers** lässt die Trommel hörbar. **Rotationsdruck** und **M82** haben mit Dämpfer mehr Direktpegel und stärkeren Raumhall als die **MP5**. Die **Prisma 7** behält auch mit Dämpfer den metallischen Einsatz der Hartkernladung. Bei **Dragon’s Breath** klingt der Funkenfächer separat aus. Die Leuchtspur hat einen eigenen leiseren Klang ohne Dämpfer. Eine Explosion am Ziel bleibt eine separate, räumliche Quelle.
+
+## Körper und Ausrüstung
+
+[combat.js](combat.js) meldet den tatsächlichen Kontakt mit Ort, Zone, Gewicht, Distanz, Schutz und Schadensanteil. [trefferklang.js](trefferklang.js) sammelt die Körner pro Ziel und Schuss. Im Fokus startet der erste Kontakt den Ton. Spätere Körner derselben Flugbahn ändern die Verstärkung der laufenden Stimme. Die Flugbahn und die Figur dienen nur zur Laufzeit als Schlüssel. Der Spielstand bleibt frei von Ton- und Animationsdaten.
+
+Für Torso, Arm samt Schulter, Bein und freien Kopf gibt es je vier Aufnahmen. Die Stofflage setzt vor dem kurzen, tieferen Impuls ein. Kopf und Gliedmassen klingen schneller ab. [audio.js](audio.js) bestimmt Laufzeit, Richtung, Abschattung und Pegel aus der Kontaktposition. Die Weste ergänzt den Plattenschlag um eine leise Körperlage, deren Pegel mit dem durchgelassenen Anteil skaliert. Nur beim Aufbrauchen der Platte knackt es. Schild, blockierendes Visier und Gurtkasten haben eigene kurze Anschläge. Hinter einem vollständigen Block bleibt die Körperlage stumm. Beim Entzünden enthält derselbe kurze Laut das abklingende Knistern. Der Nachbrand startet keine weiteren Treffer.
+
+Bei einer Bitte um Feuerschutz wählt `cover` in [dienst-taktik.js](dienst-taktik.js) die Meldung erst nach der Partnersuche. Zuvor belegte der einzelne Rückzugsruf die Sprachausgabe, ehe die Frage und Antwort an der Reihe waren. Ein verfügbarer Partner erhält jetzt das Gespräch. Ohne Partner bleibt der einzelne Ruf erhalten. [tests/audio-hof.py](tests/audio-hof.py) spielt beide Stimmen aus ihren tatsächlichen Richtungen und lässt den zweiten Sprecher in einer weiteren Runde vor der Antwort ausfallen.
+
+### Hörvergleich mit 3e9acab
+
+[In der Galerie einzelne Paare abspielen](previews/soldaten/index.html#sound)
+
+Jedes Paar spielt zuerst die frühere und dann die neue Aufnahme. Beide Hälften sind auf denselben Effektivwert abgeglichen. Der Abgleich gilt nur für diese Hörproben. In der Spielsituation wirken weiterhin Entfernung, Gewicht und Deckung.
+
+- [Kopfhörer](previews/werksschutz/treffer-kopfhoerer.wav) und [Telefonprofil in Mono](previews/werksschutz/treffer-telefon.wav) spielen Korrex auf Torso, Arm und Kopf im Übungshof, Platte und Schild im Einsatz, danach Holz, Stahl, drei Schüsse Rotationsdruck, fünf MP-Schüsse und Korrex im Fokus.
+- [Einzelquellen](previews/werksschutz/treffer-einzeln.wav) spielen Lauf, Raumantwort, Hülse auf Beton, Hülse auf Stahl, letzte Patrone, Kamera, Torso im Hof, Torso im Einsatz ohne Weste, Arm, Kopf, Platte, Schild, Holz und Stahl.
+
+[Die Messung](tests/audio-treffer.py) verwendet den Web-Audio-Graphen in Chrome 159.0.8154.108 mit acht Metern horizontalem Abstand. Alle Figurentreffer laufen über die Schusssimulation mit einem erhöhten Lebenspunktevorrat, damit weder Abschuss noch Waffenabwurf den Vergleich verfälschen. Für die Materialkontrollen wird ein Einschlag an derselben Stelle eingespielt. Die Hülse trifft nach fest vorgegebenen 360 ms auf Beton. Kamera und letzte Patrone werden gesondert ausgelöst. Musik und Umgebung sind ausgeblendet. Die Raumprobe trennt Direktweg, Faltung und gerichtete Reflexionen am Ausgang der Schussstimme.
+
+| Messung beim ersten Korrex-Take | Bisher | Neu |
+| --- | --- | --- |
+| Torso im Hof und ohne Weste im Einsatz | je eine Körperstimme | je eine Körperstimme |
+| Weste mit Plattenbruch | Stahlwand und voller Körper gleichzeitig | Platte, anteiliger Körper und einmaliges Knacken |
+| Schild | Stahlwand | eigener Schildanschlag |
+| Hülse auf Stahl, Stereo vor Pegelabgleich | −39,7 dBFS RMS | −44,0 dBFS RMS |
+| Schuss mit Torso, Stereo vor Pegelabgleich | −22,9 dBFS RMS | −23,1 dBFS RMS |
+| Beginn des Körperlauts ab Schuss, direkt und im Fokus | 23 ms und 98 ms | 23 ms und 98 ms |
+
+Im Hof kam beim freien Körpertreffer kein Plattenklang hinzu. Der alte Stahlanteil der Hülse nutzte denselben Take wie ein Projektil in der Wand. Die Hülse hat jetzt eine kürzere und stärker gefilterte Auflage. Welche Quelle als Klingeln auffällt und welche Zonen ohne Bild erkennbar sind, bleibt eine Hörfrage. Der Telefonfilter simuliert keine bestimmte Lautsprecherhardware.
+
+Zum Nachstellen im Ordner `fehldruck` einen zweiten Stand mit dem Spielordner aus 3e9acab bereithalten.
+
+~~~powershell
+node tests/trefferklang.mjs
+node tests/audio-bank.mjs
+node tests/arsenalklang.mjs
+python -B -X utf8 tests/audio.browser.py
+python -B -X utf8 tests/audio-treffer.py PFAD_ZUM_ALTEN_SPIELORDNER
+~~~
 
 ## Druck, Distanz und Funk
 
@@ -141,7 +181,7 @@ Phase 6 ergänzt 45 Aufnahmen für Geräusche, Musik und Raumantworten, 34 gespr
 
 ## Herkunft
 
-- [presswerk.py](audio/presswerk.py) erzeugt sämtliche 366 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
+- [presswerk.py](audio/presswerk.py) erzeugt sämtliche 402 eigenen Effekt- und Instrumentenaufnahmen einschliesslich Raumtexturen. [werk.wav](audio/werk.wav) enthält PCM mit 32 kHz, 16 Bit und einem Kanal. [werk.js](audio/werk.js) verzeichnet die Samplegrenzen. Das Skript verwendet NumPy, Hüllkurven, Resonanzmodelle, Tonhöhenverläufe, gefiltertes Rauschen und deterministische Varianten. Es benötigt kein Ausgangssample.
 - Die gedämpfte Korrex, Doppelabzug, Hochdruck und schwerer Stangenschlag haben je vier eigene Aufnahmen. Die Doppel-Korrex spielt die Schüsse versetzt. Die Sehne hat eine ausklingende harmonische Reihe, die Flinte mehrere gestaffelte Rauschbänder, das Gewehr eigene verzögerte Echos. Der Aufschlag des Bolzens entsteht beim Kontakt im Spiel. Trommel, Ladegriff, Repetieren und Hülsen werden getrennt ausgelöst. Ein leeres Magazin trifft nach 380 ms auf dem Boden auf. Bei einem taktischen Wechsel hört man den Stoff der Magazintasche. Das Rollenpaar der Schnellzug-Armbrust erklingt beim Spannen und beim Abschuss. Die Mündungsbremse des Sturmkarabiners bekommt zwei kurze, leicht versetzte Druckstösse.
 - [stimmen.py](audio/stimmen.py) vertont die 238 gesprochenen deutschen Zeilen aus [dialogue.js](dialogue.js) lokal mit Piper 1.9.2. Mit `--ergaenzen` übernimmt es die bereits vorhandenen Aufnahmen bei unverändertem Wortlaut. [satz.wav](audio/satz.wav) enthält Mono-PCM mit 16 kHz, [stimmen.js](audio/stimmen.js) den Index nach Rolle und Wortlaut. Die Rollenstimmen beruhen auf den Modellen de_DE-thorsten-high und de_DE-kerstin-low. Ihre lokal geprüften Modellkarten nennen [Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice) und [dataset-voice-kerstin](https://github.com/rhasspy/dataset-voice-kerstin) mit CC0. Diana und Lara haben unterschiedliche Geschwindigkeit, Lage und Filterung. Der Korrektor hat eine tiefe Maskenresonanz, die Wache einen schmalen Funkkanal. Es wurden keine Personenstimmen nachgeahmt. Die Modelle gehören nicht zur Auslieferung.
 - Ted verwendet die lokalen Ausschnitte mew, mrr und purr von Kerzoven aus [Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow), CC0 1.0, über [clips.js](../assets/audio/clips.js). Siehe [Credits](../assets/audio/CREDITS.txt). Die übrigen Sprach- und Effektclips dieser gemeinsamen Sammlung werden nicht abgespielt.
@@ -168,7 +208,7 @@ Die Torprobe setzt reproduzierbare Standplätze und taktet die Simulation bildwe
 
 Die optionale Blindprobe schreibt 14 zufällig angeordnete Schüsse und Schläge mit jeweils zwei Sekunden Platz. Der Lösungsschlüssel steht in der gleichnamigen Datei mit angehängtem .txt. Bereits bestehende Dateien werden geschützt.
 
-Am 21. Dezember 2026 hat `tests/audio.browser.py` in Chrome 159.0.8154.108 den Stereo- und Monolauf mit jeweils 759 Puffern und 238 Sprachzeilen abgeschlossen. Alle zehn Bedienstellen, die fünf Schlussklänge und die Liftfahrt wurden erfasst. Die Hafenprobe prüfte beide Tonereignisse beim tatsächlichen 120-Hz-Fall. Zwei frühere Durchläufe meldeten Timingabweichungen bei Raumreflexionen. Der separate Lauf bestand in Stereo und Mono. Die Tramprobe nimmt die Geschwindigkeit jetzt in kurzen Schritten vor dem Halt ab. `tests/zeitlupe.py` prüfte Waffenton und Animation, einschliesslich 442 Ladeabbrüchen. Beim Fokus senkt ein Tiefpass die Umgebung mit einer Zeitkonstante von 35 ms auf 1150 Hz und öffnet in 92 ms wieder auf 21 kHz. Sprache hat einen eigenen Signalweg. Die akustische Wirkung auf Telefonlautsprechern und die Latenz der Hardware wurden nicht gemessen.
+Im früheren Stand vom 21. Dezember 2026 hat `tests/audio.browser.py` in Chrome 159.0.8154.108 den Stereo- und Monolauf mit jeweils 759 Puffern und 238 Sprachzeilen abgeschlossen. Alle zehn Bedienstellen, die fünf Schlussklänge und die Liftfahrt wurden erfasst. Die Hafenprobe prüfte beide Tonereignisse beim tatsächlichen 120-Hz-Fall. Zwei frühere Durchläufe meldeten Timingabweichungen bei Raumreflexionen. Der separate Lauf bestand in Stereo und Mono. Die Tramprobe nimmt die Geschwindigkeit jetzt in kurzen Schritten vor dem Halt ab. `tests/zeitlupe.py` prüfte Waffenton und Animation, einschliesslich 442 Ladeabbrüchen. Beim Fokus senkt ein Tiefpass die Umgebung mit einer Zeitkonstante von 35 ms auf 1150 Hz und öffnet in 92 ms wieder auf 21 kHz. Sprache hat einen eigenen Signalweg. Die akustische Wirkung auf Telefonlautsprechern und die Latenz der Hardware wurden nicht gemessen.
 
 ## Archiv früherer Messungen
 
@@ -197,7 +237,7 @@ Die technische Prüfung am 19. Dezember 2026 ergab für den untersuchten Stand f
 | Verdeckung und Richtung | Der Tiefpass für denselben Metallkontakt lag mit geschlossenem Annahmetor bei rund 1,25 kHz, nach dem Öffnen bei 14,09 kHz. Beim Wechsel hinter eine Wand sank die Grenzfrequenz des laufenden Bandes von rund 15 auf unter 2 kHz. Nach Drehung um 180 Grad wechselte Teds Halsband die Stereoseite. |
 | Menschliche Blindprobe, Bewertung der Aussprache und Lautsprecher eines echten Telefons | Nicht geprüft. Pegel, Dateiunterschiede und gestartete Quellen belegen keine subjektive Verständlichkeit. |
 
-Beim Entfernen der ausgemusterten Waffen wurden nur die zugehörigen Abschnitte aus `werk.wav` geschnitten und die Positionen in `werk.js` angepasst. Die verbleibenden Aufnahmen blieben bitgenau erhalten. Eine komplette Neusynthese mit dem gekürzten Generator verwendet ab der ersten entfernten Aufnahme andere Zufallswerte für die Geräusche.
+Beim Entfernen der ausgemusterten Waffen wurden nur die zugehörigen Abschnitte aus `werk.wav` geschnitten und die Positionen in `werk.js` angepasst. Die verbleibenden Aufnahmen blieben bitgenau erhalten. Der aktuelle Generator überspringt dieselbe Anzahl von Zufallswerten wie die entfallenen Geräuschlagen. Für die zehn Kontaktarten gibt es einen eigenen Zufallsstart (495078). Mit NumPy 2.2.6 blieben beim vollständigen Rendern alle 362 übernommenen PCM-Aufnahmen gegenüber 3e9acab bytegleich. Nur die bisherigen vier Torsoaufnahmen wurden ersetzt, weitere 36 kamen hinzu.
 
 Nur für eine Neuproduktion der ausgelieferten Dateien werden NumPy, Piper und beide lokalen ONNX-Modelle mit Konfigurationsdateien benötigt. Die Sprachsynthese kann bei einer erneuten Aufnahme leicht abweichen.
 

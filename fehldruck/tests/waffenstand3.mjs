@@ -26,6 +26,7 @@ function start(op){
  }
  const s=newGame(false,op)
  s.waffenstand=2
+ delete s.items.quad;delete s.items.gatling
  const altIds={fern:'baton',flamer:'air',mp5:'paint'}
  for(const [key,g] of Object.entries(s.items))if((!op||key==='bonus5')&&altIds[g?.id]){
   g.id=altIds[g.id];g.mag=4
@@ -41,7 +42,7 @@ function upgrade(s){
  const raw=JSON.stringify(s)
  if(laden)assert(laden(raw,s.op),'Original abgewiesen: '+s.op)
  const v=restore(raw,s.op)
- assert.equal(v?.waffenstand,4,s.op+' erneut lesen')
+ assert.equal(v?.waffenstand,5,s.op+' erneut lesen')
  assert.equal(v.armory,s.armory)
  assert.equal(v.w.slot,s.w.slot)
  assert.deepEqual(v.stats,s.stats)
@@ -73,7 +74,7 @@ for(const op of orte){
   for(const key of ['mag','left','reserve','optic','zoom'])assert.equal(q[key],g[key])
  }
  const delta=Object.keys(v.items).filter(k=>!(k in s.items)&&!(k in {mp5:1,fern:1,flamer:1}&&!op))
- assert.deepEqual(delta,funde[op]?[funde[op]]:[])
+ assert.deepEqual(delta,[funde[op],{port:'quad',depot:'gatling'}[op]].filter(Boolean))
  if(funde[op]){const expected=makeGun(funde[op]);for(const k in expected.stock)expected.stock[k]=0;assert.deepEqual(v.items[funde[op]],expected)}
 }
 {

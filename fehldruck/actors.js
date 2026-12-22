@@ -1,7 +1,10 @@
+import {stance,followTurn} from './dienst-haltung.js'
+import {kopfreaktion,helmflug} from './dienst-helm.js'
 import {auftrag} from './dienstplan.js'
 import {benchModel} from './arms.js'
 import {variantFor} from './weapons.js'
-import {uniforms,wear,hardware} from './dienst-modelle.js'
+import {faceRig,appearance,expression,profileFor,detailFor} from './dienst-gesichter.js'
+import {uniforms,fatigues,seams,wear,hardware} from './dienst-modelle.js'
 import {duty,posts,sweep,rank,role,gunProfile,emptyHanded,deployed} from './dienst.js'
 import {clamp,dist,face,truck,angle,wall,vec,eyes,clear,smokeFree} from './space.js'
 import {labGlass,laraWalk,labPose} from './labor.js'
@@ -9,7 +12,10 @@ import {tedPosition,DEPART_AT,floorAt} from './layout.js'
 import {desks} from './story.js'
 import {portrait,reach,signing} from './world-acting.js'
 const T=globalThis.THREE,ink=0x101017,coat=0x313136,gray=0x7d7b77,red=0xd52a29,paper=0xeee9d7,teal=0x158988,brass=0xc89a51
-const forms=[new T.BoxGeometry(),new T.SphereGeometry(.5,12,8),new T.CylinderGeometry(.5,.5,1,12),new T.CylinderGeometry(.31,.5,1,9),new T.ConeGeometry(.5,1,6)].map(g=>g.index?g.toNonIndexed():g)
+const forms=[new T.BoxGeometry(),new T.SphereGeometry(.5,12,8),new T.CylinderGeometry(.5,.5,1,12),new T.CylinderGeometry(.31,.5,1,9),new T.ConeGeometry(.5,1,6),
+ new T.CylinderGeometry(.5,.429,1,8),
+ new T.LatheGeometry([[0,-.5],[.36,-.483],[.476,-.36],[.5,.18],[.431,.36],[.294,.469],[0,.5]].map(([x,y])=>new T.Vector2(x,y)),8)
+].map(g=>g.index?g.toNonIndexed():g)
 const paint=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
 export function joint(parent,x=0,y=0,z=0){
  const j=new T.Group();parent.add(j);j.position.set(x,y,z);return j
@@ -88,40 +94,42 @@ function aimLight(r,s){
  const length=Math.max(.01,wall(s,jointA,jointB,9.35).d)
  beam.scale.setScalar(length)
 }
-// Der Vorarbeiter trägt drei Winkel und einen gerippten roten Nackenschutz.
-// Die zweiteilige Brustplatte fällt beim Phasenwechsel einzeln aus der Fassung.
-function regalia(body,head,limbs,leader){
- const collar=leader?0xb92a26:0x206c75,edge=leader?0xecba60:0xd6d9c4
- const plates=[]
- for(const side of [-1,1]){
-  const arm=limbs[side===1?1:0].arm
-  shape(arm,ink,side*.028,.002,.005,.314,.167,.33,3)
-  shape(arm,collar,side*.028,.016,.005,.316,.103,.334,3)
-  for(let i=0;i<(leader?3:2);i++)
-   shape(arm,edge,side*.043,-.046-i*.037,.152,.202,.019,.026,0,0,0,-side*.24)
-  shape(head,collar,side*.18,.204,.014,.09,.141,.39,0,0,0,.23*side)
-  shape(head,edge,side*.181,.216,.206,.076,.076,.028,0,0,0,.713)
-  for(let i=0;i<3;i++)shape(body,collar,side*(.201+i*.068),.466-i*.021,-.19,.104,.333,.119,0,0,0,side*(.24+i*.104))
+// Rangwinkel auf dem Ärmel und der abwerfbaren, zweigeteilten Weste.
+function regalia(body,limbs,leader){
+ const edge=leader?0xd5ae65:0xb8b797,plates=[]
+ for(const {side,arm} of limbs){
+  shape(arm,0x343930,side*.046,-.086,.101,.112,.112,.033,0,0,side*.47)
+  for(let i=0;i<(leader?3:2);i++)for(const s of [-1,1])
+   shape(arm,edge,side*.05+s*.022,-.055-i*.027,.123-side*s*.012,.054,.011,.012,0,0,side*.47,-s*.461)
   const panel=joint(body,side*.123,.322,.299)
   plates.push(panel)
   shape(panel,ink,0,0,0,.243,.477,.054)
-  shape(panel,leader?0x724d36:0x405053,0,0,.021,.222,.432,.039)
-  shape(panel,edge,side*.098,0,.048,.018,.433,.023)
-  for(let j=0;j<(leader?3:2);j++)shape(panel,edge,-side*.031,-.089+j*.071,.049,.171,.03,.026,0,0,0,side*.42)
-  for(const y of [-.184,.184])shape(panel,edge,-side*.073,y,.048,.034,.034,.024,1)
+  shape(panel,leader?0x594c39:0x444e46,0,0,.021,.222,.432,.039)
+  shape(panel,0x272c2a,side*.098,0,.048,.018,.433,.023)
+  for(let j=0;j<(leader?3:2);j++)shape(panel,edge,-side*.031,-.045+j*.053,.049,.163,.022,.026,0,0,0,-side*.42)
+  for(const y of [-.184,.184])shape(panel,gray,-side*.073,y,.048,.028,.028,.024,2,Math.PI/2)
  }
- shape(head,ink,0,.242,.005,.461,.087,.408,2)
- shape(head,collar,0,.253,.015,.472,.062,.416,2)
- shape(head,edge,0,.225,.215,.12,.123,.037,0,0,0,.785)
- shape(head,ink,0,.225,.237,.068,.07,.019,0,0,0,.785)
- shape(head,edge,0,.15,.234,.38,.029,.142,0,.16)
- if(leader)for(let j=-2;j<=2;j++)shape(head,red,j*.047,.33-Math.abs(j)*.019,-.061,.042,.137,.316,0,-.39,0,-j*.084)
  return plates
+}
+// Eine Attributfolge, zwei Ausschnitte. Nähte, Falten, Schnallen und
+// Finger stehen am Ende desselben Puffers und kosten fern keine Dreiecke.
+function bakeUniform(root,body,limbs,l){
+ const parts=[body,...limbs.flatMap(({leg,knee,arm,elbow,wrist})=>[leg,knee,arm,elbow,wrist])]
+ const counts=parts.map(p=>p.buffer.pos.length/3)
+ seams(shape,body,limbs,l)
+ bake(root)
+ return parts.map((p,i)=>{
+  const mesh=p.children.find(c=>c.isMesh),full=mesh.geometry,far=new T.BufferGeometry()
+  for(const [name,attr] of Object.entries(full.attributes))far.setAttribute(name,attr)
+  far.setDrawRange(0,counts[i])
+  return [mesh,full,far]
+ })
 }
 function person(root,kind,images,job=null,grade=null,task=null){
  const boss=kind==='boss',large=boss||kind==='shield',ally=!!images[kind]
  const body=joint(root,0,.88),head=joint(body,0,.77,0),l=large?1.21:1
- const suit=ally?teal:boss?paper:uniforms[job?.id]||coat
+ const outfit=kind==='shield'?'shield':job?.id||({sniper:'rifle',guard:'mp',radio:'compact'})[kind]||kind
+ const suit=ally?teal:uniforms[outfit]||coat
  const limbs=[],hinges=[],panels=[],folds=[],links=[]
  const cord=boss?joint(root):null
  const switchBox=boss?joint(root):null,lead=boss?joint(root):null
@@ -139,37 +147,41 @@ function person(root,kind,images,job=null,grade=null,task=null){
   shape(knot,i%2?paper:red,0,0,0,.047,1.022,.046,2)
   if(i===7)shape(knot,brass,0,.287,0,.085,.415,.081,2)
  }
- let express=null,eyes=null
- shape(body,ink,0,.28,0,.56*l,.69,.375,3,Math.PI)
- shape(body,suit,0,.33,-.01,.52*l,.62,.38,3,Math.PI)
- shape(body,ink,0,.06,0,.51*l,.11,.39)
- shape(body,paper,0,.05,.21,.092,.069,.032)
- shape(body,ink,0,-.074,-.04,.55*l,.3,.43,3)
+ let express=null,mimic=null
+ const helm=ally?null:joint(head)
+ if(helm)helm.name='Diensthelm'
  for(const side of [-1,1]){
-  shape(body,suit,.145*side,-.07,-.032,.24,.31,.445,0,0,0,side*.13)
-  shape(body,ally?paper:gray,side*.11,.455,.184,.095,.32,.033,0,0,0,-side*.39)
-  shape(body,ink,.21*side,.14,.192,.13,.16,.08)
   const leg=joint(root,side*.147,.83,0),knee=joint(leg,0,-.39,0)
-  shape(leg,coat,0,-.195,0,.217,.446,.237,3,Math.PI)
-  shape(knee,ink,0,-.19,0,.197,.413,.202,3)
-  shape(knee,gray,0,-.04,.095,.14,.13,.042)
-  shape(knee,ink,0,-.357,.052,.21,.156,.315)
-  shape(knee,gray,0,-.417,.053,.214,.025,.315)
   const arm=joint(body,side*.323*l,.535),elbow=joint(arm,0,-.322,0)
-  shape(arm,suit,0,-.15,0,.195,.365,.23,3,Math.PI)
-  shape(arm,ink,0,-.015,0,.226,.215,.253,1)
-  shape(arm,ally?teal:red,0,-.104,0,.218,.067,.242,2)
-  shape(elbow,suit,0,-.149,0,.19,.29,.213,3)
   const wrist=joint(elbow,0,-.315,0)
-  shape(wrist,ink,0,.01,0,.143,.141,.144,1)
-  shape(wrist,gray,0,.071,0,.162,.045,.168,2)
-  for(let j=0;j<4;j++)shape(wrist,ally?0xcebaa8:gray,.036*(j-1.5),-.066,.023,.033,.079,.083,0,-.37)
-  shape(wrist,ally?0xcebaa8:coat,-side*.063,-.009,.059,.059,.105,.049,0,-.33,0,side*.31)
   limbs.push({arm,elbow,leg,knee,wrist,side})
  }
- shape(body,ink,0,.61,0,.386,.15,.424,3,Math.PI)
- shape(head,ally?0xb79b86:ink,0,0,0,.37,.443,.365,1)
  if(ally){
+  shape(body,ink,0,.28,0,.56*l,.69,.375,3,Math.PI)
+  shape(body,suit,0,.33,-.01,.52*l,.62,.38,3,Math.PI)
+  shape(body,ink,0,.06,0,.51*l,.11,.39)
+  shape(body,paper,0,.05,.21,.092,.069,.032)
+  shape(body,ink,0,-.074,-.04,.55*l,.3,.43,3)
+  for(const {side,leg,knee,arm,elbow,wrist} of limbs){
+   shape(body,suit,.145*side,-.07,-.032,.24,.31,.445,0,0,0,side*.13)
+   shape(body,paper,side*.11,.455,.184,.095,.32,.033,0,0,0,-side*.39)
+   shape(body,ink,.21*side,.14,.192,.13,.16,.08)
+   shape(leg,coat,0,-.195,0,.217,.446,.237,3,Math.PI)
+   shape(knee,ink,0,-.19,0,.197,.413,.202,3)
+   shape(knee,gray,0,-.04,.095,.14,.13,.042)
+   shape(knee,ink,0,-.357,.052,.21,.156,.315)
+   shape(knee,gray,0,-.417,.053,.214,.025,.315)
+   shape(arm,suit,0,-.15,0,.195,.365,.23,3,Math.PI)
+   shape(arm,ink,0,-.015,0,.226,.215,.253,1)
+   shape(arm,teal,0,-.104,0,.218,.067,.242,2)
+   shape(elbow,suit,0,-.149,0,.19,.29,.213,3)
+   shape(wrist,ink,0,.01,0,.143,.141,.144,1)
+   shape(wrist,gray,0,.071,0,.162,.045,.168,2)
+   for(let j=0;j<4;j++)shape(wrist,0xcebaa8,.036*(j-1.5),-.066,.023,.033,.079,.083,0,-.37)
+   shape(wrist,0xcebaa8,-side*.063,-.009,.059,.059,.105,.049,0,-.33,0,side*.31)
+  }
+  shape(body,ink,0,.61,0,.386,.15,.424,3,Math.PI)
+  shape(head,0xb79b86,0,0,0,.37,.443,.365,1)
   const hair=kind==='lara'?0x472e29:0x272124
   shape(head,hair,0,.048,-.039,.419,.418,.38,1)
   if(kind==='lara')for(const t of [-1,1])shape(head,hair,t*.164,-.04,0,.133,.45,.26,1,0,0,.22*t)
@@ -178,36 +190,17 @@ function person(root,kind,images,job=null,grade=null,task=null){
   shape(head,brass,-.163,-.099,.093,.026,.061,.024,1)
   shape(body,paper,.15,.363,.212,.117,.152,.011);shape(body,teal,.15,.386,.22,.084,.057,.011)
  }else{
-  shape(head,boss?brass:paper,0,-.01,.074,.326,.375,.295,3,Math.PI)
-  shape(head,ink,0,.038,.2,.347,.096,.066)
-  eyes=joint(head,0,.041,.239)
-  for(const j of [-1,1]){
-   shape(eyes,boss?red:paper,j*.087,0,0,.088,.023,.011,0,0,0,j*.21)
-   shape(head,ink,j*.128,-.063,.193,.04,.165,.034,0,0,0,-j*.39)
-  }
-  shape(head,boss?0xffdc86:gray,0,-.025,.232,.06,.113,.069,4)
-  for(let j=-2;j<=2;j++)shape(head,ink,j*.029,-.11,.212,.015,.064,.025)
-  shape(head,ink,0,.158,-.02,.446,.194,.401,3)
-  shape(head,kind==='sniper'?paper:red,0,.13,-.01,.452,.047,.41,2)
-  shape(head,ink,0,.109,.085,.5,.033,.535,2)
-  shape(body,red,0,.498,.208,.07,.171,.056,0,0,0,.08)
-  if(kind==='radio'){
-   shape(body,ink,.056,.402,-.235,.41,.48,.216)
-   shape(body,gray,.225,.85,-.21,.025,.78,.025);shape(body,red,.225,1.24,-.21,.056,.092,.056)
-  }
-  if(kind==='sniper'){
-   shape(head,ink,-.093,.055,.308,.133,.147,.302,2,Math.PI/2)
-   shape(head,red,-.093,.055,.46,.098,.098,.015,1)
-  }
+  mimic=faceRig(head,joint,helm)
+  fatigues(shape,body,limbs,suit,l)
+  wear(shape,body,helm,limbs,outfit,grade)
   if(boss)for(let j=-4;j<=4;j++){
    const cape=joint(body,j*.09,.595,-.254);folds.push(cape);cape.rotation.set(.22,0,j*.106)
-   shape(cape,j%2?paper:0xbabab6,0,-.478,0,.125,1.038,.09)
+   shape(cape,j%2?0x41463a:0x353a32,0,-.478,0,.125,1.038,.09)
    for(let k=0;k<7;k++)shape(cape,ink,0,-.58-k*.05,-.05,.086,.021,.01)
    shape(cape,red,0,-.937,0,.135,.039,.11)
   }
  }
  const lamp=job===posts.watch?flashlight(root):null
- if(job)wear(shape,body,head,limbs,job===posts.shield?'shield':job.id)
  // Gurtkasten rechts, weisse Splitterhülsen am Schulterriemen und
  // der runde Suchspiegel sind auch von hinten unterschiedliche Umrisse.
  const belt=job===posts.heavy?joint(body,-.215,.186,.27):null
@@ -226,33 +219,34 @@ function person(root,kind,images,job=null,grade=null,task=null){
   shape(body,brass,.2,.563,-.266,.242,.107,.2,2)
  }
  if(task==='tracker'){
-  shape(head,ink,.115,.042,.276,.136,.112,.144,2,Math.PI/2)
-  shape(head,teal,.115,.042,.336,.093,.019,.098,2,Math.PI/2)
+  shape(helm,ink,.138,.13,.147,.078,.062,.078,2,Math.PI/2,.22)
+  shape(helm,teal,.145,.13,.179,.056,.012,.056,2,Math.PI/2,.22)
  }
  if(task==='elite'){
-  for(const j of [-1,1])shape(head,brass,j*.211,.17,-.014,.042,.233,.356,0,0,0,j*.24)
-  shape(body,paper,0,.42,-.234,.39,.073,.074)
+  for(const j of [-1,1])shape(body,0x953631,j*.166,.448,-.241,.047,.224,.027,0,0,0,j*.24)
+  shape(body,0xc5bda1,0,.42,-.234,.241,.039,.074)
  }
- // Gezackte Kanten greifen über den Rand, die dunkle Delle bleibt
- // zusammen mit der beschädigten Weste bis zum Einsatzende sichtbar.
- const visor=grade==='leader'?joint(head):null
+ // Hochgeklappter Augenschutz, mit seitlichem Drehpunkt. Nach einem
+ // Treffer steht die verbliebene Kante schräg über der freien Stirn.
+ const visor=grade==='leader'?joint(helm,0,.078,.034):null
  if(visor){
-  shape(visor,ink,0,.019,.278,.437,.195,.057)
-  shape(visor,brass,0,.117,.276,.462,.036,.068)
-  shape(visor,red,0,.047,.309,.313,.029,.009)
+  shape(visor,0x343e3d,0,.09,.186,.376,.104,.015,0,-.29)
+  shape(visor,0x687777,0,.096,.196,.356,.082,.01,0,-.29)
+  shape(visor,0xb3c2b4,-.071,.112,.197,.137,.009,.008,0,-.29)
+  shape(visor,ink,0,.038,.201,.389,.018,.02,0,-.29)
   for(const side of [-1,1]){
-   shape(visor,gray,.213*side,.092,.162,.041,.063,.225,0,-.18)
-   shape(visor,brass,.223*side,.112,.089,.062,.071,.071,1)
+   shape(visor,0x4a4c41,.181*side,.023,.099,.022,.03,.218,0,-.236)
+   shape(visor,gray,.181*side,0,0,.062,.033,.062,2,0,0,Math.PI/2)
   }
  }
- const helmetScar=!ally&&!boss?joint(head):null,vestScar=!ally&&!boss?joint(body):null
+ const helmetScar=!ally&&!boss?joint(helm):null,vestScar=!ally&&!boss?joint(body):null
  if(helmetScar){
-  for(const [x,y,z,a] of [[-.058,.209,.195,.42],[-.03,.177,.213,-.82],[-.048,.138,.238,.33],[-.026,.108,.305,-.96]]){
+  for(const [x,y,z,a] of [[-.057,.199,.136,.42],[-.034,.166,.171,-.82],[-.043,.136,.188,.33],[-.03,.111,.205,-.96]]){
    shape(helmetScar,paper,x,y,z,.017,.061,.013,0,0,0,a)
    shape(helmetScar,ink,x+.013,y,z+.005,.015,.054,.011,0,0,0,a)
   }
-  shape(helmetScar,gray,-.03,.184,.201,.094,.068,.043,1)
-  shape(helmetScar,ink,-.03,.184,.214,.078,.051,.04,1)
+  shape(helmetScar,gray,-.037,.178,.153,.085,.066,.033,1,-.54)
+  shape(helmetScar,ink,-.037,.184,.165,.071,.048,.034,1,-.54)
   shape(vestScar,brass,0,0,0,.151,.1,.023,1)
   shape(vestScar,ink,0,-.005,.008,.128,.09,.038,1)
   for(let i=0;i<6;i++){
@@ -260,7 +254,7 @@ function person(root,kind,images,job=null,grade=null,task=null){
    shape(vestScar,i%2?paper:gray,.069*Math.sin(a),.062*Math.cos(a),.015,.018,.045+i%2*.034,.022,0,0,0,-a)
   }
  }
- const plates=grade?regalia(body,head,limbs,grade==='leader'):null
+ const plates=grade?regalia(body,limbs,grade==='leader'):null
  const weapon=joint(limbs[0].elbow,0,-.315,0),stamp=joint(limbs[1].elbow,0,-.29,0)
  const mag=joint(weapon,0,-.132,-.038),shank=joint(stamp)
  if(!ally){
@@ -308,8 +302,9 @@ function person(root,kind,images,job=null,grade=null,task=null){
   }
   shape(shield,ink,0,.727,.117,.61,.102,.056)
  }
- bake(root)
- return {root,body,head,limbs,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes,mag,cord,links,switchBox,lead,job,lamp,grade,task,belt,plates,helmetScar,vestScar,visor}
+ const details=ally?[]:bakeUniform(root,body,limbs,l)
+ if(ally)bake(root)
+ return {root,body,head,helm,limbs,mimic,details,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes:mimic?.pupils,mag,cord,links,switchBox,lead,job,lamp,grade,task,belt,plates,helmetScar,vestScar,visor}
 }
 // Der Hängeschalter bleibt nach dem Loslassen an der Kabelrinne. Die Glocke
 // läuft erst an, wenn die Hand am roten Taster angekommen ist.
@@ -348,7 +343,8 @@ export function modellnummer(w,g){
  const mod=w.mods?.[g.id]
  return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.silencer,
   g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,
-  g.extra==='quiver'||g.extra==='holder'?Math.min(3,g.reserve):0,g.chamber,g.chambers?.join(',')].join('|')
+  g.extra==='quiver'||g.extra==='holder'?Math.min(3,g.reserve):0,g.chamber,g.chambers?.join(','),
+  g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot].join('|')
 }
 export function abgelegt(w,g){
  const mods={...w.mods?.[g.id],variant:variantFor(w,g)}
@@ -432,8 +428,11 @@ function droppedAmmo(id){
 }
 // Geometrien austauschen, die Gelenke im Figurenpool und in der
 // Rückblende behalten ihre Identität. Maximal ein Satz pro Kaliber.
+export function setAppearance(r,profile,lod=2){
+ appearance(r,profile,lod,shape,bake)
+}
 const weapons=new Map()
-function heldModel(r,job){
+export function heldModel(r,job){
  if(!job?.id||!r.job?.id||job.id===(r.equipped||r.job.id))return
  const frame=r.weapon.children.find(c=>c.isMesh),mag=r.mag.children.find(c=>c.isMesh)
  if(!weapons.has(r.job.id))weapons.set(r.job.id,[frame.geometry,mag.geometry])
@@ -474,21 +473,22 @@ function handgriff(r,art){
  werk.name=art;werk.visible=false;hand.wrist.add(werk)
  return {art,hand,werk}
 }
-function pose(r,e,t,drop,patient,ende){
+function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
  const style=e.fallStyle,unarmed=emptyHanded(e)
  // Eine Rückblende kann mit einer früheren Zeit und demselben Rig kommen.
  const fall=e.bodyFall&&t>=e.bodyFall.time-.018?e.bodyFall:null
  if(r.belt)r.belt.visible=!e.beltBroken
  const duration=style==='knees'?.51:style==='grip'?.49:style==='slide'?.37:style==='back'?.41:.43
- const boss=e.kind==='boss',age=t-e.hit,hit=clamp(1-age/.29),dead=e.dead>=0?clamp((t-e.dead)/duration):0
+ const {age,force,hit,weight,phase,breath,look}=stance(e,t,turn)
+ const boss=e.kind==='boss',dead=e.dead>=0?clamp((t-e.dead)/duration):0
  const collapse=Math.sin(Math.PI*dead),bend=style==='knees'?collapse:style==='grip'?.61*collapse:0
  const grab=e.fetch?.grab,collect=grab!=null?smooth((t-grab)/.39):e.rearm?1-smooth((t-e.rearmAt)/.4):0
  // Der Brustkorb gibt vor dem Kopf nach. Das Standbein fängt den Impuls
  // später ab. Die Richtung ist an die Welt gebunden, auch beim Drehen.
  const awake=1-smooth(dead),settle=smooth((dead-.21)/.79),low=e.direction||1
- const recoil=age<0||age>.52?0:Math.exp(-age*7.8)*Math.sin(age*20.5)*(e.impactWeight||0)
- const brace=age<0||age>.43?0:Math.sin(Math.PI*smooth((age-.045)/.38))*(e.impactWeight||0)
+ const recoil=age<0||age>.52?0:Math.exp(-age*7.8)*Math.sin(age*20.5)*force
+ const brace=age<0||age>.43?0:Math.sin(Math.PI*smooth((age-.045)/.38))*force
  const impactAngle=(e.impactYaw??e.yaw)-e.yaw
  const lateral=-Math.sin(impactAngle),forward=Math.cos(impactAngle)
  const signal=!e.shield&&!unarmed&&!dead&&!e.wind&&!boss&&e.kind!=='melee'?Math.sin(Math.PI*clamp((t-(e.signalAt??-9))/.48)):0
@@ -512,12 +512,12 @@ function pose(r,e,t,drop,patient,ende){
  if(!unarmed)heldModel(r,job)
  if(r.visor){
   r.visor.visible=e.visor>0
-  r.visor.rotation.z=e.visor===1?-.23:0
+  r.visor.rotation.set(e.visor===1?-.24:0,0,e.visor===1?-.1:0)
  }
  if(r.helmetScar){
   r.helmetScar.visible=e.helmetHit!=null;r.vestScar.visible=e.vestHit!=null
   const plate=r.plates&&e.rallyAt==null
-  r.vestScar.position.set(e.id%2?.093:-.093,.312,plate?.353:.214)
+  r.vestScar.position.set(e.id%2?.093:-.093,.312,plate?.353:.259)
  }
  if(r.plates){
   const u=e.rallyAt==null?0:clamp((t-e.rallyAt)/.46)
@@ -528,8 +528,12 @@ function pose(r,e,t,drop,patient,ende){
    panel.position.set(side*(.123+u*.43),.322+.16*u-1.17*u*u,.299+u*.21)
   }
  }
- const reload=awake*clamp((e.reload-t)/cycle),walk=awake*clamp(e.walk/1.7),phase=e.phase
+ const reload=awake*clamp((e.reload-t)/cycle),walk=awake*clamp(e.walk/1.7)
  const step=walk*(1-attack)
+ const plantedSide=Math.sin(phase)*step+weight*(1-step)*.52
+ const rifle=job?.id&&!['pistol','compact','revolver'].includes(job.id)
+ const aim=awake*(e.state==='combat'&&!e.shield&&!unarmed&&!e.wind&&!boss?1:0)*(1-reload)*(1-collect)
+ const trail=boss||e.shield?0:turn*awake
  const breakAge=t-(e.breakAt??-3),broken=smooth(breakAge/.48),opening=boss?smooth((t-(e.deployAt??-1))/.42):1
  root.position.set(e.x,e.y+.012+dead*.22,e.z)
  if(e.ko&&e.dragFrom&&t-e.dead<.61){
@@ -561,16 +565,20 @@ function pose(r,e,t,drop,patient,ende){
   sh.scale.y=.65+1.27*dead+.18*step*Math.abs(Math.sin(phase))
   sh.visible=!e.vy&&!fall?.air
  }
- body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.008*awake*Math.sin(t*2.6+e.id)-.108*attack-.201*legHit
+ body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.009*awake*breath-.108*attack-.201*legHit
  const tucked=(e.duck||0)*awake/.23
+ body.position.y+=.023*tucked*step
  body.position.y-=.083*brace+.097*retreat+.319*bend+.348*collect+.23*tucked
  body.position.y-=.071*limp*(.61+.39*Math.cos(phase)*step*(e.limpSide||1))
  body.position.x=.075*flinchSide*(armHit-legHit-.68*shoulderHit)
- body.position.z=.193*attack-.068*chest+.159*recoil*forward
- body.position.x+=.159*recoil*lateral
+ // Während des Schritts und beim Abtauchen gehen die Hüften zurück.
+ // Die Stirn bleibt damit über dem engeren Kopfzylinder.
+ body.position.z=.193*attack-.068*chest+.159*recoil*forward-.093*(step+tucked)
+ body.position.x+=.159*recoil*lateral+.032*plantedSide*step
  body.rotation.set(.13*step-.39*chest+.422*attack+.256*legHit,(.37*chest+.42*armHit)*flinchSide-.174*swing,(.19*chest+.232*legHit)*flinchSide-.104*planted)
- body.rotation.x+=.51*recoil*forward+.147*retreat+.38*bend+.91*collect+.38*tucked
- body.rotation.y+=.21*collect
+ body.rotation.x+=.51*recoil*forward+.147*retreat+.38*bend+.91*collect+.134*tucked
+ body.rotation.y+=.21*collect+trail-(rifle?.32:.081)*aim
+ body.rotation.z+=.026*plantedSide*awake
  if(style){
   const turn=style==='side'?.47:style==='grip'?-.29:style==='slide'?.6:.14
   body.rotation.y+=low*turn*(settle+.93*collapse)
@@ -581,16 +589,15 @@ function pose(r,e,t,drop,patient,ende){
  body.rotation.y+=.67*shoulderHit*flinchSide
  body.rotation.z+=.28*shoulderHit*flinchSide+.11*sag*(e.shoulderSide||0)
  head.rotation.set(-headHit*.79-.143*chest+.19*reload+.081*attack,
-   .44*awake*Math.sin(t*2+e.id)*(e.state==='combat'?.08:1)+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
- head.rotation.x-=.21*recoil*forward+.27*collect
+   awake*look+(rifle?.32:.081)*aim+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
+ head.rotation.x-=.21*recoil*forward+.27*collect+.092*(step+tucked)
  if(style==='back')head.rotation.x-=.44*collapse
  head.rotation.z+=.21*recoil*lateral
  head.rotation.y+=.418*signal+settle*low*(e.ko?.25:.39)
  head.rotation.z+=settle*low*.092
- if(r.eyes){
-  r.eyes.scale.y=Math.max(.001,awake*(1-.87*hit+.38*swing))
-  r.eyes.visible=awake>.01&&!(e.flashUntil>t)
-  r.eyes.position.x=awake*Math.sin(t*1.72+e.id)*.018*(e.state==='combat'?.12:1)
+ if(r.mimic){
+  expression(r,e,t,awake,hit,swing)
+  kopfreaktion(r,e,t,lateral,forward,flinchSide)
  }
  for(let i=0;i<r.folds.length;i++)r.folds[i].rotation.x=.22+.13*step*Math.sin(phase+i*.56)+.23*attack
  shield.visible=!!e.shield||breakAge>=0&&breakAge<.48
@@ -624,7 +631,7 @@ function pose(r,e,t,drop,patient,ende){
   weapon.rotation.x-=kick*(job===posts.foreman?.43:.197)
  }
  if(r.lamp){
-  r.lamp.visible=!dead&&e.hp>0&&e.stun<=t&&!unarmed
+  r.lamp.visible=!e.helmetOff&&!dead&&e.hp>0&&e.stun<=t&&!unarmed
   r.lamp.rotation.set(.194,r.lamp.visible?-sweep(e,t):0,0,'YXZ')
  }
 
@@ -632,6 +639,8 @@ function pose(r,e,t,drop,patient,ende){
   const {side,arm,elbow,leg,knee}=j,q=Math.sin(phase)*side*step
   const struck=side===flinchSide?1:.22
   leg.position.y=.83-legHit*.139
+  leg.position.x=side*(.147+.022*weight*awake)
+  leg.position.z=side*(.037+.019*weight)*(1-step)*awake
   leg.rotation.x=q*.51-.22*attack-legHit*(.41+.52*struck);leg.rotation.z=side*(.085+legHit*.124)
   knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack+legHit*(.72+.81*struck)
   const plant=(.51+.37*side*lateral)*brace+.37*retreat
@@ -699,15 +708,19 @@ function pose(r,e,t,drop,patient,ende){
  if(job?.id&&weapon.visible&&!e.shield&&!unarmed&&!dead&&e.state==='combat'&&!reload&&signal<.001&&collect<.001){
   // Beide Hände greifen die lange Waffe. Die Stützhand folgt nach dem
   // Abzug dem Pumpgriff. Kurzwaffen bleiben für das Funkgerät einhändig.
-  const long=!['pistol','compact','revolver'].includes(job.id)
+  const long=rifle
   const pose=clamp(1-hit)
-  reach(r,limbs[0],long?-.104:-.184,.483+.054*kick,long?.249:.45,pose,false)
+  reach(r,limbs[0],long?-.108:-.184,.498+.035*kick,long?.337-.027*kick:.45,pose,false)
   limbs[0].elbow.getWorldQuaternion(weapon.quaternion).invert()
   weapon.quaternion.multiply(root.getWorldQuaternion(facing))
-  weapon.rotateX(-Math.PI/2-.11*kick+.046*step)
+  weapon.rotateY(trail);weapon.rotateX(-Math.PI/2-.11*kick+.046*step)
   if(long){
-   contact.set(0,-.225+(job===posts.pump?.101*pump:0),.023)
+   contact.set(.007,-.198+(job===posts.pump?.101*pump:0),.023)
    weapon.localToWorld(contact);reach(r,limbs[1],contact.x,contact.y,contact.z,pose)
+  }else{
+   // Die freie Hand liegt am Gurt, damit sie bei Einhandwaffen
+   // weder vor der Mündung schwebt noch das Funkgerät verdeckt.
+   reach(r,limbs[1],.144,.312,.261,pose,false)
   }
  }
  if(stamp.visible){
@@ -841,6 +854,7 @@ function pose(r,e,t,drop,patient,ende){
   tearCord(r,e,breakAge)
   closeDispatch(r,e,t)
  }
+ if(r.helm)helmflug(r,e,t,s,optionen)
 }
 function cat(scene,images){
  const root=joint(scene),head=joint(root,0,.38,.296),tail=joint(root,0,.28,-.308),paws=[]
@@ -1046,9 +1060,23 @@ export function cast(scene,images,s,stage=scene){
   m.rotation.x=-Math.PI/2;m.position.y=.019;m.scale.y=.65;r.shadow=m
  }
  shadow(lara);shadow(ted)
+ // Gleicher Platz im Pool, aber z. B. eine neue Wache im Übungshof.
+ function assign(r,e,s){
+  r.actor=e
+  setAppearance(r,profileFor(e,s))
+  heldModel(r,e.rearm?gunProfile(e.rearm.gun.id):r.job)
+  if(r.helmetScar){
+   r.helmetScar.visible=e.helmetHit!=null
+   r.vestScar.visible=e.vestHit!=null
+  }
+  if(r.belt)r.belt.visible=!e.beltBroken
+  if(r.visor)r.visor.visible=e.visor>0
+  if(r.plates)for(const panel of r.plates)panel.visible=e.rallyAt==null
+  for(const part of r.limbs)part.arm.visible=part.leg.visible=true
+ }
  // Die Besetzung kann sich ändern. Je Wachtentyp nur die grösste benötigte Anzahl aufbauen.
  function select(s){
-  for(const r of pool){r.assigned=false;r.root.visible=r.loot.visible=false}
+  for(const r of pool){r.assigned=false;r.actor=null;r.root.visible=r.loot.visible=false}
   rigs.length=0
   for(const e of s.enemies){
    const job=duty(e,s),lead=rank(e,s),task=role(e,s)||null,grade=lead?lead.leader?'leader':'elite':null
@@ -1061,6 +1089,7 @@ export function cast(scene,images,s,stage=scene){
     if(rig.griff)rig.griff.werk.removeFromParent()
     rig.griff=handgriff(rig,art)
    }
+   assign(rig,e,s)
    rig.root.name=lead?.name||job?.name||e.kind;rig.assigned=true;rigs.push(rig)
   }
  }
@@ -1069,10 +1098,12 @@ export function cast(scene,images,s,stage=scene){
   const {t,flags:f,p}=s
   for(const e of s.enemies){
    const r=rigs[e.id]
+   if(r.actor!==e)assign(r,e,s)
    floorWeapon(r,e,p,t,s.w)
    r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
    if(r.root.visible){
-    pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting],f.bossDead?s.victoryAt+5:null);aimLight(r,s)
+    setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
+    pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting],f.bossDead?s.victoryAt+5:null,followTurn(e,t),s,options);aimLight(r,s)
     if(e.verschüttet){
      const u=clamp((s.kranZeit-e.quetschZeit)/.114)
      r.root.scale.y=1-u*.96;r.root.position.y=e.y-.08*u

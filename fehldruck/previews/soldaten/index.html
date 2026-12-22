@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FEHLDRUCK · Werksschutz, Trefferklang und Hitzesatz</title>
+<style>
+@font-face{font-family:Block;src:url(../../../assets/fonts/barlow-condensed-800.woff2)}
+@font-face{font-family:Text;src:url(../../../assets/fonts/dm-sans.woff2)}
+*{box-sizing:border-box}
+:root{--ink:#161917;--paper:#f5f0de;--red:#bb2824;--teal:#095b52}
+body{background:var(--paper);color:var(--ink);font:17px/1.46 Text,Arial,sans-serif;margin:0}
+header{color:var(--paper);background:var(--ink);border-bottom:.34rem solid var(--red)}
+header nav,main,footer{margin:auto;width:min(1240px,93%)}
+header nav,footer,figcaption,.mark{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header nav,footer{padding:.8rem 0}
+header a,h1,h2,h3,button,.mark{font:1.45rem/1 Block,Impact,sans-serif;text-transform:uppercase}
+a{color:inherit;text-underline-offset:.2em}
+header a{text-decoration:none}
+header a:last-child{color:#86e4d7}
+section{padding:1.8rem 0;border-bottom:3px solid}
+.mark{font-size:1rem;color:var(--red);letter-spacing:.09em}
+h1,h2{font-size:clamp(3.1rem,10vw,8rem);margin:.06em 0 .16em;letter-spacing:-.02em}
+h2{font-size:clamp(2.9rem,6.3vw,5.5rem)}
+h3{margin:1.2rem 0 .75rem;font-size:1.9rem}
+p{max-width:74ch;margin:.4rem 0 1rem}
+button{background:var(--ink);color:var(--paper);border:0;cursor:pointer;padding:.54rem 1rem;font-size:1.16rem}
+button:hover,button[aria-pressed=true]{background:var(--red)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #0a9189;outline-offset:3px}
+figure{margin:0;min-width:0}
+figure>a,figure img,video{display:block;width:100%}
+video,img{background:var(--ink);aspect-ratio:16/9;object-fit:cover}
+figcaption,.small,footer{font-size:.92rem}
+figcaption{border-top:3px solid;padding:.4rem 0;font-weight:bold}
+figcaption span{font:1rem/1 Block,sans-serif;color:var(--red)}
+.grid,.pair,.compare{display:grid;gap:.85rem}
+.grid{grid-template-columns:repeat(3,1fr);margin:.7rem 0}
+.pair{grid-template-columns:1fr 1fr}
+.compare{grid-template-columns:2.2fr 1fr;align-items:center}
+.proof{position:relative;isolation:isolate;line-height:0}
+.proof img{width:100%}
+#alt{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+#cut{position:absolute;top:0;bottom:0;width:3px;background:var(--paper);left:50%;box-shadow:0 0 .4rem #121212}
+#cut:after{position:absolute;content:'↔';left:-1.15rem;top:47%;background:var(--paper);color:var(--ink);font:1.5rem/2.3rem Text;width:2.4rem;text-align:center;border-radius:2rem}
+#slide{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.proof:focus-within{outline:3px solid var(--teal);outline-offset:3px}
+.comparison{display:flex;flex-wrap:wrap;gap:.3rem}
+aside{padding:0 1rem}
+aside h3{margin:0 0 .8rem}
+#strip{aspect-ratio:auto;width:min(100%,660px);background:transparent}
+.clips{background:#e6e0ca;padding:1rem;margin:.8rem 0}
+.clips h3{margin-top:0}
+audio{width:100%;max-width:38rem;display:block;margin:.55rem 0}
+.choices{display:flex;flex-wrap:wrap;gap:.32rem}
+.choices button{font-size:1.04rem;padding:.5rem .7rem}
+details{padding:.7rem 0}
+summary{color:var(--teal);font-weight:bold;cursor:pointer}
+@media(max-width:850px){.compare{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}aside{padding:0}}
+@media(max-width:560px){.grid,.pair{grid-template-columns:1fr}header a{font-size:1.14rem}.mark{font-size:.9rem}.grid,.pair{gap:.45rem}section{padding:1.2rem 0}}
+</style>
+<header><nav><a href="../../">FEHLDRUCK &nbsp; / &nbsp; Zum Spiel</a><a href="../gefecht/">Frühere Ausgabe ↗</a></nav></header>
+<main>
+<section>
+<div class="mark"><span>Morgenrot &nbsp; / &nbsp; Zürich-West</span><span>01 &nbsp; Die Besetzung</span></div>
+<h1>Werksschutz</h1>
+<div class="compare">
+<div class="proof"><img id="neu" src="zehnfach.jpg" alt="Streife im Übungshof mit dem Fernsatz bei zehnfacher Vergrösserung"><img id="alt" src="glas-vorher.jpg" alt="Dieselbe Streife vor dem Umbau"><span id="cut"></span><input type="range" id="slide" aria-label="Anteil des früheren Bildes" min="0" max="100" value="50"></div>
+<aside><h3>Im 10×-Glas</h3>
+<p>Zieh die Trennlinie über die Streife. Links siehst du die Fassung von PR #13, rechts die neue Besetzung. Beide Aufnahmen zeigen denselben Standort im niedrigen Grafikprofil.</p>
+<div class="comparison"><button data-pct="100">Vorher</button><button data-pct="50">Vergleich</button><button data-pct="0">Jetzt</button></div>
+<p class="small">Im Hof mit Umschalt + 5 den Fernsatz wählen und mit B auf 10× schalten.</p></aside>
+</div>
+<h3>Posten im Übungshof</h3>
+<div class="grid" id="hof"></div>
+<details open><summary>Ausrüstung im Druckhaus und im Versand</summary><div class="grid" id="werk"></div></details>
+<h3>Kontaktstreifen</h3>
+<img id="strip" src="streifen.png" alt="Drei aufeinanderfolgende Bilder derselben Streife vor und nach dem Treffer">
+<p class="small">Aufnahmen aus dem WebGL-Spiel. Der Test bewegt die Kamera für die Nahansichten und stellt einzelne Haltungen nach. Am Versandtor läuft der reguläre Phasenwechsel. Die drei kleinen Bilder stammen aus dem Fotostreifen des Spiels.</p>
+</section>
+<section>
+<div class="mark"><span>Tonregie</span><span>02 &nbsp; Der Einschlag</span></div>
+<h2>Trefferklang</h2>
+<p>Jede Hörprobe spielt zuerst die alte Fassung, dann die neue. Wähle eine Stelle, um ein einzelnes Paar zu hören. Für die ganze Folge nutze die Tonspur. Die Paare sind im Pegel abgeglichen.</p>
+<div id="sound"></div>
+<p class="small">Aufnahmen des Spielmixes aus Chrome. Das Telefonprofil bildet den Mono-Mix im Spiel ab. Für den Vergleich der Lautsprecher bleibt ein Hörtest auf dem jeweiligen Gerät nötig.</p>
+</section>
+<section>
+<div class="mark"><span>Übungshof</span><span>03 &nbsp; Die Flamme</span></div>
+<h2>Hitzesatz</h2>
+<p>Umschalt + 9 zieht den Hitzesatz. B wechselt zum breiten Fächer und Z schaltet den Fokus ein. Beim Schwenken folgt der Ansatz der Düse. Ausgestossene Flammen fliegen in ihrer ursprünglichen Richtung weiter.</p>
+<div class="pair">
+<figure><video controls muted playsinline preload="none" poster="hitzesatz-vorher.jpg" src="hitzesatz-vorher.webm"></video><figcaption>Vorher<span>PR #13</span></figcaption></figure>
+<figure><video controls muted playsinline preload="none" poster="hitzesatz-schwenk.jpg" src="hitzesatz-schwenk.webm"></video><figcaption>Seitlicher Schwenk<span>Neu</span></figcaption></figure>
+</div>
+<div class="pair" id="feuer"></div>
+<p>Die erste Front startet nach 75 Millisekunden Weltzeit. Jede Front verursacht 10 Punkte direkten Schaden. Bündel und Fächer behalten ihre Reichweiten von 7,8 und 5,9 Metern.</p>
+</section>
+</main>
+<footer><a href="../../">Spiel öffnen</a><a href="#slide">Zurück zum Vergleich ↑</a></footer>
+<script>
+const $=k=>document.getElementById(k)
+function divide(pct){
+ $('alt').style.clipPath='inset(0 '+(100-pct)+'% 0 0)'
+ $('cut').style.left=pct+'%'
+ $('cut').hidden=pct==0||pct==100
+ for(const b of document.querySelectorAll('[data-pct]'))b.setAttribute('aria-pressed',b.dataset.pct==pct)
+}
+$('slide').oninput=()=>divide($('slide').value)
+for(const b of document.querySelectorAll('[data-pct]'))b.onclick=()=>{divide($('slide').value=b.dataset.pct)}
+divide(50)
+function images(id,items){
+ for(const [i,[name,caption]] of items.entries()){
+  const f=document.createElement('figure')
+  f.innerHTML='<a href="'+name+'.jpg"><img loading="lazy" src="'+name+'.jpg" alt="'+caption+'"></a><figcaption>'+caption+'<span>'+String(i+1).padStart(2,'0')+'</span></figcaption>'
+  $(id).append(f)
+ }
+}
+images('hof',[['nachtwache','Nachtwache'],['streife','Streife'],['sicherung','Sicherung'],['profil','MP im Anschlag'],['ruecken','Gurt und Funkgerät'],['deckung','Hinter der Kiste'],['treffer','Schultertreffer'],['blendung','Blendung'],['vorher','Streife vor dem Umbau']])
+images('werk',[['funk','Funker'],['glas','Scharfschütze'],['elite','Werkselite'],['schild','Schildwache'],['fuehrung','Falzmeister'],['jaeger','Jäger'],['stempler','Stempler'],['brecher','Türbrecher'],['grenadier','Grenadier'],['setzer','Setzer'],['versand','Versandtor'],['kommandant','Korrektor']])
+images('feuer',[['hitzesatz-kante','Kontakt an der Kante'],['hitzesatz-faecher','Breiter Fächer']])
+const shots=['Torso','Arm','Kopf','Weste','Schild','Holz','Stahl','Rotationsdruck','MP','Fokus']
+const single=['Lauf','Hall','Hülse auf Beton','Hülse auf Stahl','Letzte Patrone','Kamera','Torso im Hof','Torso im Einsatz','Arm','Kopf','Weste','Schild','Holz','Stahl']
+for(const [k,title,labels] of [['kopfhoerer','Kopfhörer',shots],['telefon','Telefonprofil',shots],['einzeln','Einzelne Klangquellen',single]]){
+ const el=document.createElement('div');el.className='clips'
+ el.innerHTML='<h3>'+title+'</h3><audio controls preload="metadata" aria-label="'+title+'" src="../werksschutz/treffer-'+k+'.wav"></audio><div class="choices"></div>'
+ const audio=el.querySelector('audio')
+ let limit=0,start=0,ready,selection=0
+ // Der kleine lokale Spielserver unterstützt keine Bereichsanfragen.
+ // Zum Springen zwischen Paaren genügt ein lokaler Blob je Tonspur.
+ function loadTrack(){
+  return ready??=fetch(audio.src).then(response=>response.blob()).then(blob=>new Promise(resolve=>{
+   audio.addEventListener('loadedmetadata',resolve,{once:true})
+   audio.src=URL.createObjectURL(blob)
+  }))
+ }
+ for(const [i,name] of labels.entries()){
+  const btn=document.createElement('button'),at=start
+  const end=at+(labels===single?1.28:i===7||i===8?2.18:1.82)
+  btn.textContent=name
+  btn.onclick=async()=>{
+   const request=++selection
+   await loadTrack()
+   if(request!==selection)return
+   limit=end;audio.currentTime=at
+   await audio.play()
+  }
+  el.querySelector('.choices').append(btn);start=end
+ }
+ audio.onplay=()=>{
+  for(const other of document.querySelectorAll('audio'))if(other!==audio)other.pause()
+  const check=()=>{
+   if(audio.paused||!limit)return
+   if(audio.currentTime>=limit){audio.pause();return}
+   requestAnimationFrame(check)
+  }
+  check()
+ }
+ audio.onpause=()=>{limit=0}
+ $('sound').append(el)
+}
+</script>
+</html>

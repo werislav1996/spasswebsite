@@ -67,7 +67,7 @@ MEASURE = r"""async()=>{
  }
  if(window.contactSheets){
    // Gerenderte Griffposition, Inspektion, Kontakt und Anschlag nebeneinander.
-   const families=[['double','lmg','lever','compact'],['fern','nail','bar','pump'],['flare','rivet','shield','flamer']];
+   const families=[['rocket','quad','gatling'],['double','lmg','lever','compact'],['fern','nail','bar','pump'],['flare','rivet','shield','flamer']];
    for(const ids of families){
      const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d');
      sheet.width=4*480;sheet.height=ids.length*270;
@@ -79,7 +79,7 @@ MEASURE = r"""async()=>{
        }else if(k===2){
          if(id==='bar'){W.updateWeapons(s,{pressed:true},dt);s.t+=.41*.34;}
          else{
-           g.mag=0;if(id==='double')g.spent=2;
+           g.mag=0;if(id==='quad')g.tubes.fill(false);if(id==='double')g.spent=2;
            W.updateWeapons(s,{reload:true},dt);s.t+=s.w.reload.duration*(id==='double'?.58:id==='lever'?.49:.54);
          }
        }
@@ -97,7 +97,7 @@ MEASURE = r"""async()=>{
    }
  }
  {
-   const ids=['double','lmg','lever','compact','fern','nail','bar','flare','rivet','shield','flamer'];
+   const ids=['rocket','quad','gatling','double','lmg','lever','compact','fern','nail','bar','flare','rivet','shield','flamer'];
    const sheet=window.contactSheets&&document.createElement('canvas');
    if(sheet){sheet.width=ids.length*195;sheet.height=844;}
    r.setSize(390,844);
@@ -107,7 +107,7 @@ MEASURE = r"""async()=>{
      if(j===1){
        if(id==='bar'){W.updateWeapons(s,{pressed:true},dt);s.t+=.41*.34;}
        else{
-         g.mag=0;
+         g.mag=0;if(id==='quad')g.tubes.fill(false);
          if(id==='double')g.spent=2;
          W.updateWeapons(s,{reload:true},dt);
          s.t+=s.w.reload.duration*({double:.52,flamer:.49,lmg:.618,nail:.41}[id]??.489);
@@ -130,6 +130,19 @@ MEASURE = r"""async()=>{
      if(e.type==='shot')assert(audio.shot(e.id,e.silent),id+' Schuss verworfen');
    };
    W.updateWeapons(s,{pressed:true,fire:true},dt,hear);
+   if(id==='gatling'){
+     assert(!events.some(e=>e.type==='shot'),'Schuss vor Hochlauf');
+     const rotor=koerper(id).getObjectByName('Laufbündel');
+     for(let j=1;j<48;j++){
+       s.t=base+j*dt;W.updateWeapons(s,{fire:true},dt,hear);
+       if(j===30){readPose(s);assert(rotor.rotation.z>0,'Bündel steht beim Hochlauf');}
+     }
+     assert(g.mag===120,'Verbrauch vor Hochlauf');
+     s.t=base+48*dt;W.updateWeapons(s,{fire:true},dt,hear);
+     assert(g.mag===119&&readPose(s).blitz&&Number.isInteger(events.find(e=>e.type==='shot')?.barrel),'Erste Gatling-Mündung');
+     s.t+=dt;W.updateWeapons(s,{},dt,hear);
+     assert(g.spin>0&&g.mag===119,'Auslaufen ohne Schuss');results.push({id,hochlauf:.4});continue;
+   }
    if(id==='flamer'){
      assert(!events.some(e=>e.type==='shot'),'Flammen vor dem Zünden');
      const pilot=koerper(id).getObjectByName('Zündflamme');
@@ -299,7 +312,9 @@ MEASURE = r"""async()=>{
    case 'fern':assert(part('knob').rotation.y>.64,'Optikturm am Fernsatz bleibt stehen');break;
    case 'flamer':assert(part('Tankverschluss').rotation.y>.3,'Tankverschluss bleibt stehen');break;
    case 'm82':assert(part('knob').rotation.y>.45,'Fehlende M82-Optikprobe');break;
-   case 'rocket':assert(part('Ladeluke').rotation.x<-1,'Keine Lukenprobe');break;
+   case 'rocket':assert(part('Ladeluke').rotation.z<-1.7,'Keine Lukenprobe');break;
+   case 'quad':assert(part('Blockriegel').rotation.x<-.68,'Riegel wird nicht geprüft');break;
+   case 'gatling':assert(part('Zufuhrdeckel').rotation.z<-1,'Gurt wird nicht geprüft');break;
    case 'gl':assert(part('Kipplauf').rotation.x<-.74,'Verriegelter Werfer');break;
    case 'taser':assert(part('Doppelkartusche').position.x< -19,'Taser-Kartusche starr');break;
    case 'dual':{
@@ -367,6 +382,7 @@ MEASURE = r"""async()=>{
      g.mag=n;
      if(id==='dual')g.left=12-n;
      if(id==='revolver')g.spent=6-n;
+     if(id==='quad')g.tubes=g.tubes.map((_,i)=>i<n);
      if(id==='sechser')g.chambers=g.chambers.map((v,i)=>i<n?'live':'spent');
      readPose(s);
      if(id==='revolver'){
@@ -378,6 +394,9 @@ MEASURE = r"""async()=>{
        assert(slots.every(o=>o.getObjectByName('Hülsenboden').visible),'Leere Hülse fehlt');
      }else if(id==='double'){
        assert([-1,1].filter(k=>body.getObjectByName('Patrone-'+k).visible).length===n,'Flintenläufe');
+     }else if(id==='quad'){
+       const felder=[1,2,3,4].filter(i=>body.getObjectByName('Rohranzeige '+i).visible);
+       assert(felder.length===n,'Viererblock');
      }else if(['gl','rocket','taser'].includes(id)){
        const name={gl:'Wurfpatrone',rocket:'Ladekörper',taser:'Ladeanzeige'}[id];
        assert(body.getObjectByName(name).visible===!!n,id+' Bereitschaft des Einzelladers');
@@ -544,6 +563,7 @@ MEASURE = r"""async()=>{
      const s=fresh(id),g=W.current(s.w);
      g.mag=0;g.left=0;
      if(id==='revolver')g.spent=6;
+     if(id==='quad')g.tubes.fill(false);
      if(id==='sechser'){g.chambers.fill('spent');g.spent=6;}
      W.updateWeapons(s,{reload:true},dt);
      return s;
@@ -552,12 +572,17 @@ MEASURE = r"""async()=>{
      const s=empty(),events=[];
      s.t+=when+delta;
      W.updateWeapons(s,{},dt,e=>events.push(e));
+     const vor=W.current(s.w),sum=vor.mag+vor.reserve,geladen=vor.mag;
      const before=events.length;
      W.updateWeapons(s,{blocked:true},dt,e=>events.push(e));
      for(let j=0;j<380;j++){
        s.t+=dt;W.updateWeapons(s,{},dt,e=>events.push(e));
      }
      assert(!s.w.reload&&events.length===before,id+' verspätete Aktion nach Abbruch '+when);
+     if(['rocket','quad','gatling'].includes(id)){
+       const nach=W.current(s.w);
+       assert(nach.mag===geladen&&nach.mag+nach.reserve===sum,id+' Bestand nach Abbruch '+when);
+     }
      cuts++;
    }
  }

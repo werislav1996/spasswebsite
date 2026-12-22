@@ -5,7 +5,7 @@ import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
 const q90=Math.sqrt(2*Math.log(10))
 const paar={pistol:1.5,compact:1.53,revolver:1.59,eagle:1.9,mp:1.69,mp5:1.65,uzi:1.8}
-const folge={pistol:.25,compact:.38,eagle:1.42,revolver:.39,mp:.47,mp5:.32,uzi:.77,sg550:.34,akm:.85,carbine:.56,lmg:.65,rotation:1.16}
+const folge={pistol:.25,compact:.38,eagle:1.42,revolver:.39,mp:.47,mp5:.32,uzi:.77,sg550:.34,akm:.85,carbine:.56,lmg:.65,gatling:.55,quad:0,rotation:1.16}
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 // Nur lesen. Derselbe Zustand wird vor dem Schuss, beim Zeichnen und auf
@@ -39,9 +39,9 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const sustained=sequence*chain
  const plume=sequence*(.73*shock+1.91*chain)
  const cocked=id==='revolver'&&g.alt,precision=id==='rifle'||id==='fern'||id==='m82'
- const aim=(1-(pair?.32:id==='lmg'?.61:.93)*a)*(precision?1-.78*smooth(w.focus||0):1)
+ const aim=(1-(pair?.32:id==='gatling'?.42:id==='lmg'?.61:.93)*a)*(precision?1-.78*smooth(w.focus||0):1)
  const charge=spec.pellets>1
- const base=spec.spread*.515
+ const base=spec.spread*.515*(id==='gatling'?1+1.45*smooth(((g.temp||0)-.35)/.65):1)
  const cone=charge?base*(id==='pump'?.86:id==='double'&&g.fireMode==='both'&&g.mag>=2?1.13:1)*(1-.16*a):0
  const center=charge?base*(.20+plume*.8)*factor*(1-.46*a):
    cocked?0:base*aim*factor*(1+plume)*(precision?1+2.65*(1-a):1)*(id==='lever'&&g.alt?2.15:1)

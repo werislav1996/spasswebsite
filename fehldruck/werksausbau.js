@@ -25,8 +25,10 @@ export function anbau({east,south,door,prop,desk,bobbin,windowRun}){
    [11.85,92.87,2.03],[14.11,92.87,1.42],[14.11,95.13,2.04]])bobbin(x,z,h)
  desk(7.88,87,2.11,.76)
  prop('ladegut','paper',20.41,96.68,2.78,1.16,1.68)
- prop('pritsche','metal',35.2,93.58,2.62,2.86,7.62)
- prop('ladegut','paper',39.2,96.3,1.64,.89,1.48)
+ // Nur die abgestellte Pritsche und ihre lose Ladung. Dianas
+ // fahrender Lieferwagen ist ein eigener, missionsrelevanter Körper.
+ Object.assign(prop('pritsche','metal',35.2,93.58,2.62,2.86,7.62),{damageId:'annahmePritsche',brand:'tank'})
+ Object.assign(prop('ladegut','paper',39.2,96.3,1.64,.89,1.48),{damageId:'annahmeBallen',brand:'papier'})
  // Ein Zweitweg hinter dem Fotolabor. Die zwei Anschlüsse münden beide
  // nördlich der gesicherten Plattentür. Die Archivschleuse bleibt erhalten.
  south(4,32,100,0,5)

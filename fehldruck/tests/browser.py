@@ -411,9 +411,9 @@ class Run:
         pages=[
             ['pistol','compact','revolver','dual','eagle','taser'],
             ['mp','mp5','uzi'],
-            ['carbine','sg550','akm','lever','lmg'],
+            ['carbine','sg550','akm','lever','lmg','gatling'],
             ['rifle','fern','m82','bow'],
-            ['pump','double','gl','rocket','flare','sechser','rotation'],
+            ['pump','double','gl','rocket','flare','sechser','rotation','quad'],
             ['nail','rivet','flamer','bar','shield'],
         ]
         def sector(name):
@@ -475,12 +475,12 @@ class Run:
         open_wheel(1);turn(-1,0)
         choose('taser')
         self.wait("document.querySelector('#ammo small').textContent.includes('Distanz-Taser') && magazine()===1")
-        for label,loaded in [('Desert Eagle',7),('Sechserdruck',6),('Rotationsdruck',12),('Korrex 9',12)]:
+        for label,loaded in [('Desert Eagle',7),('Sechserdruck',6),('Rotationsdruck',12),('Vierdruck',4),('Dauerfeuer',120),('Korrex 9',12)]:
             self.click('[data-key="swap"]')
             self.wait(f"document.querySelector('#ammo small').textContent.startsWith('{label}') && magazine()==={loaded}")
         assert not p.locator('#ammo em').count()
         self.check()
-        print(f"{self.width}×{self.height} · 6 Klassen, 30 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
+        print(f"{self.width}×{self.height} · 6 Klassen, 32 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
 
     def run(self):
         p=self.page

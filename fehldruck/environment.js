@@ -6,8 +6,9 @@ import {vent} from './revier.js'
 import {editions} from './extras.js'
 import {breakables,damageScale,solids} from './layout.js'
 import {clamp,len,wall,obstacle,sound,overlaps} from './space.js'
+import {branddauer,brandpunkt} from './brandstellen.js'
 
-function normalAt(b,p){
+export function normalAt(b,p){
  if(b.high===undefined)return {x:0,y:1,z:0}
  const vertical=Math.min(Math.abs(p.y-b.low),Math.abs(p.y-b.high))
  if(b.kind==='roll'&&vertical>.0001){
@@ -60,11 +61,13 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe')vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
- const heavy=['pump','double','rotation','eagle','rifle','fern','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt
+ const heavy=['pump','double','rotation','eagle','rifle','fern','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt||a.staerke===2
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
  const furniture=kippt(b)
  const canTip=!furniture||(heavy||a.id==='tip')&&!occupiedSweep(s,b)
- const tear=canTip&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ const tear=!b.brand&&canTip&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ if(b.brand&&!last&&(a.load==='fire'||a.load==='dragon'||a.id==='flamer'||
+    a.staerke>=(b.brand==='tank'?3:2)))anzuenden(s,b,emit)
  if(tear){
   const from=damageScale(s,b)
   s.damage[id]={level,at:s.t,from}
@@ -97,7 +100,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
   attachBolt(at,b,normal)
   s.bolts.push(at)
  }
- if(!cosmetic||tear||last||furniture||kind==='bin'||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
+ if(!cosmetic||tear||last||b.brand&&s.damage[id]||furniture||kind==='bin'||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
     ['grenade','ashtray','bottle','bow'].includes(a.id))return
  if(s.marks.length>=32)s.marks.shift()
  const mark={x:pos.x,y:pos.y,z:pos.z,nx:normal.x,ny:normal.y,nz:normal.z,mat}
@@ -105,7 +108,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(a.id==='nail'&&mat==='wood')mark.effect='nail'
  s.marks.push(mark)
 }
-export function blastDamage(s,src,emit,reach=5.3){
+export function blastDamage(s,src,emit,reach=5.3,staerke=3){
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
  for(const base of s.op?editions[s.op].breakables:breakables){
@@ -120,7 +123,53 @@ export function blastDamage(s,src,emit,reach=5.3){
   const hit=wall(s,src,{x:(target.x-src.x)/d,y:(target.y-src.y)/d,z:(target.z-src.z)/d},d+.01)
   if(hit.body?.damageId===b.damageId&&hit.d<reach)hits.push(hit)
  }
- for(const hit of hits)impact(s,hit,{id:'grenade'},emit,false)
+ // Kleine Geschosse können Glas brechen. Die volle Wirkung auf Behälter
+ // und Tanks ist für schwere Sprengladungen reserviert.
+ for(const hit of hits)impact(s,hit,{id:staerke>=3?'grenade':'explosive',staerke},emit,false)
+}
+
+const brandstellen=new Map()
+function brennbar(s){
+ const liste=fixtures(s)
+ if(!brandstellen.has(liste))brandstellen.set(liste,liste.filter(b=>b.brand))
+ return brandstellen.get(liste)
+}
+function anzuenden(s,b,emit){
+ const id=b.damageId
+ if(s.damage[id])return
+ s.damage[id]={level:1,at:s.t,from:1}
+ if(s.marks.length)s.marks=s.marks.filter(m=>m.id!==id)
+ const pos=brandpunkt(b)
+ sound(emit,b.brand==='tank'?'steam':'rollTear',pos)
+ notice(s,pos,10,true)
+}
+// Die Weltuhr läuft auch in Zeitlupe nur einmal weiter. Ein Folgetreffer
+// setzt weder die Warnfrist zurück noch kann er ein Wrack erneut zünden.
+export function folgebrand(s,emit,explosion){
+ for(const b of brennbar(s)){
+  const hit=s.damage[b.damageId]
+  if(hit?.level!==1||s.t-hit.at+1e-8<branddauer(b))continue
+  hit.level=2
+  hit.at=s.t
+  const pos=brandpunkt(b)
+  if(b.brand==='tank'){
+   // Erst den endgültigen Zustand setzen, dann die Welle vor der
+   // Karosserie auslösen. Die Rückseite bleibt abgeschirmt.
+   explosion(pos,{...pos,x:pos.x+.09})
+   continue
+  }
+  // Papier schwelt ohne eigene Explosion. Nur offen nebeneinander
+  // liegende Ballen geben das Feuer an der gemeinsamen Kante weiter.
+  for(const q of brennbar(s)){
+   if(q.brand!=='papier'||s.damage[q.damageId]||len(b,q)>2.5)continue
+   const y=Math.min(b.high,q.high)-.15
+   const start={x:b.x,y,z:q.z>b.z?b.front+.01:b.back-.01}
+   const d=len(start,q)
+   if(!d)continue
+   const other=wall(s,start,{x:(q.x-start.x)/d,y:(q.y-y)/d,z:(q.z-start.z)/d},d)
+   if(other.body?.damageId===q.damageId&&other.d<.65)anzuenden(s,q,emit)
+  }
+ }
 }
 
 const motor={x:64,y:3.7,z:54.5}

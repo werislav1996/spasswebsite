@@ -107,7 +107,7 @@ for(const [key,location] of Object.entries(spots)){
 assert.deepEqual(errors,[])
 // Von der regulären Startposition zu allen Ausgaben. Keine Positionssprünge.
 // Die Wachen bleiben am Posten, damit der Lauf nur die Erreichbarkeit misst.
-const stellen={mp5:[48,53],uzi:[11,74],gl:[61,82],sg550:[11,48],akm:[24,74],
+const stellen={mp5:[48,53],uzi:[11,74],gl:[61,82],gatling:[47,61],quad:[47,65],sg550:[11,48],akm:[24,74],
  eagle:[38,81],sechser:[23,53],rotation:[16,67],m82:[53,43],rocket:[24,48],taser:[14,8]}
 for(const [op,orte] of Object.entries(ausgaben))for(const id of Object.keys(orte)){
  const s=newGame(false,op),{p,w}=s,b=ausgabeort(s,id)

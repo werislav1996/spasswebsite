@@ -41,7 +41,7 @@ export function newGame(practice=false,op=null,plan=2){
  const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,waffenstand:4,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,waffenstand:5,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice:!!practice}
  if(op){
@@ -483,7 +483,7 @@ function locomotion(s,i,dt,emit){
  const reach=sign=>Math.max(0,wall(s,probe,{...lateral,x:sign*lateral.x,z:sign*lateral.z},.56).d-.09)
  p.lean+=(lean-p.lean)*(1-Math.exp(-dt*13))
  if(p.lean)p.lean=Math.sign(p.lean)*Math.min(Math.abs(p.lean),reach(Math.sign(p.lean)))
- const x=i.x||0,z=i.z||0,l=Math.max(1,Math.hypot(x,z)),r=(p.crouch?1.72:i.aim?2.03:i.sprint?5.82:3.45)/l
+ const x=i.x||0,z=i.z||0,l=Math.max(1,Math.hypot(x,z)),r=(p.crouch?1.72:i.aim?2.03:i.sprint?5.82:3.45)/l*({gatling:.78,quad:.85}[current(s.w).id]??1)
  if(i.jump&&p.ground&&!s.pose&&stand(s,p.x,p.y,p.z,.32,2.12)){
   const v=wall(s,{...p,y:p.y+.53},straight,1.21)
   if(v.body&&v.body.high-p.y<1.36&&!v.body.gate){
@@ -686,6 +686,7 @@ function tick(s,i,dt,emit){
  }
  updateWeapons(s,{...i,aimDt:takt.aim,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
   if(e.type==='shot'){if(s.papier)papierSchuss(s,e);shot(s,e,emit)}
+  else if(e.type==='motor')notice(s,eyes(s.p),8,true)
   else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
   else emit(e)
  })

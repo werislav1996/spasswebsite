@@ -25,7 +25,7 @@ try{
   const raw=JSON.stringify(s)
   assert(save.restore(raw,s.op),'gültiger Originalstand')
   const v=restore(raw,s.op)
-  assert(v&&v.waffenstand===4&&v.armory===s.armory,'Übernahme')
+  assert(v&&v.waffenstand===5&&v.armory===s.armory,'Übernahme')
   const next=restore(JSON.stringify(v),v.op)
   assert.deepEqual(next,v,'Übernahme bei zweitem Laden stabil')
   assert.deepEqual(v.stats,s.stats)
@@ -94,7 +94,7 @@ try{
   for(let i=0;i<200;i++){v.t+=dt;updateWeapons(v,{},dt);fly(v,dt,()=>{})}
   assert.equal(current(v.w).mag,30);assert.equal(cartridge(v.w),k)
   assert(restore(JSON.stringify(v)))
-  const copy=structuredClone(v);current(copy.w).selected='explosive'
+  const copy=structuredClone(v);current(copy.w).selected='slug'
   assert(!restore(JSON.stringify(copy)))
   assert(checkBackup(JSON.stringify({game:'FEHLDRUCK',version:1,files:{v2:JSON.stringify(s)}})))
  }

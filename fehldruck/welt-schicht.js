@@ -5,6 +5,7 @@ import {lens,ease,progress} from './world-night.js'
 import {gepaeckZ,pendelZ,fluchtwegeHB} from './schicht-orte.js'
 import {moebel,ortsbild} from './schicht-bild.js'
 import {ausruestung,neueRaeume,klavier} from './welt-anbauten.js'
+import {brandbild} from './welt-brand.js'
 import {seehotel,seeMoebel} from './welt-seefluegel.js'
 import {laeufer} from './schicht-ausbau.js'
 import {gast} from './publikum.js'
@@ -182,7 +183,9 @@ export function shiftPiece(k,b,moving,m){
    box(X+.33,Y,Z+.051*j,.12,.27,.052,black);box(X-.25,Y+.22,Z+.049*j,.24,.1,.041,paper)
   }
  }else if(kind==='anbau'){
+  const intakt=b.brand?begin():null
   ausruestung(k,b)
+  if(intakt){end();brandbild(k,b,intakt,moving)}
  }else if(kind==='lit'||kind==='seehaus'){
   seeMoebel(k,b)
  }else if(kind==='rack'){

@@ -7,16 +7,16 @@ installArsenal({createBuffer(channels,length,rate){
  const data=new Float32Array(length)
  return {getChannelData:()=>data}
 }},clips)
-const ids=['rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
+const ids=['quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
 const quiet=['mp5','uzi','sg550','akm','mp','compact','carbine','revolver','pump','rotation','rifle','fern','m82']
-assert.equal(clips.size,ids.length*5+quiet.length*4+3)
+assert.equal(clips.size,ids.length*5+quiet.length*4+5)
 assert(clips.has('drumIndex'))
 const signatures=new Set()
 for(const [name,buffer] of clips){
  const x=buffer.getChannelData(0)
  assert(x.every(n=>Number.isFinite(n)&&Math.abs(n)<1),name)
- assert(x.findIndex(v=>Math.abs(v)>.01)<32&&x.some(v=>Math.abs(v)>.25),name)
- assert(Math.abs(x.at(-1))<.01)
+ assert(x.findIndex(v=>Math.abs(v)>.01)<(name==='quadLock'?450:32)&&x.some(v=>Math.abs(v)>.25),name)
+ assert(Math.abs(x.at(-1))<(name==='gatlingMotor'?.08:.01),name)
  signatures.add(x.slice(0,96).join())
 }
 assert.equal(signatures.size,clips.size)

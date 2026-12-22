@@ -41,8 +41,8 @@ function total(g){
  for(const k of g.chamberLoads??[...roundsOf(g),...roundsOf(g,true)])if(k)counts[k]++
  return counts
 }
-assert.equal(Object.keys(GUNS).length,30);assert.equal(Object.keys(VARIANTS).length,6)
-assert.equal(uebung.length,30)
+assert.equal(Object.keys(GUNS).length,32);assert.equal(Object.keys(VARIANTS).length,6)
+assert.equal(uebung.length,32)
 for(const names of [uebung,klassen.flatMap(q=>q[1]),Object.keys(tests)])assert.deepEqual(new Set(names),new Set(Object.keys(GUNS)))
 for(const id of ['paint','air','baton'])assert(!uebung.includes(id)&&!fitsSlot(id,1))
 assert.equal(uebungstasten[13],'nail');assert.equal(uebungstasten[16],'rivet')

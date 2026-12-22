@@ -1,3 +1,4 @@
+import {flamePressure} from './weapons.js'
 import {focusLeft} from './fokus.js'
 // FEHLDRUCK · Ein Kontext für Motoren, Handlung und Partitur. Keine laufenden Timer.
 import {reverberator,speakerEQ} from './audio/raum.js'
@@ -27,10 +28,10 @@ const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
 const impacts=new Set(['gunDrop','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
+const softShots={quad:.74,gatling:.58,sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
 const alternate={flare:'flareAlt',rivet:'rivetAlt',shield:'shieldAlt',double:'both',nail:'pressure',bar:'heave'}
 const frameRates={boltLift:1.19,boltBack:.86,boltForward:.92,boltClose:1.28,valve:.87,index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
-const frameBass={fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const frameBass={quad:.76,gatling:.83,fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
@@ -89,7 +90,7 @@ export function createAudio() {
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
   let ownShots=0,dropped=0,stolen=0,voiceCount=0,stepCount=0,lastShot,highWater=0
   let speech=null,oldZone='',lastBed=0,serial=0
-  const clocks=new Map(),running=new Map()
+  const clocks=new Map(),running=new Map(),volleys=new WeakMap()
   let earlyPan=0,earlyGain=1,roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
   let finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
@@ -157,7 +158,7 @@ export function createAudio() {
     paused=!!value
     if(!ctx||ctx.state==='closed')return
     if(paused){
-      endFlame(false)
+      endFlame(false);stopRotor()
       pending.length=0;clocks.clear()
       for(const v of live)if(v.trigger>ctx.currentTime)free(v,true)
       ctx.suspend().catch(()=>{})
@@ -274,9 +275,9 @@ export function createAudio() {
     earlyGain=1+.19*(left+right)
     hall.update(place,left+right)
   }
-  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer) {
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube)))return false
     const own=!pos,base=id==='shotgun'?'pump':id
     if(own&&base==='flamer'&&beds.has('furnace'))return true
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
@@ -291,8 +292,8 @@ export function createAudio() {
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
-    const pan=own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const v=sound(take,own?'effects':'foley',level,own?10:5,now,light?.942:1,pan,own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),own?1:.72)
+    const pan=own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
+    const v=sound(take,own?'effects':'foley',level*(base==='gatling'?.74:1),own?10:5,now,base==='quad'&&tube>=2?.94:light?.942:1,pan,own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
@@ -341,8 +342,45 @@ export function createAudio() {
     }
     return true
   }
+  // Ein Kontakt pro Schuss und Ziel. Spätere Körner eines Fokus-Schusses
+  // verändern nur die laufende Stimme. Das Brechen der Platte hat einen
+  // eigenen Einsatz am tatsächlichen Schädigungszeitpunkt.
+  function contact(name,pos,d){
+    const a=spatial(pos,9),when=ctx.currentTime+Math.min(.096,a.d/343)
+    const rate=[1,.982,1.017,.994][serial++%4]
+    function start(key,level,priority=4,delay=0){
+      const v=sound(choose(counters,key),'foley',level*a.volume,priority,when+delay,rate,a.pan,a.lp)
+      if(v)v.trigger=when
+      return v
+    }
+    if(name==='igniteBody')return !!start(name,.53,3)
+    if(d.broken)start('plateCrack',.47,3,.009)
+    const weight=.69+.26*d.weight+.12*clamp((d.pellets-1)/6)
+    const level=.74*weight,body=.46*clamp(d.through)
+    if(name==='hitWeight'){
+      const parts=volleys.get(d.token)
+      if(!parts)return false
+      for(const [v,scale] of [[parts.hit,1],[parts.body,body]]){
+        if(!live.has(v)||when>=v.start+v.duration)continue
+        v.level=level*scale*parts.volume
+        v.g.gain.setTargetAtTime(v.level,when,.003)
+      }
+      return true
+    }
+    const zone=d.zone==='head'?'headHit':d.zone==='leg'?'legHit':
+      d.zone==='arm'||d.zone==='shoulder'?'armHit':'flesh'
+    const hit=start(d.material?d.material+'Hit':zone,level)
+    const under=hit&&d.material&&body>0?start(zone,level*body,2,.004):null
+    if(d.token)volleys.set(d.token,{hit,body:under,volume:a.volume})
+    return !!hit
+  }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='quadLock')return !!sound('quadLock','ui',.46,7)
+    if(name==='explode'&&detail?.klasse<=2){
+      const klein=detail.klasse===1
+      return !!locationSound('explode',pos,klein?.27:.54,klein?10:24,klein?2.3:1.47,klein?3:6)
+    }
     if(name==='focusStart'){
       sound('latch','ui',.48,8,ctx.currentTime,.77)
       return !!sound('lock','ui',.31,7,ctx.currentTime+.041,.62)
@@ -357,6 +395,8 @@ export function createAudio() {
       return operate(state,detail,pos,locationSound)
     }
     if(reading(state))return false
+    if(name==='gearHit'||name==='hitWeight'||name==='igniteBody'||name==='flesh'&&detail?.zone)
+      return contact(name,pos,detail)
     // Der Schnitt steht neben der Last. Die beiden Impulse beginnen auf
     // dem Simulationsereignis ohne zusätzlichen Schallweg zur Kanzel.
     if(name==='kranKlinke'){
@@ -522,9 +562,14 @@ export function createAudio() {
       const soft=mat==='wet'||mat==='paper'||mat==='wood'
       if(mat){
         const floor=mat==='wet'?'wetStep':mat
-        if(werk[floor+'0'])sound(choose(counters,floor),'foley',.11*a.volume,1,0,1.39,pan,a.lp,.39)
+        // Auf Stahl gehört nur ein kurzer, gedämpfter Anteil der Unterlage
+        // zur Hülse. Der lange blanke Stahlanschlag bleibt dem Projektil.
+        const steel=mat==='metal'
+        if(werk[floor+'0'])sound(choose(counters,floor),'foley',(steel?.074:.11)*a.volume,1,0,
+          1.39,pan,steel?Math.min(a.lp,1660):a.lp,steel?.14:.39)
       }
-      return !!sound(key,'foley',level*a.volume*(soft?.74:1),2,0,rate,pan,Math.min(a.lp,soft?3870:17000),soft?.47:1)
+      return !!sound(key,'foley',level*a.volume*(soft?.66:.85),2,0,rate,pan,
+        Math.min(a.lp,soft?2450:3550),soft?.4:.63)
     }
     const impact=pos&&surfaces.has(name)
     const when=impact?ctx.currentTime+Math.min(.096,a.d/343):name==='last'?clocks.get('own')?.when??0:0
@@ -779,21 +824,34 @@ export function createAudio() {
     stopLoop(jet);beds.delete('furnace')
     if(tail)sound('burnOff','foley',.58,6,0,.92,.13)
   }
+  function stopRotor(){
+    const b=beds.get('gatlingMotor')
+    if(b){stopLoop(b);beds.delete('gatlingMotor')}
+  }
+  function antrieb(s){
+    const g=s.w?.slots?.[s.w.slot]
+    if(g?.id!=='gatling'||s.mode!=='play'||s.montage||!g.mag||s.p.hp<=0||s.w.reload||!g.spin){stopRotor();return}
+    loop('gatlingMotor',.32*g.spin,.09,.022,900+5400*g.spin,.22+.78*g.spin,'gatlingMotor','foley')
+  }
   function brenner(s){
     const g=s.w?.slots?.[s.w.slot]
-    if(g?.id!=='flamer'||s.mode!=='play'||s.montage||!g.mag||!Number.isFinite(s.w.ignite)){
+    if(g?.id!=='flamer'||s.mode!=='play'||s.montage||g.mag<(g.alt?2:1)||!Number.isFinite(s.w.ignite)){
       endFlame(s.mode==='play'&&!s.montage)
       return
     }
     if(!beds.has('furnace'))shot('flamer',false,null,s.w.ignite)
-    loop('furnace',g.alt?.78:.64,.13,.028,g.alt?11500:8400,g.alt?.88:1,'furnace','foley')
+    const pressure=flamePressure(s.w,s.t),wide=g.alt
+    const pan=wide?.065+.21*Math.sin(11*s.t)+.12*Math.sin(19*s.t):.11
+    // Der Druck regelt dieselbe Quelle bis zum letzten Weltimpuls.
+    loop('furnace',(.12+.56*pressure)*(wide?.94:1),pan,.023,
+      1500+pressure*(wide?11900:2400),(.84+.16*pressure)*(wide?1.11:.94),'furnace','foley')
   }
   function update(s,dt){
     state=s;listener=s.p
     place=s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
-    brenner(s)
+    brenner(s);antrieb(s)
     if(damped!==!!focusLeft(s)){
       damped=!damped
       target(bus.ambience.frequency,damped?1150:21000,damped?.035:.092)
@@ -883,7 +941,7 @@ export function createAudio() {
     }
   }
   function stats(){
-    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,flame:beds.has('furnace'),ownShots,voiceCount,stepCount,
+    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,flame:beds.has('furnace'),rotor:beds.has('gatlingMotor'),ownShots,voiceCount,stepCount,
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
       fatigue:pulse.fatigue,passes,dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }

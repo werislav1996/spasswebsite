@@ -126,7 +126,7 @@ export function buildWorld(scene){
     }
     for(const i of [0,1,2])cyl((a+b)/2,8.99,c+1+i*.47,.35,b-a,.35,i===0?ox:i===1?steel:black,0,0,0,R);
   }
-  annahme(k,solids,scene);
+  annahme(k,solids,scene,moving);
   lightFittings(k,moving);
   for(const o of solids) {
     if(einrichtungBild(k,o,moving)||windowPiece(k,o,moving))continue;

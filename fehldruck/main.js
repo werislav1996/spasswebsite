@@ -334,7 +334,7 @@ async function boot(){
    const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
-  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt,null,e.load,e.hand,e.silencer);if(e.last)audio.play('last')}
+  else if(e.type==='shot'){audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt,null,e.load,e.hand,e.silencer,e.tube);if(e.last)audio.play('last')}
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='motif')audio.motif(e.name)
   else if(e.type==='mechanic')audio.mechanic(e)
@@ -391,7 +391,9 @@ async function boot(){
   if(hof?.root.visible)hof.update(s,options)
   else if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
-  actors.update(s,delta,options);fx.update(s,delta,options)
+  actors.update(s,delta,{...options,camera,viewHeight:renderer.domElement.height})
+  const outlet=!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
+  fx.update(s,delta,options,outlet,clamp(lag/dt))
   if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
   renderer.render(scene,camera)

@@ -67,17 +67,18 @@ RUN="""async settings=>{
   check(A.benchModel(id,{},false,true,g).children.length===1,'Fehlendes Fundmodell '+id);
   modelle++;
  }
- const bilder=['pistol','mp','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','rifle','bow','fern','flamer','revolver','pump','double'];
+ const bilder=['pistol','mp','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','rifle','bow','fern','flamer','revolver','pump','double','quad','gatling'];
  for(const [typ,w,h] of [['quer',480,270],['hoch',199,430]]){
   const nx=typ==='quer'?4:8,ny=typ==='quer'?5:3;
-  for(let seite=0;seite<4;seite++){
-   grid(w,h,nx,ny);
+  for(let seite=0;seite<Math.ceil(bilder.length/5);seite++){
+   grid(w,h,nx,Math.min(ny,Math.ceil(4*(bilder.length-seite*5)/nx)));
    let n=0;
    for(const id of bilder.slice(seite*5,seite*5+5)){
     for(const phase of ['Ruhe','Umbau','Ziel','Laden']){
      const s=fresh(id),g=W.current(s.w);
      if(phase==='Laden'){
       if(g.chambers){g.chambers.fill('spent');g.spent=6;}
+      if(g.tubes)g.tubes.fill(false);
       g.mag=0;W.updateWeapons(s,{reload:true},dt);
       check(s.w.reload,id+' Ladebeginn');
       s.t+=s.w.reload.duration*.53;W.updateWeapons(s,{},dt);

@@ -2,7 +2,7 @@
 
 [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
 
-Die 3D-Werkstatt führt **29 Grundmodelle**. Der Schiessstand hat **30 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
+Die 3D-Werkstatt führt **31 Grundmodelle**. Der Schiessstand hat **32 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
 
 ## So liest du die Tabellen
 
@@ -34,6 +34,7 @@ Die 3D-Werkstatt führt **29 Grundmodelle**. Der Schiessstand hat **30 Einträge
 | SG 550 (`sg550`) | 20 → 30 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo, Prisma 4× | Dauerfeuer, Dreiersalve, Einzel, Laser, Dämpfer | Rechenzentrum (11/46), Wagen an der Wachstation |
 | AKM (`akm`) | 30 → 40 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo, Prisma 4× | Dauerfeuer, Einzel, Laser, Dämpfer | Güterhafen (24/73), Frachtschutz |
 | Nachtrag (`lever`) | 7 → 9 im Rohr | 1–2 | Nein | Leichter Hebel | Offen, Rotpunkt, Holo, Prisma 4× | Gezielt einzeln oder schnell aus der Hüfte, Laser. Patronen einzeln einschieben | D3 (78/9) beim Aschenbecher, Villa am Zürichberg (48/54) |
+| Dauerfeuer (`gatling`) | 120 im Gurtkasten | 1–2 | Nein | Griffwahl | Offen, Rotpunkt | B lässt die sechs Läufe vorrotieren. Nach 60 Schüssen am Stück folgt eine Kühlpause | Tramdepot (47/60), Teilewagen |
 | Dauerauftrag (`lmg`) | 60 → 90 im Gurtkasten | 1–2 | Nein | Zweibein | Offen, Rotpunkt, Holo, Prisma 4× | Dauerfeuer, Fünfersalve, Laser. Am ruhigsten an einer geeigneten Kante | D4 (38/46), Güterhafen (21/51) |
 
 ## Präzision
@@ -54,10 +55,11 @@ Die 3D-Werkstatt führt **29 Grundmodelle**. Der Schiessstand hat **30 Einträge
 | Rotationsdruck (`rotation`) | Trommel 12 → 20, Kasten 8 | 1–2 | Nein | Senkrecht, Handstopp | Offen, Rotpunkt, Holo | Dauerfeuer oder Einzel, Laser und Dämpfer. Die Trommel wird komplett gewechselt | Industriehafen (16,27/65,23), Ausrüstungsnische vor der Möwe |
 | Granatwerfer (`gl`) | 1 | 1–2 | Nein | Leichtgriff, Schulterpolster | Offen, Klappvisier, Rotpunkt | Kipplauf und Bogenflug, kurzer Wechsel zum Einzellader | Tramdepot (61/81), Kiste am offenen Abschnitt |
 | Sechserdruck (`sechser`) | 6 Kammern | 1–2 | Nein | Schulterpolster | Offen, Klappvisier | Ein Geschoss pro Abzug. Jede eingesetzte Ladung zählt einzeln, auch bei Abbruch | Güterhafen (22,64/50,78), bewachter Frachtumschlag |
+| Vierdruck (`quad`) | 4 Rohre | 1–2 | Nein | Griffwahl | Offen | B wechselt zwischen freiem Schuss und Zielsuche. Ein Abzugsimpuls startet eine Rakete | Güterhafen (47/63), Kiste am Stauplan |
 | Raketenwerfer (`rocket`) | 1 | 1–2 | Nein | Leichtgriff, Schulterpolster | Offen, Klappvisier, Rotpunkt | Schwerer Schulteranschlag und schneller Flug bis zum Kontakt | Industriehafen (24/46), Wagen |
 | Leuchtfeuer (`flare`) | 1 | 1–2 | Nein | Serienauswahl | Offen, Klappvisier | B wechselt zwischen Blend- und Leuchtsatz. Patronenhalter | D1 (20/49), Zürich HB (19/69) |
 
-Granatwerfer, Sechserdruck und Raketenwerfer haben eigene Reserven. Normale Munitionskisten und Handgranaten auf **G** versorgen diese drei Modelle nicht. Halter an Einzelladern oder Flinten beschleunigen den Wechsel nur mit einer vorhandenen Ersatzladung.
+Granatwerfer, Sechserdruck, Vierdruck und Raketenwerfer haben eigene Reserven. Normale Munitionskisten und Handgranaten auf **G** versorgen diese vier Modelle nicht. Halter an Einzelladern oder Flinten beschleunigen den Wechsel nur mit einer vorhandenen Ersatzladung.
 
 ## Werkzeuge und Schild
 
@@ -80,7 +82,7 @@ Die Namen unter **Im Einsatz** erscheinen am Exemplar und im Variantenmenü. Im 
 | Spalte 5 · Sturm (`sturm`) | Sturm | 4 Sonderdrucke | 20 → 30 | Feste Mündungsbremse und Schulterpolster. Ruhigere Salven, langsameres Anlegen |
 | Falke · Schnellzug (`sehne`) | Schnellzug | 5 Sonderdrucke | 1 Bolzen | Hebelspanner, schneller gespannt, weniger Schaden |
 | Kurier 17 (`kurier`) | Versteck «Kurier» | Druckhaus (1/52) | 30 → 40 | Lettern 36 mit integriertem Dämpfer. Leisere Salven, weniger Schaden pro Treffer |
-| Prisma 7 (`prisma`) | Versteck «Prisma» | Druckhaus (8/1) | 5 → 8 | Randnotiz mit schwerem Verschluss und fester Hartkernladung. Offen, Rotpunkt, Prisma 4× oder Glas 3/6× mit wahlweise feinem Absehen |
+| Prisma 7 (`prisma`) | Versteck «Prisma» | Druckhaus (8/1) | 5 → 8 | Randnotiz mit schwerem Verschluss und voreingestellter Hartkernladung. Offen, Rotpunkt, Prisma 4× oder Glas 3/6× mit wahlweise feinem Absehen |
 
 Die **Prisma 7** bleibt auch ohne Glas eine eigene Variante. Die feste **Prisma-Optik 4×** ist ein austauschbares Visier für mehrere Modelle. Bei der präzisen Korrex, bei Sturm und beim Kurier blockiert das eingebaute Teil einen zusätzlichen Schalldämpfer.
 
@@ -90,20 +92,20 @@ Die **Prisma 7** bleibt auch ohne Glas eine eigene Variante. Die feste **Prisma-
 
 | Waffe | Ladungen | Schalldämpfer |
 | --- | --- | --- |
-| Korrex 9, Doppel-Korrex, Kleingedrucktes, Lettern 36, Kurzlauf, MP5, Mini-Uzi, Spalte 5, SG 550 | Standard, Hartkern, Leuchtspur | Ja, auch im Paar |
-| Präzisions-Korrex, Sturm | Standard, Hartkern, Leuchtspur | Feste Mündungsbremse oder Kompensator |
-| Kurier 17 | Standard, Hartkern, Leuchtspur | Integriert |
-| Nachtrag, Dauerauftrag, Deckblatt | Standard, Hartkern, Leuchtspur | Nein |
-| Setzer .44, AKM, Randnotiz | Standard, Hartkern, Leuchtspur, Brand | Ja, beim Setzer auch im Paar |
-| Desert Eagle | Standard, Hartkern, Leuchtspur, Brand | Nein |
-| Prisma 7 | Hartkern fest | Ja |
-| Fernsatz | Standard, Hartkern, Brand | Ja |
+| Korrex 9, Doppel-Korrex, Kleingedrucktes, Lettern 36, Kurzlauf, MP5, Mini-Uzi, Spalte 5, SG 550 | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Ja, auch im Paar |
+| Präzisions-Korrex, Sturm | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Feste Mündungsbremse oder Kompensator |
+| Kurier 17 | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Integriert |
+| Nachtrag, Dauerauftrag, Dauerfeuer, Deckblatt | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Nein |
+| Setzer .44, AKM, Randnotiz | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Ja, beim Setzer auch im Paar |
+| Desert Eagle | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Nein |
+| Prisma 7 | Hartkern (Vorgabe), Brand, Explosiv | Ja |
+| Fernsatz | Standard, Hartkern, Brand, Explosiv | Ja |
 | Barrett M82 | Standard, Hartkern, Brand, Explosiv | Ja |
 | Falke, Schnellzug | Standardbolzen, Explosivbolzen, Brandbolzen | Nein |
-| Walze 12, Rotationsdruck | Schrot, Slug, Dragon’s Breath | Ja |
-| Schlussstrich | Schrot, Slug, Dragon’s Breath | Nein |
+| Walze 12, Rotationsdruck | Schrot, Slug, Dragon’s Breath, Explosiv | Ja |
+| Schlussstrich | Schrot, Slug, Dragon’s Breath, Explosiv | Nein |
 | Granatwerfer, Sechserdruck | Spreng, Blend, Gas | Nein |
-| Hitzesatz, Leuchtfeuer, Raketenwerfer, Distanz-Taser, Locher, Nietwerk, Schlagzeile | Modellgebundene Funktion, keine Sortenwahl | Nein |
+| Hitzesatz, Leuchtfeuer, Raketenwerfer, Vierdruck, Distanz-Taser, Locher, Nietwerk, Schlagzeile | Modellgebundene Funktion, keine Sortenwahl | Nein |
 
 Für die Vorräte und die Schusswerte gelten [munition.js](munition.js) und [weapons.js](weapons.js). Die mechanischen Teile und festen Mündungen prüft [ausruestung.js](ausruestung.js). [Tests der Munition](tests/munition.mjs) vergleichen die Montage, das tatsächlich eingelegte Geschoss, den Vorrat und den gespeicherten Zustand. [Wirkung im Raum](WIRKUNG.md) erklärt Deckung, Nachbrand und Sicht.
 

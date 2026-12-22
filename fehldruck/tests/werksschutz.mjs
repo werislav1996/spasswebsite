@@ -172,15 +172,15 @@ for(const alt of [true,false]){
   assert(restore(JSON.stringify(s)))
  }else assert(!s.beacon&&q.stun>s.t&&e.stun>s.t)
 }
-for(const alt of [false,true]){
+for(const alt of [false,true])for(const damage of [9,GUNS.flamer.damage]){
  const {s,e,q,run,fire}=fixture()
  e.z=q.z=58;q.x=18.18;s.placements={chair:{x:17,y:0,z:59,durability:3},bottle:{x:17.25,y:0,z:58,durability:4}}
  s.p.pitch=-.14
- fire('flamer',alt,9,alt?5.9:7.8)
+ fire('flamer',alt,damage,alt?5.9:7.8)
  assert.equal(s.fireWaves.length,1)
  assert.equal(e.hp,85);assert.equal(q.hp,85)
  for(let i=0;i<38;i++){s.t+=dt;fly(s,dt,nop)}
- assert.equal(e.hp,76);assert.equal(q.hp,alt?76:85)
+ assert.equal(e.hp,85-damage);assert.equal(q.hp,alt?85-damage:85)
  assert(e.burn&&e.hazardGoal);assert.equal(!!q.burn,alt)
  run(40)
  assert(e.z<58&&s.placements.chair.durability===3,'Wache weicht dem Strahl aus')

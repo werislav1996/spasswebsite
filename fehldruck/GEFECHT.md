@@ -2,6 +2,8 @@
 
 [Spiel starten](index.html) · [24 Aufnahmen](previews/gefecht/index.html) · [Kompatibilität und Fundorte](ARSENAL.md) · [Bedienung](TRAINING.md) · [Wirkung und Messwerte](WIRKUNG.md)
 
+Die [Vergleichsgalerie zum Folgeupdate](previews/soldaten/index.html) zeigt die neuen Gesichter, die pegelabgeglichenen Hörproben und beide Flammenvideos. Die folgenden 24 Aufnahmen dokumentieren den Stand von PR #13.
+
 Stand vom 21. Dezember 2026. Grundlage ist `4746f501ddc2b9048724059acda80699cd7f905b` aus `codex/fehldruck-arsenal-2112`. Die Arbeiten liegen im separaten lokalen Branch `codex/fehldruck-gefecht-2112` und betreffen ausschliesslich `fehldruck/`.
 
 ## Die erste Runde
@@ -14,9 +16,10 @@ Stand vom 21. Dezember 2026. Grundlage ist `4746f501ddc2b9048724059acda80699cd7f
 
 ## Was geprüft wurde
 
-- **29 Grundmodelle, 30 Plätze im Übungsrad und sechs Varianten.** Die [Modelltabelle](ARSENAL.md) nennt Magazine, Visierung, Trageplätze, Auflagen, Akimbo, Ladungen, Dämpfer und Fundorte. Die Doppel-Korrex ist ein Paar und ein eigener Einstieg im Rad. Die übrigen Direktwahltasten sind unverändert.
+- **31 Grundmodelle, 32 Plätze im Übungsrad und sechs Varianten.** Die [Modelltabelle](ARSENAL.md) nennt Magazine, Visierung, Trageplätze, Auflagen, Akimbo, Ladungen, Dämpfer und Fundorte. Die Doppel-Korrex ist ein Paar und ein eigener Einstieg im Rad. Die übrigen Direktwahltasten sind unverändert.
 - **49 459 Kombinationen.** Der Katalogtest durchläuft die angebotenen Ausbauten mit jeder zulässigen Ladung. Er prüft die Montage, den Mengenvergleich, das serialisierte Werkstattprofil und das deserialisierte Exemplar mit der Waffenprüfung aus dem Spielstand. Separate Prüfungen laden vollständige Partien mitten im Wechsel, beim Einsetzen und mit gemischter Trommel. Die Kombinationen wurden nicht einzeln im Browser angeklickt.
 - **954 ältere Sicherungen.** Die Originalrouten aus der Git-Historie erzeugten 55 Serien mit je sechs Kontrollpunkten sowie 624 Stände der Sondereinsätze und der Zweiten Schicht. Beim Durchlauf fiel eine doppelt verwendete MP5-Kennung im alten Hochhaus auf. Nach der Eingrenzung der Bereinigung wurden alle Einsatzgenerationen mit `--side` erneut geprüft. Der Lift und das anschliessende Lüftungsziel `air` bleiben spielbar. Vier aktuelle Kampagnenwege, alle Sondereinsätze, das Hochhaus im Fokus und die Zweite Schicht liefen durch.
+- **Waffenstand 5.** [Historische Module aus 3e9acab](tests/waffenstand5.mjs) prüfen die Munitionsübernahme und laufende Projektile. [Lenkflug](tests/lenkflug.mjs) prüft jede Mündung an der Deckung und den Wechsel einer Hofbesetzung. [Dauerfeuer](tests/schwer.mjs) vergleicht die feste Simulation bei 30, 60 und 120 Bildern pro Sekunde.
 - **Waffenstand 4.** Der eigene Test mit Originalmodulen aus `4746f50` prüft je vier Situationen mit `paint`, `air` und `baton`, sechs Ladevorgänge bei fliegendem Bolzen, Sicherungsimport, Profile und alte Meisterschaften. Ein zusätzlicher Fall prüft die Standard-Seitenwaffe. Nach erneutem Speichern und Laden bleiben gültige Zustände gleich. Die Dienstplanversion `armory` bleibt unabhängig.
 - **Ausgangslage.** Am Ausgangscommit bestanden die 17 vorgegebenen Node-Aufrufe sowie Umbau, Fokus und Spielstandarchiv. Die Papierprobe lief beim Warten auf die Materialausgabe in ein Zeitlimit. Der Test wählt jetzt ausdrücklich den ruhigen Schiessstand und prüft dort die realen Treffer. Die vier vorgegebenen Python-Prüfungen bestanden nach der Überarbeitung über die beschriebenen Läufe.
 - **Chrome.** In der [Abnahmeszene](WIRKUNG.md) hörte die Wache die Explosion am Brett. Beim Ausweichen blieb die Rüstung bei 30. Der direkte Kopftreffer erhöhte den Fokus von 100 auf 150. Getestet wurden ausserdem die drei Rotationsdruck-Ladungen, Gas und der Flammenfächer. Der uninstrumentierte lokale Start wurde separat über die Galerie, Üben, beide Direktwahltasten und das Munitionsmenü kontrolliert.
@@ -69,6 +72,13 @@ node tests/mechanik-bestand.mjs
 node tests/schicht-ereignisse.mjs
 node tests/zweite-schicht.mjs
 node tests/waffenstand4.mjs
+node tests/waffenstand5.mjs
+node tests/schwer.mjs
+node tests/lenkflug.mjs
+node tests/brandstellen.mjs
+node tests/helm.mjs
+python -B tests/schwer.py
+python -B tests/schwere-modelle.py
 node tests/anbauten.mjs
 node tests/bestand-waffen.mjs
 node tests/audio-fenster.mjs
