@@ -2,6 +2,8 @@ import {sonnrain} from './swiss-adlerauge-karte.js'
 import {talPlan} from './swiss-adlerauge-talplan.js'
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {uferplan} from './swiss-luzern.js'
+import {reduitAblagen} from './swiss-reduit-funde.js'
+import {festungswege} from './swiss-reduit-wege.js'
 import {villa} from './swiss-villa.js'
 import {kloten} from './swiss-kloten.js'
 import {mittelland} from './swiss-mittelland.js'
@@ -368,27 +370,31 @@ export function entwurf(m,b){
   haus('Spülküche',-123,-88,10,2,13,14,3.4)
   haus('Wäscheausgabe',-62,-64,10,3,15,10,3.1)
   gang('Fahrzeughalle|Prüfstand|Schichtausgabe|Kantine|Druckschleuse|Grossküche|Wäscheausgabe|Schlaftrakt|Sanität|Liftvorraum',5)
-  gang('Kantine|Spülküche|Grossküche',3)
+  P('Geschirrrücklauf',-142,-105,10,2).innenweg=true
+  ;(N.Kantine.sides??={}).S=[[-139,-134.9]]
+  W('Kantine','Geschirrrücklauf',3,'indoor')
+  ;(N.Spülküche.sides??={}).W=[[-95,-91.2]]
+  gang('Geschirrrücklauf|Spülküche|Grossküche',3)
   gang('Fahrzeughalle|Werkstatt|Materialgang|Kantine')
   haus('Filterkammer',-194,-22,10,3,21,14,3.35)
   haus('Rückkühler',-162,-22,10,3,19,13,5)
   haus('Rohrschacht',-126,24,6,4,20,16,4.6)
   gang('Materialgang|Filterkammer|Rückkühler',4.4)
-  stiege('Rückkühler|Rohrschacht|Servicetreppe|Schachtende|Kabelschacht',4.3)
   gang('Fahrdienst|Rückkühler',2.8)
   gang('Schichtausgabe|Materialgang',4)
-  stiege('Liftvorraum|Schachtende',4)
   haus('Regie',109,27,0,5,25,21);haus('Schnittplatz',109,-16,0,5,27,16)
   P('Nottreppe',65,-16,0,5);haus('Filmarchiv',151,-16,0,5,22,17)
   loge('Schichtzimmer',65,-38,0,5,'Nottreppe');P('Archivschwelle',166,-16,0,5);P('Abluft',188,-16,6,6)
   hof('Lastenlift',160,27,0,5,22,19);hof('Lift oben',160,27,12,6,21,17)
   hof('Bergportal',237,27,12,6,26,23)
-  gang('Schaltwarte|Regie|Lastenlift',7);gang('Schaltwarte|Nottreppe|Schnittplatz|Filmarchiv')
+  festungswege(m,b)
+  reduitAblagen(m)
+  gang('Regie|Lastenlift',7);gang('Schnittplatz|Filmarchiv')
   gang('Regie|Schnittplatz')
   R('lift','Lastenlift|Lift oben',3.5,'cable')
-  stiege('Filmarchiv|Archivschwelle|Abluft|Bergportal',4);gang('Lift oben|Bergportal',10)
+  gang('Lift oben|Bergportal',10)
   Z('Fahrzeughalle','Bergportal','Fahrzeughalle|Prüfstand|Kantine|Druckschleuse|Grossküche|Schlaftrakt|Sanität|Liftvorraum|Kabelgang|Montageweg|Maschinensaal|Schaltnische|Schaltgang|Regie|Lastenlift|Bergportal',
-   'Fahrzeughalle|Werkstatt|Materialgang|Kantine|Materialgang|Servicetreppe|Kabelgang|Pumpenraum|Wasserwerk|Wartungsbrücke|Abgang|Schaltgang|Nottreppe|Schnittplatz|Filmarchiv|Bergportal')
+   'Fahrzeughalle|Werkstatt|Materialgang|Filterkammer|Rückkühler|Rohrschacht|Servicetreppe|Schachtende|Kabelgang|Pumpenraum|Wasserwerk|Wartungsbrücke|Abgang|Schaltgang|Nottreppe|Schnittplatz|Filmarchiv|Bergportal')
   break
  }
  case 9:{

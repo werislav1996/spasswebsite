@@ -3,6 +3,8 @@ import {pultAktion,uebernehmen} from './swiss-adlerauge-drohnen.js'
 import {karte,untergrund,abschnitt as fortschritt} from './swiss-karte.js'
 import {len,dist,eyes,clear,sound,angle,face,wall} from './space.js'
 import {weg,naechster,türziel} from './swiss-wege.js'
+import {reduitZiel,reduitHinweis,filmgeraet} from './swiss-reduit-einsatz.js'
+import {reduitDienstwaffen} from './swiss-reduit-funddienst.js'
 import {startDienst,gefahr} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
 import * as fahrt from './swiss-fahrt.js'
@@ -28,6 +30,7 @@ export function vorbereiten(s,id,carry=[]){
  }
  s.sw.rows[0].from=0
  startDienst(s,m,carry)
+ if(m.n===8)reduitDienstwaffen(s,m)
  fahrt.startFahrt(s,m)
  if(m.n===13)beginn(s)
  return s
@@ -116,7 +119,7 @@ export function aufgabe(s){
   return [zieltext,ziel?[ziel.x,ziel.y+1.05,ziel.z]:[koffer.x,koffer.y,koffer.z],zieltext]
  }
  const m=karte(s.op),sw=s.sw,p=s.p
- const [ziel,auftrag]=m.n===13?richtung(s,m):[pflicht(m,sw)]
+ const [ziel,auftrag]=m.n===13?richtung(s,m):[m.n===8?reduitZiel(m,s):pflicht(m,sw)]
  if(auftrag&&ziel.z<-40)return [auftrag,[ziel.x,ziel.y+1.25,ziel.z],auftrag]
  if(sw.seat==='ac')return [flugauftrag(s).auftrag,null]
  if(sw.seat)return [({car1:'Zur Raststätte',car2:'Zum Waldweg',heli:'Bordgeschütz · Transport verfolgen',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
@@ -143,6 +146,7 @@ export function aufgabe(s){
   if(bild)return ['Aufnahme ansehen · '+k,[bild.x,bild.y,bild.z],'Aufnahme ansehen']
  }
  if(auftrag)return [auftrag,[q.next.x,q.next.y+1.14,q.next.z],sw.phase<3||sw.phase===6?q.name:auftrag]
+ if(m.n===8)return reduitHinweis(m,s,ziel,q)
  const text=sw.connected&&sw.signal<1&&[5,12].includes(m.n)?
   (sw.unterbruch?'Kontakt am Sender lösen':'Sendung '+Math.min(3,Math.floor(sw.signal*3)+1)+'/3 · '+Math.floor(sw.signal*100)+' %'):
   (ziel===m.exit?m.exit.name:hinweise[m.n])
@@ -170,6 +174,7 @@ function filmziel(s,m,name,sehen){
  const a=eyes(s.p)
  for(const b of m.props){
   if(b.room!==name||b.type!==filmorte[name]&&!(name==='Regie'&&b.type==='fern'))continue
+  if(m.n===8&&!filmgeraet(b))continue
   const p={x:b.x,y:b.y+b.h*(b.type==='buehne'?.08:.31),z:b.z}
   const d=len(a,p)
   if(sehen&&(Math.abs(angle(face(a,p)-s.p.yaw))>.77||Math.abs(Math.atan2(p.y-a.y,dist(a,p))-s.p.pitch)>.55))continue
