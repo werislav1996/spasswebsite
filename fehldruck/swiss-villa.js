@@ -1,6 +1,12 @@
+import {park,parkAnschluesse,parkBild} from './swiss-meggen-park.js'
+import {stiegen,stiegenBild} from './swiss-meggen-stiegen.js'
+import {wohnen,wohnbild} from './swiss-meggen-wohnen.js'
+import {fassade,hausbild} from './swiss-meggen-haus.js'
+
 // Die beiden Flächen gehören zu den bereits genutzten Gärten. Windschutz,
 // Kücheninsel und Schallabsorber geben dem Dienstweg auf Augenhöhe Deckung.
-export function villa(m,{P,W,L,N,solid}){
+export function villa(m,b){
+ const {P,W,L,N,solid}=b
  const wind=P('Raucherplatz',52.2,-17.4,0,1)
  W('Gästeplatz',wind,2.1)
  W(wind,'Pförtnerloge',2.1)
@@ -29,4 +35,21 @@ export function villa(m,{P,W,L,N,solid}){
  solid('swall',haus.x-haus.w*.25,haus.y+1.69,haus.z-haus.d*.5-.15,haus.w*.5,1.61,.12,'wood')
  const alt=m.guides[1]
  alt.splice(alt.indexOf(N.Wintergarten)+1,0,...gang)
+ stiegen(m,b)
+ park(m,b)
+ wohnen(m,b)
+ // An dieser Stelle existieren die Raumkanten, aber noch keine Wände.
+ // Der zweite Schritt folgt den Wandöffnungen und der geteilten Galeriedecke.
+ m.villenausbau=()=>{
+  parkAnschluesse(m)
+  fassade(m,b)
+  delete m.villenausbau
+ }
+}
+
+export function villaBild(k,m){
+ parkBild(k,m)
+ stiegenBild(k,m)
+ hausbild(k,m)
+ wohnbild(k,m)
 }

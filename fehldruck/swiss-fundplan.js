@@ -89,6 +89,7 @@ function depotsUndExtras(m){
  for(const [i,typ] of Object.keys(arten).entries())
   extras[i].forEach((raum,j)=>setze(raum,typ,arten[typ][j],j+1))
  if(m.n===2)for(const [i,f] of alle.entries())alle[i]=Object.freeze({...f,...m.klotenFunde[f.id]})
+ if(m.n===4)for(const [i,f] of alle.entries())alle[i]=Object.freeze({...f,...m.meggenFunde[f.id]})
  return alle
 }
 function bauen(m){

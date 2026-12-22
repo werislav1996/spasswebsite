@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stille Nacht · Meggen im Vergleich</title>
+<style>
+:root{color-scheme:dark;--linie:#394649;--holz:#ffcb91}
+*{box-sizing:border-box}
+body{background:#121b1d;color:#faefdf;font:16px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1400px;padding:clamp(15px,3vw,54px)}
+header,nav,footer,.daten{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--linie);margin-bottom:20px;padding-bottom:18px}
+small,output{font:600 .8rem/1.35 monospace;color:var(--holz);letter-spacing:.1em;text-transform:uppercase}
+h1{font:normal clamp(2rem,4vw,4.5rem)/1.05 Georgia,serif;margin:.1em 0}h2{font-size:1.25rem;font-weight:500}
+a{color:var(--holz)}p{color:#b9ccca}button,select{border:1px solid #526461;padding:.6em .8em;color:inherit;background:#1c2a2c;border-radius:6px;font:inherit;cursor:pointer;max-width:100%}
+button:hover{background:#344648}
+figure{margin:17px 0;position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#091112}
+img{display:block;width:100%;height:100%}
+figure img{position:absolute;inset:0}
+#linie{position:absolute;left:50%;width:2px;height:100%;background:#ffdfae;pointer-events:none}
+input[type=range]{accent-color:var(--holz);width:100%;margin:0}
+.paar{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.paar img{height:auto}footer{margin-top:28px;border-top:1px solid var(--linie);padding-top:14px}
+@media(max-width:700px){.paar{grid-template-columns:1fr}select{width:100%;order:3}}
+</style>
+<header><div><small>SWISSMAN &nbsp; / &nbsp; 04 &nbsp; · &nbsp; 02.17 Uhr</small><h1>Stille Nacht</h1>Meggen am Vierwaldstättersee</div>
+<div>26 Bildpaare &nbsp; · &nbsp; 1,65 m Augenhöhe<br><small>1152 × 648 &nbsp; / &nbsp; 67°</small></div></header>
+<nav><button id="zurueck">← Zurück</button><select id="liste" aria-label="Standpunkt"></select><button id="weiter">Weiter →</button></nav>
+<figure><img id="neu" alt=""><img id="alt" alt=""><div id="linie"></div></figure>
+<input id="teilung" aria-label="Anteil des alten Bildes" type="range" value="50" min="0" max="100">
+<div class="daten"><span>Vorher &nbsp; <output id="links"></output></span><span><output id="rechts"></output> &nbsp; Nachher</span></div>
+<p>Schiebe die Trennlinie mit dem Regler. Die Pfeiltasten wechseln den Standpunkt, wenn der Regler keinen Fokus hat. Die Messwerte sind Bildzeiten der gerenderten Architektur einschliesslich GPU-Rücklesen. Türen stehen für den Vergleich offen.</p>
+<h2>Im Spiel &nbsp; · &nbsp; Touch-Emulation</h2>
+<div class="paar"><a href="mobil-wintergarten.jpg"><img loading="lazy" alt="Wintergarten" src="mobil-wintergarten.jpg"></a><a href="mobil-studio.jpg"><img loading="lazy" alt="Studiotür" src="mobil-studio.jpg"></a></div>
+<footer><a href="plan-2.svg">Sockel</a><a href="plan-3.svg">Wohnen</a><a href="plan-4.svg">Privat</a><a href="plan-5.svg">Dach</a><a href="schnitt.svg">Schnitt</a><a href="wohnen.jpg">Einrichtung</a><a href="funde.jpg">Vorräte</a></footer>
+<script>
+const motive=[
+ [
+  "waldtor",
+  "Waldtor und Auffahrt",
+  6.1,
+  8.7
+ ],
+ [
+  "garage",
+  "Einfahrt zur Doppelgarage",
+  6.5,
+  8.4
+ ],
+ [
+  "ausfahrt",
+  "Ausfahrt unter dem Torsturz",
+  5.7,
+  6.7
+ ],
+ [
+  "eingang",
+  "Eingang am Treppenkern",
+  7.3,
+  9.5
+ ],
+ [
+  "wende",
+  "Diensttreppe von unten",
+  7.4,
+  9.5
+ ],
+ [
+  "austritt",
+  "Diensttreppe von oben",
+  8.4,
+  9.3
+ ],
+ [
+  "kueche",
+  "Wintergarten zur Küche",
+  8.4,
+  9.1
+ ],
+ [
+  "spuele",
+  "Durchgang an der Kücheninsel",
+  8,
+  8.7
+ ],
+ [
+  "glasboden",
+  "Galerie und Verbundglas",
+  9.6,
+  9.6
+ ],
+ [
+  "bibliothek",
+  "Bibliothek zum Balkon",
+  8,
+  9.1
+ ],
+ [
+  "balkon",
+  "Brüstung neben der Bibliothek",
+  5.7,
+  8.5
+ ],
+ [
+  "aussicht",
+  "Balkon zum See",
+  5.4,
+  9.1
+ ],
+ [
+  "studiotuere",
+  "Sturmtür im Dachflur",
+  6.6,
+  7.8
+ ],
+ [
+  "aufnahme",
+  "Vorschau im Schnitt",
+  5.6,
+  7.1
+ ],
+ [
+  "regie",
+  "Regie und Mischpult",
+  7.5,
+  8.5
+ ],
+ [
+  "studio",
+  "Aufnahmeraum mit Bühne",
+  6.6,
+  7.6
+ ],
+ [
+  "winterlicht",
+  "Wintergarten zur Seeseite",
+  6.6,
+  8.4
+ ],
+ [
+  "loggia",
+  "Gedeckter Sitzplatz",
+  6.8,
+  8.6
+ ],
+ [
+  "terrasse",
+  "Terrasse zum Wasser",
+  5.5,
+  6.7
+ ],
+ [
+  "parkblick",
+  "Pool zur Villa",
+  6.9,
+  9.2
+ ],
+ [
+  "poolrand",
+  "Ausblick über den See",
+  5.8,
+  8
+ ],
+ [
+  "seestiege",
+  "Seitenansicht am Hang",
+  4.6,
+  8.2
+ ],
+ [
+  "aussentreppe",
+  "Aussentreppe von unten",
+  6.6,
+  9.8
+ ],
+ [
+  "steghaus",
+  "Bootshaus und Anlegestelle",
+  5.2,
+  7.8
+ ],
+ [
+  "badesteg",
+  "Badesteg zurück zur Villa",
+  5.7,
+  8.2
+ ],
+ [
+  "boot",
+  "Boot am Ende des Stegs",
+  4.6,
+  5.6
+ ]
+]
+const el=id=>document.getElementById(id),wahl=el('liste'),regler=el('teilung')
+motive.forEach(([id,titel],i)=>wahl.add(new Option(String(i+1).padStart(2,'0')+'  ·  '+titel,id)))
+function teilen(){
+ el('alt').style.clipPath='inset(0 '+(100-regler.value)+'% 0 0)'
+ el('linie').style.left=regler.value+'%'
+}
+function wechseln(index){
+ wahl.selectedIndex=(index+motive.length)%motive.length
+ const [id,titel,a,b]=motive[wahl.selectedIndex]
+ for(const [bild,stand] of [['alt','vorher'],['neu','nachher']]){
+  el(bild).src=stand+'-'+id+'.jpg'
+  el(bild).alt=titel+' '+stand
+ }
+ el('links').value=a.toFixed(1).replace('.',',')+' ms'
+ el('rechts').value=b.toFixed(1).replace('.',',')+' ms'
+ history.replaceState(null,'','#'+id)
+}
+el('weiter').onclick=()=>wechseln(wahl.selectedIndex+1)
+el('zurueck').onclick=()=>wechseln(wahl.selectedIndex-1)
+wahl.onchange=()=>wechseln(wahl.selectedIndex)
+regler.oninput=teilen
+document.onkeydown=e=>{
+ if(e.target===regler||e.target===wahl)return
+ if(e.key==='ArrowLeft')el('zurueck').click()
+ if(e.key==='ArrowRight')el('weiter').click()
+}
+teilen()
+wechseln(Math.max(0,motive.findIndex(([id])=>location.hash==='#'+id)))
+</script>
+</html>
