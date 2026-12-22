@@ -1,5 +1,6 @@
 import {sonnrain} from './swiss-adlerauge-karte.js'
 import {talPlan} from './swiss-adlerauge-talplan.js'
+import {oberalpPlan} from './swiss-oberalp.js'
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {uferplan} from './swiss-luzern.js'
 import {reduitAblagen} from './swiss-reduit-funde.js'
@@ -408,17 +409,16 @@ export function entwurf(m,b){
   haus('Bergstation',435,0,136,3,31,18,6)
   loge('Betriebsraum',402,-23,136,3,'Bergperron')
   haus('Skikeller',-74,13,0,2,12,13,3.3)
-  gang('Dorfplatz|Skiverleih|Skikeller|Talstation|Pistenwerk');hof('Posthalt',-128,77,0,1,15,10)
+  gang('Skiverleih|Skikeller|Talstation|Pistenwerk');hof('Posthalt',-128,77,0,1,15,10)
   gang('Dorfplatz|Posthalt|Gasthaus|Talstation|Talperron')
-  gang('Hinterhof|Gasthaus',3.8)
   R('gondel','Talperron|Bergperron',3,'cable')
   gang('Bergperron|Bergstation');L('Bergstation|Hoteleingang',6,'bridge')
   A('Hoteltreppe',r.c);A('Hotelsuite',r.i)
   P('Dachabsatz',499,-33,144,4);hof('Dachgarten',545,35,144,4,24,21)
   P('Terrassenstieg',485.5,48,144,4);hof('Helideck',560,-10,144,5,41,35)
   hof('Kameraplatz',579,-10,144,5,20,19)
-  stiege('Aufgang|Dachabsatz',5);gang('Dachabsatz|Helideck|Kameraplatz',8)
-  stiege('Terrassentür|Terrassenstieg',5);gang('Terrassenstieg|Dachgarten|Helideck',8)
+  gang('Dachabsatz|Helideck|Kameraplatz',8)
+  gang('Terrassenstieg|Dachgarten|Helideck',8)
   for(const [id,x,y,z,ph] of [
    ['Startkurve',610,177,-34,5],['Gipfel',731,257,-198,5],['Hotelkehre',974,280,-444,5],
    ['Sattel',1310,268,-331,5],['Gebirgskamm',1500,242,-74,6],['Talflug',1718,182,328,6],
@@ -454,8 +454,10 @@ export function entwurf(m,b){
   solid('sflug',1279,70,103,160,163,136)
   solid('sflug',1452,49,373,171,126,133)
   solid('sflug',1860,24,67,174,68,101)
+  oberalpPlan(m,b)
   Z('Dorfplatz','Flugplatzrand','Dorfplatz|Skiverleih|Talstation|Talperron|Bergstation|Glasgang|Empfang|Hotelbar|Terrasse|Dachgarten|Helideck|Kameraplatz|Flugplatzrand',
    'Dorfplatz|Gasthaus|Talstation|Talperron|Bergstation|Empfang|Hoteltreppe|Dachabsatz|Helideck|Kameraplatz|Flugplatzrand')
+  Object.assign(m.start,{z:69,yaw:1.24,pitch:.075})
   break
  }
  case 10:{

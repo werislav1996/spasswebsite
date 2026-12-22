@@ -1,3 +1,4 @@
+import {oberalpBild} from './swiss-oberalp.js'
 import {wegAchse} from './swiss-roehren.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
@@ -19,108 +20,8 @@ function markierung(k,x,y,z,d){
  k.box(x,y-.155,z,196,.27,d,0x605f5e,4)
  for(let j=0;j<10;j++)k.box(x-79+j*17.1,y+.02,z,8,.015,.236,paper)
 }
-// Zwischenstationen am Hang liegen unter dem Tragseil. Die Kabine selbst
-// gehört zum Fuhrpark und nimmt den Spieler auf der ganzen Fahrt mit.
 function oberland(k,m,c,bewegt,stadt){
- const {box:B,cyl:C,sign:S}=k
- for(const [x,z] of [[-209,47],[-202,71],[-180,94],[-137,91],[-121,111],[-210,15],[-191,-14],[-126,-13],[-105,-14],[-75,-12],[-73,-33],[-60,86],[-38,74],[-25,40]])huette(k,x,-.52,z,true)
- for(let i=0;i<37;i++){
-  const x=-279+i*9.4
-  const n=x+4.61*Math.sin(i*1.14),s=x+7.86*Math.sin(i*2.14)
-  baum(k,n,-.59,-69+k.random()*22,1.13+k.random()*.94,true)
-  baum(k,s,-.59,137+k.random()*21,1.08+k.random()*.86,true)
-  if(i%5===2||i%7===1){
-   baum(k,n+3.67,-.59,-61+8*Math.cos(i),.694,true)
-   baum(k,s-3.26,-.59,143+8*Math.cos(i),1.112,true)
-  }
- }
- for(const q of [m.nodes.Skiverleih,m.nodes.Gasthaus,m.nodes.Talstation,m.nodes.Bergstation])dach(k,q.x,q.y+q.h+.169,q.z,q.w+1.24,q.d+.98)
- S('BERGBAHN    •    SONNRAIN',-57.21,4.56,13,8.64,.98,-R,white,blau)
- S('SKI  /  SERVICE',-106,5.24,22.85,8.16,.961,0,white,ox)
- // Rampe und Bergplateau liegen vollständig unter den Perrons.
- const a=Math.atan2(137,404)
- B(231.7,-25.3,0,433,180,194,0x717b82,17,0,0,a)
- B(201,61.55,0,429,1.14,208,schnee,21,0,0,a)
- B(495,64,0,195,139.39,143,0x788086,17)
- B(495,134.56,0,195.48,1.827,144,schnee,21)
- for(let i=0;i<46;i++){
-  const X=24+i*8.14+3.92*Math.cos(i*1.522)
-  for(const s of [-1,1]){
-   const z=s*(23+k.random()*61)
-   baum(k,X,61.04+(X-201)*Math.tan(a),z,.79+k.random()*1.54,true)
-   if(i%8===1){
-    const H=63.92+(X-201)*Math.tan(a)
-    B(X,H-2.66,s*41,10.72,5.34,8.69,0x776557,2)
-    huette(k,X,H,s*41,true)
-   }
-  }
- }
- for(const side of [-1,1])for(let j=0;j<6;j++)felsen(k,359+j*53,-18,side*(129+k.random()*35),158,155+136*k.random(),142,true)
- for(const [x,y,z,w,h,d] of [[667,-13,61,185,137,159],[772,-23,115,389,256,294],[920,-19,64,293,344,341],[1097,0,77,313,295,296],[1279,0,102,319,244,251],[1460,-24,372,389,201,304],[1628,-24,583,386,178,288],[1860,-31,65,324,115,214],[1937,-17,-183,348,191,313],[2407,-17,-152,348,168,317]])felsen(k,x,y,z,w,h,d,true)
- // Die äussere Bergkette endet jenseits der Räumspur. Der Hang
- // verdeckt sonst in der Talkehre ein eigentlich frei liegendes Ziel.
- for(const s of [-1,1])for(let i=0;i<18;i++){
-  const x=-491+i*227
-  const tal=s>0&&x>1400&&x<2850?965:720
-  felsen(k,x,-34,s*(tal+135*(1+Math.sin(i*1.24))),466,322+k.random()*307,386,true)
- }
- // Der sichtbare Grat folgt dem massiven sflug-Kern. Die offenen
- // Schulterlinien des Suchflugs bleiben so auch im WebGL-Bild frei.
- felsen(k,965,-24,-292,169,401,92,true)
- // Tiefer liegende Skipiste mit Waldrand und Fangzäunen. Die Fahrbahn selbst
- // folgt den bewegten Pistenfahrzeugen und ihren tatsächlichen Koordinaten.
- for(const e of m.ways)if((e.kind==='road'||e.kind==='piste')&&e.a.x>1300){
-  const {a,b}=e,X=b.x-a.x,Z=b.z-a.z,L=Math.hypot(X,Z),Y=b.y-a.y,D=Math.atan2(X,Z),v=-Math.atan2(Y,L)
-  // In der Gabel unterscheiden sich die beiden Fahrhöhen um mehrere Meter.
-  // Jede Spur bekommt eine eigene Krone auf einem tiefer liegenden Schneefeld.
-  const gabel=a.x<1900||a.name==='Schussfahrt'||a.name==='Waldweg Ost'||a.name==='Pistenkontrolle'
-  B(a.x+X*.5,a.y+Y*.5-(gabel?72:56),a.z+Z*.5,227,111.3,L+8,schnee,21,v,D)
-  if(gabel)B(a.x+X*.5,a.y+Y*.5-6.7,a.z+Z*.5,22,12.6,L+1,schnee,21,v,D)
-  for(const s of [-1,1]){
-   const u=s*132
-   B(a.x+X*.5+u*Z/L,a.y+Y*.5-(gabel?72:49),a.z+Z*.5-u*X/L,114,62,L+18,schnee,21,v,D,-s*.451)
-  }
-  for(let j=0;j<L;j+=7.7){
-   const y=a.y+Y*j/L
-   for(const s of [-1,1]){
-    const u=s*(22+k.random()*43)
-    baum(k,a.x+X*j/L+u*Z/L,y-(gabel?16.68:.78),a.z+Z*j/L-u*X/L,.95+k.random()*1.5,true)
-    if(j%3<1)B(a.x+X*j/L+8.31*s*Z/L,y+.386,a.z+Z*j/L-8.31*s*X/L,.16,1.41,.16,ox)
-   }
-  }
- }
- for(let i=0;i<18;i++)huette(k,2050+41*i,-.53,179+Math.sin(i)*127,true)
- for(const p of [m.nodes.Landepiste,m.nodes.Flugplatzrand]){
-  markierung(k,p.x,p.y-.133,p.z,23)
-  B(p.x,p.y*.5-1,p.z,197,p.y+1.5,26,slate,17)
- }
- for(const [x,z,a] of [[2855,49,P],[2905,49,P],[2947,49,P],[2808,-62,0],[2857,-62,0]]){
-  B(x,5.22,z,38.54,11.52,22.65,0x707a7d,6)
-  B(x,11.122,z,39.57,.45,23.27,schnee,21)
-  for(const i of [-1,1]){
-   const f=z+Math.cos(a)*11.45
-   B(x+i*7.1,4.31,f,13.87,8.67,.41,0x455668,6)
-   B(x+i*7.1,7.83,f+.23*Math.cos(a),11.44,.96,.18,0x78a3b8,12)
-  }
-  B(x,8.986,z+Math.cos(a)*11.61,27.33,.14,.37,honig,12)
- }
- for(const s of [-1,1]){
-  S('SCHATTENRIED   /   HANGAR  1',2880,5.28,s*18.02,14.6,1.47,s===1?P:0,white,blau)
-  for(const x of [2872.71,2887.29])B(x,2.79,s*18.02,.181,6.66,.18,steel)
- }
- B(487,141.48,8.25,36.44,.223,24.41,holz,19)
- B(487,142.436,8.25,36.54,.235,24.54,schnee,21)
- for(const z of [-41,58])for(let j=0;j<5;j++)baum(k,418+j*14.5,135.3,z,1.37+k.random(),true)
- for(const s of [-1,1]){
-  B(431,135.516,28+s*14,59,.33,3.2,holz,19)
-  for(let j=0;j<19;j++)B(403+j*3.18,136.12,28+s*14,.13,1.23,.13,holz)
- }
- S('HOTEL   SONNRAIN',468.74,140.18,8.35,12.19,1.81,-R,0x563723,0xffedb2)
- const hel=m.nodes.Helideck
- C(hel.x,hel.y+.032,hel.z,15,.061,15,0x475c57,7)
- k.halo(hel.x,hel.y+.074,hel.z,13.63,13.63,.321,paper,0,R)
- S('H',hel.x,hel.y+.107,hel.z,6.17,6.17,0,paper,null,0,-R)
- for(const x of [541,577])for(const z of [-26,5])C(x,144.244,z,.241,.49,.241,honig,12)
+ oberalpBild(k,m,c,bewegt,stadt)
 }
 
 function bodendienst(k,bewegt){
