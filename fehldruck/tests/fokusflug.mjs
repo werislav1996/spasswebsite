@@ -197,7 +197,7 @@ for(const id of Object.keys(flightProfiles)){
  assert.deepEqual(tracks[0],tracks[1],id)
 }
 // Rückwärtskompatibilität der Ausstattung in Flugständen von 7ea30e1.
-for(const id of Object.keys(flightProfiles).filter(id=>id!=='sechser')){
+for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad'].includes(id))){
  const s=fresh()
  player(s,id)
  for(let n=0;n<7;n++){s.t+=dt;fly(s,dt,noop)}
@@ -217,12 +217,13 @@ function carry(s,id){
  s.w.slot=side?0:1
  return current(s.w)
 }
-// Hitzesatz zündet erst nach 100 ms Weltzeit. Front und Verbrauch hängen
+// Hitzesatz zündet erst nach 75 ms Weltzeit. Front und Verbrauch hängen
 // an derselben Uhr. Der Fokus darf aus einem Tank keine Zusatztreffer machen.
 {
  const s=fresh(),g=carry(s,'flamer')
  press(s)
  for(let i=0;i<60&&!s.fireWaves?.length;i++)step(s,{fire:true,pressed:i===0},dt)
+ assert(Math.abs(s.t-s.w.ignite-.075)<1e-7)
  assert.equal(s.stats.shots,1);assert.equal(g.mag,79);assert.equal(s.projectiles.length,0)
  assert.equal(s.fireWaves.length,1)
  const copy=restore(JSON.stringify(s),s.op)
@@ -233,6 +234,8 @@ for(const id of Object.keys(GUNS).filter(id=>!['bar','flamer','dual'].includes(i
  const s=fresh(),g=carry(s,id)
  press(s)
  step(s,{fire:true,pressed:true},dt)
+ // Auch im Fokus erreicht der erste Lauf nach dem Hochlauf die Rastposition.
+ if(id==='gatling')for(let n=0;n<140&&!s.stats.shots;n++)step(s,{fire:true},dt)
  step(s,{},dt)
  assert.equal(s.stats.shots,1,id)
  const q=s.projectiles[0]

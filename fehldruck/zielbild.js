@@ -54,7 +54,7 @@ export function fadenkreuz(c,s,camera,h,aim){
    c.arc(0,0,r+7,-2.37,-.77)
    for(const d of [-1,0,1]){c.moveTo(2*d,-2);c.lineTo((r+3)*d*.62,-r-2)}
   }else{
-   const werfer=['gl','sechser','rocket','flare'].includes(id)
+   const werfer=['gl','sechser','rocket','quad','flare'].includes(id)
    const kurz=['pistol','compact','revolver','eagle','shield'].includes(id)
    for(let i=0;i<4;i++){
     if(i!==2||!werfer){c.moveTo(0,r);c.lineTo(0,r+(kurz?7:5))}

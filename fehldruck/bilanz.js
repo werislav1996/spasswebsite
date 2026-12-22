@@ -29,7 +29,7 @@ export const tests={
  flare:['hits',5],rivet:['hits',10],shield:['hits',12],flamer:['kills',6],
  mp5:['hits',30],uzi:['kills',10],sg550:['heads',6],akm:['kills',12],
  m82:['heads',4],gl:['kills',4],rocket:['kills',4],taser:['hits',6],
- eagle:['ruhig',6],sechser:['kills',5],rotation:['kills',10]
+ eagle:['ruhig',6],sechser:['kills',5],rotation:['kills',10],quad:['kills',6],gatling:['kills',16]
 }
 export const terms={ruhig:'Kontrollierte Einzeltreffer',heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
 export const limits={story:330,tower:245,depot:240,port:285,tunnel:240,vault:225,bahnhof:180,hotel:180,server:180,zug:180,sturm:180,villa:180,zweite:1080}

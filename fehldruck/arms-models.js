@@ -93,7 +93,7 @@ function grip(a,id){
 // gebacken. Seine Zeichenspanne endet an der letzten belegten Reihe.
 function witness(parent,n,x,y,z,span,width,strip=false){
   const holder=group(parent,x,y,z),step=span/n,r=step*.39;
-  holder.rotation.y=x>0?PI:0;
+  holder.rotation.y=x>0?PI:0;holder.userData.span=span;
   box(holder,K,0,-span/2,0,2.1,span+3,width+3);
   for(const side of [-1,1])box(holder,steel,-1.6,-span/2,side*(width/2+1.5),1.8,span+4,2.1);
   const rounds=group(holder);rounds.name='Sichtpatronen';
@@ -536,7 +536,7 @@ function powderTrail(a){
     `
   });
   const plume=new T.Mesh(new T.PlaneGeometry(126,169),material);
-  a.body.add(plume);plume.visible=false;return plume;
+  a.body.add(plume);plume.visible=false;plume.name='Laufrauch';return plume;
 }
 // Die beiden Signaturen der Setzerei mit gestanzten Blechen und sichtbaren
 // Schellen. Alle Teile liegen im lokalen Koordinatensystem des Verschlusses.
@@ -597,9 +597,9 @@ export function firearm(parent,id,side=1){
   }
   if(a.limbs)a.limbs.forEach((limb,i)=>{limb.name=i?'Bogen-R':'Bogen-L';});
   body.visible=false;
-  if(['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet','mp5','uzi','sg550','akm','m82','gl','rocket','rotation','sechser','eagle','fern'].includes(id))a.plume=powderTrail(a);
+  if(['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet','mp5','uzi','sg550','akm','m82','gl','rocket','quad','gatling','rotation','sechser','eagle','fern'].includes(id))a.plume=powderTrail(a);
   if(!['pump','dual','bow','bar'].includes(id)){
-    const edge=id==='double'?37:id==='lmg'?41:id==='flamer'?41:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
+    const edge=id==='quad'?103:id==='gatling'?77:id==='double'?37:id==='lmg'?41:id==='flamer'?41:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
     const rocker=a.selector=group(body,-edge,-18,-20);
     rocker.name='Wahlhebel';
     cyl(rocker,coal,0,0,0,6,6,0,0,PI/2);
@@ -655,6 +655,16 @@ export function firearm(parent,id,side=1){
     const band=a.hot=new T.Mesh(new T.CylinderGeometry(size+2,size,34,12,1,true),
       new T.MeshBasicMaterial({color:0xff451d,transparent:true,depthWrite:false}));
     band.rotation.x=PI/2;band.name='Laufhitze';band.visible=false;body.add(band);
+    if(a.bundle){
+      // Die glühenden Enden drehen sich mit den Läufen. Alle sechs teilen
+      // ein Material, dessen Deckkraft nur aus der gespeicherten Hitze folgt.
+      const alle=a.glut=group(a.bundle);alle.name='Glutbänder';alle.visible=false;
+      for(let i=0;i<6;i++){
+        const ring=band.clone();ring.name='Glut '+(i+1);ring.visible=true;
+        ring.position.copy(a.bundle.getObjectByName('Lauf '+(i+1)).position);
+        ring.position.z=-741;alle.add(ring);
+      }
+    }
   }
   kennfarben(a);
   return a;

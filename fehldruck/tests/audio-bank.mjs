@@ -45,6 +45,16 @@ for(const key of texts){
   const rms=Math.sqrt(pcm.reduce((sum,v)=>sum+v*v,0)/pcm.length)/32768
   assert(rms>.09&&rms<.25,key+' · Sprachpegel '+rms.toFixed(3))
 }
+for(const id of ['flesh','headHit','armHit','legHit','plateHit','shieldHit','beltHit','visorHit','plateCrack','igniteBody']){
+  for(let i=0;i<4;i++){
+    const pcm=fx[id+i]
+    assert(pcm.length<=sr*(id==='igniteBody'?.63:.22),id)
+    assert(pcm.findIndex(v=>Math.abs(v)>400)<sr*.002,id+' · Kontakt')
+    assert.equal(pcm.at(-1),0)
+    for(let j=0;j<i;j++)assert.notDeepEqual(pcm,fx[id+j])
+    if(['armHit','legHit','headHit'].includes(id))assert(pcm.length<fx['flesh'+i].length)
+  }
+}
 for(const id of ['paneBreak','lampBreak','rollTear','rollBurst','grateStep']){
   for(let i=0;i<4;i++){
     assert(fx[id+i]?.length>sr*.4,id+' zu kurz')
@@ -141,7 +151,7 @@ const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);ret
 installSpecial(fake,temp);assert.equal(temp.size,27)
 installNight(fake,temp);assert.equal(temp.size,32)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
-assert.equal(Object.keys(GUNS).length,30)
+assert.equal(Object.keys(GUNS).length,32)
 const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
 assert.equal(special.length,3)
 for(const id of special){
@@ -149,7 +159,7 @@ for(const id of special){
  const series=Array.from({length:8},(_,i)=>temp.get(id+(i<4?'':'Alt')+i%4).getChannelData(0))
  for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
 }
-installArsenal(fake,temp);assert.equal(temp.size,152)
+installArsenal(fake,temp);assert.equal(temp.size,164)
 for(const id of Object.keys(GUNS)){
  if(werk['frame_'+id])continue
  assert(temp.has('frame_'+id),id)

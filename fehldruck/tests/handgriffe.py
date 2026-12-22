@@ -87,7 +87,7 @@ START="""
    this.cost.push(performance.now()-start)
    return {id:g.id,loaded:g.mag,left:g.left,pair:g.akimbo,tool:g.optic,silent:g.silencer,
     shots:s.stats.shots,spent:g.spent,magazine:g.magazine,support:g.support,grip:g.grip,chambers:g.chambers,
-    chamber:g.chamber,zoom:g.zoom,flight:s.projectiles.map(p=>p.item),loading:!!s.w.reload,
+    tubes:g.tubes,spin:g.spin,hot:g.hot,temp:g.temp,seek:g.seek,chamber:g.chamber,zoom:g.zoom,flight:s.projectiles.map(p=>p.item),loading:!!s.w.reload,
     sec:s.t,hp:s.enemies[0].hp,ko:s.stats.ko,kills:s.stats.kills}
   }
  }
@@ -284,6 +284,24 @@ def clips(p,args):
             bild(17)
             bild(61,reload=True)
             assert {'gl','rocket'}<=flight,flight
+        elif k=='schwer':
+            bild(22,id='quad')
+            for count in range(3,0,-1):
+                bild(7,tap=True)
+                assert last['loaded']==count and sum(last['tubes'])==count,last
+            bild(68,reload=True)
+            assert last['loaded']==4 and all(last['tubes']) and not last['loading'],last
+            bild(5,alt=True)
+            assert last['seek'],last
+            bild(22,id='gatling')
+            bild(13,alt=True)
+            assert last['loaded']==120 and last['spin']==1,last
+            bild(20,fire=True)
+            assert last['loaded']==100 and last['temp']>.31,last
+            bild(6,alt=True)
+            assert last['loaded']==100 and last['spin']<1,last
+            bild(86,reload=True)
+            assert not last['loading'] and last['loaded']==120,last
         elif k=='gewehre':
             for id in ['uzi','sg550','akm','m82']:
                 bild(14,id=id)
@@ -305,7 +323,7 @@ def clips(p,args):
         print(k,frames/20,'s',len(log),'Schüsse',flight,'CPU ms Median/P95',ms,last,flush=True)
     encoder=None
     try:
-        regular=['wechsel','paar','signal','werfer','gewehre']
+        regular=['wechsel','paar','signal','werfer','gewehre','schwer']
         neu=['magazin','eagle','sechser','rotation','offen']
         for key in args.nur or (neu if args.arsenal else regular):
             assert key in regular+neu,key
@@ -334,7 +352,12 @@ if __name__=='__main__':
             p.set_default_timeout(30000)
             errors=[]
             p.on('pageerror',lambda e:errors.append(str(e)))
+            p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+            p.on('requestfailed',lambda q:errors.append((q.url,q.failure)))
+            p.add_init_script("window.addEventListener('error',e=>window.startFehler=e.message)")
             p.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/')
+            p.wait_for_function("document.querySelector('#practice')?.offsetWidth || !document.querySelector('#fail').hidden || window.startFehler")
+            assert not errors,errors
             p.click('#practice');p.wait_for_selector('#game:visible')
             clips(p,args)
             assert not errors,errors

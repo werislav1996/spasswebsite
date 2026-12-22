@@ -47,7 +47,7 @@ window.probeShot=(()=>{
   }
   lag=dt;render(Math.min(.026,s.t-before))
   const g=s.w.slots[s.w.slot]
-  return {t:s.t,mode:s.mode,x:s.p.x,z:s.p.z,id:g.id,alt:g.alt,mag:g.mag,loading:!!s.w.reload,load:g.rounds?.[0]||'normal',silent:g.silencer,
+  return {t:s.t,mode:s.mode,ignite:Number.isFinite(s.w.ignite),paper:!!s.papier,x:s.p.x,z:s.p.z,id:g.id,alt:g.alt,mag:g.mag,loading:!!s.w.reload,load:g.rounds?.[0]||'normal',silent:g.silencer,
    bolts:s.bolts.length,armor:s.p.armor,energy:s.energy,shots:s.stats.shots,guards:s.enemies.map(e=>[e.x,e.z,e.hp,e.state,e.evidence]),
    waves:s.fireWaves?.length||0,zones:s.fireZones?.length||0,incoming:s.projectiles.some(q=>q.owner==='guard'),log}
  }
@@ -325,7 +325,7 @@ def run(p,url,args,device='desktop'):
     gas=frame(120)
     assert gas['zones']==1,gas
     picture('gas')
-    weapon('flamer',610)
+    flamer=weapon('flamer',610,'Shift+Digit9')
     if mobile:
         p.tap('[data-key=alt]')
     elif controller:
@@ -334,8 +334,23 @@ def run(p,url,args,device='desktop'):
         p.keyboard.press('b')
     frame(58,at=target)
     fan=trigger(98)
-    assert fan['alt'] and fan['waves']>=3,fan
+    assert fan['alt'] and fan['ignite'] and fan['waves']>=3,fan
+    assert fan['mag']==flamer['mag']-8*2,fan
     picture('faecher')
+    release=frame(3)
+    assert not release['ignite'] and 0<release['waves']<=7,release
+    assert frame(78)['waves']==0
+    if device=='desktop':
+        p.keyboard.press('z')
+        assert frame(8)['energy']==100
+        focused=trigger(90)
+        assert focused['waves'] and focused['mag']==release['mag']-6,focused
+        p.keyboard.press('o')
+        sheet=frame(4)
+        assert sheet['paper'] and not sheet['ignite'] and not sheet['waves'],sheet
+        p.keyboard.press('o')
+        leave=frame(20)
+        assert not leave['paper'] and not leave['ignite'] and not leave['waves'],leave
     print('Schrot, Slug und Dragon’s Breath am selben Ziel, Gaszone und Flammenfächer geprüft.',flush=True)
     if args.dauer and device=='desktop':
         p.evaluate('probeShot.reset()')

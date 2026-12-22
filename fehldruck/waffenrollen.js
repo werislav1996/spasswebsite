@@ -1,5 +1,7 @@
 // Kurze Orientierung an der gezogenen Waffe.
 export const rolle={
+ quad:'Vier Rohre. B wechselt zwischen freiem Schuss und Zielsuche. Jeder Druck startet eine Rakete.',
+ gatling:'B lässt die Läufe vorrotieren. Kurze Serien halten das Bündel kühl.',
  pistol:'Schnell wieder im Ziel. Leise Reserve mit begrenzter Wucht.',
  dual:'Zwei abwechselnde Hände. Beweglicher, aber breiteres Trefferbild.',
  compact:'Rasch gezogen. Der zweite Schuss steigt, das Magazin ist klein.',

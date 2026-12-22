@@ -5,6 +5,7 @@ import {newGame} from '../mission.js'
 import {fly,shot} from '../combat.js'
 import {restore} from '../save.js'
 import {select,makeGun,updateWeapons} from '../weapons.js'
+import {validProjectiles} from '../flugbahn.js'
 const dt=1/120
 for(const [id,speed] of [['bow',52],['nail',69],['rivet',45]]){
  const s=newGame(),events=[],emit=e=>events.push(e)
@@ -40,10 +41,74 @@ for(const [id,speed] of [['bow',52],['nail',69],['rivet',45]]){
 }
 console.log('Falke, Locher und Nietwerk · Schuss, Wechsel im Flug und bisherige Zwischenstände geprüft.')
 
+// Ohne Pfad entsteht die alte Form ausdrücklich aus einem historischen
+// Schuss. --flammen <Ordner> lässt zusätzlich den Stand 3e9acab selbst
+// schiessen, speichern und seine eigene Front validieren.
+async function flameSave(folder){
+ let old
+ if(folder){
+  const {pathToFileURL}=await import('node:url'),{resolve}=await import('node:path')
+  const base=pathToFileURL(resolve(folder)+'/')
+  const source=name=>import(new URL(name+'.js',base))
+  const [mission,combat,weapons,save]=await Promise.all(['mission','combat','weapons','save'].map(source))
+  old={...mission,...combat,...weapons,...save}
+ }
+ for(const alt of [false,true]){
+  const api=old||{newGame,shot,fly,makeGun,updateWeapons},noop=()=>{}
+  const s=api.newGame(false,'tower')
+  s.t=s.uiTime=10;s.energy=0
+  Object.assign(s.p,{x:29,z:45,yaw:0,pitch:-.08})
+  Object.assign(s.enemies[0],{x:29,y:0,z:42.2})
+  Object.assign(s.enemies[1],{x:29,y:0,z:40})
+  s.startSide='pistol';s.startGuns=['flamer','pump']
+  s.w.slots=[s.startSide,...s.startGuns].map(api.makeGun);s.w.slot=1
+  s.w.slots[1].alt=alt
+  while(!s.fireWaves?.length&&s.t<10.5){
+   s.t+=dt;s.uiTime=s.t
+   api.updateWeapons(s,{fire:true},dt,a=>{
+    if(a.type==='shot')api.shot(s,old?a:{...a,damage:9},noop)
+   })
+   api.fly(s,dt,noop)
+  }
+  for(let n=0;n<11;n++){
+   s.t+=dt;s.uiTime=s.t
+   api.updateWeapons(s,{},dt,noop);api.fly(s,dt,noop)
+  }
+  const raw=JSON.stringify(s),q=s.fireWaves[0]
+  assert.equal(q.damage,9);assert.equal(q.version,undefined);assert.deepEqual(q.hit,[0])
+  if(old)assert(old.restore(raw,s.op))
+  const loaded=restore(raw,s.op)
+  assert(loaded);assert.deepEqual(loaded.fireWaves,s.fireWaves)
+  for(const invalid of [0,8,10,11,90]){
+   const bad=structuredClone(loaded);bad.fireWaves[0].damage=invalid
+   assert(!validProjectiles(bad));assert(!restore(JSON.stringify(bad),s.op))
+  }
+  for(let n=0;n<15;n++){
+   loaded.t+=dt;loaded.uiTime=loaded.t
+   updateWeapons(loaded,{fire:true},dt,a=>{if(a.type==='shot')shot(loaded,a,noop)})
+   fly(loaded,dt,noop)
+  }
+  assert.deepEqual(loaded.fireWaves.map(q=>q.damage),[9,10])
+  assert.deepEqual(loaded.fireWaves[0].hit,[0,1])
+  assert.deepEqual(loaded.enemies.slice(0,2).map(e=>e.hp),[76,76])
+  const again=restore(JSON.stringify(loaded),s.op)
+  assert(again);assert.deepEqual(again.fireWaves,loaded.fireWaves)
+  for(const invalid of [8,9,11,99]){
+   const bad=structuredClone(again);bad.fireWaves[1].damage=invalid
+   assert(!validProjectiles(bad))
+  }
+  for(let n=0;n<19;n++){again.t+=dt;fly(again,dt,noop)}
+  assert.deepEqual(again.enemies.slice(0,2).map(e=>e.hp),[66,66])
+ }
+ console.log('Bündel und Fächer · alte 9er-Front weitergeführt, neue 10er-Front gemeinsam geladen, je Ziel nur ein Kontakt.')
+}
+const checkOldFlames=process.argv[2]==='--flammen'
+await flameSave(checkOldFlames?process.argv[3]:null)
+
 // Optional mit dem unveränderten fehldruck/-Verzeichnis aus 7ea30e1.
 // Die neue Stichprobenverteilung ist Absicht. Für den Vergleich der
 // Trefferverarbeitung wird derselbe historische Abzug an beide übergeben.
-if(process.argv[2]){
+if(process.argv[2]&&!checkOldFlames){
  const {pathToFileURL}=await import('node:url'),{resolve}=await import('node:path')
  const base=pathToFileURL(resolve(process.argv[2])+'/')
  const original=name=>import(new URL(name+'.js',base))

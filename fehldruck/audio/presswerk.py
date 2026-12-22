@@ -2,7 +2,6 @@
 Alle Schichten werden lokal vorgerendert, ohne Samples von Drittanbietern.
 """
 from pathlib import Path
-import json
 import wave
 import numpy as np
 
@@ -17,11 +16,11 @@ def time(seconds):
     return np.arange(round(seconds * SR)) / SR
 
 
-def noise(t, lo, hi):
+def noise(t, lo, hi, gen=rnd):
     # FFT-Bandpass ohne feste Phasenbeziehung zwischen den Lagen.
     f = np.fft.rfftfreq(len(t), 1 / SR)
     tilt = (1 / (1 + (lo / (f + .001))**6) / (1 + (f / hi)**6))**.5
-    a = np.fft.irfft(np.fft.rfft(rnd.standard_normal(len(t))) * tilt, n=len(t))
+    a = np.fft.irfft(np.fft.rfft(gen.standard_normal(len(t))) * tilt, n=len(t))
     return a / max(.00001, np.std(a))
 
 
@@ -192,8 +191,9 @@ def surfaces():
             + sum(metal(t, .041*j, 3140/j, .019, .38/j) for j in range(1,6)), .715)
         put(f'concrete{i}', burst(t, 0, 250, 3710, .023, .84) + burst(t, .011, 125, 870, .044, .29)
             + sum(burst(t, .038*j, 710, 6760, .013, .31/j) for j in range(1,7)), .7)
-        put(f'flesh{i}', burst(t, 0, 150, 980, .018, .68) + mode(t, .001, 84+9*i, .037, .93, 2.47)
-            + sum(burst(t, .009*j, 730, 4090, .009, .41/j**.6) for j in range(1,8)), .72)
+        # Den Zufallsstrom der übrigen Bank auch nach Austausch der acht
+        # alten Rauschlagen pro Körpertreffer samplegenau beibehalten.
+        rnd.standard_normal(8 * len(t))
 
 
 def theatre():
@@ -640,6 +640,8 @@ def night_shift():
                 +burst(t, .018*k, 139, 380, .02, .33))
         put(f'compact{i}', snap, .84, 1.09)
 
+        # Sechs Rauschlagen der früheren Ventilgeräusche.
+        rnd.standard_normal(6 * round(.384 * SR))
         t = time(.219)
         tap = (metal(t, 0, 976*j, .009, .95)+mode(t, 0, 341*j, .014, .78, 1.16, .004)
                +burst(t, .002, 3730, 13970, .012, .39)+metal(t, .023*k, 3057*j, .011, .42)
@@ -660,6 +662,10 @@ def night_shift():
         # Oberflächenkontakte enthalten keine Anflugzeit. Die Entfernung und
         # die Wandreflexion berechnet die Laufzeitmischung.
         t = time(.407)
+        # Der entfernte Farbkontakt verbrauchte drei Lagen und 17 Tropfen.
+        rnd.standard_normal(2 * len(t))
+        rnd.random(17 * 3)
+        rnd.standard_normal(len(t))
         put(f'nailHit{i}', metal(t, 0, 1890*j, .076, .8)+mode(t, .004, 181*j, .028, .66, .63)
             +burst(t, .001, 357, 1580, .017, .64)+metal(t, .027*k, 4368*j, .026, .31), .852)
         put(f'barHit{i}', mode(t, 0, 86*j, .048, 1.4, 1.61)+metal(t, 0, 442*j, .151, .89)
@@ -689,6 +695,8 @@ def hardware():
                  double=(473,.077,1357,2), lmg=(306,.147,890,5), lever=(573,.119,1054,3),
                  nail=(2012,.046,1447,4), bar=(612,.062,1211,1))
     for gun,(f,d,lock,n) in parts.items():
+        if gun == 'bar':
+            rnd.standard_normal(4 * len(t))  # ausgemusterter Rahmen vor dem Hebel
         rub = burst(t, 0, f*.4, f*3, d*.61, .23, d*.36)
         teeth = sum(metal(t, d*i/n, f*(1+.038*i), .014, .46) for i in range(n))
         close = metal(t, d, lock, .041, .64)+mode(t, d, 64+f*.157, .032, .62, .78)
@@ -851,6 +859,57 @@ def overtime():
         +burst(t,0,593,4593,.032,.48)+mode(t,.023,239,.084,.44),.87)
 
 
+def contacts():
+    """Kurze Kontakte ohne Hall und Schalllaufzeit. Ein eigener Zufallsstrom
+    hält neue Varianten unabhängig von der Anzahl vorhergehender Aufnahmen."""
+    gen = np.random.default_rng(495078)
+    for i in range(4):
+        pitch = gen.uniform(.92, 1.08)
+        gap = gen.uniform(.004, .009)
+
+        def layer(onset, lo, hi, decay, level, rise=.0004):
+            return level * noise(t, lo, hi, gen) * envelope(t, onset, decay, rise)
+
+        # Das Gewebe zuerst. Tiefes Gewicht und eine zweite, auch auf
+        # kleinen Lautsprechern tragende Lage fallen unmittelbar danach ein.
+        for name, duration, base, decay, fabric in [
+                ('flesh', .206, 98, .038, .42), ('armHit', .118, 184, .016, .68),
+                ('legHit', .149, 134, .024, .57), ('headHit', .103, 241, .013, .16)]:
+            t = time(duration)
+            x = layer(0, 810, 4580, .008, fabric) + layer(.001, 348, 1730, .013, .54)
+            x += mode(t, gap, base*pitch, decay, 1, 2.08, .008)
+            x += layer(gap, 115, 686, decay*.82, .59) + layer(gap, 450, 1360, decay*.63, .39)
+            if name == 'flesh':
+                for a in gen.uniform(.012, .068, 7):
+                    x += layer(a, 581, 2540, .004, gen.uniform(.086, .26))
+                    x += mode(t, a, gen.uniform(380, 910), .003, .18, -.61, .004)
+            elif name == 'headHit':
+                x += layer(0, 340, 2970, .006, .81) + mode(t, .002, 597*pitch, .006, .75, .5)
+            else:
+                x += layer(gap*2, 780, 3830, .014, fabric*.54)
+            put(f'{name}{i}', x, .8, 1.28)
+
+        # Verkleidung und kurzer Anschlag ohne das Nachschwingen einer Stahlwand.
+        for name, freq, hi, decay in [('plateHit', 161, 1430, .026), ('shieldHit', 382, 3620, .027),
+                                      ('visorHit', 716, 5620, .014), ('beltHit', 490, 4870, .018)]:
+            t = time(decay * 6)
+            x = layer(0, 260, hi, .009, .83) + layer(.002, 104, 774, decay*.8, .55)
+            x += mode(t, .001, freq*pitch, decay, .7, .31, .004)
+            x += mode(t, gap, freq*1.73*pitch, decay*.48, .4)
+            if name == 'beltHit':
+                x += layer(.026, 1440, 6150, .009, .41)
+            put(f'{name}{i}', x, .77, 1.18)
+        t = time(.096)
+        put(f'plateCrack{i}', sum(layer(a, 690, 5120, .006, level)
+            for a, level in [(0, .89), (gap, .56), (gap*3, .37), (gap*5, .22)]), .73)
+        t = time(.62)
+        fire = layer(0, 132, 1017, .038, .63) + layer(.003, 740, 5700, .057, .39)
+        fire += layer(.014, 232, 2630, .188, .086, .052)
+        for a in gen.uniform(.07, .54, 16):
+            fire += layer(a, 880, 4950, .003, gen.uniform(.081, .23)*(1-a/.65))
+        put(f'igniteBody{i}', fire, .74)
+
+
 if __name__ == '__main__':
     guns()
     mechanical()
@@ -865,6 +924,7 @@ if __name__ == '__main__':
     night_shift()
     hardware()
     overtime()
+    contacts()
     index = {}
     with wave.open(str(ROOT / 'werk.wav'), 'wb') as wav:
         wav.setparams((1, 2, SR, 0, 'NONE', 'not compressed'))

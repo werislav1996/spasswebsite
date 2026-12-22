@@ -150,6 +150,8 @@ export function machineBoxes(s){
 }
 export function obstacle(s,b){
  if(b.damageId&&s.damage?.[b.damageId]){
+  // Karosserie und verkohlter Ballen bleiben auch nach dem Brand Deckung.
+  if(b.brand)return b
   if(kippt(b)||b.kind==='fuellung')return klappKoerper(s,b)
   if(b.kind==='serviceDoor'){
    const elapsed=s.t-s.damage[b.damageId].at

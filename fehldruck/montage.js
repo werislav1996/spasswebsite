@@ -110,7 +110,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   const k=cartridge(state().w,aktiv,aktiv.akimbo?naechste(state())[0]?.hand:undefined)
   const aktuell=aktiv.mag||aktiv.akimbo&&aktiv.left?loadName(g.id,k):'leer'
   const tip=row.key==='load'?'Geladen '+aktuell+' → '+loadName(g.id,g.load)+' · '+(problem||hinweis):
-   (problem||hinweis)+' · '+(serie==='prisma'?'Prisma 7 · Hartkern fest':rolle[g.akimbo&&g.id==='pistol'?'dual':g.id])
+   (problem||hinweis)+' · '+(serie==='prisma'?'Prisma 7 · Hartkern, Brand oder Explosiv':rolle[g.akimbo&&g.id==='pistol'?'dual':g.id])
   text(q('.wahl p'),tip)
   root.classList.toggle('munition',row.key==='load')
   layout=null

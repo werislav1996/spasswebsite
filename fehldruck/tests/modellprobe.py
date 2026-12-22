@@ -72,7 +72,7 @@ def probe(page, url, bilder):
     assert bild(274)['loaded']==120
     bild(39,alt=True)
     loss=bild(89,fire=True,tap=True,dx=.22,dy=-.157)
-    assert 103<=loss['loaded']<=108,loss
+    assert loss['loaded']==120-7*2,loss
     speichern('faecher')
     assert bild(45)['loaded']==loss['loaded']
     holen('rotation')

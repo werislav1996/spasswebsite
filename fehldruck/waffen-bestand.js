@@ -1,6 +1,6 @@
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
-import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo} from './munition.js'
+import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes} from './munition.js'
 import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods} from './werkstatt-profil.js'
@@ -10,6 +10,10 @@ const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const zahl=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const zeit=(t,max)=>Number.isFinite(t)&&t>=0&&t<=max
 const bool=v=>typeof v==='boolean'
+const schwer=id=>id==='quad'||id==='gatling'
+export function exemplare(s){
+ return [...s.w.slots,s.w.outgoing?.gun,...Object.values(s.items),...s.enemies.flatMap(e=>[e?.drop?.gun,e?.rearm?.gun])]
+}
 const frueher=id=>['revolver','compact'].includes(id)
 function basis(g){
  return obj(g)&&typeof g.id==='string'&&Object.hasOwn(GUNS,g.id)&&zahl(g.mag,capacity(g))&&
@@ -48,6 +52,7 @@ function ersteAusgabe(s){
  if(s.op){
   s.startGuns??=[...editions[s.op].guns]
   for(const id of Object.keys(ausgaben[s.op]||{})){
+   if(schwer(id))continue
    if(Object.hasOwn(s.items,id))return false
    s.items[id]=makeGun(id)
   }
@@ -61,7 +66,7 @@ const neu=['eagle','sechser','rotation']
 function erhalteBolzen(g){
  if(g.id==='bow'&&g.reserve>maxReserve('bow'))g.altReserve=g.reserve
 }
-const altmodell=g=>!neu.includes(g.id)&&['magazine','grip','support','extra','chambers','chamber','altReserve'].every(k=>!Object.hasOwn(g,k))
+const altmodell=g=>!schwer(g.id)&&!neu.includes(g.id)&&['magazine','grip','support','extra','chambers','chamber','altReserve'].every(k=>!Object.hasOwn(g,k))
 const alterGriff=(w,g)=>g.id==='pistol'&&g.akimbo&&w.mods?.dual?.grip||w.mods?.[g.id]?.config?.grip||'factory'
 const gleich=(a,b)=>Object.entries(a).every(([k,v])=>b?.[k]===v)
 const reihe=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -141,8 +146,21 @@ function trommel(kammern,index,mag){
   kammern.every(v=>['live','empty','spent'].includes(v))&&
   kammern.filter(k=>k==='live').length===mag&&(!mag||kammern[index]==='live')
 }
+const rohrFelder=['tubes','tube','seek']
+const motorFelder=['spin','phase','temp','hot','motor','thermalAt','barrel']
+function schwererBestand(g,s){
+ if(g.id==='quad'){
+  if(!Array.isArray(g.tubes)||g.tubes.length!==4||!g.tubes.every(bool)||
+     g.tubes.filter(Boolean).length!==g.mag||g.tube!==Math.max(0,g.tubes.indexOf(true))||!bool(g.seek))return false
+ }else if(rohrFelder.some(k=>Object.hasOwn(g,k)))return false
+ if(g.id==='gatling'){
+  if(!zeit(g.spin,1)||!zeit(g.phase,1)||!zeit(g.temp,1)||!zeit(g.thermalAt,s.t+1e-7)||
+     !bool(g.hot)||!bool(g.motor)||!zahl(g.barrel,5)||g.hot&&(g.temp<=.35||g.motor)||!g.hot&&g.temp>=1-1e-9)return false
+ }else if(motorFelder.some(k=>Object.hasOwn(g,k)))return false
+ return true
+}
 export function pruefeWaffe(g,s,platz=-1){
- if(!basis(g)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
+ if(!basis(g)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
     !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
@@ -168,7 +186,7 @@ export function pruefeMontage(s){
     new Set(r.hands).size!==r.hands.length||!r.hands.every(h=>h==='R'||h==='L')))return false
  if(r&&(!obj(r)||r.id!==g.id))return false
  if(r?.altPlan!==undefined){
-  if(r.altPlan!==true||neu.includes(g.id)||g.magazine!=='standard'||g.extra!=='none'||
+  if(r.altPlan!==true||schwer(g.id)||neu.includes(g.id)||g.magazine!=='standard'||g.extra!=='none'||
      g.support!=='none'||g.grip==='rubber'||r.initialReserve!==undefined||r.zugang!==undefined)return false
  }else if(r&&(g.id!=='sechser'||r.ammo)&&!pruefeWechsel(w,g,s.t))return false
  if(r?.id==='sechser'&&!r.ammo){
@@ -222,8 +240,7 @@ export function pruefeMontage(s){
 // Modell zieht mit um. Der neue Kofferinhalt wird Altständen nie geschenkt.
 const ersetzt={paint:'mp5',air:'flamer',baton:'fern'}
 export const alteOrte=op=>op?({hotel:['fern'],server:['flamer'],vault:['mp5']}[op]||[]):Object.values(ersetzt)
-export function altbestand(s){
- if(s.waffenstand===4)return true
+function bisVierteAusgabe(s){
  const w=s.w,weg=g=>retired.includes(g?.id)
  if(!obj(w)||!Array.isArray(w.slots)||w.slots.length!==3||!obj(s.items)||!Array.isArray(s.enemies)||
     !Array.isArray(w.events)||!Array.isArray(w.pulses)||!Array.isArray(s.startGuns??[])||s.altFunde!==undefined)return false
@@ -270,8 +287,7 @@ export function altbestand(s){
  }
  if(Array.isArray(s.marks))s.marks=s.marks.filter(q=>q?.effect!=='paint')
  if(!fruehererBestand(s))return false
- const guns=[...w.slots,w.outgoing?.gun,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.rearm?.gun])]
- for(const g of guns)if(g&&takesLoad(g.id)){
+ for(const g of exemplare(s))if(g&&takesLoad(g.id)){
   if(!zahl(g.mag,512)||!zahl(g.left,512)||g.id==='sechser'&&!Array.isArray(g.chambers))return false
   initialAmmo(g,preference(w,g),true)
  }
@@ -285,5 +301,54 @@ export function altbestand(s){
   else delete r.ammo.leftRounds
  }
  s.waffenstand=4
+ return true
+}
+
+// Ausgabe 4 führte bereits sortenreine Reserven und die Reihenfolge der
+// Patronen. Nur die neu freigegebenen Sorten dürfen dort fehlen. Ein
+// Werkstattprofil kann den Vorrat der Grundsorte in g.reserve halten.
+const brand4=['eagle','revolver','akm','rifle','fern','m82','bow']
+export function sorte4(id,v,k){
+ if(schwer(id)||!validLoad(id,v,k))return false
+ if(v==='prisma')return k==='hard'
+ if(k==='fire')return brand4.includes(id)
+ if(k==='explosive')return id==='m82'||id==='bow'
+ return true
+}
+function limit4(id,k){
+ if(k==='fire')return id==='bow'?4:id==='akm'?24:8
+ return {explosive:3,dragon:10,flash:5,gas:4,slug:16}[k]??capacity({id})*5
+}
+function vorrat4(g,a,v){
+ const id=g.id
+ if(!obj(a)||!obj(a.stock)||!sorte4(id,v,a.selected))return false
+ for(const k of ['rounds','leftRounds','chamberLoads']){
+  if(a[k]!==undefined&&(!Array.isArray(a[k])||a[k].some(q=>q!==null&&!sorte4(id,v,q))))return false
+ }
+ const keys=loadTypes(id).filter(k=>k!==(g.baseLoad??'normal'))
+ const vorher=keys.filter(k=>sorte4(id,null,k))
+ if(Object.keys(a.stock).length!==vorher.length||!vorher.every(k=>Object.hasOwn(a.stock,k)&&
+    zahl(a.stock[k],limit4(id,k))))return false
+ a.stock=Object.fromEntries(keys.map(k=>[k,Object.hasOwn(a.stock,k)?a.stock[k]:0]))
+ return true
+}
+export function altbestand(s){
+ if(s.waffenstand===5)return true
+ const w=s.w
+ if(![undefined,2,3,4].includes(s.waffenstand)||!obj(w)||!obj(s.items)||!Array.isArray(w.slots)||
+    !Array.isArray(s.enemies)||!Array.isArray(s.startGuns??[])||s.startGuns?.some(schwer)||Object.keys(s.items).some(schwer))return false
+ const guns=exemplare(s)
+ if(guns.some(g=>schwer(g?.id))||Object.keys(w.mods??{}).some(schwer))return false
+ if(s.waffenstand===4){
+  for(const g of guns)if(g&&takesLoad(g.id)&&!vorrat4(g,g,variantFor(w,g)))return false
+  const g=w.slots[w.slot]
+  if(!g)return false
+  for(const a of [w.reload,w.install]){
+   if(a?.ammo!==undefined&&!vorrat4(g,a.ammo,variantFor(w,g)))return false
+   if(a?.load!==undefined&&!sorte4(g.id,variantFor(w,g),a.load))return false
+  }
+  for(const [id,m] of Object.entries(w.mods??{}))if(m?.load!==undefined&&!sorte4(id,m.variant,m.load))return false
+ }else if(!bisVierteAusgabe(s))return false
+ s.waffenstand=5
  return true
 }

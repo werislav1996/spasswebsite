@@ -12,7 +12,7 @@ import {setConfig,config} from '../ausruestung.js'
 import {rank} from '../dienst.js'
 import {eyes,vec} from '../space.js'
 
-const dt=1/120,ids=Object.keys(flightProfiles),explosive=id=>id==='gl'||id==='sechser'||id==='rocket'
+const dt=1/120,ids=Object.keys(flightProfiles),explosive=id=>['gl','sechser','rocket','quad'].includes(id)
 function scene(op=null){
  const s=newGame(false,op),events=[],emit=a=>events.push(a)
  s.t=10;s.energy=0
@@ -89,8 +89,13 @@ for(const id of ids){
   }else assert(target.hp<85,id+' bewegtes Ziel')
   if(explosive(id)){
    assert.equal(out.filter(a=>a.type==='boom').length,1)
-   assert.equal(out.filter(a=>a.type==='kill'&&a.target===0&&a.id===id&&!a.head).length,1)
-   assert.equal(p.energy,25)
+   const kills=out.filter(a=>a.type==='kill'&&a.target===0&&a.id===id&&!a.head)
+   if(id==='quad'){
+    assert(target.hp>0&&target.hp<85,'Eine einzelne Vierdruck-Rakete trifft hier schwächer')
+    assert.equal(kills.length,0);assert.equal(p.energy,0)
+   }else{
+    assert.equal(kills.length,1);assert.equal(p.energy,25)
+   }
   }
  }
  console.log(id,'Kontakt nach',reference[0]+3,'Schritten, 30/60/120/144 Hz, Wechsel, Speichern und Laden')
@@ -103,7 +108,7 @@ const checks=[
  ['Tor',null,[22,0,34,0,0],[22,0,30.8],'metal'],
  ['Glasscheibe','tower',[25.4,10,6,-Math.PI/2,0],[22.2,10,6],'glass']
 ]
-const contactType={flare:'flash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom'}
+const contactType={flare:'flash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom',quad:'boom'}
 for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of ids){
  const {s,e,events,emit}=scene(op)
  Object.assign(s.p,{x,y,z,yaw,pitch})
@@ -130,7 +135,9 @@ for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of 
   assert(Math.abs(contacts[0].pos[axis]-h.at[axis])<.011,id+' / '+label)
   if(explosive(id)){
    assert.equal(s.energy,0)
-   assert(s.p.armor<30,'Selbstschutz darf nicht kostenlos sein')
+   const abstand=Math.hypot(h.at.x-x,h.at.y-y-s.p.eye*.65,h.at.z-z)
+   if(id==='quad'&&abstand>3.24)assert.equal(s.p.armor,30,'Ausserhalb des 3,2-m-Radius')
+   else assert(s.p.armor<30,id+' / '+label+' · Selbstschutz darf nicht kostenlos sein')
   }
  }
 }
@@ -156,7 +163,7 @@ for(const id of ids){
 }
 // An der Mündung abgeschirmt. Kein Geschoss hinter dem Tor, Eigenschaden
 // bleibt auf der Seite des Spielers möglich.
-for(const id of ['rocket','gl','sechser','flare']){
+for(const id of ['rocket','quad','gl','sechser','flare']){
  const {s,e,emit,events}=scene()
  Object.assign(s.p,{x:22,z:34,pitch:0,yaw:0})
  Object.assign(e,{x:22,z:30.8})
@@ -171,7 +178,7 @@ for(const id of ['rocket','gl','sechser','flare']){
 }
 // Das Rolltor fährt im Flug hoch. Ein beim Schuss gespeichertes Ziel
 // wäre schon veraltet, wenn das Geschoss dort ankommt.
-for(const id of ['rocket','rivet','taser','gl','sechser']){
+for(const id of ['rocket','quad','rivet','taser','gl','sechser']){
  const {s,e,emit,events}=scene()
  Object.assign(s.p,{x:22,z:35,pitch:-.072,yaw:0})
  Object.assign(e,{x:22,z:30.8})

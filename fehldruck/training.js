@@ -43,7 +43,7 @@ export function nachbesetzen(s,spawn){
    const route=path(s,q,e.home,700)
    if(!route.length||dist(route.at(-1),e.home)>.8)continue
    const neu=spawn([posten])[e.id]
-   Object.assign(neu,q,{slot:e.slot,posten:e.posten,route,think:s.t+1,yaw:face(q,route[0]),antritt:s.t})
+   Object.assign(neu,q,{generation:(e.generation??0)+1,slot:e.slot,posten:e.posten,route,think:s.t+1,yaw:face(q,route[0]),antritt:s.t})
    s.enemies[e.id]=neu
    for(const o of s.enemies)if(o.watch?.id===e.id)delete o.watch
    break
@@ -61,6 +61,7 @@ export function neuAntreten(next,alt){
  w.optic=w.slots[w.slot].zoom
  for(const g of [...w.slots,...Object.values(w.rack)])if(g){
   for(const k of ['fireAt','leftFireAt','nextAt'])g[k]=Math.max(0,(g[k]||0)-alt.t)
+  if(g.id==='gatling')Object.assign(g,{thermalAt:0,motor:false,spin:0})
   delete g.heat;delete g.heatedAt
  }
  next.trainingDamage=alt.trainingDamage!==false
@@ -74,7 +75,7 @@ export function papierRuhe(s){
  s.alert=0;s.reporting=null;s.pose=null;delete s.nextAttack
  s.p.hurt=-10;s.hit=-10
  for(const q of [s.p,...s.enemies]){
-  for(const k of ['flashUntil','flashAt','gasUntil','burn','hazardGoal','hazardUntil','hazardAt','scorchedUntil'])delete q[k]
+  for(const k of ['flashUntil','flashAt','gasUntil','burn','hazardGoal','hazardUntil','hazardAt','scorchedUntil','wellen','druckBis','kopfBis','kopfArt','entwaffnetBis'])delete q[k]
  }
  if(!trainingsplatz(s))return
  for(const e of s.enemies){

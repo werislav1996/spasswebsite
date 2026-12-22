@@ -97,9 +97,6 @@ export function cover(s,e,emit){
  if(s.armory!==5||e.coverAt>s.t-2.4)return
  e.coverAt=s.t;delete e.support
  report(s,e,emit,'retreat')
- if(dist(s.p,e)<17&&s.nextBark<s.t){
-  emit({type:'say',speaker:'Wache',text:'Ich gehe zurück!',pos:copy(e),actor:e.id,ambient:true});s.nextBark=s.t+2.3
- }
  let best=14,pair
  for(const q of s.enemies){
   if(q===e||q.group!==e.group||q.hp<=0||q.state!=='combat'||q.stun>s.t||q.reload>s.t||
@@ -110,11 +107,17 @@ export function cover(s,e,emit){
     !clear(s,eyes(q),eyes(s.p))||!smokeFree(s,q,s.p))continue
   best=d;pair=q
  }
- if(!pair)return
- detach(s,pair);pair.support={...copy(pair),id:e.id,until:e.withdrawUntil+.19}
- pair.flank=null;pair.route=[];pair.think=0
- if(!pair.wind)pair.shot=Math.min(pair.shot,s.t+.27)
- report(s,e,emit,'cover','crossfire',{partner:pair.id})
+ if(pair){
+  detach(s,pair);pair.support={...copy(pair),id:e.id,until:e.withdrawUntil+.19}
+  pair.flank=null;pair.route=[];pair.think=0
+  if(!pair.wind)pair.shot=Math.min(pair.shot,s.t+.27)
+  report(s,e,emit,'cover','crossfire',{partner:pair.id})
+ }
+ // Das Deckungsgespräch hat Vorrang. Ein einzelner Rückzugsruf
+ // würde im selben Takt die Warteschlange für beide Stimmen belegen.
+ if(dist(s.p,e)<17&&s.nextBark<s.t){
+  emit({type:'say',speaker:'Wache',text:'Ich gehe zurück!',pos:copy(e),actor:e.id,ambient:true});s.nextBark=s.t+2.3
+ }
 }
 export function guarding(s,e){
  if(!e.support)return false
@@ -132,7 +135,6 @@ export function plate(s,e,amount,at,emit,hard){
  const remaining=e.vest??armor(r,s)
  const saved=Math.min(remaining,amount*(hard?.25:.69))
  e.vest=Math.max(0,remaining-saved)
- sound(emit,'metal',copy(at))
  emit({type:'impact',mat:'metal',pos:copy(at),force:e.vest?3:8,kind:'plate'})
  return amount-saved
 }

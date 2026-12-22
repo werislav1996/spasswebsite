@@ -120,6 +120,7 @@ for(const busy of [false,true]){
  assert(e.cover&&e.withdrawUntil>s.t)
  assert.equal(!!q.support,!busy)
  assert.equal(events.some(x=>x.key==='crossfire'&&x.actor===e.id&&x.partner===q.id),!busy)
+ assert.equal(events.some(x=>x.type==='say'&&x.text==='Ich gehe zurück!'),busy)
  assert(saved(s))
  const start=dist(e,s.p)
  run(118)

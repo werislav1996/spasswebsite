@@ -2,6 +2,8 @@
 // Öffnen des Audiogeräts. Die Schussfolge hat danach nur noch Lesekosten.
 // Ausklang in s, tiefer Körper, oberer Anschlag, Feder, 2. Rastung in s.
 const voice={
+ quad:[.48,78,1387,395,.112],
+ gatling:[.177,95,2567,679,.031],
  fern:[.791,71,1784,332,.154],
  flamer:[.216,91,3128,633,.052],
  eagle:[.547,81,1867,463,.119],
@@ -58,7 +60,7 @@ function sample(id,take,quiet,mechanic){
    const charge=.44+.56*Math.max(0,tone(117,t))
    v=(.84*air+.23*tone(high,t+.00007*tone(67,t)))*charge*Math.exp(-t*12)
    v+=.34*frame+.15*catchTone
-  }else if(id==='rocket'){
+  }else if(id==='rocket'||id==='quad'){
    const trail=(1-Math.exp(-t*85))*Math.exp(-5.1*t)
    v=(.79*middle+.53*tone(bass,t+.017*(1-Math.exp(-64*t))))*Math.exp(-t*22)
    v+=trail*(1.53*low+.43*air+.14*tone(high,t*(1-.36*t)))+.28*frame
@@ -92,9 +94,10 @@ function brenner(rest){
  for(let i=0;i<a.length;i++){
   const t=i/hz,n=(seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2147483648-1
   deep+=.051*(n-deep);mid+=.34*(n-mid)
-  const roar=deep*2.04+.49*mid+.11*n+.12*Math.sin(tau*69*t+.26*Math.sin(tau*5*t))
+  const spray=(n-mid)*(.17+.14*Math.sin(tau*31*t+.82*Math.sin(tau*9*t)))
+  const roar=deep*2.04+.45*mid+spray+.12*Math.sin(tau*69*t+.26*Math.sin(tau*5*t))
   const flutter=.86+.12*Math.sin(tau*17*t)+.08*Math.sin(tau*33*t)
-  const fade=rest?Math.exp(-t*12):Math.min(1,(a.length-i)/100)
+  const fade=rest?Math.exp(-t*16):Math.min(1,i/24,(a.length-1-i)/24)
   a[i]=.8*Math.tanh(roar*flutter)*fade
  }
  return a
@@ -112,6 +115,14 @@ export function installArsenal(ctx,clips){
    if(t>=n)pawl[i]=Math.tanh(pawl[i]+.46*Math.cos((t-n)*tau*f)*Math.exp(-(t-n)*112))
   }
  }
+ // Periodisches Motorbett und ein einzelner kurzer, weicher Visierimpuls.
+ const motor=new Float32Array(hz),lock=new Float32Array(Math.floor(hz*.13))
+ for(let i=0;i<hz;i++){
+  const t=i/hz,sin=f=>Math.sin(tau*f*t)
+  motor[i]=(.28*sin(94)+.18*sin(282)+.16*sin(470)+.07*sin(1128))*(.74+.25*sin(20))
+  if(i<lock.length)lock[i]=(.52*sin(970)+.18*sin(1455))*Math.sin(Math.PI*i/lock.length)**2
+ }
+ add('gatlingMotor',motor);add('quadLock',lock)
  add('drumIndex',pawl)
  add('furnace',brenner(false))
  add('burnOff',brenner(true))

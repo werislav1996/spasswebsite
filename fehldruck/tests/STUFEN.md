@@ -2,7 +2,20 @@
 
 Im Ordner `fehldruck` startet `node tests/stufen.mjs` den vollständigen Vergleich. Für jede der drei Stufen fährt die Simulation mit zwei Eingabeprofilen vier Kampagnenwege und fünf Sondereinsätze auf je zwei Wegen. Das ergibt **84 Fahrten**. Am Ende stehen sechs Summenzeilen. Fehlt eine Fahrt oder scheitert eine Prüfung, liefert Node einen Fehlerstatus. Der Sammelbefehl startet lokale Node-Prozesse. Bei `spawn EPERM` in einer eingeschränkten Umgebung lassen sich die Fahrten einzeln wie unten ausführen.
 
-## Messwerte nach dem Umbau des Wachdienstes am 21. Dezember 2026
+## Werksschutz, Trefferklang und Hitzesatz am 21. Dezember 2026
+
+Der vollständige Lauf auf Grundlage von `3e9acab` bestand mit 84 von 84 Fahrten. Jede Zeile fasst 14 Fahrten zusammen. Die LP-Spalte zeigt den niedrigsten Endstand. Die letzten drei Spalten enthalten Summen. Die beiden Korrekturen am Testfahrer sind unter [Ausweichen im Versand](#ausweichen-im-versand) beschrieben.
+
+| Stufe | Eingabe | Wenigste LP am Ende | Fahrt | Schüsse | Entdeckungen | Alarme |
+|---|---|---:|---|---:|---:|---:|
+| Leicht | präzise | 94 | Einsatz | 466 | 124 | 6 |
+| Leicht | ungenau | 96 | Banktresor, direkt | 636 | 145 | 5 |
+| Normal | präzise | 74 | Einsatz | 476 | 128 | 8 |
+| Normal | ungenau | 77 | Posttunnel, direkt | 629 | 170 | 7 |
+| Schwer | präzise | 17 | Einsatz | 467 | 150 | 11 |
+| Schwer | ungenau | 37 | Posttunnel, direkt | 641 | 179 | 14 |
+
+## Frühere Messwerte nach dem Umbau des Wachdienstes am 21. Dezember 2026
 
 Jede Zeile fasst 14 Fahrten zusammen. Die LP-Spalte zeigt den niedrigsten **Endstand** einer Fahrt. Die restliche Schutzwirkung der Weste bleibt dabei unberücksichtigt. Schüsse, Entdeckungen und Funkalarme sind Summen.
 
@@ -16,6 +29,12 @@ Jede Zeile fasst 14 Fahrten zusammen. Die LP-Spalte zeigt den niedrigsten **Ends
 | Schwer | ungenau | 42 | Banktresor, direkt | 696 | 195 | 17 |
 
 Der Vergleich lief mit dem neuen Werksschutz und den neuen Bewegungsregeln nochmals vollständig durch. Das dritte, auf den Kamerablick begrenzte Profil läuft separat über [die Sichtprüfung](../WACHDIENST.md). Die 84 Hauptfahrten verwenden keinen Fokus. Die zusätzlichen Abzweigungen am Lift prüfen beide Tempi auf Kopien desselben Kontrollpunkts. Unter [Fokus](../FOKUS.md) stehen die Zeiten der vollständigen Fahrten mit drei Aktivierungen und der Läufe ohne Todesopfer.
+
+## Ausweichen im Versand
+
+Auf Leicht folgte die Eingabefahrt der angekündigten Schusslinie länger als 80 Takte aus dem Weg. Die alte Prüfung deutete die wachsende Entfernung zum ursprünglichen Wegpunkt als Stillstand. [route.mjs](route.mjs) prüft den Fortschritt während des Seitenschritts jetzt relativ zu dessen Ziel. Die Grenze von 80 Takten und das Zeitlimit von 38 Sekunden bleiben erhalten.
+
+Auf Schwer blieb das präzise Profil auch beim zweiten Stempelschlag im Feld und starb im Vergleichsstand `3e9acab` ebenso wie im Folgeupdate nach 82,63 Sekunden. Jetzt nimmt es den ersten Schlag an und weicht dem nächsten mit denselben Richtungseingaben wie das ungenaue Profil aus. Der Test verlangt weiterhin Gegenfeuer, Stempel, messbaren Schaden, alle Kontrollpunkte und das Ende. Beide Korrekturen betreffen nur die Testfahrt.
 
 ## Eingaben und Ausrüstung
 

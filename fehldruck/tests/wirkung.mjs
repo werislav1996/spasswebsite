@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import {setDuel,counterTarget} from '../dienst-einsatz.js'
 import {focus} from '../mission.js'
-import {focusLeft} from '../fokus.js'
+import {focusLeft,worldInput} from '../fokus.js'
 import {point,face,dist,stand} from '../space.js'
-import {gasClear,fireZone} from '../wirkung.js'
+import {gasClear,fireZone,flameTrail} from '../wirkung.js'
 import {newGame,step} from '../mission.js'
 import {shot,fly,ai,shotNoise} from '../combat.js'
 import {eyes} from '../space.js'
@@ -126,7 +126,14 @@ for(const [op,at,target] of [[null,[22,0,34,0,0],[22,0,30.8]],
  run(s,32,emit)
  const q=s.fireWaves[0]
  assert(q.stops[0]===5.9&&q.stops.at(-1)<1.7)
- assert.equal(e.hp,76);assert.equal(other.hp,85)
+ assert.equal(e.hp,75);assert.equal(other.hp,85)
+ const saved=structuredClone(s),old=saved.fireWaves[0]
+ old.damage=9;delete old.version
+ const resumed=roundTrip(saved)
+ run(resumed,5,noop)
+ assert.deepEqual(resumed.fireWaves[0].stops,old.stops)
+ assert.deepEqual(resumed.fireWaves[0].hit,[e.id])
+ assert.equal(resumed.enemies[0].hp,75);assert.equal(resumed.enemies[1].hp,85)
 }
 // Horizontal blockieren die Metallstufen, parallel zur Treppe trifft die Front.
 for(const pitch of [0,Math.atan(5/12)]){
@@ -135,7 +142,7 @@ for(const pitch of [0,Math.atan(5/12)]){
  Object.assign(e,{x:19,y:35/12,z:8})
  fire(s,'flamer','normal',emit)
  run(s,39,emit)
- assert.equal(e.hp,pitch?76:85)
+ assert.equal(e.hp,pitch?75:85)
  assert.equal(s.fireWaves[0].stops.every(d=>d<4.2),!pitch)
 }
 // Die reale Not-Aus-Fläche muss vor dem dahinter liegenden Schiffsboden
@@ -158,7 +165,7 @@ for(const [id,load,type] of [['bow','explosive','boom'],['gl','gas','gas'],['sec
 }
 for(const [id,load] of [['akm','fire'],['rotation','dragon'],['bow','explosive'],['m82','explosive'],['fern','normal']]){
  const {s,e,events,emit}=room();e.z=58
- if(load==='fire')e.hp=47
+ if(load==='fire')e.hp=44
  if(load==='dragon')e.hp=62
  if(id==='fern')s.p.pitch=0
  fire(s,id,load,emit)
@@ -176,39 +183,92 @@ for(const [id,load] of [['akm','fire'],['rotation','dragon'],['bow','explosive']
 }
 // Dieselbe Feuerzeit bei drei Bildschirmfrequenzen. Die Welt simuliert
 // weiterhin 120 Takte pro Sekunde, auch wenn ein Bild mehrere Takte braucht.
-function flameRun(fps,alt){
- const {s,e,events,emit}=room('tower')
+function burner(alt){
+ const where=room('tower'),{s,e}=where
  Object.assign(s.p,{x:29,z:45});Object.assign(e,{x:29,z:40})
  s.startSide='pistol';s.startGuns=['flamer','pump']
  s.w.slots=[s.startSide,...s.startGuns].map(makeGun);s.w.slot=1
  const g=current(s.w);g.alt=alt
- let peak=0
- for(let n=0;n<fps;n++)for(let i=0;i<120/fps;i++){
-  const tick=n*120/fps+i
-  s.t+=dt;s.uiTime=s.t
-  updateWeapons(s,{fire:tick<85,pressed:tick===0},dt,a=>a.type==='shot'?shot(s,a,emit):emit(a))
+ return {...where,g}
+}
+function flameRun(fps,alt,slow){
+ const {s,e,g,events,emit}=burner(alt)
+ if(slow)s.energy=100
+ let peak=0,zones=0,tick=0,real=0
+ const hits=[],shots=[]
+ while(tick<120)for(let i=0;i<120/fps&&tick<120;i++){
+  s.uiTime+=dt
+  const input=worldInput(s,{fire:tick<85,pressed:real===0,slowPress:slow&&real===0},dt,emit)
+  real++
+  if(!input){fly(s,0,emit,dt);continue}
+  s.t+=dt
+  updateWeapons(s,input,dt,a=>{
+   if(a.type==='shot'){shots.push(tick);shot(s,a,emit)}
+   else emit(a)
+  })
+  const before=s.stats.hits
   fly(s,dt,emit)
+  if(s.stats.hits>before)hits.push(tick)
   peak=Math.max(peak,s.fireWaves?.length||0)
-  if(tick===29)assert.equal(e.hp,85)
+  zones=Math.max(zones,s.fireZones?.length||0)
+  if(tick===31)assert.equal(e.hp,85)
   if(tick===52){
    const copy=roundTrip(s)
+   assert.equal(flameTrail(copy.fireWaves[0]),undefined)
    copy.fireWaves[0].hit.push(9999);assert(!validProjectiles(copy))
   }
   if(tick===85){
+   assert.equal(s.w.ignite,undefined)
    const state=JSON.stringify(s.fireWaves);s.mode='paused';step(s,{fire:true},dt)
    assert.equal(JSON.stringify(s.fireWaves),state);s.mode='play'
   }
+  tick++
  }
- assert(peak>1&&peak<=7)
+ assert.equal(real,slow?300:120)
+ assert(peak>1&&peak<=7&&zones<=10)
+ assert.deepEqual(shots,[9,21,33,45,57,69,81])
+ assert.deepEqual(hits,[32,44,56,68,80,92,104])
  assert.equal(g.mag,80-7*(alt?2:1));assert.equal(s.stats.hits,7)
- assert.equal(e.hp,14);assert(e.hazardGoal)
- run(s,200,emit)
- assert.equal(s.fireWaves.length,0);assert(!e.burn)
- return [g.mag,e.hp,peak,events.map(e=>e.type)]
+ // Die erste Front trifft nach 23 Flugtakten. Auffrischen verschiebt
+ // die beiden ersten Wärmetakte 32+36=68 und 32+72=104 nicht.
+ assert.equal(e.hp,85-7*10-2*4);assert(e.hazardGoal)
+ assert.equal(events.filter(a=>a.name==='igniteBody'&&a.detail.target===0).length,1)
+ run(s,21,emit);assert.equal(e.hp,3)
+ run(s,35,emit);assert.equal(e.hp,3)
+ run(s,1,emit);assert.equal(e.hp,0)
+ run(s,350,emit)
+ assert.equal(s.stats.heads,0);assert.equal(s.stats.kills,1);assert.equal(s.energy,25)
+ assert.equal(s.fireWaves.length,0);assert(!s.fireZones?.length&&!e.burn)
+ return [g.mag,e.hp,peak,zones,events.filter(q=>q.type!=='focusStart').map(e=>e.type)]
 }
 for(const alt of [false,true]){
- const ref=flameRun(120,alt)
- for(const fps of [30,60])assert.deepEqual(flameRun(fps,alt),ref)
+ const ref=flameRun(120,alt,false)
+ for(const fps of [30,60,120])for(const slow of [false,true])assert.deepEqual(flameRun(fps,alt,slow),ref)
+ console.log(alt?'Fächer':'Bündel','· Tank',ref[0],'· Spitzen',ref[2],'Fronten,',ref[3],'Brandstellen · 30/60/120 Hz mit und ohne Fokus')
+}
+// Zwischen den beiden Hauptachsen steht ein schmales Ziel. Nur die
+// Zwischenrichtung des ersten 100-ms-Intervalls kann es treffen.
+for(const alt of [false,true]){
+ const {s,e,g,emit}=burner(alt),speed=alt?.09:.04
+ for(let n=0;n<60;n++){
+  s.p.yaw=Math.max(-6,Math.min(6,n-15))*speed-.03
+  s.t+=dt;s.uiTime=s.t
+  updateWeapons(s,{fire:n<30,pressed:n===0},dt,a=>a.type==='shot'?shot(s,a,emit):emit(a))
+  fly(s,dt,emit)
+  if(n===19){
+   const wave=s.fireWaves[0]
+   assert.equal(wave.sweep.length,3)
+   assert.equal(flameTrail(wave).length,11)
+   const copy=roundTrip(s)
+   run(copy,41,noop);assert.equal(copy.enemies[0].hp,75)
+   const saved=copy.fireWaves[0].sweep
+   const backup=saved[0].born
+   saved[0].born+=.001;assert(!validProjectiles(copy))
+   saved[0].born=backup;saved.push(wave.sweep[0]);assert(!validProjectiles(copy))
+  }
+ }
+ assert.equal(s.stats.hits,1);assert.equal(e.hp,75);assert.equal(g.mag,80-2*(alt?2:1))
+ assert.deepEqual(s.fireWaves[0].hit,[0]);assert.deepEqual(s.fireWaves[1].hit,[])
 }
 // Leerer Tank beendet die Zündung und liefert beim Halten kein Feuer nach.
 for(const alt of [false,true]){

@@ -1,3 +1,4 @@
+import {setAppearance,heldModel} from './actors.js'
 import {focusLeft} from './fokus.js'
 import {clear,eyes,add,vec,clamp,dist,wall,len,machineBoxes} from './space.js'
 import {floorAt,machineProgress} from './layout.js'
@@ -115,7 +116,10 @@ export function contactStrip(renderer,scene,cast,main,audio){
  const printMarks=scene.getObjectByName('Einschüsse')?.userData.printMarks
  scene.traverse(o=>{if(machineIds.includes(o.name)||/^(gate|intact|broken|reel)-/.test(o.name))pieces.push(o)})
  function joints(r){
-  if(!r.bones){r.bones=[];r.root.traverse(o=>{if(o.isGroup)r.bones.push(o)})}
+  if(!r.bones||r.boneGrip!==r.griff){
+   r.boneGrip=r.griff;r.bones=[]
+   r.root.traverse(o=>{if(o.isGroup)r.bones.push(o)})
+  }
   return r.bones
  }
  const ring=[],projection=new T.Vector3()
@@ -155,7 +159,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    projection.copy(chest).project(main)
    if(Math.abs(projection.x)>1.17||Math.abs(projection.y)>1.24||Math.abs(projection.z)>1)continue
    if(!clear(s,look,chest)&&!clear(s,look,{...chest,y:e.y+1.65}))continue
-   view.set(e.id,{actor:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},bones:transforms(joints(r))})
+   view.set(e.id,{identity:e,profile:r.profile,equipped:r.equipped||r.job?.id,actor:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},bones:transforms(joints(r))})
   }
   ring.push({time:s.t,view,look,world:room(s),pieces:transforms(pieces)})
   while(ring.length&&ring[0].time<s.t-.31)ring.shift()
@@ -168,16 +172,17 @@ export function contactStrip(renderer,scene,cast,main,audio){
   const falling=e.id==='fall'||e.fall===true
   const multi=(e.boss||(e.special||falling)&&s.t-rare>=1.5)&&opt.strip==='full'
   if(multi)rare=s.t
-  const old=ring.find(q=>q.time>s.t-.22&&q.time<s.t&&q.view.has(e.target))
+  const identity=s.enemies[e.target]
+  const old=ring.find(q=>q.time>s.t-.22&&q.time<s.t&&q.view.get(e.target)?.identity===identity)
   const enemy={...s.enemies[e.target]},rig=cast.rigs[e.target]
   if(enemy.shield)enemy.shield=[...enemy.shield]
   // Bei Eintritt ins Sichtfeld direkt vor dem Treffer gibt es allenfalls erst
   // die Pose des letzten Hauptbilds. Niemals einen Lebenszustand erfinden.
   const prev=old?.view.get(e.target)
-  const saved=prev?.bones??(rig.root.visible&&dist(rig.root.position,enemy)<1?transforms(joints(rig)):null)
+  const saved=prev?.bones??(rig.actor===identity&&rig.root.visible&&dist(rig.root.position,enemy)<1?transforms(joints(rig)):null)
   const before=prev?.actor||(saved?{...enemy,x:saved[0],y:saved[1]-.012,z:saved[2]}:enemy)
   sequence={paused:[],ready:Promise.resolve(),start:s.t,e:{...e,at:{...e.at}},others:[],multi,falling,index:0,
-    old,saved,before,enemy,world:room(s),look:eyes(s.p)}
+    old,saved,before,enemy,identity,profile:prev?.profile??rig.profile,equipped:prev?.equipped||rig.equipped||rig.job?.id,world:room(s),look:eyes(s.p)}
   strip.replaceChildren();strip.dataset.count='';strip.hidden=false;strip.className=multi?'triple':'single';audio.play('camera')
  }
  function capture(s,seq,i,opt){
@@ -185,6 +190,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
   const at=i===0?seq.before:i===1?seq.enemy:now
   const world=i===0&&old?old.world:i===2?s:seq.world
   const look=i===0&&old?old.look:i===2?eyes(s.p):seq.look
+  const {lod,profile}=r,equipped=r.equipped||r.job?.id
   const bones=joints(r),present=transforms(bones),objects=transforms(pieces)
   const visibleFX=effects?.visible,previousTarget=renderer.getRenderTarget()
   const canvas=tiles[i],ctx=canvas.getContext('2d')
@@ -192,8 +198,14 @@ export function contactStrip(renderer,scene,cast,main,audio){
   let hit,transfer,pixels
   try{
    if(i<2)printMarks?.(world)
-   if(i===0&&seq.saved)restore(bones,seq.saved)
+   if(i===0&&seq.saved){
+    restore(bones,seq.saved)
+    heldModel(r,{id:seq.equipped})
+   }
    else cast.pose(r,at,i===2?s.t:seq.start+(i===1?.065:0))
+   // Der Abzug hat eine eigene Nahkamera. Für sie gilt der Kopf des
+   // Postens im aufgenommenen Moment, unabhängig vom Zoom im Hauptbild.
+   if(r.mimic)setAppearance(r,seq.profile,2)
    r.root.visible=!(i===2&&e.press&&s.flags.crushed)
    if(i===0){
     if(effects)effects.visible=false
@@ -296,6 +308,8 @@ export function contactStrip(renderer,scene,cast,main,audio){
     return true
    }
   }finally{
+   heldModel(r,{id:equipped})
+   if(r.mimic)setAppearance(r,profile,lod)
    restore(bones,present);restore(pieces,objects)
    if(i<2)printMarks?.(s)
    if(effects)effects.visible=visibleFX
@@ -331,7 +345,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
   if(s.mode==='play')remember(s)
   if(!sequence)return
   const q=sequence,age=s.t-q.start,now=s.enemies[q.e.target]
-  if(age>=1.16||s.mode!=='play'){strip.hidden=true;sequence=null;return}
+  if(age>=1.16||s.mode!=='play'||now!==q.identity){strip.hidden=true;sequence=null;return}
   strip.hidden=false
   if(q.paused.length){for(const tile of q.paused)show(tile);q.paused.length=0}
   if(!q.falling&&now&&now.fallFrom-now.y>.01&&

@@ -15,6 +15,7 @@ function probe(id,teile,leer,unterbrechen=false){
  setConfig(g,c)
  const cap=capacity(g)
  g.mag=leer?0:Math.max(0,cap-2)
+ if(id==='quad')g.tubes=g.tubes.map((_,j)=>j<g.mag)
  if(['revolver','double','gl','flare','sechser'].includes(id))g.spent=cap-g.mag
  if(g.akimbo){
   g.leftLoaded=true;g.left=leer?0:cap-1

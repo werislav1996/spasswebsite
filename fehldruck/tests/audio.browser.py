@@ -141,8 +141,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           a.set({master:mono?.09:.83,effects:1,dialog:.95,music:.48})
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
-          const additions=['rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
-          ok(additions.every(id=>keys.includes(id))&&keys.length===30,'Waffenliste')
+          const additions=['quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
+          ok(additions.every(id=>keys.includes(id))&&keys.length===32,'Waffenliste')
           a.reset();starts.length=0
           ok(a.mechanic({id:'sechser',action:'index'})&&starts.some(v=>v.name==='drumIndex'),'Trommel rastet nicht ein')
           for(const role of ['Lara','Ted','Diana']){
@@ -418,7 +418,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
           // Elf Serien mit je vier Schussvarianten und Gehäuse, die Sperrklinke und
           // sieben Dämpferserien. Die Korrex behält den alten Clip.
-          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+35+additions.length*5+13*4+3,'Unvollständige Tonbank')
+          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+35+additions.length*5+13*4+5,'Unvollständige Tonbank')
           // Bei einer frühen Auswahl muss die Frage verstummen und die
           // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
           const replies=[]
@@ -447,6 +447,47 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(ended&&!a.stats().reading&&a.stats().voiceCount===2,'Sprecherwechsel '+key)
           }
           ok(replies.length===6,'Antworten')
+          a.reset()
+          {
+            const q=session(),at=[17,1.18,55],base={zone:'torso',pellets:1,weight:.32,through:1}
+            Object.assign(q.p,{x:17,y:0,z:63,yaw:0})
+            a.update(q,.016);starts.length=0
+            for(const [zone,key] of [['torso','flesh'],['head','headHit'],['shoulder','armHit'],['leg','legHit']]){
+              const parts=[]
+              for(let i=0;i<4;i++){
+                ok(a.play('flesh',at,{...base,zone}),'Körper '+zone)
+                parts.push(starts.at(-1).name)
+              }
+              ok(parts.join()===['0','2','1','3'].map(i=>key+i).join(),'Rotation '+zone)
+            }
+            const delay=starts[0].when-starts[0].now
+            ok(delay>.012&&delay<.025,'Schallweg zum Treffer '+delay)
+            a.reset();a.update(q,.016);starts.length=0
+            const token={},d={...base,material:'plate',through:.31,token}
+            a.play('gearHit',at,d)
+            ok(starts.length===2&&starts[0].name==='plateHit0'&&starts[1].name==='flesh0'&&
+              Math.abs(starts[1].gain/starts[0].gain-.46*.31)<.001,'Platte mit Restschaden')
+            a.play('hitWeight',at,{...d,pellets:3,broken:true})
+            a.play('hitWeight',at,{...d,pellets:6})
+            ok(starts.length===3&&starts[2].name==='plateCrack0','Fokus-Plattenbruch')
+            a.play('gearHit',at,{...base,material:'shield',through:0})
+            ok(starts.length===4&&starts.at(-1).name==='shieldHit0','Schild ohne Körper')
+            ok(a.play('igniteBody',at)&&starts.at(-1).name==='igniteBody0','Entzündung')
+            a.play('shell',q.p,'metal')
+            const substrate=starts.at(-2),caseHit=starts.at(-1)
+            ok(substrate.name.startsWith('metal')&&substrate.low<=1660&&substrate.length<.08&&
+              caseHit.name.startsWith('shell')&&caseHit.low<=3550&&caseHit.length<.3,'Hülse auf Stahl')
+            a.reset();a.update(q,.016);starts.length=0
+            const [name,text]=lines.tower1[0]
+            a.voice(name,null,text)
+            for(let i=0;i<8;i++){
+              ok(a.shot('mp'),'MP-Salve')
+              a.play('flesh',at,base)
+              a.play('shell',q.p,{surface:'metal'})
+            }
+            ok(a.shot('mp',false,at)&&a.play('windup')&&a.play('gateWarn')&&
+              a.speaking()&&a.stats().highWater<=42,'Sprache, Warnungen und Gegenfeuer unter Last')
+          }
           a.reset()
           for(const id of ['mew','purr','mrr','magIn','magOut','slide','dry','shell','boltLift','boltBack',
             'boltForward','boltClose','pumpBack','pumpForward','paper','glass','wet','metal','tile','wood','flesh']){

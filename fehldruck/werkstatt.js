@@ -197,10 +197,10 @@ export function attachBench(onclose){
   load.parentElement.hidden=!takesLoad(id)
   const options=loadTypes(id,active)
   load.replaceChildren()
-  if(active!=='prisma')load.add(new Option('Vorgabe · '+loadName(id,options.includes(book.load)?book.load:options[0]),'auto'))
-  for(const key of options)load.add(new Option(loadName(id,key)+(active==='prisma'?' · fest':''),key))
-  load.value=active==='prisma'?'hard':profilwert(w,g,'load')||'auto'
-  load.disabled=active==='prisma'
+  load.add(new Option('Vorgabe · '+loadName(id,options.includes(book.load)?book.load:options[0]),'auto'))
+  for(const key of options)load.add(new Option(loadName(id,key)+(active==='prisma'&&key==='hard'?' · Vorgabe':''),key))
+  load.value=profilwert(w,g,'load')||'auto'
+  load.disabled=false
   const close=id==='bar'
   const gripHelp=griff==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
@@ -220,6 +220,7 @@ export function attachBench(onclose){
     double:'Zwei Patronen. Bei nur einer Ladung feuert auch im Doppelmodus ein einzelner Lauf.',
     gl:'Beim Aufklappen wird die leere Hülse ausgeworfen.',rocket:'Schulterwerfer mit eigener Reserve.',taser:'Eine Kartusche verschiesst zwei Kontakte.',
     sechser:'Sechs Kammern. Jede Ladung rastet einzeln ein. Schiessen unterbricht den Wechsel.',
+    quad:'Der Block fasst vier Raketen. B schaltet die Zielsuche ein.',gatling:'B startet den Motor. Nach 60 Schüssen muss das Bündel abkühlen.',
     lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]
   el('Stats').innerHTML=printStats(id,spec,g)
   el('Reset').disabled=!mods[id]&&!(id==='pistol'&&mods.dual)

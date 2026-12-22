@@ -207,7 +207,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const info=karte(s.w,s.w.slot)
   const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '
   const nextLoad=cartridge(s.w,gun,gun.akimbo?naechste(s)[0]?.hand:undefined),remaining=reserveOf(gun,gun.selected??'normal')
-  const art=gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
+  const art=gun.id==='quad'?(gun.seek?' · Zielsuche':' · Frei'):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
   const kammer=gun.id==='sechser'?' · K'+(gun.chamber+1):''
   update('ammo','<small>'+nummer+info.name+(s.w.brace>.65?' · AUFGELEGT':'')+(gun.alt?' • B':'')+art+kammer+'　 G '+s.w.grenades+'</small>'+
    (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
@@ -326,6 +326,43 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   words=words.filter(q=>t-q.born<.68)
   for(const u of words){const q=project(u.pos);if(q.visible)text(u.word,q.x,q.y-24*(t-u.born),19,white,-.18)}
+  if(!s.w.inspect&&!s.papier&&!s.w.reload&&!s.w.outgoing){
+   const y=cy+Math.min(78,h*.153)
+   if(gun.id==='quad'){
+    const lock=s.w.lockOn,verlust=gun.seek&&(lock?.blind||s.t-(s.w.lostAt??-2)<.22)
+    const fest=lock?.elapsed===.6&&!verlust
+    const farbe=!gun.mag||verlust?'#ff795f':fest?mint:gun.seek?'#ffd16d':white
+    const name=!gun.mag?'LEER':!gun.seek?'FREI':verlust?'VERLOREN':fest?'ERFASST':lock?'ERFASSE':'SUCHE'
+    c.save()
+    c.fillStyle=ink;c.fillRect(mid-56,y-16,112,27)
+    gun.tubes.forEach((b,j)=>{
+     const x=mid-50+j%2*11,top=y-11+Math.floor(j/2)*10
+     c.fillStyle=b?farbe:'#535457';c.fillRect(x,top,8,7)
+     if(j===gun.tube&&b){c.strokeStyle=white;c.lineWidth=1;c.strokeRect(x-1.5,top-1.5,11,10)}
+    })
+    text(name,mid+12,y+3,14,farbe)
+    const center=lock&&!verlust&&project(lock.p)
+    if(center?.visible&&!s.rules?.includes('visier')){
+     const r=fest?18:30-10*lock.elapsed/.6
+     c.translate(center.x,center.y)
+     for(let j=0;j<4;j++){
+      c.rotate(Math.PI/2);c.beginPath();c.moveTo(-r,-r+10);c.lineTo(-r,-r);c.lineTo(-r+10,-r)
+      c.strokeStyle=ink;c.lineWidth=4;c.stroke();c.strokeStyle=farbe;c.lineWidth=2;c.stroke()
+     }
+     c.fillStyle=ink;c.fillRect(-21,r+5,42,5);c.fillStyle=farbe;c.fillRect(-20,r+6,40*lock.elapsed/.6,3)
+    }
+    c.restore()
+   }else if(gun.id==='gatling'){
+    const heat=gun.temp,col=gun.hot?'#ff5942':heat>.65?'#ffad45':mint
+    c.fillStyle=ink;c.fillRect(mid-64,y-18,128,32)
+    text(gun.hot?'KÜHLPAUSE':gun.spin===1?'BEREIT':gun.spin>0?'ANTRIEB':'MOTOR AUS',mid-17,y-5,12,col)
+    text(Math.round(heat*100)+' %',mid+41,y-5,12,col)
+    for(let j=0;j<16;j++){
+     c.fillStyle=j<heat*16?col:'#575251';c.fillRect(mid-59+7.5*j,y,6,5)
+    }
+    c.fillStyle=white;c.fillRect(mid-59,y+8,118*gun.spin,2)
+   }
+  }
   c.save();c.translate(mid,cy)
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   const reticle=!s.w.inspect&&!s.rules?.includes('visier')&&!s.papier
@@ -344,20 +381,20 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
     const count=gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':gun.id==='revolver'||gun.id==='sechser'?'TROMMEL':'MAGAZIN')+'  '+count
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':gun.id==='revolver'||gun.id==='sechser'?'TROMMEL':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){
      const rows=gun.akimbo?[gun.left,gun.mag]:[gun.mag],load=nextLoad
      const cells=Math.min(cap,20),bands=Math.ceil(cap/cells),pitch=Math.min(12,w*.52/cells)
-     const farben={soft:mint,hard:'#f38155',fire:'#ff663c',dragon:'#ff924c',explosive:'#ff5757',gas:'#a4de67',flash:white,slug:'#a1d7fc'}
+     const farben={soft:'#e755bf',hard:'#6e7197',fire:'#ff663c',dragon:'#ff924c',explosive:'#ff5757',gas:'#a4de67',flash:white,slug:'#a1d7fc'}
      const bw=cells*pitch,by=h*.272+8
      c.fillStyle=ink;c.fillRect(mid-bw/2-6,by-3,bw+12,bands*rows.length*9+5)
      rows.forEach((used,i)=>{
       for(let j=0;j<cap;j++){
        const x=mid-bw/2+(j%cells)*pitch,y=by+9*(Math.floor(j/cells)+i*bands)
        const sorte=gun.chamberLoads?.[j]??(gun.akimbo&&!i?gun.leftRounds:gun.rounds)?.[j]??'normal'
-       c.fillStyle=(gun.id==='sechser'?gun.chambers[j]==='live':j<used)?(farben[sorte]??'#ffce71'):'#504f4e'
+       c.fillStyle=(gun.id==='quad'?gun.tubes[j]:gun.id==='sechser'?gun.chambers[j]==='live':j<used)?(farben[sorte]??'#ffce71'):'#504f4e'
        c.fillRect(x,y,pitch-2,6)
        if(gun.id==='sechser'&&gun.chamber===j){c.fillStyle=white;c.fillRect(x,y-3,pitch-2,2)}
       }

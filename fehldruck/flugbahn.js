@@ -6,6 +6,7 @@ import {config,validConfig,migrateConfig} from './ausruestung.js'
 import {FOKUS} from './fokus.js'
 import {validLoad,loadedSpec} from './weapons.js'
 import {validEffects} from './wirkung.js'
+import {sorte4} from './waffen-bestand.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
@@ -16,7 +17,8 @@ export const flightProfiles=Object.freeze({
  taser:profile(34,1.7,.09,11,0),
  gl:profile(24,12,1.43,65,135),
  sechser:profile(24,12,1.43,65,135),
- rocket:profile(56,.51,.06,110,190)
+ rocket:profile(56,.51,.06,110,190),
+ quad:profile(43,0,0,100,88)
 })
 const heavyBolt=profile(35,8.5,.59,90,140)
 export const flightProfile=(id,load)=>id==='bow'&&load==='explosive'?heavyBolt:flightProfiles[id]
@@ -56,11 +58,39 @@ export function launchBolt(s,a,origin,target){
  const len=distance(origin,target)
  if(!(len>1e-7))return false
  const v={x:(target.x-origin.x)/len,y:(target.y-origin.y)/len,z:(target.z-origin.z)/len}
- const {x,y,z}=origin
+ const {x,y,z}=origin,quad=a.id==='quad'
  s.projectiles.push({item:a.id,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
-   flight:1,serial:a.serial??0,hand:a.hand||'R',direction:v,setup:config(a),variant:a.variant??null,load:a.load??'normal'})
+   flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,setup:config(a),variant:a.variant??null,load:a.load??'normal',
+   ...(quad?{tube:a.tube??0,guided:!!a.target,target:a.target?{id:a.target.id,generation:a.target.generation??0}:null,lost:0}:{})})
  return true
+}
+// Beim Lenken bleibt die Abschussrichtung erhalten. Weg und Restreichweite
+// folgen der Flugzeit. Die aktuelle Geschwindigkeit darf sich nur innerhalb
+// des seit dem Start erreichbaren Winkels geändert haben.
+const turnRate=65*Math.PI/180
+function intactQuad(s,q){
+ const p=flightProfiles.quad,d=q.direction
+ if(q.flight!==3||q.owner!=='player'||q.hand!=='R'||q.load!=='normal'||q.variant!==null||
+    q.alt!==false||!Number.isSafeInteger(q.serial)||!bool(q.guided)||!validConfig({id:'quad'},null,q.setup)||q.damage!==p.maxDamage||
+    !point(q.origin)||!inMap(s,q.origin)||!point(d)||Math.abs(size(d)-1)>1e-6||
+    !validClock(s,q,p.maxRange/p.speed)||!inside(q.range,1e-7,p.maxRange)||
+    !Number.isInteger(q.tube)||!inside(q.tube,0,3)||!inside(q.lost,0,.25)||q.lost>q.age+1e-7||
+    q.glass!==undefined||q.sheet!==undefined||q.through!==undefined||q.shooter!==undefined)return false
+ if(q.target===null){
+  if(q.lost!==0)return false
+ }else{
+  const t=q.target,e=Number.isInteger(t?.id)&&s.enemies[t.id]
+  if(!q.guided||!e||e.id!==t.id||Object.keys(t).length!==2||
+     !Number.isSafeInteger(t.generation)||t.generation<0||t.generation!==(e.generation??0))return false
+ }
+ const speed=Math.hypot(q.vx,q.vy,q.vz),path=p.speed*q.age
+ if(Math.abs(speed-p.speed)>1e-5||Math.abs(path+q.range-p.maxRange)>.001)return false
+ const angle=q.guided?q.age*turnRate:0,dist=distance(q.origin,q)
+ if((d.x*q.vx+d.y*q.vy+d.z*q.vz)/speed<Math.cos(angle)-1e-6||
+    dist>path+.001||dist+.001<(angle?path*2*Math.sin(angle/2)/angle:path))return false
+ const straight={x:q.origin.x+d.x*path,y:q.origin.y+d.y*path,z:q.origin.z+d.z*path}
+ return distance(q,straight)<=path*angle+.001
 }
 function intact(s,q){
  const id=q.item,p=flightProfile(id,q.load)
@@ -105,10 +135,20 @@ function intact(s,q){
 // Übernahme nur auf der eingelesenen Kopie und vor der normalen Prüfung.
 // Pfeile der ältesten Ausgabe können weder Ursprung noch Besitzer belegen.
 export function migrateFlights(s,version){
- if(!Array.isArray(s.projectiles))return false
- s.projectiles=s.projectiles.filter(q=>!['paint','air','baton'].includes(q?.item))
+ if(!Array.isArray(s.projectiles)||s.flug4Bis!==undefined)return false
+ if(version!==4)s.projectiles=s.projectiles.filter(q=>!['paint','air','baton'].includes(q?.item))
  for(const q of s.projectiles){
-  if(!q||!flightItem(q.item)||q.flight!==1||version===3)continue
+  if(!q||q.legacy4!==undefined||q.item==='quad'||q.item==='gatling'||q.flight===3)return false
+  if(q.flight===2&&q.owner==='player'){
+   if(!sorte4(q.item,q.variant,q.load))return false
+   // Der noch fliegende Schuss behält seine Wirkung. Der bei Übernahme
+   // erreichte Zähler schliesst später abgefeuerte Patronen ausdrücklich aus.
+   if(q.item==='m82'||q.item==='double'&&q.alt){
+    q.legacy4=true
+    s.flug4Bis??={t:s.t,serial:s.w.serial}
+   }
+  }
+  if(!flightItem(q.item)||q.flight!==1||version===3||version===4)continue
   if(q.age==null)q.age=Math.max(0,s.t-q.born)
   if(!validConfig({id:q.item},q.variant,q.setup)){
    const c=migrateConfig(q.item,q.variant,q.setup)
@@ -127,7 +167,7 @@ function validClock(s,q,max){
 }
 export const bulletSpeed=120
 export const instant=new Set(['pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
- 'lmg','rifle','fern','m82','lever','double','pump','rotation','shield'])
+ 'lmg','rifle','fern','m82','lever','double','pump','rotation','shield','gatling'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
 const position=({x,y,z})=>({x,y,z})
 // Eine Patrone belegt genau einen Platz in der Simulation. Schrotkörner
@@ -144,6 +184,7 @@ export function launchSalvo(s,a,vectors,guard){
  s.projectiles.push(q)
  return q
 }
+const schaden4={normal:248,hard:248,fire:164,explosive:79}
 function validSalvo(s,q){
  if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,152/bulletSpeed)||
     !inside(q.range,.001,152)||q.age*bulletSpeed>=q.range+.001||
@@ -160,7 +201,13 @@ function validSalvo(s,q){
      !bool(q.alt)||!bool(q.silent)||!bool(q.ruhig)||!['R','L'].includes(q.hand)||
      q.hand==='L'&&!q.setup.akimbo||!validLoad(id,q.variant,q.load))return false
   const spec=loadedSpec(id,q.variant,q.load)
-  if(!spec||q.range>spec.range+.001||q.damage!==spec.damage)return false
+  if(!spec||q.range>spec.range+.001)return false
+  if(q.legacy4){
+   if(!s.flug4Bis||q.born>s.flug4Bis.t||!Number.isSafeInteger(q.serial)||q.serial>s.flug4Bis.serial||
+      !(id==='m82'||id==='double'&&q.alt)||!sorte4(id,q.variant,q.load))return false
+  }else if(id==='double'&&q.alt&&(q.setup.fireMode!=='both'||q.load==='explosive'))return false
+  const damage=q.legacy4&&id==='m82'?schaden4[q.load]:spec.damage
+  if(q.damage!==damage)return false
   count=spec.pellets*(id==='double'&&q.alt?2:1)
  }
  const penetrates=q.load==='hard'||q.load==='normal'&&['rifle','fern','lever','m82'].includes(id)
@@ -187,10 +234,14 @@ function validSalvo(s,q){
 const playerLimit=2*Math.ceil(152/bulletSpeed/.045)
 export function validProjectiles(s,xyz){
  if(!Array.isArray(s.enemies)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
+ if(s.flug4Bis!==undefined&&(!inside(s.flug4Bis?.t,0,s.t)||!Number.isSafeInteger(s.flug4Bis.serial)||
+    s.flug4Bis.serial<0||s.flug4Bis.serial>s.w.serial))return false
  const guards=new Map()
  let thrownCount=0,own=0
  return s.projectiles.every(q=>{
   if(q?.serial!==undefined&&(!Number.isSafeInteger(q.serial)||q.serial<0))return false
+  if(q?.legacy4!==undefined&&(q.legacy4!==true||q.flight!==2||q.owner!=='player'))return false
+  if(q?.item!=='quad'&&(q?.flight===3||q?.tube!==undefined||q?.target!==undefined||q?.guided!==undefined||q?.lost!==undefined))return false
   if(q?.flight===2){
    if(!validSalvo(s,q))return false
    if(q.owner==='player')return ++own<=playerLimit
@@ -199,6 +250,7 @@ export function validProjectiles(s,xyz){
    return n<=6
   }
   if(!point(q)||![q.vx,q.vy,q.vz,q.born].every(finite)||q.born>s.t+.001)return false
+  if(q.item==='quad')return ++own<=playerLimit&&inMap(s,q)&&intactQuad(s,q)
   if(flightItem(q.item)){
    const p=flightProfile(q.item,q.load)
    const maximum=q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120

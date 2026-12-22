@@ -30,8 +30,9 @@ function loge(g){
 }
 function koffer(tray,id,paar){
   const klein=['pistol','compact','revolver','eagle','taser','flare','nail','uzi'].includes(id);
+  const schwer=id==='quad'||id==='gatling';
   const w=klein?(paar?778:646):id==='m82'?1370:id==='mp'||id==='mp5'?976:1164;
-  const d=id==='bow'?746:paar?(['mp','mp5','uzi'].includes(id)?742:562):id==='shield'?502:432;
+  const d=id==='bow'?746:paar?(['mp','mp5','uzi'].includes(id)?742:562):schwer?532:id==='shield'?502:432;
   box(tray,K,0,17,0,w,34,d);
   box(tray,0x22433e,0,37,0,w-19,13,d-18);
   for(const side of [-1,1]){
@@ -42,6 +43,12 @@ function koffer(tray,id,paar){
   }
   box(tray,red,0,46,d/2+6,303,74,15);
   legend(tray,GUNS[id].name.toUpperCase(),0,47,d/2+15,276,54);
+  if(schwer){
+    for(const side of [-1,1]){
+      box(tray,iron,side*(w/2-103),38,d/2+12,126,36,22);
+      for(let i=-1;i<=1;i++)box(tray,brass,side*(w/2-103)+i*26,38,d/2+25,13,35,5,0,0,-.21);
+    }
+  }
 }
 function supply(g,health){
   bevel(g,health?white:coal,0,145,0,390,253,193,18);

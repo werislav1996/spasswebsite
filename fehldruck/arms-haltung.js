@@ -1,3 +1,5 @@
+import {schwerePose,schwereHand} from './arms-schwer.js';
+import {flamePressure} from './weapons.js';
 import {behalten,menge} from './arms-ladung.js';
 // Die Rahmenbewegung wird vor dem Festlegen der Hände ausgewertet.
 // Weltzeit bewegt die Mechanik. Nur die Präsentation benutzt die Menüuhr.
@@ -7,7 +9,7 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 const ramp=(v,a,b)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u)};
 const pulse=(v,a,b,c,d)=>ramp(v,a,b)*(1-ramp(v,c,d));
 const hinten={eagle:64,sechser:267,rotation:267,shield:46,bar:74,fern:309,flamer:159,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:72,akm:284,sg550:281,
-  rifle:264,m82:306,bow:267,carbine:287,lever:265,pump:264,lmg:265,double:279,rocket:418,gl:271};
+  rifle:264,m82:306,bow:267,carbine:287,lever:265,pump:264,lmg:265,double:279,rocket:418,quad:330,gatling:99,gl:271};
 export function seitenlage(a,g,view,front){
  const {menu,install,ratio,fov}=view;
  if(!menu&&!install)return;
@@ -171,13 +173,16 @@ export function ausgabePose(a,g,w,t,v){
   body.rotation.z-=.054*loading+.144*auf;
   a.knob.rotation.y=.73*probe+.97*(w.optic||0);
  }else if(id==='flamer'){
-  const active=Number.isFinite(w.ignite)&&!view.menu&&!reload&&g.mag>0;
+  const active=Number.isFinite(w.ignite)&&!view.menu&&!reload&&g.mag>=(g.alt?2:1);
+  const pressure=active?flamePressure(w,t):0;
   const hold=reload?pulse(v.elapsed/reload.duration,.12,.216,.731,.887):0;
   a.coupling.rotation.y=1.21*hold+.37*probe;
-  a.needle.rotation.z=(g.mag/v.cap-.5)*4.09+(active?.086*Math.sin(t*34):0);
+  a.needle.rotation.z=(g.mag/v.cap-.5)*4.09+pressure*(.14+.044*Math.sin(t*34));
   a.nozzle.rotation.z=(g.alt?.56:0)+.12*probe;
   a.pilot.visible=active;
-  a.pilot.scale.setScalar(1+.26*Math.sin(t*41));
+  a.pilot.scale.setScalar(.41+pressure*(.63+.18*Math.sin(t*41)));
+  body.position.z+=pressure*view.amount*(4.8+1.1*Math.sin(t*36));
+  body.rotation.x-=.012*view.amount*pressure;
   body.position.z-=127*loading+26*probe;
   body.position.y-=27*loading;
   body.rotation.z-=.236*loading;
@@ -195,15 +200,8 @@ export function ausgabePose(a,g,w,t,v){
   a.payload.position.set(-126*fresh,35+9*fresh,7+112*fresh);
   a.payload.rotation.x=-.51*fresh;
   body.position.z-=113*loading;body.rotation.z-=.347*loading;body.rotation.y+=.37*loading;
- }else if(id==='rocket'){
-  const tilt=Math.max(probe,pulse(rp,.052,.246,.808,.927));
-  body.position.y-=121*loading;body.position.z-=176*tilt;
-  body.rotation.y+=.67*loading;body.rotation.z-=.589*tilt;
-  a.hatch.rotation.x=-1.336*tilt;
-  const rise=1-ramp(rp,.52,.74),stow=1-ramp(rp,.25,.5);
-  a.payload.visible=!!g.mag||!!reload&&rp>.24;
-  a.payload.position.set(reload?-192*rise-154*stow:0,25+(reload?102*rise-356*stow:0),179-(reload?78*rise:0));
-  a.payload.rotation.x=reload?.34*rise:0;
+ }else if(id==='rocket'||id==='quad'||id==='gatling'){
+  schwerePose(a,g,v);
  }else if(id==='taser'){
   const out=rp<.455,retreat=out?ramp(rp,.193,.439):1-ramp(rp,.462,.69);
   const pull=Math.max(probe*.31,retreat);
@@ -214,8 +212,8 @@ export function ausgabePose(a,g,w,t,v){
   a.probe.visible=!!g.mag||!!reload&&!out;
   a.charge.visible=!!g.mag;
  }
- if(['mp5','uzi','sg550','akm','m82','fern','flamer','rocket','gl','sechser','rotation'].includes(id)){
-  const mass=({mp5:.65,uzi:.4,akm:.83,sg550:.91,m82:1.35,fern:1.28,flamer:g.magazine==='long'?1.3:1.07,rocket:1.26,gl:.78,sechser:1.17,rotation:1.13})[id];
+ if(['mp5','uzi','sg550','akm','m82','fern','flamer','rocket','quad','gatling','gl','sechser','rotation'].includes(id)){
+  const mass=({quad:1.43,gatling:1.59,mp5:.65,uzi:.4,akm:.83,sg550:.91,m82:1.35,fern:1.28,flamer:g.magazine==='long'?1.3:1.07,rocket:1.26,gl:.78,sechser:1.17,rotation:1.13})[id];
   const sway=mass*(view.amount*.73+.27);
   body.position.z-=sway*view.run*63;
   body.rotation.y+=a.side*sway*.065*view.run;
@@ -324,10 +322,10 @@ export function ausgabeHands(a,g,v,main,off,track){
  }else if(id==='gl'){
   track(off.g,a.hinge,-26,3,-143,.06,.23,1.2,Math.max(loading,probeGriff));
   track(off.g,a.payload,-16,-29,10,.29,.25,.82,pulse(rp,.309,.43,.67,.784));
- }else if(id==='taser'||id==='rocket'){
-  const range=id==='rocket';
-  track(off.g,a.payload,range?-53:-19,range?-26:-18,11,.07,.28,1.09,Math.max(range?pulse(rp,.204,.336,.739,.815):pulse(rp,.085,.19,.692,.88),probeGriff));
-  if(range)track(off.g,a.hatch,-32,-8,79,.21,.44,.88,Math.max(pulse(rp,.026,.13,.183,.302),pulse(rp,.728,.776,.911,.98)));
+ }else if(id==='taser'){
+  track(off.g,a.payload,-19,-18,11,.07,.28,1.09,Math.max(pulse(rp,.085,.19,.692,.88),probeGriff));
+ }else if(id==='quad'||id==='rocket'||id==='gatling'){
+  schwereHand(a,v,off,track);
  }
  if(v.griff)track(off.g,v.halter,-24,-11,3,.19,.26,.61,v.griff);
  if(view.menu||view.install){

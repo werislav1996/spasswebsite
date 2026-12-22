@@ -3,6 +3,41 @@
 Der [Ausbau der zwölf Schauplätze](AUSBAU.md) baut auf diesem Dienstplan auf. Im Güterhafen löst das Erreichen der Kanzel den Ruf zur Sperre am Südsteg aus. Die Wachen an der Lieferkante und am Poller Süd laufen vom aktuellen Standort aus. Wer sie vorher ablenkt oder ausschaltet, verändert den Ausgang der Szene. Der Kaivorsteher im Duell bedient weiterhin seine eigene Winde mit Lichtschranke.
 
 
+## Gesichter, Haltung und Ausrüstung
+
+Die [Vergleichsgalerie](previews/soldaten/index.html) zeigt die Streife aus PR #13 und die neue Streife aus derselben Entfernung durch das 10×-Glas. Im Übungshof tragen die drei Startposten eine Lampe mit Pistole, kompakte MP-Taschen oder einen breiten Gewehrgurt mit Schulterfunk. Jäger, Stempler und der Korrektor zeigen weitere Gesichter. Die Galerie enthält auch die [Hörproben](TON.md) und den [Schwenk mit dem Hitzesatz](WIRKUNG.md).
+
+### Zuständigkeiten
+
+- [dienst-gesichter.js](dienst-gesichter.js) ordnet die drei Hofposten nach ihrem Namen zu. Die übrigen Posten bekommen aus dem festen Dienstplanschlüssel eines von vier Gesichtern. Der Korrektor hat ein eigenes fünftes Profil. Die Gliederung in Kopf, Lider, Pupillen und Kiefer bleibt gleich. Eine Blendung schliesst die Augen fast vollständig. Der Helm selbst gibt keinen Schutz. Das vorhandene Duellvisier behält seine Wirkung.
+- [dienst-modelle.js](dienst-modelle.js) zeichnet Kleidung, Taschen, Riemen und Waffen. In [actors.js](actors.js) fügt `regalia` die Winkel und abwerfbaren Platten an. `bakeUniform` hält die Details der Uniform am Ende des jeweiligen Geometriepuffers. Die Fernstufe zeichnet nur den vorderen Teil des Puffers.
+- [main.js](main.js) übergibt der Figur Kamera und tatsächliche Höhe des Zeichenpuffers. `detailFor` projiziert 40 cm Kopfhöhe und berücksichtigt so Auflösung und optischen Zoom. Beim Näherkommen wechseln die Stufen oberhalb von 16 bzw. 45 Pixeln, beim Entfernen unter 13 bzw. 37 Pixeln. Ohne Kamera gilt die Nahansicht. Auch in der Ferne bleibt ein modelliertes Gesicht erhalten.
+- `cast.select` ordnet die Modelle nach Rolle, Bewaffnung, Rang und Aufgabe zu. Ein Nachrücker mit gleicher Nummer hat ein neues Objekt. `assign` bindet dann Gesicht, Dienstwaffe, Visier, Verletzungsspuren und Gliedmassen neu. `heldModel` wechselt die Waffengeometrie bei einer geborgenen Waffe. `spiegelbild` übernimmt die sichtbaren Geometrien und ihre Weltmatrizen. [strip.js](strip.js) merkt sich für die Rückblende auch die Identität und Waffe. Nach der Nahaufnahme stellt es die Geometrien und Gelenke des Hauptbilds wieder her.
+- [dienst-haltung.js](dienst-haltung.js) versetzt Standbein, Atmung und Blick. `followTurn` lässt die Schulter der Blickrichtung folgen. `pose` führt die Hände mit `reach` an die Waffe. Bei gebeugtem Oberkörper weicht die Hüfte zurück. Die Richtung der Spielfigur, Patrouille und Schussbahn liefert weiterhin die Simulation.
+- [trefferklang.js](trefferklang.js) hält den ersten Zeitpunkt einer Trefferreaktion am Gegnerobjekt. Körner derselben Schussnummer starten sie einmal. Bei Hitze ist der Impuls kleiner und läuft 380 ms weiter, ohne bei jedem Kontakt neu anzusetzen. Blickverzögerung und Impuls sind reine Laufzeitdaten. Beim Laden steht der letzte gespeicherte Trefferzeitpunkt zur Verfügung.
+
+### Abnahme im Spiel
+
+Die Nahansichten in [tests/soldaten.py](tests/soldaten.py) verwenden die Spielszene und eine Testkamera. Für den Blick über die Kiste stellt der Test die Nachtwache an die Deckung und setzt ihre Duckhöhe. Den Korrektor verfolgt er nach dem Einlegen der Platte durch das Tor. Die Aufnahme im Fernsatz verwendet die Spielkamera. Der Fotostreifen entsteht aus einem Treffer mit drei aufeinanderfolgenden Bildern.
+
+[tests/soldaten.mjs](tests/soldaten.mjs) prüft die Gesichter im Pool, die nächste Trainingswelle, Waffenwechsel, Rückkehr aus anderen Einsätzen, Kontrollpunkt, Blick, Standbein, Kolben und beide Handgelenke. Der Test schneidet das Modell im Stand, in Bewegung und mit 23 cm Duckhöhe von beiden Seiten auf Kiefer-, Augen- und Stirnhöhe. Für Wachen gilt oberhalb von 1,48 m die Kopfwertung, ab 1,50 m der engere Zylinder mit 24,5 cm Radius bis 1,92 m. Die Duckhöhe verschiebt alle drei Höhen gemeinsam. Am Korrektor prüft derselbe Test Hängeschalter, Seil, Scharniere und Stempel. An der Führung prüft er beide fallenden Platten und ein brechendes Duellvisier.
+
+```sh
+node tests/soldaten.mjs
+node tests/dienst.mjs
+node tests/werksschutz.mjs
+node tests/training.mjs
+node tests/taktik.mjs
+node tests/route.mjs leise
+node tests/route.mjs leise --friedlich
+python -B -X utf8 tests/soldaten.py --gpu --shots previews/soldaten
+python -B -X utf8 tests/spiegelregen.py
+python -B -X utf8 tests/duelle.py
+python -B -X utf8 tests/training.py --dauer
+```
+
+Für die beiden früheren Ansichten liest `tests/soldaten.py --vorher <Spielordner> --shots previews/soldaten` einen zweiten Ordner `fehldruck` aus `3e9acab`. Das Skript schreibt ausschliesslich in den gewählten Ausgabeordner.
+
 ## Verhalten im Spiel
 
 Eine Wache, die einen Kollegen am Boden findet, ruft Hilfe, geht zum Fundort und beugt sich zur Untersuchung hinunter. Eine zweite Wache kann die Gegenseite des Raums absuchen. Beim Verlust des Sichtkontakts kennen beide nur die letzte gemeldete Position. Auf dem Weg zu einem Geräusch können sie Wartungstüren am Riegel öffnen. Geschlossene Auftragstore behalten ihre Bedingungen.
@@ -147,7 +182,7 @@ Der Spiegelpass nutzt ein gemeinsames Ziel mit 384 × 240 Pixeln. Er läuft höc
 
 ### Bewegungs- und Sichtprotokoll
 
-`tests/postenwechsel.mjs` wiederholt A und B mit lebenden Wachen, prüft das Tor und verfolgt eine Streife beim Wechsel über 46 und 82 m. Sie legte an beiden Grenzen in 49 Schritten je 0,474 m zurück. `tests/wachrunde.mjs` prüft die Wegpunkte, die Rückkehr, die Zuordnung der früheren Besetzung und ungültige Speicherfelder. `tests/spiegelregen.py` fand in Chrome mit SwiftShader 15 zur Figur passende Teile vor dem Laborglas und nach ihrem Weggang kein fremdes Spiegelbild.
+`tests/postenwechsel.mjs` wiederholt A und B mit lebenden Wachen, prüft das Tor und verfolgt eine Streife beim Wechsel über 46 und 82 m. Sie legte an beiden Grenzen in 49 Schritten je 0,474 m zurück. `tests/wachrunde.mjs` prüft die Wegpunkte, die Rückkehr, die Zuordnung der früheren Besetzung und ungültige Speicherfelder. `tests/spiegelregen.py` fand nach dem Figurenumbau in Chrome mit SwiftShader 17 zur Figur passende Teile vor dem Laborglas und nach ihrem Weggang kein fremdes Spiegelbild.
 
 Aus `fehldruck` lassen sich die beiden Eingabefahrten pro Ort mit der Anwesenheitsprüfung ausführen. In PowerShell gelten die Variablen bis zum Entfernen für alle folgenden Aufrufe im selben Fenster.
 

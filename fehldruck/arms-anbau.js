@@ -209,11 +209,11 @@ export function ausstatten(a,g,w){
   const [x,y,d]=a.magHold;
   p.magazine.position.set(x,a.magHome[1]+y,a.magHome[2]+d);
  }else{
-  const ort={lmg:[-83,-112,-125],pump:[-13,-28,-452],
+  const ort={quad:[-121,49,148],gatling:[-174,-106,-157],lmg:[-83,-112,-125],pump:[-13,-28,-452],
    lever:[-13,-15,-482],nail:[-23,-112,-167]};
   p.magazine.position.set(...(ort[id]||[0,-52,-87]));
  }
- const ladung={sechser:[-68,-23,-175],bow:[-12,28,-245],double:[-16,21,-133],
+ const ladung={gatling:[-121,52,-156],sechser:[-68,-23,-175],bow:[-12,28,-245],double:[-16,21,-133],
   gl:[-28,6,-128],pump:[-24,-31,-161],lever:[-16,-11,-103],revolver:[-37,7,-94]};
  if(ladung[id])p.load.position.set(...ladung[id]);
  else p.load.position.copy(p.magazine.position);

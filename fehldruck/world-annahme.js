@@ -1,8 +1,9 @@
 import {lettering} from './world-personal.js'
+import {brandbild} from './welt-brand.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,gelb=0xe0ad45,holz=0x966642
 
-export function annahme(k,solids,scene){
+export function annahme(k,solids,scene,moving){
  const {box,cyl,flat,shade,wire}=k
  const {label,finish}=lettering(scene,512)
  const css=c=>'#'+c.toString(16).padStart(6,'0')
@@ -37,6 +38,7 @@ export function annahme(k,solids,scene){
  for(const x of [33.5,36.9,40.3])band(x,93,.1,9.53)
  for(const b of solids){
   const {x,y,z,w,h,d}=b,Y=y-h/2
+  const intakt=b.brand?k.begin():null
   if(b.kind==='ladegut'){
    box(x,Y+.095,z,w,.19,d,holz,17)
    box(x,y+.095,z,w,h-.19,d,paper,14)
@@ -62,13 +64,14 @@ export function annahme(k,solids,scene){
    box(x,1.72,z+1.08,w,2.28,5.46,light,6)
    for(const a of [-1,1]){
     box(x+a*1.321,1.02,z+1.08,.04,.29,5.44,ox)
-    sign('MORGENROT   /   ROLLEN',x+a*1.336,1.95,z+1.09,4.57,.68,a*R,white,ox)
+    k.sign('MORGENROT   /   ROLLEN',x+a*1.336,1.95,z+1.09,4.57,.68,a*R,white,ox)
     for(const zz of [-2.65,2.55])cyl(x+a*1.18,.49,z+zz,.98,.25,.98,black,0,0,0,R)
     box(x+a*.86,.9,z-3.807,.44,.22,.04,paper,12)
    }
    box(x,1.8,z+3.82,.076,2.11,.05,slate)
    shade(x,0,z,3.69,8.13)
   }
+  if(intakt){k.end();brandbild(k,b,intakt,moving)}
  }
  // Obergeschoss mit Lichtband und trockener Schleuse. Montage und
  // private Korrekturabzüge bleiben jenseits des Verglasungsstreifens.

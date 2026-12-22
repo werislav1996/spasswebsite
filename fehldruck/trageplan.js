@@ -10,9 +10,9 @@ export const seite=Object.keys(GUNS).filter(id=>id!=='dual'&&fitsSlot(id,0))
 export const klassen=[
  ['Kurzwaffen',['pistol','compact','revolver','dual','eagle','taser']],
  ['Maschinenpistolen',['mp','mp5','uzi']],
- ['Gewehre',['carbine','sg550','akm','lever','lmg']],
+ ['Gewehre',['carbine','sg550','akm','lever','lmg','gatling']],
  ['Präzision',['rifle','fern','m82','bow']],
- ['Flinten und Werfer',['pump','double','gl','rocket','flare','sechser','rotation']],
+ ['Flinten und Werfer',['pump','double','gl','rocket','flare','sechser','rotation','quad']],
  ['Werkzeuge',['nail','rivet','flamer','bar','shield']]
 ]
 // Tastenfolge der früheren Ausgaben. Die Reihenfolge der Klassen und
@@ -20,7 +20,7 @@ export const klassen=[
 export const uebungstasten=['pistol','mp','bow','revolver','rifle','pump','carbine','dual',
  'double','lmg','lever','compact','fern','nail','bar','flare','rivet','shield','flamer',null,
  'mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation']
-export const uebung=uebungstasten.filter(Boolean)
+export const uebung=[...uebungstasten.filter(Boolean),'quad','gatling']
 export function vorschlag(guns,a='',b='',side='pistol'){
  const kandidaten=[...guns,'mp','pump','carbine','lever']
  const frei=(id,belegt)=>haupt.includes(id)&&id!==side&&id!==belegt

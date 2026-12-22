@@ -138,6 +138,7 @@ function play(quiet,explore=false,field=false){
     return q
   }
   function drive(dest,stealth=quiet&&s.stage<5){
+    let walkTo=dest
     const p=s.p,g=current(s.w)
     const target=enemy()
     const i={crouch:p.crouch!==stealth}
@@ -169,25 +170,29 @@ function play(quiet,explore=false,field=false){
       i.dx=clamp(r.dx,-.074,.074);i.dy=clamp(r.dy,-.064,.064)
     }
     if(field&&b.shield&&b.wind&&s.t-b.raise>.14){
-      const a=face(p,{x:b.aim.x-1.76,z:b.aim.z+.2})-p.yaw-(i.dx||0)
+      walkTo={x:b.aim.x-1.76,z:b.aim.z+.2}
+      const a=face(p,walkTo)-p.yaw-(i.dx||0)
       i.z=Math.cos(a);i.x=Math.sin(a);i.aim=i.sprint=false
     }
-    // Bei unruhigem Visier braucht ein dritter Körpertreffer länger.
-    // Am Falzwerk seitlich aus dem angezeigten Stempelfeld laufen.
-    // Blieb der Anmarsch ohne Treffer, den angekündigten Schlag für die Schadensprobe ausspielen.
-    if(field&&unsteady&&combat.damage>0&&!dest&&!b.shield&&b.wind&&s.t-b.raise>.14){
+    // Auf Schwer nimmt auch das präzise Profil den ersten Stempel an.
+    // Danach den angekündigten Folgeschlag mit demselben Seitenschritt
+    // wie beim unruhigen Visier umgehen. Die Schadensprobe bleibt Pflicht.
+    const evade=unsteady||difficulty==='hard'&&combat.stamps>0
+    if(field&&evade&&combat.damage>0&&!dest&&!b.shield&&b.wind&&s.t-b.raise>.14){
       const a=face(p,{x:b.aim.x+.32,z:b.aim.z+(b.aim.z>45.7?-2.38:2.38)})-p.yaw-(i.dx||0)
       i.z=Math.cos(a);i.x=Math.sin(a);i.aim=i.fire=i.pressed=false;i.sprint=true
     }
     advance(i)
+    return walkTo
   }
   function go(x,z){
     const target={x,z}
-    let limit=120*38,stuck=0,last=Infinity
+    let limit=120*38,stuck=0
     while(dist(s.p,target)>.104){
-      drive(target)
-      const d=dist(s.p,target)
-      stuck=d>=last-.0001?stuck+1:0;last=d
+      // Während der angekündigten Schusslinie läuft die Testperson
+      // bewusst vom Wegpunkt weg. Auch dabei muss sie vorankommen.
+      const before={x:s.p.x,z:s.p.z},walkTo=drive(target)
+      stuck=dist(s.p,walkTo)>=dist(before,walkTo)-.0001?stuck+1:0
       if(--limit<=0||stuck>=80)fail('Weg versperrt nach '+x+'/'+z)
     }
     trace(note(),'Wegpunkt',x,z)
