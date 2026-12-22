@@ -3,6 +3,9 @@ import {talPlan} from './swiss-adlerauge-talplan.js'
 import {oberalpPlan} from './swiss-oberalp.js'
 import {schattenriedBau} from './swiss-schattenried-bau.js'
 import {schattenriedAblagen} from './swiss-schattenried-funde.js'
+import {uferplan as thunerUfer} from './swiss-thun-ufer.js'
+import {werkPlan} from './swiss-thun-werk.js'
+import {glasPlan} from './swiss-thun-glas.js'
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {uferplan} from './swiss-luzern.js'
 import {reduitAblagen} from './swiss-reduit-funde.js'
@@ -535,11 +538,7 @@ export function entwurf(m,b){
  case 11:{
   const r=K(2,0,0,6,[['Personaltor','a','W',4],['Kleiderausgabe','d','W',4],['Hallentor','f','E',14]],{h:9.5})
   A('Prüfhalle',r.e)
-  hof('Uferweg',-123,60,0,1,26,16);P('Uferseite',-43,60,0,1);P('Eingang',-43,7.5,6,1)
-  loge('Portierloge',-43,-14,6,1,'Eingang');P('Kohlenkai',-84,63,0,1)
-  gang('Uferweg|Kohlenkai|Uferseite')
-  stiege('Uferseite|Eingang',5);gang('Eingang|Personaltor')
-  P('Spindreihe',-43,24,6,1);gang('Uferweg|Spindreihe|Kleiderausgabe')
+  thunerUfer(m,b)
   for(const [name,x,z,ph,breite,tiefe] of [
    ['Messstrecke',173,24,3,76,32],['Werkring',356,-51,3,55,51],['Bahnquerung',518,-43,3,45,54],['Gegentor',518,-128,3,29,48],
    ['Unterführung',692,25,4,52,34],['Innenhof',838,113,4,79,66],['Westtor',782,168,4,31,47],['Fahrzeuglift',782,219,4,41,52],
@@ -569,8 +568,10 @@ export function entwurf(m,b){
   m.konvoi.gegenpanzer=[N.Westtor,N.Weststellung]
   haus('Pausenraum',1237,-30,6,6,21,16);haus('Kulissenbau',1268,0,6,6,33,25,6)
   haus('Requisite',1237,18,6,6,22,19);hof('Laderampe',1308,0,6,6);hof('Ausfalltor',1345,0,6,6)
-  gang('Glasdach|Requisite|Kulissenbau|Laderampe|Ausfalltor',7)
+  glasPlan(m,b)
+  gang('Inselende|Requisite|Kulissenbau|Laderampe|Ausfalltor',7)
   gang('Glasdach|Pausenraum|Kulissenbau',5)
+  werkPlan(m,b)
   Z('Uferweg','Ausfalltor','Uferweg|Uferseite|Eingang|Reifentreppe|Personalgang|Vorführpanzer|Requisite|Kulissenbau|Laderampe|Ausfalltor',
    'Uferweg|Spindreihe|Umkleide|Werkzeug|Montage|Vorführpanzer|Pausenraum|Kulissenbau|Laderampe|Ausfalltor')
   break

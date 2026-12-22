@@ -1,3 +1,4 @@
+import {thunerAblagen} from './swiss-thun-funde.js'
 // Die zusätzlichen Verbindungen sind von beiden Seiten begehbar. Der Spieler
 // kann statt der Hauptachse durch den Betrieb oder am Hof entlang ausweichen.
 export function nebenwege(m,{P,L}){
@@ -84,6 +85,7 @@ export function nebenwege(m,{P,L}){
   innen('Malersaal',1259,41,6,6,22,17,'kulisseS33 kulisseS72 werkbankE26 fassN51 fassN72','S',6)
   innen('Fundus',1293,41,6,6,25,19,'stangeN24 stangeN63 schrankE27 kisteE60 kulisseS45','E',5)
   rundgang('Requisite|Malersaal|Fundus|Laderampe',4.5)
+  thunerAblagen(m)
   break
  case 12:
   innen('Presselounge',95,-20,12,5,24,18,'sofaS26 sofaS68 tischE41 kameraW65 fernseherN51','W',5)

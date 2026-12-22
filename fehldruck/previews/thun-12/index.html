@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stahlgewitter · Thun im Vergleich</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1240px;padding:clamp(14px,4vw,44px);background:#151d21;color:#f2efe5;font:16px/1.5 system-ui,sans-serif}
+header,nav,.optionen{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(2rem,6vw,4rem);line-height:1.1;letter-spacing:-.05em}
+header{border-bottom:1px solid #607075;padding-bottom:1.4rem}
+small{color:#f1bc67;font-weight:bold;letter-spacing:.13em;text-transform:uppercase}
+p,figcaption{color:#cfdbd9;font-size:.95rem;margin:.6rem 0}
+button,select{font:inherit;background:#223137;color:inherit;border:1px solid #738788;padding:.55em .9em;border-radius:.2em;cursor:pointer}
+button:hover,button:focus,select:focus{background:#394a4e}
+select{flex:1;min-width:0;text-overflow:ellipsis}
+a{color:#f8c477;text-underline-offset:.24em}
+nav{margin:1.5rem 0 .8rem}
+.vergleich{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0a1115;--schnitt:34%}
+img,video{display:block;width:100%;height:auto}
+.vergleich img{position:absolute;inset:0}
+#alt{clip-path:inset(0 calc(100% - var(--schnitt)) 0 0)}
+.vergleich::after{content:"";position:absolute;top:0;bottom:0;left:var(--schnitt);width:2px;background:#ffcc7d;pointer-events:none}
+.optionen{margin:.5rem 0}
+input{flex:1;min-width:64px;accent-color:#f8c477;height:2rem;cursor:ew-resize}
+h2{margin-top:2rem;padding-top:1.1rem;border-top:1px solid #607075}
+.film{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1rem}
+@media(max-width:740px){.film{grid-template-columns:1fr}nav{gap:.4rem}button,select{padding:.45rem}.optionen{gap:.4rem}p{font-size:.9rem}}
+</style>
+<header><div><small>FEHLDRUCK &nbsp; / &nbsp; SWISSMAN &nbsp; 12</small><h1>Stahlgewitter</h1></div>
+<div>Thun · Industriequartier am See<br>Tag III &nbsp; 04.55 Uhr</div></header>
+<main>
+<nav aria-label="Aufnahme wählen">
+<button id="zurueck" aria-label="Vorige Aufnahme">←</button>
+<select id="wahl" aria-label="Perspektive">
+<option value="01-ufer">01 &nbsp; Uferweg und Kohlenkai</option>
+<option value="02-loge">02 &nbsp; Rückblick vom oberen Vorplatz</option>
+<option value="03-personaltor">03 &nbsp; Personaltor</option>
+<option value="04-kleiderausgabe">04 &nbsp; Kleiderausgabe</option>
+<option value="05-montage">05 &nbsp; Vorführpanzer in der Montage</option>
+<option value="06-hallentor">06 &nbsp; Blick durch das Hallentor</option>
+<option value="07-messstrecke">07 &nbsp; Messfelder und Schotterbogen</option>
+<option value="08-werkring">08 &nbsp; Werkring oder Waschplatz</option>
+<option value="09-ostring-schild">09 &nbsp; Ostring oder Unterführung</option>
+<option value="10-bahn">10 &nbsp; Bahnquerung und Rohrbrücke</option>
+<option value="11-knick">11 &nbsp; Knick unter dem Bahndamm</option>
+<option value="12-waschplatz">12 &nbsp; Waschplatz</option>
+<option value="13-ostring">13 &nbsp; Containerweg am Ostring</option>
+<option value="14-lift">14 &nbsp; Fahrzeuglift am Westtor</option>
+<option value="15-werkallee">15 &nbsp; Glasdach von der Werkallee</option>
+<option value="16-liefergasse">16 &nbsp; Glasdach von der Liefergasse</option>
+<option value="17-rueckwand">17 &nbsp; Rückseite der Bühnenwand</option>
+<option value="18-ausfalltor">18 &nbsp; Ausfalltor nach Bern</option>
+<option value="19-buehne">19 &nbsp; Bühnenkante und Stufe</option>
+<option value="20-see">20 &nbsp; Arbeitsboot und See</option>
+<option value="21-treppe">21 &nbsp; Treppen und Seepodest</option>
+<option value="22-brueckenkurve">22 &nbsp; Graben an der Brückenkurve</option>
+<option value="23-glasdach">23 &nbsp; Anlieferung mit beiden Begleitfahrzeugen</option>
+<option value="24-werkzeug">24 &nbsp; Werkzeugausgabe</option>
+<option value="25-fundus">25 &nbsp; Fundus</option>
+<option value="26-schlussstrich">26 &nbsp; Schlussstrich im unteren Fach</option>
+<option value="27-mini-uzi">27 &nbsp; Mini-Uzi auf der Materialbank</option>
+<option value="28-portierloge">28 &nbsp; Vor der oberen Portierloge</option>
+<option value="29-rampe">29 &nbsp; Rampe beim Velounterstand</option>
+<option value="30-pausenraum">30 &nbsp; Pausenraum und Teeküche</option>
+<option value="31-sitz-tor">31 &nbsp; Fahrerstation · Hallentor</option>
+<option value="32-sitz-abzweig">32 &nbsp; Fahrerstation · Werkring</option>
+</select>
+<button id="weiter" aria-label="Nächste Aufnahme">→</button>
+</nav>
+<figure>
+<div id="vergleich" class="vergleich"><img id="neu" alt="Nachher"><img id="alt" alt="Vorher"></div>
+<div class="optionen"><a id="vorher">Vorher</a>
+<input id="anteil" type="range" min="0" max="100" value="34" aria-label="Bildanteil der ursprünglichen Karte in Prozent">
+<a id="nachher">Nachher</a></div>
+<figcaption>Mit dem Regler lassen sich dieselben Blickpunkte auf PR #23 und im Umbau vergleichen. Beide Links öffnen das jeweilige Vollbild. Die Aufnahmen 01 bis 30 zeigen die Spielwelt mit fester Vergleichskamera. 31 und 32 zeigen die reguläre Fahrerstation mit HUD aus denselben gespeicherten Fahrten.</figcaption>
+</figure>
+<h2>Im Spiel</h2>
+<p>Aufnahmen mit der Spielkamera und dem regulären HUD. Die Steuerung läuft mit 120 Simulationsschritten pro Sekunde. Je sechs Schritte ergeben ein Videobild. Die Videos haben keine Tonspur.</p>
+<div class="film">
+<figure><video controls playsinline preload="metadata" src="sequenzen/landung.webm" aria-label="Schräge Landung am Seepodest"></video><figcaption>Schräge Landung am Seepodest</figcaption></figure>
+<figure><video controls playsinline preload="metadata" src="sequenzen/knick.webm" aria-label="Zurücksetzen in der Unterführung"></video><figcaption>Zurücksetzen in der Unterführung</figcaption></figure>
+<figure><video controls playsinline preload="metadata" src="sequenzen/ausstieg.webm" aria-label="Ankunft und Ausstieg mit Geleit"></video><figcaption>Ankunft und Ausstieg mit Geleit</figcaption></figure>
+</div>
+<h2>Bedienung</h2>
+<div class="film">
+<figure><a href="bedienung/touch-messstrecke.jpg"><img loading="lazy" src="bedienung/touch-messstrecke.jpg" alt="Touch · Messstrecke"></a><figcaption>Touch · Messstrecke · emuliert</figcaption></figure>
+<figure><a href="bedienung/touch-ausstieg.jpg"><img loading="lazy" src="bedienung/touch-ausstieg.jpg" alt="Touch · Aussteigen"></a><figcaption>Touch · Aussteigen · emuliert</figcaption></figure>
+<figure><a href="bedienung/pad-glasdach.jpg"><img loading="lazy" src="bedienung/pad-glasdach.jpg" alt="Gamepad · Glasdach"></a><figcaption>Gamepad · Glasdach · emuliert</figcaption></figure>
+</div>
+<p><a href="../../SWISSMAN-THUN-ABNAHME.md">Zum Abnahmebericht</a></p>
+</main>
+<script>
+const el=id=>document.getElementById(id),wahl=el('wahl')
+function zeige(i){
+ wahl.selectedIndex=(i+wahl.length)%wahl.length
+ for(const [bild,zeit] of [['neu','nachher'],['alt','vorher']]){
+  const src=zeit+'/'+wahl.value+'.jpg'
+  el(bild).src=el(zeit).href=src
+  el(bild).alt=wahl.selectedOptions[0].text+' · '+zeit
+ }
+ location.hash=wahl.value
+}
+function link(){
+ const i=Array.from(wahl.options).findIndex(o=>o.value===location.hash.slice(1))
+ zeige(i<0?0:i)
+}
+el('zurueck').onclick=()=>zeige(wahl.selectedIndex-1)
+el('weiter').onclick=()=>zeige(wahl.selectedIndex+1)
+wahl.onchange=()=>zeige(wahl.selectedIndex)
+el('anteil').oninput=e=>el('vergleich').style.setProperty('--schnitt',e.target.value+'%')
+window.onhashchange=link
+link()
+</script>
+</html>

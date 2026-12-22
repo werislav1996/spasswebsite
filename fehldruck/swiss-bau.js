@@ -24,7 +24,7 @@ const atmosphaere={
  8:{Fahrzeughalle:['tube',null,6.4],Druckschleuse:['tube'],Maschinensaal:['rotary'],Regie:['office','W'],Schichtausgabe:['office','S'],Schlaftrakt:['office'],Kantine:['atrium','E']},
  9:{Gasthaus:['office','W'],Garderobe:['office','W'],Hotelbar:['office','S'],Bergstation:['atrium','S']},
  10:{Fernstation:['office','S'],Westhangar:['rotary','W',10.4],Werkbucht:['rotary','S',7.4],Ruheraum:['office','N']},
- 11:{Prüfstand:['rotary','N'],Montage:['rotary','S'],Kulissenbau:['rotary','S',4.5]},
+ 11:{Prüfstand:['rotary','N'],Personalgang:['office','S'],Montage:['rotary','S'],Kulissenbau:['rotary','S',4.5]},
  12:{Lauben:['atrium','S',6],Bühne:['atrium','S'],Setzerei:['rotary','S'],Bildtechnik:['office','N'],Publikumsfoyer:['atrium','E',6]}
 }
 export function dachraum(m,p){

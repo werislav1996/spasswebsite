@@ -1,5 +1,6 @@
 import {indexiere} from './swiss-karte.js'
 import {profil} from './swiss-profil.js'
+import {thunerFund} from './swiss-thun-funde.js'
 import {luzernerFund} from './swiss-luzern-funde.js'
 // Je Mission Depots auf gemeinsamen Wegen oder pro Abzweig. Danach je Zeile nach
 // Priorität die fünf optionalen Orte für Gesundheit, Schutz und Munition.
@@ -49,7 +50,7 @@ const orte=[
  [['Personalgang','Kulissenbau','Montage'],
   ['Umkleide','Pausenraum','Requisite','Portierloge','Reifentreppe'],
   ['Umkleide','Requisite','Glasdach','Fundus','Prüfstand'],
-  ['Werkzeug','Pausenraum','Glasdach','Malersaal','Reifentreppe']],
+  ['Werkzeug','Pausenraum','Glasdach','Malersaal','Reifentreppe'],thunerFund],
  [['Passage','Bühne','Hofeingang'],
   ['Café','Setzerei','Publikumsfoyer','Maske','Dachatelier'],
   ['Pförtnerraum','Innenhof','Kulissen','Schaltraum','Rang'],
@@ -59,8 +60,6 @@ const orte=[
 // Abstände von den Raumankern in Metern. Die Fahrzeuge in Werkhof,
 // Begleitgarage und Aussentor belegen die Mitte der jeweiligen Stellfläche.
 const abstand={
- // Am Glasdach beanspruchen beide Anfahrtsrichtungen die Mitte der Halle.
- Glasdach:[[6.3,1.4],[7.34,1.4]],
  Werkhof:[[-1.05,3.6],[0,3.6],[1.05,3.6]],Abschlepphof:[[5.2,1]],
  Aussentor:[[-3.1,-.96],[-3.1,0],[-3.1,.96]],Begleitgarage:[[3.5,0],[3.5,1]],Hofbus:[[-3.4,0]],
  WC:[[.74,.74]],Dachflur:[[.97,.4],[.74,-.74],[-.4,-.97]],Familienbad:[[1.05,0]],'4.Requisite':[[.97,.4]],

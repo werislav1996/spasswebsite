@@ -111,7 +111,7 @@ export function receipt(list,t,id,amount,name){
  return recent
 }
 export function take(s,key,index,pos,emit){
- if(s.op==='swiss01'&&key!=='loot'){
+ if((s.op==='swiss01'||s.op==='swiss11')&&key!=='loot'){
   const ort=karte(s.op).waffenorte[key]
   if(!ort||!s.items[key]||unbewaffnet(s)||s.mode!=='play'||s.w.install)return
   pos={...ort,y:ort.y+.106}
