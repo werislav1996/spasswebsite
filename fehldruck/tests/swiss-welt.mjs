@@ -110,5 +110,32 @@ for(let i=0;i<116;i++)verkehr(s,.05)
 const [amZiel,hoch]=bewegteBauten(s)
 assert.equal(s.sw.tram,1);assert.equal(amZiel.x-tram.x,10)
 assert.ok(hoch.d<.03)
-assert.deepEqual(bewegteBauten(szenen[1]),[])
+assert.deepEqual(bewegteBauten(szenen[2]),[])
+for(const i of [1,7]){
+ const s=szenen[i],start=bewegteBauten(s)[0]
+ assert.equal(start.kind,i===1?'spkw':'spruefung')
+ for(let j=0;j<90;j++)verkehr(s,.05)
+ assert.equal(bewegteBauten(s)[0].x,start.x)
+ s.sw.freigabe=s.t
+ // Isolierte Sperrprobe. Die Arbeit ist freigegeben, Martin steht im Bremsweg.
+ s.p={x:start.right+.9,y:start.low,z:start.z}
+ for(let j=0;j<125;j++)verkehr(s,.05)
+ assert(s.sw.rollweg<.5)
+ s.p={x:start.x-10,y:start.low,z:start.z}
+ for(let j=0;j<125;j++)verkehr(s,.05)
+ assert.equal(s.sw.rollweg,1)
+ assert.equal(bewegteBauten(s).filter(b=>b.kind!=='sleitung').length,1)
+ if(i===1){
+  assert.equal(bewegteBauten(s).at(-1).kind,'sleitung')
+  s.sw.fluchtweg=0
+  Object.assign(s.p,{x:206,y:0,z:266})
+  for(let j=0;j<720;j++)verkehr(s,1/120)
+  assert(s.sw.fluchtweg<.12)
+  s.p.x=210
+  for(let j=0;j<1350;j++)verkehr(s,1/120)
+  assert.equal(s.sw.fluchtweg,1)
+  assert(Math.abs(bewegteBauten(s).at(-1).z-353.7)<.01)
+ }
+ assert(Math.abs(bewegteBauten(s)[0].x-start.x-(i===1?8.2:6))<.001)
+}
 console.log('SWISSMAN · 12 Welten · '+zahl+' feste Requisiten · '+gebraucht.size+' Takes · Tram und Schranke geprüft.')

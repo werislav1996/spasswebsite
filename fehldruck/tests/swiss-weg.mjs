@@ -7,14 +7,17 @@ import {weg} from '../swiss-wege.js'
 import {vec,dist,len,face,angle,eyes,clear,stand,add,path,wall} from '../space.js'
 import {active} from '../combat.js'
 import {current} from '../weapons.js'
-import {steuern} from './swiss-fahrer.mjs'
+import {steuern,bordEingabe} from './swiss-fahrer.mjs'
 import {fahrtZiel} from '../swiss-fahrt.js'
 const dt=1/120
 const ort=p=>[p.x,p.y,p.z].map(q=>+q.toFixed(2))
 const spur=(...a)=>{if(process.env.WEG)console.log(...a)}
-export function spielen(s,modus=0,observe=()=>{}){
+export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  const m=karte(s.op),sw=s.sw,N=m.nodes,leise=sw.n===4&&modus===1
- const p=s.p,reihe=m.guides[modus===1?1:0].slice()
+ const p=s.p,reihe=fahrt.leitweg?fahrt.leitweg.map(name=>{
+  assert(N[name],'Fehlender Zwischenhalt '+name)
+  return N[name]
+ }):m.guides[modus===1?1:0].slice()
  if(modus===3){
   // Ein zusätzlicher Rundgang pro Ort, einschliesslich Rückweg oder Durchgang.
   const via={
@@ -23,7 +26,7 @@ export function spielen(s,modus=0,observe=()=>{}){
    3:['Servicehalle','Ersatzteillager','Reifenmontage','Anlieferung'],
    4:['Garagenrampe','Gartenhaus','Rosenbeet','Rosengarten','Gartenhaus','Garagenrampe'],
    5:['Kornmarkt','Konditorei','Mehllager','Kopfsteinplatz','Mehllager','Konditorei','Kornmarkt'],
-   6:['Werkzeugraum','Segelmacherei','Packerei'],
+   6:['Werkzeugraum','Segelmacherei','Packerei','Verladeplatz','Tauwerk','Werkzeugraum'],
    7:['Strassengalerie','Streckenposten','Bergungsbucht'],
    8:['Schlaftrakt','Stationszimmer','Behandlung'],
    9:['Bergstation','Bergrettung','Trockenraum','Betriebsraum','Bergrettung','Bergstation'],
@@ -36,10 +39,25 @@ export function spielen(s,modus=0,observe=()=>{}){
   reihe.splice(i+1,0,...via.slice(1).map(k=>N[k]))
   if(m.n===4)reihe.splice(reihe.indexOf(N.Poolrand)+1,1,N.Badehaus,N.Liegewiese,N.Bootsanleger,N.Bootshaus,N.Seeweg)
  }
+ const zeiten={fahrt:0,kampf:0,bedienung:0,weg:0,blick:0,ruhe:0}
+ let sicht=null,bewegung=sw.meters,vorher=sw.active,anfang=sw.active
  let ticks=0,opfer,aktion=-100,griff=-100
  function tick(i){
   if(++ticks>120*1350)throw Error(s.op+' Zeitüberschreitung')
+  if(sw.seat)fahrt.vorTakt?.(s,i)
   step(s,i,dt,e=>observe(e,s))
+  if(sw.active>vorher){
+   const art=sw.seat?'fahrt':i.fire||i.pressed||i.reload?'kampf':i.use?'bedienung':
+     sw.meters-bewegung>.0001?'weg':i.dx||i.dy||i.aim?'blick':'ruhe'
+   zeiten[art]+=sw.active-vorher
+   if(sicht===null&&ticks%12===1){
+    const e=s.enemies.find(q=>active(s,q)&&!q.board&&len(p,q)<65&&Math.abs(angle(face(p,q)-p.yaw))<Math.PI/4&&
+     clear(s,eyes(p),{...q,y:q.y+1.39-(q.duck||0)},.04,true))
+    if(e)sicht={t:+sw.active.toFixed(2),posten:e.posten}
+   }
+   bewegung=sw.meters;vorher=sw.active
+   fahrt.nachTakt?.(s,i,ticks)
+  }
   if(s.mode==='dead')throw Error('Gefallen '+s.op+' '+ort(p)+' nach '+sw.active.toFixed(1)+' s, '+s.stats.kills+' Trefferfolgen')
  }
  function nach(v){
@@ -112,15 +130,23 @@ export function spielen(s,modus=0,observe=()=>{}){
   }
   if(sw.passed.car1&&z===N.Halten)continue
   if(len(p,z)>.55)gehe(z)
+  if([4,8].includes(m.n)&&!sw.evidence&&['Schnitt','Regie','Aufnahmeraum','Schnittplatz','Filmarchiv'].includes(z.name)){
+   // Der Spieler schwenkt zur sichtbaren Aufnahme. Die Auswertung erfolgt
+   // im normalen Einsatz mit Sichtkegel, Blickhöhe und Verdeckung.
+   for(const b of m.props.filter(b=>b.room===z.name&&['fern','mischpult','buehne','koffer'].includes(b.type))){
+    if(sw.evidence)break
+    tick(nach({...b,y:b.y+b.h*.25}))
+   }
+  }
   const ein=fahrtZiel(s,m)
   if(ein?.aktion==='ein'&&len(z,ein.pos)<.6){
    tick({use:true})
-   if(['car2','tank'].includes(ein.id))steuern(s,m,tick,modus===1)
+   if(['car2','tank'].includes(ein.id))steuern(s,m,tick,modus===1,fahrt)
    else{
     for(let t=0;sw.seat&&t<50000;t++){
      const q=fahrtZiel(s,m)
      tick({use:q?.aktion==='aus'&&sw.seat!=='ac'||sw.seat==='ac'&&sw.ride.flotte.find(v=>v.id==='ac').state==='halt',
-      aim:t%300<100,fire:t%120<18&&['heli','ac'].includes(sw.seat)})
+      ...bordEingabe(s,m,fahrt)})
     }
     assert(!sw.seat,'Sonderausstieg '+ein.id)
    }
@@ -137,11 +163,16 @@ export function spielen(s,modus=0,observe=()=>{}){
    }
   }
  }
+ if(m.n===2)assert(sw.fluchtweg>0,'Keine sichtbare Abfahrt in der Fahrzeughalle')
  if(leise){
   assert(!s.stats.shots&&!s.stats.kills&&!s.stats.detections&&!s.stats.alarms&&s.p.hp===100,'Villa entdeckt')
  }
  assert(sw.done,'Ziel nicht erreicht: '+s.op+' '+ort(p))
- return {id:m.id,modus,sekunden:+sw.active.toFixed(2),meter:+sw.meters.toFixed(1),hp:+s.p.hp.toFixed(1),abschuesse:s.stats.kills,alarm:s.stats.alarms,schuesse:s.stats.shots,phasen:sw.rows.map(r=>[+r.m.toFixed(1),+r.t.toFixed(2),+r.wait.toFixed(2),r.acts])}
+ const f=x=>x==null?null:+x.toFixed(2)
+ assert(Math.abs(Object.values(zeiten).reduce((a,b)=>a+b,0)-sw.active+anfang)<.01,'Zeitbilanz')
+ return {id:m.id,modus,sicht,zeiten:Object.fromEntries(Object.entries(zeiten).map(([k,v])=>[k,f(v)])),
+  ereignisse:sw.rows.map(r=>[f(r.from),f(r.first),r.end]),reserve:sw.reserve.map(q=>[q.id,q.status,f(q.ankunft)]),
+  sekunden:+sw.active.toFixed(2),meter:+sw.meters.toFixed(1),hp:+s.p.hp.toFixed(1),abschuesse:s.stats.kills,alarm:s.stats.alarms,schuesse:s.stats.shots,phasen:sw.rows.map(r=>[+r.m.toFixed(1),+r.t.toFixed(2),+r.wait.toFixed(2),r.acts])}
 }
 if(process.argv[1]?.endsWith('swiss-weg.mjs')){
  const ids=(process.argv[2]||'1').split(','),modi=(process.argv[3]||'0').split(',')

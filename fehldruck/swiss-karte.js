@@ -1,7 +1,9 @@
 // Sämtliche Koordinaten in Metern, Y nach oben. Sicht, Dienst und Spieler teilen
 // denselben Plan. Der Atlas beschreibt die Innenkerne, der Ortsplan die Anschlüsse.
+import {anschluesse,einbauten} from './swiss-bau.js'
 import {empore} from './swiss-ebenen.js'
 import {nebenwege} from './swiss-anbauten.js'
+import {stegfelder} from './swiss-zuerich.js'
 import {atlas} from './swiss-atlas.js'
 import {entwurf} from './swiss-plan.js'
 import {einrichten} from './swiss-requisiten.js'
@@ -136,7 +138,7 @@ function bauen(info){
    const axis=k?'x':'z',size=k?'w':'d'
    const lo=Math.max(a[axis]-a[size]/2,b[axis]-b[size]/2),hi=Math.min(a[axis]+a[size]/2,b[axis]+b[size]/2)
    if(hi-lo<.85)throw Error('Keine gemeinsame Wand '+pair)
-   cut(a,b,k?a.z<b.z?'S':'N':a.x<b.x?'E':'W',(lo+hi)/2,door?Math.min(hi-lo-.12,hi-lo>6?2.4:1.48):hi-lo-.10,door)
+   cut(a,b,k?a.z<b.z?'S':'N':a.x<b.x?'E':'W',(lo+hi)/2,door?Math.min(hi-lo-.12,m.n===1?1.12:hi-lo>6?2.4:1.48):hi-lo-.10,door)
   }
   for(const [id,key,side,w=2.5,q=.5,door=false] of ports){
    const a=r[key],horizontal=side==='N'||side==='S'
@@ -159,7 +161,7 @@ function bauen(info){
    const width=u-l
    if(width<.05)return
    const v=(l+u)/2,x=k?v:at,z=k?at:v,w=k?width:.15,d=k?.15:width
-   const pane=!r.sealed&&width>3.6&&(r.window===side||!r.code&&side==='N'||r.code&&/Wohnzimmer|Loggia|Wintergarten|Regie|Fernstation|Bibliothek|Bildtechnik|Glasgang|Galerie|Aufnahmeraum|Hotelbar|Empfang/.test(r.roomName)&&side==='S')
+   const pane=!r.sealed&&width>3.6&&(r.window===side||!r.code&&!r.window&&side==='N'||r.code&&/Wohnzimmer|Loggia|Wintergarten|Regie|Fernstation|Bibliothek|Bildtechnik|Glasgang|Galerie|Aufnahmeraum|Hotelbar|Empfang/.test(r.roomName)&&side==='S')
    if(pane){
     solid('swall',x,r.y+.45,z,w,.9,d)
     solid('sglass',x,r.y+1.69,z,w,1.58,d,'glass')
@@ -210,11 +212,11 @@ function bauen(info){
   for(const r of m.rooms)if(r.inside){
    if(!r.code&&!r.entry)for(const [i] of links[r.i]){
     const p=m.points[i],dx=p.x-r.x,dz=p.z-r.z
-    if(Math.abs(dx)<.001&&Math.abs(dz)<.001)continue
+    if(p.innenweg||Math.abs(dx)<.001&&Math.abs(dz)<.001)continue
     const k=Math.abs(dx)/r.w<Math.abs(dz)/r.d
     const s=k?dz>0?'S':'N':dx>0?'E':'W'
     const t=k?r.d/2/Math.abs(dz):r.w/2/Math.abs(dx)
-    rand(r,s,k?r.x+t*dx:r.z+t*dz,Math.min(k?r.w:r.d,Math.max(3.6,r.entry||0)))
+    rand(r,s,k?r.x+t*dx:r.z+t*dz,Math.min(k?r.w:r.d,Math.max(3.6,r.portal||r.entry||0)))
    }
    for(const side of 'NESW')wand(r,side)
    if(!r.noroof)solid('sroof',r.x,r.y+r.h+.055,r.z,r.w,.11,r.d)
@@ -233,6 +235,7 @@ function bauen(info){
  }
  entwurf(m,{P:platz,K:kern,W:way,L:kette,A:alias,R:route,Z:ziele,N,solid})
  nebenwege(m,{P:platz,L:kette})
+ anschluesse(m)
  schliessen()
  empore(m)
  // Eine Aussenrampe endet an der Schwelle. Hinter dem Tor bleibt die
@@ -254,6 +257,8 @@ function bauen(info){
   const [l,r,t,b]=m.decks[i]
   m.decks.splice(i,1,[l,x-dx,t,b,y],[x+dx,r,t,b,y],[x-dx,x+dx,t,z-dz,y],[x-dx,x+dx,z+dz,b,y])
  }
+ einbauten(m)
+ if(m.n===1)stegfelder(m)
  einrichten(m)
  ausbau(m)
  // Nur die beiden ausdrücklich freigegebenen Sturmöffnungen verlieren ihr Blatt.

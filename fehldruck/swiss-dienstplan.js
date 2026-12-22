@@ -66,7 +66,7 @@ ersatz[2]=[
 posten[3]=[
  [post('Parkrampe','Auslass überwachen','radio','Zubringer'),
   auto('Zubringer','Flughafenwagen verfolgen','watch patrol','verfolger','car',['Viadukt','Tunnelportal'],'car1',{tempo:21,bleiben:true})],
- [auto('Viadukt','Kolonne decken','watch escort','kolonne','car',['Tunnelportal','Galerie','Uferstrasse','Rasthof'],'car1',{tempo:22,bleiben:true}),
+ [auto('Viadukt','Kolonne decken','watch escort','kolonne','car',['Tunnelportal','Galerie','Uferstrasse','Rasthof','Nordtor','Ausfahrt Süd'],'car1',{tempo:22}),
   post('Tunnelportal','Sperrstreifen bewachen','foreman radio','Viadukt')],
  [post(0,'Wagen am Eingang kontrollieren','patrol radio','Parkfelder',null,'liste'),
   post(1,'Kaffeepause im Gastraum','watch pump','Busbucht',null,'tasse'),
@@ -136,8 +136,8 @@ posten[6]=[
   post('Flugstand','Startfeld überblicken','hunter','Startfeld'),
   post('Startfeld','Rollbahn abschreiten','escort patrol','Flugstand','Flughalle')],
  [auto('Bootsbucht','Den Seearm queren','watch escort','boot1','boat',['Seearm'],'heli',{bleiben:true}),
-  auto('Schilfufer','Den zweiten Wasserweg sichern','watch patrol','boot2','boat',['Seeausflug'],'heli',{bleiben:true,tempo:10})],
- [auto('Hafenbecken','Am Hafen ablegen','watch escort','boot3','boat',['Steilufer'],'heli',{bleiben:true}),
+  auto('Schilfufer','Den zweiten Wasserweg sichern','watch patrol','boot2','boat',['Seearm'],'heli',{bleiben:true,tempo:11.8})],
+ [auto('Hafenbecken','Am Hafen ablegen','watch escort','boot3','boat',['Kaimauer'],'heli',{tempo:11.2}),
   post('Kaimauer','Werftrampe bewachen','radio hunter','Landefeld'),
   auto('Aussentor','Am Seeufer patrouillieren','watch patrol','ufer','car',['Transporthof'],'heli',{bleiben:true})],
  [post('Aussentor','Werftzugang prüfen','escort radio','Landefeld',null,'bund'),
@@ -216,16 +216,16 @@ posten[9]=[
  [post(0,'Rechnungen ablegen','watch radio','Glasgang',null,'liste'),
   post(1,'Beim Frühstück','watch patrol pump','Frühstück','Frühstück','tasse'),
   post(2,'Gepäck auf die Terrasse tragen','escort watch','Terrasse','Terrasse')],
- [auto('Helideck','Produktion ausfliegen','watch escort','leitung','heli',['Waldkante','Talflug'],'heli',{bleiben:true}),
+ [auto('Helideck','Produktion ausfliegen','watch escort','leitung','heli',['Waldkante','Talflug'],'heli',{bleiben:true,tempo:17.2}),
   post('Dachgarten','Terrassenkante prüfen','radio hunter','Helideck')],
- [auto('Pistenrand','Auf der oberen Piste fahren','watch escort','raupe1','snow',['Schneefeld'],'heli',{bleiben:true}),
+ [auto('Pistenrand','Auf der oberen Piste fahren','watch escort','raupe1','snow',['Wendebucht'],'heli',{bleiben:true,tempo:10.5}),
   auto('Raupenhalle','Hangfahrt sichern','watch patrol','raupe2','snow',['Pistenrand'],'heli',{bleiben:true}),
   post('Landepiste','Landebucht beobachten','hunter radio','Waldkante')]
 ]
 ersatz[9]=[
  r('watch patrol radio','Skibus zum Gasthaus fahren','A',['Skibus','Buskehre','Gasthaus','Talstation'],'bus',1),
  r('watch escort','Bahnbetrieb prüfen','BC',['Betriebsraum','Bergperron','Bergstation']),
- r('watch escort','Über den Kamm fliegen','start',['Landepiste','Waldkante','Gebirgskamm','Talflug'],'heli',3,{bleiben:true})
+ r('watch escort','Über den Kamm fliegen','start',['Landepiste','Waldkante','Gebirgskamm','Talflug'],'heli',3,{bleiben:true,tempo:23.6})
 ]
 posten[10]=[
  [post('Wetterhütte','Wetterdaten aufzeichnen','watch radio','Zaunweg',null,'liste'),
@@ -237,7 +237,7 @@ posten[10]=[
  [post(0,'Auf dem Sofa ruhen','watch','Verbindungsgang'),
   post(1,'Wartungsbild prüfen','radio','Fernstation',null,'liste'),
   post(2,'Zwischen beiden Treppen gehen','patrol escort','Hoftreppe','Hoftreppe')],
- [auto('Hofbus','Rollfeld anfahren','watch patrol','hofbus','bus',[],'ac',{stand:true}),
+ [auto('Hofbus','Rollfeld anfahren','watch patrol','hofbus','bus',['Rollweg','Luftbild West'],'ac',{tempo:6.4}),
   post('Rollweg','Maschinen einweisen','radio escort','Tankhof',null,'funk'),
   post('Tankhof','Leichtes Fahrzeug prüfen','watch hunter','Rollweg',null,'bund')],
  [auto('Südhof','Begleitfahrzeug überführen','watch escort patrol','escort','van',['Ausweichspur'],'ac',{weiter:true}),

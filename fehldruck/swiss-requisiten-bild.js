@@ -1,3 +1,4 @@
+import {personenkraftwagen} from './swiss-fahrbild.js'
 import {modell} from './swiss-cockpit-modelle.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,holz=0x99603c,eiche=0xc79761,messing=0xd7ac62,blau=0x20516b,
@@ -8,7 +9,7 @@ export function teilbild(s,status=0){
  if(!sw.signal)return status
  if(sw.signal<1)return sw.signal<.58?1:2
  if(!sendezeit.has(sw))sendezeit.set(sw,t)
- return sw.n===12&&Math.floor((t-sendezeit.get(sw))/4.7)%2===0?1:2
+ return sw.n===12&&Math.floor((t-(sw.sendestart??sendezeit.get(sw)))/4.7)%2===0?1:2
 }
 export function sendung(k,status){
  return k.stamp('R17/'+status,16/9,(g,w,h)=>{
@@ -96,7 +97,8 @@ export function mobiliar(k,b,m,bewegt){
  }
  k.shade(x,lo,z,b.w+.56,b.d+.52)
  switch(t){
- case 'auto':case 'ausgabe':{
+ case 'auto':personenkraftwagen(k,x,lo,z,A,Math.abs(Math.round(x*7+z*17))%6);break
+ case 'ausgabe':{
   const van=t==='ausgabe',v={kind:van?'van':'car',id:van?'R17/rot':'parkiert',x,y:lo,z,yaw:-A,hp:1,maxHP:1}
   const fahr=modell(k,v)
   fahr.update(v,{sw:{}})

@@ -3,6 +3,7 @@ Playwright steuert das Menü. In den Kapiteln verwendet der lokale Testserver
 denselben Eingabespieler wie der Node-Test mit 120 Simulationsschritten/s.
 """
 from pathlib import Path
+from argparse import ArgumentParser
 from functools import partial
 from http.server import ThreadingHTTPServer
 from threading import Thread
@@ -13,14 +14,35 @@ TEST = """
 window.folge = async () => {
  const {spielen}=await import('./tests/swiss-weg.mjs')
  render(0)
- const cps=[]
+ const cps=[],bilder=new Map()
+ const merke=(key,q)=>{if(!bilder.has(key))bilder.set(key,structuredClone(q))}
+ let tuer=null
+ const nachTakt=(q,i,t)=>{
+  if(!window.belege||q.mode!=='play')return
+  const sw=q.sw
+  if(t%60===0&&sw.active-sw.rows[q.stage-1].from>1.2)merke('Abschnitt-'+q.stage,q)
+  if(q.alert&&i.fire&&t%5===0&&!sw.seat)merke('Kontakt',q)
+  if(sw.seat&&t%480===0)merke('Fahrt-'+sw.seat,q)
+  if(!tuer&&sw.doors.some(d=>d.open>.04&&d.open<.26&&d.ziel===1))tuer=q.t
+  if(tuer)for(const [j,d] of [0,.31,.75,1.25].entries())if(q.t>=tuer+d)merke('Tuer-'+j,q)
+  if(sw.abfahrt!=null)for(const d of [0,1,2,3])if(q.t>=sw.abfahrt+d)merke('Abfahrt-'+d,q)
+  if(sw.connected&&sw.signal>0&&sw.signal<1&&t%240===0)merke('Sender',q)
+  if(t%180===0)bilder.set('Ausgang',structuredClone(q))
+ }
  const daten=spielen(s,0,e=>{
   if(e.type==='swissSave'||e.type==='sitzwechsel')emit(e)
   if(e.type==='swissSave'){cps.push(s.stage);render(0)}
- })
+ },{nachTakt})
  if(s.mode!=='report')throw Error(s.op+' ohne Bericht')
- report()
- return {...daten,cps,speicher:readTest().resources}
+ // Erst nach dem unveränderten Durchlauf die protokollierten Takte im
+ // normalen Renderer ansehen. Der Abschlussstand bleibt davon getrennt.
+ window.anschauen=k=>{
+  const fertig=s
+  try{s=bilder.get(k);render(0);return [s.t,s.p.x,s.p.y,s.p.z,s.p.yaw,s.sw.seat]}
+  finally{s=fertig}
+ }
+ window.weiterlesen=()=>{bilder.clear();render(0);report()}
+ return {...daten,cps,bilder:[...bilder.keys()],speicher:readTest().resources}
 }
 """
 class Folge(Site):
@@ -44,12 +66,15 @@ assert.equal=(a,b)=>assert(a===b,a+' != '+b)
   self.send_header('Content-Length',str(len(data)))
   self.end_headers();self.wfile.write(data)
 
-def test(p,url):
+def test(p,url,shots=None):
  errors=[]
  p.on('pageerror',lambda e:errors.append(e.stack))
  p.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 else None)
  p.add_init_script(INIT)
  p.goto(url)
+ if shots:
+  shots.mkdir(parents=True,exist_ok=True)
+  p.evaluate('window.belege=true')
  p.click('#swissman')
  assert p.locator('.swListe button:enabled').count()==1
  before=p.evaluate("Object.keys(localStorage).filter(k=>!k.includes('.swissman.')).map(k=>[k,localStorage[k]])")
@@ -59,6 +84,11 @@ def test(p,url):
   result=p.evaluate('folge()')
   assert result['id']==f'swiss{n:02}',result
   assert not errors,errors
+  for key in result['bilder']:
+   pose=p.evaluate('(k)=>anschauen(k)',key)
+   p.screenshot(path=shots/f'{n:02}-{key}.jpg',quality=87)
+   print(n,key,pose,flush=True)
+  p.evaluate('weiterlesen()')
   print(n,result,flush=True)
   p.wait_for_selector('#alpenrot:visible')
   if n<12:
@@ -76,8 +106,11 @@ def test(p,url):
  assert not errors,errors
 
 if __name__=='__main__':
+ parser=ArgumentParser()
+ parser.add_argument('--shots',type=Path,help='Eingabetakte nach abgeschlossenem Kapitel mit HUD ansehen')
+ opt=parser.parse_args()
  with ThreadingHTTPServer(('127.0.0.1',0),partial(Folge,directory=GAME.parent)) as server,sync_playwright() as pw:
   Thread(target=server.serve_forever,daemon=True).start()
   b=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'])
-  try:test(b.new_page(viewport={'width':1366,'height':768}),f'http://127.0.0.1:{server.server_port}/fehldruck/')
+  try:test(b.new_page(viewport={'width':1366,'height':768}),f'http://127.0.0.1:{server.server_port}/fehldruck/',opt.shots)
   finally:b.close();server.shutdown()

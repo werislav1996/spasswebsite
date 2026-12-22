@@ -1006,7 +1006,12 @@ function sense(s,e,dt,emit){
  const dark=!boss&&!lit&&(f.power&&e.group===3||unlit&&p.speed<3.8||darkAt(s,p)||s.armory===5&&emergency(s,p)),alerted=e.state==='combat'||t<e.heardUntil
  const villa=s.op==='swiss04'&&!alerted
  const limit=(dark?10:e.kind==='sniper'?46:alerted?39:33)*(p.crouch&&!alerted?.60:1)*(villa?.49:1)
- const looking=Math.abs(angle(face(e,p)-e.yaw))<(alerted?1.75:1.14)
+ // Die Träger schauen ihren Gehweg entlang. Beim Lesen bleibt der Blick
+ // auf den Händen. Ein Reiz oder der Nahbereich hebt die Einschränkung auf.
+ const schicht=e.sw?.dienst
+ const arbeitet=schicht&&e.state==='patrol'&&!e.dispatch&&!e.klinke&&!lit&&
+  (schicht.pose==='tragen'||e.wartet!=null&&['lesen','schrauben','fenster'].includes(schicht.pose))
+ const looking=Math.abs(angle(face(e,p)-e.yaw))<(alerted?1.75:arbeitet?.68:1.14)
  const a=eyes(e),b=eyes(p)
  const sight=sightFactor(s,e)
  e.visible=!!f.shot&&sight>.08&&(d<(villa&&p.crouch?.64:1.7)||looking&&d<limit*sight)&&gasClear(s,a,b)&&smokeFree(s,a,b)&&clear(s,a,b,.03,!!s.sw)

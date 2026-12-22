@@ -89,14 +89,15 @@ function flughafen(k,m,c,bewegt){
  // Lesbare Abflugtafel. Das rote R17 entspricht dem Zeichen des Lieferwagens.
  const a=m.nodes.Abflughalle
  for(const i of [-1,1]){
-  B(a.x,a.y+5.339,a.z+i*10.4,12.79,4.11,.184,charcoal)
+  const X=a.x+i*10.7
+  B(X,a.y+5.339,a.z+i*10.4,12.79,4.11,.184,charcoal)
   for(const j of [-1,1]){
    let u=0
    for(const text of ['ABFLUG    /    DEPARTURES','23.20    GENÈVE       B 14','23.35    BASEL           C 05','R 17   /   FRACHT  NORD']){
-    S(text,a.x,a.y+6.78-u*.957,a.z+i*10.4+j*.116,12.31,.82,j>0?0:P,u===3?white:gelb,u===3?ox:black);u++
+    S(text,X,a.y+6.78-u*.957,a.z+i*10.4+j*.116,12.31,.82,j>0?0:P,u===3?white:gelb,u===3?ox:black);u++
    }
   }
-  for(const j of [-1,1])W(a.x+j*5,a.y+7.32,a.z+i*10.4,a.x+j*5,a.y+10,a.z+i*10.4,.054,black)
+  for(const j of [-1,1])W(X+j*5,a.y+7.32,a.z+i*10.4,X+j*5,a.y+10,a.z+i*10.4,.054,black)
  }
 }
 function autobahn(k,m,c,bewegt){

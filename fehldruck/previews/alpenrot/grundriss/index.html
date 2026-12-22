@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operation Alpenrot · Lagepläne</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeece6;color:#202e30;font:15px/1.45 system-ui,sans-serif}
+body{display:grid;grid-template-columns:310px 1fr;height:100dvh;overflow:hidden}
+aside{background:#fffefa;border-right:1px solid #d0d1c8;padding:24px;overflow:auto;z-index:1}
+mark{background:#cb302d;color:white;padding:2px 6px}header{font:700 12px/1.4 ui-monospace,monospace;letter-spacing:1px}
+h1{font-size:23px;margin:12px 0 0;letter-spacing:-.8px}p{margin:6px 0;font-size:13px;color:#576667}
+section{border-top:1px solid #dcdfd6;margin:18px 0 0;padding-top:14px}
+h2{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 9px}
+button,select{background:#fffefa;color:inherit;border:1px solid #bdc7bf;border-radius:6px;padding:8px;font:inherit;font-size:14px;cursor:pointer}
+select{width:100%;margin:4px 0}select#mission{font-size:16px;font-weight:650;margin-top:17px}
+button:hover,summary:hover{background:#e9f0eb}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #008b9a}
+label{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 0;cursor:pointer}
+label i{width:15px;border-top:3px solid var(--c)}input{accent-color:#184d45}
+summary{cursor:pointer;font-weight:600;font-size:13px;padding:5px 0}
+details{font-size:12px;overflow-wrap:anywhere}
+details div{border-left:2px solid #bdb5a7;padding-left:9px;margin:4px 0}
+main{position:relative;min-width:0;min-height:0;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+nav{position:absolute;top:16px;right:16px;display:flex;gap:5px}
+nav button{min-width:38px;height:38px;box-shadow:0 1px 3px #0002}
+output{position:absolute;bottom:18px;left:16px;max-width:calc(100% - 32px);padding:9px 13px;background:#152b2bee;color:#fffefa;font-size:12px;line-height:1.5;white-space:pre-line;pointer-events:none;border-radius:5px}
+#optionen{display:none}
+@media(max-width:860px){body{grid-template-columns:246px 1fr}aside{padding:15px}}
+@media(max-width:680px),(max-height:510px){
+body{grid-template-columns:1fr}aside{position:absolute;left:0;top:0;height:100dvh;width:min(320px,86vw);box-shadow:4px 0 12px #1d33331a;display:none;padding-bottom:70px}
+body.offen aside{display:block}#optionen{display:block;position:absolute;bottom:15px;left:15px;z-index:2}
+output{bottom:67px}nav{top:9px;right:9px}header,h1{display:none}}
+</style>
+<aside>
+<header><mark>FEHLDRUCK</mark> &nbsp; SWISSMAN</header>
+<h1>Operation Alpenrot</h1>
+<select id="mission" aria-label="Mission"></select>
+<p id="ort"></p>
+<section>
+<h2>Höhe und Ausschnitt</h2>
+<select id="ebene" aria-label="Höhe"></select>
+<select id="raum" aria-label="Raum auswählen"></select>
+<p id="statistik"></p>
+</section>
+<section><h2>Zeichenschlüssel</h2><div id="lagen"></div>
+<p>Grau zeigt den Boden, Schwarz die Wände und Hellblau die Verglasung. Auf einer einzelnen Höhe reichen die Schrägwege bis zum Anschluss der nächsten Ebene.</p>
+</section>
+<section><h2>Reserve im Versuch</h2><div id="rufe"></div></section>
+<section><h2>Lesart</h2>
+<p>Die beiden Spielerwege folgen den Wegpunkten der Karte. Die Rundgänge zeigen den ersten ungestörten Umlauf. Ein eigener Versuch zeichnet das Ausrücken nach Meldung auf. Abzweige im Gefecht bleiben möglich.</p>
+<p>Via Mausrad oder zwei Finger zoomen. Ziehen verschiebt die Karte. Tippen zeigt Details. Die Tasten + und − zoomen, die Pfeiltasten verschieben, 0 zeigt die gesamte Karte.</p>
+</section>
+</aside>
+<main><canvas id="plan" aria-label="Zoombare Grundrisse" tabindex="0"></canvas>
+<nav><button id="beginn">Start</button><button id="alles">Übersicht</button><button id="minus" aria-label="Verkleinern">−</button><button id="plus" aria-label="Vergrössern">+</button></nav>
+<output id="info"></output></main>
+<button id="optionen">Ebenen und Orte</button>
+<script src="lage.js"></script><script src="plan.js"></script>
+</html>

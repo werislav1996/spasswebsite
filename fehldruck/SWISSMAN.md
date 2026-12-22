@@ -4,7 +4,13 @@
 
 **Fortsetzen** lädt den jüngsten gültigen Kontrollpunkt. Am Ende einer Mission sichert das Spiel bereits den Einstieg der folgenden Mission. Über **Weiter** gelangst du direkt dorthin. Die Kapitelknöpfe und **Wiederholen** starten einen getrennten Versuch. Weder Freischaltung noch aktuelle Kampagne ändern sich dabei. Ein bewusst bestätigter Neustart in Zürich behält die geöffneten Kapitel. Nach Bern bleiben Kapitelwahl und lokale Messwerte verfügbar.
 
-[Zur Bildergalerie mit 63 Aufnahmen](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
+[Aktuelle Vergleichsbilder](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
+
+## Änderungen im Spiel
+
+Klingelschilder, Übergabe und zwei Treppen führen aus der Zürcher Wohnung. In Kloten gibt es zwei begehbare Galerien. Die Schranke reagiert auf den Kontrolleur. In der letzten Halle fährt der schwarze Wagen tatsächlich durch das Tor. Der Weg über den Hof und die Route über die Geräteausgabe erreichen dieselbe Fahrzeugübernahme.
+
+In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder der Rücken zum Monitor verhindert die Sicherung. Nur die Villa hat die beiden Sturmtüren. Die Anschlüsse in Luzern und Bern brauchen bei einem Eingriff am Kabel kein zweites F. Wer die Angreifer aufhält, setzt die Übertragung fort. Wer den Bereich vorab sichert, spart die restliche Zeit. Die gegnerischen Fahrzeuge können mit denselben Personen den nachfolgenden Kampf erreichen.
 
 ## Spielen
 
@@ -22,22 +28,22 @@ Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen
 
 | Mission | Status und Wege | Hauptweg | Alternative | Sprint | Plan | Mensch | Befund |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 01 Der erste Schuss | Durchgespielt · Wohnung, Garage und Drucksaal / Hoftreppe und Redaktion | 751,4 m · 3:40 | 718,9 m · 3:29 | 2:14 | 9:50 | – | Sehr kurze Wohnungsphase bei direkter Orientierung. |
-| 02 Ground Zero | Durchgespielt · Abflug und Sortierung / Ankunft und Werkzeugweg | 994,1 m · 4:53 | 896,9 m · 4:21 | 2:57 | 10:20 | – | Kurzer Weg vom letzten Tor zum Wagen. |
-| 03 Feindliche Übernahme | Durchgespielt · Tunnel und Werkhof / Ufer und Obstgarten | 5053,7 m · 4:49 | 5036,9 m · 4:50 | 4:00 | 9:50 | – | Verkehr mit manuellem Rückwärtsfahren bleibt zu erproben. |
-| 04 Stille Nacht | Durchgespielt · Garage und Studio / Heckenweg und Schnitt | 468,8 m · 2:19 | 445,5 m · 4:19 | 1:25 | 10:05 | – | Schleichweg ohne Schuss oder Sichtung. Offener Weg besonders schnell. |
-| 05 Die letzte Brücke | Durchgespielt · Markthalle und Zoll / Bäckergasse und Kai | 862,2 m · 4:13 | 807,4 m · 3:56 | 2:37 | 10:05 | – | Dauer hängt von realer Störung am Bildwagen ab. |
-| 06 Tiefschlag | Durchgespielt · Seeanflug und Hallensteg / Flugstand und Unterführung | 5044,4 m · 5:55 | 5053,1 m · 5:56 | 5:02 | 10:00 | – | Der Flug dominiert. Der Rundgang nutzt denselben Werftweg. |
-| 07 Teufelsbrücke | Durchgespielt · Galerie und Kanzel / Stollen und Kehre | 879,6 m · 4:17 | 882,8 m · 4:19 | 2:35 | 10:10 | – | Freie Wahl an der ersten Gabelung. Höhe bei Nebel von Hand prüfen. |
-| 08 Réduit | Durchgespielt · Kantine, Regie und Lift / Wartungsbrücke und Archiv | 740,7 m · 3:40 | 879,0 m · 4:19 | 2:15 | 10:25 | – | Lift und Nottreppe geprüft. Kein automatischer Türfokus. |
-| 09 Weisser Tod | Durchgespielt · Skiverleih, Gondel und Terrasse / Gasthaus und Hoteltreppe | 4676,0 m · 6:01 | 4660,3 m · 5:56 | 5:11 | 9:50 | – | Zwei Luftabschnitte. Sicht im Schneefeld am echten Gerät prüfen. |
-| 10 Schwarzer Himmel | Durchgespielt · Hangar und Fernstation / Zaunweg und Südhof | 695,2 m · 5:15 | 904,0 m · 6:15 | 3:53 | 10:11 | – | Flugkurve ohne Laufmeter. Abfangen ändert die Übernahme. |
-| 11 Stahlgewitter | Durchgespielt · Panzer durch Unterführung / Ostring und Liefergasse | 1638,8 m · 3:48 | 1703,9 m · 3:49 | 3:01 | 9:59 | – | Kapitelstart ohne Übernahme weicht vom Folgelauf ab. |
-| 12 Eidgenosse | Durchgespielt · Uferlift und Rang / Setzerei und Innenhof | 941,0 m · 4:40 | 915,0 m · 4:29 | 3:17 | 10:30 | – | Der Sprint hatte mehr Kontakt am Sender und einen längeren Weg. |
+| 01 Der erste Schuss | Durchgespielt · Wohnung, Garage und Drucksaal / Hoftreppe und Redaktion | 752,6 m · 3:41 | 756,0 m · 3:40 | 2:13 | 9:50 | – | Sehr kurze Wohnungsphase bei direkter Orientierung. |
+| 02 Ground Zero | Durchgespielt · Abflug und Sortierung / Ankunft und Werkzeugweg | 995,7 m · 4:54 | 899,4 m · 4:22 | 2:58 | 10:20 | – | Kurzer Weg vom letzten Tor zum Wagen. |
+| 03 Feindliche Übernahme | Durchgespielt · Tunnel und Werkhof / Ufer und Obstgarten | 5053,6 m · 4:50 | 5036,9 m · 4:50 | 4:00 | 9:50 | – | Tunnelhalt und Rückwärtsfahren geprüft. |
+| 04 Stille Nacht | Durchgespielt · Garage und Studio / Heckenweg und Schnitt | 467,5 m · 2:19 | 446,5 m · 4:19 | 1:25 | 10:05 | – | Schleichweg ohne Schuss oder Sichtung. Offener Weg besonders schnell. |
+| 05 Die letzte Brücke | Durchgespielt · Markthalle und Zoll / Bäckergasse und Kai | 833,1 m · 4:05 | 817,5 m · 4:00 | 2:40 | 10:05 | – | Dauer hängt von realer Störung am Bildwagen ab. |
+| 06 Tiefschlag | Durchgespielt · Seeanflug und Hallensteg / Flugstand und Unterführung | 5044,5 m · 5:54 | 5053,1 m · 5:56 | 5:02 | 10:00 | – | Der zusätzliche Rundgang führt über Verladeplatz und Tauwerk zurück. |
+| 07 Teufelsbrücke | Durchgespielt · Galerie und Kanzel / Stollen und Kehre | 878,8 m · 4:18 | 885,4 m · 4:20 | 2:36 | 10:10 | – | Freie Wahl an der ersten Gabelung. Höhe bei Nebel von Hand prüfen. |
+| 08 Réduit | Durchgespielt · Kantine, Regie und Lift / Wartungsbrücke und Archiv | 745,6 m · 3:42 | 911,9 m · 4:29 | 2:16 | 10:25 | – | Lift und Nottreppe geprüft. Kein automatischer Türfokus. |
+| 09 Weisser Tod | Durchgespielt · Skiverleih, Gondel und Terrasse / Gasthaus und Hoteltreppe | 4675,8 m · 6:02 | 4658,8 m · 5:57 | 5:10 | 9:50 | – | Zwei Luftabschnitte. Sicht im Schneefeld am echten Gerät prüfen. |
+| 10 Schwarzer Himmel | Durchgespielt · Hangar und Fernstation / Zaunweg und Südhof | 700,0 m · 5:16 | 913,7 m · 6:20 | 3:54 | 10:11 | – | Flugkurve ohne Laufmeter. Abfangen ändert die Übernahme. |
+| 11 Stahlgewitter | Durchgespielt · Panzer durch Unterführung / Ostring und Liefergasse | 1634,1 m · 3:46 | 1705,0 m · 3:51 | 3:00 | 9:59 | – | Kapitelstart ohne Übernahme weicht vom Folgelauf ab. |
+| 12 Eidgenosse | Durchgespielt · Uferlift und Rang / Setzerei und Innenhof | 942,2 m · 4:39 | 912,6 m · 4:30 | 3:09 | 10:30 | – | Der Sprint hatte mehr Kontakt am Sender und einen längeren Weg. |
 
-Die [48 Messreihen mit sechs Abschnitten](tests/SWISSMAN-Wege.csv) enthalten die Einzelstarts, einschliesslich eines zusätzlichen Rundgangs je Ort. Die Anzeige oben rundet auf ganze Sekunden. Der Schleichweg durch die Villa ergab 445,5 m in 258,92 s bei 100 HP, null Sichtungen, null Alarmen und null Schüssen.
+Die [48 Messreihen mit sechs Abschnitten](tests/SWISSMAN-Wege.csv) enthalten die Einzelstarts, einschliesslich eines zusätzlichen Rundgangs je Ort. Die Anzeige oben rundet auf ganze Sekunden. Der Schleichweg durch die Villa ergab 446,5 m in 259,47 s bei 100 HP, null Entdeckungen, null Alarmen und null Schüssen.
 
-**Der zusammenhängende Hauptlauf von Zürich bis Bern ergab rund 22 747 m in 53:30.** Darin erreichten beide Begleitwagen aus 10 die Ausweichspur. Kapitel 11 dauerte dadurch 229,25 s über 1 639,6 m. Die Tabelle zeigt den unabhängig gestarteten Lauf ohne diese fünf zusätzlichen Personen. Der Test mit einem abgefangenen Begleitwagen ergab eine weitere gültige Besetzung.
+**Der zusammenhängende Hauptlauf von Zürich bis Bern ergab 22 723,5 m in 53:29,43.** Beide Begleitwagen entkamen. Mit den fünf zusätzlichen Personen dauerte 11 im Folgelauf 229,67 s. Die Tabelle zeigt den getrennten Start. Alle vier Kombinationen der Wagen wurden mit geladenem Kapitelanfang geprüft.
 
 ### Eigene Messung und Grenzen
 
@@ -63,6 +69,9 @@ Die 373 regulären Posten und 96 Reservisten werden vor der ersten Eingabe angel
 ```powershell
 node fehldruck/tests/swiss-folge.mjs
 node fehldruck/tests/swiss-weg.mjs 1,2,3,4,5,6,7,8,9,10,11,12 0,1,2,3
+node fehldruck/tests/swiss-sicht.mjs --galerie
+node fehldruck/tests/swiss-altbau.mjs
+node fehldruck/tests/swiss-grundriss.mjs
 node fehldruck/tests/swiss-stand.mjs
 node fehldruck/tests/swiss-dienst.mjs
 node fehldruck/tests/swiss-dienst-wege.mjs
@@ -105,6 +114,6 @@ Ebenfalls geprüft wurden unter anderem `zweite-schicht`, `schicht-akte`, `train
 
 ### Gerät und Aussagekraft
 
-Geprüft unter Windows mit Node 24.15.0, Python 3.10 und Chrome 159.0.8154.108. Der GPU-Test meldete ANGLE, Direct3D 11 und AMD Radeon 740M. Die echten Einstiege liefen in 1366 × 768 und in einer Touch-Emulation mit 740 × 360. Die isolierten Sitzproben verwendeten zusätzlich 844 × 390. In kurzen Messfenstern von je 48 Bildzeitpunkten lagen die Mediane meist bei 16,7 ms, vereinzelt bei 33,2 ms. Beim wiederholten Wechsel 01 → 04 → 10 → 12 blieben in den letzten beiden Durchgängen die Listenerzahl bei 36, die Texturzahl bei 17 und die Geometriezähler am jeweils gleichen Ort stabil. Die Tests meldeten keine Seitenfehler oder fehlenden Ressourcen.
+Einstiege und Vergleichsläufe unter Windows mit Node 24.15.0, Python 3.10 und Chrome 159.0.8154.108. Chrome startete mit ANGLE und Direct3D 11. Die Gerätebezeichnung aus einer früheren Probe ist für diese Messung nicht separat bestätigt. Die echten Einstiege liefen in 1366 × 768 und in einer Touch-Emulation mit 740 × 360. Die isolierten Sitzproben verwendeten zusätzlich 844 × 390. In kurzen Messfenstern von je 48 Bildzeitpunkten lagen die Mediane bei 16,7 ms. Das höchste P95 im emulierten Querformat betrug 33,3 ms. Beim wiederholten Wechsel 01 → 04 → 10 → 12 blieben in den letzten beiden Durchgängen die Listenerzahl bei 36, die Texturzahl bei 17 und die Geometriezähler am jeweils gleichen Ort stabil. Die Tests meldeten keine Seitenfehler oder fehlenden Ressourcen.
 
 Es gibt keine Messung eines kompletten Gefechts auf einem echten Mobilgerät. Die kurzen Stichproben belegen keine durchgehende Bildrate oder vollständige Speicherfreiheit über zwei Stunden. Akustik über Lautsprecher, physische Gamepads, sämtliche Blickwinkel an dynamischen Hindernissen und menschliche Spielzeiten bleiben praktisch zu prüfen.

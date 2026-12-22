@@ -1,11 +1,16 @@
 // Laufende Quellen im Raum. Abstand und Abschirmung übernimmt der bestehende
 // Raumkanal. Keine Timer, keine eigenen AudioContexts, keine KI-Auslöser.
+import {dachraum} from './swiss-bau.js'
 import {karte,untergrund} from './swiss-karte.js'
+import {bewegteBauten} from './swiss-requisiten.js'
 import {fahrklang} from './swiss-fuhrpark.js'
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
 export function swissRoom(s){
  const p=s.p,r=untergrund(karte(s.op),p.x,p.z,p.y,true)
  if(s.sw.seat)return 'cabin'
+ const dach=dachraum(karte(s.op),p)
+ if(dach)return dach.klang||'stairs'
+ if(r?.klang)return r.klang
  if(!r?.inside)return /Kai|Ufer|See|Reuss|Steg|Hafen/.test(r?.name)?'dock':'street'
  if(/treppe|flur|stiege|Lauf/i.test(r.name))return 'stairs'
  if(/Tunnel|Röhre|Stollen|Schleuse/.test(r.name))return 'tube'
@@ -40,9 +45,16 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   einmal('fernseher','swissNachricht',7,.76,.18)
   einmal('Nachbarwohnung','swissTuer',7,.68,.29)
   quelle('Drucksaal','rotor',.46,23);quelle('Versand','belt',.25,15)
-  schlag('Drucksaal','roller',1.36,22,.315);schlag('Tramhalt','lineBell',18.6,36,.4,1.12)
+  schlag('Drucksaal','roller',1.36,22,.315)
+  const [tram]=bewegteBauten(s),fort=sw.tram||0,vor=history.get('Tramfahrt')??0
+  const faehrt=fort>vor&&fort<1
+  if(faehrt&&vor<=.018&&fort>.018&&dist(p,tram)<104)at('lineBell',tram,.56,76,1.11)
+  if(vor<.968&&fort>=.968&&dist(p,tram)<91)at('airValve',tram,.31,44,.91)
+  bed('railRun',tram,faehrt?.31*(1-fort):0,48,.69+.4*(1-fort),.091,'swiss/Tramfahrt')
+  history.set('Tramfahrt',fort)
  }
  if(n===2){
+  if(sw.freigabe!=null&&sw.rollweg<1)schlag('Parkdeck','reversePulse',1.15,24,.28,.91)
   einmal('Abflughalle','swissKloten',31,.72)
   quelle('Sortierband','belt',.35,16,1.26);schlag('Fahrspur','reversePulse',4.69,12,.22,1.14)
  }
@@ -68,6 +80,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  if(n===7){quelle('Treppenturm','waterJet',.32,23,.861);schlag('Felsgang','drip',2.85,13,.37)}
  if(n===8){
   quelle('Maschinensaal','rotor',.384,18,.834);quelle('Pumpenraum','pipeAir',.38,14,1.044)
+  if(sw.freigabe!=null&&sw.rollweg<1)schlag('Fahrzeughalle','reversePulse',1.31,26,.25,.76)
   einmal('Regie','swissSet',14,.64);schlag('Druckschleuse','airValve',7.31,12,.28)
  }
  if(n===9){quelle('Talstation','liftCable',.352,17,.78);quelle('Bergperron','liftDrive',.34,14,1.03)}

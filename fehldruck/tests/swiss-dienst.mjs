@@ -1,6 +1,7 @@
 // Gezielte Ausgangsfixtures für beobachtbare Dienstfälle. Kein Versetzen
 // während eines Marschs, kein Erzeugen von Personen oder Zielabschlüssen.
 import assert from 'node:assert/strict'
+import {schreiber} from './swiss-dienst-spur.mjs'
 import {newGame,step} from '../mission.js'
 import {lesen} from '../swiss-lauf.js'
 import {karte} from '../swiss-karte.js'
@@ -54,8 +55,10 @@ function aus(s,e){
  notice(s,m.nodes.Stockflur,18)
  melde(s,2);melde(s,3)
  const ids=s.enemies.map(e=>e.posten),vor=s.enemies.map(punkt)
+ const spur=schreiber(s,'reserve')
  let bewegt=false
  const prüfen=s=>{
+  spur?.takte(s)
   assert.equal(ids.length,s.enemies.length)
   for(const e of s.enemies.slice(33)){
    assert.equal(e.posten,ids[e.id])
@@ -85,6 +88,8 @@ function aus(s,e){
   assert.equal(r.status,'vor Ort',r.id)
   assert(r.ids.every(i=>s.enemies[i].angekommen>r.ruf))
  }
+ spur?.schreibe(s)
+ console.log('swiss01 · erste Ankunft nach',s.sw.reserve.map(r=>r.id+' '+(r.ankunft-6).toFixed(1)+' s').join(' / '))
  const log=s.sw.protokoll.filter(q=>q.id==='swiss01/R2')
  const prot=aktion=>log.filter(p=>p.aktion===aktion)
  assert(prot('Halt')[0].t<prot('Tür offen')[0].t)

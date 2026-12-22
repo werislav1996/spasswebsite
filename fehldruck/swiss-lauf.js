@@ -1,6 +1,7 @@
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
+import {vorUmbau} from './swiss-altbau.js'
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
 import {schadenGueltig} from './einrichtung.js'
@@ -30,14 +31,21 @@ export function lesen(raw){
   if(typeof raw!=='string'||raw.length>1350000)return null
   const s=JSON.parse(raw),q=s.sw
   if(!swissID(s.op)||!q||s.mode!=='play'||s.practice!==false||s.version!==2||s.armory!==5||s.waffenstand!==5||
-    q.v!==1||q.probe!==undefined&&typeof q.probe!=='boolean'||q.done!==false||!index(q.n)||atlas[q.n-1].id!==s.op||!index(q.phase,6)||!index(q.reached,6)||
+    q.bau!==undefined&&q.bau!==2||q.v!==1||q.probe!==undefined&&typeof q.probe!=='boolean'||q.done!==false||!index(q.n)||atlas[q.n-1].id!==s.op||!index(q.phase,6)||!index(q.reached,6)||
     s.stage!==q.phase||!index(s.checkpoint,5)||s.checkpoint>s.stage||!level.includes(s.difficulty)||
     !number(s.t,0,1e7)||!number(s.energy,0,200)||!Number.isInteger(s.energy)||!number(s.p.hp,.0001,100)||
     !number(s.p.armor,0,100)||!number(q.tram,0,1)||!number(q.signal,0,1)||!number(q.active,0,1e7)||!number(q.meters,0,1e8)||
     q.landung!==undefined&&!Object.hasOwn(q.passed,q.landung)||!number(q.repeat,0,1e7)||!number(q.breach,0,1.5)||q.breach>0&&q.n!==4||
     typeof q.evidence!=='boolean'||typeof q.connected!=='boolean'||!q.connected&&q.signal!==0||
     ![2,5,12].includes(q.n)&&q.connected||!Array.isArray(q.carry)||q.n!==11&&q.carry.length||!validGeleit(q.carry))return null
-  const m=karte(s.op)
+  if(q.bau===2&&(!number(q.rollweg,0,1)||q.rollweg>0&&(![2,8].includes(q.n)||!number(q.freigabe,0,s.t)||
+     q.rollweg>(s.t-q.freigabe+.02)/(q.n===2?5.7:4.6))))return null
+  if((q.abfahrt!==undefined||q.fluchtweg!==undefined)&&(q.n!==2||q.bau!==2||
+    !number(q.abfahrt,0,s.t)||!number(q.fluchtweg,0,1)||q.fluchtweg>(s.t-q.abfahrt+.02)/10.8))return null
+  if(q.sendestart!==undefined&&(q.signal!==1||!number(q.sendestart,0,s.t))||
+    q.abzug!==undefined&&(q.n!==12||!number(q.sendestart,0,s.t)||!number(q.abzug,q.sendestart,s.t)))return null
+  const m=karte(s.op),alt=q.bau===undefined
+  if(alt&&!vorUmbau(s,m))return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
   if(!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
@@ -45,6 +53,7 @@ export function lesen(raw){
       !['dienst','normal','sturm','leise'].includes(d.art))||
      !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
+  if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0
   resetTrigger(s.w)
   return s
@@ -60,7 +69,7 @@ export function lauf(storage){
    if(!raw)continue
    const s=lesen(raw)
    if(s){erreicht=Math.max(erreicht,s.sw.n);return s}
-   hinweis='Sicherung beschädigt. Der letzte gültige Stand bleibt verfügbar.'
+   hinweis='Kontrollpunkt passt nicht zur Karte. Letzten sicheren Abschnitt fortsetzen oder freigeschaltetes Kapitel neu beginnen.'
   }
   return null
  }
@@ -69,7 +78,15 @@ export function lauf(storage){
   const raw=JSON.stringify(s)
   if(!lesen(raw)){hinweis='Kontrollpunkt unvollständig. Der vorherige bleibt erhalten.';return false}
   const alt=get('aktuell')
-  if(alt&&alt!==raw&&lesen(alt))set('zuvor',alt)
+  if(alt&&alt!==raw){
+   let original=false
+   try{original=JSON.parse(alt)?.sw?.bau===undefined}catch{}
+   if(original&&!get('vorUmbau')&&!set('vorUmbau',alt)){
+    sitzung=raw;hinweis='Speicher voll. Der alte Stand bleibt erhalten. Fortsetzung in diesem Tab.'
+    return false
+   }
+   if(lesen(alt))set('zuvor',alt)
+  }
   sitzung=raw
   const ok=set('aktuell',raw)
   if(s.sw.n===1&&s.sw.phase===1&&ok&&get('ende')==='1')set('ende','0')

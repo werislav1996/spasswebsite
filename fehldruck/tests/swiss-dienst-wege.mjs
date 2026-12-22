@@ -2,6 +2,7 @@
 // Ereignisse gestellt. Die Figuren, Wege, Fahrzeuge, Türen und Zeit sind real.
 // tests/swiss-weg.mjs prüft separat die vollständige Spielersteuerung.
 import assert from 'node:assert/strict'
+import {schreiber} from './swiss-dienst-spur.mjs'
 import {newGame} from '../mission.js'
 import {ai,injure,notice} from '../combat.js'
 import {len,dist,add,vec,eyes} from '../space.js'
@@ -81,6 +82,7 @@ for(let n=1;n<=12;n++){
  assert(s.p.hp===100&&!s.stats.detections&&!s.stats.alarms,s.op+' · Orientierung')
  assert(s.sw.reserve.every(r=>r.status==='bereit'))
  if(n===1)continue // ausführliche 120-Hz-Probe in swiss-dienst.mjs
+ const spur=schreiber(s,'reserve')
  const leute=s.enemies.map(e=>e.posten),ab=s.t,weg=s.enemies.map(punkt)
  for(let nr=1;nr<=3;nr++)ruf(s,nr)
  if(n===3){
@@ -92,8 +94,9 @@ for(let n=1;n<=12;n++){
   const e=s.enemies.find(e=>e.sw.rang)
   Object.assign(e,{state:'combat',hit:s.t,lastSeen:s.t,spotted:true})
  }
- const zeit=[0,0,70,110,92,75,110,60,89,165,105,90,110][n]
+ const zeit=[0,0,70,110,92,75,110,60,171,165,105,90,110][n]
  lauf(s,zeit,i=>{
+  spur?.takte(s)
   if(i===240||i===390)s.p.yaw+=Math.PI
   if(n===10&&i%70===0){
    const ac=s.sw.ride.flotte.find(v=>v.id==='ac')
@@ -136,7 +139,10 @@ for(let n=1;n<=12;n++){
   assert(!v.strecke&&len(v,m.nodes.Busgarage)<.01)
   for(const e of sitzer(s,3))assert(len(e,m.nodes.Standplatz)<3.75)
  }
- if(n===3)assert.equal(wagen(s,1).fahrt,1)
+ if(n===3){
+  const v=wagen(s,1)
+  assert(v.fahrt===v.kurs.length&&v.strecke>75,'Vollständiger Einfädelweg')
+ }
  if(n===6){
   const boot=wagen(s,1)
   assert(boot.bootstor===1&&boot.strecke>1100)
@@ -148,6 +154,13 @@ for(let n=1;n<=12;n++){
  if(n===8){
   const d=m.doors.find(q=>q.to==='Schichtzimmer'||q.from==='Schichtzimmer')
   assert(d&&s.sw.doors[d.id].open>.9)
+  const ziele=sitzer(s,3)
+  assert(len(ziele[0],m.nodes.Regie)<3)
+  for(const e of ziele.slice(1)){
+   assert(e.y>11.9&&len(e,m.nodes['Lift oben'])<8)
+   const folge=s.sw.protokoll.filter(q=>q.figur===e.id&&q.aktion.startsWith('Erreicht')).map(q=>q.aktion.slice(11))
+   assert.deepEqual(folge,['Nottreppe','Schnittplatz','Filmarchiv','Bergportal','Lift oben'])
+  }
  }
  if(n===9)assert(wagen(s,3).strecke>2000)
  if(n===10)assert.equal(uebergabe(s).length,2)
@@ -159,6 +172,7 @@ for(let n=1;n<=12;n++){
   const chef=s.enemies.find(e=>e.sw.rang)
   assert(chef.rueckzug&&!chef.sw.reserve&&len(chef,m.nodes.Rang)<2)
  }
+ spur?.schreibe(s)
  const zeiten=s.sw.reserve.map(r=>r.id+' '+(r.ankunft-ab).toFixed(1)+' s')
  for(let k=1;k<=3;k++)if(k!==1||n!==3)ruf(s,k)
  lauf(s,.2)
@@ -192,12 +206,16 @@ for(const n of [5,12])if(dabei(n)){
  assert.deepEqual([neu.energy,neu.stats.kills],punkte)
  assert(neu.enemies.every(e=>!e.hp))
  const spät=start(n),v=wagen(spät,3)
- const block=ausstieg(v.kurs.length?{...v,...v.kurs.at(-1),yaw:0}:v,0)
+ const block=v.kurs.at(-1)||v
  // Für die Blockade wird die örtliche Wache vorher ausgeschaltet.
  for(const e of spät.enemies)if(!e.sw.reserve&&len(block,e)<69)aus(spät,e)
- Object.assign(spät.p,punkt(block))
  bediene(spät,'sendung',stumm)
- lauf(spät,n===5?16:4)
+ // Erst am stehenden Wagen die Trittfläche besetzen. Auf der Anfahrt
+ // reagiert der Fahrer bereits mit einem Nothalt auf ein Hindernis.
+ for(let i=0;i<21*30&&v.zustand!=='öffnen';i++)lauf(spät,1/30)
+ assert(v.zustand==='öffnen'&&v.door<1&&!v.ausstieg)
+ Object.assign(spät.p,punkt(ausstieg(v,0)))
+ lauf(spät,4)
  assert(v.blockiert&&sitzer(spät,3).every(e=>e.board===v.id),spät.op+' · blockierte Wagentür')
  const offen=laden(spät)
  // Die zweite Probe beginnt nach Freigabe der Trittfläche. Ein Wechsel der

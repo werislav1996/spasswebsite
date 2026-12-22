@@ -174,7 +174,7 @@ function galerien(k,m){
    }
   }
   Bogen(0,9.98,6.22,w+1.48,1.87,.63,0x70695f,17,0)
-  S('SCHÖLLENEN   /   07',...pos(0,9.61,6.16),7.41,.952,angle+P,paper,ox)
+  S('SCHÖLLENEN  ·  WERK  B',...pos(-3.17,9.61,6.16),3.24,.42,angle+P,paper,slate)
   for(const side of [-1,1])C(...pos(side*(V-.746),9.53,6.23),.361,.246,.361,honig,12,R,angle)
   for(let u=9;u<=53;u+=5.5){
    const [x,y,z]=pos(-11.91,u,0)

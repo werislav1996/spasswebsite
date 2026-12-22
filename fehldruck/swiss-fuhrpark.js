@@ -1,6 +1,7 @@
 // Die Kollision, das Modell und sämtliche Sitzplätze benutzen denselben lokalen
 // Wagenrahmen. +x zeigt zur Beifahrerseite, -z nach vorn, y=0 an die Fahrbahn.
 // Hier kein Zugriff auf THREE/DOM, damit Simulation und Prüfstand identisch sind.
+import {karte} from './swiss-karte.js'
 const modelle={
  van:[2.18,2.55,5.7],bus:[2.55,3.24,8.8],car:[2.02,2.05,4.7],heli:[2.65,3.4,6.2],
  boat:[2.8,2.7,7],ferry:[5.8,3.65,12],tank:[3.55,2.95,7.4],apc:[3.1,2.85,6.4],
@@ -31,6 +32,7 @@ export function sitz(v,index){
 }
 export function ausstieg(v,index){
  const {w,d}=fahrzeugMasse(v.kind)
+ if(v.id==='swiss06/boot3')return achse(v,-w/2-.77,index===0?-1.54:.42)
  if(v.kind==='ferry')return achse(v,index%2?.55:-.55,-d/2-2.48)
  const z=platz(v.kind,index).z
  return achse(v,(index===0?-1:1)*(w/2+.59),z)
@@ -85,7 +87,13 @@ function hülle(v,wand){
   return lo
  }
  return {x,y:(oben+y)/2,z,w:rw*2,d:rd*2,h:oben-y,left:x-rw,right:x+rw,low:y,high:oben,
-  back:z-rd,front:z+rd,fahrzeug:v.id,kind:wand?'bootshaus':'fahrzeug',mat:wand?.mat||'metal',test,strahl}
+  back:z-rd,front:z+rd,fahrzeug:v.id,kind:wand?(wand.kind||'bootshaus'):'fahrzeug',mat:wand?.mat||'metal',test,strahl}
+}
+// Nur ankommende Bordgeschosse prüfen das eigene Fahrzeug. Die
+// Kamera, der Fahrer und die eigenen Läufe sehen weiterhin durch ihre Kabine.
+export function aufFahrzeug(v,p,richtung,max){
+ const m=fahrzeugMasse(v.kind)
+ return hülle(v,{w:m.w-.12,h:m.h-.38,d:m.d-.25}).strahl(p,richtung,max)
 }
 // Der Flughafenwagen im Kapitel 02 geht an der Nordausfahrt in 03 über.
 // Die lackierte Karosserie hält die Fahrertür frei neben dem Übergabepunkt.
@@ -103,9 +111,20 @@ function schacht(boxen,v){
   boxen.push({x,y,z,w,h,d,kind:'schacht',mat:'metal',left:x-w/2,right:x+w/2,low:y-h/2,
    high:y+h/2,back:z-d/2,front:z+d/2})
  }
+ // Die fest verschalte Schachtstrecke, Kabinenboden und -dach schirmen
+ // den Fahrgast auch zwischen den Halten und auf schrägen Sichtlinien ab.
+ const unten=Math.min(...v.halte),oben=Math.max(...v.halte),höhe=oben-unten-3.33
+ kasten(x,v.y+.019,z,3.4,.103,3.6)
+ kasten(x,v.y+2.66,z,3.4,.18,3.6)
+ kasten(x,oben+3.843,z,3.88,.214,4.137)
+ for(const a of [-1,1]){
+  kasten(x+a*2.081,oben-höhe*.5-.27,z,.086,höhe,3.812)
+  kasten(x,oben-höhe*.5-.27,z+a*2.112,3.987,höhe,.116)
+ }
  for(const y of v.halte){
   const offen=schachtOffen(v,y)
   for(const a of [-1,1]){
+   kasten(x+a*1.82,y+2.779,z,.296,.526,3.86)
    kasten(x,y+1.273,z+a*1.898,3.63,2.55,.079)
    kasten(x+a*1.802,y+1.223+offen*2.54,z,.075,2.45,3.698)
   }
@@ -130,13 +149,38 @@ function liegehalle(boxen,v){
  const auf=v.bootstor||0
  if(auf<1)wand(0,auf*3.94,-5,6.68,(1-auf)*3.94,.15,'metal')
 }
+// Dieselbe Achse und Endkürzung wie das sichtbare Tunnelprofil in
+// swiss-welt. Die kurzen geneigten Segmente halten auch in der Kurve
+// Geschosse und Wärmebild zurück. Die Fahrbahn darunter bleibt begehbar.
+const profile=new WeakMap()
+export function tunnelprofil(m){
+ if(profile.has(m))return profile.get(m)
+ const liste=[]
+ for(const {a,b,w,kind} of m.ways){
+  if(kind!=='tunnel')continue
+  const x=b.x-a.x,z=b.z-a.z,L=Math.hypot(x,z),dy=b.y-a.y
+  const rand=p=>!dy&&p.w?Math.min(p.w*.5/(Math.abs(x)||1e-8),p.d*.5/(Math.abs(z)||1e-8)):0
+  const l=rand(a),u=1-rand(b),n=Math.max(1,Math.ceil(Math.abs(dy)/.28))
+  const yaw=Math.atan2(x,-z),höhe=m.n===11?6.2:4.9
+  if(l>=u||L<.1)continue
+  for(let i=0;i<n;i++){
+   const t=l+(u-l)*(i+.5)/n,d=(u-l)*L/n+.015
+   const p={x:a.x+t*x,z:a.z+t*z,y:a.y+t*dy,yaw}
+   for(const seite of [-1,1])liste.push(hülle(achse(p,seite*w/2,0,-.16),
+    {kind:'Tunnelwand',w:.23,d,h:höhe+.34,mat:'concrete'}))
+   liste.push(hülle(achse(p,0,0,höhe-.205),{kind:'Tunneldecke',w:w+.35,d,h:.41,mat:'concrete'}))
+  }
+ }
+ profile.set(m,liste)
+ return liste
+}
 const standort=new WeakMap()
 export function fuhrparkSperre(s){
  const sw=s.sw
  if(!sw)return []
  const cached=standort.get(s)
  if(cached&&cached.t===s.t&&cached.key===sw.seat&&cached.move===s.moveTime&&cached.k===sw.konvoi?.length)return cached.boxes
- const boxes=[]
+ const boxes=[3,10,11].includes(sw.n)?tunnelprofil(karte(s.op)).slice():[]
  for(const flotte of [sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
   if(v.kind==='kabine'&&v.halte)schacht(boxes,v)
   if(v.id==='swiss06/R1')liegehalle(boxes,v)
