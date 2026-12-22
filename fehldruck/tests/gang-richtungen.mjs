@@ -253,6 +253,8 @@ if(gang){
 {
  const s=newGame(false,'swiss01'),e=s.enemies[2]
  s.difficulty='normal'
+ // Diese Probe misst den Gang während des erst nach dem Griff verfügbaren Fokus.
+ s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
  for(let k=0;k<337;k++)step(s,{},dt)
  s.energy=200
  model.select(s)

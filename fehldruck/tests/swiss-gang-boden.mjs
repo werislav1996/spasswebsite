@@ -202,7 +202,8 @@ if(!referenz){
   }
  }
  console.log('Treppenläufe in der Kampagne',anzahl)
- assert(anzahl>=74)
+ // Der frühere Aufgang zur Redaktion entfällt in Zürich.
+ assert(anzahl>=73)
  // Die echten Antriebe bewegen die Wache, ohne eigenen Laufbefehl.
  const {gangStart,gangSchritt}=await import('../gang.js')
  const dt=1/120

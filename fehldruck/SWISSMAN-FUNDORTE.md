@@ -2,11 +2,11 @@
 
 ## Wo liegen die Depots?
 
-Jedes Depot hat drei frei wählbare Gegenstände am selben Ort. Ein erstes Depot enthält Erste-Hilfe-Set, Ersatzplatten und Munitionspaket. In jedem grossen Depot liegen Sanitätskoffer, Weste und grosse Kiste. Alle drei Schwierigkeitsstufen behalten diese Depots. Die drei Einzelbestände bleiben bei Teilentnahmen unabhängig.
+Ab Mission 02 hat jedes Depot drei frei wählbare Gegenstände am selben Ort. Ein erstes Depot enthält Erste-Hilfe-Set, Ersatzplatten und Munitionspaket. In jedem grossen Depot liegen Sanitätskoffer, Weste und grosse Kiste. Alle drei Schwierigkeitsstufen behalten diese Depots. Die drei Einzelbestände bleiben bei Teilentnahmen unabhängig. Zürich verteilt das erste Depot auf einzelne Arbeitsplätze und legt das zweite in den [Sanitätsraum vor dem Drucksaal](SWISSMAN-ZUERICH-FUNDE.md).
 
 | Mission | Erstes Depot | Grosse Depots |
 | --- | --- | --- |
-| 01 Der erste Schuss | Gemeinschaftshof | Drucksaal |
+| 01 Der erste Schuss | Marktplatz / Einkaufshalle / Parkfelder | Sanitätsraum |
 | 02 Ground Zero | Wartung | Standplatz |
 | 03 Feindliche Übernahme | Parkfelder | Gastraum |
 | 04 Stille Nacht | Waldtor | Dachflur |
@@ -28,7 +28,7 @@ In jeder Zelle stehen die drei Orte in der Reihenfolge **Gesundheit / Rüstung /
 | Mission | 1 · alle | 2 · alle | 3 · alle | 4 · Normal und Leicht | 5 · nur Leicht |
 | --- | --- | --- | --- | --- | --- |
 | Art | Verband / Platte / klein | Verband / Platte / klein | Set / Ersatzplatten / mittel | Station / Weste / mittel | Verband / Platte / klein |
-| 01 | Bad / Spielhof / EG · Briefkästen | Tiefgarage / Tramhalt / Einkaufshalle | Treppenhaus / Versand / Redaktion | Papierlager / Seitenstrasse / Disposition | Stockflur / Marktplatz / Tiefgarage |
+| 01 | Bad / Spielhof / EG · Briefkästen | Trockenplatz / Tramhalt / Tiefgarage | Tiefgarage / Tiefgarage / Papierlager | Papierlager / Versand / Versand | Waschküche / Marktplatz / Ladenpassage |
 | 02 | Abflughalle / Schalter / Personalkontrolle | Werkstatt / Ankunftshalle / Zwischenlager | Personalkontrolle / Frachthangar / Hangarwerkstatt | Pausenraum Crew / Geräteausgabe / Motorenprüfung | Hangarwerkstatt / Gepäckzüge / Abflughalle |
 | 03 | Servicehalle / Lieferhof / Lieferhof | Küche / Werkhof / Werkhof | Werkhof / Servicehalle / Schichtbüro | WC / Reifendienst / Ersatzteillager | Windfang / Lieferflur / Servicehalle |
 | 04 | Familienbad / Pförtnerloge / Doppelgarage | Wohnküche / Gästeplatz / Pförtnerloge | Waschraum / Doppelgarage / Seitengang | Bootshaus / Requisite / Bootshaus | Entrée / Galerie / Bibliothek |
@@ -92,13 +92,4 @@ Nur für die ältere Einrichtungsversion `ausbau === 1` ohne Beute- und Versorgu
 
 ### Fehlversuch in Zürich auf Normal
 
-[tests/swiss-neuversuch.mjs](tests/swiss-neuversuch.mjs) beginnt am Kampagnenstart und steuert ausschliesslich über Spieleingaben. Der Spieler nimmt mit der MP 30 Schuss bei den Briefkästen und 30 von 60 Schuss im Gemeinschaftshof. Am dritten Kontrollpunkt wird gespeichert. Er läuft anschliessend über den Parkplatz in die Tiefgarage und schiesst zehnmal über die Köpfe der Gegner. Bei 29 gegnerischen Schussereignissen verliert er insgesamt 30 Rüstung und 100 Gesundheit und stirbt.
-
-| Zeitpunkt | Gesundheit / Rüstung | Abgegebene Schüsse / Treffer | MP geladen / Reserve | Rest Briefkästen / Hof |
-| --- | --- | --- | --- | --- |
-| Kontrollpunkt 3 | 100 / 30 | 61 / 12 | 30 / 150 | 0 / 30 |
-| Tod | 0 / 0 | 71 / 12 | 20 / 150 | 0 / 30 |
-| Erneut geladen | 100 / 30 | 61 / 12 | 30 / 150 | 0 / 30 |
-| Rückweg zum Hof, nach Entnahme | 100 / 30 | 66 / 12 | 30 / 150 | 0 / 25 |
-
-Auf dem Rückweg feuert der Spieler fünfmal mit der MP und lädt nach. Das angebrochene Paket gibt genau fünf Patronen ab. Insgesamt sind damit 35 der 60 Schuss aus dem Hof entnommen. Die Pistole bleibt bei 12 geladenen und 36 Reservepatronen, das Gewehr bei 19 und 0. Es gab keine Notreserve und keine erneute Kontrollpunktgutschrift. Die Prüfung `node tests/swiss-neuversuch.mjs` bestand.
+[tests/swiss-neuversuch.mjs](tests/swiss-neuversuch.mjs) prüft jetzt den Dienstwagen bei den Parkfeldern. Der dritte Kontrollpunkt liegt vor der Entnahme. Der Test sichert den Zwischenstand mit dem angebrochenen Paket zusätzlich. Den Ablauf und die Restmengen beschreibt der [Zürcher Fundplan](SWISSMAN-ZUERICH-FUNDE.md).

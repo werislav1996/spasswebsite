@@ -1,10 +1,10 @@
 # SWISSMAN · Operation Alpenrot
 
-Öffne **FEHLDRUCK → SWISSMAN → Neue Kampagne**. Die Schwierigkeit steht neben dem Startknopf. Für den lokalen Start im Repository `python fehldruck/serve.py --port 8217` ausführen und [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8217/fehldruck/) öffnen. Die Kampagne beginnt vor Martins Fernseher in Zürich. Am Bildfehler der Sondersendung erkennt er seine eigene Druckvorlage.
+Öffne **FEHLDRUCK → SWISSMAN → Neue Kampagne**. Die Schwierigkeit steht neben dem Startknopf. Für den lokalen Start im Repository `python fehldruck/serve.py --port 8217` ausführen und [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8217/fehldruck/) öffnen. Die Kampagne beginnt vor Martins Fernseher in Zürich. Nach der Meldung aus Bern ruft Martin «NEI!». Geh durch die Diele ins Schlafzimmer. Schau auf den offenen Koffer im Ostregal und drücke **F**, tippe auf **Nehmen** oder drücke **A** am Standard-Gamepad. Dann sind die Wohnungstür und der leisere Ausgang durch die Garderobe frei.
 
 **Fortsetzen** lädt den jüngsten gültigen Kontrollpunkt. Am Ende einer Mission sichert das Spiel bereits den Einstieg der folgenden Mission. Über **Weiter** gelangst du direkt dorthin. Die Kapitelknöpfe und **Wiederholen** starten einen getrennten Versuch. Weder Freischaltung noch aktuelle Kampagne ändern sich dabei. Ein bewusst bestätigter Neustart in Zürich behält die geöffneten Kapitel. Nach Bern bleiben Kapitelwahl und lokale Messwerte verfügbar.
 
-[Aktuelle Vergleichsbilder](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Gegnerbewegung und Vergleichsfilme](SWISSMAN-GANG.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
+[Zürich in 47 Bildern](previews/zuerich-2212/index.html) · [Kampagnengalerie](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Gegnerbewegung und Vergleichsfilme](SWISSMAN-GANG.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
 
 ## Gegner und Versorgung
 
@@ -12,7 +12,7 @@ Zur aktuellen Fassung gehören [Spielregeln und Prüfbericht](SWISSMAN-KI-UND-VE
 
 ## Änderungen im Spiel
 
-Klingelschilder, Übergabe und zwei Treppen führen aus der Zürcher Wohnung. In Kloten gibt es zwei begehbare Galerien. Die Schranke reagiert auf den Kontrolleur. In der letzten Halle fährt der schwarze Wagen tatsächlich durch das Tor. Der Weg über den Hof und die Route über die Geräteausgabe erreichen dieselbe Fahrzeugübernahme.
+Beide Treppen führen in den Zürcher Hof. Am Tramhalt kannst du durch den Gewerbehof zum Papierlager oder über Arkaden und Ladenpassage zum Versand laufen. In Kloten gibt es zwei begehbare Galerien. Die Schranke reagiert auf den Kontrolleur. In der letzten Halle fährt der schwarze Wagen tatsächlich durch das Tor. Der Weg über den Hof und die Route über die Geräteausgabe erreichen dieselbe Fahrzeugübernahme.
 
 In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder der Rücken zum Monitor verhindert die Sicherung. Nur die Villa hat die beiden Sturmtüren. Die Anschlüsse in Luzern und Bern brauchen bei einem Eingriff am Kabel kein zweites F. Wer die Angreifer aufhält, setzt die Übertragung fort. Wer den Bereich vorab sichert, spart die restliche Zeit. Die gegnerischen Fahrzeuge können mit denselben Personen den nachfolgenden Kampf erreichen.
 
@@ -33,7 +33,7 @@ Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen
 
 | Mission | Status und Wege | Hauptweg | Alternative | Sprint | Plan | Mensch | Befund |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 01 Der erste Schuss | Durchgespielt · Wohnung, Garage und Drucksaal / Hoftreppe und Redaktion | 752,6 m · 3:41 | 756,0 m · 3:40 | 2:13 | 9:50 | – | Sehr kurze Wohnungsphase bei direkter Orientierung. |
+| 01 Der erste Schuss | Durchgespielt · Garage und Versand / Hofstiege und Gewerbehof | 777,1 m · 4:03 | 793,1 m · 3:59 | 2:21 | 9:50 | – | Die erste Phase der Hofroute blieb ohne Alarm. |
 | 02 Ground Zero | Durchgespielt · Abflug und Sortierung / Ankunft und Werkzeugweg | 995,7 m · 4:54 | 899,4 m · 4:22 | 2:58 | 10:20 | – | Kurzer Weg vom letzten Tor zum Wagen. |
 | 03 Feindliche Übernahme | Durchgespielt · Tunnel und Werkhof / Ufer und Obstgarten | 5053,6 m · 4:50 | 5036,9 m · 4:50 | 4:00 | 9:50 | – | Tunnelhalt und Rückwärtsfahren geprüft. |
 | 04 Stille Nacht | Durchgespielt · Garage und Studio / Heckenweg und Schnitt | 467,5 m · 2:19 | 446,5 m · 4:19 | 1:25 | 10:05 | – | Schleichweg ohne Schuss oder Sichtung. Offener Weg besonders schnell. |
@@ -48,7 +48,7 @@ Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen
 
 Die [48 Messreihen mit sechs Abschnitten](tests/SWISSMAN-Wege.csv) enthalten die Einzelstarts, einschliesslich eines zusätzlichen Rundgangs je Ort. Die Anzeige oben rundet auf ganze Sekunden. Der Schleichweg durch die Villa ergab 446,5 m in 259,47 s bei 100 HP, null Entdeckungen, null Alarmen und null Schüssen.
 
-**Der zusammenhängende Hauptlauf von Zürich bis Bern ergab 22 723,5 m in 53:29,43.** Beide Begleitwagen entkamen. Mit den fünf zusätzlichen Personen dauerte 11 im Folgelauf 229,67 s. Die Tabelle zeigt den getrennten Start. Alle vier Kombinationen der Wagen wurden mit geladenem Kapitelanfang geprüft.
+**Der frühere zusammenhängende Hauptlauf vor dem Zürcher Umbau ergab 22 723,5 m in 53:29,43.** Beide Begleitwagen entkamen. Mit den fünf zusätzlichen Personen dauerte 11 im Folgelauf 229,67 s. Die Tabelle zeigt den getrennten Start. Alle vier Kombinationen der Wagen wurden mit geladenem Kapitelanfang geprüft.
 
 ### Eigene Messung und Grenzen
 

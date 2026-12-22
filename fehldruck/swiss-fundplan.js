@@ -3,10 +3,7 @@ import {profil} from './swiss-profil.js'
 // Je Mission Depots auf gemeinsamen Wegen oder pro Abzweig. Danach je Zeile nach
 // Priorität die fünf optionalen Orte für Gesundheit, Schutz und Munition.
 const orte=[
- [['Gemeinschaftshof','Drucksaal'],
-  ['Bad','Tiefgarage','Treppenhaus','Papierlager','Stockflur'],
-  ['Spielhof','Tramhalt','Versand','Seitenstrasse','Marktplatz'],
-  ['EG · Briefkästen','Einkaufshalle','Redaktion','Disposition','Tiefgarage']],
+ null, // Zürich legt jeden Bestand auf eine eigene Auflage im Bauplan.
  [['Wartung','Standplatz'],
   ['Abflughalle','Werkstatt','Personalkontrolle','Pausenraum Crew','Hangarwerkstatt'],
   ['Schalter','Ankunftshalle','Frachthangar','Geräteausgabe','Gepäckzüge'],
@@ -72,7 +69,7 @@ const arten={
  ammo:['klein','klein','mittel','mittel','klein']
 }
 const planCache=new WeakMap()
-function bauen(m){
+function depotsUndExtras(m){
  const [depots,...extras]=orte[m.n-1],belegt=new Map(),alle=[]
  function setze(raum,typ,art,rang=0){
   const {x,y,z,phase}=m.nodes[raum],index=belegt.get(raum)||0
@@ -87,6 +84,10 @@ function bauen(m){
  }
  for(const [i,typ] of Object.keys(arten).entries())
   extras[i].forEach((raum,j)=>setze(raum,typ,arten[typ][j],j+1))
+ return alle
+}
+function bauen(m){
+ const alle=m.n===1?m.ablagen.map(a=>a.f).filter(f=>f.typ!=='waffe'):depotsUndExtras(m)
  const proStufe=new Map()
  for(const difficulty of ['easy','normal','hard']){
   const anzahl=Math.round(profil({difficulty}).orte*4)

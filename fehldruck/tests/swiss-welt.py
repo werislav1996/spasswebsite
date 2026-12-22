@@ -105,7 +105,7 @@ blicke={
 # Gleiche Blickabsicht auf dem Vergleichsstand. Neue bauliche Räume werden
 # separat geführt, damit eine fehlende Referenz nicht unbemerkt entfällt.
 vergleich={
- 1:['Treppenkopf','Absatz 2/3.14','Treppenfenster','EG · Briefkästen','Gemeinschaftshof/3.14','Garagenrampe','Tramhalt/1.57','Arkaden','Pressesteg','Lieferhof/-1.57'],
+ 1:['Treppenkopf','Absatz 2/3.14','Treppenfenster','EG · Briefkästen','Gemeinschaftshof/3.14','Garagenrampe','Tramhalt/1.57','Arkaden','Gewerbehof/1.57','Lieferhof/-1.57'],
  2:['Schalter/1.57','Abflughalle/1.57','Sortierband/1.57','Ankunftshalle/1.57','Fahrzeughalle/-1.57'],
  3:['Zubringer/1.57','Tunnelportal/1.97','Busbucht/3.14','Werkgrube','Waldrand/-1.57'],
  4:['Heckenweg/1.57','Wintergarten','Schnitt/3.14','Badesteg/-1.57'],

@@ -38,8 +38,7 @@ Ladenpassage|stein glas druck W|Schaufenster am Helvetiaplatz|zeitung 18 74 W,re
 Backstube|platten arbeit rezept N|Zopf · 04.30 Uhr|ofen 76 69 E,mehl 29 71 W
 Versand|spur steg lauf S|Tour 4 · Aussersihl|rollkorb 26 56 S,rollkorb 34 57 S,band 66 69 N,kasten 78 65 N
 Papierlager|lager steg druck W|Rollenbreite 1.42 m|rollen 69 28 N,rollen 78 28 N,hub 63 76 E
-Redaktion|filz raster druck N|Lokalteil · Ausgabe 6|kopie 75 35 E,archiv 33 72 S,akten 34 61 S,stuhl 68 66 N
-Disposition|filz arbeit lauf E|Frühtour · 05.20 Uhr|schreibtisch 24 22 N,stuhl 26 42 N
+Sanitätsraum|platten raster sicherung E|Erste Hilfe · 144
 Drucksaal|spur steg druck S|Vierfarbwerk · Passer|presse 42 25 N,rollen 86 29 E,hub 78 68 E,werkzeug 40 73 E
 Zeitungsverkauf|stein glas druck S|Abendausgabe|zeitung 73 68 S,zeitung 73 27 N,kasse 26 72 W
 Abonnementsbüro|filz raster post N|Adressänderungen|archiv 24 72 S,kopie 70 25 E,schreibtisch 35 27 N

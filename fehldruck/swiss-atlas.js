@@ -6,7 +6,7 @@ export const atlas = [
   "name": "Der erste Schuss",
   "zone": "Zürich · Wohnquartier",
   "time": "Tag I • 22.15 Uhr",
-  "intro": "Martin erkennt auf dem Fernseher die gefälschte Kapitulationsmeldung an einem alten Bildfehler seiner Zeitung. Im Hof markiert ein Trupp bereits die Wohnungen der Redaktion. Sein erster Weg führt zur Druckerei gegenüber.",
+  "intro": "Die Schweiz hat kapituliert. Martin ist hässig. Sein Land ist weg und sein Kater Ted ist in Gefahr.",
   "result": "Ein Lieferwagen trägt dasselbe rote R17-Zeichen wie die Einblendung. Auf der Heckscheibe steht Zürich Flughafen. Martin folgt ihm bis zum Parkdeck des Terminals Nord.",
   "sections": [
    "Wohnküche",
@@ -35,7 +35,7 @@ export const atlas = [
    ],
    [
     7,
-    "2 in der Redaktion, 3 an den Rollen, 2 auf dem Pressesteg."
+    "2 an der Lieferbucht, 1 am Hallentor, 1 im Versand, 3 an den Rollen."
    ],
    [
     5,
@@ -200,6 +200,7 @@ export const atlas = [
     "Arkaden",
     "Ladenpassage",
     "Versand",
+    "Rollenbahn",
     "Drucksaal",
     "Lieferhof"
    ],
@@ -210,15 +211,20 @@ export const atlas = [
     "Gemeinschaftshof"
    ],
    [
-    "Tiefgarage",
+    "Parkfelder",
     "Einkaufshalle",
+    "Marktgasse",
     "Marktplatz"
    ],
    [
     "Marktplatz",
     "Tramhalt",
-    "Pressesteg",
-    "Redaktion",
+    "Tramquerung",
+    "Hofdurchfahrt",
+    "Hallentor",
+    "Gewerbehof",
+    "Seiteneingang",
+    "Papierlager",
     "Drucksaal"
    ]
   ]

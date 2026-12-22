@@ -124,6 +124,11 @@ export function gueltigerSchall(s,e,zeit){
 }
 export function hoeren(s,wo,radius,leise,art,schuetze,aktiv){
  const stark=rang[art]===3,t=s.t
+ if(stark&&s.op==='swiss01'){
+  const nah=(x,z,r)=>Math.hypot(wo.x-x,wo.z-z)<Math.min(radius,r)
+  if(nah(16,22,56))s.sw.vorhangAb??=t
+  if(nah(20,167,51))s.sw.fluchtAb??=t
+ }
  let feld,hoerer=0
  const serie=art==='shot'?salve(s,wo,schuetze,radius):null
  for(const e of s.enemies){

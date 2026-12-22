@@ -182,6 +182,7 @@ console.log('10 frontale Positionen, 93 Rufzeiten, Wagen, Schacht, Beute, Pfört
 // der zweite wechselt auch mit abgeschalteter Automatik bewusst die Waffe.
 for(const difficulty of ['easy','normal','hard']){
  const s=newGame(false,'swiss01'),e=s.enemies[2],events=[]
+ s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
  s.t=8;s.difficulty=difficulty
  e.reload=s.t+1;e.ammo=0
  injure(s,e,300,eyes(e),'pistol',silent)
@@ -208,6 +209,7 @@ for(const difficulty of ['easy','normal','hard']){
 }
 {
  const s=newGame(false,'swiss01'),e=s.enemies[2]
+ s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
  s.t=8;s.difficulty='normal'
  s.startGuns=['mp','sg550'];s.w.slots[1]=makeGun('mp')
  const g=current(s.w)

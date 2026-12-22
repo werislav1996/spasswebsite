@@ -4,6 +4,7 @@ import {editions} from './extras.js';
 import {abgelegt,modellnummer} from './actors.js';
 import {additions,ausgaben,ausgabeort,displayPoint} from './beute.js';
 import {spots} from './layout.js';
+import {karte} from './swiss-karte.js';
 import {available} from './mission.js';
 import {GUNS} from './weapons.js';
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,bake,box,oval,cyl,barrel,rod,ring,bevel,legend} from './arms-mesh.js';
@@ -177,13 +178,15 @@ export function createPickups(scene,world=scene){
       obj.position.copy(at);
       obj.rotation.set(at.ny?-at.ny*1.43:-.077,at.nx?at.nx*PI/2:at.nz<0?PI:0,.372,'YXZ');
     }
-    const keys=s.op?['bonus5',...Object.keys(ausgaben[s.op]||{})]:[];
+    const orte=s.op==='swiss01'?karte(s.op).waffenorte:null;
+    const keys=orte?Object.keys(orte):s.op?['bonus5',...Object.keys(ausgaben[s.op]||{})]:[];
     for(const [n,row] of schränke.entries()){
       const key=keys[n],gun=key&&s.items[key],root=row.root;
       root.visible=!!gun;
       if(!gun)continue;
-      const at=key==='bonus5'?displayPoint(s):ausgabeort(s,key);
-      root.position.set(at.x,at.y-.106,at.z);
+      const at=orte?orte[key]:key==='bonus5'?displayPoint(s):ausgabeort(s,key);
+      root.position.set(at.x,orte?at.y:at.y-.106,at.z);
+      root.rotation.y=at.winkel??0;
       root.visible=Math.hypot(at.x-s.p.x,at.z-s.p.z)<21;
       if(root.visible)auslegen(row,s.w,gun);
     }

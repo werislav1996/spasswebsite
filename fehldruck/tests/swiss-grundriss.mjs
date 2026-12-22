@@ -88,7 +88,10 @@ for(let n=1;n<=12;n++){
   ...s.sw.konvoi.map(v=>[v.id,[v.ursprung,...v.kurs].map(pos)])]
  const spur=reserve.spuren.filter(([id])=>typeof id==='number')
  const anfahrt=reserve.spuren.filter(([id])=>typeof id==='string')
- const haupt=m.guides.map(g=>verbindungsweg(s,g))
+ // Im Lageplan gehören der Griff im Schlafraum und der Rückweg zur
+ // gewählten Treppe zur Route. Beide Ausgänge öffnen erst nach dem Griff.
+ if(n===1)s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
+ const haupt=m.guides.map(g=>verbindungsweg(s,n===1?[g[0],m.nodes.Diele,m.nodes.Schlafzimmer,...g.slice(1)]:g))
  pruefen(s,m)
  daten.push({name:m.name,ort:m.zone,etagen,flaechen,bau,tueren,wege,rand,inseln,stollen,figuren,fahrten,anfahrt,
   start:pos(m.start),ende:pos(m.exit),spur,haupt,runden:runden.spuren,rufe:reserve.rufe,ereignisse:reserve.ereignisse})

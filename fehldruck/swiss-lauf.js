@@ -10,7 +10,9 @@ import {fresh,preferred} from './progress.js'
 import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
 import {ladeBord} from './swiss-bord.js'
 import {pruefeFahrt} from './swiss-fahrt.js'
-import {pruefeVorrat,vorrat} from './swiss-versorgung.js'
+import {auftaktLaden} from './swiss-auftakt.js'
+import {zuerichAlt} from './swiss-zuerich-alt.js'
+import {pruefeVorrat,vorrat,uebernehmeFunde} from './swiss-versorgung.js'
 import {resetTrigger} from './weapons.js'
 const prefix='nassfutter.fehldruck.swissman.v1.'
 const level=['easy','normal','hard']
@@ -48,8 +50,13 @@ export function lesen(raw){
     q.abzug!==undefined&&(q.n!==12||!number(q.sendestart,0,s.t)||!number(q.abzug,q.sendestart,s.t)))return null
   const m=karte(s.op),alt=q.bau===undefined
   // Die Bestandsprüfer tragen ihre Versionsmarker beim Lesen nach.
-  const alteKante=q.ausbau===1&&q.beutestand===undefined&&q.nachschub===undefined&&q.vorrat===undefined
+  const altZuerich=q.quartier===undefined&&q.auftakt===undefined
+  // Vor dem Koffer gibt es auch im aktuellen Zürcher Viertel noch keine
+  // Vorratsdaten. Der laufende Türdurchgang ist deshalb kein Altbestand.
+  const alteKante=(q.n!==1||altZuerich)&&q.ausbau===1&&q.beutestand===undefined&&q.nachschub===undefined&&q.vorrat===undefined
+  if(!zuerichAlt(s)||!auftaktLaden(s,altZuerich))return null
   if(alt&&!vorUmbau(s,m)||!vorKai(s))return null
+  if(q.n===1&&!uebernehmeFunde(s,altZuerich))return null
   // Nur vollständige alte AC-Spielstände dürfen den Flugauftrag nachtragen.
   if(q.n===10&&q.ride?.bordVersion===1&&!q.flugplatz||q.n!==10&&q.flugplatz!==undefined)return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))

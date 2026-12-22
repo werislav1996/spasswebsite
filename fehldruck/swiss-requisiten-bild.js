@@ -1,3 +1,4 @@
+import {ostregal} from './swiss-ostregal.js'
 import {sonderformat} from './swiss-inventar.js'
 import {sonderbild} from './swiss-inventar-bild.js'
 import {personenkraftwagen} from './swiss-fahrbild.js'
@@ -226,6 +227,7 @@ export function mobiliar(k,b,m,bewegt){
   B(0,.636,-.155,w*.985,.026,.129,light,14)
   break
  case 'regal':case 'schrank':case 'spind':case 'akten':{
+  if(m.n===1&&t==='regal'&&b.room==='Schlafraum')return ostregal(k,b,bewegt,{B,C,regal})
   const offen=t==='regal',farbe=t==='spind'?0x596e75:t==='akten'?steel:holz
   B(0,h*.5,0,w,h,d-.044,farbe,offen?19:0)
   if(offen)for(let i=0;i<4;i++){

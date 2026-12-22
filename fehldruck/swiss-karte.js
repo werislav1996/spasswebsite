@@ -3,12 +3,13 @@
 import {anschluesse,einbauten} from './swiss-bau.js'
 import {empore} from './swiss-ebenen.js'
 import {nebenwege} from './swiss-anbauten.js'
-import {stegfelder} from './swiss-zuerich.js'
+import {grundstuecke} from './swiss-zuerich.js'
 import {atlas} from './swiss-atlas.js'
 import {entwurf} from './swiss-plan.js'
 import {gefechtsraum} from './swiss-gefechtsraum.js'
 import {strassenraum} from './swiss-strassenraum.js'
 import {einrichten} from './swiss-requisiten.js'
+import {fundmoebel} from './swiss-zuerich-fundorte.js'
 export const swissID=id=>typeof id==='string'&&/^swiss(0[1-9]|1[012])$/.test(id)
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const round=x=>Math.round(x*100)/100
@@ -30,18 +31,32 @@ export function abschnitt(w,x,z){
  return Math.min(1,Math.max(0,((x-w.a.x)*dx+(z-w.a.z)*dz)/(dx*dx+dz*dz||1)))
 }
 function ausbau(m){
- const zones=[]
+ const zones=[],achsen=[]
  m.wegdecken=[]
  for(const r of [...m.rooms,...(m.trottoirs||[]),...(m.podeste||[])])zones.push({r,x:r.x,z:r.z,l:r.x-r.w/2-.03,u:r.x+r.w/2+.03,t:r.z-r.d/2-.03,f:r.z+r.d/2+.03})
  for(const w of m.ways)if(!['indoor','air','cable','water'].includes(w.kind)){
   const {a,b}=w,d=w.w/2
+  const feld={w,l:Math.min(a.x,b.x)-d,u:Math.max(a.x,b.x)+d,t:Math.min(a.z,b.z)-d,f:Math.max(a.z,b.z)+d}
+  if(m.n===1){
+   achsen.push(feld)
+   // Die horizontalen Weglinien führen Kompass und Patrouillen.
+   // Die Pflasterfelder besitzen eigene Ränder, Beläge und Trefferflächen.
+   if(a.y===b.y){w.nurWeg=true;continue}
+   // Rampen sind Rechtecke bis zur Schwelle. Ein runder Auslauf würde
+   // hinter dem Treppenende über die benachbarte Fahrspur hinausragen.
+   if(!w.zuerich){
+    if(a.x===b.x){feld.t=Math.min(a.z,b.z);feld.f=Math.max(a.z,b.z)}
+    if(a.z===b.z){feld.l=Math.min(a.x,b.x);feld.u=Math.max(a.x,b.x)}
+   }
+  }
   if(a.y||b.y){
    const dx=b.x-a.x,dz=b.z-a.z,dd=dx*dx+dz*dz,dy=b.y-a.y
    if(dd>.01)m.wegdecken.push({a,w:w.w,dx,dz,dd,sx:dx*dy/dd,sz:dz*dy/dd,
     belag:{floor:true,mat:['bridge','stairs'].includes(w.kind)?'metal':'concrete'}})
   }
-  zones.push({w,l:Math.min(a.x,b.x)-d,u:Math.max(a.x,b.x)+d,t:Math.min(a.z,b.z)-d,f:Math.max(a.z,b.z)+d})
+  zones.push(feld)
  }
+ if(achsen.length)m.wegachsen=indexiere(achsen,o=>[o.l,o.u,o.t,o.f])
  m.boden=indexiere(zones,o=>[o.l,o.u,o.t,o.f])
  m.near=indexiere(m.points,q=>[q.x-12,q.x+12,q.z-12,q.z+12],16)
  m.bounds=['x','y','z'].map(k=>[Math.min(...m.points.map(p=>p[k]))-80,Math.max(...m.points.map(p=>p[k]))+80])
@@ -211,8 +226,17 @@ function bauen(info){
  }
  function schliessen(){
   for(const r of m.rooms)if(r.entry)nebenraum(r)
+  // Die Personalpforte liegt in der bestehenden Westwand. Sie behält den
+  // letzten Türindex des alten Grundrisses, alle anderen IDs bleiben stabil.
+  if(m.n===1){
+   const p=N.Seiteneingang,r=N.Papierlager
+   const q={id:m.doors.length,name:r.name,x:p.x,y:p.y+1.15,z:p.z,w:.14,h:2.3,d:1.74,
+    phase:p.phase,from:'Gewerbehof',to:r.name,storm:false}
+   p.door=q.id;m.doors.push(q)
+   solid('sdoor',q.x,q.y,q.z,q.w,q.h,q.d,'metal',{door:q.id})
+  }
   for(const r of m.rooms)if(r.inside){
-   if(!r.code&&!r.entry)for(const [i] of links[r.i]){
+   if(!r.code&&!r.entry&&!r.festeTore)for(const [i] of links[r.i]){
     const p=m.points[i],dx=p.x-r.x,dz=p.z-r.z
     if(p.innenweg||Math.abs(dx)<.001&&Math.abs(dz)<.001)continue
     const k=Math.abs(dx)/r.w<Math.abs(dz)/r.d
@@ -261,9 +285,10 @@ function bauen(info){
  }
  for(const r of m.podeste||[])m.decks.push([r.x-r.w/2,r.x+r.w/2,r.z-r.d/2,r.z+r.d/2,r.y])
  einbauten(m)
- if(m.n===1)stegfelder(m)
  strassenraum(m)
+ if(m.n===1)grundstuecke(m,solid)
  gefechtsraum(m,{P:platz,W:way})
+ if(m.n===1)fundmoebel(m)
  einrichten(m)
  ausbau(m)
  // Nur die beiden ausdrücklich freigegebenen Sturmöffnungen verlieren ihr Blatt.

@@ -43,7 +43,7 @@ export function swissMenue({begin,menu,dialog,state}){
  function öffnen(){
   kopf('R17   /   36 STUNDEN   /   EINZELSPIELER','SWISSMAN')
   const alt=l.weiter(),d=preferred().difficulty
-  add('p','Operation Alpenrot · Zürich bis Bern. Martin erkennt auf dem Bildschirm einen alten Bildfehler seiner Zeitung. Im Hof liest jemand die Namen an den Klingeln.')
+  add('p','Operation Alpenrot · Zürich bis Bern. '+atlas[0].intro)
   if(l.hinweis())add('small',l.hinweis())
   if(l.fertig())add('small','Die Sendung ist angekommen. Alle zwölf Kapitel sind verfügbar.')
   if(alt&&!l.fertig())button('Fortsetzen   /   '+atlas[alt.sw.n-1].name+' · '+alt.sw.rows[alt.stage-1].name,()=>begin(alt),'red')

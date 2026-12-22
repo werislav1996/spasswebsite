@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zürich im Regen · FEHLDRUCK / SWISSMAN 01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101819;color:#eff0e9;font:16px/1.4 Arial,Helvetica,sans-serif}main,header,footer{max-width:1280px;margin:auto;padding:0 4vw}header,nav,.leiste,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:74px;border-bottom:1px solid #354443}header b,small,button,footer,nav a,.nummer{font:700 12px/1.25 ui-monospace,Consolas,monospace;letter-spacing:.055em;text-transform:uppercase}header b:before{content:'+';display:inline-block;font:bold 22px/26px Arial;text-align:center;width:26px;background:#d5322e;color:white;margin-right:10px;vertical-align:middle}small,.nummer{color:#7cd3c0}h1{font-size:clamp(32px,5.5vw,68px);line-height:.98;letter-spacing:-.055em;margin:30px 0 22px}a{color:inherit;text-decoration:none}nav{justify-content:start;flex-wrap:wrap;gap:6px 19px;margin-bottom:18px}nav a{color:#9caaa6;padding:6px 0;border-bottom:2px solid transparent}nav a[aria-current],nav a:hover{color:white;border-color:#e23c32}button{cursor:pointer;background:none;color:inherit;border:1px solid #536361;padding:10px 13px}button:hover,button:focus-visible{background:#2b413e;border-color:#7cd3c0}.leiste{margin:19px 0 12px}h2{font-size:clamp(18px,2.7vw,29px);letter-spacing:-.035em;margin:0}figure{margin:0;position:relative;background:#080e0f;aspect-ratio:16/9;max-height:69vh;overflow:hidden}figure img{display:block;width:100%;height:100%;object-fit:contain}figure a{display:block;position:absolute;inset:0}#alt{clip-path:inset(0 calc(100% - var(--anteil)) 0 0)}#strich{position:absolute;top:0;bottom:0;left:var(--anteil);width:2px;background:#f4f1de;pointer-events:none}#regler{align-items:center;gap:18px;margin:12px 0}#regler:not([hidden]){display:flex}input{width:100%;accent-color:#85d9c4;cursor:ew-resize}p{color:#bccbc6;margin:10px 0 19px;max-width:83ch}#bilder{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:10px;margin:14px 0 32px}#bilder button{padding:0 0 9px;text-align:left;color:#c0ceca;letter-spacing:0;border-color:#30413e;background:#172120}#bilder button[aria-current]{color:#98f1df;border-color:#7cd3c0}#bilder button:hover{border-color:#e8eee8}#bilder img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:8px}#bilder span{padding:0 9px;display:block}footer{border-top:1px solid #354443;padding-block:19px;color:#97aaa6}footer a:hover{color:white}.navi{display:flex;gap:6px}.navi button{font:20px/1 Arial;padding:8px 15px}figure [hidden]{display:none}@media(max-width:620px){header{height:55px}h1{margin:21px 0 15px}header small{font-size:10px}nav{gap:3px 12px}#bilder{grid-template-columns:repeat(2,minmax(0,1fr))}p{font-size:14px}.navi button{padding:8px}footer{font-size:10px}}
+</style>
+<header><b>FEHLDRUCK</b><small>SWISSMAN &nbsp;/&nbsp; 01</small></header>
+<main>
+<h1>Zürich im Regen</h1>
+<nav id="gruppen" aria-label="Bildserien"></nav>
+<div class="leiste"><div aria-live="polite"><div class="nummer" id="nr"></div><h2 id="titel"></h2></div>
+<div class="navi"><button id="zurueck" aria-label="Vorheriges Bild">←</button><button id="weiter" aria-label="Nächstes Bild">→</button></div></div>
+<figure id="vergleich" style="--anteil:50%">
+<a id="aktuell" target="_blank" rel="noopener"><img id="neu" alt=""></a>
+<a id="alt" target="_blank" rel="noopener" hidden><img id="damals" alt=""></a>
+<div id="strich" hidden></div>
+</figure>
+<div id="regler" hidden><small>Vorher</small><input type="range" min="0" max="100" value="50" aria-label="Anteil des früheren Bildes"><small>Heute</small></div>
+<p id="legende"></p>
+<div id="bilder"></div>
+</main>
+<footer><span>47 Spielbilder &nbsp; / &nbsp; 22.15 Uhr</span><a href="../../SWISSMAN-ZUERICH.md">Prüfbericht ↗</a></footer>
+<script>
+const ort=(id,name,text)=>['viertel/'+id+'-spiel',name,text]
+const serien={
+ 'Quartier':[
+  ort('fenster','Aus dem Treppenfenster','Vom Wendepodest sieht Martin das grüne Vordach mit dem gelben Rand. Dahinter liegen Spielhof und Bauminsel.'),
+  ort('hof','Zurück zur Hofstiege','Blick vom anderen Ende des Dachs auf die Fenster der Hoftreppe.'),
+  ort('durchfahrt','Durchfahrt an der Marktgasse','Die Fussgängerrampe führt aus der Einkaufshalle auf das Trottoir. Gegenüber hält die Linie 4.'),
+  ort('markt','Zurück zur Marktgasse','Zwischen dem geschlossenen Kiosk und der hellen Backstube fällt der Weg zur Einkaufshalle ab.'),
+  ort('querung','Über die Gleise','Vom Fussgängerstreifen aus sieht man durch den Querbau bis zum Hallentor der Druckerei.'),
+  ort('tor','Zurück zur Haltestelle','Unter dem Querbau blickt man über die Querung zur Haltestelle.'),
+  ort('werkhof','Der Gewerbehof','Zwischen Rollenwechslern und Schichtparkplätzen führen zwei Rinnen bis zur früheren Anlieferung.'),
+  ort('personal','Seiteneingang am Papierlager','Der Zugang liegt zwischen den Rolltoren, seitlich hinter der Stütze. Die Türen sind für die Architekturaufnahmen geöffnet.'),
+  ort('versand','Versand und Lieferhof','Breite Ladeöffnung und separater Personalzugang vom Lieferhof aus.')
+ ],
+ 'Treppen':Object.entries({wende:'Die Wende',hausecke:'An der Hausecke',haustuer:'Vom Treppenzugang',schwelle:'Servicetür',wohnung:'Garderobe',briefkaesten:'Briefkästen',windfang:'Windfang',unterseite:'Von unten',fenster:'Das Hoffenster'}).map(([id,name])=>['treppe/'+id+'-nachher',name,'Gleicher Blick in beiden Fassungen. Verschiebe den Regler, um den Stand vor dem Umbau mit der neuen Fassung zu vergleichen.','treppe/'+id+'-vorher']),
+ 'Auftakt':[
+  ort('koffer','Blick von der Tür','Der offene Koffer steht auf dem Ostregal im vorhandenen Schlafraum.'),
+  ort('gepackt','Vor dem Griff','Im Deckel sitzen die Gurte, im Boden die Fächer für Pistole und Magazine.'),
+  ort('leer','Nach dem Griff','Die Ausrüstung wechselt einmal in den aktiven Bestand. Der leere Koffer bleibt im Regal.'),
+  ...['Desktop','Touch'].flatMap(art=>Object.entries({TV:'Sondersendung',NEI:'Martins «NEI!»',nehmen:'Waffen nehmen',bereit:'Ausrüstung bereit'}).map(([id,name])=>['auftakt/'+art+'-'+id,name+' · '+art,art==='Desktop'?'Tastatur in Chrome, 1152 × 648.':'Emulierte Touch-Eingabe in Chrome, 844 × 390.']))
+ ],
+ 'Reaktionen':[
+  ort('vorhang','Am Hoffenster','Im ersten Stock ist der Vorhang noch offen.'),
+  ort('zugezogen','Nach den Schüssen','Der Vorhang bleibt geschlossen.'),
+  ort('wartend','Unter dem Haltestellendach','Ein Fahrgast wartet neben der Bank.'),
+  ort('unterwegs','Weg von der Haltestelle','Die Person läuft um die Wartewand in Richtung Nachtkiosk.')
+ ],
+ 'Fundorte':Object.entries({Bad:'Bad',Trockenplatz:'Trockenplatz',dienstwagen:'Dienstwagen',einsatzwagen:'Einsatzwagen',werkschutz:'Werkschutz'}).map(([id,name])=>['funde/'+id,name,'Ansicht aus der Fundortprüfung. Die tatsächliche Entnahme wurde separat über die normale Benutzen-Aktion geprüft.'])
+}
+const $=id=>document.getElementById(id)
+let gruppe,index
+const links=Object.keys(serien)
+const spur=$('regler').querySelector('input')
+spur.oninput=()=>$('vergleich').style.setProperty('--anteil',spur.value+'%')
+function zeige(){
+ const [g,i]=location.hash.slice(1).split('/')
+ gruppe=links.includes(g)?g:links[0]
+ const daten=serien[gruppe]
+ index=Number.isInteger(+i)&&daten[+i]?+i:0
+ const [pfad,titel,text,frueher]=daten[index]
+ $('gruppen').replaceChildren(...links.map(name=>{
+  const a=document.createElement('a')
+  a.href='#'+name+'/0';a.textContent=name
+  if(gruppe===name)a.setAttribute('aria-current','page')
+  return a
+ }))
+ $('nr').textContent=gruppe+'   /   '+String(index+1).padStart(2,'0')+' von '+daten.length
+ $('titel').textContent=titel;$('legende').textContent=text
+ $('neu').src=$('aktuell').href=pfad+'.jpg';$('neu').alt=titel
+ for(const id of ['alt','strich','regler'])$(id).hidden=!frueher
+ if(frueher){
+  $('damals').src=$('alt').href=frueher+'.jpg';$('damals').alt=titel+' vor dem Umbau'
+  spur.value=50;spur.oninput()
+ }
+ $('bilder').replaceChildren(...daten.map(([q,name],j)=>{
+  const b=document.createElement('button'),img=document.createElement('img'),span=document.createElement('span')
+  img.src=q+'.jpg';img.alt='';span.textContent=name;b.append(img,span)
+  if(j===index)b.setAttribute('aria-current','true')
+  b.onclick=()=>{location.hash=gruppe+'/'+j;$('gruppen').scrollIntoView({block:'start'})}
+  return b
+ }))
+}
+function wechsel(n){location.hash=gruppe+'/'+((index+n+serien[gruppe].length)%serien[gruppe].length)}
+$('zurueck').onclick=()=>wechsel(-1);$('weiter').onclick=()=>wechsel(1)
+addEventListener('keydown',e=>{if(e.target===spur)return;if(e.key==='ArrowRight')wechsel(1);if(e.key==='ArrowLeft')wechsel(-1)})
+addEventListener('hashchange',zeige);zeige()
+</script>
+</html>

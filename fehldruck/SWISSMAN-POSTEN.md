@@ -4,7 +4,7 @@ Alle 469 Personen der zwölf Grundbesetzungen haben bereits bei Missionsbeginn e
 
 | Mission | Zu Fuss | An Bord | Reserve | Rollen zu Fuss | Streifen | Schwerpunkte |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 01 | 33 | 0 | 8 | 8 | 15 | Treppenabsatz, Klingelschilder, Kontrollgang auf der Kassenseite der Schranke, Pressesteg |
+| 01 | 33 | 0 | 8 | 8 | 15 | Treppenabsatz, Klingelschilder, Kontrollgang auf der Kassenseite der Schranke, Lieferbucht, Hallentor und Versand |
 | 02 | 36 | 0 | 10 | 11 | 17 | Beide Emporen, Zollfilter, gemeinsame Frachtkontrolle, Werkzeugausgabe in der Hangarwerkstatt |
 | 03 | 22 | 6 | 7 | 10 | 8 | Getrennte Wachen in Windfang, Café, Gastraum, Küche und Lieferflur, Werkhoftor am Werkhof |
 | 04 | 17 | 0 | 5 | 6 | 6 | Diensttreppe, Übergabe und Tassenweg in der Wohnküche, Schlafende im Gästezimmer |

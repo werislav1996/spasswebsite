@@ -39,6 +39,7 @@ import {fresh,newPlus,collect,collected,score,discretion,checkpoint as persist} 
 import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
 import {touchLayout} from './touch-layout.js'
+import {unbewaffnet} from './swiss-auftakt.js'
 import {materialausgabe} from './montage.js'
 import {input} from './controls.js'
 import {breath,weaponKick,resetTrigger} from './weapons.js'
@@ -450,7 +451,7 @@ async function boot(){
   else if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
-  const outlet=!s.sw?.seat&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
+  const outlet=!unbewaffnet(s)&&!s.sw?.seat&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
   fx.update(s,delta,options,outlet,clamp(lag/dt))
   if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
@@ -462,7 +463,7 @@ async function boot(){
    return
   }
   if(!s.sw?.seat&&!end&&!final&&!crane)strip.render(s,options)
-  if(!s.sw?.seat&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
+  if(!unbewaffnet(s)&&!s.sw?.seat&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
   hud.draw(s,options,controls.mobile())
  }
  function trialReport(){
@@ -470,7 +471,7 @@ async function boot(){
   $('game').hidden=true;logbook.result(s)
  }
  function aktionsmenü(input){
-  if(s.sw?.seat||s.mode!=='play'||input.inputLocked)return false
+  if(unbewaffnet(s)||s.sw?.seat||s.mode!=='play'||input.inputLocked)return false
   if(input.wahl&&wahl.open())return true
   if((input.umbau||input.load||input.underLoad)&&montage.open(input.underLoad?'underLoad':input.load?'load':undefined)){
    render(0);return true

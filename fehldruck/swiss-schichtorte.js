@@ -7,7 +7,7 @@ export const kataster={
   2:{pose:'klopfen',art:'bund',platz:[10.71,10.56],blick:[11.38,10.56],partner:1},
   3:{pose:'lesen',art:'liste'},4:{pose:'funken',art:'funk'},
   8:{pose:'lesen',art:'liste'},13:{pose:'prüfen',art:'bund',via:[[-84,128],[-79.5,128]]},
-  18:{pose:'tragen',art:'tasse',gang:'Arkaden'},22:{pose:'lesen',art:'liste'},27:{pose:'funken',art:'funk',gang:'Redaktion'}
+  18:{pose:'tragen',art:'tasse',gang:'Arkaden'},22:{pose:'lesen',art:'liste'},27:{pose:'funken',art:'funk',gang:'Versand'}
  },
  2:{
   0:{pose:'fenster',art:'karte',platz:[-255,-99.35],blick:[-255,-100.3],freigabe:true},

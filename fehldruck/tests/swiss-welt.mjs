@@ -5,7 +5,7 @@ import {newGame} from '../mission.js'
 import {karte,untergrund} from '../swiss-karte.js'
 import {bewegteBauten,verkehr} from '../swiss-requisiten.js'
 import {teilbild} from '../swiss-requisiten-bild.js'
-import {swissSound,swissRoom} from '../swiss-kulisse-ton.js'
+import {auftaktTon,swissSound,swissRoom} from '../swiss-kulisse-ton.js'
 import {aufnahme} from '../audio/swiss-aufnahme.js'
 import {platzfunk} from '../audio/platzfunk.js'
 import {werk} from '../audio/werk.js'
@@ -76,7 +76,14 @@ for(let n=1;n<=12;n++){
  tick(m.start,false)
  assert.equal(gespielt.length,0)
  tick(m.start)
- if(n===1)assert.ok(gespielt.includes('swissNachricht'))
+ if(n===1){
+  const tv=(...args)=>{at(...args);return {start:args[6],duration:aufnahme.swissNachricht[1]/16000}}
+  const antwort=[]
+  for(let i=0;i<3;i++)auftaktTon(s,history,tv,(name,_,pegel,rang,t)=>antwort.push([name,t]),0)
+  assert.deepEqual(antwort,[['swissNei',.18+aufnahme.swissNachricht[1]/16000]])
+  assert.deepEqual(gespielt,['swissNachricht'])
+  s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
+ }
  for(const q of m.rooms)tick(q)
  if(n===4){
   s.sw.evidence=true

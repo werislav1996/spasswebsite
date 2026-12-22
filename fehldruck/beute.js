@@ -4,6 +4,8 @@ import {current,pickup,hauptSpec as weaponSpec,reserveOf,transfer as bergen,make
 import {targetSlot,slotNumber,capacity} from './ausruestung.js'
 import {initialAmmo} from './munition.js'
 import {profil} from './swiss-profil.js'
+import {karte} from './swiss-karte.js'
+import {unbewaffnet} from './swiss-auftakt.js'
 import {editions} from './extras.js'
 import {cartAt} from './revier.js'
 import {dist,clear,eyes,sound} from './space.js'
@@ -109,6 +111,12 @@ export function receipt(list,t,id,amount,name){
  return recent
 }
 export function take(s,key,index,pos,emit){
+ if(s.op==='swiss01'&&key!=='loot'){
+  const ort=karte(s.op).waffenorte[key]
+  if(!ort||!s.items[key]||unbewaffnet(s)||s.mode!=='play'||s.w.install)return
+  pos={...ort,y:ort.y+.106}
+  if(Math.abs(s.p.y-ort.boden)>.54||!greifbar(s,pos))return
+ }
  const slot=index<0?'sideDrop':'drop',e=key==='loot'?s.enemies[index<0?-1-index:index]:null
  if(key==='loot'&&!e?.[slot])return
  if(s.sw&&e&&!greifbar(s,e[slot]))return

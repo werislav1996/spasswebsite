@@ -20,9 +20,9 @@ window.rundgang=async modus=>{
  const punkte=modus===0
   ?['Stockflur','Treppe 3. OG','Haus Antritt 12','Haus Austritt 10','Absatz 2','Haus Antritt 6',
     'Windfang','Hoftor','Hofgang','Velounterstand','Gemeinschaftshof','Tiefgarage','Garagenrampe',
-    'Vorplatz','Tramhalt','Marktplatz','Arkaden','Ladenpassage','Versand','Papierlager','Drucksaal','Hofausgang']
+    'Vorplatz','Tramhalt','Marktplatz','Arkaden','Ladenpassage','Versand','Rollenbahn','Drucksaal','Hofausgang']
   :['Garderobe','Hoftreppe','Hof Antritt 12','Hof Austritt 10','Wäschesteg','Servicetür','Spielhof',
-    'Einkaufshalle','Marktplatz','Tramhalt','Aufgang zur Redaktion','Pressesteg','Redaktion','Papierlager','Drucksaal']
+    'Einkaufshalle','Marktplatz','Tramhalt','Tramquerung','Hofdurchfahrt','Hallentor','Gewerbehof','Seiteneingang','Papierlager','Drucksaal']
  const offen=new Set(punkte)
  for(const a of offen)if(!n[a])throw Error(a+' fehlt')
  // Bei geraffter Wiedergabe keine Partikel aus 180 Takten in einem Bild stapeln.
@@ -61,6 +61,7 @@ def spieler(route):
     for before,after in [
         ('function spielen(', 'function* spielen('), ('function lauf(', 'function* lauf('),
         ('function gehe(', 'function* gehe('), ('teile)lauf(q', 'teile)yield* lauf(q'),
+        ('  gehe(N.Diele)', '  yield* gehe(N.Diele)'), ('  gehe(N.Schlafzimmer)', '  yield* gehe(N.Schlafzimmer)'),
         ('   lauf(q)', '   yield* lauf(q)'), ('>.55)gehe(z)', '>.55)yield* gehe(z)'),
         ('   tick(i)\n', '   tick(i)\n   yield ziel\n')]:
         assert src.count(before)==1,before

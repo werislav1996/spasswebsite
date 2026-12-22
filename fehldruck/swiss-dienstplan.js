@@ -23,9 +23,9 @@ export const posten={
   [post('Marktplatz','Standinhaber befragen','watch radio patrol','Tramhalt',null,'liste'),
    post('Café','Kaffeepause','pump watch','Marktplatz',null,'tasse'),
    post('Arkaden','Halle absuchen','escort patrol','Ladenpassage','Ladenpassage')],
-  [post('Redaktion','Seitenabzüge lesen','watch radio','Pressesteg',null,'liste'),
+  [post('Lieferbucht','Frachtliste prüfen','watch radio','Ladebüro',null,'liste'),
    post('Drucksaal','Papierrollen prüfen','heavy patrol watch','Versand','Papierlager'),
-   post('Pressesteg','Redaktion bewachen','hunter escort','Redaktion')],
+   post('Versand','Versand sichern','hunter escort','Rollenbahn')],
   [post('Hofausgang','Fahrpapiere prüfen','radio watch','Lieferhof',null,'liste'),
    post('Lieferhof','Ladung beaufsichtigen','patrol escort','Versand'),
    post('Hofausgang','Tor aufschliessen','foreman','Lieferhof','Lieferhof','bund')]
@@ -332,6 +332,7 @@ for(const [n,gruppen] of Object.entries(posten)){
 }
 // Einzelne Posten sichern eine zweite Ebene des gleichen Auftrags.
 export const aussenposten={
+ 1:{26:['Hallentor','Werkplatz','Hofeinfahrt prüfen']},
  2:{7:['Galerie Nord','Schalter','Nordempore am Kontrollzugang absuchen'],
     9:['Galerie Süd','Fluggastbrücke','Südempore bis zur Fluggastbrücke kontrollieren']},
  3:{9:['Café','WC','Kaffeetische am hinteren Durchgang kontrollieren'],

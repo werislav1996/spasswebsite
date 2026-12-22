@@ -2,6 +2,7 @@
 // Keine Positionszuweisungen, keine Unverwundbarkeit und kein Missionsabschluss per Fixture.
 import assert from 'node:assert/strict'
 import {newGame,step,focus} from '../mission.js'
+import {koffer,unbewaffnet} from '../swiss-auftakt.js'
 import {karte} from '../swiss-karte.js'
 import {weg} from '../swiss-wege.js'
 import {vec,dist,len,face,angle,eyes,clear,stand,add,path,wall} from '../space.js'
@@ -95,7 +96,8 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
     throw Error(s.op+' blockiert '+ort(p)+' → '+ort(ziel)+' '+(ziel.name||'')+' Objekt '+wall(s,{...p,y:p.y+.7},vec(h),1.25).body?.kind+' Aufgabe '+JSON.stringify(focus(s)?.text))
    }
    const i={dx:angle(h-p.yaw),dy:-p.pitch,x:0,z:1,sprint:modus===2,autoAmmo:true}
-   if(!leise){
+   if(m.n===1&&modus===2&&p.y<4.1&&p.ground&&d>6&&ticks%227===0)i.jump=true
+   if(!leise&&!unbewaffnet(s)){
     if(ticks%8===0||!opfer?.hp){
      opfer=null;let best=modus===2?44:57
      for(const e of s.enemies){
@@ -118,7 +120,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
      if(gun.reserve)i.reload=true
      else i.slot=s.w.slots.findLastIndex(g=>g&&(g.mag||g.reserve))
     }
-   }else if(!p.crouch)i.crouch=true
+   }else if(leise&&!p.crouch)i.crouch=true
    const q=m.doors.find(q=>!sw.doors[q.id].ziel&&dist(p,q)<1.69&&Math.abs(q.y-p.y-1.2)<1.1&&Math.abs(angle(h-face(p,q)))<.85&&Math.abs(q.x-ziel.x)+Math.abs(q.z-ziel.z)<.12)
    if(q){
     Object.assign(i,nach(q),{fire:false,pressed:false,z:0,x:0,aim:false,hold:leise})
@@ -135,6 +137,14 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
    if(q!==route.at(-1)&&sw.ride.flotte.some(v=>len(v,q)<1.9))continue
    lauf(q)
   }
+ }
+ if(unbewaffnet(s)){
+  gehe(N.Diele)
+  gehe(N.Schlafzimmer)
+  for(let j=0;j<650&&!sw.auftakt.nei;j++)tick(nach(koffer))
+  tick({...nach(koffer),use:true})
+  assert(sw.auftakt.ausgeruestet,'Gezielter Griff zum Ostregal '+ort(p)+' '+focus(s)?.text)
+  if(!fahrt.leitweg&&reihe[0]===N.Wohnzimmer)reihe.shift()
  }
  for(const z of reihe){
   if(s.mode!=='play')break

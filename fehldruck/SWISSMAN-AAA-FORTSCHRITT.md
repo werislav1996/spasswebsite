@@ -10,6 +10,8 @@ Die letzte Spalte nennt freie Standproben von allen Rasterpunkten, die Zahl der 
 
 ## 01 · Der erste Schuss · Zürich · Wohnquartier
 
+Historischer Raumstand vor dem Rückbau der Redaktion. [Aktuelle Wege und Raumanschlüsse](SWISSMAN-ZUERICH-WEGE.md) · [Neue Fundorte](SWISSMAN-ZUERICH-FUNDE.md)
+
 | Nr. und Ort | m | Befund vorher | Ausbau | Schutz | Posten | Verbindungen und Umgänge | Stand · Bilder · Status |
 |---|---:|---|---|---|---|---|---|
 | 01 Wohnzimmer | 12 | Grauer Dachaufbau in der Wohnung | Dachaufbau entfernt · «Zürichsee · 1988» · Polsterhocker, Bücherbrett | Fernseher, Sofa | – | Diele, Korrekturplatz, Küche | 10/16 · 2 · OK |

@@ -43,7 +43,7 @@ for(let n=1;n<=12;n++){
  assert(wiederholung.sw.probe&&l.schreibe(wiederholung))
  assert.equal(before,db.get(prefix+'aktuell'))
  const cps=[]
- const daten=spielen(s,0,(e,q)=>{if(e.type==='swissSave'){if(!e.landung)cps.push(q.stage);sichern(q)}})
+ const daten=spielen(s,0,(e,q)=>{if(e.type==='swissSave'){if(!e.landung&&!e.auftakt)cps.push(q.stage);sichern(q)}})
  assert.deepEqual(cps,[...new Set(cps)].sort())
  assert(s.sw.done&&s.mode==='report')
  const ziel=l.ziel(s)

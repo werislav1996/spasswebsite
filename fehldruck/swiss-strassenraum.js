@@ -25,6 +25,59 @@ export function strassenraum(m){
  case 1:{
   const weg=(name,l,r,h,v,y=4.113)=>feld(name,l,r,h,v,y,4)
   const asphalt=(name,l,r,h,v)=>feld(name,l,r,h,v,4.009,4,0x55595c,4)
+  // Vom Haus bis zur Rampe liegen alle Beläge auf demselben Nullniveau.
+  // Gleiche Kanten laufen auch dort weiter, wo keine Patrouille vorbeikommt.
+  const hof=(name,l,r,h,v,farbe=0x777975)=>feld(name,l,r,h,v,0,2,farbe)
+  hof('Hoftor',-6.2,3,22.95,34.5)
+  hof('Servicetür',20.91,31.5,13,20.54)
+  hof('Trockenplatz',15,31.5,20.54,34.5)
+  hof('Hofgang',-17,34,34.5,47.5)
+  hof('Velounterstand',-24,-1.5,47.5,62.5)
+  hof('Spielweg',9.5,37.7,47.5,62.5)
+  hof('Hofquerung',-39.5,37.7,62.5,63.5)
+  hof('Spielhof',5.5,37.7,63.5,96.5)
+  hof('Hofausfahrt',-39.5,37.7,96.5,97)
+  feld('Hofeinfahrt',-39.5,-13.5,97,111,0,3,0x56585a,4)
+  feld('Parkfelder',-32,2,111,143.5,0,3,0x595e5e,4)
+  feld('Zugang Einkaufshalle',2,34,111,116,0,3)
+  feld('Nebenstrasse',-147.5,-82,121,135,0,3,0x54575b,4)
+  feld('Treppenantritt',-50.45,-47.95,145,146,0,3)
+  feld('Parkausgang',-62.55,-47,171.4,172,4,3)
+  weg('Marktgasse',58,73.4,119,137,4)
+  weg('Liefergasse',73.4,83,92,127,4)
+  weg('Caféhinterhof',83,101.5,92,102.5,4)
+  weg('Caféterrasse',83,101.5,117.5,127,4)
+  weg('Marktlauben',114.5,123.5,133.5,152,4)
+  weg('Passagenplatz',128,154,152,182,4)
+  weg('Bäckergang',138,148,216,222.5,4)
+  const betrieb=(name,l,r,h,v,farbe=0x797a75,phase=5)=>feld(name,l,r,h,v,4,phase,farbe)
+  betrieb('Versandzugang',153.5,169.5,196.56,216)
+  betrieb('Lieferbucht',171,197,167,188)
+  betrieb('Ladebüro',176,197,122,147)
+  betrieb('Rollenbahn',198.5,237.5,188,210)
+  betrieb('Hallenhof',200,237.5,210,232)
+  betrieb('Sanitätsraum Nord',176,192,210,214)
+  betrieb('Sanitätsraum Süd',176,192,230,234.5)
+  betrieb('Materialschleuse',196.5,204.5,236.5,253.5)
+  betrieb('Ladenhof',175,204.5,253.5,273.5)
+  betrieb('Zustellung',197,204,273.5,284.5)
+  betrieb('Bürozugang',204,221,264,274)
+  // Die alten Gleisachsen liegen bündig zwischen den Betonfeldern.
+  // Der Kopf der Rampe und die beiden Tore sind schwellenlos.
+  betrieb('Hofdurchfahrt',23.5,53.5,185.5,205)
+  betrieb('Hallentor',38.5,53.5,205,233)
+  betrieb('Werkplatz',38.5,78,233,266)
+  betrieb('Kiesstreifen',78,121.5,229.5,235.5,0x827b70)
+  betrieb('Gewerbehof',78,121.5,235.5,260)
+  betrieb('Kiesstreifen',78,171.5,260,261.5,0x827b70)
+  betrieb('Torvorfeld',121.5,130.5,241.5,260)
+  betrieb('Anlieferung',130.5,171.5,234.5,260)
+  betrieb('Laderampe',245.5,263,236,264,0x92918a,6)
+  betrieb('Hofausgang',263,306.5,224,273.5,0x636667,6)
+  betrieb('Rangierfläche',265,305.5,273.5,283.5,0x656668,6)
+  betrieb('Lieferhof West',265,278.5,283.5,316.5,0x7a7870,6)
+  betrieb('Lieferhof Ost',305.5,325.5,278,283.5,0x7a7870,6)
+  betrieb('Laderand',278.5,325.5,316.5,321.31,0x7a7870,6)
   feld('Garagenvorplatz',-147.5,-99,121,122.56,.112,3)
   feld('Westlicher Fussweg',-147.5,-99,133.46,135,.112,3)
   feld('Werkstatthof',-147.5,-143.7,122.56,133.46,.098,3,0x72736e,17)
@@ -38,7 +91,7 @@ export function strassenraum(m){
   asphalt('Ostbogen',54.5,71.5,149,180.5)
   asphalt('Marktzufahrt',71.5,99,163,180.5)
   // Von der Haltestelle führen zwei abgesenkte Übergänge zum Südtrottoir.
-  // Die Garagentreppe und der Aufgang zum Pressesteg behalten ihre Neigung.
+  // Die obere Landung der Durchfahrt endet am Gehweg.
   for(const [l,r,tief] of [[-47,-27],[-27,-23,1],[-23,30],[30,34,1],[34,34.5],[34.5,54.5]]){
    const h=l<34.5?160.5:155.09
    weg('Ladenseite',l,r,h,tief?168.8:170.4)
@@ -55,10 +108,16 @@ export function strassenraum(m){
   }
   weg('Wohnzeile',-70.5,23.5,185.5,186)
   weg('Hauseingänge Süd',-14,23.5,186,187.5)
-  weg('Treppenplatz',34,53.5,183.5,185.5)
+  weg('Vor der Hofdurchfahrt',34,53.5,183.5,185.5)
   weg('Zugang Ost',53.5,71,183.5,184.5)
+  // Eigene Stellplätze für Papierlieferung und Nachtschicht.
+  for(const [x,z,stapel] of [[58.8,236,3],[61.5,236,1],[81,236,2],[83.54,236,2],[86.1,236,4],[107,236,2],[112,254.1,1],[113.85,254.15,3],[149.9,236.08,2]]){
+   bau('druckgut',x,4,z,1.61,.158+.424*stapel,1.15,stapel,'wood')
+  }
+  for(const [x,z,farbe] of [[76.71,254.12,1],[86.97,253.93,0],[93.81,254.29,5],[104.07,254.4,4]])bau('nachtwagen',x,4,z,1.96,1.56,4.56,farbe,'metal')
+  for(const [x,z] of [[66,236.32],[98.94,254.28],[153,236.23]])bau('rollbox',x,4,z,2.16,1.73,1.45,0x346458)
   for(const [x,i] of [[-76,2],[-57,0],[-19,1],[5,4],[13,5],[47,2],[62,3]])auto(x,4.074,181.59,i)
-  for(const x of [-81,-38,-30.2,-1.2,18.7,42,68.6])bau('linde',x,4.074,181.64,.49,3.4,.49,0x5b713a,'wood')
+  for(const x of [-81,-38,-30.2,-1.2,18.7,52.1,68.6])bau('linde',x,4.074,181.64,.49,3.4,.49,0x5b713a,'wood')
   for(const x of [-46,-11.3,38.3])bau('linde',x,4.113,168.5,.49,3.4,.49,0x4c6439,'wood')
   for(const x of [-47.5,8.9,55.4])bau('parkuhr',x,4.074,181.44,.34,1.52,.28,0x26496d)
   for(const [x,z] of [[-22.2,169.83],[29.3,169.83],[-27.76,181.32],[34.83,181.32]])bau('ampel',x,z<180?4.113:4.074,z,.19,3.16,.19,0x374645)

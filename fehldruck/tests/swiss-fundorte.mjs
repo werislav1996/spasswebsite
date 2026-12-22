@@ -12,13 +12,19 @@ import {hurt} from '../combat.js'
 
 const stufen=['easy','normal','hard'],dt=1/120
 const id=n=>'swiss'+String(n).padStart(2,'0')
-const neu=(n,difficulty='normal')=>Object.assign(newGame(false,id(n)),{difficulty})
+// Einzelproben nach der Waffenaufnahme. Den echten Anfang inklusive
+// Kontrollpunkt, Tod und erneutem Griff spielt swiss-neuversuch.mjs.
+function ausgeruestet(s){
+ if(s.op==='swiss01')s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
+ return s
+}
+const neu=(n,difficulty='normal')=>ausgeruestet(Object.assign(newGame(false,id(n)),{difficulty}))
 const manuell={autoAmmo:false,autoCare:false}
 function anvisieren(s,f){
  const {p}=s,m=karte(s.op),b=fundziel(f)
  for(const r of [1.21,1.72,.87,2.11])for(let j=0;j<16;j++){
   const x=f.x+r*Math.sin(j*Math.PI/8),z=f.z+r*Math.cos(j*Math.PI/8),y=untergrund(m,x,z,f.y)
-  if(Math.abs(f.y-y)>.02||!stand(s,x,y,z))continue
+  if(Math.abs((f.boden??f.y)-y)>.02||!stand(s,x,y,z))continue
   Object.assign(p,{x,y,z,ground:true,vy:0})
   p.yaw=face(p,b);p.pitch=Math.atan2(b.y-eyes(p).y,dist(p,b))
   if(!erreichbar(s,f))continue
@@ -36,9 +42,11 @@ function modelle(m){
  const gruppen=new Map(),bewegt=[]
  let aktuell
  versorgungsbild({
-  begin(x,y,z){return aktuell={x,y,z,unten:Infinity,teile:0}},
+  cyl(){},wire(){},shade(){},sign(){},
+  begin(x,y,z){return aktuell={x,y,z,rotation:{},unten:Infinity,teile:0}},
   box(x,y,z,w,h,d){
    assert([x,y,z,w,h,d].every(Number.isFinite)&&w>0&&h>0&&d>0)
+   if(!aktuell)return
    aktuell.unten=Math.min(aktuell.unten,y-h/2)
    aktuell.teile++
   },
@@ -62,17 +70,29 @@ for(let n=1;n<=12;n++)for(const [i,d] of stufen.entries()){
  assert(lesen(JSON.stringify(s)),s.op+' Kapitelstart '+d)
  for(const typ of ['hp','armor','ammo']){
   assert.equal(liste.filter(f=>f.typ===typ&&f.rang).length,5-i)
-  for(const weg of m.guides)assert(weg.some(r=>liste.some(f=>f.raum===r.name&&f.typ===typ&&!f.rang)),s.op+' Grundangebot')
+  for(const weg of m.guides){
+   if(n===1){
+    const a=weg.find(r=>['Versand','Papierlager'].includes(r.name))
+    assert(a&&m.links[a.i].some(([i])=>m.points[i]===m.nodes.Sanitätsraum))
+    assert(liste.some(f=>f.raum==='Sanitätsraum'&&f.typ===typ&&!f.rang))
+   }else assert(weg.some(r=>liste.some(f=>f.raum===r.name&&f.typ===typ&&!f.rang)),s.op+' Grundangebot')
+  }
  }
  // Lokale Eingabeprobe. In Mission 03 beginnt die Fahrt bereits am Steuer.
  // Für den Zugriff zu Fuss an der Raststätte die Sitzzuordnung hier lösen.
  s.sw.seat=null
  for(const e of s.enemies)e.stun=1e5
  for(const f of liste){
-  assert(m.decks.some(([l,r,h,v,y])=>f.y===y&&f.x>l+.34&&f.x<r-.34&&f.z>h+.24&&f.z<v-.24),f.id+' fehlt Boden')
-  for(const dx of [-.34,0,.34])for(const dz of [-.23,0,.23])
-   assert.equal(untergrund(m,f.x+dx,f.z+dz,f.y+.16),f.y,f.id+' Höhe')
-  assert(stand(s,f.x,f.y,f.z,.36),f.id+' Stellplatz')
+  if(n===1){
+   const {platte}=m.ablagen.find(q=>q.f===f)
+   assert(m.solids.includes(platte)&&platte.y+platte.h/2===f.y&&f.y>f.boden)
+   assert.equal(untergrund(m,f.x,f.z,f.boden+.16),f.boden,f.id+' Boden')
+  }else{
+   assert(m.decks.some(([l,r,h,v,y])=>f.y===y&&f.x>l+.34&&f.x<r-.34&&f.z>h+.24&&f.z<v-.24),f.id+' fehlt Boden')
+   for(const dx of [-.34,0,.34])for(const dz of [-.23,0,.23])
+    assert.equal(untergrund(m,f.x+dx,f.z+dz,f.y+.16),f.y,f.id+' Höhe')
+   assert(stand(s,f.x,f.y,f.z,.36),f.id+' Stellplatz')
+  }
   assert(available(s,f.id))
   s.p.hp=2;s.p.armor=0
   for(const g of s.w.slots)g.reserve=0
@@ -189,7 +209,7 @@ for(const [j,d] of stufen.entries()){
 }
 for(const [i,d] of stufen.entries()){
  const db=new Map(),storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)},l=lauf(storage)
- const s=l.start(1,false,d),alt=l.start(1,true,d),k=fund(s,'verband')
+ const s=ausgeruestet(l.start(1,false,d)),alt=l.start(1,true,d),k=fund(s,'verband')
  anvisieren(s,k);s.p.hp=80;entnehmen(s,k)
  assert.equal(menge(alt,k),[25,20,15][i])
  assert.equal(l.start(1,true,d).sw.vorrat.funde[k.id].genommen,0)
