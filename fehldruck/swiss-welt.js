@@ -1,0 +1,277 @@
+// Operation Alpenrot. Ein Druckbogen pro Ort, ein gemeinsamer Instanzsatz für
+// Architektur und Inventar. Die Geometrie kommt aus derselben Karte wie die Physik.
+import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
+import {geologie} from './swiss-kulisse-fels.js'
+import {stairwork} from './world.js'
+import {mobiliar} from './swiss-requisiten-bild.js'
+import {horizont,umfeld,licht,haut} from './swiss-kulisse.js'
+const T=globalThis.THREE,P=Math.PI,R=P/2,gelb=0xfcbc43
+const innen=(m,x,y,z)=>m.rooms.find(r=>Math.abs(r.y-y)<.22&&Math.abs(r.x-x)<=r.w/2+.04&&Math.abs(r.z-z)<=r.d/2+.04)
+function boden(k,m,c){
+ for(const [l,re,h,v,y] of m.decks){
+  const x=(l+re)*.5,z=(h+v)*.5,w=re-l,d=v-h,r=innen(m,x,y,z)
+  let farbe=c.floor,art=5
+  if(r){
+   if(/Doppelgarage|Vorrat|Keller|Haustechnik/.test(r.name)){art=5;farbe=0x827d79}
+   else if(/küche|Café|^Bad|Familienbad|Wasch|WC|Bar|Sanität|Schalter|Abflug|Foyer|Empfang/i.test(r.name)){art=3;farbe=0xbab5a8}
+   else if(r.mat==='wood'&&r.code||/Loggia|Wohn|Schlaf|Bett|Galerie|zimmer|Bibliothek|Wohnung|Diele|Schnitt|Regie|Gast|Terrasse|Suite|Atelier|Balkon|Aufnahme|Wintergarten|Dachflur|Bühne/.test(r.name)){art=19;farbe=0xac7f58}
+   else if(/Lauf|Abgang|steg|Kabel|Steig|Portal|Pumpen|Schalt/.test(r.name)||r.mat==='metal'){farbe=0x727575;art=7}
+   else if(!r.inside){
+    art=m.n===9?21:[5,12].includes(m.n)?22:4
+    farbe=art===21?0xe3eef3:art===22?0xa59a88:0x53585a
+   }
+  }
+  k.box(x,y-.115,z,w,.23,d,farbe,art)
+ }
+ stairwork(k,m.ramps,m.rails)
+}
+function innenraum(m,x,y,z){return m.rooms.some(r=>r.inside&&y>=r.y-.25&&y<r.y+r.h&&Math.abs(r.x-x)<r.w/2+.29&&Math.abs(r.z-z)<r.d/2+.29)}
+function weg(k,m,c,{a,b,w,kind}){
+ if(['indoor','air','cable'].includes(kind))return
+ // Bei Verbindungen von Raummitte zu Raummitte hört die Röhre am Portal auf.
+ // Ein zweiter Gang im selben Raum darf die erste Öffnung nicht überdecken.
+ if(a.y===b.y&&(a.w||b.w)&&!['stairs','water'].includes(kind)){
+  const dx=b.x-a.x,dz=b.z-a.z,ab=r=>r.w?Math.min(r.w*.5/(Math.abs(dx)||1e-8),r.d*.5/(Math.abs(dz)||1e-8)):0
+  const l=ab(a),r=ab(b)
+  if(l+r>=.999)return
+  a={...a,x:a.x+l*dx,z:a.z+l*dz};b={...b,x:b.x-r*dx,z:b.z-r*dz}
+ }
+ const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,L=Math.hypot(x,z)
+ if(!L)return
+ const A=Math.atan2(x,z),winkel=-Math.atan2(y,L),d=Math.hypot(L,y)
+ const platz=(v=0,u=.5,h=0)=>[a.x+x*u+v*z/L,a.y+y*u+h,a.z+z*u-v*x/L]
+ const block=(v,u,H,W,D,h,clr,t=0,rx=winkel)=>k.box(...platz(v,u,H),W,h,D,clr,t,rx,A)
+ const str=kind==='road'||kind==='tunnel',stufen=kind==='stairs'&&Math.abs(y)>.05,see=kind==='water',steg=kind==='bridge'
+ const hoehe=m.n===11?6.2:4.9,innen=m.n===8
+ // Der physische Korridor hat runde Enden. Bei einer schräg angeschnittenen
+ // Schwelle liegen die Enden neben dem ursprünglichen Raumknoten.
+ for(const p of [a,b])if(p.w===0&&p.i!=null&&m.points[p.i]?.w){
+  k.cyl(p.x,p.y-.138,p.z,w,.239,w,str?0x515150:c.floor,str?4:5)
+ }
+ if(stufen){
+  const n=Math.max(1,Math.ceil(Math.abs(y)/.165))
+  for(let i=0;i<n;i++){
+   const u=(i+.5)/n
+   block(0,u,-.117,w,L/n+.012,.234,light,7,0)
+   block(0,u,.002,w,.064,.012,i%7?charcoal:gelb,0,0)
+  }
+ }else{
+  const pflaster=[5,12].includes(m.n)&&kind==='walk'
+  block(0,.5,-.119,w,d+.02,.21,see?0x355767:str?0x515150:m.n===9?0xe9f0f6:pflaster?0xafa28e:steg?0x767a79:c.floor,see?20:str?4:m.n===9?21:pflaster?22:steg?7:5)
+ }
+ if(see)return
+ // Unterbau von Rampen und Galerien. Die Kerne der Villa bleiben frei.
+ if(!stufen&&!steg&&m.n!==7&&m.n!==9&&kind!=='water'&&Math.max(a.y,b.y)>0){
+  block(0,.5,-2.34,w-.11,d,4.37,0x787367,17)
+  if(Math.max(a.y,b.y)>5&&L>8)for(let j=4;j<L;j+=13){
+   const p=platz(0,j/L)
+   k.box(p[0],p[1]*.5-1.75,p[2],w*.45,p[1]+1.8,1.16,slate,17,0,A)
+  }
+ }
+ if(str){
+  for(const i of [-1,1])block(i*(w/2-.47),.5,.003,.13,d,.018,paper)
+  for(let j=3;j<L-2;j+=8)block(0,j/L,.006,.145,3.6,.022,paper)
+  if(kind==='tunnel'){
+   block(0,.5,hoehe,w+.35,d,.41,slate,17)
+   for(let i=2;i<L;i+=13){
+    block(0,i/L,hoehe-.33,w,.38,.34,charcoal)
+    for(const v of [-1,1])block(v*w*.28,i/L,hoehe-.55,1.9,.34,.1,white,12)
+   }
+  }
+ }
+ if(L>6)for(const s of [-1,1]){
+  const v=s*w*.5
+  if(kind==='tunnel'||(innen&&kind==='walk')){
+   block(v,.5,hoehe*.5,.23,d,hoehe,0x858584,17)
+   block(v,.5,1.06,.26,d,.19,c.accent)
+   if(innen&&s===1)block(0,.5,hoehe,w,d,.26,slate)
+   continue
+  }
+  if(stufen||steg){
+   // Wo sich Steig und Fahrweg treffen, endet der Handlauf an der Fahrbahn.
+   const rand=p=>Math.min(.43,Math.max(0,...m.ways.filter(e=>e.kind==='road'&&(e.a.i===p.i||e.b.i===p.i)).map(e=>e.w*.53/L)))
+   const l=rand(a),r=1-rand(b),mitte=(r+l)*.5,lang=(r-l)*d
+   block(v,mitte,-.25,.16,lang,.38,charcoal)
+   for(const H of [.055,.48,1.04])block(v,mitte,H,.069,lang,.068,H>1?c.accent:charcoal)
+   const n=Math.max(1,Math.ceil(lang/2.8))
+   for(let j=0;j<=n;j++)block(v,l+(r-l)*j/n,.52,.089,.089,1.06,charcoal,0,0)
+  }else if(str){
+   for(let i=6;i<L-3;i+=15){
+    const [px,py,pz]=platz(v,i/L)
+    if(innenraum(m,px,py,pz))continue
+    block(v,i/L,.445,.139,.137,.89,light,0,0)
+    block(v,i/L,.736,.147,.15,.177,black,0,0)
+    block(v,i/L,.765,.155,.16,.066,s===1?red:paper,12,0)
+   }
+  }
+ }
+}
+function konstruktion(k,b,m,c,bewegt){
+ const {x,y,z,w,h,d,kind,mat}=b,breit=w>d,l=Math.max(w,d),u=y-h*.5,t=Math.min(d,w)
+ if(kind==='sprop'||kind==='sflug')return
+ const band=(dx,Y,len,H,D,color,mode=0,dz=0)=>k.box(x+(breit?dx:dz),Y,z+(breit?dz:dx),breit?len:D,H,breit?D:len,color,mode)
+ if(kind==='sdoor'){
+  const q=k.begin(x,y,z)
+  q.name='Tür '+(m.doors[b.door]?.name??b.door)
+  const wood=b.mat==='wood'||[1,4,9].includes(m.n)
+  band(0,y,l,h,t,wood?0x825435:0x465760,wood?19:6)
+  band(0,u+.16,l,.25,t+.024,steel,7)
+  band(0,u+h-.27,l,.09,t+.027,c.accent)
+  band(l*.39,u+1.09,.14,.34,t+.056,black)
+  band(l*.39,u+1.08,.052,.26,t+.105,light)
+  band(-l*.36,u+1.61,.066,.48,t+.015,wood?0xe4c59a:petrol,12)
+  k.end()
+  bewegt.push(s=>{
+   const f=1-(s.sw.doors[b.door]?.open||0)
+   q.visible=f>.003
+   q.scale[breit?'x':'z']=Math.max(.001,f)
+   q.position[breit?'x':'z']=(breit?x:z)-(1-f)*l*.5
+  })
+  for(const side of [-1,1])band(side*(l*.5+.037),y,.08,h+.04,t+.078,charcoal)
+  band(0,y+h*.5+.042,l+.15,.08,t+.11,charcoal)
+  return
+ }
+ if(kind==='sglass'||mat==='glass'){
+  band(0,y,l,h,Math.min(t,.041),0x9cc9da,8)
+  const n=Math.ceil(l/2.12)
+  for(let i=0;i<=n;i++)band((i/n-.5)*l,y,.064,h,t+.022,charcoal)
+  for(const H of [.04,h-.04])band(0,u+H,l,.088,t+.052,slate)
+  if(h>2)band(0,u+1,l,.056,t+.024,paper)
+  return
+ }
+ if(kind==='sroof'){
+  k.box(x,y,z,w,h,d,c.roof,17)
+  return
+ }
+ if(kind==='swall'){
+  // Küchentheke und Aufsatz stammen aus den gesonderten Sichtkörpern der Villa.
+  if(m.n===4&&mat==='wood'&&x===20.54){
+   k.box(x,y,z,w,h,d,h>1?0x33646b:0xa57952,h>1?0:19)
+   if(h>1){
+    k.box(x,y+h/2-.043,z,w+.041,.089,d+.024,0xecdab2,3)
+    for(const s of [-1,1])for(let i=0;i<5;i++){
+     k.box(x+s*(w/2+.01),y,z+(i-2)*.668,.023,.899,.637,0x285358)
+     k.box(x+s*(w/2+.026),y+.29,z+(i-2)*.668,.023,.026,.292,0xc8a657)
+    }
+   }else for(let i=0;i<11;i++){
+    const z0=z+(i-5)*.265
+    k.box(x,y,z0,w+.013,h-.035,.213,[0x7a4134,0x374958,0x897d4b,0xefe0b9][i%4],19)
+    k.box(x,y+.093,z0,w+.024,.035,.214,0xd2b981)
+   }
+   return
+  }
+  const villa=m.n===4,altbau=[1,5,12].includes(m.n),hoch=h>4.61
+  const farbe=hoch?c.industry:villa?0xddd0b6:c.wall
+  k.box(x,y,z,w,h,d,farbe,mat==='metal'?6:altbau&&hoch?2:17)
+  if(h>.32)band(0,u+.092,l,.18,t+.039,villa?0x61412f:charcoal)
+  if(h>1.9){
+   band(0,u+h-.115,l,.18,t+.044,hoch?slate:villa?0xa4754d:light)
+   if(!villa&&!altbau)band(0,u+1.19,l,.112,t+.023,c.accent)
+   if(hoch)for(let j=3;j<l;j+=6.5){
+    band(j-l/2,y,.21,h,t+.13,slate)
+    band(j-l/2,u+1.27,.24,.54,t+.14,gelb,11)
+   }
+  }
+  return
+ }
+ k.box(x,y,z,w,h,d,mat==='wood'?0x996439:mat==='metal'?steel:slate,mat==='metal'?6:5)
+}
+function raum(k,m,r,c){
+ const {x,y,z,w,d,h,inside}=r
+ if(!inside||w<1.55||d<1.55||h<2.52)return
+ const nodeck=/stiege|treppe|aufgang|abgang|Fahrspur|Schacht|Abstieg|Lauf/i.test(r.name)
+ if(nodeck)return
+ const warm=/Wohn|zimmer|küche|Gäste|Schlaf|Küche|Bibliothek|Diele|Bad|Suite|Hotel|Balkon|Regie|Atelier/.test(r.name)
+ const h1=y+h-.08,hell=warm?0xffdfa0:0xe0f3fa
+ const nx=Math.max(1,Math.ceil(w/9)),nz=Math.max(1,Math.ceil(d/9))
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+  const X=x+w*((i+.5)/nx-.5),Z=z+d*((j+.5)/nz-.5)
+  if(warm){
+   k.cyl(X,h1-.055,Z,.53,.12,.53,0x6d5948)
+   k.cyl(X,h1-.129,Z,.47,.06,.47,hell,12)
+  }else{
+   k.box(X,h1-.075,Z,Math.min(w*.73,2.51),.15,.37,charcoal)
+   k.box(X,h1-.157,Z,Math.min(w*.62,2.38),.042,.274,hell,12)
+  }
+  k.flat(X,y+.014,Z,Math.min(8,w/nx),Math.min(8,d/nz),warm?0xddaa51:0x90acbc,13)
+ }
+ if(h>4.3)for(let i=2;i<d-.5;i+=6){
+  k.box(x,h1-.19,z-d*.5+i,w,.35,.19,slate)
+  k.box(x,h1-.36,z-d*.5+i,w,.06,.28,charcoal)
+ }
+}
+// Die Presse bündelt in kurzen Hallensegmenten. Auf der Autobahn und aus
+// der Luft verwenden wir grössere Kacheln und dieselben Geometrieattribute.
+// Bewegliche Einzelgruppen bleiben einzeln steuerbar.
+function abschnitte(root,m,c){
+ const gruppen=new Map(),mass=[6,9,10].includes(m.n)?144:84
+ for(const o of root.children){
+  if(!o.isInstancedMesh||!o.boundingSphere)continue
+  const {center:p,radius}=o.boundingSphere
+  if(radius>mass*.85)continue
+  const key=[o.geometry.type,o.geometry.attributes.position.count,o.geometry.parameters?.radiusTop,o.material.id,Math.floor(p.x/mass),Math.floor(p.z/mass)].join('/')
+  if(!gruppen.has(key))gruppen.set(key,[])
+  gruppen.get(key).push(o)
+ }
+ for(const items of gruppen.values()){
+  if(items.length<2)continue
+  const n=items.reduce((sum,a)=>sum+a.count,0),g=items[0].geometry.clone()
+  const pigment=new T.InstancedBufferAttribute(new Float32Array(n*4),4),atlas=new T.InstancedBufferAttribute(new Float32Array(n*4),4)
+  g.setAttribute('pigment',pigment);g.setAttribute('atlas',atlas)
+  const block=new T.InstancedMesh(g,items[0].material,n)
+  let pos=0
+  for(const o of items){
+   block.instanceMatrix.array.set(o.instanceMatrix.array,pos*16)
+   pigment.array.set(o.geometry.attributes.pigment.array,pos*4)
+   atlas.array.set(o.geometry.attributes.atlas.array,pos*4)
+   pos+=o.count;o.removeFromParent();o.geometry.dispose();o.dispose?.()
+  }
+  block.computeBoundingSphere();block.matrixAutoUpdate=false
+  root.add(block)
+ }
+ const stationaer=root.children.filter(o=>o.isInstancedMesh&&o.boundingSphere)
+ return (s)=>{
+  if(s.sw.seat==='ac'){for(const g of stationaer)g.visible=true;return}
+  const {x,y,z}=s.p
+  for(const g of stationaer){
+   const {center:p,radius}=g.boundingSphere
+   g.visible=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2<(radius+c.weite+27)**2
+  }
+ }
+}
+export function buildSwiss(scene,map,images,camera){
+ const root=new T.Group(),k=pressKit(root),bewegt=[],c=licht(map.n),far=camera?.far
+ root.name='SWISSMAN · '+map.zone
+ if(camera){camera.far=[3,6,9,10,11].includes(map.n)?2400:480;camera.updateProjectionMatrix()}
+ boden(k,map,c)
+ for(const w of map.ways)weg(k,map,c,w)
+ for(const b of map.solids)konstruktion(k,b,map,c,bewegt)
+ for(const r of map.rooms)raum(k,map,r,c)
+ for(const b of map.props)mobiliar(k,b,map,bewegt)
+ umfeld(k,map,c,bewegt)
+ k.finish()
+ bewegt.push(abschnitte(root,map,c))
+ haut(root,k,c,map)
+ geologie(root,k,c)
+ horizont(root,k,map,c,bewegt)
+ scene.add(root)
+ return {id:map.id,root,kit:k,
+  update(s,dt,options={}){
+   k.uniforms.tick.value=s.t
+   k.uniforms.details.value=options.low||options.mobile?.32:1
+   for(const f of bewegt)f(s,options)
+  },
+  dispose(){
+   root.removeFromParent()
+   if(camera){camera.far=far;camera.updateProjectionMatrix()}
+   const mat=new Set()
+   root.traverse(o=>{
+    if(o.geometry){o.geometry.dispose();o.dispose?.()}
+    if(o.material)mat.add(o.material)
+   })
+   mat.forEach(v=>v.dispose())
+   k.uniforms.sheet.value.dispose()
+   bewegt.length=0
+  }
+ }
+}

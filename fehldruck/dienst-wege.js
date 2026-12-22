@@ -276,6 +276,22 @@ export function passage(s,e,toward){
  }
  e.queueAt??=s.t
  if(s.t-e.queueAt<.3){e.walk=0;return true}
+ if(s.sw){
+  // Bei langen Truppwegen den gemeinsamen Zielpunkt nicht durch den
+  // kurzen Seitenschritt ersetzen. Sonst läuft der Hintermann dauerhaft
+  // zum zuvor passierten Raumzentrum zurück.
+  if(e.id>conflict.id&&s.t-e.queueAt<.68){e.walk=0;return true}
+  if(e.route.length&&e.stall>.21&&s.t>=(e.ausweichen??0)){
+   e.ausweichen=s.t+.86
+   for(const side of [1,-1]){
+    const q=add(e,vec(a+side*1.12),.83)
+    if(!reserved(s,e,q)&&open(s,q)&&clear(s,{...e,y:e.y+.4},{...q,y:q.y+.4})){
+     e.route.unshift(q);e.think=s.t+.35;e.stall=0;break
+    }
+   }
+  }
+  return false
+ }
  for(const side of [1,-1]){
   const q=add(e,vec(a+side*Math.PI/2),.62)
   if(!reserved(s,e,q)&&open(s,q)&&clear(s,{...e,y:e.y+.41},{...q,y:q.y+.41})){

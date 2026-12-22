@@ -448,10 +448,13 @@ export function heldModel(r,job){
 // Handknochen führt Liste, Funkgerät oder Schlüssel auch beim Umgreifen.
 const geraete=new Map()
 function handgriff(r,art){
- if(!['liste','bund','funk'].includes(art))return
+ if(!['liste','bund','funk','tasse'].includes(art))return
  if(!geraete.has(art)){
   const g=new T.Group()
-  if(art==='liste'){
+  if(art==='tasse'){
+   shape(g,paper,0,.051,0,.083,.105,.083,2);shape(g,coat,0,.105,0,.068,.004,.068,2)
+   shape(g,paper,.046,.06,0,.026,.049,.018)
+  }else if(art==='liste'){
    shape(g,ink,0,.12,.02,.222,.31,.018);shape(g,paper,0,.12,.036,.212,.29,.018)
    shape(g,red,0,.227,.049,.17,.028,.006)
    for(const y of [.058,.095,.132,.169])shape(g,ink,-.016,y,.048,.135,.008,.005)
@@ -836,13 +839,13 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  if(r.griff){
   const {hand,art,werk}=r.griff
   const zeit=t-(e.wartet??t),zyklus=(zeit+e.slot*.27)%4.7
-  const still=e.hp>0&&e.state==='patrol'&&e.wartet!=null&&e.stun<=t&&!e.shield&&!e.disarmed&&!e.tactic
+  const still=e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&e.state==='patrol'&&e.wartet!=null&&e.stun<=t&&!e.shield&&!e.disarmed&&!e.tactic
   werk.visible=!!still
   if(still){
    const funk=art==='funk',lesen=art==='liste'
    const u=smooth(zeit/.42)*smooth(zyklus/.51)*(1-smooth((zyklus-2.19)/.53))
    head.rotation.x+=(lesen?.37:funk?-.09:.19)*u
-   const höhe=funk?.734:lesen?.39:.087
+   const höhe=funk?.734:lesen?.39:art==='tasse'?.61:.087
    reach(r,hand,hand.side*(funk?.214:.24),höhe,lesen?.392:funk?.158:.23,u,false)
    hand.wrist.getWorldQuaternion(werk.quaternion).invert()
    werk.quaternion.multiply(root.getWorldQuaternion(facing))
@@ -853,6 +856,37 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  if(r.cord){
   tearCord(r,e,breakAge)
   closeDispatch(r,e,t)
+ }
+ if(e.board||e.schlaf||e.wecken){
+  // Ein Insasse ist dasselbe Rig wie die aussteigende Wache. Die vertikale
+  // Sitzhöhe entspricht dem abgesenkten Trefferzylinder der Simulation.
+  const u=e.board?clamp(e.duck/.39):clamp((e.duck||0)/.47)
+  if(r.lamp)r.lamp.visible=false
+  if(r.griff)r.griff.werk.visible=false
+  weapon.visible=shield.visible=stamp.visible=false
+  if(e.board){
+   root.rotation.set(0,Math.PI-e.yaw,0)
+   root.position.set(e.x,e.y+.012,e.z)
+   body.rotation.x=.12+dead*.88
+   body.position.y=.875-.39*u;body.position.z=-.026*u
+   head.rotation.x+=.39*dead
+  }else{
+   // Auf der Bettkante eingenickt. Beim Aufwachen richtet sich der
+   // Oberkörper auf und das Gewicht wandert über die Füsse.
+   body.position.y=.875-.37*u;body.position.z=-.39*u
+   body.rotation.x=.51*u;head.rotation.x+=.5*u
+  }
+  for(const {arm,leg,knee,elbow,side} of limbs){
+   leg.position.y=.83-.39*u;leg.rotation.x=-1.43*u
+   if(!e.board)leg.position.z=-.39*u
+   knee.rotation.x=1.48*u
+   arm.rotation.x=-(e.seat===0?1.13:.51)*u;arm.rotation.z=.095*side
+   elbow.rotation.x=-.76*u
+  }
+ }
+ if(e.klinke&&e.hp>0){
+  const u=Math.sin(Math.PI*clamp((t-e.klinke.beginn)/.56))
+  reach(r,limbs[1],-.2,.14,.61,u,false)
  }
  if(r.helm)helmflug(r,e,t,s,optionen)
 }
@@ -1084,7 +1118,7 @@ export function cast(scene,images,s,stage=scene){
    if(!rig){
     rig=person(joint(stage),e.kind,images,job,grade,task);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig);pool.push(rig)
    }
-   const art=!s.duel&&!s.practice&&auftrag(s,e)?.[3]
+   const art=s.sw?e.sw.gerät:!s.duel&&!s.practice&&auftrag(s,e)?.[3]
    if(rig.griff?.art!==art){
     if(rig.griff)rig.griff.werk.removeFromParent()
     rig.griff=handgriff(rig,art)

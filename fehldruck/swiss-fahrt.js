@@ -1,0 +1,518 @@
+// Führerstände der Operation Alpenrot. Nur die AC-Fernoptik entfernt sich von Martin.
+import {vec,face,angle,dist,len,add,eyes,stand,clear,clamp,sound} from './space.js'
+import {floorAt} from './layout.js'
+import {cancelReload} from './weapons.js'
+import {eigeneFahrt,fahrzeugMasse,achse,lokal,fahrzeugSchaden} from './swiss-fuhrpark.js'
+import {einschlagWagen} from './swiss-konvoi.js'
+import {aimHit,active,injure,notice} from './combat.js'
+export {fuhrparkSperre} from './swiss-fuhrpark.js'
+const PI=Math.PI,HALB=PI/2
+const fahrten={
+ car1:['car','Geländewagen',340],car2:['car','Werkstattwagen',340],tank:['tank','Vorführpanzer',630],
+ heli:['heli','Kamerahelikopter',420],ac:['ac','Fernstation',1],gondel:['gondel','Gondel',1],lift:['kabine','Aufzug',1]
+}
+const lauf=v=>v.kind==='gondel'||v.kind==='kabine'
+const strasse=v=>v.kind==='car'||v.kind==='tank'
+const ort=p=>({x:p.x,y:p.y,z:p.z})
+const mix=(a,b,t)=>a+(b-a)*t
+const naht=(a,b,u)=>({x:mix(a.x,b.x,u),y:mix(a.y,b.y,u),z:mix(a.z,b.z,u)})
+const meldung=(emit,text)=>emit({type:'hint',text,duration:3.15})
+const hilfe={
+ car:'W / S · Gas und Bremse     A / D · Lenken     B · Rückblick',
+ heli:'Seitengeschütz · Feuer   ·   Zielen für Zoom   ·   B wechselt die Ladung',
+ tank:'W / S · Fahren     A / D · Wenden     Blick · Turm     B · Kanone / MG',
+ ac:'Wärmebild · Zielen für Nahsicht     B · Kaliber     F zum Aufstehen nach der Südwende',
+ gondel:'In der Kabine frei bewegen · Ausstieg an der Haltestelle',
+ kabine:'Aufzug · In der Kabine frei bewegen'
+}
+// Bogenlänge auf der tatsächlich befahrenen Kurve. Ein Wegzeitgeber kann
+// keine nicht durchfahrene Landung freigeben. Kurvenpunkte bleiben im Plan.
+const strecken=new WeakMap()
+function strecke(map,id){
+ let plan=strecken.get(map)
+ if(!plan)strecken.set(map,plan={})
+ if(plan[id])return plan[id]
+ const w=map.routes?.[id]
+ if(!w||w.length<2)return null
+ const p=[{...w[0],at:0}]
+ let sum=0
+ for(let j=0;j+1<w.length;j++){
+  const a=w[j],b=w[j+1],d=len(a,b),vor=w[j-1]||a,nach=w[j+2]||b
+  const schritte=['ac','heli'].includes(id)?Math.max(3,Math.ceil(d/12)):1
+  for(let k=1;k<=schritte;k++){
+   const t=k/schritte,u=1-t,q=naht(a,b,t)
+   if(schritte>1)for(const key of ['x','y','z']){
+    const da=d/Math.max(.001,len(a,vor)+d),db=d/Math.max(.001,len(b,nach)+d)
+    q[key]=a[key]*(1-t*t*(1+2*u))+b[key]*t*t*(1+2*u)+u*u*t*da*(b[key]-vor[key])-u*t*t*db*(nach[key]-a[key])
+    if(key==='y')q.y=clamp(q.y,Math.min(a.y,b.y),Math.max(a.y,b.y))
+   }
+   if(!len(p.at(-1),q))continue
+   sum+=len(p.at(-1),q)
+   p.push({...q,at:sum,phase:k===schritte?b.phase:a.phase})
+  }
+ }
+ return plan[id]={p,sum}
+}
+function position(weg,d){
+ let l=0,r=weg.p.length-1
+ while(r-l>1){const n=(r+l)>>1;if(weg.p[n].at<=d)l=n;else r=n}
+ const a=weg.p[l],b=weg.p[r],u=clamp((d-a.at)/(b.at-a.at))
+ return {...naht(a,b,u),phase:u<1?a.phase:b.phase}
+}
+function fahrzeug(map,id){
+ const [kind,,maxHP]=fahrten[id],weg=strecke(map,id)
+ if(!weg||weg.sum<.5)return null
+ const start=id==='ac'?map.nodes?.Fernstation:weg.p[0]
+ if(!start)return null
+ let yaw=face(weg.p[0],weg.p[1])
+ if(id==='lift')yaw=weg.p[0].yaw??0
+ return {id,kind,...ort(start),yaw,hp:maxHP,maxHP,door:lauf({kind})?1:0,speed:0,km:0,
+  state:'bereit',meter:0,bremse:false,reverse:false,reload:0,hot:false,heat:0,secondary:false,zoom:false,
+  pull:0,steer:0,turret:yaw,pitch:0,bank:0,hit:-2,look:false}
+}
+export function startFahrt(s,map){
+ const sw=s.sw
+ sw.seat=null;sw.passed??={};sw.konvoi??=[]
+ sw.ride={flotte:[],flug:[],zeit:0,schuss:0}
+ for(const id of Object.keys(fahrten)){
+  if(!map.routes?.[id])continue
+  const v=fahrzeug(map,id)
+  if(v?.kind==='kabine')v.halte=[map.routes[id][0].y,map.routes[id].at(-1).y]
+  if(v)sw.ride.flotte.push(v)
+ }
+ const auto=sw.ride.flotte.find(v=>v.id==='car1')
+ if(auto&&sw.n===3){
+  sw.seat=auto.id;sw.belegt=auto.id;auto.state='fahrt'
+  s.p.yaw=auto.yaw;s.p.pitch=-.055
+  fest(s.p,fahrer(auto))
+ }
+}
+function fahrer(v){
+ if(v.kind==='ac')return v.sessel||v
+ if(v.kind==='tank')return achse(v,0,-.48,.78)
+ if(v.kind==='heli')return achse(v,.84,.24,.45)
+ if(lauf(v))return achse(v,v.innenX||0,v.innenZ||0,.075)
+ return achse(v,-.46,-.88)
+}
+function fest(p,q){
+ p.x=q.x;p.y=q.y;p.z=q.z
+ Object.assign(p,{step:0,speed:0,eye:1.56,vy:0,lean:0,crouch:false,sprinting:false,ground:true,motion:null})
+}
+function wechsel(s,emit){
+ cancelReload(s.w)
+ s.w.aim=0;s.w.sprint=0;s.w.focus=0
+ s.pose=s.transit=null
+ emit({type:'sitzwechsel'})
+}
+function frei(s,v,q){
+ const y=floorAt(q.x,q.z,v.y,s)
+ if(!Number.isFinite(y)||Math.abs(y-v.y)>.54)return null
+ if(!stand(s,q.x,y,q.z,.345,1.78,b=>b.fahrzeug===v.id))return null
+ if(s.enemies?.some(e=>!e.board&&e.hp>0&&Math.abs(e.y-y)<1.7&&dist(e,q)<.68))return null
+ return {x:q.x,y,z:q.z}
+}
+function ausgang(s,v,map){
+ if(v.kind==='ac')return ort(v.einstieg)
+ const {w,d}=fahrzeugMasse(v.kind)
+ const ziel=v.kind==='heli'?(map.nodes.Aussentor||map.exit):v.kind==='gondel'?map.nodes.Bergstation:null
+ const seite=ziel?Math.sign(lokal(v,ziel).x)||1:lauf(v)?1:-1
+ const anfang=lauf(v)?0:v.kind==='car'?-.72:.24
+ for(const sign of [seite,-seite]){
+  for(const z of [anfang,0,d*.24,-d*.25]){
+   const q=frei(s,v,achse(v,sign*(w/2+.64),z))
+   if(q&&clear(s,achse(v,sign*(w/2+.025),z,1.48),{...q,y:q.y+1.48}))return q
+  }
+ }
+ if(lauf(v))for(const sign of [-1,1]){
+  const q=frei(s,v,achse(v,0,sign*(d/2+.65)))
+  if(q)return q
+ }
+ return null
+}
+const ziel=(v,text,p,aktion)=>({key:'fahrt',label:text,text,pos:ort(p),id:v.id,aktion})
+export function fahrtZiel(s,map){
+ const {sw,p}=s
+ if(!sw.ride)return null
+ const v=eigeneFahrt(s)
+ if(v){
+  if(!['fahrt','halt'].includes(v.state)||lauf(v)&&v.door<.96||v.kind==='heli'&&v.state!=='halt')return null
+  if(lauf(v)&&v.state!=='halt')return null
+  if(v.kind==='ac'&&v.state!=='halt'&&v.meter<strecke(map,v.id).sum*.52)return null
+  if(strasse(v)&&Math.abs(v.speed)>1.1)return null
+  return ziel(v,v.kind==='ac'?'Fernstation verlassen':'Aussteigen',p,'aus')
+ }
+ for(const q of sw.ride.flotte){
+  if(!['bereit','abgestellt'].includes(q.state)||sw.passed[q.id]&&['ac','heli'].includes(q.id))continue
+  const bez=fahrten[q.id][1]
+  if(lauf(q)){
+   const weg=strecke(map,q.id),anders=q.reverse?weg.p[0]:weg.p.at(-1)
+   if(len(p,anders)<=3.1&&len(p,q)>3.25)return ziel(q,bez+' rufen',anders,'ruf')
+  }
+  const {w,d}=fahrzeugMasse(q.kind)
+  const a=lokal(q,p)
+  if(Math.abs(a.y)>1.55||Math.abs(a.x)>w/2+1.72||Math.abs(a.z)>d/2+1.47)continue
+  const rand=Math.max(Math.abs(a.x)/(w/2+.06),Math.abs(a.z)/(d/2+.06),1)
+  if(!clear(s,eyes(p),achse(q,a.x/rand,a.z/rand,1.5)))continue
+  if(!q.hp)return ziel(q,'Notbetrieb einschalten und einsteigen',q,'ein')
+  return ziel(q,q.kind==='ac'?'Wärmebild einschalten':bez+' · Einsteigen',q,'ein')
+ }
+ return null
+}
+export function einsteigen(s,map,emit=()=>{}){
+ const q=fahrtZiel(s,map)
+ if(!q)return false
+ const v=s.sw.ride.flotte.find(c=>c.id===q.id),p=s.p
+ if(q.aktion==='ruf'){
+  v.state='ruf';v.zeit=0
+  sound(emit,'gateOpen',q.pos)
+  return true
+ }
+ if(q.aktion==='ein'){
+  if(!v.hp){
+   // Die abgestellte Vorführmaschine kann aus eigener Kraft anfahren,
+   // selbst wenn sie vor Erreichen ihres Einstiegs beschädigt wurde.
+   v.hp=Math.ceil(v.maxHP*.38);v.notsystem=true
+   sound(emit,'gateStop',v)
+  }
+  v.state='ein';v.zeit=0;v.einstieg={...ort(p),yaw:p.yaw,pitch:p.pitch}
+  v.innenX=v.innenZ=0;v.look=false
+  if(v.kind==='ac')v.sessel=ort(achse(v,0,.93))
+  v.speed=0;s.sw.seat=v.id
+ }else{
+  const ende=ausgang(s,v,map)
+  if(!ende){meldung(emit,'Ausstieg belegt · Fahrzeug versetzen');return false}
+  v.ausgang=ende;v.state='aus';v.zeit=0;v.speed=0;v.zoom=false
+  if(v.kind==='ac'){s.sw.passed.ac=true;p.yaw=v.einstieg.yaw;p.pitch=v.einstieg.pitch}
+ }
+ wechsel(s,emit);sound(emit,'latch')
+ return true
+}
+function phase(s,n){
+ if(Number.isInteger(n)&&n>=1&&n<=6&&n>s.sw.phase)s.sw.reached=Math.max(s.sw.reached||0,n)
+}
+function übergang(s,map,v,dt,emit){
+ v.zeit+=dt
+ const ein=v.state==='ein',fern=v.kind==='ac',p=s.p
+ const t=clamp(v.zeit/(fern?.45:1.03)),öffnung=clamp(t/.23),f=clamp((t-.23)/.55),u=f*f*(3-2*f)
+ v.door=lauf(v)?(ein?clamp((1-t)/.22):1):Math.min(öffnung,clamp((1-t)/.22))
+ const anfang=ein?v.einstieg:fahrer(v),ende=ein?fahrer(v):v.ausgang
+ fest(p,naht(anfang,ende,u))
+ if(ein&&!lauf(v)&&!fern){
+  const richtung=v.yaw+(v.kind==='heli'?HALB:0)
+  p.yaw=angle(v.einstieg.yaw+angle(richtung-v.einstieg.yaw)*u)
+  p.pitch=mix(v.einstieg.pitch,v.kind==='heli'?-.23:-.055,u)
+ }
+ if(t<1)return
+ v.zeit=0
+ if(ein){
+  v.state='fahrt';v.turret=p.yaw;v.pitch=p.pitch
+  if(fern){
+   const weg=strecke(map,v.id)
+   v.optik=ort(weg.p[0])
+   const ziel=map.nodes.Rollweg||map.nodes.Westhangar||v
+   p.yaw=face(v.optik,ziel);p.pitch=Math.atan2(ziel.y-v.optik.y,dist(v.optik,ziel))
+  }
+  if(lauf(v))sound(emit,'gateOpen',p)
+  meldung(emit,hilfe[v.kind]);s.sw.belegt=v.id
+ }else{
+  v.state='abgestellt';s.sw.seat=null;delete s.sw.belegt
+  if(fern){p.yaw=v.einstieg.yaw;p.pitch=v.einstieg.pitch;delete v.optik}
+  if(lauf(v))v.door=1
+  delete v.ausgang;delete v.einstieg
+  sound(emit,'latch')
+ }
+ wechsel(s,emit)
+}
+
+// Achterachse und Wanne dürfen beim Eindrehen nicht durch Brunnen,
+// Verkehrsinseln, parkende Truppentransporter oder Stützpfeiler schneiden.
+function durchfahrt(s,v,q){
+ const {w,h,d}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r,pass=b=>b.fahrzeug===v.id
+ const y=floorAt(q.x,q.z,v.y,s)
+ if(!Number.isFinite(y)||y-v.y>.44||v.y-y>1.18)return false
+ q.y=y
+ for(const z of [-ende,0,ende]){
+  const sample=achse(q,0,z),niveau=floorAt(sample.x,sample.z,y,s)
+  if(Math.abs(y-niveau)>1.45||!stand(s,sample.x,niveau,sample.z,r,h-.12,pass))return false
+ }
+ return true
+}
+function fahrwerk(s,map,v,i,dt,emit){
+ const panzer=v.kind==='tank',p=s.p
+ const gas=clamp(i.z||0,-1,1),lenkung=clamp(i.x||0,-1,1),alt=v.speed
+ // Springen und Ducken werden auf Touch und Pad als einmalige Impulse
+ // gemeldet. Ein einzelner Impuls bremst daher bis zum Stillstand.
+ if(i.jump||i.crouch)v.bremse=true
+ const bremse=v.bremse,contra=gas*alt<0
+ const schaden=v.hp/v.maxHP
+ const max=(panzer?13.4:35)*(schaden<.26?.62:schaden<.56?.86:1)
+ const soll=gas*(gas<0?(panzer?6:9):max)
+ const kraft=dt*(bremse?17:contra?13:gas?(panzer?4.6:7.2):panzer?3.3:2.4)
+ v.speed+=clamp((bremse?0:soll)-alt,-kraft,kraft)
+ if(Math.abs(v.speed)<.008){v.speed=0;v.bremse=false}
+ v.steer+=(lenkung-v.steer)*(1-Math.exp(-dt*8.1))
+ const omega=panzer?1.02-.021*Math.abs(v.speed):Math.sign(v.speed)*Math.min(Math.abs(v.speed)*.19,1.44/(1+.026*Math.abs(v.speed)))
+ const drehen=omega*v.steer*dt
+ const delta=(v.speed+alt)*.5*dt,q=add(v,vec(v.yaw+drehen*.5),delta)
+ q.yaw=angle(v.yaw+drehen)
+ if((delta||drehen)&&durchfahrt(s,v,q)){
+  Object.assign(v,q);v.km+=Math.abs(delta)
+  if(!panzer)p.yaw=angle(p.yaw+drehen)
+ }else if(delta){
+  if(Math.abs(v.speed)>5&&s.t-v.hit>.48){
+   fahrzeugSchaden(s,v,Math.abs(v.speed)*1.3,emit)
+   emit({type:'impact',mat:'metal',pos:achse(v,0,-Math.sign(delta)*fahrzeugMasse(v.kind).d*.5,.77),force:8})
+   sound(emit,'punch')
+  }
+  v.speed=0
+ }
+ if(!panzer){
+  p.pitch=clamp(p.pitch,-.57,.54)
+  p.yaw=angle(v.yaw+clamp(angle(p.yaw-v.yaw),-1.55,1.55))
+  if(i.alt)v.look=!v.look
+ }else{
+  // Panzerturm und Wanne sind unabhängig. Die Strichplatte zeigt immer
+  // die wirkliche Achse der Kanone, nie den noch unerreichten Mauswinkel.
+  v.turret=angle(v.turret+clamp(angle(p.yaw-v.turret),-1.08*dt,1.08*dt))
+  p.pitch=clamp(p.pitch,-.34,.48)
+  v.pitch+=clamp(p.pitch-v.pitch,-.67*dt,.67*dt)
+ }
+ fest(p,fahrer(v))
+ if(!panzer)p.eye=1.509
+ // Auf einer Ausweichstrecke zählen nur die wirklich angefahrenen Orte.
+ for(const key of (panzer?['ostring']:['ufer','obst'])){
+  for(const a of map.routes[key]||[])if(a.phase&&len(a,v)<18)phase(s,a.phase)
+ }
+ for(const id of (panzer?['tank']:['car1','car2'])){
+  const weg=strecke(map,id)
+  if(!weg)continue
+  const ende=weg.p.at(-1),entfernung=len(v,ende)
+  if(entfernung<=(panzer?22:19)){
+   s.sw.passed[id]=true;phase(s,ende.phase)
+  }
+  for(const a of weg.p)if(a.phase&&len(a,v)<21)phase(s,a.phase)
+ }
+}
+function innen(v,p,i,dt){
+ const rel=p.yaw-v.yaw,c=Math.cos(rel),t=Math.sin(rel)
+ const x=i.x||0,z=i.z||0,f=2.12*dt/Math.max(1,Math.hypot(x,z))
+ v.innenX=clamp((v.innenX||0)+(c*x+t*z)*f,-1.06,1.06)
+ v.innenZ=clamp((v.innenZ||0)+(t*x-c*z)*f,-.94,1.2)
+}
+// Gondel und Lift bedienen den Gegenhalt auch bei Rückkehr. Eine gerufene
+// Kabine läuft leer, also weder den Spieler noch dessen Fortschritt versetzen.
+function seilfahrt(s,map,v,i,dt,move,emit){
+ const weg=strecke(map,v.id),leer=v.state==='ruf',p=s.p
+ if(!leer)innen(v,p,i,move)
+ if(v.state!=='halt'){
+  v.door=Math.max(0,v.door-dt*2.1)
+  if(!v.door){
+   const rest=v.reverse?v.meter:weg.sum-v.meter
+   const a=v.kind==='kabine'?3.3:5.5
+   v.speed=Math.min(v.speed+a*dt,v.kind==='kabine'?3.43:8.8,Math.sqrt(2*a*rest)+.12)
+   v.meter=clamp(v.meter+(v.reverse?-1:1)*v.speed*dt,0,weg.sum)
+   const q=position(weg,v.meter)
+   Object.assign(v,ort(q))
+   if(!leer)phase(s,q.phase)
+   if(v.reverse?v.meter<=0:v.meter>=weg.sum){
+    v.state=leer?'bereit':'halt';v.speed=0;v.reverse=!v.reverse
+    if(!leer){s.sw.passed[v.id]=true;meldung(emit,'Haltestelle · F zum Aussteigen')}
+    sound(emit,'gateStop',v)
+   }
+  }
+ }
+ if(!leer)fest(p,fahrer(v))
+}
+function fliegen(s,map,v,dt,emit){
+ const weg=strecke(map,v.id),flug=v.kind==='heli',p=s.p
+ const rest=weg.sum-v.meter
+ const reiseflug=flug?(s.sw.n===6?20.8:21.7):clamp(weg.sum/112,7,30)
+ const vMax=flug?Math.min(reiseflug,Math.sqrt(2*5.4*rest)+.2):reiseflug
+ v.speed=flug?Math.min(v.speed+6.5*dt,vMax):vMax
+ const m=Math.min(weg.sum,v.meter+v.speed*dt)
+ const q=position(weg,m),vor=position(weg,Math.min(m+17,weg.sum))
+ if(flug){
+  const ring=dist(q,vor)>.1?face(q,vor):v.yaw
+  const dreh=clamp(angle(ring-v.yaw),-dt*.83,dt*.83)
+  v.yaw=angle(v.yaw+dreh)
+  v.bank+=(clamp(-dreh/Math.max(.001,dt)*.18,-.22,.22)-v.bank)*(1-Math.exp(-dt*1.9))
+  p.yaw=angle(p.yaw+dreh)
+  Object.assign(v,ort(q));fest(p,fahrer(v))
+  const rel=clamp(angle(p.yaw-v.yaw-HALB),-1.35,1.3)
+  p.yaw=angle(v.yaw+HALB+rel);p.pitch=clamp(p.pitch,-1.31,.49)
+ }else{
+  // Martin selbst steht weder über dem Hof noch auf einem zweiten Grundriss.
+  // Die Optik folgt der Kreisbewegung, manuelles Nachführen bleibt additiv.
+  const mitte=map.nodes['Südhof']||map.nodes['Rollweg']||v
+  p.yaw=angle(p.yaw+angle(face(q,mitte)-face(v.optik,mitte)))
+  p.pitch=clamp(p.pitch,-1.49,-.11);v.optik=ort(q)
+ }
+ phase(s,q.phase)
+ v.meter=m
+ if(m>=weg.sum){
+  v.speed=0;v.bank=0;v.state='halt';s.sw.passed[v.id]=true
+  sound(emit,'latch')
+  meldung(emit,flug?'Aufgesetzt · F zum Aussteigen':'Aufzeichnung gesichert · F zum Aufstehen')
+ }
+}
+export function fahrtBlick(s,map){
+ const v=eigeneFahrt(s)
+ if(!v)return null
+ const p=s.p
+ if(v.state==='ein'||v.state==='aus')return {...eyes(p),yaw:p.yaw,pitch:p.pitch,fov:67,far:1150}
+ const optik=v.kind==='ac',panzer=v.kind==='tank',innenraum=v.kind==='heli'
+ const q=optik?v.optik:v.look?achse(v,0,1.88,1.57):eyes(p)
+ const fov=optik?(v.zoom?15:53):panzer?(v.zoom?27:72):innenraum?(v.zoom?34:76):74
+ return {...ort(q),yaw:panzer?v.turret:v.look?angle(v.yaw+PI):p.yaw,pitch:panzer?v.pitch:p.pitch,
+  roll:(v.bank||0)*.32,fov,far:optik||innenraum?3100:1350}
+}
+
+// Jedes Geschoss wird im selben Kartenraum wie die Handwaffen weitergeführt.
+// Aufgetroffene Druckgeschosse merken sich den Körperkontakt separat. Kein
+// doppelter Treffer durch die Druckwelle und kein Effekt hinter einer Decke.
+const rohre={
+ heli:[['lmg',.093,630,66,0],['gl',.71,264,150,4.4]],
+ tank:[['rocket',2.6,464,350,6],['lmg',.094,708,48,0]],
+ ac:[['m82',.21,630,126,2.6],['rocket',2.17,400,355,8]]
+}
+export function bordwaffe(v){return rohre[v.kind]?.[+v.secondary]}
+function schiessen(s,map,v,i,dt,emit){
+ if(i.alt){
+  v.secondary=!v.secondary
+  sound(emit,'latch')
+ }
+ v.zoom=!!i.aim
+ if(!(i.fire||i.pressed)||v.hot||v.reload>0||i.inputLocked||i.use||v.state!=='fahrt'&&v.kind!=='ac')return
+ const blick=fahrtBlick(s,map),richtung=vec(blick.yaw,blick.pitch),seitlich=vec(blick.yaw+HALB)
+ const [id,intervall]=bordwaffe(v)
+ const start=add(add(blick,richtung,v.kind==='tank'?3.3:.93),seitlich,v.kind==='heli'?.066:0)
+ start.y-=v.kind==='heli'?.135:.09
+ // Der Turm kann vor einem Pfeiler stehen, obwohl die Optik darüber reicht.
+ // Ein Hindernis zwischen Optik und Mündung verhindert einen Durchschuss.
+ const frei=clear(s,blick,start,.001)
+ const quelle=frei?start:ort(blick)
+ const seriennummer=++s.sw.ride.schuss
+ const q={...ort(quelle),nr:seriennummer,quelle:ort(quelle),richtung,art:v.kind,sek:v.secondary,flug:0}
+ s.sw.ride.flug.push(q)
+ s.stats.shots++
+ emit({type:'shot',id,yaw:blick.yaw,pitch:blick.pitch,origin:quelle,time:s.t,bord:true})
+ if(v.kind!=='ac')notice(s,quelle,id==='lmg'?42:65)
+ v.reload=intervall;v.pull=id==='lmg'?.2:id==='m82'?.42:1
+ v.heat=Math.min(1,v.heat+(id==='lmg'?.046:id==='m82'?.083:.16))
+ if(v.heat>=1)v.hot=true
+}
+function einschlag(s,q,hit,emit){
+ const [id,,,kraft,radius]=rohre[q.art][+q.sek]
+ const p=hit.at,w=hit.body?.fahrzeug,dir=q.richtung,a=add(p,dir,-.035)
+ if(w)einschlagWagen(s,w,kraft,emit)
+ if(hit.victim)injure(s,hit.victim,kraft,p,id,emit,{source:q.quelle,owner:'player',direct:true,distance:q.flug,hard:true})
+ if(!radius){
+  if(hit.body)emit({type:'impact',mat:hit.body.mat,pos:p,force:5})
+  return
+ }
+ emit({type:'boom',klasse:radius<3?2:3,ball:radius*.47,pos:p,mat:hit.body?.mat})
+ sound(emit,'explode',q.art==='ac'?null:p,{klasse:3,ball:radius*.47})
+ for(const e of s.enemies){
+  if(e===hit.victim||!active(s,e))continue
+  const ziel={x:e.x,y:e.y+1-(e.duck||0),z:e.z},d=len(ziel,a)
+  if(d>radius||!clear(s,a,ziel))continue
+  const f=(1-d/radius)*kraft*.82
+  injure(s,e,f,ziel,id,emit,{owner:'player',source:a,environment:true,explosive:true,druck:f,impuls:Math.min(1,f/115)})
+ }
+ for(const v of s.sw.konvoi){
+  if(v.id===w||v.escaped||v.hp<=0)continue
+  const ziel=achse(v,0,0,1.22),d=len(a,ziel)
+  if(d<radius&&clear(s,a,ziel))einschlagWagen(s,v.id,kraft*(1-d/radius),emit)
+ }
+ notice(s,p,40)
+}
+function flugzeit(s,dt,emit){
+ const ladungen=s.sw.ride.flug
+ for(let j=ladungen.length-1;j>=0;j--){
+  const q=ladungen[j],d=rohre[q.art][+q.sek][2]*dt,hit=aimHit(s,q,q.richtung,d)
+  if(hit.victim||hit.body){
+   einschlag(s,q,hit,emit);ladungen.splice(j,1)
+  }else{
+   Object.assign(q,hit.at);q.flug+=d
+   if(q.flug>1350)ladungen.splice(j,1)
+  }
+ }
+}
+// dt läuft in Welttakten, real in Spielergeschosszeit und move auf der
+// Bewegungsuhr. Daher kein zweites Anwenden des Fokusfaktors.
+export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
+ const f=s.sw.ride
+ if(!f||s.mode!=='play')return false
+ if(!f.zeit&&real&&s.sw.seat==='car1')meldung(emit,hilfe.car)
+ if(f.flug.length&&real)flugzeit(s,real,emit)
+ f.zeit+=real
+ for(const v of f.flotte){
+  if(v.state==='ruf')seilfahrt(s,map,v,{},dt,0,emit)
+  if(lauf(v)&&['bereit','halt','abgestellt'].includes(v.state))v.door=clamp(v.door+dt*2.1)
+  v.pull=Math.max(0,v.pull-real*3.75)
+  v.reload=Math.max(0,v.reload-dt)
+  v.heat=Math.max(0,v.heat-dt*(v.hot?.31:.13))
+  if(v.heat<=.26)v.hot=false
+ }
+ const v=eigeneFahrt(s)
+ if(!v)return false
+ if(v.state==='ein'||v.state==='aus'){übergang(s,map,v,move,emit);return true}
+ if(i.inputLocked||!s.p.hp)i={}
+ if(!dt)i={...i,alt:false,pressed:false}
+ if(strasse(v))fahrwerk(s,map,v,i,move,emit)
+ else if(lauf(v))seilfahrt(s,map,v,i,dt,move,emit)
+ else if(v.state==='fahrt')fliegen(s,map,v,dt,emit)
+ if(rohre[v.kind]&&dt)schiessen(s,map,v,i,dt,emit)
+ return true
+}
+const z=(a,max=16000)=>Number.isFinite(a)&&Math.abs(a)<=max
+const punkt=q=>q&&z(q.x)&&z(q.y,2000)&&z(q.z)
+const zahl=(n,limit)=>z(n,limit)&&n>=0
+export function pruefeFahrt(s,map){
+ const {seat,ride:r,passed}=s.sw
+ if(!r||!Array.isArray(r.flotte)||!Array.isArray(r.flug)||r.flug.length>42||!zahl(r.zeit,1e7)||
+  !Number.isSafeInteger(r.schuss)||r.schuss<0||!passed||Array.isArray(passed))return false
+ const soll=Object.keys(fahrten).filter(id=>map.routes?.[id]&&fahrzeug(map,id))
+ if(typeof passed!=='object'||Object.entries(passed).some(([id,gilt])=>!soll.includes(id)||gilt!==true))return false
+ if(s.sw.belegt!=null&&s.sw.belegt!==seat)return false
+ if(soll.length!==r.flotte.length||seat!==null&&!soll.includes(seat))return false
+ for(const [j,v] of r.flotte.entries()){
+  if(v?.id!==soll[j]||!punkt(v)||fahrten[v.id][0]!==v.kind||fahrten[v.id][2]!==v.maxHP||!zahl(v.hp,v.maxHP))return false
+  if(map.bounds&&['x','y','z'].some((k,i)=>v[k]<map.bounds[i][0]-6||v[k]>map.bounds[i][1]+6))return false
+  if(!z(v.yaw,7)||!z(v.turret,7)||!z(v.pitch,1.6)||!z(v.bank,.3)||!z(v.speed,40)||!zahl(v.km,1e7)||!zahl(v.door,1)||!z(v.steer,1.01))return false
+  if(!zahl(v.heat,1)||!zahl(v.pull,1)||!zahl(v.reload,3)||!z(v.hit,1e7)||!zahl(v.meter,strecke(map,v.id).sum+.01))return false
+  if(['hot','reverse','secondary','zoom','look','bremse'].some(k=>typeof v[k]!=='boolean'))return false
+  if(!['bereit','ein','fahrt','halt','aus','ruf','abgestellt'].includes(v.state)||v.state==='ruf'&&!lauf(v))return false
+  if(['ein','fahrt','halt','aus'].includes(v.state)!==(v.id===seat))return false
+  if(v.id===seat&&v.state!=='ein'&&s.sw.belegt!==seat)return false
+  if(v.id===seat&&(!v.hp||v.state==='ein'&&!punkt(v.einstieg)||v.state==='aus'&&!punkt(v.ausgang)))return false
+  if(v.id===seat&&['fahrt','halt'].includes(v.state)&&len(s.p,fahrer(v))>.06)return false
+  if(v.state==='ein'||v.id===seat&&v.kind==='ac'){
+   if(!punkt(v.einstieg)||!z(v.einstieg.yaw,7)||!z(v.einstieg.pitch,1.6))return false
+  }
+  if(v.kind==='ac'){
+   const weg=strecke(map,v.id)
+   if(passed.ac&&v.meter<weg.sum*.52)return false
+   if(v.id===seat&&(!punkt(v.sessel)||len(v.sessel,achse(v,0,.93))>.01))return false
+   if(v.id===seat&&v.state!=='ein'&&(!punkt(v.optik)||len(v.optik,position(weg,v.meter))>.01))return false
+  }
+  if(v.kind==='heli'&&passed.heli&&v.meter<strecke(map,v.id).sum-.01)return false
+  if(['ein','aus'].includes(v.state)&&!zahl(v.zeit,1.04))return false
+  if(lauf(v)&&(!z(v.innenX??0,1.1)||!z(v.innenZ??0,1.21)))return false
+  if(v.kind==='kabine'&&(!Array.isArray(v.halte)||v.halte.length!==2||v.halte[0]!==map.routes[v.id][0].y||v.halte[1]!==map.routes[v.id].at(-1).y))return false
+  if(v.kind==='ac'&&len(v,map.nodes.Fernstation)>.01)return false
+  if(lauf(v)||v.kind==='heli'){
+   const erwartet=position(strecke(map,v.id),v.meter)
+   if(len(v,erwartet)>.01)return false
+  }
+ }
+ const serien=new Set()
+ for(const q of r.flug){
+  if(!punkt(q)||!punkt(q.quelle)||!punkt(q.richtung)||!Number.isSafeInteger(q.nr)||q.nr<1||q.nr>r.schuss||serien.has(q.nr))return false
+  if(!rohre[q.art]||!soll.includes(q.art)||typeof q.sek!=='boolean'||!zahl(q.flug,1350))return false
+  const t=q.richtung
+  if(Math.abs(1-Math.hypot(t.x,t.y,t.z))>1e-6||len(q,add(q.quelle,t,q.flug))>.015)return false
+  serien.add(q.nr)
+ }
+ return true
+}

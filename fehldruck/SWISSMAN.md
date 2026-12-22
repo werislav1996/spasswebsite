@@ -1,0 +1,110 @@
+# SWISSMAN · Operation Alpenrot
+
+Öffne **FEHLDRUCK → SWISSMAN → Neue Kampagne**. Die Schwierigkeit steht neben dem Startknopf. Für den lokalen Start im Repository `python fehldruck/serve.py --port 8217` ausführen und [FEHLDRUCK auf diesem Rechner](http://127.0.0.1:8217/fehldruck/) öffnen. Die Kampagne beginnt vor Martins Fernseher in Zürich. Am Bildfehler der Sondersendung erkennt er seine eigene Druckvorlage.
+
+**Fortsetzen** lädt den jüngsten gültigen Kontrollpunkt. Am Ende einer Mission sichert das Spiel bereits den Einstieg der folgenden Mission. Über **Weiter** gelangst du direkt dorthin. Die Kapitelknöpfe und **Wiederholen** starten einen getrennten Versuch. Weder Freischaltung noch aktuelle Kampagne ändern sich dabei. Ein bewusst bestätigter Neustart in Zürich behält die geöffneten Kapitel. Nach Bern bleiben Kapitelwahl und lokale Messwerte verfügbar.
+
+[Zur Bildergalerie mit 63 Aufnahmen](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
+
+## Spielen
+
+- Zu Fuss gelten die bisherigen Tasten und das gewählte Waffenpaket. Mit WASD bewegen, mit der Maus schauen, links schiessen, rechts zielen. R lädt nach, U öffnet den Umbau, B bedient die Waffenfunktion und Z aktiviert den normalen Fokus. Auf Touch ruft Antippen des Ziels die Wegauskunft ab.
+- Mit F eine Tür öffnen, einsteigen, aussteigen oder die Kamera anschliessen. Auf Touch die Aktionstaste und am Standardcontroller A verwenden. Beweise nimmt die Kamera beim Erreichen der entsprechenden Räume auf.
+- In der Villa öffnet ein kurzer Druck normal. Halten öffnet leise. An den beiden Sturmtüren bewusst Sprint und Aktion kombinieren. Auf Touch den Stick über den Sprintpunkt hinausziehen, am Controller den linken Stick drücken. Eine Bedrohung im Raum erlaubt beim ersten Stürmen 1,5 Sekunden mit 35 Prozent Welttempo. Normaler Fokus hat Vorrang.
+- In Luzern den Bildwagen und in Bern die Bildtechnik aufsuchen. Nach dem Anschliessen kannst du dich frei bewegen. Ein Gegner direkt am Anschluss unterbricht die Übertragung. Sie behält den bisherigen Stand und endet bei fehlender Gefahr sofort. In Bern führt der Weg danach über die Dachterrasse zur Brüstung mit Blick auf die Druckerei.
+- In den Fahrzeugen mit W und S fahren oder bremsen und mit A und D lenken. Im Panzer den Turm mit der Maus führen. B wechselt zwischen Kanone und MG. An den beiden automatisch fliegenden Kameraträgern und der Fernstation selbst zielen und feuern. In Schattenried kannst du nach der Südwende mit F die Fernstation verlassen. [Alle Sitzwechsel und Eingaben](SWISSMAN-FAHRT.md) sind getrennt beschrieben.
+
+## Wege und Laufzeiten
+
+Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen Läufen auf Normal. Die Eingabesteuerung nutzt die normalen 120 Simulationsschritte pro Sekunde, kennt die Route und zielt sehr genau. Sie setzt keine Positionen und schreibt keine Ziele oder Lebenspunkte. Die Zahlen enthalten die jeweils gefahrenen und geflogenen Strecken. Bei der Fernstation bleibt Martin am Sitz. Die Flugkurve der Optik erhöht seinen Wegzähler nicht.
+
+**Die Entwurfsvorgabe von 9 bis 11 Minuten je menschlichem Erstlauf ist offen.** Die vorgesehenen 121:15 für die ganze Kampagne sind eine Planzeit. Keine unabhängigen menschlichen Erstläufe liegen vor. Ein Strich in der Spalte Mensch bezeichnet eine fehlende Messung. Für einen belastbaren Median sind noch fünf unabhängige Erstläufe auf Normal je Kapitel erforderlich. Die automatischen Zeiten messen Eingabeschritte bis zum Bericht und enthalten weder Menüs noch Wiederholungen nach einem Tod.
+
+| Mission | Status und Wege | Hauptweg | Alternative | Sprint | Plan | Mensch | Befund |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 01 Der erste Schuss | Durchgespielt · Wohnung, Garage und Drucksaal / Hoftreppe und Redaktion | 751,4 m · 3:40 | 718,9 m · 3:29 | 2:14 | 9:50 | – | Sehr kurze Wohnungsphase bei direkter Orientierung. |
+| 02 Ground Zero | Durchgespielt · Abflug und Sortierung / Ankunft und Werkzeugweg | 994,1 m · 4:53 | 896,9 m · 4:21 | 2:57 | 10:20 | – | Kurzer Weg vom letzten Tor zum Wagen. |
+| 03 Feindliche Übernahme | Durchgespielt · Tunnel und Werkhof / Ufer und Obstgarten | 5053,7 m · 4:49 | 5036,9 m · 4:50 | 4:00 | 9:50 | – | Verkehr mit manuellem Rückwärtsfahren bleibt zu erproben. |
+| 04 Stille Nacht | Durchgespielt · Garage und Studio / Heckenweg und Schnitt | 468,8 m · 2:19 | 445,5 m · 4:19 | 1:25 | 10:05 | – | Schleichweg ohne Schuss oder Sichtung. Offener Weg besonders schnell. |
+| 05 Die letzte Brücke | Durchgespielt · Markthalle und Zoll / Bäckergasse und Kai | 862,2 m · 4:13 | 807,4 m · 3:56 | 2:37 | 10:05 | – | Dauer hängt von realer Störung am Bildwagen ab. |
+| 06 Tiefschlag | Durchgespielt · Seeanflug und Hallensteg / Flugstand und Unterführung | 5044,4 m · 5:55 | 5053,1 m · 5:56 | 5:02 | 10:00 | – | Der Flug dominiert. Der Rundgang nutzt denselben Werftweg. |
+| 07 Teufelsbrücke | Durchgespielt · Galerie und Kanzel / Stollen und Kehre | 879,6 m · 4:17 | 882,8 m · 4:19 | 2:35 | 10:10 | – | Freie Wahl an der ersten Gabelung. Höhe bei Nebel von Hand prüfen. |
+| 08 Réduit | Durchgespielt · Kantine, Regie und Lift / Wartungsbrücke und Archiv | 740,7 m · 3:40 | 879,0 m · 4:19 | 2:15 | 10:25 | – | Lift und Nottreppe geprüft. Kein automatischer Türfokus. |
+| 09 Weisser Tod | Durchgespielt · Skiverleih, Gondel und Terrasse / Gasthaus und Hoteltreppe | 4676,0 m · 6:01 | 4660,3 m · 5:56 | 5:11 | 9:50 | – | Zwei Luftabschnitte. Sicht im Schneefeld am echten Gerät prüfen. |
+| 10 Schwarzer Himmel | Durchgespielt · Hangar und Fernstation / Zaunweg und Südhof | 695,2 m · 5:15 | 904,0 m · 6:15 | 3:53 | 10:11 | – | Flugkurve ohne Laufmeter. Abfangen ändert die Übernahme. |
+| 11 Stahlgewitter | Durchgespielt · Panzer durch Unterführung / Ostring und Liefergasse | 1638,8 m · 3:48 | 1703,9 m · 3:49 | 3:01 | 9:59 | – | Kapitelstart ohne Übernahme weicht vom Folgelauf ab. |
+| 12 Eidgenosse | Durchgespielt · Uferlift und Rang / Setzerei und Innenhof | 941,0 m · 4:40 | 915,0 m · 4:29 | 3:17 | 10:30 | – | Der Sprint hatte mehr Kontakt am Sender und einen längeren Weg. |
+
+Die [48 Messreihen mit sechs Abschnitten](tests/SWISSMAN-Wege.csv) enthalten die Einzelstarts, einschliesslich eines zusätzlichen Rundgangs je Ort. Die Anzeige oben rundet auf ganze Sekunden. Der Schleichweg durch die Villa ergab 445,5 m in 258,92 s bei 100 HP, null Sichtungen, null Alarmen und null Schüssen.
+
+**Der zusammenhängende Hauptlauf von Zürich bis Bern ergab rund 22 747 m in 53:30.** Darin erreichten beide Begleitwagen aus 10 die Ausweichspur. Kapitel 11 dauerte dadurch 229,25 s über 1 639,6 m. Die Tabelle zeigt den unabhängig gestarteten Lauf ohne diese fünf zusätzlichen Personen. Der Test mit einem abgefangenen Begleitwagen ergab eine weitere gültige Besetzung.
+
+### Eigene Messung und Grenzen
+
+Im Kapitelbericht die aufklappbare Zeile öffnen oder über **SWISSMAN → Lokale Laufzeiten** zurückkehren. Die Messung bleibt im Browser. Pro Abschnitt werden unter anderem Weg, Zeit, erste Wahrnehmung, Aktionen, Leerlauf, Reserve und Austrittsgrund geführt. Ein ausgelassener Abschnitt ist als umgangen erkennbar. Der Zeitwert im Browser stammt aus sichtbaren Spielbildern. Pause, Umbau, Hintergrund, Berichte und der Kartenaufbau zählen nicht. Die ausgewiesene aktive Zeit enthält den separat angegebenen Stillstand. Ohne Eingabe zu warten erhöht den nachgewiesenen Spielumfang nicht. Ab dem letzten Kontrollpunkt erneut gespielte Zeit erscheint separat. Zeitlupe verändert das Welttempo, nicht die Messuhr.
+
+Die kürzesten automatischen Abschnitte waren das Verlassen der Wohnung, die Übernahme am Flughafen, der Weg zum Sitz in 10 und das offene Vorgehen in der Villa. Ergänzt wurden begehbare Nebenräume mit Rückwegen, die Personalräume im Terminal, die Garten- und Badeanlage, die Reprografie und die Aussicht am Ende. Die Abkürzungen bleiben offen. Es gibt keine Mindestlaufzeit, Abschlussquote für Abschüsse oder nachgefüllte Welle. Wer die Route kennt, ist im Test deutlich schneller als die Planzeit.
+
+## Technische Orientierung
+
+| Bereich | Dateien und Suchanker |
+| --- | --- |
+| Auswahl und Wechsel | `index.html` mit `#swissman` und `#alpenrot`, `style.css`, `swiss-menue.js` mit `swissMenue`, `main.js` mit `begin`, `retry`, `selectMap`, `report` und `animate`. |
+| Ablauf und Messung | `mission.js` mit `newGame` und `step`, `swiss-einsatz.js` mit `vorbereiten`, `aufgabe` und `verlauf`, dazu `hud.js`, `spieltest.js`, `fokus.js` und `fx.js`. |
+| Speicher und Waffen | `swiss-lauf.js` mit `lesen` und `lauf`, `save.js` mit `pruefeSwissBestand`, `progress.js`, `waffen-bestand.js`, `revier.js`. Die Schlüssel beginnen mit `nassfutter.fehldruck.swissman.v1.`. Die letzte gültige Generation liegt unter `zuvor`. Bei blockiertem Speicher bleibt ein gültiger Kontrollpunkt im Tab. |
+| Grundrisse und Wege | `swiss-atlas.js`, `swiss-plan.js` mit `entwurf`, `swiss-anbauten.js`, `swiss-ebenen.js`, `swiss-karte.js` mit `kern` und `untergrund`, `swiss-wege.js`, `extras.js` mit `spielorte`, `environment.js`, `layout.js`, `space.js`, `flugbahn.js`. Die reguläre Auswahl enthält weiterhin fünf Einsätze. |
+| Personal und Fahrzeuge | `combat.js`, `actors.js`, `dienst.js`, `dienst-wege.js`, `dienst-taktik.js`, `swiss-dienst.js`, `swiss-dienstplan.js`, `swiss-villa.js`, `swiss-konvoi.js`, `swiss-fahrt.js`, `swiss-fuhrpark.js` und beide `swiss-cockpit`-Module. [Dienst und 36 Beobachtungsproben](SWISSMAN-DIENST.md) und [Fahrzeuge](SWISSMAN-FAHRT.md). |
+| Schauplätze und Ton | `swiss-welt.js`, `swiss-kulisse*.js`, `swiss-requisiten*.js`, `audio.js`, `audio/fahrplan.js`, `audio/swiss-aufnahme.js`, `.py` und `.wav`. [Welt, Tonquellen und Ansichten](SWISSMAN-WELT.md). |
+
+Die 373 regulären Posten und 96 Reservisten werden vor der ersten Eingabe angelegt. Die Fahrzeugbesatzung ist in diesen Zahlen enthalten. Die fünf möglichen Übernahmen aus 10 behalten in 11 ihre Kennungen. Die abziehende Kolonne im Schlussbild ist entfernte Kulisse. Für die abschaltbare Diagnose die Seite mit `?swissDebug` öffnen und im laufenden Kapitel `window.swissDienst()` abfragen. Die Ausgabe enthält Figuren, Sitze, Meldungen, Wege, Reserven, Ereignisse und Zeitdaten. Im normalen HUD erscheinen keine internen IDs.
+
+## Nachprüfung ab Repository-Wurzel
+
+```powershell
+node fehldruck/tests/swiss-folge.mjs
+node fehldruck/tests/swiss-weg.mjs 1,2,3,4,5,6,7,8,9,10,11,12 0,1,2,3
+node fehldruck/tests/swiss-stand.mjs
+node fehldruck/tests/swiss-dienst.mjs
+node fehldruck/tests/swiss-dienst-wege.mjs
+node fehldruck/tests/swiss-dienst-villa.mjs
+node fehldruck/tests/swiss-fahrt.mjs
+node fehldruck/tests/swiss-welt.mjs
+python -B -X utf8 fehldruck/tests/swiss-kampagne.py
+python -B -X utf8 fehldruck/tests/swiss-browser.py
+python -B -X utf8 fehldruck/tests/swiss-browser.py --ids 1,2,3,4,5,6,7,8,9,10,11,12 --shots "$env:TEMP/swiss-abnahme"
+python -B -X utf8 fehldruck/tests/swiss-browser.py --ids 1,4,10,12,1,4,10,12,1,4,10,12
+python -B -X utf8 fehldruck/tests/swiss-welt.py --blicke --ton --shots "$env:TEMP/fehldruck-swiss-welt"
+python -B -X utf8 fehldruck/tests/swiss-fahrt.py --profil --hafen --shots "$env:TEMP/swiss-fahrtests-2212"
+python -B -X utf8 fehldruck/tests/swiss-fahrt.py --touch --profil --hafen --shots "$env:TEMP/swiss-fahrtests-2212"
+```
+
+Die Routensteuerung in `swiss-weg.mjs` und `swiss-fahrer.mjs` verwendet 0 für den Hauptweg, 1 für die Alternative, 2 für Sprint und 3 für den Rundgang durch weitere Räume. Der durchgehende Test in `swiss-folge.mjs` prüft die Freischaltfolge, speichert und liest Kontrollpunkte, vergleicht die Personenzuordnung und prüft die Wiederherstellung aus der Vorgängerversion. Die Stand-, Dienst- und Bildproben verwenden zusätzlich gezielte Ausgangszustände für einzelne Fälle.
+
+`swiss-kampagne.py` startet mit leerem Browserspeicher, klickt sich durch das Hauptmenü und die elf Weiter-Schaltflächen und überprüft nach dem Ende die zwölf freigeschalteten Kapitel und die Berichte. Der lokale Testserver lässt zwischen den Menüaktionen den Eingabespieler beschleunigt arbeiten. Er zeichnet die Einstiege und Kontrollpunkte und prüft andere Speicherschlüssel. Die getrennte Browserprobe lässt die reguläre Bildschleife laufen. Für ihre Einzelbilder aller Kapitel wird die Kapitelwahl gezielt freigeschaltet.
+
+### Frühere Modi
+
+```powershell
+node fehldruck/tests/dienst.mjs
+node fehldruck/tests/sondereinsaetze.mjs
+node fehldruck/tests/sondereinsaetze.mjs tower --fokus
+node fehldruck/tests/kontrollpunkt.mjs
+node fehldruck/tests/archiv.mjs
+node fehldruck/tests/fokus.mjs
+node fehldruck/tests/physik.mjs
+node fehldruck/tests/weapons.mjs
+node fehldruck/tests/route.mjs
+node fehldruck/tests/stufen.mjs
+python -B -X utf8 fehldruck/tests/browser.py --gpu
+python -B -X utf8 fehldruck/tests/altstaende.py
+```
+
+Der vollständige Vergleich historischer Spielstände aus Git bestand für 14 Generationen der Hauptgeschichte, 11 der Sondereinsätze und 6 der Zweiten Schicht. Die Prüfung erzeugt Sicherungen mit dem jeweiligen alten Code und setzt sie mit dem aktuellen Spiel fort.
+
+Ebenfalls geprüft wurden unter anderem `zweite-schicht`, `schicht-akte`, `training`, `gameplay`, `save`, `paar`, `munition`, `werkstatt7`, `schwer`, `dienst6`, `blickfahrt`, `arsenal`, `wiederantritt`, `mechanik-bestand`, `werksschutz`, `fokusflug`, `combat`, `beute`, `streuung`, `soldaten`, `taktik`, `dienst-wege`, `dienst-trupp` und `flugbahn` jeweils mit `node fehldruck/tests/<Name>.mjs`. Die Stufenprüfung benötigt die Berechtigung, lokale Node-Unterprozesse zu starten.
+
+### Gerät und Aussagekraft
+
+Geprüft unter Windows mit Node 24.15.0, Python 3.10 und Chrome 159.0.8154.108. Der GPU-Test meldete ANGLE, Direct3D 11 und AMD Radeon 740M. Die echten Einstiege liefen in 1366 × 768 und in einer Touch-Emulation mit 740 × 360. Die isolierten Sitzproben verwendeten zusätzlich 844 × 390. In kurzen Messfenstern von je 48 Bildzeitpunkten lagen die Mediane meist bei 16,7 ms, vereinzelt bei 33,2 ms. Beim wiederholten Wechsel 01 → 04 → 10 → 12 blieben in den letzten beiden Durchgängen die Listenerzahl bei 36, die Texturzahl bei 17 und die Geometriezähler am jeweils gleichen Ort stabil. Die Tests meldeten keine Seitenfehler oder fehlenden Ressourcen.
+
+Es gibt keine Messung eines kompletten Gefechts auf einem echten Mobilgerät. Die kurzen Stichproben belegen keine durchgehende Bildrate oder vollständige Speicherfreiheit über zwei Stunden. Akustik über Lautsprecher, physische Gamepads, sämtliche Blickwinkel an dynamischen Hindernissen und menschliche Spielzeiten bleiben praktisch zu prüfen.

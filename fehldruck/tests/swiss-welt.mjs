@@ -1,0 +1,114 @@
+// Die reine Simulation und die Audioplanung werden ohne Browser geprüft.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {newGame} from '../mission.js'
+import {karte,untergrund} from '../swiss-karte.js'
+import {bewegteBauten,verkehr} from '../swiss-requisiten.js'
+import {teilbild} from '../swiss-requisiten-bild.js'
+import {swissSound,swissRoom} from '../swiss-kulisse-ton.js'
+import {aufnahme} from '../audio/swiss-aufnahme.js'
+import {werk} from '../audio/werk.js'
+import {scoreStep,playScore} from '../audio/fahrplan.js'
+
+const wav=readFileSync(new URL('../audio/swiss-aufnahme.wav',import.meta.url))
+assert.equal(wav.toString('ascii',0,4),'RIFF')
+assert.equal(wav.toString('ascii',36,40),'data')
+assert.equal(wav.readUInt16LE(22),1)
+assert.equal(wav.readUInt32LE(24),16000)
+assert.equal(wav.readUInt16LE(34),16)
+let ende=0
+for(const [key,[start,n]] of Object.entries(aufnahme)){
+ assert.equal(start,ende,key);assert.ok(n>3200)
+ let sum=0
+ for(let i=start;i<start+n;i++)sum+=Math.abs(wav.readInt16LE(44+i*2))
+ assert.ok(sum/n>100,key)
+ ende=start+n
+}
+assert.equal(wav.length,44+ende*2)
+
+const gebraucht=new Set(),szenen=[],tempi=new Set()
+const vorhanden=k=>assert.ok(Object.hasOwn(werk,k)||Object.hasOwn(aufnahme,k),'Klang fehlt '+k)
+const ueberschneidung=(p,b,abstand)=>Math.abs(p.x-b.x)<(p.w+b.w)/2+abstand&&
+ Math.abs(p.z-b.z)<(p.d+b.d)/2+abstand&&Math.abs(p.y-b.y)<(p.h+b.h)/2-.015
+let zahl=0
+for(let n=1;n<=12;n++){
+ const id='swiss'+String(n).padStart(2,'0'),m=karte(id),s=newGame(false,id)
+ const props=m.props
+ zahl+=props.length
+ szenen.push(s)
+ assert.ok(props.length>28,id)
+ assert.ok(m.rooms.some(r=>r.inventar),id)
+ for(const r of m.rooms.filter(r=>r.inventar))assert.ok(props.some(p=>p.room===r.name),r.name)
+ for(const p of props){
+  assert.ok(m.solids.includes(p),p.room)
+  assert.equal(p.kind,'sprop')
+  assert.ok(Number.isFinite(p.x+p.y+p.z+p.w+p.d+p.h+p.angle),p.type)
+  assert.ok(m.rooms.some(r=>r.name===p.room&&Math.abs(p.y-p.h/2-r.y)<.001),p.room)
+  assert.ok(!m.solids.some(b=>b!==p&&ueberschneidung(p,b,b.kind==='sdoor'?.76:0)),id+' '+p.type+' in '+p.room)
+ }
+ for(const q of [m.start,m.exit,...m.doors]){
+  const p={...q,y:q.y+.74,w:.76,d:.76,h:1.45}
+  assert.ok(!props.some(b=>ueberschneidung(p,b,.01)),id+' '+q.name)
+ }
+ for(const p of m.rooms){
+  assert.ok(Number.isFinite(untergrund(m,p.x,p.z,p.y)),p.name)
+  const probe={...s,p:{...s.p,x:p.x,y:p.y,z:p.z}}
+  assert.ok(swissRoom(probe))
+ }
+ const step=scoreStep(s);assert.ok(step>.08&&step<.23)
+ tempi.add(step)
+ for(let i=0;i<128;i++)playScore(i,{...s,alert:2},1,(key,amp,rate,pan)=>{
+  vorhanden(key);assert.ok(amp>0&&Number.isFinite(amp+rate+pan))
+ })
+ const history=new Map(),gespielt=[]
+ const at=(name,q,amp,range)=>{
+  vorhanden(name)
+  assert.ok(Number.isFinite(q.x+q.y+q.z+amp+range))
+  if(name in aufnahme){gebraucht.add(name);gespielt.push(name)}
+  return true
+ }
+ const bed=(key,q,amp,range,tempo)=>{vorhanden(key);assert.ok(Number.isFinite(amp+range+tempo))}
+ const tick=(q,geladen=true)=>{
+  Object.assign(s.p,{x:q.x,y:q.y,z:q.z})
+  swissSound(s,history,at,bed,vorhanden,geladen)
+ }
+ tick(m.start,false)
+ assert.equal(gespielt.length,0)
+ tick(m.start)
+ if(n===1)assert.ok(gespielt.includes('swissNachricht'))
+ for(const q of m.rooms)tick(q)
+ if(n===4){
+  s.sw.evidence=true
+  tick(m.nodes.Regie)
+  assert.ok(gespielt.indexOf('swissFehler')>=0)
+  assert.ok(gespielt.indexOf('swissRegie')>gespielt.indexOf('swissFehler'))
+ }
+ if(n===5||n===12){
+  const ort=m.nodes[n===5?'Bildwagen':'Bildtechnik']
+  assert.ok(!gespielt.includes('swissBeweis'))
+  assert.equal(teilbild(s),0);s.sw.signal=.3;assert.equal(teilbild(s),1)
+  s.sw.signal=1;tick(ort);assert.ok(gespielt.includes('swissBeweis'))
+  if(n===12){
+   assert.equal(teilbild(s),1);s.t+=5;assert.equal(teilbild(s),2)
+   tick(m.nodes.Dachterrasse);assert.ok(gespielt.includes('swissPresse'))
+  }
+ }
+ assert.equal(new Set(gespielt).size,gespielt.length,'Doppelte Ansage '+id)
+}
+assert.equal(tempi.size,12)
+assert.deepEqual([...gebraucht].sort(),Object.keys(aufnahme).sort())
+const [s]=szenen
+const [tram,arm]=bewegteBauten(s)
+assert.equal(tram.kind,'stram')
+assert.ok(arm.d>6)
+s.sw.rows[2].t=4;s.sw.rows[3].from=3
+const alt=s.p
+s.p={x:tram.x+6,y:4,z:tram.z}
+verkehr(s,.05);assert.equal(s.sw.tram,0)
+s.p=alt;s.enemies=[]
+for(let i=0;i<116;i++)verkehr(s,.05)
+const [amZiel,hoch]=bewegteBauten(s)
+assert.equal(s.sw.tram,1);assert.equal(amZiel.x-tram.x,10)
+assert.ok(hoch.d<.03)
+assert.deepEqual(bewegteBauten(szenen[1]),[])
+console.log('SWISSMAN · 12 Welten · '+zahl+' feste Requisiten · '+gebraucht.size+' Takes · Tram und Schranke geprüft.')

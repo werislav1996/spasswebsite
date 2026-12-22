@@ -17,7 +17,7 @@ import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
 import {blattwechsel,papierSchuss} from './zielbild.js'
 import {einrichtungZiele,bedieneEinrichtung,updateEinrichtung,prepareGate,advanceGate,moveBolts} from './environment.js'
-import {editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 import {fall} from './kran-szene.js'
 import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,reached} from './assignments.js'
 import {documents,found} from './spuren.js'
@@ -37,13 +37,20 @@ export const labels={
  stop:'Turm 02 anhalten',swap:'Druckplatte wechseln',bundle:'Papierbündel ausklinken',
  press:'Korrektor in die Presse stossen',start:'▲ Druck starten',grip:'Lautlos überwältigen',bolt:'Bolzen bergen'
 }
-export function newGame(practice=false,op=null,plan=2){
- const w=createWeapons(),foes=enemies(editions[op]?.patrols),items={}
+import {karte,swissID} from './swiss-karte.js'
+import {vorbereiten,handgriff,bediene,aufgabe,verlauf} from './swiss-einsatz.js'
+import {verkehr} from './swiss-requisiten.js'
+import {tuerGriff,tueren} from './swiss-wege.js'
+import {dienstSchritt} from './swiss-dienst.js'
+import * as fahrt from './swiss-fahrt.js'
+export function newGame(practice=false,op=null,plan=2,carry=[]){
+ const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
  const s={version:2,armory:5,waffenstand:5,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice:!!practice}
+ if(swissID(op))return vorbereiten(s,op,carry)
  if(op){
   if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
@@ -72,6 +79,7 @@ export function newGame(practice=false,op=null,plan=2){
 export function objective(s){
  const f=s.flags,p=s.p
  if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
+ if(s.sw)return aufgabe(s)
  if(s.op)return assignment(s)
  if(trainingsplatz(s))return [s.papier?'Papierprobe':'Freies Gefecht · Übungshof',null]
  if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+uebung.length+' Waffen',null]
@@ -153,6 +161,11 @@ function putDown(s){
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
  if(s.p.motion||s.transit?.kind==='lift')return null
+ if(s.sw){
+  const q=handgriff(s)
+  if(q)return {...q,count:1,index:1}
+  if(s.sw.seat)return null
+ }
  if(s.practice){
   if(!gefecht(s)||!s.w.slots.some(g=>g?.id==='bow'))return null
   const eye=eyes(s.p)
@@ -201,8 +214,8 @@ export function focus(s,cycle=false){
  if(!s.duel&&!s.op&&s.stage===3)for(const [key,q] of Object.entries(documents))
   consider(key,point(q.pos),q.title+(s.flags[key]?' nochmals lesen':' lesen'),null,2.36)
  if(!s.duel&&!s.op)for(const key of optionsAt)if(offered(s,key))consider(key,point(desks[key].pos),desks[key].prompt,null,2.42)
- if(!s.duel)for(const [key,q,label] of einrichtungZiele(s))consider(key,point(q),label,null,2.45)
- if(map)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
+ if(!s.duel&&!s.sw)for(const [key,q,label] of einrichtungZiele(s))consider(key,point(q),label,null,2.45)
+ if(map&&!s.sw)for(const [key,q,label] of fittings(s,map))consider(key,point(q),label,null,2.45)
  if(!s.duel&&map?.secret&&!s.flags.secret)consider('secret',point(map.secret),'Sonderdruck sichern',null,2.35)
  if(map)for(const id of Object.keys(ausgaben[s.op]||{})){
   const g=s.items[id]
@@ -243,6 +256,7 @@ function use(s,target,emit){
  if(!target){if(s.held){putDown(s);sound(emit,'wood')}return}
  const {key:k,pos,extra}=target
  selection.delete(s)
+ if(s.sw&&bediene(s,k,emit))return
  if(k==='counter'){if(stopCommand(s,emit))action(s,'use',.28);return}
  if(!s.op&&!s.duel&&useStaff(s,target,emit)){action(s,'use',.3);return}
  if(!s.op&&useWay(s,target,emit)){
@@ -380,7 +394,7 @@ function events(s,emit){
  if(pose?.id==='throw'&&!pose.released&&t-pose.start>=pose.duration*.49){
   pose.released=true;toss(s,pose.item,pose.high,emit)
  }
- if(s.practice||s.duel)return
+ if(s.practice||s.duel||s.sw)return
  tickRadio(s,emit,notice)
  if(s.op){extraEvents(s,emit);return}
  staffTick(s,emit,notice,hurt)
@@ -526,10 +540,18 @@ function locomotion(s,i,dt,emit){
 export function step(s,i,dt,emit=()=>{}){
  // Einen Kontrollpunkt erst nach Trefferfolgen und Entfernen gezündeter Würfe übernehmen.
  let write
- tick(s,i,dt,e=>{
-  if(e.type==='save'||e.type==='extraSave')write=e
+ const vorher=s.sw&&s.mode==='play'?{x:s.p.x,y:s.p.y,z:s.p.z,seat:s.sw.seat,schuesse:s.stats.shots}:null
+ const defer=e=>{
+  if(e.type==='save'||e.type==='extraSave'||e.type==='swissSave')write=e
   else emit(e)
- })
+ }
+ tick(s,i,dt,defer)
+ if(vorher&&s.mode==='play')verlauf(s,vorher,i,dt,defer)
+ if(vorher?.seat&&!s.sw.seat&&s.sw.passed[vorher.seat]&&!write&&s.sw.landung!==vorher.seat){
+  s.sw.landung=vorher.seat
+  write={type:'swissSave',landung:vorher.seat}
+ }
+ if(s.sw&&s.mode==='dead')s.sw.breach=0
  if(s.mode==='dead'){s.p.motion=null;s.p.sprinting=false;resetTrigger(s.w)}
  if(s.mode!=='paused'&&focusLeft(s)&&!focusReady(s))resetFocus(s)
  if(write&&!s.practice&&s.mode==='play')emit(write)
@@ -589,7 +611,7 @@ function tick(s,i,dt,emit){
   if(offen!==!!s.papier){emit({type:'paperSwitch'});return}
  }
  if(s.papier)i={...i,grenade:false,melee:false,use:false}
- if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:wegHinweis(s),duration:4.2})
+ if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:s.sw?aufgabe(s)[0]:wegHinweis(s),duration:4.2})
  const bewegung={...sprungEingabe(s,i)}
  i=worldInput(s,bewegung,dt,emit)
  const takt=zeitanteile(s,dt,i)
@@ -600,13 +622,13 @@ function tick(s,i,dt,emit){
  for(const k of ['recover','bumpUntil'])if(s.p[k]>s.t)
   s.p[k]=Math.max(s.t+takt.world,s.p[k]+takt.world-takt.move)
  if(!i){
-  locomotion(s,bewegung,takt.move,emit)
+  if(!s.sw||!fahrt.fahren(s,karte(s.op),bewegung,0,takt.flight,emit,takt.move))locomotion(s,bewegung,takt.move,emit)
   zielSchritt(s,bewegung,takt.aim)
   fly(s,0,emit,takt.flight)
   return
  }
  s.t+=takt.world
- if(i.order)command(s,i.order,emit)
+ if(i.order&&!s.sw)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
  if(s.practice){
   if(trainingsplatz(s))nachbesetzen(s,enemies)
@@ -616,11 +638,23 @@ function tick(s,i,dt,emit){
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
- if(!s.duel&&!s.practice)updateEinrichtung(s,dt,emit)
+ if(!s.duel&&!s.practice&&!s.sw)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
+ if(s.sw){
+  const m=karte(s.op)
+  tueren(s,dt,emit);verkehr(s,dt)
+  if(!w.install&&!i.inputLocked&&i.use&&!s.pose&&fahrt.fahrtZiel(s,m)){
+   fahrt.einsteigen(s,m,emit);i.use=false
+   i.fire=i.pressed=i.grenade=i.melee=i.jump=false
+  }
+  if(fahrt.fahren(s,m,i,dt,takt.flight,emit,takt.move)){
+   fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit);return
+  }
+  if(!w.install)tuerGriff(s,i,focus,dt,emit,notice)
+ }
  locomotion(s,i,takt.move,emit)
- if(!s.practice)advanceGate(s,dt,emit)
+ if(!s.practice&&!s.sw)advanceGate(s,dt,emit)
  if(!s.papier)events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
@@ -692,5 +726,6 @@ function tick(s,i,dt,emit){
  })
  if(s.papier)return
  fly(s,takt.world,emit,takt.flight)
+ if(s.sw)dienstSchritt(s,karte(s.op),dt,emit)
  if(s.transit?.kind!=='lift')ai(s,dt,emit)
 }

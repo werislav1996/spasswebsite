@@ -4,7 +4,7 @@ import {focusLeft} from './fokus.js'
 import {deployed,emptyHanded,heldDuty,posts} from './dienst.js'
 import {processColors} from './druckspur.js'
 import {valves} from './revier.js'
-import {allEditions as editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 // Kurze Effekte im selben Weltkoordinatensystem wie der Treffer.
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
 import {floorAt,solids,machineProgress,breakables,damageScale,gateLift} from './layout.js';

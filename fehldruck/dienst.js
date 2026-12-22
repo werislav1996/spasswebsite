@@ -40,6 +40,7 @@ function alternate(s,e){
 }
 export function duty(e,s){
  if(s?.armory!==5||e.kind==='boss')return null
+ if(s.sw&&e.sw)return posts[e.sw.rolle]||null
  if(trainingsplatz(s))return [posts.watch,posts.patrol,posts.escort][e.id]||null
  const key=e.kind==='guard'?(alternate(s,e)||shifts[s.op||'story']?.[e.slot??e.id]||'patrol'):e.kind
  return posts[key]||null
@@ -68,6 +69,7 @@ const squad=(advance,elite,leader,name)=>({
  [elite]:{name:'Werkselite'},
  [leader]:{name,leader:true}
 })
+const leitung=Object.freeze({name:'Kommandant',leader:true})
 const command={
  bahnhof:squad(1,8,14,'Bahnhofskommandant'),hotel:squad(1,8,14,'Nachtportier'),
  server:squad(1,8,14,'Netzmeister'),zug:squad(1,8,14,'Zugführer'),
@@ -81,6 +83,7 @@ const command={
 }
 export function rank(e,s){
  if(e.kind!=='guard'||s.armory!==5||s.practice)return null
+ if(s.sw)return e.sw?.rang==='Kommandant'?leitung:null
  const d=command[s.op||'story']?.[e.slot??e.id]
  return d&&(!d.advance||veteran(s))?d:null
 }

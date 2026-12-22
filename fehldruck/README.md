@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+[SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in zwölf Missionen von Zürich nach Bern. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt.
+
 [Werksschutz im 10×-Glas, Hörvergleich und Flammenvideos](previews/soldaten/index.html) · [Figuren und Abnahme](WERKSSCHUTZ.md) · [Klang](TON.md)
 
 [Freies Gefecht](TRAINING.md) · [Waffen, Munition und Dämpfer](ARSENAL.md) · [Treffer und Brandwirkung](WIRKUNG.md) · [24 Bilder aus dem Spiel](previews/gefecht/index.html) · [Tests und geänderte Dateien](GEFECHT.md)

@@ -1,0 +1,266 @@
+// Sämtliche Koordinaten in Metern, Y nach oben. Sicht, Dienst und Spieler teilen
+// denselben Plan. Der Atlas beschreibt die Innenkerne, der Ortsplan die Anschlüsse.
+import {empore} from './swiss-ebenen.js'
+import {nebenwege} from './swiss-anbauten.js'
+import {atlas} from './swiss-atlas.js'
+import {entwurf} from './swiss-plan.js'
+import {einrichten} from './swiss-requisiten.js'
+export const swissID=id=>typeof id==='string'&&/^swiss(0[1-9]|1[012])$/.test(id)
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+const round=x=>Math.round(x*100)/100
+export function indexiere(list,getBounds,size=12){
+ const cells=new Map()
+ for(const b of list){
+  const [l,r,t,f]=getBounds(b)
+  for(let i=Math.floor(l/size);i<=Math.floor(r/size);i++)for(let j=Math.floor(t/size);j<=Math.floor(f/size);j++){
+   const k=i*1048576+j
+   if(!cells.has(k))cells.set(k,[])
+   cells.get(k).push(b)
+  }
+ }
+ const leer=[]
+ return (x,z)=>cells.get(Math.floor(x/size)*1048576+Math.floor(z/size))||leer
+}
+export function abschnitt(w,x,z){
+ const dx=w.b.x-w.a.x,dz=w.b.z-w.a.z
+ return Math.min(1,Math.max(0,((x-w.a.x)*dx+(z-w.a.z)*dz)/(dx*dx+dz*dz||1)))
+}
+function ausbau(m){
+ const zones=[]
+ m.wegdecken=[]
+ for(const r of m.rooms)zones.push({r,x:r.x,z:r.z,l:r.x-r.w/2-.03,u:r.x+r.w/2+.03,t:r.z-r.d/2-.03,f:r.z+r.d/2+.03})
+ for(const w of m.ways)if(!['indoor','air','cable','water'].includes(w.kind)){
+  const {a,b}=w,d=w.w/2
+  if(a.y||b.y){
+   const dx=b.x-a.x,dz=b.z-a.z,dd=dx*dx+dz*dz,dy=b.y-a.y
+   if(dd>.01)m.wegdecken.push({a,w:w.w,dx,dz,dd,sx:dx*dy/dd,sz:dz*dy/dd,
+    belag:{floor:true,mat:['bridge','stairs'].includes(w.kind)?'metal':'concrete'}})
+  }
+  zones.push({w,l:Math.min(a.x,b.x)-d,u:Math.max(a.x,b.x)+d,t:Math.min(a.z,b.z)-d,f:Math.max(a.z,b.z)+d})
+ }
+ m.boden=indexiere(zones,o=>[o.l,o.u,o.t,o.f])
+ m.near=indexiere(m.points,q=>[q.x-12,q.x+12,q.z-12,q.z+12],16)
+ m.bounds=['x','y','z'].map(k=>[Math.min(...m.points.map(p=>p[k]))-80,Math.max(...m.points.map(p=>p[k]))+80])
+}
+export function untergrund(m,x,z,y,details=false){
+ let floor=-50,zone=null
+ for(const o of m.boden(x,z)){
+  if(x<o.l||x>o.u||z<o.t||z>o.f)continue
+  if(o.r){
+   if(o.r.y>floor&&o.r.y<=y+.235){floor=o.r.y;zone=o.r}
+  }else{
+   const w=o.w,{a,b}=w,u=abschnitt(w,x,z),h=a.y+(b.y-a.y)*u
+   if(h<=floor||h>y+.235||(a.x+(b.x-a.x)*u-x)**2+(a.z+(b.z-a.z)*u-z)**2>(w.w*.5)**2)continue
+   floor=h;zone=u<.5?a:b
+  }
+ }
+ return details?zone:floor
+}
+function bauen(info){
+ const m={...info,rooms:[],doors:[],solids:[],decks:[],ramps:[],rails:[],points:[],ways:[],posts:[],nodes:Object.create(null),routes:{},tasks:{},spots:{},lamps:[],breakables:[],patrols:[],guns:['mp5','sg550'],guides:[],zones:[]}
+ const N=m.nodes,links=m.links=[],names=new Set()
+ function point(name,x,z,y,phase){
+  const p={name,x,y,z,phase,i:m.points.length}
+  m.points.push(p);links.push([])
+  if(name)N[name]=p
+  return p
+ }
+ const resolve=a=>typeof a==='string'?N[a]:a
+ function way(a,b,w=7,kind='walk'){
+  const pa=resolve(a),pb=resolve(b)
+  if(!pa||!pb)throw Error('Fehlender Anschluss '+m.id+' '+a+' / '+b)
+  if(pa===pb)return
+  const e={a:pa,b:pb,w,kind,length:dist(pa,pb)}
+  m.ways.push(e)
+  if(!['air','cable'].includes(kind)){
+   links[pa.i].push([pb.i,e.length]);links[pb.i].push([pa.i,e.length])
+  }
+  return e
+ }
+ function platz(name,x,z,y,phase,w=0,d=0,inside=false,code=null,h=4.2){
+  const p=point(name,x,z,y,phase)
+  if(w&&d){
+   Object.assign(p,{w,d,h,code,inside,mat:/Bad|Küche|Hotel|Kantine|Flur|Wasch/.test(name)?'tile':inside&&[1,4,9].includes(m.n)?'wood':/Steg|Lift|Brücke|Spur|Gang/.test(name)?'metal':'concrete'})
+   m.rooms.push(p);m.decks.push([x-w/2,x+w/2,z-d/2,z+d/2,y])
+  }
+  return p
+ }
+ function alias(name,a){if(!resolve(a))throw Error(m.id+' '+a);N[name]=resolve(a)}
+ function kette(path,w,kind){
+  const ns=typeof path==='string'?path.split('|'):path
+  for(let i=1;i<ns.length;i++)way(ns[i-1],ns[i],w,kind)
+  return ns.map(resolve)
+ }
+ const solid=(kind,x,y,z,w,h,d,mat='concrete',attrs={})=>m.solids.push({kind,x,y,z,w,h,d,mat,...attrs})
+ // Öffnungen werden zuerst im gemeinsamen Wandplan geschnitten. Auch eine
+ // offene Verbindung ist ein eigener Durchgang im Navigationsnetz.
+ const boundaries=[]
+ function rand(room,side,center,width){
+  const k=side==='N'||side==='S',a=k?'x':'z',b=k?'z':'x',sign='NW'.includes(side)?-1:1
+  const at=round(room[b]+sign*(k?room.d:room.w)/2)
+  if(!room.sides)room.sides={}
+  const cuts=room.sides[side]??=[]
+  if(center!==undefined)cuts.push([center-width/2,center+width/2])
+  return {at,a,b,k,sign,cuts}
+ }
+ function kern(ph,x,z,y,ports,options={}){
+  const spec=info.detail.find(v=>v.phase===ph),r={},h=options.h||3.8
+  for(const [code,name,u,v,w,d] of spec.rooms){
+   const title=names.has(name)?name+' '+ph:name
+   // Eine etwas breitere Diele lässt am Bett noch eine reguläre Türzarge zu.
+   const shift=m.n===1&&code==='g'?.54:0,extra=m.n===1&&code==='f'?.54:-shift
+   names.add(name)
+   const p=r[code]=platz(title,x+u+shift+(w+extra)/2,z+v+d/2,y,ph,w+extra,d,!options.outside?.includes(code),code,h)
+   N[ph+code]=p
+   p.roomName=name
+  }
+  for(const [key,u,v,count,task] of spec.posts)m.posts.push({x:x+u,y,z:z+v,phase:ph,count,task,room:r[key].name})
+  const cut=(a,b,side,center,width,door,id)=>{
+   const {at,k}=rand(a,side,center,width)
+   if(b)rand(b,({N:'S',S:'N',E:'W',W:'E'})[side],center,width)
+   const mid=point(id||'',k?center:at,k?at:center,y,ph)
+   way(a,mid,Math.min(width,2),'indoor')
+   if(b)way(mid,b,Math.min(width,2),'indoor')
+   if(door){
+    const index=m.doors.length,name=b?.roomName||a.roomName
+    const q={id:index,name,x:mid.x,y:y+1.22,z:mid.z,w:k?width:.14,h:2.44,d:k?.14:width,
+     phase:ph,from:a.name,to:b?.name||'',storm:m.n===4&&(ph===3&&a.code==='f'&&b?.code==='g'||ph===5&&a.code==='c'&&b?.code==='g')}
+    m.doors.push(q);mid.door=index
+    solid('sdoor',q.x,q.y,q.z,q.w,q.h,q.d,'wood',{door:index})
+    if(h>2.44)solid('swall',mid.x,y+(2.44+h)/2,mid.z,q.w,h-2.44,q.d)
+   }
+   return mid
+  }
+  for(const [pairs,door] of [[spec.doors,true],[spec.open,false]])for(const pair of pairs.split(' ').filter(Boolean)){
+   const a=r[pair[0]],b=r[pair[1]],k=Math.abs(Math.abs(a.z-b.z)-(a.d+b.d)/2)<.04
+   const axis=k?'x':'z',size=k?'w':'d'
+   const lo=Math.max(a[axis]-a[size]/2,b[axis]-b[size]/2),hi=Math.min(a[axis]+a[size]/2,b[axis]+b[size]/2)
+   if(hi-lo<.85)throw Error('Keine gemeinsame Wand '+pair)
+   cut(a,b,k?a.z<b.z?'S':'N':a.x<b.x?'E':'W',(lo+hi)/2,door?Math.min(hi-lo-.12,hi-lo>6?2.4:1.48):hi-lo-.10,door)
+  }
+  for(const [id,key,side,w=2.5,q=.5,door=false] of ports){
+   const a=r[key],horizontal=side==='N'||side==='S'
+   cut(a,null,side,(horizontal?a.x:a.z)+(q-.5)*(horizontal?a.w:a.d),w,door,id)
+  }
+  return r
+ }
+ function wand(r,side){
+  const {at,k,a,b,sign,cuts}=rand(r,side),span=k?r.w:r.d
+  const lo=r[a]-span/2,hi=r[a]+span/2
+  // Nur einmal auf der gemeinsamen Kante, auch bei versetzten Grundrissen.
+  const blocked=[...cuts]
+  if(r.code)for(const n of m.rooms){
+   if(n===r||!n.code||n.y!==r.y)continue
+   if(Math.abs(n[b]-sign*(k?n.d:n.w)/2-at)>.038)continue
+   const start=n[a]-(k?n.w:n.d)/2,end=n[a]+(k?n.w:n.d)/2
+   if(Math.min(end,hi)-Math.max(start,lo)>.04&&sign<0&&n.inside)blocked.push([start,end])
+  }
+  const add=(l,u)=>{
+   const width=u-l
+   if(width<.05)return
+   const v=(l+u)/2,x=k?v:at,z=k?at:v,w=k?width:.15,d=k?.15:width
+   const pane=!r.sealed&&width>3.6&&(r.window===side||!r.code&&side==='N'||r.code&&/Wohnzimmer|Loggia|Wintergarten|Regie|Fernstation|Bibliothek|Bildtechnik|Glasgang|Galerie|Aufnahmeraum|Hotelbar|Empfang/.test(r.roomName)&&side==='S')
+   if(pane){
+    solid('swall',x,r.y+.45,z,w,.9,d)
+    solid('sglass',x,r.y+1.69,z,w,1.58,d,'glass')
+    solid('swall',x,r.y+(2.48+r.h)/2,z,w,r.h-2.48,d)
+   }else solid('swall',x,r.y+r.h/2,z,w,r.h,d,r.mat==='wood'?'wood':'concrete')
+  }
+  let v=lo
+  for(const [left,right] of blocked.sort((a,b)=>a[0]-b[0])){
+   if(left>v)add(v,Math.min(left,hi))
+   v=Math.max(v,right)
+   if(v>=hi)break
+  }
+  add(v,hi)
+ }
+ // Ein Nebenraum darf keinen direkten Graphenanschluss über sein Türblatt
+ // hinweg haben. Mehrere Wege auf derselben Seite teilen sich eine Klinke.
+ function nebenraum(r){
+  const blatt=new Map()
+  for(const e of m.ways.slice()){
+   if(e.a!==r&&e.b!==r)continue
+   const p=e.a===r?e.b:e.a,dx=p.x-r.x,dz=p.z-r.z
+   const k=Math.abs(dx)/r.w<Math.abs(dz)/r.d
+   const seite=k?dz>0?'S':'N':dx>0?'E':'W'
+   let mid=blatt.get(seite)
+   if(!mid){
+    const t=k?r.d/2/Math.abs(dz):r.w/2/Math.abs(dx)
+    const platz=(k?r.w:r.d)/2-r.entry/2-.4
+    const u=(k?r.x:r.z)+Math.max(-platz,Math.min(platz,t*(k?dx:dz)))
+    const {at}=rand(r,seite,u,r.entry)
+    mid=point('',k?u:at,k?at:u,r.y,r.phase)
+    mid.door=m.doors.length
+    const q={id:mid.door,name:r.name,x:mid.x,z:mid.z,y:r.y+1.15,w:k?r.entry:.14,d:k?.14:r.entry,
+     h:2.3,phase:r.phase,from:p.name,to:r.name,storm:false}
+    m.doors.push(q)
+    solid('sdoor',q.x,q.y,q.z,q.w,q.h,q.d,'wood',{door:q.id})
+    solid('swall',mid.x,r.y+(q.h+r.h)/2,mid.z,q.w,r.h-q.h,q.d)
+    way(r,mid,r.entry,'indoor')
+    blatt.set(seite,mid)
+   }
+   links[r.i]=links[r.i].filter(([j])=>j!==p.i)
+   links[p.i]=links[p.i].filter(([j])=>j!==r.i)
+   m.ways.splice(m.ways.indexOf(e),1)
+   way(mid,p,e.w,e.kind)
+  }
+ }
+ function schliessen(){
+  for(const r of m.rooms)if(r.entry)nebenraum(r)
+  for(const r of m.rooms)if(r.inside){
+   if(!r.code&&!r.entry)for(const [i] of links[r.i]){
+    const p=m.points[i],dx=p.x-r.x,dz=p.z-r.z
+    if(Math.abs(dx)<.001&&Math.abs(dz)<.001)continue
+    const k=Math.abs(dx)/r.w<Math.abs(dz)/r.d
+    const s=k?dz>0?'S':'N':dx>0?'E':'W'
+    const t=k?r.d/2/Math.abs(dz):r.w/2/Math.abs(dx)
+    rand(r,s,k?r.x+t*dx:r.z+t*dz,Math.min(k?r.w:r.d,Math.max(3.6,r.entry||0)))
+   }
+   for(const side of 'NESW')wand(r,side)
+   if(!r.noroof)solid('sroof',r.x,r.y+r.h+.055,r.z,r.w,.11,r.d)
+  }
+ }
+ function route(key,path,width=14,kind='road'){m.routes[key]=kette(path,width,kind)}
+ function ziele(start,exit,guide,alt){
+  m.start={...resolve(start)}
+  m.exit=resolve(exit)
+  m.guides=[guide,alt].map(p=>p.split('|').map(k=>{
+   if(!N[k])throw Error('Wegmarke fehlt '+k)
+   return N[k]
+  }))
+  const first=m.guides[0].find(p=>dist(p,m.start)>.8)
+  m.start.yaw=Math.atan2(first.x-m.start.x,m.start.z-first.z)
+ }
+ entwurf(m,{P:platz,K:kern,W:way,L:kette,A:alias,R:route,Z:ziele,N,solid})
+ nebenwege(m,{P:platz,L:kette})
+ schliessen()
+ empore(m)
+ // Eine Aussenrampe endet an der Schwelle. Hinter dem Tor bleibt die
+ // Raumfläche waagrecht. Graph und Kolonne behalten die Raummitte als Ziel.
+ for(const e of m.ways){
+  const {a,b}=e
+  if(a.y===b.y||a.code||b.code||!(a.w||b.w)||['cable','air'].includes(e.kind))continue
+  const x=b.x-a.x,z=b.z-a.z
+  const rand=r=>r.w?Math.min(r.w/(2*Math.abs(x)||1e-8),r.d/(2*Math.abs(z)||1e-8)):0
+  const u=rand(a),v=rand(b)
+  if((1-u-v)*Math.hypot(x,z)<Math.abs(a.y-b.y)*1.85)continue
+  if(u)e.a={...a,x:a.x+u*x,z:a.z+u*z,w:0,d:0}
+  if(v)e.b={...b,x:b.x-v*x,z:b.z-v*z,w:0,d:0}
+ }
+ if(m.routes.lift||m.n===11){
+  const {x,y,z}=m.n===11?N.Fahrzeuglift:m.routes.lift.at(-1)
+  const dx=m.n===11?2.15:1.77,dz=m.n===11?3.85:1.88
+  const i=m.decks.findIndex(([l,r,t,b,h])=>h===y&&x>l&&x<r&&z>t&&z<b)
+  const [l,r,t,b]=m.decks[i]
+  m.decks.splice(i,1,[l,x-dx,t,b,y],[x+dx,r,t,b,y],[x-dx,x+dx,t,z-dz,y],[x-dx,x+dx,z+dz,b,y])
+ }
+ einrichten(m)
+ ausbau(m)
+ return m
+}
+let zuletzt
+export function karte(id){
+ if(!swissID(id))return null
+ if(id!==zuletzt?.id)zuletzt=bauen(atlas[+id.slice(-2)-1])
+ return zuletzt
+}

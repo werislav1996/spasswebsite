@@ -414,3 +414,25 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 @media(max-width:710px) and (orientation:landscape){
  .touch:has(#radio7[hidden]) #hint{top:var(--safe);max-width:44vw}
 }
+
+#swissman{border-left:.35em solid var(--mint)}
+#swissman b{font:700 .72em monospace;color:var(--mint)}
+#alpenrot{width:min(720px,94vw);overscroll-behavior:contain}
+#alpenrot .row button{width:auto}
+#alpenrot h2{font-size:clamp(25px,5.1vh,46px)}
+#alpenrot small{line-height:1.34;letter-spacing:.045em}
+.swListe,.swStart{display:grid;gap:5px;grid-template-columns:1fr 1fr}
+#alpenrot .swListe button{font-size:clamp(15px,2.3vh,21px);min-height:38px;text-align:left}
+#alpenrot .swListe button:disabled{opacity:.42;cursor:default;transform:none}
+.swStart select{padding:6px 12px;background:var(--paper);border:2px solid var(--ink);color:var(--ink);font:inherit;font-weight:bold}
+@media(max-width:540px){.swListe{grid-template-columns:1fr}.swStart{grid-template-columns:34% auto}}
+@media(max-height:540px) and (orientation:landscape){#menu .menuPanel{max-height:98dvh}#actions button{min-height:30px;padding-block:3px}#menu footer{display:none}}
+#alpenrot details{padding:8px 10px;background:#0a1117;color:#eae8da;text-align:left}
+#alpenrot summary{cursor:pointer;font-size:16px;min-height:32px;line-height:2}
+#alpenrot details div{display:grid;gap:3px;border-top:1px solid #45565b;padding:8px 0;font-size:14px;line-height:1.25}
+#alpenrot details strong{color:#96e4d6}
+@media(orientation:landscape){
+ #game.swissTouch #goal{max-width:29vw;line-height:1.04;font-size:clamp(13px,3.7vh,16px)}
+ #game.swissTouch #goal strong{margin-bottom:2px}
+ #game.swissTouch #hint{top:var(--safe);max-width:36vw;line-height:1.12;padding:4px 7px}
+}

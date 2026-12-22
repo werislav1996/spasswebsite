@@ -1,3 +1,5 @@
+import {swissRoom,swissSound} from './swiss-kulisse-ton.js'
+import {aufnahme} from './audio/swiss-aufnahme.js'
 import {flamePressure} from './weapons.js'
 import {focusLeft} from './fokus.js'
 // FEHLDRUCK · Ein Kontext für Motoren, Handlung und Partitur. Keine laufenden Timer.
@@ -57,7 +59,7 @@ function room(p) {
   return p.x>=64?'shipping':'fold'
 }
 
-// Die zwei PCM-Dateien stammen aus den beigefügten Renderern. Exakte Samplegrenzen
+// Die PCM-Dateien stammen aus den beigefügten Renderern. Exakte Samplegrenzen
 // bleiben auch bei 44,1-/48-kHz-Ausgabe erhalten, kein MP3-Vorlauf auf Transienten.
 async function loadBank(file,table,rate,clips) {
   const response=await fetch(new URL('./audio/'+file+'.wav',import.meta.url))
@@ -85,6 +87,7 @@ export function createAudio() {
   const clips=new Map(),live=new Set(),beds=new Map(),counters=new Map()
   const mix={master:.82,music:.62,effects:.91,dialog:1},bus={},pending=[]
   let damped=false,EQ,hall,phoneMix=false,pulse=createPulse(),passes=0
+  let studioton=null
   let ctx,ready=false,paused=false,setup,failed=false,state,place='street',listener
   let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,announced=false,oldCombat=false
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
@@ -707,7 +710,7 @@ export function createAudio() {
   }
   function locationSound(key,pos,level,range,rate=1,priority=3,delay=0,offset=null){
     const a=spatial(pos,range)
-    const v=sound(key,priority>=7?'effects':'foley',a.volume*level,priority,ctx.currentTime+delay,rate,a.pan,a.lp,1,offset??0)
+    const v=sound(key,Object.hasOwn(aufnahme,key)?'dialog':priority>=7?'effects':'foley',a.volume*level,priority,ctx.currentTime+delay,rate,a.pan,a.lp,1,offset??0)
     if(v&&offset!=null)v.pulse=true
     return v
   }
@@ -755,6 +758,10 @@ export function createAudio() {
     contact('dockBrake',7,4.9,.89)
   }
   function atmosphere(s,now){
+    if(s.sw){
+      swissSound(s,running,locationSound,locationBed,loop,clips.has('swissRegie'))
+      return
+    }
     if(s.op){
       soundscape(s,running,locationSound,locationBed)
       return
@@ -848,7 +855,9 @@ export function createAudio() {
   }
   function update(s,dt){
     state=s;listener=s.p
-    place=s.op?soundRoom(s):room(s.p)
+    if(s.sw&&Ctx&&!studioton)studioton=loadBank('swiss-aufnahme',aufnahme,16000,clips)
+      .catch(err=>console.warn('SWISSMAN · Aufzeichnung nicht lesbar',err.message))
+    place=s.sw?swissRoom(s):s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
     brenner(s);antrieb(s)

@@ -3,7 +3,7 @@ import {callGuard} from './dienst-einsatz.js'
 import {armor,duty,emptyHanded,heldDuty,rank,role} from './dienst.js'
 import {add,angle,clamp,clear,dist,eyes,face,path,smokeFree,sound,stand,vec} from './space.js'
 import {breakables,floorAt} from './layout.js'
-import {allEditions as editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 import {recentDamage} from './nebenwege.js'
 
 const copy=({x,y,z})=>({x,y,z})

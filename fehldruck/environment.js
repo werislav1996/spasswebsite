@@ -3,7 +3,7 @@ import {notice} from './combat.js'
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
 import {ignite} from './personal.js'
 import {vent} from './revier.js'
-import {editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 import {breakables,damageScale,solids} from './layout.js'
 import {clamp,len,wall,obstacle,sound,overlaps} from './space.js'
 import {branddauer,brandpunkt} from './brandstellen.js'

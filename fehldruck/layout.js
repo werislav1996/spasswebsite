@@ -108,7 +108,9 @@ export const decks = [
   [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5], [51.9,57,32,36,5],
 ];
 import {bahn} from './gueterzug.js'
+import {karte,untergrund} from './swiss-karte.js'
 export function floorAt(x,z,y=0,s) {
+  if(s?.sw)return untergrund(karte(s.op),x,z,y)
   if(s?.op){
     const map=editions[s.op];
     if(s.op==='zug'&&s.flags?.wagenAb&&z>bahn.kupplung){

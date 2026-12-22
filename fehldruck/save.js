@@ -32,7 +32,13 @@ const between=(x,min,max)=>finite(x)&&x>=min&&x<=max
 const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
-const raum=s=>p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&
+export function pruefeSwissBestand(s,xyz){
+  return safeTree(s)&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
+    inventory(s,{items:{},w:s.w})&&list(s.bolts,12,b=>bolt(b,xyz))&&
+    list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)
+}
+const raum=s=>p=>s?.sw?record(p)&&between(p.x,-8000,8000)&&between(p.y,-10,1000)&&between(p.z,-8000,8000):
+ record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&
   between(p.z,-5,s?.op==='zug'&&s.wagenplan===1&&between(p.x,-5,bahn.breite+5)?bahn.ende+3:s?.op==='port'&&between(p.x,0,59)?99:!s?.op&&between(p.x,2,43)?98:95)
 // Das Schichtmodul prüft den Weg zusätzlich gegen Trennzeit und Beschleunigung.
 // Nur Tote und abgelegte Waffen fahren hinter der Kupplung weiter.
@@ -300,7 +306,7 @@ function restoreCopy(raw,op){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
-  if(!record(s)||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  if(!record(s)||s.sw!==undefined||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
   // Abgebrochene manuelle Bedienung vor dem Umbau. Der Ort des alten
   // Pults bleibt als begehbarer Teil der Kranbrücke erhalten. Die neue
   // Zwischensequenz selbst erzeugt grundsätzlich keinen Zwischenstand.
