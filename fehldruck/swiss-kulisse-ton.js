@@ -179,7 +179,12 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   schlag('Kantine','key',6.77,12,.095,1.31)
   einmal('Regie','swissSet',14,.64);schlag('Druckschleuse','airValve',7.31,12,.28)
  }
- if(n===9){quelle('Talstation','liftCable',.352,17,.78);quelle('Bergperron','liftDrive',.34,14,1.03)}
+ if(n===9){
+  quelle('Talperron','liftCable',.31,26,.78)
+  quelle('Bergperron','liftDrive',.32,37,.84)
+  schlag('Trockenraum','drip',4.18,7,.14)
+  quelle('Hotelbar','vaultVent',.063,9,.76)
+ }
  if(n===10){quelle('Fernstation','vaultVent',.179,8,1.22);quelle('Westhangar','rotor',.154,16,.53)}
  if(n===11){quelle('Montage','belt',.292,23,.71);schlag('Prüfspur','airValve',6.81,17,.473)}
  if(n===12&&!sw.signal)einmal('Lauben','swissNachricht',22,.64)
