@@ -93,6 +93,8 @@ function depotsUndExtras(m){
 }
 function bauen(m){
  const alle=m.n===1?m.ablagen.map(a=>a.f).filter(f=>f.typ!=='waffe'):depotsUndExtras(m)
+ // In 06 ändern die Ablagen nur die Lage. ID, Rang und Art bleiben erhalten.
+ if(m.n===6)for(const [i,f] of alle.entries())alle[i]=Object.freeze({...f,...m.werftAblagen.get(f.id).ort})
  const proStufe=new Map()
  for(const difficulty of ['easy','normal','hard']){
   const anzahl=Math.round(profil({difficulty}).orte*4)

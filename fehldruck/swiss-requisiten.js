@@ -3,6 +3,7 @@ import {stellplan} from './swiss-stellplan.js'
 import {rolltor,vorfeldBau} from './swiss-kloten-vorfeld.js'
 import {terminalSchwellen,terminalMoebel} from './swiss-kloten-terminal.js'
 import {klotenAblagen} from './swiss-kloten-funde.js'
+import {werftAblagen} from './swiss-ablagen-06.js'
 // Möblierungsplan in Metern. Die lokale Vorderseite zeigt in den Raum.
 // Nord / Ost / Süd / West benennen Wand und Position entlang der Wand.
 const format={
@@ -80,6 +81,7 @@ export function einrichten(map){
  const moeblieren=stellplan(map,format)
  for(const r of map.rooms)moeblieren(r,r.inventar??plan(map,r),gruppen[map.n]?.[r.roomName??r.name])
  if(map.n===2)terminalMoebel(map)
+ if(map.n===6)werftAblagen(map)
 }
 function ortsplan(n,name){return objekte[n]?.[name]||''}
 const objekte={}

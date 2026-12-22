@@ -1,4 +1,5 @@
 import {reussufer} from './swiss-luzern-bild.js'
+import {vierwaldstaettersee} from './swiss-vierwaldstaettersee.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
 import {sendung,teilbild} from './swiss-requisiten-bild.js'
@@ -56,60 +57,7 @@ function luzern(k,m,bewegt,stadt){
  B(19,6.9,12.19,.143,1.12,.15,steel)
 }
 function seeufer(k,m,c,bewegt,stadt){
- const {box:B,cyl:C,wire:W,sign:S}=k
- // Form der Ufer nach den zwei Fahrtbereichen. Die Wasserfläche ist das
- // Sichtdatum aller vier Boote und liegt unmittelbar unter ihrer Wasserlinie.
- B(1630,-.224,40,7440,.41,5190,see,20)
- B(-210,-1,-5,445,1.72,203,0x727674,5)
- B(3100,-1,0,674,1.72,289,0x7d8071,5)
- for(let i=0;i<18;i++){
-  const x=-201+i*12.9
-  stadt(k,x,-.81,86,12.76,10+(i%4)*3,14.1,[0x927761,0x8e8174,0xb69f80][i%3],[0,2],true)
- }
- // Inseln mit Bootshäusern und unregelmässigen Felsbändern.
- const inseln=[[165,267,127,105],[430,429,209,142],[736,257,187,104],[918,-78,102,62],[1269,489,452,181],[1951,728,310,193],[2340,856,189,79],[2710,638,245,102],[3096,422,213,74],[3410,96,211,133],[2793,-451,337,185]]
- for(const [x,z,w,d] of inseln){
-  k.ell(x,-2,z,w,23,d,0x4d6951,17)
-  for(let i=0;i<16;i++){
-   const a=i*P/8,u=x+Math.cos(a)*w*.29,v=z+Math.sin(a)*d*.28
-   baum(k,u,5,v,1.78+k.random())
-  }
-  huette(k,x,8,z);huette(k,x+19,7,z+8)
- }
- // Diese Nase steht zwischen beiden Seen, seitlich des Flugkorridors.
- for(const [x,z,r,h,d] of [[1440,75,238,167,168],[1395,132,243,99,243],[1470,203,228,116,194],[1510,312,174,63,297],[1518,11,146,75,99],[1920,-300,341,183,292]]){
-  felsen(k,x,-33,z,r,h,d)
- }
- for(let i=0;i<22;i++)for(const v of [-1,1]){
-  const x=-386+i*195,z=v*(804+245*Math.cos(i*.51))
-  if(v===1&&x>2000)continue
-  felsen(k,x,-51,z,448,181+143*k.random(),346,i%4===1)
- }
- for(let i=0;i<21;i++)C(382+i*5,.478,69+Math.cos(i*.58)*5,.34,1.46,.34,0x78925a)
- for(const x of [2726,2767,2822,2852])for(const side of [-1,1]){
-  B(x,-.86,side*35,18,1.31,5,0x685440)
-  for(let i=-2;i<=2;i++)C(x+3.7*i,.41,side*36,.35,1.26,.35,0x533a2c)
- }
- for(const num of [-1,1])for(const x of [2790,2840,2890]){
-  B(x,17,104*num,2.77,34,2.77,0xa27934,6);B(x,34,104*num,54,1.47,1.87,honig,11)
-  W(x,39,104*num,x-20,34,104*num,.157,charcoal)
-  W(x,39,104*num,x+23,34,104*num,.157,charcoal)
- }
- // Der Brückenkran läuft oberhalb der Stützen in derselben Werfthalle.
- const q=m.nodes.Werfthalle
- for(const i of [-1,1])B(q.x,8.09,q.z+6.65*i,35,.32,.33,slate)
- const kran=k.begin(q.x,0,q.z)
- B(q.x,7.65,q.z,1.39,.66,14.12,honig,11)
- for(const i of [-1,1])W(q.x+.196*i,7.33,q.z,q.x+.196*i,4.176,q.z,.037,black)
- k.halo(q.x,3.991,q.z,.464,.464,.464,honig)
- k.end();bewegt.push(s=>kran.position.x=q.x+9.75*Math.sin(s.t*.112))
- for(const a of [m.nodes.Seeausflug,m.nodes.Landefeld]){
-  C(a.x,a.y+.011,a.z,13.4,.027,13.4,0x51625a,5)
-  k.halo(a.x,a.y+.042,a.z,12.12,12.12,.27,paper,0,R)
-  S('H',a.x,a.y+.073,a.z,5.31,5.31,0,paper,null,0,-R)
- }
- B(2880,5.13,84,32,.65,15,slate,5)
- S('WERFT    •    7',2900,7.6,4,10,1.38,-R,white,0x354955)
+ vierwaldstaettersee(k,m,c,bewegt,stadt)
 }
 function galerien(k,m){
  const {box:B,cyl:C,wire:W,sign:S}=k

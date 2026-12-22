@@ -277,6 +277,8 @@ export function entwurf(m,b){
   P('Fährrampe',2580,32,0,3);hof('Kaimauer',2783,32,0,4,29,18)
   f('R1','Bootshaus|Schilfufer|Seearm|See',10,'water')
   f('R2','Fährrampe|Kaimauer',9,'water')
+  // Die Konvoirouten brauchen keine zusätzlichen Wasserstreifen über dem See.
+  for(const w of m.ways)if(w.kind==='water')w.nurWeg=true
   // Ein fahrender Kutter im ersten Schwenkbereich, ein zweiter Bug hinter
   // dem Kap und die Einfahrt zwischen den beiden Pollerreihen am Slip.
   const boje=(x,z)=>({x,y:0,z})
@@ -285,10 +287,24 @@ export function entwurf(m,b){
   m.konvoi.boot2=[N.Schilfufer,boje(773,73),boje(1046,33),boje(1208,28),boje(1290,59),boje(1260,157)]
   m.konvoi.boot3=[N.Hafenbecken,boje(2160,232),boje(1760,136),boje(1662,117),boje(1802,160),
    boje(2015,183),boje(2230,146),boje(2460,92),boje(2613,56),boje(2720,42.52),boje(2775,42.52)]
-  // Nur der massive Kern der auch in seeufer gebauten Felsnase hält die Schusslinie zu.
+  // Die drei bisherigen massiven Kerne der Felsnase bleiben erhalten.
   solid('sflug',1440,44,75,136,110,90)
   solid('sflug',1462,33,189,116,82,98)
   solid('sflug',1506,11,310,96,39,153)
+  // Dünne Querschnitte verbinden die drei alten Kerne mit dem Ufer.
+  // Zeichner und Schussabfrage benutzen dieselbe abgebrochene Vorderkante.
+  m.kap=[[1336,134,3],[1345,103,18],[1352,92,33],[1358,56,61],[1367,47,80],
+   [1372,27,101],[1385,26,105],[1390,22,110],[1403,19,109],[1417,23,121],
+   [1427,23,113],[1439,14,132],[1456,11,128],[1467,18,116],[1478,20,122],
+   [1489,27,112],[1508,29,100],[1515,53,80],[1519,81,46],[1532,105,28],[1541,141,4]]
+  for(let j=1;j<m.kap.length;j++){
+   const [a,z,h]=m.kap[j-1],[b,Z,H]=m.kap[j]
+   const n=Math.ceil(Math.max(b-a,Math.abs(Z-z),Math.abs(H-h))/1.6)
+   for(let i=0;i<n;i++){
+    const u=(i+.5)/n,v=z+(Z-z)*u,y=h+(H-h)*u
+    solid('sflug',a+(b-a)*u,y/2,(v+168)/2,(b-a)/n,y,168-v,'concrete',{kap:true})
+   }
+  }
   hof('Aussentor',2842,0,0,4);P('Unterführung',2880,84,0,6);P('Werkstrasse',2978,84,0,6)
   loge('Schichtbüro',2880,112,0,6,'Unterführung')
   haus('Werkzeugraum',2983,27.5,0,5,20,19)
@@ -297,7 +313,12 @@ export function entwurf(m,b){
   haus('Tauwerk',2983,59,0,5,17,14,5.3)
   gang('Hofauslass|Werkzeugraum|Tauwerk|Werkstrasse|Transporthof',7)
   P('Verladeplatz',3043,97,0,6)
-  L('Aussentor|Unterführung|Werkstrasse|Transporthof',12,'road')
+  // Der gedeckte Zulauf zählt zur Werft. Der Posten am selben Knoten
+  // behält Phase 6 und damit seine Identität in bestehenden Spielständen.
+  W('Aussentor',{...N.Unterführung,phase:5},12,'road')
+  W('Unterführung','Werkstrasse',12,'road')
+  // Der Fussweg in den Hof kreuzt die Fahrspur zum Verladeplatz ohne Leitpfosten.
+  W('Werkstrasse','Transporthof',12,'walk')
   f('ufer','Aussentor|Unterführung|Werkstrasse|Verladeplatz',10)
   Z('Flughalle','Transporthof','Flughalle|Startfeld|Seeausflug|Aussentor|Stegaufgang|Hallensteg|Abstieg|Werkbank|Hoftor|Werkzeugraum|Transporthof',
     'Flughalle|Flugstand|Startfeld|Seeausflug|Aussentor|Unterführung|Transporthof')

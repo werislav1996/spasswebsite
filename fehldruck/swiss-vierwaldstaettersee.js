@@ -1,0 +1,514 @@
+// Vierwaldstättersee, 05.10 Uhr. +x folgt dem verdichteten Seeweg,
+// +z ist auf den geraden Stücken Steuerbord. Alle Grate sind ortsfest.
+import {werft} from './swiss-werft-06.js'
+
+const T=globalThis.THREE,pi=Math.PI
+const mix=(a,b,t)=>a+(b-a)*t
+const rgb=n=>[(n>>16)/255,(n>>8&255)/255,(n&255)/255]
+const zwischen=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a)))
+function zufall(){
+ let n=61005
+ return ()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
+}
+// Station, Abstand der Wasserlinie, Höhe des ersten Rückens, Höhe des Grats.
+// Die Einschnitte hinter der ersten Krete lassen Platz für die Hafenkurve
+// und den alten Querkurs. Die Landzunge selbst kommt aus den Trefferkörpern.
+const rechts=[
+ [-900,215,74,182],[-320,74,35,172],[-172,51,32,123],[-38,52,19,104],
+ [33,60,30,97],[78,79,29,104],[153,140,44,135],[246,133,31,98],
+ [323,110,29,84],[419,169,21,73],[528,395,12,75],[571,467,15,61],
+ [646,295,49,139],[727,138,77,204],[812,122,121,249],[864,151,129,256],
+ [961,174,126,274],[1052,195,123,261],[1132,208,101,253],[1214,201,98,235],
+ [1280,183,78,227],[1340,162,69,214],[1372,173,65,200],[1405,243,59,194],
+ [1460,303,51,172],[1535,295,43,170],[1584,218,51,141],[1638,201,55,146],
+ [1705,243,51,111],[1792,352,34,116],[1900,435,25,79],[1970,424,33,113],
+ [2036,392,42,118],[2111,362,32,99],[2183,318,56,127],[2250,319,93,184],
+ [2326,303,127,257],[2398,296,142,294],[2470,275,133,271],[2526,214,128,238],
+ [2580,151,110,178],[2614,102,58,148],[2666,91,12,84],[2731,110,8,56],
+ [2811,107,6,61],[2848,137,7,52],[3067,137,11,65],[3230,148,37,115],
+ [3406,203,83,218],[3900,298,124,325],[4700,170,87,315]
+]
+const links=[
+ [-900,180,84,197],[-290,104,42,168],[-129,66,21,143],[46,71,23,101],
+ [165,115,41,144],[285,182,44,136],[402,158,52,182],[516,202,49,225],
+ [582,342,36,248],[689,490,42,203],[725,407,39,198],[817,185,45,229],
+ [906,146,38,263],[1007,157,51,284],[1109,136,38,267],[1155,147,36,253],
+ [1272,107,47,216],[1337,148,57,228],[1484,186,64,197],[1603,194,68,172],
+ [1724,172,42,181],[1821,144,43,140],[1900,187,44,155],[2081,177,39,174],
+ [2177,83,31,122],[2240,39,76,227],[2309,26,151,317],[2371,31,146,359],
+ [2420,45,133,322],[2462,97,63,164],[2514,150,21,110],[2564,86,71,197],
+ [2614,62,113,284],[2647,48,94,246],[2708,58,25,189],[2775,92,9,119],
+ [2850,71,6,103],[3067,71,9,104],[3233,109,18,167],[3450,168,79,263],[4700,215,116,357]
+]
+function profil(x,s){
+ const liste=s>0?rechts:links
+ let i=1
+ while(i<liste.length-1&&liste[i][0]<x)i++
+ const a=liste[i-1],b=liste[i],u=zwischen(x,a[0],b[0])
+ return [1,2,3].map(j=>mix(a[j],b[j],u))
+}
+const ufer=(x,s)=>s*profil(x,s)[0]
+const glatt=(x,z)=>Math.sin(.031*x+.023*z)+.61*Math.sin(.089*x-.064*z)+.34*Math.cos(.123*x+.143*z)
+function hang(x,s){
+ const [z,h,g]=profil(x,s),steil=zwischen(h,52,117)
+ const kamm=glatt(x,z),f=s>0&&x>1690&&x<3220
+ const nord=s<0&&x<1640
+ const a=mix(112,42,steil),ruecken=h*(1+.064*kamm),grat=g*(1+.054*glatt(x,2*z))
+ const punkt=(d,y)=>[x,y,s*(z+d)]
+ return [punkt(-.6,-2.1),punkt(0,.08),punkt(2.1,.54+.17*kamm),
+  punkt(mix(15,4,steil),1.54+steil*h*.18),
+  punkt(a*.39,ruecken*mix(.12,.44,steil)),
+  punkt(a*.54,ruecken*mix(.28,.68,steil)),
+  punkt(a*.82,ruecken*mix(.72,.8,steil)),punkt(a,ruecken),
+  punkt(a+36,ruecken*(.96+.08*kamm)),
+  punkt(a+113,f?Math.min(39,.61*h):nord?h*1.08:.68*grat),
+  punkt(f?Math.max(a+149,575-z):nord?355:a+189,f?36+6*kamm:nord?61+kamm*8:.89*grat),
+  punkt(f?Math.max(a+288,735-z):nord?532:a+306,grat),
+  punkt(f?Math.max(a+401,867-z):nord?670:a+467,grat*.66)]
+}
+// Aus demselben Dreiecksnetz kommen die Blattfarben, die Standorte der
+// Fichten und die Höhenproben für beide Flugbahnen.
+export function relief(m){
+ const rand=zufall(),punkte=[],farben=[],wald=[]
+ function flaeche(a,b,c,farbe,licht=1){
+  punkte.push(...a,...b,...c)
+  const ton=rgb(farbe).map(v=>v*licht)
+  farben.push(...ton,...ton,...ton)
+ }
+ function viereck(a,b,c,d,f,l=1){
+  flaeche(a,b,c,f,l);flaeche(a,c,d,f,l*(.94+.10*rand()))
+ }
+ for(const s of [-1,1]){
+  const liste=s===1?rechts:links
+  let alt
+  for(let i=1;i<liste.length;i++){
+   const von=liste[i-1][0],bis=liste[i][0],n=Math.ceil((bis-von)/12)
+   for(let j=i===1?0:1;j<=n;j++){
+    const x=mix(von,bis,j/n),reihe=hang(x,s)
+    if(alt)for(let t=0;t<reihe.length-1;t++){
+     const a=alt[t],b=reihe[t],c=reihe[t+1],d=alt[t+1]
+     const steil=(c[1]-b[1])/Math.abs(c[2]-b[2]),fels=steil>.96
+     const wiese=!fels&&glatt(x,c[2])>-.3&&t>2&&t<10
+     const siedlung=(s<0&&(x>841&&x<1200||x>2470&&x<2540)||s>0&&(x<136||x>1830&&x<2165))
+     const ton=t<2?0x8b9189:fels?[0x53616b,0x69747b,0x778187,0x43575b][t%4]:
+      t>9?0x546b76:wiese?0x718360:0x375952
+     const licht=.88+.1*rand()+.055*glatt(x,b[2])+.09*(s<0)+.06*(c[1]>b[1])
+     viereck(a,b,c,d,ton,licht)
+     if(t<2||t>9||fels&&t!==4||siedlung&&t<=4||x>2640&&x<3130&&t<5)continue
+     const zahl=Math.min(8,Math.abs(c[2]-b[2])*.31)*(wiese?.23:fels?.16:1)
+     for(let k=0;k<zahl;k++){
+      const u=rand(),v=rand()
+      const [X,Y,Z]=a.map((l,i)=>u>v?l+(b[i]-l)*u+(c[i]-b[i])*v:l+(d[i]-l)*v+(c[i]-d[i])*u)
+      if(glatt(X,Z)+rand()*.83<-.44)continue
+      wald.push([X,Y-.48,Z,4.4+rand()*8.1])
+     }
+    }
+    alt=reihe
+   }
+  }
+ }
+ // Ferne, gezackte Silhouetten mit eigenem Höhenverlauf. Die Furchen
+ // liegen vor den Gipfeln, die Rückseite fällt vom See weg ab.
+ function grat(s,z,spitzen,schnee){
+  let alt
+  for(let j=1;j<spitzen.length;j++){
+   const [a,h]=spitzen[j-1],[b,g]=spitzen[j],n=Math.ceil((b-a)/29)
+   for(let i=j===1?0:1;i<=n;i++){
+    const x=mix(a,b,i/n),y=mix(h,g,i/n)+rand()*15
+    const falte=glatt(x,97),t=z+falte*43
+    const v=[[x,-5,s*(z-305)],[x+falte*17,y*.36,s*(t-222)],[x+falte*6,y*(.72+.057*falte),s*(t-97)],[x,y,s*t]]
+    if(alt)for(let u=0;u<3;u++){
+     const f=schnee&&u===2&&y>354+25*falte?0xc5cdd0:u===2?0x707e8a:0x52687a
+     viereck(alt[u],v[u],v[u+1],alt[u+1],f,.94+falte*.094+rand()*.11)
+    }
+    alt=v
+   }
+  }
+ }
+ grat(1,895,[[-1150,267],[-738,246],[-518,340],[-453,395],[-409,353],[-324,451],[-302,401],[-219,437],[-181,354],[-141,393],[-49,287],[69,245],[244,259],[509,154],[852,306],[1132,333],[1390,281],[1688,196],[1851,271],[2035,317],[2126,275],[2229,364],[2395,330],[2549,479],[2712,337],[2855,381],[3077,214],[3500,316],[4400,270]],true)
+ grat(-1,941,[[-950,295],[350,224],[633,343],[910,309],[1165,359],[1499,235],[1670,274],[1908,212],[1995,304],[2070,243],[2180,392],[2209,311],[2265,354],[2325,235],[2541,384],[2711,325],[2894,413],[3050,243],[3740,460],[4400,263]],false)
+ // Talabschluss und Bristen. Der sanfte Talboden liegt hinter dem Werk.
+ for(const [x,s] of [[-126,-1],[3078,1]]){
+  let alt
+  for(let i=-30;i<=30;i++){
+   const z=i*24,u=Math.abs(i),h=s>0?Math.max(18,415-30*Math.abs(i-3))+rand()*29:102+glatt(z,130)*44
+   const v=[[x,-.24,z],[x+120*s,2+u*.72,z],[x+465*s,18+u+rand()*36,z],[x+810*s,h,z]]
+   if(alt)for(let j=0;j<3;j++)viereck(alt[j],v[j],v[j+1],alt[j+1],j===2?0x627481:j?0x42635a:0x657465,.9+.16*rand())
+   alt=v
+  }
+ }
+ // Gebrochene Kalkwand. Die feinen Stufen im Trefferprofil haben weniger
+ // als 80 cm Versatz zur interpolierten Kante. Auf der Westseite ist eine
+ // dunkle Rippe sichtbar, auf der Ostseite die hellere Abbruchfläche.
+ let letzte
+ for(let i=1;i<m.kap.length;i++){
+  const [a,z,h]=m.kap[i-1],[b,Z,H]=m.kap[i]
+  const n=Math.ceil((b-a)/2.8)
+  for(let j=i===1?0:1;j<=n;j++){
+   const x=mix(a,b,j/n),v=mix(z,Z,j/n),y=mix(h,H,j/n)
+   const spalte=[]
+   for(let l=0;l<=22;l++){
+    const t=l/22
+    const r=(l===22||!l)?0:rand()*.69
+    const Y=mix(-1,y,t)+Math.sin(pi*t)*(Math.sin(x*.101+t)*3.4+rand()*1.58)
+    spalte.push([x,Y,v-r])
+   }
+   spalte.push([x,y,168],[x,-1,168])
+   if(letzte){
+    const dx=x-letzte[0][0],dz=v-letzte[0][2],sonne=dz/Math.hypot(dx,dz)
+    for(let l=0;l<24;l++){
+     const a=letzte[l],b=spalte[l],c=spalte[l+1],d=letzte[l+1]
+     const stufe=l===22||l===17||l===5
+     const farbe=stufe?0x334f44:l<2?0x44575d:l<8?0x56646c:l<11?0x798286:l<14?0x5c6a6e:0x717979
+     const licht=.87+.29*sonne+.067*glatt(x,l)+.13*rand()
+     flaeche(a,b,c,farbe,licht);flaeche(a,c,d,farbe,licht*(.80+.31*rand()))
+     if(l===22)for(let r=0;r<8;r++)wald.push([x,y-1,v+rand()*(166-v),4+rand()*10])
+     if(stufe&&l!==22&&rand()<.53){
+      const p=[b[0],b[1]-.31,b[2]-1.23],q=[a[0],a[1]-.31,a[2]-1.23]
+      viereck(a,b,p,q,0x526048)
+      viereck(q,p,[b[0],b[1]-1.82,b[2]+.45],[a[0],a[1]-1.82,a[2]+.45],0x344345)
+      wald.push([x,b[1]-.72,v-.95,2.3+rand()*3.2])
+     }
+    }
+   }
+   letzte=spalte
+  }
+ }
+ for(const b of m.solids.filter(b=>b.kind==='sflug'&&!b.kap)){
+  // Die vier Bruchflächen bleiben bündig zum Trefferkörper. Versetzte
+  // Schichtfugen und vorspringende Gesimse brechen die langen Kanten auf.
+  const {x,y,z,w,d,h}=b,H=y+h/2
+  for(let k=0;k<4;k++){
+   const seite=k%2,sign=k<2?1:-1,L=seite?d:w
+   let alt
+   for(let i=0,n=Math.ceil(L/5);i<=n;i++){
+    const u=(i/n-.5)*L
+    const reihe=[]
+    for(let j=0;j<=12;j++){
+     const f=j===0||j===12?0:Math.sin(u*.074)*.47+Math.sin(u*.154+j)*.18+rand()*.15
+     const Y=(j/12)*(H+1)-1+f,r=i===0||i===n?0:rand()*.42
+     reihe.push(seite?[x+sign*(w/2+r),Y,z+u]:[x+u,Y,z+sign*(d/2+r)])
+    }
+    if(alt)for(let j=0;j<12;j++){
+     const licht=(.9+.16*rand()+.066*glatt(u,j))*(seite?1.08:.91)
+     viereck(alt[j],reihe[j],reihe[j+1],alt[j+1],[0x465861,0x64737a,0x52646a,0x788286,0x737e81,0x425956][j%6],licht)
+    }
+    alt=reihe
+   }
+  }
+  viereck([x-w/2,H,z-d/2],[x+w/2,H,z-d/2],[x+w/2,H,z+d/2],[x-w/2,H,z+d/2],0x37574c)
+  for(let i=0;i<104;i++)wald.push([x+(rand()-.5)*(w-2),H-.37,z+(rand()-.5)*(d-2),3+rand()*9])
+ }
+ return {punkte,farben,wald}
+}
+
+// Das Geländerelief und der Bestand benutzen eine gemeinsame Nebelfarbe.
+// Nur die kleinen Lichtreflexe sind detailabhängig.
+function material(c){
+ return new T.ShaderMaterial({
+  uniforms:{horizont:{value:new T.Vector3(...rgb(c.fog))}},side:T.DoubleSide,
+  vertexShader:`
+   attribute vec3 ton;
+   varying vec3 ort,grund;
+   void main(){
+    vec4 p=vec4(position,1.);
+    grund=ton;
+    #ifdef USE_INSTANCING
+     p=instanceMatrix*p;
+     grund*=.89+.16*fract(p.x*.0012+instanceMatrix[3].z*.22);
+    #endif
+    ort=p.xyz;
+    gl_Position=projectionMatrix*viewMatrix*p;
+   }`,
+  fragmentShader:`
+   uniform vec3 horizont;
+   varying vec3 ort,grund;
+   void main(){
+    float d=distance(ort,cameraPosition);
+    vec3 farbe=grund;
+    #ifndef USE_INSTANCING
+     float u=ort.x*.73+ort.z*.53;
+     float schicht=ort.y+.091*u+1.1*sin(u*.044)+.23*sin(u*.4);
+     float band=sin(schicht*1.7)*.033+sin(schicht*5.4)*.016;
+     float waagrecht=abs(normalize(cross(dFdx(ort),dFdy(ort))).y);
+     float abrieb=fract(sin(dot(floor(ort*3.),vec3(15.5,43.7,9.78)))*8873.);
+     farbe+=((band-.044*step(.89,fract(.324*schicht)))*(1.-waagrecht)
+            +.032*(abrieb-.5))*(1.-smoothstep(70.,390.,d));
+     farbe=mix(farbe,vec3(.15,.25,.26),.38*(1.-smoothstep(.1,2.5,ort.y)));
+    #endif
+    float luft=smoothstep(50.,1700.,d);
+    farbe=mix(farbe,vec3(.54,.645,.709),.42*smoothstep(45.,996.,d));
+    farbe=mix(farbe,horizont,luft);
+    gl_FragColor=vec4(farbe,1.);
+   }`
+ })
+}
+function gebirge(root,m,c){
+ const {punkte,farben,wald}=relief(m)
+ const geo=(p,f)=>{
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  g.setAttribute('ton',new T.Float32BufferAttribute(f,3))
+  return g
+ }
+ const fels=new T.Mesh(geo(punkte,farben),material(c))
+ fels.name='Seebecken und Schichtkämme'
+ root.add(fels)
+ // Drei gestaffelte Kronen, ein einziger Instanzsatz. Die Bäume werden
+ // nie zur Kamera gedreht. Die unterste Spitze sitzt im Hang.
+ const pos=[],ton=[],tr=new T.Object3D()
+ for(const [y,h,r,farbe] of [[-.08,.39,.042,0x493e33],[.1,.57,.248,0x224439],[.31,.53,.193,0x2d5043],[.51,.49,.142,0x395b4b]]){
+  const punkt=a=>[r*Math.cos(a),y,r*Math.sin(a)]
+  for(let i=0;i<5;i++){
+   const a=i*2*pi/5,f=rgb(farbe).map(k=>k*(.87+.22*Math.cos(a+1.8)))
+   pos.push(...punkt(a),...punkt(a+2*pi/5),0,y+h,0)
+   ton.push(...f,...f,...f.map(k=>k*1.16))
+  }
+ }
+ const nadeln=new T.InstancedMesh(geo(pos,ton),material(c),wald.length)
+ nadeln.name='Fichten entlang der Höhenlinien'
+ wald.forEach(([x,y,z,h],i)=>{
+  tr.position.set(x,y,z);tr.scale.setScalar(h);tr.rotation.y=x
+  tr.updateMatrix();nadeln.setMatrixAt(i,tr.matrix)
+ })
+ root.add(nadeln)
+}
+function wasser(root,k,c,bewegt,m){
+ // Eine durchgehende Fläche mit der alten Wasserlinie. Die Profiltextur
+ // speichert Entfernung und Höhe der zwei Ufer in Weltmetern, keine Fotos.
+ const daten=new Uint8Array(1024*4)
+ for(let i=0;i<1024;i++)for(const s of [-1,1]){
+  const x=i*4-512,[z,h]=profil(x,s),a=i*4+(s+1)
+  const b=s>0&&m.kap.findIndex(p=>p[0]>=x)
+  if(b>0){
+   const [u,v,y]=m.kap[b-1],[U,V,Y]=m.kap[b],t=(x-u)/(U-u)
+   daten[a]=Math.round(mix(v,V,t)/2);daten[a+1]=mix(y,Y,t)
+  }else{
+   daten[a]=Math.round(z/2);daten[a+1]=h
+  }
+ }
+ const kurve=new T.DataTexture(daten,1024,1)
+ kurve.minFilter=kurve.magFilter=T.LinearFilter;kurve.needsUpdate=true
+ const wind=new T.Vector4(),spuren=Array.from({length:5},()=>new T.Vector4())
+ const mat=new T.ShaderMaterial({
+  uniforms:{zeit:k.uniforms.tick,detail:k.uniforms.details,wind:{value:wind},spuren:{value:spuren},
+   horizont:{value:new T.Vector3(...rgb(c.fog))},kurve:{value:kurve}},
+  vertexShader:`
+   varying vec3 ort;
+   void main(){
+    ort=(modelMatrix*vec4(position,1.)).xyz;
+    gl_Position=projectionMatrix*viewMatrix*vec4(ort,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 ort;
+   uniform vec4 wind,spuren[5];
+   uniform vec3 horizont;
+   uniform float zeit,detail;
+   uniform sampler2D kurve;
+   vec2 ufer(float x,float s){
+    vec4 werte=texture2D(kurve,vec2((x+514.)/4096.,.5));
+    return (s>0.?werte.zw:werte.xy)*vec2(510.,255.);
+   }
+   float rauschen(vec2 p){
+    vec3 a=fract(p.xyx*vec3(.1031,.103,.0973));
+    a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+   }
+   void main(){
+    vec2 p=ort.xz;
+    // Grundriss der zusammenhängenden Decks bis zur Kaistirn. Bei flachem
+    // Anflug reichen wenige Zentimeter Tiefenabstand am Horizont nicht aus.
+    if(p.x>2768.5){
+     if(p.x<2782.5&&p.y>23.&&p.y<41.)discard;
+     if(p.x>=2782.5&&p.x<2850.&&p.y> -14.5&&p.y<41.)discard;
+     if(p.x>=2850.&&p.x<3079.&&p.y> -70.&&p.y<136.)discard;
+    }else if(p.x<9.5){
+     if(p.x> -127.&&p.x< -35.&&p.y> -67.&&p.y<52.)discard;
+     if(p.x>= -35.&&p.x< -9.&&abs(p.y)<17.5)discard;
+     if(p.x>= -9.&&abs(p.y)<10.5)discard;
+    }
+    vec3 blick=ort-cameraPosition;
+    float d=length(blick);
+    blick/=max(.001,d);
+    float s=sign(blick.z),t=zeit*.64;
+    vec2 q=p+vec2(.37*sin(p.y*.63+t),.51*sin(p.x*.47-t));
+    float gross=sin(q.y*1.42+q.x*.32+t)+.41*sin(q.x*.81-q.y*.73+t*.79);
+    float klein=sin(q.x*2.37+q.y*5.45-t*2.8+gross)+.6*sin(q.y*9.-q.x*.81+t*2.3);
+    float fein=1.-smoothstep(30.,176.,d);
+    float w=gross*.48+klein*.31*fein;
+    float rand=rauschen(floor(q*vec2(2.,6.)));
+    // Schatten und Ufersaum hängen vom jeweils näheren Ufer ab.
+    // Nur für die Spiegelung zählt die Blickrichtung.
+    vec2 links=ufer(p.x,-1.),rechts=ufer(p.x,1.);
+    vec2 a=links.x+p.y<rechts.x-p.y?links:rechts;
+    float breite=max(0.,min(links.x+p.y,rechts.x-p.y));
+    float weite=max(0.,s>0.?rechts.x-p.y:links.x+p.y);
+    float seitlich=blick.x/max(.16,abs(blick.z));
+    vec2 b=ufer(p.x+seitlich*weite+w*4.,s);
+    float rest=max(0.,b.x-s*p.y);
+    float hoehe=-blick.y*rest/max(.16,abs(blick.z));
+    float spiegel=smoothstep(-9.,12.,b.y-hoehe+w*18.);
+    float stein=smoothstep(42.,110.,a.y);
+    float schatten=stein*(1.-smoothstep(6.,max(7.,a.y*1.46),breite));
+    float fresnel=pow(1.-abs(blick.y),3.);
+    vec3 see=mix(vec3(.076,.246,.302),vec3(.25,.456,.497),.34+.34*fresnel+.09*w);
+    see=mix(see,vec3(.46,.595,.65),fresnel*(.51-.36*spiegel));
+    see=mix(see,vec3(.085,.192,.231),schatten*.55+spiegel*.14);
+    float licht=pow(max(0.,dot(normalize(vec3(-.65,.29,.84)),vec3(blick.x,-blick.y,blick.z))),34.);
+    see+=vec3(.54,.324,.16)*licht*(.3+.66*smoothstep(.39,1.,w+rand*.23));
+    see+=vec3(.36,.41,.4)*smoothstep(.87,1.22,w)*fein*detail;
+    float randwelle=1.-smoothstep(.18,2.3,abs(breite-.52*w));
+    float gischt=randwelle*step(.01,breite)*(.22+.45*rand);
+    if(wind.w>.0){
+     float r=distance(p,wind.xy);
+     gischt+=wind.w*smoothstep(1.,4.,r)*(1.-smoothstep(5.,11.,r))
+      *smoothstep(.29,1.1,sin(r*4.-zeit*9.+1.5*klein)+rand*.52);
+    }
+    for(int i=0;i<5;i++){
+     vec4 v=spuren[i];
+     vec2 ortBoot=p-v.xy;
+     float laenge=dot(ortBoot,vec2(-sin(v.z),cos(v.z)));
+     float quer=abs(dot(ortBoot,vec2(cos(v.z),sin(v.z))));
+     float a=abs(quer-1.3-laenge*.23+w*.37);
+     gischt+=v.w*smoothstep(1.,4.,laenge)*(1.-smoothstep(4.,15.,laenge))
+        *(1.-smoothstep(.12,.94,a))*(.36+.51*rand);
+    }
+    see=mix(see,vec3(.76,.87,.86),min(.84,gischt));
+    gl_FragColor=vec4(mix(see,horizont,smoothstep(190.,1540.,d)),1.);
+   }`
+ })
+ mat.addEventListener('dispose',()=>kurve.dispose())
+ const see=new T.Mesh(new T.PlaneGeometry(7440,5190,96,64),mat)
+ see.rotation.x=-pi/2;see.position.set(1630,-.019,40);see.name='Vierwaldstättersee'
+ root.add(see)
+ let vorher=-1
+ bewegt.push(s=>{
+  const v=s.sw.ride.flotte.find(v=>v.id==='heli')
+  wind.set(v.x,v.z,0,(v.lafette?.rotor||0)*(1-zwischen(v.y,5,17)))
+  let j=0
+  for(const boot of s.sw.konvoi){
+   if(boot.kind!=='boat'&&boot.kind!=='ferry')continue
+   const spur=spuren[j++],dt=s.t-vorher
+   // Nachlauf an der letzten Heckposition. Bei Sprüngen zwischen Ständen
+   // gibt es keine Verbindung zur Position vor dem Laden.
+   const alt=dt>=0&&dt<.4?Math.max(0,spur.w-dt*.73):0
+   spur.set(boot.x,boot.z,boot.yaw,Math.max(alt,Math.min(1,boot.speed*.078)))
+  }
+  vorher=s.t
+ })
+}
+
+function siedlungen(k,stadt,m){
+ const {box:B,cyl:C,wire:W}=k,rand=zufall()
+ const schiefer=0x35444b,holz=0x755644,rahmen=0x57666b,licht=0xffcc84
+ function turm(x,y,z,h){
+  B(x,y+h/2,z,6.4,h,6.4,0xcdb997,17)
+  for(const a of [-1,1]){
+   for(const u of [-1,0,1])B(x+u*1.18,y+h-3.2,z+3.22*a,.66,2.85,.14,schiefer)
+   C(x,y+h-7,z+3.23*a,3.33,.15,3.33,schiefer,0,pi/2)
+   C(x,y+h-7,z+3.34*a,2.88,.12,2.88,0xeac78b,12,pi/2)
+   B(x,y+h-6.52,z+3.43*a,.12,1.15,.05,schiefer)
+   B(x-.43,y+h-7,z+3.43*a,.93,.13,.05,schiefer)
+  }
+  B(x,y+h,z,7.4,1,7.4,schiefer)
+  for(let i=0;i<12;i++)B(x,y+h+.64+i*1.07,z,7.1-i*.56,1.11,7.1-i*.56,0x3b5557,6)
+  C(x,y+h+13.6,z,.14,2.7,.14,licht)
+  B(x,y+h+14.2,z,1.1,.12,.12,licht)
+ }
+ function steg(x,s,l){
+  const z=ufer(x,s),mitte=z-s*l/2
+  B(x,.71,mitte,3.8,.46,l+5,holz,19)
+  B(x,.67,z-s*l,19,.57,3.89,holz,19)
+  for(let j=-3;j<=3;j++){
+   const X=x+2.8*j,Z=z-s*(l+1.8)
+   C(X,.65,Z,.42,2.9,.42,schiefer);C(X,1.97,Z,.45,.22,.45,0xe8debd)
+   if(Math.abs(j)===3){
+    C(X,2.72,Z,.12,4.61,.12,rahmen)
+    C(X,5.1,Z,.42,.55,.42,licht,12)
+   }
+  }
+  for(let i=0;i<l;i+=4)for(const a of [-1,1])C(x+1.52*a,.47,z-s*i,.35,1.68,.35,schiefer)
+ }
+ // Die Kaifront folgt der Wasserlinie, die zweite Häuserreihe steigt
+ // entlang der Hänge an. Einzelne erleuchtete Fenster setzen die Frühschicht.
+ function dorf(von,bis,s,stadtmitte=false){
+  for(let x=von;x<bis;x+=12){
+   const z=ufer(x,s),dz=ufer(x+12,s)-z
+   B(x+6,.29,z+dz/2,Math.hypot(12,dz)+.32,1.61,2.6,0x757774,17,0,-Math.atan2(dz,12))
+  }
+  for(let j=0;j<(stadtmitte?3:2);j++)for(let x=von+7+rand()*9;x<bis-4;){
+   const d=11+j*19+rand()*5,z=ufer(x,s)+s*d,w=7.1+rand()*6.47
+   const h=(stadtmitte?9:4.1)+(stadtmitte?8:5)*rand()
+   const A=hang(x,s),i=A.findIndex(a=>s*(a[2]-z)>=0)
+   const a=A[i-1],b=A[i],y=mix(a[1],b[1],zwischen(z,a[2],b[2]))
+   const farbe=[0xd3b588,0xc5b5a6,0xb89c80,0x995e46,0xc1aea2][Math.floor(rand()*5)]
+   if(stadtmitte&&!j)stadt(k,x,y-1,z,w,h+1,10.2,farbe,[0,1],true)
+   else{
+    B(x,y+h*.5-1,z,w,h+2,8.6,farbe,17)
+    for(const v of [-1,1])B(x,y+h+.86,z+v*2.37,w+1,.39,5.36,v<0?0x804936:0x623c36,6,v*.36)
+    for(let n=-1;n<=1;n++)for(let f=1.64;f<h-.4;f+=3.1)
+     B(x+n*w*.28,y+f,z-4.34*s,1.44,1.46,.16,rand()<.119?licht:0x263f4d,12)
+   }
+   x+=w+(stadtmitte?.88:2.77+rand()*8)
+  }
+ }
+ dorf(-197,72,1,true);turm(-46,2,76,26);steg(18,1,22)
+ dorf(854,973,-1);dorf(1061,1150,-1);steg(918,-1,19);steg(1101,-1,16)
+ turm(959,5,-186,19)
+ dorf(1885,2086,1);turm(1991,4,441,21);steg(2004,1,26)
+ dorf(2092,2170,-1);dorf(2490,2529,-1)
+ // Leichte Pfahlbauten vor dem ersten Seitenarm.
+ for(const x of [284,307,332,354,773,791]){
+  const z=ufer(x,1)-8
+  for(const a of [-1,1]){
+   B(x+a*4.4,2.15,z,.36,5,12,holz,19)
+   B(x+a*2.5,5.27,z,5.66,.37,13,schiefer,6,0,0,-a*.35)
+   for(const t of [-7,-2,4,9])C(x+a*4.83,.6,z+t,.47,2.44,.47,holz)
+  }
+  B(x,2.2,z+6,9,4.4,.31,holz,19)
+  B(x,4.4,z-5.97,8.9,.48,.37,licht,12)
+ }
+ // Offene Axengalerie an der Gegenwand, dann die Bahn am Talboden.
+ for(let x=2309;x<2369;x+=6){
+  const z=ufer(x,-1)
+  for(const y of [10.8,16.6])B(x,y,z,6.16,.86,12,0x878b87,17)
+  B(x,13.6,z+5.33,.63,5.84,.87,rahmen)
+  B(x,13.6,z-4,6.18,5.82,1,0x202e36)
+  B(x,16.08,z+2,1.48,.15,.3,licht,12)
+  B(x,11.94,z+5.69,6.3,.61,.29,0xccbca3)
+ }
+ // Spritzwassersaum am Fels und wenige bewachsene Bänder im Kalk.
+ for(let i=1;i<m.kap.length;i++){
+  const [x,z]=m.kap[i-1],[X,Z]=m.kap[i]
+  for(let j=0;j<11;j++){
+   const t=rand()
+   k.ell(mix(x,X,t),.11,mix(z,Z,t)-.018,1+rand()*2,.12+rand()*.21,.76+rand()*1.61,0xb4ced1)
+  }
+ }
+ for(const [x,z] of [[382,76],[419,98],[572,131],[753,97],[1041,157],[2262,253],[2605,79],[2660,60]]){
+  C(x,.86,z,.42,2.36,.42,holz);C(x,1.88,z,.44,.39,.44,0xe7dcc0)
+  W(x,1.47,z,x,2.61,z,.099,rahmen)
+  C(x,2.57,z,.26,.23,.26,0xf3ac62,12)
+ }
+ // Kiesfächer im Delta. Die mittlere Einfahrt bleibt für R2 und boot3 offen.
+ for(const [x,z,r,t] of [[2641,-54,45,19],[2712,85,65,19],[2754,61,23,8],[2687,-38,26,9]]){
+  k.ell(x,-.66,z,r,2.61,t,0xaba799,17)
+  k.ell(x+2,-.39,z,r*.75,2.45,t*.68,0x637456,23)
+  for(let j=0;j<92;j++){
+   const a=rand()*2*pi,X=x+.39*r*Math.cos(a),Z=z+.4*t*Math.sin(a),h=.73+rand()*1.54
+   B(X,h*.48,Z,.095,h,.087,j%4?0x77814c:0xbea365,0,.144,0,rand()*.28)
+   if(j%4===0)C(X,h,Z,.13,.49,.13,0x956f3c)
+  }
+ }
+}
+
+export function vierwaldstaettersee(k,m,c,bewegt,stadt){
+ c.fog=0xe1bcab;c.sky=0x527a96;c.sun=0xffda99
+ const root=k.begin()
+ root.name='Vierwaldstättersee · 05.10'
+ k.end()
+ gebirge(root,m,c)
+ wasser(root,k,c,bewegt,m)
+ siedlungen(k,stadt,m)
+ werft(k,m,bewegt)
+}

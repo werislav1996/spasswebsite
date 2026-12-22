@@ -101,13 +101,24 @@ export function gefechtsraum(m,{P,W}){
   bau('Kehrplatz','Schutzsockel neben dem Kiosk','mauer',46.43,19.7,1.34,3.47,1.23,'concrete')
   bau('Kaiweg','Ufersockel an der Schiffslände','mauer',43,29.35,6.1,.72,1.02,'concrete')
   break
- case 6:
+ case 6:{
   umlauf('Hallensteg',q=>q.x<2912,'Steuerstand der Laufkatze','strom',8.44,2.57,4.32,2.06,-.88,-4.52,2.88)
   bau('Hallensteg','Gelbe Seilwinde','motor',2937.5,-2.44,4.36,2.38,1.48)
   bau('Hallensteg','Brüstung am Kranauge','mauer',2939,5.5,9.8,.54,1.05,'metal')
   bau('Kaimauer','Schiffsdiesel','motor',2791.85,29.8,3.9,2.4,1.69)
   bau('Transporthof','Material der Hafenwache','fracht',3067.8,78.1,9.1,2.6,2.57,'metal',0x9d4a26)
+  // Erst nach dem Aufbau der Empore ergänzen. Die bisherigen Punkt- und
+  // Türnummern bleiben bestehen. Die offene Bodenfläche hält den automatisch
+  // gezeichneten Sockel unter dem Steg aus dem Durchgang heraus.
+  const steg=N.Hallensteg
+  const unten=P('Unter dem Hallensteg',steg.x,steg.z,0,5,steg.w,steg.d,false,null,steg.y-.23)
+  unten.klang='rotary'
+  for(const r of [N.Stegaufgang,N.Abstieg]){
+   const ecke=P('',r.x,-4,0,5),gang=P('',steg.x+(r.x<steg.x?-13:13),-4,0,5)
+   W(r,ecke,2,'indoor');W(ecke,gang,2,'indoor');W(gang,unten,2,'indoor')
+  }
   break
+ }
  case 7:
   // Die Felsspur bleibt hinter dem Lastwagen offen. Strassenseitig staffeln
   // Betonschuhe und Gerätekoffer den Vormarsch bis zum Bergungssteg.
