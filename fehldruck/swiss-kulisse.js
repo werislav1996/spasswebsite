@@ -1,5 +1,6 @@
 // Stadtsilhouetten, Felsbänder und Wetter folgen den gebauten Wegen.
 // Alle Farbwerte benutzen wie der Satzspiegel die bereits gedruckten sRGB-Werte.
+import {strassenbild} from './swiss-strassenbild.js'
 import {dachraum} from './swiss-bau.js'
 import {ende} from './swiss-kulisse-ende.js'
 import {mitte} from './swiss-kulisse-mitte.js'
@@ -176,13 +177,19 @@ export function umfeld(k,m,c,bewegt){
  for(const r of m.rooms){
   if(r.code&&[1,4].includes(m.n)||r.y-base<.45||r.name==='Fahrzeuglift')continue
   if(m.rooms.some(q=>q!==r&&q.y<r.y&&Math.abs(q.x-r.x)<(q.w+r.w)/2&&Math.abs(q.z-r.z)<(q.d+r.d)/2))continue
-  k.box(r.x,(r.y+base)*.5-.16,r.z,r.w-.093,r.y-base+.031,r.d-.093,slate,17)
+  // Die offene Westhälfte der Dachterrasse kragt über die Freitreppe.
+  // Ein Vollfundament würde die letzten zwanzig Meter verdecken.
+  if(m.n===12&&r.name==='Dachterrasse'){
+   k.box(r.x+r.w*.25,(r.y+base)*.5-.16,r.z,r.w*.5-.093,r.y-base+.031,r.d-.093,slate,17)
+   for(const s of [-1,1])k.box(r.x-r.w*.25,(r.y+base)*.5-.16,r.z+s*r.d*.35,r.w*.5,r.y-base+.031,r.d*.293,slate,17)
+  }else k.box(r.x,(r.y+base)*.5-.16,r.z,r.w-.093,r.y-base+.031,r.d-.093,slate,17)
  }
  for(const q of m.points){
   const s=m.ways.filter(e=>(e.a===q||e.b===q)&&!['indoor','air','cable'].includes(e.kind))
   const w=Math.max(0,...s.map(e=>e.w))
   if(w&&!q.w&&(!m.stiegen||!s.some(e=>e.zuerich)))k.cyl(q.x,q.y-.128,q.z,w,.209,w,c.floor,5)
  }
+ strassenbild(k,m,bewegt)
  if(m.n===1)return quartier(k,m,bewegt)
  else if(m.n<=4)vorland(k,m,c,bewegt)
  else if(m.n<=8)mitte(k,m,c,bewegt,stadt)

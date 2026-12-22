@@ -160,6 +160,14 @@ export function manoeuvre(s,e,dt,emit,order,position){
   if(launch(s,e,target))return begin(s,e,'grenade',target,1.08,'Granate, weg von der Deckung!',emit)
  }
  if(!e.visible)return false
+ if(s.sw&&e.kind==='sniper'&&e.attacks>0&&e.shot>t+.6&&e.letzterWechsel!==e.attacks){
+  e.letzterWechsel=e.attacks
+  const deckung=position(s,e,true),q=deckung||position(s,e,false,true)
+  if(q&&dist(q,e)>.86&&dist(q,e.home)<6.4&&dist(q,s.p)>5){
+   e.cover=deckung;e.flank=null;e.peekAt=t+1.67
+   return begin(s,e,'relocate',q,1.67,'Ich wechsle die Stellung!',emit)
+  }
+ }
  if(s.op==='tower'&&e.kind==='sniper'&&e.attacks>0&&!e.relocated){
   e.relocated=true
   for(const q of [{x:36,y:15,z:9},{x:29,y:15,z:4},{x:31,y:15,z:8}]){

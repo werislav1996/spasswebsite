@@ -46,12 +46,14 @@ export function strassenBau(k,b){
  }
  const c=wand[stil],stock=index===0?3.93:3.19
  k.box(x,y,z,w,h,d,c,stil===2?2:17)
+ // Die Geschossdecke unter der Wohnung gehört schon zum begehbaren Boden.
+ // Nur tatsächlich freiliegende Dächer bekommen Aufbauten und Antennen.
  const oberkante=y+h/2
- k.box(x,oberkante+.104,z,w+.357,.23,d+.391,charcoal)
- if(stil===1){
+ if(!b.ueberbaut)k.box(x,oberkante+.104,z,w+.357,.23,d+.391,charcoal)
+ if(!b.ueberbaut&&stil===1){
   for(const s of [-1,1])k.box(x,oberkante+.078+d*.082,z+s*d*.25,w+.41,.241,d*.554,0x774237,6,s*.314)
   k.box(x,oberkante+d*.081,z,w-.043,d*.161,d*.49,0x5d3932,6)
- }else{
+ }else if(!b.ueberbaut){
   k.box(x+w*.123,oberkante+.918,z+d*.083,3.92,1.62,2.6,0x59656a,6)
   if(index%3===1)k.wire(x,oberkante,z,x,oberkante+3.71,z,.056,charcoal)
  }
@@ -67,6 +69,28 @@ export function strassenBau(k,b){
    const Y=stock*j+1.945
    for(let i=0;i<n;i++){
     const X=(i-(n-1)/2)*dx,W=Math.min(dx-.505,(stil===2?2.65:1.41)+.109*((index+i)%3)),H=stil===2?1.338:1.69
+    if(!j&&nahe&&!b.ueberbaut&&y-h/2<=4&&i===Math.floor(n*.41)){
+     const lack=stil===1?gruen:stil===0?0x61382b:0x344450
+     B(X,1.32,.12,1.85,2.64,.28,0x877565,17)
+     B(X,1.28,.276,1.47,2.51,.104,lack,19)
+     B(X,1.49,.332,1.04,1.37,.025,glas[index%3+1],12)
+     B(X,1.57,.358,.067,1.64,.064,lack)
+     B(X+.625,1.11,.401,.054,.48,.079,light,6)
+     B(X,2.74,.694,2.61,.137,1.46,lack,6,.058)
+     B(X,2.647,.417,.72,.062,.211,licht,12)
+     B(X,.079,.426,1.776,.155,.89,light,17)
+     B(X-1.126,1.364,.203,.354,.664,.124,steel,6)
+     for(let r=0;r<5;r++)B(X-1.153,1.593-r*.111,.277,.206,.054,.018,paper)
+     for(const a of [-1,1]){
+      B(X+1.119,1.292+a*.18,.212,.451,.325,.16,lack,6)
+      B(X+1.119,1.341+a*.18,.302,.326,.038,.047,black)
+     }
+     continue
+    }
+    if(!j&&nahe&&i%3===0&&y-h/2<=4){
+     B(X,.42,.162,W,.47,.084,charcoal)
+     for(let v=-2;v<=2;v++)B(X+v*W*.175,.42,.221,.038,.456,.041,steel,6)
+    }
     const col=glas[(index*17+j*7+i*19+Math.floor(i*j*.5))%glas.length]
     B(X,Y,.091,W+.145,H+.151,.165,0x766956)
     B(X,Y,.191,W,H,.051,col,12)
@@ -211,11 +235,8 @@ function garage(k,m,bewegt){
 }
 function tramstrasse(k,m,bewegt){
  const {box:B,wire:W,cyl:C,sign:S,flat:F}=k
- // Die Strassenhaut läuft in die beiden Gleisbögen. Die begehbare
- // Westseite hat eine eigene Platte zwischen Rampe und Häuserzeile.
- B(-81.5,3.775,175,22,.429,20,0x555960,4)
- B(-4.8,3.763,184.56,169.9,.434,7.97,0x686668,5)
- B(63.32,3.774,172.726,18.69,.431,17.34,0x565b5d,4)
+ // Seitenräume und beide Gleisbögen haben eigene physische Belagfelder.
+ // Die Schienen enden erst hinter den beiden Kurven auf dem Asphalt.
  for(const z of [170.58,179.31])B(-8,4.039,z,124.97,.065,.204,0xb6b2a3)
  for(const z of [175.89,177.15]){
   B(-8,4.021,z,125,.037,.229,charcoal)
@@ -245,7 +266,15 @@ function tramstrasse(k,m,bewegt){
  for(let i=0;i<9;i++)B(32,4.045,170.665+i*1.036,3.29,.045,.46,0xe6bd49)
  for(const u of [13,28]){
   B(u,7.119,166.86,.15,.19,3.772,gruen)
+  B(u,5.76,165.892,1.324,2.16,.106,gruen)
+  B(u,6.911,165.892,.34,.369,.106,steel)
   B(u,5.571,165.943,1.234,1.716,.075,paper)
+  B(u,5.768,165.824,1.174,1.961,.043,blau)
+  S('LINIE   4',u,6.369,165.796,.951,.211,P,paper,blau)
+  for(let j=0;j<8;j++){
+   B(u-.291,6.078-j*.147,165.791,.137,.037,.033,light)
+   B(u+.116,6.078-j*.147,165.791,.535,.037,.033,paper)
+  }
   S('LINIE   4',u,6.175,166.001,.961,.213,0,paper,blau)
   for(let i=0;i<12;i++)B(u,5.96-i*.089,165.995,.961-i%3*.093,.026,.021,slate)
  }

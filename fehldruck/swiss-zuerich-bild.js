@@ -196,6 +196,29 @@ function haustreppe(k,m){
    B(-2.07,y+.009,Z+(Z<8?-.81:.84),3.86,.014,.081,blech)
   }
  }
+ // Auf dem Fensterbrett bleibt die ganze Wendefläche frei. Eine
+ // Etage hat Ableger im Wasserglas, oben stehen die roten Geranien.
+ for(const [h,X,topf,blatt,knospe] of [[2,-2.89,0x527985,0x3d7649,0],[6,-1.33,0x9c4e37,0x507133,0xf6ce63],[10,-2.24,0xb57549,0x355f38,0xc73736]]){
+  const Z=4.215
+  B(-2.07,h+.654,Z,2.93,.062,.31,0xd8cbb0,17)
+  const pflanzen=h===10?[-.29,0,.29]:h===6?[-.18,.18]:[0]
+  for(const dx of pflanzen){
+   C(X+dx,h+.782,Z,.226,.2,.226,topf,h===2?8:0)
+   C(X+dx,h+.875,Z,.244,.061,.244,topf)
+   for(let l=0;l<4;l++){
+    const a=l*1.92,x=X+dx+Math.sin(a)*.112,z=Z+Math.cos(a)*.072,y=h+.971+.071*l
+    W(X+dx,h+.883,Z,x,y,z,.016,blatt)
+    k.ell(x,y,z,.133,.083,.094,blatt)
+    if(knospe&&l>1)k.ell(x,y+.066,z,.099,.102,.087,knospe)
+   }
+  }
+ }
+ for(const [h,name,f] of [[2,'HOF   /   VÉLOS',blech],[6,'WASCHKÜCHE',blau],[10,'WOHNUNGEN',nuss]]){
+  B(18.895,h+.705,20.486,1.31,.323,.046,f)
+  S(name,18.895,h+.708,20.455,1.19,.214,P,paper,f)
+  B(16.972,h+2.29,18.607,.172,.124,.317,blech)
+  B(17.005,h+2.218,18.607,.137,.075,.239,h===6?0xc7eeff:licht,12)
+ }
  for(const b of m.props)if(b.type==='maschine'&&b.room==='Waschküche'){
   W(b.x,1.009,b.z-.331,b.x,2.717,b.z-.331,.066,steel)
   B(b.x,1.274,b.z-.296,.092,.074,.084,red)
@@ -249,7 +272,7 @@ function wohnung(k,m){
   }
  }
  const x=tisch.x,z=tisch.z
- F(x-.096,t+.827,z+.056,.821,.504,paper,14,-.09)
+ B(x-.096,t+.811,z+.056,.821,.032,.504,paper,14,0,-.09)
  k.poster(sendung(k,0),x-.219,t+.836,z+.109,.447,.249,-.09,0,-R)
  S('MORGENROT',x-.141,t+.838,z-.116,.608,.08,-.09,black,null,0,-R)
  for(let j=0;j<7;j++)F(x+.136,t+.84,z-.016+j*.042,.183,.008,slate,0,-.09)
@@ -268,11 +291,11 @@ function wohnung(k,m){
   B(X,t+1.754,.449,.21,.029,.043,messing)
   B(X,t+1.589,.327,.541,.05,.14,licht,12)
  }
- B(9.207,t+1.612,.553,.827,.148,.311,steel,6)
- B(9.207,t+1.521,.553,.57,.039,.28,white,12)
+ B(9.152,t+1.612,.553,.827,.148,.311,steel,6)
+ B(9.152,t+1.521,.553,.57,.039,.28,white,12)
  for(const j of [0,1,2]){
-  C(7.784+j*.137,t+1.022,.469,.123,.174,.125,j===1?0xe1c399:0x6d4841)
-  C(7.784+j*.137,t+1.119,.469,.127,.019,.126,charcoal)
+  C(7.816+j*.137,t+1.022,.469,.123,.174,.125,j===1?0xe1c399:0x6d4841)
+  C(7.816+j*.137,t+1.119,.469,.127,.019,.126,charcoal)
  }
  W(5.518,t+3.801,.807,5.518,t+2.038,.807,.027,black)
  k.shaft(5.518,t+2.121,.807,.488,.355,.488,0xd19a57)

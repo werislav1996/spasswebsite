@@ -1,11 +1,14 @@
+import {sonderformat} from './swiss-inventar.js'
+import {stellplan} from './swiss-stellplan.js'
 // Möblierungsplan in Metern. Die lokale Vorderseite zeigt in den Raum.
 // Nord / Ost / Süd / West benennen Wand und Position entlang der Wand.
 const format={
+ ...sonderformat,
  mischpult:[1.38,1.43,.74,'metal'],einzelbett:[2.05,.84,1.03,'wood'],auto:[2.02,1.59,4.7,'metal'],ausgabe:[2.18,2.55,5.7,'metal'],
  pfeiler:[.56,3.75,.56,'concrete'],wagenzug:[1.05,1.38,2.27,'metal'],tischreihe:[2.57,.94,1.38,'wood'],
  fernseher:[1.66,1.69,.48,'wood'],sofa:[2.12,.94,.9,'wood'],tisch:[1.48,.79,.83,'wood'],
  leseecke:[.88,1.06,.84,'wood'],bett:[1.12,.9,2.01,'wood'],doppelbett:[1.95,.98,2.16,'wood'],
- bad:[1.35,.95,.56,'tile'],waesche:[.46,.53,.46,'wood'],maschine:[.68,.94,.7,'metal'],
+ bad:[1.35,.95,.56,'tile'],waesche:[.46,.53,.46,'wood'],maschine:[.68,.94,.7,'metal'],waschturm:[.68,1.88,.7,'metal'],
  kueche:[2.22,.94,.67,'wood'],mantel:[1.08,1.75,.45,'wood'],uhr:[.7,1.77,.47,'wood'],
  regal:[1.26,1.94,.39,'wood'],spind:[1.38,1.91,.51,'metal'],pflanze:[.51,.89,.51,'wood'],
  blumen:[2.26,.81,.7,'concrete'],stuhl:[.49,.92,.51,'wood'],brief:[2.4,1.59,.35,'metal'],
@@ -36,10 +39,10 @@ const wohnung={
 }
 const haus={
  Keller:'regalN50 kisteS32',Haustechnik:'rohrN50 steuerS83 motorS32',Doppelgarage:'werkbankS23 reifenW82 kisteN63 stangeS74',
- Waschraum:'maschineN76 maschineN61 waescheW81 mantelS64',Vorrat:'regalW45 regalE38 kisteS54',
+ Waschraum:'waschturmN76 waescheW81 mantelS64',Vorrat:'regalW45 regalE38 kisteS54',
  Vorraum:'bankE30',Entrée:'mantelW55 uhrN50',Speisekammer:'regalE54 regalW50 kisteN63',
  Wohnzimmer:'fernseherW59 sofaE71 tischN56 regalW18 leseeckeS25 pflanzeN13',
- Esszimmer:'tischW60 stuhlW35 stuhlW83 uhrN78',Wohnküche:'kuecheE28 kuecheE63 tischS70 stuhlS52',
+ Esszimmer:'tischW60 stuhlW35 stuhlW83 uhrN78',Wohnküche:'kuecheE28 kuehlzeileE63 tischS70 stuhlS52',
  Terrasse:'bankW41 palmeE66',Wintergarten:'palmeN24 pflanzeS54 tischW67 stuhlW22',
  Familienbad:'badN23 maschineE25 waescheW62',Elternzimmer:'doppelbettN39 schrankE58 regalW80',
  Galerie:'pflanzeN19 bankN43 regalS85',Gästezimmer:'bettS26 bettS73 schrankW39 regalE33',
@@ -69,52 +72,11 @@ function plan(m,r){
  if(m.n===4)return haus[name]??''
  return ortsplan(m.n,name,r.code)
 }
-function kreuzt(b,o,f=0){
- return Math.abs(b.x-o.x)<(b.w+o.w)*.5+f&&Math.abs(b.z-o.z)<(b.d+o.d)*.5+f&&Math.abs(b.y-o.y)<(b.h+o.h)*.5-.015
-}
-function blockiert(m,r,b){
- const {x,y,z,w,h,d}=b
- // Durchgangshöhe und Antritt der Treppe müssen unabhängig von der Laufrichtung frei bleiben.
- if(m.solids.some(o=>kreuzt(b,o,o.kind==='sdoor'?.93:o.kind==='sprop'?.035:.016)))return true
- for(const [a,c,j,k,,l,u] of m.ramps||[])if(kreuzt(b,{x:(a+c)*.5,y:(l+u)*.5+1,z:(j+k)*.5,w:c-a,h:Math.abs(l-u)+2,d:k-j},.45))return true
- for(const q of [m.start,m.exit,...Object.values(m.nodes),...m.posts||[]])if(q&&Math.abs(q.y-r.y)<1.7&&Math.abs(q.x-x)<w*.5+.79&&Math.abs(q.z-z)<d*.5+.79)return true
- for(const {a,b:q,w:v,kind} of m.ways){
-  if(kind==='air'||kind==='cable')continue
-  const dx=q.x-a.x,dz=q.z-a.z,t=Math.min(1,Math.max(0,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)))
-  if(Math.abs(a.y+t*(q.y-a.y)-r.y)>1.6)continue
-  const side=kind==='road'?Math.min(v*.48,4.8):m.n===1&&q.name==='Balkontür'?.39:.81
-  if(Math.abs(x-(a.x+t*dx))<w*.5+side&&Math.abs(z-(a.z+t*dz))<d*.5+side)return true
- }
- return false
-}
 export function einrichten(map){
- const props=map.props=[]
+ map.props=[]
  if(map.n===2)flugzeug(map)
- for(const r of map.rooms){
-  const spec=r.inventar??plan(map,r)
-  inseln(map,r)
-  if(!spec)continue
-  for(const key of spec.split(' ')){
-   const [,type,side,p]=key.match(/^(\w+)([NESW])(\d+)$/)
-   const [width,h,depth,mat]=format[type]
-   // Gegenstände an Alternativwänden lassen dieselbe zentrale Verkehrsfläche frei.
-   const first='NESW'.indexOf(side),k=Number(p)*.01
-   suchen:for(const alt of [0,1,-1,2]){
-    const edge=(first+alt+4)%4,wide=edge%2===0,w=wide?width:depth,d=wide?depth:width
-    if(w+.47>r.w||d+.47>r.d)continue
-    const abstand=.205,halbe=wide?(r.d-d)*.5-abstand:(r.w-w)*.5-abstand
-    if(halbe<depth*.5+.22)continue
-    for(const q of [k,k-.14,k+.14,.17,.83,.5]){
-     const frei=(wide?r.w:r.d)-width-2*abstand
-     const v=Math.min(frei*.5,Math.max(-frei*.5,(q-.5)*(wide?r.w:r.d)))
-     const x=r.x+(wide?v:edge===1?halbe:-halbe),z=r.z+(wide?edge===2?halbe:-halbe:v)
-     const b={kind:'sprop',type,mat,x,y:r.y+h*.5,z,w,h,d,angle:-edge*Math.PI/2,room:r.name}
-     if(blockiert(map,r,b))continue
-     props.push(b);map.solids.push(b);break suchen
-    }
-   }
-  }
- }
+ const moeblieren=stellplan(map,format)
+ for(const r of map.rooms)moeblieren(r,r.inventar??plan(map,r),gruppen[map.n]?.[r.roomName??r.name])
 }
 function ortsplan(n,name){return objekte[n]?.[name]||''}
 const objekte={}
@@ -134,24 +96,12 @@ const gruppen={
   Arkaden:'pfeiler 22 18 N;pfeiler 74 18 S;pfeiler 22 82 N;pfeiler 74 82 N',
   Ladenpassage:'regal 21 24 W;regal 21 36 W;tisch 68 74 N;tisch 68 82 N',
   Versand:'band 27 27 S;rollen 21 67 W;palette 33 73 N;palette 68 29 W;palette 76 29 W',
-  Drucksaal:'presse 24 31 N;presse 76 31 N;presse 24 69 S;presse 76 69 S;band 24 39 N;band 76 39 N;rollen 25 79 E;rollen 31 79 E;steuer 75 59 S;steuer 25 59 S',
+  Drucksaal:'presse 24 31 N;presse 76 31 N;presse 24 69 S;presse 76 69 S;band 24 39 N;band 76 21 N;rollen 25 79 E;rollen 31 79 E;steuer 75 59 S;steuer 25 59 S',
   Redaktion:'pult 23 25 S;pult 29 25 S;pult 62 25 S;pult 71 25 S;pult 25 76 N;pult 69 76 N',
   Papierlager:'rollen 26 21 N;rollen 34 21 N;rollen 26 30 N;rollen 34 30 N;palette 65 69 N;palette 75 69 N',
   Lieferhof:'ausgabe 65 58 S;palette 28 66 N;palette 28 72 N;container 78 26 S;container 78 79 S'
  }
 }
-function inseln(map,r){
- const gruppe=gruppen[map.n]?.[r.roomName??r.name]
- if(!gruppe)return
- for(const sache of gruppe.split(';')){
-  const [type,X,Z,seite]=sache.split(' '),[a,H,b,mat]=format[type],edge='NESW'.indexOf(seite)
-  const x=r.x+r.w*(X/100-.5),z=r.z+r.d*(Z/100-.5),w=edge%2?b:a,d=edge%2?a:b,h=type==='pfeiler'?r.h:H
-  if(Math.abs(x-r.x)+w*.5+.16>r.w*.5||Math.abs(z-r.z)+d*.5+.16>r.d*.5)continue
-  const o={kind:'sprop',mat,type,x,y:r.y+h/2,z,w,h,d,angle:-edge*Math.PI/2,room:r.name}
-  if(!blockiert(map,r,o)){map.props.push(o);map.solids.push(o)}
- }
-}
-
 // Die ausgeschaltete Linie 4 rollt entlang der Haltekante aus. Vor einer
 // belegten Gleisfläche bleibt der Bremsweg erhalten. Die Querung südlich der
 // Schienen bleibt offen. Stand und Öffnung sind vom Kamerablick unabhängig.
@@ -228,7 +178,7 @@ objekte[2]={
 gruppen[2]={
  Parkdeck:'auto 19 21 N;auto 27 21 N;auto 37 21 N;auto 61 21 N;auto 78 21 N;auto 86 21 N;auto 13 78 S;auto 31 78 S;auto 38 78 S;auto 64 78 S;auto 75 78 S;auto 84 78 S',
  Schalter:'tresen 27 32 N;tresen 39 32 N;tresen 66 32 N;tresen 78 32 N;band 31 72 N;band 67 72 N',
- Abflughalle:'bank 21 32 N;bank 25 32 N;bank 29 32 N;bank 21 37 S;bank 25 37 S;bank 29 37 S;bank 72 68 S;bank 76 68 S;bank 80 68 S;bank 72 63 N;bank 76 63 N;bank 80 63 N;kiosk 68 24 W;tresen 36 66 W;koffer 81 29 N;pfeiler 38 36 N;pfeiler 62 36 N;pfeiler 38 72 N;pfeiler 62 72 N',
+ Abflughalle:'bank 16 32 N;bank 20 32 N;bank 24 32 N;bank 16 35 S;bank 20 35 S;bank 24 35 S;bank 72 66 S;bank 76 66 S;bank 80 66 S;bank 72 63 N;bank 76 63 N;bank 80 63 N;kiosk 68 14 W;tresen 36 66 W;koffer 81 29 N;pfeiler 38 36 N;pfeiler 62 36 N;pfeiler 38 72 N;pfeiler 62 72 N',
  Ankunftshalle:'band 24 31 S;band 34 31 S;band 64 31 S;band 74 31 S;bank 68 79 N;bank 73 79 N;koffer 37 81 E;telefon 28 69 E',
  Sortierband:'band 25 73 N;band 74 76 N;koffer 27 24 S',Zwischenlager:'wagenzug 28 68 N;koffer 73 24 W',
  Fahrspur:'wagenzug 23 19 E;wagenzug 23 32 E;wagenzug 73 82 W',Werkstatt:'motor 72 68 W;reifen 74 29 N',
@@ -250,7 +200,7 @@ objekte[3]={
 gruppen[3]={
  Gastraum:'tischreihe 23 26 S;tischreihe 74 75 N',
  Servicehalle:'auto 24 25 N;motor 37 25 S;auto 72 73 S;werkbank 81 69 W;reifen 33 70 N;reifen 29 72 N;pfeiler 29 36 N;pfeiler 29 64 N;pfeiler 71 36 N;pfeiler 71 64 N',
- Halten:'auto 27 75 N;auto 66 22 S;auto 28 23 N',Werkhof:'reifen 27 29 S;reifen 31 29 S;motor 24 75 N'
+ Halten:'auto 27 75 N;auto 78 76 S;auto 28 23 N',Werkhof:'reifen 27 29 S;reifen 31 29 S;motor 24 75 N'
 }
 gruppen[4]={
  Doppelgarage:'auto 72 74 E',Regie:'mischpult 87 09 N;mischpult 14 14 E',Bootshaus:'koffer 77 19 N',
@@ -322,7 +272,7 @@ objekte[8]={
  Materialgang:'regalW29 kisteS29 kisteS39 regalE75',Kantine:'tresenN34 tresenN64 kuecheE21 brotS79',
  Druckschleuse:'spindN27 kastenE28',Grossküche:'kuecheN29 kuecheN44 kuecheN71 kuecheE74 regalS29',
  Fahrdienst:'pultW24 aktenS63 stuhlE74',Schlaftrakt:'spindE39 spindE69 bettN32 bettN42 bettN58 bettN68',
- Unterkunft:'bettW24 bettE24 spindS71',Sanität:'liegeN24 liegeN70 badS72 spindW32',Liftvorraum:'schildN76',
+ Unterkunft:'bettW24 bettE24 spindS71',Sanität:'liegeN24 liegeN70 badS72 spindW32',
  Wasserwerk:'steuerN32 rohrW37 pultS22',Pumpenraum:'rohrW29 rohrW71 steuerE72',
  Kabelgang:'kabelN27 kabelS73',Maschinensaal:'steuerS74 werkbankW32',Schaltnische:'steuerE67 aktenN36',
  Montageweg:'kabelS68 motorN22',Schaltgang:'rohrE32',Regie:'fernW32 fernW68 steuerN43 kofferS26',
@@ -330,6 +280,9 @@ objekte[8]={
  Schichtzimmer:'bettW35 sofaE62 tischN24',Bergportal:'kisteN26 fassS62'
 }
 gruppen[8]={
+ // Die Kaverne steht 30 cm vor der bisherigen Kante. Das Leitschild
+ // steht auf eigenen Füssen vor der Nordwand neben dem Schachtzugang.
+ Liftvorraum:'schild 76 5 N',
  Fahrzeughalle:'auto 28 26 N;auto 36 26 N;auto 76 28 S;motor 74 69 N;palette 22 74 N;palette 27 74 N;reifen 39 71 N',
  Prüfstand:'auto 31 27 E;motor 76 26 N;werkbank 71 72 N',Werkstatt:'motor 31 32 E;motor 69 72 W;werkbank 34 76 N',
  Kantine:'tischreihe 24 24 N;tischreihe 34 24 N;tischreihe 24 34 N;tischreihe 34 34 N;tischreihe 67 24 N;tischreihe 77 24 N;tischreihe 67 34 N;tischreihe 77 34 N;tischreihe 24 66 S;tischreihe 34 66 S;tischreihe 24 76 S;tischreihe 34 76 S;tischreihe 67 66 S;tischreihe 77 66 S;tischreihe 67 76 S;tischreihe 77 76 S',

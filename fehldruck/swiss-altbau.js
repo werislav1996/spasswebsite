@@ -1,8 +1,8 @@
 // Die Umstellung betrifft ausschliesslich die geparste Kopie einer Sicherung
 // vor Bauversion 2. Laufende Partien und der Karten-Cache bleiben unberührt.
 import {startDienst,nachruesten} from './swiss-dienst.js'
-import {stand,len} from './space.js'
-import {sitz} from './swiss-fuhrpark.js'
+import {stand,len,dist} from './space.js'
+import {sitz,achse,ausstieg} from './swiss-fuhrpark.js'
 import {untergrund} from './swiss-karte.js'
 
 const ort=({x,y,z})=>({x,y,z})
@@ -13,16 +13,17 @@ const absatz=[
  ['Absatz 1',-12,4,10],['Treppenauge',-20,4,10],['Haustür',-20,0,24],
  ['EG · Briefkästen',-20,0,36],['Hofabsatz',18.63,6,33],['Wäschesteg',26,6,33],['Spielhof',26,0,56]
 ]
-function sichern(s,m,p,spieler=false){
+function sichern(s,m,p,spieler=false,ausbau=false){
  const frei=q=>Math.abs(untergrund(m,q.x,q.z,q.y)-q.y)<.23&&stand(s,q.x,q.y,q.z,.34)
  if(frei(p))return true
  // Nur innerhalb desselben Höhenbands und der unmittelbaren Umgebung.
- for(let j=1;j<=8;j++)for(let i=0;i<16;i++){
+ for(let j=1;j<=(ausbau?16:8);j++)for(let i=0;i<16;i++){
   const a=i*Math.PI/8,x=p.x+.33*j*Math.sin(a),z=p.z+.33*j*Math.cos(a)
   const y=untergrund(m,x,z,p.y),q={x,y,z}
   if(Math.abs(y-p.y)<.24&&frei(q)&&!s.enemies.some(e=>e!==p&&e.hp&&!e.board&&len(e,q)<.74)&&
      (spieler||len(s.p,q)>.78)){Object.assign(p,q);return true}
  }
+ if(ausbau)return false
  if(spieler&&m.n===8&&p.y===10&&p.x>=-194&&p.x<=-165&&p.z>=-134&&p.z<=-112){
   const tresen=m.nodes.Schichtausgabe
   if(frei(tresen)&&!s.enemies.some(e=>e.hp&&len(e,tresen)<.77)){Object.assign(p,ort(tresen));return true}
@@ -91,5 +92,72 @@ export function vorUmbau(s,m){
   if(e.state!=='patrol'||len(e,e.home)>15||len(s.p,e.home)<2||!stand(s,e.home.x,e.home.y,e.home.z))return false
   Object.assign(e,ort(e.home))
  }
+ return true
+}
+
+// Beim Anlegen des dritten Kutters wurde der vordere Ausstieg versetzt.
+// Nur die frühere Bahn des Bootsführers umrechnen. Sitz, Schiff und
+// restlicher Konvoi durchlaufen danach die normale Dienstprüfung.
+export function vorKai(s){
+ if(s.sw.ausbau!==undefined||s.op!=='swiss06')return true
+ const v=s.sw.konvoi.find(q=>q.id==='swiss06/boot3'),a=v?.ausstieg
+ if(!a||a.figur!==v.sitze[0])return true
+ const e=s.enemies[a.figur],alt=achse(v,-2.17,-1.54),neu=ausstieg(v,0)
+ const dauer=()=>Math.max(.68,len(a.von,a.nach)/1.69)
+ const punkt=k=>a.von[k]*(1-a.u)+a.nach[k]*a.u
+ if(e.seat!==0||!Number.isFinite(a.dauer)||!Number.isFinite(a.u)||a.u<0||a.u>1||
+    ['x','z'].some(k=>!Number.isFinite(a.nach[k])||!Number.isFinite(e[k])||Math.abs(punkt(k)-e[k])>.01)||
+    dist(a.nach,alt)>.01||Math.abs(dauer()-a.dauer)>.01)return false
+ for(const k of ['x','z']){a.nach[k]=neu[k];e[k]=punkt(k)}
+ a.dauer=dauer()
+ return true
+}
+
+// Die alte Lage des Steigs verband drei schräge Abschnitte. Beim Laden
+// bleibt der zurückgelegte Anteil erhalten, auch mitten auf der Treppe.
+function bergweg(m,p){
+ if(m.n!==7)return
+ if(Math.abs(p.y-59)<.23&&Math.hypot(p.x-277,p.z+75)<5){
+  p.x-=24;p.z-=33
+  return
+ }
+ if(Math.abs(p.y-12)<.23&&Math.abs(p.x+120)<10&&Math.abs(p.z+69)<5.6){
+  p.x-=15;p.z+=4
+  return
+ }
+ const wege=[
+  ['Obere Galerie','Steig',230.25,-32.5,277,-75,3.6],
+  ['Messkanzel','Steig',227.5,-93.9,277,-75,1.8],
+  ['Steig','Grat',277,-75,277,-135,1.8],
+  ['Streckenposten','Bergungsbucht',-175,-69,-120,-69,1.8],
+  ['Bergungsbucht','Bergungssteg',-118-1/6,-74.5,-111,-96,1.6]
+ ]
+ for(const [von,nach,x,z,X,Z,r] of wege){
+  const dx=X-x,dz=Z-z,u=Math.max(0,Math.min(1,((p.x-x)*dx+(p.z-z)*dz)/(dx*dx+dz*dz)))
+  if(Math.hypot(p.x-x-u*dx,p.z-z-u*dz)>r)continue
+  const {a,b}=m.ways.find(w=>w.a.name===von&&w.b.name===nach)
+  if(Math.abs(p.y-a.y-(b.y-a.y)*u)>.32)continue
+  for(const k of ['x','y','z'])p[k]=a[k]+(b[k]-a[k])*u
+  return
+ }
+}
+export function vorEinrichtung(s,m){
+ const q=s.sw
+ if(q.ausbau===1)return true
+ if(q.ausbau!==undefined)return false
+ if(!q.seat&&!s.transit&&!s.p.motion){
+  bergweg(m,s.p)
+  if(!sichern(s,m,s.p,true,true))return false
+ }
+ for(const e of s.enemies){
+  if(!e.hp||e.board||e.escaped)continue
+  // Die laufende Tätigkeit, Truppzuordnung, Verletzung und der Alarm
+  // bleiben erhalten. Nur die Wegpunkte stammen aus einem anderen Plan.
+  bergweg(m,e);bergweg(m,e.home)
+  if(!sichern(s,m,e,false,true))return false
+  if(!stand(s,e.home.x,e.home.y,e.home.z,.33))sichern(s,m,e.home,false,true)
+  e.route=[];e.think=0
+ }
+ q.ausbau=1
  return true
 }

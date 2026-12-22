@@ -1,3 +1,4 @@
+import {roehren} from './swiss-roehren.js'
 // Die Kollision, das Modell und sämtliche Sitzplätze benutzen denselben lokalen
 // Wagenrahmen. +x zeigt zur Beifahrerseite, -z nach vorn, y=0 an die Fahrbahn.
 // Hier kein Zugriff auf THREE/DOM, damit Simulation und Prüfstand identisch sind.
@@ -32,7 +33,9 @@ export function sitz(v,index){
 }
 export function ausstieg(v,index){
  const {w,d}=fahrzeugMasse(v.kind)
- if(v.id==='swiss06/boot3')return achse(v,-w/2-.77,index===0?-1.54:.42)
+ // Festmacher am Werftkai. Der Bootsführer tritt vor dem Poller auf
+ // die Kaimauer, der zweite Mann nutzt die freie Heckseite.
+ if(v.id==='swiss06/boot3')return achse(v,-w/2-.77,index===0?-2.16:.42)
  if(v.kind==='ferry')return achse(v,index%2?.55:-.55,-d/2-2.48)
  const z=platz(v.kind,index).z
  return achse(v,(index===0?-1:1)*(w/2+.59),z)
@@ -149,46 +152,31 @@ function liegehalle(boxen,v){
  const auf=v.bootstor||0
  if(auf<1)wand(0,auf*3.94,-5,6.68,(1-auf)*3.94,.15,'metal')
 }
-// Dieselbe Achse und Endkürzung wie das sichtbare Tunnelprofil in
-// swiss-welt. Die kurzen geneigten Segmente halten auch in der Kurve
-// Geschosse und Wärmebild zurück. Die Fahrbahn darunter bleibt begehbar.
-const profile=new WeakMap()
-export function tunnelprofil(m){
- if(profile.has(m))return profile.get(m)
- const liste=[]
- for(const {a,b,w,kind} of m.ways){
-  if(kind!=='tunnel')continue
-  const x=b.x-a.x,z=b.z-a.z,L=Math.hypot(x,z),dy=b.y-a.y
-  const rand=p=>!dy&&p.w?Math.min(p.w*.5/(Math.abs(x)||1e-8),p.d*.5/(Math.abs(z)||1e-8)):0
-  const l=rand(a),u=1-rand(b),n=Math.max(1,Math.ceil(Math.abs(dy)/.28))
-  const yaw=Math.atan2(x,-z),höhe=m.n===11?6.2:4.9
-  if(l>=u||L<.1)continue
-  for(let i=0;i<n;i++){
-   const t=l+(u-l)*(i+.5)/n,d=(u-l)*L/n+.015
-   const p={x:a.x+t*x,z:a.z+t*z,y:a.y+t*dy,yaw}
-   for(const seite of [-1,1])liste.push(hülle(achse(p,seite*w/2,0,-.16),
-    {kind:'Tunnelwand',w:.23,d,h:höhe+.34,mat:'concrete'}))
-   liste.push(hülle(achse(p,0,0,höhe-.205),{kind:'Tunneldecke',w:w+.35,d,h:.41,mat:'concrete'}))
-  }
- }
- profile.set(m,liste)
- return liste
-}
+// Statische Profile teilen sich die Daten mit dem Weltmodell und dem Kollisionsindex.
+export const tunnelprofil=roehren
 const standort=new WeakMap()
-export function fuhrparkSperre(s){
+function mitProfil(s,gruppe){
+ if(!gruppe.alle){
+  const fest=tunnelprofil(karte(s.op))
+  gruppe.alle=fest.length?[...fest,...gruppe.boxes]:gruppe.boxes
+ }
+ return gruppe.alle
+}
+export function fuhrparkSperre(s,statisch=true){
  const sw=s.sw
  if(!sw)return []
  const cached=standort.get(s)
- if(cached&&cached.t===s.t&&cached.key===sw.seat&&cached.move===s.moveTime&&cached.k===sw.konvoi?.length)return cached.boxes
- const boxes=[3,10,11].includes(sw.n)?tunnelprofil(karte(s.op)).slice():[]
+ if(cached&&cached.t===s.t&&cached.key===sw.seat&&cached.move===s.moveTime&&cached.k===sw.konvoi?.length)return statisch?mitProfil(s,cached):cached.boxes
+ const boxes=[]
  for(const flotte of [sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
   if(v.kind==='kabine'&&v.halte)schacht(boxes,v)
   if(v.id==='swiss06/R1')liegehalle(boxes,v)
   if(v.id===sw.seat||v.kind==='ac'||v.escaped||v.gone||v.departed||v.weg||v.offmap)continue
   boxes.push(hülle(v))
  }
- standort.set(s,{t:s.t,key:sw.seat,move:s.moveTime,k:sw.konvoi?.length,boxes})
- return boxes
+ const gruppe={t:s.t,key:sw.seat,move:s.moveTime,k:sw.konvoi?.length,boxes}
+ standort.set(s,gruppe)
+ return statisch?mitProfil(s,gruppe):boxes
 }
 export function fahrklang(s,loop){
  const v=eigeneFahrt(s)

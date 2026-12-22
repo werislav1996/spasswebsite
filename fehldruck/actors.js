@@ -4,6 +4,7 @@ import {kopfreaktion,helmflug} from './dienst-helm.js'
 import {auftrag} from './dienstplan.js'
 import {benchModel} from './arms.js'
 import {variantFor} from './weapons.js'
+import {ankleiden} from './dienst-bekleidung.js'
 import {faceRig,appearance,expression,profileFor,detailFor} from './dienst-gesichter.js'
 import {uniforms,fatigues,seams,wear,hardware} from './dienst-modelle.js'
 import {duty,posts,sweep,rank,role,gunProfile,emptyHanded,deployed} from './dienst.js'
@@ -305,7 +306,7 @@ function person(root,kind,images,job=null,grade=null,task=null){
  }
  const details=ally?[]:bakeUniform(root,body,limbs,l)
  if(ally)bake(root)
- return {root,body,head,helm,limbs,mimic,details,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes:mimic?.pupils,mag,cord,links,switchBox,lead,job,lamp,grade,task,belt,plates,helmetScar,vestScar,visor}
+ return {root,body,head,helm,limbs,mimic,details,stoff:suit,shield,stamp,shank,weapon,hinges,kind,panels,folds,express,eyes:mimic?.pupils,mag,cord,links,switchBox,lead,job,lamp,grade,task,belt,plates,helmetScar,vestScar,visor}
 }
 // Der Hängeschalter bleibt nach dem Loslassen an der Kabelrinne. Die Glocke
 // läuft erst an, wenn die Hand am roten Taster angekommen ist.
@@ -593,6 +594,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   if(fall)root.rotateY(fall.roll)
  }
  root.scale.setScalar(boss?1.145:1)
+ if(e.sw)root.scale.x=1+((e.id*3+e.group)%5-2)*.018
  // Der Schatten bleibt auf dem Boden, auch wenn sich die Figur über
  // ihre Füsse dreht. Dieselbe Berechnung gilt für den Kontaktabzug.
  if(r.shadow){
@@ -1166,6 +1168,7 @@ export function cast(scene,images,s,stage=scene){
   r.actor=e
   grundpose(r)
   if(r.second)r.second.loot.visible=false
+  ankleiden(r,e,s)
   setAppearance(r,profileFor(e,s))
   heldModel(r,e.rearm?gunProfile(e.rearm.gun.id):r.job)
   if(r.helmetScar){

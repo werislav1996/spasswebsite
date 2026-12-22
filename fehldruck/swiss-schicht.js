@@ -6,93 +6,17 @@ import {einsatzbereit} from './impact-pose.js'
 import {protokoll} from './swiss-konvoi.js'
 
 const ort=({x,y,z})=>({x,y,z})
-// Eintrag pro Personennummer, unabhängig von der Reihenfolge sichtbarer Figuren.
-// Bei einer Übergabe gibt nur der anwesende Partner das Arbeitsstück frei.
-const kataster={
- 1:{
-  0:{pose:'sichern',gang:'Treppenkopf',blick:'Treppenkopf'},
-  1:{pose:'lesen',art:'liste',blick:'Diele',partner:2},
-  2:{pose:'klopfen',art:'bund',platz:[10.71,10.56],blick:[11.38,10.56],partner:1},
-  3:{pose:'lesen',art:'liste'},4:{pose:'funken',art:'funk'},
-  8:{pose:'lesen',art:'liste'},13:{pose:'prüfen',art:'bund',via:[[-84,128],[-79.5,128]]},
-  18:{pose:'tragen',art:'tasse',gang:'Arkaden'},22:{pose:'lesen',art:'liste'},27:{pose:'funken',art:'funk',gang:'Redaktion'}
- },
- 2:{
-  0:{pose:'fenster',art:'karte',platz:[-255,-99.35],blick:[-255,-100.3],freigabe:true},
-  1:{pose:'lesen',art:'liste',platz:[-253.45,-90.25],blick:[-252.8,-91],via:[[-251,-90.2],[-250,-95.5],[-241,-99.6]],gang:'Aufzugskern'},
-  4:{pose:'prüfen',art:'bund'},6:{pose:'lesen',art:'liste',via:[[-164.1,-61.16],[-151,-61.16],[-137.75,-61.16],[-124,-61.16]],gang:'Abflughalle'},
-  11:{pose:'tragen',art:'koffer',gang:'Schalter'},12:{pose:'lesen',art:'karte',partner:13},
-  13:{pose:'tragen',art:'koffer',partner:12},17:{pose:'einweisen',art:'kelle'},27:{pose:'tragen',art:'koffer',gang:'Frachtannahme'}
- },
- 3:{
-  0:{pose:'funken',art:'funk',platz:[11.5,-4.7],blick:'Zubringer'},
-  7:{pose:'lesen',art:'liste'},9:{pose:'trinken',art:'tasse'},10:{pose:'tragen',art:'tasse',gang:'Küche'},
-  12:{pose:'tragen',art:'kiste'},15:{pose:'schrauben',art:'werkzeug'},19:{pose:'prüfen',art:'bund'},24:{pose:'prüfen',art:'bund',gang:[2999.5,2.66]}
- },
- 4:{
-  0:{pose:'funken',art:'funk'},1:{pose:'prüfen',art:'bund'},
-  2:{pose:'tragen',art:'koffer'},3:{pose:'lesen',art:'liste'},
-  5:{pose:'lesen',art:'karte',partner:6},6:{pose:'tragen',art:'tasse',platz:[18.33,6.33],arbeitAmZiel:[15.5,.5],partner:5},
-  9:{pose:'lesen',art:'liste'},12:{pose:'funken',art:'funk'},14:{pose:'lesen',art:'liste'}
- },
- 5:{
-  0:{pose:'prüfen',art:'bund',platz:[-233.3,-111.1],blick:[-233,-109.5]},
-  1:{pose:'lesen',art:'liste',platz:[-231.9,-112.6],blick:[-230,-111]},
-  3:{pose:'prüfen',art:'bund'},5:{pose:'tragen',art:'kiste',gang:'Laubengang'},
-  7:{pose:'prüfen',art:'bund'},9:{pose:'lesen',art:'liste'},
-  12:{pose:'tragen',art:'kiste',gang:'Laderampe'},20:{pose:'funken',art:'funk'}
- },
- 6:{
-  0:{pose:'einweisen',art:'kelle',platz:[-92.9,5.81],blick:'Startfeld'},
-  1:{pose:'lesen',art:'liste',platz:[-66,-42,6],blick:'Flugstand',gang:[-93.1,-6.6,0]},
-  2:{pose:'funken',art:'funk'},4:{pose:'tragen',art:'koffer'},20:{pose:'schrauben',art:'werkzeug'},
-  22:{pose:'tragen',art:'werkzeug'},23:{pose:'einweisen',art:'kelle'},27:{pose:'lesen',art:'liste',gang:'Hoftor'}
- },
- 7:{
-  0:{pose:'schrauben',art:'werkzeug',platz:[-257,-23.05],blick:[-257,-22.2]},
-  1:{pose:'einweisen',art:'kelle',platz:[-252,-34],blick:'Strassengalerie'},
-  3:{pose:'tragen',art:'werkzeug'},10:{pose:'schrauben',art:'werkzeug'},
-  12:{pose:'trinken',art:'tasse'},14:{pose:'tragen',art:'werkzeug',platz:[13.28,17.4],via:['Felsgang']},20:{pose:'einweisen',art:'kelle'}
- },
- 8:{
-  0:{pose:'einweisen',art:'kelle',platz:[-276,-143.1],blick:[-276,-145]},
-  1:{pose:'lesen',art:'liste',platz:[-281,-135.6],blick:[-281,-136.35],freigabe:true},
-  2:{pose:'schrauben',art:'werkzeug'},8:{pose:'tragen',art:'tablett',gang:'Grossküche'},
-  13:{pose:'lesen',art:'liste',gang:'Unterkunft'},22:{pose:'prüfen',art:'werkzeug'},30:{pose:'tragen',art:'koffer',gang:'Schnittplatz'}
- },
- 9:{
-  0:{pose:'prüfen',art:'werkzeug'},1:{pose:'lesen',art:'liste'},
-  4:{pose:'prüfen',art:'ski',platz:[-154.7,55.9],blick:[-153.42,55.52]},
-  5:{pose:'tragen',art:'koffer',platz:[-151.28,47.7],blick:[-151,46.5],via:[[-164,47]]},
-  13:{pose:'funken',art:'funk'},18:{pose:'tragen',art:'tablett'},20:{pose:'tragen',art:'koffer'}
- },
- 10:{
-  0:{pose:'lesen',art:'liste'},1:{pose:'funken',art:'funk'},4:{pose:'prüfen',art:'bund',gang:'Feldrand'},
-  5:{pose:'schrauben',art:'werkzeug'},7:{pose:'einweisen',art:'kelle',gang:'Westhangar'},
-  12:{pose:'tragen',art:'tasse',gang:'Prüfplatz'},13:{pose:'lesen',art:'liste'},15:{pose:'tragen',art:'tasse'}
- },
- 11:{
-  0:{pose:'lesen',art:'liste',platz:[-113.5,56.65],blick:[-113.5,57.35]},
-  1:{pose:'tragen',art:'werkzeug',platz:[-117,66],blick:[-115,66],gang:'Uferseite'},
-  5:{pose:'prüfen',art:'bund'},7:{pose:'tragen',art:'werkzeug'},9:{pose:'prüfen',art:'bund'},
-  10:{pose:'einweisen',art:'kelle'},11:{pose:'schrauben',art:'werkzeug'},32:{pose:'tragen',art:'kiste',gang:'Kulissenbau'}
- },
- 12:{
-  0:{pose:'prüfen',art:'bund'},1:{pose:'funken',art:'funk'},3:{pose:'lesen',art:'liste',gang:'Zeitungsbüro'},
-  5:{pose:'tragen',art:'tasse',gang:'Café'},9:{pose:'trinken',art:'tasse'},12:{pose:'lesen',art:'liste'},
-  18:{pose:'reden',art:'karte'},22:{pose:'tragen',art:'koffer',gang:'Projektorgang'},
-  23:{pose:'funken',art:'funk'},25:{pose:'prüfen',art:'bund',gang:'Bildtechnik'}
- }
-}
+import {kataster} from './swiss-schichtorte.js'
+import {streifen,team} from './swiss-postenorte.js'
 const loesen=(m,a,p)=>Array.isArray(a)?{x:a[0],y:a[2]??p.y,z:a[1]}:m.nodes[a]
 const vertrag=(m,id)=>kataster[m.n][id]
 export function postOrt(m,id,q){
  const a=vertrag(m,id)
  return a?.platz?loesen(m,a.platz,q):null
 }
-export function planeDienst(e,m,plan,alt=false){
+export function planeDienst(e,m,plan,alt=false,neu=true){
  const a=vertrag(m,e.id)||{}
- const ziel=a.gang||plan.gang&&e.sw.wache===plan.rollen.length-1&&plan.gang
+ const ziel=a.gang||neu&&streifen[m.n][e.id]||plan.gang&&e.sw.wache===plan.rollen.length-1&&plan.gang
  if(a.blick)e.sw.blick=ort(loesen(m,a.blick,e.home))
  if(ziel&&!e.angekommen)e.sw.runde=ort(loesen(m,ziel,e.home))
  if(a.art)e.sw.gerät=a.art
@@ -140,9 +64,14 @@ export function schicht(s,e,dt,emit,order){
   e.route=[];e.think=0
  }
  const q=ziel(e,m,a,d),max=(a?.via?.length||0)+1
+ const kollege=s.sw.besetzung===2&&s.enemies[team[m.n]?.[e.id]]
+ const sicht=kollege&&tauglich(kollege,t)&&len(e,kollege)<7&&clear(s,eyes(e),eyes(kollege))
  if(len(e,q)>.46){
   delete e.wartet;delete d.kontakt;d.halt=0
-  order(s,e,q,1.05+.09*(e.slot%4),dt,emit)
+  let tempo=1.05+.09*(e.slot%4)
+  if(sicht&&e.id>kollege.id&&Math.abs(angle(face(e,q)-face(e,kollege)))<.98)
+   tempo=clamp(.59+len(e,kollege)*.18,.71,1.49)
+  order(s,e,q,tempo,dt,emit)
   if(e.stall>1.4){
    d.abbruch++;e.pause=t+Math.min(4,.64+.48*d.abbruch)
    e.stall=0;e.think=0;e.route=[]
@@ -177,7 +106,7 @@ export function schicht(s,e,dt,emit,order){
   delete e.wartet;delete d.kontakt;delete e.klinke;e.think=0;e.route=[]
   return
  }
- const partner=a?.partner!=null?s.enemies[a.partner]:null
+ const partner=a?.partner!=null?s.enemies[a.partner]:sicht?kollege:null
  const spricht=tauglich(partner,t)&&len(e,partner)<3.85&&clear(s,eyes(e),eyes(partner))&&u<1.79
  const punkt=spricht?partner:d.index?(a?.arbeitAmZiel?loesen(m,a.arbeitAmZiel,e):e.home):e.sw.blick
  e.yaw+=clamp(angle(face(e,punkt)+Math.sin((t+e.slot*1.43)*.59)*.143-e.yaw),-dt*2.12,dt*2.12)
@@ -190,7 +119,7 @@ export function schicht(s,e,dt,emit,order){
   if(len(s.p,e)<11)sound(emit,takte[d.pose],ort(e))
  }
 }
-export function pruefeSchicht(e,m,t,plan){
+export function pruefeSchicht(e,m,t,plan,neu=true){
  const d=e.sw.dienst
  if(plan.fahrzeug||e.sw.reserve)return d==null
  const letzte=e.sw.runde?(vertrag(m,e.id)?.via?.length||0)+1:0
@@ -200,7 +129,12 @@ export function pruefeSchicht(e,m,t,plan){
    !Number.isSafeInteger(d.umlauf)||d.umlauf<0||!Number.isInteger(d.abbruch)||d.abbruch<0||
    !['Schicht','Rückkehr','Einsatz','Sperre'].includes(d.anlass))return false
  const k={id:e.id,home:e.home,sw:{wache:e.sw.wache,gerät:plan.gerät||({radio:'funk',foreman:'liste',breach:'bund'})[e.sw.rolle]||null,blick:e.sw.blick}}
- planeDienst(k,m,plan,true)
+ planeDienst(k,m,plan,true,neu)
+ // Alte Streifenkarten führen zum früheren Steig im Pass. Nur dieses genaue
+ // Ziel auf den versetzten Steig übertragen, Positionsdaten bleiben unberührt.
+ if(!neu&&m.n===7&&e.id===27&&e.sw.runde&&len(e.sw.runde,{x:277,y:59,z:-75})<.01){
+  e.sw.runde=k.sw.runde;e.route=[]
+ }
  if(k.sw.gerät!==e.sw.gerät||k.sw.dienst.pose!==d.pose||
     (!e.angekommen&&(!!k.sw.runde!==!!e.sw.runde||k.sw.runde&&len(k.sw.runde,e.sw.runde)>.01)))return false
  return Number.isFinite(d.halt)&&d.halt>=0&&d.halt<t+7&&

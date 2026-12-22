@@ -53,7 +53,7 @@ posten[2]=[
   post('Vorfeld','Schlepper und Ladung bewachen','heavy patrol watch','Standplatz'),
   post('Frachtannahme','Freigaben prüfen','radio escort patrol','Serviceweg',null,'liste')],
  [post('Frachthangar','Studiokulisse verladen','escort patrol','Frachtannahme'),
-  post('Werkstatt','Werkzeug herausgeben','radio watch','Frachthangar',null,'bund'),
+  post('Hangarwerkstatt','Werkzeug herausgeben','radio watch','Frachthangar',null,'bund'),
   post('Werkzeuggang','Gang beobachten','hunter watch','Fahrzeughalle','Frachthangar')],
  [post('Fahrzeughalle','Rolltor bedienen','foreman patrol','Frachthangar',null,'bund'),
   post('Fahrzeughalle','Geländewagen prüfen','watch escort','Werkzeuggang',null,'liste')]
@@ -75,7 +75,7 @@ posten[3]=[
   post('Werkgrube','Hebebühnen bedienen','foreman heavy radio','Servicehalle',null,'bund'),
   post('Waschplatz','Waschstrasse prüfen','patrol watch','Werkhof','Servicehalle')],
  [post('Werkhof','Schlüsselausgabe prüfen','watch radio','Servicehalle',null,'bund'),
-  post('Ausfahrt','Werkhoftor sichern','pump','Werkhof'),
+  post('Tor','Werkhoftor sichern','pump','Werkhof'),
   post('Anlieferung','Hof kontrollieren','escort patrol','Werkhof','Werkhof')],
  [auto('Landstrasse','Abfahrt zum Waldweg decken','watch escort','vorhut','car',['Waldrand'],'car2',{tempo:16,bleiben:true}),
   post('Waldrand','Einfahrt kontrollieren','radio','Obstgarten',null,'liste')]
@@ -297,3 +297,37 @@ ersatz[12]=[
  r('watch escort','Pförtnerraum sichern','D',['Pförtnerraum','Drucksaal','Glasbrücke','Sendehalle']),
  r('watch patrol pump escort','Sendesignal unterbrechen','signal',['Fernsehwagen','Auslage','Schaltraum','Projektorgang','Bildtechnik','Publikumsfoyer'],'van',0,{stand:true})
 ]
+
+// Dieselben Kennungen bleiben bei einer Wiederaufnahme Teil ihres bisherigen
+// Trupps. Für einen neuen Einsatz sind Auftrag und Rolle pro Posten definiert.
+export const alteBesetzung={}
+const wechsel={
+ 1:{9:'pump',19:'pump',31:'hunter',36:'pump'},
+ 2:{2:'pump',4:'shield',8:'pump',15:'melee',16:'breach',22:'hunter',26:'shield',30:'pump',34:'breach',41:'breach',45:'pump'},
+ 3:{6:'hunter',11:'melee',19:'pump',20:'foreman',23:'breach',29:'hunter',32:'pump',33:'breach'},
+ 4:{2:'escort',8:'escort',11:'pump',14:'foreman',21:'pump'},
+ 5:{0:'patrol',2:'shield',6:'breach',10:'pump',14:'sniper',25:'sniper',27:'hunter',32:'pump',33:'breach'},
+ 6:{1:'foreman',2:'sniper',3:'pump',12:'sniper',15:'shield',18:'hunter',20:'melee',25:'pump',28:'breach',32:'hunter',35:'pump',37:'breach'},
+ 7:{0:'melee',4:'heavy',6:'breach',8:'sniper',12:'pump',18:'sniper',21:'shield',25:'sniper',26:'heavy',29:'pump',33:'breach',37:'heavy',39:'shield'},
+ 8:{0:'foreman',3:'breach',5:'melee',9:'pump',10:'shield',11:'breach',12:'foreman',17:'shield',19:'pump',23:'heavy',25:'breach',27:'foreman',34:'pump',36:'patrol',37:'breach',39:'pump',42:'shield',43:'breach'},
+ 9:{0:'patrol',2:'hunter',4:'melee',6:'shield',12:'pump',14:'foreman',19:'breach',24:'sniper',29:'sniper',32:'hunter',35:'pump'},
+ 10:{0:'foreman',2:'hunter',3:'sniper',5:'melee',8:'breach',9:'shield',10:'sniper',14:'pump',19:'hunter',21:'sniper',29:'shield',30:'pump',34:'breach',37:'hunter'},
+ 11:{0:'escort',2:'pump',4:'shield',6:'melee',10:'heavy',15:'heavy',16:'hunter',21:'heavy',23:'pump',24:'heavy',26:'hunter',29:'breach',31:'shield',35:'pump',38:'heavy',40:'shield',41:'breach'},
+ 12:{1:'shield',2:'foreman',4:'breach',6:'hunter',8:'melee',10:'shield',13:'sniper',16:'heavy',19:'shield',23:'sniper',24:'breach',29:'pump',30:'heavy',31:'sniper',35:'breach',37:'shield',39:'radio',41:'heavy'}
+}
+for(const [n,gruppen] of Object.entries(posten)){
+ const original=alteBesetzung[n]=[]
+ for(const d of [...gruppen.flat(),...ersatz[n]])for(const [i,rolle] of d.rollen.entries()){
+  const id=original.length
+  original.push(rolle)
+  d.rollen[i]=wechsel[n][id]||rolle
+ }
+}
+// Einzelne Posten sichern eine zweite Ebene des gleichen Auftrags.
+export const aussenposten={
+ 2:{7:['Galerie Nord','Schalter','Nordempore am Kontrollzugang absuchen'],
+    9:['Galerie Süd','Fluggastbrücke','Südempore bis zur Fluggastbrücke kontrollieren']},
+ 3:{9:['Café','WC','Kaffeetische am hinteren Durchgang kontrollieren'],
+    12:['Lieferflur','Leergut','Leergut aus dem Lieferflur in den Hof bringen']},
+ 6:{1:['Flugstand','Flughalle','Unterlagen vom Flugstand zur Halle bringen']}
+}

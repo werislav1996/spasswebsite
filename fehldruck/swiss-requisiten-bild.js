@@ -1,3 +1,5 @@
+import {sonderformat} from './swiss-inventar.js'
+import {sonderbild} from './swiss-inventar-bild.js'
 import {personenkraftwagen} from './swiss-fahrbild.js'
 import {modell} from './swiss-cockpit-modelle.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -96,6 +98,7 @@ export function mobiliar(k,b,m,bewegt){
   }else bild(status)
  }
  k.shade(x,lo,z,b.w+.56,b.d+.52)
+ if(sonderformat[t])return sonderbild(t,w,h,d,{B,C,E,O,S,W,becher},m)
  switch(t){
  case 'auto':personenkraftwagen(k,x,lo,z,A,Math.abs(Math.round(x*7+z*17))%6);break
  case 'ausgabe':{
@@ -128,7 +131,20 @@ export function mobiliar(k,b,m,bewegt){
   for(const i of [-1,1]){
    B(i*.928,.431,0,.53,.083,.526,slate);B(i*1.165,.67,0,.087,.511,.546,holz)
    for(const j of [-1,1])B(i*.928,.228,j*.198,.437,.41,.054,steel)
-   becher(i*.389,.812,.13)
+   // Die Tabletts sitzen in lokalen Tischkoordinaten, einschliesslich
+   // gedrehter Tischgruppen und ihrer Unterkante auf der Platte.
+   if(b.room==='Kantine'){
+    B(i*.322,.81,0,.512,.035,.466,0x344547)
+    C(i*.312,.862,-.042,.286,.069,.286,paper)
+    C(i*.312,.897,-.042,.239,.006,.239,0xae633b)
+    becher(i*.438,.828,.151)
+   }else if(b.room!=='Segelmacherei')becher(i*.389,.793,.13)
+  }
+  if(b.room==='Segelmacherei'){
+   B(0,.805,0,1.13,.025,.736,0xe3d5b8,14)
+   for(let j=0;j<4;j++)B(.39,.839+j*.044,0,.18,.044,.21,ox,14)
+   B(-.089,.827,.199,.66,.018,.047,eiche,19)
+   C(-.415,.908,-.146,.104,.18,.104,blau,14)
   }
   break
  case 'fernseher':
@@ -159,22 +175,40 @@ export function mobiliar(k,b,m,bewegt){
    B(-.953,.91,0,.19,.225,.203,slate)
   }else if(konsole){
    if(t==='fern'){
-    for(let j=-1;j<=1;j++)tv(j*.794,1.201,-.253,.72,m.n===4?1:0)
+    for(let j=-1;j<=1;j++){
+     B(j*.794,.914,-.257,.076,.246,.061,black)
+     tv(j*.794,1.201,-.253,.72,m.n===4?1:0)
+    }
    }else{
+    B(0,.858,-.238,.099,.129,.074,black)
     B(0,1.095,-.247,.834,.49,.092,black);B(0,1.125,-.191,.75,.363,.018,0x243d40,12)
     for(let i=0;i<7;i++)B(-.14+.076*Math.sin(i*3),1.258-i*.045,-.18,.26+.122*Math.sin(i),.015,.008,i===1?honig:petrol,12)
    }
-   B(0,.845,.127,w*.72,.074,.361,slate)
+   if(t==='pult'&&/Korrektur|Redaktion|Reisebüro|Empfang|Schalter|Rezeption|dienst|büro|Zeitung/i.test(b.room)){
+    // Lampe mit zwei Gelenken, ein abgelegter Korrekturstift und Anschluss
+    // unter der Tischkante. Der Arm sitzt auf der freien Seite des Monitors.
+    C(.735,.815,-.244,.215,.047,.215,blau)
+    W(.735,.839,-.244,.817,1.184,-.173,.032,steel)
+    W(.817,1.184,-.173,.65,1.286,.04,.032,steel)
+    C(.65,1.262,.04,.176,.114,.176,blau)
+    C(.65,1.198,.04,.135,.02,.135,0xffcf82,12)
+    B(-.792,.803,.235,.218,.014,.019,ox,0,0,.21)
+    W(0,.764,-.267,.61,.44,-.258,.019,black)
+    W(.61,.44,-.258,.79,.071,-.249,.022,black)
+   }
+   B(0,.832,.127,w*.72,.074,.361,slate)
    for(let i=0;i<11;i++){
-    B((i-5)*.092,.884,.128,.026,.009,.253,black)
-    B((i-5)*.092,.89,.128+.081*Math.sin(i),.052,.015,.036,i%4?white:red)
+    B((i-5)*.092,.873,.128,.026,.009,.253,black)
+    B((i-5)*.092,.881,.128+.081*Math.sin(i),.052,.015,.036,i%4?white:red)
    }
    becher(-w*.416,.8,.039)
    if(t==='fern')S(m.n===10?'SICHT  /  W – S':'R17  ·  VIDEO',0,.635,.003,1.32,.18,paper,ox)
   }else{
-   B(-.15,u+.011,.01,.428,.017,.336,paper,14,0,.128)
-   for(let i=0;i<5;i++)B(-.154,u+.021,-.094+i*.039,.307,.003,.01,i?slate:ox)
-   becher(.32,u,-.03)
+   if(m.n!==1||b.room!=='Wohnzimmer'){
+    B(-.15,u+.004,.01,.428,.017,.336,paper,14,0,.128)
+    for(let i=0;i<5;i++)B(-.154,u+.015,-.094+i*.039,.307,.003,.01,i?slate:ox)
+   }
+   becher(m.n===1&&b.room==='Wohnzimmer'?.514:.32,u-.005,-.03)
    if(hoch){B(-w*.37,u+.174,-.04,.531,.35,.31,charcoal);B(-w*.37,u+.247,.119,.44,.121,.012,0x7dd5ad,12)}
   }
   break
@@ -195,8 +229,35 @@ export function mobiliar(k,b,m,bewegt){
   const offen=t==='regal',farbe=t==='spind'?0x596e75:t==='akten'?steel:holz
   B(0,h*.5,0,w,h,d-.044,farbe,offen?19:0)
   if(offen)for(let i=0;i<4;i++){
+   const y=.08+i*.43
    B(0,.27+i*.43,d*.27,w*.93,.38,.18,0x372d28)
-   regal(i,11,.08+i*.43,w*.87,d*.253)
+   if(b.einbau==='Weinkiste'&&i===0){
+    B(0,y+.154,.123,1.069,.305,.213,eiche,19)
+    for(const a of [-.433,.433])B(a,y+.16,.232,.043,.311,.021,holz,19)
+    B(0,y+.15,.238,.364,.124,.02,paper)
+    B(0,y+.17,.251,.207,.031,.009,ox)
+   }else if(/^(Keller|Gewölbe|Speisekammer|Vorrat|Hotelbar|Gasthaus|Kühlraum)$/.test(b.room)){
+    for(let j=0;j<6;j++){
+     const u=(j-2.5)*.173,glas=i%2?tann:j%3?0x65362a:0x537254
+     C(u,y+.123,.157,.117,.244,.117,glas)
+     C(u,y+.277,.157,.056,.089,.056,glas)
+     C(u,y+.324,.157,.065,.033,.065,eiche)
+     B(u,y+.117,.218,.083,.1,.012,j%3?paper:honig)
+    }
+   }else if(/(Küche|küche|Café|Markt|markt|Kiosk|Mehllager|Einkaufs|Schichtausgabe|Pausenraum)/.test(b.room)){
+    for(let j=0;j<5;j++){
+     const u=(j-2)*.212,v=.178+(i+j)%3*.061
+     B(u,y+v/2,.12,.173,v,.194,[ox,paper,tann,blau,gelb][(i+j)%5])
+     B(u,y+.087,.222,.14,.064,.011,paper)
+    }
+   }else if(/(Werkzeug|Werkstatt|Requisite|Material|lager|Setzerei|Gartenhaus|Schnitt|Filmarchiv)/.test(b.room)){
+    for(let j=0;j<3;j++){
+     const u=(j-1)*.36
+     B(u,y+.126,.111,.331,.247,.22,j%2?blau:steel,6)
+     B(u,y+.13,.226,.175,.072,.021,paper)
+     B(u,y+.213,.231,.215,.024,.032,black)
+    }
+   }else regal(i,11,y,w*.87,d*.253)
   }else{
    const n=t==='spind'?4:2
    for(let j=0;j<n;j++){
@@ -218,21 +279,40 @@ export function mobiliar(k,b,m,bewegt){
   B(0,.897,0,w,.076,d,white,3);B(-.239,.937,0,.519,.015,.332,steel)
   W(-.19,.942,-.18,-.19,1.18,-.18,.038,slate);W(-.19,1.165,-.18,-.19,1.165,.022,.036,steel)
   if(t==='kueche'){
-   B(.63,.942,0,.681,.027,.537,black)
-   for(const i of [-1,1])for(const j of [-1,1])O(.63+i*.143,.96,j*.124,.211,.211,.211,steel,0,R)
-   C(.742,1.029,.109,.219,.145,.219,ox);B(.897,1.086,.11,.187,.033,.045,black)
+   const klein=w<2,a=klein?.553:.63
+   if(klein){
+    // Der Unterbaukühlschrank bleibt bündig zur schmalen Spüle neben der
+    // Balkontür und verengt den Durchgang nicht.
+    B(-.637,.447,d/2+.026,.387,.753,.029,0xd9dfd6,6)
+    B(-.63,.699,d/2+.044,.214,.028,.044,steel)
+    B(-.646,.22,d/2+.042,.291,.061,.011,charcoal,7)
+   }
+   B(a,.942,0,klein?.59:.681,.027,.537,black)
+   for(const i of [-1,1])for(const j of [-1,1])O(a+i*.143,.96,j*.124,.211,.211,.211,steel,0,R)
+   C(a+.112,1.029,.109,.219,.145,.219,ox);B(a+(klein?-.056:.267),1.086,.11,.187,.033,.045,black)
   }
   break
  }
- case 'machine':case 'maschine':
+ case 'machine':case 'maschine':case 'waschturm':
   B(0,h*.5,0,w,h,d,white)
-  C(0,.408,.345,.486,.055,.486,slate,0,R);C(0,.408,.374,.39,.029,.39,blau,0,R)
-  B(0,.823,.352,.53,.086,.027,charcoal);C(.146,.829,.374,.089,.023,.089,light,0,R)
+  for(const u of t==='waschturm'?[0,.94]:[0]){
+   C(0,u+.408,.345,.486,.055,.486,slate,0,R);C(0,u+.408,.374,.39,.029,.39,u?0x4a7371:blau,0,R)
+   B(0,u+.823,.352,.53,.086,.027,charcoal);C(.146,u+.829,.374,.089,.023,.089,light,0,R)
+   if(u)B(0,u,.346,w,.033,.032,slate)
+  }
   break
  case 'waesche':
   C(0,.23,0,.45,.471,.45,eiche,6);for(let i=0;i<4;i++)E(.089*Math.sin(i*5.2),.455,.071*Math.cos(i),.21,.141,.24,i%2?white:blau)
   break
  case 'mantel':case 'stange':
+  if(b.einbau==='Kostümschrank'){
+   B(0,h*.5,-d*.45,w,h,.052,holz,19)
+   B(0,h-.033,0,w,.066,d,eiche,19)
+   B(0,.054,0,w,.108,d,eiche,19)
+   for(const i of [-1,1])B(i*(w*.5-.04),h*.5,0,.077,h,d,holz,19)
+   B(-w*.258,h*.51,d*.44,w*.445,h-.131,.067,eiche,19)
+   B(-w*.09,1.01,d*.51,.031,.287,.039,messing)
+  }
   for(const s of [-1,1])B(s*(w*.5-.04),h*.5,0,.061,h,.061,slate)
   B(0,h-.065,0,w,.052,.052,steel)
   for(let j=0;j<5;j++){const a=(j-2)*w*.18;B(a,h-.747,0,.158,1.235,d*.68,[ox,blau,slate,eiche,charcoal][j],14,0,.16);W(a,h-.17,0,a,h-.04,0,.022,steel)}
@@ -283,12 +363,12 @@ export function mobiliar(k,b,m,bewegt){
   W(0,h-.4,d*.5+.026,.208,h-.497,d*.5+.026,.03,ox)
   if(t==='telefon')S('TELEFON',0,.709,d*.5+.02,w*.91,.153)
   break
- default:werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt)
+ default:werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b)
  }
 }
 
 // Maschinen und Ladungen. Der Lauf der Transportrollen folgt ausschliesslich der Weltuhr.
-function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt){
+function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
  const f=d*.5
  switch(t){
  case 'kiosk':case 'brot':
@@ -399,6 +479,12 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt){
   C(0,1.313,.265,.224,.225,.224,black,0,R);C(0,1.316,.367,.144,.043,.144,blau,0,R);B(.121,1.423,.267,.045,.043,.029,red,12)
   break
  case 'motor':case 'turbinen':case 'rohr':
+  if(b.einbau==='Wartungskasten'){
+   B(0,.451,.096,.85,.339,.384,ox,6)
+   B(0,.574,.279,.845,.022,.073,steel)
+   for(const i of [-1,1])B(i*.265,.558,.287,.058,.097,.053,messing)
+   B(0,.493,.299,.18,.052,.033,charcoal)
+  }
   B(0,.143,0,w,.279,d,slate,7)
   for(const j of [-1,1]){
    B(w*.351*j,h*.525,0,w*.183,h*.899,d-.08,0x35656a)
@@ -429,7 +515,12 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt){
   break
  case 'schild':case 'brett':
   for(const i of [-1,1])B(i*w*.33,.728,0,.061,1.456,.061,slate)
-  B(0,h-.364,0,w,.73,.103,blau);S(m.zone.split(' · ')[0].toUpperCase(),0,h-.368,.061,w*.91,.244,paper,blau)
+  B(0,h-.364,0,w,.73,.103,blau)
+  if(m.n===8&&b.room==='Liftvorraum'){
+   for(const i of [-1,1])B(i*w*.33,.031,0,.214,.062,d,slate,6)
+   S('←  SCHACHT',0,h-.299,.068,w*.91,.212,paper,blau)
+   B(0,h-.572,.061,w-.067,.069,.032,gelb,11)
+  }else S(m.zone.split(' · ')[0].toUpperCase(),0,h-.368,.061,w*.91,.244,paper,blau)
   break
  default:throw Error('Unbekanntes Inventar '+t)
  }

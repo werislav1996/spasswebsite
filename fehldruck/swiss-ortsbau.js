@@ -4,6 +4,7 @@ import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './worl
 import {reussbild} from './swiss-reussbild.js'
 import {arbeitsbild} from './swiss-arbeitsbild.js'
 import {werkbild} from './swiss-werkbild.js'
+import {ortskanten} from './swiss-ortskanten.js'
 import {baum} from './swiss-kulisse-orte.js'
 const P=Math.PI,R=P/2,rost=0x874536,eiche=0xb98650,stein=0xaaa28a,luft=0x9ebed4,
  honig=0xf5af39,blau=0x234d65,licht=0xffd9a1,eis=0xdaf0f1,smaragd=0x366058
@@ -17,6 +18,30 @@ function front(k,x,y,z,w,n,a,putz,schild,typ){
  B(0,H/2,-5.3,w,H,7.9,putz,werk?2:17)
  B(0,1.83,-.712,w,3.65,1.34,sockel,werk?2:17)
  B(0,3.96+(H-3.96)/2,-.57,w,H-3.96,1.56,putz,alpin?19:werk?2:17)
+ // Hinter den Platzfassaden schliessen die Giebelseiten mit eigenen
+ // Öffnungen ab. Aus der Seitengasse bleibt der Gebäudezweck ablesbar.
+ if(!werk)for(const side of [-1,1]){
+  const X=side*(w*.5+.075)
+  for(let j=0;j<n;j++)for(const t of [-7.66,-4.61,-1.93]){
+   const Y=5.41+j*3.1
+   B(X,Y,t,.171,1.832,1.612,sockel)
+   B(X+side*.129,Y,t,.104,1.611,1.387,(Math.round(x+t)+j)%3?0x2c4351:licht,12)
+   B(X+side*.173,Y,t,.189,1.653,.066,alpin?eiche:paper)
+   B(X+side*.117,Y-.89,t,.479,.108,1.717,alpin?eiche:stein)
+  }
+ }
+ if(typ==='hof'||typ==='haus'||bern){
+  // Die Rückgiebel sind vom nächsten Platz und von der Uferpromenade sichtbar.
+  for(let j=0;j<n;j++)for(const i of [-1,0,1]){
+   const X=i*w*.274,Y=5.26+j*3.1
+   B(X,Y,-9.318,1.365,1.68,.155,0x756251)
+   B(X,Y,-9.414,1.198,1.54,.053,(j+i+Math.round(z))%5?0x37454c:licht,12)
+   B(X,Y,-9.456,.071,1.51,.049,paper)
+   B(X,Y-.914,-9.42,1.587,.132,.37,sockel,17)
+  }
+  B(0,1.46,-9.376,2.415,2.93,.262,0x513934,19)
+  B(0,3.037,-9.549,3.11,.173,.762,slate)
+ }
  const count=Math.max(2,Math.floor(w/3))
  for(let j=0;j<n;j++)for(let i=0;i<count;i++){
   const X=(i+.5-count/2)*w/count,Y=5.33+j*3.1,b=werk?w/count-.54:alpin?1.67:1.3
@@ -35,11 +60,18 @@ function front(k,x,y,z,w,n,a,putz,schild,typ){
  }
  B(0,H+.04,-4.41,w+.85,.32,10.52,charcoal,6)
  for(const s of [-1,1]){
-  B(s*w*.244,H+.133*w,-4.4,w*.61,.23,10.97,alpin?eis:werk?slate:0x723d32,6,-s*.46)
+  const steil=alpin&&n===3?.301:.46
+  B(s*w*.244,H+w*Math.tan(steil)*.26,-4.4,w*(steil<.4?.573:.61),.23,10.97,alpin?eis:werk?slate:0x723d32,alpin?21:6,-s*steil)
   B(s*(w/2-.23),1.88,.17,.44,3.76,.52,sockel,17)
   B(s*(w/2-.41),H*.48,.37,.099,H*.96,.093,slate,6)
  }
- for(let j=0;j<8;j++)B(0,H+w*.016+w*j*.029,.31,w*(1-(j+.53)/8),.03*w,.25,putz,alpin?19:17)
+ const hoehe=w*(alpin&&n===3?.019:.03)
+ for(let j=0;j<8;j++)B(0,H+hoehe*(j+.5),.31,w*(1-(j+.53)/8),hoehe+.01,.25,putz,alpin?19:17)
+ if(alpin){
+  B(w*.26,H+1.31,-3.79,.769,3.32,.792,0x756450,2)
+  B(w*.26,H+3.019,-3.79,1.02,.215,1.04,eis,21)
+  if(w>10)B(0,5.256,1.716,w+.54,.113,.221,eis,21)
+ }
  B(0,.27,.14,w-.57,.51,.36,sockel,17)
  B(-w*.1,1.61,.054,w*.62,2.02,.087,0x372c26)
  B(-w*.1,2.47,.19,w*.62,.13,.33,licht,12)
@@ -253,10 +285,14 @@ function reuss(k,m,bewegt){
  for(let j=0;j<6;j++){
   k.halo(-232.91,.04+j*.035,-120.82,.88,.88,.096,0xc39866,0,R)
   const z=-131+j*9.1
-  if(j!==2&&j!==3)front(k,-191,4,z,8.91,j%3+2,-R,[0xb29674,0x9b6951,0xa4926c][j%3],j===4?'BÄCKEREI  /  FRÜH':'','haus')
+  if(j<2)front(k,-191,4,z,8.91,j%3+2,-R,[0xb29674,0x9b6951][j],j?'BÄCKEREI  /  FRÜH':'','haus')
  }
- for(let j=0;j<5;j++)front(k,-116+j*8.1,4,-114,8,3+j%2,0,[0xb29871,0xb39683,0xb88054][j%3],['TUCH','ZUNFT','','KORNHAUS',''][j],'laube')
- for(const z of [-54,-38])for(let j=0;j<3;j++)front(k,-153+j*10.6,4,z,10.3,j%2+2,z< -46?0:P,0xc39c69,j===0?'ZOPF   ·   BROT':'','haus')
+ // Am Knoten bleiben die acht Meter breite Gasse und die beiden Lauben getrennt.
+ for(const [x,w,n,f,s] of [[-117.8,9.4,3,0xb29871,'TUCH'],[-109,7.8,4,0xb39683,'ZUNFT'],[-90.1,8.4,3,0xb88054,'KORNHAUS'],[-81.3,8.9,2,0xac8259,'SAATGUT']])
+  front(k,x,4,-116,w,n,0,f,s,'laube')
+ // Der Bäckergasse folgen zwei Abzweige nach Nordosten und einer in den Backhof.
+ for(const [x,z,w,n,a,s] of [[-164,-37.8,10,3,P,'ZOPF   ·   BROT'],[-153.4,-37.8,10.6,2,P,''],[-141.8,-32,10.7,3,P,''],[-132.1,-28.8,8.1,2,P,'KAFFEE'],[-165,-77,9.8,4,0,'MÜLLEREI'],[-151.8,-71.4,12.5,3,0,'']])
+  front(k,x,4,z,w,n,a,n===3?0xc39c69:0xa98b6b,s,'haus')
  for(const q of m.props.filter(b=>b.type==='brot'))k.flat(q.x,q.y-q.h/2+.029,q.z,4.22,3.83,honig,13)
  const u=m.nodes.Bildwagen
  for(const z of [-.08,.08])for(let i=0;i<3;i++)W(u.x,u.y+.032,u.z+z,u.x-3.4,u.y+.028,u.z+1.43+z+.09*i,.039,black)
@@ -316,7 +352,7 @@ function schoe(k,m){
  for(let i=0;i<17;i++){
   const t=i/16,u=-265+70*t,v=-38-56*t
   for(const a of [-1,1]){
-   const x=u+a*(13+2*Math.sin(i*1.27)),z=v+a*11
+   const x=u+a*(13+2*Math.sin(i*1.27)),z=v+a*(a>0?21:28)
    if(a>0&&i<4)continue
    const h=a<0?24+Math.sin(i*1.16)*9:1.4+Math.cos(i*1.41)*2.8
    B(x,-13+h*.46+t*9,z,8,28+h,9,0x6a6a65+i%3*0x070605,17,.047*i,1.23,.073)
@@ -375,10 +411,10 @@ function reduit(k,m){
 }
 function oberalp(k,m){
  const {box:B,cyl:C,sign:S}=k
- for(const [x,z,a,n,s] of [[-182,41,0,2,'GASTHOF  POST'],[-169.9,40,0,3,''],[-157.2,40.6,0,2,'BERGSPORT'],[-144.7,42.2,0,2,''],[-136,58,-R,3,'KÄSEREI'],[-177,79,P,3,''],[-165,79,P,2,'DORFLADEN'],[-149,80,P,3,'']]){
-  if(x===-169.9)continue
-  front(k,x,-.21,z,11.8,n,a,0x915f3e,s,'hang')
- }
+ // Jedes Chalet besitzt eine eigene Traufe. Am Holzerweg und am diagonalen
+ // Skischuhweg bleiben breite, von der Talstation aus lesbare Ausgänge.
+ for(const [x,z,a,n,w,ton,s] of [[-182,42,0,2,12.3,0x915f3e,'GASTHOF  POST'],[-172.6,41,0,3,6.2,0x775139,''],[-154.9,39.3,0,2,9.2,0x995c30,'BERGSPORT'],[-181,24,0,2,11.6,0x754d32,''],[-136,58,-R,3,10.8,0x98744d,'KÄSEREI'],[-178,79,P,3,10.6,0x7d4936,''],[-165,79,P,2,13.1,0x8b683f,'DORFLADEN'],[-151.5,80,P,3,11.1,0x956542,'']])
+  front(k,x,-.21,z,w,n,a,ton,s,'hang')
  S('MIETE  /  SERVICE',-152.42,3.018,57.49,4.38,.455,0,paper,ox)
  B(-152.42,3.423,55.2,6.57,.15,4.8,paper,21)
  for(let j=0;j<13;j++){
@@ -405,9 +441,11 @@ function schattenried(k,m){
  S('WERK   10',-209.5,.695,-95.88,2.38,.43,P,paper,smaragd)
  k.flat(-209.5,.041,-96.1,5.61,5.2,0xf49e53,13)
  for(const z of [-120.6,-113.6,-109.4]){
-  for(let i=0;i<4;i++)k.shaft(-208,4+i*1.26,z,4.9-i,4.7,4.8-i,0x304e3f)
+  for(let i=0;i<4;i++)k.shaft(-208,5.17+i*1.26,z,4.9-i,4.7,4.8-i,0x304e3f)
  }
- for(const j of [-1,1])for(let i=0;i<9;i++)baum(k,-219+j*(10+i*.84),-.53,-119+i*5.7,1.09+Math.sin(.68*i)*.19)
+ // Die drei Stämme im offenen Saum kommen aus swiss-bau. Die zweite
+ // Baumgruppe steht jenseits des Wegs und überdeckt keine Spielkamera.
+ for(const [x,z,s] of [[-238,-122,1.26],[-236,-114,1.1],[-242,-106,1.52],[-233,-98,1.27],[-228,-94,.97],[-231,-84,1.41],[-223,-79,1.57],[-222,-68,1.11],[-227,-62,1.52],[-202,-129,1.09],[-193,-124,1.38],[-187,-128,1.73],[-190,-102,1.08],[-194,-97,1.21],[-186,-87,1.2],[-195,-78,1.42],[-192,-69,.91],[-186,-66,1.51]])baum(k,x,-.53,z,s)
  for(let i=0;i<13;i++){
   const z=-103+i*5.25
   C(-198,.94,z,.088,2.79,.088,steel)
@@ -430,7 +468,8 @@ function schattenried(k,m){
 }
 function montage(k,m){
  const {box:B,cyl:C,wire:W,sign:S}=k
- for(let i=0;i<4;i++)front(k,-103+i*13.4,0,45.2,13.22,2+i%2,0,0x894934,i===0?'WERK  /  OST':'','werk')
+ for(const [i,x] of [-106,-92,-78,-64].entries())
+  front(k,x,0,42-i*6.8,13.22,2+i%2,0,i%2?0x7a4632:0x894934,i===0?'WERK  /  OST':'','werk')
  for(const z of [54.26,57.25]){
   B(-115.43,1.42,z,.152,2.71,.152,steel)
   B(-111.57,1.42,z,.152,2.71,.152,steel)
@@ -454,10 +493,10 @@ function montage(k,m){
  k.halo(31,10.31,24.4,.88,1.19,.19,honig)
  for(let j=0;j<39;j++)B(8+j*1.57,6.029,28.7,1.38,.056,2.12,charcoal,7)
  for(const z of [27.6,29.8])B(38,6.057,z,61,.09,.138,honig,11)
- for(const x of [697,705,713])B(x,8.9,42,.76,6.4,1.13,0x968779,17)
- for(const j of [-1,1])B(581,10,-252+16*j,9.5,9.36,1.56,0xb25b25,6)
- B(581,15.01,-252,1.64,1.11,36.51,0xac5828)
- S('OSTRING   /   LIEFERUNG',580.15,15,-252,14,.77,-R,white,0x974424)
+ for(const x of [677,683,689])B(x,8.9,42.9,.76,6.4,1.13,0x968779,17)
+ for(const j of [-1,1])B(624,10,-249.8+19*j,3.5,9.36,1.56,0xb25b25,6)
+ B(624,15.01,-249.8,1.64,1.11,40.51,0xac5828)
+ S('OSTRING   /   LIEFERUNG',623.15,15,-249.8,14,.77,-R,white,0x974424)
  for(let j=0;j<3;j++)geruest(k,1190,6,-18+j*18,53,9,0)
  for(let j=0;j<8;j++)B(1190,15.12,-21+j*6,54,.126,5.9,luft,8)
  parzelle(k,m,[['Kulissenbau','atelier'],['Requisite','atelier']])
@@ -479,7 +518,7 @@ function bern(k,m){
   B(x,-.295,z,13.22,.436,6.11,0x8f8c7b,22)
   B(x-5.89,.16,z,.42,.64,6.09,0x777762,17)
  }
- for(const i of [-1,1])for(let j=0;j<5;j++)if(i>0||j!==2)front(k,-110+j*9.28,12,142+i*17.64,9.12,3+j%2,i<0?0:P,0x9e987d,j===0?'BUND  /  BUCH':'','laube')
+ for(const i of [-1,1])for(let j=0;j<5;j++)if(i>0||j!==2)front(k,-108.56+j*9.28,12,142+i*17.64,9.12,3+j%2,i<0?0:P,0x9e987d,j===0?'BUND  /  BUCH':'','laube')
  const r=m.nodes.Bühne
  for(let j=0;j<6;j++){
   const x=r.x-7.71+j*3.05
@@ -508,6 +547,7 @@ function anschluss(k,r,bewegt){
  }
 }
 export function ortsbau(k,m,bewegt){
+ ortskanten(k,m,front)
  if(m.n===1)return
  const bauen=[null,null,kloten,rast,villa,reuss,flugbucht,schoe,reduit,oberalp,schattenried,montage,bern]
  bauen[m.n](k,m,bewegt)

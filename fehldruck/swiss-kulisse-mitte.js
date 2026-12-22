@@ -48,7 +48,7 @@ function luzern(k,m,bewegt,stadt){
   if(j%2){C(-199.63,6.38,-130+j*5.26,.146,5.17,.146,charcoal);C(-199.63,8.93,-130+j*5.26,.48,.75,.48,0xffde9c,12)}
  }
  // Erhöhte Altstadt auf der Nordseite, Uferböschung, Gewölbe und Brückenturm.
- for(const [x,z,w,d] of [[-148,-146,107,27],[-135,-95,154,56],[-111,-48,139,32],[-38,-148,131,74],[8,-46,37,42],[92,14,49,72],[132,130,147,63]]){
+ for(const [x,z,w,d] of [[-148,-146,107,27],[-128,-95,140,56],[-111,-48,139,32],[-38,-148,131,74],[8,-42,37,25],[92,14,49,72],[132,139.8,147,43.4],[168,108,74,23]]){
   B(x,1.418,z,w,4.87,d,0x7b7564,17)
   B(x,3.858,z,w+.16,.13,d+.16,0x958d79,22)
  }
@@ -146,7 +146,10 @@ function galerien(k,m){
   const pos=(s,u,y)=>[a.x+u*dx/L+s*dz/L,a.y+u*dy/L+y,a.z+u*dz/L-s*dx/L]
   const angle=Math.atan2(dx,dz),pitch=-Math.atan2(dy,L)
   const Bogen=(s,t,y,W,H,D,f,art=0,rot=pitch)=>B(...pos(s,t,y),W,H,D,f,art,rot,angle)
-  Bogen(0,L*.5,-1.06,w+.133,1.98,Math.hypot(dy,L),0x756f64,2)
+  // Stärke und Ansatz der Krone folgen der sichtbaren Fahrbahn.
+  // Die letzten Meter an einer Verzweigung teilen sich ein niedrigeres Widerlager.
+  const an=a.name==='Gischt'?13:0,ab=b.name==='Steig'?12:b.name==='Gischt'&&kind==='stairs'?13:0
+  if(L>an+ab)Bogen(0,(L+an-ab)*.5,-1.06,w+.133,1.98,Math.hypot(dy,L)*(1-(an+ab)/L),0x756f64,2)
   for(let j=5;j<L;j+=11.8){
    const [x,y,z]=pos(0,j,0)
    const h=y+30
@@ -220,9 +223,9 @@ function schlucht(k,m,c){
   k.ell(x,.161,4*i-46,3.4,.85,6.271,i%3?0x9cb9b7:0x849c9f,17)
  }
  const f=m.nodes.Festungstor
- for(const s of [-1,1])B(f.x+8,f.y+5,f.z+s*8,8,10,5.32,0x5b6762,5)
- B(f.x+8,f.y+9.83,f.z,8,3.62,18,0x5b6762,5)
- S('SONNRAIN    /    08',f.x+3.94,f.y+9.45,f.z,12.4,1.54,-R,paper,charcoal)
+ for(const s of [-1,1])B(f.x+12,f.y+5,f.z+s*14,8,10,5.32,0x5b6762,5)
+ B(f.x+12,f.y+9.83,f.z,8,3.62,32,0x5b6762,5)
+ S('SONNRAIN    /    08',f.x+7.94,f.y+9.45,f.z,12.4,1.54,-R,paper,charcoal)
 }
 function festung(k,m,c,bewegt){
  const {box:B,cyl:C,wire:W,sign:S}=k

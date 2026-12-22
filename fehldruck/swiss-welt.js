@@ -1,3 +1,5 @@
+import {einbauBild} from './swiss-gefechtsbild.js'
+import {wegAchse,roehrenBild} from './swiss-roehren.js'
 // Operation Alpenrot. Ein Druckbogen pro Ort, ein gemeinsamer Instanzsatz für
 // Architektur und Inventar. Die Geometrie kommt aus derselben Karte wie die Physik.
 import {hausTeil,wohnbild} from './swiss-zuerich-bild.js'
@@ -8,6 +10,7 @@ import {kontrolleBild} from './swiss-fahrbild.js'
 import {geologie} from './swiss-kulisse-fels.js'
 import {bruchSpur} from './world-damage.js'
 import {stairwork} from './world.js'
+import {raumBild} from './swiss-innenbild.js'
 import {mobiliar} from './swiss-requisiten-bild.js'
 import {horizont,umfeld,licht,haut} from './swiss-kulisse.js'
 const T=globalThis.THREE,P=Math.PI,R=P/2,gelb=0xfcbc43
@@ -18,6 +21,7 @@ function boden(k,m,c){
   let farbe=c.floor,art=5
   if(r){
    if(/Doppelgarage|Vorrat|Keller|Haustechnik/.test(r.name)){art=5;farbe=0x827d79}
+   else if(m.n===2&&r.name.startsWith('Galerie ')){art=3;farbe=0x8b979e}
    else if(/küche|Café|^Bad|Familienbad|Wasch|WC|Bar|Sanität|Schalter|Abflug|Foyer|Empfang/i.test(r.name)){art=3;farbe=0xbab5a8}
    else if(r.mat==='wood'&&r.code||/Loggia|Wohn|Schlaf|Bett|Galerie|zimmer|Bibliothek|Wohnung|Diele|Schnitt|Regie|Gast|Terrasse|Suite|Atelier|Balkon|Aufnahme|Wintergarten|Dachflur|Bühne/.test(r.name)){art=19;farbe=0xac7f58}
    else if(/Lauf|Abgang|steg|Kabel|Steig|Portal|Pumpen|Schalt/.test(r.name)||r.mat==='metal'){farbe=0x727575;art=7}
@@ -32,19 +36,12 @@ function boden(k,m,c){
  stairwork(k,m.stiegen?m.ramps.filter(r=>r.length<8):m.ramps,m.stiegen?[]:m.rails)
 }
 function innenraum(m,x,y,z){return m.rooms.some(r=>r.inside&&y>=r.y-.25&&y<r.y+r.h&&Math.abs(r.x-x)<r.w/2+.29&&Math.abs(r.z-z)<r.d/2+.29)}
-function weg(k,m,c,{a,b,w,kind,zuerich}){
- if(zuerich)return
- if(['indoor','air','cable'].includes(kind))return
- // Bei Verbindungen von Raummitte zu Raummitte hört die Röhre am Portal auf.
- // Ein zweiter Gang im selben Raum darf die erste Öffnung nicht überdecken.
- if(a.y===b.y&&(a.w||b.w)&&!['stairs','water'].includes(kind)){
-  const dx=b.x-a.x,dz=b.z-a.z,ab=r=>r.w?Math.min(r.w*.5/(Math.abs(dx)||1e-8),r.d*.5/(Math.abs(dz)||1e-8)):0
-  const l=ab(a),r=ab(b)
-  if(l+r>=.999)return
-  a={...a,x:a.x+l*dx,z:a.z+l*dz};b={...b,x:b.x-r*dx,z:b.z-r*dz}
- }
- const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,L=Math.hypot(x,z)
- if(!L)return
+function weg(k,m,c,e){
+ const {w,kind,zuerich}=e
+ if(zuerich||['indoor','air','cable'].includes(kind))return
+ const profil=wegAchse(e)
+ if(!profil)return
+ const {a,b,x,y,z,L}=profil
  const A=Math.atan2(x,z),winkel=-Math.atan2(y,L),d=Math.hypot(L,y)
  const platz=(v=0,u=.5,h=0)=>[a.x+x*u+v*z/L,a.y+y*u+h,a.z+z*u-v*x/L]
  const block=(v,u,H,W,D,h,clr,t=0,rx=winkel)=>k.box(...platz(v,u,H),W,h,D,clr,t,rx,A)
@@ -79,7 +76,6 @@ function weg(k,m,c,{a,b,w,kind,zuerich}){
   for(const i of [-1,1])block(i*(w/2-.47),.5,.003,.13,d,.018,paper)
   for(let j=3;j<L-2;j+=8)block(0,j/L,.006,.145,3.6,.022,paper)
   if(kind==='tunnel'){
-   block(0,.5,hoehe,w+.35,d,.41,slate,17)
    for(let i=2;i<L;i+=13){
     block(0,i/L,hoehe-.33,w,.38,.34,charcoal)
     for(const v of [-1,1])block(v*w*.28,i/L,hoehe-.55,1.9,.34,.1,white,12)
@@ -89,10 +85,7 @@ function weg(k,m,c,{a,b,w,kind,zuerich}){
  // Die innen liegende Servicetreppe folgt im Gefälle der Druckleitung.
  // Enden bleiben über die volle Breite für Querungen und Podeste offen.
  if(innen&&kind==='stairs'&&L>11){
-  block(0,.5,3.54,w+.38,d,.21,0x454c4b,6)
   for(const j of [-1,1]){
-   block(j*(w/2+.12),.5,1.69,.19,d,3.58,0x87928c,17)
-   block(j*(w/2+.01),.5,1.24,.07,d,.46,0x345857,6)
    for(let l=0;l<3;l++)block(j*(w/2-.18-.21*l),.5,3.18,.167,d,.17,l===0?0x985137:steel,6)
   }
   for(let j=1;j<L;j+=6){
@@ -101,14 +94,9 @@ function weg(k,m,c,{a,b,w,kind,zuerich}){
    block(0,j/L,3.36,w+.04,.14,.13,steel,6)
   }
  }
- if(L>6)for(const s of [-1,1]){
+ if(L>6||stufen)for(const s of [-1,1]){
   const v=s*w*.5
-  if(kind==='tunnel'||(innen&&kind==='walk')){
-   block(v,.5,hoehe*.5,.23,d,hoehe,0x858584,17)
-   block(v,.5,1.06,.26,d,.19,c.accent)
-   if(innen&&s===1)block(0,.5,hoehe,w,d,.26,slate)
-   continue
-  }
+  if(kind==='tunnel'||(innen&&kind==='walk'))continue
   if(stufen||steg){
    // Wo sich Steig und Fahrweg treffen, endet der Handlauf an der Fahrbahn.
    const rand=p=>Math.min(.43,Math.max(0,...m.ways.filter(e=>e.kind==='road'&&(e.a.i===p.i||e.b.i===p.i)).map(e=>e.w*.53/L)))
@@ -130,6 +118,7 @@ function weg(k,m,c,{a,b,w,kind,zuerich}){
 }
 function konstruktion(k,b,m,c,bewegt){
  const {x,y,z,w,h,d,kind,mat}=b,breit=w>d,l=Math.max(w,d),u=y-h*.5,t=Math.min(d,w)
+ if(b.taktik){einbauBild(k,b);return}
  if(b.bau){if(!b.modell)k.box(x,y,z,w,h,d,b.farbe,b.stil);return}
  if(b.zuerich){if(!hausTeil(k,b))strassenBau(k,b);return}
  if(kind==='sprop'||kind==='sflug')return
@@ -191,7 +180,21 @@ function konstruktion(k,b,m,c,bewegt){
   if(h>.32)band(0,u+.092,l,.18,t+.039,villa?0x61412f:charcoal)
   if(h>1.9){
    band(0,u+h-.115,l,.18,t+.044,hoch?slate:villa?0xa4754d:light)
-   if(m.n===8)band(0,u+.59,l,1.17,t+.022,0x4e6861,17)
+   if(m.n===8){
+    band(0,u+.59,l,1.17,t+.022,0x4e6861,17)
+    if(h>=3.6&&l>=5&&t<.42){
+     // Oberhalb der Schilder verlaufen Frischwasser und Rücklauf.
+     // Rohrschellen und Kupplungen sitzen jeweils auf dem Wandstück.
+     for(const s of [-1,1]){
+      const z0=s*(t/2+.089)
+      for(const [i,col] of [0x577785,0x944e39].entries()){
+       const Y=u+h-.44-.19*i
+       band(0,Y,l-.21,.107,.117,col,6,z0)
+       for(let j=.34;j<l-.18;j+=3.15)band(j-l/2,Y,.064,.159,.203,steel,6,z0)
+      }
+     }
+    }
+   }
    if(!villa&&!altbau)band(0,u+1.19,l,.112,t+.023,c.accent)
    if(hoch)for(let j=3;j<l;j+=6.5){
     band(j-l/2,y,.21,h,t+.13,slate)
@@ -205,6 +208,7 @@ function konstruktion(k,b,m,c,bewegt){
 function raum(k,m,r,c){
  const {x,y,z,w,d,h,inside}=r
  if(!inside||w<1.55||d<1.55||h<2.52)return
+ if(raumBild(k,m,r,c))return
  const nodeck=r.offen??/stiege|treppe|aufgang|abgang|Fahrspur|Schacht|Abstieg|Lauf/i.test(r.name)
  if(nodeck)return
  const warm=/Wohn|zimmer|küche|Gäste|Schlaf|Küche|Bibliothek|Diele|Bad|Suite|Hotel|Balkon|Regie|Atelier/.test(r.name)
@@ -272,6 +276,7 @@ export function buildSwiss(scene,map,images,camera){
  if(camera){camera.far=[3,6,9,10,11].includes(map.n)?2400:480;camera.updateProjectionMatrix()}
  boden(k,map,c)
  for(const w of map.ways)weg(k,map,c,w)
+ roehrenBild(k,map,c)
  for(const b of map.solids)konstruktion(k,b,map,c,bewegt)
  for(const r of map.rooms)raum(k,map,r,c)
  for(const b of map.props)mobiliar(k,b,map,bewegt)

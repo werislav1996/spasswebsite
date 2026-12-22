@@ -6,7 +6,8 @@ import {einsatzbereit as mobil} from './impact-pose.js'
 // Standorte werden nur hier, vor der ersten Eingabe, besetzt. Im Spiel und
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
-import {posten,ersatz} from './swiss-dienstplan.js'
+import {posten,ersatz,alteBesetzung,aussenposten} from './swiss-dienstplan.js'
+import {stellen} from './swiss-postenorte.js'
 import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
 import {fahrzeugMasse,sitz,lokal,achse,ausstieg} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
@@ -62,55 +63,56 @@ function spuren(m){
 }
 // Handgesetzte Arbeitsstellen müssen die gleichen Stand- und Fahrspurproben
 // wie die übrigen Posten bestehen. Nie in der Nähe des Spielers nachsetzen.
-function platz(s,m,q,k,richtung,id){
- const ort=postOrt(m,id,q)
- if(ort){
-  const {x,z}=ort,y=floorAt(x,z,ort.y+.2,s),name=m.id+' · Arbeitsplatz '+id+' bei '+[x,y,z]
-  if(!stand(s,x,y,z,.36)||Math.abs(y-ort.y)>.35)throw Error(name+' · Boden oder Hindernis')
-  if((anfahrt.get(m)||spuren(m)).some(test=>test({...ort,y})))throw Error(name+' · Fahrspur')
-  if(s.enemies.some(e=>len(ort,e)<.94))throw Error(name+' · Doppelbelegung')
-  return {x,y,z}
- }
+function platz(s,m,q,id){
+ const fest=postOrt(m,id,q)
+ const [x,z]=stellen[m.n][id]||[]
+ if(!fest&&x==null)throw Error(m.id+' · fehlender Arbeitsplatz '+id)
+ const ziel=fest||{x,z,y:q.y}
  const raum=q.room?m.rooms.find(r=>r.name===q.room&&r.phase===q.phase):q
- const max=raum?.w?Math.min(13,Math.hypot(raum.w,raum.d)*.45):7.2
- // Mehrere Personen am selben Posten stehen seitlich versetzt oder am
- // gegenüberliegenden Möbel. Der erste Detailposten bleibt am Planpunkt.
- const radius=q.room&&!k?0:Math.min(max*.73,k?2.6:1.39)
- for(const d of [radius,0,1.16,1.89,2.66,3.72,4.96,6.6,9,12]){
-  if(d>max)continue
-  for(let n=0;n<(d?14:1);n++){
-   const a=richtung+1.16+3.87*k+n*2.4,p=add(q,vec(a),d)
-   if(raum?.w&&(Math.abs(p.x-raum.x)>raum.w/2-.58||Math.abs(p.z-raum.z)>raum.d/2-.58))continue
-   const f=floorAt(p.x,p.z,p.y,s)
-   if(Math.abs(f-p.y)>.42||!stand(s,p.x,f,p.z,.36,1.79))continue
-   p.y=f
-   if((anfahrt.get(m)||spuren(m)).some(test=>test(p))||len(p,m.start)<2||s.enemies.some(e=>len(p,e)<1.04))continue
-   return p
+ const spur=anfahrt.get(m)||spuren(m)
+ // Eine Ausweichstelle bleibt auf derselben Ebene und innerhalb des Auftrags.
+ // Ausgänge und Korridore sind keine Stellflächen für eine zweite Wache.
+ function frei(x,z,abstand){
+  if(raum?.w&&!fest&&(Math.abs(x-raum.x)>raum.w/2-.46||Math.abs(z-raum.z)>raum.d/2-.46))return
+  const y=floorAt(x,z,ziel.y+.18,s),p={x,y,z}
+  if(Math.abs(y-ziel.y)>.35||!stand(s,x,y,z,.36,1.79)||spur.some(test=>test(p))||
+    len(p,m.start)<(m.n===1?2:7.1)||s.enemies.some(e=>len(p,e)<abstand))return
+  if(!fest&&m.doors.some(d=>Math.abs(d.y-y)<2.4&&Math.abs(x-d.x)<d.w*.5+.48&&Math.abs(z-d.z)<d.d*.5+.48))return
+  return p
+ }
+ const p=frei(ziel.x,ziel.z,1.02)
+ if(p)return p
+ for(const d of [.47,.92,1.35,1.94,2.6,3.35,4.25,5.6,7.5,9.7,12.4]){
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,p=frei(ziel.x+d*Math.sin(a),ziel.z+d*Math.cos(a),d<2?1.5:1.06)
+   if(p)return p
   }
  }
- throw Error(m.id+' · Kein Standplatz bei '+(q.name||q.room))
+ throw Error(m.id+' · Kein Standplatz für '+id+' bei '+(q.name||q.room))
 }
+const typFuer=rolle=>['radio','shield','sniper','melee'].includes(rolle)?rolle:'guard'
 function aufstellen(s,m,d,phase,reserve){
  const sw=s.sw,ursprung=ort(m,d.ort),ziel=ort(m,d.blick)
  const herkunft=ursprung.room||ursprung.name
  const arbeit=d.objekt&&m.props.find(q=>q.type===d.objekt&&q.room===herkunft)
  const blick=face(ursprung,arbeit||ziel),gruppe=[]
- const typ=d.rollen.map(rolle=>['radio','shield','sniper','melee'].includes(rolle)?rolle:'guard')
+ const typ=d.rollen.map(typFuer)
  const modelle=enemies([typ.map(k=>[ursprung.x,ursprung.y,ursprung.z,k])])
  for(const [i,e] of modelle.entries()){
-  const id=s.enemies.length,rolle=d.rollen[i]
+  const id=s.enemies.length,rolle=d.rollen[i],platzplan=aussenposten[m.n]?.[id]
+  const start=platzplan?ort(m,platzplan[0]):ursprung
   const bett=m.n===4&&reserve?.nr===2&&m.props.filter(q=>q.room==='Gästezimmer'&&q.type==='bett')[i]
-  const p=bett?{x:bett.x,y:ursprung.y,z:bett.back-.395}:d.fahrzeug?pos(ursprung):platz(s,m,ursprung,i,blick,id)
+  const p=bett?{x:bett.x,y:ursprung.y,z:bett.back-.395}:d.fahrzeug?pos(ursprung):platz(s,m,start,id)
   const gerät=d.gerät||geraet[rolle]||null
-  const blickpunkt=arbeit?pos(arbeit):dist(p,ziel)<.2?add(p,vec(blick+.7*i),1.58):pos(ziel)
+  const blickpunkt=platzplan?pos(ort(m,platzplan[1])):arbeit?pos(arbeit):dist(p,ziel)<.2?add(p,vec(blick+.7*i),1.58):pos(ziel)
   // Pro Gruppe übernimmt die letzte Person den Rundgang. Währenddessen
   // behält der Kollege die eigentliche Arbeitsstelle im Auge.
   const runde=d.gang&&i===modelle.length-1?pos(ort(m,d.gang)):null
   const key=s.op+'/'+(reserve?.id||gebiet(phase))+'/'+id
   Object.assign(e,p,{id,slot:id,posten:key,group:reserve?6+reserve.nr:phase,home:pos(p),yaw:face(p,blickpunkt),
-   sw:{key,phase,herkunft,arbeit:d.arbeit,rolle,gerät,blick:blickpunkt,runde,reserve:reserve?.id||null,
+   sw:{key,phase:reserve||d.fahrzeug?phase:start.phase||phase,herkunft:platzplan?.[0]||herkunft,arbeit:platzplan?.[2]||d.arbeit,rolle,gerät,blick:blickpunkt,runde,reserve:reserve?.id||null,
     quelle:reserve?.auslöser||'Sicht und Gehör',wache:i,rang:d.rang||null},wartet:0,check:(id%9)*.009})
-  if(!reserve&&!d.fahrzeug)planeDienst(e,m,d)
+  if(!reserve&&!d.fahrzeug)planeDienst(e,m,d,false,sw.besetzung===2)
   if(reserve)reserve.ids.push(id)
   if(bett){e.schlaf=true;e.duck=.47;e.eye=1.09;e.yaw=0}
   if(d.rang==='Kommandant')e.vest=46
@@ -128,6 +130,7 @@ export function startDienst(s,map,carry=[]){
  const {sw}=s,n=sw.n
  if(!posten[n]||!ersatz[n])throw Error('Dienstplan '+s.op)
  s.enemies=[];s.schutzplan=2
+ if(sw.bau!=null)sw.besetzung=2
  Object.assign(sw,{reserve:[],konvoi:[],meldungen:[],protokoll:[],funk:{}})
  for(const [i,plan] of posten[n].entries())for(const gruppe of plan)aufstellen(s,map,gruppe,i+1)
  for(const [i,plan] of ersatz[n].entries()){
@@ -261,8 +264,11 @@ function einsatz(s,map,e,emit){
   const anschluss=s.sw.connected&&s.sw.signal<1&&(q==='Bildwagen'||q==='Bildtechnik')
   if(q==='Lift oben'){
    // Der Fahrkorb bleibt frei. Die Bedienseite liegt seitlich am Geländer.
-   const q={x:ziel.x+4.75+e.sw.wache*.64,y:ziel.y,z:ziel.z-2.9+e.sw.wache*2.6}
-   if(stand(s,q.x,q.y,q.z,.36))e.dispatch=q
+   for(const seite of [4.75+e.sw.wache*.64,7.02,3.35]){
+    const punkt={x:ziel.x+seite,y:ziel.y,z:ziel.z-2.9+e.sw.wache*2.6}
+    if(!stand(s,punkt.x,punkt.y,punkt.z,.36)||s.enemies.some(o=>o!==e&&aktiv(o)&&len(o.dispatch||o,punkt)<1.15))continue
+    e.dispatch=punkt;break
+   }
   }else if(anschluss&&e.sw.wache===0){
    const versatz=add(ziel,vec(face(ziel,e)),.65)
    if(stand(s,versatz.x,versatz.y,versatz.z,.34))e.dispatch=versatz
@@ -422,12 +428,32 @@ export function schweizerWeg(s,e,ziel,pfad){
  if(folge.length>1&&folge[0].door==null&&len(e,folge[1])<len(folge[0],folge[1])+.85&&
    clear(s,eyes(e),eyes(folge[1]),.24))folge.shift()
  if(e.ausstieg&&folge.length){
+  // Ein gedrehter Reisebus kann eine Seite der Bucht vollständig ausfüllen.
+  // Um die freie Front gehen, wenn die kürzere Heckecke an der Wand endet.
+  if(e.stall>.2&&d<18&&Math.abs(ziel.y-e.y)<.3){
+   const umweg=pfad(s,e,ziel,260,.318)
+   if(umweg.length&&len(umweg.at(-1),ziel)<.8)return [...umweg,pos(ziel)]
+  }
   const eben=umsteigen(s,e,folge)
   if(eben!==folge)return eben
  }
  if(e.stall>.2){
   const nah=e.route[0]||folge[0]||ziel
-  const lokal=pfad(s,e,nah,140,.318)
+  // Am Rand eines Steges kann das gerundete Startfeld im Wasser liegen.
+  // Erst zur nächstgelegenen begehbaren Rasterstelle gehen, dann dem Pfad
+  // folgen. Kein Versetzen des Aussteigers und kein Sprung über die Kante.
+  let start=e
+  if(!stand(s,Math.round(e.x),e.y,Math.round(e.z),.318)){
+   let best=1.25
+   for(const x of [Math.floor(e.x),Math.ceil(e.x)])for(const z of [Math.floor(e.z),Math.ceil(e.z)]){
+    const d=Math.hypot(e.x-x,e.z-z)
+    if(d>=best||!stand(s,x,e.y,z,.318)||!stand(s,(x+e.x)/2,e.y,(z+e.z)/2,.31)||
+       Math.abs(floorAt(x,z,e.y,s)-e.y)>.29)continue
+    start={x,y:e.y,z};best=d
+   }
+  }
+  const lokal=pfad(s,start,nah,140,.318)
+  if(start!==e&&lokal.length)lokal.unshift(start)
   if(lokal.length&&len(lokal.at(-1),nah)<1.3&&len(lokal.at(-1),e)>.4){
    const rest=(e.route.length?e.route:folge).slice()
    if(rest.length&&rest[0].door==null&&len(rest[0],lokal.at(-1))<.32)rest.shift()
@@ -446,8 +472,9 @@ export function anKlinke(s,e,q,emit){
   e.yaw=face(e,q)
   if(!o.ziel&&dist(e,s.p)<16)sound(emit,'latch',e)
  }
- if(s.t-e.klinke.beginn>=.22&&!o.ziel){
-  oeffnen(s,id,emit)
+ const sturm=e.sw.rolle==='breach'&&s.sw.n!==4&&(e.einsatz||e.state==='combat')&&!karte(s.op).doors[id].storm
+ if(s.t-e.klinke.beginn>=(sturm?.42:.22)&&!o.ziel){
+  oeffnen(s,id,emit,sturm?'sturm':'dienst')
   protokoll(s,e.sw.reserve||e.posten,'Tür '+id,e,e.id)
  }
  e.walk=0
@@ -590,12 +617,14 @@ export function nachruesten(s,map){
  for(const plan of posten[map.n].flat())for(let k=0;k<plan.rollen.length;k++){
   const e=s.enemies[i++]
   if(!e?.sw||e.sw.arbeit!==plan.arbeit||e.sw.wache!==k||!e.home)return false
-  if(!plan.fahrzeug&&!e.sw.dienst)planeDienst(e,map,plan,true)
+  if(!plan.fahrzeug&&!e.sw.dienst)planeDienst(e,map,plan,true,false)
  }
  return true
 }
 export function validSwissDienst(s,map){
  const {sw,enemies:alle,t}=s
+ const neu=sw?.besetzung===2
+ if(!neu&&sw?.besetzung!==undefined)return false
  if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
    !Array.isArray(sw.konvoi)||sw.konvoi.length>14||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
@@ -674,10 +703,17 @@ export function validSwissDienst(s,map){
     reserve.status!=='bereit'&&!zeit(reserve.ruf)||reserve.ankunft!=null&&!zeit(reserve.ankunft)||
     cfg.fahrzeug&&(!wagen.has(reserve.wagen)||reserve.wagen!==s.op+'/'+reserve.id))return false
   }
-  for(const q of phase)for(const [wache,rolle] of q.rollen.entries()){
-   const e=alle[lauf]
+  for(const q of phase)for(const [wache,aktuell] of q.rollen.entries()){
+   const e=alle[lauf],rolle=neu?aktuell:alteBesetzung[sw.n][lauf]
+   const einzel=neu&&aussenposten[sw.n]?.[lauf]
+   const arbeit=einzel?.[2]||q.arbeit
+   if(neu){
+    const p=ort(map,einzel?.[0]??q.ort)
+    if(e?.sw?.herkunft!==(einzel?.[0]||p.room||p.name)||e?.sw?.phase!==(reserve?p.phase:q.fahrzeug?i+1:p.phase||i+1))return false
+   }
+   if(e?.kind!==typFuer(rolle))return false
    if(!e?.sw||e.group!==i+1||e.sw.wache!==wache||e.sw.rolle!==rolle||e.posten!==s.op+'/'+(reserve?.id||gebiet(i+1))+'/'+lauf||
-    e.sw.reserve!==(reserve?.id||null)||e.sw.arbeit!==q.arbeit||!pruefeSchicht(e,map,t,q))return false
+    e.sw.reserve!==(reserve?.id||null)||e.sw.arbeit!==arbeit||!pruefeSchicht(e,map,t,q,neu))return false
    lauf++
   }
  }

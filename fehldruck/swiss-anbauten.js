@@ -60,9 +60,10 @@ export function nebenwege(m,{P,L}){
   break
  case 7:
   innen('Streckenposten',-175,-69,12,2,15,11,'steuerW30 telefonS23 schrankE57 tischS74','E',4)
-  draussen('Bergungsbucht',-120,-69,12,2,18,11,'sandN22 sandE42 kisteS61 fassW77')
+  draussen('Bergungsbucht',-135,-65,12,2,18,11,'sandN22 sandE42 kisteS61 fassW77')
   rundgang('Strassengalerie|Streckenposten|Bergungsbucht',3.4)
-  rundgang('Bergungsbucht|Gischt',3,'stairs')
+  P('Bergungssteg',-129,-81,15,2)
+  rundgang('Bergungsbucht|Bergungssteg|Gischt',3,'stairs')
   break
  case 8:
   innen('Stationszimmer',-32,-32,10,3,14,12,'schreibtischW46 aktenW78 schrankE31 badS47','E')
