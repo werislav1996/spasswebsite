@@ -1,4 +1,6 @@
 import {oberalpBild} from './swiss-oberalp.js'
+import {schattenriedBild} from './swiss-schattenried-bild.js'
+import {haslital} from './swiss-schattenried-tal.js'
 import {wegAchse} from './swiss-roehren.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
@@ -72,14 +74,7 @@ function bodendienst(k,bewegt){
 function flugplatz(k,m,c,bewegt,stadt){
  const {box:B,cyl:C,wire:W,sign:S}=k
  bodendienst(k,bewegt)
- // Die gebrochene H1-Dachkante und die Doppelreihe führen aus der
- // Übersicht zur Werkbucht. Die Stopplinie bleibt neben der Kreuzung.
- for(let i=0;i<5;i++){
-  const x=-161.4+i*13.2
-  B(x,13.64,-27,12.55,.29,45.85,0x527383,6,0,0,.108)
-  B(x+6.2,13.76,-27,.28,1.17,45.85,0xaed0d2,8)
- }
- for(const z of [-48.9,-5.1])for(let j=0;j<8;j++)B(-164+j*8.4,14.45,z,1.8,.13,.3,white,12)
+ schattenriedBild(k,m,bewegt)
  for(const x of [-70.62,-63.38]){
   B(x,2.31,-16.28,.26,4.64,.22,petrol,12)
   for(let i=0;i<10;i++){
@@ -100,25 +95,19 @@ function flugplatz(k,m,c,bewegt,stadt){
  B(-31,.058,116,16,.023,.16,white,11)
  for(const z of [69.4,70.2])B(-31,.067,z,8.91,.026,.36,white,12)
  for(const x of [-35.86,-26.14])for(const z of [70.8,79.1,35.4,48.5])B(x,2.16,z,.39,.22,.23,honig,12)
- for(let i=0;i<35;i++)for(const n of [0,1,2])baum(k,-302+i*8.5,-.52,-188+n*11+k.random()*4,.91+k.random()*.8)
- for(let i=0;i<26;i++)baum(k,-265+k.random()*9,-.51,-146+i*7,.93+k.random())
- for(const i of [-1,1])for(let j=0;j<8;j++)felsen(k,-398+j*124,-12,i*(342+43*Math.sin(j)),182,54+68*k.random(),126)
- // Abgesetzte Landebahn, Leitfeuer und Windsack vor der Wettermessstelle.
- for(const i of [-1,1])markierung(k,-208+i*96,-.279,198,21.44)
+ haslital(k,m,c)
  C(-239,4.3,-106,.113,9.3,.113,steel)
  const socke=k.begin(-239,8.96,-106)
  for(let i=0;i<6;i++)C(-238.83+i*.344,8.96-.038*i,-106,.681-i*.062,.368,.681-i*.062,i%2?paper:ox,0,0,0,R-.11)
  k.end();bewegt.push(s=>socke.rotation.y=.31+.21*Math.sin(s.t*1.63)+.062*Math.sin(s.t*4.21))
  for(const q of [m.nodes.Westhangar,m.nodes.Nordhalle]){
-  for(let i=0;i<6;i++){
+  if(q===m.nodes.Nordhalle)for(let i=0;i<6;i++){
    const x=q.x+q.w*((i+.5)/6-.5)
    B(x,q.h+.562,q.z,q.w/6*.955,1.016,q.d-.83,0x386175,6)
    B(x,q.h+1.076,q.z,q.w/6*.81,.083,q.d-.99,0x638390,8)
   }
-  for(const side of [-1,1]){
-   B(q.x,3.86,q.z+side*(q.d/2+.29),q.w*.94,.438,.26,honig,11)
-   for(let i=-2;i<=2;i++)B(q.x+i*q.w*.18,4.32,q.z+side*(q.d/2+.36),1.69,.149,.23,0xffefbe,12)
-  }
+  B(q.x,3.86,q.z+q.d/2+.29,q.w*.94,.438,.26,honig,11)
+  for(let i=-2;i<=2;i++)B(q.x+i*q.w*.18,4.32,q.z+q.d/2+.36,1.69,.149,.23,0xffefbe,12)
   S(q.name==='Westhangar'?'H1   /   WARTUNG':'H2   /   ABFERTIGUNG',q.x,6.72,q.z+q.d/2+.228,14,1.61,0,paper,blau)
  }
  for(let i=0;i<4;i++){
@@ -141,20 +130,17 @@ function flugplatz(k,m,c,bewegt,stadt){
    }
    B(p.x,4.76,p.z+a*6,18.5,.28,.31,steel,6)
    B(p.x,4.57,p.z+a*5.91,6.14,.085,.157,0xf8d594,12)
-   B(p.x,5.246,p.z+a*2.57,11.4,.046,.73,honig,11,0,a*.39)
+   if(name==='Begleitgarage')B(p.x,5.246,p.z+a*4.3,15,.046,.58,white,11)
   }
-  S(name==='Südhof'?'S 17':'S 18',p.x,4.42,p.z-7.72,4.24,.93,P,white,blau)
+  S(name==='Südhof'?'S 17':'S 18',p.x,4.42,p.z-7.92,4.24,.93,P,white,blau)
  }
- // Länglicher Leitstand auf den Streben des Hangars. Der rote Wagen bleibt
- // von seinem eigenen Stellplatz und aus der Luft derselbe Wagen.
- B(0,4.12,-8,23.7,7.36,15.7,0x384e5d,6)
- for(let i=-2;i<=2;i++)B(i*4.72,4.35,.042,.26,7.18,.219,honig,11)
- B(12,17,-18,.484,14,.484,slate)
- for(let j=0;j<3;j++)B(12,19+j*1.6,-18,6-j,.216,.271,steel)
- C(12,24,-18,.51,.38,.51,red,12)
- S('SCHATTENRIED    •    NORD',0,6.19,.21,11.07,1.26,0,paper,blau)
- for(const x of [74,100,131,178,215])stadt(k,x,-.54,-114,24,7+k.random()*9,33,0x626c72,[1,2],false)
- for(let i=0;i<39;i++){
+ // Das Mastfundament sitzt am Dach. Die Lampe bleibt auch in IR ein Punkt.
+ B(-7.9,18.14,-4.1,.34,11.4,.34,slate)
+ for(let j=0;j<3;j++)B(-7.9,19+j*1.6,-4.1,5-j,.18,.23,steel)
+ C(-7.9,24,-4.1,1.24,1.11,1.24,0xff3026,12)
+ k.quad(-7.9,24,-4.1,5.4,5.4,1,0xff3b29,13,0,-2.06)
+ S('SCHATTENRIED    /    NORD',-.5,6.19,1.19,11.07,1.26,0,paper,blau)
+ for(let i=0;i<22;i++){
   const x=181+i*3.5
   C(x,1.146,142,.078,3.19,.078,steel)
   if(i)for(const h of [1.03,2.33])W(x-3.5,h,142,x,h,142,.025,steel)

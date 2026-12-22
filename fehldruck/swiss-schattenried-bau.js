@@ -1,0 +1,129 @@
+// Die Ortsflächen sind Teile des vorhandenen Bodenindex. Sie ergänzen die
+// Wege, erzeugen aber weder Abkürzungen im Dienstplan noch neue Wegziele.
+function flaechen(m){
+ // Der Büro-Rundgang und der Vorfeldbelag werden erst nach entwurf()
+ // angefügt. Ihre Fundamente jetzt schon im Hof aussparen.
+ const belegt=[...m.decks.filter(q=>!q[4]),[91.5,116.5,-49.5,-32.5],
+  [150,172,-47.5,-34.5],[-54,-14,88,121]]
+ const flur=m.schattenriedFelder=[]
+ m.podeste??=[]
+ function feld(name,l,r,t,b,phase,mat,farbe,stil){
+  let teile=[[l,r,t,b]]
+  // Platten exakt an Hallenschwellen und Bestandsflächen teilen.
+  for(const [x,X,z,Z] of belegt)teile=teile.flatMap(([a,c,d,e])=>{
+   if(x>=c||X<=a||z>=e||Z<=d)return [[a,c,d,e]]
+   const u=Math.max(a,x),v=Math.min(c,X)
+   return [[a,u,d,e],[v,c,d,e],[u,v,d,z],[u,v,Z,e]].filter(([i,j,k,h])=>j-i>.001&&h-k>.001)
+  })
+  for(const [a,c,d,e] of teile){
+   const q={name,x:(a+c)/2,y:0,z:(d+e)/2,w:c-a,d:e-d,phase,mat,farbe,stil}
+   m.podeste.push(q);flur.push(q)
+   belegt.push([a,c,d,e])
+  }
+ }
+ const matte=(name,l,r,t,b)=>feld(name,l,r,t,b,1,'wet',0x435748,23)
+ const hof=(name,l,r,t,b,ph)=>feld(name,l,r,t,b,ph,'concrete',0x626d71,5)
+ hof('Westzufahrt',-225,-168.5,-35,-18,1)
+ matte('Waldsaum',-234,-120,-125,-97)
+ matte('Wehrmatte',-233,-176,-97,-36)
+ matte('Feldrain',-251,-192,-36,-13)
+ matte('Zaunmatte',-176,-120,-97,-50.5)
+ hof('Torplatz',-173,-96,-56,2,2)
+ hof('Werkhof',-101.5,-36,-41,4,2)
+ hof('Leitstandsockel',-45,51,-30,13,3)
+ hof('Querung',-88,48,4,45,4)
+ hof('Betriebsstrasse',-102,53,44,80,4)
+ hof('Vorfeldrand',-101,-13,80,123,4)
+ hof('Hallenplatz',51,175,-22,17,6)
+ hof('Bürohof',87,175,-53,-20,6)
+ hof('Hofgasse',148,175,17,111,6)
+ hof('Ausfahrt',145,249,111,136,6)
+}
+
+function treppen(m){
+ // Gerade Läufe zwischen ebenen Absätzen. Die Wegenden liegen an deren
+ // Kante, während die Anschlüsse des Routengraphen in der Mitte bleiben.
+ const lauf=(von,bis,anfang,ende)=>{
+  const e=m.ways.find(q=>q.a===m.nodes[von]&&q.b===m.nodes[bis])
+  const {a,b,w}=e,waagrecht=a.z===b.z,achse=waagrecht?'x':'z'
+  e.a={...a,[achse]:anfang};e.b={...b,[achse]:ende}
+  e.nurWeg=true // stairwork zeichnet dieselben Stufen und Holme wie collisionMap.
+  m.ramps.push(waagrecht?[anfang,ende,a.z-w/2,a.z+w/2,'x',a.y,b.y]:
+   [a.x-w/2,a.x+w/2,anfang,ende,'z',a.y,b.y])
+ }
+ m.podeste.push({name:'Podest West',x:-40,z:-13,y:4,w:3.4,d:3.4,phase:2,mat:'metal',klang:'stairs'})
+ lauf('Werkstiege','Podest West',-25.3,-14.7)
+ lauf('Podest West','Wendeltreppe',-38.3,-12)
+ lauf('Treppenhaus','Vorfeldtreppe',12,36)
+ m.rails.push([-41.7,-14.7,-41.7,-11.3,4],[-41.7,-11.3,-38.3,-11.3,4])
+}
+
+export function schattenriedBau(m,solid){
+ flaechen(m)
+ treppen(m)
+ const bau=(id,x,y,z,w,h,d,farbe,stil=6,mat='metal')=>
+  solid('sbau',x,y,z,w,h,d,mat,{bau:true,id,farbe,stil})
+ // Zwischen dem ebenerdigen Hof und der Unterkante der ersten Stufen
+ // stützen Wangen den Lauf bis zur freien Kopfhöhe. Ihre Oberkante
+ // bleibt auch bergab unter dem kleinsten erreichbaren Tritt.
+ for(const i of [-1,1])for(let j=0;j<5;j++){
+  const h=.38*(j+1)-.13
+  bau('Westwange',-40+i*1.64,h/2,-24.3+j*1.05,.12,h,1.05,0x465560)
+  bau('Ostwange',34.9-j*1.2,h/2,-3+i*1.94,1.2,h,.12,0x465560)
+ }
+ // Der tragende Sockel folgt den acht Grundrissen. Einschliesslich
+ // Vorsprüngen, ohne unsichtbare Durchfahrt unter den Fenstern.
+ for(const r of m.rooms.filter(q=>q.code&&q.y===8))
+  bau('Betonkern '+r.name,r.x,3.88,r.z,r.w-.035,7.76,r.d-.035,0x435865,17,'concrete')
+ for(const [x,z,y] of [[-40,-13,4],[-25,-13,6],[24,-3,4]]){
+  const h=y-.31
+  for(const i of [-1,1])bau('Treppenwange',x,h/2,z+i*1.29,.28,h,.28,0x465560)
+  bau('Querjoch',x,h-.01,z,.4,.21,3.15,0x657783)
+ }
+ // Das durchlässige Drahtfeld hält Körper an den Holmen auf. Freie
+ // Sichtstrahlen zwischen den Holmen bleiben im Gegensatz zu Beton frei.
+ const zaun=(x,z,X,Z)=>{
+  for(const h of [.38,1.14,1.97,2.29])
+   bau('Zaunholm', (x+X)/2,h,(z+Z)/2,Math.abs(X-x)+.047,.052,Math.abs(Z-z)+.047,0x45565a)
+ }
+ zaun(-198,-103,-198,-40)
+ zaun(-198,-40,-168.5,-40)
+ for(const [l,r] of [[-198,-139],[-131,-101.5]])zaun(l,-103,r,-103)
+ zaun(-101.5,-103,-101.5,-50.5)
+ for(const x of [-208.5,-203.5]){
+  m.rails.push([x,-60.1,x,-53.9,0])
+  bau('Stegwiderlager',x,.134,-57,.21,.268,6.22,0x818989,17,'concrete')
+ }
+ // Stämme innerhalb der neu zugänglichen Wiese stammen aus ortsbau.
+ for(const [x,z] of [[-233,-98],[-228,-94],[-231,-84],[-223,-79],[-222,-68],[-227,-62],
+  [-202,-129],[-193,-124],[-190,-102],[-194,-97],[-186,-87],[-195,-78],[-192,-69],[-186,-66]])
+  solid('sbau',x,1.65,z,.5,3.3,.5,'wood',{bau:true,modell:true,id:'Fichtenstamm'})
+ // Die Oberlichter liegen auf einer bereits massiven Hallendecke.
+ solid('swall',-135,10.2,-50.5,10.4,3.6,.15,'metal')
+ for(const x of [-168.5,-101.5])solid('swall',x,10.18,-27,.15,3.64,10.4,'metal')
+ for(const x of [-191.5,-176.5])solid('swall',x,4.56,-27,.15,2.08,3.6,'metal')
+ for(const [x,z] of [[140,-8.1],[161,-8.1],[199,128.23],[234,128.23]])
+  solid('sbau',x,3.67,z,.15,7.36,.15,'metal',{id:'Hofleuchte',bau:true,modell:true})
+ // Die freien Korridore enden an den bestehenden Toren, nicht an neuen Zielen.
+ for(const x of [-168.5,-101.5])for(const z of [-41,-14])
+  bau('H1 Binderfuss',x+(x<-150?.22:-.22),5.72,z,.44,11.44,.46,0x476474)
+ for(const [id,x,z,w,d,h,farbe] of [
+  ['Prüfbank',-144.5,-46.7,7.2,1.06,.93,0x355968],
+  ['Messschrank',-128.6,-46.7,1.45,1.02,2.22,0x486978],
+  ['Rangierwagen',-162,-11,3.04,1.44,.67,0x46667a],
+  ['Wartungstreppe',-157,-10.4,3.7,1.24,1.55,0x577079],
+  ['Schlepper',-105.5,-41,3.62,2.14,1.14,0xd69d38],
+  ['Packtisch',111,-15.8,5.25,1.22,.91,0x765940],
+  ['Rollcontainer',123,-12.1,2.5,1.13,1.58,0x48606c]
+ ])bau(id,x,h/2,z,w,h,d,farbe)
+ // Offene Bordwand über der niedrigen Ladefläche. Der Griff schützt
+ // alle vier Ecken auch beim Landen mit seitlichem Schwung.
+ for(const i of [-1,1]){
+  bau('Rangiergriff',-162+i*1.484,.87,-11,.072,.4,1.44,0xeab54e)
+  bau('Bordwand',-162,.84,-11+i*.684,2.9,.34,.072,0x476782)
+ }
+ // Die kurze, offene Betriebszufahrt des S 18 bleibt mittig frei.
+ for(const i of [-1,1])bau('Garagenwange',91+i*8.74,2.7,198.5,.46,5.4,11.7,0x626c71,17,'concrete')
+ solid('sroof',91,5.5,198.5,17.96,.24,11.7,'metal')
+ bau('Garagenabschluss',91,2.7,204.15,17.9,5.4,.4,0x354957)
+}

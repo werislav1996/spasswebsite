@@ -249,7 +249,10 @@ function fortsetzung(){
  console.log('Freigekämpft nach',kurz(nach.funk.weiter),'s · Laden im Ausstieg und gerettet nach',kurz(nach.funk.sicher),'s')
 }
 assert(!/fiktiv|fiktional|frei erfunden|freie interpretation/i.test(JSON.stringify([atlas,platzfunk])))
-assert.equal(atlas[1].zone,'Kloten · Terminal Nord');assert.match(atlas[6].result,/Tor der Festung/)
+assert.equal(atlas[1].zone,'Kloten · Terminal Nord')
+assert.match(atlas[6].result,/Tor von Sonnrain.*Werksbahn/)
+assert.equal(atlas[12].id,'swiss13')
+assert.equal(atlas[12].zone,'Gotthard · Festung Sonnrain, Werksbahn')
 assert.equal(atlas[8].zone,'Oberalp und Haslital · Passroute');assert.match(atlas[9].intro,/Bodencrew/)
 assert.match(atlas[9].result,/über die Talstrasse/);assert.match(atlas[10].intro,/am Rand des Montagewerks/i)
 assert.equal(atlas[11].zone,'Bern · Medienquartier')

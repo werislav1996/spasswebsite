@@ -1,6 +1,8 @@
 import {sonnrain} from './swiss-adlerauge-karte.js'
 import {talPlan} from './swiss-adlerauge-talplan.js'
 import {oberalpPlan} from './swiss-oberalp.js'
+import {schattenriedBau} from './swiss-schattenried-bau.js'
+import {schattenriedAblagen} from './swiss-schattenried-funde.js'
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {uferplan} from './swiss-luzern.js'
 import {reduitAblagen} from './swiss-reduit-funde.js'
@@ -524,6 +526,8 @@ export function entwurf(m,b){
    orbit.push(P('Flugkurve '+j,-235*Math.sin(a)+22,60-201*Math.cos(a),204+24*Math.cos(a),j<13?4:5))
   }
   R('ac',orbit,1,'air')
+  schattenriedBau(m,solid)
+  schattenriedAblagen(m)
   Z('Waldrand','Fahrzeugausgang','Waldrand|Entwässerung|Westhangar|Werkbucht|Leiterhaus|Verbindung|Fernstation|Hoftreppe|Nordhalle|Hallengasse|Fahrzeugausgang',
    'Waldrand|Zaunweg|Westhangar|Werkbucht|Rollweg|Südhof|Vorfeldtreppe|Hoftreppe|Verbindung|Prüfplatz|Fernstation|Hoftreppe|Nordhalle|Hallengasse|Fahrzeugausgang')
   break

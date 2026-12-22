@@ -185,7 +185,16 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   schlag('Trockenraum','drip',4.18,7,.14)
   quelle('Hotelbar','vaultVent',.063,9,.76)
  }
- if(n===10){quelle('Fernstation','vaultVent',.179,8,1.22);quelle('Westhangar','rotor',.154,16,.53)}
+ if(n===10){
+  const fern=sw.seat==='ac'
+  quelle('Fernstation','vaultVent',fern?.047:.179,8,1.22)
+  quelle('Wehrsteg','quayWater',.29,13,.91)
+  quelle('Werkbucht','rotor',.13+.022*Math.sin(t*.53),14,.56)
+  if(!fern){
+   schlag('Rolltor West','drip',4.13,12,.24,.87)
+   schlag('Westhangar','roller',9.79,22,.17,1.29)
+  }
+ }
  if(n===11){quelle('Montage','belt',.292,23,.71);schlag('Prüfspur','airValve',6.81,17,.473)}
  if(n===12&&!sw.signal)einmal('Lauben','swissNachricht',22,.64)
 }
