@@ -51,7 +51,7 @@ export function anschluesse(m){
  if(m.n===8)for(const r of m.rooms)if(r.inside&&!r.window)r.sealed=true
  if(m.n===12)m.start.yaw=-.44
  if(m.n===11)m.start.yaw=1.19
- if(m.n===10)m.start.yaw=Math.PI-.3
+ if(m.n===10)m.start.yaw=Math.atan2(86,-74)
  if(m.n===9)m.schutz.push({x:-152.4,y:1.52,z:55.2,w:6.2,d:4.5,h:3.4,klang:'street'})
  if(m.n===7)m.start.yaw=1.1
  if(m.n===6)ort.Flughalle.mat='metal'

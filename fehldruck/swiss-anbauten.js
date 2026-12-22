@@ -76,8 +76,8 @@ export function nebenwege(m,{P,L}){
   rundgang('Bergstation|Bergrettung|Trockenraum|Betriebsraum',3.2)
   break
  case 10:
-  innen('Reprografie',104,-41,0,6,25,17,'presseE44 rollenN28 rollenN61 pultW46','E',5.6)
-  innen('Druckvorstufe',161,-41,0,6,22,13,'steuerN37 steuerN73 schrankE38 aktenS79','N')
+  innen('Reprografie',104,-41,0,6,25,17,'aktenE27 rollenN28 pultW46','E',5.6)
+  innen('Druckvorstufe',161,-41,0,6,22,13,'pultN37 aktenN73 schrankE38 aktenS79','N')
   rundgang('Nordhalle|Reprografie|Druckvorstufe|Hofgasse',4.7)
   break
  case 11:
