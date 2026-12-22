@@ -33,7 +33,7 @@ function altstand(raw){
  ja(l.schreibe(s))
  assert.equal(db.get(prefix+'vorUmbau'),raw)
  assert.equal(db.get(prefix+'bericht.1'),'unangetastet')
- assert.equal(l.frei(),12)
+ assert.equal(l.frei(),13)
  const jetzt=db.get(prefix+'aktuell')
  maximal=Math.max(maximal,jetzt.length)
  ja(jetzt.length<=1350000)

@@ -48,8 +48,9 @@ export function tastenbild(s,q,mobile){
  const fahrt=v&&['fahrt','halt'].includes(v.state),lift=s.transit?.kind==='lift'
  const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)
  const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
- const aufFuss=!v&&!lift
- $('stick').hidden=!!v&&!auto&&!['gondel','kabine'].includes(v.kind)||!!lift
+ const drohne=s.sw?.adlerauge?.drohnen,fern=!!drohne?.aktiv
+ const aufFuss=!v&&!lift&&!fern
+ $('stick').hidden=fern||!!v&&!auto&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={
   fire:aufFuss||schuss&&fahrt,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt,reload:!v&&g.id!=='bar',
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
@@ -59,11 +60,15 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const show=fern?['fire','aim','alt','use'].includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:['15°','5°','53°'][v.stufe]}
+  if(fern&&key==='aim')a={icon:'zoom',text:drohne.aktiv.zoom?'1×':'3×'}
+  else if(fern&&key==='fire'){
+   const frei=drohne.aktiv.frei===1&&!drohne.angriff
+   a={icon:'fire',text:frei?'Feuer':'Gesperrt',locked:!frei}
+  }else if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:['15°','5°','53°'][v.stufe]}
   else if(key==='alt'){
    a=u||b
    if(u&&b)hold=g.under.active?'Munition':'Feuerwahl'

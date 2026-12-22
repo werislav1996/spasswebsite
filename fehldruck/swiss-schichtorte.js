@@ -82,3 +82,10 @@ export const kataster={
   23:{pose:'funken',art:'funk'},25:{pose:'prüfen',art:'bund',gang:'Bildtechnik'}
  }
 }
+
+kataster[13]={
+ 0:{pose:'lesen',art:'liste',blick:'Festungstor',partner:1},1:{pose:'einweisen',blick:'Lieferhof'},
+ 2:{pose:'prüfen',via:['Verteilervorplatz','Werkzeugausgabe']},3:{pose:'reden',via:['Verteilervorplatz']},
+ 4:{pose:'fenster'},5:{pose:'prüfen',art:'bund'},6:{pose:'schrauben'},7:{pose:'prüfen'},
+ 8:{pose:'funken',art:'funk'},9:{pose:'lesen',art:'liste'}
+}

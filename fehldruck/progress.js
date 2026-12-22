@@ -57,12 +57,17 @@ export function setKit(primary,secondary,quiet,side='pistol'){
  return write('kit',JSON.stringify({primary,secondary,quiet:!!quiet&&side==='pistol',side,version:2}))
 }
 export function outfitFor(op,choice=kit()){
+ if(op==='swiss13')return spielorte[op].guns.slice()
  return vorschlag(spielorte[op].guns,choice.primary,choice.secondary,choice.side)
 }
 function ausgabe(s,pair,choice){
  s.startGuns=pair;s.startSide=choice.side
  s.w.slots=[choice.side,...pair].map(makeGun)
  for(const g of s.w.slots)applyDefault(s.w,g)
+ if(s.op==='swiss13'){
+  const g=s.w.slots[2]
+  setConfig(g,{...config(g),optic:'scope'})
+ }
  if(choice.quiet){
   const g=s.w.slots[0],v=variantFor(s.w,g),c={...config(g),silencer:true}
   if(validConfig(g,v,c)){setConfig(g,c);s.w.slot=0}

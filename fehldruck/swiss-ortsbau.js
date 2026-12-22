@@ -524,7 +524,7 @@ function anschluss(k,r,bewegt){
 }
 export function ortsbau(k,m,bewegt){
  ortskanten(k,m,front)
- if(m.n===1)return
+ if(m.n===1||m.n===13)return
  const bauen=[null,null,kloten,rast,villa,reuss,flugbucht,schoe,reduit,oberalp,schattenried,montage,bern]
  bauen[m.n](k,m,bewegt)
  werkbild(k,m,bewegt)

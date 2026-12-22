@@ -49,6 +49,7 @@ import {tuerGriff,tueren} from './swiss-wege.js'
 import {dienstSchritt} from './swiss-dienst.js'
 import {auftaktSchritt,unbewaffnet} from './swiss-auftakt.js'
 import {optikFaktor} from './swiss-bord.js'
+import {amPult,schwenken,drohnenSchritt,drohneZurueck} from './swiss-adlerauge-drohnen.js'
 import * as fahrt from './swiss-fahrt.js'
 export function newGame(practice=false,op=null,plan=2,carry=[]){
  const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
@@ -175,7 +176,7 @@ const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
  if(s.p.motion||s.transit?.kind==='lift')return null
  const griff=s.sw&&handgriff(s)
- if(unbewaffnet(s)||s.sw?.seat||s.sw?.griff)return griff?{...griff,count:1,index:1}:null
+ if(unbewaffnet(s)||s.sw?.seat||s.sw?.griff||amPult(s))return griff?{...griff,count:1,index:1}:null
  if(s.practice){
   if(!gefecht(s)||!s.w.slots.some(g=>g?.id==='bow'))return null
   const eye=eyes(s.p)
@@ -571,6 +572,15 @@ export function step(s,i,dt,emit=()=>{}){
   else emit(e)
  }
  const zeit=s.t,bewegt=s.mode==='play'
+ if(amPult(s)){
+  if(!bewegt)drohneZurueck(s,emit)
+  else{
+   // Nur die Kamera schwenkt. Auch zwischen zwei Welttakten bleibt Martin am Pult.
+   schwenken(s,i)
+   i={alt:i.alt,use:i.use,pressed:i.pressed,fire:i.fire,aim:i.aim,cancel:i.cancel,
+    focusEnabled:i.focusEnabled,touchZiel:i.touchZiel,motion:i.motion}
+  }
+ }
  if(bewegt&&unbewaffnet(s)){
   // Bewegung, Sprung, Blick und Interaktion bleiben frei. Keine
   // zurückgestellten Feuerbefehle beim letzten Takt vor der Aufnahme.
@@ -580,6 +590,7 @@ export function step(s,i,dt,emit=()=>{}){
  tick(s,i,dt,defer)
  if(bewegt&&s.t>zeit)gangSchritt(s,s.t-zeit,defer)
  if(vorher&&s.mode==='play')verlauf(s,vorher,i,dt,defer)
+ if(amPult(s)&&(s.mode!=='play'||s.stage>=6||s.p.hurt>=s.sw.adlerauge.drohnen.aktiv.ab))drohneZurueck(s,defer)
  if(vorher?.seat&&!s.sw.seat&&s.sw.passed[vorher.seat]&&!write&&s.sw.landung!==vorher.seat){
   s.sw.landung=vorher.seat
   write={type:'swissSave',landung:vorher.seat}
@@ -656,6 +667,7 @@ function tick(s,i,dt,emit){
  for(const k of ['recover','bumpUntil'])if(s.p[k]>s.t)
   s.p[k]=Math.max(s.t+takt.world,s.p[k]+takt.world-takt.move)
  if(!i){
+  if(amPult(s)){fly(s,0,emit,takt.flight);return}
   if(!s.sw||!fahrt.fahren(s,karte(s.op),bewegung,0,takt.flight,emit,takt.move))locomotion(s,bewegung,takt.move,emit)
   zielSchritt(s,bewegung,takt.aim)
   fly(s,0,emit,takt.flight)
@@ -682,6 +694,15 @@ function tick(s,i,dt,emit){
  if(s.sw){
   const m=karte(s.op)
   tueren(s,dt,emit);verkehr(s,dt)
+  if(s.sw.n===13){
+   const fern=amPult(s)
+   // Auch nach F fliegt der bereits bestätigte Angriff einmal zu Ende.
+   drohnenSchritt(s,i,dt,emit)
+   if(fern){
+    fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit,true)
+    return
+   }
+  }
   if(!w.install&&!i.inputLocked&&i.use&&!s.pose&&fahrt.fahrtZiel(s,m)&&focus(s)?.key==='fahrt'){
    fahrt.einsteigen(s,m,emit);i.use=false
    i.fire=i.pressed=i.grenade=i.melee=i.jump=false
@@ -734,6 +755,10 @@ function tick(s,i,dt,emit){
   else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:1}
  }
  if(s.mode!=='play')return
+ if(amPult(s)){
+  fly(s,dt,emit,takt.flight);dienstSchritt(s,karte(s.op),dt,emit);ai(s,dt,emit,true)
+  return
+ }
  if(unbewaffnet(s)){
   dienstSchritt(s,karte(s.op),dt,emit)
   ai(s,dt,emit,true)

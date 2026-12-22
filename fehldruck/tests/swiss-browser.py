@@ -40,17 +40,25 @@ def test(browser,ids,mobile,dest,beobachten=False):
  p.on('pageerror',lambda e: (errors.append(str(e)),print(e.stack[:880],flush=True)))
  p.on('response',lambda r: errors.append(str(r.status)+' '+r.url) if r.status>=400 else None)
  p.add_init_script(INIT)
+ # Der alte Stand 12 entspricht dem freigeschalteten Finale und wird migriert.
  if ids!=[1]:
   p.add_init_script("localStorage.setItem('nassfutter.fehldruck.swissman.v1.kapitel','12')")
  if beobachten:p.add_init_script('window.neutral=true')
- p.goto(url)
+ p.goto(url,timeout=90000)
  p.wait_for_selector('#new:visible',timeout=50000)
  click=p.tap if mobile else p.click
+ folge=p.evaluate("async()=>[...(await import('./swiss-reihenfolge.js')).folge]")
+ assert folge==[1,2,3,4,5,6,7,13,8,9,10,11,12]
  werte=[]
  for n in ids:
+  rang=folge.index(n)+1
   click('#swissman')
   if ids==[1]:click('#alpenrot .swStart button')
-  else:click(f'.swListe button:nth-child({n})')
+  else:
+   assert p.locator('.swListe button:enabled').count()==len(folge)
+   kapitel=p.locator('.swListe button').nth(rang-1)
+   assert kapitel.text_content().startswith(f'{rang:02} ')
+   click(f'.swListe button:nth-child({rang})')
   if beobachten:
    p.wait_for_function(f'()=>swissTest().level==={n}')
    for zeit in [0,1,2,3,5,8,15,30,60]:

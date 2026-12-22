@@ -1,3 +1,4 @@
+import {lieferung} from './swiss-adlerauge-karte.js'
 import {sonderformat} from './swiss-inventar.js'
 import {stellplan} from './swiss-stellplan.js'
 import {rolltor,vorfeldBau} from './swiss-kloten-vorfeld.js'
@@ -130,6 +131,7 @@ function kontrolle(q,u){
 const limousine=u=>begrenzung('sleitung',206,.797,262.7+91*zeit(u),2,1.59,4.7)
 const cache=new WeakMap()
 export function bewegteBauten(s){
+ if(s.sw?.n===13)return lieferung(s.t)
  if(s.sw?.n===2||s.sw?.n===8){
   const u=s.sw.rollweg||0,frueher=cache.get(s.sw)
   if(frueher?.u===u&&frueher.ab===s.sw.fluchtweg)return frueher.boxen

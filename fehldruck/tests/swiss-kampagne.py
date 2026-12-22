@@ -11,13 +11,14 @@ from playwright.sync_api import sync_playwright
 from umbau import Site, GAME, INIT, PROBE
 
 TEST = """
-window.folge = async () => {
+window.folge = async limit => {
  const {spielen}=await import('./tests/swiss-weg.mjs')
  render(0)
- const cps=[],bilder=new Map()
+ const cps=[],bilder=new Map(),frist=performance.now()+limit*1000
  const merke=(key,q)=>{if(!bilder.has(key))bilder.set(key,structuredClone(q))}
  let tuer=null
  const nachTakt=(q,i,t)=>{
+  if(limit&&t%120===0&&performance.now()>frist)throw Error(q.op+' · Zeitlimit bei '+q.t+' s')
   if(!window.belege||q.mode!=='play')return
   const sw=q.sw
   if(t%60===0&&sw.active-sw.rows[q.stage-1].from>1.2)merke('Abschnitt-'+q.stage,q)
@@ -52,7 +53,7 @@ class Folge(Site):
    src=src.replace('resize();menu()',PROBE+TEST+'\nresize();menu()')
    # Keine zusätzlichen Animationsticks parallel zum Eingabespieler.
    src=src.replace('function animate(now){',"function animate(now){if(s.sw){requestAnimationFrame(animate);return}")
-  elif self.path in ['/fehldruck/tests/swiss-weg.mjs','/fehldruck/tests/swiss-fahrer.mjs']:
+  elif self.path in ['/fehldruck/tests/swiss-weg.mjs','/fehldruck/tests/swiss-fahrer.mjs','/fehldruck/tests/swiss-adlerauge-lauf.mjs']:
    src=(GAME/'tests'/Path(self.path).name).read_text('utf8')
    src=src.replace("import assert from 'node:assert/strict'", """
 const process={env:{},argv:[]}
@@ -66,7 +67,7 @@ assert.equal=(a,b)=>assert(a===b,a+' != '+b)
   self.send_header('Content-Length',str(len(data)))
   self.end_headers();self.wfile.write(data)
 
-def test(p,url,shots=None):
+def test(p,url,shots=None,limit=0):
  errors=[]
  p.on('pageerror',lambda e:errors.append(e.stack))
  p.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 else None)
@@ -75,31 +76,50 @@ def test(p,url,shots=None):
  if shots:
   shots.mkdir(parents=True,exist_ok=True)
   p.evaluate('window.belege=true')
+ p.wait_for_selector('#swissman:visible',timeout=90000)
  p.click('#swissman')
+ folge,titel=p.evaluate('''async()=>{
+  const {folge,kapitel}=await import('./swiss-reihenfolge.js')
+  const {atlas}=await import('./swiss-atlas.js')
+  return [folge,folge.map(n=>kapitel(atlas[n-1]))]
+ }''')
+ assert folge==[1,2,3,4,5,6,7,13,8,9,10,11,12]
+ assert p.locator('.swListe button').all_text_contents()==titel
  assert p.locator('.swListe button:enabled').count()==1
  before=p.evaluate("Object.keys(localStorage).filter(k=>!k.includes('.swissman.')).map(k=>[k,localStorage[k]])")
  p.click('#alpenrot .swStart button')
- for n in range(1,13):
-  if n>1:p.click('#alpenrot button.red')
-  result=p.evaluate('folge()')
+ for i,n in enumerate(folge):
+  if i:p.click('#alpenrot button.red')
+  print('Kapitel',titel[i],flush=True)
+  result=p.evaluate('(limit)=>folge(limit)',limit)
   assert result['id']==f'swiss{n:02}',result
   assert not errors,errors
   for key in result['bilder']:
    pose=p.evaluate('(k)=>anschauen(k)',key)
-   p.screenshot(path=shots/f'{n:02}-{key}.jpg',quality=87)
+   p.screenshot(path=shots/f'{i+1:02}-{key}.jpg',quality=87)
    print(n,key,pose,flush=True)
   p.evaluate('weiterlesen()')
   print(n,result,flush=True)
   p.wait_for_selector('#alpenrot:visible')
-  if n<12:
-   assert 'weiter' in p.inner_text('#alpenrot button.red').lower()
-   assert p.evaluate("JSON.parse(localStorage['nassfutter.fehldruck.swissman.v1.aktuell']).sw.n")==n+1
+  assert p.text_content('#alpenrot h2')==titel[i]
+  assert p.locator('#alpenrot details summary').text_content().startswith(titel[i]+' · ')
+  stand=p.evaluate("JSON.parse(localStorage['nassfutter.fehldruck.swissman.v1.freigabe.v2'])")
+  assert stand=={'version':2,'rang':min(i+2,len(folge)),'ende':i==len(folge)-1},stand
+  bericht=p.evaluate("n=>JSON.parse(localStorage['nassfutter.fehldruck.swissman.v1.bericht.'+n])",n)
+  assert len(bericht['rows'])==6 and abs(bericht['meters']-result['meter'])<=.051
+  if i+1<len(folge):
+   weiter=p.text_content('#alpenrot button.red')
+   assert 'weiter' in weiter.lower() and weiter.endswith(titel[i+1]),weiter
+   assert p.evaluate("JSON.parse(localStorage['nassfutter.fehldruck.swissman.v1.aktuell']).sw.n")==folge[i+1]
+  else:
+   assert not p.locator('#alpenrot button.red').count()
  assert p.evaluate("localStorage['nassfutter.fehldruck.swissman.v1.ende']")=='1'
  p.get_by_role('button',name='Kapitelwahl',exact=True).click()
- assert p.locator('.swListe button:enabled').count()==12
+ assert p.locator('.swListe button:enabled').count()==len(folge)
  assert 'Fortsetzen' not in p.locator('#alpenrot').text_content()
  p.get_by_role('button',name='Lokale Laufzeiten',exact=True).click()
- assert p.locator('#alpenrot details').count()==12
+ assert p.locator('#alpenrot details').count()==len(folge)
+ assert [t.split(' · ')[0] for t in p.locator('#alpenrot summary').all_text_contents()]==titel
  p.locator('#alpenrot summary').last.click()
  assert p.locator('#alpenrot details').last.locator('div:visible').count()==6
  assert p.evaluate("Object.keys(localStorage).filter(k=>!k.includes('.swissman.')).map(k=>[k,localStorage[k]])")==before
@@ -108,9 +128,10 @@ def test(p,url,shots=None):
 if __name__=='__main__':
  parser=ArgumentParser()
  parser.add_argument('--shots',type=Path,help='Eingabetakte nach abgeschlossenem Kapitel mit HUD ansehen')
+ parser.add_argument('--limit',type=int,default=0,help='Maximale Echtzeit je Kapitel in Sekunden')
  opt=parser.parse_args()
  with ThreadingHTTPServer(('127.0.0.1',0),partial(Folge,directory=GAME.parent)) as server,sync_playwright() as pw:
   Thread(target=server.serve_forever,daemon=True).start()
   b=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'])
-  try:test(b.new_page(viewport={'width':1366,'height':768}),f'http://127.0.0.1:{server.server_port}/fehldruck/',opt.shots)
+  try:test(b.new_page(viewport={'width':1366,'height':768}),f'http://127.0.0.1:{server.server_port}/fehldruck/',opt.shots,opt.limit)
   finally:b.close();server.shutdown()

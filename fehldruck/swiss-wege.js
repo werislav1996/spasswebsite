@@ -31,7 +31,7 @@ const fernriegel=(s,q)=>s.sw.seat==='ac'&&(q.to==='Fernstation'||q.from==='Ferns
  !s.damage?.['sturm-'+q.id]?.level
 export function gesperrt(s,id){
  const q=karte(s.op).doors[id],d=s.sw.doors[id]
- if(!q||!d||ausgang(s,q)||fernriegel(s,q)||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires])return true
+ if(!q||!d||q.sonnrain&&!s.sw.adlerauge?.zug.gesichert||ausgang(s,q)||fernriegel(s,q)||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires])return true
  if(s.damage?.['sturm-'+id]?.level)return d.open<.997
  return !stand(s,q.x,q.y-q.h/2,q.z,.3,1.76,b=>b.door===id)
 }
@@ -130,7 +130,7 @@ export function weg(s,from,to,fuss=!!from?.sw,ersatz=null){
 }
 export function oeffnen(s,id,emit=()=>{},art='dienst'){
  const d=s.sw.doors[id],q=karte(s.op).doors[id]
- if(!q||!d||ausgang(s,q)||fernriegel(s,q)||d.ziel===1||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires]||s.damage?.['sturm-'+id]?.level)return false
+ if(!q||!d||q.sonnrain&&!s.sw.adlerauge?.zug.gesichert||ausgang(s,q)||fernriegel(s,q)||d.ziel===1||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires]||s.damage?.['sturm-'+id]?.level)return false
  d.ziel=1;d.art=art
  if(art!=='leise')sound(emit,art==='sturm'?'crash':'unlatch',q)
  const erstmalig=!d.used
@@ -148,7 +148,7 @@ export function türziel(s){
  const m=karte(s.op)
  let best,min=2.42
  for(const q of m.doors){
-  if(fernriegel(s,q)||s.damage?.['sturm-'+q.id]?.level||s.sw.doors[q.id].locked||s.sw.doors[q.id].blocked)continue
+  if(q.sonnrain||fernriegel(s,q)||s.damage?.['sturm-'+q.id]?.level||s.sw.doors[q.id].locked||s.sw.doors[q.id].blocked)continue
   const d=dist(s.p,q),dy=q.y-s.p.y
   if(d>=min||dy<.4||dy>2.3||d>1&&Math.abs(angle(face(s.p,q)-s.p.yaw))>1.12||!clear(s,eyes(s.p),q,.24))continue
   const aktiv=s.sw.doors[q.id].ziel

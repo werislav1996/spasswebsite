@@ -1,4 +1,7 @@
 import {untergrund} from './swiss-karte.js'
+import {rangVon} from './swiss-reihenfolge.js'
+import {amPult} from './swiss-adlerauge-drohnen.js'
+import {adlerAnzeige} from './swiss-adlerauge-anzeige.js'
 import {unbewaffnet} from './swiss-auftakt.js'
 import {fundorte,vorhanden,fundziel} from './swiss-versorgung.js'
 import {tastenbild} from './tastenbild.js'
@@ -152,7 +155,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  }
  const reserve=$('reserve'),timeKey=$('timeKey'),dots=$('screenDots')
  function gauge(s,opt,mobile){
-  const show=opt.bulletTime!==false&&focusAllowed(s)&&s.mode==='play'
+  const show=opt.bulletTime!==false&&focusAllowed(s)&&s.mode==='play'&&!amPult(s)
   const left=focusLeft(s),running=show&&left>0
   reserve.hidden=!show||!!s.sw?.seat;timeKey.hidden=!show||!mobile||timeKey.dataset.aus==='1'||!!s.sw?.seat
   dots.hidden=!running||opt.motion
@@ -208,12 +211,15 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(label)text(label,q.x,q.y-17,16,mint)
   }
   $('death').hidden=s.mode!=='dead'
+  if(s.mode==='dead')$('death').querySelector('span').textContent=s.sw?.n===13?
+   (s.sw.adlerauge.zug.verloren?'Werksbahn festgesetzt':'Martin getroffen')+' · Zurück zu '+s.sw.rows[s.checkpoint-1].name:
+   'Der letzte Kontrollpunkt wird geladen.'
   $('puzzle').hidden=true
   if(['lock','table'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
   const wohnung=s.op==='swiss01'&&s.stage===1&&untergrund(map,s.p.x,s.p.z,s.p.y,true)?.name
-  label($('goal').firstElementChild,wohnung|| (s.sw&&mobile&&kompakt===map.sections[s.stage-1]?'SWISSMAN / '+String(s.sw.n).padStart(2,'0'):map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)))
+  label($('goal').firstElementChild,wohnung|| (s.sw&&mobile&&kompakt===map.sections[s.stage-1]?'SWISSMAN / '+String(rangVon(s.sw.n)).padStart(2,'0'):map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)))
   const papier=s.practice&&!s.drill
   $('game').classList.toggle('papierProbe',!!s.papier)
   $('game').classList.toggle('zeitpruefung',!!s.drill)
@@ -225,6 +231,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('ohneWaffen',unbewaffnet(s))
   const fern=s.sw?.seat==='ac'&&s.mode!=='dead'
   $('game').classList.toggle('fernstation',fern)
+  $('game').classList.toggle('predator',amPult(s))
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
   const info=karte(s.w,s.w.slot)
@@ -278,6 +285,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play'||fern)return
+  if(amPult(s)){adlerAnzeige(c,s,w,h,project,mobile,pad,opt);return}
   if(currentFocus?.key==='call'||f.call)paperDown=true
   if(!s.op&&!s.practice&&!paperDown&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
@@ -357,7 +365,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
      c.restore()
     }
    }
-   if(!e.wind&&e.state!=='report')continue
+   if(s.sw?.adlerauge?.warnung?.id===e.id||!e.wind&&e.state!=='report')continue
    const b=eyes(e),q=project({...b,y:e.y+2.23})
    if(q.visible&&clear(s,a,b)){
     text(e.state==='report'?'FUNK !':e.kind==='boss'?e.shield?'ZIELLINIE':'AUSWEICHEN':'!',q.x,q.y,23,'#ff534b',-.05)
@@ -420,6 +428,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
+  if(s.sw?.n===13)adlerAnzeige(c,s,w,h,project,mobile,pad,opt)
   if(s.w.inspect){
    const u=(s.t-s.w.inspect.start)/s.w.inspect.duration
    if(u>.18&&u<.83){

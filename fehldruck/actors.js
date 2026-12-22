@@ -983,6 +983,13 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
    if(art==='bund')werk.rotateZ(.21*Math.sin(t*3.9+e.slot))
   }
  }
+ if(e.schaltet&&!dead&&s?.sw?.n===13){
+  const takt=Math.sin(t*6.4+e.id)
+  weapon.visible=false
+  body.rotation.x+=.27+.036*takt;head.rotation.x+=.21
+  reach(r,limbs[0],-.22,.14+takt*.084,.51,1,false)
+  reach(r,limbs[1],.21,.24-takt*.051,.48,1,false)
+ }
  if(r.cord){
   tearCord(r,e,breakAge)
   closeDispatch(r,e,t)

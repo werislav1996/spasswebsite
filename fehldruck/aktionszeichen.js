@@ -1,5 +1,6 @@
 // Dieselben Silhouetten stehen auf den Tasten, im Rad und neben den Desktop-Kürzeln.
 const bild={
+ drone:'M2 9l8 2 1-7 1-2 1 2 1 7 8-2v3l-8 3-1 4 3 2v1l-4-1-4 1v-1l3-2-1-4-8-3Z',
  aim:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2',
  fire:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 3v6m0 6v6M3 12h6m6 0h6M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
  reload:'M20 8a9 9 0 1 1-4-4m4-2v6h-6M9 17V9l3-3 3 3v8ZM9 14h6',

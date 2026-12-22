@@ -1,3 +1,5 @@
+import {beginn,bahnhof,richtung,notziel,nachschub} from './swiss-adlerauge.js'
+import {pultAktion,uebernehmen} from './swiss-adlerauge-drohnen.js'
 import {karte,untergrund,abschnitt as fortschritt} from './swiss-karte.js'
 import {len,dist,eyes,clear,sound,angle,face,wall} from './space.js'
 import {weg,naechster,türziel} from './swiss-wege.js'
@@ -27,6 +29,7 @@ export function vorbereiten(s,id,carry=[]){
  s.sw.rows[0].from=0
  startDienst(s,m,carry)
  fahrt.startFahrt(s,m)
+ if(m.n===13)beginn(s)
  return s
 }
 function schaltpunkt(m){
@@ -36,6 +39,7 @@ function schaltpunkt(m){
 export function handgriff(s){
  if(unbewaffnet(s))return kofferGriff(s)||türziel(s)
  const sw=s.sw,m=karte(s.op)
+ if(m.n===13)return pultAktion(s)||notziel(s)||türziel(s)
  const ziel=Object.keys(m.routes).length&&fahrt.fahrtZiel(s,m)
  if(ziel)return {...ziel,key:'fahrt',text:ziel.text||ziel.label}
  if(sw.seat)return null
@@ -45,6 +49,8 @@ export function handgriff(s){
  return türziel(s)
 }
 export function bediene(s,k,emit){
+ if(k==='notfach'&&s.sw.n===13)return nachschub(s,emit)
+ if(k==='drohne'&&s.sw.n===13)return uebernehmen(s,emit)
  if(k==='waffenkoffer')return ausruesten(s,emit)
  const m=karte(s.op)
  if(k==='fahrt'){fahrt.einsteigen(s,m,emit);return true}
@@ -109,7 +115,9 @@ export function aufgabe(s){
   const ziel=q.wegpunkt
   return [zieltext,ziel?[ziel.x,ziel.y+1.05,ziel.z]:[koffer.x,koffer.y,koffer.z],zieltext]
  }
- const m=karte(s.op),sw=s.sw,p=s.p,ziel=pflicht(m,sw)
+ const m=karte(s.op),sw=s.sw,p=s.p
+ const [ziel,auftrag]=m.n===13?richtung(s,m):[pflicht(m,sw)]
+ if(auftrag&&ziel.z<-40)return [auftrag,[ziel.x,ziel.y+1.25,ziel.z],auftrag]
  if(sw.seat==='ac')return [flugauftrag(s).auftrag,null]
  if(sw.seat)return [({car1:'Zur Raststätte',car2:'Zum Waldweg',heli:'Bordgeschütz · Transport verfolgen',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
  let q=guides.get(s)
@@ -134,6 +142,7 @@ export function aufgabe(s){
   const bild=filmziel(s,m,k,false)
   if(bild)return ['Aufnahme ansehen · '+k,[bild.x,bild.y,bild.z],'Aufnahme ansehen']
  }
+ if(auftrag)return [auftrag,[q.next.x,q.next.y+1.14,q.next.z],sw.phase<3||sw.phase===6?q.name:auftrag]
  const text=sw.connected&&sw.signal<1&&[5,12].includes(m.n)?
   (sw.unterbruch?'Kontakt am Sender lösen':'Sendung '+Math.min(3,Math.floor(sw.signal*3)+1)+'/3 · '+Math.floor(sw.signal*100)+' %'):
   (ziel===m.exit?m.exit.name:hinweise[m.n])
@@ -147,7 +156,7 @@ function abschnitt(s,phase,emit,grund){
  sw.rows[sw.phase-1].end=grund
  s.stage=sw.phase=phase
  sw.rows[phase-1].from=sw.active
- if(phase<6){
+ if(phase<6&&sw.n!==13){
   absichern(s,phase,emit)
   s.checkpoint=phase
   emit({type:'swissSave'})
@@ -205,6 +214,7 @@ export function verlauf(s,vor,i,dt,emit){
   if(r.ankunft!=null&&!row.arrived.includes(r.id))row.arrived.push(r.id)
  }
  if(unbewaffnet(s))return
+ if(m.n===13)return bahnhof(s,m,emit,abschnitt)
  if(m.n===1&&sw.tram>.86&&Math.hypot(p.x-20.5,p.z-167)<36)sw.ansageAb??=s.t
  const zone=untergrund(m,p.x,p.z,p.y,true)
  if(!sw.seat&&zone&&Math.abs(zone.y-p.y)<1.25){

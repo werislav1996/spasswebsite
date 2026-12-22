@@ -157,6 +157,7 @@ function liegehalle(boxen,v){
 }
 // Statische Profile teilen sich die Daten mit dem Weltmodell und dem Kollisionsindex.
 export const tunnelprofil=roehren
+import {talSchranken} from './swiss-adlerauge-fahrzeuge.js'
 const standort=new WeakMap()
 function mitProfil(s,gruppe){
  if(!gruppe.alle){
@@ -168,16 +169,21 @@ function mitProfil(s,gruppe){
 export function fuhrparkSperre(s,statisch=true){
  const sw=s.sw
  if(!sw)return []
- const cached=standort.get(s)
- if(cached&&cached.t===s.t&&cached.key===sw.seat&&cached.move===s.moveTime&&cached.k===sw.konvoi?.length)return statisch?mitProfil(s,cached):cached.boxes
+ const cached=standort.get(s),bahn=sw.adlerauge?.zug?.zeit
+ if(cached&&cached.t===s.t&&cached.key===sw.seat&&cached.move===s.moveTime&&
+   cached.k===sw.konvoi?.length&&cached.bahn===bahn)return statisch?mitProfil(s,cached):cached.boxes
  const boxes=[]
  for(const flotte of [sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
   if(v.kind==='kabine'&&v.halte)schacht(boxes,v)
   if(v.id==='swiss06/R1')liegehalle(boxes,v)
   if(v.id===sw.seat||v.kind==='ac'||v.escaped||v.gone||v.departed||v.weg||v.offmap)continue
-  boxes.push(hülle(v))
+  if(sw.n===13){
+   const m=fahrzeugMasse(v.kind)
+   boxes.push(hülle(v,{...m,h:v.kind==='heli'?2.72:m.h-.25,kind:'fahrzeug'}))
+  }else boxes.push(hülle(v))
  }
- const gruppe={t:s.t,key:sw.seat,move:s.moveTime,k:sw.konvoi?.length,boxes}
+ if(sw.n===13)boxes.push(...talSchranken(s))
+ const gruppe={t:s.t,key:sw.seat,move:s.moveTime,k:sw.konvoi?.length,bahn,boxes}
  standort.set(s,gruppe)
  return statisch?mitProfil(s,gruppe):boxes
 }

@@ -150,6 +150,14 @@ export function hoeren(s,wo,radius,leise,art,schuetze,aktiv){
   const rest=reichweite-(klopfen?d*2.5:kosten)
   if(rest<0)continue
   hoerer++
+  // Von der Gegenseite ist ein Gewehr einer Fenstergruppe zuzuordnen.
+  // Das genaue Ziel am Hang muss die Fernwache selbst wieder sehen.
+  if(s.sw.n===13&&e.id>=10&&schuetze===-1){
+   if(art==='shot'&&wo.y>35&&Math.abs(wo.x)<18&&Math.abs(wo.z)<8){
+    e.akustik={x:wo.x< -7?-14:wo.x>7?14:0,y:37,z:0,art,t,schuetze,staerke:Math.min(220,rest),bis:t+3.8}
+   }
+   continue
+  }
   const alt=e.akustik,gleich=alt&&alt.art===art&&alt.schuetze===schuetze&&len(alt,wo)<1.65
   if(stark||!leise)e.heardUntil=Math.max(e.heardUntil||0,t+(stark?3.8:2.5))
   // Die Wache bleibt aufmerksam, aber kein neuer Weg für jede Kugel einer Salve.

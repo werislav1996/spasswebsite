@@ -12,6 +12,7 @@ setup="""async () => {
  const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
  const camera=new THREE.PerspectiveCamera(67,16/9,.048,196)
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement)
+ const {newGame}=await import('./mission.js')
  let map,world
  window.bild=(n,ort,angle=0,sendung=0)=>{
   const [standort,ziel]=ort.split('>')
@@ -34,9 +35,22 @@ setup="""async () => {
   if(n===10&&ort==='Fernstation'&&ziel==='Südhof')p={...p,z:p.z+2.44}
   if(n===9&&ort==='Hotelbar'&&ziel==='Terrasse')p={...p,x:p.x-5.6}
   if(!p)throw Error('Kein Ort '+ort)
+  if(n===13){
+   if(ort==='Westfenster'||ort==='Oststeg')p={...p,z:-1.45}
+   if(ort==='Beobachtung')p={...p,z:-2.2}
+   if(ort==='Werkzeugausgabe')p={...p,x:-66.3,z:94.4}
+   if(ort==='Pumpenraum')p={...p,x:-17,z:61}
+   if(ort==='Eingang Fahrzeughalle')p={...p,x:85.9}
+   if(ort==='Pult')p={...p,z:3.19}
+  }
   const sw={phase:p.phase,doors:map.doors.map(()=>({open:.275})),signal:sendung>0?1:0,n:map.n}
   if(sendung){sw.sendestart=4.32;sw.abzug=4.32}
-  world.update({op:map.id,t:4.32,p,sw},1/60,{})
+  if(n===13){
+   const stand=newGame(false,map.id)
+   stand.t=ort?9.4:1.24
+   Object.assign(stand.p,p)
+   world.update(stand,1/60,{low:innerWidth<800,mobile:innerWidth<800})
+  }else world.update({op:map.id,t:4.32,p,sw},1/60,{})
   if(sendung)world.update({op:map.id,t:4.32+sendung,p,sw},1/60,{})
   camera.position.set(p.x,p.y+1.56,p.z)
   let pitch=-.092
@@ -65,12 +79,17 @@ ton="""async () => {
  const {aufnahme}=await import('./audio/swiss-aufnahme.js'),{platzfunk}=await import('./audio/platzfunk.js')
  const a=createAudio()
  if(!await a.unlock())throw Error('Web Audio liess sich nicht aktivieren')
- const vor=a.stats().files,soll=vor+Object.keys(aufnahme).length
+ // Der Zürcher Auftakt lädt neben der Sammelaufnahme eine eigene Antwort.
+ const vor=a.stats().files,soll=vor+Object.keys(aufnahme).length+1
  a.update(newGame(false,'swiss01'),1/60)
- for(let j=0;j<100&&a.stats().files<soll;j++)await new Promise(resolve=>setTimeout(resolve,30))
- if(a.stats().files!==soll)throw Error('Fehlende SWISSMAN-Clips')
+ // Das Dekodieren läuft asynchron. Bei parallelen Browserproben kann
+ // ein vollständiger Satz erst nach mehreren Sekunden bereitstehen.
+ const frist=performance.now()+20000
+ while(!a.stats().failed&&a.stats().files<soll&&performance.now()<frist)
+  await new Promise(resolve=>setTimeout(resolve,30))
+ if(a.stats().files!==soll)throw Error('Fehlende SWISSMAN-Clips · '+a.stats().files+' von '+soll)
  const orte=[]
- for(let i=1;i<=12;i++){
+ for(let i=1;i<=13;i++){
   a.reset()
   const s=newGame(false,'swiss'+String(i).padStart(2,'0'))
   a.update(s,1/60)
@@ -127,6 +146,9 @@ achsen[9].append('Hotelbar>Terrasse')
 achsen[10].append('Fernstation>Südhof')
 neu[2].append('Galerie Nord>Schalter')
 neu[8].append('Schichtausgabe>Kantine')
+blicke[13]=['Werkzeugausgabe/-0.69','Unteres Aussenpodest/1.15','Oberes Aussenpodest>Westgalerie','Pumpenraum/-0.44','Gittersteg/-1.57','Pult','Eingang Fahrzeughalle/1.57']
+vergleich[13]=['Pförtnerloge/0.32','Wartungsraum/1.39','Garderobe/3.14','Waschraum','Kabelkammer','Werkstattfenster/1.57']
+achsen[13]=['Westfenster>Abfahrtssignal','Beobachtung>Brückensignal','Oststeg>Torantrieb','Quergang Mitte>Pult','Quergang Ost>Personalportal']
 if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('nummer',nargs='*',type=int)
@@ -142,7 +164,7 @@ if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as web,sync_playwright() as pw:
         Thread(target=web.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11','--mute-audio','--autoplay-policy=no-user-gesture-required'])
-        page=browser.new_page(viewport={'width':740,'height':360} if o.touch else {'width':960,'height':540},has_touch=o.touch,is_mobile=o.touch)
+        page=browser.new_page(viewport={'width':740,'height':360} if o.touch else {'width':1440,'height':900} if o.nummer==[13] else {'width':960,'height':540},has_touch=o.touch,is_mobile=o.touch)
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
@@ -153,7 +175,7 @@ if __name__=='__main__':
             page.add_script_tag(url='/assets/audio/clips.js')
             print(page.evaluate(ton),flush=True)
             assert not errors,errors
-        for n in o.nummer or range(1,13):
+        for n in o.nummer or range(1,14):
             ziele=achsen.get(n,[])+([] if o.referenz else [k for k in neu.get(n,[]) if '>' in k])
             extra=[] if o.referenz else [k for k in neu.get(n,[]) if '>' not in k]
             for ort in ziele if o.achsen else ['',*o.ort,*(blicke[n]+vergleich[n]+extra+ziele if o.blicke else [])]:

@@ -299,3 +299,31 @@ Maske|parkett glas spiegel N|Maske 2|hocker 27 37 N,hocker 62 37 N,rollkorb 74 7
 saele[6].Stegaufgang.wandfeld=[2900.37,2902.72]
 saele[6].Stegaufgang.montagehoehe=4.24
 saele[9].Suite.wandfeld=[496.31,499.52]
+
+stockwerk(13,`
+Pförtnerloge|matte schirm bund W|Lieferungen bis 08.00
+Werkzeugausgabe|lager arbeit sicherung S|Ausgabe · Rückgabe
+Werkzeuglager|lager not bund N|Schlüssel 17
+Verteiler West|rost arbeit sicherung S|Verteiler West
+Wartungsraum|lager arbeit sicherung S|Wartungsplan
+Westschleuse|matte not bund N|Anmeldung 3
+Garderobe|matte glas bund S|Schicht B
+Waschraum|platten glas spiegel N|Waschraum
+Kabelzugang|rost not sicherung W|Kabelanlage
+Pumpenraum|rost arbeit sicherung N|Kühlkreislauf
+Kabelkammer|rost arbeit sicherung E|Hauptleitung
+Wendepodest|matte not bund E|Treppe 3
+Ostschleuse|matte not bund E|Betrieb Ost
+Kabelverteiler|rost arbeit sicherung S|Kabelplan
+Westfenster|tritt arbeit bund E|Abfahrten
+Kartenraum West|filz glas foto S|Passstrasse
+Leitstand|tritt studio sicherung E|Funk 02
+Gerätebucht Ost|rost arbeit bund N|Ersatzteile
+Wartungsschleuse|matte not sicherung N|Evakuierung
+Treppenabsatz|tritt arbeit sicherung W|Sammelplatz
+Werkstattfenster|rost glas bund N|Prüfbericht
+Prüfgalerie|rost arbeit sicherung W|Zugang P
+Hallenpodest|tritt not bund E|Fahrzeughalle
+Hallenabgang|matte arbeit bund S|Motorendienst
+Eingang Fahrzeughalle|tritt glas sicherung N|Prüfstand
+`)

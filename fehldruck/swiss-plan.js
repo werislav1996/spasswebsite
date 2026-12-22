@@ -1,3 +1,5 @@
+import {sonnrain} from './swiss-adlerauge-karte.js'
+import {talPlan} from './swiss-adlerauge-talplan.js'
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {uferplan} from './swiss-luzern.js'
 import {villa} from './swiss-villa.js'
@@ -595,6 +597,10 @@ export function entwurf(m,b){
     'Aareufer|Ufertreppe|Setzerei|Zeitungsbüro|Passage|Marktgasse|Passage|Innenhof|Hofeingang|Bildtechnik|Projektorgang|Schaltraum|Seitenausgang|Dachterrasse|Blick auf die Druckerei')
   break
  }
+ case 13:
+  sonnrain(m,b)
+  talPlan(m,b)
+  break
  default:throw Error('Unbekannter Einsatz '+m.id)
  }
 }

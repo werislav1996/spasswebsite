@@ -10,7 +10,7 @@ import {gefechtsraum} from './swiss-gefechtsraum.js'
 import {strassenraum} from './swiss-strassenraum.js'
 import {einrichten} from './swiss-requisiten.js'
 import {fundmoebel} from './swiss-zuerich-fundorte.js'
-export const swissID=id=>typeof id==='string'&&/^swiss(0[1-9]|1[012])$/.test(id)
+export const swissID=id=>typeof id==='string'&&atlas.some(m=>m.id===id)
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const round=x=>Math.round(x*100)/100
 export function indexiere(list,getBounds,size=12){
@@ -260,6 +260,7 @@ function bauen(info){
   m.start.yaw=Math.atan2(first.x-m.start.x,m.start.z-first.z)
  }
  entwurf(m,{P:platz,K:kern,W:way,L:kette,A:alias,R:route,Z:ziele,N,solid})
+ if(m.n===13)m.guns=['sg550','m82']
  nebenwege(m,{P:platz,L:kette})
  anschluesse(m)
  schliessen()

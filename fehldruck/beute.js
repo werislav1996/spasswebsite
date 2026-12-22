@@ -142,7 +142,7 @@ export function take(s,key,index,pos,emit){
  s.reachAt=s.t
  sound(emit,old?'lootSwap':'lootGun',pos,g.id)
  const spec=weaponSpec(w,current(w))
- emit({type:'hint',text:spec.name+' · B  '+spec.hint})
+ emit({type:'hint',text:s.sw?.n===13&&old?.id==='m82'?'M82 abgelegt · hier mit X wählen und mit F zurücktauschen':spec.name+' · B  '+spec.hint})
 }
 // Die leere Waffe bleibt als Gegenstand am Ort. Eigene abgelegte Waffen werden
 // nie automatisch geleert. Der kurze Sichtstrahl endet vor dem Gegenstand.

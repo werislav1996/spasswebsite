@@ -10,6 +10,7 @@ import {newGame,step} from '../mission.js'
 import {lauf,lesen} from '../swiss-lauf.js'
 import {karte,untergrund} from '../swiss-karte.js'
 import {atlas} from '../swiss-atlas.js'
+import {nachfolger,rangVon} from '../swiss-reihenfolge.js'
 import {angle,face,dist,len,stand} from '../space.js'
 import {spielen} from './swiss-weg.mjs'
 
@@ -79,8 +80,13 @@ function ankunft(l,db,s,leitweg,beobachte=()=>{},modus=0){
   assert.equal(db.writes.filter(k=>k===key+'bericht.7').length,1)
   assert.equal(l.bericht(7).rows.length,6)
   assert.equal(l.frei(),8)
-  const folge=atlas.find(a=>a.n===m.n+1)
-  assert.equal(folge.name,'Réduit')
+  const folge=atlas.find(a=>a.n===nachfolger(m.n))
+  assert.equal(folge.id,'swiss13')
+  assert.equal(folge.name,'Adlerauge')
+  assert.equal(rangVon(folge.n),8)
+  assert.equal(nachfolger(folge.n),8)
+  assert.equal(db.neu().start(8),null)
+  assert.equal(db.neu().start(12),null)
   for(const weiter of [l.naechste(ziel),db.neu().weiter()]){
    assert.equal(weiter.op,folge.id)
    assert.equal(weiter.stage,1)
@@ -167,12 +173,12 @@ const rest=ankunft(neu,db,versuch,ab('Alte Strasse'),q=>{
 assert.deepEqual([...punkte,...rest],[2,3,4,5])
 assert.equal(lesen(nachBruecke)?.stage,4)
 assert.equal(lesen(vorTor)?.stage,6)
-console.log('Neuer Durchgang nach Tod bis Festungstor, vier reguläre Kontrollpunkte, ein Bericht, Weiter und Fortsetzen in Réduit.')
+console.log('Neuer Durchgang nach Tod bis Festungstor, vier reguläre Kontrollpunkte, ein Bericht, Weiter und Fortsetzen in Adlerauge.')
 fortsetzen(vorTor,'Festungstor')
 fortsetzen(nachBruecke,'Kanzel')
 console.log('Beide neuen Zwischenstände bis zum Bericht fortgesetzt.')
 const wiederholung=neu.start(m.n,true,'normal')
 assert(wiederholung.sw.probe&&wiederholung.stage===1)
 assert.deepEqual(ankunft(neu,db,wiederholung,weg,undefined,2),[2,3,4,5])
-assert.equal(db.neu().weiter().op,atlas.find(a=>a.n===m.n+1).id)
+assert.equal(db.neu().weiter().op,'swiss13')
 console.log('Kapitelwiederholung bis zum Festungstor ohne Änderungen an Bericht, Freischaltung oder Kampagnenstand.')

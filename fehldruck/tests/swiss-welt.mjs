@@ -32,7 +32,7 @@ const vorhanden=k=>assert.ok(Object.hasOwn(werk,k)||Object.hasOwn(aufnahme,k),'K
 const ueberschneidung=(p,b,abstand)=>Math.abs(p.x-b.x)<(p.w+b.w)/2+abstand&&
  Math.abs(p.z-b.z)<(p.d+b.d)/2+abstand&&Math.abs(p.y-b.y)<(p.h+b.h)/2-.015
 let zahl=0
-for(let n=1;n<=12;n++){
+for(let n=1;n<=13;n++){
  const id='swiss'+String(n).padStart(2,'0'),m=karte(id),s=newGame(false,id)
  const props=m.props
  zahl+=props.length
@@ -103,7 +103,7 @@ for(let n=1;n<=12;n++){
  }
  assert.equal(new Set(gespielt).size,gespielt.length,'Doppelte Ansage '+id)
 }
-assert.equal(tempi.size,12)
+assert.equal(tempi.size,13)
 // Die dynamischen Flugsprüche werden vom Missionsablauf ausgelöst.
 // Für jeden Untertitel muss ein eigener, hörbarer Dialogclip vorliegen.
 for(const t of Object.values(platzfunk)){
@@ -152,4 +152,4 @@ for(const i of [1,7]){
  }
  assert(Math.abs(bewegteBauten(s)[0].x-start.x-(i===1?8.2:6))<.001)
 }
-console.log('SWISSMAN · 12 Welten · '+zahl+' feste Requisiten · '+gebraucht.size+' Takes · Tram und Schranke geprüft.')
+console.log('SWISSMAN · 13 Welten · '+zahl+' feste Requisiten · '+gebraucht.size+' Takes · Tram und Schranke geprüft.')

@@ -56,6 +56,35 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   history.set(name+key,i);at(key,q,pegel,laenge*.66,rate)
  }
  fahrklang(s,loop)
+ if(n===13&&sw.adlerauge?.zug){
+  const q=sw.adlerauge.zug,mitte={x:q.x-11,y:9.4,z:-76}
+  const wechsel=(key,wert,name,stelle,pegel,range,rate=1)=>{
+   const alt=history.get(key)
+   if(alt!==undefined&&alt!==wert)at(name,stelle,pegel,range,rate)
+   history.set(key,wert)
+  }
+  // Die Schallquelle fährt zwischen beiden Wagen mit. Beim Wiedereinstieg
+  // beginnt nur der Raumton, kein zweiter Pfiff und kein wiederholter Alarm.
+  wechsel('Werkspfiff',q.pfiff,'shipHorn',mitte,.72,122,1.53)
+  wechsel('Werkstür',q.tuer===0,'latch',mitte,.7,111,.81)
+  wechsel('Werksbremse',q.v>.08,'airValve',mitte,.62,105,.91)
+  wechsel('Werksportal',q.tor>0,'gateOpen',ort('Torantrieb'),.55,121,.78)
+  if(q.alarm)schlag(q.alarm.ort,'reversePulse',2.18,146,.56,1.27)
+  bed('railRun',mitte,q.gesichert?0:.32*q.v,116,.57+.93*q.v,.072,'swiss/Werksbahn')
+  quelle('Werksbach','quayWater',drinnen?.067:.33,68,1.33)
+  quelle('Pumpenraum','waterJet',.43,12,.71)
+  quelle('Pumpenraum','rotor',.14,10,.66)
+  quelle('Kabelkammer','vaultVent',.28,13,1.23)
+  quelle('Leitstand','vaultVent',.16,8,1.46)
+  quelle('Eingang Fahrzeughalle','diesel',.48,20,.85)
+  if(t<12)bed('diesel',{x:-46,y:11,z:106-t*4.55},.43,21,.93,.15,'swiss/Anlieferung')
+  else bed('diesel',null,0,21,.93,.15,'swiss/Anlieferung')
+  wechsel('SonnrainTor',t>5.65,'gateClose',{x:-46,y:11,z:96},.71,31,.97)
+  for(const v of sw.konvoi)if(v.kind==='heli'&&v.rotor>0){
+   const id='swiss/Anflug/'+v.id
+   bed('rotor',v,!v.escaped?.27*v.rotor:0,94,1.19,.12,id)
+  }
+ }
  const flug=sw.seat==='heli'?sw.ride.flotte.find(v=>v.id==='heli'):null
  const wind=[6,7,9,10,11].includes(n)?.219:.085
  // An der offenen Seitentür setzt der Fahrtwind erst beim Abheben ein.

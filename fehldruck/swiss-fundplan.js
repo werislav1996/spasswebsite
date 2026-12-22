@@ -72,7 +72,9 @@ const arten={
  ammo:['klein','klein','mittel','mittel','klein']
 }
 const planCache=new WeakMap()
+import {adlerFunde} from './swiss-adlerauge-funde.js'
 function depotsUndExtras(m){
+ if(m.n===13)return adlerFunde(m)
  const [depots,...extras]=orte[m.n-1],belegt=new Map(),alle=[]
  function setze(raum,typ,art,rang=0){
   const {x,y,z,phase}=m.nodes[raum],index=belegt.get(raum)||0
