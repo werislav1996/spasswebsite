@@ -287,7 +287,7 @@ posten[12]=[
  [post('Marktgasse','Marktstände prüfen','watch radio','Lauben',null,'liste'),
   post('Café','Pausentisch belegen','watch pump','Hoftreppe',null,'tasse'),
   post('Marktgasse','Hofrunde drehen','escort patrol watch','Innenhof','Innenhof')],
- [post('Dachatelier','Aus dem Fenster beobachten','hunter','Innenhof'),
+ [post('Atelierfenster','Aus dem Fenster beobachten','hunter','Innenhof'),
   post('Laubengang','Steg überwachen','radio patrol','Glasbrücke'),
   post('Innenhof','Studioglas sichern','watch escort','Sendehalle')],
  [{...post(0,'Machtübergabe am Pult inszenieren','foreman','Hofeingang'),rang:'Kommandant'},

@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="810" viewBox="0 0 1040 810">
+<rect width="1040" height="810" fill="#fcf8ee"/><g font-family="system-ui" fill="#183935"><text x="29" y="38" font-size="22" font-weight="700">Bern · Höhenschnitt der Laufwege</text>
+<text x="29" y="63" font-size="14">Entfernung ab dem jeweiligen Antritt in Metern · Höhe über der Aare · Lift 0–12 m senkrecht · Rang 15 m</text>
+<text x="29" y="124" font-size="16" font-weight="600">Matte</text>
+<path d="M169 145 l106.5 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="169" y="138" font-size="12">0</text>
+<path d="M275.5 130.6 l42.6 0" stroke="#976039" stroke-width="4"/>
+<path d="M318.1 130.6 l101.175 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="318.1" y="123.6" font-size="12">3</text>
+<path d="M419.275 116.2 l26.625 0" stroke="#976039" stroke-width="4"/>
+<path d="M445.90000000000003 116.2 l53.25 0" stroke="#976039" stroke-width="4"/>
+<path d="M499.15000000000003 116.2 l26.625 0" stroke="#976039" stroke-width="4"/>
+<path d="M525.7750000000001 116.2 l90.525 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="525.7750000000001" y="109.2" font-size="12">6</text>
+<path d="M616.3 101.80000000000001 l26.625 0" stroke="#976039" stroke-width="4"/>
+<path d="M642.925 101.80000000000001 l53.25 0" stroke="#976039" stroke-width="4"/>
+<path d="M696.1750000000001 101.80000000000001 l26.625 0" stroke="#976039" stroke-width="4"/>
+<path d="M722.8000000000001 101.80000000000001 l69.22500000000001 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="722.8000000000001" y="94.80000000000001" font-size="12">9</text>
+<path d="M792.025 87.4 l37.275 0" stroke="#976039" stroke-width="4"/>
+<text x="835.3000000000001" y="90.4" font-size="12">12 m</text><path d="M169 155H829.3000000000001" stroke="#a6aaa0"/>
+<text x="165" y="169" font-size="11">0</text>
+<text x="271.5" y="169" font-size="11">10</text>
+<text x="378" y="169" font-size="11">20</text>
+<text x="484.5" y="169" font-size="11">30</text>
+<text x="591" y="169" font-size="11">40</text>
+<text x="697.5" y="169" font-size="11">50</text>
+<text x="804" y="169" font-size="11">60</text>
+<text x="29" y="225" font-size="16" font-weight="600">Hof</text>
+<path d="M169 246 l85.2 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="169" y="239" font-size="12">12</text>
+<path d="M254.2 231.6 l31.950000000000003 0" stroke="#976039" stroke-width="4"/>
+<path d="M286.15 231.6 l85.2 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="286.15" y="224.6" font-size="12">15</text>
+<path d="M371.35 217.2 l31.950000000000003 0" stroke="#976039" stroke-width="4"/>
+<path d="M403.3 217.2 l95.85000000000001 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="403.3" y="210.2" font-size="12">18</text>
+<path d="M499.15000000000003 202.8 l31.950000000000003 0" stroke="#976039" stroke-width="4"/>
+<path d="M531.1 202.8 l111.825 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="531.1" y="195.8" font-size="12">21</text>
+<path d="M642.925 188.4 l5.325 0" stroke="#976039" stroke-width="4"/>
+<text x="654.25" y="191.4" font-size="12">24 m</text><path d="M169 256H648.25" stroke="#a6aaa0"/>
+<text x="165" y="270" font-size="11">0</text>
+<text x="271.5" y="270" font-size="11">10</text>
+<text x="378" y="270" font-size="11">20</text>
+<text x="484.5" y="270" font-size="11">30</text>
+<text x="591" y="270" font-size="11">40</text>
+<text x="29" y="326" font-size="16" font-weight="600">Laube</text>
+<path d="M169 347 l143.775 0" stroke="#976039" stroke-width="4"/>
+<text x="169" y="340" font-size="12">24</text>
+<path d="M312.775 347 l202.35 0" stroke="#976039" stroke-width="4"/>
+<path d="M515.125 347 l95.85000000000001 0" stroke="#976039" stroke-width="4"/>
+<path d="M610.975 347 l42.6 0" stroke="#976039" stroke-width="4"/>
+<text x="659.575" y="350" font-size="12">24 m</text><path d="M169 357H653.575" stroke="#a6aaa0"/>
+<text x="165" y="371" font-size="11">0</text>
+<text x="271.5" y="371" font-size="11">10</text>
+<text x="378" y="371" font-size="11">20</text>
+<text x="484.5" y="371" font-size="11">30</text>
+<text x="591" y="371" font-size="11">40</text>
+<text x="29" y="427" font-size="16" font-weight="600">Drucksaal</text>
+<path d="M169 448 l78.54375 0" stroke="#976039" stroke-width="4"/>
+<text x="169" y="441" font-size="12">12</text>
+<path d="M247.54375 448 l117.15 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="247.54375" y="441" font-size="12">12</text>
+<path d="M364.69375 433.6 l63.900000000000006 0" stroke="#976039" stroke-width="4"/>
+<path d="M428.59375 433.6 l117.15 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="428.59375" y="426.6" font-size="12">15</text>
+<path d="M545.7437500000001 419.2 l63.900000000000006 0" stroke="#976039" stroke-width="4"/>
+<path d="M609.64375 419.2 l117.15 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="609.64375" y="412.2" font-size="12">18</text>
+<path d="M726.79375 404.8 l63.900000000000006 0" stroke="#976039" stroke-width="4"/>
+<path d="M790.69375 404.8 l117.15 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="790.69375" y="397.8" font-size="12">21</text>
+<path d="M907.84375 390.4 l37.275 0" stroke="#976039" stroke-width="4"/>
+<path d="M945.11875 390.4 l26.625 0" stroke="#976039" stroke-width="4"/>
+<text x="977.74375" y="393.4" font-size="12">24 m</text><path d="M169 458H971.74375" stroke="#a6aaa0"/>
+<text x="165" y="472" font-size="11">0</text>
+<text x="271.5" y="472" font-size="11">10</text>
+<text x="378" y="472" font-size="11">20</text>
+<text x="484.5" y="472" font-size="11">30</text>
+<text x="591" y="472" font-size="11">40</text>
+<text x="697.5" y="472" font-size="11">50</text>
+<text x="804" y="472" font-size="11">60</text>
+<text x="910.5" y="472" font-size="11">70</text>
+<text x="29" y="528" font-size="16" font-weight="600">Brücke</text>
+<path d="M169 549 l95.85000000000001 0" stroke="#976039" stroke-width="4"/>
+<text x="169" y="542" font-size="12">12</text>
+<path d="M264.85 549 l60.70499999999999 -7.199999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="264.85" y="542" font-size="12">12</text>
+<path d="M325.555 541.8 l27.690000000000015 0" stroke="#976039" stroke-width="4"/>
+<path d="M353.245 541.8 l71.35499999999999 -7.199999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="353.245" y="534.8" font-size="12">13.5</text>
+<path d="M424.6 534.6 l74.55 0" stroke="#976039" stroke-width="4"/>
+<text x="505.15000000000003" y="537.6" font-size="12">15 m</text><path d="M169 559H499.15000000000003" stroke="#a6aaa0"/>
+<text x="165" y="573" font-size="11">0</text>
+<text x="271.5" y="573" font-size="11">10</text>
+<text x="378" y="573" font-size="11">20</text>
+<text x="484.5" y="573" font-size="11">30</text>
+<text x="29" y="629" font-size="16" font-weight="600">Foyer</text>
+<path d="M169 650 l57.51000000000006 -19.2" stroke="#226b64" stroke-width="4"/>
+<text x="169" y="643" font-size="12">12</text>
+<path d="M226.51000000000005 630.8 l27.68999999999994 0" stroke="#976039" stroke-width="4"/>
+<path d="M254.2 630.8 l57.51000000000006 -19.2" stroke="#226b64" stroke-width="4"/>
+<text x="254.2" y="623.8" font-size="12">16</text>
+<path d="M311.71000000000004 611.6 l27.68999999999994 0" stroke="#976039" stroke-width="4"/>
+<path d="M339.4 611.6 l58.575 -19.2" stroke="#226b64" stroke-width="4"/>
+<text x="339.4" y="604.6" font-size="12">20</text>
+<text x="403.975" y="595.4" font-size="12">24 m</text><path d="M169 660H397.975" stroke="#a6aaa0"/>
+<text x="165" y="674" font-size="11">0</text>
+<text x="271.5" y="674" font-size="11">10</text>
+<text x="378" y="674" font-size="11">20</text>
+<text x="29" y="730" font-size="16" font-weight="600">Technik</text>
+<path d="M169 751 l106.5 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="169" y="744" font-size="12">12</text>
+<path d="M275.5 736.6 l42.6 0" stroke="#976039" stroke-width="4"/>
+<path d="M318.1 736.6 l106.5 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="318.1" y="729.6" font-size="12">15</text>
+<path d="M424.6 722.2 l42.6 0" stroke="#976039" stroke-width="4"/>
+<path d="M467.2 722.2 l95.85000000000001 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="467.2" y="715.2" font-size="12">18</text>
+<path d="M563.05 707.8 l42.6 0" stroke="#976039" stroke-width="4"/>
+<path d="M605.6500000000001 707.8 l95.85000000000001 -14.399999999999999" stroke="#226b64" stroke-width="4"/>
+<text x="605.6500000000001" y="700.8" font-size="12">21</text>
+<path d="M701.5 693.4 l10.65 0" stroke="#976039" stroke-width="4"/>
+<text x="718.15" y="696.4" font-size="12">24 m</text><path d="M169 761H712.15" stroke="#a6aaa0"/>
+<text x="165" y="775" font-size="11">0</text>
+<text x="271.5" y="775" font-size="11">10</text>
+<text x="378" y="775" font-size="11">20</text>
+<text x="484.5" y="775" font-size="11">30</text>
+<text x="591" y="775" font-size="11">40</text>
+<text x="697.5" y="775" font-size="11">50</text></g></svg>

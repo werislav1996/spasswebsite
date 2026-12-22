@@ -207,5 +207,21 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   const kies=v&&m.thunerKies.some(([,l,r,t,b])=>v.x>=l&&v.x<=r&&v.z>=t&&v.z<=b)
   loop('chainRun',kies?Math.min(.16,Math.abs(v.speed)*.016):0,0,.14,3700,.72,'thunKies')
  }
- if(n===12&&!sw.signal)einmal('Lauben','swissNachricht',22,.64)
+ if(n===12){
+  if(!sw.signal)einmal('Lauben','swissNachricht',22,.64)
+  quelle('Aareufer','quayWater',.17,14,1.06)
+  const lift=sw.ride.flotte.find(v=>v.id==='lift')
+  const tempo=Math.min(1,Math.abs(lift?.speed||0)/3.43)
+  bed('liftDrive',tempo?lift:null,.16*tempo,15,.74+.28*tempo,.09,'swiss/Uferlift')
+  quelle('Dachterrasse','roofWind',.14,23,.82)
+  // Ein kurzer Warnton, wenn der Lieferwagen am Gleisbogen absetzt.
+  const r=sw.konvoi.find(v=>v.id==='swiss12/R1')
+  if(r?.zustand==='öffnen')einmal('Endhalt','lineBell',39,.34)
+  const tisch=ort('Café')
+  if(dist(p,tisch)<8&&!history.has('Berner Geschirr')){
+   history.set('Berner Geschirr',true)
+   at('tile0',tisch,.087,7,1.54)
+   at('tick',tisch,.126,7,1.39,6,.12)
+  }
+ }
 }

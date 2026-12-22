@@ -25,7 +25,7 @@ const atmosphaere={
  9:{Gasthaus:['office','W'],Garderobe:['office','W'],Hotelbar:['office','S'],Bergstation:['atrium','S']},
  10:{Fernstation:['office','S'],Westhangar:['rotary','W',10.4],Werkbucht:['rotary','S',7.4],Ruheraum:['office','N']},
  11:{Prüfstand:['rotary','N'],Personalgang:['office','S'],Montage:['rotary','S'],Kulissenbau:['rotary','S',4.5]},
- 12:{Lauben:['atrium','S',6],Bühne:['atrium','S'],Setzerei:['rotary','S'],Bildtechnik:['office','N'],Publikumsfoyer:['atrium','E',6]}
+ 12:{Lauben:['atrium','S',6],Passage:['tube','E',5],Bühne:['atrium','S'],Setzerei:['rotary','S'],Bildtechnik:['office','N'],Publikumsfoyer:['atrium','E',6]}
 }
 export function dachraum(m,p){
  const dach=m.daechergang?.find(({a,b,dx,dz,d2,rad})=>{
@@ -49,7 +49,7 @@ export function anschluesse(m){
  if(m.n===4)for(const [x,h,w] of [[3,11.84,5.14],[21.5,15.81,4.83]])
   m.schutz.push({x,y:h/2,z:-5.36,w,d:10.72,h,klang:'stairs'})
  if(m.n===8)for(const r of m.rooms)if(r.inside&&!r.window)r.sealed=true
- if(m.n===12)m.start.yaw=-.44
+ if(m.n===12)m.start.yaw=1.13
  if(m.n===11)m.start.yaw=1.19
  if(m.n===10)m.start.yaw=Math.atan2(86,-74)
  if(m.n===9)m.schutz.push({x:-152.4,y:1.52,z:55.2,w:6.2,d:4.5,h:3.4,klang:'street'})

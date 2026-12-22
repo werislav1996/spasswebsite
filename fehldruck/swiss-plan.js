@@ -6,6 +6,9 @@ import {schattenriedAblagen} from './swiss-schattenried-funde.js'
 import {uferplan as thunerUfer} from './swiss-thun-ufer.js'
 import {werkPlan} from './swiss-thun-werk.js'
 import {glasPlan} from './swiss-thun-glas.js'
+import {altstadtPlan} from './swiss-bern-markt.js'
+import {bernWege} from './swiss-bern-wege.js'
+import {medienbau} from './swiss-bern-saal.js'
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {uferplan} from './swiss-luzern.js'
 import {reduitAblagen} from './swiss-reduit-funde.js'
@@ -590,24 +593,25 @@ export function entwurf(m,b){
   hof('Innenhof',5.25,80,12,3,32,33);P('Hofgasse',-47,80,12,3)
   P('Tramwendestelle',-150,203,12,2);P('Endhalt',-150,166,12,2)
   f('R1','Tramwendestelle|Endhalt',12);gang('Endhalt|Lauben')
-  gang('Aareufer|Uferlift',5);stiege('Aareufer|Ufertreppe',5)
+  gang('Aareufer|Uferlift',5)
   R('lift','Uferlift|Laubenausgang',3.4,'cable')
   P('Zytbogen',-196,137,12,1)
   hof('Läuferbrunnen',-115,145,12,2,12,14)
   gang('Laubenausgang|Zytbogen|Lauben|Läuferbrunnen|Marktgasse|Passage|Café|Hoftreppe',6)
   gang('Ufertreppe|Setzerei|Zeitungsbüro|Passage|Hofgasse|Innenhof|Hofzugang',7)
-  stiege('Hoftreppe|Dachatelier',5);L('Dachatelier|Laubengang|Drucksaal|Brückenfenster',5,'bridge')
   haus('Publikumsfoyer',95,14,12,5,34,27,7);haus('Schaltraum',62,50,12,5,19,19)
   P('Projektortrakt',62,23.625,12,5);P('Auslage',62,87,12,5);hof('Fernsehwagen',108,87,12,5,25,19)
   hof('Dachterrasse',167,14,24,6,39,28);P('Terrassentreppe',126,14,12,6);P('Seitenausgang',167,79,12,6)
   gang('Foyertür|Publikumsfoyer|Terrassentreppe',7)
   gang('Fernsehwagen|Auslage|Schaltraum|Projektortrakt|Projektortür',6)
   gang('Projektortrakt|Publikumsfoyer',5);gang('Schaltraum|Seitenausgang',5)
-  stiege('Terrassentreppe|Dachterrasse|Seitenausgang',5)
+  altstadtPlan(m,solid)
+  bernWege(m,b)
+  medienbau(m,solid)
   P('Blick auf die Druckerei',184,16,24,6)
   W('Dachterrasse','Blick auf die Druckerei',4,'indoor')
   Z('Aareufer','Blick auf die Druckerei','Aareufer|Uferlift|Lauben|Marktgasse|Passage|Café|Hoftreppe|Dachatelier|Laubengang|Glasbrücke|Rang|Seitentreppe|Bühne|Bildtechnik|Seitensteg|Publikumsfoyer|Dachterrasse|Blick auf die Druckerei',
-    'Aareufer|Ufertreppe|Setzerei|Zeitungsbüro|Passage|Marktgasse|Passage|Innenhof|Hofeingang|Bildtechnik|Projektorgang|Schaltraum|Seitenausgang|Dachterrasse|Blick auf die Druckerei')
+    'Aareufer|Ufertreppe|Setzerei|Zeitungsbüro|Passage|Hofgasse|Innenhof|Hofeingang|Bildtechnik|Projektorgang|Schaltraum|Seitenausgang|Dachterrasse|Blick auf die Druckerei')
   break
  }
  case 13:

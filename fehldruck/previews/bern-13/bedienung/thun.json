@@ -1,0 +1,20 @@
+{
+  "chromium": "153.0.8010.12",
+  "thun": {
+    "vor": 1340.0126388117794,
+    "bericht": 1341.7663888104169,
+    "op": "swiss12",
+    "freigabe": {
+      "version": 2,
+      "rang": 13,
+      "ende": false
+    },
+    "geleit": 0,
+    "start": [
+      -251,
+      0,
+      142
+    ],
+    "ziel": "Die Aufnahme auf den Sender bringen · Uferlift"
+  }
+}
