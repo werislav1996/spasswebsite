@@ -46,7 +46,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    assert(validConfig(r.g,v,c))
    const start=anzahl(r.g)
    assert(commitConfig(r.w,c,r.s.t))
-   r.weiter(150)
+   r.weiter(Math.max(150,Math.ceil((r.w.install?.duration??0)/dt)+1))
    assert.deepEqual(config(r.g),c)
    assert.equal(anzahl(r.g),start)
    const laden=structuredClone(r.g)

@@ -1,3 +1,4 @@
+import {unterName} from './unterlauf.js'
 import {papierRuhe} from './training.js'
 import {flameAngle} from './wirkung.js'
 import {loadName} from './munition.js'
@@ -29,19 +30,28 @@ function linie(c,farbe='#fff9e7'){
  c.strokeStyle=farbe;c.lineWidth=1.8;c.stroke()
 }
 export function fadenkreuz(c,s,camera,h,aim){
- const g=current(s.w),id=g.id
- if(aim>=.77&&!g.akimbo)return
+ const g=current(s.w),modul=g.under?.active,id=modul?g.support:g.id
+ if(aim>=.77&&!g.akimbo&&!modul)return
  const next=naechste(s)
  for(const [j,a] of next.entries()){
   const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
   c.save();c.translate(x,y)
-  if(!g.akimbo)c.globalAlpha=Math.min(1,(.77-aim)/.44)
+  if(!g.akimbo&&!modul)c.globalAlpha=Math.min(1,(.77-aim)/.44)
   const r=id==='flamer'?h*.5*Math.tan(flameAngle(g.alt))/Math.tan(camera.fov*Math.PI/360):Math.max(4,A),flinte=a.kreis.korn>0
   c.beginPath()
   if(g.akimbo){
    const side=a.hand==='L'?Math.PI:0
    c.arc(0,0,r,side-1.07,side+1.07)
    if(!j){const d=a.hand==='L'?-1:1;c.moveTo((r+3)*d,0);c.lineTo((r+9)*d,0)}
+  }else if(id==='werfer'){
+   // Die fehlende obere Hälfte lässt die Flugbahn im Blick.
+   c.arc(0,0,Math.max(13,r),0,Math.PI)
+   for(const d of [-1,1]){c.moveTo(5*d,0);c.lineTo(18*d,0)}
+   for(let k=1;k<=3;k++){c.moveTo(-6+k,12+8*k);c.lineTo(6-k,12+8*k)}
+   c.moveTo(-1,0);c.lineTo(1,0)
+  }else if(modul&&!flinte){
+   c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
+   c.moveTo(0,3);c.lineTo(0,9)
   }else if(flinte){
    for(let i=0;i<4;i++){
     const t=i*Math.PI/2
@@ -81,7 +91,7 @@ export function papierSchuss(s,a){
  const b=s.papier
  if(!b||!a.kreis||a.id==='bar')return
  const g=current(s.w),p=s.p
- const name=weaponSpec(s.w,g).name+(a.load&&a.load!=='normal'?' · '+loadName(g.id,a.load):'')
+ const name=weaponSpec(s.w,g).name+(g.under?.active?' · '+unterName(g,a.load):a.load&&a.load!=='normal'?' · '+loadName(g.id,a.load):'')
  const teile=groups(g,a.variant).filter(r=>['grip','support','fireMode'].includes(r.key)&&
   !['none','factory'].includes(g[r.key])&&(r.key!=='support'||!g.akimbo)).map(r=>r.options.find(o=>o.value===g[r.key])?.label)
  const art=(g.akimbo?'Paar':'Einzel')+(teile.length?' · '+teile.join(' · '):'')

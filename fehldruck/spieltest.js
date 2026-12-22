@@ -1,6 +1,6 @@
 // Nur über den ausdrücklich gewählten Spieltest-Link. Die Beobachtungen
 // leben im Tab und werden erst beim Klick als lokale Textdatei ausgegeben.
-import {GUNS} from './weapons.js'
+import {GUNS,MODULE} from './weapons.js'
 import {spielorte as editions} from './extras.js'
 import {pending} from './assignments.js'
 import {documents} from './spuren.js'
@@ -111,7 +111,7 @@ export function sessionReport(names){
   }
   if(e.type==='salvage')row.ammo+=e.amount
   if(e.type==='dead'){row.deaths++;row.path.push('†')}
-  const weapon=e.type==='shot'?GUNS[e.id].name:e.type==='boom'?'Satzfehler':null
+  const weapon=e.type==='shot'?(GUNS[e.id]||MODULE[e.id]).name:e.type==='boom'?'Satzfehler':null
   if(weapon)row.shots[weapon]=(row.shots[weapon]||0)+1
  }
  function report(){

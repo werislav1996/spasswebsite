@@ -1,3 +1,8 @@
+import {tastenbild} from './tastenbild.js'
+import {zeichen} from './aktionszeichen.js'
+import {modus} from './aktionen.js'
+import {eingabeart} from './eingabeart.js'
+import {unterName,unterVorrat,unterStatus} from './unterlauf.js'
 import {naechste} from './streuung.js'
 import {fadenkreuz,vergleich} from './zielbild.js'
 import {book,mastered} from './bilanz.js'
@@ -137,13 +142,14 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  function gauge(s,opt,mobile){
   const show=opt.bulletTime!==false&&focusAllowed(s)&&s.mode==='play'
   const left=focusLeft(s),running=show&&left>0
-  reserve.hidden=!show;timeKey.hidden=!show||!mobile
+  reserve.hidden=!show||!!s.sw?.seat;timeKey.hidden=!show||!mobile||timeKey.dataset.aus==='1'||!!s.sw?.seat
   dots.hidden=!running||opt.motion
   if(!show)return
   const gain=focusGain(s)
   const ready=focusReady(s)&&$('weaponWheel').hidden
   const remaining=left.toFixed(1).replace('.',',')+' s'
-  label(reserve.firstElementChild,running?remaining:mobile?'Fokus':'Z · Fokus')
+  label(reserve.firstElementChild,running?remaining:mobile?'Fokus':eingabeart==='pad'?'→ · Fokus':'Z · Fokus')
+  reserve.setAttribute('aria-pressed',String(running))
   label(reserve.lastElementChild,gain?'+'+gain:'')
   label(timeKey.firstElementChild,running?remaining:'Fokus')
   timeKey.setAttribute('aria-pressed',String(running))
@@ -172,8 +178,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    c.restore()
   }
   const project=b=>{const v=projected.set(b.x,b.y,b.z).project(camera);return {x:(v.x+1)*mid,y:(1-v.y)*cy,visible:v.z<=1&&v.z>=-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1}}
-  function text(str,x,y,size,col=white,rot=0){
-   c.save();c.translate(x,y);c.rotate(rot);c.font=size+'px Block';c.textAlign='center';c.lineJoin='round';c.strokeStyle=ink;c.fillStyle=col;c.lineWidth=4;c.strokeText(str,0,0);c.fillText(str,0,0);c.restore()
+  function text(str,x,y,size,col=white,rot=0,maxWidth=w){
+   c.save();c.translate(x,y);c.rotate(rot);c.font=size+'px Block';c.textAlign='center';c.lineJoin='round';c.strokeStyle=ink;c.fillStyle=col;c.lineWidth=4;c.strokeText(str,0,0,maxWidth);c.fillText(str,0,0,maxWidth);c.restore()
   }
   function marker(b,main,label=''){
    const q=project(b),size=main?9:5
@@ -210,21 +216,37 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const nextLoad=cartridge(s.w,gun,gun.akimbo?naechste(s)[0]?.hand:undefined),remaining=reserveOf(gun,gun.selected??'normal')
   const art=gun.id==='quad'?(gun.seek?' · Zielsuche':' · Frei'):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
   const kammer=gun.id==='sechser'?' · K'+(gun.chamber+1):''
-  update('ammo','<small>'+nummer+info.name+(s.w.brace>.65?' · AUFGELEGT':'')+(gun.alt?' • B':'')+art+kammer+'　 G '+s.w.grenades+'</small>'+
+  const u=gun.under,an=u?.active,leere=an&&!u.rounds.length
+  $('ammo').classList.toggle('modul',!!an)
+  if(an){
+   const vorgemerkt=u.rounds.length&&u.rounds[0]!==u.selected
+   const status=s.w.reload?.kind==='under'?'Laden · '+unterName(gun,u.selected):
+    leere?unterVorrat(s.w,gun)?'Leer · Nachladen':'Kein Vorrat':
+    vorgemerkt?'Nächste · '+unterName(gun,u.selected)+' · '+unterVorrat(s.w,gun):''
+   update('ammo','<b>'+unterStatus(s.w,gun).replace(/ (\d+) \/ (\d+)$/,' <strong>$1 / $2</strong>')+'</b>'+(status?'<small>'+status+'</small>':''))
+  }else update('ammo','<small>'+nummer+info.name+(u?' · '+modus[gun.fireMode]:'')+(s.w.brace>.65?' · AUFGELEGT':'')+art+kammer+(mobile?'':'　 '+(eingabeart==='pad'?'↓':'G')+' '+s.w.grenades)+'</small>'+
    (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
    (info.info?'<small class="zubehoer">'+info.info+'</small>':''))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
-  const currentFocus=focus(s)
+  const currentFocus=focus(s),aktion=tastenbild(s,currentFocus,mobile),pad=eingabeart==='pad'
   $('choices').classList.toggle('kanzel',currentFocus?.key==='crane')
   const picker=$('cyclePrompt')
   picker.hidden=!(currentFocus?.count>1&&s.mode==='play'&&!s.pose&&$('weaponWheel').hidden)
-  if(!picker.hidden)label(picker, (mobile?'↻  ':'X   ')+currentFocus.index+' / '+currentFocus.count)
-  $('prompt').hidden=!currentFocus&&!s.held&&!(s.pose?.id==='plate')
-  if(currentFocus||s.held)label($('prompt'),(mobile?'': 'F   ')+(currentFocus?.text||'Ablegen'))
+  if(!picker.hidden)label(picker, (mobile?'↻  ':pad?'←   ':'X   ')+currentFocus.index+' / '+currentFocus.count)
+  $('prompt').hidden=mobile&&!!s.sw?.seat||!currentFocus&&!s.held&&!(s.pose?.id==='plate')
+  if(aktion&&s.pose?.id!=='plate'){
+   const q=currentFocus
+   const detail=q?.key==='tuer'?(aktion.icon==='breach'?'Tür stürmen':aktion.icon==='quiet'?'Leise öffnen':aktion.leise?'Tür öffnen · halten für leise':q.text):
+    q?.text||aktion.text
+   const text=mobile?(q?.key==='tuer'?aktion.leise?'Halten · Leise öffnen':aktion.text:detail):detail
+   const el=$('prompt'),titel=(mobile?'':(pad?'A':'F')+' · ')+text
+   if(el.dataset.aktion!==titel||!el.querySelector('svg')){
+    el.dataset.aktion=titel;el.innerHTML=zeichen(aktion.icon);el.append(document.createTextNode(titel))
+   }
+  }
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
-  document.querySelector('[data-key=use]').hidden=!currentFocus&&!s.held&&s.pose?.id!=='plate'
-  $('hint').hidden=!!s.papier||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
+  $('hint').hidden=!!s.papier||!!an&&leere&&['Leer · Nachladen','Kein Vorrat'].includes($('hint').textContent)||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
   bubble(s,mobile)
   if(mobile){
    const touch=$('touch')
@@ -367,7 +389,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   c.save();c.translate(mid,cy)
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   const reticle=!s.w.inspect&&!s.rules?.includes('visier')&&!s.papier
-  if(reticle)fadenkreuz(c,s,camera,h,view.aim)
+  if(reticle&&!s.sw?.seat)fadenkreuz(c,s,camera,h,view.aim)
   if(reticle&&t-s.hit<.175){
    c.save();c.rotate(Math.PI/4)
    for(let i=0;i<4;i++){
@@ -408,7 +430,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(cue)text(cue,mid,Math.max(36,h*.114),Math.min(18,w*.035),mint)
   }
   if(s.papier&&!s.w.inspect&&$('weaponWheel').hidden)vergleich(c,s,w,h,mobile,opt.leftHanded)
-  else if(s.practice&&!s.drill&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text(weaponSpec(s.w,gun).hint,mid,h*.27,Math.min(21,w*.037),white)
+  else if(s.practice&&!s.drill&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text((weaponSpec(s.w,gun).hint||'').replace(/^B · /,mobile?'':pad?'RB · ':'B · '),mid,mobile&&w>h?36:h*.27,mobile?15:Math.min(21,w*.037),white,0,mobile?w*.42:w)
   if(f.crushed&&t-s.victoryAt<1.42){
    const d=t-s.victoryAt
    const u=clamp((d-.085)/.49),leave=clamp((d-1.06)/.36)

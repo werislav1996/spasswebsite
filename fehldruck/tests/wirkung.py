@@ -124,7 +124,7 @@ class Site(Handler):
                   "import {config} from './ausruestung.js'\n"+
                   text.replace('requestAnimationFrame(animate)','void 0').replace('resize();menu()',PROBE))
         else:
-            text=text.replace('return {event,update,reset,prepare};',"""
+            text=text.replace('return {event,update,reset,prepare,statistics};',"""
                 const stand=()=>[particles,inkDrops,decals,casings,magazines,traces].map(a=>a.filter(q=>q.life>0).length)
                 return {event,update,reset,prepare,stand};""")
         data=text.encode()
@@ -271,7 +271,7 @@ def run(p,url,args,device='desktop'):
     select(silencer='true')
     assert frame(160)['silent']
     if mobile:
-        p.tap('#timeKey')
+        p.tap('#reserve')
     elif controller:
         edge(15)
     else:

@@ -5,6 +5,7 @@ import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {schussbild} from './streuung.js'
 import {benchModel} from './arms.js'
 import {plateLight} from './arms-mesh.js'
+import {unterTypen,unterName} from './unterlauf.js'
 import {loadTypes,loadName,effectOf} from './munition.js'
 import {GUNS,VARIANTS,weaponSpec,variantFor,loads,takesLoad,cartridge,usesMagazine} from './weapons.js'
 import {profiles,saveProfiles} from './werkstatt-profil.js'
@@ -33,7 +34,7 @@ const html=`
    <label>Modell<select id="benchGun"></select></label>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>
-   <label>Ladung<select id="benchLoad"></select></label>
+   <label>Hauptmunition<select id="benchLoad"></select></label>
    <div id="benchParts"></div>
    <p id="benchNote"></p><p id="benchHandling"></p>
    <button id="benchReset">Dieses Modell zurücksetzen</button>
@@ -176,9 +177,18 @@ export function attachBench(onclose){
     if(!validConfig(g,active,c))return
     if(id==='pistol'&&row.key==='grip'&&mods.dual)delete mods.dual.grip
     ;(mods[id]??={}).config=c
+    if(!unterTypen(c).includes(mods[id].underLoad))delete mods[id].underLoad
     store()
     el('Parts').querySelector('[data-part='+row.key+']')?.focus({preventScroll:true})
    }
+  }
+  if(g.under){
+   const lab=document.createElement('label'),sel=document.createElement('select')
+   lab.textContent='Unterlaufmunition';sel.dataset.part='underLoad'
+   for(const k of unterTypen(g))sel.add(new Option(unterName(g,k),k))
+   sel.value=g.under.selected
+   sel.onchange=()=>{mods[id].underLoad=sel.value;store()}
+   lab.append(sel);el('Parts').append(lab)
   }
   const griff=profilwert(w,g,'grip')
   variant.replaceChildren()

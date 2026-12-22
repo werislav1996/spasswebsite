@@ -1,5 +1,6 @@
 // Werkstattprofile enthalten ausschliesslich Vorgaben. Patronen und die
 // eingebauten Teile eines laufenden Einsatzes gehören dem Exemplar.
+import {unterTypen} from './unterlauf.js'
 import {validConfig,config,migrateConfig} from './ausruestung.js'
 import {retired,validLoad} from './munition.js'
 import {GUNS,VARIANTS,takesLoad} from './weapons.js'
@@ -11,6 +12,7 @@ function validMods(mods){
  return object(mods)&&Object.entries(mods).every(([id,q])=>Object.hasOwn(GUNS,id)&&object(q)&&
   Object.entries(q).every(([field,v])=>field==='config'?validConfig({id},q.variant||null,v):typeof v==='string'&&(
    field==='variant'?v===''||Object.hasOwn(VARIANTS,v)&&VARIANTS[v].id===id:
+   field==='underLoad'?unterTypen(q.config).includes(v):
    field==='load'?takesLoad(id)&&validLoad(id,q.variant,v):
    field==='grip'&&id==='dual'&&alterGriff(v))))
 }
@@ -67,14 +69,18 @@ export function decodeProfiles(data){
   for(const id of retired)delete mods[id]
   if(mods.rifle?.variant==='prisma'&&['normal','soft'].includes(mods.rifle.load))delete mods.rifle.load
  }
- return [3,4].includes(data.version)&&validMods(mods)?mods:null
+ if(![3,4,5].includes(data.version)||!validMods(mods))return null
+ if(data.version<5&&Object.entries(mods).some(([id,q])=>q.underLoad!==undefined||
+  q.config?.magazine==='drum'||['werfer','repetier','automatik','kurz','schraeg'].includes(q.config?.support)||
+  id==='eagle'&&q.config?.silencer))return null
+ return mods
 }
 export function saveProfiles(mods){
  const neu=validMods(mods)?structuredClone(mods):migrateMods(mods)
  if(!neu)return false
  memory=neu
  try{
-  const raw=JSON.stringify({version:4,mods:neu})
+  const raw=JSON.stringify({version:5,mods:neu})
   globalThis.localStorage.setItem(key,raw)
   if(globalThis.localStorage.getItem(key)===raw){memory=undefined;return true}
  }catch{}

@@ -25,7 +25,7 @@ try{
   const raw=JSON.stringify(s)
   assert(save.restore(raw,s.op),'gültiger Originalstand')
   const v=restore(raw,s.op)
-  assert(v&&v.waffenstand===5&&v.armory===s.armory,'Übernahme')
+  assert(v&&v.waffenstand===6&&v.armory===s.armory,'Übernahme')
   const next=restore(JSON.stringify(v),v.op)
   assert.deepEqual(next,v,'Übernahme bei zweitem Laden stabil')
   assert.deepEqual(v.stats,s.stats)

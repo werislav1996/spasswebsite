@@ -1,0 +1,143 @@
+#kurzbefehle,#prompt,#radleiste,#unterwahl{--strich:#96f7e5}
+#kurzbefehle{position:absolute;right:0;bottom:calc(100% + 5px);white-space:nowrap;display:flex;gap:4px}
+#kurzbefehle span{display:flex;gap:.34em;align-items:center;background:#111418de;font:clamp(15px,1.9vh,20px) Block;padding:.32em .57em}
+#kurzbefehle kbd{font:inherit;color:var(--mint)}
+#kurzbefehle svg,#choices #prompt svg,#radleiste svg,#unterwahl svg{width:1.3em;height:1.3em;flex:none;color:var(--strich)}
+#choices #prompt svg{margin-right:.42em}
+#kurzbefehle .gesperrt{opacity:.7;text-decoration:line-through}
+#ammo.modul{font:clamp(22px,3.3vh,45px)/1.1 Block}
+#ammo.modul b{font-weight:normal}
+#ammo.modul strong{white-space:nowrap;font-weight:normal;color:var(--mint)}
+#ammo.modul small{font:700 .63em Text;color:var(--mint)}
+.touch #ammo.modul{font-size:clamp(14px,2.05vw,20px);max-width:40vw}
+.touch #ammo.modul small{font-size:clamp(10px,1.45vw,14px)}
+#touch>button[data-key]>*{pointer-events:none}
+#touch>button[data-key]>svg{width:26px;height:26px}
+#touch>button[data-key]>span{font:12px Block}
+#touch>button[data-key] small{position:absolute;width:max-content;display:flex;align-items:center;gap:3px;right:106%;top:35%;font:11px Block;text-transform:none;padding:3px;background:#101316e8;color:var(--paper);border-radius:2px}
+#touch>button[data-key] small svg{width:14px;height:14px;color:var(--mint)}
+#touch.mirrored>button[data-key] small{left:106%;right:auto}
+#touch>button[data-key].gesperrt{border-style:dashed;opacity:.65}
+#touch>button[data-key].leer em{position:absolute;bottom:.2em;left:0;width:100%;font:13px Block}
+#touch>button[data-key].halten:before,#touch>button[data-key].leise:before{content:"";position:absolute;border-radius:100%;inset:-5px;background:conic-gradient(var(--mint) var(--leise,0deg),transparent 0);mask:radial-gradient(closest-side,transparent calc(100% - 4px),black calc(100% - 3px));pointer-events:none}
+@property --leise{syntax:"<angle>";inherits:true;initial-value:0deg}
+#touch>button[data-key].halten:before{animation:laufhalten .3s linear forwards}
+@keyframes laufhalten{from{--leise:0deg}to{--leise:360deg}}
+
+/* Gleich grosse Trefferflächen über den gesamten Fusskampf. Für die aktuellen
+   Handgriffe wird Platz reserviert, auch wenn gerade keine Tür in Reichweite ist. */
+#touch{--b:max(46px,calc(var(--touch-scale,1)*clamp(48px,min(11vh,8vw),72px)));--gap:calc(var(--b) + 8px);--r:max(12px,env(safe-area-inset-right));--d:max(12px,env(safe-area-inset-bottom));padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#touch>button[data-key]{--durchmesser:max(44px,calc(var(--b)*var(--einzel,1)*var(--gr,1)));width:var(--durchmesser);height:var(--durchmesser);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;font:normal 14px/1 Block;text-transform:none;letter-spacing:0;border:1.6px solid #e7ecdbb8;background:#11161dc2;box-shadow:0 1px 5px #090c10a6,inset 0 0 14px #11161d44}
+#touch>button[data-key] svg{width:calc(var(--durchmesser)*.57);height:calc(var(--durchmesser)*.57)}
+#touch>button[data-key].wort svg{width:calc(var(--durchmesser)*.42);height:calc(var(--durchmesser)*.42)}
+#touch>button[data-key] span:not(.inkGauge){font:clamp(11px,calc(var(--durchmesser)*.21),16px)/1.1 Block;white-space:nowrap}
+#touch>button[data-key=fire]{--gr:1.52;right:calc(var(--r) + 1*var(--gap));bottom:calc(var(--d) + var(--gap));background:#c22b24e8!important;border-color:#ffc8b8}
+#touch>button[data-key=fire].on{background:#ffdbbe!important}
+#touch>button[data-key=aim]{right:calc(var(--r) + 1.24*var(--gap));bottom:calc(var(--d) + 2.58*var(--gap))}
+#touch>button[data-key=jump]{right:var(--r);bottom:calc(var(--d) + 1.22*var(--gap))}
+#touch>button[data-key=crouch]{right:var(--r);bottom:var(--d)}
+#touch>button[data-key=reload]{right:calc(var(--r) + 1.1*var(--gap));bottom:var(--d)}
+#touch>button[data-key=swap]{right:calc(var(--r) + 2.2*var(--gap));bottom:var(--d)}
+#touch>button[data-key=alt],#touch>button[data-key=use]{--gr:1.15;color:var(--mint);border-color:var(--mint);right:calc(var(--r) + 2.64*var(--gap));bottom:calc(var(--d) + 2.48*var(--gap))}
+#touch>button[data-key=use]{bottom:calc(var(--d) + 1.18*var(--gap))}
+#touch>button[data-key=alt][aria-pressed=true]{box-shadow:inset 0 0 0 3px #141517,inset 0 0 0 4px var(--mint)}
+#touch>button[data-key=grenade]{left:var(--safe);bottom:calc(var(--d) + 2.96*var(--gap))}
+#touch>button[data-key=left],#touch>button[data-key=right]{left:var(--safe);bottom:var(--d)}
+#touch>button[data-key=right]{left:calc(var(--safe) + var(--gap))}
+#touch>button[data-key=melee]{bottom:calc(var(--d) + 2.34*var(--gap));right:var(--r)}
+#touch>button[data-key=umbau]{right:calc(var(--r) + 3.32*var(--gap));bottom:var(--d)}
+#touch #timeKey{left:calc(var(--safe) + 1.29*var(--gap));bottom:calc(var(--d) + 2.96*var(--gap));right:auto}
+#touch #timeKey b{font:14px Block}
+#touch #timeKey .inkGauge{padding-top:4px}
+#touch>button[data-key] small svg{width:14px;height:14px}
+#touch>button[data-key=grenade] span{display:grid;place-content:center;position:absolute;top:-4px;right:-5px;padding:2px 4px;min-width:20px;min-height:20px;border-radius:12px;background:var(--paper);color:var(--ink);font:15px Block}
+#touch>button[data-key=grenade] svg{width:calc(var(--durchmesser)*.54);height:calc(var(--durchmesser)*.54)}
+#game.touch #reserve{min-height:44px}
+#game.touch #timeKey>*{pointer-events:none}
+#game.touch #ammo:not(.modul){max-width:36vw}
+#game.touch #ammo .zubehoer{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:33vw}
+#game.touch #ammo:not(.modul) small:first-child{font-size:10px}
+#game.touch #ammo:not(.modul) small{line-height:1.1}
+#game.touch #choices{pointer-events:none}
+#game.touch #cyclePrompt{min-height:44px}
+#game.touch #ammo.modul small{display:block}
+#game.touch #prompt svg{width:18px;height:18px}
+#game #layoutBar{width:min(755px,98vw)}
+#game #layoutBar .row{justify-content:center;gap:6px}
+#game #layoutBar label{font-size:12px}
+#game #layoutBar :is(select,input[type=range]){font-size:13px}
+#touchDetail{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding-top:3px}
+#touchDetail #touchTaste{max-width:150px}
+#game #layoutBar #dragHint{max-width:145px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#game #layoutBar :is(.layoutTools,#touchDetail){display:flex;flex-wrap:wrap;gap:4px}
+#game #layoutBar input[type=range]{width:76px}
+@media(max-width:550px){
+ #game #layoutBar #dragHint{width:auto}
+ #game #layoutBar :is(.layoutTools,#touchDetail){justify-content:center;column-gap:16px}
+ #game #layoutBar #touchTaste{max-width:126px}
+ #touch>button[data-key] small{right:auto;left:50%;top:auto;bottom:107%;transform:translateX(-50%)}
+ #touch>button[data-key=use] small{top:100%;bottom:auto}
+ #touch>button[data-key=grenade]{bottom:calc(var(--d) + 5.5*var(--gap))}
+ #touch #timeKey{left:var(--safe);bottom:calc(var(--d) + 6.9*var(--gap))}
+ #game.touch #armament{max-width:62vw}
+ .touch #ammo.modul b{white-space:normal}
+}
+
+/* Eigenständige Funktionsleiste neben dem Waffenrad. */
+#touch #weaponWheel{background:#06090ec7;--breite:min(86vmin,430px);--rand:max(14px,env(safe-area-inset-right));--panel:min(32vw,295px)}
+#weaponWheel #dial{width:var(--breite);right:var(--rand);top:50%;translate:0 -50%;bottom:auto}
+#weaponWheel #waffengruppen,#weaponWheel #radleiste{position:absolute;right:calc(var(--rand) + var(--breite) + 16px);width:var(--panel);margin:0;translate:none;bottom:auto}
+#weaponWheel #waffengruppen{top:calc(50% - .5*var(--breite));min-height:45px}
+#weaponWheel #radleiste{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;top:calc(50% - .5*var(--breite) + 106px);max-height:calc(.5*var(--breite) + 49vh - 116px);overflow:auto;touch-action:pan-y}
+#touch #weaponWheel #dial :is(#inspect,#umbauen){position:absolute;box-shadow:none;top:50px;bottom:auto;right:calc(100% + 16px);width:calc((var(--panel) - 5px)*.5);min-width:0;transform:none;translate:none;min-height:50px;justify-content:center;font-size:clamp(15px,2.1vw,21px);padding:6px;border:0}
+#touch #weaponWheel #dial #inspect{right:calc(100% + 21px + (var(--panel) - 5px)*.5)}
+#touch #weaponWheel #dial #inspect small{font-size:10px;line-height:1.05}
+#touch #weaponWheel #radleiste button{position:static;display:flex;gap:5px;align-items:center;justify-content:flex-start;border-radius:0;background:#151a1e;border:1px solid #92a39b;color:var(--paper);font:clamp(14px,1.84vw,19px)/1 Block;text-align:left;letter-spacing:0;text-transform:none;width:100%;min-height:44px;height:auto;overflow-wrap:anywhere;padding:5px;touch-action:pan-y}
+#touch #weaponWheel #radleiste button:disabled{opacity:.58;border-style:dashed}
+#touch #weaponWheel #radleiste svg{width:1.32em;height:1.32em}
+#touch #weaponWheel #radleiste span{min-width:0}
+#touch #weaponWheel #waffengruppen button{height:46px}
+@media(orientation:portrait),(max-aspect-ratio:6/5){
+ #touch #weaponWheel{--breite:min(82vw,48dvh,400px);--panel:min(92vw,414px);--rand:max(14px,env(safe-area-inset-top))}
+ #weaponWheel #dial{top:var(--rand);right:50%;translate:50% 0}
+ #touch #weaponWheel #dial :is(#inspect,#umbauen){top:calc(100% + 61px);right:calc(50% - .5*var(--panel))}
+ #touch #weaponWheel #dial #inspect{right:calc(50% + 2px)}
+ #weaponWheel #waffengruppen,#weaponWheel #radleiste{top:calc(var(--rand) + var(--breite) + 10px);right:50%;translate:50% 0}
+ #weaponWheel #radleiste{top:calc(var(--rand) + var(--breite) + 122px);max-height:calc(100dvh - var(--breite) - 156px)}
+}
+
+#unterwahl{background:var(--paper);color:var(--ink);width:min(94vw,510px);padding:clamp(10px,3vh,22px);border:none;box-shadow:6px 7px 0 #090b0c;touch-action:pan-y;max-height:94dvh;overflow:auto}
+#unterwahl::backdrop{background:#070b10bd}
+#unterwahl :is(header,footer){display:flex;align-items:center;justify-content:space-between;gap:7px}
+#unterwahl h2{font-size:clamp(21px,4vh,33px)}
+#unterwahl output{color:var(--red);font:18px Block}
+#unterwahl section{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:12px 0}
+#unterwahl button{display:flex;gap:8px;align-items:center;min-height:46px;background:var(--ink);color:var(--paper);font:clamp(16px,2.3vh,22px)/1.05 Block;text-transform:none;padding:9px;letter-spacing:0}
+#unterwahl svg{width:26px;height:26px}
+#unterwahl b{margin-left:auto;font:24px Block}
+#unterwahl button[aria-pressed=true]{color:var(--ink)!important;background:var(--mint)!important;box-shadow:inset 0 0 0 2px var(--ink)}
+#unterwahl button:is(:hover,[aria-pressed=true]) svg{color:var(--ink)}
+#unterwahl button[aria-pressed=true]:before{content:'✓';font:17px Block}
+#unterwahl button small{display:block;font:11px/1.2 Text;text-transform:none;margin-top:4px;letter-spacing:0}
+@media(max-width:490px){#unterwahl section{grid-template-columns:1fr}#unterwahl button{min-height:56px}}
+
+#game.touch #ammo .zubehoer{display:none}
+#touch>button[data-key=alt] small,#touch.mirrored>button[data-key=alt] small{
+ right:auto;left:50%;top:auto;bottom:107%;transform:translateX(-50%);font-size:11px;gap:2px
+}
+#touch>button[data-key=use] small,#touch.mirrored>button[data-key=use] small{
+ right:auto;left:50%;bottom:100%;top:auto;transform:translateX(-50%);font-size:11px
+}
+#touch>button[data-key=alt] small svg{width:12px;height:12px}
+#game.touch #kurzbefehle{position:fixed;bottom:var(--safe);left:var(--safe);right:auto;flex-direction:column;gap:2px;align-items:start}
+#game.touch:has(#touch.mirrored) #kurzbefehle{left:auto;right:var(--safe);align-items:end}
+#touch.padHinweis:not(.editing) #stick{visibility:hidden}
+#game.touch #kurzbefehle span{font-size:14px}
+#touch>button[data-key].leise:before{background:conic-gradient(#ffd06b var(--leise),#0b111ac9 0);inset:-7px}
+#touch>button[data-key].halten:before{background:conic-gradient(#ffd06b var(--leise),#0b111ac9 0);inset:-7px}
+#touch #weaponWheel{--panel:min(40vw,304px)}
+#touch #weaponWheel #radleiste button{overflow-wrap:normal;font-size:clamp(13px,2vw,18px)}
+@media(orientation:portrait),(max-aspect-ratio:6/5){
+ #touch #weaponWheel{--panel:min(92vw,414px)}
+ #touch #weaponWheel #radleiste button{font-size:16px}
+}

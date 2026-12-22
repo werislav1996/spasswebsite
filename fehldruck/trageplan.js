@@ -1,7 +1,7 @@
 // Die Ziffern sind Bedienung. Intern bleibt die bisherige Reihenfolge
 // [Seite, Hauptwaffe A, Hauptwaffe B] über alle Generationen hinweg erhalten.
 import {fitsSlot,slotIndex,slotNumber,groups,config} from './ausruestung.js'
-import {GUNS,weaponSpec,variantFor,reserveOf} from './weapons.js'
+import {GUNS,hauptSpec as weaponSpec,variantFor,reserveOf} from './weapons.js'
 
 export const reihe=[1,2,3].map(slotIndex)
 export const platznamen=['Seitenwaffe','Hauptwaffe A','Hauptwaffe B']

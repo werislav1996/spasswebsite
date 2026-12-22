@@ -60,10 +60,19 @@ export function neuAntreten(next,alt){
  const w=next.w
  w.slots=structuredClone(alt.w.slots)
  w.slot=alt.w.slot
+ w.underStock=structuredClone(alt.w.underStock)
  w.rack=structuredClone(alt.w.rack||{})
  w.optic=w.slots[w.slot].zoom
  for(const g of [...w.slots,...Object.values(w.rack)])if(g){
   for(const k of ['fireAt','leftFireAt','nextAt'])g[k]=Math.max(0,(g[k]||0)-alt.t)
+  if(g.under){
+   const u=g.under
+   u.ready=Math.max(0,u.ready-alt.t)
+   if(u.pump!==null){
+    u.pump-=u.pause??alt.t
+    u.ready=Math.max(0,u.pump+.52);delete u.pause
+   }
+  }
   if(g.id==='gatling')Object.assign(g,{thermalAt:0,motor:false,spin:0})
   delete g.heat;delete g.heatedAt
  }

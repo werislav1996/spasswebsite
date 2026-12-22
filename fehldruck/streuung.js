@@ -5,13 +5,13 @@ import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
 const q90=Math.sqrt(2*Math.log(10))
 const paar={pistol:1.5,compact:1.53,revolver:1.59,eagle:1.9,mp:1.69,mp5:1.65,uzi:1.8}
-const folge={pistol:.25,compact:.38,eagle:1.42,revolver:.39,mp:.47,mp5:.32,uzi:.77,sg550:.34,akm:.85,carbine:.56,lmg:.65,gatling:.55,quad:0,rotation:1.16}
+const folge={automatik:1.08,repetier:.48,pistol:.25,compact:.38,eagle:1.42,revolver:.39,mp:.47,mp5:.32,uzi:.77,sg550:.34,akm:.85,carbine:.56,lmg:.65,gatling:.55,quad:0,rotation:1.16}
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
 // Nur lesen. Derselbe Zustand wird vor dem Schuss, beim Zeichnen und auf
 // dem Vergleichsblatt benutzt. Keine Bindung an die Zahl gerenderter Bilder.
 export function schussbild(s,g,spec,hand='R',time=s.t){
- const {p,w}=s,id=g.id,a=w.aim||0,pair=!!g.akimbo
+ const {p,w}=s,under=g.under?.active,id=under?g.support:g.id,a=w.aim||0,pair=!!g.akimbo
  const stock=pair?'none':g.support
  const braced=(w.brace||0)>.65&&p.ground!==false&&!p.motion&&p.speed<.36&&!pair
  const knee=id==='lmg'&&p.crouch&&p.ground!==false&&p.speed<.36&&!p.motion
@@ -21,7 +21,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  let heat=0,last=-Infinity
  for(let i=packets.length-1;i>=0;i--){
   const q=packets[i]
-  if(q.hand!==hand)continue
+  if(q.hand!==hand||q.under!==(under?id:undefined))continue
   const age=Math.max(0,time-q.time)
   if(age>pause*2.5)break
   if(last===-Infinity)last=q.time
@@ -34,7 +34,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const factor=(braced?(stock==='bipod'?.29:stock==='brace'?.37:.48):knee?.50:p.crouch?.73:1)*
    (1+Math.min(1,(p.speed||0)*.15))*(p.ground===false||p.motion?1.19:1)*
    (g.laser==='on'?1-.24*(1-a):1)*(pair?paar[id]||1.6:1)*(weight?.83:rush?1.08:1)
- const sequence=(folge[id]??.36)*(rush?1.19:1)*(g.fireMode==='burst'?.89:1)*
+ const sequence=(folge[id]??.36)*(rush?1.19:1)*(!under&&g.fireMode==='burst'?.89:1)*
    (stock==='vertical'?.62:stock==='angled'?.9:1)*(braced||knee?.39:1)
  const sustained=sequence*chain
  const plume=sequence*(.73*shock+1.91*chain)
@@ -58,7 +58,7 @@ export function naechste(s){
  for(const hand of g.akimbo?[g.turn,g.turn==='L'?'R':'L']:['R']){
   const l=hand==='L'
   if(g.akimbo&&(!(l?g.left:g.mag)||muzzleBlocked(s,hand)))continue
-  const frei=Math.max(s.t,w.ready||0,w.lowerUntil||0,g.akimbo?g.nextAt||0:0,(l?g.leftFireAt:g.fireAt)||0)
+  const frei=Math.max(s.t,w.ready||0,w.lowerUntil||0,g.akimbo?g.nextAt||0:0,(g.under?.active?g.under.ready:l?g.leftFireAt:g.fireAt)||0)
   // Eine bereits laufende Salve löst an der Verschlussgrenze aus.
   // Ohne vorgemerkten Abzug bleibt der Erholungsverlauf direkt ablesbar.
   const zeit=w.burst>0||w.buffer>=frei?frei:s.t

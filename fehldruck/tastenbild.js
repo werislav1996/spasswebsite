@@ -1,0 +1,86 @@
+import {zeichen} from './aktionszeichen.js'
+import {waffenAktion,laufAktion,objektAktion} from './aktionen.js'
+import {eingabeart} from './eingabeart.js'
+import {eigeneFahrt} from './swiss-fuhrpark.js'
+import {active} from './combat.js'
+import {len,angle,face,eyes,clear} from './space.js'
+
+const $=id=>document.getElementById(id)
+const fest={
+ aim:'Zielen',fire:'Feuern',reload:'Nachladen',jump:'Springen',crouch:'Ducken',grenade:'Handgranate',
+ swap:'Waffe wechseln, für Waffenrad halten',umbau:'Umbauen',melee:'Nahkampf',left:'Links lehnen',right:'Rechts lehnen'
+}
+const kurz=(a,key)=>a?'<span'+(a.locked?' class="gesperrt"':'')+'>'+zeichen(a.icon)+'<kbd>'+key+'</kbd> · '+a.text+'</span>':''
+const anzeige=(b,html)=>{if(b._bild!==html){b.innerHTML=html;b._bild=html}}
+function zeichne(b,a,halten='',art=''){
+ const text=a.text||fest[a.icon],satz=[a.icon,text,a.locked,halten,art].join('|')
+ if(satz===b.dataset.bild)return
+ b.dataset.bild=satz
+ b.setAttribute('aria-label',text+(halten?' · Halten für '+halten:'')+(a.locked?' · Gesperrt':''))
+ b.setAttribute('aria-disabled',String(!!a.locked))
+ b.classList.toggle('gesperrt',!!a.locked)
+ b.classList.toggle('leer',art==='leer')
+ b.classList.toggle('wort',!!a.text)
+ b.dataset.icon=a.icon
+ const subtitel=halten?'<small>'+zeichen(halten==='Munition'?'ammo':halten==='Feuerwahl'?'burst':'quiet')+'Halten · '+halten+'</small>':''
+ anzeige(b,zeichen(a.icon)+(a.text?'<span>'+a.text+'</span>':'')+subtitel+(art==='leer'?'<em>Leer</em>':''))
+}
+export function vorschau(b){
+ const key=b.dataset.key
+ if(key==='slowPress')return
+ zeichne(b,key==='alt'?{icon:'lower',text:'Werfer'}:key==='use'?{icon:'door',text:'Öffnen'}:{icon:key})
+}
+function inReichweite(s){
+ const p=s.p
+ return !s.papier&&!s.pose&&!s.w.install&&s.enemies.some(e=>active(s,e)&&len(p,e)<2.65&&
+  Math.abs(angle(face(p,e)-p.yaw))<1.02&&clear(s,eyes(p),eyes(e)))
+}
+export function tastenbild(s,q,mobile){
+ const {p,w}=s,g=w.slots[w.slot],v=eigeneFahrt(s),pad=eingabeart==='pad'
+ const u=laufAktion(s),b=waffenAktion(s),f=objektAktion(s,q),kurzinfo=$('kurzbefehle')
+ const touch=$('touch'),kompakt=touch.dataset.profil==='kompakt'
+ const spiel=s.mode==='play'&&$('weaponWheel').hidden
+ touch.classList.toggle('padHinweis',pad)
+ kurzinfo.hidden=!spiel||mobile&&!pad||!b&&!u
+ if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':'B')+kurz(u,pad?'RB halten':'T'))
+ if(!mobile)return f
+ const schuss=v&&['tank','heli','ac'].includes(v.kind),auto=v&&['car','tank'].includes(v.kind)
+ const fahrt=v&&['fahrt','halt'].includes(v.state),lift=s.transit?.kind==='lift'
+ const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)
+ const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
+ const aufFuss=!v&&!lift
+ $('stick').hidden=!!v&&!auto&&!['gondel','kabine'].includes(v.kind)||!!lift
+ const tasten={
+  fire:aufFuss||schuss&&fahrt,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt,reload:!v&&g.id!=='bar',
+  jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
+  swap:!v,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
+  left:aufFuss&&lehnen,right:aufFuss&&lehnen
+ }
+ for(const btn of touch.children){
+  const key=btn.dataset.key
+  if(!key||key==='slowPress')continue
+  const show=tasten[key]&&(btn.dataset.aus!=='1'||v)
+  if(btn.hidden===!!show)btn.hidden=!show
+  if(!show)continue
+  let a={icon:key},hold='',art=''
+  if(key==='alt'){
+   a=u||b
+   if(u&&b)hold=g.under.active?'Munition':'Feuerwahl'
+   if(u)btn.setAttribute('aria-pressed',String(g.under.active))
+   else btn.removeAttribute('aria-pressed')
+  }else if(key==='use'){
+   a=f
+   const grad=s.sw?.griff?.t
+   if(grad!=null)btn.style.setProperty('--leise',Math.min(1,grad/.32)*360+'deg')
+   btn.classList.toggle('leise',grad!=null)
+  }else if(key==='grenade')a={icon:key,text:String(w.grenades),locked:!w.grenades}
+  else if(key==='crouch'&&sprung)a={icon:'slide',text:'Rutschen'}
+  else if(key==='crouch'&&p.crouch)a={icon:'jump',text:'Aufstehen'}
+  else if(key==='jump'&&auto)a={icon:'brake',text:'Bremsen'}
+  else if(key==='aim'&&schuss)a={icon:'zoom',text:v.zoom?'Weit':'Zoom'}
+  else if(key==='fire'&&g.under?.active&&!v&&!g.under.rounds.length)art='leer'
+  zeichne(btn,a,hold,art)
+  if(key==='grenade')btn.setAttribute('aria-label','Handgranate · '+w.grenades+' verfügbar')
+ }
+ return f
+}

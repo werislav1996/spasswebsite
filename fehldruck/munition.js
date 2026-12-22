@@ -18,23 +18,29 @@ const standard=['normal'],regular=['normal','hard','soft','fire','explosive']
 const table=Object.fromEntries(['pistol','dual','compact','mp','mp5','uzi','carbine','sg550','lmg','lever','shield','gatling'].map(k=>[k,regular]))
 for(const id of ['eagle','revolver','akm','rifle'])table[id]=regular
 for(const id of ['gl','sechser'])table[id]=['normal','flash','gas']
-for(const id of ['pump','double','rotation'])table[id]=['normal','slug','dragon','explosive']
+export const schrot=id=>['pump','double','rotation','repetier','automatik'].includes(id)
+export const modul=id=>['werfer','repetier','automatik'].includes(id)
+table.werfer=['normal','flash','gas','fire']
+for(const id of ['pump','double','rotation','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']
 table.bow=['normal','explosive','fire']
 table.fern=['normal','hard','fire','explosive']
 table.m82=['normal','hard','fire','explosive']
 export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive']:Object.hasOwn(table,id)?table[id]:standard
 export const takesLoad=id=>Object.hasOwn(table,id)
-export const validLoad=(id,variant,type)=>(id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
+export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){
  if(type==='normal'){
   if(id==='bow')return 'Standardbolzen'
-  if(['pump','double','rotation'].includes(id))return 'Schrot'
-  if(['gl','sechser'].includes(id))return 'Spreng'
+  if(schrot(id))return 'Schrot'
+  if(['gl','sechser','werfer'].includes(id))return 'Spreng'
  }
+ if(type==='explosive'&&schrot(id))return 'Explosivschrot'
  if(id==='bow')return type==='fire'?'Brandbolzen':'Explosivbolzen'
  return loads[type][0]
 }
-export const effectOf=(id,k)=>id==='bow'&&k==='normal'?'Leise und aus Holz rückholbar. Deutliche Flugzeit.':
+export const effectOf=(id,k)=>k==='explosive'&&schrot(id)?'Breite Garbe. Jedes Korn detoniert klein am ersten Kontakt.':
+ id==='werfer'&&k==='fire'?'Legt am ersten Kontakt für drei Sekunden einen Feuerbereich. Abstand halten.':
+ id==='bow'&&k==='normal'?'Leise und aus Holz rückholbar. Deutliche Flugzeit.':
  id==='bow'&&k==='explosive'?'Lauter Einschlag. Schwerer, nicht rückholbar.':
  id==='bow'&&k==='fire'?'Entzündet das Ziel kurz. Nicht rückholbar.':
  k==='normal'&&loadName(id,k)==='Schrot'?'Mehrere Körner pro Patrone. Auf Distanz streut die Garbe.':
@@ -43,9 +49,11 @@ export function loadSpec(b,k,id){
  switch(k){
   case 'hard':return {...b,rate:b.rate*1.14,kick:b.kick*1.27,spread:b.spread*1.08}
   case 'soft':return {...b,damage:Math.ceil(b.damage*.71),kick:b.kick*.81,range:b.range*.78}
-  case 'fire':return {...b,damage:Math.round(b.damage*.66),spread:b.spread*1.35}
+  case 'fire':return id==='werfer'?{...b,damage:0}:{...b,damage:Math.round(b.damage*.66),spread:b.spread*1.35}
   case 'explosive':{
-   if(b.pellets>1)return {...loadSpec(b,'slug',id),damage:Math.round(Math.round(b.damage*b.pellets*.78)*.60)}
+   // Das bisherige Kontaktbudget gilt für die gesamte Patrone.
+   // Reichweite und Winkel bleiben diejenigen der jeweiligen Schrotwaffe.
+   if(b.pellets>1)return {...b,damage:Math.round(Math.round(b.damage*b.pellets*.78)*.60)/b.pellets}
    const ratio=(!pulver(id)||['rifle','fern','m82'].includes(id)) ? .32 : .60
    return {...b,damage:Math.round(b.damage*ratio),spread:b.spread*1.24}
   }

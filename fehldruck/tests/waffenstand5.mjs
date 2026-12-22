@@ -35,7 +35,7 @@ try{
   const raw=JSON.stringify(s)
   assert(alt.restore(raw,s.op),'Ausgangsstand muss bereits unter 3e9acab gültig sein')
   const v=restore(raw,s.op)
-  assert.equal(v?.waffenstand,5)
+  assert.equal(v?.waffenstand,6)
   assert.equal(v.armory,s.armory)
   assert.deepEqual(v.stats,s.stats)
   assert.deepEqual(lesen(v),v,'Zweiter Import verändert weder Vorräte noch Projektile')

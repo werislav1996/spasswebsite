@@ -1,3 +1,5 @@
+import {unterPose,unterHand} from './arms-unterlauf.js';
+import {trommelWechsel} from './arms-trommel.js';
 import {behalten,menge,zeigeLadung,markiereErsatz} from './arms-ladung.js';
 import {einrichten,fernblick} from './arms-optik.js';
 import {suppressorLength} from './arms-punkte.js';
@@ -240,7 +242,8 @@ function loadedRounds(types,n,g){
   const key=g.magazine||'standard',parts=types[key],cap=capacity(g);
   for(const k in types)types[k].mag.visible=k===key;
   n=Math.min(n,cap);
-  witnessCount(parts.rounds,n);
+  const felder=parts.rounds.userData.felder;
+  witnessCount(parts.rounds,felder&&n?Math.max(1,Math.floor(felder*n/cap)):n);
   parts.round.visible=n>0;
   parts.holes.forEach((v,i)=>{v.visible=n>=Math.ceil((i+1)*cap/parts.holes.length);});
 }
@@ -282,6 +285,7 @@ function exchange(a,g,reload,rp,weight,u){
   const {id,mag,spare,side}=a,[x,y,z]=a.magHome;
   const short=id==='pistol'||id==='dual'||id==='eagle'||id==='compact'||id==='flare'||id==='shield',left=side<0,cap=capacity(g);
   const initial=left?reload?.initialLeft:reload?.initial;
+  if(g.magazine==='drum'&&reload&&!reload.fromCase)return trommelWechsel(a,g,reload,rp,loadedRounds);
   if(id==='flamer'&&reload)return wechselTank(a,g,reload,rp);
   if(initial>0&&!reload?.fast&&id!=='dual')return retain(a,g,initial,rp,reload);
   const n=left?g.left:g.mag;
@@ -312,7 +316,7 @@ function exchange(a,g,reload,rp,weight,u){
 // übernimmt im selben Bild wieder beide Hände und die unveränderte Mündung.
 function interact(rig,s,fit,free){
   const {t,w}=s;
-  if(s.pose||s.held||w.reload||w.mode||w.inspect||w.swing||w.held||t-w.last<.19)return;
+  if(s.pose||s.held||w.reload||w.switchUnder||w.mode||w.inspect||w.swing||w.held||t-w.last<.19)return;
   const call=s.flags?.call?s.vanAt:-10,button=call>(s.reachAt??-10);
   const u=(t-(button?call:s.reachAt??-10))/(button?.462:.416);
   if(u<=0||u>=1)return;
@@ -481,8 +485,10 @@ function mount(rig,s,a,view){
   a.points.silencer.position.set(0,a.height,-front);
   const tube=mostRecent?.tube??g.tube??0;
   const outletX=id==='quad'?(tube%2?46:-46):0;
-  const outletY=a.height+(id==='quad'?(tube<2?46:-46):id==='gatling'?36:0);
-  a.flash.position.set(outletX,outletY,-front-4);
+  const unterMund=a.module?.[mostRecent?.under];
+  const mund=unterMund?unterMund.g.position.z-unterMund.length:-front;
+  const outletY=unterMund?unterMund.g.position.y+unterMund.axis:a.height+(id==='quad'?(tube<2?46:-46):id==='gatling'?36:0);
+  a.flash.position.set(outletX,outletY,mund-4);
   if(a.plume){
     const temp=id==='gatling'?g.temp||0:heatAt(g,t);
     const glüht=temp>.56&&id!=='quad'&&id!=='rocket'&&!view.reduced;
@@ -490,14 +496,14 @@ function mount(rig,s,a,view){
     if(a.glut)a.glut.visible=glüht;
     if(glüht){
       a.hot.material.opacity=Math.min(.7,(temp-.56)*1.51);
-      a.hot.position.set(outletX,outletY,-front+19);
+      a.hot.position.set(outletX,outletY,mund+19);
     }
-    const hot=id==='gatling'?temp>.65:id==='quad'||id==='rocket'?age<.59:temp>.56||id==='double'||id==='pump'||id==='rifle'||id==='fern'||id==='revolver'||id==='lever'||
+    const hot=unterMund?age<.48:id==='gatling'?temp>.65:id==='quad'||id==='rocket'?age<.59:temp>.56||id==='double'||id==='pump'||id==='rifle'||id==='fern'||id==='revolver'||id==='lever'||
       w.pulses.length>=5&&t-w.pulses.at(-5).time<1.58;
     a.plume.visible=hot&&(age<.84||temp>.64)&&!view.reduced;
     if(a.plume.visible){
       const phase=age<.84?age:(t*.87)%.84;
-      a.plume.position.set(outletX,outletY+83+38*phase,-front-4);
+      a.plume.position.set(outletX,outletY+83+38*phase,mund-4);
       a.plume.material.uniforms.phase.value=phase;
     }
   }
@@ -505,13 +511,16 @@ function mount(rig,s,a,view){
     const montage=view.install?.before.silencer!==view.install?.after.silencer;
     const action=montage&&dual?clamp(view.install.phase*2-(side<0?1:0)):montage?view.install.phase:suppressor;
     const engaged=action||montage?((view.install?.after.silencer??g.silencer)?ramp(action,.09,.59):1-ramp(action,.21,.67)):Number(g.silencer);
+    if(a.muzzleBrake){
+      a.muzzleBrake.visible=engaged<.5;a.muzzleLock.visible=!a.muzzleBrake.visible;
+    }
     a.can.position.set(-37*(1-engaged),a.height-154*(1-engaged),-gewinde+3-75*(1-engaged));
     a.can.rotation.z=engaged*PI*4;a.can.visible=engaged>0;
     if(a.barrel)a.barrel.rotation.x=.041*pulse(age,.004,.016,.024,.067);
   }
   if(a.slide){
     const empty=reload&&!(side<0?reload.initialLeft:reload.initial);
-    const slide=empty&&loaded?1-ramp(rp,.823,.87):heldOpen&&(!mostRecent||age>.016)?1:pulse(age,0,.016,.023,id==='mp'?.061:.079);
+    const slide=unterMund?+!loaded:empty&&loaded?1-ramp(rp,.823,.87):heldOpen&&(!mostRecent||age>.016)?1:pulse(age,0,.016,.023,id==='mp'?.061:.079);
     if(a.charger)a.charger.position.z=empty?57*pulse(rp,.739,.827,.831,.87):0;
     const loadBolt=empty?pulse(rp,.736,.808,.829,.904):0;
     const chamber=id==='pump'&&empty?pulse(elapsed,.08,.278,.678,.84):0;
@@ -550,12 +559,15 @@ function mount(rig,s,a,view){
       if(reload?.fromCase){
         if(a.spare.visible)loadedRounds(a.spareFeeder,soll,nach);
       }else if(!change.locked){
-        const aus=ramp(k,.056,.36),ein=1-ramp(k,.384,.69);
+        // Beim kombinierten Einbau hängt die Stützhand erst die Trommel
+        // ein und greift danach zum Modul. Der Bestand wird bei .69 gebucht.
+        const weg=change.magPhase??k;
+        const aus=ramp(weg,.056,.36),ein=1-ramp(weg,.384,.69);
         const [x,y,z]=a.magHome,abstand=id==='rotation'?291:short?178:231;
         a.mag.position.set(x-side*117*aus,y-aus*abstand,z+aus*66);
-        a.mag.rotation.z=side*.47*aus;a.mag.visible=k<.36;
-        a.spare.visible=k>.275;
-        a.spare.position.set(x-side*131*ein,y-abstand*ein,z-68*ein);
+        a.mag.rotation.z=side*.47*aus;a.mag.visible=weg<.36;
+        a.spare.visible=weg>(change.before.magazine==='drum'||change.after.magazine==='drum'?.369:.275);
+        a.spare.position.set(x-side*131*ein,y-abstand*ein,z+(change.magPhase!=null?52:-68)*ein);
         a.spare.rotation.set(-.26*ein,-side*ein*(id==='rotation'?.96:.31),-.32*ein);
         loadedRounds(a.spareFeeder,soll,nach);
       }
@@ -618,6 +630,12 @@ function mount(rig,s,a,view){
   const work=workPose(a,g,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
   ausgabePose(a,g,w,t,anim);
+  unterPose(a,g,w,t,anim);
+  if(g.magazine==='drum'&&!view.menu&&!view.install){
+    const gewicht=free*(1-loading)*(1-weight);
+    body.position.y-=8*gewicht;
+    body.rotation.x-=.011*gewicht;
+  }
   zeigeLadung(a,g,reload,rp);
   seitenlage(a,g,view,front);
   if(a.optik&&a.slide&&(id==='pistol'||id==='compact'))a.optik.position.z=a.slide.position.z;
@@ -632,7 +650,12 @@ function mount(rig,s,a,view){
     if(a.mag&&magazineSwap&&id!=='flamer'){
       const [x,y,z]=a.magHold;
       const release=pulse(rp,.055,.138,.221,.31),change=initial&&!reload.fast?ramp(rp,.21,.49):ramp(rp,.34,.415);
-      if(initial&&!reload.fast){
+      if(g.magazine==='drum'&&!reload.fromCase){
+        // Beide Wege treffen unterhalb des Bildes zusammen. Nach dem
+        // Einrasten mit dem Hauptkörper mittanzen, bis der Griff frei ist.
+        const part=rp<.398||rp>=.69?a.mag:a.spare;
+        track(off.g,part,x,y,z,.22,side*.29,.77,pulse(rp,.081,.178,.703,.796));
+      }else if(initial&&!reload.fast){
         const both=pulse(rp,.139,.23,.607,.68);
         const stow=ramp(rp,.55,.68)*(1-ramp(rp,.69,.78));
         const turn=-.11+.37*Math.sin(change*PI);
@@ -702,6 +725,7 @@ function mount(rig,s,a,view){
     if(!dual||partner){workHands(a,main,off,work,track);toolHands(a,off,work,track);}
   }
   if(!dual||partner||!check)ausgabeHands(a,g,anim,main,off,track);
+  unterHand(a,g,anim,main,off,track);
 }
 function spareClip(a){
   if(!a.mag)return;
@@ -872,6 +896,10 @@ export function createArms(){
     const strike=(pose?.id==='punch'||!!w.swing||!!w.contact)&&!s.held;
     const reach=strike?0:idle||(inHand?1-ramp(u,.829,1):pose?pulse(u,0,.157,.829,1):0);
     const install=w.install?{...w.install,phase:clamp((t-w.install.start)/w.install.duration)}:null;
+    if(install&&install.before.magazine!==install.after.magazine&&install.before.support!==install.after.support&&
+      ['carbine','sg550','akm'].includes(g.id)){
+      install.magPhase=install.phase*(.69/.326);
+    }
     const view={menu,install,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5-.12*dive*(p.motion?.side||0))*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,

@@ -13,7 +13,7 @@ export function behalten(r,left=false){
 }
 // Auf dem Kasten und unter dem Magazinfenster lässt sich die Ladung
 // zusätzlich ohne Farbe lesen. X = Stern, Brand = Flamme, Hartkern = Spitze.
-function zeichen(q,k){
+export function zeichen(q,k){
  const c=['normal','slug','dragon','gas','flash'].includes(k)?0x20262b:0xfff8df;
  box(q,0x111318,0,0,0,22,18,2);
  box(q,farbe[k],0,0,1.3,20,16,1.4);
@@ -81,7 +81,9 @@ export function kennfarben(a){
   const top=part.getObjectByName('Zubringerpatrone'),fenster=part.getObjectByName('Sichtpatronen')?.parent;
   binde(top,'mag',a.id==='rotation'?10:6.6,7);
   if(!fenster)continue;
-  if(fenster===part){
+  if(part.userData.plakette){
+   plakette(part,'mag',...part.userData.plakette,.82);
+  }else if(fenster===part){
    plakette(part,'mag',0,part.userData.magazine==='long'?-159:-127,70,0,1.35);
   }else{
    // Jede Magazinvariante hat ihr eigenes, nach aussen gerichtetes Fenster.

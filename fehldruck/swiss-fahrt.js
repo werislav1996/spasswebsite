@@ -1,3 +1,4 @@
+import {unterPause} from './unterlauf.js'
 // Führerstände der Operation Alpenrot. Nur die AC-Fernoptik entfernt sich von Martin.
 import {vec,face,angle,dist,len,add,eyes,stand,clear,clamp,sound,wall} from './space.js'
 import {floorAt} from './layout.js'
@@ -100,6 +101,7 @@ function fest(p,q){
  Object.assign(p,{step:0,speed:0,eye:1.56,vy:0,lean:0,crouch:false,sprinting:false,ground:true,motion:null})
 }
 function wechsel(s,emit){
+ unterPause(s.w.slots[s.w.slot],s.t)
  cancelReload(s.w)
  s.w.aim=0;s.w.sprint=0;s.w.focus=0
  s.pose=s.transit=null

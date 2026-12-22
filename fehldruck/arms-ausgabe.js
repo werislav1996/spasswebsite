@@ -207,11 +207,15 @@ function schwer(a,{witness,scope,ironSights}){
   box(leg,coal,0,0,-241,24,16,17);screw(g,39*i,-25,-528,10);
  }
  lauf(rail,6,534,922,22);barrel(rail,K,6,-625,26,58);
+ const brake=a.muzzleBrake=group(rail);brake.name='Mündungsbremse';
  for(const i of signs)for(let j=0;j<4;j++){
-  box(rail,coal,27*i,6,-856-j*22,23,54,10,.1,.42*i);box(rail,steel,29*i,29,-858-j*22,20,4,12,0,.42*i);
+  box(brake,coal,27*i,6,-856-j*22,23,54,10,.1,.42*i);box(brake,steel,29*i,29,-858-j*22,20,4,12,0,.42*i);
  }
- for(const k of [-842,-928])bevel(rail,coal,0,6,k,81,62,13,11);
- barrel(rail,K,6,-936,18,4);
+ for(const k of [-842,-928])bevel(brake,coal,0,6,k,81,62,13,11);
+ barrel(brake,K,6,-936,18,4);
+ const halte=a.muzzleLock=group(rail);halte.name='Dämpferaufnahme';
+ barrel(halte,iron,6,-890,24,92);
+ for(const z of [-852,-862,-872,-925])barrel(halte,coal,6,z,26,5);
  schlitten(a,40,5,-57,129);
  const optic=a.scope=group(g);optic.name='Fernrohr';
  for(const z of [31,-149])bevel(optic,K,0,60,z,41,25,26,5);

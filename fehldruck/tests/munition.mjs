@@ -67,7 +67,9 @@ for(const id of uebung.filter(q=>q!=='dual'))for(const variant of [null,...Objec
  for(const c of choices)for(const load of keys){
   const g=makeGun(id);w.slots[0]=g
   const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
-  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:4,mods})))
+  const vorher=c.magazine!=='drum'&&!['schraeg','kurz','werfer','repetier','automatik'].includes(c.support)&&!(id==='eagle'&&c.silencer)
+  assert.deepEqual(decodeProfiles({version:4,mods}),vorher?mods:null)
+  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:5,mods})))
   assert.deepEqual(w.mods,mods)
   initialAmmo(g,load)
   const q=planConfig(w,c)

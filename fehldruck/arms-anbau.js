@@ -3,6 +3,9 @@
 import {PI,K,coal,iron,steel,nickel,white,brass,red,leather,group,box,barrel,bevel,ring,oval,rod,cyl,screw,legend} from './arms-mesh.js';
 import {tank} from './arms-posten.js';
 import {reserveOf} from './munition.js';
+import {baueUnterlauf} from './arms-unterlauf.js';
+import {modulForm} from './arms-punkte.js';
+import {trommel} from './arms-trommel.js';
 import {drum} from './arms-arsenal.js';
 import {groups,capacity} from './ausruestung.js';
 const seiten=[-1,1],mint=0x77d6c7,rot=0xdf4032,gummi=0x323a3d;
@@ -49,7 +52,8 @@ function magazine(a,witness,types){
  for(const k of types)if(k!=='standard'){
   const part=teil(g,'Magazin · '+k);part.userData.magazine=k;
   const n=capacity({id:a.id,magazine:k});
-  if(a.id==='rotation'&&k==='long'){
+  if(k==='drum')a.holds[k]=trommel(part,a,n);
+  else if(a.id==='rotation'&&k==='long'){
    drum(part,n);a.holds[k]=[-76,-124,11];
   }else if(a.id==='flamer')a.holds[k]=tank(part,n);
   else a.holds[k]=lang(part,a,n,witness);
@@ -61,6 +65,24 @@ const schiene={flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],car
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
  const {id,body}=a,[y,z]=schiene[id]||[-36,-322];
+ if(Object.hasOwn(modulForm,k))return baueUnterlauf(a,k);
+ if(k==='schraeg'||k==='kurz'){
+  const lang=k==='schraeg',f=teil(body,lang?'Schräggriff':'Kurzgriff',0,y,z);
+  const breite=lang?124:52;
+  bevel(f,iron,0,-3,0,37,16,breite,5);
+  for(const s of seiten)for(const ort of [-1,1])screw(f,s*19,-3,ort*(breite/2-10),3);
+  const h=teil(f,'Handauflage',0,-9,lang?-44:0);h.rotation.x=lang?-1.05:.13;
+  const len=lang?103:54;
+  bevel(h,coal,0,-len*.5,0,35,len,39,7);
+  const n=lang?8:4;
+  for(let j=0;j<n;j++)bevel(h,j===n-1?mint:gummi,0,-8-j*11,0,39,6,43,5);
+  bevel(h,iron,0,-len,0,44,9,46,5);
+  if(lang){
+   rod(f,iron,[0,-10,46],[0,-56,43],8);
+   bevel(f,coal,0,-18,-56,43,28,17,5);
+  }
+  a.hands[k]=h;return f;
+ }
  if(k==='vertical'||k==='angled'){
   const f=teil(body,k==='vertical'?'Vordergriff':'Handstopp',0,y,z),flach=k==='angled';
   bevel(f,coal,0,-1,0,43,19,flach?119:62,5);
@@ -172,7 +194,10 @@ export function beschlaege(a,witness){
  const liste=key=>choices.find(g=>g.key===key)?.options.map(o=>o.value)||[];
  magazine(a,witness,liste('magazine'));
  a.hands={};a.supports={};a.extras={};
- for(const k of liste('support'))if(k!=='none')a.supports[k]=stuetze(a,k);
+ for(const k of liste('support'))if(k!=='none'){
+  const teil=a.supports[k]=stuetze(a,k);
+  teil.userData.sitz=teil.position.toArray();
+ }
  for(const k of liste('extra'))if(k!=='none')a.extras[k]=ausbau(a,k);
  if(liste('grip').includes('rubber')){
   const p=a.rubber=teil(body,'Gummigriff');
@@ -219,6 +244,12 @@ export function ausstatten(a,g,w){
  else p.load.position.copy(p.magazine.position);
  const pad=['pad','light','brace'].includes(support)||support==='none'&&ende[id];
  p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='m82'?-528:id==='fern'?-481:-376):z);
+ const unter=a.module?.[support];
+ if(unter){
+  const {x,y,z}=unter.g.position;
+  p.support.position.set(x-26,y+unter.axis,z-155);
+  p.underLoad.position.set(x-26,y+unter.axis-(support==='automatik'?82:5),z-52);
+ }else p.underLoad.position.copy(p.support.position);
  const anchor=a.extras[extra]||Object.values(a.extras)[0];
  if(anchor&&anchor.parent===a.body)p.extra.position.copy(anchor.position);
  else p.extra.position.set(-28,id==='rifle'?110:-45,id==='shield'?-224:id==='rifle'?-154:-6);
@@ -226,8 +257,8 @@ export function ausstatten(a,g,w){
 export function stuetzhand(a,g,hand,track){
  const f=a.hands[g.support];
  if(!f)return false;
- const schraeg=g.support==='angled';
- track(hand.g,f,-17,schraeg?-38:-55,-4,-.14,.11,schraeg?1.1:.26);
+ const stop=g.support==='angled',schraeg=g.support==='schraeg',kurz=g.support==='kurz';
+ track(hand.g,f,schraeg?-7:-4,stop?-38:kurz?-28:-51,-2,schraeg?-.047:-.09,.09,schraeg?.27:stop?.38:kurz?.17:.08);
  hand.thumb.rotation.z-=.27;
  return true;
 }

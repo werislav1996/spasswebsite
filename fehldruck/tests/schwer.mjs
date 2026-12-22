@@ -95,7 +95,7 @@ for(const warm of [false,true]){
   assert.equal(pair.length,2);assert.equal(g.mag,0)
   assert.deepEqual(pair.map(q=>q.load),loads)
   assert.notEqual(pair[0].serial,pair[1].serial)
-  for(const a of pair)assert.equal(a.pellets,a.load==='dragon'?9:1)
+  for(const a of pair)assert.equal(a.pellets,a.load==='slug'?1:9)
  }
 }
 {
