@@ -1,6 +1,10 @@
 // Operation Alpenrot. Ein Druckbogen pro Ort, ein gemeinsamer Instanzsatz für
 // Architektur und Inventar. Die Geometrie kommt aus derselben Karte wie die Physik.
+import {hausTeil,wohnbild} from './swiss-zuerich-bild.js'
+import {strassenBau} from './swiss-zuerich-strasse.js'
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
+import {ortsbau} from './swiss-ortsbau.js'
+import {kontrolleBild} from './swiss-fahrbild.js'
 import {geologie} from './swiss-kulisse-fels.js'
 import {bruchSpur} from './world-damage.js'
 import {stairwork} from './world.js'
@@ -22,12 +26,14 @@ function boden(k,m,c){
     farbe=art===21?0xe3eef3:art===22?0xa59a88:0x53585a
    }
   }
+  if(r?.stiege){farbe=r.stiege==='Haus'?0xb7b5a7:0x738580;art=r.stiege==='Haus'?5:7}
   k.box(x,y-.115,z,w,.23,d,farbe,art)
  }
- stairwork(k,m.ramps,m.rails)
+ stairwork(k,m.stiegen?m.ramps.filter(r=>r.length<8):m.ramps,m.stiegen?[]:m.rails)
 }
 function innenraum(m,x,y,z){return m.rooms.some(r=>r.inside&&y>=r.y-.25&&y<r.y+r.h&&Math.abs(r.x-x)<r.w/2+.29&&Math.abs(r.z-z)<r.d/2+.29)}
-function weg(k,m,c,{a,b,w,kind}){
+function weg(k,m,c,{a,b,w,kind,zuerich}){
+ if(zuerich)return
  if(['indoor','air','cable'].includes(kind))return
  // Bei Verbindungen von Raummitte zu Raummitte hört die Röhre am Portal auf.
  // Ein zweiter Gang im selben Raum darf die erste Öffnung nicht überdecken.
@@ -80,6 +86,21 @@ function weg(k,m,c,{a,b,w,kind}){
    }
   }
  }
+ // Die innen liegende Servicetreppe folgt im Gefälle der Druckleitung.
+ // Enden bleiben über die volle Breite für Querungen und Podeste offen.
+ if(innen&&kind==='stairs'&&L>11){
+  block(0,.5,3.54,w+.38,d,.21,0x454c4b,6)
+  for(const j of [-1,1]){
+   block(j*(w/2+.12),.5,1.69,.19,d,3.58,0x87928c,17)
+   block(j*(w/2+.01),.5,1.24,.07,d,.46,0x345857,6)
+   for(let l=0;l<3;l++)block(j*(w/2-.18-.21*l),.5,3.18,.167,d,.17,l===0?0x985137:steel,6)
+  }
+  for(let j=1;j<L;j+=6){
+   block(0,j/L,3.27,1.39,.28,.16,black)
+   block(0,j/L,3.17,1.33,.19,.07,0xc8eae3,12)
+   block(0,j/L,3.36,w+.04,.14,.13,steel,6)
+  }
+ }
  if(L>6)for(const s of [-1,1]){
   const v=s*w*.5
   if(kind==='tunnel'||(innen&&kind==='walk')){
@@ -109,6 +130,8 @@ function weg(k,m,c,{a,b,w,kind}){
 }
 function konstruktion(k,b,m,c,bewegt){
  const {x,y,z,w,h,d,kind,mat}=b,breit=w>d,l=Math.max(w,d),u=y-h*.5,t=Math.min(d,w)
+ if(b.bau){if(!b.modell)k.box(x,y,z,w,h,d,b.farbe,b.stil);return}
+ if(b.zuerich){if(!hausTeil(k,b))strassenBau(k,b);return}
  if(kind==='sprop'||kind==='sflug')return
  const band=(dx,Y,len,H,D,color,mode=0,dz=0)=>k.box(x+(breit?dx:dz),Y,z+(breit?dz:dx),breit?len:D,H,breit?D:len,color,mode)
  if(kind==='sdoor'){
@@ -168,6 +191,7 @@ function konstruktion(k,b,m,c,bewegt){
   if(h>.32)band(0,u+.092,l,.18,t+.039,villa?0x61412f:charcoal)
   if(h>1.9){
    band(0,u+h-.115,l,.18,t+.044,hoch?slate:villa?0xa4754d:light)
+   if(m.n===8)band(0,u+.59,l,1.17,t+.022,0x4e6861,17)
    if(!villa&&!altbau)band(0,u+1.19,l,.112,t+.023,c.accent)
    if(hoch)for(let j=3;j<l;j+=6.5){
     band(j-l/2,y,.21,h,t+.13,slate)
@@ -181,13 +205,14 @@ function konstruktion(k,b,m,c,bewegt){
 function raum(k,m,r,c){
  const {x,y,z,w,d,h,inside}=r
  if(!inside||w<1.55||d<1.55||h<2.52)return
- const nodeck=/stiege|treppe|aufgang|abgang|Fahrspur|Schacht|Abstieg|Lauf/i.test(r.name)
+ const nodeck=r.offen??/stiege|treppe|aufgang|abgang|Fahrspur|Schacht|Abstieg|Lauf/i.test(r.name)
  if(nodeck)return
  const warm=/Wohn|zimmer|küche|Gäste|Schlaf|Küche|Bibliothek|Diele|Bad|Suite|Hotel|Balkon|Regie|Atelier/.test(r.name)
  const h1=y+h-.08,hell=warm?0xffdfa0:0xe0f3fa
  const nx=Math.max(1,Math.ceil(w/9)),nz=Math.max(1,Math.ceil(d/9))
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
   const X=x+w*((i+.5)/nx-.5),Z=z+d*((j+.5)/nz-.5)
+  if(m.n===4&&r.name==='Wohnzimmer'&&X>2.42&&X<7.51&&Z>5.22&&Z<8.78)continue
   if(warm){
    k.cyl(X,h1-.055,Z,.53,.12,.53,0x6d5948)
    k.cyl(X,h1-.129,Z,.47,.06,.47,hell,12)
@@ -250,7 +275,10 @@ export function buildSwiss(scene,map,images,camera){
  for(const b of map.solids)konstruktion(k,b,map,c,bewegt)
  for(const r of map.rooms)raum(k,map,r,c)
  for(const b of map.props)mobiliar(k,b,map,bewegt)
+ if(map.n===1)wohnbild(k,map)
  umfeld(k,map,c,bewegt)
+ kontrolleBild(k,map,bewegt)
+ ortsbau(k,map,bewegt)
  k.finish()
  bewegt.push(abschnitte(root,map,c))
  haut(root,k,c,map)

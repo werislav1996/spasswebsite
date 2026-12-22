@@ -449,10 +449,43 @@ export function heldModel(r,job){
 // Handknochen führt Liste, Funkgerät oder Schlüssel auch beim Umgreifen.
 const geraete=new Map()
 function handgriff(r,art){
- if(!['liste','bund','funk','tasse'].includes(art))return
+ if(!['liste','bund','funk','tasse','kiste','koffer','karte','kelle','ski','werkzeug','tablett'].includes(art))return
  if(!geraete.has(art)){
   const g=new T.Group()
-  if(art==='tasse'){
+  if(art==='kelle'){
+   shape(g,ink,0,.105,0,.038,.278,.037,2)
+   shape(g,paper,0,.294,0,.217,.027,.217,2,Math.PI/2)
+   shape(g,red,0,.294,0,.165,.032,.165,2,Math.PI/2)
+  }else if(art==='karte'){
+   shape(g,paper,0,.062,0,.161,.109,.009)
+   shape(g,red,-.03,.091,0,.09,.019,.011)
+   shape(g,teal,.043,.046,0,.046,.04,.012)
+  }else if(art==='werkzeug'){
+   shape(g,red,0,-.016,0,.04,.13,.035,2)
+   shape(g,gray,0,.095,0,.022,.18,.028)
+   for(const i of [-1,1])shape(g,gray,.025*i,.19,0,.022,.073,.027,0,0,0,-i*.31)
+  }else if(art==='ski'){
+   for(const i of [-1,1]){
+    shape(g,red,.036*i,.04,0,.066,1.55,.022)
+    shape(g,paper,.036*i,.496,.012,.066,.173,.008)
+    shape(g,coat,.036*i,.143,.032,.057,.12,.04)
+    shape(g,ink,.036*i,-.194,.036,.057,.085,.048)
+    shape(g,red,.036*i,.859,.017,.065,.102,.019,0,.32)
+   }
+  }else if(art==='tablett'){
+   shape(g,gray,0,.042,0,.37,.023,.27)
+   shape(g,paper,-.065,.068,0,.189,.03,.189,2)
+   shape(g,teal,.095,.102,0,.076,.101,.076,2)
+  }else if(art==='kiste'){
+   shape(g,0x9c7845,0,.067,0,.45,.229,.299)
+   for(const x of [-.16,.16])shape(g,0x735331,x,.067,0,.043,.245,.316)
+   shape(g,paper,-.06,.061,.151,.132,.084,.009)
+  }else if(art==='koffer'){
+   shape(g,coat,0,-.036,0,.042,.118,.145)
+   shape(g,teal,0,-.233,0,.183,.324,.432)
+   for(const z of [-.127,.127])shape(g,ink,0,-.233,z,.192,.33,.045)
+   shape(g,paper,.1,-.153,.01,.009,.084,.123)
+  }else if(art==='tasse'){
    shape(g,paper,0,.051,0,.083,.105,.083,2);shape(g,coat,0,.105,0,.068,.004,.068,2)
    shape(g,paper,.046,.06,0,.026,.049,.018)
   }else if(art==='liste'){
@@ -842,9 +875,35 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  if(r.griff){
   const {hand,art,werk}=r.griff
   const zeit=t-(e.wartet??t),zyklus=(zeit+e.slot*.27)%4.7
-  const still=e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&e.state==='patrol'&&e.wartet!=null&&e.stun<=t&&!e.shield&&!e.disarmed&&!e.tactic
+  const plan=e.sw?.dienst
+  const still=e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&e.state==='patrol'&&(e.wartet!=null||plan?.pose==='tragen')&&
+   e.stun<=t&&!e.shield&&!e.disarmed&&!e.tactic&&!e.klinke&&!e.einsatz&&!e.burn&&!e.impact?.pistol&&!e.resigned&&
+   plan?.anlass!=='Einsatz'&&!e.amKabel
   werk.visible=!!still
-  if(still){
+  if(still&&plan){
+   // Richtung der Dienstgebärde und Zeitpunkt der Geräusche teilen sich den
+   // Takt. Die Stützhand führt das Gerät auch auf dem Weg zwischen den Räumen.
+   const alter=t-(plan.geste??-4),u=smooth(alter/.32)*(1-smooth((alter-1.34)/.41))
+   const schlag=.5+.5*Math.sin(alter*16),tragen=plan.pose==='tragen'
+   const lesen=art==='liste'||art==='karte',beugen=plan.pose==='schrauben'||plan.pose==='fenster'
+   const koffer=art==='koffer',vorne=art==='tablett'||art==='kiste',klopf=plan.pose==='klopfen'
+   const hoch=art==='kelle',funk=art==='funk',glas=art==='tasse'
+   let x=hand.side*(koffer||art==='ski'?.405:vorne?.201:.267)
+   let y=koffer?-.136:vorne?.232:tragen?.174:.104
+   let z=koffer?.079:vorne?.455:.268
+   if(hoch){x+=hand.side*.15*u;y+=.602*u;z+=.177*u;head.rotation.y+=.28*u}
+   if(klopf){z+=(.188+.134*schlag)*u;y+=.309*u}
+   if(beugen){body.rotation.x+=.233*u;z+=.275*u;head.rotation.x+=.32*u;y+=(.072*schlag-.087)*u}
+   if(lesen&&!beugen){head.rotation.x+=.353*u;z+=.153*u;y+=.282*u}
+   if(funk||glas&&!tragen){y+=(funk?.609:.52)*u;z-=(funk?.083:.022)*u;x*=1-.38*u}
+   if(e.sw.rang){head.rotation.y+=.26*Math.sin(2*t);y+=.136*u}
+   reach(r,hand,x,y,z,1,false)
+   hand.wrist.getWorldQuaternion(werk.quaternion).invert()
+   werk.quaternion.multiply(root.getWorldQuaternion(facing))
+   if(lesen)werk.rotateX(-.64*u)
+   if(hoch||art==='bund'||art==='werkzeug')werk.rotateZ(.42*Math.sin(alter*(hoch?5:8))*u)
+   if(glas&&!tragen)werk.rotateX(-.46*u)
+  }else if(still){
    const funk=art==='funk',lesen=art==='liste'
    const u=smooth(zeit/.42)*smooth(zyklus/.51)*(1-smooth((zyklus-2.19)/.53))
    head.rotation.x+=(lesen?.37:funk?-.09:.19)*u
@@ -886,6 +945,11 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
    arm.rotation.x=-(e.seat===0?1.13:.51)*u;arm.rotation.z=.095*side
    elbow.rotation.x=-.76*u
   }
+ }
+ if(e.amKabel&&e.hp>0&&!e.burn&&!e.resigned&&!e.impact?.pistol){
+  body.rotation.x+=.24
+  head.rotation.x+=.32
+  reach(r,limbs[1],.16,.14+.045*Math.sin(9*t),.52,1,false)
  }
  if(e.klinke&&e.hp>0){
   const u=Math.sin(Math.PI*clamp((t-e.klinke.beginn)/.56))

@@ -46,7 +46,7 @@ export function oeffnen(s,id,emit=()=>{},art='dienst'){
  if(q.storm)d.used=true
  if(q.storm&&erstmalig&&art==='sturm'&&d.open===0&&s.op==='swiss04'){
   const zimmer=karte(s.op).rooms.find(r=>r.name===q.to)
-  if(!focusLeft(s)&&s.enemies.some(e=>e.hp>0&&!e.resigned&&!e.escaped&&Math.abs(e.y-zimmer.y)<.9&&
+  if(!focusLeft(s)&&!s.sw.breach&&s.enemies.some(e=>e.hp>0&&!e.resigned&&!e.escaped&&!e.schlaf&&!e.wecken&&!e.board&&!e.ko&&(!e.disarmed||e.impact?.pistol)&&e.stun<=s.t&&!e.burn&&Math.abs(e.y-zimmer.y)<.9&&
     Math.abs(e.x-zimmer.x)<zimmer.w/2&&Math.abs(e.z-zimmer.z)<zimmer.d/2)){
    s.sw.breach=1.5;emit({type:'hint',text:'Stürmen · freie Sicht',duration:1.4})
   }

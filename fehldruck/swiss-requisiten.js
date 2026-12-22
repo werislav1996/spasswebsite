@@ -1,7 +1,7 @@
 // Möblierungsplan in Metern. Die lokale Vorderseite zeigt in den Raum.
 // Nord / Ost / Süd / West benennen Wand und Position entlang der Wand.
 const format={
- mischpult:[1.38,1.43,.74,'metal'],einzelbett:[2.05,.84,1.03,'wood'],auto:[2.02,2.05,4.7,'metal'],ausgabe:[2.18,2.55,5.7,'metal'],
+ mischpult:[1.38,1.43,.74,'metal'],einzelbett:[2.05,.84,1.03,'wood'],auto:[2.02,1.59,4.7,'metal'],ausgabe:[2.18,2.55,5.7,'metal'],
  pfeiler:[.56,3.75,.56,'concrete'],wagenzug:[1.05,1.38,2.27,'metal'],tischreihe:[2.57,.94,1.38,'wood'],
  fernseher:[1.66,1.69,.48,'wood'],sofa:[2.12,.94,.9,'wood'],tisch:[1.48,.79,.83,'wood'],
  leseecke:[.88,1.06,.84,'wood'],bett:[1.12,.9,2.01,'wood'],doppelbett:[1.95,.98,2.16,'wood'],
@@ -28,7 +28,7 @@ const format={
 // In den Wohnungen folgen die schweren Möbel dem Grundriss. Mitgebrachte Technik
 // bleibt in Transportkoffern. N/E/S/W werden immer von links bzw. oben gemessen.
 const wohnung={
- Wohnzimmer:'fernseherN50 sofaW55 tischE74 pflanzeN10 regalE23',
+ Wohnzimmer:'fernseherN50 sofaW55 tischN86 pflanzeS09 regalE23',
  Küche:'kuecheN43 tischE56 stuhlS70',
  Schlafraum:'einzelbettN50 regalE58',Bad:'badN64 waescheW62 maschineE65',Loggia:'pflanzeW25 stuhlW70',
  Diele:'mantelN21 schrankS17',Garderobe:'mantelS50',Stockflur:'pflanzeS82',
@@ -82,7 +82,7 @@ function blockiert(m,r,b){
   if(kind==='air'||kind==='cable')continue
   const dx=q.x-a.x,dz=q.z-a.z,t=Math.min(1,Math.max(0,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)))
   if(Math.abs(a.y+t*(q.y-a.y)-r.y)>1.6)continue
-  const side=kind==='road'?Math.min(v*.48,4.8):.81
+  const side=kind==='road'?Math.min(v*.48,4.8):m.n===1&&q.name==='Balkontür'?.39:.81
   if(Math.abs(x-(a.x+t*dx))<w*.5+side&&Math.abs(z-(a.z+t*dz))<d*.5+side)return true
  }
  return false
@@ -160,7 +160,29 @@ const haltepunkt=k=>10*k*(2-k)+11.5
 function begrenzung(kind,x,y,z,w,h,d){
  return {kind,x,y,z,w,h,d,mat:'metal',left:x-w/2,right:x+w/2,low:y-h/2,high:y+h/2,back:z-d/2,front:z+d/2}
 }
+// Die Durchfahrt öffnet erst nach der Sichtkontrolle am Seitenfenster.
+// Arm, Bremsweg und Fahrzeug bleiben auch ausserhalb der Sicht simuliert.
+function kontrolle(q,u){
+ if(q.n===2){
+  const h=3.96*(1-zeit(u/.18))
+  const w=begrenzung('spkw',-256+8.2*zeit((u-.18)/.82),12.795,-101,4.7,1.59,2)
+  return h>.01?[w,begrenzung('sschranke',-252.4,12.97,-103+h/2,.14,.125,h)]:[w]
+ }
+ return [begrenzung('spruefung',-283+6*u,11.37,-145,6.6,2.74,2.35)]
+}
+// Durch die Südausfahrt zum gedeckten Zubringer. Die Welt zeigt
+// dasselbe Fahrzeug, das den Weg blockiert und Beschuss abfängt.
+const limousine=u=>begrenzung('sleitung',206,.797,262.7+91*zeit(u),2,1.59,4.7)
+const cache=new WeakMap()
 export function bewegteBauten(s){
+ if(s.sw?.n===2||s.sw?.n===8){
+  const u=s.sw.rollweg||0,frueher=cache.get(s.sw)
+  if(frueher?.u===u&&frueher.ab===s.sw.fluchtweg)return frueher.boxen
+  const boxen=kontrolle(s.sw,u)
+  if(s.sw.n===2)boxen.push(limousine(s.sw.fluchtweg||0))
+  cache.set(s.sw,{u,ab:s.sw.fluchtweg,boxen})
+  return boxen
+ }
  if(s.sw?.n!==1)return []
  const f=zeit((s.sw.tram||0)),o=zeit((s.sw.rows?.[2]?.t||0)/1.81),h=6.71*(1-o)
  const wagen=begrenzung('stram',haltepunkt(f),5.65,176.52,12,3.3,2.6)
@@ -169,6 +191,19 @@ export function bewegteBauten(s){
 }
 export function verkehr(s,dt){
  const q=s.sw
+ if(q?.n===2||q?.n===8){
+  if(q.n===2&&q.fluchtweg!=null&&q.fluchtweg<1){
+   const f=Math.min(1,q.fluchtweg+dt/10.8),v=limousine(f)
+   const imWeg=p=>Math.abs(p.x-v.x)<1.5&&Math.abs(p.z-v.z)<2.84&&Math.abs(p.y)<1.7
+   if(!imWeg(s.p)&&!s.enemies.some(e=>e.hp&&!e.board&&!e.escaped&&imWeg(e)))q.fluchtweg=f
+  }
+  if(q.freigabe==null||q.rollweg===1)return
+  const u=Math.min(1,(q.rollweg||0)+dt/(q.n===2?5.7:4.6))
+  const [v]=kontrolle(q,u)
+  const frei=p=>p.y>v.high||p.y+1.8<v.low||Math.abs(p.z-v.z)>v.d*.5+.43||Math.abs(p.x-v.x)>v.w*.5+.5
+  if(frei(s.p)&&!s.enemies.some(e=>e.hp>0&&!e.board&&!e.escaped&&!frei(e)))q.rollweg=u
+  return
+ }
  if(q?.n!==1||q.tram>=1||!q.rows[3].t&&q.rows[3].from==null)return
  const fort=zeit((q.tram||0)+dt/5.32),x=haltepunkt(fort)
  const besetzt=p=>p.y>2.7&&p.y<7.35&&Math.abs(p.z-176.52)<1.93&&Math.abs(p.x-x)<6.65

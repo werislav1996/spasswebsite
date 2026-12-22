@@ -1,7 +1,8 @@
 import {karte,untergrund,abschnitt as fortschritt} from './swiss-karte.js'
-import {len,dist,eyes,clear,sound} from './space.js'
+import {len,dist,eyes,clear,sound,angle,face,wall} from './space.js'
 import {weg,naechster,türziel} from './swiss-wege.js'
-import {startDienst,gefahr,stoert} from './swiss-dienst.js'
+import {startDienst,gefahr} from './swiss-dienst.js'
+import {senderSchritt} from './swiss-sender.js'
 import * as fahrt from './swiss-fahrt.js'
 import {makeGun} from './weapons.js'
 import {vorschlag} from './trageplan.js'
@@ -12,8 +13,8 @@ export function vorbereiten(s,id,carry=[]){
  s.w.slots=[s.w.slots[0],...vorschlag(m.guns).map(makeGun)];s.w.slot=1;s.w.grenades=2
  Object.assign(s.p,punkt(m.start),{yaw:m.start.yaw,pitch:m.start.pitch||0})
  s.stats.seconds=[0,0,0,0,0,0]
- s.sw={v:1,n:m.n,phase:1,reached:1,seat:null,passed:{},doors:m.doors.map(()=>({open:0,ziel:0,used:false,art:'normal'})),
-  tram:0,evidence:false,signal:0,connected:false,breach:0,done:false,carry,route:0,hand:0,meters:0,active:0,repeat:0,bildzeit:0,nochmals:0,
+ s.sw={v:1,bau:2,n:m.n,phase:1,reached:1,seat:null,passed:{},doors:m.doors.map(()=>({open:0,ziel:0,used:false,art:'normal'})),
+  tram:0,rollweg:0,evidence:false,signal:0,connected:false,breach:0,done:false,carry,route:0,hand:0,meters:0,active:0,repeat:0,bildzeit:0,nochmals:0,
   rows:m.sections.map(name=>({name,m:0,t:0,bildzeit:0,first:null,from:null,end:'',ready:[],arrived:[],acts:0,wait:0}))}
  s.sw.rows[0].from=0
  startDienst(s,m,carry)
@@ -102,8 +103,14 @@ export function aufgabe(s){
    if(ap+bp<ab+1.8&&bp<ab)list.shift()
   }
   const next=ausfahrt||list.find(t=>len(t,p)>2.55)||ziel
-  const ort=naechster(m,next),name=ort.name||m.doors[ort.door]?.name||ziel.name
+  const ort=naechster(m,next),name=ort.anzeige||ort.name||m.doors[ort.door]?.name||ziel.name
   q={ziel,t:s.t,p:punkt(p),name,next};guides.set(s,q)
+ }
+ if((m.n===4||m.n===8)&&!sw.evidence)for(const k of (m.n===4?['Schnitt','Regie','Aufnahmeraum']:['Regie','Schnittplatz','Filmarchiv'])){
+  const o=m.nodes[k]
+  if(Math.abs(p.y-o.y)>1.3||dist(p,o)>Math.max(3.1,Math.min(7,o.w*.44)))continue
+  const bild=filmziel(s,m,k,false)
+  if(bild)return ['Aufnahme ansehen · '+k,[bild.x,bild.y,bild.z],'Aufnahme ansehen']
  }
  const text=sw.connected&&sw.signal<1&&[5,12].includes(m.n)?
   (sw.unterbruch?'Kontakt am Sender lösen':'Sendung '+Math.min(3,Math.floor(sw.signal*3)+1)+'/3 · '+Math.floor(sw.signal*100)+' %'):
@@ -124,16 +131,38 @@ function abschnitt(s,phase,emit,grund){
   emit({type:'hint',text:'Kontrollpunkt · '+sw.rows[phase-1].name,duration:2.4})
  }
 }
+// Die Zielmarke gehört zum Monitor, Pult oder Original im Raum. Eine
+// freie Linie zur Raummitte genügt bei diesen beiden Pflichtbelegen nicht.
+const filmorte={Schnitt:'fern',Regie:'mischpult',Aufnahmeraum:'buehne',Schnittplatz:'fern',Filmarchiv:'koffer'}
+function filmziel(s,m,name,sehen){
+ const a=eyes(s.p)
+ for(const b of m.props){
+  if(b.room!==name||b.type!==filmorte[name]&&!(name==='Regie'&&b.type==='fern'))continue
+  const p={x:b.x,y:b.y+b.h*(b.type==='buehne'?.08:.31),z:b.z}
+  const d=len(a,p)
+  if(sehen&&(Math.abs(angle(face(a,p)-s.p.yaw))>.77||Math.abs(Math.atan2(p.y-a.y,dist(a,p))-s.p.pitch)>.55))continue
+  if(b.type==='fern'&&(a.z-b.z)*Math.cos(b.angle)+(a.x-b.x)*Math.sin(b.angle)<.1)continue
+  const hit=wall(s,a,{x:(p.x-a.x)/d,y:(p.y-a.y)/d,z:(p.z-a.z)/d},d,undefined,true).body
+  if(!hit||hit.x===b.x&&hit.y===b.y&&hit.z===b.z)return p
+ }
+}
 function beleg(s,m,emit){
  const sw=s.sw,N=m.nodes
- if(m.n===2&&!sw.fracht&&dist(s.p,N.Frachtannahme)<66)sw.fracht=true
+ if(m.n===2&&!sw.fracht&&(dist(s.p,N.Frachtannahme)<66||dist(s.p,N.Motorenprüfung)<24))sw.fracht=true
+ if(m.n===2&&sw.abfahrt==null&&dist(s.p,N.Fahrzeughalle)<17.75&&
+    clear(s,eyes(s.p),{x:206,y:1.57,z:260.18},.2,true)){
+  sw.abfahrt=s.t;sw.fluchtweg=0
+  emit({type:'hint',text:'Der schwarze Wagen fährt Richtung Luzern. Geländewagen übernehmen.',duration:3.5})
+ }
  if(sw.evidence)return
  const obj=({1:['Wohnzimmer'],2:['Frachthangar','Kulisse'],4:['Schnitt','Regie','Aufnahmeraum'],8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
  if(!obj)return
  for(const k of obj){
   const p=N[k]
   if(!p||Math.abs(s.p.y-p.y)>1.3||dist(p,s.p)>Math.max(3.1,Math.min(7,(p.w||7)*.44)))continue
-  if(!clear(s,eyes(s.p),{x:p.x,y:p.y+1.32,z:p.z},.21))continue
+  if(m.n===4||m.n===8){
+   if(!filmziel(s,m,k,true))continue
+  }else if(!clear(s,eyes(s.p),{x:p.x,y:p.y+1.32,z:p.z},.21))continue
   sw.evidence=true
   emit({type:'hint',text:({1:'Derselbe Bildfehler wie im Probedruck · R17',2:'Die Kulisse aus der Sendung',4:'Original gesichert · zum Badesteg',8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
   if(m.n!==1)sound(emit,'camera')
@@ -164,11 +193,12 @@ export function verlauf(s,vor,i,dt,emit){
  if(sw.connected&&sw.signal<1&&[5,12].includes(m.n)){
   const pos=schaltpunkt(m)
   abschnitt(s,5,emit,'Kamera angeschlossen')
-  sw.unterbruch=stoert(s,pos)
-  if(!gefahr(s,pos))sw.signal=1
+  senderSchritt(s,pos,emit)
+  if(!sw.unterbruch&&!gefahr(s,pos))sw.signal=1
   else if(!sw.unterbruch)sw.signal=Math.min(1,sw.signal+dt/(m.n===5?65:70))
-  if(sw.signal===1){sound(emit,'camera');emit({type:'hint',text:m.n===5?'Die Spur wird vom Pass überlagert. Zum Seehangar!':'Die Aufnahme ist auf Sendung. Zur Dachterrasse!',duration:4})}
+  if(sw.signal===1){sw.sendestart=s.t;sound(emit,'camera');emit({type:'hint',text:m.n===5?'Die Spur wird vom Pass überlagert. Zum Seehangar!':'Die Aufnahme ist auf Sendung. Zur Dachterrasse!',duration:4})}
  }
+ if(m.n===12&&sw.signal===1&&sw.abzug==null&&p.x>119&&p.y>=19.55)sw.abzug=s.t
  if(sw.seat||len(p,m.exit)>3.25||pflicht(m,sw)!==m.exit||[5,12].includes(m.n)&&sw.signal!==1||m.n===2&&!sw.connected)return
  abschnitt(s,6,emit,m.exit.name)
  sw.done=true;sw.rows[5].end=m.exit.name;sw.breach=0

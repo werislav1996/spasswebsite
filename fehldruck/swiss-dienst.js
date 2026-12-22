@@ -1,9 +1,13 @@
+import {beobachteWeg,kabelarbeit} from './swiss-sender.js'
+export {gefahr,stoert} from './swiss-sender.js'
+import {planeDienst,postOrt,schicht,pruefeSchicht,unterbreche} from './swiss-schicht.js'
+export {dienstPunkte} from './swiss-schicht.js'
 import {einsatzbereit as mobil} from './impact-pose.js'
 // Standorte werden nur hier, vor der ersten Eingabe, besetzt. Im Spiel und
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
 import {posten,ersatz} from './swiss-dienstplan.js'
-import {fahrdienst,abfahrt,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
+import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
 import {fahrzeugMasse,sitz,lokal,achse,ausstieg} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
 import {stand,dist,len,eyes,face,angle,clear,vec,add,sound,clamp,move} from './space.js'
@@ -56,23 +60,21 @@ function spuren(m){
  anfahrt.set(m,wege)
  return wege
 }
-// Die Aufsicht steht am Arbeitsort neben der Ausgangsachse. Die erste
-// Orientierung ist durch die Blickrichtung am Schalter bzw. Tor möglich.
-const vorposten={
- 2:[[10.8,-4.2],[13.1,-2.9]],3:[[11.5,-4.7]],5:[[2.7,8.9],[4.1,7.4]],
- 6:[[11.7,4.6],[13.8,3.6]],7:[[8.9,-3.6],[7.8,-6.5]],8:[[10.7,-3.4],[13.4,-5.1]],
- 9:[[4.8,-10.3],[7.1,-11.6]],11:[[7.17,-3.16],[10.64,.86]]
-}
-function platz(s,m,q,k,richtung){
+// Handgesetzte Arbeitsstellen müssen die gleichen Stand- und Fahrspurproben
+// wie die übrigen Posten bestehen. Nie in der Nähe des Spielers nachsetzen.
+function platz(s,m,q,k,richtung,id){
+ const ort=postOrt(m,id,q)
+ if(ort){
+  const {x,z}=ort,y=floorAt(x,z,ort.y+.2,s),name=m.id+' · Arbeitsplatz '+id+' bei '+[x,y,z]
+  if(!stand(s,x,y,z,.36)||Math.abs(y-ort.y)>.35)throw Error(name+' · Boden oder Hindernis')
+  if((anfahrt.get(m)||spuren(m)).some(test=>test({...ort,y})))throw Error(name+' · Fahrspur')
+  if(s.enemies.some(e=>len(ort,e)<.94))throw Error(name+' · Doppelbelegung')
+  return {x,y,z}
+ }
  const raum=q.room?m.rooms.find(r=>r.name===q.room&&r.phase===q.phase):q
  const max=raum?.w?Math.min(13,Math.hypot(raum.w,raum.d)*.45):7.2
  // Mehrere Personen am selben Posten stehen seitlich versetzt oder am
  // gegenüberliegenden Möbel. Der erste Detailposten bleibt am Planpunkt.
- const vorn=len(q,m.start)<.1&&vorposten[m.n]?.[k]
- if(vorn){
-  const x=q.x+vorn[0],z=q.z+vorn[1],y=floorAt(x,z,q.y+1.5,s)
-  if(stand(s,x,y,z,.37)&&Math.abs(y-q.y)<1.6)return {x,y,z}
- }
  const radius=q.room&&!k?0:Math.min(max*.73,k?2.6:1.39)
  for(const d of [radius,0,1.16,1.89,2.66,3.72,4.96,6.6,9,12]){
   if(d>max)continue
@@ -82,7 +84,7 @@ function platz(s,m,q,k,richtung){
    const f=floorAt(p.x,p.z,p.y,s)
    if(Math.abs(f-p.y)>.42||!stand(s,p.x,f,p.z,.36,1.79))continue
    p.y=f
-   if((anfahrt.get(m)||spuren(m)).some(test=>test(p))||len(p,m.start)<(vorn?7:2)||s.enemies.some(e=>len(p,e)<1.04))continue
+   if((anfahrt.get(m)||spuren(m)).some(test=>test(p))||len(p,m.start)<2||s.enemies.some(e=>len(p,e)<1.04))continue
    return p
   }
  }
@@ -98,7 +100,7 @@ function aufstellen(s,m,d,phase,reserve){
  for(const [i,e] of modelle.entries()){
   const id=s.enemies.length,rolle=d.rollen[i]
   const bett=m.n===4&&reserve?.nr===2&&m.props.filter(q=>q.room==='Gästezimmer'&&q.type==='bett')[i]
-  const p=bett?{x:bett.x,y:ursprung.y,z:bett.back-.395}:d.fahrzeug?pos(ursprung):platz(s,m,ursprung,i,blick)
+  const p=bett?{x:bett.x,y:ursprung.y,z:bett.back-.395}:d.fahrzeug?pos(ursprung):platz(s,m,ursprung,i,blick,id)
   const gerät=d.gerät||geraet[rolle]||null
   const blickpunkt=arbeit?pos(arbeit):dist(p,ziel)<.2?add(p,vec(blick+.7*i),1.58):pos(ziel)
   // Pro Gruppe übernimmt die letzte Person den Rundgang. Währenddessen
@@ -108,6 +110,7 @@ function aufstellen(s,m,d,phase,reserve){
   Object.assign(e,p,{id,slot:id,posten:key,group:reserve?6+reserve.nr:phase,home:pos(p),yaw:face(p,blickpunkt),
    sw:{key,phase,herkunft,arbeit:d.arbeit,rolle,gerät,blick:blickpunkt,runde,reserve:reserve?.id||null,
     quelle:reserve?.auslöser||'Sicht und Gehör',wache:i,rang:d.rang||null},wartet:0,check:(id%9)*.009})
+  if(!reserve&&!d.fahrzeug)planeDienst(e,m,d)
   if(reserve)reserve.ids.push(id)
   if(bett){e.schlaf=true;e.duck=.47;e.eye=1.09;e.yaw=0}
   if(d.rang==='Kommandant')e.vest=46
@@ -137,6 +140,7 @@ export function startDienst(s,map,carry=[]){
 }
 function zuweisen(s,e,ziele){
  if(!aktiv(e))return
+ unterbreche(e)
  e.einsatz=ziele.slice();e.befehl=0;e.think=0;e.route=[]
  delete e.wartet;delete e.dispatch
 }
@@ -147,6 +151,14 @@ function auftrag(s,r,quelle,emit){
  if(!leute.length)return
  const v=s.sw.konvoi.find(q=>q.id===r.wagen)
  if(v&&!v.hp&&v.bleiben){r.status='ausgefallen';return}
+ if(s.sw.n===8&&r.nr===3){
+  // Ein vorhandener Türposten hört denselben Liftmotor am Bergportal.
+  const oben=s.enemies.find(e=>aktiv(e)&&e.sw.herkunft==='Bergportal'&&e.sw.wache===0&&mobil(e))
+  if(oben){
+   zuweisen(s,oben,['Lift oben'])
+   protokoll(s,oben.posten,'Motor am Bergportal',oben,oben.id)
+  }
+ }
  const anfang=v||leute[0]
  protokoll(s,r.id,'Beorderung · '+quelle,anfang)
  if(r.durchsage&&len(s.p,anfang)<32)sound(emit,'radio',pos(anfang))
@@ -156,7 +168,10 @@ function auftrag(s,r,quelle,emit){
   e.meldung={t:s.t,quelle};e.aufbruch=s.t+(e.schlaf?1.28:.38)+i*.54
   e.wecken=!!e.schlaf;delete e.schlaf
   if(e.state==='inspect'&&e.evidence==='sound')e.state='patrol'
-  zuweisen(s,e,r.ziel)
+  // Im Réduit prüft der erste Mann die Schnittplätze. Die beiden
+  // Nachfolgenden erreichen den oberen Lift nur über Archiv und Bergportal.
+  zuweisen(s,e,s.sw.n===8&&r.nr===3&&i>0?
+   [...r.ziel.slice(0,-1),'Bergportal','Lift oben']:r.ziel)
  }
 }
 function melden(s,e,emit){
@@ -217,10 +232,10 @@ function ausgeloest(s,r,map){
  if(a==='landung'&&sw.passed.heli)return 'Landung'
  if(a==='fahrt'&&sw.seat==='tank')return 'Motorentest'
  if(a==='lift'&&(sw.belegt==='lift'||sw.ride?.flotte.some(v=>v.id==='lift'&&v.state==='ruf')))return 'Liftmotor'
- if(a==='abzug'&&sw.belegt==='ac')return 'Bildwagen fährt ab'
+ if(a==='abzug'&&sw.belegt==='ac'&&abflug(s))return 'Bildwagen fährt ab'
  if(a==='sicht'){
   const e=s.enemies[r.ids[0]]
-  if(aktiv(e)&&dist(e,s.p)<66&&clear(s,eyes(e),eyes(s.p))&&Math.abs(angle(face(e,s.p)-e.yaw))<1.54)return 'Sicht vom Fahrersitz'
+  if(aktiv(e)&&dist(e,s.p)<(s.op==='swiss03'&&sw.seat==='car1'?172:66)&&clear(s,eyes(e),eyes(s.p))&&Math.abs(angle(face(e,s.p)-e.yaw))<1.54)return 'Sicht vom Fahrersitz'
  }
  if(a==='fracht'&&sw.fracht)return 'Fracht gezogen'
  return ''
@@ -243,7 +258,15 @@ function einsatz(s,map,e,emit){
     e.dispatch=vor;break
    }
   }
-  if(e.befehl===e.einsatz.length-1){
+  const anschluss=s.sw.connected&&s.sw.signal<1&&(q==='Bildwagen'||q==='Bildtechnik')
+  if(q==='Lift oben'){
+   // Der Fahrkorb bleibt frei. Die Bedienseite liegt seitlich am Geländer.
+   const q={x:ziel.x+4.75+e.sw.wache*.64,y:ziel.y,z:ziel.z-2.9+e.sw.wache*2.6}
+   if(stand(s,q.x,q.y,q.z,.36))e.dispatch=q
+  }else if(anschluss&&e.sw.wache===0){
+   const versatz=add(ziel,vec(face(ziel,e)),.65)
+   if(stand(s,versatz.x,versatz.y,versatz.z,.34))e.dispatch=versatz
+  }else if(e.befehl===e.einsatz.length-1){
    const yaw=face(e,ziel)
    for(const a of [1.52,-1.52,.66,-.66,.12]){
     const punkt=add(ziel,vec(yaw+a*(e.sw.wache%2?1:-1)),1.16+.58*e.sw.wache)
@@ -259,14 +282,31 @@ function einsatz(s,map,e,emit){
  e.befehl++;e.think=0;e.route=[]
  if(e.befehl<e.einsatz.length){delete e.dispatch;return}
  e.home=pos(e);e.angekommen=s.t;e.sw.runde=null
+ if(e.sw.dienst)Object.assign(e.sw.dienst,{index:0,richtung:1,halt:0})
  delete e.einsatz;delete e.dispatch
  const r=s.sw.reserve.find(r=>r.id===e.sw.reserve)
  if(r){r.ankunft??=s.t;r.status='vor Ort'}
 }
+// Auf die Ausstrahlung im Foyer reagieren die noch anwesenden Posten.
+// Ein Mann deckt den Rückzug am Schirm, die anderen nutzen den Seitenausgang.
+function fernsehbild(s,m,e,emit){
+ if(e.bildruf!=null||e.sw.herkunft!=='Publikumsfoyer'||e.einsatz||e.stun>s.t||!mobil(e)||e.state!=='patrol')return
+ const tv=m.props.find(q=>q.type==='fern'&&q.room==='Publikumsfoyer')
+ if(!tv||len(e,tv)>21||!clear(s,eyes(e),{...tv,y:tv.y+.42},.67,true))return
+ e.bildruf=s.t;e.sw.blick=pos(tv)
+ protokoll(s,e.posten,'Übertragung im Foyer',e,e.id)
+ if(!e.sw.wache||e.sw.wache===1){
+  if(len(s.p,e)<24)sound(emit,'radio',e)
+  return
+ }
+ zuweisen(s,e,['Seitenausgang'])
+}
 function dienstMeldungen(s,map,emit){
  for(const e of s.enemies){
+  if(e.sw.dienst&&(e.state!=='patrol'||e.stun>s.t||e.burn||e.einsatz||!aktiv(e)))unterbreche(e)
   if(!aktiv(e))continue
   if(e.stun>s.t){delete e.ruf;e.unterbrochen=true}
+  if(map.n===12&&s.sw.signal===1)fernsehbild(s,map,e,emit)
   if(gesendet(s,e))melden(s,e,emit)
   if(s.sw.connected&&!e.kabelruf&&(s.sw.n===5||s.sw.n===12)&&e.sw.phase>=4&&e.sw.phase<=5&&!e.sw.reserve){
    e.kabelruf=true
@@ -278,7 +318,10 @@ function dienstMeldungen(s,map,emit){
    zuweisen(s,e,['Seitensteg','Seitentreppe','Rang'])
    protokoll(s,e.posten,'Rückzug zum Rang',e,e.id)
   }
-  if(e.einsatz)einsatz(s,map,e,emit)
+  if(e.einsatz){
+   beobachteWeg(s,e)
+   if(!e.amKabel)einsatz(s,map,e,emit)
+  }
  }
  for(const r of s.sw.reserve){
   if(r.status!=='bereit'){
@@ -294,7 +337,7 @@ export function dienstSchritt(s,map,dt,emit){
  for(const v of s.sw.konvoi){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
   if(v.anlass==='querung'&&s.sw.phase>=4&&dist(s.p,map.nodes.Glasdach)<(v.kind==='car'?530:225)||
-   s.sw.belegt===v.anlass||v.anlass==='sicht'&&len(s.p,v)<108&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true)||
+   s.sw.belegt===v.anlass&&(v.id!=='swiss10/escort'||abflug(s))||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true)||
    v.anlass==='betrieb'&&s.t>0||v.anlass==='signal'&&s.sw.connected)abfahrt(s,v,emit)
  }
  konvoiSchritt(s,dt,emit,injure,fireBack)
@@ -370,6 +413,11 @@ export function schweizerWeg(s,e,ziel,pfad){
   return [{x:-66-d*1.83,y:0,z:131.12},{x:-66+d*1.83,y:0,z:131.12},pos(ziel)]
  }
  const folge=weg(s,e,ziel)
+ // Der Eingang liegt vor dem Ziel. Ein abgestellter Wagen im Zentrum
+ // seiner Bucht darf den freien Arbeitsplatz am Wagenrand nicht blockieren.
+ const mitte=folge.at(-2)
+ if(mitte&&mitte.door==null&&len(mitte,ziel)<4&&!stand(s,mitte.x,mitte.y,mitte.z,.32)&&
+   stand(s,ziel.x,ziel.y,ziel.z,.32))folge.splice(-2,1)
  while(folge.length&&len(folge[0],e)<.35&&folge[0].door==null)folge.shift()
  if(folge.length>1&&folge[0].door==null&&len(e,folge[1])<len(folge[0],folge[1])+.85&&
    clear(s,eyes(e),eyes(folge[1]),.24))folge.shift()
@@ -408,6 +456,7 @@ export function anKlinke(s,e,q,emit){
 export function patrouille(s,e,dt,emit,order){
  const a=e.sw,w=e.aufbruch
  if(w>s.t||e.pause>s.t){e.walk=0;return}
+ if(e.sw.dienst)return schicht(s,e,dt,emit,order)
  const ort=a.runde&&e.unterwegs?a.runde:e.home
  if(len(e,ort)>.46){
   delete e.wartet
@@ -432,7 +481,7 @@ export function patrouille(s,e,dt,emit,order){
  }
 }
 export function keinFussdienst(s,e,dt){
- if(e.board||e.schlaf)return true
+ if(e.board||e.schlaf||kabelarbeit(s,e,dt))return true
  if(e.aufbruch>s.t){
   if(e.wecken){e.duck=.47*clamp((e.aufbruch-s.t)/1.12);e.eye=1.56-e.duck}
   return true
@@ -459,24 +508,23 @@ export function haendeHoch(s,e,emit,disarm){
  e.state='flee';e.resigned=true;e.resignedAt=s.t;e.walk=0;e.wind=0;e.burstLeft=0;e.reload=0
  e.aim=null;e.visible=false;e.route=[];e.yaw=face(e,s.p)
  delete e.tactic;delete e.einsatz;delete e.dispatch;delete e.ruf
- for(const a of [1.9,-1.9,2.89]){
-  const p=add(e,vec(e.yaw+a),1.36)
-  if(stand(s,p.x,p.y,p.z,.4)&&clear(s,eyes(e),eyes(p))){e.ausweg=p;break}
+ // In der Bibliothek kann ein Weg seitlich am Regal enden. Erst den
+ // gesamten Schritt prüfen, dann eine kürzere Ausweichstelle versuchen.
+ ausweich:for(const d of [1.36,.91,.61])for(const a of [1.9,-1.9,2.89,-1.15,1.15,-.8,.8]){
+  const v=vec(e.yaw+a),p=add(e,v,d)
+  if(!clear(s,eyes(e),eyes(p))||dist(s.p,p)<.82)continue
+  if([.25,.5,.75,1].every(u=>{
+   const b=add(e,v,u*d)
+   return stand(s,b.x,b.y,b.z,.34)&&Math.abs(floorAt(b.x,b.z,b.y,s)-b.y)<.15
+  })){e.ausweg=p;break ausweich}
  }
  callGuard(e,'Ich gebe auf!',emit)
  protokoll(s,e.sw.reserve||e.posten,'Aufgabe',e,e.id)
  return true
 }
-export function gefahr(s,p){
- return s.enemies.some(e=>aktiv(e)&&mobil(e)&&(len(p,e)<27&&!e.board&&Math.abs(e.y-p.y)<4.3||
-  e.sw.reserve==='R3'&&s.sw.reserve[2].status==='bestellt'&&(!e.board||s.sw.konvoi.some(v=>v.id===e.board&&v.hp&&
-   ['bereit','anfahren','unterwegs','öffnen'].includes(v.zustand)&&!v.blockiert&&!v.stau))))
-}
-export function stoert(s,p){
- return s.enemies.some(e=>aktiv(e)&&mobil(e)&&!e.burn&&!e.board&&!e.disarmed&&e.stun<=s.t&&len(p,e)<2.26&&clear(s,eyes(e),eyes(p),.2))
-}
 export function debugDienst(s){
  return {personen:s.enemies.map(e=>({id:e.id,kennung:e.posten,trupp:e.group,aufgabe:e.sw.arbeit,herkunft:e.sw.herkunft,
+  dienst:e.sw.dienst?{...e.sw.dienst}:null,gerät:e.sw.gerät,richtung:e.yaw,
   ...pos(e),sitz:e.board?[e.board,e.seat]:null,zustand:e.escaped?'abgefahren':e.resigned?'aufgegeben':
     !e.hp?e.state:e.schlaf?'schläft':e.board?'an Bord':e.einsatz?'unterwegs':e.state,
   meldung:e.meldung?{...e.meldung}:e.evidence??null,weg:e.route.map(pos),ziele:e.einsatz?.slice(e.befehl)||[]})),
@@ -535,9 +583,20 @@ function uebernehmen(s,map,liste){
   }
  }
 }
+// Historische Spielstände besitzen nur einen Hin- und Rückpunkt.
+export function nachruesten(s,map){
+ if(!Array.isArray(s.enemies))return false
+ let i=0
+ for(const plan of posten[map.n].flat())for(let k=0;k<plan.rollen.length;k++){
+  const e=s.enemies[i++]
+  if(!e?.sw||e.sw.arbeit!==plan.arbeit||e.sw.wache!==k||!e.home)return false
+  if(!plan.fahrzeug&&!e.sw.dienst)planeDienst(e,map,plan,true)
+ }
+ return true
+}
 export function validSwissDienst(s,map){
  const {sw,enemies:alle,t}=s
- if(!sw||sw.n!==map.n||!Array.isArray(alle)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
+ if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
    !Array.isArray(sw.konvoi)||sw.konvoi.length>14||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
  const mengen=posten[sw.n].map(gr=>gr.reduce((n,q)=>n+q.rollen.length,0))
@@ -615,10 +674,10 @@ export function validSwissDienst(s,map){
     reserve.status!=='bereit'&&!zeit(reserve.ruf)||reserve.ankunft!=null&&!zeit(reserve.ankunft)||
     cfg.fahrzeug&&(!wagen.has(reserve.wagen)||reserve.wagen!==s.op+'/'+reserve.id))return false
   }
-  for(const q of phase)for(const rolle of q.rollen){
+  for(const q of phase)for(const [wache,rolle] of q.rollen.entries()){
    const e=alle[lauf]
-   if(!e?.sw||e.group!==i+1||e.sw.rolle!==rolle||e.posten!==s.op+'/'+(reserve?.id||gebiet(i+1))+'/'+lauf||
-    e.sw.reserve!==(reserve?.id||null)||e.sw.arbeit!==q.arbeit)return false
+   if(!e?.sw||e.group!==i+1||e.sw.wache!==wache||e.sw.rolle!==rolle||e.posten!==s.op+'/'+(reserve?.id||gebiet(i+1))+'/'+lauf||
+    e.sw.reserve!==(reserve?.id||null)||e.sw.arbeit!==q.arbeit||!pruefeSchicht(e,map,t,q))return false
    lauf++
   }
  }
@@ -627,6 +686,9 @@ export function validSwissDienst(s,map){
   if(!e?.sw||e.id!==id||e.slot!==id||!validPos(e)||!validPos(e.home)||!validPos(e.sw.blick)||e.sw.runde&&!validPos(e.sw.runde)||
    !Number.isFinite(e.hp)||e.hp<0||e.hp>118||!Number.isFinite(e.yaw)||!Array.isArray(e.route)||e.route.length>360||
    e.route.some(p=>!validPos(p)||p.door!=null&&!map.doors[p.door])||e.sw.key!==e.posten||namen.has(e.posten)||
+   e.amKabel!=null&&(!zeit(e.amKabel)||![5,12].includes(sw.n)||!sw.connected||!sw.unterbruch||!e.hp||e.board)||
+   e.schrittAm!=null&&(!zeit(e.schrittAm)||!validPos(e.schrittVon))||
+   e.bildruf!=null&&(!zeit(e.bildruf)||sw.n!==12||sw.signal!==1||e.sw.herkunft!=='Publikumsfoyer')||
    e.ausstieg!=null&&!zeit(e.ausstieg)||e.angekommen!=null&&!zeit(e.angekommen)||
    e.escaped&&!e.board||e.board&&(!wagen.has(e.board)||!besetzt.has(id))||e.resigned&&(sw.n!==4||!e.disarmed||!zeit(e.resignedAt))||
    e.einsatz&&(!Array.isArray(e.einsatz)||e.einsatz.length>24||!Number.isInteger(e.befehl)||e.befehl<0||e.befehl>e.einsatz.length||e.einsatz.some(k=>!Object.hasOwn(map.nodes,k)))||

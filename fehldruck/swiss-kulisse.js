@@ -1,10 +1,11 @@
 // Stadtsilhouetten, Felsbänder und Wetter folgen den gebauten Wegen.
 // Alle Farbwerte benutzen wie der Satzspiegel die bereits gedruckten sRGB-Werte.
+import {dachraum} from './swiss-bau.js'
 import {ende} from './swiss-kulisse-ende.js'
 import {mitte} from './swiss-kulisse-mitte.js'
 import {vorland} from './swiss-kulisse-orte.js'
-import {bewegteBauten} from './swiss-requisiten.js'
-import {modell} from './swiss-cockpit-modelle.js'
+import {wohnlicht} from './swiss-zuerich-bild.js'
+import {quartier} from './swiss-zuerich-strasse.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const T=globalThis.THREE,P=Math.PI,R=P/2,gelb=0xffc35e,see=0x244756
 const paletten=[
@@ -35,7 +36,12 @@ export function haut(root,k,c,m){
  root.traverse(o=>{if(o.material)mats.add(o.material)})
  const nacht=[1,2,3,4,10].includes(m.n)
  for(const material of mats){
+  if(m.n===1)wohnlicht(material)
   material.fragmentShader=material.fragmentShader
+   .replace('1.-.42*hatch*dots-.27*hatch*hatch*ticked','1.-.155*hatch*dots-.102*hatch*hatch*ticked')
+   .replace('1.-.32*rule(uv.y*2.,.02)','1.-.068*fade*rule(uv.y*.59,.009)')
+   .replace('.092),mortar*.84','.19),mortar*.46*fade')
+   .replace('1.-.58*max(rule(q.x,.03),rule(q.y,.042))','1.-.33*fade*max(rule(q.x,.022),rule(q.y,.028))')
    .replace('c*=1.-.62*joint;', 'c*=1.-(.06+.28*fade)*joint;')
    .replace('vec3(.17,.17,.155)*wet','vec3(.055,.07,.081)*wet')
    .replace('vec3(.25,.235,.225)*(1.','vec3(.075,.06,.04)*(1.')
@@ -45,8 +51,12 @@ export function haut(root,k,c,m){
     ' float edge=max(rule(q.x,.0035),rule(q.y,.016));',
     ' c*=.87+.18*hash(floor(q))+.06*sin(uv.y*121.+1.11*sin(uv.x*2.3+uv.y*3.));c*=1.-.42*edge;',
     '}else if(mode==20.){',
-    ' float w=sin(uv.y*.98+tick*1.19+sin(uv.x*.8))+.37*sin(uv.y*3.17-uv.x*.37-tick*1.4);',
-    ' c+=vec3(.092,.145,.16)*smoothstep(.3,1.42,w);c+=vec3(.4,.48,.53)*smoothstep(1.21,1.31,w)*(.61+.39*grain);',
+    ' vec2 u=uv+vec2(3.7*sin(uv.y*.052+tick*.32),.88*sin(uv.x*.17+uv.y*.058));',
+    ' float swell=.54*sin(u.x*.074+u.y*.132+tick*.41)+.46*sin(u.x*.033-u.y*.079-tick*.31);',
+    ' float w=sin(u.y*.88+tick*1.12+sin(u.x*.7)+swell)+.32*sin(u.y*3.17-u.x*.37-tick*1.4);',
+    ' float sparkle=smoothstep(1.11,1.35,w)*(.25+.75*grain)*max(0.,swell);',
+    ' c*=.97+.125*swell;c+=vec3(.036,.067,.076)*smoothstep(.1,1.35,w);',
+    ' c+=vec3(.32,.36,.38)*sparkle*(1.-smoothstep(18.,150.,d));',
     '}else if(mode==21.){',
     ' c*=.959+.026*grain-.019*sin(.85*uv.x+.46*uv.y+sin(.74*uv.y));',
     '}else if(mode==23.){',
@@ -88,7 +98,7 @@ export function horizont(root,k,m,c,bewegt){
  regen.frustumCulled=false;root.add(regen)
  bewegt.push((s,o)=>{
   const p=s.p
-  regen.visible=!s.sw.seat&&!o.motion&&!m.rooms.some(r=>r.inside&&p.y>=r.y-.18&&p.y<r.y+r.h&&Math.abs(p.x-r.x)<r.w*.5&&Math.abs(p.z-r.z)<r.d*.5)
+  regen.visible=!s.sw.seat&&!o.motion&&!dachraum(m,p)&&!m.rooms.some(r=>r.inside&&p.y>=r.y-.18&&p.y<r.y+r.h&&Math.abs(p.x-r.x)<r.w*.5&&Math.abs(p.z-r.z)<r.d*.5)
   uniforms.u.value=s.t;g.setDrawRange(0,(o.low||o.mobile?540:2240)/(m.n===1?2:1))
  })
 }
@@ -126,44 +136,10 @@ function stadt(k,x,y,z,w,h,d,c,seiten,steildach){
  }
  if(k.random()>.73)wire(x,y+h,z,x+.4,y+h+5,z,.066,charcoal)
 }
-function quartier(k,m,c,base,bewegt){
- // Über dem Hinterhof liegen drei bewohnte Geschosse unter Martins Wohnung.
- const {box,wire,cyl,sign}=k
- stadt(k,9.75,0,6.5,19.44,11.59,12.99,0xbcad94,[0,1,2,3],false)
- for(const [x,z,w,d,h] of [[-35,6,17,32,19],[43,5,18,40,24],[12,-18,48,15,23],[52,74,16,44,21],[-67,53,21,48,22],[5,102,32,14,13],[-91,82,18,38,18],[110,80,69,21,23],[67,101,15,23,24],[119,115,14,27,15],[64,188,16,42,12],[96,188,31,26,15],[120,211,14,21,18],[206,148,12,65,25],[240,294,46,39,21],[150,297,55,26,23],[280,205,46,19,16]]){
-  stadt(k,x,base,z,w,h,d,k.random()>.5?0x7a7972:0x88705e,[0,1,2,3],h<20)
- }
- const p=m.nodes.Tramhalt
- if(p){
-  for(const u of [-.63,.63])box(p.x-1,p.y+.029,p.z+4.52+u,33,.046,.119,steel)
-  const tram=modell(k,{id:'Linie 4',kind:'tram',sitze:[]})
-  const arm=k.begin(-66,1.026,123.04)
-  box(-66,1.026,126.395,.19,.163,6.71,paper,11)
-  for(let j=0;j<6;j++)box(-66,1.026,123.35+j*1.17,.201,.174,.432,red,12)
-  k.end()
-  box(-66,.622,122.85,.49,1.244,.531,0xf2ac45)
-  bewegt.push(s=>{
-   const [q,a]=bewegteBauten(s)
-   tram.update({...q,id:'Linie 4',kind:'tram',y:4,yaw:R,hp:1,maxHP:1,door:0},s)
-   arm.scale.z=a.d/6.71;arm.visible=a.d>.09
-  })
-  for(const i of [-1,1]){
-   cyl(p.x+i*12,p.y+2.72,p.z-5,.16,5.44,.16,charcoal)
-   wire(p.x+i*12,p.y+5.34,p.z-5,p.x+i*12,p.y+5.35,p.z+4.98,.093,slate)
-  }
-  wire(p.x-12,p.y+5.35,p.z+4.52,p.x+12,p.y+5.35,p.z+4.52,.055,black)
-  sign('4   ESCHER-WYSS-PLATZ',p.x,p.y+3.37,p.z,5.7,.79,P,paper,0x225688)
- }
- // Papierzug, Dachlaternen und Kühlturm machen die Druckerei vom Markt aus erkennbar.
- const q=m.nodes.Drucksaal
- for(let j=0;j<4;j++)box(q.x-13+8*j,q.y+8.72,q.z,3,1.34,28,0xa2bdcd,6)
- cyl(q.x+17,q.y+16,q.z+12,2.62,16,2.62,0x823e32,2)
- for(let j=0;j<3;j++)cyl(q.x+17,q.y+18+j*2,q.z+12,2.69,.46,2.69,paper)
- for(let i=0;i<2;i++)sign('MORGENROT',q.x,q.y+10.87,q.z-14+i*.1,24,3.2,i?0:P,paper,ox)
-}
 function wegweiser(k,m,c){
  const benutzt=new Set(),gross=[1,4].includes(m.n)
  for(const {a,b,w,kind,length} of m.ways){
+  if(!['road','tunnel'].includes(kind)||m.n===4||length<42||m.n===8)continue
   if(m.n===7&&a.name==='Unteres Portal'&&kind==='road')continue
   if(!a.name||!b.name||!length||length<8||['indoor','air','water','cable'].includes(kind))continue
   const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)
@@ -205,9 +181,9 @@ export function umfeld(k,m,c,bewegt){
  for(const q of m.points){
   const s=m.ways.filter(e=>(e.a===q||e.b===q)&&!['indoor','air','cable'].includes(e.kind))
   const w=Math.max(0,...s.map(e=>e.w))
-  if(w&&!q.w)k.cyl(q.x,q.y-.128,q.z,w,.209,w,c.floor,5)
+  if(w&&!q.w&&(!m.stiegen||!s.some(e=>e.zuerich)))k.cyl(q.x,q.y-.128,q.z,w,.209,w,c.floor,5)
  }
- if(m.n===1)quartier(k,m,c,base,bewegt)
+ if(m.n===1)return quartier(k,m,bewegt)
  else if(m.n<=4)vorland(k,m,c,bewegt)
  else if(m.n<=8)mitte(k,m,c,bewegt,stadt)
  else ende(k,m,c,bewegt,stadt)

@@ -27,10 +27,11 @@ function streifen(k,x,y,z,d,a,color){
 function tuer(k,v,root,m,a,y,hoehe,start,lang,ziel,farbe,sensor=0){
  const x=a*(m.w/2-.025),z=start,teilgruppe=teil(k,root,x,0,z)
  const {box:b}=k
- b(0,y+.315,0,.107,.69,lang,farbe,7)
+ b(0,y+.315,0,.107,.69,lang,farbe,0)
+ if(sensor)b(-a*.061,y+.318,0,.046,.598,lang-.035,K)
  b(0,y+hoehe-.055,0,.11,.113,lang,K)
- for(const s of [-1,1])b(0,y+hoehe*.5,s*(lang*.5-.05),.106,hoehe,.075,farbe,7)
- b(0,y+hoehe*.63,0,.025,hoehe*.68,lang-.16,0x6b9fa6,9)
+ for(const s of [-1,1])b(0,y+hoehe*.5,s*(lang*.5-.05),sensor?.068:.106,hoehe,sensor?.047:.075,sensor?K:farbe)
+ b(0,y+hoehe*.63,0,.025,hoehe*.68,lang-.16,0x6b9fa6,sensor?8:9)
  b(a*.069,y+.594,lang*.28,.072,.073,.245,K)
  streifen(k,.07*a,y+.214,0,lang-.05,a,sensor?gelb:W)
  k.end()
@@ -57,7 +58,7 @@ function automodell(k,v,root,m,bewegung){
  for(const a of [-1,1]){
   b(a*w*.365,pult-.177,vorne-.043,w*.187,.23,.084,B)
   for(const y of [-.043,.043])b(a*w*.365,pult-.177+y,vorne-.092,w*.155,.057,.025,W,12)
-  b(a*w*.365,pult-.222,ende-.01,w*.132,.14,.076,rot,12)
+  b(a*w*.365,pult-.222,ende-.01,w*.132,.14,.076,0xb33132,7)
   b(a*w*.365,pult-.353,ende-.01,w*.132,.052,.076,gelb,12)
   const pneus=bus&&v.kind==='tram'?[-.36,-.25,.25,.36]:schnee?[-.32,-.16,0,.16,.32]:[-.32,.33]
   if(schnee)b(a*(x-.24),r*.79,0,.62,r*1.44,d*.89,B,6)
@@ -72,6 +73,15 @@ function automodell(k,v,root,m,bewegung){
    }
   }
  }
+ const geleit=v.id==='swiss10/escort'||v.id==='swiss10/R3'
+ if(geleit){
+  const farbe=v.id.endsWith('R3')?W:gelb
+  for(const a of [-1,1]){
+   b(a*w*.23,h+.007,0,.215,.026,d*.664,farbe)
+   b(a*w*.21,.947,ende+.032,.193,.481,.035,farbe)
+  }
+  b(0,h+.026,0,w*.527,.051,.211,farbe,7,0,.31)
+ }
  const heck=hub||fracht||baustelle?.58:ende-.059,breite=heck-glas,mitte=(heck+glas)*.5
  b(0,h-.115,mitte,w,.184,breite+.1,hell,7)
  b(0,h-.241,mitte,w-.05,.122,breite-.025,eigen?K:band)
@@ -81,7 +91,7 @@ function automodell(k,v,root,m,bewegung){
  b(0,pult-.125,glas+.265,w-.19,.26,.49,B,7)
  if(eigen){
   // Freie Frontscheibe mit Gummidichtung und echten Instrumententrägern.
-  b(0,1.075,glas+.167,w-.18,.295,.243,K,7)
+  b(0,1.075,glas+.167,w-.18,.295,.243,K)
   b(0,1.225,glas+.135,w-.21,.045,.256,S)
   for(const x of [-.61,-.317]){
    c(x,1.091,glas+.296,.266,.061,.266,B,0,R)
@@ -99,7 +109,7 @@ function automodell(k,v,root,m,bewegung){
  }
 
  for(const a of [-1,1]){
-  b(a*(x-.065),(fuß+h)*.5,glas,.12,h-fuß,.165,hell,0,auto?-.145:-.06)
+  b(a*(x-.065),(fuß+h)*.5,glas,eigen?.074:.12,h-fuß,eigen?.086:.165,eigen?K:hell,0,auto?-.145:-.06)
   b(a*(x-.065),(fuß+h)*.5,heck,.12,h-fuß,.162,hell)
   b(a*(x+.082),pult+.29,glas+.16,.31,.126,.185,B)
   b(a*(x+.15),pult+.319,glas+.254,.174,.119,.025,E)
@@ -110,8 +120,8 @@ function automodell(k,v,root,m,bewegung){
    if(re-l<.04)continue
    const lz=(l+re)/2
    b(a*(x-.051),(pult+fuß)*.5,lz,.097,pult-fuß,re-l,band)
-   b(a*(x-.051),(pult+h-.28)*.5,lz,.039,h-.28-pult,re-l,0x527582,9)
-   for(let i=l+.13;i<re;i+=1.295)b(a*(x-.053),(pult+h-.28)*.5,i,.103,h-.28-pult,.076,hell)
+   b(a*(x-.051),(pult+h-.28)*.5,lz,.039,h-.28-pult,re-l,0x527582,eigen?8:9)
+   if(!eigen)for(let i=l+.13;i<re;i+=1.295)b(a*(x-.053),(pult+h-.28)*.5,i,.103,h-.28-pult,.076,hell)
    streifen(k,a*x,pult-.171,lz,re-l,a,L)
   }
   b(a*(x-.06),fuß*.92,mitte,.22,.126,breite+.12,B)
@@ -138,6 +148,13 @@ function automodell(k,v,root,m,bewegung){
   if(bus)b(0,h+.17,.15,w*.78,.328,d*.36,S,7)
  }
  k.end()
+ if(!eigen&&!bus){
+  const bremsen=teil(k,root)
+  for(const a of [-1,1])b(a*w*.365,pult-.222,ende+.043,w*.146,.112,.045,0xff5543,12)
+  b(0,h-.292,heck+.044,w*.245,.043,.042,0xff5941,12)
+  k.end()
+  bewegung.push(q=>{bremsen.visible=!!q.bremslicht&&q.hp>0})
+ }
  for(const a of [-1,1]){
   const start=platz(v.kind,a<0?0:1).z,lim=platz(v.kind,Math.max(0,(v.sitze?.length??1)-1)).z
   const hinten=Math.min(heck,Math.max(start+.6,a>0?lim+.63:start+.6))
@@ -162,12 +179,17 @@ function panzer(k,v,root,m,bewegung){
    c(x+a*.445,.538,z,.29,.083,.29,E,7,0,0,R)
    b(x+a*.34,1.124,z,.1,.43,(d-.959)/7,olive,7)
   }
-  for(let i=0;i<18;i++)b(x,.07,(i-8.5)*(d-.49)/18,.742,.124,.23,K)
+  b(x,.073,0,.721,.136,d-.478,K,6)
   b(x,1.45,-d*.49,.283,.165,.16,W,12)
   b(x,1.42,d*.492,.26,.12,.19,rot,12)
  }
  for(let i=0;i<8;i++)b(0,1.748,d*.5-.47-i*.105,w*.53,.04,.043,B)
  k.end()
+ const kette=teil(k,root),abstand=(d-.49)/18
+ for(const a of [-1,1])for(let i=0;i<17;i++)
+  b(a*(w*.5-.35),.075,(i-8.5)*abstand,.765,.137,.19,0x48504d,7)
+ k.end()
+ bewegung.push(q=>{kette.position.z=(q.strecke??q.km??0)%abstand})
  const tor=teil(k,root,0,1.75,-.23)
  c(0,.118,0,w*.72,.38,w*.72,0x3b4340,7)
  b(0,.516,.12,w*.729,.929,d*.416,olive,7)
@@ -185,7 +207,12 @@ function panzer(k,v,root,m,bewegung){
  c(0,0,-3.043,.199,.062,.199,B,0,R)
  c(.353,.071,-.49,.079,1.71,.079,B,0,R)
  k.end()
- bewegung.push(q=>{tor.rotation.y=q.yaw-(q.turret??q.yaw);kanone.rotation.x=q.pitch||0;kanone.position.z=-1.31+(q.pull||0)*.38})
+ bewegung.push((q,s)=>{
+  tor.rotation.y=q.yaw-(q.turret??q.yaw)
+  kanone.rotation.x=q.pitch||0
+  const stoss=Math.max(0,1-(s.t-(q.ausgeloest??-1))*4.8)
+  kanone.position.z=-1.31+Math.max(stoss,q.pull||0)*.38
+ })
 }
 
 function liegehalle(k,p){
@@ -230,6 +257,14 @@ function wasser(k,v,root,m,bewegung){
  b(0,.11,0,w,.56,d,wache,7)
  b(0,.407,0,w-.17,.09,d-.22,S,6)
  for(const a of [-1,1]){
+  if(a<0&&v.id==='swiss06/boot3'){
+   for(const [z,l] of [[-2.86,1.25],[2.29,2.36]]){
+    b(-w/2+.086,.593,z,.128,.372,l,wache,7)
+    wire(-w/2+.072,1.24,z-l/2,-w/2+.072,1.24,z+l/2,.068,E)
+    for(const s of [-1,1])c(-w/2+.072,.994,z+l/2*s,.065,.52,.065,L)
+   }
+   continue
+  }
   b(a*(w/2-.086),.593,0,.128,.372,d,wache,7)
   b(a*(w/2-.151),.408,0,.32,.098,d-.154,W)
   for(const z of [-d*.344,0,d*.344]){
@@ -266,6 +301,13 @@ function wasser(k,v,root,m,bewegung){
   kiel.visible=q.speed>.39
   if(kiel.visible)kiel.scale.set(1,Math.min(1.7,q.speed*.14),Math.min(2.1,q.speed*.147))
  })
+ if(v.id==='swiss06/boot3'){
+  const steg=teil(k,root,-w/2+.048,.45,-.56)
+  b(-.538,0,0,1.097,.096,3.31,S,6)
+  for(const seite of [-1,1])b(-.544,.055,seite*1.575,1.08,.035,.097,gelb)
+  k.end()
+  bewegung.push(q=>{steg.rotation.z=-R+(R+.326)*(q.door||0)})
+ }
  if(gross){
   const rampe=teil(k,root,0,.44,-d/2)
   b(0,0,-1,3.03,.121,2.063,S,6)
@@ -276,19 +318,32 @@ function wasser(k,v,root,m,bewegung){
  }
 }
 function heli(k,v,root,m,bewegung){
- const {box:b,cyl:c,wire,ell}=k,{w,h,d}=m,eigen=v.id==='heli',ton=eigen?W:0x50574e
- b(0,.713,.064,w-.09,.437,d-.78,ton,7)
- b(0,2.682,.079,w-.18,.335,d-.87,ton,7)
+ const {box:b,cyl:c,wire,ell}=k,{w,h,d}=m,eigen=v.id==='heli'
+ const leitung=v.id==='swiss09/leitung',reserve=v.id==='swiss09/R3'
+ const ton=eigen?W:leitung?0x342f2c:reserve?0x21586a:0x50574e,band=leitung?gelb:reserve?W:rot
+ b(0,.713,.064,w-.09,.437,d-.78,ton)
+ b(0,2.682,.079,w-.18,.335,d-.87,ton)
+ if(eigen){
+  // Mattes Bodenblech und Innenhimmel in der offenen Schiebetür.
+  // Das seitliche Okular reicht bis vor die äussere Bodenkante.
+  b(0,.944,.064,w-.068,.044,d-.776,0x3f494c)
+  b(0,2.506,.079,w-.14,.037,d-.86,K)
+  for(const seite of [-1,1]){
+   b(seite*1.247,.93,.308,.087,.124,2.878,K)
+   b(seite*1.261,.996,.308,.056,.017,2.823,0xc89937)
+   b(seite*1.196,2.463,.308,.068,.065,2.878,S)
+  }
+ }
  b(0,2.312,2.295,w-.27,.962,.917,ton,7)
  b(0,1.352,2.264,w-.17,1.17,.927,ton,7)
- ell(0,1.235,-2.35,w-.129,.871,1.487,ton,7)
+ ell(0,1.235,-2.35,w-.129,.871,1.487,eigen?S:ton)
  b(0,1.99,-2.52,w-.48,1.18,.079,0x5c8b99,9,-.4)
  for(const a of [-1,1]){
   wire(a*(w*.5-.12),.914,-2.876,a*(w*.5-.297),2.614,-2.218,.134,K)
-  b(a*1.13,1.826,-1.79,.082,1.383,1.012,0x7f9b9e,9)
-  b(a*1.138,1.053,-1.79,.161,.65,1.219,ton)
-  b(a*1.199,1.755,-1.19,.142,1.84,.147,K)
-  b(a*1.199,1.755,1.746,.142,1.84,.147,K)
+  b(a*1.13,1.826,-1.79,.082,1.383,1.012,0x7f9b9e,eigen?8:9)
+  b(a*1.138,1.053,-1.79,.161,.65,1.219,eigen?S:ton)
+  b(a*1.199,1.755,-1.19,.105,1.84,.091,K)
+  b(a*1.199,1.755,1.746,.105,1.84,.091,K)
   b(a*1.224,1.609,2.118,.084,.27,.846,eigen?rot:gelb)
   for(const z of [-1.544,1.256])wire(a*.838,.769,z,a*1.31,.122,z,.096,K)
   wire(a*1.31,.122,2.34,a*1.31,.122,-2.19,.137,K)
@@ -299,7 +354,13 @@ function heli(k,v,root,m,bewegung){
  }
  b(0,2.082,4.501,.517,.601,5.303,ton,7,-.109)
  b(0,2.918,6.722,.228,2.142,.898,ton,7,.253)
- b(0,3.36,6.834,.244,.281,.914,rot,7,.253)
+ b(0,3.36,6.834,.244,.281,.914,band,7,.253)
+ if(leitung||reserve){
+  for(let j=0;j<(leitung?1:2);j++)b(0,2.23+j*.046,5.76+j*.45,.56,.65,.28,band,7,-.109)
+  b(0,2.772,-.36,w-.054,.162,2.387,band)
+  b(-1.376,1.334,.281,.705,.253,.486,K,6)
+  c(-1.793,1.352,.285,.117,1.333,.117,S,7,0,0,R)
+ }
  b(0,2.243,5.748,2.991,.089,.626,S)
  c(0,3.081,.081,.237,.935,.237,B)
  if(!eigen)sitzreihe(k,v,v.sitze.length)
@@ -329,7 +390,7 @@ function heli(k,v,root,m,bewegung){
   b(a*1.23,1.142,.277,.123,.624,2.833,ton,7)
   b(a*1.23,1.955,.277,.038,1.025,2.833,blau,9)
   b(a*1.231,1.922,-1.035,.118,1.172,.083,ton)
-  streifen(k,a*1.297,1.318,.277,2.812,a,rot)
+  streifen(k,a*1.297,1.318,.277,2.812,a,band)
  }
  k.end()
  bewegung.push((q,s)=>{
@@ -497,6 +558,8 @@ export function modell(k,v,map){
  const slip=bootshaus(v),schiebetor=slip?liegehalle(k,slip):null
  const schaden=teil(k,root)
  k.box(0,m.h*.47,-m.d*.13,m.w+.09,.18,.69,B,6)
+ k.box(0,m.h*.406,-m.d*.436,m.w*.877,.32,m.d*.162,0x282525,6,.103)
+ for(const a of [-1,1])k.box(a*m.w*.428,m.h*.382,-m.d*.307,m.w*.211,.693,m.d*.237,0x403b38,6,0,0,a*.147)
  for(const a of [-1,1])k.box(a*m.w*.38,m.h*.39,-m.d*.48,.184,.065,.173,gelb,12)
  k.end()
  return {root,update(q,s){
@@ -505,7 +568,7 @@ export function modell(k,v,map){
   root.visible=!q.escaped&&!q.gone&&!(drin&&q.kind==='tank')
   if(!root.visible)return
   root.position.set(q.x,q.y,q.z)
-  root.rotation.set(0,-q.yaw,(q.bank||0)*.67,'YXZ')
+  root.rotation.set(0,-q.yaw,(q.bank||0)*(drin?.24:.67),'YXZ')
   for(const f of bewegung)f(q,s)
   schaden.visible=q.hp<q.maxHP*.48
  }}

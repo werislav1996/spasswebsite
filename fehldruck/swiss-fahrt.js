@@ -1,9 +1,10 @@
 // Führerstände der Operation Alpenrot. Nur die AC-Fernoptik entfernt sich von Martin.
-import {vec,face,angle,dist,len,add,eyes,stand,clear,clamp,sound} from './space.js'
+import {vec,face,angle,dist,len,add,eyes,stand,clear,clamp,sound,wall} from './space.js'
 import {floorAt} from './layout.js'
 import {cancelReload} from './weapons.js'
 import {eigeneFahrt,fahrzeugMasse,achse,lokal,fahrzeugSchaden} from './swiss-fuhrpark.js'
 import {einschlagWagen} from './swiss-konvoi.js'
+import {abwehrGueltig} from './swiss-bordabwehr.js'
 import {aimHit,active,injure,notice} from './combat.js'
 export {fuhrparkSperre} from './swiss-fuhrpark.js'
 const PI=Math.PI,HALB=PI/2
@@ -342,10 +343,12 @@ function fliegen(s,map,v,dt,emit){
   p.yaw=angle(v.yaw+HALB+rel);p.pitch=clamp(p.pitch,-1.31,.49)
  }else{
   // Martin selbst steht weder über dem Hof noch auf einem zweiten Grundriss.
-  // Die Optik folgt der Kreisbewegung, manuelles Nachführen bleibt additiv.
-  const mitte=map.nodes['Südhof']||map.nodes['Rollweg']||v
-  p.yaw=angle(p.yaw+angle(face(q,mitte)-face(v.optik,mitte)))
-  p.pitch=clamp(p.pitch,-1.49,-.11);v.optik=ort(q)
+  // Beide Brennweiten behalten den zuletzt angepeilten Punkt der
+  // Rollwegebene. Schwenken verschiebt ihn frei, auch zwischen den Kurven.
+  const grund=map.nodes.Rollweg.y,pitch=clamp(p.pitch,-1.49,-.11)
+  const bezug=add(v.optik,vec(p.yaw,pitch),(grund-v.optik.y)/Math.sin(pitch))
+  p.yaw=face(q,bezug)
+  p.pitch=clamp(Math.atan2(grund-q.y,dist(q,bezug)),-1.49,-.11);v.optik=ort(q)
  }
  phase(s,q.phase)
  v.meter=m
@@ -361,7 +364,9 @@ export function fahrtBlick(s,map){
  const p=s.p
  if(v.state==='ein'||v.state==='aus')return {...eyes(p),yaw:p.yaw,pitch:p.pitch,fov:67,far:1150}
  const optik=v.kind==='ac',panzer=v.kind==='tank',innenraum=v.kind==='heli'
- const q=optik?v.optik:v.look?achse(v,0,1.88,1.57):eyes(p)
+ // Das Okular liegt auf der offenen Seitenschiene. Der Körper im Sitz
+ // bleibt innerhalb der Kabine, auch bei maximalem Vorhalt nach vorn.
+ const q=optik?v.optik:innenraum?achse(v,1.264,.24,.45+p.eye):v.look?achse(v,0,1.88,1.57):eyes(p)
  const fov=optik?(v.zoom?15:53):panzer?(v.zoom?27:72):innenraum?(v.zoom?34:76):74
  return {...ort(q),yaw:panzer?v.turret:v.look?angle(v.yaw+PI):p.yaw,pitch:panzer?v.pitch:p.pitch,
   roll:(v.bank||0)*.32,fov,far:optik||innenraum?3100:1350}
@@ -389,11 +394,13 @@ function schiessen(s,map,v,i,dt,emit){
  start.y-=v.kind==='heli'?.135:.09
  // Der Turm kann vor einem Pfeiler stehen, obwohl die Optik darüber reicht.
  // Ein Hindernis zwischen Optik und Mündung verhindert einen Durchschuss.
- const frei=clear(s,blick,start,.001)
- const quelle=frei?start:ort(blick)
+ const abstand=len(blick,start)
+ const block=wall(s,blick,{x:(start.x-blick.x)/abstand,y:(start.y-blick.y)/abstand,z:(start.z-blick.z)/abstand},abstand)
+ const quelle=block.body?ort(blick):start
  const seriennummer=++s.sw.ride.schuss
  const q={...ort(quelle),nr:seriennummer,quelle:ort(quelle),richtung,art:v.kind,sek:v.secondary,flug:0}
- s.sw.ride.flug.push(q)
+ if(block.body)einschlag(s,q,block,emit)
+ else s.sw.ride.flug.push(q)
  s.stats.shots++
  emit({type:'shot',id,yaw:blick.yaw,pitch:blick.pitch,origin:quelle,time:s.t,bord:true})
  if(v.kind!=='ac')notice(s,quelle,id==='lmg'?42:65)
@@ -404,7 +411,7 @@ function schiessen(s,map,v,i,dt,emit){
 function einschlag(s,q,hit,emit){
  const [id,,,kraft,radius]=rohre[q.art][+q.sek]
  const p=hit.at,w=hit.body?.fahrzeug,dir=q.richtung,a=add(p,dir,-.035)
- if(w)einschlagWagen(s,w,kraft,emit)
+ if(w&&einschlagWagen(s,w,kraft,emit)||hit.victim)s.sw.ride.treffer=s.t
  if(hit.victim)injure(s,hit.victim,kraft,p,id,emit,{source:q.quelle,owner:'player',direct:true,distance:q.flug,hard:true})
  if(!radius){
   if(hit.body)emit({type:'impact',mat:hit.body.mat,pos:p,force:5})
@@ -470,11 +477,11 @@ const punkt=q=>q&&z(q.x)&&z(q.y,2000)&&z(q.z)
 const zahl=(n,limit)=>z(n,limit)&&n>=0
 export function pruefeFahrt(s,map){
  const {seat,ride:r,passed}=s.sw
- if(!r||!Array.isArray(r.flotte)||!Array.isArray(r.flug)||r.flug.length>42||!zahl(r.zeit,1e7)||
+ if(!r||!abwehrGueltig(s)||!Array.isArray(r.flotte)||!Array.isArray(r.flug)||r.flug.length>42||!zahl(r.zeit,1e7)||
   !Number.isSafeInteger(r.schuss)||r.schuss<0||!passed||Array.isArray(passed))return false
  const soll=Object.keys(fahrten).filter(id=>map.routes?.[id]&&fahrzeug(map,id))
  if(typeof passed!=='object'||Object.entries(passed).some(([id,gilt])=>!soll.includes(id)||gilt!==true))return false
- if(s.sw.belegt!=null&&s.sw.belegt!==seat)return false
+ if(s.sw.belegt!=null&&s.sw.belegt!==seat||r.treffer!=null&&!zahl(r.treffer,s.t+.001))return false
  if(soll.length!==r.flotte.length||seat!==null&&!soll.includes(seat))return false
  for(const [j,v] of r.flotte.entries()){
   if(v?.id!==soll[j]||!punkt(v)||fahrten[v.id][0]!==v.kind||fahrten[v.id][2]!==v.maxHP||!zahl(v.hp,v.maxHP))return false

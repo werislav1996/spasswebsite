@@ -4,9 +4,9 @@
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
-import {angle,clamp,dist,face,clear,eyes} from '../space.js'
+import {angle,clamp,dist,face,wall,len,vec,add} from '../space.js'
 import {eigeneFahrt} from '../swiss-fuhrpark.js'
-import {fahrtZiel,pruefeFahrt} from '../swiss-fahrt.js'
+import {fahrtZiel,pruefeFahrt,fahrtBlick} from '../swiss-fahrt.js'
 
 function peilung(a,b,p){
  const x=b.x-a.x,z=b.z-a.z,L=Math.hypot(x,z)
@@ -14,12 +14,51 @@ function peilung(a,b,p){
 }
 const log=(...werte)=>{if(process.env.FAHRT)console.log(...werte)}
 const ort=p=>[p.x,p.y,p.z].map(x=>+x.toFixed(2))
-export function steuern(s,map,tick,alt=false){
+// Optische Messung. Nur freier Erstkontakt mit dem Rumpf zählt als Sicht.
+// Die Seitenkanzel hat dieselben Schwenkgrenzen wie in fliegen().
+export function sichtfenster(s,map,w){
+ const v=eigeneFahrt(s)
+ if(!v||v.state!=='fahrt'||!w?.hp||w.escaped||w.defekt)return
+ const b=fahrtBlick(s,map),d=len(b,w)
+ if(d>({tank:192,heli:282,ac:614})[v.kind]||d<3)return
+ const z={x:w.x,y:w.y+(w.kind==='boat'?.45:w.kind==='heli'?.85:['tank','apc'].includes(w.kind)?1.34:.65),z:w.z}
+ const yaw=face(b,z),pitch=Math.atan2(z.y-b.y,dist(b,z))
+ if(v.kind==='heli'){
+  const rel=angle(yaw-v.yaw-Math.PI/2)
+  if(rel < -1.32||rel>1.27||pitch < -1.29||pitch>.47)return
+ }
+ const h=wall(s,b,vec(yaw,pitch),d+7)
+ if(h.body?.fahrzeug!==w.id)return
+ return {b,z,d,yaw,pitch}
+}
+export function bordEingabe(s,map,optionen={},lenkziel){
+ const v=eigeneFahrt(s)
+ if(!v||v.state!=='fahrt'||!['ac','heli','tank'].includes(v.kind))return {}
+ const ac=v.kind==='ac',ca=v.kind==='tank'
+ const suchliste=optionen.ziele??(ac?['ausladen']:ca?['gegenpanzer','schuetze']:['boot3','leitung','R3','boot1','raupe1','raupe2','R1'])
+ let best=Infinity,sicht,wahl
+ for(const w of s.sw.konvoi){
+  const rang=suchliste.indexOf(w.id.split('/')[1])
+  if(rang<0)continue
+  const test=sichtfenster(s,map,w)
+  if(test&&rang<best){best=rang;sicht=test;wahl=w}
+ }
+ if(!wahl)return lenkziel?{dx:angle(face(v,lenkziel)-s.p.yaw),dy:-s.p.pitch}:{}
+ const {b,z,d}=sicht,sek=ac||ca&&optionen.mg===true||v.kind==='heli'&&wahl.kind==='boat'&&optionen.granate===true
+ const ziel=add(z,vec(wahl.yaw),wahl.speed*d/(ac?400:ca?(sek?708:464):sek?264:630))
+ const yaw=face(b,ziel),pitch=Math.atan2(ziel.y+.095-b.y,dist(b,ziel))
+ const dx=angle(yaw-s.p.yaw),dy=pitch-s.p.pitch
+ const genau=Math.abs(angle(yaw-b.yaw))*d<1.24&&Math.abs(pitch-b.pitch)*d<1.08
+ const feuer=genau&&v.secondary===sek&&!v.hot&&v.reload<=1/120
+ if(feuer)optionen.abzug?.(s,wahl,sicht)
+ return {dx:clamp(dx,-.039,.039),dy:clamp(dy,-.033,.033),fire:feuer,aim:d>69,alt:v.secondary!==sek}
+}
+export function steuern(s,map,tick,alt=false,optionen={}){
  const v=eigeneFahrt(s),tank=v.kind==='tank',id=v.id
  const name=alt?({car1:'ufer',car2:'obst',tank:'ostring'})[id]:id
  const route=map.routes[name]||map.routes[id]
  assert(route?.length>1,'Fahrbahn '+name)
- let n=1,stop=0,stau=0,vor=v.km,sicht=null
+ let n=1,stop=0,stau=0,vor=v.km,rueckzug=0
  for(let j=0;j<420*120&&s.mode==='play'&&s.sw.seat;j++){
   if(v.state!=='fahrt'){tick({});continue}
   let q=peilung(route[n-1],route[n],v)
@@ -42,18 +81,13 @@ export function steuern(s,map,tick,alt=false){
   if(soll<v.speed-.5)i.z=-1
   if(soll<.72&&last){i.z=0;i.jump=true}
   if(tank){
-   if(j%12===0||!sicht?.hp){
-    sicht=null;let best=105
-    for(const e of s.sw.konvoi){
-     const d=dist(e,v)
-     if(e.hp<=0||e.escaped||d>best||!clear(s,eyes(s.p),{...e,y:e.y+2.68},.5))continue
-     best=d;sicht=e
-    }
-   }
-   const punkt=sicht||ziel
-   i.dx=angle(face(v,punkt)-s.p.yaw)
-   i.dy=(sicht?Math.atan2(sicht.y+.88-eyes(s.p).y,dist(v,sicht)):0)-s.p.pitch
-   if(sicht&&Math.abs(angle(face(v,sicht)-v.turret))<.036)i.fire=true
+   // Vor der Querung bremsen, beim ersten Blick auf das Westtor hinter
+   // den Pfeiler zurücksetzen, dann erneut auf den Innenhof vorrücken.
+   if(optionen.schutz&&!alt&&v.x>map.nodes.Innenhof.x-21&&!rueckzug)rueckzug=1
+   if(rueckzug===1){
+    i.z=-1;i.x=0
+    if(v.x<map.nodes.Innenhof.x-39)rueckzug=2
+   }else Object.assign(i,bordEingabe(s,map,optionen,ziel))
   }
   if(last&&rest<(tank?6:2)&&Math.abs(v.speed)<1.05&&fahrtZiel(s,map)){
    i.use=true;stop++

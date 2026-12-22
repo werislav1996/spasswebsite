@@ -16,9 +16,10 @@ class Site(Handler):
         if self.path not in ('/fehldruck/main.js', '/fehldruck/fx.js'):
             return super().do_GET()
         text = (GAME / self.path.split('/')[-1]).read_text('utf8')
-        text = text.replace('return {event,update,reset,prepare};',
-                            'return {event,update,reset,prepare,inkDrops,decals,particles,casings,pools};')
+        text = text.replace('return {event,update,reset,prepare,statistics};',
+                            'return {event,update,reset,prepare,statistics,inkDrops,decals,particles,casings,pools};')
         text = text.replace('resize();menu()', """
+          window.fokusBilder=images
           window.probeFocus=()=>({energy:s.energy,mode:s.mode,t:s.t,ui:s.uiTime,shots:s.stats.shots,
              yaw:s.p.yaw,z:s.p.z,active:!$('screenDots').hidden,voice:audio.stats().voiceCount})
           resize();menu()""")
@@ -37,6 +38,8 @@ MATRIX = """async()=>{
  const check=(yes,msg)=>{if(!yes)throw Error(msg)}
  const inks=()=>fx.inkDrops.filter(active)
  const marks=()=>fx.decals.filter(a=>a.bloody&&active(a))
+ const {cast}=await import('./actors.js'),{koerper}=await import('./impact-pose.js')
+ const crew=cast(scene,window.fokusBilder,newGame('combat')),camera=new THREE.PerspectiveCamera(67,16/9,.048,196)
  const signatures=new Map(),lengths={}
  let n=0
  for(const slow of [false,true])for(const low of [false,true]){
@@ -60,7 +63,11 @@ MATRIX = """async()=>{
       emit({type:'case',id:'mp'})
       fx.update(s,.012,options)
      }
-    }else injure(s,q,which==='wound'?15:800,pos,['arm','leg'].includes(which)?'revolver':'pistol',emit,player)
+    }else if(['arm','leg','head'].includes(which)){
+     // Seit dem Körpermodell erfordert die isolierte Extremprobe eine schwere Waffe.
+     const zone=which==='head'?which:which+'R'
+     injure(s,q,800,koerper(q,s.t)[zone],'m82',emit,player)
+    }else injure(s,q,which==='wound'?15:800,pos,'pistol',emit,player)
     if(which==='pump'&&slow){
      check(s.projectiles.length===1&&q.hp===85,'Sofortschaden durch Schrot')
      for(let i=0;i<8;i++)fly(s,0,emit,1/120)
@@ -78,9 +85,13 @@ MATRIX = """async()=>{
      check(marks().some(a=>a.st===24&&a.y<.02),'Lache fehlt '+id)
      check(!marks().some(a=>a.y<0),'Unter dem Boden')
     }else check(!marks().some(a=>a.st===24),'Falsche Lache '+id)
-    const cut=fx.particles.find(a=>a.kind==='cut'&&active(a))
-    check(!!cut===(gore==='full'&&['leg','arm'].includes(which)),'Abtrennung '+id)
-    if(cut)check(cut.payload===(which==='leg'?23:2),'Falsche Gliedmasse')
+    // Lose Teile gehören zum Figurenmodell. Off und Reduced lassen die
+    // physische Simulation bestehen und entfernen die sichtbare Abtrennung.
+    crew.select(s);camera.position.set(q.x,1.6,q.z+3);camera.lookAt(q.x,1.6,q.z);camera.updateMatrixWorld()
+    crew.update(s,0,{...options,camera,viewHeight:648})
+    const teile=[...crew.rigs[q.id].extras].filter(([name,o])=>o.visible&&/^Lose Teile · (leg|arm)/.test(name))
+    check(teile.length===(gore==='full'&&['leg','arm'].includes(which)?1:0),'Abtrennung '+id)
+    if(teile.length)check(teile[0][0]==='Lose Teile · '+which+'R','Falsche Gliedmasse')
     if(gore==='full'&&which==='head'){
      check(count>lengths['body'+slow+low],'Kopffächer')
      check(inks().some(a=>a.c===0x111218),'Schwarze Akzente')

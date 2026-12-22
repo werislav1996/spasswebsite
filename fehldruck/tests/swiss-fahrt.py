@@ -2,6 +2,8 @@
 Ab der Einrichtungsposition laufen Sitzwechsel und Fahrzeug über die Spieleingaben.
 Die Fahrzeugmodelle stammen aus der Spielszene. Die KI bleibt in diesen
 isolierten Geometrieprüfungen stehen, damit jede Kameraposition vergleichbar ist.
+--kontakt zeichnet zusätzlich unveränderte Takte vollständig gespielter Kapitel
+auf. Sitz, Licht, Personal und Welt werden mit dem jeweiligen Takt wiedergegeben.
 """
 from argparse import ArgumentParser
 from functools import partial
@@ -26,6 +28,7 @@ probe="""async () => {
  renderer.setSize(innerWidth,innerHeight)
  let s,map,welt,wagen,v,besatzung,steg
  const figurenTeile=new Set()
+ let serie=[]
  function kontrolle(){
   if(!pruefeFahrt(s,map))throw Error('Sitzdaten ungültig '+JSON.stringify(s.sw.ride))
  }
@@ -38,7 +41,7 @@ probe="""async () => {
  window.render=()=>{
   const a=fahrtBlick(s,map)||{...s.p,y:s.p.y+s.p.eye,fov:69,far:1200}
   camera.position.set(a.x,a.y,a.z);camera.rotation.set(a.pitch,-a.yaw,a.roll||0,'YXZ')
-  camera.fov=steg?53:a.fov;camera.far=a.far
+  camera.fov=steg&&!serie.length?53:a.fov;camera.far=a.far
   welt.update(s,1/60,{});wagen.update(s,1/60,{mobile:innerHeight<500})
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
   besatzung?.update(s,1/60,{camera,viewHeight:innerHeight})
@@ -88,7 +91,7 @@ probe="""async () => {
   kontrolle()
   return render()
  }
- window.hafen=async schritt=>{
+ async function personal(){
   if(!besatzung){
    const {cast}=await import('./actors.js'),{loadCast}=await import('./paper.js')
    steg=new THREE.Group()
@@ -99,6 +102,9 @@ probe="""async () => {
    steg.add(new THREE.HemisphereLight(0xfffcf0,0x9b9aa4,1.69),key)
    besatzung=cast(new THREE.Group(),await loadCast(),s,steg)
   }
+ }
+ window.hafen=async schritt=>{
+  await personal()
   const boot=s.sw.konvoi.find(q=>q.id==='swiss06/R1'),still=()=>{}
   const p=achse(boot.ursprung,-10,-22,5)
   Object.assign(s.p,p,{yaw:face(p,boot.ursprung),pitch:-.23})
@@ -118,7 +124,7 @@ probe="""async () => {
  }
  window.weiter=()=>{
   const dauer=({ac:37,heli:73,gondel:25,kabine:2,car:3,tank:2})[v.kind]
-  for(let j=0;j<dauer*120;j++)tick({z:.84,fire:j>dauer*120-20})
+  for(let j=0;j<dauer*120;j++)tick({z:.84})
   kontrolle();return render()
  }
  window.profil=async()=>{
@@ -133,7 +139,46 @@ probe="""async () => {
    vor=jetzt
   }
   lauf.sort((a,b)=>a-b)
-  return {medianMs:+lauf[12].toFixed(2),p95Ms:+lauf[22].toFixed(2),...renderer.info.memory}
+  return {medianMs:+lauf[12].toFixed(2),p95Ms:+lauf[22].toFixed(2),...renderer.info.memory,
+    calls:renderer.info.render.calls,heapMiB:+(performance.memory?.usedJSHeapSize/1048576).toFixed(1)}
+ }
+ // Echt gefahrene Vergleichsbilder. Hier führt ausschliesslich spielen()
+ // die Simulation. Die Wiedergabe erhält vollständige Zustände pro Bild.
+ window.fahrprobe=async n=>{
+  const {spielen}=await import('./tests/swiss-weg.mjs')
+  const spiel=newGame(false,'swiss'+String(n).padStart(2,'0'))
+  spiel.difficulty='normal'
+  const marken={
+   3:{car1:[11,38,39,41,42,64,67,69],car2:[8,29]},
+   6:{heli:[12,36,73,94,131,141,160,218,223]},
+   8:{lift:[1.5,2.25,3.8]},
+   9:{gondel:[12,43],heli:[9,22,29,36,95,118,161,175]},
+   10:{ac:[.2,2,18,52,58,60,72,90]},
+   11:{tank:[16,28,36,59,63,71,74,84]},
+   12:{lift:[1.5,2.25,3.8]}
+  }[n]
+  serie=[]
+  const anfang={},ziele=({6:['boot3','boot2'],9:['raupe1','R3'],10:['R3','escort']})[n]
+  let schuss=0
+  const foto=(s,v,wort)=>serie.push([v.id+'-'+wort,JSON.stringify(s)])
+  const aus=new Set()
+  const lauf=spielen(spiel,0,()=>{},{ziele,vorTakt(s,i){
+   const v=eigeneFahrt(s)
+   if(v.state==='ein'&&v.zeit<.011)foto(s,v,'einstieg')
+   if(v.state==='aus'&&v.zeit>(v.kind==='ac'?.405:.94)&&!aus.has(v.id)){aus.add(v.id);foto(s,v,'ausstieg')}
+   if(v.state!=='fahrt')return
+   const t=s.t-(anfang[v.id]??=s.t)
+   if(t>=marken[v.id][0])foto(s,v,'sek-'+marken[v.id].shift())
+   if(i.fire&&schuss<1){foto(s,v,'ziel');schuss++}
+   if(s.sw.ride.flug.some(g=>g.flug>21)&&schuss===1){foto(s,v,'geschoss');schuss++}
+   if(s.sw.ride.treffer&&schuss===2){foto(s,v,'treffer');schuss++}
+  }})
+  if(!serie.length||spiel.mode!=='report')throw Error('Keine vollständige Bildfahrt')
+  return [lauf.sekunden,serie.map(q=>q[0])]
+ }
+ window.aufnahme=async index=>{
+  s=JSON.parse(serie[index][1]);v=eigeneFahrt(s);await personal()
+  return [s.t.toFixed(2),...render()]
  }
  window.ende=()=>{
   for(let j=0;j<360*120&&(!fahrtZiel(s,map)||v.kind==='ac'&&v.state!=='halt');j++)tick({jump:true})
@@ -150,6 +195,7 @@ if __name__=='__main__':
     p.add_argument('--touch',action='store_true')
     p.add_argument('--profil',action='store_true')
     p.add_argument('--hafen',action='store_true')
+    p.add_argument('--kontakt',action='store_true')
     o=p.parse_args()
     if o.shots:o.shots.mkdir(parents=True,exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as web,sync_playwright() as pw:
@@ -162,6 +208,16 @@ if __name__=='__main__':
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
         page.route('**/fehldruck/steuerstand',lambda r:r.fulfill(content_type='text/html',body=seite))
+        def eingaben(route):
+            text=(GAME/'tests'/Path(route.request.url).name).read_text('utf8')
+            text=text.replace("import assert from 'node:assert/strict'", '''
+const process={env:{},argv:[]}
+function assert(ok,msg){if(!ok)throw Error(msg)}
+assert.equal=(a,b)=>assert(a===b,a+' != '+b)
+''')
+            route.fulfill(content_type='text/javascript; charset=utf-8',body=text)
+        for module in ['swiss-weg.mjs','swiss-fahrer.mjs']:
+            page.route('**/fehldruck/tests/'+module,eingaben)
         page.goto(f'http://127.0.0.1:{web.server_port}/fehldruck/steuerstand')
         page.evaluate(probe)
         for n,key in [(3,'car1'),(3,'car2'),(6,'heli'),(8,'lift'),(9,'gondel'),(9,'heli'),(10,'ac'),(11,'tank'),(12,'lift')]:
@@ -178,6 +234,16 @@ if __name__=='__main__':
                 print('Bootshaus',label,page.evaluate('(n)=>hafen(n)',frames),flush=True)
                 if o.shots:page.screenshot(path=o.shots/f"06-bootshaus-{label}-{w}.jpg",quality=90)
                 assert not errors,errors
+        if o.kontakt:
+            for n,key in [(3,'car1'),(6,'heli'),(8,'lift'),(9,'heli'),(10,'ac'),(11,'tank'),(12,'lift')]:
+                if o.ids and n not in o.ids:continue
+                page.evaluate('probe',[n,key])
+                seconds,labels=page.evaluate('fahrprobe',n)
+                print('Kapitel',n,seconds,'s',labels,flush=True)
+                for i,label in enumerate(labels):
+                    print('Kontakt',label,page.evaluate('aufnahme',i),flush=True)
+                    if o.shots:page.screenshot(path=o.shots/f"{n:02}-fahrt-{label}-{w}.jpg",quality=90)
+                    assert not errors,errors
         page.evaluate('halt()')
         browser.close()
         web.shutdown()

@@ -9,6 +9,7 @@ import {oeffnen,tuerGriff,tueren} from '../swiss-wege.js'
 import {focusLeft,worldInput} from '../fokus.js'
 import {lesen} from '../swiss-lauf.js'
 import {spielen} from './swiss-weg.mjs'
+for(let n=1;n<=12;n++)if(n!==4)assert(!karte('swiss'+String(n).padStart(2,'0')).doors.some(q=>q.storm))
 const m=karte('swiss04'),leer=()=>{},dt=1/120
 const start=()=>{const s=newGame(false,m.id);s.difficulty='normal';return s}
 const punkt=({x,y,z})=>({x,y,z})
@@ -72,6 +73,12 @@ for(const q of sturm){
  }
  vorTür(ohne,q);bedienung(ohne,q,'sturm')
  assert(!ohne.sw.breach)
+ for(const zustand of [{schlaf:true},{ko:true},{disarmed:true},{stun:1},{resigned:true}]){
+  const ruhe=start()
+  for(const e of ruhe.enemies.filter(e=>e.sw.herkunft===q.to))Object.assign(e,zustand)
+  vorTür(ruhe,q);bedienung(ruhe,q,'sturm')
+  assert(!ruhe.sw.breach,JSON.stringify(zustand))
+ }
  const dienst=start()
  oeffnen(dienst,q.id,leer);assert(!dienst.sw.breach)
 }

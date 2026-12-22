@@ -1,3 +1,4 @@
+import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {villa} from './swiss-villa.js'
 // Handgesetzte Ortspläne. P(Name, Ost, Süd, Höhe, Abschnitt, Breite, Tiefe, innen).
 // Die Achsen der Hallen schneiden ihre eigenen Tore. K setzt einen Atlas-Grundriss ein.
@@ -16,19 +17,7 @@ export function entwurf(m,b){
  }
  switch(m.n){
  case 1:{
-  const wohnung=K(1,0,0,12,[['Treppe 3. OG','i','W'],['Hoftreppe','h','S']])
-  A('Wohnküche',wohnung.a);A('Schlafzimmer',wohnung.c)
-  // Die zwei Treppenhäuser haben getrennte Podeste und treffen am Hofeingang wieder zusammen.
-  P('Treppenkopf',-5,10.56,12,2);P('Absatz 2',-5,24,8,2);P('Treppenfenster',-12,24,8,2)
-  P('Absatz 1',-12,10,4,2);P('Treppenauge',-20,10,4,2);P('Haustür',-20,24,0,2)
-  gang('Treppe 3. OG|Treppenkopf',3.4);stiege('Treppenkopf|Absatz 2|Treppenfenster|Absatz 1|Treppenauge|Haustür')
-  haus('EG · Briefkästen',-20,36,0,2,15,13);A('Briefkästen','EG · Briefkästen')
-  loge('Waschküche',-37,36,0,2,'Briefkästen')
-  P('Hofabsatz',18.63,33,6,2);P('Wäschesteg',26,33,6,2)
-  hof('Spielhof',26,56,0,2,23,17);hof('Gemeinschaftshof',-17,80,0,2,45,33)
-  stiege('Hoftreppe|Hofabsatz|Wäschesteg|Spielhof')
-  gang('Haustür|Briefkästen|Gemeinschaftshof|Spielhof',7)
-  gang('Spielhof|Briefkästen',4)
+  mietshaus(m,b)
   haus('Tiefgarage',-57,128,0,3,50,34,5)
   P('Parkfelder',-24,128,0,3);P('Einfahrt',-99,128,0,3);hof('Seitenstrasse',-137,128,0,3,21,12)
   P('Garagenrampe',-57,172,4,3);P('Vorplatz',-23,172,4,3)
@@ -51,6 +40,7 @@ export function entwurf(m,b){
   gang('Versand|Rollenbahn|Drucksaal|Papierlager',8)
   P('Hofausgang',273,248,4,6);hof('Lieferhof',302,300,4,6,47,33)
   L('Drucksaal|Hofausgang|Lieferhof',11,'road')
+  strassenzug(m,b)
   Z('Wohnküche','Lieferhof','Wohnküche|Diele|Stockflur|Treppe 3. OG|Briefkästen|Gemeinschaftshof|Tiefgarage|Garagenrampe|Tramhalt|Marktplatz|Arkaden|Ladenpassage|Versand|Drucksaal|Lieferhof',
    'Wohnküche|Garderobe|Hoftreppe|Spielhof|Gemeinschaftshof|Parkfelder|Einkaufshalle|Marktplatz|Tramhalt|Pressesteg|Redaktion|Papierlager|Drucksaal|Lieferhof')
   Object.assign(m.start,{x:2.46,z:3.37,yaw:.43,pitch:-.12})
@@ -61,12 +51,22 @@ export function entwurf(m,b){
   A('Bandkurve',c.b);A('Sortierhalle',c.e)
   hof('Parkdeck',-268,-96,12,1,46,33);P('Aufzugskern',-211,-104,12,1)
   haus('Schalter',-174,-62,6,2,32,24,6);haus('Abflughalle',-113,-62,6,2,57,38,10)
+  // Zwei Zuschauertribünen innerhalb der Hülle. Keine zusätzliche Fassadentür.
+  for(const [seite,j] of [['Nord',-1],['Süd',1]]){
+   const a=P('Galerie '+seite,-113,-62+14.91*j,9.62,2,53,6.8)
+   const f=P('Antritt '+seite,-134,-62+9.54*j,6,2)
+   const t=P('Podest '+seite,-120,-62+9.54*j,9.62,2)
+   f.innenweg=true
+   W('Abflughalle',f,3,'indoor');W(f,t,2.88,'stairs')
+   const e=P('Durchlass '+seite,-120,-62+14.91*j,9.62,2)
+   W(t,e,2.89,'indoor');W(e,a,3,'indoor')
+  }
   loge('Reisebüro',-113,-93,6,2,'Abflughalle')
   haus('Fluggastbrücke',-64,-62,6,2,32,10,5);P('Bandzufuhr',-64,5.625,0,3)
   gang('Parkdeck|Aufzugskern',9);stiege('Aufzugskern|Schalter',6);gang('Schalter|Abflughalle|Fluggastbrücke',10)
   stiege('Fluggastbrücke|Bandzufuhr',6);gang('Bandzufuhr|Gepäckabgang')
   P('Parktreppe',-268,22,0,1);haus('Ankunftshalle',-147,54,0,2,51,24,7)
-  stiege('Parkdeck|Parktreppe',4.5);gang('Parktreppe|Ankunftshalle|Tunnelmund',8)
+  stiege('Parkdeck|Parktreppe',4.5);gang('Ankunftshalle|Tunnelmund',8)
   P('Zubringer',-180,-145,6,2);hof('Vorfahrt',-180,-93,6,2,18,17)
   f('R1','Zubringer|Vorfahrt');gang('Vorfahrt|Schalter')
   haus('Gepäcktunnel',46.125,87,0,3,14,50);P('Aussentreppe',91,87,0,3)
@@ -78,9 +78,18 @@ export function entwurf(m,b){
   haus('Frachthangar',286,197,0,5,61,46,12);hof('Schlepperhof',343,197,0,5,30,21)
   P('Seitentor',323,197,0,5);f('R2','Schlepperhof|Seitentor');gang('Seitentor|Frachthangar',7)
   haus('Fahrzeughalle',206,257,0,6,40,34,7)
+  P('Ausfahrt R17',206,302,0,6)
+  P('Zollschleuse',206,358,0,6)
+  L('Fahrzeughalle|Ausfahrt R17|Zollschleuse',7,'road')
   P('Werkzeuggang',135,213,0,5);P('Kulisse',248,220,0,5)
   gang('Vorfeld|Frachtannahme|Frachthangar|Kulisse|Fahrzeughalle',9)
-  gang('Busgarage|Serviceweg|Hangarwerkstatt|Frachthangar');gang('Standplatz|Werkzeuggang|Fahrzeughalle',5)
+  gang('Busgarage|Serviceweg|Hangarwerkstatt|Frachthangar');haus('Geräteausgabe',135,150,0,5,14,24,3.6)
+  haus('Motorenprüfung',166,237,0,5,19,15,4.8)
+  P('Vorfeldbogen',144,128,0,4)
+  gang('Standplatz|Vorfeldbogen|Geräteausgabe|Werkzeuggang|Motorenprüfung|Fahrzeughalle',5)
+  gang('Flügel|Vorfeldbogen',4.4)
+  haus('Schleusengang',-222,33,0,2,27,11)
+  gang('Parktreppe|Schleusengang|Ankunftshalle',5)
   Z('Parkdeck','Fahrzeughalle','Parkdeck|Aufzugskern|Schalter|Abflughalle|Fluggastbrücke|Gepäckabgang|Sortierband|Fahrspur|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Flieger|Vorfeld|Busausgang|Hangarwerkstatt|Frachthangar|Fahrzeughalle',
    'Parkdeck|Parktreppe|Ankunftshalle|Wartung|Zwischenlager|Rücklauf|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Werkzeuggang|Fahrzeughalle')
   break
@@ -92,7 +101,7 @@ export function entwurf(m,b){
    ['Parkrampe',0,0,0,1],['Vorsortierung',140,0,0,1],['Zubringer',380,-53,4,1],['Westkurve',592,-118,9,1],
    ['Viadukt',880,-95,12,1],['Tunnelportal',1200,42,10,2],['Röhre',1550,191,9,2],['Galerie',1890,178,7,2],
    ['Ausfahrt',2130,82,2,2],['Uferstrasse',2340,12,0,2],['Leuchttafel',2570,0,0,2],['Halten',2716,0,0,3],
-   ['Uferkehre',830,138,1,2],['Uferkurve',1385,364,0,2],['Seemauer',2000,220,0,2],['Querstrasse',1228,-26,10,2],
+   ['Uferkehre',830,138,1,2],['Uferkurve',1385,364,0,2],['Seemauer',2000,220,0,2],['Querstrasse',1168,-26,10.26,2],
    ['Werkhof',3000,0,0,5],['Ausfahrt Süd',3180,0,0,6],['Landstrasse',3450,-130,5,6],['Milchhof',3770,-190,8,6],
    ['Dorfplatz',4100,-110,6,6],['Feldkurve',4460,60,4,6],['Obstgarten',3820,84,6,6],['Waldrand',4730,60,4,6]]){
    const park=['Halten','Werkhof','Waldrand'].includes(name)
@@ -101,20 +110,29 @@ export function entwurf(m,b){
   R('car1','Parkrampe|Vorsortierung|Zubringer|Westkurve|Viadukt|Tunnelportal|Röhre|Galerie|Ausfahrt|Uferstrasse|Leuchttafel|Halten',21)
   for(const w of m.ways)if(['Tunnelportal','Röhre'].includes(w.a.name))w.kind='tunnel'
   L('Zubringer|Uferkehre|Uferkurve|Seemauer|Uferstrasse',18,'road')
-  f('R1','Querstrasse|Tunnelportal',12)
+  P('Vorfahrt',1158,12,10.28,2)
+  P('Einfädelspur',1168,23,10.21,2)
+  f('R1','Querstrasse|Vorfahrt|Einfädelspur',12)
+  W('Einfädelspur','Tunnelportal',7,'road')
+  m.konvoi.R1.push({x:1201,y:10,z:36.5},{x:1308,y:9.69,z:82})
   gang('Halten|Einfahrtsbogen',7)
   P('Hebebühnen',2787,16.5,0,4);haus('Servicehalle',2839,16.5,0,4,47,33,8)
   P('Waschplatz',2839,88,0,4);P('Werkgrube',2787,87,0,4)
   P('Anlieferung',2932,88,0,5);P('Tor',2990,52,0,5)
   gang('Tor Werkstatt|Hebebühnen|Servicehalle|Waschplatz|Anlieferung|Tor|Werkhof',10)
-  gang('Hebebühnen|Werkgrube|Waschplatz',5)
+  haus('Reifendienst',2787,56,0,4,16,20,5.6)
+  gang('Hebebühnen|Reifendienst|Werkgrube|Waschplatz',5)
   P('Aussenring',2730,-67,0,5);P('Nordtor',3000,-67,0,5)
   L('Halten|Aussenring|Nordtor|Werkhof',13,'road')
   R('car2','Werkhof|Ausfahrt Süd|Landstrasse|Milchhof|Dorfplatz|Feldkurve|Waldrand',22)
   L('Ausfahrt Süd|Obstgarten|Feldkurve',16,'road')
   const spur=p=>({x:p.x,y:p.y,z:p.z+4,phase:p.phase})
   m.konvoi.verfolger=m.routes.car1.slice(2,6).map(spur)
-  m.konvoi.kolonne=m.routes.car1.slice(4).map(spur)
+  // Der schwarze Wagen bleibt auf der Umfahrung des Rasthofs. Am zweiten
+  // Anschluss sieht Martin denselben Wagen wieder, sofern er ihn nicht aufhielt.
+  m.konvoi.kolonne=[...m.routes.car1.slice(4,-1).map(spur),{x:2711,y:0,z:4},
+   {x:2719,y:0,z:-15},N.Aussenring,N.Nordtor,{x:3001,y:0,z:-27},
+   {x:3005,y:0,z:4},{x:3179,y:0,z:4},{x:3286,y:1.94,z:-46}]
   m.konvoi.vorhut=m.routes.car2.slice(2).map(spur)
   Z('Parkrampe','Waldrand','Parkrampe|Halten|Parkfelder|Windfang|Gastraum|Lieferflur|Lieferhof|Servicehalle|Waschplatz|Werkhof|Waldrand',
    'Parkrampe|Halten|Parkfelder|Busbucht|Gastraum|Küche|Lieferhof|Werkgrube|Waschplatz|Werkhof|Waldrand')
@@ -163,7 +181,11 @@ export function entwurf(m,b){
   P('Laderampe',38,-154,4,3);P('Ufergang',38,-81,0,3);hof('Kopfsteinplatz',7,-42,4,3,34,24)
   gang('Bootssteg|Anleger');stiege('Anleger|Flussufer',5)
   gang('Flussufer|Arkaden|Kornmarkt|Laubengang|Alte Markthalle|Laderampe',8)
-  gang('Flussufer|Bäckergasse|Kornmarkt');gang('Bäckergasse|Kopfsteinplatz',4)
+  gang('Flussufer|Bäckergasse|Kornmarkt');hof('Backhof',-114,-34,4,2,16,11)
+  haus('Gewölbe',-87,-40,4,2,22,8,3.55)
+  hof('Kleinmarkt',-51,-44,4,3,20,17)
+  gang('Bäckergasse|Backhof|Gewölbe|Kleinmarkt|Kopfsteinplatz',4)
+  gang('Backhof|Kornmarkt',3.6)
   L('Laderampe|Ufergang|Kopfsteinplatz|Marktstiege',7,'bridge')
   loge('Materialraum',-12,-65,4,3,'Kopfsteinplatz')
   P('Busrondell',-197,-150,4,1);P('Haltekante',-164,-150,4,1)
@@ -184,7 +206,7 @@ export function entwurf(m,b){
  case 6:{
   const r=K(5,2900,-7.5,0,[['Werkportal','a','W',5],['Hofauslass','i','E',6]],{h:9.5})
   A('Werfthalle',r.e)
-  haus('Flughalle',-104,0,0,1,44,32,10);haus('Flugstand',-61,-44,6,1,20,13)
+  haus('Flughalle',-104,0,0,1,44,32,12.2);haus('Flugstand',-61,-44,6,1,20,13)
   hof('Startfeld',-22,0,0,1,26,35);hof('Seeausflug',0,0,0,2,19,21)
   gang('Flughalle|Startfeld|Seeausflug',10);stiege('Flughalle|Flugstand|Startfeld',4)
   for(const [name,x,z,y,ph] of [
@@ -198,13 +220,24 @@ export function entwurf(m,b){
   P('Fährrampe',2580,32,0,3);hof('Kaimauer',2783,32,0,4,29,18)
   f('R1','Bootshaus|Schilfufer|Seearm|See',10,'water')
   f('R2','Fährrampe|Kaimauer',9,'water')
-  f('boot1','Bootsbucht|Seearm',5,'water');f('boot2','Schilfufer|See',5,'water');f('boot3','Hafenbecken|Steilufer',5,'water')
+  // Ein fahrender Kutter im ersten Schwenkbereich, ein zweiter Bug hinter
+  // dem Kap und die Einfahrt zwischen den beiden Pollerreihen am Slip.
+  const boje=(x,z)=>({x,y:0,z})
+  m.konvoi.boot1=[N.Bootsbucht,boje(450,-253),boje(649,-219),boje(1148,-204),N.Seearm]
+  m.konvoi.boot2=[N.Schilfufer,boje(898,-117),boje(1218,-178),boje(1350,-112),boje(1326,40),boje(1270,135)]
+  m.konvoi.boot3=[N.Hafenbecken,boje(2140,250),boje(1720,388),boje(1790,463),boje(1937,562),
+   P('Fahrwassertonne',2160,660,0,3),boje(2402,670),boje(2582,559),boje(2650,382),boje(2650,91),boje(2720,42.52),boje(2775,42.52)]
+  // Nur der massive Kern der auch in seeufer gebauten Felsnase hält die Schusslinie zu.
+  solid('sflug',1440,44,75,136,110,90)
+  solid('sflug',1462,33,189,116,82,98)
+  solid('sflug',1506,11,310,96,39,153)
   hof('Aussentor',2842,0,0,4);P('Unterführung',2880,84,0,6);P('Werkstrasse',2978,84,0,6)
   loge('Schichtbüro',2880,112,0,6,'Unterführung')
   haus('Werkzeugraum',2983,27.5,0,5,20,19)
   hof('Transporthof',3054,84,0,6,50,29)
   gang('Kaimauer|Landefeld|Aussentor|Werkportal',8)
-  gang('Hofauslass|Werkzeugraum|Werkstrasse|Transporthof',8)
+  haus('Tauwerk',2983,59,0,5,17,14,5.3)
+  gang('Hofauslass|Werkzeugraum|Tauwerk|Werkstrasse|Transporthof',7)
   P('Verladeplatz',3043,97,0,6)
   L('Aussentor|Unterführung|Werkstrasse|Transporthof',12,'road')
   f('ufer','Aussentor|Unterführung|Werkstrasse|Verladeplatz',10)
@@ -231,7 +264,9 @@ export function entwurf(m,b){
   P('Grat',277,-135,65,5);hof('Wendeplatz',340,-135,65,6,28,19)
   loge('Bauhütte',340,-157,65,6,'Wendeplatz');loge('Pförtnerhaus',405,-110,65,6,'Wendeplatz')
   hof('Festungstor',411,-135,65,6,25,22);gang('Pförtnerhaus|Festungstor')
-  gang('Steinbrücke|Kanzel|Obere Galerie|Steig',7);stiege('Kanzel|Felsweg|Steig|Grat')
+  gang('Steinbrücke|Kanzel|Obere Galerie|Steig',7);hof('Messkanzel',222,-96,53,5,11,8)
+  stiege('Kanzel|Felsweg|Messkanzel|Steig|Grat')
+  stiege('Messkanzel|Obere Galerie',3.2)
   L('Steinbrücke|Kurvenauslauf|Kehre|Obere Galerie|Wendeplatz|Festungstor',12,'road');gang('Grat|Wendeplatz')
   P('Reuss',90,104,0,4);P('Fallbecken',90,-54,0,4);W('Reuss','Fallbecken',14,'water')
   Z('Unteres Portal','Festungstor','Unteres Portal|Strassengalerie|Gischt|Alte Strasse|Unterer Lauf|Treppenturm|Oberer Lauf|Brückenansatz|Steinbrücke|Kanzel|Obere Galerie|Steig|Grat|Wendeplatz|Festungstor',
@@ -241,16 +276,26 @@ export function entwurf(m,b){
  case 8:{
   const r=K(4,0,0,0,[['Kabelschacht','g','W',4],['Schaltwarte','i','E',4]],{h:8.5})
   A('Maschinenhalle',r.e)
-  haus('Fahrzeughalle',-287,-140,10,1,56,40,10);haus('Prüfstand',-212,-140,10,1,32,26,7)
+  haus('Fahrzeughalle',-287,-140,10,1,48,36,5.6);haus('Prüfstand',-212,-140,10,1,32,26,7)
   haus('Werkstatt',-287,-69,10,1,28,26,5);haus('Materialgang',-211,-69,10,2,28,13)
   haus('Kantine',-142,-115,10,2,39,29);haus('Druckschleuse',-142,-64,10,2,22,16)
   haus('Grossküche',-92,-64,10,2,28,26);loge('Fahrdienst',-142,-37,10,2,'Druckschleuse')
   haus('Schlaftrakt',-32,-64,10,3,30,23);loge('Unterkunft',-32,-86,10,3,'Schlaftrakt')
   haus('Sanität',6,-64,10,3,18,14);hof('Liftvorraum',6,-24,10,3,22,12)
   P('Servicetreppe',-82,27,4,4);P('Schachtende',-26,27,0,4)
-  gang('Fahrzeughalle|Prüfstand|Kantine|Druckschleuse|Grossküche|Schlaftrakt|Sanität|Liftvorraum',7)
+  haus('Schichtausgabe',-181,-117,10,2,17,16,3.45)
+  haus('Spülküche',-123,-88,10,2,13,14,3.4)
+  haus('Wäscheausgabe',-62,-64,10,3,15,10,3.1)
+  gang('Fahrzeughalle|Prüfstand|Schichtausgabe|Kantine|Druckschleuse|Grossküche|Wäscheausgabe|Schlaftrakt|Sanität|Liftvorraum',5)
+  gang('Kantine|Spülküche|Grossküche',3)
   gang('Fahrzeughalle|Werkstatt|Materialgang|Kantine')
-  stiege('Materialgang|Servicetreppe|Schachtende|Kabelschacht',5)
+  haus('Filterkammer',-194,-22,10,3,21,14,3.35)
+  haus('Rückkühler',-162,-22,10,3,19,13,5)
+  haus('Rohrschacht',-126,24,6,4,20,16,4.6)
+  gang('Materialgang|Filterkammer|Rückkühler',4.4)
+  stiege('Rückkühler|Rohrschacht|Servicetreppe|Schachtende|Kabelschacht',4.3)
+  gang('Fahrdienst|Rückkühler',2.8)
+  gang('Schichtausgabe|Materialgang',4)
   stiege('Liftvorraum|Schachtende',4)
   haus('Regie',109,27,0,5,25,21);haus('Schnittplatz',109,-16,0,5,27,16)
   P('Nottreppe',65,-16,0,5);haus('Filmarchiv',151,-16,0,5,22,17)
@@ -275,7 +320,10 @@ export function entwurf(m,b){
   hof('Talperron',0,0,0,2,20,13);hof('Bergperron',402,0,136,3,16,14)
   haus('Bergstation',435,0,136,3,31,18,6)
   loge('Betriebsraum',402,-23,136,3,'Bergperron')
-  gang('Dorfplatz|Skiverleih|Talstation|Pistenwerk');gang('Dorfplatz|Gasthaus|Talstation|Talperron')
+  haus('Skikeller',-74,13,0,2,12,13,3.3)
+  gang('Dorfplatz|Skiverleih|Skikeller|Talstation|Pistenwerk');hof('Posthalt',-128,77,0,1,15,10)
+  gang('Dorfplatz|Posthalt|Gasthaus|Talstation|Talperron')
+  gang('Hinterhof|Gasthaus',3.8)
   R('gondel','Talperron|Bergperron',3,'cable')
   gang('Bergperron|Bergstation');L('Bergstation|Hoteleingang',6,'bridge')
   A('Hoteltreppe',r.c);A('Hotelsuite',r.i)
@@ -289,10 +337,29 @@ export function entwurf(m,b){
    ['Sattel',1310,268,-331,5],['Gebirgskamm',1500,242,-74,6],['Talflug',1718,182,328,6],
    ['Talschleife',1980,175,550,6],['Waldkante',2440,106,289,6],['Seitenwind',2730,99,-198,6],
    ['Platzrunde',3000,84,-220,6],['Endanflug',2950,30,-42,6]])P(id,x,z,y,ph)
-  hof('Flugplatzrand',2880,0,0,6,32,30);P('Pistenrand',1700,192,93,6);P('Schneefeld',2090,433,78,6)
+  hof('Flugplatzrand',2880,0,0,6,32,30);P('Pistenrand',1700,192,93,6);P('Schneefeld',1802,600,78,6)
   P('Raupenhalle',1450,45,91,6);hof('Landepiste',2150,60,21,6,76,24)
   R('heli','Kameraplatz|Startkurve|Gipfel|Hotelkehre|Sattel|Gebirgskamm|Talflug|Talschleife|Waldkante|Seitenwind|Platzrunde|Endanflug|Flugplatzrand',2,'air')
-  f('raupe1','Pistenrand|Schneefeld',13);f('raupe2','Raupenhalle|Pistenrand',12)
+  // Der südliche Pistenbogen bleibt vom Seitensitz erreichbar. Die Raupe
+  // fährt die ganze Strecke bis zur Abzweigung unterhalb der Landepiste.
+  for(const [name,x,z,y] of [['Schneeband',1825,528,85],['Schussfahrt',2076,662,69],['Waldweg Ost',2350,546,48],
+    ['Schneise',2668,325,19],['Räumspur',2796,120,5],['Wendebucht',2840,6,0]])P(name,x,z,y,6)
+  f('raupe1','Pistenrand|Schneeband|Schussfahrt|Waldweg Ost|Schneise|Räumspur|Wendebucht',15,'piste')
+  P('Sprungschanze',1680,337,91,6);P('Skikurve',1720,505,83,6)
+  f('raupe2','Raupenhalle|Pistenrand|Sprungschanze|Skikurve|Schneefeld',13,'piste')
+  W('Wendebucht','Flugplatzrand',12,'piste')
+  const luft=(x,y,z)=>({x,y,z})
+  m.konvoi.leitung=[N.Helideck,luft(618,202,-7),luft(866,244,-113),luft(1104,261,-210),
+   luft(1394,214,-135),luft(1580,216,133),luft(1742,197,384),luft(1911,201,499),
+   luft(2264,170,534),luft(2588,142,356),luft(2817,69,126),luft(2864,33,21)]
+  m.konvoi.R3=[N.Landepiste,luft(2150,183,60),luft(2440,198,315),luft(1930,216,485),
+   luft(1640,244,103),luft(1836,225,244),luft(2272,182,336),luft(2670,139,216),luft(2820,97,-82)]
+  // Der Felssporn liegt zwischen den Flugbahnen. Auf beiden Seiten des
+  // Grates bleibt die Linie zum jeweils anderen Helikopter wieder frei.
+  solid('sflug',965,127,-292,118,330,61)
+  solid('sflug',1279,70,103,160,163,136)
+  solid('sflug',1452,49,373,171,126,133)
+  solid('sflug',1860,24,67,174,68,101)
   Z('Dorfplatz','Flugplatzrand','Dorfplatz|Skiverleih|Talstation|Talperron|Bergstation|Glasgang|Empfang|Hotelbar|Terrasse|Dachgarten|Helideck|Kameraplatz|Flugplatzrand',
    'Dorfplatz|Gasthaus|Talstation|Talperron|Bergstation|Empfang|Hoteltreppe|Dachabsatz|Helideck|Kameraplatz|Flugplatzrand')
   break
@@ -303,7 +370,9 @@ export function entwurf(m,b){
   hof('Waldrand',-218,-114,0,1,29,22);loge('Wetterhütte',-218,-135,0,1,'Waldrand')
   P('Entwässerung',-218,-27,0,1);P('Zaunweg',-135,-114,0,1);P('Feldrand',-246,-19,0,1)
   haus('Westhangar',-135,-27,0,2,67,47,12);haus('Werkbucht',-67,-27,0,2,32,21,7)
-  gang('Waldrand|Entwässerung|Westhangar|Werkbucht',9)
+  P('Wehrsteg',-206,-57,0,1)
+  haus('Rolltor West',-184,-27,0,2,15,10,5.6)
+  gang('Waldrand|Wehrsteg|Entwässerung|Rolltor West|Westhangar|Werkbucht',7)
   gang('Waldrand|Zaunweg|Westhangar',6);gang('Feldrand|Entwässerung',4)
   P('Werkstiege',-40,-27,0,2);P('Podest West',-40,-13,4,2)
   gang('Werkbucht|Werkstiege',5);stiege('Werkstiege|Podest West|Wendeltreppe')
@@ -322,11 +391,19 @@ export function entwurf(m,b){
   L('Werkbucht|Rollweg|Südhof|Ausweichspur',15,'road')
   L('Tankhof|Hofbus|Rollweg|Luftbild West',11,'road')
   f('R3','Begleitgarage|Talstrasse|Hallengasse|Luftbild Süd',12)
+  // Zwei überdachte Bereitschaftsbuchten. Die Rückseiten bleiben für
+  // die Anlieferung frei. Die Dächer decken Wärmebild und Geschosse.
+  for(const name of ['Südhof','Begleitgarage']){
+   const q=N[name]
+   solid('sroof',q.x,5.04,q.z,19.2,.36,15.4,'metal')
+   for(const x of [-8,8])for(const z of [-6,6])solid('swall',q.x+x,2.46,q.z+z,.36,4.92,.36,'metal')
+  }
   P('Talabfahrt',422,60,0,5);P('Südkehre',403,7,0,5)
   P('Abfahrtstunnel',510,60,0,5);P('Südtunnel',480,-22,0,5)
   m.konvoi.R3.push(...L('Luftbild Süd|Ausweichspur|Südkehre|Südtunnel',12,'road').slice(1))
   m.konvoi.escort=[N.Südhof,...L('Ausweichspur|Talabfahrt|Abfahrtstunnel',14,'road')]
   for(const w of m.ways)if(w.b===N.Südtunnel||w.b===N.Abfahrtstunnel)w.kind='tunnel'
+  m.konvoi.hofbus=[N.Hofbus,N.Rollweg,N['Luftbild West']]
   f('ausladen','Transporter|Südhof',10)
   const orbit=[]
   for(let j=0;j<=24;j++){
@@ -335,14 +412,15 @@ export function entwurf(m,b){
   }
   R('ac',orbit,1,'air')
   Z('Waldrand','Fahrzeugausgang','Waldrand|Entwässerung|Westhangar|Werkbucht|Leiterhaus|Verbindung|Fernstation|Hoftreppe|Nordhalle|Hallengasse|Fahrzeugausgang',
-   'Waldrand|Zaunweg|Westhangar|Werkbucht|Rollweg|Südhof|Vorfeldtreppe|Hoftreppe|Prüfplatz|Fernstation|Hoftreppe|Nordhalle|Hallengasse|Fahrzeugausgang')
+   'Waldrand|Zaunweg|Westhangar|Werkbucht|Rollweg|Südhof|Vorfeldtreppe|Hoftreppe|Verbindung|Prüfplatz|Fernstation|Hoftreppe|Nordhalle|Hallengasse|Fahrzeugausgang')
   break
  }
  case 11:{
   const r=K(2,0,0,6,[['Personaltor','a','W',4],['Kleiderausgabe','d','W',4],['Hallentor','f','E',14]],{h:9.5})
   A('Prüfhalle',r.e)
-  hof('Uferweg',-123,60,0,1);P('Uferseite',-43,60,0,1);P('Eingang',-43,7.5,6,1)
-  loge('Portierloge',-43,-14,6,1,'Eingang');gang('Uferweg|Uferseite')
+  hof('Uferweg',-123,60,0,1,26,16);P('Uferseite',-43,60,0,1);P('Eingang',-43,7.5,6,1)
+  loge('Portierloge',-43,-14,6,1,'Eingang');P('Kohlenkai',-84,63,0,1)
+  gang('Uferweg|Kohlenkai|Uferseite')
   stiege('Uferseite|Eingang',5);gang('Eingang|Personaltor')
   P('Spindreihe',-43,24,6,1);gang('Uferweg|Spindreihe|Kleiderausgabe')
   for(const [name,x,z,ph] of [
@@ -389,7 +467,9 @@ export function entwurf(m,b){
   f('R1','Tramwendestelle|Endhalt',12);gang('Endhalt|Lauben')
   gang('Aareufer|Uferlift',5);stiege('Aareufer|Ufertreppe',5)
   R('lift','Uferlift|Laubenausgang',3.4,'cable')
-  gang('Laubenausgang|Lauben|Marktgasse|Passage|Café|Hoftreppe',7)
+  P('Zytbogen',-196,137,12,1)
+  hof('Läuferbrunnen',-115,145,12,2,12,14)
+  gang('Laubenausgang|Zytbogen|Lauben|Läuferbrunnen|Marktgasse|Passage|Café|Hoftreppe',6)
   gang('Ufertreppe|Setzerei|Zeitungsbüro|Passage|Hofgasse|Innenhof|Hofzugang',7)
   stiege('Hoftreppe|Dachatelier',5);L('Dachatelier|Laubengang|Drucksaal|Brückenfenster',5,'bridge')
   haus('Publikumsfoyer',95,14,12,5,34,27,7);haus('Schaltraum',62,50,12,5,19,19)

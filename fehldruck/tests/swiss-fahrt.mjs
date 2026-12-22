@@ -1,5 +1,5 @@
 // Kontrollpunkte, Übergaben und Luft-/Bodenoptik an der normalen Simulation.
-// Die zwei Verläufe unterscheiden sich durch Zielen und Feuern im echten Luftbild.
+// Die vier Verläufe unterscheiden sich durch Zielen und Feuern im echten Luftbild.
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
@@ -8,7 +8,7 @@ import {uebergabe,validGeleit} from '../swiss-dienst.js'
 import {abfahrt,konvoiSchritt,einschlagWagen} from '../swiss-konvoi.js'
 import {lesen} from '../swiss-lauf.js'
 import {fahrtBlick,fahrtZiel,pruefeFahrt} from '../swiss-fahrt.js'
-import {dist,len,face,angle,add,vec,clear} from '../space.js'
+import {len,angle,clear} from '../space.js'
 import {eigeneFahrt,fahrzeugSchaden,fuhrparkSperre,achse} from '../swiss-fuhrpark.js'
 
 const dt=1/120,fahrten=[]
@@ -77,30 +77,10 @@ function ohneBeschuss(q){
  step(s,{use:true},dt);takte(s,154)
  assert(!s.sw.seat)
 }
-function geleitStoppen(s){
- const m=karte(s.op),wagen=s.sw.konvoi.find(q=>q.id==='swiss10/escort')
- assert(wagen&&wagen.hp>0&&!wagen.escaped)
- const sitz={...s.p}
- let spur=false
- for(let j=0;j<710&&wagen.hp>0;j++){
-  const p=fahrtBlick(s,m),ziel=add(wagen,vec(wagen.yaw),len(p,wagen)/400*wagen.speed)
-  const dx=angle(face(p,ziel)-s.p.yaw),dy=Math.atan2(ziel.y+.5-p.y,dist(p,ziel))-s.p.pitch
-  step(s,{alt:j===0&&!eigeneFahrt(s).secondary,aim:true,dx,dy,fire:j>3},dt)
-  if(!spur&&s.sw.ride.flug.some(g=>g.sek&&g.flug>5)){
-   spur=true
-   laden(s)
-   ungueltig(s,q=>q.sw.ride.flug[0].x+=9)
-   assert(wagen.hp>0,'Geleit vor Projektilankunft getroffen')
-  }
- }
- assert(spur,'Kein sichtbares Geschoss')
- assert.equal(wagen.hp,0,'Geleit verfehlt')
- assert(len(s.p,sitz)<.001,'Martin hat die Fernstation während des Beschusses verlassen')
- laden(s)
-}
-function abschnitt(n,weg=0,gefolge=[],angriff=false){
- const s=neu(n,gefolge)
- laden(s)
+function abschnitt(n,weg=0,gefolge=[],angriff=[]){
+ // Die Fortsetzung benutzt den zurückgelesenen Kapitelstand. Damit fällt
+ // auch eine erst beim Deserialisieren verlorene Sitzzuordnung auf.
+ const s=laden(neu(n,gefolge))
  for(const v of gefolge)for(const sitz of v.sitze){
   const besatzung=s.enemies.filter(e=>e.posten===sitz.person)
   assert.equal(besatzung.length,1)
@@ -108,7 +88,7 @@ function abschnitt(n,weg=0,gefolge=[],angriff=false){
   assert.equal(e.board,v.id);assert.equal(e.seat,sitz.sitz);assert.equal(e.hp,sitz.hp)
   assert.equal(!!e.helmetOff,sitz.helm);assert.equal(!!e.disarmed,sitz.entwaffnet)
  }
- let beschossen=false
+ let spur=false,sitz,feuer=0
  const punkte=[]
  const r=spielen(s,weg,(e,g)=>{
   if(e.type!=='swissSave')return
@@ -116,11 +96,31 @@ function abschnitt(n,weg=0,gefolge=[],angriff=false){
   if(t.sw.seat==='heli'&&!punkte.some(k=>k.endsWith('/heli')))ohneBeschuss(t)
   punkte.push(t.sw.phase+'/'+(t.sw.seat||'Fuss'))
   if(t.sw.seat)pruefeOptik(t)
-  if(angriff&&!beschossen&&g.sw.phase===4&&g.sw.seat==='ac'){
-   beschossen=true;geleitStoppen(g)
+ },n!==10?{}:{
+  ziele:angriff,
+  abzug(g,w){
+   assert(angriff.includes(w.id.split('/')[1]))
+   feuer++
+  },
+  vorTakt(g){
+   const v=eigeneFahrt(g)
+   if(v.kind!=='ac'||v.state!=='fahrt')return
+   sitz??={...g.p}
+   assert(len(g.p,sitz)<.001,'Martin hat die Fernstation während des Beschusses verlassen')
+   if(!spur&&g.sw.ride.flug.some(q=>q.sek&&q.flug>5)){
+    spur=true
+    laden(g)
+    ungueltig(g,t=>t.sw.ride.flug[0].x+=9)
+    assert(g.sw.konvoi.filter(w=>angriff.includes(w.id.split('/')[1])).every(w=>w.hp===w.maxHP),
+     'Geleit vor Projektilankunft getroffen')
+   }
   }
  })
- assert.equal(angriff,beschossen)
+ if(n===10){
+  assert.equal(spur,!!angriff.length)
+  assert.equal(feuer>0,!!angriff.length)
+  for(const suffix of angriff)assert.equal(s.sw.konvoi.find(q=>q.id==='swiss10/'+suffix).hp,0)
+ }
  assert(s.sw.done&&s.mode==='report')
  assert(!s.sw.seat&&punkte.length>0)
  const besucht=s.sw.ride.flotte.map(v=>[v.id,Math.round(v.km||v.meter)])
@@ -191,13 +191,24 @@ function pruefeAntrieb(){
 }
 pruefeAntrieb()
 pruefeBootshaus()
-if(!process.argv.includes('--ohne-geleit'))for(const angriff of [false,true]){
+if(!process.argv.includes('--ohne-geleit'))for(const angriff of [[],['R3'],['escort'],['R3','escort']]){
  const s=abschnitt(10,0,[],angriff)
  const carry=uebergabe(s)
  assert(validGeleit(carry))
- assert.equal(carry.some(v=>v.id==='swiss10/escort'),!angriff)
+ const erwartet=['escort','R3'].filter(k=>!angriff.includes(k)).map(k=>'swiss10/'+k)
+ assert.deepEqual(carry.map(v=>v.id).sort(),erwartet.sort())
+ for(const w of carry){
+  const v=s.sw.konvoi.find(q=>q.id===w.id)
+  assert(v.escaped&&v.hp===v.maxHP&&v.fahrt===v.kurs.length)
+  assert.equal(w.sitze.length,v.id.endsWith('R3')?2:3)
+  for(const platz of w.sitze){
+   const e=s.enemies[v.sitze[platz.sitz]]
+   assert.equal(platz.person,e.posten)
+   assert.equal(platz.hp,e.hp)
+  }
+ }
  console.log('10 → 11',carry.map(v=>v.id+' mit '+v.sitze.length))
- abschnitt(11,+angriff,JSON.parse(JSON.stringify(carry)))
+ abschnitt(11,+angriff.includes('escort'),JSON.parse(JSON.stringify(carry)))
 }
 if(!process.argv.includes('--geleit')){
  for(const n of [3,6,8,9,12])abschnitt(n)

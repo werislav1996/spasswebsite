@@ -34,8 +34,8 @@ function oberland(k,m,c,bewegt,stadt){
  const a=Math.atan2(137,404)
  B(231.7,-25.3,0,433,180,194,0x717b82,17,0,0,a)
  B(201,61.55,0,429,1.14,208,schnee,21,0,0,a)
- B(489,64,0,207,139.39,143,0x788086,17)
- B(489,134.56,0,207.48,1.827,144,schnee,21)
+ B(495,64,0,195,139.39,143,0x788086,17)
+ B(495,134.56,0,195.48,1.827,144,schnee,21)
  for(let i=0;i<46;i++){
   const X=24+i*8.14
   for(const s of [-1,1]){
@@ -49,13 +49,24 @@ function oberland(k,m,c,bewegt,stadt){
   }
  }
  for(const side of [-1,1])for(let j=0;j<6;j++)felsen(k,359+j*53,-18,side*(129+k.random()*35),158,155+136*k.random(),142,true)
- for(const [x,y,z,w,h,d] of [[667,-13,-42,185,197,184],[772,-23,53,423,274,312],[920,-19,64,293,344,341],[1097,0,77,313,295,296],[1279,0,102,319,244,251],[1460,-24,372,389,201,304],[1628,-24,583,386,178,288],[1860,-31,65,324,115,214],[1937,-17,-183,348,191,313],[2407,-17,-152,348,168,317]])felsen(k,x,y,z,w,h,d,true)
- for(const s of [-1,1])for(let i=0;i<18;i++)felsen(k,-491+i*227,-34,s*(730+283*Math.sin(i*1.24)),466,322+k.random()*307,386,true)
+ for(const [x,y,z,w,h,d] of [[667,-13,61,185,137,159],[772,-23,115,389,256,294],[920,-19,64,293,344,341],[1097,0,77,313,295,296],[1279,0,102,319,244,251],[1460,-24,372,389,201,304],[1628,-24,583,386,178,288],[1860,-31,65,324,115,214],[1937,-17,-183,348,191,313],[2407,-17,-152,348,168,317]])felsen(k,x,y,z,w,h,d,true)
+ // Die äussere Bergkette endet jenseits der Räumspur. Der Hang
+ // verdeckt sonst in der Talkehre ein eigentlich frei liegendes Ziel.
+ for(const s of [-1,1])for(let i=0;i<18;i++){
+  const x=-491+i*227
+  const tal=s>0&&x>1400&&x<2850?965:720
+  felsen(k,x,-34,s*(tal+135*(1+Math.sin(i*1.24))),466,322+k.random()*307,386,true)
+ }
+ felsen(k,965,-24,-292,293,437,186,true)
  // Tiefer liegende Skipiste mit Waldrand und Fangzäunen. Die Fahrbahn selbst
  // folgt den bewegten Pistenfahrzeugen und ihren tatsächlichen Koordinaten.
- for(const e of m.ways)if(e.kind==='road'&&e.a.x>1300){
+ for(const e of m.ways)if((e.kind==='road'||e.kind==='piste')&&e.a.x>1300){
   const {a,b}=e,X=b.x-a.x,Z=b.z-a.z,L=Math.hypot(X,Z),Y=b.y-a.y,D=Math.atan2(X,Z),v=-Math.atan2(Y,L)
   B(a.x+X*.5,a.y+Y*.5-56,a.z+Z*.5,227,111.3,L+8,schnee,21,v,D)
+  for(const s of [-1,1]){
+   const u=s*132
+   B(a.x+X*.5+u*Z/L,a.y+Y*.5-49,a.z+Z*.5-u*X/L,114,62,L+18,schnee,21,v,D,-s*.451)
+  }
   for(let j=0;j<L;j+=7.7){
    const y=a.y+Y*j/L
    for(const s of [-1,1]){
@@ -130,6 +141,22 @@ function flugplatz(k,m,c,bewegt,stadt){
  for(let j=0;j<5;j++)for(const z of [49,71]){
   C(-36+j*20,.216,z,.18,.44,.18,blau);C(-36+j*20,.455,z,.174,.092,.174,0x7fd5ff,12)
  }
+ // Die gelbe Diagonale ist am Flugplatzfenster, im Wärmebild und beim
+ // Verlassen der Halle dieselbe. Der Deckel und die Stützen sind solide.
+ for(const name of ['Südhof','Begleitgarage']){
+  const p=m.nodes[name]
+  for(const a of [-1,1]){
+   B(p.x+a*8,4.79,p.z,.26,.33,14.9,steel,6)
+   for(const j of [-1,1]){
+    B(p.x+a*8,1.02,p.z+j*6,.51,.73,.51,honig,11)
+    W(p.x+a*8,3.19,p.z+j*6,p.x+a*6.1,4.75,p.z+j*6,.136,steel)
+   }
+   B(p.x,4.76,p.z+a*6,18.5,.28,.31,steel,6)
+   B(p.x,4.57,p.z+a*5.91,6.14,.085,.157,0xf8d594,12)
+   B(p.x,5.246,p.z+a*2.57,11.4,.046,.73,honig,11,0,a*.39)
+  }
+  S(name==='Südhof'?'S 17':'S 18',p.x,4.42,p.z-7.72,4.24,.93,P,white,blau)
+ }
  // Länglicher Leitstand auf den Streben des Hangars. Der rote Wagen bleibt
  // von seinem eigenen Stellplatz und aus der Luft derselbe Wagen.
  B(0,4.12,-8,23.7,7.36,15.7,0x384e5d,6)
@@ -137,7 +164,7 @@ function flugplatz(k,m,c,bewegt,stadt){
  B(12,17,-18,.484,14,.484,slate)
  for(let j=0;j<3;j++)B(12,19+j*1.6,-18,6-j,.216,.271,steel)
  C(12,24,-18,.51,.38,.51,red,12)
- S('SCHATTENRIED    •    10',0,6.19,.21,11.07,1.26,0,paper,blau)
+ S('SCHATTENRIED    •    NORD',0,6.19,.21,11.07,1.26,0,paper,blau)
  for(const x of [74,100,131,178,215])stadt(k,x,-.54,-114,24,7+k.random()*9,33,0x626c72,[1,2],false)
  for(let i=0;i<39;i++){
   const x=181+i*3.5
@@ -266,9 +293,8 @@ function abfahrt(k,bewegt){
   const v={id:'Abzug '+i,kind,sitze:[],x:193.17,y:22.98,z:56+11.4*i,yaw:0,hp:1,maxHP:1,door:0,speed:0}
   return {v,w:modell(k,v)}
  })
- let los
  bewegt.push(s=>{
-  if(s.sw.signal>=1&&los==null&&s.p.x>119&&s.p.y>=19.55)los=s.t
+  const los=s.sw.abzug
   const t=los==null?0:Math.max(0,s.t-los),weg=t<2?t*t*1.58:6.32*(t-1)
   for(const [i,{v,w}] of kolonne.entries()){
    v.z=56+i*11.4-weg;v.speed=Math.min(t*3.16,6.32)

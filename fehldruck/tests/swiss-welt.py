@@ -11,9 +11,11 @@ setup="""async () => {
  const {buildSwiss}=await import('./swiss-welt.js'),{karte}=await import('./swiss-karte.js')
  const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
  const camera=new THREE.PerspectiveCamera(67,16/9,.048,196)
- renderer.setSize(960,540);document.body.appendChild(renderer.domElement)
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement)
  let map,world
  window.bild=(n,ort,angle=0,sendung=0)=>{
+  const [standort,ziel]=ort.split('>')
+  ort=standort
   if(n!==map?.n){
    if(world){
     world.dispose()
@@ -23,13 +25,28 @@ setup="""async () => {
    map=karte('swiss'+String(n).padStart(2,'0'))
    world=buildSwiss(scene,map,{},camera)
   }
-  const p=ort?map.nodes[ort]:map.start
+  let p=ort?map.nodes[ort]:map.start
+  // Unmittelbar an der begehbaren Perronkante, damit der Fotograf
+  // nicht zuerst auf seine eigene Bodenplatte schaut.
+  if(n===9&&ort==='Bergperron'&&ziel==='Talperron')p={...p,x:p.x-p.w/2+.47}
+  if(n===2&&ort==='Galerie Nord'&&ziel==='Schalter')p={...p,x:p.x-17.3,z:p.z+2.71}
+  if(n===4&&ort==='Galerie'&&ziel==='Wohnzimmer')p={...p,x:7.29,z:6.86}
+  if(n===10&&ort==='Fernstation'&&ziel==='Südhof')p={...p,z:p.z+2.44}
+  if(n===9&&ort==='Hotelbar'&&ziel==='Terrasse')p={...p,x:p.x-5.6}
   if(!p)throw Error('Kein Ort '+ort)
   const sw={phase:p.phase,doors:map.doors.map(()=>({open:.275})),signal:sendung>0?1:0,n:map.n}
+  if(sendung){sw.sendestart=4.32;sw.abzug=4.32}
   world.update({t:4.32,p,sw},1/60,{})
   if(sendung)world.update({t:4.32+sendung,p,sw},1/60,{})
   camera.position.set(p.x,p.y+1.56,p.z)
-  camera.rotation.set(-.092,-(angle+(ort?0:p.yaw)),0,'YXZ')
+  let pitch=-.092
+  if(ziel){
+   const q=map.nodes[ziel]
+   if(!q)throw Error('Fehlendes Blickziel '+ziel)
+   angle=Math.atan2(q.x-p.x,p.z-q.z)
+   pitch=Math.atan2(q.y-p.y-.48,Math.hypot(q.x-p.x,q.z-p.z))
+  }
+  camera.rotation.set(pitch,-(angle+(ort?0:p.yaw)),0,'YXZ')
   camera.updateMatrixWorld()
   renderer.render(scene,camera)
   for(const b of map.props)if(!Number.isFinite(b.x+b.y+b.z+b.w+b.h+b.d))throw Error(b.type)
@@ -79,6 +96,31 @@ blicke={
  11:['Werkring/1.57','Glasdach/1.57','Malersaal'],
  12:['Rang/3.14','Bildtechnik','Presselounge','Dachterrasse/1.57','Dachterrasse/1.57/1','Dachterrasse/1.57/6']
 }
+# Gleiche Blickabsicht auf dem Vergleichsstand. Neue bauliche Räume werden
+# separat geführt, damit eine fehlende Referenz nicht unbemerkt entfällt.
+vergleich={
+ 1:['Treppenkopf','Absatz 2/3.14','Treppenfenster','EG · Briefkästen','Gemeinschaftshof/3.14','Garagenrampe','Tramhalt/1.57','Arkaden','Pressesteg','Lieferhof/-1.57'],
+ 2:['Schalter/1.57','Abflughalle/1.57','Sortierband/1.57','Ankunftshalle/1.57','Fahrzeughalle/-1.57'],
+ 3:['Zubringer/1.57','Tunnelportal/1.97','Busbucht/3.14','Werkgrube','Waldrand/-1.57'],
+ 4:['Heckenweg/1.57','Wintergarten','Schnitt/3.14','Badesteg/-1.57'],
+ 5:['Bootssteg/1.57','Bäckergasse','Kornmarkt/3.14','Brückenkopf','Seehangar/-1.57'],
+ 6:['Flugstand/3.14','Startfeld/1.57','Aussentor/-1.57','Unterführung','Transporthof/-1.57'],
+ 7:['Bauhof/1.57','Stollen/3.14','Alte Strasse','Materiallager/-1.57','Brückenansatz/1.57'],
+ 8:['Werkstatt/1.57','Kantine','Servicetreppe','Wasserwerk','Regie/1.57','Bergportal/-1.57'],
+ 9:['Gasthaus/3.14','Talperron','Bergstation/1.57','Empfang/3.14','Helideck/1.57'],
+ 10:['Zaunweg/3.14','Werkbucht/1.57','Prüfplatz','Rollweg/-1.57','Fahrzeugausgang/-1.57'],
+ 11:['Umkleide/3.14','Werkzeug/1.57','Montage','Kulissenbau/1.57','Ausfalltor/-1.57'],
+ 12:['Ufertreppe/1.57','Passage/1.57','Setzerei/3.14','Hofeingang/1.57','Blick auf die Druckerei/1.57']
+}
+neu={1:['Loggia/3.14','Hofgang/1.57'],2:['Galerie Nord/3.14','Schleusengang/1.57','Motorenprüfung'],
+ 3:['Reifendienst/1.57'],5:['Backhof/1.57'],6:['Tauwerk/1.57'],7:['Messkanzel'],
+ 8:['Filterkammer','Schichtausgabe/1.57','Spülküche'],9:['Skikeller','Posthalt/1.57'],
+ 10:['Wehrsteg/3.14','Rolltor West/1.57'],11:['Kohlenkai/1.57'],12:['Zytbogen/1.57','Läuferbrunnen/1.57']}
+achsen={int(n):v for n,v in {"2":["Parkdeck>Vorfahrt","Flügel>Frachthangar"],"3":["Gastraum>Parkfelder","Waldrand/1.57"],"4":["Heckenweg>Wohnzimmer","Kräuterbank>Spülplatz","Galerie>Wohnzimmer","Regie>Aufnahmeraum","Bootsanleger>Wohnzimmer"],"5":["Bäckergasse>Kornmarkt","Ufertreppe>Bildwagen","Ufergang>Brückenkopf"],"6":["Kaimauer>Landefeld","Hallensteg>Transporthof"],"7":["Unteres Portal>Kehre","Fensternische>Alte Strasse","Uferpfad>Steinbrücke","Grat>Unteres Portal"],"8":["Fahrzeughalle>Werkstatt","Schachtende>Wasserwerk","Pumpenraum>Wartungsbrücke"],"9":["Dorfplatz>Gasthaus","Bergperron>Talperron","Hotelbar>Helideck"],"10":["Entwässerung>Westhangar","Prüfplatz>Südhof","Hoftreppe>Südhof"],"11":["Uferweg>Montage","Montage>Vorführpanzer","Glasdach>Kulissenbau","Ostring>Brückenkurve"],"12":["Aareufer>Uferlift","Lauben>Marktgasse","Rang>Bühne","Kulissen>Bildtechnik","Dachterrasse>Blick auf die Druckerei"]}.items()}
+achsen[9].append('Hotelbar>Terrasse')
+achsen[10].append('Fernstation>Südhof')
+neu[2].append('Galerie Nord>Schalter')
+neu[8].append('Schichtausgabe>Kantine')
 if __name__=='__main__':
     parser=ArgumentParser()
     parser.add_argument('nummer',nargs='*',type=int)
@@ -86,16 +128,19 @@ if __name__=='__main__':
     parser.add_argument('--shots',type=Path)
     parser.add_argument('--ton',action='store_true',help='Web-Audio-Ladevorgang, Mischpult und Rücksetzen mitprüfen')
     parser.add_argument('--blicke',action='store_true',help='Innenräume, Nebenbauten, erhöhte Übergänge und Schlussbild')
+    parser.add_argument('--achsen',action='store_true',help='Nur die gerichteten Blickbeziehungen der Abnahme')
+    parser.add_argument('--referenz',action='store_true',help='Vergleichsstand ohne die neuen Räume')
+    parser.add_argument('--touch',action='store_true')
     o=parser.parse_args()
     if o.shots:o.shots.mkdir(parents=True,exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as web,sync_playwright() as pw:
         Thread(target=web.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11','--mute-audio','--autoplay-policy=no-user-gesture-required'])
-        page=browser.new_page(viewport={'width':960,'height':540})
+        page=browser.new_page(viewport={'width':740,'height':360} if o.touch else {'width':960,'height':540},has_touch=o.touch,is_mobile=o.touch)
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
-        page.route('**/fehldruck/welt-probe',lambda r:r.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="icon" href="data:,"><body style="margin:0"><script src="../assets/cast/three.min.js"></script>'))
+        page.route('**/fehldruck/welt-probe',lambda r:r.fulfill(content_type='text/html',body='<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><body style="margin:0"><script src="../assets/cast/three.min.js"></script>'))
         page.goto(f'http://127.0.0.1:{web.server_port}/fehldruck/welt-probe')
         page.evaluate(setup)
         if o.ton:
@@ -103,12 +148,15 @@ if __name__=='__main__':
             print(page.evaluate(ton),flush=True)
             assert not errors,errors
         for n in o.nummer or range(1,13):
-            for ort in ['',*o.ort,*(blicke[n] if o.blicke else [])]:
+            ziele=achsen.get(n,[])+([] if o.referenz else [k for k in neu.get(n,[]) if '>' in k])
+            extra=[] if o.referenz else [k for k in neu.get(n,[]) if '>' not in k]
+            for ort in ziele if o.achsen else ['',*o.ort,*(blicke[n]+vergleich[n]+extra+ziele if o.blicke else [])]:
                 name,_,view=ort.partition('/')
                 angle,_,signal=view.partition('/')
                 info=page.evaluate('([n,ort,winkel,signal])=>bild(n,ort,winkel,signal)',[n,name,float(angle or '0'),float(signal or '0')])
                 print(info,flush=True)
-                if o.shots:page.screenshot(path=o.shots/f"{n:02}-{name or 'Start'}{angle}{'-Sendung'+signal if signal else ''}.jpg",quality=90)
+                datei=name.replace('>', ' bis ')
+                if o.shots:page.screenshot(path=o.shots/f"{n:02}-{datei or 'Start'}{angle}{'-Sendung'+signal if signal else ''}.jpg",quality=90)
                 assert not errors,errors
         page.evaluate("ende()")
         browser.close()
