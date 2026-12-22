@@ -473,8 +473,6 @@ function montage(k,m){
  for(const j of [-1,1])B(624,10,-249.8+19*j,3.5,9.36,1.56,0xb25b25,6)
  B(624,15.01,-249.8,1.64,1.11,40.51,0xac5828)
  S('OSTRING   /   LIEFERUNG',623.15,15,-249.8,14,.77,-R,white,0x974424)
- for(let j=0;j<3;j++)geruest(k,1190,6,-18+j*18,53,9,0)
- for(let j=0;j<8;j++)B(1190,15.12,-21+j*6,54,.126,5.9,luft,8)
  parzelle(k,m,[['Kulissenbau','atelier'],['Requisite','atelier']])
 }
 function bern(k,m){

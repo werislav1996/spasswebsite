@@ -1,0 +1,167 @@
+== thun-ufer ==
+Uferweg|Kaieinfahrt|Kohlenkai|Uferseite|Kaitreppe|Seepodest|Werkstiege|Werkabsatz|Spindreihe|Eingang|Personaltor|Reifentreppe grösster Höhenwechsel über 4,9 cm hin/zurück 0.0146 0.0146
+Uferweg|Velounterstand|Rampenfuss|Lieferzugang|Spindreihe|Kleiderausgabe|Umkleide grösster Höhenwechsel über 4,9 cm hin/zurück 0.0054 0.0054
+Standraster 0,5 m Kai { frei: 4939, belegt: 186 }
+Standraster 0,5 m Vorplatz { frei: 7209, belegt: 18 }
+Standraster 0,5 m Montage { frei: 2064, belegt: 323 }
+Standraster 0,5 m Bühne { frei: 743, belegt: 108 }
+{"name":"Unterer Antritt","start":[-44.76,53.35,0],"eingabe":{"x":-1,"z":1},"landung":[-45.837,51.846,0.046],"kontakt":["Geländer",-74.4,52,0.49],"zurück":[-45.837,51.846,0.046]}
+{"name":"Unterer Antritt","start":[-41.24,53.35,0],"eingabe":{"x":1,"z":1},"landung":[-40.163,51.846,0.046],"kontakt":["Geländer",-35.9,52,0.49],"zurück":[-40.163,51.846,0.046]}
+{"name":"Seepodest","start":[-44.76,43.35,2.595],"eingabe":{"x":-1,"z":1},"landung":[-45.837,42.09,2.973],"kontakt":["Geländer",-46.2,40,3.49],"zurück":[-45.837,42.09,2.973]}
+{"name":"Seepodest","start":[-41.24,43.35,2.595],"eingabe":{"x":1,"z":1},"landung":[-40.163,42.09,2.973],"kontakt":["Geländer",-39.8,40,3.49],"zurück":[-40.163,42.09,2.973]}
+{"name":"Werkstiege","start":[-44.76,39.35,3],"eingabe":{"x":-1,"z":1},"landung":[-45.837,37.846,3.046],"kontakt":["Geländer",-46.2,40,3.49],"zurück":[-45.837,37.846,3.046]}
+{"name":"Werkstiege","start":[-41.24,39.35,3],"eingabe":{"x":1,"z":1},"landung":[-40.163,37.846,3.046],"kontakt":["Geländer",-39.8,40,3.49],"zurück":[-40.163,37.846,3.046]}
+{"name":"Werkabsatz","start":[-44.76,29.35,5.595],"eingabe":{"x":-1,"z":1},"landung":[-45.837,28.09,5.973],"kontakt":["Geländer",-48.3,28,6.49],"zurück":[-45.837,28.09,5.973]}
+{"name":"Werkabsatz","start":[-41.24,29.35,5.595],"eingabe":{"x":1,"z":1},"landung":[-40.163,28.09,5.973],"kontakt":["Geländer",-19.9,28,6.49],"zurück":[-40.163,28.09,5.973]}
+{"name":"Logenecke","start":[-45.7,-9.1,6],"eingabe":{"x":-1,"z":1},"landung":[-44.175,-10.096,6],"kontakt":"swall","zurück":[-44.175,-10.096,6]}
+{"name":"Spind","start":[2.7,16.96,6],"eingabe":{"x":-1,"z":1},"landung":[4.225,16.045,6],"kontakt":"spind","zurück":[4.225,16.045,6]}
+{"name":"Werkzeugbank","start":[12.35,39.55,6],"eingabe":{"x":1,"z":1},"landung":[13.875,40.526,6],"kontakt":"werkbank","zurück":[13.875,40.526,6]}
+{"name":"Prüfbühne","start":[69,37.63,6],"eingabe":{"x":1,"z":1},"landung":[70.525,38.626,6],"kontakt":["Geländer",71.4,39,6.67],"zurück":[70.525,38.626,6]}
+{"name":"Panzerseite","start":[34.6,26.7,6],"eingabe":{"x":-1,"z":1},"landung":[36.125,26.11,6],"kontakt":"fahrzeug","zurück":[36.125,26.11,6]}
+Vier Einstiege mit Benutzen, zwei gesperrte Hinterseiten
+
+== thun-werk ==
+Tunnelknick 0.88 -1 279.9 m { luecke: 0, wand: 0 }
+Hallunterbruch 694.89 20.07
+Tunnel rückwärts -0.92 -1 279.8 m { luecke: 1, wand: 0 }
+Tunnelknick 0.88 1 279.9 m { luecke: 0, wand: 0 }
+Tunnel rückwärts -0.92 1 279.8 m { luecke: 0, wand: 4 }
+Hallentor 0.95 0 53.1 m { luecke: 0, wand: 0 }
+Hallentor rückwärts -0.75 0 53.0 m { luecke: 0, wand: 0 }
+Bahnquerung 0.95 0 90.4 m { luecke: 0, wand: 0 }
+Bahnquerung rückwärts -0.75 0 90.0 m { luecke: 0, wand: 0 }
+Brückenkurve 0.95 0 132.2 m { luecke: 0, wand: 0 }
+Brückenkurve rückwärts -0.75 0 131.9 m { luecke: 0, wand: 0 }
+Werkallee 0.95 0 103.3 m { luecke: 0, wand: 0 }
+Werkallee rückwärts -0.75 0 103.4 m { luecke: 0, wand: 0 }
+Liefergasse 0.95 0 89.3 m { luecke: 0, wand: 0 }
+Liefergasse rückwärts -0.75 0 89.3 m { luecke: 0, wand: 0 }
+Schotterbogen 0.42 0 112.3 m { luecke: 0, wand: 0 }
+Lift wartet und fährt einmal an 48.6 m
+
+== thun-rangieren ==
+Langsamfahrt {
+  tor: [ 72.021, 24.194, 1.398, 2.06 ],
+  haltort: [ 95.937, 20.011 ],
+  wechsel: [
+    [ 95.946, 13.984, 3.216, 0 ],
+    [ 95.951, 11.492, 3.216, 0.051455999999999995 ]
+  ],
+  ende: [ 96, -17.933 ],
+  hp: 630,
+  schuss: 0
+}
+Lift { stau: 4.683, hub: 4.225, licht: 2.167, meter: 48.6 }
+Innenhof → Waschplatz { sekunden: 87.708, meter: 469.637, hp: 630 }
+Waschplatz → Messstrecke { sekunden: 48.092, meter: 255.707, hp: 630 }
+Tunnel {
+  seite: -1,
+  gas: 0.88,
+  takte: 10,
+  ms: 83.333,
+  meter: 0.983,
+  beginn: [ 694.228, 19.48 ],
+  ende: [ 695.018, 19.877 ]
+}
+Tunnel {
+  seite: -1,
+  gas: -0.92,
+  takte: 21,
+  ms: 175,
+  meter: 0.966,
+  beginn: [ 694.93, 20.096 ],
+  ende: [ 694.115, 19.668 ]
+}
+Tunnel {
+  seite: 1,
+  gas: 0.88,
+  takte: 0,
+  ms: 0,
+  meter: 0,
+  beginn: undefined,
+  ende: undefined
+}
+Tunnel {
+  seite: 1,
+  gas: -0.92,
+  takte: 0,
+  ms: 0,
+  meter: 0,
+  beginn: undefined,
+  ende: undefined
+}
+
+== thun-glas ==
+Werkallee [ 1172.05, 6, 12.89 ] Winkel 0.95 passed false
+Werkallee [ 1172.21, 6, 12.77 ] Winkel 0.95 passed true
+Werkallee [ 1190, 6, 0 ] Winkel 0.95 passed true
+Werkallee [ 1178.61, 6, -0.44 ] Winkel 1.48 passed true
+Liefergasse [ 1176.39, 6, -17.42 ] Winkel 2.48 passed false
+Liefergasse [ 1176.52, 6, -17.26 ] Winkel 2.48 passed true
+Liefergasse [ 1190, 6, 0 ] Winkel 2.48 passed true
+Liefergasse [ 1189.98, 6, -11.4 ] Winkel 3.01 passed true
+Standraster 0.5 m Glasdach { frei: 12927, belegt: 145 }
+Standraster 0.5 m Laderampe { frei: 844, belegt: 52 }
+Standraster 0.5 m Ladebucht { frei: 548, belegt: 72 }
+Glasdachstütze {
+  anlauf: [ 1216.35, 6, 1.11 ],
+  yaw: 0,
+  eingabe: { x: 1, z: 1 },
+  landung: [ 1217.24, 6, -0.41 ],
+  kontakt: 'Glasdach · Betonsockel',
+  zurueck: [ 1217.24, 6, -0.41 ]
+}
+Kistenrand {
+  anlauf: [ 1310.95, 6, 4.96 ],
+  yaw: 1.57,
+  eingabe: { x: 1, z: 1 },
+  landung: [ 1312.47, 6, 5.53 ],
+  kontakt: 'kiste',
+  zurueck: [ 1312.47, 6, 5.53 ]
+}
+Laderampe {
+  anlauf: [ 1298.15, 6, -3.66 ],
+  yaw: 1.57,
+  eingabe: { x: -1, z: 1 },
+  landung: [ 1299.67, 6, -4.7 ],
+  kontakt: 'Flügel der Ladebucht',
+  zurueck: [ 1299.67, 6, -4.7 ]
+}
+Panzerseite {
+  anlauf: [ 1187.16, 6, 2.55 ],
+  yaw: 0,
+  eingabe: { x: 1, z: 1 },
+  landung: [ 1187.89, 6, 1.03 ],
+  kontakt: 'tank',
+  zurueck: [ 1187.89, 6, 1.03 ]
+}
+Requisite [ 1189.55, 6, 0.67 ] 236.27 s bis zum Bericht
+Bericht ohne Beleg über Malersaal und Fundus 244.1 s
+Kulissenbau [ 1189.25, 6, -0.49 ] 259.87 s bis zum Bericht
+
+== thun-geleit ==
+Übernahme nach Laden [
+  {
+    sitz: 0,
+    person: 'swiss10/E/22',
+    rolle: 'watch',
+    hp: 85,
+    helm: false,
+    entwaffnet: false
+  },
+  {
+    sitz: 2,
+    person: 'swiss10/E/24',
+    rolle: 'patrol',
+    hp: 37,
+    helm: true,
+    entwaffnet: true
+  }
+]
+swiss10/R3 abgesetzt 707.05 m
+swiss11/R3 abgesetzt 48.6 m
+swiss10/escort abgesetzt 136.49 m
+swiss11/R2 abgesetzt 67.5 m
+Bericht nach 237.48 s, Funk [ 'Funk · Verstärkung vom Gegentor', 'Funk · Fahrzeuglift fährt hoch' ]
+R2 swiss11/C/17 Rückfahrt -16.05 m, erneute Vorbeifahrt 3 m
+R3 swiss11/D/22 Rückfahrt -16.05 m, erneute Vorbeifahrt 3 m

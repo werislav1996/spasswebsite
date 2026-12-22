@@ -12,6 +12,8 @@ import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
 import {issuedGun,duty} from './dienst.js'
 import {karte} from './swiss-karte.js'
+import {thunerKoffer} from './swiss-thun-funde.js'
+import {thunerWaffen} from './swiss-thun-inventar.js'
 import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
 import {vorschlag} from './trageplan.js'
 import {retired,validLoad} from './munition.js'
@@ -44,7 +46,11 @@ export function pruefeSwissBestand(s,xyz){
   if(s.waffenstand===5&&(!fruehereModule(s)||!alteGarben(s)))return false
   for(const e of s.enemies)alteVerletzung(s,e)
   const start=[null,...vorschlag(karte(s.op).guns).map(id=>({id}))]
-  const items=s.op==='swiss01'?Object.fromEntries(Object.entries(zusatzwaffen).map(([key,id])=>[key,{id}])):{}
+  // Vor den beiden Thuner Koffern war das Objekt vollständig leer.
+  // Ein getauschtes oder leeres Fach bleibt beim Laden unangetastet.
+  if(s.op==='swiss11'&&record(s.items)&&!Object.keys(s.items).length)s.items=thunerWaffen()
+  const funde=s.op==='swiss01'?zusatzwaffen:s.op==='swiss11'?thunerKoffer:{}
+  const items=Object.fromEntries(Object.entries(funde).map(([key,id])=>[key,{id}]))
   return safeTree(s)&&s.enemies.every(e=>gangGueltig(e)&&validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
     swissBeute(s,xyz)&&inventory(s,{items,w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
     list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)
@@ -81,7 +87,7 @@ function swissBeute(s,xyz){
   return true
  }
  if(!s.w.slots.every(g=>g===null||pruefen(g)))return false
- if(s.op==='swiss01'&&(!record(s.items)||!Object.values(s.items).every(g=>g===null||pruefen(g))))return false
+ if((s.op==='swiss01'||s.op==='swiss11')&&(!record(s.items)||!Object.values(s.items).every(g=>g===null||pruefen(g))))return false
  for(const e of s.enemies){
   if(e.disarmed!==undefined&&!bool(e.disarmed)||e.disarmedAt!==undefined&&!between(e.disarmedAt,0,s.t+.001)||
      e.ammo!==undefined&&!integer(e.ammo,20))return false

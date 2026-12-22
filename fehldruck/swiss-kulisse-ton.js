@@ -195,6 +195,17 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
    schlag('Westhangar','roller',9.79,22,.17,1.29)
   }
  }
- if(n===11){quelle('Montage','belt',.292,23,.71);schlag('Prüfspur','airValve',6.81,17,.473)}
+ if(n===11){
+  quelle('Uferweg','quayWater',.24,26,.83)
+  schlag('Kohlenkai','chain',4.73,37,.24,.67)
+  quelle('Uferseite','liftCable',.16,22,.73)
+  quelle('Montage','belt',.292,23,.71)
+  schlag('Prüfspur','airValve',6.81,17,.473)
+  quelle('Ostring','roofWind',.32,117,.92)
+  schlag('Waschplatz','drip',2.84,26,.36)
+  const v=sw.seat==='tank'&&sw.ride.flotte.find(q=>q.id==='tank')
+  const kies=v&&m.thunerKies.some(([,l,r,t,b])=>v.x>=l&&v.x<=r&&v.z>=t&&v.z<=b)
+  loop('chainRun',kies?Math.min(.16,Math.abs(v.speed)*.016):0,0,.14,3700,.72,'thunKies')
+ }
  if(n===12&&!sw.signal)einmal('Lauben','swissNachricht',22,.64)
 }

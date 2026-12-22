@@ -1,7 +1,9 @@
 import {oberalpBild} from './swiss-oberalp.js'
 import {schattenriedBild} from './swiss-schattenried-bild.js'
 import {haslital} from './swiss-schattenried-tal.js'
-import {wegAchse} from './swiss-roehren.js'
+import {uferbild} from './swiss-thun-ufer.js'
+import {werkStrassen} from './swiss-thun-werk.js'
+import {glasdach} from './swiss-thun-glas.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
 import {modell} from './swiss-cockpit-modelle.js'
@@ -148,7 +150,7 @@ function flugplatz(k,m,c,bewegt,stadt){
 }
 
 function werk(k,m,c,bewegt,stadt){
- const {box:B,cyl:C,wire:W,sign:S}=k
+ const {box:B,wire:W,sign:S}=k
  // Die beiden Lampenkästen hängen über der eigentlichen Parkposition.
  for(const i of [-1,1]){
   const x=36+i*1.97
@@ -161,104 +163,18 @@ function werk(k,m,c,bewegt,stadt){
    B(x,6.061,24+i*1.425,.137,.014,.478,0x62645a,4)
   }
   B(36,6.051,24+i*2.64,9.37,.022,.12,honig)
-  B(517+i*.762,6.046,-45,.144,.093,44,steel,6)
-  B(517+i*.762+i*.123,6.029,-45,.073,.051,44,black)
  }
  S('PZ · 17    /    PRÜFSPUR',49,12.29,24,10.681,1.27,-R,paper,0x34433b)
  B(49.08,12.29,24,.138,1.398,10.88,0x34433b,6)
  for(const i of [-1,1])W(49,12.94,24+i*4.57,49,15.41,24+i*4.57,.034,steel)
- // Fluss und Werkdamm. Das Fahrgestell kommt aus Halle 3, die beiden
- // Annäherungen an die Werksausfahrt bleiben über ihre volle Breite frei.
- B(657,-.184,-62,1507,.237,745,0x516053,23)
- B(-181,-.256,64,90,.25,509,0x315e65,20)
- B(-137,-.19,44,2.44,.34,292,0x807866,2)
  for(const s of [-1,1]){
   B(54.1,6.039,24+6*s,38,.023,.161,honig)
   for(let i=0;i<7;i++)B(55+i*2.45,6.048,39+s*2.55,1.51,.032,.12,honig)
   for(let i=0;i<18;i++)B(18+i*1.619,6.056,36.61+s*.596,.804,.031,.136,honig)
  }
- for(const [x,z,w,d,h] of [[16,-63,85,46,14],[136,-64,54,31,17],[183,127,71,23,18],[281,-121,81,46,18],[293,-198,81,36,21],[472,28,79,49,16],[623,-162,74,26,25],[762,-103,96,65,21],[840,51,68,35,20],[735,169,29,53,13],[862,172,48,37,16],[900,-49,85,34,21],[923,192,68,37,15],[1014,-11,41,65,18],[1183,-208,134,49,17],[1191,112,104,27,13],[1294,-94,119,33,17],[1324,77,72,45,22]]){
-  B(x,2.412,z,w,7.19,d,slate,17)
-  B(x,6+h*.5,z,w,h,d,[0x847d6e,0x626f72,0x806555][Math.abs(x)%3],6)
-  for(const side of [-1,1]){
-   const X=x+side*(w/2+.17)
-   for(const item of [-1,1]){
-    const Z=z+item*d*.214
-    B(X,8.84,Z,.35,5.74,d*.314,slate,6)
-    B(X+side*.212,11.746,Z,.419,.372,d*.34,0xbd8d43,11)
-    for(let j=-1;j<=1;j++)B(X+side*.205,9.72,Z+j*d*.083,.109,.816,d*.066,0x2b434e,12)
-   }
-   B(X,h+2.34,z,.372,2.127,d*.84,0x384d54,12)
-   for(let t=-3;t<=3;t++)B(X+side*.21,h+2.36,z+t*d*.113,.17,2.42,.193,steel)
-  }
-  for(const sign of [-1,1]){
-   B(x,7.19,z+sign*d*.5,w,.18,.124,0x975333)
-   for(let i=0;i<4;i++){
-    const X=x+((i+.5)/4-.5)*w
-    B(X,h+3.31,z+sign*d*.5,w*.232,2.31,.24,i%3?0x385361:0xf4bf6e,12)
-    B(X,h+7.49,z,w*.247,.46,d+1,slate,6,0,0,.118)
-   }
-  }
- }
- for(const [x,z] of [[234,-95],[259,-99],[766,-68],[1262,82]]){
-  C(x,27,z,5.61,54,5.61,0x804232,2)
-  for(let i=0;i<6;i++)C(x,45+i*1.52,z,5.76,.716,5.76,paper)
-  C(x,54.15,z,1,.31,1,red,12)
- }
- for(let j=0;j<10;j++){
-  const x=638+j*17,z=-204+j*1.27
-  for(let i=0;i<1+j%3;i++){
-   B(x,6.29+i*2.59,z,12.1,2.57,2.47,[0x904932,0xa27b41,0x344f5c][(i+j)%3],6)
-   B(x,6.29+i*2.59,z+1.25,1.55,.53,.039,paper)
-  }
- }
- // Leitlinien der zwei realen Abzweige und Portale an beiden Tunnelenden.
- for(const [x,z,links,rechts] of [[138,24,'↑  WERKRING','WASCHPLATZ  ↗'],[320,-36,'↖  OSTRING','UNTERFÜHRUNG  ↑'],[973,119,'↑  GLASDACH','AUSGANG  ↑']]){
-  for(const v of [-1,1]){
-   B(x,9.92,z+v*13.21,.33,7.92,.35,slate)
-   B(x,13.34,z+v*5.223,.268,1.89,10.41,blau)
-   S(v===-1?links:rechts,x-.178,13.34,z+v*5.223,10,1.46,-R,paper,blau)
-  }
-  B(x,14.36,z,.48,.43,26.82,steel)
- }
- // Geschlossene Überdeckung bis zum Knick, mit Schienen und Widerlagern
- // über beiden Portalen. Kein Stützenpaar steht auf einer Fahrbahn.
- for(const {a,b,kind,w} of m.ways){
-  if(kind!=='tunnel')continue
-  const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),theta=Math.atan2(dx,dz)
-  const p=(t,u,y)=>[a.x+(dx*t+dz*u)/L,y,a.z+(dz*t-dx*u)/L]
-  const profil=wegAchse({a,b,w,kind})
-  if(!profil)continue
-  const start=Math.hypot(profil.a.x-a.x,profil.a.z-a.z)
-  const von=start+w*.27,bis=start+profil.L-w*.41
-  const deckAn=a.name==='Unterführung'?0:von-.34,deckAb=b.name==='Unterführung'?L:bis+.34
-  B(...p((deckAn+deckAb)*.5,0,14.694),w+9.35,4.76,deckAb-deckAn,0x59664e,23,0,theta)
-  for(const side of [-1,1]){
-   B(...p((von+bis)/2,side*(w*.5+2.21),6.035),4.56,12.61,bis-von,0x807767,17,0,theta)
-   B(...p((deckAn+deckAb)*.5,side*.762,17.231),.145,.171,deckAb-deckAn,steel,6,0,theta)
-  }
-  for(let t=deckAn+.42;t<deckAb;t+=1.74)B(...p(t,0,17.115),2.561,.159,.304,holz,19,0,theta)
-  for(const t of [von,bis]){
-   B(...p(t,0,12.86),w+2.76,.845,.86,steel,11,0,theta)
-   for(const v of [-1,1])B(...p(t,v*(w*.5+.61),9.4),1.13,6.72,.86,0xe6b635,11,0,theta)
-  }
- }
- B(692,14.6,25,41,4.5,37,0x59664e,23)
- B(692,12.271,25,39,.35,36,slate)
- for(const z of [18,25,32])B(692,12.031,z,5.51,.247,.32,0xffdd9b,12)
- for(const x of [1140,1238])for(const z of [-24,29])C(x,11,z,.328,10,.328,charcoal)
- for(let j=0;j<8;j++){
-  const x=1154+j*8.76
-  B(x,15.38,0,8.54,.187,37,0x779aab,8)
-  B(x-4.33,15.38,0,.171,.29,37,steel)
-  for(const side of [-1,1])B(x,15.38,side*18.55,8.88,.426,.46,steel)
-  for(const z of [-18.57,18.57]){
-   B(x-4.33,10.67,z,.263,9.47,.32,slate)
-   W(x-4.33,12.5,z,x-.31,15.24,z,.16,charcoal)
-  }
- }
- for(let i=-3;i<=3;i++)B(1184.58,15.226,i*5.86,70.08,.153,.176,slate)
- S('BÜHNENBAU    /    ANLIEFERUNG',1249.69,10.91,0,14.1,1.58,-R,paper,blau)
+ uferbild(k,m,c,bewegt)
+ werkStrassen(k,m,c,bewegt,stadt)
+ glasdach(k,m,bewegt)
 }
 // Die Maschine bleibt hinter der Werkverglasung. Nach dem letzten Sendebild
 // wandert der Bogen zwischen den Walzen bis zum Auslagetisch.

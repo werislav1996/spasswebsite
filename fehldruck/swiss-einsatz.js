@@ -10,6 +10,7 @@ import {senderSchritt} from './swiss-sender.js'
 import * as fahrt from './swiss-fahrt.js'
 import {flugauftrag} from './swiss-flugplatz.js'
 import {unbewaffnet,koffer,kofferGriff,ausruesten,zieltext} from './swiss-auftakt.js'
+import {thunerWaffen} from './swiss-thun-inventar.js'
 import {absichern,zuercherWaffen} from './swiss-versorgung.js'
 import {makeGun} from './weapons.js'
 import {vorschlag} from './trageplan.js'
@@ -28,6 +29,7 @@ export function vorbereiten(s,id,carry=[]){
   s.sw.quartier=1
   s.sw.auftakt={tv:false,nei:false,ausgeruestet:false}
  }
+ if(m.n===11)s.items=thunerWaffen()
  s.sw.rows[0].from=0
  startDienst(s,m,carry)
  if(m.n===8)reduitDienstwaffen(s,m)

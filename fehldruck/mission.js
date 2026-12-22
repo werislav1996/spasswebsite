@@ -135,7 +135,7 @@ export function objective(s){
 }
 export function available(s,key){
  const f=s.flags
- if(s.op==='swiss01'&&Object.hasOwn(s.items,key))return !unbewaffnet(s)&&!!s.items[key]
+ if((s.op==='swiss01'||s.op==='swiss11')&&Object.hasOwn(s.items,key))return !unbewaffnet(s)&&!!s.items[key]
  if(s.sw&&key.startsWith(s.op+'/')){
   const ort=fundorte(s).find(q=>q.id===key)
   return !!ort&&vorhanden(s,ort)
