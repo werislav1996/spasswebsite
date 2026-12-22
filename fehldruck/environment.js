@@ -1,9 +1,9 @@
-import {kippt,scharnier,bedienbar,klappKoerper,klappZeit,auswurf} from './einrichtung.js'
+import {kleinteil,kleinkoerper,anbruch,kippt,scharnier,bedienbar,klappKoerper,klappZeit,auswurf} from './einrichtung.js'
 import {notice} from './combat.js'
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
 import {ignite} from './personal.js'
 import {vent} from './revier.js'
-import {editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 import {breakables,damageScale,solids} from './layout.js'
 import {clamp,len,wall,obstacle,sound,overlaps} from './space.js'
 import {branddauer,brandpunkt} from './brandstellen.js'
@@ -34,6 +34,17 @@ export function moveBolts(s){
  if(!s.bolts.length)return
  const m=editions[s.op]
  for(const at of s.bolts){
+  if(at.loose){
+   const d=Math.min(.09,Math.max(0,s.t-at.loose.time))
+   at.loose.time=s.t
+   at.loose.v+=14*d
+   const hit=wall(s,at,{x:0,y:-1,z:0},at.loose.v*d+.028,undefined,false,at.loose.id)
+   if(hit.body){
+    at.y=hit.at.y+.028
+    delete at.loose
+   }else at.y-=at.loose.v*d
+   continue
+  }
   if(at.nx===undefined){
    // Ältere Ausgaben haben ausschliesslich Weltkoordinaten gespeichert.
    for(const base of m?.solids||solids){
@@ -55,31 +66,68 @@ export function moveBolts(s){
   at.x=b.x+at.offset.x;at.y=b.y+at.offset.y;at.z=b.z+at.offset.z
  }
 }
-const sounds={fuellung:'doorKick',kipptisch:'furnitureBreak',kippakte:'furnitureBreak',brause:'pipeBurst',loescher:'steam',papierschacht:'rollTear',farbwalze:'pipeBurst',serviceDoor:'doorKick',sideboard:'furnitureBreak',waterLine:'pipeBurst',steamLine:'pipeBurst',breaker:'shortCircuit',bin:'metal',screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
+const sounds={can:'metal',flask:'paneBreak',chair:'furnitureBreak',shelf:'furnitureBreak',schirm:'paneBreak',sdoor:'doorKick',fuellung:'doorKick',kipptisch:'furnitureBreak',kippakte:'furnitureBreak',brause:'pipeBurst',loescher:'steam',papierschacht:'rollTear',farbwalze:'pipeBurst',serviceDoor:'doorKick',sideboard:'furnitureBreak',waterLine:'pipeBurst',steamLine:'pipeBurst',breaker:'shortCircuit',bin:'metal',screen:'paneBreak',inkCan:'metal',pane:'paneBreak',lamp:'lampBreak',roll:'rollTear'}
+function steckbolzen(s,b,pos,normal){
+ if(s.bolts.length>=12)s.bolts.shift()
+ const at={x:pos.x,y:pos.y,z:pos.z}
+ attachBolt(at,b,normal)
+ s.bolts.push(at)
+}
 export function impact(s,hit,a,emit,cosmetic=true){
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
  if(pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe')vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
- const heavy=['pump','double','rotation','eagle','rifle','fern','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt||a.staerke===2
+ const heavy=['pump','double','rotation','eagle','rifle','fern','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt||a.staerke>=2
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
  const furniture=kippt(b)
- const canTip=!furniture||(heavy||a.id==='tip')&&!occupiedSweep(s,b)
- const tear=!b.brand&&canTip&&id&&(kind!=='bin'||a.id==='grenade')&&(roll?heavy&&level<=2&&last?.at!==s.t:!last)
+ const woodBolt=a.id==='bow'&&(!a.load||a.load==='normal')&&mat==='wood'
+ const weak=kind==='pane'?['ashtray','bottle','taser'].includes(a.id):
+  !heavy&&!['tip','dive','kick','doorKick','body'].includes(a.id)
+ // Ein leichter Treffer hinterlässt einen örtlichen Riss. Bis zum Bruch
+ // bleiben Rahmen, Schusslinie und Laufweg vollständig unverändert.
+ if(id&&!last&&anbruch(b)&&weak){
+  if(woodBolt)steckbolzen(s,b,pos,normal)
+  const wide=b.w>b.d
+  s.damage[id]={level:0,at:s.t,from:1,
+   u:clamp(((wide?pos.x-b.x:pos.z-b.z)/Math.max(b.w,b.d)), -.5,.5),
+   v:clamp((pos.y-b.y)/b.h,-.5,.5)}
+  sound(emit,mat,pos)
+  emit({type:'impact',id:a.id,kind,pos,mat,force:2,normal,damageId:id})
+  return
+ }
+ const canTip=!furniture||(heavy||a.id==='tip'||kind==='chair'||last?.level===0)&&!occupiedSweep(s,b)
+ const tear=!b.protectedBy&&!b.brand&&canTip&&id&&(kind!=='bin'||a.id==='grenade')&&
+   (roll?heavy&&level<=2&&last?.at!==s.t:!last?.level||kind==='flask'&&last.level===1)
  if(b.brand&&!last&&(a.load==='fire'||a.load==='dragon'||a.id==='flamer'||
     a.staerke>=(b.brand==='tank'?3:2)))anzuenden(s,b,emit)
  if(tear){
-  const from=damageScale(s,b)
-  s.damage[id]={level,at:s.t,from}
+  const from=roll?damageScale(s,b):1
+  const h=s.damage[id]={level,at:s.t,from}
+  if(kind==='chair')h.slide=gleitweg(s,b)
+  if(kind==='can')anrollen(s,b,a.src||{x:b.x+normal.x,z:b.z+normal.z},heavy?5.2:3.8)
+  if(kind==='flask')h.level=2
+  if(kind==='sdoor'){
+   Object.assign(s.sw.doors[b.door],{open:1,ziel:1,used:true})
+   if(s.sw.griff?.id===b.door)delete s.sw.griff
+  }
+  if(kind==='kipptisch')for(const o of fixtures(s)){
+   if(o.support!==id||s.damage[o.damageId]?.level===2)continue
+   const loose=s.damage[o.damageId]
+   if(loose&&(loose.y<b.high-.03||Math.abs(loose.x-b.x)>b.w/2||Math.abs(loose.z-b.z)>b.d/2))continue
+   // Der Gegenstand gleitet von der Hochkante weg.
+   anrollen(s,o,{x:o.x,z:o.z+b.fall},1.8)
+  }
   // Tinte gehört zum getroffenen Objekt. Nach dem Bruch schwebt keine
   // alte Markierung in der Tür. Geborgene Bolzen landen auf der Schwelle.
   if(s.marks.length)s.marks=s.marks.filter(m=>m.id!==id)
   if(mat==='wood')for(const bolt of s.bolts){
    if(Math.abs(bolt.x-b.x)<=b.w/2+.003&&Math.abs(bolt.z-b.z)<=b.d/2+.003&&Math.abs(bolt.y-b.y)<=b.h/2+.003){
-    bolt.y=b.low+.03;bolt.ny=1;bolt.nx=bolt.nz=0
+    bolt.loose={time:s.t,id,v:0};bolt.ny=1;bolt.nx=bolt.nz=0
    }
   }
   if(kind==='steamLine'){
+   if(s.clouds.length>=8)s.clouds.shift()
    const steam={x:b.x+(b.w<b.d?1.18:0),y:b.y,z:b.z+(b.w>b.d?1.18:0),until:s.t+7,steam:true}
    s.clouds.push(steam)
   }
@@ -89,17 +137,12 @@ export function impact(s,hit,a,emit,cosmetic=true){
    s.clouds.push({x:b.x,y,z:b.z,until:s.t+(kind==='loescher'?5:kind==='brause'?6:3.5),steam:true})
    notice(s,{x:b.x,y:y-.7,z:b.z},14,true)
   }
-  if(furniture||kind==='fuellung'||b.dive)notice(s,{x:pos.x,y:b.low,z:pos.z},s.flags['quiet_'+id]?2:b.dive?19:11,true)
-  emit({type:'damage',id,kind,level,pos,normal})
+  if(furniture||['fuellung','sdoor','shelf','schirm','screen','flask','pane','lamp'].includes(kind)||b.dive)notice(s,{x:pos.x,y:b.low,z:pos.z},s.flags['quiet_'+id]?2:b.dive?19:11,true)
+  emit({type:'damage',id,kind:kind==='schirm'?'monitor':kind==='shelf'?'regal':kind,level:h.level,pos,normal})
   sound(emit,s.flags['quiet_'+id]?'latch':sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
  }else if(cosmetic)sound(emit,mat,pos)
  if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:heavy?6:3,normal,damageId:id})
- if(a.id==='bow'&&(!a.load||a.load==='normal')&&mat==='wood'&&!tear){
-  if(s.bolts.length>=12)s.bolts.shift()
-  const at={...pos}
-  attachBolt(at,b,normal)
-  s.bolts.push(at)
- }
+ if(woodBolt&&!tear)steckbolzen(s,b,pos,normal)
  if(!cosmetic||tear||last||b.brand&&s.damage[id]||furniture||kind==='bin'||b.dynamic||b.gate||b.requires||!kind&&!b.floor||
     ['grenade','ashtray','bottle','bow'].includes(a.id))return
  if(s.marks.length>=32)s.marks.shift()
@@ -125,10 +168,13 @@ export function blastDamage(s,src,emit,reach=5.3,staerke=3){
  }
  // Kleine Geschosse können Glas brechen. Die volle Wirkung auf Behälter
  // und Tanks ist für schwere Sprengladungen reserviert.
- for(const hit of hits)impact(s,hit,{id:staerke>=3?'grenade':'explosive',staerke},emit,false)
+ // Unterlagen vor losen Teilen auswerten, unabhängig von der Baureihenfolge.
+ hits.sort((a,b)=>Number(kleinteil(a.body))-Number(kleinteil(b.body))||
+  (a.body.damageId<b.body.damageId?-1:1))
+ for(const hit of hits)impact(s,hit,{id:staerke>=3?'grenade':'explosive',staerke,src},emit,false)
 }
 
-const brandstellen=new Map()
+const brandstellen=new WeakMap()
 function brennbar(s){
  const liste=fixtures(s)
  if(!brandstellen.has(liste))brandstellen.set(liste,liste.filter(b=>b.brand))
@@ -146,9 +192,13 @@ function anzuenden(s,b,emit){
 // Die Weltuhr läuft auch in Zeitlupe nur einmal weiter. Ein Folgetreffer
 // setzt weder die Warnfrist zurück noch kann er ein Wrack erneut zünden.
 export function folgebrand(s,emit,explosion){
+ // Jede Quelle kommt höchstens einmal pro Weltschritt an die Reihe.
+ // Neu entzündete Nachbarn haben immer ihre eigene volle Warnfrist.
+ let budget=8
  for(const b of brennbar(s)){
   const hit=s.damage[b.damageId]
   if(hit?.level!==1||s.t-hit.at+1e-8<branddauer(b))continue
+  if(budget--<=0)break
   hit.level=2
   hit.at=s.t
   const pos=brandpunkt(b)
@@ -211,7 +261,7 @@ function occupiedSweep(s,b){
 export function einrichtungZiele(s){
  const targets=[]
  for(const b of fixtures(s)){
-  if(!bedienbar(b)||s.damage[b.damageId]||Math.abs(b.y-s.p.y)>2.52||Math.abs(s.p.x-b.x)+Math.abs(s.p.z-b.z)>5.4)continue
+  if(!bedienbar(b)||s.damage[b.damageId]?.level||Math.abs(b.y-s.p.y)>2.52||Math.abs(s.p.x-b.x)+Math.abs(s.p.z-b.z)>5.4)continue
   const x=clamp(s.p.x,b.left,b.right),z=clamp(s.p.z,b.back,b.front)
   const text=b.kind==='fuellung'?(s.p.speed>4?'Tür aufstossen':'Tür leise öffnen'):b.kind==='loescher'?'Pulver freisetzen':b.kind==='kippakte'?'Schrank kippen':'Tisch umwerfen'
   targets.push(['objekt-'+b.damageId,[x,b.kind==='kipptisch'?b.high:b.y,z],text])
@@ -221,7 +271,7 @@ export function einrichtungZiele(s){
 export function bedieneEinrichtung(s,target,emit){
  if(!target.key.startsWith('objekt-'))return false
  const b=fixtures(s).find(b=>'objekt-'+b.damageId===target.key)
- if(!b||s.damage[b.damageId])return false
+ if(!b||s.damage[b.damageId]?.level)return false
  if(!auswurf(b)&&occupiedSweep(s,b)){
   emit({type:'hint',text:'Schwenkbereich belegt'});return true
  }
@@ -233,9 +283,60 @@ export function bedieneEinrichtung(s,target,emit){
 // Der nächste Takt setzt die Bewegung ohne zweiten Impuls fort.
 export function updateEinrichtung(s,dt,emit){
  for(const b of fixtures(s)){
-  if(!kippt(b)&&b.kind!=='fuellung')continue
   const hit=s.damage[b.damageId]
-  if(!hit||s.t-hit.at>klappZeit(s,b)+dt||!kippt(b)&&!scharnier(s,b))continue
+  if(!hit?.level)continue
+  if(kleinteil(b)){bewegeTeil(s,b,hit,dt,emit);continue}
+  if(!kippt(b)&&b.kind!=='fuellung')continue
+  if(s.t-hit.at>(b.kind==='chair'?.8:klappZeit(s,b))+dt||!kippt(b)&&!scharnier(s,b))continue
   if(occupiedBy(s,klappKoerper(s,b)))hit.at=Math.min(s.t,hit.at+dt)
+ }
+}
+
+// Der Weg des Stuhls wird einmal gegen die drei Kanten vor der Lehne
+// gemessen. Danach hängt die Pose nur noch von der Spieluhr ab.
+function gleitweg(s,b){
+ const v={x:0,y:0,z:b.fall},edge=b.z+b.fall*(b.d*.5+.001)
+ let free=b.h+.68
+ for(const k of [-.49,0,.49]){
+  const p={x:b.x+k*b.w,y:b.low+.24,z:edge}
+  free=Math.min(free,wall(s,p,v,free,undefined,false,b.damageId).d)
+ }
+ return clamp(free-b.h-.025,0,.65)
+}
+function anrollen(s,b,from,speed){
+ const q=s.damage[b.damageId],p=q?.x!=null?q:b
+ const dx=p.x-from.x,dz=p.z-from.z,d=Math.hypot(dx,dz)
+ s.damage[b.damageId]={at:s.t,from:1,level:1,x:p.x,y:p.y,z:p.z,
+  vx:d?speed*dx/d:0,vz:d?speed*dz/d:speed,vy:.48,spin:0,rest:false}
+}
+function bewegeTeil(s,b,h,dt,emit){
+ if(h.level===2||h.rest)return
+ const id=b.damageId,koerper=kleinkoerper(s,b)
+ const speed=Math.hypot(h.vx,h.vz),age=s.t-h.at
+ const dropped=b.support&&s.damage[b.support]?.level?b.support:null
+ if(speed>.001){
+  const dir={x:h.vx/speed,y:0,z:h.vz/speed},d=Math.min(dt*speed,Math.max(0,3.85-h.spin*b.w*.5))
+  const radius=(Math.abs(dir.x)*koerper.w+Math.abs(dir.z)*koerper.d)*.5
+  const hit=wall(s,h,dir,d+radius,undefined,false,id,dropped)
+  const weg=Math.max(0,hit.d-radius)
+  h.x+=dir.x*weg;h.z+=dir.z*weg
+  h.spin+=weg/(b.w*.5)
+  if(hit.body||d<dt*speed){h.vx=h.vz=0;if(hit.body)sound(emit,'metal',hit.at)}
+ }
+ h.vy-=dt*15
+ const radius=koerper.h*.5,down={x:0,y:-1,z:0}
+ const hit=wall(s,h,down,radius+Math.max(0,-h.vy*dt)+.006,undefined,false,id,dropped)
+ if(!hit.body||h.vy>0){h.y+=dt*h.vy;return}
+ h.y=hit.at.y+radius
+ if(b.kind==='flask'&&h.vy<-1.3){
+  impact(s,{body:koerper,at:hit.at},{id:'floor'},emit,false)
+  return
+ }
+ const f=Math.max(0,1-dt*6.8/Math.max(speed,.001))
+ h.vx*=f;h.vz*=f
+ if(h.vy<-1.3)sound(emit,'metal',hit.at)
+ h.vy=h.vy<-1.3?-h.vy*.23:0
+ if(age>.2&&speed<.04&&!h.vy){
+  h.vx=h.vz=0;h.rest=true
  }
 }

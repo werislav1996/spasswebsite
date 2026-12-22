@@ -3,7 +3,7 @@ import {applyWorkshop} from './werkstatt-profil.js'
 import {gear,book,initialReserve} from './bilanz.js'
 import {outcome,endings} from './story.js'
 import {restore,save} from './save.js'
-import {editions} from './extras.js'
+import {editions,spielorte} from './extras.js'
 import {haupt,seite,vorschlag} from './trageplan.js'
 import {setConfig,config,validConfig} from './ausruestung.js'
 import {makeGun,applyDefault,variantFor,fitVariant} from './weapons.js'
@@ -57,7 +57,7 @@ export function setKit(primary,secondary,quiet,side='pistol'){
  return write('kit',JSON.stringify({primary,secondary,quiet:!!quiet&&side==='pistol',side,version:2}))
 }
 export function outfitFor(op,choice=kit()){
- return vorschlag(editions[op].guns,choice.primary,choice.secondary,choice.side)
+ return vorschlag(spielorte[op].guns,choice.primary,choice.secondary,choice.side)
 }
 function ausgabe(s,pair,choice){
  s.startGuns=pair;s.startSide=choice.side
@@ -68,8 +68,8 @@ function ausgabe(s,pair,choice){
   if(validConfig(g,v,c)){setConfig(g,c);s.w.slot=0}
  }
 }
-export function fresh(op=null,practice=false,rules){
- const s=newGame(practice,op),p=preferred()
+export function fresh(op=null,practice=false,rules,carry=[]){
+ const s=newGame(practice,op,2,carry),p=preferred()
  s.difficulty=p.difficulty
  s.w.load=book.load
  if(p.variant)s.w.variant=p.variant
@@ -77,7 +77,7 @@ export function fresh(op=null,practice=false,rules){
  if(op)ausgabe(s,outfitFor(op),kit())
  else applyDefault(s.w,s.w.slots[0])
  for(const g of Object.values(s.items))if(g&&g.id!=='dual')applyDefault(s.w,g)
- return gear(s,rules)
+ return gear(s,s.sw?[]:rules)
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der
 // ursprüngliche Kontrollpunkt noch die Kapitelwahl werden überschrieben.

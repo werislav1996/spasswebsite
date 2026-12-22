@@ -41,10 +41,12 @@ export function ordner(k,x,y,z,n,c=ox){
   k.cyl(a,y+.069,z+.162,.032,.018,.032,black,0,R)
  }
 }
-export function schirm(k,b){
+import {schirmbruch} from './world-damage.js'
+export function schirm(k,b,moving){
  const {x,y,z,w,d,seite=1,anzeige}=b
  k.box(x,y,z,w,b.h,d,black)
  k.box(x,y,z-seite*.071,w*.88,.37,.025,slate,6)
+ const aktiv=b.damageId&&moving?k.begin(x,y,z):null
  k.box(x,y,z+seite*.072,w*.918,b.h*.88,.022,see,12)
  const a=seite===1?0:P
  if(anzeige==='sendung'){
@@ -58,6 +60,11 @@ export function schirm(k,b){
   }
  }else{
   for(let i=0;i<4;i++)k.box(x-.09+i%2*.027,y+.13-i*.08,z+seite*.087,.46-i*.035,.029,.012,i===1?gold:petrol,12)
+ }
+ if(aktiv){
+  k.end();aktiv.name='intact-'+b.damageId
+  moving.push(s=>aktiv.visible=!s.damage?.[b.damageId]?.level)
+  schirmbruch(k,b,moving)
  }
  k.box(x,y-.349,z,.062,.22,.078,slate)
  k.box(x,y-.449,z,.45,.042,.29,black)

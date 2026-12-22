@@ -1,3 +1,4 @@
+import {haende,gehfaehig} from './impact-pose.js'
 import {einstiege,posten,streifen} from './trainingshof.js'
 import {gefecht,trainingsplatz} from './trainingsart.js'
 import {clear,dist,eyes,face,path,stand} from './space.js'
@@ -34,7 +35,9 @@ export function nachbesetzen(s,spawn){
  if(s.t<(s.nachschubAb||0))return
  // Erst nach einem beendeten Gefecht oder einer längeren ruhigen Phase.
  // Der letzte Treffer setzt die Wartezeit für die ganze Gruppe zurück.
- if(s.enemies.some(e=>e.hp>0&&(!['patrol','return'].includes(e.state)||e.wind||e.reload>s.t))||
+ const kannKaempfen=e=>haende(e)>0&&(gehfaehig(e)||e.impact?.pistol&&
+  (e.impact.mag>0||e.impact.reserve>0&&haende(e)===2))
+ if(s.enemies.some(e=>e.hp>0&&kannKaempfen(e)&&(!['patrol','return'].includes(e.state)||e.wind||e.reload>s.t))||
     tot.some(e=>s.t-e.dead<4.8))return
  s.nachschubAb=s.t+.5
  for(const e of tot){

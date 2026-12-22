@@ -5,7 +5,7 @@ import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,p
 import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods} from './werkstatt-profil.js'
 import {ausgaben} from './beute.js'
-import {editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const zahl=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const zeit=(t,max)=>Number.isFinite(t)&&t>=0&&t<=max

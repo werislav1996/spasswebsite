@@ -1,3 +1,6 @@
+import {koerper,ort,zonen,unten,regulaer} from './impact-pose.js'
+import {zustand,unterbrechen} from './impact.js'
+import {releasePair} from './dienst-hilfe.js'
 // Die Weltuhr begrenzt Tank, Strahl und Nachbrand gemeinsam. Die Grafik
 // liest nur die aktuelle Front. Kein Funke löst selbst einen Treffer aus.
 import {impact} from './environment.js'
@@ -49,12 +52,12 @@ function traceFlame(s){
   sweep.push({...row,stops:Array(row.stops.length).fill(q.range)})
  }
 }
-function body(e){return {x:e.x,y:e.y+1-.5*(e.duck||0),z:e.z}}
+function body(e){return e.impact?koerper(e).abdomen:{x:e.x,y:e.y+1-.5*(e.duck||0),z:e.z}}
 function shielded(e,from){return e.shield&&Math.abs(angle(face(e,from)-e.yaw))<1.23}
 const blocked=(s,src,e)=>e===s.p&&s.transit?.kind==='lift'&&(src.y<e.y-.02||src.y>e.y+3)
 function exposed(s,point,e,range){
  const b=body(e)
- b.y=clamp(point.y,e.y+.24,e.y+1.55-(e.duck||0))
+ if(!unten(e))b.y=clamp(point.y,e.y+.24,e.y+1.55-(e.duck||0))
  return len(point,b)<range&&!blocked(s,point,e)&&clear(s,point,b,.001)
 }
 function interrupt(s,e){
@@ -99,7 +102,13 @@ export function igniteTarget(s,e,a,src,emit,at){
  if(!(e.hp>0)||shielded(e,src))return
  const old=e.burn?.until>=s.t?e.burn:null
  if(!old&&emit)sound(emit,'igniteBody',copy(at??body(e)),{target:e.id})
- e.burn=erneuern(old,{id:a.id,load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
+ const anchor=at?ort(e,at):'chest'
+ if(regulaer(s,e)){
+  const w=zustand(s,e)
+  if(!old){w.flinchUntil=s.t+.35;releasePair(s,e)}
+  unterbrechen(e);interrupt(s,e)
+ }
+ e.burn=erneuern(old,{anchor:e.impact?.missing[anchor]?'chest':anchor,since:old?.since??s.t,id:a.id,load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
   owner:'player',until:s.t+brenndauer(a),next:old?.next??s.t+.3,source:copy(src)})
 }
 export function fireZone(s,a,src,emit){
@@ -187,7 +196,7 @@ function moveFront(s,q,dt,emit,active,injure,beam=q){
  }
  if(from<end)for(const e of s.enemies){
   if(!active(s,e)||q.hit.includes(e.id))continue
-  const d=dist(beam.origin,e),at={x:e.x,y:clamp(beam.origin.y+d*Math.tan(beam.pitch),e.y+.15,e.y+1.76-(e.duck||0)),z:e.z}
+  const d=dist(beam.origin,e),at=unten(e)?body(e):{x:e.x,y:clamp(beam.origin.y+d*Math.tan(beam.pitch),e.y+.15,e.y+1.76-(e.duck||0)),z:e.z}
   const r=len(beam.origin,at)
   if(r>q.range+.32||r<from-.33||r>end+.33||Math.abs(at.y-beam.origin.y-r*Math.sin(beam.pitch))>.22+.028*r)continue
   const delta=angle(face(beam.origin,e)-beam.yaw),arc=flameAngle(q.alt)
@@ -233,7 +242,7 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   if(!b)continue
   if(active(s,e)&&b.next<=s.t+1e-7&&b.next<=b.until+1e-7){
    b.next+=.3
-   injure(s,e,brandstärke(b),body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand})
+   injure(s,e,brandstärke(b),e.impact&&b.anchor?koerper(e,s.t)[b.anchor]:body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand})
   }
   if(e.hp>0&&b.until<=s.t+1e-7&&b.tail?.until>s.t)e.burn={...b.tail,next:b.next}
   else if(e.hp<=0||b.until<=s.t+1e-7)delete e.burn
@@ -298,6 +307,8 @@ export function validEffects(s,inMap,validLoad){
   if(e.helmAb!=null&&!between(e.helmAb,0,s.t+.001)||e.kopfArt!=null&&!['brand','schwer','explosiv'].includes(e.kopfArt))return false
   if(e.helmetOff!==undefined&&typeof e.helmetOff!=='boolean')return false
   const b=e.burn
+  if(e.glow!=null&&(!zonen.includes(e.glow.anchor)||!between(e.glow.until,0,s.t+.79)))return false
+  if(b!=null&&(b.anchor!=null&&!zonen.includes(b.anchor)||b.since!=null&&!between(b.since,0,s.t+.001)||e.hp<=0))return false
   if(b!=null&&(e===s.p||!source(b)||!validTail(b,false)||!fiery(b)||!point(b.source)||!between(b.until,0,s.t+1.801)||!between(b.next,0,s.t+.301)))return false
  }
  return true

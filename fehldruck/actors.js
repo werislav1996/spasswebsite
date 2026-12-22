@@ -1,3 +1,4 @@
+import {montiere,grundpose,trefferPose} from './impact-modell.js'
 import {stance,followTurn} from './dienst-haltung.js'
 import {kopfreaktion,helmflug} from './dienst-helm.js'
 import {auftrag} from './dienstplan.js'
@@ -448,10 +449,13 @@ export function heldModel(r,job){
 // Handknochen führt Liste, Funkgerät oder Schlüssel auch beim Umgreifen.
 const geraete=new Map()
 function handgriff(r,art){
- if(!['liste','bund','funk'].includes(art))return
+ if(!['liste','bund','funk','tasse'].includes(art))return
  if(!geraete.has(art)){
   const g=new T.Group()
-  if(art==='liste'){
+  if(art==='tasse'){
+   shape(g,paper,0,.051,0,.083,.105,.083,2);shape(g,coat,0,.105,0,.068,.004,.068,2)
+   shape(g,paper,.046,.06,0,.026,.049,.018)
+  }else if(art==='liste'){
    shape(g,ink,0,.12,.02,.222,.31,.018);shape(g,paper,0,.12,.036,.212,.29,.018)
    shape(g,red,0,.227,.049,.17,.028,.006)
    for(const y of [.058,.095,.132,.169])shape(g,ink,-.016,y,.048,.135,.008,.005)
@@ -474,6 +478,7 @@ function handgriff(r,art){
  return {art,hand,werk}
 }
 function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
+ grundpose(r)
  const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
  const style=e.fallStyle,unarmed=emptyHanded(e)
  // Eine Rückblende kann mit einer früheren Zeit und demselben Rig kommen.
@@ -507,9 +512,10 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  const impact=Math.max(planted,awake*clamp(1-after/.47))
  const strike=e.wind&&(unarmed||e.kind==='melee'||boss&&!e.shield)?smooth((swing-.706)/.294):0
  const attack=Math.max(impact,strike)
- const job=e.rearm?gunProfile(e.rearm.gun.id):r.job,cycle=job?.reload||2.2
+ const pistole=e.impact?.pistol&&!e.impact.own&&!(e.impact.drawUntil-t>=.56)
+ const job=pistole?gunProfile('pistol'):e.rearm?gunProfile(e.rearm.gun.id):r.job,cycle=job?.reload||2.2
  // Der Kontaktabzug kann die sichtbare Waffe von vor dem Treffer erneut zeigen.
- if(!unarmed)heldModel(r,job)
+ if(!unarmed||pistole)heldModel(r,job)
  if(r.visor){
   r.visor.visible=e.visor>0
   r.visor.rotation.set(e.visor===1?-.24:0,0,e.visor===1?-.1:0)
@@ -836,13 +842,13 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  if(r.griff){
   const {hand,art,werk}=r.griff
   const zeit=t-(e.wartet??t),zyklus=(zeit+e.slot*.27)%4.7
-  const still=e.hp>0&&e.state==='patrol'&&e.wartet!=null&&e.stun<=t&&!e.shield&&!e.disarmed&&!e.tactic
+  const still=e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&e.state==='patrol'&&e.wartet!=null&&e.stun<=t&&!e.shield&&!e.disarmed&&!e.tactic
   werk.visible=!!still
   if(still){
    const funk=art==='funk',lesen=art==='liste'
    const u=smooth(zeit/.42)*smooth(zyklus/.51)*(1-smooth((zyklus-2.19)/.53))
    head.rotation.x+=(lesen?.37:funk?-.09:.19)*u
-   const höhe=funk?.734:lesen?.39:.087
+   const höhe=funk?.734:lesen?.39:art==='tasse'?.61:.087
    reach(r,hand,hand.side*(funk?.214:.24),höhe,lesen?.392:funk?.158:.23,u,false)
    hand.wrist.getWorldQuaternion(werk.quaternion).invert()
    werk.quaternion.multiply(root.getWorldQuaternion(facing))
@@ -854,7 +860,39 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   tearCord(r,e,breakAge)
   closeDispatch(r,e,t)
  }
- if(r.helm)helmflug(r,e,t,s,optionen)
+ if(e.board||e.schlaf||e.wecken){
+  // Ein Insasse ist dasselbe Rig wie die aussteigende Wache. Die vertikale
+  // Sitzhöhe entspricht dem abgesenkten Trefferzylinder der Simulation.
+  const u=e.board?clamp(e.duck/.39):clamp((e.duck||0)/.47)
+  if(r.lamp)r.lamp.visible=false
+  if(r.griff)r.griff.werk.visible=false
+  weapon.visible=shield.visible=stamp.visible=false
+  if(e.board){
+   root.rotation.set(0,Math.PI-e.yaw,0)
+   root.position.set(e.x,e.y+.012,e.z)
+   body.rotation.x=.12+dead*.88
+   body.position.y=.875-.39*u;body.position.z=-.026*u
+   head.rotation.x+=.39*dead
+  }else{
+   // Auf der Bettkante eingenickt. Beim Aufwachen richtet sich der
+   // Oberkörper auf und das Gewicht wandert über die Füsse.
+   body.position.y=.875-.37*u;body.position.z=-.39*u
+   body.rotation.x=.51*u;head.rotation.x+=.5*u
+  }
+  for(const {arm,leg,knee,elbow,side} of limbs){
+   leg.position.y=.83-.39*u;leg.rotation.x=-1.43*u
+   if(!e.board)leg.position.z=-.39*u
+   knee.rotation.x=1.48*u
+   arm.rotation.x=-(e.seat===0?1.13:.51)*u;arm.rotation.z=.095*side
+   elbow.rotation.x=-.76*u
+  }
+ }
+ if(e.klinke&&e.hp>0){
+  const u=Math.sin(Math.PI*clamp((t-e.klinke.beginn)/.56))
+  reach(r,limbs[1],-.2,.14,.61,u,false)
+ }
+ if(r.helm&&!e.parts?.helmet)helmflug(r,e,t,s,optionen)
+ trefferPose(r,e,s,t,optionen,fall)
 }
 function cat(scene,images){
  const root=joint(scene),head=joint(root,0,.38,.296),tail=joint(root,0,.28,-.308),paws=[]
@@ -983,8 +1021,7 @@ function delivery(scene,images){
 }
 export function cast(scene,images,s,stage=scene){
  const models=new Map()
- function floorWeapon(r,e,p,t,w){
-  const at=e.drop
+ function floorWeapon(r,e,p,t,w,at=e.drop){
   r.loot.visible=!!at&&dist(p,at)<21
   if(!r.loot.visible)return
   const id=at.gun.id,modell=at.exchanged?modellnummer(w,at.gun):id
@@ -1063,6 +1100,8 @@ export function cast(scene,images,s,stage=scene){
  // Gleicher Platz im Pool, aber z. B. eine neue Wache im Übungshof.
  function assign(r,e,s){
   r.actor=e
+  grundpose(r)
+  if(r.second)r.second.loot.visible=false
   setAppearance(r,profileFor(e,s))
   heldModel(r,e.rearm?gunProfile(e.rearm.gun.id):r.job)
   if(r.helmetScar){
@@ -1076,15 +1115,20 @@ export function cast(scene,images,s,stage=scene){
  }
  // Die Besetzung kann sich ändern. Je Wachtentyp nur die grösste benötigte Anzahl aufbauen.
  function select(s){
-  for(const r of pool){r.assigned=false;r.actor=null;r.root.visible=r.loot.visible=false}
+  for(const r of pool){
+   r.assigned=false;r.actor=null;r.root.visible=r.loot.visible=false
+   if(r.second)r.second.loot.visible=false
+  }
   rigs.length=0
   for(const e of s.enemies){
    const job=duty(e,s),lead=rank(e,s),task=role(e,s)||null,grade=lead?lead.leader?'leader':'elite':null
    let rig=pool.find(r=>!r.assigned&&r.role===e.kind&&r.job===job&&r.grade===grade&&r.task===task)
    if(!rig){
-    rig=person(joint(stage),e.kind,images,job,grade,task);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig);pool.push(rig)
+    rig=person(joint(stage),e.kind,images,job,grade,task);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig)
+    if(e.kind!=='boss')montiere(rig,shape,bake)
+    pool.push(rig)
    }
-   const art=!s.duel&&!s.practice&&auftrag(s,e)?.[3]
+   const art=s.sw?e.sw.gerät:!s.duel&&!s.practice&&auftrag(s,e)?.[3]
    if(rig.griff?.art!==art){
     if(rig.griff)rig.griff.werk.removeFromParent()
     rig.griff=handgriff(rig,art)
@@ -1100,6 +1144,11 @@ export function cast(scene,images,s,stage=scene){
    const r=rigs[e.id]
    if(r.actor!==e)assign(r,e,s)
    floorWeapon(r,e,p,t,s.w)
+   if(e.sideDrop){
+    r.second??={loot:joint(stage)}
+    r.second.loot.name='Abgelegte Seitenwaffe'
+    floorWeapon(r.second,e,p,t,s.w,e.sideDrop)
+   }else if(r.second)r.second.loot.visible=false
    r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
    if(r.root.visible){
     setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
@@ -1121,14 +1170,6 @@ export function cast(scene,images,s,stage=scene){
       const flash=!options.flash&&!options.low&&!options.mobile&&s.enemies.some(q=>q.shotAt>t-.096&&Math.abs(q.y-e.y)<1.4&&dist(q,e)<5)
       sh.scale.y*=flash?1.22:1
      }
-    }
-    // Das Modell blickt nach +Z, daher liegt seine rechte Hand links im Rig.
-    // Bei einem Wechsel der Darstellung auch alte Pool-Instanzen zurücksetzen.
-    const cut=options.gore==='full'&&e.dead>=0&&!e.ko&&e.sever
-    for(const part of r.limbs){
-     const struck=cut&&part.side===-cut.side
-     part.arm.visible=!(struck&&cut.limb==='arm')
-     part.leg.visible=!(struck&&cut.limb==='leg')
     }
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }

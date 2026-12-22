@@ -1,19 +1,24 @@
+import {sicht} from './impact-pose.js'
 import {trainingsplatz} from './trainingsart.js'
 import {hof} from './trainingshof.js'
 import {unterbau} from './arbeitsplatz.js'
 import {schichtBoden} from './schicht-ausbau.js'
-import {kippt,klappKoerper} from './einrichtung.js'
+import {kippt,klappKoerper,kleinteil,kleinkoerper} from './einrichtung.js'
 import {tacticSolid} from './dienst-raum.js'
-import {allEditions as editions,extraPose} from './extras.js'
+import {spielorte as editions,extraPose} from './extras.js'
 import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, damageScale, DEPART_AT} from './layout.js'
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), point=([x,y,z])=>({x,y,z})
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 export const face=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z), angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const vec=(yaw,pitch=0)=>({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)})
 export const add=(p,v,n=1)=>({x:p.x+v.x*n,y:p.y+v.y*n,z:p.z+v.z*n})
-export const eyes=p=>({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw??0)*(p.lean||0)})
+export const eyes=p=>p.impact?sicht(p):({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw??0)*(p.lean||0)})
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
+import {karte,untergrund} from './swiss-karte.js'
+import {bewegteBauten} from './swiss-requisiten.js'
+import {fuhrparkSperre} from './swiss-fuhrpark.js'
 export function ground(p,s){
+ if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,true)?.mat||([4,9].includes(s.sw.n)?'wet':'concrete')
  const belag=schichtBoden(p,s)
  if(belag)return belag
  if(!s?.op&&p.x>100&&p.z<66)return p.z<51?'metal':p.z<55?'tile':p.z<60?'wood':'paper'
@@ -118,19 +123,24 @@ function collisionMap({solids,decks,ramps,rails}){
   const margin=b.dynamic?5.2:kippt(b)||b.kind==='fuellung'?1.55+Math.max(b.w,b.d,b.h):1.55
   for(let i=Math.floor((b.left-margin-(b.sweepX||0))/4);i<=Math.floor((b.right+margin+(b.sweepX||0))/4);i++)
   for(let j=Math.floor((b.back-margin-(b.sweepZ||0))/4);j<=Math.floor((b.front+margin+(b.sweepZ||0))/4);j++){
-    const id=i+j*64;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
+    const id=i+j*1048576;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
     if(b.kind||b.floor||b.mat){if(!shortRays.has(id))shortRays.set(id,[]);shortRays.get(id).push(b)}
   }
  }
- const movingParts=all.filter(b=>b.dynamic||b.gate||b.kind==='serviceDoor'||b.kind==='fuellung'||kippt(b))
+ const movingParts=all.filter(b=>b.door!=null||b.dynamic||b.gate||b.kind==='serviceDoor'||b.kind==='fuellung'||kippt(b)||kleinteil(b))
  return {all,grid,groups,shortRays,movingParts}
 }
 const original=collisionMap({solids,decks,ramps,rails})
 const uebungshof=collisionMap(hof)
-const extraMaps=new Map()
+const extraMaps=new Map(),swissMaps=new WeakMap()
 function geometry(s){
  if(trainingsplatz(s))return uebungshof
  if(!s.op)return original
+ if(s.sw){
+  const m=karte(s.op)
+  if(!swissMaps.has(m))swissMaps.set(m,collisionMap(m))
+  return swissMaps.get(m)
+ }
  if(!extraMaps.has(s.op))extraMaps.set(s.op,collisionMap(editions[s.op]))
  return extraMaps.get(s.op)
 }
@@ -149,7 +159,20 @@ export function machineBoxes(s){
  return boxes
 }
 export function obstacle(s,b){
- if(b.damageId&&s.damage?.[b.damageId]){
+ if(b.door!=null&&s.sw){
+  const u=s.sw.doors[b.door].open
+  if(u>.997)return null
+  if(!u)return b
+  return b.w>b.d?{...b,x:b.x-b.w*u/2,w:b.w*(1-u),right:b.right-b.w*u}:
+   {...b,z:b.z-b.d*u/2,d:b.d*(1-u),front:b.front-b.d*u}
+ }
+ if(b.damageId&&kleinteil(b))return kleinkoerper(s,b)
+ if(b.damageId&&s.damage?.[b.damageId]?.level){
+  if(b.kind==='screen'||b.kind==='schirm')return {...b,mat:'metal'}
+  if(b.kind==='shelf'){
+   const low=b.low??b.y-b.h/2
+   return {...b,y:low+.081,h:.162,low,high:low+.162}
+  }
   // Karosserie und verkohlter Ballen bleiben auch nach dem Brand Deckung.
   if(b.brand)return b
   if(kippt(b)||b.kind==='fuellung')return klappKoerper(s,b)
@@ -157,7 +180,7 @@ export function obstacle(s,b){
    const elapsed=s.t-s.damage[b.damageId].at
    if(!s.flags['quiet_'+b.damageId])return elapsed<.28?b:null
    const u=clamp(elapsed/.65),rise=b.h*u*u*(3-2*u)
-   return u<.995?{...b,low:b.low+rise,high:b.high+rise}:null
+   return u<1?{...b,y:b.y+rise,low:b.low+rise,high:b.high+rise}:null
   }
   if(b.kind!=='roll')return null
   const w=b.w*damageScale(s,b),r=w/2
@@ -192,11 +215,15 @@ export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b
 export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  const {grid}=geometry(s),f=floorAt(x,z,y,s)
  if(f<0||f>y+.39)return false
- for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*64)||empty){
+ for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*1048576)||empty){
   const b=obstacle(s,base)
   if(!b||b.floor||b.high<=y+.23||b.low>=y+h)continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
+ }
+ if(s.sw?.n===1)for(const b of bewegteBauten(s))if(overlaps(b,x,y,z,r,h)&&!pass?.(b))return false
+ if(s.sw)for(const b of fuhrparkSperre(s)){
+  if(overlaps(b,x,y,z,r,h)&&(!b.test||b.test(x,y,z,r,h))&&!pass?.(b))return false
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
  if(s.op||trainingsplatz(s))return true
@@ -274,7 +301,7 @@ function movingSlab(p,v,old,b,span,max){
  return lo
 }
 const planes=[['x','left','right'],['y','low','high'],['z','back','front']]
-export function wall(s,p,v,range=80,previous){
+export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSupport=null){
  const {all,groups,shortRays}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
@@ -287,12 +314,32 @@ export function wall(s,p,v,range=80,previous){
    if(t<limit){body=teil;limit=t}
   }
  }
- const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+64*Math.floor(p.z/4))||empty:all
- for(const base of parts){const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))}
+ const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+1048576*Math.floor(p.z/4))||empty:all
+ for(const base of parts){
+  if(durchGlas&&base.kind==='sglass'||skipId&&base.damageId===skipId||skipSupport&&base.damageId===skipSupport)continue
+  const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))
+ }
+ if(s.sw)for(const w of karte(s.op).wegdecken){
+  // Schnitt mit der geneigten Bodenebene, anschliessend auf die tatsächliche
+  // Breite und Länge der Fahrbahn bzw. Treppe begrenzen.
+  const {a,dx,dz,sx,sz,dd}=w,x=p.x-a.x,z=p.z-a.z
+  const dv=v.y-v.x*sx-v.z*sz
+  if(Math.abs(dv)<1e-8)continue
+  const t=(a.y-p.y+sx*x+sz*z)/dv
+  if(t<.0001||t>=limit)continue
+  const X=x+t*v.x,Z=z+t*v.z,u=X*dx+Z*dz
+  if(u<0||u>dd||(X*dz-Z*dx)**2>dd*w.w*w.w/4)continue
+  limit=t;body=w.belag
+ }
  if(!s.op&&!trainingsplatz(s)){
   const boxes=machineBoxes(s),old=previous?.machine
   check(boxes.roll,old?.roll);check(boxes.conveyor,old?.conveyor);if(boxes.bundle)check(boxes.bundle,old?.bundle)
   check(truckBox(s),previous?.truck)
+ }
+ if(s.sw?.n===1)for(const b of bewegteBauten(s))check(b)
+ if(s.sw)for(const b of fuhrparkSperre(s)){
+  if(!b.strahl)check(b)
+  else if(slab(p,q,b,limit)<limit){const d=b.strahl(p,v,limit);if(d>=0&&d<limit){body=b;limit=d}}
  }
  if(s.command){const panel=tacticSolid(s);if(panel)check(panel,previous?.panel)}
  for(const group of groups){
@@ -315,11 +362,11 @@ export function wall(s,p,v,range=80,previous){
  }
  return {d:limit,body,at:add(p,v,limit)}
 }
-export function clear(s,a,b,tol=.03){
+export function clear(s,a,b,tol=.03,durchGlas=false){
  const d=len(a,b)
  if(d<tol)return true
  const v={x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d}
- return !wall(s,a,v,d-tol).body
+ return !wall(s,a,v,d-tol,undefined,durchGlas).body
 }
 export function smokeFree(s,a,b){
  for(const q of s.clouds){
@@ -336,14 +383,14 @@ export function path(s,from,to,budget=450,r=.32){
  const boden=new Map(),gitter=new Map()
  function hoehe(x,z,y){
   if(!Number.isInteger(y))return floorAt(x,z,y,s)
-  const k=2*x+z*1024+y*524288
+  const k=s.sw?2*x+z*65536+y*1073741824:2*x+z*1024+y*524288
   let h=boden.get(k)
   if(h===undefined){h=floorAt(x,z,y,s);boden.set(k,h)}
   return h
  }
  function frei(x,y,z){
   if(!Number.isInteger(y))return stand(s,x,y,z,r)
-  const k=2*x+z*1024+y*524288
+  const k=s.sw?2*x+z*65536+y*1073741824:2*x+z*1024+y*524288
   let ja=gitter.get(k)
   if(ja===undefined){ja=stand(s,x,y,z,r);gitter.set(k,ja)}
   return ja
@@ -357,9 +404,10 @@ export function path(s,from,to,budget=450,r=.32){
   if(d<bd){best=p;bd=d}
   if(d<.76)break
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-   const x=p.x+dx,z=p.z+dz,mx=p.x+dx*.5,mz=p.z+dz*.5,my=hoehe(mx,mz,p.y),y=hoehe(x,z,my)
-   const key=x+z*128+Math.round(y)*32768,g=p.g+(dx*dz?1.415:1)
-   if((seen.get(key)??Infinity)<=g||Math.abs(y-p.y)>.63||!frei(x,my,z)||!frei(mx,p.y,mz))continue
+   const x=p.x+dx,z=p.z+dz,mx=p.x+dx*.5,mz=p.z+dz*.5,my=hoehe(mx,mz,s.sw?hoehe(p.x+.25*dx,p.z+.25*dz,p.y):p.y)
+   const y=hoehe(x,z,s.sw?hoehe(p.x+.75*dx,p.z+.75*dz,my):my)
+   const key=s.sw?x+z*16384+Math.round(y)*268435456:x+z*128+Math.round(y)*32768,g=p.g+(dx*dz?1.415:1)
+   if((seen.get(key)??Infinity)<=g||Math.abs(y-p.y)>.63||!frei(x,s.sw?y:my,z)||!frei(mx,s.sw?my:p.y,mz))continue
    if(dx*dz&&(!frei(x,p.y,p.z)||!frei(p.x,p.y,z)))continue
    seen.set(key,g)
    open.push({x,y,z,g,cost:g+1.1*(Math.hypot(x-to.x,z-to.z)+Math.abs(y-to.y)),prev:p})

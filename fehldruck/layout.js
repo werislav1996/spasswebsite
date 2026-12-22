@@ -108,7 +108,9 @@ export const decks = [
   [64,100,4,32,5], [64,100,32,46,5], [47,64,36,40,5], [51.9,57,32,36,5],
 ];
 import {bahn} from './gueterzug.js'
+import {karte,untergrund} from './swiss-karte.js'
 export function floorAt(x,z,y=0,s) {
+  if(s?.sw)return untergrund(karte(s.op),x,z,y)
   if(s?.op){
     const map=editions[s.op];
     if(s.op==='zug'&&s.flags?.wagenAb&&z>bahn.kupplung){
@@ -407,6 +409,8 @@ for(const [id,kind,mat,x,z,w,h,d,basis,fall] of [
  if(fall){b.fall=fall;b.sweepZ=h}
 }
 for(const b of solids)if(b.kind==='partition'||b.kind==='stack')b.penetrable=true
+import {raumInventar} from './einrichtung.js'
+raumInventar('druck',solids)
 export const breakables=solids.filter(b=>b.damageId);
 // Jede Lage löst sich in 0,37 s. Bei einem unmittelbaren Doppeltreffer läuft
 // die Rolle vom ersten Treffer an ohne Rücksprung bis auf den Restkern.

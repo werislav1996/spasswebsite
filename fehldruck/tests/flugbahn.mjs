@@ -155,10 +155,13 @@ for(const id of ids){
  const {s,e}=scene()
  Object.assign(e,{x:17,y:0,z:55})
  for(const q of s.enemies.slice(1))q.drillAbsent=true
- for(const [x,y,expected] of [[0,2.13,1.92],[.31,2,1.5],[.37,2,null]]){
-  const start={x:17+x,y,z:55},h=aimHit(s,start,vec(0,-Math.PI/2),.58)
-  if(expected===null)assert(!h.victim)
-  else {assert.equal(h.victim,e);assert(Math.abs(expected-h.at.y)<.00001)}
+ // Senkrecht auf den Scheitel und die exponierte Schulter. Die Höhe
+ // folgt der gekrümmten Kapselkappe, ausserhalb endet der Strahl in Luft.
+ e.yaw=Math.PI
+ for(const [x,y,z,zone,expected] of [[0,2.13,.021,'head',1.921],[.222,1.9,.022,'armL',1.474],[.37,2,0,null]]){
+  const start={x:17+x,y,z:55+z},h=aimHit(s,start,vec(0,-Math.PI/2),.58)
+  if(!zone)assert(!h.victim)
+  else {assert.equal(h.victim,e);assert.equal(h.contact.zone,zone);assert(Math.abs(expected-h.at.y)<.00001)}
  }
 }
 // An der Mündung abgeschirmt. Kein Geschoss hinter dem Tor, Eigenschaden

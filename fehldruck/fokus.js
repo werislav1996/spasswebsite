@@ -31,7 +31,7 @@ export function focusReady(s){
   (gefecht(s)||s.op||s.t>=1.88)&&!(s.op==='tower'&&s.flags.lift&&s.t<=s.openAt)
 }
 export function creditKill(s,head){
- if(!focusAllowed(s))return
+ if(!focusAllowed(s)||s.sw?.breach>0)return
  const value=Math.min(FOKUS.max-s.energy,head?FOKUS.head:FOKUS.kill)
  if(!(value>0))return
  s.energy+=value
@@ -58,10 +58,13 @@ export function worldInput(s,i,dt,emit){
    emit({type:'focusStart'})
   }
  }
- q.active=q.left>0
+ if(s.sw&&q.left)s.sw.breach=0
+ const sturm=s.op==='swiss04'&&s.sw?.breach>0
+ q.active=q.left>0||sturm
  if(q.active){
-  q.fraction+=FOKUS.rate
-  q.left-=dt
+  q.fraction+=sturm?.35:FOKUS.rate
+  if(sturm)s.sw.breach=Math.max(0,s.sw.breach-dt)
+  else q.left-=dt
   if(q.left<1e-8)q.left=0
   if(q.fraction<1-1e-8){
    if(!i.inputLocked&&!i.blocked)for(const key of impulses)if(i[key]||key==='slot'&&i[key]!==undefined)(q.input??={})[key]=i[key]

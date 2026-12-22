@@ -119,7 +119,8 @@ const pump={id:'pump',damage:5,pellets:6,spread:0,range:20,seed:44,yaw:0,pitch:-
 {
  const {s,e,emit,sounds}=fixture()
  e.slot=8;e.vest=5
- launchSalvo(s,{...pump,origin:eyes(s.p),serial:8},[0,.018,.026].map(x=>vec(x,-.07)))
+ // Unter der vorgelagerten Stützhand drei getrennte Bahnen auf die Platte.
+ launchSalvo(s,{...pump,origin:eyes(s.p),serial:8},[0,.018,.026].map(x=>vec(x,-.09)))
  for(let i=0;i<720;i++){fly(s,.0001,emit);s.t+=.0001}
  const hits=sounds('gearHit'),updates=sounds('hitWeight')
  assert.equal(hits.length,1);assert.equal(hits[0].detail.broken,false)

@@ -1,5 +1,6 @@
 // Verkehr auf den Sondereinsatzkarten. Nur die Spielsimulation rückt die
 // Uhren vor. Jede geplante Bewegung wird vor der Übernahme auf Personen geprüft.
+import {mitfuehren} from './impact-gelenke.js'
 import {clamp,move,obstacle,overlaps,sound,stand} from './space.js'
 import {editions} from './extras.js'
 import {deliveryPose} from './world-maps.js'
@@ -110,6 +111,7 @@ function hafen(s,dt,emit){
   passagiere.push(p)
  }
  for(const p of passagiere)p.z+=dz
+ mitfuehren(s,'z',dz,p=>p.x>=65&&p.y<=4)
 }
 export function fahrbetrieb(s,dt,emit){
  if(s.duel)return

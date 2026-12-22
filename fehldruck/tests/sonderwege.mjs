@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {editions} from '../extras.js'
 import {perform} from '../assignments.js'
+import {impact} from '../environment.js'
 import {deliveryPose} from '../world-maps.js'
 import {auftrag} from '../dienstplan.js'
 import {path,move,stand,dist,clear,eyes,wall} from '../space.js'
@@ -57,9 +58,12 @@ for(const id of ['tower','depot','tunnel','vault']){
   // Vom Pult blickt man durch genau eine klare Scheibe auf den Endhalt
   // von Linie 9. Die eigentliche Schussprobe bleibt an dieser Scheibe hängen.
   const auge=eyes(p),halt={x:54,y:3.55,z:18}
-  const scheibe=wall(s,auge,{x:halt.x-auge.x,y:halt.y-auge.y,z:halt.z-auge.z},1).body
-  assert(scheibe?.kind==='pane'&&!scheibe.frost)
-  assert(clear({...s,damage:{[scheibe.damageId]:{at:0}}},auge,halt),'Blick zum Abstellgleis blockiert')
+  const hit=wall(s,auge,{x:halt.x-auge.x,y:halt.y-auge.y,z:halt.z-auge.z},1)
+  assert(hit.body?.kind==='pane'&&!hit.body.frost)
+  assert(!clear(s,auge,halt))
+  impact(s,hit,{id:'pistol'},()=>{})
+  assert.equal(s.damage[hit.body.damageId]?.level,1)
+  assert(clear(s,auge,halt),'Blick zum Abstellgleis blockiert')
   folge(0,[87,74],[98,74])
  }else if(id==='tunnel'){
   folge(0,[31,81],[38,86],[51,86],[51,62])

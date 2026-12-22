@@ -1,3 +1,5 @@
+import {validImpact} from './impact-bestand.js'
+import {einsatzbereit as mobil} from './impact-pose.js'
 import {validProjectiles} from './flugbahn.js'
 import {validateFalls,fallBudget} from './dienst-sturz.js'
 import {rank,deployed} from './dienst.js'
@@ -45,7 +47,7 @@ export function hitPanel(s,start,v,range,emit){
  return stopCommand(s,emit)?p:false
 }
 const validPoint=q=>q&&['x','y','z'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<256)
-const available=e=>e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent
+const available=e=>e.hp>0&&mobil(e)&&!e.burn&&!e.resigned&&!e.escaped&&!e.drillAbsent
 export function validDuty(s){
  if(['nextAttack','nextSplit'].some(k=>s[k]!=null&&(!Number.isFinite(s[k])||s[k]>s.t+12)))return false
  if(s.enemies.filter(e=>e.bodyFall?.nodes).length>fallBudget)return false
@@ -58,7 +60,7 @@ export function validDuty(s){
  if(s.reloadCall!=null&&!Number.isFinite(s.reloadCall)||s.w?.guardHit!=null&&!Number.isFinite(s.w.guardHit))return false
  if(s.beacon&&(!validPoint(s.beacon)||!Number.isFinite(s.beacon.until)||s.beacon.until>s.t+12))return false
  for(const e of s.enemies){
-  if(!validateFalls(s,e)||e.electricAt!=null&&(!e.ko||e.electricAt!==e.dead||!Number.isFinite(e.electricAt)))return false
+  if(!validImpact(s,e)||!validateFalls(s,e)||e.electricAt!=null&&(!e.ko||e.electricAt!==e.dead||!Number.isFinite(e.electricAt)))return false
   if(e.drillAbsent||e.onCall||e.resigned!=null&&typeof e.resigned!=='boolean'||e.escaped!=null&&typeof e.escaped!=='boolean')return false
   for(const k of ['rescuedBy','assisting','examining','escorting'])if(e[k]!=null&&(!Number.isInteger(e[k])||!s.enemies[e[k]]||e[k]===e))return false
   for(const k of ['aidUntil','examUntil','fleeUntil','resignedAt','helmetHit','vestHit','distractedAt','sweptAt','aidAt','screenUntil','screenAt','wasDragged','examKneel','doorAt','flashUntil'])if(e[k]!=null&&!Number.isFinite(e[k]))return false

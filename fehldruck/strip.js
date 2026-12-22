@@ -23,6 +23,7 @@ function transforms(nodes,buffer=new Float32Array(nodes.length*11)){
 function restore(nodes,a){
  let k=0
  for(const n of nodes){
+  if(k>=a.length){n.visible=false;continue}
   n.position.fromArray(a,k);n.quaternion.fromArray(a,k+3);n.scale.fromArray(a,k+7)
   n.visible=!!a[k+10];k+=11
  }
@@ -117,8 +118,20 @@ export function contactStrip(renderer,scene,cast,main,audio){
  scene.traverse(o=>{if(machineIds.includes(o.name)||/^(gate|intact|broken|reel)-/.test(o.name))pieces.push(o)})
  function joints(r){
   if(!r.bones||r.boneGrip!==r.griff){
-   r.boneGrip=r.griff;r.bones=[]
+   r.boneGrip=r.griff;r.bones=[];r.boneCount=-1
    r.root.traverse(o=>{if(o.isGroup)r.bones.push(o)})
+   // Die Uniform reagiert auf Gelenkabstände. Diesen Massstab muss ein
+   // Kontaktabzug ebenso zurückgeben wie die Griffseite und den Helm.
+   for(const j of r.limbs)for(const node of [j.arm,j.leg,j.elbow,j.knee]){
+    const mesh=node.children.find(c=>c.isMesh)
+    if(mesh)r.bones.push(mesh)
+   }
+  }
+  // Nach einem Treffer kommen einmalig Manschetten und lose Teile hinzu.
+  // Frühere Einträge behalten ihre Indizes, fehlende bleiben ausgeblendet.
+  if(r.extras&&r.boneCount!==r.extras.size){
+   for(const g of r.extras.values())g.traverse(o=>{if(o.isGroup&&!r.bones.includes(o))r.bones.push(o)})
+   r.boneCount=r.extras.size
   }
   return r.bones
  }
@@ -159,7 +172,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    projection.copy(chest).project(main)
    if(Math.abs(projection.x)>1.17||Math.abs(projection.y)>1.24||Math.abs(projection.z)>1)continue
    if(!clear(s,look,chest)&&!clear(s,look,{...chest,y:e.y+1.65}))continue
-   view.set(e.id,{identity:e,profile:r.profile,equipped:r.equipped||r.job?.id,actor:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},bones:transforms(joints(r))})
+   view.set(e.id,{identity:e,profile:r.profile,hand:r.weapon.parent,equipped:r.equipped||r.job?.id,actor:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},bones:transforms(joints(r))})
   }
   ring.push({time:s.t,view,look,world:room(s),pieces:transforms(pieces)})
   while(ring.length&&ring[0].time<s.t-.31)ring.shift()
@@ -191,7 +204,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
   const world=i===0&&old?old.world:i===2?s:seq.world
   const look=i===0&&old?old.look:i===2?eyes(s.p):seq.look
   const {lod,profile}=r,equipped=r.equipped||r.job?.id
-  const bones=joints(r),present=transforms(bones),objects=transforms(pieces)
+  const bones=joints(r),present=transforms(bones),objects=transforms(pieces),hand=r.weapon.parent
   const visibleFX=effects?.visible,previousTarget=renderer.getRenderTarget()
   const canvas=tiles[i],ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,W,H)
@@ -199,10 +212,12 @@ export function contactStrip(renderer,scene,cast,main,audio){
   try{
    if(i<2)printMarks?.(world)
    if(i===0&&seq.saved){
+    const grip=old?.view.get(e.target)?.hand
+    if(grip&&grip!==r.weapon.parent)grip.add(r.weapon)
     restore(bones,seq.saved)
     heldModel(r,{id:seq.equipped})
    }
-   else cast.pose(r,at,i===2?s.t:seq.start+(i===1?.065:0))
+   else cast.pose(r,at,i===2?s.t:seq.start+(i===1?.065:0),null,null,null,0,s,opt)
    // Der Abzug hat eine eigene Nahkamera. Für sie gilt der Kopf des
    // Postens im aufgenommenen Moment, unabhängig vom Zoom im Hauptbild.
    if(r.mimic)setAppearance(r,seq.profile,2)
@@ -310,7 +325,8 @@ export function contactStrip(renderer,scene,cast,main,audio){
   }finally{
    heldModel(r,{id:equipped})
    if(r.mimic)setAppearance(r,profile,lod)
-   restore(bones,present);restore(pieces,objects)
+   if(r.weapon.parent!==hand)hand.add(r.weapon)
+   restore(joints(r),present);restore(pieces,objects)
    if(i<2)printMarks?.(s)
    if(effects)effects.visible=visibleFX
    renderer.setRenderTarget(previousTarget)

@@ -1,0 +1,212 @@
+[
+  {
+    "renderer": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 1296,
+    "median": 16.7,
+    "p95": 33.3,
+    "peak": {
+      "particles": 93,
+      "voices": 16,
+      "bodies": 3
+    },
+    "snap": [
+      {
+        "map": "Hof",
+        "heapMiB": 204,
+        "geometries": 700,
+        "textures": 18
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 211,
+        "geometries": 700,
+        "textures": 18
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 232,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 225,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 222,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 247,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 224,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 221,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 233,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 225,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 222,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 239,
+        "geometries": 1217,
+        "textures": 21
+      }
+    ],
+    "nachGC": [
+      193,
+      195,
+      196,
+      212,
+      212,
+      212,
+      212,
+      212,
+      213,
+      213,
+      213,
+      213
+    ],
+    "viewport": [
+      1366,
+      768
+    ],
+    "version": "159.0.8154.108",
+    "errors": []
+  },
+  {
+    "renderer": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 1296,
+    "median": 16.7,
+    "p95": 33.3,
+    "peak": {
+      "particles": 93,
+      "voices": 17,
+      "bodies": 3
+    },
+    "snap": [
+      {
+        "map": "Hof",
+        "heapMiB": 202,
+        "geometries": 726,
+        "textures": 18
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 209,
+        "geometries": 726,
+        "textures": 18
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 231,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 223,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 224,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 254,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 224,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 221,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 243,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 224,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 223,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 248,
+        "geometries": 1245,
+        "textures": 21
+      }
+    ],
+    "nachGC": [
+      193,
+      196,
+      196,
+      212,
+      212,
+      213,
+      213,
+      213,
+      213,
+      213,
+      213,
+      213
+    ],
+    "viewport": [
+      740,
+      360
+    ],
+    "version": "159.0.8154.108",
+    "errors": []
+  }
+]

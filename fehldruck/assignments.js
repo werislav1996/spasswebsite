@@ -1,3 +1,5 @@
+import {einsatzbereit as mobil} from './impact-pose.js'
+import {mitfuehren} from './impact-gelenke.js'
 import {ausklinken} from './kran-szene.js'
 import {fahrbetrieb} from './fahrbetrieb.js'
 import {deliveryPose} from './world-maps.js'
@@ -200,6 +202,7 @@ function roll(s,dt,bodies,end){
   }
  }
  for(const p of riders)p.z+=dz
+ if(tram)mitfuehren(s,'z',dz,p=>p.y<3.5&&Math.abs(p.x-54)<1.31&&p.z>centre-10&&p.z<centre+21.64)
 }
 const vehicles=editions.depot.solids.filter(b=>b.track===10||b.track===84)
 export function shunt(s,dt){
@@ -226,7 +229,13 @@ export function liftTravel(s,u){
  const turn=tr.turn*ease
  p.yaw=angle(p.yaw+turn-tr.turned);tr.turned=turn
  p.pitch*=.988
- p.y=tr.from.y+(tr.to.y-tr.from.y)*ease
+ const alt=tr.hoehe??tr.from.y
+ p.y=tr.hoehe=tr.from.y+(tr.to.y-tr.from.y)*ease
+ // Während der Fahrt pausiert die KI. Die Kabine bewegt auch ruhende
+ // Körper und Ausrüstung, unabhängig vom künstlichen Drehwinkel.
+ const hotel=s.op==='hotel'
+ mitfuehren(s,'y',p.y-alt,q=>Math.abs(q.x-(hotel?24:29))<2.95&&
+  Math.abs(q.z-(hotel?25.5:2.5))<2.49&&q.y>=alt-.21&&q.y<alt+3.3)
 }
 export function extraEvents(s,emit){
  if(editions[s.op].chronik)return schichtEvents(s,emit)
@@ -277,7 +286,7 @@ export function extraEvents(s,emit){
 // Die Zeitmarken werden mit der Kabine gespeichert. Die Glocke liegt vor dem
 // Speicherereignis, die Warnschüsse hinter der vom Spieler sichtbaren Öffnung.
 export const LIFT={opening:.32,clear:.55,grace:.9}
-const einsatzbereit=(e,t)=>e?.hp>0&&!e.resigned&&!e.escaped&&!e.ko&&!e.disarmed&&e.stun<=t&&
+const einsatzbereit=(e,t)=>e?.hp>0&&mobil(e)&&!e.burn&&!e.resigned&&!e.escaped&&!e.ko&&!e.disarmed&&e.stun<=t&&
  !e.wind&&e.reload<=t&&e.ammo!==0&&e.assisting==null&&e.rescuedBy==null&&!e.escapeGoal
 function towerEvents(s,emit){
  const {t,p,flags:f,transit:tr}=s
@@ -316,7 +325,7 @@ function towerEvents(s,emit){
   reached(s,3,emit)
  }
  if(!f.lift)return
- if(!f.glasHinweis&&s.damage['sprung-20']&&Math.abs(p.y-10)<1&&t>s.openAt+1.52){
+ if(!f.glasHinweis&&s.damage['sprung-20']?.level&&Math.abs(p.y-10)<1&&t>s.openAt+1.52){
   f.glasHinweis=true;emit({type:'say',key:'towerWest'})
  }
  for(const [key,delay,side] of [['warnLeft',.07,-1],['warnRight',.21,1]]){

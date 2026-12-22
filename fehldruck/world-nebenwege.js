@@ -163,8 +163,8 @@ export function serviceWing(k,moving){
   end()
   moving.push(s=>{
    const t=age(s,b),quiet=s.flags['quiet_'+b.damageId]
-   splinters.visible=t>=.45&&!quiet
-   leaf.visible=t<(quiet?.65:.49)
+   splinters.visible=t>=.28&&!quiet
+   leaf.visible=t<(quiet?.65:.28)
    if(!leaf.visible)return
    const u=cut(t/(quiet?.65:.49))
    const fall=quiet?0:u*u

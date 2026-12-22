@@ -1,7 +1,7 @@
 // Geschosse führen ihre eigene Flugzeit in Sekunden. Diese Spielwerte beschreiben
 // Flugtempo, Fall, Auftrieb am Austritt und sichere Grenzen für Spielstände.
 import {solids} from './layout.js'
-import {allEditions} from './extras.js'
+import {allEditions,spielorte} from './extras.js'
 import {config,validConfig,migrateConfig} from './ausruestung.js'
 import {FOKUS} from './fokus.js'
 import {validLoad,loadedSpec} from './weapons.js'
@@ -27,10 +27,14 @@ const envelopes=new Map()
 // Die ursprüngliche Grenze von 95 m schnitt den erweiterten Kai, den
 // Rollenhof und hinter der Werkstatt mehr als die Hälfte des Zugs ab.
 export function inMap(s,q){
+ if(s.sw){
+  const [x,y,z]=spielorte[s.op].bounds
+  return q.x>=x[0]&&q.x<=x[1]&&q.y>=-2&&q.y<=y[1]+300&&q.z>=z[0]&&q.z<=z[1]
+ }
  const id=s.op||'story'
  let b=envelopes.get(id)
  if(!b){
-  const blocks=s.op?allEditions[s.op].solids:solids
+  const blocks=s.op?spielorte[s.op].solids:solids
   b={left:-5,right:0,back:-5,front:0,top:24}
   for(const a of blocks){
    if(a.dynamic&&id!=='zug')continue
@@ -239,6 +243,7 @@ export function validProjectiles(s,xyz){
  const guards=new Map()
  let thrownCount=0,own=0
  return s.projectiles.every(q=>{
+  if(q?.initial!=null&&(!q.through||!inside(q.initial,q.damage,1000)))return false
   if(q?.serial!==undefined&&(!Number.isSafeInteger(q.serial)||q.serial<0))return false
   if(q?.legacy4!==undefined&&(q.legacy4!==true||q.flight!==2||q.owner!=='player'))return false
   if(q?.item!=='quad'&&(q?.flight===3||q?.tube!==undefined||q?.target!==undefined||q?.guided!==undefined||q?.lost!==undefined))return false

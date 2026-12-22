@@ -1,7 +1,7 @@
 // Nur über den ausdrücklich gewählten Spieltest-Link. Die Beobachtungen
 // leben im Tab und werden erst beim Klick als lokale Textdatei ausgegeben.
 import {GUNS} from './weapons.js'
-import {editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 import {pending} from './assignments.js'
 import {documents} from './spuren.js'
 
@@ -28,6 +28,7 @@ export function sessionReport(names){
  function route(s){
   const p=s.p
   if(!op)return room(p)
+  if(s.sw)return editions[op].sections[s.stage-1]
   const jobs=pending(s).map(k=>editions[op].tasks[k]?.tag).filter(Boolean).join(' + ')||'Abschluss'
   if(op==='tower'){
    if(s.transit?.kind==='lift')return 'Glaslift'

@@ -1,5 +1,7 @@
 # Werksschutz und Duelle
 
+[Verletzungen, Bodenpistole und Trefferprofile](IMPACT.md) · [Bilder und Weltzeit](IMPACT-BILD.md) · [Physik und Körperbudget](IMPACT-PHYSIK.md)
+
 Der [Ausbau der zwölf Schauplätze](AUSBAU.md) baut auf diesem Dienstplan auf. Im Güterhafen löst das Erreichen der Kanzel den Ruf zur Sperre am Südsteg aus. Die Wachen an der Lieferkante und am Poller Süd laufen vom aktuellen Standort aus. Wer sie vorher ablenkt oder ausschaltet, verändert den Ausgang der Szene. Der Kaivorsteher im Duell bedient weiterhin seine eigene Winde mit Lichtschranke.
 
 
@@ -20,7 +22,7 @@ Die [Vergleichsgalerie](previews/soldaten/index.html) zeigt die Streife aus PR #
 
 Die Nahansichten in [tests/soldaten.py](tests/soldaten.py) verwenden die Spielszene und eine Testkamera. Für den Blick über die Kiste stellt der Test die Nachtwache an die Deckung und setzt ihre Duckhöhe. Den Korrektor verfolgt er nach dem Einlegen der Platte durch das Tor. Die Aufnahme im Fernsatz verwendet die Spielkamera. Der Fotostreifen entsteht aus einem Treffer mit drei aufeinanderfolgenden Bildern.
 
-[tests/soldaten.mjs](tests/soldaten.mjs) prüft die Gesichter im Pool, die nächste Trainingswelle, Waffenwechsel, Rückkehr aus anderen Einsätzen, Kontrollpunkt, Blick, Standbein, Kolben und beide Handgelenke. Der Test schneidet das Modell im Stand, in Bewegung und mit 23 cm Duckhöhe von beiden Seiten auf Kiefer-, Augen- und Stirnhöhe. Für Wachen gilt oberhalb von 1,48 m die Kopfwertung, ab 1,50 m der engere Zylinder mit 24,5 cm Radius bis 1,92 m. Die Duckhöhe verschiebt alle drei Höhen gemeinsam. Am Korrektor prüft derselbe Test Hängeschalter, Seil, Scharniere und Stempel. An der Führung prüft er beide fallenden Platten und ein brechendes Duellvisier.
+[tests/soldaten.mjs](tests/soldaten.mjs) prüft die Gesichter im Pool, die nächste Trainingswelle, Waffenwechsel, Rückkehr aus anderen Einsätzen, Kontrollpunkt, Blick, Standbein, Kolben und beide Handgelenke. Der Test schneidet das Modell im Stand, in Bewegung und mit 23 cm Duckhöhe von beiden Seiten auf Kiefer-, Augen- und Stirnhöhe. Bei direkten Skriptkontakten im Stand gilt oberhalb von 1,48 m die Kopfwertung. Schüsse prüfen die erste getroffene Körperkapsel. Die obere Kappe endet bei rund 1,92 m. Die Duckhöhe verschiebt Kopf, Augen und Schultern gemeinsam. Bei einer liegenden Wache zählt die tatsächliche Kopfposition. Am Korrektor prüft derselbe Test Hängeschalter, Seil, Scharniere und Stempel. An der Führung prüft er beide fallenden Platten und ein brechendes Duellvisier.
 
 ```sh
 node tests/soldaten.mjs
@@ -132,7 +134,7 @@ Auf Normal und Schwer kommt eine Granate erst nach mindestens 3,6 Sekunden am be
 
 `combat.js` entscheidet bei jedem Treffer über Schild, Rüstung, Trefferzone und verbleibende Lebenspunkte. Nur der Wechsel von lebend zu tot mit Spieler als Verursacher ruft `creditKill` auf. Geschosse und Würfe führen die Herkunft mit. Auch ein Sturz nach einem Stoss behält den Verursacher bis zum Aufprall. Ein Aufprall am Kopf durch die Umgebung erhält nur die normale Gutschrift. Unklare Herkunft, Aufgabe und K. o. ergeben keine Punkte.
 
-Ein Schrotfächer wertet die Strahlen bis zum entscheidenden Treffer einzeln aus. Pro Opfer kommen eine gemeinsame Trefferreaktion und ein Trefferton bei Bild und Ton an. `bilanz.js` zählt weiterhin die einzelnen Treffer für die Waffenmeisterschaft. Auf **Voll** können schwere direkte Treffer an Arm, Schulter oder Bein genau das getroffene Glied lösen. Bei Schrot gilt dafür eine Entfernung von höchstens sechs Metern und mindestens zwei treffende Körner derselben Ladung. Wechselt die Darstellung, setzt `actors.js` die Sichtbarkeit aller vier Gliedmassen neu. Reine Schildtreffer erzeugen einen Metalleffekt. Nur der tatsächliche Bruch des zweiteiligen Duellvisiers löst dessen Splitter aus.
+Ein Schrotfächer wertet die Strahlen bis zum entscheidenden Treffer einzeln aus. Pro Opfer kommen eine gemeinsame Trefferreaktion und ein Trefferton bei Bild und Ton an. `bilanz.js` zählt weiterhin die einzelnen Treffer für die Waffenmeisterschaft. Auf **Voll** können schwere direkte Treffer an Arm, Schulter oder Bein genau das getroffene Glied lösen. Bei Schrot gilt dafür eine Entfernung von höchstens sechs Metern und mindestens 100 lokale Belastung aus Körnern derselben Patrone auf derselben Seite. Wechselt die Darstellung, setzt `actors.js` die Sichtbarkeit aller vier Gliedmassen neu. Reine Schildtreffer erzeugen einen Metalleffekt. Nur der tatsächliche Bruch des zweiteiligen Duellvisiers löst dessen Splitter aus.
 
 ## Die sechs Ortsaktionen
 

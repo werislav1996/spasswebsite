@@ -77,8 +77,9 @@ export function receipt(list,t,id,amount,name){
  return recent
 }
 export function take(s,key,index,pos,emit){
- const e=key==='loot'?s.enemies[index]:null
- const g=e?e.drop.gun:s.items[key],w=s.w
+ const slot=index<0?'sideDrop':'drop',e=key==='loot'?s.enemies[index<0?-1-index:index]:null
+ if(key==='loot'&&!e?.[slot])return
+ const g=e?e[slot].gun:s.items[key],w=s.w
  if(g.id==='dual'&&!compatible(w,g)){
   emit({type:'hint',text:'Loge · Dieses Magazin passt nur zur Korrex 9.'})
   return
@@ -88,14 +89,14 @@ export function take(s,key,index,pos,emit){
    sound(emit,'lootFull',pos)
    emit({type:'hint',text:g.mag+g.reserve+g.left?'Reserve voll · Rest bleibt liegen':'Keine Patronen mehr'})
   }
-  if(e&&!e.drop.exchanged&&g.id==='pistol'&&!g.mag&&!g.reserve)e.drop=null
+  if(e&&!e[slot].exchanged&&g.id==='pistol'&&!g.mag&&!g.reserve)e[slot]=null
   return
  }
  const old=pickup(w,g,s.t)
  if(old)delete old.altPlatz
  if(!e)s.items[key]=old
- else if(old){e.drop.gun=old;e.drop.exchanged=true}
- else e.drop=null
+ else if(old){e[slot].gun=old;e[slot].exchanged=true}
+ else e[slot]=null
  s.reachAt=s.t
  sound(emit,old?'lootSwap':'lootGun',pos,g.id)
  const spec=weaponSpec(w,current(w))
@@ -105,13 +106,13 @@ export function take(s,key,index,pos,emit){
 // nie automatisch geleert. Der kurze Sichtstrahl endet vor dem Gegenstand.
 export function gather(s,emit){
  if(s.w.install||s.practice||s.transit||s.pose||s.held||s.mode!=='play')return
- for(const e of s.enemies){
-  const q=e.drop
+ for(const e of s.enemies)for(const slot of ['drop','sideDrop']){
+  const q=e[slot]
   if(!q||q.exchanged||s.t-e.disarmedAt<.46||Math.abs(q.y-s.p.y)>1.32||
      dist(s.p,q)>1.48||!rounds(s.w,q.gun))continue
   if(!clear(s,eyes(s.p),q,.065)||q.y-s.p.y<.55&&!clear(s,{...s.p,y:s.p.y+.32},q,.065))continue
   if(transfer(s,q.gun,emit,q)){
-   if(q.gun.id==='pistol'&&!q.gun.mag&&!q.gun.reserve)e.drop=null
+   if(q.gun.id==='pistol'&&!q.gun.mag&&!q.gun.reserve)e[slot]=null
    return
   }
  }

@@ -1,17 +1,42 @@
-import {klappKoerper,kippt,auswurf} from './einrichtung.js'
+import {bruchSpur} from './world-damage.js'
+import {klappKoerper,kippt,auswurf,kleinteil,kleinkoerper} from './einrichtung.js'
 import {black,charcoal,slate,steel,paper,white,red,ox,petrol} from './world-ink.js'
 
 // Für die beweglichen Möbel gibt es nur eine Pose. Die Projektion ihrer
 // Aussenkanten wird in space.js auch für Kollision und Schussabfragen benutzt.
 export function einrichtungBild(k,b,moving){
  const {x,y,z,w,h,d,kind,damageId:id}=b
- if(!kippt(b)&&kind!=='fuellung'&&!auswurf(b))return false
+ if(!kippt(b)&&kind!=='fuellung'&&!auswurf(b)&&!kleinteil(b))return false
  const {box,cyl,wire,begin,end,shade,sign}=k,wide=w>d
  const lo=y-h*.5,hi=y+h*.5,span=Math.max(w,d),depth=Math.min(w,d)
  const across=(u,v,r,l,t,q,c,m=0)=>box(x+(wide?u:r),v,z+(wide?r:u),wide?l:q,t,wide?q:l,c,m)
+ if(kind==='kipptisch'||kind==='fuellung')bruchSpur(k,b,moving)
  const model=begin(x,y,z)
  model.name='einrichtung-'+id
- if(kind==='kipptisch'){
+ if(kind==='can'){
+  cyl(x,y,z,w,h-.016,d,red,6)
+  for(const a of [-1,1])cyl(x,y+a*(h/2-.008),z,w,.016,d,steel,6)
+  cyl(x,y+.011,z,w+.002,.051,d+.002,paper)
+  box(x,hi+.003,z,.03,.005,.043,black)
+  box(x,hi+.007,z-.019,.019,.006,.033,steel)
+ }else if(kind==='flask'){
+  cyl(x,y-.046,z,w,h-.092,d,0x284534,6)
+  cyl(x,y-.046,z,w+.002,.098,d+.002,paper)
+  cyl(x,y-.065,z,w+.003,.019,d+.003,red)
+  cyl(x,hi-.097,z,w*.78,.043,d*.78,0x244732,6)
+  cyl(x,hi-.056,z,w*.45,.097,d*.45,0x1d3f32,6)
+  cyl(x,hi-.009,z,w*.55,.018,d*.55,ox,6)
+ }else if(kind==='chair'){
+  box(x,lo+.457,z,w,.074,d,0x976036,17)
+  box(x,lo+.493,z,w-.038,.037,d-.036,ox)
+  for(const a of [-1,1]){
+   const X=x+a*(w/2-.049)
+   box(X,lo+.217,z-d/2+.043,.063,.434,.066,0x6c4028,17)
+   box(X,lo+h/2,z+d/2-.046,.069,h,.068,0x764026,17)
+   box(X,lo+.219,z,.064,.049,d-.085,charcoal,6)
+  }
+  for(const k of [0,1])box(x,hi-.088-k*.162,z+d/2-.046,w-.06,.12,.056,0xaa7349,17)
+ }else if(kind==='kipptisch'){
   box(x,hi-.073,z,w,.14,d,0xa67648,17)
   box(x,hi-.163,z,w-.04,.062,d-.04,black)
   for(const a of [-1,1]){
@@ -56,7 +81,15 @@ export function einrichtungBild(k,b,moving){
   }
  }
  end()
- if(auswurf(b)){
+ if(kleinteil(b)){
+  moving.push(s=>{
+   const v=kleinkoerper(s,b)
+   model.visible=!!v
+   if(!v)return
+   model.position.set(v.x,v.y,v.z)
+   model.rotation.set(v.tilt||0,v.spin||0,0)
+  })
+ }else if(auswurf(b)){
   moving.push(s=>model.visible=!s.damage?.[id])
   // Die ersten Bogen und Farbtropfen bleiben auch auf der niedrigen Stufe sichtbar.
   const stream=begin(x,y,z),paperJet=kind==='papierschacht',wet=kind==='brause'||kind==='farbwalze'

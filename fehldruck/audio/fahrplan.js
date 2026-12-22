@@ -63,12 +63,24 @@ export const scores={
   answer:[[1,3],[5,7],[8,8],[12,10],[15,7],[18,5]],coda:[0,4,7,12]
  }
 }
+// R17 bleibt als Tonfolge im Ohr, im Gebirge und bei den Fahrten wechseln
+// Puls, Begleitfigur und Instrumentierung. Kein Eintrag in der alten Einsatzliste.
+const alpenrot=[
+ [91,'piano','cello'],[113,'marimba','mute'],[126,'cello','reed'],[72,'piano','celesta'],
+ [111,'cello','brass'],[107,'reed','piano'],[118,'mute','cello'],[89,'stab','celesta'],
+ [95,'celesta','piano'],[99,'cello','mute'],[115,'brass','cello'],[108,'piano','brass']
+].map(([bpm,lead,reply],i)=>({
+ bpm,lead,reply,meter:16,roots:i===11?[0,3,5,7,0,5,7,0]:[0,-3,0,2,-5,-2,-5,-3],
+ bass:i===3?[0,10]:[0,3,8,14],back:[4,12],kick:[0,3,6,8,10,14],
+ question:[[0,7],[3,10],[6,5],[10,7],[13,12]],answer:[[0,10],[5,7],[8,5],[13,3]],coda:[7,10,5,0]
+}))
+const noten=s=>s.sw?alpenrot[s.sw.n-1]:scores[s.op]
 export function scoreStep(s){
- return s.mode==='finale'?.125:15/scores[s.op].bpm
+ return s.mode==='finale'?.125:15/noten(s).bpm
 }
 export function playScore(n,s,level,play){
  if(!level)return
- const q=scores[s.op]
+ const q=noten(s)
  const note=(key,vol,pitch,pan)=>play(key,level*vol,pitch,pan)
  if(s.mode==='finale'){
   // Die Radiosätze bleiben vorne. In den letzten zwei Sekunden lösen

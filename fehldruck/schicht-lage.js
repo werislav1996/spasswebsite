@@ -1,5 +1,6 @@
 // Alle laufenden Ereignisse verwenden Weltzeit. Die grafische Auflösung
 // ändert weder den Zeitpunkt eines Lecks noch einen Fahrweg.
+import {mitfuehren} from './impact-gelenke.js'
 import {sound,move,clamp} from './space.js'
 import {pendelZ} from './schicht-orte.js'
 import {editions} from './extras.js'
@@ -75,7 +76,7 @@ export function bahnsteig(s,emit){
 // die Route zum Fenster ist fest. Von der Lobby aus sieht er Martin nicht.
 function balkon(s,emit){
  const e=s.enemies.find(e=>e.posten==='hotel/Balkonfront'),f=s.flags
- if(!s.stats.alarms||!f.hotelLift||s.damage.balkon2||!e?.hp||e.resigned||e.escaped||
+ if(!s.stats.alarms||!f.hotelLift||s.damage.balkon2?.level||!e?.hp||e.resigned||e.escaped||
     e.assisting!=null||e.rescuedBy!=null||e.y<4.7||e.y>5.3||e.z<39.7||e.stun>s.t){
   delete s.balkonAt
   return
@@ -105,7 +106,7 @@ function balkon(s,emit){
 export function glasfront(s,emit){
  balkon(s,emit)
  if(s.p.y<4.7||s.p.y>9.5)return
- if(!s.flags.hotelGlas&&(s.damage.ostglas1||s.damage.ostglas2||s.damage.balkon1||s.damage.balkon2))zuruf(s,emit,'hotelGlas')
+ if(!s.flags.hotelGlas&&(s.damage.ostglas1?.level||s.damage.ostglas2?.level||s.damage.balkon1?.level||s.damage.balkon2?.level))zuruf(s,emit,'hotelGlas')
  else if(s.flags.laraWeg&&s.p.x<15&&s.p.z>28&&s.p.z<39)zuruf(s,emit,'hotelKontakt')
 }
 
@@ -129,15 +130,7 @@ export function trennung(s,emit){
  const zuvor=s.wagenWeg??0
  s.wagenWeg=Math.min(46,(t-s.trennungAt)**2*.82)
  const dz=s.wagenWeg-zuvor
- if(dz>0)for(const q of s.enemies){
-  // Die Waffen können schon vor dem Wechsel den Besitzer verloren haben.
-  if(q.drop?.z>=k+zuvor)q.drop.z+=dz
-  if(q.hp>0||q.z<k+zuvor)continue
-  q.z+=dz
-  if(q.stain?.z>=k+zuvor)q.stain.z+=dz
-  for(const n of q.bodyFall?.nodes||[])n.z+=dz
-  if(q.bodyFall?.stop)q.bodyFall.stop.z+=dz
- }
+ if(dz>0)mitfuehren(s,'z',dz,q=>q.z>=k+zuvor)
 }
 
 // Auf dem schwimmenden Steg bewegen sich Boden und beide Bordwände
@@ -153,7 +146,8 @@ export function boee(s,emit){
  if(!klemme(p)&&!s.enemies.some(klemme)){
   s.stegVersatz=z
   if(anBord(p)&&p.ground)p.z+=z-alt
-  for(const q of s.enemies)if(anBord(q))q.z+=z-alt
+  for(const q of s.enemies)if(q.hp>0&&anBord(q))q.z+=z-alt
+  mitfuehren(s,'z',z-alt,anBord)
  }
  if(p.y>.2&&p.x<42&&p.z<30){
   if(!s.flags.stegBoee){zuruf(s,emit,'stegBoee');sound(emit,'metal',{x:36,y:5,z:12})}

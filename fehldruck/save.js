@@ -1,3 +1,5 @@
+import {alteVerletzung,validImpact} from './impact-bestand.js'
+import {validateFalls} from './dienst-sturz.js'
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
 // Renderer haben eigene Lebenszyklen und werden bei der Wiederaufnahme neu verbunden.
 import {auftrag} from './dienstplan.js'
@@ -7,7 +9,7 @@ import {validDuty} from './dienst-einsatz.js'
 import {validCrew} from './nachtfunk.js'
 import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
-import {serviceGun} from './dienst.js'
+import {issuedGun} from './dienst.js'
 import {retired,validLoad} from './munition.js'
 import {alteOrte,altbestand,exemplare,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
 import {validProjectiles,migrateFlights} from './flugbahn.js'
@@ -32,7 +34,14 @@ const between=(x,min,max)=>finite(x)&&x>=min&&x<=max
 const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
-const raum=s=>p=>record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&
+export function pruefeSwissBestand(s,xyz){
+  for(const e of s.enemies)alteVerletzung(s,e)
+  return safeTree(s)&&s.enemies.every(e=>validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
+    inventory(s,{items:{},w:s.w})&&list(s.bolts,12,b=>bolt(b,xyz))&&
+    list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)
+}
+const raum=s=>p=>s?.sw?record(p)&&between(p.x,-8000,8000)&&between(p.y,-10,1000)&&between(p.z,-8000,8000):
+ record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&
   between(p.z,-5,s?.op==='zug'&&s.wagenplan===1&&between(p.x,-5,bahn.breite+5)?bahn.ende+3:s?.op==='port'&&between(p.x,0,59)?99:!s?.op&&between(p.x,2,43)?98:95)
 // Das Schichtmodul prüft den Weg zusätzlich gegen Trennzeit und Beschleunigung.
 // Nur Tote und abgelegte Waffen fahren hinter der Kupplung weiter.
@@ -41,7 +50,7 @@ function lage(s,e,p){
   if(!record(p)||!between(p.x,0,bahn.breite)||!between(p.y,-.5,5.5))return false
   if(!s.flags?.wagenAb)return between(p.z,0,bahn.ende)
   if(between(p.z,0,bahn.kupplung))return true
-  return between(s.wagenWeg,0,46)&&(p===e.drop||e.hp===0&&!e.ko&&e.state==='dead')&&
+  return between(s.wagenWeg,0,46)&&(p===e.drop||p===e.sideDrop||e.hp===0&&!e.ko&&e.state==='dead')&&
     between(p.z,bahn.kupplung+s.wagenWeg-1e-6,bahn.ende+s.wagenWeg+1e-6)
 }
 function bolt(p,xyz){
@@ -103,16 +112,22 @@ function inventory(s,initial){
     if(s.armory!==5||!record(q)||!integer(q.from,s.enemies.length-1)||!e.disarmed||e.hp<=0||
        taken.has(q.from)||!s.enemies[q.from].disarmed||s.enemies[q.from].drop||!gun(q.gun))return false
     const origin=s.enemies[q.from]
-    if(q.gun.id!==serviceGun(origin,origin.legacyDrop?{armory:4}:s)||e.ammo!==q.gun.mag)return false
+    if(q.gun.id!==issuedGun(origin,origin.legacyDrop?{armory:4}:s)||e.ammo!==q.gun.mag)return false
     taken.add(q.from)
     guns.push(q.gun.id)
   }
   for(const e of s.enemies){
     if(e.disarmed){
       if(['boss','melee'].includes(e.kind))return false
-      const id=serviceGun(e,e.legacyDrop?{armory:4}:s)
+      const id=issuedGun(e,e.legacyDrop?{armory:4}:s)
       if(e.altTausch!==undefined&&(e.altTausch!==true||e.drop))return false
       if(id!=='pistol'||e.drop||e.altTausch||taken.has(e.id))stock.push(id)
+    }
+    if(e.sideDrop){
+      const q=e.sideDrop
+      if(!e.impact?.spent||e.impact.own||!e.disarmed||!lage(s,e,q)||!gun(q.gun)||
+        q.exchanged!=null&&!bool(q.exchanged)||!q.exchanged&&q.gun.id!=='pistol')return false
+      stock.push('pistol');guns.push(q.gun.id)
     }
     if(e.drop){
       if(!e.disarmed||!lage(s,e,e.drop)||e.drop.exchanged!=null&&!bool(e.drop.exchanged)||!gun(e.drop.gun))return false
@@ -162,7 +177,8 @@ function enemy(e,i,initial,s){
      e.stain!=null&&(!lage(s,e,e.stain)||!finite(e.stain.at)||e.stain.found!=null&&!bool(e.stain.found))||
      e.vest!=null&&!between(e.vest,0,80)||e.legacyDrop!=null&&(!bool(e.legacyDrop)||!e.disarmed)||
      e.fallStyle!=null&&!['side','knees','back','slide','grip'].includes(e.fallStyle))return false
-  if((e.hp===0)!==['dead','ko'].includes(e.state))return false
+  if((e.hp===0)!==['dead','ko'].includes(e.state)||e.hp>0&&(e.ko||e.dead>=0)||
+     !e.hp&&(!!e.ko!==(e.state==='ko')||!between(e.dead,0,s.t+.001)))return false
   if(e.wind>0&&!xyz(e.aim))return false
   if(e.burstLeft!=null&&!integer(e.burstLeft,4)||e.ammo!=null&&!integer(e.ammo,20))return false
   for(const k of ['shotAt','burstAt','pinUntil','rearmAt','retryAt','rallyAt','warnedAt','checkedAt','markUntil','coverAt','barkAt'])if(e[k]!=null&&!finite(e[k]))return false
@@ -208,6 +224,7 @@ function progress(s){
   return true
 }
 
+import {schadenGueltig} from './einrichtung.js'
 const parts=new Map(breakables.map(b=>[b.damageId,b]))
 const materials=new Set([...solids.map(b=>b.mat),'concrete','wet'])
 function surroundings(s){
@@ -215,11 +232,7 @@ function surroundings(s){
   const map=editions[s.op]
   const fixtures=map?new Map(map.breakables.map(b=>[b.damageId,b])):parts
   const surfaces=map?new Set([...materials,...map.solids.map(b=>b.mat)]):materials
-  if(!record(s.damage)||!Object.entries(s.damage).every(([id,h])=>{
-    const b=fixtures.get(id)
-    return b&&record(h)&&integer(h.level,b.kind==='roll'||b.brand?2:1)&&h.level>0&&
-      between(h.at,0,s.t)&&(b.brand?h.from===1:between(h.from,.46,1))
-  }))return false
+  if(!schadenGueltig(s,fixtures))return false
   if(s.tracks!=null&&(s.op||!list(s.tracks,18,p=>xyz(p)&&p.y===0&&between(p.yaw,-1e6,1e6)&&
      integer(p.ink,2)&&s.damage['farbe'+p.ink]&&bool(p.left)&&between(p.at,0,s.t))))return false
   if(s.sole!=null&&(!record(s.sole)||!integer(s.sole.ink,2)||!s.damage['farbe'+s.sole.ink]||
@@ -300,7 +313,7 @@ function restoreCopy(raw,op){
   if(typeof raw!=='string'||raw.length>260000)return null
   let s
   try{s=JSON.parse(raw)}catch{return null}
-  if(!record(s)||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  if(!record(s)||s.sw!==undefined||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
   // Abgebrochene manuelle Bedienung vor dem Umbau. Der Ort des alten
   // Pults bleibt als begehbarer Teil der Kranbrücke erhalten. Die neue
   // Zwischensequenz selbst erzeugt grundsätzlich keinen Zwischenstand.
@@ -361,6 +374,7 @@ function restoreCopy(raw,op){
   for(const k of ['foamAt','burnAt','exposedAt','cameraAt','falzAt'])if(s[k]!=null&&(s.op||!between(s[k],0,s.t)))return null
   if(s.damage===undefined)s.damage={}
   if(s.marks===undefined)s.marks=[]
+  for(const e of s.enemies)alteVerletzung(s,e)
   if(!safeTree(s)||!shape(s,defaultState)||s.version!==2||s.mode!=='play'||s.reading!=null||s.practice||s.t<0||
     !shape(s.p,defaultState.p)||!xyz(s.p)||!between(s.p.hp,.01,100)||!between(s.p.armor,0,30)||
     !between(s.p.eye,.99,1.7)||!between(s.p.pitch,-1.48,1.48)||!between(s.p.lean,-.48,.48)||

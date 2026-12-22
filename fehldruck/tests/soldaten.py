@@ -35,15 +35,20 @@ window.inspektion={
    // Die Nahaufnahme soll den Hals auch nach der Reaktion im Bild behalten.
    e.hp=140
    probeInjure(s,e,42,{x:e.x,y:e.y+1.69,z:e.z},'m82',emit,{owner:'player',direct:true})
-   s.t+=.18
+   Object.assign(s.p,{x:e.x,z:e.z+2})
+   for(let i=0;i<22;i++){s.t+=dt;probeWeaponStep(s,e,dt,emit)}
   }
-  if(pose==='ohneHelm')s.t+=2.3
+  if(pose==='ohneHelm')for(let i=0;i<276;i++){s.t+=dt;probeWeaponStep(s,e,dt,emit)}
   options.low=pose==='low'
   camera.position.set(e.x+Math.sin(dir)*distance,e.y+height*sc+.062,e.z-Math.cos(dir)*distance)
   camera.lookAt(e.x,e.y+height*sc,e.z)
   camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
   actors.update(s,0,{...options,camera,viewHeight:renderer.domElement.height})
-  if(pose==='helmflug'&&(!e.helmetOff||!r.helm.visible||r.helm.position.length()<.2))throw Error('Helm bleibt auf dem Kopf')
+  if(pose==='helmflug'){
+   const h=r.extras.get('Lose Teile · helmet')
+   if(!e.helmetOff||r.helm.visible||!h.visible||h.position.length()<.2||
+    h.getWorldPosition(new THREE.Vector3()).distanceTo(e.parts.helmet)>.001)throw Error('Helm bleibt auf dem Kopf')
+  }
   if(pose==='ohneHelm'&&(r.helm.visible||!r.mimic.face.visible))throw Error('Falscher Restzustand')
   renderer.render(scene,camera)
   if(!r.root.visible)throw Error('Verdecktes Rig '+index)
@@ -168,7 +173,7 @@ class Site(browser.Handler):
         else:
             src=src.replace('requestAnimationFrame(animate)','void 0')
             src=src.replace('resize();menu()',PROBE+'\n resize();menu()')
-        src="import {injure as probeInjure} from './combat.js'\nimport {makeGun as probeGun,zoom as probeZoom} from './weapons.js'\nimport {uebung as probeRack} from './trageplan.js'\n"+src
+        src="import {weaponStep as probeWeaponStep} from './dienst-sturz.js'\nimport {injure as probeInjure} from './combat.js'\nimport {makeGun as probeGun,zoom as probeZoom} from './weapons.js'\nimport {uebung as probeRack} from './trageplan.js'\n"+src
         data=src.encode('utf8')
         self.send_response(200)
         self.send_header('Content-Type','text/javascript; charset=utf-8')

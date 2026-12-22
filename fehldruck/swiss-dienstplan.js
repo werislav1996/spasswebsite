@@ -1,0 +1,299 @@
+// Mannschaften der Operation Alpenrot. Eine Zeile pro Arbeitsgruppe.
+// Nummern als Standort verweisen auf den jeweiligen Gruppenpunkt im Detailplan.
+// Rollenfolge von links nach rechts, der erste Sitz gehört immer dem Fahrer.
+const post=(ort,arbeit,rollen,blick,gang=null,gerät=null)=>({ort,arbeit,rollen:rollen.split(' '),blick,gang,gerät})
+const auto=(ort,arbeit,rollen,id,kind,über,anlass,optionen={})=>({
+ ...post(ort,arbeit,rollen,über[0]||ort),fahrzeug:{id,kind,über,anlass,...optionen}
+})
+const r=(rollen,arbeit,auslöser,weg,kind=null,halt=0,optionen={})=>({
+ ...post(weg[0],arbeit,rollen,weg[1],null,'funk'),weg,auslöser,
+ fahrzeug:kind?{kind,über:weg.slice(1,halt+1),halt,...optionen}:null
+})
+export const posten={
+ 1:[
+  [post(0,'Treppenabsatz sichern','watch','Stockflur'),
+   post(1,'Klingelschilder abgleichen','radio','Diele',null,'liste'),
+   post(2,'Wohnungen abklopfen','patrol','Nachbarwohnung','Stockflur','bund')],
+  [post('EG · Briefkästen','Hauseingang prüfen','watch radio','Gemeinschaftshof',null,'liste'),
+   post('Gemeinschaftshof','Postkästen kontrollieren','patrol watch','EG · Briefkästen','EG · Briefkästen'),
+   post('Waschküche','Waschraum durchsuchen','pump','EG · Briefkästen',null,'bund')],
+  [post('Tiefgarage','Parkfelder prüfen','radio watch','Einfahrt',null,'liste'),
+   post('Garagenrampe','Ausfahrt sichern','escort patrol','Tiefgarage'),
+   post('Einfahrt','Schranke prüfen','foreman patrol','Tiefgarage','Tiefgarage')],
+  [post('Marktplatz','Standinhaber befragen','watch radio patrol','Tramhalt',null,'liste'),
+   post('Café','Kaffeepause','pump watch','Marktplatz',null,'tasse'),
+   post('Arkaden','Halle absuchen','escort patrol','Ladenpassage','Ladenpassage')],
+  [post('Redaktion','Seitenabzüge lesen','watch radio','Pressesteg',null,'liste'),
+   post('Drucksaal','Papierrollen prüfen','heavy patrol watch','Versand','Papierlager'),
+   post('Pressesteg','Redaktion bewachen','hunter escort','Redaktion')],
+  [post('Hofausgang','Fahrpapiere prüfen','radio watch','Lieferhof',null,'liste'),
+   post('Lieferhof','Ladung beaufsichtigen','patrol escort','Versand'),
+   post('Hofausgang','Tor aufschliessen','foreman','Lieferhof','Lieferhof','bund')]
+ ]
+}
+// A..F = bestätigte Meldung aus dem jeweiligen Abschnitt. Andere Auslöser
+// sind konkrete Geräusche und Vorgänge, niemals eine Uhr oder ein Blickwechsel.
+export const ersatz={
+ 1:[r('watch patrol','Nachbarwohnung durchsuchen','flur',['Nachbarwohnung','Treppe 3. OG']),
+    r('watch escort patrol','Versand sichern','BEF',['Lieferbucht','Versand','Drucksaal'],'van'),
+    r('radio pump watch','Strassenstreife','C',['Seitenstrasse','Einfahrt','Tiefgarage'])]
+}
+
+posten[2]=[
+ [post('Parkdeck','Ausfahrtskarten lesen','watch radio','Aufzugskern',null,'liste'),
+  post('Parktreppe','Parkreihe abschreiten','escort patrol','Parkdeck','Parkdeck'),
+  post('Aufzugskern','Lifttür überwachen','watch','Parkdeck')],
+ [post('Schalter','Fluglisten prüfen','radio watch','Abflughalle',null,'liste'),
+  post('Fluggastbrücke','Sicht auf die Brücke halten','hunter escort','Schalter'),
+  post('Abflughalle','Hallenwechsel','patrol pump escort','Gepäckabgang','Ankunftshalle')],
+ [post(0,'Etiketten lesen und Koffer schieben','watch patrol','Fahrspur','Rücklauf','liste'),
+  post(1,'Motor prüfen','radio watch','Fahrspur',null,'bund'),
+  post(2,'Gepäckwagen prüfen','escort patrol','Wartung','Rücklauf')],
+ [post('Standplatz','Flugzeugkabine durchsuchen','watch pump','Vorfeld',null,'bund'),
+  post('Vorfeld','Schlepper und Ladung bewachen','heavy patrol watch','Standplatz'),
+  post('Frachtannahme','Freigaben prüfen','radio escort patrol','Serviceweg',null,'liste')],
+ [post('Frachthangar','Studiokulisse verladen','escort patrol','Frachtannahme'),
+  post('Werkstatt','Werkzeug herausgeben','radio watch','Frachthangar',null,'bund'),
+  post('Werkzeuggang','Gang beobachten','hunter watch','Fahrzeughalle','Frachthangar')],
+ [post('Fahrzeughalle','Rolltor bedienen','foreman patrol','Frachthangar',null,'bund'),
+  post('Fahrzeughalle','Geländewagen prüfen','watch escort','Werkzeuggang',null,'liste')]
+]
+ersatz[2]=[
+ r('watch radio patrol','Vorfahrt sichern','B',['Zubringer','Vorfahrt','Abflughalle'],'van',1),
+ r('watch pump escort','Schlepper zum Seitentor bringen','E',['Schlepperhof','Frachthangar'],'tractor'),
+ r('watch patrol radio escort','Vorfeldbus zum Standplatz','fracht',['Busgarage','Vorfeld','Standplatz'],'bus',0,{stand:true})
+]
+posten[3]=[
+ [post('Parkrampe','Auslass überwachen','radio','Zubringer'),
+  auto('Zubringer','Flughafenwagen verfolgen','watch patrol','verfolger','car',['Viadukt','Tunnelportal'],'car1',{tempo:21,bleiben:true})],
+ [auto('Viadukt','Kolonne decken','watch escort','kolonne','car',['Tunnelportal','Galerie','Uferstrasse','Rasthof'],'car1',{tempo:22,bleiben:true}),
+  post('Tunnelportal','Sperrstreifen bewachen','foreman radio','Viadukt')],
+ [post(0,'Wagen am Eingang kontrollieren','patrol radio','Parkfelder',null,'liste'),
+  post(1,'Kaffeepause im Gastraum','watch pump','Busbucht',null,'tasse'),
+  post(2,'Leergut von der Küche zum Hof bringen','watch escort','Lieferhof','Lieferhof')],
+ [post('Servicehalle','Werkstattgalerie sichern','hunter patrol','Lieferhof'),
+  post('Werkgrube','Hebebühnen bedienen','foreman heavy radio','Servicehalle',null,'bund'),
+  post('Waschplatz','Waschstrasse prüfen','patrol watch','Werkhof','Servicehalle')],
+ [post('Werkhof','Schlüsselausgabe prüfen','watch radio','Servicehalle',null,'bund'),
+  post('Ausfahrt','Werkhoftor sichern','pump','Werkhof'),
+  post('Anlieferung','Hof kontrollieren','escort patrol','Werkhof','Werkhof')],
+ [auto('Landstrasse','Abfahrt zum Waldweg decken','watch escort','vorhut','car',['Waldrand'],'car2',{tempo:16,bleiben:true}),
+  post('Waldrand','Einfahrt kontrollieren','radio','Obstgarten',null,'liste')]
+]
+ersatz[3]=[
+ r('watch escort','Viadukt anfahren','sicht',['Querstrasse','Tunnelportal'],'car',1,{bleiben:true}),
+ r('watch radio patrol','Reisebus bewachen','C',['Reisebus','Parkfelder','Rasthof'],'bus',0,{stand:true}),
+ r('watch pump','Spätschicht im Büro','halle',['Schichtbüro','Küche','Werkgrube','Servicehalle'])
+]
+posten[4]=[
+ [post('Raucherplatz','Rauchpause am Gästeplatz','watch','Pförtnerloge'),
+  post('Rosengarten','Rosenbeet und Laube prüfen','patrol','Pergola','Pergola')],
+ [post(0,'Kofferraum ausladen','watch','Doppelgarage',null,'bund'),
+  post(1,'Nasse Jacken sortieren','watch','Haustechnik',null,'liste'),
+  post(2,'Kellerabgang prüfen','patrol','Vorraum','Vorraum')],
+ [post(3,'Den nächsten Dreh besprechen','radio watch','Speisekammer','Speisekammer','tasse'),
+  post(4,'Wiederholung im Fernseher ansehen','watch','Wohnzimmer'),
+  post(5,'Auf der Terrasse telefonieren','watch','Poolrand',null,'funk')],
+ [post(6,'Am Regal lesen','watch','Bibliothek',null,'liste'),
+  post(7,'Bad kontrollieren','patrol','Familienbad','Familienbad'),
+  post(8,'Dachaufgang beobachten','watch','Galerie')],
+ [post(9,'Die Tonspur abhören','watch','Aufnahmeraum'),
+  post(10,'Den Studiogang bewachen','escort','Dachflur'),
+  {...post(11,'Kamerakoffer kontrollieren','watch','Aufnahmeraum',null,'liste'),objekt:'koffer'}],
+ [post('Poolrand','Seeseite beobachten','watch','Badesteg'),
+  post('Gartenpforte','Gartenpforte schliessen','patrol','Pergola',null,'bund')]
+]
+ersatz[4]=[
+ r('radio','Pförtnerloge besetzen','ABCDEF',['Pförtnerloge','Gästeplatz','Gartenstiege','Vorraum','Waschraum','Kellertreppe','Wohnküche']),
+ r('watch patrol','In der Gästezone schlafen','schlaf',['Gästezimmer','Galerie','Bibliothek']),
+ r('watch escort','Bootsstege sichern','AF',['Bootshaus','Seeweg','Badesteg'])
+]
+posten[5]=[
+ [post('Bootssteg','Boote kontrollieren','watch radio','Ufertreppe',null,'liste'),
+  post('Arkaden','Läden überprüfen','escort patrol','Kornmarkt','Kornmarkt')],
+ [post('Kornmarkt','Brunnen bewachen','patrol watch','Laubengang'),
+  post('Bäckergasse','Backstube kontrollieren','radio pump','Kornmarkt',null,'bund'),
+  post('Laubengang','Marktrunde drehen','escort patrol','Kornmarkt','Kornmarkt')],
+ [post('Alte Markthalle','Marktstände schliessen','watch radio patrol','Laderampe',null,'liste'),
+  post('Ufergang','Kühlgang kontrollieren','pump','Kopfsteinplatz'),
+  post('Laderampe','Ufer beobachten','hunter watch','Ufergang')],
+ [auto(0,'Bildwagen fahrbereit machen','watch radio','bildwagen','van',[],'signal',{stand:true}),
+  post(1,'Abschleppzufahrt sichern','patrol escort','Zufahrt'),
+  post(2,'Die Uferbrüstung abgehen','watch','Bildwagen','Bildwagen')],
+ [post('Zollhalle','Zugang kontrollieren','heavy watch','Kehrplatz'),
+  post('Kehrplatz','Wendeplatz räumen','radio patrol','Bildwagen',null,'liste')],
+ [post('Perrondach','Landestelle beobachten','hunter patrol','Schiffskai'),
+  post('Seehangar','Ausweise prüfen','watch','Hangarrampe',null,'liste'),
+  post('Schiffskai','Kai ablaufen','escort radio','Hangarrampe','Hangarrampe')]
+]
+ersatz[5]=[
+ r('watch radio patrol','Kornmarkt entsetzen','AB',['Busrondell','Arkaden','Kornmarkt'],'van'),
+ r('watch pump patrol','Materialwache','C',['Materialraum','Hallenstiege','Brückenbogen','Bildwagen']),
+ r('watch escort patrol heavy','Abschleppdienst','signal',['Abschlepphof','Brückenkopf','Bildwagen'],'tow',1)
+]
+posten[6]=[
+ [post('Flughalle','Innentor kontrollieren','radio watch','Startfeld',null,'liste'),
+  post('Flugstand','Startfeld überblicken','hunter','Startfeld'),
+  post('Startfeld','Rollbahn abschreiten','escort patrol','Flugstand','Flughalle')],
+ [auto('Bootsbucht','Den Seearm queren','watch escort','boot1','boat',['Seearm'],'heli',{bleiben:true}),
+  auto('Schilfufer','Den zweiten Wasserweg sichern','watch patrol','boot2','boat',['Seeausflug'],'heli',{bleiben:true,tempo:10})],
+ [auto('Hafenbecken','Am Hafen ablegen','watch escort','boot3','boat',['Steilufer'],'heli',{bleiben:true}),
+  post('Kaimauer','Werftrampe bewachen','radio hunter','Landefeld'),
+  auto('Aussentor','Am Seeufer patrouillieren','watch patrol','ufer','car',['Transporthof'],'heli',{bleiben:true})],
+ [post('Aussentor','Werftzugang prüfen','escort radio','Landefeld',null,'bund'),
+  post('Kaimauer','Kai kontrollieren','patrol watch','Hafenbecken'),post('Landefeld','Landung beobachten','watch','Aussentor')],
+ [post(0,'Boot vom Bock lösen','watch patrol pump','Werkbank','Werkbank'),
+  post(1,'Kran beaufsichtigen','radio','Hoftor',null,'funk'),
+  post(2,'Steg kontrollieren','hunter escort','Abstieg','Abstieg')],
+ [post('Transporthof','Transportpapiere prüfen','radio watch','Hoftor',null,'liste'),
+  post('Unterführung','Durchfahrt bewachen','pump patrol','Transporthof','Transporthof')]
+]
+ersatz[6]=[
+ r('watch escort patrol','Schilfufer anfahren','start',['Bootshaus','Schilfufer','Seearm','Seeausflug'],'boat',3,{bleiben:true}),
+ r('watch radio escort','Mit der Fähre zum Kai','CD',['Fährrampe','Kaimauer','Landefeld'],'ferry',1,{rampe:true}),
+ r('watch patrol','Spätschicht am Transporthof','landung',['Schichtbüro','Unterführung','Transporthof'])
+]
+posten[7]=[
+ [post('Unteres Portal','Defekten Laster prüfen','watch radio','Strassengalerie',null,'liste'),
+  post('Bauhof','Werkzeug zum Portal bringen','patrol watch','Unteres Portal','Unteres Portal')],
+ [post('Strassengalerie','Eingang sichern','radio escort','Unteres Portal'),
+  post('Stollen','Baustelle bewachen','pump watch','Bauhof'),
+  post('Strassengalerie','Talfenster abgehen','hunter patrol','Alte Strasse','Alte Strasse')],
+ [post(0,'Liegen gebliebenes Fahrzeug prüfen','watch radio','Unterer Lauf',null,'bund'),
+  post(1,'Auf dem Podest rasten','watch patrol','Fensternische',null,'tasse'),
+  post(2,'Werkzeug zum Ansatz tragen','watch','Brückenansatz','Brückenansatz')],
+ [post('Steinbrücke','Brückenzufahrt sichern','heavy escort radio','Brückenansatz'),
+  post('Felsbank','Tal im Blick halten','hunter patrol','Steinbrücke'),
+  post('Kehre','Kurvenfahrt einweisen','watch escort','Obere Galerie',null,'funk')],
+ [post('Obere Galerie','Höhenstrasse überwachen','radio patrol','Steinbrücke'),
+  post('Steig','Pass kontrollieren','watch hunter','Festungstor'),
+  post('Wendeplatz','Kolonne einweisen','escort patrol','Steig','Steig')],
+ [post('Festungstor','Durchfahrten prüfen','radio watch','Wendeplatz',null,'liste'),
+  post('Festungstor','Torhalle bewachen','heavy escort','Steig'),
+  post('Wendeplatz','Zur Hütte zurückgehen','watch','Bauhütte','Bauhütte')]
+]
+ersatz[7]=[
+ r('watch patrol','Arbeiten in der Werkbude','turm',['Werkbude','Felsgang','Treppenturm']),
+ r('watch radio escort','Kehre bergab fahren','D',['Parktasche','Kehre','Steinbrücke'],'car',1),
+ r('watch patrol pump','Bereitschaft in der Hütte','F',['Bauhütte','Wendeplatz','Festungstor'])
+]
+posten[8]=[
+ [post('Fahrzeughalle','Einfahrt kontrollieren','watch radio','Prüfstand',null,'liste'),
+  post('Prüfstand','Wagenunterboden prüfen','patrol pump','Fahrzeughalle'),
+  post('Werkstatt','Reparaturannahme','escort watch','Materialgang',null,'bund')],
+ [post('Kantine','Am Ausgabeschalter essen','watch radio patrol','Grossküche',null,'tasse'),
+  post('Materialgang','Lager bewachen','watch','Kantine'),
+  post('Druckschleuse','Schleuse kontrollieren','pump escort','Grossküche','Grossküche')],
+ [post('Schlaftrakt','Betten kontrollieren','watch patrol','Sanität',null,'liste'),
+  post('Sanität','Patientenakten prüfen','watch escort','Unterkunft',null,'liste'),
+  post('Liftvorraum','Aufzug beobachten','radio hunter','Kabelgang')],
+ [post(0,'Pumpendruck vergleichen','radio watch','Pumpenraum',null,'liste'),
+  post(1,'Maschinengehäuse öffnen','heavy watch patrol','Schaltnische','Schaltnische','bund'),
+  post(2,'Wartungsbrücke kontrollieren','hunter escort','Abgang','Abgang')],
+ [post('Schaltgang','Regiezugang bewachen','escort watch','Regie'),
+  post('Regie','Fernsehbild kontrollieren','watch radio','Schnittplatz',null,'funk'),
+  post('Filmarchiv','Filmrollen prüfen','patrol watch','Schnittplatz',null,'liste')],
+ [post('Bergportal','Liftanzeige überwachen','watch radio','Lastenlift'),
+  post('Bergportal','Bergtor bewachen','pump','Lastenlift'),
+  post('Nottreppe','Notausgang kontrollieren','escort patrol','Bergportal','Bergportal')]
+]
+ersatz[8]=[
+ r('watch escort','Fahrdienst','A',['Fahrdienst','Druckschleuse','Kantine']),
+ r('watch patrol radio','Pumpenaufsicht','D',['Pumpenraum','Wasserwerk','Maschinenhalle']),
+ r('watch escort pump','Nachtschicht im Bereitschaftszimmer','lift',['Schichtzimmer','Nottreppe','Schnittplatz','Filmarchiv','Regie'])
+]
+
+posten[9]=[
+ [post('Skiverleih','Leihski zählen','watch radio','Talstation',null,'liste'),
+  post('Buskehre','Haltestelle überwachen','escort pump','Gasthaus'),
+  post('Dorfplatz','Zum Hinterhof gehen','watch patrol','Hinterhof','Hinterhof')],
+ [post('Talstation','Fahrkarten lesen','watch','Skiverleih',null,'liste'),
+  post('Talstation','Keller kontrollieren','patrol','Gasthaus',null,'bund'),
+  post('Pistenwerk','Raupen warten','radio escort','Talstation')],
+ [post('Bergperron','Bahnsteig kontrollieren','watch radio','Bergstation'),
+  post('Glasgang','Eingang bewachen','hunter','Bergstation'),
+  post('Bergstation','Stationshalle abschreiten','patrol','Bergperron','Bergperron')],
+ [post(0,'Rechnungen ablegen','watch radio','Glasgang',null,'liste'),
+  post(1,'Beim Frühstück','watch patrol pump','Frühstück','Frühstück','tasse'),
+  post(2,'Gepäck auf die Terrasse tragen','escort watch','Terrasse','Terrasse')],
+ [auto('Helideck','Produktion ausfliegen','watch escort','leitung','heli',['Waldkante','Talflug'],'heli',{bleiben:true}),
+  post('Dachgarten','Terrassenkante prüfen','radio hunter','Helideck')],
+ [auto('Pistenrand','Auf der oberen Piste fahren','watch escort','raupe1','snow',['Schneefeld'],'heli',{bleiben:true}),
+  auto('Raupenhalle','Hangfahrt sichern','watch patrol','raupe2','snow',['Pistenrand'],'heli',{bleiben:true}),
+  post('Landepiste','Landebucht beobachten','hunter radio','Waldkante')]
+]
+ersatz[9]=[
+ r('watch patrol radio','Skibus zum Gasthaus fahren','A',['Skibus','Buskehre','Gasthaus','Talstation'],'bus',1),
+ r('watch escort','Bahnbetrieb prüfen','BC',['Betriebsraum','Bergperron','Bergstation']),
+ r('watch escort','Über den Kamm fliegen','start',['Landepiste','Waldkante','Gebirgskamm','Talflug'],'heli',3,{bleiben:true})
+]
+posten[10]=[
+ [post('Wetterhütte','Wetterdaten aufzeichnen','watch radio','Zaunweg',null,'liste'),
+  post('Westhangar','Hangartor überwachen','radio','Entwässerung'),
+  post('Zaunweg','Zaunreihe abgehen','escort patrol','Waldrand','Waldrand')],
+ [post('Werkbucht','Hebebühne bedienen','watch patrol radio','Westhangar',null,'bund'),
+  post('Leiterhaus','Treppenfuss sichern','pump escort','Werkbucht'),
+  post('Rollweg','Rollbahn überblicken','hunter radio','Westhangar')],
+ [post(0,'Auf dem Sofa ruhen','watch','Verbindungsgang'),
+  post(1,'Wartungsbild prüfen','radio','Fernstation',null,'liste'),
+  post(2,'Zwischen beiden Treppen gehen','patrol escort','Hoftreppe','Hoftreppe')],
+ [auto('Hofbus','Rollfeld anfahren','watch patrol','hofbus','bus',[],'ac',{stand:true}),
+  post('Rollweg','Maschinen einweisen','radio escort','Tankhof',null,'funk'),
+  post('Tankhof','Leichtes Fahrzeug prüfen','watch hunter','Rollweg',null,'bund')],
+ [auto('Südhof','Begleitfahrzeug überführen','watch escort patrol','escort','van',['Ausweichspur'],'ac',{weiter:true}),
+  auto('Transporter','Am Südhof absetzen','watch patrol radio','ausladen','van',['Südhof'],'ac')],
+ [post('Hallengasse','Talgasse sichern','heavy escort','Fahrzeugausgang'),
+  post('Fahrzeugausgang','Werkstattwagen prüfen','watch radio','Hallengasse',null,'liste')]
+]
+ersatz[10]=[
+ r('watch radio patrol','Flugfeldbus vorfahren','AB',['Flugfeldbus','Abstellfläche','Werkbucht','Westhangar'],'bus',1),
+ r('watch escort patrol','Anflug zum Tankhof','AB',['Helibucht','Tankhof','Hofbus','Luftbild West'],'heli',1,{pilot:true}),
+ r('watch escort','Bildwagen begleiten','abzug',['Begleitgarage','Talstrasse','Hallengasse','Luftbild Süd'],'car',3,{weiter:true})
+]
+posten[11]=[
+ [post('Uferweg','Steg überwachen','watch radio','Reifentreppe'),
+  post('Umkleide','Arbeitskleider prüfen','patrol watch','Personalgang',null,'bund'),
+  post('Reifentreppe','Zum Portier gehen','escort patrol','Portierloge','Portierloge')],
+ [post(0,'Werkzeug zum Panzer bringen','watch escort','Werkzeug','Werkzeug'),
+  post(1,'Personaltüren kontrollieren','radio patrol','Prüfstand','Prüfstand','bund'),
+  post(2,'Bühne prüfen','watch foreman','Prüfspur',null,'liste')],
+ [auto('Werkring','Schützenpanzer rangieren','watch heavy escort','schuetze','apc',['Bahnquerung'],'tank',{bleiben:true}),
+  post('Bahnquerung','Übergang sichern','watch escort radio','Werkring')],
+ [auto('Westtor','Gegenpanzer aus dem Hof führen','watch heavy escort','gegenpanzer','tank',['Innenhof'],'sicht',{bleiben:true}),
+  post('Westtor','Westtor kontrollieren','patrol radio','Innenhof',null,'bund'),
+  post('Fahrzeuglift','Lift bedienen','watch','Westtor')],
+ [post('Glasdach','Hallenrand sichern','watch radio','Werkallee'),
+  post('Ostring am Containerweg','Containerweg abgehen','watch patrol escort','Brückenkurve','Brückenkurve')],
+ [post('Laderampe','Ladung prüfen','watch radio','Kulissenbau',null,'liste'),
+  post('Requisite','Bühnenteile sichern','pump patrol','Laderampe'),
+  post('Ausfalltor','Ausgang bewachen','foreman','Requisite')]
+]
+ersatz[11]=[
+ r('watch patrol','Loge besetzen','fahrt',['Portierloge','Reifentreppe','Montage']),
+ r('watch patrol escort','An der Bahnquerung absetzen','C',['Gegentor','Bahnquerung','Werkring'],'van',1),
+ r('watch escort patrol','Mit dem Fahrzeuglift ausrücken','D',['Fahrzeuglift','Westtor','Innenhof'],'van',1,{lift:true})
+]
+posten[12]=[
+ [post('Uferlift','Liftzugang sichern','radio watch','Lauben'),
+  post('Setzerei','Zeitungsausgaben prüfen','watch patrol','Zeitungsbüro',null,'liste'),
+  post('Passage','Hofzugang überwachen','escort patrol','Marktgasse','Marktgasse')],
+ [post('Marktgasse','Marktstände prüfen','watch radio','Lauben',null,'liste'),
+  post('Café','Pausentisch belegen','watch pump','Hoftreppe',null,'tasse'),
+  post('Marktgasse','Hofrunde drehen','escort patrol watch','Innenhof','Innenhof')],
+ [post('Dachatelier','Aus dem Fenster beobachten','hunter','Innenhof'),
+  post('Laubengang','Steg überwachen','radio patrol','Glasbrücke'),
+  post('Innenhof','Studioglas sichern','watch escort','Sendehalle')],
+ [{...post(0,'Machtübergabe am Pult inszenieren','foreman','Hofeingang'),rang:'Kommandant'},
+  post(1,'Bühne flankieren','escort heavy','Kulissen'),
+  post(2,'Bildtechnik bedienen','radio watch','Bühne',null,'funk'),
+  post('Rang','Projektion beobachten','hunter','Bühne')],
+ [post('Projektorgang','Projektor beaufsichtigen','watch radio','Bildtechnik'),
+  post('Publikumsfoyer','Publikumsraum bewachen','escort patrol pump','Seitensteg')],
+ [post('Seitensteg','Seitenausgang sichern','watch escort','Dachterrasse'),
+  post('Dachterrasse','Rückzug decken','patrol radio','Publikumsfoyer')]
+]
+ersatz[12]=[
+ r('watch radio patrol','An der Wendestelle absetzen','AB',['Tramwendestelle','Lauben','Marktgasse'],'van'),
+ r('watch escort','Pförtnerraum sichern','D',['Pförtnerraum','Drucksaal','Glasbrücke','Sendehalle']),
+ r('watch patrol pump escort','Sendesignal unterbrechen','signal',['Fernsehwagen','Auslage','Schaltraum','Projektorgang','Bildtechnik','Publikumsfoyer'],'van',0,{stand:true})
+]

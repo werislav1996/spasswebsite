@@ -67,6 +67,7 @@ export function windowPiece(k,o,moving){
   const rim=begin(x,y,z);rim.name='broken-'+o.damageId;end();
   if(!wide)rim.rotation.y=-R;
   brokenEdge(rim,L,h,x,z);
+  bruchSpur(k,o,moving);
   moving.push(s=>{
     rim.visible=!!s.damage?.[o.damageId]?.level;
     panel.visible=!rim.visible;
@@ -174,4 +175,66 @@ export function paperDamage(k,b,moving,draw){
     scraps.children[1].visible=scale<.745;
     previous=age>=1.42?scale:-1;
   });
+}
+
+// Die Risslinie liegt auf beiden Seiten des getroffenen Feldes. Nur der
+// lokale Treffpunkt wird gesichert, die Linienform ergibt sich aus der Lage.
+export function bruchSpur(k,b,moving){
+ const {x,y,z,w,d,h,damageId:id}=b
+ if(!id)return
+ const wide=w>d,L=Math.max(w,d),glas=b.kind==='pane'
+ const g=k.begin(x,y,z)
+ g.name='anbruch-'+id
+ const line=(u,v,U,V,r,c,width)=>k.wire(x+(wide?u:r),y+v,z+(wide?r:u),
+  x+(wide?U:r),y+V,z+(wide?r:U),width,c,'beam',glas?12:0)
+ for(const s of [-1,1]){
+  const r=s*(glas?.026:Math.min(w,d)*.5+.022)
+  for(let i=0;i<(glas?7:4);i++){
+   const a=2.437*i+x,l=.117+.16*Math.abs(Math.sin(a*3))
+   const u=Math.cos(a)*l,v=Math.sin(a)*l*(glas?1:.53)
+   line(0,0,u*.42,v*.55,r,glas?white:black,.014)
+   line(u*.42,v*.55,u,v,r,glas?light:0xe2b67d,.008)
+  }
+ }
+ k.end()
+ moving.push(s=>{
+  const hit=s.damage?.[id]
+  g.visible=hit?.level===0&&(!s.sw||!s.sw.doors[b.door]?.open)
+  if(!g.visible)return
+  const u=Math.max(.29-L/2,Math.min(L/2-.29,hit.u*L)),v=Math.max(.29-h/2,Math.min(h/2-.29,hit.v*h))
+  g.position.set(x+(wide?u:0),y+v,z+(wide?0:u))
+ })
+}
+
+export function schirmbruch(k,b,moving){
+ const {x,y,z,w,h,d,damageId:id}=b,side=b.seite??-1
+ const g=k.begin(x,y,z)
+ g.name='dunkel-'+id
+ const plane=z+side*(d/2+.009)
+ k.box(x,y,plane,w*.935,h*.9,.017,0x0b1216)
+ for(let j=0;j<7;j++){
+  const a=j*2.448,u=.18*Math.cos(a),v=.116*Math.sin(a)
+  k.wire(x+.063,y+.026,plane+side*.011,x+u,y+v,plane+side*.011,.009,j%2?slate:steel)
+  k.wire(x+u,y+v,plane+side*.011,x+u*1.33+.041,y+v*1.53,plane+side*.011,.006,slate)
+ }
+ k.end()
+ moving.push(s=>g.visible=!!s.damage?.[id]?.level)
+}
+
+export function regalBild(k,b,moving,draw){
+ if(!b.damageId){draw();return}
+ const {x,y,z,w,h,d,damageId:id}=b,low=y-h/2,wide=w>d,L=Math.max(w,d),t=Math.min(w,d)
+ const intact=k.begin(x,y,z);intact.name='intact-'+id;draw();k.end()
+ bruchSpur(k,b,moving)
+ const base=k.begin(x,low,z);base.name='broken-'+id
+ k.box(x,low+.055,z,w,.11,d,charcoal)
+ for(let j=0;j<Math.ceil(L*3);j++){
+  const u=(j*.331+.15)-L/2
+  k.box(x+(wide?u:0),low+.129,z+(wide?0:u),wide?.285:t*.87,.061,wide?t*.87:.285,j%3?0x945332:paper,17,0,.14*Math.sin(j))
+ }
+ k.end()
+ moving.push(s=>{
+  base.visible=!!s.damage?.[id]?.level
+  intact.visible=!base.visible
+ })
 }

@@ -7,7 +7,7 @@ import {ausgaben,ausgabeort,displayPoint,rounds,compatible,receipt} from './beut
 import {desks,optionsAt,offered} from './story.js'
 import {noiseCue,floorGain} from './soundscape.js'
 import {fittings,darkAt} from './revier.js'
-import {editions} from './extras.js'
+import {spielorte as editions} from './extras.js'
 import {deployed} from './dienst.js'
 import {trainingsplatz} from './trainingsart.js'
 import {FOKUS,focusLeft,focusAllowed,focusReady,focusGain} from './fokus.js'
@@ -160,7 +160,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const w=innerWidth,h=innerHeight,mid=w/2,cy=h/2,dpi=Math.min(2,devicePixelRatio)
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,w,h)
-  const {p,t,flags:f}=s,gun=current(s.w),[goal,target]=objective(s),a=eyes(p)
+  const {p,t,flags:f}=s,gun=current(s.w),[goal,target,kompakt]=objective(s),a=eyes(p)
   // Der Nebel folgt der tatsächlichen Exposition. Bei reduzierten Blitzen
   // dämpft ein dunkler Schleier die Sicht, ohne einen weissen Blitz.
   if(!s.papier&&(p.flashUntil>t||p.gasUntil>t)){
@@ -194,13 +194,14 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(['lock','table'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
-  label($('goal').firstElementChild,map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock))
+  label($('goal').firstElementChild,s.sw&&mobile&&kompakt===map.sections[s.stage-1]?'SWISSMAN / '+String(s.sw.n).padStart(2,'0'):map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock))
   const papier=s.practice&&!s.drill
   $('game').classList.toggle('papierProbe',!!s.papier)
   $('game').classList.toggle('zeitpruefung',!!s.drill)
   const compare=!s.papier?'Auf Papier vergleichen':!s.papier.vorher&&s.papier.serie.length?'A behalten · B starten':'Papier weglegen'
   const tip=!s.papier?'Papier antippen':!s.papier.vorher&&s.papier.serie.length?'Blatt B starten':'Papier weglegen'
-  label($('goal').lastElementChild,!papier?goal:mobile?tip:'O · '+compare)
+  $('game').classList.toggle('swissTouch',!!s.sw&&mobile)
+  label($('goal').lastElementChild,s.sw&&mobile?(kompakt||goal):!papier?goal:mobile?tip:'O · '+compare)
   $('goal').title=papier?compare:'Weghinweis abrufen'
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
@@ -258,7 +259,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const b=point(typeof target==='string'?spots[target]:target),d=dist(p,b)
    if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,Math.round(d)+' m')
   }
-  if(map&&target&&view.aim<.4)for(const key of pending(s)){
+  if(map&&!s.sw&&target&&view.aim<.4)for(const key of pending(s)){
    const location=assignmentPoint(s,key),b=point(location)
    if(location!==target&&dist(b,point(target))>.2&&Math.abs(b.y-a.y)<2&&dist(b,p)>2.33)marker(b,false,map.tasks[key].tag)
   }
@@ -267,7 +268,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const b=itemPosition(s,key,pos)
    if(dist(b,p)<6.8&&clear(s,a,b,.61)&&Math.abs(p.y+1-b.y)<2.8)marker(b,false)
   }
-  if(map&&view.aim<.5)for(const [key,q] of fittings(s,map)){
+  if(map&&!s.sw&&view.aim<.5)for(const [key,q] of fittings(s,map)){
    const b=point(q)
    if(currentFocus?.key!==key&&dist(p,b)<5.8&&Math.abs(b.y-a.y)<2.4&&clear(s,a,b,.22))marker(b,false,key==='cart'?'Wagen':key==='steam'?'Dampf':'Strom')
   }
@@ -283,9 +284,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const b=displayPoint(s)
    if(dist(p,b)<7&&clear(s,a,b,.24))marker(b,false,weaponSpec(s.w,s.items.bonus5).name)
   }
-  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.46&&view.aim<.5&&Math.abs(e.drop.y-p.y)<.84&&clear(s,a,e.drop,.06)){
-   const g=e.drop.gun,n=rounds(s.w,g)
-   if(n||!compatible(s.w,g))marker(e.drop,false,n?'+'+n:weaponSpec(s.w,g).name)
+  for(const e of s.enemies)for(const q of [e.drop,e.sideDrop])if(q&&dist(p,q)<2.46&&view.aim<.5&&Math.abs(q.y-p.y)<.84&&clear(s,a,q,.06)){
+   const g=q.gun,n=rounds(s.w,g)
+   if(n||!compatible(s.w,g))marker(q,false,n?'+'+n:weaponSpec(s.w,g).name)
   }
   if(!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
    if(!offered(s,key)||currentFocus?.key===key)continue

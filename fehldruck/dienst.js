@@ -40,11 +40,17 @@ function alternate(s,e){
 }
 export function duty(e,s){
  if(s?.armory!==5||e.kind==='boss')return null
+ if(s.sw&&e.sw)return posts[e.sw.rolle]||null
  if(trainingsplatz(s))return [posts.watch,posts.patrol,posts.escort][e.id]||null
  const key=e.kind==='guard'?(alternate(s,e)||shifts[s.op||'story']?.[e.slot??e.id]||'patrol'):e.kind
  return posts[key]||null
 }
 export function serviceGun(e,s){
+ if(e.impact?.pistol&&!e.impact.own)return 'pistol'
+ return issuedGun(e,s)
+}
+// Die Herkunft einer geborgenen Waffe bleibt auch beim Holsterwechsel gleich.
+export function issuedGun(e,s){
  const p=duty(e,s)
  if(p)return p.id
  return e.kind==='sniper'?'carbine':e.kind==='guard'?'mp':e.kind==='boss'?'rifle':e.kind==='melee'?null:'pistol'
@@ -54,10 +60,11 @@ export const sweep=(e,t)=>e.state==='combat'?0:Math.sin(t*1.83+e.id)*.49
 
 // Der Dienstposten ändert sich beim Griff nach einer fremden Waffe nicht.
 // Nur für Schussfolge und Handhaltung gilt das Profil des ursprünglichen Besitzers.
-export const emptyHanded=e=>!!e.disarmed&&!e.rearm
+export const emptyHanded=e=>!!e.disarmed&&!e.rearm&&!e.impact?.pistol
 const gunProfiles=new Map(Object.values(posts).filter(p=>p.id&&p!==posts.shield).map(p=>[p.id,p]))
 export const gunProfile=id=>gunProfiles.get(id)
 export function heldDuty(e,s){
+ if(e.impact?.pistol&&!e.impact.own)return posts.watch
  if(!e.rearm)return duty(e,s)
  const original=duty(s.enemies[e.rearm.from],s)
  return original?.id===e.rearm.gun.id?original:gunProfile(e.rearm.gun.id)
@@ -68,6 +75,7 @@ const squad=(advance,elite,leader,name)=>({
  [elite]:{name:'Werkselite'},
  [leader]:{name,leader:true}
 })
+const leitung=Object.freeze({name:'Kommandant',leader:true})
 const command={
  bahnhof:squad(1,8,14,'Bahnhofskommandant'),hotel:squad(1,8,14,'Nachtportier'),
  server:squad(1,8,14,'Netzmeister'),zug:squad(1,8,14,'Zugführer'),
@@ -81,6 +89,7 @@ const command={
 }
 export function rank(e,s){
  if(e.kind!=='guard'||s.armory!==5||s.practice)return null
+ if(s.sw)return e.sw?.rang==='Kommandant'?leitung:null
  const d=command[s.op||'story']?.[e.slot??e.id]
  return d&&(!d.advance||veteran(s))?d:null
 }

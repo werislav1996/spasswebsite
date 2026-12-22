@@ -152,7 +152,7 @@ function features(m,p,id,lod,s){
 }
 // Die Helmkante folgt dem Haaransatz, steigt vorne über die Brauen
 // und reicht hinten tief in den Nacken. Die Laschen laufen hinter der Wange.
-function helmet(shell,face,p,id,lod,shape){
+function helmet(shell,face,neck,p,id,lod,shape){
  const {skin,hair,cover}=p
  const count=lod===0?10:lod===1?14:20
  function ring(y,w,d,tilt){
@@ -180,9 +180,9 @@ function helmet(shell,face,p,id,lod,shape){
   patch(shell,tint(edge,.69),[rings[0][n],rings[0][a],innen[a],innen[n]],[-Math.sin(u),-.4,-Math.cos(u)])
  }
  patch(shell,edge,innen,[0,-1,0])
- // Sichtbare Kehle und Hinterkopf bleiben mit dem Kopf verbunden.
- shape(face,tint(skin,.69),0,-.153,-.009,.199,.242,.21,2,-.074)
- shape(face,tint(skin,.57),0,-.169,.085,.081,.111,.036,6,.112)
+ // Kehle und Nacken zeigen auch beim liegenden Blick zum Stehkragen.
+ shape(neck,tint(skin,.69),0,-.153,-.009,.199,.242,.21,2,-.074)
+ shape(neck,tint(skin,.57),0,-.169,.085,.081,.111,.036,6,.112)
  for(const s of [-1,1]){
   shape(face,hair,s*.131,.023,.036,.032,.087,.077,0,-.21,0,s*.07)
   if(lod)shape(face,skin,s*.143,-.009,.012,.05,.092,.057,lod===2?1:6,-.24,0,-s*.13)
@@ -208,7 +208,7 @@ function helmet(shell,face,p,id,lod,shape){
   shape(shell,edge,0,.15,.186,.018,.02,.005,0,-.42)
  }
 }
-const parts=['face','lids','pupils','jaw','helmet']
+const parts=['face','lids','pupils','jaw','helmet','neck']
 export function faceRig(head,joint,helm){
  const m={}
  for(const name of parts)m[name]=joint(name==='helmet'?helm:head,0,(name==='pupils'||name==='lids')?.033:0)
@@ -222,7 +222,7 @@ export function appearance(r,profile,lod,shape,bake){
   for(const name of parts)m[name]=new T.Group()
   sculpt(m.face,p,profile,lod)
   for(const s of [-1,1])features(m,p,profile,lod,s)
-  helmet(m.helmet,m.face,p,profile,lod,shape)
+  helmet(m.helmet,m.face,m.neck,p,profile,lod,shape)
   for(const name of parts)bake(m[name])
   heads.set(key,m)
  }

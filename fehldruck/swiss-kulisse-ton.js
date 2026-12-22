@@ -1,0 +1,77 @@
+// Laufende Quellen im Raum. Abstand und Abschirmung übernimmt der bestehende
+// Raumkanal. Keine Timer, keine eigenen AudioContexts, keine KI-Auslöser.
+import {karte,untergrund} from './swiss-karte.js'
+import {fahrklang} from './swiss-fuhrpark.js'
+const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
+export function swissRoom(s){
+ const p=s.p,r=untergrund(karte(s.op),p.x,p.z,p.y,true)
+ if(s.sw.seat)return 'cabin'
+ if(!r?.inside)return /Kai|Ufer|See|Reuss|Steg|Hafen/.test(r?.name)?'dock':'street'
+ if(/treppe|flur|stiege|Lauf/i.test(r.name))return 'stairs'
+ if(/Tunnel|Röhre|Stollen|Schleuse/.test(r.name))return 'tube'
+ if(/Garage|Maschin|Presse|Drucksaal|Montage|Hangar|Werft/.test(r.name))return 'rotary'
+ if(/Halle|Arkaden|Lauben|Hotelbar|Bühne|Markt/.test(r.name))return 'atrium'
+ return 'office'
+}
+export function swissSound(s,history,at,bed,loop,aufgenommen){
+ const m=karte(s.op),n=m.n,{p,t,sw}=s,raum=swissRoom(s),drinnen=raum!=='street'&&raum!=='dock'
+ const objekt=name=>m.props.find(b=>b.type===name)
+ const ort=name=>m.nodes[name]??objekt(name)
+ function quelle(name,key,pegel,range,rate=1){
+  const q=ort(name),d=q&&dist(p,q)
+  bed(key,d<range*2.5?q:null,d<range*2.5?pegel:0,range,rate,.145,'swiss/'+name+key)
+ }
+ function einmal(name,key,range,volume=.83,delay=0){
+  const q=ort(name)
+  if(!aufgenommen||!q||history.has(key)||dist(p,q)>range)return
+  if(at(key,q,volume,range*.94,1,6,delay))history.set(key,true)
+ }
+ function schlag(name,key,periode,laenge,pegel,rate=1){
+  const i=Math.floor(t/periode),q=ort(name)
+  if(!q||dist(p,q)>laenge||i===history.get(name+key)||t%periode>.17)return
+  history.set(name+key,i);at(key,q,pegel,laenge*.66,rate)
+ }
+ fahrklang(s,loop)
+ const wind=[6,7,9,10,11].includes(n)?.219:.085
+ bed('roofWind',null,(drinnen?.18:1)*wind*(.91+.14*Math.sin(t*.443)),1,.72+.2*Math.cos(t*.396),.25,'swissWind')
+ if(n===1||n===3||n===4)bed('rain',null,(drinnen?.18:1)*(n===4?.289:.129),1,.893,.16,'swissRegen')
+ if([4,5,6,7,11,12].includes(n))bed('quayWater',null,drinnen?.024:n===7?.365:.142,1,n===7?1.37:.97,.21,'swissWasser')
+ if(n===1){
+  einmal('fernseher','swissNachricht',7,.76,.18)
+  einmal('Nachbarwohnung','swissTuer',7,.68,.29)
+  quelle('Drucksaal','rotor',.46,23);quelle('Versand','belt',.25,15)
+  schlag('Drucksaal','roller',1.36,22,.315);schlag('Tramhalt','lineBell',18.6,36,.4,1.12)
+ }
+ if(n===2){
+  einmal('Abflughalle','swissKloten',31,.72)
+  quelle('Sortierband','belt',.35,16,1.26);schlag('Fahrspur','reversePulse',4.69,12,.22,1.14)
+ }
+ if(n===3){quelle('Waschplatz','waterJet',.56,12,1.21);quelle('Küche','vaultVent',.19,8)}
+ if(n===4){
+  einmal('fernseher','swissNachricht',9,.62)
+  quelle('Waschraum','belt',.32,7,.83+.21*Math.sin(t*1.13))
+  const studio=ort('Schnitt')
+  if(sw.evidence||studio&&Math.abs(p.y-studio.y)<.75&&dist(p,studio)<7){
+   einmal('Regie','swissFehler',16,.94)
+   if(history.has('swissFehler'))einmal('Regie','swissRegie',16,1.04,3.69)
+  }
+  schlag('Wohnzimmer','tick',1,8,.12,.932)
+ }
+ if(n===5||n===12){
+  quelle(n===5?'Bildwagen':'Bildtechnik','vaultVent',.144,8,1.15)
+  if(sw.signal>=1){
+   einmal(n===5?'Bildwagen':'Bildtechnik','swissBeweis',70,.92)
+   if(n===12){einmal('Dachterrasse','swissPresse',16,.88);quelle('Dachterrasse','rotor',.273,18,.876)}
+  }
+ }
+ if(n===6){quelle('Kranstand','liftCable',.318,22,.67);schlag('Kaimauer','shipHorn',22,123,.42,.887)}
+ if(n===7){quelle('Treppenturm','waterJet',.32,23,.861);schlag('Felsgang','drip',2.85,13,.37)}
+ if(n===8){
+  quelle('Maschinensaal','rotor',.384,18,.834);quelle('Pumpenraum','pipeAir',.38,14,1.044)
+  einmal('Regie','swissSet',14,.64);schlag('Druckschleuse','airValve',7.31,12,.28)
+ }
+ if(n===9){quelle('Talstation','liftCable',.352,17,.78);quelle('Bergperron','liftDrive',.34,14,1.03)}
+ if(n===10){quelle('Fernstation','vaultVent',.179,8,1.22);quelle('Westhangar','rotor',.154,16,.53)}
+ if(n===11){quelle('Montage','belt',.292,23,.71);schlag('Prüfspur','airValve',6.81,17,.473)}
+ if(n===12&&!sw.signal)einmal('Lauben','swissNachricht',22,.64)
+}
