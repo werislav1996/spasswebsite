@@ -1,3 +1,5 @@
+import {koerper,ort} from './impact-pose.js'
+import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
 import {flammenspur} from './flammenspur.js'
 import {focusLeft} from './fokus.js'
@@ -252,8 +254,18 @@ export function createFX(scene){
   const decals=Array.from({length:54},()=>({life:0}));
   const traces=Array.from({length:19},()=>({life:0}));
   const impacts=new Map(),tears=new Map(),fixtures=new Map();
-  for(const [id,parts] of [['story',breakables],...Object.entries(editions).map(([id,m])=>[id,m.breakables])])
-    fixtures.set(id,new Map(parts.map(b=>[b.damageId,b])));
+  // Die Einsatzorte erben den Bestand. Kampagnenkarten entstehen erst beim
+  // Aufruf. Deshalb nur die tatsächlich gespielte Karte indizieren.
+  function fixture(s,id){
+    const key=s.op||'story'
+    let objects=fixtures.get(key)
+    if(!objects){
+      const parts=s.op?editions[s.op]?.breakables:breakables
+      objects=new Map((parts||[]).map(b=>[b.damageId,b]))
+      fixtures.set(key,objects)
+    }
+    return objects.get(id)
+  }
   const axisZ=new T.Vector3(0,0,1),twist=new T.Quaternion();
   let tip=0,clip=0,shot=0,t=0,seed=29412,report=null,lastCloud=-12,warningAt=-9;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -333,8 +345,9 @@ export function createFX(scene){
   }
   function paperTears(s){
     for(const [id,hit] of tears){
-      const b=fixtures.get(s.op||'story').get(id),v=damageScale(s,b);
-      if(!s.damage?.[id])continue;
+      const b=fixture(s,id)
+      if(!b||!s.damage?.[id])continue
+      const v=damageScale(s,b)
       const r=b.w*.5*v+.015,age=s.t-hit.at;
       const yaw=Math.atan2(hit.x-b.x,hit.z-b.z);
       let last={x:b.x+Math.sin(yaw)*r,y:hit.y,z:b.z+Math.cos(yaw)*r};
@@ -350,8 +363,18 @@ export function createFX(scene){
     }
   }
   function fracture(s,e,options){
-    const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixtures.get(s.op||'story').get(e.id);
-    const glass=e.kind==='pane'||e.kind==='screen',lamp=e.kind==='lamp',large=e.level===2;
+    const p=e.pos,n=e.normal||{x:0,y:1,z:0},b=fixture(s,e.id);
+    const monitor=e.kind==='monitor'||e.kind==='screen',bottle=e.kind==='flask'
+    const glass=e.kind==='pane'||e.kind==='screen'||monitor||bottle,lamp=e.kind==='lamp',large=e.level===2
+    if(e.kind==='can'||e.kind==='chair'||e.kind==='regal'||e.kind==='sdoor'||e.kind==='fuellung'){
+      const steel=e.kind==='can'
+      for(let j=0;j<(options.low?3:steel?5:10);j++){
+        const speed=.71+random()*2.41
+        toss(steel?'spark':'chip',p,n.x*speed+signed(),.8+random()*2,n.z*speed+signed(),
+          steel?.047:.06+random()*.12,steel?grey:j%2?0x784c2e:0xc29060,steel?.18:.67)
+      }
+      return
+    }
     if(e.kind==='waterLine'||e.kind==='steamLine'||e.kind==='breaker'){
       const steam=e.kind==='steamLine',arc=e.kind==='breaker';
       if(arc&&!options.flash)toss('flash',p,0,0,0,.63,white,.081);
@@ -386,7 +409,7 @@ export function createFX(scene){
       return
     }
     if(e.kind==='roll'&&b)tears.set(e.id,{...p,at:s.t});
-    const count=glass?38:lamp?19:large?29:18;
+    const count=Math.ceil((bottle?11:monitor?18:glass?38:lamp?19:large?29:18)*(options.low?.61:1));
     for(let j=0;j<count;j++){
       // Die Scheibe reisst vom Einschlag nach aussen. Nur die betreffende
       // Scheibe verliert Stücke, Pfosten und Oberlicht bleiben stehen.
@@ -400,15 +423,16 @@ export function createFX(scene){
       const outward=glass?(j%3?-1:1)*random()*3.4:random()*2.6;
       const x=outward*n.x+signed()*2.1,y=(lamp?-.7:1.6)+signed()*1.78+outward*n.y,z=outward*n.z+signed()*2.1;
       if(glass||lamp){
-        const a=toss('shard',origin,x,y,z,.07+random()*(lamp?.12:.25),j%4?white:0x98b9bd,1.76+random()*.91);
+        const a=toss('shard',origin,x,y,z,(.07+random()*(lamp?.12:.25))*(bottle?.39:monitor?.59:1),
+          bottle&&j%2?0x3d8f80:monitor&&j%2?0x354144:j%4?white:0x98b9bd,1.76+random()*.91);
         a.turn=11*signed();
       }else toss('paper',origin,x,y,z,(large?.17:.103)+random()*.18,paperCuts[j%4],1.27+random()*.82);
     }
     for(let j=0;j<(glass?5:10);j++)
       toss('dust',p,n.x+signed()*1.3,.19+random()*.88,n.z+signed()*1.3,.14+random()*.18,lamp?charcoal:grey,.36+random()*.45);
-    if(lamp){
+    if(lamp||monitor){
       if(!options.flash)toss('flash',p,0,0,0,.63,white,.075);
-      for(let j=0;j<16;j++)toss('spark',p,signed()*2.4,-1-random()*3,signed()*2.4,.11,brass,.16+random()*.31);
+      for(let j=0;j<(options.low?6:16);j++)toss('spark',p,signed()*2.4,(monitor?1:-1)-random()*3,signed()*2.4,.11,brass,.16+random()*.31);
     }
   }
   // Nur an der ersten tatsächlich getroffenen Fläche drucken. Aufzüge,
@@ -439,13 +463,79 @@ export function createFX(scene){
     }
     if(spot){spot.bloody=true;spot.damageId=b.damageId}
   }
+  // Anhaftende Projektile bleiben in einem Ring. Die Identität gilt für
+  // genau eine Besetzung, selbst bei gleicher Nummer im nächsten Durchgang.
+  const stuck=Array.from({length:18},()=>({until:0,delta:new T.Vector3(),dir:new T.Vector3()}))
+  const frame=new T.Matrix4(),turn=new T.Quaternion(),side=new T.Vector3(),along=new T.Vector3()
+  const axis=new T.Vector3(),point=new T.Vector3(),tail=new T.Vector3()
+  let pin=0
+  function gelenk(p,key){
+    const k=key.at(-1)
+    const limb=key.startsWith('arm')||key.startsWith('leg')
+    const start=limb?p[key.startsWith('arm')?'shoulder'+k:'thigh'+k]:p.hip
+    side.subVectors(p.shoulderL,p.shoulderR).normalize()
+    along.subVectors(limb?p[key]:p.head,start||p.hip).normalize()
+    axis.crossVectors(side,along).normalize()
+    side.crossVectors(along,axis).normalize()
+    turn.setFromRotationMatrix(frame.makeBasis(side,along,axis))
+    return p[key]||point.lerpVectors(p.hip,p.chest,.3)
+  }
+  function anheften(s,actor,e,v){
+    const key=e.bodyZone||ort(actor,e.at)
+    if(actor.impact?.missing[key])return
+    const pose=ruhePose(actor)||koerper(actor,s.t),at=gelenk(pose,key),q=stuck[pin++%stuck.length]
+    q.delta.subVectors(e.at,at).applyQuaternion(turn.invert())
+    q.dir.copy(v).normalize().applyQuaternion(turn)
+    q.actor=actor;q.key=key;q.id=e.id;q.until=s.t+4.7
+  }
+  function stifte(s){
+    for(const q of stuck){
+      const e=q.actor
+      if(!e)continue
+      if(q.until<=s.t||s.enemies[e.id]!==e||e.impact?.missing[q.key]||e.drillAbsent||e.escaped){
+        q.actor=null;continue
+      }
+      if(dist(s.p,e)>24)continue
+      const pose=ruhePose(e)||koerper(e,s.t)
+      const at=gelenk(pose,q.key),bow=q.id==='bow',rivet=q.id==='rivet'
+      const anchor=point.copy(at).add(tail.copy(q.delta).applyQuaternion(turn))
+      const d=bow?.49:rivet?.173:.104
+      tail.copy(q.dir).applyQuaternion(turn).multiplyScalar(-d*clamp((q.until-s.t)*4)).add(anchor)
+      line(anchor,tail,bow?.019:rivet?.033:.015,bow?black:steelColor)
+      put(blob,tail.x,tail.y,tail.z,bow?.047:.043,.044,.047,bow?red:rivet?brass:black)
+    }
+  }
   function spray(s,e,options){
     const full=options.gore==='full',low=options.low,hit=e.at;
-    const head=e.lethal&&e.zone==='head',burst=e.pellets>1&&e.distance<=6;
+    const head=full&&e.lethal&&e.headBreak,burst=e.pellets>1&&e.distance<=6;
     const weight=clamp(e.weight??(e.heavy?.9:.3)),impact=full?1+.43*weight+(burst?.28:0)+(head?.43:0):.63;
     const v=e.velocity||vec(e.dir),level=s.enemies[e.target]?.y??floorAt(hit.x,hit.z,hit.y,s);
     if(e.visorBroken)for(let j=0;j<(low?2:5);j++)toss('shard',hit,signed()*2,1+random()*2,signed()*2,.091,grey,.58);
-    if(options.gore==='off'||e.ko||e.neutral)return;
+    if(e.ko||e.neutral)return
+    const actor=s.enemies[e.target]
+    if(actor&&['bow','nail','rivet'].includes(e.id)&&e.load!=='explosive')anheften(s,actor,e,v)
+    // Ausgerissene Fäden und eine Richtung bleiben auch ohne Druckfarbe.
+    if(e.zone!=='head'){
+      const n=low?1:e.heavy?5:3
+      for(let i=0;i<n;i++){
+        const speed=.47+random()*1.93
+        toss('chip',hit,v.x*speed+signed(),v.y*speed+.58+random(),v.z*speed+signed(),
+          .052+weight*.083,i%2?0x615f4f:0xc7bfa1,.19+random()*.18)
+      }
+    }
+    if(options.gore==='off')return
+    if(head){
+      // Der Druckfarbenstern gehört nur zur endgültig bestätigten Reaktion.
+      // Keine erneute Auswertung des frühen Visier- oder Helmgeräuschs.
+      const force=e.id==='m82'?1:e.load==='explosive'?.58:.81
+      const n=low?5:11
+      for(let j=0;j<n;j++){
+        const phi=j*2*P/n,side=2.38*Math.cos(phi),rise=2.38*Math.sin(phi)
+        const chip=toss('chip',hit,(v.x*2.61+v.z*side)*force,(v.y*2.61+rise+.85)*force,
+          (v.z*2.61-v.x*side)*force,(j%2?.21:.14)*force,j%3?ox:black,.22+random()*.17)
+        chip.bloody=true;chip.level=level
+      }
+    }
     const lots=full?Math.round((6+weight*6+(head?11:0)+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3;
     const angle=Math.atan2(v.x,-v.z),width=full?(head?.89:burst?.71:.39):.28;
     for(let i=0;i<lots;i++){
@@ -463,11 +553,7 @@ export function createFX(scene){
       const victim=s.enemies[e.target];
       if(victim)transfer(s,wall(s,{x:victim.x,y:victim.y+.34,z:victim.z},{x:0,y:-1,z:0},.48),level,
         (head?1.19:.89)+(burst?.19:0),low?5:11,true);
-      if(e.sever){
-        const fling=vec(angle+e.sever.side*.49);
-        const q=toss('cut',hit,fling.x*3.27,2.78,fling.z*3.27,.83,white,low?1.28:2.12,e.sever.limb==='leg'?23:2);
-        q.bloody=true;q.level=level;
-      }
+
     }
   }
   function changeInk(gore){
@@ -671,7 +757,7 @@ export function createFX(scene){
     if(a.life<=0)return;
     const {kind,c,size}=a;
     a.age+=dt;a.life-=dt;
-    if(a.life<=0 || a.bloody&&options.gore==='off'||kind==='cut'&&options.gore!=='full'){a.life=0;return;}
+    if(a.life<=0 || a.bloody&&options.gore==='off'){a.life=0;return;}
     const gravity=kind==='dust'?2:kind==='smoke'?-.2:kind==='flash'?0:kind==='paper'?7:14.5;
     const steps=Math.min(6,Math.max(1,Math.ceil(dt*66))),h=dt/steps;
     const hard=kind==='case'||kind==='magazine';
@@ -1035,7 +1121,45 @@ export function createFX(scene){
       }
     }
     for(const q of s.fireZones||[])if(q.kind==='fire')ember(q,q.y,q.until)
-    for(const e of s.enemies)if(e.burn&&e.hp>0)ember(e,e.y+1,e.burn.until)
+    // Alle Flammen werden aus derselben Weltuhr und den aktuellen Gelenken
+    // aufgebaut. Beim Abrollen, Pausieren und in Zeitlupe gibt es keinen
+    // zweiten Fortschrittszähler und keine zurückbleibende Feuerquelle.
+    for(const e of s.enemies){
+      const q=e.burn||e.glow
+      if(!q||q.until<=s.t||e.drillAbsent||e.escaped||e.verschüttet)continue
+      const key=q.anchor||'chest'
+      if(e.impact?.missing[key])continue
+      const p=ruhePose(e)||koerper(e,s.t)
+      const origin=p[key]||(key==='abdomen'?point.lerpVectors(p.hip,p.chest,.3):p.chest)
+      const fade=clamp((q.until-s.t)*3.6),glow=!e.burn
+      const far=dist(s.p,e)>(options.low?11:24)
+      const n=far?1:options.low?2:4,clock=(options.motion?7:14)*s.t+e.id
+      const size=glow?.131:q.id==='flamer'?.282:q.load==='dragon'?.239:.211
+      // Der Anker liegt im Inneren der Kapsel. Die Flamme beginnt aussen
+      // auf dem Stoff. Beim Abrollen streicht der Saum über den Rücken.
+      const low=p.low??Number(!e.hp),radius=key==='chest'||key==='abdomen'?.217:key==='head'?.14:.092
+      const x=origin.x+Math.sin(e.yaw)*radius*(1-low)
+      const z=origin.z-Math.cos(e.yaw)*radius*(1-low)
+      const y=origin.y+low*radius*.83
+      if(!glow)put(flames,x,y+.034,z,.29*fade,.246*fade,.29*fade,0xff7a12)
+      for(let j=0;j<n;j++){
+        const phase=clock+2.4*j
+        const w=size*fade*(.81+.17*Math.sin(phase)),h=w*(glow?.76:1.9+.55*Math.sin(phase*1.63))
+        const u=x+Math.cos(phase*.37)*w*.77,v=z+Math.sin(phase*.37)*w*.77
+        put(flames,u,y+h*.49,v,w,h,w,j%2||glow?0xff570c:0xffbc25,.08,0,.26*Math.sin(phase))
+        if(!glow&&!far&&j<2){
+          const dx=.14*w*Math.sin(phase)
+          put(flames,u+dx,y+h*.91,v,w*.51,h*.61,w*.56,0xff6411,.23,0,.26*Math.cos(phase))
+          put(blob,u,y+h*.25,v,w*.59,h*.47,w*.57,0xffcd4c)
+        }
+        if(!j)put(haze,u,y+h*.58,v,w*2.46,h*1.63,w*2.46,0xed400b)
+        if(!far&&j<2){
+          const age=(s.t*1.82+j*.5)%1,r=.119*fade*(1+age)
+          put(dust,x+.083*Math.sin(phase*.33),y+.17+age*.52,z+.071*Math.cos(phase*.33),
+            r,r*1.36,r,glow||fade<.86?grey:charcoal,phase)
+        }
+      }
+    }
   }
   function update(s,dt=0,options={},outlet=null,frac=1) {
     if(options.mobile&&!options.low)options={...options,low:true};
@@ -1049,7 +1173,7 @@ export function createFX(scene){
     for(const pool of pools)pool.count=0;
     druckbilder(s,options);printMarks(s,true);paperTears(s);
     machinery(s,put,bits,reeds,glows,line,bands);
-    sights(s,options);hazards(s,options,outlet,frac);
+    sights(s,options);hazards(s,options,outlet,frac);stifte(s);
     if(contacts?.until>t)wires(contacts.a,contacts.b,true);
     const flying=s.projectiles.find(q=>q.item==='flare');
     const flare=flying||(pulse?.until>t?pulse:s.beacon);
@@ -1067,7 +1191,7 @@ export function createFX(scene){
     for(const e of s.enemies){
       const q=e.stain;
       if(!q||s.t-q.at>=10||s.t<q.at||dist(s.p,q)>23)continue;
-      const scale=.45*clamp((10-s.t+q.at)/.91);
+      const scale=(options.gore==='reduced'?.23:.45)*clamp((10-s.t+q.at)/.91);
       const ground=floorAt(q.x,q.z,q.y,s);
       if(ground<0||Math.abs(ground-q.y)>.12)continue;
       put(spots,q.x,ground+.023,q.z,scale,scale*.74,1,optionsGore?ox:charcoal,-R,0,e.id*.937,0);
@@ -1109,7 +1233,8 @@ export function createFX(scene){
     }
   }
   function reset() {
-    jet.visible=false;wellen.length=0;
+    jet.visible=false;wellen.length=0;pin=0;
+    for(const q of stuck)q.actor=null;
     flashAt=-1;contacts=null;pulse=null;light.intensity=0;beaconLight.visible=false;brassTip=magTip=inkTip=0;
     for(const list of [particles,inkDrops,traces,decals,casings,magazines])for(const a of list)a.life=0;
     for(const batch of pools){batch.visible=false;batch.count=0;}
@@ -1120,5 +1245,10 @@ export function createFX(scene){
     renderer.initTexture(sprites);
     for(const m of pools){m.visible=true;m.count=1;}
   }
-  return {event,update,reset,prepare};
+  function statistics(){
+    const live=list=>list.reduce((n,q)=>n+Number(q.life>0),0)
+    return {particles:live(particles)+live(inkDrops),decals:live(decals),shells:live(casings)+live(magazines),
+      maxParticles:particles.length+inkDrops.length,instances:pools.reduce((n,m)=>n+m.count,0)}
+  }
+  return {event,update,reset,prepare,statistics};
 }

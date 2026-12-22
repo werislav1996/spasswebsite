@@ -256,6 +256,12 @@ function bauen(info){
  }
  einrichten(m)
  ausbau(m)
+ // Nur die beiden ausdrücklich freigegebenen Sturmöffnungen verlieren ihr Blatt.
+ for(const b of m.solids)if(b.kind==='sdoor'){
+  if(!m.doors[b.door]?.storm){b.protectedBy='Zugang';continue}
+  b.damageId='sturm-'+b.door
+  m.breakables.push(b)
+ }
  return m
 }
 let zuletzt

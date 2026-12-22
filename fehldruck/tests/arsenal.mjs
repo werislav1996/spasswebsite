@@ -155,7 +155,9 @@ for(const einrasten of [false,true]){
  function abzug(j){
   lauf(s,1,{pressed:true},emit)
   assert.equal(s.w.pulses.at(-1).fromChamber,j)
-  lauf(s,119,{},emit)
+  // Nach dem ersten Einschlag ist das Regal offen. Beim Schusswechsel
+  // im hinteren Teil der Halle zwischen zwei Positionen wechseln.
+  lauf(s,119,{x:j%2?-1:1},emit)
  }
  for(const j of [0,1,2,3])abzug(j)
  let g=current(s.w)
@@ -213,6 +215,7 @@ for(const einrasten of [false,true]){
  assert.equal(g.reserve,rest-2)
  lesen(s)
  // Mit weniger Reserve als leeren Kammern endet die Folge nach vier Einsätzen.
+ assert(s.damage['regal-11-1285-80']?.level>0)
  lauf(s,1,{reload:true})
  bis(s,()=>!s.w.reload)
  assert.deepEqual(menge(g),[4,0,0])

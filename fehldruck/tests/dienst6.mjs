@@ -223,7 +223,9 @@ function through({x=3,z=46,height=1,yaw=0,tx=x,tz=43.6,id='pistol',load='hard'}=
  return {s,e,events}
 }
 {
- const wood=through(),paper=through({x:3,z:55,yaw:-Math.PI/2,tx:.24,tz:55})
+ // Hinter dem Paket ragt nur der linke Ellenbogen aus der Mauernische.
+ const wood=through(),paper=through({x:3,z:55,height:1.094,yaw:-Math.PI/2,tx:.24,tz:54.854})
+ assert.equal(paper.e.impact?.last.zone,'armL')
  for(const [test,mat] of [[wood,'wood'],[paper,'paper']]){
   assert(test.e.hp>49&&test.e.hp<85)
   assert(test.events.some(q=>q.name===(mat==='wood'?'throughWood':'throughPaper')))

@@ -1,3 +1,4 @@
+import {einsatzbereit as mobil} from './impact-pose.js'
 import {wachbetrieb} from './trainingsart.js'
 import {role,emptyHanded} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
@@ -8,7 +9,7 @@ import {add,angle,clamp,clear,dist,eyes,face,len,path,smokeFree,sound,stand,vec,
 
 const copy=({x,y,z})=>({x,y,z})
 const eye=q=>({x:q.x,y:q.y+1.48,z:q.z})
-const available=e=>e.hp>0&&!e.escaped&&!e.resigned&&!e.drillAbsent&&!e.onCall
+const available=e=>e.hp>0&&mobil(e)&&!e.burn&&!e.escaped&&!e.resigned&&!e.drillAbsent&&!e.onCall
 const ground=(s,p)=>Math.abs(floorAt(p.x,p.z,p.y,s)-p.y)<.27&&stand(s,p.x,p.y,p.z,.36)
 const atLoad=new WeakMap()
 export function startDuty(s){
@@ -136,7 +137,7 @@ export function manoeuvre(s,e,dt,emit,order,position){
  // Die feste Glasfront ist ein hörbarer Ort. Bei einem Durchbruch
  // ohne Sichtkontakt führt der Weg um den Tisch zum Westbüro.
  if(s.op==='tower'&&e.id===13&&!e.officeHeard&&e.group===3&&e.y===10&&
-    t-s.damage?.['sprung-20']?.at<2.8&&dist(e,{x:23.6,z:5.9})<8){
+    s.damage?.['sprung-20']?.level&&t-s.damage['sprung-20'].at<2.8&&dist(e,{x:23.6,z:5.9})<8){
   e.officeHeard=true
   const q={x:19.7,y:10,z:5.92},route=path(s,e,q,100)
   if(route.length&&dist(q,route.at(-1))<.8&&!reserved(s,e,q)){

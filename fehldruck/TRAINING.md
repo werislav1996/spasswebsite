@@ -4,6 +4,10 @@ Klicke im Hauptmenü auf **Üben**. Hinter der Kiste mit der Aufschrift **MR / 7
 
 [Hof mit Fernsatz](previews/gefecht/fernsatz-hof.jpg) · [Touch hoch](previews/gefecht/hof-hoch.jpg) · [Touch quer](previews/gefecht/hof-quer.jpg) · [Papierprobe mit 320 × 568](previews/gefecht/papier-320.jpg) · [Pause mit 568 × 320](previews/gefecht/pause-568.jpg) · [Fokus und Einsatzwege](FOKUS.md)
 
+## Trefferszenen
+
+Für die [drei Spielproben](IMPACT.md#drei-spielproben) in der Pause **Spielerschaden** ausschalten. Die Lebenspunkte der Wachen bleiben dabei unverändert. Die Streife im Westlager trägt die Lettern 36 und eine Korrex 9. Ein freier Versuch mit der Barrett M82 ist über das Mausrad möglich.
+
 ## Ausprobieren
 
 | Aktion | Tastatur und Maus | Gamepad | Touch |

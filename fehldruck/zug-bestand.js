@@ -45,9 +45,10 @@ export function alterZug(s,initial){
    if(!stand(s,X,y,Z,beute?.16:.333,beute?.39:q.hp<=0?.51:1.76))continue
    if(!beute&&q.hp>0&&besetzt.some(a=>Math.abs(a.y-y)<1.66&&Math.hypot(a.x-X,a.z-Z)<.69))continue
    const ax=X-q.x,ay=y-q.y,az=Z-q.z
-   const teile=q.bodyFall?.nodes??[]
+   const teile=q.bodyFall?.nodes??q.bodyFall?.simple??[]
    if(!Array.isArray(teile))return false
-   for(const b of [...teile,q.bodyFall?.stop,q.motion?.kind==='dive'?q.motion:null]){
+   if(q.bodyFall?.stop){q.bodyFall.stop.x+=ax;q.bodyFall.stop.z+=az}
+   for(const b of [...teile,q.motion?.kind==='dive'?q.motion:null]){
     if(!b)continue
     if(![b.x,b.y,b.z].every(Number.isFinite))return false
     b.x+=ax;b.y+=ay;b.z+=az
@@ -66,7 +67,7 @@ export function alterZug(s,initial){
   const nahe= Math.hypot(e.x-e.home.x,e.y-e.home.y,e.z-e.home.z)<.7
   const ziel=nahe?[neu.home.x,neu.home.y,neu.home.z]:ort(e)
   if(!setzen(e,ziel))return false
-  for(const q of [e.drop,e.stain])if(q&&(!gueltig(q,true)||!setzen(q,ort(q),true)))return false
+  for(const q of [e.drop,e.sideDrop,e.stain,...Object.values(e.parts||{})])if(q&&(!gueltig(q,true)||!setzen(q,ort(q),true)))return false
   e.home={...neu.home};e.route=[];e.think=0
   for(const k of ['goal','aim','support','cover','flank','watch','dragFrom','tableHit']){
    const q=e[k]

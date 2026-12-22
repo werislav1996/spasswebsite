@@ -1,5 +1,6 @@
 import {sonderbauteil,sonderfluegel} from './world-sonderbau.js'
 import {einbau,auslage,betrieb} from './world-betrieb.js'
+import {regalBild} from './world-damage.js'
 import {schirm,tisch} from './world-arbeitsplatz.js'
 import {wegtafel,warten,magazin,turmRundgang} from './world-verlag.js'
 import {einrichtungBild} from './world-einrichtung.js'
@@ -121,7 +122,7 @@ export function buildEdition(scene,id,images){
    sign('HAUSPOST',x,hi-.13,z+.254,1.435,.218,0,white,ox)
    break
   }
-  case 'schirm':schirm(k,b);break
+  case 'schirm':schirm(k,b,moving);break
   case 'desk':tisch(k,b);auslage(k,b);break
   case 'verzeichnis':wegtafel(k,b);break
   case 'wartebank':warten(k,b);break
@@ -130,7 +131,7 @@ export function buildEdition(scene,id,images){
    box(x,lo+.75,z,w+.12,.16,d+.12,black)
    for(let i=0;i<17;i++)ell(x+(i/17-.47)*w,lo+1.03,z+.31*Math.sin(i*9),.55,.5+.52*k.random(),.6,i%2?sea:0x537561)
    break
-  case 'shelf':magazin(k,b,id);break
+  case 'shelf':regalBild(k,b,moving,()=>magazin(k,b,id));break
   case 'crate':case 'container':case 'supply':
    box(x,y,z,w,h,d,kind==='container'?[ox,sea,blue,0xbf763b,slate][Math.round(x+z)%5]:0x926f52,kind==='container'?6:14)
    for(const j of [-1,1]){
@@ -289,7 +290,7 @@ export function buildEdition(scene,id,images){
    for(const y of [10.94,11.81])box(23.6+i*.034,y,5.915,.009,.031,3.42,white)
    sign('20   /   WEST',23.6+i*.039,11.46,5.915,1.65,.29,i*R,black,paper)
   }
-  end();moving.push(s=>jalousie.visible=!s.damage['sprung-20'])
+  end();moving.push(s=>jalousie.visible=!s.damage['sprung-20']?.level)
   const notlicht=begin(14,12,12)
   for(const [x,z] of [[11,8.72],[20.88,20.68],[3.81,26.61]]){
    box(x,13.15,z,1.16,.17,.19,red,12)

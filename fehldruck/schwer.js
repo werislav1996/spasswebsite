@@ -1,3 +1,4 @@
+import {koerper} from './impact-pose.js'
 // Ein Suchzustand gehört zum Visier. Jede gestartete Rakete behält ihre eigene Zielkennung.
 import {vec,eyes,len,clear,smokeFree,clamp} from './space.js'
 import {gasClear} from './wirkung.js'
@@ -6,7 +7,7 @@ import {deployed} from './dienst.js'
 export const aktiv=(s,e)=>e.hp>0&&!e.drillAbsent&&!e.onCall&&!e.escaped&&!e.resigned&&deployed(s,e)&&
  (!s.flags.bossDead||s.t-s.victoryAt<5)
 const gleich=(e,z)=>z&&e.id===z.id&&(e.generation??0)===z.generation
-const punkt=(e,h=1.14)=>({x:e.x,y:e.y+h-(e.duck||0),z:e.z})
+const punkt=(e,h=1.14)=>e.impact?koerper(e)[h===1.14?'chest':h===1.55?'head':'hip']:({x:e.x,y:e.y+h-(e.duck||0),z:e.z})
 const frei=(s,a,b)=>clear(s,a,b,.01)&&smokeFree(s,a,b)&&gasClear(s,a,b)
 const grad=Math.PI/180
 function sicht(s,a,e,axis,winkel){

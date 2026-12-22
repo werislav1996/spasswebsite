@@ -470,6 +470,11 @@ for(const [id,m] of Object.entries(schicht)){
  Object.defineProperty(editions,id,{value:m})
 }
 export const allEditions={...editions,...schicht}
+import {raumInventar} from './einrichtung.js'
+for(const [id,m] of Object.entries(allEditions)){
+ raumInventar(id,m.solids)
+ m.breakables=m.solids.filter(b=>b.damageId)
+}
 import {karte} from './swiss-karte.js'
 // Die alten Menüs, Quoten und Speicherprüfungen enumerieren nur ihre eigenen IDs.
 export const spielorte=Object.create(allEditions)

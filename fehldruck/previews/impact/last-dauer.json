@@ -1,0 +1,328 @@
+[
+  {
+    "renderer": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 2592,
+    "median": 16.7,
+    "p95": 16.8,
+    "peak": {
+      "particles": 93,
+      "voices": 16,
+      "bodies": 3
+    },
+    "snap": [
+      {
+        "map": "Hof",
+        "heapMiB": 368,
+        "geometries": 700,
+        "textures": 18
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 358,
+        "geometries": 700,
+        "textures": 18
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 401,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 387,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 394,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 414,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 391,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 396,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 404,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 411,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 415,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 419,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 424,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 428,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 428,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 432,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 435,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 436,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 439,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 442,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 460,
+        "geometries": 1217,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 435,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 437,
+        "geometries": 917,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 469,
+        "geometries": 1217,
+        "textures": 21
+      }
+    ],
+    "viewport": [
+      1366,
+      768
+    ],
+    "version": "159.0.8154.108",
+    "errors": []
+  },
+  {
+    "renderer": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 2592,
+    "median": 16.7,
+    "p95": 17,
+    "peak": {
+      "particles": 93,
+      "voices": 16,
+      "bodies": 3
+    },
+    "snap": [
+      {
+        "map": "Hof",
+        "heapMiB": 349,
+        "geometries": 726,
+        "textures": 18
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 365,
+        "geometries": 726,
+        "textures": 18
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 387,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 398,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 406,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 401,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 407,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 412,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 419,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 425,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 405,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 420,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 426,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 430,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 434,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 438,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 442,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 433,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 436,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 438,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 443,
+        "geometries": 1245,
+        "textures": 21
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 445,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Hof",
+        "heapMiB": 447,
+        "geometries": 941,
+        "textures": 20
+      },
+      {
+        "map": "Turm",
+        "heapMiB": 476,
+        "geometries": 1245,
+        "textures": 21
+      }
+    ],
+    "viewport": [
+      740,
+      360
+    ],
+    "version": "159.0.8154.108",
+    "errors": []
+  }
+]

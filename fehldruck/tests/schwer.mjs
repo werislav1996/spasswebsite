@@ -7,7 +7,8 @@ import {igniteTarget,advanceEffects} from '../wirkung.js'
 import {shot,fly,active,injure} from '../combat.js'
 import {validProjectiles,launchSalvo} from '../flugbahn.js'
 import {restore} from '../save.js'
-import {eyes} from '../space.js'
+import {eyes,face,dist} from '../space.js'
+import {koerper} from '../impact-pose.js'
 import {sprengprofil} from '../ladungsprofile.js'
 
 const dt=1/120,noop=()=>{}
@@ -142,10 +143,14 @@ for(const [id,direkt,max] of [['pistol',22,5],['mp',14,7],['gatling',13,7],['rif
  const schuss={id,load:'explosive',type:'shot',owner:'player',origin:eyes(s.p),damage:a.damage,range:a.range,
    spread:0,pellets:1,yaw:0,pitch:-.13,seed:135}
  for(let i=0;i<20;i++){
-  shot(s,{...schuss,hand:i%2?'L':'R',serial:i+1},emit)
+  // Nach der ersten Druckwelle sinkt der Oberkörper. Auch der zwanzigste
+  // Schuss muss für die Prüfung des Flächenlimits ein Direkttreffer sein.
+  const ziel=koerper(e,s.t).chest,ab=schuss.origin
+  shot(s,{...schuss,yaw:face(ab,ziel),pitch:Math.atan2(ziel.y-ab.y,dist(ab,ziel)),hand:i%2?'L':'R',serial:i+1},emit)
   s.t+=.045
  }
  assert.equal(events.filter(q=>q.type==='boom').length,20)
+ assert.equal(s.stats.hits,20)
  assert(4000-e.hp<=20*direkt+3*max)
  assert(4000-e.hp>20*direkt)
 }

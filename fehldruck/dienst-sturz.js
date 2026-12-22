@@ -1,165 +1,280 @@
-import {floorAt} from './layout.js'
-import {clamp,dist,face,len,vec,add,wall,sound} from './space.js'
+import {clamp,dist,face,len,vec,add,wall,sound,clear} from './space.js'
+import {wachbetrieb} from './trainingsart.js'
+import {koerper} from './impact-pose.js'
+import {gelenke,radien,mitte,ort,ruhepunkt,ruheWerte,ergaenzen} from './impact-gelenke.js'
+import {auflage,kontakt,hang} from './impact-kontakt.js'
+import {teileStoss,pruefeTeile} from './impact-teile.js'
+export {abtrennen,dropGun,weaponStep} from './impact-teile.js'
+export {ruhePose} from './impact-gelenke.js'
 
-// Drei Kontaktkörper für Schuhe, Becken und Schultergürtel. Die zusätzliche
-// Diagonale begrenzt das Einknicken, auch wenn ein Ende über der Treppe hängt.
-const sizes=[.147,.217,.203]
 export const fallBudget=6
-const point=(p,h,vx,vy,vz)=>({x:p.x,y:p.y+h,z:p.z,vx,vy,vz})
-function fallStart(s,e){
- const a=vec(e.fall),step=vec(e.travelYaw??e.yaw),walk=Math.min(3.3,e.walk)*.64
- const push=clamp(e.push||0,0,8.6),limp=e.zone==='leg'
- const out=e.bodyFall={arc:0,yaw:e.fall,roll:0,fold:0,still:0,time:e.dead}
- // Ein schwacher Stoss an einer Brüstung gleitet an den Holmen ab.
- // Erst ein kräftiger Impuls hebt den Schwerpunkt über die obere Stange.
- const rim=wall(s,{x:e.x,y:e.y+.98,z:e.z},a,1.51)
- if(push<4.4&&rim.body&&rim.body.high-e.y<1.15&&rim.body.mat==='metal'&&!rim.body.kind){
-  out.stop={x:rim.at.x-a.x*.23,z:rim.at.z-a.z*.23,dx:a.x,dz:a.z}
+const knoten=(p,vx=0,vy=0,vz=0)=>({...ort(p),vx,vy,vz})
+const achsen=['x','y','z']
+const koerperteil=[null,null,null,'head',null,null,'armL','armR','legL','legR','armL','armR','legL','legR']
+const frisch=(s,e)=>e.dead>=0&&s.t-e.dead<=.08&&e.kind!=='boss'&&wachbetrieb(s)&&e.fallStyle&&!e.verschüttet&&!e.board
+
+// Die Nähe entscheidet zuerst. Eine bereits laufende Bewegung erhält
+// einen kleinen Vorsprung, damit die letzte Budgetstelle nicht flackert.
+export function fallAuswahl(s){
+ const kandidaten=[]
+ for(const e of s.enemies){
+  if(e.hp>0||e.verschüttet||e.board)continue
+  const b=e.bodyFall
+  if(b?!(b.nodes||b.simple):!frisch(s,e))continue
+  const wert=len(s.p,e)-Math.min(b?.strength??e.push??0,10)*.43-(b?.nodes?1.4:0)
+  kandidaten.push({e,wert})
  }
- const speed=limp?[1.24,.66,.34]:[.21,.73,1]
- out.nodes=sizes.map((r,i)=>{
-  const v=push*speed[i]+(i===2?e.electricAt===e.dead?.44:e.ko?1.5:1.02:0)
-  return point(e,[r,.87,1.608][i],a.x*v+step.x*walk,(e.vy||0)+(push>6?i*.69:0),a.z*v+step.z*walk)
+ kandidaten.sort((a,b)=>a.wert-b.wert||a.e.id-b.e.id)
+ return new Set(kandidaten.slice(0,fallBudget).map(q=>q.e))
+}
+function punktAufWeg(s,from,to,r){
+ const d=len(from,to)
+ if(d<.01)return to
+ const v={x:(to.x-from.x)/d,y:(to.y-from.y)/d,z:(to.z-from.z)/d},h=wall(s,from,v,d+r)
+ return h.body?add(from,v,Math.max(0,h.d-r)):to
+}
+
+// Unmittelbar beim Tod wird die Haltung gesichert. Die Projektilzeit kann
+// der Weltzeit voraus sein. Bis zum nächsten Weltschritt bleibt sie stehen.
+export function fallUebergabe(s,e,pose=koerper(e,s.t)){
+ if(e.bodyFall||e.hp>0||!frisch(s,e))return
+ const push=clamp(e.push||0,0,11),a=vec(e.fall??e.yaw)
+ const last=e.impact?.last,at=last?.point||pose.chest
+ const step=vec(e.travelYaw??e.yaw),walk=clamp(e.walk||0,0,4)
+ const low=(pose.low||0)>.47,limp=e.zone==='leg'&&!low
+ const feet=mitte(pose.footL,pose.footR)
+ feet.y=Math.max(feet.y,e.y+radien[0])
+ const b=e.bodyFall={arc:0,yaw:e.fall??e.yaw,roll:0,fold:0,still:0,time:s.t,
+  start:s.t,strength:push,air:false}
+ // Die Höhe des Treffers bestimmt das Kippen, der seitliche Hebel die
+ // entgegengesetzte Drehung der Schultern. Ein liegendes Ziel rutscht.
+ const twist=clamp(((at.z-pose.hip.z)*a.x-(at.x-pose.hip.x)*a.z)*push*2.7,-7,7)
+ const hoehe=clamp(at.y-pose.hip.y,-.7,.92)
+ const speed=low?[.83,.96,1]:limp?[1.24,.66,.34]:[.21,.73,1]
+ const sprunghoehe=push>=5.85&&!low?clamp(6.86+(push-6)*.29,6.7,8.3):push*.13
+ const n=gelenke.map((name,i)=>{
+  const j=i===0||i===8||i===9?0:i===1||i>=12?1:2
+  const p=i===0?feet:i<=2?pose[name]:punktAufWeg(s,j===2?pose.chest:pose.hip,pose[name],radien[i])
+  const k=push*(speed[j]+(low?0:.23*(j-1)*hoehe))+
+   (j!==2||low?0:e.electricAt===e.dead?.44:e.ko?1.5:1.02)
+  const lift=sprunghoehe+(last?.dir?.y||0)*push*.46
+  return knoten(p,a.x*k+step.x*walk+twist*(p.z-pose.hip.z),
+   (e.vy||0)+lift,a.z*k+step.z*walk-twist*(p.x-pose.hip.x))
  })
+ // Für die erste Auswahl wird nur die kompakte Lage und der Schwung der
+ // drei Hauptkontakte gehalten. Es sind nie mehr als sechs volle Sätze aktiv.
+ b.simple=n.slice(0,3);b.rest=ruheWerte(e,n)
+ b.twist=twist
  e.push=e.vy=0
- return out
+ kennwerte(e,b,b.simple)
 }
-function constrain(a,b,lo,hi=lo){
- const d=len(a,b)||.0001,f=.5*(1-clamp(d,lo,hi)/d)
- for(const k of ['x','y','z']){
-  const delta=(a[k]-b[k])*f
-  a[k]-=delta;b[k]+=delta
- }
+function kennwerte(e,b,n){
+ const [feet,hip,top]=n,d=dist(feet,top)
+ b.arc=clamp(Math.atan2(d,top.y-feet.y),0,2.5)
+ b.fold=clamp((len(feet,hip)+len(hip,top)-len(feet,top))*3.7)
+ if(d>.045)b.yaw=face(feet,top)
 }
-// Kurze Achsenstrahlen halten den Normalanteil zurück. Parallel zur
-// Wand bleiben Rutschen und der Auslauf über die Tischkante möglich.
-function collide(s,a,b,r){
- let grounded=false
- for(const k of ['x','z','y']){
-  const delta=b[k]-a[k],dir=Math.sign(delta)
-  if(!dir)continue
-  const v={x:0,y:0,z:0};v[k]=dir
-  const h=wall(s,a,v,Math.abs(delta)+r)
-  if(h.body){
-   b[k]=a[k]+dir*Math.min(Math.abs(delta),Math.max(0,h.d-r))
-   if(k==='y'&&dir<0)grounded=true
+
+function distanz(a,b,lo,hi=lo,faktor=.5){
+ const d=len(a,b)||.0001,f=1-clamp(d,lo,hi)/d
+ if(!f)return
+ const dx=(a.x-b.x)*f,dy=(a.y-b.y)*f,dz=(a.z-b.z)*f
+ a.x-=dx*faktor;a.y-=dy*faktor;a.z-=dz*faktor
+ b.x+=dx*(1-faktor);b.y+=dy*(1-faktor);b.z+=dz*(1-faktor)
+}
+function begrenzen(n,limp,fehlt){
+ const [feet,hip,top,head,l,r]=n
+ for(let i=0;i<3;i++){
+  distanz(feet,hip,.67,.805)
+  distanz(hip,top,.344,.406)
+  distanz(feet,top,limp?.75:.949,1.19)
+  if(!head)continue
+  // Die Abstände an beiden Seiten des Dreiecks halten den Kopf oberhalb
+  // des Schultergürtels. Die Extremitäten ziehen den Rumpf nur leicht.
+  distanz(top,head,.328,.436,fehlt?.head?0:.08)
+  distanz(hip,head,.65,.845,fehlt?.head?0:.035)
+  distanz(l,r,.401,.477)
+  for(const side of [0,1]){
+   const shoulder=n[4+side],hand=n[6+side],foot=n[8+side],elbow=n[10+side],knee=n[12+side]
+   distanz(top,shoulder,.207,.268,.05);distanz(hip,shoulder,.441,.553,.045)
+   distanz(shoulder,head,.33,.451,fehlt?.head?0:.46)
+   if(!fehlt?.[side?'armR':'armL']){
+    distanz(shoulder,elbow,.283,.349,.07);distanz(elbow,hand,.238,.35)
+    distanz(shoulder,hand,.228,.646,.046);distanz(hip,hand,.233,1.11,.03)
+   }else{
+    // Die Ersatzsilhouette übt keinen Zug aus und löst keine Kontakte aus.
+    Object.assign(elbow,mitte(shoulder,hip));Object.assign(hand,ort(hip))
+   }
+   if(!fehlt?.[side?'legR':'legL']){
+    distanz(feet,foot,.11,.295,.06)
+    distanz(hip,knee,.366,.479,.05);distanz(knee,foot,.317,.433)
+    distanz(hip,foot,.616,.885,.06)
+   }else{
+    Object.assign(knee,mitte(hip,feet));Object.assign(foot,ort(feet))
+   }
   }
-  if(k!=='y'&&floorAt(b.x,b.z,a.y,s)<-1)b[k]=a[k]
-  a[k]=b[k]
- }
- const floor=floorAt(b.x,b.z,b.y-r,s)
- if(floor>=0&&b.y-r<floor+.003&&floor<b.y+.34){b.y=floor+r;grounded=true}
- return grounded
-}
-function rollDown(s,p,h,dt){
- // Nur eine durchgehende Rampe, keine beliebige benachbarte Etage.
- for(const k of ['x','z']){
-  const q={x:p.x,z:p.z};q[k]+=.21
-  const diff=floorAt(q.x,q.z,h,s)-h
-  if(Math.abs(diff)>.036&&Math.abs(diff)<.22)p['v'+k]-=diff*71*dt
+  if(!fehlt?.legL&&!fehlt?.legR){
+   distanz(n[8],n[9],.188,.523)
+   distanz(n[12],n[13],.182,.552)
+  }
  }
 }
-export function bodyStep(s,e,dt,emit,allow){
- let b=e.bodyFall
- if(!b){
-  if(!allow||e.dead<0||s.t-e.dead>.08||e.kind==='boss'||s.practice||!e.fallStyle)return false
-  b=fallStart(s,e)
+function erweitern(e,b){
+ const n=b.simple
+ const pose=b.rest?gelenke.map((_,i)=>ruhepunkt(e,b.rest,i)):ergaenzen(e,n)
+ const twist=b.twist||0
+ return n.concat(pose.slice(3).map((p,i)=>{
+  const q=i===5||i===6?n[0]:i>=9?n[1]:n[2]
+  return knoten(p,q.vx+twist*(p.z-q.z),q.vy,q.vz-twist*(p.x-q.x))
+ }))
+}
+function schlaf(e,b,n){
+ b.rest=ruheWerte(e,n.length===3?ergaenzen(e,n):n)
+ delete b.nodes;delete b.simple;delete b.stop;delete b.twist
+ b.air=false
+}
+// Bei einer zerstörten Tischplatte genügt die Prüfung derjenigen Kontakte,
+// die tatsächlich getragen haben. Auf stabilem Boden entfällt sie ganz.
+function unterlage(s,e,b){
+ if(!b.support)return false
+ for(let i=0;i<3;i++)if(b.support&(1<<i)&&!auflage(s,ruhepunkt(e,b.rest,i),radien[i]))return true
+ return false
+}
+function wecken(s,e,b){
+ if(!b.nodes&&!b.simple)b.simple=[0,1,2].map(i=>knoten(ruhepunkt(e,b.rest,i)))
+ b.time=b.start=s.t;b.still=0;b.landed=false;b.air=false
+ delete b.support;delete b.stop
+ return b.nodes||b.simple
+}
+function alteLage(e,b){
+ // Speicherstände des früheren Dreipunktmodells enthalten nach der Ruhe
+ // noch Fallwinkel und Fussort. Daraus genau diese Lage rekonstruieren.
+ const axis=vec(b.yaw,Math.PI/2-b.arc),f={x:e.x,y:e.y+radien[0],z:e.z}
+ const n=[f,add(f,axis,.73),add(f,axis,1.15)].map(p=>knoten(p))
+ return ruheWerte(e,ergaenzen(e,n))
+}
+
+// Vor dem ersten Schaden und vor dem Bruch aufrufen. Hier werden weder
+// Treffer noch Beute gebucht. Bereits gelöste Teile prüfen ihre eigene Sicht.
+export function druckstoss(s,src,reach,power){
+ if(!(power>0&&reach>0)||!wachbetrieb(s))return
+ for(const e of s.enemies){
+  if(e.ko||e.board||e.verschüttet||e.resigned||e.escaped||e.kind==='boss')continue
+  if(e.drop||e.sideDrop||e.parts)teileStoss(s,e,src,reach,power)
+  if(e.hp>0||e.dead<0||len(src,e)>reach+2.45)continue
+  let b=e.bodyFall
+  if(!b&&!e.fallStyle)continue
+  if(!b)b={yaw:e.fall??e.yaw,arc:1.55,roll:0,fold:0}
+  const kn=b.nodes||b.simple
+  const alt=kn?null:b.rest||alteLage(e,b)
+  const ziele=[]
+  for(let i=0;i<3;i++){
+   const q=kn?kn[i]:ruhepunkt(e,alt,i),d=len(src,q)
+   if(d<reach&&clear(s,src,q,.001))ziele.push({q,d,i})
+  }
+  if(!ziele.length)continue
+  if(alt)b.rest=alt
+  e.bodyFall=b
+  const n=wecken(s,e,b)
+  b.strength=clamp(power,0,11)
+  for(const {q,d,i} of ziele){
+   const force=clamp(power*(1-d/reach),0,11),norm=dist(src,q)||1
+   const dx=(q.x-src.x)/norm,dz=(q.z-src.z)/norm
+   const lift=clamp((q.y-src.y)/(d||1)*.48+.49,.14,1)
+   for(let j=0;j<n.length;j++){
+    if((j===0||j===8||j===9?0:j===1||j>=12?1:2)!==i)continue
+    const p=n[j]
+    p.vx=clamp(p.vx+dx*force,-17,17);p.vz=clamp(p.vz+dz*force,-17,17)
+    p.vy=clamp(p.vy+lift*force,-17,10)
+   }
+  }
  }
- if(!b.nodes)return true
- // Die Kartusche spannt den Körper kurz an, dann knicken die Knie ein.
+}
+
+export function bodyStep(s,e,dt,emit,allow=true){
+ if(dt<=0)return !!e.bodyFall
+ if(!e.bodyFall)fallUebergabe(s,e)
+ const b=e.bodyFall
+ if(!b)return false
+ if(!b.nodes&&!b.simple){
+  if(!unterlage(s,e,b))return true
+  wecken(s,e,b)
+ }
+ if(b.nodes&&(!allow||b.nodes.length===3)){
+  b.simple=b.nodes.slice(0,3)
+  delete b.nodes
+ }
+ if(allow&&b.simple){
+  b.nodes=erweitern(e,b)
+  delete b.simple
+ }
+ delete b.rest;delete b.twist
+ const n=b.nodes||b.simple
+ b.start??=e.dead
+ const age=s.t-b.start
+ // Beim Taser erfolgt die Spannung vor dem einmaligen Einknicken.
  if(e.electricAt===e.dead&&s.t-e.dead<.115){
   b.time=s.t;b.air=false;b.arc=.026*Math.abs(Math.sin((s.t-e.dead)*108));return true
  }
- const [feet,hip,top]=b.nodes,was=b.nodes.map(q=>({x:q.x,y:q.y,z:q.z}))
- for(const p of b.nodes){
+ const [feet,hip,top]=n,was=n.map(ort)
+ for(const p of n){
   p.vy=Math.max(-17,p.vy-17.6*dt)
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
  }
- const age=s.t-e.dead
- for(let pass=0;pass<3;pass++){
-  constrain(feet,hip,.72);constrain(hip,top,.74)
-  constrain(feet,top,e.zone==='leg'?1.06:1.24,1.46)
- }
- let speed=0,contacts=0
- for(let i=0;i<3;i++){
+ const fehlt=e.impact?.missing
+ begrenzen(n,e.zone==='leg',fehlt)
+ let speed=0,contacts=0,support=0
+ for(let i=0;i<n.length;i++){
+  const p=n[i],old=was[i],r=radien[i]
   if(b.stop){
-   const q=b.nodes[i],w=b.stop,k=(q.x-w.x)*w.dx+(q.z-w.z)*w.dz
-   if(k>0){q.x-=k*w.dx;q.z-=k*w.dz}
+   const w=b.stop,k=(p.x-w.x)*w.dx+(p.z-w.z)*w.dz
+   if(k>0){p.x-=k*w.dx;p.z-=k*w.dz}
   }
-  const p=b.nodes[i],old=was[i],a={...old},r=sizes[i],land=collide(s,a,p,r)
-  if(land){
-   if(p.vy<-5.3&&!b.landed){sound(emit,'punch',{x:p.x,y:p.y,z:p.z});b.landed=true}
+  if(fehlt?.[koerperteil[i]]){p.vx=p.vy=p.vz=0;continue}
+  const land=kontakt(s,ort(old),p,r,i<=2,i<=5?emit:null)
+  if(land&&i<3){
+   if(p.vy<-(e.ko?5.3:3.85)&&!b.landed){sound(emit,'punch',ort(p));b.landed=true}
    contacts++
+   if(p.y-r>.065)support|=1<<i
   }
-  const damping=Math.exp(-dt*(land?8.4:.87))
-  for(const k of ['x','y','z'])p['v'+k]=clamp((p[k]-old[k])/dt,-17,17)*damping
-  if(land)rollDown(s,p,p.y-r,dt)
-  speed=Math.max(speed,Math.hypot(p.vx,p.vy,p.vz))
+  const damping=Math.exp(-dt*(land?9.3:i<3?.87:2.7))
+  for(const k of achsen)p['v'+k]=clamp((p[k]-old[k])/dt,-17,17)*damping
+  if(land&&i<3)hang(s,p,p.y-r,dt)
+  if(i<3)speed=Math.max(speed,Math.hypot(p.vx,p.vy,p.vz))
  }
- // Das obere Gelenk darf zur Seite ausweichen, wenn die Wand das
- // anfängliche Kippen abfängt. Auch auf ebenem Boden fällt es sicher um.
- if(contacts&&dist(feet,top)<.86&&top.y-feet.y>.74){
-  const a=vec(e.fall+(age>.37?e.direction*1.34:0))
-  top.vx+=a.x*13*dt;top.vz+=a.z*13*dt
+ if(contacts&&dist(feet,top)<.76&&top.y-feet.y>.63){
+  const a=vec((e.fall??e.yaw)+(age>.37?(e.direction||1)*1.34:0))
+  top.vx+=a.x*16*dt;top.vz+=a.z*16*dt
  }
- const arc=Math.atan2(dist(feet,top),top.y-feet.y)
- b.arc=clamp(arc,0,2.5);b.fold=clamp((1.46-len(feet,top))*2.65)
- if(dist(feet,top)>.045)b.yaw=face(feet,top)
- const descent=Math.max(0,e.y-(feet.y-sizes[0]))
- if(descent&&contacts&&age>.31)b.roll+=e.direction*descent*2.56
- e.x=feet.x;e.y=feet.y-sizes[0];e.z=feet.z
+ kennwerte(e,b,n)
+ const descent=Math.max(0,e.y-(feet.y-radien[0]))
+ if(descent&&contacts&&age>.23)b.roll=clamp(b.roll+(e.direction||1)*descent*2.64,-7.1,7.1)
+ e.x=feet.x;e.y=feet.y-radien[0];e.z=feet.z
  b.time=s.t;b.still=contacts>=2&&speed<.23&&b.arc>.92?b.still+dt:0
  b.air=!contacts
- if(b.still>.14||age>2.65&&contacts>=2||age>4.3){
-  delete b.nodes;delete b.stop;b.air=false
+ if(b.still>.14||age>2.65&&contacts>=2||age>4.15&&contacts){
+  if(support)b.support=support
+  schlaf(e,b,n)
  }
  return true
 }
 
-export function dropGun(s,e,owner,gun){
- const v=vec(e.yaw+1.42),p={x:e.x,y:e.y+1.13-(e.duck||0),z:e.z}
- const hand=add(p,v,Math.max(0,wall(s,p,v,.22).d-.072))
- const a=vec(e.impactYaw??e.yaw),kick=e.hp?0:.42*(e.impactWeight||.5)
- owner.drop={...hand,gun,yaw:e.yaw,motion:{vx:v.x*.72+a.x*kick,vy:.5,vz:v.z*.72+a.z*kick,time:s.t,bounced:false}}
- owner.disarmedAt=s.t
-}
-export function weaponStep(s,e,dt,emit){
- const q=e.drop
- // Nach dem Umkippen eines Tischs muss auch die bereits ruhende Beute
- // auf den neuen Boden fallen. Alte Ablagen behalten ihre Griffhöhe.
- if(!q.motion&&q.y>floorAt(q.x,q.z,q.y,s)+.19&&
-    !wall(s,q,{x:0,y:-1,z:0},.126).body)
-  q.motion={vx:0,vy:0,vz:0,time:s.t,bounced:true}
- const m=q.motion
- if(!m)return
- q.yaw??=e.id*1.753
- const old={x:q.x,y:q.y,z:q.z}
- m.vy-=17.6*dt
- q.x+=dt*m.vx;q.y+=dt*m.vy;q.z+=dt*m.vz
- const r=q.gun.id==='lmg'?.082:.061,grounded=collide(s,{...old},q,r)
- m.time=s.t;q.yaw+=dt*(m.bounced?2.1:6.3)
- if(Math.abs(q.x-old.x)<Math.abs(dt*m.vx)*.7)m.vx*=-.27
- if(Math.abs(q.z-old.z)<Math.abs(dt*m.vz)*.7)m.vz*=-.27
- if(!grounded)return
- if(!m.bounced&&m.vy<-1.9){
-  m.bounced=true;m.vy*=-.21;m.vx*=.48;m.vz*=.48
-  sound(emit,'metal',{x:q.x,y:q.y,z:q.z})
-  return
- }
- delete q.motion
- // Die Mündung wird an der Wand parallel zur Kante ausgerichtet.
- for(let i=0;i<8;i++){
-  const yaw=q.yaw+i*Math.PI/4,v=vec(yaw)
-  if(!wall(s,q,v,.54).body&&!wall(s,q,vec(yaw+Math.PI),.29).body){q.yaw=yaw;break}
- }
-}
+const values=(o,fields,max)=>o&&fields.every(k=>Number.isFinite(o[k])&&Math.abs(o[k])<max)
 export function validateFalls(s,e){
- const b=e.bodyFall,m=e.drop?.motion
- const values=(o,fields,max)=>fields.every(k=>Number.isFinite(o[k])&&Math.abs(o[k])<max)
- if(b&&(!values(b,['arc','yaw','roll','fold','time','still'],1e8)||e.hp>0||b.arc<0||b.arc>2.5||
-   b.fold<0||b.fold>1||b.stop&&!values(b.stop,['x','z','dx','dz'],150)||b.time>s.t+.002||typeof b.air!=='boolean'||
-   b.nodes!=null&&(!Array.isArray(b.nodes)||b.nodes.length!==3||b.nodes.some(p=>!p||
-    !values(p,['x','y','z'],150)||!values(p,['vx','vy','vz'],24)||len(e,p)>4))))return false
- if(e.drop?.yaw!=null&&!Number.isFinite(e.drop.yaw))return false
- return !m||values(m,['vx','vy','vz'],32)&&Number.isFinite(m.time)&&m.time<=s.t+.002&&typeof m.bounced==='boolean'
+ if(!pruefeTeile(s,e))return false
+ const b=e.bodyFall
+ if(b==null)return true
+ if(!values(b,['arc','yaw','roll','fold','time','still'],1e8)||e.hp>0||e.dead<0||b.arc<0||b.arc>2.5||
+  b.fold<0||b.fold>1||b.still<0||b.stop&&!values(b.stop,['x','z','dx','dz'],s.sw?8010:256)||
+  b.time>s.t+.002||b.time<0||typeof b.air!=='boolean'||b.landed!=null&&typeof b.landed!=='boolean'||
+  b.start!=null&&(!Number.isFinite(b.start)||b.start<e.dead||b.start>b.time+.002)||
+  b.strength!=null&&(!Number.isFinite(b.strength)||b.strength<0||b.strength>11)||
+  b.twist!=null&&(!b.simple||!Number.isFinite(b.twist)||Math.abs(b.twist)>7))return false
+ if(b.support!=null&&(!b.rest||b.nodes||b.simple||!Number.isInteger(b.support)||b.support<1||b.support>7))return false
+ if(b.rest!=null&&(b.nodes||!Array.isArray(b.rest)||b.rest.length!==gelenke.length*3||
+    b.rest.some(v=>!Number.isInteger(v)||Math.abs(v)>40000)))return false
+ if(b.simple!=null&&(b.nodes||!Array.isArray(b.simple)||b.simple.length!==3))return false
+ if(b.nodes!=null&&(!Array.isArray(b.nodes)||![3,gelenke.length].includes(b.nodes.length)))return false
+ for(const p of b.nodes??b.simple??[])if(!values(p,achsen,s.sw?8010:256)||!values(p,['vx','vy','vz'],24)||len(e,p)>4)return false
+ return true
 }

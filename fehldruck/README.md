@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+[Impact und Zerstörung](IMPACT.md) · [Spielkamerabilder vor und nach dem Umbau](previews/impact/index.html) · [Körperphysik](IMPACT-PHYSIK.md) · [Bruch und Deckung](IMPACT-UMGEBUNG.md)
+
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in zwölf Missionen von Zürich nach Bern. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt.
 
 [Werksschutz im 10×-Glas, Hörvergleich und Flammenvideos](previews/soldaten/index.html) · [Figuren und Abnahme](WERKSSCHUTZ.md) · [Klang](TON.md)

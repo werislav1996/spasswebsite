@@ -39,7 +39,7 @@ export function weg(s,from,to){
 }
 export function oeffnen(s,id,emit=()=>{},art='dienst'){
  const d=s.sw.doors[id],q=karte(s.op).doors[id]
- if(!d||d.ziel===1)return false
+ if(!d||d.ziel===1||s.damage?.['sturm-'+id]?.level)return false
  d.ziel=1;d.art=art
  if(art!=='leise')sound(emit,art==='sturm'?'crash':'unlatch',q)
  const erstmalig=!d.used
@@ -57,6 +57,7 @@ export function türziel(s){
  const m=karte(s.op)
  let best,min=2.42
  for(const q of m.doors){
+  if(s.damage?.['sturm-'+q.id]?.level)continue
   const d=dist(s.p,q),dy=q.y-s.p.y
   if(d>=min||dy<.4||dy>2.3||d>1&&Math.abs(angle(face(s.p,q)-s.p.yaw))>1.12||!clear(s,eyes(s.p),q,.24))continue
   const aktiv=s.sw.doors[q.id].ziel
@@ -77,7 +78,7 @@ export function tuerGriff(s,i,focus,dt,emit,noise){
  if(!a)return
  i.use=false
  const q=karte(s.op).doors[a.id],d=sw.doors[a.id]
- if(dist(s.p,q)>2.6){delete sw.griff;return}
+ if(dist(s.p,q)>2.6||s.damage?.['sturm-'+a.id]?.level){delete sw.griff;return}
  a.t+=dt
  const sturm=q.storm&&a.sprint
  if(sw.n===4&&!sturm&&i.hold&&a.t<.32)return

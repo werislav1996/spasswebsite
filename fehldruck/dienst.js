@@ -46,6 +46,11 @@ export function duty(e,s){
  return posts[key]||null
 }
 export function serviceGun(e,s){
+ if(e.impact?.pistol&&!e.impact.own)return 'pistol'
+ return issuedGun(e,s)
+}
+// Die Herkunft einer geborgenen Waffe bleibt auch beim Holsterwechsel gleich.
+export function issuedGun(e,s){
  const p=duty(e,s)
  if(p)return p.id
  return e.kind==='sniper'?'carbine':e.kind==='guard'?'mp':e.kind==='boss'?'rifle':e.kind==='melee'?null:'pistol'
@@ -55,10 +60,11 @@ export const sweep=(e,t)=>e.state==='combat'?0:Math.sin(t*1.83+e.id)*.49
 
 // Der Dienstposten ändert sich beim Griff nach einer fremden Waffe nicht.
 // Nur für Schussfolge und Handhaltung gilt das Profil des ursprünglichen Besitzers.
-export const emptyHanded=e=>!!e.disarmed&&!e.rearm
+export const emptyHanded=e=>!!e.disarmed&&!e.rearm&&!e.impact?.pistol
 const gunProfiles=new Map(Object.values(posts).filter(p=>p.id&&p!==posts.shield).map(p=>[p.id,p]))
 export const gunProfile=id=>gunProfiles.get(id)
 export function heldDuty(e,s){
+ if(e.impact?.pistol&&!e.impact.own)return posts.watch
  if(!e.rearm)return duty(e,s)
  const original=duty(s.enemies[e.rearm.from],s)
  return original?.id===e.rearm.gun.id?original:gunProfile(e.rearm.gun.id)

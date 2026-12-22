@@ -243,6 +243,7 @@ export function validProjectiles(s,xyz){
  const guards=new Map()
  let thrownCount=0,own=0
  return s.projectiles.every(q=>{
+  if(q?.initial!=null&&(!q.through||!inside(q.initial,q.damage,1000)))return false
   if(q?.serial!==undefined&&(!Number.isSafeInteger(q.serial)||q.serial<0))return false
   if(q?.legacy4!==undefined&&(q.legacy4!==true||q.flight!==2||q.owner!=='player'))return false
   if(q?.item!=='quad'&&(q?.flight===3||q?.tube!==undefined||q?.target!==undefined||q?.guided!==undefined||q?.lost!==undefined))return false

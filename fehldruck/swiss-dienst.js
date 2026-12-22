@@ -1,3 +1,4 @@
+import {einsatzbereit as mobil} from './impact-pose.js'
 // Standorte werden nur hier, vor der ersten Eingabe, besetzt. Im Spiel und
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
@@ -438,7 +439,7 @@ export function keinFussdienst(s,e,dt){
  }
  if(e.wecken){delete e.wecken;e.duck=0;e.eye=1.56}
  if(e.resigned){
-  if(e.ausweg&&s.t-e.resignedAt<1.62&&len(e,e.ausweg)>.12){
+  if(mobil(e)&&e.ausweg&&s.t-e.resignedAt<1.62&&len(e,e.ausweg)>.12){
    const v=vec(face(e,e.ausweg))
    move(s,e,v.x*dt*.87,v.z*dt*.87,.32)
   }
@@ -467,12 +468,12 @@ export function haendeHoch(s,e,emit,disarm){
  return true
 }
 export function gefahr(s,p){
- return s.enemies.some(e=>aktiv(e)&&(len(p,e)<27&&!e.board&&Math.abs(e.y-p.y)<4.3||
+ return s.enemies.some(e=>aktiv(e)&&mobil(e)&&(len(p,e)<27&&!e.board&&Math.abs(e.y-p.y)<4.3||
   e.sw.reserve==='R3'&&s.sw.reserve[2].status==='bestellt'&&(!e.board||s.sw.konvoi.some(v=>v.id===e.board&&v.hp&&
    ['bereit','anfahren','unterwegs','öffnen'].includes(v.zustand)&&!v.blockiert&&!v.stau))))
 }
 export function stoert(s,p){
- return s.enemies.some(e=>aktiv(e)&&!e.board&&!e.disarmed&&e.stun<=s.t&&len(p,e)<2.26&&clear(s,eyes(e),eyes(p),.2))
+ return s.enemies.some(e=>aktiv(e)&&mobil(e)&&!e.burn&&!e.board&&!e.disarmed&&e.stun<=s.t&&len(p,e)<2.26&&clear(s,eyes(e),eyes(p),.2))
 }
 export function debugDienst(s){
  return {personen:s.enemies.map(e=>({id:e.id,kennung:e.posten,trupp:e.group,aufgabe:e.sw.arbeit,herkunft:e.sw.herkunft,

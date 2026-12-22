@@ -1,0 +1,103 @@
+FEHLDRUCK · Impact & Destruction · 22. Dezember 2026
+
+Ab Repository-Wurzel unter Windows mit Node.js v24.15.0.
+Ergebnis je Befehl beim letzten Durchlauf erfolgreich (Exitcode 0).
+88 Prüfaufrufe einschliesslich Varianten der Eingabefahrten.
+Der Stufenlauf enthält 84 Fahrten, swiss-folge alle zwölf Missionen.
+Die Bild- und Leistungstests mit Python sind in IMPACT.md dokumentiert.
+
+node fehldruck/tests/koerper.mjs
+node fehldruck/tests/impact-serie.mjs
+node fehldruck/tests/impulse.mjs
+node fehldruck/tests/impact-bestand.mjs
+node fehldruck/tests/impact-umgebung.mjs
+node fehldruck/tests/impact-modell.mjs
+node fehldruck/tests/soldaten.mjs
+node fehldruck/tests/werksschutz.mjs
+node fehldruck/tests/dienst.mjs
+node fehldruck/tests/taktik.mjs
+node fehldruck/tests/training.mjs
+node fehldruck/tests/beute.mjs
+node fehldruck/tests/kontrollpunkt.mjs
+node fehldruck/tests/fokus.mjs
+node fehldruck/tests/physik.mjs
+node fehldruck/tests/umgebung.mjs
+node fehldruck/tests/weapons.mjs
+node fehldruck/tests/sondereinsaetze.mjs
+node fehldruck/tests/route.mjs leise --friedlich
+node fehldruck/tests/route.mjs leise
+node fehldruck/tests/route.mjs laut
+node fehldruck/tests/kran.mjs
+node fehldruck/tests/dienst-trupp.mjs
+node fehldruck/tests/dienst-wege.mjs
+node fehldruck/tests/wirkung.mjs
+node fehldruck/tests/brandstellen.mjs
+node fehldruck/tests/trefferklang.mjs
+node fehldruck/tests/trefferbuch.mjs
+node fehldruck/tests/helm.mjs
+node fehldruck/tests/schwer.mjs
+node fehldruck/tests/lenkflug.mjs
+node fehldruck/tests/fokusflug.mjs
+node fehldruck/tests/flugbahn.mjs
+node fehldruck/tests/flug-bestand.mjs
+node fehldruck/tests/save.mjs
+node fehldruck/tests/dienst6.mjs
+node fehldruck/tests/waffenablage.mjs
+node fehldruck/tests/schicht-akte.mjs
+node fehldruck/tests/schicht-ereignisse.mjs
+node fehldruck/tests/zweite-schicht.mjs
+node fehldruck/tests/combat.mjs
+node fehldruck/tests/gameplay.mjs
+node fehldruck/tests/swiss-stand.mjs
+node fehldruck/tests/swiss-dienst.mjs
+node fehldruck/tests/swiss-dienst-wege.mjs
+node fehldruck/tests/swiss-dienst-villa.mjs
+node fehldruck/tests/swiss-fahrt.mjs
+node fehldruck/tests/kulissen.mjs
+node fehldruck/tests/einrichtung.mjs
+node fehldruck/tests/nebenwege.mjs
+node fehldruck/tests/waffenstand5.mjs
+node fehldruck/tests/munition.mjs
+node fehldruck/tests/mechanik-bestand.mjs
+node fehldruck/tests/gueterzug.mjs
+node fehldruck/tests/schicht-raeume.mjs
+node fehldruck/tests/laufbahn.mjs
+node fehldruck/tests/entscheidungen.mjs
+node fehldruck/tests/swiss-folge.mjs
+node fehldruck/tests/swiss-fahrer.mjs
+node fehldruck/tests/swiss-welt.mjs
+node fehldruck/tests/streuung.mjs
+node fehldruck/tests/arsenal.mjs
+node fehldruck/tests/schatten.mjs
+node fehldruck/tests/ladefolge.mjs
+node fehldruck/tests/alt-inventar.mjs
+node fehldruck/tests/anbauten.mjs
+node fehldruck/tests/archiv.mjs
+node fehldruck/tests/arbeitsplatz.mjs
+node fehldruck/tests/fahrbetrieb.mjs
+node fehldruck/tests/fundorte.mjs
+node fehldruck/tests/lieferweg.mjs
+node fehldruck/tests/nachtdienst.mjs
+node fehldruck/tests/paar.mjs
+node fehldruck/tests/postenwechsel.mjs
+node fehldruck/tests/revier.mjs
+node fehldruck/tests/strahlen.mjs
+node fehldruck/tests/werkstatt7.mjs
+node fehldruck/tests/arsenalklang.mjs
+node fehldruck/tests/audio-bank.mjs
+node fehldruck/tests/audio-fenster.mjs
+node fehldruck/tests/bestand-waffen.mjs
+node fehldruck/tests/lesepause.mjs
+node fehldruck/tests/sonderblick.mjs
+node fehldruck/tests/sonderwege.mjs
+node fehldruck/tests/wachrunde.mjs
+node fehldruck/tests/waffenstand3.mjs
+node fehldruck/tests/waffenstand4.mjs
+node fehldruck/tests/stufen.mjs
+
+Drei zusätzliche Modulprüfungen wurden ebenfalls erfolgreich beendet.
+Sie laden Helfer der Eingabefahrten und zählen nicht als eigene Szenarien.
+
+node fehldruck/tests/blickfahrt.mjs
+node fehldruck/tests/schwellen.mjs
+node fehldruck/tests/wiederantritt.mjs

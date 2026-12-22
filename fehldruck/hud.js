@@ -284,9 +284,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const b=displayPoint(s)
    if(dist(p,b)<7&&clear(s,a,b,.24))marker(b,false,weaponSpec(s.w,s.items.bonus5).name)
   }
-  for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.46&&view.aim<.5&&Math.abs(e.drop.y-p.y)<.84&&clear(s,a,e.drop,.06)){
-   const g=e.drop.gun,n=rounds(s.w,g)
-   if(n||!compatible(s.w,g))marker(e.drop,false,n?'+'+n:weaponSpec(s.w,g).name)
+  for(const e of s.enemies)for(const q of [e.drop,e.sideDrop])if(q&&dist(p,q)<2.46&&view.aim<.5&&Math.abs(q.y-p.y)<.84&&clear(s,a,q,.06)){
+   const g=q.gun,n=rounds(s.w,g)
+   if(n||!compatible(s.w,g))marker(q,false,n?'+'+n:weaponSpec(s.w,g).name)
   }
   if(!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
    if(!offered(s,key)||currentFocus?.key===key)continue

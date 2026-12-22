@@ -2,6 +2,7 @@
 // Architektur und Inventar. Die Geometrie kommt aus derselben Karte wie die Physik.
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {geologie} from './swiss-kulisse-fels.js'
+import {bruchSpur} from './world-damage.js'
 import {stairwork} from './world.js'
 import {mobiliar} from './swiss-requisiten-bild.js'
 import {horizont,umfeld,licht,haut} from './swiss-kulisse.js'
@@ -127,6 +128,7 @@ function konstruktion(k,b,m,c,bewegt){
    q.scale[breit?'x':'z']=Math.max(.001,f)
    q.position[breit?'x':'z']=(breit?x:z)-(1-f)*l*.5
   })
+  if(b.damageId)bruchSpur(k,b,bewegt)
   for(const side of [-1,1])band(side*(l*.5+.037),y,.08,h+.04,t+.078,charcoal)
   band(0,y+h*.5+.042,l+.15,.08,t+.11,charcoal)
   return

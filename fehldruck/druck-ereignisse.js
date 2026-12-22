@@ -15,7 +15,7 @@ export function druckEreignisse(s,emit,notice,hurt,injure){
   f.hofPause=true
   emit({type:'say',key:'hofPause',pos:{x:12,y:1.62,z:53}})
  }
- if(!f.redaktionGlas&&(s.damage.leiterGlas0||s.damage.leiterGlas1)){
+ if(!f.redaktionGlas&&(s.damage.leiterGlas0?.level||s.damage.leiterGlas1?.level)){
   f.redaktionGlas=true
   if(!f.proof)emit({type:'say',key:'redaktionGlas'})
  }

@@ -15,7 +15,7 @@ function scene(op){
  const s=newGame(false,op)
  // Schon vor dem ersten Kontrollpunkt sind alle Technikräume frei zugänglich.
  s.t=9
- for(const e of s.enemies)Object.assign(e,{hp:0,state:'ko'})
+ for(const e of s.enemies)Object.assign(e,{hp:0,state:'ko',ko:true,dead:s.t})
  s.w.slot=0
  return s
 }
@@ -157,7 +157,7 @@ function cart(op,guard){
  advance(s,36,events)
  assert.equal(s.cartProgress,held)
  assert.equal(events.filter(e=>e.type==='hint'&&e.text.includes('Rollwagen')).length,1)
- if(guard)Object.assign(s.enemies.at(-1),{hp:0,state:'ko'})
+ if(guard)Object.assign(s.enemies.at(-1),{hp:0,state:'ko',ko:true,dead:s.t})
  else Object.assign(s.p,operator)
  advance(s,18,events)
  assert(!s.cartHeld&&s.cartProgress>held)

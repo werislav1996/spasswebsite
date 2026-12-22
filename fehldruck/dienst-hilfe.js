@@ -1,3 +1,4 @@
+import {einsatzbereit as mobil,haende} from './impact-pose.js'
 import {reserved,detach} from './dienst-wege.js'
 import {rank,emptyHanded} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
@@ -37,7 +38,7 @@ export function startAid(s,b,emit){
  // nach Möglichkeit im Feuerschutz, während eine zweite zu ihm läuft.
  let a=null,best=4.75
  for(const q of s.enemies){
-  if(q===b||q.group!==b.group||!awake(q)||q.hp<49||q.assisting!=null||q.rescuedBy!=null||q.kind!=='guard'||
+  if(q===b||!mobil(q)||haende(q)<2||q.burn||q.group!==b.group||!awake(q)||q.hp<49||q.assisting!=null||q.rescuedBy!=null||q.kind!=='guard'||
     q.wind||q.stun>s.t||q.reload>s.t||q.fetch||emptyHanded(q)||rank(q,s)?.leader||!connect(s,q,b))continue
   const score=dist(q,b)+(q.support?.until>s.t?.5:0)
   if(score<best){best=score;a=q}
@@ -56,7 +57,7 @@ export function rescue(s,a,dt,emit,order){
  if(a.rescuedBy!=null){a.walk=0;return true}
  if(a.assisting==null)return false
  const b=s.enemies[a.assisting],d=dist(a,b),t=s.t
- if(!awake(b)||!awake(a)||b.vy||a.vy||a.aidUntil<t||dist(a,s.p)<2.2||d>5.5||!connect(s,a,b)){
+ if(!awake(b)||!awake(a)||!mobil(a)||haende(a)<2||a.burn||b.burn||b.vy||a.vy||a.aidUntil<t||dist(a,s.p)<2.2||d>5.5||!connect(s,a,b)){
   releasePair(s,a);return false
  }
  a.yaw=face(a,b);a.walk=0
@@ -83,7 +84,7 @@ export function rescue(s,a,dt,emit,order){
 // Eine verletzte Wache ohne Rückhalt kann die Waffe ablegen. Die erste
 // Torwache, die Führung und alle Einsatzträger bleiben am Posten.
 export function morale(s,e,emit,disarm){
- if(s.armory!==5||!e.id||e.kind!=='guard'||rank(e,s)||e.resigned||e.hp>21||e.hp<=0||e.wind||e.fetch||
+ if(s.sw||s.armory!==5||!e.id||e.kind!=='guard'||rank(e,s)||e.resigned||e.hp>21||e.hp<=0||e.wind||e.fetch||
    e.assisting!=null||e.rescuedBy!=null||e.hit<0||s.t-e.hit<.66||!e.visible||e.fleeUntil!=null||s.duel)return false
  if(s.enemies.some(q=>q!==e&&q.group===e.group&&awake(q)&&q.stun<=s.t&&dist(e,q)<8&&connect(s,e,q)))return false
  const d=dist(e,s.p)

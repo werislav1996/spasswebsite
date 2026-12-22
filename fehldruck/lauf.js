@@ -81,7 +81,7 @@ export function sonderbewegung(s,i,dt,emit){
   for(const body of panes){
    const at={x:clamp(q.x,body.left,body.right),y:q.y+p.eye,z:clamp(q.z,body.back,body.front)}
    impact(s,{body,at},{id:'dive'},emit)
-   if(!s.damage[body.damageId]){fertig(s,emit);return true}
+   if(!s.damage[body.damageId]?.level){fertig(s,emit);return true}
    notice(s,at,21,true)
   }
   Object.assign(p,q);p.speed=4/m.duration

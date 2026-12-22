@@ -1,0 +1,340 @@
+// Die Simulation besitzt die Gelenke. Hier werden nur vorhandene Knochen,
+// Stoff und Ausrüstung auf deren Weltpositionen ausgerichtet.
+import {clamp,dist} from './space.js'
+import {koerper,hatReserve} from './impact-pose.js'
+import {ruhePose} from './impact-gelenke.js'
+import {hardware} from './dienst-modelle.js'
+
+const T=globalThis.THREE
+const x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3()
+const world=new T.Quaternion(),base=new T.Quaternion(),swing=new T.Quaternion(),axis=new T.Vector3(0,-1,0)
+const frame=new T.Matrix4(),templates=new Map()
+const ink=0x1a1b1c,stitch=0xb4a88d,cloth=0x484b41,dark=0x30332d,carmine=0x922d2c
+
+// Im Modell zeigt +Z nach vorn. Links und rechts gehören dem Träger.
+const key=part=>part.side<0?'R':'L'
+function local(o,p){
+ o.parent.worldToLocal(o.position.copy(p))
+}
+function rotate(o,q){
+ o.parent.getWorldQuaternion(o.quaternion).invert().multiply(q)
+}
+function axes(out){
+ z.crossVectors(x,y).normalize()
+ x.crossVectors(y,z).normalize()
+ return out.setFromRotationMatrix(frame.makeBasis(x,y,z))
+}
+function segment(o,from,to,ref){
+ local(o,from)
+ a.subVectors(to,from).applyQuaternion(swing.copy(ref).invert())
+ const length=Math.max(.001,a.length())
+ world.setFromUnitVectors(axis,a.divideScalar(length)).premultiply(ref)
+ rotate(o,world)
+ // Nur den Stoff skalieren. Ein gekippter Unterarm darf nicht durch
+ // die Längenskalierung des Oberarms verzerrt werden.
+ const mesh=o.children.find(c=>c.isMesh)
+ if(mesh)mesh.scale.y=clamp(length/o.userData.length,.61,1.33)
+}
+function clothModel(name,shape,bake){
+ if(!templates.has(name)){
+  const g=new T.Group()
+  g.name=name
+  if(name==='Holster'){
+   shape(g,ink,0,-.042,0,.122,.213,.163,5)
+   shape(g,dark,0,-.042,.004,.127,.144,.17,5)
+   shape(g,cloth,0,-.082,.002,.133,.041,.173,5)
+   shape(g,stitch,-.062,.011,.044,.014,.018,.018,2,0,0,Math.PI/2)
+  }else if(name==='Reservepistole'){
+   const m=new T.Group()
+   g.add(m);m.position.set(0,-.132,-.038)
+   hardware(shape,g,m,'pistol')
+  }else if(name==='Riss'){
+   // Helle Fäden an einer dunklen, ausgefransten Naht. In allen
+   // Darstellungsstufen lesbar, auch an einer leeren Uniformhülse.
+   for(const [u,v,angle] of [[-.029,.009,-.72],[.012,.003,.43],[.033,-.022,-.32]]){
+    shape(g,ink,u,v,0,.061,.037,.017,0,0,0,angle)
+    shape(g,stitch,u,v+.013,.008,.047,.006,.008,0,0,0,angle)
+   }
+   shape(g,cloth,.018,-.031,.014,.047,.048,.012,0,-.48,0,.48)
+  }else{
+   // Geschlossene, übereinanderliegende Stoffränder und flacher
+   // Druckfarbenspiegel, sowohl am Körper als auch am gelösten Ende.
+   shape(g,dark,0,0,0,.221,.087,.249,5)
+   shape(g,ink,0,.032,0,.218,.058,.247,5)
+   shape(g,carmine,0,.059,0,.174,.024,.201,5)
+   for(let i=0;i<7;i++){
+    const u=i*.8976
+    shape(g,i%3?cloth:stitch,Math.sin(u)*.099,.043,Math.cos(u)*.11,
+      .036,.031+.027*(i%3),.022,0,.39,u,.19*(i%3-1))
+   }
+  }
+  bake(g);templates.set(name,g)
+ }
+ return templates.get(name).clone()
+}
+
+// Die kleinen Zusatzmodelle werden über die gesamte Nutzungsdauer des
+// Slots geteilt. Die losen Stücke kopieren nur ihre Uniformgeometrie.
+export function montiere(r,shape,bake){
+ r.extras=new Map()
+ r.extra=(name,parent,type)=>{
+  let g=r.extras.get(name)
+  if(!g){
+   g=clothModel(type,shape,bake)
+   parent.add(g);g.name=name;r.extras.set(name,g)
+  }
+  g.visible=true
+  return g
+ }
+ for(const j of r.limbs){
+  j.arm.userData.length=.322;j.elbow.userData.length=.315
+  j.leg.userData.length=.39;j.knee.userData.length=.37
+ }
+}
+export function grundpose(r){
+ if(!r.extras)return
+ r.head.visible=true
+ r.mimic.neck.quaternion.identity();r.mimic.neck.scale.y=1
+ for(const g of r.extras.values())g.visible=false
+ for(const j of r.limbs)j.leg.visible=j.arm.visible=true
+ if(!r.verbogen)return
+ r.verbogen=false
+ for(const {side,arm,leg,knee,elbow,wrist} of r.limbs){
+  arm.position.set(side*.323*(r.kind==='shield'?1.21:1),.535,0)
+  knee.position.set(0,-.39,0);elbow.position.set(0,-.322,0);wrist.position.set(0,-.315,0)
+  leg.quaternion.identity();knee.quaternion.identity()
+  for(const node of [arm,leg,knee,elbow]){
+   const mesh=node.children.find(c=>c.isMesh)
+   if(mesh)mesh.scale.y=1
+  }
+ }
+ if(r.weapon.parent!==r.limbs[0].elbow)r.limbs[0].elbow.add(r.weapon)
+ r.weapon.position.set(0,-.315,0)
+}
+
+// Die am Arm hängenden Waffen und Arbeitsgeräte gehören nie zum Ärmel.
+function loseTeile(r,e,full,s,options){
+ if(!e.parts)return
+ for(const [zone,part] of Object.entries(e.parts)){
+  if(!part)continue
+  const helm=zone==='helmet'
+  if(helm)r.helm.visible=false
+  if(!helm&&!full)continue
+  if(s&&dist(s.p,part)>(options.mobile||options.low?19:36))continue
+  const arm=zone.startsWith('arm')
+  const j=r.limbs.find(j=>key(j)===zone.at(-1))
+  if(!j&&!helm)continue
+  const ident='Lose Teile · '+zone
+  let g=r.extras.get(ident)
+  if(!g){
+   g=new T.Group();g.name=ident;r.root.add(g);r.extras.set(ident,g)
+   const copy=(source,parent)=>{
+    const bone=new T.Group()
+    parent.add(bone)
+    for(const mesh of source.children)if(mesh.isMesh){
+     const shell=mesh.clone()
+     shell.scale.setScalar(1)
+     bone.add(shell)
+    }
+    return bone
+   }
+   if(helm){
+    const shell=copy(r.helm,g)
+    shell.position.y=-.131
+    g.shell=copy(r.mimic.helmet,shell)
+   }else{
+    const root=copy(arm?j.arm:j.leg,g)
+    const bend=copy(arm?j.elbow:j.knee,root)
+    bend.position.y=arm?-.322:-.39
+    if(arm)copy(j.wrist,bend).position.y=-.315
+    g.base=root;g.bend=bend
+   }
+  }
+  g.visible=true
+  local(g,part)
+  const q=world.setFromEuler(frameEuler.set(helm?part.pitch:-Math.PI/2-part.pitch,Math.PI-part.yaw,0,'YXZ'))
+  q.multiply(swing.setFromAxisAngle(axis,part.roll))
+  rotate(g,q)
+  if(helm){
+   // Nach derselben Slotnummer kann ein anderes Gesichtsprofil folgen.
+   for(let i=0;i<g.shell.children.length;i++){
+    const src=r.mimic.helmet.children[i],m=g.shell.children[i]
+    m.visible=src.visible;m.geometry=src.geometry
+   }
+  }else{
+   const fold=(arm?-1:1)*(part.bend||0)*.5
+   g.base.position.y=(arm?.319:.379)*Math.cos(fold)
+   g.base.rotation.x=-fold;g.bend.rotation.x=2*fold
+   const cap=r.extra('Stoffrand · '+zone,g.base,'Saum')
+   cap.position.y=arm?.068:.033
+   cap.scale.setScalar(arm?.85:1)
+  }
+ }
+}
+const frameEuler=new T.Euler()
+
+function kappe(r,part,arm){
+ const g=r.extra('Naht · '+(arm?'arm':'leg')+key(part),r.body,'Saum')
+ if(arm){
+  g.position.set(.234*part.side,.455,0)
+  g.rotation.z=-part.side*1.78
+ }else{
+  g.position.set(.128*part.side,-.112,-.018)
+  g.rotation.x=Math.PI
+ }
+}
+function schaden(r,e,full){
+ const h=e.impact,cut=e.sever
+ r.head.visible=!(full&&h?.missing.head)
+ const torso=h?.last?.zone
+ if((torso==='chest'||torso==='abdomen')&&h.last.material==='body'){
+  const scar=r.extra('Riss an der Weste',r.body,'Riss')
+  scar.position.set(.065,.33-(torso==='abdomen'?.19:0),.235)
+  scar.scale.setScalar(h.last.impulse>3?1.4:1)
+ }
+ if(!r.head.visible){
+  const g=r.extra('Halsabschluss',r.body,'Saum')
+  g.position.set(0,.554,0);g.scale.set(1.21,1,1.1)
+ }
+ for(const j of r.limbs){
+  for(const limb of ['arm','leg']){
+   const zone=limb+key(j),arm=limb==='arm'
+   const fehlt=h?.missing[zone]||cut?.limb===limb&&Math.sign(cut.side)===-j.side
+   const verloren=full&&fehlt
+   j[limb].visible=!verloren
+   if(verloren)kappe(r,j,arm)
+   else if(fehlt||h?.damage[zone]>0){
+    const g=r.extra('Stoffschaden · '+zone,j[limb],'Riss')
+    g.position.set(j.side*.056,arm?-.171:-.21,arm?.108:.128)
+    g.rotation.y=j.side*.45
+    g.scale.setScalar((h?.damage[zone]||100)>=40?1.18:.81)
+   }
+  }
+ }
+}
+
+function starkVerletzt(e,t){
+ const w=e.impact
+ return w&&(e.burn||w.posture!=='stand'||w.pistol||w.drawUntil>t||w.flinchUntil>t&&w.last?.zone!=='head'||
+  w.damage.armL||w.damage.armR||w.damage.legL||w.damage.legR)
+}
+function ausrichten(r,e,p,t,fall){
+ const {body,head,root}=r,w=e.impact
+ r.verbogen=true
+ x.subVectors(p.shoulderL,p.shoulderR).normalize()
+ y.subVectors(fall?p.chest:p.head,p.hip).normalize()
+ axes(base)
+ local(body,p.hip);rotate(body,base)
+ local(head,p.head)
+ if(!fall){
+  // Der Brustkorb liegt nach vorn geneigt, der Blick bleibt bei der
+  // Deckung. Zum Löschen oder Kriechen zieht die Wache das Kinn an.
+  const low=p.low||0,guard=w.posture==='roll'||w.posture==='crawl'
+  head.rotation.x+=-low*(guard?.67:1.14)
+  if(w.posture==='roll')head.rotation.z+=.37*Math.sin((w.rollUntil-t)*7.39)
+  if(!guard)head.rotation.x-=w.pitch||0
+ }
+ // Der Hals endet immer im Kragen. Besonders bei liegendem Schiessen
+ // bleibt der Blick waagrecht, während der Hals dem Rücken folgt.
+ const neck=r.mimic.neck
+ a.set(0,.523,0).sub(head.position)
+ const k=a.length()
+ neck.quaternion.copy(head.quaternion).invert().multiply(world.setFromUnitVectors(axis,a.normalize()))
+ neck.scale.y=clamp(k/.24,.56,1.58)
+ if(r.shadow&&!fall&&p.low){
+  r.shadow.scale.y+=1.28*p.low
+  r.shadow.position.z=.06*p.low
+  r.shadow.rotation.set(-Math.PI/2,0,0)
+ }
+ for(const j of r.limbs){
+  const k=key(j),arm='arm'+k,leg='leg'+k
+  const shoulder=p['shoulder'+k],thigh=p['thigh'+k]||a.copy(p.hip).addScaledVector(x,j.side*.138)
+  // a wird in segment als Arbeitsvektor verwendet. Vor dem Wechsel der
+  // Kette den jeweiligen Ursprung daher sofort in lokale Koordinaten bringen.
+  segment(j.leg,thigh,p[leg],base)
+  segment(j.knee,p[leg],p['foot'+k],base)
+  if(w?.missing[leg]){
+   // Reine Ersatzsilhouette. Sie hat kein zugehöriges Treffervolumen.
+   j.leg.quaternion.copy(root.getWorldQuaternion(world).invert().multiply(base))
+   j.leg.rotateX(-.077);j.leg.rotateZ(j.side*.068)
+   j.knee.position.set(0,-.39,0);j.knee.rotation.set(.19,0,0)
+  }
+  segment(j.arm,shoulder,p[arm],base)
+  segment(j.elbow,p[arm],p['hand'+k],base)
+  local(j.wrist,p['hand'+k])
+  if(w?.missing[arm]){
+   j.arm.rotation.set(-.13,-j.side*.04,j.side*.08)
+   j.elbow.position.set(0,-.322,0);j.elbow.rotation.set(-.39,0,0)
+   j.wrist.position.set(0,-.315,0)
+  }
+ }
+}
+function ausruestung(r,e,s,t,p,fall){
+ const w=e.impact,draw=Math.max(0,(w?.drawUntil||0)-t)
+ const reserve=s?hatReserve(e,s):w?.sidearm
+ const ziehen=draw>0&&!fall&&!e.resigned
+ const inHand=w?.pistol&&(!ziehen||w.own||draw<.56)
+ if(reserve||w?.pistol&&!w.own||e.sideDrop){
+  const holster=r.extra('Gürteltasche',r.body,'Holster')
+  holster.position.set(-.286,-.025,.03)
+  holster.rotation.z=-.096
+  if((reserve||ziehen)&&!inHand){
+   const gun=r.extra('Pistole im Holster',holster,'Reservepistole')
+   gun.position.set(0,.097,-.094)
+  }
+ }
+ const {weapon,mag}=r
+ if(!p)return
+ if(fall||e.resigned||e.assisting!=null||e.rescuedBy!=null){
+  weapon.visible=false
+  return
+ }
+ const k=w.hand===-1?'L':'R'
+ const j=r.limbs.find(j=>key(j)===k)
+ if(w.damage['arm'+k]>=100||ziehen&&!inHand||e.escaped||e.escapeGoal){
+  weapon.visible=false
+  return
+ }
+ if(inHand)weapon.visible=true
+ if(!weapon.visible||!r.job?.id)return
+ if(weapon.parent!==j.elbow)j.elbow.add(weapon)
+ weapon.position.copy(j.wrist.position)
+ // Die lokale -Y-Achse zeigt durch den Lauf. Das offene Visier liegt
+ // 96 mm über der Griffmitte, die Waffe dreht sich um die Schusshand.
+ const palm=p['hand'+k],age=t-(e.shotAt??-5)
+ const kick=age>=0&&age<.21?Math.sin(Math.PI*Math.sqrt(age/.21)):0
+ const reload=Math.sin(Math.PI*clamp(((w.reloadUntil||0)-t)/1.73))
+ const lift=clamp(draw/.56),cock=lift*lift*(3-2*lift)
+ a.subVectors(p.muzzle,palm)
+ const pitch=Math.atan2(a.y-.042,Math.hypot(a.x,a.z))
+ world.setFromEuler(frameEuler.set(-Math.PI/2-pitch-.235*kick+.27*reload,Math.PI-e.yaw,.51*reload,'YXZ'))
+ if(cock>0||w.posture==='roll'||w.posture==='crawl'){
+  r.body.getWorldQuaternion(swing)
+  world.slerp(swing,cock||.76)
+ }
+ rotate(weapon,world)
+ if(inHand&&(r.equipped||r.job.id)==='pistol'&&cock<.001&&!reload&&!kick){
+  // Offset an der echten Laufkrone der Dienstpistole. Die Finger umgreifen
+  // den Griff etwas oberhalb seiner Mitte, der Blitz beginnt am Lauf.
+  a.set(0,-.224,.096).applyQuaternion(world)
+  local(weapon,b.copy(p.muzzle).sub(a))
+ }
+ if(inHand){
+  mag.position.set(0,-.132,-.038-.14*reload)
+  mag.rotation.set(.19*reload,0,0)
+ }
+}
+
+export function trefferPose(r,e,s,t,options,fall){
+ if(!r.extras)return
+ const full=options.gore==='full'&&!e.ko
+ const p=fall?ruhePose(e):e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&starkVerletzt(e,t)?koerper(e,t):null
+ if(p){
+  ausrichten(r,e,p,t,fall)
+  if(r.lamp)r.lamp.visible=false
+  if(r.griff)r.griff.werk.visible=false
+ }
+ ausruestung(r,e,s,t,p,fall)
+ schaden(r,e,full)
+ loseTeile(r,e,full,s,options)
+}

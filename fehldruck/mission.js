@@ -1,3 +1,4 @@
+import {koerper} from './impact-pose.js'
 import {wachwechsel,nachbesetzen} from './training.js'
 import {gefecht,wachbetrieb,trainingsplatz} from './trainingsart.js'
 import {sprungEingabe,sonderbewegung,vaultFree,vaultPoint,landung} from './lauf.js'
@@ -182,7 +183,7 @@ export function focus(s,cycle=false){
   if((ground?flat>range||Math.abs(b.y-p.y)>(key==='loot'?1.6:.84):d>range)||Math.abs(b.y-a.y)>2.2)return
   const dot=((b.x-a.x)*dir.x+(b.y-a.y)*dir.y+(b.z-a.z)*dir.z)/(d||1)
   const panel=key==='call'||key==='swap'
-  const g=key==='loot'?s.enemies[extra].drop.gun:s.items[key]
+  const g=key==='loot'?b.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
   if(empty&&!g.mag&&!g.reserve&&!g.left||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
@@ -224,7 +225,10 @@ export function focus(s,cycle=false){
  if(map&&s.items.bonus5)consider('bonus5',displayPoint(s),offer(s.w,s.items.bonus5))
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of staffWays(s))consider(key,pos,label,null,range)
  if(!s.op&&!s.practice&&!s.duel)for(const [key,pos,label,range] of ways(s))consider(key,pos,label,null,range)
- for(const e of s.enemies)if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
+ for(const e of s.enemies){
+  if(e.drop&&dist(p,e.drop)<2.5)consider('loot',e.drop,offer(s.w,e.drop.gun),e.id,2.46)
+  if(e.sideDrop&&dist(p,e.sideDrop)<2.5)consider('loot',e.sideDrop,offer(s.w,e.sideDrop.gun),-1-e.id,2.46)
+ }
  if(s.w.slots.some(g=>g?.id==='bow'&&g.reserve<maxReserve('bow')))s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
   consider('grip',eyes(e),labels.grip,e.id,1.93)
@@ -638,7 +642,7 @@ function tick(s,i,dt,emit){
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
- if(!s.duel&&!s.practice&&!s.sw)updateEinrichtung(s,dt,emit)
+ if(!s.sw)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
  if(s.sw){
@@ -712,9 +716,10 @@ function tick(s,i,dt,emit){
   let best=.092,turn,tilt
   for(const e of s.enemies){
    if(!active(s,e)||dist(p,e)>25)continue
-   const a=angle(face(p,e)-p.yaw),b=Math.atan2(e.y+1.32-eye.y,dist(p,e))-p.pitch
+   const ziel=e.impact?koerper(e,s.t).chest:{x:e.x,y:e.y+1.32,z:e.z}
+   const a=angle(face(p,ziel)-p.yaw),b=Math.atan2(ziel.y-eye.y,dist(p,ziel))-p.pitch
    const rank=Math.hypot(a,b)
-   if(rank<best&&clear(s,eye,eyes(e))&&smokeFree(s,eye,eyes(e))){best=rank;turn=a;tilt=b}
+   if(rank<best&&clear(s,eye,ziel)&&smokeFree(s,eye,ziel)){best=rank;turn=a;tilt=b}
   }
   if(turn!==undefined){const r=dt*4*i.assist;p.yaw+=turn*r;p.pitch+=tilt*r}
  }

@@ -3,6 +3,7 @@
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
+import {schadenGueltig} from './einrichtung.js'
 import {pruefeSwissBestand} from './save.js'
 import {fresh,preferred} from './progress.js'
 import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
@@ -42,7 +43,7 @@ export function lesen(raw){
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||
       !['dienst','normal','sturm','leise'].includes(d.art))||
-     !validSwissDienst(s,m)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
+     !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
   delete q.griff;q.breach=0
   resetTrigger(s.w)

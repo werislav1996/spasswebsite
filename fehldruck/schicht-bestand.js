@@ -36,7 +36,7 @@ function ausweichen(s,q,r,h){
   if(!sicher)continue
   q.x=X;q.z=Z
   if(q.route){q.route=[];q.think=0}
-  for(const n of q.bodyFall?.nodes||[]){n.x+=dx;n.z+=dz}
+  for(const n of q.bodyFall?.nodes??q.bodyFall?.simple??[]){n.x+=dx;n.z+=dz}
   if(q.bodyFall?.stop){q.bodyFall.stop.x+=dx;q.bodyFall.stop.z+=dz}
   return true
  }
@@ -48,7 +48,7 @@ export function alterGrundriss(s){
  if(!s.transit&&!ausweichen(s,s.p,.308,s.p.crouch?1.1:1.74))return false
  for(const e of s.enemies){
   if(!ausweichen(s,e,.32,e.hp<=0?.51:1.71))return false
-  if(e.drop&&!ausweichen(s,e.drop,.16,.36))return false
+  for(const q of [e.drop,e.sideDrop,...Object.values(e.parts||{})])if(q&&!ausweichen(s,q,.16,.36))return false
  }
  s.umgestellt=true
  return true
@@ -91,9 +91,10 @@ export function alterSeefluegel(s,initial){
    const dx=X-q.x,dz=Z-q.z,dy=y-q.y
    Object.assign(q,{x:X,y,z:Z})
    if(figur)occupied.push(q)
-   for(const a of [...(Array.isArray(q.bodyFall?.nodes)?q.bodyFall.nodes:[]),q.bodyFall?.stop]){
-    if(a){a.x+=dx;a.y+=dy;a.z+=dz}
-   }
+   const teile=q.bodyFall?.nodes??q.bodyFall?.simple??[]
+   if(!Array.isArray(teile))return false
+   for(const a of teile){a.x+=dx;a.y+=dy;a.z+=dz}
+   if(q.bodyFall?.stop){q.bodyFall.stop.x+=dx;q.bodyFall.stop.z+=dz}
    return true
   }
   return false
@@ -107,7 +108,8 @@ export function alterSeefluegel(s,initial){
   if(!valid(e)||!e.home||![e.home.x,e.home.y,e.home.z].every((v,j)=>v===alt[j]))return false
   const ort= Math.hypot(e.x-e.home.x,e.z-e.home.z)<.68?[neu.home.x,neu.home.y,neu.home.z]:passend(e,neu.home)
   if(!setzen(e,ort))return false
-  if(e.drop&&(!valid(e.drop)||!setzen(e.drop,[e.x,e.y,e.z],false)))return false
+  for(const q of [e.drop,e.sideDrop,...Object.values(e.parts||{})])
+   if(q&&(!valid(q)||!setzen(q,passend(q),false)))return false
   e.home={...neu.home};e.route=[];e.think=0
   if(e.goal&&valid(e.goal)){
    const [x,y,z]=passend(e.goal)

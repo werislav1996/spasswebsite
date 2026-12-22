@@ -1,3 +1,4 @@
+import {haende,gehfaehig} from './impact-pose.js'
 import {detach} from './dienst-wege.js'
 import {callGuard} from './dienst-einsatz.js'
 import {armor,duty,emptyHanded,heldDuty,rank,role} from './dienst.js'
@@ -25,6 +26,7 @@ function available(s,e,q){
  return clear(s,eyes(e),at,.015)&&smokeFree(s,e,at)&&clear(s,{...copy(e),y:e.y+.32},at,.015)
 }
 export function recover(s,e,dt,emit,order){
+ if(!gehfaehig(e)||haende(e)<2||e.impact?.pistol||e.impact?.spent||e.burn)return false
  const t=s.t
  if(e.wind||e.shield||e.retryAt>t||dist(e,s.p)<2.16||t-e.disarmedAt<.91){
   delete e.fetch
@@ -66,6 +68,7 @@ export function recover(s,e,dt,emit,order){
  return true
 }
 export function reloadRecovered(e,job){
+ if(haende(e)<2)return
  const gun=e.rearm.gun,n=Math.min(gun.reserve,Math.max(0,job.ammo-gun.mag))
  gun.reserve-=n;gun.mag+=n;e.ammo=gun.mag;e.reload=0
 }
@@ -74,6 +77,7 @@ export function reloadRecovered(e,job){
 // Laufsteg noch durch das Schussfeld des Angreifers. Die Suche läuft
 // nur beim Verwunden, nicht in der Denk- oder Zeichenschleife.
 export function retreat(s,e,position){
+ if(!gehfaehig(e))return {goal:null,route:[]}
  const threat=e.visible||!e.goal?s.p:e.goal
  const d=dist(e,threat),from=eyes({yaw:0,...threat}),away=face(threat,e)
  const direct=position(s,e,true,true)||position(s,e,true)

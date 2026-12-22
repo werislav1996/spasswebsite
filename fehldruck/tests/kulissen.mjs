@@ -101,6 +101,14 @@ for(const [op,m] of Object.entries(editions)){
    near(obstacle(s,b).h,Math.min(b.w,b.d))
    near(obstacle(s,b).low,b.low)
    assert.notEqual(obstacle(s,b).z,b.z)
+  }else if(b.kind==='schirm'){
+   assert.equal(obstacle(s,b).mat,'metal')
+  }else if(b.kind==='shelf'){
+   near(obstacle(s,b).high,b.low+.162)
+  }else if(b.kind==='can'||b.kind==='flask'){
+   Object.assign(s.damage[b.damageId],{x:b.x,y:b.y,z:b.z,spin:0})
+   near(obstacle(s,b).x,b.x)
+   if(b.kind==='flask'){s.damage[b.damageId].level=2;assert.equal(obstacle(s,b),null)}
   }else assert.equal(obstacle(s,b),null)
   delete s.damage[b.damageId]
  }

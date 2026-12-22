@@ -1,8 +1,9 @@
+import {sicht} from './impact-pose.js'
 import {trainingsplatz} from './trainingsart.js'
 import {hof} from './trainingshof.js'
 import {unterbau} from './arbeitsplatz.js'
 import {schichtBoden} from './schicht-ausbau.js'
-import {kippt,klappKoerper} from './einrichtung.js'
+import {kippt,klappKoerper,kleinteil,kleinkoerper} from './einrichtung.js'
 import {tacticSolid} from './dienst-raum.js'
 import {spielorte as editions,extraPose} from './extras.js'
 import {solids, floorAt, decks, ramps, rails, gateLift, machineProgress, damageScale, DEPART_AT} from './layout.js'
@@ -11,7 +12,7 @@ export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), len=(a,b)=>Math.hypot(a.x-
 export const face=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z), angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const vec=(yaw,pitch=0)=>({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)})
 export const add=(p,v,n=1)=>({x:p.x+v.x*n,y:p.y+v.y*n,z:p.z+v.z*n})
-export const eyes=p=>({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw??0)*(p.lean||0)})
+export const eyes=p=>p.impact?sicht(p):({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:p.y+(p.eye||1.56),z:p.z+Math.sin(p.yaw??0)*(p.lean||0)})
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
@@ -126,7 +127,7 @@ function collisionMap({solids,decks,ramps,rails}){
     if(b.kind||b.floor||b.mat){if(!shortRays.has(id))shortRays.set(id,[]);shortRays.get(id).push(b)}
   }
  }
- const movingParts=all.filter(b=>b.door!=null||b.dynamic||b.gate||b.kind==='serviceDoor'||b.kind==='fuellung'||kippt(b))
+ const movingParts=all.filter(b=>b.door!=null||b.dynamic||b.gate||b.kind==='serviceDoor'||b.kind==='fuellung'||kippt(b)||kleinteil(b))
  return {all,grid,groups,shortRays,movingParts}
 }
 const original=collisionMap({solids,decks,ramps,rails})
@@ -165,7 +166,13 @@ export function obstacle(s,b){
   return b.w>b.d?{...b,x:b.x-b.w*u/2,w:b.w*(1-u),right:b.right-b.w*u}:
    {...b,z:b.z-b.d*u/2,d:b.d*(1-u),front:b.front-b.d*u}
  }
- if(b.damageId&&s.damage?.[b.damageId]){
+ if(b.damageId&&kleinteil(b))return kleinkoerper(s,b)
+ if(b.damageId&&s.damage?.[b.damageId]?.level){
+  if(b.kind==='screen'||b.kind==='schirm')return {...b,mat:'metal'}
+  if(b.kind==='shelf'){
+   const low=b.low??b.y-b.h/2
+   return {...b,y:low+.081,h:.162,low,high:low+.162}
+  }
   // Karosserie und verkohlter Ballen bleiben auch nach dem Brand Deckung.
   if(b.brand)return b
   if(kippt(b)||b.kind==='fuellung')return klappKoerper(s,b)
@@ -173,7 +180,7 @@ export function obstacle(s,b){
    const elapsed=s.t-s.damage[b.damageId].at
    if(!s.flags['quiet_'+b.damageId])return elapsed<.28?b:null
    const u=clamp(elapsed/.65),rise=b.h*u*u*(3-2*u)
-   return u<.995?{...b,low:b.low+rise,high:b.high+rise}:null
+   return u<1?{...b,y:b.y+rise,low:b.low+rise,high:b.high+rise}:null
   }
   if(b.kind!=='roll')return null
   const w=b.w*damageScale(s,b),r=w/2
@@ -294,7 +301,7 @@ function movingSlab(p,v,old,b,span,max){
  return lo
 }
 const planes=[['x','left','right'],['y','low','high'],['z','back','front']]
-export function wall(s,p,v,range=80,previous,durchGlas=false){
+export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSupport=null){
  const {all,groups,shortRays}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
@@ -309,7 +316,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false){
  }
  const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+1048576*Math.floor(p.z/4))||empty:all
  for(const base of parts){
-  if(durchGlas&&base.kind==='sglass')continue
+  if(durchGlas&&base.kind==='sglass'||skipId&&base.damageId===skipId||skipSupport&&base.damageId===skipSupport)continue
   const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))
  }
  if(s.sw)for(const w of karte(s.op).wegdecken){

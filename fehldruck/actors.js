@@ -1,3 +1,4 @@
+import {montiere,grundpose,trefferPose} from './impact-modell.js'
 import {stance,followTurn} from './dienst-haltung.js'
 import {kopfreaktion,helmflug} from './dienst-helm.js'
 import {auftrag} from './dienstplan.js'
@@ -477,6 +478,7 @@ function handgriff(r,art){
  return {art,hand,werk}
 }
 function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
+ grundpose(r)
  const {body,head,root,limbs,weapon,shield,stamp,hinges,panels,mag}=r
  const style=e.fallStyle,unarmed=emptyHanded(e)
  // Eine Rückblende kann mit einer früheren Zeit und demselben Rig kommen.
@@ -510,9 +512,10 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  const impact=Math.max(planted,awake*clamp(1-after/.47))
  const strike=e.wind&&(unarmed||e.kind==='melee'||boss&&!e.shield)?smooth((swing-.706)/.294):0
  const attack=Math.max(impact,strike)
- const job=e.rearm?gunProfile(e.rearm.gun.id):r.job,cycle=job?.reload||2.2
+ const pistole=e.impact?.pistol&&!e.impact.own&&!(e.impact.drawUntil-t>=.56)
+ const job=pistole?gunProfile('pistol'):e.rearm?gunProfile(e.rearm.gun.id):r.job,cycle=job?.reload||2.2
  // Der Kontaktabzug kann die sichtbare Waffe von vor dem Treffer erneut zeigen.
- if(!unarmed)heldModel(r,job)
+ if(!unarmed||pistole)heldModel(r,job)
  if(r.visor){
   r.visor.visible=e.visor>0
   r.visor.rotation.set(e.visor===1?-.24:0,0,e.visor===1?-.1:0)
@@ -888,7 +891,8 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   const u=Math.sin(Math.PI*clamp((t-e.klinke.beginn)/.56))
   reach(r,limbs[1],-.2,.14,.61,u,false)
  }
- if(r.helm)helmflug(r,e,t,s,optionen)
+ if(r.helm&&!e.parts?.helmet)helmflug(r,e,t,s,optionen)
+ trefferPose(r,e,s,t,optionen,fall)
 }
 function cat(scene,images){
  const root=joint(scene),head=joint(root,0,.38,.296),tail=joint(root,0,.28,-.308),paws=[]
@@ -1017,8 +1021,7 @@ function delivery(scene,images){
 }
 export function cast(scene,images,s,stage=scene){
  const models=new Map()
- function floorWeapon(r,e,p,t,w){
-  const at=e.drop
+ function floorWeapon(r,e,p,t,w,at=e.drop){
   r.loot.visible=!!at&&dist(p,at)<21
   if(!r.loot.visible)return
   const id=at.gun.id,modell=at.exchanged?modellnummer(w,at.gun):id
@@ -1097,6 +1100,8 @@ export function cast(scene,images,s,stage=scene){
  // Gleicher Platz im Pool, aber z. B. eine neue Wache im Übungshof.
  function assign(r,e,s){
   r.actor=e
+  grundpose(r)
+  if(r.second)r.second.loot.visible=false
   setAppearance(r,profileFor(e,s))
   heldModel(r,e.rearm?gunProfile(e.rearm.gun.id):r.job)
   if(r.helmetScar){
@@ -1110,13 +1115,18 @@ export function cast(scene,images,s,stage=scene){
  }
  // Die Besetzung kann sich ändern. Je Wachtentyp nur die grösste benötigte Anzahl aufbauen.
  function select(s){
-  for(const r of pool){r.assigned=false;r.actor=null;r.root.visible=r.loot.visible=false}
+  for(const r of pool){
+   r.assigned=false;r.actor=null;r.root.visible=r.loot.visible=false
+   if(r.second)r.second.loot.visible=false
+  }
   rigs.length=0
   for(const e of s.enemies){
    const job=duty(e,s),lead=rank(e,s),task=role(e,s)||null,grade=lead?lead.leader?'leader':'elite':null
    let rig=pool.find(r=>!r.assigned&&r.role===e.kind&&r.job===job&&r.grade===grade&&r.task===task)
    if(!rig){
-    rig=person(joint(stage),e.kind,images,job,grade,task);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig);pool.push(rig)
+    rig=person(joint(stage),e.kind,images,job,grade,task);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig)
+    if(e.kind!=='boss')montiere(rig,shape,bake)
+    pool.push(rig)
    }
    const art=s.sw?e.sw.gerät:!s.duel&&!s.practice&&auftrag(s,e)?.[3]
    if(rig.griff?.art!==art){
@@ -1134,6 +1144,11 @@ export function cast(scene,images,s,stage=scene){
    const r=rigs[e.id]
    if(r.actor!==e)assign(r,e,s)
    floorWeapon(r,e,p,t,s.w)
+   if(e.sideDrop){
+    r.second??={loot:joint(stage)}
+    r.second.loot.name='Abgelegte Seitenwaffe'
+    floorWeapon(r.second,e,p,t,s.w,e.sideDrop)
+   }else if(r.second)r.second.loot.visible=false
    r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
    if(r.root.visible){
     setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
@@ -1155,14 +1170,6 @@ export function cast(scene,images,s,stage=scene){
       const flash=!options.flash&&!options.low&&!options.mobile&&s.enemies.some(q=>q.shotAt>t-.096&&Math.abs(q.y-e.y)<1.4&&dist(q,e)<5)
       sh.scale.y*=flash?1.22:1
      }
-    }
-    // Das Modell blickt nach +Z, daher liegt seine rechte Hand links im Rig.
-    // Bei einem Wechsel der Darstellung auch alte Pool-Instanzen zurücksetzen.
-    const cut=options.gore==='full'&&e.dead>=0&&!e.ko&&e.sever
-    for(const part of r.limbs){
-     const struck=cut&&part.side===-cut.side
-     part.arm.visible=!(struck&&cut.limb==='arm')
-     part.leg.visible=!(struck&&cut.limb==='leg')
     }
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }
