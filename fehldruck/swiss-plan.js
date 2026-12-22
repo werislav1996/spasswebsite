@@ -340,7 +340,7 @@ export function entwurf(m,b){
   f('R2','Parktasche|Talfahrt|Bremsstreifen|Kehre',11)
   stiege('Brüstung|Felsbank',4);L('Felsbank|Steinbrücke',9,'bridge')
   haus('Obere Galerie',222,-25,51,5,40,15,6);P('Steig',253,-108,59,5);P('Felsweg',168,-92,47,5)
-  P('Grat',277,-135,65,5);hof('Wendeplatz',340,-135,65,6,28,19)
+  P('Grat',277,-135,65,5);hof('Wendeplatz',340,-135,65,6,36,26)
   loge('Bauhütte',340,-157,65,6,'Wendeplatz');loge('Pförtnerhaus',405,-110,65,6,'Wendeplatz')
   hof('Festungstor',411,-135,65,6,25,22);gang('Pförtnerhaus|Festungstor')
   gang('Steinbrücke|Kanzel|Obere Galerie|Steig',7);hof('Messkanzel',222,-96,53,5,11,8)

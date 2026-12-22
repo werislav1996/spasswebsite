@@ -1626,7 +1626,7 @@ export const atlas = [
   "zone": "Schöllenen · Teufelsbrücke",
   "time": "Tag II • 07.35 Uhr",
   "intro": "Unterhalb der Schlucht lässt die Kolonne einen defekten Lastwagen zurück. Aus der Führerkabine sieht Martin die gleichen Wagen weit über sich wieder. Seine Route kreuzt die Serpentinen, während der Verkehr langsam höher steigt.",
-  "result": "Die Lastwagen verschwinden im Tor der Festung. Martin folgt ihnen zu Fuss in den überdachten Vorhof. Hinter der nächsten Tür hört er die Motoren in der Fahrzeughalle.",
+  "result": "Die Lastwagen verschwinden im Tor von Sonnrain. Martin folgt ihnen in den überdachten Vorhof. Hinter der Mauer quietschen Räder auf Schienen. Ein beleuchteter Wegweiser zeigt zur Werksbahn.",
   "sections": [
    "Unteres Portal",
    "Strassengalerie",
