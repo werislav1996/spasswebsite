@@ -162,6 +162,7 @@ function wegweiser(k,m,c){
  const benutzt=new Set(),gross=[1,4].includes(m.n)
  for(const {a,b,w,kind,length} of m.ways){
   if(!['road','tunnel'].includes(kind)||m.n===4||length<42||m.n===8)continue
+  if(m.n===3)continue // Eigene Vorwegweiser statt beider Knotennamen an der Gabel.
   if(m.n===7&&a.name==='Unteres Portal'&&kind==='road')continue
   if(!a.name||!b.name||!length||length<8||['indoor','air','water','cable'].includes(kind))continue
   const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)

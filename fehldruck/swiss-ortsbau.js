@@ -182,7 +182,7 @@ function rast(k,m){
  k.box(54,7.53,0,.58,.5,23.16,charcoal,6)
  for(const j of [-1,1]){
   k.box(53.57,6.71,j*4.98,.21,2.23,8.98,smaragd,6)
-  k.sign(j<0?'A4   LUZERN   ↑':'KÜSSNACHT   ↗',53.44,6.89,j*4.98,7.86,1.22,-R,white,smaragd)
+  k.sign(j<0?'A51   Zürich-Nord':'Luzern   ↑',53.44,6.89,j*4.98,7.86,1.22,-R,white,smaragd)
   k.box(53.38,5.74,j*4.98,.16,.073,8.47,paper,12)
  }
  for(let i=0;i<8;i++){

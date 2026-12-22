@@ -150,6 +150,7 @@ export function strassenraum(m){
   bau('ruf',91,.009,14.6,.48,2.14,.39,0xdc6227)
   bau('korb',2717,.105,12.8,.58,.96,.58,0x344845)
   verteiler(2706,.105,12.9)
+  m.mittelland.bauen(m,{feld,mast,auto,verteiler})
   break
  case 4:
   for(const x of [-53.5,-42.5])bau('rosen',x,4,-5.5,.91,2.54,4.7,0x375037,'wood')
