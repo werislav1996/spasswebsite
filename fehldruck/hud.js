@@ -1,3 +1,4 @@
+import {fundorte,vorhanden,fundziel} from './swiss-versorgung.js'
 import {tastenbild} from './tastenbild.js'
 import {zeichen} from './aktionszeichen.js'
 import {modus} from './aktionen.js'
@@ -41,10 +42,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(e.type==='unlock'){
    slips=[];ammoUntil=s.t+5.5;$('salvage').textContent='★   '+e.text
   }
-  if(e.type==='salvage'){
+  if(e.type==='salvage'||e.type==='versorgung'||e.type==='auffuellung'){
    ammoUntil=s.t+1.76
-   const name=weaponSpec(s.w,s.w.slots.find(g=>g?.id===e.id)||s.w.slots[0]).name
-   slips=receipt(slips,s.t,e.id,e.amount,name)
+   const name=e.typ?({hp:'Gesundheit',armor:'Rüstung',ammo:'Schuss'})[e.typ]:weaponSpec(s.w,s.w.slots.find(g=>g?.id===e.id)||s.w.slots[0]).name
+   slips=receipt(slips,s.t,e.typ||e.id,e.amount,name)
    $('salvage').textContent=slips.map(q=>'+'+q.amount+'  ·  '+q.name).join('\n')
   }
   if(e.type==='watch'&&['elite','phase'].includes(e.action)&&now>=hintAt){
@@ -209,6 +210,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('swissTouch',!!s.sw&&mobile)
   label($('goal').lastElementChild,s.sw&&mobile?(kompakt||goal):!papier?goal:mobile?tip:'O · '+compare)
   $('goal').title=papier?compare:'Weghinweis abrufen'
+  const fern=s.sw?.seat==='ac'&&s.mode!=='dead'
+  $('game').classList.toggle('fernstation',fern)
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
   const info=karte(s.w,s.w.slot)
@@ -261,7 +264,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(s.conversation)$('bubble').hidden=true
   const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
-  if(s.mode!=='play')return
+  if(s.mode!=='play'||fern)return
   if(currentFocus?.key==='call'||f.call)paperDown=true
   if(!s.op&&!s.practice&&!paperDown&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
@@ -301,6 +304,11 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(map&&view.aim<.5)for(const id of Object.keys(ausgaben[s.op]||{})){
    const b=ausgabeort(s,id)
    if(s.items[id]&&dist(p,b)<7&&clear(s,a,b,.1))marker(b,false,weaponSpec(s.w,s.items[id]).name)
+  }
+  if(s.sw&&!s.sw.seat&&view.aim<.5)for(const f of fundorte(s)){
+   if(Math.abs(f.y-p.y)>1.35||dist(f,p)>6.5||!vorhanden(s,f)||currentFocus?.extra===f.id)continue
+   const b=fundziel(f)
+   if(clear(s,a,b,.04))marker(b,false,f.typ==='hp'?'+':f.typ==='armor'?'⬡':'▥')
   }
   if(map&&s.items.bonus5&&view.aim<.5){
    const b=displayPoint(s)

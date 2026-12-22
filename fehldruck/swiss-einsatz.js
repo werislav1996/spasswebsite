@@ -4,6 +4,8 @@ import {weg,naechster,türziel} from './swiss-wege.js'
 import {startDienst,gefahr} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
 import * as fahrt from './swiss-fahrt.js'
+import {flugauftrag} from './swiss-flugplatz.js'
+import {absichern} from './swiss-versorgung.js'
 import {makeGun} from './weapons.js'
 import {vorschlag} from './trageplan.js'
 const punkt=q=>({x:q.x,y:q.y,z:q.z})
@@ -48,7 +50,7 @@ export function bediene(s,k,emit){
 const hinweise={
  1:'R17 am Lieferwagen finden',2:'Den Geländewagen übernehmen',3:'Zur beleuchteten Einfahrt',4:'Originalaufnahme im Dach sichern',
  5:'Bildleitung auf der Brücke',6:'Kameraträger am See',7:'Den Lastwagen zur Festung folgen',8:'Vorschau in Regie oder Schnitt',
- 9:'Über das Hotel ins Haslital',10:'Am Wartungssitz die Luftbilder prüfen',11:'Unter das Glasdach',12:'Die Aufnahme auf den Sender bringen'}
+ 9:'Über das Hotel ins Haslital',10:'Zur Fernstation · Bodencrew schützen',11:'Unter das Glasdach',12:'Die Aufnahme auf den Sender bringen'}
 function pflicht(m,sw){
  const N=m.nodes
  const fahrzeug=id=>sw.ride.flotte.find(q=>q.id===id)||m.routes[id][0]
@@ -89,7 +91,8 @@ function weiterAufWeg(s,m,p,ziel){
 const guides=new WeakMap()
 export function aufgabe(s){
  const m=karte(s.op),sw=s.sw,p=s.p,ziel=pflicht(m,sw)
- if(sw.seat)return [({car1:'Zur Raststätte',car2:'Zum Waldweg',heli:'Bordgeschütz · Transport verfolgen',ac:'Fernstation · Geleit aufhalten',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
+ if(sw.seat==='ac')return [flugauftrag(s).auftrag,null]
+ if(sw.seat)return [({car1:'Zur Raststätte',car2:'Zum Waldweg',heli:'Bordgeschütz · Transport verfolgen',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
  let q=guides.get(s)
  if(!q||q.ziel!==ziel||s.t>q.t+.26||len(p,q.p)>1.3){
   const list=weg(s,p,ziel)
@@ -126,6 +129,7 @@ function abschnitt(s,phase,emit,grund){
  s.stage=sw.phase=phase
  sw.rows[phase-1].from=sw.active
  if(phase<6){
+  absichern(s,phase,emit)
   s.checkpoint=phase
   emit({type:'swissSave'})
   emit({type:'hint',text:'Kontrollpunkt · '+sw.rows[phase-1].name,duration:2.4})

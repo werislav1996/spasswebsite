@@ -86,7 +86,7 @@ export function fitVariant(w,id,welt){
   if(!Object.hasOwn(VARIANTS,id))return false;
   const previous=VARIANTS[w.variant]?.id,weapon=VARIANTS[id].id;
   const gewehre=id==='prisma'?[...new Set([...w.slots,w.outgoing?.gun,...Object.values(w.rack||{}),...Object.values(welt?.items||{}),
-    ...(welt?.enemies||[]).flatMap(e=>[e.rearm?.gun,e.drop?.gun])])].filter(q=>q?.id==='rifle'&&
+    ...(welt?.enemies||[]).flatMap(e=>[e.rearm?.gun,e.drop?.gun,e.sideDrop?.gun])])].filter(q=>q?.id==='rifle'&&
       (!validLoad('rifle','prisma',q.selected)||roundsOf(q).some(k=>!validLoad('rifle','prisma',k)))):[];
   // Erst die gesamte Ausgabe prüfen, dann alle Exemplare gemeinsam umstellen.
   for(const q of gewehre){
@@ -124,7 +124,7 @@ export function fitVariant(w,id,welt){
     }
     if(welt){
       Object.values(welt.items).forEach(frei);
-      for(const e of welt.enemies){frei(e.drop?.gun);frei(e.rearm?.gun);}
+      for(const e of welt.enemies){frei(e.drop?.gun);frei(e.sideDrop?.gun);frei(e.rearm?.gun);}
     }
     if(w.mods[weapon].config)w.mods[weapon].config={...w.mods[weapon].config,silencer:false};
   }
@@ -459,21 +459,41 @@ export function nachtrag(w,g,menge){
 }
 // Reserven werden nach Sorte verbucht. Keine fremde Patrone kann beim
 // Bergen in der aktuell ausgewählten Sorte landen.
-export function transfer(w,g,source,preview=false){
-  if(g===source)return 0;
+export function freieReserve(w,g){
+  const swap=w.reload?.ammo&&current(w)===g&&bank(g,g.selected)!=='reserve';
+  return Math.max(0,maxReserve(g.id)-g.reserve-(swap?g.mag+g.left:0));
+}
+// Nur in Swissman und nur beim Bergen der Standardpatrone. Diese Gruppen
+// teilen Sorten, Ladungsprofil und Waffenklasse. Unterläufe bleiben separat.
+const familien=[['mp','mp5','uzi'],['pump','double','rotation']];
+export function transfer(w,g,source,preview=false,receipt){
+  if(g===source||g.id!==(source.id==='dual'?'pistol':source.id))return 0;
+  const familie=source.herkunft&&familien.find(q=>q.includes(g.id));
+  const targets=familie?[g,...w.slots.filter(q=>q&&q!==g&&q!==source&&familie.includes(q.id))]:[g];
+  // Eine gemeinsame Kopie für alle Empfänger und Sorten der Vorschau.
+  const rest=preview?structuredClone(source):source;
   let total=0;
-  for(const k of loadTypes(g.id,variantFor(w,g))){
-    const main=bank(g,k)==='reserve';
-    if(!main&&(w.reload||w.install)&&current(w)===g)continue;
-    const room=(main?maxReserve(g.id):limit(g.id,k))-reserveOf(g,k);
-    if(room<=0)continue;
-    const n=drawRounds(preview?structuredClone(source):source,room,k);
-    if(!n)continue;
-    total+=n;
-    if(!preview){
-      addReserve(g,k,n);
-      if(main)nachtrag(w,g,n);
+  for(const target of targets){
+    let credited=0;
+    for(const k of target===g?loadTypes(g.id,variantFor(w,g)):['normal']){
+      const main=bank(target,k)==='reserve';
+      if(!main&&(w.reload||w.install)&&current(w)===target)continue;
+      const room=main?freieReserve(w,target):limit(target.id,k)-reserveOf(target,k);
+      if(room<=0)continue;
+      const n=drawRounds(rest,room,k);
+      if(!n)continue;
+      credited+=n;
+      if(!preview){
+        addReserve(target,k,n);
+        if(main)nachtrag(w,target,n);
+      }
     }
+    if(credited&&!preview)receipt?.(target,credited);
+    total+=credited;
+  }
+  if(rest.dienst){
+    rest.dienst.mag=Math.min(rest.dienst.mag,rest.mag);
+    rest.dienst.reserve=Math.min(rest.dienst.reserve,rest.reserve);
   }
   return total;
 }
@@ -502,6 +522,7 @@ export function pickup(w,item,t=0,preferred=w.slot){
   }
   if(old===g&&w.slot===i&&previous.akimbo===g.akimbo)return null;
   if(old?.id==='gatling'){old.motor=false;old.spin=0;}
+  if(g.dienst)delete g.dienst;
   w.slots[i]=g;w.slot=i;draw(w,t,previous);
   return old===g?null:old;
 }

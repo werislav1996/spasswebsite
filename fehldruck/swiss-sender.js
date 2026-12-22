@@ -30,6 +30,10 @@ function zugang(s,e,p){
  const testen=()=>{
   if(!stand(s,e.x,e.y,e.z,.29)||Math.abs(floorAt(e.x,e.z,e.y,s)-e.y)>.32)return false
   if(schritt(s,e,p))return true
+  // Der dynamische Fussweg findet auch Umwege aus dem Nachbarraum.
+  // Ein dort beschäftigter Posten ohne Sicht, Auftrag oder Alarm
+  // bedroht den Anschluss erst, wenn er wirklich darauf reagiert.
+  if(e.state==='patrol'&&!e.einsatz&&!e.amKabel&&!clear(s,eyes(e),eyes(p)))return false
   let a=e,rest=48
   const folge=weg(s,e,p)
   if(!folge.length)return false

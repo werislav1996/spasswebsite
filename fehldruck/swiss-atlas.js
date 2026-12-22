@@ -227,7 +227,7 @@ export const atlas = [
   "id": "swiss02",
   "n": 2,
   "name": "Ground Zero",
-  "zone": "Kloten · Fiktives Terminal Nord",
+  "zone": "Kloten · Terminal Nord",
   "time": "Tag I • 23.05 Uhr",
   "intro": "Der R17-Wagen entlädt Kulissenteile statt Gepäck. Martin erkennt dieselbe Einrichtung, die hinter dem angeblichen Regierungssprecher zu sehen war. Der abfahrende Produktionsleiter gibt die Richtung vor.",
   "result": "Der Leiter flieht mit einem schwarzen Wagen in Richtung Zentralschweiz. Im Hangar steht ein abgestellter Geländewagen, den Martin selbst übernimmt.",
@@ -1617,10 +1617,10 @@ export const atlas = [
   "id": "swiss07",
   "n": 7,
   "name": "Teufelsbrücke",
-  "zone": "Schöllenen · Freie Interpretation",
+  "zone": "Schöllenen · Teufelsbrücke",
   "time": "Tag II • 07.35 Uhr",
   "intro": "Unterhalb der Schlucht lässt die Kolonne einen defekten Lastwagen zurück. Aus der Führerkabine sieht Martin die gleichen Wagen weit über sich wieder. Seine Route kreuzt die Serpentinen, während der Verkehr langsam höher steigt.",
-  "result": "Die Lastwagen verschwinden im Tor einer fiktiven Festung. Martin folgt ihnen zu Fuss bis in den überdachten Vorhof. Die Aussenmission endet dort, wo die Fahrzeughalle der nächsten beginnt.",
+  "result": "Die Lastwagen verschwinden im Tor der Festung. Martin folgt ihnen zu Fuss in den überdachten Vorhof. Hinter der nächsten Tür hört er die Motoren in der Fahrzeughalle.",
   "sections": [
    "Unteres Portal",
    "Strassengalerie",
@@ -2037,7 +2037,7 @@ export const atlas = [
   "id": "swiss09",
   "n": 9,
   "name": "Weisser Tod",
-  "zone": "Oberalp und Haslital · Fiktive Passroute",
+  "zone": "Oberalp und Haslital · Passroute",
   "time": "Tag II • 14.30 Uhr",
   "intro": "Im Berghotel bereitet der Produktionsleiter seinen Abflug vor. Von der Gondel aus erkennt Martin den schwarzen Wagen und zwei identische Helikopter. Einer folgt dem anderen automatisch für Luftaufnahmen.",
   "result": "Die Flugroute endet bei einem Flugplatz im Seitental. Martin setzt am Rand des Platzes auf. Die Nacht fällt während der zeitlich gerafften Annäherung.",
@@ -2240,8 +2240,8 @@ export const atlas = [
   "name": "Schwarzer Himmel",
   "zone": "Haslital · Flugplatz Schattenried",
   "time": "Tag II • 21.15 Uhr",
-  "intro": "Der Konzern zieht sein mobiles Sendestudio nach Westen ab. Im Hangar steht ein fiktiver, ferngesteuerter AC-130-Umbau. Die Wartungskonsole am Boden zeigt denselben Hof, den Martin gerade durchquert hat.",
-  "result": "Der Bildwagen ist mit dem Vortrupp Richtung Thun unterwegs. Die Konsole zeichnet die Fahrt auf. Martin verlässt den Raum selbst und setzt die Verfolgung entlang einer fiktiven Talstrasse fort.",
+  "intro": "Der Konzern bringt den Bildwagen Richtung Thun. Auf dem Flugplatz Schattenried sitzt die Bodencrew fest. Martin übernimmt im Hangar die Fernsteuerung der AC-130 und hält den Weg zum Westhangar frei.",
+  "result": "Der Bildwagen ist Richtung Thun unterwegs. Martin folgt seiner Spur über die Talstrasse.",
   "sections": [
    "Waldrand",
    "Westhangar",
@@ -2265,11 +2265,11 @@ export const atlas = [
    ],
    [
     6,
-    "2 im Hofbus, 2 auf dem Rollweg, 2 bei einem leichten Fahrzeug."
+    "2 im Hofbus, 2 auf dem Rollweg und 2 im Tankhof. Sie wollen den Dienstwagen der Bodencrew aufhalten."
    ],
    [
     6,
-    "3 im Begleitfahrzeug, 3 verlassen den zweiten Transporter am Südhof."
+    "3 begleiten den Bildwagen. Die Besatzung des zweiten Transporters soll vom Südhof aus die Zufahrt sperren."
    ],
    [
     4,
@@ -2444,7 +2444,7 @@ export const atlas = [
   "name": "Stahlgewitter",
   "zone": "Thun · Industriequartier am See",
   "time": "Tag III • 04.55 Uhr",
-  "intro": "Am Rand des fiktiven Montagewerks sieht Martin den Bildwagen des Vortags. Im Hof steht ein Vorführpanzer mit einer kombinierten Fahrer- und Geschützstation. Das Werk ist die letzte Station vor Bern.",
+  "intro": "Am Rand des Montagewerks entdeckt Martin den Bildwagen wieder. Im Hof steht ein Vorführpanzer mit einer kombinierten Fahrer- und Geschützstation. Das Werk ist die letzte Station vor Bern.",
   "result": "Unter dem Glasdach der Werkhalle erkennt Martin die Kulisse für die fingierte Machtübergabe. Original und Nachbau lassen sich jetzt belegen. Er nimmt die Ausfallstrasse nach Bern.",
   "sections": [
    "Uferweg",
@@ -2660,7 +2660,7 @@ export const atlas = [
   "id": "swiss12",
   "n": 12,
   "name": "Eidgenosse",
-  "zone": "Bern · Fiktives Medienquartier",
+  "zone": "Bern · Medienquartier",
   "time": "Tag III • 09.40 Uhr",
   "intro": "Die Kolonne hat die Sendebühne im Medienhaus am Altstadtplatz aufgebaut. Unter den Lauben läuft die vorbereitete Machtübergabe auf allen Bildschirmen. Martin muss die ungekürzte Aufnahme auf den öffentlichen Sender bringen.",
   "result": "Die Bildschirme zeigen erst das Studio in der Villa, dann die nachgebaute Bühne. Die Besatzer verlieren die Kontrolle über die Meldung. Von den Dächern sieht Martin die Kolonne abziehen. Die Druckmaschine auf der anderen Seite der Aare läuft wieder.",

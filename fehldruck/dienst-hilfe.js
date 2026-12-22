@@ -4,6 +4,8 @@ import {rank,emptyHanded} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
 import {angle,vec,add,clamp,dist,eyes,face,clear,move,stand,wall,smokeFree,sound} from './space.js'
 import {floorAt} from './layout.js'
+import {erreicht,spur} from './swiss-verfolgung.js'
+import {gang} from './swiss-wege.js'
 
 const copy=({x,y,z})=>({x,y,z})
 const awake=e=>e&&e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent&&!e.onCall&&e.state!=='flee'
@@ -158,6 +160,7 @@ function sweepRoom(s,e,emit){
  let buddy
  for(const q of s.enemies){
   if(q===e||q.group!==e.group||!awake(q)||!['patrol','inspect','search'].includes(q.state)||q.examining!=null||
+    s.sw&&(q.board||q.schlaf||q.einsatz||q.spur?.marsch||q.spur?.suche?.ende>s.t)||
     q.sweptAt>s.t-6||dist(e,q)>9||!connect(s,e,q))continue
   buddy=q;break
  }
@@ -166,8 +169,9 @@ function sweepRoom(s,e,emit){
   q.sweptAt=s.t
   for(const offset of [1.33,.67,2.22,-1.33,-.67,-2.22]){
    const p=add(e,vec(a+(j?-1:1)*offset),3.12)
-   if(!free(s,p)||!clear(s,eyes(e),eyes(p)))continue
+   if(!free(s,p)||!clear(s,eyes(e),eyes(p))||s.sw&&!gang(s,q,p))continue
    q.state='search';q.goal=p;q.until=s.t+4.5;q.route=[];q.think=0;q.heardUntil=s.t+1.16
+   if(s.sw)spur(s,q,p,'call')
    break
   }
  }
@@ -177,8 +181,8 @@ export function checkRoom(s,e,dt,emit){
  if(!e.goal||s.armory!==5)return false
  if(e.examining!=null){
   const q=s.enemies[e.examining]
-  if(e.examUntil<=s.t||q.hp>0||dist(q,e.goal)>1.7){delete e.examining;delete e.examKneel;return false}
-  if(dist(q,e)<1.24){
+  if(e.examUntil<=s.t||q.hp>0||dist(q,e.goal)>1.7||s.sw&&Math.abs(q.y-e.goal.y)>.6){delete e.examining;delete e.examKneel;return false}
+  if(s.sw?erreicht(s,e,q,1.24):dist(q,e)<1.24){
    e.walk=0;e.yaw+=clamp(angle(face(e,q)-e.yaw),-dt*6,dt*6)
    if(e.examKneel==null)e.examKneel=s.t
    if(s.t-e.examKneel>1.26){
@@ -188,6 +192,7 @@ export function checkRoom(s,e,dt,emit){
    return true
   }
  }
+ if(s.sw)return false
  const d=dist(e,e.goal)
  if(d<.88&&e.state==='inspect'&&!(e.sweptAt>s.t-7)&&s.t>e.until-2.1&&e.examining==null)sweepRoom(s,e,emit)
  if(d>1&&d<12&&Math.abs(e.goal.y-e.y)<.92&&!(e.doorAt>s.t)){

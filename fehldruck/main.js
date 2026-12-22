@@ -48,9 +48,9 @@ const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,aimSensitivity:1,fov:67,dive:'sprint',impulse:.5,assist:.5,
- phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
+ phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
 }
-const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',autoCare:'Swissman · Verbände und Schutzplatten automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
@@ -112,7 +112,7 @@ async function boot(){
  function unlock(){controls.unlock()}
  function clear(){
   flushBook();controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
-  $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending');dialog(null)
+  $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending','fernstation');dialog(null)
  }
  function selectMap(){
   const training=trainingsplatz(s)
@@ -125,7 +125,7 @@ async function boot(){
    if(s.sw){
     const map=editions[s.op]
     edition=buildSwiss(scene,map,images,camera)
-    flotte=fahrzeuge.fuhrpark(scene,camera,map,edition.kit)
+    flotte=fahrzeuge.fuhrpark(scene,camera,map,edition.kit,renderer)
    }else edition=s.op?buildEdition(scene,s.op,images):null
   }
   $('view').setAttribute('aria-label',training?'Freies Gefecht im Übungshof':s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
@@ -435,16 +435,17 @@ async function boot(){
    camera.fov=blickfeld(umbau?{...s.w,aim:s.w.aim*Math.max(0,1-umbau.time/.14)}:s.w,ratio,options.fov)
   }
   if(s.sw){
-   const q=fahrtBlick(s,editions[s.op])
+   const q=fahrtBlick(s,editions[s.op],options)
    if(q){
     camera.position.set(q.x,q.y,q.z)
     camera.rotation.set(q.pitch,-q.yaw,q.roll||0,'YXZ')
     camera.fov=q.fov;camera.far=q.far
     controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
+   camera.updateProjectionMatrix();camera.updateMatrixWorld()
    flotte.update(s,delta,options)
   }
-  camera.updateProjectionMatrix();camera.updateMatrixWorld()
+  else{camera.updateProjectionMatrix();camera.updateMatrixWorld()}
   if(hof?.root.visible)hof.update(s,options)
   else if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)

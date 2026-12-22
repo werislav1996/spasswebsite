@@ -218,7 +218,10 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(once(14))i.cycleFocus=true
    else i.slowPress=true
   }
-  if(once(3))i.slot=nextWeapon(s,1)
+  if(once(3)){
+   if(s.sw?.seat==='ac')i.zoomCycle=true
+   else i.slot=nextWeapon(s,1)
+  }
   pressed.clear();return i
  }
  return {poll,merge,freeze}

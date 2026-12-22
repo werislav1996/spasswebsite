@@ -1,6 +1,7 @@
 // Lokale Erreichbarkeit und tatsächliche F-Aktion. Den zusammenhängenden Weg
 // und die Reihenfolge der Kontrollpunkte prüft separat route.mjs.
 import assert from 'node:assert/strict'
+import './swiss-fundorte.mjs'
 import {newGame,focus,step} from '../mission.js'
 import {stand,point,eyes,dist,face,path,angle,clear,vec,wall} from '../space.js'
 import {spots,floorAt} from '../layout.js'

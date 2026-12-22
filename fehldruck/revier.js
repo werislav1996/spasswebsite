@@ -1,5 +1,6 @@
 // Handgesetzte Anschlüsse. Tragwände und Rollwagen sind Teil der jeweiligen Karte.
 // Koordinaten der Bedienfelder beziehen sich auf die Vorderseite der Verkleidung.
+import {karte} from './swiss-karte.js'
 const R=Math.PI/2
 const wiring={
  tower:[[14.24,26,R,1,'LOGE'],[51.81,12,-R,2,'TECHNIK']],
@@ -29,7 +30,9 @@ export function outfit(id,m){
  m.block('steamPipe',vx,vy-.49,vz,edge?.27:.59,.98,edge?.59:.27,'metal')
 }
 export function darkAt(s,p){
- if(s.sw)return false
+ // Am nächtlichen Flugplatz bleiben Hallen und Arbeitsräume beleuchtet.
+ if(s.sw)return s.sw.n===10&&!karte(s.op).boden(p.x,p.z).some(({r})=>
+  r?.inside&&Math.abs(p.y-r.y)<2.8&&Math.abs(p.x-r.x)<=r.w/2&&Math.abs(p.z-r.z)<=r.d/2)
  if(!s.op)return false
  if(s.op==='server'&&s.flags.notnetz&&p.x>22&&p.y<4)return true
  if(s.op==='tower'&&s.notlichtAt!=null&&p.y>=9.7&&p.y<13&&(p.x-12)**2+(p.z-12)**2<144)return true

@@ -1,10 +1,13 @@
 // Isolierte Szenarien mit definiertem Aufstellpunkt. Keine Laufzeitmessung.
 // Dieselbe Eingabeuhr und feste 120-Hz-Integration wie in main.animate.
 import assert from 'node:assert/strict'
+import {vorEinstieg} from './swiss-fernstation.mjs'
+import {optikFaktor} from '../swiss-bord.js'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {len,dist,face,clear,eyes,vec,add,angle} from '../space.js'
-import {eigeneFahrt,achse,fahrzeugMasse,fahrzeugSchaden,aufFahrzeug} from '../swiss-fuhrpark.js'
+import {eigeneFahrt,achse,fahrzeugMasse,fahrzeugSchaden,aufFahrzeug,fahrklang} from '../swiss-fuhrpark.js'
+import {panzerSchuss} from '../swiss-strassenantrieb.js'
 import {fahrtZiel,fahrtBlick,einsteigen,pruefeFahrt} from '../swiss-fahrt.js'
 import {abfahrt,konvoiSchritt,einschlagWagen} from '../swiss-konvoi.js'
 import {lesen} from '../swiss-lauf.js'
@@ -13,12 +16,12 @@ import {bordEingabe,steuern,sichtfenster} from './swiss-fahrer.mjs'
 const dt=1/120,still=()=>{}
 const neu=n=>newGame(false,'swiss'+String(n).padStart(2,'0'))
 function start(n){
- const s=neu(n),m=karte(s.op)
+ const s=n===10?vorEinstieg():neu(n),m=karte(s.op)
  s.difficulty='normal'
  const v=s.sw.ride.flotte.find(q=>q.id===({3:'car1',6:'heli',8:'lift',9:'heli',10:'ac',11:'tank',12:'lift'})[n])
  if(n!==3){
   const p=achse(v,-(fahrzeugMasse(v.kind).w/2+.94),.25)
-  Object.assign(s.p,p,{yaw:face(p,v),pitch:-.154})
+  if(n!==10)Object.assign(s.p,p,{yaw:face(p,v),pitch:-.154})
   assert.equal(fahrtZiel(s,m)?.id,v.id)
   step(s,{use:true},dt)
   for(let j=0;j<160;j++)step(s,{},dt)
@@ -61,6 +64,85 @@ for(const n of [3,6,9,10,11]){
   }
  }
 }
+// Richtungswechsel, Auslauf, Drehen am Stand und Kontrollpunkt mitten
+// im Bogen. Die Abfragen liefern jeweils den Winkelzuwachs eines Bilds.
+function rangieren(hz){
+ const {s,v,m}=start(11),n=120/hz,a=v.antrieb
+ function eingabe(g,dauer,i){
+  for(let k=0;k<Math.round(dauer*hz);k++)for(let j=0;j<n;j++)
+   step(g,{...i,dx:(i.dx||0)/n,dy:(i.dy||0)/n,jump:i.jump&&!k&&!j},dt)
+ }
+ eingabe(s,2,{z:.72})
+ eingabe(s,.4,{z:.72,x:.35,dx:.52/hz,dy:.15/hz,aim:true})
+ assert(a.links>a.rechts&&a.rechts>0&&a.schwenk>0)
+ const stand=JSON.stringify(s),neu=lesen(stand)
+ assert.deepEqual(neu?.sw.konvoi,JSON.parse(stand).sw.konvoi)
+ assert(neu);assert.deepEqual(eigeneFahrt(neu).antrieb,JSON.parse(stand).sw.ride.flotte[0].antrieb)
+ for(const k of ['links','wechsel','lastL','glas','schwenk','nicken','rollen']){
+  const f=JSON.parse(stand)
+  eigeneFahrt(f).antrieb[k]=1e10
+  assert.equal(lesen(JSON.stringify(f)),null,k)
+ }
+ const alt=JSON.parse(stand);delete eigeneFahrt(alt).antrieb
+ const migriert=lesen(JSON.stringify(alt))
+ assert(migriert&&!eigeneFahrt(migriert).antrieb)
+ fahrtBlick(migriert,m)
+ assert.equal(eigeneFahrt(migriert).antrieb.links,v.km)
+ for(const g of [s,neu])eingabe(g,.6,{z:.72,x:-.35,dx:.33/hz,aim:true})
+ const kopie=eigeneFahrt(neu)
+ assert.deepEqual(kopie.antrieb,a)
+ for(const k of ['yaw','turret','pitch','x','z','km','speed'])assert.equal(v[k],kopie[k])
+ const vorher=v.km,bremsen=v.speed
+ eingabe(s,1.5,{jump:true})
+ assert.equal(v.speed,0)
+ const bremsweg=v.km-vorher
+ assert(Math.abs(bremsweg-bremsen**2/(2*8.8))<.002)
+ eingabe(s,1.5,{})
+ const l=a.links,re=a.rechts,yaw=v.yaw,km=v.km
+ eingabe(s,.8,{x:1})
+ assert(a.lastL>0&&a.lastR<0&&a.links>l&&a.rechts<re)
+ assert(Math.abs(a.links-l+a.rechts-re)<1e-8&&km===v.km)
+ const ton={}
+ fahrklang(s,(name,pegel,pan,zeit,filter,rate,id)=>{ton[id]=pegel})
+ assert(ton.fahrKetteLinks>0&&ton.fahrKetteRechts>0)
+ eingabe(s,1.5,{})
+ assert(!a.lastL&&!a.lastR)
+ const winkel=angle(v.yaw-yaw),links=a.links,rechts=a.rechts
+ eingabe(s,1.3,{z:-.67})
+ assert(a.links<links&&a.rechts<rechts&&v.speed<0)
+ let standzeit=0
+ for(let i=0;i<210&&v.speed<=0;i++){step(s,{z:1},dt);if(!v.speed)standzeit+=dt}
+ assert(standzeit>.14&&v.speed>0)
+ assert(pruefeFahrt(s,m))
+ return {fahrweg:r(v.km),bremsweg:r(bremsweg),links:r(a.links),rechts:r(a.rechts),winkel:r(winkel),
+  turm:r(v.turret),hoehe:r(v.pitch),standzeit:r(standzeit)}
+}
+const manöver=[30,60,120].map(rangieren)
+for(const q of manöver)assert.deepEqual(q,manöver[2])
+console.log('11 Rangieren und Speichern bei 30, 60, 120 Hz',JSON.stringify(manöver[0]))
+{
+ const {s,v,m}=start(11),p=m.strassenraum.find(b=>b.type==='stuetze'&&b.x<820)
+ // Die Kamera blickt knapp an der Aussenkante vorbei. Das seitliche
+ // Maschinengewehr kommt jedoch nicht am massiven Betonfuss vorbei.
+ Object.assign(v,{x:p.x+p.w/2+.17-.23,y:6,z:p.z-p.d/2-2.1,yaw:Math.PI/2,turret:Math.PI,pitch:0,secondary:true})
+ Object.assign(s.p,{yaw:Math.PI,pitch:0})
+ const b=fahrtBlick(s,m),dir=vec(b.yaw,b.pitch)
+ assert(clear(s,b,add(b,dir,8)))
+ assert.equal(panzerSchuss(s,v,b,dir).block.body?.id,p.id)
+ let getroffen,ursprung
+ step(s,{fire:true},dt,e=>{
+  if(e.type==='impact')getroffen=e.pos
+  if(e.type==='shot')ursprung=e.origin
+ })
+ assert(getroffen&&Math.abs(getroffen.z-(p.z-p.d/2))<.01)
+ assert(ursprung&&len(ursprung,getroffen)<.001)
+ assert.equal(s.sw.ride.flug.length,0)
+ const wrack=s.sw.konvoi.find(q=>q.kind==='van')
+ Object.assign(wrack,achse(v,-3.2,0));wrack.hp=0
+ step(s,{},dt)
+ assert(einsteigen(s,m)&&v.state==='aus'&&v.ausgang.z>v.z)
+ console.log('11 Pfeiler schützt vor dem MG trotz freier Optik, Ausstieg gegenüber dem Wrack')
+}
 // Eine Wand, der Kabinenboden und die mitfahrende Decke schützen an
 // geschlossenen Halten ebenso wie auf der Strecke. Seitlich ist erst
 // nach dem Öffnen sowohl die Sicht als auch der Ausstieg frei.
@@ -90,7 +172,7 @@ function dienst(s,t){
 for(const n of [9,11]){
  const s=neu(n),v=s.sw.konvoi.find(q=>q.id.endsWith('/R3')),frei={...s.p},ids=v.sitze.slice()
  Object.assign(s.p,{x:v.x,y:v.hub??v.y,z:v.z})
- abfahrt(s,v,still);dienst(s,4)
+ abfahrt(s,v,still);dienst(s,n===9?38:4)
  assert(v.stau&&v.strecke===0&&v.fahrt===0)
  Object.assign(s.p,frei);dienst(s,6)
  assert(v.strecke>5)
@@ -120,7 +202,8 @@ for(const n of [9,11]){
  console.log('11 Ausstieg rechts, Schaden, Wiederaufnahme und vorbeifliegendes Projektil')
 }
 {
- const {s,m,v}=start(10),rollweg=m.nodes.Rollweg
+ const {s,m,v}=start(10),erst=fahrtBlick(s,m),richtung=vec(erst.yaw,erst.pitch)
+ const rollweg=add(erst,richtung,(m.nodes.Rollweg.y-erst.y)/richtung.y)
  const a=s.sw.konvoi.find(q=>q.id.endsWith('escort'))
  assert(!sichtfenster(s,m,a),'Gedeckter Wagen verraten')
  for(let j=0;j<4*120;j++){
@@ -131,13 +214,27 @@ for(const n of [9,11]){
  assert.equal(v.hp,1)
  const blick=fahrtBlick(s,m),dx=angle(face(blick,a)-s.p.yaw)
  const dy=Math.atan2(a.y-blick.y,dist(blick,a))-s.p.pitch
- step(s,{dx,dy,alt:true,aim:true},dt)
+ step(s,{dx:dx/optikFaktor(s),dy:dy/optikFaktor(s),alt:true,aim:true},dt)
  step(s,{fire:true,aim:true},dt)
  assert.equal(s.sw.ride.flug.length,1)
  for(let j=0;j<200;j++)step(s,{},dt)
  assert.equal(s.sw.ride.flug.length,0)
  assert.equal(a.hp,a.maxHP,'Dach schützt auch vor der Druckwelle')
  console.log('10 Stellung unter Dach, stabiler Bezugspunkt bei acht Zoomwechseln')
+}
+{
+ const {s,v,m}=start(3),vor=fahrtBlick(s,m)
+ fahrzeugSchaden(s,v,.8*v.hp)
+ step(s,{alt:true},dt)
+ const blick=fahrtBlick(s,m)
+ assert(v.look&&Math.abs(Math.abs(angle(blick.yaw-vor.yaw))-Math.PI)<1e-6)
+ assert(eigeneFahrt(lesen(JSON.stringify(s))).look)
+ step(s,{alt:true},dt)
+ for(let j=0;j<480;j++)step(s,{z:1},dt)
+ assert(!v.look&&v.speed===35*.62&&v.km>40&&fahrtZiel(s,m)===null)
+ for(let j=0;j<200;j++)step(s,{jump:true},dt)
+ assert(!v.speed&&fahrtZiel(s,m).aktion==='aus')
+ console.log('03 Rückblick, Notbetrieb und Anhalten geprüft')
 }
 {
  const {s,m,v}=start(3),autobahn=s.sw.konvoi.find(q=>q.id.endsWith('/kolonne'))

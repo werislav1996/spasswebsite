@@ -7,7 +7,7 @@ import {fahrklang} from './swiss-fuhrpark.js'
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
 export function swissRoom(s){
  const p=s.p,r=untergrund(karte(s.op),p.x,p.z,p.y,true)
- if(s.sw.seat)return 'cabin'
+ if(s.sw.seat)return s.sw.ride.flotte.find(v=>v.id===s.sw.seat)?.antrieb?.hall?'tube':'cabin'
  const dach=dachraum(karte(s.op),p)
  if(dach)return dach.klang||'stairs'
  if(r?.klang)return r.klang
@@ -37,7 +37,13 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   history.set(name+key,i);at(key,q,pegel,laenge*.66,rate)
  }
  fahrklang(s,loop)
+ const flug=sw.seat==='heli'?sw.ride.flotte.find(v=>v.id==='heli'):null
  const wind=[6,7,9,10,11].includes(n)?.219:.085
+ // An der offenen Seitentür setzt der Fahrtwind erst beim Abheben ein.
+ if(n===6||n===9){
+  const tempo=Math.min(1,(flug?.speed||0)/22)
+  loop('roofWind',tempo*(n===9?.22:.151),.27,.19,8500,.8+tempo*.41,'offeneKabine')
+ }
  bed('roofWind',null,(drinnen?.18:1)*wind*(.91+.14*Math.sin(t*.443)),1,.72+.2*Math.cos(t*.396),.25,'swissWind')
  if(n===1||n===3||n===4)bed('rain',null,(drinnen?.18:1)*(n===4?.289:.129),1,.893,.16,'swissRegen')
  if([4,5,6,7,11,12].includes(n))bed('quayWater',null,drinnen?.024:n===7?.365:.142,1,n===7?1.37:.97,.21,'swissWasser')

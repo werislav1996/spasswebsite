@@ -745,7 +745,10 @@ export function createFX(scene){
       // Schadensberechnung ist vor und nach dieser Bündelung identisch.
       if(klasse<3&&wellen.some(q=>q.klasse===klasse&&s.t-q.start<.085&&len(q.p,e.pos)<ball*.72))return
       if(wellen.length>=(low?12:28))wellen.shift()
-      wellen.push({p:{...e.pos},start:s.t,ball,klasse,normal,dauer:[0,.40,.85,2.2][klasse]})
+      // In der Fernoptik verdeckt eine lange stehende Wolke die folgenden
+      // Einschläge. Die Druckwelle und der Schaden behalten ihre Reichweite.
+      const dauer=(s.sw?.seat==='ac'?[0,.22,.34,.58]:[0,.40,.85,2.2])[klasse]
+      wellen.push({p:{...e.pos},start:s.t,ball,klasse,normal,dauer})
       if(klasse===3&&!low&&!options.flash){flashAt=s.t;light.position.set(e.pos.x,e.pos.y,e.pos.z)}
       const n=[0,3,8,low?13:24][klasse]
       const art={metal:'spark',wood:'chip',paper:'paper',glass:'shard'}[e.mat]||'stone'
@@ -763,6 +766,11 @@ export function createFX(scene){
       return
     }
     if(e.type==='impact'){
+      if(e.acWaffe==='minigun'){
+        if(wellen.length>=28)wellen.shift()
+        wellen.push({p:{...e.pos},start:s.t,ball:.54,klasse:1,normal:{x:0,y:1,z:0},dauer:.14,
+         korn:true,stahl:e.mat==='metal',nr:s.sw.ride.schuss})
+      }
       if(e.kind==='bin')return;
       const p=e.pos,hard=e.mat==='metal',glass=e.mat==='glass',wood=e.mat==='wood',paper=e.mat==='paper';
       const normal=e.normal,kind=hard?'spark':glass?'shard':wood?'chip':paper?'paper':'stone';

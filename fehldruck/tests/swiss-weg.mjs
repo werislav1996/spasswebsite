@@ -56,6 +56,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  function tick(i){
   if(++ticks>120*1350)throw Error(s.op+' Zeitüberschreitung')
   if(sw.seat)fahrt.vorTakt?.(s,i)
+  else fahrt.zuFuss?.(s,i,ticks)
   step(s,i,dt,e=>observe(e,s))
   if(sw.active>vorher){
    const art=sw.seat?'fahrt':i.fire||i.pressed||i.reload?'kampf':i.use?'bedienung':
@@ -138,7 +139,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  for(const z of reihe){
   if(s.mode!=='play')break
   if(sw.seat==='car1'){
-   steuern(s,m,tick,modus===1)
+   steuern(s,m,tick,modus===1,fahrt)
    continue
   }
   if(sw.passed.car1&&z===N.Halten)continue
@@ -153,6 +154,20 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   }
   const ein=fahrtZiel(s,m)
   if(ein?.aktion==='ein'&&len(z,ein.pos)<.6){
+   if(ein.id==='ac'&&ein.bedroht){
+    // Im Raum ist noch ein Schütze. Erst den sichtbaren Gegner bekämpfen,
+    // dann die Fernsteuerung übernehmen. Kein Wechsel am Zustand der Wache.
+    // Von der Türkante verdeckt der Schrank den Funker. Der Platz
+    // vor der Konsole bietet eine freie Schusslinie in den Raum.
+    lauf({...N.Fernstation,z:N.Fernstation.z-.84})
+    for(let j=0;j<120*14&&fahrtZiel(s,m)?.bedroht;j++){
+     const e=s.enemies.find(e=>active(s,e)&&!e.board&&len(e,p)<9&&clear(s,eyes(p),visier(e)))
+     const g=current(s.w)
+     tick(e?{...nach(visier(e)),aim:true,pressed:j%10===0,fire:!!g.mag,
+      reload:!g.mag&&!!g.reserve,...(!g.mag&&!g.reserve?{slot:s.w.slots.findIndex(w=>w?.mag)}:{})}:{})
+    }
+    assert(!fahrtZiel(s,m)?.bedroht,'Fernstation weiterhin unter Beschuss')
+   }
    tick({use:true})
    if(['car2','tank'].includes(ein.id))steuern(s,m,tick,modus===1,fahrt)
    else{
@@ -183,14 +198,19 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  assert(sw.done,'Ziel nicht erreicht: '+s.op+' '+ort(p))
  const f=x=>x==null?null:+x.toFixed(2)
  assert(Math.abs(Object.values(zeiten).reduce((a,b)=>a+b,0)-sw.active+anfang)<.01,'Zeitbilanz')
- return {id:m.id,modus,sicht,zeiten:Object.fromEntries(Object.entries(zeiten).map(([k,v])=>[k,f(v)])),
+ return {id:m.id,modus,stufe:s.difficulty,sicht,zeiten:Object.fromEntries(Object.entries(zeiten).map(([k,v])=>[k,f(v)])),
   ereignisse:sw.rows.map(r=>[f(r.from),f(r.first),r.end]),reserve:sw.reserve.map(q=>[q.id,q.status,f(q.ankunft)]),
   sekunden:+sw.active.toFixed(2),meter:+sw.meters.toFixed(1),hp:+s.p.hp.toFixed(1),abschuesse:s.stats.kills,alarm:s.stats.alarms,schuesse:s.stats.shots,phasen:sw.rows.map(r=>[+r.m.toFixed(1),+r.t.toFixed(2),+r.wait.toFixed(2),r.acts])}
 }
 if(process.argv[1]?.endsWith('swiss-weg.mjs')){
  const ids=(process.argv[2]||'1').split(','),modi=(process.argv[3]||'0').split(',')
- for(const num of ids)for(const mode of modi){
-  const s=newGame(false,'swiss'+num.padStart(2,'0'));s.difficulty='normal'
-  console.log(JSON.stringify(spielen(s,+mode)))
+ const stufen=(process.argv[4]||'normal').split(',')
+ for(const num of ids)for(const mode of modi)for(const stufe of stufen){
+  assert(['easy','normal','hard'].includes(stufe))
+  const s=newGame(false,'swiss'+num.padStart(2,'0'));s.difficulty=stufe
+  const lauf=spielen(s,+mode)
+  assert.equal(lauf.stufe,stufe)
+  assert.equal(s.sw.vorrat.profil,stufe)
+  console.log(JSON.stringify(lauf))
  }
 }

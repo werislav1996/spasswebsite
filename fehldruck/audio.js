@@ -426,6 +426,8 @@ export function createAudio() {
       return !!sound('stamp','effects',.9,9,now,.64)
     }
     if(name==='whiz')return passBy(detail)
+    if(name==='railPoints'||name==='chainLoad')
+      return !!locationSound(name,pos,name==='railPoints'?.49:.72,23,name==='railPoints'?.79:.72,7)
     if(name==='shipHorn'||name==='airValve'||name==='chainRun'){
       const horn=name==='shipHorn'
       return !!locationSound(name,pos,horn?.74:.62,horn?78:32,horn?.88:1,8)
@@ -663,7 +665,8 @@ export function createAudio() {
   }
   function voice(role,pos,text=''){
     const key=role+'/'+text
-    const duration=stimmen[key]?stimmen[key][1]/16000+.115:.24
+    const clip=role==='Flugplatz'?aufnahme[key]:stimmen[key]
+    const duration=clip?clip[1]/16000+.115:.24
     if(!queue(()=>voice(role,pos,text)))return duration
     const now=ctx.currentTime
     if(speech&&live.has(speech))free(speech,true)
@@ -674,10 +677,10 @@ export function createAudio() {
       else if(role==='Lara'&&state.mode==='table'&&!state.reading)pos=[85,6.6,27.52]
     }
     const a=spatial(pos,15),pan=a.pan*.53
-    const radio=state?.op&&(role==='Diana'||role==='Lara'||role==='Korrektor')
+    const radio=state?.op&&(role==='Diana'||role==='Lara'||role==='Korrektor'||role==='Flugplatz')
     const prefix=radio?'squelch':roles.includes(role)?role:'Wache'
     sound(prefix,'dialog',radio?.37:.49,8,now,1,pan)
-    if(stimmen[key]){
+    if(clip){
       speech=sound(key,'dialog',.81*(.74+.26*a.volume),9,now+.095,1,pan,radio?4780:Math.max(5800,a.lp))
       if(speech)voiceCount++
     }
@@ -852,6 +855,13 @@ export function createAudio() {
     if(b){stopLoop(b);beds.delete('gatlingMotor')}
   }
   function antrieb(s){
+    if(s.sw?.seat==='ac'||s.sw?.seat==='heli'){
+      const v=s.sw.ride.flotte.find(v=>v.id===s.sw.seat)
+      const spin=v.kind==='ac'?v.bord.minigun.spin:v.lafette?.spin
+      if(spin&&s.mode==='play'&&s.p.hp>0)loop('gatlingMotor',.49*spin,.08,.012,1700+5100*spin,.27+.9*spin,'gatlingMotor','foley')
+      else stopRotor()
+      return
+    }
     const g=s.w?.slots?.[s.w.slot]
     if(g?.id!=='gatling'||s.mode!=='play'||s.montage||!g.mag||s.p.hp<=0||s.w.reload||!g.spin){stopRotor();return}
     loop('gatlingMotor',.32*g.spin,.09,.022,900+5400*g.spin,.22+.78*g.spin,'gatlingMotor','foley')

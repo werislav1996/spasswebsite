@@ -36,8 +36,29 @@ export function haut(root,k,c,m){
  const mats=new Set()
  root.traverse(o=>{if(o.material)mats.add(o.material)})
  const nacht=[1,2,3,4,10].includes(m.n)
+ if(m.n===10)k.uniforms.infrarot={value:0}
  for(const material of mats){
   if(m.n===1)wohnlicht(material)
+  if(m.n===11)material.fragmentShader=material.fragmentShader.replace('c*=light;',`
+   // Zwei Arbeitsleuchten über dem PZ 17. Der Lichtkegel ist ortsfest.
+   if(world.x>27.&&world.x<45.&&world.z>17.&&world.z<31.&&world.y<13.8){
+    vec2 x=world.xz-vec2(36.,24.);
+    float r=length(vec2((abs(x.x)-1.97)*.83,x.y));
+    float kegel=1.-smoothstep(1.1,4.4-.22*(world.y-6.),r);
+    float diffus=max(.16,dot(n,normalize(vec3(-x.x,13.9-world.y,-x.y))));
+    light+=.64*diffus*kegel;
+    c+=vec3(.09,.072,.035)*kegel*diffus;
+   }
+   c*=light;`)
+  if(m.n===10)material.fragmentShader='uniform float infrarot;\n'+material.fragmentShader.replace('c*=light;',`
+   if(infrarot>.5){
+    float t=.084+.46*dot(c,vec3(.27,.59,.14))+.058*n.y+.033*n.x;
+    t+=.025*(hash(floor(world.xz*3.))-.5);
+    if(mode==12.)t=.92;
+    if(mode==24.)t=.71+.15*dot(n,normalize(cameraPosition-world))+.075*n.y+.055*n.x+.14*sqrt(dot(dye.rgb,vec3(.25,.62,.13)));
+    gl_FragColor=vec4(vec3(t),alpha);return;
+   }
+   c*=light;`)
   material.fragmentShader=material.fragmentShader
    .replace('1.-.42*hatch*dots-.27*hatch*hatch*ticked','1.-.155*hatch*dots-.102*hatch*hatch*ticked')
    .replace('1.-.32*rule(uv.y*2.,.02)','1.-.068*fade*rule(uv.y*.59,.009)')

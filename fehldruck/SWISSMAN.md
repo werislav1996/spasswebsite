@@ -6,6 +6,10 @@
 
 [Aktuelle Vergleichsbilder](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
 
+## Gegner und Versorgung
+
+Zur aktuellen Fassung gehören [Spielregeln und Prüfbericht](SWISSMAN-KI-UND-VERSORGUNG.md), [Fundorte je Stufe](SWISSMAN-FUNDORTE.md) und die [Bilanz beider Wege durch alle Kapitel](SWISSMAN-ROUTENBILANZ.md). Über **X** oder **↻** wählst du bei überlappenden Zielen zwischen Tür, Waffe und Vorrat. Mit **F** oder der Aktionstaste bestätigst du. In den Einstellungen kannst du die automatische Aufnahme kleiner Verbände und Schutzplatten getrennt von der Munition schalten.
+
 ## Änderungen im Spiel
 
 Klingelschilder, Übergabe und zwei Treppen führen aus der Zürcher Wohnung. In Kloten gibt es zwei begehbare Galerien. Die Schranke reagiert auf den Kontrolleur. In der letzten Halle fährt der schwarze Wagen tatsächlich durch das Tor. Der Weg über den Hof und die Route über die Geräteausgabe erreichen dieselbe Fahrzeugübernahme.
@@ -18,7 +22,8 @@ In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder 
 - Mit F eine Tür öffnen, einsteigen, aussteigen oder die Kamera anschliessen. Auf Touch die Aktionstaste und am Standardcontroller A verwenden. Beweise nimmt die Kamera beim Erreichen der entsprechenden Räume auf.
 - In der Villa öffnet ein kurzer Druck normal. Halten öffnet leise. An den beiden Sturmtüren bewusst Sprint und Aktion kombinieren. Auf Touch den Stick über den Sprintpunkt hinausziehen, am Controller den linken Stick drücken. Eine Bedrohung im Raum erlaubt beim ersten Stürmen 1,5 Sekunden mit 35 Prozent Welttempo. Normaler Fokus hat Vorrang.
 - In Luzern den Bildwagen und in Bern die Bildtechnik aufsuchen. Nach dem Anschliessen kannst du dich frei bewegen. Ein Gegner direkt am Anschluss unterbricht die Übertragung. Sie behält den bisherigen Stand und endet bei fehlender Gefahr sofort. In Bern führt der Weg danach über die Dachterrasse zur Brüstung mit Blick auf die Druckerei.
-- In den Fahrzeugen mit W und S fahren oder bremsen und mit A und D lenken. Im Panzer den Turm mit der Maus führen. B wechselt zwischen Kanone und MG. An den beiden automatisch fliegenden Kameraträgern und der Fernstation selbst zielen und feuern. In Schattenried kannst du nach der Südwende mit F die Fernstation verlassen. [Alle Sitzwechsel und Eingaben](SWISSMAN-FAHRT.md) sind getrennt beschrieben.
+- In den Fahrzeugen mit W und S fahren oder bremsen und mit A und D lenken. Im Panzer den Turm mit der Maus führen. B wechselt zwischen Kanone und MG. An den beiden automatisch fliegenden Kameraträgern und der Fernstation selbst zielen und feuern. [Alle Sitzwechsel und Eingaben](SWISSMAN-FAHRT.md) sind getrennt beschrieben.
+- In Schattenried zuerst den Rollweg für die [Bodencrew](SWISSMAN-FLUGPLATZ.md) freihalten. Das Dachkreuz kennzeichnet den eigenen Dienstwagen. B schaltet zwischen Minigun, Spreng und Schwer um. Mit dem Mausrad vergrösserst du das Wärmebild stufenweise. Ab Sekunde 55 meldet der Funk das Geleit Richtung Thun. F beendet den Einsatz bei erledigten Aufgaben oder bricht ihn ab Sekunde 42 vorzeitig ab.
 
 ## Wege und Laufzeiten
 

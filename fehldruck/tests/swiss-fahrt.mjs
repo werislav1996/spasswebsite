@@ -2,6 +2,7 @@
 // Die vier Verläufe unterscheiden sich durch Zielen und Feuern im echten Luftbild.
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
+import {gesperrt,oeffnen} from '../swiss-wege.js'
 import {karte} from '../swiss-karte.js'
 import {spielen} from './swiss-weg.mjs'
 import {uebergabe,validGeleit} from '../swiss-dienst.js'
@@ -39,9 +40,10 @@ function pruefeOptik(s){
  const m=karte(s.op),v=eigeneFahrt(s),art=v.kind
  if(v.state!=='fahrt'||!['heli','ac','tank'].includes(art))return
  const nah=fahrtBlick(s,m)
- const ursprung={...s.p},auswahl=v.secondary
+ const ursprung={...s.p},auswahl=art==='ac'?v.waffe:v.secondary
  step(s,{alt:true,dx:.11,aim:!v.zoom},dt)
- assert.notEqual(v.secondary,auswahl)
+ const neu=art==='ac'?({minigun:'spreng',spreng:'schwer',schwer:'minigun'})[auswahl]:!auswahl
+ assert.equal(art==='ac'?v.waffe:v.secondary,neu)
  assert.notEqual(fahrtBlick(s,m).fov,nah.fov)
  if(art==='ac'){
   assert(len(s.p,ursprung)<.01)
@@ -53,7 +55,7 @@ function pruefeOptik(s){
  const anzahl=s.sw.ride.schuss
  takte(s,42,{inputLocked:true,alt:true,fire:true})
  assert.equal(s.sw.ride.schuss,anzahl)
- assert.equal(v.secondary,!auswahl)
+ assert.equal(art==='ac'?v.waffe:v.secondary,neu)
  s.mode='paused'
  const stand=JSON.stringify(s.sw.ride)
  takte(s,120,{alt:true,fire:true,x:1,z:1})
@@ -105,9 +107,17 @@ function abschnitt(n,weg=0,gefolge=[],angriff=[]){
   vorTakt(g){
    const v=eigeneFahrt(g)
    if(v.kind!=='ac'||v.state!=='fahrt')return
+   if(!sitz){
+    const zugänge=karte(g.op).doors.filter(d=>d.from==='Fernstation'||d.to==='Fernstation')
+    assert.equal(zugänge.length,3)
+    for(const {id} of zugänge){
+     assert(gesperrt(g,id)&&!oeffnen(g,id))
+     assert.equal(g.sw.doors[id].open,0)
+    }
+   }
    sitz??={...g.p}
    assert(len(g.p,sitz)<.001,'Martin hat die Fernstation während des Beschusses verlassen')
-   if(!spur&&g.sw.ride.flug.some(q=>q.sek&&q.flug>5)){
+   if(!spur&&g.sw.ride.flug.some(q=>['minigun','spreng','schwer'].includes(q.waffe)&&!('sek' in q)&&q.flug>5)){
     spur=true
     laden(g)
     ungueltig(g,t=>t.sw.ride.flug[0].x+=9)
@@ -117,6 +127,7 @@ function abschnitt(n,weg=0,gefolge=[],angriff=[]){
   }
  })
  if(n===10){
+  for(const q of karte(s.op).doors)if(q.from==='Fernstation'||q.to==='Fernstation')assert(!gesperrt(s,q.id))
   assert.equal(spur,!!angriff.length)
   assert.equal(feuer>0,!!angriff.length)
   for(const suffix of angriff)assert.equal(s.sw.konvoi.find(q=>q.id==='swiss10/'+suffix).hp,0)

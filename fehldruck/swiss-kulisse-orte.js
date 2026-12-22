@@ -133,6 +133,24 @@ function autobahn(k,m,c,bewegt){
   if(L<.5)continue
   const Y=Math.atan2(dx,dz),A=-Math.atan2(dy,L),D=Math.hypot(dy,L)
   const pos=(s,f,up=0)=>[a.x+dx*f+s*dz/L,a.y+dy*f+up,a.z+dz*f-s*dx/L]
+  const ortschaft=/Dorfplatz|Milchhof/.test(a.name+b.name)
+  const anschluss=/Zubringer|Uferstrasse|Ausfahrt Süd|Feldkurve/
+  // Gehweg und Randstein liegen auf dem vorhandenen, befahrbaren Belag.
+  // Die beiden Abzweige brauchen auf der Innenseite eine offene Trompete.
+  if(ortschaft)for(const seite of [-1,1]){
+   B(...pos(seite*(w*.5-1.12),.5,.065),2.13,.129,D-.19,0x9c9382,5,A,Y)
+   B(...pos(seite*(w*.5-2.12),.5,.106),.184,.123,D-.19,0xb8b4a1,5,A,Y)
+   for(let j=1.3;j<L-1.4;j+=6.45)B(...pos(seite*(w*.5-1.12),j/L,.135),2.05,.012,.061,slate,6,A,Y)
+  }
+  if(a.name==='Dorfplatz'||a.name==='Feldkurve'||/Mosterei|Obstgarten|Obstreihe/.test(a.name)){
+   for(const i of [-1,1]){
+    const verschiebung=/Mosterei|Obstgarten|Obstreihe/.test(a.name)?0:-4.16
+    for(let j=0;j<L;j+=22.8){
+     const l=Math.min(22.8,L-j)
+     B(...pos(-verschiebung+i*.741,(j+l/2)/L,.038),.148,.012,l,0x343532,4,A,Y)
+    }
+   }
+  }
   if(e.kind==='tunnel'){
    for(let j=1;j<L;j+=21)for(const i of [-1,1])B(...pos(i*(w/2-.46),j/L,.83),.076,.073,1.64,petrol,12,A,Y)
    continue
@@ -143,8 +161,8 @@ function autobahn(k,m,c,bewegt){
    if(L<66)continue
    const nothalt=a.name==='Parkrampe'&&i===-1
    // Die Rückhaltesysteme enden vor Einmündungen und dem Tankstellenplatz.
-   const von=a.name==='Halten'?15:a.name==='Ausfahrt Süd'?23:0,bis=L-(b.name==='Halten'?17:b.name==='Ausfahrt Süd'?19:0)
-   const stuecke=nothalt?[[von,49],[99,bis]]:[[von,bis]]
+   const von=a.name==='Halten'?15:anschluss.test(a.name)?36:0,bis=L-(b.name==='Halten'?17:anschluss.test(b.name)?36:0)
+   const stuecke=ortschaft?[]:nothalt?[[von,49],[99,bis]]:[[von,bis]]
    for(const [l,r] of stuecke){
     B(...pos(i*(w*.5-.07),(l+r)/(2*L),.58),.186,.27,(r-l)*D/L,steel,6,A,Y)
     for(let j=l+.35;j<r;j+=15)B(...pos(i*w/2,j/L,.346),.156,.732,.14,slate)
@@ -174,6 +192,18 @@ function autobahn(k,m,c,bewegt){
   }
  }
  const halle=m.nodes.Servicehalle
+ for(const i of [-1,1])for(let j=-4;j<=4;j++){
+  const x=3820+j*7.65,z=84-Math.abs(j)*(j<0?2:1.23)+i*10
+  baum(k,x,5.67,z,.71)
+  B(x,6.24,z-i*3.28,.112,.92,.14,slate,6)
+  B(x,6.643,z-i*3.28,.138,.181,.163,0xffcd75,12)
+ }
+ // Die letzten beiden Reihen leuchten bis über den Abzweig der Vorhut.
+ for(const i of [-1,1])for(let j=0;j<9;j++){
+  const x=4658+8.15*j,z=60+i*8.8
+  B(x,4.23,z,.193,.464,.193,slate,6)
+  B(x,4.491,z,.201,.153,.201,j===8?petrol:0xffcf86,12)
+ }
  for(const x of [halle.x-11,halle.x+11])for(const i of [-1,1]){
   B(x+1.77*i,1.81,halle.z+8,.38,3.62,.48,0x35627b,6)
   B(x+1.77*i,2.51,halle.z+8,.43,.37,.496,gelb,11)

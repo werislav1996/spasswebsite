@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {stand,dist,face,angle,eyes,clear} from '../space.js'
+import {ai} from '../combat.js'
+import {darkAt} from '../revier.js'
 import {lesen} from '../swiss-lauf.js'
 import {spielen} from './swiss-weg.mjs'
 
@@ -45,6 +47,41 @@ assert(lesen(JSON.stringify(s)))
 d.richtung=-1
 assert.equal(lesen(JSON.stringify(s)),null)
 console.log('Blickwechsel, einmalige Aufnahme und unzulässiger Rückweg geprüft.')
+// Eine neue Verdeckung gilt auch innerhalb der laufenden Sichtprobe.
+// Der Wachposten darf seine alte Beobachtung weiter untersuchen.
+for(const n of [1,10]){
+ const z=newGame(false,n===1?'swiss01':'swiss10'),e=z.enemies[0]
+ z.t=8;z.difficulty='normal'
+ for(const q of z.enemies)q.drillAbsent=q!==e
+ if(n===1){
+  Object.assign(e,{x:5.28,y:12,z:5.98})
+  Object.assign(z.p,{x:5.28,y:12,z:3.78})
+  z.sw.doors[0].open=1
+ }else{
+  Object.assign(e,{x:-67,y:0,z:-32})
+  Object.assign(z.p,{x:-67,y:0,z:-16.55})
+ }
+ e.yaw=face(e,z.p)
+ const takt=()=>{z.t+=1/120;ai(z,1/120,()=>{})}
+ for(let j=0;j<36;j++)takt()
+ assert(e.visible&&!darkAt(z,z.p))
+ const sicht={...e.spur.sicht}
+ if(n===1){
+  assert(e.check>z.t+1/120&&e.state==='combat')
+  z.sw.doors[0].open=0;z.p.x+=.22
+  assert(!clear(z,eyes(e),eyes(z.p)))
+  takt()
+  assert(!e.visible&&!e.wind)
+ }else{
+  z.p.z+=.12
+  assert(clear(z,eyes(e),eyes(z.p))&&darkAt(z,z.p))
+ }
+ for(let j=0;j<13;j++)takt()
+ assert(!e.visible&&!e.wind)
+ assert.deepEqual(e.spur.sicht,sicht)
+ assert.equal(e.lastSeen,sicht.t)
+}
+console.log('Zürcher Türblatt und Dunkelheit am Ausgang der Werkbucht geprüft.')
 if(process.argv.includes('--galerie')){
  const s=newGame(false,'swiss02'),m=karte(s.op)
  s.difficulty='normal'

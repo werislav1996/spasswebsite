@@ -13,7 +13,7 @@ const zeit=(t,max)=>Number.isFinite(t)&&t>=0&&t<=max
 const bool=v=>typeof v==='boolean'
 const schwer=id=>id==='quad'||id==='gatling'
 export function exemplare(s){
- return [...s.w.slots,s.w.outgoing?.gun,...Object.values(s.items),...s.enemies.flatMap(e=>[e?.drop?.gun,e?.rearm?.gun])]
+ return [...s.w.slots,s.w.outgoing?.gun,...Object.values(s.items),...s.enemies.flatMap(e=>[e?.drop?.gun,e?.sideDrop?.gun,e?.rearm?.gun])]
 }
 const frueher=id=>['revolver','compact'].includes(id)
 function basis(g){
@@ -161,6 +161,7 @@ function schwererBestand(g,s){
  return true
 }
 export function pruefeWaffe(g,s,platz=-1){
+ if(!s.sw&&(g?.dienst!==undefined||g?.herkunft!==undefined))return false
  if(!basis(g)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
     !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||

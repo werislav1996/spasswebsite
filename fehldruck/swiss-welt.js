@@ -1,3 +1,4 @@
+import {versorgungsbild} from './swiss-fundbild.js'
 import {einbauBild} from './swiss-gefechtsbild.js'
 import {wegAchse,roehrenBild} from './swiss-roehren.js'
 // Operation Alpenrot. Ein Druckbogen pro Ort, ein gemeinsamer Instanzsatz für
@@ -284,6 +285,7 @@ export function buildSwiss(scene,map,images,camera){
  umfeld(k,map,c,bewegt)
  kontrolleBild(k,map,bewegt)
  ortsbau(k,map,bewegt)
+ versorgungsbild(k,map,bewegt)
  k.finish()
  bewegt.push(abschnitte(root,map,c))
  haut(root,k,c,map)
@@ -293,6 +295,7 @@ export function buildSwiss(scene,map,images,camera){
  return {id:map.id,root,kit:k,
   update(s,dt,options={}){
    k.uniforms.tick.value=s.t
+   if(k.uniforms.infrarot)k.uniforms.infrarot.value=+(s.sw?.seat==='ac'&&camera?.fov<=53)
    k.uniforms.details.value=options.low||options.mobile?.32:1
    for(const f of bewegt)f(s,options)
   },

@@ -1,6 +1,7 @@
 // Die Fahrzeuge teilen Papier, Schraffur und Instanzchargen mit dem Ort.
 // Die Sitze, Türöffnungen und der Fährsteg nutzen dieselben lokalen Masse
 // wie der physische Ein- und Ausstieg. Alle Scharniere sind echte Gruppen.
+import {bordstand,suchscheinwerfer} from './swiss-helibild.js'
 import {fahrzeugMasse,platz,schachtOffen,bootshaus} from './swiss-fuhrpark.js'
 const P=Math.PI,R=P*.5,B=0x111418,K=0x272d32,S=0x555d61,E=0x909797,L=0xd2d0bf,W=0xfffcec,
  rot=0xd82b2d,ox=0x7d2726,gelb=0xf6ba41,gruen=0x397966,heu=0xbdbba2,petrol=0x2ce2cc,blau=0x2c5c7e
@@ -72,6 +73,19 @@ function automodell(k,v,root,m,bewegung){
     b((x+.104)*a,r+Math.cos(t)*r*.417,z+Math.sin(t)*r*.417,.032,.06,.06,L)
    }
   }
+ }
+ if(v.id==='swiss10/dienst'){
+  // Dienst 03. Zweifarbige Schachfelder, ein einzelner Querbügel und
+  // ein helles Dachkreuz unterscheiden ihn auch im monochromen Bild.
+  b(0,h-.007,.36,w+.014,.048,d*.78,gelb,7)
+  b(0,h+.035,.57,1.88,.048,2.66,B,6)
+  for(const r of [-1,1]){
+   b(0,h+.081,.57,.39,.056,2.16,W,12,0,r*.72)
+   for(let j=0;j<8;j++)for(let i=0;i<2;i++)
+    b(r*(x+.03),.73+i*.235,-1.93+j*.55,.044,.235,.55,(i+j)%2?K:gelb)
+  }
+  b(0,h+.127,-1.35,1.8,.235,.36,gelb,12)
+  b(0,h+.192,-1.35,.62,.159,.38,B)
  }
  const geleit=v.id==='swiss10/escort'||v.id==='swiss10/R3'
  if(geleit){
@@ -148,12 +162,12 @@ function automodell(k,v,root,m,bewegung){
   if(bus)b(0,h+.17,.15,w*.78,.328,d*.36,S,7)
  }
  k.end()
- if(!eigen&&!bus){
+ if(!bus){
   const bremsen=teil(k,root)
   for(const a of [-1,1])b(a*w*.365,pult-.222,ende+.043,w*.146,.112,.045,0xff5543,12)
   b(0,h-.292,heck+.044,w*.245,.043,.042,0xff5941,12)
   k.end()
-  bewegung.push(q=>{bremsen.visible=!!q.bremslicht&&q.hp>0})
+  bewegung.push(q=>{bremsen.visible=!!(q.bremslicht||q.antrieb?.bremslicht)&&q.hp>0})
  }
  for(const a of [-1,1]){
   const start=platz(v.kind,a<0?0:1).z,lim=platz(v.kind,Math.max(0,(v.sitze?.length??1)-1)).z
@@ -163,58 +177,8 @@ function automodell(k,v,root,m,bewegung){
   bewegung.push((q)=>funktion(q.door||0))
  }
 }
-function panzer(k,v,root,m,bewegung){
- const {box:b,cyl:c}=k,{w,h,d}=m,apc=v.kind==='apc',eigen=v.id==='tank',olive=eigen?0x6e8173:0x636759
- b(0,.98,0,w-.57,1.19,d-.46,olive,7)
- b(0,1.31,-d*.5+.56,w-.43,.72,1.31,olive,7,-.39)
- b(0,1.553,.4,w-.26,.32,d-.83,olive,7)
- for(const a of [-1,1]){
-  const x=a*(w*.5-.35)
-  b(x,.644,0,.67,1.14,d-.69,B,6)
-  b(x,1.303,0,.74,.191,d-.242,olive,6)
-  for(let i=0;i<7;i++){
-   const z=(i-3)*(d-.87)/7
-   c(x+a*.13,.538,z,.89,.51,.89,B,6,0,0,R)
-   c(x+a*.407,.538,z,.68,.064,.68,olive,7,0,0,R)
-   c(x+a*.445,.538,z,.29,.083,.29,E,7,0,0,R)
-   b(x+a*.34,1.124,z,.1,.43,(d-.959)/7,olive,7)
-  }
-  b(x,.073,0,.721,.136,d-.478,K,6)
-  b(x,1.45,-d*.49,.283,.165,.16,W,12)
-  b(x,1.42,d*.492,.26,.12,.19,rot,12)
- }
- for(let i=0;i<8;i++)b(0,1.748,d*.5-.47-i*.105,w*.53,.04,.043,B)
- k.end()
- const kette=teil(k,root),abstand=(d-.49)/18
- for(const a of [-1,1])for(let i=0;i<17;i++)
-  b(a*(w*.5-.35),.075,(i-8.5)*abstand,.765,.137,.19,0x48504d,7)
- k.end()
- bewegung.push(q=>{kette.position.z=(q.strecke??q.km??0)%abstand})
- const tor=teil(k,root,0,1.75,-.23)
- c(0,.118,0,w*.72,.38,w*.72,0x3b4340,7)
- b(0,.516,.12,w*.729,.929,d*.416,olive,7)
- b(0,.39,-d*.197,w*.612,.64,.97,olive,7,-.29)
- for(const a of [-1,1]){
-  b(a*w*.363,.493,.16,.123,.282,1.628,eigen?W:rot)
-  c(a*.76,1.08,.33,.494,.174,.494,K,6)
-  b(a*w*.24,.967,-.724,.256,.26,.42,B)
-  b(a*w*.24,1,-.946,.162,.087,.048,petrol,12)
- }
- k.end()
- const kanone=teil(k,tor,0,.542,-1.31)
- c(0,0,-1.423,apc?.17:.244,3.05,apc?.17:.244,K,7,R)
- for(const [z,r] of [[-.52,.423],[-1.99,.29],[-2.84,.393]])c(0,0,z,r,.395,r,olive,6,R)
- c(0,0,-3.043,.199,.062,.199,B,0,R)
- c(.353,.071,-.49,.079,1.71,.079,B,0,R)
- k.end()
- bewegung.push((q,s)=>{
-  tor.rotation.y=q.yaw-(q.turret??q.yaw)
-  kanone.rotation.x=q.pitch||0
-  const stoss=Math.max(0,1-(s.t-(q.ausgeloest??-1))*4.8)
-  kanone.position.z=-1.31+Math.max(stoss,q.pull||0)*.38
- })
-}
-
+// Ketten, Ausrüstung und Turm nutzen die eigenen Gelenke des Werkpanzers.
+import {panzer} from './swiss-werkpanzer.js'
 function liegehalle(k,p){
  const {box:b,cyl:c,wire}=k,haus=k.begin(),holz=0x724f38
  haus.name='Bootshaus · Seearm'
@@ -291,6 +255,7 @@ function wasser(k,v,root,m,bewegung){
  // Seitliche Bugwelle und zwei auseinanderlaufende Schaumspuren. Die Länge
  // hängt von der Fahrt ab und wächst beim Ablegen hinter dem Heck.
  const kiel=teil(k,root,0,.039,d*.41)
+ kiel.name='Kielwasser'
  for(const a of [-1,1])for(let j=0;j<14;j++){
   const z=.44*j,x=w*.433+z*.315
   k.ell(a*x,.026+(j%3)*.014,z,.27+(j%3)*.093,.062,.93-(j%4)*.091,j%3?0xb4d4d8:0x618f99)
@@ -322,7 +287,13 @@ function heli(k,v,root,m,bewegung){
  const leitung=v.id==='swiss09/leitung',reserve=v.id==='swiss09/R3'
  const ton=eigen?W:leitung?0x342f2c:reserve?0x21586a:0x50574e,band=leitung?gelb:reserve?W:rot
  b(0,.713,.064,w-.09,.437,d-.78,ton)
- b(0,2.682,.079,w-.18,.335,d-.87,ton)
+ b(0,2.637,.079,w-.254,.245,d-1.037,ton)
+ ell(0,2.689,.179,w-.224,.472,d-.567,ton,7)
+ ell(0,.704,.092,w-.088,.781,d-.531,ton,7)
+ for(const a of [-1,1]){
+  wire(a*1.181,2.489,1.657,a*.456,2.287,3.136,.153,ton)
+  wire(a*1.196,.883,1.749,a*.437,1.614,3.058,.204,ton)
+ }
  if(eigen){
   // Mattes Bodenblech und Innenhimmel in der offenen Schiebetür.
   // Das seitliche Okular reicht bis vor die äussere Bodenkante.
@@ -337,7 +308,27 @@ function heli(k,v,root,m,bewegung){
  b(0,2.312,2.295,w-.27,.962,.917,ton,7)
  b(0,1.352,2.264,w-.17,1.17,.927,ton,7)
  ell(0,1.235,-2.35,w-.129,.871,1.487,eigen?S:ton)
- b(0,1.99,-2.52,w-.48,1.18,.079,0x5c8b99,9,-.4)
+ // Die Scheiben treffen sich an einem schrägen Mittelholm.
+ wire(0,1.427,-2.853,0,2.569,-2.313,.081,K)
+ for(const a of [-1,1]){
+  b(a*.553,1.99,-2.491,1.072,1.172,.064,0x42687c,9,-.405,-a*.095)
+  wire(0,2.564,-2.313,a*1.084,2.569,-2.184,.092,ton)
+  wire(0,1.427,-2.853,a*1.148,1.442,-2.726,.099,K)
+  ell(a*.731,1.209,-2.376,.957,.729,1.207,ton,7)
+  b(a*1.178,2.481,-1.816,.088,.105,1.201,ton,7)
+  b(a*1.181,1.506,-1.816,.088,.081,1.201,K)
+  wire(a*1.173,1.527,-2.124,a*1.173,2.477,-1.934,.066,K)
+  b(a*1.216,1.371,-1.524,.09,.044,.208,E)
+  b(a*1.016,.713,-.319,.533,.493,2.995,ton,7)
+  c(a*.64,2.838,-.319,.493,.071,.493,B,6,R)
+  c(a*.64,2.838,-.366,.293,.086,.293,E,6,R)
+  b(a*.782,3.022,.462,.295,.153,1.446,band,7)
+  b(a*1.334,.125,1.672,.157,.159,.533,band,7)
+  k.sign(eigen?'HB • 02':leitung?'L • 01':reserve?'R • 03':'W • 04',a*.271,2.119,4.825,1.56,.309,a*R,eigen?B:W,null,.1*a)
+ }
+ b(0,.901,-3.058,.68,.19,.17,K,7)
+ for(const a of [-1,1])ell(a*.174,.905,-3.135,.149,.116,.084,0xffedbf,12)
+ ell(0,1.078,2.415,2.473,1.253,1.04,ton,7)
  for(const a of [-1,1]){
   wire(a*(w*.5-.12),.914,-2.876,a*(w*.5-.297),2.614,-2.218,.134,K)
   b(a*1.13,1.826,-1.79,.082,1.383,1.012,0x7f9b9e,eigen?8:9)
@@ -370,23 +361,59 @@ function heli(k,v,root,m,bewegung){
    b(-.962,1.489,a*.62,.129,.83,.716,K)
    b(-.876,1.531,a*.62,.04,.973,.09,gelb)
   }
-  c(.995,1.21,.255,.135,.668,.135,E,6)
-  b(.831,1.555,.255,.8,.197,.305,B)
+  b(-.743,1.162,1.301,.651,.39,.41,0x536357,6)
+  b(-.743,1.376,1.301,.691,.065,.44,gelb)
  }
  k.end()
+ if(eigen)bewegung.push(bordstand(k,root))
+ if(reserve)bewegung.push(suchscheinwerfer(k,root))
+ const nah=teil(k,root)
+ for(const a of [-1,1]){
+  for(let j=0;j<8;j++){
+   b(a*.637,2.841,-.365,.431,.023,.024,S,7,0,0,j*P/8)
+   b(a*.907,2.834,.092+j*.115,.053,.168,.044,B,6,.31)
+  }
+  wire(a*.657,.638,-.988,a*1.291,.152,-.44,.066,E)
+  b(a*.49,1.209,-1.69,.639,.144,.527,K,6)
+  b(a*.49,1.583,-1.388,.574,.71,.136,S,6,-.15)
+  b(a*.49,1.972,-1.334,.354,.224,.133,K,6,-.15)
+  for(const t of [-1,1])wire(a*.49+t*.153,1.814,-1.321,a*.49+t*.168,1.336,-1.317,.049,0xab7542)
+  b(a*.516,1.501,-2.212,.839,.246,.287,K,7,-.296)
+  for(let j=0;j<4;j++)b(a*.516-.267+j*.174,1.549,-2.056,.135,.079,.018,j===3?gelb:petrol,12,-.296)
+  c(a*.635,2.841,1.725,.412,.087,.412,K,7,R)
+  c(a*.635,2.841,1.777,.34,.031,.34,B,7,R)
+ }
+ c(0,3.254,.08,.574,.175,.574,E,7)
+ for(let i=0;i<4;i++)wire(Math.sin(i*R)*.35,3.167,.08+Math.cos(i*R)*.35,Math.sin(i*R)*.263,3.504,.08+Math.cos(i*R)*.263,.055,B)
+ k.end()
  const haupt=teil(k,root,0,3.521,.08)
+ haupt.name='Hauptrotor · '+v.id
  c(0,0,0,.695,.157,.695,K)
+ c(0,.113,0,.417,.084,.417,E)
+ c(0,.184,0,.161,.063,.161,rot,12)
  for(let i=0;i<4;i++){
   const t=i*R
   b(Math.sin(t)*2.915,0,Math.cos(t)*2.915,.306,.065,5.672,B,7,0,t)
+  b(Math.sin(t)*.538,.039,Math.cos(t)*.538,.183,.104,.699,S,7,0,t)
+  b(Math.sin(t)*5.343,.01,Math.cos(t)*5.343,.318,.082,.158,W,7,0,t)
   b(Math.sin(t)*5.69,.01,Math.cos(t)*5.69,.318,.082,.334,gelb,7,0,t)
  }
  k.end()
  const heck=teil(k,root,.241,3.144,6.839)
- for(const t of [0,R])b(0,0,0,.079,1.8,.19,K,7,t)
+ heck.name='Heckrotor · '+v.id
+ c(0,0,0,.273,.293,.273,E,7,0,0,R)
+ for(const t of [0,R]){
+  b(0,0,0,.079,1.8,.19,K,7,t)
+  for(const a of [-1,1])b(0,.808*Math.cos(t)*a,.808*Math.sin(t)*a,.089,.187,.21,rot,7,t)
+ }
  k.end()
  const schiebetuer=teil(k,root)
  for(const a of [-1,1]){
+  if(eigen&&a<0)continue
+  b(a*1.266,1.976,.362,.081,1.041,.066,ton)
+  b(a*1.27,2.423,.277,.103,.075,2.834,ton)
+  b(a*1.27,1.457,.277,.103,.06,2.834,K)
+  b(a*1.302,1.316,-.792,.052,.089,.226,E)
   b(a*1.23,1.142,.277,.123,.624,2.833,ton,7)
   b(a*1.23,1.955,.277,.038,1.025,2.833,blau,9)
   b(a*1.231,1.922,-1.035,.118,1.172,.083,ton)
@@ -394,10 +421,11 @@ function heli(k,v,root,m,bewegung){
  }
  k.end()
  bewegung.push((q,s)=>{
-  const omega=q.rotor??(s.sw.seat===q.id?1:0)
-  if(omega&&q.hp>0){haupt.rotation.y=s.t*21.7;heck.rotation.x=s.t*39.4}
-  schiebetuer.visible=!(eigen&&s.sw.seat===q.id&&['fahrt','halt'].includes(q.state))
-  schiebetuer.position.z=(q.door||0)*2.51
+  const a=q.lafette||q
+  haupt.rotation.y=a.haupt||0;heck.rotation.x=a.heck||0
+  nah.visible=eigen||Math.hypot(s.p.x-q.x,s.p.y-q.y,s.p.z-q.z)<94
+  const offen=eigen&&s.sw.seat===q.id&&['fahrt','halt'].includes(q.state)
+  schiebetuer.position.z=(offen?1:q.door||0)*2.51
  })
 }
 function schachtbild(k,v,altbau){
@@ -562,13 +590,19 @@ export function modell(k,v,map){
  for(const a of [-1,1])k.box(a*m.w*.428,m.h*.382,-m.d*.307,m.w*.211,.693,m.d*.237,0x403b38,6,0,0,a*.147)
  for(const a of [-1,1])k.box(a*m.w*.38,m.h*.39,-m.d*.48,.184,.065,.173,gelb,12)
  k.end()
- return {root,update(q,s){
+ return {root,update(q,s,options={},kamera){
   schacht?.update(q);schiebetor?.(q)
   const drin=s.sw.seat===q.id&&['fahrt','halt'].includes(q.state)
-  root.visible=!q.escaped&&!q.gone&&!(drin&&q.kind==='tank')
+  const aussen=kamera&&Math.hypot(kamera.position.x-q.x,kamera.position.z-q.z)>4.1
+  root.visible=!q.escaped&&!q.gone&&!(drin&&q.kind==='tank'&&!aussen)
   if(!root.visible)return
   root.position.set(q.x,q.y,q.z)
-  root.rotation.set(0,-q.yaw,(q.bank||0)*(drin?.24:.67),'YXZ')
+  if(q.kind==='heli')root.rotation.set(q.lafette?.nicken||0,-q.yaw,q.bank||0,'YXZ')
+  else if(q.kind==='car'&&q.antrieb){
+   const faktor=drin&&options.motion?0:1
+   root.position.y+=q.antrieb.hub*faktor
+   root.rotation.set(q.antrieb.nicken*.58*faktor,-q.yaw,q.antrieb.rollen*.51*faktor,'YXZ')
+  }else root.rotation.set(0,-q.yaw,(q.bank||0)*(drin?.24:.67),'YXZ')
   for(const f of bewegung)f(q,s)
   schaden.visible=q.hp<q.maxHP*.48
  }}

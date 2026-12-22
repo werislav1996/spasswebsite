@@ -1,6 +1,7 @@
 // Messung, Richtzeit und ballistische Gegenwehr am besetzten Fahrzeug.
 // Ein Beobachter speichert nur zwei aufeinander folgende Sichtproben.
 // Das Geschoss kennt nach dem Abfeuern weder den Kurs noch den nächsten Wegpunkt.
+import {notice} from './combat.js'
 import {add,angle,clear,clamp,dist,face,len,sound,vec,wall} from './space.js'
 import {eigeneFahrt,fahrzeugMasse,fahrzeugSchaden,aufFahrzeug} from './swiss-fuhrpark.js'
 
@@ -9,8 +10,8 @@ const serien={
  boat:[265,339,11,1.17,3.72,1.8],
  heli:[255,445,9,1.19,3.78,2.46],
  snow:[211,367,17,1.37,4.11,1.62],
- tank:[207,325,63,1.49,5.05,.92],
- apc:[171,385,28,1.36,4.19,1.29]
+ tank:[207,325,47,1.49,5.05,.92],
+ apc:[171,385,22,1.36,4.19,1.29]
 }
 const punkt=({x,y,z})=>({x,y,z})
 const sichereZahl=(x,b)=>Number.isFinite(x)&&Math.abs(x)<=b
@@ -51,14 +52,20 @@ export function bordziel(s,v,src,dt,emit,log){
   verloren(v);return false
  }
  const [reichweite,tempo,,dauer,intervall,drehen]=profil
+ const werk=ziel.kind==='tank',stufe=werk?({easy:-1,normal:0,hard:1})[s.difficulty]||0:0
  const p={x:ziel.x,y:ziel.y+(ziel.kind==='heli'?1.59:1.46),z:ziel.z}
  const d=len(src,p)
  // Der Begleitheli hat sein Geschütz auf der Martin zugewandten Seite.
  // Bei der gegenläufigen Kurve schirmt der eigene Rumpf das Ziel ab.
  const rueckseite=v.kind==='heli'&&Math.abs(angle(face(src,p)-v.yaw+Math.PI/2))>1.46
- if(d>reichweite||d<5||rueckseite||v.zustand==='abdrehen'||!vorhanden(s,v)){verloren(v);return true}
+ // Eine Warnung darf nur aus dem durch die rechte Tür bestreichbaren
+ // Sektor kommen. Die abschliessende Schussprobe prüft ihn erneut.
+ const seitlich=angle(face(ziel,src)-ziel.yaw-Math.PI/2)
+ const hoch=Math.atan2(src.y-p.y,dist(ziel,src))
+ const blind=ziel.kind==='heli'&&(seitlich< -1.33||seitlich>1.28||hoch< -1.29||hoch>.47)
+ if(blind||d>reichweite||d<5||rueckseite||v.zustand==='abdrehen'||!vorhanden(s,v)){verloren(v);return true}
  const t=s.t
- if(!v.sichtung||t-v.sichtung.t>=.073){
+ if(!v.sichtung||t-v.sichtung.t>=.073||werk&&v.zielt){
   if(!clear(s,src,p)){verloren(v);return true}
   const alt=v.sichtung,seit=alt?t-alt.t:0
   const q=punkt(p)
@@ -75,7 +82,7 @@ export function bordziel(s,v,src,dt,emit,log){
  v.pitch=Math.atan2(q.y-src.y,dist(src,q))
  if(t<(v.laden??0)||Math.abs(delta)>.17||!v.sichtung)return true
  if(!v.zielt){
-  v.zielt=true;v.warnung=t+dauer
+  v.zielt=true;v.warnung=t+Math.min(1.5,dauer-(werk?.16:0)-stufe*.16)
   sound(emit,'heavyWarn',src,'lmg')
   log(s,v.id,'Aufgeschaltet',src)
   return true
@@ -90,8 +97,9 @@ export function bordziel(s,v,src,dt,emit,log){
  if(!clear(s,src,mündung)||!clear(s,mündung,p)){verloren(v);return true}
  const salve=s.sw.ride.beschuss??=[]
  salve.push({id:v.id,t,start:mündung,dir:richtung,weg:0})
- v.ausgeloest=t;v.laden=t+intervall;v.zielt=false;v.salven=(v.salven||0)+1
+ v.ausgeloest=t;v.laden=t+intervall-(stufe>0?.25:0);v.zielt=false;v.salven=(v.salven||0)+1
  log(s,v.id,'Bordschuss',mündung)
+ notice(s,mündung,panzer?175:111,false,'shot',v.sitze[1])
  emit({type:'hostile',flight:true,id:panzer?'m82':'lmg',pos:mündung,time:t,attacker:v.sitze[1]})
  return true
 }
@@ -105,7 +113,8 @@ export function gegenflug(s,dt,emit,log){
   const start=add(q.start,q.dir,q.weg),d=dt*tempo
   const h=wall(s,start,q.dir,d)
   if(v?.hp&&aufFahrzeug(v,start,q.dir,h.d)<h.d){
-   fahrzeugSchaden(s,v,kraft,emit)
+   const faktor=v.kind!=='heli'?1:s.difficulty==='easy'?.60:s.difficulty==='hard'?1.06:.84
+   fahrzeugSchaden(s,v,kraft*faktor,emit)
    log(s,q.id,'Treffer · '+v.id,v)
    sound(emit,'metal',punkt(v))
    liste.splice(j,1)

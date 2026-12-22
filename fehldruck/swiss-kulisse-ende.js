@@ -2,6 +2,7 @@ import {wegAchse} from './swiss-roehren.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
 import {modell} from './swiss-cockpit-modelle.js'
+import {bodencrew} from './swiss-flugplatz.js'
 import {signaltafel} from './swiss-kulisse-mitte.js'
 const P=Math.PI,R=P/2,schnee=0xdee8ef,honig=0xffbd44,blau=0x244b69,holz=0x785138
 
@@ -63,7 +64,9 @@ function oberland(k,m,c,bewegt,stadt){
   const tal=s>0&&x>1400&&x<2850?965:720
   felsen(k,x,-34,s*(tal+135*(1+Math.sin(i*1.24))),466,322+k.random()*307,386,true)
  }
- felsen(k,965,-24,-292,293,437,186,true)
+ // Der sichtbare Grat folgt dem massiven sflug-Kern. Die offenen
+ // Schulterlinien des Suchflugs bleiben so auch im WebGL-Bild frei.
+ felsen(k,965,-24,-292,169,401,92,true)
  // Tiefer liegende Skipiste mit Waldrand und Fangzäunen. Die Fahrbahn selbst
  // folgt den bewegten Pistenfahrzeugen und ihren tatsächlichen Koordinaten.
  for(const e of m.ways)if((e.kind==='road'||e.kind==='piste')&&e.a.x>1300){
@@ -120,8 +123,82 @@ function oberland(k,m,c,bewegt,stadt){
  for(const x of [541,577])for(const z of [-26,5])C(x,144.244,z,.241,.49,.241,honig,12)
 }
 
+function bodendienst(k,bewegt){
+ const {box:B,ell:E}=k
+ for(let i=0;i<3;i++){
+  const koerper=k.begin(),haube=i===0?white:honig
+  koerper.name='Bodencrew B'+(i+1)
+  B(0,1.13,0,.48,.62,.31,honig,24)
+  B(0,.87,0,.49,.11,.327,charcoal,24)
+  B(0,1.19,0,.496,.083,.323,white,12)
+  B(0,1.05,0,.496,.056,.323,white,12)
+  E(0,1.574,-.03,.29,.339,.295,0xe8b199,24)
+  E(0,1.691,-.021,.352,.203,.363,haube,24)
+  B(0,1.65,-.098,.369,.049,.342,haube,24)
+  B(0,1.568,-.173,.294,.076,.035,blau,24)
+  k.end()
+  const beine=[],arme=[]
+  for(const r of [-1,1]){
+   const bein=k.begin()
+   koerper.add(bein);bein.position.set(r*.126,.86,0)
+   B(0,-.363,0,.199,.764,.214,blau,24)
+   B(0,-.589,0,.208,.073,.223,white,12)
+   B(0,-.778,-.051,.211,.16,.314,charcoal,24)
+   k.end();beine.push(bein)
+   const arm=k.begin()
+   koerper.add(arm);arm.position.set(r*.307,1.367,0)
+   B(0,-.14,0,.157,.377,.193,honig,24)
+   B(0,-.44,-.106,.156,.332,.154,honig,24,.62)
+   B(0,-.469,-.123,.17,.076,.166,white,12,.62)
+   E(0,-.586,-.198,.154,.171,.154,charcoal,24)
+   k.end();arme.push(arm)
+  }
+  bewegt.push(s=>{
+   const f=s.sw.flugplatz
+   koerper.visible=!!f&&!f.alt&&(f.wagen.hp>0||f.fuss[i]>0)
+   if(!koerper.visible)return
+   const q=bodencrew(f,i),schritt=Math.sin(q.schritt)
+   koerper.position.set(q.x,q.y-q.duck+Math.abs(schritt)*.032,q.z)
+   koerper.rotation.set(q.schritt?-.093:0,-q.yaw,0,'YXZ')
+   for(let j=0;j<2;j++){
+    const a=(j?1:-1)*schritt
+    beine[j].rotation.x=q.duck*2.12+a*.57
+    arme[j].rotation.x=.22+q.duck-a*.41
+   }
+  })
+ }
+}
 function flugplatz(k,m,c,bewegt,stadt){
  const {box:B,cyl:C,wire:W,sign:S}=k
+ bodendienst(k,bewegt)
+ // Die gebrochene H1-Dachkante und die Doppelreihe führen aus der
+ // Übersicht zur Werkbucht. Die Stopplinie bleibt neben der Kreuzung.
+ for(let i=0;i<5;i++){
+  const x=-161.4+i*13.2
+  B(x,13.64,-27,12.55,.29,45.85,0x527383,6,0,0,.108)
+  B(x+6.2,13.76,-27,.28,1.17,45.85,0xaed0d2,8)
+ }
+ for(const z of [-48.9,-5.1])for(let j=0;j<8;j++)B(-164+j*8.4,14.45,z,1.8,.13,.3,white,12)
+ for(const x of [-70.62,-63.38]){
+  B(x,2.31,-16.28,.26,4.64,.22,petrol,12)
+  for(let i=0;i<10;i++){
+   B(x,.043,-11+i*6,.139,.049,4.43,honig,11)
+   if(!(i%2))C(x,.136,-11+i*6,.291,.219,.291,white,12)
+  }
+ }
+ B(-67,4.69,-16.28,7.54,.19,.22,white,12)
+ S('H1    /    WEST',-67,5.52,-16.255,7.1,1.07,0,white,blau)
+ for(let i=0;i<10;i++){
+  B(-31,.059,68+i*4.37,.205,.035,2.1,honig,11)
+  if(i<7)B(-35-i*4.47,.059,59,.205,.035,2.1,honig,11,0,R)
+ }
+ for(let j=0;j<4;j++)B(-47,.05,91+j*8,11,.034,.18,white,11)
+ for(const x of [21,31])B(x,.052,149,.18,.036,33,honig,11)
+ for(let j=0;j<5;j++)B(26,.052,164-j*6.7,.22,.034,3.56,white,11)
+ for(const x of [-39,-23])B(x,.058,103,.16,.023,27,white,11)
+ B(-31,.058,116,16,.023,.16,white,11)
+ for(const z of [69.4,70.2])B(-31,.067,z,8.91,.026,.36,white,12)
+ for(const x of [-35.86,-26.14])for(const z of [70.8,79.1,35.4,48.5])B(x,2.16,z,.39,.22,.23,honig,12)
  for(let i=0;i<35;i++)for(const n of [0,1,2])baum(k,-302+i*8.5,-.52,-188+n*11+k.random()*4,.91+k.random()*.8)
  for(let i=0;i<26;i++)baum(k,-265+k.random()*9,-.51,-146+i*7,.93+k.random())
  for(const i of [-1,1])for(let j=0;j<8;j++)felsen(k,-398+j*124,-12,i*(342+43*Math.sin(j)),182,54+68*k.random(),126)
@@ -185,6 +262,24 @@ function flugplatz(k,m,c,bewegt,stadt){
 
 function werk(k,m,c,bewegt,stadt){
  const {box:B,cyl:C,wire:W,sign:S}=k
+ // Die beiden Lampenkästen hängen über der eigentlichen Parkposition.
+ for(const i of [-1,1]){
+  const x=36+i*1.97
+  for(const z of [22.32,25.68])W(x,13.85,z,x,15.45,z,.055,charcoal)
+  B(x,13.97,24,.944,.267,4.55,charcoal,6)
+  B(x,13.831,24,.827,.055,4.36,0xffebbc,12)
+  for(let j=0;j<81;j++){
+   const x=33.1+j*.521
+   B(x,6.047,24+i*1.425,.288,.019,.676,j%4?0x494d47:0x55554d,4)
+   B(x,6.061,24+i*1.425,.137,.014,.478,0x62645a,4)
+  }
+  B(36,6.051,24+i*2.64,9.37,.022,.12,honig)
+  B(517+i*.762,6.046,-45,.144,.093,44,steel,6)
+  B(517+i*.762+i*.123,6.029,-45,.073,.051,44,black)
+ }
+ S('PZ · 17    /    PRÜFSPUR',49,12.29,24,10.681,1.27,-R,paper,0x34433b)
+ B(49.08,12.29,24,.138,1.398,10.88,0x34433b,6)
+ for(const i of [-1,1])W(49,12.94,24+i*4.57,49,15.41,24+i*4.57,.034,steel)
  // Fluss und Werkdamm. Das Fahrgestell kommt aus Halle 3, die beiden
  // Annäherungen an die Werksausfahrt bleiben über ihre volle Breite frei.
  B(657,-.184,-62,1507,.237,745,0x516053,23)

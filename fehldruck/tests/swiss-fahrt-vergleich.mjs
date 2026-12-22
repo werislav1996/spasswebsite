@@ -14,7 +14,8 @@ const r=x=>+x.toFixed(2),nummer=n=>'swiss'+String(n).padStart(2,'0')
 function fahrt(n,name,ziele,weg=0,sonder={}){
  const s=newGame(false,nummer(n)),m=karte(s.op)
  s.difficulty='normal'
- const starts={},sicht={},richtung={},feuer={},endet={},figuren={}
+ const starts={},sicht={},richtung={},feuer={},endet={},figuren={},ladungen={}
+ let parallel=0,spur=1e6
  let geladen=false,tx=0,rueckwaerts=0,fuss=0,min=1e6,halt=0
  const vorTakt=(s,i)=>{
   const v=eigeneFahrt(s),t=s.t
@@ -26,6 +27,10 @@ function fahrt(n,name,ziele,weg=0,sonder={}){
     const ein=s.sw.konvoi.find(w=>w.id.endsWith('/R1'))
     min=Math.min(min,len(ein,v))
     if(ein.bremslicht)halt+=1/120
+    const gegner=s.sw.konvoi.find(w=>w.id.endsWith('/verfolger'))
+    const d=len(gegner,v)
+    if(d<9&&Math.abs(gegner.speed-v.speed)<4)parallel+=1/120
+    spur=Math.min(spur,d)
    }
   }
   if(!geladen&&s.sw.ride.beschuss?.length){
@@ -57,11 +62,15 @@ function fahrt(n,name,ziele,weg=0,sonder={}){
   }
  }
  const lauf=spielen(s,weg,(e,g)=>{
+  if(e.type==='shot'&&e.bord){
+   const id=e.acWaffe||e.id
+   ladungen[id]=(ladungen[id]||0)+1
+  }
   if(e.type==='swissSave')assert(lesen(JSON.stringify(g)),'Checkpoint '+g.op)
   if(e.type==='shot'&&!e.bord&&!g.sw.seat&&Object.keys(figuren).length)fuss++
  },{ziele,vorTakt,...sonder,abzug(g,w){
   const id=w.id.split('/')[1]
-  assert(ziele.includes(id)&&sichtfenster(g,m,w))
+  assert((ziele.includes(id)||ziele.includes('crew')&&['hofbus','ausladen'].includes(id))&&sichtfenster(g,m,w))
   feuer[id]=(feuer[id]||0)+1
  }})
  assert(s.sw.done&&s.mode==='report'&&!s.sw.seat)
@@ -74,9 +83,9 @@ function fahrt(n,name,ziele,weg=0,sonder={}){
   const ausstieg=w.sitze.map(k=>s.enemies[k]).filter(e=>e.ausstieg).map(e=>[e.posten,r(e.ausstieg)])
   fzg[w.id.split('/')[1]]={hp:r(w.hp),status:w.zustand,weg:r(w.strecke),salven:w.salven||0,treffer,ausstieg}
  }
- const info={n,name,gesamt:lauf.sekunden,sitze,sicht,richtung,feuer,rueckwaerts:r(rueckwaerts),fuss,figuren,fzg}
- if(n===3)Object.assign(info,{abstand:r(min),bremslicht:r(halt)})
- if(n===10)info.geleit=uebergabe(s).map(q=>q.id)
+ const info={n,name,ladungen,gesamt:lauf.sekunden,sitze,sicht,richtung,feuer,rueckwaerts:r(rueckwaerts),fuss,figuren,fzg}
+ if(n===3)Object.assign(info,{abstand:r(min),begleitung:r(spur),parallel:r(parallel),bremslicht:r(halt)})
+ if(n===10){info.geleit=uebergabe(s).map(q=>q.id);info.crew=s.sw.flugplatz.ergebnis}
  console.log(JSON.stringify(info))
  return info
 }
@@ -86,6 +95,7 @@ for(const n of auswahl.length?auswahl:[3,6,9,10,11]){
   const folgen=fahrt(3,'Kolonne',[]),ufer=fahrt(3,'Umfahren',[],1)
   assert(folgen.fzg.R1.weg>75&&folgen.bremslicht>0&&folgen.abstand>3)
   assert(folgen.fzg.kolonne.weg>500&&ufer.abstand>folgen.abstand)
+  assert(ufer.parallel>3&&ufer.begleitung<8)
  }
  if(n===6){
   const frei=fahrt(6,'Ohne Feuer',[]),abfang=fahrt(6,'MG',['boot1','boot2','boot3','R1'])
@@ -109,11 +119,15 @@ for(const n of auswahl.length?auswahl:[3,6,9,10,11]){
   assert.equal(frei.geleit.length,2)
   assert.equal(geleit.geleit.length,0)
   assert.equal(ausgang.geleit.length,2)
+  const deckung=fahrt(10,'Bodencrew',['crew','escort','R3'])
+  assert.equal(deckung.crew,'sicher');assert.equal(deckung.geleit.length,0)
+  assert(deckung.ladungen.schwer>0&&frei.crew!=='sicher')
  }
  if(n===11){
   const frei=fahrt(11,'Ohne Feuer',[]),schutz=fahrt(11,'Rückzug',['gegenpanzer'],0,{schutz:true})
-  const aktiv=fahrt(11,'Beide Geschütze',['gegenpanzer','schuetze']),ost=fahrt(11,'Ostring',[],1)
+  const aktiv=fahrt(11,'Beide Geschütze',['gegenpanzer','schuetze'],0,{gemischt:true}),ost=fahrt(11,'Ostring',[],1)
   const mg=fahrt(11,'Nur MG',['schuetze','gegenpanzer'],0,{mg:true})
+  assert(aktiv.ladungen.rocket>0&&aktiv.ladungen.lmg>0)
   assert(mg.feuer.schuetze>5&&mg.fzg.schuetze.hp<frei.fzg.schuetze.hp)
   assert(schutz.rueckwaerts>1&&frei.fzg.gegenpanzer.salven>0&&aktiv.sitze[0][2]>frei.sitze[0][2])
   assert(ost.sitze[0][3]>frei.sitze[0][3]&&ost.fzg.gegenpanzer.salven<frei.fzg.gegenpanzer.salven)

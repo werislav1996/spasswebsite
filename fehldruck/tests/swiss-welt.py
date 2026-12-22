@@ -36,8 +36,8 @@ setup="""async () => {
   if(!p)throw Error('Kein Ort '+ort)
   const sw={phase:p.phase,doors:map.doors.map(()=>({open:.275})),signal:sendung>0?1:0,n:map.n}
   if(sendung){sw.sendestart=4.32;sw.abzug=4.32}
-  world.update({t:4.32,p,sw},1/60,{})
-  if(sendung)world.update({t:4.32+sendung,p,sw},1/60,{})
+  world.update({op:map.id,t:4.32,p,sw},1/60,{})
+  if(sendung)world.update({op:map.id,t:4.32+sendung,p,sw},1/60,{})
   camera.position.set(p.x,p.y+1.56,p.z)
   let pitch=-.092
   if(ziel){
@@ -62,12 +62,13 @@ setup="""async () => {
 }"""
 ton="""async () => {
  const {createAudio}=await import('./audio.js'),{newGame}=await import('./mission.js')
+ const {aufnahme}=await import('./audio/swiss-aufnahme.js'),{platzfunk}=await import('./audio/platzfunk.js')
  const a=createAudio()
  if(!await a.unlock())throw Error('Web Audio liess sich nicht aktivieren')
- const vor=a.stats().files
+ const vor=a.stats().files,soll=vor+Object.keys(aufnahme).length
  a.update(newGame(false,'swiss01'),1/60)
- for(let j=0;j<100&&a.stats().files<vor+8;j++)await new Promise(resolve=>setTimeout(resolve,30))
- if(a.stats().files!==vor+8)throw Error('Fehlende SWISSMAN-Clips')
+ for(let j=0;j<100&&a.stats().files<soll;j++)await new Promise(resolve=>setTimeout(resolve,30))
+ if(a.stats().files!==soll)throw Error('Fehlende SWISSMAN-Clips')
  const orte=[]
  for(let i=1;i<=12;i++){
   a.reset()
@@ -75,6 +76,11 @@ ton="""async () => {
   a.update(s,1/60)
   const q=a.stats()
   if(q.failed||!q.ready||q.state!=='running'||!q.loops)throw Error(JSON.stringify(q))
+  if(i===10)for(const t of Object.values(platzfunk)){
+   const vor=a.stats().voiceCount
+   if(a.voice('Flugplatz',null,t)<.4||a.stats().voiceCount!==vor+1)throw Error('Fehlender Flugplatzfunk '+t)
+   a.endSpeech()
+  }
   orte.push([s.op,q.room,q.loops])
  }
  a.reset()

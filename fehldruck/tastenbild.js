@@ -53,7 +53,7 @@ export function tastenbild(s,q,mobile){
  const tasten={
   fire:aufFuss||schuss&&fahrt,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt,reload:!v&&g.id!=='bar',
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
-  swap:!v,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
+  swap:!v||v.kind==='ac'&&fahrt,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
   left:aufFuss&&lehnen,right:aufFuss&&lehnen
  }
  for(const btn of touch.children){
@@ -63,7 +63,8 @@ export function tastenbild(s,q,mobile){
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(key==='alt'){
+  if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:['15°','5°','53°'][v.stufe]}
+  else if(key==='alt'){
    a=u||b
    if(u&&b)hold=g.under.active?'Munition':'Feuerwahl'
    if(u)btn.setAttribute('aria-pressed',String(g.under.active))

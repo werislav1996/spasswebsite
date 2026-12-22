@@ -65,8 +65,8 @@ ersatz[2]=[
 ]
 posten[3]=[
  [post('Parkrampe','Auslass überwachen','radio','Zubringer'),
-  auto('Zubringer','Flughafenwagen verfolgen','watch patrol','verfolger','car',['Viadukt','Tunnelportal'],'car1',{tempo:21,bleiben:true})],
- [auto('Viadukt','Kolonne decken','watch escort','kolonne','car',['Tunnelportal','Galerie','Uferstrasse','Rasthof','Nordtor','Ausfahrt Süd'],'car1',{tempo:22}),
+  auto('Zubringer','Flughafenwagen verfolgen','watch patrol','verfolger','car',['Uferkehre','Seemauer'],'car1',{tempo:32.7,bleiben:true})],
+ [auto('Viadukt','Kolonne decken','watch escort','kolonne','car',['Tunnelportal','Galerie','Uferstrasse','Rasthof','Nordtor','Ausfahrt Süd'],'car1',{tempo:33}),
   post('Tunnelportal','Sperrstreifen bewachen','foreman radio','Viadukt')],
  [post(0,'Wagen am Eingang kontrollieren','patrol radio','Parkfelder',null,'liste'),
   post(1,'Kaffeepause im Gastraum','watch pump','Busbucht',null,'tasse'),
@@ -77,7 +77,7 @@ posten[3]=[
  [post('Werkhof','Schlüsselausgabe prüfen','watch radio','Servicehalle',null,'bund'),
   post('Tor','Werkhoftor sichern','pump','Werkhof'),
   post('Anlieferung','Hof kontrollieren','escort patrol','Werkhof','Werkhof')],
- [auto('Landstrasse','Abfahrt zum Waldweg decken','watch escort','vorhut','car',['Waldrand'],'car2',{tempo:16,bleiben:true}),
+ [auto('Landstrasse','Abfahrt zum Waldweg decken','watch escort','vorhut','car',['Waldrand'],'car2',{tempo:31.5,bleiben:true}),
   post('Waldrand','Einfahrt kontrollieren','radio','Obstgarten',null,'liste')]
 ]
 ersatz[3]=[
@@ -245,6 +245,13 @@ posten[10]=[
  [post('Hallengasse','Talgasse sichern','heavy escort','Fahrzeugausgang'),
   post('Fahrzeugausgang','Werkstattwagen prüfen','watch radio','Hallengasse',null,'liste')]
 ]
+// Die erste Gruppe hält die Kreuzung, die andere kann am Hallentor
+// vorbeigehen, sobald die Bodencrew an der geschützten Zufahrt wartet.
+export const platzposten={
+ transportStart:10,
+ hofbus:['Tankdeckung','Rollweg'],ausladen:['Süddeckung','Stopplinie'],
+ tank:['Hofbus','Tankdeckung'],rueckweg:['Südhof','Vorfeldtreppe']
+}
 ersatz[10]=[
  r('watch radio patrol','Flugfeldbus vorfahren','AB',['Flugfeldbus','Abstellfläche','Werkbucht','Westhangar'],'bus',1),
  r('watch escort patrol','Anflug zum Tankhof','AB',['Helibucht','Tankhof','Hofbus','Luftbild West'],'heli',1,{pilot:true}),

@@ -2,6 +2,7 @@ import {lauf} from './swiss-lauf.js'
 import {atlas} from './swiss-atlas.js'
 import {levels,preferred,clock} from './progress.js'
 import {debugDienst} from './swiss-dienst.js'
+import {flugbericht} from './swiss-flugplatz.js'
 const el=id=>document.getElementById(id)
 export function swissMenue({begin,menu,dialog,state}){
  let db
@@ -63,7 +64,7 @@ export function swissMenue({begin,menu,dialog,state}){
   const liste=add('div','');liste.className='swListe'
   for(const m of atlas){
    const a=button(String(m.n).padStart(2,'0')+'   '+m.name,()=>begin(l.start(m.n,true,auswahl.value)),'',liste)
-   a.disabled=m.n>l.frei();a.title=m.zone
+   a.disabled=m.n>l.frei();a.title=m.n===10?m.zone+' · '+m.intro:m.zone
   }
   const berichte=atlas.map(m=>[m,l.bericht(m.n)]).filter(([,sw])=>sw)
   if(berichte.length)button('Lokale Laufzeiten',()=>{
@@ -79,12 +80,13 @@ export function swissMenue({begin,menu,dialog,state}){
   bericht(s){
    const q=l.ziel(s),m=atlas[s.sw.n-1],sw=s.sw
    kopf('SWISSMAN   /   '+m.time+'   ·   '+m.zone,m.name)
-   add('p',m.result)
+   add('p',q.n===10?flugbericht(s,q.carry.length)+' '+m.result:m.result)
    add('small',Math.round(sw.meters)+' m   /   '+clock(sw.bildzeit||sw.active)+' aktiv   /   '+clock(sw.nochmals||sw.repeat)+' erneut gespielt   /   '+s.stats.kills+' Abschüsse')
    if(q.n<12&&!q.probe){
     const next=atlas[q.n]
     button('Weiter   /   '+next.name,()=>begin(l.naechste(q),true),'red')
     add('small',next.time+'   ·   '+next.zone)
+    if(next.n===10)add('p',next.intro)
    }
    button('Wiederholen',()=>begin(l.start(m.n,true,s.difficulty,s.sw.carry)))
    button('Kapitelwahl',()=>{menu();öffnen()})

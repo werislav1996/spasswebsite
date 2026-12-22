@@ -15,7 +15,9 @@ export function postOrt(m,id,q){
  return a?.platz?loesen(m,a.platz,q):null
 }
 export function planeDienst(e,m,plan,alt=false,neu=true){
- const a=vertrag(m,e.id)||{}
+ // Im ersten Werkplan war nur der letzte Posten des Ostrings unterwegs.
+ // Alte Schichten behalten ihre ursprüngliche Aufteilung und ihre Standorte.
+ const a=(!neu&&m.n===11&&[15,16,26,27,28].includes(e.id)?null:vertrag(m,e.id))||{}
  const ziel=a.gang||neu&&streifen[m.n][e.id]||plan.gang&&e.sw.wache===plan.rollen.length-1&&plan.gang
  if(a.blick)e.sw.blick=ort(loesen(m,a.blick,e.home))
  if(ziel&&!e.angekommen)e.sw.runde=ort(loesen(m,ziel,e.home))
@@ -102,6 +104,12 @@ export function schicht(s,e,dt,emit,order){
  }
  if(a?.partner!=null&&!d.index)uebergeben(s,e,d,a,emit)
  if(e.sw.runde&&t>=d.halt&&(d.anlass!=='Sperre'||d.index)){
+  // Die beiden Posten decken einander. Eine abgezogene, getroffene
+  // oder im Kampf gebundene Wache hält die andere nicht am Platz fest.
+  if(m.n===11&&tauglich(kollege,t)&&!kollege.stall&&t-d.halt<38){
+   const dienst=kollege.sw.dienst
+   if(!dienst.halt&&len(kollege,ziel(kollege,m,vertrag(m,kollege.id),dienst))>.5)return
+  }
   d.index+=d.richtung;d.halt=0
   delete e.wartet;delete d.kontakt;delete e.klinke;e.think=0;e.route=[]
   return
@@ -130,6 +138,15 @@ export function pruefeSchicht(e,m,t,plan,neu=true){
    !['Schicht','Rückkehr','Einsatz','Sperre'].includes(d.anlass))return false
  const k={id:e.id,home:e.home,sw:{wache:e.sw.wache,gerät:plan.gerät||({radio:'funk',foreman:'liste',breach:'bund'})[e.sw.rolle]||null,blick:e.sw.blick}}
  planeDienst(k,m,plan,true,neu)
+ // Nur die fünf früheren Laufzettel im Werk ändern sich. Aktuelle Position,
+ // Deckung und Kampfbefehl bleiben beim Laden erhalten.
+ if(m.n===11&&neu){
+  const alt={15:[516,-31],16:[517,-33],26:null,27:[576,-260],28:[887,-230]}[e.id]
+  if(alt!==undefined&&(alt?e.sw.runde&&len(e.sw.runde,{x:alt[0],y:6,z:alt[1]})<.01:!e.sw.runde)){
+   e.sw.runde=k.sw.runde
+   if(e.state==='patrol'&&!e.einsatz)e.route=[]
+  }
+ }
  // Alte Streifenkarten führen zum früheren Steig im Pass. Nur dieses genaue
  // Ziel auf den versetzten Steig übertragen, Positionsdaten bleiben unberührt.
  if(!neu&&m.n===7&&e.id===27&&e.sw.runde&&len(e.sw.runde,{x:277,y:59,z:-75})<.01){
