@@ -147,6 +147,7 @@ function loseTeile(r,e,full,s,options){
     const bend=copy(arm?j.elbow:j.knee,root)
     bend.position.y=arm?-.322:-.39
     if(arm)copy(j.wrist,bend).position.y=-.315
+    else copy(j.fuss,bend).position.y=-.35
     g.base=root;g.bend=bend
    }
   }

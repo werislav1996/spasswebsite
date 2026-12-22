@@ -2,6 +2,8 @@
 
 ## Übergabe zwischen Treffer und Sturz
 
+Für Wachen zu Fuss berechnet [gang-gelenke.js](gang-gelenke.js) mit `bein` und `gangTreffer` die Gelenke der aktuellen [Gangpose](SWISSMAN-GANG.md). Die Lage von Hüfte, Knie und Knöchel steht der Simulation vor dem Übergang in den Sturz zur Verfügung. `rememberGuards` in [combat.js](combat.js) sichert bei aktiven Geschossen die Daten vom Anfang des Bewegungsabschnitts.
+
 [impact-pose.js](impact-pose.js) liefert die aktuelle Haltung in Weltkoordinaten. In [dienst-sturz.js](dienst-sturz.js) übernimmt `fallUebergabe` diese Positionen, den Laufschritt, die vertikale Bewegung und den letzten Treffer. Der seitliche Abstand des Treffers zur Hüfte erzeugt die Drehung. Bei einer bereits liegenden Person überwiegt das Rutschen. Der erste Weltschritt erfolgt in `bodyStep`. Ohne Weltfortschritt ändern sich die Positionen nicht.
 
 `fallAuswahl` priorisiert Nähe und Wucht. Eine laufende Vollsimulation erhält 1,4 Meter Vorsprung für eine stabile Auswahl. Bis zu sechs Körper benutzen je 14 Kontakte. Der erste Kontakt ist die gemeinsame Fussbasis. Hinzu kommen Hüfte, Brust, Kopf sowie je zwei Schultern, Hände, Füsse, Ellenbogen und Knie. Drei Durchgänge begrenzen die Gelenkabstände. Eine fehlende Hand, ein fehlender Unterschenkel oder der zerstörte Kopf kann die verbleibenden Gelenke nicht durch einen eigenen Aufprall fortziehen. Bei weiteren Körpern prüfen drei tragende Kontakte weiter den Weg. `ergaenzen` rekonstruiert dort die übrigen Gelenke geometrisch.

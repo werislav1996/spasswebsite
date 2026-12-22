@@ -1,4 +1,5 @@
 // Körperkoordinaten in Metern. +1 ist die eigene rechte Hand, im Rig die -X-Seite.
+import {gangPose,gangTreffer} from './gang-gelenke.js'
 import {duty} from './dienst.js'
 import {wachbetrieb} from './trainingsart.js'
 
@@ -65,6 +66,8 @@ export function koerper(e,t=e.impact?.clock??0){
   p['leg'+k]=at(.142*i,.49-.43*duck,.042+.134*i*stride+duck,.203*i,limp?.12:.19,-.445+i*crawl)
   p['foot'+k]=at(.148*i,.106+Math.max(0,.082*i*stride),.259*i*stride,.235*i,.1,-.827+i*crawl)
  }
+ const gang=gangPose(e)
+ if(gang)gangTreffer(p,e,gang)
  const palm=p[hand===1?'handR':'handL'],offset=w?.pistol?.238:.46
  const pitch=w?.pitch||0
  p.muzzle={x:palm.x+offset*front*Math.cos(pitch),y:palm.y+.042+offset*Math.sin(pitch),z:palm.z-offset*side*Math.cos(pitch)}

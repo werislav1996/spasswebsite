@@ -449,7 +449,7 @@ async function boot(){
   if(hof?.root.visible)hof.update(s,options)
   else if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
-  actors.update(s,delta,{...options,camera,viewHeight:renderer.domElement.height})
+  actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
   const outlet=!s.sw?.seat&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
   fx.update(s,delta,options,outlet,clamp(lag/dt))
   if(story.visible)world.surveillance(renderer,scene,s,options)

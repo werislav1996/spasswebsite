@@ -27,6 +27,7 @@ import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
 import {redaktionBetreten,amFalzwerk} from './werksausbau.js'
 import {schutzplan} from './dienstplan.js'
+import {gangStart,gangSchritt} from './gang.js'
 import {enemies,active,notice,ai,injure,hurt,push,shot,fly,beginFlight,toss,pullToCover} from './combat.js'
 import {ausgabe as unterAusgabe} from './unterlauf.js'
 import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,zielSchritt,resetTrigger,capacity,maxReserve,nachtrag,GUNS,weaponSpec} from './weapons.js'
@@ -566,7 +567,9 @@ export function step(s,i,dt,emit=()=>{}){
   if(e.type==='save'||e.type==='extraSave'||e.type==='swissSave')write=e
   else emit(e)
  }
+ const zeit=s.t,bewegt=s.mode==='play'
  tick(s,i,dt,defer)
+ if(bewegt&&s.t>zeit)gangSchritt(s,s.t-zeit,defer)
  if(vorher&&s.mode==='play')verlauf(s,vorher,i,dt,defer)
  if(vorher?.seat&&!s.sw.seat&&s.sw.passed[vorher.seat]&&!write&&s.sw.landung!==vorher.seat){
   s.sw.landung=vorher.seat
@@ -649,6 +652,7 @@ function tick(s,i,dt,emit){
   fly(s,0,emit,takt.flight)
   return
  }
+ gangStart(s)
  s.t+=takt.world
  if(i.order&&!s.sw)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
@@ -673,7 +677,7 @@ function tick(s,i,dt,emit){
    i.fire=i.pressed=i.grenade=i.melee=i.jump=false
   }
   if(fahrt.fahren(s,m,i,dt,takt.flight,emit,takt.move)){
-   fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit);return
+   fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit,true);return
   }
   if(!w.install)tuerGriff(s,i,focus,dt,emit,notice)
  }
@@ -757,5 +761,5 @@ function tick(s,i,dt,emit){
  if(s.papier)return
  fly(s,takt.world,emit,takt.flight)
  if(s.sw)dienstSchritt(s,karte(s.op),dt,emit)
- if(s.transit?.kind!=='lift')ai(s,dt,emit)
+ if(s.transit?.kind!=='lift')ai(s,dt,emit,true)
 }

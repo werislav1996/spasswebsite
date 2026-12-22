@@ -4,6 +4,9 @@ import {trefferImpuls} from './trefferklang.js'
 // Die Figur bekommt ihre Richtung von der KI. Nur der Schultergürtel
 // folgt verzögert. Weder diese Bewegung noch der Blick lenken die KI.
 const turns=new WeakMap()
+export function nachlauf(delta,dt){
+ return clamp(delta*Math.exp(-dt/.092),-.38,.38)
+}
 export function followTurn(e,t){
  let q=turns.get(e)
  if(!q||t<q.time||t-q.time>.25||Math.abs(angle(e.yaw-q.yaw))>1.32){
@@ -12,7 +15,7 @@ export function followTurn(e,t){
  }
  const dt=t-q.time
  if(dt<=0)return clamp(angle(e.yaw-q.yaw),-.38,.38)
- const lag=clamp(angle(e.yaw-q.yaw)*Math.exp(-dt/.092),-.38,.38)
+ const lag=nachlauf(angle(e.yaw-q.yaw),dt)
  q.yaw=e.yaw-lag;q.time=t
  return lag
 }

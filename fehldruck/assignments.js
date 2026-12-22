@@ -302,8 +302,7 @@ function towerEvents(s,emit){
    const x=29+Math.sign(e.home.x-29)*2.31,old=e.x
    move(s,e,clamp(x-e.x,-dt*1.46,dt*1.46),0,.33)
    const weg=Math.abs(e.x-old)
-   e.step+=weg;e.phase+=weg*4.5;e.walk=dt?weg/dt:0
-   if(e.step>1.32){e.step=0;sound(emit,'step',e,'tile')}
+   e.walk=dt?weg/dt:0
   }
   if(ride>1.26&&!f.post){f.post=true;emit({type:'say',key:'towerPost',interrupt:true,pos:{x:29,y:11.47,z:5.2}})}
   if(ride>3.03&&!f.shieldSet){
