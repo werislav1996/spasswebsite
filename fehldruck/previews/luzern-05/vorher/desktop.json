@@ -1,0 +1,59 @@
+{
+  "01-boot": {
+    "times": [
+      578.4,
+      580.8,
+      580,
+      584.1,
+      569.2,
+      595.1,
+      561.8,
+      575,
+      558.1
+    ],
+    "px": [
+      1152,
+      648
+    ],
+    "mobil": false,
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "07-kabel": {
+    "times": [
+      675.9,
+      698.6,
+      704.9,
+      691,
+      670.8,
+      694.4,
+      704.8,
+      662.9,
+      690.1
+    ],
+    "px": [
+      1152,
+      648
+    ],
+    "mobil": false,
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "11-knick": {
+    "times": [
+      718.2,
+      703.6,
+      697.1,
+      715.6,
+      715.9,
+      686.5,
+      690.1,
+      687.6,
+      703.4
+    ],
+    "px": [
+      1152,
+      648
+    ],
+    "mobil": false,
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  }
+}

@@ -96,7 +96,7 @@ export function gefechtsraum(m,{P,W}){
   bau('Hallenstiege','Brückenzoll und Stadtplan','plan',2.23,1.52,3.14,.72,2.38)
   bau('Brückenkopf','Blumen am Widerlager','beet',-.84,12.42,1.37,4.11,.82,'concrete')
   bau('Brückenbogen','Sitzbank am Brückenfeld','sitzreihe',26.22,-1.53,4.62,.91,1.18,'metal',0x3b635c)
-  bau('Ufertreppe','Billettschalter am See','automat',43.8,1.51,3.1,1.15,1.98)
+  bau('Ufertreppe Brücke','Billettschalter am See','automat',43.8,1.51,3.1,1.15,1.98)
   bau('Geländer','Gelbe Rosen an der Schiffslände','beet',18.39,30.96,6.17,1.24,.85,'concrete')
   bau('Kehrplatz','Schutzsockel neben dem Kiosk','mauer',46.43,19.7,1.34,3.47,1.23,'concrete')
   bau('Kaiweg','Ufersockel an der Schiffslände','mauer',43,29.35,6.1,.72,1.02,'concrete')

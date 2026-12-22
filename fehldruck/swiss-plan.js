@@ -1,4 +1,5 @@
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
+import {uferplan} from './swiss-luzern.js'
 import {villa} from './swiss-villa.js'
 import {kloten} from './swiss-kloten.js'
 import {mittelland} from './swiss-mittelland.js'
@@ -233,14 +234,13 @@ export function entwurf(m,b){
   hof('Kornmarkt',-100,-94,4,2,45,32);P('Laubengang',-100,-154,4,2)
   haus('Alte Markthalle',-24,-154,4,3,51,37,7);loge('Kühlraum',-24,-187,4,3,'Alte Markthalle')
   P('Laderampe',38,-154,4,3);P('Ufergang',38,-81,0,3);hof('Kopfsteinplatz',7,-42,4,3,34,24)
-  gang('Bootssteg|Anleger');stiege('Anleger|Flussufer',5)
+  gang('Bootssteg|Anleger')
   gang('Flussufer|Arkaden|Kornmarkt|Laubengang|Alte Markthalle|Laderampe',8)
   gang('Flussufer|Bäckergasse|Kornmarkt');hof('Backhof',-114,-34,4,2,16,11)
   haus('Gewölbe',-87,-40,4,2,22,8,3.55)
   hof('Kleinmarkt',-51,-44,4,3,20,17)
   gang('Bäckergasse|Backhof|Gewölbe|Kleinmarkt|Kopfsteinplatz',4)
   gang('Backhof|Kornmarkt',3.6)
-  L('Laderampe|Ufergang|Kopfsteinplatz|Marktstiege',7,'bridge')
   loge('Materialraum',-12,-65,4,3,'Kopfsteinplatz')
   P('Busrondell',-197,-150,4,1);P('Haltekante',-164,-150,4,1)
   f('R1','Busrondell|Haltekante');gang('Haltekante|Arkaden')
@@ -250,11 +250,11 @@ export function entwurf(m,b){
   P('Schiffskai',41,79,0,5);P('Promenade',89,116,4,6)
   hof('Hangarrampe',139,116,4,6);haus('Seehangar',186,116,4,6,45,38,9)
   gang('Zollweg|Zollhalle|Perrondach|Promenade|Hangarrampe|Seehangar',9)
-  stiege('Kaistiege|Schiffskai',5);gang('Schiffskai|Hangarrampe',8)
+  uferplan(m,b)
   loge('Kiosk',111,72,4,6,'Perrondach')
   A('Ufertreppe Brücke',r.c);A('Ufertreppe','Anleger')
   Z('Bootssteg','Seehangar','Bootssteg|Arkaden|Kornmarkt|Laubengang|Alte Markthalle|Laderampe|Ufergang|Kopfsteinplatz|Brückenbogen|Bildwagen|Kehrplatz|Zollhalle|Perrondach|Promenade|Hangarrampe|Seehangar',
-   'Bootssteg|Bäckergasse|Kornmarkt|Bäckergasse|Hallenstiege|Bildwagen|Brückenkopf|Kaiweg|Schiffskai|Hangarrampe|Seehangar')
+   'Bootssteg|Bäckergasse|Kornmarkt|Backhof|Gewölbe|Kleinmarkt|Kopfsteinplatz|Hallenstiege|Bildwagen|Brückenkopf|Kaiweg|Schiffskai|Hangarrampe|Seehangar')
   break
  }
  case 6:{

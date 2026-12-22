@@ -1,3 +1,4 @@
+import {reussufer} from './swiss-luzern-bild.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
 import {sendung,teilbild} from './swiss-requisiten-bild.js'
@@ -36,50 +37,23 @@ function luzern(k,m,bewegt,stadt){
    if(j<3)W(X,.733,Z,X,.733,Z+3.93,.041,0xb7ab83)
   }
  }
- for(let j=0;j<24;j++)B(-236,.012,-129.95+.85*j,9.65,.023,.824,0x916244,19)
+ for(let j=0;j<24;j++)B(-236,-.005,-129.95+.85*j,9.65,.023,.824,0x916244,19)
  for(const [x,z] of [[-221,-133],[-237,-140],[-250,-132],[-247,-111]]){
   k.ell(x,-.31,z,3.36,1.7,9.4,0xb2c4c9);k.ell(x,.16,z,2.65,.67,7.4,0x664632)
   C(x,4.93,z-.4,.085,9.15,.085,white)
   W(x,9.24,z-.4,x,.323,z+4.49,.034,charcoal)
   for(let j=0;j<7;j++)B(x,1.477+j*.95,z+1.257-j*.221,.08,.963,3.26-j*.433,j===3?ox:paper)
  }
- for(let j=0;j<7;j++){
-  B(-200,1.73,-129+j*5.26,1.89,4.37,1.33,0x88715d,2)
-  if(j%2){C(-199.63,6.38,-130+j*5.26,.146,5.17,.146,charcoal);C(-199.63,8.93,-130+j*5.26,.48,.75,.48,0xffde9c,12)}
- }
- // Erhöhte Altstadt auf der Nordseite, Uferböschung, Gewölbe und Brückenturm.
- for(const [x,z,w,d] of [[-148,-146,107,27],[-128,-95,140,56],[-111,-48,139,32],[-38,-148,131,74],[8,-42,37,25],[92,14,49,72],[132,139.8,147,43.4],[168,108,74,23]]){
-  B(x,1.418,z,w,4.87,d,0x7b7564,17)
-  B(x,3.858,z,w+.16,.13,d+.16,0x958d79,22)
- }
- for(let i=0;i<13;i++){
-  stadt(k,-219+i*12.86,-1,-209,12.79,15+i%3*3,15.3,[0xc99661,0xb08766,0x9d7657,0x95785d][i%4],[2],true)
-  stadt(k,-241+i*12.5,-1,-4,12.4,12+i%3*3,12.1,[0xd5b998,0xb38b69,0xcca982][i%3],[0,2],true)
- }
- for(let j=0;j<7;j++)stadt(k,131+j*13.7,-1,26,13.24,13+j%2*4,15,0xb99c74,[0,2],true)
- // Die Bogensteine werden radial gesetzt. Kein Balken ragt in den Kaiweg.
- for(let j=0;j<4;j++){
-  for(let i=0;i<=17;i++){
-   const a=P*i/17
-   B(6+j*12+5.8*Math.cos(a),-.91+4.13*Math.sin(a),32.02,1.29,.883,1.4,0xa39178,0,0,0,a-P/2)
-  }
-  B(j*12+.16,1.4,32.37,.73,5.32,1.28,0x847666,17)
- }
- C(-26,7.4,67,13,17,13,0x926f52,2)
- k.shaft(-26,21.68,67,16,13,16,0x61332e)
- for(let i=0;i<8;i++)B(-26+6.48*Math.sin(i*P/4),12.37,67+6.48*Math.cos(i*P/4),1.75,2.76,.15,black,0,0,i*P/4)
- for(const a of [m.nodes.Arkaden,m.nodes['Alte Markthalle'],m.nodes.Zollhalle]){
-  for(let i=0;i<7;i++)B(a.x-a.w*.409+i*a.w*.136,a.y+a.h+.783,a.z,2.23,1.72,a.d-1,ziegel,6,0,0,-.17)
- }
+ reussufer(k,m,bewegt,stadt)
  const kabelei=[[19.72,4.8,13.81],[20.77,4.12,14.62],[20.94,4.019,16.44],[22.59,4.018,16.76],[23.93,4.02,16]]
  for(let i=1;i<kabelei.length;i++)W(...kabelei[i-1],...kabelei[i],.064,ox)
  B(24,4.021,16,1.82,.04,1.12,slate,7)
  S('BILDEINSPEISUNG',24,4.051,16,1.49,.237,0,paper,ox,0,-R)
  // Die Sicht vom Standplatz fällt auf die Anzeige des tatsächlichen Bildwagens.
  signaltafel(k,bewegt,19.01,7.65,12.19,.99,3.18)
+ // Rückseite desselben Aufbaus zur Hallenstiege, mit demselben Signal.
+ signaltafel(k,bewegt,18.976,7.65,12.168,.99+P,3.18)
  B(19,6.9,12.19,.143,1.12,.15,steel)
- B(89,8.32,72,21,.34,14,slate,6)
- for(const i of [-1,1])for(const j of [-1,1])B(89+i*10,6.06,72+j*6.66,.24,4.12,.24,slate)
 }
 function seeufer(k,m,c,bewegt,stadt){
  const {box:B,cyl:C,wire:W,sign:S}=k

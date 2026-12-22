@@ -1,5 +1,6 @@
 import {indexiere} from './swiss-karte.js'
 import {profil} from './swiss-profil.js'
+import {luzernerFund} from './swiss-luzern-funde.js'
 // Je Mission Depots auf gemeinsamen Wegen oder pro Abzweig. Danach je Zeile nach
 // Priorität die fünf optionalen Orte für Gesundheit, Schutz und Munition.
 const orte=[
@@ -20,7 +21,8 @@ const orte=[
  [['Kornmarkt','Brückenbogen','Hallenstiege'],
   ['Bootssteg','Brückenkopf','Zollhalle','Konditorei','Alte Markthalle'],
   ['Alte Markthalle','Brückenkopf','Kaiweg','Materialraum','Kehrplatz'],
-  ['Bäckergasse','Alte Markthalle','Zollhalle','Abschlepphof','Brückenkopf']],
+  ['Bäckergasse','Alte Markthalle','Zollhalle','Abschlepphof','Brückenkopf'],
+  luzernerFund],
  [['Flughalle','Aussentor'],
   ['Werkbank','Flugstand','Kaimauer','Umkleide','Hallensteg'],
   ['Stegaufgang','Kaimauer','Kranstand','Schichtbüro','Hoftor'],

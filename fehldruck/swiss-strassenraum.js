@@ -159,10 +159,11 @@ export function strassenraum(m){
   blumen(10.6,4,36.6,.9,3.4)
   break
  case 5:
+  m.luzern.ufer(m,feld,bau,kaffee)
   for(const [x,z] of [[-116,-106.5],[-111.8,-106.5],[3,-50.7],[7.32,-50.7],[11.64,-50.7]])kaffee(x,4,z,0x8b3931)
   blumen(-114,4,-108.62,6.22,.94);blumen(7.4,4,-53.07,5.1,.87)
   mast(-82.3,4,-81.73);mast(-5,4,-49.63);mast(19,4,-32.44)
-  for(const [x,z,w] of [[-2.3,-30.14,11.8],[16.73,-30.14,12.2],[-93.5,-78.17,12.6]])bau('kaigitter',x,4,z,w,.976,.313,0x324340)
+  for(const [x,z,w] of [[-3.6,-30.14,12.8],[17.73,-30.14,12.2]])bau('kaigitter',x,4,z,w,.976,.313,0x324340)
   poste(-56.4,4,-37.65);hydrant(-120,4,-30.1)
   break
  case 6:
