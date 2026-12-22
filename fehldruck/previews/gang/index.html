@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FEHLDRUCK · SWISSMAN · Gangvergleich</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--tinte:#121819;--papier:#f6f2e7;--blass:#b5c2c1;--linie:#394849;--gruen:#72e3cf;--rot:#f44c42}
+body{margin:0;background:var(--tinte);color:var(--papier);font:16px/1.45 system-ui,sans-serif}
+main{width:min(1480px,95%);margin:auto;padding:20px 0}
+header,.zeile,nav,.wahl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.zeile{justify-content:space-between}
+header{border-top:4px solid var(--rot);padding:10px 0}
+h1{margin:0;font:900 clamp(22px,3vw,40px)/1 Arial,sans-serif;letter-spacing:-.05em}
+h1 span{color:var(--rot)}
+small,output{font:700 13px/1.5 ui-monospace,monospace;color:var(--blass)}
+nav{border-block:1px solid var(--linie);padding:12px 0}
+a{color:var(--gruen);text-underline-offset:.2em}
+nav a,button{border:1px solid var(--linie);border-radius:3px;background:#1d2728;padding:9px 13px;font:inherit;font-size:15px;color:inherit;text-decoration:none;cursor:pointer;min-height:42px}
+nav a{flex:1;text-align:center;white-space:nowrap}
+nav a[aria-current]{color:var(--tinte);background:var(--gruen);font-weight:750}
+nav a:hover,button:hover{border-color:var(--papier)}
+a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid #ffc376;outline-offset:2px}
+p{color:var(--blass);margin:.7em 0}
+video{display:block;width:100%;max-height:70vh;margin:auto;background:#0a0e0f;object-fit:contain}
+figure{margin:12px 0 10px}
+.transport{display:flex;gap:12px;align-items:center;padding-top:5px}
+.transport input{flex:1;min-width:0;accent-color:var(--gruen);cursor:pointer}
+.transport button{font-size:14px;padding:5px 10px;min-height:35px}
+#wiedergabe{min-width:102px}
+video:fullscreen{max-height:none}
+footer{border-top:1px solid var(--linie);margin-top:16px;padding-top:10px;font-size:14px;color:var(--blass)}
+#marke{color:#ffc376}output{color:var(--gruen)}
+@media(max-width:870px){
+ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+ nav a,button{font-size:14px;padding:8px}
+ header{align-items:baseline}p{font-size:14px}
+}
+@media(max-width:500px){
+ nav{grid-template-columns:1fr 1fr}
+ nav a{white-space:normal}
+ .wahl{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:4px}
+ #marke{grid-column:span 2}
+}
+</style>
+<main>
+<header><h1>FEHL<span>DRUCK</span> / SWISSMAN</h1><small>01 DER ERSTE SCHUSS &nbsp; · &nbsp; ZÜRICH &nbsp; / &nbsp; NORMAL</small></header>
+<nav aria-label="Vergleich wählen">
+ <a href="#patrouille">Patrouille</a><a href="#wende">Kehrtwende</a><a href="#tuer">Türstopp</a>
+ <a href="#treppe">Treppe</a><a href="#deckung">Deckungswechsel</a><a href="#desktop">Desktop</a><a href="#touch">Touch</a>
+</nav>
+<p id="hinweis" aria-live="polite"></p>
+<figure>
+ <video controls playsinline muted preload="metadata" aria-describedby="hinweis" aria-label="Synchroner Vergleich. Links vorher, rechts nachher."></video>
+ <div class="transport">
+  <button id="wiedergabe">Abspielen</button>
+  <input id="spur" type="range" min="0" value="0" aria-label="Filmbild wählen">
+  <button id="voll">Vollbild</button>
+ </div>
+</figure>
+<div class="zeile">
+ <div class="wahl">
+  <button id="schnell">Echtzeit abspielen</button><button id="langsam">Zeitlupe abspielen</button>
+  <button id="zurueck">−1 Takt</button><button id="weiter">+1 Takt</button><button id="marke"></button>
+ </div>
+ <output aria-live="off"></output><a id="einzeln" href="patrouille.webm">WebM öffnen</a>
+</div>
+<footer>Links läuft die Referenz 7df2753, rechts die neue Fassung. Jeder Film zeigt zuerst Echtzeit und dann alle 120 Simulationsschritte pro Sekunde bei Vierteltempo. Ein Takt dauert 8,33 ms. Das Raster der festen Ansichten misst 25 cm. Die Spieleransichten zeigen dieselbe Begegnung auf Desktop und emuliertem Touch. <a href="../../SWISSMAN-GANG-BILD.md">Prüfbericht</a></footer>
+</main>
+<script>
+const szenen={
+ patrouille:[240,576,508,'Im Stockflur läuft die Wache aus dem Stand los, dreht um und bremst. Der erste Schritt beginnt bei Takt 301.'],
+ wende:[108,300,185,'In der Küche kehrt die Wache um. Achte auf die Füsse, während die Waffe noch zur Diele zeigt.'],
+ tuer:[340,504,405,'Am Türgriff bleibt die Wache stehen. Springe zu Takt 405 und gehe genau einen Takt weiter.'],
+ treppe:[1672,1864,1768,'Die Streife läuft zwölf Stufen hinunter. Der seitliche Schnitt blendet Wand und Geländer aus.'],
+ deckung:[4,204,144,'Die Wache zielt durch die Tür und bewegt sich seitlich zum Schutz der Wand. Während der Schussfolge hält sie kurz an.'],
+ desktop:[2440,2620,2530,'Spieleransicht mit 1366 × 768 Pixeln. Am unteren Treppenlauf entdeckt die Streife den Spieler wieder.'],
+ touch:[2440,2620,2530,'Dieselbe Verfolgung mit der Touch-Oberfläche in Chrome bei 844 × 390 Pixeln.']
+}
+const video=document.querySelector('video'),ausgabe=document.querySelector('output')
+const knopf=id=>document.getElementById(id)
+let von,bis,marke,echt
+function takt(){
+ const bild=Math.floor(video.currentTime*30+.02)
+ return Math.min(bis-1,von+(bild<echt?4*bild:bild-echt))
+}
+function zeigen(){
+ knopf('spur').value=Math.floor(video.currentTime*30+.02)
+ ausgabe.value='TAKT '+String(takt()).padStart(4,'0')+'   /   '+(takt()/120).toFixed(3).replace('.',',')+' s'
+}
+function laden(){
+ const wort=location.hash.slice(1),id=Object.hasOwn(szenen,wort)?wort:'patrouille'
+ const [start,ende,ziel,text]=szenen[id]
+ von=start;bis=ende;marke=ziel;echt=(bis-von)/4
+ for(const link of document.querySelectorAll('nav a')){
+  if(link.hash==='#'+id)link.setAttribute('aria-current','page')
+  else link.removeAttribute('aria-current')
+ }
+ video.pause()
+ knopf('spur').max=5*echt-1
+ video.poster=id+'.jpg'
+ video.src=id+'.webm'
+ knopf('einzeln').href=video.src
+ knopf('hinweis').textContent=text
+ knopf('marke').textContent='Zu Takt '+marke
+ zeigen()
+}
+function anfahren(i){
+ video.pause()
+ video.currentTime=(echt+Math.max(0,Math.min(bis-von-1,i-von))+.3)/30
+ zeigen()
+}
+function abspielen(){
+ if(video.paused)video.play()
+ else video.pause()
+}
+video.controls=false
+video.onclick=()=>{if(!document.fullscreenElement)abspielen()}
+knopf('wiedergabe').onclick=abspielen
+knopf('spur').oninput=ev=>{
+ video.pause()
+ video.currentTime=(Number(ev.target.value)+.3)/30
+}
+knopf('voll').onclick=()=>{
+ if(video.requestFullscreen)video.requestFullscreen()
+ else video.webkitEnterFullscreen?.()
+}
+if(!video.requestFullscreen&&!video.webkitEnterFullscreen)knopf('voll').hidden=true
+document.addEventListener('fullscreenchange',()=>{video.controls=!!document.fullscreenElement})
+video.addEventListener('play',()=>{knopf('wiedergabe').textContent='Pause'})
+video.addEventListener('pause',()=>{knopf('wiedergabe').textContent='Abspielen'})
+knopf('marke').onclick=()=>anfahren(marke)
+knopf('zurueck').onclick=()=>anfahren(takt()-1)
+knopf('weiter').onclick=()=>anfahren(takt()+1)
+knopf('schnell').onclick=()=>{video.currentTime=0;video.play()}
+knopf('langsam').onclick=()=>{video.currentTime=echt/30;video.play()}
+video.addEventListener('seeked',zeigen)
+video.addEventListener('timeupdate',zeigen)
+if(video.requestVideoFrameCallback){
+ const bild=()=>{zeigen();video.requestVideoFrameCallback(bild)}
+ video.requestVideoFrameCallback(bild)
+}
+addEventListener('hashchange',laden)
+laden()
+</script>
+</html>

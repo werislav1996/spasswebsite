@@ -11,6 +11,31 @@ export function wohnlicht(material){
   .replace('c*=light;',`
   c*=light;
   if(d<38.&&mode!=1.&&mode!=12.&&mode!=13.){
+   // Streulicht in der Durchfahrt und auf dem nassen Boden. Die
+   // Reflexe brechen an der Rinnenkante, die Kiesfelder bleiben matt.
+   if(world.y>3.97&&world.y<4.14&&n.y>.75&&world.z>160.){
+    vec2 q=world.xz;
+    float welle=details>.5?.38+.62*hash(floor(q*vec2(3.2,24.)+vec2(0.,.7*sin(tick*4.+q.x)))):.53;
+    if(q.y<188.&&q.x>7.&&q.x<56.){
+     float tram=1.-smoothstep(.12,2.64,abs(abs(q.x-20.5)-5.42));
+     float dach=1.-smoothstep(1.8,12.4,abs(q.y-167.));
+     float front=1.-smoothstep(1.2,10.7,abs(q.x-41.25));
+     float l=1.-smoothstep(1.,10.,abs(q.y-187.48));
+     c+=welle*(vec3(.126,.205,.26)*tram*dach+vec3(.244,.076,.033)*front*l);
+    }
+    if(q.x>38.5&&q.x<53.5&&q.y>=187.5&&q.y<211.7){
+     float licht=1.-smoothstep(.23,3.55,abs(mod(q.y-188.4+3.92,7.84)-3.92));
+     c*=vec3(.68,.72,.79);
+     c+=vec3(.22,.147,.072)*licht*(1.-smoothstep(1.,6.7,abs(q.x-46.)));
+    }
+    if(q.x>46.8&&q.x<171.4&&q.y>235.5&&q.y<260.){
+     float rinne=1.-smoothstep(.064,.135,abs(abs(q.y-245.29)-.74));
+     float fenster=1.-smoothstep(.01,4.9,abs(abs(q.x-96.915)-5.605));
+     float tor=1.-smoothstep(1.1,16.,abs(q.x-169.));
+     c+=vec3(.33,.202,.062)*(tor+fenster*.67)*welle*(.43+rinne);
+     c+=vec3(.07,.12,.151)*rinne*welle;
+    }
+   }
    if(world.z<13.&&world.z>-.05&&world.x>0.&&world.x<11.5&&world.y>=12.){
     vec3 p=world-vec3(3.25,13.28,.38);
     float tv=1.-smoothstep(.47,2.05,length(p*vec3(.72,1.,1.15)));
@@ -29,7 +54,7 @@ export function wohnlicht(material){
 export function hausTeil(k,b){
  const {x,y,z,w,h,d,zuerich:q}=b,{box:B,cyl:C,quad:Q,sign:S}=k
  if(q==='parzelle'||q==='laden')return false
- if(['velodach','velo','wagen','foerderer','stegscheibe','stegdach'].includes(q))return true
+ if(['velodach','velo','wagen','foerderer'].includes(q))return true
  if(q==='beet'){
   B(x,y,z,w,h,d,0x8d8676,17)
   B(x,y+h/2,z,w-.25,.04,d-.25,0x483828)
@@ -73,14 +98,31 @@ export function hausTeil(k,b){
   return true
  }
  if(q==='mauer'){B(x,y,z,w,h,d,0x686966,17);return true}
- if(q==='glas'){
+ if(q==='zarge'||q==='schwelle'||q==='sturz'||q==='auflager'){
+  const metall=b.mat==='metal'
+  B(x,y,z,w,h,d,q==='schwelle'?steel:q==='sturz'||!metall?putz:blech,metall?6:17)
+  if(q==='schwelle')for(const s of [-1,1]){
+   const ost=d>w
+   B(ost?x+s*.075:x,y+h/2,z+(ost?0:s*.075),ost?.013:w,.003,ost?d:.013,messing)
+  }
+  if(q==='auflager'&&metall)for(const s of [-1,1]){
+   B(x+s*1.98,y,z,.188,.255,.246,steel)
+   for(const a of [-1,1])C(x+s*2.081,y,z+a*.071,.047,.031,.047,charcoal,0,0,0,R)
+  }
+  return true
+ }
+ if(q==='glas'||q==='hoffenster'){
   const breit=w>d
   B(x,y,z,w,h,d,0x789db6,8)
   const leiste=(v,H,l,t,col)=>B(x+(breit?v:0),H,z+(breit?0:v),breit?l:w+.061,t,breit?d+.061:l,col)
   const L=breit?w:d,n=Math.ceil(L/1.21)
-  for(let j=0;j<=n;j++)leiste(L*(j/n-.5),y,.064,h,blech)
+  if(q==='hoffenster'){
+   // Ein breites mittleres Feld gibt die Sicht auf den Hofdurchgang frei.
+   for(const v of [-2.02,-1.21,1.21,2.02])leiste(v,y,.066,h,blech)
+   leiste(0,y+1.03,L,.084,blech)
+  }else for(let j=0;j<=n;j++)leiste(L*(j/n-.5),y,.064,h,blech)
   for(const a of [-1,1])leiste(0,y+a*(h/2-.032),L,.067,charcoal)
-  if(z<15&&h>1.78){
+  if(z<15&&h>1.78&&y-h/2>.1){
    leiste(0,y+h*.245,L,.061,blech)
    B(x,y-h/2-.017,z,w+.12,.069,d+.36,0xded4b7)
   }
@@ -229,14 +271,14 @@ function haustreppe(k,m){
  S('WASCHKÜCHE',-10.294,2.541,18.95,1.468,.257,R,paper,blech)
  B(-4.683,2.775,18.95,.299,.671,3.75,blech)
  S('KELLER',-4.516,2.643,18.95,1.086,.287,R,paper,blech)
- // Eine echte, geöffnete Haustür. Das Glas darüber ist im Kern geschnitten.
- for(const sx of [-1,1])B(-2.07+sx*.976,1.159,11.61,.097,2.318,.186,blech)
- B(-2.07,2.342,11.61,4.234,.115,.193,blech)
+ // Über der offenen Servicetür leuchtet die gleiche Nummer wie am Hoftor.
+ S('18   ·   HOF',20.802,2.827,14.05,1.01,.216,-R,paper,teal)
+ S('18   ·   HAUS',21.028,2.827,14.05,1.19,.216,R,paper,teal)
+ for(const x of [20.751,21.079])B(x,3.146,14.05,.125,.074,.68,licht,12)
  for(const z of [12.73,16.11,21.51]){
   B(-2.06,3.022,z,.68,.107,.28,licht,12)
   k.flat(-2.06,.016,z,3.56,3.05,licht,13)
  }
- for(const x of [-3.6,-1.1])B(x,2.138,22.94,.077,2.7,.142,blech)
  B(-2.35,.027,22.15,2.31,.039,1.02,0x394e49,14)
  S('18',-3.98,1.82,23.079,.321,.371,0,paper,blech)
 }

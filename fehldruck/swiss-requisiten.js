@@ -61,10 +61,9 @@ const quartier={
  Einkaufshalle:'brotN37 tresenE25 regalS26 regalW24 regalW67',Tramhalt:'bankN35 telefonW17 bankN71',
  Marktplatz:'kioskW20 kioskW64 brunnenS44 brotE28 kioskN76 kisteE78',Café:'tischW22 tischW72 tresenN38 stuhlW41',
  Arkaden:'kioskN66 bankW26',Ladenpassage:'brotS67 regalN33 kisteE22',Backstube:'brotW36 werkbankE49',
- Redaktion:'pultW25 pultW75 regalN26 aktenE42 schreibtischS58',Disposition:'aktenN52 pultW59',
  Versand:'bandN31 paletteW19 paletteW46 rollenE73 kisteS80',Papierlager:'rollenW18 rollenW54 rollenN35 paletteE66',
  Drucksaal:'presseN26 presseN71 rollenW74 bandS24 rollenE41 steuerE76',Lieferhof:'paletteW24 paletteW42 kisteN19 rollenE75',
- Lieferbucht:'kisteW20',Pressesteg:'steuerN22'
+ Lieferbucht:'kisteW20',Sanitätsraum:'liegeN25 badS74'
 }
 function plan(m,r){
  const name=r.roomName??r.name
@@ -97,7 +96,6 @@ const gruppen={
   Ladenpassage:'regal 21 24 W;regal 21 36 W;tisch 68 74 N;tisch 68 82 N',
   Versand:'band 27 27 S;rollen 21 67 W;palette 33 73 N;palette 68 29 W;palette 76 29 W',
   Drucksaal:'presse 24 31 N;presse 76 31 N;presse 24 69 S;presse 76 69 S;band 24 39 N;band 76 21 N;rollen 25 79 E;rollen 31 79 E;steuer 75 59 S;steuer 25 59 S',
-  Redaktion:'pult 23 25 S;pult 29 25 S;pult 62 25 S;pult 71 25 S;pult 25 76 N;pult 69 76 N',
   Papierlager:'rollen 26 21 N;rollen 34 21 N;rollen 26 30 N;rollen 34 30 N;palette 65 69 N;palette 75 69 N',
   Lieferhof:'ausgabe 65 58 S;palette 28 66 N;palette 28 72 N;container 78 26 S;container 78 79 S'
  }

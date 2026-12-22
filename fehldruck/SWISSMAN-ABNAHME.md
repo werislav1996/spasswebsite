@@ -42,7 +42,7 @@ Der Lauf in 06 enthielt zunächst denselben Weg unter zwei Bezeichnungen. Der zu
 
 ## Zürich zu Fuss
 
-Vom Wohnzimmer führen zwei echte Läufe über die Geschosse, der Hofweg erreicht die Wohnung von der Gegenseite. Die durchgehende Probe mit Rückweg und Waschküche mass 1 492,8 m in 434,56 s. Die 24 Begegnungen mit entgegenkommenden Dienstwachen passierten die Treppen. Die Zürcher Bildstrecke zeigt die früheren und heutigen Podeste, Strasse, Arkaden und Pressesteg sowie den Blick mit HUD und Waffe. [Bilder und Einzelproben](SWISSMAN-ZUERICH.md).
+Beide Zürcher Treppen führen ins Quartier. Nach dem Umbau mass der [Rundgang mit Rückweg, Waschküche und beiden Treppen](SWISSMAN-ZUERICH.md) 1’526,5 m in 456,78 s. Die [neuen Bildpaare](previews/zuerich-2212/index.html#Treppen/0) vergleichen die Podeste und Anschlüsse mit dem Stand vor diesem Umbau. Die übrigen Angaben dieser ursprünglichen Kampagnenabnahme beziehen sich auf den damaligen Stand.
 
 ## Dienst und Spielstände
 

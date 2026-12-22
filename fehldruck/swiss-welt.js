@@ -39,7 +39,7 @@ function boden(k,m,c){
 function innenraum(m,x,y,z){return m.rooms.some(r=>r.inside&&y>=r.y-.25&&y<r.y+r.h&&Math.abs(r.x-x)<r.w/2+.29&&Math.abs(r.z-z)<r.d/2+.29)}
 function weg(k,m,c,e){
  const {w,kind,zuerich}=e
- if(zuerich||['indoor','air','cable'].includes(kind))return
+ if(zuerich||e.nurWeg||['indoor','air','cable'].includes(kind))return
  const profil=wegAchse(e)
  if(!profil)return
  const {a,b,x,y,z,L}=profil
@@ -50,7 +50,7 @@ function weg(k,m,c,e){
  const hoehe=m.n===11?6.2:4.9,innen=m.n===8
  // Der physische Korridor hat runde Enden. Bei einer schräg angeschnittenen
  // Schwelle liegen die Enden neben dem ursprünglichen Raumknoten.
- for(const p of [a,b])if(p.w===0&&p.i!=null&&m.points[p.i]?.w){
+ for(const p of [a,b])if(m.n!==1&&p.w===0&&p.i!=null&&m.points[p.i]?.w){
   k.cyl(p.x,p.y-.138,p.z,w,.239,w,str?0x515150:c.floor,str?4:5)
  }
  if(stufen){

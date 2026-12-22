@@ -11,7 +11,7 @@ import {dist,len,angle,face} from '../space.js'
 const db=new Map(),storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)}
 const kampagne=lauf(storage),s=kampagne.start(1,false,'normal')
 const brief=fundorte(s).find(f=>f.raum==='EG · Briefkästen'&&f.typ==='ammo')
-const hof=fundorte(s).find(f=>f.raum==='Gemeinschaftshof'&&f.typ==='ammo')
+const hof=fundorte(s).find(f=>f.raum==='Parkfelder'&&f.typ==='ammo')
 const dt=1/120,manuell={autoCare:false,autoAmmo:false}
 const bilanz=s=>({
  hp:s.p.hp,armor:s.p.armor,schuesse:s.stats.shots,treffer:s.stats.hits,
@@ -19,19 +19,19 @@ const bilanz=s=>({
  brief:menge(s,brief),hof:menge(s,hof),entnommen:s.sw.vorrat.funde[hof.id].genommen,
  notreserve:s.sw.vorrat.notreserve
 })
-const stopp=new Error('Kontrollpunkt 3 erreicht'),belege=[]
+const stopp=new Error('Paket am Dienstwagen angebrochen'),belege=[]
 assert(kampagne.schreibe(s))
 try{
  spielen(s,0,e=>{
   if(e.type==='versorgung')belege.push([e.id,e.amount])
-  if(e.type==='swissSave'){
-   assert(kampagne.schreibe(s))
-   if(s.checkpoint===3)throw stopp
-  }
+  if(e.type==='swissSave')assert(kampagne.schreibe(s))
  },{
   zuFuss(s,i){
+   if(belege.some(([id])=>id===hof.id))throw stopp
    Object.assign(i,manuell)
-   if(i.use||![brief,hof].some(f=>len(s.p,f)<4.4))return
+   const zumWagen=dist(s.p,hof)<5
+   if(i.use||!zumWagen&&len(s.p,brief)>=4.4)return
+   if(zumWagen)Object.assign(i,{dx:angle(face(s.p,hof)-s.p.yaw),dy:-.38-s.p.pitch,x:0,z:dist(s.p,hof)>1.23?1:0})
    // Die MP für beide Packungen wählen. Das Gewehr führt den Kampf.
    const ziel=focus(s)
    i.fire=i.pressed=i.reload=false
@@ -42,6 +42,10 @@ try{
 }catch(e){if(e!==stopp)throw e}
 assert.equal(s.checkpoint,3)
 assert.deepEqual(belege,[[brief.id,30],[hof.id,30]])
+// Der Kontrollpunkt liegt jetzt VOR den Parkfeldern. Den erreichten
+// Zwischenstand separat sichern und die vorige Generation mitprüfen.
+assert.equal(kampagne.weiter().sw.vorrat.funde[hof.id].genommen,0)
+assert(kampagne.schreibe(s))
 const gespeichert=bilanz(s),vorrat=structuredClone(s.sw.vorrat)
 assert.deepEqual(gespeichert.inventar[1],['mp5',30,150])
 assert.deepEqual([gespeichert.brief,gespeichert.hof,gespeichert.entnommen],[0,30,30])
@@ -70,15 +74,14 @@ assert.equal(gefallen.treffer,gespeichert.treffer)
 assert.deepEqual(gefallen.inventar[1],['mp5',20,150])
 assert.equal(gefallen.hof,30)
 
-// Aus einem neuen Leser laden. Am linken Ende der beiden Poller vorbei
-// in den Gemeinschaftshof gehen, fünf Patronen verbrauchen und nachladen.
+// Aus einem neuen Leser laden, fünf Patronen verbrauchen und nachladen.
 const neu=lauf(storage).weiter(),p=neu.p
 assert.equal(neu.mode,'play');assert.equal(neu.checkpoint,3)
 assert.deepEqual(bilanz(neu),gespeichert)
 assert.deepEqual(neu.sw.vorrat,vorrat)
 const belegeNeu=[]
 for(let k=0;k<1800&&!belegeNeu.length;k++){
- const q=focus(neu),richtung=p.z>92?{x:-21,z:91}:hof
+ const q=focus(neu),richtung=hof
  const i={...manuell,dx:angle(face(p,richtung)-p.yaw),dy:(k<120?1.33:-.5)-p.pitch,
   z:dist(p,hof)>1.2?1:0,slot:k===0?1:undefined,fire:k>70&&k<113,pressed:k===71,reload:k===148,
   use:q?.extra===hof.id&&q.text.includes('+')}

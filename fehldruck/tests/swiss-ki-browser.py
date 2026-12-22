@@ -50,6 +50,7 @@ window.pruefung=async(n,fall)=>{
    return {zustand:bild(),türen:r.türen,wieder:r.wieder,hoehen:r.hoehen,orte:r.räume}
   }
  }else{
+  if(s.sw.auftakt)s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
   s.t=8
   if(fall.endsWith('tuer')){
    tuer=m.doors.find(q=>q.to===(n===4?'Gästezimmer':'Schichtzimmer'))

@@ -76,7 +76,8 @@ export function fresh(op=null,practice=false,rules,carry=[]){
  applyWorkshop(s.w,freigegeben)
  if(op)ausgabe(s,outfitFor(op),kit())
  else applyDefault(s.w,s.w.slots[0])
- for(const g of Object.values(s.items))if(g&&g.id!=='dual')applyDefault(s.w,g)
+ // Die beiden Zürcher Fundwaffen teilen sich das örtliche Munitionsbudget.
+ if(op!=='swiss01')for(const g of Object.values(s.items))if(g&&g.id!=='dual')applyDefault(s.w,g)
  return gear(s,s.sw?[]:rules)
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der

@@ -5,6 +5,7 @@ import {angle,face,len,dist,stand} from '../space.js'
 const pos=({x,y,z})=>({x,y,z})
 const rund=x=>+x.toFixed(2)
 export function zuerich(s,{hof=false,auf=false,gegen=false,still=false}={}){
+ if(s.sw.auftakt)s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
  const m=karte(s.op),N=m.nodes,id=2,e=s.enemies[id],T=i=>m.points.find(q=>q.door===i)
  const flur=hof?N['Hofflur 4']:N['Hausflur 4']
  const oben=hof?N.Hoftreppe:N['Treppe 3. OG']

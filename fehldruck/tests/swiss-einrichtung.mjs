@@ -8,7 +8,7 @@ import {sonderformat,bezeichnung} from '../swiss-inventar.js'
 import {plaene} from '../swiss-raumplan.js'
 import {stellplan} from '../swiss-stellplan.js'
 
-const erwartet=[27,24,12,41,11,16,14,32,17,15,15,20]
+const erwartet=[26,24,12,41,11,16,14,32,17,15,15,20]
 const werte={},verbaut=new Set(),motive=new Set(),belaege=new Set(),lichter=new Set()
 let neu=0,gesamt=0,anker=0,teile=0,treppen=0
 const wichtig={
@@ -151,7 +151,7 @@ for(let n=1;n<=12;n++){
  console.log(n,innen.length,'Innenräume',m.props.length,'feste Objekte',protokoll.filter(p=>p.neu).length,'zusätzliche Einbauten')
 }
 assert.deepEqual([...verbaut].sort(),Object.keys(sonderformat).sort())
-assert.equal(anker,244)
+assert.equal(anker,243)
 assert.equal(werte['kein Platz']||0,0,'Ungeloester Stellauftrag')
 assert.ok(neu>500&&motive.size>=19&&belaege.size>=12&&lichter.size>=8)
 assert.ok(werte.gedreht>0&&werte.kompakt>0&&werte.versetzt>0)

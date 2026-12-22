@@ -9,6 +9,7 @@ export function strassenbild(k,m,bewegt){
  for(const a of m.trottoirs)k.box(a.x,a.y+.003,a.z,a.w,.006,a.d,a.farbe,a.stil)
  for(const b of m.strassenraum){
   const {x,z,type,farbe:c,w,h,d}=b,y=b.y-h/2
+  if(type==='nachtwagen'){personenkraftwagen(k,x,y,z,c%2?P:0,c);continue}
   if(type==='auto'){personenkraftwagen(k,x,y,z,b.angle,c);continue}
   if(type==='liege'||type==='wagenzug'){mobiliar(k,b,m,bewegt);continue}
   const ort=fn=>(i,j,l,...rest)=>fn(x+i,y+j,z+l,...rest)

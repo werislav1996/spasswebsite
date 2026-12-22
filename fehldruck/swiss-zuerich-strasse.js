@@ -1,5 +1,6 @@
 // Betrieb an der Zürcher Tramachse. Bei der Linie 4 liefert derselbe Datensatz
 // den sichtbaren Wagen und den Kasten für Beschuss und Gehen.
+import {regenviertel} from './swiss-regenviertel.js'
 import {bewegteBauten} from './swiss-requisiten.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,blau=0x285777,feuer=0xffca77,licht=0xffe8a1,gruen=0x30504b,holz=0xa47247
@@ -16,7 +17,7 @@ export function strassenBau(k,b){
  const {x,y,z,w,h,d,seite,stil,index}=b
  if(b.zuerich==='laden'){
   k.box(x,y,z,w,h,d,0x4d3529,19)
-  const {B,S,L,ort,A}=front(k,b,seite),hell=b.laden!=='NACHTKIOSK',cafe=b.laden.startsWith('CAFÉ')
+  const {B,S,L,ort,A}=front(k,b,seite),hell=b.laden==='BACKSTUBE',cafe=b.laden.startsWith('CAFÉ')
   B(0,.044,1.25,L,.081,2.5,slate,3)
   B(0,3.313,2.43,L,.937,.222,hell?gruen:ox)
   S(b.laden,0,3.368,2.581,Math.min(6.8,L*.69),.578,paper,null)
@@ -26,15 +27,14 @@ export function strassenBau(k,b){
    const X=(i-(Math.floor(L/3)-1)/2)*3
    B(X-1.41,1.441,2.476,.146,2.88,.17,charcoal)
    B(X,2.733,1.44,1.69,.084,.136,hell?licht:slate,hell?12:0)
-   if(!hell){B(X,1.41,2.31,2.86,2.82,.09,0x515b5b,6);continue}
-   if(cafe){
-    B(X,.416,1.59,.18,.864,.18,steel)
-    B(X,.871,1.59,1.58,.092,.831,holz,19)
-    for(const s of [-1,1]){
-     B(X+s*.48,1.178,1.602,.53,.466,.474,0x743931,14)
-     for(let i=0;i<4;i++)B(X+s*.48+(i%2-.5)*.452,1.617,1.602+(Math.floor(i/2)-.5)*.402,.043,.47,.043,charcoal)
-    }
-   }else{
+   if(!hell){
+    B(X,1.41,2.31,2.86,2.82,.09,cafe?0x426064:0x515b5b,6)
+    B(X,.088,2.37,2.86,.085,.06,steel)
+    B(X,1.04,2.397,.291,.057,.074,charcoal)
+    if(i===1)S('GESCHLOSSEN',X,1.61,2.405,1.083,.207,paper,ox)
+    continue
+   }
+   {
     B(X,.586,1.57,2.412,.99,.706,0xae7b52,19)
     B(X,1.056,1.57,2.487,.052,.74,paper)
     for(let j=0;j<6;j++)for(let a=0;a<2;a++)k.ell(...ort(X+(j-2.5)*.358,1.156,1.41+a*.289),.346,.167,.207,j%2?0xcd7a37:0xe9b55f,0,0,A)
@@ -94,6 +94,13 @@ export function strassenBau(k,b){
     const col=glas[(index*17+j*7+i*19+Math.floor(i*j*.5))%glas.length]
     B(X,Y,.091,W+.145,H+.151,.165,0x766956)
     B(X,Y,.191,W,H,.051,col,12)
+    if(nahe&&stil!==2&&i!==0&&(index+j+i)%4!==0){
+     const stoff=[0x9b8462,0x603d38,0x637a74,0x725a47][(index*13+j*7+i)%4]
+     for(const s of [-1,1]){
+      const breite=W*(.085+.041*((index+2*j+i+s+1)%5))
+      B(X+s*(W-breite)/2,Y,.225,breite,H,.016,stoff,14)
+     }
+    }
     B(X,Y,.227,.067,H,.044,gruen)
     if(!nahe)continue
     B(X,Y+.388,.221,W,.054,.073,gruen)
@@ -231,7 +238,7 @@ function garage(k,m,bewegt){
    B(-57+dx,4.907,z,.441,.132,.421,licht,12)
   }
  }
- for(const z of [145.73,170.61])B(-57,4*(z-145)/27+.021,z,10.82,.035,.281,slate,7,.147)
+ for(const z of [145.73,170.61])B(-57,4*(z-145)/26.4+.021,z,10.82,.035,.281,slate,7,.147)
 }
 function tramstrasse(k,m,bewegt){
  const {box:B,wire:W,cyl:C,sign:S,flat:F}=k
@@ -376,7 +383,7 @@ function druckerei(k,m){
  }
  for(const y of [13.284,14.713])B(118.114,y,162,.206,.113,13.75,steel)
  S('MORGENROT',117.929,14,162,13.36,1.636,-R,paper,ox)
- // Rollenwechsel hinter dem verglasten Längsschnitt am Steg.
+ // Rollenwechsel hinter dem verglasten Längsschnitt des Gewerbehofs.
  for(let j=0;j<6;j++){
   const x=80.517+4.985*j
   B(x,9.483,227.3,4.591,.937,2.742,gruen,6)
@@ -391,31 +398,6 @@ function druckerei(k,m){
   B(x,11.249,228.268,2.733,1.431,.057,0xe1d8b3,14)
   for(let i=0;i<7;i++)B(x,11.806-i*.153,228.304,2.411-.17*(i%4),.041,.026,slate)
   B(x,13.829,228.047,3.421,.135,.325,licht,12)
- }
- for(const a of m.stegfelder){
-  const {x,y,z,breite:w,tiefe:d,yaw,neigung,seite}=a
-  if(seite){
-   B(x,y,z,.069,1.522,d,0x72a1ba,8,neigung,yaw)
-   B(x,y-.236,z,.122,3.441,.137,gruen,0,0,yaw)
-  }else{
-   B(x,y,z,w,.221,d,gruen,0,neigung,yaw)
-   B(x,y-.155,z,1.371,.088,.337,white,12,0,yaw)
-  }
- }
- for(const r of m.ways){
-  if(r.kind!=='bridge'&&r.a.name!=='Aufgang zur Redaktion')continue
-  const {a,b,w}=r,dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,L=Math.hypot(dx,dz),A=Math.atan2(dx,dz)
-  const xy=(p,h,v)=>[a.x+dx*p+v*dz/L,a.y+dy*p+h,a.z+dz*p-v*dx/L]
-  for(let j=3;j<L-2;j+=5.4){
-   const p=j/L
-   if(j<8&&a.name==='Aufgang zur Redaktion'||b.name==='Redaktion'&&j>L-16||a.name==='Redaktion'&&j<15||b.name==='Papierlager'&&j>L-14)continue
-   const h=a.y+dy*p
-   for(const s of [-1,1]){
-    B(...xy(p,-h*.5,s*(w/2-.279)),.29,h,.29,slate,6,0,A)
-    B(...xy(p,-.371,s*(w/2-.279)),.521,.424,.521,steel,0,0,A)
-    W(...xy(p,-2.105,s*(w/2-.279)),...xy(p+.031,-.28,s*(w/2-.279)),.205,slate,'box')
-   }
-  }
  }
  for(const {x,z,d} of m.solids.filter(b=>b.zuerich==='foerderer')){
   B(x,4.87,z,1.421,.16,d,slate,6)
@@ -438,4 +420,5 @@ export function quartier(k,m,bewegt){
  garage(k,m,bewegt)
  tramstrasse(k,m,bewegt)
  druckerei(k,m)
+ regenviertel(k,m,bewegt)
 }

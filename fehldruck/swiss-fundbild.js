@@ -1,12 +1,15 @@
 import {fundplan} from './swiss-fundplan.js'
 import {vorhanden} from './swiss-versorgung.js'
+import {fundmoebelBild} from './swiss-zuerich-fundbild.js'
 import {charcoal,steel,paper,white,red} from './world-ink.js'
 const gelb=0xfcbc43
 // Die Position bezeichnet die Unterseite des Modells. Die kleine Gruppe
 // bleibt für einen angebrochenen Vorrat erhalten und verschwindet erst leer.
 export function versorgungsbild(k,m,bewegt){
+ if(m.n===1)fundmoebelBild(k,m)
  const modelle=fundplan(m,'easy').funde.map(f=>{
-  const {x,y,z,art,typ}=f,gruppe=k.begin(x,y,z)
+  const {x,y,z,typ}=f,art=f.modell??f.art,gruppe=k.begin(x,y,z)
+  if(f.winkel)gruppe.rotation.y=f.winkel
   gruppe.name='Vorrat · '+f.id
   const teil=(u,v,h,w,d,hoch,c,stil=0)=>k.box(x+u,y+h+hoch/2,z+v,w,hoch,d,c,stil)
   if(typ==='hp'){

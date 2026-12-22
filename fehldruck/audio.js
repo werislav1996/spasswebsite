@@ -1,4 +1,4 @@
-import {swissRoom,swissSound} from './swiss-kulisse-ton.js'
+import {auftaktTon,swissRoom,swissSound} from './swiss-kulisse-ton.js'
 import {aufnahme} from './audio/swiss-aufnahme.js'
 import {flamePressure} from './weapons.js'
 import {focusLeft} from './fokus.js'
@@ -91,7 +91,7 @@ export function createAudio() {
   const clips=new Map(),live=new Set(),beds=new Map(),counters=new Map()
   const mix={master:.82,music:.62,effects:.91,dialog:1},bus={},pending=[]
   let damped=false,EQ,hall,phoneMix=false,pulse=createPulse(),passes=0
-  let studioton=null
+  let studioton=null,ruf=null
   let ctx,ready=false,paused=false,setup,failed=false,state,place='street',listener
   let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,announced=false,oldCombat=false
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
@@ -883,9 +883,24 @@ export function createAudio() {
     state=s;listener=s.p
     if(s.sw&&Ctx&&!studioton)studioton=loadBank('swiss-aufnahme',aufnahme,16000,clips)
       .catch(err=>console.warn('SWISSMAN · Aufzeichnung nicht lesbar',err.message))
+    if(s.op==='swiss01'&&Ctx&&!ruf)ruf=loadBank('swiss-nei',{swissNei:[0,28800]},32000,clips)
+      .catch(err=>console.warn('Zürich · NEI nur mit Untertitel',err.message))
     place=s.sw?swissRoom(s):s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
+    if(s.sw?.auftakt){
+      if(!s.sw.auftakt.nei&&!running.has('ohneAuftaktTon')){
+        try{auftaktTon(s,running,locationSound,sound,now)}
+        catch{running.set('ohneAuftaktTon',true)}
+      }
+      const alter=s.t-s.sw.ansageAb
+      if(alter>=0&&alter<1.26&&!running.has('haltestelle')){
+        // Nur die Haltestellenansage am Anfang des vorhandenen Takes.
+        const key='Martin/Nächster Halt, Hardturm. Die Falschmeldung fährt nicht weiter.'
+        const a=spatial({x:20.52,y:6.61,z:168.16},38)
+        if(sound(key,'dialog',.37*a.volume,6,now,1,a.pan,3720,20160/stimmen[key][1],alter))running.set('haltestelle',true)
+      }
+    }
     brenner(s);antrieb(s)
     if(damped!==!!focusLeft(s)){
       damped=!damped

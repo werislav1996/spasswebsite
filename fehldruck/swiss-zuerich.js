@@ -18,8 +18,19 @@ export function mietshaus(m,{P,K,W,L,A,solid}){
  m.schutz??=[]
  m.stiegen=[]
  const schutz=(x,y,z,w,h,d)=>m.schutz.push({x,y,z,w,h,d,klang:'stairs'})
- const block=(teil,x,y,z,w,h,d,mat='concrete')=>solid(teil==='glas'?'sglass':'swall',x,y,z,w,h,d,mat,{zuerich:teil})
+ const block=(teil,x,y,z,w,h,d,mat='concrete')=>solid(mat==='glass'?'sglass':'swall',x,y,z,w,h,d,mat,{zuerich:teil})
  const rand=(x,y,z,w,h,d)=>block('putz',x,y,z,w,h,d)
+ // Die Zarge sitzt neben der lichten Öffnung. Bodenleiste, Pfosten und
+ // Sturz werden aus denselben Massen gezeichnet und getroffen.
+ function durchgang(x,y,z,breite,hoehe,ost=false){
+  const profil=(teil,q,H,w,h,d)=>block(teil,ost?x:x+q,y+H,ost?z+q:z,ost?d:w,h,ost?w:d,'metal')
+  for(const s of [-1,1])profil('zarge',s*(breite/2+.04),1.22,.08,2.44,.212)
+  profil('zarge',0,2.49,breite+.16,.1,.212)
+  profil('schwelle',0,.006,breite,.012,.23)
+  if(hoehe>2.54)profil('sturz',0,(2.54+hoehe)/2,breite,hoehe-2.54,.15)
+ }
+ durchgang(0,12,10.56,1.36,3.8,true)
+ durchgang(17.875,12,13,1.45,3.8)
  m.rails.push([0,-2.259,11.16,-2.259,12],[0,-2.259,0,0,12],[11.16,-2.259,11.16,0,12])
  block('putz',10.54,15.045,0,1.09,1.51,.17)
  block('decke',5.57,15.896,-1.179,11.42,.186,2.423)
@@ -64,19 +75,33 @@ export function mietshaus(m,{P,K,W,L,A,solid}){
    gang(links,a);gang(b,l);gang(l,plate);gang(plate,r);gang(r,c)
    ende=d
   }
-  // Nordfenster im Treppenkern, zum Hof die offene, abgestützte Metallstiege.
-  m.rails.push([x+.13,an,x+1.87,an,12],[x-1.87,an,x-.13,an,0])
+  // Die beiden inneren Wangen enden am selben Querholm, die äusseren
+  // reichen bis zu den Pfosten. Auch am obersten und untersten Lauf.
+  for(let y=0;y<=12;y+=2){
+   const Z=y%4?ab:an
+   m.rails.push([x-.13,Z,x+.13,Z,y])
+   for(const s of [-1,1]){
+    const offen=(y===12&&s>0)||(!y&&s<0)
+    if(hof||offen)m.rails.push([x+s*(offen?.13:1.81),Z,x+s*(hof?2.02:1.96),Z,y])
+   }
+   if(y)block('auflager',x,y-.265,Z,4.12,.19,.21,hof?'metal':'concrete')
+  }
   const front=ab+sign*1.96,back=z-sign*1.05,mitte=(front+back)/2
   block('decke',x,15.99,mitte,4.32,.26,7.75)
   if(hof){
    for(const sx of [-1,1])for(const Z of [back,an,ab,front])block('stahl',x+sx*2.018,7.94,Z,.116,15.94,.121,'metal')
+   durchgang(x+2.02,0,z,1.82,3.77,true)
    for(let y=0;y<=12;y+=4){
     // Auf der Hausseite ist je Geschoss eine Türe. Die obere Wohnung nutzt das Atlasblatt.
     if(y<12)block('diensttuer',x,y+1.21,back+.038,1.28,2.42,.082,'metal')
-    for(const sx of [-1,1])if(y||sx<0)m.rails.push([x+sx*2.02,back+.14,x+sx*2.02,an,y])
+    // Der Treppenkern steht östlich über die Hausecke vor. Die Stirnseite
+    // führt zurück zur Fassade, nur der EG-Ausgang nach Osten bleibt frei.
+    m.rails.push([y===12?19.5:19.45,back,x+2.02,back,y])
+    for(const sx of [-1,1])if(y||sx<0)m.rails.push([x+sx*2.02,back,x+sx*2.02,an,y])
     if(y===12)break
     for(const sx of [-1,1])m.rails.push([x+sx*2.02,ab,x+sx*2.02,front,y+2])
     m.rails.push([x-2.02,front,x+2.02,front,y+2])
+    block('hoffenster',x,y+3.885,front,4.04,3.77,.058,'glass')
    }
    return
   }
@@ -84,7 +109,6 @@ export function mietshaus(m,{P,K,W,L,A,solid}){
   rand(x+2.07,5.98,mitte,.2,11.96,7.54)
   // Über der obersten Wohnungsschwelle ist ein Sturz. Nördlich des Lichtschachts schliesst die Fassade.
   rand(x+2.07,13.92,(front+8.12)/2,.19,3.84,8.12-front)
-  rand(x+2.07,15.09,z,.16,1.5,1.4)
   for(const sx of [-1,1])rand(x+sx*1.766,7.94,front,.61,15.88,.36)
   let kante=0
   for(const y of [2,6,10]){
@@ -92,18 +116,23 @@ export function mietshaus(m,{P,K,W,L,A,solid}){
    block('glas',x,y+1.91,front,2.93,2.5,.14,'glass');kante=y+3.16
   }
   rand(x,(kante+15.89)/2,front,2.93,15.89-kante,.35)
-  rand(x,9.11,back,4.16,13.54,.21)
-  for(const sx of [-1,1])block('glas',x+sx*1.52,1.17,back,1.1,2.34,.09,'glass')
+  rand(x,9.21,back,4.16,13.34,.21)
+  durchgang(x,0,back,1.86,2.54)
+  for(const sx of [-1,1])block('glas',x+sx*1.54,1.27,back,1.06,2.54,.09,'glass')
   for(let y=4;y<=12;y+=4)block('haustuer',x+.63,y+1.155,back-.112,1.05,2.31,.065,'wood')
  }
  treppe(false);treppe(true)
- const wind=P('Windfang',-2.07,13.275,0,2,4.14,3.33,false,'eingang')
+ const wind=P('Windfang',-2.07,13.28,0,2,4.14,3.34,false,'eingang')
  wind.inventar='';wind.mat='tile'
  schutz(-2.07,1.66,13.27,4.25,3.32,3.6)
- for(const x of [-4.14,0])rand(x,1.57,13.27,.185,3.14,3.33)
- block('decke',-2.07,3.18,13.27,4.33,.22,3.33)
+ for(const x of [-4.14,0])rand(x,1.57,wind.z,.185,3.14,wind.d)
+ block('decke',-2.07,3.18,wind.z,4.33,.22,wind.d)
  const brief=P('EG · Briefkästen',-2.35,18.95,0,2,4.7,8,true,null,3.3)
  brief.inventar='briefE51';brief.mat='tile'
+ brief.festeTore=true
+ brief.sides={N:[[-3.07,-1.07]],S:[[-3.6,-1.1]],W:[[17.15,20.75]]}
+ durchgang(wind.x,0,14.95,2,brief.h)
+ durchgang(brief.x,0,22.95,2.5,brief.h)
  A('Briefkästen',brief)
  const keller=P('Kellerflur',-7.575,18.95,0,2,5.75,3.7,true,null,3.08)
  keller.inventar='rohrN36 kisteS55';keller.sealed=true
@@ -116,7 +145,8 @@ export function mietshaus(m,{P,K,W,L,A,solid}){
  L('Hausflur 0|Windfang|Briefkästen',1.9,'indoor')
  L('Briefkästen|Hoftor|Hofgang|Velounterstand|Gemeinschaftshof|Spielhof',6,'walk')
  L('Hof Türseite 0|Servicetür|Trockenplatz|Spielhof',3.7,'walk')
- L('Spielhof|Hofgang',4,'walk')
+ P('Spielweg',22,44,0,2)
+ L('Spielhof|Spielweg|Hofgang',4,'walk')
  schutz(-2.35,1.85,29.7,6.6,3.7,14.1)
  block('dach',-2.35,3.72,29.7,7.1,.22,14.1)
  for(const s of [-1,1])for(const t of [24,29.4,35.9])block('stahl',-2.35+s*3.22,1.85,t,.204,3.7,.205,'metal')
@@ -149,7 +179,7 @@ export function strassenzug(m,{solid,W,P,L}){
   [0,102.6,27,11.2,14,'N',1],[28,102.6,27,11.2,19,'N',0],[52,103,19,13,16,'N',1],
   [-105,99,42,22,17,'S',1],[-58,97,28,19,19,'S',0],[-110,148,24,21,18,'N',2],
   [-79,153.7,19,13.4,14,'S',0],[-39,153,19,12,17,'S',1],
-  [-19,151,19,15,21,'S',2],[2,152,20,16,18,'S',1,'NACHTKIOSK'],[24,152,21,17,16,'S',0,'BACKSTUBE'],
+  [-19,151,19,15,21,'S',2],[2,152,20,16,18,'S',1,'NACHTKIOSK'],[29.25,152,10.5,17,16,'S',0,'BACKSTUBE'],
   [47,147,22,16,18,'S',1,'CAFÉ CORA'],[64.5,143,11,12,17,'S',0],
   [-24,196,20,20,12,'N',0],[-3,198,20,21,18,'N',1],[16,198,15,21,21,'N',2],
   [62,195,17,21,20,'N',0],[84,196,26,25,17,'N',2],[112,193,26,24,17,'N',1],
@@ -189,16 +219,34 @@ export function strassenzug(m,{solid,W,P,L}){
   bauteil('parzelle',r.x,r.y+r.h+.13+h/2,r.z,r.w,h,r.d,'concrete',{seite,stil,index:nr++})
  }
  // Paralleler Fussweg links neben der Garagenrampe, mit echtem Anschluss oben und unten.
- P('Garagentreppe',-49.2,146,0,3);P('Parkausgang',-49.2,168,4,3)
- P('Fussgängerausgang',-52,142,0,3)
+ P('Garagentreppe',-49.2,146,0,3);P('Parkausgang',-49.2,172,4,3);P('Treppenaustritt',-49.2,171.4,4,3)
+ P('Fussgängerausgang',-49.2,142,0,3)
  L('Tiefgarage|Fussgängerausgang|Garagentreppe',2.45,'walk')
- W('Garagentreppe','Parkausgang',2.5,'stairs');W('Parkausgang','Garagenrampe',2.9)
+ W('Garagentreppe','Treppenaustritt',2.5,'stairs');L('Treppenaustritt|Parkausgang|Garagenrampe',2.9)
  // Die Öffnung zu den Lauben zeigt über die ganze Breite auf den Platz.
- const arkade=m.nodes.Arkaden
- arkade.sides={W:[[140.8,149.2]],S:[[140.3,145.7]]}
- arkade.klang='atrium'
- const halle=m.nodes.Tiefgarage
- halle.sides={S:[[-61.6,-52.4],[-50.46,-47.94]],E:[[123,133]],W:[[123,133]]}
+ m.nodes.Arkaden.klang='atrium'
+ // Diese Öffnungen haben eine eigene Schwelle. Eine zusätzliche Schräge zur
+ // Raummitte darf die Zarge weder verschieben noch nachträglich aufweiten.
+ const tor=(name,oeffnungen)=>{
+  const r=m.nodes[name]
+  r.festeTore=true;r.sides={}
+  for(const [seite,mitte,breite,hoehe] of oeffnungen){
+   const quer=seite==='N'||seite==='S',s='NW'.includes(seite)?-1:1
+   const kante=quer?r.z+s*r.d/2:r.x+s*r.w/2
+   const teil=(u,y,l,h,t,art='stahl')=>bauteil(art,quer?u:kante,y,quer?kante:u,quer?l:t,h,quer?t:l,art==='stahl'?'metal':'concrete')
+   ;(r.sides[seite]??=[]).push([mitte-breite/2,mitte+breite/2])
+   for(const i of [-1,1])teil(mitte+i*(breite/2+.055),r.y+hoehe/2,.11,hoehe,.26)
+   teil(mitte,r.y+hoehe+.075,breite+.22,.15,.26)
+   if(hoehe+.15<r.h)teil(mitte,r.y+(r.h+hoehe+.15)/2,breite,r.h-hoehe-.15,.15,'mauer')
+  }
+ }
+ tor('Tiefgarage',[['S',-57,9.2,3.86],['S',-49.2,2.5,2.55],['E',128,10,3.76],['W',128,10,3.76]])
+ tor('Einkaufshalle',[['W',127.4,4.8,3.24],['E',127,8,3.65],['S',18,11,4.12]])
+ tor('Arkaden',[['W',145,8.4,4.31],['S',143,5.4,4.31]])
+ tor('Versand',[['N',184,5,4.23],['W',199,3.6,3.2],['S',184,2.1,2.47],['E',199,6,4.2]])
+ tor('Sanitätsraum',[['N',184,2.1,2.47],['S',184,2.1,2.47]])
+ tor('Papierlager',[['N',184,2.1,2.47],['W',244,1.74,2.3],['E',245.2,6,4.2],['S',185.08,2.1,2.47]])
+ tor('Drucksaal',[['W',246,6,4.2],['N',225,6,4.2],['E',248,8,4.65],['E',255.8,1.6,2.45],['S',217.77,3.6,2.6]])
  // Die Passanten bewegen sich über den ganzen Strassenquerschnitt.
  // Die Rampe hat einen Schacht. Die Strassenplatte setzt erst am oberen Ende ein.
  const haltebucht=P('Strassenbogen',-61.5,178,4,4,29,12)
@@ -215,13 +263,24 @@ export function strassenzug(m,{solid,W,P,L}){
  P('Liefergasse',77.6,123,4,4);P('Caféhinterhof',77.6,96,4,4)
  P('Lieferzugang Café',92,96,4,4)
  L('Marktgasse|Liefergasse|Caféhinterhof|Lieferzugang Café|Café',3.45)
- for(const x of [-62.69,-51.31])bauteil('mauer',x,1.711,156.3,.372,6.18,22.6)
+ // Stützwände folgen der gesamten Rampe. Die offenen oberen Enden treffen
+ // die waagrechte Strassenplatte. Auch das östliche Trottoir steigt stetig.
+ for(const x of [-62.69,-51.31,-47.76])bauteil('mauer',x,2.42,158.2,.372,5.48,26.4)
+ for(const x of [12.3,23.7])bauteil('mauer',x,2.38,149.25,.4,5.24,22.5)
+ for(const z of [122.8,131.2])bauteil('mauer',46,2.38,z,24,5.24,.4)
+ bauteil('decke',18,8.15,148.4,12,.34,12.4)
+ schutz(18,4.05,148.4,11,8.16,12.4)
+ for(const x of [12.32,23.68])for(const z of [142.4,154.4])bauteil('stahl',x,6.49,z,.37,2.98,.37,'metal')
+ schutz(23.82,1.82,34,10,3.64,7)
+ bauteil('dach',23.82,3.65,34,10,.19,7,'metal')
+ for(const x of [19.04,28.6])for(const z of [30.72,37.28])bauteil('stahl',x,1.78,z,.16,3.56,.16,'metal')
  for(const x of [-4.171,-3.486])bauteil('wagen',x,.48,21.266,.55,.953,.735,'metal')
  bauteil('velodach',-21.164,2.524,60,4.496,.151,6.891,'metal')
+ schutz(-21.164,1.26,60,4.496,2.52,6.891)
  bauteil('velo',-21.164,.565,60,2.211,1.125,4.905,'metal')
  for(const x of [213.5,236.4])for(const z of [239.1,253.9])bauteil('foerderer',x,4.52,z,1.421,1.04,6.811,'metal')
  for(const [x,z] of [[-66,122.85],[-66,130.02]])bauteil('poller',x,.609,z,.49,1.218,.49,'metal')
- // Reale Betriebsbauten entlang des oberen Zugangs.
+ // Die Durchfahrt unter dem Querbau führt auf Strassenniveau in den Werkhof.
  for(const [x,z,w,d,h] of [[29,219,19,28,15],[93,218,30,15,16],[126,231,9,21,11],[197,226,6,20,12]]){
   bauteil('parzelle',x,4+h/2,z,w,h,d,'concrete',{seite:'N',stil:2,index:nr++})
  }
@@ -230,6 +289,28 @@ export function strassenzug(m,{solid,W,P,L}){
  bauteil('decke',93,14.058,227.5,30,.277,4)
  glas(93,11.449,229.49,30,4.882,.074)
  for(const x of [78.07,107.93])glas(x,11.454,227.48,.073,4.89,4)
+ const ueberdachen=(x,z,w,d,h)=>{
+  bauteil('decke',x,4+h+.14,z,w,.28,d)
+  schutz(x,4+h/2,z,w,h,d)
+ }
+ ueberdachen(38.5,196.25,30,17.5,5.36)
+ bauteil('parzelle',38.5,14.32,196.25,30,9.36,17.5,'concrete',{seite:'N',stil:2,index:nr++})
+ // Der westliche Teil der Durchfahrt wird von einer Pförtnerloge getragen.
+ bauteil('mauer',26.25,6.68,196.25,5.5,5.36,17.5)
+ for(const x of [29.5,53])for(const z of [188,196,204.5])bauteil('mauer',x,6.68,z,1,5.36,1)
+ for(const x of [39,53])bauteil('mauer',x,6.68,211,1,5.36,1)
+ bauteil('stahl',46,9,211,15,.72,1,'metal')
+ for(const x of [39,53])bauteil('mauer',x,6.32,207.75,1,4.64,5.5)
+ ueberdachen(46,208.4,15,6.8,5.36)
+ // Hallenpfeiler und Vordach verbergen das Personalblatt von der Torachse.
+ ueberdachen(167.5,244,8,15,4.3)
+ for(const z of [237,244.2,251])bauteil('mauer',164,6.15,z,.87,4.3,1.02)
+ // Bündige Anlieferung, von der aus Laderampe und Personalweg abzweigen.
+ ueberdachen(251,250,11,18,5)
+ for(const z of [241.45,258.55])bauteil('stahl',256,6.5,z,.45,5,.45,'metal')
+ for(const [x,z,w,d] of [[184,212,16,4],[184,232.25,16,4.5],[200.5,245.7,8,12]])ueberdachen(x,z,w,d,3.9)
+ for(const x of [176.11,191.89])for(const [z,d] of [[212,4],[232.25,4.5]])bauteil('mauer',x,5.95,z,.22,3.9,d)
+ for(const z of [239.81,251.59])bauteil('mauer',200.5,5.95,z,8,3.9,.22)
  for(const [x,z] of [[-31.9,79.1],[-8.12,89.92],[-6.83,67.77],[34.9,61.54],[17.78,50.06]]){
   bauteil('baum',x,1.725,z,.52,3.45,.52,'wood')
   bauteil('beet',x,.184,z,3.32,.368,3.39)
@@ -244,32 +325,43 @@ export function strassenzug(m,{solid,W,P,L}){
  }
 }
 
-// Die beiden Felder des Pressestegs werden erst nach dem Zuschneiden der
-// Rampen aufgelegt. Im Grundriss werden schräge Scheiben in schmale
-// Trefferstreifen zerlegt. Das Bild verwendet durchgehende Scheiben.
-export function stegfelder(m){
- m.stegfelder=[]
- for(const {a,b,w,kind} of m.ways){
-  if(kind!=='bridge')continue
-  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,L=Math.hypot(dx,dz)
-  const ab=r=>r.w?Math.min(r.w/2/Math.abs(dx),r.d/2/Math.abs(dz)):0
-  const start=ab(a),ende=1-ab(b),anzahl=Math.ceil((ende-start)*L/5.5)
-  const laenge=(ende-start)/anzahl,yaw=Math.atan2(dx,dz),neigung=-Math.atan2(dy,L)
-  const punkte=(t,v,h)=>({x:a.x+dx*t+dz/L*v,z:a.z+dz*t-dx/L*v,y:a.y+dy*t+h})
-  for(let i=0;i<anzahl;i++){
-   const t=start+i*laenge
-   for(const seite of [-1,0,1]){
-    const v=seite*(w*.5-.04),h=seite?1.865:3.387,breite=seite?.069:w+.389
-    const mitte=punkte(t+laenge*.5,v,h)
-    m.stegfelder.push({...mitte,yaw,neigung,breite,tiefe:laenge*Math.hypot(L,dy)+.009,seite})
-    const n=seite?7:3,s=laenge/n,W=Math.abs(dx*s)+Math.abs(dz/L)*breite,D=Math.abs(dz*s)+Math.abs(dx/L)*breite
-    for(let j=0;j<n;j++){
-     const p=punkte(t+(j+.5)*s,v,h)
-     m.solids.push({...p,kind:seite?'sglass':'swall',mat:seite?'glass':'metal',zuerich:seite?'stegscheibe':'stegdach',
-      w:W,h:(seite?1.522:.221)+Math.abs(dy*s),d:D})
-     if(!seite)m.schutz.push({...p,y:p.y-1.51,w:W,h:3.86,d:D,klang:'street'})
-    }
+// Randmauern nur dort, wo eine Parzelle wirklich endet. Eine nebenan
+// anschliessende Bodenplatte, Tür oder Rampe schneidet den Rand auf ganzer
+// Breite auf. Die Aussenseite der Stützmauer reicht bis zum Hofniveau.
+export function grundstuecke(m,solid){
+ const felder=[...m.rooms,...m.trottoirs]
+ const anschluesse=[]
+ for(const {a,b,w,zuerich} of m.ways){
+  if(zuerich||a.y===b.y)continue
+  for(const {x,y,z} of [a,b])anschluesse.push({x,y,z,w:a.x===b.x?w:.1,d:a.z===b.z?w:.1})
+ }
+ const wand=m.solids.filter(b=>b.kind==='swall'||b.kind==='sglass')
+ for(const [nr,r] of felder.entries()){
+  if(r.inside||r.code||r.phase<2)continue
+  for(const quer of [false,true])for(const s of [-1,1]){
+   const [x,z,w,d]=quer?['x','z','w','d']:['z','x','d','w']
+   const k=r[z]+s*r[d]/2,ende=r[x]+r[w]/2,offen=[]
+   const nebenan=(p,gleicheKante=false)=>{
+    const a=s*(p[z]-k)
+    if(a-p[d]/2>.035||a+p[d]/2<(gleicheKante?-.001:.001))return
+    offen.push([p[x]-p[w]/2,p[x]+p[w]/2])
    }
+   for(const [i,p] of felder.entries())if(i!==nr&&Math.abs(p.y-r.y)<.23)nebenan(p,i<nr)
+   for(const p of anschluesse)if(Math.abs(p.y-r.y)<.23)nebenan(p)
+   for(const p of wand)if(p.y-p.h/2<r.y+.32&&p.y+p.h/2>r.y+.88)nebenan(p,true)
+   function mauer(a,b){
+    if(b-a<.04)return
+    const h=r.y+1.66,mitte=(a+b)/2,rand=k+s*.11
+    solid('swall',quer?mitte:rand,h/2-.25,quer?rand:mitte,quer?b-a:.22,h,quer?.22:b-a,
+     'concrete',{zuerich:'mauer',grundstueck:r.name})
+   }
+   let anfang=r[x]-r[w]/2
+   for(const [l,u] of offen.sort((a,b)=>a[0]-b[0])){
+    if(l>anfang)mauer(anfang,Math.min(ende,l))
+    anfang=Math.max(anfang,u)
+    if(anfang>=ende)break
+   }
+   mauer(anfang,ende)
   }
  }
 }

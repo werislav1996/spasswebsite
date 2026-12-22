@@ -1,3 +1,4 @@
+import {gangGueltig} from './gang-gelenke.js'
 import {alteVerletzung,validImpact} from './impact-bestand.js'
 import {validateFalls} from './dienst-sturz.js'
 // Ein Spielstand enthält ausschliesslich Simulationsdaten. Eingabegeräte, Audio und
@@ -11,6 +12,7 @@ import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
 import {issuedGun,duty} from './dienst.js'
 import {karte} from './swiss-karte.js'
+import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
 import {vorschlag} from './trageplan.js'
 import {retired,validLoad} from './munition.js'
 import {alteOrte,altbestand,exemplare,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
@@ -42,8 +44,9 @@ export function pruefeSwissBestand(s,xyz){
   if(s.waffenstand===5&&(!fruehereModule(s)||!alteGarben(s)))return false
   for(const e of s.enemies)alteVerletzung(s,e)
   const start=[null,...vorschlag(karte(s.op).guns).map(id=>({id}))]
-  return safeTree(s)&&s.enemies.every(e=>validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
-    swissBeute(s,xyz)&&inventory(s,{items:{},w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
+  const items=s.op==='swiss01'?Object.fromEntries(Object.entries(zusatzwaffen).map(([key,id])=>[key,{id}])):{}
+  return safeTree(s)&&s.enemies.every(e=>gangGueltig(e)&&validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
+    swissBeute(s,xyz)&&inventory(s,{items,w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
     list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)
 }
 // Vor dem ersten Beutestand gingen Dienstwaffen ohne Kennzeichnung durch
@@ -78,6 +81,7 @@ function swissBeute(s,xyz){
   return true
  }
  if(!s.w.slots.every(g=>g===null||pruefen(g)))return false
+ if(s.op==='swiss01'&&(!record(s.items)||!Object.values(s.items).every(g=>g===null||pruefen(g))))return false
  for(const e of s.enemies){
   if(e.disarmed!==undefined&&!bool(e.disarmed)||e.disarmedAt!==undefined&&!between(e.disarmedAt,0,s.t+.001)||
      e.ammo!==undefined&&!integer(e.ammo,20))return false
@@ -210,7 +214,7 @@ const states=['patrol','suspect','inspect','report','combat','search','return','
 function enemy(e,i,initial,s){
   const xyz=raum(s)
   const spawn=initial.enemies[i]
-  if(!spawn||!record(e)||e.slot!==spawn.slot||e.posten!==spawn.posten||
+  if(!spawn||!record(e)||!gangGueltig(e)||e.slot!==spawn.slot||e.posten!==spawn.posten||
      e.generation!==undefined&&!integer(e.generation,1e8)||e.helmAb!==undefined&&!e.helmetOff||
      (e.kopfBis!==undefined)!==(e.kopfArt!==undefined))return false
   if(e.verschüttet!=null||e.quetschZeit!=null){

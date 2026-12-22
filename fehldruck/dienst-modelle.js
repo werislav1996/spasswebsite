@@ -18,7 +18,7 @@ export function fatigues(shape,body,limbs,suit,l){
  shape(body,pack,0,.327,.155,.483*l,.427,.114)
  shape(body,0x484d40,0,.333,.207,.419*l,.4,.046)
  shape(body,0x363b32,0,.503,-.023,.391,.119,.337,5)
- for(const {side:s,leg,knee,arm,elbow,wrist} of limbs){
+ for(const {side:s,leg,knee,fuss,arm,elbow,wrist} of limbs){
   // Stehkragen, Schulterbrücke und aufgesetzte Gürteltaschen.
   shape(body,suit,s*.119,.551,.018,.088,.115,.211,0,.246,-s*.36,-s*.41)
   shape(body,trim,s*.196*l,.5,-.007,.087,.156,.362,0,.081,0,-s*.164)
@@ -31,8 +31,8 @@ export function fatigues(shape,body,limbs,suit,l){
   shape(knee,pack,0,-.013,.086,.18,.196,.084,6)
   shape(knee,rubber,0,-.006,.119,.135,.138,.062,6)
   shape(knee,0x302d28,0,-.277,-.003,.209,.219,.24,5)
-  shape(knee,0x39352d,0,-.354,.049,.209,.149,.315,6,-.059)
-  shape(knee,black,0,-.422,.054,.206,.042,.315,5)
+  shape(fuss,0x39352d,0,-.004,.049,.209,.149,.315,6,-.059)
+  shape(fuss,black,0,-.072,.054,.206,.042,.315,5)
   // Feine Schulterkante statt Gelenkkugel. Ärmel überlappen die
   // Drehpunkte, sodass bei gebeugtem Arm kein Loch im Stoff aufreisst.
   shape(arm,suit,0,-.084,0,.224,.348,.259,6,0,0,-s*.095)
@@ -49,7 +49,7 @@ export function fatigues(shape,body,limbs,suit,l){
  }
 }
 export function seams(shape,body,limbs,l){
- for(const {side:s,leg,knee,arm,elbow,wrist} of limbs){
+ for(const {side:s,leg,knee,fuss,arm,elbow,wrist} of limbs){
   shape(body,rubber,s*.18*l,.47,.234,.081,.069,.035,0,0,0,-s*.23)
   shape(body,steel,s*.18*l,.47,.253,.071,.012,.011,0,0,0,-s*.23)
   for(let i=0;i<3;i++){
@@ -61,6 +61,9 @@ export function seams(shape,body,limbs,l){
   shape(leg,trim,0,-.307,.014,.217,.038,.251,5,.157,0,-s*.135)
   shape(knee,trim,0,-.086,-.008,.213,.042,.226,5,-.067)
   for(const y of [-.017,.028])shape(knee,0x53544f,0,y,.151,.101,.009,.01)
+  // Abgesetzte Ferse und Kappe teilen die Drehung des Knöchels.
+  shape(fuss,rubber,0,-.054,-.061,.198,.046,.079,5)
+  shape(fuss,trim,0,.013,.135,.186,.055,.113,6,-.25)
   for(let i=0;i<3;i++)shape(knee,0x605847,0,-.237-i*.033,.105,.112,.014,.022,0,.047,0,i%2?.14:-.14)
   shape(arm,0x69705f,s*.005,-.055,.002,.219,.03,.263,5,-.136,0,-s*.27)
   shape(arm,trim,0,-.218,.001,.199,.035,.206,5,.119,0,s*.28)

@@ -279,7 +279,11 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
  const h=p.crouch?1.1:1.76
  for(const a of ['x','z']){
   const x=a==='x'?p.x+dx:p.x,z=a==='z'?p.z+dz:p.z,y=floorAt(x,z,p.y,s)
-  if(!stand(s,x,p.y,z,r,h)||!canFall&&y<p.y-.59)continue
+  // Ein freier Sprung hat keine eigene Standfläche auf Möbeln oder Holmen.
+  // In Zürich deshalb je Achse bis zum Landeboden prüfen. So kann die
+  // Schwerkraft den Spieler im nächsten Takt nicht in eine Kante setzen.
+  const fuss=canFall&&p===s.p&&s.op==='swiss01'?Math.min(y,p.y):p.y
+  if(!stand(s,x,fuss,z,r,h+(p.y-fuss))||!canFall&&y<p.y-.59)continue
   p.x=x;p.z=z
   if(!canFall||p.ground&&Math.abs(y-p.y)<.39)p.y=y
  }

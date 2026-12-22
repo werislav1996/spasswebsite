@@ -1,3 +1,4 @@
+import {gangStart,gangSchritt,haltepunkt,chefSchritt} from './gang.js'
 import {verletzt} from './impact-dienst.js'
 import {reaktion,treffer,exponiert,unterbrechen} from './impact.js'
 import {koerper,schnitt,ort,grob,seite,haende,gehfaehig,angeschlagen,unten,regulaer} from './impact-pose.js'
@@ -386,6 +387,17 @@ function rememberGuards(s,state){
  for(let k=0;k<s.enemies.length;k++){
   const e=s.enemies[k],p=state.foes[k]??={}
   p.x=e.x;p.y=e.y;p.z=e.z;p.duck=e.duck||0;p.yaw=e.yaw;p.phase=e.phase;p.t=s.t;p.generation=e.generation||0
+  // Der nächste Projektilschnitt braucht die Haltung am Segmentanfang.
+  // Dieselben zwei Puffer wiederverwenden, ohne lebende Füsse zu teilen.
+  const g=e.gang
+  if(g){
+   const alt=p.gang??={fuesse:[{},{}]},fuesse=alt.fuesse
+   Object.assign(alt,g);alt.fuesse=fuesse
+   for(let j=0;j<2;j++){
+    const f=g.fuesse[j],q=fuesse[j]
+    q.x=f.x;q.y=f.y;q.z=f.z;q.yaw=f.yaw;q.roll=f.roll;q.side=f.side
+   }
+  }else p.gang=undefined
  }
 }
 export function beginFlight(s){
@@ -1005,17 +1017,18 @@ export function order(s,e,dest,speed,dt,emit){
  if(e.limpUntil>s.t||angeschlagen(e,'leg'))speed=Math.min(1.67,speed*.46)
  move(s,e,dx*dt*speed,dz*dt*speed,.3)
  const delta=dist(e,old)
- e.walk=delta/dt;e.travelYaw=a;e.phase+=delta*4.5;e.step+=delta
+ e.walk=delta/dt
+ if(delta>.00001){
+  e.travelYaw=face(old,e)
+  if(e.kind==='boss')chefSchritt(s,e,delta,emit)
+  else haltepunkt(s,e,dest)
+ }
  e.stall=delta<dt*speed*.09?(e.stall||0)+dt:0
  if(e.stall>.21&&e.stall<=.21+dt)e.think=0
  if(e.stall>.46&&e.cover===dest){
   e.cover=position(s,e,true)||position(s,e,false,true);e.route=[];e.think=0;e.stall=0
  }
  if(e.state!=='combat'||s.t-e.lastSeen>.4)e.yaw+=clamp(angle(a-e.yaw),-dt*4,dt*4)
- if(e.step>1.38){
-  e.step=0
-  if(dist(e,s.p)<17){sound(emit,'step',e,ground(e,s));if(dist(e,s.p)<9&&!clear(s,eyes(s.p),eyes(e)))emit({type:'word',pos:eyes(e),word:'TAPP'})}
- }
 }
 const shout=(s,key,e,emit)=>{if(s.t>s.nextBark){s.nextBark=s.t+4;emit({type:'say',key,actor:e.id,pos:copy(e),ambient:true})}}
 // Ein Zuruf teilt einen konkreten Sichtpunkt mit. Der Empfänger kennt
@@ -1308,7 +1321,13 @@ function tableUnderStamp(s,e,aim){
  const contact={x:clamp(hit.at.x+v.x*.22,b.left+.1,b.right-.1),y:b.high,z:clamp(hit.at.z+v.z*.22,b.back+.1,b.front-.1)}
  return dist(e,contact)<=1.94?contact:null
 }
-export function ai(s,dt,emit){
+// Direkte KI-Läufe (auch ohne mission.step) durchlaufen dieselbe Gangphase.
+export function ai(s,dt,emit,imWelttakt=false){
+ if(!imWelttakt)gangStart(s,s.t-dt)
+ entscheidungen(s,dt,emit)
+ if(!imWelttakt)gangSchritt(s,dt,emit)
+}
+function entscheidungen(s,dt,emit){
  const {p,t}=s
  startDuty(s)
  prepareVilla(s,emit)

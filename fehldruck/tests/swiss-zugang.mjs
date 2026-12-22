@@ -53,5 +53,6 @@ for(let n=1;n<=12;n++){
 }
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(daten,null,1))
 console.log('Zugangsproben',daten.length,fehler)
-assert.equal(daten.length,376)
+// Zürich verliert zwei Redaktionsräume und erhält den Versorgungsraum.
+assert.equal(daten.length,375)
 assert.equal(fehler.length,0)

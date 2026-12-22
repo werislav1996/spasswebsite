@@ -1,3 +1,5 @@
+import {untergrund} from './swiss-karte.js'
+import {unbewaffnet} from './swiss-auftakt.js'
 import {fundorte,vorhanden,fundziel} from './swiss-versorgung.js'
 import {tastenbild} from './tastenbild.js'
 import {zeichen} from './aktionszeichen.js'
@@ -69,6 +71,15 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  }
  function bubble(s,mobile){
   const b=$('bubble')
+  if(unbewaffnet(s)&&s.sw.auftakt.tv&&!s.sw.auftakt.nei){
+   b.hidden=false;b.classList.remove('ruf')
+   const img=b.querySelector('img')
+   img.hidden=!images.martin
+   if(images.martin)img.src=images.martin.src
+   b.querySelector('b').textContent='Martin'
+   b.querySelector('span').textContent='NEI!'
+   return
+  }
   if((s.uiTime??s.t)<until)return
   // Bei verzögerter Audioausgabe kann die Spieluhr der Frage vorauseilen.
   // Die Antwort bleibt mit ihrem Untertitel bis zum Tonende vorgemerkt.
@@ -201,7 +212,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(['lock','table'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
-  label($('goal').firstElementChild,s.sw&&mobile&&kompakt===map.sections[s.stage-1]?'SWISSMAN / '+String(s.sw.n).padStart(2,'0'):map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock))
+  const wohnung=s.op==='swiss01'&&s.stage===1&&untergrund(map,s.p.x,s.p.z,s.p.y,true)?.name
+  label($('goal').firstElementChild,wohnung|| (s.sw&&mobile&&kompakt===map.sections[s.stage-1]?'SWISSMAN / '+String(s.sw.n).padStart(2,'0'):map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)))
   const papier=s.practice&&!s.drill
   $('game').classList.toggle('papierProbe',!!s.papier)
   $('game').classList.toggle('zeitpruefung',!!s.drill)
@@ -210,6 +222,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('swissTouch',!!s.sw&&mobile)
   label($('goal').lastElementChild,s.sw&&mobile?(kompakt||goal):!papier?goal:mobile?tip:'O · '+compare)
   $('goal').title=papier?compare:'Weghinweis abrufen'
+  $('game').classList.toggle('ohneWaffen',unbewaffnet(s))
   const fern=s.sw?.seat==='ac'&&s.mode!=='dead'
   $('game').classList.toggle('fernstation',fern)
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
@@ -305,7 +318,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const b=ausgabeort(s,id)
    if(s.items[id]&&dist(p,b)<7&&clear(s,a,b,.1))marker(b,false,weaponSpec(s.w,s.items[id]).name)
   }
-  if(s.sw&&!s.sw.seat&&view.aim<.5)for(const f of fundorte(s)){
+  if(s.sw&&!unbewaffnet(s)&&!s.sw.seat&&view.aim<.5)for(const f of fundorte(s)){
    if(Math.abs(f.y-p.y)>1.35||dist(f,p)>6.5||!vorhanden(s,f)||currentFocus?.extra===f.id)continue
    const b=fundziel(f)
    if(clear(s,a,b,.04))marker(b,false,f.typ==='hp'?'+':f.typ==='armor'?'⬡':'▥')
@@ -397,7 +410,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   c.save();c.translate(mid,cy)
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   const reticle=!s.w.inspect&&!s.rules?.includes('visier')&&!s.papier
-  if(reticle&&!s.sw?.seat)fadenkreuz(c,s,camera,h,view.aim)
+  if(reticle&&!unbewaffnet(s)&&!s.sw?.seat)fadenkreuz(c,s,camera,h,view.aim)
   if(reticle&&t-s.hit<.175){
    c.save();c.rotate(Math.PI/4)
    for(let i=0;i<4;i++){

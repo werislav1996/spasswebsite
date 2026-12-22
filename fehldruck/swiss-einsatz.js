@@ -5,7 +5,8 @@ import {startDienst,gefahr} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
 import * as fahrt from './swiss-fahrt.js'
 import {flugauftrag} from './swiss-flugplatz.js'
-import {absichern} from './swiss-versorgung.js'
+import {unbewaffnet,koffer,kofferGriff,ausruesten,zieltext} from './swiss-auftakt.js'
+import {absichern,zuercherWaffen} from './swiss-versorgung.js'
 import {makeGun} from './weapons.js'
 import {vorschlag} from './trageplan.js'
 const punkt=q=>({x:q.x,y:q.y,z:q.z})
@@ -18,6 +19,11 @@ export function vorbereiten(s,id,carry=[]){
  s.sw={v:1,bau:2,ausbau:1,n:m.n,phase:1,reached:1,seat:null,passed:{},doors:m.doors.map(()=>({open:0,ziel:0,used:false,art:'normal'})),
   tram:0,rollweg:0,evidence:false,signal:0,connected:false,breach:0,done:false,carry,route:0,hand:0,meters:0,active:0,repeat:0,bildzeit:0,nochmals:0,
   rows:m.sections.map(name=>({name,m:0,t:0,bildzeit:0,first:null,from:null,end:'',ready:[],arrived:[],acts:0,wait:0}))}
+ if(m.n===1){
+  s.items=zuercherWaffen()
+  s.sw.quartier=1
+  s.sw.auftakt={tv:false,nei:false,ausgeruestet:false}
+ }
  s.sw.rows[0].from=0
  startDienst(s,m,carry)
  fahrt.startFahrt(s,m)
@@ -28,6 +34,7 @@ function schaltpunkt(m){
  return k&&m.nodes[k]
 }
 export function handgriff(s){
+ if(unbewaffnet(s))return kofferGriff(s)||türziel(s)
  const sw=s.sw,m=karte(s.op)
  const ziel=Object.keys(m.routes).length&&fahrt.fahrtZiel(s,m)
  if(ziel)return {...ziel,key:'fahrt',text:ziel.text||ziel.label}
@@ -38,6 +45,7 @@ export function handgriff(s){
  return türziel(s)
 }
 export function bediene(s,k,emit){
+ if(k==='waffenkoffer')return ausruesten(s,emit)
  const m=karte(s.op)
  if(k==='fahrt'){fahrt.einsteigen(s,m,emit);return true}
  if(k!=='sendung')return false
@@ -71,7 +79,7 @@ function pflicht(m,sw){
 // umkehren. Das physische Ziel eines verlassenen Wagens fährt mit dem Wagen.
 function weiterAufWeg(s,m,p,ziel){
  let gefunden,abstand=Infinity
- for(const {w} of m.boden(p.x,p.z)){
+ for(const {w} of m.wegachsen?.(p.x,p.z)??m.boden(p.x,p.z)){
   if(!w)continue
   const {a,b}=w,u=fortschritt(w,p.x,p.z),L=len(a,b)
   if(L<12||u*L<2.5||(1-u)*L<2.5)continue
@@ -90,6 +98,17 @@ function weiterAufWeg(s,m,p,ziel){
 }
 const guides=new WeakMap()
 export function aufgabe(s){
+ if(unbewaffnet(s)){
+  if(!s.sw.auftakt.nei)return ['Zürich · 22.15 Uhr',null,'Zürich · 22.15 Uhr']
+  let q=guides.get(s)
+  if(!q||s.t>q.t+.24||len(s.p,q.p)>.58){
+   const wegpunkt=weg(s,s.p,karte(s.op).nodes.Schlafzimmer).find(v=>dist(v,s.p)>1.65)
+   q={t:s.t,p:punkt(s.p),wegpunkt}
+   guides.set(s,q)
+  }
+  const ziel=q.wegpunkt
+  return [zieltext,ziel?[ziel.x,ziel.y+1.05,ziel.z]:[koffer.x,koffer.y,koffer.z],zieltext]
+ }
  const m=karte(s.op),sw=s.sw,p=s.p,ziel=pflicht(m,sw)
  if(sw.seat==='ac')return [flugauftrag(s).auftrag,null]
  if(sw.seat)return [({car1:'Zur Raststätte',car2:'Zum Waldweg',heli:'Bordgeschütz · Transport verfolgen',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
@@ -159,7 +178,7 @@ function beleg(s,m,emit){
   emit({type:'hint',text:'Der schwarze Wagen fährt Richtung Luzern. Geländewagen übernehmen.',duration:3.5})
  }
  if(sw.evidence)return
- const obj=({1:['Wohnzimmer'],2:['Frachthangar','Kulisse'],4:['Schnitt','Regie','Aufnahmeraum'],8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
+ const obj=({2:['Frachthangar','Kulisse'],4:['Schnitt','Regie','Aufnahmeraum'],8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
  if(!obj)return
  for(const k of obj){
   const p=N[k]
@@ -168,8 +187,8 @@ function beleg(s,m,emit){
    if(!filmziel(s,m,k,true))continue
   }else if(!clear(s,eyes(s.p),{x:p.x,y:p.y+1.32,z:p.z},.21))continue
   sw.evidence=true
-  emit({type:'hint',text:({1:'Derselbe Bildfehler wie im Probedruck · R17',2:'Die Kulisse aus der Sendung',4:'Original gesichert · zum Badesteg',8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
-  if(m.n!==1)sound(emit,'camera')
+  emit({type:'hint',text:({2:'Die Kulisse aus der Sendung',4:'Original gesichert · zum Badesteg',8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
+  sound(emit,'camera')
   return
  }
 }
@@ -185,6 +204,8 @@ export function verlauf(s,vor,i,dt,emit){
   if(r.status==='bereit'&&!row.ready.includes(r.id))row.ready.push(r.id)
   if(r.ankunft!=null&&!row.arrived.includes(r.id))row.arrived.push(r.id)
  }
+ if(unbewaffnet(s))return
+ if(m.n===1&&sw.tram>.86&&Math.hypot(p.x-20.5,p.z-167)<36)sw.ansageAb??=s.t
  const zone=untergrund(m,p.x,p.z,p.y,true)
  if(!sw.seat&&zone&&Math.abs(zone.y-p.y)<1.25){
   const ph=zone.phase

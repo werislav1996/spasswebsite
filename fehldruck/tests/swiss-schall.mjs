@@ -14,6 +14,7 @@ import {noiseAt} from '../soundscape.js'
 const dt=1/120,leer=()=>{}
 function neu(n,d='normal'){
  const s=newGame(false,'swiss'+String(n).padStart(2,'0'))
+ if(n===1)s.sw.auftakt={tv:true,nei:true,ausgeruestet:true}
  s.t=8;s.difficulty=d
  return s
 }

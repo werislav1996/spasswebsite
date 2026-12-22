@@ -3,15 +3,38 @@ import {fundplan} from './swiss-fundplan.js'
 import {profil} from './swiss-profil.js'
 import {greifbar} from './beute.js'
 import {dist,sound} from './space.js'
-import {capacity,freieReserve,nachtrag,GUNS} from './weapons.js'
+import {capacity,freieReserve,nachtrag,GUNS,makeGun} from './weapons.js'
+import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
+import {unbewaffnet} from './swiss-auftakt.js'
 import {fitsSlot} from './ausruestung.js'
-import {validLoad} from './munition.js'
+import {validLoad,initialAmmo} from './munition.js'
 
 const name={verband:'Verband',set:'Erste-Hilfe-Set',koffer:'Sanitätskoffer',station:'Sanitätsstation',
  platte:'Schutzplatte',ersatz:'Ersatzplatten',weste:'Schutzweste',klein:'Munition',mittel:'Munitionspaket',gross:'Grosse Kiste'}
 const einheit={hp:'Gesundheit',armor:'Rüstung',ammo:'Schuss'}
 const regel=(s,k)=>s.rules?.includes(k)
 const plan=s=>fundplan(karte(s.op),s.difficulty)
+export function zuercherWaffen(){
+ return Object.fromEntries(Object.entries(zusatzwaffen).map(([key,id])=>{
+  const g=makeGun(id)
+  g.mag=g.reserve=0
+  initialAmmo(g,'normal',true)
+  return [key,g]
+ }))
+}
+export function uebernehmeFunde(s,alt){
+ if(!objekt(s.items))return false
+ if(!alt)return true
+ if(Object.keys(s.items).length)return false
+ s.items=zuercherWaffen()
+ if(s.sw.vorrat===undefined)return true
+ const bisher=s.sw.vorrat?.funde,orte=plan(s).funde
+ if(!objekt(bisher)||Object.keys(bisher).length!==orte.length||orte.some(f=>!Object.hasOwn(bisher,f.altId)))return false
+ // Erst nach dem vollständigen Abgleich umschlüsseln. Einige neue Namen
+ // waren vorher andere Fundorte. Die gebundenen Restmengen bleiben intakt.
+ s.sw.vorrat.funde=Object.fromEntries(orte.map(f=>[f.id,bisher[f.altId]]))
+ return true
+}
 function anlegen(s){
  const v={profil:s.difficulty??'normal',funde:{},kontrollpunkte:{},notreserve:0}
  for(const f of plan(s).funde)v.funde[f.id]={genommen:0,erreicht:null}
@@ -23,9 +46,13 @@ function anlegen(s){
 export function vorrat(s){return s.sw.vorrat??anlegen(s)}
 export function fundorte(s){vorrat(s);return plan(s).funde}
 export function inDerNaehe(s){vorrat(s);return plan(s).nah(s.p.x,s.p.z)}
-export function fundziel(f){return {...f,y:f.y+(f.art==='station'?.62:.14)}}
+const griffhoehe={verband:.06,set:.105,koffer:.16,station:.62,platte:.04,ersatz:.08,weste:.11,klein:.08,mittel:.13,gross:.18}
+export function fundziel(f){
+ const h=f.traeger?griffhoehe[f.modell??f.art]:f.art==='station'?.62:.14
+ return {...f,y:f.y+h}
+}
 export function erreichbar(s,f){
- return Math.abs(s.p.y-f.y)<.54&&dist(s.p,f)<=2.46&&greifbar(s,fundziel(f))
+ return !unbewaffnet(s)&&Math.abs(s.p.y-(f.boden??f.y))<.54&&dist(s.p,f)<=2.46&&greifbar(s,fundziel(f))
 }
 
 // Für einen kleinen oder mittleren Fund wird bei der ersten wirklichen
@@ -89,7 +116,8 @@ export function fundtext(s,f){
  const n=zahl(s,f),rest=menge(s,f)
  const hinweis=n?'+'+n+' '+einheit[f.typ]:f.typ==='ammo'?
   (rest?'Reserve voll oder Modell fehlt':'Reguläre Waffe wählen'):einheit[f.typ]+' voll'
- return name[f.art]+' · '+hinweis
+ const titel=f.modell==='set'?'Kleines Medkit':name[f.modell??f.art]
+ return titel+' · '+hinweis
 }
 function erreicht(s,f){
  const q=vorrat(s).funde[f.id]

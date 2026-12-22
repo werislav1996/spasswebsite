@@ -27,6 +27,7 @@ import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
 import {redaktionBetreten,amFalzwerk} from './werksausbau.js'
 import {schutzplan} from './dienstplan.js'
+import {gangStart,gangSchritt} from './gang.js'
 import {enemies,active,notice,ai,injure,hurt,push,shot,fly,beginFlight,toss,pullToCover} from './combat.js'
 import {ausgabe as unterAusgabe} from './unterlauf.js'
 import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,zielSchritt,resetTrigger,capacity,maxReserve,nachtrag,GUNS,weaponSpec} from './weapons.js'
@@ -46,6 +47,7 @@ import {inDerNaehe,fundorte,fundziel,vorhanden,erreichbar,fundtext,entnehmen,sam
 import {verkehr} from './swiss-requisiten.js'
 import {tuerGriff,tueren} from './swiss-wege.js'
 import {dienstSchritt} from './swiss-dienst.js'
+import {auftaktSchritt,unbewaffnet} from './swiss-auftakt.js'
 import {optikFaktor} from './swiss-bord.js'
 import * as fahrt from './swiss-fahrt.js'
 export function newGame(practice=false,op=null,plan=2,carry=[]){
@@ -132,6 +134,7 @@ export function objective(s){
 }
 export function available(s,key){
  const f=s.flags
+ if(s.op==='swiss01'&&Object.hasOwn(s.items,key))return !unbewaffnet(s)&&!!s.items[key]
  if(s.sw&&key.startsWith(s.op+'/')){
   const ort=fundorte(s).find(q=>q.id===key)
   return !!ort&&vorhanden(s,ort)
@@ -172,7 +175,7 @@ const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
  if(s.p.motion||s.transit?.kind==='lift')return null
  const griff=s.sw&&handgriff(s)
- if(s.sw?.seat||s.sw?.griff)return griff?{...griff,count:1,index:1}:null
+ if(unbewaffnet(s)||s.sw?.seat||s.sw?.griff)return griff?{...griff,count:1,index:1}:null
  if(s.practice){
   if(!gefecht(s)||!s.w.slots.some(g=>g?.id==='bow'))return null
   const eye=eyes(s.p)
@@ -188,9 +191,10 @@ export function focus(s,cycle=false){
  const prior=selection.get(s)
  function consider(key,b,text,extra,range=2.54){
   const ground=key==='loot'||key==='compact'||key==='vorrat'
-  if(key==='loot'&&s.sw&&!greifbar(s,b))return
-  const d=len(a,b),flat=dist(p,b),near=ground&&flat<=1.55&&Math.abs(b.y-p.y)<(key==='loot'?1.32:.62)
-  if((ground?flat>range||Math.abs(b.y-p.y)>(key==='loot'?1.6:.84):d>range)||Math.abs(b.y-a.y)>2.2)return
+  if(s.sw&&(key==='loot'||s.items[key])&&!greifbar(s,b))return
+  const hoehe=Math.abs((b.boden??b.y)-p.y)
+  const d=len(a,b),flat=dist(p,b),near=ground&&flat<=1.55&&hoehe<(key==='loot'?1.32:.62)
+  if((ground?flat>range||hoehe>(key==='loot'?1.6:.84):d>range)||Math.abs(b.y-a.y)>2.2)return
   const dot=((b.x-a.x)*dir.x+(b.y-a.y)*dir.y+(b.z-a.z)*dir.z)/(d||1)
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?b.gun:s.items[key]
@@ -566,7 +570,15 @@ export function step(s,i,dt,emit=()=>{}){
   if(e.type==='save'||e.type==='extraSave'||e.type==='swissSave')write=e
   else emit(e)
  }
+ const zeit=s.t,bewegt=s.mode==='play'
+ if(bewegt&&unbewaffnet(s)){
+  // Bewegung, Sprung, Blick und Interaktion bleiben frei. Keine
+  // zurückgestellten Feuerbefehle beim letzten Takt vor der Aufnahme.
+  i={...i,slot:undefined,wheel:0,aim:false,grenade:false,melee:false,pressed:false,fire:false,
+   reload:false,inspect:false,alt:false,slowPress:false,under:false}
+ }
  tick(s,i,dt,defer)
+ if(bewegt&&s.t>zeit)gangSchritt(s,s.t-zeit,defer)
  if(vorher&&s.mode==='play')verlauf(s,vorher,i,dt,defer)
  if(vorher?.seat&&!s.sw.seat&&s.sw.passed[vorher.seat]&&!write&&s.sw.landung!==vorher.seat){
   s.sw.landung=vorher.seat
@@ -649,7 +661,9 @@ function tick(s,i,dt,emit){
   fly(s,0,emit,takt.flight)
   return
  }
+ gangStart(s)
  s.t+=takt.world
+ if(unbewaffnet(s))auftaktSchritt(s,emit)
  if(i.order&&!s.sw)command(s,i.order,emit)
  const {p,w,t,flags:f}=s
  if(s.practice){
@@ -673,7 +687,7 @@ function tick(s,i,dt,emit){
    i.fire=i.pressed=i.grenade=i.melee=i.jump=false
   }
   if(fahrt.fahren(s,m,i,dt,takt.flight,emit,takt.move)){
-   fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit);return
+   fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit,true);return
   }
   if(!w.install)tuerGriff(s,i,focus,dt,emit,notice)
  }
@@ -720,6 +734,11 @@ function tick(s,i,dt,emit){
   else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:1}
  }
  if(s.mode!=='play')return
+ if(unbewaffnet(s)){
+  dienstSchritt(s,karte(s.op),dt,emit)
+  ai(s,dt,emit,true)
+  return
+ }
  if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false&&(!s.sw||!i.inputLocked))gather(s,emit)
  if(s.sw)sammeln(s,i,emit)
  const sidearm=w.slots[0],scarce=s.rules?.includes('spar')
@@ -757,5 +776,5 @@ function tick(s,i,dt,emit){
  if(s.papier)return
  fly(s,takt.world,emit,takt.flight)
  if(s.sw)dienstSchritt(s,karte(s.op),dt,emit)
- if(s.transit?.kind!=='lift')ai(s,dt,emit)
+ if(s.transit?.kind!=='lift')ai(s,dt,emit,true)
 }

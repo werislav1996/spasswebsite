@@ -1,5 +1,7 @@
 # SWISSMAN – Wachposten, Meldungen und Verstärkung
 
+[Bewegung der Wachen](SWISSMAN-GANG.md) · [Vergleichsfilme](previews/gang/index.html)
+
 ## Zuständigkeiten
 
 - `swiss-dienstplan.js` beschreibt die Tätigkeiten, Blickziele und Rundgänge der sechs Abschnitte je Mission. Die Nummer eines Detailpostens verweist auf die entsprechende Gruppe im Raumplan. Die Rollenfolge in einem Fahrzeug beginnt mit dem Fahrer. `swiss-schicht.js` ergänzt persönliche Arbeitsorte, Geräte, Übergabepartner, Blickziele und Zwischenpunkte. `planeDienst` trennt die festen Laufzettel vom gespeicherten Fortschritt jeder Wache. `schicht` und `unterbreche` setzen Arbeits- und Rückkehrzustand. Wer nach wiederholtem Scheitern umkehrt, zählt keinen vollendeten Umlauf und übernimmt die Sicherung vor Ort.

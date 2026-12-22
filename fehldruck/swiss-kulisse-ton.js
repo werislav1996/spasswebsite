@@ -1,5 +1,6 @@
 // Laufende Quellen im Raum. Abstand und Abschirmung übernimmt der bestehende
 // Raumkanal. Keine Timer, keine eigenen AudioContexts, keine KI-Auslöser.
+import {sendestart,antwort} from './swiss-auftakt.js'
 import {dachraum} from './swiss-bau.js'
 import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
@@ -17,6 +18,23 @@ export function swissRoom(s){
  if(/Garage|Maschin|Presse|Drucksaal|Montage|Hangar|Werft/.test(r.name))return 'rotary'
  if(/Halle|Arkaden|Lauben|Hotelbar|Bühne|Markt/.test(r.name))return 'atrium'
  return 'office'
+}
+// Der TV und Martins Antwort teilen sich die Uhr des Audiogeräts. Beim
+// Laden nur den noch ausstehenden Teil spielen. Die Simulation wartet nie.
+export function auftaktTon(s,history,at,sound,now){
+ if(!s.sw?.auftakt||s.sw.auftakt.nei)return
+ const t=s.uiTime??s.t
+ if(!s.sw.auftakt.tv&&!history.has('tvEnde')){
+  const tv=karte(s.op).props.find(q=>q.type==='fernseher')
+  const eintrag=at('swissNachricht',tv,.76,6.58,1,8,Math.max(0,sendestart-t),Math.max(0,t-sendestart))
+  if(eintrag){
+   eintrag.pulse=false
+   history.set('tvEnde',eintrag.start+eintrag.duration)
+  }
+ }
+ if(history.has('swissNei')||!history.has('tvEnde')&&!s.sw.auftakt.tv)return
+ const start=history.get('tvEnde')??now+antwort-t
+ if(sound('swissNei','dialog',.89,9,Math.max(start,now),1,0,18000,1,Math.max(0,now-start)))history.set('swissNei',true)
 }
 export function swissSound(s,history,at,bed,loop,aufgenommen){
  const m=karte(s.op),n=m.n,{p,t,sw}=s,raum=swissRoom(s),drinnen=raum!=='street'&&raum!=='dock'
@@ -48,15 +66,20 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  if(n===1||n===3||n===4)bed('rain',null,(drinnen?.18:1)*(n===4?.289:.129),1,.893,.16,'swissRegen')
  if([4,5,6,7,11,12].includes(n))bed('quayWater',null,drinnen?.024:n===7?.365:.142,1,n===7?1.37:.97,.21,'swissWasser')
  if(n===1){
-  einmal('fernseher','swissNachricht',7,.76,.18)
-  einmal('Nachbarwohnung','swissTuer',7,.68,.29)
+  // Regen an der geöffneten Wohnungstür und an den offenen EG-Portalen.
+  const regen=(id,q,offen)=>bed('rain',q,.137*offen,5.6,.955,.13,'swiss/hoftuer'+id)
+  for(const i of [6,7])regen(i,m.doors[i],sw.doors[i].open)
+  regen(8,{x:20.92,y:1.6,z:14.05},1)
+  regen(9,{x:-2.35,y:1.6,z:22.95},1)
+  if(sw.auftakt?.ausgeruestet)einmal('Nachbarwohnung','swissTuer',7,.68,.29)
   quelle('Drucksaal','rotor',.46,23);quelle('Versand','belt',.25,15)
   schlag('Drucksaal','roller',1.36,22,.315)
   const [tram]=bewegteBauten(s),fort=sw.tram||0,vor=history.get('Tramfahrt')??0
   const faehrt=fort>vor&&fort<1
   if(faehrt&&vor<=.018&&fort>.018&&dist(p,tram)<104)at('lineBell',tram,.56,76,1.11)
   if(vor<.968&&fort>=.968&&dist(p,tram)<91)at('airValve',tram,.31,44,.91)
-  bed('railRun',tram,faehrt?.31*(1-fort):0,48,.69+.4*(1-fort),.091,'swiss/Tramfahrt')
+  const durchfahrt=p.z>137&&p.z<161&&Math.abs(p.x-18)<7
+  bed('railRun',tram,faehrt?.31*(1-fort):durchfahrt&&fort<1?.119:0,48,.69+.4*(1-fort),.091,'swiss/Tramfahrt')
   history.set('Tramfahrt',fort)
  }
  if(n===2){

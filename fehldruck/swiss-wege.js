@@ -1,5 +1,6 @@
 import {karte,untergrund} from './swiss-karte.js'
 import {dist,len,stand,face,angle,clear,eyes,sound} from './space.js'
+import {ausgang,unbewaffnet,zieltext} from './swiss-auftakt.js'
 import {focusLeft} from './fokus.js'
 import {floorAt} from './layout.js'
 // Die Ortsgraphen beschreiben reale Laufwege zwischen Räumen und Passagen.
@@ -30,7 +31,7 @@ const fernriegel=(s,q)=>s.sw.seat==='ac'&&(q.to==='Fernstation'||q.from==='Ferns
  !s.damage?.['sturm-'+q.id]?.level
 export function gesperrt(s,id){
  const q=karte(s.op).doors[id],d=s.sw.doors[id]
- if(!q||!d||fernriegel(s,q)||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires])return true
+ if(!q||!d||ausgang(s,q)||fernriegel(s,q)||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires])return true
  if(s.damage?.['sturm-'+id]?.level)return d.open<.997
  return !stand(s,q.x,q.y-q.h/2,q.z,.3,1.76,b=>b.door===id)
 }
@@ -129,7 +130,7 @@ export function weg(s,from,to,fuss=!!from?.sw,ersatz=null){
 }
 export function oeffnen(s,id,emit=()=>{},art='dienst'){
  const d=s.sw.doors[id],q=karte(s.op).doors[id]
- if(!q||!d||fernriegel(s,q)||d.ziel===1||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires]||s.damage?.['sturm-'+id]?.level)return false
+ if(!q||!d||ausgang(s,q)||fernriegel(s,q)||d.ziel===1||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires]||s.damage?.['sturm-'+id]?.level)return false
  d.ziel=1;d.art=art
  if(art!=='leise')sound(emit,art==='sturm'?'crash':'unlatch',q)
  const erstmalig=!d.used
@@ -152,7 +153,7 @@ export function türziel(s){
   if(d>=min||dy<.4||dy>2.3||d>1&&Math.abs(angle(face(s.p,q)-s.p.yaw))>1.12||!clear(s,eyes(s.p),q,.24))continue
   const aktiv=s.sw.doors[q.id].ziel
   min=d
-  best={key:'tuer',pos:q,extra:q.id,text:aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise'}
+  best={key:'tuer',pos:q,extra:q.id,text:ausgang(s,q)?'Erst Waffen holen':aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise'}
  }
  return best
 }
@@ -162,6 +163,11 @@ export function tuerGriff(s,i,focus,dt,emit,noise){
  if(i.use&&!sw.griff){
   const q=focus(s)
   if(q?.key!=='tuer')return
+  if(ausgang(s,q.pos)){
+   i.use=false
+   emit({type:'hint',text:sw.auftakt.nei?zieltext:'Erst die Meldung abwarten.',duration:1.6})
+   return
+  }
   sw.griff={id:q.extra,t:0,sprint:!!i.sprint}
  }
  const a=sw.griff
@@ -172,7 +178,7 @@ export function tuerGriff(s,i,focus,dt,emit,noise){
  a.t+=dt
  const sturm=q.storm&&a.sprint
  if(sw.n===4&&!sturm&&i.hold&&a.t<.32)return
- const art=sturm?'sturm':sw.n===4&&a.t>=.32?'leise':'normal'
+ const art=sturm?'sturm':unbewaffnet(s)||sw.n===4&&a.t>=.32?'leise':'normal'
  if(d.ziel){
   d.ziel=0;d.art=art
   if(art!=='leise')sound(emit,'latch',q)
