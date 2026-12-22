@@ -130,12 +130,92 @@ export function einbauten(m){
  case 5:
   B('Landstrom',-232.9,.65,-122,.75,1.3,.56,0x365467,6,'metal')
   break
- case 6:
+ case 6:{
+  m.nodes.Flughalle.klang='atrium'
+  for(const name of ['Stegaufgang','Hallensteg','Abstieg','Kranstand','Boot auf Böcken'])m.nodes[name].klang='rotary'
   // Wartungsnische, auf der linken Seite der Hallenausfahrt bleibt die freie Sichtachse.
   dach('Wartungsbucht',-107,3.26,1,11.5,11,0x446476,'rotary')
   B('Werkbucht',-107,1.61,6.3,11.35,3.22,.16,0x497683,6,'metal')
   B('Stütze',-101.48,1.61,-4.25,.29,3.22,.29,0xb37339,11,'metal')
+  for(const z of [-4.25,6.28])B('Buchtträger',-112.47,1.61,z,.23,3.22,.23,0x38515e,6,'metal')
+  B('Windsack',-32,3.33,5,.14,6.66,.14,0x89979c,6,'metal').modell=true
+
+  // Eine Hülle pro Geländerabschnitt im Bewegungsindex. Nur bei einem
+  // Strahltreffer werden wie bei offenem Mobiliar die Holme einzeln geprüft.
+  const gitter=(x,y,z,w,d,hoehen,dicke)=>{
+   const unten=hoehen[0]-dicke/2,oben=hoehen.at(-1)+dicke/2
+   const b=B('Treppengeländer',x,y+(unten+oben)/2,z,w,oben-unten,d,0x354149,6,'metal')
+   b.modell=true
+   b.innen=hoehen.map(h=>({kind:b.kind,mat:b.mat,x,y:y+h,z,w,h:dicke,d,
+    left:x-w/2,right:x+w/2,back:z-d/2,front:z+d/2,low:y+h-dicke/2,high:y+h+dicke/2}))
+  }
+  // Die vier schrägen Anschlüsse enden mit Abstand vor den Türzargen.
+  // Nur der geneigte Teil wird gekürzt. Der Graph benutzt weiterhin dieselben
+  // Raummitten, die ebenen Austritte liegen in swiss-strassenraum.
+  for(const e of m.ways)if(e.kind==='stairs'&&e.a.x<0){
+   const {a,b}=e,dx=b.x-a.x,dz=b.z-a.z,u=2.85/Math.hypot(dx,dz)
+   e.a={...a,x:a.x+dx*u,z:a.z+dz*u}
+   e.b={...b,x:b.x-dx*u,z:b.z-dz*u}
+   e.length=Math.hypot(dx*(1-2*u),dz*(1-2*u),a.y-b.y)
+   // m.rails ist achsparallel. Die Diagonalen folgen in kurzen Abschnitten
+   // dem gleichen Profil wie die gezeichneten Holme und Pfosten.
+   const norm=Math.hypot(dx,dz),n=Math.ceil(e.length/.43),pfosten=Math.ceil(e.length/2.8)
+   for(const s of [-1,1]){
+    const v=s*e.w/(2*norm)
+    const ort=(t,h=0)=>[e.a.x+t*(e.b.x-e.a.x)+dz*v,a.y+t*(b.y-a.y)+h,e.a.z+t*(e.b.z-e.a.z)-dx*v]
+    for(let i=0;i<n;i++)gitter(...ort((i+.5)/n),Math.abs(e.b.x-e.a.x)/n+.05,
+     Math.abs(e.b.z-e.a.z)/n+.05,[.48,1.04,1.39,1.82],.068+Math.abs(a.y-b.y)/n)
+    for(let i=0;i<=pfosten;i++)B('Pfosten',...ort(i/pfosten,.91),.089,1.83,.089,0x354149,6,'metal').modell=true
+   }
+  }
+  // Lichte Höhe unter der Empore 2,87 m. Die Bodenabfrage kennt schon
+  // beide Decks, der massive Plattenrand stoppt Sprünge aus dem Erdgeschoss.
+  const r=m.nodes.Hallensteg,z=r.z+r.d/2
+  const wand=m.solids.find(b=>b.kind==='swall'&&b.x===r.x&&b.z===z&&b.w===r.w&&b.h===r.y)
+  if(!wand)throw Error('Hallensteg ohne Abschlusswand')
+  m.solids.splice(m.solids.indexOf(wand),1)
+  B('Stegplatte',r.x,r.y-.115,r.z,r.w,.23,r.d,0x526772,6,'metal').modell=true
+  for(const x of [2911.21,2923,2935,2946.79]){
+   B('Stahlstütze',x,1.435,z-.2,.33,2.87,.33,0x355261,6,'metal')
+   B('Fussplatte',x,.09,z-.2,.55,.18,.55,0x354149,6,'metal')
+  }
+  // Dieselben Endpunkte wie empore(). Die Standardrampe zeichnet die
+  // Tritte und stellt die schrägen Holme für Bewegung und Schüsse bereit.
+  for(const e of m.ways)if(e.kind==='stairs'&&e.a.x>2900){
+   const {a,b,w}=e,x=a.y?a.x:b.x
+   e.nurWeg=true
+   m.ramps.push([a.x,b.x,-w/2,w/2,'x',a.y,b.y])
+   for(const s of [-1,1])m.rails.push([x,s*w/2,x,s*r.d/2,r.y])
+   // Bei einem schrägen Sprung bergab reicht der Normholm nicht über die
+   // Flugkurve. Schutzgitter über der Wange, ausserhalb der Laufbreite.
+   for(const s of [-1,1])for(let j=0;j<20;j++){
+    const t=(j+.5)/20
+    gitter(a.x+t*(b.x-a.x),a.y+t*(b.y-a.y),s*w/2,(b.x-a.x)/20,.09,[1.39,1.82,2.28],.23)
+   }
+   for(let i=1;i<32;i++){
+    const h=i*r.y/32-.04,t=(i+.5)/32,boden=a.y?b.x:a.x
+    B('Treppenwange',boden+(x-boden)*t,h/2,0,Math.abs(b.x-a.x)/32,h,w-.18,0x385260,6,'metal')
+   }
+  }
+  // Die Hauptspur macht ihren Knick bei x=2880. Widerlager, Randwege und
+  // die darüberliegende Rohrbrücke stehen erst am geraden Teil der Zufahrt.
+  dach('Werksunterführung',2904,5.29,84,35,16.6,0x4b5d67,'tube')
+  for(const s of [-1,1]){
+   B('Widerlager',2904,2.6,84+8*s,35,5.2,.55,0x829399,17)
+   B('Portalrahmen',2830,2.75,6.1*s,.72,5.5,.72,0x385964,6,'metal')
+   B('Ausfahrt',3039+s*4.6,2.8,69.85,.69,5.6,.69,0x394d51,6,'metal')
+   for(const z of [20,35])B('Slipkran',2819+9*s,6.5,z,.32,13,.36,0x354149,6,'metal').modell=true
+  }
+  B('Aussentor',2830,5.64,0,.8,.56,13,0x304852,6,'metal')
+  B('Schranke zur Talstrasse',3039,1.08,69.85,8.72,.17,.11,0xe3ddcf,6,'metal')
+  B('Trockengestell',2911.6,1.02,30,2.9,2.04,.53,0x305860,6,'metal').modell=true
+  B('Zuschnitt',3018.2,.44,31.7,4.8,.88,1.95,0xa68863,19,'wood').modell=true
+  B('Laderampe',3052,.57,93,3.3,1.14,4,0x6c7474,17)
+  B('Pritsche',3057.1,.77,93,6.8,1.54,2.5,0x714036,6,'metal').modell=true
+  B('Fracht',3059,2.02,93,2.6,.96,2.13,0x935742,6,'wood').modell=true
+  B('Führerhaus',3061.65,1.57,93,2.3,3.14,2.5,0x714036,6,'metal').modell=true
   break
+ }
  case 7:
   B('Pannenwagen',-259,2.04,-21,6.58,2.08,2.4,0x6c4036,6,'metal').modell='laster'
   B('Schutzkiste',-261.3,1.27,-22.73,1.14,.54,.58,0xa44730,6,'metal')

@@ -5,6 +5,7 @@ import {dachraum} from './swiss-bau.js'
 import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
 import {fahrklang} from './swiss-fuhrpark.js'
+import {kranOrt} from './swiss-werft-06.js'
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
 export function swissRoom(s){
  const p=s.p,r=untergrund(karte(s.op),p.x,p.z,p.y,true)
@@ -117,7 +118,19 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
    if(n===12){einmal('Dachterrasse','swissPresse',16,.88);quelle('Dachterrasse','rotor',.273,18,.876)}
   }
  }
- if(n===6){quelle('Kranstand','liftCable',.318,22,.67);schlag('Kaimauer','shipHorn',22,123,.42,.887)}
+ if(n===6){
+  quelle('Flughalle','vaultVent',.112,16,.76)
+  // Ein Seilzug auf der Laufkatze. Beim Umkehren sinken Pegel und Drehzahl.
+  const kran=kranOrt(m,t),nah=dist(p,kran)<55
+  bed('liftCable',nah?kran:null,nah?.052+.266*kran.tempo:0,22,.53+.14*kran.tempo,.145,'swiss/KranstandliftCable')
+  // Ein leises Ufer in der Bucht und der Wellenschlag unter dem Rampenbelag.
+  const bucht={x:1940,y:0,z:260},kai=m.nodes.Kaimauer
+  const rampe={x:kai.x-kai.w/2+2.6,y:kai.y-.11,z:kai.z}
+  const inBucht=flug&&dist(p,bucht)<330,amSteg=dist(p,rampe)<28
+  bed('quayWater',inBucht?bucht:null,inBucht?.078:0,104,.81,.43,'swiss/Bucht')
+  bed('quayWater',amSteg?rampe:null,amSteg?.209:0,9,1.16,.19,'swiss/Planken')
+  schlag('Kaimauer','shipHorn',22,123,.42,.887)
+ }
  if(n===7){quelle('Treppenturm','waterJet',.32,23,.861);schlag('Felsgang','drip',2.85,13,.37)}
  if(n===8){
   quelle('Maschinensaal','rotor',.384,18,.834);quelle('Pumpenraum','pipeAir',.38,14,1.044)

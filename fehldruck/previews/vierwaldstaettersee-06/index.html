@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiefschlag · Bildvergleich · SWISSMAN 06</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--licht:#f6f1de;--menthol:#94e6d6;--brand:#ff8e58;--rand:#30464d;--leise:#b3c8c7}
+body{background:#0c181e;color:var(--licht);margin:0;font:16px/1.5 system-ui,sans-serif}
+main,footer,header{width:min(1200px,94%);margin:auto}
+header,footer,.zeile{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,footer{padding:22px 0;border-bottom:1px solid var(--rand)}
+header b,.klein,figure b{font:700 13px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.09em;text-transform:uppercase}
+header b{display:flex;align-items:center;gap:14px}
+header b:before{content:"";width:12px;height:24px;background:var(--brand)}
+a{color:var(--menthol);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:var(--licht)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:4px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(2.5rem,6vw,5rem);letter-spacing:-.055em;line-height:1.1}
+h2{font-size:clamp(1.2rem,3vw,1.9rem);letter-spacing:-.03em}
+p{color:var(--leise);max-width:72ch}
+.titel{padding:30px 0 25px;align-items:end}
+.zeit{display:block;color:var(--menthol);margin-bottom:6px}
+nav{display:flex;gap:6px;overflow:auto;padding:6px 5px 10px;margin:0 -5px}
+button{font:inherit;cursor:pointer;background:#14282f;color:var(--licht);border:1px solid var(--rand);padding:8px 12px;border-radius:3px;white-space:nowrap}
+nav button{flex:1;font-size:14px}
+nav span{display:block;color:var(--leise);font:12px/1.5 Consolas,monospace}
+button:hover{border-color:var(--menthol)}
+button[aria-pressed=true]{background:var(--menthol);color:#0c2025;border-color:var(--menthol);font-weight:700}
+button[aria-pressed=true] span{color:inherit}
+#bild{aspect-ratio:16/9;position:relative;overflow:hidden;--teil:34%;background:#15252d}
+img,video{display:block;width:100%;height:auto}
+#bild img{position:absolute;inset:0}
+#alt{clip-path:inset(0 calc(100% - var(--teil)) 0 0)}
+#griff{position:absolute;inset:0 auto 0 var(--teil);width:2px;background:#fff;pointer-events:none}
+#griff:after{content:'↔';position:absolute;top:50%;background:var(--licht);color:#122129;border-radius:50%;width:38px;line-height:38px;text-align:center;font-weight:bold;transform:translate(-50%,-50%);box-shadow:0 1px 6px #0007}
+#regler{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+#bild:focus-within{outline:2px solid var(--brand)}
+.wahl{padding:12px 0}
+.wahl button{font-size:14px}
+.wahl div{display:flex;gap:5px}
+.befund{padding:16px 0 0;border-top:1px solid var(--rand);align-items:start}
+.befund p{flex:1;min-width:min(320px,100%)}
+section{border-top:1px solid var(--rand);padding:22px 0 16px;margin-top:28px}
+section>p,section>.zeile{margin-top:5px}
+.raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:18px}
+figcaption{padding:9px 0;color:var(--leise)}
+figure b{color:var(--licht);margin-right:12px}
+#details{grid-template-columns:repeat(3,minmax(0,1fr))}
+#details img,video{aspect-ratio:16/9;background:#14282f}
+#profil{margin-top:16px}
+footer{color:var(--leise);border-top:1px solid var(--rand);border-bottom:0;margin-top:28px;font-size:14px}
+@media(max-width:750px){#details{grid-template-columns:repeat(2,minmax(0,1fr))}.raster{grid-template-columns:1fr;gap:10px}.wahl{gap:8px}.wahl button{font-size:13px;padding:7px}.titel{padding:17px 0}header{padding:15px 0}}
+@media(max-width:510px){#details{grid-template-columns:1fr}.klein{font-size:11px}}
+</style>
+<header><b>Fehldruck &nbsp; / &nbsp; Swissman 06</b><a href="../../SWISSMAN-VIERWALDSTAETTERSEE-ABNAHME.md">Abnahmebericht</a></header>
+<main>
+<div class="zeile titel"><div><span class="klein zeit">Tag II &nbsp; · &nbsp; 05.10 Uhr &nbsp; / &nbsp; Vierwaldstättersee</span><h1>Tiefschlag</h1></div>
+<p>10 Bildpaare &nbsp; / &nbsp; 2 Flugsequenzen &nbsp; / &nbsp; 2 mobile Vergleiche</p></div>
+<nav aria-label="Aufnahmepunkt"></nav>
+<div id="bild">
+ <img id="neu" alt="Neue Fassung">
+ <img id="alt" alt="Ausgangsstand">
+ <span id="griff"></span>
+ <input id="regler" type="range" min="0" max="100" value="34" aria-label="Anteil des Ausgangsbilds links">
+</div>
+<div class="zeile wahl"><div>
+ <button data-teil="100">Vorher</button><button data-teil="50">Teilen</button><button data-teil="0">Nachher</button>
+ </div><span class="klein" id="zaehler"></span><div><button id="zurueck" aria-label="Vorherige Station">←</button><button id="weiter" aria-label="Nächste Station">→</button></div>
+</div>
+<div class="zeile befund" aria-live="polite"><h2 id="name"></h2><p id="beschreibung"></p>
+ <div><a id="links">Vorher öffnen</a> &nbsp; <a id="rechts">Nachher öffnen</a></div></div>
+<section><h2>Im Vorbeiflug</h2><p>Je 5,5 Sekunden aus dem rechten Sitz mit festem Blickwinkel zur Maschine. Die Zeiten beginnen mit der Flugbewegung nach dem Einstieg. Beide Clips laufen ohne Ton.</p>
+<div class="raster">
+<figure><video controls muted playsinline preload="metadata" poster="05-kap-nach.jpg" src="kap.webm"></video><figcaption><b>68,00 s</b>Über die Felsnase</figcaption></figure>
+<figure><video controls muted playsinline preload="metadata" poster="08-landung-nach.jpg" src="anflug.webm"></video><figcaption><b>136,00 s</b>Einflug über die Kaimauer</figcaption></figure>
+</div></section>
+<section><h2>Touch im Querformat</h2><p>Chrome mit emuliertem Touchscreen bei 844 × 390 Pixeln. Die Bedienelemente gehören zum Spiel.</p>
+<div class="raster" id="mobil"></div></section>
+<section><h2>Vom Fahrwasser an die Werkbank</h2><p>Zusätzliche Blickproben der neuen Fassung. Ein Klick öffnet die Aufnahme in Originalgrösse.</p>
+<div class="raster" id="details"></div></section>
+<section><h2>Kurs und Höhenprofil</h2><p>Die grünen Sektoren markieren den neutralen Blick aus der rechten Tür alle zehn Sekunden. Die Skizze zeigt Spielkoordinaten.</p>
+<a href="flug.svg"><img id="profil" src="flug.svg" loading="lazy" alt="Tiefflug und Altflug mit Schiffskursen, Felskernen, Sichtsektoren, Höhenprofil und Rotormassen"></a></section>
+</main>
+<footer><span>Bildpuffer &nbsp; 1’280 × 720 &nbsp; · &nbsp; Basis 7365f32</span><span>Messprotokolle &nbsp; <a href="messung-vor.json">Vorher</a> &nbsp; <a href="messung-nach.json">Nachher</a> &nbsp; <a href="messung-extra.json">Details</a></span></footer>
+<script>
+const stationen=[
+ ['01-flughalle','Flughalle','Start zu Fuss','Aus der Wartungsbucht führt die Lichtspur durch das Tor auf die Maschine zu.'],
+ ['02-flugstand','Flugstand','6,00 m über dem Vorfeld','Vom oberen Raum fällt der Blick auf Startfeld und See. Beide Treppen führen wieder zum direkten Weg.'],
+ ['03-stadt','Stadt','5,00 s','Im Rückblick liegen die Dächer der Bucht vor dem gezackten Pilatusprofil.'],
+ ['04-kreuztrichter','Kreuztrichter','28,00 s','Die Ufer treten auseinander. Hinter den Pfählen und Landestellen steigt die bewaldete Flanke an.'],
+ ['05-kap','Felsnase','69,00 s','Die Maschine steigt. Die dunkle Kalkwand schiebt sich zwischen Seitengeschütz und das nächste Becken.'],
+ ['06-becken','Bucht','92,00 s','Nach der engen Passage öffnet sich das Becken vor dem Dorf auf der Hangterrasse.'],
+ ['07-urnersee','Urnersee','122,00 s','Die Flanke fällt steil zum Wasser ab. Das Tal wird schmaler.'],
+ ['08-landung','Landung','139,25 s','Der Kabinenrahmen verdeckt einen Teil der H-Markierung. Dahinter stehen Portal, Slipkran und Werfthallen.'],
+ ['09-hallensteg','Hallensteg','3,10 m über der Werkstatt','Von der Empore sieht man die Arbeiten am aufgebockten Boot und den Brückenkran.'],
+ ['10-transporthof','Transporthof','Ende des Fusswegs','Der teilweise beladene Lastwagen steht zwischen Laderampe und Torausfahrt.']
+]
+const $=id=>document.getElementById(id)
+let aktiv=4
+function waehlen(index){
+ aktiv=(index+stationen.length)%stationen.length
+ const [datei,ort,zeit,info]=stationen[aktiv]
+ for(const [id,link,stand] of [['alt','links','vor'],['neu','rechts','nach']]){
+  $(link).href=$(id).src=datei+'-'+stand+'.jpg'
+  $(id).alt=ort+' '+stand+' dem Umbau'
+ }
+ $('name').textContent=ort
+ $('beschreibung').textContent=info
+ $('zaehler').textContent=datei.slice(0,2)+' / 10  ·  '+zeit
+ document.querySelectorAll('nav button').forEach((b,i)=>{
+  b.setAttribute('aria-pressed',String(i===aktiv))
+  if(i===aktiv)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.offsetLeft-(b.parentNode.clientWidth-b.offsetWidth)/2
+ })
+}
+for(const [i,[id,ort]] of stationen.entries()){
+ const b=document.createElement('button')
+ b.innerHTML='<span>'+id.slice(0,2)+'</span>'+ort
+ b.onclick=()=>waehlen(i)
+ document.querySelector('nav').append(b)
+}
+function teilen(wert){
+ $('bild').style.setProperty('--teil',wert+'%')
+ $('regler').value=wert
+ $('griff').hidden=wert==0||wert==100
+}
+$('regler').oninput=e=>teilen(e.target.value)
+document.querySelectorAll('[data-teil]').forEach(b=>b.onclick=()=>teilen(b.dataset.teil))
+$('zurueck').onclick=()=>waehlen(aktiv-1)
+$('weiter').onclick=()=>waehlen(aktiv+1)
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('video,input')||e.altKey||e.metaKey||e.ctrlKey)return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault()
+  waehlen(aktiv+(e.key==='ArrowLeft'?-1:1))
+ }
+})
+function foto(ziel,name,nummer,titel){
+ const f=document.createElement('figure')
+ f.innerHTML='<a href="'+name+'.jpg"><img src="'+name+'.jpg" loading="lazy" alt="'+titel+'"></a><figcaption><b>'+nummer+'</b>'+titel+'</figcaption>'
+ $(ziel).append(f)
+}
+for(const j of [4,7])for(const stand of ['vor','nach']){
+ const [id,ort,zeit]=stationen[j]
+ foto('mobil','mobil-'+id+'-'+stand,stand+'her',ort+' · '+zeit)
+}
+for(const [id,ort] of [
+ ['11-boot1','Erstes Boot · 38 s'],['12-boot3','Drittes Boot · 101 s'],['13-rampe','Fähre R2 · 134 s'],
+ ['14-rigi','Blick vom Startplatz'],['15-steg','Unter dem Hallensteg'],['16-werkstatt','Werkstatt und Boot'],
+ ['17-unterfuehrung','Unterführung'],['18-kai','An der Kaimauer'],['19-wartung','Verband in der Wartungsbucht'],
+ ['20-spind','Spind am Aussentor'],['21-endanflug','Schwenk nach vorn · 138,75 s'],['22-segel','Zuschnitt in der Segelmacherei']
+])foto('details',id+'-extra',id.slice(0,2),ort)
+waehlen(aktiv)
+</script>
+</html>
