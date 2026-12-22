@@ -1,5 +1,8 @@
 import {sonderformat} from './swiss-inventar.js'
 import {stellplan} from './swiss-stellplan.js'
+import {rolltor,vorfeldBau} from './swiss-kloten-vorfeld.js'
+import {terminalSchwellen,terminalMoebel} from './swiss-kloten-terminal.js'
+import {klotenAblagen} from './swiss-kloten-funde.js'
 // Möblierungsplan in Metern. Die lokale Vorderseite zeigt in den Raum.
 // Nord / Ost / Süd / West benennen Wand und Position entlang der Wand.
 const format={
@@ -76,6 +79,7 @@ export function einrichten(map){
  if(map.n===2)flugzeug(map)
  const moeblieren=stellplan(map,format)
  for(const r of map.rooms)moeblieren(r,r.inventar??plan(map,r),gruppen[map.n]?.[r.roomName??r.name])
+ if(map.n===2)terminalMoebel(map)
 }
 function ortsplan(n,name){return objekte[n]?.[name]||''}
 const objekte={}
@@ -140,6 +144,12 @@ export function bewegteBauten(s){
 export function verkehr(s,dt){
  const q=s.sw
  if(q?.n===2||q?.n===8){
+  // Auch nach dem Laden alter Abfahrten ist der originale Zeitpunkt
+  // massgeblich. Ein Halt des Wagens unterbricht den Torantrieb nicht.
+  if(q.n===2&&q.abfahrt!=null&&(!s.flags[rolltor]||s.actionAt?.[rolltor]!==q.abfahrt)){
+   s.flags[rolltor]=true
+   ;(s.actionAt??={})[rolltor]=q.abfahrt
+  }
   if(q.n===2&&q.fluchtweg!=null&&q.fluchtweg<1){
    const f=Math.min(1,q.fluchtweg+dt/10.8),v=limousine(f)
    const imWeg=p=>Math.abs(p.x-v.x)<1.5&&Math.abs(p.z-v.z)<2.84&&Math.abs(p.y)<1.7
@@ -160,17 +170,17 @@ export function verkehr(s,dt){
 
 // Kloten: Check-in, Rücklauf und Frachtabfertigung besitzen getrennte Ladungen.
 objekte[2]={
- Parkdeck:'telefonW28 schildN74 reifenS28',Schalter:'tresenN26 tresenN54 tresenN79 spindS32',
+ Parkdeck:'telefonW28 schildN74 reifenS28',Schalter:'tresenN26 tresenN61 tresenN79 spindS32',
  Abflughalle:'pultW34 telefonW76 bankN16 bankN82 bankS37 bankS63',Reisebüro:'pultW56 regalS64 kofferN25',
  Fluggastbrücke:'bankS24 kofferN83',Ankunftshalle:'bandN23 bandN76 tresenS32 bankS76 telefonW39',
  Abgang:'kofferN26 spindS76',Sortierband:'bandN23 bandN48 bandN74 wagenzugE26',
- Bandaufsicht:'pultN36 spindE69 aktenS21',Zwischenlager:'paletteN28 paletteW35 paletteS31 containerS69',
+ Bandaufsicht:'pultN36 spindE69 aktenS21',Zwischenlager:'paletteN28 paletteW85 paletteS31 containerS69',
  Werkstatt:'werkbankN40 reifenN75 rohrS37 werkbankS73',Fahrspur:'wagenzugN25 wagenzugS73',
  Rücklauf:'bandS32 bandS72 kofferN17',Gepäckzüge:'wagenzugS32 wagenzugS46 wagenzugS60 kofferN26',
  Wartung:'werkbankE72 kisteN70 spindS29',Gepäcktunnel:'rohrW23 rohrE63 kofferE74',
  Vorfeld:'containerE22 kisteS33 kisteS46',Frachtannahme:'paletteW24 paletteS31 containerE58',
- Hangarwerkstatt:'spindN24 werkbankW38 motorE72 werkbankS30 kisteN63',Standplatz:'wagenzugW26 kofferS30',
- Frachthangar:'kulisseW24 kulisseW51 stangeE67 kofferN39 paletteN71 containerS42',
+ Hangarwerkstatt:'spindN24 werkbankW38 motorE72 werkbankS30 kisteN77',Standplatz:'wagenzugW26 kofferS30',
+ Frachthangar:'kulisseW12 kulisseW51 stangeE67 kofferN39 paletteN71 containerS42',
  Fahrzeughalle:'spindN34 werkbankE68 reifenW17 kofferS27',Schlepperhof:'kisteN28 containerE62'
 }
 gruppen[2]={
@@ -208,6 +218,9 @@ gruppen[4]={
 // Freie Mittelgasse in der Kabine. Die zweite Verbindung vom Standplatz zum
 // Vorfeld kreuzt nur die Tragfläche, nicht die Turbinen.
 function flugzeug(m){
+ terminalSchwellen(m)
+ vorfeldBau(m)
+ klotenAblagen(m)
  const p=m.nodes.Flieger,x=p.x-17.43,y=p.y,z=p.z
  m.flugzeug={x,y,z}
  function teil(a,b,c,w,h,d,art){
