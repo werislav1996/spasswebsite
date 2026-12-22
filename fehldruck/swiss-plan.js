@@ -1,6 +1,7 @@
 import {mietshaus,strassenzug} from './swiss-zuerich.js'
 import {villa} from './swiss-villa.js'
 import {kloten} from './swiss-kloten.js'
+import {mittelland} from './swiss-mittelland.js'
 // Handgesetzte Ortspläne. P(Name, Ost, Süd, Höhe, Abschnitt, Breite, Tiefe, innen).
 // Die Achsen der Hallen schneiden ihre eigenen Tore. K setzt einen Atlas-Grundriss ein.
 export function entwurf(m,b){
@@ -150,7 +151,10 @@ export function entwurf(m,b){
   P('Vorfahrt',1158,12,10.28,2)
   P('Einfädelspur',1168,23,10.21,2)
   f('R1','Querstrasse|Vorfahrt|Einfädelspur',12)
-  W('Einfädelspur','Tunnelportal',7,'road')
+  // Die letzten 37 m von R1 liegen vollständig auf der Viaduktdecke.
+  // Nur Graphverbindung wie bei anderen Wegen auf einer bestehenden Platte,
+  // sonst stehen zusätzliche Leitpfosten mitten auf der Durchfahrt.
+  W('Einfädelspur','Tunnelportal',7,'indoor')
   m.konvoi.R1.push({x:1201,y:10,z:36.5},{x:1308,y:9.69,z:82})
   gang('Halten|Einfahrtsbogen',7)
   P('Hebebühnen',2787,16.5,0,4);haus('Servicehalle',2839,16.5,0,4,47,33,8)
@@ -159,7 +163,8 @@ export function entwurf(m,b){
   gang('Tor Werkstatt|Hebebühnen|Servicehalle|Waschplatz|Anlieferung|Tor|Werkhof',10)
   haus('Reifendienst',2787,56,0,4,16,20,5.6)
   gang('Hebebühnen|Reifendienst|Werkgrube|Waschplatz',5)
-  P('Aussenring',2730,-67,0,5);P('Nordtor',3000,-67,0,5)
+  // Zu Fuss führt auch die Umfahrung erst am Betrieb vorbei und dann zum Werkhof.
+  P('Aussenring',2730,-67,0,3);P('Nordtor',3000,-67,0,4)
   L('Halten|Aussenring|Nordtor|Werkhof',13,'road')
   R('car2','Werkhof|Ausfahrt Süd|Landstrasse|Milchhof|Dorfplatz|Feldkurve|Waldrand',22)
   // Zwischen den Baumreihen verengt sich der Weg an der Mosterei.
@@ -185,6 +190,7 @@ export function entwurf(m,b){
   Z('Parkrampe','Waldrand','Parkrampe|Halten|Parkfelder|Windfang|Gastraum|Lieferflur|Lieferhof|Servicehalle|Waschplatz|Werkhof|Waldrand',
    'Parkrampe|Halten|Parkfelder|Busbucht|Gastraum|Küche|Lieferhof|Werkgrube|Waschplatz|Werkhof|Waldrand')
   m.routes.ufer=['Parkrampe','Vorsortierung','Zubringer','Uferkehre','Uferkurve','Seemauer','Uferstrasse','Leuchttafel','Halten'].map(k=>N[k])
+  m.mittelland=mittelland
   m.routes.obst=['Werkhof','Ausfahrt Süd','Mosterei','Obstgarten','Obstreihe','Feldkurve','Waldrand'].map(k=>N[k])
   break
  }

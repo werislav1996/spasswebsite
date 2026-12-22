@@ -11,7 +11,8 @@ const orte=[
  [['Parkfelder','Gastraum'],
   ['Servicehalle','Küche','Werkhof','WC','Windfang'],
   ['Lieferhof','Werkhof','Servicehalle','Reifendienst','Lieferflur'],
-  ['Lieferhof','Werkhof','Schichtbüro','Ersatzteillager','Servicehalle']],
+  ['Lieferhof','Werkhof','Schichtbüro','Ersatzteillager','Servicehalle'],
+  (m,raum,typ)=>m.hofFunde[raum+'/'+typ]],
  [['Waldtor','Dachflur'],
   ['Familienbad','Wohnküche','Waschraum','Bootshaus','Entrée'],
   ['Pförtnerloge','Gästeplatz','Doppelgarage','Requisite','Galerie'],
@@ -75,7 +76,8 @@ function depotsUndExtras(m){
   const {x,y,z,phase}=m.nodes[raum],index=belegt.get(raum)||0
   const [dx,dz]=(abstand[m.n+'.'+raum]||abstand[raum]||standard)[index]
   belegt.set(raum,index+1)
-  alle.push(Object.freeze({id:m.id+'/'+raum+'/'+typ,raum,typ,art,rang,phase,x:x+dx,y,z:z+dz}))
+  alle.push(Object.freeze({id:m.id+'/'+raum+'/'+typ,raum,typ,art,rang,phase,x:x+dx,y,z:z+dz,
+   ...extras[3]?.(m,raum,typ)}))
  }
  for(const [i,raum] of depots.entries()){
   setze(raum,'hp',i?'koffer':'set')

@@ -440,7 +440,7 @@ export const atlas = [
   "zone": "Mittelland · Fahrt Richtung Luzern",
   "time": "Tag II • 00.20 Uhr",
   "intro": "Martins Geländewagen trägt noch die Fahrzeugkennung des Flughafens. Auf freier Strecke erkennt er die Wagenkolonne. Der Produktionsleiter trennt sich an einer Raststätte von der Eskorte.",
-  "result": "In der Windschutzscheibe des schwarzen Wagens spiegelt sich am Ziel das Licht einer Villa. Martin stellt den Geländewagen am Waldweg ab. Bei verlorener Sicht bleibt die beleuchtete Einfahrt erkennbar.",
+  "result": "In der Windschutzscheibe des schwarzen Wagens spiegelt sich am Ziel das Licht einer Villa. Martin stellt den Wagen am Waldweg ab. Bei verlorener Sicht bleibt die beleuchtete Einfahrt erkennbar.",
   "sections": [
    "Parkrampe",
    "Tunnelportal",

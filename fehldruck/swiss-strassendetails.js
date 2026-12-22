@@ -92,10 +92,10 @@ function achse(k,e){
  return {L,ort,B,w,yaw}
 }
 function autobahn(k,m){
- const {box:B,sign:S,wire:W}=k
+ const {box:B,wire:W}=k
  for(const e of m.ways){
   if(e.kind!=='road')continue
-  const {L,ort,B:streifen,w,yaw}=achse(k,e)
+  const {L,B:streifen,w}=achse(k,e)
   const start=e.a.name
   if(['Vorsortierung','Landstrasse','Uferkehre','Seemauer','Dorfplatz','Obstgarten'].includes(start)){
    for(const i of [-1,1]){
@@ -112,12 +112,6 @@ function autobahn(k,m){
     streifen(t-1.94,u,h/2,.124,.401,h+.16,steel,6)
     streifen(t,u,h+.19,4.017,.228,.392,0x486573,8)
    }
-  }
-  if(['Westkurve','Ausfahrt','Leuchttafel','Landstrasse','Feldkurve'].includes(start)){
-   const t=L*.42,u=-(w*.5+.467)
-   streifen(t,u,.71,.116,.112,1.42,charcoal)
-   streifen(t,u,1.59,.116,1.227,.573,0x285e48)
-   S('A2   '+Math.round(e.a.x/100),...ort(t-.074,u,1.583),1.096,.311,yaw+P,white,0x285e48)
   }
  }
  // In der Bucht knickt die Leitplanke nach aussen. Der Notruf wird von
