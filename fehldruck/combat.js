@@ -12,6 +12,7 @@ import {sperrweg} from './kran-szene.js'
 import {creditKill,focusTick,FOKUS} from './fokus.js'
 import {richtungen} from './streuung.js'
 import {LIFT} from './assignments.js'
+import {ausblick} from './swiss-deckung.js'
 import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla} from './dienst-wege.js'
 import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
 import {releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
@@ -1135,7 +1136,10 @@ function sense(s,e,dt,emit){
     // zum Ende unterbrechbar, auch wenn der direkte Sichtkontakt abreisst.
     e.cover=position(s,e,true);e.think=0;e.until=t+1.3*reaction(s);sound(emit,'radio',e);shout(s,'radio',e,emit)}
    else if(!boss&&!rank(e,s)){shout(s,'found',e,emit);handoff(s,e)}
-   e.shot=Math.max(e.shot,t+(alerted?.025:.11)*reaction(s))
+   // Wer gerade mit Werkzeug und Papieren beschäftigt war, braucht
+   // zusätzlich Zeit, um die Waffe hochzunehmen. Erst ab echter Sichtung.
+   const greifen=s.sw?((e.id*7+s.sw.n*3)%6)*.024+(arbeitet?.16:0):0
+   e.shot=Math.max(e.shot,t+((alerted?.025:.11)+greifen)*reaction(s))
   }else if(e.state!=='combat')e.state='suspect'
   if(e.state==='combat'&&rank(e,s))challenge(s,e,emit,handoff)
  }else{
@@ -1425,8 +1429,14 @@ export function ai(s,dt,emit){
       (partner.shield||e.id<partner.id)
     e.think=0
     if(!flank||!split(s,e,partner,()=>position(s,e,false),emit)){
-     e.flank=null;e.peekAt=t+.78
+     e.flank=null;e.peekAt=t+(s.sw&&e.cover?Math.min(1.72,.32+dist(e,e.cover)/2.72):.78)
     }
+   }
+   if(s.sw&&e.cover&&!e.flank&&!e.wind&&!e.visible&&!e.shield&&!e.wing&&!e.edge&&!holding&&
+     e.peekAt<=t&&t-e.lastSeen<2.4&&e.blickNach!==e.lastSeen){
+    e.blickNach=e.lastSeen
+    const q=ausblick(s,e,reserved)
+    if(q){e.flank=q;e.peekAt=t+.81;e.think=0;e.route=[]}
    }
    if(!melee&&!boss&&count<(s.difficulty==='easy'?2:4)&&suppress(s,e,job,emit)){count++;continue}
    const inRange=melee?d<(boss?2.95:unarmed?1.51:1.84)&&Math.abs(e.y-p.y)<1.3:d<(job?.range||42)
@@ -1509,7 +1519,7 @@ export function ai(s,dt,emit){
    }else if(!boss&&e.shield&&e.visible&&d>4.8&&e.shot>t){
     // Schild voraus. Die zweite Wache nutzt die freie Flanke.
     order(s,e,entrance?{x:29,y:10,z:10.75}:e.goal||e.home,1.82,dt,emit)
-   }else if(e.peekAt>t&&(e.flank||e.cover)&&e.shot>t){
+   }else if(e.peekAt>t&&(e.flank||e.cover)&&(e.shot>t||s.sw&&!e.visible)){
     order(s,e,e.flank||e.cover,2.72,dt,emit)
    }else if(!e.visible||melee&&!inRange||!boss&&d>(job===posts.heavy?28:job===posts.hunter?23:job===posts.breach?5.2:job===posts.pump?7.5:13)&&e.kind!=='sniper'){
     order(s,e,e.goal||e.home,melee?boss?4.47:3.59:job===posts.breach?3.26:job===posts.heavy?1.52:2.16,dt,emit)

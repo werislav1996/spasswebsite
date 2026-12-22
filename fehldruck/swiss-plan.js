@@ -57,9 +57,26 @@ export function entwurf(m,b){
    const f=P('Antritt '+seite,-134,-62+9.54*j,6,2)
    const t=P('Podest '+seite,-120,-62+9.54*j,9.62,2)
    f.innenweg=true
-   W('Abflughalle',f,3,'indoor');W(f,t,2.88,'stairs')
+   const westEnde=P('Treppenaustritt '+seite,-121.44,-62+9.54*j,9.62,2)
+   const west=P('Schalterseite '+seite,-134,-62+4.96*j,6,2)
+   west.innenweg=westEnde.innenweg=true
+   W(west,f,3,'indoor');W(f,westEnde,2.88,'stairs');W(westEnde,t,2.88,'indoor')
    const e=P('Durchlass '+seite,-120,-62+14.91*j,9.62,2)
    W(t,e,2.89,'indoor');W(e,a,3,'indoor')
+   // Zweiter Abgang zur Brückenseite. Die obere Plattform überbrückt
+   // den Abstand zwischen der letzten Stufe und dem Glasgeländer.
+   const ost=P('Osttreppe '+seite,-92,-62+9.54*j,6,2)
+   const oben=P('Ostpodest '+seite,-106,-62+9.54*j,9.62,2)
+   const tor=P('Ostzugang '+seite,-106,-62+14.91*j,9.62,2)
+   const kurve=P('Brückenseite '+seite,-92,-62+5.1*j,6,2)
+   const ostEnde=P('Ostaustritt '+seite,-104.56,-62+9.54*j,9.62,2)
+   for(const v of [ost,oben,tor,kurve,ostEnde])v.innenweg=true
+   W(a,tor,3,'indoor');W(tor,oben,2.89,'indoor');W(oben,ostEnde,2.88,'indoor');W(ostEnde,ost,2.88,'stairs')
+   W(ost,kurve,2.89,'indoor')
+   for(const u of [oben,t]){
+    const r={name:u.name,phase:u.phase,x:u.x,y:u.y,z:-62+9.83*j,w:2.88,d:3.5}
+    ;(m.podeste??=[]).push(r)
+   }
   }
   loge('Reisebüro',-113,-93,6,2,'Abflughalle')
   haus('Fluggastbrücke',-64,-62,6,2,32,10,5);P('Bandzufuhr',-64,5.625,0,3)
@@ -260,7 +277,7 @@ export function entwurf(m,b){
   P('Talfahrt',210,61,48,4);P('Bremsstreifen',166,61,42,4)
   f('R2','Parktasche|Talfahrt|Bremsstreifen|Kehre',11)
   stiege('Brüstung|Felsbank',4);L('Felsbank|Steinbrücke',9,'bridge')
-  haus('Obere Galerie',222,-25,51,5,40,15,6);P('Steig',277,-75,59,5);P('Felsweg',168,-92,47,5)
+  haus('Obere Galerie',222,-25,51,5,40,15,6);P('Steig',253,-108,59,5);P('Felsweg',168,-92,47,5)
   P('Grat',277,-135,65,5);hof('Wendeplatz',340,-135,65,6,28,19)
   loge('Bauhütte',340,-157,65,6,'Wendeplatz');loge('Pförtnerhaus',405,-110,65,6,'Wendeplatz')
   hof('Festungstor',411,-135,65,6,25,22);gang('Pförtnerhaus|Festungstor')
@@ -348,6 +365,10 @@ export function entwurf(m,b){
   P('Sprungschanze',1680,337,91,6);P('Skikurve',1720,505,83,6)
   f('raupe2','Raupenhalle|Pistenrand|Sprungschanze|Skikurve|Schneefeld',13,'piste')
   W('Wendebucht','Flugplatzrand',12,'piste')
+  // Die abgelegene Startfläche der Luftreserve hat eine Verbindung
+  // zur Räumspur. Der Helikopter bleibt auf seinem eigenen Flugauftrag.
+  P('Pistenkontrolle',2234,391,37,6);P('Rettungskehre',2263,208,28,6)
+  L('Waldweg Ost|Pistenkontrolle|Rettungskehre|Landepiste',8,'piste')
   const luft=(x,y,z)=>({x,y,z})
   m.konvoi.leitung=[N.Helideck,luft(618,202,-7),luft(866,244,-113),luft(1104,261,-210),
    luft(1394,214,-135),luft(1580,216,133),luft(1742,197,384),luft(1911,201,499),
@@ -423,16 +444,20 @@ export function entwurf(m,b){
   gang('Uferweg|Kohlenkai|Uferseite')
   stiege('Uferseite|Eingang',5);gang('Eingang|Personaltor')
   P('Spindreihe',-43,24,6,1);gang('Uferweg|Spindreihe|Kleiderausgabe')
-  for(const [name,x,z,ph] of [
-   ['Messstrecke',173,24,3],['Werkring',356,-51,3],['Bahnquerung',518,-43,3],['Gegentor',518,-128,3],
-   ['Unterführung',692,25,4],['Innenhof',838,113,4],['Westtor',782,168,4],['Fahrzeuglift',782,219,4],
-   ['Werkallee',1020,122,5],['Glasdach',1190,0,5],['Ostring am Containerweg',580,-252,4],['Brückenkurve',887,-230,4],
-   ['Liefergasse',1090,-128,5],['Nebenstrasse',1190,-140,5],['Waschplatz',371,192,4]]){
-   hof(name,x,z,6,ph,name==='Glasdach'?59:35,34)
+  for(const [name,x,z,ph,breite,tiefe] of [
+   ['Messstrecke',173,24,3,76,32],['Werkring',356,-51,3,55,51],['Bahnquerung',518,-43,3,45,54],['Gegentor',518,-128,3,29,48],
+   ['Unterführung',692,25,4,52,34],['Innenhof',838,113,4,79,66],['Westtor',782,168,4,31,47],['Fahrzeuglift',782,219,4,41,52],
+   ['Werkallee',1020,122,5,74,38],['Glasdach',1190,0,5,59,43],['Ostring am Containerweg',580,-252,4,65,53],['Brückenkurve',887,-230,4,52,49],
+   ['Liefergasse',1090,-128,5,63,33],['Nebenstrasse',1190,-140,5,32,46],['Waschplatz',371,192,4,51,62]]){
+   hof(name,x,z,6,ph,breite,tiefe)
   }
   A('Ostring','Ostring am Containerweg');A('breite Liefergasse neben der Requisite','Liefergasse')
   R('tank','Vorführpanzer|Prüfspur|Hallentor|Messstrecke|Werkring|Bahnquerung|Unterführung|Innenhof|Werkallee|Glasdach',25)
-  for(const w of m.ways)if(w.a===N.Bahnquerung||w.a===N.Unterführung)w.kind='tunnel'
+  for(const w of m.ways){
+   if(w.a===N.Bahnquerung||w.a===N.Unterführung){w.kind='tunnel';w.w=w.a===N.Bahnquerung?22:24}
+   if(w.a===N.Messstrecke)w.w=21
+   if(w.a===N.Innenhof)w.w=29
+  }
   const ost=L('Werkring|Ostring|Brückenkurve|Liefergasse|Glasdach',27,'road')
   m.routes.ostring=[...m.routes.tank.slice(0,4),...ost]
   L('Messstrecke|Waschplatz|Innenhof',22,'road');f('R2','Gegentor|Bahnquerung',14)
@@ -440,6 +465,7 @@ export function entwurf(m,b){
   L('Nebenstrasse|Glasdach',13,'road')
   m.konvoi.ausweich=ost.slice(1)
   hof('Deckung Ost',508,-58,6,3,24,18)
+  W('Bahnquerung','Deckung Ost',4.75,'indoor')
   P('Weststellung',819,132,6,4)
   m.konvoi.schuetze=[{x:356,y:6,z:-43},N['Deckung Ost']]
   m.konvoi.gegenpanzer=[N.Westtor,N.Weststellung]

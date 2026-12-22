@@ -220,6 +220,25 @@ function giebel(k,x,z,y,breite,stock,richtung,ton,marke,obergeschoss=false){
  b(0,gesims-.106,.064,breite+.18,.228,.51,0xb49370)
  b(0,F+.101,.128,breite+.095,.206,.41,0xddbd88)
  for(const s of [-1,1])b(s*(breite*.5-.152),F+H/2,.044,.289,H,.164,0xc4a674,17)
+ // Vom Kleinmarkt und vom Backhof sieht man die schmalen Seiten und
+ // die rückwärtige Wohnfassade über den gewerblichen Erdgeschossen.
+ for(let j=0;j<stock;j++){
+  const Y=F+1.671+j*3.012
+  for(const s of [-1,1])for(const t of [-4.951,-1.895]){
+   const X=s*(breite*.5+.039)
+   b(X,Y,t,.11,1.767,1.418,0x85725c)
+   b(X+s*.082,Y,t,.076,1.537,1.242,(j+Math.round(x+t))%4?0x304853:licht,12)
+   b(X+s*.131,Y,t,.072,1.581,.066,creme)
+   b(X+s*.094,Y-.913,t,.423,.106,1.726,eiche)
+  }
+  for(const i of [-1,0,1]){
+   const u=i*breite*.287
+   b(u,Y,-6.701,1.529,1.858,.147,0x8e745b)
+   b(u,Y,-6.789,1.274,1.614,.049,(j+i+Math.round(x))%4?0x324853:licht,12)
+   b(u,Y,-6.83,.074,1.632,.037,creme)
+   b(u,Y-.96,-6.82,1.778,.11,.388,eiche)
+  }
+ }
  const anz=Math.ceil(breite/3.14),dx=(breite-.781)/anz
  for(let j=0;j<stock;j++)for(let i=0;i<anz;i++){
   const u=(i-(anz-1)*.5)*dx,Y=F+1.661+j*3.012,erker=j===0&&i===1
@@ -264,7 +283,7 @@ function giebel(k,x,z,y,breite,stock,richtung,ton,marke,obergeschoss=false){
 function kornmarkt(k,m){
  // Die Schneisen zu Backhof, Konditorei, Arkaden und Laubengang bleiben frei.
  for(const a of [
-  [-120,-76.48,8.533,3,P,0xc4a271,'ZUR MÜNZE'],[-94.781,-76.43,10.43,3,P,0xd3a56f,'TUCHHAUS'],
+  [-133.6,-80.4,8.533,3,P,0xc4a271,'ZUR MÜNZE'],[-94.781,-76.43,10.43,3,P,0xd3a56f,'TUCHHAUS'],
   [-75.8,-85.041,8.332,4,-R,0xc18c6d,'EISENWAREN'],[-75.8,-94.632,10.749,3,-R,0xc1ad87,'BUCHBINDEREI'],
   [-75.8,-104.049,7.766,4,-R,0xd6b993,'MÜHLE'],[-123.946,-86.614,9.876,3,R,0xc7906b,'BLUMEN']
  ])giebel(k,a[0],a[1],4,...a.slice(2))

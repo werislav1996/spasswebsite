@@ -17,16 +17,40 @@ function dach(k,x,y,z,w,d,c=0x603931){
  for(let j=0;j<9;j++)k.box(x,y+.1+w*.02851*(j+.5),z,w*(1-(j+.5)/9),w*.03,d-.04,0x765c44,17)
 }
 export function huette(k,x,y,z,snow=false){
- k.box(x,y+3.1,z,10,6.2,8,0x8e6743,19)
+ const variante=Math.abs(Math.round(x*1.7+z*5.3))%5
+ const {box:B}=k,w=[9.73,8.41,10,9.04,8.87][variante],h=[6.2,5.5,6.9,6.3,5.91][variante]
+ const holz=[0x875837,0x71513e,0x93663e,0x74462c,0x644534][variante]
+ B(x,y+h/2,z,w,h,8,holz,19)
+ B(x,y+.42,z,w+.13,.84,8.14,0x847565,17)
  for(const s of [-1,1]){
-  k.box(x,y+2.8,z+s*4.55,10.9,.23,1.23,0x51331e)
+  const balkon=variante===2||s>0&&variante!==1
+  B(x,y+2.8,z+s*(balkon?4.55:4.14),w+.61,.23,balkon?1.23:.47,0x51331e,19)
   for(const i of [-1,0,1]){
-   k.box(x+i*3.26,y+4.41,z+s*4.047,1.92,1.77,.108,i?0xffd391:0x2b4350,12)
-   k.box(x+i*3.26,y+4.41,z+s*4.109,.118,1.78,.103,charcoal)
-   k.box(x+i*3.26,y+1.31,z+s*4.027,1.76,2.54,.123,i?0x263337:0x462f22)
+   const X=x+i*w*.32,Y=y+h*.711
+   B(X,Y,z+s*4.047,1.76,1.61,.108,(variante+i+s)%3?0xffd391:0x2b4350,12)
+   B(X,Y,z+s*4.109,.118,1.692,.103,charcoal)
+   B(X,Y+.321,z+s*4.112,1.76,.076,.104,charcoal)
+   B(X,y+1.31,z+s*4.027,1.63,2.54,.123,i?0x263337:0x462f22)
+   if(i){
+    B(X,y+.82,z+s*4.136,1.78,1.64,.177,holz,19)
+    B(X,y+2.11,z+s*4.148,.09,.991,.182,0xc0946c)
+   }
+  }
+  if(balkon){
+   B(x,y+3.621,z+s*5.1,w,.121,.125,holz,19)
+   for(let j=-9;j<=9;j++)B(x+j*w/19,y+3.284,z+s*5.1,.229,.718,.113,holz,19)
+   if(snow)B(x,y+3.722,z+s*5.1,w,.097,.17,paper,21)
   }
  }
- dach(k,x,y+6.2,z,11.8,9.1,snow?paper:0x653431)
+ if(variante===1||variante===4){
+  // Der angebaute Stall hat ein flach geneigtes Pultdach.
+  B(x,y+h+.261,z,w+.9,1.17,8.12,holz,19)
+  B(x,y+h+.929,z,w+1.33,.27,9.62,snow?paper:0x613a2b,snow?21:6,-.091)
+ }else dach(k,x,y+h,z,w+1.55,9.1,snow?paper:0x653431)
+ if(variante!==4){
+  B(x-w*.29,y+h+1.49,z+1.35,.664,3.01,.68,0x776650,2)
+  B(x-w*.29,y+h+3.069,z+1.35,.876,.211,.962,slate)
+ }
 }
 function flughafen(k,m,c,bewegt){
  const {box:B,cyl:C,wire:W,ell:E,sign:S}=k
@@ -89,15 +113,15 @@ function flughafen(k,m,c,bewegt){
  // Lesbare Abflugtafel. Das rote R17 entspricht dem Zeichen des Lieferwagens.
  const a=m.nodes.Abflughalle
  for(const i of [-1,1]){
-  const X=a.x+i*10.7
-  B(X,a.y+5.339,a.z+i*10.4,12.79,4.11,.184,charcoal)
-  for(const j of [-1,1]){
-   let u=0
-   for(const text of ['ABFLUG    /    DEPARTURES','23.20    GENÈVE       B 14','23.35    BASEL           C 05','R 17   /   FRACHT  NORD']){
-    S(text,X,a.y+6.78-u*.957,a.z+i*10.4+j*.116,12.31,.82,j>0?0:P,u===3?white:gelb,u===3?ox:black);u++
-   }
+  const tafel=m.solids.find(b=>b.id==='Abflugtafel'&&Math.sign(b.z-a.z)===i)
+  const {x:X,y:Y,z:Z,w,h,d}=tafel
+  B(X,Y,Z,w,h,d,charcoal)
+  const daten=i<0?['ABFLUG    /    DEPARTURES','23.20    GENÈVE       B 14','23.35    BASEL           C 05','R 17   /   FRACHT  NORD']:
+   ['ANKUNFT    /    ARRIVALS','22.55     ROMA         BAND 2','23.05     WIEN           BAND 4','TRANSFER    /    B 14 – 20']
+  for(const j of [-1,1])for(const [u,text] of daten.entries()){
+   S(text,X,Y+1.02-u*.68,Z+j*.116,11.34,.61,j>0?0:P,u===3?white:gelb,u===3?(i<0?ox:0x156052):black)
   }
-  for(const j of [-1,1])W(X+j*5,a.y+7.32,a.z+i*10.4,X+j*5,a.y+10,a.z+i*10.4,.054,black)
+  for(const j of [-1,1])W(X+j*4.6,Y+h/2,Z,X+j*4.6,a.y+10,Z,.054,black)
  }
 }
 function autobahn(k,m,c,bewegt){
@@ -117,8 +141,14 @@ function autobahn(k,m,c,bewegt){
   for(const i of [-1,1]){
    if(!bruecke)B(...pos(i*(w*.5-1),.5,-7.72),2.1,15.31,D,slate,17,A,Y)
    if(L<66)continue
-   B(...pos(i*(w*.5-.07),.5,.58),.186,.27,D,steel,6,A,Y)
-   for(let j=3;j<L;j+=18)B(...pos(i*w/2,j/L,.346),.156,.732,.14,slate)
+   const nothalt=a.name==='Parkrampe'&&i===-1
+   // Die Rückhaltesysteme enden vor Einmündungen und dem Tankstellenplatz.
+   const von=a.name==='Halten'?15:a.name==='Ausfahrt Süd'?23:0,bis=L-(b.name==='Halten'?17:b.name==='Ausfahrt Süd'?19:0)
+   const stuecke=nothalt?[[von,49],[99,bis]]:[[von,bis]]
+   for(const [l,r] of stuecke){
+    B(...pos(i*(w*.5-.07),(l+r)/(2*L),.58),.186,.27,(r-l)*D/L,steel,6,A,Y)
+    for(let j=l+.35;j<r;j+=15)B(...pos(i*w/2,j/L,.346),.156,.732,.14,slate)
+   }
    for(let j=27;j<L-24;j+=58){
     const u=j/L
     if(bruecke&&i===1)B(...pos(0,u,-7.35),6.5,14.6,2.52,0x87837b,17,0,Y)
@@ -131,7 +161,10 @@ function autobahn(k,m,c,bewegt){
     if(bruecke||e.kind==='tunnel')continue
     const [x,y,z]=pos(i*(w*.5+9+12*k.random()),u)
     if(x>2670&&x<3055)continue
-    if(i===-1&&/Dorfplatz|Landstrasse|Milchhof/.test(a.name+b.name))huette(k,x,y-1.5,z)
+    if(i===-1&&/Dorfplatz|Landstrasse|Milchhof/.test(a.name+b.name)){
+      // In der Gabel zwischen A4 und Obstgarten reicht der Abstand erst ab dem zweiten Mast.
+      if(a.name!=='Ausfahrt Süd'||j>64)huette(k,x,y-1.5,z)
+     }
     else{
      for(let j=0;j<3;j++)baum(k,x+(j-1)*4.7,y-1.68,z+(j-1)*1.97,1.23+k.random()*.68)
      const [X,H,Z]=pos(i*(w*.5+39),u)
@@ -168,7 +201,8 @@ function meggen(k,m,c){
  B(0,-.397,167,372,.35,192,0x244655,20)
  B(0,-.452,216,492,.35,248,0x244655,20)
  // Westliche Gartenmauer mit Pförtnerlicht und Gefälle zur Doppelgarage.
- B(-11,1.68,-46.5,114,4.36,25.81,0x47603b,23)
+ // Auf der Ostseite fällt die Zufahrt zur Garage ab. Die obere Terrasse endet vor der Rampe.
+ B(-18.5,1.68,-46.5,99,4.36,25.81,0x47603b,23)
  B(-40.77,1.64,-14.19,32,4.39,40.29,0x52623f,23)
  B(-44.1,1.62,22,26.56,4.28,31.46,0x415338,23)
  B(-23.48,1.582,40.01,52.77,4.428,12.81,0x43553e,23)

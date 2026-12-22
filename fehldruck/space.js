@@ -16,7 +16,7 @@ export const eyes=p=>p.impact?sicht(p):({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
-import {fuhrparkSperre} from './swiss-fuhrpark.js'
+import {fuhrparkSperre,tunnelprofil} from './swiss-fuhrpark.js'
 export function ground(p,s){
  if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,true)?.mat||([4,9].includes(s.sw.n)?'wet':'concrete')
  const belag=schichtBoden(p,s)
@@ -77,7 +77,48 @@ export function truck(s){
 function box(x,y,z,w,h,d,mat='metal'){
  return {left:x-w/2,right:x+w/2,low:y-h/2,high:y+h/2,back:z-d/2,front:z+d/2,mat}
 }
-function collisionMap({solids,decks,ramps,rails}){
+// Räumliche Vorauswahl für die grossen Kampagnenpläne. Die Bitmaske
+// gibt die Kandidaten wieder in Kartenreihenfolge aus. Damit entscheidet
+// bei bündigen Bauteilen derselbe Kontakt wie bei der vollständigen Suche.
+function strahlindex(all,movingParts){
+ const beweglich=new Set(movingParts),fest=[],immer=new Uint32Array(Math.ceil(all.length/32))
+ for(let i=0;i<all.length;i++){
+  if(beweglich.has(all[i]))immer[i>>5]|=1<<(i&31)
+  else fest.push(i)
+ }
+ const maske=immer.slice(),treffer=[]
+ function knoten(ids){
+  const b={left:Infinity,low:Infinity,back:Infinity,right:-Infinity,high:-Infinity,front:-Infinity}
+  for(const i of ids){
+   const q=all[i]
+   b.left=Math.min(b.left,q.left);b.low=Math.min(b.low,q.low);b.back=Math.min(b.back,q.back)
+   b.right=Math.max(b.right,q.right);b.high=Math.max(b.high,q.high);b.front=Math.max(b.front,q.front)
+  }
+  if(ids.length<=7){b.ids=ids;return b}
+  const x=b.right-b.left,z=b.front-b.back
+  const achse=b.high-b.low>Math.max(x,z)?'y':x>z?'x':'z'
+  ids.sort((i,j)=>all[i][achse]-all[j][achse])
+  const h=ids.length>>1
+  b.a=knoten(ids.slice(0,h));b.b=knoten(ids.slice(h))
+  return b
+ }
+ function suche(b,p,q,d){
+  if(slab(p,q,b,d)>=d)return
+  if(b.ids){for(const i of b.ids)maske[i>>5]|=1<<(i&31);return}
+  suche(b.a,p,q,d);suche(b.b,p,q,d)
+ }
+ const wurzel=knoten(fest)
+ return (p,q,d)=>{
+  maske.set(immer);suche(wurzel,p,q,d)
+  treffer.length=0
+  for(let j=0;j<maske.length;j++)for(let n=maske[j];n;n&=n-1){
+   const i=31-Math.clz32(n&-n)
+   treffer.push(all[j*32+i])
+  }
+  return treffer
+ }
+}
+function collisionMap({solids,decks,ramps,rails},kampagne=false){
  const floors=decks.map(([a,b,c,d,y])=>({x:(a+b)/2,y:y-.12,z:(c+d)/2,w:b-a,h:.23,d:d-c,mat:'metal',floor:true}))
  // Eine grobe Hülle pro Geländer/Treppe. Erst bei Schnitt prüfen wir die
  // einzelnen Stufen, Holme und Pfosten. Körper bleiben vor den Holmen stehen.
@@ -128,7 +169,7 @@ function collisionMap({solids,decks,ramps,rails}){
   }
  }
  const movingParts=all.filter(b=>b.door!=null||b.dynamic||b.gate||b.kind==='serviceDoor'||b.kind==='fuellung'||kippt(b)||kleinteil(b))
- return {all,grid,groups,shortRays,movingParts}
+ return {all,grid,groups,shortRays,movingParts,auswahl:kampagne?strahlindex(all,movingParts):null}
 }
 const original=collisionMap({solids,decks,ramps,rails})
 const uebungshof=collisionMap(hof)
@@ -138,7 +179,7 @@ function geometry(s){
  if(!s.op)return original
  if(s.sw){
   const m=karte(s.op)
-  if(!swissMaps.has(m))swissMaps.set(m,collisionMap(m))
+  if(!swissMaps.has(m))swissMaps.set(m,collisionMap({...m,solids:m.solids.concat(tunnelprofil(m))},true))
   return swissMaps.get(m)
  }
  if(!extraMaps.has(s.op))extraMaps.set(s.op,collisionMap(editions[s.op]))
@@ -219,10 +260,10 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   const b=obstacle(s,base)
   if(!b||b.floor||b.high<=y+.23||b.low>=y+h)continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
-    (b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
+    (!b.strahl||b.test(x,y,z,r,h))&&(b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
  if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8))for(const b of bewegteBauten(s))if(overlaps(b,x,y,z,r,h)&&!pass?.(b))return false
- if(s.sw)for(const b of fuhrparkSperre(s)){
+ if(s.sw)for(const b of fuhrparkSperre(s,false)){
   if(overlaps(b,x,y,z,r,h)&&(!b.test||b.test(x,y,z,r,h))&&!pass?.(b))return false
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
@@ -302,19 +343,20 @@ function movingSlab(p,v,old,b,span,max){
 }
 const planes=[['x','left','right'],['y','low','high'],['z','back','front']]
 export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSupport=null){
- const {all,groups,shortRays}=geometry(s)
+ const {all,groups,shortRays,auswahl}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
  function check(b,old){
   const d=old&&old!==b&&range>0?movingSlab(p,v,old,b,range,limit):slab(p,q,b,limit)
   if(d>=limit)return
+  if(b.strahl){const t=b.strahl(p,v,limit);if(t<limit){body=b;limit=t}return}
   if(!b.innen){body=b;limit=d;return}
   for(const teil of b.innen){
    const t=slab(p,q,teil,limit)
    if(t<limit){body=teil;limit=t}
   }
  }
- const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+1048576*Math.floor(p.z/4))||empty:all
+ const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+1048576*Math.floor(p.z/4))||empty:auswahl?auswahl(p,q,range):all
  for(const base of parts){
   if(durchGlas&&base.kind==='sglass'||skipId&&base.damageId===skipId||skipSupport&&base.damageId===skipSupport)continue
   const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))
@@ -337,7 +379,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   check(truckBox(s),previous?.truck)
  }
  if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8))for(const b of bewegteBauten(s))check(b)
- if(s.sw)for(const b of fuhrparkSperre(s)){
+ if(s.sw)for(const b of fuhrparkSperre(s,false)){
   if(!b.strahl)check(b)
   else if(slab(p,q,b,limit)<limit){const d=b.strahl(p,v,limit);if(d>=0&&d<limit){body=b;limit=d}}
  }

@@ -79,9 +79,14 @@ export function einbauten(m){
  switch(m.n){
  case 2:
   for(const j of [-1,1]){
+   // Bretter hängen über Kopfhöhe, auch über beiden oberen Podesten.
+   B('Abflugtafel',-113+j*13.9,14.02,-62+j*10.4,11.65,2.9,.184,0x283034,6,'metal').modell=true
    B('Galerie',-113,9.46,-62+14.91*j,53,.28,6.8,0x30373b,6,'metal')
    for(let x=-139;x<-86;x+=4.6)if(Math.abs(x+120)>1.8)B('Träger',x,7.69,-62+13*j,.31,3.38,.31,0x6a7884,6,'metal')
-   for(const [x,w] of [[-130.55,17.9],[-102.45,31.9]]){
+   for(const x of [-120,-106]){
+    B('Treppenpodest',x,9.47,-62+9.83*j,2.88,.27,3.5,0x576269,7,'metal')
+   }
+   for(const [x,w] of [[-130.55,17.9],[-113,10.8],[-95.45,17.9]]){
     B('Galerieglas',x,10.08,-62+11.55*j,w,.93,.068,0x9ebed4,8,'glass')
     B('Handleiste',x,10.57,-62+11.55*j,w,.076,.12,0x54575b,6,'metal')
    }

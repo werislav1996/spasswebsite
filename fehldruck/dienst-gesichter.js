@@ -1,6 +1,7 @@
 // Köpfe in Millimetern, Blickrichtung +Z. Die fünf Schnitte teilen sich nur
 // Bezugspunkte wie die Augenlinie und den Sitz des Helms. Helligkeit und
 // Kontur des Kiefers müssen auch in der kleinen Silhouette lesbar bleiben.
+import {schnitt,schnitte} from './dienst-bekleidung.js'
 const T=globalThis.THREE
 const faces=[
  {skin:0xe7aa7b,hair:0x4a3124,iris:0x446362,cover:0x6b7053,jaw:.84,chin:0,nose:201,brow:1},
@@ -153,7 +154,9 @@ function features(m,p,id,lod,s){
 // Die Helmkante folgt dem Haaransatz, steigt vorne über die Brauen
 // und reicht hinten tief in den Nacken. Die Laschen laufen hinter der Wange.
 function helmet(shell,face,neck,p,id,lod,shape){
- const {skin,hair,cover}=p
+ const {skin,hair,cover,art}=p
+ const muetze=art===2||art===7||art===8||art===0&&id===1
+ const schnee=art===4,weste=art===1
  const count=lod===0?10:lod===1?14:20
  function ring(y,w,d,tilt){
   return Array.from({length:count},(_,i)=>{
@@ -161,7 +164,10 @@ function helmet(shell,face,neck,p,id,lod,shape){
    return [w*Math.sin(a),y+tilt*Math.cos(a),d*Math.cos(a)-13]
   })
  }
- const rings=[ring(38,155,180,54),ring(46,182,221,53),ring(62,182,218,52),
+ const rings=muetze?
+  [ring(56,149,168,41),ring(67,165,178,35),ring(89,166,178,34),
+   ring(119,162,163,26),ring(172,150,150,13),ring(192,107,108,5),ring(202,63,61,0)]:
+  [ring(38,155,180,54),ring(46,182,221,53),ring(62,182,218,52),
   ring(102,174,199,32),ring(164,158,168,14),ring(217,115,121,4),ring(239,61,65,0)]
  if(!lod)rings.splice(3,1)
  for(let i=1;i<rings.length;i++){
@@ -190,6 +196,11 @@ function helmet(shell,face,neck,p,id,lod,shape){
    shape(face,tint(skin,.48),s*.162,-.006,.019,.018,.055,.031,1,-.26)
    shape(face,tint(skin,.96),s*.159,-.027,.036,.017,.026,.024,6)
   }
+  if(muetze){
+   shape(face,hair,s*.082,.032,-.119,.123,.128,.089,6,0,-s*.41)
+   if(lod)shape(shell,tint(cover,1.3),s*.085,.135,.135,.008,.091,.013,0,-.39,s*.45)
+   continue
+  }
   shape(shell,web,s*.145,-.01,.072,.025,.163,.034,0,-.27,0,-s*.137)
   shape(shell,web,s*.103,-.111,.079,.027,.123,.036,0,.167,0,-s*.74)
   shape(shell,web,s*.043,-.15,.088,.095,.019,.034,0,s*.127,0,-s*.142)
@@ -202,7 +213,24 @@ function helmet(shell,face,neck,p,id,lod,shape){
    shape(shell,tint(cover,1.17),s*.122,.151,.115,.055,.01,.02,0,0,s*.78,-s*.17)
   }
  }
- if(lod){
+ if(muetze){
+  shape(shell,edge,0,.099,.179,.287,.023,.197,6,.125)
+  shape(shell,cover,0,.109,.181,.283,.014,.193,6,.125)
+  shape(shell,art===8?0xe8b14e:0x98a4a3,0,.151,.158,.051,.036,.016,0,-.35)
+ }else if(weste){
+  shape(shell,cover,0,.109,.159,.338,.023,.221,6,.07)
+  shape(shell,0xf8e7a0,0,.165,.133,.033,.114,.044,0,-.51)
+ }else if(schnee||art===6||art===5&&id===2){
+  // Die Schneebrille sitzt vor den Augen, beim Eingriff liegt der
+  // hochgeschobene Augenschutz sichtbar am vorderen Helmrand.
+  const y=schnee?.037:.139,z=schnee?.177:.175
+  for(const s of [-1,1]){
+   shape(shell,edge,s*.073,y,z,.165,.093,.039,6,0,s*.28)
+   shape(shell,schnee?0x9f642d:0x3e5961,s*.071,y,z+.019,.139,.067,.029,6,0,s*.28)
+   if(lod)shape(shell,schnee?0xffd398:0x9ebabb,s*.085,y+.018,z+.031,.084,.009,.006,0,0,s*.28,-.11)
+   if(schnee)shape(neck,0x556975,s*.077,-.159,-.011,.144,.104,.275,6,-.11,-s*.15)
+  }
+ }else if(lod){
   const line=id===4?0xa63329:id===2?0xafa17f:0x777761
   shape(shell,line,0,.15,.174,.052,.019,.023,0,-.42)
   shape(shell,edge,0,.15,.186,.018,.02,.005,0,-.42)
@@ -218,11 +246,13 @@ export function appearance(r,profile,lod,shape,bake){
  if(!r.mimic||r.profile===profile&&r.lod===lod)return
  const key=profile*3+lod
  if(!heads.has(key)){
-  const p=faces[profile],m={}
+  const id=profile<5?profile:(profile-5)%4,art=Math.floor((profile-5)/4)
+  const p=profile<5?faces[id]:{...faces[id],art,cover:schnitte[art][3]}
+  const m={}
   for(const name of parts)m[name]=new T.Group()
-  sculpt(m.face,p,profile,lod)
-  for(const s of [-1,1])features(m,p,profile,lod,s)
-  helmet(m.helmet,m.face,m.neck,p,profile,lod,shape)
+  sculpt(m.face,p,id,lod)
+  for(const s of [-1,1])features(m,p,id,lod,s)
+  helmet(m.helmet,m.face,m.neck,p,id,lod,shape)
   for(const name of parts)bake(m[name])
   heads.set(key,m)
  }
@@ -245,6 +275,7 @@ export function appearance(r,profile,lod,shape,bake){
 const yard=['Hof/Querbahn','Hof/Westlager','Hof/Ostgang']
 export function profileFor(e,s){
  if(e.kind==='boss')return 4
+ if(s.sw&&e.sw)return 5+schnitt(e,s)*4+((e.id*3+s.sw.n)&3)
  const index=yard.indexOf(e.posten)
  if(index>=0)return index
  if(s.practice&&!e.posten&&e.id<3)return e.id

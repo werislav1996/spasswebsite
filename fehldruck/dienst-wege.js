@@ -1,3 +1,4 @@
+import {deckung} from './swiss-deckung.js'
 import {gefecht} from './trainingsart.js'
 import {add,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
 import {floorAt} from './layout.js'
@@ -157,6 +158,7 @@ const hofPosten=[
  post('Mitte',0,[16,53.7],[18,54],[18,59],[15,53])
 ]
 export function station(s,e){
+ if(s.sw&&e.sw)return deckung(s,e,reserved)
  const options=gefecht(s)?hofPosten:stations[s.op||'story']?.[e.group-1]
  if(!options||s.duel||s.practice&&!gefecht(s))return
  let nearest,best=23
@@ -173,6 +175,7 @@ function reachable(s,e,q,radius){
  return route.length>0&&route.length<=radius*1.55&&dist(route.at(-1),q)<.8&&route.every(p=>Math.abs(e.y-p.y)<.35)
 }
 export function shelter(s,e,threat,retreat){
+ if(s.sw&&e.sw)return deckung(s,e,reserved,threat,retreat)
  const plan=station(s,e)
  if(!plan)return
  for(const goal of retreat?[plan.back,plan.cover]:[plan.cover,plan.back]){

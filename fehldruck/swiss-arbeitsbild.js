@@ -19,6 +19,8 @@ function wand(k,m,r,aufgabe,anzahl=2){
  const seiten=new Set()
  for(const {x,z,a,L} of stellen.sort((a,b)=>b.L-a.L)){
   if(seiten.has(a))continue
+  const tafel=r.ausbau?.anker
+  if(tafel&&Math.cos(tafel.a-a)>.997&&Math.hypot(tafel.x-x,tafel.z-z)<(Math.min(L,9)+tafel.w)/2+.11)continue
   const sa=Math.sin(a),ca=Math.cos(a)
   const pos=(u,h,t)=>[x+u*ca+sa*(.088+t),h+r.y,z-u*sa+ca*(.088+t)]
   const B=(u,h,t,w,H,d,c,stil=0,neigung=0)=>k.box(...pos(u,h,t),w,H,d,c,stil,0,a,neigung)
@@ -149,11 +151,6 @@ function werft(k,m){
    k.box(x,.023,a.z-9+i*6.1,.142,.017,5.96,gelb)
   }
  }
- for(const obj of m.props.filter(b=>b.type==='tischreihe'&&b.room==='Segelmacherei')){
-  const y=obj.y+obj.h*.5
-  k.box(obj.x,y+.016,obj.z,obj.w*.79,.029,obj.d*.81,creme,19)
-  for(let j=0;j<4;j++)k.box(obj.x+obj.w*.24,y+.053+j*.045,obj.z,.18,.046,.21,rost,6)
- }
 }
 function pass(k,m){
  const {box:B,wire:W}=k
@@ -218,15 +215,6 @@ function anlage(k,m){
    }
   }
  },3)
- // Pro Schicht liegen wirklich Schalen und Tabletts auf den Tischreihen.
- for(const b of m.props.filter(p=>p.type==='tischreihe'&&p.room==='Kantine')){
-  for(const j of [-1,1]){
-   const x=b.x+j*b.w*.29,z=b.z,y=b.y+b.h/2
-   k.box(x,y+.033,z,.61,.035,.41,0x344547)
-   k.cyl(x-.07,y+.072,z,.32,.069,.32,creme)
-   k.cyl(x+.181,y+.11,z,.094,.156,.1,rost)
-  }
- }
  wand(k,m,N.Regie,({B,L})=>{
   const w=Math.min(6.7,L)
   B(0,1.95,.062,w,1.68,.092,0x152325)

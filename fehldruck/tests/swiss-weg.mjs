@@ -5,6 +5,7 @@ import {newGame,step,focus} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {weg} from '../swiss-wege.js'
 import {vec,dist,len,face,angle,eyes,clear,stand,add,path,wall} from '../space.js'
+import {koerper} from '../impact-pose.js'
 import {active} from '../combat.js'
 import {current} from '../weapons.js'
 import {steuern,bordEingabe} from './swiss-fahrer.mjs'
@@ -41,6 +42,16 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  }
  const zeiten={fahrt:0,kampf:0,bedienung:0,weg:0,blick:0,ruhe:0}
  let sicht=null,bewegung=sw.meters,vorher=sw.active,anfang=sw.active
+ // Bei Schräglage, Knien oder am Boden richtet sich auch der Testspieler
+ // nach der sichtbaren Pose. Er benutzt reguläre Waffen- und Blickbefehle.
+ function visier(e){
+  if(e.shield&&Math.cos(angle(face(e,p)-e.yaw))>.28){
+   // Die zwei hellen Beschläge liegen auf der Vorderseite des Schilds.
+   const k=e.shield[0]?-.46:.46,x=Math.cos(e.yaw),z=Math.sin(e.yaw)
+   return {x:e.x+k*x+.613*z,y:e.y+1.275,z:e.z+k*z-.613*x}
+  }
+  return koerper(e,s.t).head
+ }
  let ticks=0,opfer,aktion=-100,griff=-100
  function tick(i){
   if(++ticks>120*1350)throw Error(s.op+' Zeitüberschreitung')
@@ -85,24 +96,26 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
    const i={dx:angle(h-p.yaw),dy:-p.pitch,x:0,z:1,sprint:modus===2,autoAmmo:true}
    if(!leise){
     if(ticks%8===0||!opfer?.hp){
-     opfer=null;let best=modus===2?26:32
+     opfer=null;let best=modus===2?44:57
      for(const e of s.enemies){
       if(!active(s,e)||e.board||e.resigned)continue
       const delta=len(e,p)
-      if(delta>best||Math.abs(e.y-p.y)>8||!clear(s,eyes(p),{...e,y:e.y+1.64-(e.duck||0)}))continue
+      if(delta>best||Math.abs(e.y-p.y)>8||!clear(s,eyes(p),visier(e)))continue
       opfer=e;best=delta
      }
     }
     if(opfer?.hp>0){
-     const a=nach({...opfer,y:opfer.y+1.64-(opfer.duck||0)})
+     const a=nach(visier(opfer))
      Object.assign(i,a,{aim:true,sprint:false,fire:true,pressed:ticks%10===0})
      const delta=angle(h-p.yaw-i.dx)
      i.x=Math.sin(delta);i.z=Math.cos(delta)
-     if(modus!==2&&len(opfer,p)<26&&++stop<200){i.x=i.z=0;stockt=0}
+     if(modus!==2&&len(opfer,p)<44&&++stop<245){i.x=i.z=0;stockt=0}
     }
-    if(!gun.mag&&!s.w.reload){
+    const gewehr=s.w.slots.findIndex(g=>g?.id==='sg550'&&(g.mag||g.reserve))
+    if(gewehr>=0&&s.w.slot!==gewehr&&!s.w.reload)i.slot=gewehr
+    else if(!gun.mag&&!s.w.reload){
      if(gun.reserve)i.reload=true
-     else i.slot=s.w.slots.findIndex(g=>g&&(g.mag||g.reserve))
+     else i.slot=s.w.slots.findLastIndex(g=>g&&(g.mag||g.reserve))
     }
    }else if(!p.crouch)i.crouch=true
    const q=m.doors.find(q=>!sw.doors[q.id].ziel&&dist(p,q)<1.69&&Math.abs(q.y-p.y-1.2)<1.1&&Math.abs(angle(h-face(p,q)))<.85&&Math.abs(q.x-ziel.x)+Math.abs(q.z-ziel.z)<.12)

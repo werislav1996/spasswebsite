@@ -1,0 +1,159 @@
+// Der sichtbare Belag, der Bodenindex und die Trefferflächen teilen sich
+// dieselben Abmessungen. Keine der Teilflächen ist ein zusätzlicher Missionsknoten.
+export function strassenraum(m){
+ m.trottoirs=[]
+ m.strassenraum=[]
+ function feld(name,l,r,h,v,y,phase,farbe=0x8b8983,stil=5){
+  m.trottoirs.push({name,x:(l+r)/2,z:(h+v)/2,y,w:r-l,d:v-h,phase,farbe,stil,mat:'concrete'})
+  m.decks.push([l,r,h,v,y])
+ }
+ function bau(type,x,y,z,w,h,d,farbe,mat='metal',angle=0){
+  const b={id:'strasse-'+m.n+'-'+m.strassenraum.length,kind:'sbau',bau:true,modell:'strasse',
+   x,y:y+h/2,z,w,h,d,type,farbe,mat,angle}
+  m.strassenraum.push(b)
+  m.solids.push(b)
+ }
+ const auto=(x,y,z,i)=>bau('auto',x,y,z,4.56,1.56,1.96,i,'metal',Math.PI/2)
+ const mast=(x,y,z,h=4.6)=>bau('laterne',x,y,z,.22,h,.22,0x31433f)
+ const blumen=(x,y,z,w,d)=>bau('trog',x,y,z,w,.74,d,0x8f7260,'concrete')
+ const kaffee=(x,y,z,c)=>bau('terrasse',x,y,z,2.19,1.04,1.06,c,'wood')
+ const poste=(x,y,z)=>bau('post',x,y,z,.65,1.43,.53,0xf6bd22)
+ const verteiler=(x,y,z)=>bau('strom',x,y,z,1.57,1.32,.68,0x798179)
+ const hydrant=(x,y,z)=>bau('hydrant',x,y,z,.31,.91,.31,0xa4312b)
+ const signal=(x,y,z)=>bau('blinker',x,y,z,.38,1.22,.38,0xe4aa35)
+ switch(m.n){
+ case 1:{
+  const weg=(name,l,r,h,v,y=4.113)=>feld(name,l,r,h,v,y,4)
+  const asphalt=(name,l,r,h,v)=>feld(name,l,r,h,v,4.009,4,0x55595c,4)
+  feld('Garagenvorplatz',-147.5,-99,121,122.56,.112,3)
+  feld('Westlicher Fussweg',-147.5,-99,133.46,135,.112,3)
+  feld('Werkstatthof',-147.5,-143.7,122.56,133.46,.098,3,0x72736e,17)
+  for(const [x,z] of [[-142.3,121.88],[-106.3,134.41]])mast(x,.112,z)
+  verteiler(-129.47,.112,121.57)
+  bau('tonne',-140.83,.112,134.33,1.54,1.32,.95,0x29584c)
+  bau('tonne',-138.92,.112,134.33,1.54,1.32,.95,0x434950)
+  auto(-119,0,124.14,5)
+  // Nebenstrasse westlich der Garagenrampe und Wendeschleife zum Markt.
+  asphalt('Westbogen',-92.5,-62.55,160.4,180.5)
+  asphalt('Ostbogen',54.5,71.5,149,180.5)
+  asphalt('Marktzufahrt',71.5,99,163,180.5)
+  // Von der Haltestelle führen zwei abgesenkte Übergänge zum Südtrottoir.
+  // Die Garagentreppe und der Aufgang zum Pressesteg behalten ihre Neigung.
+  for(const [l,r,tief] of [[-47,-27],[-27,-23,1],[-23,30],[30,34,1],[34,34.5],[34.5,54.5]]){
+   const h=l<34.5?160.5:155.09
+   weg('Ladenseite',l,r,h,tief?168.8:170.4)
+   if(tief)weg('Absenkung Nord',l,r,168.8,170.4,4.038)
+  }
+  weg('Vorfeld am Kiosk',-47,-29.5,159,160.5)
+  weg('Hauseingänge',-29.5,-8,158.5,160.5)
+  weg('Café-Vorplatz',54.5,59.1,155.09,166.7)
+  weg('Insel am Gleisbogen',-69.5,-63.1,160.4,169.6)
+  weg('Westlicher Randweg',-92.5,-89.2,160.4,180.5)
+  for(const [l,r,tief] of [[-92.5,-27],[-27,-23,1],[-23,30],[30,34,1],[34,80.2]]){
+   weg(tief?'Absenkung Süd':'Parkstreifen',l,r,180.5,182.69,tief?4.038:4.074)
+   weg('Südseite',l,r,182.69,r<=34?185.5:r<=71?184.5:183.5)
+  }
+  weg('Wohnzeile',-70.5,23.5,185.5,186)
+  weg('Hauseingänge Süd',-14,23.5,186,187.5)
+  weg('Treppenplatz',34,53.5,183.5,185.5)
+  weg('Zugang Ost',53.5,71,183.5,184.5)
+  for(const [x,i] of [[-76,2],[-57,0],[-19,1],[5,4],[13,5],[47,2],[62,3]])auto(x,4.074,181.59,i)
+  for(const x of [-81,-38,-30.2,-1.2,18.7,42,68.6])bau('linde',x,4.074,181.64,.49,3.4,.49,0x5b713a,'wood')
+  for(const x of [-46,-11.3,38.3])bau('linde',x,4.113,168.5,.49,3.4,.49,0x4c6439,'wood')
+  for(const x of [-47.5,8.9,55.4])bau('parkuhr',x,4.074,181.44,.34,1.52,.28,0x26496d)
+  for(const [x,z] of [[-22.2,169.83],[29.3,169.83],[-27.76,181.32],[34.83,181.32]])bau('ampel',x,z<180?4.113:4.074,z,.19,3.16,.19,0x374645)
+  poste(-3.6,4.113,162.1);verteiler(-33,4.113,160.02);hydrant(35.44,4.113,167.98)
+  bau('korb',24.72,4.113,164.67,.58,.96,.58,0x305145)
+  kaffee(42.3,4.113,158,0x206258);kaffee(46.31,4.113,158.75,0x206258)
+  blumen(39.5,4.113,159,1.57,.74)
+  // Zwei nebeneinander liegende Höfe. Der Sandkasten gehört zur Bank am
+  // Spielhof, der Kletterturm zur Grünfläche hinter dem Waschhaus.
+  bau('sandkasten',29.5,0,60.6,4.1,.31,3.75,0xbb9056,'wood')
+  bau('spielturm',-34,0,87.7,2.12,2.45,2.12,0x99432c,'wood')
+  bau('tonne',-19.1,0,95.7,1.54,1.32,.95,0x285946)
+  bau('tonne',-17.2,0,95.7,1.54,1.32,.95,0x3c4649)
+  kaffee(79,4,159.3,0x943938);kaffee(82.8,4,159.3,0x943938)
+  mast(75,4,155.8);mast(111,4,131)
+  break
+ }
+ case 2:
+  feld('Taxikante',-188.8,-171.2,-101,-98.75,6.105,2)
+  for(const x of [226.21,251.9])bau('dachmast',x,0,43.18,.154,5.62,.153,0x38404a)
+  bau('ruf',-185,6.105,-100,.48,2.14,.39,0x235781)
+  bau('strom',112.7,0,103.2,1.57,1.32,.68,0x315474)
+  bau('wagenzug',232.1,0,120,3.2,1.48,1.92,0xc99b3e)
+  signal(244.6,0,115);signal(233.4,0,62.8)
+  bau('schranke',245,0,45,1.01,1.04,.76,0xdfb33c)
+  break
+ case 3:
+  feld('Pannenbucht West',49,99,10.45,15.2,.009,1,0x605b56,4)
+  feld('Raststättenweg',2704,2720,10.8,13.9,.105,3)
+  bau('ruf',91,.009,14.6,.48,2.14,.39,0xdc6227)
+  bau('korb',2717,.105,12.8,.58,.96,.58,0x344845)
+  verteiler(2706,.105,12.9)
+  break
+ case 4:
+  for(const x of [-53.5,-42.5])bau('rosen',x,4,-5.5,.91,2.54,4.7,0x375037,'wood')
+  for(const x of [-52,-44])bau('laterne',x,4,44.4,.22,1.07,.22,0x514733)
+  for(const z of [61.1,64.5])bau('liege',-32,0,z,2.08,.58,.84,0xe6dac0,'wood',Math.PI/2)
+  blumen(10.6,4,36.6,.9,3.4)
+  break
+ case 5:
+  for(const [x,z] of [[-116,-106.5],[-111.8,-106.5],[3,-50.7],[7.32,-50.7],[11.64,-50.7]])kaffee(x,4,z,0x8b3931)
+  blumen(-114,4,-108.62,6.22,.94);blumen(7.4,4,-53.07,5.1,.87)
+  mast(-82.3,4,-81.73);mast(-5,4,-49.63);mast(19,4,-32.44)
+  for(const [x,z,w] of [[-2.3,-30.14,11.8],[16.73,-30.14,12.2],[-93.5,-78.17,12.6]])bau('kaigitter',x,4,z,w,.976,.313,0x324340)
+  poste(-56.4,4,-37.65);hydrant(-120,4,-30.1)
+  break
+ case 6:
+  for(const x of [2771.64,2792.32])bau('ring',x,0,40.27,.24,1.81,.24,0xd95227)
+  for(const x of [2776,2789,2796])bau('poller',x,0,40.55,.52,.53,.48,0x313c40)
+  bau('diesel',2771,0,34,1.23,2.01,.77,0x3a706b)
+  verteiler(3034,0,96);mast(3076,0,72,7.8)
+  break
+ case 7:
+  for(const [x,y,z] of [[-141,12,-62],[-128,12,-68],[229,48,65.5],[348.62,65,-141.3]])signal(x,y,z)
+  bau('ruf',-211,6,77,.48,2.14,.39,0xdf6728)
+  verteiler(332,65,-128);hydrant(-195,6,76.35)
+  break
+ case 8:
+  // Geschlossene Schleuse mit freier Nordzufahrt und Treppe im Süden.
+  for(const [x,z,w,d] of [[-4.86,-22.11,.28,7.62],[16.86,-24,.28,12],[-.745,-29.85,7.246,.29],[12.98,-29.85,7.44,.29],[-2.49,-18.15,4.45,.29],[10.975,-18.15,11.46,.29]]){
+   bau('kaverne',x,10,z,w,4.81,d,0x77827c,'concrete')
+  }
+  m.solids.push({id:'Liftvorraum-Sturz',kind:'swall',bau:true,x:2.49,y:14.101,z:-18.032,w:5.51,h:1.439,d:.565,mat:'concrete',farbe:0x65706b,stil:17})
+  m.solids.push({id:'Liftvorraum-Decke',kind:'sroof',bau:true,x:6,y:14.97,z:-24,w:22,h:.32,d:12,mat:'concrete',farbe:0x555c5b,stil:17})
+  for(const z of [18.1,35.9])bau('stuetze',246,12,z,.79,5.82,.81,0x64706c,'concrete')
+  bau('passsperre',249.54,12,27,.49,1.14,22.12,0x923834)
+  for(const z of [15.78,38.22])bau('leiteisen',239.5,12,z,19.6,.821,.241,0x7e8785)
+  verteiler(244.1,12,18.5);signal(242.7,12,36.1)
+  break
+ case 9:
+  poste(-124,0,81.01)
+  bau('ruf',-124.4,0,72.92,.48,2.14,.39,0xffc238)
+  bau('holzstoss',-181,0,47.3,5.41,1.69,1.24,0x85603e,'wood')
+  mast(-184,0,70.2);mast(-146,0,48.7);mast(-158.9,0,119.6)
+  break
+ case 10:
+  for(const x of [-147,-110.6])bau('diesel',x,0,115,1.23,2.01,.77,0xa34632)
+  for(const [x,z] of [[-93,73.66],[-42,46.1],[43.7,46.8]])mast(x,0,z,8.8)
+  verteiler(-131,0,117.5);signal(84,0,192.5)
+  break
+ case 11:
+  for(const z of [86,140])bau('stuetze',844,6,z,.79,8.49,.81,0x51666b)
+  for(const x of [366,375])bau('diesel',x,6,220,1.23,2.01,.77,0xd29139)
+  verteiler(1111,6,-142.8);hydrant(1115,6,-143.1)
+  mast(987,6,139.6,9.2);mast(1052,6,137.5,9.2)
+  break
+ case 12:
+  feld('Laubengasse',-94.35,-85.65,93,129,12.022,2,0xad9f88,22)
+  feld('Zeitungsplatz',-99.6,-94.35,98,114.85,12.104,2,0x9a8e7c,22)
+  feld('Bogenhof',-85.65,-79.55,98,114.85,12.104,2,0x9a8e7c,22)
+  poste(-96.36,12.104,101.5)
+  bau('zeitungen',-98.62,12.104,108.16,1.51,1.67,1.1,0x2b4746,'wood')
+  kaffee(-82.5,12.104,104.2,0x48654e);kaffee(-82.5,12.104,109.85,0x48654e)
+  mast(-93.6,12.022,118.73);mast(-86.3,12.022,95.5)
+  blumen(-86,12,151.45,3.4,.73);hydrant(-107.4,12,131.53)
+  break
+ }
+}

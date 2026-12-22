@@ -1,7 +1,7 @@
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
-import {vorUmbau} from './swiss-altbau.js'
+import {vorUmbau,vorKai,vorEinrichtung} from './swiss-altbau.js'
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
 import {schadenGueltig} from './einrichtung.js'
@@ -45,13 +45,14 @@ export function lesen(raw){
   if(q.sendestart!==undefined&&(q.signal!==1||!number(q.sendestart,0,s.t))||
     q.abzug!==undefined&&(q.n!==12||!number(q.sendestart,0,s.t)||!number(q.abzug,q.sendestart,s.t)))return null
   const m=karte(s.op),alt=q.bau===undefined
-  if(alt&&!vorUmbau(s,m))return null
+  if(alt&&!vorUmbau(s,m)||!vorKai(s))return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
   if(!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||
       !['dienst','normal','sturm','leise'].includes(d.art))||
      !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
+  if(!vorEinrichtung(s,m))return null
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0

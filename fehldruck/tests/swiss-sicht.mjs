@@ -56,4 +56,17 @@ if(process.argv.includes('--galerie')){
  }})
  assert.equal(besucht.size,2)
  console.log('Kloten mit beiden Galerien, vollständiger Eingabeweg',daten.sekunden)
+ const quer=newGame(false,'swiss02')
+ quer.difficulty='normal'
+ const tour=m.guides[0].map(q=>q.name),folge=[
+  'Antritt Nord','Podest Nord','Galerie Nord','Ostpodest Nord','Osttreppe Nord',
+  'Osttreppe Süd','Ostpodest Süd','Galerie Süd','Podest Süd','Antritt Süd']
+ tour.splice(tour.indexOf('Abflughalle')+1,0,...folge,'Abflughalle')
+ let erreicht=0
+ const r=spielen(quer,0,()=>{},{leitweg:tour,nachTakt(q){
+  const p=m.nodes[folge[erreicht]]
+  if(p&&dist(q.p,p)<.6&&Math.abs(q.p.y-p.y)<.24)erreicht++
+ }})
+ assert.equal(erreicht,folge.length)
+ console.log('Alle vier Antritte und beide Durchgänge im Spiel',r.sekunden)
 }

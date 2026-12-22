@@ -1,3 +1,4 @@
+import {wegAchse} from './swiss-roehren.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {felsen,baum,huette} from './swiss-kulisse-orte.js'
 import {modell} from './swiss-cockpit-modelle.js'
@@ -21,11 +22,16 @@ function markierung(k,x,y,z,d){
 // gehört zum Fuhrpark und nimmt den Spieler auf der ganzen Fahrt mit.
 function oberland(k,m,c,bewegt,stadt){
  const {box:B,cyl:C,sign:S}=k
- for(const [x,z] of [[-209,47],[-202,71],[-180,94],[-137,91],[-121,83],[-210,15],[-191,-14],[-126,-13],[-105,-14],[-75,-12],[-73,-33],[-60,86],[-38,74],[-25,40]])huette(k,x,-.52,z,true)
+ for(const [x,z] of [[-209,47],[-202,71],[-180,94],[-137,91],[-121,111],[-210,15],[-191,-14],[-126,-13],[-105,-14],[-75,-12],[-73,-33],[-60,86],[-38,74],[-25,40]])huette(k,x,-.52,z,true)
  for(let i=0;i<37;i++){
   const x=-279+i*9.4
-  baum(k,x,-.59,-69+k.random()*22,1.13+k.random()*.94,true)
-  baum(k,x,-.59,137+k.random()*21,1.08+k.random()*.86,true)
+  const n=x+4.61*Math.sin(i*1.14),s=x+7.86*Math.sin(i*2.14)
+  baum(k,n,-.59,-69+k.random()*22,1.13+k.random()*.94,true)
+  baum(k,s,-.59,137+k.random()*21,1.08+k.random()*.86,true)
+  if(i%5===2||i%7===1){
+   baum(k,n+3.67,-.59,-61+8*Math.cos(i),.694,true)
+   baum(k,s-3.26,-.59,143+8*Math.cos(i),1.112,true)
+  }
  }
  for(const q of [m.nodes.Skiverleih,m.nodes.Gasthaus,m.nodes.Talstation,m.nodes.Bergstation])dach(k,q.x,q.y+q.h+.169,q.z,q.w+1.24,q.d+.98)
  S('BERGBAHN    •    SONNRAIN',-57.21,4.56,13,8.64,.98,-R,white,blau)
@@ -37,7 +43,7 @@ function oberland(k,m,c,bewegt,stadt){
  B(495,64,0,195,139.39,143,0x788086,17)
  B(495,134.56,0,195.48,1.827,144,schnee,21)
  for(let i=0;i<46;i++){
-  const X=24+i*8.14
+  const X=24+i*8.14+3.92*Math.cos(i*1.522)
   for(const s of [-1,1]){
    const z=s*(23+k.random()*61)
    baum(k,X,61.04+(X-201)*Math.tan(a),z,.79+k.random()*1.54,true)
@@ -62,16 +68,20 @@ function oberland(k,m,c,bewegt,stadt){
  // folgt den bewegten Pistenfahrzeugen und ihren tatsächlichen Koordinaten.
  for(const e of m.ways)if((e.kind==='road'||e.kind==='piste')&&e.a.x>1300){
   const {a,b}=e,X=b.x-a.x,Z=b.z-a.z,L=Math.hypot(X,Z),Y=b.y-a.y,D=Math.atan2(X,Z),v=-Math.atan2(Y,L)
-  B(a.x+X*.5,a.y+Y*.5-56,a.z+Z*.5,227,111.3,L+8,schnee,21,v,D)
+  // In der Gabel unterscheiden sich die beiden Fahrhöhen um mehrere Meter.
+  // Jede Spur bekommt eine eigene Krone auf einem tiefer liegenden Schneefeld.
+  const gabel=a.x<1900||a.name==='Schussfahrt'||a.name==='Waldweg Ost'||a.name==='Pistenkontrolle'
+  B(a.x+X*.5,a.y+Y*.5-(gabel?72:56),a.z+Z*.5,227,111.3,L+8,schnee,21,v,D)
+  if(gabel)B(a.x+X*.5,a.y+Y*.5-6.7,a.z+Z*.5,22,12.6,L+1,schnee,21,v,D)
   for(const s of [-1,1]){
    const u=s*132
-   B(a.x+X*.5+u*Z/L,a.y+Y*.5-49,a.z+Z*.5-u*X/L,114,62,L+18,schnee,21,v,D,-s*.451)
+   B(a.x+X*.5+u*Z/L,a.y+Y*.5-(gabel?72:49),a.z+Z*.5-u*X/L,114,62,L+18,schnee,21,v,D,-s*.451)
   }
   for(let j=0;j<L;j+=7.7){
    const y=a.y+Y*j/L
    for(const s of [-1,1]){
     const u=s*(22+k.random()*43)
-    baum(k,a.x+X*j/L+u*Z/L,y-.78,a.z+Z*j/L-u*X/L,.95+k.random()*1.5,true)
+    baum(k,a.x+X*j/L+u*Z/L,y-(gabel?16.68:.78),a.z+Z*j/L-u*X/L,.95+k.random()*1.5,true)
     if(j%3<1)B(a.x+X*j/L+8.31*s*Z/L,y+.386,a.z+Z*j/L-8.31*s*X/L,.16,1.41,.16,ox)
    }
   }
@@ -185,9 +195,20 @@ function werk(k,m,c,bewegt,stadt){
   for(let i=0;i<7;i++)B(55+i*2.45,6.048,39+s*2.55,1.51,.032,.12,honig)
   for(let i=0;i<18;i++)B(18+i*1.619,6.056,36.61+s*.596,.804,.031,.136,honig)
  }
- for(const [x,z,w,d,h] of [[16,-63,85,46,14],[136,-64,54,31,17],[216,102,71,23,18],[281,-121,81,46,18],[293,-198,81,36,21],[472,28,79,49,16],[623,-162,74,26,25],[762,-103,96,65,21],[900,-49,85,34,21],[923,192,68,37,15],[1014,-11,41,65,18],[1183,-208,134,49,17],[1191,112,104,27,13],[1294,-94,119,33,17],[1324,77,72,45,22]]){
+ for(const [x,z,w,d,h] of [[16,-63,85,46,14],[136,-64,54,31,17],[183,127,71,23,18],[281,-121,81,46,18],[293,-198,81,36,21],[472,28,79,49,16],[623,-162,74,26,25],[762,-103,96,65,21],[840,51,68,35,20],[735,169,29,53,13],[862,172,48,37,16],[900,-49,85,34,21],[923,192,68,37,15],[1014,-11,41,65,18],[1183,-208,134,49,17],[1191,112,104,27,13],[1294,-94,119,33,17],[1324,77,72,45,22]]){
   B(x,2.412,z,w,7.19,d,slate,17)
-  B(x,6+h*.5,z,w,h,d,0x847d6e,6)
+  B(x,6+h*.5,z,w,h,d,[0x847d6e,0x626f72,0x806555][Math.abs(x)%3],6)
+  for(const side of [-1,1]){
+   const X=x+side*(w/2+.17)
+   for(const item of [-1,1]){
+    const Z=z+item*d*.214
+    B(X,8.84,Z,.35,5.74,d*.314,slate,6)
+    B(X+side*.212,11.746,Z,.419,.372,d*.34,0xbd8d43,11)
+    for(let j=-1;j<=1;j++)B(X+side*.205,9.72,Z+j*d*.083,.109,.816,d*.066,0x2b434e,12)
+   }
+   B(X,h+2.34,z,.372,2.127,d*.84,0x384d54,12)
+   for(let t=-3;t<=3;t++)B(X+side*.21,h+2.36,z+t*d*.113,.17,2.42,.193,steel)
+  }
   for(const sign of [-1,1]){
    B(x,7.19,z+sign*d*.5,w,.18,.124,0x975333)
    for(let i=0;i<4;i++){
@@ -224,13 +245,18 @@ function werk(k,m,c,bewegt,stadt){
   if(kind!=='tunnel')continue
   const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),theta=Math.atan2(dx,dz)
   const p=(t,u,y)=>[a.x+(dx*t+dz*u)/L,y,a.z+(dz*t-dx*u)/L]
-  B(...p(L*.5,0,14.694),w+9.35,4.76,L-25,0x59664e,23,0,theta)
+  const profil=wegAchse({a,b,w,kind})
+  if(!profil)continue
+  const start=Math.hypot(profil.a.x-a.x,profil.a.z-a.z)
+  const von=start+w*.27,bis=start+profil.L-w*.41
+  const deckAn=a.name==='Unterführung'?0:von-.34,deckAb=b.name==='Unterführung'?L:bis+.34
+  B(...p((deckAn+deckAb)*.5,0,14.694),w+9.35,4.76,deckAb-deckAn,0x59664e,23,0,theta)
   for(const side of [-1,1]){
-   B(...p(L*.5,side*(w*.5+2.21),6.035),4.56,12.61,L-36,0x807767,17,0,theta)
-   B(...p(L*.5,side*.762,17.231),.145,.171,L-24.8,steel,6,0,theta)
+   B(...p((von+bis)/2,side*(w*.5+2.21),6.035),4.56,12.61,bis-von,0x807767,17,0,theta)
+   B(...p((deckAn+deckAb)*.5,side*.762,17.231),.145,.171,deckAb-deckAn,steel,6,0,theta)
   }
-  for(let t=13.2;t<L-12.78;t+=1.74)B(...p(t,0,17.115),2.561,.159,.304,holz,19,0,theta)
-  for(const t of [19,L-19]){
+  for(let t=deckAn+.42;t<deckAb;t+=1.74)B(...p(t,0,17.115),2.561,.159,.304,holz,19,0,theta)
+  for(const t of [von,bis]){
    B(...p(t,0,12.86),w+2.76,.845,.86,steel,11,0,theta)
    for(const v of [-1,1])B(...p(t,v*(w*.5+.61),9.4),1.13,6.72,.86,0xe6b635,11,0,theta)
   }
@@ -312,7 +338,7 @@ function bern(k,m,c,bewegt,stadt){
  B(-15,11.737,21,390,.16,306,0xb2a083,22)
  B(-231,5.42,80,35,12.88,26,0x907d63,2)
  // Stützmauer, Widerlager und zwei Stützenpaare der offenen Ufergalerie.
- for(const z of [133.91,150.04]){
+ for(const z of [133.31,150.69]){
   B(-221.95,10.81,z,21.21,1.83,.86,0xa59071,2)
   for(const x of [-231.69,-226.69,-217.21,-212.31]){
    B(x,5.19,z,.967,10.92,1.105,0x958768,2)
@@ -327,7 +353,13 @@ function bern(k,m,c,bewegt,stadt){
  B(-146,5.83,175,151,12,17,0x9a876c,2)
  for(const x of [-324,-309])for(let j=0;j<10;j++)stadt(k,x,-.63,-16+j*21,13.5,15+(j%3)*3,19,0xc99d6c,[1],true)
  for(const [x,z,n,p] of [[-197,109,14,0],[-199,176,3,0],[-134,176,7,0],[-187,37,5,0],[-37,109,9,0],[41,-51,9,0],[148,-38,4,0],[155,113,5,0]]){
-  for(let i=0;i<n;i++)stadt(k,x+i*11.32,11.81,z,11.27,13.7+i%3*3,14.84,[0xc9ad86,0xc69a75,0xac805c,0xc5b498][i%4],[0,2],true)
+  for(let i=0;i<n;i++){
+   const X=x+i*11.32
+   // Die Passage liegt in der Flucht der Marktgasse. Die erste Häuserzeile
+   // wird hier zu zwei Kopfbauten mit freier Gasse dazwischen.
+   if(z===109&&Math.abs(X+90)<9)continue
+   stadt(k,X,11.81,z,11.27,13.7+i%3*3,14.84,[0xc9ad86,0xc69a75,0xac805c,0xc5b498][i%4],i===0||i===n-1||z===109&&Math.abs(X+90)<19?[0,1,2,3]:[0,2],true)
+  }
  }
  for(let j=0;j<7;j++){
   const X=-175+j*8.31

@@ -6,6 +6,8 @@ import {nebenwege} from './swiss-anbauten.js'
 import {stegfelder} from './swiss-zuerich.js'
 import {atlas} from './swiss-atlas.js'
 import {entwurf} from './swiss-plan.js'
+import {gefechtsraum} from './swiss-gefechtsraum.js'
+import {strassenraum} from './swiss-strassenraum.js'
 import {einrichten} from './swiss-requisiten.js'
 export const swissID=id=>typeof id==='string'&&/^swiss(0[1-9]|1[012])$/.test(id)
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -30,7 +32,7 @@ export function abschnitt(w,x,z){
 function ausbau(m){
  const zones=[]
  m.wegdecken=[]
- for(const r of m.rooms)zones.push({r,x:r.x,z:r.z,l:r.x-r.w/2-.03,u:r.x+r.w/2+.03,t:r.z-r.d/2-.03,f:r.z+r.d/2+.03})
+ for(const r of [...m.rooms,...(m.trottoirs||[]),...(m.podeste||[])])zones.push({r,x:r.x,z:r.z,l:r.x-r.w/2-.03,u:r.x+r.w/2+.03,t:r.z-r.d/2-.03,f:r.z+r.d/2+.03})
  for(const w of m.ways)if(!['indoor','air','cable','water'].includes(w.kind)){
   const {a,b}=w,d=w.w/2
   if(a.y||b.y){
@@ -257,8 +259,11 @@ function bauen(info){
   const [l,r,t,b]=m.decks[i]
   m.decks.splice(i,1,[l,x-dx,t,b,y],[x+dx,r,t,b,y],[x-dx,x+dx,t,z-dz,y],[x-dx,x+dx,z+dz,b,y])
  }
+ for(const r of m.podeste||[])m.decks.push([r.x-r.w/2,r.x+r.w/2,r.z-r.d/2,r.z+r.d/2,r.y])
  einbauten(m)
  if(m.n===1)stegfelder(m)
+ strassenraum(m)
+ gefechtsraum(m,{P:platz,W:way})
  einrichten(m)
  ausbau(m)
  // Nur die beiden ausdrücklich freigegebenen Sturmöffnungen verlieren ihr Blatt.

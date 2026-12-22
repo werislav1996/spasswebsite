@@ -4,7 +4,7 @@ const filter=[
  ['Hauptweg','#087f63'],['Zweiter Zugang','#3764c2'],['Türen','#0695ad'],
  ['Wachen und Blickrichtung','#c7382d'],['Rundgänge zu Fuss','#a2407f'],
  ['Reserve und Anmarsch','#b15b06'],['Fahrzeugkurs und Halt','#553393'],
- ['Einrichtung','#a7a59b'],['Ortsnamen','#283d39']
+ ['Einrichtung','#a7a59b'],['Ortsnamen','#283d39'],['Wege um Deckungen','#c46b22'],['Trottoirs und Podeste','#beb4a3']
 ]
 const an=filter.map(()=>true),farben=filter.map(q=>q[1])
 let m,hoehe,x=0,z=0,zoom=1,w,h,rahmen,merker=[],linien=[],bild
@@ -123,6 +123,8 @@ function plane(){
  ctx.lineCap='round';ctx.lineJoin='round'
  for(const [a,b,breite,art] of m.wege)pfad([a,b],art==='stairs'?'#c8b99c':art==='road'?'#c2c7c4':'#d0d8ce',Math.max(1.5,breite*zoom))
  for(const r of m.flaechen)if(zeigt(r))rechteck(r,r[6]?'#fffefa':'#dbe3d9')
+ if(an[10])for(const r of m.rand)if(zeigt(r))rechteck(r,farben[10])
+ for(const l of m.stollen)pfad(l,'#34413f',Math.max(1.3,.22*zoom))
  for(const q of m.bau){
   if(hoehe!=null&&(q[2]>hoehe+1.85||q[5]<hoehe+.13)||q[6]===2&&(!an[7]||zoom<.52))continue
   rechteck(q,q[6]===0&&Math.min(q[3],q[4])>1.6?'#d0cec7':['#34413f','#7ccdd6','#b1b1a5'][q[6]])
@@ -134,6 +136,7 @@ function plane(){
  for(const j of [0,1])if(an[j])for(const l of m.haupt[j]){
   pfad(l,farben[j],j?2.2:3,j?[7,6]:[],filter[j][0])
  }
+ if(an[9])for(const [name,arme] of m.inseln)for(const l of arme)pfad(l,farben[9],1.8,[3,4],name)
  if(an[6]){
   for(const [name,fahrt] of m.fahrten){
    pfad(fahrt,'#725998aa',1.6,[6,5],name+' · Kurs')
