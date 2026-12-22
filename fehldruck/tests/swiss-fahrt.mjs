@@ -2,6 +2,7 @@
 // Die vier Verläufe unterscheiden sich durch Zielen und Feuern im echten Luftbild.
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
+import {gesperrt,oeffnen} from '../swiss-wege.js'
 import {karte} from '../swiss-karte.js'
 import {spielen} from './swiss-weg.mjs'
 import {uebergabe,validGeleit} from '../swiss-dienst.js'
@@ -105,6 +106,14 @@ function abschnitt(n,weg=0,gefolge=[],angriff=[]){
   vorTakt(g){
    const v=eigeneFahrt(g)
    if(v.kind!=='ac'||v.state!=='fahrt')return
+   if(!sitz){
+    const zugänge=karte(g.op).doors.filter(d=>d.from==='Fernstation'||d.to==='Fernstation')
+    assert.equal(zugänge.length,3)
+    for(const {id} of zugänge){
+     assert(gesperrt(g,id)&&!oeffnen(g,id))
+     assert.equal(g.sw.doors[id].open,0)
+    }
+   }
    sitz??={...g.p}
    assert(len(g.p,sitz)<.001,'Martin hat die Fernstation während des Beschusses verlassen')
    if(!spur&&g.sw.ride.flug.some(q=>q.sek&&q.flug>5)){
@@ -117,6 +126,7 @@ function abschnitt(n,weg=0,gefolge=[],angriff=[]){
   }
  })
  if(n===10){
+  for(const q of karte(s.op).doors)if(q.from==='Fernstation'||q.to==='Fernstation')assert(!gesperrt(s,q.id))
   assert.equal(spur,!!angriff.length)
   assert.equal(feuer>0,!!angriff.length)
   for(const suffix of angriff)assert.equal(s.sw.konvoi.find(q=>q.id==='swiss10/'+suffix).hp,0)

@@ -23,7 +23,7 @@ const hilfe={
  car:'W / S · Gas und Bremse     A / D · Lenken     B · Rückblick',
  heli:'Seitengeschütz · Feuer   ·   Zielen für Zoom   ·   B wechselt die Ladung',
  tank:'W / S · Fahren     A / D · Wenden     Blick · Turm     B · Kanone / MG',
- ac:'Wärmebild · Zielen für Nahsicht     B · Kaliber     F zum Aufstehen nach der Südwende',
+ ac:'Türen verriegelt · Zielen für Nahsicht     B · Kaliber     F nach der Südwende',
  gondel:'In der Kabine frei bewegen · Ausstieg an der Haltestelle',
  kabine:'Aufzug · In der Kabine frei bewegen'
 }
@@ -156,6 +156,15 @@ export function fahrtZiel(s,map){
   if(Math.abs(a.y)>1.55||Math.abs(a.x)>w/2+1.72||Math.abs(a.z)>d/2+1.47)continue
   const rand=Math.max(Math.abs(a.x)/(w/2+.06),Math.abs(a.z)/(d/2+.06),1)
   if(!clear(s,eyes(p),achse(q,a.x/rand,a.z/rand,1.5)))continue
+  // Wer schon im Raum kämpft, bleibt auch hinter verriegelten Türen
+  // gefährlich. Solange Martin unter Beschuss steht, behält er die Kontrolle.
+  if(q.kind==='ac'){
+   const r=map.nodes.Fernstation
+   const gefahr=s.enemies.some(e=>active(s,e)&&!e.board&&!e.ko&&!e.schlaf&&
+    (e.visible||e.state!=='patrol')&&Math.abs(e.y-r.y)<1&&
+    Math.abs(e.x-r.x)<r.w/2+.35&&Math.abs(e.z-r.z)<r.d/2+.35)
+   if(gefahr)return {...ziel(q,'Fernstation zuerst sichern',q,'ein'),bedroht:true}
+  }
   if(!q.hp)return ziel(q,'Notbetrieb einschalten und einsteigen',q,'ein')
   return ziel(q,q.kind==='ac'?'Wärmebild einschalten':bez+' · Einsteigen',q,'ein')
  }
@@ -164,6 +173,7 @@ export function fahrtZiel(s,map){
 export function einsteigen(s,map,emit=()=>{}){
  const q=fahrtZiel(s,map)
  if(!q)return false
+ if(q.bedroht){meldung(emit,q.text);return false}
  const v=s.sw.ride.flotte.find(c=>c.id===q.id),p=s.p
  if(q.aktion==='ruf'){
   v.state='ruf';v.zeit=0
@@ -405,7 +415,7 @@ function schiessen(s,map,v,i,dt,emit){
  else s.sw.ride.flug.push(q)
  s.stats.shots++
  emit({type:'shot',id,yaw:blick.yaw,pitch:blick.pitch,origin:quelle,time:s.t,bord:true})
- if(v.kind!=='ac')notice(s,quelle,id==='lmg'?42:65)
+ notice(s,quelle,id==='lmg'?111:id==='m82'?148:175,false,'shot',-1)
  v.reload=intervall;v.pull=id==='lmg'?.2:id==='m82'?.42:1
  v.heat=Math.min(1,v.heat+(id==='lmg'?.046:id==='m82'?.083:.16))
  if(v.heat>=1)v.hot=true
@@ -433,7 +443,7 @@ function einschlag(s,q,hit,emit){
   const ziel=achse(v,0,0,1.22),d=len(a,ziel)
   if(d<radius&&clear(s,a,ziel))einschlagWagen(s,v.id,kraft*(1-d/radius),emit)
  }
- notice(s,p,40)
+ notice(s,a,Math.min(220,115+radius*14),false,'explosion')
 }
 function flugzeit(s,dt,emit){
  const ladungen=s.sw.ride.flug

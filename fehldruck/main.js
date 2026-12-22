@@ -48,9 +48,9 @@ const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,aimSensitivity:1,fov:67,dive:'sprint',impulse:.5,assist:.5,
- phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
+ phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
 }
-const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',autoCare:'Swissman · Verbände und Schutzplatten automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}

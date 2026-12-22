@@ -6,6 +6,8 @@ import {makeGun,capacity} from '../weapons.js'
 import {ausgaben,ausgabeort,displayPoint,take} from '../beute.js'
 import {config,setConfig} from '../ausruestung.js'
 import {spots} from '../layout.js'
+import {injure} from '../combat.js'
+import {eyes} from '../space.js'
 globalThis.window=globalThis
 globalThis.document={createElement:()=>({getContext:()=>({drawImage(){},fillText(){}})})}
 await import('../../assets/cast/three.min.js')
@@ -185,4 +187,22 @@ for(const [id,n] of [['bow',3],['double',2],['taser',1],['flare',1]]){
  }
 }
 const n=Object.values(ausgaben).reduce((n,k)=>n+Object.keys(k).length,0)
+{
+ const s=newGame(false,'swiss01'),e=s.enemies[2]
+ s.difficulty='normal';s.t=8
+ s.w.mods={mp:{config:{...config({id:'mp'}),magazine:'long',optic:'holo'}}}
+ injure(s,e,300,eyes(e),'pistol',still)
+ const bilder=Object.fromEntries(['ted','diana','lara','martin'].map(k=>[k,{width:30,height:40}]))
+ Object.assign(s.p,{x:e.x,y:e.y,z:e.z})
+ const truppe=cast(new THREE.Scene(),bilder,s),rig=truppe.rigs[e.id]
+ truppe.update(s,0)
+ const original=sichtbar(rig.loot,'mp')
+ pruefeMagazin(original.children[0],'long',40)
+ assert(original.getObjectByName('Holo'))
+ const ablage=e.drop,alt=s.w.slots[1]
+ take(s,'loot',e.id,ablage,still);truppe.update(s,0)
+ assert.equal(ablage.gun,alt);sichtbar(rig.loot,alt.id);assert(!original.parent)
+ take(s,'loot',e.id,ablage,still);truppe.update(s,0)
+ pruefeMagazin(sichtbar(rig.loot,'mp').children[0],'long',40)
+}
 console.log(n,'Spielmodelle, Rücktausch, Wagenfahrt, sieben Paare, Kammern und unabhängige Ladestände auf Tisch und Boden geprüft.')

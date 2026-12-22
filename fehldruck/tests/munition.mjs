@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {makeGun,current,createWeapons,planConfig,cartridge,commitConfig,cancelReload,updateWeapons,select,weaponSpec,
  GUNS,VARIANTS,fitVariant,loadTypes,validLoad,applyDefault,transfer,supplies,capacity,maxReserve} from '../weapons.js'
 import {config,groups,validConfig,fitsSlot} from '../ausruestung.js'
-import {takesLoad,reserveOf,roundsOf,loadName,loads,validAmmo,initialAmmo} from '../munition.js'
+import {takesLoad,reserveOf,roundsOf,loadName,loads,validAmmo,initialAmmo,limit} from '../munition.js'
+import {patronen,rounds} from '../beute.js'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {uebung,uebungstasten,klassen} from '../trageplan.js'
@@ -184,3 +185,58 @@ for(const both of [1,2]){
  assert.deepEqual(total(g),old);read()
 }
 console.log(count,'Montagen, alle Sorten, Mengenbilanz, Akimbo, Abbruch, Mischkammern, Papier und Umschalten geprüft.')
+{
+ const w=createWeapons(),g=makeGun('mp'),b=makeGun('mp5'),c=makeGun('uzi')
+ w.slots=[c,g,b];w.slot=2
+ g.mag=9;g.reserve=148;b.reserve=146;c.reserve=159
+ g.stock.hard=limit(g.id,'hard')-1;g.stock.fire=limit(g.id,'fire')
+ const q=makeGun('mp')
+ initialAmmo(q,'normal',true)
+ Object.assign(q,{mag:5,reserve:6,rounds:['fire','hard','normal','normal','normal']})
+ q.stock.hard=2
+ assert.equal(rounds(w,q),3,'Ausserhalb von Swissman nur gleiche Modelle')
+ q.herkunft='2:drop'
+ const vor=structuredClone({w,q}),betrag=patronen(q),quittung=[]
+ assert.equal(rounds(w,q),8);assert.deepEqual({w,q},vor)
+ assert.equal(transfer(w,g,q,false,(ziel,n)=>quittung.push([ziel.id,n])),8)
+ assert.deepEqual(quittung,[['mp',3],['uzi',1],['mp5',4]])
+ assert.equal(patronen(q),betrag-8);assert.equal(rounds(w,q),0)
+ assert.deepEqual([g.mag,g.reserve,c.reserve,b.reserve,w.slot],[9,150,160,150,2])
+ assert.deepEqual(q.rounds,['fire','hard','normal','normal'])
+ assert.equal(q.stock.hard,1)
+ for(const [i,target] of w.slots.entries()){
+  assert.equal(target.stock.fire,vor.w.slots[i].stock.fire)
+  assert.equal(target.stock.hard,vor.w.slots[i].stock.hard+Number(target===g))
+ }
+ const fremd=makeGun('akm')
+ assert.equal(transfer(w,fremd,q),0);assert.equal(patronen(q),betrag-8)
+}
+{
+ const w=createWeapons(),f=makeGun('pump'),d=makeGun('double'),q=makeGun('pump')
+ w.slots=[w.slots[0],f,d]
+ initialAmmo(q,'normal',true);q.herkunft='7:drop'
+ q.mag=3;q.rounds=['normal','slug','dragon'];q.reserve=0
+ f.reserve=maxReserve(f.id);f.stock.slug=limit(f.id,'slug');f.stock.dragon=limit(f.id,'dragon')
+ d.reserve=0
+ assert.equal(rounds(w,q),1);assert.equal(transfer(w,f,q),1)
+ assert.deepEqual(q.rounds,['slug','dragon']);assert.equal(d.reserve,1)
+ const träger=makeGun('carbine'),unter=makeGun('carbine')
+ initialAmmo(unter,'normal',true);unter.support='werfer'
+ unter.under={rounds:['gas'],selected:'gas',active:true,spent:false,ready:0,pump:null}
+ const alt=structuredClone(unter.under),bestand=structuredClone(w.underStock)
+ assert(transfer(w,träger,unter)>0)
+ assert.deepEqual(unter.under,alt);assert.deepEqual(w.underStock,bestand)
+}
+for(const id of ['quad','sechser']){
+ const w=createWeapons(),g=makeGun(id),q=makeGun(id)
+ w.slots[1]=g
+ if(id==='sechser')initialAmmo(q,'normal',true)
+ q.reserve=0;g.reserve=maxReserve(id)-2
+ const alt=structuredClone(q)
+ assert.equal(rounds(w,q),2);assert.deepEqual(q,alt)
+ assert.equal(transfer(w,g,q),2);assert.equal(q.mag,capacity(q)-2)
+ if(id==='quad'){assert.deepEqual(q.tubes,[false,false,true,true]);assert.equal(q.tube,2)}
+ else {assert.equal(q.chamber,2);assert.deepEqual(q.chamberLoads.slice(0,2),[null,null])}
+ assert(pruefeWaffe(q,{w,t:1}))
+}
+console.log('Swissman · Familien, Mischladung, volle Fächer, unpassende Modelle, Unterlauf, Rohre und Trommel geprüft.')

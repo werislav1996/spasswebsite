@@ -9,14 +9,16 @@ import {validDuty} from './dienst-einsatz.js'
 import {validCrew} from './nachtfunk.js'
 import {validWorkshop} from './werkstatt-profil.js'
 import {validRun,jobs} from './bilanz.js'
-import {issuedGun} from './dienst.js'
+import {issuedGun,duty} from './dienst.js'
+import {karte} from './swiss-karte.js'
+import {vorschlag} from './trageplan.js'
 import {retired,validLoad} from './munition.js'
 import {alteOrte,altbestand,exemplare,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
 import {fruehereModule} from './unterlauf-bestand.js'
 import {modul,unterTypen} from './unterlauf.js'
 import {validProjectiles,migrateFlights,alteGarben} from './flugbahn.js'
 import {fitsSlot} from './ausruestung.js'
-import {additions} from './beute.js'
+import {additions,fundreserve} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
 import {LIFT} from './assignments.js'
@@ -39,9 +41,57 @@ const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
 export function pruefeSwissBestand(s,xyz){
   if(s.waffenstand===5&&(!fruehereModule(s)||!alteGarben(s)))return false
   for(const e of s.enemies)alteVerletzung(s,e)
+  const start=[null,...vorschlag(karte(s.op).guns).map(id=>({id}))]
   return safeTree(s)&&s.enemies.every(e=>validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
-    inventory(s,{items:{},w:s.w})&&list(s.bolts,12,b=>bolt(b,xyz))&&
+    swissBeute(s,xyz)&&inventory(s,{items:{},w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
     list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)
+}
+// Vor dem ersten Beutestand gingen Dienstwaffen ohne Kennzeichnung durch
+// den Tausch. Nur bei eindeutiger Herkunft nachtragen, nie Munition ergänzen.
+function swissBeute(s,xyz){
+ const alt=s.sw.beutestand===undefined,ids=new Set()
+ if(!alt&&s.sw.beutestand!==1||!Array.isArray(s.w?.slots))return false
+ function pruefen(g,owner,slot){
+  if(!record(g)||alt&&(g.herkunft!==undefined||g.dienst!==undefined))return false
+  if(owner){
+   const id=owner.id+':'+slot
+   if(alt){
+    g.herkunft=id
+    if(slot==='drop')g.dienst={mag:g.mag,reserve:g.reserve}
+   }
+   const alteReserve=slot==='drop'?duty(owner,s)?.reserve:6
+   if(g.herkunft!==id||slot==='drop'&&!record(g.dienst)||
+      g.reserve>Math.max(alteReserve,fundreserve(s,owner,g,slot)))return false
+  }
+  if(g.dienst!==undefined){
+   if(slot!=='drop'||!owner)return false
+   const post=duty(owner,s)
+   if(!post?.id||!integer(g.dienst.mag,Math.min(g.mag,post.ammo))||
+      !integer(g.dienst.reserve,Math.min(g.reserve,post.reserve)))return false
+  }
+  if(g.herkunft===undefined)return true
+  if(typeof g.herkunft!=='string'||ids.has(g.herkunft)||!/^(0|[1-9]\d*):(drop|sideDrop)$/.test(g.herkunft))return false
+  const [nummer,art]=g.herkunft.split(':'),ursprung=s.enemies[nummer]
+  if(!ursprung?.disarmed||g.id!==(art==='drop'?issuedGun(ursprung,s):'pistol')||
+     art==='sideDrop'&&(!ursprung.impact?.spent||ursprung.impact.own))return false
+  ids.add(g.herkunft)
+  return true
+ }
+ if(!s.w.slots.every(g=>g===null||pruefen(g)))return false
+ for(const e of s.enemies){
+  if(e.disarmed!==undefined&&!bool(e.disarmed)||e.disarmedAt!==undefined&&!between(e.disarmedAt,0,s.t+.001)||
+     e.ammo!==undefined&&!integer(e.ammo,20))return false
+  if(e.rearm){
+   const from=s.enemies[e.rearm.from]
+   if(!from||!pruefen(e.rearm.gun,from,'drop'))return false
+  }
+  for(const slot of ['drop','sideDrop']){
+   const q=e[slot]
+   if(q&&(!xyz(q)||!(q.exchanged?pruefen(q.gun):pruefen(q.gun,e,slot))))return false
+  }
+ }
+ s.sw.beutestand=1
+ return true
 }
 const raum=s=>p=>s?.sw?record(p)&&between(p.x,-8000,8000)&&between(p.y,-10,1000)&&between(p.z,-8000,8000):
  record(p)&&between(p.x,-5,117)&&between(p.y,-2,24)&&
@@ -115,7 +165,7 @@ function inventory(s,initial){
     if(s.armory!==5||!record(q)||!integer(q.from,s.enemies.length-1)||!e.disarmed||e.hp<=0||
        taken.has(q.from)||!s.enemies[q.from].disarmed||s.enemies[q.from].drop||!gun(q.gun))return false
     const origin=s.enemies[q.from]
-    if(q.gun.id!==issuedGun(origin,origin.legacyDrop?{armory:4}:s)||e.ammo!==q.gun.mag)return false
+    if(q.gun.id!==issuedGun(origin,origin.legacyDrop?{armory:4}:s)||e.ammo!==(q.gun.dienst??q.gun).mag)return false
     taken.add(q.from)
     guns.push(q.gun.id)
   }
@@ -124,7 +174,9 @@ function inventory(s,initial){
       if(['boss','melee'].includes(e.kind))return false
       const id=issuedGun(e,e.legacyDrop?{armory:4}:s)
       if(e.altTausch!==undefined&&(e.altTausch!==true||e.drop))return false
-      if(id!=='pistol'||e.drop||e.altTausch||taken.has(e.id))stock.push(id)
+      // Entwaffnete Besatzungen aus Kapitel 10 liessen die Waffe dort.
+      const ohneWaffe=s.sw?.carry.some(v=>v.sitze.some(q=>q.person===e.posten&&q.entwaffnet))
+      if(!ohneWaffe&&(id!=='pistol'||e.drop||e.altTausch||taken.has(e.id)))stock.push(id)
     }
     if(e.sideDrop){
       const q=e.sideDrop

@@ -13,7 +13,8 @@ import {fahrzeugMasse,sitz,lokal,achse,ausstieg} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
 import {stand,dist,len,eyes,face,angle,clear,vec,add,sound,clamp,move} from './space.js'
 import {karte} from './swiss-karte.js'
-import {weg,oeffnen} from './swiss-wege.js'
+import {weg,oeffnen,gang,kreuztTuer,gesperrt} from './swiss-wege.js'
+import {erreicht,gueltigeSpur} from './swiss-verfolgung.js'
 import {detach} from './dienst-wege.js'
 import {releasePair} from './dienst-hilfe.js'
 import {callGuard} from './dienst-einsatz.js'
@@ -181,22 +182,15 @@ function melden(s,e,emit){
  const sw=s.sw,key=gebiet(e.sw.phase),quelle=e.posten
  const meldung={quelle,t:s.t,...pos(e.goal||e),abschnitt:key}
  sw.funk[key]=meldung;e.meldung=meldung
- if(e.kind!=='radio')s.stats.alarms++
+ s.stats.alarms++
  if(sw.meldungen.length>=60)sw.meldungen.shift()
  sw.meldungen.push(meldung)
  if(dist(e,s.p)<25)sound(emit,'radio',pos(e))
  for(const r of sw.reserve)if(/^[A-F]+$/.test(r.auslöser)&&r.auslöser.includes(key))auftrag(s,r,quelle,emit)
 }
-// Wand und Geschoss trennen Alarmräume. Die Zielposition stammt bei
-// abgeschirmtem Schall weiterhin aus der Wandprobe des gemeinsamen Gehörs.
-export function hoerweite(s,e,wo,radius,leise){
- if(e.board||e.resigned||e.sw.reserve&&s.sw.reserve[e.group-7].status==='bereit')return 0
- if(s.op!=='swiss04')return radius
- if(e.schlaf&&leise)return 0
- const maskierung=e.sw.phase===1?.68:e.sw.phase===2?.55:e.sw.phase===3?.69:e.sw.phase===5?.83:1
- return radius*maskierung*(Math.abs(wo.y-e.y)>2.38?.41:1)*(leise&&s.p.crouch?.41:1)
-}
-export function laerm(s,wo,radius,leise){
+export {hoerweite} from './swiss-schall.js'
+import {gueltigerSchall,schallfeld} from './swiss-schall.js'
+export function laerm(s,wo,radius,leise,art='sound'){
  if(leise&&radius<18||radius<6)return
  for(const r of s.sw.reserve){
   if(r.status!=='bereit')continue
@@ -210,7 +204,9 @@ export function laerm(s,wo,radius,leise){
    }
   }
   const d=len(o,wo),abstand=code==='flur'?15:code==='schlaf'?12:26
-  if(Math.abs(o.y-wo.y)>2.3||d>abstand||d>radius*.65)continue
+  if(art==='shot'||art==='explosion'){
+   if(leise||d>Math.max(abstand,Math.min(radius*.58,48))||schallfeld(s,wo,radius,art).kosten(o)>radius*.74)continue
+  }else if(Math.abs(o.y-wo.y)>2.3||d>abstand||d>radius*.65)continue
   r.geräusch={t:s.t,...pos(wo)}
  }
 }
@@ -281,9 +277,11 @@ function einsatz(s,map,e,emit){
     e.dispatch=punkt;break
    }
   }
+  const boden=floorAt(e.dispatch.x,e.dispatch.z,e.dispatch.y+.36,s)
+  if(Math.abs(boden-e.dispatch.y)<.6)e.dispatch.y=boden
   e.think=0;e.route=[]
  }
- if(len(e,e.dispatch)>.52)return
+ if(!erreicht(s,e,e.dispatch,.52))return
  protokoll(s,e.sw.reserve||e.posten,'Erreicht · '+q,e,e.id)
  e.befehl++;e.think=0;e.route=[]
  if(e.befehl<e.einsatz.length){delete e.dispatch;return}
@@ -311,7 +309,12 @@ function dienstMeldungen(s,map,emit){
  for(const e of s.enemies){
   if(e.sw.dienst&&(e.state!=='patrol'||e.stun>s.t||e.burn||e.einsatz||!aktiv(e)))unterbreche(e)
   if(!aktiv(e))continue
-  if(e.stun>s.t){delete e.ruf;e.unterbrochen=true}
+  if(e.stun>s.t){
+   delete e.ruf;e.unterbrochen=true
+   // Ein unterbrochener Spruch darf beim Ende der Betäubung nicht
+   // nachträglich gesendet werden. Eine neue Sichtung startet den Ruf neu.
+   if(e.state==='report'){e.state='inspect';e.visible=false;e.check=s.t}
+  }
   if(map.n===12&&s.sw.signal===1)fernsehbild(s,map,e,emit)
   if(gesendet(s,e))melden(s,e,emit)
   if(s.sw.connected&&!e.kabelruf&&(s.sw.n===5||s.sw.n===12)&&e.sw.phase>=4&&e.sw.phase<=5&&!e.sw.reserve){
@@ -404,41 +407,53 @@ function umsteigen(s,e,folge){
 // Die überörtliche Route bleibt bestehen, wenn die Wache den Mittelpunkt
 // des letzten Raumes verlässt. Nur Hindernisse werden lokal neu umgangen.
 export function schweizerWeg(s,e,ziel,pfad){
- if(e.route.length&&e.zielpunkt&&len(e.zielpunkt,ziel)<1.12&&!(e.stall>.2))return e.route
+ const aktuell=e.route.length&&e.zielpunkt&&len(e.zielpunkt,ziel)<.86&&
+    !e.route.some(p=>p.door!=null&&gesperrt(s,p.door))
+ if(aktuell&&!(e.stall>.2))return e.route
+ const m=karte(s.op)
+ delete e.wegGesperrt;delete e.zugang
  e.zielpunkt=pos(ziel)
  const d=dist(e,ziel)
- if(d<16&&Math.abs(e.y-ziel.y)<.34&&!(e.stall>.2)&&clear(s,eyes(e),eyes(ziel))){
-  let ok=true
-  for(let i=.27;i<d;i+=.33)if(!stand(s,e.x+(ziel.x-e.x)*i/d,e.y,e.z+(ziel.z-e.z)*i/d,.32)){ok=false;break}
-  if(ok)return [pos(ziel)]
- }
+ if(d<16&&Math.abs(e.y-ziel.y)<.34&&!(e.stall>.2)&&!kreuztTuer(m,e,ziel)&&gang(s,e,ziel))return [pos(ziel)]
  // Fussöffnung neben dem hängenden Schlagbaum in der Zürcher Garage.
  if(s.op==='swiss01'&&Math.abs(e.x+66)<14&&Math.abs(e.z-128)<6&&Math.abs(e.y)<.3&&Math.abs(ziel.z-128)<6&&
    (e.x+66)*(ziel.x+66)<0&&!stand(s,-66,0,128,.32)){
   const d=Math.sign(ziel.x-e.x)
   return [{x:-66-d*1.83,y:0,z:131.12},{x:-66+d*1.83,y:0,z:131.12},pos(ziel)]
  }
- const folge=weg(s,e,ziel)
+ // Die Dienstpläne enthalten geprüfte Halteplätze und Fahrzeugausstiege.
+ // Am Wagen kann gerade der geometrische Mittelpunkt vorübergehend belegt
+ // sein. umsteigen führt in diesem Fall um die Karosserie herum.
+ const dienst=e.state==='patrol'||e.dispatch===ziel
+ const ersatz={},folge=weg(s,e,ziel,dienst?'dienst':true,ersatz)
+ if(ersatz.ziel)e.zugang=ersatz.ziel
+ if(!folge.length){
+  e.wegGesperrt=true
+  e.think=s.t+1.4
+  return []
+ }
  // Der Eingang liegt vor dem Ziel. Ein abgestellter Wagen im Zentrum
  // seiner Bucht darf den freien Arbeitsplatz am Wagenrand nicht blockieren.
  const mitte=folge.at(-2)
  if(mitte&&mitte.door==null&&len(mitte,ziel)<4&&!stand(s,mitte.x,mitte.y,mitte.z,.32)&&
    stand(s,ziel.x,ziel.y,ziel.z,.32))folge.splice(-2,1)
- while(folge.length&&len(folge[0],e)<.35&&folge[0].door==null)folge.shift()
- if(folge.length>1&&folge[0].door==null&&len(e,folge[1])<len(folge[0],folge[1])+.85&&
-   clear(s,eyes(e),eyes(folge[1]),.24))folge.shift()
+ while(folge.length&&folge[0].door==null&&erreicht(s,e,folge[0],.35))folge.shift()
+ if(folge.length>1&&len(e,folge[1])<len(folge[0],folge[1])+.85&&
+    (dienst?folge[0].door==null&&clear(s,eyes(e),eyes(folge[1]),.24):
+     !kreuztTuer(m,e,folge[1],folge[1].door)&&gang(s,e,folge[1],folge[1].door)))folge.shift()
  if(e.ausstieg&&folge.length){
   // Ein gedrehter Reisebus kann eine Seite der Bucht vollständig ausfüllen.
   // Um die freie Front gehen, wenn die kürzere Heckecke an der Wand endet.
   if(e.stall>.2&&d<18&&Math.abs(ziel.y-e.y)<.3){
    const umweg=pfad(s,e,ziel,260,.318)
-   if(umweg.length&&len(umweg.at(-1),ziel)<.8)return [...umweg,pos(ziel)]
+   if(umweg.length&&len(umweg.at(-1),ziel)<.8&&
+      !umweg.some((p,i)=>kreuztTuer(m,i?umweg[i-1]:e,p)))return [...umweg,pos(ziel)]
   }
   const eben=umsteigen(s,e,folge)
   if(eben!==folge)return eben
  }
  if(e.stall>.2){
-  const nah=e.route[0]||folge[0]||ziel
+  const rest=aktuell?e.route.slice():folge.slice(),nah=rest[0]||ziel
   // Am Rand eines Steges kann das gerundete Startfeld im Wasser liegen.
   // Erst zur nächstgelegenen begehbaren Rasterstelle gehen, dann dem Pfad
   // folgen. Kein Versetzen des Aussteigers und kein Sprung über die Kante.
@@ -455,7 +470,6 @@ export function schweizerWeg(s,e,ziel,pfad){
   const lokal=pfad(s,start,nah,140,.318)
   if(start!==e&&lokal.length)lokal.unshift(start)
   if(lokal.length&&len(lokal.at(-1),nah)<1.3&&len(lokal.at(-1),e)>.4){
-   const rest=(e.route.length?e.route:folge).slice()
    if(rest.length&&rest[0].door==null&&len(rest[0],lokal.at(-1))<.32)rest.shift()
    return [...lokal,...rest].slice(0,120)
   }
@@ -463,18 +477,44 @@ export function schweizerWeg(s,e,ziel,pfad){
  }
  return folge
 }
-export function anKlinke(s,e,q,emit){
+export function anKlinke(s,e,q,emit,dt=0){
  const id=q.door
- if(id==null||!s.sw.doors[id]||s.sw.doors[id].open>.89||len(e,q)>1.25)return false
- const o=s.sw.doors[id]
+ if(id==null||len(e,q)>2.85)return false
+ const o=s.sw.doors[id],blatt=karte(s.op).doors[id]
+ if(gesperrt(s,id)){
+  delete e.klinke;delete e.durchlass
+  e.route=[];e.walk=0;e.think=0
+  return true
+ }
+ const k=blatt.w>blatt.d?'z':'x',l=k==='x'?'z':'x'
+ const vorne=s.enemies.find(p=>p!==e&&p.route[0]?.door===id&&p.stun<=s.t&&aktiv(p)&&mobil(p)&&!p.board&&
+    !p.burn&&len(p,e)<.91&&(p[k]-q[k])*(e[k]-q[k])>0&&
+    (len(p,q)<len(e,q)-.02||Math.abs(len(p,q)-len(e,q))<=.02&&p.id<e.id))
+ if(!vorne&&len(e,q)>1.86)return false
+ const besetzt=s.enemies.find(p=>p!==e&&p.durchlass?.id===id&&p.durchlass.bis>s.t&&
+  aktiv(p)&&mobil(p)&&!p.board&&p.stun<=s.t&&!p.burn&&len(p,q)<2.12)
+ if(besetzt||vorne){
+  e.walk=0;e.queueAt??=s.t
+  // Gegenverkehr wartet seitlich vor der Zarge. Wenn der Besitzer
+  // ausfällt, kann der nächste Gehfähige sofort den Griff übernehmen.
+  if(besetzt&&(e[k]-q[k])*(besetzt[k]-q[k])<0&&Math.abs(e[l]-q[l])<.86){
+   const schritt=Math.min(.075,dt*1.62)
+   for(const v of [1,-1]){
+    const u=v*(Math.abs(e[l]-q[l])>.02?Math.sign(e[l]-q[l]):e.id%2?-1:1),p={...pos(e),[l]:e[l]+u*.34}
+    if(!gang(s,e,p))continue
+    move(s,e,l==='x'?u*schritt:0,l==='z'?u*schritt:0,.3);break
+   }
+  }
+  return true
+ }
+ e.durchlass={id,bis:s.t+.46}
+ if(o.ziel&&o.open>.9||len(e,q)>1.17||!gang(s,e,q,id))return false
  if(e.klinke?.id!==id){
   e.klinke={id,beginn:s.t}
-  e.yaw=face(e,q)
   if(!o.ziel&&dist(e,s.p)<16)sound(emit,'latch',e)
  }
- const sturm=e.sw.rolle==='breach'&&s.sw.n!==4&&(e.einsatz||e.state==='combat')&&!karte(s.op).doors[id].storm
- if(s.t-e.klinke.beginn>=(sturm?.42:.22)&&!o.ziel){
-  oeffnen(s,id,emit,sturm?'sturm':'dienst')
+ e.yaw=face(e,q)
+ if(s.t-e.klinke.beginn>=.22&&!o.ziel&&oeffnen(s,id,emit,'dienst')){
   protokoll(s,e.sw.reserve||e.posten,'Tür '+id,e,e.id)
  }
  e.walk=0
@@ -485,7 +525,7 @@ export function patrouille(s,e,dt,emit,order){
  if(w>s.t||e.pause>s.t){e.walk=0;return}
  if(e.sw.dienst)return schicht(s,e,dt,emit,order)
  const ort=a.runde&&e.unterwegs?a.runde:e.home
- if(len(e,ort)>.46){
+ if(!erreicht(s,e,ort,.46)){
   delete e.wartet
   order(s,e,ort,1.05+.09*(e.slot%4),dt,emit)
   if(e.stall>1.4){
@@ -508,6 +548,9 @@ export function patrouille(s,e,dt,emit,order){
  }
 }
 export function keinFussdienst(s,e,dt){
+ if((e.klinke||e.durchlass)&&(e.stun>s.t||e.burn||e.resigned||!mobil(e))){
+  delete e.klinke;delete e.durchlass
+ }
  if(e.board||e.schlaf||kabelarbeit(s,e,dt))return true
  if(e.aufbruch>s.t){
   if(e.wecken){e.duck=.47*clamp((e.aufbruch-s.t)/1.12);e.eye=1.56-e.duck}
@@ -632,6 +675,8 @@ export function validSwissDienst(s,map){
  const reg=mengen.reduce((sum,n)=>sum+n,0),max=reg+map.reserve.reduce((sum,r)=>sum+r[0],0)
  const validPos=p=>p&&['x','y','z'].every((k,i)=>Number.isFinite(p[k])&&p[k]>=map.bounds[i][0]-4&&p[k]<=map.bounds[i][1]+4)
  const zeit=x=>Number.isFinite(x)&&x>=0&&x<=t+.03
+ if(!Array.isArray(sw.doors)||sw.doors.length!==map.doors.length||
+    sw.doors.some(d=>!d||['locked','blocked'].some(k=>d[k]!=null&&typeof d[k]!=='boolean')))return false
  if(!validGeleit(sw.carry)||sw.n!==11&&sw.carry.length)return false
  const extra=sw.carry.flatMap(v=>v.sitze)
  if(alle.length!==max+extra.length)return false
@@ -719,9 +764,11 @@ export function validSwissDienst(s,map){
  }
  for(const [id,e] of alle.entries()){
   if(id>=max&&(extra[id-max].person!==e?.posten||extra[id-max].rolle!==e?.sw?.rolle))return false
-  if(!e?.sw||e.id!==id||e.slot!==id||!validPos(e)||!validPos(e.home)||!validPos(e.sw.blick)||e.sw.runde&&!validPos(e.sw.runde)||
+  if(!e?.sw||!gueltigerSchall(s,e,zeit)||e.id!==id||e.slot!==id||!validPos(e)||!validPos(e.home)||!validPos(e.sw.blick)||e.sw.runde&&!validPos(e.sw.runde)||
    !Number.isFinite(e.hp)||e.hp<0||e.hp>118||!Number.isFinite(e.yaw)||!Array.isArray(e.route)||e.route.length>360||
-   e.route.some(p=>!validPos(p)||p.door!=null&&!map.doors[p.door])||e.sw.key!==e.posten||namen.has(e.posten)||
+   !gueltigeSpur(s,e,map,zeit,validPos)||
+   e.route.some(p=>!validPos(p)||p.door!=null&&(!Number.isInteger(p.door)||!map.doors[p.door]||
+     dist(p,map.doors[p.door])>.01||Math.abs(p.y-map.doors[p.door].y+map.doors[p.door].h/2)>.01))||e.sw.key!==e.posten||namen.has(e.posten)||
    e.amKabel!=null&&(!zeit(e.amKabel)||![5,12].includes(sw.n)||!sw.connected||!sw.unterbruch||!e.hp||e.board)||
    e.schrittAm!=null&&(!zeit(e.schrittAm)||!validPos(e.schrittVon))||
    e.bildruf!=null&&(!zeit(e.bildruf)||sw.n!==12||sw.signal!==1||e.sw.herkunft!=='Publikumsfoyer')||

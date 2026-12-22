@@ -1,4 +1,5 @@
 import {deckung} from './swiss-deckung.js'
+import {erreicht} from './swiss-verfolgung.js'
 import {gefecht} from './trainingsart.js'
 import {add,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
 import {floorAt} from './layout.js'
@@ -242,11 +243,11 @@ export function coordinate(s,e,dt,emit,order){
   if(!exit||!reachable(s,e,exit,9)){detach(s,e);e.seekAt=t+.37;return false}
   e.flank=exit;e.wing.exit=null;e.think=0;e.stall=0;e.route=[]
  }
- if(dist(e,e.flank)<.45){
+ if(s.sw?erreicht(s,e,e.flank,.45):dist(e,e.flank)<.45){
   if(!e.wing.exit){detach(s,e);return false}
   e.flank=e.wing.exit;e.wing.exit=null;e.think=0;e.route=[]
  }
- if(e.wind||e.visible&&e.goal&&dist(e,e.goal)<3.5)return false
+ if(e.wind||e.visible&&e.goal&&dist(e,e.goal)<3.5&&(!s.sw||Math.abs(e.goal.y-e.y)<.65))return false
  order(s,e,e.flank,s.difficulty==='hard'?3.26:2.81,dt,emit)
  return true
 }
@@ -272,6 +273,11 @@ export function deployReserve(s,radio,emit){
 export function passage(s,e,toward){
  if(!e.route.length&&e.state!=='combat'&&e.state!=='inspect')return
  const a=face(e,toward),v=vec(a),point=add(e,v,Math.min(dist(e,toward),.68))
+ if(s.sw&&e.durchlass?.bis>s.t){
+  // Vorfahrt gilt bis hinter den Rahmen. Ein vorher angemeldeter
+  // Gegenverkehr darf die Person am Griff nicht in der Zarge festhalten.
+  e.claim={...point,until:s.t+.17};delete e.queueAt;return
+ }
  const conflict=s.enemies.find(o=>o!==e&&o.claim?.until>s.t&&o.hp>0&&Math.abs(o.y-e.y)<.9&&
   dist(o.claim,point)<.57&&dist(o,e)<1.82)
  if(!conflict){
@@ -280,6 +286,7 @@ export function passage(s,e,toward){
  e.queueAt??=s.t
  if(s.t-e.queueAt<.3){e.walk=0;return true}
  if(s.sw){
+  if(conflict.durchlass?.bis>s.t){e.walk=0;return true}
   // Bei langen Truppwegen den gemeinsamen Zielpunkt nicht durch den
   // kurzen Seitenschritt ersetzen. Sonst läuft der Hintermann dauerhaft
   // zum zuvor passierten Raumzentrum zurück.

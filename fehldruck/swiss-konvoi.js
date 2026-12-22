@@ -1,5 +1,6 @@
 // Jede Fahrt führt dieselben Figuren von ihrem ursprünglichen Sitz auf die Strasse.
 // Es gibt keinen Abgleich mit der Kamera und keine Ersatzbesatzung.
+import {notice} from './combat.js'
 import {sitz,ausstieg,achse,lokal,fahrzeugMasse,fuhrparkSperre,fahrzeugSchaden} from './swiss-fuhrpark.js'
 import {add,vec,angle,face,clear,dist,len,sound,eyes,clamp,stand} from './space.js'
 import {floorAt} from './layout.js'
@@ -197,6 +198,7 @@ export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe'){
  if(!v.hp){
   v.zustand='ausfall';v.defekt=true;verloren(v)
   protokoll(s,v.id,'Ausfall · '+ursache,v)
+  notice(s,achse(v,0,0,.85),165,false,'explosion')
   sound(emit,'explode',pos(v),{klasse:2,ball:1.5})
   emit({type:'boom',pos:achse(v,0,0,.85),klasse:2,ball:1.65,mat:'metal'})
  }

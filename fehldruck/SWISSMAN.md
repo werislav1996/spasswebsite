@@ -6,6 +6,10 @@
 
 [Aktuelle Vergleichsbilder](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
 
+## Gegner und Versorgung
+
+Zur aktuellen Fassung gehören [Spielregeln und Prüfbericht](SWISSMAN-KI-UND-VERSORGUNG.md), [Fundorte je Stufe](SWISSMAN-FUNDORTE.md) und die [Bilanz beider Wege durch alle Kapitel](SWISSMAN-ROUTENBILANZ.md). Über **X** oder **↻** wählst du bei überlappenden Zielen zwischen Tür, Waffe und Vorrat. Mit **F** oder der Aktionstaste bestätigst du. In den Einstellungen kannst du die automatische Aufnahme kleiner Verbände und Schutzplatten getrennt von der Munition schalten.
+
 ## Änderungen im Spiel
 
 Klingelschilder, Übergabe und zwei Treppen führen aus der Zürcher Wohnung. In Kloten gibt es zwei begehbare Galerien. Die Schranke reagiert auf den Kontrolleur. In der letzten Halle fährt der schwarze Wagen tatsächlich durch das Tor. Der Weg über den Hof und die Route über die Geräteausgabe erreichen dieselbe Fahrzeugübernahme.

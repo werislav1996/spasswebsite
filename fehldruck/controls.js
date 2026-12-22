@@ -451,6 +451,7 @@ export function input(getState,getOptions,pause){
   if(i.inputLocked)return {inputLocked:true,focusEnabled:o.bulletTime!==false,motion:o.motion,impulse:o.impulse}
   i.focusEnabled=o.bulletTime!==false
   i.autoAmmo=o.autoAmmo!==false
+  i.autoCare=o.autoCare!==false
   i.motion=o.motion;i.impulse=o.impulse;i.assist=mobile?o.assist:0
   return i
  }

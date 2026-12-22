@@ -1090,10 +1090,11 @@ export function cast(scene,images,s,stage=scene){
  function floorWeapon(r,e,p,t,w,at=e.drop){
   r.loot.visible=!!at&&dist(p,at)<21
   if(!r.loot.visible)return
-  const id=at.gun.id,modell=at.exchanged?modellnummer(w,at.gun):id
+  const id=at.gun.id,exemplar=at.exchanged||at.gun.herkunft&&(w.mods?.[id]?.config||variantFor(w,at.gun))
+  const modell=exemplar?modellnummer(w,at.gun):id
   if(modell!==r.lootType){
    r.loot.clear()
-   if(at.exchanged){
+   if(exemplar){
     const gun=abgelegt(w,at.gun)
     gun.position.y-=.04
     r.loot.add(gun)
@@ -1106,7 +1107,8 @@ export function cast(scene,images,s,stage=scene){
    r.supply=models.get('ammo-'+id).clone();r.loot.add(r.supply)
   }
   const age=t-(e.disarmedAt??-1),u=at.motion?clamp(age/.49):1
-  r.supply.visible=!at.motion&&!at.exchanged&&age>.19&&at.gun.mag+at.gun.reserve>0&&dist(at,p)<12
+  r.supply.visible=!at.motion&&!at.exchanged&&age>.19&&dist(at,p)<12&&
+   (at.gun.mag+at.gun.reserve+(at.gun.left||0)>0||!!at.gun.herkunft&&Object.values(at.gun.stock??{}).some(Boolean))
   if(r.supply.visible){
    const q=clamp((age-.19)/.43)
    r.supply.position.set((id==='lmg'?.32:.216)*q,-.043+.26*Math.sin(q*Math.PI),.082*q)

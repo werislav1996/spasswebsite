@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {add,vec,face,eyes,stand,len} from '../space.js'
-import {notice,ai,injure} from '../combat.js'
+import {notice,ai,injure,shot} from '../combat.js'
 import {dienstSchritt} from '../swiss-dienst.js'
 import {oeffnen,tuerGriff,tueren} from '../swiss-wege.js'
 import {focusLeft,worldInput} from '../fokus.js'
@@ -128,6 +128,20 @@ for(const q of sturm){
  assert.equal(neu.sw.protokoll.filter(q=>q.aktion==='Aufgabe'&&q.figur===wache.id).length,1)
 }
 console.log('Villa · zwei Sturmtüren, Pause, Fokusschutz, leises Öffnen und Schliessen, Schlafende, Aufgabe und Laden bestanden')
+// Kein Stellvertretergeräusch. Derselbe Fehlschuss gegen die Galeriedecke
+// mit und ohne Dämpfer erreicht die Gästezimmer hinter der Tür unterschiedlich.
+for(const silencer of [true,false]){
+ const s=start(),r=s.sw.reserve[1],a=m.nodes.Galerie
+ Object.assign(s.p,punkt(a))
+ assert(stand(s,a.x,a.y,a.z,.31))
+ shot(s,{id:'mp5',silencer,origin:eyes(s.p),type:'shot',pellets:1,yaw:0,pitch:1.2,
+  spread:0,damage:18,range:55,seed:12},leer)
+ assert.equal(s.stats.shots,1)
+ assert.equal(s.stats.hits,0)
+ zeit(s,.55)
+ assert.equal(r.status,silencer?'bereit':'bestellt')
+ assert(r.ids.every(i=>silencer?s.enemies[i].schlaf:s.enemies[i].wecken))
+}
 const leise=start(),laut=start()
 assert.deepEqual(leise.enemies,laut.enemies)
 for(const [s,modus] of [[leise,1],[laut,0]]){

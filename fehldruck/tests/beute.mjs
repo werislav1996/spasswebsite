@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import {targetSlot} from '../ausruestung.js'
 import {newGame,step,focus} from '../mission.js'
-import {current,pickup,GUNS} from '../weapons.js'
-import {specials,displayPoint,gather} from '../beute.js'
+import {current,pickup,GUNS,maxReserve,makeGun} from '../weapons.js'
+import {specials,displayPoint,gather,take,patronen,rounds,greifbar} from '../beute.js'
+import {lesen} from '../swiss-lauf.js'
 import {trackInk} from '../druckspur.js'
 import {editions} from '../extras.js'
 import {fireZone} from '../wirkung.js'
@@ -177,3 +178,62 @@ for(const b of [...screens,...inkCans]){
  }
 }
 console.log('10 frontale Positionen, 93 Rufzeiten, Wagen, Schacht, Beute, Pförtner ohne Kartendrop, Magazingrenze, volle Kiste, Wand, Stockwerk, Archiv, '+Object.keys(specials).length+' Tauschplätze, '+screens.length+' Bildschirme und drei Druckfarben bestanden.')
+// Ein echter Abwurf an der Nachbarwohnung. Die Tür bleibt der erste Griff,
+// der zweite wechselt auch mit abgeschalteter Automatik bewusst die Waffe.
+for(const difficulty of ['easy','normal','hard']){
+ const s=newGame(false,'swiss01'),e=s.enemies[2],events=[]
+ s.t=8;s.difficulty=difficulty
+ e.reload=s.t+1;e.ammo=0
+ injure(s,e,300,eyes(e),'pistol',silent)
+ const q=e.drop,g=q.gun,old=current(s.w),reserve=difficulty==='easy'?60:30
+ assert.deepEqual([g.id,g.mag,g.reserve,patronen(g)],['mp',30,reserve,30+reserve])
+ Object.assign(s.p,{x:e.x,y:e.y,z:e.z});aim(s,q)
+ const tür=focus(s)
+ assert.equal(tür.key,'tuer');assert.equal(tür.extra,9)
+ const angebot=focus(s,true)
+ assert.equal(angebot.key,'loot');assert.match(angebot.text,/Lettern 36.*MP5.*Platz 1.*30 \+ (30|60)/)
+ step(s,{use:true,autoAmmo:false},dt,a=>events.push(a))
+ assert.equal(current(s.w),g);assert.equal(q.gun,old);assert(q.exchanged)
+ assert.equal(s.sw.doors[9].ziel,0)
+ assert.equal(events.find(a=>a.type==='beutewaffe').amount,30+reserve)
+ g.mag-=3;g.reserve-=5
+ take(s,'loot',e.id,q,silent)
+ assert.equal(current(s.w),old);assert.equal(q.gun,g)
+ const geladen=lesen(JSON.stringify(s))
+ assert(geladen,'Laden nach Rücktausch')
+ take(geladen,'loot',e.id,geladen.enemies[e.id].drop,a=>events.push(a))
+ assert.deepEqual(current(geladen.w),g)
+ assert.equal(events.filter(a=>a.type==='beutewaffe').length,1)
+ assert(lesen(JSON.stringify(geladen)))
+}
+{
+ const s=newGame(false,'swiss01'),e=s.enemies[2]
+ s.t=8;s.difficulty='normal'
+ s.startGuns=['mp','sg550'];s.w.slots[1]=makeGun('mp')
+ const g=current(s.w)
+ g.mag=6;g.reserve=maxReserve(g.id)-2
+ injure(s,e,300,eyes(e),'pistol',silent)
+ const q=e.drop
+ Object.assign(s.p,{x:e.x,y:e.y,z:e.z});aim(s,q)
+ s.t+=.5
+ const vorher=structuredClone(q)
+ assert.equal(rounds(s.w,q.gun),2);assert.deepEqual(q,vorher)
+ step(s,{autoAmmo:false},dt);assert.equal(g.reserve,148)
+ step(s,{autoAmmo:true},dt);assert.equal(g.reserve,150);assert.equal(g.mag,6)
+ assert.equal(patronen(q.gun),58);assert.equal(s.w.slot,1)
+ const geladen=lesen(JSON.stringify(s))
+ assert(geladen);const rest=geladen.enemies[e.id].drop,meine=current(geladen.w)
+ gather(geladen,silent);assert.equal(patronen(rest.gun),58)
+ meine.reserve=90;take(geladen,'loot',e.id,rest,silent)
+ assert.deepEqual([meine.mag,meine.reserve,patronen(rest.gun)],[6,148,0])
+ assert(lesen(JSON.stringify(geladen)))
+ // Dieselbe Distanz hinter dem geschlossenen Türblatt oder ein Stock tiefer.
+ const t=structuredClone(s),fund=t.enemies[e.id].drop
+ current(t.w).reserve=0
+ for(const [x,y] of [[11.91,12],[10.75,8]]){
+  Object.assign(t.p,{x,y,z:10.56})
+  assert(!greifbar(t,fund));gather(t,silent);take(t,'loot',e.id,fund,silent)
+  assert.equal(current(t.w).reserve,0);assert.equal(patronen(fund.gun),58)
+ }
+}
+console.log('Swissman · Tür 9, alle drei Stufen, manueller Tausch, Rücktausch, Restmenge, Automatik und Ladeprobe bestanden.')

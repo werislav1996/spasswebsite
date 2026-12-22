@@ -8,6 +8,7 @@ import {spielorte as editions} from './extras.js'
 import {recentDamage} from './nebenwege.js'
 
 const copy=({x,y,z})=>({x,y,z})
+const verfügbar=g=>(g.dienst??g).mag+(g.dienst??g).reserve
 function report(s,e,emit,action,key,more={}){
  const pos=copy(e),name=rank(e,s)?.name||duty(e,s)?.name||'Wache'
  emit({type:'watch',action,attacker:e.id,pos,name,...more})
@@ -20,7 +21,7 @@ function report(s,e,emit,action,key,more={}){
 // die Waffe ausgegeben wurde. Ein Tauschgegenstand gehört Martin.
 function available(s,e,q){
  const at=q.drop
- if(!at||at.exchanged||!q.disarmed||at.gun.mag+at.gun.reserve===0||
+ if(!at||at.exchanged||!q.disarmed||!verfügbar(at.gun)||
     Math.abs(e.y+.12-at.y)>.41||s.t-q.disarmedAt<.58||dist(s.p,at)<1.47||
     dist(e,at)>5.4||s.enemies.some(o=>o!==e&&o.fetch?.from===q.id&&o.fetch.until>s.t))return false
  return clear(s,eyes(e),at,.015)&&smokeFree(s,e,at)&&clear(s,{...copy(e),y:e.y+.32},at,.015)
@@ -44,7 +45,7 @@ export function recover(s,e,dt,emit,order){
   e.fetch={from:near.id,until:t+3.29};e.think=0;e.route=[];delete e.retryAt
  }
  const q=s.enemies[e.fetch.from],at=q?.drop
- if(!at||t>=e.fetch.until||at.exchanged||!at.gun.mag&&!at.gun.reserve||dist(s.p,at)<1.47){
+ if(!at||t>=e.fetch.until||at.exchanged||!verfügbar(at.gun)||dist(s.p,at)<1.47){
   delete e.fetch;e.retryAt=t+.68;e.think=0;e.route=[]
   return false
  }
@@ -58,7 +59,7 @@ export function recover(s,e,dt,emit,order){
   if(t-e.fetch.grab>=.48){
    if(!available(s,e,q)){delete e.fetch;e.retryAt=t+.68;return false}
    e.rearm={from:q.id,gun:at.gun};q.drop=null;e.rearmAt=t
-   e.ammo=at.gun.mag;e.shot=Math.max(e.shot,t+.68);e.reload=e.volley=e.burstLeft=0
+   e.ammo=(at.gun.dienst??at.gun).mag;e.shot=Math.max(e.shot,t+.68);e.reload=e.volley=e.burstLeft=0
    e.aim=e.flank=e.cover=null;e.route=[];e.think=0;delete e.fetch
    sound(emit,'rearmGun',copy(at),at.gun.id)
    report(s,e,emit,'rearm','rearm',{id:at.gun.id})
@@ -69,8 +70,18 @@ export function recover(s,e,dt,emit,order){
 }
 export function reloadRecovered(e,job){
  if(haende(e)<2)return
- const gun=e.rearm.gun,n=Math.min(gun.reserve,Math.max(0,job.ammo-gun.mag))
- gun.reserve-=n;gun.mag+=n;e.ammo=gun.mag;e.reload=0
+ const gun=e.rearm.gun,dienst=gun.dienst??gun
+ const n=Math.min(dienst.reserve,Math.max(0,job.ammo-dienst.mag))
+ dienst.reserve-=n;dienst.mag+=n;e.ammo=dienst.mag;e.reload=0
+ if(gun.dienst){
+  // Ein Teil des Dienstmagazins kann bereits im grösseren Fundmagazin
+  // stecken. Nur fehlende Patronen physisch aus der Reserve umlegen.
+  const fehlen=Math.max(0,dienst.mag-gun.mag)
+  if(fehlen){
+   gun.mag+=fehlen;gun.reserve-=fehlen
+   if(gun.baseLoad)gun.rounds=[...(gun.rounds??[]),...Array(fehlen).fill(gun.baseLoad)]
+  }
+ }
 }
 
 // Ein durchgehender Rückweg darf um eine Ecke führen, aber weder vom

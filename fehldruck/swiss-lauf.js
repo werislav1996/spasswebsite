@@ -1,7 +1,7 @@
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
-import {vorUmbau,vorKai,vorEinrichtung} from './swiss-altbau.js'
+import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
 import {schadenGueltig} from './einrichtung.js'
@@ -9,6 +9,7 @@ import {pruefeSwissBestand} from './save.js'
 import {fresh,preferred} from './progress.js'
 import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
 import {pruefeFahrt} from './swiss-fahrt.js'
+import {pruefeVorrat,vorrat} from './swiss-versorgung.js'
 import {resetTrigger} from './weapons.js'
 const prefix='nassfutter.fehldruck.swissman.v1.'
 const level=['easy','normal','hard']
@@ -45,6 +46,8 @@ export function lesen(raw){
   if(q.sendestart!==undefined&&(q.signal!==1||!number(q.sendestart,0,s.t))||
     q.abzug!==undefined&&(q.n!==12||!number(q.sendestart,0,s.t)||!number(q.abzug,q.sendestart,s.t)))return null
   const m=karte(s.op),alt=q.bau===undefined
+  // Die Bestandsprüfer tragen ihre Versionsmarker beim Lesen nach.
+  const alteKante=q.ausbau===1&&q.beutestand===undefined&&q.nachschub===undefined&&q.vorrat===undefined
   if(alt&&!vorUmbau(s,m)||!vorKai(s))return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
   if(!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
@@ -52,7 +55,8 @@ export function lesen(raw){
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||
       !['dienst','normal','sturm','leise'].includes(d.art))||
      !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
-  if(!vorEinrichtung(s,m))return null
+  if(!vorEinrichtung(s,m)||!pruefeVorrat(s))return null
+  if(alteKante)alterFussradius(s,m)
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0
@@ -76,6 +80,7 @@ export function lauf(storage){
  }
  function schreibe(s){
   if(!s?.sw||s.sw.probe||s.mode!=='play')return true
+  vorrat(s)
   const raw=JSON.stringify(s)
   if(!lesen(raw)){hinweis='Kontrollpunkt unvollständig. Der vorherige bleibt erhalten.';return false}
   const alt=get('aktuell')
@@ -104,6 +109,7 @@ export function lauf(storage){
   if(!index(n)||!level.includes(d)||n>frei())return null
   const s=fresh(atlas[n-1].id,false,[],structuredClone(carry))
   s.difficulty=d;s.sw.probe=!!probe
+  vorrat(s)
   return s
  }
  function ziel(s){

@@ -1,6 +1,7 @@
 // Messung, Richtzeit und ballistische Gegenwehr am besetzten Fahrzeug.
 // Ein Beobachter speichert nur zwei aufeinander folgende Sichtproben.
 // Das Geschoss kennt nach dem Abfeuern weder den Kurs noch den nächsten Wegpunkt.
+import {notice} from './combat.js'
 import {add,angle,clear,clamp,dist,face,len,sound,vec,wall} from './space.js'
 import {eigeneFahrt,fahrzeugMasse,fahrzeugSchaden,aufFahrzeug} from './swiss-fuhrpark.js'
 
@@ -92,6 +93,7 @@ export function bordziel(s,v,src,dt,emit,log){
  salve.push({id:v.id,t,start:mündung,dir:richtung,weg:0})
  v.ausgeloest=t;v.laden=t+intervall;v.zielt=false;v.salven=(v.salven||0)+1
  log(s,v.id,'Bordschuss',mündung)
+ notice(s,mündung,panzer?175:111,false,'shot',v.sitze[1])
  emit({type:'hostile',flight:true,id:panzer?'m82':'lmg',pos:mündung,time:t,attacker:v.sitze[1]})
  return true
 }

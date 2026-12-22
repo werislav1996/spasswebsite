@@ -13,7 +13,7 @@ import {staffWays,useStaff,staffTick} from './personal.js'
 import {ways,useWay,updateWays} from './nebenwege.js'
 import {trackInk} from './druckspur.js'
 import {vorschlag,reihe,uebung} from './trageplan.js'
-import {ausgaben,ausgabeort,specials,additions,displayPoint,label as offer,take,gather,compatible,rounds} from './beute.js'
+import {ausgaben,ausgabeort,specials,additions,displayPoint,label as offer,take,gather,compatible,rounds,patronen,greifbar} from './beute.js'
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
 import {noiseAt,floorGain} from './soundscape.js'
 import {fittings,interact,driveCart} from './revier.js'
@@ -42,6 +42,7 @@ export const labels={
 }
 import {karte,swissID} from './swiss-karte.js'
 import {vorbereiten,handgriff,bediene,aufgabe,verlauf} from './swiss-einsatz.js'
+import {inDerNaehe,fundorte,fundziel,vorhanden,erreichbar,fundtext,entnehmen,sammeln,vorrat} from './swiss-versorgung.js'
 import {verkehr} from './swiss-requisiten.js'
 import {tuerGriff,tueren} from './swiss-wege.js'
 import {dienstSchritt} from './swiss-dienst.js'
@@ -130,6 +131,10 @@ export function objective(s){
 }
 export function available(s,key){
  const f=s.flags
+ if(s.sw&&key.startsWith(s.op+'/')){
+  const ort=fundorte(s).find(q=>q.id===key)
+  return !!ort&&vorhanden(s,ort)
+ }
  if(s.op)return key in editions[s.op].tasks?pending(s).includes(key):!f[key]
  if(key==='dual'&&s.items.dual?.id==='dual')return s.items.dual.left>0
  if(key in s.items||additions.includes(key))return !!s.items[key]
@@ -165,11 +170,8 @@ function putDown(s){
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
  if(s.p.motion||s.transit?.kind==='lift')return null
- if(s.sw){
-  const q=handgriff(s)
-  if(q)return {...q,count:1,index:1}
-  if(s.sw.seat)return null
- }
+ const griff=s.sw&&handgriff(s)
+ if(s.sw?.seat||s.sw?.griff)return griff?{...griff,count:1,index:1}:null
  if(s.practice){
   if(!gefecht(s)||!s.w.slots.some(g=>g?.id==='bow'))return null
   const eye=eyes(s.p)
@@ -179,18 +181,22 @@ export function focus(s,cycle=false){
  const p=s.p,a=eyes(p),dir=vec(p.yaw,p.pitch)
  let best=null,lowest=Infinity
  const choices=[]
+ // Türen und Fahrzeuge bleiben die erste Aktion. X bzw. ↻ kann auf
+ // Beute und einzelne Packungen direkt daneben weiterschalten.
+ if(griff){choices.push(griff);best=griff;lowest=-Infinity}
  const prior=selection.get(s)
  function consider(key,b,text,extra,range=2.54){
-  const ground=key==='loot'||key==='compact'
+  const ground=key==='loot'||key==='compact'||key==='vorrat'
+  if(key==='loot'&&s.sw&&!greifbar(s,b))return
   const d=len(a,b),flat=dist(p,b),near=ground&&flat<=1.55&&Math.abs(b.y-p.y)<(key==='loot'?1.32:.62)
   if((ground?flat>range||Math.abs(b.y-p.y)>(key==='loot'?1.6:.84):d>range)||Math.abs(b.y-a.y)>2.2)return
   const dot=((b.x-a.x)*dir.x+(b.y-a.y)*dir.y+(b.z-a.z)*dir.z)/(d||1)
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?b.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
-  if(empty&&!g.mag&&!g.reserve&&!g.left||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
+  if(empty&&(s.sw?!patronen(g):!g.mag&&!g.reserve&&!g.left)||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
-  const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)-(stick?.065:0)
+  const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)+(key==='vorrat'&&!text.includes('+')?3:0)-(stick?.065:0)
   if(!near&&dot<(d<1.48?-.13:panel?.08:.34))return
   if(!clear(s,a,b,ground?.06:panel?.12:.63)){
    if(!panel&&key!=='bow')return
@@ -203,6 +209,8 @@ export function focus(s,cycle=false){
   if(score<=lowest){best=entry;lowest=score}
  }
  const map=editions[s.op]
+ if(s.sw)for(const ort of inDerNaehe(s))if(vorhanden(s,ort)&&erreichbar(s,ort))
+  consider('vorrat',fundziel(ort),fundtext(s,ort),ort.id,2.46)
  const counter=counterTarget(s)
  if(counter)consider('counter',point(counter.pos),counter.prompt,null,counter.range)
  if(!s.duel)for(const [key,location] of Object.entries(map?.spots||spots))if(available(s,key)){
@@ -263,6 +271,11 @@ function use(s,target,emit){
  if(!target){if(s.held){putDown(s);sound(emit,'wood')}return}
  const {key:k,pos,extra}=target
  selection.delete(s)
+ if(s.sw&&k==='vorrat'){
+  const ort=inDerNaehe(s).find(f=>f.id===extra)
+  if(ort)entnehmen(s,ort,emit)
+  return
+ }
  if(s.sw&&bediene(s,k,emit))return
  if(k==='counter'){if(stopCommand(s,emit))action(s,'use',.28);return}
  if(!s.op&&!s.duel&&useStaff(s,target,emit)){action(s,'use',.3);return}
@@ -541,7 +554,7 @@ function locomotion(s,i,dt,emit){
   const quiet=p.crouch||masked&&!i.sprint||noise>.67
   sound(emit,'step',p,{surface,quiet,own:true,sprint:!!i.sprint})
   if(!s.op&&!s.practice)trackInk(s)
-  if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true)
+  if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true,'step',-1)
  }
 }
 export function step(s,i,dt,emit=()=>{}){
@@ -653,7 +666,7 @@ function tick(s,i,dt,emit){
  if(s.sw){
   const m=karte(s.op)
   tueren(s,dt,emit);verkehr(s,dt)
-  if(!w.install&&!i.inputLocked&&i.use&&!s.pose&&fahrt.fahrtZiel(s,m)){
+  if(!w.install&&!i.inputLocked&&i.use&&!s.pose&&fahrt.fahrtZiel(s,m)&&focus(s)?.key==='fahrt'){
    fahrt.einsteigen(s,m,emit);i.use=false
    i.fire=i.pressed=i.grenade=i.melee=i.jump=false
   }
@@ -705,11 +718,13 @@ function tick(s,i,dt,emit){
   else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:1}
  }
  if(s.mode!=='play')return
- if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false)gather(s,emit)
+ if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false&&(!s.sw||!i.inputLocked))gather(s,emit)
+ if(s.sw)sammeln(s,i,emit)
  const sidearm=w.slots[0],scarce=s.rules?.includes('spar')
  if(sidearm&&!sidearm.mag&&!sidearm.reserve&&!sidearm.left&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
   const n=Math.min(capacity(sidearm),scarce?3:12)
   if(scarce)s.emergencyAt=s.stage
+  if(s.sw)vorrat(s).notreserve+=n
   sidearm.reserve=n;nachtrag(w,sidearm,n);hint(emit,'Notreserve · '+n+' Patronen')
  }
  const eye=eyes(p),d=wall(s,eye,vec(p.yaw,p.pitch),1.38).d

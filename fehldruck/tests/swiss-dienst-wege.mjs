@@ -5,9 +5,9 @@ import assert from 'node:assert/strict'
 import {schreiber} from './swiss-dienst-spur.mjs'
 import {newGame} from '../mission.js'
 import {ai,injure,notice} from '../combat.js'
-import {len,dist,add,vec,eyes} from '../space.js'
+import {len,dist,add,vec,eyes,face,stand} from '../space.js'
 import {karte} from '../swiss-karte.js'
-import {tueren} from '../swiss-wege.js'
+import {tueren,tuerGriff,türziel,weg} from '../swiss-wege.js'
 import {dienstSchritt,uebergabe,validGeleit,validSwissDienst,gefahr} from '../swiss-dienst.js'
 import {sitz,ausstieg} from '../swiss-fuhrpark.js'
 import {transportTreffer} from '../swiss-konvoi.js'
@@ -73,6 +73,86 @@ function folge(s,v,schritte){
 const offen=s=>s.sw.protokoll.filter(q=>q.aktion.startsWith('Beorderung'))
 const wahl=process.argv[2]?.split(',').map(Number)
 const dabei=n=>!wahl||wahl.includes(n)
+// Zwei Schüsse gegenüberliegender Posten. Der zweite ist für die bereits
+// alarmierte Streife schwächer. Rauch trennt die drei Wachen vom Spieler.
+if(dabei(1))for(const ausfall of [false,true]){
+ const s=start(1),m=karte(s.op),q=m.doors[8],d=s.sw.doors[8]
+ s.difficulty='hard'
+ const trupp=[2,5,11].map(i=>s.enemies[i]),[a,b,c]=trupp
+ for(const o of s.enemies)if(!trupp.includes(o))o.drillAbsent=true
+ for(const [i,o] of trupp.entries()){
+  Object.assign(o,{x:[7.49,9,2.49][i],y:12,z:10.56})
+  assert(stand(s,o.x,o.y,o.z,.3))
+ }
+ Object.assign(s.p,{x:3.32,y:12,z:11.5})
+ s.p.yaw=face(s.p,q)
+ for(const x of [5,7])s.clouds.push({x,y:12,z:10.56,until:40})
+ notice(s,m.nodes.Treppenhaus,135,false,'shot',c.id)
+ notice(s,m.nodes.Stockflur,41,false,'shot',a.id)
+ assert(a.goal.x<q.x&&b.goal.x<q.x&&c.goal.x>q.x)
+ let zu,unterbrochen
+ const durch=[],min=1/30
+ for(let i=0;i<240;i++){
+  const vor=trupp.map(o=>o.x)
+  s.t+=min;tueren(s,min,stumm);ai(s,min,stumm)
+  if(ausfall&&c.klinke&&!unterbrochen){
+   c.stun=s.t+8;unterbrochen=true
+   b.limpUntil=s.t+7
+  }
+  if(!ausfall&&!zu&&a.x<q.x-.63){
+   assert(b.x>q.x+.55&&türziel(s)?.extra===8)
+   tuerGriff(s,{use:true},türziel,min,stumm,notice)
+   assert.equal(d.ziel,0)
+   zu=s.t
+  }
+  for(const [j,o] of trupp.entries()){
+   if((o.x-q.x)*(vor[j]-q.x)>=0)continue
+   assert(d.open>.89&&Math.abs(o.z-q.z)<q.d/2)
+   durch.push({id:o.id,t:s.t})
+  }
+  if(durch.length===(ausfall?2:3))break
+ }
+ const oeffner=s.sw.protokoll.filter(q=>q.aktion==='Tür 8')
+ if(ausfall){
+  assert(unterbrochen)
+  assert.deepEqual(oeffner.map(o=>o.figur),[a.id])
+  assert.deepEqual(durch.map(o=>o.id),[a.id,b.id])
+ }else{
+  assert.deepEqual(oeffner.map(o=>o.figur),[c.id,b.id])
+  assert.deepEqual(durch.map(o=>o.id),[c.id,a.id,b.id])
+  assert(oeffner[1].t>zu+.21)
+ }
+ assert(durch.every((o,i)=>!i||o.t-durch[i-1].t>.42))
+ console.log('Zürich · Tür 8',ausfall?'Öffner ausgefallen, Nachfolger hinkt':'Gegenverkehr und erneutes Schliessen',durch)
+}
+if(dabei(1))for(const sperre of ['blocked','locked']){
+ const s=start(1),m=karte(s.op),e=s.enemies[2],d=s.sw.doors[9]
+ for(const o of s.enemies)if(o!==e)o.drillAbsent=true
+ Object.assign(e,punkt(m.nodes.Stockflur))
+ d[sperre]=true
+ notice(s,m.nodes.Nachbarwohnung,80,false,'shot',-1)
+ assert(e.spur?.hinweis)
+ lauf(s,7)
+ assert(!d.open&&e.x<11.38&&e.spur?.suche?.sichern)
+ assert(!s.sw.protokoll.some(p=>p.aktion==='Tür 9'))
+ assert(laden(s).sw.doors[9][sperre])
+}
+for(const [n,von,nach] of [[6,'Bootshaus','See'],[9,'Talperron','Bergperron']])if(dabei(n)){
+ const s=start(n),m=karte(s.op)
+ assert.deepEqual(weg(s,m.nodes[von],m.nodes[nach],true),[],von+' · keine Fussverbindung')
+}
+if(dabei(8)){
+ const s=start(8),m=karte(s.op),e=s.enemies[2],korb=m.nodes.Lastenlift,ziel=m.nodes['Lift oben']
+ for(const o of s.enemies)if(o!==e)o.drillAbsent=true
+ Object.assign(e,punkt(korb))
+ const folge=weg(s,e,ziel,true)
+ assert(folge.some(p=>len(p,m.nodes.Bergportal)<.05))
+ notice(s,ziel,220,false,'explosion',-1)
+ lauf(s,9)
+ assert(e.spur?.suche?.sichern&&e.y===korb.y&&len(e,korb)<3)
+ assert(!s.sw.seat&&!s.sw.belegt)
+ console.log('Réduit · blockierter Lift, letzte erreichbare Seite gesichert')
+}
 for(let n=1;n<=12;n++){
  if(!dabei(n))continue
  const s=start(n),m=karte(s.op)

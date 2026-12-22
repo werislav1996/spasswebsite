@@ -80,6 +80,33 @@ for(const [yaw,u] of [[Math.PI/2,.4],[1.36,.93]]){
   const q=structuredClone(s);fehler(q);assert.equal(lesen(JSON.stringify(q)),null,String(fehler))
  }
 }
+// Kloten, Kontrollpunkt vor der KI-Umstellung. Die Fusswache stand
+// 30,29 cm vor dem Motor der Hangarwerkstatt. Die neue Ladeprüfung darf
+// nur die Position in diesem schmalen Band auf derselben Seite anpassen.
+{
+ const alt=newGame(false,'swiss02');alt.difficulty='normal'
+ const post=q=>q.enemies.find(e=>e.posten==='swiss02/E/29')
+ const e=post(alt)
+ Object.assign(e,{x:290.36875070185624,y:0,z:118.52712650386786})
+ assert(stand(alt,e.x,e.y,e.z,.3)&&!stand(alt,e.x,e.y,e.z,.32))
+ const neu=pruefe(JSON.stringify(alt)),q=post(neu)
+ assert(len(e,q)>0&&len(e,q)<=.03)
+ assert.equal(q.y,e.y)
+ assert.equal(q.state,e.state)
+ assert.deepEqual(q.route,e.route)
+ for(let i=0;i<=30;i++)assert(stand(alt,e.x+(q.x-e.x)*i/30,e.y,e.z+(q.z-e.z)*i/30,.30))
+ // Dieselbe Position in einem neu gespeicherten Stand bleibt unverändert.
+ const aktuell=structuredClone(neu)
+ Object.assign(post(aktuell),{x:e.x,z:e.z})
+ const fort=lesen(JSON.stringify(aktuell))
+ assert(fort);assert.equal(len(post(fort),e),0)
+ // Eine bereits für 30 cm gesperrte Position ist kein solcher Altfall.
+ const blockiert=structuredClone(alt);post(blockiert).z+=.015
+ const b=post(blockiert)
+ assert(!stand(blockiert,b.x,b.y,b.z,.30))
+ const ergebnis=lesen(JSON.stringify(blockiert))
+ if(ergebnis)assert.equal(len(post(ergebnis),b),0)
+}
 const s=newGame(false,'swiss01')
 s.difficulty='normal'
 assert(lesen(JSON.stringify(s)))

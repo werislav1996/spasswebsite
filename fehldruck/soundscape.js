@@ -61,6 +61,11 @@ function mask(s,p){
  function take(level,text){
   if(level>amount){amount=level;label=text}
  }
+ if(s.sw?.ride)for(const v of s.sw.ride.flotte){
+  if(v.state!=='fahrt'||!v.speed)continue
+  const motor=Math.min(1,Math.abs(v.speed)/9)
+  take(.48*motor*falloff(p,v.x,v.y+1,v.z,v.kind==='tank'?25:18),'Motorengeräusch')
+ }
  for(const q of s.clouds||[])if(q.steam)
   take(windowAt(steamAge(s,q),2.49,.065,.36)*falloff(p,q.x,q.y,q.z,15),'Dampfstoss')
  switch(s.op){

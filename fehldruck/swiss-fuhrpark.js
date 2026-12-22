@@ -1,3 +1,4 @@
+import {notice} from './combat.js'
 import {roehren} from './swiss-roehren.js'
 // Die Kollision, das Modell und sämtliche Sitzplätze benutzen denselben lokalen
 // Wagenrahmen. +x zeigt zur Beifahrerseite, -z nach vorn, y=0 an die Fahrbahn.
@@ -46,6 +47,7 @@ export function fahrzeugSchaden(s,v,schaden,emit=()=>{}){
  v.hp=Math.max(0,v.hp-schaden)
  v.hit=s.t
  if(!v.hp){
+  notice(s,achse(v,0,0,.91),180,false,'explosion')
   emit({type:'boom',pos:achse(v,0,0,.91),klasse:3,ball:2.8,mat:'metal'})
   emit({type:'sound',name:'explode',pos:v})
   if(s.sw.seat===v.id){

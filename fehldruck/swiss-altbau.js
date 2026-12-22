@@ -141,6 +141,32 @@ function bergweg(m,p){
   return
  }
 }
+// Ältere Fusswachen liefen mit Radius 30 cm bis an die Kante. Nur wenn
+// genau die zwei zusätzlichen Zentimeter der Standprobe fehlen, auf
+// derselben Bodenfläche den nächstgelegenen freien Punkt suchen. Jeder
+// Strahl endet an der ersten Sperre. Kein Umsetzen auf eine andere Seite.
+export function alterFussradius(s,m){
+ for(const e of s.enemies){
+  if(!e.hp||e.board||e.escaped||e.ko||e.impact||stand(s,e.x,e.y,e.z,.32)||!stand(s,e.x,e.y,e.z,.30))continue
+  const {x,y,z}=e,raum=untergrund(m,x,z,y,true)
+  if(!raum||Math.abs(untergrund(m,x,z,y)-y)>.001)continue
+  const gesperrt=new Set()
+  suche:for(let mm=2;mm<=30;mm+=2)for(let j=0;j<8;j++){
+   if(gesperrt.has(j))continue
+   const a=j*Math.PI/4,q={x:x+Math.cos(a)*mm/1000,y,z:z+Math.sin(a)*mm/1000}
+   if(untergrund(m,q.x,q.z,y,true)!==raum||Math.abs(untergrund(m,q.x,q.z,y)-y)>.001||
+      !stand(s,q.x,y,q.z,.30)||len(s.p,q)<.64||
+      s.enemies.some(k=>k!==e&&k.hp&&!k.board&&!k.escaped&&len(k,q)<.64)){
+    gesperrt.add(j)
+    continue
+   }
+   if(!stand(s,q.x,y,q.z,.32))continue
+   e.x=q.x;e.z=q.z
+   break suche
+  }
+ }
+}
+
 export function vorEinrichtung(s,m){
  const q=s.sw
  if(q.ausbau===1)return true

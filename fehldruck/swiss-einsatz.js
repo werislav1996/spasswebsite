@@ -4,6 +4,7 @@ import {weg,naechster,türziel} from './swiss-wege.js'
 import {startDienst,gefahr} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
 import * as fahrt from './swiss-fahrt.js'
+import {absichern} from './swiss-versorgung.js'
 import {makeGun} from './weapons.js'
 import {vorschlag} from './trageplan.js'
 const punkt=q=>({x:q.x,y:q.y,z:q.z})
@@ -126,6 +127,7 @@ function abschnitt(s,phase,emit,grund){
  s.stage=sw.phase=phase
  sw.rows[phase-1].from=sw.active
  if(phase<6){
+  absichern(s,phase,emit)
   s.checkpoint=phase
   emit({type:'swissSave'})
   emit({type:'hint',text:'Kontrollpunkt · '+sw.rows[phase-1].name,duration:2.4})
