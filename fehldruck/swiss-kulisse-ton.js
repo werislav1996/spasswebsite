@@ -173,6 +173,10 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  if(n===8){
   quelle('Maschinensaal','rotor',.384,18,.834);quelle('Pumpenraum','pipeAir',.38,14,1.044)
   if(sw.freigabe!=null&&sw.rollweg<1)schlag('Fahrzeughalle','reversePulse',1.31,26,.25,.76)
+  quelle('Rückkühler','rotor',.23,18,.63);quelle('Abluft','vaultVent',.27,13,.8)
+  quelle('Bergportal','roofWind',.38,20,.92)
+  schlag('Kantine','metalStep2',6.63,14,.115,1.72)
+  schlag('Kantine','key',6.77,12,.095,1.31)
   einmal('Regie','swissSet',14,.64);schlag('Druckschleuse','airValve',7.31,12,.28)
  }
  if(n===9){quelle('Talstation','liftCable',.352,17,.78);quelle('Bergperron','liftDrive',.34,14,1.03)}

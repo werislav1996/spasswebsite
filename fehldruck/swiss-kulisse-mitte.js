@@ -63,7 +63,14 @@ function seeufer(k,m,c,bewegt,stadt){
 function schlucht(k,m,c){
  passbild(k,m,c)
 }
+import {maschinenbild,bergportal} from './swiss-reduit-bild.js'
+import {hallenBild} from './swiss-reduit-halle.js'
+import {reduitFundbild} from './swiss-reduit-fundebild.js'
 function festung(k,m,c,bewegt){
+ hallenBild(k,m,bewegt)
+ reduitFundbild(k,m)
+ maschinenbild(k,m,bewegt)
+ bergportal(k,c,bewegt)
  const {box:B,cyl:C,wire:W,sign:S}=k
  // Hoher, geschlossener Förderraum mit Wartungsschächten. Auf der Westseite
  // steht das Tor zum Regieraum auf 0 m, im Osten der Ausstieg auf 12 m.
@@ -99,7 +106,7 @@ function festung(k,m,c,bewegt){
   C(q.x,7,q.z,1.89,.232,1.89,black)
   const lauf=k.begin(q.x,6.74,q.z)
   for(let i=0;i<4;i++)B(q.x+.43*Math.cos(i*R),6.74,q.z+.43*Math.sin(i*R),.81,.06,.227,slate,0,0,-i*R)
-  k.end();bewegt.push(s=>lauf.rotation.y=s.t*2.61)
+  k.end();bewegt.push(s=>{if(Math.hypot(q.x-s.p.x,q.z-s.p.z)<40)lauf.rotation.y=s.t*2.61})
  }
  const st=m.nodes.Schnittplatz
  signaltafel(k,bewegt,st.x,st.y+2.8,st.z-st.d*.5+.16,0,3.91)

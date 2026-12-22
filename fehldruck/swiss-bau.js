@@ -1,5 +1,7 @@
 // Bauliche Anschlüsse und Schutzräume sind Kartendaten. Antriebe und
 // Freigaben bleiben in der laufenden Partie, auch beim Zurückgehen.
+import {festungsbau} from './swiss-reduit-wege.js'
+import {hallenBau} from './swiss-reduit-halle.js'
 import {sortierBau} from './swiss-kloten-sortierung.js'
 import {terminalBau} from './swiss-kloten-terminal.js'
 const ausstattung={
@@ -222,6 +224,8 @@ export function einbauten(m){
   B('Schutzkiste',-261.3,1.27,-22.73,1.14,.54,.58,0xa44730,6,'metal')
   break
  case 8:
+  festungsbau(m,B)
+  hallenBau(m,B)
   fenster('Prüfloge',-281,10,-136.35,4.6,.14)
   dach('Logendach',-281,12.67,-134.83,4.83,3.31,0x355449,'office')
   for(const z of [-149.45,-134.2]){

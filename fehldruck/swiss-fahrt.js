@@ -1,6 +1,7 @@
 import {heliAchse,heliBlick,heliMotor,heliSchuss,lafetteGueltig,neueLafette,schwenken} from './swiss-heligeschuetz.js'
 import {anlegen,bordAbzug,bordDaten,bordGueltig,bordUhren} from './swiss-bord.js'
 import {unterPause} from './unterlauf.js'
+import {liftseite,schwelleFrei} from './swiss-reduit-einsatz.js'
 import {antrieb,fahrwerk,panzerBlick,panzerSchuss,pruefeAntrieb} from './swiss-strassenantrieb.js'
 // Führerstände der Operation Alpenrot. Nur die AC-Fernoptik entfernt sich von Martin.
 import {vec,face,angle,dist,len,add,eyes,stand,clear,clamp,sound,wall} from './space.js'
@@ -127,7 +128,7 @@ function frei(s,v,q){
 function ausgang(s,v,map){
  if(v.kind==='ac')return ort(v.einstieg)
  const {w,d}=fahrzeugMasse(v.kind)
- const ziel=v.kind==='heli'?(map.nodes.Aussentor||map.exit):v.kind==='gondel'?map.nodes.Bergstation:null
+ const ziel=map.n===8&&v.id==='lift'?liftseite(map,v):v.kind==='heli'?(map.nodes.Aussentor||map.exit):v.kind==='gondel'?map.nodes.Bergstation:null
  const seite=ziel?Math.sign(lokal(v,ziel).x)||1:lauf(v)?1:-1
  const anfang=lauf(v)?0:v.kind==='car'?-.72:.24
  for(const sign of [seite,-seite]){
@@ -231,6 +232,7 @@ function übergang(s,map,v,dt,emit){
   lauf(v)?(ein?clamp((1-t)/.22):1):Math.min(öffnung,clamp((1-t)/.22))
  const anfang=ein?v.einstieg:fahrer(v),ende=ein?fahrer(v):v.ausgang
  fest(p,naht(anfang,ende,u))
+ if(map.n===8&&v.id==='lift'&&ein)v.door=1
  if(ein&&!lauf(v)&&!fern){
   const richtung=v.yaw+(v.kind==='heli'?HALB:0)
   p.yaw=angle(v.einstieg.yaw+angle(richtung-v.einstieg.yaw)*u)
@@ -289,6 +291,10 @@ function seilfahrt(s,map,v,i,dt,move,emit){
  const weg=strecke(map,v.id),leer=v.state==='ruf',p=s.p
  if(!leer)innen(v,p,i,move)
  if(v.state!=='halt'){
+  if(map.n===8&&v.id==='lift'&&v.door&&!schwelleFrei(s,v)){
+   if(!leer)fest(p,fahrer(v))
+   return
+  }
   v.door=Math.max(0,v.door-dt*2.1)
   if(!v.door){
    const rest=v.reverse?v.meter:weg.sum-v.meter

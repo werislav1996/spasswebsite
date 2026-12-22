@@ -145,7 +145,7 @@ export function gefechtsraum(m,{P,W}){
   umlauf('Grossküche','Wäscheausgabe','Kühlzelle der Truppenküche','kuehl',7.38,3.3,6.58,2.85,-.95,-5.75,3.97)
   umlauf('Schlaftrakt','Sanität','Spindwand der Nachtschicht','spind',7.5,1.28,7,2.24,1.17,-3.76,6.33)
   bau('Kantine','Rückgabe und Geschirrschleuse','band',-134.4,-110.15,6.7,1.61,1.15)
-  bau('Fahrzeughalle','Druckluftstation','motor',-275.4,-146,5.2,2.13,1.66)
+  bau('Fahrzeughalle','Druckluftstation','motor',-269.15,-150.3,5.2,2.13,1.66)
   bau('Materialgang','Brandschott','schott',-215.1,-72.25,.49,3.87,2.44)
   bau('Schlaftrakt','Abschirmung der Waschplätze','trennwand',-38.1,-60.1,6.22,.24,2.23,'metal',0x647964)
   umlauf('Lift oben','Bergportal','Kavernenausgang','schott',5.65,1.36,3.8,2.85,-.37,-3.6,3.22)
