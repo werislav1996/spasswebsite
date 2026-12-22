@@ -5,6 +5,7 @@ import {dachraum} from './swiss-bau.js'
 import {ende} from './swiss-kulisse-ende.js'
 import {mitte} from './swiss-kulisse-mitte.js'
 import {vorland} from './swiss-kulisse-orte.js'
+import {villenlicht} from './swiss-meggen-haus.js'
 import {wohnlicht} from './swiss-zuerich-bild.js'
 import {quartier} from './swiss-zuerich-strasse.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -39,6 +40,7 @@ export function haut(root,k,c,m){
  if(m.n===10)k.uniforms.infrarot={value:0}
  for(const material of mats){
   if(m.n===1)wohnlicht(material)
+  if(m.n===4)villenlicht(material)
   if(m.n===11)material.fragmentShader=material.fragmentShader.replace('c*=light;',`
    // Zwei Arbeitsleuchten über dem PZ 17. Der Lichtkegel ist ortsfest.
    if(world.x>27.&&world.x<45.&&world.z>17.&&world.z<31.&&world.y<13.8){

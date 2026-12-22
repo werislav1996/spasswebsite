@@ -231,16 +231,7 @@ function rast(k,m){
  for(let i=0;i<6;i++)C(4737,5.1,54+i*2.67,.128,2.19,.128,i%2?licht:stein,i%2?12:0)
 }
 function villa(k,m){
- const {box:B,sign:S,cyl:C,wire:W}=k
- S('38',-52.155,5.188,-44.77,.29,.32,-R,paper,black)
- for(const z of [-44.83,-44.72])C(-52.16,4.94,z,.076,.043,.076,honig,12,0,0,R)
- for(const s of [-1,1])for(let i=0;i<10;i++){
-  const x=-52.7+i*2.78
-  B(x,4.035,-41+s*.94,.88,.018,.234,0x4b4c4b,4)
- }
- for(let i=0;i<10;i++)B(9.4+i*.98,7.82,17.31,.109,.239,1.57,0x8a5c35,19)
- for(const x of [9.17,18.9])B(x,5.95,17.35,.17,3.91,.194,eiche,19)
- B(14,7.947,17,10.62,.147,2.39,0x5b453b,19)
+ const {box:B,cyl:C,wire:W}=k
  for(const q of m.doors.filter(d=>d.storm)){
   const quer=q.w>q.d
   for(const a of [-1,1])for(const v of [-.83,.83]){
@@ -540,7 +531,7 @@ export function ortsbau(k,m,bewegt){
  arbeitsbild(k,m,bewegt)
  if(m.n===4||m.n===5)reussbild(k,m,bewegt)
  if(m.n===5||m.n===12)anschluss(k,m.nodes[m.n===5?'Bildwagen':'Bildtechnik'],bewegt)
- for(const b of m.solids.filter(b=>b.bau&&!b.boden&&b.mat==='glass')){
+ for(const b of m.solids.filter(b=>b.bau&&!b.boden&&b.mat==='glass'&&!(m.n===4&&(b.meggenStiege||b.leibung)))){
   const quer=b.w>b.d
   for(const d of [-.5,0,.5])k.box(b.x+d*(quer?b.w:0),b.y,b.z+d*(quer?0:b.d),.17,b.h,.17,steel,6)
  }

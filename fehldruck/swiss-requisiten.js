@@ -81,6 +81,7 @@ export function einrichten(map){
  const moeblieren=stellplan(map,format)
  for(const r of map.rooms)moeblieren(r,r.inventar??plan(map,r),gruppen[map.n]?.[r.roomName??r.name])
  if(map.n===2)terminalMoebel(map)
+ if(map.n===4)map.wohnabschluss()
  if(map.n===6)werftAblagen(map)
 }
 function ortsplan(n,name){return objekte[n]?.[name]||''}
