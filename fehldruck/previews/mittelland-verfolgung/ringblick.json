@@ -1,0 +1,89 @@
+[
+ {
+  "id": "swiss03/kolonne",
+  "tempo": 29.4,
+  "ufer": false,
+  "fuss": false,
+  "beleg": {
+   "zeit": 95.008,
+   "auge": [
+    2540.292,
+    1.509,
+    -4.138
+   ],
+   "wagen": [
+    2732.357,
+    0,
+    -64.039
+   ],
+   "tempo": 18.964,
+   "entfernung": 201.189,
+   "zumRing": 3.785,
+   "blickGrad": -30.531,
+   "erstkontakt": [
+    2730.684,
+    1.233,
+    -63.49
+   ]
+  },
+  "durchgehend": 2.175
+ },
+ {
+  "id": "swiss03/kolonne",
+  "tempo": 29.4,
+  "ufer": true,
+  "fuss": false,
+  "beleg": {
+   "zeit": 95.575,
+   "auge": [
+    2464.001,
+    1.51,
+    -25.026
+   ],
+   "wagen": [
+    2732.357,
+    0,
+    -64.039
+   ],
+   "tempo": 18.964,
+   "entfernung": 271.177,
+   "zumRing": 3.785,
+   "blickGrad": -1.047,
+   "erstkontakt": [
+    2730.126,
+    1.16,
+    -62.772
+   ]
+  },
+  "durchgehend": 1.025
+ },
+ {
+  "id": "swiss03/kolonne",
+  "tempo": 34.4,
+  "ufer": false,
+  "fuss": true,
+  "beleg": {
+   "zeit": 91.033,
+   "auge": [
+    2715.76,
+    1.65,
+    -0.245
+   ],
+   "wagen": [
+    2719.636,
+    0,
+    -18.005
+   ],
+   "tempo": 20.709,
+   "entfernung": 18.177,
+   "zumRing": 50.079,
+   "blickGrad": -74.599,
+   "erstkontakt": [
+    2720.27,
+    1.253,
+    -16.653
+   ]
+  },
+  "durchgehend": 1.158
+ }
+]

@@ -16,6 +16,7 @@ import {festungswege} from './swiss-reduit-wege.js'
 import {villa} from './swiss-villa.js'
 import {kloten} from './swiss-kloten.js'
 import {mittelland} from './swiss-mittelland.js'
+import {mittellandKurse} from './swiss-mittelland-kurs.js'
 // Handgesetzte Ortspläne. P(Name, Ost, Süd, Höhe, Abschnitt, Breite, Tiefe, innen).
 // Die Achsen der Hallen schneiden ihre eigenen Tore. K setzt einen Atlas-Grundriss ein.
 export function entwurf(m,b){
@@ -150,26 +151,17 @@ export function entwurf(m,b){
   const c=K(3,2725.5,-3.75,0,[['Einfahrtsbogen','a','W',6],['Tor Werkstatt','k','E',4]],{outside:'aek',h:5})
   A('Rasthof',c.b);A('Reisebus',c.e);A('Tankstelle',c.a)
   for(const [name,x,z,y,ph] of [
-   ['Parkrampe',0,0,0,1],['Vorsortierung',140,0,0,1],['Zubringer',380,-53,4,1],['Westkurve',592,-118,9,1],
-   ['Viadukt',880,-95,12,1],['Tunnelportal',1200,42,10,2],['Röhre',1550,191,9,2],['Galerie',1890,178,7,2],
-   ['Ausfahrt',2130,82,2,2],['Uferstrasse',2340,12,0,2],['Leuchttafel',2570,0,0,2],['Halten',2716,0,0,3],
-   ['Uferkehre',830,138,1,2],['Uferkurve',1385,364,0,2],['Seemauer',2000,220,0,2],['Querstrasse',1168,-26,10.26,2],
+   ['Parkrampe',0,0,0,1],['Vorsortierung',253,-34,.7,1],['Zubringer',510,-53,4,1],['Westkurve',680,-145,9,1],
+   ['Viadukt',880,-95,13,1],['Tunnelportal',1200,42,12,2],['Röhre',1550,191,9,2],['Galerie',1890,178,7,2],
+   ['Ausfahrt',2130,82,3,2],['Uferstrasse',2340,12,1,2],['Leuchttafel',2570,0,0,2],['Halten',2716,0,0,3],
+   ['Uferkehre',830,138,3,2],['Uferkurve',1385,364,2,2],['Seemauer',2000,220,7,2],['Querstrasse',1111,-47,12,2],
    ['Werkhof',3000,0,0,5],['Ausfahrt Süd',3180,0,0,6],['Landstrasse',3450,-130,5,6],['Milchhof',3770,-190,8,6],
    ['Dorfplatz',4100,-110,6,6],['Feldkurve',4460,60,4,6],['Obstgarten',3820,84,6,6],['Waldrand',4730,60,4,6]]){
    const park=['Halten','Werkhof','Waldrand'].includes(name)
    P(name,x,z,y,ph,park?26:0,park?28:0)
   }
-  R('car1','Parkrampe|Vorsortierung|Zubringer|Westkurve|Viadukt|Tunnelportal|Röhre|Galerie|Ausfahrt|Uferstrasse|Leuchttafel|Halten',21)
-  for(const w of m.ways)if(['Tunnelportal','Röhre'].includes(w.a.name))w.kind='tunnel'
-  L('Zubringer|Uferkehre|Uferkurve|Seemauer|Uferstrasse',18,'road')
-  P('Vorfahrt',1158,12,10.28,2)
-  P('Einfädelspur',1168,23,10.21,2)
-  f('R1','Querstrasse|Vorfahrt|Einfädelspur',12)
-  // Die letzten 37 m von R1 liegen vollständig auf der Viaduktdecke.
-  // Nur Graphverbindung wie bei anderen Wegen auf einer bestehenden Platte,
-  // sonst stehen zusätzliche Leitpfosten mitten auf der Durchfahrt.
-  W('Einfädelspur','Tunnelportal',7,'indoor')
-  m.konvoi.R1.push({x:1201,y:10,z:36.5},{x:1308,y:9.69,z:82})
+  P('Vorfahrt',1133,-7,12,2)
+  P('Einfädelspur',1163,21,12,2)
   gang('Halten|Einfahrtsbogen',7)
   P('Hebebühnen',2787,16.5,0,4);haus('Servicehalle',2839,16.5,0,4,47,33,8)
   P('Waschplatz',2839,88,0,4);P('Werkgrube',2787,87,0,4)
@@ -180,32 +172,11 @@ export function entwurf(m,b){
   // Zu Fuss führt auch die Umfahrung erst am Betrieb vorbei und dann zum Werkhof.
   P('Aussenring',2730,-67,0,3);P('Nordtor',3000,-67,0,4)
   L('Halten|Aussenring|Nordtor|Werkhof',13,'road')
-  R('car2','Werkhof|Ausfahrt Süd|Landstrasse|Milchhof|Dorfplatz|Feldkurve|Waldrand',22)
-  // Zwischen den Baumreihen verengt sich der Weg an der Mosterei.
-  // Die Höhen schliessen an die beiden bisherigen Steigungen an.
-  P('Mosterei',3789,76,5.71,6);P('Obstreihe',3851,79,5.903,6)
-  L('Ausfahrt Süd|Mosterei',16,'road')
-  L('Mosterei|Obstgarten|Obstreihe',13,'road')
-  L('Obstreihe|Feldkurve',16,'road')
-  const spur=p=>({x:p.x,y:p.y,z:p.z+4,phase:p.phase})
-  // Der zweite Wagen nimmt am Zubringer die Seeseite. Erst hinter der
-  // Seemauer trifft seine Spur wieder auf diejenige des schwarzen Wagens.
-  m.konvoi.verfolger=['Zubringer','Uferkehre','Uferkurve','Seemauer','Uferstrasse','Leuchttafel'].map(k=>({...N[k],z:N[k].z-4.2}))
-  m.konvoi.verfolger.push({x:2658,y:0,z:-5.6})
-  // Der schwarze Wagen bleibt auf der Umfahrung des Rasthofs. Am zweiten
-  // Anschluss sieht Martin denselben Wagen wieder, sofern er ihn nicht aufhielt.
-  m.konvoi.kolonne=[...m.routes.car1.slice(4,-1).map(spur),{x:2711.9,y:0,z:-3.52},{x:2716,y:0,z:-5.82},
-   {x:2719,y:0,z:-15},N.Aussenring,N.Nordtor,{x:3001,y:0,z:-27},
-   {x:3005,y:0,z:4},{x:3179,y:0,z:4},{x:3286,y:1.94,z:-46}]
-  m.konvoi.vorhut=[spur(N.Landstrasse),{x:3710,y:7.4375,z:-174.75},
-   {x:3761,y:7.916,z:-192.4},{x:3770,y:8,z:-194.2},{x:4081,y:6.116,z:-118.8},
-   {x:4100,y:6,z:-113.7},{x:4117,y:5.906,z:-105.9},{x:4460,y:4,z:55.7},
-   {x:4711,y:4,z:55.7},{x:4723,y:4,z:51.9}]
+  P('Mosterei',3789,76,6,6);P('Obstreihe',3851,79,6,6)
+  mittellandKurse(m,b)
   Z('Parkrampe','Waldrand','Parkrampe|Halten|Parkfelder|Windfang|Gastraum|Lieferflur|Lieferhof|Servicehalle|Waschplatz|Werkhof|Waldrand',
    'Parkrampe|Halten|Parkfelder|Busbucht|Gastraum|Küche|Lieferhof|Werkgrube|Waschplatz|Werkhof|Waldrand')
-  m.routes.ufer=['Parkrampe','Vorsortierung','Zubringer','Uferkehre','Uferkurve','Seemauer','Uferstrasse','Leuchttafel','Halten'].map(k=>N[k])
   m.mittelland=mittelland
-  m.routes.obst=['Werkhof','Ausfahrt Süd','Mosterei','Obstgarten','Obstreihe','Feldkurve','Waldrand'].map(k=>N[k])
   break
  }
  case 4:{

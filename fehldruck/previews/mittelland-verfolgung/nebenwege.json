@@ -1,0 +1,189 @@
+[
+ {
+  "ast": "spange",
+  "ersteFahrt": "Tunnel",
+  "proben": [
+   {
+    "name": "Bäckerei",
+    "sekunden": 271.78,
+    "position": [
+     3938.67,
+     6,
+     -128.28
+    ],
+    "abstand": 2.18,
+    "tempo": 21.36,
+    "wagenGrad": 128.77,
+    "kamera": [
+     3939.65,
+     7.51,
+     -128.09
+    ],
+    "blickGrad": 128.77,
+    "neigungGrad": -3.15
+   },
+   {
+    "name": "Dorfstrasse",
+    "sekunden": 274.5,
+    "position": [
+     3983.54,
+     6,
+     -83.19
+    ],
+    "abstand": 0.93,
+    "tempo": 20.77,
+    "wagenGrad": 123.16,
+    "kamera": [
+     3984.52,
+     7.51,
+     -83.09
+    ],
+    "blickGrad": 123.16,
+    "neigungGrad": -3.12
+   },
+   {
+    "name": "Hintergasse",
+    "sekunden": 278.08,
+    "position": [
+     4078.7,
+     6,
+     -55.59
+    ],
+    "abstand": 1.44,
+    "tempo": 29.4,
+    "wagenGrad": 97.96,
+    "kamera": [
+     4079.64,
+     7.51,
+     -55.92
+    ],
+    "blickGrad": 97.96,
+    "neigungGrad": -3.15
+   },
+   {
+    "name": "Dorfende",
+    "sekunden": 281.87,
+    "position": [
+     4160.06,
+     6,
+     -52.17
+    ],
+    "abstand": 2.98,
+    "tempo": 13.24,
+    "wagenGrad": 107.56,
+    "kamera": [
+     4161.04,
+     7.51,
+     -52.34
+    ],
+    "blickGrad": 107.56,
+    "neigungGrad": -3.15
+   }
+  ],
+  "abschluss": "report",
+  "sekunden": 305.93
+ },
+ {
+  "ast": "hof",
+  "ersteFahrt": "Ufer",
+  "proben": [
+   {
+    "name": "Obstweide",
+    "sekunden": 262.57,
+    "position": [
+     3618.3,
+     6,
+     121.79
+    ],
+    "abstand": 0.84,
+    "tempo": 19.79,
+    "wagenGrad": 72.22,
+    "kamera": [
+     3618.99,
+     7.51,
+     121.08
+    ],
+    "blickGrad": 72.22,
+    "neigungGrad": -3.13
+   },
+   {
+    "name": "Mostweg",
+    "sekunden": 267.38,
+    "position": [
+     3714.54,
+     6,
+     46.44
+    ],
+    "abstand": 1.54,
+    "tempo": 22.24,
+    "wagenGrad": 66.55,
+    "kamera": [
+     3715.16,
+     7.51,
+     45.67
+    ],
+    "blickGrad": 66.55,
+    "neigungGrad": -3.15
+   },
+   {
+    "name": "Lagerplatz",
+    "sekunden": 270.97,
+    "position": [
+     3814.74,
+     6,
+     44.38
+    ],
+    "abstand": 1.41,
+    "tempo": 29.4,
+    "wagenGrad": 96.78,
+    "kamera": [
+     3815.67,
+     7.51,
+     44.03
+    ],
+    "blickGrad": 96.78,
+    "neigungGrad": -3.15
+   },
+   {
+    "name": "Hofbogen",
+    "sekunden": 273.92,
+    "position": [
+     3893.27,
+     6,
+     62.38
+    ],
+    "abstand": 1.56,
+    "tempo": 23.1,
+    "wagenGrad": 116.35,
+    "kamera": [
+     3894.26,
+     7.51,
+     62.35
+    ],
+    "blickGrad": 116.35,
+    "neigungGrad": -3.15
+   },
+   {
+    "name": "Hofausfahrt Ost",
+    "sekunden": 276.42,
+    "position": [
+     3935.76,
+     6,
+     95.44
+    ],
+    "abstand": 0.51,
+    "tempo": 18.37,
+    "wagenGrad": 124.05,
+    "kamera": [
+     3936.75,
+     7.51,
+     95.56
+    ],
+    "blickGrad": 124.05,
+    "neigungGrad": -3.12
+   }
+  ],
+  "abschluss": "report",
+  "sekunden": 310.32
+ }
+]

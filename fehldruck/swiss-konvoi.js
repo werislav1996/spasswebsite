@@ -8,6 +8,8 @@ import {floorAt} from './layout.js'
 import {rotorLauf} from './swiss-heligeschuetz.js'
 import {bordziel,gegenflug,verloren} from './swiss-bordabwehr.js'
 import {kettenweg,pruefeAntrieb,lager} from './swiss-strassenantrieb.js'
+import {bewaffnet,geleitStart,eskortieren} from './swiss-eskorte.js'
+import {dachAchse} from './swiss-dachstation.js'
 
 const daten={
  // Rumpfpunkte, Marschgeschwindigkeit, Beschleunigung und Verzögerung
@@ -21,7 +23,7 @@ export function konvoiGrenzen(v,plan){
  const [max,tempo,beschl,bremse]=daten[v.kind]
  // Ältere Dienste fahren ihren gespeicherten Kurs mit der damaligen Reisegeschwindigkeit zu Ende.
  const alt=v.id==='swiss03/verfolger'&&v.tempo===21||v.id==='swiss03/vorhut'&&v.tempo===16||
-  v.id==='swiss03/kolonne'&&v.tempo===22
+  v.id==='swiss03/kolonne'&&v.tempo===22||v.id==='swiss03/R1'&&v.tempo===23
  if((v.kind==='tank'||v.kind==='apc')&&!pruefeAntrieb(v))return false
  return v.maxHP===max&&(alt||v.tempo===(plan.tempo??tempo))&&v.beschl===beschl&&v.bremse===bremse&&
   (v.bremslicht==null||typeof v.bremslicht==='boolean')&&Number.isFinite(v.strecke)&&v.strecke>=0&&Number.isFinite(v.turret)&&Number.isFinite(v.pitch)&&
@@ -166,6 +168,7 @@ export function fahrdienst(s,map,gruppe,start,folge,config,kennung){
  }
  v.kurs=kurs.map(pos);v.fahrt=0
  v.ursprung=pos(v)
+ if(map.n===3&&kind==='car')geleitStart(v,map)
  if(v.kurs.length&&dist(v,v.kurs[0])>1)v.yaw=face(v,v.kurs[0])
  if(key==='swiss06/R1'){v.bootstor=0;v.ursprung.yaw=v.yaw}
  v.turret=v.yaw
@@ -174,6 +177,23 @@ export function fahrdienst(s,map,gruppe,start,folge,config,kennung){
  })
  s.sw.konvoi.push(v)
  return v
+}
+// Nur für bereits geprüfte alte Kurse. Sitznummern, Schäden und ausgestiegene
+// Personen behalten ihren Bestand. Eine begonnene Türbewegung läuft weiter.
+export function geleitLaden(s,map){
+ for(const v of s.sw.konvoi){
+  if(v.kind!=='car'||v.geleit)continue
+  geleitStart(v,map,true)
+  for(const id of v.sitze){
+   const e=s.enemies[id]
+   if(!e.board)continue
+   if(id!==v.ausstieg?.figur){setzen(e,v);continue}
+   const a=v.ausstieg
+   a.von=pos(sitz(v,e.seat));a.nach=pos(ausstieg(v,e.seat))
+   a.dauer=Math.max(.68,len(a.von,a.nach)/1.69)
+   for(const k of ['x','y','z'])e[k]=a.von[k]+(a.nach[k]-a.von[k])*a.u
+  }
+ }
 }
 // Der Fahrbefehl bleibt nach Verlassen der Fernstation bestehen.
 export function abflug(s){
@@ -190,7 +210,7 @@ function halt(s,v,emit,defekt=false){
  if(v.weiter&&!defekt&&v.hp>0){
   v.escaped=true;v.zustand='abgefahren'
   for(const id of v.sitze){const e=s.enemies[id];if(e.board)e.escaped=true}
- }else if(v.bleiben&&!defekt)v.zustand='Posten'
+ }else if(v.bleiben&&!defekt&&v.id!=='swiss03/vorhut')v.zustand='Posten'
  else v.zustand='öffnen'
  if(dist(v,s.p)<29)sound(emit,'metal',pos(v))
  protokoll(s,v.id,v.zustand==='abgefahren'?'Ausweichspur':defekt?'Nothalt':'Halt',v)
@@ -202,6 +222,13 @@ export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe'){
  if(!v.hp){
   v.zustand='ausfall';v.defekt=true;verloren(v)
   protokoll(s,v.id,'Ausfall · '+ursache,v)
+  if(v.geleit){
+   const p=achse(v,0,-1.5,.86)
+   notice(s,p,78,false,'shot')
+   sound(emit,'metal',p)
+   emit({type:'impact',pos:p,force:9,mat:'metal'})
+   return true
+  }
   notice(s,achse(v,0,0,.85),165,false,'explosion')
   sound(emit,'explode',pos(v),{klasse:2,ball:1.5})
   emit({type:'boom',pos:achse(v,0,0,.85),klasse:2,ball:1.65,mat:'metal'})
@@ -209,10 +236,14 @@ export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe'){
  return true
 }
 import {talTreffer} from './swiss-adlerauge-fahrzeuge.js'
-export function einschlagWagen(s,id,schaden,emit,waffe){
+export function einschlagWagen(s,id,schaden,emit,waffe,station=false){
  if(id==='swiss10/dienst')return platzTreffer(s,schaden,emit)
  const v=s.sw.konvoi.find(q=>q.id===id)
  if(v&&s.sw.n===13)return talTreffer(s,v,schaden,emit,waffe)
+ if(v&&station&&bewaffnet(v)&&v.hp&&!v.waffenausfall&&Number.isFinite(schaden)&&schaden>0){
+  v.waffenausfall=true;verloren(v)
+  protokoll(s,v.id,'Dachstation ausgefallen',dachAchse(v).basis)
+ }
  if(v)return transportTreffer(s,v,schaden,emit)
  const q=s.sw.ride?.flotte?.find(q=>q.id===id)
  if(q&&q.id!==s.sw.seat)return fahrzeugSchaden(s,q,schaden,emit)
@@ -270,6 +301,7 @@ export function ausladen(s,v,dt,emit){
 // Die Landung kann an genau dieser Stelle ausfallen. Die Warteposition aus
 // dem Anflug wird dann auch für den Abbruch benutzt, niemals ein Ersatzplatz.
 function fahren(s,v,dt,emit,injure){
+ if(v.geleit)return eskortieren(s,v,dt,emit,frei,besetzt,halt,protokoll)
  // Die zweite Welle folgt dem Tal, statt bereits beim Abheben auf der
  // unteren Piste zu sein. Die ursprüngliche Fahrt bleibt im alten Spielstand.
  const tief=(s.sw.n===6||s.sw.n===9)&&s.sw.ride?.flotte.find(q=>q.kind==='heli')?.tief
@@ -345,19 +377,6 @@ function fahren(s,v,dt,emit,injure){
  const kurve=folge?Math.abs(angle(face(ziel,naechster)-winkel)):Math.PI
  const auslauf=!folge?0:Math.min(max,(v.kind==='heli'?15:5)/Math.max(.2,kurve))
  let zieltempo=Math.min(max,Math.sqrt(auslauf**2+2*v.bremse*d))
- if(v.id==='swiss03/kolonne'&&v.x<1408){
-  // Der Fahrer bremst vor der dunklen Innenkurve und zieht danach
-  // wieder an. Das Bremslicht geht bereits mit dem ersten Lastwechsel an.
-  zieltempo=Math.min(zieltempo,v.x>1370?12.8:22)
- }
- if(v.id==='swiss03/verfolger'&&v.x<930&&v.tempo>21){
-  zieltempo=Math.min(zieltempo,29.4)
-  const auto=s.sw.ride.flotte[0],abstand=lokal(v,auto)
-  // Angleichung nur in der eigenen Sichtweite auf dem gemeinsamen Ast.
-  if(Math.abs(abstand.x)<11&&Math.abs(abstand.z)<45&&auto.speed>15)
-   zieltempo=Math.min(zieltempo,clamp(auto.speed-.42*(abstand.z-3.8),17.5,29.4))
- }
- if(v.id==='swiss03/verfolger'&&v.x>1950&&v.x<2290)zieltempo=Math.min(zieltempo,25.1)
  // In Schattenried kreuzen sich beide Begleitwagen an der Einmündung.
  // Der aus der Hallengasse kommende Wagen bremst vor der Haltelinie, bis
  // die Heckstossstange des Transporters die Kreuzung verlassen hat.
@@ -395,9 +414,15 @@ function fahren(s,v,dt,emit,injure){
 // Der Turm visiert eine gemessene Richtung an. Unterbricht eine Hallenwand
 // die Sicht, wird der vorgemerkte Schuss verworfen. Fahrer feuern nicht.
 function gegenfeuer(s,v,dt,emit,feuern){
- if(!v.hp||v.escaped||v.door||!['tank','apc','boat','snow','heli'].includes(v.kind)){verloren(v);return}
+ const auto=bewaffnet(v)
+ if(!v.hp||v.escaped||v.door||!auto&&!['tank','apc','boat','snow','heli'].includes(v.kind)){verloren(v);return}
  const e=s.enemies[v.sitze[1]]
- if(!alive(e)||!e.board||e.stun>s.t||e.disarmed||e.burn){verloren(v);return}
+ if(!alive(e)||e.board!==v.id||e.stun>s.t||e.disarmed||e.burn){verloren(v);return}
+ if(auto){
+  const fahrer=s.enemies[v.sitze[0]]
+  if(!alive(fahrer)||fahrer.board!==v.id||v.waffenausfall||v.defekt){verloren(v);return}
+  return bordziel(s,v,dachAchse(v).basis,dt,emit,protokoll)
+ }
  const src=['tank','apc'].includes(v.kind)?lager(v):achse(v,0,0,fahrzeugMasse(v.kind).h-.18),ziel=eyes(s.p),d=len(src,ziel)
  if(bordziel(s,v,src,dt,emit,protokoll))return
  if(d>116||d<2||s.t<(v.suche??0))return

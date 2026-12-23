@@ -76,8 +76,10 @@ function weg(k,m,c,e){
   }
  }
  if(str){
-  for(const i of [-1,1])block(i*(w/2-.47),.5,.003,.13,d,.018,paper)
-  for(let j=3;j<L-2;j+=8)block(0,j/L,.006,.145,3.6,.022,paper)
+  if(!e.ast){
+   for(const i of [-1,1])block(i*(w/2-.47),.5,.003,.13,d,.018,paper)
+   for(let j=3;j<L-2;j+=8)block(0,j/L,.006,.145,3.6,.022,paper)
+  }
   if(kind==='tunnel'){
    for(let i=2;i<L;i+=13){
     block(0,i/L,hoehe-.33,w,.38,.34,charcoal)
@@ -99,7 +101,7 @@ function weg(k,m,c,e){
  }
  if(L>6||stufen)for(const s of [-1,1]){
   const v=s*w*.5
-  if(kind==='tunnel'||(innen&&kind==='walk'))continue
+  if(kind==='tunnel'||e.ast||(innen&&kind==='walk'))continue
   if(stufen||steg){
    // Wo sich Steig und Fahrweg treffen, endet der Handlauf an der Fahrbahn.
    const rand=p=>Math.min(.43,Math.max(0,...m.ways.filter(e=>e.kind==='road'&&(e.a.i===p.i||e.b.i===p.i)).map(e=>e.w*.53/L)))

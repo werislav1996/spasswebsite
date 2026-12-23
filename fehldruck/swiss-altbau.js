@@ -7,7 +7,10 @@ import {untergrund} from './swiss-karte.js'
 
 const ort=({x,y,z})=>({x,y,z})
 const punkt=(p,m)=>p&&['x','y','z'].every((k,i)=>Number.isFinite(p[k])&&p[k]>=m.bounds[i][0]-4&&p[k]<=m.bounds[i][1]+4)
-const tempo={'swiss10/hofbus':8,'swiss06/boot2':10,'swiss06/boot3':14,'swiss09/leitung':31,'swiss09/raupe1':12,'swiss09/R3':31}
+const tempo={
+ 'swiss03/verfolger':21,'swiss03/kolonne':22,'swiss03/vorhut':16,'swiss03/R1':23,
+ 'swiss10/hofbus':8,'swiss06/boot2':10,'swiss06/boot3':14,'swiss09/leitung':31,'swiss09/raupe1':12,'swiss09/R3':31
+}
 const absatz=[
  ['Treppenkopf',-5,12,10.56],['Absatz 2',-5,8,24],['Treppenfenster',-12,8,24],
  ['Absatz 1',-12,4,10],['Treppenauge',-20,4,10],['Haustür',-20,0,24],
@@ -36,6 +39,24 @@ function sichern(s,m,p,spieler=false,ausbau=false){
  return false
 }
 const tuer=()=>({open:0,ziel:0,used:false,art:'normal'})
+// Vor Bauversion 2 lagen vier Durchgänge des Rasthofs noch neben der
+// heutigen Türmitte. Nur den nachweislich alten Wegpunkt derselben Tür
+// übernehmen. Sonstige Koordinaten prüft weiterhin validSwissDienst.
+const alteTueren={0:[2743.5,0],4:[2746.5,12.75],6:[2734.5,16.5],7:[2743.5,16.5]}
+function mittelland(e,m){
+ for(const p of e.route){
+  if(!Number.isInteger(p.door)||!Object.hasOwn(alteTueren,p.door))continue
+  const [x,z]=alteTueren[p.door],d=m.doors[p.door]
+  if(p.x===x&&p.z===z&&p.y===0)Object.assign(p,{x:d.x,y:d.y-d.h/2,z:d.z})
+ }
+ // Die Strasse liegt am Portal zwei Meter und an der Ausfahrt einen
+ // Meter höher. Auch alarmierte Posten behalten ihren Standort in X/Z.
+ const k=e.sw.herkunft
+ if(e.hp&&!e.board&&(k==='Tunnelportal'||k==='Ausfahrt')&&dist(e,m.nodes[k])<18){
+  const y=untergrund(m,e.x,e.z,e.y+2.1)
+  if(y>e.y&&y-e.y<2.4)e.y=y
+ }
+}
 export function vorUmbau(s,m){
  const q=s.sw
  if('bau' in q||'rollweg' in q||'freigabe' in q||!Array.isArray(q.doors)||!Array.isArray(s.enemies)||
@@ -77,6 +98,7 @@ export function vorUmbau(s,m){
  }
  for(const [i,e] of s.enemies.entries()){
   const post=plan.enemies[i]
+  if(m.n===3)mittelland(e,m)
   if(!e.board&&!e.angekommen&&!e.einsatz){
    if(m.n===1&&e.hp&&e.state==='patrol'&&['EG · Briefkästen','Waschküche'].includes(e.sw.herkunft)&&
       len(e,e.home)<3&&post.sw.herkunft===e.sw.herkunft)Object.assign(e,ort(post.home))

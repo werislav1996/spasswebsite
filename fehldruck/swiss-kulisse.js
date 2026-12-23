@@ -215,7 +215,15 @@ export function umfeld(k,m,c,bewegt){
  for(const q of m.points){
   const s=m.ways.filter(e=>!e.nurWeg&&(e.a===q||e.b===q)&&!['indoor','air','cable'].includes(e.kind))
   const w=Math.max(0,...s.map(e=>e.w))
-  if(w&&!q.w&&m.n!==1)k.cyl(q.x,q.y-.128,q.z,w,.209,w,c.floor,5)
+  if(w&&!q.w&&m.n!==1){
+   // Die Deckscheibe am Aussenradius darf bei Gefälle nicht die nächste
+   // Fahrbahn verdecken. Der kurze Querträger schliesst nur die Naht.
+   if(s[0]?.ast&&s.length===2){
+    const [e,f]=s,a=e.a===q?e.b:e.a,b=f.a===q?f.b:f.a
+    const x=b.x-a.x,z=b.z-a.z
+    k.box(q.x,q.y-.146,q.z,w,.246,4.8,0x515150,4,-Math.atan2(b.y-a.y,Math.hypot(x,z)),Math.atan2(x,z))
+   }else k.cyl(q.x,q.y-.128,q.z,w,.209,w,c.floor,5)
+  }
  }
  strassenbild(k,m,bewegt)
  if(m.n===1)return quartier(k,m,bewegt)

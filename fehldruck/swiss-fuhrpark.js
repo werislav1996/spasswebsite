@@ -1,5 +1,6 @@
 import {notice} from './combat.js'
 import {roehren} from './swiss-roehren.js'
+import {dachAchse,dachWaffe,geleitWaffe} from './swiss-dachstation.js'
 // Die Kollision, das Modell und sämtliche Sitzplätze benutzen denselben lokalen
 // Wagenrahmen. +x zeigt zur Beifahrerseite, -z nach vorn, y=0 an die Fahrbahn.
 // Hier kein Zugriff auf THREE/DOM, damit Simulation und Prüfstand identisch sind.
@@ -98,7 +99,21 @@ function hülle(v,wand){
 // Kamera, der Fahrer und die eigenen Läufe sehen weiterhin durch ihre Kabine.
 export function aufFahrzeug(v,p,richtung,max){
  const m=fahrzeugMasse(v.kind)
+ if(dachWaffe(v)||geleitWaffe(v)){
+  return Math.min(...wagenTeile(v).map(b=>b.strahl(p,richtung,max)))
+ }
  return hülle(v,{w:m.w-.12,h:m.h-.38,d:m.d-.25}).strahl(p,richtung,max)
+}
+// Unterbau, Kabine und Drehkranz sind getrennte Ziele. Damit schlägt
+// ein Streifschuss über der Haube nicht schon am vorderen Stossfänger ein.
+function wagenTeile(v){
+ const teil=(y,w,h,d,z=0)=>hülle({...achse(v,0,z,y),id:v.id,kind:v.kind},{w,h,d,kind:'fahrzeug'})
+ const teile=[teil(0,2.02,1.05,4.7),teil(1.05,1.96,.57,3.96,.315),teil(1.76,2,.27,4.06,.315)]
+ if(dachWaffe(v)||geleitWaffe(v)){
+  const h=dachAchse(v).basis.y-v.y
+  teile.push({...teil(2.03,.83,h-2.03+.16,.87),station:true})
+ }
+ return teile
 }
 // Der Flughafenwagen im Kapitel 02 geht an der Nordausfahrt in 03 über.
 // Die lackierte Karosserie hält die Fahrertür frei neben dem Übergabepunkt.
@@ -177,7 +192,8 @@ export function fuhrparkSperre(s,statisch=true){
   if(v.kind==='kabine'&&v.halte)schacht(boxes,v)
   if(v.id==='swiss06/R1')liegehalle(boxes,v)
   if(v.id===sw.seat||v.kind==='ac'||v.escaped||v.gone||v.departed||v.weg||v.offmap)continue
-  if(sw.n===13){
+  if(sw.n===3&&v.kind==='car')boxes.push(...wagenTeile(v))
+  else if(sw.n===13){
    const m=fahrzeugMasse(v.kind)
    boxes.push(hülle(v,{...m,h:v.kind==='heli'?2.72:m.h-.25,kind:'fahrzeug'}))
   }else boxes.push(hülle(v))
@@ -216,6 +232,10 @@ export function fahrklang(s,loop){
   if(v.kind==='car'||v.kind==='tank'){
    const f=v.antrieb,last=f?.last||0,drehung=Math.abs((f?.lastL||0)-(f?.lastR||0))
    diesel=(v.kind==='tank'?.3:.216)+.072*last+Math.min(.122,a*.006+drehung*.03)
+   if(s.sw.n===3&&v.id==='car2'){
+    const ende=karte(s.op).routes.car2.at(-1)
+    diesel*=.38+.62*Math.min(1,Math.hypot(v.x-ende.x,v.z-ende.z)/103)
+   }
    rpm=v.kind==='tank'?.68+a*.029+.096*drehung+.132*last:.77+.24*Math.min(1,a/7)+.209*last+.198*(a/7%1)
   }
   if(v.kind==='gondel'||v.kind==='kabine'||v.kind==='ac')kette=.13

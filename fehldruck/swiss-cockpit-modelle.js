@@ -2,6 +2,7 @@
 // Die Sitze, Türöffnungen und der Fährsteg nutzen dieselben lokalen Masse
 // wie der physische Ein- und Ausstieg. Alle Scharniere sind echte Gruppen.
 import {bordstand,suchscheinwerfer} from './swiss-helibild.js'
+import {dachAchse,dachWaffe,geleitWaffe} from './swiss-dachstation.js'
 import {fahrzeugMasse,platz,schachtOffen,bootshaus,achse} from './swiss-fuhrpark.js'
 import {zufahrtWest} from './swiss-adlerauge-talplan.js'
 const P=Math.PI,R=P*.5,B=0x111418,K=0x272d32,S=0x555d61,E=0x909797,L=0xd2d0bf,W=0xfffcec,
@@ -39,7 +40,7 @@ function tuer(k,v,root,m,a,y,hoehe,start,lang,ziel,farbe,sensor=0){
  k.end()
  return o=>{teilgruppe.position.z=z+ziel*o;teilgruppe.position.x=x+a*.135*Math.min(1,o*5)}
 }
-function automodell(k,v,root,m,bewegung){
+function automodell(k,v,root,m,bewegung,mittelland){
  const {box:b,cyl:c,wire}=k,{w,h,d}=m
  const bus=['tram','bus'].includes(v.kind),schnee=v.kind==='snow',auto=v.kind==='car',
   hub=v.kind==='tow',baustelle=v.kind==='tractor',fracht=v.kind==='truck',eigen=v.id==='car1'||v.id==='car2',
@@ -59,7 +60,7 @@ function automodell(k,v,root,m,bewegung){
  b(0,fuß+.13,ende+.081,.51,.105,.023,W,12)
  for(const a of [-1,1]){
   b(a*w*.365,pult-.177,vorne-.043,w*.187,.23,.084,B)
-  for(const y of [-.043,.043])b(a*w*.365,pult-.177+y,vorne-.092,w*.155,.057,.025,W,12)
+  if(!mittelland)for(const y of [-.043,.043])b(a*w*.365,pult-.177+y,vorne-.092,w*.155,.057,.025,W,12)
   b(a*w*.365,pult-.222,ende-.01,w*.132,.14,.076,0xb33132,7)
   b(a*w*.365,pult-.353,ende-.01,w*.132,.052,.076,gelb,12)
   const pneus=bus&&v.kind==='tram'?[-.36,-.25,.25,.36]:schnee?[-.32,-.16,0,.16,.32]:[-.32,.33]
@@ -120,6 +121,18 @@ function automodell(k,v,root,m,bewegung){
   b(.23,1.116,glas+.297,.519,.153,.043,B)
   for(let z=0;z<7;z++)b(.018+z*.067,1.116,glas+.323,.041,.062,.031,z===2?rot:E)
   b(.61,1.147,glas+.32,.135,.062,.032,petrol,12)
+  if(mittelland){
+   // Eine flache Servicekonsole unterhalb der Scheibe bleibt auch am
+   // linken Fahrersitz sichtbar. Die zwei Geräte haben andere Gehäuse.
+   const schwer=v.id==='car2'
+   b(.088,1.228,glas+.21,.425,.19,.082,schwer?gelb:K,7,-.21)
+   b(.088,1.229,glas+.254,.382,.146,.026,0x102932,7,-.21)
+   b(.072,1.278,glas+.264,.299,.012,.014,schwer?gelb:W,12)
+   if(schwer){
+    for(let j=0;j<3;j++)b(.337+j*.071,1.24,glas+.21,.035,.106,.091,K,7,-.12)
+    b(.53,1.23,glas+.193,.065,.091,.127,ox,7,-.16)
+   }
+  }
   for(const a of [-1,1])wire(a*.633,1.043,glas-.036,a*.147,1.111,glas-.025,.021,B)
  }
 
@@ -143,6 +156,21 @@ function automodell(k,v,root,m,bewegung){
   wire(a*(x-.14),pult+.045,glas+.057,a*.5,pult+.249,glas+.087,.037,K)
  }
  sitzreihe(k,v,Math.max(2,v.sitze?.length||0))
+ if(mittelland){
+  const chef=v.id==='swiss03/kolonne'
+  const abzeichen=chef?gelb:eigen?v.id==='car2'?B:rot:0xe44932
+  for(const a of [-1,1]){
+   b(a*(x+.018),.874,1.719,.049,.096,.943,abzeichen,7)
+   b(a*.83,.929,ende+.025,.235,.091,.044,abzeichen,7)
+   if(!chef)for(let j=0;j<3;j++)b(a*(x+.036),.681,1.437+j*.257,.035,.218,.082,eigen?K:W,7,-.43)
+   else b(a*(x+.023),1.34,1.948,.045,.424,.283,K)
+  }
+  if(chef){
+   b(0,.815,ende+.066,.813,.267,.042,K)
+   b(0,.81,ende+.095,.68,.112,.023,gelb,12)
+   b(0,h+.019,1.43,.73,.041,.26,gelb,7)
+  }
+ }
  if(hub){
   b(0,.829,(heck+ende)*.5,w-.33,.11,ende-heck,B)
   wire(0,1.08,heck+.4,0,2.55,ende-.23,.235,gelb)
@@ -163,6 +191,37 @@ function automodell(k,v,root,m,bewegung){
   if(bus)b(0,h+.17,.15,w*.78,.328,d*.36,S,7)
  }
  k.end()
+ if(mittelland){
+  if(eigen){
+   const anzeige=teil(k,root,-.062,1.217,glas+.277)
+   for(let j=0;j<6;j++)b(.015+j*.046,0,0,.03,.038+j*.006,.013,j===5?gelb:petrol,12)
+   k.end()
+   bewegung.push((q,s)=>{
+    const t=s.sw.ride.zeit
+    anzeige.scale.x=q.id==='car1'&&!s.sw.ride.schuss&&t<1.55?.04+.96*Math.sin(t*P/1.55):1-.93*q.heat
+   })
+  }
+  for(const a of [-1,1]){
+   const licht=teil(k,root)
+   for(const y of [-.043,.043])b(a*w*.365,pult-.177+y,vorne-.092,w*.155,.059,.025,W,12)
+   if(!eigen)b(a*w*.365,pult-.177,vorne-.111,w*.165,.181,.037,0xffefb4,12)
+   k.end()
+   bewegung.push(q=>{licht.visible=q.hp>q.maxHP*(a>0?.66:.19)})
+  }
+  if(dachWaffe(v)||geleitWaffe(v))bewegung.push(dachmodell(k,root,v))
+  for(let j=0;j<4;j++){
+   const dampf=teil(k,root)
+   k.ell(0,0,0,.39,.41,.374,j%2?0x777f80:0x5d6367,8)
+   k.end()
+   bewegung.push((q,s)=>{
+    dampf.visible=q.hp<q.maxHP*.47
+    if(!dampf.visible)return
+    const t=(s.t*.87+j*.25)%1
+    dampf.position.set(.54+.14*Math.sin(j+s.t*4),1.02+t*(q.hp?1.11:2.29),-1.984+t*t*(.74+.071*Math.abs(q.speed)))
+    dampf.scale.setScalar(Math.sin(t*P)*(!q.hp?2.1:1.13))
+   })
+  }
+ }
  if(!bus){
   const bremsen=teil(k,root)
   for(const a of [-1,1])b(a*w*.365,pult-.222,ende+.043,w*.146,.112,.045,0xff5543,12)
@@ -176,6 +235,62 @@ function automodell(k,v,root,m,bewegung){
   const vorn=Math.max(glas+.065,start-.62),tiefe=hinten-vorn
   const funktion=tuer(k,v,root,m,a,fuß,h-fuß-.17,(vorn+hinten)*.5,tiefe,tiefe*.971,hell,eigen)
   bewegung.push((q)=>funktion(q.door||0))
+ }
+}
+// Drehkranz, Höhenlager und Licht sitzen am selben Weltpunkt wie die
+// Geschossachse. Die Federbewegung des Chassis wird im Lager kompensiert.
+function dachmodell(k,root,v){
+ const {box:b,cyl:c}=k,T=globalThis.THREE,schwer=v.id==='car2',eigen=dachWaffe(v)
+ const {lauf}=dachAchse(v),ton=schwer?gelb:eigen?L:rot,breite=schwer?.399:.31
+ const kranz=teil(k,root)
+ kranz.name='Dachstation · '+v.id
+ c(0,schwer?-.519:-.39,0,schwer?1.24:1.03,.203,schwer?1.24:1.03,K,7)
+ c(0,-.256,0,schwer?.849:.683,schwer?.344:.219,schwer?.849:.683,S,7)
+ c(0,-.162,0,.74,.046,.74,ton,7)
+ for(const a of [-1,1]){
+  b(a*breite,-.058,0,.091,.361,.431,K,7)
+  c(a*(breite+.04),0,0,.199,.073,.199,E,7,0,0,R)
+  c(a*(breite+.085),0,0,.114,.034,.114,B,7,0,0,R)
+ }
+ k.end()
+ const lager=teil(k,kranz)
+ lager.name='Höhenlager · '+v.id
+ b(0,0,-.024,breite*1.52,schwer?.32:.23,.684,K,7)
+ b(0,.104,-.057,breite*1.36,.078,.538,S,7)
+ b(-.244,.014,.075,.179,.247,.389,0x485246,7)
+ b(.209,.072,-.122,.178,.114,.27,B,7)
+ c(.209,.072,-.263,.084,.029,.084,eigen?petrol:ox,12,R)
+ for(const a of [-1,1])b(a*breite*.58,0,.147,.061,.193,.095,ton,7)
+ c(0,0,-lauf*.58,schwer?.11:.077,lauf*.84,schwer?.11:.077,B,6,R)
+ c(0,0,-lauf+.099,schwer?.179:.125,.198,schwer?.179:.125,S,7,R)
+ for(let j=0;j<5;j++)c(0,0,-.39-.076*j,schwer?.167:.115,.047,schwer?.167:.115,E,7,R)
+ k.end()
+ const schlitten=teil(k,lager)
+ b(0,.104,.226,.23,.068,.237,ton,7)
+ k.end()
+ const warnung=teil(k,lager)
+ b(0,.166,-.229,.217,.06,.093,0xff492d,12)
+ k.end()
+ const feuer=teil(k,lager,0,0,-lauf)
+ for(let j=0;j<5;j++){
+  const t=j*P*.4
+  k.wire(0,0,0,.137*Math.sin(t),.137*Math.cos(t),-.193-j*.026,.033,0xffad3a,12)
+ }
+ k.ell(0,0,-.174,.097,.097,.367,W,12)
+ k.end()
+ const inv=new T.Quaternion(),hoch=new T.Vector3(0,1,0)
+ return (q,s,optionen)=>{
+  const {basis}=dachAchse(q)
+  inv.copy(root.quaternion).invert()
+  kranz.position.set(0,basis.y-root.position.y,0).applyQuaternion(inv)
+  kranz.quaternion.setFromAxisAngle(hoch,-(q.turret??q.yaw)).premultiply(inv)
+  lager.rotation.x=q.pitch||0
+  const stoss=eigen?q.pull:Math.max(0,1-(s.t-(q.ausgeloest??-10))*6)
+  schlitten.position.z=stoss*(schwer?.145:.081)
+  warnung.visible=!!(q.zielt&&q.hp&&!q.waffenausfall)
+  const blitz=eigen?q.pull>(schwer?.84:.28):s.t-(q.ausgeloest??-10)<.049
+  feuer.visible=!!q.hp&&blitz&&!optionen.flash
+  feuer.scale.setScalar(schwer?1.32:.89)
  }
 }
 // Ketten, Ausrüstung und Turm nutzen die eigenen Gelenke des Werkpanzers.
@@ -567,7 +682,7 @@ export function modell(k,v,map){
  else if(v.kind==='heli')heli(k,v,root,m,bewegung)
  else if(v.kind==='gondel'||v.kind==='kabine')kabine(k,v,root,m,bewegung,map.n===12)
  else if(v.kind==='ac')station(k)
- else automodell(k,v,root,m,bewegung)
+ else automodell(k,v,root,m,bewegung,map.n===3&&v.kind==='car')
  if(v.hub!=null){
   const {x,y,z}=v.ursprung
   const hub=k.begin(x,y,z)
@@ -596,6 +711,7 @@ export function modell(k,v,map){
   const drin=s.sw.seat===q.id&&['fahrt','halt'].includes(q.state)
   const aussen=kamera&&Math.hypot(kamera.position.x-q.x,kamera.position.z-q.z)>4.1
   root.visible=!q.escaped&&!q.gone&&!(drin&&q.kind==='tank'&&!aussen)
+  if(drin&&dachWaffe(q)&&!aussen&&q.antrieb?.glas>.19&&q.antrieb.glas<.87)root.visible=false
   if(!root.visible)return
   root.position.set(q.x,q.y,q.z)
   if(q.kind==='heli')root.rotation.set(q.lafette?.nicken||0,-q.yaw,q.bank||0,'YXZ')
@@ -609,7 +725,7 @@ export function modell(k,v,map){
    root.position.y+=q.antrieb.hub*faktor
    root.rotation.set(q.antrieb.nicken*.58*faktor,-q.yaw,q.antrieb.rollen*.51*faktor,'YXZ')
   }else root.rotation.set(0,-q.yaw,(q.bank||0)*(drin?.24:.67),'YXZ')
-  for(const f of bewegung)f(q,s)
+  for(const f of bewegung)f(q,s,options)
   schaden.visible=q.hp<q.maxHP*.48
  }}
 }

@@ -1,0 +1,7182 @@
+[
+ {
+  "ufer": false,
+  "obst": false,
+  "fahrten": {
+   "car1": {
+    "ab": 0,
+    "dauer": 102.01,
+    "schuss": 0,
+    "schuesse": 7,
+    "hp": 337.48
+   },
+   "car2": {
+    "ab": 233.67,
+    "dauer": 70.29,
+    "schuss": 7,
+    "schuesse": 2,
+    "hp": 340
+   }
+  },
+  "kontrollen": [
+   [
+    45.65,
+    2
+   ],
+   [
+    100.28,
+    3
+   ],
+   [
+    103.04,
+    "car1"
+   ],
+   [
+    126.52,
+    4
+   ],
+   [
+    189.92,
+    5
+   ],
+   [
+    233.67,
+    "car2"
+   ]
+  ],
+  "gerade": 26.41,
+  "passiv": 5.03,
+  "meter": 141.37,
+  "lauf": {
+   "id": "swiss03",
+   "modus": 0,
+   "stufe": "normal",
+   "sicht": {
+    "t": 0.01,
+    "posten": "swiss03/A/0"
+   },
+   "zeiten": {
+    "fahrt": 175.38,
+    "kampf": 14.14,
+    "bedienung": 0,
+    "weg": 115.32,
+    "blick": 0.13,
+    "ruhe": 0.02
+   },
+   "ereignisse": [
+    [
+     0,
+     2.12,
+     "Fahrt"
+    ],
+    [
+     45.65,
+     45.66,
+     "Fahrt"
+    ],
+    [
+     100.28,
+     100.74,
+     "Vorplatz der Hebebühnen"
+    ],
+    [
+     126.52,
+     133.57,
+     "Laderampe"
+    ],
+    [
+     189.92,
+     null,
+     "Fahrt"
+    ],
+    [
+     238.92,
+     239.72,
+     "Waldrand"
+    ]
+   ],
+   "reserve": [
+    [
+     "R1",
+     "bestellt",
+     null
+    ],
+    [
+     "R2",
+     "ausgefallen",
+     null
+    ],
+    [
+     "R3",
+     "ausgefallen",
+     null
+    ]
+   ],
+   "sekunden": 304.99,
+   "meter": 5166.9,
+   "hp": 100,
+   "abschuesse": 23,
+   "alarm": 4,
+   "schuesse": 110,
+   "phasen": [
+    [
+     1263.3,
+     45.65,
+     0,
+     7
+    ],
+    [
+     1602.6,
+     54.62,
+     0,
+     0
+    ],
+    [
+     89.3,
+     26.24,
+     0.01,
+     93
+    ],
+    [
+     203.5,
+     63.41,
+     0,
+     180
+    ],
+    [
+     239,
+     48.99,
+     0,
+     25
+    ],
+    [
+     1769.2,
+     66.07,
+     0.01,
+     1
+    ]
+   ]
+  },
+  "orte": {
+   "Parkrampe": {
+    "d": 0,
+    "t": 0,
+    "ort": [
+     0,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Ausfahrt P6": {
+    "d": 1.63,
+    "t": 5.78,
+    "ort": [
+     104.96,
+     0.01,
+     1.63
+    ],
+    "blick": 92.09,
+    "neigung": -3.15
+   },
+   "Rampenkrone": {
+    "d": 1.05,
+    "t": 8.14,
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "neigung": -3.12
+   },
+   "Vorsortierung": {
+    "d": 1.28,
+    "t": 11.39,
+    "ort": [
+     253.4,
+     0.7,
+     -32.78
+    ],
+    "blick": 72.12,
+    "neigung": -3.15
+   },
+   "Frachtkurve": {
+    "d": 1.49,
+    "t": 14.57,
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "neigung": -3.15
+   },
+   "Betriebsstrasse": {
+    "d": 1.15,
+    "t": 17.54,
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "neigung": -3.14
+   },
+   "Zubringer": {
+    "d": 0.38,
+    "t": 20.48,
+    "ort": [
+     510.14,
+     4,
+     -52.65
+    ],
+    "blick": 79.02,
+    "neigung": -3.15
+   },
+   "Tunnelspur": {
+    "d": 1.62,
+    "t": 22.3,
+    "ort": [
+     559.89,
+     4,
+     -70.64
+    ],
+    "blick": 59.86,
+    "neigung": -3.14
+   },
+   "Lärmschutz": {
+    "d": 1.89,
+    "t": 23.55,
+    "ort": [
+     590.12,
+     6.3,
+     -91.49
+    ],
+    "blick": 54.22,
+    "neigung": -3.15
+   },
+   "Westkurve": {
+    "d": 1.17,
+    "t": 27.11,
+    "ort": [
+     680.31,
+     9,
+     -143.87
+    ],
+    "blick": 71.66,
+    "neigung": -3.15
+   },
+   "Brückenkopf": {
+    "d": 1.19,
+    "t": 30.47,
+    "ort": [
+     777.74,
+     11,
+     -147.84
+    ],
+    "blick": 104.53,
+    "neigung": -3.15
+   },
+   "Viadukt": {
+    "d": 1.48,
+    "t": 34.39,
+    "ort": [
+     879.16,
+     13,
+     -93.78
+    ],
+    "blick": 121.4,
+    "neigung": -3.15
+   },
+   "Hochbogen": {
+    "d": 1.34,
+    "t": 39.29,
+    "ort": [
+     1001.42,
+     15,
+     -17.8
+    ],
+    "blick": 114.59,
+    "neigung": -3.15
+   },
+   "Spurende": {
+    "d": 1.35,
+    "t": 42.47,
+    "ort": [
+     1091.62,
+     12,
+     6.29
+    ],
+    "blick": 105.37,
+    "neigung": -3.15
+   },
+   "Tunnelportal": {
+    "d": 1.2,
+    "t": 46.36,
+    "ort": [
+     1199.65,
+     12,
+     43.15
+    ],
+    "blick": 107.25,
+    "neigung": -3.15
+   },
+   "Notnische West": {
+    "d": 1.3,
+    "t": 51.43,
+    "ort": [
+     1343.45,
+     11,
+     82.18
+    ],
+    "blick": 112.85,
+    "neigung": -3.15
+   },
+   "Röhre": {
+    "d": 1.5,
+    "t": 59.39,
+    "ort": [
+     1549.48,
+     9,
+     192.41
+    ],
+    "blick": 110.32,
+    "neigung": -3.15
+   },
+   "Lüfterbank": {
+    "d": 1.45,
+    "t": 65.51,
+    "ort": [
+     1725.97,
+     8,
+     220.45
+    ],
+    "blick": 87.49,
+    "neigung": -3.15
+   },
+   "Galerie": {
+    "d": 1.24,
+    "t": 71.3,
+    "ort": [
+     1890.41,
+     7,
+     179.17
+    ],
+    "blick": 68.41,
+    "neigung": -3.15
+   },
+   "Seefenster": {
+    "d": 1.34,
+    "t": 76.15,
+    "ort": [
+     2012.46,
+     5,
+     106.26
+    ],
+    "blick": 67.34,
+    "neigung": -3.15
+   },
+   "Ausfahrt": {
+    "d": 1.5,
+    "t": 80.25,
+    "ort": [
+     2130.43,
+     3,
+     83.44
+    ],
+    "blick": 73.14,
+    "neigung": -3.15
+   },
+   "Bremszone": {
+    "d": 1.3,
+    "t": 83.88,
+    "ort": [
+     2227.49,
+     1,
+     39.2
+    ],
+    "blick": 70.45,
+    "neigung": -3.15
+   },
+   "Uferstrasse": {
+    "d": 1.19,
+    "t": 87.83,
+    "ort": [
+     2340.32,
+     1,
+     13.15
+    ],
+    "blick": 75.46,
+    "neigung": -3.15
+   },
+   "Ausrollspur": {
+    "d": 1.38,
+    "t": 91.93,
+    "ort": [
+     2455.19,
+     0,
+     -20.64
+    ],
+    "blick": 87.1,
+    "neigung": -3.14
+   },
+   "Leuchttafel": {
+    "d": 1.39,
+    "t": 95.92,
+    "ort": [
+     2569.93,
+     0,
+     1.39
+    ],
+    "blick": 95.26,
+    "neigung": -3.15
+   },
+   "Halten": {
+    "d": 1.7,
+    "t": 102.01,
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "neigung": -4.45
+   },
+   "Werkhof": {
+    "d": 0,
+    "t": 233.67,
+    "ort": [
+     3000,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Hofausfahrt": {
+    "d": 3.74,
+    "t": 239.62,
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "neigung": -3.15
+   },
+   "Ausfahrt Süd": {
+    "d": 1.51,
+    "t": 242.03,
+    "ort": [
+     3180.14,
+     0,
+     1.51
+    ],
+    "blick": 84.59,
+    "neigung": -3.15
+   },
+   "Landspur": {
+    "d": 1.73,
+    "t": 243.68,
+    "ort": [
+     3226.73,
+     0.01,
+     -11.43
+    ],
+    "blick": 68.73,
+    "neigung": -3.15
+   },
+   "Kuppe": {
+    "d": 3.26,
+    "t": 246.04,
+    "ort": [
+     3287.12,
+     4.78,
+     -44.67
+    ],
+    "blick": 54.83,
+    "neigung": -3.15
+   },
+   "Kreuzacker": {
+    "d": 1.26,
+    "t": 249.63,
+    "ort": [
+     3375.61,
+     7.5,
+     -101.9
+    ],
+    "blick": 60.28,
+    "neigung": -3.15
+   },
+   "Landstrasse": {
+    "d": 1.37,
+    "t": 252.34,
+    "ort": [
+     3450.39,
+     5,
+     -128.69
+    ],
+    "blick": 70.5,
+    "neigung": -3.15
+   },
+   "Milchannahme": {
+    "d": 1.62,
+    "t": 255.93,
+    "ort": [
+     3541.06,
+     6,
+     -163.38
+    ],
+    "blick": 85.38,
+    "neigung": -3.15
+   },
+   "Hofkurve": {
+    "d": 1.34,
+    "t": 259.56,
+    "ort": [
+     3628.08,
+     7,
+     -147.66
+    ],
+    "blick": 87.11,
+    "neigung": -3.14
+   },
+   "Milchhof": {
+    "d": 1.13,
+    "t": 264.69,
+    "ort": [
+     3770.14,
+     8,
+     -188.88
+    ],
+    "blick": 81.77,
+    "neigung": -3.15
+   },
+   "Dorfeingang": {
+    "d": 1.56,
+    "t": 268.43,
+    "ort": [
+     3873.36,
+     7,
+     -178.58
+    ],
+    "blick": 112.66,
+    "neigung": -3.66
+   },
+   "Bäckerei": {
+    "d": 1.43,
+    "t": 271.61,
+    "ort": [
+     3939.36,
+     6,
+     -128.72
+    ],
+    "blick": 120.1,
+    "neigung": -3.14
+   },
+   "Postplatz": {
+    "d": 1.07,
+    "t": 274.43,
+    "ort": [
+     4010.06,
+     6,
+     -109.93
+    ],
+    "blick": 89.48,
+    "neigung": -3.13
+   },
+   "Dorfbrunnen": {
+    "d": 1.99,
+    "t": 276.92,
+    "ort": [
+     4062.13,
+     6,
+     -120.01
+    ],
+    "blick": 87.58,
+    "neigung": -3.15
+   },
+   "Dorfplatz": {
+    "d": 1.29,
+    "t": 278.72,
+    "ort": [
+     4099.22,
+     6,
+     -108.97
+    ],
+    "blick": 122.98,
+    "neigung": -3.17
+   },
+   "Dorfende": {
+    "d": 1.65,
+    "t": 281.61,
+    "ort": [
+     4160.06,
+     6,
+     -53.65
+    ],
+    "blick": 126.18,
+    "neigung": -3.15
+   },
+   "Linde": {
+    "d": 1.5,
+    "t": 285,
+    "ort": [
+     4249.6,
+     5,
+     -10.55
+    ],
+    "blick": 106.76,
+    "neigung": -3.15
+   },
+   "Seeblick": {
+    "d": 1.22,
+    "t": 288.72,
+    "ort": [
+     4356.51,
+     4,
+     7.12
+    ],
+    "blick": 108.78,
+    "neigung": -3.15
+   },
+   "Feldkurve": {
+    "d": 1.5,
+    "t": 292.95,
+    "ort": [
+     4459.67,
+     4,
+     61.46
+    ],
+    "blick": 101.44,
+    "neigung": -3.17
+   },
+   "Forstweg": {
+    "d": 1.23,
+    "t": 296.48,
+    "ort": [
+     4549.92,
+     4,
+     83.23
+    ],
+    "blick": 91.11,
+    "neigung": -3.14
+   },
+   "Waldlichtung": {
+    "d": 1.37,
+    "t": 299.77,
+    "ort": [
+     4640.21,
+     4,
+     61.36
+    ],
+    "blick": 82.59,
+    "neigung": -3.15
+   },
+   "Waldrand": {
+    "d": 4.52,
+    "t": 303.96,
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "neigung": -4.45
+   }
+  },
+  "abschnitte": [
+   {
+    "name": "car1 / Ausfahrt P6",
+    "ort": [
+     104.71,
+     0,
+     1.62
+    ],
+    "blick": 92.04,
+    "ab": 0,
+    "dauer": 5.78,
+    "weg": 104.77,
+    "tempo": 18.14,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.86,
+    "gerade": 69.15,
+    "passiv": 3.17,
+    "meter": 75.04,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 0
+   },
+   {
+    "name": "car1 / Rampenkrone",
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "ab": 5.78,
+    "dauer": 2.37,
+    "weg": 63.77,
+    "tempo": 26.94,
+    "bremszeit": 0.17,
+    "links": 0,
+    "rechts": 2.02,
+    "gerade": 5.63,
+    "passiv": 0.13,
+    "meter": 3.86,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 5.78
+   },
+   {
+    "name": "car1 / Vorsortierung",
+    "ort": [
+     253.17,
+     0.71,
+     -32.71
+    ],
+    "blick": 72.02,
+    "ab": 8.15,
+    "dauer": 3.24,
+    "weg": 92.81,
+    "tempo": 28.64,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.24,
+    "gerade": 12.85,
+    "passiv": 0.42,
+    "meter": 12.25,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 8.15
+   },
+   {
+    "name": "car1 / Frachtkurve",
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "ab": 11.39,
+    "dauer": 3.19,
+    "weg": 93.84,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.98,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 1.4,
+    "feuer": 0.23,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 11.39
+   },
+   {
+    "name": "car1 / Betriebsstrasse",
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "ab": 14.58,
+    "dauer": 2.97,
+    "weg": 83.15,
+    "tempo": 28.02,
+    "bremszeit": 0.18,
+    "links": 0,
+    "rechts": 2,
+    "gerade": 9.83,
+    "passiv": 0.29,
+    "meter": 8.58,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 14.58
+   },
+   {
+    "name": "car1 / Zubringer",
+    "ort": [
+     509.9,
+     4,
+     -52.6
+    ],
+    "blick": 79.04,
+    "ab": 17.55,
+    "dauer": 2.93,
+    "weg": 84.46,
+    "tempo": 28.8,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.55,
+    "gerade": 17.61,
+    "passiv": 0.28,
+    "meter": 8.33,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 17.55
+   },
+   {
+    "name": "car1 / Tunnelspur",
+    "ort": [
+     559.89,
+     4,
+     -70.64
+    ],
+    "blick": 59.86,
+    "ab": 20.48,
+    "dauer": 1.82,
+    "weg": 53.42,
+    "tempo": 29.27,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.52,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 20.48
+   },
+   {
+    "name": "car1 / Lärmschutz",
+    "ort": [
+     589.92,
+     6.29,
+     -91.34
+    ],
+    "blick": 54.19,
+    "ab": 22.31,
+    "dauer": 1.24,
+    "weg": 36.49,
+    "tempo": 29.39,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.24,
+    "gerade": 24.83,
+    "passiv": 0.31,
+    "meter": 9.07,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 22.31
+   },
+   {
+    "name": "car1 / Westkurve",
+    "ort": [
+     680.31,
+     9,
+     -143.87
+    ],
+    "blick": 71.66,
+    "ab": 23.55,
+    "dauer": 3.57,
+    "weg": 104.86,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.38,
+    "gerade": 32.94,
+    "passiv": 1.18,
+    "meter": 34.55,
+    "sicht": 2.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 23.55
+   },
+   {
+    "name": "car1 / Brückenkopf",
+    "ort": [
+     777.5,
+     10.99,
+     -147.9
+    ],
+    "blick": 104.43,
+    "ab": 27.12,
+    "dauer": 3.35,
+    "weg": 98.49,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.06,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 3.3,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 27.12
+   },
+   {
+    "name": "car1 / Viadukt",
+    "ort": [
+     879.16,
+     13,
+     -93.78
+    ],
+    "blick": 121.4,
+    "ab": 30.47,
+    "dauer": 3.93,
+    "weg": 115.64,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.22,
+    "gerade": 47.67,
+    "passiv": 1.88,
+    "meter": 55.13,
+    "sicht": 3.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 30.47
+   },
+   {
+    "name": "car1 / Hochbogen",
+    "ort": [
+     1001.42,
+     15,
+     -17.8
+    ],
+    "blick": 114.59,
+    "ab": 34.4,
+    "dauer": 4.9,
+    "weg": 144.06,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.9,
+    "gerade": 60.88,
+    "passiv": 4.81,
+    "meter": 141.37,
+    "sicht": 4.9,
+    "feuer": 0.37,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 37.33
+   },
+   {
+    "name": "car1 / Spurende",
+    "ort": [
+     1091.62,
+     12,
+     6.29
+    ],
+    "blick": 105.37,
+    "ab": 39.3,
+    "dauer": 3.18,
+    "weg": 93.59,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.18,
+    "gerade": 12.04,
+    "passiv": 0.38,
+    "meter": 11.27,
+    "sicht": 3.2,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 39.3
+   },
+   {
+    "name": "car1 / Tunnelportal",
+    "ort": [
+     1199.65,
+     12,
+     43.15
+    ],
+    "blick": 107.25,
+    "ab": 42.48,
+    "dauer": 3.88,
+    "weg": 114.17,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.88,
+    "gerade": 69.1,
+    "passiv": 2.68,
+    "meter": 78.89,
+    "sicht": 3.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 42.48
+   },
+   {
+    "name": "car1 / Notnische West",
+    "ort": [
+     1343.45,
+     11,
+     82.18
+    ],
+    "blick": 112.85,
+    "ab": 46.37,
+    "dauer": 5.08,
+    "weg": 149.2,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.08,
+    "gerade": 34.98,
+    "passiv": 1.63,
+    "meter": 47.77,
+    "sicht": 2.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 46.37
+   },
+   {
+    "name": "car1 / Röhre",
+    "ort": [
+     1549.48,
+     9,
+     192.41
+    ],
+    "blick": 110.32,
+    "ab": 51.44,
+    "dauer": 7.96,
+    "weg": 233.97,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 7.96,
+    "gerade": 54.55,
+    "passiv": 4.34,
+    "meter": 127.64,
+    "sicht": 7.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 51.44
+   },
+   {
+    "name": "car1 / Lüfterbank",
+    "ort": [
+     1725.97,
+     8,
+     220.45
+    ],
+    "blick": 87.49,
+    "ab": 59.4,
+    "dauer": 6.12,
+    "weg": 179.83,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 6.12,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 6.2,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 59.4
+   },
+   {
+    "name": "car1 / Galerie",
+    "ort": [
+     1890.41,
+     7,
+     179.17
+    ],
+    "blick": 68.41,
+    "ab": 65.52,
+    "dauer": 5.79,
+    "weg": 170.27,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.79,
+    "gerade": 34.24,
+    "passiv": 1.93,
+    "meter": 56.59,
+    "sicht": 5.5,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 65.52
+   },
+   {
+    "name": "car1 / Seefenster",
+    "ort": [
+     2012.46,
+     5,
+     106.26
+    ],
+    "blick": 67.34,
+    "ab": 71.31,
+    "dauer": 4.85,
+    "weg": 142.59,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.85,
+    "gerade": 18.73,
+    "passiv": 0.91,
+    "meter": 26.7,
+    "sicht": 3.7,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 71.31
+   },
+   {
+    "name": "car1 / Ausfahrt",
+    "ort": [
+     2130.43,
+     3,
+     83.44
+    ],
+    "blick": 73.14,
+    "ab": 76.16,
+    "dauer": 4.1,
+    "weg": 120.54,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.38,
+    "gerade": 15.24,
+    "passiv": 0.63,
+    "meter": 18.37,
+    "sicht": 4.1,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 76.16
+   },
+   {
+    "name": "car1 / Bremszone",
+    "ort": [
+     2227.26,
+     1,
+     39.28
+    ],
+    "blick": 70.39,
+    "ab": 80.26,
+    "dauer": 3.63,
+    "weg": 106.57,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.63,
+    "gerade": 24.37,
+    "passiv": 0.88,
+    "meter": 25.97,
+    "sicht": 3.6,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 80.26
+   },
+   {
+    "name": "car1 / Uferstrasse",
+    "ort": [
+     2340.32,
+     1,
+     13.15
+    ],
+    "blick": 75.46,
+    "ab": 83.88,
+    "dauer": 3.95,
+    "weg": 116.13,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.59,
+    "gerade": 49.37,
+    "passiv": 1.95,
+    "meter": 57.33,
+    "sicht": 4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 83.88
+   },
+   {
+    "name": "car1 / Ausrollspur",
+    "ort": [
+     2454.95,
+     0,
+     -20.62
+    ],
+    "blick": 86.98,
+    "ab": 87.83,
+    "dauer": 4.09,
+    "weg": 119.9,
+    "tempo": 29.3,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.77,
+    "gerade": 21.18,
+    "passiv": 0.87,
+    "meter": 25.48,
+    "sicht": 4.1,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 87.83
+   },
+   {
+    "name": "car1 / Leuchttafel",
+    "ort": [
+     2569.93,
+     0,
+     1.39
+    ],
+    "blick": 95.26,
+    "ab": 91.93,
+    "dauer": 4,
+    "weg": 117.56,
+    "tempo": 29.39,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.06,
+    "gerade": 18.96,
+    "passiv": 0.76,
+    "meter": 22.29,
+    "sicht": 3.8,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 91.93
+   },
+   {
+    "name": "car1 / Halten",
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "ab": 95.93,
+    "dauer": 6.09,
+    "weg": 145.14,
+    "tempo": 23.81,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 6.09,
+    "gerade": 87.16,
+    "passiv": 5.03,
+    "meter": 122.35,
+    "sicht": 4.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 2.52,
+    "entscheidung": 95.93
+   },
+   {
+    "name": "car2 / Hofausfahrt",
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "ab": 233.67,
+    "dauer": 5.97,
+    "weg": 110.16,
+    "tempo": 18.48,
+    "bremszeit": 0,
+    "links": 0.83,
+    "rechts": 2.74,
+    "gerade": 51.36,
+    "passiv": 2.24,
+    "meter": 47.87,
+    "sicht": 3.2,
+    "feuer": 0.36,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 233.67
+   },
+   {
+    "name": "car2 / Ausfahrt Süd",
+    "ort": [
+     3180.14,
+     0,
+     1.51
+    ],
+    "blick": 84.59,
+    "ab": 239.63,
+    "dauer": 2.41,
+    "weg": 70.81,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 1.14,
+    "rechts": 0.82,
+    "gerade": 4.84,
+    "passiv": 0.12,
+    "meter": 3.43,
+    "sicht": 2.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 239.63
+   },
+   {
+    "name": "car2 / Landspur",
+    "ort": [
+     3226.5,
+     0,
+     -11.35
+    ],
+    "blick": 68.76,
+    "ab": 242.04,
+    "dauer": 1.64,
+    "weg": 48.27,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.64,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 1.7,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 242.04
+   },
+   {
+    "name": "car2 / Kuppe",
+    "ort": [
+     3287.12,
+     4.78,
+     -44.67
+    ],
+    "blick": 54.83,
+    "ab": 243.68,
+    "dauer": 2.37,
+    "weg": 69.58,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0.62,
+    "rechts": 1.28,
+    "gerade": 41.9,
+    "passiv": 0.72,
+    "meter": 21.07,
+    "sicht": 2.1,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 243.68
+   },
+   {
+    "name": "car2 / Kreuzacker",
+    "ort": [
+     3375.4,
+     7.5,
+     -101.78
+    ],
+    "blick": 60.18,
+    "ab": 246.05,
+    "dauer": 3.58,
+    "weg": 105.35,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 1.1,
+    "rechts": 2.06,
+    "gerade": 20.23,
+    "passiv": 0.31,
+    "meter": 9.07,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 246.36
+   },
+   {
+    "name": "car2 / Landstrasse",
+    "ort": [
+     3450.39,
+     5,
+     -128.69
+    ],
+    "blick": 70.5,
+    "ab": 249.63,
+    "dauer": 2.72,
+    "weg": 79.87,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.15,
+    "gerade": 18.1,
+    "passiv": 0.49,
+    "meter": 14.46,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 249.63
+   },
+   {
+    "name": "car2 / Milchannahme",
+    "ort": [
+     3541.06,
+     6,
+     -163.38
+    ],
+    "blick": 85.38,
+    "ab": 252.35,
+    "dauer": 3.59,
+    "weg": 97.52,
+    "tempo": 27.14,
+    "bremszeit": 0.36,
+    "links": 0,
+    "rechts": 3.59,
+    "gerade": 14.39,
+    "passiv": 0.52,
+    "meter": 15.19,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 252.35
+   },
+   {
+    "name": "car2 / Hofkurve",
+    "ort": [
+     3628.08,
+     7,
+     -147.66
+    ],
+    "blick": 87.11,
+    "ab": 255.94,
+    "dauer": 3.63,
+    "weg": 89.06,
+    "tempo": 24.57,
+    "bremszeit": 0.28,
+    "links": 0,
+    "rechts": 2.26,
+    "gerade": 6.21,
+    "passiv": 0.23,
+    "meter": 6.45,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 255.94
+   },
+   {
+    "name": "car2 / Milchhof",
+    "ort": [
+     3770.14,
+     8,
+     -188.88
+    ],
+    "blick": 81.77,
+    "ab": 259.57,
+    "dauer": 5.13,
+    "weg": 148.37,
+    "tempo": 28.91,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.13,
+    "gerade": 23.21,
+    "passiv": 1.19,
+    "meter": 35.04,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 259.57
+   },
+   {
+    "name": "car2 / Dorfeingang",
+    "ort": [
+     3873.36,
+     7,
+     -178.58
+    ],
+    "blick": 112.66,
+    "ab": 264.7,
+    "dauer": 3.74,
+    "weg": 104.8,
+    "tempo": 28,
+    "bremszeit": 0.24,
+    "links": 0,
+    "rechts": 3.03,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 264.7
+   },
+   {
+    "name": "car2 / Bäckerei",
+    "ort": [
+     3939.36,
+     6,
+     -128.72
+    ],
+    "blick": 120.1,
+    "ab": 268.44,
+    "dauer": 3.17,
+    "weg": 83.1,
+    "tempo": 26.18,
+    "bremszeit": 0.04,
+    "links": 0,
+    "rechts": 2.19,
+    "gerade": 11.81,
+    "passiv": 0.38,
+    "meter": 11.02,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 268.44
+   },
+   {
+    "name": "car2 / Postplatz",
+    "ort": [
+     4010.06,
+     6,
+     -109.93
+    ],
+    "blick": 89.48,
+    "ab": 271.62,
+    "dauer": 2.83,
+    "weg": 73.89,
+    "tempo": 26.15,
+    "bremszeit": 0.35,
+    "links": 0,
+    "rechts": 2.83,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 271.62
+   },
+   {
+    "name": "car2 / Dorfbrunnen",
+    "ort": [
+     4061.97,
+     6,
+     -120
+    ],
+    "blick": 87.42,
+    "ab": 274.44,
+    "dauer": 2.48,
+    "weg": 53.06,
+    "tempo": 21.43,
+    "bremszeit": 0.17,
+    "links": 0,
+    "rechts": 2.48,
+    "gerade": 6.4,
+    "passiv": 0.16,
+    "meter": 3.73,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 274.44
+   },
+   {
+    "name": "car2 / Dorfplatz",
+    "ort": [
+     4099.22,
+     6,
+     -108.97
+    ],
+    "blick": 122.98,
+    "ab": 276.92,
+    "dauer": 1.82,
+    "weg": 39.5,
+    "tempo": 21.76,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.82,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 276.92
+   },
+   {
+    "name": "car2 / Dorfende",
+    "ort": [
+     4160.06,
+     6,
+     -53.65
+    ],
+    "blick": 126.18,
+    "ab": 278.73,
+    "dauer": 2.88,
+    "weg": 82.39,
+    "tempo": 28.58,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.55,
+    "gerade": 13.58,
+    "passiv": 0.39,
+    "meter": 11.51,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 278.73
+   },
+   {
+    "name": "car2 / Linde",
+    "ort": [
+     4249.6,
+     5,
+     -10.55
+    ],
+    "blick": 106.76,
+    "ab": 281.62,
+    "dauer": 3.39,
+    "weg": 99.71,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.39,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 281.62
+   },
+   {
+    "name": "car2 / Seeblick",
+    "ort": [
+     4356.51,
+     4,
+     7.12
+    ],
+    "blick": 108.78,
+    "ab": 285.01,
+    "dauer": 3.73,
+    "weg": 108.64,
+    "tempo": 29.16,
+    "bremszeit": 0.01,
+    "links": 0,
+    "rechts": 3.73,
+    "gerade": 14.09,
+    "passiv": 0.53,
+    "meter": 15.43,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 285.01
+   },
+   {
+    "name": "car2 / Feldkurve",
+    "ort": [
+     4459.67,
+     4,
+     61.46
+    ],
+    "blick": 101.44,
+    "ab": 288.73,
+    "dauer": 4.22,
+    "weg": 117.33,
+    "tempo": 27.77,
+    "bremszeit": 0.21,
+    "links": 0,
+    "rechts": 2.52,
+    "gerade": 11.83,
+    "passiv": 0.5,
+    "meter": 14.7,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 288.73
+   },
+   {
+    "name": "car2 / Forstweg",
+    "ort": [
+     4550.11,
+     4,
+     83.23
+    ],
+    "blick": 90.97,
+    "ab": 292.96,
+    "dauer": 3.54,
+    "weg": 93.34,
+    "tempo": 26.35,
+    "bremszeit": 0.22,
+    "links": 0,
+    "rechts": 2.56,
+    "gerade": 12.94,
+    "passiv": 0.27,
+    "meter": 7.82,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 292.96
+   },
+   {
+    "name": "car2 / Waldlichtung",
+    "ort": [
+     4639.97,
+     4,
+     61.39
+    ],
+    "blick": 82.45,
+    "ab": 296.5,
+    "dauer": 3.27,
+    "weg": 92.89,
+    "tempo": 28.37,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.27,
+    "gerade": 12.98,
+    "passiv": 0.42,
+    "meter": 12.49,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 296.5
+   },
+   {
+    "name": "car2 / Waldrand",
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "ab": 299.77,
+    "dauer": 4.19,
+    "weg": 89.31,
+    "tempo": 21.28,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 3.75,
+    "gerade": 46.45,
+    "passiv": 1.65,
+    "meter": 24.21,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 299.77
+   }
+  ]
+ },
+ {
+  "ufer": true,
+  "obst": false,
+  "fahrten": {
+   "car1": {
+    "ab": 0,
+    "dauer": 105,
+    "schuss": 0,
+    "schuesse": 3,
+    "hp": 337.48
+   },
+   "car2": {
+    "ab": 237.01,
+    "dauer": 70.29,
+    "schuss": 3,
+    "schuesse": 2,
+    "hp": 340
+   }
+  },
+  "kontrollen": [
+   [
+    24.97,
+    2
+   ],
+   [
+    103.27,
+    3
+   ],
+   [
+    106.03,
+    "car1"
+   ],
+   [
+    128.47,
+    4
+   ],
+   [
+    193.22,
+    5
+   ],
+   [
+    237.01,
+    "car2"
+   ]
+  ],
+  "gerade": 23.98,
+  "passiv": 5.04,
+  "meter": 122.54,
+  "lauf": {
+   "id": "swiss03",
+   "modus": 0,
+   "stufe": "normal",
+   "sicht": {
+    "t": 0.01,
+    "posten": "swiss03/A/0"
+   },
+   "zeiten": {
+    "fahrt": 178.37,
+    "kampf": 12.97,
+    "bedienung": 0,
+    "weg": 116.81,
+    "blick": 0.16,
+    "ruhe": 0.02
+   },
+   "ereignisse": [
+    [
+     0,
+     2.12,
+     "Fahrt"
+    ],
+    [
+     24.97,
+     null,
+     "Fahrt"
+    ],
+    [
+     103.27,
+     103.91,
+     "Vorplatz der Hebebühnen"
+    ],
+    [
+     128.47,
+     135.8,
+     "Laderampe"
+    ],
+    [
+     193.22,
+     220.95,
+     "Fahrt"
+    ],
+    [
+     242.26,
+     243.07,
+     "Waldrand"
+    ]
+   ],
+   "reserve": [
+    [
+     "R1",
+     "bereit",
+     null
+    ],
+    [
+     "R2",
+     "ausgefallen",
+     null
+    ],
+    [
+     "R3",
+     "ausgefallen",
+     null
+    ]
+   ],
+   "sekunden": 308.33,
+   "meter": 5229.8,
+   "hp": 100,
+   "abschuesse": 23,
+   "alarm": 5,
+   "schuesse": 110,
+   "phasen": [
+    [
+     636.8,
+     24.97,
+     0,
+     3
+    ],
+    [
+     2292,
+     78.29,
+     0,
+     0
+    ],
+    [
+     89.2,
+     25.2,
+     0.01,
+     70
+    ],
+    [
+     203.5,
+     64.76,
+     0,
+     188
+    ],
+    [
+     239,
+     49.03,
+     0,
+     25
+    ],
+    [
+     1769.2,
+     66.07,
+     0.01,
+     1
+    ]
+   ]
+  },
+  "orte": {
+   "Parkrampe": {
+    "d": 0,
+    "t": 0,
+    "ort": [
+     0,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Ausfahrt P6": {
+    "d": 1.63,
+    "t": 5.78,
+    "ort": [
+     104.96,
+     0.01,
+     1.63
+    ],
+    "blick": 92.09,
+    "neigung": -3.15
+   },
+   "Rampenkrone": {
+    "d": 1.05,
+    "t": 8.14,
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "neigung": -3.12
+   },
+   "Vorsortierung": {
+    "d": 1.28,
+    "t": 11.39,
+    "ort": [
+     253.4,
+     0.7,
+     -32.78
+    ],
+    "blick": 72.12,
+    "neigung": -3.15
+   },
+   "Frachtkurve": {
+    "d": 1.49,
+    "t": 14.57,
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "neigung": -3.15
+   },
+   "Betriebsstrasse": {
+    "d": 1.15,
+    "t": 17.54,
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "neigung": -3.14
+   },
+   "Zubringer": {
+    "d": 2.15,
+    "t": 20.86,
+    "ort": [
+     509.89,
+     4,
+     -50.85
+    ],
+    "blick": 92.61,
+    "neigung": -3.15
+   },
+   "Talblick": {
+    "d": 1.45,
+    "t": 25.58,
+    "ort": [
+     630.24,
+     4,
+     0.23
+    ],
+    "blick": 122.52,
+    "neigung": -3.15
+   },
+   "Steilhang": {
+    "d": 1.52,
+    "t": 30.01,
+    "ort": [
+     730.17,
+     7,
+     83.27
+    ],
+    "blick": 126.14,
+    "neigung": -3.15
+   },
+   "Uferkehre": {
+    "d": 1.44,
+    "t": 33.9,
+    "ort": [
+     829.5,
+     3,
+     139.35
+    ],
+    "blick": 108.98,
+    "neigung": -3.15
+   },
+   "Felssporn": {
+    "d": 1.31,
+    "t": 38.52,
+    "ort": [
+     962.49,
+     1,
+     164.21
+    ],
+    "blick": 112.33,
+    "neigung": -3.15
+   },
+   "Kanzel": {
+    "d": 1.4,
+    "t": 43.09,
+    "ort": [
+     1072.4,
+     2,
+     238.27
+    ],
+    "blick": 112.18,
+    "neigung": -3.14
+   },
+   "Badeplatz": {
+    "d": 1.18,
+    "t": 47.53,
+    "ort": [
+     1200.67,
+     1,
+     257.14
+    ],
+    "blick": 108.07,
+    "neigung": -3.15
+   },
+   "Hafenbrücke": {
+    "d": 1.56,
+    "t": 51.71,
+    "ort": [
+     1306.13,
+     2.8,
+     319.3
+    ],
+    "blick": 122.13,
+    "neigung": -3.15
+   },
+   "Uferkurve": {
+    "d": 1.67,
+    "t": 54.81,
+    "ort": [
+     1384.42,
+     2,
+     365.56
+    ],
+    "blick": 109.79,
+    "neigung": -3.15
+   },
+   "Bootshaus": {
+    "d": 1.52,
+    "t": 59.37,
+    "ort": [
+     1516.39,
+     1,
+     380.47
+    ],
+    "blick": 79.66,
+    "neigung": -3.15
+   },
+   "Seebucht": {
+    "d": 1.33,
+    "t": 64.77,
+    "ort": [
+     1661.39,
+     1,
+     317.27
+    ],
+    "blick": 73.9,
+    "neigung": -3.15
+   },
+   "Ufermauer": {
+    "d": 1.47,
+    "t": 69.64,
+    "ort": [
+     1803.36,
+     3,
+     300.42
+    ],
+    "blick": 75.31,
+    "neigung": -3.15
+   },
+   "Weinberg": {
+    "d": 1.38,
+    "t": 73.92,
+    "ort": [
+     1917.47,
+     5,
+     248.3
+    ],
+    "blick": 67.9,
+    "neigung": -3.15
+   },
+   "Seemauer": {
+    "d": 1.49,
+    "t": 76.89,
+    "ort": [
+     2000.64,
+     7,
+     221.35
+    ],
+    "blick": 68.98,
+    "neigung": -3.15
+   },
+   "Haltebucht": {
+    "d": 1.44,
+    "t": 80.98,
+    "ort": [
+     2109.55,
+     5,
+     170.33
+    ],
+    "blick": 65.52,
+    "neigung": -3.15
+   },
+   "Seezufahrt": {
+    "d": 1.39,
+    "t": 85.68,
+    "ort": [
+     2234.75,
+     1,
+     113.17
+    ],
+    "blick": 55.02,
+    "neigung": -3.15
+   },
+   "Uferstrasse": {
+    "d": 1.33,
+    "t": 90.8,
+    "ort": [
+     2340.64,
+     1,
+     13.17
+    ],
+    "blick": 64.85,
+    "neigung": -3.15
+   },
+   "Ausrollspur": {
+    "d": 1.35,
+    "t": 94.91,
+    "ort": [
+     2455.02,
+     0,
+     -20.65
+    ],
+    "blick": 87.01,
+    "neigung": -3.15
+   },
+   "Leuchttafel": {
+    "d": 1.39,
+    "t": 98.9,
+    "ort": [
+     2569.75,
+     0,
+     1.37
+    ],
+    "blick": 95.33,
+    "neigung": -3.15
+   },
+   "Halten": {
+    "d": 1.7,
+    "t": 105,
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "neigung": -4.45
+   },
+   "Werkhof": {
+    "d": 0,
+    "t": 237.01,
+    "ort": [
+     3000,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Hofausfahrt": {
+    "d": 3.74,
+    "t": 242.97,
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "neigung": -3.15
+   },
+   "Ausfahrt Süd": {
+    "d": 1.51,
+    "t": 245.37,
+    "ort": [
+     3180.14,
+     0,
+     1.51
+    ],
+    "blick": 84.59,
+    "neigung": -3.15
+   },
+   "Landspur": {
+    "d": 1.73,
+    "t": 247.02,
+    "ort": [
+     3226.73,
+     0.01,
+     -11.43
+    ],
+    "blick": 68.73,
+    "neigung": -3.15
+   },
+   "Kuppe": {
+    "d": 3.26,
+    "t": 249.38,
+    "ort": [
+     3287.12,
+     4.78,
+     -44.67
+    ],
+    "blick": 54.83,
+    "neigung": -3.15
+   },
+   "Kreuzacker": {
+    "d": 1.26,
+    "t": 252.97,
+    "ort": [
+     3375.61,
+     7.5,
+     -101.9
+    ],
+    "blick": 60.28,
+    "neigung": -3.15
+   },
+   "Landstrasse": {
+    "d": 1.37,
+    "t": 255.68,
+    "ort": [
+     3450.39,
+     5,
+     -128.69
+    ],
+    "blick": 70.5,
+    "neigung": -3.15
+   },
+   "Milchannahme": {
+    "d": 1.62,
+    "t": 259.27,
+    "ort": [
+     3541.06,
+     6,
+     -163.38
+    ],
+    "blick": 85.38,
+    "neigung": -3.15
+   },
+   "Hofkurve": {
+    "d": 1.34,
+    "t": 262.9,
+    "ort": [
+     3628.08,
+     7,
+     -147.66
+    ],
+    "blick": 87.11,
+    "neigung": -3.14
+   },
+   "Milchhof": {
+    "d": 1.13,
+    "t": 268.03,
+    "ort": [
+     3770.14,
+     8,
+     -188.88
+    ],
+    "blick": 81.77,
+    "neigung": -3.15
+   },
+   "Dorfeingang": {
+    "d": 1.56,
+    "t": 271.77,
+    "ort": [
+     3873.36,
+     7,
+     -178.58
+    ],
+    "blick": 112.66,
+    "neigung": -3.66
+   },
+   "Bäckerei": {
+    "d": 1.43,
+    "t": 274.95,
+    "ort": [
+     3939.36,
+     6,
+     -128.72
+    ],
+    "blick": 120.1,
+    "neigung": -3.14
+   },
+   "Postplatz": {
+    "d": 1.07,
+    "t": 277.77,
+    "ort": [
+     4010.06,
+     6,
+     -109.93
+    ],
+    "blick": 89.48,
+    "neigung": -3.13
+   },
+   "Dorfbrunnen": {
+    "d": 1.99,
+    "t": 280.26,
+    "ort": [
+     4062.13,
+     6,
+     -120.01
+    ],
+    "blick": 87.58,
+    "neigung": -3.15
+   },
+   "Dorfplatz": {
+    "d": 1.29,
+    "t": 282.07,
+    "ort": [
+     4099.22,
+     6,
+     -108.97
+    ],
+    "blick": 122.98,
+    "neigung": -3.17
+   },
+   "Dorfende": {
+    "d": 1.65,
+    "t": 284.95,
+    "ort": [
+     4160.06,
+     6,
+     -53.65
+    ],
+    "blick": 126.18,
+    "neigung": -3.15
+   },
+   "Linde": {
+    "d": 1.5,
+    "t": 288.34,
+    "ort": [
+     4249.6,
+     5,
+     -10.55
+    ],
+    "blick": 106.76,
+    "neigung": -3.15
+   },
+   "Seeblick": {
+    "d": 1.22,
+    "t": 292.07,
+    "ort": [
+     4356.51,
+     4,
+     7.12
+    ],
+    "blick": 108.78,
+    "neigung": -3.15
+   },
+   "Feldkurve": {
+    "d": 1.5,
+    "t": 296.29,
+    "ort": [
+     4459.67,
+     4,
+     61.46
+    ],
+    "blick": 101.44,
+    "neigung": -3.17
+   },
+   "Forstweg": {
+    "d": 1.23,
+    "t": 299.82,
+    "ort": [
+     4549.92,
+     4,
+     83.23
+    ],
+    "blick": 91.11,
+    "neigung": -3.14
+   },
+   "Waldlichtung": {
+    "d": 1.37,
+    "t": 303.12,
+    "ort": [
+     4640.21,
+     4,
+     61.36
+    ],
+    "blick": 82.59,
+    "neigung": -3.15
+   },
+   "Waldrand": {
+    "d": 4.52,
+    "t": 307.3,
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "neigung": -4.45
+   }
+  },
+  "abschnitte": [
+   {
+    "name": "car1 / Ausfahrt P6",
+    "ort": [
+     104.71,
+     0,
+     1.62
+    ],
+    "blick": 92.04,
+    "ab": 0,
+    "dauer": 5.78,
+    "weg": 104.77,
+    "tempo": 18.14,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.86,
+    "gerade": 69.15,
+    "passiv": 3.17,
+    "meter": 75.04,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 0
+   },
+   {
+    "name": "car1 / Rampenkrone",
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "ab": 5.78,
+    "dauer": 2.37,
+    "weg": 63.77,
+    "tempo": 26.94,
+    "bremszeit": 0.17,
+    "links": 0,
+    "rechts": 2.02,
+    "gerade": 5.63,
+    "passiv": 0.13,
+    "meter": 3.86,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 5.78
+   },
+   {
+    "name": "car1 / Vorsortierung",
+    "ort": [
+     253.17,
+     0.71,
+     -32.71
+    ],
+    "blick": 72.02,
+    "ab": 8.15,
+    "dauer": 3.24,
+    "weg": 92.81,
+    "tempo": 28.64,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.24,
+    "gerade": 12.85,
+    "passiv": 0.42,
+    "meter": 12.25,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 8.15
+   },
+   {
+    "name": "car1 / Frachtkurve",
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "ab": 11.39,
+    "dauer": 3.19,
+    "weg": 93.84,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.98,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 1.4,
+    "feuer": 0.23,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 11.39
+   },
+   {
+    "name": "car1 / Betriebsstrasse",
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "ab": 14.58,
+    "dauer": 2.97,
+    "weg": 83.15,
+    "tempo": 28.02,
+    "bremszeit": 0.18,
+    "links": 0,
+    "rechts": 2,
+    "gerade": 9.83,
+    "passiv": 0.29,
+    "meter": 8.58,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 14.58
+   },
+   {
+    "name": "car1 / Zubringer",
+    "ort": [
+     509.89,
+     4,
+     -50.85
+    ],
+    "blick": 92.61,
+    "ab": 17.55,
+    "dauer": 3.32,
+    "weg": 84.22,
+    "tempo": 25.39,
+    "bremszeit": 0.47,
+    "links": 0,
+    "rechts": 3.32,
+    "gerade": 8.79,
+    "passiv": 0.29,
+    "meter": 8.56,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 17.55
+   },
+   {
+    "name": "car1 / Talblick",
+    "ort": [
+     630.04,
+     4,
+     0.1
+    ],
+    "blick": 122.48,
+    "ab": 20.87,
+    "dauer": 4.72,
+    "weg": 131.49,
+    "tempo": 27.89,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.26,
+    "gerade": 3.18,
+    "passiv": 0.15,
+    "meter": 4.41,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 20.87
+   },
+   {
+    "name": "car1 / Steilhang",
+    "ort": [
+     729.97,
+     7,
+     83.13
+    ],
+    "blick": 126.18,
+    "ab": 25.58,
+    "dauer": 4.42,
+    "weg": 130.1,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.42,
+    "gerade": 32.02,
+    "passiv": 1.42,
+    "meter": 41.65,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 25.58
+   },
+   {
+    "name": "car1 / Uferkehre",
+    "ort": [
+     829.5,
+     3,
+     139.35
+    ],
+    "blick": 108.98,
+    "ab": 30.01,
+    "dauer": 3.9,
+    "weg": 114.66,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.9,
+    "gerade": 17.09,
+    "passiv": 0.53,
+    "meter": 15.44,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 30.01
+   },
+   {
+    "name": "car1 / Felssporn",
+    "ort": [
+     962.49,
+     1,
+     164.21
+    ],
+    "blick": 112.33,
+    "ab": 33.91,
+    "dauer": 4.63,
+    "weg": 135.78,
+    "tempo": 29.36,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.24,
+    "gerade": 16.04,
+    "passiv": 0.74,
+    "meter": 21.81,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 33.91
+   },
+   {
+    "name": "car1 / Kanzel",
+    "ort": [
+     1072.4,
+     2,
+     238.27
+    ],
+    "blick": 112.18,
+    "ab": 38.53,
+    "dauer": 4.57,
+    "weg": 133.08,
+    "tempo": 29.14,
+    "bremszeit": 0.03,
+    "links": 0,
+    "rechts": 2.77,
+    "gerade": 18.43,
+    "passiv": 0.84,
+    "meter": 24.74,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 38.53
+   },
+   {
+    "name": "car1 / Badeplatz",
+    "ort": [
+     1200.44,
+     1,
+     257.06
+    ],
+    "blick": 107.97,
+    "ab": 43.1,
+    "dauer": 4.43,
+    "weg": 130.07,
+    "tempo": 29.34,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.03,
+    "gerade": 12.22,
+    "passiv": 0.54,
+    "meter": 15.92,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 43.1
+   },
+   {
+    "name": "car1 / Hafenbrücke",
+    "ort": [
+     1306.13,
+     2.8,
+     319.3
+    ],
+    "blick": 122.13,
+    "ab": 47.53,
+    "dauer": 4.18,
+    "weg": 122.99,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.54,
+    "gerade": 56.77,
+    "passiv": 2.38,
+    "meter": 69.82,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 47.53
+   },
+   {
+    "name": "car1 / Uferkurve",
+    "ort": [
+     1384.42,
+     2,
+     365.56
+    ],
+    "blick": 109.79,
+    "ab": 51.72,
+    "dauer": 3.1,
+    "weg": 91.14,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.1,
+    "gerade": 47.31,
+    "passiv": 3.84,
+    "meter": 112.94,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 53.18
+   },
+   {
+    "name": "car1 / Bootshaus",
+    "ort": [
+     1516.15,
+     1,
+     380.51
+    ],
+    "blick": 79.75,
+    "ab": 54.82,
+    "dauer": 4.55,
+    "weg": 133.77,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.55,
+    "gerade": 1.83,
+    "passiv": 0.08,
+    "meter": 2.45,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 54.82
+   },
+   {
+    "name": "car1 / Seebucht",
+    "ort": [
+     1661.15,
+     1,
+     317.34
+    ],
+    "blick": 73.82,
+    "ab": 59.37,
+    "dauer": 5.4,
+    "weg": 158.76,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.4,
+    "gerade": 22.99,
+    "passiv": 1.24,
+    "meter": 36.5,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 59.37
+   },
+   {
+    "name": "car1 / Ufermauer",
+    "ort": [
+     1803.36,
+     3,
+     300.42
+    ],
+    "blick": 75.31,
+    "ab": 64.77,
+    "dauer": 4.88,
+    "weg": 143.57,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.76,
+    "gerade": 19.97,
+    "passiv": 0.97,
+    "meter": 28.66,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 64.77
+   },
+   {
+    "name": "car1 / Weinberg",
+    "ort": [
+     1917.47,
+     5,
+     248.3
+    ],
+    "blick": 67.9,
+    "ab": 69.65,
+    "dauer": 4.28,
+    "weg": 125.68,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.28,
+    "gerade": 30.6,
+    "passiv": 1.31,
+    "meter": 38.46,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 69.65
+   },
+   {
+    "name": "car1 / Seemauer",
+    "ort": [
+     2000.41,
+     7,
+     221.44
+    ],
+    "blick": 69.02,
+    "ab": 73.93,
+    "dauer": 2.97,
+    "weg": 87.22,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.97,
+    "gerade": 23.88,
+    "passiv": 0.71,
+    "meter": 20.82,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 73.93
+   },
+   {
+    "name": "car1 / Haltebucht",
+    "ort": [
+     2109.55,
+     5,
+     170.33
+    ],
+    "blick": 65.52,
+    "ab": 76.89,
+    "dauer": 4.1,
+    "weg": 120.54,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.1,
+    "gerade": 73.37,
+    "passiv": 3.01,
+    "meter": 88.44,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 76.89
+   },
+   {
+    "name": "car1 / Seezufahrt",
+    "ort": [
+     2234.75,
+     1,
+     113.17
+    ],
+    "blick": 55.02,
+    "ab": 80.99,
+    "dauer": 4.69,
+    "weg": 137.93,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.69,
+    "gerade": 34.81,
+    "passiv": 1.55,
+    "meter": 45.57,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 80.99
+   },
+   {
+    "name": "car1 / Uferstrasse",
+    "ort": [
+     2340.44,
+     1,
+     13.27
+    ],
+    "blick": 64.71,
+    "ab": 85.68,
+    "dauer": 5.12,
+    "weg": 146.27,
+    "tempo": 28.58,
+    "bremszeit": 0.1,
+    "links": 0,
+    "rechts": 5.03,
+    "gerade": 17.59,
+    "passiv": 0.9,
+    "meter": 26.46,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 85.68
+   },
+   {
+    "name": "car1 / Ausrollspur",
+    "ort": [
+     2455.02,
+     0,
+     -20.65
+    ],
+    "blick": 87.01,
+    "ab": 90.8,
+    "dauer": 4.12,
+    "weg": 119.88,
+    "tempo": 29.12,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.76,
+    "gerade": 36.23,
+    "passiv": 1.49,
+    "meter": 43.85,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 90.8
+   },
+   {
+    "name": "car1 / Leuchttafel",
+    "ort": [
+     2570,
+     0,
+     1.39
+    ],
+    "blick": 95.23,
+    "ab": 94.92,
+    "dauer": 4,
+    "weg": 117.56,
+    "tempo": 29.39,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.06,
+    "gerade": 18.96,
+    "passiv": 0.76,
+    "meter": 22.29,
+    "sicht": 3.3,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 94.92
+   },
+   {
+    "name": "car1 / Halten",
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "ab": 98.92,
+    "dauer": 6.09,
+    "weg": 145.07,
+    "tempo": 23.8,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 6.09,
+    "gerade": 87.3,
+    "passiv": 5.04,
+    "meter": 122.54,
+    "sicht": 3.3,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 2.52,
+    "entscheidung": 98.92
+   },
+   {
+    "name": "car2 / Hofausfahrt",
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "ab": 237.01,
+    "dauer": 5.97,
+    "weg": 110.16,
+    "tempo": 18.48,
+    "bremszeit": 0,
+    "links": 0.83,
+    "rechts": 2.74,
+    "gerade": 51.36,
+    "passiv": 2.24,
+    "meter": 47.87,
+    "sicht": 3.2,
+    "feuer": 0.36,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 237.01
+   },
+   {
+    "name": "car2 / Ausfahrt Süd",
+    "ort": [
+     3180.14,
+     0,
+     1.51
+    ],
+    "blick": 84.59,
+    "ab": 242.97,
+    "dauer": 2.41,
+    "weg": 70.81,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 1.14,
+    "rechts": 0.82,
+    "gerade": 4.84,
+    "passiv": 0.12,
+    "meter": 3.43,
+    "sicht": 2.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 242.97
+   },
+   {
+    "name": "car2 / Landspur",
+    "ort": [
+     3226.5,
+     0,
+     -11.35
+    ],
+    "blick": 68.76,
+    "ab": 245.38,
+    "dauer": 1.64,
+    "weg": 48.27,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.64,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 1.7,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 245.38
+   },
+   {
+    "name": "car2 / Kuppe",
+    "ort": [
+     3287.12,
+     4.78,
+     -44.67
+    ],
+    "blick": 54.83,
+    "ab": 247.02,
+    "dauer": 2.37,
+    "weg": 69.58,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0.62,
+    "rechts": 1.28,
+    "gerade": 41.9,
+    "passiv": 0.72,
+    "meter": 21.07,
+    "sicht": 2.1,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 247.02
+   },
+   {
+    "name": "car2 / Kreuzacker",
+    "ort": [
+     3375.4,
+     7.5,
+     -101.78
+    ],
+    "blick": 60.18,
+    "ab": 249.39,
+    "dauer": 3.58,
+    "weg": 105.35,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 1.1,
+    "rechts": 2.06,
+    "gerade": 20.23,
+    "passiv": 0.31,
+    "meter": 9.07,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 249.7
+   },
+   {
+    "name": "car2 / Landstrasse",
+    "ort": [
+     3450.39,
+     5,
+     -128.69
+    ],
+    "blick": 70.5,
+    "ab": 252.97,
+    "dauer": 2.72,
+    "weg": 79.87,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.15,
+    "gerade": 18.1,
+    "passiv": 0.49,
+    "meter": 14.46,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 252.97
+   },
+   {
+    "name": "car2 / Milchannahme",
+    "ort": [
+     3541.06,
+     6,
+     -163.38
+    ],
+    "blick": 85.38,
+    "ab": 255.69,
+    "dauer": 3.59,
+    "weg": 97.52,
+    "tempo": 27.14,
+    "bremszeit": 0.36,
+    "links": 0,
+    "rechts": 3.59,
+    "gerade": 14.39,
+    "passiv": 0.52,
+    "meter": 15.19,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 255.69
+   },
+   {
+    "name": "car2 / Hofkurve",
+    "ort": [
+     3628.08,
+     7,
+     -147.66
+    ],
+    "blick": 87.11,
+    "ab": 259.28,
+    "dauer": 3.63,
+    "weg": 89.06,
+    "tempo": 24.57,
+    "bremszeit": 0.28,
+    "links": 0,
+    "rechts": 2.26,
+    "gerade": 6.21,
+    "passiv": 0.23,
+    "meter": 6.45,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 259.28
+   },
+   {
+    "name": "car2 / Milchhof",
+    "ort": [
+     3770.14,
+     8,
+     -188.88
+    ],
+    "blick": 81.77,
+    "ab": 262.91,
+    "dauer": 5.13,
+    "weg": 148.37,
+    "tempo": 28.91,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.13,
+    "gerade": 23.21,
+    "passiv": 1.19,
+    "meter": 35.04,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 262.91
+   },
+   {
+    "name": "car2 / Dorfeingang",
+    "ort": [
+     3873.36,
+     7,
+     -178.58
+    ],
+    "blick": 112.66,
+    "ab": 268.04,
+    "dauer": 3.74,
+    "weg": 104.8,
+    "tempo": 28,
+    "bremszeit": 0.24,
+    "links": 0,
+    "rechts": 3.03,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 268.04
+   },
+   {
+    "name": "car2 / Bäckerei",
+    "ort": [
+     3939.36,
+     6,
+     -128.72
+    ],
+    "blick": 120.1,
+    "ab": 271.78,
+    "dauer": 3.17,
+    "weg": 83.1,
+    "tempo": 26.18,
+    "bremszeit": 0.04,
+    "links": 0,
+    "rechts": 2.19,
+    "gerade": 11.81,
+    "passiv": 0.38,
+    "meter": 11.02,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 271.78
+   },
+   {
+    "name": "car2 / Postplatz",
+    "ort": [
+     4010.06,
+     6,
+     -109.93
+    ],
+    "blick": 89.48,
+    "ab": 274.96,
+    "dauer": 2.83,
+    "weg": 73.89,
+    "tempo": 26.15,
+    "bremszeit": 0.35,
+    "links": 0,
+    "rechts": 2.83,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 274.96
+   },
+   {
+    "name": "car2 / Dorfbrunnen",
+    "ort": [
+     4061.97,
+     6,
+     -120
+    ],
+    "blick": 87.42,
+    "ab": 277.78,
+    "dauer": 2.48,
+    "weg": 53.06,
+    "tempo": 21.43,
+    "bremszeit": 0.17,
+    "links": 0,
+    "rechts": 2.48,
+    "gerade": 6.4,
+    "passiv": 0.16,
+    "meter": 3.73,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 277.78
+   },
+   {
+    "name": "car2 / Dorfplatz",
+    "ort": [
+     4099.22,
+     6,
+     -108.97
+    ],
+    "blick": 122.98,
+    "ab": 280.26,
+    "dauer": 1.82,
+    "weg": 39.5,
+    "tempo": 21.76,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.82,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 280.26
+   },
+   {
+    "name": "car2 / Dorfende",
+    "ort": [
+     4160.06,
+     6,
+     -53.65
+    ],
+    "blick": 126.18,
+    "ab": 282.07,
+    "dauer": 2.88,
+    "weg": 82.39,
+    "tempo": 28.58,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.55,
+    "gerade": 13.58,
+    "passiv": 0.39,
+    "meter": 11.51,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 282.07
+   },
+   {
+    "name": "car2 / Linde",
+    "ort": [
+     4249.6,
+     5,
+     -10.55
+    ],
+    "blick": 106.76,
+    "ab": 284.96,
+    "dauer": 3.39,
+    "weg": 99.71,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.39,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 284.96
+   },
+   {
+    "name": "car2 / Seeblick",
+    "ort": [
+     4356.51,
+     4,
+     7.12
+    ],
+    "blick": 108.78,
+    "ab": 288.35,
+    "dauer": 3.73,
+    "weg": 108.64,
+    "tempo": 29.16,
+    "bremszeit": 0.01,
+    "links": 0,
+    "rechts": 3.73,
+    "gerade": 14.09,
+    "passiv": 0.53,
+    "meter": 15.43,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 288.35
+   },
+   {
+    "name": "car2 / Feldkurve",
+    "ort": [
+     4459.67,
+     4,
+     61.46
+    ],
+    "blick": 101.44,
+    "ab": 292.07,
+    "dauer": 4.22,
+    "weg": 117.33,
+    "tempo": 27.77,
+    "bremszeit": 0.21,
+    "links": 0,
+    "rechts": 2.52,
+    "gerade": 11.83,
+    "passiv": 0.5,
+    "meter": 14.7,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 292.07
+   },
+   {
+    "name": "car2 / Forstweg",
+    "ort": [
+     4550.11,
+     4,
+     83.23
+    ],
+    "blick": 90.97,
+    "ab": 296.3,
+    "dauer": 3.54,
+    "weg": 93.34,
+    "tempo": 26.35,
+    "bremszeit": 0.22,
+    "links": 0,
+    "rechts": 2.56,
+    "gerade": 12.94,
+    "passiv": 0.27,
+    "meter": 7.82,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 296.3
+   },
+   {
+    "name": "car2 / Waldlichtung",
+    "ort": [
+     4639.97,
+     4,
+     61.39
+    ],
+    "blick": 82.45,
+    "ab": 299.84,
+    "dauer": 3.27,
+    "weg": 92.89,
+    "tempo": 28.37,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.27,
+    "gerade": 12.98,
+    "passiv": 0.42,
+    "meter": 12.49,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 299.84
+   },
+   {
+    "name": "car2 / Waldrand",
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "ab": 303.12,
+    "dauer": 4.19,
+    "weg": 89.31,
+    "tempo": 21.28,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 3.75,
+    "gerade": 46.45,
+    "passiv": 1.65,
+    "meter": 24.21,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 303.12
+   }
+  ]
+ },
+ {
+  "ufer": false,
+  "obst": true,
+  "fahrten": {
+   "car1": {
+    "ab": 0,
+    "dauer": 102.01,
+    "schuss": 0,
+    "schuesse": 7,
+    "hp": 337.48
+   },
+   "car2": {
+    "ab": 233.67,
+    "dauer": 71.25,
+    "schuss": 7,
+    "schuesse": 2,
+    "hp": 340
+   }
+  },
+  "kontrollen": [
+   [
+    45.65,
+    2
+   ],
+   [
+    100.28,
+    3
+   ],
+   [
+    103.04,
+    "car1"
+   ],
+   [
+    126.52,
+    4
+   ],
+   [
+    189.92,
+    5
+   ],
+   [
+    233.67,
+    "car2"
+   ]
+  ],
+  "gerade": 26.03,
+  "passiv": 5.03,
+  "meter": 141.37,
+  "lauf": {
+   "id": "swiss03",
+   "modus": 0,
+   "stufe": "normal",
+   "sicht": {
+    "t": 0.01,
+    "posten": "swiss03/A/0"
+   },
+   "zeiten": {
+    "fahrt": 176.34,
+    "kampf": 14.14,
+    "bedienung": 0,
+    "weg": 115.32,
+    "blick": 0.13,
+    "ruhe": 0.02
+   },
+   "ereignisse": [
+    [
+     0,
+     2.12,
+     "Fahrt"
+    ],
+    [
+     45.65,
+     45.66,
+     "Fahrt"
+    ],
+    [
+     100.28,
+     100.74,
+     "Vorplatz der Hebebühnen"
+    ],
+    [
+     126.52,
+     133.57,
+     "Laderampe"
+    ],
+    [
+     189.92,
+     null,
+     "Fahrt"
+    ],
+    [
+     238.92,
+     239.72,
+     "Waldrand"
+    ]
+   ],
+   "reserve": [
+    [
+     "R1",
+     "bestellt",
+     null
+    ],
+    [
+     "R2",
+     "ausgefallen",
+     null
+    ],
+    [
+     "R3",
+     "ausgefallen",
+     null
+    ]
+   ],
+   "sekunden": 305.95,
+   "meter": 5142.6,
+   "hp": 100,
+   "abschuesse": 23,
+   "alarm": 4,
+   "schuesse": 110,
+   "phasen": [
+    [
+     1263.3,
+     45.65,
+     0,
+     7
+    ],
+    [
+     1602.6,
+     54.62,
+     0,
+     0
+    ],
+    [
+     89.3,
+     26.24,
+     0.01,
+     93
+    ],
+    [
+     203.5,
+     63.41,
+     0,
+     180
+    ],
+    [
+     239,
+     48.99,
+     0,
+     25
+    ],
+    [
+     1745,
+     67.03,
+     0.01,
+     1
+    ]
+   ]
+  },
+  "orte": {
+   "Parkrampe": {
+    "d": 0,
+    "t": 0,
+    "ort": [
+     0,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Ausfahrt P6": {
+    "d": 1.63,
+    "t": 5.78,
+    "ort": [
+     104.96,
+     0.01,
+     1.63
+    ],
+    "blick": 92.09,
+    "neigung": -3.15
+   },
+   "Rampenkrone": {
+    "d": 1.05,
+    "t": 8.14,
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "neigung": -3.12
+   },
+   "Vorsortierung": {
+    "d": 1.28,
+    "t": 11.39,
+    "ort": [
+     253.4,
+     0.7,
+     -32.78
+    ],
+    "blick": 72.12,
+    "neigung": -3.15
+   },
+   "Frachtkurve": {
+    "d": 1.49,
+    "t": 14.57,
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "neigung": -3.15
+   },
+   "Betriebsstrasse": {
+    "d": 1.15,
+    "t": 17.54,
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "neigung": -3.14
+   },
+   "Zubringer": {
+    "d": 0.38,
+    "t": 20.48,
+    "ort": [
+     510.14,
+     4,
+     -52.65
+    ],
+    "blick": 79.02,
+    "neigung": -3.15
+   },
+   "Tunnelspur": {
+    "d": 1.62,
+    "t": 22.3,
+    "ort": [
+     559.89,
+     4,
+     -70.64
+    ],
+    "blick": 59.86,
+    "neigung": -3.14
+   },
+   "Lärmschutz": {
+    "d": 1.89,
+    "t": 23.55,
+    "ort": [
+     590.12,
+     6.3,
+     -91.49
+    ],
+    "blick": 54.22,
+    "neigung": -3.15
+   },
+   "Westkurve": {
+    "d": 1.17,
+    "t": 27.11,
+    "ort": [
+     680.31,
+     9,
+     -143.87
+    ],
+    "blick": 71.66,
+    "neigung": -3.15
+   },
+   "Brückenkopf": {
+    "d": 1.19,
+    "t": 30.47,
+    "ort": [
+     777.74,
+     11,
+     -147.84
+    ],
+    "blick": 104.53,
+    "neigung": -3.15
+   },
+   "Viadukt": {
+    "d": 1.48,
+    "t": 34.39,
+    "ort": [
+     879.16,
+     13,
+     -93.78
+    ],
+    "blick": 121.4,
+    "neigung": -3.15
+   },
+   "Hochbogen": {
+    "d": 1.34,
+    "t": 39.29,
+    "ort": [
+     1001.42,
+     15,
+     -17.8
+    ],
+    "blick": 114.59,
+    "neigung": -3.15
+   },
+   "Spurende": {
+    "d": 1.35,
+    "t": 42.47,
+    "ort": [
+     1091.62,
+     12,
+     6.29
+    ],
+    "blick": 105.37,
+    "neigung": -3.15
+   },
+   "Tunnelportal": {
+    "d": 1.2,
+    "t": 46.36,
+    "ort": [
+     1199.65,
+     12,
+     43.15
+    ],
+    "blick": 107.25,
+    "neigung": -3.15
+   },
+   "Notnische West": {
+    "d": 1.3,
+    "t": 51.43,
+    "ort": [
+     1343.45,
+     11,
+     82.18
+    ],
+    "blick": 112.85,
+    "neigung": -3.15
+   },
+   "Röhre": {
+    "d": 1.5,
+    "t": 59.39,
+    "ort": [
+     1549.48,
+     9,
+     192.41
+    ],
+    "blick": 110.32,
+    "neigung": -3.15
+   },
+   "Lüfterbank": {
+    "d": 1.45,
+    "t": 65.51,
+    "ort": [
+     1725.97,
+     8,
+     220.45
+    ],
+    "blick": 87.49,
+    "neigung": -3.15
+   },
+   "Galerie": {
+    "d": 1.24,
+    "t": 71.3,
+    "ort": [
+     1890.41,
+     7,
+     179.17
+    ],
+    "blick": 68.41,
+    "neigung": -3.15
+   },
+   "Seefenster": {
+    "d": 1.34,
+    "t": 76.15,
+    "ort": [
+     2012.46,
+     5,
+     106.26
+    ],
+    "blick": 67.34,
+    "neigung": -3.15
+   },
+   "Ausfahrt": {
+    "d": 1.5,
+    "t": 80.25,
+    "ort": [
+     2130.43,
+     3,
+     83.44
+    ],
+    "blick": 73.14,
+    "neigung": -3.15
+   },
+   "Bremszone": {
+    "d": 1.3,
+    "t": 83.88,
+    "ort": [
+     2227.49,
+     1,
+     39.2
+    ],
+    "blick": 70.45,
+    "neigung": -3.15
+   },
+   "Uferstrasse": {
+    "d": 1.19,
+    "t": 87.83,
+    "ort": [
+     2340.32,
+     1,
+     13.15
+    ],
+    "blick": 75.46,
+    "neigung": -3.15
+   },
+   "Ausrollspur": {
+    "d": 1.38,
+    "t": 91.93,
+    "ort": [
+     2455.19,
+     0,
+     -20.64
+    ],
+    "blick": 87.1,
+    "neigung": -3.14
+   },
+   "Leuchttafel": {
+    "d": 1.39,
+    "t": 95.92,
+    "ort": [
+     2569.93,
+     0,
+     1.39
+    ],
+    "blick": 95.26,
+    "neigung": -3.15
+   },
+   "Halten": {
+    "d": 1.7,
+    "t": 102.01,
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "neigung": -4.45
+   },
+   "Werkhof": {
+    "d": 0,
+    "t": 233.67,
+    "ort": [
+     3000,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Hofausfahrt": {
+    "d": 3.74,
+    "t": 239.62,
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "neigung": -3.15
+   },
+   "Ausfahrt Süd": {
+    "d": 2.58,
+    "t": 242.02,
+    "ort": [
+     3179.88,
+     0,
+     2.57
+    ],
+    "blick": 94.28,
+    "neigung": -3.15
+   },
+   "Mostspur": {
+    "d": 1.27,
+    "t": 243.82,
+    "ort": [
+     3225.36,
+     0,
+     16.1
+    ],
+    "blick": 119.96,
+    "neigung": -3.15
+   },
+   "Feldrain": {
+    "d": 0.93,
+    "t": 246.36,
+    "ort": [
+     3273.66,
+     2.5,
+     48.86
+    ],
+    "blick": 110.37,
+    "neigung": -3.14
+   },
+   "Apfelhang": {
+    "d": 1.21,
+    "t": 251.21,
+    "ort": [
+     3408.68,
+     6,
+     65.17
+    ],
+    "blick": 106.09,
+    "neigung": -3.15
+   },
+   "Kirschbaumweg": {
+    "d": 1.75,
+    "t": 255.15,
+    "ort": [
+     3511.51,
+     9,
+     117.68
+    ],
+    "blick": 107.52,
+    "neigung": -3.15
+   },
+   "Obstweide": {
+    "d": 1.37,
+    "t": 258.94,
+    "ort": [
+     3618.39,
+     6,
+     122.31
+    ],
+    "blick": 75.32,
+    "neigung": -3.75
+   },
+   "Hofeinfahrt": {
+    "d": 1.47,
+    "t": 262.73,
+    "ort": [
+     3705.33,
+     6,
+     75.43
+    ],
+    "blick": 73.7,
+    "neigung": -3.15
+   },
+   "Mosterei": {
+    "d": 1.69,
+    "t": 265.77,
+    "ort": [
+     3788.7,
+     6,
+     77.66
+    ],
+    "blick": 100.22,
+    "neigung": -4.1
+   },
+   "Obstgarten": {
+    "d": 0.14,
+    "t": 267.59,
+    "ort": [
+     3820.04,
+     6,
+     84.14
+    ],
+    "blick": 91.01,
+    "neigung": -3.12
+   },
+   "Obstreihe": {
+    "d": 2.15,
+    "t": 269.21,
+    "ort": [
+     3851.09,
+     6,
+     81.15
+    ],
+    "blick": 87.54,
+    "neigung": -3.15
+   },
+   "Hofausfahrt Ost": {
+    "d": 1.21,
+    "t": 272.34,
+    "ort": [
+     3935.44,
+     6,
+     96.08
+    ],
+    "blick": 111.52,
+    "neigung": -3.15
+   },
+   "Durchlass": {
+    "d": 1.15,
+    "t": 276.52,
+    "ort": [
+     4033.7,
+     4,
+     152.12
+    ],
+    "blick": 102.74,
+    "neigung": -3.14
+   },
+   "Wassergraben": {
+    "d": 1.35,
+    "t": 280.38,
+    "ort": [
+     4133.91,
+     2,
+     142.35
+    ],
+    "blick": 94.08,
+    "neigung": -3.15
+   },
+   "Birnenweg": {
+    "d": 1.27,
+    "t": 284.69,
+    "ort": [
+     4246.03,
+     4,
+     172.27
+    ],
+    "blick": 87.64,
+    "neigung": -3.14
+   },
+   "Wirtschaftsweg": {
+    "d": 1.38,
+    "t": 288.08,
+    "ort": [
+     4331.77,
+     4,
+     135.15
+    ],
+    "blick": 57.84,
+    "neigung": -3.15
+   },
+   "Mündung Mostweg": {
+    "d": 1.52,
+    "t": 291.75,
+    "ort": [
+     4416.73,
+     4,
+     73.33
+    ],
+    "blick": 61.41,
+    "neigung": -3.57
+   },
+   "Feldkurve": {
+    "d": 1.83,
+    "t": 293.77,
+    "ort": [
+     4459.97,
+     4,
+     61.83
+    ],
+    "blick": 89.61,
+    "neigung": -3.15
+   },
+   "Forstweg": {
+    "d": 1.23,
+    "t": 297.44,
+    "ort": [
+     4549.93,
+     4,
+     83.23
+    ],
+    "blick": 90.94,
+    "neigung": -3.14
+   },
+   "Waldlichtung": {
+    "d": 1.37,
+    "t": 300.73,
+    "ort": [
+     4640.23,
+     4,
+     61.35
+    ],
+    "blick": 82.59,
+    "neigung": -3.15
+   },
+   "Waldrand": {
+    "d": 4.52,
+    "t": 304.92,
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "neigung": -4.45
+   }
+  },
+  "abschnitte": [
+   {
+    "name": "car1 / Ausfahrt P6",
+    "ort": [
+     104.71,
+     0,
+     1.62
+    ],
+    "blick": 92.04,
+    "ab": 0,
+    "dauer": 5.78,
+    "weg": 104.77,
+    "tempo": 18.14,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.86,
+    "gerade": 69.15,
+    "passiv": 3.17,
+    "meter": 75.04,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 0
+   },
+   {
+    "name": "car1 / Rampenkrone",
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "ab": 5.78,
+    "dauer": 2.37,
+    "weg": 63.77,
+    "tempo": 26.94,
+    "bremszeit": 0.17,
+    "links": 0,
+    "rechts": 2.02,
+    "gerade": 5.63,
+    "passiv": 0.13,
+    "meter": 3.86,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 5.78
+   },
+   {
+    "name": "car1 / Vorsortierung",
+    "ort": [
+     253.17,
+     0.71,
+     -32.71
+    ],
+    "blick": 72.02,
+    "ab": 8.15,
+    "dauer": 3.24,
+    "weg": 92.81,
+    "tempo": 28.64,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.24,
+    "gerade": 12.85,
+    "passiv": 0.42,
+    "meter": 12.25,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 8.15
+   },
+   {
+    "name": "car1 / Frachtkurve",
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "ab": 11.39,
+    "dauer": 3.19,
+    "weg": 93.84,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.98,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 1.4,
+    "feuer": 0.23,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 11.39
+   },
+   {
+    "name": "car1 / Betriebsstrasse",
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "ab": 14.58,
+    "dauer": 2.97,
+    "weg": 83.15,
+    "tempo": 28.02,
+    "bremszeit": 0.18,
+    "links": 0,
+    "rechts": 2,
+    "gerade": 9.83,
+    "passiv": 0.29,
+    "meter": 8.58,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 14.58
+   },
+   {
+    "name": "car1 / Zubringer",
+    "ort": [
+     509.9,
+     4,
+     -52.6
+    ],
+    "blick": 79.04,
+    "ab": 17.55,
+    "dauer": 2.93,
+    "weg": 84.46,
+    "tempo": 28.8,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.55,
+    "gerade": 17.61,
+    "passiv": 0.28,
+    "meter": 8.33,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 17.55
+   },
+   {
+    "name": "car1 / Tunnelspur",
+    "ort": [
+     559.89,
+     4,
+     -70.64
+    ],
+    "blick": 59.86,
+    "ab": 20.48,
+    "dauer": 1.82,
+    "weg": 53.42,
+    "tempo": 29.27,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.52,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 20.48
+   },
+   {
+    "name": "car1 / Lärmschutz",
+    "ort": [
+     589.92,
+     6.29,
+     -91.34
+    ],
+    "blick": 54.19,
+    "ab": 22.31,
+    "dauer": 1.24,
+    "weg": 36.49,
+    "tempo": 29.39,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.24,
+    "gerade": 24.83,
+    "passiv": 0.31,
+    "meter": 9.07,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 22.31
+   },
+   {
+    "name": "car1 / Westkurve",
+    "ort": [
+     680.31,
+     9,
+     -143.87
+    ],
+    "blick": 71.66,
+    "ab": 23.55,
+    "dauer": 3.57,
+    "weg": 104.86,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.38,
+    "gerade": 32.94,
+    "passiv": 1.18,
+    "meter": 34.55,
+    "sicht": 2.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 23.55
+   },
+   {
+    "name": "car1 / Brückenkopf",
+    "ort": [
+     777.5,
+     10.99,
+     -147.9
+    ],
+    "blick": 104.43,
+    "ab": 27.12,
+    "dauer": 3.35,
+    "weg": 98.49,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.06,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 3.3,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 27.12
+   },
+   {
+    "name": "car1 / Viadukt",
+    "ort": [
+     879.16,
+     13,
+     -93.78
+    ],
+    "blick": 121.4,
+    "ab": 30.47,
+    "dauer": 3.93,
+    "weg": 115.64,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.22,
+    "gerade": 47.67,
+    "passiv": 1.88,
+    "meter": 55.13,
+    "sicht": 3.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 30.47
+   },
+   {
+    "name": "car1 / Hochbogen",
+    "ort": [
+     1001.42,
+     15,
+     -17.8
+    ],
+    "blick": 114.59,
+    "ab": 34.4,
+    "dauer": 4.9,
+    "weg": 144.06,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.9,
+    "gerade": 60.88,
+    "passiv": 4.81,
+    "meter": 141.37,
+    "sicht": 4.9,
+    "feuer": 0.37,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 37.33
+   },
+   {
+    "name": "car1 / Spurende",
+    "ort": [
+     1091.62,
+     12,
+     6.29
+    ],
+    "blick": 105.37,
+    "ab": 39.3,
+    "dauer": 3.18,
+    "weg": 93.59,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.18,
+    "gerade": 12.04,
+    "passiv": 0.38,
+    "meter": 11.27,
+    "sicht": 3.2,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 39.3
+   },
+   {
+    "name": "car1 / Tunnelportal",
+    "ort": [
+     1199.65,
+     12,
+     43.15
+    ],
+    "blick": 107.25,
+    "ab": 42.48,
+    "dauer": 3.88,
+    "weg": 114.17,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.88,
+    "gerade": 69.1,
+    "passiv": 2.68,
+    "meter": 78.89,
+    "sicht": 3.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 42.48
+   },
+   {
+    "name": "car1 / Notnische West",
+    "ort": [
+     1343.45,
+     11,
+     82.18
+    ],
+    "blick": 112.85,
+    "ab": 46.37,
+    "dauer": 5.08,
+    "weg": 149.2,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.08,
+    "gerade": 34.98,
+    "passiv": 1.63,
+    "meter": 47.77,
+    "sicht": 2.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 46.37
+   },
+   {
+    "name": "car1 / Röhre",
+    "ort": [
+     1549.48,
+     9,
+     192.41
+    ],
+    "blick": 110.32,
+    "ab": 51.44,
+    "dauer": 7.96,
+    "weg": 233.97,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 7.96,
+    "gerade": 54.55,
+    "passiv": 4.34,
+    "meter": 127.64,
+    "sicht": 7.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 51.44
+   },
+   {
+    "name": "car1 / Lüfterbank",
+    "ort": [
+     1725.97,
+     8,
+     220.45
+    ],
+    "blick": 87.49,
+    "ab": 59.4,
+    "dauer": 6.12,
+    "weg": 179.83,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 6.12,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 6.2,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 59.4
+   },
+   {
+    "name": "car1 / Galerie",
+    "ort": [
+     1890.41,
+     7,
+     179.17
+    ],
+    "blick": 68.41,
+    "ab": 65.52,
+    "dauer": 5.79,
+    "weg": 170.27,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.79,
+    "gerade": 34.24,
+    "passiv": 1.93,
+    "meter": 56.59,
+    "sicht": 5.5,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 65.52
+   },
+   {
+    "name": "car1 / Seefenster",
+    "ort": [
+     2012.46,
+     5,
+     106.26
+    ],
+    "blick": 67.34,
+    "ab": 71.31,
+    "dauer": 4.85,
+    "weg": 142.59,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.85,
+    "gerade": 18.73,
+    "passiv": 0.91,
+    "meter": 26.7,
+    "sicht": 3.7,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 71.31
+   },
+   {
+    "name": "car1 / Ausfahrt",
+    "ort": [
+     2130.43,
+     3,
+     83.44
+    ],
+    "blick": 73.14,
+    "ab": 76.16,
+    "dauer": 4.1,
+    "weg": 120.54,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.38,
+    "gerade": 15.24,
+    "passiv": 0.63,
+    "meter": 18.37,
+    "sicht": 4.1,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 76.16
+   },
+   {
+    "name": "car1 / Bremszone",
+    "ort": [
+     2227.26,
+     1,
+     39.28
+    ],
+    "blick": 70.39,
+    "ab": 80.26,
+    "dauer": 3.63,
+    "weg": 106.57,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.63,
+    "gerade": 24.37,
+    "passiv": 0.88,
+    "meter": 25.97,
+    "sicht": 3.6,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 80.26
+   },
+   {
+    "name": "car1 / Uferstrasse",
+    "ort": [
+     2340.32,
+     1,
+     13.15
+    ],
+    "blick": 75.46,
+    "ab": 83.88,
+    "dauer": 3.95,
+    "weg": 116.13,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.59,
+    "gerade": 49.37,
+    "passiv": 1.95,
+    "meter": 57.33,
+    "sicht": 4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 83.88
+   },
+   {
+    "name": "car1 / Ausrollspur",
+    "ort": [
+     2454.95,
+     0,
+     -20.62
+    ],
+    "blick": 86.98,
+    "ab": 87.83,
+    "dauer": 4.09,
+    "weg": 119.9,
+    "tempo": 29.3,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.77,
+    "gerade": 21.18,
+    "passiv": 0.87,
+    "meter": 25.48,
+    "sicht": 4.1,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 87.83
+   },
+   {
+    "name": "car1 / Leuchttafel",
+    "ort": [
+     2569.93,
+     0,
+     1.39
+    ],
+    "blick": 95.26,
+    "ab": 91.93,
+    "dauer": 4,
+    "weg": 117.56,
+    "tempo": 29.39,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.06,
+    "gerade": 18.96,
+    "passiv": 0.76,
+    "meter": 22.29,
+    "sicht": 3.8,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 91.93
+   },
+   {
+    "name": "car1 / Halten",
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "ab": 95.93,
+    "dauer": 6.09,
+    "weg": 145.14,
+    "tempo": 23.81,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 6.09,
+    "gerade": 87.16,
+    "passiv": 5.03,
+    "meter": 122.35,
+    "sicht": 4.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 2.52,
+    "entscheidung": 95.93
+   },
+   {
+    "name": "car2 / Hofausfahrt",
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "ab": 233.67,
+    "dauer": 5.97,
+    "weg": 110.16,
+    "tempo": 18.48,
+    "bremszeit": 0,
+    "links": 0.83,
+    "rechts": 2.74,
+    "gerade": 51.36,
+    "passiv": 2.24,
+    "meter": 47.87,
+    "sicht": 3.2,
+    "feuer": 0.36,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 233.67
+   },
+   {
+    "name": "car2 / Ausfahrt Süd",
+    "ort": [
+     3179.64,
+     0,
+     2.56
+    ],
+    "blick": 94.2,
+    "ab": 239.63,
+    "dauer": 2.39,
+    "weg": 70.32,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 1.14,
+    "rechts": 0.81,
+    "gerade": 9.76,
+    "passiv": 0.12,
+    "meter": 3.43,
+    "sicht": 2.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 239.63
+   },
+   {
+    "name": "car2 / Mostspur",
+    "ort": [
+     3225.36,
+     0,
+     16.1
+    ],
+    "blick": 119.96,
+    "ab": 242.02,
+    "dauer": 1.8,
+    "weg": 48.11,
+    "tempo": 26.71,
+    "bremszeit": 0.23,
+    "links": 0,
+    "rechts": 0.7,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0.9,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 242.02
+   },
+   {
+    "name": "car2 / Feldrain",
+    "ort": [
+     3273.66,
+     2.5,
+     48.86
+    ],
+    "blick": 110.37,
+    "ab": 243.82,
+    "dauer": 2.54,
+    "weg": 58.59,
+    "tempo": 23.05,
+    "bremszeit": 0.27,
+    "links": 0,
+    "rechts": 1.19,
+    "gerade": 9.18,
+    "passiv": 0.23,
+    "meter": 5.53,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 243.82
+   },
+   {
+    "name": "car2 / Apfelhang",
+    "ort": [
+     3408.45,
+     5.99,
+     65.1
+    ],
+    "blick": 105.98,
+    "ab": 246.37,
+    "dauer": 4.84,
+    "weg": 136.21,
+    "tempo": 28.14,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.82,
+    "gerade": 17.56,
+    "passiv": 0.85,
+    "meter": 24.99,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 246.37
+   },
+   {
+    "name": "car2 / Kirschbaumweg",
+    "ort": [
+     3511.51,
+     9,
+     117.68
+    ],
+    "blick": 107.52,
+    "ab": 251.21,
+    "dauer": 3.95,
+    "weg": 116.13,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.23,
+    "gerade": 13.92,
+    "passiv": 0.55,
+    "meter": 16.17,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 251.21
+   },
+   {
+    "name": "car2 / Obstweide",
+    "ort": [
+     3618.39,
+     6,
+     122.31
+    ],
+    "blick": 75.32,
+    "ab": 255.16,
+    "dauer": 3.79,
+    "weg": 108.12,
+    "tempo": 28.51,
+    "bremszeit": 0.14,
+    "links": 0,
+    "rechts": 3.79,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 255.16
+   },
+   {
+    "name": "car2 / Hofeinfahrt",
+    "ort": [
+     3705.33,
+     6,
+     75.43
+    ],
+    "blick": 73.7,
+    "ab": 258.95,
+    "dauer": 3.79,
+    "weg": 99.32,
+    "tempo": 26.19,
+    "bremszeit": 0.21,
+    "links": 0,
+    "rechts": 3.79,
+    "gerade": 9.23,
+    "passiv": 0.35,
+    "meter": 10.29,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 258.95
+   },
+   {
+    "name": "car2 / Mosterei",
+    "ort": [
+     3788.7,
+     6,
+     77.66
+    ],
+    "blick": 100.22,
+    "ab": 262.74,
+    "dauer": 3.04,
+    "weg": 84.11,
+    "tempo": 27.65,
+    "bremszeit": 0.16,
+    "links": 0,
+    "rechts": 1.31,
+    "gerade": 18.08,
+    "passiv": 0.55,
+    "meter": 15.73,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 262.74
+   },
+   {
+    "name": "car2 / Obstgarten",
+    "ort": [
+     3819.91,
+     6,
+     84.14
+    ],
+    "blick": 91.16,
+    "ab": 265.78,
+    "dauer": 1.81,
+    "weg": 31.94,
+    "tempo": 17.64,
+    "bremszeit": 0.5,
+    "links": 0,
+    "rechts": 0.99,
+    "gerade": 19.35,
+    "passiv": 0.35,
+    "meter": 6.15,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 265.78
+   },
+   {
+    "name": "car2 / Obstreihe",
+    "ort": [
+     3850.92,
+     6,
+     81.16
+    ],
+    "blick": 87.43,
+    "ab": 267.59,
+    "dauer": 1.62,
+    "weg": 31.18,
+    "tempo": 19.3,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.24,
+    "gerade": 7.22,
+    "passiv": 0.12,
+    "meter": 2.41,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 267.59
+   },
+   {
+    "name": "car2 / Hofausfahrt Ost",
+    "ort": [
+     3935.44,
+     6,
+     96.08
+    ],
+    "blick": 111.52,
+    "ab": 269.21,
+    "dauer": 3.14,
+    "weg": 86.26,
+    "tempo": 27.47,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.14,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 269.21
+   },
+   {
+    "name": "car2 / Durchlass",
+    "ort": [
+     4033.7,
+     4,
+     152.12
+    ],
+    "blick": 102.74,
+    "ab": 272.35,
+    "dauer": 4.17,
+    "weg": 113.75,
+    "tempo": 27.24,
+    "bremszeit": 0.28,
+    "links": 0,
+    "rechts": 2.55,
+    "gerade": 11.98,
+    "passiv": 0.5,
+    "meter": 14.7,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 272.35
+   },
+   {
+    "name": "car2 / Wassergraben",
+    "ort": [
+     4133.7,
+     2,
+     142.33
+    ],
+    "blick": 93.95,
+    "ab": 276.52,
+    "dauer": 3.86,
+    "weg": 101.28,
+    "tempo": 26.25,
+    "bremszeit": 0.13,
+    "links": 0,
+    "rechts": 3.86,
+    "gerade": 6.05,
+    "passiv": 0.23,
+    "meter": 6.86,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 276.52
+   },
+   {
+    "name": "car2 / Birnenweg",
+    "ort": [
+     4246.03,
+     4,
+     172.27
+    ],
+    "blick": 87.64,
+    "ab": 280.38,
+    "dauer": 4.32,
+    "weg": 117.03,
+    "tempo": 27.11,
+    "bremszeit": 0.23,
+    "links": 0,
+    "rechts": 2.62,
+    "gerade": 10.42,
+    "passiv": 0.45,
+    "meter": 13.23,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 280.38
+   },
+   {
+    "name": "car2 / Wirtschaftsweg",
+    "ort": [
+     4331.56,
+     4,
+     135.28
+    ],
+    "blick": 57.85,
+    "ab": 284.7,
+    "dauer": 3.38,
+    "weg": 94.29,
+    "tempo": 27.88,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.38,
+    "gerade": 26.11,
+    "passiv": 0.88,
+    "meter": 25.97,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 284.7
+   },
+   {
+    "name": "car2 / Mündung Mostweg",
+    "ort": [
+     4416.54,
+     4,
+     73.43
+    ],
+    "blick": 61.3,
+    "ab": 288.08,
+    "dauer": 3.67,
+    "weg": 105.22,
+    "tempo": 28.69,
+    "bremszeit": 0.12,
+    "links": 0,
+    "rechts": 3.67,
+    "gerade": 19.77,
+    "passiv": 0.72,
+    "meter": 21.31,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 288.08
+   },
+   {
+    "name": "car2 / Feldkurve",
+    "ort": [
+     4459.97,
+     4,
+     61.83
+    ],
+    "blick": 89.61,
+    "ab": 291.75,
+    "dauer": 2.03,
+    "weg": 45.39,
+    "tempo": 22.31,
+    "bremszeit": 0.24,
+    "links": 0,
+    "rechts": 1.73,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 291.75
+   },
+   {
+    "name": "car2 / Forstweg",
+    "ort": [
+     4549.93,
+     4,
+     83.23
+    ],
+    "blick": 90.94,
+    "ab": 293.78,
+    "dauer": 3.67,
+    "weg": 93,
+    "tempo": 25.37,
+    "bremszeit": 0.22,
+    "links": 0,
+    "rechts": 2.43,
+    "gerade": 6.82,
+    "passiv": 0.25,
+    "meter": 7.35,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 293.78
+   },
+   {
+    "name": "car2 / Waldlichtung",
+    "ort": [
+     4639.99,
+     4,
+     61.39
+    ],
+    "blick": 82.45,
+    "ab": 297.45,
+    "dauer": 3.28,
+    "weg": 93.08,
+    "tempo": 28.36,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.28,
+    "gerade": 12.94,
+    "passiv": 0.42,
+    "meter": 12.49,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 297.45
+   },
+   {
+    "name": "car2 / Waldrand",
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "ab": 300.73,
+    "dauer": 4.19,
+    "weg": 89.3,
+    "tempo": 21.27,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 3.75,
+    "gerade": 46.45,
+    "passiv": 1.65,
+    "meter": 24.2,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 300.73
+   }
+  ]
+ },
+ {
+  "ufer": true,
+  "obst": true,
+  "fahrten": {
+   "car1": {
+    "ab": 0,
+    "dauer": 105,
+    "schuss": 0,
+    "schuesse": 3,
+    "hp": 337.48
+   },
+   "car2": {
+    "ab": 237.01,
+    "dauer": 71.25,
+    "schuss": 3,
+    "schuesse": 2,
+    "hp": 340
+   }
+  },
+  "kontrollen": [
+   [
+    24.97,
+    2
+   ],
+   [
+    103.27,
+    3
+   ],
+   [
+    106.03,
+    "car1"
+   ],
+   [
+    128.47,
+    4
+   ],
+   [
+    193.22,
+    5
+   ],
+   [
+    237.01,
+    "car2"
+   ]
+  ],
+  "gerade": 23.62,
+  "passiv": 5.04,
+  "meter": 122.54,
+  "lauf": {
+   "id": "swiss03",
+   "modus": 0,
+   "stufe": "normal",
+   "sicht": {
+    "t": 0.01,
+    "posten": "swiss03/A/0"
+   },
+   "zeiten": {
+    "fahrt": 179.33,
+    "kampf": 12.97,
+    "bedienung": 0,
+    "weg": 116.81,
+    "blick": 0.16,
+    "ruhe": 0.02
+   },
+   "ereignisse": [
+    [
+     0,
+     2.12,
+     "Fahrt"
+    ],
+    [
+     24.97,
+     null,
+     "Fahrt"
+    ],
+    [
+     103.27,
+     103.91,
+     "Vorplatz der Hebebühnen"
+    ],
+    [
+     128.47,
+     135.8,
+     "Laderampe"
+    ],
+    [
+     193.22,
+     220.95,
+     "Fahrt"
+    ],
+    [
+     242.26,
+     243.07,
+     "Waldrand"
+    ]
+   ],
+   "reserve": [
+    [
+     "R1",
+     "bereit",
+     null
+    ],
+    [
+     "R2",
+     "ausgefallen",
+     null
+    ],
+    [
+     "R3",
+     "ausgefallen",
+     null
+    ]
+   ],
+   "sekunden": 309.29,
+   "meter": 5205.6,
+   "hp": 100,
+   "abschuesse": 23,
+   "alarm": 4,
+   "schuesse": 110,
+   "phasen": [
+    [
+     636.8,
+     24.97,
+     0,
+     3
+    ],
+    [
+     2292,
+     78.29,
+     0,
+     0
+    ],
+    [
+     89.2,
+     25.2,
+     0.01,
+     70
+    ],
+    [
+     203.5,
+     64.76,
+     0,
+     188
+    ],
+    [
+     239,
+     49.03,
+     0,
+     25
+    ],
+    [
+     1745,
+     67.03,
+     0.01,
+     1
+    ]
+   ]
+  },
+  "orte": {
+   "Parkrampe": {
+    "d": 0,
+    "t": 0,
+    "ort": [
+     0,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Ausfahrt P6": {
+    "d": 1.63,
+    "t": 5.78,
+    "ort": [
+     104.96,
+     0.01,
+     1.63
+    ],
+    "blick": 92.09,
+    "neigung": -3.15
+   },
+   "Rampenkrone": {
+    "d": 1.05,
+    "t": 8.14,
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "neigung": -3.12
+   },
+   "Vorsortierung": {
+    "d": 1.28,
+    "t": 11.39,
+    "ort": [
+     253.4,
+     0.7,
+     -32.78
+    ],
+    "blick": 72.12,
+    "neigung": -3.15
+   },
+   "Frachtkurve": {
+    "d": 1.49,
+    "t": 14.57,
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "neigung": -3.15
+   },
+   "Betriebsstrasse": {
+    "d": 1.15,
+    "t": 17.54,
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "neigung": -3.14
+   },
+   "Zubringer": {
+    "d": 2.15,
+    "t": 20.86,
+    "ort": [
+     509.89,
+     4,
+     -50.85
+    ],
+    "blick": 92.61,
+    "neigung": -3.15
+   },
+   "Talblick": {
+    "d": 1.45,
+    "t": 25.58,
+    "ort": [
+     630.24,
+     4,
+     0.23
+    ],
+    "blick": 122.52,
+    "neigung": -3.15
+   },
+   "Steilhang": {
+    "d": 1.52,
+    "t": 30.01,
+    "ort": [
+     730.17,
+     7,
+     83.27
+    ],
+    "blick": 126.14,
+    "neigung": -3.15
+   },
+   "Uferkehre": {
+    "d": 1.44,
+    "t": 33.9,
+    "ort": [
+     829.5,
+     3,
+     139.35
+    ],
+    "blick": 108.98,
+    "neigung": -3.15
+   },
+   "Felssporn": {
+    "d": 1.31,
+    "t": 38.52,
+    "ort": [
+     962.49,
+     1,
+     164.21
+    ],
+    "blick": 112.33,
+    "neigung": -3.15
+   },
+   "Kanzel": {
+    "d": 1.4,
+    "t": 43.09,
+    "ort": [
+     1072.4,
+     2,
+     238.27
+    ],
+    "blick": 112.18,
+    "neigung": -3.14
+   },
+   "Badeplatz": {
+    "d": 1.18,
+    "t": 47.53,
+    "ort": [
+     1200.67,
+     1,
+     257.14
+    ],
+    "blick": 108.07,
+    "neigung": -3.15
+   },
+   "Hafenbrücke": {
+    "d": 1.56,
+    "t": 51.71,
+    "ort": [
+     1306.13,
+     2.8,
+     319.3
+    ],
+    "blick": 122.13,
+    "neigung": -3.15
+   },
+   "Uferkurve": {
+    "d": 1.67,
+    "t": 54.81,
+    "ort": [
+     1384.42,
+     2,
+     365.56
+    ],
+    "blick": 109.79,
+    "neigung": -3.15
+   },
+   "Bootshaus": {
+    "d": 1.52,
+    "t": 59.37,
+    "ort": [
+     1516.39,
+     1,
+     380.47
+    ],
+    "blick": 79.66,
+    "neigung": -3.15
+   },
+   "Seebucht": {
+    "d": 1.33,
+    "t": 64.77,
+    "ort": [
+     1661.39,
+     1,
+     317.27
+    ],
+    "blick": 73.9,
+    "neigung": -3.15
+   },
+   "Ufermauer": {
+    "d": 1.47,
+    "t": 69.64,
+    "ort": [
+     1803.36,
+     3,
+     300.42
+    ],
+    "blick": 75.31,
+    "neigung": -3.15
+   },
+   "Weinberg": {
+    "d": 1.38,
+    "t": 73.92,
+    "ort": [
+     1917.47,
+     5,
+     248.3
+    ],
+    "blick": 67.9,
+    "neigung": -3.15
+   },
+   "Seemauer": {
+    "d": 1.49,
+    "t": 76.89,
+    "ort": [
+     2000.64,
+     7,
+     221.35
+    ],
+    "blick": 68.98,
+    "neigung": -3.15
+   },
+   "Haltebucht": {
+    "d": 1.44,
+    "t": 80.98,
+    "ort": [
+     2109.55,
+     5,
+     170.33
+    ],
+    "blick": 65.52,
+    "neigung": -3.15
+   },
+   "Seezufahrt": {
+    "d": 1.39,
+    "t": 85.68,
+    "ort": [
+     2234.75,
+     1,
+     113.17
+    ],
+    "blick": 55.02,
+    "neigung": -3.15
+   },
+   "Uferstrasse": {
+    "d": 1.33,
+    "t": 90.8,
+    "ort": [
+     2340.64,
+     1,
+     13.17
+    ],
+    "blick": 64.85,
+    "neigung": -3.15
+   },
+   "Ausrollspur": {
+    "d": 1.35,
+    "t": 94.91,
+    "ort": [
+     2455.02,
+     0,
+     -20.65
+    ],
+    "blick": 87.01,
+    "neigung": -3.15
+   },
+   "Leuchttafel": {
+    "d": 1.39,
+    "t": 98.9,
+    "ort": [
+     2569.75,
+     0,
+     1.37
+    ],
+    "blick": 95.33,
+    "neigung": -3.15
+   },
+   "Halten": {
+    "d": 1.7,
+    "t": 105,
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "neigung": -4.45
+   },
+   "Werkhof": {
+    "d": 0,
+    "t": 237.01,
+    "ort": [
+     3000,
+     0,
+     0
+    ],
+    "blick": 90,
+    "neigung": -3.15
+   },
+   "Hofausfahrt": {
+    "d": 3.74,
+    "t": 242.97,
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "neigung": -3.15
+   },
+   "Ausfahrt Süd": {
+    "d": 2.58,
+    "t": 245.37,
+    "ort": [
+     3179.88,
+     0,
+     2.57
+    ],
+    "blick": 94.28,
+    "neigung": -3.15
+   },
+   "Mostspur": {
+    "d": 1.27,
+    "t": 247.16,
+    "ort": [
+     3225.36,
+     0,
+     16.1
+    ],
+    "blick": 119.96,
+    "neigung": -3.15
+   },
+   "Feldrain": {
+    "d": 0.93,
+    "t": 249.7,
+    "ort": [
+     3273.66,
+     2.5,
+     48.86
+    ],
+    "blick": 110.37,
+    "neigung": -3.14
+   },
+   "Apfelhang": {
+    "d": 1.21,
+    "t": 254.55,
+    "ort": [
+     3408.68,
+     6,
+     65.17
+    ],
+    "blick": 106.09,
+    "neigung": -3.15
+   },
+   "Kirschbaumweg": {
+    "d": 1.75,
+    "t": 258.49,
+    "ort": [
+     3511.51,
+     9,
+     117.68
+    ],
+    "blick": 107.52,
+    "neigung": -3.15
+   },
+   "Obstweide": {
+    "d": 1.37,
+    "t": 262.28,
+    "ort": [
+     3618.39,
+     6,
+     122.31
+    ],
+    "blick": 75.32,
+    "neigung": -3.75
+   },
+   "Hofeinfahrt": {
+    "d": 1.47,
+    "t": 266.07,
+    "ort": [
+     3705.33,
+     6,
+     75.43
+    ],
+    "blick": 73.7,
+    "neigung": -3.15
+   },
+   "Mosterei": {
+    "d": 1.69,
+    "t": 269.12,
+    "ort": [
+     3788.7,
+     6,
+     77.66
+    ],
+    "blick": 100.22,
+    "neigung": -4.1
+   },
+   "Obstgarten": {
+    "d": 0.14,
+    "t": 270.93,
+    "ort": [
+     3820.04,
+     6,
+     84.14
+    ],
+    "blick": 91.01,
+    "neigung": -3.12
+   },
+   "Obstreihe": {
+    "d": 2.15,
+    "t": 272.55,
+    "ort": [
+     3851.09,
+     6,
+     81.15
+    ],
+    "blick": 87.54,
+    "neigung": -3.15
+   },
+   "Hofausfahrt Ost": {
+    "d": 1.21,
+    "t": 275.68,
+    "ort": [
+     3935.44,
+     6,
+     96.08
+    ],
+    "blick": 111.52,
+    "neigung": -3.15
+   },
+   "Durchlass": {
+    "d": 1.15,
+    "t": 279.86,
+    "ort": [
+     4033.7,
+     4,
+     152.12
+    ],
+    "blick": 102.74,
+    "neigung": -3.14
+   },
+   "Wassergraben": {
+    "d": 1.35,
+    "t": 283.72,
+    "ort": [
+     4133.91,
+     2,
+     142.35
+    ],
+    "blick": 94.08,
+    "neigung": -3.15
+   },
+   "Birnenweg": {
+    "d": 1.27,
+    "t": 288.03,
+    "ort": [
+     4246.03,
+     4,
+     172.27
+    ],
+    "blick": 87.64,
+    "neigung": -3.14
+   },
+   "Wirtschaftsweg": {
+    "d": 1.38,
+    "t": 291.42,
+    "ort": [
+     4331.77,
+     4,
+     135.15
+    ],
+    "blick": 57.84,
+    "neigung": -3.15
+   },
+   "Mündung Mostweg": {
+    "d": 1.52,
+    "t": 295.09,
+    "ort": [
+     4416.73,
+     4,
+     73.33
+    ],
+    "blick": 61.41,
+    "neigung": -3.57
+   },
+   "Feldkurve": {
+    "d": 1.83,
+    "t": 297.12,
+    "ort": [
+     4459.97,
+     4,
+     61.83
+    ],
+    "blick": 89.61,
+    "neigung": -3.15
+   },
+   "Forstweg": {
+    "d": 1.23,
+    "t": 300.78,
+    "ort": [
+     4549.93,
+     4,
+     83.23
+    ],
+    "blick": 90.94,
+    "neigung": -3.14
+   },
+   "Waldlichtung": {
+    "d": 1.37,
+    "t": 304.07,
+    "ort": [
+     4640.23,
+     4,
+     61.35
+    ],
+    "blick": 82.59,
+    "neigung": -3.15
+   },
+   "Waldrand": {
+    "d": 4.52,
+    "t": 308.26,
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "neigung": -4.45
+   }
+  },
+  "abschnitte": [
+   {
+    "name": "car1 / Ausfahrt P6",
+    "ort": [
+     104.71,
+     0,
+     1.62
+    ],
+    "blick": 92.04,
+    "ab": 0,
+    "dauer": 5.78,
+    "weg": 104.77,
+    "tempo": 18.14,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.86,
+    "gerade": 69.15,
+    "passiv": 3.17,
+    "meter": 75.04,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 0
+   },
+   {
+    "name": "car1 / Rampenkrone",
+    "ort": [
+     168.24,
+     3.6,
+     4.02
+    ],
+    "blick": 78.94,
+    "ab": 5.78,
+    "dauer": 2.37,
+    "weg": 63.77,
+    "tempo": 26.94,
+    "bremszeit": 0.17,
+    "links": 0,
+    "rechts": 2.02,
+    "gerade": 5.63,
+    "passiv": 0.13,
+    "meter": 3.86,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 5.78
+   },
+   {
+    "name": "car1 / Vorsortierung",
+    "ort": [
+     253.17,
+     0.71,
+     -32.71
+    ],
+    "blick": 72.02,
+    "ab": 8.15,
+    "dauer": 3.24,
+    "weg": 92.81,
+    "tempo": 28.64,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.24,
+    "gerade": 12.85,
+    "passiv": 0.42,
+    "meter": 12.25,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 8.15
+   },
+   {
+    "name": "car1 / Frachtkurve",
+    "ort": [
+     345.91,
+     1.8,
+     -44.51
+    ],
+    "blick": 91.52,
+    "ab": 11.39,
+    "dauer": 3.19,
+    "weg": 93.84,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.98,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 1.4,
+    "feuer": 0.23,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 11.39
+   },
+   {
+    "name": "car1 / Betriebsstrasse",
+    "ort": [
+     428.03,
+     3,
+     -32.85
+    ],
+    "blick": 87.7,
+    "ab": 14.58,
+    "dauer": 2.97,
+    "weg": 83.15,
+    "tempo": 28.02,
+    "bremszeit": 0.18,
+    "links": 0,
+    "rechts": 2,
+    "gerade": 9.83,
+    "passiv": 0.29,
+    "meter": 8.58,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 14.58
+   },
+   {
+    "name": "car1 / Zubringer",
+    "ort": [
+     509.89,
+     4,
+     -50.85
+    ],
+    "blick": 92.61,
+    "ab": 17.55,
+    "dauer": 3.32,
+    "weg": 84.22,
+    "tempo": 25.39,
+    "bremszeit": 0.47,
+    "links": 0,
+    "rechts": 3.32,
+    "gerade": 8.79,
+    "passiv": 0.29,
+    "meter": 8.56,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 17.55
+   },
+   {
+    "name": "car1 / Talblick",
+    "ort": [
+     630.04,
+     4,
+     0.1
+    ],
+    "blick": 122.48,
+    "ab": 20.87,
+    "dauer": 4.72,
+    "weg": 131.49,
+    "tempo": 27.89,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.26,
+    "gerade": 3.18,
+    "passiv": 0.15,
+    "meter": 4.41,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 20.87
+   },
+   {
+    "name": "car1 / Steilhang",
+    "ort": [
+     729.97,
+     7,
+     83.13
+    ],
+    "blick": 126.18,
+    "ab": 25.58,
+    "dauer": 4.42,
+    "weg": 130.1,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.42,
+    "gerade": 32.02,
+    "passiv": 1.42,
+    "meter": 41.65,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 25.58
+   },
+   {
+    "name": "car1 / Uferkehre",
+    "ort": [
+     829.5,
+     3,
+     139.35
+    ],
+    "blick": 108.98,
+    "ab": 30.01,
+    "dauer": 3.9,
+    "weg": 114.66,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.9,
+    "gerade": 17.09,
+    "passiv": 0.53,
+    "meter": 15.44,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 30.01
+   },
+   {
+    "name": "car1 / Felssporn",
+    "ort": [
+     962.49,
+     1,
+     164.21
+    ],
+    "blick": 112.33,
+    "ab": 33.91,
+    "dauer": 4.63,
+    "weg": 135.78,
+    "tempo": 29.36,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.24,
+    "gerade": 16.04,
+    "passiv": 0.74,
+    "meter": 21.81,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 33.91
+   },
+   {
+    "name": "car1 / Kanzel",
+    "ort": [
+     1072.4,
+     2,
+     238.27
+    ],
+    "blick": 112.18,
+    "ab": 38.53,
+    "dauer": 4.57,
+    "weg": 133.08,
+    "tempo": 29.14,
+    "bremszeit": 0.03,
+    "links": 0,
+    "rechts": 2.77,
+    "gerade": 18.43,
+    "passiv": 0.84,
+    "meter": 24.74,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 38.53
+   },
+   {
+    "name": "car1 / Badeplatz",
+    "ort": [
+     1200.44,
+     1,
+     257.06
+    ],
+    "blick": 107.97,
+    "ab": 43.1,
+    "dauer": 4.43,
+    "weg": 130.07,
+    "tempo": 29.34,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.03,
+    "gerade": 12.22,
+    "passiv": 0.54,
+    "meter": 15.92,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 43.1
+   },
+   {
+    "name": "car1 / Hafenbrücke",
+    "ort": [
+     1306.13,
+     2.8,
+     319.3
+    ],
+    "blick": 122.13,
+    "ab": 47.53,
+    "dauer": 4.18,
+    "weg": 122.99,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.54,
+    "gerade": 56.77,
+    "passiv": 2.38,
+    "meter": 69.82,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 47.53
+   },
+   {
+    "name": "car1 / Uferkurve",
+    "ort": [
+     1384.42,
+     2,
+     365.56
+    ],
+    "blick": 109.79,
+    "ab": 51.72,
+    "dauer": 3.1,
+    "weg": 91.14,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.1,
+    "gerade": 47.31,
+    "passiv": 3.84,
+    "meter": 112.94,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 53.18
+   },
+   {
+    "name": "car1 / Bootshaus",
+    "ort": [
+     1516.15,
+     1,
+     380.51
+    ],
+    "blick": 79.75,
+    "ab": 54.82,
+    "dauer": 4.55,
+    "weg": 133.77,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.55,
+    "gerade": 1.83,
+    "passiv": 0.08,
+    "meter": 2.45,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 54.82
+   },
+   {
+    "name": "car1 / Seebucht",
+    "ort": [
+     1661.15,
+     1,
+     317.34
+    ],
+    "blick": 73.82,
+    "ab": 59.37,
+    "dauer": 5.4,
+    "weg": 158.76,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 5.4,
+    "gerade": 22.99,
+    "passiv": 1.24,
+    "meter": 36.5,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 59.37
+   },
+   {
+    "name": "car1 / Ufermauer",
+    "ort": [
+     1803.36,
+     3,
+     300.42
+    ],
+    "blick": 75.31,
+    "ab": 64.77,
+    "dauer": 4.88,
+    "weg": 143.57,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.76,
+    "gerade": 19.97,
+    "passiv": 0.97,
+    "meter": 28.66,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 64.77
+   },
+   {
+    "name": "car1 / Weinberg",
+    "ort": [
+     1917.47,
+     5,
+     248.3
+    ],
+    "blick": 67.9,
+    "ab": 69.65,
+    "dauer": 4.28,
+    "weg": 125.68,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.28,
+    "gerade": 30.6,
+    "passiv": 1.31,
+    "meter": 38.46,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 69.65
+   },
+   {
+    "name": "car1 / Seemauer",
+    "ort": [
+     2000.41,
+     7,
+     221.44
+    ],
+    "blick": 69.02,
+    "ab": 73.93,
+    "dauer": 2.97,
+    "weg": 87.22,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.97,
+    "gerade": 23.88,
+    "passiv": 0.71,
+    "meter": 20.82,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 73.93
+   },
+   {
+    "name": "car1 / Haltebucht",
+    "ort": [
+     2109.55,
+     5,
+     170.33
+    ],
+    "blick": 65.52,
+    "ab": 76.89,
+    "dauer": 4.1,
+    "weg": 120.54,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.1,
+    "gerade": 73.37,
+    "passiv": 3.01,
+    "meter": 88.44,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 76.89
+   },
+   {
+    "name": "car1 / Seezufahrt",
+    "ort": [
+     2234.75,
+     1,
+     113.17
+    ],
+    "blick": 55.02,
+    "ab": 80.99,
+    "dauer": 4.69,
+    "weg": 137.93,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.69,
+    "gerade": 34.81,
+    "passiv": 1.55,
+    "meter": 45.57,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 80.99
+   },
+   {
+    "name": "car1 / Uferstrasse",
+    "ort": [
+     2340.44,
+     1,
+     13.27
+    ],
+    "blick": 64.71,
+    "ab": 85.68,
+    "dauer": 5.12,
+    "weg": 146.27,
+    "tempo": 28.58,
+    "bremszeit": 0.1,
+    "links": 0,
+    "rechts": 5.03,
+    "gerade": 17.59,
+    "passiv": 0.9,
+    "meter": 26.46,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 85.68
+   },
+   {
+    "name": "car1 / Ausrollspur",
+    "ort": [
+     2455.02,
+     0,
+     -20.65
+    ],
+    "blick": 87.01,
+    "ab": 90.8,
+    "dauer": 4.12,
+    "weg": 119.88,
+    "tempo": 29.12,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.76,
+    "gerade": 36.23,
+    "passiv": 1.49,
+    "meter": 43.85,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 90.8
+   },
+   {
+    "name": "car1 / Leuchttafel",
+    "ort": [
+     2570,
+     0,
+     1.39
+    ],
+    "blick": 95.23,
+    "ab": 94.92,
+    "dauer": 4,
+    "weg": 117.56,
+    "tempo": 29.39,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.06,
+    "gerade": 18.96,
+    "passiv": 0.76,
+    "meter": 22.29,
+    "sicht": 3.3,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 94.92
+   },
+   {
+    "name": "car1 / Halten",
+    "ort": [
+     2715.04,
+     0,
+     1.4
+    ],
+    "blick": 89.99,
+    "ab": 98.92,
+    "dauer": 6.09,
+    "weg": 145.07,
+    "tempo": 23.8,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 6.09,
+    "gerade": 87.3,
+    "passiv": 5.04,
+    "meter": 122.54,
+    "sicht": 3.3,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 2.52,
+    "entscheidung": 98.92
+   },
+   {
+    "name": "car2 / Hofausfahrt",
+    "ort": [
+     3109.77,
+     0,
+     -3.73
+    ],
+    "blick": 87.43,
+    "ab": 237.01,
+    "dauer": 5.97,
+    "weg": 110.16,
+    "tempo": 18.48,
+    "bremszeit": 0,
+    "links": 0.83,
+    "rechts": 2.74,
+    "gerade": 51.36,
+    "passiv": 2.24,
+    "meter": 47.87,
+    "sicht": 3.2,
+    "feuer": 0.36,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 237.01
+   },
+   {
+    "name": "car2 / Ausfahrt Süd",
+    "ort": [
+     3179.64,
+     0,
+     2.56
+    ],
+    "blick": 94.2,
+    "ab": 242.97,
+    "dauer": 2.39,
+    "weg": 70.32,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 1.14,
+    "rechts": 0.81,
+    "gerade": 9.76,
+    "passiv": 0.12,
+    "meter": 3.43,
+    "sicht": 2.4,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 242.97
+   },
+   {
+    "name": "car2 / Mostspur",
+    "ort": [
+     3225.36,
+     0,
+     16.1
+    ],
+    "blick": 119.96,
+    "ab": 245.37,
+    "dauer": 1.8,
+    "weg": 48.11,
+    "tempo": 26.71,
+    "bremszeit": 0.23,
+    "links": 0,
+    "rechts": 0.7,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0.8,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 245.37
+   },
+   {
+    "name": "car2 / Feldrain",
+    "ort": [
+     3273.66,
+     2.5,
+     48.86
+    ],
+    "blick": 110.37,
+    "ab": 247.17,
+    "dauer": 2.54,
+    "weg": 58.59,
+    "tempo": 23.05,
+    "bremszeit": 0.27,
+    "links": 0,
+    "rechts": 1.19,
+    "gerade": 9.18,
+    "passiv": 0.23,
+    "meter": 5.53,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 247.17
+   },
+   {
+    "name": "car2 / Apfelhang",
+    "ort": [
+     3408.45,
+     5.99,
+     65.1
+    ],
+    "blick": 105.98,
+    "ab": 249.71,
+    "dauer": 4.84,
+    "weg": 136.21,
+    "tempo": 28.14,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 4.82,
+    "gerade": 17.56,
+    "passiv": 0.85,
+    "meter": 24.99,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 249.71
+   },
+   {
+    "name": "car2 / Kirschbaumweg",
+    "ort": [
+     3511.51,
+     9,
+     117.68
+    ],
+    "blick": 107.52,
+    "ab": 254.55,
+    "dauer": 3.95,
+    "weg": 116.13,
+    "tempo": 29.4,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 2.23,
+    "gerade": 13.92,
+    "passiv": 0.55,
+    "meter": 16.17,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 254.55
+   },
+   {
+    "name": "car2 / Obstweide",
+    "ort": [
+     3618.39,
+     6,
+     122.31
+    ],
+    "blick": 75.32,
+    "ab": 258.5,
+    "dauer": 3.79,
+    "weg": 108.12,
+    "tempo": 28.51,
+    "bremszeit": 0.14,
+    "links": 0,
+    "rechts": 3.79,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 258.5
+   },
+   {
+    "name": "car2 / Hofeinfahrt",
+    "ort": [
+     3705.33,
+     6,
+     75.43
+    ],
+    "blick": 73.7,
+    "ab": 262.29,
+    "dauer": 3.79,
+    "weg": 99.32,
+    "tempo": 26.19,
+    "bremszeit": 0.21,
+    "links": 0,
+    "rechts": 3.79,
+    "gerade": 9.23,
+    "passiv": 0.35,
+    "meter": 10.29,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 262.29
+   },
+   {
+    "name": "car2 / Mosterei",
+    "ort": [
+     3788.7,
+     6,
+     77.66
+    ],
+    "blick": 100.22,
+    "ab": 266.08,
+    "dauer": 3.04,
+    "weg": 84.11,
+    "tempo": 27.65,
+    "bremszeit": 0.16,
+    "links": 0,
+    "rechts": 1.31,
+    "gerade": 18.08,
+    "passiv": 0.55,
+    "meter": 15.73,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 266.08
+   },
+   {
+    "name": "car2 / Obstgarten",
+    "ort": [
+     3819.91,
+     6,
+     84.14
+    ],
+    "blick": 91.16,
+    "ab": 269.12,
+    "dauer": 1.81,
+    "weg": 31.94,
+    "tempo": 17.64,
+    "bremszeit": 0.5,
+    "links": 0,
+    "rechts": 0.99,
+    "gerade": 19.35,
+    "passiv": 0.35,
+    "meter": 6.15,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 269.12
+   },
+   {
+    "name": "car2 / Obstreihe",
+    "ort": [
+     3850.92,
+     6,
+     81.16
+    ],
+    "blick": 87.43,
+    "ab": 270.93,
+    "dauer": 1.62,
+    "weg": 31.18,
+    "tempo": 19.3,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 1.24,
+    "gerade": 7.22,
+    "passiv": 0.12,
+    "meter": 2.41,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 270.93
+   },
+   {
+    "name": "car2 / Hofausfahrt Ost",
+    "ort": [
+     3935.44,
+     6,
+     96.08
+    ],
+    "blick": 111.52,
+    "ab": 272.55,
+    "dauer": 3.14,
+    "weg": 86.26,
+    "tempo": 27.47,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.14,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 272.55
+   },
+   {
+    "name": "car2 / Durchlass",
+    "ort": [
+     4033.7,
+     4,
+     152.12
+    ],
+    "blick": 102.74,
+    "ab": 275.69,
+    "dauer": 4.17,
+    "weg": 113.75,
+    "tempo": 27.24,
+    "bremszeit": 0.28,
+    "links": 0,
+    "rechts": 2.55,
+    "gerade": 11.98,
+    "passiv": 0.5,
+    "meter": 14.7,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 275.69
+   },
+   {
+    "name": "car2 / Wassergraben",
+    "ort": [
+     4133.7,
+     2,
+     142.33
+    ],
+    "blick": 93.95,
+    "ab": 279.87,
+    "dauer": 3.86,
+    "weg": 101.28,
+    "tempo": 26.25,
+    "bremszeit": 0.13,
+    "links": 0,
+    "rechts": 3.86,
+    "gerade": 6.05,
+    "passiv": 0.23,
+    "meter": 6.86,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 279.87
+   },
+   {
+    "name": "car2 / Birnenweg",
+    "ort": [
+     4246.03,
+     4,
+     172.27
+    ],
+    "blick": 87.64,
+    "ab": 283.72,
+    "dauer": 4.32,
+    "weg": 117.03,
+    "tempo": 27.11,
+    "bremszeit": 0.23,
+    "links": 0,
+    "rechts": 2.62,
+    "gerade": 10.42,
+    "passiv": 0.45,
+    "meter": 13.23,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 283.72
+   },
+   {
+    "name": "car2 / Wirtschaftsweg",
+    "ort": [
+     4331.56,
+     4,
+     135.28
+    ],
+    "blick": 57.85,
+    "ab": 288.04,
+    "dauer": 3.38,
+    "weg": 94.29,
+    "tempo": 27.88,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.38,
+    "gerade": 26.11,
+    "passiv": 0.88,
+    "meter": 25.97,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 288.04
+   },
+   {
+    "name": "car2 / Mündung Mostweg",
+    "ort": [
+     4416.54,
+     4,
+     73.43
+    ],
+    "blick": 61.3,
+    "ab": 291.42,
+    "dauer": 3.67,
+    "weg": 105.22,
+    "tempo": 28.69,
+    "bremszeit": 0.12,
+    "links": 0,
+    "rechts": 3.67,
+    "gerade": 19.77,
+    "passiv": 0.72,
+    "meter": 21.31,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 291.42
+   },
+   {
+    "name": "car2 / Feldkurve",
+    "ort": [
+     4459.97,
+     4,
+     61.83
+    ],
+    "blick": 89.61,
+    "ab": 295.09,
+    "dauer": 2.03,
+    "weg": 45.39,
+    "tempo": 22.31,
+    "bremszeit": 0.24,
+    "links": 0,
+    "rechts": 1.73,
+    "gerade": 0,
+    "passiv": 0,
+    "meter": 0,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 295.09
+   },
+   {
+    "name": "car2 / Forstweg",
+    "ort": [
+     4549.93,
+     4,
+     83.23
+    ],
+    "blick": 90.94,
+    "ab": 297.12,
+    "dauer": 3.67,
+    "weg": 93,
+    "tempo": 25.37,
+    "bremszeit": 0.22,
+    "links": 0,
+    "rechts": 2.43,
+    "gerade": 6.82,
+    "passiv": 0.25,
+    "meter": 7.35,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 297.12
+   },
+   {
+    "name": "car2 / Waldlichtung",
+    "ort": [
+     4639.99,
+     4,
+     61.39
+    ],
+    "blick": 82.45,
+    "ab": 300.79,
+    "dauer": 3.28,
+    "weg": 93.08,
+    "tempo": 28.36,
+    "bremszeit": 0,
+    "links": 0,
+    "rechts": 3.28,
+    "gerade": 12.94,
+    "passiv": 0.42,
+    "meter": 12.49,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 300.79
+   },
+   {
+    "name": "car2 / Waldrand",
+    "ort": [
+     4729.04,
+     4,
+     64.41
+    ],
+    "blick": 89.6,
+    "ab": 304.07,
+    "dauer": 4.19,
+    "weg": 89.3,
+    "tempo": 21.27,
+    "bremszeit": 2,
+    "links": 0,
+    "rechts": 3.75,
+    "gerade": 46.45,
+    "passiv": 1.65,
+    "meter": 24.2,
+    "sicht": 0,
+    "feuer": 0,
+    "beschuss": 0,
+    "schaden": 0,
+    "entscheidung": 304.07
+   }
+  ]
+ }
+]

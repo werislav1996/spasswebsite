@@ -70,11 +70,12 @@ function ausfahrt(n,modus,profil,geleit,option){
     if(beobachtet&&v.speed<-.2&&!sichtbar&&!w.sichtung&&!w.zielt)verlust=true
     if(verlust&&v.speed>1&&sichtbar)erneut=true
    }
-   if(v.id==='car2'&&k==='vorhut'&&w.x>3710&&w.x<3780)q.wechsel=true
+   if(v.id==='car2'&&k==='vorhut'&&w.geleit?.wechsel!=null&&
+      dist(w,m.nodes[option.obst?'Lagerplatz':'Milchhof'])<8)q.wechsel=true
    if(w.escaped||d>240)continue
    q.eng=Math.min(q.eng,d)
    if(v.id==='car1'&&k==='verfolger'&&Math.abs(lokal(v,w).z)<6&&d<10&&v.speed>15&&w.speed>15)q.parallel+=.1
-   if(v.id==='car1'&&k==='kolonne'&&w.bremslicht&&w.x>1200&&w.x<1800&&v.antrieb.hall)q.tunnel=true
+   if(v.id==='car1'&&k==='kolonne'&&w.bremslicht&&v.antrieb.hall)q.tunnel=true
    const sicht=sichtfenster(g,m,w)
    if(!sicht)continue
    const prozent=breite(b,w,sicht.z,d)
@@ -144,7 +145,9 @@ const [gruppe='alle',datei]=process.argv.slice(2)
 assert(['alle','auto','sicht','geleit','direkt','ost','tempo','kurve'].includes(gruppe),'Unbekannte Prüfgruppe')
 if(gruppe==='sicht')for(const modus of [0,1])ausfahrt(11,modus,'normal',[],{ziele:[]})
 if(['alle','auto'].includes(gruppe))for(const ufer of [false,true])for(const obst of [false,true])
- ausfahrt(3,+ufer,'normal',[],{ufer,obst})
+ // Freie Beobachtungsfahrt wie vor der Dachstation. Ein früher Treffer
+ // im Werkhof verhindert andernfalls den zu prüfenden Abzweig der Vorhut.
+ ausfahrt(3,+ufer,'normal',[],{ufer,obst,ziele:[]})
 if(['alle','geleit','direkt','ost'].includes(gruppe)){
  const daten=datei?JSON.parse(readFileSync(datei,'utf8')):vorher()
  for(const [name,weg] of Object.entries(varianten)){

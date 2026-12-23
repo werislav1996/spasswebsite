@@ -1,0 +1,332 @@
+{
+ "punkte": [
+  {
+   "name": "Querstrasse",
+   "verbindung": [
+    [
+     "Querstrasse",
+     "Vorfahrt"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Querstrasse",
+     "lauf": "Tunnel",
+     "akteur": "swiss03/R1",
+     "sekunden": 0.008,
+     "position": [
+      1111,
+      12,
+      -47
+     ],
+     "wagenGrad": 151.189,
+     "tempo": 0,
+     "abstand": 0
+    }
+   ]
+  },
+  {
+   "name": "Vorfahrt",
+   "verbindung": [
+    [
+     "Querstrasse",
+     "Vorfahrt"
+    ],
+    [
+     "Vorfahrt",
+     "Einfädelspur"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Vorfahrt",
+     "lauf": "Tunnel",
+     "akteur": "swiss03/R1",
+     "sekunden": 42.283,
+     "position": [
+      1132.976,
+      12,
+      -7.043
+     ],
+     "wagenGrad": 151.189,
+     "tempo": 19.278,
+     "abstand": 0.049
+    }
+   ]
+  },
+  {
+   "name": "Einfädelspur",
+   "verbindung": [
+    [
+     "Vorfahrt",
+     "Einfädelspur"
+    ],
+    [
+     "Einfädelspur",
+     "Tunnelportal"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Einfädelspur",
+     "lauf": "Tunnel",
+     "akteur": "swiss03/R1",
+     "sekunden": 44.117,
+     "position": [
+      1162.926,
+      12,
+      20.931
+     ],
+     "wagenGrad": 133.025,
+     "tempo": 24.465,
+     "abstand": 0.101
+    }
+   ]
+  },
+  {
+   "name": "Aussenring",
+   "verbindung": [
+    [
+     "Halten",
+     "Aussenring"
+    ],
+    [
+     "Aussenring",
+     "Nordtor"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Aussenring",
+     "lauf": "Tunnel",
+     "akteur": "swiss03/kolonne",
+     "sekunden": 95.008,
+     "position": [
+      2732.357,
+      0,
+      -64.039
+     ],
+     "wagenGrad": 38.506,
+     "tempo": 18.964,
+     "abstand": 3.785
+    }
+   ]
+  },
+  {
+   "name": "Nordtor",
+   "verbindung": [
+    [
+     "Aussenring",
+     "Nordtor"
+    ],
+    [
+     "Nordtor",
+     "Werkhof"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Nordtor",
+     "lauf": "Tunnel",
+     "akteur": "swiss03/kolonne",
+     "sekunden": 104.575,
+     "position": [
+      2997.114,
+      0,
+      -63.938
+     ],
+     "wagenGrad": 114.982,
+     "tempo": 20.571,
+     "abstand": 4.208
+    }
+   ]
+  },
+  {
+   "name": "Parkdeck West",
+   "verbindung": [
+    [
+     "Parkdeck West",
+     "Parkrampe"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Parkdeck West",
+     "lauf": "Deck",
+     "akteur": "swiss03/verfolger",
+     "sekunden": 0,
+     "position": [
+      -15,
+      0,
+      -3.8
+     ],
+     "wagenGrad": 90,
+     "tempo": 0,
+     "abstand": 7.965
+    },
+    {
+     "name": "Parkdeck West",
+     "lauf": "Deck",
+     "akteur": "car1",
+     "sekunden": 4.958,
+     "position": [
+      -21.581,
+      0,
+      0
+     ],
+     "wagenGrad": 90,
+     "tempo": 0,
+     "kamera": [
+      -20.701,
+      1.509,
+      -0.46
+     ],
+     "blickGrad": 90,
+     "neigungGrad": -2.221,
+     "abstand": 0.419
+    }
+   ]
+  },
+  {
+   "name": "Einlauf Bucht",
+   "verbindung": [
+    [
+     "Punkt 242 (Haltebucht)",
+     "Einlauf Bucht"
+    ],
+    [
+     "Einlauf Bucht",
+     "Seeparkplatz"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Einlauf Bucht",
+     "lauf": "Ufer",
+     "akteur": "car1",
+     "sekunden": 81.358,
+     "position": [
+      2094.778,
+      5.479,
+      185.153
+     ],
+     "wagenGrad": 78.206,
+     "tempo": 17.863,
+     "kamera": [
+      2095.546,
+      6.986,
+      184.523
+     ],
+     "blickGrad": 78.206,
+     "neigungGrad": -3.151,
+     "abstand": 1.501
+    }
+   ]
+  },
+  {
+   "name": "Seeparkplatz",
+   "verbindung": [
+    [
+     "Einlauf Bucht",
+     "Seeparkplatz"
+    ],
+    [
+     "Seeparkplatz",
+     "Auslauf Bucht"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Seeparkplatz",
+     "lauf": "Ufer",
+     "akteur": "car1",
+     "sekunden": 82.3,
+     "position": [
+      2113.261,
+      5.001,
+      178.56
+     ],
+     "wagenGrad": 66.167,
+     "tempo": 23.553,
+     "kamera": [
+      2113.88,
+      6.509,
+      177.783
+     ],
+     "blickGrad": 66.167,
+     "neigungGrad": -2.638,
+     "abstand": 0.467
+    }
+   ]
+  },
+  {
+   "name": "Auslauf Bucht",
+   "verbindung": [
+    [
+     "Seeparkplatz",
+     "Auslauf Bucht"
+    ],
+    [
+     "Auslauf Bucht",
+     "Punkt 245 (Seezufahrt)"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Auslauf Bucht",
+     "lauf": "Ufer",
+     "akteur": "car1",
+     "sekunden": 83.375,
+     "position": [
+      2133.162,
+      4.389,
+      168.439
+     ],
+     "wagenGrad": 55.429,
+     "tempo": 20.119,
+     "kamera": [
+      2133.626,
+      5.898,
+      167.561
+     ],
+     "blickGrad": 55.429,
+     "neigungGrad": -3.152,
+     "abstand": 1.022
+    }
+   ]
+  },
+  {
+   "name": "Forstzufahrt",
+   "verbindung": [
+    [
+     "Forstweg",
+     "Forstzufahrt"
+    ]
+   ],
+   "proben": [
+    {
+     "name": "Forstzufahrt",
+     "lauf": "Forst",
+     "akteur": "car2",
+     "sekunden": 308.592,
+     "position": [
+      4573.837,
+      4,
+      122.721
+     ],
+     "wagenGrad": 149.653,
+     "tempo": 0,
+     "kamera": [
+      4574.678,
+      5.509,
+      123.248
+     ],
+     "blickGrad": 149.653,
+     "neigungGrad": -4.542,
+     "abstand": 0.323
+    }
+   ]
+  }
+ ],
+ "offen": []
+}

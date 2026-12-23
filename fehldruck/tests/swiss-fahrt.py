@@ -5,6 +5,7 @@ isolierten Geometrieprüfungen stehen, damit jede Kameraposition vergleichbar is
 --kontakt zeichnet zusätzlich unveränderte Takte vollständig gespielter Kapitel
 auf. Sitz, Licht, Personal und Welt werden mit dem jeweiligen Takt wiedergegeben.
 """
+import json
 from argparse import ArgumentParser
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -46,8 +47,10 @@ probe="""async () => {
   camera.position.set(a.x,a.y,a.z);camera.rotation.set(a.pitch,-a.yaw,a.roll||0,'YXZ')
   camera.fov=steg&&!serie.length?53:a.fov;camera.far=a.far
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  wagen.update(s,1/60,{mobile:innerHeight<500});welt.update(s,1/60,{})
-  besatzung?.update(s,1/60,{camera,viewHeight:innerHeight})
+  const options={mobile:innerHeight<500,low:!!window.probeLow}
+  welt.update(s,1/60,options)
+  besatzung?.update(s,1/60,{...options,camera,viewHeight:innerHeight})
+  wagen.update(s,1/60,options)
   // Der Darstellerpool hält beim Wechsel der Detailstufe auch die
   // abgehängte Nah- oder Ferngeometrie für die nächste Verwendung bereit.
   steg?.traverse(o=>{
@@ -189,6 +192,91 @@ probe="""async () => {
   if(!serie.length||spiel.mode!=='report')throw Error('Keine vollständige Bildfahrt')
   return [lauf.sekunden,serie.map(q=>q[0])]
  }
+ // Zwei komplette Eingabefahrten. Den Blick weder setzen noch nachträglich
+ // korrigieren. Beide Stände benutzen die gleichen benannten Bildorte.
+ window.mittelland=async ([alt,cockpit])=>{
+  const {spielen}=await import('./tests/swiss-weg.mjs')
+  const spiel=newGame(false,'swiss03')
+  spiel.difficulty='normal'
+  serie=[];laufbilder={}
+  const offen=new Map(alt?[['Uferkehre',54],['Uferkurve',45],['Seemauer',64],
+   ['Mosterei',58],['Obstgarten',18],['Obstreihe',12]]:
+   [['Parkrampe',2],['Zubringer',85],['Viadukt',60],['Tunnelportal',80],['Röhre',40],
+    ['Galerie',48],['Halten',61],['Ausfahrt Süd',77],['Milchhof',48],['Dorfplatz',67],
+    ['Feldkurve',62],['Waldrand',100]])
+  const gesehen=new Set(),ab={},profil={}
+  function foto(name,s){
+   if(gesehen.has(name))return
+   gesehen.add(name);serie.push([name,JSON.stringify(s)])
+  }
+  const ergebnis=spielen(spiel,alt?1:0,()=>{},{ufer:alt,obst:alt,ziele:alt?undefined:[],vorTakt(q,i){
+   const v=eigeneFahrt(q)
+   if(v.state!=='fahrt')return
+   const t=q.t-(ab[v.id]??=q.t)
+   for(const [name,d] of offen){
+    const p=map.nodes[name]
+    if(p&&Math.hypot(v.x-p.x,v.z-p.z)<=d){
+     foto(name,q);offen.delete(name)
+     if(!alt&&['Tunnelportal','Milchhof'].includes(name))profil[name]=q.t
+    }
+   }
+   if(!alt&&v.id==='car1'){
+    if(t>=1.6&&!gesehen.has('Spiegel')){i.alt=true;foto('Spiegel',q)}
+    else if(v.look&&t>2.1){foto('Rueckblick',q);i.alt=true}
+    const w=q.sw.konvoi.find(k=>k.id==='swiss03/verfolger')
+    if(w&&!w.defekt){
+     if(w.geleit?.absicht==='einscheren'&&w.geleit.spur>1.7)foto('Wechsel',q)
+     if(w.bremslicht&&w.geleit?.absicht==='voraus')foto('Bremslicht',q)
+     if(w.zielt)foto('Warnung',q)
+     if(w.salven>0&&w.salven<=3)foto('Salve-'+w.salven,q)
+     const x=(w.x-v.x)*Math.sin(v.yaw)-(w.z-v.z)*Math.cos(v.yaw)
+     for(const [j,d] of [-3,4,10,17,23,32].entries())if(x>d)foto('Passieren-'+j,q)
+    }
+   }
+   if(v.id==='car2'&&!alt)for(const d of [65,35,18,6]){
+    if(Math.hypot(v.x-map.exit.x,v.z-map.exit.z)<d)foto('Villa-'+d,q)
+   }
+   if(q.sw.ride.beschuss?.length){
+    const name='Abwehr-'+v.id
+    if(!alt)profil[name]??=q.t
+    foto(name,q)
+   }
+   if(v.antrieb?.glas>=.99&&v.speed>5&&Math.abs(v.steer)>.05)foto('Optik-'+v.id,q)
+   if(!cockpit&&alt&&v.id==='car1'&&Math.hypot(v.x-map.nodes.Uferkurve.x,v.z-map.nodes.Uferkurve.z)<62){
+    i.aim=true
+    for(const j of [0,1,2,3])if((v.antrieb?.glas||0)>=j/3)foto('Kurvenoptik-'+j,q)
+   }
+   if(!cockpit&&alt&&v.id==='car2'&&Math.hypot(v.x-map.nodes.Mosterei.x,v.z-map.nodes.Mosterei.z)<58){
+    i.aim=true
+    for(const j of [0,1,2,3])if((v.antrieb?.glas||0)>=j/3)foto('Hofoptik-'+j,q)
+   }
+   if(q.sw.ride.flug.length)foto('Feuer-'+v.id,q)
+   if(alt&&v.pull>.1&&v.zoom)foto('Stoss-'+v.id,q)
+   for(const w of q.sw.konvoi)if(w.defekt||!w.hp){
+    const name='Ausfall-'+w.id.split('/').at(-1)
+    const st=q.t-(ab[name]??=q.t)
+    // Nach dem Treffer mit dem rechten Stick am Wagen bleiben. Auch hier
+    // entscheidet die normale Blickbegrenzung, wann er aus dem Bild fährt.
+    if(alt&&st<2.55&&name==='Ausfall-'+(v.id==='car1'?'verfolger':'vorhut')){
+     i.dx=clamp(angle(face(v,w)-q.p.yaw),-.024,.024)
+     i.dy=clamp(Math.atan2(w.y+1-v.y-2.6,Math.hypot(v.x-w.x,v.z-w.z))-q.p.pitch,-.012,.012)
+     i.aim=true
+    }
+    for(const d of [0,.3,.7,1.2,1.7,2.4])if(st>=d)foto(name+'-'+d,q)
+   }
+   for(const [name,start] of Object.entries(profil)){
+    const n=Math.round((q.t-start)*120)
+    if(n>=0&&n<=52&&n%2===0)(laufbilder[name]??=[]).push(structuredClone(q))
+   }
+  }})
+  if(spiel.mode!=='report')throw Error('Unvollständige Bildfahrt')
+  return [ergebnis.sekunden,serie.map(a=>a[0]),Object.keys(laufbilder),[...offen.keys()]]
+ }
+ window.ringblick=async bild=>{
+  s=bild;v=s.sw.ride.flotte[0];await personal()
+  if(s.sw.seat)throw Error('Martin sitzt noch im Wagen')
+  return render()
+ }
  window.aufnahme=async index=>{
   s=JSON.parse(serie[index][1]);v=eigeneFahrt(s);await personal()
   return [s.t.toFixed(2),...render()]
@@ -207,8 +295,12 @@ if __name__=='__main__':
     p.add_argument('--shots',type=Path)
     p.add_argument('--touch',action='store_true')
     p.add_argument('--profil',action='store_true')
+    p.add_argument('--low',action='store_true',help='Reduzierte Details der Spielwelt prüfen')
     p.add_argument('--hafen',action='store_true')
     p.add_argument('--kontakt',action='store_true')
+    p.add_argument('--mittelland',action='store_true')
+    p.add_argument('--ringblick',type=Path,help='Gespeicherte Fussblicke aus swiss03-ringblick.mjs')
+    p.add_argument('--cockpit',action='store_true',help='Die drei Ufer- und Obstbilder ohne zusätzlichen Optikwechsel aufnehmen')
     p.add_argument('--aktivprofil',action='store_true')
     p.add_argument('--basis',type=Path,default=GAME)
     o=p.parse_args()
@@ -235,10 +327,37 @@ function assert(ok,msg){if(!ok)throw Error(msg)}
 assert.equal=(a,b)=>assert(a===b,a+' != '+b)
 ''')
             route.fulfill(content_type='text/javascript; charset=utf-8',body=text)
-        for module in ['swiss-weg.mjs','swiss-fahrer.mjs']:
+        for module in ['swiss-weg.mjs','swiss-fahrer.mjs','swiss-adlerauge-lauf.mjs']:
             page.route('**/fehldruck/tests/'+module,eingaben)
         page.goto(f'http://127.0.0.1:{web.server_port}/fehldruck/steuerstand')
         page.evaluate(probe)
+        page.evaluate('low=>window.probeLow=low',o.low)
+        if o.ringblick:
+            assert o.shots
+            page.evaluate('probe',[3,'car1'])
+            bilder=json.loads(o.ringblick.read_text('utf8'))
+            assert len(bilder)>=4
+            for j,bild in enumerate(bilder):
+                page.evaluate('ringblick',bild)
+                print('Aussenring',j,round(bild['t'],3))
+                page.screenshot(path=o.shots/f'Ring-{j}.jpg',quality=91)
+            assert not errors,errors
+        if o.mittelland:
+            assert o.shots
+            for alt in ([True] if o.cockpit else [False, True]):
+                page.evaluate('probe',[3,'car1'])
+                seconds,labels,profile,offen=page.evaluate('mittelland',[alt,o.cockpit])
+                print('Bildfahrt',alt,seconds,'s',labels,'offen',offen,flush=True)
+                assert not offen, offen
+                zeiten=[]
+                for i,label in enumerate(labels):
+                    t,*_=page.evaluate('aufnahme',i)
+                    zeiten.append(f'{label}\t{t}')
+                    page.screenshot(path=o.shots/f"{int(alt)}-{label}.jpg",quality=91)
+                (o.shots/f'{int(alt)}-zeiten.tsv').write_text('\n'.join(zeiten)+'\n',encoding='utf8')
+                for name in profile:
+                    print('Bildfolge',name,page.evaluate('profil',name),flush=True)
+                assert not errors,errors
         if o.aktivprofil:
             for n,key in [(3,'car1'),(6,'heli'),(9,'heli'),(10,'ac'),(11,'tank')]:
                 if o.ids and n not in o.ids:continue
@@ -249,7 +368,7 @@ assert.equal=(a,b)=>assert(a===b,a+' != '+b)
                     if o.shots:page.screenshot(path=o.shots/f"{n:02}-aktiv-{name}-{w}.jpg",quality=90)
                     assert not errors,errors
         for n,key in [(3,'car1'),(3,'car2'),(6,'heli'),(8,'lift'),(9,'gondel'),(9,'heli'),(10,'ac'),(11,'tank'),(12,'lift')]:
-            if o.aktivprofil or o.ids and n not in o.ids:continue
+            if o.aktivprofil or o.mittelland or o.ringblick or o.ids and n not in o.ids:continue
             for label in ['probe','start','weiter','ende']:
                 result=page.evaluate('([n,key])=>'+label+'([n,key])',[n,key])
                 print(label,result,flush=True)

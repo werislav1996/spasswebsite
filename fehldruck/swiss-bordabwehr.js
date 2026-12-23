@@ -4,6 +4,8 @@
 import {notice} from './combat.js'
 import {add,angle,clear,clamp,dist,face,len,sound,vec,wall} from './space.js'
 import {eigeneFahrt,fahrzeugMasse,fahrzeugSchaden,aufFahrzeug} from './swiss-fuhrpark.js'
+import {bewaffnet} from './swiss-eskorte.js'
+import {dachAchse,dachProbe} from './swiss-dachstation.js'
 
 // Reichweite, Geschossgeschwindigkeit, Kraft, Richtzeit, Nachladezeit, Schwenken.
 const serien={
@@ -13,6 +15,10 @@ const serien={
  tank:[207,325,47,1.49,5.05,.92],
  apc:[171,385,22,1.36,4.19,1.29]
 }
+// Absichtlich kein allgemeines Profil für Autos. Die Freigabe verlangt
+// einen konkreten Dienstwagen, den Fahrer und seinen zweiten Sitz.
+const begleitung=[124,366,5,1.13,8.36,2.17]
+const daten=v=>bewaffnet(v)?begleitung:serien[v.kind]
 const punkt=({x,y,z})=>({x,y,z})
 const sichereZahl=(x,b)=>Number.isFinite(x)&&Math.abs(x)<=b
 const valide=p=>p&&sichereZahl(p.x,9000)&&sichereZahl(p.y,1700)&&sichereZahl(p.z,9000)
@@ -24,36 +30,44 @@ export function abwehrGueltig(s){
   if(!Array.isArray(a)||a.length>12)return false
   const ids=new Set()
   for(const q of a){
-   const v=s.sw.konvoi.find(v=>v.id===q?.id),profil=v&&serien[v.kind]
-   if(!profil||ids.has(q.id)||!valide(q.start)||!valide(q.dir)||
-    !Number.isFinite(q.weg)||q.weg<0||q.weg>profil[0]+36||q.t!==v.ausgeloest||!v.salven||
+   const v=s.sw.konvoi.find(v=>v.id===q?.id),profil=v&&daten(v),auto=profil===begleitung
+   const key=auto?q.id+'/'+q.nr:q?.id
+   if(!profil||ids.has(key)||!valide(q.start)||!valide(q.dir)||
+    !Number.isFinite(q.weg)||q.weg<0||q.weg>profil[0]+36||!v.salven||
+    (auto?s.sw.n!==3||!Number.isSafeInteger(q.nr)||q.nr<1||q.nr>v.salven||q.nr<v.salven-2||
+     q.schuetze!==v.sitze[1]||q.t>v.ausgeloest||(q.nr===v.salven)!==(q.t===v.ausgeloest)||
+     v.ausgeloest-q.t<(v.salven-q.nr)*.14:q.t!==v.ausgeloest)||
     len(q.start,v)>6+(s.t-q.t)*(v.tempo+25)||
     Math.abs(Math.hypot(q.dir.x,q.dir.y,q.dir.z)-1)>1e-6||!sichereZahl(q.t,s.t+.001)||q.t<0||
     Math.abs((s.t-q.t)*profil[1]-q.weg)>.1)return false
-   ids.add(q.id)
+   ids.add(key)
   }
  }
  for(const v of s.sw.konvoi){
-  if(v.salven!=null&&(!serien[v.kind]||!Number.isSafeInteger(v.salven)||v.salven<1||v.ausgeloest==null))return false
-  if(v.laden!=null&&(!sichereZahl(v.laden,s.t+5.06)||v.laden<0))return false
+  if(v.salven!=null&&(!daten(v)||!Number.isSafeInteger(v.salven)||v.salven<1||v.ausgeloest==null))return false
+  if(v.folgeschuss!=null&&(!bewaffnet(v)||!v.salven||![1,2].includes(v.folgeschuss)||!v.sichtung))return false
+  if(v.laden!=null&&(!sichereZahl(v.laden,s.t+(bewaffnet(v)?begleitung[4]+.66:5.06))||v.laden<0))return false
   if(!sichereZahl(v.warnung,s.t+1.51)||v.warnung<0)return false
   if(v.zielt!=null&&(typeof v.zielt!=='boolean'||v.zielt&&(!v.sichtung||!v.vorhalt||!sichereZahl(v.warnung,s.t+1.51))))return false
   if((v.sichtung!=null)!==(v.vorhalt!=null))return false
-  if(v.sichtung!=null&&(!serien[v.kind]||!valide(v.sichtung)||!sichereZahl(v.sichtung.t,s.t+.001)||v.sichtung.t<0))return false
+  if(v.sichtung!=null&&(!daten(v)||!valide(v.sichtung)||!sichereZahl(v.sichtung.t,s.t+.001)||v.sichtung.t<0))return false
   if(v.vorhalt!=null&&(!valide(v.vorhalt)||!v.sichtung||len(v.vorhalt,v.sichtung)>56))return false
   if(v.ausgeloest!=null&&(!v.salven||!sichereZahl(v.ausgeloest,s.t+.001)||v.ausgeloest<0))return false
  }
  return true
 }
-export function verloren(v){if(v.sichtung){delete v.sichtung;delete v.vorhalt;v.zielt=false}}
+export function verloren(v){
+ if(v.sichtung){delete v.sichtung;delete v.vorhalt;v.zielt=false}
+ delete v.folgeschuss
+}
 export function bordziel(s,v,src,dt,emit,log){
- const ziel=eigeneFahrt(s),profil=serien[v.kind]
- if(!ziel||!profil||!['heli','tank'].includes(ziel.kind)||ziel.state!=='fahrt'||!ziel.hp){
+ const ziel=eigeneFahrt(s),profil=daten(v),auto=profil===begleitung
+ if(!ziel||!profil||!(auto?s.sw.n===3&&ziel.id===(v.id==='swiss03/vorhut'?'car2':'car1'):['heli','tank'].includes(ziel.kind))||ziel.state!=='fahrt'||!ziel.hp){
   verloren(v);return false
  }
  const [reichweite,tempo,,dauer,intervall,drehen]=profil
- const werk=ziel.kind==='tank',stufe=werk?({easy:-1,normal:0,hard:1})[s.difficulty]||0:0
- const p={x:ziel.x,y:ziel.y+(ziel.kind==='heli'?1.59:1.46),z:ziel.z}
+ const werk=ziel.kind==='tank',stufe=werk||auto?({easy:-1,normal:0,hard:1})[s.difficulty]||0:0
+ const p={x:ziel.x,y:ziel.y+(auto?1.18:ziel.kind==='heli'?1.59:1.46),z:ziel.z}
  const d=len(src,p)
  // Der Begleitheli hat sein Geschütz auf der Martin zugewandten Seite.
  // Bei der gegenläufigen Kurve schirmt der eigene Rumpf das Ziel ab.
@@ -65,8 +79,8 @@ export function bordziel(s,v,src,dt,emit,log){
  const blind=ziel.kind==='heli'&&(seitlich< -1.33||seitlich>1.28||hoch< -1.29||hoch>.47)
  if(blind||d>reichweite||d<5||rueckseite||v.zustand==='abdrehen'||!vorhanden(s,v)){verloren(v);return true}
  const t=s.t
- if(!v.sichtung||t-v.sichtung.t>=.073||werk&&v.zielt){
-  if(!clear(s,src,p)){verloren(v);return true}
+ if(!v.sichtung||t-v.sichtung.t>=.073||werk&&v.zielt||auto&&v.zielt){
+  if(!clear(s,src,p,.03,false,auto?v.id:null)){verloren(v);return true}
   const alt=v.sichtung,seit=alt?t-alt.t:0
   const q=punkt(p)
   // Der Schütze führt nur im kurzen Fenster vor. Ein Richtungswechsel
@@ -79,9 +93,18 @@ export function bordziel(s,v,src,dt,emit,log){
  }
  const q=v.vorhalt,delta=angle(face(src,q)-v.turret)
  v.turret=angle(v.turret+clamp(delta,-drehen*dt,drehen*dt))
- v.pitch=Math.atan2(q.y-src.y,dist(src,q))
+ const pitch=Math.atan2(q.y-src.y,dist(src,q))
+ v.pitch=auto?clamp(v.pitch+clamp(pitch-v.pitch,-dt,dt),-.17,.45):pitch
+ // Beim Vorbeiziehen dreht die Station bereits. Nur nach dem Spurwechsel
+ // im rückwärtigen Sektor und mit fahrbereitem Geschütz gibt es eine Salve.
+ if(auto&&(v.geleit.absicht!=='voraus'||v.speed<4||d<10||Math.abs(angle(face(src,p)-v.yaw))<2.37||
+   v.waffenausfall||v.defekt||v.door||Math.abs(pitch-v.pitch)>.07)){
+  v.zielt=false;delete v.folgeschuss;return true
+ }
+ // Sichtverlust löscht die vorbereitete Folge. Nach einer vollständigen
+ // Salve bleibt dem Fahrer eine längere Pause bis zur nächsten Warnung.
  if(t<(v.laden??0)||Math.abs(delta)>.17||!v.sichtung)return true
- if(!v.zielt){
+ if(!v.zielt&&!v.folgeschuss){
   v.zielt=true;v.warnung=t+Math.min(1.5,dauer-(werk?.16:0)-stufe*.16)
   sound(emit,'heavyWarn',src,'lmg')
   log(s,v.id,'Aufgeschaltet',src)
@@ -92,12 +115,20 @@ export function bordziel(s,v,src,dt,emit,log){
  // hängt von der Fahrzeugbewegung ab und ist nach einem Laden identisch.
  const panzer=v.kind==='tank',phase=(v.salven||0)*2.39996+v.sitze[1]*1.53
  const streuung=(panzer?.006:.011)+Math.min(.008,Math.abs(v.speed)*.00038)
- const richtung=vec(v.turret+Math.sin(phase)*streuung,v.pitch+Math.cos(3*phase)*streuung*.78)
- const mündung=add(src,richtung,panzer?4.34:v.kind==='apc'?3.93:.66)
- if(!clear(s,src,mündung)||!clear(s,mündung,p)){verloren(v);return true}
+ const rohr=auto&&dachAchse(v)
+ const richtung=auto?rohr.richtung:vec(v.turret+Math.sin(phase)*streuung,v.pitch+Math.cos(3*phase)*streuung*.78)
+ const mündung=auto?rohr.start:add(src,richtung,panzer?4.34:v.kind==='apc'?3.93:.66)
+ if((auto?dachProbe(s,v).body:!clear(s,src,mündung))||!clear(s,mündung,p)){verloren(v);return true}
  const salve=s.sw.ride.beschuss??=[]
- salve.push({id:v.id,t,start:mündung,dir:richtung,weg:0})
+ const schuss={id:v.id,t,start:mündung,dir:richtung,weg:0}
+ salve.push(schuss)
  v.ausgeloest=t;v.laden=t+intervall-(stufe>0?.25:0);v.zielt=false;v.salven=(v.salven||0)+1
+ if(auto){
+  schuss.nr=v.salven;schuss.schuetze=v.sitze[1]
+  v.folgeschuss=(v.folgeschuss??3)-1
+  if(v.folgeschuss)v.laden=t+.158
+  else{delete v.folgeschuss;v.laden=t+intervall-stufe*.65}
+ }
  log(s,v.id,'Bordschuss',mündung)
  notice(s,mündung,panzer?175:111,false,'shot',v.sitze[1])
  emit({type:'hostile',flight:true,id:panzer?'m82':'lmg',pos:mündung,time:t,attacker:v.sitze[1]})
@@ -109,13 +140,16 @@ export function gegenflug(s,dt,emit,log){
  const v=eigeneFahrt(s)
  for(let j=liste.length-1;j>=0;j--){
   const q=liste[j],von=s.sw.konvoi.find(v=>v.id===q.id)
-  const [reichweite,tempo,kraft]=serien[von.kind]
+  const [reichweite,tempo,kraft]=daten(von)
   const start=add(q.start,q.dir,q.weg),d=dt*tempo
   const h=wall(s,start,q.dir,d)
-  if(v?.hp&&aufFahrzeug(v,start,q.dir,h.d)<h.d){
+  const kontakt=v?.hp?aufFahrzeug(v,start,q.dir,h.d):Infinity
+  if(kontakt<h.d){
    const faktor=v.kind!=='heli'?1:s.difficulty==='easy'?.60:s.difficulty==='hard'?1.06:.84
    fahrzeugSchaden(s,v,kraft*faktor,emit)
-   log(s,q.id,'Treffer · '+v.id,v)
+   const ort=add(start,q.dir,kontakt)
+   log(s,q.id,'Treffer · '+v.id,bewaffnet(von)?ort:v)
+   if(bewaffnet(von))emit({type:'impact',mat:'metal',pos:ort,force:5})
    sound(emit,'metal',punkt(v))
    liste.splice(j,1)
   }else if(h.body||q.weg+d>reichweite+36){

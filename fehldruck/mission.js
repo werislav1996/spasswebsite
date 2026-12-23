@@ -50,6 +50,7 @@ import {dienstSchritt} from './swiss-dienst.js'
 import {auftaktSchritt,unbewaffnet} from './swiss-auftakt.js'
 import {optikFaktor} from './swiss-bord.js'
 import {amPult,schwenken,drohnenSchritt,drohneZurueck} from './swiss-adlerauge-drohnen.js'
+import {fahrpause} from './swiss-mittelland-stand.js'
 import * as fahrt from './swiss-fahrt.js'
 export function newGame(practice=false,op=null,plan=2,carry=[]){
  const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
@@ -563,6 +564,7 @@ function locomotion(s,i,dt,emit){
   if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true,'step',-1)
  }
 }
+const offeneFahrpunkte=new WeakMap()
 export function step(s,i,dt,emit=()=>{}){
  // Einen Kontrollpunkt erst nach Trefferfolgen und Entfernen gezündeter Würfe übernehmen.
  let write
@@ -571,6 +573,8 @@ export function step(s,i,dt,emit=()=>{}){
   if(e.type==='save'||e.type==='extraSave'||e.type==='swissSave')write=e
   else emit(e)
  }
+ const werkstatt=s.sw?.n===3&&s.sw.seat==='car2'&&s.sw.ride.flotte.find(v=>v.id==='car2')
+ const imEinstieg=werkstatt&&werkstatt.state==='ein'
  const zeit=s.t,bewegt=s.mode==='play'
  if(amPult(s)){
   if(!bewegt)drohneZurueck(s,emit)
@@ -598,6 +602,16 @@ export function step(s,i,dt,emit=()=>{}){
  if(s.sw&&s.mode==='dead')s.sw.breach=0
  if(s.mode==='dead'){s.p.motion=null;s.p.sprinting=false;resetTrigger(s.w)}
  if(s.mode!=='paused'&&focusLeft(s)&&!focusReady(s))resetFocus(s)
+ if(s.sw?.n===3&&bewegt&&s.mode==='play'){
+  if(imEinstieg&&werkstatt.state==='fahrt'&&!s.sw.passed.car2)write??={type:'swissSave',einstieg:'car2'}
+  if(write)offeneFahrpunkte.set(s,write)
+  write=offeneFahrpunkte.get(s)
+  if(write&&!fahrpause(s))return
+  if(write){
+   offeneFahrpunkte.delete(s)
+   if(!write.landung)emit({type:'hint',text:'Kontrollpunkt · '+s.sw.rows[s.stage-1].name,duration:2.4})
+  }
+ }
  if(write&&!s.practice&&s.mode==='play')emit(write)
 }
 function tick(s,i,dt,emit){

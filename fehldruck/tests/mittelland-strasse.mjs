@@ -11,20 +11,31 @@ import {zubringerBild} from '../swiss-mittelland-zubringer.js'
 
 const s=newGame(false,'swiss03'),m=karte(s.op),teile=[]
 const {w,h,d}=fahrzeugMasse('car')
-assert.deepEqual(m.routes.car1.slice(4,8).map(p=>[p.name,p.y]),
- [['Viadukt',12],['Tunnelportal',10],['Röhre',9],['Galerie',7]])
-assert.equal(m.konvoi.kolonne[0].x,m.routes.car1[4].x)
-assert.equal(m.nodes.Uferstrasse.y,0)
+assert.deepEqual(m.routes.car1.filter(p=>['Viadukt','Tunnelportal','Röhre','Galerie'].includes(p.name)).map(p=>[p.name,p.y]),
+ [['Viadukt',13],['Tunnelportal',12],['Röhre',9],['Galerie',7]])
+assert.equal(m.konvoi.kolonne[0].name,'Viadukt')
+assert.equal(m.nodes.Uferstrasse.y,1)
+assert(m.konvoi.verfolger[0].x<m.start.x)
+assert(m.routes.ufer.includes(m.nodes.Hafenbrücke))
+assert(m.ways.filter(e=>e.kind==='tunnel').length>20)
 let seed=31
 function koerper(x,y,z,b,h,t,c,stil,rx=0,ry=0,rz=0){
  assert([x,y,z,b,h,t,rx,ry,rz].every(Number.isFinite))
  assert(Math.min(b,h,t)>0)
- // Die vertikale Hülle schliesst Neigungen der Längsbänder mit ein.
- teile.push({x,y,z,b,h:h+b*Math.abs(Math.sin(rz))+t*Math.abs(Math.sin(rx)),t,ry,stil})
+ // Lokale YXZ-Drehung des Renderers. Bei einem liegenden Lüfter
+ // wird der Durchmesser zur Höhe und die Zylinderlänge zur Breite.
+ const sin=Math.abs(Math.sin(rz)),cos=Math.abs(Math.cos(rz))
+ const hoehe=(h*cos+b*sin)*Math.abs(Math.cos(rx))+t*Math.abs(Math.sin(rx))
+ if(h<.04&&stil===0)return // Bodenpfeil auf dem geneigten Belag
+ teile.push({x,y,z,b:b*cos+h*sin,h:hoehe,t,ry,stil})
 }
-const k={box:koerper,cyl:koerper,shaft:koerper,wire(){},flat(){},sign(){},
+let gruppiert=false
+const k={box(...werte){if(!gruppiert)koerper(...werte)},cyl:koerper,shaft:koerper,ell:koerper,wire(){},flat(){},sign(){},
+ begin(){gruppiert=true;return {position:{set(...p){assert(p.every(Number.isFinite))}},rotation:{}}},end(){gruppiert=false},
  random:()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
-zubringerBild(k,m,{baum,felsen})
+const bewegt=[]
+zubringerBild(k,m,{baum,felsen},bewegt)
+for(const f of bewegt)for(const t of [0,10,22,58])f({t})
 for(const [name,linie] of Object.entries({car1:m.routes.car1,ufer:m.routes.ufer,
  R1:m.konvoi.R1,verfolger:m.konvoi.verfolger,kolonne:m.konvoi.kolonne})){
  let ecken=0,abweichung=0

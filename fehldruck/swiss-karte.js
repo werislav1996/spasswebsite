@@ -49,7 +49,7 @@ function ausbau(m){
     if(a.z===b.z){feld.l=Math.min(a.x,b.x);feld.u=Math.max(a.x,b.x)}
    }
   }
-  if(a.y||b.y){
+  if(a.y||b.y||w.ast){
    const dx=b.x-a.x,dz=b.z-a.z,dd=dx*dx+dz*dz,dy=b.y-a.y
    if(dd>.01)m.wegdecken.push({a,w:w.w,dx,dz,dd,sx:dx*dy/dd,sz:dz*dy/dd,
     belag:{floor:true,mat:['bridge','stairs'].includes(w.kind)?'metal':'concrete'}})
@@ -62,17 +62,27 @@ function ausbau(m){
  m.bounds=['x','y','z'].map(k=>[Math.min(...m.points.map(p=>p[k]))-80,Math.max(...m.points.map(p=>p[k]))+80])
 }
 export function untergrund(m,x,z,y,details=false){
- let floor=-50,zone=null
+ let floor=-50,zone=null,fahrbahn=null,abstand=Infinity
  for(const o of m.boden(x,z)){
   if(x<o.l||x>o.u||z<o.t||z>o.f)continue
   if(o.r){
    if(o.r.y>floor&&o.r.y<=y+.235){floor=o.r.y;zone=o.r}
   }else{
    const w=o.w,{a,b}=w,u=abschnitt(w,x,z),h=a.y+(b.y-a.y)*u
-   if(h<=floor||h>y+.235||(a.x+(b.x-a.x)*u-x)**2+(a.z+(b.z-a.z)*u-z)**2>(w.w*.5)**2)continue
+   if(h>y+.235)continue
+   const d=(a.x+(b.x-a.x)*u-x)**2+(a.z+(b.z-a.z)*u-z)**2
+   if(d>(w.w*.5)**2)continue
+   // Die Kappen der gebogenen Fahrbahn überschneiden sich. Bei Gefälle
+   // darf die höher gelegene Kappe keine Stufe in die nächste Sehne legen.
+   if(w.ast){
+    if(d<abstand){abstand=d;fahrbahn={h,zone:u<.5?a:b}}
+    continue
+   }
+   if(h<=floor)continue
    floor=h;zone=u<.5?a:b
   }
  }
+ if(fahrbahn&&fahrbahn.h>floor)return details?fahrbahn.zone:fahrbahn.h
  return details?zone:floor
 }
 function bauen(info){

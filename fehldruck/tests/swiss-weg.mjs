@@ -161,6 +161,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   if(s.mode!=='play')break
   if(sw.seat==='car1'){
    steuern(s,m,tick,modus===1,fahrt)
+   if(m.n===3)fahrt.rundgang?.({lauf,gehe,tick,nach,N})
    continue
   }
   if(sw.passed.car1&&z===N.Halten)continue

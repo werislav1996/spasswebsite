@@ -1,6 +1,7 @@
 // Altsicherungen lassen sich ohne Auslieferung von Spielerprofilen nachstellen.
 // Optionaler erster Parameter: Verzeichnis mit alten JSON-Kontrollpunkten.
 // Mit --referenz <Pfad-zum-alten-fehldruck> stattdessen via Originaleingaben erzeugen.
+// --mittelland <Pfad-zum-fehldruck-von-f87d249> beschränkt dies auf 03.
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 import {resolve,join} from 'node:path'
@@ -41,21 +42,24 @@ function altstand(raw){
  ja(neu);assert.deepEqual(ids(neu),ids(s));assert.deepEqual(neu.sw.konvoi,JSON.parse(JSON.stringify(s.sw.konvoi)))
  anzahl++
 }
-if(process.argv[2]==='--referenz'){
+const mittelland=process.argv[2]==='--mittelland'
+if(mittelland||process.argv[2]==='--referenz'){
  const src=path=>pathToFileURL(resolve(process.argv[3],path)).href
  const {spielen}=await import(src('tests/swiss-weg.mjs'))
  const {lauf:original}=await import(src('swiss-lauf.js'))
  const db=new Map(),l=original({getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)})
- let s=l.start(1,false,'normal')
- for(let n=1;n<=12;n++){
+ const {newGame:alt}=await import(src('mission.js'))
+ let s=mittelland?alt(false,'swiss03'):l.start(1,false,'normal')
+ if(mittelland)s.difficulty='normal'
+ for(let n=1;n<=(mittelland?1:12);n++){
   altstand(JSON.stringify(s))
   spielen(s,0,(e,q)=>{if(e.type==='swissSave')altstand(JSON.stringify(q))})
-  s=l.naechste(l.ziel(s))
+  if(!mittelland)s=l.naechste(l.ziel(s))
  }
 }else if(process.argv[2]){
  for(const name of readdirSync(process.argv[2]).filter(k=>/^swiss\d\d-\d-\d+\.json$/.test(k)))altstand(readFileSync(join(process.argv[2],name),'utf8'))
 }
-if(process.argv[2]){assert(anzahl>=60);assert(mitSitz>0)}
+if(process.argv[2]){assert(anzahl>=(mittelland?6:60));assert(mitSitz>0)}
 for(let n=1;n<=12;n++){
  const s=newGame(false,'swiss'+String(n).padStart(2,'0'))
  s.difficulty="normal"

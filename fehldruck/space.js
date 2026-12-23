@@ -346,7 +346,7 @@ function movingSlab(p,v,old,b,span,max){
  return lo
 }
 const planes=[['x','left','right'],['y','low','high'],['z','back','front']]
-export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSupport=null){
+export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSupport=null,skipVehicle=null){
  const {all,groups,shortRays,auswahl}=geometry(s)
  let limit=range,body=null
  const q={x:1/(v.x||1e-10),y:1/(v.y||1e-10),z:1/(v.z||1e-10)}
@@ -384,6 +384,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8||s.sw.n===13))for(const b of bewegteBauten(s))check(b)
  if(s.sw)for(const b of fuhrparkSperre(s,false)){
+  if(skipVehicle&&b.fahrzeug===skipVehicle)continue
   if(!b.strahl)check(b)
   else if(slab(p,q,b,limit)<limit){const d=b.strahl(p,v,limit);if(d>=0&&d<limit){body=b;limit=d}}
  }
@@ -408,11 +409,11 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  return {d:limit,body,at:add(p,v,limit)}
 }
-export function clear(s,a,b,tol=.03,durchGlas=false){
+export function clear(s,a,b,tol=.03,durchGlas=false,skipVehicle=null){
  const d=len(a,b)
  if(d<tol)return true
  const v={x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d}
- return !wall(s,a,v,d-tol,undefined,durchGlas).body
+ return !wall(s,a,v,d-tol,undefined,durchGlas,null,null,skipVehicle).body
 }
 export function smokeFree(s,a,b){
  for(const q of s.clouds){

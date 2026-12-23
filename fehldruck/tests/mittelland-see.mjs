@@ -9,7 +9,10 @@ import {face,stand} from '../space.js'
 import {newGame} from '../mission.js'
 
 const s=newGame(false,'swiss03'),m=karte(s.op),teile=[],seen=[]
-const wege=m.ways.filter(e=>e.kind==='road'&&e.a.x>=3000&&e.b.x>e.a.x)
+const wege=m.ways.filter(e=>['werkhof','land','obst','wald','dorf','hof','forst'].includes(e.ast))
+assert(m.mittellandWege.hof.includes(m.nodes.Mostweg))
+assert(m.mittellandWege.spange.includes(m.nodes.Hintergasse))
+assert(m.konvoi.obst.some(q=>q.name==='Mostweg'))
 function messen(x,y,z,w,h,d,farbe,stil,rx=0,ry=0,rz=0){
  assert([x,y,z,w,h,d,rx,ry,rz].every(Number.isFinite),'Ungültiges Bauteil')
  if(stil===20&&w>100)for(const u of [-w/2,w/2])for(const v of [-d/2,d/2])
@@ -43,7 +46,7 @@ for(const {a,b,w} of wege){
 }
 const {w,d,h}=fahrzeugMasse('car')
 let proben=0
-for(const spur of [m.routes.car2,m.routes.obst,m.konvoi.vorhut,m.konvoi.kolonne.filter(p=>p.x>3000)]){
+for(const spur of [m.routes.car2,m.routes.obst,m.konvoi.vorhut,m.konvoi.obst,m.mittellandWege.spange,m.konvoi.kolonne.filter(p=>p.x>3000)]){
  for(let i=1;i<spur.length;i++){
   const a=spur[i-1],b=spur[i],yaw=face(a,b),n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)*2)
   for(let j=0;j<=n;j++){

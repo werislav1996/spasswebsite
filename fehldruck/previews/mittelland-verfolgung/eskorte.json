@@ -1,0 +1,441 @@
+[
+ {
+  "art": "fahren",
+  "id": "swiss03/verfolger",
+  "figuren": [
+   "swiss03/A/1",
+   "swiss03/A/2"
+  ],
+  "minimum": 5.743,
+  "treffer": 3,
+  "schaden": 0,
+  "bilder": [
+   {
+    "grund": "Anfang",
+    "t": 0,
+    "weg": 0,
+    "x": -15,
+    "z": -3.8,
+    "vor": -15,
+    "rechts": -3.8,
+    "tempo": 0,
+    "martin": 0,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Links",
+    "t": 8.275,
+    "weg": 179.686,
+    "x": 164.301,
+    "z": -0.52,
+    "vor": -5.993,
+    "rechts": -5.39,
+    "tempo": 31.979,
+    "martin": 24.529,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "einscheren",
+    "t": 14.725,
+    "weg": 388.483,
+    "x": 364.033,
+    "z": -48.018,
+    "vor": 13.516,
+    "rechts": -4.335,
+    "tempo": 32.7,
+    "martin": 29.4,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "voraus",
+    "t": 16.108,
+    "weg": 433.821,
+    "x": 407.613,
+    "z": -35.764,
+    "vor": 17.245,
+    "rechts": -1.739,
+    "tempo": 31.354,
+    "martin": 29.4,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Bordschuss",
+    "t": 17.242,
+    "weg": 465.674,
+    "x": 439.243,
+    "z": -35.902,
+    "vor": 18.391,
+    "rechts": -3.909,
+    "tempo": 26.593,
+    "martin": 24.476,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 1,
+    "abweichungVomHeckGrad": 0.698
+   },
+   {
+    "grund": "Bordschuss",
+    "t": 17.4,
+    "weg": 470.055,
+    "x": 443.563,
+    "z": -36.628,
+    "vor": 18.998,
+    "rechts": -3.865,
+    "tempo": 26.641,
+    "martin": 24.476,
+    "hp": 137,
+    "auto": 335,
+    "schuesse": 2,
+    "abweichungVomHeckGrad": 3.212
+   },
+   {
+    "grund": "Bordschuss",
+    "t": 17.558,
+    "weg": 474.407,
+    "x": 447.853,
+    "z": -37.358,
+    "vor": 19.598,
+    "rechts": -3.615,
+    "tempo": 26.499,
+    "martin": 24.642,
+    "hp": 137,
+    "auto": 330,
+    "schuesse": 3,
+    "abweichungVomHeckGrad": 4.439
+   },
+   {
+    "grund": "ausweichen",
+    "t": 21.642,
+    "weg": 592.613,
+    "x": 561.458,
+    "z": -37.214,
+    "vor": 10.892,
+    "rechts": 29.678,
+    "tempo": 28.752,
+    "martin": 29.4,
+    "hp": 137,
+    "auto": 325,
+    "schuesse": 3
+   },
+   {
+    "grund": "aufholen",
+    "t": 23.4,
+    "weg": 648.975,
+    "x": 613.411,
+    "z": -15.625,
+    "vor": -22.307,
+    "rechts": 74.606,
+    "tempo": 32.7,
+    "martin": 29.4,
+    "hp": 137,
+    "auto": 325,
+    "schuesse": 3
+   },
+   {
+    "grund": "Ende",
+    "t": 24.008,
+    "weg": 668.865,
+    "x": 630.597,
+    "z": -5.614,
+    "vor": -27.929,
+    "rechts": 94.001,
+    "tempo": 32.7,
+    "martin": 29.4,
+    "hp": 137,
+    "auto": 325,
+    "schuesse": 3
+   }
+  ]
+ },
+ {
+  "art": "bremsen",
+  "id": "swiss03/verfolger",
+  "figuren": [
+   "swiss03/A/1",
+   "swiss03/A/2"
+  ],
+  "minimum": 5.679,
+  "treffer": 0,
+  "schaden": 0,
+  "bilder": [
+   {
+    "grund": "Anfang",
+    "t": 0,
+    "weg": 0,
+    "x": -15,
+    "z": -3.8,
+    "vor": -15,
+    "rechts": -3.8,
+    "tempo": 0,
+    "martin": 0,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Links",
+    "t": 8.275,
+    "weg": 179.686,
+    "x": 164.301,
+    "z": -0.52,
+    "vor": -5.993,
+    "rechts": -5.39,
+    "tempo": 31.979,
+    "martin": 24.529,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Ende",
+    "t": 24.008,
+    "weg": 687.426,
+    "x": 645.379,
+    "z": 4.383,
+    "vor": 130.092,
+    "rechts": 81.995,
+    "tempo": 32.7,
+    "martin": 29.4,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   }
+  ]
+ },
+ {
+  "art": "feuern",
+  "id": "swiss03/verfolger",
+  "figuren": [
+   "swiss03/A/1",
+   "swiss03/A/2"
+  ],
+  "minimum": 5.838,
+  "treffer": 0,
+  "schaden": 3,
+  "bilder": [
+   {
+    "grund": "Anfang",
+    "t": 0,
+    "weg": 0,
+    "x": -15,
+    "z": -3.8,
+    "vor": -15,
+    "rechts": -3.8,
+    "tempo": 0,
+    "martin": 0,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Links",
+    "t": 8.275,
+    "weg": 179.686,
+    "x": 164.301,
+    "z": -0.52,
+    "vor": -5.993,
+    "rechts": -5.39,
+    "tempo": 31.979,
+    "martin": 24.529,
+    "hp": 137,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Getroffen",
+    "t": 8.842,
+    "weg": 197.157,
+    "x": 180.942,
+    "z": -5.534,
+    "vor": -2.81,
+    "rechts": -5.803,
+    "tempo": 31.933,
+    "martin": 28.296,
+    "hp": 85,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Getroffen",
+    "t": 8.942,
+    "weg": 200.389,
+    "x": 183.991,
+    "z": -6.604,
+    "vor": -2.324,
+    "rechts": -5.726,
+    "tempo": 32.54,
+    "martin": 28.961,
+    "hp": 33,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Getroffen",
+    "t": 9.042,
+    "weg": 203.596,
+    "x": 187.017,
+    "z": -7.667,
+    "vor": -1.941,
+    "rechts": -5.575,
+    "tempo": 31.648,
+    "martin": 29.4,
+    "hp": 0,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Wrack",
+    "t": 11.375,
+    "weg": 240.512,
+    "x": 218.544,
+    "z": -26.719,
+    "vor": -34.533,
+    "rechts": -5.048,
+    "tempo": 0,
+    "martin": 29.4,
+    "hp": 0,
+    "auto": 340,
+    "schuesse": 0
+   },
+   {
+    "grund": "Ende",
+    "t": 24.008,
+    "weg": 240.512,
+    "x": 218.544,
+    "z": -26.719,
+    "vor": -357.574,
+    "rechts": -154.265,
+    "tempo": 0,
+    "martin": 29.4,
+    "hp": 0,
+    "auto": 340,
+    "schuesse": 0
+   }
+  ]
+ },
+ {
+  "id": "swiss03/kolonne",
+  "ausfall": 30.192,
+  "halt": 31.867,
+  "ort": [
+   940.682,
+   -55.999
+  ],
+  "ankunft": 96.65,
+  "strecke": 72.317,
+  "sperre": false,
+  "bericht": 300.9,
+  "wrackErhalten": true
+ },
+ {
+  "nebenweg": false,
+  "belege": {
+   "swiss03/verfolger": {
+    "zeit": 17.242,
+    "ast": "verfolger",
+    "tempo": 26.593,
+    "vor": 18.391,
+    "sitz": "car1",
+    "abweichungVomHeckGrad": 0.698,
+    "schuetze": "swiss03/A/2"
+   },
+   "swiss03/R1": {
+    "zeit": 47.925,
+    "ast": "R1",
+    "tempo": 28.482,
+    "vor": 17.789,
+    "sitz": "car1",
+    "abweichungVomHeckGrad": 9.8,
+    "schuetze": "swiss03/R1/29"
+   },
+   "swiss03/vorhut": {
+    "zeit": 239.3,
+    "ast": "vorhut",
+    "tempo": 12.25,
+    "vor": 31.232,
+    "sitz": "car2",
+    "abweichungVomHeckGrad": 3.512,
+    "schuetze": "swiss03/F/26"
+   }
+  },
+  "zeit": 305.475,
+  "hp": [
+   223.24,
+   250
+  ]
+ },
+ {
+  "ankunft": {
+   "id": "swiss03/R1",
+   "x": 2676.034,
+   "z": 0.234,
+   "winkel": 2.037
+  },
+  "ring": true,
+  "nord": true,
+  "forstweg": [
+   4549.674,
+   85.001,
+   2.148
+  ],
+  "ausstieg": [
+   298.5416666665595,
+   299.2249999998922
+  ]
+ },
+ {
+  "nebenweg": true,
+  "belege": {
+   "swiss03/verfolger": {
+    "zeit": 17.242,
+    "ast": "verfolger",
+    "tempo": 26.593,
+    "vor": 18.391,
+    "sitz": "car1",
+    "abweichungVomHeckGrad": 0.698,
+    "schuetze": "swiss03/A/2"
+   },
+   "swiss03/vorhut": {
+    "zeit": 243,
+    "ast": "vorhut",
+    "tempo": 12.25,
+    "vor": 31.232,
+    "sitz": "car2",
+    "abweichungVomHeckGrad": 3.512,
+    "schuetze": "swiss03/F/26"
+   }
+  },
+  "zeit": 312.558,
+  "hp": [
+   197.44,
+   221.447
+  ]
+ },
+ {
+  "ankunft": {
+   "id": "swiss03/verfolger",
+   "x": 2676.034,
+   "z": 0.233,
+   "winkel": 2.037
+  },
+  "ring": true,
+  "nord": true,
+  "forstweg": [
+   4549.674,
+   85.001,
+   2.148
+  ],
+  "ausstieg": [
+   303.39166666655507,
+   304.0749999998878
+  ]
+ }
+]

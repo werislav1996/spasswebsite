@@ -1,5 +1,7 @@
 # SWISSMAN 03 · Feindliche Übernahme
 
+**Historischer Prüfstand.** Seit dem 23. Dezember gilt für Mission 03 die [Abnahme der Verfolgungsfahrt](SWISSMAN-MITTELLAND-VERFOLGUNG.md) mit neuen Strassen, Dachstationen, Besatzungen und erneuter Tunnelprobe.
+
 **Einzelabnahme Mittelland · Tag II, 00.20 Uhr · 22. Dezember 2026**
 
 Alle vier Kombinationen erreichen mit regulären Eingaben den Bericht mit sechs Abschnitten. Sowohl «Weiter» als auch der direkte Kapitelwechsel starten danach am Waldtor in 04. Ein enger Bremsversuch unmittelbar vor dem schwarzen Wagen kann die beiden Autos in der Röhre verkeilen. Die Reproduktion und die Grenzen der Abnahme stehen unten.

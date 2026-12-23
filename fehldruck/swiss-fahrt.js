@@ -1,5 +1,6 @@
 import {heliAchse,heliBlick,heliMotor,heliSchuss,lafetteGueltig,neueLafette,schwenken} from './swiss-heligeschuetz.js'
 import {anlegen,bordAbzug,bordDaten,bordGueltig,bordUhren} from './swiss-bord.js'
+import {dachAchse,dachBlick,dachDaten,dachEinbau,dachGeschoss,dachGueltig,dachHilfe,dachStoss,dachUhren,dachWaffe} from './swiss-dachstation.js'
 import {unterPause} from './unterlauf.js'
 import {liftseite,schwelleFrei} from './swiss-reduit-einsatz.js'
 import {antrieb,fahrwerk,panzerBlick,panzerSchuss,pruefeAntrieb} from './swiss-strassenantrieb.js'
@@ -88,6 +89,7 @@ export function startFahrt(s,map){
   if(!map.routes?.[id])continue
   const v=fahrzeug(map,id)
   if(v&&strasse(v))antrieb(v)
+  if(v&&sw.n===3)dachEinbau(v)
   if(v?.kind==='heli'){v.tief=true;v.lafette=neueLafette()}
   if(v?.kind==='ac'){anlegen(v);sw.ride.bordVersion=1;platzBereit(s,v)}
   if(v?.kind==='kabine')v.halte=[map.routes[id][0].y,map.routes[id].at(-1).y]
@@ -204,12 +206,14 @@ export function einsteigen(s,map,emit=()=>{}){
   }
   v.state='ein';v.zeit=0;v.einstieg={...ort(p),yaw:p.yaw,pitch:p.pitch}
   v.innenX=v.innenZ=0;v.look=false
+  if(dachWaffe(v))Object.assign(v.dach,{seite:0,hoehe:-.055,sperre:true,blockiert:false})
   if(v.kind==='ac')v.sessel=ort(achse(v,0,.93))
   v.speed=0;s.sw.seat=v.id
  }else{
   const ende=ausgang(s,v,map)
   if(!ende){meldung(emit,'Ausstieg belegt · Fahrzeug versetzen');return false}
   v.ausgang=ende;v.state='aus';v.zeit=0;v.speed=0;v.zoom=false
+  if(dachWaffe(v)){v.dach.sperre=true;v.look=false}
   if(v.kind==='ac'){v.stufe=v.stoss=0;v.abzug=v.sperre=v.zielen=false}
   if(strasse(v)){
    Object.assign(antrieb(v),{glas:0,last:0,lastL:0,lastR:0,schwenk:0,heben:0,hub:0,nicken:0,rollen:0,
@@ -249,7 +253,11 @@ function übergang(s,map,v,dt,emit){
    p.yaw=face(v.optik,ziel);p.pitch=Math.atan2(ziel.y-v.optik.y,dist(v.optik,ziel))
   }
   if(lauf(v))sound(emit,'gateOpen',p)
-  meldung(emit,hilfe[v.kind]);s.sw.belegt=v.id
+  if(!dachWaffe(v))meldung(emit,hilfe[v.kind])
+  else if(v.id==='car2'&&!v.dach.bekannt){
+   v.dach.bekannt=true;meldung(emit,'Werkstattwagen · Schweres MG · Kurze Feuerstösse')
+  }
+  s.sw.belegt=v.id
  }else{
   v.state='abgestellt';s.sw.seat=null;delete s.sw.belegt
   if(fern){p.yaw=v.einstieg.yaw;p.pitch=v.einstieg.pitch;delete v.optik}
@@ -356,9 +364,11 @@ export function fahrtBlick(s,map,options={}){
  if(v.kind==='heli')return heliBlick(s,v)
  if(v.kind==='tank')return panzerBlick(v,options)
  if(v.kind==='car'){
-  const a=antrieb(v),b=v.look?achse(v,0,2.39,1.58):eyes(p),u=options.motion?0:1
+  const a=antrieb(v)
+  if(dachWaffe(v)&&!v.look)return dachBlick(v,p,options)
+  const b=v.look?achse(v,0,2.39,1.58):eyes(p),u=options.motion?0:1
   return {...b,y:b.y+a.hub*u,yaw:v.look?angle(v.yaw+PI):p.yaw,
-   pitch:p.pitch+(v.look?-1:1)*a.nicken*.47*u,roll:a.rollen*.49*u,fov:74,far:1350}
+   pitch:(v.look&&dachWaffe(v)?-.055:p.pitch)+(v.look?-1:1)*a.nicken*.47*u,roll:a.rollen*.49*u,fov:74,far:1350}
  }
  const optik=v.kind==='ac'
  const q=optik?v.optik:v.look?achse(v,0,1.88,1.57):eyes(p)
@@ -374,14 +384,15 @@ const rohre={
  tank:[['rocket',2.6,464,350,6],['lmg',.094,708,48,0]],
  ac:bordDaten
 }
-export function bordwaffe(v){return v.kind==='ac'?bordDaten[v.waffe]:rohre[v.kind]?.[+v.secondary]}
-const ladung=q=>q.art==='ac'?bordDaten[q.waffe]:rohre[q.art][+q.sek]
+export function bordwaffe(v){return dachWaffe(v)?dachDaten[v.id]:v.kind==='ac'?bordDaten[v.waffe]:rohre[v.kind]?.[+v.secondary]}
+const ladung=q=>q.art==='car'?dachDaten[q.auto]:q.art==='ac'?bordDaten[q.waffe]:rohre[q.art][+q.sek]
 function schiessen(s,map,v,i,dt,emit){
- const ac=v.kind==='ac'
+ const ac=v.kind==='ac',auto=dachWaffe(v)
  if(ac){
   if(!bordAbzug(v,i,dt,emit))return
  }else{
-  if(i.alt){
+  if(auto&&(v.look||v.dach.sperre||v.dach.blockiert))return
+  if(i.alt&&!auto){
    v.secondary=!v.secondary
    sound(emit,'latch')
   }
@@ -391,9 +402,12 @@ function schiessen(s,map,v,i,dt,emit){
  }
  const blick=fahrtBlick(s,map),[id,intervall]=bordwaffe(v)
  const heli=v.kind==='heli'?heliAchse(v):null
- const richtung=heli?.richtung||vec(blick.yaw,blick.pitch)
+ const dach=auto?dachAchse(v):null
+ const richtung=dach?.richtung||heli?.richtung||vec(blick.yaw,blick.pitch)
  let start,block
- if(heli){
+ if(auto){
+  start=dach.start;block={body:null}
+ }else if(heli){
   start=heli.start
   block=wall(s,heli.basis,richtung,len(heli.basis,start))
  }else if(v.kind==='tank'){
@@ -406,12 +420,15 @@ function schiessen(s,map,v,i,dt,emit){
  const quelle=block.body?ort(v.kind==='tank'?block.at:heli?.basis||blick):start
  const seriennummer=++s.sw.ride.schuss
  const q={...ort(quelle),nr:seriennummer,quelle:ort(quelle),richtung,art:v.kind,...(ac?{waffe:v.waffe}:{sek:v.secondary}),flug:0}
+ if(auto)q.auto=v.id
  if(block.body)einschlag(s,q,block,emit)
  else s.sw.ride.flug.push(q)
  s.stats.shots++
- emit({type:'shot',id,yaw:blick.yaw,pitch:heli?v.pitch:blick.pitch,origin:quelle,time:s.t,bord:true,...(ac?{acWaffe:v.waffe}:{})})
+ emit({type:'shot',id,yaw:auto?v.turret:blick.yaw,pitch:heli||auto?v.pitch:blick.pitch,origin:quelle,time:s.t,bord:true,
+  ...(ac?{acWaffe:v.waffe}:auto?{auto:v.id}:{})})
  if(ac)return
  notice(s,quelle,id==='lmg'?111:id==='m82'?148:175,false,'shot',-1)
+ if(auto){v.reload=intervall;dachStoss(v,emit);return}
  v.reload=intervall;v.pull=id==='gatling'?.36:id==='lmg'?.2:id==='m82'?.42:1
  v.heat=Math.min(1,v.heat+(id==='gatling'?.024:id==='lmg'?.046:id==='m82'?.083:.16))
  if(v.heat>=1)v.hot=true
@@ -419,11 +436,11 @@ function schiessen(s,map,v,i,dt,emit){
 function einschlag(s,q,hit,emit){
  const [id,,,kraft,radius]=ladung(q)
  const p=hit.at,w=hit.body?.fahrzeug,dir=q.richtung,a=add(p,dir,-.035)
- if(w&&einschlagWagen(s,w,kraft,emit)||hit.victim)s.sw.ride.treffer=s.t
+ if(w&&einschlagWagen(s,w,kraft,emit,undefined,!!hit.body.station)||hit.victim)s.sw.ride.treffer=s.t
  if(hit.victim)injure(s,hit.victim,kraft,p,id,emit,{source:q.quelle,owner:'player',direct:true,distance:q.flug,hard:true})
  if(!radius){
   if(q.art==='ac')notice(s,a,74,false,'impact',-1)
-  if(hit.body)emit({type:'impact',mat:hit.body.mat,pos:p,force:5,...(q.art==='ac'?{acWaffe:q.waffe}:{})})
+  if(hit.body)emit({type:'impact',mat:hit.body.mat,pos:p,force:q.auto==='car2'?9:5,...(q.art==='ac'?{acWaffe:q.waffe}:{})})
   return
  }
  emit({type:'boom',klasse:radius<3||q.waffe==='spreng'?2:3,ball:radius*.47,pos:p,mat:hit.body?.mat})
@@ -460,7 +477,6 @@ function flugzeit(s,dt,emit){
 export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
  const f=s.sw.ride
  if(!f||s.mode!=='play')return false
- if(!f.zeit&&real&&s.sw.seat==='car1')meldung(emit,hilfe.car)
  if(f.flug.length&&real)flugzeit(s,real,emit)
  f.zeit+=real
  for(const v of f.flotte){
@@ -471,6 +487,7 @@ export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
   if(v.kind==='ac')bordUhren(v,dt)
   if(v.kind==='tank'&&v.reload>.49&&v.reload-dt<=.49)sound(emit,'chainLoad',v)
   v.reload=Math.max(0,v.reload-dt)
+  if(dachWaffe(v)){dachUhren(v,dt,emit,v.id===s.sw.seat);continue}
   v.heat=Math.max(0,v.heat-dt*(v.hot?.31:.13))
   if(v.heat<=.26)v.hot=false
  }
@@ -478,11 +495,18 @@ export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
  if(!v)return false
  if(v.state==='ein'||v.state==='aus'){übergang(s,map,v,move,emit);return true}
  if(i.inputLocked||!s.p.hp)i={inputLocked:true}
+ // Den ersten Stickimpuls abwarten, damit das Pad dieselbe Chance hat
+ // wie die bereits vor Kapitelbeginn erkannte Touch-Steuerung.
+ if(dachWaffe(v)&&v.id==='car1'&&!v.dach.bekannt&&!i.inputLocked&&
+    (i.x||i.z||i.dx||i.dy||i.aim||i.alt||i.fire||i.pressed||f.zeit>=1.1)){
+  v.dach.bekannt=true
+  if(f.zeit<5.2)emit({type:'hint',text:dachHilfe(),duration:5.2})
+ }
  if(!dt)i={...i,alt:false,pressed:false}
  if(strasse(v))strassenfahrt(s,map,v,i,move,emit)
  else if(lauf(v))seilfahrt(s,map,v,i,dt,move,emit)
  else if(v.state==='fahrt')fliegen(s,map,v,dt,emit)
- if(rohre[v.kind]&&dt)schiessen(s,map,v,i,dt,emit)
+ if((rohre[v.kind]||dachWaffe(v))&&dt)schiessen(s,map,v,i,dt,emit)
  return true
 }
 const z=(a,max=16000)=>Number.isFinite(a)&&Math.abs(a)<=max
@@ -499,6 +523,7 @@ export function pruefeFahrt(s,map){
  for(const [j,v] of r.flotte.entries()){
   if(v?.id!==soll[j]||!punkt(v)||fahrten[v.id][0]!==v.kind||fahrten[v.id][2]!==v.maxHP||!zahl(v.hp,v.maxHP))return false
   if(strasse(v)&&!pruefeAntrieb(v))return false
+  if(s.sw.n===3&&v.kind==='car'?!dachGueltig(v):v.dach!==undefined)return false
   if(map.bounds&&['x','y','z'].some((k,i)=>v[k]<map.bounds[i][0]-6||v[k]>map.bounds[i][1]+6))return false
   if(!z(v.yaw,7)||!z(v.turret,7)||!z(v.pitch,1.6)||!z(v.bank,.3)||!z(v.speed,40)||!zahl(v.km,1e7)||!zahl(v.door,1)||!z(v.steer,1.01))return false
   if(!zahl(v.heat,1)||!zahl(v.pull,1)||!zahl(v.reload,3)||!z(v.hit,1e7)||!zahl(v.meter,fahrweg(map,v).sum+.01))return false
@@ -530,7 +555,10 @@ export function pruefeFahrt(s,map){
  const serien=new Set()
  for(const q of r.flug){
   if(!punkt(q)||!punkt(q.quelle)||!punkt(q.richtung)||!Number.isSafeInteger(q.nr)||q.nr<1||q.nr>r.schuss||serien.has(q.nr))return false
-  if(!rohre[q.art]||!soll.includes(q.art)||!zahl(q.flug,1350))return false
+  if(!zahl(q.flug,1350))return false
+  if(q.art==='car'){
+   if(s.sw.n!==3||!soll.includes(q.auto)||!dachGeschoss(q,r))return false
+  }else if(!rohre[q.art]||!soll.includes(q.art)||q.auto!==undefined)return false
   if(q.art==='ac'?('sek' in q||!Object.hasOwn(bordDaten,q.waffe)||typeof q.waffe!=='string'):('waffe' in q||typeof q.sek!=='boolean'))return false
   const t=q.richtung
   if(q.art==='ac'){

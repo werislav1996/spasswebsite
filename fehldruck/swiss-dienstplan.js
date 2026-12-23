@@ -81,7 +81,7 @@ posten[3]=[
   post('Waldrand','Einfahrt kontrollieren','radio','Obstgarten',null,'liste')]
 ]
 ersatz[3]=[
- r('watch escort','Viadukt anfahren','sicht',['Querstrasse','Tunnelportal'],'car',1,{bleiben:true}),
+ r('watch escort','Viadukt anfahren','sicht',['Querstrasse','Tunnelportal'],'car',1,{bleiben:true,tempo:31.4}),
  r('watch radio patrol','Reisebus bewachen','C',['Reisebus','Parkfelder','Rasthof'],'bus',0,{stand:true}),
  r('watch pump','Spätschicht im Büro','halle',['Schichtbüro','Küche','Werkgrube','Servicehalle'])
 ]

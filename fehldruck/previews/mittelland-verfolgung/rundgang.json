@@ -1,0 +1,1932 @@
+{
+ "protokoll": [
+  {
+   "art": "Verbindung",
+   "von": "Ausstieg",
+   "nach": "Vor dem Wagen",
+   "ort": [
+    2719.29,
+    0,
+    -0.25
+   ],
+   "blick": 90,
+   "rest": 0.21,
+   "zeit": 104.5
+  },
+  {
+   "art": "Verbindung",
+   "von": "Vor dem Wagen",
+   "nach": "Einfahrtsbogen",
+   "ort": [
+    2725.3,
+    0,
+    -0.01
+   ],
+   "blick": 92.29,
+   "rest": 0.2,
+   "zeit": 108.87
+  },
+  {
+   "art": "Verbindung",
+   "von": "Einfahrtsbogen",
+   "nach": "Parkfelder",
+   "ort": [
+    2730.31,
+    0,
+    0
+   ],
+   "blick": 90.09,
+   "rest": 0.19,
+   "zeit": 110.43
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Parkfelder",
+   "nach": "Parkfelder · Rückseite",
+   "ort": [
+    2734.59,
+    0.03,
+    0
+   ],
+   "blick": 90,
+   "rest": 0.19,
+   "zeit": 111.88
+  },
+  {
+   "art": "Rückweg",
+   "von": "Parkfelder · Rückseite",
+   "nach": "Parkfelder",
+   "ort": [
+    2730.71,
+    0,
+    0
+   ],
+   "blick": -90,
+   "rest": 0.21,
+   "zeit": 113
+  },
+  {
+   "art": "Verbindung",
+   "von": "Parkfelder",
+   "nach": "Durchgang 19",
+   "ort": [
+    2735.31,
+    0.03,
+    0
+   ],
+   "blick": 90,
+   "rest": 0.19,
+   "zeit": 114.33
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 19",
+   "nach": "Windfang",
+   "ort": [
+    2738.3,
+    0,
+    0
+   ],
+   "blick": 90,
+   "rest": 0.2,
+   "zeit": 115.31
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Windfang",
+   "nach": "Windfang · Rückseite",
+   "ort": [
+    2740.57,
+    0,
+    0
+   ],
+   "blick": 90,
+   "rest": 0.21,
+   "zeit": 115.97
+  },
+  {
+   "art": "Rückweg",
+   "von": "Windfang · Rückseite",
+   "nach": "Windfang",
+   "ort": [
+    2738.7,
+    0,
+    0
+   ],
+   "blick": 148.87,
+   "rest": 0.2,
+   "zeit": 118.65
+  },
+  {
+   "art": "Verbindung",
+   "von": "Windfang",
+   "nach": "Durchgang 11",
+   "ort": [
+    2741.31,
+    0,
+    0
+   ],
+   "blick": 90,
+   "rest": 0.19,
+   "zeit": 120.01,
+   "tuer": 0
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 11",
+   "nach": "Café",
+   "ort": [
+    2747.56,
+    0,
+    -0.97
+   ],
+   "blick": 81.17,
+   "rest": 0.19,
+   "zeit": 121.84
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Café",
+   "nach": "Café · Rückseite",
+   "ort": [
+    2753.08,
+    0,
+    -1
+   ],
+   "blick": 89.71,
+   "rest": 0.2,
+   "zeit": 123.44
+  },
+  {
+   "art": "Rückweg",
+   "von": "Café · Rückseite",
+   "nach": "Café",
+   "ort": [
+    2747.94,
+    0,
+    -1
+   ],
+   "blick": -89.99,
+   "rest": 0.19,
+   "zeit": 124.93
+  },
+  {
+   "art": "Verbindung",
+   "von": "Café",
+   "nach": "Durchgang 12",
+   "ort": [
+    2753.81,
+    0,
+    -0.03
+   ],
+   "blick": 99.36,
+   "rest": 0.2,
+   "zeit": 126.67,
+   "tuer": 1
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 12",
+   "nach": "WC",
+   "ort": [
+    2757.54,
+    0,
+    0
+   ],
+   "blick": 90.46,
+   "rest": 0.21,
+   "zeit": 127.75
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "WC",
+   "nach": "WC · Rückseite",
+   "ort": [
+    2760.59,
+    0,
+    0
+   ],
+   "blick": 90.03,
+   "rest": 0.19,
+   "zeit": 128.63
+  },
+  {
+   "art": "Rückweg",
+   "von": "WC · Rückseite",
+   "nach": "WC",
+   "ort": [
+    2757.95,
+    0,
+    0
+   ],
+   "blick": -90,
+   "rest": 0.2,
+   "zeit": 129.4
+  },
+  {
+   "art": "Verbindung",
+   "von": "WC",
+   "nach": "Durchgang 12",
+   "ort": [
+    2754.21,
+    0,
+    0
+   ],
+   "blick": -90,
+   "rest": 0.21,
+   "zeit": 130.48,
+   "tuer": 1
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 12",
+   "nach": "Café",
+   "ort": [
+    2747.93,
+    0,
+    -0.97
+   ],
+   "blick": -81.2,
+   "rest": 0.18,
+   "zeit": 132.33
+  },
+  {
+   "art": "Verbindung",
+   "von": "Café",
+   "nach": "Durchgang 22",
+   "ort": [
+    2745.59,
+    0,
+    3.58
+   ],
+   "blick": -152.76,
+   "rest": 0.19,
+   "zeit": 133.81
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 22",
+   "nach": "Gastraum",
+   "ort": [
+    2742.12,
+    0,
+    8.09
+   ],
+   "blick": -142.47,
+   "rest": 0.2,
+   "zeit": 135.46
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Gastraum",
+   "nach": "Gastraum · Rückseite",
+   "ort": [
+    2742.01,
+    0,
+    11.83
+   ],
+   "blick": -178.24,
+   "rest": 0.2,
+   "zeit": 136.54
+  },
+  {
+   "art": "Rückweg",
+   "von": "Gastraum · Rückseite",
+   "nach": "Gastraum",
+   "ort": [
+    2742,
+    0,
+    8.44
+   ],
+   "blick": -0.1,
+   "rest": 0.19,
+   "zeit": 137.53
+  },
+  {
+   "art": "Verbindung",
+   "von": "Gastraum",
+   "nach": "Durchgang 13",
+   "ort": [
+    2734.7,
+    0,
+    8.25
+   ],
+   "blick": -88.58,
+   "rest": 0.2,
+   "zeit": 139.65,
+   "tuer": 2
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 13",
+   "nach": "Busbucht",
+   "ort": [
+    2732.14,
+    0,
+    5.5
+   ],
+   "blick": -42.91,
+   "rest": 0.2,
+   "zeit": 140.74
+  },
+  {
+   "art": "Verbindung",
+   "von": "Busbucht",
+   "nach": "Reisebus · Heck",
+   "ort": [
+    2725.28,
+    0,
+    5.01
+   ],
+   "blick": -85.97,
+   "rest": 0.18,
+   "zeit": 142.73
+  },
+  {
+   "art": "Verbindung",
+   "von": "Reisebus · Heck",
+   "nach": "Bussteig",
+   "ort": [
+    2724.97,
+    0,
+    11.35
+   ],
+   "blick": 135.5,
+   "rest": 0.19,
+   "zeit": 149.32
+  },
+  {
+   "art": "Verbindung",
+   "von": "Bussteig",
+   "nach": "Reisebus · Heck",
+   "ort": [
+    2725,
+    0,
+    4.85
+   ],
+   "blick": 146.95,
+   "rest": 0.18,
+   "zeit": 155.35
+  },
+  {
+   "art": "Verbindung",
+   "von": "Reisebus · Heck",
+   "nach": "Busbucht",
+   "ort": [
+    2731.8,
+    0,
+    5.34
+   ],
+   "blick": 94.12,
+   "rest": 0.21,
+   "zeit": 157.33
+  },
+  {
+   "art": "Verbindung",
+   "von": "Busbucht",
+   "nach": "Durchgang 20",
+   "ort": [
+    2730.14,
+    0,
+    3.87
+   ],
+   "blick": -48.56,
+   "rest": 0.18,
+   "zeit": 157.97
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 20",
+   "nach": "Parkfelder",
+   "ort": [
+    2730.48,
+    0,
+    0.21
+   ],
+   "blick": 5.37,
+   "rest": 0.21,
+   "zeit": 159.03
+  },
+  {
+   "art": "Verbindung",
+   "von": "Parkfelder",
+   "nach": "Durchgang 20",
+   "ort": [
+    2730.02,
+    0,
+    3.57
+   ],
+   "blick": -172.28,
+   "rest": 0.18,
+   "zeit": 160.02
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 20",
+   "nach": "Busbucht",
+   "ort": [
+    2731.86,
+    0,
+    5.22
+   ],
+   "blick": 132.06,
+   "rest": 0.19,
+   "zeit": 160.73
+  },
+  {
+   "art": "Verbindung",
+   "von": "Busbucht",
+   "nach": "Durchgang 13",
+   "ort": [
+    2734.37,
+    0,
+    8.11
+   ],
+   "blick": 138.9,
+   "rest": 0.19,
+   "zeit": 161.84,
+   "tuer": 2
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 13",
+   "nach": "Gastraum",
+   "ort": [
+    2741.79,
+    0,
+    8.25
+   ],
+   "blick": 91.08,
+   "rest": 0.21,
+   "zeit": 163.99
+  },
+  {
+   "art": "Verbindung",
+   "von": "Gastraum",
+   "nach": "Durchgang 14",
+   "ort": [
+    2749.29,
+    0,
+    8.25
+   ],
+   "blick": 90.03,
+   "rest": 0.21,
+   "zeit": 166.17,
+   "tuer": 3
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 14",
+   "nach": "Küche",
+   "ort": [
+    2755.3,
+    0,
+    8.25
+   ],
+   "blick": 90,
+   "rest": 0.2,
+   "zeit": 167.91
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Küche",
+   "nach": "Küche · Rückseite",
+   "ort": [
+    2759.76,
+    0,
+    8.25
+   ],
+   "blick": 90,
+   "rest": 0.19,
+   "zeit": 169.2
+  },
+  {
+   "art": "Rückweg",
+   "von": "Küche · Rückseite",
+   "nach": "Küche",
+   "ort": [
+    2755.71,
+    0,
+    8.25
+   ],
+   "blick": -90,
+   "rest": 0.21,
+   "zeit": 170.38
+  },
+  {
+   "art": "Verbindung",
+   "von": "Küche",
+   "nach": "Durchgang 16",
+   "ort": [
+    2751.13,
+    0,
+    12.62
+   ],
+   "blick": -133.72,
+   "rest": 0.19,
+   "zeit": 172.22,
+   "tuer": 5
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 16",
+   "nach": "Lieferflur",
+   "ort": [
+    2747.64,
+    0,
+    16.36
+   ],
+   "blick": -136.86,
+   "rest": 0.2,
+   "zeit": 173.7
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Lieferflur",
+   "nach": "Lieferflur · Rückseite",
+   "ort": [
+    2747.51,
+    0,
+    19.34
+   ],
+   "blick": -177.56,
+   "rest": 0.19,
+   "zeit": 174.57
+  },
+  {
+   "art": "Rückweg",
+   "von": "Lieferflur · Rückseite",
+   "nach": "Lieferflur",
+   "ort": [
+    2747.5,
+    0,
+    16.7
+   ],
+   "blick": -0.16,
+   "rest": 0.2,
+   "zeit": 175.33
+  },
+  {
+   "art": "Verbindung",
+   "von": "Lieferflur",
+   "nach": "Durchgang 15",
+   "ort": [
+    2746.07,
+    0,
+    12.94
+   ],
+   "blick": -20.81,
+   "rest": 0.2,
+   "zeit": 176.5,
+   "tuer": 4
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 15",
+   "nach": "Gastraum",
+   "ort": [
+    2742.13,
+    0,
+    8.4
+   ],
+   "blick": -40.98,
+   "rest": 0.2,
+   "zeit": 178.24
+  },
+  {
+   "art": "Verbindung",
+   "von": "Gastraum",
+   "nach": "Durchgang 21",
+   "ort": [
+    2738.63,
+    0,
+    3.91
+   ],
+   "blick": -37.98,
+   "rest": 0.21,
+   "zeit": 179.89
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 21",
+   "nach": "Windfang",
+   "ort": [
+    2738.51,
+    0,
+    0.21
+   ],
+   "blick": -1.86,
+   "rest": 0.21,
+   "zeit": 180.97
+  },
+  {
+   "art": "Verbindung",
+   "von": "Windfang",
+   "nach": "Durchgang 21",
+   "ort": [
+    2738.5,
+    0,
+    3.54
+   ],
+   "blick": -179.89,
+   "rest": 0.21,
+   "zeit": 181.93
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 21",
+   "nach": "Gastraum",
+   "ort": [
+    2741.88,
+    0,
+    8.09
+   ],
+   "blick": 143.38,
+   "rest": 0.2,
+   "zeit": 183.57
+  },
+  {
+   "art": "Verbindung",
+   "von": "Gastraum",
+   "nach": "Durchgang 15",
+   "ort": [
+    2745.88,
+    0,
+    12.61
+   ],
+   "blick": 138.53,
+   "rest": 0.19,
+   "zeit": 185.32,
+   "tuer": 4
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 15",
+   "nach": "Lieferflur",
+   "ort": [
+    2747.43,
+    0,
+    16.33
+   ],
+   "blick": 157.35,
+   "rest": 0.19,
+   "zeit": 186.49
+  },
+  {
+   "art": "Verbindung",
+   "von": "Lieferflur",
+   "nach": "Durchgang 18",
+   "ort": [
+    2742.69,
+    0,
+    16.01
+   ],
+   "blick": -86.22,
+   "rest": 0.19,
+   "zeit": 187.87,
+   "tuer": 7
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 18",
+   "nach": "Leergut",
+   "ort": [
+    2738.21,
+    0,
+    16
+   ],
+   "blick": -89.84,
+   "rest": 0.21,
+   "zeit": 189.17
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Leergut",
+   "nach": "Leergut · Rückseite",
+   "ort": [
+    2734.41,
+    0,
+    16
+   ],
+   "blick": -89.99,
+   "rest": 0.19,
+   "zeit": 190.27
+  },
+  {
+   "art": "Rückweg",
+   "von": "Leergut · Rückseite",
+   "nach": "Leergut",
+   "ort": [
+    2737.81,
+    0,
+    16
+   ],
+   "blick": 90,
+   "rest": 0.19,
+   "zeit": 191.25
+  },
+  {
+   "art": "Verbindung",
+   "von": "Leergut",
+   "nach": "Durchgang 17",
+   "ort": [
+    2733.69,
+    0,
+    16
+   ],
+   "blick": -90,
+   "rest": 0.19,
+   "zeit": 192.44,
+   "tuer": 6
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 17",
+   "nach": "Schichtbüro",
+   "ort": [
+    2729.7,
+    0,
+    16.48
+   ],
+   "blick": -96.8,
+   "rest": 0.2,
+   "zeit": 193.61
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Schichtbüro",
+   "nach": "Schichtbüro · Rückseite",
+   "ort": [
+    2726.42,
+    0,
+    17.22
+   ],
+   "blick": -102.74,
+   "rest": 0.2,
+   "zeit": 194.58
+  },
+  {
+   "art": "Rückweg",
+   "von": "Schichtbüro · Rückseite",
+   "nach": "Schichtbüro",
+   "ort": [
+    2729.3,
+    0,
+    16.55
+   ],
+   "blick": 76.89,
+   "rest": 0.2,
+   "zeit": 195.44
+  },
+  {
+   "art": "Verbindung",
+   "von": "Schichtbüro",
+   "nach": "Durchgang 17",
+   "ort": [
+    2733.29,
+    0,
+    16.03
+   ],
+   "blick": 82.59,
+   "rest": 0.21,
+   "zeit": 196.61,
+   "tuer": 6
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 17",
+   "nach": "Leergut",
+   "ort": [
+    2737.81,
+    0,
+    16
+   ],
+   "blick": 89.67,
+   "rest": 0.19,
+   "zeit": 197.92
+  },
+  {
+   "art": "Verbindung",
+   "von": "Leergut",
+   "nach": "Durchgang 18",
+   "ort": [
+    2742.29,
+    0,
+    16
+   ],
+   "blick": 89.99,
+   "rest": 0.21,
+   "zeit": 199.22,
+   "tuer": 7
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 18",
+   "nach": "Lieferflur",
+   "ort": [
+    2747.3,
+    0,
+    16.48
+   ],
+   "blick": 95.48,
+   "rest": 0.2,
+   "zeit": 200.67
+  },
+  {
+   "art": "Verbindung",
+   "von": "Lieferflur",
+   "nach": "Durchgang 24",
+   "ort": [
+    2752.3,
+    0,
+    16.5
+   ],
+   "blick": 90.21,
+   "rest": 0.2,
+   "zeit": 202.12
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 24",
+   "nach": "Lieferhof",
+   "ort": [
+    2756.82,
+    0,
+    16.5
+   ],
+   "blick": 90.01,
+   "rest": 0.18,
+   "zeit": 203.43
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Lieferhof",
+   "nach": "Lieferhof · Rückseite",
+   "ort": [
+    2760.58,
+    0,
+    16.5
+   ],
+   "blick": 90,
+   "rest": 0.2,
+   "zeit": 204.52
+  },
+  {
+   "art": "Rückweg",
+   "von": "Lieferhof · Rückseite",
+   "nach": "Lieferhof",
+   "ort": [
+    2757.19,
+    0,
+    16.5
+   ],
+   "blick": -90,
+   "rest": 0.19,
+   "zeit": 205.51
+  },
+  {
+   "art": "Verbindung",
+   "von": "Lieferhof",
+   "nach": "Durchgang 23",
+   "ort": [
+    2757.01,
+    0,
+    12.94
+   ],
+   "blick": -2.89,
+   "rest": 0.19,
+   "zeit": 206.54
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 23",
+   "nach": "Küche",
+   "ort": [
+    2755.56,
+    0,
+    8.42
+   ],
+   "blick": -17.84,
+   "rest": 0.18,
+   "zeit": 207.92
+  },
+  {
+   "art": "Verbindung",
+   "von": "Küche",
+   "nach": "Durchgang 23",
+   "ort": [
+    2756.94,
+    0,
+    12.57
+   ],
+   "blick": 161.54,
+   "rest": 0.19,
+   "zeit": 209.18
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 23",
+   "nach": "Lieferhof",
+   "ort": [
+    2757,
+    0,
+    16.31
+   ],
+   "blick": 179.12,
+   "rest": 0.19,
+   "zeit": 210.27
+  },
+  {
+   "art": "Verbindung",
+   "von": "Lieferhof",
+   "nach": "Tor Werkstatt",
+   "ort": [
+    2761.31,
+    0,
+    16.49
+   ],
+   "blick": 92.46,
+   "rest": 0.19,
+   "zeit": 211.52
+  },
+  {
+   "art": "Verbindung",
+   "von": "Tor Werkstatt",
+   "nach": "Hebebühnen",
+   "ort": [
+    2786.81,
+    0,
+    16.5
+   ],
+   "blick": 90.02,
+   "rest": 0.19,
+   "zeit": 218.91
+  },
+  {
+   "art": "Verbindung",
+   "von": "Hebebühnen",
+   "nach": "Servicehalle",
+   "ort": [
+    2838.81,
+    0,
+    16.48
+   ],
+   "blick": 96.72,
+   "rest": 0.19,
+   "zeit": 236.11
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Servicehalle",
+   "nach": "Servicehalle · Rückseite",
+   "ort": [
+    2861.58,
+    0,
+    16.5
+   ],
+   "blick": 90.06,
+   "rest": 0.2,
+   "zeit": 242.71
+  },
+  {
+   "art": "Rückweg",
+   "von": "Servicehalle · Rückseite",
+   "nach": "Servicehalle",
+   "ort": [
+    2839.18,
+    0,
+    16.5
+   ],
+   "blick": -90,
+   "rest": 0.18,
+   "zeit": 249.2
+  },
+  {
+   "art": "Empore",
+   "von": "Servicehalle",
+   "nach": "Werkstattgalerie 0",
+   "ort": [
+    2818.2,
+    0,
+    14.01
+   ],
+   "blick": -86.04,
+   "rest": 0.2,
+   "zeit": 256.39
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 0",
+   "nach": "Werkstattgalerie 1",
+   "ort": [
+    2818,
+    0,
+    1.59
+   ],
+   "blick": -0.89,
+   "rest": 0.2,
+   "zeit": 259.99
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 1",
+   "nach": "Werkstattgalerie 2",
+   "ort": [
+    2827.8,
+    3.6,
+    1.4
+   ],
+   "blick": 88.88,
+   "rest": 0.2,
+   "zeit": 262.83
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 2",
+   "nach": "Werkstattgalerie 3",
+   "ort": [
+    2849.8,
+    3.6,
+    1.4
+   ],
+   "blick": 89.99,
+   "rest": 0.2,
+   "zeit": 269.21
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 3",
+   "nach": "Werkstattgalerie 4",
+   "ort": [
+    2859.8,
+    0,
+    1.4
+   ],
+   "blick": 90,
+   "rest": 0.2,
+   "zeit": 272.11
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 4",
+   "nach": "Werkstattgalerie 3",
+   "ort": [
+    2850.2,
+    3.6,
+    1.4
+   ],
+   "blick": -90,
+   "rest": 0.2,
+   "zeit": 274.89
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 3",
+   "nach": "Werkstattgalerie 2",
+   "ort": [
+    2828.2,
+    3.6,
+    1.4
+   ],
+   "blick": -90,
+   "rest": 0.2,
+   "zeit": 282.37
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 2",
+   "nach": "Werkstattgalerie 1",
+   "ort": [
+    2818.19,
+    0,
+    1.4
+   ],
+   "blick": -90,
+   "rest": 0.19,
+   "zeit": 285.27
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 1",
+   "nach": "Werkstattgalerie 0",
+   "ort": [
+    2818,
+    0,
+    13.82
+   ],
+   "blick": -179.12,
+   "rest": 0.18,
+   "zeit": 288.87
+  },
+  {
+   "art": "Empore",
+   "von": "Werkstattgalerie 0",
+   "nach": "Servicehalle",
+   "ort": [
+    2838.82,
+    0,
+    16.47
+   ],
+   "blick": 99.65,
+   "rest": 0.18,
+   "zeit": 294.97
+  },
+  {
+   "art": "Verbindung",
+   "von": "Servicehalle",
+   "nach": "Waschplatz",
+   "ort": [
+    2839.03,
+    0,
+    87.81
+   ],
+   "blick": -170.33,
+   "rest": 0.19,
+   "zeit": 319.01
+  },
+  {
+   "art": "Verbindung",
+   "von": "Waschplatz",
+   "nach": "Anlieferung",
+   "ort": [
+    2931.82,
+    0,
+    88
+   ],
+   "blick": 90.12,
+   "rest": 0.18,
+   "zeit": 345.97
+  },
+  {
+   "art": "Verbindung",
+   "von": "Anlieferung",
+   "nach": "Tor",
+   "ort": [
+    2989.83,
+    0,
+    52.1
+   ],
+   "blick": 58.25,
+   "rest": 0.2,
+   "zeit": 366.03
+  },
+  {
+   "art": "Verbindung",
+   "von": "Tor",
+   "nach": "Werkhof",
+   "ort": [
+    2999.47,
+    0,
+    2.72
+   ],
+   "blick": 11.04,
+   "rest": 2.77,
+   "zeit": 380.72
+  },
+  {
+   "art": "Verbindung",
+   "von": "Werkhof",
+   "nach": "Werkhof · Serviceplatz",
+   "ort": [
+    3004.3,
+    0,
+    3.28
+   ],
+   "blick": 96.61,
+   "rest": 0.21,
+   "zeit": 382.13
+  },
+  {
+   "art": "Verbindung",
+   "von": "Werkhof · Serviceplatz",
+   "nach": "Werkhof · Rückseite",
+   "ort": [
+    3004.5,
+    0,
+    -12.39
+   ],
+   "blick": 0.74,
+   "rest": 0.21,
+   "zeit": 386.67
+  },
+  {
+   "art": "Verbindung",
+   "von": "Werkhof · Rückseite",
+   "nach": "Werkhof · Serviceplatz",
+   "ort": [
+    3004.5,
+    0,
+    3.11
+   ],
+   "blick": 179.99,
+   "rest": 0.19,
+   "zeit": 391.17
+  },
+  {
+   "art": "Verbindung",
+   "von": "Werkhof · Serviceplatz",
+   "nach": "Werkhof",
+   "ort": [
+    3003.81,
+    0,
+    2.63
+   ],
+   "blick": -55.39,
+   "rest": 4.63,
+   "zeit": 391.41
+  },
+  {
+   "art": "Verbindung",
+   "von": "Werkhof",
+   "nach": "Tor",
+   "ort": [
+    2990.06,
+    0,
+    51.8
+   ],
+   "blick": -164.37,
+   "rest": 0.2,
+   "zeit": 406.21
+  },
+  {
+   "art": "Verbindung",
+   "von": "Tor",
+   "nach": "Anlieferung",
+   "ort": [
+    2932.16,
+    0,
+    87.9
+   ],
+   "blick": -121.94,
+   "rest": 0.19,
+   "zeit": 425.98
+  },
+  {
+   "art": "Verbindung",
+   "von": "Anlieferung",
+   "nach": "Reifenmontage",
+   "ort": [
+    2928.02,
+    0,
+    37.21
+   ],
+   "blick": -4.68,
+   "rest": 0.21,
+   "zeit": 440.72
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Reifenmontage",
+   "nach": "Reifenmontage · Rückseite",
+   "ort": [
+    2928,
+    0,
+    26.43
+   ],
+   "blick": -0.09,
+   "rest": 0.21,
+   "zeit": 443.85
+  },
+  {
+   "art": "Rückweg",
+   "von": "Reifenmontage · Rückseite",
+   "nach": "Reifenmontage",
+   "ort": [
+    2928,
+    0,
+    36.81
+   ],
+   "blick": -180,
+   "rest": 0.19,
+   "zeit": 446.86
+  },
+  {
+   "art": "Verbindung",
+   "von": "Reifenmontage",
+   "nach": "Ersatzteillager",
+   "ort": [
+    2881.18,
+    0,
+    16.58
+   ],
+   "blick": -66.63,
+   "rest": 0.2,
+   "zeit": 461.64
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Ersatzteillager",
+   "nach": "Ersatzteillager · Rückseite",
+   "ort": [
+    2870.92,
+    0,
+    16.5
+   ],
+   "blick": -89.57,
+   "rest": 0.2,
+   "zeit": 464.62
+  },
+  {
+   "art": "Rückweg",
+   "von": "Ersatzteillager · Rückseite",
+   "nach": "Ersatzteillager",
+   "ort": [
+    2880.81,
+    0,
+    16.5
+   ],
+   "blick": 89.99,
+   "rest": 0.19,
+   "zeit": 467.48
+  },
+  {
+   "art": "Verbindung",
+   "von": "Ersatzteillager",
+   "nach": "Servicehalle",
+   "ort": [
+    2839.21,
+    0,
+    16.5
+   ],
+   "blick": -90,
+   "rest": 0.21,
+   "zeit": 479.54
+  },
+  {
+   "art": "Verbindung",
+   "von": "Servicehalle",
+   "nach": "Durchgang 507",
+   "ort": [
+    2831.85,
+    0,
+    13.38
+   ],
+   "blick": -67.02,
+   "rest": 0.2,
+   "zeit": 481.86
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 507",
+   "nach": "Durchgang 508",
+   "ort": [
+    2823.74,
+    0,
+    13.3
+   ],
+   "blick": -89.45,
+   "rest": 0.2,
+   "zeit": 484.21
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 508",
+   "nach": "Durchgang 506",
+   "ort": [
+    2820.58,
+    0,
+    16.36
+   ],
+   "blick": -134.1,
+   "rest": 0.2,
+   "zeit": 485.48
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 506",
+   "nach": "Durchgang 510",
+   "ort": [
+    2823.45,
+    0,
+    22.03
+   ],
+   "blick": 153.12,
+   "rest": 0.19,
+   "zeit": 487.32
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 510",
+   "nach": "Durchgang 509",
+   "ort": [
+    2831.21,
+    0,
+    22.2
+   ],
+   "blick": 91.22,
+   "rest": 0.21,
+   "zeit": 489.57
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 509",
+   "nach": "Servicehalle",
+   "ort": [
+    2838.85,
+    0,
+    16.61
+   ],
+   "blick": 53.81,
+   "rest": 0.19,
+   "zeit": 492.32
+  },
+  {
+   "art": "Verbindung",
+   "von": "Servicehalle",
+   "nach": "Durchgang 509",
+   "ort": [
+    2831.57,
+    0,
+    22.09
+   ],
+   "blick": -126.96,
+   "rest": 0.18,
+   "zeit": 494.96
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 509",
+   "nach": "Durchgang 510",
+   "ort": [
+    2823.75,
+    0,
+    22.2
+   ],
+   "blick": -90.78,
+   "rest": 0.21,
+   "zeit": 497.22
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 510",
+   "nach": "Durchgang 506",
+   "ort": [
+    2820.54,
+    0,
+    16.68
+   ],
+   "blick": -30.13,
+   "rest": 0.2,
+   "zeit": 499.07
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 506",
+   "nach": "Hebebühnen",
+   "ort": [
+    2787.19,
+    0,
+    16.5
+   ],
+   "blick": -89.7,
+   "rest": 0.19,
+   "zeit": 508.74
+  },
+  {
+   "art": "Verbindung",
+   "von": "Hebebühnen",
+   "nach": "Reifendienst",
+   "ort": [
+    2787,
+    0,
+    55.8
+   ],
+   "blick": -179.72,
+   "rest": 0.2,
+   "zeit": 520.13
+  },
+  {
+   "art": "Raumtiefe",
+   "von": "Reifendienst",
+   "nach": "Reifendienst · Rückseite",
+   "ort": [
+    2787,
+    0,
+    65.09
+   ],
+   "blick": -179.99,
+   "rest": 0.19,
+   "zeit": 522.82
+  },
+  {
+   "art": "Rückweg",
+   "von": "Reifendienst · Rückseite",
+   "nach": "Reifendienst",
+   "ort": [
+    2787,
+    0,
+    56.2
+   ],
+   "blick": 0,
+   "rest": 0.2,
+   "zeit": 525.4
+  },
+  {
+   "art": "Verbindung",
+   "von": "Reifendienst",
+   "nach": "Werkgrube",
+   "ort": [
+    2787,
+    0,
+    86.79
+   ],
+   "blick": -180,
+   "rest": 0.21,
+   "zeit": 534.27
+  },
+  {
+   "art": "Verbindung",
+   "von": "Werkgrube",
+   "nach": "Waschplatz",
+   "ort": [
+    2838.79,
+    0,
+    88
+   ],
+   "blick": 91.33,
+   "rest": 0.21,
+   "zeit": 549.28
+  },
+  {
+   "art": "Verbindung",
+   "von": "Waschplatz",
+   "nach": "Werkgrube",
+   "ort": [
+    2787.2,
+    0,
+    87
+   ],
+   "blick": -88.9,
+   "rest": 0.2,
+   "zeit": 564.24
+  },
+  {
+   "art": "Verbindung",
+   "von": "Werkgrube",
+   "nach": "Reifendienst",
+   "ort": [
+    2787,
+    0,
+    56.18
+   ],
+   "blick": -0.36,
+   "rest": 0.18,
+   "zeit": 573.17
+  },
+  {
+   "art": "Verbindung",
+   "von": "Reifendienst",
+   "nach": "Hebebühnen",
+   "ort": [
+    2787,
+    0,
+    16.68
+   ],
+   "blick": 0,
+   "rest": 0.18,
+   "zeit": 584.62
+  },
+  {
+   "art": "Verbindung",
+   "von": "Hebebühnen",
+   "nach": "Durchgang 506",
+   "ort": [
+    2820.23,
+    0,
+    16.5
+   ],
+   "blick": 89.69,
+   "rest": 0.21,
+   "zeit": 594.26
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 506",
+   "nach": "Durchgang 508",
+   "ort": [
+    2823.39,
+    0,
+    13.44
+   ],
+   "blick": 45.92,
+   "rest": 0.2,
+   "zeit": 595.53
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 508",
+   "nach": "Durchgang 507",
+   "ort": [
+    2831.47,
+    0,
+    13.3
+   ],
+   "blick": 89.02,
+   "rest": 0.19,
+   "zeit": 597.87
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 507",
+   "nach": "Servicehalle",
+   "ort": [
+    2838.83,
+    0,
+    16.43
+   ],
+   "blick": 113.01,
+   "rest": 0.19,
+   "zeit": 600.19
+  },
+  {
+   "art": "Verbindung",
+   "von": "Servicehalle",
+   "nach": "Ersatzteillager",
+   "ort": [
+    2880.8,
+    0,
+    16.5
+   ],
+   "blick": 90.1,
+   "rest": 0.2,
+   "zeit": 612.36
+  },
+  {
+   "art": "Verbindung",
+   "von": "Ersatzteillager",
+   "nach": "Reifenmontage",
+   "ort": [
+    2927.82,
+    0,
+    36.92
+   ],
+   "blick": 113.48,
+   "rest": 0.2,
+   "zeit": 627.22
+  },
+  {
+   "art": "Verbindung",
+   "von": "Reifenmontage",
+   "nach": "Anlieferung",
+   "ort": [
+    2931.98,
+    0,
+    87.81
+   ],
+   "blick": 175.32,
+   "rest": 0.19,
+   "zeit": 642.02
+  },
+  {
+   "art": "Verbindung",
+   "von": "Anlieferung",
+   "nach": "Waschplatz",
+   "ort": [
+    2839.21,
+    0,
+    88
+   ],
+   "blick": -90.12,
+   "rest": 0.21,
+   "zeit": 668.91
+  },
+  {
+   "art": "Verbindung",
+   "von": "Waschplatz",
+   "nach": "Servicehalle",
+   "ort": [
+    2839,
+    0,
+    16.68
+   ],
+   "blick": -0.23,
+   "rest": 0.18,
+   "zeit": 690.29
+  },
+  {
+   "art": "Verbindung",
+   "von": "Servicehalle",
+   "nach": "Hebebühnen",
+   "ort": [
+    2787.2,
+    0,
+    16.5
+   ],
+   "blick": -89.58,
+   "rest": 0.2,
+   "zeit": 706.71
+  },
+  {
+   "art": "Verbindung",
+   "von": "Hebebühnen",
+   "nach": "Tor Werkstatt",
+   "ort": [
+    2761.7,
+    0,
+    16.5
+   ],
+   "blick": -90,
+   "rest": 0.2,
+   "zeit": 714.1
+  },
+  {
+   "art": "Verbindung",
+   "von": "Tor Werkstatt",
+   "nach": "Lieferhof",
+   "ort": [
+    2757.18,
+    0,
+    16.5
+   ],
+   "blick": -90,
+   "rest": 0.18,
+   "zeit": 715.41
+  },
+  {
+   "art": "Verbindung",
+   "von": "Lieferhof",
+   "nach": "Durchgang 24",
+   "ort": [
+    2752.7,
+    0,
+    16.5
+   ],
+   "blick": -90,
+   "rest": 0.2,
+   "zeit": 716.71
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 24",
+   "nach": "Lieferflur",
+   "ort": [
+    2747.7,
+    0,
+    16.5
+   ],
+   "blick": -90,
+   "rest": 0.2,
+   "zeit": 718.16
+  },
+  {
+   "art": "Verbindung",
+   "von": "Lieferflur",
+   "nach": "Durchgang 16",
+   "ort": [
+    2750.87,
+    0,
+    12.9
+   ],
+   "blick": 41.38,
+   "rest": 0.2,
+   "zeit": 719.55,
+   "tuer": 5
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 16",
+   "nach": "Küche",
+   "ort": [
+    2755.35,
+    0,
+    8.4
+   ],
+   "blick": 44.89,
+   "rest": 0.21,
+   "zeit": 721.39
+  },
+  {
+   "art": "Verbindung",
+   "von": "Küche",
+   "nach": "Durchgang 14",
+   "ort": [
+    2749.69,
+    0,
+    8.25
+   ],
+   "blick": -88.57,
+   "rest": 0.19,
+   "zeit": 723.03,
+   "tuer": 3
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 14",
+   "nach": "Gastraum",
+   "ort": [
+    2742.19,
+    0,
+    8.25
+   ],
+   "blick": -89.96,
+   "rest": 0.19,
+   "zeit": 725.21
+  },
+  {
+   "art": "Verbindung",
+   "von": "Gastraum",
+   "nach": "Durchgang 22",
+   "ort": [
+    2745.39,
+    0,
+    3.9
+   ],
+   "blick": 36.35,
+   "rest": 0.18,
+   "zeit": 726.77
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 22",
+   "nach": "Café",
+   "ort": [
+    2747.66,
+    0,
+    -0.82
+   ],
+   "blick": 25.71,
+   "rest": 0.2,
+   "zeit": 728.29
+  },
+  {
+   "art": "Verbindung",
+   "von": "Café",
+   "nach": "Durchgang 11",
+   "ort": [
+    2741.71,
+    0,
+    -0.03
+   ],
+   "blick": -97.56,
+   "rest": 0.21,
+   "zeit": 730.03,
+   "tuer": 0
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 11",
+   "nach": "Windfang",
+   "ort": [
+    2738.69,
+    0,
+    0
+   ],
+   "blick": -90.49,
+   "rest": 0.19,
+   "zeit": 730.91
+  },
+  {
+   "art": "Verbindung",
+   "von": "Windfang",
+   "nach": "Durchgang 19",
+   "ort": [
+    2735.7,
+    0,
+    0
+   ],
+   "blick": -90.03,
+   "rest": 0.2,
+   "zeit": 731.77
+  },
+  {
+   "art": "Verbindung",
+   "von": "Durchgang 19",
+   "nach": "Parkfelder",
+   "ort": [
+    2730.69,
+    0,
+    0
+   ],
+   "blick": -90,
+   "rest": 0.19,
+   "zeit": 733.22
+  },
+  {
+   "art": "Verbindung",
+   "von": "Parkfelder",
+   "nach": "Einfahrtsbogen",
+   "ort": [
+    2725.69,
+    0,
+    0
+   ],
+   "blick": -90,
+   "rest": 0.19,
+   "zeit": 734.67
+  },
+  {
+   "art": "Verbindung",
+   "von": "Einfahrtsbogen",
+   "nach": "Vor dem Wagen",
+   "ort": [
+    2719.69,
+    0,
+    -0.24
+   ],
+   "blick": -87.7,
+   "rest": 0.19,
+   "zeit": 736.42
+  }
+ ],
+ "offen": []
+}
