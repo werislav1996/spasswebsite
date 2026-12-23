@@ -1,0 +1,102 @@
+// Referenz der Canvas-Befehle, Durchmesser und Schussfolgen auf 43e1146.
+// Mit --messen auf dem Basisstand ausgeben. Der reguläre Lauf prüft die Aufzeichnung.
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {newGame} from '../mission.js'
+import {config} from '../ausruestung.js'
+import {current,makeGun,updateWeapons,commitConfig} from '../weapons.js'
+import {richtungen} from '../streuung.js'
+import {fadenkreuz} from '../zielbild.js'
+
+const dt=1/120,cam={rotation:{y:0,x:.015},fov:67}
+const rund=n=>typeof n==='number'?+n.toFixed(8):n
+function stand(id){
+ const s=newGame(true)
+ s.t=3
+ const g=s.w.slots[s.w.slot]=makeGun(id)
+ const shots=[]
+ function tick(input={},n=1){
+  for(let j=0;j<n;j++){
+   s.t+=dt
+   updateWeapons(s,input,dt,q=>{if(q.type==='shot')shots.push(q)})
+  }
+ }
+ function zeichnen(h=1080,aim=0){
+  const log=[],c=new Proxy({},{
+   get:(_,key)=>(...args)=>log.push([key,...args.map(rund)]),
+   set:(_,key,v)=>{log.push([key,rund(v)]);return true}
+  })
+  fadenkreuz(c,s,cam,h,aim)
+  return log
+ }
+ return {s,g,tick,shots,zeichnen}
+}
+const ref={paar:{},garben:{}}
+{
+ const {g,tick,shots,zeichnen}=stand('mp5')
+ Object.assign(g,{akimbo:true,left:g.mag,leftLoaded:true})
+ for(const turn of ['L','R']){
+  g.turn=turn
+  ref.paar[turn]=zeichnen(1080,1)
+  assert.deepEqual(zeichnen(),ref.paar[turn])
+ }
+ for(let i=0;i<4;i++){
+  tick({fire:true,pressed:i===0})
+  for(let j=0;shots.length<=i&&j<35;j++)tick({fire:true})
+  assert.equal(shots[i].hand,i%2?'L':'R')
+  ref.paar['nach'+i]=zeichnen(1080,1)
+ }
+}
+for(const id of ['rotation','automatik','single','pump','repetier']){
+ const modul=['automatik','repetier'].includes(id)
+ const {s,g,tick,shots,zeichnen}=stand(modul?'sg550':id==='single'?'rotation':id)
+ if(modul){
+  assert(commitConfig(s.w,{...config(g),support:id},s.t))
+  tick({},420);tick({under:true});tick({},110)
+  if(!g.under.rounds.length){tick({reload:true});tick({},310)}
+  assert(g.under.active)
+ }
+ if(id==='single')g.fireMode='single'
+ function durchmesser(){
+  const log=zeichnen(),e=log.find(v=>v[0]==='ellipse')
+  assert(e,id)
+  return [2*e[3],2*e[4]]
+ }
+ const ruhe=durchmesser(),max=[...ruhe]
+ for(let i=0;i<300;i++){
+  tick({fire:true,pressed:i===0})
+  durchmesser().forEach((d,k)=>max[k]=Math.max(max[k],d))
+ }
+ tick({},320)
+ const ende=durchmesser()
+ for(let j=0;j<2;j++)assert(Math.abs(ende[j]-ruhe[j])<.1&&max[j]>ruhe[j],id+' Rückkehr')
+ const daten=shots.map(a=>[a.seed,a.pellets,a.origin,a.direction,richtungen(a)])
+ assert.equal(shots.length,({automatik:4,rotation:12})[id]||1,id)
+ ref.garben[id]={ruhe,max,n:shots.length,richtungen:createHash('sha256').update(JSON.stringify(daten,(_,v)=>rund(v))).digest('hex')}
+}
+if(process.argv.includes('--messen'))console.log(JSON.stringify(ref))
+else{
+ const alt=JSON.parse(readFileSync(new URL('./b-zielbild.json',import.meta.url)))
+ assert.deepEqual(ref.paar,alt.paar)
+ for(const [id,q] of Object.entries(ref.garben)){
+  const a=alt.garben[id],halb=['rotation','automatik'].includes(id)
+  assert.equal(q.richtungen,a.richtungen,id)
+  for(const j of [0,1])assert(Math.abs(q.max[j]/a.max[j]-(halb?.5:1))<.001,id)
+  console.log(id,a.max,'→',q.max,'Ruhe',q.ruhe)
+ }
+ const {g,tick,zeichnen}=stand('flamer')
+ for(const breit of [false,true]){
+  if(breit){tick({},80);tick({alt:true})}
+  assert.equal(g.alt,breit)
+  for(const h of [390,844,1080]){
+   const form=()=>zeichnen(h).filter(([k])=>['arc','roundRect','lineTo'].includes(k))
+   const vor=form()
+   assert.equal(vor.length,1)
+   assert.equal(vor[0][0],breit?'roundRect':'arc')
+   tick({fire:true},43)
+   assert.deepEqual(form(),vor)
+  }
+ }
+ console.log('B02–B04 · Akimbo, Richtungen, Serien, Flammenmodi bestanden')
+}

@@ -1,6 +1,5 @@
 import {unterName} from './unterlauf.js'
 import {papierRuhe} from './training.js'
-import {flameAngle} from './wirkung.js'
 import {loadName} from './munition.js'
 import {vec} from './space.js'
 import {naechste,richtungen} from './streuung.js'
@@ -37,7 +36,7 @@ export function fadenkreuz(c,s,camera,h,aim){
   const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
   c.save();c.translate(x,y)
   if(!g.akimbo&&!modul)c.globalAlpha=Math.min(1,(.77-aim)/.44)
-  const r=id==='flamer'?h*.5*Math.tan(flameAngle(g.alt))/Math.tan(camera.fov*Math.PI/360):Math.max(4,A),flinte=a.kreis.korn>0
+  const r=Math.max(4,A),flinte=a.kreis.korn>0
   c.beginPath()
   if(g.akimbo){
    const side=a.hand==='L'?Math.PI:0
@@ -53,16 +52,23 @@ export function fadenkreuz(c,s,camera,h,aim){
    c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
    c.moveTo(0,3);c.lineTo(0,9)
   }else if(flinte){
+   // Kompakte Anzeige. Die volle Streuellipse bleibt im Schussbild erhalten.
+   const auto=id==='automatik'||id==='rotation'&&g.fireMode==='auto'
+   const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)
    for(let i=0;i<4;i++){
-    const t=i*Math.PI/2
-    c.moveTo(r*Math.cos(t+.21),r*Math.sin(t+.21))
-    c.ellipse(0,0,r,Math.max(4,B),winkel,t+.21-winkel,t+1.36-winkel)
+    const t=i*Math.PI/2,anfang=t+.21-winkel
+    if(auto){
+     const u=rx*Math.cos(anfang),v=ry*Math.sin(anfang)
+     c.moveTo(u*Math.cos(winkel)-v*Math.sin(winkel),u*Math.sin(winkel)+v*Math.cos(winkel))
+    }else c.moveTo(r*Math.cos(t+.21),r*Math.sin(t+.21))
+    c.ellipse(0,0,rx,ry,winkel,anfang,t+1.36-winkel)
    }
   }else if(id==='taser'){
    for(const d of [-1,1]){c.moveTo(r*d,-3);c.lineTo(r*d,3)}
   }else if(id==='flamer'){
-   c.arc(0,0,r+7,-2.37,-.77)
-   for(const d of [-1,0,1]){c.moveTo(2*d,-2);c.lineTo((r+3)*d*.62,-r-2)}
+   const k=Math.max(.85,Math.min(1.45,h/780))
+   if(g.alt)c.roundRect(-15*k,-6*k,30*k,12*k,4*k)
+   else c.arc(0,0,9*k,-Math.PI*.39,Math.PI*1.39)
   }else{
    const werfer=['gl','sechser','rocket','quad','flare'].includes(id)
    const kurz=['pistol','compact','revolver','eagle','shield'].includes(id)
