@@ -51,15 +51,39 @@ export function schluchtbau(m){
    else mauer('Passstrasse',p(an),p(L-ab),.32,.75,false)
   }
  }
- // Der Vorhof ist Teil des Wegs. Hauszugänge liegen bündig an seinen Rändern.
- const hof={x:378.25,z:-129.5,y:65,w:40.5,d:25,phase:6,mat:'concrete'}
- ;(m.podeste??=[]).push(hof)
- m.decks.push([358,398.5,-142,-117,65])
- for(const e of m.ways)if(e.a===N.Wendeplatz&&e.b===N.Festungstor)e.nurWeg=true
+ // Die Pförtnerterrasse und der Strassenhof teilen sich einen Belag.
+ // Die Absätze folgen dem Felsrand, ohne den alten schrägen Streifen
+ // oder seine runden Wegkappen unter der Platte weiterzuführen.
+ m.ortsplan=2
+ m.vorhof=[]
+ function feld(l,r,t,b){
+  const q={x:(l+r)/2,z:(t+b)/2,y:65,w:r-l,d:b-t,phase:6,mat:'concrete'}
+  m.vorhof.push(q)
+  m.podeste.push(q)
+  m.decks.push([l,r,t,b,q.y])
+ }
+ feld(358,398.5,-142,-117)
+ feld(374,388,-117,-111.5)
+ feld(388,398.5,-117,-106.5)
+ feld(398.5,401,-124,-106.5)
+ feld(401,412,-124,-113.5)
+ for(const e of m.ways){
+  if(e.a===N.Wendeplatz&&e.b===N.Festungstor||m.doors[e.a.door]?.to==='Pförtnerhaus'&&e.kind==='walk'){
+   e.nurWeg=e.aufPlatte=true
+  }
+ }
+ const kante=[[358.18,-122.16],[358.18,-117.18],[374.18,-117.18],[374.18,-111.68],
+  [388.18,-111.68],[388.18,-106.68],[401,-106.68]]
+ const ecke=([x,z])=>({x,y:65,z})
+ for(let i=1;i<kante.length;i++)mauer('Pförtnerbrüstung',ecke(kante[i-1]),ecke(kante[i]),.36,.98)
+ mauer('Hofbrüstung',ecke([409,-113.68]),ecke([411.82,-113.68]),.36,.98)
+ mauer('Hofbrüstung',ecke([411.82,-113.68]),ecke([411.82,-124]),.36,.98)
  const bau=(id,x,y,z,w,h,d,farbe,stil=17)=>m.solids.push({kind:'sbau',bau:true,id,x,y,z,w,h,d,farbe,stil,mat:'concrete'})
  const {x,y,z}=N.Festungstor
  bau('Portalwand',x+12.4,y+5,z,.42,11,22,0x393f42)
  bau('Bergwand im Vorhof',x-3.75,y+4,z-10.96,7.5,8,.29,0x555a55)
+ // Der sichtbare südliche Torflügel fasst die beiden Hauszugänge.
+ bau('Torflügel',402,69,-119,4.92,8,10.52,0x676962,2)
  bau('Sturz zum Pförtnerhaus',x-3.75,y+6,z+10.96,7.5,4,.29,0x555a55)
  bau('Gewölbedecke',x+1,y+8.8,z,23,2.1,22,0x605f5a)
  for(const s of [-1,1]){

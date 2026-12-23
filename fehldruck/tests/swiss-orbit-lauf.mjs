@@ -18,7 +18,7 @@ const rund=n=>+n.toFixed(3)
 const imEinsatz=(s,w)=>w.hp>0&&!w.escaped&&!w.defekt&&!w.gone&&w.zustand!=='bereit'&&
  !['abdrehen','abgesetzt','Wrack'].includes(w.zustand)&&w.sitze.some(j=>s.enemies[j]?.hp>0&&s.enemies[j].board===w.id)
 
-function steuerung(art){
+export function steuerung(art){
  if(art==='abbruch')return s=>({use:s.sw.flugplatz.sekunden>42.2})
  if(art==='trupp')return (s,v,m)=>{
   const t=s.sw.flugplatz.sekunden

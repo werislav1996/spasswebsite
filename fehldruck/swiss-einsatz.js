@@ -23,7 +23,7 @@ export function vorbereiten(s,id,carry=[]){
  s.w.slots=[s.w.slots[0],...vorschlag(m.guns).map(makeGun)];s.w.slot=1;s.w.grenades=2
  Object.assign(s.p,punkt(m.start),{yaw:m.start.yaw,pitch:m.start.pitch||0})
  s.stats.seconds=[0,0,0,0,0,0]
- s.sw={v:1,orientierung:0,bau:2,glasplan:1,ortsplan:1,ausbau:1,n:m.n,phase:1,reached:1,seat:null,passed:{},doors:m.doors.map(()=>({open:0,ziel:0,used:false,art:'normal'})),
+ s.sw={v:1,orientierung:0,bau:2,glasplan:1,ortsplan:m.ortsplan??1,ausbau:1,n:m.n,phase:1,reached:1,seat:null,passed:{},doors:m.doors.map(()=>({open:0,ziel:0,used:false,art:'normal'})),
   tram:0,rollweg:0,evidence:false,signal:0,connected:false,breach:0,done:false,carry,route:0,hand:0,meters:0,active:0,repeat:0,bildzeit:0,nochmals:0,
   rows:m.sections.map(name=>({name,m:0,t:0,bildzeit:0,first:null,from:null,end:'',ready:[],arrived:[],acts:0,wait:0}))}
  if(m.n===1){

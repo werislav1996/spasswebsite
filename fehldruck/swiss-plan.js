@@ -137,7 +137,7 @@ export function entwurf(m,b){
   P('Ausfahrt R17',206,302,0,6)
   P('Zollschleuse',206,358,0,6)
   L('Fahrzeughalle|Ausfahrt R17|Zollschleuse',7,'road')
-  P('Werkzeuggang',135,213,0,5);P('Kulisse',248,220,0,5)
+  P('Werkzeuggang',135,215.5,0,5);P('Kulisse',248,220,0,5)
   gang('Vorfeld|Frachtannahme',9);gang('Frachthangar|Kulisse',9)
   gang('Busgarage|Serviceweg|Hangarwerkstatt|Frachthangar');haus('Geräteausgabe',135,150,0,5,14,24,3.6)
   haus('Motorenprüfung',166,237,0,5,19,15,4.8)

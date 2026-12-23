@@ -217,7 +217,10 @@ function kaibau(k,m){
   const {L,A,ort}=rahmen(a,b),n=Math.ceil(Math.abs(a.y-b.y)/.165)
   for(let j=0;j<n;j++){
    const v=(j+.5)*L/n,h=mix(a.y,b.y,v/L)
-   B(...ort(0,v,h/2-a.y-.48),w-.073,h+.67,L/n+.018,0x897868,17,0,A)
+   // Die Sockel stossen seitlich bündig zusammen. Die Stirn liegt 9 mm
+   // hinter der Setzstufe, damit auch von vorn keine Flächen flimmern.
+   const sockel=v+Math.sign(b.y-a.y)*.009
+   B(...ort(0,sockel,h/2-a.y-.48),w-.073,h+.67,L/n,0x897868,17,0,A)
    B(...ort(0,v,h-a.y+.006),w-.04,.018,L/n-.037,j%5?0xaa9e89:0xb3a690,17,0,A)
   }
  }

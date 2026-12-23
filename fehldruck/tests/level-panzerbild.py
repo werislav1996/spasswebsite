@@ -32,8 +32,8 @@ async () => {
  const wagen=(s,id)=>s.sw.konvoi.find(v=>v.id==='swiss10/'+id)
  const pruefe=(a,meldung)=>{if(!a)throw Error(meldung)}
  function ausstieg(u){
-  const s=structuredClone(start),v=wagen(s,'panzer2')
-  Object.assign(v,{zustand:'öffnen',start:s.t,stand:s.t,speed:0,door:1})
+  const s=structuredClone(panzer),v=wagen(s,'panzer2')
+  Object.assign(v,{zustand:'öffnen',stand:s.t,speed:0,door:1})
   // Erst die echte Weglänge und Dauer bestimmen, dann den Zielzeitpunkt laden.
   ausladen(s,v,0,()=>{})
   pruefe(v.ausstieg?.figur===v.sitze[0],'Ausstieg blockiert')
@@ -44,20 +44,22 @@ async () => {
   pruefe(q&&Math.abs(wagen(q,'panzer2').ausstieg.u-u)<1e-6,'Türphase nach Laden')
   return q
  }
- function ausfahrt(){
-  // Der abgestellte APC steht hinter dem geschlossenen Rolltor W1.
-  // Die normale Konvoisteuerung fährt ihn bis vor die Halle.
-  const s=structuredClone(start),v=wagen(s,'schuetze1'),stumm=()=>{}
+ function ausfahrt(id,fertig){
+  // Beide Wagen stehen hinter geschlossenen Rolltoren. Für die Nahblicke
+  // fahren sie mit der Konvoisteuerung aus W1 und P2 ins Freie.
+  const s=structuredClone(start),v=wagen(s,id),stumm=()=>{}
   abfahrt(s,v,stumm)
-  for(let j=0;j<12*60&&v.strecke<29;j++){
+  for(let j=0;j<50*60&&!fertig(v);j++){
    s.t+=1/60
    konvoiSchritt(s,1/60,stumm,stumm,stumm)
   }
   const q=lesen(JSON.stringify(s))
-  pruefe(q&&v.strecke>=29&&v.zustand==='unterwegs','Abfahrt W1')
+  pruefe(q&&fertig(wagen(q,id)),'Abfahrt '+id)
   return q
  }
- const stufen={zu:start,fahrt:ausfahrt(),innen:ausstieg(.64),aussen:ausstieg(.95)}
+ const panzer=ausfahrt('panzer2',v=>v.zustand==='Posten')
+ const apc=ausfahrt('schuetze1',v=>v.strecke>=29&&v.zustand==='unterwegs')
+ const stufen={zu:panzer,fahrt:apc,innen:ausstieg(.64),aussen:ausstieg(.95)}
  const paare=new Map()
  window.foto=([name,id,phase,auge,ziel,fov,ir])=>{
   const s=structuredClone(stufen[phase]),v=wagen(s,id)

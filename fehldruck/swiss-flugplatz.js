@@ -4,7 +4,7 @@ import {angle,clamp,clear,dist,face,sound,stand} from './space.js'
 import {achse,sitz} from './swiss-fuhrpark.js'
 import {platzfunk} from './audio/platzfunk.js'
 import {platzposten} from './swiss-dienstplan.js'
-import {gegenangriff} from './swiss-luftdienst.js'
+import {gegenangriff,ausP2} from './swiss-luftdienst.js'
 import {orbit,zeitleiste,flugsekunden} from './swiss-orbit.js'
 import {truppStart,truppSchritt,truppOrt,truppZiel,truppMarker,pruefeTrupp,gerettet as rettungen,bedroht} from './swiss-bodentrupp.js'
 
@@ -258,7 +258,8 @@ export function flugauftrag(s){
   if(f.ansage)for(const id of offene)marker.push(marke(id,id==='R3'?'R3':'GELEIT','geleit',wagen(s,id),2.52))
   const entschieden=ergebnis!=='offen'&&!offene.length
   const fertig=entschieden||f.ende!=null
-  const gerettet=rettungen(f),auftrag=bogen===1?(bedroht(s)?'Panzer am Rollweg und Südhof':'Rollweg räumen'):
+  const panzer=ausP2(wagen(s,'panzer2'))?'Panzer am Rollweg':'Panzer am Rollweg und Südhof'
+  const gerettet=rettungen(f),auftrag=bogen===1?(bedroht(s)?panzer:'Rollweg räumen'):
    ergebnis==='abbruch'?'Luftschutz beendet':ergebnis!=='offen'?gerettet+' von 3 im Westhangar':
    r.halt>sekunden?'Crew unter Beschuss':f.blockiert?'Crew wartet in Deckung':
    f.kurs==='schutz'?'Crew auf der Schutzspur':r.abstieg!=null?'Crew zu Fuss · Werkbucht':'Dienstwagen unterwegs'

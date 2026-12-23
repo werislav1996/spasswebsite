@@ -450,6 +450,7 @@ const talwache=[
  stelle:{x,y,z},deckung:{x,y,z}}))
 const neu={
  panzer1:einsatz(4,'Tankhof','panzer1','tank',0,'Den Rollweg vom Tankhof aus sperren',panzer,{bleiben:true}),
+ // Der neue Kurs aus P2 und die drei Helis starten relativ zur Abfahrt der Crew.
  panzer2:einsatz(5,'Südhof','panzer2','tank',0,'Die Zufahrt zum Südhof sperren',panzer,{bleiben:true}),
  begleitheli:einsatz(4,'Rollweg','begleitheli','heli',0,'Am Rollweg anfliegen','watch heavy',{weiter:true,tempo:21}),
  transportheli:einsatz(6,'Nordhalle','transportheli','heli',33,'Über der Nordhalle anfliegen',flug,{weiter:true,tempo:22}),

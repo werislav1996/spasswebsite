@@ -96,7 +96,6 @@ export function bergBau(m){
     start=i===1?7:14
     if(i===1)ende-=8
    }
-   if(e.a===N.Grat)start=1.9
    if(e.b===N.Wendeplatz)ende-=.6
    rand([q.p(v,start/q.L),q.p(v,ende/q.L)],'stein')
   }
@@ -104,14 +103,36 @@ export function bergBau(m){
  // Kurze Ecken und spitze Einmündungen: nur dort einen Holm zeichnen und
  // sperren, wo seine Achse den anschliessenden Lauf bereits verlassen hat.
  for(const e of m.ways)if(e.kind==='stairs'&&e.a.x>150){
+  if(e.a===N.Steig&&e.b===N.Grat){
+   // Erst das letzte ebene Stück dreht in Richtung Wendeplatz. Die
+   // 3-m-Kappe des anschliessenden Wegs reicht genau bis zum Antritt.
+   const q=achse(e),r=m.ways.find(w=>w.a===N.Grat&&w.b===N.Wendeplatz).w/2
+   const a={...q.p(0,1-r/q.L),y:e.b.y,name:'Gratpodest',phase:e.b.phase}
+   e.austritt={a,b:e.b,w:e.w,kind:'walk',geraderAnfang:true,nurWeg:true}
+   berg.grat={...achse(e.austritt),r}
+   // Auf der Bergseite folgt die Brüstung dem Viertelkreis. Der
+   // kürzere Gegenbogen verbindet direkt mit dem anderen Treppenholm.
+   const {p,w}=berg.grat,R=r-.065,g=N.Grat
+   for(const v of [w/2,-w/2]){
+    const b=p(v,1-Math.sqrt(R*R-v*v)/r)
+    const winkel=Math.atan2(b.z-g.z,b.x-g.x),ziel=v>0?1.5*Math.PI:Math.PI/2
+    const n=Math.ceil(Math.abs(ziel-winkel)/.32),linie=[p(v,0),b]
+    for(let j=1;j<=n;j++){
+     const t=winkel+j*(ziel-winkel)/n
+     linie.push(ort(g.x+R*Math.cos(t),g.y,g.z+R*Math.sin(t)))
+    }
+    rand(linie,'stein')
+   }
+   e.b={...e.b,x:a.x,z:a.z}
+  }
   if(e.a.name==='Messkanzel'&&e.b===N.Steig){
    // Der breite Weg von der Galerie überdeckt das Ende der Treppe
    // schräg. Die letzten fünf Meter bilden ein flacheres Austrittspodest
    // in der Neigung des Wegs. Der Graph behält seinen Knoten am Steig.
    const q=achse(e),g=wegAchse(m.ways.find(w=>w.a.name==='Obere Galerie'&&w.b===e.b))
-   const ende=q.p(0,1-5/q.L)
+   const ende={...q.p(0,1-5/q.L),phase:e.b.phase,name:e.b.name}
    ende.y=g.a.y+g.y*((ende.x-g.a.x)*g.x+(ende.z-g.a.z)*g.z)/(g.L*g.L)
-   const podest={...e,a:ende,kind:'walk',nurWeg:true,length:mass(ende,e.b)}
+   const podest={...e,a:ende,kind:'walk',geraderAnfang:true,nurWeg:true,length:mass(ende,e.b)}
    e.austritt=podest
    berg.treppen.push(achse(podest))
    e.b={...e.b,...ende}
@@ -251,6 +272,9 @@ export function bergBild(k,m){
  strassenbild(k,g)
  const f=m.nodes.Felsweg
  k.cyl(f.x,f.y-.124,f.z,3.4,.227,3.4,grau,5)
+ const {p,L,w,r}=g.grat,an=p(0,0),podest=p(0,.5),ab=p(0,1)
+ k.cyl(ab.x,ab.y-.32,ab.z,r*2,.58,r*2,grau,5)
+ B(podest.x,podest.y-.31,podest.z,w,.62,L,beton,5,0,Math.atan2(ab.x-an.x,ab.z-an.z))
  for(const {p,L,w} of g.treppen){
   const a=p(0,0),b=p(0,1),n=Math.ceil(Math.abs(b.y-a.y)/.165),winkel=Math.atan2(b.x-a.x,b.z-a.z)
   for(let i=0;i<n;i++){

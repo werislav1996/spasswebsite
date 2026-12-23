@@ -22,8 +22,41 @@ const abschnitte={
 }
 function korrigiere(s,m,p){
  const passt=q=>Math.abs(untergrund(m,q.x,q.z,q.y)-q.y)<.19&&stand(s,q.x,q.y,q.z,.33,q.crouch?1.12:1.76)
- if(!p||passt(p))return
+ if(!p)return
+ // Die frühere runde Kappe am Messkanzelaustritt ragte über die obere
+ // Stufe. Nur Figuren, die auf der Kappe standen, auf den Tritt setzen.
+ if(m.n===7&&Math.abs(p.y-58.67)<.03){
+  const {a,w}=m.ways.find(e=>e.a.name==='Messkanzel'&&e.austritt).austritt
+  if(Math.abs(p.y-a.y)<.025&&Math.hypot(p.x-a.x,p.z-a.z)<=w/2){
+   const y=untergrund(m,p.x,p.z,p.y)
+   if(y<p.y&&p.y-y<.5)p.y=y
+  }
+ }
+ // Die letzten drei Meter am Grat sind jetzt ein waagrechtes Podest.
+ // Nur frühere Standhöhen auf dem ursprünglichen Steig übernehmen.
+ const steig=m.n===7&&p.x>=251&&p.x<=279&&p.z>=-139&&p.z<=-105&&p.y>=58.8&&p.y<=65.2
+ if(steig){
+  const a=m.nodes.Steig,b=m.nodes.Grat,x=b.x-a.x,z=b.z-a.z,L=Math.hypot(x,z)
+  const u=((p.x-a.x)*x+(p.z-a.z)*z)/(L*L)
+  if(u>=0&&u<=1&&Math.abs((p.x-a.x)*z-(p.z-a.z)*x)<=m.berg07.grat.w/2*L&&Math.abs(p.y-a.y-u*(b.y-a.y))<.025){
+   const y=untergrund(m,p.x,p.z,p.y+.55)
+   if(y>p.y+.001&&y-p.y<=.55)p.y=y
+  }
+ }
+ if(passt(p))return
  let best,abstand=Infinity
+ // Am Vorhof kann eine bisher freie Position im neuen Mauerwerk liegen.
+ // Nur von diesem Ausbau betroffene Figuren auf derselben Ebene versetzen.
+ const hof=m.n===7&&Math.abs(p.y-65)<.19&&p.x>=357&&p.x<=413&&p.z>=-125&&p.z<=-106
+ if(hof||steig){
+  const neu=b=>steig?['Brüstung Kanzel','Treppenplatte','Treppenholm','Steigholm'].includes(b.id):
+   ['Pförtnerbrüstung','Hofbrüstung','Torflügel'].includes(b.id)
+  if(!stand(s,p.x,p.y,p.z,.33,p.crouch?1.12:1.76,neu))return
+  for(let i=1;i<=36&&!best;i++)for(let j=0;j<32;j++){
+   const a=j*Math.PI/16,q={x:p.x+i*.1*Math.cos(a),y:p.y,z:p.z+i*.1*Math.sin(a)}
+   if(passt(q)){best=q;break}
+  }
+ }
  for(const [l,r,t,b,h,H,zug] of abschnitte[m.n]||[]){
   if(p.x<l||p.x>r||p.z<t||p.z>b||p.y<h-.1||p.y>H+.24)continue
   const orte=zug.split('|').map(name=>m.nodes[name])
@@ -46,11 +79,13 @@ function korrigiere(s,m,p){
  }
 }
 export function ortsstand(s,m){
- if(s.sw.ortsplan!==undefined)return s.sw.ortsplan===1
- if(abschnitte[m.n]){
+ const version=m.ortsplan??1
+ if(s.sw.ortsplan===version)return true
+ if(s.sw.ortsplan!==undefined&&!(version===2&&s.sw.ortsplan===1))return false
+ if(abschnitte[m.n]||m.n===7){
   if(!s.sw.seat&&!s.transit&&!s.p.motion&&s.p.ground)korrigiere(s,m,s.p)
   for(const e of s.enemies)if(e.hp>0&&!e.board&&!e.schlaf)korrigiere(s,m,e)
  }
- s.sw.ortsplan=1
+ s.sw.ortsplan=version
  return true
 }

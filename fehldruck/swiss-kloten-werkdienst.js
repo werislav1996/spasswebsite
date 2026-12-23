@@ -8,8 +8,8 @@ export function werkdienstBau(m,teil){
  teil('Prüfschrank N1',135.18,1.52,228.56,3.97,3.04,1.47,stahl)
  teil('Leitstand Rückgabe',140.42,.507,150.04,2.76,1.014,1.18,blau)
  teil('Rückgabefach',141.69,1.23,146.5,.52,2.46,4.89,stahl)
- for(const [a,b,c,d] of [[316.75,205.26,327.75,205.26],[145.23,244.24,156.37,244.24],
-  [133.2,229.36,144.9,229.36],[133.15,213.4,133.15,229.36]]){
+ for(const [a,b,c,d] of [[316.75,205.26,327.75,205.26],[141.65,244.24,156.37,244.24],
+  [132.05,213,132.05,229.36],[132.05,229.36,141.65,229.36],[141.65,229.36,141.65,244.24]]){
   m.rails.push([a,b,c,d,0])
  }
  // Der massige Sockel liegt nördlich der beiden Zufahrten. Von der
@@ -44,10 +44,13 @@ export function werkdienstBild(k,m,tafel){
  // Beide Bodenlinien vereinigen sich vor der Brücke und schwenken dann
  // nach links in die tatsächliche Westöffnung der Motorenprüfung.
  const [l,r]=m.nodes.Motorenprüfung.sides.W[0],tor=(l+r)/2
+ const knick=m.nodes.Werkzeuggang.z
+ const linie=(x,z,X,Z)=>F((x+X)/2,.015,(z+Z)/2,.109,Math.hypot(X-x,Z-z)+.04,0xdaae59,0,Math.atan2(X-x,Z-z))
  for(const j of [-1,1]){
-  W(135+j*1.03,.034,211.43,145+j*1.53,.034,227.19,.13,gelb,'box')
-  W(145+j*1.53,.034,227.19,151,.034,tor-j*1.53,.13,gelb,'box')
-  W(151,.034,tor-j*1.53,156.5,.034,tor-j*1.53,.13,gelb,'box')
+  linie(135+j*1.03,211.48,135+j*1.03,knick)
+  linie(135+j*1.03,knick,145+j*1.53,227.19)
+  linie(145+j*1.53,227.19,151,tor-j*1.53)
+  linie(151,tor-j*1.53,156.5,tor-j*1.53)
   B(145.15+j*7.64,1.725,227.31,.253,1.49,.101,gelb,11)
   B(145.15+j*3.81,3.176,227.46,6.92,.099,.32,licht,12)
   F(145.15+j*3.81,.04,227.46,8.2,8.1,0x91c7e8,13)

@@ -11,7 +11,7 @@ function unterbau(k,m,F){
  // Der Querschnitt folgt dem an Raumkanten gestutzten Weg, auch dort,
  // wo aus dem Spielplan mehrere aufeinander folgende Treppenläufe entstehen.
  for(const e of m.ways){
-  if(e.a.code||e.b.code||!['stairs','walk','road'].includes(e.kind))continue
+  if(e.aufPlatte||e.a.code||e.b.code||!['stairs','walk','road'].includes(e.kind))continue
   if(e.kind==='road'&&(e.a.name==='Unteres Portal'||e.nurWeg))continue
   const q=wegAchse(e)
   if(!q)continue
@@ -49,7 +49,14 @@ function unterbau(k,m,F){
   }
  }
  // Widerlager unter dem begehbaren Vorhof.
- k.box(378.25,16.9,-129.5,40.5,95.8,25,0x6c6659,2)
+ for(const p of m.vorhof)k.box(p.x,16.9,p.z,p.w,95.8,p.d,0x6c6659,2)
+ for(const [l,r,z] of [[358,374,-117],[374,388,-111.5],[388,401,-106.5]]){
+  k.box((l+r)/2,64.48,z,r-l,.61,.54,0x958775,17)
+  for(const x of [l+1.25,(l+r)/2,r-1.25]){
+   k.box(x,58.7,z,.82,11.1,.72,0x756d62,17)
+   k.box(x,63.9,z,1.29,.69,1.03,0x958775,2)
+  }
+ }
 }
 
 function talraum(k){
@@ -90,7 +97,7 @@ function sonnrain(k,m){
  const {box:B,sign:S}=k,{x,y,z}=m.nodes.Festungstor,licht=0xffe9b2
  // Durch den offenen Bogen sieht man die quer verlaufenden Schienen.
  for(const s of [-1,1]){
-  B(x-9,y+4,z+s*16,4.92,11.5,10.52,0x676962,2)
+  if(s<0)B(x-9,y+4,z+s*16,4.92,11.5,10.52,0x676962,2)
   B(x-9,y+2.3,z+s*9.44,3.33,4.6,1.54,0x474f4e,17)
   B(x-9,y+1.11,z+s*9.44,3.36,.33,1.57,0xd6953b,11)
   B(x-9,y+7.14,z+s*8.91,3.13,2.63,1.76,0x948c78,17,Math.PI/4*s)

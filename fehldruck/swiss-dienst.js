@@ -8,7 +8,7 @@ import {einsatzbereit as mobil} from './impact-pose.js'
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
 import {posten,ersatz,alteBesetzung,fussrolle,aussenposten,platzposten,luftposten,luftbesetzung} from './swiss-dienstplan.js'
-import {luftzeit,luftplanGueltig,alarmstart} from './swiss-luftdienst.js'
+import {luftzeit,luftplanGueltig,alarmstart,ausP2} from './swiss-luftdienst.js'
 import {stellen,streifen} from './swiss-postenorte.js'
 import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
 import {aufbruch,geleitGueltig} from './swiss-eskorte.js'
@@ -394,7 +394,7 @@ export function dienstSchritt(s,map,dt,emit){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
   if(s.sw.dienstVersion===3&&v.los!=null){
    const trupp=s.sw.flugplatz?.trupp
-   if(trupp&&v.kind==='heli'){
+   if(trupp&&(v.kind==='heli'||ausP2(v))){
     if(trupp.abfahrt!=null&&s.sw.flugplatz.ende==null&&luftzeit(s)>=trupp.abfahrt+v.los)abfahrt(s,v,emit)
    }else if(luftzeit(s)>=v.los||!trupp&&alarmstart(s,v))abfahrt(s,v,emit)
    continue

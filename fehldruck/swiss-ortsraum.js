@@ -127,6 +127,10 @@ export function ortsraum(m){
   rinne(-164,-40,-135,-40,6,.145,gelb,0)
   schild('WC',-156,8.79,-37.91,1.45,.42,Math.PI,licht,blau)
   schild('ABFLUG   /   B',-135,8.86,-42.13,3.74,.52,0,licht,blau)
+  // Beide Zuläufe teilen den Werkhof. Die Abzweigung liegt erst hinter
+  // dem letzten Fenster und die gelben Linien bleiben frei vom Geländer.
+  aufPlatten('Geräteausgabe|Werkzeugausgabe|Werkzeuggang|Prüfstand West|Motorenprüfung')
+  aufPlatten('Werkzeugausgabe|Wartungsbucht|Prüfpassage|Prüfstand West')
   // Der Rangierbogen liegt auf der bereits in vorfeld() geteilten Schürze.
   aufPlatten('Frachtannahme|Waagkurve|Einfahrt Waage|Frachtwaage')
   bogen([[225,156],[232,156],[239,158],[244,163],[246,170],[246,187]],0,.16,gelb)

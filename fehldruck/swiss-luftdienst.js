@@ -21,13 +21,22 @@ const feld={
  begleitheli:[[294,-174],[294,-174,22],[242,-88,30],[149,-39,28],[59,31,21],[-31,103,17],[-80,117,16],[-150,111,20],[-178,57,23],[-138,25,24],[-25,16,24],[100,27,21],[230,15,29],[295,-92,34],[295,-219,42]],
  transportheli:[[268,-186],[268,-186,20],[242,-116,27],[169,-93,24],[101,-111,20],[60,-88,15],[...fracht,11],fracht]
 }
+// Ältere Schutzflüge beginnen direkt am Südhof und behalten ihren Weg.
+const suedhof=[[48,72],[42,72]]
 // Verschiedene Anflugachsen. Die erste Maschine greift den Rollweg an,
 // die zweite kommt über H2, die dritte deckt die Einfahrt zur Werkbucht.
 const schutzkurse={
- panzer1:[[-115,110],[-112,104]],panzer2:[[48,72],[42,72]],
+ panzer1:[[-115,110],[-112,104]],
+ // Geschützte Ausfahrt P2. Die Ketten laufen westlich an H2 vorbei,
+ // dann über den bestehenden Zubringer zur Stellung neben dem Südhof.
+ panzer2:[...platzkurse.panzer2.slice(0,2),[72,-67],[46,-40],[47,36],[50,48],[50,68],...suedhof],
  begleitheli:[[294,-174],[294,-174,28],[192,-99,36],[95,19,32],[18,76,27],[-62,101,28],[-165,110,34],[-251,140,42]],
  transportheli:[[268,-186],[268,-186,30],[185,-108,37],[104,-6,34],[15,58,32],[-80,60,30],[-172,32,29],[-252,-43,41]],
  westheli:[[222,-145],[222,-145,30],[114,-11,39],[51,39,37],[0,49,31],[-62,16,28],[-187,-43,37],[-248,-119,45]]
+}
+export function ausP2(v){
+ const [x,z]=platzkurse.panzer2[0]
+ return v?.id==='swiss10/panzer2'&&v.ursprung?.x===x&&v.ursprung.z===z
 }
 const beginn={boot1:0,boot2:0,boot3:55,ufer:222,R1:0,R2:208}
 function alarmbogen(){
@@ -86,6 +95,7 @@ export function umfliegen(n,abbruch){
 export function luftplanGueltig(s,v,plan){
  if(s.sw.dienstVersion!==3)return v.los===undefined&&v.schuetze===undefined
  const n=s.sw.n,id=v.id.split('/')[1],a=luftauftrag(n,id,plan,v.sitze,s.sw.schutzflug)
+ if(v.id==='swiss10/panzer2'&&s.sw.schutzflug&&!ausP2(v))a.kurs=suedhof.map(grund)
  if(v.schuetze!==a.schuetze||v.los!==a.los)return false
  if(v.trefferTurm!==undefined&&(!['tank','apc'].includes(v.kind)||!Number.isFinite(v.trefferTurm)||v.trefferTurm<=0||v.trefferTurm>104))return false
  if(v.waffenausfall!==(v.trefferTurm===104?true:undefined))return false

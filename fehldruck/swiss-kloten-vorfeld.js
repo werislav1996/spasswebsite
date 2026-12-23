@@ -74,13 +74,14 @@ export function vorfeldBau(m){
  platte('Frachtwaage',210,255.5,166.5,220,5)
  platte('Verladehof',207,254,220,240,5)
  platte('Seitentor',316.5,328,188.5,205.5,5)
- platte('Prüfstand West',145,156.5,229.5,244.5,5)
+ platte('Prüfstand West',141.5,156.5,229.5,244.5,5)
  platte('Hof Werkdienst',175.5,186,238,253,5)
  platte('Übergabe West',175.5,186,225,238,5)
  platte('Verladehof',186,207,225,240,5)
- platte('Wartungsbucht',137.5,151,179,196,5)
+ platte('Wartungsbucht',137.5,151,177.5,196,5)
  platte('Prüfpassage',137.5,151,196,213,5)
- platte('Prüfstand West',133,153.5,213,229.5,5)
+ platte('Werkzeuggang',132.5,137.5,162,213,5)
+ platte('Prüfstand West',131.9,153.5,213,229.5,5)
  const teil=(id,x,y,z,w,h,d,farbe,stil=6,mat='metal')=>{
   const b={id,kind:'sbau',bau:true,x,y,z,w,h,d,farbe,stil,mat}
   m.solids.push(b)

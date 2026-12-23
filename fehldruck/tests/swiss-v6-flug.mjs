@@ -69,14 +69,14 @@ function flugabwehr(n){
    // V6 + B · Bei aktiver Warnung bleiben eigener Rumpf und beide Ziele getrennt.
    if(n===10)for(const name of ['panzer1','panzer2','schuetze1']){
     const fall=lesen(snapshot),ac=eigeneFahrt(fall),r=fall.sw.ride
-    const ziel=wagen(fall,name),gedeckt=name==='schuetze1'
+    const ziel=wagen(fall,name),gedeckt=name==='schuetze1'||name==='panzer2'
     assert.equal(ziel.hp,ziel.maxHP)
     const hp=ac.hp,vorrat=ac.flugschutz.vorrat,quelle={x:ziel.x,y:30,z:ziel.z}
     r.flug.push({...quelle,nr:++r.schuss,quelle,richtung:{x:0,y:-1,z:0},art:'ac',waffe:'schwer',flug:0})
     for(let j=0;j<120&&r.flug.length;j++)takt(fall,{},false,still,1/120)
     assert.equal(r.flug.length,0)
-    // Das Dach der Halle W1 schützt das dort noch abgestellte APC.
-    assert.equal(ziel.hp,gedeckt?355:25)
+    // W1 und P2 schützen die dort noch abgestellten Fahrzeuge.
+    assert.equal(ziel.hp,gedeckt?ziel.maxHP:25)
     assert.equal(trefferbild(fall)?.art,gedeckt?undefined:'geschuetz')
     assert.equal(flugwarnung(fall).anflug,1)
     takt(fall,{flare:true})

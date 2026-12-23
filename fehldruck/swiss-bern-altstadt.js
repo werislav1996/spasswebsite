@@ -32,6 +32,52 @@ function laubbaum(k,x,y,z,s){
  k.ell(x-.23,y+5.65*s,z,4.34*s,3.12*s,3.88*s,0x758448)
 }
 
+// Von der Aare zu den Lauben. Je Leitast stehen hier die Ansatzhöhe am
+// Stamm, die örtliche Lage des Laubs (x, Höhe, z) und seine Ausdehnung.
+// Die dritte Buche wächst am Zytbogen zur Flussseite hin aus.
+const kronen=[
+ {laub:[0x475f39,0x536938,0x6c8145,0x84944f],aeste:[
+  [2.54,-1.72,4.39,.63,3.04,2.56,2.9],
+  [2.93,1.42,4.98,-.86,3.58,3.46,3.17],
+  [3.28,1.07,5.48,.91,2.95,2.73,2.22],
+  [3.68,-.61,6.28,-.22,3.93,3.65,3.83]]},
+ {laub:[0x525f32,0x657238,0x79833f,0x8c934b],aeste:[
+  [2.77,.85,4.54,1.12,2.61,2.69,2.88],
+  [2.58,-1.73,4.83,-.47,3.21,2.87,3.54],
+  [3.16,1.93,5.14,-.41,2.87,2.75,3.36],
+  [3.53,-.28,5.55,-1.32,3.65,3.16,2.95],
+  [3.7,.06,6.02,.49,4.18,2.96,3.3]]},
+ {laub:[0x395936,0x506c40,0x617944,0x778c4a],aeste:[
+  [2.68,-.47,4.53,-1.57,2.77,2.58,2.95],
+  [3.18,1.61,5.21,-.73,2.68,3.7,2.91],
+  [3.44,-1.15,5.81,.06,2.98,3.72,2.66],
+  [3.72,.41,6.68,-.58,3.47,3.46,3.36]]},
+ {laub:[0x506738,0x607638,0x718540,0x85964b],aeste:[
+  [2.51,1.8,4.51,.27,2.92,2.71,2.74],
+  [2.93,-1.1,4.94,1.14,3.07,3.23,2.78],
+  [3.12,-1.65,5.59,-.86,3.15,3.66,3.32],
+  [3.47,.92,5.38,-1.31,3.44,2.96,2.95],
+  [3.59,1.34,6.07,.52,3.22,3.27,3.05],
+  [3.7,-.56,6.48,.09,3.13,3.17,3.33]]}
+]
+function promenade(k,m){
+ for(const b of m.solids){
+  if(b.id!=='Promenadenbaum')continue
+  const {x,z,farbe}=b,y=b.y-b.h/2
+  const {laub,aeste}=kronen[buchen.indexOf(x)]
+  // Der Baumschacht endet an der Brüstung. Sein Rost liegt im Pflaster.
+  k.box(x,y+.009,z+.18,1.04,.018,.82,0x49483a,7)
+  for(const j of [-1,1])k.box(x+j*.54,y+.013,z+.18,.04,.026,.825,0x777568,6)
+  for(const [i,[ansatz,u,h,v,w,H,d]] of aeste.entries()){
+   const knick=[x+.57*u+.13*v,y+ansatz+.34*(h-ansatz),z+.57*v-.13*u]
+   const ton=laub[Math.round(i*3/(aeste.length-1))]
+   k.wire(x,y+ansatz,z,...knick,i<2?.203:.16,farbe,'tube',19)
+   k.wire(...knick,x+u,y+h,z+v,.116,farbe,'tube',19)
+   k.ell(x+u,y+h,z+v,w,H,d,ton,0,v*.09,-v*.24,-u*.12)
+  }
+ }
+}
+
 // Mehrere schmale Parzellen teilen die Trauflinie. Die Wohnfenster liegen
 // oberhalb der Decke, das Pflaster und die Schaufenster bleiben getrennt.
 function giebel(k,x,y,z,w,d,a,n,farbe,gaube=false){
@@ -62,7 +108,7 @@ function giebel(k,x,y,z,w,d,a,n,farbe,gaube=false){
  }
 }
 
-function matte(k,stadt){
+function matte(k,m,stadt){
  const {box:B,cyl:C,wire:W}=k
  // Die bisherige vordere Hausreihe am anderen Ufer bleibt erhalten.
  // Der rückwärtige Hang, Gartenmauern und gestaffelte Firste schliessen sie ab.
@@ -105,7 +151,7 @@ function matte(k,stadt){
  for(const x of [-246.93,-243.07])W(x,1.85,151.7,x,2.78,150,.081,schiefer)
  B(-256.3,2.63,132.88,4,.13,1.91,gruen,6,-.08)
  for(const x of [-257.94,-254.66])B(x,1.32,131.98,.13,2.65,.13,gruen)
- for(const x of buchen)laubbaum(k,x,12,130.5,1.18)
+ promenade(k,m)
  // Aus der Matte ist nur die Turmspitze über der Baumreihe sichtbar.
  B(-195,21.1,105,10,18.4,12,0xa99979,2)
  for(const i of [-1,1])for(const j of [-1,1]){
@@ -436,7 +482,7 @@ function endhalt(k,stadt){
 }
 
 export function altstadt(k,m,c,bewegt,stadt){
- matte(k,stadt)
+ matte(k,m,stadt)
  laubengasse(k,m,bewegt)
  uhr(k)
  brunnen(k,bewegt)

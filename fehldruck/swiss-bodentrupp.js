@@ -3,6 +3,8 @@
 // einzeln entlang der Betriebsstrasse, auch nach einem früheren Nothalt.
 import {clamp,clear,angle,dist,face,len,stand} from './space.js'
 import {sitz} from './swiss-fuhrpark.js'
+import {ausP2} from './swiss-luftdienst.js'
+import {tore} from './swiss-schattenried-feld.js'
 
 export const angreifer=['begleitheli','transportheli','westheli']
 const namen=['Rollweg','Nordhalle','Westhangar']
@@ -12,10 +14,14 @@ const holen=(s,id)=>s.sw.konvoi.find(q=>q.id===ziel(id))
 const lebt=e=>e&&e.hp>0&&!e.escaped&&!e.ko&&!e.resigned&&!e.disarmed
 const posten=[0,1,2]
 const einsatz=(s,w)=>!!w&&w.hp>0&&!w.escaped&&!w.waffenausfall&&lebt(s.enemies[w.sitze[1]])&&s.enemies[w.sitze[1]].board===w.id
+const torP2=tore.find(t=>t.id==='panzer2')
 export function bedroht(s){
  // Das Laufwerk zählt hier ausdrücklich nicht. Beide Feuerstellungen
  // können den Hauptweg auch bei stillstehenden Ketten sperren.
- return ['panzer1','panzer2'].some(id=>einsatz(s,holen(s,id)))
+ // Der zweite Wagen erhält den Fahrbefehl erst mit der Crew. Aus
+ // seiner Halle kann er die Fahrbahn weder sperren noch beschiessen.
+ const reserve=holen(s,'panzer2')
+ return einsatz(s,holen(s,'panzer1'))||einsatz(s,reserve)&&(!ausP2(reserve)||reserve.z>=torP2.z)
 }
 export function truppStart(){
  return {abfahrt:null,abstieg:null,halt:0,schaden:[0,0,0],sicher:[null,null,null],feuer:[0,0,0],warnung:[null,null,null]}
