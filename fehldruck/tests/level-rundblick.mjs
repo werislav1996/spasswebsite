@@ -61,3 +61,4 @@ if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(protokoll,null,1
 const dreher=protokoll.filter(q=>q.blick.length===5),beide=protokoll.filter(q=>!q.ausnahme)
 console.log({knoten:protokoll.length,dreher:dreher.length,beide:beide.length})
 assert.deepEqual([...new Set(dreher.map(q=>q.n))],folge)
+assert.deepEqual(protokoll.filter(q=>q.ausnahme),[],'Ein Rundblick oder Richtungswechsel ist blockiert')
