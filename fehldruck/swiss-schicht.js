@@ -6,7 +6,7 @@ import {einsatzbereit} from './impact-pose.js'
 import {protokoll} from './swiss-konvoi.js'
 
 const ort=({x,y,z})=>({x,y,z})
-import {kataster} from './swiss-schichtorte.js'
+import {kataster,klotenSchicht} from './swiss-schichtorte.js'
 import {streifen,team} from './swiss-postenorte.js'
 const loesen=(m,a,p)=>Array.isArray(a)?{x:a[0],y:a[2]??p.y,z:a[1]}:m.nodes[a]
 const vertrag=(m,id)=>kataster[m.n][id]
@@ -102,7 +102,9 @@ export function schicht(s,e,dt,emit,order){
   protokoll(s,e.posten,'Durchfahrt freigegeben',e,e.id)
   if(len(s.p,e)<27)sound(emit,'radio',e)
  }
- if(a?.partner!=null&&!d.index)uebergeben(s,e,d,a,emit)
+ // Der Werkzeugträger erreicht seinen Kollegen am Ende des Gangs.
+ // Die übrigen Teams tauschen wie bisher am Ausgangspunkt.
+ if(a?.partner!=null&&d.index===(a.übergabeAmZiel?max:0))uebergeben(s,e,d,a,emit)
  if(e.sw.runde&&t>=d.halt&&(d.anlass!=='Sperre'||d.index)){
   // Die beiden Posten decken einander. Eine abgezogene, getroffene
   // oder im Kampf gebundene Wache hält die andere nicht am Platz fest.
@@ -138,6 +140,7 @@ export function pruefeSchicht(e,m,t,plan,neu=true){
    !['Schicht','Rückkehr','Einsatz','Sperre'].includes(d.anlass))return false
  const k={id:e.id,home:e.home,sw:{wache:e.sw.wache,gerät:plan.gerät||({radio:'funk',foreman:'liste',breach:'bund'})[e.sw.rolle]||null,blick:e.sw.blick}}
  planeDienst(k,m,plan,true,neu)
+ if(m.n===2&&neu)klotenSchicht(e,k.sw)
  // Nur die fünf früheren Laufzettel im Werk ändern sich. Aktuelle Position,
  // Deckung und Kampfbefehl bleiben beim Laden erhalten.
  if(m.n===11&&neu){

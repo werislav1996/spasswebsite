@@ -312,6 +312,9 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #choices #prompt{position:static;transform:none;max-width:100%;width:auto;display:flex;align-items:center;justify-content:center}
 #cyclePrompt{position:relative;pointer-events:auto;touch-action:none;white-space:nowrap;flex-shrink:0;z-index:4;background:var(--mint);color:var(--ink);padding:5px 12px;min-height:40px;text-align:center;font:19px Block}
 .touch #choices{top:62%;max-width:41%;left:48%}
+#game.touch #salvage.klotenFund{top:calc(var(--safe) + 54px);bottom:auto}
+#game #choices.klotenBeute{top:77%;max-width:36vw}
+#game #choices.klotenBeute #prompt{font-size:clamp(12px,1.85vh,16px);color:#e3e6e7;background:#101113d9;padding:4px 7px}
 #trialScore small{grid-column:1/-1;color:var(--mint);text-align:center;margin-top:9px}
 #salvage{white-space:pre-line;max-width:72vw}
 #watchOption{padding:10px 0;border-top:2px solid var(--ink)}

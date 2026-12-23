@@ -289,6 +289,13 @@ export function buildSwiss(scene,map,images,camera){
    return sign(text,x,y,z,w,h,a,fg,bg,roll,tilt,hoehe??(klein?42:undefined))
   }
  }
+ // Im Terminal teilen sich Türschilder, Wegweiser und Betriebsmarken
+ // einen Druckbogen. Die R17-Vorlage hat ihre eigene feste Auflösung.
+ if(map.n===2){
+  const sign=k.sign
+  k.sign=(text,x,y,z,w,h,a,fg,bg,roll,tilt,hoehe)=>
+   sign(text,x,y,z,w,h,a,fg,bg,roll,tilt,Math.min(hoehe??74,h<=.48?34:h<=.85?44:h<=1.35?54:66))
+ }
  root.name='SWISSMAN · '+map.zone
  if(camera){camera.far=[3,6,9,10,11].includes(map.n)?2400:480;camera.updateProjectionMatrix()}
  boden(k,map,c)

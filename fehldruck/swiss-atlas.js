@@ -266,13 +266,13 @@ export const atlas = [
   "zone": "Kloten · Terminal Nord",
   "time": "Tag I • 23.05 Uhr",
   "intro": "Der R17-Wagen entlädt Kulissenteile statt Gepäck. Martin erkennt dieselbe Einrichtung, die hinter dem angeblichen Regierungssprecher zu sehen war. Der abfahrende Produktionsleiter gibt die Richtung vor.",
-  "result": "Der Leiter flieht mit einem schwarzen Wagen in Richtung Zentralschweiz. Im Hangar steht ein abgestellter Geländewagen, den Martin selbst übernimmt.",
+   "result": "An der Übergabe steht die R17-Studiowand. Der Produktionsleiter flieht im schwarzen Wagen Richtung Luzern. Martin übernimmt den Geländewagen in der Fahrzeughalle.",
   "sections": [
    "Parkdeck",
    "Abflughalle",
    "Sortierhalle",
    "Standplatz",
-   "Frachthangar",
+   "Verladung",
    "Fahrzeughalle"
   ],
   "jobs": [
@@ -294,7 +294,7 @@ export const atlas = [
    ],
    [
     6,
-    "2 an der Kulisse, 2 bei der Werkzeugausgabe, 2 auf dem oberen Laufsteg."
+     "2 im Frachthangar, 2 in der Hangarwerkstatt, 2 zwischen Werkzeugausgabe und Prüfstand West."
    ],
    [
     4,
@@ -321,6 +321,7 @@ export const atlas = [
     4,
     [
      "Busgarage",
+      "Busbucht",
      "Vorfeld",
      "Standplatz"
     ]
@@ -436,29 +437,57 @@ export const atlas = [
     "Aufzugskern",
     "Schalter",
     "Abflughalle",
-    "Gepäckabgang",
-    "Bandkurve",
-    "Sortierhalle",
-    "Gepäcktunnel",
-    "Wartung",
-    "Standplatz",
-    "Vorfeld",
-    "Busgarage",
-    "Werkstatt",
+     "Fluggastbrücke",
+     "Service B14",
+     "Bandebene",
+     "Bandwarte",
+     "Bandzufuhr",
+     "Gepäckabgang",
+     "Abgang",
+     "Sortierband",
+     "Fahrspur",
+     "Gepäckzüge",
+     "Wartung",
+     "Gepäcktunnel",
+     "Standplatz",
+     "Flieger",
+     "Vorfeld",
+     "Frachtannahme",
+     "Frachtwaage",
     "Frachthangar",
+     "Kulisse",
+     "Verladehof",
     "Fahrzeughalle"
    ],
    [
     "Parkdeck",
     "Parktreppe",
     "Ankunftshalle",
+     "Annahme West",
+     "Zwischenlager",
+     "Rücklauf",
+     "Gepäckzüge",
     "Wartung",
     "Gepäcktunnel",
-    "Sortierhalle"
-   ],
-   [
     "Standplatz",
+     "Vorfeldbogen",
+     "Geräteausgabe",
+     "Werkzeugausgabe",
     "Werkzeuggang",
+     "Prüfstand West",
+     "Motorenprüfung",
+     "Hof Werkdienst",
+     "Fahrzeughalle"
+    ],
+    [
+     "Vorfeld",
+     "Busausgang",
+     "Remisengang",
+     "Wartungstor",
+     "Hangarwerkstatt",
+     "Frachthangar",
+     "Kulisse",
+     "Verladehof",
     "Fahrzeughalle"
    ]
   ]

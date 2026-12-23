@@ -79,7 +79,7 @@ function luftfracht(k,m){
   const a=z<0?6:0
   for(const i of [-1,1]){
    W(x,a+3.65,z+i*1.84,x,a+(a?9.76:6.88),z+i*1.84,.054,steel)
-   S(a?(i<0?'B   14    /    ↑':'CHECK-IN    /    ↑'):'BAGGAGE    /    04',x+i*.108,a+3.5,z,4.11,.59,i*R,white,blau)
+   S(a?(i<0?'↖     B 14     ↗':'↖   CHECK-IN   ↗'):'BAGGAGE    /    04',x+i*.108,a+3.5,z,4.11,.59,i*R,white,blau)
   }
   B(x,a+3.5,z,.19,.81,4.38,charcoal)
  }

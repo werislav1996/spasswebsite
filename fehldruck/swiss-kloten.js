@@ -28,7 +28,10 @@ export function kloten(m,b){
  P('Annahme West',-50.43,16.875,0,3,6,6)
  L('Ankunftshalle|Gepäckpassage|Annahme West|Lagerzugang',5,'walk')
  N.Gepäcktunnel.portal=6.2
+ N.Parkdeck.klang='stairs'
  N.Gepäcktunnel.klang='tube'
  N.Zwischenlager.klang='rotary'
  N.Rücklauf.klang='rotary'
+ // Die Bucht schliesst seitlich an den geraden Werkzeugweg an.
+ L('Geräteausgabe|Werkzeugausgabe',5,'walk')
 }

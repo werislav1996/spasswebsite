@@ -166,8 +166,8 @@ function kloten(k,m,bewegung){
  const b=m.props.find(b=>b.type==='band'&&b.room==='Sortierband')
  if(b){
   const auflage=.89,koffer=k.begin(b.x,auflage,b.z)
-  B(b.x,auflage+.213,b.z,.75,.41,.45,0xb95d34,6)
-  B(b.x,auflage+.213,b.z,.11,.427,.46,licht)
+  B(b.x,auflage+.213,b.z,.75,.41,.45,0xd46127,6)
+  B(b.x+.14,auflage+.213,b.z,.087,.427,.46,licht)
   k.end()
   bewegung.push((s,o)=>{koffer.position.x=b.x+(o.motion?0:1.92*Math.sin(s.t*.65))})
  }
@@ -524,7 +524,7 @@ export function ortsbau(k,m,bewegt){
  arbeitsbild(k,m,bewegt)
  if(m.n===4||m.n===5)reussbild(k,m,bewegt)
  if(m.n===5||m.n===12)anschluss(k,m.nodes[m.n===5?'Bildwagen':'Bildtechnik'],bewegt)
- for(const b of m.solids.filter(b=>b.bau&&!b.boden&&b.mat==='glass'&&!(m.n===4&&(b.meggenStiege||b.leibung)))){
+ for(const b of m.solids.filter(b=>b.bau&&!b.boden&&b.mat==='glass'&&!(m.n===2&&b.id==='Stegfenster')&&!(m.n===4&&(b.meggenStiege||b.leibung)))){
   const quer=b.w>b.d
   for(const d of [-.5,0,.5])k.box(b.x+d*(quer?b.w:0),b.y,b.z+d*(quer?0:b.d),.17,b.h,.17,steel,6)
  }

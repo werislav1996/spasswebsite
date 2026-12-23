@@ -1,3 +1,21 @@
+// Genauer früherer Auftrag aus den Klotener Kontrollpunkten. Die alten
+// Positionen, Verletzungen, Einsätze und Fahrzeuge bleiben beim Laden erhalten.
+const alteDienste={
+ 21:['sichern',null,222,102],22:['sichern',null],25:['lesen','liste',219,160],
+ 26:['sichern',null],28:['prüfen','bund'],29:['prüfen','bund',286,127],
+ 30:['sichern',null],31:['sichern',null,286,197],32:['prüfen','bund'],
+ 33:['prüfen','bund',208,253],34:['lesen','liste'],35:['lesen','liste']
+}
+export function klotenSchicht(e,soll){
+ const a=alteDienste[e.id],{dienst,gerät,runde}=e.sw
+ if(!a||dienst.pose!==a[0]||gerät!==a[1])return
+ if(a.length===2?runde!=null:runde?.x!==a[2]||runde?.y!==0||runde?.z!==a[3])return
+ dienst.pose=soll.dienst.pose
+ e.sw.gerät=soll.gerät
+ e.sw.runde=soll.runde??null
+ if(e.state==='patrol'&&!e.einsatz)e.route=[]
+}
+
 // Eintrag pro Personennummer, unabhängig von der Reihenfolge sichtbarer Figuren.
 // Bei einer Übergabe gibt nur der anwesende Partner das Arbeitsstück frei.
 export const kataster={
@@ -21,7 +39,19 @@ export const kataster={
   1:{pose:'lesen',art:'liste',platz:[-253.45,-90.25],blick:[-252.8,-91],via:[[-251,-90.2],[-250,-95.5],[-241,-99.6]],gang:'Aufzugskern'},
   4:{pose:'prüfen',art:'bund'},6:{pose:'lesen',art:'liste',via:[[-164.1,-61.16],[-151,-61.16],[-137.75,-61.16],[-121.9,-58.3]],gang:'Abflughalle'},
   11:{pose:'tragen',art:'koffer',gang:'Schalter'},12:{pose:'lesen',art:'karte',partner:13},
-  13:{pose:'tragen',art:'koffer',partner:12},17:{pose:'einweisen',art:'kelle'},27:{pose:'tragen',art:'koffer',gang:'Frachtannahme'}
+  13:{pose:'tragen',art:'koffer',partner:12},17:{pose:'einweisen',art:'kelle'},
+  21:{pose:'sichern',platz:[244,93],gang:[241,108],blick:'Busbucht'},
+  22:{pose:'einweisen',art:'kelle',blick:'Frachtannahme'},
+  23:{pose:'lesen',art:'liste',blick:[219,154]},
+  25:{pose:'tragen',art:'liste',via:['Frachtannahme','Frachtwaage'],gang:[242.6,186.6],arbeitAmZiel:[241.16,187.7]},
+  26:{pose:'einweisen',art:'kelle',blick:'Frachtwaage'},
+  27:{pose:'tragen',art:'koffer',via:['Frachthangar','Frachtwaage'],gang:'Frachtannahme'},
+  28:{pose:'funken',art:'funk',blick:'Wartungstor'},
+  29:{pose:'schrauben',art:'werkzeug',blick:[291,119.49],gang:[290,129.6],arbeitAmZiel:[291.52,129.64]},
+  30:{pose:'prüfen',art:'bund',platz:[142,181.5],blick:[141.8,180],partner:31},
+  31:{pose:'tragen',art:'werkzeug',via:['Prüfpassage','Wartungsbucht'],gang:[143.4,181.5],arbeitAmZiel:[142,181.5],partner:30,übergabeAmZiel:true},
+  32:{pose:'sichern',blick:'Ausfahrt R17'},33:{pose:'lesen',art:'liste',gang:[211,253.2],arbeitAmZiel:[211,254.6]},
+  34:{pose:'sichern',blick:'Hof Werkdienst'},35:{pose:'schrauben',art:'werkzeug',blick:[217.2,260.74]}
  },
  3:{
   0:{pose:'funken',art:'funk',platz:[11.5,7.7],blick:'Zubringer'},

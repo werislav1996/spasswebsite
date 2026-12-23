@@ -1,9 +1,11 @@
 import {r17Bildbeginn,r17Gezeichnet,r17Text} from './swiss-zuerich-r17.js'
 import {trainingsplatz} from './trainingsart.js'
+import {torbild} from './swiss-kloten-torbild.js'
+import {klotenBlick} from './swiss-kloten-verladung.js'
 import {neuAntreten} from './training.js'
 import {baueHof} from './world-training.js'
 import {FREI} from './kran.js'
-import {blickfeld} from './blick.js'
+import {blickfeld,projektion} from './blick.js'
 import {resetFocus,discardInput,playerBlend} from './fokus.js'
 import {unterwahl} from './unterwahl.js'
 import {radUmbau} from './aktionen.js'
@@ -472,6 +474,7 @@ async function boot(){
   if(frei&&!end&&!final&&!crane)strip.render(s,options)
   if(hand)arms.render(renderer,{...s,pose:{id:'use',start:s.sw.adlerauge.drohnen.aktiv.ab,duration:.21}},delta,options)
   if(!unbewaffnet(s)&&frei&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
+  if(s.sw?.n===2)torbild(renderer,scene,camera,s)
   hud.draw(s,options,controls.mobile())
  }
  function trialReport(){
@@ -512,6 +515,7 @@ async function boot(){
    const input=pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt)
    if(aktionsmenü(input))return
    playtest?.sample(s);if(!s.sw)countTime(s)
+   if(s.sw?.n===2&&!s.sw.evidence)klotenBlick(s,projektion,innerWidth/innerHeight,options.fov,lag-dt<dt-1e-8)
    step(s,input,dt,emit);controls.applied(s,input);lag-=dt
    if(mode==='play'||s.t!==time)previous=before
    if(s.duel&&logbook.finished(s)){trialReport();return}

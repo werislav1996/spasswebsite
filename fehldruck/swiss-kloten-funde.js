@@ -60,7 +60,9 @@ export function klotenAblagen(m){
    for(const j of [-1,1])teil(.73*j,hoch/2,.467,.095,hoch,.07,0x283033)
    teil(0,hoch-.09,.466,wagen?1.78:.56,.08,.07,0xe3b64b)
   }else{
-   teil(0,.32,.35,1.85,.16,.3,0x875637)
+   // Neben der Sitzplatte bleiben auf beiden Seiten 36 cm tragender
+   // Sockel. Beim Absteigen liegt der Spielerradius schon neben dem Holz.
+   teil(0,.32,.35,1.16,.16,.3,0x875637)
   }
   // Überdachte Nische am Rand des Standplatzes. Der Zugang schaut
   // zum Tunnel, Rücken und Seiten schirmen den offenen Platz ab.

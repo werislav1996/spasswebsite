@@ -13,7 +13,7 @@ window.klotenBedienung=async fall=>{
  const {focus}=await import('./mission.js')
  const {karte}=await import('./swiss-karte.js')
  const {injure}=await import('./combat.js')
- const {stand,eyes,face}=await import('./space.js')
+ const {stand,eyes,face,angle,dist}=await import('./space.js')
  clear()
  // Gleiche Sitzung und Mausbindung wie nach der Kapitelwahl. Jede Probe
  // erhält ihre eigene Aufstellung, keine Vorgabe für die zu prüfende Aktion.
@@ -25,7 +25,12 @@ window.klotenBedienung=async fall=>{
  for(const e of s.enemies)e.stun=100
  const p=s.p,m=karte(s.op)
  const t=m.doors.find(d=>d.from==='Abgang'&&d.to==='Zwischenlager')
- const phase={treppe:2,tuer:3,tausch:5,wagen:6}[fall]
+ const phase={treppe:2,tuer:3,tausch:5,wagen:5}[fall]
+ const hinweise=[]
+ const meldung=e=>{
+  if(e.kloten)hinweise.push([e.kloten,e.text,s.t])
+  emit(e)
+ }
  s.stage=s.sw.phase=phase
  if(fall==='treppe'){
   const {x,y,z}=m.nodes['Antritt Nord']
@@ -39,8 +44,12 @@ window.klotenBedienung=async fall=>{
   p.yaw=face(p,e.drop)
   p.pitch=-.86
  }else if(fall==='wagen'){
-  Object.assign(p,{x:206,y:0,z:254.8,yaw:Math.PI,pitch:-.12})
-  Object.assign(s.sw,{fracht:true,abfahrt:4,fluchtweg:1})
+  // Isolierte Ausgangsposition am Eingang. Erst der Blick zur Stellwand,
+  // dann die Bewegung über das echte Eingabegerät in die Fahrzeughalle.
+  Object.assign(p,{x:207.8,y:0,z:234,pitch:0})
+  p.yaw=face(p,m.studiowand)
+  step(s,{},dt,meldung)
+  step(s,{dx:angle(face(p,m.nodes.Fahrzeughalle)-p.yaw)},dt,meldung)
  }
  if(!stand(s,p.x,p.y,p.z))throw Error('Standplatz '+fall)
  const status=()=>{
@@ -48,16 +57,18 @@ window.klotenBedienung=async fall=>{
   return {x:p.x,y:p.y,z:p.z,yaw:p.yaw,t:s.t,mode:s.mode,grund:p.ground,
    ziel:f?.key,text:f?.text,tuer:s.sw.doors[t.id].open,
    waffen:s.w.slots.map(g=>g.id),tausch:s.enemies[30].drop?.exchanged,
-   uebernommen:s.sw.connected,geraet:eingabeart}
+   hinweise,fluchtweg:s.sw.fluchtweg,uebernommen:s.sw.connected,geraet:eingabeart}
  }
  window.klotenTakte=(zahl,bis)=>{
   for(let j=0;j<zahl&&s.mode==='play';j++){
    const now=performance.now()+30
    pad.poll(now)
    const i=pad.merge(controls.sample(now),s,dt)
-   step(s,i,dt,emit)
+   step(s,i,dt,meldung)
    controls.applied(s,i)
    if(bis==='oben'&&p.x>=-120.18||bis==='unten'&&p.x<=-134.1)break
+   if(bis==='wagen'&&dist(p,m.nodes.Fahrzeughalle)<2.68)break
+   if(bis==='griff'&&focus(s)?.key==='sendung')break
   }
   previous=null
   if(s.mode==='play')render(0)
@@ -90,7 +101,7 @@ def pruefen(browser, url, geraet):
         cdp.send('Input.dispatchTouchEvent', {'type': art, 'touchPoints':
                  [] if art == 'touchEnd' else [dict(x=x, y=y, id=1)]})
 
-    def laufen(vor):
+    def laufen(vor, wagen=False):
         taste = 'w' if vor else 's'
         achse = -1 if vor else 1
         if mobil:
@@ -100,7 +111,7 @@ def pruefen(browser, url, geraet):
             pad(axes=(0, achse, 0, 0))
         else:
             page.keyboard.down(taste)
-        takte(660, 'oben' if vor else 'unten')
+        takte(1200 if wagen else 660, 'wagen' if wagen else ('oben' if vor else 'unten'))
         if mobil:
             beruehren('touchEnd')
         elif geraet == 'pad':
@@ -151,6 +162,23 @@ def pruefen(browser, url, geraet):
                 takte()
             assert abs(nach['yaw']-unten['yaw']) > .01, (unten, nach)
         else:
+            if fall == 'wagen':
+                assert not vor['uebernommen'] and vor.get('ziel') != ziel, vor
+                assert [h[0] for h in vor['hinweise']] == ['kulisse'], vor
+                assert vor['hinweise'][0][1] == 'Die Kulisse aus der Sendung', vor
+                vor = laufen(True, wagen=True)
+                assert [h[0] for h in vor['hinweise']] == ['kulisse', 'abfahrt'], vor
+                assert vor['hinweise'][1][2] - vor['hinweise'][0][2] >= 2.45, vor
+                # Der voll ausgelenkte Touch-Stick erreicht die Tür im Sprint.
+                # Ein verfrühter Griff darf den abfahrenden Wagen nicht überspringen.
+                if vor['fluchtweg'] < .15:
+                    if mobil:
+                        assert page.locator('#touch button[data-key="use"]').is_hidden(), vor
+                    else:
+                        frueh = aktion()
+                        assert not frueh['uebernommen'] and frueh['mode'] == 'play', frueh
+                    vor = takte(120, 'griff')
+                assert vor['fluchtweg'] >= .15, vor
             assert vor['ziel'] == ziel, vor
             nach = aktion()
             if fall == 'tuer':

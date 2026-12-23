@@ -51,9 +51,14 @@ export function lesen(raw){
   if((q.abfahrt!==undefined||q.fluchtweg!==undefined)&&(q.n!==2||q.bau!==2||
     !number(q.abfahrt,0,s.t)||!number(q.fluchtweg,0,1)||q.fluchtweg>(s.t-q.abfahrt+.02)/10.8))return null
   if(q.r17Sicht!==undefined&&(q.n!==1||!q.evidence||!number(q.r17Sicht,0,1.5)))return null
+  if(q.kulisseAb!==undefined&&(q.n!==2||!q.evidence||!number(q.kulisseAb,0,s.t)))return null
+  if(q.verladefunk!==undefined&&(q.kulisseAb===undefined||typeof q.verladefunk!=='boolean'))return null
   if(q.sendestart!==undefined&&(q.signal!==1||!number(q.sendestart,0,s.t))||
     q.abzug!==undefined&&(q.n!==12||!number(q.sendestart,0,s.t)||!number(q.abzug,q.sendestart,s.t)))return null
   const m=karte(s.op),alt=q.bau===undefined
+  // Vor der Umbenennung speicherten auch Bus und Werkdienst hier den
+  // Frachthangar. Die Messwerte und der erreichte Ort bleiben erhalten.
+  if(q.n===2&&q.rows?.[4]?.name==='Frachthangar')q.rows[4].name=m.sections[4]
   // Die Bestandsprüfer tragen ihre Versionsmarker beim Lesen nach.
   const altZuerich=q.quartier===undefined&&q.auftakt===undefined
   // Vor dem Koffer gibt es auch im aktuellen Zürcher Viertel noch keine

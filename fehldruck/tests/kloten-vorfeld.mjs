@@ -9,7 +9,7 @@ import {stand,wall,dist,face,obstacle,move} from '../space.js'
 import {gateLift} from '../layout.js'
 import {lesen} from '../swiss-lauf.js'
 import {bewegteBauten,verkehr} from '../swiss-requisiten.js'
-import {rolltor} from '../swiss-kloten-vorfeld.js'
+import {rolltor,vorfeldBild} from '../swiss-kloten-vorfeld.js'
 import {swissRoom} from '../swiss-kulisse-ton.js'
 
 const m=karte('swiss02'),N=m.nodes,s=fresh(m.id),dt=1/120
@@ -21,11 +21,45 @@ let boden=0
 for(let x=104;x<=249;x+=.5)for(let z=65.5;z<=131;z+=.5){
  const y=untergrund(m,x,z,0)
  // Im Westen der Fläche stehen die niedrigen Auflagen der Materialnische.
- assert(y===0||x<116&&z>=92&&z<95&&y>0&&y<.2,'Vorfeld '+x+'/'+z)
+ if(Math.abs(x-m.flugzeug.x)<=16.28&&Math.abs(z-87)<=2.51){
+  const stufe=Math.min(6,1+Math.floor((16.28-Math.abs(x-m.flugzeug.x))/.25))
+  assert(Math.abs(y-.035*stufe)<.001,'Frachtboden '+x+'/'+z)
+ }else assert(y===0||x<116&&z>=92&&z<95&&y>0&&y<.2,'Vorfeld '+x+'/'+z)
  boden++
 }
 assert.equal(swissRoom({...s,p:N.Gepäcktunnel}),'tube')
 assert.equal(swissRoom({...s,p:N.Standplatz}),'street')
+// Die beiden Grundrichtungen des Servicewegs, der kurze Fussweg und die
+// Arbeitspositionen vor der Achse und beim Werkzeug bleiben gleichzeitig frei.
+for(const [a,b] of [['Busspur','Serviceweg'],['Serviceweg','Hangarwerkstatt'],
+ ['Busausgang','Remisengang'],['Remisengang','Wartungstor'],['Wartungstor','Hangarwerkstatt'],
+ ['Standplatz','Bodenstrom'],['Bodenstrom','Flügel'],['Prüfpassage','Prüfstand West']])linie(N[a],N[b])
+for(const [x,z] of [[142,181.5],[143.4,181.5],[290,129.6],[323,197]]){
+ assert(stand(s,x,0,z),'Arbeitsplatz '+x+'/'+z)
+}
+assert(!stand(s,291,0,119.49)&&!stand(s,291.52,0,129.64),'Motor und Achsbock fehlen am Sichtziel')
+assert(!stand(s,322.4,0,205.18),'Seitentor ohne Randabschluss')
+// Die beiden Druckflächen ersetzen den Überzug der massiven Wand.
+// Tor 04 hat genau einen Geradeauspfeil und eine eigene Hofbeschriftung.
+{
+ const plakate=[],nichts=()=>{}
+ const k={box:nichts,cyl:nichts,wire:nichts,flat:nichts,shade:nichts,halo:nichts,
+  begin:()=>({}),end:nichts,stamp:name=>name,poster:(name,x,y,z,w,h,a)=>plakate.push({name,x,y,z,w,h,a})}
+ vorfeldBild(k,m,[])
+ const r=plakate.filter(p=>p.name==='Kloten/R17-Sendung'),b=m.studiowand
+ assert(b.modell&&r.length===2)
+ for(const j of [-1,1]){
+  const p=r.find(p=>p.a===j*Math.PI/2)
+  assert(p&&Math.abs(p.x-b.x-j*(b.w/2+.006))<.001&&p.y===b.y&&p.z===b.z)
+ }
+ const innen=plakate.filter(p=>p.name.includes('/04    FAHRZEUGHALLE'))
+ const hof=plakate.filter(p=>p.name.includes('/04    FRACHTHANGAR'))
+ assert.equal(innen.length,1)
+ assert.equal(hof.length,1)
+ assert(innen[0].x>255.5&&Math.sin(innen[0].a)>.99)
+ assert(hof[0].x<255.5&&Math.sin(hof[0].a)<-.99)
+ assert(plakate.some(p=>p.name.includes('↘   FAHRZEUGHALLE')&&p.x<255.2))
+}
 for(const [x,z,u,v] of [[140,68,157,81],[169,92,198,119],[146,114,210,109],[147,105,171,106],
  [170,106,221,120],[192,94,224,120],[180,80,208,94],[109,82,145,95],[230,119,239,80],[110,119,192,117]]){
  linie(ort(x,z),ort(u,v))
@@ -54,9 +88,20 @@ for(const a of [ort(-93.15,-44.8,11.27),ort(141,107,1.65),ort(260,192,1.65),ort(
   assert.equal(wall(s,a,v,d,undefined,true).body?.id,'Seitenleitwerk',JSON.stringify(a))
  }
 }
-for(const name of ['Linienbus B14','Gepäckschlepper','Vorfeldmast','Montagetisch','Abgenommenes Rad']){
+for(const name of ['Linienbus B14','Gepäckschlepper','Vorfeldmast','Montagetisch','Abgenommenes Rad','Bodenstrom B14','Frachtmodul B14']){
  const b=m.solids.find(q=>q.id===name)
  assert(!stand(s,b.x,0,b.z),name)
+}
+for(const j of [-1,1]){
+ const p=ort(m.flugzeug.x-j*17,87)
+ let hoch=0
+ for(let i=0;i<680;i++){
+  const y=p.y
+  move(s,p,j*.05,0,.32)
+  assert(Math.abs(y-p.y)<.036)
+  hoch=Math.max(hoch,p.y)
+ }
+ assert(Math.abs(p.x-m.flugzeug.x-j*17)<.001&&p.y===0&&hoch===.21)
 }
 const wagen=q=>bewegteBauten(q).at(-1)
 const tor=m.solids.find(b=>b.kind==='shutter'&&b.gate===rolltor)
@@ -80,10 +125,17 @@ function altstand(){
  return neu
 }
 s.sw.abfahrt=s.sw.fluchtweg=0
-let offen,schwelle
+let offen,schwelle,vorZoll,knick
+const zoll=m.solids.filter(o=>['Innenwand Zoll','Aussenwand Zoll','Zollkurve West','Zollportal','Fahrstrassenabschluss'].includes(o.id))
 for(let i=0;i<1320;i++){
  takt(s)
  const b=obstacle(s,tor),hub=gateLift(s,rolltor),auto=wagen(s)
+ if(auto.z>=353.7)vorZoll??=auto
+ if(auto.winkel>0&&auto.winkel<Math.PI/2)knick??=auto
+ for(const w of zoll)if(w.y-w.h/2<auto.high){
+  assert(Math.abs(w.x-auto.x)>(w.w+auto.w)/2||Math.abs(w.z-auto.z)>(w.d+auto.d)/2,w.id+' '+i)
+ }
+ if(bewegteBauten(s).some(q=>q.kind==='szoll'))assert(auto.back>362.09)
  if(i===29){
   const alt=altstand()
   assert(gateLift(alt,rolltor)>hub&&gateLift(alt,rolltor)<1)
@@ -97,7 +149,18 @@ for(let i=0;i<1320;i++){
 }
 assert(offen>.54&&offen<.59&&schwelle>1.04&&schwelle<1.08)
 assert.equal(s.sw.fluchtweg,1)
-assert(Math.abs(wagen(s).z-353.7)<.01)
+assert(vorZoll&&vorZoll.x===206&&vorZoll.z<353.86)
+assert(knick&&knick.z>=362)
+assert(Math.abs(wagen(s).z-373)<.01&&Math.abs(wagen(s).x-233)<.01)
+assert.equal(wagen(s).winkel,Math.PI/2)
+assert.equal(bewegteBauten(s).at(-2).kind,'szoll')
+assert.equal(bewegteBauten(s).at(-2).low,0)
+for(const x of [203.45,206,208.65]){
+ assert(stand(s,x,0,358))
+ const a=ort(x,358,1.65),b=wagen(s),d=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)
+ const treffer=wall(s,a,{x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d},d,undefined,true).body
+ assert(treffer?.kind==='szoll'||['Zollportal','Schleusenwand','Innenwand Zoll'].includes(treffer?.id))
+}
 assert.equal(obstacle(altstand(),tor),null)
 // Die Sicherheitsprobe stoppt nur das Fahrzeug. Der Antrieb beendet den Hub.
 const bremsen=fresh(m.id)

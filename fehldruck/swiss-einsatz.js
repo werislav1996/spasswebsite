@@ -12,6 +12,7 @@ import * as fahrt from './swiss-fahrt.js'
 import {flugauftrag} from './swiss-flugplatz.js'
 import {unbewaffnet,koffer,kofferGriff,ausruesten,zieltext} from './swiss-auftakt.js'
 import {thunerWaffen} from './swiss-thun-inventar.js'
+import {klotenBeleg,übernahmeFrei,klotenZiel} from './swiss-kloten-verladung.js'
 import {absichern,zuercherWaffen} from './swiss-versorgung.js'
 import {makeGun} from './weapons.js'
 import {vorschlag} from './trageplan.js'
@@ -53,7 +54,8 @@ export function handgriff(s){
  if(ziel)return {...ziel,key:'fahrt',text:ziel.text||ziel.label}
  if(sw.seat)return null
  const pos=schaltpunkt(m)
- if(pos&&!sw.connected&&len(s.p,pos)<3.6&&clear(s,eyes(s.p),{...pos,y:pos.y+1.15},.35))
+ if(pos&&!sw.connected&&(m.n===2?übernahmeFrei(sw)&&len(s.p,pos)<=3.25:len(s.p,pos)<3.6)&&
+    clear(s,eyes(s.p),{...pos,y:pos.y+1.15},.35))
   return {key:'sendung',pos,text:m.n===2?'Geländewagen übernehmen':'Kamera anschliessen'}
  return türziel(s)
 }
@@ -64,9 +66,10 @@ export function bediene(s,k,emit){
  const m=karte(s.op)
  if(k==='fahrt'){fahrt.einsteigen(s,m,emit);return true}
  if(k!=='sendung')return false
+ if(m.n===2&&(!übernahmeFrei(s.sw)||handgriff(s)?.key!=='sendung'))return false
  if(!s.sw.connected){
   s.sw.connected=true;s.sw.rows[s.stage-1].acts++
-  sound(emit,'camera');emit({type:'hint',text:m.n===2?'Flughafen · Ausfahrt A1':'Bildleitung steht · Signal schützen'})
+  sound(emit,'camera');emit({type:'hint',text:m.n===2?'Flughafen · Ausfahrt Richtung Luzern':'Bildleitung steht · Signal schützen'})
  }
  return true
 }
@@ -165,6 +168,7 @@ export function aufgabe(s){
  }
  if(auftrag)return [auftrag,[q.next.x,q.next.y+1.14,q.next.z],sw.phase<3||sw.phase===6?q.name:auftrag]
  if(m.n===8)return reduitHinweis(m,s,ziel,q)
+ if(m.n===2&&!sw.connected)return klotenZiel(s,m,q)
  if(m.n===3&&!sw.passed.car2){
   const text=sw.passed.car1?'Gelber Werkstattwagen · Villa Meggen':'Zum Geländewagen · Raststätte'
   return [text,[q.next.x,q.next.y+1.14,q.next.z],q.name||text]
@@ -229,12 +233,7 @@ function filmziel(s,m,name,sehen){
 }
 function beleg(s,m,emit){
  const sw=s.sw,N=m.nodes
- if(m.n===2&&!sw.fracht&&(dist(s.p,N.Frachtannahme)<66||dist(s.p,N.Motorenprüfung)<24))sw.fracht=true
- if(m.n===2&&sw.abfahrt==null&&dist(s.p,N.Fahrzeughalle)<17.75&&
-    clear(s,eyes(s.p),{x:206,y:1.57,z:260.18},.2,true)){
-  sw.abfahrt=s.t;sw.fluchtweg=0
-  emit({type:'hint',text:'Der schwarze Wagen fährt Richtung Luzern. Geländewagen übernehmen.',duration:3.5})
- }
+ if(m.n===2)return klotenBeleg(s,m,emit)
  if(sw.evidence)return
  if(m.n===4){
   const motiv=villenmotiv(s,m,true)
@@ -245,7 +244,7 @@ function beleg(s,m,emit){
   sound(emit,'camera')
   return
  }
- const obj=({2:['Frachthangar','Kulisse'],8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
+ const obj=({8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
  if(!obj)return
  for(const k of obj){
   const p=N[k]
@@ -254,7 +253,7 @@ function beleg(s,m,emit){
    if(!filmziel(s,m,k,true))continue
   }else if(!clear(s,eyes(s.p),{x:p.x,y:p.y+1.32,z:p.z},.21))continue
   sw.evidence=true
-  emit({type:'hint',text:({2:'Die Kulisse aus der Sendung',8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
+  emit({type:'hint',text:({8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
   sound(emit,'camera')
   return
  }
@@ -294,7 +293,12 @@ export function verlauf(s,vor,i,dt,emit){
   if(sw.signal===1){sw.sendestart=s.t;sound(emit,'camera');emit({type:'hint',text:m.n===5?'Die Spur wird vom Pass überlagert. Zum Seehangar!':'Die Aufnahme ist auf Sendung. Zur Dachterrasse!',duration:4})}
  }
  if(m.n===12&&sw.signal===1&&sw.abzug==null&&p.x>119&&p.y>=19.55)sw.abzug=s.t
- if(sw.seat||len(p,m.exit)>3.25||pflicht(m,sw)!==m.exit||[5,12].includes(m.n)&&sw.signal!==1||m.n===2&&!sw.connected)return
+ // Der bestätigte Handgriff gilt auch dann, wenn der letzte Schritt im
+ // selben Takt vom Wagen wegführt. Alte Bestätigungen bleiben gültig.
+ if(sw.seat||pflicht(m,sw)!==m.exit)return
+ if(m.n===2){
+  if(!sw.connected||!übernahmeFrei(sw))return
+ }else if(len(p,m.exit)>3.25||[5,12].includes(m.n)&&sw.signal!==1)return
  abschnitt(s,6,emit,m.exit.name)
  sw.done=true;sw.rows[5].end=m.exit.name;sw.breach=0
  s.mode='report'

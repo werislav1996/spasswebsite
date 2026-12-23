@@ -216,7 +216,7 @@ for(let n=1;n<=12;n++){
  }
  if(n===2){
   const v=wagen(s,3)
-  assert(!v.strecke&&len(v,m.nodes.Busgarage)<.01)
+  assert(len(v.ursprung,m.nodes.Busgarage)<.01&&v.strecke>59&&len(v,m.nodes.Busbucht)<.01)
   for(const e of sitzer(s,3))assert(len(e,m.nodes.Standplatz)<3.75)
  }
  if(n===3){

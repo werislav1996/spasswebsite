@@ -1,5 +1,7 @@
 import {r17Lesen,r17Text} from './swiss-zuerich-r17.js'
 import {untergrund} from './swiss-karte.js'
+import {verladeHinweis} from './swiss-kloten-verladung.js'
+import {toranzeige} from './swiss-kloten-torbild.js'
 import {rangVon} from './swiss-reihenfolge.js'
 import {amPult} from './swiss-adlerauge-drohnen.js'
 import {adlerAnzeige} from './swiss-adlerauge-anzeige.js'
@@ -41,10 +43,15 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(markup.get(id)===html)return
   markup.set(id,html);$(id).innerHTML=html
  }
- let slips=[],paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,words=[],pageAt=-1
- function reset(){slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;words=[];pageAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
+ let slips=[],paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,wegtext=null,words=[],pageAt=-1
+ function reset(){slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;wegtext=null;words=[];pageAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
   const now=s.uiTime??s.t
+  function meldung(text,dauer){
+   hintAt=now+dauer
+   if(s.sw?.n===2)wegtext=text
+   $('hint').textContent=text
+  }
   if(e.type==='unlock'){
    slips=[];ammoUntil=s.t+5.5;$('salvage').textContent='★   '+e.text
   }
@@ -55,15 +62,18 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    $('salvage').textContent=slips.map(q=>'+'+q.amount+'  ·  '+q.name).join('\n')
   }
   if(e.type==='watch'&&['elite','phase'].includes(e.action)&&now>=hintAt){
-   hintAt=now+2.1;$('hint').textContent=(e.name||'Werksschutz')+(e.action==='phase'?' · Geht in die Flanke':' · Schwere Weste')
+   meldung((e.name||'Werksschutz')+(e.action==='phase'?' · Geht in die Flanke':' · Schwere Weste'),2.1)
   }
   if(e.type==='speechEnd'){
    dialog=[];until=0;$('bubble').hidden=true;audio.endSpeech?.()
   }
   if(e.type==='say'&&e.key==='boss')hintAt=0
-  if(e.type==='hint'){hintAt=now+(e.duration??2.42);$('hint').textContent=e.text}
+  if(e.type==='hint'){
+   if(e.kloten){wegtext=null;hintAt=0}
+   else meldung(e.text,e.duration??2.42)
+  }
   if(e.type==='word'&&words.length<6)words.push({...e,born:s.t})
-  if(e.type==='chapter'){hintAt=now+2.18;$('hint').textContent='0'+e.id+'    /    '+names[e.id]}
+  if(e.type==='chapter')meldung('0'+e.id+'    /    '+names[e.id],2.18)
   if(e.type==='say'){
    if(e.ambient&&((s.uiTime??s.t)<until||dialog.length||audio.speaking?.()))return
    if(e.interrupt||['end','boss','win','blind','office','run','tower3','afterPaper'].includes(e.key)||e.key?.endsWith('Final')){dialog=[];until=0}
@@ -197,8 +207,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   function text(str,x,y,size,col=white,rot=0,maxWidth=w){
    c.save();c.translate(x,y);c.rotate(rot);c.font=size+'px Block';c.textAlign='center';c.lineJoin='round';c.strokeStyle=ink;c.fillStyle=col;c.lineWidth=4;c.strokeText(str,0,0,maxWidth);c.fillText(str,0,0,maxWidth);c.restore()
   }
-  function marker(b,main,label=''){
+  function marker(b,main,label='',abstand=0){
    const q=project(b),size=main?9:5
+   q.y-=Math.max(0,Math.min(abstand,q.y-75))
    c.save()
    if(!q.visible){
     if(!main){c.restore();return}
@@ -255,6 +266,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
   const currentFocus=focus(s),aktion=tastenbild(s,currentFocus,mobile),pad=eingabeart==='pad'
+  const verladung=verladeHinweis(s)
+  const tausch=s.sw?.n===2&&s.sw.abfahrt!=null&&s.sw.fluchtweg<.4&&currentFocus?.key==='loot'
+  $('choices').classList.toggle('klotenBeute',tausch)
   $('choices').classList.toggle('kanzel',currentFocus?.key==='crane')
   const picker=$('cyclePrompt')
   picker.hidden=!(currentFocus?.count>1&&s.mode==='play'&&!s.pose&&$('weaponWheel').hidden)
@@ -270,16 +284,24 @@ export function createHUD(camera,audio,images,pages,photo,papers){
      text=aktion.text+' · halten für leise'+(sturm?' · '+sprint+' stürmen':'')
     }else if(mobile||aktion.icon==='quiet'||aktion.icon==='breach')text=aktion.text
    }
+   if(tausch)text='Waffe tauschen'
    const el=$('prompt'),titel=(mobile?'':(pad?'A':'F')+' · ')+text
    if(el.dataset.aktion!==titel||!el.querySelector('svg')){
     el.dataset.aktion=titel;el.innerHTML=zeichen(aktion.icon);el.append(document.createTextNode(titel))
    }
   }
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
-  if(r17Lesen(s)&&!s.papier){
+  // Ein während der Abfahrt angeforderter Weghinweis behält seinen
+  // eigenen Text und Ablaufzeitpunkt, auch wenn die Anzeige belegt ist.
+  if(!verladung&&wegtext!=null){label($('hint'),wegtext);wegtext=null}
+  if(verladung){
+   label($('hint'),verladung)
+   $('hint').hidden=false
+  }else if(r17Lesen(s)&&!s.papier){
    if($('hint').textContent!==r17Text){$('hint').textContent=r17Text;hintAt=0}
    $('hint').hidden=false
   }else $('hint').hidden=!!s.papier||!!an&&leere&&['Leer · Nachladen','Kein Vorrat'].includes($('hint').textContent)||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
+  $('salvage').classList.toggle('klotenFund',s.sw?.n===2&&mobile&&!$('hint').hidden)
   bubble(s,mobile)
   if(mobile){
    const touch=$('touch')
@@ -310,10 +332,18 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const spot={x:e.x,y:e.y+1.86,z:e.z}
    if(project(spot).visible)marker(spot,false,'+'+Math.round(dist(e,p))+' m')
   }
+  if(s.sw?.n===2){
+   toranzeige(c,s)
+   if(tausch&&view.aim<.4)marker(currentFocus.pos,false,'Beute')
+  }
   if(!picker.hidden)marker(currentFocus.pos,false,'▼')
   if(target){
    const b=point(typeof target==='string'?spots[target]:target),d=dist(p,b)
-   if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,Math.round(d)+' m')
+   const einstieg=s.sw?.n===2&&s.sw.abfahrt!=null&&b.x===map.exit.x&&b.z===map.exit.z
+   // Auf der Achse der Verladung liegen R17 und später die Rücklichter
+   // direkt hinter der Raute. Beim Herangehen sinkt sie zum Einstieg ab.
+   const frei=s.sw?.n===2&&(einstieg||s.stage===5)?Math.min(1,Math.max(0,(d-3.25)/6))*Math.max(42,h*.085):0
+   if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,(einstieg?'Einstieg · ':'')+Math.round(d)+' m',frei)
   }
   if(map&&!s.sw&&target&&view.aim<.4)for(const key of pending(s)){
    const location=assignmentPoint(s,key),b=point(location)
