@@ -139,7 +139,7 @@ for(const k of ['normal','slug','dragon','explosive']){
 for(const [id,direkt,max] of [['pistol',22,5],['mp',14,7],['gatling',13,7],['rifle',46,52],['fern',54,52],['m82',73,68]]){
  const {s,e,emit,events}=raum('gatling'),a=loadedSpec(id,null,'explosive')
  assert.equal(a.damage,direkt);assert.equal(sprengprofil({id,load:'explosive'}).fläche,max)
- e.hp=4000
+ e.hp=10000;s.p.eye=1.18;e.yaw=0
  const schuss={id,load:'explosive',type:'shot',owner:'player',origin:eyes(s.p),damage:a.damage,range:a.range,
    spread:0,pellets:1,yaw:0,pitch:-.13,seed:135}
  for(let i=0;i<20;i++){
@@ -151,7 +151,9 @@ for(const [id,direkt,max] of [['pistol',22,5],['mp',14,7],['gatling',13,7],['rif
  }
  assert.equal(events.filter(q=>q.type==='boom').length,20)
  assert.equal(s.stats.hits,20)
- assert(4000-e.hp<=20*direkt+3*max)
- assert(4000-e.hp>20*direkt)
+ const kontakt=loadedSpec(id,null,'normal').damage+1
+ assert.equal(a.bodyDamage,kontakt)
+ assert(10000-e.hp<=20*kontakt+3*max,[id,10000-e.hp,kontakt,max])
+ assert(10000-e.hp>20*kontakt)
 }
 console.log('30/60/120 Hz, 12/20 Schüsse, Überhitzung, Mischpatronen, Prisma, Branduhr und sechs Druckprofile geprüft.')

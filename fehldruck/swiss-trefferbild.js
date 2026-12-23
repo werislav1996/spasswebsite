@@ -25,7 +25,7 @@ export function bordbilanz(s,v,vorher,p,emit){
  if(!vorher.hp||!v||v.escaped)return
  if(v.hp<=0)return bestaetigen(s,v,'zerstoert',p,emit)
  if(v.waffenausfall&&!vorher.turm)return bestaetigen(s,v,'geschuetz',p,emit)
- if(v.antriebAus&&!vorher.motor)return bestaetigen(s,v,'antrieb',p,emit)
+ if((v.antriebAus||v.antriebsausfall)&&!vorher.motor)return bestaetigen(s,v,'antrieb',p,emit)
  if(v.hp<vorher.hp)return bestaetigen(s,v,'treffer',p,emit)
 }
 export function treffervisier(ctx,s,u){

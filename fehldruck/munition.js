@@ -6,11 +6,11 @@ export const retired=['paint','air','baton']
 export const loads={
  normal:['Standard','Bewährte Wirkung, ohne Zusatzwirkung.'],
  hard:['Hartkern','Durch dünne Bretter und Papier. Mehr Rückstoss, längere Schussabstände.'],
- soft:['Leuchtspur','Markiert das Ziel sechs Sekunden. Weniger Schaden und Reichweite.'],
- fire:['Brand','Kurzes Nachbrennen. Weniger Direktschaden und Präzision.'],
- explosive:['Explosiv','Kleine Druckwelle beim ersten Kontakt. Laut, selten und ohne Durchgriff.'],
+ soft:['Betäubung','Unterbricht Wachen für 2 s. Leise, geringer Schaden, kürzere Reichweite. Schild und Boss widerstehen.'],
+ fire:['Brand','Volle Trefferwirkung plus kurzer Nachbrand. Streut stärker.'],
+ explosive:['Explosiv','Stärkerer Direkttreffer plus kleine Druckwelle. Laut, ohne Durchgriff.'],
  slug:['Slug','Ein präzises Geschoss mit hohem Impuls. Keine Garbe.'],
- dragon:['Dragon’s Breath','Heller Funkenfächer mit Nachbrand. Nur auf kurze Distanz.'],
+ dragon:['Dragon’s Breath','Volle Garbe plus gemeinsamer Nachbrand. Nur auf kurze Distanz.'],
  flash:['Blend','Unterbricht das Zielen bei Sichtkontakt. Blendet auch dich.'],
  gas:['Gas','Kurze Sichtstörung im Umkreis. Wirkt auf beide Seiten.']
 }
@@ -38,27 +38,30 @@ export function loadName(id,type){
  if(id==='bow')return type==='fire'?'Brandbolzen':'Explosivbolzen'
  return loads[type][0]
 }
-export const effectOf=(id,k)=>k==='explosive'&&schrot(id)?'Breite Garbe. Jedes Korn detoniert klein am ersten Kontakt.':
- id==='werfer'&&k==='fire'?'Legt am ersten Kontakt für drei Sekunden einen Feuerbereich. Abstand halten.':
+export const effectOf=(id,k)=>k==='explosive'&&schrot(id)?'Stärkere Körner. Die Garbe teilt sich eine kleine Druckwelle.':
+ id==='werfer'&&k==='fire'?'Drei Sekunden Feuer. Wer bleibt, erleidet mehr Schaden als durch Spreng. Frühe Flucht hilft.':
  id==='bow'&&k==='normal'?'Leise und aus Holz rückholbar. Deutliche Flugzeit.':
- id==='bow'&&k==='explosive'?'Lauter Einschlag. Schwerer, nicht rückholbar.':
- id==='bow'&&k==='fire'?'Entzündet das Ziel kurz. Nicht rückholbar.':
+ id==='bow'&&k==='explosive'?'Stärkerer Treffer plus Druckwelle. Laut, langsamer, nicht rückholbar.':
+ id==='bow'&&k==='fire'?'Volle Bolzenwirkung plus kurzer Nachbrand. Nicht rückholbar.':
  k==='normal'&&loadName(id,k)==='Schrot'?'Mehrere Körner pro Patrone. Auf Distanz streut die Garbe.':
  k==='normal'&&loadName(id,k)==='Spreng'?'Sprengwirkung im Bogen. Sicherheitsabstand halten.':loads[k][1]
+// damage ist auch das gespeicherte Flugprofil und die Energie am Material.
+// bodyDamage gilt nur für den direkten Personenkontakt. Druck, Nachbrand
+// und die Panzerregeln werden unabhängig davon berechnet.
 export function loadSpec(b,k,id){
  switch(k){
   case 'hard':return {...b,rate:b.rate*1.14,kick:b.kick*1.27,spread:b.spread*1.08}
-  case 'soft':return {...b,damage:Math.ceil(b.damage*.71),kick:b.kick*.81,range:b.range*.78}
-  case 'fire':return id==='werfer'?{...b,damage:0}:{...b,damage:Math.round(b.damage*.66),spread:b.spread*1.35}
+  case 'soft':return {...b,damage:Math.ceil(b.damage*.71),bodyDamage:Math.ceil(b.damage*.12),kick:b.kick*.81,range:b.range*.78}
+  case 'fire':return id==='werfer'?{...b,damage:0}:{...b,damage:Math.round(b.damage*.66),bodyDamage:b.damage,spread:b.spread*1.35}
   case 'explosive':{
-   // Das bisherige Kontaktbudget gilt für die gesamte Patrone.
-   // Reichweite und Winkel bleiben diejenigen der jeweiligen Schrotwaffe.
-   if(b.pellets>1)return {...b,damage:Math.round(Math.round(b.damage*b.pellets*.78)*.60)/b.pellets}
+   // Ein Punkt pro Kontakt bleibt auch am Rand des Druckfelds wirksam.
+   const bodyDamage=b.damage+1
+   if(b.pellets>1)return {...b,bodyDamage,damage:Math.round(Math.round(b.damage*b.pellets*.78)*.60)/b.pellets}
    const ratio=(!pulver(id)||['rifle','fern','m82'].includes(id)) ? .32 : .60
-   return {...b,damage:Math.round(b.damage*ratio),spread:b.spread*1.24}
+   return {...b,bodyDamage,damage:Math.round(b.damage*ratio),spread:b.spread*1.24}
   }
   case 'slug':return {...b,pellets:1,damage:Math.round(b.damage*b.pellets*.78),range:72,kick:b.kick*1.17,spread:b.spread*.136}
-  case 'dragon':return {...b,damage:Math.round(b.damage*.43),range:11,spread:b.spread*1.48}
+  case 'dragon':return {...b,damage:Math.round(b.damage*.43),bodyDamage:b.damage,range:11,spread:b.spread*1.48}
   case 'flash':case 'gas':return {...b,damage:0}
   default:return b
  }

@@ -20,7 +20,7 @@ Die 3D-Werkstatt führt **31 Grundmodelle**. Der Schiessstand hat **32 Einträge
 | Doppel-Korrex (`dual`) | 12 → 17 je Hand | 3 | Paar | Gummiert | Wie Korrex, im Paar inaktiv | Gemeinsame Reserve, abwechselnde Schüsse. Im Archiv unter Korrex 9 → Führung | Direkteinstieg im Schiessstand. In der Loge D1 (7/56) liegt ein Reservemagazin mit 12 Patronen |
 | Kleingedrucktes (`compact`) | 9 → 12 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | Einzel- oder Doppelschuss, Laser und Dämpfer | D1 (9/48), Hochhaus (10/24) |
 | Setzer .44 (`revolver`) | 6 Kammern | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | B spannt den Hahn. Schnelllader, Laser und Dämpfer | D3 (73/15) beim Stromschalter |
-| Desert Eagle (`eagle`) | 7 → 9 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | Halbautomatisch, kräftiger Hochschlag, Laser. Für die Bilanz zählen sechs beruhigte Einzeltreffer | Banktresor (38,52/79,37), gesicherter Personalbereich |
+| Desert Eagle (`eagle`) | 7 → 9 | 3 | Ja | Gummiert | Offen, Mikro-Rotpunkt | Halbautomatisch, kräftiger Hochschlag, Laser und Dämpfer. Für die Bilanz zählen sechs beruhigte Einzeltreffer | Banktresor (38,52/79,37), gesicherter Personalbereich |
 | Distanz-Taser (`taser`) | 1 Kartusche | 3 | Nein | Gummiert | Offen, Doppelpunkt | Zwei Kontakte und Drähte, bis 11 m. Ersatzkartuschenhalter für schnelleres Laden | Seehotel (14/7), Sicherheitsbüro |
 
 ## Maschinenpistolen und Gewehre
@@ -92,12 +92,12 @@ Die **Prisma 7** bleibt auch ohne Glas eine eigene Variante. Die feste **Prisma-
 
 | Waffe | Ladungen | Schalldämpfer |
 | --- | --- | --- |
-| Korrex 9, Doppel-Korrex, Kleingedrucktes, Lettern 36, Kurzlauf, MP5, Mini-Uzi, Spalte 5, SG 550 | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Ja, auch im Paar |
-| Präzisions-Korrex, Sturm | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Feste Mündungsbremse oder Kompensator |
-| Kurier 17 | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Integriert |
-| Nachtrag, Dauerauftrag, Dauerfeuer, Deckblatt | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Nein |
-| Setzer .44, AKM, Randnotiz | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Ja, beim Setzer auch im Paar |
-| Desert Eagle | Standard, Hartkern, Leuchtspur, Brand, Explosiv | Nein |
+| Korrex 9, Doppel-Korrex, Kleingedrucktes, Lettern 36, Kurzlauf, MP5, Mini-Uzi, Spalte 5, SG 550 | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, auch im Paar |
+| Präzisions-Korrex, Sturm | Standard, Hartkern, Betäubung, Brand, Explosiv | Feste Mündungsbremse oder Kompensator |
+| Kurier 17 | Standard, Hartkern, Betäubung, Brand, Explosiv | Integriert |
+| Nachtrag, Dauerauftrag, Dauerfeuer, Deckblatt | Standard, Hartkern, Betäubung, Brand, Explosiv | Nein |
+| Setzer .44, AKM, Randnotiz | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, beim Setzer auch im Paar |
+| Desert Eagle | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, auch im Paar |
 | Prisma 7 | Hartkern (Vorgabe), Brand, Explosiv | Ja |
 | Fernsatz | Standard, Hartkern, Brand, Explosiv | Ja |
 | Barrett M82 | Standard, Hartkern, Brand, Explosiv | Ja |

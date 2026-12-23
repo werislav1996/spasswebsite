@@ -191,7 +191,15 @@ function liegehalle(boxen,v){
 // Statische Profile teilen sich die Daten mit dem Weltmodell und dem Kollisionsindex.
 export const tunnelprofil=roehren
 import {talSchranken} from './swiss-adlerauge-fahrzeuge.js'
+// Wanne und drehbarer Turm verwenden für Strahlen und Druckwellen
+// dieselben Abmessungen. Das Turmlager folgt swiss-werkpanzer.js.
+export function panzerKontur(v){
+ const {w,h,d}=fahrzeugMasse(v.kind),apc=v.kind==='apc'
+ const turm={...achse(v,0,-.23,h-.5),yaw:v.turret??v.yaw}
+ return [{p:v,w,h:h-.5,d},{p:turm,w:w*(apc?.46:.776),h:.65,d:apc?1.72:3.263}]
+}
 const standort=new WeakMap()
+export function wrackKontur(s){standort.delete(s)}
 function mitProfil(s,gruppe){
  if(!gruppe.alle){
   const fest=tunnelprofil(karte(s.op))
@@ -211,16 +219,18 @@ export function fuhrparkSperre(s,statisch=true){
   if(v.id==='swiss06/R1')liegehalle(boxes,v)
   if(v.id===sw.seat||v.kind==='ac'||v.escaped||v.gone||v.departed||v.weg||v.offmap||v.gesunken!=null)continue
   if(sw.n===3&&v.kind==='car')boxes.push(...wagenTeile(v))
+  else if(flotte===sw.konvoi&&sw.n!==13&&(v.kind==='tank'||v.kind==='apc')){
+   if(!v.hp)boxes.push({...hülle(v),panzerwrack:true})
+   else for(const [i,{p,w,h,d}] of panzerKontur(v).entries()){
+    boxes.push({...hülle({...p,id:v.id,kind:v.kind},{w,h,d,kind:'fahrzeug'}),station:i===1})
+   }
+  }
   else if(sw.dienstVersion===3&&v.hp>0&&v.anlass==='luftdienst'){
    boxes.push(hülle(v))
    const teil=(y,w,h,d,z=0)=>hülle({...achse(v,0,z,y),kind:v.kind,id:v.id},{w,h,d,kind:'fahrzeug'})
    // Durch die offene Schiebetür sind Sitztreffer möglich. Ein steiler
    // Treffer von oben trifft dagegen zuerst Haube, Motor oder Rotorkopf.
    if(v.kind==='heli')boxes.push(teil(2.5,2.39,.36,5.13,.08),teil(2.84,1.35,.43,2.34,.25),teil(1.24,2.17,1.28,1,2.25))
-   if(v.kind==='tank'||v.kind==='apc'){
-    const m=fahrzeugMasse(v.kind)
-    boxes.push({...teil(m.h-.5,m.w*.62,.58,m.d*.45,-.18),station:true})
-   }
   }
   else if(sw.n===13){
    const m=fahrzeugMasse(v.kind)

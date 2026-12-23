@@ -409,7 +409,7 @@ export function dienstSchritt(s,map,dt,emit){
   // bleiben sie auch bei einem Halt oder einer Umkehr des Spielers unterwegs.
   if(v.geleit&&!aufbruch(s,v,map)||v.id==='swiss11/schuetze'&&s.p.x<151)continue
   if(v.anlass==='querung'&&s.sw.phase>=4&&dist(s.p,map.nodes.Glasdach)<(v.kind==='car'?530:225)||
-   s.sw.belegt===v.anlass||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true)||
+   s.sw.belegt===v.anlass||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true,v.id)||
    v.anlass==='betrieb'&&s.t>0||v.anlass==='signal'&&s.sw.connected)abfahrt(s,v,emit)
  }
  konvoiSchritt(s,dt,emit,injure,fireBack)

@@ -30,7 +30,12 @@ export function recoil(id,t){
   if(id==='pistol'||id==='dual')return .69*ramp(t,0,.016)+.31*ramp(t,.016,.045)-.871*ramp(t,.045,.095)-.129*ramp(t,.095,.17);
   if(id==='pump')return ramp(t,0,.060)*(1-.78*ramp(t,.060,.23)-.22*ramp(t,.23,.41));
   const peak=peakTime[id]??.14;
-  return ramp(u,0,peak)*(1-ramp(u,peak,1))*(1-.14*Math.sin(PI*u));
+  const kick=ramp(u,0,peak)*(1-ramp(u,peak,1))*(1-.14*Math.sin(PI*u));
+  // Die schwere Gruppe federt nach. Ein kurzer Verschluss beruhigt sich
+  // früher. Alle Profile enden bei der unveränderten Beruhigungszeit.
+  const nachlauf=id==='m82'||id==='eagle'||id==='rotation'?.19:
+    id==='akm'||id==='lmg'||id==='fern'?.09:id==='uzi'||id==='mp5'?-.12:0;
+  return kick*(1+nachlauf*ramp(u,peak,.56));
 }
 function track(g,parent,x,y,z,rx=0,ry=0,rz=0,f=1){
   attach.set(x,y,z).applyMatrix4(parent.matrixWorld);
@@ -281,11 +286,12 @@ function wechselTank(a,g,r,rp){
   loadedRounds(a.feeder,rp<.69?r.initial:g.mag,g);
   if(spare.visible)loadedRounds(a.spareFeeder,Math.min(capacity(g),r.initial+g.reserve),g);
 }
+const trommelgriff=g=>g.magazine==='drum'||g.id==='rotation'&&g.magazine!=='box';
 function exchange(a,g,reload,rp,weight,u){
   const {id,mag,spare,side}=a,[x,y,z]=a.magHome;
   const short=id==='pistol'||id==='dual'||id==='eagle'||id==='compact'||id==='flare'||id==='shield',left=side<0,cap=capacity(g);
   const initial=left?reload?.initialLeft:reload?.initial;
-  if(g.magazine==='drum'&&reload&&!reload.fromCase)return trommelWechsel(a,g,reload,rp,loadedRounds);
+  if(trommelgriff(g)&&reload&&!reload.fromCase)return trommelWechsel(a,g,reload,rp,loadedRounds);
   if(id==='flamer'&&reload)return wechselTank(a,g,reload,rp);
   if(initial>0&&!reload?.fast&&id!=='dual')return retain(a,g,initial,rp,reload);
   const n=left?g.left:g.mag;
@@ -300,7 +306,8 @@ function exchange(a,g,reload,rp,weight,u){
   const tuck=keep?ramp(rp,.43,.648):0;
   // Ein leeres Magazin kippt frei aus dem Schacht. Bei der Doppelwaffe
   // übernimmt die Gürteltasche das Magazin während des Handwechsels.
-  mag.visible=rp<.433||rp>=.69||keep;
+  // Ab der Auswurfmarke übernimmt das Weltmodell das fallende Magazin.
+  mag.visible=rp<.32||rp>=.69||keep;
   const back=keep?lift*(short?117:158)+tuck*175:lift*53+fall*fall*(short?263:314);
   mag.position.set(x-side*(lift*(keep?88:46)+tuck*93+check*10),
     y-back-extract*check,z+lift*(keep?61:25)+tuck*82+check*(short?7:12));
@@ -356,7 +363,7 @@ function mount(rig,s,a,view){
   const reloadWeight=release+tactical;
   const brace=clamp(1-(w.near||0)*.48);
   const edge=(w.wallSide||0)*free*(1-loading)*brace;
-  const magazineSwap=pulse(rp,.05,.17,.756,.895);
+  const magazineSwap=pulse(rp,.05,.17,.72,.933);
   const loaded=side<0?g.left:g.mag;
   const heldOpen=!loaded||reload&&!(side<0?reload.initialLeft:reload.initial)&&rp<.84;
   const suppressor=w.mode?.id==='pistol'?clamp((t-w.mode.start)/w.mode.duration):0;
@@ -646,37 +653,42 @@ function mount(rig,s,a,view){
       if(!stuetzhand(a,g,off,track))track(off.g,body,...a.off,short?-.17:.065,short?.06:.27,short?.17:1.33);
     }
     else track(off.g,body,-side*27,-56,-38,-.1,.22,.31,loading);
-    off.finger.rotation.x=-.51;
-    if(a.mag&&magazineSwap&&id!=='flamer'){
+    off.finger.rotation.x=mix(off.finger.rotation.x,-.51,dual?loading:1);
+    // Auch nach dem Loslassen des Magazins läuft der Griff zum
+    // Verschluss noch weiter. Beide Bewegungen enden unabhängig.
+    if(a.mag&&reload&&id!=='flamer'){
       const [x,y,z]=a.magHold;
       const release=pulse(rp,.055,.138,.221,.31),change=initial&&!reload.fast?ramp(rp,.21,.49):ramp(rp,.34,.415);
-      if(g.magazine==='drum'&&!reload.fromCase){
+      if(trommelgriff(g)&&!reload.fromCase){
         // Beide Wege treffen unterhalb des Bildes zusammen. Nach dem
         // Einrasten mit dem Hauptkörper mittanzen, bis der Griff frei ist.
         const part=rp<.398||rp>=.69?a.mag:a.spare;
-        track(off.g,part,x,y,z,.22,side*.29,.77,pulse(rp,.081,.178,.703,.796));
+        const frei=reload.fast||!initial&&id==='rotation';
+        const griff=frei?pulse(rp,.305,.413,.704,.842):pulse(rp,.081,.178,.704,.842);
+        track(off.g,part,x,y,z,.22,side*.29,.77,griff);
       }else if(initial&&!reload.fast){
-        const both=pulse(rp,.139,.23,.607,.68);
-        const stow=ramp(rp,.55,.68)*(1-ramp(rp,.69,.78));
         const turn=-.11+.37*Math.sin(change*PI);
-        track(off.g,a.spare,x,y,z,.04,turn,.11,magazineSwap);
-        track(off.g,a.mag,x,y,z,.04,turn,.11,both*.5+(rp<.69?stow:0));
+        const alt=rp<.69?a.mag:a.spare,neu=rp<.69?a.spare:a.mag;
+        const halten=.5*(ramp(rp,.139,.23)+ramp(rp,.56,.68));
+        track(off.g,neu,x,y,z,.04,turn,.11,magazineSwap);
+        track(off.g,alt,x,y,z,.04,turn,.11,halten*magazineSwap);
       }else{
+        const neu=rp<.69?a.spare:a.mag;
         track(off.g,a.mag,x,y,z,.04,.11,.11,magazineSwap*(1-ramp(rp,.206,.323)));
-        track(off.g,a.spare,x,y,z,.02,-.12,.09,magazineSwap*change);
+        track(off.g,neu,x,y,z,.02,-.12,.09,magazineSwap*ramp(rp,.234,.385));
       }
       off.thumb.rotation.x-=.51*release+.31*pulse(rp,.42,.54,.652,.747);
-      off.finger.rotation.x+=.39*release-.18*change;
+      off.finger.rotation.x+=.39*release-.18*change*magazineSwap;
       main.thumb.rotation.z-=.44*release;
-      if(!initial){
-        const bolt=pulse(rp,.701,.785,.863,.947);
-        if(a.charger)track(off.g,a.charger,id==='mp5'?-56:-65,id==='mp5'?18:-5,id==='mp5'?-221:-124,.06,.19,.94,bolt);
+      if(!initial&&!a.kammergriff&&id!=='rotation'){
+        const bolt=pulse(rp,.701,.785,.863,.961);
+        if(a.charger)track(off.g,a.charger,-56,4,-124,.06,.19,.94,bolt);
         else if(a.bolt){
           const angle=a.bolt.rotation.z;
-          track(main.g,a.bolt,59,-12,18,.04,.26,-.45*angle,pulse(rp,.66,.748,.929,.994));
+          track(main.g,a.bolt,...(id==='fern'?[70,-25,19]:[57,-16,15]),.04,.26,-.45*angle,pulse(rp,.65,.73,.921,.997));
         }
         else if(short)main.thumb.rotation.x-=.63*bolt;
-        else track(off.g,a.slide,-39,-14,-59,.15,.03,.82,bolt);
+        else track(off.g,a.slide,-30,-4,-67,.15,.03,.82,bolt);
       }
     }
     if(a.pump){
@@ -693,7 +705,7 @@ function mount(rig,s,a,view){
     if(a.bolt){
       const lift=a.bolt.rotation.z;
       if(id==='fern')track(main.g,a.bolt,70,-25,19,.121,.29,-lift*.65,pulse(age,.102,.238,1.09,1.18));
-      else track(main.g,body,56*Math.cos(lift)+5,-18+56*Math.sin(lift),-5+charge*101,.18,.31,-lift,pulse(age,.12,.24,.826,.965));
+      else track(main.g,a.bolt,57,-16,15,.18,.31,-lift,pulse(age,.12,.24,.826,.965));
     }
     if(a.rotor&&loading){
       const {x,y,z}=a.loader.position;
@@ -726,6 +738,12 @@ function mount(rig,s,a,view){
   }
   if(!dual||partner||!check)ausgabeHands(a,g,anim,main,off,track);
   unterHand(a,g,anim,main,off,track);
+  if(reload){
+    // Vor dem Entriegeln aus dem Bügel, erst nach dem Verschliessen zurück.
+    const frei=pulse(rp,0,.081,.919,1);
+    main.finger.rotation.y-=.67*frei;
+    main.finger.rotation.x-=.17*frei;
+  }
 }
 function spareClip(a){
   if(!a.mag)return;
@@ -822,7 +840,7 @@ export function createArms(){
   const rueckwege=new WeakMap();
   function restgriff(w,t){
     const g=w.outgoing?.gun??current(w),r=w.reload;
-    if(r&&['rocket','quad','gatling'].includes(r.id)&&r.id===g.id){
+    if(r&&r.kind!=='under'&&r.id===g.id){
       rueckwege.set(w,{r,at:t,serial:w.serial});return;
     }
     const alt=rueckwege.get(w);
@@ -830,6 +848,12 @@ export function createArms(){
     const id=alt.r.id,ende=alt.r.start+alt.r.duration;
     if(r||g.id!==id||w.serial!==alt.serial||t<alt.at||(!alt.start&&t>=ende)){
       rueckwege.delete(w);return;
+    }
+    if(!['rocket','quad','gatling'].includes(id)){
+      // Beim Wegstecken den letzten Griff bis unter den Bildrand halten.
+      // Die Simulation hat bereits abgebrochen, daher keine Marke erneut abspielen.
+      if(!w.outgoing){rueckwege.delete(w);return;}
+      return {...alt.r,start:t-(alt.at-alt.r.start)};
     }
     alt.start??=w.outgoing?.start??t;
     const dauer=w.outgoing?Math.max(.01,w.draw-alt.start):.28;

@@ -94,7 +94,10 @@ export function trommelWechsel(a,g,r,u,loadedRounds){
   p.position.set(x-side*(96*b+35*bogen),y-103*q-384*b,z+88*b+18*bogen);
   p.rotation.set(.093*q+.26*b,side*(weg?-.72:.63)*bogen,-.39*side*b);
  }
- mag.visible=u<.39||u>=.69;
+ // Eine leere Rotation und ein Schnellwechsel werfen den Behälter
+ // bei «out» ab. Die separate Nachrüsttrommel bleibt sonst in der Hand.
+ const abwurf=r.fast||!alt&&g.id==='rotation';
+ mag.visible=u<(abwurf?.32:.39)||u>=.69;
  spare.visible=u>=.405&&u<.69;
  bahn(mag,u<.69?ab:0,true);bahn(spare,an,false);
  loadedRounds(a.feeder,u<.69?alt:left?g.left:g.mag,g);

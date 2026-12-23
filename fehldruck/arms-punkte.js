@@ -40,9 +40,11 @@ export function unterlaufPunkt(g){
  const s=schienenSitz[g.id],m=modulForm[g.support];
  return s&&m?{down:(s.axis-s.y-m.axis)/1000,back:(s.front+s.z-m.length)/1000}:{down:0,back:0};
 }
-const kanten={eagle:[48,33],revolver:[42,32],m82:[76,56],rotation:[60,41],pump:[56,39],fern:[52,38]};
+// Breite, bisherige Höhe um die Laufachse und rein unterer Zuwachs.
+// Bei den Pistolen bleibt auch der Strahl unter dem Gehäuse frei.
+const kanten={eagle:[48,33,20],revolver:[42,32,8],m82:[76,56,14],rotation:[60,41,12],pump:[56,39,8],fern:[52,38,7]};
 export function suppressorSize(id){
  const r=suppressorRadius(id);
- const [width,height]=kanten[id]||[2*r,2*r];
- return {width,height,faceted:!!kanten[id]};
+ const [width,axisHeight,extra=0]=kanten[id]||[2*r,2*r];
+ return {width,height:axisHeight+extra,offsetY:-extra/2,faceted:!!kanten[id]};
 }

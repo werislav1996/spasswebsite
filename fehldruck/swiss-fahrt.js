@@ -1,3 +1,4 @@
+import {fahrzeugkontakt,gueltigeKontakte} from './swiss-fahrzeugkontakt.js'
 import {heliAchse,heliBlick,heliMotor,heliSchuss,lafetteGueltig,neueLafette,schwenken} from './swiss-heligeschuetz.js'
 import {anlegen,bordAbzug,bordDaten,bordGueltig,bordUhren} from './swiss-bord.js'
 import {dachAchse,dachBlick,dachDaten,dachEinbau,dachGeschoss,dachGueltig,dachHilfe,dachStoss,dachUhren,dachWaffe} from './swiss-dachstation.js'
@@ -12,6 +13,7 @@ import {eigeneFahrt,fahrzeugMasse,achse,lokal,fahrzeugSchaden} from './swiss-fuh
 import {einschlagWagen} from './swiss-konvoi.js'
 import {flugschutzStart,flugschutzEnde,flugschutzSchritt,flugschutzGueltig} from './swiss-flugabwehr.js'
 import {bordbilanz,bestaetigen} from './swiss-trefferbild.js'
+import {gepanzert,panzerDruck} from './swiss-panzerwirkung.js'
 import {platzBereit,platzStart,platzEnde,flugauftrag,pruefeFlugplatz} from './swiss-flugplatz.js'
 import {zeitleiste,flugfaktor} from './swiss-orbit.js'
 import {abwehrGueltig} from './swiss-bordabwehr.js'
@@ -284,7 +286,9 @@ function übergang(s,map,v,dt,emit){
 
 function strassenfahrt(s,map,v,i,dt,emit){
  const panzer=v.kind==='tank'
+ const vor={x:v.x,y:v.y,z:v.z,yaw:v.yaw}
  fahrwerk(s,map,v,i,dt,emit)
+ fahrzeugkontakt(s,v,vor,dt,emit)
  fest(s.p,fahrer(v))
  if(!panzer)s.p.eye=1.509
  // Auf einer Ausweichstrecke zählen nur die wirklich angefahrenen Orte.
@@ -469,27 +473,28 @@ function schiessen(s,map,v,i,dt,emit){
 }
 function bordtreffer(s,q,w,kraft,emit,p,station=false,direkt=false){
  const v=s.sw.konvoi.find(v=>v.id===w)
- if(!v)return einschlagWagen(s,w,kraft,emit,undefined,station)
+ if(!v)return einschlagWagen(s,w,kraft,emit,ladung(q)[0],station,{at:p,bord:true,druck:!direkt})
  if(v.escaped||v.hp<=0)return
- const vorher={hp:v.hp,turm:v.waffenausfall,motor:v.antriebAus}
+ const vorher={hp:v.hp,turm:v.waffenausfall,motor:v.antriebAus||v.antriebsausfall}
  if(direkt&&v.kind==='tank'&&q.waffe==='minigun'){
   bestaetigen(s,v,'abpraller',p,emit)
   return
  }
- einschlagWagen(s,w,kraft,emit,undefined,station)
+ einschlagWagen(s,w,kraft,emit,ladung(q)[0],station,{at:p,bord:true,druck:!direkt})
  // Ein blockiertes Laufwerk lässt die unabhängig versorgte Waffe in Betrieb.
- if(direkt&&!station&&v.hp>0&&v.hp<v.maxHP*.21&&['tank','apc'].includes(v.kind)&&v.anlass==='luftdienst'){
+ if(direkt&&!station&&!v.antriebsausfall&&v.hp>0&&v.hp<v.maxHP*.21&&gepanzert(v)&&v.anlass==='luftdienst'){
   v.antriebAus=true
  }
  bordbilanz(s,v,vorher,p,emit)
 }
 function einschlag(s,q,hit,emit){
  const [id,,,basis,radius]=ladung(q),kraft=basis*(q.glasFaktor??1)
- if(radius)glasbruch(s,hit,emit)
  const spur=q.version===4?{pave:q.pave,schuss:q.nr,version:4,wasser:!!hit.wasser,seite:q.seite,
   fahrzeug:hit.body?.fahrzeug,teil:hit.body?.kind}:null
  const p=hit.at,w=hit.body?.fahrzeug,dir=q.richtung,a=add(p,dir,-.035)
  if(w)bordtreffer(s,q,w,kraft,emit,p,!!hit.body.station,true)
+ // Deckung am Einschlagszeitpunkt prüfen. Auch indirekte Treffer gehen durch die Bordbilanz.
+ if(radius)panzerDruck(s,a,radius,kraft,w,(id,wert,at)=>bordtreffer(s,q,id,wert,emit,at))
  if(hit.victim){
   const hp=hit.victim.hp
   injure(s,hit.victim,kraft,p,id,emit,{source:q.quelle,owner:'player',direct:true,distance:q.flug,hard:true})
@@ -514,10 +519,11 @@ function einschlag(s,q,hit,emit){
  }
  const dienst=!s.sw.flugplatz?.alt&&s.sw.flugplatz?.wagen
  for(const v of dienst?[...s.sw.konvoi,dienst]:s.sw.konvoi){
-  if(v.id===w||v.escaped||v.hp<=0)continue
+  if(v.id===w||v.escaped||v.hp<=0||gepanzert(v))continue
   const ziel=achse(v,0,0,1.22),d=len(a,ziel)
   if(d<radius&&clear(s,a,ziel,.03,false,v.id))bordtreffer(s,q,v.id,kraft*(1-d/radius),emit,ziel)
  }
+ glasbruch(s,hit,emit)
  notice(s,a,Math.min(220,115+radius*14),false,'explosion')
 }
 function bodentreffer(s,q,d,weg){
@@ -611,7 +617,8 @@ export function pruefeFahrt(s,map){
  for(const [j,v] of r.flotte.entries()){
   if(v?.id==='ac'&&v.maxHP===1&&v.hp===1&&!s.sw.schutzflug)v.hp=v.maxHP=fahrten.ac[2]
   if(v?.id!==soll[j]||!punkt(v)||fahrten[v.id][0]!==v.kind||fahrten[v.id][2]!==v.maxHP||!zahl(v.hp,v.maxHP))return false
-  if(!flugschutzGueltig(s,v)||strasse(v)&&!pruefeAntrieb(v))return false
+  if(!flugschutzGueltig(s,v))return false
+  if(strasse(v)?!pruefeAntrieb(v)||!gueltigeKontakte(s,v):v.kontakte!==undefined)return false
   if(v.pave!==undefined?v.kind!=='heli'||r.paveVersion!==3||!pruefePave(v,s.sw):v.kind==='heli'&&r.paveVersion!==undefined)return false
   if(s.sw.n===3&&v.kind==='car'?!dachGueltig(v):v.dach!==undefined)return false
   if(map.bounds&&['x','y','z'].some((k,i)=>v[k]<map.bounds[i][0]-6||v[k]>map.bounds[i][1]+6))return false

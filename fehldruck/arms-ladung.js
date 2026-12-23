@@ -3,7 +3,7 @@
 import {group,barrel,box,ring,oval} from './arms-mesh.js';
 import {loadTypes,reserveOf} from './munition.js';
 const farbe={normal:0xc39a54,fire:0xff621c,explosive:0xe62738,slug:0x6fc5f2,dragon:0xffa81f,
- flash:0xfaf9e5,gas:0x82d963,hard:0x272536,soft:0xe755bf};
+ flash:0xfaf9e5,gas:0x82d963,hard:0x272536,soft:0x7244c9};
 export const menge=g=>reserveOf(g,g.selected??'normal');
 export function behalten(r,left=false){
  const n=(left?r?.initialLeft:r?.initial)||0;
@@ -27,7 +27,7 @@ export function zeichen(q,k){
   case 'dragon':
    for(let i=-1;i<2;i++)strich(4*i,0,11,-.42*i);break;
   case 'hard':strich(2,1,10,.45);strich(-2,1,10,-.45);break;
-  case 'soft':strich(-3,0,11,-.56);strich(2,0,11,-.56);break;
+  case 'soft':strich(0,5,10,Math.PI/2);strich(0,0,13,-.69);strich(0,-5,10,Math.PI/2);break;
   case 'slug':box(q,c,0,0,2.2,5,10,1);break;
   default:ring(q,c,0,0,2.2,4,1.3);
  }

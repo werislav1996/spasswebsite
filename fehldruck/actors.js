@@ -1051,6 +1051,14 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
    reach(r,limbs[1],contact.x,contact.y,contact.z,greift)
   }else if(!tuer)reach(r,limbs[1],-.2,.14,.61,Math.sin(Math.PI*clamp((t-e.klinke.beginn)/.56)),false)
  }
+ // Kopf und beide Waffenarme sinken auf der Weltuhr. Die Füsse bleiben
+ // beim Gangsystem, der Todes- und der Bodenpose gehört der ganze Körper.
+ if(e.hp>0&&!boss&&!e.board&&!e.resigned&&e.stun>t&&
+    (e.impact?e.impact.posture==='stand'&&e.impact.last?.load==='soft':e.hit>=0&&e.stun-e.hit>=2-1e-6&&!(e.flashUntil>t))){
+  const u=smooth((t-e.hit)/.19)*smooth((e.stun-t)/.32)
+  body.rotation.x+=u*.21;head.rotation.x+=u*.48;head.rotation.z+=u*.16
+  for(const {arm,elbow} of limbs){arm.rotation.x+=u*.68;elbow.rotation.x+=u*.38}
+ }
  if(r.helm&&!e.parts?.helmet)helmflug(r,e,t,s,optionen)
  trefferPose(r,e,s,t,optionen,fall)
  if(gang)gehpose(r,e,gang)

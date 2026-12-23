@@ -85,7 +85,8 @@ export function flashRound(s,a,at,src,emit,active){
 }
 // Ein Ziel trägt nur einen Nachbrand. Eine weitere Garbe verschiebt das
 // Ende, nie den nächsten Schadenstakt. Auch der Verursacher bleibt bekannt.
-const brandstärke=a=>pulver(a.id)?.brand??4
+// Auch bei schnellstmöglicher Folge teilen die Granaten dieselbe Uhr.
+const brandstärke=a=>a.id==='werfer'?11:pulver(a.id)?.brand??4
 const brenndauer=a=>pulver(a.id)?.takte*.3||(a.load==='fire'?1.8:.9)
 // Eine einzige Uhr pro Ziel. Die schwächere Quelle übernimmt erst, wenn
 // die stärkere erloschen ist. Sie verlängert nie deren Intensität.

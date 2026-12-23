@@ -62,7 +62,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    value,label:loadName(g.id,value),hint:effectOf(g.id,value)
   }))})
   if(g.under)rows.push({key:'underLoad',label:'Unterlaufmunition',options:unterTypen(g).map(value=>({
-   value,label:unterName(g,value),hint:value==='fire'?'Entzündet den Kontaktbereich für drei Sekunden.':effectOf(g.support,value)
+   value,label:unterName(g,value),hint:effectOf(g.support,value)
   }))})
   return rows
  }

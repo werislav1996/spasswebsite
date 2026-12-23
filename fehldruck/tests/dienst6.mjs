@@ -243,8 +243,9 @@ function through({x=3,z=46,height=1,yaw=0,tx=x,tz=43.6,id='pistol',load='hard'}=
  assert.equal(door.e.hp,85,'Die aufbrechende Tür stoppt den ersten Schuss')
  assert.equal(through({z:46,tz:41.7}).e.hp,85)
  const soft=through({x:17,z:63,tz:55,load:'soft'})
- assert.equal(soft.e.markUntil,soft.s.t+6)
- assert.equal(saved(soft.s).enemies[0].markUntil,soft.e.markUntil)
+ assert.equal(soft.e.markUntil,undefined)
+ assert.equal(soft.e.stun,soft.s.t+2)
+ assert.equal(saved(soft.s).enemies[0].stun,soft.e.stun)
 }
 console.log('Bergung, Munitionsbilanz, Feuerschutz, Ränge, Rückzug, Spuren, Vorbeiflüge und Durchschüsse bestanden.')
 
@@ -262,17 +263,17 @@ assert(crew.rigs[8].grade==='elite'&&crew.rigs[16].grade==='leader')
 for(const post of Object.values(posts)){
  if(!post.id)continue
  actor.disarmed=true;actor.rearmAt=.2;actor.rearm={from:0,gun:{id:post.id}}
- crew.pose(rig,actor,1)
+ crew.pose(rig,actor,1,null,null,null,0,s)
  assert(rig.weapon.visible)
  assert(barrel(rig).getAttribute('position').count)
  assert(rig.mag.children.some(c=>c.isMesh&&c.geometry.getAttribute('position').count))
  const prior=barrel(rig)
  delete actor.rearm
- crew.pose(rig,actor,1)
+ crew.pose(rig,actor,1,null,null,null,0,s)
  assert.equal(barrel(rig),prior)
  assert(!rig.weapon.visible)
  delete actor.disarmed
- crew.pose(rig,actor,1)
+ crew.pose(rig,actor,1,null,null,null,0,s)
  assert.equal(barrel(rig),original)
 }
 function matrices(r){

@@ -2,11 +2,11 @@
 
 [Schussbilder vergleichen](previews/arsenal/index.html#papier) · [Modelltabelle](ARSENAL.md) · [Bedienung](WAFFEN.md) · [Fokus](FOKUS.md)
 
-**Je ruhiger die Waffe, desto kleiner der Abstand der Marken.** Die inneren Enden markieren den Winkel, in dem neun von zehn Richtungen zu erwarten sind. Bei sehr kleinen Werten bleiben vier CSS-Pixel Platz zum Lesen. Ein vorgespannter Setzer hat keinen zufälligen Fehler. Davon unabhängig verschieben Atmung und Rückstoss die Mitte. Ein Treffer blendet ein kurzes rotes Kreuz ein. Beim Blick durch ein einzelnes Visier verschwindet die Hüftanzeige. Die Regel «Nach Augenmass» schaltet sie ab.
+**Je ruhiger die Waffe, desto kleiner der Abstand der Marken.** Bei der Automatikschrot im Unterlauf und beim Rotationsdruck auf Dauerfeuer zeigt das HUD beide Achsen im halben Massstab. Die Garbe streut weiterhin über die volle Fläche. Bei den übrigen Schusswaffen markieren die inneren Enden den Winkel, in dem neun von zehn Richtungen zu erwarten sind. Bei sehr kleinen Werten bleiben vier CSS-Pixel Platz zum Lesen. Ein vorgespannter Setzer hat keinen zufälligen Fehler. Davon unabhängig verschieben Atmung und Rückstoss die Mitte. Ein Treffer blendet ein kurzes rotes Kreuz ein. Beim Blick durch ein einzelnes Visier verschwindet die Hüftanzeige. Die Regel «Nach Augenmass» schaltet sie ab.
 
 Im Paar steht jede Hälfte für eine eigene Hand. Der türkise Strich kennzeichnet die nächste verfügbare Mündung. Fehlt links Munition oder steht der Lauf hinter einer Kante, bleibt nur die rechte Anzeige. Die Faktoren im ruhigen Stand betragen 1,50 für Korrex, 1,65 für MP5, 1,80 für Mini-Uzi und 1,90 für Desert Eagle. Sie ersetzen den früheren Faktor 1,68. Ein unbenutzter Vordergriff gibt keinen Bonus. Im Schrotkreis addieren sich die Varianzen der Ladungsmitte und der einzelnen Körner.
 
-**Spezialladungen.** Slugs bilden je Patrone einen Einzelstrahl. Dragon’s Breath streut breiter als Schrot. Die Papierprobe protokolliert die tatsächlich gezogenen Richtungen. Beim Hitzesatz kennzeichnet der Bogen die halbe Öffnung des gewählten Strahls mit 0,084 oder 0,305 Radiant. Die Flammenfront hat keine normalverteilte Streuung und steht deshalb ausserhalb der R90-Tabelle.
+**Spezialladungen.** Slugs bilden je Patrone einen Einzelstrahl. Dragon’s Breath streut breiter als Schrot. Die Papierprobe protokolliert die tatsächlich gezogenen Richtungen. Beim Hitzesatz steht der offene Kreis für das Bündel, der flache Rahmen für den breiten Fächer. Die Symbole bleiben beim Feuern gleich gross. Die Flammenfront hat keine normalverteilte Streuung und steht deshalb ausserhalb der R90-Tabelle.
 
 ## Ermittlung und Projektion
 

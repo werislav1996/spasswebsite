@@ -232,7 +232,7 @@ export function glove(parent,side){
     rod(palm,shade,[5,y+6,-34+i*2],[4,y-4,-36+i*2],.9);
     box(palm,K,tip,y,-6,5,3,14,.25);
   }
-  const finger=group(palm,30,25,-7);
+  const finger=group(palm,30,25,-7);finger.name='Zeigefinger';
   rod(finger,coal,[0,0,0],[-4,5,-27],10);
   oval(finger,skin,-5,5,-27,9,9,10);
   rod(finger,skin,[-6,5,-27],[-18,6,-42],8.5);

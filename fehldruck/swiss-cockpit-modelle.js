@@ -702,7 +702,8 @@ export function modell(k,v,map){
  }
  const schacht=v.kind==='kabine'?schachtbild(k,v,map.n===12):null
  const slip=bootshaus(v),schiebetor=slip?liegehalle(k,slip):null
- if(map?.n===6||map?.n===10){
+ const werkWrack=map?.n===11&&(v.kind==='tank'||v.kind==='apc')&&v.id!=='tank'
+ if(map?.n===6||map?.n===10||werkWrack){
   // Kleine, zeitlich begrenzte Brandstelle. Der Rauch bleibt in
   // Windrichtung, auch wenn das Wrack anders zur Strasse steht.
   const schwel=teil(k,root)
@@ -716,7 +717,7 @@ export function modell(k,v,map){
    k.end()
   }
   bewegung.push((q,s,options)=>{
-   const age=s.t-q.hit,aus=!!q.hp&&!q.antriebAus||q.gesunken!=null||s.sw.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
+   const age=s.t-q.hit,aus=!!q.hp&&!q.antriebAus&&!q.antriebsausfall||q.gesunken!=null||!werkWrack&&s.sw.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
    schwel.visible=!aus&&!q.hp&&age<27
    if(schwel.visible){
     schwel.position.set(0,m.h*.89,-m.d*.22)

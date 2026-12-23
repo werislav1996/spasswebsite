@@ -1,4 +1,4 @@
-"""Isolierte Web-Audio-Probe. python -B fehldruck/tests/audio.browser.py [--gpu] [ROOT]"""
+"""Isolierte Web-Audio-Probe. python -B fehldruck/tests/audio.browser.py [--gpu] [--munition] [ROOT]"""
 from pathlib import Path
 from contextlib import ExitStack
 import argparse
@@ -11,6 +11,7 @@ GAME = Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('root',type=Path,nargs='?',default=GAME.parent)
 parser.add_argument('--gpu',action='store_true')
+parser.add_argument('--munition',action='store_true',help='Nur die drei Ladungsprofile in Stereo und Mono prüfen')
 args=parser.parse_args()
 ROOT=args.root.resolve()
 
@@ -120,9 +121,22 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
         page.locator('button').tap() if mono else page.locator('button').click()
         page.wait_for_function('window.enabled!==undefined')
         assert page.evaluate('enabled'),page.evaluate('a.stats()')
-        metrics=page.evaluate("""async()=>{
+        metrics=page.evaluate("""async nurMunition=>{
           const wait=t=>new Promise(resolve=>setTimeout(resolve,t)),d=new Float32Array(4096)
           const ok=(v,n)=>{if(!v)throw Error(n)}
+          function ladungsprobe(){
+            const loads=[]
+            for(const load of ['normal','hard','soft']){
+              a.reset();starts.length=0
+              ok(a.shot('carbine',load==='soft',null,6,'',false,null,load),'Ladung '+load)
+              const [dry,wet]=starts
+              if(load!=='normal')ok(starts.some(v=>v.name===load+'Load'),'kein Ladesignal '+load)
+              loads.push([dry.gain,wet.gain,dry.low])
+            }
+            ok(loads[2][0]<loads[0][0]*.7&&loads[2][1]<loads[0][1]*.28&&loads[2][2]<5100,'Betäubung '+loads)
+            return loads
+          }
+          if(nurMunition)return {mono:checkMono,loads:ladungsprobe()}
           const pause=async value=>{
             a.pause(value)
             const goal=value?'suspended':'running'
@@ -725,15 +739,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(a.stats().pressure===stage&&present(pattern),'Eskalation '+stage+' '+pattern+' '+starts.map(v=>v.name))
             scoreLayers.push(pattern)
           }
-          const loads=[]
-          for(const load of ['normal','hard','soft']){
-            a.reset();starts.length=0
-            ok(a.shot('carbine',load==='soft',null,6,'',false,null,load),'Ladung '+load)
-            const [dry,wet]=starts
-            if(load!=='normal')ok(present(load+'Load'),'kein Ladesignal '+load)
-            loads.push([dry.gain,wet.gain,dry.low])
-          }
-          ok(loads[2][0]<loads[0][0]*.7&&loads[2][1]<loads[0][1]*.28&&loads[2][2]<5100,'Leuchtspur '+loads)
+          const loads=ladungsprobe()
           for(const [op,x,y,z] of [[null,72,5,21],['tunnel',44,0,61],['port',52,0,71]]){
             const state=session(false,op)
             Object.assign(state.p,{x,y,z})
@@ -832,9 +838,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             pane:[windowClosed.low,windowOpen.low],dispatch:[gateDown.low,gateUp.low],cues:cues.length,
             hitDelayMs:Math.round(1000*(farHit.when-farHit.now)),reading:true,
             ownShots:loaded.ownShots,active:loaded.active,stolen:loaded.stolen,loops}
-        }""")
+        }""",args.munition)
         print(metrics)
-        print('Zusatzprüfung',metrics['mono'],metrics['files'],metrics['voices'],metrics['overtime'],flush=True)
+        if not args.munition: print('Zusatzprüfung',metrics['mono'],metrics['files'],metrics['voices'],metrics['overtime'],flush=True)
         assert metrics['mono'] is mono,metrics
         assert not errors,errors
         page.close()
