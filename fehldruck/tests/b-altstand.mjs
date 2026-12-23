@@ -5,15 +5,41 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {restore} from '../save.js'
 import {lesen} from '../swiss-lauf.js'
-import {cartridge,current} from '../weapons.js'
+import {cartridge,current,makeGun,updateWeapons} from '../weapons.js'
+import {newGame} from '../mission.js'
+import {richtungen} from '../streuung.js'
 import {loadName,reserveOf} from '../munition.js'
 import {konvoiSchritt} from '../swiss-konvoi.js'
 import {injure,fireBack} from '../combat.js'
 assert(process.argv[2],'Basisordner fehldruck/ angeben')
 const alt={}
-for(const name of ['mission','swiss-lauf','swiss-konvoi','save','munition','weapons']){
+for(const name of ['mission','swiss-lauf','swiss-konvoi','save','munition','weapons','streuung']){
  Object.assign(alt,await import(pathToFileURL(resolve(process.argv[2],name+'.js'))))
 }
+// B01 · Gleicher freier Schussraum, dieselbe Simulationszeit und Seriennummer.
+function schuss(api,id,paar,aim){
+ const s=api.newGame(true),g=s.w.slots[s.w.slot]=api.makeGun(id)
+ s.t=3;g.silencer=true
+ if(paar)Object.assign(g,{akimbo:true,left:g.mag,leftLoaded:true,turn:'L'})
+ const daten=[]
+ for(let i=0;i<90;i++){
+  s.t+=1/120
+  api.updateWeapons(s,{aim,pressed:i===89,fire:i===89},1/120,q=>{
+   if(q.type==='shot')daten.push([q.hand,q.origin,q.direction,api.richtungen(q)])
+  })
+ }
+ assert.equal(daten.length,1,id)
+ assert.equal(daten[0][0],paar?'L':'R')
+ return daten[0]
+}
+let proben=0
+for(const id of ['eagle','revolver','m82','rotation','pump','fern']){
+ for(const paar of ['eagle','revolver'].includes(id)?[false,true]:[false])for(const aim of [false,true]){
+  assert.deepEqual(schuss({newGame,makeGun,updateWeapons,richtungen},id,paar,aim),schuss(alt,id,paar,aim),id)
+  proben++
+ }
+}
+console.log('B01 · '+proben+' gedämpfte Schüsse mit identischen Ursprüngen und Richtungen.')
 assert.equal(alt.loadName('pistol','soft'),'Leuchtspur')
 assert.equal(loadName('pistol','soft'),'Betäubung')
 const s=alt.newGame()
