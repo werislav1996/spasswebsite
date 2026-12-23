@@ -112,8 +112,11 @@ BRIDGE = """
   const v=fahrzeug(s)
   render(Math.min(.1,dt*anzahl))
   return {index,status:v?.state||'Fuss',sitz:v?.pave?.station,munition:v?.pave?.raketen,quer:v?.pave?.quer,zoom:v?.pave?.bug.zoom,
-   fov:camera.fov,waffe:v?.waffe,stufe:v?.stufe,hp:v?.hp,mode:s.mode,schuss:s.sw.ride.schuss,ereignisse:ereignisse.slice(-5)}
+   fov:camera.fov,waffe:v?.waffe,stufe:v?.stufe,hp:v?.hp,mode:s.mode,schuss:s.sw.ride.schuss,ereignisse:ereignisse.slice(-5),
+   reserve:v?.pave?.reserve,laden:v?.pave?.laden,modus:v?.pave?.modus,seite:v?.pave?.naechste,mg:v?.pave?.miniguns,
+   hand:[s.w.slot,s.w.slots[s.w.slot].id,s.w.slots[s.w.slot].mag,!!s.w.reload],lage:[s.p.yaw,s.p.pitch],quelle:eingabeart}
  }
+ window.geraetFilm=n=>[eingabetest(n),bild()]
  window.spurBereit=true
 """
 def server():

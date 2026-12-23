@@ -1,4 +1,5 @@
 // Weltkoordinaten in Metern. Strassenbau, Fahrplan und Prüfung lesen dieselben Achsen.
+import {kaibelag} from './swiss-kaibelag.js'
 export const seekurse={
   rampe:[[1058,270],[1100,270],[1110,250],[1110,221],[1125,204],[1150,204],[1165,220],[1165,241],[1165,182.6],[1165,241],[1200,270],[1250,270],[1300,422],[1600,422],[2000,422],[2120,420],[2250,420],[2260,340]],
   transporter:[[1240,225],[1200,225],[1165,225],[1090,225]],
@@ -47,8 +48,10 @@ function sattel(m,solid){
 export function seehaefen(m,solid){
  sattel(m,solid)
  function boden(name,l,r,t,b,farbe){
-  m.trottoirs.push({name,x:(l+r)/2,z:(t+b)/2,y:0,w:r-l,d:b-t,phase:2,farbe,stil:17,mat:'concrete'})
-  m.decks.push([l,r,t,b,0])
+  m.trottoirs.push({name,hafen:true,x:(l+r)/2,z:(t+b)/2,y:0,w:r-l,d:b-t,phase:2,farbe,stil:17,mat:'concrete'})
+  const deck=[l,r,t,b,0]
+  m.decks.push(deck)
+  ;(m.hafenDecks??=new Set()).add(deck)
  }
  boden('Waaghaus',1050,1270,174,284,0x727979)
  boden('Maschinenkai',2050,2320,278,435,0x737f7e)
@@ -86,12 +89,16 @@ export function seehaefen(m,solid){
  }
  for(const [x,z] of [[1078,261],[2291,335]])add(x,1,z,.75,2,.75,orange)
 }
-export function hafenbild(k,m){
- const {box:B,cyl:C,flat:F,sign:S,wire:W}=k,pi=Math.PI
- for(const q of m.solids)if(q.seehafen)
-  B(q.x,q.y,q.z,q.w,q.h,q.d,q.seehafen,q.mat==='metal'?6:5)
+export function hafenbild(k,m,c){
+ const {box:B,cyl:C,sign:S,wire:W}=k,pi=Math.PI
+ const {feld:F,bauen}=kaibelag(k,m,c)
+ for(const q of m.solids)if(q.seehafen){
+  // Die Betonkante hat keine zweite sichtbare Oberseite in der Kai-Ebene.
+  const rand=q.y===-1.6&&q.h===3.2&&q.d===1.2
+  B(q.x,rand?-1.65:q.y,q.z,q.w,rand?3.1:q.h,q.d,q.seehafen,q.mat==='metal'?6:5)
+ }
  function linie(x,z,X,Z,w,y,c){
-  B((x+X)/2,y,(z+Z)/2,w,.018,Math.hypot(X-x,Z-z),c,0,0,Math.atan2(X-x,Z-z))
+  F((x+X)/2,y,(z+Z)/2,w,Math.hypot(X-x,Z-z),c,0,Math.atan2(X-x,Z-z))
  }
  for(const [id,weg] of Object.entries(seekurse)){
   for(let j=1;j<weg.length;j++){
@@ -151,10 +158,10 @@ export function hafenbild(k,m){
   F(x,.071,z-2,5.41,7.22,0xffe891,13)
  }
  for(const [x,z] of seeheli){
-  C(x,.024,z,24,.022,24,0x394f56,5)
+  F(x,.024,z,24,24,0x394f56,5,0,true)
   for(let i=0;i<32;i++){
    const a=i*pi/16
-   B(x+10*Math.sin(a),.045,z+10*Math.cos(a),1.92,.02,.33,i%4?hell:ocker,0,0,a)
+   F(x+10*Math.sin(a),.045,z+10*Math.cos(a),1.92,.33,i%4?hell:ocker,0,a)
   }
   for(const a of [-1,1]){
    F(x+a*2,.058,z,.74,8,hell)
@@ -166,10 +173,10 @@ export function hafenbild(k,m){
  for(const [x,z,w,d,h] of hallen){
   const gross=w>50
   F(x,.013,z,w,d,0x363e42)
+  for(let t=-w/2+2;t<w/2;t+=4)B(x+t,h+.37,z,.19,.31,d+2,blech,6)
   for(const a of [-1,1]){
    for(let t=-w/2+2;t<w/2;t+=4){
     B(x+t,h-1.51,z+a*(d/2+.30),3.72,1.28,.09,(t+2)%12?0x6d999d:licht,12)
-    B(x+t,h+.37,z, .19,.31,d+2,blech,6)
    }
    B(x,h-3,z+a*(d/2+.31),w,.27,.18,ocker,6)
    if(gross){
@@ -222,4 +229,5 @@ export function hafenbild(k,m){
   }
   C(x+4.41,1.09,z,1.86,1.04,1.86,nacht,0,pi/2)
  }
+ bauen()
 }

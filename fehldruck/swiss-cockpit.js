@@ -1,4 +1,5 @@
-import {bugAchse,imWechsel} from './swiss-pave-waffen.js'
+import {bugTafel,bugZiel,bugHitze} from './swiss-buginstrumente.js'
+import {bugAchse,raketenAchse,imWechsel} from './swiss-pave-waffen.js'
 import {waermeWagen} from './swiss-waerme.js'
 import {fernstand} from './swiss-fernstand.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
@@ -137,9 +138,13 @@ function bugvisier(ctx,s,v,camera,vec,t){
  const a=v.pave,b=a.bug,cx=ctx.canvas.width/2,cy=ctx.canvas.height/2
  ctx.save()
  ctx.shadowColor='#0b171a';ctx.shadowBlur=2
- for(const [seite,pod] of [[-1,false],[1,false],[a.naechste,true]]){
-  if(pod&&!a.raketen.some(Boolean))continue
-  const {block,start,richtung}=bugAchse(s,v,seite,pod)
+ const naechste=raketenAchse(s,v)
+ bugTafel(ctx,a,naechste)
+ bugZiel(ctx,a,camera,vec,t)
+ bugHitze(ctx,a,cx,cy+t*1.6,t)
+ for(const [seite,pod] of [[-1,false],[1,false],[naechste?.seite,true]]){
+  if(pod&&!naechste)continue
+  const {block,start,richtung}=pod?naechste:bugAchse(s,v,seite)
   const p=block.body?block.at:aimHit(s,start,richtung,1350).at
   vec.set(p.x,p.y,p.z).project(camera)
   if(vec.z>1||!Number.isFinite(vec.x))continue
@@ -185,7 +190,7 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  ctx.textAlign='center';ctx.textBaseline='middle'
  const anzeige=str?Math.round(v.speed*3.6)+' KM/H':v.kind==='ac'?Math.round(v.optik.y)+' M':Math.round(v.y)+' M'
  const bug=v.pave?.station==='bug',um=imWechsel(v),heiss=bug?v.pave.bug.hot:v.hot
- const r=bug?'BUG-MG':v.kind==='heli'?v.secondary?'SPRENG':v.lafette?.spin>0&&v.lafette.spin<.8?'ANLAUF':'MINIGUN':v.secondary?'MG':'KANONE'
+ const r=bug?'2 × MINIGUN':v.kind==='heli'?v.secondary?'SPRENG':v.lafette?.spin>0&&v.lafette.spin<.8?'ANLAUF':'MINIGUN':v.secondary?'MG':'KANONE'
  const seite=um?(v.pave.station==='vor'?'ZUM COCKPIT':'ZUR TÜR'):schuss?(heiss?'KÜHLUNG':r)+((bug?v.pave.bug.zoom>.5:v.zoom)?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'VORWÄRTS':v.state==='halt'?'STAND':'FAHRT'
  const label=(v.pave?'PAVE LOW':beschriftung[v.kind])+'    '+anzeige+'     '+seite+(bug?'   '+(v.pave.quer>0?'+':'')+v.pave.quer.toFixed(1)+' M':'')
  ctx.font='700 '+basis+'px "Arial Narrow", sans-serif'
@@ -221,10 +226,10 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
   ctx.stroke()
   ctx.beginPath();ctx.arc(cx,cy,t*.69,0,PI*2);ctx.stroke()
   ctx.fillStyle='#ff6047';ctx.fillRect(cx-1.25,cy-1.25,2.5,2.5)
-  if(!ac){
+  if(bug)bugvisier(ctx,s,v,camera,vec,t)
+  else if(!ac){
    ctx.fillStyle='#0d1419bb';ctx.fillRect(cx-t,cy+t*1.6,t*2,4)
    ctx.fillStyle=g.hot?'#f34930':'#f7ba42';ctx.fillRect(cx-t,cy+t*1.6,t*2*g.heat,4)
-   if(bug)bugvisier(ctx,s,v,camera,vec,t)
   }
   if(s.t-(s.sw.ride.treffer??-1)<.206){
    ctx.lineWidth=2.2;ctx.strokeStyle='#55fadc';ctx.beginPath()
@@ -261,7 +266,7 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
 export function fuhrpark(scene,camera,map,k,renderer){
  const rueckspiegel=map.n===3?spiegel(scene,renderer):null
  const T=globalThis.THREE
- const fahrzeuge=new Map(),pulte=new Map(),linien=[],gegenlinien=[],vektor=new T.Vector3(),laengsachse=new T.Vector3(0,0,1)
+ const fahrzeuge=new Map(),pulte=new Map(),linien=[],alteSpuren=[],gegenlinien=[],vektor=new T.Vector3(),laengsachse=new T.Vector3(0,0,1)
  const anzeige=sichtschirm()
  const richtung=new T.Vector3()
  function fertig(s){
@@ -299,7 +304,15 @@ export function fuhrpark(scene,camera,map,k,renderer){
     pult.visible=!!aktiv&&v.kind===art&&!v.look&&(!dachWaffe(v)||(v.antrieb?.glas||0)<.19)
     if(pult.visible)pult.fuehren(v,camera,options)
    }
-   const p=s.sw.ride?.flug||[]
+   // V4 hat für beide Bugwaffen eigene Instanzen in paveBild. Bereits
+   // fliegende V3-Ladungen behalten bis zum Aufprall das alte Linienbild.
+   const flug=s.sw.ride?.flug||[]
+   let p=flug
+   if(s.sw.ride?.paveVersion===3){
+    alteSpuren.length=0
+    for(const q of flug)if(q.version!==4)alteSpuren.push(q)
+    p=alteSpuren
+   }
    if(p.length>linien.length){
     for(let j=linien.length;j<Math.max(8,p.length);j++){
      const spur=k.begin()
@@ -349,7 +362,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
    // buildSwiss.dispose gibt sie nach diesem Aufruf gemeinsam frei.
    for(const q of fahrzeuge.values())q.ir?.dispose()
    rueckspiegel?.dispose()
-   anzeige.dispose();fahrzeuge.clear();pulte.clear();linien.length=gegenlinien.length=0
+   anzeige.dispose();fahrzeuge.clear();pulte.clear();linien.length=gegenlinien.length=alteSpuren.length=0
   }
  }
 }

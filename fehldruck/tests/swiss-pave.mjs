@@ -61,7 +61,10 @@ function befehle(j,richtung){
   if(t>=85&&t<92)Object.assign(i,{fire:true,dy:t<85.4?-.009:0,dx:t<85.4?-.012:0})
   if(t>=93.5&&t<100.5||t>=188&&t<189)i.fire=true
   if(abschuss.includes(j))i.alt=true
-  if(abschuss.some(k=>j>=k&&j<k+85))i.altHeld=true
+  if(abschuss.some(k=>j>=k&&j<k+8))i.altHeld=true
+  // Kontrollpunkte mit bewusst gelöstem Abzug lassen sich identisch fortsetzen.
+  if([94.1*120,100.25*120].some(k=>Math.abs(k-j)<.5))i.fire=false
+  if(t>=182.75&&t<183.375)i.fire=true
   if(t>=111&&t<116)i.x=1
   if(t>=136&&t<151)i.x=-1
   if(t>=157&&t<179)i.x=1
@@ -71,6 +74,8 @@ function befehle(j,richtung){
   if(t>=86&&t<99)Object.assign(i,{dy:.03,fire:true})
   if(j>=87*120&&j<=94*120&&j%120===0)i.alt=true
   if(j===89*120+1)i.slowPress=true
+  // Auch im Fokuslauf nach dem Kontrollpunkt bewusst neu drücken.
+  if(t>=94.1&&t<94.2)i.fire=false
  }
  return i
 }
@@ -183,11 +188,12 @@ function flug(richtung){
   assert(k[0]>.23&&k[0]<.26&&q.hitzesperre>5&&q.hitzesperre<6.1)
   assert(Math.abs((k.length-1)/(k.at(-1)-k[0])-20)<.1)
   assert(mg.every((a,i)=>a[1]===(i%2?1:-1)))
-  assert(mg.length>30&&(mg.length-1)/(mg.at(-1)[0]-mg[0][0])>15)
+  assert(mg.length>200&&Math.abs((mg.length-1)/(mg.at(-1)[0]-mg[0][0])-40)<.1)
   assert.deepEqual(q.raketen.map(k=>k[1]),[-1,1,-1,1,-1,1,-1,1])
   const letzte=q.raketen.at(-1)
   assert(q.treffer.filter(([t,n])=>n===letzte[2]&&t>183.4&&t<186.8).length===1)
-  assert.deepEqual(v.pave.raketen,[0,0]);assert(q.mg.some(([t])=>t>=letzte[0]))
+  assert.deepEqual(v.pave.raketen,[4,4]);assert.equal(v.pave.reserve,16)
+  assert(q.mg.some(([t])=>t>=letzte[0]-.05))
   assert(q.quer.some(([t,x])=>x===-12)&&q.quer.some(([t,x])=>x===12))
   const replays=process.argv.includes('--alle')?sicherungen:sicherungen.slice(0,1)
   for(const [k,raw] of replays){
@@ -203,7 +209,7 @@ function flug(richtung){
  if(richtung>0){
   assert(fokus&&q.quer.some(([t,x])=>x===12))
   assert.equal(q.raketen.length,8)
-  assert(q.mg.some(([t])=>t>q.raketen.at(-1)[0]+1),'MG bei leeren Behältern')
+  assert(q.mg.some(([t])=>t>q.raketen.at(-1)[0]+1),'MG während der Raketenladung')
  }
  if(!richtung)assert(!s.sw.ride.schuss&&q.quer.every(([t,x])=>!x))
  q.hp=r(v.hp);q.takte=j

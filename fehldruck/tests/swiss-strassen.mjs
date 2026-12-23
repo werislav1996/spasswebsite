@@ -10,12 +10,12 @@ const {ortsbau}=await import('../swiss-ortsbau.js')
 const {kontrolleBild}=await import('../swiss-fahrbild.js')
 const {strassenBau}=await import('../swiss-zuerich-strasse.js')
 function zeichnung(m){
- const bauteile=[],belag=[]
+ const bauteile=[],belag=[],kai=[]
  let seed=1729,gruppe=0
  const leer=()=>{}
  const k={uniforms:{tick:{value:0},details:{value:1}},wire:leer,quad:leer,ell:leer,halo:leer,sign:leer,flat:leer,poster:leer,stamp:leer,shade:leer,shaft:leer,cyl:leer,
   random:()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),
-  begin(){gruppe=1;return {add:leer,position:{set:leer},scale:{set:leer},rotation:{set:leer}}},end(){gruppe=0},
+  begin(){gruppe=1;return {add(a){if(a.name==='Hafendecke')kai.push(...a.userData.felder)},position:{set:leer},scale:{set:leer},rotation:{set:leer}}},end(){gruppe=0},
   box(x,y,z,w,h,d,c,t,rx=0,ry=0,rz=0){
    if(gruppe)return
    for(const v of [x,y,z,w,h,d,rx,ry,rz])assert.ok(Number.isFinite(v),m.id+' ungültiges Bauteil bei '+[x,y,z])
@@ -34,7 +34,11 @@ function zeichnung(m){
  for(const r of m.trottoirs){
   const gleich=(x,y)=>Math.abs(x-y)<1e-5
   const feld=belag.find(a=>a.x===r.x&&a.z===r.z&&a.w===r.w&&a.d===r.d&&a.c===r.farbe&&a.t===r.stil&&gleich(a.y-.003,r.y))
-  assert.ok(feld,m.id+' ohne sichtbaren Belag '+r.name)
+  if(r.hafen){
+   const anteil=kai.reduce((a,[l,u,t,b])=>a+Math.max(0,Math.min(u,r.x+r.w/2)-Math.max(l,r.x-r.w/2))*
+    Math.max(0,Math.min(b,r.z+r.d/2)-Math.max(t,r.z-r.d/2)),0)
+   assert.ok(!feld&&gleich(anteil,r.w*r.d),m.id+' Hafenbelag fehlt oder überlagert sich '+r.name)
+  }else assert.ok(feld,m.id+' ohne sichtbaren Belag '+r.name)
   assert.ok(m.decks.some(([l,u,t,f,y])=>gleich(r.x-r.w/2,l)&&gleich(r.x+r.w/2,u)&&gleich(r.z-r.d/2,t)&&gleich(r.z+r.d/2,f)&&gleich(y,r.y)),r.name+' ohne Trefferfläche')
   for(const dx of [-.48,0,.48])for(const dz of [-.48,0,.48]){
    const x=r.x+r.w*dx,z=r.z+r.d*dz

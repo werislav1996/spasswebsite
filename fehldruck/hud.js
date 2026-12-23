@@ -498,7 +498,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    }
   }else if(map&&!currentFocus&&$('hint').hidden&&!s.reporting&&s.alert<2){
    const cue=noiseCue(s,p)||(darkAt(s,p)?'IM SCHATTEN':floorGain(s,p)>1.1&&p.speed>.5?'MARMOR · SCHRITTE HALLEN':'')
-   if(cue)text(cue,mid,Math.max(36,h*.114),Math.min(18,w*.035),mint)
+   if(cue)text(cue,mid,$('game').classList.contains('bugplatz')?Math.max(71,h*.156):Math.max(36,h*.114),Math.min(18,w*.035),mint)
   }
   if(s.papier&&!s.w.inspect&&$('weaponWheel').hidden)vergleich(c,s,w,h,mobile,opt.leftHanded)
   else if(s.practice&&!s.drill&&!s.w.inspect&&$('weaponWheel').hidden&&$('hint').hidden)text((weaponSpec(s.w,gun).hint||'').replace(/^B · /,mobile?'':pad?'RB · ':'B · '),mid,mobile&&w>h?36:h*.27,mobile?15:Math.min(21,w*.037),white,0,mobile?w*.42:w)

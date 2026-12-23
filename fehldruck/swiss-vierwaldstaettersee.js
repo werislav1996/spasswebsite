@@ -1,5 +1,6 @@
 // Vierwaldstättersee, 05.10 Uhr. +x folgt dem verdichteten Seeweg,
 // +z ist auf den geraden Stücken Steuerbord. Alle Grate sind ortsfest.
+import {profil,ufer,seespiegel,rechts,links} from './swiss-seeprofil.js'
 import {hafenbild} from './swiss-seehaefen.js'
 import {werft} from './swiss-werft-06.js'
 
@@ -11,44 +12,6 @@ function zufall(){
  let n=61005
  return ()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
 }
-// Station, Abstand der Wasserlinie, Höhe des ersten Rückens, Höhe des Grats.
-// Die Einschnitte hinter der ersten Krete lassen Platz für die Hafenkurve
-// und den alten Querkurs. Die Landzunge selbst kommt aus den Trefferkörpern.
-const rechts=[
- [-900,215,74,182],[-320,74,35,172],[-172,51,32,123],[-38,52,19,104],
- [33,60,30,97],[78,79,29,104],[153,140,44,135],[246,133,31,98],
- [323,110,29,84],[419,169,21,73],[528,395,12,75],[571,467,15,61],
- [646,295,49,139],[727,138,77,204],[812,122,121,249],[864,151,129,256],
- [961,164,126,274],[1050,174,123,261],[1132,174,101,253],[1270,174,98,235],
- [1280,183,78,227],[1340,162,69,214],[1372,173,65,200],[1405,243,59,194],
- [1460,303,51,172],[1535,295,43,170],[1584,218,51,141],[1638,201,55,146],
- [1705,243,51,111],[1792,352,34,116],[1900,335,25,79],[1970,318,33,113],
- [2050,278,42,118],[2111,278,32,99],[2183,278,56,127],[2320,278,93,184],
- [2326,303,127,257],[2398,296,142,294],[2470,275,133,271],[2526,214,128,238],
- [2580,151,110,178],[2614,102,58,148],[2666,91,12,84],[2731,110,8,56],
- [2811,107,6,61],[2848,137,7,52],[3067,137,11,65],[3230,148,37,115],
- [3406,203,83,218],[3900,298,124,325],[4700,170,87,315]
-]
-const links=[
- [-900,180,84,197],[-290,104,42,168],[-129,66,21,143],[46,71,23,101],
- [165,115,41,144],[285,182,44,136],[402,158,52,182],[516,202,49,225],
- [582,342,36,248],[689,490,42,203],[725,407,39,198],[817,185,45,229],
- [906,146,38,263],[1007,157,51,284],[1109,136,38,267],[1155,147,36,253],
- [1272,107,47,216],[1337,148,57,228],[1484,186,64,197],[1603,194,68,172],
- [1724,172,42,181],[1821,144,43,140],[1900,187,44,155],[2081,177,39,174],
- [2177,83,31,122],[2240,39,76,227],[2309,26,151,317],[2371,31,146,359],
- [2420,45,133,322],[2462,97,63,164],[2514,150,21,110],[2564,86,71,197],
- [2614,62,113,284],[2647,48,94,246],[2708,58,25,189],[2775,92,9,119],
- [2850,71,6,103],[3067,71,9,104],[3233,109,18,167],[3450,168,79,263],[4700,215,116,357]
-]
-function profil(x,s){
- const liste=s>0?rechts:links
- let i=1
- while(i<liste.length-1&&liste[i][0]<x)i++
- const a=liste[i-1],b=liste[i],u=zwischen(x,a[0],b[0])
- return [1,2,3].map(j=>mix(a[j],b[j],u))
-}
-const ufer=(x,s)=>s*profil(x,s)[0]
 const glatt=(x,z)=>Math.sin(.031*x+.023*z)+.61*Math.sin(.089*x-.064*z)+.34*Math.cos(.123*x+.143*z)
 function hang(x,s){
  const [z,h,g]=profil(x,s),steil=zwischen(h,52,117)
@@ -385,6 +348,12 @@ function wasser(root,k,c,bewegt,m){
     a+=dot(a,a.yzx+33.33);
     return fract((a.x+a.y)*a.z);
    }
+   float reflex(vec2 p,vec3 blick,float w,float s,float weite){
+    float Nenner=max(.16,abs(blick.z));
+    vec2 b=ufer(p.x+blick.x/Nenner*max(0.,weite)+w*4.,s);
+    float hoehe=-blick.y*max(0.,b.x-s*p.y)/Nenner;
+    return smoothstep(-9.,12.,b.y-hoehe+w*18.);
+   }
    void main(){
     vec2 p=ort.xz;
     // Grundriss der zusammenhängenden Decks bis zur Kaistirn. Bei flachem
@@ -405,24 +374,26 @@ function wasser(root,k,c,bewegt,m){
     vec3 blick=ort-cameraPosition;
     float d=length(blick);
     blick/=max(.001,d);
-    float s=sign(blick.z),t=zeit*.64;
+    float t=zeit*.64;
     vec2 q=p+vec2(.37*sin(p.y*.63+t),.51*sin(p.x*.47-t));
     float gross=sin(q.y*1.42+q.x*.32+t)+.41*sin(q.x*.81-q.y*.73+t*.79);
     float klein=sin(q.x*2.37+q.y*5.45-t*2.8+gross)+.6*sin(q.y*9.-q.x*.81+t*2.3);
-    float fein=1.-smoothstep(30.,176.,d);
-    float w=gross*.48+klein*.31*fein;
-    float rand=rauschen(floor(q*vec2(2.,6.)));
+    // Phasen je Pixel begrenzen. Einzelne Wellen bleiben im Nahbereich
+    // und die Schaumspuren folgen weiterhin Rotor und Booten.
+    float pixel=length(fwidth(q));
+    float fein=(1.-smoothstep(30.,176.,d))*(1.-smoothstep(.17,.55,pixel));
+    float w=gross*.48*(1.-smoothstep(.85,3.1,pixel))+klein*.31*fein;
+    vec2 raster=q*vec2(2.,6.),ecke=floor(raster),u=smoothstep(0.,1.,fract(raster));
+    float korn=mix(mix(rauschen(ecke),rauschen(ecke+vec2(1.,0.)),u.x),
+                   mix(rauschen(ecke+vec2(0.,1.)),rauschen(ecke+vec2(1.)),u.x),u.y);
+    float rand=mix(korn,.5,smoothstep(.45,1.6,length(fwidth(raster))));
     // Schatten und Ufersaum hängen vom jeweils näheren Ufer ab.
     // Nur für die Spiegelung zählt die Blickrichtung.
     vec2 links=ufer(p.x,-1.),rechts=ufer(p.x,1.);
     vec2 a=links.x+p.y<rechts.x-p.y?links:rechts;
     float breite=max(0.,min(links.x+p.y,rechts.x-p.y));
-    float weite=max(0.,s>0.?rechts.x-p.y:links.x+p.y);
-    float seitlich=blick.x/max(.16,abs(blick.z));
-    vec2 b=ufer(p.x+seitlich*weite+w*4.,s);
-    float rest=max(0.,b.x-s*p.y);
-    float hoehe=-blick.y*rest/max(.16,abs(blick.z));
-    float spiegel=smoothstep(-9.,12.,b.y-hoehe+w*18.);
+    float spiegel=mix(reflex(p,blick,w,-1.,links.x+p.y),reflex(p,blick,w,1.,rechts.x-p.y),
+                      smoothstep(-.12,.12,blick.z));
     float stein=smoothstep(42.,110.,a.y);
     float schatten=stein*(1.-smoothstep(6.,max(7.,a.y*1.46),breite));
     float fresnel=pow(1.-abs(blick.y),3.);
@@ -454,7 +425,7 @@ function wasser(root,k,c,bewegt,m){
  })
  mat.addEventListener('dispose',()=>kurve.dispose())
  const see=new T.Mesh(new T.PlaneGeometry(7440,5190,96,64),mat)
- see.rotation.x=-pi/2;see.position.set(1630,-.019,40);see.name='Vierwaldstättersee'
+ see.rotation.x=-pi/2;see.position.set(1630,seespiegel,40);see.name='Vierwaldstättersee'
  root.add(see)
  let vorher=-1
  bewegt.push(s=>{
@@ -586,6 +557,6 @@ export function vierwaldstaettersee(k,m,c,bewegt,stadt){
  gebirge(root,m,c)
  wasser(root,k,c,bewegt,m)
  siedlungen(k,stadt,m)
- hafenbild(k,m)
+ hafenbild(k,m,c)
  werft(k,m,bewegt)
 }

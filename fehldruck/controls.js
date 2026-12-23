@@ -1,11 +1,13 @@
 import {uebung,uebungstasten,reihe,klassen,karte} from './trageplan.js'
 import {slotIndex,slotNumber} from './ausruestung.js'
-import {haltMs,radAktionen,waffenAktion,laufAktion} from './aktionen.js'
+import {amBug,haltMs,radAktionen,waffenAktion,laufAktion} from './aktionen.js'
 import {benutzt,zielId} from './eingabeart.js'
 import {zeichen} from './aktionszeichen.js'
 import {focus} from './mission.js'
 import {amPult,drohneZurueck} from './swiss-adlerauge-drohnen.js'
 import {maus} from './maus.js'
+import {bugTasten} from './swiss-buginstrumente.js'
+import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {discardInput} from './fokus.js'
 import {GUNS,current,zoom,resetTrigger,applyDefault,makeGun,capacity} from './weapons.js'
 const $=id=>document.getElementById(id)
@@ -254,7 +256,9 @@ export function input(getState,getOptions,pause){
   if(puzzle()&&!['KeyF','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))return
   gedrückt.add(e.code);keep(e,e.code,true)
   // Auf Schweizer QWERTZ meldet die mit Z bedruckte Taste den Code KeyY.
-  const action=getState().practice&&e.code==='KeyO'?'guide':getState().practice&&e.code==='KeyN'?'newSheet':e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
+  const bug=amBug(getState())
+  const action=bug&&e.code==='KeyH'?'paveModus':bug&&e.code==='KeyR'?'paveLaden':
+   getState().practice&&e.code==='KeyO'?'guide':getState().practice&&e.code==='KeyN'?'newSheet':e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
   if(action){
    e.preventDefault()
    const a=action==='under'?laufAktion(getState()):action==='alt'?waffenAktion(getState()):null
@@ -299,11 +303,17 @@ export function input(getState,getOptions,pause){
   }
   if(e.pointerType==='touch')benutzt('touch')
   if(e.target.closest('#reserve')){e.preventDefault();send(e,'slowPress');return}
-  if(e.target.closest('#goal')){e.preventDefault();send(e,'guide');return}
+  if(e.target.closest('#goal')){e.preventDefault();if(!amBug(getState()))send(e,'guide');return}
   if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
   if(e.target.closest('#pause,#radio7'))return
   if(wheel.open()&&e.target.closest('#radleiste'))return
-  const button=e.target.closest('[data-key]')
+  let button=e.target.closest('[data-key]')
+  if(!mobile&&e.pointerType==='touch'&&e.target===canvas&&amBug(getState())&&!wheel.open()){
+   // Beim ersten Kontakt nach einer Mausbewegung ist das Touchlayout
+   // noch ausgeblendet. Sofort die wirklichen Instrumentenfelder treffen.
+   bugTasten(true,eigeneFahrt(getState()).pave,true)
+   button=document.elementFromPoint(x,y)?.closest('#bugfelder [data-key]')
+  }
   if(e.pointerType==='mouse'&&!button&&!wheel.open())return
   if(!button&&e.target!==canvas&&!wheel.open())return
   setTouch(true)
@@ -398,7 +408,7 @@ export function input(getState,getOptions,pause){
    return
   }
   if(q.kind==='drag')send(e,'drag',x/Math.min(innerWidth*.42,innerHeight*.57))
-  if(q.kind==='look'||q.kind==='fire')look(e,x,y)
+  if(q.kind==='look'||q.kind==='fire'||q.kind==='alt'&&amBug(getState()))look(e,x,y)
   q.x=e.clientX;q.y=e.clientY
  }
  addEventListener('pointermove',e=>{

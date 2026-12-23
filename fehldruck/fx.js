@@ -1,3 +1,4 @@
+import {paveBild} from './swiss-pave-bild.js'
 import {koerper,ort} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
@@ -212,6 +213,7 @@ export function createFX(scene){
   const blob=pool(new T.IcosahedronGeometry(.5,1),66);
   const shadow=pool(new T.CircleGeometry(.5,10),94,.45);
   const wellen=[];
+  let pave=null
   // Eine Druckfront besitzt einen einzigen Kontaktzeitpunkt. Alle Phasen
   // lesen die Weltuhr, auch wenn der Projektilschritt separat läuft.
   function druckbilder(s,options){
@@ -584,6 +586,12 @@ export function createFX(scene){
   function event(s,e,options={},emit=()=>{}) {
     if(options.mobile&&!options.low)options={...options,low:true};
     report=emit;changeInk(options.gore);
+    if(e.version===4&&e.pave){
+      pave??=paveBild(pool,put)
+      pave.event(s,e)
+      // Kein Brandfleck, Feuerball oder Steinsplitter auf dem See.
+      if(e.wasser&&(e.type==='boom'||e.type==='impact'))return
+    }
     if(!options.flash&&!options.low&&(e.type==='hostile'||e.type==='shot'&&(!e.silencer||e.load==='dragon')&&
       !['bow','nail','rivet','bar','taser'].includes(e.id))){
       const q=e.type==='hostile'?e.pos:e.origin
@@ -603,7 +611,7 @@ export function createFX(scene){
     if(e.type==='damage'){fracture(s,e,options);return;}
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
-      if(['bow','bar','taser','flamer'].includes(e.id))return;
+      if(e.version===4&&e.pave==='rakete'||['bow','bar','taser','flamer'].includes(e.id))return;
       if(e.load==='dragon'||e.load==='fire'){
         const bright=e.load==='dragon',f=vec(e.yaw,e.pitch),side=vec(e.yaw+R);
         const n=bright?(options.low?6:16):3;
@@ -747,10 +755,11 @@ export function createFX(scene){
       if(wellen.length>=(low?12:28))wellen.shift()
       // In der Fernoptik verdeckt eine lange stehende Wolke die folgenden
       // Einschläge. Die Druckwelle und der Schaden behalten ihre Reichweite.
-      const dauer=(s.sw?.seat==='ac'?[0,.22,.34,.58]:[0,.40,.85,2.2])[klasse]
+      const bug=e.version===4&&e.pave==='rakete'
+      const dauer=bug?.76:(s.sw?.seat==='ac'?[0,.22,.34,.58]:[0,.40,.85,2.2])[klasse]
       wellen.push({p:{...e.pos},start:s.t,ball,klasse,normal,dauer})
       if(klasse===3&&!low&&!options.flash){flashAt=s.t;light.position.set(e.pos.x,e.pos.y,e.pos.z)}
-      const n=[0,3,8,low?13:24][klasse]
+      const n=bug?(low?5:10):[0,3,8,low?13:24][klasse]
       const art={metal:'spark',wood:'chip',paper:'paper',glass:'shard'}[e.mat]||'stone'
       let frei=low?64:140
       for(const a of particles)if(a.life>0&&a.spreng)frei--
@@ -761,15 +770,19 @@ export function createFX(scene){
           signed()*v+normal.z*out,(.035+.022*klasse)*(1+random()),farbe,.16+random()*.21*klasse)
         teil.spreng=true
       }
-      if(e.normal)scar(s,e.pos,black,ball*1.4,0,9)
+      if(bug){
+        // Eine Spur gehört auf die getroffene Fläche. Unter einem Fahrzeug
+        // oder dem Hallendach würde ein Fleck am Boden einen Durchschlag vortäuschen.
+        if(!e.fahrzeug)scar(s,e.pos,black,ball*1.4,0,9)
+      }else if(e.normal)scar(s,e.pos,black,ball*1.4,0,9)
       else if(!e.small)lay(s,e.pos,black,ball*1.6,0,8)
       return
     }
     if(e.type==='impact'){
-      if(e.acWaffe==='minigun'){
+      if(e.acWaffe==='minigun'||e.version===4&&e.pave==='bugmg'){
         if(wellen.length>=28)wellen.shift()
         wellen.push({p:{...e.pos},start:s.t,ball:.54,klasse:1,normal:{x:0,y:1,z:0},dauer:.14,
-         korn:true,stahl:e.mat==='metal',nr:s.sw.ride.schuss})
+         korn:true,stahl:e.mat==='metal',nr:e.pave==='bugmg'?e.schuss:s.sw.ride.schuss})
       }
       if(e.kind==='bin')return;
       const p=e.pos,hard=e.mat==='metal',glass=e.mat==='glass',wood=e.mat==='wood',paper=e.mat==='paper';
@@ -783,7 +796,7 @@ export function createFX(scene){
         toss(kind,p,x,y,z,size,c,hard?.19+random()*.16:wood?.96:.73);
       }
       if(!glass&&!hard)for(let j=0;j<(options.low?1:paper?2:5);j++)toss('dust',p,signed()*.82,random()*.73,signed()*.82,.13,wood?0xad896d:grey,.31);
-      if(!normal&&!e.damageId&&e.kind!=='plate')scar(s,p,black,glass?.45:.16,glass?0:4,9);
+      if(!normal&&!e.damageId&&e.kind!=='plate'&&!(e.version===4&&e.fahrzeug))scar(s,p,black,glass?.45:.16,glass?0:4,9);
       return;
     }
     if(e.type==='blood'&&!e.ko){spray(s,e,options);return;}
@@ -1271,6 +1284,10 @@ export function createFX(scene){
     t=s.t;optionsGore=options.gore!=='off';
     loosePaper(s);
     for(const pool of pools)pool.count=0;
+    if(s.sw?.n===6&&s.sw.ride?.paveVersion===3){
+      pave??=paveBild(pool,put)
+      pave.update(s,options)
+    }
     druckbilder(s,options);printMarks(s,true);paperTears(s);
     machinery(s,put,bits,reeds,glows,line,bands);
     sights(s,options);hazards(s,options,outlet,frac);stifte(s);
@@ -1333,7 +1350,7 @@ export function createFX(scene){
     }
   }
   function reset() {
-    jet.visible=false;wellen.length=0;pin=0;
+    jet.visible=false;wellen.length=0;pin=0;pave?.reset()
     for(const q of stuck)q.actor=null;
     flashAt=-1;contacts=null;pulse=null;light.intensity=0;beaconLight.visible=false;brassTip=magTip=inkTip=0;
     for(const list of [particles,inkDrops,traces,decals,casings,magazines])for(const a of list)a.life=0;

@@ -450,3 +450,11 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #touch.paveBug #stick{height:calc(var(--b)*1.17);border-radius:999px}
 #touch.paveBug [data-key=alt] span{font-size:clamp(9px,calc(var(--b)*.2),14px);white-space:normal;line-height:1.04}
 #game.paveFlug :is(#ammo,#armament,#salvage,#health,#alarm){display:none}
+/* Modus und Vorrat liegen genau über ihren Anzeigen auf dem Sichtschirm. */
+#bugfelder{position:absolute;display:flex;z-index:3;pointer-events:auto;touch-action:none}
+#game #bugfelder button{appearance:none;border:0;min-width:0;min-height:0;padding:0;background:transparent!important;box-shadow:none;transform:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#bugfelder button+button{flex:1}
+#game #bugfelder button:is(:active,:focus-visible){outline:2px solid #ffca63;outline-offset:-3px}
+#game.bugplatz #hint{top:max(17vh,57px);max-width:44vw}
+#game.bugplatz #goal{max-width:22vw}
+#game.bugplatz #kurzbefehle{display:none}

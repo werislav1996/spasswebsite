@@ -15,7 +15,8 @@ import {zeitleiste} from './swiss-orbit.js'
 import {abwehrGueltig} from './swiss-bordabwehr.js'
 import {aimHit,active,injure,notice} from './combat.js'
 import {paveWeg,landung} from './swiss-pave-route.js'
-import {einbau,bugFeuer,bugDaten,paveSitz,paveUhren,paveFlug} from './swiss-pave-waffen.js'
+import {einbau,bugFeuer,bugDaten,alteBugDaten,paveSitz,paveUhren,paveFlug} from './swiss-pave-waffen.js'
+import {raketenflug,reichweite,seeKontakt} from './swiss-pave-rakete.js'
 import {pruefePave,pruefePaveSchuss} from './swiss-pave-pruefung.js'
 export {fuhrparkSperre} from './swiss-fuhrpark.js'
 const PI=Math.PI,HALB=PI/2
@@ -394,23 +395,24 @@ const rohre={
  ac:bordDaten
 }
 export function bordwaffe(v){return v.pave?.station==='bug'?bugDaten.bugmg:dachWaffe(v)?dachDaten[v.id]:v.kind==='ac'?bordDaten[v.waffe]:rohre[v.kind]?.[+v.secondary]}
-const ladung=q=>q.pave==='bugmg'||q.pave==='rakete'?bugDaten[q.pave]:q.art==='car'?dachDaten[q.auto]:q.art==='ac'?bordDaten[q.waffe]:rohre[q.art][+q.sek]
+const ladung=q=>q.pave==='bugmg'||q.pave==='rakete'?(q.version===4?bugDaten:alteBugDaten)[q.pave]:q.art==='car'?dachDaten[q.auto]:q.art==='ac'?bordDaten[q.waffe]:rohre[q.art][+q.sek]
 const paveQuelle=(v,pave,seite,rueck=0)=>({pave,seite,abschuss:{
  zeit:v.pave.zeit,quer:v.pave.quer,bank:v.bank,nicken:v.lafette.nicken,rueck}})
 function schiessen(s,map,v,i,dt,emit){
  if(v.pave&&(v.state!=='fahrt'||v.pave.station!=='tuer')){
-  if(v.pave.station==='bug')bugFeuer(s,v,i,(name,seite,achse)=>{
+  if(v.pave.station==='bug')bugFeuer(s,v,i,(name,seite,achse,ziel=null)=>{
    const {basis,start,richtung,block,yaw,pitch}=achse
    const quelle=block.body?basis:start
    const q={...ort(quelle),nr:++s.sw.ride.schuss,quelle:ort(quelle),richtung,art:'heli',
-    ...paveQuelle(v,name,seite),sek:name==='rakete',flug:0}
+    ...paveQuelle(v,name,seite),sek:name==='rakete',flug:0,version:4,kammer:achse.kammer,ziel}
+   if(q.sek)Object.assign(q,{ursprung:{...richtung},alter:0,verloren:false,bahn:[],teil:ziel?v.pave.lock.teil:null})
    if(block.body)einschlag(s,q,block,emit)
    else s.sw.ride.flug.push(q)
    s.stats.shots++
    const id=bugDaten[name][0]
-   emit({type:'shot',id,pave:name,seite,yaw,pitch,origin:quelle,time:s.t,bord:true,schuss:q.nr})
+   emit({type:'shot',id,pave:name,seite,yaw,pitch,version:q.version,kammer:q.kammer,ziel,origin:quelle,time:s.t,bord:true,schuss:q.nr})
    notice(s,quelle,id==='lmg'?111:175,false,'shot',-1)
-  })
+  },dt,emit)
   return
  }
  const ac=v.kind==='ac',auto=dachWaffe(v)
@@ -462,16 +464,18 @@ function schiessen(s,map,v,i,dt,emit){
 }
 function einschlag(s,q,hit,emit){
  const [id,,,kraft,radius]=ladung(q)
+ const spur=q.version===4?{pave:q.pave,schuss:q.nr,version:4,wasser:!!hit.wasser,seite:q.seite,
+  fahrzeug:hit.body?.fahrzeug,teil:hit.body?.kind}:null
  const p=hit.at,w=hit.body?.fahrzeug,dir=q.richtung,a=add(p,dir,-.035)
  if(w&&einschlagWagen(s,w,kraft,emit,undefined,!!hit.body.station)||hit.victim)s.sw.ride.treffer=s.t
  if(hit.victim)injure(s,hit.victim,kraft,p,id,emit,{source:q.quelle,owner:'player',direct:true,distance:q.flug,hard:true})
  if(!radius){
   if(q.art==='ac')notice(s,a,74,false,'impact',-1)
-  if(hit.body)emit({type:'impact',mat:hit.body.mat,pos:p,force:q.auto==='car2'?9:5,...(q.art==='ac'?{acWaffe:q.waffe}:{})})
+  if(hit.body||spur)emit({type:'impact',mat:hit.body?.mat,pos:p,...spur,force:q.auto==='car2'?9:5,...(q.art==='ac'?{acWaffe:q.waffe}:{})})
   return
  }
  emit({type:'boom',klasse:radius<3||q.waffe==='spreng'?2:3,ball:radius*.47,pos:p,mat:hit.body?.mat,
-  ...(q.pave?{pave:q.pave,schuss:q.nr}:{})})
+  ...(q.pave?{pave:q.pave,schuss:q.nr}:{}),...spur})
  sound(emit,'explode',q.art==='ac'?null:p,{klasse:3,ball:radius*.47})
  for(const e of s.enemies){
   if(e===hit.victim||!active(s,e))continue
@@ -488,10 +492,22 @@ function einschlag(s,q,hit,emit){
  }
  notice(s,a,Math.min(220,115+radius*14),false,'explosion')
 }
+function bodentreffer(s,q,d,weg){
+ const hit=aimHit(s,q,d,weg)
+ if(hit.body?.floor)seeKontakt(s,hit,d)
+ return hit
+}
 function flugzeit(s,dt,emit){
  const ladungen=s.sw.ride.flug
  for(let j=ladungen.length-1;j>=0;j--){
-  const q=ladungen[j],d=ladung(q)[2]*dt,hit=aimHit(s,q,q.richtung,d)
+  const q=ladungen[j]
+  if(q.version===4&&q.pave==='rakete'){
+   const hit=raketenflug(s,q,dt,bodentreffer)
+   if(hit)einschlag(s,q,hit,emit)
+   if(hit||q.flug>=reichweite)ladungen.splice(j,1)
+   continue
+  }
+  const d=ladung(q)[2]*dt,hit=q.version===4?bodentreffer(s,q,q.richtung,d):aimHit(s,q,q.richtung,d)
   if(hit.victim||hit.body){
    einschlag(s,q,hit,emit);ladungen.splice(j,1)
   }else{
@@ -509,7 +525,7 @@ export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
  f.zeit+=real
  for(const v of f.flotte){
   if(v.kind==='heli')heliMotor(v,dt)
-  if(v.pave)paveUhren(v,dt)
+  if(v.pave)paveUhren(v,dt,emit)
   if(v.state==='ruf')seilfahrt(s,map,v,{},dt,0,emit)
   if(lauf(v)&&['bereit','halt','abgestellt'].includes(v.state))v.door=clamp(v.door+dt*2.1)
   v.pull=Math.max(0,v.pull-real*3.75)
@@ -550,7 +566,10 @@ const punkt=q=>q&&z(q.x)&&z(q.y,2000)&&z(q.z)
 const zahl=(n,limit)=>z(n,limit)&&n>=0
 export function pruefeFahrt(s,map){
  const {seat,ride:r,passed}=s.sw
- if(!r||!abwehrGueltig(s)||!Array.isArray(r.flotte)||!Array.isArray(r.flug)||r.flug.length>(s.sw.n===10?64:42)||!zahl(r.zeit,1e7)||
+ // 2 × 32 MG-Geschosse (1350 m / 868 m/s × 20 Hz) + zwei volle
+ // Raketenladungen. Acht Plätze für Übergänge und alte Flugstände.
+ if(!r||!abwehrGueltig(s)||!Array.isArray(r.flotte)||!Array.isArray(r.flug)||
+  r.flug.length>(s.sw.n===10?64:s.sw.n===6&&r.flotte.some(v=>v?.pave?.waffenVersion===4)?88:42)||!zahl(r.zeit,1e7)||
   !Number.isSafeInteger(r.schuss)||r.schuss<0||!passed||Array.isArray(passed))return false
  const soll=Object.keys(fahrten).filter(id=>map.routes?.[id]&&fahrzeug(map,id))
  if(r.paveVersion!==undefined&&(s.sw.n!==6||r.paveVersion!==3)||
@@ -600,7 +619,7 @@ export function pruefeFahrt(s,map){
   }else if(!rohre[q.art]||!soll.includes(q.art)||q.auto!==undefined)return false
   if(q.art==='ac'?('sek' in q||!Object.hasOwn(bordDaten,q.waffe)||typeof q.waffe!=='string'):('waffe' in q||typeof q.sek!=='boolean'))return false
   const t=q.richtung
-  if(r.paveVersion===3?q.art!=='heli'||!pruefePaveSchuss(r.flotte.find(v=>v.pave),q,ladung(q)[2]):q.pave!==undefined||q.abschuss!==undefined)return false
+  if(r.paveVersion===3?q.art!=='heli'||!pruefePaveSchuss(r.flotte.find(v=>v.pave),q,ladung(q)[2],s.sw):q.pave!==undefined||q.abschuss!==undefined||q.version===4)return false
   if(q.art==='ac'){
    const v=r.flotte.find(w=>w.kind==='ac')
    const weg=fahrweg(map,v),b=position(weg,v.meter)
@@ -625,7 +644,7 @@ export function pruefeFahrt(s,map){
      }))return false
     }
   }
-  if(Math.abs(1-Math.hypot(t.x,t.y,t.z))>1e-6||len(q,add(q.quelle,t,q.flug))>.015)return false
+  if(Math.abs(1-Math.hypot(t.x,t.y,t.z))>1e-6||!(q.version===4&&q.pave==='rakete')&&len(q,add(q.quelle,t,q.flug))>.015)return false
   serien.add(q.nr)
  }
  return true

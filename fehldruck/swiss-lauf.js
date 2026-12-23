@@ -13,6 +13,7 @@ import {fresh,preferred} from './progress.js'
 import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
 import {ladeBord} from './swiss-bord.js'
 import {pruefeFahrt} from './swiss-fahrt.js'
+import {ladePave} from './swiss-pave-waffen.js'
 import {auftaktLaden} from './swiss-auftakt.js'
 import {zuerichAlt,nachtplan} from './swiss-zuerich-alt.js'
 import {pruefeVorrat,vorrat,uebernehmeFunde} from './swiss-versorgung.js'
@@ -87,6 +88,7 @@ export function lesen(raw){
   if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0
   resetTrigger(s.w)
+  if(q.ride?.paveVersion===3)ladePave(s)
   return s
  }catch{return null}
 }

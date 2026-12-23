@@ -165,7 +165,7 @@ export function createAudio() {
     paused=!!value
     if(!ctx||ctx.state==='closed')return
     if(paused){
-      endFlame(false);stopRotor()
+      endFlame(false);stopRotor();stopBug()
       pending.length=0;clocks.clear()
       for(const v of live)if(v.trigger>ctx.currentTime)free(v,true)
       ctx.suspend().catch(()=>{})
@@ -183,7 +183,7 @@ export function createAudio() {
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
     gateMotor=null;finale=false;warningUntil=0
-    beds.clear();pending.length=0;counters.clear()
+    beds.clear();bugstimmen.clear();pending.length=0;counters.clear()
     hall?.clear();pulse=createPulse();passes=0
     state=listener=speech=null
     next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
@@ -298,9 +298,11 @@ export function createAudio() {
     const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
-    const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
+    // Beide Läufe teilen die Zeitachse. Die 25 ms zwischen L und R
+    // bleiben auch bei zwei abgearbeiteten Abschüssen im selben Bild.
+    const lane=bugseite?'bug/'+base:own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
     const pan=bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const v=sound(take,own?'effects':'foley',level*(base==='gatling'?.74:1),own?10:5,now,base==='quad'&&tube>=2?.94:light?.942:1,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),own?1:.72)
+    const v=sound(take,own?'effects':'foley',level*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,base==='quad'&&tube>=2?.94:light?.942:1,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
@@ -315,6 +317,7 @@ export function createAudio() {
     const [delay,gain,lp]=roomMix
     // Die Raumantwort bekommt jeweils einen eigenen Platz niedriger Priorität.
     const send=level*gain*roomSend
+    if(bugseite&&base==='lmg')return true // Gemeinsamer Hall, kein zweites Schusspaar
     const reflection=sound(take,'space',send*earlyGain,0,v.start+delay,.95,
       clamp(-.48*pan+earlyPan,-.91,.91),Math.min(a.lp,lp),.82)
     if(reflection)reflection.trigger=v.start
@@ -856,7 +859,51 @@ export function createAudio() {
     const b=beds.get('gatlingMotor')
     if(b){stopLoop(b);beds.delete('gatlingMotor')}
   }
+  function paveton(aktion){
+    if(aktion==='blockiert'||!queue(()=>paveton(aktion)))return
+    const signal=(key,rate,delay=0,level=.38,cut=1)=>sound(key,'ui',level,9,ctx.currentTime+delay,rate,0,14500,cut)
+    if(aktion==='laden'){signal('airValve',.81,0,.43,.67);signal('insert',.67,.083)}
+    if(aktion==='bereit'){signal('lock',1.13);signal('latch',1.43,.09)}
+    if(aktion==='modus')signal('switch',1.36)
+    if(aktion==='suche')signal('reversePulse',1.46,0,.18,.49)
+    if(aktion==='erfasst'){signal('reversePulse',1.95,0,.33,.54);signal('reversePulse',2.42,.095,.34,.49)}
+    if(aktion==='verlust'||aktion==='keinLock'||aktion==='leer')signal('latch',.54,0,.29)
+  }
+  const bugstimmen=new Set()
+  function stopBug(weiter){
+    for(const id of bugstimmen)if(!weiter?.has(id)){
+      const b=beds.get(id)
+      if(b){stopLoop(b);beds.delete(id)}
+      bugstimmen.delete(id)
+    }
+  }
+  function bugAntrieb(s){
+    const ride=s.sw?.ride
+    if(ride?.paveVersion!==3||s.mode!=='play'||s.p.hp<=0){stopBug();return}
+    const weiter=new Set(),v=ride.flotte.find(q=>q.pave)
+    const motoren=v?.pave.station==='bug'&&s.sw.seat===v.id?v.pave.miniguns:[]
+    for(const [j,m] of motoren.entries()){
+      if(!m.spin)continue
+      const id='bugmotor/'+j
+      loop('gatlingMotor',.27*m.spin,j?.49:-.49,.016,1050+4700*m.spin,.26+.85*m.spin+.036*j,id,'foley')
+      weiter.add(id)
+    }
+    // Die vier jüngsten Triebwerke haben je eine eigene, bewegte Quelle.
+    // Beim Laden eines Flugstands gibt es keinen neuen Startimpuls.
+    let n=0
+    for(let j=ride.flug.length-1;j>=0&&n<4;j--){
+      const q=ride.flug[j]
+      if(q.version!==4||q.pave!=='rakete'||q.alter>2.3)continue
+      const id='rakete/'+q.nr,a=spatial(q,98)
+      loop('airValve',a.volume*.43*Math.exp(-q.alter*1.7),a.pan,.024,Math.min(5600,a.lp),
+       1.35-.31*Math.min(1,q.alter),id,'foley')
+      weiter.add(id);n++
+    }
+    stopBug(weiter)
+    for(const id of weiter)if(beds.has(id))bugstimmen.add(id)
+  }
   function antrieb(s){
+    bugAntrieb(s)
     if(s.sw?.seat==='ac'||s.sw?.seat==='heli'){
       const v=s.sw.ride.flotte.find(v=>v.id===s.sw.seat)
       const spin=v.kind==='ac'?v.bord.minigun.spin:v.lafette?.spin
@@ -993,9 +1040,11 @@ export function createAudio() {
     }
   }
   function stats(){
-    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,flame:beds.has('furnace'),rotor:beds.has('gatlingMotor'),ownShots,voiceCount,stepCount,
+    return {ready,failed,paused,reading:readAt!==null,active:live.size,loops:beds.size,
+      miniguns:[...bugstimmen].filter(id=>id.startsWith('bugmotor/')).length,
+      raketen:[...bugstimmen].filter(id=>id.startsWith('rakete/')).length,flame:beds.has('furnace'),rotor:beds.has('gatlingMotor'),ownShots,voiceCount,stepCount,
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
       fatigue:pulse.fatigue,passes,dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }
-  return {unlock,set,play,shot,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
+  return {unlock,set,play,shot,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

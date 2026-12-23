@@ -1,6 +1,7 @@
 import {dachWaffe} from './swiss-dachstation.js'
 import {zeichen} from './aktionszeichen.js'
 import {waffenAktion,laufAktion,objektAktion} from './aktionen.js'
+import {bugTasten} from './swiss-buginstrumente.js'
 import {eingabeart} from './eingabeart.js'
 import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {active} from './combat.js'
@@ -41,6 +42,9 @@ export function tastenbild(s,q,mobile){
  const u=laufAktion(s),b=waffenAktion(s),f=objektAktion(s,q),kurzinfo=$('kurzbefehle')
  const touch=$('touch'),kompakt=touch.dataset.profil==='kompakt'
  const spiel=s.mode==='play'&&$('weaponWheel').hidden
+ const bug=v?.pave?.station==='bug'
+ $('game').classList.toggle('bugplatz',bug)
+ bugTasten(spiel,bug&&v.pave,mobile)
  touch.classList.toggle('padHinweis',pad)
  kurzinfo.hidden=!spiel||mobile&&!pad||!b&&!u
  if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':'B')+kurz(u,pad?'RB halten':'T'))
@@ -52,7 +56,7 @@ export function tastenbild(s,q,mobile){
  const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
  const drohne=s.sw?.adlerauge?.drohnen,fern=!!drohne?.aktiv
  const aufFuss=!v&&!lift&&!fern
- const bug=v?.pave?.station==='bug',wechsel=v?.pave&&!bug&&v.pave.station!=='tuer'
+ const wechsel=v?.pave&&!bug&&v.pave.station!=='tuer'
  touch.classList.toggle('paveBug',bug)
  $('stick').hidden=fern||!!v&&!auto&&!bug&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={

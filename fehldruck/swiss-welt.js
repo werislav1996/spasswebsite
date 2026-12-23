@@ -1,6 +1,7 @@
 import {versorgungsbild} from './swiss-fundbild.js'
 import {drohnenBild} from './swiss-adlerauge-anzeige.js'
 import {drohnenBlick} from './swiss-adlerauge-drohnen.js'
+import {kartenweite} from './swiss-sicht.js'
 import {einbauBild} from './swiss-gefechtsbild.js'
 import {wegAchse,roehrenBild} from './swiss-roehren.js'
 // Operation Alpenrot. Ein Druckbogen pro Ort, ein gemeinsamer Instanzsatz für
@@ -20,7 +21,9 @@ import {horizont,umfeld,licht,haut} from './swiss-kulisse.js'
 const T=globalThis.THREE,P=Math.PI,R=P/2,gelb=0xfcbc43
 const innen=(m,x,y,z)=>m.rooms.find(r=>Math.abs(r.y-y)<.22&&Math.abs(r.x-x)<=r.w/2+.04&&Math.abs(r.z-z)<=r.d/2+.04)
 function boden(k,m,c){
- for(const [l,re,h,v,y] of m.decks){
+ for(const deck of m.decks){
+  if(m.hafenDecks?.has(deck))continue
+  const [l,re,h,v,y]=deck
   const x=(l+re)*.5,z=(h+v)*.5,w=re-l,d=v-h,r=innen(m,x,y,z)
   let farbe=c.floor,art=5
   if(r){
@@ -269,9 +272,9 @@ function abschnitte(root,m,c){
   root.add(block)
  }
  const stationaer=root.children.filter(o=>o.isInstancedMesh&&o.boundingSphere)
- return (s)=>{
+ return (s,blick)=>{
   if(s.sw.seat==='ac'){for(const g of stationaer)g.visible=true;return}
-  const {x,y,z}=drohnenBlick(s)||s.p
+  const {x,y,z}=blick||drohnenBlick(s)||s.p
   for(const g of stationaer){
    const {center:p,radius}=g.boundingSphere
    g.visible=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2<(radius+c.weite+27)**2
@@ -279,7 +282,7 @@ function abschnitte(root,m,c){
  }
 }
 export function buildSwiss(scene,map,images,camera){
- const root=new T.Group(),k=pressKit(root),bewegt=[],c=licht(map.n),far=camera?.far
+ const root=new T.Group(),k=pressKit(root),bewegt=[],c=licht(map.n),far=camera?.far,near=camera?.near
  // Kleine Zürcher Beschläge und Anschriften brauchen keine 74 Pixel
  // Druckhöhe. Haupttafeln und die drei Seiten des R17 bleiben hochaufgelöst.
  if(map.n===1){
@@ -297,7 +300,7 @@ export function buildSwiss(scene,map,images,camera){
    sign(text,x,y,z,w,h,a,fg,bg,roll,tilt,Math.min(hoehe??74,h<=.48?34:h<=.85?44:h<=1.35?54:66))
  }
  root.name='SWISSMAN · '+map.zone
- if(camera){camera.far=[3,6,9,10,11].includes(map.n)?2400:480;camera.updateProjectionMatrix()}
+ if(camera){camera.far=kartenweite(map.n);camera.updateProjectionMatrix()}
  boden(k,map,c)
  for(const w of map.ways)weg(k,map,c,w)
  roehrenBild(k,map,c)
@@ -311,13 +314,14 @@ export function buildSwiss(scene,map,images,camera){
  versorgungsbild(k,map,bewegt)
  if(map.n===13)drohnenBild(k,bewegt)
  k.finish()
- bewegt.push(abschnitte(root,map,c))
+ const sichtbar=abschnitte(root,map,c)
  haut(root,k,c,map)
  geologie(root,k,c)
  horizont(root,k,map,c,bewegt)
  scene.add(root)
  return {id:map.id,root,kit:k,
-  update(s,dt,options={}){
+  update(s,dt,options={},blick){
+   sichtbar(s,blick)
    k.uniforms.tick.value=s.t
    if(k.uniforms.infrarot)k.uniforms.infrarot.value=+(s.sw?.seat==='ac'&&camera?.fov<=53)
    k.uniforms.details.value=options.low||options.mobile?.32:1
@@ -325,7 +329,7 @@ export function buildSwiss(scene,map,images,camera){
   },
   dispose(){
    root.removeFromParent()
-   if(camera){camera.far=far;camera.updateProjectionMatrix()}
+   if(camera){camera.near=near;camera.far=far;camera.updateProjectionMatrix()}
    const mat=new Set()
    root.traverse(o=>{
     if(o.geometry){o.geometry.dispose();o.dispose?.()}

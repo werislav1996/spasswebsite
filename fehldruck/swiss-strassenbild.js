@@ -6,7 +6,7 @@ import {mobiliar} from './swiss-requisiten-bild.js'
 import {ortsspuren} from './swiss-strassendetails.js'
 const P=Math.PI,R=P/2,warm=0xffdc97,gelb=0xf1ba42,holz=0x98653f,blatt=0x456531
 export function strassenbild(k,m,bewegt){
- for(const a of m.trottoirs)k.box(a.x,a.y+.003,a.z,a.w,.006,a.d,a.farbe,a.stil)
+ for(const a of m.trottoirs)if(!a.hafen)k.box(a.x,a.y+.003,a.z,a.w,.006,a.d,a.farbe,a.stil)
  for(const b of m.strassenraum){
   const {x,z,type,farbe:c,w,h,d}=b,y=b.y-h/2
   if(type==='nachtwagen'){personenkraftwagen(k,x,y,z,c%2?P:0,c);continue}
