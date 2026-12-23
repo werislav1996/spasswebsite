@@ -4,6 +4,8 @@
 
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ADLERAUGE-ABNAHME.md) schützt du die letzte Werksbahn von Sonnrain. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt.
 
+Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
+
 [Werksschutz im 10×-Glas, Hörvergleich und Flammenvideos](previews/soldaten/index.html) · [Figuren und Abnahme](WERKSSCHUTZ.md) · [Klang](TON.md)
 
 [Freies Gefecht](TRAINING.md) · [Waffen, Munition und Dämpfer](ARSENAL.md) · [Treffer und Brandwirkung](WIRKUNG.md) · [24 Bilder aus dem Spiel](previews/gefecht/index.html) · [Tests und geänderte Dateien](GEFECHT.md)
@@ -57,7 +59,7 @@ Achte in der Loge und auf dem Weg zum Steg auf die kleinen Glocken. General Ted 
 
 In zwei Verstecken liegen die schallgedämpfte **Kurier 17** für die MP und die **Prisma 7** für das Gewehr. Beide nutzen den Platz der zugehörigen Grundwaffe und haben eigene Anbauteile und Schussklänge. Du kannst den gefundenen Umbau später im Archiv wieder wählen.
 
-Wähle im **Archiv** die Ladung für die nächste Partie. **Hartkern** durchschlägt eine dünne Schicht Holz oder Papier, erhöht aber den Rückstoss und bremst die Schussfolge. Die Prisma startet mit Hartkern. Über **U** kannst du auch Brand oder Explosiv einsetzen. **Leuchtspur** markiert Gegner sechs Sekunden lang und verursacht weniger Schaden. Die Standardladung der beiden langläufigen Gewehre kann sehr dünnes Material ebenfalls durchdringen.
+Wähle im **Archiv** die Ladung für die nächste Partie. **Hartkern** durchschlägt eine dünne Schicht Holz oder Papier, erhöht aber den Rückstoss und bremst die Schussfolge. Die Prisma startet mit Hartkern. Über **U** kannst du auch Brand oder Explosiv einsetzen. **Betäubung** unterbricht Wachen für zwei Sekunden und verursacht wenig Schaden. Weitere Treffer erneuern die Frist. Ein Schild von vorn und der Boss widerstehen der Betäubung. Alte Vorräte bleiben erhalten. **Brand** und **Dragon’s Breath** wirken nach dem Treffer weiter. Verlasse das Feuerfeld des Unterlaufwerfers möglichst früh. **Explosiv** kombiniert einen stärkeren Direkttreffer mit einer Druckwelle. Die Standardladung der beiden langläufigen Gewehre kann sehr dünnes Material ebenfalls durchdringen.
 
 [Prisma 7](previews/prisma-7.jpg) · [Kurier 17](previews/kurier-17.jpg) · [Notlicht](previews/notlicht.jpg) · [Beide Wege mit Fundorten](NEBENWEGE.md) · [Klang für Telefonlautsprecher](TON.md)
 
@@ -144,7 +146,7 @@ Rüste die Spalte 5, das SG 550 oder die AKM über **U → Unterlauf** aus. Du k
 | Aktiven Lauf nachladen | R | Nachladen | X |
 | Sorte bestätigen oder verwerfen | Eingabe oder Esc | Übernehmen oder Abbrechen | A oder B |
 
-**Geladen** ist die nächste abgefeuerte Patrone. **Nächste** wird beim Nachladen übernommen. Auch leer bleibt das Modul gewählt. Im Repetierer braucht jede Patrone einen neuen Abzugsimpuls. Beim Automatikmodul kannst du halten. Der Dämpfer wirkt am Gewehrlauf. Slug ist ein Einzelgeschoss, Explosivschrot zündet an jedem tatsächlichen Kornkontakt.
+**Geladen** ist die nächste abgefeuerte Patrone. **Nächste** wird beim Nachladen übernommen. Auch leer bleibt das Modul gewählt. Im Repetierer braucht jede Patrone einen neuen Abzugsimpuls. Beim Automatikmodul kannst du halten. Dort und beim Rotationsdruck im Dauerfeuermodus erscheint die [Streuungsellipse](STREUUNG.md) im halben Massstab. Beim Flammenwerfer zeigt ein kleiner Kreis den gebündelten Strahl und ein flaches Rechteck den breiten Fächer. Der Dämpfer wirkt am Gewehrlauf. Slug ist ein Einzelgeschoss, Explosivschrot zündet an jedem tatsächlichen Kornkontakt.
 
 Neue Touch-Profile beginnen mit **Kompakt**. **Standard** bietet weitere Direkttasten. Unter **Experte** kannst du Platzierung, Grösse und Deckkraft anpassen. Die Vorschau lässt sich verwerfen. Beim Fahrzeugwechsel zeigt das Spiel die passenden Bordfunktionen.
 
