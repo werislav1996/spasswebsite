@@ -58,7 +58,7 @@ function lochkranz(g,y,z,n,r){
  for(let j=0;j<n;j++)ring(g,j===0?nickel:coal,0,y,z-4*j,r,3.5);
 }
 function darstellung(a,{witness,ironSights}){
- const g=a.body,mini=a.id==='uzi';
+ const g=a.body,mini=a.id==='uzi',schaft=a.serieSchaft=group(g);schaft.name='Serienschaft';
  if(mini){
   bevel(g,blau,0,6,-69,52,60,241,7);
   bevel(g,iron,0,30,-68,48,14,223,5);
@@ -68,10 +68,7 @@ function darstellung(a,{witness,ironSights}){
    box(g,steel,i*26,24,-62,3,4,211);
    for(const z of [31,-39,-94,-174])screw(g,i*27,4,z);
    wear(g,i*26.7,-12,-34,76,370);
-   rod(g,steel,[i*17,1,51],[i*26,-39,65],5);
-   rod(g,iron,[i*27,-39,65],[i*31,-39,-133],5);
-   oval(g,coal,i*28,-38,61,7,10,10);
-   box(g,gelb,i*31,-39,-105,3,10,15);
+   cyl(g,iron,i*27,-8,43,9,6,0,0,PI/2);
   }
   bevel(g,blau,0,-29,-137,53,36,92,7);
   box(g,K,0,38,-17,34,7,118);
@@ -91,14 +88,14 @@ function darstellung(a,{witness,ironSights}){
   bevel(g,iron,0,-15,-133,52,66,59,6);
   for(const i of signs){
    box(g,steel,i*24,9,-71,4,5,213);
-   rod(g,iron,[i*25,4,40],[i*27,-9,202],6);
+   rod(schaft,iron,[i*25,4,40],[i*27,-9,202],6);
    box(g,K,i*26,-6,34,7,36,16);
    for(const z of [30,-57,-155])screw(g,i*27,-13,z,4);
    for(let j=0;j<9;j++)box(g,0x444b50,i*27,-7,-175-14*j,4,42,6,-.21);
    wear(g,i*27,-27,-120,61,73);
   }
-  bevel(g,K,0,-39,207,57,115,23,11);
-  for(let j=0;j<9;j++)box(g,iron,0,-83+11*j,219,39,4,2);
+  bevel(schaft,K,0,-39,207,57,115,23,11);
+  for(let j=0;j<9;j++)box(schaft,iron,0,-83+11*j,219,39,4,2);
   bevel(g,coal,0,-4,-237,54,60,141,13);
   barrel(g,steel,28,-281,13,23);lauf(g,6,292,374,13);
   const diopter=a.mechanik=group(g);diopter.name='Trommelvisier';
@@ -118,7 +115,7 @@ function darstellung(a,{witness,ironSights}){
 }
 function lang(a,{witness,ironSights}){
  const g=a.body,swiss=a.id==='sg550',c=swiss?lack:wood,len=swiss?623:567;
- const frame=swiss?iron:blau;
+ const frame=swiss?iron:blau,sch=a.serieSchaft=group(g);sch.name='Serienschaft';
  bevel(g,frame,0,1,-77,56,70,277,9);
  bevel(g,coal,0,25,-78,49,28,273,11);
  barrel(g,iron,14,-288,16,208);
@@ -128,17 +125,17 @@ function lang(a,{witness,ironSights}){
   for(const z of [33,-68,-132,-191])screw(g,29*i,-11,z);
   wear(g,i*28.6,-13,-122,164,317);
   if(swiss){
-   rod(g,c,[13*i,8,32],[18*i,4,259],16);
-   rod(g,c,[14*i,-17,54],[18*i,-67,259],10);
+   rod(sch,c,[13*i,8,32],[18*i,4,259],16);
+   rod(sch,c,[14*i,-17,54],[18*i,-67,259],10);
    box(g,coal,19*i,3,65,9,44,15);
    cyl(g,nickel,23*i,2,66,9,8,0,0,PI/2);
   }else{
-   for(let n=0;n<4;n++)streak(g,leather,25.6*i,-18-n*6,168,123-n*11,2,.177);
+   for(let n=0;n<4;n++)streak(sch,leather,25.6*i,-18-n*6,168,123-n*11,2,.177);
    for(let n=0;n<4;n++)streak(g,0xc88641,28.7*i,-8-n*7,-280,112-n*13,2,-.067);
   }
  }
  if(swiss){
-  bevel(g,K,0,-33,260,49,106,29,9);box(g,iron,0,-35,277,46,84,7);
+  bevel(sch,K,0,-33,260,49,106,29,9);box(sch,iron,0,-35,277,46,84,7);
   bevel(g,lack,0,1,-317,61,62,231,12);
   for(const i of signs)for(let j=0;j<13;j++){
    box(g,coal,30.5*i,14,-220-j*16,3,10,11);
@@ -156,10 +153,10 @@ function lang(a,{witness,ironSights}){
   for(const i of signs)for(const y of [-42,-93])box(a.mag,haut,i*19,y,21,10,18,15);
   schild(a,'SG   550',29.3,1,-84,92,15);
  }else{
-  bevel(g,wood,0,-16,120,48,65,151,13);
-  bevel(g,c,0,-32,219,51,93,109,12);
-  bevel(g,leather,0,-34,274,52,95,14,11);
-  for(const z of [68,83])bevel(g,coal,0,-13,z,54,69,9,9);
+  bevel(sch,wood,0,-16,120,48,65,151,13);
+  bevel(sch,c,0,-32,219,51,93,109,12);
+  bevel(sch,leather,0,-34,274,52,95,14,11);
+  for(const z of [68,83])bevel(sch,coal,0,-13,z,54,69,9,9);
   bevel(g,c,0,-5,-280,57,52,147,10);barrel(g,0xae6640,29,-279,21,132);
   for(const z of [-347,-214])bevel(g,coal,0,2,z,59,74,12,13);
   barrel(g,iron,34,-387,10,84);box(g,blau,0,23,-419,21,36,21,.32);

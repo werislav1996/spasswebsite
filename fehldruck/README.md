@@ -4,7 +4,9 @@
 
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ADLERAUGE-ABNAHME.md) schützt du die letzte Werksbahn von Sonnrain. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) beschreibt den Stand vor dem [Umbau der 13 Kapitel](LEVELDESIGN.md). Die [Anleitung für den steuerbaren Anflug in Adlerauge](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) enthält auch die Tasten für Controller und Touch.
 
-**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 31 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
+**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 47 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
+
+[**Arsenal und Waffenwerkstatt · alle 47 Modelle**](ARSENAL47.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der G36C und **T** schaltet den Lauf um.
 
 Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Geschlossene Panzer und Schützenpanzer decken ihre Besatzung bis zum Ausstieg. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
 
@@ -46,7 +48,7 @@ Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausg
 
 - **Nach dem Abspann** findest du unter **Bilanz → Neue Ausgabe+** die Gegenschicht. Du startest mit zwei Hauptwaffen aus der letzten Ausgabe oder der Werkstatt und einer Seitenwaffe. Dein normaler Kontrollpunkt bleibt erhalten. Zum Weiterspielen wähle dieselbe Stufe im Archiv und gehe zurück zu **Bilanz → Ausgabe+ fortsetzen**.
 - **Aufträge** lassen sich kombinieren. Spiele ohne Funkalarm, unter Zeitdruck oder mit einem Drittel der Startreserve. Jeder Abschluss, jedes Meisterstück und jede erstmals bestandene Zeitprüfung bringen einen Freischaltpunkt. Mit einem, zwei und drei Punkten kommen «Nach Augenmass», «Ohne Sanität» und «Gegenschicht» dazu. Die Auswahl gilt ab der nächsten Partie. Sonderregeln und Ausgabe+ haben keinen Einfluss auf reguläre Bestzeiten.
-- **Waffen** zeigt dir Aufgaben für 31 Grundmodelle und die Doppel-Korrex. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Waffen** zeigt dir Aufgaben für 47 Grundmodelle und die Doppel-Korrex. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
 - **Duelle** starten sechs Prüfungen von je 90 Sekunden gegen die Wachleitung und ihre Begleitung. Es gilt die im Archiv gewählte Stufe. Bestzeiten zählen je Gegner und Stufe.
 - **Geist**, **Ohne Todesopfer**, **Überleben** und **Diensttausch** ergänzen die Aufträge. «Überleben» halbiert Gesundheit und Startreserve, streicht die Weste und die automatische Versorgung. «Letzte Reserve» gewährt einmal pro Abschnitt drei Notpatronen.
 - **Zeitprüfung** beginnt nach zwei Sekunden Vorlauf. «Blitzlicht» verlangt sechs Abschüsse in 20 Sekunden, «Punktlandung» fünf abschliessende Kopftreffer in 30 Sekunden. Bei «Setzkasten» hast du 35 Sekunden für sieben Ziele in der angezeigten Reihenfolge.
@@ -71,7 +73,7 @@ Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an 
 
 Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten sowie auf die Werkselite und einen eigenen Zwischengegner pro Schauplatz. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
 
-**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 31 Grundmodelle und die Doppel-Korrex ausprobieren, ohne einen laufenden Spielstand anzutasten.
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 47 Grundmodelle und die Doppel-Korrex ausprobieren, ohne einen laufenden Spielstand anzutasten.
 
 [Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
 
@@ -139,7 +141,7 @@ python fehldruck/serve.py
 
 ### Unterlauf und Trommeln
 
-Rüste die Spalte 5, das SG 550 oder die AKM über **U → Unterlauf** aus. Du kannst einen Vordergriff, einen Einzellader für Granaten, eine Repetierflinte oder eine automatische Schrotflinte montieren. Magazin, Laser, Visier und Mündung wählst du getrennt aus. Die Werkstatt zeigt die Vorschau. Erst **Übernehmen** beginnt den Einbau. Die gemeinsame Reserve bleibt beim Abmontieren erhalten.
+Rüste Spalte 5, SG 550, AKM, SCAR-H oder G36C über **U → Unterlauf** aus. Hier wählst du einen Vordergriff, den Granatwerfer, eine der beiden Schrotflinten oder den Flammenwerfer mit 24 Einheiten. Magazin, Hauptgriff, Schaft, Laser, Visier und Mündung haben eigene Plätze. Erst **Übernehmen** beginnt den Einbau. Die gemeinsame Reserve bleibt beim Abmontieren erhalten.
 
 | Aktion | Tastatur und Maus | Touch | Controller |
 | --- | --- | --- | --- |
@@ -160,7 +162,7 @@ Mit I oder «Prüfen» zeigt Martin die Mechanik der aktuellen Waffe. Schuss, Vi
 
 **1 und 2** ziehen die Hauptwaffen, **3** die Seitenwaffe. Du beginnst im Druckhaus mit der Korrex auf 3. MPs passen auf alle drei Plätze. Bei voller Belegung wähle zuerst die passende Waffe, die du abgeben möchtest. Der Hinweis vor F nennt das Tauschpaar und die Nummer. Die abgelegte Waffe bleibt mit beiden Magazinen am Ort. Die Loge liefert ein Magazin für die Korrex.
 
-Mit **U → Führung → Akimbo** ziehst du die zweite Pistole, den zweiten Revolver oder die zweite MP. Beide brauchen zusammen einen Platz und teilen die Reserve. Die Einzeloptik bleibt montiert. U öffnet die Materialausgabe auch im Visier und bei aktivem Fokus. Während der Auswahl ruht das Spiel. Die bestätigten Teile gehören beim nächsten regulären Kontrollpunkt zum Spielstand. [Alle Waffen, Zubehör und Fundorte](WAFFEN.md)
+Mit **U → Führung → Akimbo** ziehst du die zweite Pistole, den zweiten Revolver oder die zweite MP. Beide brauchen zusammen einen Platz und teilen die Reserve. Einzeloptik, Schaftstellung und Stützhandteile bleiben für den Einzelbetrieb gespeichert. U öffnet die Materialausgabe auch im Visier und bei aktivem Fokus. Während der Auswahl ruht das Spiel. Die bestätigten Teile gehören beim nächsten regulären Kontrollpunkt zum Spielstand. [Alle Waffen, Zubehör und Fundorte](WAFFEN.md)
 
 | Waffe | Fundort | Funktion auf B |
 | --- | --- | --- |
@@ -184,7 +186,7 @@ Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser R
 | 6 | Locher · Druckluftgerät | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
 | 7 | Schlagzeile · Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
 
-**Umschalt + 8** zieht Leuchtfeuer, **9** das Nietwerk, **0** Deckblatt und **Umschalt + 9** den Hitzesatz. Mit dem Mausrad oder über die sechs Klassen im Touch-Rad erreichst du zusätzlich MP5, Mini-Uzi, SG 550, AKM, Barrett M82, Granatwerfer, Raketenwerfer, Distanz-Taser, Desert Eagle, Sechserdruck, Rotationsdruck, Vierdruck und Dauerfeuer. Beim **Vierdruck** wechselt **B** zur Zielsuche. Halte die Wache etwa 0,6 Sekunden im Rahmen und drücke nach dem Bestätigungston ab. Bei **Dauerfeuer** lässt **B** das Laufbündel vorrotieren. Kurze Feuerfolgen verhindern die Kühlpause. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
+**Umschalt + 8** zieht Leuchtfeuer, **9** das Nietwerk, **0** Deckblatt und **Umschalt + 9** den Hitzesatz. Mit dem Mausrad oder über die sechs Klassen auf acht Seiten im Touch-Rad erreichst du zusätzlich MP5, Mini-Uzi, SG 550, AKM, Barrett M82, Granatwerfer, Raketenwerfer, Distanz-Taser, Desert Eagle, Sechserdruck, Rotationsdruck, Vierdruck und Dauerfeuer sowie die [16 neuen Modelle](ARSENAL47.md). Beim **Vierdruck** wechselt **B** zur Zielsuche. Halte die Wache etwa 0,6 Sekunden im Rahmen und drücke nach dem Bestätigungston ab. Bei **Dauerfeuer** lässt **B** das Laufbündel vorrotieren. Kurze Feuerfolgen verhindern die Kühlpause. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
 
 [Schlussstrich bis Kleingedrucktes](previews/waffen-1.png) · [Fernsatz im Hof](previews/gefecht/fernsatz-hof.jpg) · [Hitzesatz im Einsatz](previews/gefecht/wirkung-faecher.jpg)
 

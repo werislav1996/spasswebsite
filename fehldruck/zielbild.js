@@ -30,12 +30,15 @@ function linie(c,farbe='#fff9e7'){
 }
 export function fadenkreuz(c,s,camera,h,aim){
  const g=current(s.w),modul=g.under?.active,id=modul?g.support:g.id
- if(aim>=.77&&!g.akimbo&&!modul)return
+ // Die Schutzscheibe hat keinen Zielpunkt. Kreis und Fächer bleiben
+ // deshalb auch im vollständigen Anschlag sichtbar.
+ const scheibe=id==='flamer'&&g.optic==='screen'
+ if(aim>=.77&&!g.akimbo&&!modul&&!scheibe)return
  const next=naechste(s)
  for(const [j,a] of next.entries()){
   const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
   c.save();c.translate(x,y)
-  if(!g.akimbo&&!modul)c.globalAlpha=Math.min(1,(.77-aim)/.44)
+  if(!g.akimbo&&!modul&&!scheibe)c.globalAlpha=Math.min(1,(.77-aim)/.44)
   const r=Math.max(4,A),flinte=a.kreis.korn>0
   c.beginPath()
   if(g.akimbo){
@@ -48,12 +51,14 @@ export function fadenkreuz(c,s,camera,h,aim){
    for(const d of [-1,1]){c.moveTo(5*d,0);c.lineTo(18*d,0)}
    for(let k=1;k<=3;k++){c.moveTo(-6+k,12+8*k);c.lineTo(6-k,12+8*k)}
    c.moveTo(-1,0);c.lineTo(1,0)
+  }else if(id==='flamme'){
+   c.arc(0,0,Math.max(6,Math.min(10,r)),0,Math.PI*2)
   }else if(modul&&!flinte){
    c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
    c.moveTo(0,3);c.lineTo(0,9)
   }else if(flinte){
    // Kompakte Anzeige. Die volle Streuellipse bleibt im Schussbild erhalten.
-   const auto=id==='automatik'||id==='rotation'&&g.fireMode==='auto'
+   const auto=id==='automatik'||(id==='rotation'||id==='aa12')&&g.fireMode==='auto'
    const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)
    for(let i=0;i<4;i++){
     const t=i*Math.PI/2,anfang=t+.21-winkel

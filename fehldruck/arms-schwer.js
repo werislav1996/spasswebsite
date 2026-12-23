@@ -85,7 +85,9 @@ export function vierdruck(a,{ironSights}){
   box(visier,K,bx,by,-16,19,19,8);
   const indicator=teil(visier,'Rohranzeige '+(j+1),bx,by,-11);
   box(indicator,licht,0,0,0,13,13,2);
-  a.bores.push({round,indicator});
+  const weiter=teil(indicator,'Nächstes Rohr');
+  for(const s of paar){box(weiter,gelb,s*9,0,4,2,20,2);box(weiter,gelb,0,s*9,4,19,2,2);}
+  a.bores.push({round,indicator,weiter});
  }
  a.lockLamp=teil(visier,'Suchmodus',58,214,-12);
  box(a.lockLamp,gelb,0,0,0,17,4,5);box(a.lockLamp,gelb,0,0,0,4,17,5);
@@ -106,10 +108,13 @@ function kasten(parent,name,witness){
  for(let j=0;j<5;j++)box(g,dunkel,-56,0,-45+15*j,5,131,8);
  box(g,iron,-31,76,0,21,10,176);box(g,lack,0,-70,92,82,11,4);
  const rounds=witness(g,120,-59,76,40,148,27);
+ const pack=teil(g,'Rucksackanzeige'),zusatz=witness(pack,180,-59,76,40,148,27);
  for(const j of paar)box(g,iron,-73,-23,50*j,42,18,15);
  barrel(g,coal,-23,0,12,117,-91);barrel(g,lack,-23,0,13,53,-91);
- legend(g,'120',0,16,92,74,44,0,0,'#ffbd57');
- return {g,rounds};
+ const standard=teil(g,'Serienanzeige');standard.add(rounds.parent);
+ legend(standard,'120',0,16,92,74,44,0,0,'#ffbd57');
+ legend(pack,'180',0,16,92,74,44,0,0,'#ffbd57');
+ return {g,rounds,pack,standard,zusatz};
 }
 export function dauerfeuer(a,{ironSights,witness}){
  const g=a.body;
@@ -225,7 +230,8 @@ export function schwerePose(a,g,v){
   belegung(a.block,reload&&rp<.78?old:mask);belegung(a.nextBlock,neu);
   for(const [j,p] of a.bores.entries()){
    p.round.visible=!!mask[j]&&(!reload||rp<.215||rp>=.78);
-   p.indicator.visible=!!mask[j];
+   p.indicator.visible=!!mask[j];p.weiter.visible=g.tube===j;
+   if(a.rohrleuchten)a.rohrleuchten[j].visible=!!mask[j];
   }
   a.lockLamp.visible=!!g.seek;
  }else{
@@ -248,7 +254,11 @@ export function schwerePose(a,g,v){
   a.nextCase.g.position.set(-130-98*ein,-91-549*holen,-158);a.nextCase.g.rotation.z=-.27*holen;
   const bestand=reload&&rp<.8?reload.initial:g.mag;
   const neu=reload&&rp<.8?Math.min(v.cap,behalten(reload)+menge(g)):g.mag;
-  zaehler(a.case.rounds,bestand);zaehler(a.nextCase.rounds,neu);
+  for(const [teil,zahl] of [[a.case,bestand],[a.nextCase,neu]]){
+   const gross=g.magazine==='pack';
+   teil.standard.visible=!gross;teil.pack.visible=gross;
+   zaehler(gross?teil.zusatz:teil.rounds,zahl);
+  }
   const aus=pulse(rp,.19,.27,.60,.69);
   a.chain.position.set(-77-80*aus,75+25*aus+probe*13,-151);
   const n=rp<.27?bestand:neu;

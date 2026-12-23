@@ -1,0 +1,128 @@
+// Alle Wege werden aus gespeichertem Startzeitpunkt und Aktionsphase
+// rekonstruiert. Dasselbe Bild gilt nach Pause, Laden und Handwechsel.
+import {menge,behalten} from './arms-ladung.js';
+import {capacity} from './ausruestung.js';
+const PI=Math.PI;
+const clamp=x=>Math.min(1,Math.max(0,x));
+const ramp=(t,a,b)=>{const q=clamp((t-a)/(b-a));return q*q*(3-2*q)};
+const pulse=(u,a,b,c,d)=>ramp(u,a,b)*(1-ramp(u,c,d));
+const ansichten={
+ // Länge beim Präsentieren, Höhe, Drehung, Akzent beim Ablegen, Kippung
+ g18:[255,9,.74,-.32,.61],b93:[293,7,.94,-.44,.42],mp7:[337,9,.91,.32,-.45],vector:[408,4,.84,.37,-.81],
+ p90:[406,37,.91,-.28,-.63],bizon:[526,14,.76,-.35,.69],scar:[557,10,1.06,.59,-.51],aug:[521,15,.81,.39,.54],
+ famas:[540,26,.79,.47,-.53],g36c:[537,7,.99,.52,.5],vss:[555,17,.91,-.47,.28],spas:[585,31,1.04,.51,-.95],
+ aa12:[590,20,.76,.35,.56],m60:[716,27,.86,.61,-.47],mg42:[769,31,.84,.73,-.37],harpoon:[610,12,1.07,.38,.76]
+};
+export function bewegungen(carry,poses,strikes){
+ for(const [id,[l,h,r,k,roll]] of Object.entries(ansichten)){
+  carry[id]=[l*.19,.14+l*.00049,k];
+  poses[id]=[[l*.236,-h,-l,.141,1.219,.074],[l*.217,13-h,-l*.975,-.021,r,roll]];
+  strikes[id]=[[176,-158,-l*.72,-.174,.34,k*.42],[118,-53,-l*.79-148,.168,1.231,roll*.69]];
+ }
+}
+export function sonderWechsel(a,g,r,p,zeigen){
+ const {mag,spare,id,magHome:[x,y,z]}=a;
+ if(r?.kind==='koppeln'){
+  // Der volle Anschlag liegt bei .69. Die beiden Körper verlassen die
+  // Aufnahme gemeinsam, wechseln erst ausserhalb seitlich den Platz.
+  const hub=pulse(p,.094,.34,.48,.69),schub=ramp(p,.32,.501),ein=p<.69;
+  const seite=r.initialZweitAktiv?-1:1;
+  mag.visible=true;spare.visible=false;
+  mag.position.set(x+49*seite*(ein?schub:schub-1),y-99*hub,z+17*hub);
+  mag.rotation.set(.13*hub,.08*hub,-.18*seite*hub);
+  zeigen(a.feeder,g.mag,g);return true;
+ }
+ if(!r||!['p90','bizon','m60','mg42'].includes(id))return false;
+ const oben=id==='p90',schnecke=id==='bizon',gurt=!oben&&!schnecke;
+ const verriegelt=.69,vorher=p<verriegelt;
+ const raus=ramp(p,.145,.359),rein=1-ramp(p,gurt?.41:.389,verriegelt);
+ mag.visible=p<.36||!vorher;spare.visible=p>.386&&vorher;
+ for(const [teil,q] of [[mag,vorher?raus:0],[spare,rein]]){
+  const frei=ramp(q,.18,.84),bogen=Math.sin(PI*frei),quer=teil===spare?-1:1;
+  if(oben){
+   // Über die feste Führung heben, dann links am Gehäuse vorbeiführen.
+   teil.position.set(x-298*frei,y+77*ramp(q,0,.225)+42*bogen-386*ramp(q,.63,1),z+42*frei);
+   teil.rotation.set(.07*bogen,-.27*frei,.36*quer*frei);
+  }else if(schnecke){
+   teil.position.set(x-186*frei,y-65*q-211*frei,z+35*frei-42*bogen);
+   teil.rotation.set(.31*bogen,.24*frei,.47*quer*q);
+  }else{
+   teil.position.set(x-167*frei,y-102*q-353*frei,z+67*frei);
+   teil.rotation.set(.19*frei,-.28*bogen,.23*quer*frei);
+  }
+ }
+ zeigen(a.feeder,vorher?r.initial:g.mag,g);
+ if(spare.visible)zeigen(a.spareFeeder,Math.min(capacity(g),(r.fast?0:behalten(r))+menge(g)),g);
+ return true;
+}
+export function bewegteSerie(a,g,v,hitze){
+ const {rp,age,weight,u,view,loading,reload}=v,{id,body}=a;
+ if(!(id in ansichten))return;
+ const pruefen=weight*pulse(u,.2,.378,.588,.72);
+ if(a.selector)a.selector.rotation.x=({pump:-.61,auto:.59,single:-.35,burst:.09})[g.fireMode]??0;
+ if(a.marteau)a.marteau.rotation.x=-.39+.83*pulse(age,0,.019,.024,.081);
+ if(a.schlittengewicht){
+  a.schlittengewicht.position.y=-34-52*pulse(age,.003,.031,.047,.091);
+  body.rotation.z+=.037*view.amount*pulse(age,0,.024,.039,.084);
+ }
+ if(a.charger){
+  const spann=reload&&!reload.initial?pulse(rp,.704,.787,.81,.9):0;
+  a.charger.position.z=55*spann+16*pruefen;
+ }
+ if(a.gurtDeckel){
+  a.gurtDeckel.rotation.x=-1.36*Math.max(pruefen*.73,pulse(rp,.07,.188,.636,.76));
+  for(const [j,p] of a.patronen.entries()){
+   const neu=reload&&rp>=.53&&rp<.76;
+   const alt=reload&&rp<.53;
+   p.visible=(!alt||rp<.34)&&j<(neu?Math.min(capacity(g),menge(g)+behalten(reload)):g.mag);
+   const band=neu?1-ramp(rp,.52,.633):0,weg=alt?ramp(rp,.19,.34):0;
+   const last=Math.max(0,j-6);
+   p.position.set(-21-Math.min(6,j)*13-91*(band+weg)+13*pulse(age,0,.012,.023,.057),36-last*14+59*(band+weg),-172);
+  }
+  if(a.temperatur){a.temperatur.visible=hitze>.03;a.temperatur.scale.z=Math.max(.02,hitze);}
+  body.position.z-=83*loading+58*view.run;body.rotation.y+=.22*loading;
+ }
+ if(id==='p90'){
+  body.rotation.z+=.78*loading;body.position.y-=83*loading;
+  body.position.z-=57*loading;
+  if(!reload)a.mag.position.y+=24*pruefen;
+ }
+ if(id==='aug'||id==='famas'){
+  // Beim Bullpup weicht die Schulter aus. Das Magazin läuft hinter der Hand.
+  body.position.z-=142*loading;body.rotation.y+=.49*loading;
+  body.position.x-=57*loading;body.rotation.z-=.19*loading;
+ }
+ if(id==='spas'&&g.fireMode==='single')body.rotation.x+=.028*pulse(age,.023,.051,.09,.19);
+ if(a.harpune){
+  const ein=1-ramp(rp,.42,.77),aus=ramp(rp,.11,.32);
+  const alt=reload&&reload.initial>0&&rp<.32;
+  const weg=reload?(alt?aus:ein):0;
+  a.harpune.visible=reload?!!alt||rp>=.41:!!g.mag;
+  a.harpune.position.set(-136*weg,79*weg+29*Math.sin(PI*weg),155*weg);
+  a.harpune.rotation.set(.08*weg,-.335*weg,.16*weg);
+  a.ladehebel.rotation.x=-.91*Math.max(pruefen*.6,pulse(rp,.129,.32,.354,.51));
+  body.rotation.z+=.63*loading;body.position.z-=64*loading;
+ }
+}
+export function serienHand(a,g,v,off,track){
+ if(!v.reload||v.view.menu||v.view.install||v.view.strike||g.akimbo)return;
+ const t=v.rp,wechsel=pulse(t,.073,.17,.706,.804);
+ if(v.reload.kind==='koppeln'){
+  track(off.g,a.mag,-19,-87,21,.19,.14,.43,wechsel);return;
+ }
+ if(a.harpune){
+  track(off.g,a.ladehebel,-19,-51,-68,.04,.17,1.33,pulse(t,.032,.124,.34,.44));
+  track(off.g,a.harpune,-19,21,-153,.14,.33,1.18,pulse(t,.402,.47,.77,.893));return;
+ }
+ if(a.gurtDeckel){
+  track(off.g,a.gurtDeckel,-27,18,219,.13,.35,.39,Math.max(pulse(t,.02,.074,.18,.278),pulse(t,.635,.69,.764,.81)));
+  track(off.g,t<.38||t>=.69?a.mag:a.spare,-49,-72,0,.06,.31,.74,pulse(t,.19,.26,.57,.624));
+  track(off.g,a.patronen[4],-18,6,0,.04,.31,1.23,pulse(t,.56,.59,.63,.682));
+ }else if(a.id==='p90'||a.id==='bizon'){
+  const oben=a.id==='p90',q=t<.373||t>=.69?a.mag:a.spare;
+  track(off.g,q,-22,oben?16:-21,25,.06,.241,oben?-1.39:1.26,wechsel);
+ }
+ if(a.spannpunkt&&!v.reload.initial){
+  track(off.g,a.charger,...a.spannpunkt,.13,.18,.87,pulse(t,.698,.774,.83,.976));
+ }
+}

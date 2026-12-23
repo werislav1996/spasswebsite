@@ -222,8 +222,8 @@ function arsenal(key,hz){
  const p=probe(key,hz),{id,g,w,b,step,s,mod,cap,until}=p
  const paar=!mod&&canPair(id)
  const feuer=id!=='bar'
- const auto=mod?key==='automatik':fireModes(id).includes('auto')||['flamer','nail','lever'].includes(id)
- const huelse=feuer&&!['flamer','taser','rocket','quad','nail','rivet','bow'].includes(id)
+ const auto=mod?['automatik','flamme'].includes(key):fireModes(id).includes('auto')||['flamer','nail','lever'].includes(id)
+ const huelse=feuer&&key!=='flamme'&&!['harpoon','flamer','taser','rocket','quad','nail','rivet','bow'].includes(id)
  // Wegstecken und Ziehen mit echter Wechselphase.
  p.draw()
  w.slots[1]=W.makeGun(id==='pistol'?'mp':'pistol')
@@ -243,7 +243,7 @@ function arsenal(key,hz){
  if(Object.keys(options).length){
   const f=probe(key,hz,options);f.draw()
   f.step({inspect:true});f.phase(f.w.inspect,.5)
-  f.step({aim:true});f.until(()=>f.w.aim===1,{aim:true})
+  f.step({aim:true});if(feuer)f.until(()=>f.w.aim===1,{aim:true});else assert.equal(f.w.aim,0)
  }
  if(feuer){
   const shot=probe(key,hz)

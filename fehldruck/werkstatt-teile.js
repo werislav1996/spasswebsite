@@ -1,0 +1,91 @@
+// Profile der 47 spielbaren Modelle. Das erste Teil jedes Schaftprofils
+// ist die Silhouette der unveränderten Waffe. Die IDs bleiben in Spielständen.
+export const neu47=['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon']
+export const schaefte={
+ pistol:['none','light'],compact:['none'],revolver:['none','wood'],eagle:['none'],taser:['none'],
+ mp:['factory','telescopic','none'],mp5:['factory','telescopic','none'],uzi:['wire','none'],
+ carbine:['factory','telescopic','skeleton'],sg550:['factory','fold','brace'],akm:['factory','fold','skeleton'],
+ lever:['factory','light','pad'],lmg:['factory','pad'],gatling:['body'],
+ rifle:['factory','light','precision','brace'],fern:['factory','precision','pad','brace'],
+ m82:['factory','heavy','brace','pad'],bow:['factory','light','brace'],
+ pump:['factory','telescopic','none'],double:['factory','light','none'],rotation:['factory','fold','pad'],
+ gl:['factory','fold','none','pad'],sechser:['factory','skeleton','pad'],rocket:['factory','pad','heavy'],
+ quad:['body','pad'],flare:['none'],nail:['none','light'],rivet:['factory','skeleton','pad'],
+ flamer:['body','factory'],bar:['none'],shield:['factory','strap'],
+ g18:['none','light'],b93:['none','wire'],p90:['body','pad'],vector:['fold','skeleton','none'],
+ mp7:['telescopic','none'],bizon:['fold','skeleton'],scar:['fold','telescopic','brace'],
+ aug:['body','pad'],famas:['body','brace'],g36c:['fold','skeleton'],vss:['thumb','body'],
+ spas:['fold','factory','none'],aa12:['factory','pad'],m60:['factory','pad'],mg42:['wood','pad'],
+ harpoon:['skeleton','light']
+}
+export const schalldaempfer={
+ pistol:['standard','kurz'],compact:['standard','kurz'],revolver:['standard','schwerlang'],eagle:['standard','kantig','schwerlang'],
+ mp:['standard','kurz'],mp5:['standard','kurz','lang'],uzi:['standard','kurz','lang'],
+ carbine:['standard','schwer'],sg550:['standard','lang','schwer'],akm:['standard','kurz','schwer'],
+ lmg:['standard','schwerlang'],rifle:['standard','lang'],fern:['standard','kantig'],m82:['standard','schwerlang'],
+ pump:['standard','kantig'],rotation:['standard','schwer'],
+ g18:['standard','kurz'],b93:['standard','kurz'],p90:['standard','kurz'],vector:['standard','kantig'],
+ mp7:['standard','lang'],bizon:['standard','lang'],scar:['standard','schwer'],aug:['standard','lang'],
+ famas:['standard','kurz'],g36c:['standard','kurz'],spas:['standard','kurz'],aa12:['standard','kantig']
+}
+export const griffExtras={
+ pistol:['tape','contour'],compact:['contour'],revolver:['wood','wide'],eagle:['chrome','wide'],taser:['insulated'],
+ mp:['contour'],mp5:['contour'],uzi:['tape'],carbine:['rubber'],sg550:['rubber'],akm:['wood','rubber'],
+ lever:['wood','leather'],lmg:['rubber'],gatling:['wide'],rifle:['contour','rubber'],fern:['contour','rubber'],
+ m82:['rubber'],bow:['rubber'],pump:['rubber','contour'],double:['wood','leather'],rotation:['rubber'],
+ gl:['wood'],sechser:['rubber'],rocket:['insulated'],quad:['wide','carry'],flare:['rubber','tape'],
+ nail:['rubber','contour'],rivet:['rubber','wide'],flamer:['insulated'],bar:['leather','rubber'],shield:['rubber'],
+ g18:['tape'],b93:['wood'],p90:['recess'],vector:['rubber'],mp7:['rubber'],bizon:['contour'],
+ scar:['rubber'],aug:['tape'],famas:['tape'],g36c:['rubber'],vss:['contour'],spas:['rubber'],
+ aa12:['wide'],m60:['wide'],mg42:['wood'],harpoon:['wet']
+}
+export const extras47={
+ pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],
+ lever:['lever','holder'],gatling:['cooling','frame'],bow:['quiver'],double:['holder'],gl:['holder'],
+ sechser:['spare'],rocket:['holder'],quad:['gauge'],flare:['holder','glow'],nail:['clear','light','cover'],
+ rivet:['gauge','cover'],flamer:['insulation','frame'],bar:['guard','glow'],shield:['guard','window','light','pad'],
+ harpoon:['spare','cable']
+}
+export const klappbar=k=>k==='fold'||k==='wire'||k==='telescopic'
+export const wirksamerSchaft=g=>g.akimbo?'none':g.geklappt?'folded':g.schaft??schaefte[g.id]?.[0]??'none'
+export const schaftText={
+ none:['Ohne Schaft','Der Schaft entfällt vollständig.'],
+ factory:['Serienschaft','Die vertraute Schulterstütze und das gewohnte Tempo.'],
+ light:['Kurze Stütze','Schneller aus dem Sprint, weniger Ruhe beim Schuss.'],
+ heavy:['Schwerer Schaft','Ruhigeres Waffenbild, schwerer im Anschlag.'],
+ brace:['Schaftauflage','Weniger Schwanken im Anschlag. Mit einem Zweibein kombinierbar.'],
+ precision:['Präzisionsschaft','Ruhiger im Visier. Die Stützhand bleibt für ein Zweibein frei.'],
+ pad:['Schulterpolster','Gedämpfte Rückkehr, schwerer im Anschlag.'],
+ fold:['Klappschaft','Seitlich anklappbar. Die Schulterstütze bleibt an der Waffe.'],
+ wire:['Drahtklappschaft','Leichte klappbare Schulterstütze.'],
+ telescopic:['Einschubschaft','Einschiebbar für den kurzen Anschlag.'],
+ skeleton:['Skelettschaft','Offene, leichte Rahmenkonstruktion.'],
+ wood:['Holzanschlag','Massiver Schaft mit fester Schulterauflage.'],
+ thumb:['Holzlochschaft','Konturierte Auflage mit Daumenöffnung.'],
+ body:['Festes Gehäuse','In das Gehäuse integrierte Schulterauflage.'],
+ strap:['Schultergurt','Trageriemen am Schild.']
+}
+export const daempferText={
+ standard:['Standard','Das bisherige Modell mit unveränderter Länge.'],
+ kurz:['Kurz','Kurze Mündung, mehr Platz beim Anlegen.'],
+ lang:['Lang','Schlanker, langer Körper über der Laufachse.'],
+ kantig:['Kantig','Flacher, eckiger Aufbau unter der Visierlinie.'],
+ schwer:['Schwer','Breiter Körper mit tiefgezogener Unterkante.'],
+ schwerlang:['Extralang','Schwerer, nach unten gezogener Dämpfer. Mehr Platz zur Wand einplanen.']
+}
+export const griffText={
+ wood:['Holzschalen','Griff mit gemaserten Schalen.'],tape:['Griffband','Umwickelte Grifffläche.'],
+ contour:['Konturgriff','Ausgeformte Fingerauflage.'],wide:['Breiter Griff','Breite Griffschalen für den Anschlag.'],
+ leather:['Lederband','Lederwicklung am Handgriff.'],chrome:['Chrom','Glänzende Griffschalen.'],
+ wet:['Nassgriff','Rutschfester Griff für den Einsatz am Wasser.'],insulated:['Isoliergriff','Abgesetzte, isolierte Grifffläche.'],
+ carry:['Tragegriff','Griffbügel am Tragerahmen des Vierdrucks.'],
+ recess:['Griffmulden','Ins Gehäuse eingelassene Fingerauflagen.']
+}
+export const ausbauText={
+ light:['Arbeitslicht','Leuchte am Gehäuse.'],cover:['Gehäusehaube','Abdeckung der Werkzeugmechanik.'],
+ charge:['Ladestandsanzeige','Zeigt die geladene Kartusche.'],gauge:['Rücklaufanzeige','Markiert die Bewegung des Verschlusses.'],
+ clear:['Klarsichtkassette','Der Füllstand folgt dem tatsächlichen Vorrat.'],cable:['Seilführung','Führung für die einholbare Harpune.'],
+ spare:['Reservehalter','Seitlicher Träger für die Reserve.'],cooling:['Kühlmantel','Geschlossene Abdeckung um das Laufbündel.'],
+ frame:['Leichtes Gestell','Offener Tragerahmen.'],glow:['Leuchtband','Helle Markierung am Werkzeug.'],
+ insulation:['Wärmeschutz','Abdeckung des Tanks.'],pad:['Seitenpolster','Schutzpolster am Träger.']
+}

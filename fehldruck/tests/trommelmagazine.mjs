@@ -39,7 +39,7 @@ for(const [id,mag] of Object.entries(daten)){
  for(const [j,magazine] of ['standard','long','drum'].entries()){
   const {g,w,s,tick,um,probe,fertig,shots}=stand(id)
   const row=groups(g).find(q=>q.key==='magazine')
-  assert.deepEqual(row.options.map(o=>o.value),['standard','long','drum'])
+  assert.deepEqual(row.options.map(o=>o.value),id==='sg550'?['standard','long','drum','clear']:['standard','long','drum'])
   assert(row.options[j].label.endsWith(' · '+mag[j]))
   const basis=weaponSpec(w)
   um({magazine});assert.equal(capacity(g),mag[j])

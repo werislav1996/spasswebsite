@@ -1,14 +1,15 @@
 import {loadName,loadTypes} from './munition.js'
 // Patronen gehören entweder dem gemeinsamen Vorrat oder genau einem Exemplar.
 // Umschalter und Ladezeitleiste laufen wie der Hauptverschluss auf der Spieluhr.
-export const moduleNamen={werfer:'Werfer',repetier:'Repetierer',automatik:'Automatikschrot'}
-export const unterKapazität={werfer:1,repetier:3,automatik:4}
-const fach=g=>g.support==='werfer'?'granaten':'schrot'
+export const moduleNamen={werfer:'Werfer',repetier:'Repetierer',automatik:'Automatikschrot',flamme:'Flammenwerfer'}
+export const unterKapazität={werfer:1,repetier:3,automatik:4,flamme:24}
+export const fach=g=>g.support==='werfer'?'granaten':g.support==='flamme'?'gel':'schrot'
 export const modul=g=>Object.hasOwn(moduleNamen,g?.support)
 export const unterTypen=g=>modul(g)?loadTypes(g.support):[]
 export const unterName=(g,k)=>k?loadName(g.support,k):'Leer'
 export const unterVorrat=(w,g,k=g.under?.selected)=>w.underStock?.[fach(g)]?.[k]??0
 export const ausgabe=(übung=false)=>({
+ gel:{normal:übung?96:48},
  granaten:übung?{normal:3,flash:3,gas:3,fire:3}:{normal:2,flash:1,gas:1,fire:1},
  schrot:übung?{normal:12,slug:6,dragon:6,explosive:6}:{normal:8,slug:2,dragon:2,explosive:2}
 })
@@ -44,6 +45,11 @@ export function unterPlan(g,gun,w){
   if(gun.support==='werfer'&&stock?.granaten.normal>0){
    stock.granaten.normal--
    gun.under.rounds.push('normal')
+  }
+  if(gun.support==='flamme'&&stock?.gel.normal>0){
+   const n=Math.min(stock.gel.normal,unterKapazität.flamme)
+   stock.gel.normal-=n
+   gun.under.rounds=Array(n).fill('normal')
   }
  }
  return stock?{stock}:{}
@@ -105,7 +111,7 @@ export function ladeUnterlauf(w,g,t){
   marks.push([duration-.09,'underClose'])
  }else{
   const granate=g.support==='werfer'
-  duration=granate?1.78:wasEmpty?1.65:1.46
+  duration=granate?1.78:g.support==='flamme'?1.92:wasEmpty?1.65:1.46
   marks.push([duration*.16,'underOpen'],[duration*(granate?.34:.29),'out'],
    [duration*(granate?.70:.69),granate?'underInsert':'underMag'],[duration*.85,'underClose'])
  }
@@ -138,7 +144,7 @@ export function unterLaden(w,g,t,emit){
  }
 }
 export function unterMechanik(w,g,t,i,dt,run,blocked,fire,emit){
- const u=g.under,id=g.support,auto=id==='automatik',press=!!i.pressed||i.fire&&!w.held
+ const u=g.under,id=g.support,auto=id==='automatik'||id==='flamme',press=!!i.pressed||i.fire&&!w.held
  if(u.pause!==undefined){
   if(w.outgoing||t<w.ready){w.held=!!i.fire;return}
   unterFortsetzen(g,t)

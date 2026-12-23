@@ -171,6 +171,15 @@ def prüfen(browser,url,dest):
             }).map(b=>b.innerText)""")
             assert not bad,(w,h,bad)
             shot(f'rad-{w}')
+            if w==390:
+                sichtbar=[]
+                for blatt in range(8):
+                    sektoren=page.locator('#sectors [data-weapon]').evaluate_all('els=>els.map(x=>x.dataset.weapon)')
+                    assert 4<=len(sektoren)<=8 and not set(sichtbar).intersection(sektoren)
+                    sichtbar.extend(sektoren)
+                    page.tap('#waffengruppen [data-page="1"]')
+                assert len(sichtbar)==48 and 'dual' in sichtbar and 'mg42' in sichtbar
+                assert page.locator('#sectors [data-weapon=sg550]').count()==1
             fingers('Start',hit('#dial'));fingers('End')
             assert page.is_hidden('#weaponWheel') and tick()['shots']==0
         print('Kompakt, acht sichtbare Tasten mit Werfer, Radoptionen und Abbruch',GRÖSSEN,flush=True)

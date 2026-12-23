@@ -2,7 +2,7 @@
 
 ## So spielst du
 
-Wähle in der Werkstatt die Spalte 5, das SG 550 oder die AKM. Unter **Unterlauf** teilen sich Vordergriff und Waffenmodul einen Platz. Der Hauptgriff, die Mündung, der Laser, das Magazin und das Visier bleiben getrennt. Erst **Übernehmen** startet den Einbau. Die nächste Patrone steht bei **Geladen**. Die Auswahl **Nächste** wird beim Nachladen übernommen.
+Wähle in der Werkstatt Spalte 5, SG 550, AKM, SCAR-H oder G36C. Unter **Unterlauf** teilen sich Vordergriff und Waffenmodul einen Platz. Der Hauptgriff, die Mündung, der Laser, das Magazin und das Visier bleiben getrennt. Erst **Übernehmen** startet den Einbau. Die nächste Patrone steht bei **Geladen**. Die Auswahl **Nächste** wird beim Nachladen übernommen.
 
 | Aktion | Tastatur und Maus | Touch | Standard-Gamepad |
 | --- | --- | --- | --- |
@@ -14,6 +14,8 @@ Wähle in der Werkstatt die Spalte 5, das SG 550 oder die AKM. Unter **Unterlauf
 | Interagieren, Ziel wechseln | F, X | Aktionswort, Zielwechsel | A, Steuerkreuz links |
 | Granate, Fokus, Funk | G, Z, L | Granate, Fokusleiste, Funk | Steuerkreuz unten, rechts ohne LT, Ansicht |
 | Fahrzeugfunktion, zulässiger Ein- oder Ausstieg | B, F | Beschriftete Fahrzeugtasten | RB, A |
+Der [Unterlauf-Flammenwerfer](ARSENAL47-LADUNGEN.md) hat eine eigene Gelreserve. Er kennt nur eine Sorte. **B** öffnet dort keine Auswahl. Mit dem grossen Hitzesatz kannst du zusätzlich den Fächer verwenden.
+
 
 Die gewählte Waffe behält den aktiven Lauf, auch leer oder nach dem Wegstecken. Beim Umschalten mit gedrücktem Abzug musst du loslassen und neu drücken. Das Umlegen dauert 0,30 s. Das Einsetzen oder Entfernen eines Moduls führt zum Hauptlauf. Ein reiner Magazinwechsel lässt die Laufwahl bestehen. Der Gewehrdämpfer beeinflusst nur den Gewehrschuss.
 
@@ -34,6 +36,7 @@ Die beiden Körper der Spalte 5 fassen zusammen 60 Patronen. Akimbo lädt die ve
 | Werfer | 1 Granate pro Abzugsimpuls | 1,78 |
 | Repetierer | 3 Patronen, 0,52 s repetieren, neuer Abzugsimpuls | 0,25 zum Öffnen, 0,50 pro Patrone, 0,23 zum Schliessen bzw. 0,38 bei leerer Waffe |
 | Automatikschrot | 4 Patronen, eine Garbe alle 0,25 s bei gehaltenem Abzug | 1,46 teilgeladen, 1,65 leer |
+| Flammenwerfer | 24 Einheiten im Wechselbehälter, nur gebündelter Strahl | 1,92 |
 
 - Der Einsatz beginnt mit insgesamt zwei Sprenggranaten und je einer Blend-, Gas- und Brandgranate. Die beiden Schrotmodule teilen sich acht normale Patronen und je zwei Slug, Dragon’s Breath und Explosivschrot. Geladene Patronen zählen mit. Auf dem Übungsplatz gelten drei Granaten je Sorte sowie zwölf normale und je sechs spezielle Schrotpatronen.
 - Sprenggranaten haben 98 Schadenspunkte und 3,75 m Radius. Brandgranaten erzeugen am ersten Kontakt für drei Sekunden eine Feuerzone mit 2,15 m Radius. Die Deckungsprüfung gilt auch für die eigene Figur.
@@ -83,7 +86,7 @@ Alle hier aufgeführten Prüfungen sind bestanden. Die Vergleichsdaten stammen a
 | Spielablauf und Fahrzeuge | `main.js` → `aktionsmenü` · `fokus.js` → `impulses` · `swiss-fahrt.js` → `wechsel` · `swiss-cockpit.js` → `instrumente` |
 | Eingaben und Hilfe | `aktionen.js` → `laufAktion`, `objektAktion`, `radAktionen` · `aktionszeichen.js` → `zeichen` · `tastenbild.js` → `tastenbild` · `eingabeart.js` → `zielId` · `bedienung.css` → `#kurzbefehle` · `controls.js` → `weaponWheel`, `sample` · `leitstand.js` → `poll` · `unterwahl.js` → `unterwahl` · `touch-layout.js` → `touchLayout` · `hud.js` → `draw` · `index.html` → `#keys`, `#touch` |
 
-Der Waffenstand ist Version 6, das Werkstattprofil Version 5. Ein Profil speichert die Vorgabe. Ladung, laufende Übergaben, gewählter Lauf und Flugzustand gehören in den jeweiligen Spielstand. Die alte Kampagnenaufteilung und der Freischaltfortschritt bleiben bestehen.
+Der Waffenstand ist Version 7, das Werkstattprofil Version 6. Ein Profil speichert die Vorgabe. Ladung, laufende Übergaben, gewählter Lauf und Flugzustand gehören in den jeweiligen Spielstand. Die alte Kampagnenaufteilung und der Freischaltfortschritt bleiben bestehen.
 
 ### Die neuen Prüfungen wiederholen
 

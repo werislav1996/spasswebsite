@@ -1,0 +1,123 @@
+"""Echte Eingaben für alle acht Schwerpunktmodelle. Der Testserver setzt nur den Platz im Schiessstand."""
+from pathlib import Path
+from functools import partial
+from http.server import ThreadingHTTPServer
+from threading import Thread
+from sys import argv
+from playwright.sync_api import sync_playwright
+from browser import Handler,GAME
+from bedienung7 import PAD
+
+out=Path(argv[1])
+out.mkdir(parents=True,exist_ok=True)
+class Probe(Handler):
+ def do_GET(self):
+    if self.path!='/fehldruck/main.js':return super().do_GET()
+    src=(GAME/'main.js').read_text('utf8')
+    src="import {uebung as liste47} from './trageplan.js';import {sperre as halte47} from './montage.js';"+src
+    src=src.replace("resize();menu()", """window.bank47={
+     wahl(id){if(!s.practice || s.mode!=='play')throw Error(s.mode)
+       step(s,{slot:liste47.indexOf(id)},dt,emit)},
+     get ok(){return !halte47(s)},get aim(){return s.w.aim},
+     get g(){return s.w.slots[s.w.slot]}
+    };resize();menu()""")
+    payload=src.encode()
+    self.send_response(200);self.send_header('Content-Type','text/javascript')
+    self.send_header('Content-Length',str(len(payload)));self.end_headers()
+    self.wfile.write(payload)
+
+def probe(b,url,w,h):
+    touch=w<=900
+    p=b.new_page(viewport={'width':w,'height':h},is_mobile=touch,has_touch=touch)
+    if not touch:p.add_init_script(PAD)
+    p.set_default_timeout(30000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('response',lambda r:errors.append((r.status,r.url)) if r.status>=400 else None)
+    p.on('console',lambda m:print('Chrome',m.text[:200],flush=True) if m.type=='error' else None)
+    click=p.tap if touch else p.click
+    if touch: cdp=p.context.new_cdp_session(p)
+    def rad():
+        el=p.locator('#touch [data-key=swap]')
+        box=el.bounding_box()
+        x,y=box['x']+box['width']/2,box['y']+box['height']/2
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        p.wait_for_selector('#weaponWheel:visible')
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        click('#umbauen')
+    def capture(tag):p.screenshot(path=out/f'{tag}-{w}.jpg',quality=90)
+    try:
+        p.goto(url,timeout=75000)
+        click('#practice')
+        p.wait_for_function("bank47.ok")
+        for ident,wahl in [
+          ('revolver',[('daempfer','schwerlang'),('akimbo','true')]),
+          ('mp5',[('schaft','telescopic'),('geklappt','true'),('optic','hybrid'),('support','vertical')]),
+          ('g18',[('akimbo','true'),('magazine','extra'),('fireMode','auto')]),
+          ('spas',[('fireMode','single')]),
+          ('nail',[('magazine','long'),('support','guard'),('load','marker')]),
+          ('rivet',[('magazine','extra'),('load','heavy')]),
+          ('quad',[('grip','carry'),('optic','frame'),('load','smoke')]),
+          ('gatling',[('optic','reflex')]),
+          ('flamer',[('optic','screen')]),
+          ('carbine',[('support','flamme')]),
+          ('g36c',[('magazine','coupled'),('optic','hybrid')])]:
+            p.evaluate('id=>bank47.wahl(id)',ident)
+            p.wait_for_function('id=>bank47.ok && bank47.g.id===id',arg=ident)
+            if touch: rad()
+            else:p.keyboard.press('u')
+            p.wait_for_selector('#montage.bereit:visible')
+            for key,value in wahl:
+                click('#montage [data-part="'+key+'"]')
+                click('#montage [data-value="'+value+'"]')
+                if key=='support' and value=='flamme':
+                    click('#montage [data-part="magazine"]')
+                    assert p.locator('#montage [data-value=drum]').is_disabled()
+                    click('#montage [data-part="support"]')
+                problem=p.evaluate("""()=>{
+                 const all=[...document.querySelectorAll('#montage .teile button,#montage .optionen button,#montage footer button')]
+                 return all.filter(b=>{
+                  const r=b.getBoundingClientRect(),el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+                  return r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5||!b.contains(el)
+                 }).map(b=>b.dataset.part||b.dataset.value||b.dataset.action)
+                }""")
+                assert not problem,('Layout',w,ident,key,problem)
+            p.wait_for_timeout(220)
+            capture(ident)
+            click('#montage [data-action=ok]')
+            p.wait_for_function('()=>bank47.ok')
+            g=p.evaluate('bank47.g')
+            for key,value in wahl:
+                assert str(g['selected' if key=='load' else key]).lower()==value,(ident,key,value,g)
+            if ident in ('g36c','mp5') and not touch:
+                p.keyboard.press('m');p.wait_for_function('bank47.g.zoom===1 && bank47.ok')
+            if ident=='g36c' and not touch:
+                p.keyboard.press('k');p.wait_for_function('bank47.g.zweitAktiv && bank47.ok')
+                p.evaluate('samplePad({buttons:[12,5]})');p.evaluate('samplePad({})')
+                p.wait_for_function('bank47.g.zoom===0 && bank47.ok')
+                p.evaluate('samplePad({buttons:[12,2]})');p.evaluate('samplePad({})')
+                p.wait_for_function('!bank47.g.zweitAktiv && bank47.ok')
+                assert p.evaluate('bank47.g.fireMode')==g['fireMode']
+            if ident in ('carbine','g18','quad','gatling','flamer'):capture('Hand-'+ident)
+            if not touch and ident in ('quad','gatling','flamer'):
+                p.mouse.down(button='right')
+                p.wait_for_function('bank47.aim>.99')
+                capture('Visier-'+ident)
+                p.mouse.up(button='right')
+                p.wait_for_function('bank47.aim<.01')
+            print(w,ident,'OK',flush=True)
+            assert not errors,errors[:3]
+    except Exception:
+        print('Fehler',errors[:4],p.locator('body').inner_text()[:380],flush=True)
+        capture('Fehler')
+        raise
+    finally:p.close()
+
+with ThreadingHTTPServer(('127.0.0.1',0),partial(Probe,directory=str(GAME.parent))) as http,sync_playwright() as pw:
+    Thread(target=http.serve_forever,daemon=True).start()
+    b=pw.chromium.launch(channel='chrome',args=['--mute-audio','--enable-gpu','--use-angle=d3d11','--autoplay-policy=no-user-gesture-required'])
+    try:
+        for w,h in [(1366,768),(844,390),(390,844)]:
+            if len(argv)<3 or str(w) in argv[2:]:probe(b,f'http://127.0.0.1:{http.server_port}/fehldruck/',w,h)
+    finally:
+        b.close();http.shutdown()

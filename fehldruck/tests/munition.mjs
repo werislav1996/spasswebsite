@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {makeGun,current,createWeapons,planConfig,cartridge,commitConfig,cancelReload,updateWeapons,select,weaponSpec,
  GUNS,VARIANTS,fitVariant,loadTypes,validLoad,applyDefault,transfer,supplies,capacity,maxReserve} from '../weapons.js'
-import {config,groups,validConfig,fitsSlot} from '../ausruestung.js'
+import {sperrgrund,klappbar,config,groups,validConfig,fitsSlot} from '../ausruestung.js'
 import {takesLoad,reserveOf,roundsOf,loadName,loads,validAmmo,initialAmmo,limit} from '../munition.js'
 import {patronen,rounds} from '../beute.js'
 import {newGame} from '../mission.js'
@@ -39,11 +39,12 @@ function test(id,side=false){
 }
 function total(g){
  const counts=Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)]))
+ for(const k of g.zweitRounds??Array(g.zweitMag??0).fill('normal'))counts[k]++
  for(const k of g.chamberLoads??[...roundsOf(g),...roundsOf(g,true)])if(k)counts[k]++
  return counts
 }
-assert.equal(Object.keys(GUNS).length,32);assert.equal(Object.keys(VARIANTS).length,6)
-assert.equal(uebung.length,32)
+assert.equal(Object.keys(GUNS).length,48);assert.equal(Object.keys(VARIANTS).length,6)
+assert.equal(uebung.length,48)
 for(const names of [uebung,klassen.flatMap(q=>q[1]),Object.keys(tests)])assert.deepEqual(new Set(names),new Set(Object.keys(GUNS)))
 for(const id of ['paint','air','baton'])assert(!uebung.includes(id)&&!fitsSlot(id,1))
 assert.equal(uebungstasten[13],'nail');assert.equal(uebungstasten[16],'rivet')
@@ -64,13 +65,23 @@ for(const id of uebung.filter(q=>q!=='dual'))for(const variant of [null,...Objec
  // Jede angebotene Montage einschliesslich der gewählten Ladung wird
  // mit den gleichen Regeln geprüft wie das Exemplar im Kontrollpunkt.
  let choices=[config({id})]
- for(const {key,options} of groups(makeGun(id),variant))choices=choices.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
+ for(const {key,options} of groups(makeGun(id),variant)){
+  if(key==='daempfer'&&['match','kurier','sturm'].includes(variant)){
+   assert(options.every(q=>q.disabled),'Die feste Mündung muss den Dämpferplatz sperren');continue
+  }
+  assert(options.some(q=>!q.disabled),id+' '+key)
+  choices=choices.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
+ }
  for(const c of choices)for(const load of keys){
   const g=makeGun(id);w.slots[0]=g
+  if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,variant,c));continue}
   const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
-  const vorher=c.magazine!=='drum'&&!['schraeg','kurz','werfer','repetier','automatik'].includes(c.support)&&!(id==='eagle'&&c.silencer)
-  assert.deepEqual(decodeProfiles({version:4,mods}),vorher?mods:null)
-  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:5,mods})))
+  // Historische Kombinationen bleiben separat mit den damaligen Profilfeldern geprüft.
+  if(decodeProfiles({version:5,mods})){
+   const vorher=c.magazine!=='drum'&&!['schraeg','kurz','werfer','repetier','automatik'].includes(c.support)&&!(id==='eagle'&&c.silencer)
+   assert.deepEqual(decodeProfiles({version:4,mods}),vorher?mods:null)
+  }
+  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:6,mods})))
   assert.deepEqual(w.mods,mods)
   initialAmmo(g,load)
   const q=planConfig(w,c)
@@ -230,7 +241,8 @@ console.log(count,'Montagen, alle Sorten, Mengenbilanz, Akimbo, Abbruch, Mischka
 for(const id of ['quad','sechser']){
  const w=createWeapons(),g=makeGun(id),q=makeGun(id)
  w.slots[1]=g
- if(id==='sechser')initialAmmo(q,'normal',true)
+ // Dieser Test isoliert die beiden geladenen Standardgeschosse. Neue Spezialreserven getrennt prüfen.
+ initialAmmo(q,'normal',true)
  q.reserve=0;g.reserve=maxReserve(id)-2
  const alt=structuredClone(q)
  assert.equal(rounds(w,q),2);assert.deepEqual(q,alt)

@@ -1,6 +1,8 @@
 // PCM-Inventar, Einsätze, Hüllkurven und eine optionale Blindprobe im WAV-Format.
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
+// Gleiche Reihenfolge wie beim Spielstart. Erst die Welt, dann die Audioauswertung.
+import {newGame} from '../mission.js'
 import {werk} from '../audio/werk.js'
 import {stimmen} from '../audio/stimmen.js'
 import {lines} from '../dialogue.js'
@@ -8,7 +10,6 @@ import {orchestrate, measure} from '../audio/partitur.js'
 import {scores,playScore,scoreStep} from '../audio/fahrplan.js'
 import {contacts,operate,soundscape} from '../audio/einsatzklang.js'
 import {editions} from '../extras.js'
-import {newGame} from '../mission.js'
 import {GUNS} from '../weapons.js'
 import {endings,desks} from '../story.js'
 
@@ -151,7 +152,7 @@ const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);ret
 installSpecial(fake,temp);assert.equal(temp.size,27)
 installNight(fake,temp);assert.equal(temp.size,32)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
-assert.equal(Object.keys(GUNS).length,32)
+assert.equal(Object.keys(GUNS).length,48)
 const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
 assert.equal(special.length,3)
 for(const id of special){
@@ -159,7 +160,7 @@ for(const id of special){
  const series=Array.from({length:8},(_,i)=>temp.get(id+(i<4?'':'Alt')+i%4).getChannelData(0))
  for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
 }
-installArsenal(fake,temp);assert.equal(temp.size,164)
+installArsenal(fake,temp);assert.equal(temp.size,32+35*5+28*4+6)
 for(const id of Object.keys(GUNS)){
  if(werk['frame_'+id])continue
  assert(temp.has('frame_'+id),id)

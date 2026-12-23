@@ -8,7 +8,7 @@ const nn=new T.Vector3(),pivot=new T.Vector3(),angles=new T.Euler(),turn=new T.Q
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ramp=(v,a,b)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u)};
 const pulse=(v,a,b,c,d)=>ramp(v,a,b)*(1-ramp(v,c,d));
-const hinten={eagle:64,sechser:267,rotation:267,shield:46,bar:74,fern:309,flamer:159,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:72,akm:284,sg550:281,
+const hinten={rivet:277,shield:46,g18:38,b93:62,p90:211,vector:269,mp7:196,bizon:268,scar:321,aug:297,famas:297,g36c:281,vss:274,spas:318,aa12:294,m60:337,mg42:336,harpoon:273,eagle:64,sechser:267,rotation:267,bar:74,fern:309,flamer:159,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:247,akm:284,sg550:281,
   rifle:264,m82:306,bow:267,carbine:287,lever:265,pump:264,lmg:265,double:279,rocket:418,quad:330,gatling:99,gl:271};
 export function seitenlage(a,g,view,front){
  const {menu,install,ratio,fov}=view;
@@ -26,7 +26,8 @@ export function seitenlage(a,g,view,front){
   a.guard.updateMatrix();
   a.points.extra.position.set(0,g.extra==='guard'?-25:122,22).applyMatrix4(a.guard.matrix);
  }
- const paar=g.akimbo,z=hinten[g.id]||50,l=front+z;
+ const paar=g.akimbo,kurz=g.geklappt||g.schaft==='none'||paar;
+ const z=kurz&&a.serieSchaft?68:!kurz&&g.schaft&&['pistol','g18','b93','revolver','nail'].includes(g.id)?218:hinten[g.id]||50,l=front+z;
  const radius=(front-z)*.5;
  const schmal=ratio<.91,bildweite=schmal?(paar?.704:.825):ratio>2?.495:.56;
  const scale=Math.tan(fov*Math.PI/360),width=scale*ratio;
@@ -65,8 +66,8 @@ export function ladespur(w,g,t,hand){
  const active=r.hands?.[k]||'R';
  let u=prog*n-k;
  if(active!==hand)return {hand:active,u:0,prog,part:prog*n-k,r:null};
- const lock=({uzi:.655,akm:.72,m82:.68,flamer:.73})[g.id]??.69;
- const out=({uzi:.29,akm:.36,m82:.345,flamer:.28})[g.id]??.32;
+ const lock=({m60:.76,mg42:.76,uzi:.655,akm:.72,m82:.68,flamer:.73})[g.id]??.69;
+ const out=({m60:.34,mg42:.34,uzi:.29,akm:.36,m82:.345,flamer:.28})[g.id]??.32;
  if(lock!==.69){
   u=u<out?u/out*.32:u<=lock?.32+(u-out)/(lock-out)*.37:.69+(u-lock)/(1-lock)*.31;
  }
@@ -342,16 +343,19 @@ export function ausgabeHands(a,g,v,main,off,track){
   if(!g.akimbo){
    // Beim Präsentieren stützt der Handballen die Unterkante. Beim Einrasten
    // wandert der Daumen vom gewählten Beschlag zurück zum Vorderschaft.
-   if(view.menu&&a.mag&&a.supports[g.support]&&a.magHold&&(a.module||a.hands[g.support])){
+   if(view.menu&&a.mag&&id!=='aug'&&id!=='famas'&&a.supports[g.support]&&a.magHold&&(a.module||a.hands[g.support])){
     // Zur Bemusterung wird die Waffe unter dem Magazin gehalten.
     // Schiene, Unterlauf und Verschluss bleiben auf ganzer Länge frei.
     const [x,y]=a.magHold,drum=g.magazine==='drum';
     const tiefe=drum?-y+(id==='carbine'?42:Math.abs(x)-12):Math.abs(y)*1.55+11;
     track(off.g,a.mag,-9,-tiefe,12,.03,.14,1.47,raised);
+   }else if(id==='nail'&&g.support==='guard'){
+    // Den Locher am Magazinboden halten, damit der Handschutz sichtbar bleibt.
+    track(off.g,a.body,-13,-165,-153,.03,.18,1.45,raised);
    }else track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const teile=['load','magazine','silencer','laser','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const teile=['load','magazine','silencer','daempfer','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
     const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);

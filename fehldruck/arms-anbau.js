@@ -1,6 +1,8 @@
 // Beschläge montierter Exemplare. Das Grundmodell und seine Varianten
 // teilen die Aufnahme. Die zweite Hand besitzt eigene bewegliche Teile.
 import {PI,K,coal,iron,steel,nickel,white,brass,red,leather,group,box,barrel,bevel,ring,oval,rod,cyl,screw,legend} from './arms-mesh.js';
+import {serienMagazin,serie} from './arms-serie.js';
+import {anlegen,markanteTeile,sonderGriff,spezialteil} from './arms-werkstatt.js';
 import {tank} from './arms-posten.js';
 import {reserveOf} from './munition.js';
 import {baueUnterlauf} from './arms-unterlauf.js';
@@ -19,7 +21,8 @@ const form={
 };
 function lang(g,a,n,witness){
  const {id,side}=a,pistole=!form[id];
- const [h,arc,d,w]=form[id]||[id==='eagle'?144:id==='compact'?128:149,0,id==='eagle'?46:39,id==='eagle'?16:14];
+ const [tiefe,arc,d,w]=form[id]||[id==='eagle'?144:id==='compact'?128:149,0,id==='eagle'?46:39,id==='eagle'?16:14];
+ const h=id==='rivet'?({3:77,6:159,8:201}[n]||tiefe):tiefe;
  const top=pistole?id==='eagle'?96:91:0;
  const z=t=>arc?-(1-Math.cos(t*arc))*h/arc:0;
  const y=t=>top-(arc?Math.sin(t*arc)*h/arc:t*h);
@@ -56,15 +59,17 @@ function magazine(a,witness,types){
   else if(a.id==='rotation'&&k==='long'){
    drum(part,n);a.holds[k]=[-76,-124,11];
   }else if(a.id==='flamer')a.holds[k]=tank(part,n);
+  else if(serie[a.id]||k==='clear')a.holds[k]=serienMagazin(part,a,n,witness,k);
   else a.holds[k]=lang(part,a,n,witness);
   part.visible=false;
  }
 }
-const schiene={flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+const schiene={nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-32,-214],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
  const {id,body}=a,[y,z]=schiene[id]||[-36,-322];
+ if(['fold','loop','carrier','reel','guard'].includes(k))return sonderGriff(a,k,y,z);
  if(Object.hasOwn(modulForm,k))return baueUnterlauf(a,k);
  if(k==='schraeg'||k==='kurz'){
   const lang=k==='schraeg',f=teil(body,lang?'Schräggriff':'Kurzgriff',0,y,z);
@@ -139,6 +144,7 @@ function stuetze(a,k){
 }
 function ausbau(a,k){
  const {id,body}=a;
+ const neu=spezialteil(a,k);if(neu)return neu;
  if(k==='fine'){
   const p=teil(a.scope,'Feinabsehen',0,75,-97);ring(p,mint,0,0,0,36,3);ring(p,mint,0,0,8,36,2);
   return p;
@@ -193,6 +199,7 @@ export function beschlaege(a,witness){
  const {id,body}=a,choices=groups({id},id==='rifle'?'prisma':null);
  const liste=key=>choices.find(g=>g.key===key)?.options.map(o=>o.value)||[];
  magazine(a,witness,liste('magazine'));
+ anlegen(a);markanteTeile(a);
  a.hands={};a.supports={};a.extras={};
  for(const k of liste('support'))if(k!=='none'){
   const teil=a.supports[k]=stuetze(a,k);
@@ -201,15 +208,19 @@ export function beschlaege(a,witness){
  for(const k of liste('extra'))if(k!=='none')a.extras[k]=ausbau(a,k);
  if(liste('grip').includes('rubber')){
   const p=a.rubber=teil(body,'Gummigriff');
+  if(id==='bar'){
+   for(const z of [-21,-190])for(let i=0;i<9;i++)barrel(p,i===3?mint:gummi,-62,z-48+i*12,23,9);
+  }else{
   for(const i of seiten){
    bevel(p,gummi,23*i,-65,10,9,81,51,4);
    for(let j=0;j<8;j++)box(p,j===6?mint:iron,28*i,-36-j*9,7+j,3,4,40,-.24);
   }
   bevel(p,coal,0,-102,19,55,12,55,5);
+  }
  }
- if(id==='pump'||id==='lever'){
+ if(id==='pump'||id==='spas'||id==='lever'){
   const p=a.tubeEnd=teil(body,'Rohrverlängerung');
-  const y=id==='pump'?-28:-15,z=id==='pump'?-540:-597;
+  const y=id==='lever'?-15:-28,z=id==='lever'?-597:-540;
   barrel(p,iron,y,z,16,77);
   for(let i=0;i<4;i++)barrel(p,i===2?mint:coal,y,z-34+i*9,17,5);
  }
@@ -221,7 +232,7 @@ export function ausstatten(a,g,w){
  if(a.holzschaft)a.holzschaft.visible=support!=='light';
  if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
  if(a.quick)a.quick.visible=extra==='speedloader';
- for(const k in a.supports)a.supports[k].visible=support===k;
+ for(const k in a.supports)a.supports[k].visible=support===k&&(!g.akimbo||k==='fold');
  for(const k in a.extras)a.extras[k].visible=extra===k;
  if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');
  if(a.bipod)for(const [i,f] of a.bipod.entries()){

@@ -7,7 +7,7 @@ import {impact} from './environment.js'
 import {modul} from './munition.js'
 import {pulver} from './ladungsprofile.js'
 import {canPair} from './ausruestung.js'
-import {GUNS,VARIANTS,muzzle} from './weapons.js'
+import {GUNS,MODULE,VARIANTS,muzzle} from './weapons.js'
 import {floorAt} from './layout.js'
 import {add,angle,clamp,clear,dist,eyes,face,len,sound,stand,vec,wall} from './space.js'
 
@@ -25,7 +25,7 @@ export function flameWave(s,a){
  const waves=s.fireWaves??=[]
  if(waves.length>=7)waves.shift()
  waves.push({origin:copy(a.origin),yaw:a.yaw,pitch:a.pitch,alt:!!a.alt,born:s.t,serial:a.serial??0,
-  ...(a.damage===GUNS.flamer.damage?{version:2}:{}),range:a.range,damage:a.damage,owner:'player',stops:Array(streams(a.alt)).fill(a.range),hit:[]})
+  ...(a.id==='flamme'?{version:3,carrier:a.carrier}:a.damage===GUNS.flamer.damage?{version:2}:{}),range:a.range,damage:a.damage,owner:'player',stops:Array(streams(a.alt)).fill(a.range),hit:[]})
 }
 // Eine Front bezahlt einen Zehntelsekundentakt. Die grafischen Zwischenposen
 // verschwinden mit ihrem Schlüssel und werden nie im Kontrollpunkt abgelegt.
@@ -33,7 +33,7 @@ const plume=new WeakMap()
 export const flameTrail=q=>plume.get(q)
 function traceFlame(s){
  const q=s.fireWaves.at(-1),w=s.w
- if(!q||!(w.ignite<=q.born)||s.t-q.born>=.1-1e-6)return
+ if(!q||!(q.version===3?w.slots[w.slot]?.under?.active&&w.slots[w.slot].support==='flamme':w.ignite<=q.born)||s.t-q.born>=.1-1e-6)return
  let rows=plume.get(q)
  if(!rows){rows=[q];plume.set(q,rows)}
  if(rows.length>=12||s.t<=rows.at(-1).born+1e-6)return
@@ -48,7 +48,7 @@ function traceFlame(s){
  // Dafür pro Vierteltakt höchstens eine wirksame Richtung festhalten. Die
  // Hauptfront behält Tankkosten, Trefferliste und alle Oberflächenkontakte.
  const step=Math.round((s.t-q.born)*120),prev=q.sweep?.at(-1)||q
- if(q.version===2&&step>0&&step%3===0&&(Math.abs(angle(row.yaw-prev.yaw))>flameAngle(q.alt)*.5||
+ if((q.version===2||q.version===3)&&step>0&&step%3===0&&(Math.abs(angle(row.yaw-prev.yaw))>flameAngle(q.alt)*.5||
     Math.abs(row.pitch-prev.pitch)>.042||len(row.origin,prev.origin)>.24)){
   const sweep=q.sweep??=[]
   sweep.push({...row,stops:Array(row.stops.length).fill(q.range)})
@@ -137,7 +137,7 @@ export function fireZone(s,a,src,emit){
  if(zones.filter(z=>z.kind===kind).length>=limits[kind])zones.splice(zones.findIndex(z=>z.kind===kind),1)
  zones.push({...copy(src),kind,...origin,next:s.t})
  emit({type:gas?'gas':'embers',pos:copy(src)})
- if(gas||a.id!=='flamer')sound(emit,'hiss',src)
+ if(gas||a.id!=='flamer'&&a.id!=='flamme')sound(emit,'hiss',src)
 }
 // Der Blick durch den Nebel endet nur am tatsächlich erreichbaren Teil der
 // Wolke. Eine Wand auf der anderen Seite der Gasquelle schirmt auch hier ab.
@@ -190,6 +190,7 @@ export function avoidHazard(s,e,dt,emit,order){
  return true
 }
 function moveFront(s,q,dt,emit,active,injure,beam=q){
+ const quelle=q.version===3?{id:'flamme',carrier:q.carrier,serial:q.serial}:{id:'flamer',serial:q.serial}
  const head=(s.t-beam.born)*flameSpeed,from=Math.max(0,head-dt*flameSpeed),end=Math.min(head,q.range)
  if(from<end)for(let j=0;j<beam.stops.length;j++){
   if(beam.stops[j]<q.range)continue
@@ -198,8 +199,8 @@ function moveFront(s,q,dt,emit,active,injure,beam=q){
   beam.stops[j]=Math.max(0,from+h.d-.018)
   if(beam!==q)continue
   const src=add(beam.origin,v,beam.stops[j])
-  if(h.body.brand)impact(s,h,{id:'flamer'},emit,false)
-  if(h.body.floor||['wood','paper','concrete'].includes(h.body.mat))fireZone(s,{id:'flamer',serial:q.serial},src,emit)
+  if(h.body.brand)impact(s,h,quelle,emit,false)
+  if(h.body.floor||['wood','paper','concrete'].includes(h.body.mat))fireZone(s,quelle,src,emit)
   if(j===(beam.stops.length-1)/2||j%4===0)emit({type:'flameContact',pos:src,dir:v})
  }
  if(from<end)for(const e of s.enemies){
@@ -213,9 +214,9 @@ function moveFront(s,q,dt,emit,active,injure,beam=q){
   if(r>beam.stops[j]+.32||!clear(s,beam.origin,at,.001))continue
   q.hit.push(e.id)
   if(shielded(e,beam.origin)){emit({type:'impact',pos:at,mat:'metal',force:2});continue}
-  injure(s,e,q.damage,at,'flamer',emit,{owner:q.owner,source:beam.origin,thermal:true,serial:q.serial})
+  injure(s,e,q.damage,at,quelle.id,emit,{carrier:q.carrier,owner:q.owner,source:beam.origin,thermal:true,serial:q.serial})
   if(e.hp>0){
-   igniteTarget(s,e,{id:'flamer',serial:q.serial},beam.origin,emit,at)
+   igniteTarget(s,e,quelle,beam.origin,emit,at)
    flee(s,e,beam.origin,s.t+.94)
   }
  }
@@ -265,9 +266,10 @@ export function validEffects(s,inMap,validLoad){
  const owned=q=>q&&q.owner==='player'&&Number.isSafeInteger(q.serial)&&q.serial>=0
  const flash=s.muzzleFlash
  if(flash!==undefined&&(!point(flash)||!between(flash.until,0,s.t+.11)||!between(flash.radius,0,22)))return false
- const source=q=>owned(q)&&(modul(q.id)?['sg550','carbine','akm'].includes(q.carrier):q.carrier===undefined)&&(q.variant==null||typeof q.variant==='string'&&VARIANTS[q.variant]?.id===q.id)&&['R','L'].includes(q.hand)&&
+ const traeger=id=>['sg550','carbine','akm','scar','g36c'].includes(id)
+ const source=q=>owned(q)&&(modul(q.id)?traeger(q.carrier):q.carrier===undefined)&&(q.variant==null||typeof q.variant==='string'&&VARIANTS[q.variant]?.id===q.id)&&['R','L'].includes(q.hand)&&
   (q.hand==='R'||canPair(q.id))&&validLoad(q.id,q.variant,q.load)
- const fiery=q=>q.load==='fire'||q.load==='dragon'||q.id==='flamer'&&q.load==='normal'
+ const fiery=q=>q.load==='fire'||q.load==='dragon'||(q.id==='flamer'||q.id==='flamme')&&q.load==='normal'
  const validTail=(b,zone)=>{
   if(b.tail===undefined)return true
   const q=b.tail
@@ -278,8 +280,13 @@ export function validEffects(s,inMap,validLoad){
  const beam=(q,b)=>b&&point(b.origin)&&Number.isFinite(b.yaw)&&between(b.pitch,-1.7,1.7)&&b.alt===q.alt&&
   Array.isArray(b.stops)&&b.stops.length===streams(q.alt)&&b.stops.every(d=>between(d,0,q.range))
  function validFront(q){
-  if(q.version===undefined)return q.damage===9&&q.sweep===undefined
-  if(q.version!==2||q.damage!==GUNS.flamer.damage)return false
+  if(q.version===3){
+   if(q.alt||!traeger(q.carrier)||q.damage!==MODULE.flamme.damage)return false
+  }else{
+   if(q.carrier!==undefined)return false
+   if(q.version===undefined)return q.damage===9&&q.sweep===undefined
+   if(q.version!==2||q.damage!==GUNS.flamer.damage)return false
+  }
   if(q.sweep===undefined)return true
   return Array.isArray(q.sweep)&&q.sweep.length<=3&&q.sweep.every((b,i)=>{
    if(!beam(q,b)||!between(b.born,q.born,s.t)||len(q.origin,b.origin)>3.5)return false
@@ -290,7 +297,7 @@ export function validEffects(s,inMap,validLoad){
  }
  if(s.fireWaves!==undefined&&(!Array.isArray(s.fireWaves)||s.fireWaves.length>7||!s.fireWaves.every(q=>
   owned(q)&&typeof q.alt==='boolean'&&beam(q,q)&&validFront(q)&&
-  q.range===(q.alt?5.9:7.8)&&between(q.born,s.t-q.range/flameSpeed-.146,s.t)&&
+  q.range===(q.version===3?MODULE.flamme.range:q.alt?5.9:7.8)&&between(q.born,s.t-q.range/flameSpeed-.146,s.t)&&
   Array.isArray(q.hit)&&q.hit.length<=s.enemies.length&&new Set(q.hit).size===q.hit.length&&
   q.hit.every(id=>Number.isInteger(id)&&!!s.enemies[id]))))return false
  if(s.fireZones!==undefined){

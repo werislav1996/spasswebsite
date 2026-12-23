@@ -57,7 +57,7 @@ export function newGame(practice=false,op=null,plan=2,carry=[]){
  const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,waffenstand:6,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,armory:5,waffenstand:7,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice:!!practice}
  if(swissID(op))return vorbereiten(s,op,carry)
@@ -202,7 +202,7 @@ export function focus(s,cycle=false){
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?b.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
-  if(empty&&(s.sw?!patronen(g):!g.mag&&!g.reserve&&!g.left)||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
+  if(empty&&(s.sw?!patronen(g):!g.mag&&!g.reserve&&!g.left&&!g.zweitMag)||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
   const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)+(key==='vorrat'&&!text.includes('+')?3:0)-(stick?.065:0)
   if(!near&&dot<(d<1.48?-.13:panel?.08:.34))return

@@ -108,7 +108,7 @@ export function flammenspur(root){
   }
   for(const q of s.fireWaves){
    const rows=flameTrail(q)||[q],last=rows.at(-1)
-   const attached=outlet&&s.w.ignite<=q.born
+   const attached=outlet&&(q.version===3?s.t-q.born<.12&&s.w.slots[s.w.slot]?.under?.active&&s.w.slots[s.w.slot].support==='flamme':s.w.ignite<=q.born)
    for(const row of rows)draw(q,row,Math.max(0,(t-row.born)*flameSpeed),attached)
    const tail=(t-last.born)*flameSpeed
    if(rows.length===1&&!attached&&tail>0){

@@ -57,6 +57,12 @@ for(const id of ids){
  const q=s.projectiles[0]
  assert.equal(q.owner,'player');assert.deepEqual(q.setup,config(current(s.w)))
  assert.equal(q.item,id);assert.equal(q.hand,'R')
+ if(id==='harpoon'){
+  assert.equal(q.damage,117)
+  assert(Math.abs(Math.hypot(q.vx,q.vy-.61,q.vz)-28)<1e-6)
+  assert.equal(q.load,'normal')
+  assert.equal(q.range,55)
+ }
  const input=JSON.stringify(q)
  assert(select(s.w,'pump',s.t))
  assert.equal(input,JSON.stringify(q))

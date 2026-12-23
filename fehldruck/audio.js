@@ -39,7 +39,7 @@ const unterlaufTon={
  underSwitch:['switch',1.23,.4],underOpen:['open',.82,.56],underInsert:['shellIn',.93,.54],
  underClose:['lock',.92,.61],underPump:['pumpBack',1.26,.6],underMag:['insert',.88,.57]
 }
-const frameBass={werfer:.89,repetier:.98,automatik:1.05,quad:.76,gatling:.83,fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
+const frameBass={g18:1.24,b93:1.19,mp7:1.18,p90:1.06,vector:1.26,bizon:.98,aug:.99,famas:1.02,scar:.81,g36c:1.03,vss:.89,spas:.85,aa12:.87,m60:.68,mg42:.84,harpoon:.71,flamme:.78,werfer:.89,repetier:.98,automatik:1.05,quad:.76,gatling:.83,fern:.87,flamer:.72,sechser:.79,eagle:.87,rotation:.78,gl:.83,rocket:.64,m82:.74,mp5:1.12,uzi:1.25,sg550:.96,akm:.84,taser:1.31,lmg:.81,double:.85,pump:.9,rifle:.93,compact:1.27,pistol:1.14,mp:1.06,lever:.94,bar:.83}
 const frameRate=id=>frameBass[id]??1
 const damageSounds = new Set(['paneBreak','lampBreak','rollTear','rollBurst'])
 const controls = new Set(['paper','click','camera','latch'])
@@ -292,7 +292,7 @@ export function createAudio() {
     if(own&&base==='flamer'&&beds.has('furnace'))return true
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
     // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
-    const quiet=!courier&&(silencer??(silent&&load!=='soft'))&&dampedKey(base)
+    const quiet=!courier&&(base==='vss'||(silencer??(silent&&load!=='soft')))&&dampedKey(base)
     const key=courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft'

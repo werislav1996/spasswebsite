@@ -1,10 +1,9 @@
 // Ausgabe 6. Bei der Bilanz gehören fallengelassene Waffen weiterhin zur Welt.
 // w.outgoing ist nur ein Abbild für die Handanimation und kein zweiter Vorrat.
-import {ausgabe,modul,unterTypen,unterKapazität,ladeUnterlauf,unterLaden} from './unterlauf.js'
+import {fach,ausgabe,modul,unterTypen,unterKapazität,ladeUnterlauf,unterLaden} from './unterlauf.js'
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
 const zeit=(x,max)=>Number.isFinite(x)&&x>=0&&x<=max+1e-7
 const gleich=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
-const fach=g=>g.support==='werfer'?'granaten':'schrot'
 const waffen=s=>[...s.w.slots,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.sideDrop?.gun,e.rearm?.gun])].filter(Boolean)
 const passt=(stock,limit)=>obj(stock)&&Object.keys(stock).length===Object.keys(limit).length&&
  Object.entries(limit).every(([k,n])=>Number.isInteger(stock[k])&&stock[k]>=0&&stock[k]<=n)
@@ -30,7 +29,7 @@ export function pruefeUnterlauf(g,t){
   (u.pause===undefined||u.pump!==null&&zeit(u.pause,t)&&u.pause>=u.pump&&u.pause<=u.ready)&&
   passt.includes(u.selected)&&(u.spent?passt.includes(u.caseLoad):u.caseLoad===undefined)&&
   (g.support==='werfer'?u.pump===null&&(!u.spent||!u.rounds.length):
-   g.support==='automatik'?u.pump===null&&!u.spent&&new Set(u.rounds).size<=1:
+   g.support==='automatik'||g.support==='flamme'?u.pump===null&&!u.spent&&new Set(u.rounds).size<=1:
    u.pump===null?!u.spent:u.active&&zeit(u.pump,t)&&Math.abs(u.ready-u.pump-.52)<1e-6&&(!u.spent||(u.pause??t)<u.pump+.26+1/120+1e-7))
 }
 function ladeprobe(w,g,t){
@@ -48,7 +47,7 @@ function ladeprobe(w,g,t){
 }
 export function pruefeModule(s){
  const w=s.w,g=w.slots[w.slot],a=w.switchUnder,r=w.reload
- if(s.waffenstand!==6||!obj(w.underStock)||Object.keys(w.underStock).length!==2||w.rack!==undefined||
+ if(s.waffenstand!==7||!obj(w.underStock)||Object.keys(w.underStock).length!==Object.keys(ausgabe()).length||w.rack!==undefined||
    w.triggerLock!==undefined&&w.triggerLock!==true)return false
  const limits=ausgabe()
  for(const q of waffen(s))if(q.under){
@@ -60,6 +59,7 @@ export function pruefeModule(s){
    !zeit(a.start,s.t)||s.t>a.start+a.duration+1/120||Math.abs(w.ready-a.start-.3)>1e-6||
    g.under.active!==(s.t+1e-7>=a.start+.15?a.to:!a.to)))return false
  if(w.install?.underLoad!==undefined&&!unterTypen(w.install.after).includes(w.install.underLoad))return false
+ if(r?.kind==='koppeln')return g.id==='g36c'&&g.magazine==='coupled'&&!g.under?.active&&!w.install&&!w.mode&&!w.outgoing
  if(r?.kind!==undefined)return r.kind==='under'&&!w.install&&!w.mode&&!w.outgoing&&ladeprobe(w,g,s.t)
  return !r||!g.under?.active
 }

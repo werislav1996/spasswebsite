@@ -1,0 +1,40 @@
+# Arsenal 47 · Modelle und Animationen
+
+Die 47 Grundwaffen nutzen für Werkstatt, Spiel und Studio denselben Modellbau in `arms.js`. Ein Paar besteht aus zwei Instanzen der gewählten Waffe und zählt als Konfiguration. `benchModel(id, g)` baut auch ohne laufendes Spiel einen Schaft in der gespeicherten Stellung und einen Dämpfer in der gewählten Form.
+
+## Geometrie und Bewegung
+
+`arms-serie.js` baut die 16 neuen Modelle aus den Zeichenfunktionen von `arms-mesh.js`. Die beweglichen Teile haben lokale Drehpunkte. `arms-serienpose.js` berechnet Haltung, Wechsel, Inspektion, Schlag und Ladeweg aus dem jeweiligen Modell und der Aktionszeit. Der Spielzustand bleibt in der Waffenlogik.
+
+| Modellgruppe | Im Bild nachprüfbar |
+| --- | --- |
+| G18, B93, MP7 | Eigene Schlitten oder Verschlüsse, Magazinformen, zweite Waffe bei Paarbetrieb |
+| Vector, P90, Bizon | Bewegliche Verschlussmasse, nach oben entnommenes Längsmagazin oder unter dem Lauf geführte Schnecke |
+| SCAR, AUG, FAMAS | Unterschiedliche Gehäuse und Griffpositionen, bei den beiden Bullpups liegt der Magazinwechsel hinter dem Griff |
+| G36C, VSS | Seitlicher Wechsel der beiden gekoppelten Magazine bei 69 Prozent der Aktion, bei der VSS fest integrierter Dämpfer |
+| SPAS, AA12 | Vorderschaftbewegung nach dem beim Schuss gespeicherten Modus, bei der AA12 wahlweise Trommel |
+| M60, MG42 | Deckel, Gurt und Zuführung, an der MG42 zusätzlich die Wärme des Laufs |
+| Harpune | Speer, Ladebewegung, wahlweise Seilrolle |
+
+Für die 31 bisherigen Modelle und die neue Serie blendet `arms-werkstatt.js` die zur Konfiguration passenden Griffe, Schäfte und Zusatzteile ein. Dazu gehören etwa Leuchtband, Schutzrahmen, Füllstandsanzeigen und Kühlteile. Beim Locher sitzt der Handschutz am Gehäuse. In der Werkstatt stützt die zweite Hand den Magazinboden, damit der Bügel frei zu sehen ist. Der Vierdruck kann gleichzeitig den seitlich versetzten Tragegriff und einen offenen Zielrahmen tragen. Die Stellung für den Paarbetrieb wird bei der Anzeige abgeleitet. Die gespeicherte Einzelkonfiguration bleibt erhalten.
+
+- `arms-punkte.js` liefert mit `suppressorLength`, `suppressorSize` und `laserOffset` die gemeinsamen Masse für Geometrie, Mündung und Laser. Beim Setzer verlängert der schwere lange Dämpfer die Waffe gegenüber der Standardform um 76 Modelleinheiten.
+- `arms-optik.js` steuert die sichtbaren Visierteile einschliesslich Lupe und Seitenvisier. `arms-unterlauf.js` und der Mündungspunkt in `arms.js` verbinden den Flammenaufsatz mit seinem Füllstand und dem Ursprung der Flammenspur.
+- Beim Dauerfeuer zeigt der Reflexrahmen die Temperatur aus `g.temp` in zwölf Segmenten an. `g.hot` schaltet die rote Warnmarke separat. Die Schutzscheibe des Hitzesatzes zeigt den Anteil der verbleibenden Füllung relativ zum montierten Tank in zehn Stufen an.
+- `arms-ladung.js`, `arms-schwer.js` und `arms-trommel.js` bilden Magazin-, Kammer- und Rohrzustände ab. Bei den Klarsichtmagazinen von P90, AUG und SG550 folgt die sichtbare Patronenreihe dem tatsächlichen Bestand.
+
+## Lokale Prüfung am 23. Dezember 2026
+
+Die Befehle starten im Verzeichnis `fehldruck`. Die beiden Python-Proben verwenden Playwright und Chrome mit einem lokalen HTTP-Server. Ohne `--gpu` wählen sie die Softwaredarstellung.
+
+| Befehl | Beobachtetes Ergebnis |
+| --- | --- |
+| `node tests/arsenal47-bild.mjs` | 47 Studiomodelle, 1 032 Teileproben mit zugehörigen Ankern und 10 Paarkonfigurationen bestanden. Zusätzliche Prüfungen für Setzer, SPAS und drei Klarsichtmagazine bestanden. Die neuen Proben prüfen ausserdem drei Visierachsen, kalte und heisse Ringe, getrennte Studioexemplare, alle drei Tankgrössen und abnehmbare Griffe. |
+| `node tests/b-daempfer.mjs` | Die bisherigen sechs kantigen und neun runden Querschnitte bestanden die Prüfung. |
+| `node tests/b-animation.mjs` | 58 Einträge bei 30, 60 und 120 Hz einschliesslich Abbrüchen an Phasengrenzen bestanden. |
+| `python -B -X utf8 tests/arsenal47-bild.py --gpu` | 141 Werkstattansichten und 1 047 Anker in drei Bildformaten ohne gemeldete WebGL- oder Browserfehler. |
+| `python -B -X utf8 tests/mechanikbild.py --gpu` | 47 Grundmodelle, 888 Montageansichten, je 20 Griff- und Paarproben, 45 Visierlinien, 368 Ladestände, 83 Stützkonfigurationen, 18 Kammerzustände und 4 Halterübergaben bestanden. |
+
+Mit `--bilder <Ordner>` erzeugt die Python-Bildprobe zusätzlich Vergleichstafeln. Bei 480 × 270 sind alle 47 Waffen abgebildet, bei 390 × 844 und 844 × 390 die 16 neuen. Der letzte Durchgang nutzt die linke Hand. Die automatischen Prüfungen laufen bei jeder Grösse über das ganze Sortiment.
+
+Die Paarprobe vergleicht bei Sprint, Schuss und Beginn des Nachladens je elf Punkte auf beiden Dämpferachsen. Sie prüft die erfassten Zeitpunkte und Kombinationen. Die Geometrie- und Ankertests können einzelne Verdeckungen zwischen zwei Stichproben übersehen. Die schmalen Ansichten wurden im Desktop-Browser gerendert. Ein Test auf echten Mobilgeräten und eine Prüfung aller Variationen in sämtlichen Kampagnenabschnitten stehen ausserhalb dieses Modelltests.

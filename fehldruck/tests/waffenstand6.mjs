@@ -1,5 +1,6 @@
 // Referenz erzeugen: git archive cdd5b7f fehldruck/ | tar -x -C /tmp/alt
 // node fehldruck/tests/waffenstand6.mjs /tmp/alt/fehldruck
+import {erwartet} from './arsenal47-bestand-vergleich.mjs'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
@@ -16,8 +17,8 @@ function prüfe(s){
  const read=x=>swiss?lesen(x):restore(x,s.op)
  const u=read(raw)
  assert(u,s.op||'Hauptspiel')
- assert.equal(u.waffenstand,6)
- assert.deepEqual(u.w.slots,s.w.slots)
+ assert.equal(u.waffenstand,7)
+ assert.deepEqual(u.w.slots,s.w.slots.map(erwartet))
  assert.deepEqual(read(JSON.stringify(u)),u)
  assert.equal(read(JSON.stringify({...s,w:{...s.w,underStock:{}}})),null)
  n++

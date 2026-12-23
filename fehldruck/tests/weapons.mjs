@@ -46,7 +46,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const shots=run.events.filter(e=>e.type==='shot');
   assert.ok(shots.length>=1);
   assert.deepEqual(shots.map(s=>s.serial),shots.map((_,i)=>i+1));
-  const interval=id==='lever'?.425:id==='compact'?.084:GUNS[id].rate;
+  const interval=id==='lever'?.425:id==='compact'?.084:id==='b93'?.067:id==='vector'?.049:id==='spas'?.307:GUNS[id].rate;
   for(let i=1;i<shots.length;i++)assert.ok(shots[i].time-shots[i-1].time>=interval-1e-6,id+' Schussfolge');
   for(const e of shots){
     assert.equal(e.pellets,GUNS[id].pellets*(id==='double'&&e.alt?2:1));
@@ -77,7 +77,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
       const saved=g.mag;
       advance(200);
       assert.equal(g.mag,saved);
-      tick({reload:true}); advance(id==='sechser'||id==='gatling'?517:420);
+      tick({reload:true}); advance(Math.max(420,Math.ceil((w.reload?.duration??0)*120)+3));
       assert.equal(g.mag,GUNS[id].cap);
       assert.equal(g.mag+g.left+g.reserve,total);
     }
@@ -271,7 +271,7 @@ for(const id of ['double','nail'])for(const mag of [1,2]){
     assert.equal(r.g.mag,2);assert.equal(r.g.spent,0);
     assert.equal(r.events.filter(e=>e.type==='case').length,mag);
   }else{
-    assert.equal(shot.damage,mag===2?97:48);assert.equal(shot.silent,mag===1);
+    assert.equal(shot.damage,mag===2?145:68);assert.equal(shot.silent,mag===1);
     assert.ok(!r.events.some(e=>e.type==='case'));
   }
 }

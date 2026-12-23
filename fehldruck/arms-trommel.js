@@ -6,6 +6,7 @@ import {behalten,menge} from './arms-ladung.js';
 const beidseits=[-1,1];
 // Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
 const form={
+ vector:[-116,57,60,0x363b40,0xd2a064],aa12:[-128,83,93,0x434f4d,0xdc8d43],
  pistol:[-53,39,46,0x474e54,0xdf6754],compact:[-45,33,39,0x303a42,0x66cec1],
  eagle:[-59,45,58,0x555863,0xd49a47],mp:[-106,62,56,0x39434b,0x54ccb7],
  mp5:[-103,57,57,0x373941,0xb55448],uzi:[-154,46,47,0x464952,0xd4b95c],

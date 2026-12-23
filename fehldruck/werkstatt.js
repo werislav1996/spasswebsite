@@ -1,6 +1,7 @@
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
-import {config,setConfig,groups,validConfig} from './ausruestung.js'
+import {groups,validConfig,waehleTeil} from './ausruestung.js'
+import {klassen} from './trageplan.js'
 import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {schussbild} from './streuung.js'
 import {benchModel} from './arms.js'
@@ -13,7 +14,7 @@ import {freigegeben,preferred,variants} from './progress.js'
 import {book} from './bilanz.js'
 
 const T=globalThis.THREE
-const ids=Object.keys(GUNS).filter(id=>id!=='dual')
+const ids=klassen.flatMap(([,modelle])=>modelle.filter(id=>id!=='dual'))
 const html=`
  <header><div><small>MORGENROT &nbsp; / &nbsp; MATERIALAUSGABE</small><h2 id="benchTitle">Werkstatt</h2></div>
    <button id="benchClose">Zurück</button></header>
@@ -152,7 +153,12 @@ export function attachBench(onclose){
  const el=name=>box.querySelector('#bench'+name)
  const gun=el('Gun'),variant=el('Variant'),load=el('Load'),status=el('Saved')
  const table=turntable(el('Canvas'),el('Zoom'),el('Home'),el('Angle'))
- for(const id of ids)gun.add(new Option(GUNS[id].name,id))
+ for(const [label,modelle] of klassen){
+  const group=document.createElement('optgroup')
+  group.label=label
+  for(const id of modelle)if(ids.includes(id))group.append(new Option(GUNS[id].name,id))
+  gun.append(group)
+ }
  let mods={}
  function refresh(fresh=false){
   const id=gun.value,g=makeGun(id),p=mods[id]||{},global=preferred().variant
@@ -167,13 +173,20 @@ export function attachBench(onclose){
    if(row.key==='grip')sel.id='benchGrip'
    for(const o of row.options){
     const option=new Option(o.label+(o.disabled?' · '+o.disabled:''),String(o.value))
+    option.title=o.disabled||o.hint
     option.disabled=!!o.disabled;sel.add(option)
    }
    sel.value=String(g[row.key]);lab.append(sel);el('Parts').append(lab)
+   const grund=row.options.find(o=>o.disabled)?.disabled
+   if(grund&&row.key!=='daempfer'){
+    const hinweis=document.createElement('small')
+    hinweis.textContent=row.options.filter(o=>o.disabled).map(o=>o.label).join(', ')+' · '+grund
+    hinweis.className='teilSperre';lab.after(hinweis)
+   }
    sel.onchange=()=>{
     const value=row.options.find(o=>String(o.value)===sel.value&&!o.disabled)
     if(!value)return
-    const c={...config(g),[row.key]:value.value}
+    const c=waehleTeil(g,row.key,value.value)
     if(!validConfig(g,active,c))return
     if(id==='pistol'&&row.key==='grip'&&mods.dual)delete mods.dual.grip
     ;(mods[id]??={}).config=c
@@ -184,7 +197,7 @@ export function attachBench(onclose){
   }
   if(g.under){
    const lab=document.createElement('label'),sel=document.createElement('select')
-   lab.textContent='Unterlaufmunition';sel.dataset.part='underLoad'
+   lab.textContent='Unterlauf\u00admunition';sel.dataset.part='underLoad'
    for(const k of unterTypen(g))sel.add(new Option(unterName(g,k),k))
    sel.value=g.under.selected
    sel.onchange=()=>{mods[id].underLoad=sel.value;store()}
@@ -217,7 +230,7 @@ export function attachBench(onclose){
   el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?effectOf(id,cartridge(w,g)):''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   el('Action').textContent=GUNS[id].hint
-  el('Handling').textContent=usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
+  el('Handling').textContent=g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
    ({flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
     fern:'Nach dem Auswurf schliesst die Hand den Verschluss. B wechselt zwischen 5× und 10×.',
     flamer:spec.cap+' Einheiten. B verbreitert die Front bei doppeltem Verbrauch.',
@@ -230,8 +243,10 @@ export function attachBench(onclose){
     double:'Zwei Patronen. Bei nur einer Ladung feuert auch im Doppelmodus ein einzelner Lauf.',
     gl:'Beim Aufklappen wird die leere Hülse ausgeworfen.',rocket:'Schulterwerfer mit eigener Reserve.',taser:'Eine Kartusche verschiesst zwei Kontakte.',
     sechser:'Sechs Kammern. Jede Ladung rastet einzeln ein. Schiessen unterbricht den Wechsel.',
-    quad:'Der Block fasst vier Raketen. B schaltet die Zielsuche ein.',gatling:'B startet den Motor. Nach 60 Schüssen muss das Bündel abkühlen.',
-    lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]
+    quad:'Vier Rohre pro Kassette. Rauch und Signal sind nur im freien Modus verfügbar.',gatling:'B startet den Motor. Nach 60 Schüssen muss das Bündel abkühlen.',
+    spas:g.fireMode==='pump'?'Nach jedem Schuss bewegt sich die Stützhand zurück und nach vorn.':'Die Stützhand bleibt am Vorderschaft.',
+    harpoon:'Mit der einholbaren Ladung lässt sich eine freie Harpune bergen.',
+    lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]||''
   el('Stats').innerHTML=printStats(id,spec,g)
   el('Reset').disabled=!mods[id]&&!(id==='pistol'&&mods.dual)
   table.show(id,{...p,grip:griff,variant:active||''},fresh,g)

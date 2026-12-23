@@ -29,8 +29,9 @@ import {pending,assignmentPoint} from './assignments.js'
 import {documents} from './spuren.js'
 import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
-import {point,eyes,dist,angle,face,clear,clamp} from './space.js'
-import {reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
+import {gasClear} from './wirkung.js'
+import {point,eyes,dist,angle,face,clear,clamp,smokeFree} from './space.js'
+import {heatAt,reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
 import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
@@ -256,7 +257,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const info=karte(s.w,s.w.slot)
   const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '
   const nextLoad=cartridge(s.w,gun,gun.akimbo?naechste(s)[0]?.hand:undefined),remaining=reserveOf(gun,gun.selected??'normal')
-  const art=gun.id==='quad'?(gun.seek?' · Zielsuche':' · Frei'):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
+  const art=gun.id==='quad'?' · '+loadName(gun.id,nextLoad)+(gun.seek?' · Zielsuche':' · Frei'):
+   gun.id==='mg42'?' · Hitze '+Math.round(heatAt(gun,t)*100)+' % · '+loadName(gun.id,nextLoad):
+   gun.id==='spas'?' · '+(gun.fireMode==='pump'?'Pumpe':'Halbauto')+' · '+loadName(gun.id,nextLoad):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
   const kammer=gun.id==='sechser'?' · K'+(gun.chamber+1):''
   const u=gun.under,an=u?.active,leere=an&&!u.rounds.length
   $('ammo').classList.toggle('modul',!!an)
@@ -267,7 +270,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     vorgemerkt?'Nächste · '+unterName(gun,u.selected)+' · '+unterVorrat(s.w,gun):''
    update('ammo','<b>'+unterStatus(s.w,gun).replace(/ (\d+) \/ (\d+)$/,' <strong>$1 / $2</strong>')+'</b>'+(status?'<small>'+status+'</small>':''))
   }else update('ammo','<small>'+nummer+info.name+(u?' · '+modus[gun.fireMode]:'')+(s.w.brace>.65?' · AUFGELEGT':'')+art+kammer+(mobile?'':'　 '+(eingabeart==='pad'?'↓':'G')+' '+s.w.grenades)+'</small>'+
-   (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
+   (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+(gun.zweitMag!=null?' <em>↔</em> '+gun.zweitMag:'')+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
    (info.info?'<small class="zubehoer">'+info.info+'</small>':''))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
@@ -346,6 +349,14 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play'||fern)return
   if(amPult(s)){adlerAnzeige(c,s,w,h,project,mobile,pad,opt);return}
+  const waerme=gun.optic==='thermal'&&!gun.akimbo&&s.w.aim>.72&&!s.w.outgoing&&!gun.under?.active&&!s.sw?.seat
+  if(waerme){
+   c.save()
+   c.fillStyle='#101f37a6';c.fillRect(0,0,w,h)
+   c.strokeStyle='#91fff1a3';c.lineWidth=1.1;c.beginPath();c.arc(mid,cy,Math.min(w,h)*.34,0,Math.PI*2);c.stroke()
+   text('WÄRMEBILD   '+(gun.zoom?'5×':'2×'),mid,cy-Math.min(w,h)*.25,12,mint)
+   c.restore()
+  }
   if(currentFocus?.key==='call'||f.call)paperDown=true
   if(!s.op&&!s.practice&&!paperDown&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
@@ -420,7 +431,23 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   for(const e of s.enemies){
    if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.drillAbsent||e.onCall||e.resigned||e.escaped||!deployed(s,e))continue
-   if((s.drill?.id==='folge'&&s.drill.target===e.id||e.markUntil>t)&&clear(s,a,eyes(e))){
+   if(waerme){
+    const b=eyes(e),q=project(b)
+    if(q.visible&&clear(s,a,b,.02)&&smokeFree(s,a,b)&&gasClear(s,a,b)){
+     const brust={...b,y:b.y-.48},k=project(brust)
+     const d=clamp(Math.abs(k.y-q.y),4,h*.125)
+     c.save()
+     c.globalCompositeOperation='lighter'
+     for(const [ziel,faktor] of [[q,.53],[k,1.06]]){
+      if(!ziel.visible||ziel===k&&!clear(s,a,brust,.02))continue
+      const r=d*faktor,f=c.createRadialGradient(ziel.x,ziel.y,0,ziel.x,ziel.y,r)
+      f.addColorStop(0,'#ffeb8df0');f.addColorStop(.45,'#ff7035bd');f.addColorStop(1,'#d8371000')
+      c.fillStyle=f;c.fillRect(ziel.x-r,ziel.y-r,2*r,2*r)
+     }
+     c.restore()
+    }
+   }
+   if((s.drill?.id==='folge'&&s.drill.target===e.id||e.markUntil>t)&&clear(s,a,eyes(e))&&smokeFree(s,a,eyes(e))&&gasClear(s,a,eyes(e))){
     const q=project({...e,y:e.y+2.04})
     if(q.visible)text(s.drill?'▼  '+(e.id+1):'◆  '+Math.ceil(e.markUntil-t),q.x,q.y,21,mint)
    }
@@ -463,6 +490,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
      if(j===gun.tube&&b){c.strokeStyle=white;c.lineWidth=1;c.strokeRect(x-1.5,top-1.5,11,10)}
     })
     text(name,mid+12,y+3,14,farbe)
+    text((nextLoad==='normal'?'● ':'')+loadName('quad',nextLoad),mid,y+28,14,farbe)
     const center=lock&&!verlust&&project(lock.p)
     if(center?.visible&&!s.rules?.includes('visier')){
      const r=fest?18:30-10*lock.elapsed/.6
@@ -508,15 +536,15 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){
-     const rows=gun.akimbo?[gun.left,gun.mag]:[gun.mag],load=nextLoad
+     const rows=gun.akimbo?[gun.left,gun.mag]:gun.zweitMag!=null?[gun.mag,gun.zweitMag]:[gun.mag],load=nextLoad
      const cells=Math.min(cap,20),bands=Math.ceil(cap/cells),pitch=Math.min(12,w*.52/cells)
-     const farben={soft:'#b99aff',hard:'#6e7197',fire:'#ff663c',dragon:'#ff924c',explosive:'#ff5757',gas:'#a4de67',flash:white,slug:'#a1d7fc'}
+     const farben={armor:'#ff9869',smoke:'#91c6d4',emp:'#5ef0ff',signal:'#fb70cc',buoy:'#ffe892',reel:'#b6dfef',marker:'#01dcbc',impulse:'#bf91ff',heavy:'#ff9342',soft:'#b99aff',hard:'#6e7197',fire:'#ff663c',dragon:'#ff924c',explosive:'#ff5757',gas:'#a4de67',flash:white,slug:'#a1d7fc'}
      const bw=cells*pitch,by=h*.272+8
      c.fillStyle=ink;c.fillRect(mid-bw/2-6,by-3,bw+12,bands*rows.length*9+5)
      rows.forEach((used,i)=>{
       for(let j=0;j<cap;j++){
        const x=mid-bw/2+(j%cells)*pitch,y=by+9*(Math.floor(j/cells)+i*bands)
-       const sorte=gun.chamberLoads?.[j]??(gun.akimbo&&!i?gun.leftRounds:gun.rounds)?.[j]??'normal'
+       const sorte=gun.id==='quad'?nextLoad:gun.chamberLoads?.[j]??(gun.akimbo&&!i?gun.leftRounds:i&&gun.zweitMag!=null?gun.zweitRounds:gun.rounds)?.[j]??'normal'
        c.fillStyle=(gun.id==='quad'?gun.tubes[j]:gun.id==='sechser'?gun.chambers[j]==='live':j<used)?(farben[sorte]??'#ffce71'):'#504f4e'
        c.fillRect(x,y,pitch-2,6)
        if(gun.id==='sechser'&&gun.chamber===j){c.fillStyle=white;c.fillRect(x,y-3,pitch-2,2)}

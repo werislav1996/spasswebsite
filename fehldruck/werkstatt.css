@@ -26,6 +26,11 @@
 #bench .benchTools label{display:flex;align-items:center;gap:11px;flex:1;justify-content:flex-end}
 #bench #benchZoom{width:62%;min-height:38px;margin:0;touch-action:pan-y}
 #bench .benchForm label{display:grid;gap:4px}
+#benchParts{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#bench .teilSperre{display:block;border-left:3px solid #a42724;padding:2px 8px;color:#81201d;font:700 13px/1.28 Text,sans-serif}
+@media (min-width:661px){
+ #bench .benchArt{position:sticky;top:0;align-self:start}
+}
 #bench .benchForm [hidden],#bench p:empty{display:none}
 #bench select{width:100%;min-width:0;text-overflow:ellipsis;font:700 16px/1.2 Text,sans-serif}
 #bench select:disabled{color:#c1cac4}
@@ -65,7 +70,8 @@
  #benchCanvas{height:max(162px,50dvh)}
  #bench .benchArt,#bench .benchForm{gap:6px}
  #bench .benchArt small{font-size:11px}
- #bench .benchForm label{display:flex;align-items:center;justify-content:space-between;font-size:13px}
- #bench select{width:75%;padding:4px;min-height:38px}
+ #benchParts{gap:6px}
+ #bench .benchForm label{display:grid;grid-template-columns:minmax(78px,34%) minmax(0,1fr);align-items:center;font-size:13px;hyphens:auto;overflow-wrap:anywhere}
+ #bench select{width:100%;padding:4px;min-height:38px}
  #bench p,#bench #benchNote{font-size:13px}
 }

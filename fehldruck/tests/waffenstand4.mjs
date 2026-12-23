@@ -1,4 +1,5 @@
 // Originalmodule aus dem letzten geprüften Push ohne Änderung am Arbeitsbaum.
+import {flug} from './arsenal47-bestand-vergleich.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
@@ -25,7 +26,7 @@ try{
   const raw=JSON.stringify(s)
   assert(save.restore(raw,s.op),'gültiger Originalstand')
   const v=restore(raw,s.op)
-  assert(v&&v.waffenstand===6&&v.armory===s.armory,'Übernahme')
+  assert(v&&v.waffenstand===7&&v.armory===s.armory,'Übernahme')
   const next=restore(JSON.stringify(v),v.op)
   assert.deepEqual(next,v,'Übernahme bei zweitem Laden stabil')
   assert.deepEqual(v.stats,s.stats)
@@ -86,7 +87,7 @@ try{
   weapons.updateWeapons(s,{reload:true},dt)
   assert(w.reload)
   const v=reload(s)
-  assert.deepEqual(v.projectiles,s.projectiles)
+  assert.deepEqual(v.projectiles,s.projectiles.map(flug))
   assert.equal(cartridge(v.w),k)
   assert.deepEqual(v.w.slots.map(g=>g.id),['pistol','bow','mp'])
   assert(Object.values(current(v.w).stock).every(n=>n===0))

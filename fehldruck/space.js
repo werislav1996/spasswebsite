@@ -439,6 +439,17 @@ export function clear(s,a,b,tol=.03,durchGlas=false,skipVehicle=null){
 }
 export function smokeFree(s,a,b){
  for(const q of s.clouds){
+  if(q.until<=s.t)continue
+  if(q.rauch){
+   // Bei einer Spielrauchladung zählt der Durchtritt durch die Wolke,
+   // auch beim Schuss von einem höher gelegenen Laufsteg.
+   const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z
+   const m={x:q.x,y:q.y+.61,z:q.z}
+   const u=clamp(((m.x-a.x)*dx+(m.y-a.y)*dy+(m.z-a.z)*dz)/(dx*dx+dy*dy+dz*dz||1))
+   const punkt={x:a.x+u*dx,y:a.y+u*dy,z:a.z+u*dz}
+   if(len(m,punkt)<2.8&&clear(s,q,punkt,.01))return false
+   continue
+  }
   const dx=b.x-a.x,dz=b.z-a.z,r=clamp(((q.x-a.x)*dx+(q.z-a.z)*dz)/(dx*dx+dz*dz||1))
   if(Math.hypot(a.x+r*dx-q.x,a.z+r*dz-q.z)<2.8&&Math.abs(q.y-a.y)<3)return false
  }

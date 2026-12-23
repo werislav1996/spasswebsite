@@ -12,17 +12,31 @@ export const loads={
  slug:['Slug','Ein präzises Geschoss mit hohem Impuls. Keine Garbe.'],
  dragon:['Dragon’s Breath','Volle Garbe plus gemeinsamer Nachbrand. Nur auf kurze Distanz.'],
  flash:['Blend','Unterbricht das Zielen bei Sichtkontakt. Blendet auch dich.'],
- gas:['Gas','Kurze Sichtstörung im Umkreis. Wirkt auf beide Seiten.']
+ gas:['Gas','Kurze Sichtstörung im Umkreis. Wirkt auf beide Seiten.'],
+ armor:['◆ Panzer','Starke Wirkung bei direktem Treffer auf Panzerung. Kleinerer Wirkungsradius.'],
+ emp:['ϟ EMP','Unterbricht die Bordwaffe eines getroffenen Konvoifahrzeugs für vier Sekunden.'],
+ smoke:['◌ Rauch','Verdeckt fünf Sekunden lang die Sicht für beide Seiten. Kein Sprengschaden.'],
+ signal:['✦ Signal','Setzt sieben Sekunden lang ein sichtbares Licht am Kontaktpunkt.'],
+ marker:['◇ Ortung','Markiert ein getroffenes Ziel kurz bei freier Sicht.'],
+ impulse:['↯ Impulsnagel','Weniger Schaden, längere Unterbrechung bei Wachen.'],
+ heavy:['▰ Wuchtbolzen','Stärkerer Impuls am Trefferpunkt.'],
+ reel:['⟳ Rückholleine','Mit B eine frei liegende Harpune einholen. Keine Bergung aus Körpern.'],
+ buoy:['◉ Leuchtboje','Markiert eine Wasserfläche mit einem schwimmenden Licht.']
 }
 const standard=['normal'],regular=['normal','hard','soft','fire','explosive']
-const table=Object.fromEntries(['pistol','dual','compact','mp','mp5','uzi','carbine','sg550','lmg','lever','shield','gatling'].map(k=>[k,regular]))
+const table=Object.fromEntries(['pistol','dual','compact','mp','mp5','uzi','carbine','sg550','lmg','lever','shield','gatling','g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','m60','mg42'].map(k=>[k,regular]))
 for(const id of ['eagle','revolver','akm','rifle'])table[id]=regular
-for(const id of ['gl','sechser'])table[id]=['normal','flash','gas']
-export const schrot=id=>['pump','double','rotation','repetier','automatik'].includes(id)
-export const modul=id=>['werfer','repetier','automatik'].includes(id)
+for(const id of ['gl','sechser'])table[id]=['normal','flash','gas','smoke','signal']
+for(const id of ['rocket','quad'])table[id]=['normal','armor','emp','smoke','signal']
+table.flare=['normal','smoke','signal']
+table.nail=['normal','marker','impulse']
+table.rivet=['normal','heavy','signal']
+table.harpoon=['normal','reel','buoy']
+export const schrot=id=>['pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
+export const modul=id=>['werfer','repetier','automatik','flamme'].includes(id)
 table.werfer=['normal','flash','gas','fire']
-for(const id of ['pump','double','rotation','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']
-table.bow=['normal','explosive','fire']
+for(const id of ['pump','double','rotation','spas','aa12','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']
+table.bow=['normal','explosive','fire','marker']
 table.fern=['normal','hard','fire','explosive']
 table.m82=['normal','hard','fire','explosive']
 export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive']:Object.hasOwn(table,id)?table[id]:standard
@@ -31,10 +45,16 @@ export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||
 export function loadName(id,type){
  if(type==='normal'){
   if(id==='bow')return 'Standardbolzen'
+  if(id==='flamme')return 'Brenngel'
+  if(id==='harpoon')return 'Freie Harpune'
+  if(id==='nail')return 'Standardnagel'
+  if(id==='rivet')return 'Standardbolzen'
   if(schrot(id))return 'Schrot'
   if(['gl','sechser','werfer'].includes(id))return 'Spreng'
  }
  if(type==='explosive'&&schrot(id))return 'Explosivschrot'
+ if(type==='marker')return id==='nail'?'◇ Markiernagel':'◇ Ortungsbolzen'
+ if(type==='signal'&&id==='rivet')return '✦ Signalbolzen'
  if(id==='bow')return type==='fire'?'Brandbolzen':'Explosivbolzen'
  return loads[type][0]
 }
@@ -62,11 +82,12 @@ export function loadSpec(b,k,id){
   }
   case 'slug':return {...b,pellets:1,damage:Math.round(b.damage*b.pellets*.78),range:72,kick:b.kick*1.17,spread:b.spread*.136}
   case 'dragon':return {...b,damage:Math.round(b.damage*.43),bodyDamage:b.damage,range:11,spread:b.spread*1.48}
-  case 'flash':case 'gas':return {...b,damage:0}
+  case 'impulse':return {...b,damage:Math.round(b.damage*.55)}
+  case 'flash':case 'gas':case 'signal':case 'smoke':case 'emp':case 'buoy':return {...b,damage:0}
   default:return b
  }
 }
-export const limit=(id,k)=>mengeFür(id,k,'vorrat')??({fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
+export const limit=(id,k)=>mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
 export const bank=(g,k)=>k===(g.baseLoad??'normal')?'reserve':k
 export function stockFor(id,full=false,base='normal'){
  return Object.fromEntries(loadTypes(id).filter(k=>k!==base).map(k=>[k,id==='dual'?0:full?limit(id,k):Math.min(mengeFür(id,k,'nachschub')??9,Math.ceil(limit(id,k)*.42))]))
@@ -103,6 +124,11 @@ export function initialAmmo(g,k,legacy=false){
   g.reserve+=g.mag;g.mag=n;g.stock[k]-=n
   if(g.chambers)g.chambers=g.chambers.map((_,i)=>i<n?'live':'empty')
  }
+ if(g.id==='quad'){
+  g.tubes=Array.from({length:4},(_,j)=>j<g.mag)
+  g.tube=0
+  if(['signal','smoke'].includes(k))g.seek=false
+ }
  if(g.id==='sechser')g.chamberLoads=g.chambers.map(c=>c==='live'?k:null)
  else {
   setRounds(g,Array(g.mag).fill(k))
@@ -116,6 +142,8 @@ export function validAmmo(g,v){
  const keys=Object.keys(stockFor(g.id,false,g.baseLoad))
  if(keys.length!==Object.keys(g.stock).length||!keys.every(k=>Number.isInteger(g.stock[k])&&g.stock[k]>=0&&g.stock[k]<=limit(g.id,k)))return false
  const ok=(r,n)=>r===undefined?v!=='prisma'||n===0:Array.isArray(r)&&r.length===n&&r.every(k=>validLoad(g.id,v,k))
+ if(g.id==='quad'&&g.rounds!==undefined&&(!Array.isArray(g.rounds)||new Set(g.rounds).size>1))return false
+ if(g.zweitRounds!==undefined&&(g.id!=='g36c'||g.magazine!=='coupled'||!ok(g.zweitRounds,g.zweitMag)))return false
  if(g.id==='sechser')return !g.rounds&&!g.leftRounds&&Array.isArray(g.chamberLoads)&&g.chamberLoads.length===6&&
   g.chamberLoads.every((q,j)=>g.chambers?.[j]==='live'?validLoad(g.id,v,q):q===null)
  return g.chamberLoads===undefined&&ok(g.rounds,g.mag)&&ok(g.leftRounds,g.left)

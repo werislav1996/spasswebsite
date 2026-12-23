@@ -1,5 +1,6 @@
 // Die Ziffern sind Bedienung. Intern bleibt die bisherige Reihenfolge
 // [Seite, Hauptwaffe A, Hauptwaffe B] über alle Generationen hinweg erhalten.
+import {neu47} from './werkstatt-teile.js'
 import {fitsSlot,slotIndex,slotNumber,groups,config} from './ausruestung.js'
 import {GUNS,hauptSpec as weaponSpec,variantFor,reserveOf} from './weapons.js'
 
@@ -8,19 +9,19 @@ export const platznamen=['Seitenwaffe','Hauptwaffe A','Hauptwaffe B']
 export const haupt=Object.keys(GUNS).filter(id=>id!=='dual'&&fitsSlot(id,1))
 export const seite=Object.keys(GUNS).filter(id=>id!=='dual'&&fitsSlot(id,0))
 export const klassen=[
- ['Kurzwaffen',['pistol','compact','revolver','dual','eagle','taser']],
- ['Maschinenpistolen',['mp','mp5','uzi']],
- ['Gewehre',['carbine','sg550','akm','lever','lmg','gatling']],
- ['Präzision',['rifle','fern','m82','bow']],
- ['Flinten und Werfer',['pump','double','gl','rocket','flare','sechser','rotation','quad']],
- ['Werkzeuge',['nail','rivet','flamer','bar','shield']]
+ ['Kurzwaffen',['pistol','compact','revolver','dual','eagle','taser','g18','b93']],
+ ['Maschinenpistolen',['mp','mp5','uzi','p90','vector','mp7','bizon']],
+ ['Gewehre',['carbine','sg550','akm','lever','lmg','gatling','scar','aug','famas','g36c','m60','mg42']],
+ ['Präzision',['rifle','fern','m82','bow','vss']],
+ ['Flinten und Werfer',['pump','double','gl','rocket','flare','sechser','rotation','quad','spas','aa12']],
+ ['Werkzeuge',['nail','rivet','flamer','bar','shield','harpoon']]
 ]
 // Tastenfolge der früheren Ausgaben. Die Reihenfolge der Klassen und
 // spätere Ergänzungen im Verzeichnis ändern keine Übungstaste.
 export const uebungstasten=['pistol','mp','bow','revolver','rifle','pump','carbine','dual',
  'double','lmg','lever','compact','fern','nail','bar','flare','rivet','shield','flamer',null,
  'mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation']
-export const uebung=[...uebungstasten.filter(Boolean),'quad','gatling']
+export const uebung=[...uebungstasten.filter(Boolean),'quad','gatling',...neu47]
 export function vorschlag(guns,a='',b='',side='pistol'){
  const kandidaten=[...guns,'mp','pump','carbine','lever']
  const frei=(id,belegt)=>haupt.includes(id)&&id!==side&&id!==belegt
@@ -31,6 +32,7 @@ export function ausstattung(w,g){
  const v=variantFor(w,g),c=config(g)
  return groups(g,v).map(row=>{
   const o=row.options.find(q=>q.value===c[row.key])
+  if(row.key==='geklappt'&&!c.geklappt||row.key==='daempfer'&&(!c.silencer||c.daempfer==='standard')||row.key==='schaft'&&c.schaft===row.options[0]?.value)return ''
   if(['support','grip','magazine','extra'].includes(row.key)&&['standard','none','factory'].includes(c[row.key]))return ''
   if(row.key==='laser'&&c.laser!=='none')return c.laser==='on'?'Laser an':'Laser aus'
   if(!o||row.key==='laser'&&c.laser==='none'||row.key==='akimbo'||
@@ -42,7 +44,7 @@ export function karte(w,j){
  const g=w.slots[j]
  if(!g)return {nummer:slotNumber(j),art:platznamen[j],name:'Leer',stand:'',info:''}
  const name=weaponSpec(w,g).name
- return {nummer:slotNumber(j),art:platznamen[j],name,stand:g.id==='bar'?'':(g.akimbo?g.left+' | ':'')+g.mag+' + '+reserveOf(g,g.selected??'normal'),info:ausstattung(w,g)}
+ return {nummer:slotNumber(j),art:platznamen[j],name,stand:g.id==='bar'?'':(g.akimbo?g.left+' | ':'')+g.mag+(g.magazine==='coupled'?' | '+g.zweitMag:'')+' + '+reserveOf(g,g.selected??'normal'),info:ausstattung(w,g)}
 }
 
 export function uebersicht(w,wahl){

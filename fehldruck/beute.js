@@ -68,7 +68,7 @@ export function erstfund(s,e,id,slot,mag,reserve){
  s.sw.beutestand=1
  return g
 }
-export const patronen=g=>g.mag+(g.left??0)+g.reserve+Object.values(g.stock??{}).reduce((a,b)=>a+b,0)
+export const patronen=g=>g.mag+(g.zweitMag??0)+(g.left??0)+g.reserve+Object.values(g.stock??{}).reduce((a,b)=>a+b,0)
 export function greifbar(s,q,reichweite=2.46){
  const p=s.p
  return !s.sw?.seat&&!p.motion&&!s.transit&&Math.abs(q.y-p.y)<=1.32&&dist(p,q)<=reichweite&&
