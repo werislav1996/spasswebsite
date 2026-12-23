@@ -91,6 +91,48 @@ for(const id of ids){
  }
 }
 assert.deepEqual(fehler,[])
+// Farb- und Konturmesh liefern die Ein- und Austritte des Strahls.
+// Unter dem Korn bzw. der Kimmenbasis darf bis zum Gehäuse keine Lücke liegen.
+function pruefeSitz(b,name){
+ const anker=sichtbar(b,name),visier=anker?.parent
+ assert(visier?.parent===b,b.name+' · '+name+' muss am festen Gehäuse sitzen')
+ const start=anker.localToWorld(new V(.37,0,.61))
+ const ray=new THREE.Raycaster(start,new V(0,-1,0).transformDirection(b.matrixWorld))
+ const teile=[...visier.children,...b.children].filter(o=>o.isMesh&&o.geometry.attributes.paint)
+ // Die Oberkante der Kimmenbasis liegt sechs Einheiten unter der Zielachse.
+ let innen=0,ende=anker.position.y-6
+ for(const hit of ray.intersectObjects(teile,false)){
+  const y=b.worldToLocal(hit.point).y
+  if(!innen)assert(y>=ende-.01,b.name+' · '+name+' schwebt um '+(ende-y))
+  if(hit.object.parent===b)return
+  innen+=Math.sign(hit.face.normal.y)
+  ende=y
+ }
+ assert.fail(b.name+' · '+name+' ohne festen Unterbau')
+}
+for(const id of ['p90','vector','mp7','bizon','uzi','mp5','mp']){
+ const {s,g,b,draw}=neu(id,{optic:'iron',silencer:true})
+ const pruefen=()=>{
+  draw()
+  pruefeSitz(b,'Korn')
+  // Bei der MP5 blickt der Strahl durch das offene Loch der Trommel.
+  if(id!=='mp5')pruefeSitz(b,'Kimme')
+ }
+ s.w.aim=1;pruefen()
+ for(const name of ['Korn','Kimme']){
+  const p=sichtbar(b,name).getWorldPosition(new V()).project(rig.camera)
+  assert(Math.hypot(p.x,p.y)<.0001,id+' · '+name+' ausserhalb der Visierlinie')
+ }
+ W.updateWeapons(s,{fire:true,pressed:true},1/60);pruefen()
+ s.t+=.7;W.updateWeapons(s,{reload:true},1/60)
+ assert(s.w.reload,id+' · Nachladen')
+ s.t=s.w.reload.start+.48*s.w.reload.duration;pruefen()
+ for(const {value} of groups(g).find(row=>row.key==='optic').options){
+  if(value==='iron')continue
+  g.optic=value;draw()
+  assert(!sichtbar(b,'Korn')&&!sichtbar(b,'Kimme'),id+' · doppelte Visierung mit '+value)
+ }
+}
 for(const id of ids.filter(canPair)){
  assert(schalldaempfer.includes(id))
  const {s,g,b,draw}=neu(id,{akimbo:true,silencer:true})
@@ -103,6 +145,7 @@ for(const id of ids.filter(canPair)){
   draw()
   links.updateWorldMatrix(true,true)
   if(!b.visible||!links.visible)continue
+  if(id==='mp7'||id==='uzi')pruefeSitz(links,'Korn')
   const rechts=sichtbar(b,'Schalldämpfer'),drueben=sichtbar(links,'Schalldämpfer')
   assert(rechts&&drueben,id)
   const l=suppressorLength(id)

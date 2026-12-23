@@ -76,8 +76,10 @@ function darstellung(a,{witness,ironSights}){
   box(a.slide,steel,0,41,-57,23,5,29);
   box(a.slide,K,0,47,-57,45,9,12);
   lauf(g,8,177,244,13);
-  ironSights(g,19,-167,59);
-  for(const i of signs)box(g,K,i*15,43,-167,6,34,17);
+  const visier=ironSights(g,19,-167,59);
+  bevel(visier,iron,0,42,19,34,6,19,2);
+  bevel(visier,coal,0,41,-167,32,12,20,3);
+  for(const i of signs)box(visier,K,i*15,43,-167,6,34,17);
   magazin(a,witness,32,8,173,35,-.073,iron,true);
   schild(a,'M I N I   /   32',28.5,-7,-49,76,12,'#ffcf66');
   Object.assign(a,{front:244,height:8,sight:59,off:[-17,-45,-139]});

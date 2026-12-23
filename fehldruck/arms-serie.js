@@ -61,6 +61,8 @@ function schloss(a,x,y,z,d){
 function laufschiene(g,y,z,n){
  bevel(g,coal,0,y,z-(n-1)*6,31,10,n*12,3);
  for(let i=0;i<n;i++)box(g,i===0?steel:iron,0,y+5,z-i*12,39,6,7);
+ // Die vordere Klemme greift über die letzten zwei Stege.
+ return {hinten:z-12,vorne:z-(n-1)*12+6,basis:y+3};
 }
 function schacht(a,y,z,griff){
  a.magHome=[0,y,z];a.magHold=griff;
@@ -171,9 +173,19 @@ function pistole(a,{ironSights,witness}){
  standard(a,witness,italien?15:17,-17,12);
  Object.assign(a,{height:9,front,sight:42,off:[-27,-68,-16]});
 }
+function schienenvisier(g,ironSights,{hinten,vorne,basis},sicht){
+ const visier=ironSights(g,hinten,vorne,sicht);
+ const hoehe=sicht-13-basis;
+ for(const z of [hinten,vorne]){
+  bevel(visier,iron,0,basis+hoehe/2,z,41,hoehe,23,2);
+  for(const s of linksRechts)screw(visier,s*20,basis+hoehe/2,z,2);
+ }
+ bevel(visier,coal,0,sicht-13,vorne,21,5,18,2);
+}
 function kurz(a,{ironSights,witness}){
  const g=a.body,id=a.id,mp7=id==='mp7',v=id==='vector',p90=id==='p90';
  const front=mp7?289:v?336:p90?316:492,y=p90?1:7;
+ let schiene;
  if(p90){
   bevel(g,olive,0,-7,-25,64,65,435,17);
   bevel(g,olive,0,-36,117,65,82,151,19);
@@ -186,7 +198,7 @@ function kurz(a,{ironSights,witness}){
   }
   // Der Tragegriff liegt vor der Kassette. Der obere Weg bleibt frei.
   bevel(g,coal,0,36,-230,52,57,65,11);
-  laufschiene(g,68,-191,7);standard(a,witness,50,42,-13);
+  schiene=laufschiene(g,68,-191,7);standard(a,witness,50,42,-13);
   rippen(g,iron,32,-6,-108,7,14,22,6,-.5);
  }else if(v){
   bevel(g,sand,0,2,-104,61,68,306,11);
@@ -196,14 +208,14 @@ function kurz(a,{ironSights,witness}){
    rod(g,iron,[s*22,-19,31],[s*22,-101,-74],8);
    for(let i=0;i<4;i++)box(g,K,33*s,-48-i*14,-119+i*4,3,7,38,-.27);
   }
-  laufschiene(g,37,28,23);standard(a,witness,19,-65,-111);
+  schiene=laufschiene(g,37,28,23);standard(a,witness,19,-65,-111);
   a.schlittengewicht=teil(g,'Hubgewicht',0,-34,-148);
   box(a.schlittengewicht,steel,0,0,0,68,20,47);
   rippen(g,iron,31,11,-168,6,13,24,6,.27);
  }else if(mp7){
   bevel(g,schiefer,0,0,-102,54,68,294,10);
   bevel(g,coal,0,-23,-164,57,35,110,9);
-  laufschiene(g,36,28,22);rippen(g,K,28,2,-112,8,13,27,6);
+  schiene=laufschiene(g,36,28,22);rippen(g,K,28,2,-112,8,13,27,6);
   standard(a,witness,20,-18,12);
  }else{
   bevel(g,schiefer,0,0,-110,54,67,313,10);
@@ -216,7 +228,16 @@ function kurz(a,{ironSights,witness}){
  rohr(g,y,front-119,front,13);schloss(a,p90?34:31,10,-58,81);
  stempel(g,({mp7:'MP 7',vector:'V  /  2',p90:'P  90',bizon:'PP  /  19'})[id],p90?34:31,-14,-42,64);
  const sicht=p90?96:mp7?62:v?61:58;
- ironSights(g,p90?-201:14,p90?-262:45-front,sicht);
+ if(schiene)schienenvisier(g,ironSights,schiene,sicht);
+ else{
+  // Die Bizon hat vorne nur den festen Lauf. Die Schelle sitzt vor der Schnecke.
+  const z=45-front,visier=ironSights(g,14,z,sicht);
+  bevel(visier,iron,0,38,14,35,14,24,4);
+  barrel(visier,coal,y,z,16,22);
+  bevel(visier,iron,0,31,z,18,29,17,4);
+  bevel(visier,coal,0,44,z,24,6,21,2);
+  for(const s of linksRechts)screw(visier,s*9,31,z);
+ }
  Object.assign(a,{height:y,front,sight:sicht,off:p90?[-23,-53,-190]:v?[-24,-49,-229]:mp7?[-21,-49,-172]:[-22,-54,-318]});
 }
 

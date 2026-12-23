@@ -16,6 +16,8 @@ Die 47 Grundwaffen nutzen für Werkstatt, Spiel und Studio denselben Modellbau i
 | M60, MG42 | Deckel, Gurt und Zuführung, an der MG42 zusätzlich die Wärme des Laufs |
 | Harpune | Speer, Ladebewegung, wahlweise Seilrolle |
 
+`arms-serie.js` setzt die vordere Klemme bei P90, Vector und MP7 über die letzten beiden Stege der Schiene. Die Bizon trägt das Korn an einer Schelle auf dem festen Lauf. Bei der Mini-Uzi verbindet ein Sockel in `arms-ausgabe.js` den Mittelsteg mit dem Gehäuse. Beim Optikwechsel verschwinden die Sockel zusammen mit Kimme und Korn. Die Zielhöhe bleibt gleich.
+
 [arms-griffe.js](arms-griffe.js) baut die Querschnitte und Beläge der [Haupt- und Vordergriffe](GRIFFE.md). Die Abmessungen und Farbakzente folgen dem Gehäuse. Holz, Griffband, Gummi, Metall und Nassgriff haben eigene Oberflächen. Die Griffachse bleibt beim Wechsel der Schale erhalten.
 
 Für die 31 bisherigen Modelle und die neue Serie blendet `arms-werkstatt.js` die zur Konfiguration passenden Griffe, Schäfte und Zusatzteile ein. Dazu gehören etwa Leuchtband, Schutzrahmen, Füllstandsanzeigen und Kühlteile. Beim Locher sitzt der Handschutz am Gehäuse. In der Werkstatt stützt die zweite Hand den Magazinboden, damit der Bügel frei zu sehen ist. Der Vierdruck kann gleichzeitig den seitlich versetzten Tragegriff und einen offenen Zielrahmen tragen. Die Stellung für den Paarbetrieb wird bei der Anzeige abgeleitet. Die gespeicherte Einzelkonfiguration bleibt erhalten.
@@ -31,7 +33,7 @@ Die Befehle starten im Verzeichnis `fehldruck`. Die beiden Python-Proben verwend
 
 | Befehl | Beobachtetes Ergebnis |
 | --- | --- |
-| `node tests/arsenal47-bild.mjs` | 47 Studiomodelle, 981 Teileproben mit zugehörigen Ankern und 10 Paarkonfigurationen bestanden. Zusätzliche Prüfungen für Setzer, SPAS und drei Klarsichtmagazine bestanden. Die neuen Proben prüfen ausserdem drei Visierachsen, kalte und heisse Ringe, getrennte Studioexemplare, alle drei Tankgrössen und abnehmbare Griffe. |
+| `node tests/arsenal47-bild.mjs` | Die Probe prüft bei sieben MPs die Visierlinie und den Sitz des Korns beim Zielen, Schiessen und Nachladen. Dazu misst sie am gebackenen Modell den Materialkontakt bis zum Gehäuse. 47 Studiomodelle, 981 Teileproben mit zugehörigen Ankern und 10 Paarkonfigurationen bestanden. Zusätzliche Prüfungen für Setzer, SPAS und drei Klarsichtmagazine bestanden. Die neuen Proben prüfen ausserdem drei Visierachsen, kalte und heisse Ringe, getrennte Studioexemplare, alle drei Tankgrössen und abnehmbare Griffe. |
 | `node tests/griffe.mjs` | 212 Hauptgriffe, 51 Vordergriffe und Bügel, 150 Stützhandpositionen, zehn Paare und 540 Nachladebilder bestanden. |
 | `node tests/b-daempfer.mjs` | 33 Aufsätze und 43 Mündungen einschliesslich der Paare, Laserabstände und Kipplauf bestanden die Prüfung. |
 | `node tests/b-animation.mjs` | 58 Einträge bei 30, 60 und 120 Hz einschliesslich Abbrüchen an Phasengrenzen bestanden. |
