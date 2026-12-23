@@ -22,11 +22,20 @@ window.rundgang=async modus=>{
     'Windfang','Hoftor','Hofgang','Velounterstand','Gemeinschaftshof','Tiefgarage','Garagenrampe',
     'Vorplatz','Tramhalt','Marktplatz','Arkaden','Ladenpassage','Versand','Rollenbahn','Drucksaal','Hofausgang']
   :['Garderobe','Hoftreppe','Hof Antritt 12','Hof Austritt 10','Wäschesteg','Servicetür','Spielhof',
-    'Einkaufshalle','Marktplatz','Tramhalt','Tramquerung','Hofdurchfahrt','Hallentor','Gewerbehof','Seiteneingang','Papierlager','Drucksaal']
+    'Gemeinschaftshof','Parkfelder','Einkaufshalle','Durchfahrt','Haltekante','Tramquerung','Südtrottoir',
+    'Hofdurchfahrt','Hallentor','Werkplatz','Instandhaltung','Werkstattgang','Warenprüfung',
+    'Gewerbehof','Anlieferung','Seiteneingang','Papierlager','Drucksaal','Hofausgang']
  const offen=new Set(punkte)
  for(const a of offen)if(!n[a])throw Error(a+' fehlt')
  // Bei geraffter Wiedergabe keine Partikel aus 180 Takten in einem Bild stapeln.
- const lauf=spielen(s,modus,e=>{if(['swissSave','hint','sitzwechsel'].includes(e.type))emit(e)})
+ let r17=0,hinweis=false
+ const lauf=spielen(s,modus,e=>{
+  if(e.type==='hint'&&e.text==='R17 · Zürich Flughafen'){
+   if(s.sw.done||s.mode!=='play')throw Error('Hinweis nach Abschluss')
+   r17++;hinweis=true
+  }
+  if(['swissSave','hint','sitzwechsel'].includes(e.type))emit(e)
+ })
  let t=0
  previous=null
  render(0)
@@ -34,7 +43,7 @@ window.rundgang=async modus=>{
   for(;;){
    const q=lauf.next()
    if(q.done){
-    if(s.mode!=='report'||!s.sw.done)throw Error('Durchlauf ohne Abschluss')
+    if(s.mode!=='report'||!s.sw.done||r17!==1||hinweis)throw Error('Durchlauf ohne Abschluss oder eindeutigen Hinweis')
     return {fertig:true,...q.value,ausgelassen:[...offen]}
    }
    const p=s.p
@@ -43,6 +52,7 @@ window.rundgang=async modus=>{
     const ziel=n[name]
     if(Math.hypot(p.x-ziel.x,p.y-ziel.y,p.z-ziel.z)<.84){nah=name;break}
    }
+   if(hinweis){nah='R17';hinweis=false}
    if(nah||++t%180===0)render(1/60)
    if(nah){
     offen.delete(nah)

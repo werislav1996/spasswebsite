@@ -43,15 +43,20 @@ setup="""async () => {
    if(ort==='Eingang Fahrzeughalle')p={...p,x:85.9}
    if(ort==='Pult')p={...p,z:3.19}
   }
-  const sw={phase:p.phase,doors:map.doors.map(()=>({open:.275})),signal:sendung>0?1:0,n:map.n}
-  if(sendung){sw.sendestart=4.32;sw.abzug=4.32}
-  if(n===13){
-   const stand=newGame(false,map.id)
-   stand.t=ort?9.4:1.24
-   Object.assign(stand.p,p)
-   world.update(stand,1/60,{low:innerWidth<800,mobile:innerWidth<800})
-  }else world.update({op:map.id,t:4.32,p,sw},1/60,{})
-  if(sendung)world.update({op:map.id,t:4.32+sendung,p,sw},1/60,{})
+  // R17 liest die Torschalter, die folgenden Karten auch den Konvoi und
+  // die Besatzungen. Jede Ansicht erhält den vollständigen Spielzustand.
+  const stand=newGame(false,map.id),sw=stand.sw
+  Object.assign(stand.p,p)
+  stand.t=n===13?(ort?9.4:1.24):4.32
+  if(n!==13){
+   sw.phase=p.phase
+   for(const d of sw.doors)d.open=.275
+   sw.signal=sendung>0?1:0
+   if(sendung){sw.sendestart=4.32;sw.abzug=4.32}
+  }
+  const optionen={low:innerWidth<800,mobile:innerWidth<800}
+  world.update(stand,1/60,optionen)
+  if(sendung){stand.t+=sendung;world.update(stand,1/60,optionen)}
   camera.position.set(p.x,p.y+1.56,p.z)
   let pitch=-.092
   if(ziel){

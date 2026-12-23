@@ -58,7 +58,9 @@ export function strassenraum(m){
   betrieb('Hallenhof',200,237.5,210,232)
   betrieb('Sanitätsraum Nord',176,192,210,214)
   betrieb('Sanitätsraum Süd',176,192,230,234.5)
-  betrieb('Materialschleuse',196.5,204.5,236.5,253.5)
+ // Nordabschluss an der Aussenseite der Schleusenwand. Die offene
+ // Südseite hinter der zweiten Wand gehört zum begehbaren Ladenhof.
+ betrieb('Materialschleuse',196.5,204.5,239.7,253.5)
   betrieb('Ladenhof',175,204.5,253.5,273.5)
   betrieb('Zustellung',197,204,273.5,284.5)
   betrieb('Bürozugang',204,221,264,274)
@@ -114,7 +116,9 @@ export function strassenraum(m){
   for(const [x,z,stapel] of [[58.8,236,3],[61.5,236,1],[81,236,2],[83.54,236,2],[86.1,236,4],[107,236,2],[112,254.1,1],[113.85,254.15,3],[149.9,236.08,2]]){
    bau('druckgut',x,4,z,1.61,.158+.424*stapel,1.15,stapel,'wood')
   }
-  for(const [x,z,farbe] of [[76.71,254.12,1],[86.97,253.93,0],[93.81,254.29,5],[104.07,254.4,4]])bau('nachtwagen',x,4,z,1.96,1.56,4.56,farbe,'metal')
+  // Die beiden Lieferwagen stehen mit dem Heck an den Rampen im Werkplan.
+  // Neben der Schichtgarage bleibt ein einziger privater Parkplatz besetzt.
+  bau('nachtwagen',86.97,4,253.93,1.96,1.56,4.56,0,'metal')
   for(const [x,z] of [[66,236.32],[98.94,254.28],[153,236.23]])bau('rollbox',x,4,z,2.16,1.73,1.45,0x346458)
   for(const [x,i] of [[-76,2],[-57,0],[-19,1],[5,4],[13,5],[47,2],[62,3]])auto(x,4.074,181.59,i)
   for(const x of [-81,-38,-30.2,-1.2,18.7,52.1,68.6])bau('linde',x,4.074,181.64,.49,3.4,.49,0x5b713a,'wood')

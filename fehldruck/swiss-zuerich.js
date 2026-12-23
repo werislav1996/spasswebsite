@@ -1,3 +1,5 @@
+import {nachtwerk,ausfahrt} from './swiss-zuerich-nachtschicht.js'
+import {hausprofil,garagenprofil} from './swiss-zuerich-haus.js'
 // Haupttreppe und Waschhaus haben dieselbe Geschosshöhe. Die Platten an
 // den Wenden sind echte Böden. Unter den Läufen bleibt der Luftraum offen.
 export function mietshaus(m,{P,K,W,L,A,solid}){
@@ -178,7 +180,7 @@ export function strassenzug(m,{solid,W,P,L}){
   [46,80,15,17,14,'W',2],[-51,70,18,19,20,'E',2],[-54,92,23,23,20,'E',0],
   [0,102.6,27,11.2,14,'N',1],[28,102.6,27,11.2,19,'N',0],[52,103,19,13,16,'N',1],
   [-105,99,42,22,17,'S',1],[-58,97,28,19,19,'S',0],[-110,148,24,21,18,'N',2],
-  [-79,153.7,19,13.4,14,'S',0],[-39,153,19,12,17,'S',1],
+  [-79,153.7,19,13.4,14,'S',0],[-38.5,153,18,12,17,'S',1],
   [-19,151,19,15,21,'S',2],[2,152,20,16,18,'S',1,'NACHTKIOSK'],[29.25,152,10.5,17,16,'S',0,'BACKSTUBE'],
   [47,147,22,16,18,'S',1,'CAFÉ CORA'],[64.5,143,11,12,17,'S',0],
   [-24,196,20,20,12,'N',0],[-3,198,20,21,18,'N',1],[16,198,15,21,21,'N',2],
@@ -188,7 +190,8 @@ export function strassenzug(m,{solid,W,P,L}){
   [122,162,12,19,7.54,'W',0,'RIVA'],[162,174.56,16,44,13,'W',2],
   [208,158,18,49,18,'W',2],[247,196,19,68,18,'W',2],
   [78,285,44,38,20,'E',2],[143,284,23,45,23,'E',1],[200,304,88,14,17,'N',2],
-  [282,213,47,22,21,'S',2],[318,252,23,52,15,'W',2],[244,294,42,41,23,'E',1],
+  [(258.5+ausfahrt.x-ausfahrt.w/2)/2,213,ausfahrt.x-ausfahrt.w/2-258.5,22,21,'S',2],
+  [318,252,23,52,15,'W',2],[244,294,42,41,23,'E',1],
   [305,337,78,24,16,'N',2],
   [-101,177,17,34,19,'E',2],[-84,198,25,25,18,'N',1],[-62,196,17,20,17,'N',0],
   [-44,196,18,19,14,'N',1],[-71,226,41,27,22,'N',2],[-91,145,12,21,17,'S',1],
@@ -197,7 +200,8 @@ export function strassenzug(m,{solid,W,P,L}){
   [-155.2,128,15.2,25,13,'E',2],[-139.2,112.3,16.8,17.4,18,'S',1],
   [-122.8,115.5,15.6,11,14,'S',0],[-106.9,115.5,15.6,11,15,'S',2],
   [-135.2,143.7,24.3,17.4,16,'N',0],[337.25,306,23,41,13,'W',2],
-  [284.65,323.15,31.3,3.68,9,'N',2]
+  [284.65,323.15,31.3,3.68,9,'N',2],
+  [(305.5+ausfahrt.x+ausfahrt.w/2)/2,213,305.5-ausfahrt.x-ausfahrt.w/2,22,13.2,'S',2]
  ]
  let nr=0
  for(const [x,z,w,d,h,seite,stil,laden] of parzellen){
@@ -222,7 +226,8 @@ export function strassenzug(m,{solid,W,P,L}){
  P('Garagentreppe',-49.2,146,0,3);P('Parkausgang',-49.2,172,4,3);P('Treppenaustritt',-49.2,171.4,4,3)
  P('Fussgängerausgang',-49.2,142,0,3)
  L('Tiefgarage|Fussgängerausgang|Garagentreppe',2.45,'walk')
- W('Garagentreppe','Treppenaustritt',2.5,'stairs');L('Treppenaustritt|Parkausgang|Garagenrampe',2.9)
+ const garagentreppe=W('Garagentreppe','Treppenaustritt',2.5,'stairs')
+ L('Treppenaustritt|Parkausgang|Garagenrampe',2.9)
  // Die Öffnung zu den Lauben zeigt über die ganze Breite auf den Platz.
  m.nodes.Arkaden.klang='atrium'
  // Diese Öffnungen haben eine eigene Schwelle. Eine zusätzliche Schräge zur
@@ -265,7 +270,10 @@ export function strassenzug(m,{solid,W,P,L}){
  L('Marktgasse|Liefergasse|Caféhinterhof|Lieferzugang Café|Café',3.45)
  // Stützwände folgen der gesamten Rampe. Die offenen oberen Enden treffen
  // die waagrechte Strassenplatte. Auch das östliche Trottoir steigt stetig.
- for(const x of [-62.69,-51.31,-47.76])bauteil('mauer',x,2.42,158.2,.372,5.48,26.4)
+ bauteil('mauer',-62.69,2.42,158.2,.372,5.48,26.4)
+ garagenprofil(m,garagentreppe,bauteil)
+ hausprofil(m,solid)
+ for(const b of m.solids)if(b.x===-38.5&&b.z===153)b.wohnbau='Rücksprung Garagentreppe'
  for(const x of [12.3,23.7])bauteil('mauer',x,2.38,149.25,.4,5.24,22.5)
  for(const z of [122.8,131.2])bauteil('mauer',46,2.38,z,24,5.24,.4)
  bauteil('decke',18,8.15,148.4,12,.34,12.4)
@@ -285,7 +293,11 @@ export function strassenzug(m,{solid,W,P,L}){
   bauteil('parzelle',x,4+h/2,z,w,h,d,'concrete',{seite:'N',stil:2,index:nr++})
  }
  // Der Vorbau mit den Rollenwechslern steht vor dem Druckhaus.
- bauteil('mauer',93,4.471,227.5,30,9.07,4)
+ bauteil('mauer',93,4.418,227.5,30,.836,4)
+ bauteil('mauer',93,8.729,227.5,30,.554,4)
+ for(const [x,w] of [[83.09,10.18],[96.915,4.84],[106.83,2.34]])glas(x,6.644,229.49,w,3.616,.074)
+ for(const x of [91.31,102.52])bauteil('stahl',x,6.644,229.49,6.36,3.616,.074,'metal')
+ for(const x of [78.07,107.93])glas(x,6.644,227.48,.073,3.616,4)
  bauteil('decke',93,14.058,227.5,30,.277,4)
  glas(93,11.449,229.49,30,4.882,.074)
  for(const x of [78.07,107.93])glas(x,11.454,227.48,.073,4.89,4)
@@ -323,6 +335,12 @@ export function strassenzug(m,{solid,W,P,L}){
  for(const x of [132.69,153.31])for(const z of [186.7,193.51,204.67,211.5]){
   bauteil('schaufenster',x,5.76,z,.375,3.52,6.617,'wood')
  }
+ nachtwerk(m,{solid,W,P,L})
+ // Auf der Aussenseite der Stützmauern schliessen die Remise im Westen
+ // und der rückwärtige Trakt am Band die bisher offenen Hoffluchten.
+ for(const [x,z,w,d,h,seite] of [[29.21,249.46,18,32.86,12.79,'E'],
+   [47.21,271.41,17.36,10.36,10.44,'N'],[227.18,178.45,20.26,18.44,15.17,'S']])
+  bauteil('parzelle',x,4+h/2,z,w,h,d,'concrete',{seite,stil:2,index:nr++})
 }
 
 // Randmauern nur dort, wo eine Parzelle wirklich endet. Eine nebenan

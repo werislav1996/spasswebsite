@@ -6,6 +6,7 @@ import {wegAchse,roehrenBild} from './swiss-roehren.js'
 // Operation Alpenrot. Ein Druckbogen pro Ort, ein gemeinsamer Instanzsatz für
 // Architektur und Inventar. Die Geometrie kommt aus derselben Karte wie die Physik.
 import {hausTeil,wohnbild} from './swiss-zuerich-bild.js'
+import {wohnungstuer} from './swiss-zuerich-hausbild.js'
 import {strassenBau} from './swiss-zuerich-strasse.js'
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {ortsbau} from './swiss-ortsbau.js'
@@ -56,7 +57,7 @@ function weg(k,m,c,e){
   k.cyl(p.x,p.y-.138,p.z,w,.239,w,str?0x515150:c.floor,str?4:5)
  }
  if(stufen){
-  const n=Math.max(1,Math.ceil(Math.abs(y)/.165))
+  const n=e.stufenzahl??Math.max(1,Math.ceil(Math.abs(y)/.165))
   for(let i=0;i<n;i++){
    const u=(i+.5)/n
    block(0,u,-.117,w,L/n+.012,.234,light,7,0)
@@ -138,6 +139,7 @@ function konstruktion(k,b,m,c,bewegt){
   band(l*.39,u+1.09,.14,.34,t+.056,black)
   band(l*.39,u+1.08,.052,.26,t+.105,light)
   band(-l*.36,u+1.61,.066,.48,t+.015,wood?0xe4c59a:petrol,12)
+  if(m.n===1)wohnungstuer(k,m.doors[b.door])
   k.end()
   bewegt.push(s=>{
    const f=1-(s.sw.doors[b.door]?.open||0)
@@ -277,6 +279,15 @@ function abschnitte(root,m,c){
 }
 export function buildSwiss(scene,map,images,camera){
  const root=new T.Group(),k=pressKit(root),bewegt=[],c=licht(map.n),far=camera?.far
+ // Kleine Zürcher Beschläge und Anschriften brauchen keine 74 Pixel
+ // Druckhöhe. Haupttafeln und die drei Seiten des R17 bleiben hochaufgelöst.
+ if(map.n===1){
+  const sign=k.sign
+  k.sign=(text,x,y,z,w,h,a,fg,bg,roll,tilt,hoehe)=>{
+   const klein=h<=.46&&text!=='ZÜRICH FLUGHAFEN'&&text!=='R17'
+   return sign(text,x,y,z,w,h,a,fg,bg,roll,tilt,hoehe??(klein?42:undefined))
+  }
+ }
  root.name='SWISSMAN · '+map.zone
  if(camera){camera.far=[3,6,9,10,11].includes(map.n)?2400:480;camera.updateProjectionMatrix()}
  boden(k,map,c)

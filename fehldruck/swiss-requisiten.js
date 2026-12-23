@@ -1,6 +1,7 @@
 import {lieferung} from './swiss-adlerauge-karte.js'
 import {sonderformat} from './swiss-inventar.js'
 import {stellplan} from './swiss-stellplan.js'
+import {wohnmoebel} from './swiss-zuerich-haus.js'
 import {rolltor,vorfeldBau} from './swiss-kloten-vorfeld.js'
 import {terminalSchwellen,terminalMoebel} from './swiss-kloten-terminal.js'
 import {klotenAblagen} from './swiss-kloten-funde.js'
@@ -81,6 +82,7 @@ export function einrichten(map){
  if(map.n===2)flugzeug(map)
  const moeblieren=stellplan(map,format)
  for(const r of map.rooms)moeblieren(r,r.inventar??plan(map,r),gruppen[map.n]?.[r.roomName??r.name])
+ if(map.n===1)wohnmoebel(map)
  if(map.n===2)terminalMoebel(map)
  if(map.n===4)map.wohnabschluss()
  if(map.n===6)werftAblagen(map)

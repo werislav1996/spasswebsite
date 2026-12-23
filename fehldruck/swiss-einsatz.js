@@ -1,3 +1,4 @@
+import {lieferzeichen,r17Lesen} from './swiss-zuerich-r17.js'
 import {beginn,bahnhof,richtung,notziel,nachschub} from './swiss-adlerauge.js'
 import {pultAktion,uebernehmen} from './swiss-adlerauge-drohnen.js'
 import {karte,untergrund,abschnitt as fortschritt} from './swiss-karte.js'
@@ -27,6 +28,8 @@ export function vorbereiten(s,id,carry=[]){
  if(m.n===1){
   s.items=zuercherWaffen()
   s.sw.quartier=1
+  s.sw.nachtwerk=1
+  s.sw.nachtplan=1
   s.sw.auftakt={tv:false,nei:false,ausgeruestet:false}
  }
  if(m.n===3)s.sw.strasse=2
@@ -123,6 +126,10 @@ export function aufgabe(s){
  }
  const m=karte(s.op),sw=s.sw,p=s.p
  const [ziel,auftrag]=m.n===13?richtung(s,m):[m.n===8?reduitZiel(m,s):pflicht(m,sw)]
+ if(m.n===1&&!sw.evidence&&dist(p,m.exit)<12){
+  const b=m.props.find(q=>q.type==='ausgabe')
+  return ['R17 am Lieferwagen finden',[b.x,b.y-b.h/2+1.73,b.z-.67],'R17 am Lieferwagen finden']
+ }
  if(auftrag&&ziel.z<-40)return [auftrag,[ziel.x,ziel.y+1.25,ziel.z],auftrag]
  if(m.n===3&&sw.seat){
   const ziel=sw.seat==='car1'?'Raststätte · Tunnel oder Ufer':'Villa Meggen · Dorf oder Mosterei'
@@ -241,6 +248,8 @@ export function verlauf(s,vor,i,dt,emit){
  }
  abschnitt(s,sw.reached,emit,'Fahrt')
  beleg(s,m,emit)
+ if(m.n===1&&!sw.evidence){lieferzeichen(s,m,emit);return}
+ if(m.n===1&&r17Lesen(s))return
  if(sw.connected&&sw.signal<1&&[5,12].includes(m.n)){
   const pos=schaltpunkt(m)
   abschnitt(s,5,emit,'Kamera angeschlossen')

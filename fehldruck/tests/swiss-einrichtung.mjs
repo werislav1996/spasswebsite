@@ -8,7 +8,8 @@ import {sonderformat,bezeichnung} from '../swiss-inventar.js'
 import {plaene} from '../swiss-raumplan.js'
 import {stellplan} from '../swiss-stellplan.js'
 
-const erwartet=[26,24,12,41,11,16,14,32,17,15,15,20]
+// Zürich ergänzt Behandlung, Schichtgarderobe, Verbrauchsmaterial und Schichtbüro.
+const erwartet=[30,24,12,41,11,16,14,32,17,15,15,20]
 const werte={},verbaut=new Set(),motive=new Set(),belaege=new Set(),lichter=new Set()
 let neu=0,gesamt=0,anker=0,teile=0,treppen=0
 const wichtig={
@@ -73,8 +74,17 @@ function sitzt(m,r,a){
 }
 for(let n=1;n<=12;n++){
  const id='swiss'+String(n).padStart(2,'0'),m=karte(id)
- const innen=m.rooms.filter(r=>r.inside)
- assert.equal(innen.length,erwartet[n-1])
+ const raeume=m.rooms.filter(r=>r.inside)
+ assert.equal(raeume.length,erwartet[n-1])
+ // Der Zürcher Schichttrakt teilt ein bestehendes Deck. Seine Einrichtung
+ // entsteht im Druckwerk direkt am Baukörper, ohne zweiten Katalogauftrag.
+ const trakt=n===1?{Behandlung:'Medizinschrank',Schichtgarderobe:'Umkleide',Verbrauchsmaterial:'Materialregal',Schichtbüro:'Schichtpult'}:{}
+ for(const [name,einbau] of Object.entries(trakt)){
+  const r=raeume.find(q=>q.name===name)
+  assert.ok(r?.zugang&&m.ways.some(e=>e.a===r||e.b===r),name+' Zugang')
+  assert.ok(m.solids.some(b=>b.druckwerk===einbau&&Math.abs(b.x-r.x)<r.w/2&&Math.abs(b.z-r.z)<r.d/2),name+' Einrichtung')
+ }
+ const innen=raeume.filter(r=>!Object.hasOwn(trakt,r.name))
  assert.deepEqual(plaene(n).sort(),innen.map(r=>r.name).sort())
  const benoetigt=wichtig[n].filter(a=>!m.props.some(b=>b.room+'/'+b.type===a))
  assert.deepEqual(benoetigt,[],id)
@@ -85,8 +95,10 @@ for(let n=1;n<=12;n++){
   anker++;motive.add(q.motiv);belaege.add(q.belag);lichter.add(q.licht)
   if(q.wandfeld){
    const [l,u]=q.wandfeld
-   assert.equal(q.anker.seite,'S',ort)
-   assert.ok(q.anker.x-q.anker.w/2>=l-.001&&q.anker.x+q.anker.w/2<=u+.001,ort+' Stahlprofile')
+   const seite=n===1&&r.name==='Bad'?'N':n===1&&r.name==='Sanitätsraum'?'W':'S'
+   assert.equal(q.anker.seite,seite,ort)
+   const mitte=seite==='W'?q.anker.z:q.anker.x
+   assert.ok(mitte-q.anker.w/2>=l-.001&&mitte+q.anker.w/2<=u+.001,ort+' Wandfeld')
    if(q.montagehoehe)assert.ok(Math.abs(q.anker.y-r.y-q.montagehoehe)<.001,ort+' Höhe über Geländer')
   }
   const k=bausatz(ort)
@@ -148,7 +160,7 @@ for(let n=1;n<=12;n++){
   assert.ok(m.solids.includes(b),b.type+' nicht fest')
   teile+=k.formen.length
  }
- console.log(n,innen.length,'Innenräume',m.props.length,'feste Objekte',protokoll.filter(p=>p.neu).length,'zusätzliche Einbauten')
+ console.log(n,raeume.length,'Innenräume',m.props.length,'feste Objekte',protokoll.filter(p=>p.neu).length,'zusätzliche Einbauten')
 }
 assert.deepEqual([...verbaut].sort(),Object.keys(sonderformat).sort())
 assert.equal(anker,243)

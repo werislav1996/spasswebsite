@@ -357,7 +357,7 @@ for(const [n,gruppen] of Object.entries(posten)){
 }
 // Einzelne Posten sichern eine zweite Ebene des gleichen Auftrags.
 export const aussenposten={
- 1:{26:['Hallentor','Werkplatz','Hofeinfahrt prüfen']},
+ 1:{25:['Warenprüfung','Anlieferung','Fracht gegen Liste prüfen'],26:['Hallentor','Werkplatz','Hofeinfahrt prüfen']},
  2:{7:['Galerie Nord','Schalter','Nordempore am Kontrollzugang absuchen'],
     9:['Galerie Süd','Fluggastbrücke','Südempore bis zur Fluggastbrücke kontrollieren']},
  3:{9:['Café','WC','Kaffeetische am hinteren Durchgang kontrollieren'],

@@ -682,7 +682,7 @@ export function modell(k,v,map){
  else if(v.kind==='heli')heli(k,v,root,m,bewegung)
  else if(v.kind==='gondel'||v.kind==='kabine')kabine(k,v,root,m,bewegung,map.n===12)
  else if(v.kind==='ac')station(k)
- else automodell(k,v,root,m,bewegung,map.n===3&&v.kind==='car')
+ else automodell(k,v,root,m,bewegung,map?.n===3&&v.kind==='car')
  if(v.hub!=null){
   const {x,y,z}=v.ursprung
   const hub=k.begin(x,y,z)

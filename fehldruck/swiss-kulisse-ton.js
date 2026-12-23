@@ -104,12 +104,25 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   if(sw.auftakt?.ausgeruestet)einmal('Nachbarwohnung','swissTuer',7,.68,.29)
   quelle('Drucksaal','rotor',.46,23);quelle('Versand','belt',.25,15)
   schlag('Drucksaal','roller',1.36,22,.315)
+  quelle('Hofdurchfahrt','belt',.24,38,.86)
+  quelle('Instandhaltung','rotor',.13,18,.72)
+  schlag('Werkstattgang','roller',2.71,11,.159,.74)
+  schlag('Rollenwechsel','roller',2.18,26,.31)
+  schlag('Altpapierrückgabe','roller',2.56,11,.179,.89)
+  quelle('Rollenbahn','belt',.23,19,1.13)
+  schlag('Leergut','roller',3.81,18,.22,1.23)
+  quelle('Lieferhof','belt',.149,17,.78)
+  schlag('Lieferhof','roller',1.94,19,.187,1.09)
   const [tram]=bewegteBauten(s),fort=sw.tram||0,vor=history.get('Tramfahrt')??0
   const faehrt=fort>vor&&fort<1
   if(faehrt&&vor<=.018&&fort>.018&&dist(p,tram)<104)at('lineBell',tram,.56,76,1.11)
   if(vor<.968&&fort>=.968&&dist(p,tram)<91)at('airValve',tram,.31,44,.91)
-  const durchfahrt=p.z>137&&p.z<161&&Math.abs(p.x-18)<7
-  bed('railRun',tram,faehrt?.31*(1-fort):durchfahrt&&fort<1?.119:0,48,.69+.4*(1-fort),.091,'swiss/Tramfahrt')
+  bed('railRun',tram,faehrt?.31*(1-fort):0,48,.69+.4*(1-fort),.091,'swiss/Tramfahrt')
+  // Wenn Martin aus der Passage kommt, steht Linie 4 oft schon seit
+  // einigen Sekunden. Nur unmittelbar am Wagen bleiben Lüfter und Ventil.
+  const halt=fort===1
+  bed('vaultVent',tram,halt?.089:0,16,.68,.145,'swiss/Tramlüfter')
+  if(halt)schlag('Tramhalt','airValve',6.47,16,.129,.912)
   history.set('Tramfahrt',fort)
  }
  if(n===2){

@@ -1,6 +1,7 @@
 // Ortsfeste Einbauten. Der Grundkörper steht in swiss-gefechtsraum, alle
 // Beschläge und Schatten verwenden die Breite und die Höhe dieses Körpers.
 import {charcoal,steel,black,paper,light,slate,ox} from './world-ink.js'
+import {rotation} from './swiss-zuerich-rotation.js'
 const R=Math.PI/2,gelb=0xe9aa35,salbei=0x536858,eiche=0x955d37,rot=0xab402f
 export function einbauBild(k,b){
  const {x,z,w,d,art,h,taktik}=b,y=b.y-h/2,quer=w<d,L=quer?d:w,T=quer?w:d,A=quer?R:0
@@ -45,6 +46,7 @@ export function einbauBild(k,b){
   break
  }
  case 'presse':
+  if(taktik==='Vierfarbwerk'){rotation(k,b);break}
   B(0,.28,0,L,.56,T,slate,6)
   for(let j=0;j<4;j++){
    const u=(j-1.5)*L/4,tinte=[0x42aac7,0xb7386d,0xd9a531,0x18242a][j]

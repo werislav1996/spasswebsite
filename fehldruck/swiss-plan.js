@@ -70,7 +70,8 @@ export function entwurf(m,b){
   P('Werkplatz',46,245,4,5);P('Gewerbehof',93,245,4,5)
   P('Anlieferung',147,245,4,5);P('Torstütze',164,242.5,4,5);P('Seiteneingang',171.5,244,4,5)
   gang('Haltekante|Tramquerung|Gleisbogen|Marktecke|Marktplatz',5)
-  gang('Tramhalt|Tramquerung|Südtrottoir|Hofdurchfahrt|Hallentor|Werkplatz|Gewerbehof|Anlieferung|Torstütze|Seiteneingang|Papierlager',4)
+  gang('Tramhalt|Tramquerung|Südtrottoir|Hofdurchfahrt|Hallentor|Werkplatz',4)
+  gang('Gewerbehof|Anlieferung|Torstütze|Seiteneingang|Papierlager',4)
   gang('Versand|Rollenbahn|Drucksaal|Papierlager',8)
   P('Hofausgang',273,248,4,6);hof('Lieferhof',302,300,4,6,47,33)
   P('Laderampe',254,248,4,6);P('Personaltür',245.5,255.8,4,6)
@@ -79,7 +80,7 @@ export function entwurf(m,b){
   gang('Drucksaal|Maschinengang|Personalausgang|Personaltür|Laderampe',1.6)
   strassenzug(m,b)
   Z('Wohnküche','Lieferhof','Wohnküche|Diele|Stockflur|Treppe 3. OG|Briefkästen|Gemeinschaftshof|Tiefgarage|Garagenrampe|Tramhalt|Marktplatz|Arkaden|Ladenpassage|Versand|Rollenbahn|Drucksaal|Lieferhof',
-   'Wohnküche|Garderobe|Hoftreppe|Spielhof|Gemeinschaftshof|Parkfelder|Einkaufshalle|Marktgasse|Marktplatz|Tramhalt|Tramquerung|Hofdurchfahrt|Hallentor|Gewerbehof|Seiteneingang|Papierlager|Drucksaal|Lieferhof')
+   'Wohnküche|Garderobe|Hoftreppe|Spielhof|Gemeinschaftshof|Parkfelder|Einkaufshalle|Durchfahrt|Haltekante|Tramquerung|Südtrottoir|Hofdurchfahrt|Hallentor|Werkplatz|Instandhaltung|Warenprüfung|Gewerbehof|Anlieferung|Seiteneingang|Papierlager|Drucksaal|Lieferhof')
   Object.assign(m.start,{x:2.46,z:3.37,yaw:.43,pitch:-.12})
   break
  }

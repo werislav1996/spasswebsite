@@ -7,7 +7,14 @@ export const kataster={
   2:{pose:'klopfen',art:'bund',platz:[10.71,10.56],blick:[11.38,10.56],partner:1},
   3:{pose:'lesen',art:'liste'},4:{pose:'funken',art:'funk'},
   8:{pose:'lesen',art:'liste'},13:{pose:'prüfen',art:'bund',via:[[-84,128],[-79.5,128]]},
-  18:{pose:'tragen',art:'tasse',gang:'Arkaden'},22:{pose:'lesen',art:'liste'},27:{pose:'funken',art:'funk',gang:'Versand'}
+  18:{pose:'tragen',art:'tasse',gang:'Arkaden'},22:{pose:'lesen',art:'liste'},
+  23:{pose:'sichern',blick:[235.75,249.4]},
+  24:{pose:'prüfen',blick:[234.4,248.8],via:[[237.68,251.4]],arbeitAmZiel:[238.33,253.96],partner:23},
+  25:{pose:'lesen',art:'liste',gang:'Anlieferung',via:['Rollenwechsel','Torausfahrt'],blick:[94,236.22],arbeitAmZiel:[149.9,236.08]},
+  26:{pose:'prüfen',art:'bund',blick:[49.5,216.3],via:['Personalkontrolle'],gang:'Kontrollbord',arbeitAmZiel:'Kontrollspur'},
+  27:{pose:'funken',art:'funk',gang:'Versand',blick:[188.64,203.18]},
+  28:{pose:'lesen',art:'liste',blick:[281,239.2]},29:{pose:'lesen',art:'liste',blick:'Ausfahrtsloge'},
+  31:{pose:'sichern',blick:[309,299.3]}
  },
  2:{
   0:{pose:'fenster',art:'karte',platz:[-255,-99.35],blick:[-255,-100.3],freigabe:true},

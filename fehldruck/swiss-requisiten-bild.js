@@ -1,5 +1,8 @@
+import {anschriften} from './swiss-zuerich-r17.js'
+import {ausgabe} from './swiss-zuerich-ausgabe.js'
 import {ostregal} from './swiss-ostregal.js'
 import {sonderformat} from './swiss-inventar.js'
+import {blache} from './swiss-zuerich-markt.js'
 import {sonderbild} from './swiss-inventar-bild.js'
 import {personenkraftwagen} from './swiss-fahrbild.js'
 import {modell} from './swiss-cockpit-modelle.js'
@@ -99,6 +102,10 @@ export function mobiliar(k,b,m,bewegt){
   }else bild(status)
  }
  k.shade(x,lo,z,b.w+.56,b.d+.52)
+ if(m.n===1&&b.room==='Einkaufshalle'&&t==='obst'){
+  B(0,.418,0,w,.836,d,holz,19)
+  return blache({B,W},w,d,false)
+ }
  if(sonderformat[t])return sonderbild(t,w,h,d,{B,C,E,O,S,W,becher},m)
  switch(t){
  case 'auto':personenkraftwagen(k,x,lo,z,A,Math.abs(Math.round(x*7+z*17))%6);break
@@ -106,7 +113,11 @@ export function mobiliar(k,b,m,bewegt){
   const van=t==='ausgabe',v={kind:van?'van':'car',id:van?'R17/rot':'parkiert',x,y:lo,z,yaw:-A,hp:1,maxHP:1}
   const fahr=modell(k,v)
   fahr.update(v,{sw:{}})
-  if(van){
+  if(van&&m.n===1)for(const q of anschriften(b)){
+   k.sign('R17',q.x,q.y+.17,q.z,q.w,.64,q.a,white,red)
+   k.sign('ZÜRICH FLUGHAFEN',q.x,q.y-.326,q.z,q.w,.33,q.a,white,black)
+  }
+  else if(van){
    B(0,1.692,d*.5+.031,1.98,1.091,.076,ox)
    S('R17',0,1.896,d*.5+.081,1.42,.517,white,red)
    S('ZRH   ·   KLOTEN',0,1.412,d*.5+.083,1.76,.239,white,black)
@@ -197,15 +208,30 @@ export function mobiliar(k,b,m,bewegt){
     W(0,.764,-.267,.61,.44,-.258,.019,black)
     W(.61,.44,-.258,.79,.071,-.249,.022,black)
    }
-   B(0,.832,.127,w*.72,.074,.361,slate)
+   const andruck=m.n===1&&b.room==='Korrekturplatz'&&t==='pult'
+   if(m.n===1&&t==='steuer'&&b.room==='Drucksaal'){
+    C(.964,.812,.169,.221,.047,.221,gelb)
+    C(.964,.865,.169,.093,.072,.093,black)
+    C(.964,.917,.169,.143,.061,.143,red)
+   }
+   const offset=andruck?-.214:0
+   B(offset,.832,.127,w*(andruck?.482:.72),.074,.361,slate)
    for(let i=0;i<11;i++){
-    B((i-5)*.092,.873,.128,.026,.009,.253,black)
-    B((i-5)*.092,.881,.128+.081*Math.sin(i),.052,.015,.036,i%4?white:red)
+    const stelle=offset+(i-5)*(andruck?.077:.092)
+    B(stelle,.873,.128,.026,.009,.253,black)
+    B(stelle,.881,.128+.081*Math.sin(i),.052,.015,.036,i%4?white:red)
    }
    becher(-w*.416,.8,.039)
    if(t==='fern')S(m.n===10?'SICHT  /  W – S':'R17  ·  VIDEO',0,.635,.003,1.32,.18,paper,ox)
   }else{
-   if(m.n!==1||b.room!=='Wohnzimmer'){
+   if(m.n===1&&hoch&&b.room==='Zeitungsverkauf'){
+    // Rechts liegen die gebänderten Ausgaben. Nur die Kasse steht
+    // links neben der freien Durchreiche.
+    B(-w*.37,u+.174,-.04,.531,.35,.31,charcoal)
+    B(-w*.37,u+.247,.119,.44,.121,.012,0x7dd5ad,12)
+    break
+   }
+   if(m.n!==1||!['Wohnzimmer','Küche'].includes(b.room)){
     B(-.15,u+.004,.01,.428,.017,.336,paper,14,0,.128)
     for(let i=0;i<5;i++)B(-.154,u+.015,-.094+i*.039,.307,.003,.01,i?slate:ox)
    }
@@ -375,7 +401,26 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
  switch(t){
  case 'kiosk':case 'brot':
   B(0,.41,0,w,.82,d,holz,19);B(0,.82,0,w,.085,d,eiche)
-  for(let i=0;i<5;i++)for(let j=0;j<3;j++){
+  if(t==='kiosk'&&m.n===1&&b.room==='Marktplatz'){
+   const halb=b.x<75&&b.z>140,farbton=b.x>95?tann:ox
+   for(const i of [-1,1])for(const j of [-1,1])B(i*(w*.5-.071),1.54,j*(f-.066),.08,1.46,.08,slate)
+   B(0,1.56,-f+.05,w-.14,1.43,.079,0x5c5142,19)
+   B(0,2.316,0,w,.15,d,farbton,0,.105)
+   if(halb){
+    for(const i of [-1,1])B(i*.51,1.035,0,.932,.342,.61,holz,19)
+    for(let i=0;i<3;i++)B(-.48,1.212+i*.11,0,1,.104,.672,eiche,19)
+    C(0,2.11,f-.046,.26,w-.14,.26,paper,0,0,0,R)
+    W(-.9,1.99,f,.68,1.27,f,.025,paper)
+   }else{
+    B(0,1.518,f-.042,w-.157,1.386,.071,farbton)
+    for(const i of [-1,1])B(i*.786,1.525,f+.003,.041,1.37,.023,holz,19)
+    B(0,.931,f+.008,w-.157,.057,.036,light)
+   }
+   break
+  }
+  const zu=m.n===1&&t==='kiosk'&&b.room==='Arkaden'
+  if(zu)blache({B,W},w,d,true)
+  else for(let i=0;i<5;i++)for(let j=0;j<3;j++){
    const X=(i-2)*.36,Z=(j-1)*.231
    if(t==='kiosk')E(X,.967,Z,.302,.222,.224,i%2?0xaeca50:0xed7d43)
    else E(X,.951,Z,.335,.172,.184,honig,0,0,-.36)
@@ -434,6 +479,10 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
    B(0,2.294,0,w,.219,d,ox);S('MORGENROT   •   16 000',0,2.29,f+.016,2.35,.181)
   }else{
    for(let i=-1;i<2;i++){
+    if(m.n===1){
+     ausgabe(k,...punkt(1.347*i,.829,0),.74,.55,b.angle,.094)
+     continue
+    }
     B(1.347*i,.849,0,.607,.072,.692,i?0xb6a98b:paper,14)
     B(1.347*i,.887,.132,.186,.011,.31,red)
    }
@@ -445,6 +494,14 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
   for(const i of [-1,1]){
    C(i*.774,.679,0,d+.021,.047,d+.021,ox,0,0,0,R)
    C(i*.829,.679,0,.293,.026,.293,black,0,0,0,R)
+   if(m.n===1){
+    // Beidseitige Keilleisten greifen bis an den Wickel. Die
+    // Vorderkante bleibt innerhalb der Stellfläche des Rollenlagers.
+    B(0,.075,i*.515,w-.065,.15,.22,holz,19)
+    B(0,.164,i*.45,w-.075,.085,.195,eiche,19,-i*.59)
+    C(i*.845,.679,0,.391,.018,.391,eiche,0,0,0,R)
+    C(i*.857,.679,0,.235,.009,.235,black,0,0,0,R)
+   }
   }
   break
  case 'fass':case 'treibstoff':case 'reifen':case 'kabel':{
