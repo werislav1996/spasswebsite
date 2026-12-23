@@ -975,11 +975,11 @@ export function muzzleBlocked(s,hand){
   const zu=p=>!clear(s,eye,p,0)||!!wall(s,p,dir,.31).body;
   if(zu(start))return true;
   if(!g.silencer||g.under?.active)return false;
-  const {width,height,faceted}=suppressorSize(g.id);
+  const {width,height,offsetY,faceted}=suppressorSize(g.id);
   if(!faceted)return false;
   const right=vec(s.p.yaw+Math.PI*.5),up=vec(s.p.yaw,s.p.pitch+Math.PI*.5);
   return [-1,1].some(sign=>[right,up].some(axis=>{
-    const d=sign*(axis===right?width:height)/2000;
+    const d=(axis===right?sign*width/2:offsetY+sign*height/2)/1000;
     return zu({x:start.x+axis.x*d,y:start.y+axis.y*d,z:start.z+axis.z*d});
   }));
 }

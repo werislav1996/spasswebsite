@@ -98,32 +98,33 @@ function leiter(a,z){
  return {g:stufe,y};
 }
 // Die Stirnplatte sitzt knapp hinter der berechneten Austrittsöffnung.
-function kantig(g,id,l,{width:w,height:h}){
+function kantig(g,id,l,{width:w,height:h,offsetY:y}){
  const gross=id==='m82',eagle=id==='eagle',kurz=id==='revolver';
  const material=gross?0x454a50:eagle?0x272b34:kurz?0x514b46:0x373c42;
  const z=-l*.5-5,beize=gross?0xd7a35c:eagle?0x9eb8c0:kurz?brass:0xc47142;
- const k=h*.22;
- barrel(g,iron,0,-8,h*.48,18);
- bevel(g,material,0,0,z,w-4,h-3,l-21,k);
- bevel(g,coal,0,0,-23,w,h,27,k);
- bevel(g,iron,0,0,-l+13,w,h,17,k);
- bevel(g,coal,0,0,-l+5,w-5,h-5,5,k*.79);
- barrel(g,K,0,-l+1,h*.30,3);
- ring(g,steel,0,0,-l+1,h*.29,1.3);
+ const achshoehe=h+2*y,k=Math.min(w*.22,h*.205);
+ // Gewinde und Öffnung liegen weiter auf der Achse, auch während der Montage.
+ barrel(g,iron,0,-8,achshoehe*.48,18);
+ bevel(g,material,0,y,z,w-4,h-3,l-21,k);
+ bevel(g,coal,0,y,-23,w,h,27,k);
+ bevel(g,iron,0,y,-l+13,w,h,17,k);
+ bevel(g,coal,0,y,-l+5,w-5,h-5,5,k*.79);
+ barrel(g,K,0,-l+1,achshoehe*.30,3);
+ ring(g,steel,0,0,-l+1,achshoehe*.29,1.3);
  const n=gross?8:kurz?3:eagle?5:6;
  for(const side of [-1,1]){
   for(let j=0;j<n;j++){
    const zz=-45-j*(l-67)/n;
-   box(g,coal,(w/2-1.8)*side,0,zz,1.6,h*.47,5,gross?.37:-.24);
-   box(g,steel,(w/2-1.3)*side,0,zz-2.9,.9,h*.46,1.1,gross?.37:-.24);
+   box(g,coal,(w/2-1.8)*side,y,zz,1.6,h*.47,5,gross?.37:-.24);
+   box(g,steel,(w/2-1.3)*side,y,zz-2.9,.9,h*.46,1.1,gross?.37:-.24);
   }
-  box(g,beize,w*side*.5,0,-21,1.1,h*.47,4);
-  for(const zz of [-16,-30,-l+12])screw(g,side*w/2,0,zz,2.8);
-  if(gross)box(g,K,w*.31*side,h*.47,z-6,4,3,l-45);
+  box(g,beize,w*side*.5,y,-21,1.1,h*.47,4);
+  for(const zz of [-16,-30,-l+12])screw(g,side*w/2,y,zz,2.8);
+  if(gross)box(g,K,w*.31*side,y+h*.47,z-6,4,3,l-45);
  }
- box(g,beize,0,h*.5,-31,w*.44,1.4,3);
- box(g,K,0,h*.5-1,z-6,w*.33,2,l*.48);
- if(gross||eagle||kurz)legend(g,gross?'M82  •  S':eagle?'DE  /  50':'SETZER',0,h*.5+.3,z-7,w*.55,8,0,-PI*.5);
+ box(g,beize,0,y+h*.5,-31,w*.44,1.4,3);
+ box(g,K,0,y+h*.5-1,z-6,w*.33,2,l*.48);
+ if(gross||eagle||kurz)legend(g,gross?'M82  •  S':eagle?'DE  /  50':'SETZER',0,y+h*.5+.3,z-7,w*.55,8,0,-PI*.5);
 }
 export function railsOn(a){
  const {id,body:b}=a;
