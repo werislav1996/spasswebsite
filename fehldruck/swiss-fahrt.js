@@ -1,3 +1,4 @@
+import {fahrzeugkontakt,gueltigeKontakte} from './swiss-fahrzeugkontakt.js'
 import {heliAchse,heliBlick,heliMotor,heliSchuss,lafetteGueltig,neueLafette,schwenken} from './swiss-heligeschuetz.js'
 import {anlegen,bordAbzug,bordDaten,bordGueltig,bordUhren} from './swiss-bord.js'
 import {dachAchse,dachBlick,dachDaten,dachEinbau,dachGeschoss,dachGueltig,dachHilfe,dachStoss,dachUhren,dachWaffe} from './swiss-dachstation.js'
@@ -278,7 +279,9 @@ function übergang(s,map,v,dt,emit){
 
 function strassenfahrt(s,map,v,i,dt,emit){
  const panzer=v.kind==='tank'
+ const vor={x:v.x,y:v.y,z:v.z,yaw:v.yaw}
  fahrwerk(s,map,v,i,dt,emit)
+ fahrzeugkontakt(s,v,vor,dt,emit)
  fest(s.p,fahrer(v))
  if(!panzer)s.p.eye=1.509
  // Auf einer Ausweichstrecke zählen nur die wirklich angefahrenen Orte.
@@ -560,7 +563,7 @@ export function pruefeFahrt(s,map){
  if(soll.length!==r.flotte.length||seat!==null&&!soll.includes(seat))return false
  for(const [j,v] of r.flotte.entries()){
   if(v?.id!==soll[j]||!punkt(v)||fahrten[v.id][0]!==v.kind||fahrten[v.id][2]!==v.maxHP||!zahl(v.hp,v.maxHP))return false
-  if(strasse(v)&&!pruefeAntrieb(v))return false
+  if(strasse(v)?!pruefeAntrieb(v)||!gueltigeKontakte(s,v):v.kontakte!==undefined)return false
   if(v.pave!==undefined?v.kind!=='heli'||r.paveVersion!==3||!pruefePave(v,s.sw):v.kind==='heli'&&r.paveVersion!==undefined)return false
   if(s.sw.n===3&&v.kind==='car'?!dachGueltig(v):v.dach!==undefined)return false
   if(map.bounds&&['x','y','z'].some((k,i)=>v[k]<map.bounds[i][0]-6||v[k]>map.bounds[i][1]+6))return false
