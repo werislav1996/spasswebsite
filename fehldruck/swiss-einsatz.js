@@ -9,7 +9,7 @@ import {reduitDienstwaffen} from './swiss-reduit-funddienst.js'
 import {startDienst,gefahr} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
 import * as fahrt from './swiss-fahrt.js'
-import {flugauftrag} from './swiss-flugplatz.js'
+import {flugauftrag,ausfahrtOffen} from './swiss-flugplatz.js'
 import {unbewaffnet,koffer,kofferGriff,ausruesten,zieltext} from './swiss-auftakt.js'
 import {thunerWaffen} from './swiss-thun-inventar.js'
 import {klotenBeleg,übernahmeFrei,klotenZiel} from './swiss-kloten-verladung.js'
@@ -75,7 +75,7 @@ export function bediene(s,k,emit){
 }
 const hinweise={
  1:'R17 am Lieferwagen finden',2:'Den Geländewagen übernehmen',3:'Villa Meggen · zur beleuchteten Einfahrt',4:'Originalaufnahme im Dach sichern',
- 5:'Bildleitung auf der Brücke',6:'Kameraträger am See',7:'Den Lastwagen zur Festung folgen',8:'Vorschau in Regie oder Schnitt',
+ 5:'Bildleitung auf der Brücke',6:'Pave Low am See',7:'Den Lastwagen zur Festung folgen',8:'Vorschau in Regie oder Schnitt',
  9:'Über das Hotel ins Haslital',10:'Zur Fernstation · Bodencrew schützen',11:'Unter das Glasdach',12:'Die Aufnahme auf den Sender bringen'}
 function pflicht(m,sw){
  const N=m.nodes
@@ -139,6 +139,18 @@ export function aufgabe(s){
   return [ziel,null,ziel]
  }
  if(sw.seat==='ac')return [flugauftrag(s).auftrag,null]
+ if(sw.seat==='heli'&&sw.ride.paveVersion===3){
+  const v=sw.ride.flotte.find(q=>q.id==='heli'),t=v.pave.zeit
+  const lebt=id=>sw.konvoi.some(q=>q.id==='swiss06/'+id&&q.hp>0&&!q.defekt&&!q.escaped)
+  const auftrag=v.state==='halt'?'Aussteigen · zum Werfttor':
+   t<40?'Wachboote abfangen':t<80?lebt('begleitheli')?'Kran · Begleitheli abfangen':'Verladung am Kran':
+   t<112?lebt('rampe')?'Lastwagen an der Rampe stoppen':'Pier · Ausfahrt prüfen':
+   t<141?'Seearm · Durchfahrt sichern':
+   t<184?lebt('transportheli')?'Werft · Landung verhindern':'Werkstatt · Gepanzerte abfangen':
+   t<212?lebt('rampe')?'Dienstweg · Lastwagen abfangen':'Werft · Ausfahrt sichern':
+   lebt('R2')?'Fähre vor dem Kai stoppen':lebt('boot3')?'Letztes Boot abfangen':'Landefeld sichern'
+  return [auftrag,null]
+ }
  if(sw.seat)return [({heli:'Bordgeschütz · Transport verfolgen',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
  let q=guides.get(s)
  if(!q||q.ziel!==ziel||s.t>q.t+.26||len(p,q.p)>1.3){
@@ -299,6 +311,7 @@ export function verlauf(s,vor,i,dt,emit){
  if(m.n===2){
   if(!sw.connected||!übernahmeFrei(sw))return
  }else if(len(p,m.exit)>3.25||[5,12].includes(m.n)&&sw.signal!==1)return
+ if(m.n===10&&ausfahrtOffen(s))return
  abschnitt(s,6,emit,m.exit.name)
  sw.done=true;sw.rows[5].end=m.exit.name;sw.breach=0
  s.mode='report'

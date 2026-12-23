@@ -1,18 +1,19 @@
 // Vermessen wird der an pressKit übergebene Körper, einschliesslich seiner Rotation.
 // Der Test braucht weder eine GPU noch einen Nachbau des Stadtgrundrisses.
 import assert from 'node:assert/strict'
-import {newGame} from '../mission.js'
-import {stand,wall} from '../space.js'
-import {karte,untergrund} from '../swiss-karte.js'
-import {licht,umfeld} from '../swiss-kulisse.js'
-import {ortsbau} from '../swiss-ortsbau.js'
-import {kontrolleBild} from '../swiss-fahrbild.js'
-import {strassenBau} from '../swiss-zuerich-strasse.js'
+import './swiss-three.mjs'
+const {newGame}=await import('../mission.js')
+const {stand,wall}=await import('../space.js')
+const {karte,untergrund}=await import('../swiss-karte.js')
+const {licht,umfeld}=await import('../swiss-kulisse.js')
+const {ortsbau}=await import('../swiss-ortsbau.js')
+const {kontrolleBild}=await import('../swiss-fahrbild.js')
+const {strassenBau}=await import('../swiss-zuerich-strasse.js')
 function zeichnung(m){
  const bauteile=[],belag=[]
  let seed=1729,gruppe=0
  const leer=()=>{}
- const k={wire:leer,quad:leer,ell:leer,halo:leer,sign:leer,flat:leer,poster:leer,stamp:leer,shade:leer,shaft:leer,cyl:leer,
+ const k={uniforms:{tick:{value:0},details:{value:1}},wire:leer,quad:leer,ell:leer,halo:leer,sign:leer,flat:leer,poster:leer,stamp:leer,shade:leer,shaft:leer,cyl:leer,
   random:()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),
   begin(){gruppe=1;return {add:leer,position:{set:leer},scale:{set:leer},rotation:{set:leer}}},end(){gruppe=0},
   box(x,y,z,w,h,d,c,t,rx=0,ry=0,rz=0){
@@ -118,7 +119,9 @@ function bodenkontakt(m){
  }
 }
 let fehler=0
-for(let n=1;n<=12;n++){
+const kapitel=process.argv.slice(2).map(Number)
+assert(kapitel.every(n=>Number.isInteger(n)&&n>0&&n<=13))
+for(const n of kapitel.length?kapitel:Array.from({length:12},(_,i)=>i+1)){
  const m=karte('swiss'+String(n).padStart(2,'0'))
  bodenkontakt(m)
  const bild=zeichnung(m),probe=proben(m)

@@ -86,11 +86,21 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   }
  }
  const flug=sw.seat==='heli'?sw.ride.flotte.find(v=>v.id==='heli'):null
- const wind=[6,7,9,10,11].includes(n)?.219:.085
+ const a=flug?.pave
+ const innen=a?.station==='bug'?1:a?.station==='vor'?a.wechsel:a?.station==='zurueck'?1-a.wechsel:0
+ const wind=([6,7,9,10,11].includes(n)?.219:.085)*(1-.66*innen)
+ if(sw.dienstVersion===3){
+  const brand=sw.konvoi.filter(v=>!v.hp&&!v.escaped&&v.gesunken==null&&t-v.hit<51)
+   .sort((a,b)=>dist(a,p)-dist(b,p))
+  for(let j=0;j<2;j++){
+   const q=brand[j]
+   bed('ember',q||null,q ? .178*(1-(t-q.hit)/51) : 0,92,.79+j*.14,.29,'swiss/Brand'+j)
+  }
+ }
  // An der offenen Seitentür setzt der Fahrtwind erst beim Abheben ein.
  if(n===6||n===9){
   const tempo=Math.min(1,(flug?.speed||0)/22)
-  loop('roofWind',tempo*(n===9?.22:.151),.27,.19,8500,.8+tempo*.41,'offeneKabine')
+  loop('roofWind',tempo*(n===9?.22:.151)*(1-.81*innen),.27,.19,8500-6250*innen,.8+tempo*.41,'offeneKabine')
  }
  bed('roofWind',null,(drinnen?.18:1)*wind*(.91+.14*Math.sin(t*.443)),1,.72+.2*Math.cos(t*.396),.25,'swissWind')
  if(n===1||n===3||n===4)bed('rain',null,(drinnen?.18:1)*(n===4?.289:.129),1,.893,.16,'swissRegen')

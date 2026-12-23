@@ -1,6 +1,7 @@
 // Die Fahrzeuge teilen Papier, Schraffur und Instanzchargen mit dem Ort.
 // Die Sitze, Türöffnungen und der Fährsteg nutzen dieselben lokalen Masse
 // wie der physische Ein- und Ausstieg. Alle Scharniere sind echte Gruppen.
+import {paveKabine} from './swiss-pave-kabine.js'
 import {bordstand,suchscheinwerfer} from './swiss-helibild.js'
 import {dachAchse,dachWaffe,geleitWaffe} from './swiss-dachstation.js'
 import {fahrzeugMasse,platz,schachtOffen,bootshaus,achse} from './swiss-fuhrpark.js'
@@ -142,7 +143,7 @@ function automodell(k,v,root,m,bewegung,mittelland){
   b(a*(x+.082),pult+.29,glas+.16,.31,.126,.185,B)
   b(a*(x+.15),pult+.319,glas+.254,.174,.119,.025,E)
   const start=platz(v.kind,a<0?0:1).z,lim=platz(v.kind,Math.max(0,(v.sitze?.length??1)-1)).z
-  const hinten=Math.min(heck,Math.max(start+.6,a>0?lim+.63:start+.6))
+  const hinten=Math.min(heck,Math.max(start+.6,a>0||v.anlass==="luftdienst"&&v.sitze?.length===5?lim+.63:start+.6))
   const vorn=Math.max(glas+.065,start-.62)
   for(const [l,re] of [[glas,vorn],[hinten,heck]]){
    if(re-l<.04)continue
@@ -231,7 +232,7 @@ function automodell(k,v,root,m,bewegung,mittelland){
  }
  for(const a of [-1,1]){
   const start=platz(v.kind,a<0?0:1).z,lim=platz(v.kind,Math.max(0,(v.sitze?.length??1)-1)).z
-  const hinten=Math.min(heck,Math.max(start+.6,a>0?lim+.63:start+.6))
+  const hinten=Math.min(heck,Math.max(start+.6,a>0||v.anlass==="luftdienst"&&v.sitze?.length===5?lim+.63:start+.6))
   const vorn=Math.max(glas+.065,start-.62),tiefe=hinten-vorn
   const funktion=tuer(k,v,root,m,a,fuß,h-fuß-.17,(vorn+hinten)*.5,tiefe,tiefe*.971,hell,eigen)
   bewegung.push((q)=>funktion(q.door||0))
@@ -399,9 +400,10 @@ function wasser(k,v,root,m,bewegung){
  }
 }
 function heli(k,v,root,m,bewegung){
+ if(v.pave)return paveKabine(k,root,bewegung)
  const {box:b,cyl:c,wire,ell}=k,{w,h,d}=m,eigen=v.id==='heli'
- const leitung=v.id==='swiss09/leitung',reserve=v.id==='swiss09/R3'
- const ton=eigen?W:leitung?0x342f2c:reserve?0x21586a:0x50574e,band=leitung?gelb:reserve?W:rot
+ const leitung=v.id==='swiss09/leitung',reserve=v.id==='swiss09/R3',transport=v.id.endsWith('/transportheli'),wache=v.id.endsWith('/begleitheli')
+ const ton=eigen?W:leitung?0x342f2c:reserve?0x21586a:transport?0x3b5254:wache?0x403c34:0x50574e,band=leitung?gelb:reserve?W:rot
  b(0,.713,.064,w-.09,.437,d-.78,ton)
  b(0,2.637,.079,w-.254,.245,d-1.037,ton)
  ell(0,2.689,.179,w-.224,.472,d-.567,ton,7)
@@ -440,7 +442,7 @@ function heli(k,v,root,m,bewegung){
   c(a*.64,2.838,-.366,.293,.086,.293,E,6,R)
   b(a*.782,3.022,.462,.295,.153,1.446,band,7)
   b(a*1.334,.125,1.672,.157,.159,.533,band,7)
-  k.sign(eigen?'HB • 02':leitung?'L • 01':reserve?'R • 03':'W • 04',a*.271,2.119,4.825,1.56,.309,a*R,eigen?B:W,null,.1*a)
+  k.sign(eigen?'HB • 02':leitung?'L • 01':reserve?'R • 03':transport?'T • 16':wache?'E • 19':'W • 04',a*.271,2.119,4.825,1.56,.309,a*R,eigen?B:W,null,.1*a)
  }
  b(0,.901,-3.058,.68,.19,.17,K,7)
  for(const a of [-1,1])ell(a*.174,.905,-3.135,.149,.116,.084,0xffedbf,12)
@@ -462,7 +464,7 @@ function heli(k,v,root,m,bewegung){
  b(0,2.082,4.501,.517,.601,5.303,ton,7,-.109)
  b(0,2.918,6.722,.228,2.142,.898,ton,7,.253)
  b(0,3.36,6.834,.244,.281,.914,band,7,.253)
- if(leitung||reserve){
+ if(leitung||reserve||wache){
   for(let j=0;j<(leitung?1:2);j++)b(0,2.23+j*.046,5.76+j*.45,.56,.65,.28,band,7,-.109)
   b(0,2.772,-.36,w-.054,.162,2.387,band)
   b(-1.376,1.334,.281,.705,.253,.486,K,6)
@@ -700,6 +702,35 @@ export function modell(k,v,map){
  }
  const schacht=v.kind==='kabine'?schachtbild(k,v,map.n===12):null
  const slip=bootshaus(v),schiebetor=slip?liegehalle(k,slip):null
+ if(map?.n===6||map?.n===10){
+  // Kleine, zeitlich begrenzte Brandstelle. Der Rauch bleibt in
+  // Windrichtung, auch wenn das Wrack anders zur Strasse steht.
+  const schwel=teil(k,root)
+  k.ell(0,0,0,1.15,1.35,1.35,0xff681e,12)
+  k.ell(.14,.19,0,.49,1.52,.63,0xffcd51,12)
+  k.end()
+  const wolken=[]
+  for(let i=0;i<3;i++){
+   wolken.push(teil(k,root))
+   k.ell(0,0,0,2.35,2.45,2.19,i?0x3a4347:0x544e49,8)
+   k.end()
+  }
+  bewegung.push((q,s,options)=>{
+   const age=s.t-q.hit,aus=!!q.hp||q.gesunken!=null||s.sw.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
+   schwel.visible=!aus&&age<27
+   if(schwel.visible){
+    schwel.position.set(0,m.h*.89,-m.d*.22)
+    schwel.scale.setScalar((1-age/27)*(1+.19*Math.sin(age*13)))
+   }
+   for(const [j,w] of wolken.entries()){
+    w.visible=!aus&&(!options.low||j===0)
+    if(!w.visible)continue
+    const t=(age*.29+j/3)%1,x=t*t*4
+    w.position.set(x*Math.cos(q.yaw),m.h+5.4*t,-m.d*.22-x*Math.sin(q.yaw))
+    w.scale.setScalar((1-age/51)*Math.sin(t*P)*1.33)
+   }
+  })
+ }
  const schaden=teil(k,root)
  k.box(0,m.h*.47,-m.d*.13,m.w+.09,.18,.69,B,6)
  k.box(0,m.h*.406,-m.d*.436,m.w*.877,.32,m.d*.162,0x282525,6,.103)
@@ -726,6 +757,6 @@ export function modell(k,v,map){
    root.rotation.set(q.antrieb.nicken*.58*faktor,-q.yaw,q.antrieb.rollen*.51*faktor,'YXZ')
   }else root.rotation.set(0,-q.yaw,(q.bank||0)*(drin?.24:.67),'YXZ')
   for(const f of bewegung)f(q,s,options)
-  schaden.visible=q.hp<q.maxHP*.48
+  schaden.visible=q.hp<q.maxHP*.48&&q.gesunken==null
  }}
 }

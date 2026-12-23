@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {stellen} from '../swiss-postenorte.js'
+import {luftposten} from '../swiss-dienstplan.js'
 import {dienstPunkte,validSwissDienst} from '../swiss-dienst.js'
 import {lesen} from '../swiss-lauf.js'
 import {floorAt} from '../layout.js'
@@ -15,8 +16,10 @@ import {sitz,ausstieg} from '../swiss-fuhrpark.js'
 import {abfahrt,konvoiSchritt} from '../swiss-konvoi.js'
 
 const zahlen={},starts=new Set()
+const auswahl=process.argv[2]?.split(',').map(Number)
 let posten=0,insassen=0,reserven=0,runden=0,ecken=0,ausblicke=0
 for(let n=1;n<=12;n++){
+ if(auswahl&&!auswahl.includes(n))continue
  const s=newGame(false,'swiss'+String(n).padStart(2,'0')),m=karte(s.op)
  s.difficulty='normal'
  const frei=(q,r=.34)=>stand(s,q.x,q.y,q.z,r,1.76)&&Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)<.3
@@ -45,7 +48,8 @@ for(let n=1;n<=12;n++){
    assert(n===4&&m.props.some(b=>b.type==='bett'&&Math.abs(b.x-e.x)<.1&&Math.abs(b.back-e.z-.395)<.01&&frei(e)),k)
    continue
   }
-  assert(stellen[n][e.id]&&frei(e,.355),k+' · Stand')
+  const feld=luftposten[n]?.find(d=>d.arbeit===e.sw.arbeit&&d.stelle)
+  assert((feld?len(feld.stelle,e)<.01:stellen[n][e.id])&&frei(e,.355),k+' · Stand')
   assert(!boden.some(o=>e!==o&&len(e,o)<1),k+' · Abstand')
   assert(!m.doors.some(q=>Math.abs(q.y-e.y)<2.35&&Math.abs(q.x-e.x)<q.w/2+.4&&Math.abs(q.z-e.z)<q.d/2+.4),k+' · Tür')
   if(e.sw.reserve)continue
@@ -102,7 +106,12 @@ for(let n=1;n<=12;n++){
  }
  console.log(s.op,[reg.length,fahr.length,reserve.length,paare.size,patrouillen.length,flanke,deckung,blick].join(' / '))
 }
-assert.deepEqual([posten,insassen,reserven],[337,36,96])
-assert(runden>=130&&starts.size>=7&&ecken>130&&ausblicke>=20)
-assert.deepEqual(Object.keys(zahlen).sort(),Object.keys(posts).sort())
+if(!auswahl){
+ assert.deepEqual([posten,insassen,reserven],[337+10+14,36+20+46,96])
+ assert(runden>=130&&starts.size>=7&&ecken>130&&ausblicke>=20)
+ assert.deepEqual(Object.keys(zahlen).sort(),Object.keys(posts).sort())
+}else{
+ assert(posten>0&&auswahl.every(n=>Number.isInteger(n)&&n>=1&&n<=12))
+ if(auswahl.join(',')==='6,10')assert.deepEqual([posten,insassen,reserven],[32+38,28+54,16])
+}
 console.log('Alle Posten ·',posten,insassen,reserven,'Rundgänge',runden,'Eröffnungen',starts.size,'Ecken',ecken,'Ausblicke',ausblicke,zahlen)

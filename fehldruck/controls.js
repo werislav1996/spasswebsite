@@ -44,7 +44,7 @@ export function timeline(){
    z:key('KeyW')-key('KeyS')+key('stickZ'),
    lean:key('KeyE')-key('KeyQ')+key('right')-key('left'),
    sprint:!!(held.sprint||held.ShiftLeft||held.ShiftRight),aim:!!(held.tapAim||held.mouseAim),
-   fire:!!(held.mouseDown||held.fire),hold:!!(held.hold||held.KeyF||held.touchHold)}
+   fire:!!(held.mouseDown||held.fire),...(held.KeyB||held.touchAlt?{altHeld:true}:{}),hold:!!(held.hold||held.KeyF||held.touchHold)}
  }
  function flush(){queue.length=0;held=Object.create(null)}
  function clearLook(){
@@ -335,6 +335,7 @@ export function input(getState,getOptions,pause){
    const ziel=zielId(s,focus(s))
    if(ziel){keep(e,'touchHold',true);send(e,'touchZiel',ziel);send(e,'use')}
   }else if(kind==='alt'){
+   if(s.sw?.seat==='heli')keep(e,'touchAlt',true)
    if(s.sw?.n===3&&s.sw.seat&&tapAim){
     tapAim=false;keep(e,'tapAim',false)
     touch.querySelector('[data-key=aim]').classList.remove('on')
@@ -383,9 +384,9 @@ export function input(getState,getOptions,pause){
   if(!q)return
   const x=e.clientX-q.x,y=e.clientY-q.y
   if(q.kind==='walk'){
-   const r=stick.offsetWidth*.34,d=Math.hypot(x,y),k=Math.max(d,r)
-   keep(e,'stickX',x/k);keep(e,'stickZ',-y/k);keep(e,'sprint',d>r*1.22)
-   stick.firstElementChild.style.transform='translate('+x/k*r+'px,'+y/k*r+'px)'
+   const r=stick.offsetWidth*.34,d=touch.classList.contains('paveBug')?Math.abs(x):Math.hypot(x,y),k=Math.max(d,r)
+   keep(e,'stickX',x/k);keep(e,'stickZ',touch.classList.contains('paveBug')?0:-y/k);keep(e,'sprint',d>r*1.22)
+   stick.firstElementChild.style.transform='translate('+x/k*r+'px,'+(touch.classList.contains('paveBug')?0:y/k*r)+'px)'
    return
   }
   if(q.kind==='swap'||q.kind==='pick'){
@@ -415,6 +416,7 @@ export function input(getState,getOptions,pause){
    flush();const s=getState();if(s?.w){drohneZurueck(s);discardInput(s);resetTrigger(s.w)}return
   }
   const q=pointers.get(e.pointerId);if(!q)return
+  if(q.kind==='alt'&&q.seat==='heli')keep(e,'touchAlt',false)
   if(q.kind==='alt'&&q.lauf){
    if(at(e)-q.start>=haltMs)langeAktion(q,e.pointerId)
    else if(!q.long&&passt(q)&&!laufAktion(getState())?.locked)send(e,'under')

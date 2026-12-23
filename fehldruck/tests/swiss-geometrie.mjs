@@ -67,7 +67,9 @@ for(let n=1;n<=12;n++){
    ok(Math.hypot(x-b.x,z-b.z)-Math.hypot(b.w,b.d)*.5>4.5,n,ort,'Fahrgasse',w.a.name,w.b.name)
   }
   const bild=[],teil=(...p)=>bild.push(p)
-  einbauBild({box:teil,ell:teil,cyl:teil,shade(){},sign(){}},b)
+  einbauBild({box:teil,ell:teil,cyl:teil,shade(){},sign(){},
+   stamp(name,format){assert(name&&format>0);return name},
+   poster(uv,x,y,z,w,h){assert(uv&&w>0&&h>0&&[x,y,z].every(Number.isFinite))}},b)
   ok(bild.length>=2&&bild.every(p=>p.slice(0,6).every(Number.isFinite)&&p[3]>0&&p[4]>0&&p[5]>0),n,ort,'Bildkörper')
   ok(Math.abs(untergrund(m,b.x,b.z,grund)-grund)<.03,n,ort,'Boden')
   ok(!stand(s,b.x,grund,b.z,.31),n,ort,'begehbar')

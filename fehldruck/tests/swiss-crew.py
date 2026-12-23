@@ -109,7 +109,7 @@ function assert(ok,msg){if(!ok)throw Error(msg)}
 assert.equal=(a,b)=>assert(a===b,a+' != '+b)
 """)
             route.fulfill(content_type='text/javascript; charset=utf-8',body=text)
-        for m in ['swiss-weg.mjs','swiss-fahrer.mjs','swiss-fernstation.mjs']:
+        for m in ['swiss-weg.mjs','swiss-fahrer.mjs','swiss-fernstation.mjs','swiss-adlerauge-lauf.mjs','swiss-pave-pilot.mjs']:
             page.route('**/fehldruck/tests/'+m,quelle)
         page.goto(f'http://127.0.0.1:{web.server_port}/fehldruck/steuerstand')
         page.evaluate(basis['probe'].rstrip()[:-1]+verfolgung)

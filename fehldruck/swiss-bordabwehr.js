@@ -18,7 +18,13 @@ const serien={
 // Absichtlich kein allgemeines Profil für Autos. Die Freigabe verlangt
 // einen konkreten Dienstwagen, den Fahrer und seinen zweiten Sitz.
 const begleitung=[124,366,5,1.13,8.36,2.17]
-const daten=v=>bewaffnet(v)?begleitung:serien[v.kind]
+const werft=[176,366,7,1.31,4.67,2.17]
+// Die kleinen, offenen Bootsgeschütze haben einen kürzeren wirksamen
+// Bereich als die alte Einzelpatrouille. Das gilt auch für den Vorhalt.
+const see=[185,339,7,1.27,4.16,1.8]
+const daten=v=>bewaffnet(v)?begleitung:
+ v.schuetze!=null&&v.id==='swiss06/streife'?werft:
+ v.schuetze!=null&&(v.kind==='boat'||v.kind==='ferry')?see:serien[v.kind]
 const punkt=({x,y,z})=>({x,y,z})
 const sichereZahl=(x,b)=>Number.isFinite(x)&&Math.abs(x)<=b
 const valide=p=>p&&sichereZahl(p.x,9000)&&sichereZahl(p.y,1700)&&sichereZahl(p.z,9000)
@@ -66,6 +72,11 @@ export function bordziel(s,v,src,dt,emit,log){
   verloren(v);return false
  }
  const [reichweite,tempo,,dauer,intervall,drehen]=profil
+ if(ziel.pave){
+  const e=s.enemies[v.schuetze]
+  if(v.schuetze==null||!v.hp||v.defekt||v.escaped||v.zustand==='abgesetzt'||
+   !e?.hp||e.board!==v.id||e.stun>s.t||e.disarmed||e.burn){verloren(v);return true}
+ }
  const werk=ziel.kind==='tank',stufe=werk||auto?({easy:-1,normal:0,hard:1})[s.difficulty]||0:0
  const p={x:ziel.x,y:ziel.y+(auto?1.18:ziel.kind==='heli'?1.59:1.46),z:ziel.z}
  const d=len(src,p)
@@ -76,11 +87,15 @@ export function bordziel(s,v,src,dt,emit,log){
  // Sektor kommen. Die abschliessende Schussprobe prüft ihn erneut.
  const seitlich=angle(face(ziel,src)-ziel.yaw-Math.PI/2)
  const hoch=Math.atan2(src.y-p.y,dist(ziel,src))
- const blind=ziel.kind==='heli'&&(seitlich< -1.33||seitlich>1.28||hoch< -1.29||hoch>.47)
- if(blind||d>reichweite||d<5||rueckseite||v.zustand==='abdrehen'||!vorhanden(s,v)){verloren(v);return true}
+ const front=ziel.pave?.station==='bug'
+ const blind=front?Math.abs(angle(face(ziel,src)-ziel.yaw))>.90||hoch<-.86||hoch>.22:
+  ziel.kind==='heli'&&(seitlich< -1.33||seitlich>1.28||hoch< -1.29||hoch>.47)
+ // Flacher Sockel an Deck. Über dem Anschlag des Bootsgeschützes
+ // kann auch ein bereits erfasstes Ziel nicht weiter beschossen werden.
+ if(blind||profil===see&&hoch<-.22||d>reichweite||d<5||rueckseite||v.zustand==='abdrehen'||!vorhanden(s,v)){verloren(v);return true}
  const t=s.t
  if(!v.sichtung||t-v.sichtung.t>=.073||werk&&v.zielt||auto&&v.zielt){
-  if(!clear(s,src,p,.03,false,auto?v.id:null)){verloren(v);return true}
+  if(!clear(s,src,p,.03,false,auto||ziel.pave?v.id:null)){verloren(v);return true}
   const alt=v.sichtung,seit=alt?t-alt.t:0
   const q=punkt(p)
   // Der Schütze führt nur im kurzen Fenster vor. Ein Richtungswechsel
@@ -118,7 +133,8 @@ export function bordziel(s,v,src,dt,emit,log){
  const rohr=auto&&dachAchse(v)
  const richtung=auto?rohr.richtung:vec(v.turret+Math.sin(phase)*streuung,v.pitch+Math.cos(3*phase)*streuung*.78)
  const mündung=auto?rohr.start:add(src,richtung,panzer?4.34:v.kind==='apc'?3.93:.66)
- if((auto?dachProbe(s,v).body:!clear(s,src,mündung))||!clear(s,mündung,p)){verloren(v);return true}
+ const eigen=ziel.pave?v.id:null
+ if((auto?dachProbe(s,v).body:!clear(s,src,mündung,.03,false,eigen))||!clear(s,mündung,p,.03,false,eigen)){verloren(v);return true}
  const salve=s.sw.ride.beschuss??=[]
  const schuss={id:v.id,t,start:mündung,dir:richtung,weg:0}
  salve.push(schuss)
@@ -146,7 +162,7 @@ export function gegenflug(s,dt,emit,log){
   const kontakt=v?.hp?aufFahrzeug(v,start,q.dir,h.d):Infinity
   if(kontakt<h.d){
    const faktor=v.kind!=='heli'?1:s.difficulty==='easy'?.60:s.difficulty==='hard'?1.06:.84
-   fahrzeugSchaden(s,v,kraft*faktor,emit)
+   fahrzeugSchaden(s,v,kraft*faktor*(v.pave?.72:1),emit)
    const ort=add(start,q.dir,kontakt)
    log(s,q.id,'Treffer · '+v.id,bewaffnet(von)?ort:v)
    if(bewaffnet(von))emit({type:'impact',mat:'metal',pos:ort,force:5})

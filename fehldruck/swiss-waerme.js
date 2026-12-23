@@ -78,8 +78,10 @@ export function waermeWagen(root,m){
    const u=ir.uniforms,alter=Math.max(0,s.t-(q.hit??s.t))
    u.ursprung.value.set(q.x,q.y,q.z)
    u.vor.value.set(Math.sin(q.yaw)/m.d,0,-Math.cos(q.yaw)/m.d)
-   u.rest.value=q.hp<=0?Math.exp(-alter/6):1
-   u.motor.value=q.hp<=0?Math.exp(-alter/14):Math.abs(q.speed)>.1?1:q.stand?.72:.44
+   const aus=q.hp<=0||q.defekt,still=q.stand==null?0:Math.max(0,s.t-q.stand)
+   u.rest.value=aus?Math.exp(-alter/6):1
+   u.motor.value=aus?Math.exp(-alter/14):Math.abs(q.speed)>.1||q.zustand==='anfahren'?1:
+    q.stand!=null?.19+.73*Math.exp(-still/18):q.zustand==='bereit'?.14:.44
   },
   dispose(){if(ir){if(root.userData.ir)umstellen(false);ir.dispose()}}
  }

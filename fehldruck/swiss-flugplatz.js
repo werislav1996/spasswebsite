@@ -1,21 +1,31 @@
 // Die Fernoptik besitzt keine zweite Spielwelt. Wagen, Aussteiger und
 // Zufahrten benutzen dieselben Koordinaten wie der Fussweg in Schattenried.
-import {angle,clamp,dist,face,sound,stand} from './space.js'
+import {angle,clamp,clear,dist,face,sound,stand} from './space.js'
 import {achse,sitz} from './swiss-fuhrpark.js'
 import {platzfunk} from './audio/platzfunk.js'
 import {platzposten} from './swiss-dienstplan.js'
+import {gegenangriff} from './swiss-luftdienst.js'
+import {orbit,zeitleiste} from './swiss-orbit.js'
 
-export const umlaufzeit=112
+export const umlaufzeit=orbit.dauer
 const p=(x,z,y=0)=>({x,y,z})
 const marke=(id,text,art,o,h)=>({id,text,art,x:o.x,y:o.y+h,z:o.z})
 const dienst='swiss10/dienst'
 const von=s=>s.sw.flugplatz
 const wagen=(s,id)=>s.sw.konvoi.find(v=>v.id==='swiss10/'+id)
 const lebt=e=>e?.hp>0&&!e.resigned&&!e.escaped
-const fahrbereit=(s,w)=>w?.hp>0&&!w.escaped&&lebt(s.enemies[w.sitze[0]])&&
+const fahrbereit=(s,w)=>w?.hp>0&&!w.escaped&&!w.defekt&&lebt(s.enemies[w.sitze[0]])&&s.enemies[w.sitze[0]].board===w.id&&
  ['bereit','anfahren','unterwegs'].includes(w.zustand)
 const offen=s=>['escort','R3'].filter(k=>fahrbereit(s,wagen(s,k)))
-const angriff=[16,17,18,19,20,21,25,26,27]
+const rollen=new Map(['hofbus','hofbus','wache','wache','tank','tank','ausladen','ausladen','ausladen']
+ .map((rolle,i)=>['swiss10/'+(i<6?'D/'+(16+i):'E/'+(19+i)),rolle]))
+function geleit(s){
+ return Object.fromEntries(['escort','R3'].map(id=>{
+  const w=wagen(s,id)
+  return [id,w?.escaped?'entkommen':!fahrbereit(s,w)?'ausgefallen':w.zustand==='bereit'?'bereit':'unterwegs']
+ }))
+}
+export const ausfahrtOffen=s=>von(s)?.version===3&&offen(s).length>0
 const punkt=(a,b,u)=>p(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u,a.y+(b.y-a.y)*u)
 function linie(...punkte){
  const weg=punkte.map(([x,z])=>p(x,z))
@@ -60,11 +70,11 @@ function melden(s,emit,id){
   emit({type:'say',key:'platz_'+id,speaker:'Flugplatz',text:platzfunk[id],interrupt:['auftrag','abbruch','abzug'].includes(id)})
  }
 }
-export function platzBereit(s,v){
- v.platzVersion=1
+export function platzBereit(s,v,version=s.sw.dienstVersion===3?3:1){
+ v.platzVersion=version
  const w={id:dienst,kind:'van',hp:194,maxHP:194,door:0,speed:0,strecke:0,bremslicht:false,
   sitze:['B1','B2','B3'],...ort(kurse.vorfeld,0)}
- return s.sw.flugplatz={start:null,sekunden:0,ergebnis:'offen',abbruch:null,ende:null,
+ return s.sw.flugplatz={...(version===3?{version,abmarsch:null}:{}),start:null,sekunden:0,ergebnis:'offen',abbruch:null,ende:null,
   kurs:'vorfeld',wagen:w,ausladen:0,fuss:[0,0,0],funk:{},befehle:{},blockiert:false,stau:0}
 }
 export function platzStart(s,v,emit){
@@ -76,24 +86,40 @@ export function platzStart(s,v,emit){
 // Entscheidend ist die reale Besetzung der Schneise, auch wenn der Bus
 // bereits ausgebrannt ist. Nur eine tatsächlich ausgestiegene Wache sperrt.
 export function sperrposten(s){
- return angriff.map(i=>s.enemies[i]).filter(e=>lebt(e)&&!e.board&&!e.disarmed&&!e.ko&&
-  e.y<2&&e.stun<=s.t&&((e.x>-92&&e.x<5&&e.z>=42&&e.z<=79)||
-  (Math.abs(e.x+67)<9&&e.z>21&&e.z<42)))
+ const neu=von(s)?.version===3
+ return s.enemies.filter(e=>{
+  if(!lebt(e)||e.board||e.disarmed||e.ko||e.y>=2||e.stun>s.t||!neu&&!rollen.has(e.posten))return false
+  if(!(e.x>-92&&e.x<5&&e.z>=42&&e.z<=79||Math.abs(e.x+67)<9&&e.z>21&&e.z<42))return false
+  if(!neu)return true
+  // Ein Posten hinter dem Betonschutz oder dem Bus hält die Crew nur
+  // auf, wenn er wirklich in einen Teil der ungeschützten Spur sieht.
+  const kopf={x:e.x,y:e.y+1.53-(e.duck||0),z:e.z}
+  return [[-31,67],[-38,59],[-59,59],[-67,51],[-67,29]].some(([x,z])=>{
+   const ziel=p(x,z,1.64)
+   return dist(kopf,ziel)<32&&clear(s,kopf,ziel,.12)
+  })
+ })
 }
 // Die Kolonne bleibt bei einem vorzeitigen Aufstehen in Bewegung.
-export function platzAbfahrt(s){
+function abfahrt(f,id){
+ const plan=zeitleiste(f)
+ return f?.abmarsch!=null?Math.min(plan[id],f.abmarsch+plan[id]-plan.escort):plan[id]
+}
+export function platzAbfahrt(s,v){
  const f=von(s)
- return f?.start!=null?f.sekunden>=56:s.sw.belegt==='ac'
+ return f?.start!=null?f.sekunden>=abfahrt(f,v?.id==='swiss10/escort'?'escort':'R3'):s.sw.belegt==='ac'
 }
 export function platzEnde(s,emit,orbit=false){
  const f=von(s)
  if(!f||f.ende!=null)return
- f.ende=orbit?umlaufzeit:f.sekunden
+ f.ende=orbit?zeitleiste(f).dauer:f.sekunden
  if(!orbit&&!f.alt&&!flugauftrag(s).fertig){
   f.abbruch=f.sekunden
+  if(f.version===3&&f.sekunden<zeitleiste(f).escort&&f.abmarsch==null)f.abmarsch=f.sekunden
   if(f.ergebnis==='offen'){
    f.ergebnis='abbruch';melden(s,emit,'abbruch')
-  }else melden(s,emit,'abzug')
+  }else if(offen(s).length)melden(s,emit,'abzug')
+  else melden(s,emit,'abbruch')
  }
  if(orbit&&f.ergebnis==='offen')f.ergebnis='ausfall'
  s.sw.passed.ac=true
@@ -117,15 +143,15 @@ function aufbieten(s,f,erteile,emit){
  const t=f.sekunden
  const rueckzug=f.ergebnis==='abbruch'||f.ergebnis==='ausfall'||f.kurs==='schutz'
  let abwehr=0
- for(const id of angriff){
-  const e=s.enemies[id]
+ for(const e of s.enemies){
+  const id=e.id,art=rollen.get(e.posten)
+  if(!art)continue
   if(!lebt(e)||e.board||e.ko||e.disarmed)continue
   let ziel
-  const art=id<=17?'hofbus':id>=25?'ausladen':id>=20?'tank':null
   if(rueckzug&&t>=46){
    abwehr++
    ziel=e.x< -41?['Rollweg','Stopplinie',...platzposten.rueckweg]:platzposten.rueckweg
-  }else if(art&&t>=(art==='tank'?12:0)){
+  }else if(art!=='wache'&&t>=(art==='tank'?12:0)){
    const route=platzposten[art]
    // Die zweite Reihe hält an der Deckung, falls schon jemand sperrt.
    ziel=e.sw.wache===0||f.blockiert?route.slice(0,1):route
@@ -147,7 +173,7 @@ function fahren(s,f,dt,emit){
   w.speed=0;w.bremslicht=true
   if(f.kurs==='vorfeld'){
    const besetzt=sperrposten(s).length>0
-   if(besetzt&&f.sekunden<63){
+   if(besetzt&&f.sekunden<zeitleiste(f).schutz){
     f.blockiert=true;melden(s,emit,'sperre')
     return
    }
@@ -184,37 +210,63 @@ function fahren(s,f,dt,emit){
 export function platzSchritt(s,dt,emit,erteile){
  const f=von(s)
  if(f?.start==null||!dt)return
- f.sekunden=Math.min(umlaufzeit,s.t-f.start)
+ const plan=zeitleiste(f)
+ f.sekunden=Math.min(plan.dauer,s.t-f.start)
  if(f.alt)return
  const t=f.sekunden
- if(t>=15&&f.wagen.hp)melden(s,emit,'fahrt')
+ if(t>=plan.fahrt&&f.wagen.hp)melden(s,emit,'fahrt')
  if(!f.wagen.hp&&f.ergebnis==='ausfall'&&t>=4)melden(s,emit,'schaden')
- if(t>=15&&!angekommen(f))fahren(s,f,dt,emit)
- if(t>=55&&!f.ansage){
+ if(t>=plan.fahrt&&!angekommen(f))fahren(s,f,dt,emit)
+ // Der letzte Verband kann den Rückzug schon vor dem regulären
+ // Fahrbefehl auslösen. Ein späterer Treffer verschiebt ihn nicht zurück.
+ if(f.version===3&&f.abmarsch==null&&t<plan.funk&&f.ergebnis!=='offen'){
+  const lage=gegenangriff(s)
+  if(!lage.offen&&!lage.angekommen)f.abmarsch=t+plan.escort-plan.funk
+ }
+ if(t>=abfahrt(f,'escort')-(plan.escort-plan.funk)&&!f.ansage){
   const autos=offen(s)
   f.ansage=true
-  if(autos.length)melden(s,emit,autos.length===2?'geleit':autos[0]==='R3'?'auto':'van')
+  if(autos.length&&f.abbruch==null)melden(s,emit,autos.length===2?'geleit':autos[0]==='R3'?'auto':'van')
  }
  aufbieten(s,f,erteile,emit)
 }
 export function flugauftrag(s){
  const f=von(s),marker=[]
+ const plan=zeitleiste(f),umlaufzeit=plan.dauer,neu=f?.version===3
  const sekunden=f?.sekunden||0,rest=Math.max(0,umlaufzeit-sekunden)
  const ergebnis=f?.ergebnis||'offen',offene=offen(s),gerettet=f&&angekommen(f)
  if(f?.alt)return {auftrag:'Geleit Richtung Thun',sekunden,rest,marker,fertig:sekunden>=umlaufzeit*.52,ergebnis}
- const fertig=!!f&&(gerettet||ergebnis==='ausfall')&&!offene.length||sekunden>=umlaufzeit
+ const angriff=neu?gegenangriff(s):{offen:false,gruppen:[],angekommen:0}
+ const status=geleit(s),bogen=sekunden>=plan.wechsel?2:1
+ const fertig=!!f&&(gerettet||ergebnis==='ausfall')&&!offene.length&&!angriff.offen||sekunden>=umlaufzeit
+ const abbruchtext=ergebnis==='offen'?'Crew noch unterwegs':
+  offene.some(id=>status[id]==='unterwegs')?'Geleit noch unterwegs':
+  offene.length?'Geleit in Bereitschaft':'Gegenangriff läuft'
  let auftrag='Rollweg freihalten'
  if(f){
-  const crew=f.ausladen>1.92?bodencrew(f,0):f.wagen
-  if(!gerettet&&f.wagen.hp)marker.push(marke('dienst','CREW','crew',crew,crew===f.wagen?2.58:1.64))
-  marker.push(marke('west','WESTHANGAR','hangar',p(-135,-27),13.18))
-  if(sekunden>=55&&sekunden<=65)for(const id of offene)marker.push(marke(id,id==='R3'?'R3':'GELEIT','geleit',wagen(s,id),2.52))
+  const letzter=f.fuss.findLastIndex((d,i)=>d>0&&d<fuss[i].at(-1).m)
+  const crew=letzter<0?f.wagen:bodencrew(f,letzter)
+  if(!gerettet&&(f.wagen.hp||letzter>=0))marker.push(marke('dienst','CREW','crew',crew,crew===f.wagen?2.58:1.64))
+  if(!gerettet)marker.push(marke('west','WESTHANGAR','hangar',p(-135,-27),13.18))
+  if(f.ansage&&sekunden<=plan.marker)for(const id of offene)marker.push(marke(id,id==='R3'?'R3':'GELEIT','geleit',wagen(s,id),2.52))
   auftrag=gerettet?'Crew in Sicherheit':!f.wagen.hp&&f.ausladen<4.22?'Dienstwagen ausgefallen':f.blockiert?'Rollweg blockiert':
    f.ausladen?'Crew am Hangartor':f.kurs==='schutz'?'Crew auf der Schutzspur':f.kurs==='rollweg'?'Werkbucht sichern':auftrag
+  if(neu){
+   const aktiv=angriff.gruppen.map(id=>s.sw.konvoi.find(w=>w.id===id)).filter(w=>w&&w.zustand!=='bereit')
+   const heli=aktiv.find(w=>w.kind==='heli'&&w.y>1)
+   const panzer=aktiv.find(w=>w.kind==='tank')
+   for(const w of [heli,panzer])if(w&&!f.ansage)
+    marker.push(marke(w.id,w===heli?'HELI':'PANZER','angriff',w,w===heli?3.8:3.25))
+   if(gerettet||ergebnis==='ausfall'){
+    auftrag=f.kurs==='schutz'?'Crew auf der Schutzspur':auftrag
+    if(angriff.offen)auftrag=heli?'Anflug abfangen':panzer?'Panzer vor der Hallengasse stoppen':
+     bogen===2?'Zugang zur Hallengasse freihalten':'Rückweg zum Vorfeld sichern'
+   }
+  }
  }
- if(sekunden>=55&&offene.length)auftrag+=' · Geleit '+offene.length
+ if(f?.ansage&&offene.length)auftrag=neu?'Geleit ins Tal stoppen · '+offene.length:auftrag+' · Geleit '+offene.length
  if(fertig)auftrag+=' · Aufstehen'
- return {auftrag,sekunden,rest,marker,fertig,ergebnis}
+ return {auftrag,sekunden,rest,marker,fertig,ergebnis,abbruchtext,bogen,dauer:umlaufzeit,gegenangriff:angriff,geleit:status}
 }
 export function flugbericht(s,anzahl){
  const f=von(s)
@@ -223,24 +275,26 @@ export function flugbericht(s,anzahl){
   !f?.wagen.hp&&f.ausladen<4.22?'Der Dienstwagen fiel vor der Ankunft aus.':
   f?.kurs==='schutz'?'Der Rollweg blieb besetzt. Die Bodencrew musste auf die Schutzspur ausweichen.':
   'Beim Ende des Orbits war der Zugang zum Westhangar noch nicht gesichert.'
- const abzug=f?.abbruch!=null&&f.ergebnis!=='abbruch'?' Martin hat die Geleitverfolgung abgebrochen.':''
+ const abzug=f?.abbruch!=null&&f.ergebnis!=='abbruch'?' Martin hat den Luftschutz vorzeitig beendet.':''
  return (text+abzug+' '+['Kein Begleitwagen erreicht Thun einsatzbereit.','Ein Begleitwagen erreicht Thun einsatzbereit.','Beide Begleitwagen erreichen Thun einsatzbereit.'][anzahl]).trim()
 }
 const zahl=(n,max)=>Number.isFinite(n)&&n>=0&&n<=max
 export function pruefeFlugplatz(s,v,laenge){
  let f=von(s)
+ const neu=s.sw.dienstVersion===3,plan=zeitleiste(f),umlaufzeit=plan.dauer
  const zeit=v.meter/laenge*umlaufzeit,vor=['bereit','ein'].includes(v.state),fertig=['halt','aus','abgestellt'].includes(v.state)
  if(v.platzVersion===undefined&&f===undefined){
   // Einen bereits begonnenen alten Orbit mit seinen realen Fahrzeugen
   // fortführen. Nachträglich weder einen Wagen noch eine Rettung einbauen.
   if(s.sw.passed.ac&&zeit<umlaufzeit*.52)return false
-  f=platzBereit(s,v)
+  if(neu)return false
+  f=platzBereit(s,v,1)
   if(!vor){
    f.alt=true;f.start=Math.max(0,s.t-zeit);f.sekunden=zeit
    if(fertig){f.ende=zeit;f.ergebnis='ausfall'}
   }
  }
- if(v.platzVersion!==1||!f||!!s.sw.passed.ac!==fertig||f.alt!==undefined&&f.alt!==true||
+ if(v.platzVersion!==(neu?3:1)||!f||!!s.sw.passed.ac!==fertig||f.alt!==undefined&&f.alt!==true||
   vor!==(f.start===null)||!vor&&!zahl(f.start,s.t)||!zahl(f.sekunden,umlaufzeit+.01)||
   vor&&(f.sekunden!==0||v.meter!==0)||!vor&&!f.alt&&Math.abs(f.sekunden-Math.min(umlaufzeit,s.t-f.start))>.05||
   !['offen','sicher','ausfall','abbruch'].includes(f.ergebnis)||!Object.hasOwn(kurse,f.kurs)||
@@ -249,10 +303,23 @@ export function pruefeFlugplatz(s,v,laenge){
   f.alt&&(vor||Object.keys(f.funk).length||Object.keys(f.befehle).length||f.ansage||f.blockiert||f.kurs!=='vorfeld')||
   !f.alt&&(vor?Object.keys(f.funk).length>0:f.funk.auftrag!==0)||
   Object.entries(f.funk).some(([k,n])=>!Object.hasOwn(platzfunk,k)||!zahl(n,f.sekunden+.01))||
-  Object.entries(f.befehle).some(([i,k])=>!angriff.includes(+i)||!Object.values(platzposten).some(q=>Array.isArray(q)&&q.includes(k)))||
+  Object.entries(f.befehle).some(([i,k])=>!rollen.has(s.enemies[i]?.posten)||!Object.values(platzposten).some(q=>Array.isArray(q)&&q.includes(k)))||
   !Array.isArray(f.fuss)||f.fuss.length!==3||f.fuss.some((m,i)=>!zahl(m,fuss[i].at(-1).m+.001)||
     m>Math.max(0,f.ausladen-1.92-i*1.15+.04)*3.42+(f.wagen?.hp===0&&f.ausladen>=1.92+i*1.15?(s.t-f.wagen.hit)*3.42:0)))return false
- if(fertig!==(f.ende!==null)||fertig&&(!zahl(f.ende,umlaufzeit+.01)||Math.abs(f.ende-zeit)>.04||f.ende<42-.02&&f.ergebnis!=='ausfall')||
+ if(neu){
+  if(f.version!==3||f.alt||f.abmarsch!==null&&(!zahl(f.abmarsch,plan.escort)||
+     f.abmarsch>f.sekunden+plan.escort-plan.funk+.02||vor||
+     // Die Nachhut tritt erst auf die vorgezogene Ansage hin an.
+     f.abmarsch!==f.abbruch&&gegenangriff(s).gruppen.some(id=>s.sw.konvoi.some(w=>w.id===id))))return false
+  const ansage=abfahrt(f,'escort')-(plan.escort-plan.funk)
+  if(f.ansage&&f.sekunden<ansage-.02||!f.ansage&&f.sekunden>ansage+.02&&f.abbruch==null||
+    f.funk.sicher!==undefined&&f.ergebnis!=='sicher'||f.funk.umweg!==undefined&&f.kurs!=='schutz'||
+    f.funk.weiter!==undefined&&f.kurs!=='rollweg'||f.funk.sperre!==undefined&&f.funk.sperre<plan.fahrt||
+    f.funk.fahrt!==undefined&&f.funk.fahrt<plan.fahrt||
+    ['geleit','auto','van'].filter(k=>f.funk[k]!==undefined).length>1||
+    ['geleit','auto','van'].some(k=>f.funk[k]!==undefined&&(!f.ansage||Math.abs(f.funk[k]-ansage)>.025)))return false
+ }else if(f.version!==undefined||f.abmarsch!==undefined)return false
+ if(fertig!==(f.ende!==null)||fertig&&(!zahl(f.ende,umlaufzeit+.01)||Math.abs(f.ende-zeit)>.04||f.ende<plan.abbruch-.02&&f.ergebnis!=='ausfall')||
    !fertig&&Math.abs(zeit-f.sekunden)>.04||v.state==='halt'&&Math.abs(zeit-umlaufzeit)>.02||
    f.abbruch!==null&&(!fertig||f.abbruch!==f.ende||f.abbruch>=umlaufzeit)||
    f.ergebnis==='abbruch'&&(f.abbruch===null||f.funk.abbruch!==f.abbruch)||
@@ -263,9 +330,9 @@ export function pruefeFlugplatz(s,v,laenge){
   !zahl(w.door,1)||!zahl(w.strecke,k.at(-1).m+.01)||typeof w.bremslicht!=='boolean'||!Number.isFinite(w.yaw)||Math.abs(w.yaw)>4||
   JSON.stringify(w.sitze)!=='["B1","B2","B3"]'||!Number.isFinite(w.x)||!Number.isFinite(w.z)||w.y!==0||
   dist(w,ort(k,w.strecke))>.01||(w.hit!==undefined||w.hp<w.maxHP)&&!zahl(w.hit,s.t)||
-  w.strecke>Math.max(0,f.sekunden-14.96)*5.55||f.kurs!=='vorfeld'&&w.strecke<kurse.vorfeld.at(-1).m-.01||
+  w.strecke>Math.max(0,f.sekunden-plan.fahrt+.04)*5.55||f.kurs!=='vorfeld'&&w.strecke<kurse.vorfeld.at(-1).m-.01||
   f.blockiert&&(f.kurs!=='vorfeld'||w.speed!==0||f.funk.sperre===undefined||Math.abs(w.strecke-k.at(-1).m)>.01)||
-  f.kurs==='schutz'&&(f.sekunden<63||f.funk.umweg===undefined)||f.kurs==='rollweg'&&f.funk.weiter===undefined||
+  f.kurs==='schutz'&&(f.sekunden<plan.schutz||f.funk.umweg===undefined)||f.kurs==='rollweg'&&f.funk.weiter===undefined||
   f.ausladen>0&&w.strecke<k.at(-1).m-.01||Math.abs(w.door-clamp(f.ausladen/.74))>.001)return false
  return true
 }

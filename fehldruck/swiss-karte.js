@@ -7,6 +7,7 @@ import {grundstuecke} from './swiss-zuerich.js'
 import {atlas} from './swiss-atlas.js'
 import {entwurf} from './swiss-plan.js'
 import {gefechtsraum} from './swiss-gefechtsraum.js'
+import {seehaefen} from './swiss-seehaefen.js'
 import {strassenraum} from './swiss-strassenraum.js'
 import {einrichten} from './swiss-requisiten.js'
 import {fundmoebel} from './swiss-zuerich-fundorte.js'
@@ -299,6 +300,7 @@ function bauen(info){
  for(const r of m.podeste||[])m.decks.push([r.x-r.w/2,r.x+r.w/2,r.z-r.d/2,r.z+r.d/2,r.y])
  einbauten(m)
  strassenraum(m)
+ if(m.n===6)seehaefen(m,solid)
  if(m.n===1)grundstuecke(m,solid)
  gefechtsraum(m,{P:platz,W:way})
  if(m.n===1)fundmoebel(m)

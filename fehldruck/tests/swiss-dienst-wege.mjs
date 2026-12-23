@@ -37,6 +37,13 @@ function laden(s){
 }
 function ruf(s,k){
  const r=s.sw.reserve[k-1],a=r.auslöser,m=karte(s.op)
+ if(s.sw.dienstVersion===3&&s.sw.n===6&&k===2){
+  // Die V3-Fähre reagiert auf die Hafeneinfahrt, unabhängig von den
+  // Funkmeldungen des Personals am Kai. Nur den Fahrbefehl auslösen.
+  s.sw.belegt='heli'
+  s.sw.ride.flotte.find(q=>q.id==='heli').pave.zeit=wagen(s,2).los
+  return
+ }
  if(/^[A-F]+$/.test(a)){
   const g='ABCDEF'.indexOf(a[0])+1
   const e=s.enemies.find(e=>e.group===g&&e.kind==='radio')||s.enemies.find(e=>e.group===g&&!e.board)||s.enemies.find(e=>e.group===g)
@@ -225,7 +232,8 @@ for(let n=1;n<=12;n++){
  }
  if(n===6){
   const boot=wagen(s,1)
-  assert(boot.bootstor===1&&boot.strecke>1100)
+  const wasserweg=boot.kurs.reduce((m,q,i)=>m+len(q,boot.kurs[i-1]||boot.ursprung),0)
+  assert(boot.bootstor===1&&wasserweg>850&&Math.abs(boot.strecke-wasserweg)<.01&&boot.fahrt===boot.kurs.length)
   folge(s,boot,['Abfahrt','Bootstor offen','Halt'])
   const v=wagen(s,2)
   assert(Math.abs(ausstieg(v,1).x-(m.nodes.Kaimauer.x-m.nodes.Kaimauer.w/2))<2.4)
@@ -309,7 +317,9 @@ if(dabei(6)){
  let s=start(6)
  const v=wagen(s,2)
  Object.assign(s.p,punkt(ausstieg({...v,...v.kurs.at(-1)},0)))
+ const heli=s.sw.ride.flotte.find(q=>q.id==='heli')
  ruf(s,2);lauf(s,.1)
+ delete s.sw.belegt;heli.pave.zeit=0
  for(const e of s.enemies)if(!e.sw.reserve&&len(s.p,e)<74)aus(s,e)
  lauf(s,45)
  assert(v.blockiert&&v.door===1&&v.speed===0)
@@ -361,7 +371,8 @@ if(dabei(10)){
   const s=start(10)
   assert.equal(uebergabe(s).length,0)
   ruf(s,3)
-  const wagen=s.sw.konvoi.filter(v=>v.weiter)
+  const wagen=s.sw.konvoi.filter(v=>v.weiter&&v.kind!=='heli')
+  assert.deepEqual(wagen.map(v=>v.id),['swiss10/escort','swiss10/R3'])
   let min=1e4
   lauf(s,65,()=>min=Math.min(min,dist(...wagen)),dt)
   delete s.sw.belegt

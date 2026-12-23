@@ -208,13 +208,15 @@ function alpen(k){
  }
 }
 function flugplatz(k){
- rampe(k,-120,0,136.87,P,44.2,19,7.78,0x526668,4)
- rampe(k,5.4,0,86.35,P,27.9,17.4,10.46,0x495352,3)
- rampe(k,128,0,199.17,P,66,23,12.2,0x627678,5)
- rampe(k,185,0,165.13,-R,54.13,18,10.42,0x536459,4)
+ // Die früheren Endfassaden liegen jetzt hinter den Frachtbuchten.
+ // Das ganze südliche Pistenband und der Ausrollbereich bleiben frei.
+ rampe(k,-221,0,164,R,44.2,19,7.78,0x526668,4)
+ rampe(k,-221,0,119,R,27.9,17.4,10.46,0x495352,3)
+ rampe(k,-221,0,54,R,66,23,12.2,0x627678,5)
+ rampe(k,277,0,165,-R,54.13,18,10.42,0x536459,4)
  zaun(k,150.9,0,192.73,177.53,192.73,2.121,steel)
  for(const z of [178.3,191.7])for(let j=0;j<12;j++)k.box(108.04+j*4.08,.031,z,1.7,.036,.163,gelb)
- for(const [x,z] of [[-187,91],[-169,115],[-122,138],[81,199],[183,176]])for(let j=0;j<4;j++)baum(k,x+j*3.12,-.36,z+5.19*Math.sin(j*3.18),1+Math.cos(j*1.571)*.267)
+ for(const [x,z] of [[-187,91],[-204,110],[-218,138],[81,199],[259,176]])for(let j=0;j<4;j++)baum(k,x+j*3.12,-.36,z+5.19*Math.sin(j*3.18),1+Math.cos(j*1.571)*.267)
 }
 function industrie(k){
  const {box:B,wire:W,cyl:C}=k
