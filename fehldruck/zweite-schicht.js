@@ -2,7 +2,7 @@ import {folge} from './schicht-orte.js'
 import {editions} from './extras.js'
 import {clipping,fresh,levels,preferred,resumeMission,score} from './progress.js'
 import {endings} from './story.js'
-import {book,jobs,fileRun,format,grade,limitFor,timeUsed,validRun} from './bilanz.js'
+import {book,startwaffenFreigeben,jobs,fileRun,format,grade,limitFor,timeUsed,validRun} from './bilanz.js'
 
 const key='nassfutter.fehldruck.archiv.v1.zweite.',memory=new Map()
 const counters=['shots','hits','kills','heads','ko','detections','alarms']
@@ -80,6 +80,7 @@ export function startKapitel(b,schreiben=true){
 const html=`<div id="schichtKopf"><small></small><h2 id="schichtTitel"></h2><div></div></div>
 <section id="schichtBlatt"></section><div id="schichtTasten"></div>`
 export function secondShift({begin,menu,dialog}){
+ if(!book.startwaffen&&Object.keys(levels).some(d=>read(d)?.chapters.length))startwaffenFreigeben()
  const trigger=document.getElementById('secondShift')
  const pane=document.createElement('dialog')
  pane.id='schichtPlan';pane.className='dialog';pane.setAttribute('aria-labelledby','schichtTitel')
@@ -206,6 +207,8 @@ export function secondShift({begin,menu,dialog}){
    data.chapters.push(c);data.running=null;keep(data)
    page('Zweite Schicht   /   Kapitel '+(i+1)+'   /   '+levels[d],editions[s.op].title)
    make('p',editions[s.op].result)
+   const freigabe=startwaffenFreigeben()
+   if(freigabe)make('strong',freigabe)
    const rank=grade(s)
    make('h3','Rang '+rank.rank+'   /   '+rank.points+' Punkte   /   Druckfrist '+format(limitFor(s)))
    make('p',score(s)+(rank.detail?'\n'+rank.detail:'')).className='schichtText'

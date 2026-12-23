@@ -1,4 +1,5 @@
 import {notOrt} from './swiss-adlerauge-funde.js'
+import {fitsSlot} from './ausruestung.js'
 import {patronen,greifbar} from './beute.js'
 import {addReserve} from './munition.js'
 import {sound,len} from './space.js'
@@ -34,8 +35,11 @@ export function pruefeAdlerauge(s){
     Object.entries(a.notfach).some(([id,n])=>!['apcWest','apcOst','heliAngriff','R2'].includes(id)||
       !Number.isInteger(n)||n<3||n>(id.startsWith('apc')?5:4)))return false
  const z=a.zug,schleuse=q.doors[karte(s.op).wartung]
- if(!schleuse||!z.gesichert&&(schleuse.open||schleuse.ziel)||s.p.z< -4||
-   s.startGuns&&(s.startGuns[0]!=='sg550'||s.startGuns[1]!=='m82'))return false
+ if(!schleuse||!z.gesichert&&(schleuse.open||schleuse.ziel)||s.p.z< -4)return false
+ // Frühere Direktstarts besitzen keinen Ausgabeplan. Bei einer Auswahl
+ // gelten die normalen Hauptplätze. Der Bestandsprüfer zählt auch den Koffer.
+ if(s.startGuns!==undefined&&(!Array.isArray(s.startGuns)||s.startGuns.length!==2||
+    !s.startGuns.every((id,i)=>fitsSlot(id,i+1))||new Set([s.startSide??'pistol',...s.startGuns]).size!==3))return false
  const phase=z.gesichert?6:z.x>=4?5:z.x>=-35?4:q.phase>=3?3:q.phase
  return q.phase===phase&&q.reached===phase&&q.bau===2&&q.besetzung===2&&
   q.rows.every((r,i)=>(r.from!==null)===(i<phase))&&

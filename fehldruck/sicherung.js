@@ -28,7 +28,8 @@ function valid(key,raw){
  if(!object(v))return false
  switch(key){
  case 'werkstatt.v1':return !!decodeProfiles(v)
- case 'laufbahn.v1':return object(v.totals)&&Object.values(v.totals).every(number)&&object(v.guns)&&
+ case 'laufbahn.v1':return (v.startwaffen===undefined||typeof v.startwaffen==='boolean')&&
+  object(v.totals)&&Object.values(v.totals).every(number)&&object(v.guns)&&
   Object.entries(v.guns).every(([id,g])=>(known(GUNS,id)||retired.includes(id))&&object(g)&&Object.values(g).every(number))&&
   (v.found===undefined||object(v.found)&&Object.entries(v.found).every(([k,b])=>['kurier','prisma'].includes(k)&&typeof b==='boolean'))&&
   Array.isArray(v.chosen)&&v.chosen.every(k=>known(jobs,k))&&(!v.completed||Array.isArray(v.completed)&&v.completed.every(validRun))

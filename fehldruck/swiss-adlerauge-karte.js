@@ -1,5 +1,6 @@
 // Sonnrain. Der Atlas, der Bau und die Feldskizzen verwenden denselben Grundriss.
 // P und die Raumlisten verwenden (x,z,y), Weltpunkte besitzen benannte Felder.
+export const leitstandId='swiss13/Leitstand/auslage'
 export const adlerPult=Object.freeze({x:2.5,y:37.1,z:1.15})
 export const adlerBediener=Object.freeze({x:2.5,y:36,z:2.45})
 const anfang=['Festungstor','Lieferhof','Verteilervorplatz']
@@ -281,6 +282,13 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  quer(-17,-15.5,7.5);quer(-12.5,12.5,7.5)
  teile('Predator-Pult',2.5,36.5,.83,2.3,1,.89,0x294443,6,'metal')
  teile('Sichtgeräte',2.5,37.37,.66,2.22,.78,.36,0x20282c,6,'metal')
+ // Eine flache Unterlage links vom mittleren Fenster. Der Koffer gehört
+ // zum jeweiligen Spielstand und ist keine zusätzliche feste Einrichtung.
+ const ablage={id:leitstandId,raum:'Leitstand',waffe:'m82',x:-3.16,y:N.Leitstand.y+.032,z:-2.89,
+  winkel:0,boden:N.Leitstand.y,phase:N.Leitstand.phase,typ:'waffe'}
+ m.waffenorte??={}
+ m.waffenorte[leitstandId]=ablage
+ m.spots[leitstandId]=[ablage.x,ablage.y+.106,ablage.z]
  deck('Garderobengang',-14,8.75,36,2,3,2.5);loch('Garderobe','N',-14,3)
  for(const x of [-15.5,-12.5])laengs(x,7.5,10)
  solid('sroof',-14,39.75,8.75,3,.15,2.5)

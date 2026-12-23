@@ -31,6 +31,7 @@ import {alterZug} from './zug-bestand.js'
 import {bahn} from './gueterzug.js'
 import {alterSeefluegel} from './schicht-bestand.js'
 import {schichtFortschritt} from './schicht-weg.js'
+import {leitstandId} from './swiss-adlerauge-funde.js'
 import {GUNS,resetTrigger,VARIANTS,loads} from './weapons.js'
 import {floorAt,breakables,solids} from './layout.js'
 import {restoreGate} from './environment.js'
@@ -55,6 +56,7 @@ export function pruefeSwissBestand(s,xyz){
   const funde=s.op==='swiss01'?zusatzwaffen:s.op==='swiss11'?thunerKoffer:{}
   const items=Object.fromEntries(Object.entries(funde).map(([key,id])=>[key,{id}]))
   for(const f of m.auslagen)items[f.id]={id:f.waffe}
+  if(m.n===13&&Array.isArray(s.startGuns)&&!s.startGuns.includes('m82'))items[leitstandId]={id:'m82'}
   return safeTree(s)&&s.enemies.every(e=>gangGueltig(e)&&validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
     swissBeute(s,xyz)&&inventory(s,{items,w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
     list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)

@@ -8,7 +8,20 @@
 
 Bei SWISSMAN, den fünf Sondereinsätzen und den sechs Einsätzen der Zweiten Schicht kannst du deine Waffen vor dem Start ändern. Ein Modell belegt einen Platz. Das Feld **Waffenpaar** zeigt bei geeigneten Waffen getrennte Magazine an. Die zweite Hand bezieht ihre Munition aus der Reserve. **Zurück** verwirft die Auswahl. Bei einem Neustart vom Kontrollpunkt gilt der gespeicherte Bestand.
 
-In Zürich öffnet sich der Zugriff erst am Koffer im Schlafzimmer. Adlerauge reserviert zwei Plätze für SG 550 und M82 mit Zielfernrohr. Zwischen Kapiteln werden die mitgeführten Modelle und die Paarwahl vorgemerkt. Die Ausgabe füllt die Startmunition auf und berücksichtigt die Werkstatt. Die Leihwaffe M82 aus Adlerauge bleibt dort. An den [13 beleuchteten Spinden](SWISSMAN-V6-TRUPP.md) findest du weitere Waffen, die du mitnehmen oder am selben Platz zurücktauschen kannst.
+Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 31 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 26 zur Wahl, für die Seitenwaffe acht. Drei Maschinenpistolen passen auf beide Platztypen. Die Doppel-Korrex wählst du als Korrex 9 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
+
+In Zürich öffnet sich der Zugriff erst am Koffer im Schlafzimmer. In Adlerauge sind SG 550 und M82 mit Zielfernrohr vorausgewählt. Bei einem Start ohne M82 kannst du sie im Leitstand links am mittleren Fenster eintauschen. Zwischen Kapiteln werden die mitgeführten Modelle und die Paarwahl vorgemerkt. Die Ausgabe füllt die Startmunition auf und berücksichtigt die Werkstatt. Die Leihwaffe M82 aus Adlerauge bleibt dort. An den [13 beleuchteten Spinden](SWISSMAN-V6-TRUPP.md) findest du weitere Waffen, die du mitnehmen oder am selben Platz zurücktauschen kannst.
+
+### Startauswahl prüfen
+
+Im Ordner `fehldruck/` prüfen die ersten beiden Aufrufe die 31 Modelle, die Speicherstände und den Zugschutz. Der Zürcher Eingabelauf erzeugt eine lokale Datei für den Browser. Der letzte Aufruf setzt mit diesem Stand kurz vor dem Ziel ein und prüft den Missionsbericht, den Wechsel nach Kloten und die Wiederaufnahme in einem separaten Chrome-Profil.
+
+```powershell
+node tests/startwaffen-modelle.mjs
+node tests/startwaffen-adlerauge.mjs
+node tests/startwaffen-zuerich.mjs "$env:TEMP/fehldruck-ziel.json"
+python -B -X utf8 tests/startwaffen-menue.py "$env:TEMP/fehldruck-ziel.json" "$env:TEMP/fehldruck-ausgabe"
+```
 
 ## Laden im Einsatz
 

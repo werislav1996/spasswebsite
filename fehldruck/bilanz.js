@@ -69,6 +69,7 @@ function restoreBook(){
  }
  if(['hard','soft'].includes(data?.load))b.load=data.load
  b.completed=Array.isArray(data?.completed)?data.completed.filter(validRun).slice(-4096):[]
+ b.startwaffen=data?.startwaffen===true||b.totals.clears>0||Object.keys(b.tours).length>0
  b.records={};b.duels={};b.paper={}
  for(const id of [...Object.keys(b.guns),...Object.keys(b.history)])for(const level of ['easy','normal','hard']){
   const key=id+'.'+level,v=data?.records?.[key]
@@ -96,6 +97,13 @@ export function flushBook(force=false){
   volatile=globalThis.localStorage.getItem(key)!==raw
  }catch{volatile=true}
  dirty=false;return !volatile
+}
+// Der Erfolg gilt über die einzelnen Spielstände hinweg. Schicht- und
+// SWISSMAN-Kapitel vergeben dafür keinen zusätzlichen Laufbahnpunkt.
+export function startwaffenFreigeben(){
+ if(book.startwaffen)return ''
+ book.startwaffen=true
+ return 'Alle Startwaffen freigeschaltet.'+(flushBook(true)?'':' Nur in diesem Tab.')
 }
 export function gear(s,chosen=book.chosen){
  if(!s.practice)s.runId=issueId()
@@ -135,6 +143,7 @@ export function grade(s){
 }
 export function fileRun(s){
  const {rank,points,detail,jobs:rows}=grade(s)
+ let freigabe=''
  const known=book.completed.includes(s.runId)
  if(!s.practice&&!s.replay&&!s.duel&&!known){
   s.runId??=issueId()
@@ -153,9 +162,10 @@ export function fileRun(s){
   if(s.plus)book.totals.plus++
   for(const q of rows)if(q.pass)book.medals[q.id]++
   dirty=true
+  freigabe=startwaffenFreigeben()
  }
  return 'Rang '+rank+'   /   '+points+' P.'+(detail?' · '+detail:' · ohne Abzug')+
-   (rows.length?'\n'+rows.map(q=>q.text+(q.pass?' ✓':' ×')).join(' · '):'')+(known?' · Bereits gewertet':'')+(flushBook()?'':' · Nur Sitzung')
+   (rows.length?'\n'+rows.map(q=>q.text+(q.pass?' ✓':' ×')).join(' · '):'')+(known?' · Bereits gewertet':'')+(freigabe?'\n'+freigabe:flushBook()?'':' · Nur Sitzung')
 }
 export function countTime(s){
  if(s.practice&&!s.drill)return

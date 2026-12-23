@@ -1,4 +1,5 @@
 import {startauswahl} from './startauswahl.js'
+import {book,startwaffenFreigeben} from './bilanz.js'
 import {lauf} from './swiss-lauf.js'
 import {folge,rangVon,nachfolger,kapitel} from './swiss-reihenfolge.js'
 import {atlas} from './swiss-atlas.js'
@@ -10,6 +11,7 @@ export function swissMenue({begin,menu,dialog,state}){
  let db
  try{db=localStorage}catch{}
  const l=lauf(db),box=el('alpenrot')
+ if(!book.startwaffen&&(l.frei()>1||l.bericht(1)))startwaffenFreigeben()
  const debug=new URLSearchParams(location.search).has('swissDebug')
  if(debug)Object.defineProperty(window,'swissDienst',{configurable:true,value:()=>{
   const s=state()
@@ -46,6 +48,7 @@ export function swissMenue({begin,menu,dialog,state}){
  function öffnen(){
   kopf('R17   /   36 STUNDEN   /   EINZELSPIELER','SWISSMAN')
   const alt=l.weiter(),d=preferred().difficulty
+  if(alt&&l.frei()>1)startwaffenFreigeben()
   add('p','Operation Alpenrot · Zürich bis Bern. '+atlas[0].intro)
   if(l.hinweis())add('small',l.hinweis())
   if(l.fertig())add('small','Die Sendung ist angekommen. Alle dreizehn Kapitel sind verfügbar.')
@@ -82,8 +85,12 @@ export function swissMenue({begin,menu,dialog,state}){
  return {speichern:l.schreibe,
   escape(){if(box.hidden)return false;menu();return true},
   bericht(s){
-   const q=l.ziel(s),m=atlas[s.sw.n-1],sw=s.sw
+   const q=l.ziel(s)
+   if(!q)return
+   const m=atlas[q.n-1],sw=s.sw
    kopf('SWISSMAN   /   '+m.time+'   ·   '+m.zone,kapitel(m))
+   const freigabe=startwaffenFreigeben()
+   if(freigabe)add('strong',freigabe)
    if(q.n===4&&sw.belegort){
     const quelle={Schnitt:'Vorschau im Schnitt',Regie:'Kontrollbild in der Regie',Aufnahmeraum:'Klappe vor der Kulisse'}
     add('p','Original gesichert · '+quelle[sw.belegort])

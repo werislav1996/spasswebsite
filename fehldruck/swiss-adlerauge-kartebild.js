@@ -1,4 +1,4 @@
-import {lieferung} from './swiss-adlerauge-karte.js'
+import {lieferung,leitstandId} from './swiss-adlerauge-karte.js'
 import {felsen} from './swiss-kulisse-fels.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 
@@ -252,6 +252,15 @@ function beobachtung(k,m,bewegt){
  // Der Winkel am Sichtschutz ist vom Fenster aus ablesbar.
  S('PREDATOR  →',1.96,37.42,-.114,2.55,.36,P,paper,blau)
  S('←   PULT',-.44,38.08,3.38,1.58,.31,P,paper,blau)
+ // Markierung und Unterlage gehören auch nach einem Tausch zum Koffer.
+ const f=m.waffenorte[leitstandId],ablage=k.begin()
+ ablage.name='Leitstand · Koffermarkierung'
+ B(f.x,f.y-.016,f.z,1.68,.032,.91,charcoal,7)
+ for(const j of [-1,1])B(f.x+j*.795,f.y+.003,f.z,.044,.008,.86,gelb,11)
+ B(f.x,37.25,-3.344,1.85,.068,.12,warm,12)
+ S('↓  WAFFENKOFFER',f.x,36.997,-3.374,1.78,.268,0,black,gelb)
+ k.end()
+ bewegt.push(s=>ablage.visible=!!s.items[leitstandId])
  B(-.18,36.012,.94,.092,.017,2.4,gelb)
  B(1.12,36.012,2.18,2.692,.017,.08,gelb)
  for(const x of [-29.04,-25.16])B(x,37.96,14.495,.083,2.23,.11,slate,6)

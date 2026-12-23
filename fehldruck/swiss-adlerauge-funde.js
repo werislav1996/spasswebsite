@@ -1,4 +1,20 @@
 // Die Fundkennung hängt nicht von Reihenfolge, Ausrüstung oder Stufe ab.
+import {makeGun} from './weapons.js'
+import {initialAmmo} from './munition.js'
+import {leitstandId} from './swiss-adlerauge-karte.js'
+export {leitstandId}
+
+// Nur die bestätigte Startwahl bestückt den Koffer. Beim Laden oder beim
+// Zurücktauschen bleiben das konkrete Exemplar und seine Restmunition liegen.
+export function leitstandBestuecken(s){
+ if(s.startGuns.includes('m82'))delete s.items[leitstandId]
+ else if(!Object.hasOwn(s.items,leitstandId)){
+  const g=makeGun('m82')
+  initialAmmo(g,'normal',true)
+  s.items[leitstandId]=g
+ }
+}
+
 export const notOrt=Object.freeze({x:3.95,y:36.31,z:2.55})
 export function adlerFunde(m){
  const liste=[]

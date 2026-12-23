@@ -1,15 +1,18 @@
 import {attachBench} from './werkstatt.js'
-import {book} from './bilanz.js'
+import {book,startwaffenFreigeben} from './bilanz.js'
 import {margins} from './revier.js'
 import {editions,allEditions} from './extras.js'
 import {names} from './mission.js'
 import {seite,uebersicht} from './trageplan.js'
 import {GUNS,VARIANTS,variantFor} from './weapons.js'
-import {limits,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resumeMission,resumeChapter,collected,best,clock,fresh} from './progress.js'
+import {limits,plusReady,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resumeMission,resumeChapter,collected,best,clock,fresh} from './progress.js'
 
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const b=document.createElement(tag);b.textContent=text;return b}
 export function archive(dialog,begin,launch,refreshIssues){
+ // Auch vor Einführung der Laufbahn gespeicherte Bestzeiten anerkennen.
+ if(!book.startwaffen&&(plusReady()||Object.keys(allEditions).some(id=>
+  Object.keys(levels).some(d=>best(id,d)||best(id,d,true)))))startwaffenFreigeben()
  attachBench(workshop)
  function workshop(){
   const load=kit()
