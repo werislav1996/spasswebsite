@@ -42,7 +42,7 @@ function upgrade(s){
  const raw=JSON.stringify(s)
  if(laden)assert(laden(raw,s.op),'Original abgewiesen: '+s.op)
  const v=restore(raw,s.op)
- assert.equal(v?.waffenstand,7,s.op+' erneut lesen')
+ assert.equal(v?.waffenstand,8,s.op+' erneut lesen')
  assert.equal(v.armory,s.armory)
  assert.equal(v.w.slot,s.w.slot)
  assert.deepEqual(v.stats,s.stats)

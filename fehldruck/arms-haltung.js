@@ -340,10 +340,21 @@ export function ausgabeHands(a,g,v,main,off,track){
   const seq=view.install?.phase??0,now=view.install;
   const raised=view.menu?ramp(view.menu.time,.018,.238):1-ramp(seq,.57,.98);
   main.finger.rotation.y-=.8*raised;
+  if(view.menu&&!g.akimbo&&id!=='bar'&&id!=='shield'){
+   // Beim Vorzeigen lockert sich die Haupthand am Griffende. Die Schale
+   // bleibt frei, der Daumen liegt weiterhin an der hinteren Fase.
+   track(main.g,a.body,-2,-98,22,-.21,.09,-.06,raised);
+   main.finger.rotation.y+=.58*raised;
+   main.finger.rotation.x-=.45*raised;
+   main.thumb.rotation.z+=.12*raised;
+  }
   if(!g.akimbo){
    // Beim Präsentieren stützt der Handballen die Unterkante. Beim Einrasten
    // wandert der Daumen vom gewählten Beschlag zurück zum Vorderschaft.
-   if(view.menu&&a.mag&&id!=='aug'&&id!=='famas'&&a.supports[g.support]&&a.magHold&&(a.module||a.hands[g.support])){
+   if(view.menu&&(g.support==='fold'||g.support==='loop')&&a.supports[g.support]){
+    const f=a.supports[g.support],abstand=g.support==='loop'?83:id==='aug'?119:103;
+    track(off.g,f,-13,-abstand,4,.08,.13,1.45,raised);
+   }else if(view.menu&&a.mag&&!['aug','famas','uzi'].includes(id)&&a.supports[g.support]&&a.magHold&&(a.module||a.hands[g.support])){
     // Zur Bemusterung wird die Waffe unter dem Magazin gehalten.
     // Schiene, Unterlauf und Verschluss bleiben auf ganzer Länge frei.
     const [x,y]=a.magHold,drum=g.magazine==='drum';
@@ -355,7 +366,7 @@ export function ausgabeHands(a,g,v,main,off,track){
    }else track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const teile=['load','magazine','silencer','daempfer','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const teile=['load','magazine','silencer','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
     const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);

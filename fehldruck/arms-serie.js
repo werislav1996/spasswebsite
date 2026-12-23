@@ -155,9 +155,6 @@ function pistole(a,{ironSights,witness}){
  if(italien){
   for(const i of linksRechts){
    box(p,steel,i*18,18,-89,7,17,172);
-   for(let j=0;j<5;j++)streak(g,wood,i*20,-40-j*12,8,36,4,.06);
-   bevel(g,wood,i*19,-68,9,6,76,39,3);
-   screw(g,i*22,-44,1);screw(g,i*22,-89,13);
   }
   barrel(p,K,23,-115,11,135);barrel(p,steel,23,-125,10,98);
   const h=a.marteau=teil(g,'Hahn',0,9,35);

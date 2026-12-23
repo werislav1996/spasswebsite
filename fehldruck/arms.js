@@ -502,7 +502,7 @@ function mount(rig,s,a,view){
     if(a.print.visible)front=id==='mp'?446:696;
   }
   const gewinde=front;
-  if(a.can&&g.silencer)front+=suppressorLength(id,g);
+  if(a.can&&g.silencer)front+=suppressorLength(id);
   a.points.silencer.position.set(0,a.height,-front);
   const tube=mostRecent?.tube??g.tube??0;
   const outletX=id==='quad'?(tube%2?46:-46):0;
@@ -529,15 +529,17 @@ function mount(rig,s,a,view){
     }
   }
   if(a.can){
-    const tausch=view.install?.before.daempfer!==view.install?.after.daempfer&&view.install?.before.silencer&&view.install?.after.silencer;
-    const montage=tausch||view.install?.before.silencer!==view.install?.after.silencer;
+    const montage=view.install?.before.silencer!==view.install?.after.silencer;
     const action=montage&&dual?clamp(view.install.phase*2-(side<0?1:0)):montage?view.install.phase:suppressor;
-    const engaged=tausch?(action<.35?1-ramp(action,.03,.35):ramp(action,.35,.681)):action||montage?((view.install?.after.silencer??g.silencer)?ramp(action,.09,.59):1-ramp(action,.21,.67)):Number(g.silencer);
+    const engaged=action||montage?((view.install?.after.silencer??g.silencer)?ramp(action,.09,.59):1-ramp(action,.21,.67)):Number(g.silencer);
     if(a.muzzleBrake){
       a.muzzleBrake.visible=engaged<.5;a.muzzleLock.visible=!a.muzzleBrake.visible;
     }
-    a.can.position.set(-37*(1-engaged),a.height-154*(1-engaged),-gewinde+3-75*(1-engaged));
-    a.can.rotation.z=engaged*PI*4;a.can.visible=engaged>0;
+    const hinge=a.break?.position;
+    a.can.position.set(-37*(1-engaged),a.height-(hinge?.y||0)-154*(1-engaged),-gewinde-(hinge?.z||0)+3-75*(1-engaged));
+    // Beide Rohre sitzen im gemeinsamen Aufsatz. Er gleitet gerade auf den Kipplauf.
+    a.can.rotation.z=hinge?0:engaged*PI*4;
+    a.can.visible=engaged>0;
     if(a.barrel)a.barrel.rotation.x=.041*pulse(age,.004,.016,.024,.067);
   }
   if(a.slide){
@@ -647,7 +649,7 @@ function mount(rig,s,a,view){
       }
     }
   }
-  const anim={age,elapsed,rp,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
+  const anim={t,age,elapsed,rp,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
   if(a.limbs)anim.drawTime=rp*GUNS.bow.empty;
   const work=workPose(a,g,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
@@ -975,7 +977,7 @@ export function createArms(){
     if(rightLast)mount(rig,s,left,view);
     mount(rig,s,right,view);
     if(g.akimbo&&!rightLast)mount(rig,s,left,view);
-    if(g.akimbo&&install&&(install.before.silencer!==install.after.silencer||install.before.daempfer!==install.after.daempfer&&g.silencer)&&!install.loadLeft){
+    if(g.akimbo&&install&&install.before.silencer!==install.after.silencer&&!install.loadLeft){
       // Erst greift links an die rechte Mündung, dann rechts an die linke.
       // Währenddessen liegt die jeweils andere Waffe tief im Holster.
       const zweite=install.phase>=.5,k=install.phase*2-(zweite?1:0);

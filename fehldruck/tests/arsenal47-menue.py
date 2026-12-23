@@ -1,4 +1,4 @@
-"""Echte Eingaben für alle acht Schwerpunktmodelle. Der Testserver setzt nur den Platz im Schiessstand."""
+"""Echte Werkstatteingaben im Schiessstand. Der Testserver wählt Modell und Blick auf den Boden für den Leinentest."""
 from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -19,7 +19,10 @@ class Probe(Handler):
      wahl(id){if(!s.practice || s.mode!=='play')throw Error(s.mode)
        step(s,{slot:liste47.indexOf(id)},dt,emit)},
      get ok(){return !halte47(s)},get aim(){return s.w.aim},
-     get g(){return s.w.slots[s.w.slot]}
+     get g(){return s.w.slots[s.w.slot]},
+     zumBoden(){s.p.pitch=-.66},
+     get frei(){return s.harpunen?.length??0},
+     get eingeholt(){return s.w.einholZeit!=null}
     };resize();menu()""")
     payload=src.encode()
     self.send_response(200);self.send_header('Content-Type','text/javascript')
@@ -51,7 +54,14 @@ def probe(b,url,w,h):
         click('#practice')
         p.wait_for_function("bank47.ok")
         for ident,wahl in [
-          ('revolver',[('daempfer','schwerlang'),('akimbo','true')]),
+          ('revolver',[('silencer','true'),('akimbo','true')]),
+          ('double',[('grip','leather'),('silencer','true')]),
+          ('m60',[('silencer','true')]),
+          ('mg42',[('silencer','true')]),
+          ('lmg',[('silencer','true')]),
+          ('lever',[('grip','wood'),('silencer','true')]),
+          ('shield',[('silencer','true')]),
+          ('m82',[('silencer','true')]),
           ('mp5',[('schaft','telescopic'),('geklappt','true'),('optic','hybrid'),('support','vertical')]),
           ('g18',[('akimbo','true'),('magazine','extra'),('fireMode','auto')]),
           ('spas',[('fireMode','single')]),
@@ -61,12 +71,15 @@ def probe(b,url,w,h):
           ('gatling',[('optic','reflex')]),
           ('flamer',[('optic','screen')]),
           ('carbine',[('support','flamme')]),
-          ('g36c',[('magazine','coupled'),('optic','hybrid')])]:
+          ('g36c',[('magazine','coupled'),('optic','hybrid')]),
+          ('harpoon',[('grip','wet'),('support','reel'),('optic','ring'),('load','reel')])]:
+            if modelle and ident not in modelle:continue
             p.evaluate('id=>bank47.wahl(id)',ident)
             p.wait_for_function('id=>bank47.ok && bank47.g.id===id',arg=ident)
             if touch: rad()
             else:p.keyboard.press('u')
             p.wait_for_selector('#montage.bereit:visible')
+            assert not p.locator('#montage [data-part=daempfer]').count()
             for key,value in wahl:
                 click('#montage [data-part="'+key+'"]')
                 click('#montage [data-value="'+value+'"]')
@@ -99,12 +112,19 @@ def probe(b,url,w,h):
                 p.wait_for_function('!bank47.g.zweitAktiv && bank47.ok')
                 assert p.evaluate('bank47.g.fireMode')==g['fireMode']
             if ident in ('carbine','g18','quad','gatling','flamer'):capture('Hand-'+ident)
-            if not touch and ident in ('quad','gatling','flamer'):
+            if not touch and ident in ('quad','gatling','flamer','double','m60','mg42','m82','revolver') and not g.get('akimbo'):
                 p.mouse.down(button='right')
                 p.wait_for_function('bank47.aim>.99')
                 capture('Visier-'+ident)
                 p.mouse.up(button='right')
                 p.wait_for_function('bank47.aim<.01')
+            if ident=='harpoon' and not touch:
+                p.evaluate('bank47.zumBoden()')
+                p.mouse.click(w/2,h/2)
+                p.wait_for_function('bank47.frei===1 && bank47.ok && bank47.g.mag===0')
+                capture('Leine')
+                p.keyboard.press('b')
+                p.wait_for_function('bank47.eingeholt && !bank47.frei && bank47.ok')
             print(w,ident,'OK',flush=True)
             assert not errors,errors[:3]
     except Exception:
@@ -113,11 +133,13 @@ def probe(b,url,w,h):
         raise
     finally:p.close()
 
+modelle={k for k in argv[2:] if not k.isnumeric()}
+breiten={k for k in argv[2:] if k.isnumeric()}
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Probe,directory=str(GAME.parent))) as http,sync_playwright() as pw:
     Thread(target=http.serve_forever,daemon=True).start()
     b=pw.chromium.launch(channel='chrome',args=['--mute-audio','--enable-gpu','--use-angle=d3d11','--autoplay-policy=no-user-gesture-required'])
     try:
         for w,h in [(1366,768),(844,390),(390,844)]:
-            if len(argv)<3 or str(w) in argv[2:]:probe(b,f'http://127.0.0.1:{http.server_port}/fehldruck/',w,h)
+            if not breiten or str(w) in breiten:probe(b,f'http://127.0.0.1:{http.server_port}/fehldruck/',w,h)
     finally:
         b.close();http.shutdown()

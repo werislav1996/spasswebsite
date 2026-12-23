@@ -24,7 +24,6 @@ const symbole={
  akimbo:'M2 5H10V18H7L6 10H2ZM22 5H14V18H17L18 10H22Z',
  schaft:'M2 5H8L18 10H22V14H12L4 19H2ZM5 7V16',
  geklappt:'M3 4V20H6V13H21V9H6V4ZM14 17L18 21L22 17M18 21V14',
- daempfer:'M2 9H6V15H2ZM6 7H22V17H6ZM9 7V17M13 7V17M17 7V17',
  zoom:'M2 8L7 10H17L22 7V17L17 14H7L2 16ZM11 8V16'
 }
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbole[k]+'"/></svg>'
@@ -78,7 +77,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   const row=rows[index],c=selected(row),folge=rows.map(r=>r.key).join('|')
   if(folge!==teilefolge){
    teilefolge=folge
-   const vorne=['silencer','daempfer','laser','support','extra','underLoad'],oben=['optic','zoom','load']
+   const vorne=['silencer','laser','support','extra','underLoad'],oben=['optic','zoom','load']
    const dock=k=>oben.includes(k)?'oben':vorne.includes(k)?'vorn':'hinten'
    const zonen=['oben','vorn','hinten'].map(d=>rows.filter(r=>dock(r.key)===d))
    const order=[...zonen[0],...zonen[1],...zonen[2]],paar=Math.ceil(order.length/4)*2
@@ -244,7 +243,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   }
   rows.forEach(({key},j)=>{
    const side=model.gun.akimbo&&model.left&&points.L?points.L:points
-   const pt=side[key]??({load:side.magazine,underLoad:side.support,daempfer:side.silencer,geklappt:side.schaft??side.grip,schaft:side.grip})[key]
+   const pt=side[key]??({load:side.magazine,underLoad:side.support,geklappt:side.schaft??side.grip,schaft:side.grip})[key]
    const el=linien.children[j],dot=el.lastElementChild
    el.style.display=pt?'':'none'
    if(!pt)return

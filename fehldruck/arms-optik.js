@@ -1,7 +1,6 @@
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend} from './arms-mesh.js';
-import {laserOffset,suppressorLength,suppressorRadius,suppressorSize} from './arms-punkte.js';
+import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {groups,capacity} from './ausruestung.js';
-import {schalldaempfer} from './werkstatt-teile.js';
 const T=globalThis.THREE;
 const rails={
  g18:[-19,31],b93:[-23,34],p90:[-230,78],vector:[-55,44],mp7:[-49,43],bizon:[-32,43],
@@ -102,9 +101,39 @@ function leiter(a,z){
  return {g:stufe,y};
 }
 // Die Stirnplatte sitzt knapp hinter der berechneten Austrittsöffnung.
+function rund(g,id,l,r){
+ const kompakt=l<140,band=id==='rifle'?brass:id==='mp5'||id==='mp7'?nickel:red;
+ barrel(g,coal,0,-l*.5,r-2,l-4);
+ barrel(g,iron,0,-21,r-1,38);
+ for(let i=0;i<6;i++)barrel(g,i===2?band:steel,0,-6-6*i,r,2);
+ for(let i=0;i<3;i++)barrel(g,i===1?nickel:iron,0,-l+4+i*7,r-1,4);
+ barrel(g,K,0,-l+1,r*.62,4);
+ ring(g,steel,0,0,-l+1,r*.64,1.1);
+ wear(g,-r+1.75,0,-l*.55,l*.43,197,iron,steel);
+ for(const i of [-1,1])legend(g,kompakt?'KURZ':'FLÜSTER',(r-1.7)*i,0,-l*.55,Math.min(64,l*.41),11,i*PI/2);
+}
+// Der breite Aufsatz sitzt am Kipplauf. Beide Auslässe folgen den Läufen
+// auch beim Öffnen, bei der Inspektion und beim Einlegen der Patronen.
+function doppellauf(g,l,{width:w,height:h,offsetY:y}){
+ const farbe=0x494749;
+ bevel(g,farbe,0,y,-l/2-4,w-4,h-3,l-17,10);
+ for(const z of [-21,-l+14])bevel(g,coal,0,y,z,w,h,23,10);
+ bevel(g,iron,0,y,-l+4,w-2,h-2,6,10);
+ for(const seite of [-1,1]){
+  const x=seite*16;
+  barrel(g,iron,0,-7,15.5,20,x);
+  barrel(g,K,0,-l+1,12.9,5,x);
+  ring(g,nickel,x,0,-l+1,13.4,1.45);
+  box(g,brass,seite*(w/2+.1),y,-22,1.1,19,4);
+  for(let i=0;i<6;i++)box(g,coal,seite*(w/2-1.8),y,-49-i*16,1.8,21,5,.21);
+  for(const z of [-15,-29,-l+12])screw(g,seite*w/2,y,z,2.6);
+  box(g,iron,seite*16,13,-l/2,6,11,l-46);
+ }
+ legend(g,'II   /   12',0,18,-l*.56,21,8,0,-PI/2,'#ecd5b1');
+}
 function kantig(g,id,l,{width:w,height:h,offsetY:y}){
- const gross=id==='m82',eagle=id==='eagle',kurz=id==='revolver';
- const material=gross?0x454a50:eagle?0x272b34:kurz?0x514b46:0x373c42;
+ const gross=id==='m82',eagle=id==='eagle',kurz=id==='revolver',gurt=['lmg','m60','mg42'].includes(id);
+ const material=gurt?(id==='m60'?0x4d5549:id==='mg42'?0x4a4d4d:0x39443e):gross?0x454a50:eagle?0x272b34:kurz?0x514b46:0x373c42;
  const z=-l*.5-5,beize=gross?0xd7a35c:eagle?0x9eb8c0:kurz?brass:0xc47142;
  const achshoehe=h+2*y,k=Math.min(w*.22,h*.205);
  // Gewinde und Öffnung liegen weiter auf der Achse, auch während der Montage.
@@ -115,7 +144,12 @@ function kantig(g,id,l,{width:w,height:h,offsetY:y}){
  bevel(g,coal,0,y,-l+5,w-5,h-5,5,k*.79);
  barrel(g,K,0,-l+1,achshoehe*.30,3);
  ring(g,steel,0,0,-l+1,achshoehe*.29,1.3);
- const n=gross?8:kurz?3:eagle?5:6;
+ const n=gurt?9:gross?8:kurz?3:eagle?5:6;
+  if(gurt){
+   for(const k of [39,46,l-32])bevel(g,iron,0,y,-k,w-1,h-1,3,8);
+   const marke=id==='lmg'?'DAUER':id==='m60'?'M 60':'MG 42';
+   legend(g,marke,0,y+h*.5+.35,z,w*.52,8,0,-PI*.5);
+  }
  for(const side of [-1,1]){
   for(let j=0;j<n;j++){
    const zz=-45-j*(l-67)/n;
@@ -264,25 +298,12 @@ export function railsOn(a){
    }else a.sights[k]=sonderoptik(a,k,y,z)??(k==='ladder'?leiter(a,z):k==='prism'?prisma(a,y,z):reflex(a,k,y,z,['pistol','compact','revolver','eagle','taser','shield','g18','b93'].includes(id)));
   }
  }
-  if(a.can||schalldaempfer[id]){
-  a.daempfer={};
-  if(a.can)a.daempfer.standard=a.can;
-  for(const stil of schalldaempfer[id]||['standard']){
-  if(a.daempfer[stil])continue;
-  const cfg={daempfer:stil},g=a.daempfer[stil]=group(b),l=suppressorLength(id,cfg),r=suppressorRadius(id,cfg);
-  const mass=suppressorSize(id,cfg);
-  if(mass.faceted)kantig(g,id,l,mass);
-  else{
-  barrel(g,coal,0,-l*.5+1,r,l-4);
-  barrel(g,iron,0,-24,r+2,41);
-  for(let i=0;i<7;i++)barrel(g,i===2?(id==='fern'?brass:red):steel,0,-6-6*i,r+3,2);
-  for(let i=0;i<3;i++)barrel(g,i===1?nickel:K,0,-l+4+i*7,r+1,4);
-  barrel(g,K,0,-l+1,r*.64,4);wear(g,-r-.25,0,-l*.55,l*.48,197,iron,steel);
-  for(const i of [-1,1])legend(g,'FLÜSTER',r*i,0,-l*.55,Math.min(63,l*.43),13,i*PI/2);
-  }
- }
-  for(const q of Object.values(a.daempfer)){q.name='Schalldämpfer';q.visible=false;}
-  a.can=a.daempfer.standard;
+ if(suppressorLength(id)){
+  const g=a.can=group(a.break||b),l=suppressorLength(id),mass=suppressorSize(id);
+  g.name='Schalldämpfer';g.visible=false;
+  if(id==='double')doppellauf(g,l,mass);
+  else if(mass.faceted)kantig(g,id,l,mass);
+  else rund(g,id,l,mass.width/2);
  }
  if(angebot.some(f=>f.key==='laser')){
   const laser=a.laser=group(b);laser.name='Laser';
@@ -297,16 +318,11 @@ export function railsOn(a){
   barrel(led,red,0,-2,5,3);box(led,red,-11*a.side,2,23,4,4,10);
  }
  a.points={};
- for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',daempfer:'Dämpferform',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau'})){
+ for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau'})){
   const punkt=a.points[name]=group(b);punkt.name='Anker · '+key;
  }
 }
 export function einrichten(a,g,variant,view){
- if(a.daempfer){
-  for(const q of Object.values(a.daempfer))q.visible=false;
-  const ein=view.install,stil=ein&&ein.phase>=.35?ein.after.daempfer:g.daempfer;
-  a.can=a.daempfer[stil]||a.daempfer.standard;
- }
  const {id}=a,active=g.akimbo?null:a.sights?.[g.optic],sight=active?.y||a.ironY;
  a.sight=sight;
  if(a.mechanik)a.mechanik.visible=!active;

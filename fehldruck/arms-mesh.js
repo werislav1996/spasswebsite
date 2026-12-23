@@ -105,6 +105,22 @@ function geometry(g,shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
   if(idx)for(let i=0;i<idx.count;i++)buf.i.push(base+idx.getX(i));
   else for(let i=0;i<pos.count;i++)buf.i.push(base+i);
 }
+// Vier gemeinsame Eckpunkte für gefaltete Flächen. Die optionale
+// Auswärtsrichtung hinter den Ortskoordinaten hält die Tuschenaussenkante
+// über die einzelnen Facetten eines gekrümmten Körpers hinweg geschlossen.
+export function facette(g,color,a,b,c,d){
+ const buf=g.userData.build??={p:[],n:[],c:[],i:[],h:[]},base=buf.p.length/3;
+ P.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+ N.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
+ N.crossVectors(P,N).normalize();
+ C.setHex(color).convertLinearToSRGB();
+ for(const p of d?[a,b,c,d]:[a,b,c]){
+  buf.p.push(p[0],p[1],p[2]);buf.n.push(N.x,N.y,N.z);buf.c.push(C.r,C.g,C.b);
+  buf.h.push(p[3]??N.x,p[4]??N.y,p[5]??N.z);
+ }
+ buf.i.push(base,base+1,base+2);
+ if(d)buf.i.push(base,base+2,base+3);
+}
 export function bake(g){
   const parts=[];
   g.traverse(n=>{if(n.userData.build)parts.push(n);});

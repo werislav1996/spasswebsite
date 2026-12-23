@@ -91,7 +91,7 @@ RUN="""async settings=>{
       if(field('magazine'))g.magazine='long';
       if(field('support'))g.support=field('support').options[1].value;
       if(field('laser'))g.laser='on';
-      if(field('silencer'))g.silencer=true;
+      if(field('silencer')?.options.some(o=>o.value&&!o.disabled))g.silencer=true;
       if(phase==='Umbau')s.montage={gun:g,time:.43,left:false,narrow:typ==='hoch'};
       if(phase==='Ziel')s.w.aim=1;
      }
@@ -167,7 +167,9 @@ RUN="""async settings=>{
  }
  // Beide Mündungen müssen mit dem Dämpfer nach vorn wandern.
  const {suppressorLength}=await import('./arms-punkte.js');
- for(const id of ['revolver','pump','rotation','rifle','fern','m82']){
+ const {schalldaempfer}=await import('./werkstatt-teile.js');
+ check(schalldaempfer.length===33,'Anzahl Mündungen');
+ for(const id of schalldaempfer){
   const s=fresh(id),g=W.current(s.w),hands=canPair(id)?['L','R']:['R'];
   if(hands.length===2)Object.assign(g,{akimbo:true,leftLoaded:true,left:g.mag});
   for(const variant of id==='rifle'?[null,'prisma']:[null]){
@@ -179,7 +181,8 @@ RUN="""async settings=>{
    for(const [j,h] of hands.entries()){
     const can=body(id,h).getObjectByName('Schalldämpfer');
     check(can?.visible&&Math.abs(start[j]-muzzle(h)-suppressorLength(id))<.001,id+' Mündungsversatz '+h);
-    check(Math.abs(can.position.z-start[j]-7)<.01,id+' Anschluss '+h);
+    const hinge=id==='double'?can.parent.position.z:0;
+    check(Math.abs(can.position.z+hinge-start[j]-7)<.01,id+' Anschluss '+h);
    }
    const bench=A.benchModel(id,{variant},false,false,g);
    for(const b of bench.children)check(b.getObjectByName('Schalldämpfer'),id+' Dämpfer fehlt in der Werkstatt');

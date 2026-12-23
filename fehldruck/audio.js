@@ -292,11 +292,11 @@ export function createAudio() {
     if(own&&base==='flamer'&&beds.has('furnace'))return true
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
     // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
-    const quiet=!courier&&(base==='vss'||(silencer??(silent&&load!=='soft')))&&dampedKey(base)
+    const quiet=!courier&&(base==='vss'||(silencer??(silent&&load!=='soft')))&&dampedKey(base==='double'&&alt?'both':base)
     const key=courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft'
-    const heavy=base==='m82'||base==='rotation'||base==='eagle',long=base==='fern'||base==='rifle'||base==='pump'
+    const heavy=['m82','rotation','eagle','lmg','mg42','m60','double'].includes(base),long=['fern','rifle','pump','lever'].includes(base)
     const roomSend=damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1)
     const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die

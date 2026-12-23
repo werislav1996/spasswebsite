@@ -17,11 +17,17 @@ Im Übungsrad verteilen sich die sechs Klassen auf acht Seiten. Die bisherige Zi
 
 Bei der G36C hat jede Hälfte des Doppelmagazins einen eigenen Inhalt. **K** bewegt die vorhandenen Magazine. **R** schwenkt zur voller belegten Hälfte oder füllt aus der Reserve nach. Ein abgebrochener Handgriff zählt bis zur letzten abgeschlossenen Übergabe. Der Unterlauf-Flammenwerfer braucht Platz für den Tankwechsel und lässt sich deshalb weder mit einer Trommel noch mit dem Koppelmagazin verbinden.
 
+## Mündung und Griffe
+
+Mit **U → Mündung** wechselst du bei 33 Modellen zwischen **Ohne Dämpfer** und **Mit Dämpfer**. Das Spiel setzt das zum Modell gehörende Gehäuse ein. Die Doppelflinte Schlussstrich hat zwei Öffnungen und klappt den Aufsatz beim Laden mit nach unten. Dauerauftrag, M60 und MG42 tragen längere Gehäuse. Die VSS und die Variante Kurier 17 sind fest gedämpft. Im [Verzeichnis der Ladungen](ARSENAL.md#ladungen-und-schalldämpfer) stehen die Modellgruppen.
+
+Die [Haupt- und Vordergriffe](GRIFFE.md) unterscheiden sich in Material und Kontur. In der Werkstatt sind etwa die Holzmaserung am Setzer, das Griffband der Glock 18 und der Nassgriff der Harpune zu sehen. Unter dem Vorderschaft der AKM sitzt ein schräger Holzgriff, bei der MP7 ein kurzer Klappgriff.
+
 ## Spielprobe
 
 | Modell | Was sich ausprobieren lässt |
 | --- | --- |
-| Setzer .44 | Standarddämpfer und schwere lange Form am selben Modell vergleichen. Die beiden Gehäuse sind 122 und 198 Modelleinheiten lang. |
+| Setzer .44 | Mündung mit und ohne Dämpfer vergleichen. Der Aufsatz ist 204 Modelleinheiten lang und lässt die obere Visierlinie frei. |
 | MP5 | Einschubschaft ausziehen und einschieben. Danach Hybridvisier, Hauptgriff und Stützgriff getrennt wählen. |
 | Glock 18 und Beretta 93R | Akimbo mit zwei Füllständen und gemeinsamer Reserve ausprobieren. Bei der 93R verbraucht jede Salve bis zu drei Patronen aus einer Hand. Die Vector schiesst in Zweiersalven. |
 | SPAS-12 | Mit B zwischen Pumpe und Halbautomatik wechseln. Auf den Vorderschaft nach dem Schuss achten. |
@@ -29,7 +35,7 @@ Bei der G36C hat jede Hälfte des Doppelmagazins einen eigenen Inhalt. **K** bew
 | Vierdruck und Sechserdruck | Beim Vierdruck gilt eine Sorte pro Kassette. Rauch und Signal sperren die Zielsuche. Am Sechserdruck wählt B die nächste belegte Kammer. Erst ein neuer Abzugsimpuls löst den Schuss aus. |
 | Spalte 5 | Flammenwerfer montieren, mit T umschalten und den 24er-Tank wechseln. Der grosse Hitzesatz hat zusätzlich den Fächer. |
 | Dauerfeuer und MG42 | Die Gatling hat Vorrotation und einen Reflexrahmen mit Hitzering. Die MG42 läuft sofort an und erzwingt bei Überhitzung eine Pause. |
-| Harpunengewehr | Rückholleine an eine freie Fläche setzen und mit B einholen. Die Leuchtboje funktioniert auf ausgewiesenen Wasserflächen. |
+| Harpunengewehr | Rückholleine an eine freie Fläche setzen und mit B einholen. Bei waagrechtem Schuss beträgt die Fallhöhe auf 30 Spielmeter rund 20 cm. Die freie Harpune und die Leinenharpune verursachen 188 Grundschaden. Die Leuchtboje funktioniert auf ausgewiesenen Wasserflächen. |
 
 [Bestand und alte Spielstände](ARSENAL47-BESTAND.md) · [Modelle und Animationen](ARSENAL47-MODELLE.md) · [Ladungen und Wirkungen](ARSENAL47-LADUNGEN.md) · [Klang](TON.md) · [Bisherige Fundorte](ARSENAL.md)
 
@@ -93,6 +99,10 @@ Die Tabelle folgt den Grundprofilen aus `weapons.js`, `ausruestung.js` und `werk
 
 ```sh
 node tests/arsenal47-bestand.mjs
+node tests/arsenal47-bestand-daempfer.mjs
+node tests/arsenal47-harpune.mjs
+node tests/b-daempfer.mjs
+node tests/griffe.mjs
 node tests/arsenal47-mechanik.mjs
 node tests/arsenal47-ladung.mjs
 node tests/arsenal47-bild.mjs
@@ -104,6 +114,6 @@ python -B -X utf8 tests/arsenal47-menue.py VERZEICHNIS
 python -B -X utf8 tests/unterlauf-touch.py --shots VERZEICHNIS
 ```
 
-Die Mechanikprobe hat 299 Speicherungen im Spielablauf geprüft. Die umfangreichen Kombinationsläufe prüften 3 199 483 Montagen mit Munitionswahl und 648 983 Ausrüstungen mit Schussabgabe. Dafür wurden die Ausgangsoptionen der Grundmodelle und ihrer Varianten kombiniert. Kontextabhängige Stellungen, Zoomwechsel, gemischte Ladungen und einzelne Abbrüche haben zusätzliche eigene Proben.
+Die Mechanikprobe hat 365 Speicherungen im Spielablauf geprüft. Die umfangreichen Kombinationsläufe prüften 1 397 843 Montagen mit Munitionswahl und 284 971 Ausrüstungen mit Schussabgabe. Dafür wurden die Ausgangsoptionen der Grundmodelle und ihrer Varianten kombiniert. Kontextabhängige Stellungen, Zoomwechsel, gemischte Ladungen und einzelne Abbrüche haben zusätzliche eigene Proben.
 
-Für die Browserprobe wählt ein lokaler Testserver das Modell im Schiessstand aus. Die nachfolgenden Eingaben laufen durch die Spieloberfläche. Getestet wurden elf Modelle bei 1366 × 768, 844 × 390 und 390 × 844. Touch und Standard-Controller wurden in Chrome simuliert. Physische Mobilgeräte, echte Controller und die subjektive Klangbalance wurden damit nicht geprüft.
+Für die Browserprobe wählt ein lokaler Testserver das Modell im Schiessstand aus und richtet den Blick für die Leinenprobe auf den Boden. Die nachfolgenden Eingaben laufen durch die Spieloberfläche. Getestet wurden 19 Modelle bei 1366 × 768, 844 × 390 und 390 × 844. Touch und Standard-Controller wurden in Chrome simuliert. Physische Mobilgeräte, echte Controller und die subjektive Klangbalance wurden damit nicht geprüft.

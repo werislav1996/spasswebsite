@@ -52,7 +52,7 @@ for(const id of ids){
    assert.deepEqual(g,basis)
    const mods={[id]:{config:c}}
    assert(validWorkshop({mods}),ort)
-   const neu=decodeProfiles(JSON.parse(JSON.stringify({version:6,mods})))
+   const neu=decodeProfiles(JSON.parse(JSON.stringify({version:7,mods})))
    assert.deepEqual(neu,mods,ort)
    const exemplar=applyDefault({mods:neu},makeGun(id))
    assert.deepEqual(config(exemplar),c,ort)
@@ -141,7 +141,7 @@ if(process.argv[2]){
   const lade=x=>s.sw?lesen(x):restore(x,s.op)
   const v=lade(raw)
   assert(v,'Übernahme '+s.op+' bei '+s.t)
-  assert.equal(v.waffenstand,7)
+  assert.equal(v.waffenstand,8)
   assert.deepEqual(exemplare(v),exemplare(s).map(erwartet))
   assert.deepEqual(v.projectiles,s.projectiles.map(flug))
   assert.deepEqual(lade(JSON.stringify(v)),v)

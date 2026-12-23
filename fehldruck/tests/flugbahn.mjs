@@ -58,8 +58,9 @@ for(const id of ids){
  assert.equal(q.owner,'player');assert.deepEqual(q.setup,config(current(s.w)))
  assert.equal(q.item,id);assert.equal(q.hand,'R')
  if(id==='harpoon'){
-  assert.equal(q.damage,117)
-  assert(Math.abs(Math.hypot(q.vx,q.vy-.61,q.vz)-28)<1e-6)
+  assert.equal(q.harpunenflug,2)
+  assert.equal(q.damage,188)
+  assert(Math.abs(Math.hypot(q.vx,q.vy-.14,q.vz)-64)<1e-6)
   assert.equal(q.load,'normal')
   assert.equal(q.range,55)
  }

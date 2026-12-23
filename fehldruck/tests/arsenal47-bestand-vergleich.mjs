@@ -8,7 +8,7 @@ function serienSchaft(id){
 }
 export function teile(id,g){
  const umzug=['light','brace','pad'].includes(g.support)
- return {...g,daempfer:'standard',geklappt:false,schaft:umzug?g.support:serienSchaft(id),support:umzug?'none':g.support}
+ return {...g,geklappt:false,schaft:umzug?g.support:serienSchaft(id),support:umzug?'none':g.support}
 }
 export function erwartet(g){
  if(!g)return g

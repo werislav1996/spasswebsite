@@ -73,18 +73,15 @@ function scope(g,y,z,len){
   box(g,red,0,y,z,1.8,1.8,1);
   return knob;
 }
-function grip(a,id){
-  const g=a.body,revolver=id==='revolver';
-  for(const side of [-1,1]){
-    box(g,revolver?leather:coal,side*15,-65,10,7,74,44,-.23);
-    for(let n=0;n<7;n++)box(g,revolver?wood:iron,side*18,-43-8*n,5+n*2,3,3,33,-.054);
-    screw(g,side*19,-45,4);screw(g,side*19,-88,14);
-    for(let i=0;i<7;i++)streak(g,revolver?0xbf8557:steel,side*19.65,-48-8*i,6+2*i,18,1.5,-.05);
+function abzug(a){
+  const g=a.body;
+  // Der Bügel folgt von der Unterseite des Rahmens zum Griffansatz.
+  // Die Öffnung bleibt auch beim Abknicken des Zeigefingers frei.
+  const ecken=[[-22,-73],[-38,-71],[-54,-65],[-60,-54],[-60,-22],[-55,-12]];
+  for(let j=1;j<ecken.length;j++){
+    const [y,z]=ecken[j-1],[v,w]=ecken[j];
+    box(g,j===2?iron:coal,0,(y+v)/2,(z+w)/2,13,6.6,Math.hypot(y-v,z-w)+2,Math.atan2(y-v,w-z));
   }
-  box(g,revolver?wood:K,0,-67,8,32,92,48,-.23);
-  oval(g,K,0,-108,17,23,10,26);
-  box(g,coal,0,-42,-71,13,44,7,.23);
-  box(g,K,0,-61,-43,12,6,52);
   a.trigger=group(g,0,-26,-38);
   rod(a.trigger,nickel,[0,0,0],[0,-16,-5],4);
   rod(a.trigger,steel,[0,-16,-5],[0,-24,-11],4);
@@ -202,13 +199,6 @@ function pistol(a){
     }
     legend(sight,'P',0,10,42.5,15,11,0,0,'#ffcf70');
   }
-  a.can=group(g,0,10,-185);
-  barrel(a.can,coal,0,-73,20,147);
-  for(let i=0;i<9;i++)barrel(a.can,i===2?red:iron,0,-6-i*5,21,2);
-  for(let i=0;i<3;i++)barrel(a.can,i===2?steel:K,0,-132-i*6,21,3);
-  wear(a.can,-20.22,1,-84,78,73,iron,steel);
-  barrel(a.can,K,0,-147,13,3);
-  legend(a.can,'SILENT',-20,0,-89,60,15,-PI/2);
   a.mag=group(g,0,-107,17);
   bevel(a.mag,iron,0,45,0,27,88,36);
   bevel(a.mag,K,0,-5,0,40,10,51,4);
@@ -581,7 +571,7 @@ function signature(a){
 export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
-  if(id!=='bar')grip(a,id);
+  if(id!=='bar')abzug(a);
   if(serie[id])serie[id](a,{ironSights,witness,scope});
   else if(posten[id])posten[id](a,{ironSights,scope,witness});
   else if(arsenal[id])arsenal[id](a,{ironSights,stock,witness});
@@ -626,23 +616,6 @@ export function firearm(parent,id,side=1){
   }
   if(id==='double'){
     a.secondFlash=a.flash.clone();body.add(a.secondFlash);a.secondFlash.visible=false;
-  }
-  // Griffschalen und Beschwerung liegen auf dem Rahmen, nie auf dem Magazin.
-  const fast=a.rush=group(body),heavy=a.weight=group(body);
-  fast.name='Sportgriff';heavy.name='Ausgleichsgewicht';fast.visible=heavy.visible=false;
-  if(id==='bar'){
-    for(const z of [-74,-151,-241])barrel(fast,0x54d8c3,-62,z,22,17);
-    barrel(heavy,coal,-62,-387,26,93);
-    for(const z of [-428,-346])barrel(heavy,brass,-62,z,28,13);
-  }else{
-    for(const sign of [-1,1]){
-      for(let n=0;n<5;n++)box(fast,0x54d8c3,sign*20,-46-n*12,6+n*3,5,8,51,-.19);
-      box(fast,0x54d8c3,sign*23,-21,-48,5,8,46);
-      bevel(heavy,coal,sign*21,-72,13,9,92,43,4);
-      for(const y of [-106,-92])box(heavy,brass,sign*25,y,21,8,10,48);
-      box(heavy,brass,sign*24,-21,-49,6,16,51);
-      screw(heavy,sign*28,-21,-46);
-    }
   }
   if(serie[id]&&id!=='harpoon'||['pistol','dual','mp','carbine','compact','shield','rifle','lmg','pump','lever','mp5','uzi','sg550','akm','m82','rotation','eagle','fern'].includes(id)){
     const side=-a.side;

@@ -18,16 +18,12 @@ export const schaefte={
  spas:['fold','factory','none'],aa12:['factory','pad'],m60:['factory','pad'],mg42:['wood','pad'],
  harpoon:['skeleton','light']
 }
-export const schalldaempfer={
- pistol:['standard','kurz'],compact:['standard','kurz'],revolver:['standard','schwerlang'],eagle:['standard','kantig','schwerlang'],
- mp:['standard','kurz'],mp5:['standard','kurz','lang'],uzi:['standard','kurz','lang'],
- carbine:['standard','schwer'],sg550:['standard','lang','schwer'],akm:['standard','kurz','schwer'],
- lmg:['standard','schwerlang'],rifle:['standard','lang'],fern:['standard','kantig'],m82:['standard','schwerlang'],
- pump:['standard','kantig'],rotation:['standard','schwer'],
- g18:['standard','kurz'],b93:['standard','kurz'],p90:['standard','kurz'],vector:['standard','kantig'],
- mp7:['standard','lang'],bizon:['standard','lang'],scar:['standard','schwer'],aug:['standard','lang'],
- famas:['standard','kurz'],g36c:['standard','kurz'],spas:['standard','kurz'],aa12:['standard','kantig']
-}
+// Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
+export const schalldaempfer=[
+ 'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
+ 'lmg','rifle','fern','m82','pump','double','rotation','g18','b93','p90','vector',
+ 'mp7','bizon','scar','aug','famas','g36c','spas','aa12','m60','mg42','shield'
+]
 export const griffExtras={
  pistol:['tape','contour'],compact:['contour'],revolver:['wood','wide'],eagle:['chrome','wide'],taser:['insulated'],
  mp:['contour'],mp5:['contour'],uzi:['tape'],carbine:['rubber'],sg550:['rubber'],akm:['wood','rubber'],
@@ -64,14 +60,6 @@ export const schaftText={
  thumb:['Holzlochschaft','Konturierte Auflage mit Daumenöffnung.'],
  body:['Festes Gehäuse','In das Gehäuse integrierte Schulterauflage.'],
  strap:['Schultergurt','Trageriemen am Schild.']
-}
-export const daempferText={
- standard:['Standard','Das bisherige Modell mit unveränderter Länge.'],
- kurz:['Kurz','Kurze Mündung, mehr Platz beim Anlegen.'],
- lang:['Lang','Schlanker, langer Körper über der Laufachse.'],
- kantig:['Kantig','Flacher, eckiger Aufbau unter der Visierlinie.'],
- schwer:['Schwer','Breiter Körper mit tiefgezogener Unterkante.'],
- schwerlang:['Extralang','Schwerer, nach unten gezogener Dämpfer. Mehr Platz zur Wand einplanen.']
 }
 export const griffText={
  wood:['Holzschalen','Griff mit gemaserten Schalen.'],tape:['Griffband','Umwickelte Grifffläche.'],

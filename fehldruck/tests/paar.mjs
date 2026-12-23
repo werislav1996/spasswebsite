@@ -39,9 +39,9 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   let möglich=[config(g)]
   for(const {key,options} of optionen){
    assert(options.length>1)
-   if(key==='daempfer'&&['match','kurier','sturm'].includes(v)){
-    assert(options.every(q=>q.disabled),'Feste Mündung muss alle Dämpferformen sperren');continue
-   }
+   assert.notEqual(key,'daempfer')
+   if(key==='silencer'&&['match','kurier','sturm'].includes(v))
+    assert(options.find(q=>q.value===true).disabled,'Feste Mündung muss die Montage sperren')
    assert(options.some(q=>!q.disabled))
    möglich=möglich.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
   }

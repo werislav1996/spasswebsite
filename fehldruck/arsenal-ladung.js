@@ -90,6 +90,7 @@ export function einholen(s,emit){
   if(b&&clear(s,von,b,.06))Object.assign(b,{x:s.p.x,z:s.p.z,y:s.p.y+.035})
  }
  addReserve(g,'reel',1)
+ w.einholZeit=s.t
  w.ready=s.t+.35
  emit({type:'trace',id:'harpoon',start:q,end:von,load:'reel'})
  emit({type:'hint',text:'Harpune eingeholt · +1'})

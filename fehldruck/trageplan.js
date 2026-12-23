@@ -32,7 +32,7 @@ export function ausstattung(w,g){
  const v=variantFor(w,g),c=config(g)
  return groups(g,v).map(row=>{
   const o=row.options.find(q=>q.value===c[row.key])
-  if(row.key==='geklappt'&&!c.geklappt||row.key==='daempfer'&&(!c.silencer||c.daempfer==='standard')||row.key==='schaft'&&c.schaft===row.options[0]?.value)return ''
+  if(row.key==='geklappt'&&!c.geklappt||row.key==='schaft'&&c.schaft===row.options[0]?.value)return ''
   if(['support','grip','magazine','extra'].includes(row.key)&&['standard','none','factory'].includes(c[row.key]))return ''
   if(row.key==='laser'&&c.laser!=='none')return c.laser==='on'?'Laser an':'Laser aus'
   if(!o||row.key==='laser'&&c.laser==='none'||row.key==='akimbo'||

@@ -70,6 +70,7 @@ export function harpunenFund(s,hit,a){
  return true
 }
 export function pruefeSpezial(s,inMap){
+ if(s.w?.einholZeit!==undefined&&(!Number.isFinite(s.w.einholZeit)||s.w.einholZeit<0||s.w.einholZeit>s.t+.001))return false
  if(s.harpunen!==undefined){
   if(!Array.isArray(s.harpunen)||s.harpunen.length>6)return false
   const nummern=new Set()

@@ -14,24 +14,29 @@ export function shieldWindow(g,aim=0){
  const gross=g.extra==='window';
  return {right:-.143-.139*aim,up:-.009+.068*aim,width:gross?.336:.308,height:gross?.110:.074};
 }
-// Gewindefläche bis zur Austrittsöffnung. Die dicksten Ringe bleiben
-// unter den offenen Visieren und innerhalb der seitlichen Laserschienen.
-const daempfer={pistol:[147,18],compact:[147,17],eagle:[166,24],revolver:[122,21],pump:[173,28],
- g18:[135,17],b93:[119,16],p90:[118,19],vector:[127,20],mp7:[148,16],bizon:[162,20],
- scar:[173,23],aug:[178,18],famas:[128,18],g36c:[149,19],spas:[128,28],aa12:[168,30],lmg:[193,25],
- rotation:[184,30],rifle:[192,21],m82:[213,38],fern:[209,26]};
-const formen={
- kurz:{l:.71,r:.88},lang:{l:1.29,r:1},kantig:{l:1.06,r:1.04},schwer:{l:1.13,r:1.12},schwerlang:{l:1.33,r:1.15}
+// Pro Modell gibt es genau einen Aufsatz. Die Spalten nennen Länge und
+// Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
+// der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
+const muendungen={
+ pistol:[147,42],compact:[114,36],g18:[132,36],b93:[116,34],shield:[108,34],
+ revolver:[204,52,16,36],eagle:[209,58,16.5,39],
+ mp:[143,40],mp5:[161,42],uzi:[121,38],p90:[122,40],vector:[134,42,18,24],
+ mp7:[145,36],bizon:[163,42],carbine:[163,42],sg550:[188,44],akm:[181,48,21,27],
+ lever:[192,46,20,26],scar:[210,54,22,32],aug:[172,40],famas:[139,38],g36c:[155,40],
+ lmg:[245,58,24,34],m60:[253,62,26,36],mg42:[238,58,25,33],
+ rifle:[219,46],fern:[244,60,19,34],m82:[268,88,28,52],
+ pump:[198,62,19.5,31.5],double:[182,78,19,27],rotation:[211,66,20.5,34.5],
+ spas:[166,60,20,31],aa12:[194,64,21,34]
 };
-export function suppressorLength(id,g){
- const stil=g?.daempfer;
- if(stil==='schwerlang'&&id==='revolver')return 198;
- return Math.round((daempfer[id]?.[0]??158)*(formen[stil]?.l??1));
+export const suppressorLength=id=>muendungen[id]?.[0]??0;
+export function suppressorSize(id){
+ const [,width,oben,unten]=muendungen[id];
+ return oben==null?{width,height:width,offsetY:0,faceted:false}:
+  {width,height:oben+unten,offsetY:(oben-unten)/2,faceted:true};
 }
-export const suppressorRadius=(id,g)=>Math.round((daempfer[id]?.[1]??20)*(formen[g?.daempfer]?.r??1));
 export function laserOffset(g,hand='R',variant){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
- const end=g.silencer?suppressorLength(g.id,g):variant==='kurier'?126:variant==='sturm'?52:variant==='match'?37:variant==='kurz'?-49:0;
+ const end=g.silencer?suppressorLength(g.id):variant==='kurier'?126:variant==='sturm'?52:variant==='match'?37:variant==='kurz'?-49:0;
  return {right:x*(hand==='L'?-1:1)/1000,up:y/1000,back:(z+end)/1000};
 }
 
@@ -52,18 +57,4 @@ export const modulForm={
 export function unterlaufPunkt(g){
  const s=schienenSitz[g.id],m=modulForm[g.support];
  return s&&m?{down:(s.axis-s.y-m.axis)/1000,back:(s.front+s.z-m.length)/1000}:{down:0,back:0};
-}
-// Breite, bisherige Höhe um die Laufachse und rein unterer Zuwachs.
-// Bei den Pistolen bleibt auch der Strahl unter dem Gehäuse frei.
-const kanten={eagle:[48,33,20],revolver:[42,32,8],m82:[76,56,14],rotation:[60,41,12],pump:[56,39,8],fern:[52,38,7]};
-export function suppressorSize(id,g){
- const r=suppressorRadius(id,g),stil=g?.daempfer;
- const eckig=!!kanten[id]||['kantig','schwer','schwerlang'].includes(stil)||id==='aa12'||id==='spas';
- const [b,oben,unten=0]=kanten[id]||[2*r,2*r];
- const breit=stil==='schwerlang'||stil==='schwer';
- const width=breit&&kanten[id]?b+8:stil==='kurz'?2*r:b;
- // Mehr Volumen ausschliesslich unter der Achse. Die Setzer-Laserlinie liegt bei −41.
- const axisHeight=stil==='kurz'?Math.min(oben,2*r):oben;
- const extra=unten+(breit?(id==='revolver'?11:8):stil==='kantig'?5:0);
- return {width,height:axisHeight+extra,offsetY:-extra/2,faceted:eckig};
 }

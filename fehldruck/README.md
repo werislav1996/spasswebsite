@@ -8,6 +8,8 @@
 
 [**Arsenal und Waffenwerkstatt · alle 47 Modelle**](ARSENAL47.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der G36C und **T** schaltet den Lauf um.
 
+Unter **U → Mündung** kannst du bei 33 Modellen den passenden Dämpfer anbringen und abnehmen. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
+
 Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Geschlossene Panzer und Schützenpanzer decken ihre Besatzung bis zum Ausstieg. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
 
 [Werksschutz im 10×-Glas, Hörvergleich und Flammenvideos](previews/soldaten/index.html) · [Figuren und Abnahme](WERKSSCHUTZ.md) · [Klang](TON.md)

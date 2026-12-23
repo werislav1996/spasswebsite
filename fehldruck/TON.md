@@ -2,9 +2,9 @@
 
 ## Waffenklang und Mündungsgeräusch
 
-Vor dem Nachladen der Schweizer Aufnahmen hält der Audiokontext **1 002 Klänge**. Die Werkbank enthält 402 PCM-Aufnahmen, die Sprachbank 238 deutsche Zeilen. Dazu kommen drei Katzenlaute. Beim Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 27 Puffer für Leuchtfeuer, Nietwerk und Deckblatt, [arsenalklang.js](arsenalklang.js) weitere 293, [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand sowie [handgriffe.js](audio/handgriffe.js) 34 für Untergründe, Waffenwechsel, Flugabwehr, Treffer und Glas.
+Vor dem Nachladen der Schweizer Aufnahmen hält der Audiokontext **1 026 Klänge**. Die Werkbank enthält 402 PCM-Aufnahmen, die Sprachbank 238 deutsche Zeilen. Dazu kommen drei Katzenlaute. Beim Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 27 Puffer für Leuchtfeuer, Nietwerk und Deckblatt, [arsenalklang.js](arsenalklang.js) weitere 317, [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand sowie [handgriffe.js](audio/handgriffe.js) 34 für Untergründe, Waffenwechsel, Flugabwehr, Treffer und Glas.
 
-Der [Klangvergleich](tests/audio-bank.mjs) wertet pro Aufnahme die ersten 140 ms bei normierter Energie aus. Für 47 Modelle und die Doppel-Korrex wurden 189 von 192 Durchgängen dem passenden Modell zugeordnet. Der [Puffertest](tests/arsenalklang.mjs) prüft die 293 erzeugten Signale auf getrennte Anschläge, Ausklang und Pegel. Das sind Signalprüfungen. Hörbarkeit auf Telefonlautsprechern und im Gefecht erfordert Hörproben.
+Der [Klangvergleich](tests/audio-bank.mjs) wertet pro Aufnahme die ersten 140 ms bei normierter Energie aus. Für 47 Modelle und die Doppel-Korrex wurden 189 von 192 Durchgängen dem passenden Modell zugeordnet. Der [Puffertest](tests/arsenalklang.mjs) prüft die 317 erzeugten Signale auf getrennte Anschläge, Ausklang und Pegel. Das sind Signalprüfungen. Hörbarkeit auf Telefonlautsprechern und im Gefecht erfordert Hörproben.
 
 Die eigene Sohle verwendet einen separaten Zähler pro Material. Beton, Asphalt, Holz, Fliesen, Erde, Schnee, Blech und Rost wechseln zwischen vier Varianten. `mission.js` bezieht den Belag über `ground` von der Auftrittsfläche. Für das Gehör der Wache gilt die bisherige Materialzuordnung. Die Gürtelschnalle spielt beim Sprint mit 0,157 gegenüber früher 0,28, rund 5 dB leiser. Beim Gehen und Schleichen entfällt sie.
 
@@ -14,7 +14,7 @@ Beim Flug warnt ein Puls vor der Erfassung. Ein Doppelton meldet den Start. Die 
 
 **Fernsatz** hat einen langen, tiefen Nachhall. Der Verschluss meldet sich einzeln beim Anheben, Zurückziehen, Vorschieben und Schliessen. Bei **Hitzesatz** startet der Zündimpuls einmal pro Feuerstoss. Eine einzige Schleife trägt den Strahl. Beim Loslassen klingt das Ventil kurz aus. Pause und Neustart trennen die Schleife vom Audiobus. Die Wirkungstakte lösen keine weiteren Zündungen aus.
 
-Der fiktive Dämpfer des **Setzers** lässt die Trommel hörbar. **Rotationsdruck** und **M82** haben mit Dämpfer mehr Direktpegel und stärkeren Raumhall als die **MP5**. Die **Prisma 7** behält auch mit Dämpfer den metallischen Einsatz der Hartkernladung. Bei **Dragon’s Breath** klingt der Funkenfächer separat aus. Die Betäubungsmunition hat einen eigenen leiseren Klang ohne Dämpfer. Eine Explosion am Ziel bleibt eine separate, räumliche Quelle.
+M60, MG42, Nachtrag, Deckblatt und Schlussstrich haben gedämpfte Schussklänge. Die Doppelflinte verwendet für beide gleichzeitig abgefeuerten Läufe einen eigenen gedämpften Klang. Der fiktive Dämpfer des **Setzers** lässt die Trommel hörbar. **Rotationsdruck** und **M82** haben mit Dämpfer mehr Direktpegel und stärkeren Raumhall als die **MP5**. Die **Prisma 7** behält auch mit Dämpfer den metallischen Einsatz der Hartkernladung. Bei **Dragon’s Breath** klingt der Funkenfächer separat aus. Die Betäubungsmunition hat einen eigenen leiseren Klang ohne Dämpfer. Eine Explosion am Ziel bleibt eine separate, räumliche Quelle.
 
 ## Körper und Ausrüstung
 

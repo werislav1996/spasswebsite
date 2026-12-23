@@ -14,6 +14,8 @@ Beim ersten Start bleiben die bisherigen 16 regulären Modelle verfügbar. Mitge
 
 Die sieben Maschinenpistolen passen auf jeden Platz. Ein Modell kann nur einmal im Trageplan vorkommen. Für die sieben bisherigen Paare sowie Glock 18, Beretta 93R und MP7 bleibt Akimbo eine Einstellung am Exemplar. Beim Kapitelwechsel werden Modell und Paarwahl vorgemerkt. Die neue Ausgabe verwendet die Werkstattvorgaben und die Startmunition der neuen Mission. Beim Fortsetzen eines Kontrollpunkts bleiben die tatsächlichen Waffen und Füllstände erhalten.
 
+Bei 33 Modellen lässt sich der Dämpfer an der Mündung anbringen und wieder abnehmen. Neu gehören auch die Doppelflinte Schlussstrich, das Unterhebelgewehr Nachtrag, M60, MG42 und Deckblatt dazu. Jedes Modell hat eine feste Dämpferform. Die VSS hat einen integrierten Dämpfer. Bei den Varianten Match, Kurier und Sturm belegt der Umbau bereits die Mündung.
+
 Die Gatling bietet einen Reflexrahmen mit Hitzering. Am Vierdruck lassen sich Tragegriff und Zielrahmen gemeinsam anbringen. Für den Hitzesatz gibt es eine Schutzscheibe mit Füllstand, für den Locher einen Handschutz an der Stützhand. Die vier Modelle behalten ihre bisherigen Grundausstattungen.
 
 Für Adlerauge bleiben SG 550 und M82 vor der Freigabe fest zugeteilt. Danach sind sie die Empfehlung. Wer die M82 abwählt, findet sie im Leitstand links am mittleren Fenster.
@@ -22,11 +24,12 @@ Die Auswahl liegt in [startauswahl.js](startauswahl.js) und [trageplan.js](trage
 
 ## Übernahme
 
-Die Speicherorte bleiben unverändert. FEHLDRUCK verwendet `nassfutter.fehldruck.v2`, SWISSMAN die eigenen Schlüssel unter `nassfutter.fehldruck.swissman.v1.`. Die Werkstattvorgaben unter `nassfutter.fehldruck.werkstatt.v1` enthalten nun ein Profil mit Version 6. Laufende Spielstände tragen `waffenstand = 7`. Der Dienstplan behält `armory = 5`.
+Die Speicherorte bleiben unverändert. FEHLDRUCK verwendet `nassfutter.fehldruck.v2`, SWISSMAN die eigenen Schlüssel unter `nassfutter.fehldruck.swissman.v1.`. Die Werkstattvorgaben unter `nassfutter.fehldruck.werkstatt.v1` enthalten nun ein Profil mit Version 7. Laufende Spielstände tragen `waffenstand = 8`. Der Dienstplan behält `armory = 5`.
 
-[save.js](save.js) und [swiss-lauf.js](swiss-lauf.js) lesen eine Kopie ein. [waffen-bestand.js](waffen-bestand.js) übernimmt in `siebteAusgabe` die bisherigen Waffendaten. [werkstatt-profil.js](werkstatt-profil.js) übernimmt getrennt davon die archivierten Vorgaben.
+[save.js](save.js) und [swiss-lauf.js](swiss-lauf.js) lesen eine Kopie ein. [waffen-bestand.js](waffen-bestand.js) übernimmt in `achteAusgabe` die bisherigen Waffendaten. [werkstatt-profil.js](werkstatt-profil.js) übernimmt getrennt davon die archivierten Vorgaben.
 
-- Die bisherige Schaftauflage, der leichte Schaft und das Schulterpolster wandern von der Stützhand auf den Schaftplatz. Ein montiertes Zweibein bleibt an der Stützhand. Der bisherige Dämpfer bleibt in seiner bisherigen Form montiert.
+- Die Werkstatt und der Einsatz speichern den Montagezustand als `silencer`. Bei Profil 6 und Waffenstand 7 prüft die Übernahme die frühere Formangabe `daempfer` gegen das damalige Modell. Sie entfernt diese Angabe nur auf der eingelesenen Kopie. Montierte Dämpfer bleiben montiert und abgenommene bleiben abgenommen. Eine angefangene Montage läuft mit den bisherigen Zeiten weiter, auch wenn sie nur die Form änderte.
+- Die bisherige Schaftauflage, der leichte Schaft und das Schulterpolster wandern von der Stützhand auf den Schaftplatz. Ein montiertes Zweibein bleibt an der Stützhand.
 - Eingesteckte, abgelegte und getauschte Exemplare sowie Beute, die Waffe in der Wechselanimation, laufende Montagen und Geschosse im Flug werden einzeln geprüft. Der Einrastpunkt der Montage bestimmt, welche Ausstattung aktiv ist.
 - [arsenal-ladung.js](arsenal-ladung.js) ergänzt neue Munitionssorten eines alten Exemplars mit leerer Reserve. Für den neu eingeführten gemeinsamen Unterlauftank stehen 48 Einheiten bereit. Alte Granaten und Schrotvorräte bleiben erhalten.
 - Beide Kästen des G36C haben getrennte Zähler und Ladungsfolgen. Ein Kastenwechsel vertauscht die beiden Bestände. Eine volle Reserve kann die Demontage verhindern, wenn für die entnommenen Patronen kein Platz frei ist.
@@ -38,6 +41,9 @@ Aus dem Verzeichnis `fehldruck` ausführen. Die Argumente in spitzen Klammern be
 
 ```text
 node tests/arsenal47-bestand.mjs <7a29d0f1/fehldruck>
+node tests/arsenal47-bestand-daempfer.mjs <2c43849/fehldruck>
+node tests/munition.mjs
+node tests/paar.mjs
 node tests/startwaffen-modelle.mjs
 node tests/startwaffen-adlerauge.mjs
 node tests/startwaffen-zuerich.mjs <Zielstand.json>
@@ -50,6 +56,8 @@ node tests/waffenstand5.mjs
 node tests/waffenstand6.mjs <cdd5b7f/fehldruck>
 ```
 
-Die Bestandsprüfung erfasste über alle 47 Grundmodelle 1 015 einzeln wählbare Teile und Einstellungen, sechs Varianten und acht Montageabläufe. Jeder auswählbare Wert wurde montiert und über das Werkstattprofil wieder geladen. Die Modellprüfung erfasste 2 256 bestätigte Ausgaben mit Wiederaufnahme, 432 Paarproben und 12 Kapitelwechsel. Die Bestandsprüfung übernahm 64 echte gespeicherte Zustände aus den Referenzmodulen von `7a29d0f1`, darunter 25 Kartenstarts, offene Montagen und laufende Geschosse. Aus `cdd5b7f` wurden 25 Referenzstände erneut geladen. Die Prüfung für Ausgabe 2 lief mit erzeugten Prüfdaten und zusätzlich mit den Originalmodulen von `7ea30e1` auf allen zwölf damaligen Karten. Für die Ausgaben 3 und 4 wurden die historischen Module von `4746f50` und `3e9acab` verwendet.
+Die Bestandsprüfung erfasste über alle 47 Grundmodelle 964 einzeln wählbare Teile und Einstellungen, sechs Varianten und acht Montageabläufe. Jeder auswählbare Wert wurde montiert und über das Werkstattprofil wieder geladen. Die Dämpferprüfung umfasste 198 Zwischenstände beim Anbringen und Abnehmen auf allen 33 Modellen. Für die Übernahme aus `2c43849` wurden 120 Kontrollpunkte und 122 Kombinationen der früheren Form- und Montagewahl geprüft. Die vollständigen Kombinationsprüfungen erfassten 1 397 843 Montagen mit Munitionswahl und 284 971 zulässige Ausrüstungen.
+
+Die Modellprüfung erfasste 2 256 bestätigte Ausgaben mit Wiederaufnahme, 432 Paarproben und 12 Kapitelwechsel. Die Bestandsprüfung übernahm 64 echte gespeicherte Zustände aus den Referenzmodulen von `7a29d0f1`, darunter 25 Kartenstarts, offene Montagen und laufende Geschosse. Aus `cdd5b7f` wurden 25 Referenzstände erneut geladen. Die Prüfung für Ausgabe 2 lief mit erzeugten Prüfdaten und zusätzlich mit den Originalmodulen von `7ea30e1` auf allen zwölf damaligen Karten. Für die Ausgaben 3 und 4 wurden die historischen Module von `4746f50` und `3e9acab` verwendet.
 
 In Chrome wurden die Werkstattmodelle, Profilauswahl, gegenseitige Sperren, die Freigabe nach dem Zürcher Zieleinlauf und das Laden in Kloten geprüft. Desktop mit 1366 × 768 und emulierte Touchbedienung mit 844 × 390 waren erfolgreich. Die Werkstatt wurde zusätzlich bei 390 × 844 auf horizontales Überlaufen geprüft. Die Prüfungen belegen keinen Lauf auf einem physischen Telefon und keine vollständige Sichtprüfung aller möglichen Kombinationen.

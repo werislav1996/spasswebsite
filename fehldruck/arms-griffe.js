@@ -1,0 +1,287 @@
+// Griffachse und Handgelenk bleiben beim Schuss und beim Magazinwechsel
+// am selben Ort. Der Querschnitt dazwischen bestimmt die Silhouette.
+// Alle Facetten eines Griffes werden wie das Gehäuse in einem Zug gebacken.
+import {PI,K,coal,iron,steel,brass,white,leather,wood,group,box,barrel,bevel,cyl,rod,screw,facette} from './arms-mesh.js';
+const seiten=[-1,1],mint=0x62dac2,gelb=0xf4b440,schiefer=0x35414b;
+const farbe={
+ pistol:0xda5632,compact:0xc65b48,g18:mint,b93:0xbd9160,revolver:brass,eagle:0xe3b86a,
+ mp:mint,mp7:0xce7f36,mp5:0xd95133,uzi:0x9bab76,p90:0x91a769,bizon:0xbf713f,
+ vector:gelb,scar:0xd7b578,carbine:0xd8533a,sg550:0x9caf80,akm:0xc08046,
+ aug:0x9caf74,g36c:0x80aeb1,famas:0xb6bd83,vss:0xba804d,spas:0xba7641,
+ mg42:brass,m60:0xc3ad5d,harpoon:mint,taser:gelb,flamer:0xff7128,nail:gelb,
+ rivet:0xf97126,bow:mint,shield:0x5cbaae,quad:gelb,rocket:gelb
+};
+// Tiefe des Griffendes, halbe Breite, halbe Länge, Neigung zum Handgelenk,
+// Ausladung des Ballens. Die Magazinlippen in den kurzen Griffen bleiben frei.
+const pistole=[106,20.3,24,.204,1],leicht=[103,19,22,.159,1],lang=[116,18,23,.31,4],
+ schwer=[121,19.5,25,.255,5],werkzeug=[112,18,22,.11,2],holz=[117,18,23,.37,7];
+const formen={
+ pistol:pistole,compact:leicht,revolver:[118,18,23,.323,10],eagle:[112,24.4,26,.214,2],
+ g18:pistole,b93:[112,20.5,23,.206,2],shield:pistole,taser:leicht,flare:leicht,mp:pistole,
+ mp7:[106,21,22,.14,1],uzi:[111,21,22,.11,1],p90:[102,19,22,.28,1],vector:werkzeug,
+ mp5:[115,18,23,.265,3],sg550:[117,18,24,.27,4],akm:holz,aug:[108,17,22,.19,2],
+ famas:[108,17,21,.17,2],g36c:[113,18,22,.21,3],lever:holz,double:holz,vss:holz,
+ pump:[119,18,25,.343,3],spas:schwer,aa12:schwer,gl:holz,sechser:schwer,rocket:schwer,
+ lmg:schwer,m60:schwer,mg42:holz,m82:schwer,quad:schwer,gatling:schwer,flamer:werkzeug,
+ nail:werkzeug,rivet:werkzeug,harpoon:[117,18,23,.144,4]
+};
+function teil(parent,name,...pos){const p=group(parent,...pos);p.name=name;return p;}
+const rand=[[0,-1],[.68,-.937],[1,-.62],[1,.62],[.69,.93],[0,1],[-.69,.93],[-1,.62],[-1,-.62],[-.68,-.937]];
+// Umlaufende Schnittlinien statt übereinander gelegter Platten. Vorne liegen
+// die Fingermulden, hinten der Ballen. Links und rechts folgen die Schalen.
+function form(p,c,lagen){
+ let davor;
+ for(const [i,[y,z,b,t,h=t]] of lagen.entries()){
+  const oben=i===0,unten=i===lagen.length-1;
+  const punkte=rand.map(([x,v])=>[b*x,-y,z+v*(v<0?t:h),x,oben?.72:unten?-.72:0,v]);
+  for(let j=0;j<rand.length;j++){
+   const k=(j+1)%rand.length;
+   if(davor)facette(p,c,davor[j],davor[k],punkte[k],punkte[j]);
+   if(oben||unten)facette(p,c,[0,-y,z,0,oben?1:-1,0],punkte[oben?k:j],punkte[oben?j:k]);
+  }
+  davor=punkte;
+ }
+}
+function band(p,c,y,z,b,t,h){
+ form(p,c,[[y-h*.5,z,b-1,t-1],[y-h*.28,z,b,t],[y+h*.4,z,b,t],[y+h*.5,z,b-1.5,t-2]]);
+}
+// Ein polygonales Feld mit abgesetztem Rand. Die Linien folgen der
+// Schrägung der Schale und enden vor ihrer Fase. Einheiten relativ zum Feld.
+function schale(p,seite,art,material,zier,b,y0,y1,d,z){
+ const m=(h,u,r)=>[seite*(b+r),-y0-h*(y1-y0),z(y0+h*(y1-y0))+d*u];
+ function feld(c,r,h,k,l,o,v=l,w=o){
+  const A=m(h,l,r),B=m(k,v,r),C=m(k,w,r),D=m(h,o,r);
+  if(seite<0)facette(p,c,A,B,C,D);else facette(p,c,D,C,B,A);
+ }
+ function platte(c,r,oben,unten,breite){
+  const q=.085,li=-breite,re=breite;
+  feld(c,r,oben,oben+q,li*.67,re*.72,li,re);
+  feld(c,r,oben+q,unten-q,li,re);
+  feld(c,r,unten-q,unten,li,re,li*.55,re*.81);
+ }
+ function strich(c,r,h,k,l,o,w){
+  feld(c,r,h,k,l-w,l+w,o-w,o+w);
+ }
+ function stift(t,u,farbe){
+  const [x,y,z]=m(t,u,1);
+  cyl(p,K,x,y,z,3.5,2,0,0,PI/2);
+  cyl(p,farbe,x+seite*1.3,y,z,2.6,1.4,0,0,PI/2);
+  box(p,K,x+2.1*seite,y,z,.8,3.3,.93,.67);
+ }
+ platte(K,.26,0,1,1);
+ platte(material,.52,.031,.967,.91);
+ if(art==='wood'){
+  // Maserung mit versetzten, durchgehenden Jahresringen und dunklem Kern.
+  for(let j=0;j<9;j++){
+   const ort=t=>(j-4)*.161+.087*Math.sin(6.7*t+j*.63)+.023*Math.sin(t*20+j);
+   for(let k=0;k<7;k++){
+    const h=.124+k*.106;
+    strich(j%3===0?0xe09451:j%2?0x69321f:0x8a4727,.88,h,h+.106,ort(h),ort(h+.106),j%3?.033:.017);
+   }
+  }
+  stift(.17,.13,brass);stift(.811,-.08,brass);
+ }else if(art==='tape'||art==='leather'){
+  const leder=art==='leather';
+  for(let j=0;j<5;j++){
+   const h=.096+j*.155;
+   feld(leder?0x5d301b:0x182c2c,.84,h,h+.12,-.87,-.72,-.87,.87);
+   feld(leder?0x985535:0x42766e,.89,h+.02,h+.148,-.87,-.73,-.87,.87);
+   if(leder)for(let k=0;k<5;k++)feld(0xd9a26a,1.03,h+.119,h+.133,-.72+k*.313,-.55+k*.313);
+   else strich(j%2?0x75af9e:0x598e82,.97,h+.018,h+.137,-.78,.87,.02);
+  }
+ }else if(art==='chrome'){
+  for(const [a,x,c] of [[-.77,.29,0x747d86],[-.56,.18,0xfefcf2],[-.14,.23,0x9ca3ae],[.26,.36,0xf8f1dd],[.54,.07,white]]){
+   feld(c,.84,.116,.88,a,a+x,a+.18,a+x+.18);
+  }
+  for(let i=0;i<5;i++)strich(white,.94,.42+i*.034,.48+i*.034,-.7,.7,.024);
+  stift(.175,.04,brass);stift(.817,.04,brass);
+ }else if(art==='rush'){
+  platte(0x183330,.91,.09,.907,.73);
+  for(let j=0;j<3;j++){
+   const h=.213+.185*j;
+   strich(K,1,h,h+.135,.55,-.55,.15);strich(mint,1.1,h,h+.13,.51,-.55,.082);
+  }
+ }else if(art==='contour'||art==='recess'||art==='wet'){
+  for(let j=0;j<4;j++){
+   const h=.123+j*.192;
+   feld(K,.81,h,h+.129,-.81,.21,-.77,.47);
+   feld(art==='wet'?0x237887:0x45505b,.99,h+.018,h+.101,-.82,.16,-.78,.36);
+   strich(art==='wet'?mint:steel,1.12,h+.019,h+.061,-.76,.26,.033);
+  }
+  strich(zier,.96,.124,.869,.58,.6,.055);
+ }else if(art==='weight'||art==='wide'){
+  platte(art==='wide'?0x3d4549:0x25282b,.97,.086,.877,.72);
+  for(let j=-1;j<=1;j++)strich(K,1.2,.25,.696,j*.33,j*.33,.062);
+  stift(.157,0,zier);stift(.8,0,zier);
+ }else{
+  // Steinmuster mit breiter Lichtkante. Besonders im Halbprofil bleiben
+  // die einzelnen Reihen auch bei kleinen Abbildungen voneinander getrennt.
+  const hell=art==='insulated'?0xbc7419:art==='rubber'?0x536163:0x444b51;
+  for(let j=0;j<6;j++)for(let i=0;i<3;i++){
+   const h=.189+j*.097,u=(i-1)*.435+(j%2?.061:-.061);
+   feld(K,.91,h,h+.071,u-.165,u+.171,u-.08,u+.256);
+   feld(hell,1,h+.019,h+.07,u-.139,u+.141,u-.072,u+.208);
+  }
+  feld(zier,1.02,.8,.866,-.51,.54,-.42,.46);
+  if(art!=='rubber')stift(.128,.036,steel);
+ }
+}
+function farben(id,k){
+ const akzent=farbe[id]||0xc79355;
+ const holzgriff=['akm','mg42','double','lever','gl','vss','revolver','b93'].includes(id);
+ const basis=holzgriff?0x764128:id==='scar'?0x776449:['aug','famas','sg550','m60'].includes(id)?0x545a43:0x262a30;
+ const varianten={
+  factory:[basis,holzgriff?0xa05e36:0x33393c,akzent],wood:[0x6a3821,0xab633a,brass],
+  contour:[0x303639,schiefer,akzent],recess:[0x555e50,0x697360,akzent],
+  rush:[0x17282b,mint,mint],weight:[0x282a30,0x966835,brass],rubber:[0x1a2023,0x303839,akzent],
+  tape:[0x253b37,0x274f49,mint],wide:[0x303439,0x646a6a,akzent],
+  insulated:[0x393337,0xf6ae34,0xff8b1e],wet:[0x133440,0x165865,mint],
+  chrome:[0x4b525e,0xc8d0cf,0xf3cf85],leather:[0x482417,leather,brass]
+ };
+ return varianten[k]||varianten.factory;
+}
+function handgriff(p,id,k){
+ const [h,w,d,r,ende]=formen[id]||lang;
+ const [c,mat,marke]=farben(id,k);
+ const breit=k==='wide',sport=k==='rush',kontur=k==='recess'||k==='contour';
+ const b=w+(breit?4.4:k==='rubber'||k==='insulated'?1.6:sport?-1:0);
+ const z=y=>8+(y-66)*r,kurz=ende<=2;
+ const haken=ende+(breit?1.8:0),nase=kontur?2.5:.1;
+ const laden=k==='weight',holzgriff=k==='wood'&&id==='revolver';
+ const boden=h-(laden?18:9),a=holzgriff?1.3:1;
+ const schichten=[[11,z(11),b+1,d+2,d+7],[25,z(25),b+1,d+4,d+5],
+  [34,z(34),b,d+2,d-2],[42,z(42),b,d-2,d-1]];
+ for(let j=0;j<3;j++){
+  const y=50+j*17;
+  schichten.push([y,z(y),b,d+nase,d+1+j],[y+8,z(y+8),b,d-(kontur?3:1),d+2+j]);
+ }
+ schichten.push([h-6,z(h-6),b+(breit?2:0),d+1,d+haken*a],[h,z(h)+haken*.29,b-3,d-2,d+haken*.62]);
+ // Ein gerades Magazin benötigt am Rücken mehr Raum als der gewölbte
+ // Holzgriff. Oberhalb der Ferse überdecken die Schalen den ganzen Schacht.
+ const ruecken={pistol:39,compact:39,shield:39,eagle:46,b93:36,g18:35,mp7:37,uzi:36}[id];
+ if(ruecken)for(const ring of schichten){
+  ring[4]=Math.max(ring[4],ruecken-ring[1]);
+ }
+ form(p,c,schichten);
+ // Die breite Ferse endet am Magazinschacht. Der bewegliche Magazinboden
+ // sitzt darunter und bleibt an seinem eigenen Bauteil.
+ const absatz=laden?13:sport?6:kurz?4:7;
+ band(p,laden?0x966833:sport?mint:K,h-absatz*.54,z(h)+haken*.33,b+(laden?4:1.8),d+haken*.36,absatz);
+ if(laden)band(p,brass,h-5,z(h)+haken*.33,b+4.3,d+haken*.39,3);
+ const typ=k==='factory'&&['revolver','b93'].includes(id)?'wood':k;
+ for(const i of seiten){
+  schale(p,i,typ,mat,marke,b,32,boden,d*.65,y=>z(y)+(ruecken?Math.max(0,(ruecken-z(y)-d)*.32):0));
+  if(!kurz||k==='weight'){
+   // Die farbige Unterkante ist auch zwischen den Fingern ablesbar.
+   const y=h-5;
+   box(p,marke,i*(b+(laden?4.4:1.9)),-y,z(y)+3,1.5,3.5,15);
+  }
+  if(id!=='eagle'&&(sport||laden||k==='insulated')){
+   box(p,marke,(b+1.6)*i,-29,z(29)-1,3,6,29,-.064);
+  }
+ }
+ if(k==='tape'||k==='leather'){
+  for(let j=0;j<5;j++){
+   const y=43+j*11.3;
+   box(p,k==='leather'?0x724025:0x467569,0,-y,z(y)-d,26,10,4,-r);
+   box(p,k==='leather'?wood:0x39625a,0,-y-4,Math.max(ruecken||0,z(y)+d+j*.93+2),25,9.6,4,-r);
+  }
+ }
+ if(k==='wet'){
+  for(const i of seiten)rod(p,marke,[i*12,-h+1,z(h)+8],[i*9,-h-9,z(h)+12],3);
+  rod(p,marke,[-9,-h-9,z(h)+12],[9,-h-9,z(h)+12],3);
+ }
+}
+function traggriff(p){
+ const f=teil(p,'Tragegriff',-74,175,-258);
+ for(const j of seiten){
+  bevel(f,coal,0,3,j*78,43,14,49,5);
+  rod(f,iron,[0,4,j*81],[0,70,j*61],11);
+  screw(f,-21,5,j*78,5);
+  barrel(f,gelb,70,j*61,16,13);
+ }
+ barrel(f,coal,70,0,14,122);
+ for(let j=0;j<8;j++)barrel(f,schiefer,70,-46+j*13,16,7);
+}
+function hebel(p,k){
+ if(k==='weight'){
+  barrel(p,coal,-62,-387,26,93);
+  for(const z of [-428,-346])barrel(p,brass,-62,z,28,13);
+ }else if(k!=='factory'){
+  for(const z of [-21,-190])for(let i=0;i<9;i++){
+   barrel(p,k==='leather'?(i%2?leather:wood):i===3||k==='rush'&&i%3===0?mint:k==='rubber'?0x303839:K,-62,z-48+i*12,23,10);
+  }
+ }
+}
+export function griffreihe(a,liste){
+ a.schalen={};
+ for(const k of liste){
+  const name=({factory:'Seriengriff',rush:'Sportgriff',weight:'Ausgleichsgewicht',rubber:'Gummigriff'})[k]||'Griff · '+k;
+  const p=a.schalen[k]=teil(a.body,name);p.visible=k==='factory';p.userData.griff=k;
+  if(a.id==='bar')hebel(p,k);
+  else handgriff(p,a.id,k==='carry'?'factory':k);
+  if(k==='carry')traggriff(p);
+ }
+ a.rush=a.schalen.rush;a.weight=a.schalen.weight;
+}
+const namen={fold:'Klappgriff',kurz:'Kurzgriff',vertical:'Vordergriff',angled:'Handstopp',schraeg:'Schräggriff',carrier:'Tragegriff',loop:'Vorderbügel'};
+export function vordergriff(a,k,y,z){
+ const id=a.id,oben=k==='carrier',f=teil(a.body,namen[k],0,oben?28:y,z);
+ f.userData.vordergriff=k;
+ const [c,mat,marke]=farben(id,id==='akm'?'wood':id==='harpoon'?'wet':'factory');
+ if(oben||k==='loop'){
+  const d=oben?64:-64;
+  if(!oben)a.hands.loop=teil(f,'Auflage am Bügel',0,d,0);
+  for(const i of seiten){
+   rod(f,iron,[0,0,i*56],[0,d,i*48],8);
+   barrel(f,marke,d,i*46,15,8);
+   bevel(f,coal,0,0,i*56,37,18,27,5);
+   for(const j of seiten)screw(f,j*19,1,i*56,4);
+  }
+  barrel(f,oben?wood:c,d,0,14,94);
+  for(let j=0;j<6;j++)barrel(f,oben?leather:mat,d,-33+13*j,15,4);
+  return f;
+ }
+ const lang=k==='schraeg',ang=k==='angled',flach=lang||ang,kipp=k==='fold',kurz=k==='kurz';
+ const d=lang?121:ang?113:kipp?43:kurz?53:63;
+ const len=lang?104:ang?80:kipp?(id==='aug'?93:78):kurz?54:98;
+ const massiv=['lmg','m60','rocket','rivet','sechser'].includes(id);
+ const b=massiv?20:kurz?18:kipp?16:17;
+ bevel(f,coal,0,0,0,42,15,d,5);
+ for(const i of seiten){
+  box(f,iron,20*i,1,0,6,11,d-5);
+  for(const j of [-1,1])screw(f,23*i,0,j*(d/2-9),3);
+ }
+ if(kipp){
+  cyl(f,iron,0,-8,0,11,46,0,0,PI/2);
+  for(const i of seiten){
+   cyl(f,marke,i*24,-8,0,8,3,0,0,PI/2);
+   screw(f,i*26,-8,0,4);
+  }
+ }
+ const h=a.hands[k]=teil(f,lang||kurz?'Handauflage':'Stützhand',0,kipp?-8:-7,lang?-44:ang?-33:0);
+ h.rotation.x=lang?-1.05:ang?-.92:kurz?.13:kipp?0:-.09;
+ const zmitte=t=>(t/len-.5)*2;
+ const typ=id==='akm'?'wood':flach||id==='aug'?'contour':massiv?'wide':'rubber';
+ form(h,c,[[0,0,b+2,22],[9,0,b+1,22],[len*.27,0,b,19],[len*.65,0,b,19],[len-9,1,b+1,22],[len,2,b+2,23]]);
+ for(const i of seiten){
+  schale(h,i,typ,mat,marke,b+1,kipp?13:9,len-7,12,zmitte);
+  if(!flach){
+   const n=kurz?3:massiv?7:5;
+   for(let j=0;j<n;j++){
+    const y=14+j*(len-31)/(n-1);
+    box(h,j===0&&kipp?marke:K,0,-y,19.5*i,24,massiv?6:4,4);
+   }
+  }
+ }
+ band(h,K,len-3,2,b+4,24,10);
+ band(h,marke,len-8,1,b+2,22,3);
+ if(massiv)band(h,iron,10,0,b+3,23,11);
+ if(flach){
+  const v=lang?49:40;
+  for(const i of seiten)box(f,marke,i*22,-2,-v+11,3,4,15);
+  rod(f,steel,[0,-6,v],[0,-47,v-8],6);
+  bevel(f,c,0,-12,-v,41,27,17,5);
+ }
+ return f;
+}

@@ -50,7 +50,6 @@ for(const id of ids){
  for(const row of groups(g)){
   for(const {value} of row.options){
    const c={...serie,[row.key]:value}
-   if(row.key==='daempfer')c.silencer=true
    if(!validConfig(g,null,c))continue
    setConfig(g,c)
    if(g.magazine==='coupled'){g.zweitMag=17;g.zweitAktiv=true}
@@ -66,7 +65,7 @@ for(const id of ids){
     const pos=rig.anchors()[row.key]
     if(!pos||!(pos.x>.01&&pos.x<.99&&pos.y>.01&&pos.y<.99))fehler.push([id,row.key,value,pos?.x,pos?.y])
     anker++
-    if(row.key==='daempfer')assert(sichtbar(b,'Schalldämpfer'),id+' Dämpfer '+value)
+    if(row.key==='silencer'&&schalldaempfer.includes(id))assert.equal(!!sichtbar(b,'Schalldämpfer'),value,id+' Dämpfer')
     if(row.key==='schaft'&&klappbar(value)){
      const n=sichtbar(b,'Schaft · '+value)
      assert(n,id+' '+value)
@@ -93,8 +92,8 @@ for(const id of ids){
 }
 assert.deepEqual(fehler,[])
 for(const id of ids.filter(canPair)){
- const daempfer=schalldaempfer[id].at(-1)
- const {s,g,b,draw}=neu(id,{akimbo:true,silencer:true,daempfer})
+ assert(schalldaempfer.includes(id))
+ const {s,g,b,draw}=neu(id,{akimbo:true,silencer:true})
  const links=rig.scene.getObjectByName(id+'-L')
  let abstand=Infinity
  for(let i=0;i<124;i++){
@@ -106,28 +105,40 @@ for(const id of ids.filter(canPair)){
   if(!b.visible||!links.visible)continue
   const rechts=sichtbar(b,'Schalldämpfer'),drueben=sichtbar(links,'Schalldämpfer')
   assert(rechts&&drueben,id)
-  const l=suppressorLength(id,g)
+  const l=suppressorLength(id)
   for(let j=0;j<=10;j++)for(let k=0;k<=10;k++){
    const a=new V(0,0,-l*j/10).applyMatrix4(rechts.matrixWorld)
    const z=new V(0,0,-l*k/10).applyMatrix4(drueben.matrixWorld)
    abstand=Math.min(abstand,a.distanceTo(z))
   }
  }
- assert(abstand>suppressorSize(id,g).width,id+' Paarabstand '+abstand)
+ assert(abstand>suppressorSize(id).width,id+' Paarabstand '+abstand)
  paare++
 }
 {
- const g={id:'revolver',silencer:true,daempfer:'schwerlang',akimbo:true,laser:'on'}
- assert.equal(suppressorLength(g.id,g),198)
- const mass=suppressorSize(g.id,g)
+ const g={id:'revolver',silencer:true,akimbo:true,laser:'on'}
+ assert.equal(suppressorLength(g.id),204)
+ const mass=suppressorSize(g.id)
  assert.equal(mass.offsetY+mass.height/2,16)
  assert(mass.offsetY-mass.height/2>1000*laserOffset(g).up)
  const model=benchModel(g.id,g)
  assert.equal(model.children.length,2)
  for(const side of model.children)assert(sichtbar(side,'Schalldämpfer'))
- const alt=benchModel('revolver',{...g,daempfer:'standard'})
- const laenge=o=>new THREE.Box3().setFromObject(o).getSize(new V()).z
- assert(Math.abs(laenge(model)-laenge(alt)-76)<.5)
+ const alt=benchModel('revolver',{...g,silencer:false})
+ for(const side of alt.children)assert(!sichtbar(side,'Schalldämpfer'))
+}
+{
+ const {s,g,b,draw}=neu('double',{silencer:true,fireMode:'both'})
+ draw()
+ const can=sichtbar(b,'Schalldämpfer'),hinge=sichtbar(b,'Kipplauf')
+ assert.equal(can.parent,hinge)
+ const anschluss=can.position.clone()
+ W.updateWeapons(s,{pressed:true,fire:true},1/120)
+ s.t+=.7;W.updateWeapons(s,{reload:true},1/120)
+ assert(s.w.reload,'Kipplauf muss nach Doppelabzug öffnen')
+ s.t=s.w.reload.start+.46*s.w.reload.duration
+ draw();assert(hinge.rotation.x<-.7)
+ assert(can.visible&&anschluss.distanceTo(can.position)<1e-6)
 }
 for(const fireMode of ['single','pump']){
  const {g,b,s,draw}=neu('spas',{fireMode})

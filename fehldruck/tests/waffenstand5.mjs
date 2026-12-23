@@ -36,7 +36,7 @@ try{
   const raw=JSON.stringify(s)
   assert(alt.restore(raw,s.op),'Ausgangsstand muss bereits unter 3e9acab gültig sein')
   const v=restore(raw,s.op)
-  assert.equal(v?.waffenstand,7)
+  assert.equal(v?.waffenstand,8)
   assert.equal(v.armory,s.armory)
   assert.deepEqual(v.stats,s.stats)
   assert.deepEqual(lesen(v),v,'Zweiter Import verändert weder Vorräte noch Projektile')
@@ -86,7 +86,7 @@ try{
   }
   kaputt(s,x=>delete x.w.slots[1].stock.soft)
   kaputt(s,x=>x.w.slots[1].stock.explosive=0)
-  kaputt(s,x=>x.waffenstand=7)
+  for(const stand of [7,8])kaputt(s,x=>x.waffenstand=stand)
   const v=upgrade(s)
   kaputt(v,x=>delete x.w.slots[1].stock.fire)
   kaputt(v,x=>x.w.slots[1].stock.unbekannt=0)

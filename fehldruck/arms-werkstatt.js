@@ -1,8 +1,8 @@
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
-import {PI,K,coal,iron,steel,nickel,red,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,ring,bevel,screw} from './arms-mesh.js';
 import {teil} from './arms-serie.js';
-import {schaefte,griffExtras,klappbar} from './werkstatt-teile.js';
+import {schaefte,klappbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
 const abstand={pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
@@ -71,39 +71,10 @@ function schaft(a,k){
  }
  return p;
 }
-function schalen(a,k){
- const p=teil(a.body,'Griff · '+k);
- if(k==='carry'){
-  // Seitlich über den Rohren bleibt der Durchblick im Zielmodul frei.
-  p.name='Tragegriff';p.position.set(-74,175,-258);
-  for(const j of s){
-   bevel(p,coal,0,3,j*78,43,14,49,5);
-   rod(p,iron,[0,4,j*81],[0,70,j*61],11);
-   screw(p,-21,5,j*78,5);
-   barrel(p,gelb,70,j*61,16,13);
-  }
-  barrel(p,coal,70,0,14,122);
-  for(let j=0;j<8;j++)barrel(p,dunkel,70,-46+j*13,16,7);
-  return p;
- }
- const c={wood,leather,tape:0x386962,chrome:nickel,wet:0x197488,insulated:gelb,wide:iron,contour:dunkel,recess:0x676e57}[k];
- if(a.id==='bar'){for(const z of [-88,-121,-156,-191])barrel(p,c,-62,z,23,29);return p;}
- const breit=k==='wide'?27:22;
- for(const i of s){
-  bevel(p,c,i*breit,-67,8,k==='wide'?17:9,82,51,4);
-  for(let j=0;j<7;j++){
-   if(k==='recess'||k==='contour')oval(p,K,i*(breit+4),-40-j*10,-8+j,4,4,11);
-   else box(p,k==='chrome'?steel:k==='wood'?leather:k==='wet'?minze:coal,i*(breit+4.5),-39-j*10,8,3,k==='tape'?5:2,45,k==='leather'||k==='tape'?.25:-.16);
-  }
-  screw(p,i*(breit+5),-83,19);screw(p,i*(breit+5),-46,8);
- }
- return p;
-}
 export function anlegen(a){
  const {id}=a;
- a.schulter={};a.schalen={};
+ a.schulter={};
  for(const k of schaefte[id]||[])a.schulter[k]=schaft(a,k);
- for(const k of griffExtras[id]||[])if(k!=='rubber')a.schalen[k]=schalen(a,k);
 }
 export function auflegen(a,g,w,v){
  const {install}=v.view,id=a.id,ph=install?.phase??0;
@@ -126,11 +97,11 @@ export function auflegen(a,g,w,v){
   // als starre Körper in ihre Aufnahme.
   p.position.z=p.userData.z-(schub?hub*((anschlag[id]||266)-p.userData.z-30):0);
  }
- for(const key in a.schalen)a.schalen[key].visible=key===g.grip;
+ const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
+ for(const key in a.schalen)a.schalen[key].visible=key===griff;
  const ende=(id==='shield'?60:id==='rocket'?136:id==='flamer'?146:anschlag[id]||265)*(k==='none'||ruhend||hub>.5?.2:k==='light'?.73:1);
  a.points.schaft.position.set(-24,-28,ende-32);
  a.points.geklappt.position.set(-24,-13,abstand[id]||38);
- a.points.daempfer.position.copy(a.points.silencer.position);
  const f=a.hands.fold;
  if(f)f.rotation.x=g.akimbo?1.49:0;
  if(a.ladestand){
@@ -141,7 +112,10 @@ export function auflegen(a,g,w,v){
  if(a.ruecklauf)a.ruecklauf.position.z=-(v.age<.34?Math.sin(Math.min(1,v.age/.34)*PI)*61:0);
  if(a.tragvorrat)a.tragvorrat.visible=reserveOf(g,g.selected??'normal')>0;
  if(a.paket)a.paket.visible=g.magazine==='pack';
- if(a.seilrad)a.seilrad.rotation.x=(g.mag?0:-4)+Math.max(0,.74-v.age)*7+v.rp*PI*4;
+ if(a.seilrad){
+  const einholen=w.einholZeit===undefined?0:Math.max(0,Math.min(1,1-(v.t-w.einholZeit)/.35));
+  a.seilrad.rotation.x=(g.mag?0:-4)+Math.max(0,.74-v.age)*7+(v.rp+einholen)*PI*4;
+ }
  if(a.pump&&a.gummipumpe)a.gummipumpe.visible=g.grip==='rubber'||g.grip==='contour';
 }
 export function sonderGriff(a,k,y,z){
@@ -160,21 +134,6 @@ export function sonderGriff(a,k,y,z){
   }
   bevel(f,iron,0,-47,10,98,29,12,5);
   for(let j=0;j<4;j++)box(f,gelb,-30+j*20,-47,17,9,20,3,0,0,-.27);
-  return f;
- }
- if(k==='fold'){
-  const f=teil(a.body,'Klappgriff',0,y,z);
-  cyl(f,steel,0,-6,0,10,39,0,0,PI/2);
-  const q=a.hands[k]=teil(f,'Stützhand',0,-6,0);
-  bevel(q,coal,0,-41,0,35,79,39,7);
-  for(let i=0;i<6;i++)bevel(q,i===4?minze:iron,0,-18-i*11,0,38,4,44,6);
-  return f;
- }
- if(k==='carrier'||k==='loop'){
-  const oben=k==='carrier',f=teil(a.body,oben?'Tragegriff':'Vorderbügel',0,oben?28:y,z);
-  for(const t of [-55,55])rod(f,iron,[0,0,t],[0,oben?61:-64,t*.83],7);
-  barrel(f,coal,oben?61:-64,0,12,109);
-  for(let j=0;j<8;j++)barrel(f,oben?steel:minze,oben?61:-64,-42+12*j,13,4);
   return f;
  }
  if(k==='reel'){

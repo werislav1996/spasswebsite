@@ -43,7 +43,7 @@ export function workPose(a,g,w,t,v){
     }
     a.flash.position.x=mostRecent?.last?-16:16;
     a.secondFlash.visible=!!mostRecent?.alt&&a.flash.visible;
-    a.secondFlash.position.x=16;
+    a.secondFlash.position.copy(a.flash.position);a.secondFlash.position.x=16;
     a.secondFlash.rotation.z=a.flash.rotation.z+.78;a.secondFlash.scale.copy(a.flash.scale);
     break;
   }

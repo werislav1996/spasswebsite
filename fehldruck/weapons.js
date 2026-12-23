@@ -35,7 +35,7 @@ export const GUNS=Object.freeze({
   aa12:weapon('AA-12',8,.239,.249,6.05,.217,2.27,2.67,13,.074,.935,'Einzel oder Automatik · Kasten oder Trommel',9),
   m60:weapon('M60',60,.117,.278,5.58,.224,3.63,4.02,54,.014,1.019,'Schwere kurze Folgen · auflegen für mehr Ruhe'),
   mg42:weapon('MG42',50,.051,.282,3.87,.187,3.47,3.92,32,.019,1.077,'Sofortiges Dauerfeuer · Hitze beachten'),
-  harpoon:{...weapon('Harpunengewehr',1,.81,.251,5.8,.36,1.69,2.02,117,.006,.91,'Einzelschuss · B holt eine freie Harpune ein'),range:55},
+  harpoon:{...weapon('Harpunengewehr',1,.81,.251,5.8,.36,1.69,2.02,188,.006,.91,'Einzelschuss · B holt eine freie Harpune ein'),range:55},
   pistol:weapon('Korrex 9',capacity({id:'pistol'}),.20,.14,4,.17,1.12,1.42,37,.012,.66,'Schalldämpfer auf- und abschrauben'),
   mp:weapon('Lettern 36',capacity({id:'mp'}),.078,.16,2,.11,1.38,1.67,23,.016,.70,'Dauerfeuer oder Dreiersalve'),
   bow:weapon('Falke',capacity({id:'bow'}),1.22,.23,1.5,.23,1.22,1.22,140,.004,.84,'Zwei Zoomstufen · Bolzen aus Holz bergen'),
@@ -193,7 +193,7 @@ export function hauptSpec(w,g=current(w),hand){
   if(g.id==='spas'&&g.fireMode==='single')a={...a,rate:.307,kick:a.kick*.86,settle:.24};
   if(g.id==='flamer'&&g.alt)a={...a,range:5.9};
   if(g.silencer&&b!==VARIANTS.kurier&&b!==VARIANTS.match&&b!==VARIANTS.sturm)
-    a={...a,reach:a.reach+suppressorLength(g.id,g)/1000};
+    a={...a,reach:a.reach+suppressorLength(g.id)/1000};
   if(g.akimbo)a={...a,name:g.id==='pistol'&&!variant?'Doppel-Korrex':a.name+' · Akimbo',
     ads:a.ads*1.15,settle:a.settle*1.33};
   if(g.id==='bar'&&(tune==='weight'||tune==='rush')){
@@ -1085,8 +1085,7 @@ export function muzzleBlocked(s,hand){
   const zu=p=>!clear(s,eye,p,0)||!!wall(s,p,dir,.31).body;
   if(zu(start))return true;
   if(!g.silencer||g.under?.active)return false;
-  const {width,height,offsetY,faceted}=suppressorSize(g.id,g);
-  if(!faceted)return false;
+  const {width,height,offsetY}=suppressorSize(g.id);
   const right=vec(s.p.yaw+Math.PI*.5),up=vec(s.p.yaw,s.p.pitch+Math.PI*.5);
   return [-1,1].some(sign=>[right,up].some(axis=>{
     const d=(axis===right?sign*width/2:offsetY+sign*height/2)/1000;

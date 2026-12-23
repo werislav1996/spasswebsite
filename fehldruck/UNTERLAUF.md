@@ -86,7 +86,7 @@ Alle hier aufgeführten Prüfungen sind bestanden. Die Vergleichsdaten stammen a
 | Spielablauf und Fahrzeuge | `main.js` → `aktionsmenü` · `fokus.js` → `impulses` · `swiss-fahrt.js` → `wechsel` · `swiss-cockpit.js` → `instrumente` |
 | Eingaben und Hilfe | `aktionen.js` → `laufAktion`, `objektAktion`, `radAktionen` · `aktionszeichen.js` → `zeichen` · `tastenbild.js` → `tastenbild` · `eingabeart.js` → `zielId` · `bedienung.css` → `#kurzbefehle` · `controls.js` → `weaponWheel`, `sample` · `leitstand.js` → `poll` · `unterwahl.js` → `unterwahl` · `touch-layout.js` → `touchLayout` · `hud.js` → `draw` · `index.html` → `#keys`, `#touch` |
 
-Der Waffenstand ist Version 7, das Werkstattprofil Version 6. Ein Profil speichert die Vorgabe. Ladung, laufende Übergaben, gewählter Lauf und Flugzustand gehören in den jeweiligen Spielstand. Die alte Kampagnenaufteilung und der Freischaltfortschritt bleiben bestehen.
+Der Waffenstand ist Version 8, das Werkstattprofil Version 7. Ein Profil speichert die Vorgabe. Ladung, laufende Übergaben, gewählter Lauf und Flugzustand gehören in den jeweiligen Spielstand. Die alte Kampagnenaufteilung und der Freischaltfortschritt bleiben bestehen.
 
 ### Die neuen Prüfungen wiederholen
 

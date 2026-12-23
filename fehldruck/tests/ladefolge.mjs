@@ -7,7 +7,7 @@ import {pruefeMontage,pruefeWaffe} from '../waffen-bestand.js'
 const dt=1/120
 let folgen=0,phasen=0
 function probe(id,teile,leer,unterbrechen=false){
- const w=createWeapons(),s={waffenstand:7,items:{},enemies:[],t:2,w,p:{x:0,y:0,z:0,pitch:0,yaw:0,speed:0,ground:true}}
+ const w=createWeapons(),s={waffenstand:8,items:{},enemies:[],t:2,w,p:{x:0,y:0,z:0,pitch:0,yaw:0,speed:0,ground:true}}
  w.slot=fitsSlot(id,0)?0:1
  const basis=w.slots[w.slot]=makeGun(id)
  const c={...config(basis),...teile}

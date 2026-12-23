@@ -4,7 +4,7 @@ const plätze=[1,2,0]
 export const slotIndex=n=>Number.isInteger(n)&&n>=1&&n<=3?plätze[n-1]:-1
 export const slotNumber=index=>plätze.indexOf(index)+1
 import {schaefte,schalldaempfer,griffExtras,extras47,klappbar,neu47,
- schaftText,daempferText,griffText,ausbauText} from './werkstatt-teile.js'
+ schaftText,griffText,ausbauText} from './werkstatt-teile.js'
 export {klappbar,wirksamerSchaft} from './werkstatt-teile.js'
 const nurSeite=['pistol','compact','revolver','eagle','taser','g18','b93']
 const mp=['mp','mp5','uzi','p90','vector','mp7','bizon']
@@ -14,7 +14,7 @@ const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
 const canLaser=id=>paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','rotation','nail','spas','aa12'].includes(id)
-const muzzleMount=id=>Object.hasOwn(schalldaempfer,id)
+const muzzleMount=id=>schalldaempfer.includes(id)
 const muzzleFixed=variant=>['match','kurier','sturm'].includes(variant)
 export const canPair=id=>paar.includes(id)
 export function fitsSlot(id,index){
@@ -121,19 +121,18 @@ export function sperrgrund(id,c){
 }
 const altKeys=['optic','silencer','laser','fireMode','zoom','akimbo']
 const alteTeile=[...altKeys,'magazine','grip','support','extra']
-const keys=[...alteTeile,'schaft','geklappt','daempfer']
+const keys=[...alteTeile,'schaft','geklappt']
 export function config(g){
  const id=g.id
  return {optic:g.optic??grundOptik(id),silencer:g.silencer??false,laser:g.laser??'none',
   fireMode:g.fireMode??fireModes(id)[0],zoom:g.zoom??0,akimbo:g.akimbo??false,
   magazine:g.magazine??'standard',grip:g.grip??'factory',support:g.support??'none',extra:g.extra??'none',
-  schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false,daempfer:g.daempfer??'standard'}
+  schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false}
 }
 export function waehleTeil(g,key,value){
  const c={...config(g),[key]:value}
  if(key==='schaft'&&!klappbar(value))c.geklappt=false
  if(key==='optic'&&!zusatzZoom(value)&&!fern.includes(g.id))c.zoom=0
- if(key==='daempfer')c.silencer=true
  return c
 }
 const genau=(c,felder)=>c&&typeof c==='object'&&!Array.isArray(c)&&
@@ -144,7 +143,6 @@ export function validConfig(g,variant,c){
  return optics(g.id).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
   (c.laser==='none'||canLaser(g.id)&&(c.laser==='on'||c.laser==='off'))&&
   (c.silencer===false||c.silencer===true&&muzzleMount(g.id)&&!muzzleFixed(variant))&&
-  (c.daempfer==='standard'||muzzleMount(g.id)&&schalldaempfer[g.id].includes(c.daempfer))&&
   (c.zoom===0||c.zoom===1&&(fern.includes(g.id)||zusatzZoom(c.optic)))&&
   (c.akimbo===false||c.akimbo===true&&canPair(g.id))&&
   typeof c.magazine==='string'&&Object.hasOwn(magazin[g.id],c.magazine)&&
@@ -160,7 +158,7 @@ export function teileBisSechs(id,c){
     !['none','fine','holder','speedloader','quiver','lever','guard','window'].includes(c.extra)||
     !['none','vertical','angled','schraeg','kurz','werfer','repetier','automatik','bipod','light','pad','brace'].includes(c.support)||
     !['iron','dot','holo','ladder','twin','scope','prism'].includes(c.optic))return null
- if(c.silencer&&id==='lmg'||c.magazine==='light'&&id!=='nail'||c.magazine==='long'&&id==='shield'||
+ if(c.silencer&&['lmg','double','lever','shield'].includes(id)||c.magazine==='light'&&id!=='nail'||c.magazine==='long'&&id==='shield'||
     c.support==='bipod'&&id==='rivet'||c.support==='vertical'&&['lmg','sechser','rocket'].includes(id)||
     c.extra==='holder'&&!['flare','double','taser'].includes(id)||c.extra==='guard'&&id!=='shield'||
     c.optic==='prism'&&['revolver','rivet'].includes(id)||c.optic==='scope'&&id==='rocket')return null
@@ -174,7 +172,7 @@ export const teileAusWaffe=g=>Object.fromEntries(alteTeile.map(k=>[k,g[k]]))
 // Nur historisch gültige Kombinationen übernehmen. Neue IDs und Anbauten
 // können so nie über einen heruntergestuften Altstand eingeschleust werden.
 export function migrateConfig(id,variant,c,grip='factory'){
- if(neu47.includes(id)||!genau(c,altKeys)||['quad','gatling','rotation','eagle','sechser','flamer','fern'].includes(id)||c.silencer&&['pump','m82','rifle','revolver'].includes(id))return null
+ if(neu47.includes(id)||!genau(c,altKeys)||['quad','gatling','rotation','eagle','sechser','flamer','fern'].includes(id)||c.silencer&&['pump','m82','rifle','revolver','double','lever','shield'].includes(id))return null
  const oldSight=fern.includes(id)?c.optic==='scope':lang.includes(id)||mp.includes(id)||
   ['pistol','compact','revolver','pump'].includes(id)||c.optic==='iron'
  const neu={...config({id}),...c,grip}
@@ -251,11 +249,7 @@ export function groups(g,variant){
   const fixed=muzzleFixed(variant),name=variant==='kurier'?'Kurier · integriert':variant==='match'?'Kompensator':'Mündungsbremse'
   add('silencer','Mündung',[
    o(false,fixed?name:'Ohne Dämpfer',fixed?'Durch Umbau belegt.':'Kürzerer Lauf und offener Schussklang.'),
-   o(true,'Schalldämpfer','Leiserer Schuss und weniger Blitz, längere Waffe.',fixed?'Durch Umbau belegt':null)])
-  add('daempfer','Dämpferform',schalldaempfer[id].map(k=>{
-   const [name,hinweis]=daempferText[k]
-   return o(k,id==='revolver'&&k==='standard'?'Kurz · bisheriges Modell':name,hinweis,fixed?'Durch Umbau belegt':null)
-  }))
+   o(true,'Mit Dämpfer','Leiserer Schuss und weniger Blitz, längere Waffe.',fixed?'Durch Umbau belegt':null)])
  }else if(id==='vss')add('silencer','Mündung',[
   o(false,'Fest integriert','Der Dämpfer gehört zur Waffe.'),
   o(true,'Zweiter Dämpfer','Nur ein Dämpfer pro Lauf.','Bereits integriert')])

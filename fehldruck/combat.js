@@ -23,7 +23,7 @@ import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
 import {spezialKontakt,harpunenFund,wirkungOhneSchaden} from './arsenal-wirkung.js'
 import {flameWave,fireZone,flashRound,igniteTarget,advanceEffects,avoidHazard,sightFactor,gasClear} from './wirkung.js'
 import {schrot,modul} from './munition.js'
-import {flightProfile,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
+import {profilImFlug,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
 import {flash,intercept,tase,guardPlane,shieldImpact} from './dienst-technik.js'
 import {duty,posts,feldposten,serviceGun,sweep,rank,emptyHanded,heldDuty,veteran} from './dienst.js'
 import {recover,reloadRecovered,retreat,cover,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
@@ -575,7 +575,8 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  if(a.load==='marker'&&e.hp&&!e.shield)e.markUntil=Math.max(e.markUntil||0,s.t+(a.id==='bow'?6:3))
  if((a.load==='slug'||a.id==='harpoon')&&!e.shield){
   e.fall=face(flight?.origin||a.origin||s.p,e);e.pushOwner='player'
-  e.push=Math.max(e.push||0,e.kind==='boss'?1.1:4.35);e.fallFrom=e.y
+  const kraeftig=a.id==='harpoon'&&flight?.harpunenflug===2
+  e.push=Math.max(e.push||0,e.kind==='boss'?1.1:kraeftig?6.6:4.35);e.fallFrom=e.y
  }
  if(!e.shield&&['bar','nail','rivet'].includes(a.id)){
   const force=a.id==='rivet'?(a.alt?10.6:3.7)*(a.load==='heavy'?1.45:1):a.id==='bar'?a.alt?6.3:3.9:a.alt?4.81:1.1
@@ -771,7 +772,7 @@ function flyBolt(s,q,dt,emit,previous){
  q.age=(q.age??Math.max(0,s.t-q.born-dt))+dt
  // Im Material bleibt ein Teil des Weges gebunden. Bei 120 Hz kann
  // ein Bolzen mehrere Schritte brauchen, bis er auf der Rückseite austritt.
- const gravity=flightProfile(q.item,q.load).gravity,vy=q.vy-gravity*dt*.5
+ const gravity=profilImFlug(q).gravity,vy=q.vy-gravity*dt*.5
  const speed=Math.hypot(q.vx,vy,q.vz)||1,v={x:q.vx/speed,y:vy/speed,z:q.vz/speed}
  q.vy-=gravity*dt
  q.range??=76

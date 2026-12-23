@@ -178,7 +178,7 @@ export function attachBench(onclose){
    }
    sel.value=String(g[row.key]);lab.append(sel);el('Parts').append(lab)
    const grund=row.options.find(o=>o.disabled)?.disabled
-   if(grund&&row.key!=='daempfer'){
+   if(grund){
     const hinweis=document.createElement('small')
     hinweis.textContent=row.options.filter(o=>o.disabled).map(o=>o.label).join(', ')+' · '+grund
     hinweis.className='teilSperre';lab.after(hinweis)

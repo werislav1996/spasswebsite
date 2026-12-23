@@ -17,7 +17,7 @@ function prüfe(s){
  const read=x=>swiss?lesen(x):restore(x,s.op)
  const u=read(raw)
  assert(u,s.op||'Hauptspiel')
- assert.equal(u.waffenstand,7)
+ assert.equal(u.waffenstand,8)
  assert.deepEqual(u.w.slots,s.w.slots.map(erwartet))
  assert.deepEqual(read(JSON.stringify(u)),u)
  assert.equal(read(JSON.stringify({...s,w:{...s.w,underStock:{}}})),null)

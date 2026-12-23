@@ -160,7 +160,7 @@ for(const id of special){
  const series=Array.from({length:8},(_,i)=>temp.get(id+(i<4?'':'Alt')+i%4).getChannelData(0))
  for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
 }
-installArsenal(fake,temp);assert.equal(temp.size,32+35*5+28*4+6)
+installArsenal(fake,temp);assert.equal(temp.size,32+35*5+34*4+6)
 for(const id of Object.keys(GUNS)){
  if(werk['frame_'+id])continue
  assert(temp.has('frame_'+id),id)

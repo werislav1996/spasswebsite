@@ -66,9 +66,9 @@ for(const id of uebung.filter(q=>q!=='dual'))for(const variant of [null,...Objec
  // mit den gleichen Regeln geprüft wie das Exemplar im Kontrollpunkt.
  let choices=[config({id})]
  for(const {key,options} of groups(makeGun(id),variant)){
-  if(key==='daempfer'&&['match','kurier','sturm'].includes(variant)){
-   assert(options.every(q=>q.disabled),'Die feste Mündung muss den Dämpferplatz sperren');continue
-  }
+  assert.notEqual(key,'daempfer')
+  if(key==='silencer'&&['match','kurier','sturm'].includes(variant))
+   assert(options.find(q=>q.value===true).disabled,'Die feste Mündung muss den Dämpferplatz sperren')
   assert(options.some(q=>!q.disabled),id+' '+key)
   choices=choices.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
  }
@@ -81,7 +81,7 @@ for(const id of uebung.filter(q=>q!=='dual'))for(const variant of [null,...Objec
    const vorher=c.magazine!=='drum'&&!['schraeg','kurz','werfer','repetier','automatik'].includes(c.support)&&!(id==='eagle'&&c.silencer)
    assert.deepEqual(decodeProfiles({version:4,mods}),vorher?mods:null)
   }
-  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:6,mods})))
+  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:7,mods})))
   assert.deepEqual(w.mods,mods)
   initialAmmo(g,load)
   const q=planConfig(w,c)

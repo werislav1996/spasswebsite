@@ -4,7 +4,7 @@ import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
 import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes} from './munition.js'
 import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
-import {migrateMods,alteProfile} from './werkstatt-profil.js'
+import {migrateMods,alteProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
 import {teileBisSechs,teileAusWaffe} from './ausruestung.js'
 import {neu47} from './werkstatt-teile.js'
 import {arsenalUebernahme,suchbar} from './arsenal-ladung.js'
@@ -170,7 +170,7 @@ function zweitesMagazin(id,typ,n,aktiv,sorten){
 }
 export function pruefeWaffe(g,s,platz=-1){
  if(!s.sw&&(g?.dienst!==undefined||g?.herkunft!==undefined))return false
- if(!basis(g)||!zweitesMagazin(g.id,g.magazine,g.zweitMag,g.zweitAktiv,g.zweitRounds)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
+ if(!basis(g)||Object.hasOwn(g,'daempfer')||!zweitesMagazin(g.id,g.magazine,g.zweitMag,g.zweitAktiv,g.zweitRounds)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
     !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
@@ -374,12 +374,29 @@ export function altbestand(s){
 }
 
 
-// Ausgabe 7 teilt die Stützhand auf. Objektkopien im Holster, im Tauschfach,
-// bei Wachen und bei der Montage müssen nachher dieselbe Konfiguration haben.
-export function siebteAusgabe(s,quelle){
- if(s.waffenstand===7)return true
+// Auch bei einem reinen Formwechsel läuft eine angebrochene Montage mit
+// ihren ursprünglichen Zeiten zu Ende. Der Einrastpunkt bleibt erhalten.
+export function achteAusgabe(s,quelle){
+ if(s.waffenstand===8)return true
  const w=s.w
- if(s.waffenstand!==6||!obj(w)||!Array.isArray(w.slots)||!obj(s.items)||!Array.isArray(s.enemies)||!Array.isArray(s.projectiles))return false
+ if(![6,7].includes(s.waffenstand)||!obj(w)||!Array.isArray(w.slots)||!obj(s.items)||!Array.isArray(s.enemies)||!Array.isArray(s.projectiles))return false
+ if(s.waffenstand===7){
+  if(w.mods!==undefined&&!profilOhneForm(w.mods))return false
+  const a=w.install
+  if(a){
+   const aktiv=a.locked?a.after:a.before
+   if(w.slots[w.slot]?.daempfer!==aktiv?.daempfer||!entferneForm(a.id,a.before)||!entferneForm(a.id,a.after))return false
+  }
+  for(const g of exemplare(s))if(g!=null&&!entferneForm(g.id,g))return false
+  for(const p of s.projectiles)if(p?.setup!==undefined&&!entferneForm(p.carrier??p.item,p.setup))return false
+ }else if(!siebteAusgabe(s,quelle))return false
+ s.waffenstand=8
+ return true
+}
+// Ausgabe 7 teilt die Stützhand auf. Beim direkten Umstieg von Ausgabe 6
+// erzeugen wir bereits die heutige Konfiguration ohne Zwischenform.
+function siebteAusgabe(s,quelle){
+ const w=s.w
  if(w.mods!==undefined&&!alteProfile(w.mods))return false
  const umstellung=(id,c)=>{
   if(neu47.includes(id))return null
@@ -406,7 +423,5 @@ export function siebteAusgabe(s,quelle){
   if(!c)return false
   p.setup=c
  }
- if(!arsenalUebernahme(s,quelle))return false
- s.waffenstand=7
- return true
+ return arsenalUebernahme(s,quelle)
 }

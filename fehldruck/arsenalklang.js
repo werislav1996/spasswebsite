@@ -32,7 +32,9 @@ const voice={
 }
 const damping={
  ...Object.fromEntries(['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12'].map(k=>[k,voice[k]])),
- lmg:[.338,73,1743,471,.079],
+ lmg:[.338,73,1743,471,.079],m60:[.383,65,1304,303,.073],mg42:[.171,111,2095,654,.032],
+ lever:[.393,89,1729,405,.097],double:[.371,79,1614,315,.102],both:[.41,69,1468,382,.118],
+ shield:[.198,157,2236,705,.043],
  fern:voice.fern,m82:[.95,48,1081,209,.159],eagle:[.415,88,1494,506,.102],rotation:voice.rotation,
  rifle:[.386,103,1641,324,.094],revolver:[.232,127,1861,739,.062],
  pump:[.329,84,1472,296,.126],
@@ -99,8 +101,10 @@ function sample(id,take,quiet,mechanic){
    if(id==='sechser')v+=.31*latch(t-.019,340,41)+.26*latch(t-.077,189,33)
    if(id==='revolver')v+=.39*latch(t-.021,529,49)+.27*latch(t-.043,997,77)
    if(id==='fern')v+=(quiet?.11:.43)*latch(t-.018,147,25)
-   if(id==='mg42')v+=.38*latch(t-.008,1284,102)+.48*air*Math.exp(-t*83)+.29*latch(t-.028,316,62)
-   if(id==='m60')v+=.47*latch(t-.016,111,15)+.29*latch(t-.064,265,31)
+   if(id==='mg42')v+=(quiet?.54:1)*(.38*latch(t-.008,1284,102)+.48*air*Math.exp(-t*83)+.29*latch(t-.028,316,62))
+   if(id==='m60')v+=(quiet?.51:1)*(.47*latch(t-.016,111,15)+.29*latch(t-.064,265,31))
+   if(id==='both')v+=.17*latch(t-.009,138,22)+.11*latch(t-.051,276,35)
+   if(id==='lever')v+=.13*latch(t-.061,520,50)
    if(id==='spas'||id==='aa12')v+=(quiet?.14:.57)*middle*Math.exp(-t*41)+.22*latch(t-.024,168,32)
    // Schlitten, Rücklauf und Gehäuseresonanz der einzelnen Serien.
    const gehäuse=quiet?.38:1
