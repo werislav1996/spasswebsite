@@ -1,3 +1,5 @@
+import {passagenBau,passagenBild} from './swiss-kloten-passagen.js'
+
 // P3 liegt zwölf Meter über der Ankunft. Die ebenen Zwischenstücke sind
 // richtige Flächen. Die Kartenfunktion schneidet jeden Lauf an deren Rand ab.
 const grau=0x4b5965,alu=0x93a1ae,blau=0x123557,glas=0x8cbfda,weiss=0xe7f1ed,
@@ -37,11 +39,20 @@ export function terminal(m,{P,W,L,N}){
 // Die Aussenstege sind schmaler als die Hallentore. Vor jeder Zarge
 // reicht die Platte bis zum Wandprofil, zum Reisebüro bis an die Tür.
 export function terminalSchwellen(m){
+ // Bord zwischen der gedeckten Taxibucht und dem Eingang. Die Gehfläche
+ // schliesst die beiden schrägen Streifen bis zum gemeinsamen Vordach.
+ m.trottoirs.push({name:'Vorfahrt',x:-178.49,y:6,z:-79.26,w:10.94,d:10.54,phase:2,farbe:alu,stil:7,mat:'metal'})
+ m.decks.push([-183.96,-173.02,-84.53,-73.99,6])
+ // Die runde Strassenkappe bleibt im Gefahrenbereich des Wagens eben.
+ m.trottoirs.push({name:'Zubringer',x:-180,y:6,z:-147.18,w:9.84,d:4.41,phase:2,farbe:grau,stil:17,mat:'concrete'})
+ m.decks.push([-184.92,-175.08,-149.385,-144.975,6])
  for(const [name,seite,tiefe] of [['Abflughalle','N',8.5],['Abflughalle','S',3],['Schalter','S',3]]){
   const r=m.nodes[name],j=seite==='N'?-1:1,[[l,u]]=r.sides[seite]
   const z=r.z+j*(r.d+tiefe)/2
   m.trottoirs.push({name,x:(l+u)/2,z,y:r.y,w:u-l,d:tiefe,phase:r.phase,farbe:alu,stil:7,mat:'metal'})
   m.decks.push([l,u,z-tiefe/2,z+tiefe/2,r.y])
+  // Das Nordportal erhält die volle Verglasung aus passagenBau.
+  if(seite==='N')continue
   for(const x of [l,u])m.solids.push({id:'Anschlussglas',kind:'sglass',mat:'glass',
    x,y:r.y+.61,z,w:.074,h:1.22,d:tiefe})
  }
@@ -52,6 +63,15 @@ export function terminalSchwellen(m){
 export function terminalMoebel(m){
  for(const q of m.props){
   if(q.type!=='bank'&&q.type!=='band')continue
+  // Die allgemeine Einrichtung lässt zwischen zwei Objekten Platz. Am
+  // Rücklauf sind Anschlussrolle und Schurre dagegen ein durchgehendes Band.
+  if(q.room==='Rücklauf'&&q.type==='band'&&q.z>30&&q.x>8){
+   const b=m.solids.find(b=>b.id==='Ladeschurre')
+   // Eine Rundung nach innen würde beim Subtrahieren der Mittelpunkte
+   // eine Überlappung erzeugen. Die Stosskante zur Schurre bleibt frei.
+   q.x=b.x-(q.w+b.w)/2-Number.EPSILON*b.x
+   q.z=b.z
+  }
   const h=q.type==='bank'?1.04:.98
   q.y+=(h-q.h)/2
   q.h=h
@@ -65,6 +85,7 @@ export function terminalBau(m){
   return b
  }
  const scheibe=(id,x,y,z,w,h,d)=>B(id,x,y,z,w,h,d,glas,8,'glass')
+ passagenBau(m,B)
  const dach=(x,y,z,w,d,klang='stairs')=>{
   B('Vordach',x,y,z,w,.19,d,alu)
   m.schutz.push({x,y:y-2,z,w,h:4,d,klang})
@@ -124,7 +145,7 @@ export function terminalBau(m){
 
  // P3 mit offener Ostfassade und separaten, vom Kontrollfenster und dem
  // Fahrweg der Schranke abgesetzten Pfeilern.
- dach(-271,16.33,-96,40,33,'street')
+ dach(-271,16.33,-96,40,33,'stairs')
  for(const [x,z] of [[-262.7,-92.2],[-272.5,-91.9],[-286.2,-92.2],[-286.2,-100],[-271.7,-100]]){
   B('P3',x,14.15,z,.78,4.31,.78,0x989688,17,'concrete')
  }
@@ -160,7 +181,7 @@ export function terminalBau(m){
  // Für die schräg verlaufende, gedeckte Verbindung nutzt der Regen dieselbe Achse.
  const e=m.ways.find(e=>e.a===m.nodes.Parkdeck&&e.b===m.nodes.Aufzugskern)
  const dx=e.b.x-e.a.x,dz=e.b.z-e.a.z
- m.daechergang.push({a:e.a,b:e.b,dx,dz,d2:dx*dx+dz*dz,rad:4.5,klang:'street'})
+ m.daechergang.push({a:e.a,b:e.b,dx,dz,d2:dx*dx+dz*dz,rad:4.5,klang:'stairs'})
  for(let i=0;i<10;i++)for(const s of [-1,1]){
   const x=-245+(i+.5)*3.05,z=-96+(x+268)*dz/dx
   scheibe('Randverglasung',x,13.63,z+s*4.35,3.05,3.26,.087)
@@ -184,7 +205,7 @@ export function terminalBau(m){
 }
 
 // Schilder teilen sich den vorhandenen Stempelatlas. Kleine Schriften belegen
-// nur 40 Pixel Höhe, auch wenn ein langes Schild mehrmals entlang des Wegs steht.
+// höchstens 32 Pixel Höhe, auch wenn ein langes Schild mehrmals entlang des Wegs steht.
 function leitsystem(k){
  return (text,x,y,z,w,h,a=0,fg=weiss,bg=blau)=>{
   const uv=k.stamp('P3/'+[text,fg,bg].join('/'),w/h,(c,W,H,css)=>{
@@ -192,7 +213,7 @@ function leitsystem(k){
    c.fillStyle=css(fg);c.font='bold '+H*.83+'px Arial'
    c.textAlign='center';c.textBaseline='middle'
    c.fillText(text,W/2,H*.52,W*.94)
-  },40)
+  },h<.5?28:32)
   k.poster(uv,x,y,z,w,h,a)
  }
 }
@@ -218,9 +239,32 @@ function parkhaus(k,m,S){
   }
  }
  for(const [z,grenzen] of [
-  [-105.57,[-288,-284.2,-280.4,-276.4,-271.9,-268.5,-265,-260.8,-257.3,-253.8,-249]],
+  [-105.57,[-288,-284.2,-280.4,-276.4,-271.9,-268.5,-265,-260.8,-257.3,-254]],
   [-86.76,[-287,-283.1,-279,-275.15,-271.9,-263.6,-259,-254.4,-250.3,-246.2]]
  ])for(const x of grenzen)B(x,12.016,z,.088,.017,5.64,0xe0dcc8)
+ // Die letzte Bucht liegt quer vor der Ausfahrt. Keine Stellplatzlinie
+ // läuft durch das dort abgestellte Fahrzeug oder den Kontrollkasten.
+ for(const z of [-107.13,-104.24])B(-251.28,12.021,z,5.47,.019,.088,weiss)
+ for(const [x,z,w] of [[-270.98,-108.72,37.58],[-280.16,-83.62,14.3],[-256.35,-83.62,16.85]]){
+  B(x,12.067,z,w,.134,.245,alu,17)
+  for(let u=x-w/2+.85;u<x+w/2;u+=2.5)B(u,12.108,z,.36,.083,.255,gold,12)
+ }
+ for(const [x,z,n] of [[-286.2,-100,'01 – 05'],[-271.7,-100,'06 – 10'],[-286.2,-92.2,'11 – 14'],[-262.7,-92.2,'15 – 18']]){
+  const j=z<-95?1:-1
+  S(n,x,13.651,z+j*.414,.779,.216,j>0?0:Math.PI)
+ }
+ for(const [y,z,name] of [[9,-69.3,'P 2'],[3,11.8,'P 1']]){
+  for(const j of [-1,1])S(name,-268+j*2.19,y+1.74,z,1.32,.69,-j*R,gold)
+ }
+ // Der Rückweg trifft auf dieselben beiden Podeste. Der Handlauf folgt
+ // auch über die kurzen horizontalen Stücke dem unteren Glasprofil.
+ for(const [x,r,weg] of [
+  [-268,2.144,[[-79.5,12],[-71.1,9],[-67.5,9],[-59.1,6],[1.6,6],[10,3],[13.6,3],[22,0]]],
+  [-211,2.875,[[-93.5,12],[-81.7,9],[-77.3,9],[-65.5,6]]]
+ ])for(let i=1;i<weg.length;i++){
+  const [z,y]=weg[i-1],[Z,Y]=weg[i]
+  for(const j of [-1,1])W(x+r*j,y+1.027,z,x+r*j,Y+1.027,Z,.089,alu)
+ }
  for(const s of [-1,1]){
   B(-256.5,12.032,-96.22+s*1.03,23,.013,.103,gold)
   B(-268+s*1.04,12.032,-87.27,.1,.013,15.42,gold)
@@ -263,8 +307,12 @@ function parkhaus(k,m,S){
    B(q.x,q.y-.26,z,q.w-.21,.23,.16,grau)
    B(q.x,q.y-.397,z,1.83,.076,.17,weiss,12)
   }
+  const treppe=m.ways.find(e=>e.kind==='stairs'&&e.a.x===q.x&&Math.abs(e.a.y+3.47-q.y)<.02)
   for(const j of [-1,1])for(let z=q.z-q.d/2;z<=q.z+q.d/2;z+=3.1){
-   B(q.x+j*(q.w*.5-.194),q.y-1.86,z,.128,3.71,.128,grau)
+   // Die Ostseite von Check-in West öffnet vollständig in den Glasgang.
+   if(q.z===-62&&j===1&&Math.abs(z+62)<3)continue
+   const boden=treppe?treppe.a.y+(treppe.b.y-treppe.a.y)*Math.min(1,Math.max(0,(z-treppe.a.z)/(treppe.b.z-treppe.a.z))):q.y-3.47
+   B(q.x+j*(q.w*.5-.194),(q.y+boden)/2,z,.128,q.y-boden,.128,grau)
   }
  }
  // Hinter der Verglasung fällt der Blick von der Passerelle auf die
@@ -307,8 +355,13 @@ function checkIn(k,m,S,bewegung){
   B(x,6.32,z,.91,.64,d,blau,6)
   B(x,6.67,z,.82,.096,d,dunkel,18)
   for(const j of [-1,1])B(x+j*.418,6.74,z,.088,.21,d,alu,6)
-  B(x,6.99,z-d*.5,.93,.94,.12,grau,7)
-  B(x,7.05,z-d*.5+.069,.72,.54,.042,dunkel)
+  // Rückseite der Waage mit Schürze, Lichtschranke und Personalnummer.
+  const ende=z-d*.5+.28
+  B(x,6.991,ende-.2,.89,.86,.107,dunkel,7)
+  for(const j of [-1,1])B(x+j*.419,7.075,ende,.079,.775,.51,grau)
+  B(x,7.48,ende,.918,.127,.59,blau)
+  B(x,7.491,ende+.301,.338,.07,.053,i===3?rot:0x76e7aa,12)
+  S('B 14    /    0'+(i+1),x,7.103,ende-.261,.838,.203,Math.PI)
   // swiss-requisiten-bild.js setzt die Platte 5 mm unter die Hüllkante.
   // Links stehen Lesegerät und Becher. Rechts ist die Auflage frei.
   const t=m.props.find(t=>t.room==='Schalter'&&t.type==='tresen'&&Math.abs(t.x-x)<t.w/2&&t.z>z&&t.z-z<3.5)
@@ -317,9 +370,10 @@ function checkIn(k,m,S,bewegung){
   B(mitte,platte+.095,Z,1.04,.19,.61,alu,7)
   if(i===1){
    const boden=platte+.19
-   B(mitte,boden+.23,Z,.81,.46,.48,rot,6)
+   B(mitte,boden+.23,Z,.81,.46,.48,0xd46127,6)
    B(mitte,boden+.5,Z,.34,.08,.161,dunkel)
-   B(mitte+.22,boden+.231,Z,.082,.462,.49,weiss)
+   B(mitte+.14,boden+.231,Z,.082,.462,.49,weiss)
+   S('B14  /  03',mitte-.121,boden+.234,Z+.247,.401,.126,0)
    const anzeige=k.begin(X,8.9,Z+.11)
    B(X,8.9,Z+.11,2.9,.097,.042,0x60e2b0,12)
    k.end()
@@ -328,7 +382,37 @@ function checkIn(k,m,S,bewegung){
   for(const j of [-1,1])W(X+j*1.29,11.94,Z,X+j*1.29,9.49,Z,.039,grau)
   B(X,9.26,Z,3.26,1.03,.16,dunkel)
   S(['01   GENÈVE','02   SPERRGUT','03   BASEL','04   GESCHLOSSEN'][i],X,9.34,Z+.091,3.16,.51,0,i===3?alu:weiss,dunkel)
+  S('BAND   0'+(i+1)+'    /    PERSONAL',X,9.26,Z-.091,3.16,.51,Math.PI,weiss,dunkel)
   B(X,8.897,Z+.091,2.9,.067,.04,i===3?rot:gold,12)
+ }
+ // Offener Serviceweg hinter den vier Schaltern. Nur zwei der Ziele
+ // nehmen nachts noch Gepäck an. Die mittlere Gasse bleibt der Bahnhofseite zugewandt.
+ for(const [x,w] of [[-183.48,8.49],[-166.72,11.77]]){
+  for(const z of [-70.33,-72.46])k.flat(x,6.024,z,w,.067,gold)
+  B(x,9.96,-73.859,w*.78,.75,.11,blau)
+  S('23.05     /     LETZTE AUFGABE     B14',x,9.96,-73.795,w*.77,.66)
+ }
+ // Die Galerie Nord liegt über der Nachtabfertigung, im Süden endet die
+ // Verkaufszeile am geschlossenen Laden. Wiederkehrende Seitentafeln stehen
+ // ausserhalb der Stufen und zeigen die zwei freien Gassen am jeweiligen Block.
+ for(const [x,nord,sued] of [[-125,-68.14,-57.42],[-97.6,-65.82,-55.44]]){
+  for(const z of [nord,sued]){
+   B(x,8.625,z,.111,.468,1.63,blau)
+   for(const j of [-1,1]){
+    W(x,8.853,z+j*.677,x,9.376,z+j*.677,.036,grau)
+    S(j<0?'B 14  ↑':'↑  CHECK-IN',x+j*.067,8.625,z,1.603,.403,j*R,gold)
+   }
+   for(const j of [-1,1])k.flat(x+j*.481,6.045,z,.829,.072,gold)
+  }
+ }
+ B(-113,12.289,-80.483,7.9,2.81,.11,dunkel)
+ S('23.05    /    ABFLUG NORD',-113,13.186,-80.412,7.51,.705,0,gold,dunkel)
+ S('GENÈVE      B14      GESCHLOSSEN',-113,12.266,-80.412,7.51,.639,0,weiss,dunkel)
+ S('BASEL        B20      06.15',-113,11.447,-80.412,7.51,.639,0,weiss,dunkel)
+ for(const [z,t] of [[-73.529,'NORD    /    ABFLUG'],[-50.471,'SÜD    /    DUTY FREE']]){
+  const j=z<-62?1:-1
+  B(-113,9.154,z,9.69,.68,.14,blau)
+  S(t,-113,9.154,z+j*.079,9.47,.611,j>0?0:Math.PI,gold)
  }
  // Träger von Wand zu Wand, kein Pfosten vor einem Galeriezugang.
  for(const q of m.solids.filter(q=>q.id==='Lichthof')){
@@ -375,4 +459,5 @@ export function terminalBild(k,m,bewegung){
  const S=leitsystem(k)
  parkhaus(k,m,S)
  checkIn(k,m,S,bewegung)
+ passagenBild(k,S)
 }

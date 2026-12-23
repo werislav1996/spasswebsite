@@ -51,17 +51,17 @@ posten[2]=[
   post(2,'Gepäckwagen prüfen','escort patrol','Wartung','Rücklauf')],
  [post('Standplatz','Flugzeugkabine durchsuchen','watch pump','Vorfeld',null,'bund'),
   post('Vorfeld','Schlepper und Ladung bewachen','heavy patrol watch','Standplatz'),
-  post('Frachtannahme','Freigaben prüfen','radio escort patrol','Serviceweg',null,'liste')],
- [post('Frachthangar','Studiokulisse verladen','escort patrol','Frachtannahme'),
-  post('Hangarwerkstatt','Werkzeug herausgeben','radio watch','Frachthangar',null,'bund'),
-  post('Werkzeuggang','Gang beobachten','hunter watch','Fahrzeughalle','Frachthangar')],
+  post('Frachtannahme','Freigaben prüfen','radio escort patrol','Frachtwaage',null,'liste')],
+ [post('Frachthangar','Studiokulisse verladen','escort patrol','Frachtwaage'),
+  post('Hangarwerkstatt','Werkzeug herausgeben','radio watch','Wartungstor',null,'bund'),
+  post('Werkzeuggang','Gang beobachten','hunter watch','Wartungsbucht','Prüfstand West')],
  [post('Fahrzeughalle','Rolltor bedienen','foreman patrol','Frachthangar',null,'bund'),
   post('Fahrzeughalle','Geländewagen prüfen','watch escort','Werkzeuggang',null,'liste')]
 ]
 ersatz[2]=[
  r('watch radio patrol','Vorfahrt sichern','B',['Zubringer','Vorfahrt','Abflughalle'],'van',1),
  r('watch pump escort','Schlepper zum Seitentor bringen','E',['Schlepperhof','Frachthangar'],'tractor'),
- r('watch patrol radio escort','Vorfeldbus zum Standplatz','fracht',['Busgarage','Vorfeld','Standplatz'],'bus',0,{stand:true})
+ r('watch patrol radio escort','Vorfeldbus zum Standplatz','fracht',['Busgarage','Busbucht','Vorfeld','Standplatz'],'bus',1)
 ]
 posten[3]=[
  [post('Parkrampe','Auslass überwachen','radio','Zubringer'),

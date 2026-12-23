@@ -1,3 +1,5 @@
+import {umschlagBild} from './swiss-kloten-gepaeck.js'
+
 // Übergänge zwischen den Geschossen und Gepäcktransport auf Ebene 0.
 // Die Wände enden am tatsächlichen Wanddurchbruch des jeweils nächsten Raums.
 const stahl=0x344456,alu=0x8396a0,blau=0x113b61,schwarz=0x171f26,
@@ -11,8 +13,22 @@ const passagen=[
 ]
 export function sortierBau(m){
  function teil(id,x,y,z,w,h,d,farbe=stahl,stil=6){
-  m.solids.push({kind:stil===8?'sglass':'sbau',bau:true,id,x,y,z,w,h,d,farbe,stil,mat:stil===8?'glass':'metal'})
+  const b={kind:stil===8?'sglass':'sbau',bau:true,id,x,y,z,w,h,d,farbe,stil,mat:stil===8?'glass':'metal'}
+  m.solids.push(b)
+  return b
  }
+ // An der Rücklaufrolle steht der erste Wagen im Ladeplatz. Der Gang
+ // vor seiner Deichsel und der Weg hinter der Wagenreihe bleiben frei.
+ teil('Ladeschurre',16.235,.404,30.75,1.99,.808,1.08,stahl).modell=true
+ teil('Wagen 03',18.38,.63,30.75,2.3,1.26,1.08,blau).modell=true
+ teil('Aussentreppe B14',90.56,2.19,82.987,14.08,4.38,.095,stahl,8)
+ const wand=m.solids.find(b=>b.kind==='swall'&&b.x===36.25&&b.z===9.0375)
+ const oben=wand.y+wand.h/2
+ wand.y=.45;wand.h=.9
+ teil('Sichtfenster Sortierband',wand.x,1.755,wand.z,wand.w,1.71,wand.d,0x9dc4d0,8)
+ teil('Sichtfenster Sturz',wand.x,(oben+2.61)/2,wand.z,wand.w,oben-2.61,wand.d,alu)
+ teil('Bandwarte Pult',-66.18,1.83,-8.23,.54,1.18,2.35,blau)
+ for(const z of [67.5,76.5])teil('Schutzholm Fussweg',43.87,.51,z,.17,1.02,7.68,gelb)
  // Zwei Läufe führen zur Bandwarte, ein kurzer dritter zum Abgang.
  // Oberhalb des verglasten Brückenkopfs ist der Anschluss zum Flugzeug sichtbar.
  const stirn=m.solids.find(b=>b.kind==='swall'&&b.x===-48&&b.z===-62)
@@ -26,13 +42,13 @@ export function sortierBau(m){
   m.schutz.push({x,y:h-1.9,z,w,d,h:3.8,klang:'tube'})
  }
  for(const [x,z,X,Z,h,y] of passagen){
-  const quer=X!==x,l=quer?X-x:Z-z,a=(x+X)/2,b=(z+Z)/2
+  const quer=X!==x,l=Math.abs(quer?X-x:Z-z),a=(x+X)/2,b=(z+Z)/2
   const breite=x===46.125?8:5
   dach(a,b,quer?l:breite+.2,quer?breite+.2:l,h)
   for(const j of [-1,1]){
    const seite=(grund,oben,c,stil=6)=>teil('Gepäckgang',a+(quer?0:j*breite/2),(grund+oben)/2,
     b+(quer?j*breite/2:0),quer?l:.13,oben-grund,quer?.13:l,c,stil)
-   if(h>4||!quer||j>0)seite(y,h,alu,17)
+   if(h>4||(!quer&&x!==-50.43)||j>0)seite(y,h,alu,17)
    else{
     seite(0,.75,stahl)
     seite(.75,2.76,0x8cb8c4,8)
@@ -66,7 +82,7 @@ function schild(k,text,x,y,z,w,h,a,farbe=blau){
   ctx.fillStyle=css(weiss);ctx.textAlign='center';ctx.textBaseline='middle'
   ctx.font='bold '+Math.round(H*.8)+'px Arial'
   ctx.fillText(text,W/2,H*.52,W*.94)
- },40)
+ },h<.5?28:32)
  k.poster(uv,x,y,z,w,h,a)
 }
 function brueckenkopf(k){
@@ -88,7 +104,10 @@ function brueckenkopf(k){
  for(let i=0;i<7;i++)B(-47.84+i*.305,7.48,-62,.32,3.75,3.96,i%2?stahl:schwarz,7)
  B(-48.25,7.58,-62,.09,3.16,.071,schwarz)
  schild(k,'B 14    /    Gate closed',-48.32,9.43,-62,5,.66,-R)
- schild(k,'B 14    ↓    Gepäck / Baggage',-64,9.77,-57.126,4.94,.63,Math.PI)
+ schild(k,'B 14    ↓    Gepäck / Baggage',-64,9.97,-57.126,4.94,.63,Math.PI)
+ schild(k,'Zutritt nur für Personal',-64,9.413,-57.126,3.56,.403,Math.PI,gruen)
+ schild(k,'B 14   /   Abflug',-64,9.39,-56.877,3.53,.37,0)
+ for(const x of [-65.76,-62.24])k.flat(x,6.017,-55.33,.144,3.24,gelb)
  for(const j of [-1,1])B(-64+j*1.84,7.56,-57,.17,3.12,.3,gelb,11)
 }
 function foerderer(k,m,bewegt){
@@ -100,7 +119,7 @@ function foerderer(k,m,bewegt){
   const quer=q.w>q.d
   for(const j of [-1,1]){
    const x=q.x+(quer?j:0)*(q.w/2-.135),z=q.z+(quer?0:j)*(q.d/2-.135)
-   if(q.z<0&&x>15&&x<31.9)continue
+   if(q.z<0&&x>15&&x<31.9||q.room==='Rücklauf'&&q.z>30&&x>15)continue
    B(x,.38,z,quer?.24:1,.76,quer?1:.24,stahl,6)
    B(x,.91,z,quer?.18:1,.16,quer?1:.18,gelb,11)
   }
@@ -131,31 +150,49 @@ function foerderer(k,m,bewegt){
   B(x,1.35,2.32,.07,.97,1.16,schwarz,7)
  }
  for(let x=-61;x<0;x+=4)B(x,.27,2.32,.22,.54,1.14,stahl)
- const gruppe=k.begin(-59,0,2.32)
- for(const [dx,farbe] of [[0,0xbb4a29],[2.4,gruen],[8.3,0xc59443]]){
-  B(-59+dx,1.14,2.32,.82,.51,.6,farbe,6)
-  B(-59+dx,1.14,2.32,.087,.53,.614,weiss)
+ // Ein- und Austritt liegen in den beiden geschlossenen Bandhauben.
+ // So läuft auch bei einem späten Rückweg noch Gepäck zur Sortierung.
+ for(const [dx,farbe] of [[0,0xd46127],[17.4,gruen],[37.3,0xc59443]]){
+  const gruppe=k.begin(-60.79,0,2.32)
+  B(-60.79,1.14,2.32,.82,.51,.6,farbe,6)
+  B(-60.65,1.14,2.32,.087,.53,.614,weiss)
+  k.end()
+  bewegt.push((s,o)=>{gruppe.position.x=-60.79+((o.motion?8:s.t*1.47)+dx)%59.99})
  }
- k.end()
- bewegt.push((s,o)=>{gruppe.position.x=-59+(o.motion?31:Math.min(48,Math.max(0,(s.t-86)*1.47)))})
 }
 export function sortierBild(k,m,bewegt){
  const {box:B,flat:F}=k
  brueckenkopf(k)
- schild(k,'Taxi   /   Check-in    →',-192.37,9.47,-80.15,3.3,.49,R)
+ schild(k,'BANDWARTE     /     B 14',-64,4.192,-27.129,4.07,.49,Math.PI,gruen)
+ schild(k,'SORTIERUNG    ↑',-64,4.152,3.007,4.32,.56,Math.PI,gruen)
+ for(const x of [-65.59,-62.41])F(x,1.255,-15.67,.113,16.39,gelb)
+ for(const z of [66,73,80,87]){
+  B(46.125,3.78,z,4.87,.139,.25,weiss,12)
+  F(46.125,.021,z,6.2,5.9,0x86b3c8,13)
+ }
+ B(46.125,3.46,87.27,4.93,.72,.214,blau)
+ schild(k,'B 14   /   Vorfeld   ←',46.125,3.46,87.15,4.78,.59,Math.PI,gruen)
+ schild(k,'Gepäck   /   B 14',46.125,3.46,87.39,4.78,.59,0)
+ for(const j of [-1,1])B(46.125+j*2.22,4.04,87.27,.09,.58,.08,stahl)
+ schild(k,'TAXI    /    WARTEBEREICH',-192.37,9.47,-80.15,3.29,.47,R)
+ schild(k,'Zum Check-in zurück über die Treppe',-192.37,8.87,-80.15,3.29,.31,R,gruen)
  B(-190,10.49,-80.15,3.71,.09,.19,weiss,12)
  foerderer(k,m,bewegt)
+ umschlagBild(k,bewegt,schild)
  for(const [x,z,X,Z,h] of passagen){
-  const quer=X!==x,l=quer?X-x:Z-z
+  const quer=X!==x,l=Math.abs(quer?X-x:Z-z),richtung=Math.sign(Z-z)
   for(let i=1;i<l;i+=5.6){
-   const a=x+(quer?i:0),b=z+(quer?0:i)
+   const a=x+(quer?i:0),b=z+(quer?0:i*richtung)
    B(a,h-.14,b,quer?.19:4.92,.26,quer?4.92:.19,stahl,6)
    B(a,h-.3,b,quer?.22:2.79,.078,quer?2.79:.22,weiss,12)
    for(const j of [-1,1]){
     const u=a+(quer?0:j*2.405),v=b+(quer?j*2.405:0)
     if(h<=4){
      B(u,1.8,v,.091,3.6,.091,stahl,6)
-     B(u,1.02,v,quer?Math.min(l-i,5.61):.1,.16,quer?.1:Math.min(l-i,5.61),blau)
+     // Der Riegel beginnt an diesem Pfosten und endet am nächsten.
+     const teil=Math.min(l-i,5.6)
+     B(u+(quer?teil/2:0),1.02,v+(quer?0:richtung*teil/2),quer?teil:.1,.16,quer?.1:teil,blau)
+     if(i+5.6>=l)B(u+(quer?teil:0),1.8,v+(quer?0:richtung*teil),.091,3.6,.091,stahl,6)
     }
    }
   }

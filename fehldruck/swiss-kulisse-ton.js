@@ -127,10 +127,23 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  }
  if(n===2){
   if(sw.freigabe!=null&&sw.rollweg<1)schlag('Parkdeck','reversePulse',1.15,24,.28,.91)
+  quelle('Aufzugskern','vaultVent',.095,17,.76)
   einmal('Abflughalle','swissKloten',31,.72)
+  schlag('Bandwarte','roller',2.12,10,.16,1.15)
+  schlag('Rücklauf','roller',1.78,11,.19,.91)
+  quelle('Gepäcktunnel','vaultVent',.18,21,.84)
+  quelle('Aussentreppe','roofWind',.11,23,1.08)
+  quelle('Bodenstrom','diesel',.115,12,.78)
   quelle('Bandzufuhr','belt',.17,12,1.12)
   quelle('Sortierband','belt',.31,15,1.26)
   quelle('Rücklauf','belt',.19,9,.93)
+  quelle('Frachtwaage','belt',.18,12,.82)
+  quelle('Wartungsbucht','rotor',.14,11,1.13)
+  quelle('Motorenprüfung','rotor',raum==='rotary'?.32:.115,14,.78)
+  if(sw.abfahrt!=null){
+   const wagen=bewegteBauten(s).at(-1)
+   bed('diesel',wagen,sw.fluchtweg<1?.41:0,33,1+sw.fluchtweg,.12,'swiss/Abfahrt R17')
+  }
   schlag('Fahrspur','reversePulse',4.69,10,.2,1.14)
   if(!drinnen)schlag('Busgarage','reversePulse',6.37,25,.19,.96)
  }

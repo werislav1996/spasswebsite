@@ -80,14 +80,19 @@ export function kontrolleBild(k,m,bewegt){
  if(park){
   const limo=k.begin(206,0,262.7)
   personenkraftwagen(k,206,0,262.7,0,4,true)
-  k.sign('R 17',206,.55,260.366,.55,.14,Math.PI,black,paper)
+   k.sign('R 17',206,.55,260.36,.63,.16,Math.PI,black,paper)
+   for(const j of [-1,1])k.box(206+j*.71,.85,260.364,.36,.113,.043,0xff3926,12)
   k.end()
-  bewegt.push(s=>{limo.position.z=bewegteBauten(s).at(-1).z})
+  bewegt.push(s=>{
+   const b=bewegteBauten(s).at(-1)
+   limo.position.x=b.x
+   limo.position.z=b.z
+   limo.rotation.y=b.winkel
+  })
   for(const j of [-1,1]){
    k.box(206+j*3.79,2.21,274,.32,4.42,.35,honig,11)
    k.box(206+j*3.79,4.45,274,.31,.19,.34,0x92eed7,12)
   }
-  k.sign('LUZERN   /   A4',206,4.28,274,4.39,.65,Math.PI,paper,0x11553f)
   k.box(-252.8,13.38,-90.64,.74,.58,.075,black)
   k.sign('AUSFAHRT',-252.8,13.48,-90.59,.64,.13,0,paper,0x15536f)
   k.box(-252.8,13.18,-90.59,.36,.04,.063,honig,12)

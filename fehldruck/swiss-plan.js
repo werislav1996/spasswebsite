@@ -126,8 +126,10 @@ export function entwurf(m,b){
   hof('Standplatz',135,87,0,4,62,43);hof('Vorfeld',225,107,0,4,48,41)
   P('Flieger',180,87,0,4);P('Flügel',180,108,0,4);hof('Frachtannahme',225,157,0,4,30,19)
   gang('Tunnelmund|Gepäcktunnel|Aussentreppe|Standplatz',8);gang('Standplatz|Flieger|Vorfeld');gang('Flügel|Vorfeld')
-  hof('Busgarage',240,54,0,4,31,22);f('R3','Busgarage|Vorfeld',13)
-  P('Busausgang',249,63,0,4);P('Serviceweg',286,54,0,5);gang('Vorfeld|Busausgang|Serviceweg',6);haus('Hangarwerkstatt',286,125,0,5,24,29)
+  hof('Busgarage',240,54,0,4,31,22);P('Busbucht',236,113,0,4)
+  f('R3','Busgarage|Busbucht',13);gang('Busbucht|Vorfeld')
+  P('Busausgang',249,81,0,4);P('Busspur',249,63,0,4);P('Serviceweg',286,54,0,5)
+  gang('Vorfeld|Busausgang|Busspur|Serviceweg',6);haus('Hangarwerkstatt',286,125,0,5,24,29)
   haus('Frachthangar',286,197,0,5,61,46,12);hof('Schlepperhof',343,197,0,5,30,21)
   P('Seitentor',323,197,0,5);f('R2','Schlepperhof|Seitentor');gang('Seitentor|Frachthangar',7)
   haus('Fahrzeughalle',206,257,0,6,40,34,7)
@@ -139,13 +141,13 @@ export function entwurf(m,b){
   gang('Busgarage|Serviceweg|Hangarwerkstatt|Frachthangar');haus('Geräteausgabe',135,150,0,5,14,24,3.6)
   haus('Motorenprüfung',166,237,0,5,19,15,4.8)
   P('Vorfeldbogen',144,128,0,4)
-  gang('Standplatz|Vorfeldbogen|Geräteausgabe|Werkzeuggang',5)
+  gang('Standplatz|Vorfeldbogen|Geräteausgabe',5)
   gang('Flügel|Vorfeldbogen',4.4)
   haus('Schleusengang',-222,33,0,2,27,12)
   gang('Parktreppe|Schleusengang|Ankunftshalle',5)
   kloten(m,b)
-  Z('Parkdeck','Fahrzeughalle','Parkdeck|Aufzugskern|Schalter|Abflughalle|Fluggastbrücke|Service B14|Bandzufuhr|Gepäckabgang|Abgang|Sortierband|Fahrspur|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Flieger|Vorfeld|Busausgang|Serviceweg|Hangarwerkstatt|Frachthangar|Kulisse|Fahrzeughalle',
-   'Parkdeck|Parktreppe|Ankunftshalle|Annahme West|Zwischenlager|Rücklauf|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Vorfeldbogen|Geräteausgabe|Werkzeuggang|Motorenprüfung|Fahrzeughalle')
+  Z('Parkdeck','Fahrzeughalle','Parkdeck|Aufzugskern|Schalter|Abflughalle|Fluggastbrücke|Service B14|Bandebene|Bandwarte|Bandzufuhr|Gepäckabgang|Abgang|Sortierband|Fahrspur|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Flieger|Vorfeld|Frachtannahme|Frachtwaage|Frachthangar|Kulisse|Verladehof|Fahrzeughalle',
+   'Parkdeck|Parktreppe|Ankunftshalle|Annahme West|Zwischenlager|Rücklauf|Gepäckzüge|Wartung|Gepäcktunnel|Standplatz|Vorfeldbogen|Geräteausgabe|Werkzeugausgabe|Werkzeuggang|Prüfstand West|Motorenprüfung|Hof Werkdienst|Fahrzeughalle')
   break
  }
  case 3:{

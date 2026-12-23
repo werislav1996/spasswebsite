@@ -221,7 +221,10 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
    }
   }
  }
- if(m.n===2)assert(sw.fluchtweg>0,'Keine sichtbare Abfahrt in der Fahrzeughalle')
+ if(m.n===2){
+  assert(sw.evidence&&sw.connected,'R17-Verladung oder Fahrzeugübernahme fehlt')
+  assert(sw.abfahrt!=null&&sw.fluchtweg>=.1,'Keine sichtbare Abfahrt in der Fahrzeughalle')
+ }
  if(leise){
   assert(!s.stats.shots&&!s.stats.kills&&!s.stats.detections&&!s.stats.alarms&&s.p.hp===100,'Villa entdeckt')
  }

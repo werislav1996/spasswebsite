@@ -3,6 +3,7 @@ import {sonderformat} from './swiss-inventar.js'
 import {stellplan} from './swiss-stellplan.js'
 import {wohnmoebel} from './swiss-zuerich-haus.js'
 import {rolltor,vorfeldBau} from './swiss-kloten-vorfeld.js'
+import {zollFahrt,zollHub} from './swiss-kloten-zoll.js'
 import {terminalSchwellen,terminalMoebel} from './swiss-kloten-terminal.js'
 import {klotenAblagen} from './swiss-kloten-funde.js'
 import {werftAblagen} from './swiss-ablagen-06.js'
@@ -130,7 +131,10 @@ function kontrolle(q,u){
 }
 // Durch die Südausfahrt zum gedeckten Zubringer. Die Welt zeigt
 // dasselbe Fahrzeug, das den Weg blockiert und Beschuss abfängt.
-const limousine=u=>begrenzung('sleitung',206,.797,262.7+91*zeit(u),2,1.59,4.7)
+function limousine(u){
+ const {x,z,winkel}=zollFahrt(u),a=Math.cos(winkel),b=Math.sin(winkel)
+ return {...begrenzung('sleitung',x,.797,z,2*a+4.7*b,1.59,4.7*a+2*b),winkel}
+}
 const cache=new WeakMap()
 export function bewegteBauten(s){
  if(s.sw?.n===13)return lieferung(s.t)
@@ -138,7 +142,11 @@ export function bewegteBauten(s){
   const u=s.sw.rollweg||0,frueher=cache.get(s.sw)
   if(frueher?.u===u&&frueher.ab===s.sw.fluchtweg)return frueher.boxen
   const boxen=kontrolle(s.sw,u)
-  if(s.sw.n===2)boxen.push(limousine(s.sw.fluchtweg||0))
+  if(s.sw.n===2){
+   const f=s.sw.fluchtweg||0,h=3.96*(1-zollHub(f))
+   if(h>.001)boxen.push(begrenzung('szoll',206,3.96-h/2,362,8.08,h,.18))
+   boxen.push(limousine(f))
+  }
   cache.set(s.sw,{u,ab:s.sw.fluchtweg,boxen})
   return boxen
  }
@@ -159,7 +167,7 @@ export function verkehr(s,dt){
   }
   if(q.n===2&&q.fluchtweg!=null&&q.fluchtweg<1){
    const f=Math.min(1,q.fluchtweg+dt/10.8),v=limousine(f)
-   const imWeg=p=>Math.abs(p.x-v.x)<1.5&&Math.abs(p.z-v.z)<2.84&&Math.abs(p.y)<1.7
+   const imWeg=p=>Math.abs(p.x-v.x)<v.w/2+.5&&Math.abs(p.z-v.z)<v.d/2+.49&&Math.abs(p.y)<1.7
    if(!imWeg(s.p)&&!s.enemies.some(e=>e.hp&&!e.board&&!e.escaped&&imWeg(e)))q.fluchtweg=f
   }
   if(q.freigabe==null||q.rollweg===1)return
@@ -186,9 +194,9 @@ objekte[2]={
  Rücklauf:'bandS32 bandS72 kofferN17',Gepäckzüge:'wagenzugS32 wagenzugS46 wagenzugS60 kofferN26',
  Wartung:'werkbankE72 kisteN70 spindS29',Gepäcktunnel:'rohrW23 rohrE63 kofferE74',
  Vorfeld:'containerE22 kisteS33 kisteS46',Frachtannahme:'paletteW24 paletteS31 containerE58',
- Hangarwerkstatt:'spindN24 werkbankW38 motorE72 werkbankS30 kisteN77',Standplatz:'wagenzugW26 kofferS30',
+ Hangarwerkstatt:'spindN24 werkbankW28 motorE72 werkbankS30 kisteN77',Standplatz:'wagenzugW26 kofferS30',
  Frachthangar:'kulisseW12 kulisseW51 stangeE67 kofferN39 paletteN71 containerS42',
- Fahrzeughalle:'spindN34 werkbankE68 reifenW17 kofferS27',Schlepperhof:'kisteN28 containerE62'
+ Fahrzeughalle:'spindN34 werkbankE68 reifenW45 kofferS27',Schlepperhof:'kisteN28 containerE62'
 }
 gruppen[2]={
  Parkdeck:'auto 19 21 N;auto 27 21 N;auto 37 21 N;auto 61 21 N;auto 78 21 N;auto 86 21 N;auto 13 78 S;auto 31 78 S;auto 38 78 S;auto 64 78 S;auto 75 78 S;auto 84 78 S',
@@ -226,10 +234,10 @@ gruppen[4]={
 // Vorfeld kreuzt nur die Tragfläche, nicht die Turbinen.
 function flugzeug(m){
  terminalSchwellen(m)
- vorfeldBau(m)
- klotenAblagen(m)
  const p=m.nodes.Flieger,x=p.x-17.43,y=p.y,z=p.z
  m.flugzeug={x,y,z}
+ vorfeldBau(m)
+ klotenAblagen(m)
  function teil(a,b,c,w,h,d,art){
   m.solids.push({kind:'sflug',mat:'metal',x:x+a,y:y+b,z:z+c,w,h,d,art})
  }
@@ -237,7 +245,8 @@ function flugzeug(m){
   teil(0,1.77,j*2.57,32.5,3.67,.181,'kabine')
   teil(1.1,3.89,12.17*j,6.77,.437,23.1,'flügel')
   teil(-.756,2.14,10.25*j,5.62,2.91,2.91,'triebwerk')
-  for(let i=0;i<12;i++)teil(-13+i*2.32,.824,1.96*j,.874,1.58,.835,'sitz')
+  teil(1.13,.34,2.77*j,.982,.68,.97,'fahrwerk')
+  teil(1.13,2.04,2.76*j,.27,3.19,.26,'fahrwerk')
  }
  teil(0,3.938,0,32.5,1.78,5.48,'dach')
 }

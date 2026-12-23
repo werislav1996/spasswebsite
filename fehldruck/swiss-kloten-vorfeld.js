@@ -1,7 +1,13 @@
 import {gateLift} from './layout.js'
+import {nachtBau,nachtBild} from './swiss-kloten-nachtschicht.js'
+import {zollBau,zollBild} from './swiss-kloten-zoll.js'
+import {ladeboden,ladebild} from './swiss-kloten-ladeboden.js'
+import {serviceBau,serviceBild} from './swiss-kloten-service.js'
+import {werkdienstBau,werkdienstBild} from './swiss-kloten-werkdienst.js'
+import {betriebsrand,hallenbild} from './swiss-kloten-rand.js'
 
-// Kloten, Südseite. Alle Masse in Metern. Die drei Fahrspuren R2, R3 und R17
-// bleiben bei ihren bisherigen Kontrollpunkten.
+// Kloten, Südseite. Alle Masse in Metern. Der Vorfeldbus hält in seiner
+// eigenen Bucht. Seitentor und Ausfahrt R17 behalten ihre Fahrspuren.
 const blau=0x174762,ox=0xa93229,blech=0x64727a,stahl=0x35434d,gummi=0x212933,
  hell=0xe1e8de,gelb=0xffbd37,licht=0xd7f7ff,gruen=0x116954,rot=0xf14532
 const P=Math.PI,R=P/2
@@ -21,7 +27,18 @@ export function vorfeld(m,{P,L,N}){
  P('Frachtwaage',246,185,0,5)
  P('Verladehof',208,234,0,5)
  P('Prüfstand West',151,236,0,5)
- P('Hof Werkdienst',180.8,244,0,5)
+ P('Hof Werkdienst',180.8,241.2,0,5)
+ P('Remisengang',253.6,113.6,0,5)
+ P('Wartungstor',270,125,0,5)
+ L('Busausgang|Remisengang|Wartungstor|Hangarwerkstatt',5,'walk')
+ P('Werkzeugausgabe',135,177.5,0,5)
+ P('Wartungsbucht',143,187.5,0,5)
+ P('Prüfpassage',146,211,0,5)
+ L('Werkzeugausgabe|Wartungsbucht|Prüfpassage|Prüfstand West',4.8,'walk')
+ L('Werkzeugausgabe|Werkzeuggang',5,'walk')
+ P('Übergabe West',185,236,0,5)
+ P('Kulissenrampe',198,225.8,0,5)
+ L('Hof Werkdienst|Übergabe West|Kulissenrampe|Verladehof',4.8,'walk')
  L('Frachtannahme|Frachtwaage|Frachthangar',9,'walk')
  L('Kulisse|Verladehof|Fahrzeughalle',9,'walk')
  L('Werkzeuggang|Prüfstand West|Motorenprüfung|Hof Werkdienst|Fahrzeughalle',5,'walk')
@@ -59,6 +76,11 @@ export function vorfeldBau(m){
  platte('Seitentor',316.5,328,188.5,205.5,5)
  platte('Prüfstand West',145,156.5,229.5,244.5,5)
  platte('Hof Werkdienst',175.5,186,238,253,5)
+ platte('Übergabe West',175.5,186,225,238,5)
+ platte('Verladehof',186,207,225,240,5)
+ platte('Wartungsbucht',137.5,151,179,196,5)
+ platte('Prüfpassage',137.5,151,196,213,5)
+ platte('Prüfstand West',133,153.5,213,229.5,5)
  const teil=(id,x,y,z,w,h,d,farbe,stil=6,mat='metal')=>{
   const b={id,kind:'sbau',bau:true,x,y,z,w,h,d,farbe,stil,mat}
   m.solids.push(b)
@@ -93,9 +115,12 @@ export function vorfeldBau(m){
  dach('Werkdienst',135,187.5,5.18,51,3.47)
  for(const j of [-1,1]){
   const x=135+2.49*j
-  teil('Sockel Werkdienst',x,.51,187.5,.18,1.02,51,blech)
-  teil('Fensterriegel',x,3,187.5,.18,.94,51,stahl)
+  for(const z of j===1?[170.5,204.5]:[187.5]){
+   teil('Sockel Werkdienst',x,.51,z,.18,1.02,j===1?17:51,blech)
+   teil('Fensterriegel',x,3,z,.18,.94,j===1?17:51,stahl)
+  }
   for(let i=0;i<6;i++){
+   if(j===1&&(i===2||i===3))continue
    const z=166.25+8.5*i
    if((i+j+1)%3===0)teil('Kabelschacht',x,1.775,z,.18,1.51,8.5,blech)
    else{
@@ -108,6 +133,11 @@ export function vorfeldBau(m){
  teil('Montagetisch',133.02,.47,189,.94,.94,3.8,blech)
  teil('Abgenommenes Rad',136.89,.52,202,1.02,1.04,1.08,blech).modell=true
  dach('Annahme',217.4,153.25,12.4,11.3,4.97)
+ nachtBau(m,teil,dach)
+ zollBau(teil)
+ ladeboden(m,teil)
+ serviceBau(teil,dach)
+ werkdienstBau(m,teil)
  for(const x of [211.5,223.3])for(const z of [148,158.5])teil('Stütze Annahme',x,2.485,z,.29,4.97,.29,stahl)
  // Kranz, Sturz und Durchfahrt folgen den Schnitten aus dem Wandplan. Die
  // Träger laufen bis an die Dachhaut, die Zargen liegen neben dem Durchgang.
@@ -133,7 +163,7 @@ function tafel(k,text,x,y,z,w,h,a,grund=blau){
   g.fillStyle='#'+grund.toString(16).padStart(6,'0');g.fillRect(0,0,W,H)
   g.fillStyle='#f3f7f4';g.textAlign='center';g.textBaseline='middle'
   g.font='bold '+Math.round(.8*H)+'px Arial';g.fillText(text,W/2,H*.52,W*.93)
- },42)
+ },text.length>21?32:28)
  k.poster(bild,x,y,z,w,h,a)
 }
 
@@ -278,7 +308,13 @@ function hangar(k,m){
   const winkel=seite==='N'?P:seite==='W'?-R:R
   for(const j of [-1,1]){
    const X=x+Math.sin(winkel)*.14*j,Z=z+Math.cos(winkel)*.14*j,alpha=j===1?winkel:winkel+P
-   tafel(k,nr+'    '+titel,X,7.72,Z,8.9,1.69,alpha,nr==='04'?gruen:blau)
+   const hof=nr==='04'&&j===1
+   tafel(k,nr+'    '+(hof?'FRACHTHANGAR':titel),X,7.72,Z,8.9,1.69,alpha,nr==='04'&&!hof?gruen:blau)
+   if(hof){
+    // Der Kasten liegt vor dem senkrechten Fassadenbinder.
+    B(X-.14,5.09,a-2.94,.184,1.02,5.47,stahl,6)
+    tafel(k,'↘   FAHRZEUGHALLE',X-.263,5.09,a-2.94,5.36,.94,alpha,gruen)
+   }
    B(X,6.69,Z,8.72,.145,.09,licht,12,0,winkel)
   }
  }
@@ -336,8 +372,8 @@ function hangar(k,m){
 function fahrzeughalle(k,bewegt){
  const {box:B}=k
  // Markierung der Fahrertür am bestehenden car1 aus swiss-fuhrpark.js.
- for(const x of [206.24,209.22])k.flat(x,.024,257.7,.12,5.9,hell)
- k.flat(207.73,.024,254.75,3.1,.12,hell)
+ for(const x of [206.94,209.92])k.flat(x,.024,257.7,.12,5.9,hell)
+ k.flat(208.43,.024,254.75,3.1,.12,hell)
  tafel(k,'LUZERN   /   A4',206,4.49,273.85,4.71,.69,P,gruen)
  // Anker an der oberen Kante. Physik und Zeichnung lesen dasselbe Profil.
  const tor=k.begin(206,3.87,274)
@@ -355,7 +391,14 @@ function fahrzeughalle(k,bewegt){
 }
 
 export function vorfeldBild(k,m,bewegt){
+ nachtBild(k,m,tafel)
  standplatz(k,m,bewegt)
  hangar(k,m)
  fahrzeughalle(k,bewegt)
+ zollBild(k,tafel,bewegt)
+ ladebild(k,m,tafel)
+ serviceBild(k,tafel)
+ werkdienstBild(k,m,tafel)
+ betriebsrand(k,tafel)
+ hallenbild(k,m,tafel)
 }

@@ -148,7 +148,10 @@ for(const i of [1,7]){
   s.p.x=210
   for(let j=0;j<1350;j++)verkehr(s,1/120)
   assert.equal(s.sw.fluchtweg,1)
-  assert(Math.abs(bewegteBauten(s).at(-1).z-353.7)<.01)
+  const ausfahrt=bewegteBauten(s).at(-1)
+  assert(Math.abs(ausfahrt.z-373)<.01&&Math.abs(ausfahrt.x-233)<.01)
+  assert.equal(ausfahrt.winkel,Math.PI/2)
+  assert.equal(bewegteBauten(s).at(-2).kind,'szoll')
  }
  assert(Math.abs(bewegteBauten(s)[0].x-start.x-(i===1?8.2:6))<.001)
 }

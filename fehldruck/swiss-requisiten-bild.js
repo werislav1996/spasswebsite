@@ -451,7 +451,7 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
   if(t==='container'){
    B(0,h*.5,0,w,h,d,blau,6)
    for(let i=0;i<18;i++)B((i-8.5)*.321,h*.5,f,.121,h,.03,0x315971)
-   S('R17     ·     CH  2416',0,1.61,f+.024,2.7,.51,white,blau);break
+   S(m.n===2?'ZRH     ·     CH  2416':'R17     ·     CH  2416',0,1.61,f+.024,2.7,.51,white,blau);break
   }
   if(t==='palette'){
    for(let j=-1;j<=1;j++)B(j*.697,.079,0,.161,.151,d,holz)
@@ -470,7 +470,11 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
    }
    if(clip)B(0,h*.69,0,w,.046,d,steel)
   }
-  S(t==='palette'?'R17   /   KLOTEN':'R 17',0,h*.516,f+.014,w*.56,.245,paper,ox);break
+  if(m.n===2){
+   const ziel=b.room==='Abgang'?'B14  /  03':b.room==='Geräteausgabe'?'W 2':b.room==='Ankunftshalle'?'ZRH 04':t==='palette'?'ZRH  /  CARGO':'ZRH'
+   S(ziel,0,h*.516,f+.014,w*.74,.224,paper,blau)
+  }else S(t==='palette'?'R17   /   KLOTEN':'R 17',0,h*.516,f+.014,w*.56,.245,paper,ox)
+  break
  case 'band':case 'presse':{
   for(let j=0;j<4;j++)B((j-1.5)*1.386,.333,0,.186,.666,d-.18,slate)
   B(0,.641,0,w,.228,d,t==='band'?blau:ox)

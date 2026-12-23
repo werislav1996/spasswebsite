@@ -117,7 +117,7 @@ function wagenTeile(v){
 }
 // Der Flughafenwagen im Kapitel 02 geht an der Nordausfahrt in 03 über.
 // Die lackierte Karosserie hält die Fahrertür frei neben dem Übergabepunkt.
-const vorfahrt=[Object.freeze({id:'car1',kind:'car',x:207.73,y:0,z:257.7,yaw:0,hp:340,maxHP:340,door:.7})]
+const vorfahrt=[Object.freeze({id:'car1',kind:'car',x:208.43,y:0,z:257.7,yaw:0,hp:340,maxHP:340,door:.7})]
 export const zivil=s=>s.sw.n===2?vorfahrt:s.sw.flugplatz?.wagen&&!s.sw.flugplatz.alt?
  [...s.sw.ride.flotte,s.sw.flugplatz.wagen]:s.sw.ride?.flotte
 

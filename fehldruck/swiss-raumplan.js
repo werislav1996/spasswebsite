@@ -48,7 +48,7 @@ stockwerk(2,`
 Abgang|tritt not lauf W|Transfer · Band B|wagenzug 26 72 W
 Sortierband|spur steg lauf E|B 14 · Umladung|scanner 67 34 N,rollkorb 24 65 W,rollkorb 35 65 W
 Bandaufsicht|filz raster flug W|Anschlüsse · Nord|schreibtisch 27 71 S,stuhl 27 56 S,archiv 69 29 E
-Zwischenlager|lager steg lauf E|Unbegleitetes Gepäck|rollkorb 31 28 N,rollkorb 40 28 N,regal 68 70 S
+Zwischenlager|lager steg lauf N|Unbegleitetes Gepäck|rollkorb 31 28 N,rollkorb 40 28 N,regal 68 70 S
 Fahrspur|spur steg sicherung N|Zugmaschine 08|kasten 24 74 S,koffer 74 26 N
 Werkstatt|rost arbeit werk W|Riemenantrieb 3|werkzeug 28 68 S,hub 64 30 N
 Rücklauf|lager rohr lauf W|Sperrgut · Rücklauf|band 73 72 S,scanner 26 28 N
@@ -59,7 +59,7 @@ Abflughalle|platten glas flug W|Gates B14 – B20|kaffee 76 24 N,tischreihe 78 3
 Reisebüro|filz arbeit see S|Ferien im Tessin|stuhl 32 65 W,akten 72 75 E
 Fluggastbrücke|laeufer raster flug E|B17 · Letzter Aufruf|bank 29 23 N,bank 39 23 N,koffer 16 70 W
 Ankunftshalle|platten raster flug N|Ankunft · Gepäckausgabe|rollkorb 23 70 W,rollkorb 32 70 W,scanner 68 29 E,koffer 74 42 E,koffer 65 71 E
-Gepäcktunnel|spur not sicherung S|Fördertechnik West|wagenzug 75 23 S,wagenzug 75 32 S,koffer 23 63 E,rohr 17 74 W
+Gepäcktunnel|tritt not sicherung S|Fördertechnik West|wagenzug 75 23 S,wagenzug 75 32 S,koffer 23 63 E,rohr 17 74 W
 Hangarwerkstatt|lager steg werk E|Schleppstange|motor 71 31 N,werkbank 26 65 W,werkzeug 31 76 W,rad 73 66 E
 Frachthangar|spur steg film E|Drehfeld · Block B|rollkorb 22 39 N,rollkorb 27 39 N,hub 74 25 S,container 72 68 E,wagenzug 31 78 N,wagenzug 31 85 N,schiene 61 20 N
 Fahrzeughalle|spur steg werk W|Bodenflotte · 6|heber 25 27 N,werkzeug 31 31 N,rad 69 71 E,hub 78 61 E
@@ -67,7 +67,7 @@ Geräteausgabe|lager rohr bund N|Ausgabe · Schlüssel|kabel 68 70 E,rag 24 28 W
 Motorenprüfung|rost arbeit werk E|Stand 03|trieb 70 26 E,werkzeug 64 31 S,motor 28 69 N
 Schleusengang|tritt not flug E|Zoll · Ausgang|gurt 27 70 W,scanner 72 32 E
 Personalkontrolle|platten raster lauf S|Ausweise Schicht C|scanner 69 74 E,gurt 33 27 N,akten 74 27 W
-Pausenraum Crew|teppich schirm flug N|Bereitschaft 14.30|kaffee 30 72 S,tischreihe 67 31 N,tischreihe 67 69 N
+Pausenraum Crew|teppich schirm flug N|Nachtdienst ab 23.00|kaffee 30 72 S,tischreihe 67 31 N,tischreihe 67 69 N
 Personal-WC|platten glas spiegel W|Personal|kabine 20 24 N,kabine 36 24 N
 `)
 
@@ -298,6 +298,10 @@ Maske|parkett glas spiegel N|Maske 2|hocker 27 37 N,hocker 62 37 N,rollkorb 74 7
 // Die Grenzen entsprechen den X-Koordinaten im Grundriss.
 saele[1].Bad.wandfeld=[17.08,18.406]
 saele[1].Bad.montagehoehe=1.75
+// Die Profile der Sortierhalle stehen 3 m vom jeweiligen Wandanfang.
+saele[2].Zwischenlager.wandfeld=[.35,2.74]
+saele[2].Rücklauf.wandfeld=[25.82,30.88]
+saele[2].Werkstatt.wandfeld=[11.58,13.98]
 saele[6].Stegaufgang.wandfeld=[2900.37,2902.72]
 saele[6].Stegaufgang.montagehoehe=4.24
 saele[9].Suite.wandfeld=[496.31,499.52]

@@ -190,7 +190,11 @@ function wegweiser(k,m,c){
  for(const q of m.doors){
   const wide=q.w>q.d
   for(const s of [-1,1]){
-   const naam=(s>0?q.from:q.to).replace(/ [1-6]$/,'')
+   // In Kloten liegt das Büro nördlich der Halle. Die Schilder zeigen
+   // jeweils zu dem Raum auf der gegenüberliegenden Seite des Blatts.
+   const achse=wide?'z':'x'
+   const von=m.n===2?Math.sign(m.nodes[q.from][achse]-q[achse]):-1
+   const naam=(s===von?q.to:q.from).replace(/ [1-6]$/,'')
    if(!naam)continue
    const Y=q.y+q.h*.5+.337,angle=s*(wide?0:R)+(wide&&s<0?P:0)
    k.sign(naam.toUpperCase(),q.x+(wide?0:s*.126),Y,q.z+(wide?s*.126:0),1.25,.21,angle,q.storm?black:paper,q.storm?gelb:charcoal)
