@@ -5,7 +5,7 @@ const verteilung=[
  // Bestand, heutiger Raum, x, z, Rückseite, Möbel, ggf. kleineres Modell
  ['Pförtnerloge/armor','Pförtnerloge',62.16,-15.02,'S','Spind'],
  ['Waldtor/armor','Doppelgarage',6.87,13.2,'E','Heck'],
- ['Waldtor/ammo','Doppelgarage',5.56,14.84,'S','Transportkiste'],
+ ['Waldtor/ammo','Doppelgarage',5.08,15.13,'S','Transportkiste'],
  ['Wohnküche/hp','Waschraum',17.69,5.37,'N','Wandkasten'],
  ['Waschraum/hp','Vorrat',17.37,14.73,'S','Bord'],
  ['Gästeplatz/armor','Vorraum',23.49,9.23,'E','Spind'],

@@ -153,7 +153,11 @@ export function aufgabe(s){
   const ort=naechster(m,next),name=ort.anzeige||ort.name||m.doors[ort.door]?.name||ziel.name
   q={ziel,t:s.t,p:punkt(p),name,next};guides.set(s,q)
  }
- if((m.n===4||m.n===8)&&!sw.evidence)for(const k of (m.n===4?['Schnitt','Regie','Aufnahmeraum']:['Regie','Schnittplatz','Filmarchiv'])){
+ if(m.n===4&&!sw.evidence){
+  const bild=villenmotiv(s,m,false)
+  if(bild)return ['Aufnahme ansehen · '+bild.raum,[bild.x,bild.y,bild.z],'Aufnahme ansehen']
+ }
+ if(m.n===8&&!sw.evidence)for(const k of ['Regie','Schnittplatz','Filmarchiv']){
   const o=m.nodes[k]
   if(Math.abs(p.y-o.y)>1.3||dist(p,o)>Math.max(3.1,Math.min(7,o.w*.44)))continue
   const bild=filmziel(s,m,k,false)
@@ -187,13 +191,35 @@ function abschnitt(s,phase,emit,grund){
 }
 // Die Zielmarke gehört zum Monitor, Pult oder Original im Raum. Eine
 // freie Linie zur Raummitte genügt bei diesen beiden Pflichtbelegen nicht.
-const filmorte={Schnitt:'fern',Regie:'mischpult',Aufnahmeraum:'buehne',Schnittplatz:'fern',Filmarchiv:'koffer'}
+// Die Monitore und die Klappe am Rednerpult stehen versetzt zur Mitte
+// ihres Kollisionskörpers. Blickziel, HUD und Kamera benutzen dieselbe Fläche.
+function villenmotiv(s,m,sehen){
+ if(Math.abs(s.p.y-m.nodes.Schnitt.y)>1.3)return
+ const a=eyes(s.p)
+ let best,minimum=Infinity
+ for(const b of m.motive){
+  const {x,y,z,raum,typ}=b,ziel=m.nodes[raum]
+  if(Math.abs(s.p.y-ziel.y)>1.3||dist(s.p,ziel)>Math.max(3.1,ziel.w*.44))continue
+  const d=len(a,b)
+  // Von hinten und beinahe im Profil ist das Bild nicht lesbar.
+  if((a.x-x)*b.nx+(a.z-z)*b.nz<.22*d)continue
+  const dx=angle(face(a,b)-s.p.yaw),dy=Math.atan2(y-a.y,dist(a,b))-s.p.pitch
+  const abweichung=(dx/.49)**2+(dy/.39)**2
+  if(sehen&&abweichung>1||abweichung>=minimum)continue
+  const hit=wall(s,a,{x:(x-a.x)/d,y:(y-a.y)/d,z:(z-a.z)/d},d,undefined,true).body
+  const o=b.traeger
+  if(hit&&!(hit.x===o.x&&hit.y===o.y&&hit.z===o.z))continue
+  best={x,y,z,raum,typ};minimum=abweichung
+ }
+ return best
+}
+const filmorte={Regie:'mischpult',Schnittplatz:'fern',Filmarchiv:'koffer'}
 function filmziel(s,m,name,sehen){
  const a=eyes(s.p)
  for(const b of m.props){
   if(b.room!==name||b.type!==filmorte[name]&&!(name==='Regie'&&b.type==='fern'))continue
   if(m.n===8&&!filmgeraet(b))continue
-  const p={x:b.x,y:b.y+b.h*(b.type==='buehne'?.08:.31),z:b.z}
+  const p={x:b.x,y:b.y+b.h*.31,z:b.z}
   const d=len(a,p)
   if(sehen&&(Math.abs(angle(face(a,p)-s.p.yaw))>.77||Math.abs(Math.atan2(p.y-a.y,dist(a,p))-s.p.pitch)>.55))continue
   if(b.type==='fern'&&(a.z-b.z)*Math.cos(b.angle)+(a.x-b.x)*Math.sin(b.angle)<.1)continue
@@ -210,16 +236,25 @@ function beleg(s,m,emit){
   emit({type:'hint',text:'Der schwarze Wagen fährt Richtung Luzern. Geländewagen übernehmen.',duration:3.5})
  }
  if(sw.evidence)return
- const obj=({2:['Frachthangar','Kulisse'],4:['Schnitt','Regie','Aufnahmeraum'],8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
+ if(m.n===4){
+  const motiv=villenmotiv(s,m,true)
+  if(!motiv)return
+  sw.evidence=true
+  sw.belegort=motiv.raum
+  emit({type:'hint',text:'Original gesichert · zum Badesteg',motiv,duration:4})
+  sound(emit,'camera')
+  return
+ }
+ const obj=({2:['Frachthangar','Kulisse'],8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
  if(!obj)return
  for(const k of obj){
   const p=N[k]
   if(!p||Math.abs(s.p.y-p.y)>1.3||dist(p,s.p)>Math.max(3.1,Math.min(7,(p.w||7)*.44)))continue
-  if(m.n===4||m.n===8){
+  if(m.n===8){
    if(!filmziel(s,m,k,true))continue
   }else if(!clear(s,eyes(s.p),{x:p.x,y:p.y+1.32,z:p.z},.21))continue
   sw.evidence=true
-  emit({type:'hint',text:({2:'Die Kulisse aus der Sendung',4:'Original gesichert · zum Badesteg',8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
+  emit({type:'hint',text:({2:'Die Kulisse aus der Sendung',8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
   sound(emit,'camera')
   return
  }

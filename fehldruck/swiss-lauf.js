@@ -45,6 +45,7 @@ export function lesen(raw){
     q.landung!==undefined&&!Object.hasOwn(q.passed,q.landung)||!number(q.repeat,0,1e7)||!number(q.breach,0,1.5)||q.breach>0&&q.n!==4||
     typeof q.evidence!=='boolean'||typeof q.connected!=='boolean'||!q.connected&&q.signal!==0||
     ![2,5,12].includes(q.n)&&q.connected||!Array.isArray(q.carry)||q.n!==11&&q.carry.length||!validGeleit(q.carry))return null
+  if(q.belegort!==undefined&&(q.n!==4||!q.evidence||!['Schnitt','Regie','Aufnahmeraum'].includes(q.belegort)))return null
   if(q.bau===2&&(!number(q.rollweg,0,1)||q.rollweg>0&&(![2,8].includes(q.n)||!number(q.freigabe,0,s.t)||
      q.rollweg>(s.t-q.freigabe+.02)/(q.n===2?5.7:4.6))))return null
   if((q.abfahrt!==undefined||q.fluchtweg!==undefined)&&(q.n!==2||q.bau!==2||

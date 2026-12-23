@@ -63,7 +63,7 @@ export function worldInput(s,i,dt,emit){
  q.active=q.left>0||sturm
  if(q.active){
   q.fraction+=sturm?.35:FOKUS.rate
-  if(sturm)s.sw.breach=Math.max(0,s.sw.breach-dt)
+  if(sturm)s.sw.breach=s.sw.breach<=dt+1e-8?0:s.sw.breach-dt
   else q.left-=dt
   if(q.left<1e-8)q.left=0
   if(q.fraction<1-1e-8){

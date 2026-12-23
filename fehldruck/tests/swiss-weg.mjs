@@ -105,7 +105,8 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
    }
    const i={dx:angle(h-p.yaw),dy:-p.pitch,x:0,z:1,sprint:modus===2,autoAmmo:true}
    if(m.n===1&&modus===2&&p.y<4.1&&p.ground&&d>6&&ticks%227===0)i.jump=true
-   if(!leise&&!unbewaffnet(s)){
+   const schleichen=leise||fahrt.schleichen?.(s)
+   if(!schleichen&&!unbewaffnet(s)){
     if(ticks%8===0||!opfer?.hp){
      opfer=null;let best=modus===2?44:57
      for(const e of s.enemies){
@@ -128,10 +129,10 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
      if(gun.reserve)i.reload=true
      else i.slot=s.w.slots.findLastIndex(g=>g&&(g.mag||g.reserve))
     }
-   }else if(leise&&!p.crouch)i.crouch=true
+   }else if(schleichen&&!p.crouch)i.crouch=true
    const q=m.doors.find(q=>!sw.doors[q.id].ziel&&dist(p,q)<1.69&&Math.abs(q.y-p.y-1.2)<1.1&&Math.abs(angle(h-face(p,q)))<.85&&Math.abs(q.x-ziel.x)+Math.abs(q.z-ziel.z)<.12)
    if(q&&!q.sonnrain){
-    Object.assign(i,nach(q),{fire:false,pressed:false,z:0,x:0,aim:false,hold:leise})
+    Object.assign(i,nach(q),{fire:false,pressed:false,z:0,x:0,aim:false,hold:!!schleichen})
     if(ticks-griff>58){i.use=true;griff=ticks}
    }
    tick(i)
@@ -154,6 +155,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   assert(sw.auftakt.ausgeruestet,'Gezielter Griff zum Ostregal '+ort(p)+' '+focus(s)?.text)
   if(!fahrt.leitweg&&reihe[0]===N.Wohnzimmer)reihe.shift()
  }
+ fahrt.begehung?.({lauf,gehe,tick,nach,N})
  let gerettet=false
  for(const z of reihe){
   if(gerettet&&z!==N.Personalportal)continue
@@ -166,6 +168,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
   }
   if(sw.passed.car1&&z===N.Halten)continue
   if(len(p,z)>.55)gehe(z)
+  if(s.mode==='play')fahrt.zwischenhalt?.({lauf,gehe,tick,nach,N,z})
   if(m.n===13&&z===N.Westfenster){
    sichern(s,modus,{lauf,nach,tick,N,option:fahrt})
    gerettet=true

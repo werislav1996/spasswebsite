@@ -69,9 +69,9 @@ export function objektAktion(s,q){
  if(key==='drohne')return s.sw.adlerauge.drohnen.aktiv?use('exit','Zurück'):use('drone','Drohne')
  if(key==='tuer'){
   const offen=s.sw.doors[q.extra].ziel===1,leise=s.sw.n===4
-  if(offen)return use('shut','Schliessen')
-  if(leise&&q.pos.storm&&(s.sw.griff?.sprint??s.p.sprinting))return use('breach','Stürmen')
-  if(leise&&s.sw.griff)return use('quiet','Leise öffnen')
+  if(leise&&s.sw.griff)return use('quiet',offen?'Leise schliessen':'Leise öffnen')
+  if(offen)return {...use('shut','Schliessen'),leise}
+  if(leise&&q.pos.storm&&s.p.sprinting)return use('breach','Stürmen')
   return {...use('door','Öffnen'),leise}
  }
  if(key==='fahrt'){

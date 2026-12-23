@@ -94,7 +94,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  }
  bed('roofWind',null,(drinnen?.18:1)*wind*(.91+.14*Math.sin(t*.443)),1,.72+.2*Math.cos(t*.396),.25,'swissWind')
  if(n===1||n===3||n===4)bed('rain',null,(drinnen?.18:1)*(n===4?.289:.129),1,.893,.16,'swissRegen')
- if([4,5,6,7,11,12].includes(n))bed('quayWater',null,drinnen?.024:n===7?.365:.142,1,n===7?1.37:.97,.21,'swissWasser')
+ if([5,6,7,11,12].includes(n))bed('quayWater',null,drinnen?.024:n===7?.365:.142,1,n===7?1.37:.97,.21,'swissWasser')
  if(n===1){
   // Regen an der geöffneten Wohnungstür und an den offenen EG-Portalen.
   const regen=(id,q,offen)=>bed('rain',q,.137*offen,5.6,.955,.13,'swiss/hoftuer'+id)
@@ -136,8 +136,11 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  }
  if(n===3){quelle('Waschplatz','waterJet',.56,12,1.21);quelle('Küche','vaultVent',.19,8)}
  if(n===4){
-  einmal('fernseher','swissNachricht',9,.62)
-  quelle('Waschraum','belt',.32,7,.83+.21*Math.sin(t*1.13))
+  const ufer=Math.max(0,Math.min(1,(p.z-24)/47.5))
+  bed('quayWater',null,(drinnen?.024:.142)*ufer,1,.97,.21,'swissWasser')
+  // Der Keller verbraucht die einmalige Meldung im Wohnzimmer nicht.
+  if(Math.abs(p.y-ort('Wohnzimmer').y)<.9)einmal('fernseher','swissNachricht',9,.62)
+  quelle('waschturm','belt',.32,7,.83+.21*Math.sin(t*1.13))
   const studio=ort('Schnitt')
   if(sw.evidence||studio&&Math.abs(p.y-studio.y)<.75&&dist(p,studio)<7){
    einmal('Regie','swissFehler',16,.94)

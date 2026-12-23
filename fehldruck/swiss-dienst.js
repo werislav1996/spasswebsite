@@ -16,7 +16,7 @@ import {fahrzeugMasse,sitz,lokal,achse,ausstieg} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
 import {stand,dist,len,eyes,face,angle,clear,vec,add,sound,clamp,move} from './space.js'
 import {karte} from './swiss-karte.js'
-import {weg,oeffnen,gang,kreuztTuer,gesperrt} from './swiss-wege.js'
+import {weg,oeffnen,gang,kreuztTuer,gesperrt,bewaffneteGefahr} from './swiss-wege.js'
 import {erreicht,gueltigeSpur} from './swiss-verfolgung.js'
 import {detach} from './dienst-wege.js'
 import {releasePair} from './dienst-hilfe.js'
@@ -605,7 +605,7 @@ export function haendeHoch(s,e,emit,disarm){
   Math.abs(angle(face(s.p,e)-s.p.yaw))>.29||!clear(s,eyes(e),eyes(s.p)))return false
  // Rückenüberraschung, Entwaffnung oder eine verletzte, isolierte Person.
  if(!e.disarmed&&e.hp>42&&!s.w.aim&&Math.abs(angle(face(e,s.p)-e.yaw))<1.1)return false
- if(s.enemies.some(q=>q!==e&&aktiv(q)&&!q.board&&!q.schlaf&&!q.disarmed&&q.stun<=s.t&&len(q,e)<8&&
+ if(s.enemies.some(q=>q!==e&&len(q,e)<8&&bewaffneteGefahr(s,q)&&
   clear(s,eyes(q),eyes(e))))return false
  releasePair(s,e);detach(s,e);disarm(s,e,emit)
  e.state='flee';e.resigned=true;e.resignedAt=s.t;e.walk=0;e.wind=0;e.burstLeft=0;e.reload=0

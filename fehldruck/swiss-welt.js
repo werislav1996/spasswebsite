@@ -161,7 +161,8 @@ function konstruktion(k,b,m,c,bewegt){
   return
  }
  if(kind==='sroof'){
-  k.box(x,y,z,w,h,d,c.roof,17)
+  const belag=b.belag??0
+  k.box(x,y-belag/2,z,w,h-belag,d,c.roof,17)
   return
  }
  if(kind==='swall'){

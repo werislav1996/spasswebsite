@@ -691,7 +691,7 @@ export const atlas = [
   "zone": "Meggen · Villa am See",
   "time": "Tag II • 02.17 Uhr",
   "intro": "Der Produktionsleiter hat das Haus eben verlassen. Aus dem Haus ertönt dieselbe Kapitulationsmeldung wie in Zürich. Bei der zweiten Wiederholung bricht der Sprecher mitten im Satz ab. Jemand ruft «Noch einmal».",
-  "result": "Im Studio erkennt Martin das Original auf dem Vorschaumonitor. Der Produzent ist mit der Sendekopie unterwegs nach Luzern. Beim Betreten sichert seine laufende Kamera die Aufnahme automatisch. Am Steg liegt sein zweites Boot.",
+  "result": "Martins Kamera hat die Fälschung festgehalten. Der Produzent ist mit der Sendekopie unterwegs nach Luzern. Sein zweites Boot liegt am Badesteg.",
   "sections": [
    "Waldtor",
    "Doppelgarage",
