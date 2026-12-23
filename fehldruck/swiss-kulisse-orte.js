@@ -128,64 +128,6 @@ function flughafen(k,m,c,bewegt){
 function autobahn(k,m,c,bewegt){
  const {box:B,cyl:C}=k
  m.mittelland.bild(k,m,bewegt,{baum,felsen})
- // Lange Kurven werden in kurzen Lichtabschnitten bedient, ohne den Asphalt zu unterbrechen.
- for(const e of m.ways){
-  if(!['road','tunnel'].includes(e.kind))continue
-  const {a,b,w}=e,dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,L=Math.hypot(dx,dz)
-  if(L<.5)continue
-  const Y=Math.atan2(dx,dz),A=-Math.atan2(dy,L),D=Math.hypot(dy,L)
-  const pos=(s,f,up=0)=>[a.x+dx*f+s*dz/L,a.y+dy*f+up,a.z+dz*f-s*dx/L]
-  const ortschaft=/Dorfplatz|Milchhof/.test(a.name+b.name)
-  const anschluss=/Zubringer|Uferstrasse|Ausfahrt Süd|Feldkurve/
-  // Gehweg und Randstein liegen auf dem vorhandenen, befahrbaren Belag.
-  // Die beiden Abzweige brauchen auf der Innenseite eine offene Trompete.
-  if(ortschaft)for(const seite of [-1,1]){
-   B(...pos(seite*(w*.5-1.12),.5,.065),2.13,.129,D-.19,0x9c9382,5,A,Y)
-   B(...pos(seite*(w*.5-2.12),.5,.106),.184,.123,D-.19,0xb8b4a1,5,A,Y)
-   for(let j=1.3;j<L-1.4;j+=6.45)B(...pos(seite*(w*.5-1.12),j/L,.135),2.05,.012,.061,slate,6,A,Y)
-  }
-  if(a.name==='Dorfplatz'||a.name==='Feldkurve'||/Mosterei|Obstgarten|Obstreihe/.test(a.name)){
-   for(const i of [-1,1]){
-    const verschiebung=/Mosterei|Obstgarten|Obstreihe/.test(a.name)?0:-4.16
-    for(let j=0;j<L;j+=22.8){
-     const l=Math.min(22.8,L-j)
-     B(...pos(-verschiebung+i*.741,(j+l/2)/L,.038),.148,.012,l,0x343532,4,A,Y)
-    }
-   }
-  }
-  if(e.kind==='tunnel'){
-   for(let j=1;j<L;j+=21)for(const i of [-1,1])B(...pos(i*(w/2-.46),j/L,.83),.076,.073,1.64,petrol,12,A,Y)
-   continue
-  }
-  const bruecke=/Viadukt/.test(a.name+b.name)
-  for(const i of [-1,1]){
-   if(!bruecke)B(...pos(i*(w*.5-1),.5,-7.72),2.1,15.31,D,slate,17,A,Y)
-   if(L<66)continue
-   const nothalt=a.name==='Parkrampe'&&i===-1
-   // Die Rückhaltesysteme enden vor Einmündungen und dem Tankstellenplatz.
-   const von=a.name==='Halten'?15:anschluss.test(a.name)?36:0
-   // Die innere Planke endet vor dem flachen Winkel der Einfädelung.
-   const innen=b.name==='Uferstrasse'&&(a.name==='Seemauer'?i===1:i===-1)
-   const bis=L-(innen?96:b.name==='Tunnelportal'&&i===1?55:b.name==='Feldkurve'?48:
-    b.name==='Halten'?39:anschluss.test(b.name)?36:0)
-   const stuecke=ortschaft?[]:nothalt?[[von,49],[99,bis]]:
-    i===-1&&a.name==='Uferkehre'?[[von,L-224]]:i===-1&&a.name==='Uferkurve'?[[262,bis]]:[[von,bis]]
-   for(const [l,r] of stuecke){
-    B(...pos(i*(w*.5-.07),(l+r)/(2*L),.58),.186,.27,(r-l)*D/L,steel,6,A,Y)
-    for(let j=l+.35;j<r;j+=15)B(...pos(i*w/2,j/L,.346),.156,.732,.14,slate)
-   }
-   for(let j=27;j<L-24;j+=58){
-    const u=j/L
-    if(bruecke&&i===1)B(...pos(0,u,-7.35),6.5,14.6,2.52,0x87837b,17,0,Y)
-    if(i===1){
-     const [x,y,z]=pos(w*.5+.31,u)
-     C(x,y+4.03,z,.172,8.15,.172,charcoal)
-     B(...pos(w*.5-1.7,u,8.025),4.64,.184,.23,slate,0,0,Y)
-     B(...pos(w*.5-3.54,u,7.903),1.16,.177,.463,0xffd792,12,0,Y)
-    }
-   }
-  }
- }
  const halle=m.nodes.Servicehalle
  // Die letzten beiden Reihen leuchten bis über den Abzweig der Vorhut.
  for(const i of [-1,1])for(let j=0;j<9;j++){

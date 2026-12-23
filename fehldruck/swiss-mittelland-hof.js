@@ -92,6 +92,9 @@ export function hof(m,{feld,mast,auto,verteiler}){
   teil('Sockel',2733,0,z,5.7,.47,3.8,stahl)
  }
  teil('Brückenträger',2733,5.73,5.225,6,.6,38.6,stahl)
+ teil('Vordach Tankstelle',2716,4.7,0,18,.38,19,rot).modell=true
+ teil('Vordach Windfang',2730.24,3.64,0,10.55,.28,7.5,stahl).modell=true
+ teil('Vordach Anlieferung',2757,3.75,14.37,8.7,.16,3.46,blau).modell=true
  m.schutz.push({x:2732.2,y:3,z:0,w:4.4,d:25.2,h:6,klang:'street'})
  // Die nördlichen Stützen werden bereits von rast() gezeichnet. Ihre
  // Körper halten auch den Stellplan der geparkten Autos davon frei.
@@ -140,6 +143,38 @@ export function hof(m,{feld,mast,auto,verteiler}){
  teil('Servicedach',2994,5.2,.75,8,.37,19.9,blau)
  teil('Arbeitsleuchte',2999,4.93,.75,4,.27,.21,stahl)
  m.schutz.push({x:2994,y:2.6,z:.75,w:8,d:19.9,h:5.2,klang:'street'})
+}
+
+// Personalzugang neben der Fahrgasse. Die Wegmarken verbinden Ausgabe,
+// Waschplatz und Laderampe. Auf der Rangierfläche bleibt die Fahrspur offen.
+function betriebsweg(k,m){
+ const {box:B,sign:S}=k
+ for(const [x,z,breite] of [[2791,27,33],[2881,80,44],[2928,80,43]]){
+  for(const seite of [-1,1])B(x,.032,z+seite*.88,breite,.025,.113,gelb)
+  for(const ende of [-1,1])for(let j=0;j<4;j++)
+   B(x+ende*(breite/2-.5-j*.84),.036,z,.41,.023,1.43,hell)
+ }
+ for(const x of [2911,2920,2929,2938,2947]){
+  B(x,.033,89.5,.13,.024,11.1,hell)
+  B(x,.034,95,1.3,.025,.15,hell)
+ }
+ for(const x of [2915.5,2924.5,2933.5,2942.5]){
+  for(const j of [-1,1])B(x+j*1.02,.037,92.9,1.43,.024,.14,gelb)
+ }
+ B(2747.5,2.62,19.99,4.26,.68,.09,blau)
+ S('←  HOF   •   PERSONAL',2747.5,2.62,19.932,3.9,.42,Math.PI,hell,blau)
+ B(2994,4.72,-9.25,7.93,.9,.16,blau)
+ S('SERVICE   •   02',2994,4.72,-9.344,6.95,.61,Math.PI,hell,blau)
+ // Schubladen und Griffe auf der jeweils dem Raum zugewandten Seite.
+ for(const p of m.props)if(p.type==='werkbank'){
+  const quer=p.w>p.d,a=m.nodes[p.room]
+  const seite=Math.sign(quer?a.z-p.z:a.x-p.x),rand=seite*Math.min(p.w,p.d)*.5
+  for(const y of [.27,.5,.73]){
+   const teil=(d,w,h,farbe)=>B(p.x+(quer?0:d),y,p.z+(quer?d:0),quer?w:.035,h,quer?.035:w,farbe,6)
+   teil(rand,1.69,.192,blau)
+   teil(rand+seite*.038,.64,.042,hell)
+  }
+ }
 }
 
 function restaurant(k,m){
@@ -312,6 +347,7 @@ export function hofBild(k,m,bewegt){
  for(const x of [2707.28,2712.65,2721.87,2724.71])
   B(x,.027,7.29,.121,.036,5.14,hell)
  for(const z of [5.39,11.15])B(2729.28,.027,z,9.34,.029,.133,gelb,0,0,-.294)
+ betriebsweg(k,m)
  restaurant(k,m)
  reisebus(k,bewegt)
  werkhof(k)

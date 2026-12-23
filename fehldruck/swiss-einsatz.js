@@ -29,6 +29,7 @@ export function vorbereiten(s,id,carry=[]){
   s.sw.quartier=1
   s.sw.auftakt={tv:false,nei:false,ausgeruestet:false}
  }
+ if(m.n===3)s.sw.strasse=2
  if(m.n===11)s.items=thunerWaffen()
  s.sw.rows[0].from=0
  startDienst(s,m,carry)
@@ -67,7 +68,7 @@ export function bediene(s,k,emit){
  return true
 }
 const hinweise={
- 1:'R17 am Lieferwagen finden',2:'Den Geländewagen übernehmen',3:'Zur beleuchteten Einfahrt',4:'Originalaufnahme im Dach sichern',
+ 1:'R17 am Lieferwagen finden',2:'Den Geländewagen übernehmen',3:'Villa Meggen · zur beleuchteten Einfahrt',4:'Originalaufnahme im Dach sichern',
  5:'Bildleitung auf der Brücke',6:'Kameraträger am See',7:'Den Lastwagen zur Festung folgen',8:'Vorschau in Regie oder Schnitt',
  9:'Über das Hotel ins Haslital',10:'Zur Fernstation · Bodencrew schützen',11:'Unter das Glasdach',12:'Die Aufnahme auf den Sender bringen'}
 function pflicht(m,sw){
@@ -123,8 +124,12 @@ export function aufgabe(s){
  const m=karte(s.op),sw=s.sw,p=s.p
  const [ziel,auftrag]=m.n===13?richtung(s,m):[m.n===8?reduitZiel(m,s):pflicht(m,sw)]
  if(auftrag&&ziel.z<-40)return [auftrag,[ziel.x,ziel.y+1.25,ziel.z],auftrag]
+ if(m.n===3&&sw.seat){
+  const ziel=sw.seat==='car1'?'Raststätte · Tunnel oder Ufer':'Villa Meggen · Dorf oder Mosterei'
+  return [ziel,null,ziel]
+ }
  if(sw.seat==='ac')return [flugauftrag(s).auftrag,null]
- if(sw.seat)return [({car1:'Zur Raststätte',car2:'Zum Waldweg',heli:'Bordgeschütz · Transport verfolgen',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
+ if(sw.seat)return [({heli:'Bordgeschütz · Transport verfolgen',gondel:'Bergstation',tank:'Unterführung oder Ostring',lift:'Lift'})[sw.seat]||'Aussteigen',null]
  let q=guides.get(s)
  if(!q||q.ziel!==ziel||s.t>q.t+.26||len(p,q.p)>1.3){
   const list=weg(s,p,ziel)
@@ -149,6 +154,10 @@ export function aufgabe(s){
  }
  if(auftrag)return [auftrag,[q.next.x,q.next.y+1.14,q.next.z],sw.phase<3||sw.phase===6?q.name:auftrag]
  if(m.n===8)return reduitHinweis(m,s,ziel,q)
+ if(m.n===3&&!sw.passed.car2){
+  const text=sw.passed.car1?'Gelber Werkstattwagen · Villa Meggen':'Zum Geländewagen · Raststätte'
+  return [text,[q.next.x,q.next.y+1.14,q.next.z],q.name||text]
+ }
  const text=sw.connected&&sw.signal<1&&[5,12].includes(m.n)?
   (sw.unterbruch?'Kontakt am Sender lösen':'Sendung '+Math.min(3,Math.floor(sw.signal*3)+1)+'/3 · '+Math.floor(sw.signal*100)+' %'):
   (ziel===m.exit?m.exit.name:hinweise[m.n])
@@ -166,7 +175,7 @@ function abschnitt(s,phase,emit,grund){
   absichern(s,phase,emit)
   s.checkpoint=phase
   emit({type:'swissSave'})
-  emit({type:'hint',text:'Kontrollpunkt · '+sw.rows[phase-1].name,duration:2.4})
+  if(sw.n!==3)emit({type:'hint',text:'Kontrollpunkt · '+sw.rows[phase-1].name,duration:2.4})
  }
 }
 // Die Zielmarke gehört zum Monitor, Pult oder Original im Raum. Eine

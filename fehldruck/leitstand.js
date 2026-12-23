@@ -202,7 +202,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(v[14]||v[15])i.x+=v[14]?-1:1
    pressed.clear();return i
   }
-  const optik=s.sw?.adlerauge?.drohnen.aktiv?1:Math.sqrt(zoom(s.w))
+  const optik=s.sw?.adlerauge?.drohnen.aktiv||s.sw?.n===3&&s.sw.seat?1:Math.sqrt(zoom(s.w))
   const turn=3.34*dt*((i.aim||v[6])?options.aimSensitivity??options.sensitivity:options.sensitivity)/optik
   const dx=i.inputLocked?0:(axes[2]||0)*turn,dy=i.inputLocked?0:(axes[3]||0)*turn*(options.invert?.76:-.76)
   if(i.diagnose){i.padX=dx;i.padY=dy}
@@ -221,7 +221,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   }
   if(once(3)){
    if(s.sw?.seat==='ac')i.zoomCycle=true
-   else i.slot=nextWeapon(s,1)
+   else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,1)
   }
   pressed.clear();return i
  }

@@ -32,7 +32,7 @@ function ausschnitt(m,e,x,y,z){
 }
 // YXZ wie in pressKit. Auch bei geneigten Servicetreppen bleibt der
 // erste Kontakt an der Sichtfläche, unabhängig vom Weltachsen-Hüllquader.
-function feld(q,v,u,H,W,D,h,kind){
+export function profilFeld(q,v,u,H,W,D,h,kind){
  const {a,x,y,z,L}=q,d=Math.hypot(y,L),si=y/d,co=L/d,X=x/L,Z=z/L
  const cx=a.x+x*u+v*Z,cy=a.y+y*u+H,cz=a.z+z*u-v*X
  const seit=W/2,oben=h/2,lang=D/2
@@ -70,7 +70,10 @@ export function roehren(m){
   const q=wegAchse(e)
   if(!q||q.L<=(stiege?11:6))continue
   const {a,x,y,z,L,w}=q,d=Math.hypot(y,L),höhe=stiege?3.54:m.n===11?6.2:4.9
-  const decke=feld(q,0,.5,höhe,w+(stiege?.38:.35),d,stiege?.21:.41,'Tunneldecke')
+  // Im gebogenen Islisberg überlappen die Stirnseiten auf der Aussenseite.
+  // Ohne Überstand könnte ein schräger Schuss zwischen zwei Platten fliegen.
+  const naht=e.ast==='tunnel'?1.35:0
+  const decke=profilFeld(q,0,.5,höhe,w+(stiege?.38:.35),d+naht,stiege?.21:.41,'Tunneldecke')
   decken.push(decke)
   for(const seite of [-1,1]){
    const v=seite*(w/2+(stiege?.12:0)),schritte=Math.ceil(L/.2)
@@ -81,7 +84,7 @@ export function roehren(m){
     if(!offen&&anfang===null)anfang=i
     if(offen&&anfang!==null){
      const t=(anfang+i)*.5/schritte,lang=(i-anfang)*d/schritte
-     if(lang>.12)waende.push(feld(q,v,t,stiege?1.69:höhe*.5,stiege?.19:.23,lang,stiege?3.58:höhe,'Tunnelwand'))
+     if(lang>.12)waende.push(profilFeld(q,v,t,stiege?1.69:höhe*.5,stiege?.19:.23,lang+naht,stiege?3.58:höhe,'Tunnelwand'))
      anfang=null
     }
    }

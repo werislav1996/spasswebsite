@@ -17,7 +17,7 @@ export const kataster={
   13:{pose:'tragen',art:'koffer',partner:12},17:{pose:'einweisen',art:'kelle'},27:{pose:'tragen',art:'koffer',gang:'Frachtannahme'}
  },
  3:{
-  0:{pose:'funken',art:'funk',platz:[11.5,-4.7],blick:'Zubringer'},
+  0:{pose:'funken',art:'funk',platz:[11.5,7.7],blick:'Zubringer'},
   7:{pose:'lesen',art:'liste'},9:{pose:'trinken',art:'tasse'},10:{pose:'tragen',art:'tasse',gang:'Küche'},
   12:{pose:'tragen',art:'kiste'},15:{pose:'schrauben',art:'werkzeug'},19:{pose:'prüfen',art:'bund'},24:{pose:'prüfen',art:'bund',gang:[2999.5,2.66]}
  },

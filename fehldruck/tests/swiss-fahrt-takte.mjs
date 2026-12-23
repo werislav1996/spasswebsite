@@ -242,7 +242,7 @@ for(const n of [9,11]){
  function tick(i){
   // Einmal nach der verpassten Abzweigung im Tunnel zum Stillstand
   // kommen. Dieselbe Fahrspur per Rückwärtsgang korrigieren.
-  if(!halt&&v.x>1350){
+  if(!halt&&v.antrieb.hall&&dist(v,m.nodes['Notnische West'])<12){
    halt=1
    const t=s.t
    do{step(s,{jump:true},dt)}while(v.speed>.03&&s.t-t<5)

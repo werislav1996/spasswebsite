@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feindliche Übernahme · SWISSMAN 03</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10181e;color:#f4f6ef;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1650px;margin:auto;padding:clamp(14px,3vw,46px)}
+header,nav,footer,.leiste{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #37505b;padding-bottom:17px}
+header b{font-size:.8rem;letter-spacing:.18em;color:#90e4d2}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(1.5rem,3.4vw,3.2rem);line-height:1.1;letter-spacing:-.044em}
+header span,footer,p{color:#b5c5c8}a{color:#90e4d2;text-underline-offset:.16em}
+nav{margin:24px 0 12px}button,select{background:#20323a;color:inherit;border:1px solid #42606a;font:inherit;max-width:100%;padding:.55em .85em;border-radius:5px;cursor:pointer}
+select{flex:1 1 270px;font-weight:650}button:hover,button:focus-visible,select:hover{border-color:#90e4d2}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #ffbf6a;outline-offset:3px}
+#bilder{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(505px,100%),1fr))}
+figure{position:relative;background:#0c1114;display:grid;place-items:center}
+figure a{display:block;width:100%}img{display:block;width:100%;max-height:66vh;object-fit:contain}
+figcaption{position:absolute;left:12px;top:12px;background:#081217e6;color:white;padding:5px 10px;border-left:3px solid #85dbcc;font-size:.85rem;pointer-events:none}
+#vorher figcaption{border-color:#e1ad6b}[hidden]{display:none!important}
+.leiste{margin:12px 0}input{flex:1;min-width:4em;accent-color:#90e4d2}output{font-variant-numeric:tabular-nums;color:#90e4d2}
+h2{font-size:1.23rem}p{max-width:83ch;margin:6px 0 23px}footer{border-top:1px solid #37505b;padding-top:16px;font-size:.88rem}
+@media(max-width:620px){nav{gap:7px}nav select:first-child{flex-basis:100%}button,select{padding:.45em .6em}figcaption{top:5px;left:5px;font-size:.75rem}}
+</style>
+<main>
+<header><div><b>FEHLDRUCK / SWISSMAN 03</b><h1>Feindliche Übernahme</h1></div><span>Mittelland · 23. Dezember 2026</span></header>
+<nav aria-label="Bildauswahl">
+<select aria-label="Bildfolge" id="folge"></select><select id="ort" aria-label="Ort oder Bild"></select>
+<button id="links" aria-label="Voriges Bild">←</button><button id="rechts" aria-label="Nächstes Bild">→</button>
+<button id="spiel">Abspielen</button></nav>
+<div id="bilder">
+<figure id="vorher"><a target="_blank" rel="noopener"><img alt=""></a><figcaption>Vorher · 62328f1</figcaption></figure>
+<figure id="nachher"><a target="_blank" rel="noopener"><img alt=""></a><figcaption></figcaption></figure>
+</div>
+<div class="leiste"><output id="nr"></output><input id="stelle" aria-label="Bildnummer" type="range" min="0" value="0"><span id="zeit"></span></div>
+<h2 id="titel"></h2><p id="text"></p>
+<footer>Messdaten
+<a href="orte.md">Ortsprotokoll</a><a href="basis.json">Vorher</a><a href="fahrten.json">Vier Fahrten</a>
+<a href="eskorte.json">Eskorte</a><a href="ringblick.json">Aussenring</a><a href="rundgang.json">Fusswege und Türen</a>
+<a href="nebenwege.json">Nebenstrassen</a><a href="anschluesse.json">Übrige Anschlüsse</a>
+<a href="../../SWISSMAN-MITTELLAND-VERFOLGUNG.md">Prüfbericht</a></footer>
+<p>Mit den Pfeiltasten durch die Aufnahme gehen. Ein Klick ins Bild öffnet das Original. Die Folgen zeigen ausgewählte Spieltakte mit einheitlicher Anzeigedauer. Die Zeitangaben beziehen sich auf die Simulation.</p>
+</main>
+<script src="bilder.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const texte=[
+ 'Beide Aufnahmen entstehen beim Erreichen desselben benannten Ortes mit gleichem Auslöseabstand. Durch die neuen Kurven unterscheiden sich Fahrbahn, Perspektive und teils die Blickrichtung. Der Vergleich beginnt an der Parkrampe.',
+ 'Im Rückblick sind die Scheinwerfer hinter Martin zu sehen. Der Wagen verschwindet kurz links neben der Fahrertür, zieht vorbei und wechselt wieder vor das Lenkrad. Auf Höhe der Betriebsstrasse leuchten die Bremslichter.',
+ 'Der Verfolger richtet sein Dachgeschütz nach hinten. Zwischen dem Bremslicht und dem ersten Schuss vergeht gut eine Sekunde. An der Scheibe wird der Treffer als kurzer roter Rand sichtbar.',
+ 'Hier lässt der Fahrer den Wagen bis ins vordere Blickfeld kommen, schiesst und schaut ihm beim Ausrollen nach. Der separate frühe Feuervergleich greift schon neben der Fahrertür ein.',
+ 'Der Blick steigt über die Motorhaube. Der Fahrbahnrand bleibt am linken Fels und rechts am Bootshaus sichtbar. Die Mitte des Fadenkreuzes folgt der tatsächlichen Waffenstellung.',
+ 'Die Vorhut ist beim Öffnen des Feuers noch klein am Horizont. Das Trefferzeichen und die Annäherung helfen, sie vom Wegweiser zu unterscheiden.',
+ 'Der gelbe Wagen nähert sich dem Torbogen zwischen dem Lager und den Baumreihen. Der längere Lauf erscheint bei vollständig geöffneter Dachoptik.',
+ 'Von der Waldlichtung bis zur Haltelinie. Die letzten Bilder entstehen in 65, 35, 18 und 6 Metern Abstand zum Ziel.',
+ 'Schnelle Anfahrt über den Tunnel. Martin steigt aus und sieht links durch die offene Zufahrt den unbewaffneten schwarzen Wagen Richtung Nordtor fahren. Bei späterer Ankunft ist er bereits weiter.',
+ 'Chrome mit emuliertem Touch-Gerät bei 844 × 390 und reduzierten Weltdetails. Diese WebGL-Aufnahmen zeigen den Renderer ohne die Bedienelemente der Spielseite.',
+ 'Laufendes Spiel mit Bedienoberfläche. Zwei gleichzeitig geführte Touchkontakte bei 740 × 360, virtuelles Standard-Gamepad sowie Maus und Tastatur bei 1366 × 768. Die vollen Aufnahmen zeigen die Gerätehinweise.'
+]
+let index=0, timer
+const folgen=Object.keys(reihen)
+folgen.forEach((s,j)=>$('folge').add(new Option(s,j)))
+const serie=()=>reihen[folgen[$('folge').selectedIndex]]
+function bild(id,src,alt){
+ const f=$(id)
+ f.hidden=!src
+ if(!src)return
+ f.querySelector('a').href=src
+ Object.assign(f.querySelector('img'),{src,alt})
+}
+function zeigen(j){
+ const liste=serie()
+ index=(j+liste.length)%liste.length
+ const q=liste[index],k=$('folge').selectedIndex
+ $('stelle').value=$('ort').selectedIndex=index
+ bild('vorher',q.alt,q.name+' vor dem Umbau')
+ bild('nachher',q.bild,q.name+' nach dem Umbau')
+ $('nachher').querySelector('figcaption').textContent=q.alt?'Nachher · Verfolgungsfahrt':q.name
+ $('nr').textContent=(index+1)+' / '+liste.length
+ $('zeit').textContent=q.zeit||''
+ $('titel').textContent=q.alt?q.name:folgen[k]
+ $('text').textContent=texte[k]
+}
+function anhalten(){clearInterval(timer);timer=0;$('spiel').textContent='Abspielen'}
+function laden(){
+ anhalten()
+ $('ort').replaceChildren(...serie().map((q,j)=>new Option(q.name,j)))
+ $('stelle').max=serie().length-1
+ zeigen(0)
+}
+function gehe(n){anhalten();zeigen(n)}
+$('folge').onchange=laden
+$('ort').onchange=()=>gehe($('ort').selectedIndex)
+$('links').onclick=()=>gehe(index-1)
+$('rechts').onclick=()=>gehe(index+1)
+$('stelle').oninput=()=>gehe(+$('stelle').value)
+$('spiel').onclick=()=>{
+ if(timer)return anhalten()
+ if(index===serie().length-1)zeigen(0)
+ $('spiel').textContent='Anhalten'
+ timer=setInterval(()=>index===serie().length-1?anhalten():zeigen(index+1),$('folge').selectedIndex===0?2200:850)
+}
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select')||!['ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault()
+ gehe(index+(e.key==='ArrowLeft'?-1:1))
+})
+laden()
+</script>
+</html>

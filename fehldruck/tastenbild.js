@@ -1,3 +1,4 @@
+import {dachWaffe} from './swiss-dachstation.js'
 import {zeichen} from './aktionszeichen.js'
 import {waffenAktion,laufAktion,objektAktion} from './aktionen.js'
 import {eingabeart} from './eingabeart.js'
@@ -44,7 +45,8 @@ export function tastenbild(s,q,mobile){
  kurzinfo.hidden=!spiel||mobile&&!pad||!b&&!u
  if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':'B')+kurz(u,pad?'RB halten':'T'))
  if(!mobile)return f
- const schuss=v&&['tank','heli','ac'].includes(v.kind),auto=v&&['car','tank'].includes(v.kind)
+ const dach=s.sw?.n===3&&dachWaffe(v)
+ const schuss=dach||v&&['tank','heli','ac'].includes(v.kind),auto=v&&['car','tank'].includes(v.kind)
  const fahrt=v&&['fahrt','halt'].includes(v.state),lift=s.transit?.kind==='lift'
  const lehnen=!kompakt||w.aim>.15&&(Math.abs(w.wallSide||0)>.08||p.lean||w.brace>.12)
  const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
@@ -64,7 +66,9 @@ export function tastenbild(s,q,mobile){
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(fern&&key==='aim')a={icon:'zoom',text:drohne.aktiv.zoom?'1×':'3×'}
+  if(dach&&key==='fire')a={icon:'fire',locked:v.look||v.hot||v.dach.blockiert}
+  else if(dach&&key==='aim')a={icon:'zoom',text:v.zoom?'Cockpit':'Optik',locked:v.look}
+  else if(fern&&key==='aim')a={icon:'zoom',text:drohne.aktiv.zoom?'1×':'3×'}
   else if(fern&&key==='fire'){
    const frei=drohne.aktiv.frei===1&&!drohne.angriff
    a={icon:'fire',text:frei?'Feuer':'Gesperrt',locked:!frei}

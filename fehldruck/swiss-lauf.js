@@ -1,6 +1,7 @@
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
+import {alteStationen,neueStrasse,fahrpause} from './swiss-mittelland-stand.js'
 import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
 import {folge,rangVon,internAn,nachfolger,istFinale} from './swiss-reihenfolge.js'
 import {pruefeAdlerauge,sicher,angekommen} from './swiss-adlerauge.js'
@@ -62,11 +63,12 @@ export function lesen(raw){
   // Nur vollständige alte AC-Spielstände dürfen den Flugauftrag nachtragen.
   if(q.n===10&&q.ride?.bordVersion===1&&!q.flugplatz||q.n!==10&&q.flugplatz!==undefined)return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
-  if(!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
+  if(!alteStationen(q)||!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||
       !['dienst','normal','sturm','leise'].includes(d.art))||
      !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!ladeBord(q)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
+  if(q.n===3&&q.strasse===undefined&&(!neueStrasse(s,m)||!pruefeFahrt(s,m)||!validSwissDienst(s,m)))return null
   if(!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
   if(alteKante)alterFussradius(s,m)
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
@@ -119,7 +121,7 @@ export function lauf(storage){
   if(!s?.sw||s.sw.probe||s.mode!=='play')return true
   let raw
   try{
-   if(!sicher(s))return false
+   if(!sicher(s)||!fahrpause(s))return false
    vorrat(s)
    raw=JSON.stringify(s)
   }catch{hinweis='Kontrollpunkt unvollständig. Der vorherige bleibt erhalten.';return false}

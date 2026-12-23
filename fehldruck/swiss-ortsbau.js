@@ -217,13 +217,8 @@ function rast(k,m){
  B(2787,.014,83,2.64,.025,5.27,black)
  for(let i=0;i<13;i++)B(2787,.033,80.53+i*.4,2.58,.044,.261,slate,7)
  for(const x of [313,509,813,1081,2230,2550,3470,3880,4180])for(let i=0;i<4;i++){
-  const z=x<2240?-260:187
+  const z=x<2240?-260:236
   front(k,x+i*13,-1,z,10+(i%3),i%2+1,z<0?0:P,i%2?0xa99879:0x978d7c,'','haus')
- }
- for(let i=0;i<3;i++){
-  const X=760+i*5
-  B(X,18.62,-89,4.98,.89,93,0x635951,6)
-  for(const j of [-1,1])B(X,8,-101+19*j,3.42,20,.84,0x767773,17)
  }
  for(const i of [-1,1])for(let j=1;j<8;j++)B(2716+j*1.35,.046,i*2.7,.52,.027,.122,licht,12)
  parzelle(k,m,[['Servicehalle','atelier'],['Reifendienst','leitung']])

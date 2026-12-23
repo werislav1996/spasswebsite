@@ -212,6 +212,10 @@ export function input(getState,getOptions,pause){
  }
  function flush(){
   sensorAt=0;mouse.reset();const s=getState();if(s?.sw)delete s.sw.griff
+  if(s?.sw?.n===3){
+   const v=s.sw.ride.flotte.find(q=>q.id===s.sw.seat)
+   if(v?.dach)v.dach.sperre=true
+  }
   gedrückt.clear()
   const active=[...pointers];pointers.clear()
   for(const [id,q] of active){
@@ -331,6 +335,10 @@ export function input(getState,getOptions,pause){
    const ziel=zielId(s,focus(s))
    if(ziel){keep(e,'touchHold',true);send(e,'touchZiel',ziel);send(e,'use')}
   }else if(kind==='alt'){
+   if(s.sw?.n===3&&s.sw.seat&&tapAim){
+    tapAim=false;keep(e,'tapAim',false)
+    touch.querySelector('[data-key=aim]').classList.remove('on')
+   }
    if(q.lauf){
     q.button.classList.add('halten')
     q.timer=setTimeout(()=>langeAktion(q,id),Math.max(0,haltMs+q.start-performance.now()))
@@ -445,14 +453,14 @@ export function input(getState,getOptions,pause){
   if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
   if(mouse.diagnose){i.pitchBefore=s.p.pitch;i.diagnose=true}
   if(i.dx||i.dy||i.lookReport){
-   const z=amPult(s)?1:zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
+   const z=amPult(s)||s.sw?.n===3&&s.sw.seat?1:zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
    const factor=Math.sqrt(z)/sensitivity
    if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.wheel){
    if(s.sw?.seat==='ac')i.zoomStep=-Math.sign(i.wheel)
-   else i.slot=nextWeapon(s,i.wheel)
+   else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,i.wheel)
    delete i.wheel
   }
   i.dive=o.dive!=='off'

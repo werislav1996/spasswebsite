@@ -1,3 +1,4 @@
+import {achse} from './swiss-mittelland-achse.js'
 // Ab der südlichen Ausfahrt ist die linke Seite der Landstrasse die Seeseite.
 // Alle Abstände der Kulisse beziehen sich auf dieselben Achsen wie die Fahrer.
 const R=Math.PI/2,schiefer=0x374248,stahl=0x8a9393,holz=0x815638,hell=0xf8f6ed,
@@ -10,23 +11,22 @@ export function see(m){
   id:'waldweg-'+id,x,y:4+h/2,z,w,h,d,mat})
  for(let i=0;i<6;i++)sperre(i,4737,54+i*2.67,.128,2.19,.128,'metal')
  sperre('zaun',4743.69,60,.116,1.16,28,'wood')
+ const {land,obst,hof}=m.mittellandWege
+ const ort=achse(null,land),apfel=achse(null,obst),offen=achse(null,hof)
+ for(const [t,r] of haeuserLagen(ort))ort.sperre(m,'Wohnhaus',t,r,3.28,16,7.95,10)
+ ort.sperre(m,'Seehof',ort.km('Dorfbrunnen'),24,3.28,16,7.95,10)
+ ort.sperre(m,'Milchhof',ort.km('Milchhof')-27,24,3,21,7,13)
+ const tor=apfel.km('Mosterei')
+ apfel.sperre(m,'Mosterei',tor+7,20.7,3,21,7,13,'wood')
+ for(const s of [-1,1])apfel.sperre(m,'Torpfeiler',tor,s*7.23,2.6,1.1,5.2,.68)
+ apfel.sperre(m,'Hofbogen',tor,0,5.21,1.31,.82,15.42,'wood')
+ for(const [a,t,r] of baumLagen(apfel,offen)){
+  const f=.9+.13*Math.sin(t*1.4)
+  a.sperre(m,'Obststamm',t,r,1.17,.26,3.1,.28,'wood')
+  a.sperre(m,'Obstkrone',t,r,3.06*f-.32,3.55*f,2.66*f,3.45*f,'wood')
+ }
 }
 
-function achse(k,a,b){
- const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,L=Math.hypot(dx,dz)
- const winkel=-Math.atan2(dz,dx),steigung=Math.atan2(dy,L)
- // t in Fahrtrichtung, r positiv nach rechts. P folgt der Strassenneigung.
- const P=(t,r,h=0)=>[a.x+(dx*t-dz*r)/L,a.y+dy*t/L+h,a.z+(dz*t+dx*r)/L]
- const band=(t,r,h,l,d,v,c,s=0)=>k.box(...P(t,r,h),l/Math.cos(steigung),v,d,c,s,0,winkel,steigung)
- // Gebäude und ihre Fenster bleiben im Gegensatz zur Böschung im Lot.
- function platz(t,r){
-  const y=P(t,r)[1]
-  const ort=(u,h,v)=>{const [x,,z]=P(t+u,r+v);return [x,y+h,z]}
-  const B=(u,h,v,w,H,d,c,s=0,neigung=0)=>k.box(...ort(u,h,v),w,H,d,c,s,neigung,winkel)
-  return {ort,B,winkel}
- }
- return {L,P,band,platz,winkel}
-}
 
 function verzweigung(k){
  const {box:B,sign:S,wire:W}=k
@@ -52,7 +52,7 @@ function verzweigung(k){
  }
  // Weiss umrandete Auskehlung am Scheitel statt einer festen Sperre.
  for(let i=0;i<5;i++){
-  const x=3219+i*2.15,z=-5.4-i*.38
+  const x=3228+i*2.15,z=.83+i*.07
   B(x,-.23,z,2.4,.84,1.11,stein,17,0,.175)
   B(x,.96,z,.19,1.69,.19,schiefer)
   B(x,1.38,z,.23,.47,.23,i%2?hell:0xed9b3b,12)
@@ -81,7 +81,7 @@ function betrieb(k,q,most){
   B(u,4.74,-8.3,2.6,.08,.16,warm,12)
  }
  B(-10.57,5.4,0,.19,1.65,10,akzent)
- k.sign(most?'MOSTEREI':'MILCHSAMMELSTELLE',...ort(-10.69,5.4,0),9.7,1.26,winkel-R,hell,akzent)
+ k.sign(most?'MOSTEREI':'MILCHSAMMELSTELLE',...ort(-10.93,5.4,0),9.7,1.26,winkel-R,hell,akzent)
  if(most){
   for(const [u,zahl] of [[-8,2],[-6.54,1],[3.2,2],[4.66,3],[6.12,1]])for(let i=0;i<zahl;i++){
    B(u,1.79+i*.85,-8.56,1.37,.82,1.2,holz,19)
@@ -97,57 +97,72 @@ function betrieb(k,q,most){
  }
 }
 
+
+// Die beiden Linien an der Mosterei und die Dorfumfahrung sind im
+// Strassenplan verbunden. Die Tafeln stehen jeweils vor der Entscheidung.
 export function seeBild(k,m,bewegt,{baum,felsen}){
- const [,sued,land,milch,dorf,feld,wald]=m.routes.car2
- const [,,most,garten,reihe]=m.routes.obst
- const zufahrt=achse(k,sued,land),hof=achse(k,land,milch),ort=achse(k,milch,dorf)
- const vor=achse(k,sued,most),eng=achse(k,most,garten),aus=achse(k,garten,reihe),nach=achse(k,reihe,feld)
- const ufer=achse(k,dorf,feld),weg=achse(k,feld,wald)
+ const {land,obst,schluss,hof}=m.mittellandWege
+ const weg=achse(k,schluss),ort=achse(k,land),apfel=achse(k,obst),offen=achse(k,hof)
  verzweigung(k)
- const wiese=0x486140,acker=0x596438,obst=0x3d5b34
- for(const s of [-1,1]){
-  weide(zufahrt,11,s,s<0?0:74,zufahrt.L,31,wiese)
-  weide(hof,11,s,0,hof.L,35,acker)
-  weide(ort,11,s,0,ort.L,35,wiese)
-  weide(vor,8,s,s<0?74:0,vor.L,32,obst)
-  for(const a of [eng,aus])weide(a,6.5,s,-3,a.L+4,31,obst)
-  weide(nach,8,s,0,s<0?nach.L-96:nach.L,34,obst)
-  weide(weg,11,s,s<0?113:0,weg.L+13,31,0x394c32)
+ for(const [x,z,w,h,d] of [[3315,-179,197,29,85],[3538,-252,159,36,88],[3501,-61,187,27,68],
+  [3694,-75,184,38,89],[3884,-271,215,26,86],[3991,-1,191,22,58],[4230,227,246,17,68],
+  [4594,175,177,32,77],[4710,3,115,22,61],[4810,59,90,26,112]])felsen(k,x,-2,z,w,h,d)
+ for(const [t,r] of haeuserLagen(ort)){
+  const p=ort.platz(t,r)
+  haeuser(k,p,-Math.sign(r))
+  for(let u=-10;u<=10;u+=4)baum(k,...p.ort(u,-.36,Math.sign(r)*7.3),.67+.46*Math.cos(u))
+  for(let v=0;v<4;v++)p.B(9.88,.45,(v-2)*3.3,.58,1.36,3.31,0x526538,23)
  }
- weide(ufer,11,-1,0,ufer.L,7,wiese)
- weide(ufer,11,1,0,ufer.L-96,31,wiese)
- weide(weg,11,-1,0,113,7,wiese)
- for(const [x,z,w,h,d] of [[3315,-179,197,29,85],[3538,-236,159,36,88],[3501,-61,187,27,68],
-  [3694,-75,184,38,89],[3884,-271,215,26,86],[3991,-26,191,22,78],[4230,145,246,17,74],
-  [4594,135,177,32,92],[4710,3,115,22,61],[4810,59,90,26,112]])felsen(k,x,-2,z,w,h,d)
- for(const [a,t,r] of [[zufahrt,152,-21],[zufahrt,255,-26],[hof,89,28],[hof,141,25],[ort,128,-24],[ort,188,24],
-  [ort,228,-19],[ort,272,-22],[ufer,37,-21]])haeuser(k,a.platz(t,r),-Math.sign(r))
- for(const [a,t,r] of [[zufahrt,93,-18],[zufahrt,189,22],[hof,36,-17],[hof,243,-20],[ort,37,24],[ort,166,28],
-  [ort,207,-21],[ufer,131,19],[ufer,212,26],[weg,72,23]])for(let i=0;i<4;i++)
-  baum(k,...a.P(t+i*4.1,r+Math.sin(i*2)*3,-.47),1.09+.34*Math.sin(t+i))
- // Ortseingang vor dem Milchhof. In Fahrtrichtung steht die Tafel rechts.
- for(const s of [-1,1])k.box(...hof.P(211,14.7+s*2.33,1.02),.092,2.61,.092,stahl)
- k.box(...hof.P(211,14.7,2.22),.128,1.29,6.47,hell,0,0,hof.winkel)
- k.sign('Merlischachen',...hof.P(210.91,14.7,2.22),6.34,1.15,hof.winkel-R,hell,blau)
+ for(const [name,r] of [['Kuppe',-18],['Kreuzacker',22],['Landstrasse',-17],['Milchannahme',-19],
+  ['Dorfeingang',-21],['Linde',17],['Seeblick',24]])for(let i=0;i<4;i++){
+  const t=ort.km(name)
+  baum(k,...ort.P(t+i*4.1,r+Math.sin(i*2)*3,-.47),1.09+.34*Math.sin(t+i))
+ }
+ const d=ort.km('Dorfeingang')-43
+ for(const s of [-1,1])ort.B(d,14.7+s*2.33,1.02,.092,2.61,.092,stahl)
+ ort.text('Merlischachen',d,14.7,2.22,6.34,1.15,hell,blau)
  dorfplatz(k,ort)
- obstbau(k,vor,eng,aus,nach)
- seeblick(k,ufer,weg,felsen,baum)
+ obstbau(k,apfel,offen)
+ seeblick(k,achse(k,[m.nodes.Dorfende,m.nodes.Feldkurve]),weg,felsen,baum)
  waldweg(k,weg,baum)
- betrieb(k,hof.platz(hof.L-27,23),false)
- betrieb(k,eng.platz(15,19.2),true)
+ betrieb(k,ort.platz(ort.km('Milchhof')-27,24),false)
+ betrieb(k,apfel.platz(apfel.km('Mosterei')+7,20.7),true)
+ for(const [a,t,text] of [[ort,ort.km('Bäckerei')-55,'Dorf   /   Umfahrung  ↗'],[apfel,apfel.km('Obstweide')-60,'↖  Mostweg   /   Hof  ↗']]){
+  a.B(t,10.08,2.08,.19,4.4,.2,schiefer)
+  a.B(t,10.08,4.23,.23,1.73,8,hell)
+  a.text(text,t-.13,10.08,4.23,7.88,1.56,hell,blau)
+ }
+ const tor=apfel.km('Mosterei')
+ for(const s of [-1,1]){
+  apfel.B(tor,s*7.23,2.6,1.1,5.2,.68,stein,17)
+  apfel.B(tor,s*7.23,1.17,1.13,.57,.71,0xe3aa45,11)
+ }
+ apfel.B(tor,0,5.21,1.31,.82,15.42,holz,19)
+ apfel.B(tor,0,5.67,2.1,.31,16.05,schiefer,6)
+ const schild=apfel.platz(tor,0)
+ k.sign('MOSTEREI   /   4,8 m',...schild.ort(-1.01,5.22,0),7.8,.74,schild.winkel-R,hell,0x822f29)
+ const gr=apfel.km('Durchlass')
+ for(const s of [-1,1]){
+  apfel.band(gr,s*14,-.64,111,.13,3.8,0x274957,20)
+  apfel.band(gr,s*10,-.42,16,.77,4.3,stein,17)
+  apfel.band(gr,s*8.74,.64,17,.24,.23,stahl,6)
+  for(let j=-7;j<9;j+=3.5)apfel.B(gr+j,s*8.74,.31,.14,.69,.14,schiefer)
+ }
+ ort.band(ort.km('Milchhof')-26,13,-.083,54,.18,10,0x777366,4)
+ apfel.band(tor+7,10,-.073,42,.15,8,0x777366,4)
+}
+function haeuserLagen(a){
+ return [['Kuppe',-22,59],['Kreuzacker',-28,24],['Hofkurve',23,9],['Milchhof',-21,32],
+  ['Dorfeingang',-18,3],['Dorfeingang',23,7],['Bäckerei',-23,49],['Postplatz',-17,15],
+  ['Dorfplatz',-23,13],['Dorfende',-17,7],['Linde',23,17]].map(([name,r,d])=>[a.km(name)+d,r])
 }
 
-// Das Vorland bleibt unter der Deckkante. An den beiden flachen Zwickeln
-// endet die innere Wiese vor der jeweils anderen Strasse.
-function weide(a,rand,seite,von,bis,tiefe,farbe){
- const t=(von+bis)/2
- a.band(t,seite*(rand+tiefe/2),-5.21,bis-von,tiefe,10,farbe,23)
-}
 function haeuser(k,q,s,gasthof=false){
- const {ort,B,winkel}=q,putz=gasthof?0xe0cfab:0xb7ac94
+ const {ort,B,winkel}=q,typ=Math.abs(Math.round(ort(0,0,0)[0]))%4
+ const putz=gasthof?0xe0cfab:[0xb7ac94,0x92847c,0xd5c1a6,0xbc8a68][typ]
  B(0,-2.14,0,16,5.2,10,0x776e60,17)
  B(0,3.85,0,16,6.85,10,putz,17)
- satteldach(q,16,10,7.26,holz,gasthof?0x753c32:0x533c38)
+ satteldach(q,16,10,7.26,holz,gasthof?0x753c32:[0x533c38,0x5e3330,0x4a464a,0x433d36][typ])
  B(4.41,8.83,1.4,.77,3.21,.96,0x815d49,2)
  B(0,3.61,s*5.45,17,.25,1.52,holz,19)
  for(let i=-2;i<=2;i++){
@@ -160,6 +175,11 @@ function haeuser(k,q,s,gasthof=false){
   }
   if(gasthof)B(u,1.54,s*5.26,2.08,2.59,.14,i===0?holz:0x394e49,6)
  }
+ for(let j=-2;j<=2;j++){
+  B(j*2.87,5.11,-s*5.08,1.41,1.79,.17,typ===j?warm:glas,12)
+  if(j!==1)B(j*2.87,1.68,-s*5.07,1.59,1.54,.17,glas,12)
+ }
+ B(2.87,1.34,-s*5.08,1.54,2.69,.22,holz,19)
  if(!gasthof)return
  k.sign('GASTHOF SEEHOF',...ort(-8.04,5.5,0),8.83,1.17,winkel-R,hell,0x5b3028)
  B(0,3.19,s*5.29,7.98,.69,.19,0x5b3028)
@@ -167,18 +187,19 @@ function haeuser(k,q,s,gasthof=false){
  B(-1.24,2.38,s*5.66,.29,.55,.29,warm,12)
 }
 function dorfplatz(k,ort){
+ const ortsmitte=ort.km('Dorfbrunnen')
  // Platz ausserhalb der Gehwegkante, mit einem Brunnen vor dem geschlossenen
  // Gasthof und dem letzten beleuchteten Fahrplankasten an der Haltestelle.
- haeuser(k,ort.platz(287,24),-1,true)
- ort.band(296,17.6,-.13,54,13.15,.24,0xa19982,5)
- const brunnen=ort.platz(289,14.7),B=brunnen.B
+ haeuser(k,ort.platz(ortsmitte,24),-1,true)
+ ort.band(ortsmitte+5,17.6,-.13,54,13.15,.24,0xa19982,5)
+ const brunnen=ort.platz(ortsmitte,14.7),B=brunnen.B
  B(0,.38,0,3.75,.79,1.48,stein,17)
  B(0,.79,0,3.45,.023,1.21,0x264c5c,20)
  B(1.53,1.22,0,.49,2.46,.49,stein,17)
  B(1.53,2.49,0,.69,.2,.68,schiefer)
  B(1.13,1.81,0,.81,.085,.085,stahl)
  B(.74,1.29,0,.039,1.02,.041,0x8bacb6,8)
- const haltestelle=ort.platz(314,12.9),H=haltestelle.B
+ const haltestelle=ort.platz(ortsmitte+19,13.5),H=haltestelle.B
  H(0,2.69,0,6.57,.18,2.96,schiefer,6)
  H(0,2.57,-.57,4.26,.065,.11,0xffe4aa,12)
  H(0,1.26,1.09,6,2.5,.074,0x79a8ae,8)
@@ -191,51 +212,44 @@ function dorfplatz(k,ort){
  H(-2,1.62,.94,.87,1.25,.12,0xdddac7,12)
  H(-4.13,1.53,-1.19,.1,3.1,.1,schiefer)
  H(-4.13,2.66,-1.19,.13,.89,.87,0xe2b230)
- k.sign('BUS',...haltestelle.ort(-4.21,2.66,-1.19),.84,.41,ort.winkel-R,schiefer,0xe2b230)
+ k.sign('BUS',...haltestelle.ort(-4.21,2.66,-1.19),.84,.41,haltestelle.winkel-R,schiefer,0xe2b230)
 }
 
-function obstbau(k,vor,eng,aus,nach){
- // Niedrige Laubkronen in versetzten Reihen. Vor der Rampe fehlen zwei
- // Baumgruppen, damit das beleuchtete Tor durch die Stämme zu sehen ist.
- function reihe(a,r,von,bis,schritt){
-  for(let j=0,t=von;t<bis;j++,t+=schritt){
-   const [x,y,z]=a.P(t,r,-.32),f=.9+.13*Math.sin(t*1.4)
-   k.box(x,y+1.49,z,.26,3.1,.28,0x594433,19)
-   k.ell(x,y+3.06*f,z,4.72*f,3.12*f,4.01*f,j%3?0x446139:0x55693d,23)
-   if(Math.abs(r)<13){
-    k.ell(x+.85,y+3.83*f,z-.48,2.87*f,2.14*f,3.33*f,0x526e3e,23)
-    k.wire(x,y+1.23,z,x+.84,y+2.68,z+.49,.143,holz,'beam')
-   }
+
+function obstbau(k,a,offen){
+ for(const [weg,t,r] of baumLagen(a,offen)){
+  const [x,y,z]=weg.P(t,r,-.32),f=.9+.13*Math.sin(t*1.4)
+  k.box(x,y+1.49,z,.26,3.1,.28,0x594433,19)
+  k.ell(x,y+3.06*f,z,4.72*f,3.12*f,4.01*f,t%3?0x446139:0x55693d,23)
+  if(Math.abs(r)<13){
+   k.ell(x+.85,y+3.83*f,z-.48,2.87*f,2.14*f,3.33*f,0x526e3e,23)
+   k.wire(x,y+1.23,z,x+.84,y+2.68,z+.49,.143,holz,'beam')
   }
  }
- for(const s of [-1,1]){
-  reihe(vor,s*12,222,vor.L-8,11)
-  reihe(vor,s*22,264,vor.L-20,12)
-  reihe(nach,s*12,6,426,12.5)
-  reihe(nach,s*23,33,373,13)
-  reihe(aus,s*10.8,5,aus.L,8)
-  // Zusätzliche Rückstrahler nur an der Engstelle. Die Strassenränder
-  // ziehen sich mit den bestehenden weissen Leitlinien durch beide Bögen.
-  for(const a of [eng,aus])for(let t=6;t<a.L-4;t+=7.8){
-   k.box(...a.P(t,s*6.76,.39),.14,1.27,.15,schiefer)
-   k.box(...a.P(t,s*6.76,.97),.16,.142,.168,0xffca67,12)
-  }
- }
- // Schon von der Teilung her zeichnet sich die erste Parzelle ab.
- reihe(vor,14,52,185,11)
- reihe(vor,24,62,177,12)
- reihe(vor,-13,81,188,11)
- reihe(eng,-10.8,5,eng.L,8)
 }
+function* baumLagen(a,offen){
+ for(const s of [-1,1]){
+  for(let t=80;t<a.L-68;t+=12){
+   if(t>a.km('Obstweide')-43&&t<a.km('Hofausfahrt Ost')+54)continue
+   if(Math.abs(t-a.km('Durchlass'))<47)continue
+   yield [a,t,s*12.9]
+   yield [a,t+5,s*21.5]
+  }
+ }
+ for(let t=65;t<offen.L-55;t+=10)yield [offen,t,-11]
+ for(let t=offen.km('Mostweg')+28;t<offen.km('Hofbogen')-12;t+=9)yield [offen,t,10]
+ for(let t=a.km('Obstreihe')+10;t<a.km('Hofausfahrt Ost')-15;t+=9)yield [a,t,12]
+}
+
 
 function seeblick(k,ufer,weg,felsen,baum){
  const {box:B}=k
  // Von der Wirtschaft bis zum Wald öffnet sich die Bucht links. Der
  // Wasserspiegel bleibt waagrecht, auch an der fallenden Landstrasse.
- const [x,,z]=ufer.P(224,-141)
- B(x,.55,z,352,.2,245,0x193846,20,0,ufer.winkel)
+ const [x,,z]=ufer.P(224,-166)
+ B(x,.55,z,352,.2,245,0x193846,20,0,ufer.bei(0).winkel)
  B(4545,.543,-85,170,.2,252,0x193846,20)
- for(const [t,r,w,h] of [[65,-188,182,39],[195,-287,260,71],[362,-292,244,62],[464,-255,183,45],[529,-130,147,39]]){
+ for(const [t,r,w,h] of [[65,-188,182,39],[195,-287,260,71],[362,-292,244,62],[464,-255,183,45],[529,-179,134,39]]){
   const [x,,z]=ufer.P(t,r)
   felsen(k,x,-2,z,w,h,w*.68)
  }
@@ -250,12 +264,12 @@ function seeblick(k,ufer,weg,felsen,baum){
   felsen(k,x,-1,z,43,4,37)
   const haus=(u,y,v,b,h,d,c,stil=0)=>{
    const [x,,z]=ufer.P(t+u,r+v)
-   B(x,y,z,b,h,d,c,stil,0,ufer.winkel)
+   B(x,y,z,b,h,d,c,stil,0,ufer.bei(0).winkel)
   }
   haus(0,4,0,11,5.6,7,t%3?0xa09679:0x7c7464)
   for(const s of [-1,1]){
    const [X,,Z]=ufer.P(t,r+s*1.91)
-   B(X,7.42,Z,11.86,.35,4.46,0x503733,6,s*.38,ufer.winkel)
+   B(X,7.42,Z,11.86,.35,4.46,0x503733,6,s*.38,ufer.bei(0).winkel)
    const [bx,,bz]=ufer.P(t+s*7.53,r-1.57)
    baum(k,bx,1,bz,1.1+.3*s)
   }
@@ -264,9 +278,9 @@ function seeblick(k,ufer,weg,felsen,baum){
   haus(0,.67,19,.23,.019,3.41,0x9d8862,12)
  }
  // Bootssteg unterhalb der Ufermauer.
- const p=ufer.platz(182,-34)
+ const p=ufer.platz(182,-56)
  const [bx,,bz]=p.ort(0,0,0)
- B(bx,.95,bz,2.72,.32,31,0x795736,19,0,ufer.winkel)
+ B(bx,.95,bz,2.72,.32,31,0x795736,19,0,ufer.bei(0).winkel)
  for(const v of [-15,-8,-1,6,13])for(const u of [-1.36,1.36]){
   const [x,,z]=p.ort(u,0,v)
   B(x,.55,z,.22,2.3,.22,holz)
@@ -275,7 +289,7 @@ function seeblick(k,ufer,weg,felsen,baum){
  // Die letzte blaue Ortstafel steht hinter der Zusammenführung.
  for(const s of [-1,1])B(...weg.P(58,13.22+1.27*s,1.15),.072,2.93,.075,stahl)
  B(...weg.P(58,13.22,2.46),.11,1.16,4.03,hell)
- k.sign('Meggen',...weg.P(57.92,13.22,2.46),3.91,1.05,-R,hell,blau)
+ k.sign('Meggen',...weg.P(57.92,13.22,2.46),3.91,1.05,weg.bei(58).winkel-R,hell,blau)
 }
 
 function waldweg(k,weg,baum){
@@ -284,7 +298,7 @@ function waldweg(k,weg,baum){
  // und Laternen wie am Waldtor in Meggen in eine leicht abfallende Zufahrt.
  for(const s of [-1,1]){
   for(let i=0;i<18;i++){
-   const t=163+i*5.19
+   const t=weg.L-103+i*5.19
    baum(k,...weg.P(t,s*(16.65+3*Math.sin(i*2.12)), -.49),1.08+.39*Math.cos(i*.84))
    if(i%2===0)baum(k,...weg.P(t+2,s*(25+i%3*2),-.49),1.74)
   }

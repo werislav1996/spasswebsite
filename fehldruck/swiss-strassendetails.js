@@ -93,27 +93,6 @@ function achse(k,e){
 }
 function autobahn(k,m){
  const {box:B,wire:W}=k
- for(const e of m.ways){
-  if(e.kind!=='road')continue
-  const {L,B:streifen,w}=achse(k,e)
-  const start=e.a.name
-  if(['Vorsortierung','Landstrasse','Uferkehre','Seemauer','Dorfplatz','Obstgarten'].includes(start)){
-   for(const i of [-1,1]){
-    const u=i*(w*.5+.755)
-    streifen(L*.5,u,-.188,L-8,1.52,.321,0x776f5b,17)
-    streifen(L*.5,u+i*.398,-.043,L-8,.235,.061,slate,7)
-   }
-  }
-  if(['Vorsortierung','Galerie','Milchhof'].includes(start)){
-   const s=start==='Galerie'?-1:1
-   for(let j=0;j<(start==='Milchhof'?14:23);j++){
-    const t=41+j*4.01,u=s*(w*.5+1.06),h=2.56+.18*Math.floor(j/6)
-    streifen(t,u,h/2-.043,3.994,.26,h,j%4?0x527068:0x627978,6)
-    streifen(t-1.94,u,h/2,.124,.401,h+.16,steel,6)
-    streifen(t,u,h+.19,4.017,.228,.392,0x486573,8)
-   }
-  }
- }
  // In der Bucht knickt die Leitplanke nach aussen. Der Notruf wird von
  // einem geschützten Podest aus erreicht, die Einfahrt bleibt hindernisfrei.
  B(74,.572,15.167,50,.295,.116,steel,6)

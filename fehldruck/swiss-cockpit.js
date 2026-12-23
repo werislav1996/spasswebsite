@@ -4,6 +4,8 @@ import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {modell} from './swiss-cockpit-modelle.js'
 import {eigeneFahrt,zivil,achse} from './swiss-fuhrpark.js'
 import {clear,clamp,face,angle} from './space.js'
+import {aimHit} from './combat.js'
+import {dachWaffe,dachAchse,dachProbe} from './swiss-dachstation.js'
 
 const B=0x111418,K=0x242a2e,S=0x535c5a,E=0x959a96,L=0xd8d5c7,G=0xeeb94d,rot=0xd22c2b,mint=0x33dbbe
 const PI=Math.PI,R=PI*.5
@@ -59,10 +61,74 @@ function miniatur(ctx,karte,v,x,y,einheit){
  }
  for(const e of karte.ways)if(['road','tunnel'].includes(e.kind))route([e.a,e.b],'#78817c',Math.max(2,e.w*mass))
  route(plan,'#ffe3a1',2.13)
+ if(dachWaffe(v))route(karte.routes[v.id==='car1'?'ufer':'obst'],'#60d7c4',1.75)
  ctx.rotate(v.yaw)
  ctx.fillStyle='#37e0c1';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(-5,5);ctx.lineTo(0,3);ctx.lineTo(5,5);ctx.fill()
- if(v.kind==='tank'){
+ if(v.kind==='tank'||dachWaffe(v)){
   ctx.rotate(angle(v.turret-v.yaw));ctx.fillStyle='#f65345';ctx.fillRect(-1.5,-17,3,13)
+ }
+ ctx.restore()
+}
+function dachAnzeige(ctx,s,v,camera,vec,basis,klein){
+ const {width:w,height:h}=ctx.canvas,x=w/2,y=h/2
+ const schwer=v.id==='car2',pruefung=v.id==='car1'&&!s.sw.ride.schuss&&s.sw.ride.zeit<1.55
+ const gesperrt=v.dach.blockiert,heiss=v.hot
+ const text=v.look?'RÜCKBLICK · GESICHERT':gesperrt?'LAUF BLOCKIERT':heiss?'HEISS · KÜHLUNG':
+  pruefung?'MG · SELBSTTEST':(schwer?'MG 12.7':'MG 7.5')+(v.zoom?' · OPTIK':v.reload?'':' · BEREIT')
+ const farbe=heiss||gesperrt?'#ff7150':v.look||v.heat>.68?'#ffc15d':'#68ebd6'
+ const anzeige=Math.round(v.speed*3.6)+' km/h    '+Math.ceil(100*v.hp/v.maxHP)+' %    '+text
+ const u=klein?Math.min(basis,12):basis,b=Math.min(w*.49,Math.max(u*19,ctx.measureText(anzeige).width+24))
+ const cy=h-u*1.66,links=x-b/2
+ ctx.fillStyle='#0e191df2';ctx.fillRect(links,cy-u,b,u*2.03)
+ ctx.fillStyle='#365456';ctx.fillRect(links,cy+u*.9,b,u*.24)
+ ctx.fillStyle=v.hp>v.maxHP*.5?'#4be5bc':v.hp>v.maxHP*.23?'#efae46':'#fb6548'
+ ctx.fillRect(links,cy+u*.9,b*clamp(v.hp/v.maxHP),u*.24)
+ ctx.fillStyle=farbe;ctx.fillText(anzeige,x,cy,b-u)
+ ctx.fillStyle='#132027e8';ctx.fillRect(links,cy-u*1.45,b,u*.38)
+ for(let j=0;j<20;j++){
+  const wert=pruefung?Math.sin(s.sw.ride.zeit/1.55*PI):v.heat
+  ctx.fillStyle=j>=wert*20?'#415053':j>15?'#ff5b45':j>10?'#f5bc51':'#64e2d3'
+  ctx.fillRect(links+j*b/20+1,cy-u*1.38,b/20-2,u*.25)
+ }
+ for(const q of s.sw.konvoi){
+  if(!q.zielt||!q.hp||!q.sichtung||s.t-q.sichtung.t>.13)continue
+  const richtung=angle(face(v,q)-(v.look?v.yaw+PI:s.p.yaw))
+  ctx.save();ctx.translate(x,y);ctx.rotate(richtung)
+  ctx.strokeStyle=q.warnung-s.t<.45?'#ff5b37':'#ffd455'
+  ctx.lineWidth=klein?3:4;ctx.beginPath()
+  ctx.moveTo(-u,-y*.45);ctx.lineTo(0,-y*.45-u*.51);ctx.lineTo(u,-y*.45);ctx.stroke()
+  ctx.restore()
+ }
+ if(v.look)return
+ // Das reale erste Hindernis bestimmt die Parallaxe zwischen Fahrer und
+ // Dach. Der Strahl ändert weder den Zielwinkel noch die Geschossbahn.
+ const {start,richtung}=dachAchse(v)
+ const p=gesperrt?dachProbe(s,v).at:aimHit(s,start,richtung,390).at
+ vec.set(p.x,p.y,p.z).project(camera)
+ const px=x+clamp(vec.x||0,-.88,.88)*x,py=y-clamp(vec.y||0,-.78,.78)*y
+ const r=u*(schwer?1.09:.91)+v.pull*3
+ ctx.save();ctx.translate(px,py)
+ for(const schatten of [true,false]){
+  ctx.lineWidth=schatten?3.7:1.55
+  ctx.strokeStyle=schatten?'#081519dd':gesperrt||heiss?'#ff6b43':v.reload?'#ffd777':'#fffde6'
+  ctx.beginPath()
+  if(gesperrt){
+   ctx.arc(0,0,r,0,2*PI);ctx.moveTo(-r*.7,r*.7);ctx.lineTo(r*.7,-r*.7)
+  }else for(const a of [-1,1]){
+   ctx.moveTo(a*r*.38,0);ctx.lineTo(a*r,0)
+   ctx.moveTo(0,a*r*.38);ctx.lineTo(0,a*r*.81)
+  }
+  ctx.stroke()
+ }
+ if(!gesperrt){
+  ctx.fillStyle='#ff7c52';ctx.fillRect(-1.5,-1.5,3,3)
+  if(s.t-(s.sw.ride.treffer??-1)<.19){
+   ctx.beginPath();ctx.lineWidth=2.2;ctx.strokeStyle='#40ffcc'
+   for(const a of [-1,1])for(const b of [-1,1]){
+    ctx.moveTo(a*r*.42,b*r*.42);ctx.lineTo(a*r*.84,b*r*.84)
+   }
+   ctx.stroke()
+  }
  }
  ctx.restore()
 }
@@ -87,11 +153,13 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  ctx.font='700 '+basis+'px "Arial Narrow", sans-serif'
  const breite=Math.min(w*.66,ctx.measureText(label).width+29)
  const y=h-(klein?basis*1.44:basis*1.931)
- if(!ac){
+ const dach=dachWaffe(v)
+ if(dach)dachAnzeige(ctx,s,v,camera,vec,basis,klein)
+ if(!ac&&!dach){
   ctx.fillStyle='#101316ec';ctx.fillRect(cx-breite*.5,y-basis,breite,basis*1.99)
   ctx.fillStyle='#f7f1df';ctx.fillText(label,cx,y,breite-13)
  }
- if(!ac&&v.maxHP>1){
+ if(!ac&&!dach&&v.maxHP>1){
   const q=v.hp/v.maxHP
   ctx.fillStyle=q>.6?'#2ae5cb':q>.29?'#f7bc38':'#ff5044'
   ctx.fillRect(cx-breite*.5,y+basis*.83,breite*q,basis*.21)
@@ -184,7 +252,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
     (v.kind!=='tank'||Math.hypot(camera.position.x-v.x,camera.position.z-v.z)<=4.1)
    rueckspiegel?.update(s,v)
    for(const [art,pult] of pulte){
-    pult.visible=!!aktiv&&v.kind===art&&!v.look
+    pult.visible=!!aktiv&&v.kind===art&&!v.look&&(!dachWaffe(v)||(v.antrieb?.glas||0)<.19)
     if(pult.visible)pult.fuehren(v,camera,options)
    }
    const p=s.sw.ride?.flug||[]

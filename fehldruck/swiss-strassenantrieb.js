@@ -3,6 +3,7 @@
 import {vec,angle,clamp,add,wall,stand,sound} from './space.js'
 import {achse,fahrzeugMasse,fahrzeugSchaden} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
+import {dachWaffe,dachRichten} from './swiss-dachstation.js'
 
 const grenzen={links:2e7,rechts:2e7,lastL:40,lastR:40,nicken:.105,rollen:.105,
  hub:.08,feder:1.8,kippen:1.8,neigen:1.8,schwenk:1.14,heben:.72,glas:1,last:1,
@@ -30,6 +31,8 @@ function durchfahrt(s,v,q){
  const y=floorAt(q.x,q.z,v.y,s)
  if(!Number.isFinite(y)||y-v.y>.44||v.y-y>1.18)return false
  q.y=y
+ // Der Aufbau muss unter einem Vordach oder einem tiefen Sturz hindurch.
+ if(dachWaffe(v)&&!stand(s,q.x,y,q.z,.49,v.id==='car2'?3.08:2.94,pass))return false
  for(const z of [-ende,0,ende]){
   const sample=achse(q,0,z),niveau=floorAt(sample.x,sample.z,y,s)
   if(!Number.isFinite(niveau)||Math.abs(y-niveau)>1.45||!stand(s,sample.x,niveau,sample.z,r,h-.12,pass))return false
@@ -121,7 +124,8 @@ export function fahrwerk(s,map,v,i,dt,emit){
  feder(a,'rollen','neigen',-drehen/dt*v.speed*(panzer?.0019:.0028),dt,12)
  feder(a,'hub','feder',welle+a.gleis*.069,dt,20)
  a.stoss=Math.max(0,a.stoss-5*dt)
- if(!panzer){
+ if(dachWaffe(v))dachRichten(s,v,i,dt,drehen)
+ else if(!panzer){
   p.pitch=clamp(p.pitch,-.57,.54)
   p.yaw=angle(v.yaw+clamp(angle(p.yaw+drehen-v.yaw),-1.55,1.55))
   if(i.alt)v.look=!v.look

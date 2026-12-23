@@ -6,6 +6,14 @@
 
 [Zürich in 47 Bildern](previews/zuerich-2212/index.html) · [Kampagnengalerie](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Gegnerbewegung und Vergleichsfilme](SWISSMAN-GANG.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
 
+## 03 Feindliche Übernahme · Mittelland
+
+Du sitzt allein im Flughafenwagen. Achte auf die Scheinwerfer im Spiegel. Wenn der Begleitwagen links vorbeizieht, kannst du bremsen, ausweichen oder das Dachgeschütz auf ihn richten. Seine Bremslichter und die Warnleuchte am Dach kündigen die Salve an. Der schwarze Wagen des Produktionsleiters nimmt die Umfahrung.
+
+Wähle am Zubringer Tunnel oder Ufer. Halte an der Raststätte an und steige auf der freien Seite aus. Über Restaurant oder Busbucht kommst du in den Betrieb. Im Werkhof übernimmst du den gelben Servicewagen. Fahre über das Dorf oder die Mosterei nach Meggen und steige vor der beleuchteten Einfahrt aus. Die Adresse bleibt auch nach einem verlorenen Sichtkontakt verfügbar.
+
+[Bedienung der Dachstationen](SWISSMAN-FAHRT.md#bedienung) · [18 Bildvergleiche und zehn Folgen](previews/mittelland-verfolgung/index.html) · [Fahrten, Gefechte und Prüfbericht](SWISSMAN-MITTELLAND-VERFOLGUNG.md)
+
 ## 08 Adlerauge · Der letzte Zug aus Sonnrain
 
 Nach **07 Teufelsbrücke** bringt dich **Weiter** zum Festungstor am Gotthard, Tag II um 08.15 Uhr. Für eine Wiederholung wähle **FEHLDRUCK → SWISSMAN → 08 Adlerauge**. Vom Lieferhof gehst du links über die Westtreppe oder rechts durch den Kabelstollen. Der Verteiler auf Höhe 18 verbindet beide Aufstiege. Am ersten Aussichtspunkt beginnt die Evakuierung. Der Zugpfiff weist vom Oststeg zum Westfenster.
@@ -40,7 +48,7 @@ In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder 
 
 ## Wege und Laufzeiten
 
-Die Zeile Adlerauge stammt aus der Prüfung des neuen Kapitels. Die übrigen Zeilen, die verlinkten Galerien und die früheren Messreihen dokumentieren den Stand vor der Einfügung. Die Nummern der Tabelle folgen der heutigen Kapitelwahl. Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen Läufen auf Normal. Die Eingabesteuerung nutzt die normalen 120 Simulationsschritte pro Sekunde, kennt die Route und zielt sehr genau. Sie setzt keine Positionen und schreibt keine Ziele oder Lebenspunkte. Die Zahlen enthalten die jeweils gefahrenen und geflogenen Strecken. Bei der Fernstation bleibt Martin am Sitz. Die Flugkurve der Optik erhöht seinen Wegzähler nicht.
+Die Zeile Adlerauge stammt aus der Prüfung des neuen Kapitels. Mission 03 folgt der [Abnahme der Verfolgungsfahrt](SWISSMAN-MITTELLAND-VERFOLGUNG.md). Die übrigen Zeilen, die verlinkten Galerien und die früheren Messreihen dokumentieren den Stand vor der Einfügung. Die Nummern der Tabelle folgen der heutigen Kapitelwahl. Alle Tabellenwerte für Strecke und automatische Zeit stammen aus vollständigen Läufen auf Normal. Die Eingabesteuerung nutzt die normalen 120 Simulationsschritte pro Sekunde, kennt die Route und zielt sehr genau. Sie setzt keine Positionen und schreibt keine Ziele oder Lebenspunkte. Die Zahlen enthalten die jeweils gefahrenen und geflogenen Strecken. Bei der Fernstation bleibt Martin am Sitz. Die Flugkurve der Optik erhöht seinen Wegzähler nicht.
 
 **Die Entwurfsvorgabe von 9 bis 11 Minuten je menschlichem Erstlauf ist offen.** Die bisherige Planzeit von 121:15 und die 10:20 für Adlerauge ergeben zusammen 131:35. Keine unabhängigen menschlichen Erstläufe liegen vor. Ein Strich in der Spalte Mensch bezeichnet eine fehlende Messung. Für einen belastbaren Median sind noch fünf unabhängige Erstläufe auf Normal je Kapitel erforderlich. Die automatischen Zeiten messen Eingabeschritte bis zum Bericht und enthalten weder Menüs noch Wiederholungen nach einem Tod.
 
@@ -48,7 +56,7 @@ Die Zeile Adlerauge stammt aus der Prüfung des neuen Kapitels. Die übrigen Zei
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | 01 Der erste Schuss | Durchgespielt · Garage und Versand / Hofstiege und Gewerbehof | 777,1 m · 4:03 | 793,1 m · 3:59 | 2:21 | 9:50 | – | Die erste Phase der Hofroute blieb ohne Alarm. |
 | 02 Ground Zero | Durchgespielt · Abflug und Sortierung / Ankunft und Werkzeugweg | 995,7 m · 4:54 | 899,4 m · 4:22 | 2:58 | 10:20 | – | Kurzer Weg vom letzten Tor zum Wagen. |
-| 03 Feindliche Übernahme | Durchgespielt · Tunnel und Werkhof / Ufer und Obstgarten | 5053,6 m · 4:50 | 5036,9 m · 4:50 | 4:00 | 9:50 | – | Tunnelhalt und Rückwärtsfahren geprüft. |
+| 03 Feindliche Übernahme | Tunnel und Landstrasse / Ufer und Obstgarten | 5166,9 m · 5:05 | 5203,9 m · 5:08 | 4:11 | 9:50 | – | Vier Fahrkombinationen, beide Fusswege und beide Dachstationen geprüft. |
 | 04 Stille Nacht | Durchgespielt · Garage und Studio / Heckenweg und Schnitt | 467,5 m · 2:19 | 446,5 m · 4:19 | 1:25 | 10:05 | – | Schleichweg ohne Schuss oder Sichtung. Offener Weg besonders schnell. |
 | 05 Die letzte Brücke | Durchgespielt · Markthalle und Zoll / Bäckergasse und Kai | 833,1 m · 4:05 | 817,5 m · 4:00 | 2:40 | 10:05 | – | Dauer hängt von realer Störung am Bildwagen ab. |
 | 06 Tiefschlag | Durchgespielt · Seeanflug und Hallensteg / Flugstand und Unterführung | 5044,5 m · 5:54 | 5053,1 m · 5:56 | 5:02 | 10:00 | – | Der zusätzliche Rundgang führt über Verladeplatz und Tauwerk zurück. |

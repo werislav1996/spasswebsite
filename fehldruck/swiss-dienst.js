@@ -10,6 +10,7 @@ import {enemies,injure,fireBack} from './combat.js'
 import {posten,ersatz,alteBesetzung,aussenposten,platzposten} from './swiss-dienstplan.js'
 import {stellen} from './swiss-postenorte.js'
 import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
+import {aufbruch,geleitGueltig} from './swiss-eskorte.js'
 import {platzSchritt} from './swiss-flugplatz.js'
 import {fahrzeugMasse,sitz,lokal,achse,ausstieg} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
@@ -249,7 +250,13 @@ function ausgeloest(s,r,map){
  if(a==='abzug'&&abflug(s))return 'Bildwagen fährt ab'
  if(a==='sicht'){
   const e=s.enemies[r.ids[0]]
-  if(aktiv(e)&&dist(e,s.p)<(s.op==='swiss03'&&sw.seat==='car1'?172:66)&&clear(s,eyes(e),eyes(s.p))&&Math.abs(angle(face(e,s.p)-e.yaw))<1.54)return 'Sicht vom Fahrersitz'
+  if(sw.n===3&&r.nr===1){
+   const v=sw.konvoi.find(q=>q.id===r.wagen)
+   if(!aktiv(e)||!v.hp||e.board!==v.id||dist(e,s.p)>144)return ''
+   if(clear(s,eyes(e),eyes(s.p),.03,false,v.id))return 'Sicht vom Fahrersitz'
+   return ''
+  }
+  if(aktiv(e)&&dist(e,s.p)<66&&clear(s,eyes(e),eyes(s.p))&&Math.abs(angle(face(e,s.p)-e.yaw))<1.54)return 'Sicht vom Fahrersitz'
  }
  if(a==='fracht'&&sw.fracht)return 'Fracht gezogen'
  return ''
@@ -370,8 +377,7 @@ export function dienstSchritt(s,map,dt,emit){
   }
   // Die Fahrzeuge warten an ihren realen Standorten. Nach dem Ausrücken
   // bleiben sie auch bei einem Halt oder einer Umkehr des Spielers unterwegs.
-  if(v.id==='swiss03/verfolger'&&s.p.x<279||v.id==='swiss03/kolonne'&&s.p.x<499||
-   v.id==='swiss03/vorhut'&&s.p.x<(s.p.z>0?3195:3324)||v.id==='swiss11/schuetze'&&s.p.x<151)continue
+  if(v.geleit&&!aufbruch(s,v,map)||v.id==='swiss11/schuetze'&&s.p.x<151)continue
   if(v.anlass==='querung'&&s.sw.phase>=4&&dist(s.p,map.nodes.Glasdach)<(v.kind==='car'?530:225)||
    s.sw.belegt===v.anlass||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true)||
    v.anlass==='betrieb'&&s.t>0||v.anlass==='signal'&&s.sw.connected)abfahrt(s,v,emit)
@@ -726,6 +732,7 @@ export function validSwissDienst(s,map){
  const besetzt=new Set(),namen=new Set(),wagen=new Set()
  for(const v of sw.konvoi){
   const plan=soll.get(v?.id)
+  if(!v||sw.n===3&&sw.strasse===2&&!geleitGueltig(v,map,t)||sw.n!==3&&v.geleit!==undefined)return false
   if(!plan||!konvoiGrenzen(v,plan)||!validPos(v)||!validPos(v.ursprung)||!Number.isFinite(v.yaw)||!Number.isFinite(v.door)||v.door<0||v.door>1||
     !Number.isFinite(v.hp)||!Number.isFinite(v.maxHP)||v.hp<0||v.hp>v.maxHP||v.maxHP>600||
     !Array.isArray(v.kurs)||v.kurs.length>256||v.kurs.some(p=>!validPos(p))||

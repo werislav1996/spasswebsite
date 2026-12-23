@@ -130,7 +130,7 @@ export function spiegel(scene,renderer){
  glas.position.z=.016;rahmen.add(glas);scene.add(rahmen)
  let zeit=-1
  return {update(s,v){
-  rahmen.visible=!!v&&!v.look&&v.kind==='car'&&v.state==='fahrt'
+  rahmen.visible=!!v&&!v.look&&v.kind==='car'&&v.state==='fahrt'&&(!v.dach||(v.antrieb?.glas||0)<.19)
   if(!rahmen.visible)return
   const p=achse(v,-.13,-1.527,1.682)
   rahmen.position.set(p.x,p.y,p.z);rahmen.rotation.set(.067,-v.yaw-.145,0,'YXZ')

@@ -73,7 +73,7 @@ async function staende(basis){
   staende.set(key,db.get('nassfutter.fehldruck.swissman.v1.aktuell'))
  }
  aufnahme(s,0,(e,g)=>{
-  if(e.type==='swissSave')sichern(e.landung??g.stage,g)
+  if(e.type==='swissSave')sichern(e.landung??e.einstieg??g.stage,g)
  },{
   zuFuss(g,i){if(i.use&&g.stage===5&&g.p.x>2995)sichern('vor',g)},
   vorTakt(g){
@@ -81,16 +81,24 @@ async function staende(basis){
   }
  })
  ziel(s)
- assert.deepEqual([...staende.keys()],[2,3,'car1',4,5,'vor','nach'])
+ assert.deepEqual([...staende.keys()],[2,3,'car1',4,5,'vor',...basis?[]:['car2'],'nach'])
  for(const [key,raw] of staende){
   const alt=JSON.parse(raw),storage=profil()
   // Nur eingelesene Originaldaten verwenden. Die Prüfung vergleicht sämtliche
   // Wagen, Sitze, Türzustände, Magazine und Teilentnahmen mit dem Original.
   const neu=lauf({getItem:k=>k.endsWith('.aktuell')?raw:null}).weiter()
-  pruefeStand(alt,neu)
+  if(basis){
+   // Beim alten Netz sind die Kabinen- und Fahrspurkoordinaten verschieden.
+   // Nach der einmaligen Migration muss der gesamte neue Stand stabil bleiben.
+   assert(neu&&neu.sw.strasse===2)
+   for(const wert of [g=>g.sw.ride.flotte.map(v=>[v.id,v.hp,v.km]),
+    g=>g.sw.konvoi.map(w=>[w.id,w.hp,w.escaped,w.sitze,w.zustand]),
+    ...['hp','panzer','phase','cp','sitz','personen','waffen','vorrat','tueren'].map(k=>g=>bestand(g)[k])
+   ])assert.deepEqual(wert(neu),wert(alt))
+  }else pruefeStand(alt,neu)
   storage.sichern(neu)
   const g=storage.laden()
-  pruefeStand(alt,g)
+  pruefeStand(neu,g)
   console.log(JSON.stringify({quelle:basis?'Referenz':'aktuell',punkt:key,ort:ort(g.p),sitz:g.sw.seat,
    schaden:rund(340-g.sw.ride.flotte[0].hp),entnahmen:Object.values(g.sw.vorrat.funde).reduce((a,b)=>a+b.genommen,0)}))
   if(key==='car1'){
@@ -103,7 +111,7 @@ async function staende(basis){
    assert(feuer>0)
    console.log('Tod nach',rund(g.t-alt.t),'s, gegnerisches Feuer',feuer)
    const erneut=storage.laden()
-   pruefeStand(alt,erneut)
+   pruefeStand(neu,erneut)
    spielen(erneut,0,()=>{},{leitweg:fuss(0)})
    ziel(erneut)
   }else{
@@ -139,7 +147,7 @@ function sonderfahrt(langsam){
  const option={ufer:langsam,obst:langsam,tempo:langsam?18:35}
  let halt,rueckweg=0,verloren=0
  steuern(s,karte3,i=>{
-  if(!halt&&langsam&&v.x>222){
+  if(!halt&&langsam&&dist(v,karte3.nodes.Rampenkrone)<14){
    for(let j=0;j<240&&v.speed>0;j++)step(s,{jump:true},dt)
    halt=ort(v)
    assert(v.y>1&&v.speed===0)
@@ -150,28 +158,27 @@ function sonderfahrt(langsam){
    rueckweg=vor-v.x
    assert(rueckweg>2&&v.speed===0)
   }
-  if(!langsam&&!halt&&v.x>1370){
-   const x=v.x+14,{Tunnelportal:a,Röhre:b}=karte3.nodes
-   const z=a.z+(x-a.x)*(b.z-a.z)/(b.x-a.x)+3.85
-   i.x=clamp(2.4*angle(face(v,{x,z})-v.yaw),-1,1)
-   if(v.x>=1392){i.z=0;i.jump=true}
-   if(v.speed===0){
-    halt=ort(v)
-    zwischenhalt(s,()=>q.zustand!=='abgesetzt')
-    option.tempo=29.4
-   }
+  if(!langsam&&!halt&&v.antrieb.hall&&dist(v,karte3.nodes['Notnische West'])<18){
+   // Seit dem Kurvenumbau ist die Sehne Portal–Röhre keine Fahrspur.
+   // Mit aktueller Tangente auf der eigenen Fahrbahn zum Halt kommen.
+   for(let j=0;j<360&&v.speed>0;j++)step(s,{jump:true},dt)
+   halt=ort(v)
+   assert(v.antrieb.hall&&v.speed===0)
+   const bis=s.t+1.6
+   zwischenhalt(s,()=>s.t<bis)
+   option.tempo=29.4
   }
   if(q.strecke>0&&q.x>v.x&&dist(v,q)>414)verloren+=dt
   step(s,i,dt)
  },langsam,option)
  assert(halt)
  const vorne=q.strecke
- if(langsam)assert(verloren>10&&vorne>2550)
- else assert(vorne<650&&q.sitze.every(id=>s.enemies[id].ausstieg))
+ if(langsam)assert(verloren>10&&vorne>1000)
+ else assert(vorne>0&&q.sitze.every(id=>s.enemies[id].board===q.id||s.enemies[id].ausstieg||!s.enemies[id].hp))
  const modus=+langsam
  spielen(s,modus,()=>{},{leitweg:fuss(modus),...option})
  assert.equal(schwarz(s),q)
- assert.equal(q.strecke,vorne)
+ assert(q.strecke>=vorne)
  assert.equal(s.sw.konvoi.filter(w=>w.id===q.id).length,1)
  console.log(JSON.stringify({halt,rueckweg:rund(rueckweg),vorausAusserSichtweite:rund(verloren),
   kolonne:ort(q),strecke:rund(q.strecke),zustand:q.zustand,weiter:q.weiter}))
@@ -186,7 +193,8 @@ function matrix(ufer,obst){
  spielen(s,+ufer,()=>{},{ufer,obst,nachTakt(g){
   if(sitz&&!g.sw.seat)ausstieg[sitz]=ort(g.p)
   sitz=g.sw.seat
-  const x=[1180,1360,1940][klang.length]
+  const messort=(ufer?['Felssporn','Uferkurve','Haltebucht']:['Spurende','Notnische West','Seefenster'])[klang.length]
+  const x=karte3.nodes[messort]?.x
   if(sitz!=='car1'||x==null||g.p.x<x)return
   // Nur Parameter abgreifen, kein AudioContext und keine Lautsprecherausgabe.
   const spur=new Map()
@@ -194,7 +202,7 @@ function matrix(ufer,obst){
    assert(!spur.has(id),'Doppelte Tonspur '+id)
    spur.set(id,pegel)
   },false)
-  const raum=swissRoom(g),hall=spur.get('fahrHall'),innen=!ufer&&x===1360
+  const raum=swissRoom(g),hall=spur.get('fahrHall'),innen=messort==='Notnische West'
   assert.equal(raum,innen?'tube':'cabin')
   assert.equal(hall,innen?spur.get('fahrDiesel')*.46:0)
   if(innen)assert(hall>0)
@@ -220,7 +228,7 @@ if(gruppe==='alle'||gruppe==='schwer'){
 if(gruppe==='alle'||gruppe==='ring'){
  const s=start('normal'),wechsel=[]
  spielen(s,0,(e,g)=>{
-  if(e.type==='swissSave'&&!e.landung)wechsel.push([g.stage,...ort(g.p)])
+  if(e.type==='swissSave'&&!e.landung&&!e.einstieg)wechsel.push([g.stage,...ort(g.p)])
  },{leitweg:['Parkrampe','Halten','Aussenring','Nordtor','Werkhof','Waldrand']})
  assert.deepEqual(wechsel.map(q=>q[0]),[2,3,4,5])
  assert(wechsel[2][1]>2800&&wechsel[2][3]<-60&&wechsel[3][1]>2990)

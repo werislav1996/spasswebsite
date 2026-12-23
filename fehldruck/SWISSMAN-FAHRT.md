@@ -1,5 +1,7 @@
 # SWISSMAN im Fahrzeug
 
+**Mission 03 · 23. Dezember 2026** · [Verfolgungsfahrt und Messungen](SWISSMAN-MITTELLAND-VERFOLGUNG.md) · [Bilder aus dem Cockpit](previews/mittelland-verfolgung/index.html). Die älteren Messwerte für 03 weiter unten beschreiben den Stand vor der neuen Streckenführung und den beiden Dachstationen.
+
 [Vergleichsgalerie öffnen](previews/fahrt/index.html) · [Messwerte als JSON](previews/fahrt/messwerte.json) · [Flugplatz und Übergabe](SWISSMAN-FLUGPLATZ.md) · [Heliflüge und Zielgrössen](SWISSMAN-HELIFLUG.md) · [Autostrecken und Panzer](SWISSMAN-STRASSENFAHRT.md)
 
 Die lokale Galerie enthält 24 Vorher-Nachher-Paare, zwölf zusätzliche Einzelbilder und acht kurze Filme. Zum Vergleichen die Trennlinie ziehen oder die Pfeiltasten benutzen. Die Dateien liegen gemeinsam unter `previews/fahrt/` und lassen sich offline öffnen.
@@ -17,12 +19,15 @@ Im FEHLDRUCK-Menü **SWISSMAN** öffnen und die Kampagne starten, fortsetzen ode
 | Lenken oder Wanne drehen | A / D | Bewegungsstick seitlich | linker Stick |
 | Bis zum Stillstand bremsen | Leertaste oder C | Springen oder Ducken | LB oder B |
 | Umsehen oder Geschütz führen | Maus | rechts wischen | rechter Stick |
-| Rückblick im Auto, sonst Bordwaffe wechseln | B | B | RB |
+| Rückblick im Auto, sonst Bordwaffe wechseln | B | Rückblick / Vorne oder Waffenwahl | RB |
 | Zielen | rechte Maustaste | Zielen | LT |
 | Nur an der Fernstation die Optik wechseln | Mausrad | Taste mit nächstem Bildwinkel | Y |
 | Abfeuern | linke Maustaste | Feuer | RT |
 
-- **03** beginnt am Steuer auf der Parkrampe. Zur Raststätte führen Tunnel und Uferstrasse. Anhalten und zur freien Seite aussteigen. Für die zweite Fahrt am Werkhof Landstrasse oder Obstgarten wählen. Ein zerstörter abgestellter Wagen startet beim Wiedereinstieg im Notbetrieb.
+- **03** beginnt am Steuer auf der Parkrampe. Zur Raststätte führen Tunnel und Uferstrasse. Anhalten und zur freien Seite aussteigen. Am Werkhof den gelben Wagen übernehmen und über das Dorf oder die Mosterei weiterfahren. Ein zerstörter abgestellter Wagen startet beim Wiedereinstieg im Notbetrieb.
+  - In beiden Autos führt der Blick das Dachgeschütz. Die Lenkung bleibt am Fahrzeug ausgerichtet. Zum Zielen die rechte Maustaste oder LT halten, auf dem Bildschirm **Optik** antippen. Das Fadenkreuz folgt dem Lauf. Bei einer schnellen Drehung kurz warten, bis es auf dem Ziel liegt.
+  - Mit der linken Maustaste oder RT feuern. Auf dem Touchscreen links fahren und rechts direkt auf **Feuer** ziehen, um mit demselben Finger zu zielen und zu schiessen. **Bremse** bringt den Wagen zum Halt. **Aussteigen** erscheint bei sicherem Tempo und freier Seite.
+  - **B**, **RB** oder **Rückblick** wechselt die Ansicht. Nach dem Zurückschalten den Abzug loslassen und erneut drücken. Ein Hindernis vor dem Lauf sperrt das Feuer. Der Werkstattwagen reagiert träger und braucht längere Kühlpausen. Auf die Bereitschaftsanzeige achten. Beide Stationen haben ihren eigenen Wärmestand.
 - **06 und 09** fliegen die Kurven automatisch. Das Seitengeschütz schwenkt nach rechts. Die Minigun läuft an und kühlt in den Feuerpausen ab. B wählt das Sprengrohr. Nach der Landung mit F aussteigen. Beide Landungen sind ohne Abschuss möglich.
 - **08, 09 und 12** haben einen Lift oder eine Gondel. F ruft die leere Kabine oder steigt am eigenen Halt ein. Nach dem Öffnen aussteigen. Für die Rückfahrt die Kabine erneut besteigen.
 - **10** beginnt zu Fuss. Martin bedient die AC-130 im Hangar. Das helle Dachkreuz kennzeichnet den Flugplatzdienst. Erst den Rollweg sichern, dann die Wagen Richtung Thun abfangen. Das Geleit kann auch während eines abgebrochenen Einsatzes weiterfahren.
