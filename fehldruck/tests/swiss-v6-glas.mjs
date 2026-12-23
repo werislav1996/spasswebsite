@@ -10,9 +10,13 @@ import {shot,schussbahn,fireBack,fly} from '../combat.js'
 import {launchSalvo} from '../flugbahn.js'
 import {glasbruch} from '../swiss-glas.js'
 const leer=()=>{},start=n=>fresh(kennung(n),false,[])
+// 33 Feldmitten lagen schon vor dem Ortsumbau hinter Rahmen oder Wänden.
+// Ein freigelegtes Feld darf kein verdecktes in einer anderen Karte ausgleichen.
+const deckung={1:9,2:10,4:7,8:1,11:2,12:4}
 let segment=0,verst=0,felder=0,erreicht=0
 for(const n of folge){
  const s=start(n),m=karte(s.op),glas=m.solids.filter(b=>b.kind==='sglass')
+ const zuvor=erreicht
  assert.equal(new Set(m.scheiben.map(q=>q.damageId)).size,m.scheiben.length)
  assert(glas.every(q=>!!q.fenster!==!!q.verstaerkt))
  segment+=glas.length;verst+=glas.filter(q=>q.verstaerkt).length
@@ -30,20 +34,22 @@ for(const n of folge){
   }
   if(frei)erreicht++
  }
+ assert(m.scheiben.length-(erreicht-zuvor)<=(deckung[n]||0),s.op+' · zusätzliche verdeckte Feldmitten')
  assert(erster)
  assert(glasbruch(s,erster,leer))
  assert(!glasbruch(s,erster,leer))
  const kopie=lesen(JSON.stringify(s))
  assert(kopie,s.op)
+ assert.equal(kopie.sw.glasplan,1)
  assert.deepEqual(kopie.damage,s.damage)
  const falsch=structuredClone(kopie)
  falsch.damage['glas-999999']={at:0,from:1,level:1}
  assert(!lesen(JSON.stringify(falsch)))
 }
-assert.equal(segment,1164)
+assert.equal(segment,1051)
 assert.equal(verst,179)
-assert.equal(felder,2646)
-assert(erreicht>=2613,'Mehr Felder hinter einer Deckung als bei der geprüften Kartengeneration')
+assert.equal(felder,2723)
+assert(erreicht>=felder-33)
 console.log({segment,verst,felder,erreicht})
 function lage(um=false){
  const s=start(8),e=s.enemies[0],x=-1.27,y=1.45,z=um?8.4:10.6,v={x:0,y:0,z:um?1:-1},a={x,y,z}
@@ -86,10 +92,25 @@ for(const zeitlupe of [false,true]){
  assert.equal(wert-s.p.hp-s.p.armor,19)
 }
 {
- const s=start(2),p={x:-130.64895833333335,y:7.69,z:-43.46},v={x:0,y:0,z:1},q={}
+ // An derselben Stelle lief der alte Steg diagonal vor dem Südfenster.
+ // Dessen beide früheren Schäden dürfen die neue Fassade nicht öffnen.
+ const alt=start(2),bruch={level:1,from:1,at:0}
+ delete alt.sw.glasplan
+ alt.damage={'glas-5-6-1':bruch,'steg-15-0-1':bruch}
+ const s=lesen(JSON.stringify(alt)),p={x:-130.64895833333335,y:7.69,z:-43.46},v={x:0,y:0,z:1},q={}
+ assert.deepEqual(s?.damage,{})
+ schussbahn(s,p,v,4.5,leer,q)
+ assert.deepEqual(Object.keys(s.damage),['glas-6-1-1'])
+ assert.equal(q.glasFaktor,.88)
+}
+{
+ // Die heutige Doppelscheibe liegt vor dem querenden Personalflur.
+ const s=start(2),p={x:-138.76,y:7.69,z:-43.46},v={x:0,y:0,z:1},q={}
+ assert(stand(s,p.x,6,p.z))
  const hit=schussbahn(s,p,v,4.5,leer,q)
- assert.deepEqual(Object.keys(s.damage),['glas-5-6-1','steg-15-0-1'])
+ assert.deepEqual(Object.keys(s.damage),['glas-5-2-1','glas-431-14-1'])
  assert.equal(q.glasFaktor,.88**2)
+ assert.deepEqual(lesen(JSON.stringify(s))?.damage,s.damage)
  assert(hit.d>4&&hit.d<=4.5)
  const b=karte(s.op).solids.find(b=>b.verstaerkt)
  assert(!glasbruch(s,{body:b,at:b},leer))

@@ -1,0 +1,6412 @@
+[
+ {
+  "karte": "swiss05",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -206.34,
+   "y": 3.48,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.48,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -204.206,
+   "y": 3.9711,
+   "z": -109,
+   "vy": -1.6667,
+   "boden": 3.9542,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.146,
+   "y": 3.6111,
+   "z": -109,
+   "vy": 3.9333,
+   "boden": 3.5231,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -204.594,
+   "y": 4.1,
+   "z": -109,
+   "vy": 0.2,
+   "boden": 3.868,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -204.206,
+   "y": 3.9542,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.9542,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -206.34,
+   "y": 3.48,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.48,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -204.303,
+   "y": 3.9544,
+   "z": -109,
+   "vy": -2.1333,
+   "boden": 3.9327,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.243,
+   "y": 3.5494,
+   "z": -109,
+   "vy": 4.1667,
+   "boden": 3.5016,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -204.594,
+   "y": 4.135,
+   "z": -109,
+   "vy": 0.2,
+   "boden": 3.868,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -204.303,
+   "y": 3.9327,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.9327,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -206.34,
+   "y": 3.48,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.48,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -204.3418,
+   "y": 3.9442,
+   "z": -109,
+   "vy": -1.1067,
+   "boden": 3.924,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.243,
+   "y": 3.5494,
+   "z": -109,
+   "vy": 4.1667,
+   "boden": 3.5016,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -204.9529,
+   "y": 4.0305,
+   "z": -109,
+   "vy": 1.0633,
+   "boden": 3.7882,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -204.3418,
+   "y": 3.924,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.924,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -107.21,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1704,
+   "y": 3.42,
+   "z": -107.0252,
+   "vy": -4,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5791,
+   "y": 3.5711,
+   "z": -107.0252,
+   "vy": 3.9333,
+   "boden": 3.4269,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.06,
+   "z": -107.0252,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1704,
+   "y": 3.2955,
+   "z": -107.0252,
+   "vy": 0,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -107.21,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1408,
+   "y": 3.345,
+   "z": -107.0252,
+   "vy": -4.4667,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -107.1176,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.095,
+   "z": -107.0252,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1408,
+   "y": 3.302,
+   "z": -107.0252,
+   "vy": 0,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -107.21,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.129,
+   "y": 3.3567,
+   "z": -107.0252,
+   "vy": -3.7433,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -107.1176,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -206.9428,
+   "y": 3.9905,
+   "z": -107.0252,
+   "vy": 1.0633,
+   "boden": 3.3461,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.129,
+   "y": 3.3047,
+   "z": -107.0252,
+   "vy": 0,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -110.79,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1704,
+   "y": 3.42,
+   "z": -110.9748,
+   "vy": -4,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5791,
+   "y": 3.5711,
+   "z": -110.9748,
+   "vy": 3.9333,
+   "boden": 3.4269,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.06,
+   "z": -110.9748,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1704,
+   "y": 3.2955,
+   "z": -110.9748,
+   "vy": 0,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -110.79,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1408,
+   "y": 3.345,
+   "z": -110.9748,
+   "vy": -4.4667,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -110.8824,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.095,
+   "z": -110.9748,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1408,
+   "y": 3.302,
+   "z": -110.9748,
+   "vy": 0,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -110.79,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.129,
+   "y": 3.3567,
+   "z": -110.9748,
+   "vy": -3.7433,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -110.8824,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -206.9428,
+   "y": 3.9905,
+   "z": -110.9748,
+   "vy": 1.0633,
+   "boden": 3.3461,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.129,
+   "y": 3.3047,
+   "z": -110.9748,
+   "vy": 0,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Intakte Kaibrüstung",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -10.4325,
+   "y": 4.1133,
+   "z": -31.675,
+   "vy": -3.5333,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -10.4325,
+   "y": 4.1311,
+   "z": -31.675,
+   "vy": 3.9333,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -10.4325,
+   "y": 4.62,
+   "z": -31.675,
+   "vy": 0.2,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -10.4325,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Intakte Kaibrüstung",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -10.4325,
+   "y": 4.05,
+   "z": -31.675,
+   "vy": -4,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -10.5295,
+   "y": 4.0694,
+   "z": -31.675,
+   "vy": 4.1667,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -10.4325,
+   "y": 4.655,
+   "z": -31.675,
+   "vy": 0.2,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -10.4325,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Intakte Kaibrüstung",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -10.4325,
+   "y": 4.0376,
+   "z": -31.675,
+   "vy": -3.2767,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -10.5295,
+   "y": 4.0694,
+   "z": -31.675,
+   "vy": 4.1667,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -10.4325,
+   "y": 4.5505,
+   "z": -31.675,
+   "vy": 1.0633,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -10.4325,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [
+    "Brüstung kai"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -129.5119,
+   "y": 14.61,
+   "z": -79.635,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.7626,
+   "y": 15.03,
+   "z": -81.6331,
+   "vy": -2.1333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -129.4438,
+   "y": 14.7411,
+   "z": -79.8166,
+   "vy": 3.9333,
+   "boden": 14.6619,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.8988,
+   "y": 15.23,
+   "z": -81.2698,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.7626,
+   "y": 15,
+   "z": -81.6331,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -129.5119,
+   "y": 14.61,
+   "z": -79.635,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.7966,
+   "y": 15.0017,
+   "z": -81.5423,
+   "vy": -2.6,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -129.4778,
+   "y": 14.6794,
+   "z": -79.7258,
+   "vy": 4.1667,
+   "boden": 14.6359,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.8988,
+   "y": 15.265,
+   "z": -81.2698,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.7966,
+   "y": 15,
+   "z": -81.5423,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -129.5119,
+   "y": 14.61,
+   "z": -79.635,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.8103,
+   "y": 15.0217,
+   "z": -81.506,
+   "vy": -1.5733,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -129.4778,
+   "y": 14.6794,
+   "z": -79.7258,
+   "vy": 4.1667,
+   "boden": 14.6359,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.0248,
+   "y": 15.1605,
+   "z": -80.9338,
+   "vy": 1.0633,
+   "boden": 14.9811,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.8103,
+   "y": 15,
+   "z": -81.506,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -128.8115,
+   "y": 14.58,
+   "z": -79.2526,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.5071,
+   "y": 14.6933,
+   "z": -79.1324,
+   "vy": -3.5333,
+   "boden": 14.5785,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.6593,
+   "y": 14.7111,
+   "z": -79.1324,
+   "vy": 3.9333,
+   "boden": 14.5642,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.5071,
+   "y": 15.2,
+   "z": -79.1324,
+   "vy": 0.2,
+   "boden": 14.5785,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -128.5071,
+   "y": 14.5785,
+   "z": -79.1324,
+   "vy": 0,
+   "boden": 14.5785,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -128.5071,
+   "y": 14.5785,
+   "z": -79.1324,
+   "vy": 0,
+   "boden": 14.5785,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -128.8115,
+   "y": 14.58,
+   "z": -79.2526,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.5832,
+   "y": 14.5594,
+   "z": -78.8919,
+   "vy": -4.2333,
+   "boden": 14.5111,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.7354,
+   "y": 14.6494,
+   "z": -79.1925,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.5832,
+   "y": 15.235,
+   "z": -78.8919,
+   "vy": 0.2,
+   "boden": 14.5111,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -128.5832,
+   "y": 14.5111,
+   "z": -78.8919,
+   "vy": 0,
+   "boden": 14.5111,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -128.5071,
+   "y": 14.5634,
+   "z": -79.0723,
+   "radius": 0.32,
+   "hoehe": 1.9732,
+   "von": {
+    "x": -128.5832,
+    "y": 14.7767,
+    "z": -79.0723,
+    "vy": 3.7,
+    "boden": 14.5563,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -128.5832,
+    "y": 14.8344,
+    "z": -79.0121,
+    "vy": 3.4667,
+    "boden": 14.5412,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -128.5832,
+   "y": 14.5111,
+   "z": -78.8919,
+   "vy": 0,
+   "boden": 14.5111,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -128.8115,
+   "y": 14.58,
+   "z": -79.2526,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.5832,
+   "y": 14.5591,
+   "z": -78.8859,
+   "vy": -3.51,
+   "boden": 14.5096,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.7354,
+   "y": 14.6494,
+   "z": -79.1925,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.5832,
+   "y": 15.1305,
+   "z": -78.8859,
+   "vy": 1.0633,
+   "boden": 14.5096,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -128.5832,
+   "y": 14.5096,
+   "z": -78.8859,
+   "vy": 0,
+   "boden": 14.5096,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -128.5832,
+   "y": 14.493,
+   "z": -78.8198,
+   "radius": 0.32,
+   "hoehe": 2.0398,
+   "von": {
+    "x": -128.5832,
+    "y": 14.7728,
+    "z": -79.0723,
+    "vy": 3.7,
+    "boden": 14.5563,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -128.5832,
+    "y": 15.0069,
+    "z": -78.946,
+    "vy": 2.23,
+    "boden": 14.5246,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -128.5832,
+   "y": 14.5096,
+   "z": -78.8859,
+   "vy": 0,
+   "boden": 14.5096,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -130.291,
+   "y": 14.58,
+   "z": -79.8074,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.5816,
+   "y": 14.6933,
+   "z": -79.9121,
+   "vy": -3.5333,
+   "boden": 14.5789,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -130.4847,
+   "y": 14.7111,
+   "z": -79.8169,
+   "vy": 3.9333,
+   "boden": 14.5642,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -130.5816,
+   "y": 15.2,
+   "z": -79.893,
+   "vy": 0.2,
+   "boden": 14.5741,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -130.6785,
+   "y": 14.5472,
+   "z": -79.8217,
+   "radius": 0.32,
+   "hoehe": 1.9239,
+   "von": {
+    "x": -130.4847,
+    "y": 14.7111,
+    "z": -79.8169,
+    "vy": 3.9333,
+    "boden": 14.5642,
+    "flaeche": "Bergungssteg",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -130.5816,
+    "y": 14.8267,
+    "z": -79.8264,
+    "vy": 3.4667,
+    "boden": 14.5575,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": -130.5816,
+   "y": 14.5789,
+   "z": -79.9121,
+   "vy": 0,
+   "boden": 14.5789,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -130.5816,
+   "y": 14.5789,
+   "z": -79.9121,
+   "vy": 0,
+   "boden": 14.5789,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -130.291,
+   "y": 14.58,
+   "z": -79.8074,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.5816,
+   "y": 14.63,
+   "z": -79.9073,
+   "vy": -4,
+   "boden": 14.5777,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -130.3878,
+   "y": 14.6494,
+   "z": -79.8121,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -130.5816,
+   "y": 15.235,
+   "z": -79.893,
+   "vy": 0.2,
+   "boden": 14.5741,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -130.5816,
+   "y": 14.5777,
+   "z": -79.9073,
+   "vy": 0,
+   "boden": 14.5777,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -130.6785,
+   "y": 14.5472,
+   "z": -79.8217,
+   "radius": 0.32,
+   "hoehe": 1.9895,
+   "von": {
+    "x": -130.5816,
+    "y": 14.7767,
+    "z": -79.8217,
+    "vy": 3.7,
+    "boden": 14.5563,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -130.5816,
+    "y": 14.8344,
+    "z": -79.8264,
+    "vy": 3.4667,
+    "boden": 14.5575,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -130.5816,
+   "y": 14.5777,
+   "z": -79.9073,
+   "vy": 0,
+   "boden": 14.5777,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -130.291,
+   "y": 14.58,
+   "z": -79.8074,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.5816,
+   "y": 14.6176,
+   "z": -79.9054,
+   "vy": -3.2767,
+   "boden": 14.5772,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -130.3878,
+   "y": 14.6494,
+   "z": -79.8121,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -130.5816,
+   "y": 15.1305,
+   "z": -79.8754,
+   "vy": 1.0633,
+   "boden": 14.5697,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -130.5816,
+   "y": 14.5772,
+   "z": -79.9054,
+   "vy": 0,
+   "boden": 14.5772,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -130.5816,
+   "y": 14.5772,
+   "z": -79.9054,
+   "vy": 0,
+   "boden": 14.5772,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -128.0218,
+   "y": 15,
+   "z": -80.9821,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -127.525,
+   "y": 15.1133,
+   "z": -80.833,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -127.8976,
+   "y": 15.1311,
+   "z": -80.833,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -127.525,
+   "y": 15,
+   "z": -80.833,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "scheitel": {
+   "x": -127.525,
+   "y": 15.62,
+   "z": -80.833,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -127.4008,
+   "y": 15,
+   "z": -80.833,
+   "radius": 0.32,
+   "hoehe": 2.1911,
+   "von": {
+    "x": -127.525,
+    "y": 15.4311,
+    "z": -80.833,
+    "vy": 2.5333,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -127.525,
+    "y": 15.5,
+    "z": -80.833,
+    "vy": 2.0667,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Drahtfüllung",
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -127.525,
+   "y": 15,
+   "z": -80.833,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -128.0218,
+   "y": 15,
+   "z": -80.9821,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -127.8355,
+   "y": 15.05,
+   "z": -80.7585,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -127.9597,
+   "y": 15.0694,
+   "z": -80.9076,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -127.8355,
+   "y": 15.655,
+   "z": -80.7585,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -127.8355,
+   "y": 15,
+   "z": -80.7585,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -127.8355,
+   "y": 15,
+   "z": -80.7585,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -128.0218,
+   "y": 15,
+   "z": -80.9821,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -127.8355,
+   "y": 15.0376,
+   "z": -80.7585,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -127.9597,
+   "y": 15.0694,
+   "z": -80.9076,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -127.8355,
+   "y": 15.5505,
+   "z": -80.7585,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -127.8355,
+   "y": 15,
+   "z": -80.7585,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -127.8355,
+   "y": 15,
+   "z": -80.7585,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung",
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -121.6763,
+   "y": 15,
+   "z": -86.27,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -121.3037,
+   "y": 15.1133,
+   "z": -85.9719,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -121.5521,
+   "y": 15.1311,
+   "z": -86.121,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -121.3037,
+   "y": 15.62,
+   "z": -85.9719,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -121.3037,
+   "y": 15,
+   "z": -85.9719,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -121.3037,
+   "y": 15,
+   "z": -85.8229,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": -121.4279,
+    "y": 15.2467,
+    "z": -85.9719,
+    "vy": 3.4667,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -121.3037,
+    "y": 15.3467,
+    "z": -85.9719,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -121.3037,
+   "y": 15,
+   "z": -85.9719,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -121.6763,
+   "y": 15,
+   "z": -86.27,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -121.3658,
+   "y": 15.05,
+   "z": -85.8974,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -121.6142,
+   "y": 15.0694,
+   "z": -86.1955,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -121.3658,
+   "y": 15.655,
+   "z": -85.8974,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -121.3658,
+   "y": 15,
+   "z": -85.8974,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -121.3037,
+   "y": 15,
+   "z": -85.8974,
+   "radius": 0.32,
+   "hoehe": 2.0683,
+   "von": {
+    "x": -121.3658,
+    "y": 15.3083,
+    "z": -85.8974,
+    "vy": 3.2333,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -121.3658,
+    "y": 15.3583,
+    "z": -85.8974,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -121.3658,
+   "y": 15,
+   "z": -85.8974,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -121.6763,
+   "y": 15,
+   "z": -86.27,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -121.3596,
+   "y": 15.0376,
+   "z": -85.89,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -121.6142,
+   "y": 15.0694,
+   "z": -86.1955,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -121.3596,
+   "y": 15.5505,
+   "z": -85.89,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -121.2292,
+   "y": 15,
+   "z": -85.89,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": -121.49,
+    "y": 15.1928,
+    "z": -86.0464,
+    "vy": 3.7,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -121.3596,
+    "y": 15.4269,
+    "z": -85.89,
+    "vy": 2.23,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": -121.3596,
+   "y": 15,
+   "z": -85.89,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -121.3596,
+   "y": 15,
+   "z": -85.89,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -115.953,
+   "y": 15,
+   "z": -91.0394,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -115.5805,
+   "y": 15.1133,
+   "z": -90.7413,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -115.8288,
+   "y": 15.1311,
+   "z": -90.8903,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -115.5805,
+   "y": 15.62,
+   "z": -90.7413,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -115.5805,
+   "y": 15,
+   "z": -90.7413,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -115.5805,
+   "y": 15,
+   "z": -90.5923,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": -115.7047,
+    "y": 15.2467,
+    "z": -90.7413,
+    "vy": 3.4667,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -115.5805,
+    "y": 15.3467,
+    "z": -90.7413,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -115.5805,
+   "y": 15,
+   "z": -90.7413,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -115.953,
+   "y": 15,
+   "z": -91.0394,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -115.6426,
+   "y": 15.05,
+   "z": -90.6668,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -115.8909,
+   "y": 15.0694,
+   "z": -90.9649,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -115.6426,
+   "y": 15.655,
+   "z": -90.6668,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -115.6426,
+   "y": 15,
+   "z": -90.6668,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -115.5805,
+   "y": 15,
+   "z": -90.6668,
+   "radius": 0.32,
+   "hoehe": 2.0683,
+   "von": {
+    "x": -115.6426,
+    "y": 15.3083,
+    "z": -90.6668,
+    "vy": 3.2333,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -115.6426,
+    "y": 15.3583,
+    "z": -90.6668,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -115.6426,
+   "y": 15,
+   "z": -90.6668,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -115.953,
+   "y": 15,
+   "z": -91.0394,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -115.6363,
+   "y": 15.0376,
+   "z": -90.6593,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -115.8909,
+   "y": 15.0694,
+   "z": -90.9649,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -115.6363,
+   "y": 15.5505,
+   "z": -90.6593,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -115.5059,
+   "y": 15,
+   "z": -90.6593,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": -115.7667,
+    "y": 15.1928,
+    "z": -90.8158,
+    "vy": 3.7,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -115.6363,
+    "y": 15.4269,
+    "z": -90.6593,
+    "vy": 2.23,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": -115.6363,
+   "y": 15,
+   "z": -90.6593,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -115.6363,
+   "y": 15,
+   "z": -90.6593,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -128.8412,
+   "y": 15,
+   "z": -81.9654,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.2074,
+   "y": 15.1133,
+   "z": -82.5615,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.9654,
+   "y": 15.1311,
+   "z": -82.1144,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.959,
+   "y": 15.62,
+   "z": -82.5615,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -130.2074,
+   "y": 15,
+   "z": -82.5615,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -130.2074,
+   "y": 15,
+   "z": -82.5615,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -128.8412,
+   "y": 15,
+   "z": -81.9654,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.1453,
+   "y": 15.05,
+   "z": -82.5615,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.9033,
+   "y": 15.0694,
+   "z": -82.0399,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.959,
+   "y": 15.655,
+   "z": -82.5615,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -130.1453,
+   "y": 15,
+   "z": -82.5615,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -130.1453,
+   "y": 15,
+   "z": -82.5615,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -128.8412,
+   "y": 15,
+   "z": -81.9654,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.1205,
+   "y": 15.0376,
+   "z": -82.5764,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.9033,
+   "y": 15.0694,
+   "z": -82.0399,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.7292,
+   "y": 15.5505,
+   "z": -82.5764,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -130.1205,
+   "y": 15,
+   "z": -82.5764,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -130.1205,
+   "y": 15,
+   "z": -82.5764,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Kanzelrand"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -122.4957,
+   "y": 15,
+   "z": -87.2533,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -122.8683,
+   "y": 15.1133,
+   "z": -87.5514,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -122.6199,
+   "y": 15.1311,
+   "z": -87.4024,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -122.8683,
+   "y": 15.62,
+   "z": -87.5514,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -122.8683,
+   "y": 15,
+   "z": -87.5514,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -122.8683,
+   "y": 15,
+   "z": -87.7004,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": -122.7441,
+    "y": 15.2467,
+    "z": -87.5514,
+    "vy": 3.4667,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -122.8683,
+    "y": 15.3467,
+    "z": -87.5514,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -122.8683,
+   "y": 15,
+   "z": -87.5514,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -122.4957,
+   "y": 15,
+   "z": -87.2533,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -122.8062,
+   "y": 15.05,
+   "z": -87.6259,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -122.5578,
+   "y": 15.0694,
+   "z": -87.3278,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -122.8062,
+   "y": 15.655,
+   "z": -87.6259,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -122.8062,
+   "y": 15,
+   "z": -87.6259,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -122.8683,
+   "y": 15,
+   "z": -87.6259,
+   "radius": 0.32,
+   "hoehe": 2.0683,
+   "von": {
+    "x": -122.8062,
+    "y": 15.3083,
+    "z": -87.6259,
+    "vy": 3.2333,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -122.8062,
+    "y": 15.3583,
+    "z": -87.6259,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -122.8062,
+   "y": 15,
+   "z": -87.6259,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -122.4957,
+   "y": 15,
+   "z": -87.2533,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -122.8124,
+   "y": 15.0376,
+   "z": -87.6334,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -122.5578,
+   "y": 15.0694,
+   "z": -87.3278,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -122.8124,
+   "y": 15.5505,
+   "z": -87.6334,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -122.9428,
+   "y": 15,
+   "z": -87.6334,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": -122.682,
+    "y": 15.1928,
+    "z": -87.4769,
+    "vy": 3.7,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -122.8124,
+    "y": 15.4269,
+    "z": -87.6334,
+    "vy": 2.23,
+    "boden": 15,
+    "flaeche": "Bergungssteg",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": -122.8124,
+   "y": 15,
+   "z": -87.6334,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -122.8124,
+   "y": 15,
+   "z": -87.6334,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -119.4997,
+   "y": 15,
+   "z": -89.75,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -119.8723,
+   "y": 15.1133,
+   "z": -90.0481,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -119.6239,
+   "y": 15.1311,
+   "z": -89.8991,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -119.8723,
+   "y": 15.62,
+   "z": -90.0481,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -119.8723,
+   "y": 15,
+   "z": -90.0481,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -119.8723,
+   "y": 15,
+   "z": -90.1971,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": -119.7481,
+    "y": 15.2467,
+    "z": -90.0481,
+    "vy": 3.4667,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -119.8723,
+    "y": 15.3467,
+    "z": -90.0481,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -119.8723,
+   "y": 15,
+   "z": -90.0481,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -119.4997,
+   "y": 15,
+   "z": -89.75,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -119.8102,
+   "y": 15.05,
+   "z": -90.1226,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -119.5618,
+   "y": 15.0694,
+   "z": -89.8246,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -119.8102,
+   "y": 15.655,
+   "z": -90.1226,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": -119.8102,
+   "y": 15,
+   "z": -90.1226,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -119.8723,
+   "y": 15,
+   "z": -90.1226,
+   "radius": 0.32,
+   "hoehe": 2.0683,
+   "von": {
+    "x": -119.8102,
+    "y": 15.3083,
+    "z": -90.1226,
+    "vy": 3.2333,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -119.8102,
+    "y": 15.3583,
+    "z": -90.1226,
+    "vy": 3,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": -119.8102,
+   "y": 15,
+   "z": -90.1226,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -119.4997,
+   "y": 15,
+   "z": -89.75,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -119.8164,
+   "y": 15.0376,
+   "z": -90.1301,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -119.5618,
+   "y": 15.0694,
+   "z": -89.8246,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -119.8164,
+   "y": 15.5505,
+   "z": -90.1301,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": -119.9468,
+   "y": 15,
+   "z": -90.1301,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": -119.686,
+    "y": 15.1928,
+    "z": -89.9736,
+    "vy": 3.7,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": -119.8164,
+    "y": 15.4269,
+    "z": -90.1301,
+    "vy": 2.23,
+    "boden": 15,
+    "flaeche": "Gischt",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": -119.8164,
+   "y": 15,
+   "z": -90.1301,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": -119.8164,
+   "y": 15,
+   "z": -90.1301,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.9081,
+   "y": 2.604,
+   "z": 5.6105,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.116,
+   "y": 2.584,
+   "z": 6.0635,
+   "vy": -4,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9774,
+   "y": 2.7351,
+   "z": 5.7917,
+   "vy": 3.9333,
+   "boden": 2.5773,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.116,
+   "y": 3.224,
+   "z": 6.0635,
+   "vy": 0.2,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 39.116,
+   "y": 2.5162,
+   "z": 6.0635,
+   "vy": 0,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 39.116,
+   "y": 2.5239,
+   "z": 6.1541,
+   "radius": 0.32,
+   "hoehe": 2.0868,
+   "von": {
+    "x": 39.0467,
+    "y": 2.8507,
+    "z": 5.9729,
+    "vy": 3.4667,
+    "boden": 2.5506,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 39.116,
+    "y": 2.9507,
+    "z": 6.0635,
+    "vy": 3,
+    "boden": 2.5162,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 39.116,
+   "y": 2.5162,
+   "z": 6.0635,
+   "vy": 0,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.9081,
+   "y": 2.604,
+   "z": 5.6105,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.116,
+   "y": 2.5834,
+   "z": 6.0635,
+   "vy": -4.2333,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9428,
+   "y": 2.6734,
+   "z": 5.7011,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.116,
+   "y": 3.259,
+   "z": 6.0635,
+   "vy": 0.2,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 39.116,
+   "y": 2.5162,
+   "z": 6.0635,
+   "vy": 0,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 39.116,
+   "y": 2.5239,
+   "z": 6.1541,
+   "radius": 0.32,
+   "hoehe": 2.1484,
+   "von": {
+    "x": 39.0813,
+    "y": 2.9123,
+    "z": 6.0635,
+    "vy": 3.2333,
+    "boden": 2.5372,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 39.116,
+    "y": 2.9623,
+    "z": 6.0635,
+    "vy": 3,
+    "boden": 2.5162,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 39.116,
+   "y": 2.5162,
+   "z": 6.0635,
+   "vy": 0,
+   "boden": 2.5162,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.9081,
+   "y": 2.604,
+   "z": 5.6105,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.4035,
+   "y": 2.3803,
+   "z": 6.025,
+   "vy": -4.21,
+   "boden": 2.3381,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9428,
+   "y": 2.6734,
+   "z": 5.7011,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.4035,
+   "y": 3.1545,
+   "z": 6.025,
+   "vy": 1.0633,
+   "boden": 2.3381,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 39.1212,
+   "y": 2.5219,
+   "z": 6.1677,
+   "radius": 0.32,
+   "hoehe": 2.0349,
+   "von": {
+    "x": 39.0121,
+    "y": 2.7968,
+    "z": 5.8823,
+    "vy": 3.7,
+    "boden": 2.5639,
+    "flaeche": "Lauf",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 39.2303,
+    "y": 3.0309,
+    "z": 6.025,
+    "vy": 2.23,
+    "boden": 2.4434,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 39.4035,
+   "y": 2.3381,
+   "z": 6.025,
+   "vy": 0,
+   "boden": 2.3381,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 39.4035,
+   "y": 2.3381,
+   "z": 6.025,
+   "vy": 0,
+   "boden": 2.3381,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.7581,
+   "y": 2.697,
+   "z": 5.6315,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.054,
+   "y": 2.677,
+   "z": 6.0157,
+   "vy": -4,
+   "boden": 2.5498,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.785,
+   "y": 2.8281,
+   "z": 5.8236,
+   "vy": 3.9333,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.0002,
+   "y": 3.317,
+   "z": 6.0157,
+   "vy": 0.2,
+   "boden": 2.5825,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 39.054,
+   "y": 2.5498,
+   "z": 6.0157,
+   "vy": 0,
+   "boden": 2.5498,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.8254,
+   "y": 2.697,
+   "z": 6.1118,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": 38.8119,
+    "y": 2.9437,
+    "z": 6.0157,
+    "vy": 3.4667,
+    "boden": 2.697,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.8388,
+    "y": 3.0437,
+    "z": 6.0157,
+    "vy": 3,
+    "boden": 2.6806,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 39.054,
+   "y": 2.5498,
+   "z": 6.0157,
+   "vy": 0,
+   "boden": 2.5498,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.7581,
+   "y": 2.697,
+   "z": 5.6315,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.0406,
+   "y": 2.602,
+   "z": 6.0157,
+   "vy": -4.4667,
+   "boden": 2.558,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7716,
+   "y": 2.7664,
+   "z": 5.7275,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.0002,
+   "y": 3.352,
+   "z": 6.0157,
+   "vy": 0.2,
+   "boden": 2.5825,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 39.0406,
+   "y": 2.558,
+   "z": 6.0157,
+   "vy": 0,
+   "boden": 2.558,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.8254,
+   "y": 2.697,
+   "z": 6.1118,
+   "radius": 0.32,
+   "hoehe": 2.0144,
+   "von": {
+    "x": 38.8119,
+    "y": 2.9514,
+    "z": 6.0157,
+    "vy": 3.4667,
+    "boden": 2.697,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.8254,
+    "y": 3.0053,
+    "z": 6.0157,
+    "vy": 3.2333,
+    "boden": 2.6888,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 39.0406,
+   "y": 2.558,
+   "z": 6.0157,
+   "vy": 0,
+   "boden": 2.558,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.7581,
+   "y": 2.697,
+   "z": 5.6315,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.0352,
+   "y": 2.6137,
+   "z": 6.071,
+   "vy": -3.7433,
+   "boden": 2.5659,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7716,
+   "y": 2.7664,
+   "z": 5.7275,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9505,
+   "y": 3.2475,
+   "z": 6.071,
+   "vy": 1.0633,
+   "boden": 2.6175,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.8409,
+   "y": 2.697,
+   "z": 6.2223,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": 38.7985,
+    "y": 2.8898,
+    "z": 5.9197,
+    "vy": 3.7,
+    "boden": 2.697,
+    "flaeche": "Lauf",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.8832,
+    "y": 3.1239,
+    "z": 6.071,
+    "vy": 2.23,
+    "boden": 2.6584,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 39.0352,
+   "y": 2.5659,
+   "z": 6.071,
+   "vy": 0,
+   "boden": 2.5659,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 39.0352,
+   "y": 2.5659,
+   "z": 6.071,
+   "vy": 0,
+   "boden": 2.5659,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.6919,
+   "y": 2.604,
+   "z": 4.0655,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.8772,
+   "y": 2.584,
+   "z": 3.5824,
+   "vy": -4,
+   "boden": 2.4502,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7087,
+   "y": 2.7351,
+   "z": 3.8723,
+   "vy": 3.9333,
+   "boden": 2.5773,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.8435,
+   "y": 3.224,
+   "z": 3.5824,
+   "vy": 0.2,
+   "boden": 2.4706,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 38.8772,
+   "y": 2.4502,
+   "z": 3.5824,
+   "vy": 0,
+   "boden": 2.4502,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.7424,
+   "y": 2.5239,
+   "z": 3.4857,
+   "radius": 0.32,
+   "hoehe": 2.0868,
+   "von": {
+    "x": 38.7256,
+    "y": 2.8507,
+    "z": 3.679,
+    "vy": 3.4667,
+    "boden": 2.5506,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.7424,
+    "y": 2.9507,
+    "z": 3.5824,
+    "vy": 3,
+    "boden": 2.5321,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 38.8772,
+   "y": 2.4502,
+   "z": 3.5824,
+   "vy": 0,
+   "boden": 2.4502,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.6919,
+   "y": 2.604,
+   "z": 4.0655,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.8688,
+   "y": 2.509,
+   "z": 3.5824,
+   "vy": -4.4667,
+   "boden": 2.4553,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7003,
+   "y": 2.6734,
+   "z": 3.9689,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.8435,
+   "y": 3.259,
+   "z": 3.5824,
+   "vy": 0.2,
+   "boden": 2.4706,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 38.8688,
+   "y": 2.4553,
+   "z": 3.5824,
+   "vy": 0,
+   "boden": 2.4553,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.7424,
+   "y": 2.5239,
+   "z": 3.4857,
+   "radius": 0.32,
+   "hoehe": 2.1484,
+   "von": {
+    "x": 38.734,
+    "y": 2.9123,
+    "z": 3.5824,
+    "vy": 3.2333,
+    "boden": 2.5372,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.7424,
+    "y": 2.9623,
+    "z": 3.5824,
+    "vy": 3,
+    "boden": 2.5321,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 38.8688,
+   "y": 2.4553,
+   "z": 3.5824,
+   "vy": 0,
+   "boden": 2.4553,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.6919,
+   "y": 2.604,
+   "z": 4.0655,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.8654,
+   "y": 2.5207,
+   "z": 3.6234,
+   "vy": -3.7433,
+   "boden": 2.4608,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7003,
+   "y": 2.6734,
+   "z": 3.9689,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.8123,
+   "y": 3.1545,
+   "z": 3.6234,
+   "vy": 1.0633,
+   "boden": 2.4931,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.7437,
+   "y": 2.5219,
+   "z": 3.4712,
+   "radius": 0.32,
+   "hoehe": 2.0349,
+   "von": {
+    "x": 38.7171,
+    "y": 2.7968,
+    "z": 3.7756,
+    "vy": 3.7,
+    "boden": 2.5639,
+    "flaeche": "Lauf",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.7702,
+    "y": 3.0309,
+    "z": 3.6234,
+    "vy": 2.23,
+    "boden": 2.5187,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 38.8654,
+   "y": 2.4608,
+   "z": 3.6234,
+   "vy": 0,
+   "boden": 2.4608,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 38.8654,
+   "y": 2.4608,
+   "z": 3.6234,
+   "vy": 0,
+   "boden": 2.4608,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.5419,
+   "y": 2.697,
+   "z": 4.0865,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.246,
+   "y": 2.9281,
+   "z": 3.7023,
+   "vy": -3.0667,
+   "boden": 2.8442,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.515,
+   "y": 2.8281,
+   "z": 3.8944,
+   "vy": 3.9333,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.2998,
+   "y": 3.317,
+   "z": 3.7023,
+   "vy": 0.2,
+   "boden": 2.8115,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 38.246,
+   "y": 2.8442,
+   "z": 3.7023,
+   "vy": 0,
+   "boden": 2.8442,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.4746,
+   "y": 2.697,
+   "z": 3.6062,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": 38.4881,
+    "y": 2.9437,
+    "z": 3.7023,
+    "vy": 3.4667,
+    "boden": 2.697,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm",
+     "Geländer"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.4612,
+    "y": 3.0437,
+    "z": 3.7023,
+    "vy": 3,
+    "boden": 2.7134,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm",
+     "Geländer"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 38.246,
+   "y": 2.8442,
+   "z": 3.7023,
+   "vy": 0,
+   "boden": 2.8442,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.5419,
+   "y": 2.697,
+   "z": 4.0865,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.2594,
+   "y": 2.8764,
+   "z": 3.7023,
+   "vy": -3.5333,
+   "boden": 2.836,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.5284,
+   "y": 2.7664,
+   "z": 3.9905,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.2998,
+   "y": 3.352,
+   "z": 3.7023,
+   "vy": 0.2,
+   "boden": 2.8115,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 38.2594,
+   "y": 2.836,
+   "z": 3.7023,
+   "vy": 0,
+   "boden": 2.836,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.4746,
+   "y": 2.697,
+   "z": 3.6062,
+   "radius": 0.32,
+   "hoehe": 2.0144,
+   "von": {
+    "x": 38.4881,
+    "y": 2.9514,
+    "z": 3.7023,
+    "vy": 3.4667,
+    "boden": 2.697,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm",
+     "Geländer"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.4746,
+    "y": 3.0053,
+    "z": 3.7023,
+    "vy": 3.2333,
+    "boden": 2.7052,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm",
+     "Geländer"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 38.2594,
+   "y": 2.836,
+   "z": 3.7023,
+   "vy": 0,
+   "boden": 2.836,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.5419,
+   "y": 2.697,
+   "z": 4.0865,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.363,
+   "y": 2.7892,
+   "z": 3.647,
+   "vy": -3.0433,
+   "boden": 2.7684,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.5284,
+   "y": 2.7664,
+   "z": 3.9905,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.363,
+   "y": 3.2475,
+   "z": 3.647,
+   "vy": 1.0633,
+   "boden": 2.7684,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 38.4591,
+   "y": 2.697,
+   "z": 3.4957,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": 38.5015,
+    "y": 2.8898,
+    "z": 3.7983,
+    "vy": 3.7,
+    "boden": 2.697,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Geländer"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.4168,
+    "y": 3.1239,
+    "z": 3.647,
+    "vy": 2.23,
+    "boden": 2.7356,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm",
+     "Geländer"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 38.363,
+   "y": 2.7684,
+   "z": 3.647,
+   "vy": 0,
+   "boden": 2.7684,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 38.363,
+   "y": 2.7684,
+   "z": 3.647,
+   "vy": 0,
+   "boden": 2.7684,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm",
+    "Geländer"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Untersicht",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.9,
+   "y": 0.1044,
+   "z": 4.84,
+   "vy": -2.8,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9,
+   "y": 0.1311,
+   "z": 4.84,
+   "vy": 3.9333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9,
+   "y": 0.4311,
+   "z": 4.84,
+   "vy": 2.5333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenplatte",
+   "x": 38.9,
+   "y": 0.4311,
+   "z": 4.84,
+   "radius": 0.32,
+   "hoehe": 1.8289,
+   "von": {
+    "x": 38.9,
+    "y": 0.4311,
+    "z": 4.84,
+    "vy": 2.5333,
+    "boden": 0,
+    "flaeche": "Abgang",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.9,
+    "y": 0.4311,
+    "z": 4.84,
+    "vy": 0,
+    "boden": 0,
+    "flaeche": "Abgang",
+    "kontakt": [],
+    "bewegung": "Fall"
+   }
+  },
+  "nachher": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Untersicht",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.9,
+   "y": 0.0383,
+   "z": 4.84,
+   "vy": -3.2667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9,
+   "y": 0.0694,
+   "z": 4.84,
+   "vy": 4.1667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9,
+   "y": 0.4467,
+   "z": 4.84,
+   "vy": 2.5333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenplatte",
+   "x": 38.9,
+   "y": 0.4467,
+   "z": 4.84,
+   "radius": 0.32,
+   "hoehe": 1.7983,
+   "von": {
+    "x": 38.9,
+    "y": 0.4467,
+    "z": 4.84,
+    "vy": 2.5333,
+    "boden": 0,
+    "flaeche": "Abgang",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.9,
+    "y": 0.4467,
+    "z": 4.84,
+    "vy": 0,
+    "boden": 0,
+    "flaeche": "Abgang",
+    "kontakt": [],
+    "bewegung": "Fall"
+   }
+  },
+  "nachher": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Untersicht",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.9,
+   "y": 0.0733,
+   "z": 4.84,
+   "vy": -2.87,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9,
+   "y": 0.0694,
+   "z": 4.84,
+   "vy": 4.1667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9,
+   "y": 0.4602,
+   "z": 4.84,
+   "vy": 1.9967,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenplatte",
+   "x": 38.9,
+   "y": 0.4602,
+   "z": 4.84,
+   "radius": 0.32,
+   "hoehe": 1.7894,
+   "von": {
+    "x": 38.9,
+    "y": 0.4602,
+    "z": 4.84,
+    "vy": 1.9967,
+    "boden": 0,
+    "flaeche": "Abgang",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 38.9,
+    "y": 0.4602,
+    "z": 4.84,
+    "vy": 0,
+    "boden": 0,
+    "flaeche": "Abgang",
+    "kontakt": [],
+    "bewegung": "Fall"
+   }
+  },
+  "nachher": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Erlaubte Ablage",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -225.3,
+   "y": 10.0582,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage",
+    "Platte"
+   ],
+   "bewegung": "vault"
+  },
+  "absprung": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "scheitel": {
+   "x": -225.3,
+   "y": 11.4997,
+   "z": -148.1582,
+   "vy": 0,
+   "boden": 10.71,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -225.3,
+   "y": 10,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage",
+    "Platte"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Erlaubte Ablage",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -225.3,
+   "y": 10.0582,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage",
+    "Platte"
+   ],
+   "bewegung": "vault"
+  },
+  "absprung": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "scheitel": {
+   "x": -225.3,
+   "y": 11.4997,
+   "z": -148.1582,
+   "vy": 0,
+   "boden": 10.71,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -225.3,
+   "y": 10,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage",
+    "Platte"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Erlaubte Ablage",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -225.3,
+   "y": 10.0727,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage",
+    "Platte"
+   ],
+   "bewegung": "vault"
+  },
+  "absprung": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "scheitel": {
+   "x": -225.3,
+   "y": 11.4411,
+   "z": -147.6105,
+   "vy": 0,
+   "boden": 10.71,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -225.3,
+   "y": 10,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage",
+    "Platte"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 34.6223,
+   "y": 14.3511,
+   "z": 10.0683,
+   "vy": -4.4667,
+   "boden": 14.2467,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.9059,
+   "y": 14.6511,
+   "z": 9.6335,
+   "vy": 3.9333,
+   "boden": 14.4952,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 34.6223,
+   "y": 15.14,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 14.2964,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 34.6223,
+   "y": 14.2467,
+   "z": 10.0683,
+   "vy": 0,
+   "boden": 14.2467,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 34.5278,
+   "y": 14.4579,
+   "z": 9.6987,
+   "radius": 0.32,
+   "hoehe": 2.0688,
+   "von": {
+    "x": 34.7169,
+    "y": 14.7667,
+    "z": 9.677,
+    "vy": 3.4667,
+    "boden": 14.4703,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 34.6223,
+    "y": 14.8667,
+    "z": 9.7205,
+    "vy": 3,
+    "boden": 14.4455,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 34.6223,
+   "y": 14.2467,
+   "z": 10.0683,
+   "vy": 0,
+   "boden": 14.2467,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 34.6223,
+   "y": 14.2644,
+   "z": 10.0466,
+   "vy": -4.9333,
+   "boden": 14.2591,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 35.0005,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 34.6223,
+   "y": 15.175,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 14.2964,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 34.6223,
+   "y": 14.2591,
+   "z": 10.0466,
+   "vy": 0,
+   "boden": 14.2591,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 34.5278,
+   "y": 14.4579,
+   "z": 9.6987,
+   "radius": 0.32,
+   "hoehe": 2.1305,
+   "von": {
+    "x": 34.6223,
+    "y": 14.8283,
+    "z": 9.6987,
+    "vy": 3.2333,
+    "boden": 14.4579,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 34.6223,
+    "y": 14.8783,
+    "z": 9.7205,
+    "vy": 3,
+    "boden": 14.4455,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 34.6223,
+   "y": 14.2591,
+   "z": 10.0466,
+   "vy": 0,
+   "boden": 14.2591,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 34.6625,
+   "y": 14.2963,
+   "z": 10.0379,
+   "vy": -4.21,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 35.0005,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 34.6625,
+   "y": 15.0705,
+   "z": 9.9009,
+   "vy": 1.0633,
+   "boden": 14.3423,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 34.5136,
+   "y": 14.4632,
+   "z": 9.6895,
+   "radius": 0.32,
+   "hoehe": 2.0096,
+   "von": {
+    "x": 34.8114,
+    "y": 14.7128,
+    "z": 9.6552,
+    "vy": 3.7,
+    "boden": 14.4827,
+    "flaeche": "Lauf",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 34.6625,
+    "y": 14.9469,
+    "z": 9.7922,
+    "vy": 2.23,
+    "boden": 14.4045,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 34.6625,
+   "y": 14.2641,
+   "z": 10.0379,
+   "vy": 0,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 34.6625,
+   "y": 14.2641,
+   "z": 10.0379,
+   "vy": 0,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 34.707,
+   "y": 14.7233,
+   "z": 9.4325,
+   "vy": -3.5333,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.901,
+   "y": 14.7411,
+   "z": 9.4325,
+   "vy": 3.9333,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 34.707,
+   "y": 15.23,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 34.707,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 34.61,
+   "y": 14.61,
+   "z": 9.4325,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": 34.707,
+    "y": 14.8567,
+    "z": 9.4325,
+    "vy": 3.4667,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 34.707,
+    "y": 14.9567,
+    "z": 9.4325,
+    "vy": 3,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 34.707,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 34.707,
+   "y": 14.66,
+   "z": 9.4325,
+   "vy": -4,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.998,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 34.707,
+   "y": 15.265,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 34.707,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 34.61,
+   "y": 14.61,
+   "z": 9.4325,
+   "radius": 0.32,
+   "hoehe": 2.0144,
+   "von": {
+    "x": 34.707,
+    "y": 14.8644,
+    "z": 9.4325,
+    "vy": 3.4667,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 34.707,
+    "y": 14.9183,
+    "z": 9.4325,
+    "vy": 3.2333,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 34.707,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 34.6512,
+   "y": 14.6476,
+   "z": 9.4325,
+   "vy": -3.2767,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.998,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 34.6512,
+   "y": 15.1605,
+   "z": 9.4325,
+   "vy": 1.0633,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 34.4984,
+   "y": 14.61,
+   "z": 9.4325,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": 34.804,
+    "y": 14.8028,
+    "z": 9.4325,
+    "vy": 3.7,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 34.6512,
+    "y": 15.0369,
+    "z": 9.4325,
+    "vy": 2.23,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 34.6512,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 34.6512,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.1277,
+   "y": 14.3511,
+   "z": 10.0683,
+   "vy": -4.4667,
+   "boden": 14.2467,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.8441,
+   "y": 14.6511,
+   "z": 9.6335,
+   "vy": 3.9333,
+   "boden": 14.4952,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.1277,
+   "y": 15.14,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 14.2964,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 37.1277,
+   "y": 14.2467,
+   "z": 10.0683,
+   "vy": 0,
+   "boden": 14.2467,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 37.2222,
+   "y": 14.4579,
+   "z": 9.6987,
+   "radius": 0.32,
+   "hoehe": 2.0688,
+   "von": {
+    "x": 37.0331,
+    "y": 14.7667,
+    "z": 9.677,
+    "vy": 3.4667,
+    "boden": 14.4703,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 37.1277,
+    "y": 14.8667,
+    "z": 9.7205,
+    "vy": 3,
+    "boden": 14.4455,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 37.1277,
+   "y": 14.2467,
+   "z": 10.0683,
+   "vy": 0,
+   "boden": 14.2467,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.1277,
+   "y": 14.2644,
+   "z": 10.0466,
+   "vy": -4.9333,
+   "boden": 14.2591,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.7495,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.1277,
+   "y": 15.175,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 14.2964,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 37.1277,
+   "y": 14.2591,
+   "z": 10.0466,
+   "vy": 0,
+   "boden": 14.2591,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 37.2222,
+   "y": 14.4579,
+   "z": 9.6987,
+   "radius": 0.32,
+   "hoehe": 2.1305,
+   "von": {
+    "x": 37.1277,
+    "y": 14.8283,
+    "z": 9.6987,
+    "vy": 3.2333,
+    "boden": 14.4579,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 37.1277,
+    "y": 14.8783,
+    "z": 9.7205,
+    "vy": 3,
+    "boden": 14.4455,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 37.1277,
+   "y": 14.2591,
+   "z": 10.0466,
+   "vy": 0,
+   "boden": 14.2591,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.0875,
+   "y": 14.2963,
+   "z": 10.0379,
+   "vy": -4.21,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.7495,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.0875,
+   "y": 15.0705,
+   "z": 9.9009,
+   "vy": 1.0633,
+   "boden": 14.3423,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 37.2364,
+   "y": 14.4632,
+   "z": 9.6895,
+   "radius": 0.32,
+   "hoehe": 2.0096,
+   "von": {
+    "x": 36.9386,
+    "y": 14.7128,
+    "z": 9.6552,
+    "vy": 3.7,
+    "boden": 14.4827,
+    "flaeche": "Lauf",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 37.0875,
+    "y": 14.9469,
+    "z": 9.7922,
+    "vy": 2.23,
+    "boden": 14.4045,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 37.0875,
+   "y": 14.2641,
+   "z": 10.0379,
+   "vy": 0,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 37.0875,
+   "y": 14.2641,
+   "z": 10.0379,
+   "vy": 0,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.043,
+   "y": 14.7233,
+   "z": 9.4325,
+   "vy": -3.5333,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.849,
+   "y": 14.7411,
+   "z": 9.4325,
+   "vy": 3.9333,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.043,
+   "y": 15.23,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 37.043,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 37.14,
+   "y": 14.61,
+   "z": 9.4325,
+   "radius": 0.32,
+   "hoehe": 2.0067,
+   "von": {
+    "x": 37.043,
+    "y": 14.8567,
+    "z": 9.4325,
+    "vy": 3.4667,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 37.043,
+    "y": 14.9567,
+    "z": 9.4325,
+    "vy": 3,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 37.043,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.043,
+   "y": 14.66,
+   "z": 9.4325,
+   "vy": -4,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.752,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.043,
+   "y": 15.265,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "kontakt": {
+   "x": 37.043,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 37.14,
+   "y": 14.61,
+   "z": 9.4325,
+   "radius": 0.32,
+   "hoehe": 2.0144,
+   "von": {
+    "x": 37.043,
+    "y": 14.8644,
+    "z": 9.4325,
+    "vy": 3.4667,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 37.043,
+    "y": 14.9183,
+    "z": 9.4325,
+    "vy": 3.2333,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "nachher": {
+   "x": 37.043,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.0988,
+   "y": 14.6476,
+   "z": 9.4325,
+   "vy": -3.2767,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.752,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.0988,
+   "y": 15.1605,
+   "z": 9.4325,
+   "vy": 1.0633,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "treffer": {
+   "koerper": "Treppenholm",
+   "x": 37.2516,
+   "y": 14.61,
+   "z": 9.4325,
+   "radius": 0.32,
+   "hoehe": 1.9528,
+   "von": {
+    "x": 36.946,
+    "y": 14.8028,
+    "z": 9.4325,
+    "vy": 3.7,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [],
+    "bewegung": "Aufstieg"
+   },
+   "nach": {
+    "x": 37.0988,
+    "y": 15.0369,
+    "z": 9.4325,
+    "vy": 2.23,
+    "boden": 14.61,
+    "flaeche": "Lauf",
+    "kontakt": [
+     "Treppenholm"
+    ],
+    "bewegung": "Aufstieg"
+   }
+  },
+  "kontakt": {
+   "x": 37.0988,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  },
+  "nachher": {
+   "x": 37.0988,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [
+    "Treppenholm"
+   ],
+   "bewegung": "Boden"
+  }
+ }
+]

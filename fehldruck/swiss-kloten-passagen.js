@@ -12,9 +12,7 @@ const gänge=[
  // den Brüstungsachsen. Die Glasfelder sitzen auf denselben Achsen.
  [-113,-81,-113,-89.5,6,7.31,'z','z'],
  [-174.94,-47,-175.625,-36,6,3.6,'z','z'],
- [-166.5,-30,-146,-30,6,3.6,'x','x'],
- [-130.1875,-37,-128.125,-40,6,3.6,'z','z'],
- [-168.351,-24,-160,-17.45,6,2.85,'z','x']
+ [-156,-38,-156,-18.5,6,2.85,'z','z']
 ]
 function feld([x,z,X,Z,y,w,anfang,ende]){
  const L=Math.hypot(X-x,Z-z),dx=(X-x)/L,dz=(Z-z)/L,winkel=Math.atan2(dx,dz)
@@ -53,7 +51,7 @@ export function passagenBau(m,B){
  }
  // Der Durchlass bleibt offen. Die Leser flankieren den Eingang, nie
  // die Lauflinie zwischen Stapeln, Treppe und Kontrollplätzen.
- for(const [x,z] of [[-175.625,-35.5],[-130.1875,-36.53],[-64,-56.55]]){
+ for(const [x,z] of [[-175.625,-35.5],[-135,-36.53],[-64,-56.55]]){
   for(const j of [-1,1])B('Ausweiskontrolle',x+j*(x===-64?1.865:1.57),6.584,z,.28,1.168,.77,stahl)
  }
  // Verlängerung des unteren Parktreppenpodests bis um die Ecke.
@@ -209,7 +207,7 @@ function reisebuero(k){
 }
 function personal(k,S){
  const {box:B,flat:F}=k
- for(const [x,z,name] of [[-175.625,-35.5,'KONTROLLE'],[-130.1875,-36.53,'CREW'],[-64,-56.55,'SERVICE   B14']]){
+ for(const [x,z,name] of [[-175.625,-35.5,'KONTROLLE'],[-135,-36.53,'CREW'],[-64,-56.55,'SERVICE   B14']]){
   const y=x===-64?8.73:8.77
   for(const j of [-1,1]){
    const u=x+j*(x===-64?1.865:1.57)

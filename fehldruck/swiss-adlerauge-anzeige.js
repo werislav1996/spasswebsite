@@ -63,9 +63,37 @@ function verdeckt(s){
  const ziel=aimHit(s,auge,strahl,weaponSpec(s.w,g).range)
  return !clear(s,auge,lauf,0)||ziel.d>8&&!clear(s,lauf,ziel.at,.06)
 }
+function steuerung(mobile,pad){
+ return pad?'R-Stick lenken · LT Zoom · A zurück':
+  mobile?'Wischen lenkt · Zoom · Zurück':'Maus lenkt · Rechts Zoom · F zurück'
+}
+function sinkflug(c,s,w,h,mobile,pad,klein,opt){
+ const {aktiv:a,angriff:q,wahl}=s.sw.adlerauge.drohnen
+ const x=w/2,y=h/2,px=klein?12:16,rand=klein?13:24
+ const ende=q.ende!==null,farbe=ende&&q.ergebnis!=='Treffer'?gold:mint
+ if(!ende){
+  const zeit=(s.t-q.ab).toFixed(1).replace('.',',')
+  zeile(c,'P'+(wahl+1)+' · SINKFLUG',rand+px*5,rand+10,farbe,px,w*.27)
+  zeile(c,Math.round(q.ort.y)+' m  '+(a.zoom?'3×':'1×')+'  '+zeit+' s',w-rand-54-px*5,rand+10,papier,px,w*.29)
+  winkel(c,x,y,klein?9:13,mint)
+  zeile(c,steuerung(mobile,pad),x,h-rand-12,mint,px,klein?w*.46:w*.56)
+ }else{
+  // Am Kontakt endet die Bildübertragung. Die Kamera steht genau auf
+  // der getroffenen Oberfläche, deren Rückseiten sonst sichtbar würden.
+  c.fillStyle='#071415';c.fillRect(0,0,w,h)
+  zeile(c,'P'+(wahl+1)+' · VERBINDUNG BEENDET',x,y-px-16,papier,px-1,w*.54)
+  zeile(c,q.ergebnis.toUpperCase(),x,y+7,farbe,px+3,w*.46)
+  c.fillStyle=farbe;c.fillRect(x-52,y+px+17,104*clamp((s.t-q.ende)/.62),2)
+  if(!opt.motion){
+   c.fillStyle='#071415';c.globalAlpha=clamp((s.t-q.ende-.47)/.15)
+   c.fillRect(0,0,w,h)
+  }
+ }
+}
 function kamera(c,s,w,h,project,mobile,pad,klein,opt){
  const d=s.sw.adlerauge.drohnen,a=d.aktiv,b=drohnenBlick(s)
- const farbe=d.angriff?gold:a.frei===1?mint:a.ziel?gold:papier
+ if(d.angriff)return sinkflug(c,s,w,h,mobile,pad,klein,opt)
+ const farbe=a.frei===1?mint:a.ziel?gold:papier
  const x=w/2,y=h/2,px=klein?12:16,rand=klein?13:24,breite=Math.min(w*.32,px*16.5)
  const titel='PREDATOR '+(d.wahl+1)+' · '+b.name.toUpperCase()
  zeile(c,titel,rand+breite/2,rand+10,mint,px,breite)
@@ -89,16 +117,16 @@ function kamera(c,s,w,h,project,mobile,pad,klein,opt){
  c.fillStyle=farbe;c.fillRect(x-1,y-1,3,3)
  c.fillStyle=grund;c.fillRect(x-37,y+r+6,74,6)
  c.fillStyle=farbe;c.fillRect(x-36,y+r+7,72*a.frei,4)
- const status=d.angriff?(d.angriff.ende===null?'ANFLUG':'EINSATZ ENDE'):
-  (a.frei===1?'FREI · ':a.ziel?'ERFASSE · ':'')+a.grund
+ const status=(a.frei===1?'FREI · ':a.ziel?'ERFASSE · ':'')+a.grund
  zeile(c,status,x,y+r+29,farbe,px,klein?w*.34:w*.43)
- const hilfe=pad?'A Zurück   RB Predator '+(2-d.wahl)+'   LT Zoom   RT Feuer':
-  mobile?'Wechsel · Predator '+(2-d.wahl):'F Zurück    B · Predator '+(2-d.wahl)+'    Rechts Zoom    Links Feuer'
- zeile(c,hilfe,x,h-rand-12,mint,px,klein?w*.47:w*.58)
- const zeit=s.t-a.ab,ende=d.angriff?.ende
- if(!opt.motion&&(zeit<.32||ende!=null)){
+ const hilfe=pad?'RB · Predator '+(2-d.wahl)+'   RT · Start':
+  mobile?'Wechsel · Predator '+(2-d.wahl)+'    Feuer · Start':'B · Predator '+(2-d.wahl)+'    Links · Start'
+ zeile(c,hilfe,x,h-rand-px-24,papier,px,klein?w*.46:w*.58)
+ zeile(c,steuerung(mobile,pad),x,h-rand-12,mint,px,klein?w*.46:w*.58)
+ const zeit=s.t-a.ab
+ if(!opt.motion&&zeit<.32){
   c.fillStyle='#071415'
-  c.globalAlpha=ende!=null?clamp((s.t-ende-.25)/.13):clamp(1-Math.abs(zeit-(a.hand?.14:0))/.16)
+  c.globalAlpha=clamp(1-Math.abs(zeit-(a.hand?.14:0))/.16)
   c.fillRect(0,0,w,h)
  }
 }
@@ -111,7 +139,7 @@ export function adlerAnzeige(c,s,w,h,project,mobile,pad,opt){
  }
  if(d.aktiv){
   kamera(c,s,w,h,project,mobile,pad,klein,opt)
-  treffervisier(c,s,klein?12:16)
+  if(!d.angriff)treffervisier(c,s,klein?12:16)
  }
  else{
   if(warnung)reflex(c,s,w,h,project,warnung,klein,opt)
@@ -143,24 +171,5 @@ export function drohnenBild(k,bewegt){
    g.position.set(q.x,q.y,q.z);g.rotation.set(0,-q.yaw,wahl?.15:-.15,'YXZ')
   })
  }
- const flug=k.begin()
- flug.name='Predator Anflug'
- k.ell(0,0,0,.21,.21,1.62,dunkel)
- k.ell(0,0,-.91,.33,.33,.66,0xffb349,12)
- k.ell(0,0,-2.15,.17,.17,2.43,0xfff6d1,12)
- k.end()
- bewegt.push(s=>{
-  const q=s.sw.adlerauge.drohnen.angriff
-  flug.visible=!!q&&q.ende===null
-  if(!flug.visible)return
-  // Die Abgasfahne beginnt am selben Punkt wie die Optik. Auch bei 3× darf
-  // ihr hinteres Ende nie die Kamera schneiden oder das ganze Ziel überdecken.
-  const b=drohnenBlick(s),abstand=b?len(q.ort,b):Infinity
-  flug.visible=abstand>2
-  if(!flug.visible)return
-  flug.scale.setScalar(b?clamp((abstand-2)/(b.fov<20?34:14)):1)
-  const v=s.sw.konvoi.find(v=>v.id===q.ziel)
-  flug.position.copy(q.ort)
-  if(v)flug.lookAt(v.x,v.y+1.35,v.z)
- })
+ // Die Flugkamera sitzt am vordersten Punkt. Kein Modell im eigenen Bild.
 }

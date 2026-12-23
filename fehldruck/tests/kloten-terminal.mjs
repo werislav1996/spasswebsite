@@ -106,7 +106,10 @@ for(const e of m.ways){
 }
 // Vom letzten Tritt seitlich bis hinter das Glas laufen. Nur die freie
 // Kante, nie der Durchlass selbst, darf auf Hüfthöhe den Strahl schneiden.
-for(const r of m.podeste){
+const galerie=m.podeste.filter(r=>/^(Ostpodest|Podest) (Nord|Süd)$/.test(r.name))
+assert.deepEqual(galerie.map(r=>r.name).sort(),['Ostpodest Nord','Ostpodest Süd','Podest Nord','Podest Süd'])
+for(const r of galerie){
+ assert.equal(r.y,9.62)
  const j=Math.sign(r.z+62)
  for(const v of [-1,0,1]){
   const p={x:r.x+v,y:9.62,z:-62+j*9.54},q={...p,z:-62+j*14}

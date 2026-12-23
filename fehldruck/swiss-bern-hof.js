@@ -35,11 +35,11 @@ function stiegen(k,m){
   const feld=(u,y,v,l,h,d,c,stil=0)=>B(...pos(u,y,v),quer?l:d,h,quer?d:l,c,stil)
   const u0=kurzA/L,u1=1-kurzB/L
   if(name==='Matte'&&quer)continue
-  const n=Math.max(1,Math.ceil(Math.abs(dy)/.165))
+  const n=e.treppe?.n??1
   const technisch=name==='Technik'||name==='Drucksaal',oben=name==='Laube'
   if(dy)for(let j=0;j<n;j++){
    const u=(j+.5)/n
-   feld(u,-.12,0,L/n+.008,.24,w,oben?0x986d4c:technisch?0x87938d:0xb9ad97,oben?19:technisch?7:5)
+   feld(u,-.12,0,L/n,.24,w,oben?0x986d4c:technisch?0x87938d:0xb9ad97,oben?19:technisch?7:5)
    if(dy)feld(u,.003,0,.052,.009,w-.12,j%6?grau:hell)
   }
   // Anschlussfläche und Jochköpfe teilen die Unterkante des lokalen

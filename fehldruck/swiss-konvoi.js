@@ -4,6 +4,7 @@ import {notice} from './combat.js'
 import {truppBeschuss} from './swiss-bodentrupp.js'
 import {gepanzert,panzerwirkung,panzerstand,panzerDruck} from './swiss-panzerwirkung.js'
 import {platzAbfahrt,platzTreffer} from './swiss-flugplatz.js'
+import {inDeckung} from './swiss-fahrzeugrahmen.js'
 import {sitz,ausstieg,achse,lokal,fahrzeugMasse,fuhrparkSperre,fahrzeugSchaden,wrackKontur} from './swiss-fuhrpark.js'
 import {add,vec,angle,face,clear,dist,len,sound,eyes,clamp,stand,wall} from './space.js'
 import {floorAt} from './layout.js'
@@ -642,6 +643,13 @@ export function konvoiSchritt(s,dt,emit,injure,feuern){
   if(!v.hp&&gepanzert(v)){
    v.zustand='Wrack';v.speed=0;v.defekt=true;v.bremslicht=false
    verloren(v);delete v.ziel
+   // Auch bei älteren Werk-Spielständen kann bereits jemand neben der
+   // Wanne stehen. Dann den letzten Schritt mit derselben Figur beenden.
+   if(v.ausstieg&&s.sw.dienstVersion!==3){
+    const e=s.enemies[v.ausstieg.figur]
+    if(!alive(e)){delete e.board;delete e.seat;delete v.ausstieg}
+    else if(!inDeckung(s,e))ausladen(s,v,dt,emit)
+   }
   }
   if(s.sw.dienstVersion===3){
    if(v.gesunken!=null)v.y=-Math.min(4.5,(s.t-v.gesunken)*1.5)

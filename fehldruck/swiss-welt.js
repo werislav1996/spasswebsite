@@ -14,6 +14,7 @@ import {hausTeil,wohnbild} from './swiss-zuerich-bild.js'
 import {wohnungstuer} from './swiss-zuerich-hausbild.js'
 import {strassenBau} from './swiss-zuerich-strasse.js'
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
+import {ortsbild} from './swiss-ortsraum.js'
 import {ortsbau} from './swiss-ortsbau.js'
 import {kontrolleBild} from './swiss-fahrbild.js'
 import {geologie} from './swiss-kulisse-fels.js'
@@ -32,13 +33,14 @@ function boden(k,m,c){
   const [art,farbe]=deckhaut(m,r||m.podeste?.find(q=>Math.abs(q.y-y)<.1&&Math.abs(q.x-x)<.1&&Math.abs(q.z-z)<.1),c.floor)
   k.box(x,y-.115,z,w,.23,d,farbe,art)
  }
- stairwork(k,m.stiegen?m.ramps.filter(r=>r.length<8):m.ramps,m.stiegen?[]:m.rails)
+ stairwork(k,m.stiegen?m.ramps.filter(r=>r.length<8):m.ramps,m.stiegen?[]:m.rails,true)
 }
 function innenraum(m,x,y,z){return m.rooms.some(r=>r.inside&&y>=r.y-.25&&y<r.y+r.h&&Math.abs(r.x-x)<r.w/2+.29&&Math.abs(r.z-z)<r.d/2+.29)}
-function weg(k,m,c,e){
+export function weg(k,m,c,e){
  const {w,kind,zuerich}=e
  if(zuerich||e.nurWeg||['indoor','air','cable'].includes(kind))return
- const profil=wegAchse(e)
+ if(e.austritt&&!e.austritt.nurWeg)weg(k,m,c,e.austritt)
+ const profil=e.treppe||wegAchse(e)
  if(!profil)return
  const {a,b,x,y,z,L}=profil
  const A=Math.atan2(x,z),winkel=-Math.atan2(y,L),d=Math.hypot(L,y)
@@ -48,19 +50,23 @@ function weg(k,m,c,e){
  const hoehe=m.n===11?6.2:4.9,innen=m.n===8
  // Der physische Korridor hat runde Enden. Bei einer schräg angeschnittenen
  // Schwelle liegen die Enden neben dem ursprünglichen Raumknoten.
- for(const p of [a,b])if(m.n!==1&&p.w===0&&p.i!=null&&m.points[p.i]?.w){
+ for(const p of [a,b])if(!stufen&&m.n!==1&&(!e.austritt||p!==b)&&p.w===0&&p.i!=null&&m.points[p.i]?.w){
   k.cyl(p.x,p.y-.138,p.z,w,.239,w,str?0x515150:c.floor,str?4:5)
  }
  if(stufen){
   const [art,farbe]=deckhaut(m,e,light)
-  const n=e.stufenzahl??Math.max(1,Math.ceil(Math.abs(y)/.165))
+  const {n}=profil
   // Tragplatte und Setzstufen schliessen die Unterseite vom ersten
   // Antritt bis zum letzten Podest. Metallstege behalten ihre Wangen.
-  if(m.n===2||m.n===4||m.n===8||m.n===12)block(0,.5,-.235,w-.023,d,.151,slate,17)
+  block(0,.5,-.212,w-.038,d,.186,slate,17)
+  // Geschlossene Stirn am Podest. Auf schrägen Läufen bleibt der
+  // Querriegel rechtwinklig zur Achse und reicht bis zur Wange.
+  for(const u of [0,1])block(0,u,-.173,w-.026,.108,.312,charcoal,6,0)
   for(let i=0;i<n;i++){
    const u=(i+.5)/n
-   block(0,u,-.117,w,L/n+.012,.234,farbe,art,0)
-   block(0,u,.002,w,.064,.012,i%7?charcoal:gelb,0,0)
+   block(0,u,-.117,w,L/n,.234,farbe,art,0)
+   const nase=Math.sign(y)*(L/n-.086)/(2*L)
+   block(0,u-nase,.002+y*nase,w-.089,.064,.012,i%7?charcoal:gelb,0,0)
   }
  }else{
   const [art,farbe]=deckhaut(m,e,c.floor)
@@ -103,10 +109,11 @@ function weg(k,m,c,e){
   const v=s*w*.5
   if(kind==='tunnel'||e.ast||(innen&&kind==='walk'))continue
   if(stufen||steg){
-   // Wo sich Steig und Fahrweg treffen, endet der Handlauf an der Fahrbahn.
-   const rand=p=>Math.min(.43,Math.max(0,...m.ways.filter(e=>e.kind==='road'&&(e.a.i===p.i||e.b.i===p.i)).map(e=>e.w*.53/L)))
-   const l=rand(a),r=1-rand(b),mitte=(r+l)*.5,lang=(r-l)*d
-   block(v,mitte,-.25,.16,lang,.38,charcoal)
+   const seite=profil.seiten.find(q=>Math.sign(q.v)===s)
+   if(!seite)continue
+   const {von:l,bis:r}=seite,mitte=(r+l)*.5,lang=(r-l)*d
+   // Der Träger bleibt unter dem ganzen Lauf, auch bei einem offenen Ausgang.
+   block(v,.5,-.203,.16,d,.41,charcoal)
    for(const H of [.055,.48,1.04])block(v,mitte,H,.069,lang,.068,H>1?c.accent:charcoal)
    const n=Math.max(1,Math.ceil(lang/2.8))
    for(let j=0;j<=n;j++)block(v,l+(r-l)*j/n,.52,.089,.089,1.06,charcoal,0,0)
@@ -310,6 +317,7 @@ export function buildSwiss(scene,map,images,camera){
  umfeld(k,map,c,bewegt)
  kontrolleBild(k,map,bewegt)
  ortsbau(k,map,bewegt)
+ ortsbild(k,map)
  versorgungsbild(k,map,bewegt)
  if(map.n===13)drohnenBild(k,bewegt)
  k.finish()

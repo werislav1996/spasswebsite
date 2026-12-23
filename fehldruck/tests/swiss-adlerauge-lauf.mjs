@@ -91,11 +91,16 @@ export function sichern(s,modus,{lauf,nach,tick,N,option}){
  decken([17,15,16],()=>q.phase>=2&&ausgefallen(17),80)
  gehen('Beobachtung','Funkplatz','Leitstandzugang',at(-2.55,6),at(2.5,6))
  bis(()=>q.x>=1)
+ // Das östliche Signal hat zwei Bediener und einen möglichen Schützen.
+ // In Deckung nachladen, bevor der längere Anflug beginnt.
+ if(current(s.w)===mag&&mag.mag<5&&mag.reserve){
+  tick({reload:true});bis(()=>!s.w.reload,8)
+ }
  anPult()
  abfangen('apcOst',1)
  vorPult()
  gehen('Quergang Ost',at(14,-1.45))
- decken([31,32,33],()=>[32,33].every(ausgefallen)&&(!modus||ausgefallen(31))||q.x>=20,80)
+ decken([31,32,33],()=>[32,33].every(ausgefallen)&&(!modus||ausgefallen(31)),80)
  gehen('Quergang Ost')
  anPult()
  abfangen('heliAngriff',0)

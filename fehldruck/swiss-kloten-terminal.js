@@ -53,8 +53,12 @@ export function terminalSchwellen(m){
   m.decks.push([l,u,z-tiefe/2,z+tiefe/2,r.y])
   // Das Nordportal erhält die volle Verglasung aus passagenBau.
   if(seite==='N')continue
-  for(const x of [l,u])m.solids.push({id:'Anschlussglas',kind:'sglass',mat:'glass',
-   x,y:r.y+.61,z,w:.074,h:1.22,d:tiefe})
+  for(const x of [l,u]){
+   // Der neue Personalflur kreuzt direkt vor der Schleuse.
+   const d=name==='Abflughalle'?1:tiefe
+   m.solids.push({id:'Anschlussglas',kind:'sglass',mat:'glass',
+    x,y:r.y+.61,z:z+(d-tiefe)/2,w:.074,h:1.22,d})
+  }
  }
 }
 
@@ -103,7 +107,10 @@ export function terminalBau(m){
   if(ost)B('Brüstung Ost',b.x,unten+1.24,b.z,b.w,2.48,b.d,alu,17,'concrete')
   scheibe('Lichthof',b.x,(y0+oben-.55)/2,b.z,b.w,oben-.55-y0,b.d)
  }
- for(const [x,z,w,d,y] of [[-126.06,-43,7.21,.15,9.3],[-113,-81,7.21,.15,9.3],[-84.5,-62,.15,7.21,11],[-141.5,-62,.15,7.21,11]]){
+ // Das Oberlicht schliesst genau die Öffnung über der Crewschleuse.
+ // Die übrige Südfassade ist bereits mit Lichthof-Feldern belegt.
+ const [[links,rechts]]=m.nodes.Abflughalle.sides.S
+ for(const [x,z,w,d,y] of [[(links+rechts)/2,-43,rechts-links,.15,9.3],[-113,-81,7.21,.15,9.3],[-84.5,-62,.15,7.21,11],[-141.5,-62,.15,7.21,11]]){
   scheibe('Oberlicht',x,(y+16)/2,z,w,16-y,d)
   B('Türsturz',x,y,z,w+.05,.2,d+.05)
  }

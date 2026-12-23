@@ -1,0 +1,56 @@
+// Nur bei Spielständen vor dem Ortsumbau. Die Zonen decken die früheren
+// Korridore und neuen Baukörper ab, einschliesslich der alten Austritte.
+// Intakte Positionen, Fahrten und andere Stockwerke bleiben unverändert.
+import {stand} from './space.js'
+import {untergrund} from './swiss-karte.js'
+
+const abschnitte={
+ 2:[[-189,-115,-54,-10,6,6,'Schalter|Personalkontrolle|Ausweiskontrolle|Dienstgang|Personalflur|Crewschleuse|Hallentür Süd|Südlicher Vorraum|Zollzugang'],
+    [-166,-143,-35,-10,6,6,'Personal-WC|Personalflur']],
+ 3:[[2880,2944,6,49,0,0,'Ersatzteillager|Materialübergabe|Reifenmontage'],
+    [2925,2999,43,100,0,0,'Anlieferung|Laderand|Schleppkurve|Tor']],
+ 4:[[-53,-32,-28,0,4,4,'Gartenhaus|Rosentor|Pflegeweg|Rosenbogen|Rosengarten'],
+    [-34,-20,45,61,0,4,'Umkleide|Gartenabsatz|Hangkehre|Uferabsatz|Liegewiese']],
+ 5:[[-204,-97,-110,-37,4,4,'Flussufer|Mühlentor|Hofmauer|Mühlenquai|Bäckergasse|Backhaustor|Schmale Gasse|Marktbogen|Kornmarkt'],
+    [-55,10,-81,-37,4,4,'Mehllager|Mehlhof|Speichertor|Kopfsteinplatz']],
+ 6:[[-116,-22,-52,-11,0,6,'Nordtor Flughalle|Westpodest Flugstand|Weststeg|Flugstand|Oststeg|Ostpodest Flugstand|Startvorplatz']],
+ 8:[[-216,-135,-120,-62,10,10,'Materialgang|Materialschleuse|Ausgabeflur|Kantineneingang|Kantine'],
+    [-40,12,-65,-25,10,10,'Schlaftrakt|Stationsflur|Sprechstunde|Sanitätsgang|Sanität']],
+ 9:[[-174,-43,-13,92,0,0,'Hinterhof|Hofweg|Skischuhweg|Käsereigasse|Gästeeingang|Gasthaus|Stationsgasse|Stationsplatz|Talstation'],
+    [-164,-96,-11,23,0,0,'Hinterhof|Wirtschaftshof|Skiausgabe|Skiverleih']],
+ 12:[[65,170,43,89,12,12,'Schaltraum|Kabeltrasse|Bühnentor|Ladehof Medienhaus|Antritt Technik|Seitenausgang']]
+}
+function korrigiere(s,m,p){
+ const passt=q=>Math.abs(untergrund(m,q.x,q.z,q.y)-q.y)<.19&&stand(s,q.x,q.y,q.z,.33,q.crouch?1.12:1.76)
+ if(!p||passt(p))return
+ let best,abstand=Infinity
+ for(const [l,r,t,b,h,H,zug] of abschnitte[m.n]||[]){
+  if(p.x<l||p.x>r||p.z<t||p.z>b||p.y<h-.1||p.y>H+.24)continue
+  const orte=zug.split('|').map(name=>m.nodes[name])
+  for(let i=1;i<orte.length;i++){
+   const a=orte[i-1],b=orte[i],dx=b.x-a.x,dz=b.z-a.z
+   // Auf flachen Abschnitten die nächstgelegene freie Stelle übernehmen.
+   // Bei Treppen nur die Podeste wählen, nie einen Punkt im Geländer.
+   const n=a.y===b.y?Math.ceil(Math.hypot(dx,dz)/.65):1
+   for(let j=0;j<=n;j++){
+    const u=j/n,q={x:a.x+u*dx,y:a.y+u*(b.y-a.y),z:a.z+u*dz}
+    const d=Math.hypot(p.x-q.x,p.z-q.z,2*(p.y-q.y))
+    if(d<abstand&&passt(q)){best=q;abstand=d}
+   }
+  }
+ }
+ if(best){
+  Object.assign(p,best)
+  if(p===s.p)Object.assign(p,{vy:0,ground:true})
+  else if(Array.isArray(p.route))p.route=[]
+ }
+}
+export function ortsstand(s,m){
+ if(s.sw.ortsplan!==undefined)return s.sw.ortsplan===1
+ if(abschnitte[m.n]){
+  if(!s.sw.seat&&!s.transit&&!s.p.motion&&s.p.ground)korrigiere(s,m,s.p)
+  for(const e of s.enemies)if(e.hp>0&&!e.board&&!e.schlaf)korrigiere(s,m,e)
+ }
+ s.sw.ortsplan=1
+ return true
+}

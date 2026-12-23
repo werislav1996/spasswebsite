@@ -78,7 +78,7 @@ function einfassung(m){
  rand(30,35.5,27.5,27.8)
  rand(35.2,35.5,27.8,46.5)
  for(const [a,b] of [[-63,-31.5],[-20.5,.35],[5.95,35.2]])aussicht(a,b,46.19,46.5)
- for(const [a,b] of [[-31.5,-28.1],[-25.12,-20.5]])rand(a,b,46.5,46.76,3.96)
+ for(const [a,b] of [[-31.5,-27.5],[-24.5,-20.5]])rand(a,b,46.5,46.76,3.96)
  // Einfassungen entlang der Grundstücksgrenze.
  rand(-63,-62.6,-65,46.5,5.12)
  rand(-62.6,39,-65,-64.6,4.86)
@@ -214,12 +214,9 @@ function wege(k,m){
   const {a,b}=e
   const {ort,band,d,w,yaw}=profil(k,e)
   if(a.y!==b.y){
-   const garage=a.name==='Garagenrampe',treppe=a.name==='Badehaus'
+   const garage=a.name==='Garagenrampe'
    band(0,-2.44,w-.08,4.49,stein,2)
-   if(treppe){
-    const n=25
-    for(let i=0;i<n;i++)B(...ort(0,(i+.5)/n,-.10),w,.22,Math.hypot(b.x-a.x,b.z-a.z)/n+.015,stein,5,0,yaw)
-   }else band(0,-.104,w,.218,d>30?kies:0xb9ad97,d>30?4:22)
+   band(0,-.104,w,.218,d>30?kies:0xb9ad97,d>30?4:22)
    for(const s of [-1,1]){
     band(s*(w*.5-.18),.024,.29,.038,kante,5)
     if(garage){

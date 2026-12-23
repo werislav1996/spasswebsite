@@ -72,7 +72,7 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  }
  // Der Boden ist ein zusammenhängender Satz ebener Rechtecke. Schmale
  // Verbindungsgänge bleiben im selben Fussnetz wie die zugehörigen Räume.
- function verbindung(von,nach,w=3.1,innen=true){
+ function verbindung(von,nach,w=3.1,innen=true,halt){
   const a=N[von],b=N[nach],quer=a.z===b.z,breite=quer?'w':'d',achse=quer?'x':'z',sign=Math.sign(b[achse]-a[achse])
   const an=a[achse]+sign*a[breite]/2,ab=b[achse]-sign*b[breite]/2,l=Math.abs(ab-an),mitte=(an+ab)/2
   const x=quer?mitte:a.x,z=quer?a.z:mitte,y=a.y,ph=b.phase
@@ -82,12 +82,21 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
    deck(von+' – '+nach,x,z,y,ph,quer?l:w,quer?w:l)
    for(const s of [-1,1]){
     const xx=x+(quer?0:s*w/2),zz=z+(quer?s*w/2:0)
-    if(innen)solid('swall',xx,y+1.85,zz,quer?l:.15,3.7,quer?.15:l)
+    if(halt==='Hoffenster'&&s===1){
+     // Geschützte Südseite des Westaufstiegs. Die Nordseite des
+     // Westfensters behält ihren schmalen, offenen Schusswinkel.
+     const u=N[halt].x
+     for(const [l,r] of [[an,u-1.95],[u+1.95,ab]])solid('swall',(l+r)/2,y+1.85,zz,r-l,3.7,.15)
+     solid('swall',u,y+.4325,zz,3.9,.865,.15)
+     solid('swall',u,y+3.38,zz,3.9,.64,.15)
+     teile('Hoffenster',u,y+1.9625,zz,3.9,2.195,.055,0x9bbdc5,8,'glass')
+    }else if(innen)solid('swall',xx,y+1.85,zz,quer?l:.15,3.7,quer?.15:l)
     else gelaender(xx,zz,y,quer?l:.088,quer?.088:l)
    }
    if(innen)solid('sroof',x,y+3.75,z,quer?l:w,.12,quer?w:l)
   }
-  gang(a,b,w)
+  if(halt){gang(a,halt,w);gang(halt,b,w)}
+  else gang(a,b,w)
  }
  // Die Endknoten liegen auf waagrechten Schwellen. Jede Zwischenlandung
  // besitzt eine eigene Tragplatte. Die Westläufe sind seitlich versetzt.
@@ -137,7 +146,7 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  // Hof und Werkstatt. Die Lastwagen benutzen nur die abgetrennte rechte Spur.
  raum('Festungstor',-52,120,10,1,25,14)
  raum('Lieferhof',-52,105,10,1,25,16)
- raum('Verteilervorplatz',-52,92,10,2,15,10)
+ raum('Verteilervorplatz',-52,92,10,2,19,10)
  gang('Festungstor','Lieferhof');gang('Lieferhof','Verteilervorplatz')
  raum('Pförtnerloge',-59,103,10,1,6,6,true,'schrankW24')
  loch('Pförtnerloge','E',103,2);loch('Pförtnerloge','N',-59,3.85)
@@ -157,7 +166,20 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  teile('Vordach',-52,15.47,116.5,25,.36,21)
  for(const x of [-49.27,-42.73])teile('Torwange',x,12.55,96,1,5.1,2)
  teile('Sturz',-46,15.31,96,7.8,1.72,2)
- teile('Stützmauer',-52,10.65,87,15,1.3,.34)
+ // An der markierten Querung liegt der Fussweg auf der Hofplatte. Die
+ // Fahrbahn beginnt erst an deren Nordkante, ohne zweite Decke im Hof.
+ deck('Materialstollen',-46,77,10,2,6,20)
+ teile('Stollenabschluss',-46,12.38,67,6.2,4.76,.24,0x354545)
+ teile('Galeriedach',-46,14.9,81,6.24,.32,28,0x525b5b)
+ for(const x of [-49,-43]){
+  for(const [a,b] of [[67,90.45],[93.55,95]])teile('Stollenwange',x,12.37,(a+b)/2,.24,4.74,b-a,0x475854)
+  teile('Querungssturz',x,13.97,92,.24,1.54,3.1,0x475854)
+ }
+ teile('Stützmauer',-55.25,10.65,87,12.5,1.3,.34)
+ for(const seite of [-1,1]){
+  gelaender(-52+seite*11,97,10,3,.09)
+  for(const z of [88.725,95.275])gelaender(-52+9.5*seite,z,10,.09,3.45)
+ }
  raum('Werkzeugausgabe',-68,92,10,2,11,8,true,'spindS18 spindS34 regalW25')
  verbindung('Verteilervorplatz','Werkzeugausgabe')
  raum('Werkzeuglager',-76.5,92,10,2,6,8,true,'regalW32 kofferN70 regalW73')
@@ -180,11 +202,10 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  for(const [x,z,y,w] of [[-68,56.5,18,5.7],[-53,35,26,6.4]])gelaender(x,z,y,w,.08)
  raum('Garderobe',-14,13,36,2,8,6,true,'spindS20 spindS40 spindS60 mantelS83 bankN24')
  raum('Waschraum',-7.5,13,36,2,5,6,true,'badN50 waescheE40')
- verbindung('Westschleuse','Garderobe')
  verbindung('Garderobe','Waschraum',1.9)
  // Ostlinie. Der Steg kreuzt das Becken, der Verteiler hat zwei versetzte Türen.
  raum('Kabelzugang',-17,92,10,2,9,7,true,'kabelW29 steuerE26 schrankS72')
- verbindung('Verteilervorplatz','Kabelzugang',3.6)
+ verbindung('Verteilervorplatz','Kabelzugang',2.7)
  raum('Pumpenraum',-17,58,18,2,14,10,true,'rohrN44 steuerN76')
  treppe('Kabelzugang','Pumpenraum',true)
  for(const x of [-20.95,-13.05])teile('Pumpensockel',x,18.69,55.04,2.34,1.38,2.45,0x36565a,6,'metal')
@@ -227,7 +248,8 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  for(const [code,name,l,t,w,d] of plattform.slice(5)){
   deck(name,l+w/2,t+d/2,36,3,w,d);solid('sroof',l+w/2,39.76,t+d/2,w,.13,d)
  }
- for(const s of [-1,1])deck('Fensterfalz',s*10.75,-3,36,3,12.5,1)
+ deck('Fensterfalz',-10.75,-3,36,3,12.5,1)
+ deck('Fensterfalz',7.75,-3,36,3,6.5,1)
  const quer=(l,r,z,h=3.7,u=0)=>solid('swall',(l+r)/2,36+u+h/2,z,r-l,h,.2)
  const laengs=(x,t,b,h=3.7,u=0)=>solid('swall',x,36+u+h/2,(t+b)/2,.2,h,b-t)
  for(const [x,l,r,z] of [[-14,-16.76,-12.82,-2.5],[0,-1.95,1.95,-3.5],[14,12.8,16.76,-2.5]]){
@@ -330,4 +352,12 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  Z('Festungstor','Eingang Fahrzeughalle',...adlerAtlas.paths.map(fuehrung))
  A('A Westfenster','Westfenster');A('B Leitstand','Leitstand');A('C Oststeg','Oststeg')
  A('Obere Wartungsschleuse','Wartungsschleuse')
+ // Erst nach den Talbauten anhängen. Alte Wegpunkte und die laufenden
+ // Scheibennummern in gespeicherten Schäden behalten ihre Zuordnung.
+ return function anschliessen(){
+  punkt('Hoffenster',-27.1,13,36,2)
+  verbindung('Westschleuse','Garderobe',3.1,true,'Hoffenster')
+  punkt('Pultwinkel',-.18,2.45,36,3)
+  L('Beobachtung|Pultwinkel|Pult',1.22,'indoor')
+ }
 }

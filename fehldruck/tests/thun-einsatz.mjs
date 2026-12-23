@@ -144,10 +144,11 @@ for(const name of wahl){
   if(stop)bis(()=>!v.speed,()=>({jump:true}))
  }
  if(name==='F'){
-  fahren([...m.routes.tank.slice(0,4),N.Waschplatz],true)
-  const ziel=face(v,N.Messstrecke)
+  const pruefung=m.werkspuren[1]
+  fahren([...m.routes.tank.slice(0,3),...pruefung],true)
+  const ziel=face(v,pruefung.at(-2))
   bis(()=>Math.abs(angle(ziel-v.yaw))<.06,()=>({x:Math.sign(angle(ziel-v.yaw))}))
-  fahren([N.Waschplatz,N.Messstrecke],true)
+  fahren(pruefung.toReversed(),true)
   const ring=face(v,N.Werkring)
   bis(()=>Math.abs(angle(ring-v.yaw))<.06,()=>({x:Math.sign(angle(ring-v.yaw))}))
   fahren(m.routes.tank.slice(3))

@@ -3,6 +3,7 @@
 const betreut=/^(Kellerflur|Café|Zeitungsverkauf|Abonnementsbüro|Geräteausgabe|Motorenprüfung|Schleusengang|Personalkontrolle|Pausenraum Crew|Werkzeugraum|Tauwerk|Segelmacherei|Packerei|Stationszimmer|Skikeller|Pausenraum|Requisite|Setzerei|Zeitungsbüro|Schaltraum|Presselounge|Maske)$/
 export function durchlass(m,r,seite,mitte,breite,gegenueber){
  const quer='NS'.includes(seite),l=quer?r.w:r.d
+ if(m.n===6&&r.name==='Flughalle'&&seite==='N')return 7.2
  // Am Kellerflur liegt das Blatt der Waschküche bereits in derselben Wand.
  if(gegenueber.door!=null&&Math.abs(Math.abs(quer?gegenueber.z-r.z:gegenueber.x-r.x)-(quer?r.d:r.w)*.5)<.01)return Math.min(l,Math.max(3.6,r.portal||0))
  const klein=!r.portal&&betreut.test(r.name)&&Math.abs(gegenueber.y-r.y)<.01

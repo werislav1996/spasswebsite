@@ -1,11 +1,14 @@
 // Sämtliche Koordinaten in Metern, Y nach oben. Sicht, Dienst und Spieler teilen
 // denselben Plan. Der Atlas beschreibt die Innenkerne, der Ortsplan die Anschlüsse.
+import {treppenPlan,imLauf} from './swiss-treppen.js'
 import {raumbelag,wegbelag} from './swiss-belaege.js'
 import {marktstaende} from './swiss-marktstand.js'
 import {verglasen} from './swiss-glas.js'
 import {durchlass,stuerze} from './swiss-uebergaenge.js'
 import {anschluesse,einbauten} from './swiss-bau.js'
 import {empore} from './swiss-ebenen.js'
+import {ortswege} from './swiss-ortswege.js'
+import {ortsraum} from './swiss-ortsraum.js'
 import {nebenwege} from './swiss-anbauten.js'
 import {grundstuecke} from './swiss-zuerich.js'
 import {atlas} from './swiss-atlas.js'
@@ -39,15 +42,21 @@ export function abschnitt(w,x,z){
  return Math.min(1,Math.max(0,((x-w.a.x)*dx+(z-w.a.z)*dz)/(dx*dx+dz*dz||1)))
 }
 function ausbau(m){
+ treppenPlan(m)
  const zones=[],achsen=[]
  for(const r of [...m.rooms,...m.trottoirs||[],...m.podeste||[]])r.belag=raumbelag(m,r)
  for(const w of m.ways)w.belag=wegbelag(m,w)
  m.wegdecken=[]
  for(const r of [...m.rooms,...(m.trottoirs||[]),...(m.podeste||[])])zones.push({r,x:r.x,z:r.z,l:r.x-r.w/2-.03,u:r.x+r.w/2+.03,t:r.z-r.d/2-.03,f:r.z+r.d/2+.03})
- for(const w of m.ways.flatMap(e=>e.austritt?[e,e.austritt]:[e]))if(!['indoor','air','cable','water'].includes(w.kind)){
+ for(const w of [...m.ways,...m.galerielauefe].flatMap(e=>e.austritt?[e,e.austritt]:[e]))if(!['indoor','air','cable','water'].includes(w.kind)){
+  if(w.aufPlatte)continue
   if(!w.belag)w.belag=wegbelag(m,w)
   const {a,b}=w,d=w.w/2
   const feld={w,l:Math.min(a.x,b.x)-d,u:Math.max(a.x,b.x)+d,t:Math.min(a.z,b.z)-d,f:Math.max(a.z,b.z)+d}
+  if(!w.treppe?.y){
+   const anschluss=[...m.treppenkanten.get(a.i)||[],...m.treppenkanten.get(b.i)||[]]
+   if(anschluss.length)feld.anschluss=anschluss
+  }
   // In Luzern darf die runde Kappe der oberen Querung die letzten
   // 3,5 bzw. 4 Meter des tiefer liegenden Treppenlaufs nicht überdecken.
   if(m.n===5&&a.name==='Platzkante')feld.u=a.x
@@ -82,10 +91,21 @@ export function untergrund(m,x,z,y,details=false){
  for(const o of m.boden(x,z)){
   if(x<o.l||x>o.u||z<o.t||z>o.f)continue
   if(o.r){
+   if(o.r.anschluss!=null&&m.treppenkanten.get(o.r.anschluss)?.some(q=>imLauf(q,x,z)))continue
    if(o.r.y>floor&&o.r.y<=y+.235){floor=o.r.y;zone=material?o.r.belag:o.r}
   }else{
    const w=o.w,{a,b}=w,u=abschnitt(w,x,z),h=a.y+(b.y-a.y)*u
    if(h>y+.235)continue
+   if(w.geraderAnfang&&u===0&&(x-a.x)*(b.x-a.x)+(z-a.z)*(b.z-a.z)<-.001)continue
+   if((u===0||u===1||a.y===b.y)&&o.anschluss?.some(q=>imLauf(q,x,z)))continue
+   // Die Laufplatte endet an ihrer Stirnseite. Neben einem Podest darf
+   // der obere Tritt keine zweite, unsichtbare Standfläche erzeugen.
+   if(w.treppe?.y&&(u===0||u===1)){
+    const q=w.treppe,t=(x-a.x)*q.X+(z-a.z)*q.Z
+    // Ein schräger Türanschluss hat eine kurze ebene Leibung zwischen
+    // der rechtwinkligen Schwelle und der Stirn des ersten Tritts.
+    if(t<-.001&&a.door==null||t>q.L+.001&&b.door==null)continue
+   }
    const d=(a.x+(b.x-a.x)*u-x)**2+(a.z+(b.z-a.z)*u-z)**2
    if(d>(w.w*.5)**2)continue
    // Die Kappen der gebogenen Fahrbahn überschneiden sich. Bei Gefälle
@@ -294,6 +314,7 @@ function bauen(info){
  entwurf(m,{P:platz,K:kern,W:way,L:kette,A:alias,R:route,Z:ziele,N,solid})
  if(m.n===13)m.guns=['sg550','m82']
  nebenwege(m,{P:platz,L:kette})
+ ortswege(m,{P:platz,W:way,L:kette,N})
  anschluesse(m)
  schliessen()
  empore(m)
@@ -330,6 +351,7 @@ function bauen(info){
   druckwerk(m,{P:platz,W:way,solid})
  }
  auslagen(m)
+ ortsraum(m)
  ausbau(m)
  verglasen(m)
  marktstaende(m)

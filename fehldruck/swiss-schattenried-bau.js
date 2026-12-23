@@ -5,7 +5,8 @@ function flaechen(m){
  // Der Büro-Rundgang und der Vorfeldbelag werden erst nach entwurf()
  // angefügt. Ihre Fundamente jetzt schon im Hof aussparen.
  const belegt=[...m.decks.filter(q=>!q[4]),[91.5,116.5,-49.5,-32.5],
-  [150,172,-47.5,-34.5],[-54,-14,88,121]]
+  [150,172,-47.5,-34.5],[-54,-14,88,121],[11,42,131,169],
+  [-208.5,-203.5,-64,-50]]
  const flur=m.schattenriedFelder=[]
  m.podeste??=[]
  function feld(name,l,r,t,b,phase,mat,farbe,stil){
@@ -17,7 +18,7 @@ function flaechen(m){
    return [[a,u,d,e],[v,c,d,e],[u,v,d,z],[u,v,Z,e]].filter(([i,j,k,h])=>j-i>.001&&h-k>.001)
   })
   for(const [a,c,d,e] of teile){
-   const q={name,x:(a+c)/2,y:0,z:(d+e)/2,w:c-a,d:e-d,phase,mat,farbe,stil}
+   const q={name,x:(a+c)/2,y:0,z:(d+e)/2,w:c-a,d:e-d,phase,mat,farbe,stil,ortsbelag:true}
    m.podeste.push(q);flur.push(q)
    belegt.push([a,c,d,e])
   }
@@ -33,8 +34,18 @@ function flaechen(m){
  hof('Werkhof',-101.5,-36,-41,4,2)
  hof('Leitstandsockel',-45,51,-30,13,3)
  hof('Querung',-88,48,4,45,4)
+ // Ein zusammenhängendes Vorfeld bis zur Ausweichspur. Die Abgrenzung
+ // zur Piste liefern die Haltelinien und die Rinne am südlichen Rand.
+ feld('Rollweg',-138,315,49,71,4,'concrete',0x4e595e,4)
  hof('Betriebsstrasse',-102,53,44,80,4)
- hof('Vorfeldrand',-101,-13,80,123,4)
+ hof('Transportzufahrt',11,42,80,136,5)
+ hof('Querung West',-103,-88,2,49,4)
+ hof('Querung Ost',48,51,13,49,4)
+ for(const [l,r] of [[-101.5,-74.5],[-59.5,-51]]){
+  m.podeste.push({name:'Dienstweg H1',x:(l+r)/2,z:-14.94,y:.14,w:r-l,d:3.12,
+   phase:2,mat:'concrete',ortsbelag:true,farbe:0xa6a49a,stil:5})
+ }
+ hof('Vorfeldrand',-101,-4,80,123,4)
  hof('Hallenplatz',51,175,-22,17,6)
  hof('Bürohof',87,175,-53,-20,6)
  hof('Hofgasse',148,175,17,111,6)
@@ -43,7 +54,7 @@ function flaechen(m){
  hof('Servicezufahrt',-134,-4,81,124,4)
  hof('Frachtost',26,218,-152,-22,5)
  hof('Nordtor',175,222,-22,112,5)
- hof('Talzufahrt',218,242,-158,-122,5)
+ hof('Talzufahrt',218,243,-158,-122,5)
  hof('Helivorfeld',243,307,-197,-151,5)
  hof('Betriebshof',136,252,136,205.5,5)
 }
@@ -99,10 +110,23 @@ export function schattenriedBau(m,solid){
  zaun(-198,-40,-168.5,-40)
  for(const [l,r] of [[-198,-139],[-131,-101.5]])zaun(l,-103,r,-103)
  zaun(-101.5,-103,-101.5,-50.5)
- for(const x of [-208.5,-203.5]){
-  m.rails.push([x,-60.1,x,-53.9,0])
-  bau('Stegwiderlager',x,.134,-57,.21,.268,6.22,0x818989,17,'concrete')
+ // Die Rinne läuft unter dem erhöhten Steg weiter. Die Stützmauern
+ // tragen beide Treppen, der lichte Querschnitt dazwischen bleibt offen.
+ m.podeste.push({name:'Wehrsteg',x:-206,z:-57,y:1.08,w:5,d:6.2,phase:1,
+  mat:'metal',ortsbelag:true,farbe:0x526571,stil:7})
+ for(const x of [-208.5,-203.5])m.rails.push([x,-60.1,x,-53.9,1.08])
+ for(const i of [-1,1])bau('Stegwiderlager',-206,.385,-57+i*2.72,5,.93,.76,0x818989,17,'concrete')
+ // Das Vordach ist auch für Sichtstrahlen aus dem AC-130 eine Deckung.
+ // Die Nord-Süd-Zufahrt der Bodencrew endet vor der Galeriekante.
+ for(const [x,z,w,d,h] of [[133.25,-41,33.5,7,5.03],[104,-25.5,7,14,5.03],[117,-21.6,19,6.2,5.03]]){
+  bau('Plangalerie',x,h,z,w,.28,d,0x435967)
+  m.schutz??=[];m.schutz.push({x,y:h/2,z,w,d,h,klang:'atrium'})
  }
+ for(const [x,z] of [[119,-44.24],[119,-37.76],[147.5,-44.24],[147.5,-37.76],[100.79,-25],[107.21,-25],[126.13,-24.35]])
+  bau('Galeriebinder',x,2.445,z,.28,4.89,.28,0x3f5362)
+ for(const x of [111,121])bau('Annahmebord',x,.43,-22.13,5.4,.86,2.51,0x797c7b,17,'concrete')
+ // Die zusammenhängende Rückwand schützt die Planausgabe vor Wind.
+ bau('Planrückwand',133.25,1.52,-44.36,33.5,3.04,.13,0x485963)
  // Stämme innerhalb der neu zugänglichen Wiese stammen aus ortsbau.
  for(const [x,z] of [[-233,-98],[-228,-94],[-231,-84],[-223,-79],[-222,-68],[-227,-62],
   [-202,-129],[-193,-124],[-190,-102],[-194,-97],[-186,-87],[-195,-78],[-192,-69],[-186,-66]])
@@ -111,7 +135,7 @@ export function schattenriedBau(m,solid){
  solid('swall',-135,10.2,-50.5,10.4,3.6,.15,'metal')
  for(const x of [-168.5,-101.5])solid('swall',x,10.18,-27,.15,3.64,10.4,'metal')
  for(const x of [-191.5,-176.5])solid('swall',x,4.56,-27,.15,2.08,3.6,'metal')
- for(const [x,z] of [[140,-8.1],[161,-8.1],[199,128.23],[234,128.23]])
+ for(const [x,z] of [[140,-8.1],[168,-8.1],[199,128.23],[234,128.23]])
   solid('sbau',x,3.67,z,.15,7.36,.15,'metal',{id:'Hofleuchte',bau:true,modell:true})
  // Die freien Korridore enden an den bestehenden Toren, nicht an neuen Zielen.
  for(const x of [-168.5,-101.5])for(const z of [-41,-14])

@@ -28,8 +28,10 @@ export const pultGriff=(s,opt)=>{
 }
 export function drohnenBlick(s){
  if(!amPult(s))return null
- const {wahl,aktiv:a}=s.sw.adlerauge.drohnen
- return {...drohnenOrt(wahl,s.t),yaw:a.yaw,pitch:a.pitch,fov:a.zoom?16:48,far:480}
+ const {wahl,aktiv:a,angriff:q}=s.sw.adlerauge.drohnen
+ const optik={fov:a.zoom?16:48,far:480}
+ if(q)return {...q.ort,yaw:q.yaw,pitch:q.pitch,id:'sinkflug',...optik}
+ return {...drohnenOrt(wahl,s.t),yaw:a.yaw,pitch:a.pitch,...optik}
 }
 export function pultAktion(s){
  const p=s.p
@@ -74,16 +76,21 @@ export function drohneZurueck(s,emit=()=>{}){
  // Auch Eingabetreiber ohne Browserpuffer müssen den Abzug erst loslassen.
  if(s.sw.adlerauge.drohnen.aktiv.feuer)s.w.triggerLock=true
  s.sw.adlerauge.drohnen.aktiv=null
+ s.sw.adlerauge.drohnen.angriff=null
  wechseln(s,emit)
  return true
 }
 export function schwenken(s,i){
- const a=s.sw.adlerauge.drohnen.aktiv
+ const {aktiv:a,angriff:q}=s.sw.adlerauge.drohnen
+ a.feuer=!!i.fire
+ if(q&&q.ende!==null)return
+ a.zoom=!!i.aim
+ // Zwischen Welttakten dürfen sich Eingaben aufsummieren. Die Ansicht folgt
+ // im Flug ausschliesslich der tatsächlich geflogenen Richtung.
  const faktor=i.aim?.29:.79
  a.yaw=angle(a.yaw+(i.dx||0)*faktor)
- a.pitch=clamp(a.pitch+(i.dy||0)*faktor,-1.56,.17)
- a.zoom=!!i.aim
- a.feuer=!!i.fire
+ a.pitch=clamp(a.pitch+(i.dy||0)*faktor,-1.56,q?-.07:.17)
+ if(q)a.yaw=angle(q.kurs+clamp(angle(a.yaw-q.kurs),-1.12,1.12))
 }
 export function kamerarauch(s,o,t){
  const v={x:t.x-o.x,y:t.y-o.y,z:t.z-o.z}
@@ -112,55 +119,61 @@ export function drohnenZiel(s){
  if(!v?.aktiv)return {grund:'Fahrzeug ausser Gefecht'}
  if(kamerarauch(s,b,treffer.at))return {grund:'Verdeckt'}
  if(zugGefahr(liste,treffer.at))return {grund:'Zug im Gefahrenbereich'}
- return {id,grund:namen.get(id)}
+ return {id,grund:namen.get(id),entfernung:treffer.d}
 }
-function richten(a,b){
- const d=len(a,b)||1
- return {x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d}
-}
+// Die Freigabe bestimmt nur die anfängliche Flugdauer und die einzige
+// zulässige Hülle. Danach ändern ausschliesslich Eingaben den Kurs.
 function anflug(s,d,dt,emit){
- const q=d.angriff
+ const q=d.angriff,a=d.aktiv
  if(q.ende!==null){
-  if(s.t-q.ende>.38){d.angriff=null;drohneZurueck(s,emit)}
+  if(s.t-q.ende>=.62)drohneZurueck(s,emit)
   return
  }
- const liste=talKoerper(s),ziel=liste.find(v=>v.id===q.ziel&&v.aktiv)
- if(ziel&&s.stage<6){
-  const u=richten(q.ort,ziel),weg=Math.min(len(q.ort,ziel),dt*134)
-  const hit=aimHit(s,q.ort,u,weg+.001)
-  q.ort=hit.at
-  if(!hit.body&&!hit.victim&&s.t-q.ab<2&&len(q.ort,ziel)>.01)return
-  if(hit.body?.fahrzeug===q.ziel&&!zugGefahr(liste,hit.at)){
-   // Vor dem Aufruf abschliessen. Andere Treffer im selben Takt setzen nie erneut Schaden.
-   q.ende=s.t
-   talAbfangen(s,q.ziel,emit)
-   return
-  }
+ function ende(ergebnis){
+  q.ende=s.t
+  q.ergebnis=ergebnis
  }
- q.ende=s.t
- emit({type:'hint',text:ziel?'Angriff abgebrochen · Verdeckt':'Ziel nicht mehr aktiv'})
+ const liste=talKoerper(s)
+ if(!liste.some(v=>v.id===q.ziel&&v.aktiv))return ende('Ziel ausgefallen')
+ const folge=1-Math.exp(-18*dt),schritt=dt*1.32
+ const drehen=winkel=>clamp(winkel*folge,-schritt,schritt)
+ q.yaw=angle(q.yaw+drehen(angle(a.yaw-q.yaw)))
+ q.pitch+=drehen(a.pitch-q.pitch)
+ const von=q.ort,u=vec(q.yaw,q.pitch)
+ const hit=aimHit(s,von,u,Math.min(dt*q.tempo,Math.max(0,q.bis-s.t+dt)*q.tempo))
+ q.ort=hit.at
+ if(hit.victim)return ende('Person · gesperrt')
+ if(zugGefahr(liste,q.ort))return ende('Zug · gesperrt')
+ if(kamerarauch(s,von,q.ort))return ende('Sicht verloren')
+ if(hit.body){
+  if(hit.body.fahrzeug!==q.ziel)return ende(hit.body.fahrzeug?'Anderes Fahrzeug · gesperrt':'Verfehlt')
+  // Vor der Wirkung abschliessen. Auch nachlaufende Eingaben können den
+  // ersten Kontakt nicht wiederholen oder auf eine andere Hülle umlenken.
+  ende('Treffer')
+  if(!talAbfangen(s,q.ziel,emit))q.ergebnis='Ziel ausgefallen'
+ }else if(s.t>=q.bis)ende('Verfehlt')
 }
 export function drohnenSchritt(s,i,dt,emit){
  const d=s.sw.adlerauge.drohnen,a=d.aktiv
- if(d.angriff)anflug(s,d,dt,emit)
- if(!a||!d.aktiv)return
- if(i.use||i.cancel||eingabeart!==a.geraet||s.stage>=6||s.p.hurt>=a.ab){drohneZurueck(s,emit);return}
- if(d.angriff)return
+ if(!a)return
+ if(i.use||i.cancel||eingabeart!==a.geraet||s.mode!=='play'||s.stage<3||s.stage>=6||s.p.hurt>=a.ab){
+  drohneZurueck(s,emit);return
+ }
+ if(d.angriff)return anflug(s,d,dt,emit)
  if(i.alt){d.wahl=1-d.wahl;einschalten(s,emit);return}
- const {id,grund}=drohnenZiel(s)
+ const {id,grund,entfernung}=drohnenZiel(s)
  a.grund=grund
  a.frei=id&&id===a.ziel?Math.min(1,a.frei+dt/.35):0
  a.ziel=id||null
  const impuls=i.pressed&&!a.gehalten
  a.gehalten=!!i.fire
  if(!impuls||a.frei<1||!id)return
- const {x,y,z}=drohnenBlick(s)
+ const {x,y,z,yaw,pitch}=drohnenBlick(s)
  d.ladungen[d.wahl]--
- d.angriff={ziel:id,ab:s.t,ende:null,ort:{x,y,z}}
+ d.angriff={ziel:id,ab:s.t,bis:s.t+5.4,ende:null,ort:{x,y,z},kurs:yaw,yaw,pitch,tempo:entfernung/3.5}
  sound(emit,'latch',adlerPult)
 }
-// Laufende Übernahmen und bestätigte Angriffe werden am nächsten sicheren
-// Kontrollpunkt abgeschlossen. Keine Kamera oder offene Wirkung wiederbeleben.
+// Erst nach der Rückkehr speichern. Keine Kamera oder offene Wirkung wiederbeleben.
 export function pruefeDrohnen(s){
  const d=s.sw?.adlerauge?.drohnen
  return !!d&&Array.isArray(d.ladungen)&&d.ladungen.length===2&&[0,1].every(i=>[0,1,2].includes(d.ladungen[i]))&&

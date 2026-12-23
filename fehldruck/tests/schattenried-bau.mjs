@@ -10,8 +10,11 @@ import {swissSound} from '../swiss-kulisse-ton.js'
 
 const m=karte('swiss10'),N=m.nodes
 assert.deepEqual([m.id,m.n,m.name,m.start.name,m.exit.name],['swiss10',10,'Schwarzer Himmel','Waldrand','Fahrzeugausgang'])
-assert.equal(m.routes.ac.length,25)
-assert(dist(m.routes.ac[0],m.routes.ac.at(-1))<1e-8)
+assert.equal(m.routes.ac.length,47)
+// V6 fliegt die zwei Umläufe mit versetzter Schlussposition.
+assert.deepEqual(m.routes.ac.at(-1),{x:12,y:218,z:-126,phase:5})
+assert.equal(m.altorbit.length,25)
+assert(dist(m.altorbit[0],m.altorbit.at(-1))<1e-8)
 assert.deepEqual(m.detail[0].doors,'be ce de ef eg eh fg gh')
 assert.equal(m.detail[0].open,'ae')
 const basis=newGame(false,m.id)
@@ -60,7 +63,8 @@ function laufen(s,x,z,rate=120){
 }
 for(const [name,anfang,...weg] of [
  ['Waldsaum',[-226,-108],[-218,-91],[-217,-70],[-211,-63]],
- ['Graben',[-221,-45],[-212,-54],[-211,-61],[-202,-69]],
+ ['Graben',[-221,-45],[-212,-54],[-211,-66],[-202,-69]],
+ ['Wehrsteg',[-206,-68],[-206,-64],[-206,-60.1],[-206,-53.9],[-206,-50],[-206,-46]],
  ['Zaunmatte',[-158,-94],[-144,-67],[-130,-73],[-135,-95],[-135,-106]],
  ['H1 Nord',[-162,-46],[-152,-46],[-146,-44],[-141,-43]],
  ['H1 Süd',[-164,-6],[-150,-6],[-138,-8],[-118,-8]],
@@ -82,7 +86,7 @@ const fehler=[],aufnahmen=[]
 for(const [name,x,z,y,yaw] of [
  ['Podest',-40.1,-15.42,untergrund(m,-40.1,-15.42,4),Math.PI/2],
  ['Vorfeldtreppe',17,-3,untergrund(m,17,-3,8),-Math.PI*.75],
- ['Steg',-206,-58.6,0,Math.PI/2],
+ ['Steg',-206,-58.6,N.Wehrsteg.y,Math.PI/2],
  ['Rangierwagen',-164.6,-13.2,0,Math.PI/2],
  ['Spind',9.28,-10.79,8,-.91],
  ['Sitz',-2.29,-3.62,8,Math.PI/2],

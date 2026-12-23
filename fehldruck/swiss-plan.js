@@ -299,7 +299,7 @@ export function entwurf(m,b){
   hof('Transporthof',3054,84,0,6,50,29)
   gang('Kaimauer|Landefeld|Aussentor|Werkportal',8)
   haus('Tauwerk',2983,59,0,5,17,14,5.3)
-  gang('Hofauslass|Werkzeugraum|Tauwerk|Werkstrasse|Transporthof',7)
+  gang('Hofauslass|Werkzeugraum|Tauwerk|Werkstrasse',7)
   P('Verladeplatz',3043,97,0,6)
   // Der gedeckte Zulauf zählt zur Werft. Der Posten am selben Knoten
   // behält Phase 6 und damit seine Identität in bestehenden Spielständen.
@@ -307,7 +307,10 @@ export function entwurf(m,b){
   W('Unterführung','Werkstrasse',12,'road')
   // Der Fussweg in den Hof kreuzt die Fahrspur zum Verladeplatz ohne Leitpfosten.
   W('Werkstrasse','Transporthof',12,'walk')
-  f('ufer','Aussentor|Unterführung|Werkstrasse|Verladeplatz',10)
+  // Die Kolonne teilt sich die Zufahrt mit den Fussgängern. Der Zugang
+  // behält Phase 5, der Fahrplan den originalen Knoten der Phase 6.
+  m.konvoi.ufer=[N.Aussentor,N.Unterführung,N.Werkstrasse,N.Verladeplatz]
+  W('Werkstrasse','Verladeplatz',10,'road')
   Z('Flughalle','Transporthof','Flughalle|Startfeld|Seeausflug|Aussentor|Stegaufgang|Hallensteg|Abstieg|Werkbank|Hoftor|Werkzeugraum|Transporthof',
     'Flughalle|Flugstand|Startfeld|Seeausflug|Aussentor|Unterführung|Transporthof')
   break
@@ -532,13 +535,13 @@ export function entwurf(m,b){
    if(w.a===N.Messstrecke)w.w=21
    if(w.a===N.Innenhof)w.w=29
   }
-  const ost=L('Werkring|Ostring|Brückenkurve|Liefergasse|Glasdach',27,'road')
-  m.routes.ostring=[...m.routes.tank.slice(0,4),...ost]
-  L('Messstrecke|Waschplatz|Innenhof',22,'road');f('R2','Gegentor|Bahnquerung',14)
+  // werkverkehr ergänzt Einfahrten nach den bestehenden Raum- und Fund-IDs.
+  const ost=L('Ostring|Brückenkurve|Liefergasse|Glasdach',27,'road')
+  L('Waschplatz|Innenhof',22,'road');f('R2','Gegentor|Bahnquerung',14)
   m.konvoi.R2[1]={x:518,y:6,z:-60.5}
   f('R3','Fahrzeuglift|Westtor',15);L('Westtor|Innenhof',15,'road')
   L('Nebenstrasse|Glasdach',13,'road')
-  m.konvoi.ausweich=ost.slice(1)
+  m.konvoi.ausweich=ost
   hof('Deckung Ost',508,-58,6,3,24,18)
   W('Bahnquerung','Deckung Ost',4.75,'indoor')
   P('Weststellung',819,132,6,4)
@@ -590,10 +593,12 @@ export function entwurf(m,b){
     'Aareufer|Ufertreppe|Setzerei|Zeitungsbüro|Passage|Hofgasse|Innenhof|Hofeingang|Bildtechnik|Projektorgang|Schaltraum|Seitenausgang|Dachterrasse|Blick auf die Druckerei')
   break
  }
- case 13:
-  sonnrain(m,b)
+ case 13:{
+  const anschliessen=sonnrain(m,b)
   talPlan(m,b)
+  anschliessen()
   break
+ }
  default:throw Error('Unbekannter Einsatz '+m.id)
  }
 }

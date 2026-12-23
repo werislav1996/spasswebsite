@@ -180,7 +180,7 @@ export function gefechtsraum(m,{P,W}){
   bau('Gegentor','Gleiswartung Süd','strom',507.7,-141,1.47,5.72,2.15)
   bau('Westtor','Prellbock im Ladehof','sperre',769.93,151.99,2.21,10.11,1.33,'concrete')
   bau('Ostring am Containerweg','Fremdspedition','fracht',566,-272,12.13,2.54,2.6,'metal',0x366687)
-  bau('Ostring am Containerweg','Zolllager 42','fracht',554,-263,2.54,12.13,2.6,'metal',0x8a3d2f)
+  bau('Ostring am Containerweg','Zolllager 42','fracht',554,-267.5,2.54,12.13,2.6,'metal',0x8a3d2f)
   bau('Brückenkurve','Schaltschrank Trafostation','strom',901.8,-248.6,7,2.24,2.68)
   bau('Fahrzeuglift','Steuertisch am Lastenschacht','kontrolle',770.1,229.4,5.32,1.68,2.47)
   bau('Nebenstrasse','Rampenbegrenzung Süd','sperre',1201.2,-136,1.47,12.02,1.22,'concrete')

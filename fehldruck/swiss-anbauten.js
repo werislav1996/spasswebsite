@@ -1,3 +1,4 @@
+import {werkverkehr} from './swiss-thun-ring.js'
 import {thunerAblagen} from './swiss-thun-funde.js'
 import {feldwege} from './swiss-schattenried-feld.js'
 // Die zusätzlichen Verbindungen sind von beiden Seiten begehbar. Der Spieler
@@ -87,7 +88,7 @@ export function nebenwege(m,{P,L}){
  case 11:
   innen('Malersaal',1259,41,6,6,22,17,'kulisseS33 kulisseS72 werkbankE26 fassN51 fassN72','S',6)
   innen('Fundus',1293,41,6,6,25,19,'stangeN24 stangeN63 schrankE27 kisteE60 kulisseS45','E',5)
-  rundgang('Requisite|Malersaal|Fundus|Laderampe',4.5)
+  werkverkehr(m,P,L)
   thunerAblagen(m)
   break
  case 12:

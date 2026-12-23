@@ -51,15 +51,8 @@ function werkstattgalerie(m,feld){
   m.rails.push([x,kante,x,bruestung,hoch])
   const von=seite<0?0:hoch,bis=hoch-von
   m.ramps.push([x0,x1,wand,kante,'x',von,bis])
-  // stairwork / collisionMap verwenden die Mittelpunkte der Stufen.
-  // untergrund liest dazu genau deren begehbare Rechtecke. Keine neue
-  // Graphkante durch den Torsturz, keine Änderung bestehender Punkt-IDs.
-  const n=Math.round(hoch*5.6),w=(x1-x0)/n
-  for(let i=0;i<n;i++){
-   const y=von+(bis-von)*(i+.5)/n
-   m.podeste.push({name:'Galerietreppe',phase:4,x:x0+(i+.5)*w,y,z:(wand+kante)/2,
-    w,d:kante-wand,mat:'metal',klang:'rotary'})
-  }
+  // treppenPlan übernimmt diese Achse als stetige Standfläche. Vierzig
+  // einzelne Podestplatten würden die Tritte von stairwork doppelt zeichnen.
  }
  m.schutz.push({x:2839,y:hoch+1.45,z:2.25,w:24,d:4.4,h:3.24,klang:'rotary'})
 }

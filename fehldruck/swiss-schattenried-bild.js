@@ -5,14 +5,13 @@ const P=Math.PI,R=P/2
 
 function wehr(k,m){
  const {box:B,wire:W,flat:F,cyl:C,sign:S}=k
- for(const {x,z,w,d,farbe,stil} of m.schattenriedFelder)F(x,.003,z,w,d,farbe,stil)
  // Die alten Linien dienen weiterhin der Patrouille. Der Kies läuft bis
  // unter das Vordach, die Reifenspuren zweigen zur Öffnung im Zaun ab.
  const spur=(x,z,X,Z,w,farbe,art=4,h=.009)=>{
   const a=Math.atan2(X-x,Z-z)
   F((x+X)/2,h,(z+Z)/2,w,Math.hypot(X-x,Z-z),farbe,art,a)
  }
- for(const [x,z,X,Z] of [[-216,-107,-206,-60],[-206,-54,-218,-27],[-218,-27,-246,-19]])
+ for(const [x,z,X,Z] of [[-216,-107,-206,-64],[-206,-50,-218,-27],[-218,-27,-246,-19]])
   spur(x,z,X,Z,2.87,0x827862,5)
  for(const i of [-1,1]){
   spur(-207,-114+i,-141,-114+i,.53,0x675c46)
@@ -48,9 +47,24 @@ function wehr(k,m){
   }
  }
  for(let j=0;j<8;j++)k.ell(-227+j*2.17,.127,-59.6+.2*Math.sin(j),2.39,.27,.87,0xb8cdd2,21)
- B(-206,.027,-57,5,.05,6.2,0x596974,7)
- for(let j=0;j<=18;j++)B(-206,.059,-60+j/3,4.93,.018,.055,steel)
- for(const z of [-60.1,-53.9])B(-206,.071,z,5.16,.069,.25,ocker,11)
+ F(-206,.025,-57,4.94,3.58,0x324f60,20)
+ for(let j=0;j<=18;j++)B(-206,1.092,-60+j/3,4.93,.025,.055,steel)
+ for(const z of [-60.1,-53.9])B(-206,1.101,z,5.04,.04,.18,ocker,11)
+ for(const s of [-1,1]){
+  B(-206+s*2.53,.87,-57,.18,.33,6.2,slate,6)
+  for(let j=-3;j<=3;j++)B(-206+s*2.51,.39,-57+j*.56,.06,.73,.057,steel)
+  for(let j=0;j<6;j++){
+   const h=(j+.5)*.18-.1
+   if(h>0)B(-206,h/2-.045,-57+s*(6.675-j*.65),4.92,h+.09,.65,0x676b61,17)
+  }
+ }
+ // Unter den Zaunfeldern läuft ein durchgehender Betonsockel. Die
+ // gemauerte Mündung bildet den Abschluss der Rinne auf der Feldseite.
+ for(const [z,d] of [[-81.15,43.7],[-47.85,15.7]])B(-198,.085,z,.36,.29,d,0x777c72,17)
+ B(-198,.66,-57,.74,.34,4.6,0x757d76,17)
+ for(const s of [-1,1])B(-198,.22,-57+s*2.08,.74,.54,.44,0x777c72,17)
+ B(-198,.245,-57,.25,.49,3.72,0x10191a)
+ for(let j=-4;j<=4;j++)B(-198.19,.26,-57+j*.39,.073,.54,.061,steel)
  for(let j=0;j<12;j++)B(-232.8+j*.073,.091,-57,.037,.09,3.61,slate)
  // Maschendraht zwischen den markierten tragenden Holmen. Am Graben
  // stehen die Pfosten schon im Ortsbau, die neuen Felder schliessen an.
@@ -241,10 +255,43 @@ function hof(k){
  const {flat:F,box:B,wire:W,sign:S}=k
  // Asphalt und Beton bleiben unterschiedliche Materialien. Die zwei
  // Wege vereinigen sich vor demselben Tor. Keine Bewegung in der Kulisse.
- F(-67,.012,20.8,12.7,74.1,0x485358,4)
- F(-31,.014,73,9.91,87,0x424e53,4)
- F(-49,.016,28,36,9.52,0x526169,4)
- F(-21,.018,60,145,14.9,0x4f595e,4)
+ // Fahrbahn, Querungen und Hallenschwelle haben je eine eigene Markierung.
+ // An den Knoten enden die Seitenlinien, unter dem Geleit gibt es keine Pfosten.
+ for(const s of [-1,1]){
+  for(const [l,r] of [[-134,-75],[-59,-37],[-25,16],[36,154],[168,307]])
+   F((l+r)/2,.026,60+s*7.28,r-l,.134,paper,4)
+  for(const [t,b] of [[-16.4,22.8],[33.4,51.8]])F(-67+s*6.34,.028,(t+b)/2,.13,b-t,ocker,4)
+  F(-67+s*2.91,.03,50.5,5.28,.62,paper,4)
+ }
+ for(let x=-128;x<310;x+=9)if(Math.abs(x+67)>8&&Math.abs(x+31)>7&&Math.abs(x-26)>11&&Math.abs(x-161)>9)
+  F(x,.026,60,4.3,.18,ocker,11)
+ for(const [l,r] of [[-101.5,-74.5],[-59.5,-51]]){
+  F((l+r)/2,.153,-13.63,r-l,.16,ocker,11)
+  for(let x=l+1;x<r;x+=2.4)F(x,.154,-14.96,.11,2.57,steel,6)
+ }
+ for(let j=0;j<9;j++)F(-73+j*1.5,.028,-14.96,.72,2.2,0xc5cec7,4)
+ F(-31,.032,69.25,8.39,.67,0xf4cc87,11)
+ for(let j=0;j<5;j++)F(-34.62+1.81*j,.029,52.22,.81,2.76,paper,4)
+ // Oberlicht, Träger und Entwässerung der gedeckten Planausgabe.
+ for(const z of [-44.36,-37.64]){
+  B(133.25,4.83,z,33.5,.39,.22,petrol,6)
+  B(133.25,5.23,z,33.5,.14,.19,steel,6)
+ }
+ for(let j=0;j<6;j++){
+  const x=119.5+j*5.5
+  B(x,5.22,-41,3.85,.15,1.59,0x87a8b2,6)
+  B(x,4.81,-41,.2,.17,6.57,steel,6)
+  B(x,4.67,-41,2.71,.09,.32,eis,12)
+  for(const z of [-44.26,-37.75])B(x,5.24,z,.13,.25,.22,steel,6)
+ }
+ for(const x of [111,121]){
+  B(x,1.16,-22.48,4.7,.6,1.51,0x967047,19)
+  for(const a of [-1,1])B(x+a*1.57,1.16,-22.48,.15,.64,1.55,0x494437,6)
+  F(x,.028,-24.89,5.7,.18,ocker,11)
+ }
+ for(const x of [119,147.5])B(x,2.45,-37.53,.14,4.9,.13,steel,6)
+ S('PLANARCHIV',133.25,4.77,-37.5,7.55,.72,0,paper,petrol)
+ S('WARENANNAHME',117,4.73,-24.82,7.54,.72,P,paper,blau)
  for(const x of [-32,-30])F(x,.027,93,.32,33.4,0x39464c,4)
  for(const i of [-1,1]){
   F(-31+i*4.22,.029,91,.098,51,paper)
@@ -271,7 +318,6 @@ function hof(k){
   F(x,.027,34,1.47,7.31,0x325064,20)
   for(let j=0;j<13;j++)B(x,.049,31.1+j*.48,1.52,.033,.056,steel)
  }
- for(const x of [-81,-57,-46,-36,-26,-16,-6,4,14,24,34,44])F(x,.028,67.19,6.9,.13,paper)
  for(const z of [51,69])W(-90,.028,z,-72,.028,z,.064,ocker,'beam')
  // Einfahrt aus den Betriebsbüros und Packzone H2.
  S('BETRIEBSBÜRO',104,3.72,-32.32,5.25,.76,0,paper,petrol)
@@ -295,12 +341,12 @@ function hof(k){
   for(const x of [85,93,115,124])B(x,6.11,z,3.45,.12,.39,0xffdca1,12)
  }
  for(const x of [112.8,115.46])S('THUN   /   TOR  2',x,1.12,-10.21,1.36,.22,0,blau,paper)
- for(const x of [140,161,199,234]){
-  const z=x<=161?-8.1:128.23
+ for(const x of [140,168,199,234]){
+  const z=x<=168?-8.1:128.23
   B(x,3.67,z,.15,7.36,.15,steel)
   B(x,7.18,z,.44,.28,2.42,slate)
   B(x,7.02,z,.38,.094,2.28,eis,12)
-  F(x,.032,z+(x<=161?3:-3),12,14,0xf6c880,13)
+  F(x,.032,z+(x<=168?3:-3),12,14,0xf6c880,13)
  }
  for(let j=0;j<7;j++)F(166+j*12,.02,123,5.4,.25,paper)
 }

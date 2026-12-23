@@ -7,35 +7,8 @@ import {dachAchse,dachWaffe,geleitWaffe} from './swiss-dachstation.js'
 // Wagenrahmen. +x zeigt zur Beifahrerseite, -z nach vorn, y=0 an die Fahrbahn.
 // Hier kein Zugriff auf THREE/DOM, damit Simulation und Prüfstand identisch sind.
 import {karte} from './swiss-karte.js'
-const modelle={
- van:[2.18,2.55,5.7],bus:[2.55,3.24,8.8],car:[2.02,2.05,4.7],heli:[2.65,3.4,6.2],
- boat:[2.8,2.7,7],ferry:[5.8,3.65,12],tank:[3.55,2.95,7.4],apc:[3.1,2.85,6.4],
- lift:[4.6,3,7.4],tow:[2.45,2.75,7.4],tractor:[2.15,2.45,4.8],snow:[3.45,3.1,6.2],
- truck:[2.5,3.22,7.8],tram:[2.6,3.3,12],gondel:[3.4,2.75,3.6],kabine:[3.4,2.75,3.6],
- ac:[1.45,1.35,.9]
-}
-modelle.pave=[3.20,3.75,7.20]
-const masse=Object.fromEntries(Object.entries(modelle).map(([key,[w,h,d]])=>[key,Object.freeze({w,h,d})]))
-export function fahrzeugMasse(kind){return masse[kind]??masse.van}
-export function achse(v,x,z,y=0){
- const c=Math.cos(v.yaw||0),d=Math.sin(v.yaw||0)
- return {x:v.x+c*x-d*z,y:v.y+y,z:v.z+d*x+c*z,yaw:v.yaw||0}
-}
-export function lokal(v,p){
- const c=Math.cos(v.yaw||0),d=Math.sin(v.yaw||0),x=p.x-v.x,z=p.z-v.z
- return {x:c*x+d*z,y:p.y-v.y,z:c*z-d*x}
-}
-export function platz(kind,index){
- const {w,h,d}=fahrzeugMasse(kind),gross=['bus','tram','truck','tow','ferry'].includes(kind)
- const x=Math.min(.78,w*.228)*(index%2?1:-1)
- const z=-d*(kind==='car'?.161:gross?.345:.255)+Math.floor(index/2)*(gross?1.54:1.15)
- const y=kind==='heli'?.63:kind==='ferry'?.53:kind==='boat'?.24:Math.min(.87,h-1.88)
- return {x,y,z}
-}
-export function sitz(v,index){
- const {x,y,z}=platz(v.kind,index)
- return achse(v,x,z,y)
-}
+import {fahrzeugMasse,achse,lokal,platz} from './swiss-fahrzeugrahmen.js'
+export {fahrzeugMasse,achse,lokal,platz,sitz} from './swiss-fahrzeugrahmen.js'
 export function ausstieg(v,index){
  const {w,d}=fahrzeugMasse(v.kind)
  // Festmacher am Werftkai. Der Bootsführer tritt vor dem Poller auf
@@ -47,6 +20,21 @@ export function ausstieg(v,index){
  return achse(v,(index===0?-1:1)*(w/2+.59),z)
 }
 export const eigeneFahrt=s=>s.sw?.seat?s.sw.ride?.flotte?.find(v=>v.id===s.sw.seat):null
+// Die eigene Wanne ist absichtlich aus der allgemeinen Strahl- und
+// Fahrwerkprobe ausgenommen. Ein Fussgänger darf deshalb noch lange
+// nicht in sie hineinlaufen. Bestehende Kontakte können sich lösen.
+export function eigeneWanne(s,p,x,z,r){
+ const v=eigeneFahrt(s)
+ if(!v||v.kind!=='tank'||p.board||!p.sw)return false
+ const {w,d,h}=fahrzeugMasse(v.kind)
+ if(p.y>=v.y+h-.5||p.y+1.76<=v.y)return false
+ const abstand=q=>{
+  const u=lokal(v,q),a=Math.abs(u.x)-w/2,b=Math.abs(u.z)-d/2
+  return Math.hypot(Math.max(0,a),Math.max(0,b))+Math.min(0,Math.max(a,b))
+ }
+ const rand=abstand({x,z})
+ return rand<r&&rand<=abstand(p)
+}
 export function fahrzeugSchaden(s,v,schaden,emit=()=>{}){
  if(!v||v.hp<=0||!Number.isFinite(schaden)||schaden<=0||['gondel','kabine'].includes(v.kind))return false
  v.hp=Math.max(0,v.hp-schaden)

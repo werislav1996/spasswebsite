@@ -128,6 +128,10 @@ export function oberalpPlan(m,b){
   solid('sglass',459.75,138.14,3*s,18.5,4.28,.12,'glass')
   bau('Brückensockel',459.75,135.73,3*s,18.52,.46,.31,stahl)
  }
+ // Bis x=450.5 verläuft die Achse noch in der Bahnhofshalle, danach
+ // sichern die beiden vollhohen Glaswände den Steg. Ein zusätzlicher
+ // Standardholm versperrte dort die Scheiben und den Weg zur Bergrettung.
+ m.ways.find(e=>e.a===N.Bergstation&&e.b===N.Hoteleingang).holme=[]
  bau('Glasdach',459.75,140.32,0,18.5,.12,6.25,null)
  m.schutz.push({x:459.75,y:138,z:0,w:18.5,h:4.5,d:6,klang:'office'})
  aufstieg(m,b,bau,N.Aufgang,N.Dachabsatz,true)

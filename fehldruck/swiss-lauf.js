@@ -1,6 +1,8 @@
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
+import {ortsstand} from './swiss-ortsstand.js'
+import {werkstand} from './swiss-werkstand.js'
 import {alteStationen,neueStrasse,fahrpause} from './swiss-mittelland-stand.js'
 import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
 import {folge,rangVon,internAn,nachfolger,istFinale} from './swiss-reihenfolge.js'
@@ -8,6 +10,7 @@ import {pruefeAdlerauge,sicher,angekommen} from './swiss-adlerauge.js'
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
 import {schadenGueltig} from './einrichtung.js'
+import {glasAlt} from './swiss-glas-alt.js'
 import {pruefeSwissBestand} from './save.js'
 import {fresh,preferred} from './progress.js'
 import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
@@ -81,10 +84,12 @@ export function lesen(raw){
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||
       !['dienst','normal','sturm','leise'].includes(d.art))||
-     !schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!ladeBord(q)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
+     !glasAlt(s,m)||!schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!ladeBord(q)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
   if(q.n===3&&q.strasse===undefined&&(!neueStrasse(s,m)||!pruefeFahrt(s,m)||!validSwissDienst(s,m)))return null
   if(!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
   if(alteKante)alterFussradius(s,m)
+  if(q.ortsplan===undefined&&(q.n===10||q.n===11))werkstand(s,m)
+  if(!ortsstand(s,m))return null
   if(!nachtplan(s,m)||!ladeEtappe(s,m)||!planGueltig(s))return null
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]

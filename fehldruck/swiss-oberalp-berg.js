@@ -212,7 +212,7 @@ function treppen(k,m){
   // Trittmitte, so liegt das Bild höchstens eine halbe Steigung daneben.
   for(let j=0;j<13;j++){
    const u=(j+.5)/13,y=a.y+2*u
-   B(a.x,y-.132,a.z+u*dz,w,.264,l/13+.006,innen?0xa57951:0x87999b,innen?19:7)
+   B(a.x,y-.132,a.z+u*dz,w,.264,l/13,innen?0xa57951:0x87999b,innen?19:7)
    B(a.x,y+.005,a.z+(j+.09)*dz/13,w-.18,.014,.053,j===0?gelb:blau,6)
   }
   B(a.x,a.y+1-.42,z,w,.54,Math.hypot(l,2)+.01,slate,17,-Math.atan(2/dz))
@@ -240,11 +240,14 @@ function treppen(k,m){
    for(const s of [-1,1])B(p.x+s*(p.w/2+.07),p.y+2,p.z,.146,4,p.d,0x86bbcf,8)
   }
  }
- // Die beiden Dachwege haben eine durchgehende Unterkonstruktion.
+ // Die seitlich anschliessenden Dachwege beginnen ausserhalb der letzten
+ // vier Meter breiten Treppenläufe. Bei schräger Achse liegt eine der
+ // beiden Ecken weiter westlich als die Mitte des Unterzugs.
  for(const e of m.ways){
   if(e.a.y!==144||e.b.y!==144||!e.oberalp&&e.kind!=='walk'||e.a===m.nodes.Helideck)continue
   const {a,b}=e,X=b.x-a.x,Z=b.z-a.z,L=Math.hypot(X,Z),A=Math.atan2(X,Z)
-  B((a.x+b.x)/2,143.54,(a.z+b.z)/2,7.99,.65,L,slate,17,0,A)
+  const frei=e.oberalp?(2*L+3.995*Math.abs(Z))/X:0
+  B((a.x+b.x+frei*X/L)/2,143.54,(a.z+b.z+frei*Z/L)/2,7.99,.65,L-frei,slate,17,0,A)
   for(const s of [-1,1]){
    const x=a.x+s*3.9*Z/L,z=a.z-s*3.9*X/L
    const ende=1-Math.min(.49,Math.min(b.w/2/Math.abs(X||.01),b.d/2/Math.abs(Z||.01)))

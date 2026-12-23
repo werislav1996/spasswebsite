@@ -62,8 +62,8 @@ export function talPlan(m,{P,solid,W}){
   e.nurWeg=true
  }
  feld(-18.1,-87.75,10,9.8,4.5);feld(58,-87,10,44,10)
- feld(48,-114,10,22,20);feld(63,-100,15,7,8)
- feld(-12,-75,4.8,2.4,10);feld(-11,-72,8,20,2.5);feld(-4.325,-70,8,1.35,2.2)
+ feld(48,-114,10,22,20);feld(63.25,-100,15,6.5,8)
+ feld(-12,-75,4.8,2.4,10);feld(-11,-72.25,8,20,2);feld(-4.325,-70.075,8,1.35,2.35)
  // Die Stiegen werden als richtige geneigte Bodenkanten geführt. Nur ihr
  // feiner Stahlbau, die Wangen und die Stufen kommen aus dem Talmodell.
  for(const [[x,z,y],[a,b,c],breite] of treppen){

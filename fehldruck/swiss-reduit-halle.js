@@ -9,7 +9,7 @@ const tresen={x:-295.75,z:-70.6}
 const tische=[
  // Querwege zu beiden Seiten der langen Tafeln. Der Tisch bei der
  // Rückgabe ist zum Wischen an die Wand geschoben.
- [-136.9,-125.6,6.25],[-136.9,-120.8,6.25],[-148.9,-104.4,5.1],
+ [-136.9,-125.6,6.25],[-136.9,-120.8,6.25],[-148.4,-104.4,5.1],
  [-126.4,-116.4,3.6,'leer'],[-155.2,-120.35,2.36,'stuehle']
 ]
 const torrahmen=[-285.24,-283.94,-282.1,-275.38,-266.12]

@@ -241,12 +241,13 @@ function industrie(k){
   B(x,6.033,z,.61,.053,d,slate,7)
   for(let j=0;j<d;j+=2.9)B(x,6.071,z-d/2+j,.61,.022,.091,charcoal)
  }
+ // Rohrtrasse nördlich der Waschspur. Auch die Zufahrt vom Prüfstand
+ // und der Abzweig zum Innenhof bleiben in der Mitte frei.
  for(const x of [340.9,401.16]){
-  B(x,10.69,192,.62,9.38,.61,slate,6)
-  W(x,12,192,x+(x<370?3.57:-3.57),15.1,192,.217,steel,'beam')
+  W(x,12,171,x+(x<370?3.57:-3.57),15.1,171,.217,steel,'beam')
  }
- B(371.03,15.37,192,61.41,.643,.91,0x4f787b,6)
- for(const z of [191.57,192.43])C(371.03,15.91,z,.352,61.82,.353,steel,6,0,0,R)
+ B(371.03,15.37,171,61.41,.643,.91,0x4f787b,6)
+ for(const z of [170.57,171.43])C(371.03,15.91,z,.352,61.82,.353,steel,6,0,0,R)
  for(const x of [475,559,1070,1101])for(let j=0;j<3;j++)C(x+9*j,5.712,-197,8.4,22.74,8.4,j%2?0x495764:0x8a867b,6)
 }
 function bern(k,front){

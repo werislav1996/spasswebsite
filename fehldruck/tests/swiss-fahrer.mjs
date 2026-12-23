@@ -184,7 +184,7 @@ export function steuern(s,map,tick,alt=false,optionen={}){
  if(id==='car2')alt=optionen.obst??alt
  if(tank)alt=optionen.ostring??alt
  const name=alt?({car1:'ufer',car2:'obst',tank:'ostring'})[id]:id
- let route=tank&&optionen.waschplatz?[...map.routes.tank.slice(0,4),map.nodes.Waschplatz,...map.routes.tank.slice(-3)]:map.routes[name]||map.routes[id]
+ let route=tank&&optionen.waschplatz?map.routes.waschplatz:map.routes[name]||map.routes[id]
  if(map.n===3&&v.kind==='car'&&optionen.nebenweg&&v.id==='car2'){
   const ast=map.mittellandWege[alt?'hof':'spange']
   route=[...route.slice(0,route.indexOf(ast[0])),...ast,...route.slice(route.indexOf(ast.at(-1))+1)]

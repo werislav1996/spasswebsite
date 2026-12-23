@@ -36,6 +36,11 @@ export function stiegen(m,{P,W,N,solid}){
   for(let i=0;i<=n;i++)bau('Geländerpfosten',l+(r-l)*i/n,y+h/2,t+(v-t)*i/n,.061,h,.061,eisen,6,'metal')
  }
  function lauf(e,l,r,innen=false){
+  // Die Wegmarken führen durch die Türmitte, die Stufen reichen bis zum
+  // Treppenauge. Breite und Achse genau aus den vorhandenen Wangen bilden.
+  if(innen){
+   e.a={...e.a,x:(l+r)/2};e.b={...e.b,x:(l+r)/2};e.w=r-l
+  }
   const {a,b}=e,zweite=a.z>b.z,anfang=zweite?b:a,schluss=zweite?a:b
   const t=anfang.z,v=schluss.z,y=anfang.y,dy=schluss.y-y,n=12
   e.nurWeg=true
@@ -46,7 +51,7 @@ export function stiegen(m,{P,W,N,solid}){
   // am steileren Gartenlauf nicht die übernächste Tragplatte erwischt.
   for(let j=0;j<n;j++){
    const u=(j+.5)/n,z=t+u*(v-t),h=y+dy*u,d=(v-t)/n
-   bau('Stufenträger',(l+r)/2,h-.202,z,r-l,.126,d+.003,innen?0x776452:stein,5)
+   bau('Stufenträger',(l+r)/2,h-.202,z,r-l,.126,d,innen?0x776452:stein,5)
    if(!innen)for(const x of [l,r])scheibe(x,h+1.06,z,.092,2.57,d)
   }
  }
@@ -86,7 +91,6 @@ export function stiegen(m,{P,W,N,solid}){
      // Am Rand abschneiden. Die Wegmarke bleibt in der Mitte des Podests.
      if(e.a===p)e.b={...q,z:ende}
      else e.a={...k,z:ende}
-     e.w=2.46
      lauf(e,e.a===p?l:x+.054,e.a===p?x-.054:r,true)
     }
    }
@@ -170,7 +174,7 @@ export function stiegenBild(k,m){
   const d=(v-t)/n,x=(l+r)/2,w=r-l
   for(let i=0;i<n;i++){
    const u=(i+.5)/n,z=t+u*(v-t),h=y+dy*u
-   B(x,h-.069,z,w,.143,d+.006,innen?eiche:0xb7afa2,innen?19:5)
+   B(x,h-.069,z,w,.143,d,innen?eiche:0xb7afa2,innen?19:5)
    B(x,h+.003,z-Math.sign(dy)*(d/2-.036),w-.035,.008,.049,innen?0x735236:eisen,6)
   }
   for(const a of [l,r]){

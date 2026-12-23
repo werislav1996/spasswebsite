@@ -492,7 +492,7 @@ function events(s,emit){
  }
 }
 
-function locomotion(s,i,dt,emit){
+export function locomotion(s,i,dt,emit){
  const {p,t}=s
  if(s.transit){
   const {from,to,start,duration,kind}=s.transit,u=clamp((t-start)/duration),a=u*u*(3-2*u)
@@ -528,7 +528,7 @@ function locomotion(s,i,dt,emit){
  const x=i.x||0,z=i.z||0,l=Math.max(1,Math.hypot(x,z)),r=(p.crouch?1.72:i.aim?2.03:i.sprint?5.82:3.45)/l*({gatling:.78,quad:.85}[current(s.w).id]??1)
  if(i.jump&&p.ground&&!s.pose&&stand(s,p.x,p.y,p.z,.32,2.12)){
   const v=wall(s,{...p,y:p.y+.53},straight,1.21)
-  if(v.body&&v.body.high-p.y<1.36&&!v.body.gate){
+  if(v.body&&v.body.high-p.y<1.36&&!v.body.gate&&!v.body.sicherung){
    for(let m=1.45;m<=3.82;m+=.15){
     const to=add(p,straight,m)
     if(Math.abs(floorAt(to.x,to.z,p.y,s)-p.y)>.36||!stand(s,to.x,p.y,to.z)||
@@ -547,7 +547,11 @@ function locomotion(s,i,dt,emit){
  const px=p.x,pz=p.z,falling=!p.ground&&p.vy<-3.3
  move(s,p,(straight.x*z+lateral.x*x)*r*dt,(straight.z*z+lateral.z*x)*r*dt,.32,true)
  const y=floorAt(p.x,p.z,p.y,s)
- p.vy-=14*dt;p.y+=p.vy*dt
+ p.vy-=14*dt
+ // Die Absprungprobe kennt nur den Raum über dem Start. Unter einem
+ // Podest muss auch der letzte Teil des Aufstiegs frei bleiben.
+ if(s.sw&&p.vy>0&&!stand(s,p.x,p.y,p.z,.32,(p.crouch?1.1:1.76)+p.vy*dt))p.vy=0
+ p.y+=p.vy*dt
  p.ground=p.y<=y&&p.vy<=0
  if(p.ground){p.y=y;p.vy=0;if(falling)landung(s,emit)}
  const dl=Math.hypot(px-p.x,pz-p.z)
@@ -735,7 +739,7 @@ function tick(s,i,dt,emit){
   tueren(s,dt,emit);verkehr(s,dt)
   if(s.sw.n===13){
    const fern=amPult(s)
-   // Auch nach F fliegt der bereits bestätigte Angriff einmal zu Ende.
+   // Rückkehr oder Kontrollverlust bricht den Flug vor der nächsten Kontaktprüfung ab.
    drohnenSchritt(s,i,dt,emit)
    if(fern){
     fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit,true)

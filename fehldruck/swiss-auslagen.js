@@ -16,7 +16,7 @@ const plan={
  5:[['Arkaden','lever',-144.26,-108.94,3,'kiste'],
      ['Zollhalle','lmg',106.74,16.07,3,'werkbank'],
      ['Kühlraum','flare',-20.76,-187.07,3,'spind']],
- 6:[['Flughalle','carbine',-103.94,-15.24,0,'kiste'],
+ 6:[['Flughalle','carbine',-108.97,-15.24,0,'kiste'],
      ['Werkbank','pump',2957.72,8.26,0,'werkbank'],
      ['Segelmacherei','gl',3018.73,19.26,0,'spind']],
  7:[['Strassengalerie','rifle',-176.1,-104.24,0,'kiste'],

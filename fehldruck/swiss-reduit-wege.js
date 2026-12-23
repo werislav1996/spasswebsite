@@ -71,6 +71,12 @@ export function festungswege(m,{P,W,N}){
 // Den kurzen Läufen geben wir einen geschlossenen, abgestuften Deckenschnitt.
 // Die Stirnflächen einer Biegung enden jeweils bündig auf der nächsten Wand.
 export function festungsbau(m,B){
+ // Am Fuss des Schaltgangs wird nach Süden abgebogen. Die untersten
+ // vier Tritte haben hier einen seitlichen Auslauf in die ebene Halle.
+ const abgang=m.ways.find(e=>e.kind==='stairs'&&e.b===m.nodes.Abgang)
+ abgang.holmende=Math.hypot(abgang.a.x-abgang.b.x,abgang.a.z-abgang.b.z)-.98
+ // Der südliche Hallengang trifft den unteren Antritt im rechten Winkel.
+ m.ways.find(e=>e.kind==='stairs'&&e.a===m.nodes.Wasserwerk).holmanfang=.82
  // Die Fussachse reicht bis in die Mitte des Hofs. Die Raumakustik
  // wechselt dagegen schon an der Stahlzarge des Stollens.
  const tor=m.nodes.Bergportal

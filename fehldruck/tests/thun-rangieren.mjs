@@ -83,12 +83,14 @@ function aufstellung({x,z},yaw){
  }
  return {s,v,tick}
 }
-function zurueck(a,b){
- const {v,tick}=aufstellung(a,face(b,a))
+function zurueck(a,b,weg=[a,b]){
+ const {v,tick}=aufstellung(a,face(weg[1],a))
+ let n=1
  let j=0
  for(;dist(v,b)>=4;j++){
   assert(j<120/dt,'Rückfahrt stockt bei '+ort(v))
-  tick({x:lenkung(v,face(b,v)),z:-.9})
+  if(n<weg.length-1&&dist(v,weg[n])<4)n++
+  tick({x:lenkung(v,face(weg[n],v)),z:-.9})
   assert(v.speed<0)
  }
  console.log(a.name+' → '+b.name,{sekunden:rund(j*dt),meter:rund(v.km),hp:v.hp})
@@ -99,7 +101,7 @@ function liftprobe(){
  const lift=s.sw.konvoi.find(q=>q.id==='swiss11/R3'),gruppen=[],bewegt=[]
  // Nur die Zeichenobjekte sind Stellvertreter. Die sichtbaren Gruppen
  // werden von den tatsächlichen Bewegungsfunktionen der Werkansicht gesetzt.
- const k={box:ruhe,cyl:ruhe,ell:ruhe,wire:ruhe,sign:ruhe,shaft:ruhe,end:ruhe,
+ const k={box:ruhe,cyl:ruhe,ell:ruhe,wire:ruhe,sign:ruhe,flat:ruhe,shaft:ruhe,end:ruhe,
   begin(x,y,z){
    const q={position:{x,y,z},visible:true}
    gruppen.push(q)
@@ -134,8 +136,8 @@ function liftprobe(){
 }
 
 // Dieselben Spuren wie in thun-werk, hier mit Messung in jedem 120-Hz-Takt.
-// Der bekannte Fehler in strassenprofil darf weder wachsen noch an anderen
-// Stellen auftreten. Die gesonderte --hall-Probe schlägt auch am Knick an.
+// Der Schall unter der gemeinsamen Zwischendecke darf auch am Knick
+// der beiden Tunnelachsen in keiner Fahrtrichtung abreissen.
 function knick(seite,gas){
  const p=[[529,-38.7],[692,25],[786,81.66]].map(([x,z])=>({x,z:z+seite*6.7}))
  if(gas<0)p.reverse()
@@ -155,7 +157,7 @@ function knick(seite,gas){
   takte++;meter+=v.km-km
  }
  assert.equal(n,p.length,'Durchfahrt stockt bei '+ort(v))
- assert(meter<1.1,'Hallunterbruch zu lang')
+ assert.equal(meter,0,'Hallunterbruch im Knick')
  console.log('Tunnel',{seite,gas,takte,ms:rund(takte*dt*1000),meter:rund(meter),beginn,ende})
  return takte
 }
@@ -166,7 +168,7 @@ if(!streng){
  langsam(process.argv[2])
  liftprobe()
  zurueck(N.Innenhof,N.Waschplatz)
- zurueck(N.Waschplatz,N.Messstrecke)
+ zurueck(N.Waschplatz,N.Messstrecke,m.werkspuren[1].toReversed())
 }
 let fehlt=0
 for(const seite of [-1,1])for(const gas of [.88,-.92])fehlt+=knick(seite,gas)

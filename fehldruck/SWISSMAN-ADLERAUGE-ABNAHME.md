@@ -1,6 +1,8 @@
 # SWISSMAN · 08 Adlerauge
 ## Der letzte Zug aus Sonnrain
 
+Der [Nachtrag zum Leveldesign und zum steuerbaren Sinkflug](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) beschreibt die Fassung nach der Überarbeitung von Sonnrain. Die folgenden Abnahmen dokumentieren ihre jeweiligen früheren Prüfstände.
+
 ## Gemeinsame Abnahme nach PR 26
 
 Basis ist [`4f18ab3`](https://github.com/werislav1996/spasswebsite/commit/4f18ab35fbde24a53579fba07ea1dddeb0116f72). Sie enthält die bisherigen Änderungen an 01–07 einschliesslich Zürich, Kloten, Vierwaldstättersee, Meggen und Schöllenen. Die Einträge für Adlerauge kamen zu diesem Stand hinzu. In den sieben gemeinsam bearbeiteten Dateien `swiss-atlas.js`, `swiss-plan.js`, `swiss-fundplan.js`, `swiss-kulisse.js`, `swiss-kulisse-ton.js`, `swiss-ortsbau.js` und `swiss-requisiten.js` entsprechen alle hinzugefügten und entfernten Zeilen dem isolierten Adlerauge-Diff. Der [Bericht am Festungstor](SWISSMAN-07-UEBERGABE.md) bleibt erhalten.
@@ -25,12 +27,12 @@ Am Lieferhof die Westtreppe oder den Kabelstollen wählen. Von beiden Wegen gela
 | Aktion am Pult hinter dem Sichtschutz in B | PC | Standardcontroller | Touch |
 | --- | --- | --- | --- |
 | Übernehmen oder verlassen | F | A | Drohne oder Zurück |
-| Schwenken | Maus | Rechter Stick | Wischen |
+| Schwenken und nach dem Start lenken | Maus | Rechter Stick | Wischen |
 | Predator wechseln | B | RB kurz | Wechsel |
 | Vergrössern | Rechte Maustaste | LT | Lupe |
 | Nach Freigabe feuern | Linke Maustaste erneut drücken | RT | Feuer |
 
-Die beiden Kameras folgen demselben laufenden Gefecht. Je zwei Angriffe gelten ausschliesslich für die beiden Panzerfahrzeuge und die beiden Helis. Ein gefährdeter Zug, ein Hindernis oder ein ungültiges Ziel sperren die Freigabe. Nach einer Bestätigung kann Martin die Ansicht verlassen. Das Geschoss behält sein Ziel und die verbrauchte Ladung. Eine Streife kann den Bediener erreichen. Beim Rückwechsel bleiben Waffen, Optik, Haltung und Standort erhalten.
+Die beiden Kameras folgen demselben laufenden Gefecht. Je zwei Angriffe gelten ausschliesslich für die beiden Panzerfahrzeuge und die beiden Helis. Ein gefährdeter Zug, ein Hindernis oder ein ungültiges Ziel sperren die Freigabe. Nach der Freigabe erneut feuern und im Sinkflug mit Blickbewegungen korrigieren. Die Optik zeigt direkt in Flugrichtung. Ein Abbruch über Zurück beendet den Flug und die Ladung bleibt verbraucht. Eine Streife kann den Bediener erreichen. Beim Rückwechsel bleiben Waffen, Optik, Haltung und Standort erhalten.
 
 Die lokale Ausgabe umfasst SG 550, Barrett M82 mit 4–8×-Optik und die kompatible Seitenwaffe. Das Standardmagazin der M82 enthält fünf Patronen, die Startreserve acht. Die Fächer im Leitstand enthalten je acht, jenes am Oststeg fünf. Am roten Fach gibt es bei leerer Waffe pro aktiver Fahrzeugbedrohung einmal die fehlenden Treffer plus zwei normale Patronen. **X** wählt überlappende Aktionen, **F** nimmt den Fund. Den Rücktausch einer abgelegten Barrett am Tauschort und die Depots beschreibt [Fundorte und Vorräte](SWISSMAN-FUNDORTE.md).
 

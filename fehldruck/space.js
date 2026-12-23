@@ -16,7 +16,7 @@ export const eyes=p=>p.impact?sicht(p):({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
-import {fuhrparkSperre,tunnelprofil} from './swiss-fuhrpark.js'
+import {fuhrparkSperre,tunnelprofil,eigeneWanne} from './swiss-fuhrpark.js'
 export function ground(p,s){
  if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,'belag')||(s.sw.n===9?'snow':'concrete')
  const belag=schichtBoden(p,s)
@@ -118,14 +118,14 @@ function strahlindex(all,movingParts){
   return treffer
  }
 }
-function collisionMap({solids,decks,ramps,rails},kampagne=false){
+function collisionMap({solids,decks,ramps,rails,treppensperren=[],treppenteile=[]},kampagne=false){
  const floors=decks.map(([a,b,c,d,y])=>({x:(a+b)/2,y:y-.12,z:(c+d)/2,w:b-a,h:.23,d:d-c,mat:'metal',floor:true}))
  // Eine grobe Hülle pro Geländer/Treppe. Erst bei Schnitt prüfen wir die
  // einzelnen Stufen, Holme und Pfosten. Körper bleiben vor den Holmen stehen.
- const groups=[],barriers=[]
+ const groups=[],barriers=[...treppensperren]
  for(const [x,z,xx,zz,y] of rails){
   const cx=(x+xx)/2,cz=(z+zz)/2,w=Math.abs(xx-x),d=Math.abs(zz-z),n=Math.ceil(Math.hypot(w,d)/2.1)
-  barriers.push({x:cx,y:y+.49,z:cz,w:w+.08,h:1.04,d:d+.08})
+  barriers.push({x:cx,y:y+.49,z:cz,w:w+.08,h:1.04,d:d+.08,sicherung:true})
   const parts=[.98,.43,.057].map((h,i)=>{
    const r=[.083,.045,.11][i];return box(cx,y+h,cz,w+r,r,d+r)
   })
@@ -139,7 +139,7 @@ function collisionMap({solids,decks,ramps,rails},kampagne=false){
    parts.push(box(x+dx*(h?t:.5),y-.09,z+dz*(h?.5:t),h?dx/n:dx,.19,h?dz:dz/n))
    for(const side of [0,1]){
     const cx=x+dx*(h?t:side),cz=z+dz*(h?side:t),w=h?dx/n:.079,d=h?.079:dz/n
-    barriers.push({x:cx,y:y+.48,z:cz,w,h:1.16,d})
+    barriers.push({x:cx,y:y+.48,z:cz,w,h:1.16,d,sicherung:true})
     parts.push(box(cx,y-.18,cz,h?w:.23,.23,h?.23:d))
     if(j%4===0)parts.push(box(x+dx*(h?j/n:side),start+(end-start)*j/n+.42,z+dz*(h?side:j/n),.059,1.17,.059))
    }
@@ -153,10 +153,13 @@ function collisionMap({solids,decks,ramps,rails},kampagne=false){
  for(const b of solids)if(b.kind==='supply'&&b.mat==='wood'&&Math.min(b.w,b.d)<=.84)b.penetrable=true
  // Die Hülle blockiert Laufwege. Die Strahlen prüfen in offenen Möbeln die Bauteile.
  for(const b of solids){
+  // Die lokalen Bauprogramme modellieren Glas und Brüstungen auch aus
+  // einzelnen Streben. Der Sims darunter ist kein Überstieg über die Füllung.
+  if(kampagne&&(b.kind==='sglass'||b.kind==='swall'||/brüstung|handlauf|geländer|holm|wange|leitplanke|zaun/i.test(b.id)))b.sicherung=true
   const teile=unterbau(b)
   if(teile)b.innen=teile
  }
- const grid=new Map(),shortRays=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors]
+ const grid=new Map(),shortRays=new Map(),all=[...solids.filter(b=>!['rollLoose','rollLanded','bundleA','bundleB'].includes(b.kind)),...floors,...treppenteile]
  for(const b of [...all,...barriers]){
   b.left=b.x-b.w/2;b.right=b.x+b.w/2;b.low=b.y-b.h/2;b.high=b.y+b.h/2;b.back=b.z-b.d/2;b.front=b.z+b.d/2
   // Kurze Strahlen für Mündung und Wandabstand brauchen nur die Nachbarschaft.
@@ -165,7 +168,7 @@ function collisionMap({solids,decks,ramps,rails},kampagne=false){
   for(let i=Math.floor((b.left-margin-(b.sweepX||0))/4);i<=Math.floor((b.right+margin+(b.sweepX||0))/4);i++)
   for(let j=Math.floor((b.back-margin-(b.sweepZ||0))/4);j<=Math.floor((b.front+margin+(b.sweepZ||0))/4);j++){
     const id=i+j*1048576;if(!grid.has(id))grid.set(id,[]);grid.get(id).push(b)
-    if(b.kind||b.floor||b.mat){if(!shortRays.has(id))shortRays.set(id,[]);shortRays.get(id).push(b)}
+    if(!b.nurKoerper&&(b.kind||b.floor||b.mat)){if(!shortRays.has(id))shortRays.set(id,[]);shortRays.get(id).push(b)}
   }
  }
  const movingParts=all.filter(b=>b.door!=null||b.dynamic||b.gate||b.kind==='serviceDoor'||b.kind==='fuellung'||kippt(b)||kleinteil(b))
@@ -258,7 +261,9 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  if(f<0||f>y+.39)return false
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*1048576)||empty){
   const b=obstacle(s,base)
-  if(!b||b.floor||b.nurStrahl||b.high<=y+.23||b.low>=y+h)continue
+  // Die Unterkante einer Decke sperrt den Kopf. Ein Podest auf
+  // Schritthöhe darf die letzte Stufe im Radius des Fusses berühren.
+  if(!b||b.floor&&(!s.sw||b.low<=y+.23)||b.nurStrahl||b.high<=y+.23||b.low>=y+h)continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (!b.strahl||b.test(x,y,z,r,h))&&(b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
@@ -275,8 +280,23 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  if(z>41){const b=truckBox(s);if(y<3&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r)return false}
  return true
 }
+export function sicherung(s,x,y,z,r=.32){
+ if(!s.sw)return false
+ const teile=geometry(s).grid.get(Math.floor(x/4)+Math.floor(z/4)*1048576)||empty
+ for(const base of teile){
+  if(!base.sicherung||base.nurStrahl)continue
+  const b=obstacle(s,base)
+  if(overlaps(b,x,y,z,r,1.76)&&(!b.test||b.test(x,y,z,r,1.76)))return true
+ }
+ return false
+}
 export function move(s,p,dx,dz,r=.33,canFall=false){
  const h=p.crouch?1.1:1.76
+ // Auch ein langer Frame darf weder einen Holm noch die nächste Stufe
+ // überspringen. Der normale Spieltakt benötigt nur einen Durchgang.
+ const n=s.sw?Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.16)):1
+ dx/=n;dz/=n
+ for(let j=0;j<n;j++)
  for(const a of ['x','z']){
   const x=a==='x'?p.x+dx:p.x,z=a==='z'?p.z+dz:p.z,y=floorAt(x,z,p.y,s)
   // Ein freier Sprung hat keine eigene Standfläche auf Möbeln oder Holmen.
@@ -284,6 +304,7 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
   // Absteigen von einer Ablage muss der ganze Körper am Ziel Platz haben.
   const fuss=canFall&&p===s.p&&s.sw?Math.min(y,p.y):p.y
   if(!stand(s,x,fuss,z,r,h+(p.y-fuss))||!canFall&&y<p.y-.59)continue
+  if(p!==s.p&&s.sw?.seat==='tank'&&eigeneWanne(s,p,x,z,r))continue
   p.x=x;p.z=z
   if(!canFall||p.ground&&Math.abs(y-p.y)<.39)p.y=y
  }

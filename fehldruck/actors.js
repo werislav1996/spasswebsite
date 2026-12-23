@@ -1320,6 +1320,14 @@ export function cast(scene,images,s,stage=scene){
    const r=rigs[e.id]
    if(r.root.userData.ir)waermePerson(r.root,false)
    if(r.actor!==e)assign(r,e,s)
+   // Beide Beutewaffen sind eigenständige Szenengruppen ausserhalb von root.
+   if(e.board&&!deployed(s,e)){
+    r.root.visible=r.loot.visible=false
+    if(r.second)r.second.loot.visible=false
+    if(r.lamp)r.lamp.visible=false
+    if(r.shadow)r.shadow.visible=false
+    continue
+   }
    floorWeapon(r,e,p,t,s.w)
    if(e.sideDrop){
     r.second??={loot:joint(stage)}

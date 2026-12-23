@@ -172,7 +172,7 @@ function seitenweg(stand){
  assert(s&&!s.sw.evidence&&s.sw.passed.tank)
  const p=s.p
  for(const [x,z] of [[1228,13.7],[1229.55,10.28],[1237.9,10.26],[1240.3,11.49],
-  [1245.61,11.53],[1245.96,26.94],[1250.9,32.63],[1254,37.6],[1259,41]]){
+  [1245.61,11.53],[1245.25,26.94],[1244,29],[1244,36.5],[1249.6,36.5],[1254,37.6],[1259,41]]){
   const ziel={x,z}
   for(let i=0;dist(p,ziel)>.16;i++){
    assert(i<1200&&s.mode==='play','Seitengang '+lage(p)+' → '+[x,z]+' '+s.mode)

@@ -134,6 +134,7 @@ export function bergBau(m){
   for(const s of [q.w/2,-q.w/2]){
    const a=anschluss(s,false),b=anschluss(s,true)
    berg.steig.push({a,b})
+   ;(e.holme??=[]).push({a,b,v:s})
    for(const h of [.48,1.04])holm(m,'Steigholm',hoch(a,h),hoch(b,h),.07,.07)
   }
  }
@@ -254,7 +255,7 @@ export function bergBild(k,m){
   const a=p(0,0),b=p(0,1),n=Math.ceil(Math.abs(b.y-a.y)/.165),winkel=Math.atan2(b.x-a.x,b.z-a.z)
   for(let i=0;i<n;i++){
    const q=p(0,(i+.5)/n)
-   B(q.x,q.y-.117,q.z,w,.234,L/n+.012,beton,5,0,winkel)
+   B(q.x,q.y-.117,q.z,w,.234,L/n,beton,5,0,winkel)
    B(q.x,q.y+.002,q.z,w,.011,.06,i%7?grau:elfenbein,0,0,winkel)
   }
  }

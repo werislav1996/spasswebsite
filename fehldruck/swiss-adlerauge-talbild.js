@@ -68,13 +68,13 @@ function kulisse(k){
   b(i*12.6,2.46,-76,2.25,4.9,5.66,0x887968,17)
   b(i*12.6,.73,-76,3.32,1.54,6.78,0x544c45,17)
  }
- b(-11,7.79,-71.98,20.1,.3,2.52,stahl,7)
- b(-11,7.32,-70.74,20.1,.31,.29,stahl,6)
+ b(-11,7.79,-72.25,20.1,.3,2,stahl,7)
+ b(-11,7.32,-71.25,20.1,.31,.29,stahl,6)
  for(const x of [-18.5,-14,-9,-4]){
-  b(x,7.12,-71.95,.23,.87,2.95,stahl)
-  b(x,8.32,-70.74,.088,.73,.099,stahl)
+  b(x,7.12,-72.25,.23,.87,2,stahl)
+  b(x,8.32,-71.25,.088,.73,.099,stahl)
  }
- w(-20.9,8.68,-70.74,-1.2,8.68,-70.74,.077,gelb)
+ w(-20.9,8.68,-71.25,-1.2,8.68,-71.25,.077,gelb)
  for(const [x,z,y,w] of [[-50,-68.3,7.71,51],[43,-68.5,7.58,45],[68,-63.8,7.82,19],[1.25,-94.78,9.75,155.5]]){
   b(x,y-.17,z,w,.36,.38,0x575651,6)
   b(x,y-1.22,z,w,.29,.45,0x393e3c,6)
@@ -124,6 +124,43 @@ function kulisse(k){
  for(const a of [-1,1]){
   for(const z of [-125.2,-112.89])b(a*100.47,13,z,.56,6.1,.53,gelb)
   for(let i=0;i<4;i++)b(a*(103+i*6.2),15.77,-119,1.64,.14,.73,hell,12)
+ }
+}
+// Wartungskanten auf der Bergseite bleiben auch in der senkrechten
+// Flugansicht geschlossen. Kein Aufbau ragt in den Weg der Dachposten.
+function dachseiten(k){
+ const {box:b,wire:w,sign}=k
+ for(const [x,y,z,breite,tiefe] of [[-62,20.39,-99.9,18.8,8.1],[63,18.96,-100,7.6,8.5],
+   [69,11.705,-67.84,10.7,6.4],[75,14.63,-76,32,7.1]]){
+  for(const s of [-1,1])b(x,y+.071,z+s*(tiefe/2-.095),breite,.142,.19,stahl,6)
+  for(let i=1;i<breite/2.3;i++)b(x-breite/2+i*2.3,y+.035,z,.069,.07,tiefe-.38,0x8b9690,6)
+  b(x,y+.092,z,2.54,.184,1.42,stahl,6)
+  b(x,y+.21,z,2.05,.055,1.07,glas,8)
+ }
+ for(const x of [-6.6,-1.2,4.2,9.6,15,19.7]){
+  b(x,15.51,-115.08,.28,10.76,.31,stahl,6)
+  b(x,20.96,-115.11,.46,.37,.44,0x8f8c7b,6)
+ }
+ b(6.5,20.73,-115.18,29.29,.21,.39,stahl,6)
+ for(const x of [-6.6,19.7])w(x,20.69,-115.44,x,10.03,-115.44,.186,stahl)
+ // Rampenköpfe und Flügelwände führen die Werksstrasse in die Galerien.
+ for(const s of [-1,1]){
+  const x=100.49*s
+  for(const z of [-112,-126]){
+   b(x,12.9,z,1.16,5.85,1.69,0x797566,17)
+   for(let i=0;i<6;i++)b(x-.59*s,10.53+i*.894,z,.04,.425,1.61,i%2?gelb:schwarz,11)
+  }
+  b(x,17.49,-119,1.19,3.22,15.85,0x858378,17)
+  sign(s<0?'WERK   WEST':'WERK   OST',x-.61*s,17.34,-119,7.93,1.17,-s*R,hell,stahl)
+  for(let j=0;j<6;j++)b(x+s*(2.2+j*6.2),19.16,-119,.22,.12,14.8,0x827e70,6)
+ }
+ // Wasserlinie und steinerne Auslässe an den Widerlagern.
+ for(const x of [-52,-31,30,44]){
+  const z=x<0?-68.5:-69
+  b(x,2.03,z,3.18,4.06,.86,0x948879,17)
+  b(x,1.47,z+.45,2.31,2.94,.09,schwarz,7)
+  for(let i=-3;i<=3;i++)b(x+i*.31,1.47,z+.53,.069,2.94,.081,stahl,6)
+  for(let j=0;j<4;j++)b(x+Math.sin(j)*.32,.026,z+1.21+j*.74,1.23+.21*j,.04,.127,0x82a5a3,20,0,j*.19)
  }
 }
 function bauten(k){
@@ -194,7 +231,7 @@ function bauten(k){
 
 export function talBild(k,m,c,bewegt){
  for(const b of m.solids)if(b.tal&&!b.fenster)k.box(b.x,b.y,b.z,b.w,b.h,b.d,b.farbe,b.stil)
- kulisse(k);bauten(k)
+ kulisse(k);bauten(k);dachseiten(k)
  rollmaterial(k,bewegt)
  // Die schadhaft zurückkehrenden Motoren hinterlassen einen kurzen,
  // leichten Abgasfaden. Derselbe Satz Partikel dient auch den Wracks.

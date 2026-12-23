@@ -60,13 +60,21 @@ function galerie(m){
  for(const x of pfosten)block(m,'Galeriepfeiler',x,r.y+r.h/2,z,.57,r.h,.73,0xa29a88)
  for(const [l,u] of [[-209.5,-196.02],[-173.25,-142.5]])block(m,'Galeriebrüstung',(l+u)/2,r.y+.47,z,u-l,.94,.4,0x8a8070,2)
  block(m,'Galerieriegel',r.x,r.y+r.h-.42,z,r.w,.84,.92,0x8a857c)
- const e=m.ways.find(e=>e.a.name==='Unteres Portal'&&e.b.name===r.name),q=laengs(e)
+ const e=m.ways.find(e=>e.a.name==='Unteres Portal'&&e.b.name===r.name),alt=laengs(e)
+ // Die Strasse trifft schräg auf den waagrechten Hallenboden. Die
+ // Bergseite erreicht die Schwelle früher als die Mitte der Fahrspur.
+ // Ab diesem Querschnitt liegt bereits die gesamte Fahrbahn eben.
+ const ende=alt.L-Math.abs(alt.X/alt.Z)*alt.w/2-.16
+ const [x,,Z]=alt.punkt(0,ende),a={x,y:r.y,z:Z,name:'Galerieeinfahrt',phase:r.phase}
+ e.austritt={a,b:e.b,w:e.w,kind:'road',geraderAnfang:true}
+ e.b={...e.b,...a,name:r.name}
+ const q=laengs(e)
  // Der linke Rand liegt in Fahrtrichtung an der Bergseite (+s bei YXZ).
  const v=q.w/2
- profil(m,q,'Galeriewand',v+.27,8,q.L-5,-.2,6.56,.61,0x8e8071,2)
- profil(m,q,'Lawinendach',0,8,q.L-4.6,6.32,7.15,q.w+1.66,0x777570)
- profil(m,q,'Talseitige Brüstung',-v+.06,.4,q.L-4.36,-.18,.83,.34,0x918575,2)
- for(let u=8.46;u<q.L-5;u+=7.04){
+ profil(m,q,'Galeriewand',v+.27,8,q.L,-.2,6.56,.61,0x8e8071,2)
+ profil(m,q,'Lawinendach',0,8,q.L,6.32,7.15,q.w+1.66,0x777570)
+ profil(m,q,'Talseitige Brüstung',-v+.06,.4,q.L,-.18,.83,.34,0x918575,2)
+ for(let u=8.46;u<q.L;u+=7.04){
   const [x,y,z]=q.punkt(-v-.26,u)
   block(m,'Galerierippe',x,y+3.08,z,.77,6.66,.77,0xa59d8e)
  }

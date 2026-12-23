@@ -1,4 +1,4 @@
-// node tests/vierwaldstaettersee-spielstand.mjs [--alt]
+// node tests/vierwaldstaettersee-spielstand.mjs [--alt] [--besatzung]
 // Eigene Speicherschlüssel im RAM, keine Schreibzugriffe auf Spielstände.
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
@@ -12,6 +12,7 @@ import {face,len,move,stand} from '../space.js'
 import {swissSound} from '../swiss-kulisse-ton.js'
 import {bordEingabe} from './swiss-fahrer.mjs'
 import {spielen} from './swiss-weg.mjs'
+import {vorPave} from './vierwaldstaettersee-profil.mjs'
 
 const dt=1/120,m=karte('swiss06'),r=n=>+n.toFixed(2)
 const db=new Map(),storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)}
@@ -46,8 +47,12 @@ function sichern(s,name){
  return q
 }
 function start(spiel={newGame,step}){
- const s=spiel.newGame(false,'swiss06'),v=s.sw.ride.flotte.find(q=>q.id==='heli')
+ let s=spiel.newGame(false,'swiss06')
  s.difficulty='normal'
+ // Der tiefe 142,8-s-Kurs gehört zur Stammbesatzung vor Pave Low.
+ // Ein per --alt geladener alter Commit liefert sein eigenes Datenformat.
+ if(spiel.newGame===newGame)s=vorPave(s)
+ const v=s.sw.ride.flotte.find(q=>q.id==='heli')
  const p=achse(v,-fahrzeugMasse(v.kind).w/2-.94,.25)
  Object.assign(s.p,p,{yaw:face(p,v),pitch:-.154})
  spiel.step(s,{use:true},dt)
@@ -156,6 +161,7 @@ function besatzung(angriff){
 function wechsel(){
  let s=newGame(false,'swiss06'),kai
  s.difficulty='normal'
+ s=vorPave(s)
  s=sichern(s,'Flughalle')
  const saves=[]
  function pruefen(e,q){
@@ -185,4 +191,4 @@ function wechsel(){
 if(process.argv.includes('--alt'))await altflug()
 besatzung(false)
 besatzung(true)
-wechsel()
+if(!process.argv.includes('--besatzung'))wechsel()

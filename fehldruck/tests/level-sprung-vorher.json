@@ -1,0 +1,4237 @@
+[
+ {
+  "karte": "swiss05",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -206.34,
+   "y": 3.48,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.48,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -204.206,
+   "y": 4.0267,
+   "z": -109,
+   "vy": -1.2,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.146,
+   "y": 3.6111,
+   "z": -109,
+   "vy": 3.9333,
+   "boden": 3.5231,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -204.594,
+   "y": 4.1,
+   "z": -109,
+   "vy": 0.2,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -204.206,
+   "y": 4,
+   "z": -109,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -206.34,
+   "y": 3.48,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.48,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -204.303,
+   "y": 4.0217,
+   "z": -109,
+   "vy": -1.6667,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.243,
+   "y": 3.5494,
+   "z": -109,
+   "vy": 4.1667,
+   "boden": 3.5016,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -204.594,
+   "y": 4.135,
+   "z": -109,
+   "vy": 0.2,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -204.303,
+   "y": 4,
+   "z": -109,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -206.34,
+   "y": 3.48,
+   "z": -109,
+   "vy": 0,
+   "boden": 3.48,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -204.9529,
+   "y": 4.0305,
+   "z": -109,
+   "vy": 1.0633,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "absprung": {
+   "x": -206.243,
+   "y": 3.5494,
+   "z": -109,
+   "vy": 4.1667,
+   "boden": 3.5016,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -204.9529,
+   "y": 4.0305,
+   "z": -109,
+   "vy": 1.0633,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -204.3418,
+   "y": 4,
+   "z": -109,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -107.21,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1704,
+   "y": 3.42,
+   "z": -107.0252,
+   "vy": -4,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5791,
+   "y": 3.5711,
+   "z": -107.0252,
+   "vy": 3.9333,
+   "boden": 3.4269,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.06,
+   "z": -107.0252,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1704,
+   "y": 3.2955,
+   "z": -107.0252,
+   "vy": 0,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -107.21,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1408,
+   "y": 3.345,
+   "z": -107.0252,
+   "vy": -4.4667,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -107.1176,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.095,
+   "z": -107.0252,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1408,
+   "y": 3.302,
+   "z": -107.0252,
+   "vy": 0,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -107.21,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.129,
+   "y": 3.3567,
+   "z": -107.0252,
+   "vy": -3.7433,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -107.1176,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -206.9428,
+   "y": 3.9905,
+   "z": -107.0252,
+   "vy": 1.0633,
+   "boden": 3.3461,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.129,
+   "y": 3.3047,
+   "z": -107.0252,
+   "vy": 0,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -110.79,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1704,
+   "y": 3.42,
+   "z": -110.9748,
+   "vy": -4,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5791,
+   "y": 3.5711,
+   "z": -110.9748,
+   "vy": 3.9333,
+   "boden": 3.4269,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.06,
+   "z": -110.9748,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1704,
+   "y": 3.2955,
+   "z": -110.9748,
+   "vy": 0,
+   "boden": 3.2955,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -110.79,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.1408,
+   "y": 3.345,
+   "z": -110.9748,
+   "vy": -4.4667,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -110.8824,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -207.0521,
+   "y": 4.095,
+   "z": -110.9748,
+   "vy": 0.2,
+   "boden": 3.3217,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.1408,
+   "y": 3.302,
+   "z": -110.9748,
+   "vy": 0,
+   "boden": 3.302,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -206.52,
+   "y": 3.44,
+   "z": -110.79,
+   "vy": 0,
+   "boden": 3.44,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -207.129,
+   "y": 3.3567,
+   "z": -110.9748,
+   "vy": -3.7433,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -206.5496,
+   "y": 3.5094,
+   "z": -110.8824,
+   "vy": 4.1667,
+   "boden": 3.4334,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -206.9428,
+   "y": 3.9905,
+   "z": -110.9748,
+   "vy": 1.0633,
+   "boden": 3.3461,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -207.129,
+   "y": 3.3047,
+   "z": -110.9748,
+   "vy": 0,
+   "boden": 3.3047,
+   "flaeche": "Kaiabsatz",
+   "kontakt": [
+    "Brüstung treppe"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss05",
+  "name": "Intakte Kaibrüstung",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "absprung": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "fehler": "Kein Sprung"
+ },
+ {
+  "karte": "swiss05",
+  "name": "Intakte Kaibrüstung",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "absprung": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "fehler": "Kein Sprung"
+ },
+ {
+  "karte": "swiss05",
+  "name": "Intakte Kaibrüstung",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "absprung": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -10.6265,
+   "y": 4,
+   "z": -31.675,
+   "vy": 0,
+   "boden": 4,
+   "flaeche": "Kornspeicher",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "fehler": "Kein Sprung"
+ },
+ {
+  "karte": "swiss07",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -129.5119,
+   "y": 14.61,
+   "z": -79.635,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.7626,
+   "y": 15.03,
+   "z": -81.6331,
+   "vy": -2.1333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -129.4438,
+   "y": 14.7411,
+   "z": -79.8166,
+   "vy": 3.9333,
+   "boden": 14.6619,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.8988,
+   "y": 15.23,
+   "z": -81.2698,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.7626,
+   "y": 15,
+   "z": -81.6331,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -129.5119,
+   "y": 14.61,
+   "z": -79.635,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.7966,
+   "y": 15.0017,
+   "z": -81.5423,
+   "vy": -2.6,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -129.4778,
+   "y": 14.6794,
+   "z": -79.7258,
+   "vy": 4.1667,
+   "boden": 14.6359,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.8988,
+   "y": 15.265,
+   "z": -81.2698,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.7966,
+   "y": 15,
+   "z": -81.5423,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Antritt vor dem oberen Podest",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -129.5119,
+   "y": 14.61,
+   "z": -79.635,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.8103,
+   "y": 15.0217,
+   "z": -81.506,
+   "vy": -1.5733,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -129.4778,
+   "y": 14.6794,
+   "z": -79.7258,
+   "vy": 4.1667,
+   "boden": 14.6359,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.0248,
+   "y": 15.1605,
+   "z": -80.9338,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.8103,
+   "y": 15,
+   "z": -81.506,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -128.8115,
+   "y": 14.58,
+   "z": -79.2526,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.5071,
+   "y": 14.6933,
+   "z": -79.1324,
+   "vy": -3.5333,
+   "boden": 14.5785,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.6593,
+   "y": 14.7111,
+   "z": -79.1324,
+   "vy": 3.9333,
+   "boden": 14.5642,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.5071,
+   "y": 15.2,
+   "z": -79.1324,
+   "vy": 0.2,
+   "boden": 14.5785,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.5071,
+   "y": 14.5785,
+   "z": -79.1324,
+   "vy": 0,
+   "boden": 14.5785,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -128.8115,
+   "y": 14.58,
+   "z": -79.2526,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.5071,
+   "y": 14.63,
+   "z": -79.0723,
+   "vy": -4,
+   "boden": 14.5634,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.7354,
+   "y": 14.6494,
+   "z": -79.1925,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.5071,
+   "y": 15.235,
+   "z": -79.0723,
+   "vy": 0.2,
+   "boden": 14.5634,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.5071,
+   "y": 14.5634,
+   "z": -79.0723,
+   "vy": 0,
+   "boden": 14.5634,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am linken Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -128.8115,
+   "y": 14.58,
+   "z": -79.2526,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -128.5071,
+   "y": 14.6176,
+   "z": -79.0723,
+   "vy": -3.2767,
+   "boden": 14.5634,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.7354,
+   "y": 14.6494,
+   "z": -79.1925,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -128.5071,
+   "y": 15.1305,
+   "z": -79.0723,
+   "vy": 1.0633,
+   "boden": 14.5634,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -128.5071,
+   "y": 14.5634,
+   "z": -79.0723,
+   "vy": 0,
+   "boden": 14.5634,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -130.291,
+   "y": 14.58,
+   "z": -79.8074,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.6785,
+   "y": 14.56,
+   "z": -79.8169,
+   "vy": -4,
+   "boden": 14.546,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -130.4847,
+   "y": 14.7111,
+   "z": -79.8169,
+   "vy": 3.9333,
+   "boden": 14.5642,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -130.6785,
+   "y": 15.2,
+   "z": -79.8169,
+   "vy": 0.2,
+   "boden": 14.546,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -130.6785,
+   "y": 14.546,
+   "z": -79.8169,
+   "vy": 0,
+   "boden": 14.546,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -130.291,
+   "y": 14.58,
+   "z": -79.8074,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.6785,
+   "y": 14.5594,
+   "z": -79.8217,
+   "vy": -4.2333,
+   "boden": 14.5472,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -130.3878,
+   "y": 14.6494,
+   "z": -79.8121,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -130.6785,
+   "y": 15.235,
+   "z": -79.8217,
+   "vy": 0.2,
+   "boden": 14.5472,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -130.6785,
+   "y": 14.5472,
+   "z": -79.8217,
+   "vy": 0,
+   "boden": 14.5472,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Abwärts am rechten Holm",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -130.291,
+   "y": 14.58,
+   "z": -79.8074,
+   "vy": 0,
+   "boden": 14.58,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -130.5816,
+   "y": 14.6176,
+   "z": -79.9054,
+   "vy": -3.2767,
+   "boden": 14.5772,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -130.3878,
+   "y": 14.6494,
+   "z": -79.8121,
+   "vy": 4.1667,
+   "boden": 14.5721,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -130.5816,
+   "y": 15.1305,
+   "z": -79.8754,
+   "vy": 1.0633,
+   "boden": 14.5697,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -130.5816,
+   "y": 14.5772,
+   "z": -79.9054,
+   "vy": 0,
+   "boden": 14.5772,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -128.0218,
+   "y": 15,
+   "z": -80.9821,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -127.4008,
+   "y": 15.1133,
+   "z": -80.833,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -127.8976,
+   "y": 15.1311,
+   "z": -80.833,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -127.4008,
+   "y": 15.62,
+   "z": -80.833,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -127.4008,
+   "y": 15,
+   "z": -80.833,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -128.0218,
+   "y": 15,
+   "z": -80.9821,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -127.8355,
+   "y": 15.05,
+   "z": -80.7585,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -127.9597,
+   "y": 15.0694,
+   "z": -80.9076,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -127.8355,
+   "y": 15.655,
+   "z": -80.7585,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -127.8355,
+   "y": 15,
+   "z": -80.7585,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -128.0218,
+   "y": 15,
+   "z": -80.9821,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -127.8355,
+   "y": 15.0376,
+   "z": -80.7585,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -127.9597,
+   "y": 15.0694,
+   "z": -80.9076,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -127.8355,
+   "y": 15.5505,
+   "z": -80.7585,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -127.8355,
+   "y": 15,
+   "z": -80.7585,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -121.6763,
+   "y": 15,
+   "z": -86.27,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -121.3037,
+   "y": 15.1133,
+   "z": -85.9719,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -121.5521,
+   "y": 15.1311,
+   "z": -86.121,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -121.3037,
+   "y": 15.62,
+   "z": -85.9719,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -121.3037,
+   "y": 15,
+   "z": -85.9719,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -121.6763,
+   "y": 15,
+   "z": -86.27,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -121.3658,
+   "y": 15.05,
+   "z": -85.8974,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -121.6142,
+   "y": 15.0694,
+   "z": -86.1955,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -121.3658,
+   "y": 15.655,
+   "z": -85.8974,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -121.3658,
+   "y": 15,
+   "z": -85.8974,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -121.6763,
+   "y": 15,
+   "z": -86.27,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -121.3658,
+   "y": 15.0376,
+   "z": -85.8974,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -121.6142,
+   "y": 15.0694,
+   "z": -86.1955,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -121.3658,
+   "y": 15.5505,
+   "z": -85.8974,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -121.3658,
+   "y": 15,
+   "z": -85.8974,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -115.953,
+   "y": 15,
+   "z": -91.0394,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -115.3321,
+   "y": 15.1133,
+   "z": -90.4432,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -115.8288,
+   "y": 15.1311,
+   "z": -90.8903,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -115.3321,
+   "y": 15.62,
+   "z": -90.4432,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -115.3321,
+   "y": 15,
+   "z": -90.4432,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -115.953,
+   "y": 15,
+   "z": -91.0394,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -115.3321,
+   "y": 15.05,
+   "z": -90.4432,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -115.8909,
+   "y": 15.0694,
+   "z": -90.9649,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -115.3321,
+   "y": 15.655,
+   "z": -90.4432,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -115.3321,
+   "y": 15,
+   "z": -90.4432,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -115.953,
+   "y": 15,
+   "z": -91.0394,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -114.6738,
+   "y": 15.4117,
+   "z": -90.5923,
+   "vy": -1.5733,
+   "boden": 15.1699,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -115.8909,
+   "y": 15.0694,
+   "z": -90.9649,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -115.065,
+   "y": 15.5505,
+   "z": -90.5923,
+   "vy": 1.0633,
+   "boden": 14.6129,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -114.6738,
+   "y": 15.1699,
+   "z": -90.5923,
+   "vy": 0,
+   "boden": 15.1699,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -128.8412,
+   "y": 15,
+   "z": -81.9654,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -129.2138,
+   "y": 15.1133,
+   "z": -82.2635,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.9654,
+   "y": 15.1311,
+   "z": -82.1144,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.2138,
+   "y": 15.62,
+   "z": -82.2635,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -129.2138,
+   "y": 15,
+   "z": -82.2635,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -128.8412,
+   "y": 15,
+   "z": -81.9654,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -129.1517,
+   "y": 15.05,
+   "z": -82.338,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.9033,
+   "y": 15.0694,
+   "z": -82.0399,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.1517,
+   "y": 15.655,
+   "z": -82.338,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -129.1517,
+   "y": 15,
+   "z": -82.338,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Knick 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -128.8412,
+   "y": 15,
+   "z": -81.9654,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -129.1517,
+   "y": 15.0376,
+   "z": -82.338,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -128.9033,
+   "y": 15.0694,
+   "z": -82.0399,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -129.1517,
+   "y": 15.5505,
+   "z": -82.338,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -129.1517,
+   "y": 15,
+   "z": -82.338,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -122.4957,
+   "y": 15,
+   "z": -87.2533,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -122.8683,
+   "y": 15.1133,
+   "z": -87.5514,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -122.6199,
+   "y": 15.1311,
+   "z": -87.4024,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -122.8683,
+   "y": 15.62,
+   "z": -87.5514,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -122.8683,
+   "y": 15,
+   "z": -87.5514,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -122.4957,
+   "y": 15,
+   "z": -87.2533,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -122.8062,
+   "y": 15.05,
+   "z": -87.6259,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -122.5578,
+   "y": 15.0694,
+   "z": -87.3278,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -122.8062,
+   "y": 15.655,
+   "z": -87.6259,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -122.8062,
+   "y": 15,
+   "z": -87.6259,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mitte 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -122.4957,
+   "y": 15,
+   "z": -87.2533,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -122.8062,
+   "y": 15.0376,
+   "z": -87.6259,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -122.5578,
+   "y": 15.0694,
+   "z": -87.3278,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -122.8062,
+   "y": 15.5505,
+   "z": -87.6259,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -122.8062,
+   "y": 15,
+   "z": -87.6259,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Bergungssteg",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -119.4997,
+   "y": 15,
+   "z": -89.75,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -119.8723,
+   "y": 15.1133,
+   "z": -90.0481,
+   "vy": -3.5333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -119.6239,
+   "y": 15.1311,
+   "z": -89.8991,
+   "vy": 3.9333,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -119.8723,
+   "y": 15.62,
+   "z": -90.0481,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -119.8723,
+   "y": 15,
+   "z": -90.0481,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -119.4997,
+   "y": 15,
+   "z": -89.75,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -119.8102,
+   "y": 15.05,
+   "z": -90.1971,
+   "vy": -4,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -119.5618,
+   "y": 15.0694,
+   "z": -89.8246,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -119.8102,
+   "y": 15.655,
+   "z": -90.1971,
+   "vy": 0.2,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -119.8102,
+   "y": 15,
+   "z": -90.1971,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss07",
+  "name": "Steg Mündung 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -119.4997,
+   "y": 15,
+   "z": -89.75,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -119.8102,
+   "y": 15.0376,
+   "z": -90.5921,
+   "vy": -3.2767,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": -119.5618,
+   "y": 15.0694,
+   "z": -89.8246,
+   "vy": 4.1667,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": -119.8102,
+   "y": 15.5505,
+   "z": -90.5921,
+   "vy": 1.0633,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": -119.8102,
+   "y": 15,
+   "z": -90.5921,
+   "vy": 0,
+   "boden": 15,
+   "flaeche": "Gischt",
+   "kontakt": [
+    "Drahtfüllung"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.9081,
+   "y": 2.604,
+   "z": 5.6105,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.6702,
+   "y": 0.0907,
+   "z": 7.6038,
+   "vy": -9.1333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9774,
+   "y": 2.7351,
+   "z": 5.7917,
+   "vy": 3.9333,
+   "boden": 2.5773,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.5316,
+   "y": 3.224,
+   "z": 7.2413,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 39.6702,
+   "y": 0,
+   "z": 7.6038,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.9081,
+   "y": 2.604,
+   "z": 5.6105,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.6356,
+   "y": 0.0473,
+   "z": 7.5132,
+   "vy": -9.3667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9428,
+   "y": 2.6734,
+   "z": 5.7011,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.5316,
+   "y": 3.259,
+   "z": 7.2413,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 39.6356,
+   "y": 0,
+   "z": 7.5132,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.9081,
+   "y": 2.604,
+   "z": 5.6105,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.6217,
+   "y": 0.0863,
+   "z": 7.4769,
+   "vy": -8.7833,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9428,
+   "y": 2.6734,
+   "z": 5.7011,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.4035,
+   "y": 3.1545,
+   "z": 6.9061,
+   "vy": 1.0633,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 39.6217,
+   "y": 0,
+   "z": 7.4769,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.7581,
+   "y": 2.697,
+   "z": 5.6315,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.054,
+   "y": 0.1837,
+   "z": 7.7449,
+   "vy": -9.1333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.785,
+   "y": 2.8281,
+   "z": 5.8236,
+   "vy": 3.9333,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.0002,
+   "y": 3.317,
+   "z": 7.3606,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 39.054,
+   "y": 0,
+   "z": 7.7449,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.7581,
+   "y": 2.697,
+   "z": 5.6315,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.0406,
+   "y": 0.1403,
+   "z": 7.6488,
+   "vy": -9.3667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7716,
+   "y": 2.7664,
+   "z": 5.7275,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 39.0002,
+   "y": 3.352,
+   "z": 7.3606,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 39.0406,
+   "y": 0,
+   "z": 7.6488,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.7581,
+   "y": 2.697,
+   "z": 5.6315,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 39.0352,
+   "y": 0.029,
+   "z": 7.6104,
+   "vy": -9.0167,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7716,
+   "y": 2.7664,
+   "z": 5.7275,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9505,
+   "y": 3.2475,
+   "z": 7.0052,
+   "vy": 1.0633,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 39.0352,
+   "y": 0,
+   "z": 7.6104,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.6919,
+   "y": 2.604,
+   "z": 4.0655,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.8772,
+   "y": 0.0907,
+   "z": 1.9396,
+   "vy": -9.1333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7087,
+   "y": 2.7351,
+   "z": 3.8723,
+   "vy": 3.9333,
+   "boden": 2.5773,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.8435,
+   "y": 3.224,
+   "z": 2.3261,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.8772,
+   "y": 0,
+   "z": 1.9396,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.6919,
+   "y": 2.604,
+   "z": 4.0655,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.8688,
+   "y": 0.0473,
+   "z": 2.0362,
+   "vy": -9.3667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7003,
+   "y": 2.6734,
+   "z": 3.9689,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.8435,
+   "y": 3.259,
+   "z": 2.3261,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.8688,
+   "y": 0,
+   "z": 2.0362,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.6919,
+   "y": 2.604,
+   "z": 4.0655,
+   "vy": 0,
+   "boden": 2.604,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.8654,
+   "y": 0.0863,
+   "z": 2.0749,
+   "vy": -8.7833,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.7003,
+   "y": 2.6734,
+   "z": 3.9689,
+   "vy": 4.1667,
+   "boden": 2.5906,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.8123,
+   "y": 3.1545,
+   "z": 2.6837,
+   "vy": 1.0633,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.8654,
+   "y": 0,
+   "z": 2.0749,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.5419,
+   "y": 2.697,
+   "z": 4.0865,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.4074,
+   "y": 0.1837,
+   "z": 1.9731,
+   "vy": -9.1333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.515,
+   "y": 2.8281,
+   "z": 3.8944,
+   "vy": 3.9333,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.4074,
+   "y": 3.317,
+   "z": 2.3574,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.4074,
+   "y": 0,
+   "z": 1.9731,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.5419,
+   "y": 2.697,
+   "z": 4.0865,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.4074,
+   "y": 0.1403,
+   "z": 2.0692,
+   "vy": -9.3667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.5284,
+   "y": 2.7664,
+   "z": 3.9905,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.4074,
+   "y": 3.352,
+   "z": 2.3574,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.4074,
+   "y": 0,
+   "z": 2.0692,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.5419,
+   "y": 2.697,
+   "z": 4.0865,
+   "vy": 0,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.4033,
+   "y": 0.029,
+   "z": 2.1076,
+   "vy": -9.0167,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.5284,
+   "y": 2.7664,
+   "z": 3.9905,
+   "vy": 4.1667,
+   "boden": 2.697,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.4033,
+   "y": 3.2475,
+   "z": 2.7128,
+   "vy": 1.0633,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall",
+    "Geländer"
+   ],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.4033,
+   "y": 0,
+   "z": 2.1076,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [
+    "swall"
+   ],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Untersicht",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.9,
+   "y": 0.1133,
+   "z": 4.84,
+   "vy": -3.5333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9,
+   "y": 0.1311,
+   "z": 4.84,
+   "vy": 3.9333,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9,
+   "y": 0.62,
+   "z": 4.84,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Deckenanschlag"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Untersicht",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.9,
+   "y": 0.05,
+   "z": 4.84,
+   "vy": -4,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9,
+   "y": 0.0694,
+   "z": 4.84,
+   "vy": 4.1667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9,
+   "y": 0.655,
+   "z": 4.84,
+   "vy": 0.2,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Deckenanschlag"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Untersicht",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 38.9,
+   "y": 0.0376,
+   "z": 4.84,
+   "vy": -3.2767,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 38.9,
+   "y": 0.0694,
+   "z": 4.84,
+   "vy": 4.1667,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 38.9,
+   "y": 0.5505,
+   "z": 4.84,
+   "vy": 1.0633,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 38.9,
+   "y": 0,
+   "z": 4.84,
+   "vy": 0,
+   "boden": 0,
+   "flaeche": "Abgang",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Deckenanschlag"
+ },
+ {
+  "karte": "swiss08",
+  "name": "Erlaubte Ablage",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -225.3,
+   "y": 10.0582,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "absprung": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "scheitel": {
+   "x": -225.3,
+   "y": 11.4997,
+   "z": -148.1582,
+   "vy": 0,
+   "boden": 10.71,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -225.3,
+   "y": 10,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Erlaubte Ablage",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -225.3,
+   "y": 10.0582,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "absprung": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "scheitel": {
+   "x": -225.3,
+   "y": 11.4997,
+   "z": -148.1582,
+   "vy": 0,
+   "boden": 10.71,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -225.3,
+   "y": 10,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss08",
+  "name": "Erlaubte Ablage",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": -225.3,
+   "y": 10.0727,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "absprung": {
+   "x": -225.3,
+   "y": 10,
+   "z": -146.8,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [],
+   "bewegung": "vault"
+  },
+  "scheitel": {
+   "x": -225.3,
+   "y": 11.4411,
+   "z": -147.6105,
+   "vy": 0,
+   "boden": 10.71,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "vault"
+  },
+  "nachher": {
+   "x": -225.3,
+   "y": 10,
+   "z": -149.6,
+   "vy": 0,
+   "boden": 10,
+   "flaeche": "Prüfstand",
+   "kontakt": [
+    "sablage"
+   ],
+   "bewegung": "Boden"
+  }
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 33.0153,
+   "y": 12.0067,
+   "z": 10.0683,
+   "vy": -9.1333,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.9059,
+   "y": 14.6511,
+   "z": 9.6335,
+   "vy": 3.9333,
+   "boden": 14.4952,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 33.3934,
+   "y": 15.14,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 33.0153,
+   "y": 12,
+   "z": 10.0683,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 33.1098,
+   "y": 12.1194,
+   "z": 10.0466,
+   "vy": -9.1333,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 35.0005,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 33.3934,
+   "y": 15.175,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 33.1098,
+   "y": 12,
+   "z": 10.0466,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 33.1476,
+   "y": 12.0022,
+   "z": 10.0379,
+   "vy": -8.7833,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 35.0005,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 33.7432,
+   "y": 15.0705,
+   "z": 9.9009,
+   "vy": 1.0633,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 33.1476,
+   "y": 12,
+   "z": 10.0379,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 32.961,
+   "y": 12.0967,
+   "z": 9.4325,
+   "vy": -9.1333,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.901,
+   "y": 14.7411,
+   "z": 9.4325,
+   "vy": 3.9333,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 33.349,
+   "y": 15.23,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 32.961,
+   "y": 12,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 33.058,
+   "y": 12.0533,
+   "z": 9.4325,
+   "vy": -9.3667,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.998,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 33.349,
+   "y": 15.265,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 33.058,
+   "y": 12,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang -1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 35.095,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 33.0968,
+   "y": 12.0922,
+   "z": 9.4325,
+   "vy": -8.7833,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 34.998,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 33.7079,
+   "y": 15.1605,
+   "z": 9.4325,
+   "vy": 1.0633,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 33.0968,
+   "y": 12,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.9784,
+   "y": 12.0067,
+   "z": 10.0683,
+   "vy": -9.1333,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.8441,
+   "y": 14.6511,
+   "z": 9.6335,
+   "vy": 3.9333,
+   "boden": 14.4952,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.6003,
+   "y": 15.14,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 37.9784,
+   "y": 12,
+   "z": 10.0683,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.9784,
+   "y": 12.1194,
+   "z": 10.0466,
+   "vy": -9.1333,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [
+    "koffer"
+   ],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.7495,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.6949,
+   "y": 15.175,
+   "z": 9.9814,
+   "vy": 0.2,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 37.9784,
+   "y": 12,
+   "z": 10.0466,
+   "vy": 0,
+   "boden": 12,
+   "flaeche": "Seitensteg",
+   "kontakt": [
+    "koffer"
+   ],
+   "bewegung": "Boden"
+  },
+  "fehler": "Durchtritt seitlich"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Diagonal am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.52,
+   "z": 9.59,
+   "vy": 0,
+   "boden": 14.52,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.4113,
+   "y": 14.2963,
+   "z": 10.0379,
+   "vy": -4.21,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.7495,
+   "y": 14.5894,
+   "z": 9.6117,
+   "vy": 4.1667,
+   "boden": 14.5076,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.4113,
+   "y": 15.0705,
+   "z": 9.9009,
+   "vy": 1.0633,
+   "boden": 14.3423,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 37.4113,
+   "y": 14.2641,
+   "z": 10.0379,
+   "vy": 0,
+   "boden": 14.2641,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Holm verfehlt"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0333
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.431,
+   "y": 14.7233,
+   "z": 9.4325,
+   "vy": -3.5333,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.849,
+   "y": 14.7411,
+   "z": 9.4325,
+   "vy": 3.9333,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.431,
+   "y": 15.23,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 37.431,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Holm verfehlt"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.431,
+   "y": 14.66,
+   "z": 9.4325,
+   "vy": -4,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.752,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.431,
+   "y": 15.265,
+   "z": 9.4325,
+   "vy": 0.2,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 37.431,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Holm verfehlt"
+ },
+ {
+  "karte": "swiss12",
+  "name": "Seitlich am Abgang 1",
+  "dt": [
+   0.0167,
+   0.0333,
+   0.105,
+   0.0167,
+   0.0167
+  ],
+  "start": {
+   "x": 36.655,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "vorher": {
+   "x": 37.431,
+   "y": 14.6476,
+   "z": 9.4325,
+   "vy": -3.2767,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Fall"
+  },
+  "absprung": {
+   "x": 36.752,
+   "y": 14.6794,
+   "z": 9.4325,
+   "vy": 4.1667,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "scheitel": {
+   "x": 37.431,
+   "y": 15.1605,
+   "z": 9.4325,
+   "vy": 1.0633,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Aufstieg"
+  },
+  "nachher": {
+   "x": 37.431,
+   "y": 14.61,
+   "z": 9.4325,
+   "vy": 0,
+   "boden": 14.61,
+   "flaeche": "Lauf",
+   "kontakt": [],
+   "bewegung": "Boden"
+  },
+  "fehler": "Holm verfehlt"
+ }
+]

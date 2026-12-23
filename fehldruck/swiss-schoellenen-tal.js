@@ -122,7 +122,8 @@ function hoehentransport(k,bewegt,F){
 }
 function galerie(k,m,bewegt){
  const {box:B,wire:W,sign:S}=k
- const q=laengs(m.ways.find(e=>e.a.name==='Unteres Portal'&&e.kind==='road'))
+ const einfahrt=m.ways.find(e=>e.a.name==='Unteres Portal'&&e.kind==='road')
+ const q=laengs(einfahrt)
  const {L,w,punkt,winkel,neigung}=q,v=w/2
  const balken=(s,u,h,b,H,d,farbe,stil=0,a=neigung)=>B(...punkt(s,u,h),b,H,d,farbe,stil,a,winkel)
  balken(0,L/2,-.83,w+.25,1.36,Math.hypot(L,L*q.steigung),0x817f76,17)
@@ -132,7 +133,7 @@ function galerie(k,m,bewegt){
   B(x,(y-32.93)/2,z,w-.61,y+29.81,6.24,0x716656,2,0,winkel)
   W(...punkt(-v,u,-1.31),...punkt(-v+1.96,u,-5.62),.89,0x847e73,'beam',17)
  }
- for(let u=8.46;u<L-5;u+=7.04){
+ for(let u=8.46;u<L;u+=7.04){
   balken(0,u,6.02,w+1.13,.72,.77,0x938a79,17,0)
   W(...punkt(-v,u,3.84),...punkt(-v+2.84,u,6.14),.42,0x8d8b7d,'beam')
   balken(-v-.26,u,1.24,.91,.52,.89,gelb,11,0)
@@ -141,7 +142,9 @@ function galerie(k,m,bewegt){
   balken(v-.18,u,2.69,.28,5.61,.28,0x68655b,17,0)
  }
  // Zwischen dem schrägen Zufahrtsdach und dem ebenen Galeriedach liegt ein Keil.
- balken(0,L-3.93,6.67,w+1.26,.99,9.11,0x706b5e,17)
+ const flach=laengs(einfahrt.austritt)
+ B(...flach.punkt(0,flach.L*.5,6.67),w+1.26,.99,flach.L+.1,0x706b5e,17,0,winkel)
+ B(...flach.punkt(0,flach.L*.5,-.83),w+.25,1.36,flach.L+.03,0x817f76,17,0,winkel)
  balken(0,8.12,6.38,w+1.66,1.68,.8,0x77736c,17,0)
  S('SCHÖLLENEN  ·  GALERIE',...punkt(0,7.68,6.44),6.24,.71,winkel+P,paper,0x2e4c45)
  for(const s of [-1,1])balken(s*5.26,7.67,6.44,.33,.31,.14,licht,12,0)
@@ -240,12 +243,12 @@ function treppenturm(k,m){
    B(...punkt(0,L/2,-(e.a.y+33)/2),w-.25,e.a.y+29,L,0x6d695e,2,0,winkel)
   }
   if(e.a.code){
-   const n=Math.ceil((e.b.y-e.a.y)/.161)
+   const n=e.treppe.n
    for(let j=1;j<=n;j++){
     const u=L*(j-.5)/n,H=(e.b.y-e.a.y)*j/n
     const [x,,z]=punkt(0,u)
-    B(x,e.a.y+H/2,z,w,H,L/n+.009,0x948574,2,0,winkel)
-    B(x,e.a.y+H-.024,z,w,.048,L/n+.013,0xb6ab94,17,0,winkel)
+    B(x,e.a.y+(H-.048)/2,z,w,H-.048,L/n,0x948574,2,0,winkel)
+    B(x,e.a.y+H-.024,z,w,.048,L/n,0xb6ab94,17,0,winkel)
    }
   }
   if(e.a.code||e.a.y===e.b.y){

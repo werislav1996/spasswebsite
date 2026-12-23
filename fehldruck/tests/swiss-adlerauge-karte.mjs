@@ -71,6 +71,30 @@ for(const route of [...m.guides,[N['Quergang Mitte'],N.Pultzugang,N.Pult,N.Funkp
 for(const [x,z] of [[0,-26],[-55,-42],[38,-14],[4,24],[18,31],[22,67]])assert.equal(untergrund(m,x,z,36),-50)
 assert.ok(!clear(s,eyes(N['Verteiler West']),eyes(N.Pumpenraum)), 'Keine durchgehende Sichtachse im Kabelverteiler')
 assert.ok(clear(s,eyes(adlerBediener),adlerPult,.36))
+// An der Querung schliesst die alte Galeriewand jetzt oberhalb des
+// Kopfraums. Der Lastwagen blockiert den Durchgang nur während der Fahrt.
+const quer=[{x:-52,y:11.65,z:92},{x:-41,y:11.65,z:92}]
+s.t=(106-92)/4.55
+assert(!clear(s,...quer))
+s.t=12
+assert(clear(s,...quer))
+s.t=0
+for(const x of [-60,-56,-52,-48,-44,-40,-29,-22]){
+ assert.equal(untergrund(m,x,92,10),10)
+ assert.equal(m.decks.filter(([l,r,t,b,y])=>l<x&&x<r&&t<92&&92<b&&y===10).length,1)
+}
+// Vor dem Hoffenster vorhandene Schadensschlüssel dürfen nicht wandern.
+for(const [id,x,z] of [['glas-1-1-1',63.5,28.95],['sonnrain-2-1-1',-65.33,-96.25],
+ ['sonnrain-3-1-1',-58.56,-96.25],['sonnrain-4-1-1',-55,-96.25]]){
+ const f=m.scheiben.find(q=>q.damageId===id)
+ assert(f&&Math.hypot(x-f.x,z-f.z)<1e-6,id)
+}
+const fenster={x:-26.5,y:37.65,z:13.8},hof={x:-54,y:11.65,z:103},l=len(fenster,hof)
+const strahl={x:(hof.x-fenster.x)/l,y:(hof.y-fenster.y)/l,z:(hof.z-fenster.z)/l}
+assert.equal(wall(s,fenster,strahl,l).body?.kind,'sglass')
+assert.equal(wall(s,fenster,strahl,l,null,true).d,l)
+assert(stand(s,fenster.x,36,fenster.z))
+assert.deepEqual(weg(s,N.Beobachtung,N.Pult),[N.Pultwinkel,N.Pult].map(({x,y,z})=>({x,y,z})))
 assert.ok(select(s.w,'m82'))
 Object.assign(s.w,{draw:0,outgoing:null,mode:null,aim:1,near:0,sprint:0})
 const plaetze=[{x:-14,y:36,z:-1.45},{x:0,y:36,z:-2.2},{x:14,y:36,z:-1.45}]

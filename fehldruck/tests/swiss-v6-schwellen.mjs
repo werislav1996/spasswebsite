@@ -65,5 +65,7 @@ const keineTueren=[
  '12/Glasbrücke/N','12/Setzerei/S','12/Zeitungsbüro/S','12/Dachatelier/S','12/Dachatelier/S'
 ]
 assert.deepEqual(vorfall.filter(q=>!q.frei).map(q=>[q.n,q.raum,q.seite].join('/')).sort(),keineTueren.sort())
-assert.equal(vorfall.length,745)
+// Die neuen Flure und der Altstadtblock ersetzen vier alte Wandausschnitte.
+// Pro Kapitel prüfen, damit sich ein fehlender und ein zusätzlicher nicht aufheben.
+assert.deepEqual(folge.map(n=>vorfall.filter(q=>q.n===n).length),[74,62,39,107,49,38,39,61,78,54,38,40,62])
 console.log(vorfall.length-keineTueren.length,'beidseitig begehbare Wandausschnitte,',keineTueren.length,'Fenster und Brüstungen.')

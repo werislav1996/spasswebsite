@@ -219,7 +219,7 @@ export function umfeld(k,m,c,bewegt){
  for(const q of m.points){
   const s=m.ways.filter(e=>!e.nurWeg&&(e.a===q||e.b===q)&&!['indoor','air','cable'].includes(e.kind))
   const w=Math.max(0,...s.map(e=>e.w))
-  if(w&&!q.w&&m.n!==1){
+  if(w&&!q.w&&m.n!==1&&!m.treppenkanten.has(q.i)){
    // Die Deckscheibe am Aussenradius darf bei Gefälle nicht die nächste
    // Fahrbahn verdecken. Der kurze Querträger schliesst nur die Naht.
    if(s[0]?.ast&&s.length===2){

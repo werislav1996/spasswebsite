@@ -152,25 +152,7 @@ export function einbauten(m){
    b.innen=hoehen.map(h=>({kind:b.kind,mat:b.mat,x,y:y+h,z,w,h:dicke,d,
     left:x-w/2,right:x+w/2,back:z-d/2,front:z+d/2,low:y+h-dicke/2,high:y+h+dicke/2}))
   }
-  // Die vier schrägen Anschlüsse enden mit Abstand vor den Türzargen.
-  // Nur der geneigte Teil wird gekürzt. Der Graph benutzt weiterhin dieselben
-  // Raummitten, die ebenen Austritte liegen in swiss-strassenraum.
-  for(const e of m.ways)if(e.kind==='stairs'&&e.a.x<0){
-   const {a,b}=e,dx=b.x-a.x,dz=b.z-a.z,u=2.85/Math.hypot(dx,dz)
-   e.a={...a,x:a.x+dx*u,z:a.z+dz*u}
-   e.b={...b,x:b.x-dx*u,z:b.z-dz*u}
-   e.length=Math.hypot(dx*(1-2*u),dz*(1-2*u),a.y-b.y)
-   // m.rails ist achsparallel. Die Diagonalen folgen in kurzen Abschnitten
-   // dem gleichen Profil wie die gezeichneten Holme und Pfosten.
-   const norm=Math.hypot(dx,dz),n=Math.ceil(e.length/.43),pfosten=Math.ceil(e.length/2.8)
-   for(const s of [-1,1]){
-    const v=s*e.w/(2*norm)
-    const ort=(t,h=0)=>[e.a.x+t*(e.b.x-e.a.x)+dz*v,a.y+t*(b.y-a.y)+h,e.a.z+t*(e.b.z-e.a.z)-dx*v]
-    for(let i=0;i<n;i++)gitter(...ort((i+.5)/n),Math.abs(e.b.x-e.a.x)/n+.05,
-     Math.abs(e.b.z-e.a.z)/n+.05,[.48,1.04,1.39,1.82],.068+Math.abs(a.y-b.y)/n)
-    for(let i=0;i<=pfosten;i++)B('Pfosten',...ort(i/pfosten,.91),.089,1.83,.089,0x354149,6,'metal').modell=true
-   }
-  }
+  // Die beiden geraden Aufgänge benutzen das gemeinsame Treppenprofil.
   // Lichte Höhe unter der Empore 2,87 m. Die Bodenabfrage kennt schon
   // beide Decks, der massive Plattenrand stoppt Sprünge aus dem Erdgeschoss.
   const r=m.nodes.Hallensteg,z=r.z+r.d/2

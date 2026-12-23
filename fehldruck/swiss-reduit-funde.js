@@ -5,10 +5,11 @@ const plaetze=[
  ['Prüfstand',-225.3,-148.3,1,'schuerzen',.71,1.86,'armor'],
  ['Werkstatt',-298.9,-78.2,1,'schuerzen',.71,1.86,'armor'],
  ['Materialgang',-211.6,-73.6,0,'wagen',.48,1.45,'ammo'],
- ['Schichtausgabe',-180,-111.7,2,'wache',.85,1.52,'ammo'],
+ ['Schichtausgabe',-177.55,-111.7,2,'wache',.85,1.52,'ammo'],
  ['Druckschleuse',-151.9,-64,1,'wache',.85,1.52,'ammo'],
  ['Kantine',-160.45,-122,1,'depot',.74,4.02,'hp armor ammo'],
- ['Schlaftrakt',-43.9,-68.9,2,'nachtbord',.51,1.08,'hp'],
+ // Zwischen Bord und Bettpfosten bleibt nach der Landung Platz zum Wenden.
+ ['Schlaftrakt',-44.32,-68.9,2,'nachtbord',.51,1.08,'hp'],
  ['Unterkunft',-32,-88.57,0,'nachtbord',.51,1.18,'hp'],
  ['Sanität',13.95,-64,-1,'hilfe',.37,1.42,'hp'],
  ['Pumpenraum',.4,20.85,2,'hilfe',.79,1.42,'hp'],

@@ -41,7 +41,8 @@ window.pultStand=()=>({
  mode:s.mode,t:s.t,d:s.sw.adlerauge.drohnen,schuesse:s.stats.shots,hp:s.p.hp,
  unten:s.w.slots[s.w.slot].under?.active,slot:s.w.slot,x:s.p.x,y:s.p.y,z:s.p.z,
  yaw:s.p.yaw,pitch:s.p.pitch,cam:[camera.position.x,camera.position.y,camera.position.z],
- bild:letzteWelt,stufe:options.low
+ bild:letzteWelt,stufe:options.low,fov:camera.fov,
+ ziel:s.sw.konvoi.find(v=>v.id==='swiss13/apcWest').hp
 })
 window.pultObjekte=()=>{
  let objekte=0,gruppen=0
@@ -153,6 +154,7 @@ def pruefen(browser, url, w, h, low, args):
         result['vorher'] = speicher()
         druck('use')
         warte('v.d.aktiv?.frei===1')
+        assert not page.locator('#goal').is_visible()
         foto('west')
         assert lesen()['cam'][1] > 60
         result['predator'] = page.evaluate('messen', args.bilder)
@@ -204,8 +206,8 @@ def pruefen(browser, url, w, h, low, args):
             (args.shots/'wechsel.json').write_text(json.dumps(folge, indent=2),'utf8')
             assert all(q['eingabeListener'] == folge[0]['eingabeListener'] for q in folge)
             # Globale Geometrien umfassen Fahrzeuge, LOD und dynamische Spuren.
-            # Die beiden Drohnen und der Anflug müssen unverändert bleiben.
-            assert folge[0]['pult']['gruppen'] == 3 and folge[0]['pult']['geometrien'] > 0
+            # Die beiden Drohnen bleiben erhalten. Die Flugoptik braucht kein eigenes Modell.
+            assert folge[0]['pult']['gruppen'] == 2 and folge[0]['pult']['geometrien'] > 0
             assert all(q['pult'] == folge[0]['pult'] for q in folge)
             result['ohneWechsel'] = []
             for _ in range(10):
@@ -234,7 +236,16 @@ def pruefen(browser, url, w, h, low, args):
             pad(0); pad()
             warte('v.d.aktiv?.frei===1')
             pad(7); pad()
-            warte('!v.d.aktiv&&v.d.ladungen[0]===1')
+            warte('v.d.angriff&&v.d.angriff.ort.y<63')
+            page.evaluate('o=>samplePad(o)', dict(axes=[0,0,-.95,0],frames=6))
+            pad()
+            warte('v.d.angriff.yaw<v.d.angriff.kurs-.02')
+            foto('stick')
+            pad(connected=False)
+            warte("v.mode==='paused'&&!v.d.aktiv&&!v.d.angriff")
+            assert lesen()['d']['ladungen']==[1,2] and lesen()['ziel']>0
+            page.locator('#resume').click()
+            warte("v.mode==='play'")
             assert lesen()['schuesse'] == 0
             pad(0); pad()
             warte('v.d.aktiv')
@@ -255,10 +266,37 @@ def pruefen(browser, url, w, h, low, args):
             druck('fire')
         else:
             page.mouse.click(w/2,h/2)
+        warte('v.d.angriff&&v.d.angriff.ort.y<50')
+        luft = lesen()
+        ort = luft['d']['angriff']['ort']
+        assert all(abs(a-ort[k])<1e-5 for a,k in zip(luft['cam'],'xyz'))
+        assert luft['d']['ladungen']==[1,2]
         foto('anflug')
+        if touch:
+            tasten = page.locator('#touch > button[data-key]:visible').evaluate_all('b=>b.map(x=>x.dataset.key)')
+            assert sorted(tasten)==['aim','use'], tasten
+            for typ, punkte in [('touchStart', [dict(x=318,y=151,id=3)]),
+                               ('touchMove', [dict(x=425,y=155,id=3)]), ('touchEnd', [])]:
+                cdp.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': punkte})
+            warte('v.d.angriff.yaw>v.d.angriff.kurs+.02')
+            druck('aim')
+            warte('v.fov===16')
+            foto('gelenkt')
+            druck('use')
+        elif low:
+            page.mouse.down(button='right')
+            page.mouse.move(w/2-136,h/2+5,steps=5)
+            warte('Math.abs(v.d.angriff.yaw-v.d.angriff.kurs)>.01&&v.fov===16')
+            page.mouse.up(button='right')
+            foto('gelenkt')
+            page.evaluate("window.dispatchEvent(new Event('blur'))")
+            warte("v.mode==='paused'&&!v.d.aktiv&&!v.d.angriff")
+            page.locator('#resume').click()
+            warte("v.mode==='play'")
         warte('!v.d.aktiv&&v.d.ladungen[0]===1')
         assert lesen()['schuesse'] == 0
-        assert lesen()['cam'][1] < 40
+        warte('v.cam[1]<40')
+        assert not lesen()['d']['angriff'] and (lesen()['ziel']>0)==bool(low or touch)
         foto('nach-angriff')
         assert not errors, errors
         result['rueckkehr'] = page.evaluate('messen', args.bilder)

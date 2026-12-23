@@ -1,4 +1,6 @@
-// Beide Stände durchlaufen den originalen Fahrtintegrator. Keine zweite Spline.
+// Drei Kurse, ein Fahrtintegrator. Mit --pruefen bleiben die historischen SVGs unverändert.
+import {lesen} from '../swiss-lauf.js'
+import {luftbesetzung} from '../swiss-dienstplan.js'
 import {newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {fahren,einsteigen,fahrtBlick} from '../swiss-fahrt.js'
@@ -8,17 +10,46 @@ import {face} from '../space.js'
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 const m=karte('swiss06'),dt=1/120
+// Das vor Pave Low gespeicherte Format enthält nur den Stammdienst.
+// Auch die später hinzugekommenen Fahrzeuge und Einsatzzeiten entfernen.
+// Der echte Leser verwirft absichtlich einen Mix aus altem Flug und neuer Crew.
+export function vorPave(s,alt=false){
+ const sw=s.sw,v=sw.ride.flotte.find(q=>q.id==='heli')
+ const extra=luftbesetzung(sw).reduce((k,q)=>k+q.rollen.length,0)
+ assert.equal(extra,30)
+ s.enemies.length-=extra
+ sw.konvoi=sw.konvoi.filter(w=>w.sitze.every(i=>i<s.enemies.length))
+ for(const w of sw.konvoi){delete w.los;delete w.schuetze}
+ delete sw.ride.paveVersion;delete sw.dienstVersion;delete sw.schutzflug
+ delete v.pave;delete v.flugschutz
+ if(alt)delete v.tief
+ const q=lesen(JSON.stringify(s))
+ assert(q&&q.sw.konvoi.length===6,'Vor-Pave-Stand')
+ return q
+}
 export function flug(alt=false){
- const s=newGame(false,m.id),v=s.sw.ride.flotte.find(q=>q.id==='heli')
- const p=achse(v,-fahrzeugMasse('heli').w/2-.94,.25)
+ const pave=alt==='pave'
+ let s=newGame(false,m.id)
+ s.difficulty='normal'
+ if(!pave)s=vorPave(s,alt)
+ let v=s.sw.ride.flotte.find(q=>q.id==='heli')
+ const p=achse(v,-fahrzeugMasse(pave?'pave':'heli').w/2-.94,.25)
  Object.assign(s.p,p,{yaw:face(p,v),pitch:-.154})
  einsteigen(s,m)
  const tick=()=>{s.t+=dt;fahren(s,m,{},dt,dt,()=>{})}
  while(v.state==='ein')tick()
  assert.equal(v.state,'fahrt')
- if(alt)delete v.tief
  const reihe=[]
  for(let i=0;i<300*120;i++){
+  if(i===60*120){
+   s=lesen(JSON.stringify(s))
+   assert(s,'Wiederaufnahme nach 60 s')
+   const neu=s.sw.ride.flotte.find(q=>q.id==='heli')
+   assert.equal(neu.meter,v.meter)
+   assert.equal(!!neu.pave,pave)
+   assert.equal(!!neu.tief,alt!==true)
+   v=neu
+  }
   if(i%6===0||v.state==='halt'){
    const {x,y,z,yaw,bank,meter}=v
    reihe.push({x,y,z,yaw,bank,meter,t:i/120,rotor:kabinenpunkt(v,0,3.521,.08),heck:kabinenpunkt(v,.241,3.144,6.839),blick:fahrtBlick(s,m),neigung:v.lafette.nicken})
@@ -27,12 +58,15 @@ export function flug(alt=false){
   tick()
  }
  assert.equal(v.state,'halt')
- assert(Math.abs(v.meter-(alt?4600.49:2900.80))<.02)
+ // Messwerte aus dem unveränderten Fahrtintegrator in a550161.
+ const [meter,sekunden]=pave?[4529.39,252]:alt?[4600.49,224.5167]:[2900.80,142.8]
+ assert(Math.abs(v.meter-meter)<.02,'Distanz '+v.meter)
+ assert(Math.abs(reihe.at(-1).t-sekunden)<.01,'Flugzeit '+reihe.at(-1).t)
  return reihe
 }
 const r=n=>+n.toFixed(2)
 if(process.argv[1]?.endsWith('vierwaldstaettersee-profil.mjs')){
- const neu=flug(),alt=flug(true)
+ const neu=flug(),alt=flug(true),pave=flug('pave')
  const bild=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 940" font-family="Segoe UI, sans-serif" fill="#173b4b"><rect width="1680" height="940" fill="#f3f5ee"/>']
  function text(x,y,s,h=16){bild.push(`<text x="${x}" y="${y}" font-size="${h}">${s}</text>`)}
  text(44,44,'06   /   TIEFSCHLAG     •     Grundriss und Flughöhe',30)
@@ -69,7 +103,7 @@ if(process.argv[1]?.endsWith('vierwaldstaettersee-profil.mjs')){
  bild.push('<g transform="translate(1553 790) scale(12)"><circle r="5.86" fill="#408d83" fill-opacity=".13" stroke="#408d83" stroke-width=".14"/><rect x="-1.325" y="-3.1" width="2.65" height="6.2" rx=".4" fill="#8e4540"/><path d="M0 3 L.241 6.839 M.241 5.929 L.241 7.749" fill="none" stroke="#8e4540" stroke-width=".23"/><path d="M-.55 -1.65 L0 -2.5 L.55 -1.65" stroke="#fff" stroke-width=".15" fill="none"/></g>')
  text(1466,909,'Draufsicht  ·  12 px/m',16)
  bild.push('</svg>')
- writeFileSync(new URL('../previews/vierwaldstaettersee-06/flug.svg',import.meta.url),bild.join('\n')+'\n')
- for(const a of [neu,alt])console.log('Meter / s / maximale Querneigung',r(a.at(-1).meter),a.at(-1).t,r(Math.max(...a.map(q=>Math.abs(q.bank)))))
+ if(!process.argv.includes('--pruefen'))writeFileSync(new URL('../previews/vierwaldstaettersee-06/flug.svg',import.meta.url),bild.join('\n')+'\n')
+ for(const [name,a] of Object.entries({Tiefflug:neu,Altflug:alt,Pave:pave}))console.log(name,'Meter / s / maximale Querneigung',r(a.at(-1).meter),a.at(-1).t,r(Math.max(...a.map(q=>Math.abs(q.bank)))))
  console.table(neu.filter((q,i)=>i%100===0).map(({t,x,y,z,yaw})=>[t,r(x),r(y),r(z),r(yaw)]))
 }

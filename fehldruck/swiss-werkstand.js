@@ -1,0 +1,84 @@
+// Ladehilfe nur innerhalb der ehemaligen Lauf- und Fahrspuren. Ein
+// intakter Boden sowie ein laufender Ein-/Ausstieg behalten ihre Position.
+import {untergrund} from './swiss-karte.js'
+import {stand,dist} from './space.js'
+import {achse} from './swiss-fahrzeugrahmen.js'
+
+function projektion(p,a,b){
+ const x=b.x-a.x,z=b.z-a.z
+ const t=Math.min(1,Math.max(0,((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z)))
+ const q={x:a.x+x*t,z:a.z+z*t}
+ return {...q,d:dist(p,q)}
+}
+function frei(s,m,p,q,wanne){
+ const passt=u=>untergrund(m,u.x,u.z,6)===6&&stand(s,u.x,6,u.z,wanne?.23:.33,wanne?2.9:1.76)
+ if(!passt(q))return false
+ if(wanne)for(const x of [-1,1])for(const z of [-1,1]){
+  if(!passt(achse({...q,y:6,yaw:p.yaw},1.56*x,3.44*z)))return false
+ }
+ return true
+}
+function imWerk(s,m,p,wanne){
+ if(!p||Math.abs(p.y-6)>.03)return
+ const N=m.nodes
+ const linien=[...m.werkspuren]
+ // Der Container am Ostring stand früher 4,5 m weiter in der Kurve.
+ const zoll=Math.abs(p.x-554)<5.4&&Math.abs(p.z+267.5)<10.2
+ if(!wanne)linien.push(m.abstecher[0])
+ const alt=linien.find((linie,j)=>{
+  if(j===0&&zoll)return true
+  if(j<2)return projektion(p,linie[0],linie.at(-1)).d<=(j===0?13.51:11.01)
+  return projektion(p,N.Requisite,N.Malersaal).d<2.26||projektion(p,N.Fundus,N.Laderampe).d<2.26
+ })
+ if(!alt||frei(s,m,p,p,wanne))return
+ const ziele=[]
+ for(let j=1;j<alt.length;j++)ziele.push(projektion(p,alt[j-1],alt[j]))
+ for(const q of ziele.sort((a,b)=>a.d-b.d)){
+  if(!frei(s,m,p,q,wanne))continue
+  p.x=q.x;p.z=q.z
+  if(wanne){
+   p.speed=0
+   const ort=achse(p,0,-.48,.78)
+   Object.assign(s.p,{x:ort.x,y:ort.y,z:ort.z})
+  }else if(p.sw)p.route=[]
+  return
+ }
+}
+// Die Bürogalerie erhielt zwei Annahmeborde und neue Stützen, die
+// Hofleuchte steht seitlich der Tür. Nur dort einen blockierten alten
+// Fussstand an die nächste freie Stelle derselben Hofplatte verschieben.
+function buerohof(s,p){
+ if(p.x<99||p.x>170||p.z< -46||p.z> -6)return
+ const neu=b=>['Annahmebord','Galeriebinder','Planrückwand'].includes(b.id)||
+  b.id==='Hofleuchte'&&b.x===168
+ let alt=false
+ stand(s,p.x,p.y,p.z,.33,1.76,b=>{if(neu(b))alt=true;return true})
+ if(!alt)return
+ for(let r=.42;r<=3.8;r+=.21)for(let j=0;j<16;j++){
+  const x=p.x+Math.cos(j*Math.PI/8)*r,z=p.z+Math.sin(j*Math.PI/8)*r
+  if(!stand(s,x,0,z,.35)||s.enemies.some(e=>e!==p&&!e.board&&e.hp&&dist({x,z},e)<.74))continue
+  p.x=x;p.z=z
+  if(p.sw)p.route=[]
+  return
+ }
+}
+export function werkstand(s,m){
+ if(m.n===10){
+  for(const p of [s.p,...s.enemies]){
+   if(p.board||p.y!==0||p.escaped||!p.hp)continue
+   buerohof(s,p)
+   if(Math.abs(p.x+206)>2.51||Math.abs(p.z+57)>7)continue
+   const y=untergrund(m,p.x,p.z,1.08)
+   if(y>0){
+    p.x=Math.max(-208.06,Math.min(-203.94,p.x))
+    p.y=y
+    if(p.sw)p.route=[]
+   }
+  }
+ }else if(m.n===11){
+  const v=s.sw.ride.flotte.find(q=>q.id==='tank')
+  if(s.sw.seat==='tank'&&v.state==='fahrt')imWerk(s,m,v,true)
+  if(!s.sw.seat&&!s.p.motion&&s.p.ground)imWerk(s,m,s.p,false)
+  for(const e of s.enemies)if(e.hp&&!e.board&&!e.escaped)imWerk(s,m,e,false)
+ }
+}

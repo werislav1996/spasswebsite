@@ -2,9 +2,9 @@
 
 [Impact und Zerstörung](IMPACT.md) · [Spielkamerabilder vor und nach dem Umbau](previews/impact/index.html) · [Körperphysik](IMPACT-PHYSIK.md) · [Bruch und Deckung](IMPACT-UMGEBUNG.md)
 
-[SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ADLERAUGE-ABNAHME.md) schützt du die letzte Werksbahn von Sonnrain. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) enthält die Prüfungen zur aktuellen Fassung.
+[SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ADLERAUGE-ABNAHME.md) schützt du die letzte Werksbahn von Sonnrain. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) beschreibt den Stand vor dem [Umbau der 13 Kapitel](LEVELDESIGN.md). Die [Anleitung für den steuerbaren Anflug in Adlerauge](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) enthält auch die Tasten für Controller und Touch.
 
-Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
+Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Geschlossene Panzer und Schützenpanzer decken ihre Besatzung bis zum Ausstieg. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
 
 [Werksschutz im 10×-Glas, Hörvergleich und Flammenvideos](previews/soldaten/index.html) · [Figuren und Abnahme](WERKSSCHUTZ.md) · [Klang](TON.md)
 

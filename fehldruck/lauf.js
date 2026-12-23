@@ -1,5 +1,5 @@
 import {wachbetrieb} from './trainingsart.js'
-import {clamp,vec,stand,ground,sound} from './space.js'
+import {clamp,vec,stand,ground,sound,sicherung} from './space.js'
 import {floorAt} from './layout.js'
 import {impact} from './environment.js'
 import {active,notice,sprintContact} from './combat.js'
@@ -102,6 +102,8 @@ export function vaultPoint(m,u){
 }
 export function vaultFree(s,m,u){
  const q=vaultPoint(m,u)
- return Math.abs(floorAt(q.x,q.z,m.from.y,s)-m.from.y)<.39&&frei(s,q,1.78)
+ // Beim Überstieg ist der Fuss bis zu 1,5 m über dem Boden. Auch am
+ // Scheitel bleibt eine geschlossene Brüstung zwischen Start und Ziel gesperrt.
+ return !sicherung(s,q.x,m.from.y,q.z)&&Math.abs(floorAt(q.x,q.z,m.from.y,s)-m.from.y)<.39&&frei(s,q,1.78)
 }
 export function landung(s,emit){krach(s,emit,s.p.crouch?3.2:7.2)}

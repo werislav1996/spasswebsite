@@ -45,7 +45,8 @@ for(let n=1;n<=12;n++){
    fussweg(w.a.name+' → '+w.b.name,w.a,w.b)
    fussweg(w.b.name+' → '+w.a.name,w.b,w.a)
   }
-  assert.equal(m.podeste.length,4)
+  assert.equal(m.podeste.filter(p=>!p.ortsbelag).length,4)
+  assert(m.ortsfelder.some(p=>p.name==='Personalflur'))
  }
  const achse={2:['Schalter','Fluggastbrücke'],5:['Laubengang','Laderampe'],
   8:['Druckschleuse','Sanität'],10:['Entwässerung','Werkstiege'],12:['Marktgasse','Hoftreppe']}[n]

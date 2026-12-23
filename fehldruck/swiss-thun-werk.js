@@ -1,5 +1,6 @@
 // Das Werk liegt sechs Meter über dem See. Zusätzliche Rangierflächen
 // gehören zum Standraster, aber nie zum Wegweiser- oder Geleitgraphen.
+import {ringbild} from './swiss-thun-ring.js'
 import {wegAchse} from './swiss-roehren.js'
 import {black,charcoal,slate,steel,light,paper} from './world-ink.js'
 import {baum} from './swiss-kulisse-orte.js'
@@ -23,17 +24,19 @@ export function werkPlan(m,{solid}){
  m.thunerKies=felder
  for(const [name,l,r,t,v] of felder){
   const {phase,y}=m.nodes[name]
-  m.podeste.push({name,x:(l+r)/2,z:(v+t)/2,w:r-l,d:v-t,y,phase,mat:'concrete'})
+  m.podeste.push({name,x:(l+r)/2,z:(v+t)/2,w:r-l,d:v-t,y,phase,mat:'concrete',ortsbelag:true,farbe:kies,stil:17})
  }
  const block=(name,x,z,w,d,h,farbe,stil=6,mat='metal',y=6)=>
   solid('sbau',x,y+h/2,z,w,h,d,mat,{bau:true,farbe,stil,name})
  for(const [x,z,a] of schilder)for(const s of [-1,1])
   block('Signalträger',x,z+s*a,.35,.35,8.36,slate)
+ for(const x of [340.9,401.16])block('Rohrstütze Waschplatz',x,171,.62,.61,9.38,slate,6,'metal',5.45)
  block('Prüfinsel',112,-6,12,16,.64,0x797561,17,'concrete')
  block('Messwarte',112,-9,8,5,3.5,0x3e5057)
  // Der Knoten ist breiter als die beiden Röhren. Wände und Deckel der
  // Geraden baut roehrenBild. Der Querschlag erhält einen eigenen Sturz.
  block('Zwischendecke Unterführung',692,27,70,59,.41,0x41494f,17,'concrete',12.035)
+ m.thunerDecke=m.solids.at(-1)
  // Hinter den drei bestehenden Stützen an z=42.9 beginnt die Wand.
  // Die gegenüberliegende Einfahrt ist schräg angeschnitten.
  for(const [x,z,w,d] of [[661,25.85,2,1.6],[662.8,34.75,5.6,16.3],[679.5,44,32,2.1],
@@ -54,7 +57,7 @@ function sohle(k,m){
  fuellung(x-2.15,x+2.15,-434,z-3.85)
  fuellung(x-2.15,x+2.15,z+3.85,310)
  for(const e of m.ways){
-  if(e.kind!=='road'&&e.kind!=='tunnel'||e.a.x<72)continue
+  if(e.werkspur||e.kind!=='road'&&e.kind!=='tunnel'||e.a.x<72)continue
   const q=wegAchse(e)
   if(!q)continue
   const {a,b,L,x,z,w}=q,theta=Math.atan2(x,z)
@@ -65,7 +68,8 @@ function sohle(k,m){
    B((a.x+b.x)/2+v*z/L,5.6,(a.z+b.z)/2-v*x/L,2.29,.18,L,kies,17,0,theta,-seite*.247)
   }
  }
- for(const [,l,r,t,v] of felder)B((r+l)/2,6.003,(t+v)/2,r-l,.012,v-t,kies,17)
+ // Tragschicht bis zur Unterkante der geteilten Hofplatten.
+ for(const q of m.podeste)if(q.ortsbelag)B(q.x,5.61,q.z,q.w,.32,q.d,0x796f5c,17)
 }
 
 function durchlass(k,m){
@@ -124,8 +128,8 @@ function weisung(k){
   }
  }
  pfeil(k,153,20,-.23)
- pfeil(k,161,29,.57)
- pfeil(k,338,-49,-.73)
+ pfeil(k,182,28,0)
+ pfeil(k,342,-52,-.57)
  pfeil(k,344,-43,.02)
  pfeil(k,1009,122,-.42)
 }
@@ -161,8 +165,8 @@ function messfeld(k){
   B(112,7.12,-2+s*1.31,5.12,.98,.35,gelb,6)
  }
  for(let j=-2;j<=2;j++)C(112+j,7.22,-2,.88,2.55,.88,slate,7,R)
- for(const [x,z,w,d] of [[91,66,45,22],[180,86,56,23],[224,38,41,12],[211,-64,56,26],
-  [287,51,49,23],[289,104,45,17],[142,-67,51,21],[374,32,52,26],[445,99,84,18],[1009,179,46,22]]){
+ for(const [x,z,w,d] of [[91,66,45,22],[180,86,56,23],[298,56,26,10],[211,-64,56,26],
+  [316,79,26,17],[305,104,24,17],[142,-67,51,21],[374,32,52,26],[445,99,84,18],[1009,179,46,22]]){
   E(x,5.45,z,w,1.03,d,0x72794d,23)
   for(let j=-3;j<=3;j++){
    const X=x+j*w*.104,Z=z+Math.sin(j*7.26)*d*.27
@@ -372,6 +376,7 @@ function hubplatz(k,m,bewegt){
 
 export function werkStrassen(k,m,c,bewegt){
  sohle(k,m)
+ ringbild(k,m)
  durchlass(k,m)
  weisung(k)
  for(const halle of hallen)werkfront(k,...halle)

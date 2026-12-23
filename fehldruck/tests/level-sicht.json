@@ -1,0 +1,138 @@
+{
+  "01-hof-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 9,
+    "fern": 7,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "02-ausbau-1-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 2,
+    "fern": 1,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "02-ausbau-2-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 2,
+    "fern": 2,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "02-ausbau-3-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 2,
+    "fern": 2,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "02-ausbau-4-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 0,
+    "fern": 0,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "02-ausbau-5-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 0,
+    "fern": 0,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "04-glas-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 0,
+    "fern": 6,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "05-kai-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 290,
+    "fern": 279,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "05-kai-oben-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 190,
+    "fern": 202,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "07-bergung-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 59,
+    "fern": 59,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "07-fern-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 1,
+    "fern": 13,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "08-abgang-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 21,
+    "fern": 16,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "08-unterseite-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 65,
+    "fern": 71,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "09-aussen-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 0,
+    "fern": 2,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "09-innen-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 9,
+    "fern": 10,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "12-seitensteg-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 8,
+    "fern": 9,
+    "zurueck": 0,
+    "tiefenbits": 24
+  },
+  "12-streifwinkel-nachher.jpg": {
+    "pixel": 129600,
+    "gleich": 0,
+    "nah": 7,
+    "fern": 6,
+    "zurueck": 0,
+    "tiefenbits": 24
+  }
+}

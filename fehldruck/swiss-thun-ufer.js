@@ -84,6 +84,19 @@ export function uferbild(k,m,c,bewegt){
  // Wasserfläche und Kaimauer schliessen auf Höhe des Uferwegs an.
  B(-319,-.37,45,366,.28,710,0x18384f,20)
  B(-68,-.37,244,136,.28,360,0x18384f,20)
+ // Die rückwärtige Werkplatte schliesst am Wasser bis zur Böschung an.
+ // Mauerkrone, Entwässerung und die Spundwand sind auch vom Boot sichtbar.
+ B(-.24,2.47,186,.48,6.18,248,0x685f53,17)
+ B(-.43,5.52,186,.87,.28,248,beton,17)
+ for(let j=0;j<31;j++){
+  const z=66+8*j
+  B(-.58,2.34,z,.27,6.05,.39,eisen,6)
+  if(j%3===0){
+   C(-.67,1.36,z+2,.59,.65,.59,stahl,6,0,0,R)
+   C(-1.01,1.36,z+2,.44,.02,.44,0x172936,6,0,0,R)
+  }
+ }
+ for(let i=0;i<4;i++)B(-.4,2.4,51+i*3.1,.85,6.13,3.1,0x726552,17)
  B(-135.95,-.68,6,.45,1.36,124,beton,17)
  B(-123,-.69,67.9,26,1.36,.43,beton,17)
  B(-71,-.69,64.92,78,1.36,.43,beton,17)
@@ -330,6 +343,16 @@ function tor(k,bewegt){
 
 function montage(k,m){
  const {box:B,cyl:C,wire:W,sign:S}=k
+ // Das leuchtende Portal ist aus dem Personalgang und von der Kranbahn
+ // aus sichtbar. Die Schiebetore stehen seitlich hinter der Laibung.
+ for(const s of [-1,1]){
+  B(72+s*.19,12.95,24,.24,.96,14.32,petrol,6)
+  S(s===1?'MONTAGE  17':'PRÜFSPUR  /  AUSFAHRT',72+s*.334,12.95,24,9.43,.78,s*R,licht,petrol)
+  B(72+s*.51,12.33,24,.32,.16,13.59,licht,12)
+  B(71.81,9.38,24+s*7.39,.21,6.76,.47,gelb,11)
+  for(let j=0;j<4;j++)B(71.66,6.44+j*.69,24+s*7.39,.093,.21,.47,eisen,6)
+  for(let x=39;x<71;x+=4.8)B(x,6.032,24+s*4.08,3.44,.018,.14,gelb,11)
+ }
  // Die Kranbahn über der Montage endet auf den vier realen Stahlstützen.
  for(const x of kranX){
   B(x,13.39,40.88,.45,.57,15.39,gelb,6)

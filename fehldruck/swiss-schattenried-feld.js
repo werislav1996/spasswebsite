@@ -98,4 +98,27 @@ export function feldwege(m,P,L){
   'Frachtheli|Ersatzheli|panzer1 1','Nordtor|Frachtost|Hofgasse','Ersatzheli|Nordtor|panzer1 3',
   'Hallengasse|Südwache|Betriebshof|laster2 1'])L(k,7,'road')
  for(const e of m.ways.slice(neu))e.nurWeg=true
+ // Die Bestandsindizes bleiben bis zum letzten Feldweg erhalten. An den
+ // gekappten Wegen entstehen keine runden Standflächen im Treppenlauf.
+ const N=m.nodes
+ const alt=m.ways.filter(e=>e.a===N.Wehrsteg||e.b===N.Wehrsteg)
+ for(const e of alt){
+  m.ways.splice(m.ways.indexOf(e),1)
+  for(const [a,b] of [[e.a,e.b],[e.b,e.a]])m.links[a.i]=m.links[a.i].filter(([i])=>i!==b.i)
+ }
+ N.Wehrsteg.y=1.08
+ for(const [name,z,y] of [['Wehr Nord',-64,0],['Steg Nord',-60.1,1.08],['Steg Süd',-53.9,1.08],['Wehr Süd',-50,0]])P(name,-206,z,y,1)
+ L('Waldrand|Wehr Nord',5,'indoor')
+ L('Wehr Nord|Steg Nord',5,'stairs')
+ L('Steg Nord|Wehrsteg|Steg Süd',5,'indoor')
+ L('Steg Süd|Wehr Süd',5,'stairs')
+ L('Wehr Süd|Entwässerung',5,'indoor')
+ // Strassen- und Patrouillenlinien liegen auf exakt geteilten Ortsplatten.
+ // Nur die freien Zufahrten ausserhalb dieses Verbunds zeichnen selbst.
+ for(const e of m.ways){
+  if(e.a.y||e.b.y||e.kind==='air'||e.kind==='tunnel'||e.nurWeg)continue
+  if(['Flugfeldbus','Abstellfläche','Begleitgarage','Talstrasse','Luftbild Süd','Ausweichspur','Südkehre','Talabfahrt'].includes(e.a.name)||
+   e.b===N['Luftbild Süd']||e.b===N.Waldrand)continue
+  e.nurWeg=true
+ }
 }

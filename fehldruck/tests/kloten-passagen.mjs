@@ -44,12 +44,16 @@ assert(!teile.some(q=>Math.abs(q.x+207.7022)<q.w/2+.32&&Math.abs(q.z+62.323)<q.d
  q.y+q.h/2>6.1&&q.y-q.h/2<7.76),'Pfosten Check-in West')
 frei(ort(-211,-62.323,6),ort(-190.55,-62.323,6))
 for(const [x,z,y] of [[-180,-148,6],[-182.5,-81,6],[-179,-76,6]])assert.equal(untergrund(m,x,z,y),y)
-for(const [a,b] of [['Parktreppe','Schleusengang'],['Schleusengang','Ankunftshalle'],['Personalkontrolle','Pausenraum Crew']]){
+for(const [a,b] of [['Parktreppe','Schleusengang'],['Schleusengang','Ankunftshalle']]){
  const p=m.nodes[a],q=m.nodes[b],x=(p.x+q.x)/2,z=(p.z+q.z)/2
  assert(m.daechergang.some(g=>g.a.x>=p.x-.1&&g.b.x<=q.x+.1&&x>g.a.x&&x<g.b.x),a)
  assert(stand(s,x,p.y,z),a)
 }
-assert(m.solids.some(q=>q.id==='Stegfenster'&&q.x<-161&&q.z>-23&&q.z<-18&&q.h>=3.2))
+assert(m.solids.some(q=>q.id==='Stegfenster'&&q.x<-156&&q.x>-158&&q.z>-38&&q.z<-18&&q.h>=3.2))
+const flur=m.abstecher[0]
+for(let j=1;j<flur.length;j++)frei(flur[j-1],flur[j])
+frei(m.nodes.Crewschleuse,m.nodes['Pausenraum Crew'])
+assert(m.schutz.some(q=>Math.abs(q.z+40)<.1&&q.w>=30))
 const nord=m.trottoirs.find(q=>q.name==='Abflughalle'&&q.z<-81)
 for(const j of [-1,1]){
  const x=nord.x+j*nord.w/2
@@ -60,11 +64,15 @@ for(const j of [-1,1]){
 frei(ort(-113,-80.6,6),ort(-113,-88.7,6))
 assert(m.daechergang.some(g=>nah(g.a.z,-81)&&nah(g.b.z,-89.5)&&nah(g.a.x,-113)))
 assert.equal(m.solids.filter(q=>q.id==='Ausweiskontrolle').length,6)
-for(const [x,z] of [[-175.625,-35.5],[-130.1875,-36.53],[-64,-56.55]])frei(ort(x,z-.42,6),ort(x,z+.42,6))
+for(const [x,z] of [[-175.625,-35.5],[-135,-36.53],[-64,-56.55]])frei(ort(x,z-.42,6),ort(x,z+.42,6))
 assert(hat('ABFLUG NORD')&&hat('DUTY FREE'))
 arbeitsbild(k,m)
 assert(hat('↖     B 14     ↗')&&hat('↖   CHECK-IN   ↗'))
-for(const {a,b} of m.ways.slice(124,138))frei(a,b)
+const zoll=m.umläufe.filter(u=>['Abflugtafel und Gepäckautomat','Zollfilter B'].includes(u.b.taktik))
+assert.equal(zoll.length,2)
+const wege=m.ways.filter(e=>zoll.some(u=>u.arme.some(a=>a.includes(e.a)&&(a.includes(e.b)||a.at(-1)===e.a&&[m.nodes.Schalter,m.nodes.Fluggastbrücke].includes(e.b)))))
+assert.equal(wege.length,14)
+for(const {a,b} of wege)frei(a,b)
 const beginn=schilder.length
 for(const q of m.props)if(['koffer','palette','kiste','kasten','container'].includes(q.type))mobiliar(k,q,m,bewegt)
 assert(!schilder.slice(beginn).some(([text])=>/R\s*17/.test(text)))

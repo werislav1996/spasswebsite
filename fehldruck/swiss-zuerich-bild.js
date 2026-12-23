@@ -211,7 +211,7 @@ function haustreppe(k,m){
   B(x,H-.202,mitte,w,.188,L,farbe,hof?7:17,rx)
   for(let i=0;i<n;i++){
    const v=(i+.5)/n,z=a.z+dz*v,y=a.y+dy*v,t=Math.abs(dz)/n
-   B(x,y-.107,z,w,.215,t+.002,farbe,hof?7:5)
+   B(x,y-.107,z,w,.215,t,farbe,hof?7:5)
    B(x,y-.006,z+Math.sign(dz)*(t*.5-.022),w,.017,.046,hof?messing:0xded9ce)
    for(const s of [-1,1]){
     B(x+s*(w/2-.088),y+.003,z,.065,.01,t-.002,hof?charcoal:blech)

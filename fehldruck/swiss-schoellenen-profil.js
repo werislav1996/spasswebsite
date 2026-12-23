@@ -1,6 +1,6 @@
 // Örtliche Geländerkörper. Das Raster in space.js erhält die AABB, während
 // Körper und Schüsse denselben geneigten, lotrecht geschnittenen Holm prüfen.
-export function holm(m,id,a,b,w,h,mat='metal'){
+export function holmKoerper(id,a,b,w,h,mat='metal'){
  const dx=b.x-a.x,dz=b.z-a.z,dy=b.y-a.y,L=Math.hypot(dx,dz)
  if(!(L>0&&w>0&&h>0))throw Error('Ungültiger Holm '+id)
  const X=dx/L,Z=dz/L,g=dy/L
@@ -22,8 +22,11 @@ export function holm(m,id,a,b,w,h,mat='metal'){
   }
   return ein
  }
- const q={kind:'sbau',bau:true,modell:'holm',id,mat,x,y,z,w:Math.abs(dx)+Math.abs(Z)*w,
+ return {kind:'sbau',bau:true,modell:'holm',id,mat,x,y,z,w:Math.abs(dx)+Math.abs(Z)*w,
   h:Math.abs(dy)+h,d:Math.abs(dz)+Math.abs(X)*w,test,strahl}
+}
+export function holm(m,...daten){
+ const q=holmKoerper(...daten)
  m.solids.push(q)
  return q
 }

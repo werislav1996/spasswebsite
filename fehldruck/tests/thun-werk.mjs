@@ -40,7 +40,7 @@ if(process.argv.includes('--hall')){
  assert.equal(v.antrieb.hall,1,'Kein Motorhall im überdeckten Knick')
  process.exit(0)
 }
-function strecke(name,punkte,gas,seite=0){
+function strecke(name,punkte,gas,seite=0,tunnel=!!seite){
  const [a,b]=punkte,richtung=gas<0?pi:0
  const {s,v,tick}=versuch(a.x,a.z,face(a,b)+richtung)
  let n=1,luecke=0,wand=0
@@ -51,7 +51,7 @@ function strecke(name,punkte,gas,seite=0){
   tick({x,z:gas})
   if(!(j%12)){
    pruefen(s,v)
-   if(seite){
+   if(tunnel){
     const {block}=panzerSchuss(s,v,panzerBlick(v),vec(v.turret))
     if(block.body){
      assert.equal(block.body.kind,'Tunnelwand')
@@ -85,6 +85,11 @@ for(const [name,p] of [
  strecke(name+' rückwärts',p.toReversed(),-.75)
 }
 if(!process.argv.includes('--bestand')){
+ for(const weg of m.werkspuren){
+  const titel=weg[0].name+' → '+weg.at(-1).name
+  strecke(titel,weg,.72,1,false)
+  strecke(titel+' rückwärts',weg.toReversed(),-.85,-1,false)
+ }
  strecke('Schotterbogen',punkte([96,22],[96,-19],[112,-27],[128,-19],[128,24]),.42)
  assert.equal(untergrund(m,140,-10,6),-50,'Westwand der Montagezulieferung bleibt ausserhalb des Kiesbogens')
 }

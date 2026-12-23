@@ -68,7 +68,7 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=fern?['fire','aim','alt','use'].includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const show=fern?(drohne.angriff?['aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''

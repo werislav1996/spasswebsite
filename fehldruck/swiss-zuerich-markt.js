@@ -98,9 +98,13 @@ export function marktbild(k,m){
   if(Z!==181.4)B(143,Z===151.58?8.244:8.034,Z,3.658,.118,.367,licht,12)
   F(143,4.043,Z,4.79,4.04,licht,13)
  }
- for(const X of [136.842,149.143]){
-  B(X,5.684,182.11,8.41,1.596,.12,0x695747,19)
-  for(const y of [5.023,5.48,5.937,6.397])B(X,y,181.956,8.41,.042,.084,blech)
+ // Holz und Lichtleiste sitzen auf den massiven Brüstungen und Stürzen.
+ // Die zehn zerbrechlichen Felder bleiben von beiden Seiten einsehbar.
+ for(const X of [136.85,149.15]){
+  B(X,4.67,182.11,8.41,.43,.12,0x695747,19)
+  B(X,4.865,181.913,8.41,.063,.145,blech)
+  B(X,6.572,182.11,8.41,.172,.12,0x695747,19)
+  B(X,6.535,182.177,8.24,.033,.022,licht,12)
  }
  for(const X of [152.05,157.37,162.64,167.58]){
   B(X,7.827,199,1.59,.113,.37,licht,12)

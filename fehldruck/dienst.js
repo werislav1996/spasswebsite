@@ -1,5 +1,6 @@
 // Dienstplan nach Posten, nie nach der aktuellen Position einer Wache.
 // Die alten kind-Werte steuern weiterhin Schilde, Funk, Aufgaben und das Tor.
+import {inDeckung} from './swiss-fahrzeugrahmen.js'
 import {trainingsplatz,gefecht} from './trainingsart.js'
 const night={0:'watch',1:'patrol',3:'pump',4:'patrol',6:'foreman',8:'breach',9:'hunter',11:'heavy',12:'escort',14:'heavy',15:'pump'}
 const shifts={
@@ -105,6 +106,7 @@ export const armor=(r,s)=>(r.leader?46:23)+(veteran(s)?18:0)
 // Im Druckhaus stehen alle Posten ab Dienstbeginn an ihrem wirklichen Ort.
 // Trainingsziele und die definierte Duellbesetzung folgen ihrem eigenen Ablauf.
 export function deployed(s,e){
+ if(e.board&&inDeckung(s,e))return false
  if(trainingsplatz(s))return !s.papier&&e.id<3&&e.group===1&&e.kind==='guard'
  if(s.practice||s.duel)return e.group<=s.stage&&(e.group!==5||s.flags.swap)
  return true

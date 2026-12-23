@@ -175,22 +175,13 @@ export function strassenraum(m){
   // Die H-Flächen selbst bleiben die beiden Originaldecks im Ortsplan.
   const steg=(name,l,r,h,v,phase=4,c=0x6c787b)=>feld(name,l,r,h,v,0,phase,c,5)
   steg('Vorfeld',-82,-35,-16,16,1)
-  steg('Antritt Halle',-95,-82,-20,-16,1)
-  steg('Antritt Startfeld',-40,-35,-19,-13,1)
+  steg('Antritt Halle',-107.6,-100.4,-19,-16,1)
+  steg('Antritt Startfeld',-33,-25,-20,-17.5,1)
   bau('auto',-99.25,0,9.5,2.02,1.57,4.7,5)
-  // Die Stirnseiten treffen die schrägen Läufe bündig. Die kurze Fächerung
-  // setzt die schiefe Kante im rechteckigen Bodenindex in 24-cm-Streifen um.
-  const stand=m.nodes.Flugstand,wand=stand.z+stand.d/2
-  for(const {a,b,w,kind} of m.ways)if(kind==='stairs'&&a.x<0){
-   const oben=a.y?a:b,unten=a.y?b:a,s=oben.x<stand.x?-1:1
-   const dx=unten.x-oben.x,dz=unten.z-oben.z,u=w/2/Math.hypot(dx,dz)
-   const A=oben.x+s*dz*u,Z=oben.z-s*dx*u,E=oben.x-s*dz*u,V=oben.z+s*dx*u
-   const ende=s<0?stand.sides.S[0][1]:stand.sides.S[1][0]
-   const belag=(x,y,h)=>feld('Flugstandpodest',Math.min(x,y),Math.max(x,y),wand,h,stand.y,1,0x75858d,7)
-   const n=Math.ceil(Math.abs(E-A)/.24)
-   for(let i=0;i<n;i++)belag(A+(E-A)*i/n,A+(E-A)*(i+1)/n,Z+(V-Z)*(i+1)/n)
-   belag(E,ende,V)
-   m.rails.push([A,wand,A,Z,stand.y],[E,V,ende,V,stand.y],[ende,V,ende,wand,stand.y])
+  for(const [x,j] of [[-104,-1],[-29,1]]){
+   // Die Nord- und die Aussenseite sind geschlossen.
+   feld('Flugstandpodest',x-2,x+2,-46,-42,6,1,0x75858d,7)
+   m.rails.push([x+2*j,-46,x+2*j,-42,6],[x+2*j,-46,x-2*j,-46,6])
   }
   steg('Kaiverbindung',2782.5,2797.5,14.5,23)
   steg('Slipkopf',2797.5,2817.5,14.5,41)
@@ -203,7 +194,6 @@ export function strassenraum(m){
   steg('Zuschnittzugang',2993,3004.5,23,32,5)
   steg('Packzugang',3035.5,3043.5,23,32,5)
   steg('Ladeweg',3049.5,3058.5,38,69.5,6)
-  for(const z of [76.25,90])steg('Randweg Unterführung',2885,2923,z,z+1.75,6,0x899196)
   for(const x of [2771.64,2792.32])bau('ring',x,0,40.27,.24,1.81,.24,0xd95227)
   for(const x of [2776,2789,2796])bau('poller',x,0,40.55,.52,.53,.48,0x313c40)
   bau('diesel',2771,0,34,1.23,2.01,.77,0x3a706b)

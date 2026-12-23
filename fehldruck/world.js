@@ -225,9 +225,13 @@ function dispatchControl(k,moving){
   });
 }
 
-export function stairwork({box,wire},ramps,rails){
-  for(const [x0,x1,z0,z1,axis,start,finish] of ramps){
-    const horizontal=axis==='x',n=Math.round(Math.abs(finish-start)*5.6),dx=x1-x0,dz=z1-z0;
+export function stairwork({box,wire},ramps,rails,unterseite=false){
+  for(const [x0,x1,z0,z1,axis,start,finish,stufen] of ramps){
+    const horizontal=axis==='x',n=stufen??Math.round(Math.abs(finish-start)*5.6),dx=x1-x0,dz=z1-z0;
+    if(unterseite){
+      const l=horizontal?dx:dz,dy=finish-start;
+      box((x0+x1)/2,(start+finish)/2-.214,(z0+z1)/2,(horizontal?dz:dx)-.035,.18,Math.hypot(l,dy),slate,17,-Math.atan2(dy,l),horizontal?Math.PI/2:0);
+    }
     for(let i=0;i<n;i++){
       const t=(i+.5)/n,h=start+(finish-start)*t;
       const x=x0+dx*(horizontal?t:.5),z=z0+dz*(horizontal?.5:t);

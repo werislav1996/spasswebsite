@@ -38,6 +38,7 @@ export function wegbelag(m,e){
 }
 export function deckhaut(m,r,farbe){
  if(!r)return [5,farbe]
+ if(r.ortsbelag)return [r.stil,r.farbe]
  if([5,12].includes(m.n)&&!r.inside&&r.belag==='concrete')return [22,0xa59a88]
  if(r.belag==='concrete'&&r.inside)return [5,farbe]
  return stoff[r.belag]||[5,farbe]

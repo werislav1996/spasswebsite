@@ -70,5 +70,6 @@ console.log(ergebnis.length,'Übergänge,',ergebnis.reduce((sum,q)=>sum+q.wege,0
 assert.deepEqual(gesperrt,[])
 if(!process.argv[3]){
  assert.equal(ergebnis.filter(q=>q.art==='Tür').length,127)
- assert.equal(ergebnis.filter(q=>q.art==='Treppe').length,146)
+ // Zwei Gartenläufe statt einer Diagonale und beide Wehrzugänge in Schattenried.
+ assert.equal(ergebnis.filter(q=>q.art==='Treppe').length,149)
 }

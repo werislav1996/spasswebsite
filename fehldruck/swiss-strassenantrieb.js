@@ -66,7 +66,10 @@ function strassenprofil(map,v,a){
   const f=(dx*x+dz*z)/(x*x+z*z)
   return f>=0&&f<=1&&Math.hypot(dx-f*x,dz-f*z)<e.w/2
  })
- a.hall=abschnitt?1:0
+ // Unter dem gemeinsamen Deckenstück am äusseren Knick liegen die
+ // Lotfüsse kurz hinter dem ersten und vor dem zweiten Abschnitt.
+ const decke=map.thunerDecke
+ a.hall=abschnitt||decke&&Math.abs(v.x-decke.x)<=decke.w/2&&Math.abs(v.z-decke.z)<=decke.d/2?1:0
  const bahn=v.kind==='tank'&&v.z>-69&&v.z<-22
  a.gleis=bahn?Math.max(0,1-Math.abs(Math.abs(v.x-517)-.762)/.54):0
 }
