@@ -82,6 +82,10 @@ export function swissMenue({begin,menu,dialog,state}){
   bericht(s){
    const q=l.ziel(s),m=atlas[s.sw.n-1],sw=s.sw
    kopf('SWISSMAN   /   '+m.time+'   ·   '+m.zone,kapitel(m))
+   if(q.n===4&&sw.belegort){
+    const quelle={Schnitt:'Vorschau im Schnitt',Regie:'Kontrollbild in der Regie',Aufnahmeraum:'Klappe vor der Kulisse'}
+    add('p','Original gesichert · '+quelle[sw.belegort])
+   }
    add('p',q.n===10?flugbericht(s,q.carry.length)+' '+m.result:m.result)
    add('small',Math.round(sw.meters)+' m   /   '+clock(sw.bildzeit||sw.active)+' aktiv   /   '+clock(sw.nochmals||sw.repeat)+' erneut gespielt   /   '+s.stats.kills+' Abschüsse')
    if(nachfolger(q.n)&&!q.probe){

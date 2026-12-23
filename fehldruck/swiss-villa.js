@@ -1,4 +1,4 @@
-import {park,parkAnschluesse,parkBild} from './swiss-meggen-park.js'
+import {park,parkAnschluesse,parkBild,trenne} from './swiss-meggen-park.js'
 import {stiegen,stiegenBild} from './swiss-meggen-stiegen.js'
 import {wohnen,wohnbild} from './swiss-meggen-wohnen.js'
 import {fassade,hausbild} from './swiss-meggen-haus.js'
@@ -23,7 +23,6 @@ export function villa(m,b){
  L([süd,...gang,nord],1.28,'indoor')
  const küche=N.Wohnküche
  for(const [a,z] of [[nord,küche],[küche,nord]])m.links[a.i]=m.links[a.i].filter(([i])=>i!==z.i)
- W(gang[1],küche,1.35,'indoor')
  solid('swall',20.54,4.64,7.33,.65,1.28,3.44,'wood')
  solid('swall',20.54,5.515,7.33,.19,.47,3.26,'wood')
  // Ein gefalteter Paravent zwischen Tonregie und dem Weg hinter dem Pult.
@@ -42,6 +41,12 @@ export function villa(m,b){
  // Der zweite Schritt folgt den Wandöffnungen und der geteilten Galeriedecke.
  m.villenausbau=()=>{
   parkAnschluesse(m)
+  // Die Theke begrenzt den Durchgang. Bestehende Punktnummern bleiben
+  // für gespeicherte Patrouillen und Aufträge unverändert.
+  trenne(m,süd,küche)
+  const bank=P('Thekenende',18.93,9.98,4,3),insel=P('Inselgang',18.93,8.47,4,3)
+  L([süd,bank,insel,küche],1.16,'indoor')
+  W(gang[1],bank,1.16,'indoor')
   fassade(m,b)
   delete m.villenausbau
  }

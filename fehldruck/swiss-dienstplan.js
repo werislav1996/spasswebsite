@@ -92,7 +92,7 @@ posten[4]=[
   post(1,'Nasse Jacken sortieren','watch','Haustechnik',null,'liste'),
   post(2,'Kellerabgang prüfen','patrol','Vorraum','Vorraum')],
  [post(3,'Den nächsten Dreh besprechen','radio watch','Speisekammer','Speisekammer','tasse'),
-  post(4,'Wiederholung im Fernseher ansehen','watch','Wohnzimmer'),
+  {...post(4,'Wiederholung im Fernseher ansehen','watch','Wohnzimmer'),objekt:'fernseher'},
   post(5,'Auf der Terrasse telefonieren','watch','Poolrand',null,'funk')],
  [post(6,'Am Regal lesen','watch','Bibliothek',null,'liste'),
   post(7,'Bad kontrollieren','patrol','Familienbad','Familienbad'),

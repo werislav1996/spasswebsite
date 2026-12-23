@@ -262,9 +262,14 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('prompt').hidden=mobile&&!!s.sw?.seat||!currentFocus&&!s.held&&!(s.pose?.id==='plate')
   if(aktion&&s.pose?.id!=='plate'){
    const q=currentFocus
-   const detail=q?.key==='tuer'?(aktion.icon==='breach'?'Tür stürmen':aktion.icon==='quiet'?'Leise öffnen':aktion.leise?'Tür öffnen · halten für leise':q.text):
-    q?.text||aktion.text
-   const text=mobile?(q?.key==='tuer'?aktion.leise?'Halten · Leise öffnen':aktion.text:detail):detail
+   let text=q?.text||aktion.text
+   if(q?.key==='tuer'){
+    if(aktion.leise){
+     const sturm=q.pos.storm&&aktion.icon==='door'
+     const sprint=mobile?'im Sprint':pad?'LS + A':'Shift + F'
+     text=aktion.text+' · halten für leise'+(sturm?' · '+sprint+' stürmen':'')
+    }else if(mobile||aktion.icon==='quiet'||aktion.icon==='breach')text=aktion.text
+   }
    const el=$('prompt'),titel=(mobile?'':(pad?'A':'F')+' · ')+text
    if(el.dataset.aktion!==titel||!el.querySelector('svg')){
     el.dataset.aktion=titel;el.innerHTML=zeichen(aktion.icon);el.append(document.createTextNode(titel))

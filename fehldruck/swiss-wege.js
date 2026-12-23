@@ -2,6 +2,8 @@ import {karte,untergrund} from './swiss-karte.js'
 import {dist,len,stand,face,angle,clear,eyes,sound} from './space.js'
 import {ausgang,unbewaffnet,zieltext} from './swiss-auftakt.js'
 import {focusLeft} from './fokus.js'
+import {emptyHanded} from './dienst.js'
+import {haende} from './impact-pose.js'
 import {floorAt} from './layout.js'
 // Die Ortsgraphen beschreiben reale Laufwege zwischen Räumen und Passagen.
 // Der lokale Hindernissuchlauf wird erst bei blockiertem direkten Schritt nötig.
@@ -128,19 +130,35 @@ export function weg(s,from,to,fuss=!!from?.sw,ersatz=null){
  if(len(b,to)>.05||!r.length)r.push(kopie(to))
  return r
 }
+// Für Türzeitlupe und Rückendeckung zählt die aktuelle Bewaffnung.
+// Wie in impact-dienst kann eine liegende Wache mit Pistole noch feuern.
+export function bewaffneteGefahr(s,e){
+ if(e.hp<=0||e.resigned||e.escaped||e.schlaf||e.wecken||e.board||e.ko||e.stun>s.t||e.burn||
+    e.rescuedBy!=null||emptyHanded(e)||!haende(e))return false
+ const w=e.impact
+ return !w?.pistol||w.mag>0||w.reserve>0&&haende(e)===2
+}
+// Die Tür liegt in der gemeinsamen Wand. Eine Rückkehr aus dem Zielraum
+// gibt keine zweite Szene, auch wenn dort noch eine Wache steht.
+function sturmGefahr(s,q){
+ const raum=karte(s.op).rooms.find(r=>r.name===q.to&&Math.abs(q.y-q.h/2-r.y)<.1)
+ const achse=q.w>q.d?'z':'x'
+ if(!raum||(s.p[achse]-q[achse])*(raum[achse]-q[achse])>=0)return false
+ return s.enemies.some(e=>Math.abs(e.y-raum.y)<.9&&Math.abs(e.x-raum.x)<raum.w/2&&
+  Math.abs(e.z-raum.z)<raum.d/2&&bewaffneteGefahr(s,e))
+}
 export function oeffnen(s,id,emit=()=>{},art='dienst'){
  const d=s.sw.doors[id],q=karte(s.op).doors[id]
  if(!q||!d||q.sonnrain&&!s.sw.adlerauge?.zug.gesichert||ausgang(s,q)||fernriegel(s,q)||d.ziel===1||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires]||s.damage?.['sturm-'+id]?.level)return false
  d.ziel=1;d.art=art
+ // Öffnet eine Wache während des Haltens, ist Martins Griff bereits erledigt.
+ if(s.sw.n===4&&art==='dienst'&&s.sw.griff?.id===id)delete s.sw.griff
  if(art!=='leise')sound(emit,art==='sturm'?'crash':'unlatch',q)
  const erstmalig=!d.used
  if(q.storm&&art!=='dienst')d.used=true
- if(q.storm&&erstmalig&&art==='sturm'&&d.open===0&&s.op==='swiss04'){
-  const zimmer=karte(s.op).rooms.find(r=>r.name===q.to)
-  if(!focusLeft(s)&&!s.sw.breach&&s.enemies.some(e=>e.hp>0&&!e.resigned&&!e.escaped&&!e.schlaf&&!e.wecken&&!e.board&&!e.ko&&(!e.disarmed||e.impact?.pistol)&&e.stun<=s.t&&!e.burn&&Math.abs(e.y-zimmer.y)<.9&&
-    Math.abs(e.x-zimmer.x)<zimmer.w/2&&Math.abs(e.z-zimmer.z)<zimmer.d/2)){
-   s.sw.breach=1.5;emit({type:'hint',text:'Stürmen · freie Sicht',duration:1.4})
-  }
+ if(q.storm&&erstmalig&&art==='sturm'&&d.open===0&&s.op==='swiss04'&&
+    !focusLeft(s)&&!s.sw.breach&&sturmGefahr(s,q)){
+  s.sw.breach=1.5;emit({type:'hint',text:'Stürmen · freie Sicht',duration:1.4})
  }
  return true
 }
@@ -175,8 +193,8 @@ export function tuerGriff(s,i,focus,dt,emit,noise){
  i.use=false
  const q=karte(s.op).doors[a.id],d=sw.doors[a.id]
  if(dist(s.p,q)>2.6||s.damage?.['sturm-'+a.id]?.level){delete sw.griff;return}
- a.t+=dt
- const sturm=q.storm&&a.sprint
+ if(i.hold)a.t+=dt
+ const sturm=q.storm&&!d.ziel&&a.sprint
  if(sw.n===4&&!sturm&&i.hold&&a.t<.32)return
  const art=sturm?'sturm':unbewaffnet(s)||sw.n===4&&a.t>=.32?'leise':'normal'
  if(d.ziel){

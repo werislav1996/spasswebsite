@@ -30,7 +30,7 @@ export const kataster={
  },
  4:{
   0:{pose:'funken',art:'funk'},1:{pose:'prüfen',art:'bund'},
-  2:{pose:'tragen',art:'koffer'},3:{pose:'lesen',art:'liste'},
+  2:{pose:'tragen',art:'koffer',blick:[6.64,13.2]},3:{pose:'lesen',art:'liste',blick:[13.143,5.248]},
   5:{pose:'lesen',art:'karte',partner:6},6:{pose:'tragen',art:'tasse',platz:[18.33,6.33],via:[[15.5,6.33]],arbeitAmZiel:[15.5,.5],partner:5},
   9:{pose:'lesen',art:'liste'},12:{pose:'funken',art:'funk'},14:{pose:'lesen',art:'liste'}
  },

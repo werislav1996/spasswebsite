@@ -14,7 +14,7 @@ function bau(m,id,x,y,z,w,h,d,farbe,stil=17,mat='concrete',modell=false){
  m.solids.push(b)
  return b
 }
-function trenne(m,p,q){
+export function trenne(m,p,q){
  for(const [a,b] of [[p,q],[q,p]])m.links[a.i]=m.links[a.i].filter(([i])=>i!==b.i)
  m.ways=m.ways.filter(({a,b})=>!(a.i===p.i&&b.i===q.i||a.i===q.i&&b.i===p.i))
 }
@@ -322,6 +322,57 @@ function tore(k,m){
  }
 }
 
+function nachtdienst(k){
+ const {box:B,cyl:C,wire:W,flat:F,ell:E}=k
+ // Reflektoren an der Kurve, ein warmes Tor und kühlere Wegleuchten.
+ // Die ganze Verzweigung liegt vor dem ersten Wachposten.
+ for(const [x,z] of [[-48.4,-47.47],[-33.12,-55.35],[-53.58,-29.11],[-50.86,-23.89]]){
+  C(x,4.29,z,.135,.59,.135,eisen,6)
+  C(x,4.602,z,.164,.079,.164,0xb0d3c8,12)
+  C(x,4.679,z,.221,.074,.221,eisen,6)
+  F(x,4.049,z,2.61,2.92,0x87b6b5,13)
+ }
+ for(const x of [-24.75,-17.25]){
+  B(x,4.97,-26.48,.36,.41,.35,eisen,6)
+  B(x,4.964,-26.48,.38,.176,.37,licht,12)
+  F(x,4.038,-27.25,3.2,3.6,0xe2aa5a,13)
+ }
+ // Die niedrigen Rosenstöcke sitzen in der Hecke, nicht auf dem Kies.
+ for(let i=0;i<8;i++){
+  const z=-35.51+i*.67,x=-51.61+.12*Math.cos(i)
+  E(x,5.14,z,.92,.61,.78,0x4b663c,23)
+  for(const a of [-1,1])E(x-.397,5.18+.135*a,z+.17*Math.sin(i+a),.17,.13,.155,a>0?0xd49781:0xb64e42)
+ }
+ // Am Schiebeflügel verläuft die untere Laufschiene im Pflaster.
+ B(-51.89,4.026,-39.2,.113,.035,11.98,eisen,6)
+ for(const z of [-35.91,-33.9])C(-51.91,4.157,z,.21,.139,.21,stein,6,0,0,R)
+ // Letzte Schlüsselabgabe in der Pförtnerloge. Ein Haken ist leer.
+ B(63.34,1.54,-21.29,.93,.75,.088,0x674534,19)
+ for(let j=0;j<3;j++){
+  const x=63.065+j*.272
+  B(x,1.743,-21.206,.045,.055,.13,kante,6)
+  if(j===1)continue
+  k.halo(x,1.686,-21.141,.133,.149,.149,kante,6)
+  B(x,1.514,-21.139,.08,.247,.025,0xcda15f,6)
+  B(x+.06,1.447,-21.139,.11,.042,.027,0xcda15f,6)
+ }
+ // Wandascher auf der Innenseite des Windschutzes.
+ B(50.371,1.13,-17.71,.121,.432,.297,eisen,6)
+ C(50.475,1.168,-17.71,.302,.081,.302,0x969085,6)
+ C(50.475,1.211,-17.71,.239,.012,.239,0x383731)
+ W(50.44,1.224,-17.685,50.551,1.228,-17.806,.026,kante)
+ B(50.444,1.228,-17.689,.032,.025,.024,0xfd6729,12)
+ // Frisch zurückgeschnittene Rosen auf der Werkbank im Gartenhaus.
+ B(-37.34,4.828,-11.59,.89,.042,.49,0x714b32,19)
+ for(let i=0;i<3;i++){
+  W(-37.66,4.872,-11.72+i*.06,-37.12,4.879,-11.7+i*.116,.021,0x446341)
+  E(-37.08,4.905,-11.7+i*.116,.157,.106,.123,i===1?0xe69d85:0xbb4033)
+ }
+ for(const j of [-1,1])W(-37.94,4.843,-11.67+.051*j,-37.66,4.849,-11.66-.093*j,.034,0xb6c2c2)
+ for(const x of [-38.26,-37.3,-36.49])B(x,5.832,-11.14,.042,1.286,.059,eisen,6)
+ B(-37.37,6.455,-11.22,2.18,.143,.279,eisen,6)
+ B(-37.37,6.378,-11.22,1.97,.018,.164,licht,12)
+}
 function garten(k,m){
  const {box:B,cyl:C,ell:E,wire:W,flat:F}=k
  for(const b of m.solids){
@@ -389,6 +440,15 @@ function pool(k,m){
   B(13.5+s*6.56,3.911,29.75,.37,.236,8.78,kante,5)
   B(13.5,3.911,29.75+s*4.317,12.85,.236,.37,kante,5)
   B(13.5+s*6.371,3.919,29.75,.039,.116,8.26,0x52797b,3)
+ }
+ // Die dunkle Überlaufrinne läuft zwischen Beckenrand und Platten.
+ for(const z of [25.17,34.33]){
+  B(13.5,4.021,z,13.55,.027,.133,0x475859,7)
+  for(const dx of [-1,1])B(13.5,4.038,z+dx*.081,13.55,.021,.029,kante,5)
+ }
+ for(const x of [6.68,20.32]){
+  B(x,4.021,29.75,.129,.027,9.27,0x475859,7)
+  for(const dx of [-1,1])B(x+dx*.081,4.038,29.75,.029,.021,9.27,kante,5)
  }
  // Reflexe von Fensterpfosten und Vordach, in kurze Lichtzüge aufgelöst.
  for(const x of [8.8,12.7,18.6])for(let i=0;i<13;i++)
@@ -489,6 +549,16 @@ function seeblick(k,m){
  C(19.15,2.717,58.96,.54,.067,.54,eisen)
  C(19.15,2.113,58.96,.443,.082,.443,eisen)
  F(18.93,.026,58.64,5.85,5.98,0xeeb964,13)
+ // Trockene Garderobenseite der Umkleide neben der Bank.
+ B(-29.63,5.844,46.342,2.06,.148,.08,holz,19)
+ for(const j of [-1,0,1]){
+  const x=-29.63+.65*j
+  W(x,5.83,46.31,x,5.88,46.126,.046,eisen)
+  if(j===0)continue
+  B(x,5.418,46.18,.457,.823,.087,j<0?0x508386:0xded1ae,14)
+  for(const y of [5.07,5.13])B(x,y,46.131,.458,.029,.018,j<0?kante:0x994934,14)
+ }
+ F(-29.6,4.041,45.14,2.19,.684,0x76744d,14)
  // Ein vertäuter Runabout neben der letzten Plattform, Bug zum offenen See.
  const x=-17.67,z=90.16
  B(x,-.041,z,2.55,.911,5.82,0x234558,6)
@@ -508,12 +578,32 @@ function seeblick(k,m){
  B(x,.787,z+1.7,1.854,.37,.581,holz,19)
  B(x,.734,z-1.941,1.913,.411,.865,0xcab99d,14)
  B(x,.257,z-3.1,.77,1.074,.57,eisen,6)
+ // Hecklaterne und warmer Niedergang lassen sich schon vom Seeweg
+ // unterscheiden. Am zweiten Anleger gibt es keine Leuchte dieser Art.
+ const achtern=z-2.55
+ W(x+.944,.74,achtern,x+.944,2.143,achtern,.057,eisen)
+ C(x+.944,2.168,achtern,.224,.262,.224,0xffdf9e,12)
+ C(x+.944,2.327,achtern,.277,.072,.277,eisen)
+ B(x,.789,z-2.84,2.47,.138,.124,holz,19)
+ B(x,.694,z-2.907,1.412,.041,.026,licht,12)
+ k.halo(x-.642,.946,z-2.934,.686,.686,.416,0xea6a32,14)
+ for(const j of [-1,1])B(x-.642+.269*j,.946,z-2.947,.114,.114,.071,kante)
+ B(x+.984,.61,z-2.076,.441,.133,.641,0x275d60,14)
+ W(x+.734,.85,z+1.33,x+.734,1.047,z+.852,.057,eisen)
+ k.halo(x+.734,1.062,z+.84,.41,.41,.307,eisen,6,.435)
+ for(let j=0;j<7;j++)F(x+.916+.101*Math.cos(2*j),-.211,achtern-1.13-j*.514,
+   .55-.035*j,.059,0xb0885a,20)
+ F(-15.07,.049,88.08,2.27,3.83,0xd6a364,13)
+ for(const b of m.solids)if(b.id==='Poller'&&b.x===-15.73&&b.z>85){
+  for(let i=0;i<3;i++)k.halo(b.x,.324+i*.054,b.z,.364,.364,.374,0xc8b891,14,R)
+ }
  W(-15.73,.423,89.8,x+1.22,.76,z-1.5,.04,0xc7b99e)
  W(-15.73,.423,95.9,x+.63,.76,z+3.89,.04,0xc7b99e)
 }
 export function parkBild(k,m){
  wege(k,m)
  tore(k,m)
+ nachtdienst(k)
  garten(k,m)
  hang(k)
  pool(k,m)

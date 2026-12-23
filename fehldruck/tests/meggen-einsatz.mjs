@@ -11,6 +11,7 @@ import {swissSound} from '../swiss-kulisse-ton.js'
 import {eyes,angle,dist,face,len,wall,clear} from '../space.js'
 import {focusLeft} from '../fokus.js'
 import {spielen} from './swiss-weg.mjs'
+import {koerper} from '../impact-pose.js'
 
 const m=karte('swiss04'),dt=1/120,staende=new Map()
 const verzeichnis=process.env.MEGGEN_STAND
@@ -115,18 +116,33 @@ function taste(s,n,art){
 }
 function warten(s,t){for(let i=0;i<t;i++)takt(s)}
 function stilleTuer(n){
- const s=ab(n===29?'1-ortDachflur':'1-d12')
+ const s=ab(n===29?'1-ortDachflur':'1-garten')
  if(n===29)gehen(s,16.5,3.55)
  else{
-  gehen(s,21.72,9.89)
-  gehen(s,18.74,9.93)
-  gehen(s,16.51,8.7)
+  // Vom Wintergarten direkt ins Esszimmer, ohne vorher die Küche zu betreten.
+  gehen(s,12,14)
+  gehen(s,12,8.5)
+  gehen(s,13.6,8.5)
+  assert(s.p.x<m.doors[n].x)
  }
- assert(!s.sw.doors[n].ziel)
+ assert(!s.sw.doors[n].ziel&&!s.sw.doors[n].used)
  return s
 }
 function tueren(){
  assert.deepEqual(m.doors.filter(d=>d.storm).map(d=>d.id),[13,29])
+ // Der frühere Küchenversuch stand auf derselben Seite wie die Gesprächsgruppe.
+ const retour=ab('1-d12')
+ gehen(retour,21.72,9.89)
+ // Um das freie Ende der Kräuterbank herum, dann erst zur Türklinke.
+ gehen(retour,18.93,9.98)
+ gehen(retour,18.93,8.47)
+ gehen(retour,16.51,8.7)
+ assert(retour.p.x>m.doors[13].x&&!retour.sw.doors[13].used)
+ const k=m.nodes.Wohnküche
+ assert(retour.enemies.some(e=>e.hp>0&&!e.resigned&&e.y===k.y&&Math.abs(e.x-k.x)<k.w/2&&Math.abs(e.z-k.z)<k.d/2))
+ taste(retour,13,'sturm')
+ assert(retour.sw.doors[13].used&&retour.sw.doors[13].ziel)
+ assert.equal(retour.sw.breach,0,'Wohnküche → Esszimmer ohne Türzeitlupe')
  for(const n of [13,29]){
   const vor=stilleTuer(n)
   takt(vor,blick(vor,m.doors[n]))
@@ -228,13 +244,31 @@ function glas(){
  console.log('Galerie',s.p.y,s.stats.shots-alt)
 }
 function rueckkehr(){
- for(const n of [13,29]){
-  const s=ab(n===13?'0-d13':'0-beleg'),q=m.doors[n]
+ for(const [n,fall] of [[13,'leer'],[29,'leer'],[29,'aufgegeben']]){
+  const s=ab(n===13?'0-d13':fall==='leer'?'sturm29':'0-beleg'),q=m.doors[n]
+  // Zweiter Zugang ab dem Dachflur. Nur reguläre Eingaben, damit auch
+  // der Rückweg durch einen vollständig leeren Aufnahmeraum geprüft wird.
+  if(n===29&&fall==='leer'){
+   taste(s,n,'sturm')
+   warten(s,105)
+   for(const id of [13,14]){
+    const e=s.enemies.find(e=>e.id===id)
+    if(id===14)gehen(s,16.5,6.5)
+    for(let j=0;j<180&&e.hp>0&&!e.resigned;j++){
+     takt(s,{...blick(s,koerper(e,s.t).head),fire:true,pressed:j%10===0})
+    }
+    assert.equal(e.hp,0)
+   }
+  }
   if(n===29)gehen(s,16.5,3.87,Math.PI)
   if(s.sw.doors[n].ziel){taste(s,n,'normal');warten(s,50)}
   assert.equal(s.sw.doors[n].open,0)
   const raum=m.nodes[q.to]
-  assert(!s.enemies.some(e=>e.hp>0&&Math.abs(e.y-raum.y)<.9&&Math.abs(e.x-raum.x)<raum.w/2&&Math.abs(e.z-raum.z)<raum.d/2))
+  const imRaum=s.enemies.filter(e=>e.hp>0&&Math.abs(e.y-raum.y)<.9&&Math.abs(e.x-raum.x)<raum.w/2&&Math.abs(e.z-raum.z)<raum.d/2)
+  if(fall==='aufgegeben'){
+   assert.deepEqual(imRaum.map(e=>e.id),[13])
+   assert(imRaum[0].resigned&&imRaum[0].disarmed&&!imRaum[0].rearm)
+  }else assert.equal(imRaum.length,0,q.to+' vollständig leer')
   taste(s,n,'sturm')
   assert.equal(s.sw.breach,0)
   warten(s,55)
@@ -252,7 +286,7 @@ function rueckkehr(){
    assert.equal(s.sw.breach,0)
    warten(s,24)
   }
-  console.log('Rückweg',n,s.sw.doors[n].used)
+  console.log('Rückweg',n,fall,s.sw.doors[n].used)
  }
 }
 function tod(){

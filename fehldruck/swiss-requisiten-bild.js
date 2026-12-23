@@ -387,8 +387,14 @@ export function mobiliar(k,b,m,bewegt){
  }
  case 'uhr':case 'telefon':
   B(0,h*.5,0,w,h,d,t==='uhr'?holz:blau,19);C(0,h-.4,d*.5,.564,.048,.564,paper,0,R)
-  W(0,h-.4,d*.5+.026,.028,h-.159,d*.5+.026,.021,black)
-  W(0,h-.4,d*.5+.026,.208,h-.497,d*.5+.026,.03,ox)
+  if(m.n===4&&t==='uhr'){
+   // Villa um 02.17 Uhr. Die kurze Hand steht bereits zwischen 2 und 3.
+   for(const [a,r,c] of [[17/60,.243,black],[(2+17/60)/12,.181,ox]])
+    W(0,h-.4,d*.5+.031,r*Math.sin(2*P*a),h-.4+r*Math.cos(2*P*a),d*.5+.031,.024,c)
+  }else{
+   W(0,h-.4,d*.5+.026,.028,h-.159,d*.5+.026,.021,black)
+   W(0,h-.4,d*.5+.026,.208,h-.497,d*.5+.026,.03,ox)
+  }
   if(t==='telefon')S('TELEFON',0,.709,d*.5+.02,w*.91,.153)
   break
  default:werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b)
@@ -534,8 +540,16 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
  }
  case 'kamera':
   for(let j=0;j<3;j++)W(.332*Math.sin(2*P*j/3),.042,.332*Math.cos(2*P*j/3),0,1.171,0,.04,slate)
-  B(0,1.277,0,.341,.314,.477,charcoal)
-  C(0,1.313,.265,.224,.225,.224,black,0,R);C(0,1.316,.367,.144,.043,.144,blau,0,R);B(.121,1.423,.267,.045,.043,.029,red,12)
+  if(b.schwenk!=null){
+   const a=b.schwenk,s=Math.sin(a),c=Math.cos(a)
+   B(0,1.277,0,.341,.314,.477,charcoal,0,0,a)
+   C(s*.265,1.313,c*.265,.224,.225,.224,black,0,R,a)
+   C(s*.367,1.316,c*.367,.144,.043,.144,blau,0,R,a)
+   B(c*.121+s*.267,1.423,c*.267-s*.121,.045,.043,.029,red,12,0,a)
+  }else{
+   B(0,1.277,0,.341,.314,.477,charcoal)
+   C(0,1.313,.265,.224,.225,.224,black,0,R);C(0,1.316,.367,.144,.043,.144,blau,0,R);B(.121,1.423,.267,.045,.043,.029,red,12)
+  }
   break
  case 'motor':case 'turbinen':case 'rohr':
   if(b.einbau==='Wartungskasten'){

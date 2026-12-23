@@ -95,8 +95,7 @@ let teil=0
 for(const [i,f] of alle.entries()){
  const s=lesen(staende.get(f.raum))
  assert(s,'Besuch in '+f.raum)
- if(f.raum==='Wohnküche')hin(s,m.nodes.Spülplatz)
- if(f.raum==='Wohnküche')hin(s,m.nodes.Anrichte)
+ if(f.raum==='Wohnküche')for(const ort of ['Inselgang','Thekenende','Spülplatz','Anrichte'])hin(s,m.nodes[ort])
  hin(s,aufstellung(f))
  eingabe(s,blick(s,fundziel(f)))
  assert(erreichbar(s,f))

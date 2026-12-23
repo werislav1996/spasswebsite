@@ -58,6 +58,9 @@ export function fassade(m,{solid}){
   const oben=Math.round((b.y+b.h/2)/4)*4,unten=b.y-b.h/2
   b.h=oben-unten
   b.y=(oben+unten)/2
+  // Wo das nächste Geschoss aufliegt, zeichnet boden() bereits die
+  // Oberfläche. Nur den Putz unter den Belag ziehen, Kollision bleibt bündig.
+  if(m.decks.some(([l,r,n,s,y])=>y===oben&&l<b.x+b.w/2&&r>b.x-b.w/2&&n<b.z+b.d/2&&s>b.z-b.d/2))b.belag=.008
  }
  for(const [x,z,w,d] of [[.25,17.95,.23,.24],[8.8,17.95,.22,.24],[18.8,17.95,.22,.24]])
   bau('Terrassenstütze',x,5.85,z,w,3.7,d,rahmen,6,'metal')
@@ -220,7 +223,9 @@ export function villenlicht(material){
     }
     if(world.y>8.&&world.y<11.91){
      float kegel=1.-smoothstep(.2,2.26,length(world.xz-vec2(18.34,14.21)));
-     ton+=vec3(.43,.28,.121)*kegel;
+     float lesen=1.-smoothstep(.3,1.86,length(world.xz-vec2(9.17,13.23)));
+     float bank=1.-smoothstep(.2,1.56,length(world.xz-vec2(.54,7.58)));
+     ton+=vec3(.43,.28,.121)*max(kegel,max(lesen,bank*.81));
     }
    }
    if(world.z>12.&&world.z<21.&&world.y>3.93&&world.y<8.1&&world.x>-.78&&world.x<19.63){
