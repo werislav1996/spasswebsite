@@ -305,6 +305,20 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  treppe('Hallenpodest','Hallenabgang',true)
  verbindung('Hallenabgang','Eingang Fahrzeughalle')
  loch('Eingang Fahrzeughalle','E',72,4.7)
+ // Das Missionsziel bleibt am Eingang. Auch hinter der Schwelle hat der
+ // Prüfstand nun einen Boden und die tatsächlich gezeichneten Begrenzungen.
+ deck('Prüfstand',99.5,72,10,6,20,17)
+ const halle=(id,x,y,z,w,h,d)=>solid('sbau',x,y,z,w,h,d,'metal',{id,bau:true,modell:true})
+ halle('Hallendach',99.5,15.7,72,20,.4,17)
+ halle('Rückwand Prüfstand',109.5,12.75,72,.28,5.6,17)
+ for(const i of [-1,1]){
+  halle('Seitenwand Prüfstand',99.5,12.75,72+i*8.4,20,5.6,.32)
+  teile('Torwange Prüfstand',89.5,12.75,72+i*5.425,.15,5.6,6.15)
+  for(let j=0;j<5;j++)halle('Binder Prüfstand',90.68+j*4.1,12.57,72+i*5.21,.44,5.19,.456)
+ }
+ teile('Sturz Prüfstand',89.5,14.6,72,.15,1.8,4.7)
+ halle('Transporter Prüfstand',98.5,11.56,69.7,7.4,3.12,2.64)
+ halle('Lastwagen Prüfstand',103.5,11.56,74.5,2.64,3.12,7.4)
  loch('Werkstattfenster','E',30,4.2)
  for(const [y,h,glas] of [[26.46,.92,false],[27.79,1.74,true],[29.18,1.04,false]])
   teile('Werkstattglas',63.5,y,30,.1,h,4.2,glas?0x91c4d2:0x636b62,glas?8:17,glas?'glass':'concrete')

@@ -6,7 +6,7 @@ export const sendestart=.18
 export const antwort=sendestart+aufnahme.swissNachricht[1]/16000
 export const rufDauer=28800/32000
 export const koffer=Object.freeze({x:14.02,y:13.075,z:2.8304})
-export const zieltext='Hol deine Waffen im Schlafzimmer.'
+export const zieltext='Waffen aus dem Schlafzimmer holen'
 export const unbewaffnet=s=>s.op==='swiss01'&&!!s.sw?.auftakt&&!s.sw.auftakt.ausgeruestet
 export const ausgang=(s,q)=>unbewaffnet(s)&&(q.to==='Stockflur'&&q.from==='Diele'||q.to==='Hofstiege'&&q.from==='Garderobe')
 

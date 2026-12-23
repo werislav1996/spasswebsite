@@ -178,7 +178,7 @@ export function createPickups(scene,world=scene){
       obj.position.copy(at);
       obj.rotation.set(at.ny?-at.ny*1.43:-.077,at.nx?at.nx*PI/2:at.nz<0?PI:0,.372,'YXZ');
     }
-    const orte=s.op==='swiss01'||s.op==='swiss11'?karte(s.op).waffenorte:null;
+    const orte=s.sw?karte(s.op).waffenorte:null;
     const keys=orte?Object.keys(orte):s.op?['bonus5',...Object.keys(ausgaben[s.op]||{})]:[];
     for(const [n,row] of schränke.entries()){
       const key=keys[n],gun=key&&s.items[key],root=row.root;

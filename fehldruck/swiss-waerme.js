@@ -1,11 +1,20 @@
 // Dieselbe Geometrie, Projektion und Tiefenprüfung wie in der normalen Szene.
 // Der Grauwert wird vor der Rasterung je Fläche berechnet. Kein zweiter Bildpass.
-let haut
-const normal=new WeakMap()
-export function waermePerson(root,aktiv){
+// Unveränderliche Helligkeitsstufen teilen nur ihr Shaderprogramm. Weder
+// Wechsel der Detailstufe noch ein neuer Kamerawinkel starten eine Uhr.
+const haut=new Map(),normal=new WeakMap()
+export function restwaerme(e,t){
+ if(!e)return 1
+ if(e.hp>0&&!e.ko)return e.resigned||e.disarmed?.49:1
+ if(e.ko)return .36
+ const alter=e.dead>=0?Math.max(0,t-e.dead):1.5
+ return .045+.59*Math.max(0,1-alter/.30)+.365*Math.max(0,1-alter/1.50)
+}
+export function waermePerson(root,aktiv,e,t){
  if(!aktiv&&!root.userData.ir)return
- if(aktiv&&!haut)haut=new THREE.ShaderMaterial({
-  vertexColors:true,
+ const stufe=aktiv?Math.round(restwaerme(e,t)*48):0
+ if(aktiv&&!haut.has(stufe))haut.set(stufe,new THREE.ShaderMaterial({
+  vertexColors:true,uniforms:{warm:{value:stufe/48}},
   vertexShader:`
    varying float t;
    void main(){
@@ -14,13 +23,14 @@ export function waermePerson(root,aktiv){
     t=.71+.15*n.z+.075*n.y+.055*n.x+.14*sqrt(stoff);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
    }`,
-  fragmentShader:'varying float t;void main(){gl_FragColor=vec4(vec3(t),1.);}'
- })
+  fragmentShader:'uniform float warm; varying float t;void main(){gl_FragColor=vec4(vec3(mix(.097+t*.105,t,warm)),1.);}'
+ }))
+ const stoff=haut.get(stufe)
  root.userData.ir=aktiv
  root.traverse(o=>{
   if(!o.isMesh||!o.geometry.attributes.color)return
   if(aktiv){
-   if(o.material!==haut){normal.set(o,o.material);o.material=haut}
+   if(o.material!==stoff){if(!normal.has(o))normal.set(o,o.material);o.material=stoff}
   }else if(normal.has(o)){
    o.material=normal.get(o);normal.delete(o)
   }
@@ -79,7 +89,7 @@ export function waermeWagen(root,m){
    u.ursprung.value.set(q.x,q.y,q.z)
    u.vor.value.set(Math.sin(q.yaw)/m.d,0,-Math.cos(q.yaw)/m.d)
    const aus=q.hp<=0||q.defekt,still=q.stand==null?0:Math.max(0,s.t-q.stand)
-   u.rest.value=aus?Math.exp(-alter/6):1
+   u.rest.value=q.hp<=0?Math.max(0,1-alter/.31):aus?Math.exp(-alter/6):1
    u.motor.value=aus?Math.exp(-alter/14):Math.abs(q.speed)>.1||q.zustand==='anfahren'?1:
     q.stand!=null?.19+.73*Math.exp(-still/18):q.zustand==='bereit'?.14:.44
   },

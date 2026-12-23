@@ -9,7 +9,7 @@ import {focus,step} from '../mission.js'
 import {injure} from '../combat.js'
 import {gang} from '../swiss-wege.js'
 import {dist,face,eyes,path,stand} from '../space.js'
-import {fundorte,menge,entnehmen,sammeln,uebernehmeFunde} from '../swiss-versorgung.js'
+import {fundorte,menge,entnehmen,sammeln,ladeAuslagen,uebernehmeFunde} from '../swiss-versorgung.js'
 import {greifbar,patronen,take} from '../beute.js'
 import {zielId} from '../eingabeart.js'
 
@@ -75,6 +75,7 @@ for(const [i,d] of stufen.entries()){
   }
  }
  for(const [key,f] of Object.entries(m.waffenorte)){
+  if(f.waffe)continue // Neue Auslagen haben einen eigenen Bestandsversuch.
   let t=aktiv(start(d))
   const vorher=volumen(t),waffe=t.items[key],abgelegt=t.w.slots[1]
   assert.equal(patronen(waffe),0,'Kein Sondervorrat')
@@ -120,12 +121,12 @@ for(const [i,d] of stufen.entries()){
  stelle(a,mittel);a.w.slots[1].reserve=147
  assert.equal(entnehmen(a,mittel),3)
  const vorwechsel=structuredClone(a.sw.vorrat)
- a.items={}
+ a.items={};delete a.sw.auslagen
  a.sw.vorrat.funde=Object.fromEntries(fundorte(a).map(f=>[f.altId,vorwechsel.funde[f.id]]))
  const defekt=structuredClone(a)
  delete defekt.sw.vorrat.funde[mittel.altId]
  assert(!uebernehmeFunde(defekt,true))
- assert(uebernehmeFunde(a,true))
+ assert(uebernehmeFunde(a,true)&&ladeAuslagen(a,m))
  assert.deepEqual(a.sw.vorrat,vorwechsel)
  laden(a)
 }
@@ -160,7 +161,7 @@ if(process.argv[2]){
   assert(neu,'Stand vor Umbau '+d)
   for(const f of fundorte(neu))assert.deepEqual(neu.sw.vorrat.funde[f.id],s.sw.vorrat.funde[f.altId])
   assert.deepEqual(neu.w.slots,s.w.slots)
-  assert.equal(volumen(neu),volumen(s))
+  assert.equal(volumen(neu)-m.auslagen.reduce((n,f)=>n+patronen(neu.items[f.id]),0),volumen(s))
   laden(neu)
  }
  console.log('54 echte Altbestände auf drei Stufen inklusive angebrochener Munitionspackungen übernommen')

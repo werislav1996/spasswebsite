@@ -49,7 +49,10 @@ export function talPlan(m,{P,solid,W}){
  feld(-54,-72,8,60,5.2);feld(-55,-87,8,61,17.6)
  feld(-8,-76,8,168,4.6);feld(40,-71,8,40,5.5);feld(68,-68,8,21,9)
  feld(-62,-99.75,16,18,7.5);feld(6.5,-106.5,21,29,17)
- feld(0,-119,10,280,11);feld(7.25,-100,10,167.5,20)
+ // Der Treppenschacht beginnt an der oberen Stufe. Die beiden
+ // Seitenstreifen tragen die Hofplatte bis zur ursprünglichen Kante.
+ feld(0,-119,10,280,11);feld(7.25,-100.5,10,167.5,19)
+ feld(-44.85,-90.5,10,63.3,1);feld(40.1,-90.5,10,101.8,1)
  // Der Werkhof endet vor der westlichen Zufahrt. Deren Oberfläche folgt
  // den beiden geneigten Kursstücken des Transporters bis auf Perronhöhe.
  feld(-84.5,-102.6,7.8,16,22.8)
@@ -58,9 +61,9 @@ export function talPlan(m,{P,solid,W}){
   const e=W(P('',a.x,a.z,a.y,0),P('',b.x,b.z,b.y,0),6.58,'road')
   e.nurWeg=true
  }
- feld(-17,-89,10,12,7);feld(58,-87,10,44,10)
+ feld(-18.1,-87.75,10,9.8,4.5);feld(58,-87,10,44,10)
  feld(48,-114,10,22,20);feld(63,-100,15,7,8)
- feld(-12,-75,4.8,2.4,10);feld(-11,-72,8,20,2.5);feld(-5,-70,8,2.7,2.2)
+ feld(-12,-75,4.8,2.4,10);feld(-11,-72,8,20,2.5);feld(-4.325,-70,8,1.35,2.2)
  // Die Stiegen werden als richtige geneigte Bodenkanten geführt. Nur ihr
  // feiner Stahlbau, die Wangen und die Stufen kommen aus dem Talmodell.
  for(const [[x,z,y],[a,b,c],breite] of treppen){

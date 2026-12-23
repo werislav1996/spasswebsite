@@ -3,18 +3,57 @@ import {clear} from './space.js'
 import {flugauftrag as auftrag} from './swiss-flugplatz.js'
 const namen={minigun:'MINIGUN',spreng:'SPRENG',schwer:'SCHWER'}
 const sek=t=>(Math.ceil(t*10)/10).toFixed(1)
+function zielpunkt(ctx,p,camera,vec,u,gefahr=false){
+ if(!p)return
+ const {width:w,height:h}=ctx.canvas
+ vec.set(p.x,p.y,p.z).project(camera)
+ if(!Number.isFinite(vec.x+vec.y))return
+ const hinter=vec.z>1||vec.z<0
+ const dx=vec.x*(hinter?-1:1),dy=-vec.y*(hinter?-1:1)
+ const rand=Math.max(Math.abs(dx)/.85,Math.abs(dy)/.55,hinter?1.01:1)
+ const x=dx*w/2/rand,y=dy*h/2/rand
+ if(Math.hypot(x,y)<u*2.8||gefahr&&rand===1)return
+ ctx.save()
+ ctx.translate(w/2+x,h/2+y)
+ const a=u*.56
+ if(rand>1){
+  ctx.rotate(Math.atan2(y,x))
+  ctx.beginPath();ctx.moveTo(a*2.4,0);ctx.lineTo(a*1.03,-a*.74);ctx.lineTo(a*1.03,a*.74);ctx.closePath()
+  ctx.fillStyle=gefahr?'#ff724d':'#ffcf61';ctx.fill()
+ }
+ for(const dunkel of [true,false]){
+  ctx.lineWidth=dunkel?4.5:2;ctx.strokeStyle=dunkel?'#141514':gefahr?'#ff724d':'#ffcf61'
+  ctx.beginPath();ctx.moveTo(a,0)
+  if(gefahr){ctx.lineTo(-a,-a);ctx.lineTo(-a,a)}
+  else{ctx.lineTo(0,-a);ctx.lineTo(-a,0);ctx.lineTo(0,a)}
+  ctx.closePath();ctx.stroke()
+ }
+ ctx.restore()
+}
 export function fernstand(ctx,s,v,camera,vec,basis,klein){
  const {width:w,height:h}=ctx.canvas,mitte=w/2
  const info=auftrag(s)
  ctx.save()
  ctx.textAlign='center';ctx.textBaseline='middle'
  ctx.font='bold '+basis+'px monospace'
+ zielpunkt(ctx,info.ziel,camera,vec,basis)
  // Die Kennung sitzt über dem Wagen. Die Fahrzeugkontur bleibt frei.
  for(const p of info?.marker||[]){
+  if(p.art==='angriff')zielpunkt(ctx,p,camera,vec,basis,true)
   vec.set(p.x,p.y,p.z).project(camera)
   if(Math.abs(vec.x)>.94||Math.abs(vec.y)>.72||vec.z<0||vec.z>1)continue
   if(!clear(s,camera.position,p,.25))continue
   const x=(vec.x+1)*mitte,y=(1-vec.y)*h/2-1.1*basis
+  if(p.art==='freund'){
+   const r=Math.max(basis*.31,Math.min(basis,h*.71/vec.set(p.x,p.y,p.z).distanceTo(camera.position)/Math.tan(camera.fov*Math.PI/360)))
+   const yy=y+basis*1.12
+   ctx.beginPath();ctx.arc(x,yy,r,0,2*Math.PI)
+   ctx.strokeStyle='#061a1a';ctx.lineWidth=3.8;ctx.stroke()
+   ctx.strokeStyle='#84ffeb';ctx.lineWidth=1.75;ctx.stroke()
+   ctx.beginPath();ctx.moveTo(x-r*.48,yy);ctx.lineTo(x+r*.48,yy)
+   ctx.moveTo(x,yy-r*.48);ctx.lineTo(x,yy+r*.48);ctx.stroke()
+   continue
+  }
   const farbe=p.art==='crew'?'#70ffe3':p.art==='hangar'?'#f4fff8':'#ffc764'
   const l=Math.min(10*basis,ctx.measureText(p.text).width+14)
   ctx.fillStyle='#071113e0';ctx.fillRect(x-l/2,y-1.3*basis,l,1.22*basis)

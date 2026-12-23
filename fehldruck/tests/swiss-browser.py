@@ -59,6 +59,7 @@ def test(browser,ids,mobile,dest,beobachten=False):
    kapitel=p.locator('.swListe button').nth(rang-1)
    assert kapitel.text_content().startswith(f'{rang:02} ')
    click(f'.swListe button:nth-child({rang})')
+  click('#ausgabeplan .red')
   if beobachten:
    p.wait_for_function(f'()=>swissTest().level==={n}')
    for zeit in [0,1,2,3,5,8,15,30,60]:

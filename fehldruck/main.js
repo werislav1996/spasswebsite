@@ -24,6 +24,7 @@ import {observe} from './spieltest.js'
 import {tedPosition} from './layout.js'
 import {spielorte as editions} from './extras.js'
 import {kapitel} from './swiss-reihenfolge.js'
+import {startauswahl} from './startauswahl.js'
 import {swissMenue} from './swiss-menue.js'
 import {buildSwiss} from './swiss-welt.js'
 import {sichtbereich} from './swiss-sicht.js'
@@ -163,7 +164,11 @@ async function boot(){
  }
  let replaceOp=null
  function launch(id,confirm=false){
-  if(!confirm){begin(fresh(id),true);return}
+  if(!confirm){
+   if(id)startauswahl(fresh(id),q=>begin(q,true))
+   else begin(fresh(),true)
+   return
+  }
   replaceOp=id
   $('confirm').querySelector('small').textContent=id?editions[id].name:'Neue Ausgabe'
   $('confirm').querySelector('p').textContent=id?'Wenn du neu beginnst, wird der bisherige Kontrollpunkt dieses Einsatzes auf dieser Stufe ersetzt. Bestzeiten und Funde bleiben erhalten.':'Der bisherige Kontrollpunkt wird beim Start überschrieben.'
@@ -192,7 +197,7 @@ async function boot(){
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice||s.sw)
   if(write&&!(s.sw?swiss.speichern(s):persist(s,{chapterStart:!s.retries})))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
   if(s.sw){
-   hud.event(s,{type:'hint',text:editions[s.op].time+' · '+editions[s.op].zone,duration:3.3})
+   // Die erste Zielzeile kommt aus demselben Auftrag wie Hilfe und Pause.
    last=performance.now()
   }
   else if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'U Umbauen   /   Mausrad · Waffen',duration:3.2})
@@ -307,7 +312,7 @@ async function boot(){
  }
  on('skip',skip)
  addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat||wahl.aktiv()||$('issueReader').open||$('bench')?.open)return
+  if(e.defaultPrevented||e.repeat||$('ausgabeplan').open||wahl.aktiv()||$('issueReader').open||$('bench')?.open)return
   if(['ending','finale'].includes(s.mode)&&['Space','Escape','KeyF'].includes(e.code)){
    e.preventDefault();skip();return
   }

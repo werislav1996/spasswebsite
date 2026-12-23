@@ -206,8 +206,7 @@ if(process.argv[2]){
  assert.equal(l.weiter().op,'swiss12')
 }
 
-// Die gemeinsame Initialisierung und die Speicherprüfung kennen feste
-// Swissman-Waffen in Zürich und Thun. Ein ungeprüfter neuer Schlüssel macht
+// Auch neben den drei Auslagen in Bern macht ein ungeprüfter Schlüssel
 // einen zuvor lesbaren Bern-Stand ungültig. Keine Manipulation im Spiel.
 for(const [raum,id] of [['Pförtnerraum','double'],['Kulissen','mp']]){
  const s=neu(),g=makeGun(id),key=m.id+'/'+raum+'/waffe'
@@ -215,7 +214,7 @@ for(const [raum,id] of [['Pförtnerraum','double'],['Kulissen','mp']]){
  initialAmmo(g,'normal',true)
  assert(GUNS[id]&&fitsSlot(id,1)&&!s.w.slots.some(a=>a.id===id))
  laden(s)
- assert.deepEqual(s.items,{})
+ assert.deepEqual(Object.values(s.items).map(g=>g.id),['double','lmg','quad'])
  s.items[key]=g
  assert.equal(available(s,key),false)
  assert.equal(lesen(JSON.stringify(s)),null)
@@ -223,7 +222,7 @@ for(const [raum,id] of [['Pförtnerraum','double'],['Kulissen','mp']]){
  assert.equal(lesen(JSON.stringify(s)),null)
  delete s.items[key]
  laden(s)
- console.log('Offene gemeinsame Schnittstelle für feste Waffen',raum,id)
+ console.log('Nicht eingetragene Waffen abgelehnt',raum,id)
 }
 
 // Echte Dienstbeute, kein Beleg für ortsfeste Waffen. Beide Varianten

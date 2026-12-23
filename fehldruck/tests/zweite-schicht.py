@@ -68,6 +68,7 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
         p.evaluate("raw=>{window.framesIn=JSON.parse(raw)}",json.dumps(tape['frames'],separators=(',',':')))
     start();shot('vorwort');click('#schicht-original')
     for index,id in enumerate(ids):
+        click('#ausgabeplan .red')
         source=Path(folder)/(id+'.json')
         subprocess.run(['node',str(GAME/'tests/zweite-schicht.mjs'),id,'--out',str(source)]+(['--offen'] if args.offen else []),check=True)
         tape=json.loads(source.read_text('utf-8'))

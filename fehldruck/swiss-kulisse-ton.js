@@ -1,5 +1,6 @@
 // Laufende Quellen im Raum. Abstand und Abschirmung übernimmt der bestehende
 // Raumkanal. Keine Timer, keine eigenen AudioContexts, keine KI-Auslöser.
+import {angreifer} from './swiss-bodentrupp.js'
 import {sendestart,antwort} from './swiss-auftakt.js'
 import {dachraum} from './swiss-bau.js'
 import {karte,untergrund} from './swiss-karte.js'
@@ -225,7 +226,17 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   quelle('Hotelbar','vaultVent',.063,9,.76)
  }
  if(n===10){
-  const fern=sw.seat==='ac'
+  const fern=sw.seat==='ac',f=sw.flugplatz
+  // Die Fernstation übernimmt den Anflug vom Flugfeld. Die Raumrichtung
+  // folgt der Optik und der Zeitstempel des Anflugs bleibt beim Laden bestehen.
+  if(f?.trupp)for(const [j,id] of angreifer.entries()){
+   const ab=f.trupp.warnung[j],alter=ab==null?Infinity:f.sekunden-ab
+   const v=fern&&alter>=0&&alter<7.5&&sw.konvoi.find(q=>q.id==='swiss10/'+id)
+   const aktiv=v&&v.hp>0&&!v.escaped&&!v.abbruch&&f.ende==null
+   const blick=aktiv&&sw.ride.flotte.find(q=>q.id==='ac')?.optik
+   const winkel=blick?Math.atan2(v.x-blick.x,blick.z-v.z)-p.yaw:0
+   loop('rotor',aktiv?.36*Math.min(1,7.5-alter):0,.76*Math.sin(winkel),.083,4100,1.04+j*.065,'swiss/Trupp/'+id)
+  }
   quelle('Fernstation','vaultVent',fern?.047:.179,8,1.22)
   quelle('Wehrsteg','quayWater',.29,13,.91)
   quelle('Werkbucht','rotor',.13+.022*Math.sin(t*.53),14,.56)

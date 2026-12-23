@@ -35,7 +35,7 @@ function zugang(s,m,r){
  return false
 }
 const daten=[],fehler=[]
-for(let n=1;n<=12;n++){
+for(let n=1;n<=13;n++){
  const s=newGame(false,'swiss'+String(n).padStart(2,0)),m=karte(s.op)
  for(const d of s.sw.doors)d.ziel=d.open=1
  s.sw.rollweg=1
@@ -53,6 +53,6 @@ for(let n=1;n<=12;n++){
 }
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(daten,null,1))
 console.log('Zugangsproben',daten.length,fehler)
-// Zürich verliert zwei Redaktionsräume und erhält den Versorgungsraum.
-assert.equal(daten.length,375)
+// Vollständige aktuelle Karten einschliesslich der 33 Adlerauge-Räume.
+assert.equal(daten.length,428)
 assert.equal(fehler.length,0)

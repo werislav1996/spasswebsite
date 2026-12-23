@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {swissSound} from '../swiss-kulisse-ton.js'
+import {etappe} from '../swiss-auftrag.js'
 import {aufgabe} from '../swiss-einsatz.js'
 import {lesen} from '../swiss-lauf.js'
 import {angle,dist,eyes,face,stand} from '../space.js'
@@ -17,7 +18,8 @@ function probe(name,x,z,erwartet,{y=12,dx=0,dy=0,index=0}={}){
  Object.assign(a,{x,y,z,yaw:face({x,z},b)+dx})
  a.pitch=Math.atan2(b.y-eyes(a).y,dist(a,b))+dy
  const ereignisse=[],emit=e=>ereignisse.push(e)
- if(erwartet)assert.equal(aufgabe(s)[0],'Aufnahme ansehen · '+name)
+ etappe(s,m)
+ if(erwartet)assert.equal(aufgabe(s)[0],'Originalaufnahme sichern')
  step(s,{},dt,emit)
  assert.equal(s.sw.evidence,erwartet,[name,x,y,z,dx,dy].join(' '))
  if(erwartet){

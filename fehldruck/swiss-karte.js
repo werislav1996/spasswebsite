@@ -1,5 +1,9 @@
 // Sämtliche Koordinaten in Metern, Y nach oben. Sicht, Dienst und Spieler teilen
 // denselben Plan. Der Atlas beschreibt die Innenkerne, der Ortsplan die Anschlüsse.
+import {raumbelag,wegbelag} from './swiss-belaege.js'
+import {marktstaende} from './swiss-marktstand.js'
+import {verglasen} from './swiss-glas.js'
+import {durchlass,stuerze} from './swiss-uebergaenge.js'
 import {anschluesse,einbauten} from './swiss-bau.js'
 import {empore} from './swiss-ebenen.js'
 import {nebenwege} from './swiss-anbauten.js'
@@ -11,6 +15,7 @@ import {seehaefen} from './swiss-seehaefen.js'
 import {strassenraum} from './swiss-strassenraum.js'
 import {einrichten} from './swiss-requisiten.js'
 import {fundmoebel} from './swiss-zuerich-fundorte.js'
+import {auslagen} from './swiss-auslagen.js'
 import {nachtmarkt} from './swiss-zuerich-markt.js'
 import {druckwerk} from './swiss-zuerich-druckwerk.js'
 export const swissID=id=>typeof id==='string'&&atlas.some(m=>m.id===id)
@@ -35,11 +40,18 @@ export function abschnitt(w,x,z){
 }
 function ausbau(m){
  const zones=[],achsen=[]
+ for(const r of [...m.rooms,...m.trottoirs||[],...m.podeste||[]])r.belag=raumbelag(m,r)
+ for(const w of m.ways)w.belag=wegbelag(m,w)
  m.wegdecken=[]
  for(const r of [...m.rooms,...(m.trottoirs||[]),...(m.podeste||[])])zones.push({r,x:r.x,z:r.z,l:r.x-r.w/2-.03,u:r.x+r.w/2+.03,t:r.z-r.d/2-.03,f:r.z+r.d/2+.03})
- for(const w of m.ways)if(!['indoor','air','cable','water'].includes(w.kind)){
+ for(const w of m.ways.flatMap(e=>e.austritt?[e,e.austritt]:[e]))if(!['indoor','air','cable','water'].includes(w.kind)){
+  if(!w.belag)w.belag=wegbelag(m,w)
   const {a,b}=w,d=w.w/2
   const feld={w,l:Math.min(a.x,b.x)-d,u:Math.max(a.x,b.x)+d,t:Math.min(a.z,b.z)-d,f:Math.max(a.z,b.z)+d}
+  // In Luzern darf die runde Kappe der oberen Querung die letzten
+  // 3,5 bzw. 4 Meter des tiefer liegenden Treppenlaufs nicht überdecken.
+  if(m.n===5&&a.name==='Platzkante')feld.u=a.x
+  if(m.n===5&&a.name==='Werfttor')feld.l=a.x
   if(m.n===1){
    achsen.push(feld)
    // Die horizontalen Weglinien führen Kompass und Patrouillen.
@@ -55,7 +67,7 @@ function ausbau(m){
   if(a.y||b.y||w.ast){
    const dx=b.x-a.x,dz=b.z-a.z,dd=dx*dx+dz*dz,dy=b.y-a.y
    if(dd>.01)m.wegdecken.push({a,w:w.w,dx,dz,dd,sx:dx*dy/dd,sz:dz*dy/dd,
-    belag:{floor:true,mat:['bridge','stairs'].includes(w.kind)?'metal':'concrete'}})
+    belag:{floor:true,mat:w.belag}})
   }
   zones.push(feld)
  }
@@ -66,10 +78,11 @@ function ausbau(m){
 }
 export function untergrund(m,x,z,y,details=false){
  let floor=-50,zone=null,fahrbahn=null,abstand=Infinity
+ const material=details==='belag'
  for(const o of m.boden(x,z)){
   if(x<o.l||x>o.u||z<o.t||z>o.f)continue
   if(o.r){
-   if(o.r.y>floor&&o.r.y<=y+.235){floor=o.r.y;zone=o.r}
+   if(o.r.y>floor&&o.r.y<=y+.235){floor=o.r.y;zone=material?o.r.belag:o.r}
   }else{
    const w=o.w,{a,b}=w,u=abschnitt(w,x,z),h=a.y+(b.y-a.y)*u
    if(h>y+.235)continue
@@ -78,11 +91,11 @@ export function untergrund(m,x,z,y,details=false){
    // Die Kappen der gebogenen Fahrbahn überschneiden sich. Bei Gefälle
    // darf die höher gelegene Kappe keine Stufe in die nächste Sehne legen.
    if(w.ast){
-    if(d<abstand){abstand=d;fahrbahn={h,zone:u<.5?a:b}}
+    if(d<abstand){abstand=d;fahrbahn={h,zone:material?w.belag:u<.5?a:b}}
     continue
    }
    if(h<=floor)continue
-   floor=h;zone=u<.5?a:b
+   floor=h;zone=material?w.belag:u<.5?a:b
   }
  }
  if(fahrbahn&&fahrbahn.h>floor)return details?fahrbahn.zone:fahrbahn.h
@@ -189,7 +202,11 @@ function bauen(info){
   }
   const add=(l,u)=>{
    const width=u-l
-   if(width<.05)return
+   if(width<.05){
+    // Die 5 cm breite Fuge am Eckpfeiler der Montage liegt zwischen
+    // zwei offenen Hallen. Nur hier fehlt der anschliessende Wandkörper.
+    if(!(m.n===11&&r.name==='Vorführpanzer'&&side==='S'&&Math.abs(u-54)<1e-6&&width>.049))return
+   }
    const v=(l+u)/2,x=k?v:at,z=k?at:v,w=k?width:.15,d=k?.15:width
    const pane=!r.sealed&&width>3.6&&(r.window===side||!r.code&&!r.window&&side==='N'||r.code&&/Wohnzimmer|Loggia|Wintergarten|Regie|Fernstation|Bibliothek|Bildtechnik|Glasgang|Galerie|Aufnahmeraum|Hotelbar|Empfang/.test(r.roomName)&&side==='S')
    if(pane){
@@ -255,7 +272,9 @@ function bauen(info){
     const k=Math.abs(dx)/r.w<Math.abs(dz)/r.d
     const s=k?dz>0?'S':'N':dx>0?'E':'W'
     const t=k?r.d/2/Math.abs(dz):r.w/2/Math.abs(dx)
-    rand(r,s,k?r.x+t*dx:r.z+t*dz,Math.min(k?r.w:r.d,Math.max(3.6,r.portal||r.entry||0)))
+    const mitte=k?r.x+t*dx:r.z+t*dz,e=m.ways.find(w=>w.a.i===i&&w.b.i===r.i||w.b.i===i&&w.a.i===r.i)
+    const breite=Math.min(3.6,(e?.w||2)*Math.hypot(dx,dz)/Math.abs(k?dz:dx))
+    rand(r,s,mitte,durchlass(m,r,s,mitte,breite,p))
    }
    for(const side of 'NESW')wand(r,side)
    if(!r.noroof)solid('sroof',r.x,r.y+r.h+.055,r.z,r.w,.11,r.d)
@@ -278,6 +297,7 @@ function bauen(info){
  anschluesse(m)
  schliessen()
  empore(m)
+ stuerze(m)
  // Eine Aussenrampe endet an der Schwelle. Hinter dem Tor bleibt die
  // Raumfläche waagrecht. Graph und Kolonne behalten die Raummitte als Ziel.
  for(const e of m.ways){
@@ -309,7 +329,10 @@ function bauen(info){
   nachtmarkt(m,solid)
   druckwerk(m,{P:platz,W:way,solid})
  }
+ auslagen(m)
  ausbau(m)
+ verglasen(m)
+ marktstaende(m)
  // Nur die beiden ausdrücklich freigegebenen Sturmöffnungen verlieren ihr Blatt.
  for(const b of m.solids)if(b.kind==='sdoor'){
   if(!m.doors[b.door]?.storm){b.protectedBy='Zugang';continue}

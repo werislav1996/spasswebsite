@@ -331,6 +331,19 @@ ersatz[13]=[
  r('escort patrol watch sniper','Am Landefeld absetzen','viadukt',['R2','Landefeld','Ostwachhaus'],'heli',0,transport),
  r('patrol watch escort radio','Wartungszugang besetzen','ostportal',['Pförtnerraum','Torantrieb'])
 ]
+// Nur freie Fusswachen, keine Funker, Missionsfiguren, Fahrer oder
+// Besatzungen. Die Reihenfolge im jeweiligen Dienst bleibt unverändert.
+// Je Zeile Nahschutz im Raum, Sperrtrupp am Übergang, Beobachter am Rand.
+const trupp={
+ 1:[20,24,31], 2:[13,27,7], 3:[7,14,13], 4:[4,2,8], 5:[12,18,27],
+ 6:[21,29,24], 7:[13,23,16], 8:[13,22,24], 9:[17,7,2],
+ 10:[6,20,2], 11:[9,7,26], 12:[5,27,6], 13:[2,7,5]
+}
+const auftrag=['nahschutz','riegel','ausguck']
+export function fussrolle(sw,id,rolle){
+ if(sw.fussplan!==1)return rolle
+ return auftrag[trupp[sw.n]?.indexOf(id)]??rolle
+}
 export const alteBesetzung={}
 const wechsel={
  13:{},
@@ -373,7 +386,7 @@ const einsatz=(phase,ort,id,kind,los,arbeit,rollen,optionen={})=>({
 const sicherung=(phase,ort,arbeit,rolle,x,z,dx,dz,los)=>({
  ...post(ort,arbeit,rolle,ort),phase,stelle:{x,y:0,z},deckung:{x:x+dx,y:0,z:z+dz},los
 })
-const boot='watch heavy escort',trupp='watch escort patrol hunter radio'
+const boot='watch heavy escort',lufttrupp='watch escort patrol hunter radio'
 const panzer='watch heavy radio',flug='watch escort hunter patrol'
 export const luftposten={
  6:[
@@ -397,10 +410,10 @@ export const luftposten={
   sicherung(3,'Hafenbecken','Rückwärtigen Dienstweg sichern','hunter',2139,415,8,-5,191)
  ],
  10:[
-  einsatz(4,'Vorfeld','trupp1','van',1,'Frachtwest und Rollweg besetzen',trupp,{pilot:true}),
-  einsatz(4,'Vorfeld','trupp2','van',31,'Die Servicezufahrt sperren',trupp,{pilot:true}),
-  einsatz(6,'Nordhalle','trupp3','van',111,'Beide Nordzugänge decken',trupp,{pilot:true}),
-  einsatz(6,'Hallengasse','trupp4','van',151,'Die Hallengasse abriegeln',trupp,{pilot:true}),
+  einsatz(4,'Vorfeld','trupp1','van',1,'Frachtwest und Rollweg besetzen',lufttrupp,{pilot:true}),
+  einsatz(4,'Vorfeld','trupp2','van',31,'Die Servicezufahrt sperren',lufttrupp,{pilot:true}),
+  einsatz(6,'Nordhalle','trupp3','van',111,'Beide Nordzugänge decken',lufttrupp,{pilot:true}),
+  einsatz(6,'Hallengasse','trupp4','van',151,'Die Hallengasse abriegeln',lufttrupp,{pilot:true}),
   einsatz(6,'Hofgasse','panzer1','tank',67,'Ausfahrt vom Nordtor decken',panzer,{bleiben:true}),
   einsatz(6,'Hallengasse','panzer2','tank',145,'Den Zugang zum Tal sichern',panzer,{bleiben:true}),
   einsatz(4,'Tankhof','schuetze1','apc',33,'Aus der Wartungsbucht vorrücken',panzer,{bleiben:true}),
@@ -427,3 +440,27 @@ export const luftposten={
   {...sicherung(5,'Südhof','Ausfahrt kontrollieren','patrol',38,50,-3,-1,188),nachhut:'Hofgasse'}
  ]
 }
+
+// Der alte Luftdienst bleibt der Sollbestand für laufende Orbitstände.
+// N7 und R2 übergeben niemanden an Thun. Die äussere Streife an F1
+// wird im neuen Einsatz durch einen dritten, eigenen Flug ersetzt.
+const talwache=[
+ ['Sprungschanze',1680,91,337],['Schneefeld',1802,78,600],['Waldweg Ost',2350,48,546]
+].map(([ort,x,y,z])=>({...sicherung(6,ort,'Luftraum über der Piste beobachten','heavy',x,z,0,0,0),
+ stelle:{x,y,z},deckung:{x,y,z}}))
+const neu={
+ panzer1:einsatz(4,'Tankhof','panzer1','tank',0,'Den Rollweg vom Tankhof aus sperren',panzer,{bleiben:true}),
+ panzer2:einsatz(5,'Südhof','panzer2','tank',0,'Die Zufahrt zum Südhof sperren',panzer,{bleiben:true}),
+ begleitheli:einsatz(4,'Rollweg','begleitheli','heli',0,'Am Rollweg anfliegen','watch heavy',{weiter:true,tempo:21}),
+ transportheli:einsatz(6,'Nordhalle','transportheli','heli',33,'Über der Nordhalle anfliegen',flug,{weiter:true,tempo:22}),
+ streife1:einsatz(4,'Werkbucht','westheli','heli',60,'Anflug zum Westhangar','watch heavy',{weiter:true,tempo:20})
+}
+const versetzt={trupp1:125,trupp2:151,trupp3:26,trupp4:168,schuetze1:61,schuetze2:144,streife2:89,laster1:52,laster2:155}
+const schutzdienst=luftposten[10].map(q=>{
+ const f=q.fahrzeug
+ if(!f)return q
+ if(neu[f.id])return neu[f.id]
+ return {...q,fahrzeug:{...f,los:versetzt[f.id]??f.los}}
+})
+export const luftbesetzung=sw=>sw.schutzflug===1&&sw.n===9?talwache:
+ sw.schutzflug===1&&sw.n===10?schutzdienst:sw.dienstVersion===3?luftposten[sw.n]:[]

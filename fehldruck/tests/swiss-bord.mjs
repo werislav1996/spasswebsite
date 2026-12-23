@@ -104,8 +104,13 @@ for(const fov of [15,5,53]){
  assert.equal(v.bildwinkel,fov);assert(len(bezug(),p)<.005)
  v=lade()
 }
-tick({},15*120)
+// V6 lässt den Dienstwagen erst nach der Räumung anfahren.
 const feld=s.sw.flugplatz.wagen
+for(let j=0;feld.strecke<1&&j<120*112;j++){
+ if(s.sw.flugplatz.sekunden<71)assert.equal(feld.strecke,0)
+ tick({flare:v.flugschutz.flug.length>0})
+}
+assert(feld.strecke>=1)
 let bewegt=0
 for(const fov of [53,15,5]){
  if(fov!==53)tick({zoomStep:1})

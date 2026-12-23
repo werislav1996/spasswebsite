@@ -41,7 +41,8 @@ export const labels={
  stop:'Turm 02 anhalten',swap:'Druckplatte wechseln',bundle:'Papierbündel ausklinken',
  press:'Korrektor in die Presse stossen',start:'▲ Druck starten',grip:'Lautlos überwältigen',bolt:'Bolzen bergen'
 }
-import {karte,swissID} from './swiss-karte.js'
+import {karte,swissID,untergrund} from './swiss-karte.js'
+import {etappe} from './swiss-auftrag.js'
 import {vorbereiten,handgriff,bediene,aufgabe,verlauf} from './swiss-einsatz.js'
 import {inDerNaehe,fundorte,fundziel,vorhanden,erreichbar,fundtext,entnehmen,sammeln,vorrat} from './swiss-versorgung.js'
 import {verkehr} from './swiss-requisiten.js'
@@ -136,7 +137,7 @@ export function objective(s){
 }
 export function available(s,key){
  const f=s.flags
- if((s.op==='swiss01'||s.op==='swiss11')&&Object.hasOwn(s.items,key))return !unbewaffnet(s)&&!!s.items[key]
+ if(s.sw&&Object.hasOwn(s.items,key)&&Object.hasOwn(karte(s.op).waffenorte,key))return !unbewaffnet(s)&&!!s.items[key]
  if(s.sw&&key.startsWith(s.op+'/')){
   const ort=fundorte(s).find(q=>q.id===key)
   return !!ort&&vorhanden(s,ort)
@@ -561,13 +562,34 @@ function locomotion(s,i,dt,emit){
   const quiet=p.crouch||masked&&!i.sprint||noise>.67
   sound(emit,'step',p,{surface,quiet,own:true,sprint:!!i.sprint})
   if(!s.op&&!s.practice)trackInk(s)
-  if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(surface==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true,'step',-1)
+  // Die Schallreichweite der KI hat eine eigene, unveränderte Zuordnung.
+  const laut=s.sw?untergrund(karte(s.op),p.x,p.z,p.y,true)?.mat:surface
+  if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(laut==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true,'step',-1)
  }
 }
+// Erst das nächste sichere Spielfenster schreiben. Bei zwei Fortschritten
+// gewinnt der jüngere Stand. Die Wartemarke gehört nur zu diesem Spiel.
 const offeneFahrpunkte=new WeakMap()
+function sichereLuecke(s){
+ const q=s.sw,t=s.t,p=s.p
+ if(q.n===3&&!fahrpause(s))return false
+ if(p.motion||s.transit||t-p.hurt<1.25||s.projectiles.some(g=>g.owner==='guard')||
+    s.enemies.some(e=>e.hp>0&&e.wind>t))return false
+ const v=q.seat&&q.ride.flotte.find(a=>a.id===q.seat)
+ if(v&&(v.state==='ein'||v.state==='aus'||v.pave?.station==='vor'||v.pave?.station==='zurueck'||
+    v.flugschutz?.flug.length||v.flugschutz?.ziel.length))return false
+ return !q.doors.some((d,j)=>{
+  if(d.ziel||d.open<=0)return false
+  const b=karte(s.op).doors[j]
+  return Math.abs(b.y-p.y)<2.6&&Math.hypot(p.x-b.x,p.z-b.z)<2.3
+ })
+}
 export function step(s,i,dt,emit=()=>{}){
  // Einen Kontrollpunkt erst nach Trefferfolgen und Entfernen gezündeter Würfe übernehmen.
  let write
+ // Direkte Starts des Testspielers verwenden die bereits ausgegebene
+ // Belegung. Im Browser wird die offene Auswahl vor begin bestätigt.
+ if(s.sw?.auswahlOffen&&s.mode==='play'){delete s.sw.auswahlOffen;delete s.sw.mitgebracht;delete s.sw.paarwahl}
  const vorher=s.sw&&s.mode==='play'?{x:s.p.x,y:s.p.y,z:s.p.z,seat:s.sw.seat,schuesse:s.stats.shots}:null
  const defer=e=>{
   if(e.type==='save'||e.type==='extraSave'||e.type==='swissSave')write=e
@@ -581,7 +603,7 @@ export function step(s,i,dt,emit=()=>{}){
   else{
    // Nur die Kamera schwenkt. Auch zwischen zwei Welttakten bleibt Martin am Pult.
    schwenken(s,i)
-   i={alt:i.alt,use:i.use,pressed:i.pressed,fire:i.fire,aim:i.aim,cancel:i.cancel,
+   i={guide:i.guide,alt:i.alt,use:i.use,pressed:i.pressed,fire:i.fire,aim:i.aim,cancel:i.cancel,
     focusEnabled:i.focusEnabled,touchZiel:i.touchZiel,motion:i.motion}
   }
  }
@@ -593,7 +615,10 @@ export function step(s,i,dt,emit=()=>{}){
  }
  tick(s,i,dt,defer)
  if(bewegt&&s.t>zeit)gangSchritt(s,s.t-zeit,defer)
- if(vorher&&s.mode==='play')verlauf(s,vorher,i,dt,defer)
+ if(vorher&&s.mode==='play'){
+  verlauf(s,vorher,i,dt,defer)
+  etappe(s)
+ }
  if(amPult(s)&&(s.mode!=='play'||s.stage>=6||s.p.hurt>=s.sw.adlerauge.drohnen.aktiv.ab))drohneZurueck(s,defer)
  if(vorher?.seat&&!s.sw.seat&&s.sw.passed[vorher.seat]&&!write&&s.sw.landung!==vorher.seat){
   s.sw.landung=vorher.seat
@@ -602,14 +627,14 @@ export function step(s,i,dt,emit=()=>{}){
  if(s.sw&&s.mode==='dead')s.sw.breach=0
  if(s.mode==='dead'){s.p.motion=null;s.p.sprinting=false;resetTrigger(s.w)}
  if(s.mode!=='paused'&&focusLeft(s)&&!focusReady(s))resetFocus(s)
- if(s.sw?.n===3&&bewegt&&s.mode==='play'){
+ if(s.sw&&s.sw.n!==13&&bewegt&&s.mode==='play'){
   if(imEinstieg&&werkstatt.state==='fahrt'&&!s.sw.passed.car2)write??={type:'swissSave',einstieg:'car2'}
   if(write)offeneFahrpunkte.set(s,write)
   write=offeneFahrpunkte.get(s)
-  if(write&&!fahrpause(s))return
+  if(write&&!sichereLuecke(s))return
   if(write){
    offeneFahrpunkte.delete(s)
-   if(!write.landung)emit({type:'hint',text:'Kontrollpunkt · '+s.sw.rows[s.stage-1].name,duration:2.4})
+   if(!write.landung&&!write.auftakt)emit({type:'hint',text:'Kontrollpunkt · '+s.sw.rows[s.stage-1].name,duration:2.4})
   }
  }
  if(write&&!s.practice&&s.mode==='play')emit(write)
@@ -670,7 +695,7 @@ function tick(s,i,dt,emit){
   if(offen!==!!s.papier){emit({type:'paperSwitch'});return}
  }
  if(s.papier)i={...i,grenade:false,melee:false,use:false}
- if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:s.sw?aufgabe(s)[0]:wegHinweis(s),duration:4.2})
+ if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:s.sw?aufgabe(s)[0]:wegHinweis(s),auftrag:!!s.sw,duration:4.2})
  const bewegung={...sprungEingabe(s,i)}
  i=worldInput(s,bewegung,dt,emit)
  const takt=zeitanteile(s,dt,i)

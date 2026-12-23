@@ -30,6 +30,13 @@ export const posts=Object.freeze({
  sniper:post('Scharfschütze','rifle',5,3,13,.71,1.97,2.41,45),
  melee:post('Stempler',null,0,0,15,.52,1.2,0,1.84)
 })
+// Nur in der Schweizer Kampagne. Der alte Dienstplan und die
+// Sonderausgaben behalten ihre eigenen Rollen und deren Beute.
+export const feldposten=Object.freeze({...posts,
+ nahschutz:post('Nahschutz','uzi',12,6,2,.4,1.23,1.83,16,4,.066,.026),
+ riegel:post('Sperrtrupp','akm',12,6,4,.57,1.57,2.25,32,3,.134,.012),
+ ausguck:post('Beobachter','sg550',8,4,9,.69,1.75,2.17,44)
+})
 const rotation=['watch','patrol','foreman','pump','breach','heavy','hunter','escort']
 function alternate(s,e){
  // Die feste Besetzung der Spezialrollen und die erste Einweisung bleiben erhalten.
@@ -40,7 +47,7 @@ function alternate(s,e){
 }
 export function duty(e,s){
  if(s?.armory!==5||e.kind==='boss')return null
- if(s.sw&&e.sw)return posts[e.sw.rolle]||null
+ if(s.sw&&e.sw)return feldposten[e.sw.rolle]||null
  if(trainingsplatz(s))return [posts.watch,posts.patrol,posts.escort][e.id]||null
  const key=e.kind==='guard'?(alternate(s,e)||shifts[s.op||'story']?.[e.slot??e.id]||'patrol'):e.kind
  return posts[key]||null
@@ -61,7 +68,7 @@ export const sweep=(e,t)=>e.state==='combat'?0:Math.sin(t*1.83+e.id)*.49
 // Der Dienstposten ändert sich beim Griff nach einer fremden Waffe nicht.
 // Nur für Schussfolge und Handhaltung gilt das Profil des ursprünglichen Besitzers.
 export const emptyHanded=e=>!!e.disarmed&&!e.rearm&&!e.impact?.pistol
-const gunProfiles=new Map(Object.values(posts).filter(p=>p.id&&p!==posts.shield).map(p=>[p.id,p]))
+const gunProfiles=new Map(Object.values(feldposten).filter(p=>p.id&&p!==posts.shield).map(p=>[p.id,p]))
 export const gunProfile=id=>gunProfiles.get(id)
 export function heldDuty(e,s){
  if(e.impact?.pistol&&!e.impact.own)return posts.watch
@@ -112,6 +119,9 @@ export function role(e,s){
  if(rank(e,s)?.leader)return 'leader'
  if(grenadiers[s.op||'story']===(e.slot??e.id))return 'grenadier'
  const job=duty(e,s)
+ if(job===feldposten.nahschutz)return 'assault'
+ if(job===feldposten.ausguck)return 'tracker'
+ if(job===feldposten.riegel)return 'heavy'
  if(job===posts.heavy)return 'heavy'
  if(job===posts.breach)return 'breach'
  if(job===posts.hunter)return 'tracker'

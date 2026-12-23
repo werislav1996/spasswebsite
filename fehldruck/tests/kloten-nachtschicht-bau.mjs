@@ -7,6 +7,7 @@ import {gang} from '../swiss-wege.js'
 import {stand,face,clear,eyes,wall} from '../space.js'
 import {erkenntKulisse,klotenBeleg,stellwand} from '../swiss-kloten-verladung.js'
 import {step,focus} from '../mission.js'
+import {etappe} from '../swiss-auftrag.js'
 import {aufgabe} from '../swiss-einsatz.js'
 import {lesen} from '../swiss-lauf.js'
 import {bewegteBauten} from '../swiss-requisiten.js'
@@ -58,7 +59,9 @@ for(const [x,z] of [[173,232],[172,236],[246,185],[166,237]]){
  assert(q.sw.fracht&&!q.sw.evidence&&q.sw.abfahrt==null&&!log.length)
 }
 for(const [x,z,ziel] of [[225,107,'Frachtannahme'],[250,92,'Remisengang'],[249,63,'Serviceweg'],[140,115,'Vorfeldbogen'],[143,187.5,'Prüfpassage']]){
- assert.equal(aufgabe(probe(x,z))[2],ziel)
+ const s=probe(x,z);etappe(s,m)
+ assert.equal(aufgabe(s)[3],'swiss02/verladung',ziel)
+ assert.deepEqual(aufgabe(s)[1],[stellwand.x,stellwand.y,stellwand.z])
 }
 // Frühestmögliches F am Ziel bei abgewandtem Blick. Auch nach erneutem
 // Laden in beiden Hinweisfenstern zählen genau eine Meldung und eine Fahrt.

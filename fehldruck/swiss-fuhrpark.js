@@ -48,13 +48,16 @@ export function ausstieg(v,index){
 }
 export const eigeneFahrt=s=>s.sw?.seat?s.sw.ride?.flotte?.find(v=>v.id===s.sw.seat):null
 export function fahrzeugSchaden(s,v,schaden,emit=()=>{}){
- if(!v||v.hp<=0||!Number.isFinite(schaden)||schaden<=0||['ac','gondel','kabine'].includes(v.kind))return false
+ if(!v||v.hp<=0||!Number.isFinite(schaden)||schaden<=0||['gondel','kabine'].includes(v.kind))return false
  v.hp=Math.max(0,v.hp-schaden)
  v.hit=s.t
  if(!v.hp){
-  notice(s,achse(v,0,0,.91),180,false,'explosion')
-  emit({type:'boom',pos:achse(v,0,0,.91),klasse:3,ball:2.8,mat:'metal'})
-  emit({type:'sound',name:'explode',pos:v})
+  const ort=v.kind==='ac'?v.optik:achse(v,0,0,.91)
+  if(ort){
+   notice(s,ort,180,false,'explosion')
+   emit({type:'boom',pos:ort,klasse:3,ball:2.8,mat:'metal'})
+  }
+  emit({type:'sound',name:'explode',pos:v.kind==='ac'?null:v})
   if(s.sw.seat===v.id){
    // Eine blockierte Landung oder ein Totalschaden darf die Route nicht
    // ohne Fahrzeug zurücklassen. Der letzte Kontrollpunkt bleibt intakt.
@@ -241,7 +244,10 @@ export function fahrklang(s,loop){
    const gain=(q.kind==='apc'?.32:.245)/(1+(d/(q.kind==='apc'?157:46))**2)
    if(gain>fremd){fremd=gain;fremdPan=(Math.cos(s.p.yaw)*x+Math.sin(s.p.yaw)*z)/(d||1)}
   }
-  if(q.kind==='heli'&&q.rotor)rotor=Math.max(rotor,.46*q.rotor/(1+(d/83)**2))
+  if(q.kind==='heli'&&q.rotor){
+   const trupp=v?.kind==='ac'&&s.sw.flugplatz?.trupp&&q.anlass==='luftdienst'
+   rotor=Math.max(rotor,(trupp?.37:.46)*q.rotor/(1+(d/(trupp?260:83))**2))
+  }
   if(q.speed&&(q.kind==='boat'||q.kind==='ferry')){
    const gain=.41/(1+(d/65)**2)
    if(gain>schiff){

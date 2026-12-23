@@ -5,14 +5,8 @@ import {felsen} from './swiss-kulisse-fels.js'
 export {felsen}
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,gelb=0xfcc344,blau=0x235883,gruen=0x315b42
-export function baum(k,x,y,z,size=1,snow=false){
- k.cyl(x,y+2.3*size,z,.48*size,4.63*size,.48*size,0x664533)
- for(let j=0;j<3;j++){
-  const w=(3.83-.76*j)*size
-  k.shaft(x,y+(3.17+j*1.41)*size,z,w,4.13*size,w,[0x254a37,0x30573b,0x396444][j])
-  if(snow)k.shaft(x,y+(3.72+j*1.41)*size,z,w*.77,3.21*size,w*.77,0xf8faf9)
- }
-}
+import {nadelbaum as baum} from './swiss-varianten.js'
+export {baum}
 function dach(k,x,y,z,w,d,c=0x603931){
  for(const i of [-1,1])k.box(x+i*w*.249,y+w*.132,z,w*.585,.24,d+.56,c,6,0,0,-i*.48)
  for(let j=0;j<9;j++)k.box(x,y+.1+w*.02851*(j+.5),z,w*(1-(j+.5)/9),w*.03,d-.04,0x765c44,17)

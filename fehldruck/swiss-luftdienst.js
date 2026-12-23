@@ -21,6 +21,14 @@ const feld={
  begleitheli:[[294,-174],[294,-174,22],[242,-88,30],[149,-39,28],[59,31,21],[-31,103,17],[-80,117,16],[-150,111,20],[-178,57,23],[-138,25,24],[-25,16,24],[100,27,21],[230,15,29],[295,-92,34],[295,-219,42]],
  transportheli:[[268,-186],[268,-186,20],[242,-116,27],[169,-93,24],[101,-111,20],[60,-88,15],[...fracht,11],fracht]
 }
+// Verschiedene Anflugachsen. Die erste Maschine greift den Rollweg an,
+// die zweite kommt über H2, die dritte deckt die Einfahrt zur Werkbucht.
+const schutzkurse={
+ panzer1:[[-115,110],[-112,104]],panzer2:[[48,72],[42,72]],
+ begleitheli:[[294,-174],[294,-174,28],[192,-99,36],[95,19,32],[18,76,27],[-62,101,28],[-165,110,34],[-251,140,42]],
+ transportheli:[[268,-186],[268,-186,30],[185,-108,37],[104,-6,34],[15,58,32],[-80,60,30],[-172,32,29],[-252,-43,41]],
+ westheli:[[222,-145],[222,-145,30],[114,-11,39],[51,39,37],[0,49,31],[-62,16,28],[-187,-43,37],[-248,-119,45]]
+}
 const beginn={boot1:0,boot2:0,boot3:55,ufer:222,R1:0,R2:208}
 function alarmbogen(){
  // Dieselbe Maschine zieht beim Ausfall der ersten Streife westlich
@@ -52,12 +60,13 @@ export function alarmstart(s,v){
  v.alarmflug=true;v.kurs=alarmbogen()
  return true
 }
-const schutz=new Set(['R1','R2','boot1','boot2','boot3','boot4','boot5','begleitheli','streife','radpanzer'])
+const seeSchutz=new Set(['R1','R2','boot1','boot2','boot3','boot4','boot5','begleitheli','streife','radpanzer'])
 const abwehr=new Set(['panzer1','panzer2','schuetze1','schuetze2','begleitheli','streife1','streife2'])
-export function luftauftrag(n,id,plan,sitze){
- const weg=(n===6?see:feld)[id]
+export function luftauftrag(n,id,plan,sitze,schutz=false){
+ const neu=n===10&&schutz&&schutzkurse[id]
+ const weg=neu||(n===6?see:feld)[id]
  return {los:plan.los??(n===6?beginn[id]:null),
-  schuetze:(n===6?schutz:abwehr).has(id)?sitze[1]:null,kurs:weg?.map(grund)}
+  schuetze:neu||(n===6?seeSchutz:abwehr).has(id)?sitze[1]:null,kurs:weg?.map(grund)}
 }
 export function luftzeit(s){
  const sw=s.sw
@@ -76,7 +85,7 @@ export function umfliegen(n,abbruch){
 }
 export function luftplanGueltig(s,v,plan){
  if(s.sw.dienstVersion!==3)return v.los===undefined&&v.schuetze===undefined
- const n=s.sw.n,id=v.id.split('/')[1],a=luftauftrag(n,id,plan,v.sitze)
+ const n=s.sw.n,id=v.id.split('/')[1],a=luftauftrag(n,id,plan,v.sitze,s.sw.schutzflug)
  if(v.schuetze!==a.schuetze||v.los!==a.los)return false
  if(v.trefferTurm!==undefined&&(!['tank','apc'].includes(v.kind)||!Number.isFinite(v.trefferTurm)||v.trefferTurm<=0||v.trefferTurm>104))return false
  if(v.waffenausfall!==(v.trefferTurm===104?true:undefined))return false

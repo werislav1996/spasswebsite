@@ -257,7 +257,8 @@ export function input(getState,getOptions,pause){
   gedrückt.add(e.code);keep(e,e.code,true)
   // Auf Schweizer QWERTZ meldet die mit Z bedruckte Taste den Code KeyY.
   const bug=amBug(getState())
-  const action=bug&&e.code==='KeyH'?'paveModus':bug&&e.code==='KeyR'?'paveLaden':
+  const action=e.code==='KeyG'&&['ac','heli'].includes(getState().sw?.seat)?'flare':
+   bug&&e.code==='KeyH'&&!e.shiftKey?'paveModus':bug&&e.code==='KeyR'?'paveLaden':
    getState().practice&&e.code==='KeyO'?'guide':getState().practice&&e.code==='KeyN'?'newSheet':e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
   if(action){
    e.preventDefault()
@@ -303,7 +304,7 @@ export function input(getState,getOptions,pause){
   }
   if(e.pointerType==='touch')benutzt('touch')
   if(e.target.closest('#reserve')){e.preventDefault();send(e,'slowPress');return}
-  if(e.target.closest('#goal')){e.preventDefault();if(!amBug(getState()))send(e,'guide');return}
+  if(e.target.closest('#goal')){e.preventDefault();send(e,'guide');return}
   if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
   if(e.target.closest('#pause,#radio7'))return
   if(wheel.open()&&e.target.closest('#radleiste'))return

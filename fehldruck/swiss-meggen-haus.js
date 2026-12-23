@@ -84,7 +84,7 @@ function verglasung(k,b){
  const {x,y,z,w,h,d}=b,quer=w>d,l=Math.max(w,d),n=Math.ceil(l/1.64),B=k.box
  const band=(u,v,t,L,H,T,f,s=6)=>B(x+(quer?u:t),y+v,z+(quer?t:u),quer?L:T,H,quer?T:L,f,s)
  const bruestung=h===1.17
- band(0,0,0,l,h,.024,0x84aec0,8)
+ if(!b.fenster)band(0,0,0,l,h,.024,0x84aec0,8)
  for(let i=0;i<=n;i++){
   const u=l*(i/n-.5)
   band(u,0,0,.056,h,.129,rahmen)

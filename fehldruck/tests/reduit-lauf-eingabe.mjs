@@ -8,7 +8,7 @@ import {eingabeart} from '../eingabeart.js'
 import {slotNumber} from '../ausruestung.js'
 import {zoom} from '../weapons.js'
 import {karte} from '../swiss-karte.js'
-import {aufgabe} from '../swiss-einsatz.js'
+import {filmziel} from '../swiss-einsatz.js'
 import {newGame} from '../mission.js'
 import {angle,dist,eyes,face,len} from '../space.js'
 import {spielen} from './swiss-weg.mjs'
@@ -72,9 +72,9 @@ function eingabe(q,i){
  // Der Automat dreht sich bei endlichem Stellweg so lange zum freiliegenden
  // Monitor, bis die Produktionsregel ihn erkannt hat.
  if(!q.sw.evidence&&len(q.p,m.nodes.Regie)<6.9&&!i.fire){
-  const [text,ziel]=aufgabe(q)
-  if(text==='Aufnahme ansehen · Regie'){
-   const [x,y,z]=ziel,p=eyes(q.p)
+  const ziel=filmziel(q,m,'Regie',false)
+  if(ziel){
+   const {x,y,z}=ziel,p=eyes(q.p)
    Object.assign(i,{dx:angle(face(p,{x,y,z})-p.yaw),dy:Math.atan2(y-p.y,dist(p,{x,y,z}))-p.pitch,x:0,z:0})
   }
  }

@@ -1,3 +1,7 @@
+import {deckhaut} from './swiss-belaege.js'
+import {standPruefung} from './swiss-marktstand.js'
+import {glasbild} from './swiss-glas.js'
+import {portalBild} from './swiss-uebergaenge.js'
 import {versorgungsbild} from './swiss-fundbild.js'
 import {drohnenBild} from './swiss-adlerauge-anzeige.js'
 import {drohnenBlick} from './swiss-adlerauge-drohnen.js'
@@ -25,19 +29,7 @@ function boden(k,m,c){
   if(m.hafenDecks?.has(deck))continue
   const [l,re,h,v,y]=deck
   const x=(l+re)*.5,z=(h+v)*.5,w=re-l,d=v-h,r=innen(m,x,y,z)
-  let farbe=c.floor,art=5
-  if(r){
-   if(/Doppelgarage|Vorrat|Keller|Haustechnik/.test(r.name)){art=5;farbe=0x827d79}
-   else if(m.n===2&&r.name.startsWith('Galerie ')){art=3;farbe=0x8b979e}
-   else if(/küche|Café|^Bad|Familienbad|Wasch|WC|Bar|Sanität|Schalter|Abflug|Foyer|Empfang/i.test(r.name)){art=3;farbe=0xbab5a8}
-   else if(r.mat==='wood'&&r.code||/Loggia|Wohn|Schlaf|Bett|Galerie|zimmer|Bibliothek|Wohnung|Diele|Schnitt|Regie|Gast|Terrasse|Suite|Atelier|Balkon|Aufnahme|Wintergarten|Dachflur|Bühne/.test(r.name)){art=19;farbe=0xac7f58}
-   else if(/Lauf|Abgang|steg|Kabel|Steig|Portal|Pumpen|Schalt/.test(r.name)||r.mat==='metal'){farbe=0x727575;art=7}
-   else if(!r.inside){
-    art=m.n===9?21:[5,12].includes(m.n)?22:4
-    farbe=art===21?0xe3eef3:art===22?0xa59a88:0x53585a
-   }
-  }
-  if(r?.stiege){farbe=r.stiege==='Haus'?0xb7b5a7:0x738580;art=r.stiege==='Haus'?5:7}
+  const [art,farbe]=deckhaut(m,r||m.podeste?.find(q=>Math.abs(q.y-y)<.1&&Math.abs(q.x-x)<.1&&Math.abs(q.z-z)<.1),c.floor)
   k.box(x,y-.115,z,w,.23,d,farbe,art)
  }
  stairwork(k,m.stiegen?m.ramps.filter(r=>r.length<8):m.ramps,m.stiegen?[]:m.rails)
@@ -60,15 +52,19 @@ function weg(k,m,c,e){
   k.cyl(p.x,p.y-.138,p.z,w,.239,w,str?0x515150:c.floor,str?4:5)
  }
  if(stufen){
+  const [art,farbe]=deckhaut(m,e,light)
   const n=e.stufenzahl??Math.max(1,Math.ceil(Math.abs(y)/.165))
+  // Tragplatte und Setzstufen schliessen die Unterseite vom ersten
+  // Antritt bis zum letzten Podest. Metallstege behalten ihre Wangen.
+  if(m.n===2||m.n===4||m.n===8||m.n===12)block(0,.5,-.235,w-.023,d,.151,slate,17)
   for(let i=0;i<n;i++){
    const u=(i+.5)/n
-   block(0,u,-.117,w,L/n+.012,.234,light,7,0)
+   block(0,u,-.117,w,L/n+.012,.234,farbe,art,0)
    block(0,u,.002,w,.064,.012,i%7?charcoal:gelb,0,0)
   }
  }else{
-  const pflaster=[5,12].includes(m.n)&&kind==='walk'
-  block(0,.5,-.119,w,d+.02,.21,see?0x355767:str?0x515150:m.n===9?0xe9f0f6:pflaster?0xafa28e:steg?0x767a79:c.floor,see?20:str?4:m.n===9?21:pflaster?22:steg?7:5)
+  const [art,farbe]=deckhaut(m,e,c.floor)
+  block(0,.5,-.119,w,d+.02,.21,see?0x355767:farbe,see?20:art)
  }
  if(see)return
  // Unterbau von Rampen und Galerien. Die Kerne der Villa bleiben frei.
@@ -128,6 +124,7 @@ function weg(k,m,c,e){
 function konstruktion(k,b,m,c,bewegt){
  const {x,y,z,w,h,d,kind,mat}=b,breit=w>d,l=Math.max(w,d),u=y-h*.5,t=Math.min(d,w)
  if(b.taktik){einbauBild(k,b);return}
+ if(b.fenster&&!b.zuerich)return
  if(b.bau){if(!b.modell)k.box(x,y,z,w,h,d,b.farbe,b.stil);return}
  if(b.zuerich){if(!hausTeil(k,b))strassenBau(k,b);return}
  if(kind==='sprop'||kind==='sflug')return
@@ -302,6 +299,8 @@ export function buildSwiss(scene,map,images,camera){
  root.name='SWISSMAN · '+map.zone
  if(camera){camera.far=kartenweite(map.n);camera.updateProjectionMatrix()}
  boden(k,map,c)
+ portalBild(k,map)
+ glasbild(k,map,bewegt)
  for(const w of map.ways)weg(k,map,c,w)
  roehrenBild(k,map,c)
  for(const b of map.solids)konstruktion(k,b,map,c,bewegt)
@@ -318,6 +317,7 @@ export function buildSwiss(scene,map,images,camera){
  haut(root,k,c,map)
  geologie(root,k,c)
  horizont(root,k,map,c,bewegt)
+ if(new URLSearchParams(globalThis.location?.search).get('pruefung')==='staende')standPruefung(root,map,T)
  scene.add(root)
  return {id:map.id,root,kit:k,
   update(s,dt,options={},blick){

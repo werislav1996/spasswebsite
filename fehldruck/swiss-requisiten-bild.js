@@ -1,3 +1,5 @@
+import {standort,nadelbaum} from './swiss-varianten.js'
+import {standBild} from './swiss-marktstand.js'
 import {anschriften} from './swiss-zuerich-r17.js'
 import {ausgabe} from './swiss-zuerich-ausgabe.js'
 import {ostregal} from './swiss-ostregal.js'
@@ -70,6 +72,7 @@ export function sendung(k,status){
 }
 export function mobiliar(k,b,m,bewegt){
  const {x,y,z,h,type:t,angle:A}=b,lo=y-h*.5,ca=Math.cos(A),sa=Math.sin(A),w=Math.abs(ca)>.5?b.w:b.d,d=Math.abs(ca)>.5?b.d:b.w
+ const ort=standort(x,z,y),ton=ort%4
  const punkt=(a,b,c)=>[x+a*ca+c*sa,lo+b,z+c*ca-a*sa]
  const form=fn=>(a,b,c,u,v,l,col,mode=0,rx=0,ry=0,rz=0)=>fn(...punkt(a,b,c),u,v,l,col,mode,rx,A+ry,rz)
  const B=form(k.box),C=form(k.cyl),E=form(k.ell),O=form(k.halo)
@@ -108,7 +111,7 @@ export function mobiliar(k,b,m,bewegt){
  }
  if(sonderformat[t])return sonderbild(t,w,h,d,{B,C,E,O,S,W,becher},m)
  switch(t){
- case 'auto':personenkraftwagen(k,x,lo,z,A,Math.abs(Math.round(x*7+z*17))%6);break
+ case 'auto':personenkraftwagen(k,x,lo,z,A,ort%6);break
  case 'ausgabe':{
   const van=t==='ausgabe',v={kind:van?'van':'car',id:van?'R17/rot':'parkiert',x,y:lo,z,yaw:-A,hp:1,maxHP:1}
   const fahr=modell(k,v)
@@ -165,10 +168,13 @@ export function mobiliar(k,b,m,bewegt){
   B(0,.59,0,w,.05,d,0x503731);B(0,.663,0,.14,.15,.081,black);tv(0,1.199,.025,1.58)
   break
  case 'sofa':case 'leseecke':case 'stuhl':case 'bank':{
-  const park=t==='bank',holzstuhl=park||t==='stuhl',polster=m.n===4?0x825043:0x345566
+  const park=t==='bank',holzstuhl=park||t==='stuhl',polster=(m.n===4?[0x825043,0x935d3e,0x456150,0x914637]:[0x345566,0x435457,0x2e615c,0x794c42])[ton]
   bein(.4,holzstuhl?slate:holz)
   B(0,.42,0,w,holzstuhl?.06:.17,d,holzstuhl?eiche:polster,holzstuhl?19:14)
-  B(0,h*.71,-d*.37,w,h*.55,.19,holzstuhl?holz:polster,holzstuhl?19:14,-.11)
+  if(holzstuhl&&ton%2){
+   for(const j of [-1,1])B(0,h*(.61+j*.125),-d*.37,w,h*.212,.148,ton===1?holz:eiche,19,-.09)
+   for(const j of [-1,1])B((w/2-.073)*j,h*.61,-d*.43,.068,h*.6,.06,slate,6,-.09)
+  }else B(0,h*.71,-d*.37,w,h*.55,.19,holzstuhl?holz:polster,holzstuhl?19:14,-.11)
   if(!holzstuhl)for(const s of [-1,1]){
    B(s*(w*.5-.09),.497,0,.17,.465,d,polster,14)
    if(t==='sofa')B(s*.657,.65,-.116,.43,.47,.21,s===1?eiche:0xaf9b7f,14,-.2,0,s*.19)
@@ -372,14 +378,17 @@ export function mobiliar(k,b,m,bewegt){
  }
  case 'pflanze':case 'palme':case 'blumen':case 'hecke':case 'tanne':{
   if(t==='tanne'){
-   C(0,1.62,0,.47,3.24,.47,0x654835)
-   for(let j=0;j<3;j++){const r=2.51-j*.44;k.shaft(...punkt(0,2.556+j*.85,0),r,2.83,r,j===2?blatt:tann);if(m.n===9)k.shaft(...punkt(0,3.087+j*.85,0),r*.719,1.91,r*.719,white)}
+   nadelbaum(k,x,lo,z,1,m.n===9,true)
    break
   }
-  if(t==='hecke'){B(0,.712,0,w,1.22,d,0x315844,17);B(0,1.296,0,w,.13,d,0x50744a);break}
+  if(t==='hecke'){
+   B(0,.675,0,w,1.15,d,[0x315844,0x334c32,0x3e5b3c,0x426144][ton],17)
+   for(let j=0;j<7;j++)E((j-3)*w/7,1.204,0,w/5.67,.25+.086*Math.sin(j+ton),d,[0x50744a,0x487041,0x54793d][(j+ton)%3])
+   break
+  }
   B(0,.218,0,w,.435,d,t==='blumen'?0x837770:0x975136,17)
   for(let i=0;i<11;i++){
-   const a=w*.36*Math.sin(i*6.97),v=d*.336*Math.cos(i*2.7)
+   const a=w*.36*Math.sin(i*6.97+ton),v=d*.336*Math.cos(i*2.7+ton)
    E(a,h*.673+.071*Math.sin(i),v,w*.248,h*.523,.174,i%2?blatt:tann,0,0,i,i*.21)
    if(t==='blumen')E(a,h*.942,v,.163,.114,.153,i%2?red:paper)
   }
@@ -405,43 +414,13 @@ export function mobiliar(k,b,m,bewegt){
 function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
  const f=d*.5
  switch(t){
- case 'kiosk':case 'brot':
+ case 'kiosk':standBild(k,b,m,S,W);break
+ case 'brot':
   B(0,.41,0,w,.82,d,holz,19);B(0,.82,0,w,.085,d,eiche)
-  if(t==='kiosk'&&m.n===1&&b.room==='Marktplatz'){
-   const halb=b.x<75&&b.z>140,farbton=b.x>95?tann:ox
-   for(const i of [-1,1])for(const j of [-1,1])B(i*(w*.5-.071),1.54,j*(f-.066),.08,1.46,.08,slate)
-   B(0,1.56,-f+.05,w-.14,1.43,.079,0x5c5142,19)
-   B(0,2.316,0,w,.15,d,farbton,0,.105)
-   if(halb){
-    for(const i of [-1,1])B(i*.51,1.035,0,.932,.342,.61,holz,19)
-    for(let i=0;i<3;i++)B(-.48,1.212+i*.11,0,1,.104,.672,eiche,19)
-    C(0,2.11,f-.046,.26,w-.14,.26,paper,0,0,0,R)
-    W(-.9,1.99,f,.68,1.27,f,.025,paper)
-   }else{
-    B(0,1.518,f-.042,w-.157,1.386,.071,farbton)
-    for(const i of [-1,1])B(i*.786,1.525,f+.003,.041,1.37,.023,holz,19)
-    B(0,.931,f+.008,w-.157,.057,.036,light)
-   }
-   break
-  }
-  const zu=m.n===1&&t==='kiosk'&&b.room==='Arkaden'
-  if(zu)blache({B,W},w,d,true)
-  else for(let i=0;i<5;i++)for(let j=0;j<3;j++){
-   const X=(i-2)*.36,Z=(j-1)*.231
-   if(t==='kiosk')E(X,.967,Z,.302,.222,.224,i%2?0xaeca50:0xed7d43)
-   else E(X,.951,Z,.335,.172,.184,honig,0,0,-.36)
-  }
-  if(t==='kiosk'){
-   for(const i of [-1,1])for(const j of [-1,1])B(i*(w*.5-.071),1.54,j*(f-.066),.08,1.46,.08,slate)
-   for(let i=0;i<9;i++){
-    B((i-4)*w/9,2.31,0,w/9, .132,d,i%2?ox:paper,0,.145)
-    B((i-4)*w/9,2.136,f,w/9,.247,.026,i%2?ox:paper)
-   }
-   S(m.n===12?'BERNER MÄRIT':'FRISCH VOM HOF',0,.517,f+.015,1.81,.31,white,tann)
-  }else{
-   B(0,1.16,.414,w,.41,.028,0x9cdef5,8);B(0,1.368,0,w,.054,d,paper)
-   S('GIPFELI    1.80',.316,.59,f+.014,.91,.23,paper,charcoal)
-  }
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++)
+   E((i-2)*.36,.951,(j-1)*.231,.335,.172,.184,honig,0,0,-.36)
+  B(0,1.16,.414,w,.41,.028,0x9cdef5,8);B(0,1.368,0,w,.054,d,paper)
+  S('GIPFELI    1.80',.316,.59,f+.014,.91,.23,paper,charcoal)
   break
  case 'brunnen':
   C(0,.386,0,w,.77,d,0x928778,17);C(0,.779,0,w*.859,.013,d*.859,0x449aaa,20);C(0,.823,0,.43,.163,.43,light)
@@ -461,8 +440,11 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
     B(i*.512,.445+j*.345,f-.023,.111,.331,.016,paper)
    }
   }else{
-   const clip=t==='koffer'||t==='kasten',c=clip?charcoal:holz
+   const variante=standort(b.x,b.z,b.y)%4,clip=t==='koffer'||t==='kasten',c=clip?charcoal:[holz,0x97643f,0xb78752,0x844d2e][variante]
    B(0,h*.5,0,w-.029,h,d-.044,c,clip?7:19)
+   if(!clip&&variante===1)W(-w*.42,.084,f-.014,w*.42,h-.084,f-.014,.068,eiche)
+   if(!clip&&variante===2)for(const j of [-1,1])B(w*.29*j,h*.5,0,.051,h,d-.007,steel,6)
+   if(!clip&&variante===3)for(const j of [-1,1])B(w*.364*j,h*.31,f-.019,.124,.092,.023,0x593820,19)
    for(const a of [-1,1]){
     B(a*(w*.5-.05),h*.5,0,.092,h,d,clip?steel:eiche)
     B(0,h*.5+a*(h*.5-.05),0,w,.087,d,clip?steel:eiche)
@@ -522,8 +504,12 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
    break
   }
   if(t==='treibstoff'){B(0,.92,0,w,1.822,d,ox);B(0,1.39,f,w*.89,.49,.043,slate);S('95     1.78',0,1.418,f+.031,.633,.176);break}
-  C(0,.558,0,.873,1.11,.873,0x782d2b)
-  for(let i=0;i<4;i++)C(0,.074+i*.331,0,.909,.044,.909,slate)
+  const variante=standort(b.x,b.z,b.y)%4
+  C(0,.558,0,.873,1.11,.873,[0x782d2b,0x8b542c,0x355660,0x35524f][variante])
+  const ringe=variante%2?3:4
+  for(let i=0;i<ringe;i++)C(0,.074+i*.998/(ringe-1),0,.909,.044,.909,slate)
+  if(variante>1)C(0,.6,0,.878,.134,.878,variante===2?eiche:light)
+  C(.21,1.12,-.138,.125,.019,.125,variante?steel:charcoal)
   break
  }
  case 'buehne':case 'kulisse':{

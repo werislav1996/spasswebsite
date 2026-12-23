@@ -50,10 +50,13 @@ function fahrt(not){
     if(not)i.reload=s.w.slots[s.w.slot].mag<12
    }
    if(!not||v.zustand!=='unterwegs'||!v.hp)return
-   if(v.x>=202){
+   // Mit der MP5 erst in Reichweite sprinten. Fokus verschafft genug
+   // Zeit, damit R2 noch vor der Kehre zum Stehen kommen kann.
+   if(v.x>=196){
+    i.slow=v.x<211
     Object.assign(i,{aim:false,fire:false,pressed:false,sprint:true,dx:angle(Math.PI/2-p.yaw),dy:-p.pitch,x:0,z:1})
    }else{
-    Object.assign(i,{dx:angle(face(p,v)-p.yaw),dy:Math.atan2(v.y+.88-eyes(p).y,dist(p,v))-p.pitch,
+    Object.assign(i,{dx:angle(face(p,v)-p.yaw),dy:Math.atan2(v.y+.86-eyes(p).y,dist(p,v))-p.pitch,
      x:0,z:0,aim:true,fire:true,pressed:tick%10===0})
    }
   },

@@ -62,7 +62,7 @@ for(const [stufe,budget] of Object.entries(erwartet)){
  assert.deepEqual([liste.length,...summen],budget)
  assert(liste.some(f=>f.raum==='Materialgang'&&f.typ==='ammo'&&menge(s,f)))
  assert(liste.some(f=>f.raum==='Kantine'&&f.typ==='ammo'&&menge(s,f)))
- assert.deepEqual(s.items,{})
+ assert.deepEqual(Object.values(s.items).map(g=>g.id),['mp','flamer'])
  assert.equal(s.sw.auftakt,undefined)
  assert.equal(s.enemies.length,44)
  for(const f of liste){

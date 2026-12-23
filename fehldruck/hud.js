@@ -1,8 +1,8 @@
 import {r17Lesen,r17Text} from './swiss-zuerich-r17.js'
-import {untergrund} from './swiss-karte.js'
+import {auftragszeile,raute} from './swiss-auftrag-bild.js'
+import {flugwarnung} from './swiss-flugabwehr.js'
 import {verladeHinweis} from './swiss-kloten-verladung.js'
 import {toranzeige} from './swiss-kloten-torbild.js'
-import {rangVon} from './swiss-reihenfolge.js'
 import {amPult} from './swiss-adlerauge-drohnen.js'
 import {adlerAnzeige} from './swiss-adlerauge-anzeige.js'
 import {unbewaffnet} from './swiss-auftakt.js'
@@ -43,8 +43,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(markup.get(id)===html)return
   markup.set(id,html);$(id).innerHTML=html
  }
+ const zeile=auftragszeile()
  let slips=[],paperDown=false,ammoUntil=0,dialog=[],until=0,hintAt=0,wegtext=null,words=[],pageAt=-1
- function reset(){slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;wegtext=null;words=[];pageAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
+ function reset(){zeile.reset();slips=[];paperDown=false;$('cyclePrompt').hidden=true;ammoUntil=0;$('salvage').hidden=true;dialog=[];until=hintAt=0;wegtext=null;words=[];pageAt=-1;for(const id of ['prompt','hint','bubble','puzzle','death'])$(id).hidden=true}
  function event(s,e){
   const now=s.uiTime??s.t
   function meldung(text,dauer){
@@ -68,6 +69,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    dialog=[];until=0;$('bubble').hidden=true;audio.endSpeech?.()
   }
   if(e.type==='say'&&e.key==='boss')hintAt=0
+  if(e.auftrag){zeile.abrufen();return}
   if(e.type==='hint'){
    if(e.kloten){wegtext=null;hintAt=0}
    else meldung(e.text,e.duration??2.42)
@@ -192,7 +194,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const w=innerWidth,h=innerHeight,mid=w/2,cy=h/2,dpi=Math.min(2,devicePixelRatio)
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,w,h)
-  const {p,t,flags:f}=s,gun=current(s.w),[goal,target,kompakt]=objective(s),a=eyes(p)
+  const {p,t,flags:f}=s,gun=current(s.w),auftrag=objective(s),[goal,target]=auftrag,a=eyes(p)
   // Der Nebel folgt der tatsächlichen Exposition. Bei reduzierten Blitzen
   // dämpft ein dunkler Schleier die Sicht, ohne einen weissen Blitz.
   if(!s.papier&&(p.flashUntil>t||p.gasUntil>t)){
@@ -230,16 +232,19 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(['lock','table'].includes(s.mode))evidence(s)
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
-  const wohnung=s.op==='swiss01'&&s.stage===1&&untergrund(map,s.p.x,s.p.z,s.p.y,true)?.name
-  label($('goal').firstElementChild,wohnung|| (s.sw&&mobile&&kompakt===map.sections[s.stage-1]?'SWISSMAN / '+String(rangVon(s.sw.n)).padStart(2,'0'):map?map.sections[s.stage-1]:(trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)))
+  $('game').classList.toggle('einsatz',!!s.sw)
+  if(!s.sw)label($('goal').firstElementChild,map?map.sections[s.stage-1]:trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)
   const papier=s.practice&&!s.drill
   $('game').classList.toggle('papierProbe',!!s.papier)
   $('game').classList.toggle('zeitpruefung',!!s.drill)
   const compare=!s.papier?'Auf Papier vergleichen':!s.papier.vorher&&s.papier.serie.length?'A behalten · B starten':'Papier weglegen'
   const tip=!s.papier?'Papier antippen':!s.papier.vorher&&s.papier.serie.length?'Blatt B starten':'Papier weglegen'
   $('game').classList.toggle('swissTouch',!!s.sw&&mobile)
-  label($('goal').lastElementChild,s.sw&&mobile?(kompakt||goal):!papier?goal:mobile?tip:'O · '+compare)
-  $('goal').title=papier?compare:'Weghinweis abrufen'
+  if(!s.sw){
+   label($('goal').lastElementChild,!papier?goal:mobile?tip:'O · '+compare)
+   $('goal').title=papier?compare:'Weghinweis abrufen'
+   $('goal').removeAttribute('aria-label')
+  }
   $('game').classList.toggle('ohneWaffen',unbewaffnet(s))
   const fern=s.sw?.seat==='ac'&&s.mode!=='dead'
   $('game').classList.toggle('fernstation',fern)
@@ -304,6 +309,28 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }else $('hint').hidden=!!s.papier||!!an&&leere&&['Leer · Nachladen','Kein Vorrat'].includes($('hint').textContent)||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
   $('salvage').classList.toggle('klotenFund',s.sw?.n===2&&mobile&&!$('hint').hidden)
   bubble(s,mobile)
+  if(s.sw){
+   const warnung=flugwarnung(s)
+   const text=$('hint')
+   if(!text.hidden&&text.textContent.startsWith('Kontrollpunkt · '))text.hidden=true
+   const blockiert=!text.hidden||!$('bubble').hidden||s.w.aim>.35||!!s.w.inspect||amPult(s)||!$('weaponWheel').hidden
+   const alarm=zeile.zeige(s,auftrag,warnung,mobile,pad,blockiert)
+   if(alarm)for(const b of warnung.ziele){
+    const q=project(b),rot=b.art==='rakete',farbe=rot?'#ff8461':'#ffdc88'
+    const x=b.x-camera.position.x,y=b.y-camera.position.y,z=b.z-camera.position.z,m=camera.matrixWorld.elements
+    const richtung=Math.atan2(-(x*m[4]+y*m[5]+z*m[6]),x*m[0]+y*m[1]+z*m[2])
+    if(!q.visible||Math.hypot(q.x-mid,q.y-cy)<52){
+     const r=Math.min(w,h)*.32
+     textPfeil(mid+r*Math.cos(richtung),cy+r*Math.sin(richtung),richtung)
+    }else textPfeil(q.x,q.y-19,Math.PI/2)
+    function textPfeil(x,y,winkel){
+     c.save();c.translate(x,y);c.rotate(winkel);c.strokeStyle=farbe;c.lineWidth=3
+     c.shadowColor='#110b06';c.shadowBlur=4
+     for(let j=0;j<(rot?2:1);j++){c.beginPath();c.moveTo(-7,-7);c.lineTo(1,0);c.lineTo(-7,7);c.stroke();c.translate(-7,0)}
+     c.restore()
+    }
+   }
+  }
   if(mobile){
    const touch=$('touch')
    touch.classList.toggle('tempo',!!p.sprinting&&p.speed>=4.6&&p.ground)
@@ -344,7 +371,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    // Auf der Achse der Verladung liegen R17 und später die Rücklichter
    // direkt hinter der Raute. Beim Herangehen sinkt sie zum Einstieg ab.
    const frei=s.sw?.n===2&&(einstieg||s.stage===5)?Math.min(1,Math.max(0,(d-3.25)/6))*Math.max(42,h*.085):0
-   if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,(einstieg?'Einstieg · ':'')+Math.round(d)+' m',frei)
+   if(s.sw){
+    if(view.aim<.4&&!s.w.inspect)raute(c,camera,b,project(b),w,h,frei,text,s,currentFocus)
+   }else if(d>2.33&&view.aim<.4&&!(f.swap&&!f.bossDead))marker(b,true,(einstieg?'Einstieg · ':'')+Math.round(d)+' m',frei)
   }
   if(map&&!s.sw&&target&&view.aim<.4)for(const key of pending(s)){
    const location=assignmentPoint(s,key),b=point(location)
@@ -496,7 +525,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
      if(takesLoad(gun.id))text(loadName(gun.id,load).toUpperCase(),mid,by+bands*rows.length*9+16,15,white)
     }
    }
-  }else if(map&&!currentFocus&&$('hint').hidden&&!s.reporting&&s.alert<2){
+  }else if(map&&!s.sw?.seat&&!currentFocus&&$('hint').hidden&&!s.reporting&&s.alert<2){
    const cue=noiseCue(s,p)||(darkAt(s,p)?'IM SCHATTEN':floorGain(s,p)>1.1&&p.speed>.5?'MARMOR · SCHRITTE HALLEN':'')
    if(cue)text(cue,mid,$('game').classList.contains('bugplatz')?Math.max(71,h*.156):Math.max(36,h*.114),Math.min(18,w*.035),mint)
   }

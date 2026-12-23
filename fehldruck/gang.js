@@ -71,7 +71,11 @@ export function schrittMass(e,g,v,x,z,berg){
  const strecke=(.472+.144*lauf)*kurz*(1+.052*g.rhythmus)
  const lang=Math.min(.465,strecke/Math.max(v,.4))
  const quer=Math.min(lang,(.31+.093*lauf)/Math.max(v,.4))
- const takt=Math.max(.115,Math.min(berg?.47/v:1,lang+(quer-lang)*seite*seite))
+ // Diagonal darf der Stützfuss beim Beschleunigen nicht zunächst
+ // den vollen Vorwärtstakt abwarten. Schrittweite an die tatsächliche
+ // Verschiebung quer zum Becken und die Rückwärtslast anpassen.
+ const diagonal=Math.min(1,seite*(seite+.38*Math.abs(z)))
+ const takt=Math.max(.115,Math.min(berg?.47/v:1,lang+(quer-lang)*diagonal))
  const anteil=.76+.319*lauf-.06*schwer-.08*geduckt-.04*+vorsicht+.065*seite
  const hub=(.073+.082*lauf-.017*schwer-.022*geduckt-.014*+vorsicht)*(1-.17*seite)
  return {takt,anteil:berg?Math.min(.91,anteil):anteil,hub:berg?.104:hub,lauf,schwer,geduckt,berg}
@@ -123,7 +127,14 @@ function plan(s,e,g,f,q,v,x,z,art){
  const breite=-f.side*((ziel.x-fuss.x)*cx+(ziel.z-fuss.z)*cz)
  const korrektur=f.side*clamp((art.berg&&g.steigt?.168:.238)-breite,0,.21)
  ziel.x-=korrektur*cx;ziel.z-=korrektur*cz
- const p=tritt(s,e,ziel.x,ziel.z,e.y)
+ let p=tritt(s,e,ziel.x,ziel.z,e.y)
+ // Auf schmalen Treppen kann die Rundung auf die Stufenmitte einen
+ // Seitwärtsschritt um einen ganzen Tritt verlängern. Die Stützsohle
+ // bleibt fest. Nur das noch unbelastete Bein darf näher landen.
+ if(p.stufe&&partner.boden&&partner.sohle-p.y>.37){
+  const kurz=tritt(s,e,(p.x+partner.x)*.5,(p.z+partner.z)*.5,e.y)
+  if(kurz.stufe&&Math.abs(kurz.y-partner.sohle)<Math.abs(p.y-partner.sohle))p=kurz
+ }
  q.x=p.x;q.y=p.y;q.z=p.z;q.stufe=p.stufe
  q.yaw=g.becken+dreh-.085*f.side-.21*x
 }
@@ -197,6 +208,22 @@ function becken(e,g,dt,art,v,limp){
  g.phase=folge(g.phase,gegen,dt,.036)
  const rechts=gelenk(e,g,r,tmp),minR=tmp.ay+.203
  const links=gelenk(e,g,l,tmp),minL=tmp.ay+.203
+ // Endet ein langer Steigschritt in einem kurzen Doppelkontakt,
+ // wechselt die Last am ersten tragfähigen Tritt. Sonst streckt die
+ // IK das alte Bein über seine Länge und verschiebt die sichtbare Sohle.
+ for(let i=0;i<2;i++){
+  const f=i?l:r,anderer=i?r:l,reichweite=i?links:rechts,minimal=i?minR:minL
+  if(!f.boden||!f.stufe&&!anderer.stufe||reichweite>=Math.max(.375,anderer.boden?minimal:0))continue
+  // Am oberen Absatz trägt noch der Schuh auf dem ebenen Podest.
+  // Den tieferen, gerade gesetzten Schuh erst wieder lösen, wenn
+  // der hintere nachgezogen hat. Sonst hüpft nur das untere Bein.
+  if(anderer.boden&&dist(e,anderer)>Math.max(.46,dist(e,f)))continue
+  const frei=anderer.schwung
+  if(!anderer.boden&&(!frei||frei.dauer-frei.zeit>.034||Math.abs(frei.y-anderer.y)>.11))continue
+  abheben(f,.118,.092,art.lauf,true)
+  g.naechster=f.side<0?1:0
+  g.warten=.105
+ }
  const abstand=Math.min(rechts,links)
  const duck=Math.min(.49,(e.duck||0)+(e.resigned?.154*weich((g.t-e.resignedAt)/.46):0))
  const boden=(r.boden?r.sohle:l.boden?l.sohle:e.y)-e.y
@@ -234,7 +261,14 @@ function takt(s,e,g,dt,emit){
  // Der bestehende Schulterverzug wird im Welttakt fortgeschrieben. Die
  // Hüfte folgt derselben Drehung, der Blick bleibt in Zielrichtung.
  g.schulter=nachlauf(g.schulter+winkel,dt)
- const dreh=clamp(angle(e.yaw-g.schulter*1.26-g.becken),-dt*6.6,dt*6.6)
+ // Ein Seitenschritt öffnet das Becken zur Laufrichtung. Beim
+ // Rückwärtsgehen folgt die rückwärtige Hüfte zuerst. Das Visier
+ // folgt unverändert dem Blick und bleibt vom Fusstritt unabhängig.
+ const seitweg=-(dx*Math.cos(e.yaw)+dz*Math.sin(e.yaw))
+ const vorweg=dx*Math.sin(e.yaw)-dz*Math.cos(e.yaw)
+ const quer=weg>0&&v>.055?seitweg/weg:0
+ const oeffnen=-quer*(.136+.086*weich((v-1.4)/2))*clamp(1+vorweg/(weg||1),-.5,1)
+ const dreh=clamp(angle(e.yaw-g.schulter*1.26+oeffnen-g.becken),-dt*6.6,dt*6.6)
  g.becken=angle(g.becken+dreh)
  g.dreh=folge(g.dreh,dreh/dt,dt,.064)
  const geht=v>.055
@@ -246,7 +280,13 @@ function takt(s,e,g,dt,emit){
  const angeschlagen=(e.impact?.damage?.legL||0)-(e.impact?.damage?.legR||0)
  const limp=e.limpUntil>s.t?-(e.limpSide||1):clamp(angeschlagen/60,-1,1)
  const start=geht&&!g.geht,halt=!geht&&g.geht
- const wende=geht&&g.geht&&(g.dx*dx+g.dz*dz)<-.38*weg
+ const richtung=geht&&g.geht?(g.dx*dx+g.dz*dz)/weg:1
+ const wende=richtung<-.38
+ // Bei einer scharfen Kurve die freie Seite auch zwischen den
+ // regulären Bodenproben neu planen. Der Standfuss bleibt unverändert.
+ if(!wende&&richtung<.58)for(const f of g.fuesse){
+  if(f.schwung&&f.schwung.zeit<.72*f.schwung.dauer)f.schwung.probe=0
+ }
  g.dx=geht?dx/weg:0;g.dz=geht?dz/weg:0
  if(geht)e.travelYaw=Math.atan2(dx,-dz)
  if(wende){
@@ -292,7 +332,7 @@ function takt(s,e,g,dt,emit){
   const abstand=dist(e,f)
   const breit=geht?Math.abs(x):0
   const auf=art.berg&&g.steigt
-  const druck=abstand>.381||Math.abs(e.y-f.y)>(auf?.085:art.berg?.143:.221)
+  const druck=abstand>.381-.032*breit||Math.abs(e.y-f.y)>(auf?.085:art.berg?.143:.221)
   const fliegen=geht&&art.lauf>.55&&gegen.schwung&&
    gegen.schwung.dauer-gegen.schwung.zeit<(auf?.05:art.berg?.041:.036)&&
    Math.abs(gegen.y-gegen.schwung.y)<(auf?.225:art.berg?.17:.096)&&dist(gegen,gegen.schwung)<.15

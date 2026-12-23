@@ -49,8 +49,8 @@ const fehler=[
 const start=beginn()
 const ansicht=v=>[v.x,v.y,v.z,v.pave.quer,v.pave.drift].map(r)
 const abschuss=[94,95,96,97,98,99,100,183.375].map(x=>Math.round(x*120))
-function befehle(j,richtung){
- const t=j*dt,ruhig=richtung>0,i={motion:ruhig}
+function befehle(j,richtung,spiel){
+ const t=j*dt,ruhig=richtung>0,i={motion:ruhig,flare:!!eigeneFahrt(spiel)?.flugschutz?.flug.length}
  if(!richtung)return i
  if(richtung<0){
   if(t<7||t>=11&&t<11.8||t>=12.2&&t<13)i.fire=true
@@ -125,7 +125,7 @@ function flug(richtung){
   if(e.type==='boom'&&e.pave==='rakete')q.treffer.push([r(v.pave.zeit),e.schuss,e.mat])
  }
  while(v.state==='fahrt'&&j<landung*120+600){
-  const alt={...b},a=v.pave,k=Math.round(a.zeit*120),i=befehle(k,richtung)
+  const alt={...b},a=v.pave,k=Math.round(a.zeit*120),i=befehle(k,richtung,s)
   if(i.slowPress&&fokus)delete i.slowPress
   step(s,{...i},dt,emit);j++
   assert.equal(s.mode,'play')
@@ -198,7 +198,7 @@ function flug(richtung){
   const replays=process.argv.includes('--alle')?sicherungen:sicherungen.slice(0,1)
   for(const [k,raw] of replays){
    const neu=einlesen(raw)
-   for(let z=k;z<j;z++)step(neu,befehle(z,richtung),dt)
+   for(let z=k;z<j;z++)step(neu,befehle(z,richtung,neu),dt)
    assert.deepEqual(neu.sw.ride,s.sw.ride)
    assert.deepEqual(neu.sw.konvoi,s.sw.konvoi)
    assert.deepEqual(neu.enemies,s.enemies)
@@ -215,7 +215,7 @@ function flug(richtung){
  q.hp=r(v.hp);q.takte=j
  step(s,{use:true},dt)
  for(let n=0;n<175;n++)step(s,{},dt)
- assert(!s.sw.seat&&!fahrtZiel(s,m))
+ assert(!s.sw.seat&&!fahrtZiel(s,m),JSON.stringify({sitz:s.sw.seat,zustand:v.state,hp:v.hp,modus:s.mode,p:s.p.hp,ziel:fahrtZiel(s,m)}))
  const {blick,quer,proben,kaelte,mg,...werte}=q
  console.log(JSON.stringify({...werte,anlauf:kaelte[0],serie:kaelte.length,bug:mg.length}))
  if(process.argv.includes('--spur'))console.log(JSON.stringify(q))

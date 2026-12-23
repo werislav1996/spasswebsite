@@ -2,7 +2,13 @@
 
 ## Waffenklang und Mündungsgeräusch
 
-Der Audiokontext hält **795 Klänge**. Die Werkbank enthält 402 PCM-Aufnahmen, die Sprachbank 238 deutsche Zeilen. Dazu kommen drei Katzenlaute. Beim Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 27 Puffer für Leuchtfeuer, Nietwerk und Deckblatt, [arsenalklang.js](arsenalklang.js) weitere 120 und [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand.
+Vor dem Nachladen der Schweizer Aufnahmen hält der Audiokontext **861 Klänge**. Die Werkbank enthält 402 PCM-Aufnahmen, die Sprachbank 238 deutsche Zeilen. Dazu kommen drei Katzenlaute. Beim Freischalten des Tons erzeugen [sonderklang.js](sonderklang.js) 27 Puffer für Leuchtfeuer, Nietwerk und Deckblatt, [arsenalklang.js](arsenalklang.js) weitere 152, [nachtsatz.js](audio/nachtsatz.js) fünf für Ohrensausen, Gürtelschnalle und Brand sowie [handgriffe.js](audio/handgriffe.js) 34 für Untergründe, Waffenwechsel, Flugabwehr, Treffer und Glas.
+
+Die eigene Sohle verwendet einen separaten Zähler pro Material. Beton, Asphalt, Holz, Fliesen, Erde, Schnee, Blech und Rost wechseln zwischen vier Varianten. `mission.js` bezieht den Belag über `ground` von der Auftrittsfläche. Für das Gehör der Wache gilt die bisherige Materialzuordnung. Die Gürtelschnalle spielt beim Sprint mit 0,157 gegenüber früher 0,28, rund 5 dB leiser. Beim Gehen und Schleichen entfällt sie.
+
+Beim Absenken der alten Waffe ertönt ein Stoffkontakt. Der Griff der neuen folgt bei `w.draw`, der Schulterkontakt bei `w.ready`. Die Gruppen Pistole, MP, Gewehr und schwere Waffe haben jeweils eigene Puffer. Die Ereignisse liegen auf der Simulationsuhr. Schnelle Wahl, Abbruch, Nachladen und Zustieg verwerfen ausstehende Teile.
+
+Beim Flug warnt ein Puls vor der Erfassung. Ein Doppelton meldet den Start. Die Flugabwehr behält unter Last hohe Priorität. Die Fernstation gibt den Rotor der Angreifer während der ersten 7,5 Sekunden der jeweiligen Warnung mit der Richtung aus Sicht der Optik wieder.
 
 **Fernsatz** hat einen langen, tiefen Nachhall. Der Verschluss meldet sich einzeln beim Anheben, Zurückziehen, Vorschieben und Schliessen. Bei **Hitzesatz** startet der Zündimpuls einmal pro Feuerstoss. Eine einzige Schleife trägt den Strahl. Beim Loslassen klingt das Ventil kurz aus. Pause und Neustart trennen die Schleife vom Audiobus. Die Wirkungstakte lösen keine weiteren Zündungen aus.
 
@@ -116,7 +122,7 @@ Jede Waffe besitzt vier eigene Aufnahmen für den Abzug oder Schlag und eine ges
 | Druckluftlocher | Kurzer Kolbenschlag und Abluft. Hochdruck betont den tieferen Anschlag. Aufsetzen und metallisches Nachklingen liegen am Trefferort. |
 | Brechstange | Luftzug beim Ausholen, Nachfedern im Griff und ein eigener harter Aufschlag bei Kontakt. Der schwere Schlag hat einen längeren Luftzug. |
 
-Die entwaffnete Wache verliert ihre Waffe mit einem verzögerten Aufschlag nach 390 ms. Munition, Aufnehmen, Tauschen, volle Reserve und Öffnen einer Kiste haben eigene Klänge. Beim Wechseln hört man zusätzlich das Gehäuse der neuen Waffe. Das Nachladen einer Wache ist an ihrem Standort hörbar. Ein tiefer Doppelanschlag warnt vor MG oder Doppelflinte. Der hohe ansteigende Ton kündigt den gezielten Gewehrschuss an. Für beide Warnungen bleiben unter Last Plätze frei.
+Die entwaffnete Wache verliert ihre Waffe mit einem verzögerten Aufschlag nach 390 ms. Munition, Aufnehmen, Tauschen, volle Reserve und Öffnen einer Kiste haben eigene Klänge. Der Gehäuseklang beim Aufnehmen bleibt getrennt vom Anschlagen einer bereits getragenen Waffe. Das Nachladen einer Wache ist an ihrem Standort hörbar. Ein tiefer Doppelanschlag warnt vor MG oder Doppelflinte. Der hohe ansteigende Ton kündigt den gezielten Gewehrschuss an. Für beide Warnungen bleiben unter Last Plätze frei.
 
 ## Die fünf Sondereinsätze
 

@@ -81,8 +81,8 @@ export function fresh(op=null,practice=false,rules,carry=[]){
  applyWorkshop(s.w,freigegeben)
  if(op)ausgabe(s,outfitFor(op),kit())
  else applyDefault(s.w,s.w.slots[0])
- // Die Fundwaffen in Zürich und Thun behalten ihr örtliches Munitionsbudget.
- if(op!=='swiss01'&&op!=='swiss11')for(const g of Object.values(s.items))if(g&&g.id!=='dual')applyDefault(s.w,g)
+ // Die Fundwaffen der Kampagne behalten ihr örtliches Munitionsbudget.
+ if(!s.sw)for(const g of Object.values(s.items))if(g&&g.id!=='dual')applyDefault(s.w,g)
  return gear(s,s.sw?[]:rules)
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der

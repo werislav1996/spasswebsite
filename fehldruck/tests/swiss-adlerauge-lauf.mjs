@@ -5,6 +5,7 @@ import {eyes,face,angle,dist,len,clear} from '../space.js'
 import {drohnenBlick} from '../swiss-adlerauge-drohnen.js'
 import {talKoerper} from '../swiss-adlerauge-tal.js'
 import {focus} from '../mission.js'
+import {koerper} from '../impact-pose.js'
 import {current} from '../weapons.js'
 const log=(...a)=>{if(process.env.WEG)console.log(...a)}
 export function sichern(s,modus,{lauf,nach,tick,N,option}){
@@ -34,10 +35,10 @@ export function sichern(s,modus,{lauf,nach,tick,N,option}){
   for(let j=0;!ende();j++){
    if(s.t>start+zeit)throw Error('Deckung '+ids+' '+JSON.stringify([q.x,q.alarm,p.x,p.z,mag.mag,mag.reserve]))
    const e=ids.map(i=>s.enemies[i]).find(e=>e.hp&&!e.board&&!e.disarmed&&
-    (e.id===14||e.kind==='sniper'?e.stellung:e.schaltet||e.talweg>2)&&clear(s,eyes(p),{...e,y:e.y+1.26}))
+    (e.id===14||e.kind==='sniper'?e.stellung:e.schaltet||e.talweg>2)&&clear(s,eyes(p),koerper(e,s.t).chest))
    if(!e){tick(!mag.mag&&mag.reserve?{reload:true}:{});continue}
    const schuesse=s.stats.shots
-   zielen({x:e.x,y:e.y+1.23,z:e.z},s.t-letzter>.88)
+   zielen(koerper(e,s.t).chest,s.t-letzter>.88)
    if(s.stats.shots>schuesse){
     letzter=s.t
     log('M82',s.t.toFixed(1),e.id,e.hp,mag.mag,mag.reserve)
@@ -71,6 +72,14 @@ export function sichern(s,modus,{lauf,nach,tick,N,option}){
  decken([14,10,11],()=>[14,10,11].every(ausgefallen)||q.phase>0,70)
  gehen('Quergang West',at(-2.55,6),'Leitstandzugang','Funkplatz')
  if(option?.barrett)return option.barrett(s,{gehen,at,tick,bis,nach,decken,zielen,ausgefallen})
+ // Nach den Westfenstern am echten M82-Fach auffüllen. Auch bei einem
+ // Fehlschuss auf die Oststellung bleibt Munition für das Portal.
+ const fach={x:-1,y:36.14,z:.85},vorrat=mag.reserve
+ for(let j=0;j<200&&mag.reserve===vorrat;j++){
+  const f=focus(s),da=f?.key==='vorrat'&&f.extra.endsWith('M82 Mitte')
+  tick({...nach(fach),use:da,cycleFocus:!!f&&!da})
+ }
+ log('M82 Mitte',vorrat,mag.reserve)
  gehen('Beobachtung',at(0,-2.28))
  bis(()=>q.x>=-37)
  gehen('Beobachtung','Funkplatz','Leitstandzugang',at(-2.55,6))
@@ -79,7 +88,7 @@ export function sichern(s,modus,{lauf,nach,tick,N,option}){
  if(modus!==1)abfangen('R2',1)
  vorPult()
  gehen(at(-2.55,6),'Leitstandzugang','Funkplatz','Beobachtung',at(0,-2.28))
- decken([17,15,16],()=>q.phase>=2,80)
+ decken([17,15,16],()=>q.phase>=2&&ausgefallen(17),80)
  gehen('Beobachtung','Funkplatz','Leitstandzugang',at(-2.55,6),at(2.5,6))
  bis(()=>q.x>=1)
  anPult()

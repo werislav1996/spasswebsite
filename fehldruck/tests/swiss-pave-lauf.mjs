@@ -39,6 +39,7 @@ for(const modus of auswahl.length?auswahl:varianten){
  const untergrund=modus==='normal2'||modus==='schnell'||modus==='schwer'
  const info=spielen(s,untergrund?1:0,event,{pilot:passiv?'ohne':modus,abzug(s,w){peilung[w.id]=(peilung[w.id]||0)+1},
  vorTakt(s,i){
+  if(v.flugschutz?.flug.length)i.flare=true
   if(!quer||v.pave.station!=='bug')return
   // Identische Messpunkte jeweils unmittelbar hinter dem Hallenrand.
   // Nur die seitliche Analogachse ändert sich zwischen den drei Flügen.

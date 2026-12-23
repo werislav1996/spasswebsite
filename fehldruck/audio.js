@@ -7,6 +7,8 @@ import {reverberator,speakerEQ} from './audio/raum.js'
 import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
 import {installSpecial} from './sonderklang.js'
 import {dampedKey,installArsenal} from './arsenalklang.js'
+import {handgriffe,wechselgruppe} from './audio/handgriffe.js'
+import {flugwarnung} from './swiss-flugabwehr.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
@@ -95,9 +97,10 @@ export function createAudio() {
   let ctx,ready=false,paused=false,setup,failed=false,state,place='street',listener
   let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,announced=false,oldCombat=false
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
+  let warnton=null,piepsAb=0,sohle=0
   let ownShots=0,dropped=0,stolen=0,voiceCount=0,stepCount=0,lastShot,highWater=0
   let speech=null,oldZone='',lastBed=0,serial=0
-  const clocks=new Map(),running=new Map(),volleys=new WeakMap()
+  const eigen=new Map(),clocks=new Map(),running=new Map(),volleys=new WeakMap()
   let earlyPan=0,earlyGain=1,roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
   let finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
@@ -136,7 +139,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);handgriffe(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
@@ -165,7 +168,7 @@ export function createAudio() {
     paused=!!value
     if(!ctx||ctx.state==='closed')return
     if(paused){
-      endFlame(false);stopRotor();stopBug()
+      endFlame(false);stopRotor();stopBug();warnungAus()
       pending.length=0;clocks.clear()
       for(const v of live)if(v.trigger>ctx.currentTime)free(v,true)
       ctx.suspend().catch(()=>{})
@@ -182,8 +185,8 @@ export function createAudio() {
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
-    gateMotor=null;finale=false;warningUntil=0
-    beds.clear();bugstimmen.clear();pending.length=0;counters.clear()
+    gateMotor=null;finale=false;warningUntil=0;warnton=null;piepsAb=sohle=0
+    beds.clear();bugstimmen.clear();pending.length=0;counters.clear();eigen.clear()
     hall?.clear();pulse=createPulse();passes=0
     state=listener=speech=null
     next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
@@ -388,6 +391,17 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='glass'&&detail?.scheibe){
+      const a=spatial(pos,19)
+      const bruch=sound(choose(counters,'glass'),'foley',.64*a.volume,6,0,1.08,a.pan,a.lp)
+      if(bruch)sound('nachklirren','foley',.39*a.volume,3,bruch.start+.035,1,a.pan,a.lp)
+      return !!bruch
+    }
+    if(['raketenstart','flares','flugtreffer'].includes(name)){
+      warningUntil=ctx.currentTime+.65
+      return !!sound(name,'ui',name==='raketenstart'?.72:.59,12)
+    }
+    if(name.startsWith('bord_'))return !!sound(name,'ui',name==='bord_abpraller'?.21:name==='bord_zerstoert'?.57:.39,7)
     if(name==='korn'){
       const rate=detail?.mat==='metal'?1.37:detail?.mat==='wood'?.88:1.04
       return !!locationSound('korn',pos,.37,14,rate+.07*(detail?.folge||0),4,.017*(detail?.folge||0))
@@ -548,25 +562,26 @@ export function createAudio() {
       const feet=position(pos)||listener||{x:0,y:0,z:80}
       const kind=state&&floorGain(state,feet)>1?'marble':typeof detail==='string'?detail:detail?.surface||ground(feet,state)
       weich=kind==='filz'
-      const elevated=kind==='metal'&&(position(pos)||listener)?.y>.56
-      name=(weich?'paper':elevated?'grate':werk[kind+'Step0']?kind:'concrete')+'Step'
-      level=detail?.quiet?.127:pos?.42:.34;stepCount++
+      name=(weich?'paper':clips.has(kind+'Step0')?kind:'concrete')+'Step'
+      level=detail?.quiet?.127:detail?.own?.34:pos?.42:.34;stepCount++
+      if(detail?.own)sohle++
     }
-    const key=step||surfaces.has(name)?choose(counters,name):name
+    const key=step&&detail?.own?choose(eigen,name):step||surfaces.has(name)?choose(counters,name):name
     const source=position(pos)
     // Tritte liegen an der Sohle. Der kleine Versatz vermeidet, dass die
     // eigene Bodenplatte den direkt aufliegenden Kontakt verschluckt.
     const foot=step&&source?{x:source.x,y:(source.y||0)+.09,z:source.z}:source
     const a=spatial(foot,warning?14:step?5.5:9)
     const rate=1+[(.016),-.017,.025,-.028,.004][serial++%5]
-    const pan=pos?a.pan:step?(stepCount%2?.14:-.14):0
+    const pan=detail?.own?(sohle%2?.115:-.115):pos?a.pan:step?(stepCount%2?.14:-.14):0
     if(step){
       const rise=source&&listener?clamp((source.y-listener.y)/4.7,-1,1):0
-      const low=Math.min(a.lp,weich?1650:14800+Math.min(0,rise)*8300)
+      const low=Math.min(a.lp,weich?1650:name==='snowStep'?3300:name==='earthStep'?5100:14800+Math.min(0,rise)*8300)
       const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:weich?.64:1)
-      const footstep=sound(key,'foley',vol,2,0,rate*(1+.072*rise),pan,low)
+      const farbe=name==='woodStep'?.88:name==='tileStep'?1.11:name==='metalStep'?.94:1
+      const footstep=sound(key,'foley',vol,detail?.own?4:2,0,rate*farbe*(1+.072*rise),pan,low)
       if(footstep&&detail?.own&&!detail.quiet&&live.size<21){
-        sound('gear'+stepCount%3,'foley',detail.sprint?.28:.117,2,footstep.start+.049,rate,-pan)
+        if(detail.sprint)sound('gear'+sohle%3,'foley',.157,2,footstep.start+.049,rate,-pan,7400,.71)
         if(detail.surface==='tile')sound('tile'+stepCount%4,'foley',.09,1,footstep.start+.008,1.29,pan,3800,.27)
       }
       if(footstep&&marble&&live.size<18){
@@ -623,6 +638,11 @@ export function createAudio() {
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
     const {action,hand,variant,empty,id}=event
     const pan=hand==='L'?-.31:.31
+    const art={senken:'riemen',switch:'fassen',anlegen:'anlage'}[action]
+    if(art){
+      const gruppe=wechselgruppe(id),pegel=action==='senken'?.25:action==='switch'?.43:.26
+      return !!sound(art+gruppe,'foley',pegel,5,0,1,action==='senken'?-.12:.14)
+    }
     if(Object.hasOwn(unterlaufTon,action)){
       const [clip,rate,gain]=unterlaufTon[action]
       const schlag=sound(clip,'foley',gain,6,0,rate*frameRate(id),-.19)
@@ -642,7 +662,7 @@ export function createAudio() {
     // Der erste Anschlag ist die Hand. Danach schwingen Gehäuse, Rasten
     // und Feder der gerade bewegten Waffe aus, auch beim Prüfen im Rad.
     if(ok&&frameRates[action]&&clips.has('frame_'+id)){
-      const level=action==='switch'?.39:action==='lock'?.23:.32
+      const level=action==='lock'?.23:.32
       sound('frame_'+id,'foley',level,4,ctx.currentTime+.009,frameRates[action],pan*.72)
     }
     if(action==='out'&&typeof empty==='boolean'){
@@ -928,6 +948,10 @@ export function createAudio() {
     loop('furnace',(.12+.56*pressure)*(wide?.94:1),pan,.023,
       1500+pressure*(wide?11900:2400),(.84+.16*pressure)*(wide?1.11:.94),'furnace','foley')
   }
+  function warnungAus(){
+    if(warnton&&live.has(warnton))free(warnton,true)
+    warnton=null;piepsAb=0
+  }
   function update(s,dt){
     state=s;listener=s.p
     if(s.sw&&Ctx&&!studioton)studioton=loadBank('swiss-aufnahme',aufnahme,16000,clips)
@@ -937,6 +961,12 @@ export function createAudio() {
     place=s.sw?swissRoom(s):s.op?soundRoom(s):room(s.p)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
+    const lock=s.mode==='play'&&flugwarnung(s)?.lock
+    if(!lock)warnungAus()
+    else if(now>=piepsAb){
+      warnton=sound('erfassung','ui',.55,12)
+      piepsAb=now+(lock>1?.23:.37);warningUntil=now+.45
+    }
     if(s.sw?.auftakt){
       if(!s.sw.auftakt.nei&&!running.has('ohneAuftaktTon')){
         try{auftaktTon(s,running,locationSound,sound,now)}

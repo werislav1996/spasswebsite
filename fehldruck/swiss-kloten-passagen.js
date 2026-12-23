@@ -32,6 +32,7 @@ export function passagenBau(m,B){
   // Strahl- und Körperprüfung arbeiten mit achsparallelen Quadern. Kurze
   // Hüllen folgen der geraden Scheibe, die optische Fläche bleibt durchgehend.
   for(const {s,von,bis} of ränder){
+   ;(m.stegScheiben??=[]).push({a:{x,y,z},x:X-x,z:Z-z,L,s,von,bis})
    const n=Math.max(1,Math.ceil(Math.min(Math.abs(dx),Math.abs(dz))*(bis-von)/.23))
    const l=(bis-von)/n
    for(let i=0;i<n;i++){
@@ -83,7 +84,6 @@ function steg(k,g){
  for(const {s,von,bis} of ränder){
   const mitte=(von+bis)/2,l=bis-von
   teil(s,mitte,.255,.127,.51,l,alu)
-  teil(s,mitte,1.92,.054,2.82,l,glas,8)
   teil(s,mitte,1.07,.149,.082,l,blau)
   teil(s,mitte,3.19,.18,.29,l,alu)
   const n=Math.ceil(l/4.25)

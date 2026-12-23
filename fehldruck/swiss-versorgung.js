@@ -2,7 +2,7 @@ import {karte} from './swiss-karte.js'
 import {fundplan} from './swiss-fundplan.js'
 import {profil} from './swiss-profil.js'
 import {greifbar} from './beute.js'
-import {dist,sound} from './space.js'
+import {dist,sound,stand} from './space.js'
 import {capacity,freieReserve,nachtrag,GUNS,makeGun} from './weapons.js'
 import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
 import {unbewaffnet} from './swiss-auftakt.js'
@@ -14,6 +14,41 @@ const name={verband:'Verband',set:'Erste-Hilfe-Set',koffer:'Sanitätskoffer',sta
 const einheit={hp:'Gesundheit',armor:'Rüstung',ammo:'Schuss'}
 const regel=(s,k)=>s.rules?.includes(k)
 const plan=s=>fundplan(karte(s.op),s.difficulty)
+// Gekennzeichnete Fächer werden nur beim Antritt oder genau einmal
+// für einen älteren Stand bestückt. Eine leere Ablage ist ein gültiger
+// Tauschzustand, eine fehlende bei aktuellem Kennzeichen ein Lesefehler.
+export function auslagenFuellen(s,m){
+ s.sw.auslagen=1
+ for(const f of m.auslagen){
+  const g=makeGun(f.waffe)
+  g.reserve=f.selten?({bow:3,flare:1,rocket:1,gl:1,taser:2}[g.id]??0):0
+  initialAmmo(g,'normal',true)
+  s.items[f.id]=g
+ }
+}
+export function ladeAuslagen(s,m){
+ if(!objekt(s.items))return false
+ if(s.sw.auslagen!==undefined)return s.sw.auslagen===1
+ if(m.auslagen.some(f=>Object.hasOwn(s.items,f.id)))return false
+ // Im alten Raum konnte ein Kontrollpunkt exakt auf einer heutigen
+ // Stellfläche liegen. Nur überlappende Figuren verschieben, auf
+ // derselben Etage zur vorab geprüften offenen Seite.
+ for(const f of m.auslagen){
+  const c=Math.round(Math.cos(f.winkel)),d=Math.round(Math.sin(f.winkel))
+  for(const p of [s.p,...s.enemies]){
+   if(p.board||p.escaped||p.hp<=0||p===s.p&&s.sw.seat||Math.abs(p.y-f.boden)>.22||
+      Math.abs(p.x-f.x)>(d?.87:1.26)||Math.abs(p.z-f.z)>(d?1.26:.87)||
+      stand(s,p.x,p.y,p.z,.33))continue
+   const platz=[0,.84,-.84].map(u=>({x:f.x+d*1.36+c*u,y:f.boden,z:f.z+c*1.36-d*u}))
+    .find(q=>stand(s,q.x,q.y,q.z,.34)&&![s.p,...s.enemies].some(b=>b!==p&&b.hp>0&&!b.board&&Math.abs(b.y-q.y)<.8&&dist(b,q)<.72))
+   if(!platz)return false
+   Object.assign(p,platz)
+   if(p!==s.p){p.route=[];delete p.gang}
+  }
+ }
+ auslagenFuellen(s,m)
+ return true
+}
 export function zuercherWaffen(){
  return Object.fromEntries(Object.entries(zusatzwaffen).map(([key,id])=>{
   const g=makeGun(id)

@@ -104,6 +104,7 @@ assert.equal=(a,b)=>assert(a===b,a+' != '+b)
     page.goto(url)
     page.click('#swissman')
     page.click('.swListe button:nth-child(2)')
+    if not basis:page.click('#ausgabeplan .red')
     page.wait_for_function("klotenStatus()[0]==='swiss02'")
     return errors
 
@@ -115,6 +116,7 @@ def lauf(browser, args, modus):
         page.add_style_tag(content='#game{visibility:hidden!important}')
     print('Lauf',modus,page.evaluate('(m)=>klotenWeg(m)',modus),flush=True)
     page.click('#alpenrot button.red')
+    if args.serie!='vorher':page.click('#ausgabeplan .red')
     status=page.evaluate('klotenStatus()')
     assert status[:2]==['swiss03','play'],status
     print('Weiter',status,flush=True)

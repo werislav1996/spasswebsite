@@ -1,3 +1,4 @@
+import {startauswahl} from './startauswahl.js'
 import {lauf} from './swiss-lauf.js'
 import {folge,rangVon,nachfolger,kapitel} from './swiss-reihenfolge.js'
 import {atlas} from './swiss-atlas.js'
@@ -41,20 +42,21 @@ export function swissMenue({begin,menu,dialog,state}){
    add('span','Bereit '+(r.ready.join(', ')||'–')+' · angekommen '+(r.arrived.join(', ')||'–')+' · '+r.end,zeile)
   }
  }
+ const neuStart=s=>startauswahl(s,w=>begin(w,!w.sw.probe))
  function öffnen(){
   kopf('R17   /   36 STUNDEN   /   EINZELSPIELER','SWISSMAN')
   const alt=l.weiter(),d=preferred().difficulty
   add('p','Operation Alpenrot · Zürich bis Bern. '+atlas[0].intro)
   if(l.hinweis())add('small',l.hinweis())
   if(l.fertig())add('small','Die Sendung ist angekommen. Alle dreizehn Kapitel sind verfügbar.')
-  if(alt&&!l.fertig())button('Fortsetzen   /   '+kapitel(atlas[alt.sw.n-1])+' · '+alt.sw.rows[alt.stage-1].name,()=>begin(alt),'red')
+  if(alt&&!l.fertig())button('Fortsetzen   /   '+kapitel(atlas[alt.sw.n-1])+' · '+alt.sw.rows[alt.stage-1].name,()=>alt.sw.auswahlOffen?neuStart(alt):begin(alt),'red')
   const neu=add('div','');neu.className='swStart'
   const auswahl=add('select','',neu);auswahl.setAttribute('aria-label','Schwierigkeit')
   for(const [value,text] of Object.entries(levels)){
    const option=add('option',text,auswahl);option.value=value;option.selected=value===d
   }
   button('Neue Kampagne',()=>{
-   const start=()=>begin(l.start(1,false,auswahl.value),true)
+   const start=()=>neuStart(l.start(1,false,auswahl.value))
    if(!alt||l.fertig()){start();return}
    kopf('SWISSMAN   /   ZÜRICH','Neu beginnen?')
    add('p','Der laufende Kontrollpunkt wird ersetzt. Freigespielte Kapitel bleiben offen.')
@@ -65,7 +67,7 @@ export function swissMenue({begin,menu,dialog,state}){
   const liste=add('div','');liste.className='swListe'
   const kampagne=folge.map(n=>atlas[n-1])
   for(const m of kampagne){
-   const a=button(kapitel(m),()=>begin(l.start(m.n,true,auswahl.value)),'',liste)
+   const a=button(kapitel(m),()=>neuStart(l.start(m.n,true,auswahl.value)),'',liste)
    a.disabled=rangVon(m.n)>l.frei();a.title=m.n===10?m.zone+' · '+m.intro:m.zone
   }
   const berichte=kampagne.map(m=>[m,l.bericht(m.n)]).filter(([,sw])=>sw)
@@ -90,11 +92,11 @@ export function swissMenue({begin,menu,dialog,state}){
    add('small',Math.round(sw.meters)+' m   /   '+clock(sw.bildzeit||sw.active)+' aktiv   /   '+clock(sw.nochmals||sw.repeat)+' erneut gespielt   /   '+s.stats.kills+' Abschüsse')
    if(nachfolger(q.n)&&!q.probe){
     const next=atlas[nachfolger(q.n)-1]
-    button('Weiter   /   '+kapitel(next),()=>begin(l.naechste(q),true),'red')
+    button('Weiter   /   '+kapitel(next),()=>neuStart(l.naechste(q)),'red')
     add('small',next.time+'   ·   '+next.zone)
     if(next.n===10)add('p',next.intro)
    }
-   button('Wiederholen',()=>begin(l.start(m.n,true,s.difficulty,s.sw.carry)))
+   button('Wiederholen',()=>neuStart(l.start(m.n,true,s.difficulty,s.sw.carry)))
    button('Kapitelwahl',()=>{menu();öffnen()})
    messwerte(m,sw)
    box.querySelector('.red')?.focus()

@@ -160,7 +160,7 @@ for(const [x,z,von] of [[20.5,21.2,'Bühne'],[17.65,24.125,'Hofeingang'],[23.4,2
   if(!s.sw.unterbruch){
    assert(Math.abs(s.sw.signal-vor-dt/70)<1e-9)
    assert.equal(teilbild(s),s.sw.signal<.58?1:2)
-   assert(aufgabe(s)[0].includes('Sendung '+(1+Math.floor(s.sw.signal*3))+'/3'))
+   assert(aufgabe(s)[4].includes('Sendung '+(1+Math.floor(s.sw.signal*3))+'/3'))
   }
  }
  const stopp=s.t,signal=s.sw.signal,kontakte=s.enemies.filter(e=>e.amKabel)
@@ -168,7 +168,7 @@ for(const [x,z,von] of [[20.5,21.2,'Bühne'],[17.65,24.125,'Hofeingang'],[23.4,2
  const e=kontakte[0]
  assert(e.sw.reserve==='R3'&&len(e,p)<1.24&&Math.abs(e.y-p.y)<.38&&stoert(s,p))
  assert(clear(s,{...e,y:e.y+1.13},{...p,y:p.y+.76},.01))
- assert(aufgabe(s)[0].includes('Kontakt am Sender lösen'))
+ assert(aufgabe(s)[4].includes('Kontakt am Sender lösen'))
  s=laden(s)
  s.mode='paused'
  step(s,{},.5,emit)

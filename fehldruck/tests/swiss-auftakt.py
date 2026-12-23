@@ -106,7 +106,7 @@ def pruefen(browser, url, fall):
     assert ruf['ruf'] == 'NEI!' and ruf['a']['tv'] and not ruf['a']['nei'], ruf
     foto("NEI")
     koffer = page.evaluate("ablauf(5.31,true)")
-    assert koffer['frage']=='waffenkoffer' and koffer['ziel']=='Hol deine Waffen im Schlafzimmer.', koffer
+    assert koffer['frage']=='waffenkoffer' and koffer['ziel']=='Waffen aus dem Schlafzimmer holen', koffer
     foto("nehmen")
     nach = druck()
     assert nach['a']['ausgeruestet'] and nach['waffe']!='none' and not nach['alarm'], nach
@@ -137,9 +137,10 @@ def echtstart(b, url):
     p.goto(url)
     p.click('#swissman',timeout=90000)
     p.click('#alpenrot .swStart button')
+    p.click('#ausgabeplan .red')
     p.wait_for_selector('#game.ohneWaffen:visible',timeout=90000)
     for key in ['u','3','g','z','q']: p.keyboard.press(key)
-    p.wait_for_function("document.getElementById('goal').innerText.toLowerCase().includes('hol deine waffen')",timeout=90000)
+    p.wait_for_function("document.getElementById('auftrag').innerText.toLowerCase().includes('waffen aus dem schlafzimmer')",timeout=90000)
     info=p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('nassfutter.fehldruck.swissman.v1.aktuell'));return [s.sw.auftakt,s.stats.shots,s.w.grenades,s.stats.alarms,toene]}""")
     print('Echtstart',info,err,flush=True)
     assert info[:4]==[dict(tv=True,nei=True,ausgeruestet=False),0,2,0] and len(info[4])==2 and not err
@@ -147,14 +148,15 @@ def echtstart(b, url):
     p.click('#swissman',timeout=90000)
     p.click('#alpenrot button.red')
     p.wait_for_selector('#game.ohneWaffen:visible',timeout=90000)
-    p.wait_for_function("document.getElementById('goal').innerText.toLowerCase().includes('hol deine waffen')",timeout=90000)
+    p.wait_for_function("document.getElementById('auftrag').innerText.toLowerCase().includes('waffen aus dem schlafzimmer')",timeout=90000)
     p.wait_for_timeout(2500)
     print('Fortsetzen',p.locator('#goal').inner_text(),p.evaluate('toene'),err)
     assert not p.evaluate('toene') and not err
     p.close()
 
 if __name__ == "__main__":
-    ZIEL = GAME / 'previews/zuerich-2212/auftakt'
+    import sys
+    ZIEL = Path(sys.argv[1]) if len(sys.argv)>1 else GAME / 'previews/zuerich-2212/auftakt'
     ZIEL.mkdir(parents=True, exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as site,sync_playwright() as pw:
         Thread(target=site.serve_forever,daemon=True).start()

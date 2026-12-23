@@ -119,7 +119,7 @@ export function hausTeil(k,b){
  }
  if(q==='glas'||q==='hoffenster'){
   const breit=w>d
-  B(x,y,z,w,h,d,0x789db6,8)
+  if(!b.fenster)B(x,y,z,w,h,d,0x789db6,8)
   const leiste=(v,H,l,t,col)=>B(x+(breit?v:0),H,z+(breit?0:v),breit?l:w+.061,t,breit?d+.061:l,col)
   const L=breit?w:d,n=Math.ceil(L/1.21)
   if(q==='hoffenster'){
@@ -235,6 +235,9 @@ function haustreppe(k,m){
  for(let i=0;i<4;i++){
   const h=i*4
   B(-4.001,h+1.885,10.721,.11,.41,.272,blech)
+  B(-4.012,h+1.08,10.722,.066,.137,.137,putz)
+  B(-3.975,h+1.08,10.722,.021,.096,.096,blech,6)
+  B(-3.962,h+1.083,10.722,.011,.038,.061,licht,12)
   B(-3.935,h+1.881,10.721,.089,.332,.228,licht,12)
   Q(-3.862,h+1.859,10.719,1.174,1.511,1,licht,13,0,R)
   S(i?String(i):'EG',-3.987,h+1.346,9.941,.288,.317,R,blech,null)

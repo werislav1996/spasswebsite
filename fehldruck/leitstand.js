@@ -209,7 +209,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   i.z=(i.z||0)-y;i.dx=(i.dx||0)+dx
   i.dy=(i.dy||0)+dy
   const bug=amBug(s)
-  for(const [button,name] of [[0,'use'],[1,'crouch'],[2,bug?'paveLaden':'reload'],[4,'jump'],[7,'pressed'],[11,'melee'],[13,'grenade']])if(once(button))i[name]=true
+  for(const [button,name] of [[0,'use'],[1,'crouch'],[2,bug?'paveLaden':'reload'],[4,'jump'],[7,'pressed'],[11,'melee'],[13,['heli','ac'].includes(s.sw?.seat)?'flare':'grenade']])if(once(button))i[name]=true
   for(const k of ['guide','inspect','umbau','under','alt','wahl'])if(once(k))i[k]=true
   if(v[6]){i.aim=true;i.assist=options.assist}
   if(v[5]&&s.sw?.seat==='heli')i.altHeld=true

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {lauf} from '../swiss-lauf.js'
-import {aufgabe} from '../swiss-einsatz.js'
+import {aufgabe,filmziel} from '../swiss-einsatz.js'
 import {len,stand,dist,angle,face,eyes} from '../space.js'
 import {spielen} from './swiss-weg.mjs'
 
@@ -72,9 +72,9 @@ function pruefe(id){
    // führen. Auch im Rücklauf bleibt die Aufnahme eine echte Blickaktion.
    if(sw.evidence)return
    if(id==='G'&&vorzeitig&&len(q.p,N[ort])<6.9){
-    const [text,punkt]=aufgabe(q)
-    if(text==='Aufnahme ansehen · '+ort){
-     const [x,y,z]=punkt,a=eyes(q.p),ziel={x,y,z}
+    const ziel=filmziel(q,m,ort,false)
+    if(ziel){
+     const {x,y,z}=ziel,a=eyes(q.p)
      // Den Blick auch beim Rückweg von der Archivschwelle aus auf den
      // sichtbaren Koffer richten. Die Bewegung geht weiter zum nächsten Halt.
      const dx=angle(face(a,ziel)-q.p.yaw)
@@ -125,7 +125,7 @@ function pruefe(id){
     assert.equal(sw.evidence,false)
     assert.equal(q.mode,'play')
     const [text,ziel]=aufgabe(q)
-    assert.match(text,/Zurück zur Aufnahme/)
+    assert.match(text,/Aufnahme sichern/)
     assert(ziel&&ziel[0]<p.x-2&&ziel[2]<p.z-2,text)
     vorzeitig=true
    }

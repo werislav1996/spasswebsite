@@ -257,7 +257,8 @@ function halle(k){
  const {box:B,cyl:C,wire:W,sign:S}=k
  S('FZ    /    PRÜFSTAND',86.9,12.68,69.66,3.54,.465,0,paper,0x234337)
  for(const [start,y,z] of [[89.5,10,72],[63.65,25,30]]){
-  B(start+10,y-.16,z,20,.32,17,0x6d756e,5)
+  // Der untere Prüfstand besitzt eine durchgehend begehbare Deckplatte.
+  if(y!==10)B(start+10,y-.16,z,20,.32,17,0x6d756e,5)
   B(start+10,y+5.7,z,20,.4,17,0x505e59,6)
   B(start+20,y+2.75,z,.28,5.6,17,0x777f77,17)
   for(const s of [-1,1])B(start+10,y+2.75,z+s*8.4,20,5.6,.32,0x919e90,17)

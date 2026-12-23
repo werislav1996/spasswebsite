@@ -423,7 +423,7 @@ function droppedAmmo(id){
    if(!shell)shape(tray,0x96502d,x,.033,-.052,.024,.032,.024,4,-Math.PI/2)
   }
  }else{
-  const heavy=id==='lmg',long=heavy||id==='carbine'||id==='mp',l=long?.198:.132,w=heavy?.156:.078,h=heavy?.102:.044
+  const heavy=id==='lmg',long=heavy||['carbine','mp','uzi','akm','sg550'].includes(id),l=long?.198:.132,w=heavy?.156:.078,h=heavy?.102:.044
   shape(root,ink,0,h*.5,0,w,h,l)
   shape(root,gray,0,h*.5,l*.51,w+.01,h+.006,.017)
   shape(root,teal,0,h*.5,l*.24,w+.005,h+.004,.026)
@@ -1329,7 +1329,7 @@ export function cast(scene,images,s,stage=scene){
    if(r.root.visible){
     setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
     pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting],f.bossDead?s.victoryAt+5:null,e.gang?.schulter??followTurn(e,t),s,options);aimLight(r,s)
-    if(s.sw?.seat==='ac'&&options.camera?.fov<=53)waermePerson(r.root,true)
+    if(s.sw?.seat==='ac'&&options.camera?.fov<=53)waermePerson(r.root,true,e,t)
     if(e.verschüttet){
      const u=clamp((s.kranZeit-e.quetschZeit)/.114)
      r.root.scale.y=1-u*.96;r.root.position.y=e.y-.08*u
