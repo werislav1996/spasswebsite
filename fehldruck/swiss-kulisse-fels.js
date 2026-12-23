@@ -1,10 +1,12 @@
 // Jedes Massiv hat eigene Grate und Geröllrinnen. Die äussere Silhouette
 // und die verschneiten Flanken verwenden dieselben Dreiecke.
+import {standort} from './swiss-varianten.js'
 const gebirge=new WeakMap()
 export function felsen(k,x,y,z,w,h,d,schnee=false){
  if(!gebirge.has(k))gebirge.set(k,{pos:[],farbe:[]})
  const {pos,farbe}=gebirge.get(k)
- const S=17,rand=k.random,dx=(rand()-.5)*.23,dz=(rand()-.5)*.23,zipfel=1+rand()*.26
+ let saat=standort(x,z,y)
+ const S=17,rand=()=>((saat=Math.imul(saat,1664525)+1013904223>>>0)/4294967296),dx=(rand()-.5)*.23,dz=(rand()-.5)*.23,zipfel=1+rand()*.26
  const grat=Array.from({length:S},(_,i)=>[2*Math.PI*(i+rand()*.5)/S,.82+rand()*.19,rand()-.5])
  const ring=[[0,1],[.32,.95],[.62,.72],[.82,.48],[.94,.27],[1,0]].map(([t,r],j)=>grat.map(([a,f,u])=>{
   const R=r*f*(.97+rand()*.077)

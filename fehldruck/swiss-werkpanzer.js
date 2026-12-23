@@ -160,7 +160,7 @@ export function panzer(k,v,root,m,bewegung){
   wanne.rotation.set(a?.nicken||0,0,a?.rollen||0)
   turm.position.y=(eigen?2.292:h-.18)+wanne.position.y
   turm.rotation.y=q.yaw-(q.turret??q.yaw)
-  lauf.rotation.x=q.pitch||0
+  lauf.rotation.x=q.waffenausfall?-.155:q.pitch||0
   const stoss=Math.max(0,1-(s.t-(q.ausgeloest??-1))*4.8)
   lauf.position.z=Math.max(stoss,q.pull||0)*(apc?.131:.39)
   russ.visible=q.hp<q.maxHP*.61

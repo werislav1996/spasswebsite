@@ -14,6 +14,7 @@ import {issuedGun,duty} from './dienst.js'
 import {karte} from './swiss-karte.js'
 import {thunerKoffer} from './swiss-thun-funde.js'
 import {thunerWaffen} from './swiss-thun-inventar.js'
+import {ladeAuslagen} from './swiss-versorgung.js'
 import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
 import {vorschlag} from './trageplan.js'
 import {retired,validLoad} from './munition.js'
@@ -48,9 +49,12 @@ export function pruefeSwissBestand(s,xyz){
   const start=[null,...vorschlag(karte(s.op).guns).map(id=>({id}))]
   // Vor den beiden Thuner Koffern war das Objekt vollständig leer.
   // Ein getauschtes oder leeres Fach bleibt beim Laden unangetastet.
-  if(s.op==='swiss11'&&record(s.items)&&!Object.keys(s.items).length)s.items=thunerWaffen()
+  if(s.sw.auslagen===undefined&&s.op==='swiss11'&&record(s.items)&&!Object.keys(s.items).length)s.items=thunerWaffen()
+  const m=karte(s.op)
+  if(!ladeAuslagen(s,m))return false
   const funde=s.op==='swiss01'?zusatzwaffen:s.op==='swiss11'?thunerKoffer:{}
   const items=Object.fromEntries(Object.entries(funde).map(([key,id])=>[key,{id}]))
+  for(const f of m.auslagen)items[f.id]={id:f.waffe}
   return safeTree(s)&&s.enemies.every(e=>gangGueltig(e)&&validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
     swissBeute(s,xyz)&&inventory(s,{items,w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
     list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)
@@ -87,7 +91,7 @@ function swissBeute(s,xyz){
   return true
  }
  if(!s.w.slots.every(g=>g===null||pruefen(g)))return false
- if((s.op==='swiss01'||s.op==='swiss11')&&(!record(s.items)||!Object.values(s.items).every(g=>g===null||pruefen(g))))return false
+ if(!record(s.items)||!Object.values(s.items).every(g=>g===null||pruefen(g)))return false
  for(const e of s.enemies){
   if(e.disarmed!==undefined&&!bool(e.disarmed)||e.disarmedAt!==undefined&&!between(e.disarmedAt,0,s.t+.001)||
      e.ammo!==undefined&&!integer(e.ammo,20))return false

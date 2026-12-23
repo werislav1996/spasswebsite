@@ -1,5 +1,7 @@
 # SWISSMAN · Zwei Lufteinsätze
 
+> Dieser Bericht dokumentiert die V3-Flüge aus PR #37. Für den Bugplatz in Tiefschlag gelten ab der lokalen V4 die [neue Bedienung, Waffen- und Bildprüfung](SWISSMAN-PAVE-V4.md). Die früheren Messreihen bleiben hier als Vergleich erhalten.
+
 Lokaler Prüfstand vom 23. Dezember 2026. Ausgangspunkt im Repository `werislav1996/spasswebsite` ist `949841d6548b0f0f9bf2c2705627e553ef160c12`. Die ältere Flugmessung in [Heliflug](SWISSMAN-HELIFLUG.md), [Flugplatz](SWISSMAN-FLUGPLATZ.md), [Fahrt](SWISSMAN-FAHRT.md) und [Dienst](SWISSMAN-DIENST.md) beschreibt frühere Generationen. Dieses Protokoll gilt für neue Durchgänge in 06 und 11. Der lokale Lieferordner enthält zusätzlich `Abnahme.html`, die Eingabespuren, zwei Filme, den Git-Patch und eine Prüfsummenliste. Die Aufnahmen gehören nicht zum Spiel.
 
 ## Ergebnis

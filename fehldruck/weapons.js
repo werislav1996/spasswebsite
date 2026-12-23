@@ -328,6 +328,10 @@ export function cancelReload(w){
   w.reload=null;
   resetTrigger(w);
 }
+const umgreifen=e=>['senken','switch','anlegen'].includes(e.action);
+export function wechselAbbruch(w){
+  if(w.events.some(umgreifen))w.events=w.events.filter(e=>!umgreifen(e));
+}
 function draw(w,t,previous){
   unterPause(previous,t);
   delete w.switchUnder;delete w.triggerLock;
@@ -343,9 +347,12 @@ function draw(w,t,previous){
   cancelReload(w);delete w.install;w.brace=0;w.aim=0;w.focus=0;w.optic=current(w).zoom;w.mode=null;
   if(current(w).id==='bow'&&!current(w).mag)w.queuedReload=true;
   w.ready=w.draw+(({compact:.084,fern:.335,flamer:.296,eagle:.165,sechser:.289,rotation:.267,uzi:.106,mp5:.135,sg550:.208,akm:.214,m82:.378,gl:.235,rocket:.389,quad:.42,gatling:.48})[current(w).id]??.14)*(current(w).grip==='rush'?.87:1);
-  // Nur einen überholten Wechselton verwerfen, nie Hülse oder Verschluss.
-  w.events=w.events.filter(e=>e.action!=='switch'&&e.action!=='lock');
+  // Die alte Hand kann bei rascher Wahl schon unterwegs sein. Dann
+  // bleibt nur das Umgreifen auf die tatsächlich sichtbare neue Waffe.
+  w.events=w.events.filter(e=>!umgreifen(e)&&e.action!=='lock');
+  if(w.outgoing.lower>=t-eps)schedule(w,w.outgoing.gun.id,w.outgoing.lower,'senken');
   schedule(w,current(w).id,w.draw,'switch');
+  schedule(w,current(w).id,w.ready,'anlegen');
 }
 export function select(w,key,t=0){
   if(key==='first')key=0;
@@ -1171,6 +1178,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   w.impulse=clamp(input.impulse??0);
   const steady=['rifle','fern','m82'].includes(id)&&aim&&g.optic==='scope'&&g.zoom&&s.p.ground!==false&&!(s.p.speed>.36);
   w.focus=clamp((w.focus||0)+(steady?1:-1.8)*dt/.38);
+  if(blocked||input.cancel||input.inputLocked||input.reload||w.reload||s.sw?.seat||s.p.hp<=0)wechselAbbruch(w);
   service(w,t,emit);
   if(w.outgoing){
     const a=w.outgoing;

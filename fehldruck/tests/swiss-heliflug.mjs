@@ -153,6 +153,7 @@ function flug(n,stufe,angriff=false){
    const i=bordEingabe(s,m,{ziele:[peilung]})
    input={dx:i.dx,dy:i.dy}
   }
+  if(v.flugschutz?.flug.length)input.flare=true
   step(s,input,dt)
   if(frueh&&j%12===0&&v.state==='fahrt'){
    const sucher=suchkegel(s,reserve)

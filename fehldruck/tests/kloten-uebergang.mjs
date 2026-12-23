@@ -30,7 +30,7 @@ for(const route of [0,1]){
  assert.equal(k.stage,1)
  assert.equal(k.sw.auftakt,undefined)
  assert.equal(k.sw.quartier,undefined)
- assert.deepEqual(k.items,{})
+ assert.deepEqual(Object.values(k.items).map(g=>g.id),['mp','pump','taser'])
  assert.deepEqual(k.w.slots.map(g=>[g.id,g.mag,g.reserve]),[['pistol',12,36],['mp5',30,90],['sg550',20,60]])
  assert.equal(k.w.grenades,2)
  const funde=fundorte(k)

@@ -85,7 +85,7 @@ if(art==='vorher'){
   // werden die gespeicherten Waffen, die Auswahl und der Nachladezustand.
   for(const name of ['slots','slot','reload','underStock','grenades'])
    assert.deepEqual(s.w[name],alt.w[name],k+' '+name)
-  assert.deepEqual(Object.keys(s.items),['swiss11/Werkzeug/waffe','swiss11/Fundus/waffe'])
+  assert.deepEqual(Object.keys(s.items),['swiss11/Werkzeug/waffe','swiss11/Fundus/waffe',...karte(s.op).auslagen.map(f=>f.id)])
   const v=s.sw.ride.flotte[0],{w,d,h}=fahrzeugMasse(v.kind)
   for(const x of [-1,1])for(const z of [-1,1]){
    const e=achse(v,x*(w/2-.21),z*(d/2-.26))

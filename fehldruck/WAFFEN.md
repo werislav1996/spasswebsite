@@ -4,6 +4,12 @@
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
+## Materialausgabe vor dem Einsatz
+
+Bei SWISSMAN, den fünf Sondereinsätzen und den sechs Einsätzen der Zweiten Schicht kannst du deine Waffen vor dem Start ändern. Ein Modell belegt einen Platz. Das Feld **Waffenpaar** zeigt bei geeigneten Waffen getrennte Magazine an. Die zweite Hand bezieht ihre Munition aus der Reserve. **Zurück** verwirft die Auswahl. Bei einem Neustart vom Kontrollpunkt gilt der gespeicherte Bestand.
+
+In Zürich öffnet sich der Zugriff erst am Koffer im Schlafzimmer. Adlerauge reserviert zwei Plätze für SG 550 und M82 mit Zielfernrohr. Zwischen Kapiteln werden die mitgeführten Modelle und die Paarwahl vorgemerkt. Die Ausgabe füllt die Startmunition auf und berücksichtigt die Werkstatt. Die Leihwaffe M82 aus Adlerauge bleibt dort. An den [13 beleuchteten Spinden](SWISSMAN-V6-TRUPP.md) findest du weitere Waffen, die du mitnehmen oder am selben Platz zurücktauschen kannst.
+
 ## Laden im Einsatz
 
 **U → Munition** zeigt den nächsten Schuss und den Vorrat jeder kompatiblen Sorte. Wähle die Sorte und bestätige mit U oder Eingabe. Eine Vorschau verändert die Waffe nicht. Der Austausch erfolgt beim Einrasten des Magazins, Einlegen eines Bolzens oder Einsetzen einer einzelnen Patrone. Bei einem regulären Tausch gehen entnommene Patronen in ihre eigene Reserve. Ist dort kein Platz, zeigt das Menü den Grund. Ein Schnellabwurf kostet die Restladung.

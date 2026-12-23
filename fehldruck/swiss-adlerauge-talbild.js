@@ -193,7 +193,7 @@ function bauten(k){
 }
 
 export function talBild(k,m,c,bewegt){
- for(const b of m.solids)if(b.tal)k.box(b.x,b.y,b.z,b.w,b.h,b.d,b.farbe,b.stil)
+ for(const b of m.solids)if(b.tal&&!b.fenster)k.box(b.x,b.y,b.z,b.w,b.h,b.d,b.farbe,b.stil)
  kulisse(k);bauten(k)
  rollmaterial(k,bewegt)
  // Die schadhaft zurückkehrenden Motoren hinterlassen einen kurzen,

@@ -10,6 +10,8 @@ import {resetFocus,discardInput,playerBlend} from './fokus.js'
 import {unterwahl} from './unterwahl.js'
 import {radUmbau} from './aktionen.js'
 import {eingabeart} from './eingabeart.js'
+import {paveAbbruch} from './swiss-pave-waffen.js'
+import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
@@ -22,8 +24,10 @@ import {observe} from './spieltest.js'
 import {tedPosition} from './layout.js'
 import {spielorte as editions} from './extras.js'
 import {kapitel} from './swiss-reihenfolge.js'
+import {startauswahl} from './startauswahl.js'
 import {swissMenue} from './swiss-menue.js'
 import {buildSwiss} from './swiss-welt.js'
+import {sichtbereich} from './swiss-sicht.js'
 import {fahrtBlick} from './swiss-fahrt.js'
 import {amPult,drohnenBlick,drohneZurueck,pultGriff} from './swiss-adlerauge-drohnen.js'
 import * as fahrzeuge from './swiss-fuhrpark.js'
@@ -160,7 +164,11 @@ async function boot(){
  }
  let replaceOp=null
  function launch(id,confirm=false){
-  if(!confirm){begin(fresh(id),true);return}
+  if(!confirm){
+   if(id)startauswahl(fresh(id),q=>begin(q,true))
+   else begin(fresh(),true)
+   return
+  }
   replaceOp=id
   $('confirm').querySelector('small').textContent=id?editions[id].name:'Neue Ausgabe'
   $('confirm').querySelector('p').textContent=id?'Wenn du neu beginnst, wird der bisherige Kontrollpunkt dieses Einsatzes auf dieser Stufe ersetzt. Bestzeiten und Funde bleiben erhalten.':'Der bisherige Kontrollpunkt wird beim Start überschrieben.'
@@ -185,17 +193,22 @@ async function boot(){
  function begin(next,write=false){
   // Derselbe historische Kontrollpunkt erhält beim Laden dieselbe Nummer.
   if(!next.practice&&!next.runId)next.runId=['alt',next.op||'story',next.difficulty||'normal',next.plus?1:0,next.checkpoint,Math.round(next.t*120),next.stats.shots].join('-')
-  clear();s=next;resetFocus(s);checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  clear();s=next;bugAbbruch();resetFocus(s);checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice||s.sw)
   if(write&&!(s.sw?swiss.speichern(s):persist(s,{chapterStart:!s.retries})))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
   if(s.sw){
-   hud.event(s,{type:'hint',text:editions[s.op].time+' · '+editions[s.op].zone,duration:3.3})
+   // Die erste Zielzeile kommt aus demselben Auftrag wie Hilfe und Pause.
    last=performance.now()
   }
   else if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'U Umbauen   /   Mausrad · Waffen',duration:3.2})
   else if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'U Umbauen · Mausrad oder ⇄ halten für die Waffenauswahl'})
  }
+ function bugAbbruch(){
+  const v=eigeneFahrt(s)
+  if(v?.pave){discardInput(s);paveAbbruch(v);pad.freeze()}
+ }
  function pause(){
+  bugAbbruch()
   if(s.mode==='montage')montage.command('back',true)
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
   if(s.sw?.n===1)r17Gezeichnet(s,false)
@@ -299,7 +312,7 @@ async function boot(){
  }
  on('skip',skip)
  addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat||wahl.aktiv()||$('issueReader').open||$('bench')?.open)return
+  if(e.defaultPrevented||e.repeat||$('ausgabeplan').open||wahl.aktiv()||$('issueReader').open||$('bench')?.open)return
   if(['ending','finale'].includes(s.mode)&&['Space','Escape','KeyF'].includes(e.code)){
    e.preventDefault();skip();return
   }
@@ -313,7 +326,8 @@ async function boot(){
   else if(!$('report').hidden)menu()
   else if(s.mode==='paused')resume()
  })
- addEventListener('resize',()=>{controls.flush();discardInput(s);resetTrigger(s.w);resize()})
+ addEventListener('pointercancel',bugAbbruch)
+ addEventListener('resize',()=>{bugAbbruch();controls.flush();discardInput(s);resetTrigger(s.w);resize()})
  addEventListener('blur',()=>{controls.flush();pause()})
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){controls.flush();pause();audio.pause(true)}
@@ -347,7 +361,8 @@ async function boot(){
    if(!swiss.speichern(s))hud.event(s,{type:'hint',text:'Kontrollpunkt nur in dieser Sitzung'})
    return
   }
-  if(e.type==='sitzwechsel'){controls.flush();pad.freeze();previous=null;strip.reset();return}
+  if(e.type==='paveton'){audio.paveton(e.aktion);return}
+  if(e.type==='sitzwechsel'){discardInput(s);controls.flush();pad.freeze();previous=null;strip.reset();return}
   if(s.sw&&['cutting','discovery','extraSave','save','storySave','collect'].includes(e.type))return
   if(s.sw&&e.type==='hint'&&controls.mobile()){
    const text=e.text.replace('W / S · Gas und Bremse     A / D · Lenken','Stick · Gas, Bremse, Lenken ·')
@@ -399,7 +414,7 @@ async function boot(){
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
   else if(e.type==='focusStart'){strip.reset();audio.play('focusStart')}
   else if(e.type==='kill'&&!s.sw?.seat&&!amPult(s))strip.start(s,e,options)
-  else if(e.type==='dead'||e.type==='ending'||e.type==='finale'){controls.flush();unlock();strip.reset()}
+  else if(e.type==='dead'||e.type==='ending'||e.type==='finale'){bugAbbruch();controls.flush();unlock();strip.reset()}
   hud.event(s,e);fx.event(s,e,options,emit)
  }
  function render(delta){
@@ -410,7 +425,10 @@ async function boot(){
   const umbau=montage.view(options.leftHanded,options.motion)
   const hand=pultGriff(s,options)
   finds(s)
-  if(edition&&!final)edition.update(s,delta,options)
+  if(!s.sw){
+   sichtbereich(camera,s)
+   if(edition&&!final)edition.update(s,delta,options)
+  }
   if(final)edition.finale(camera,s,clamp((s.t-s.finalAt)/6),options)
   else if(crane)edition.crane(camera,s,options)
   else if(title){
@@ -447,13 +465,16 @@ async function boot(){
   }
   if(s.sw){
    const q=!hand&&drohnenBlick(s)||fahrtBlick(s,editions[s.op],options)
+   sichtbereich(camera,s,q)
    if(q){
     camera.position.set(q.x,q.y,q.z)
     camera.rotation.set(q.pitch,-q.yaw,q.roll||0,'YXZ')
-    camera.fov=q.fov;camera.far=q.far
+    camera.fov=q.fov
     controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+   // Sichtweite und Wärmebild brauchen die Pose dieses Bildes.
+   edition.update(s,delta,options,camera.position)
    flotte.update(s,delta,options)
   }
   else{camera.updateProjectionMatrix();camera.updateMatrixWorld()}

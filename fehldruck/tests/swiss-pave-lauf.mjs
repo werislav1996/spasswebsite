@@ -32,12 +32,14 @@ for(const modus of auswahl.length?auswahl:varianten){
  let anfang,ende,maximum=0,hp=v.hp,laenge=0
  const event=e=>{
   if(e.type==='shot'&&e.bord)schuesse[e.pave]=(schuesse[e.pave]||0)+1
+  if(e.type==='paveton'||e.pave==='rakete'&&e.type==='shot')ereignisse.push([r(v.pave.zeit),e.aktion||'Rakete',e.seite,e.kammer,e.ziel])
   if(e.type==='hint'||e.type==='swissSave'||e.type==='sitzwechsel')ereignisse.push([r(v.pave.zeit),e.type,e.text||e.station])
   if(e.type==='sitzwechsel')wechsel.push([r(v.pave.zeit),e.station,r(v.hp)])
  }
  const untergrund=modus==='normal2'||modus==='schnell'||modus==='schwer'
  const info=spielen(s,untergrund?1:0,event,{pilot:passiv?'ohne':modus,abzug(s,w){peilung[w.id]=(peilung[w.id]||0)+1},
  vorTakt(s,i){
+  if(v.flugschutz?.flug.length)i.flare=true
   if(!quer||v.pave.station!=='bug')return
   // Identische Messpunkte jeweils unmittelbar hinter dem Hallenrand.
   // Nur die seitliche Analogachse ändert sich zwischen den drei Flügen.
@@ -72,7 +74,8 @@ for(const modus of auswahl.length?auswahl:varianten){
  }})
  const fahrzeuge=s.sw.konvoi.map(w=>[w.id,w.sitze,r(w.hp),w.zustand,w.escaped??false,r(w.strecke),w.salven||0,w.sitze.map(j=>s.enemies[j]?.ausstieg??null)])
  const out={id:s.op,modus,weg:untergrund?1:0,gesamt:info.sekunden,flug:r(ende-anfang),takte:flug.length,hulle:r(hp),schuesse,
-  start:r(anfang),ende:s.mode,treffer,wechsel,peilung,maximum,laenge,fehler,fahrzeuge,ereignisse}
+  start:r(anfang),ende:s.mode,treffer,wechsel,peilung,maximum,laenge,fehler,fahrzeuge,ereignisse,
+  magazin:{bereit:v.pave.raketen,reserve:v.pave.reserve,starts:v.pave.starts,nachschub:v.pave.nachschub}}
  schreibe('.json.gz',flug);schreibe('-boden.json.gz',boden);schreibe('-info.json',out)
  assert.equal(s.mode,'report')
  assert.equal(fehler.length,0,'Zwischenstand nicht ladbar')
@@ -82,5 +85,10 @@ for(const modus of auswahl.length?auswahl:varianten){
  assert.deepEqual(wechsel.filter(q=>q[1]).map(q=>q[1]),['vor','bug','zurueck','tuer'])
  if(passiv)assert.equal(v.pave.raketen[0]+v.pave.raketen[1],8)
  assert.equal(passiv,s.sw.ride.schuss===0)
+ assert.equal(out.magazin.reserve+out.magazin.bereit.reduce((u,n)=>u+n)+(schuesse.rakete||0),32)
+ if(modus.startsWith('normal')||modus==='schnell'){
+  assert(schuesse.bugmg>0&&schuesse.rakete>0)
+  assert.equal(out.magazin.starts.reduce((u,n)=>u+n),schuesse.rakete)
+ }
  console.log(modus,info.sekunden,flug.length,r(hp),schuesse,s.mode,fehler.slice(0,2),treffer.filter(q=>['vor','zurueck'].includes(q[2])))
 }

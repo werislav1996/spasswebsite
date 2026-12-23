@@ -7,7 +7,7 @@ import {heliAchse} from '../swiss-heligeschuetz.js'
 import {bugWinkel} from '../swiss-pave-waffen.js'
 const rangfolge=['R1','boot1','boot2','begleitheli','rampe','transporter','boot4','boot5','boot3',
  'transportheli','radpanzer','streife','R2','ufer']
-const letzte=new WeakMap()
+const letzte=new WeakMap(),druck=new WeakMap()
 export function sichtbar(s,v,b,w){
  const a=v.pave,bug=a.station==='bug'
  if(!bug&&a.station!=='tuer'||w.zustand==='abgesetzt'||w.gone||!w.sitze.some(j=>{
@@ -61,5 +61,13 @@ export function pilot(s,map,v,optionen,fenster){
  if(fire)optionen.abzug?.(s,wahl,sicht)
  const rakete=bug&&aktiv&&optionen.raketen!==false&&!!optionen.pilot&&fire&&!a.raketenTakt&&
   !a.abzug&&Math.abs(angle(yaw-v.yaw-a.rohrYaw))<.049&&Math.abs(pitch-a.rohrPitch)<.052
- return {x,dx,dy,aim:d>183&&ausgerichtet,fire,alt:bug?rakete:v.secondary!==sek}
+ if(!bug)return {x,dx,dy,aim:d>183&&ausgerichtet,fire,alt:v.secondary!==sek}
+ const bisher=druck.get(s)
+ const gehalten=aktiv&&bisher?.id===wahl.id&&t<bisher.bis&&ausgerichtet
+ const neu=rakete&&!gehalten&&!a.laden&&a.raketen.some(Boolean)&&(!bisher||t>bisher.pause)
+ if(neu)druck.set(s,{id:wahl.id,bis:t+(unsicher?.23:.58),pause:t+(genau?1:2.3)})
+ else if(!gehalten&&bisher)bisher.bis=0
+ const laden=aktiv&&!unsicher&&!a.laden&&a.reserve>0&&a.raketen[0]+a.raketen[1]<=4&&
+  !neu&&!gehalten&&t>122&&t<144
+ return {x,dx,dy,aim:d>183&&ausgerichtet,fire,alt:!!neu,altHeld:!!(gehalten||neu),paveLaden:laden}
 }

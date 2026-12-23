@@ -13,6 +13,9 @@ import {fresh,preferred} from './progress.js'
 import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
 import {ladeBord} from './swiss-bord.js'
 import {pruefeFahrt} from './swiss-fahrt.js'
+import {ladePave} from './swiss-pave-waffen.js'
+import {uebergang,planGueltig} from './startauswahl.js'
+import {ladeEtappe} from './swiss-auftrag.js'
 import {auftaktLaden} from './swiss-auftakt.js'
 import {zuerichAlt,nachtplan} from './swiss-zuerich-alt.js'
 import {pruefeVorrat,vorrat,uebernehmeFunde} from './swiss-versorgung.js'
@@ -82,11 +85,12 @@ export function lesen(raw){
   if(q.n===3&&q.strasse===undefined&&(!neueStrasse(s,m)||!pruefeFahrt(s,m)||!validSwissDienst(s,m)))return null
   if(!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
   if(alteKante)alterFussradius(s,m)
-  if(!nachtplan(s,m))return null
+  if(!nachtplan(s,m)||!ladeEtappe(s,m)||!planGueltig(s))return null
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0
   resetTrigger(s.w)
+  if(q.ride?.paveVersion===3)ladePave(s)
   return s
  }catch{return null}
 }
@@ -179,7 +183,7 @@ export function lauf(storage){
    bewahren(erreicht,tabEnde)
    set('bericht.'+n,JSON.stringify({meters:s.sw.meters,active:s.sw.active,repeat:s.sw.repeat,bildzeit:s.sw.bildzeit,nochmals:s.sw.nochmals,rows:s.sw.rows}))
    if(tabEnde)set('ende','1')
-   else schreibe(start(next,false,s.difficulty,carry))
+   else schreibe(uebergang(start(next,false,s.difficulty,carry),s))
   }
   return {n,probe,carry,d:s.difficulty}
  }
@@ -190,5 +194,9 @@ export function lauf(storage){
   }catch{return null}
  }
  return {start,weiter,frei,fertig,schreibe,ziel,bericht,hinweis:()=>hinweis,
-  naechste:q=>q&&!q.probe&&nachfolger(q.n)?start(nachfolger(q.n),false,q.d,q.carry):null}
+  naechste:q=>{
+   if(!q||q.probe||!nachfolger(q.n))return null
+   const anfang=weiter()
+   return anfang?.sw.auswahlOffen&&anfang.sw.n===nachfolger(q.n)?anfang:start(nachfolger(q.n),false,q.d,q.carry)
+  }}
 }

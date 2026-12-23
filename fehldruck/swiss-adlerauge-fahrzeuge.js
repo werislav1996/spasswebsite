@@ -43,6 +43,7 @@ function rueckzug(v){
   v.kurs=hin.slice(0,nah+1).reverse()
  }
 }
+import {bestaetigen} from './swiss-trefferbild.js'
 function ausfall(s,v,emit,ursache){
  const fliegt=v.kind==='heli'&&v.y>10.1
  v.abbruch=true;v.angriff=false;v.hit=s.t
@@ -56,6 +57,7 @@ function ausfall(s,v,emit,ursache){
  }else{
   v.hp=0;v.defekt=true;v.zustand='Wrack';v.speed=0
  }
+ if(ursache==='Predator')bestaetigen(s,v,'zerstoert',pos,emit)
  protokoll(s,v.id,'Abgefangen · '+ursache,v)
  sound(emit,ursache==='Barrett'?'metal':'explode',pos,{klasse:2,ball:1.3})
  emit({type:'boom',pos,klasse:fliegt?2:1,ball:ursache==='Barrett'?.62:fliegt?1.74:2.35,mat:'metal'})

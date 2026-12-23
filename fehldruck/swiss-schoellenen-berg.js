@@ -104,6 +104,18 @@ export function bergBau(m){
  // Kurze Ecken und spitze Einmündungen: nur dort einen Holm zeichnen und
  // sperren, wo seine Achse den anschliessenden Lauf bereits verlassen hat.
  for(const e of m.ways)if(e.kind==='stairs'&&e.a.x>150){
+  if(e.a.name==='Messkanzel'&&e.b===N.Steig){
+   // Der breite Weg von der Galerie überdeckt das Ende der Treppe
+   // schräg. Die letzten fünf Meter bilden ein flacheres Austrittspodest
+   // in der Neigung des Wegs. Der Graph behält seinen Knoten am Steig.
+   const q=achse(e),g=wegAchse(m.ways.find(w=>w.a.name==='Obere Galerie'&&w.b===e.b))
+   const ende=q.p(0,1-5/q.L)
+   ende.y=g.a.y+g.y*((ende.x-g.a.x)*g.x+(ende.z-g.a.z)*g.z)/(g.L*g.L)
+   const podest={...e,a:ende,kind:'walk',nurWeg:true,length:mass(ende,e.b)}
+   e.austritt=podest
+   berg.treppen.push(achse(podest))
+   e.b={...e.b,...ende}
+  }
   const q=achse(e)
   berg.treppen.push(q)
   e.nurWeg=true

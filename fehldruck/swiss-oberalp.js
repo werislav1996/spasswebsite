@@ -133,7 +133,7 @@ export function oberalpPlan(m,b){
  aufstieg(m,b,bau,N.Aufgang,N.Dachabsatz,true)
  aufstieg(m,b,bau,N.Terrassentür,N.Terrassenstieg,false)
  // Offene Terrasse und der Durchlass zwischen den zwei vorhandenen Pfosten.
- for(const x of [479,480.83,482.66,484.49,486.32,488.15,489.98,491.81])
+ for(const x of [479,480.83,482.66,484.23,486.77,488.15,489.98,491.81])
   bau('Schirmstütze',x,138.12,22.54,.1,4.18,.22,null)
  for(const [x,w] of [[480.75,5.5],[490.25,5.5]])bau('Terrassenrand',x,136.55,22.68,w,1.1,.13,holz,19,'wood')
  // 11,5 × 19 m Überdeckung der alten Raster. Eine Ostbucht, zwei

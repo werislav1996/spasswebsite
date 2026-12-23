@@ -119,8 +119,14 @@ function sicht(a,b,teil){
  const r=hit.d-.07,z={x:a.x+r*v.x,y:a.y+r*v.y,z:a.z+r*v.z}
  assert(clear(s,z,a,.01,true))
 }
-sicht(punkt(19.86,19.56,11.65),punkt(23.82,34,3.65),'dach')
-sicht(punkt(18,154,untergrund(m,18,154,4)+1.65),punkt(20.5,166.95,7.22),'dach')
+// Die alte Blicklinie schneidet den rechten Pfosten des Hoffensters.
+// Zehn Zentimeter daneben bleibt der bisherige Sichtweg bis zum Dach.
+assert(!clear(s,punkt(19.86,19.56,11.65),punkt(20.35,21.35,10.66),.01,true))
+sicht(punkt(19.76,19.56,11.65),punkt(23.82,34,3.65),'dach')
+const tramAuge=punkt(18,154,untergrund(m,18,154,4)+1.65)
+// Das obere Profil der Haltestelle liegt unmittelbar unter der Dachkante.
+assert(!clear(s,tramAuge,punkt(20.5,166.95,7.22),.01,true))
+sicht(tramAuge,punkt(20.5,167.67,7.22),'dach')
 for(const t of [0,.5,1]){
  s.sw.tram=t
  for(const a of [punkt(32,172,5.65),punkt(26,168.8,5.76)])sicht(a,punkt(46,211,9),'stahl')
@@ -171,7 +177,7 @@ if(quelle>=0){
  // Kleine, selbständige Nachbildung der vier überführten Dienstverträge.
  altspiel=()=>{
   const q=newGame(false,'swiss01')
-  delete q.sw.quartier;delete q.sw.auftakt;q.items={}
+  delete q.sw.quartier;delete q.sw.auftakt;delete q.sw.auslagen;q.items={}
   for(const i of [21,22,26,27]){
    const e=q.enemies[i],red=i<23
    const p=red?punkt(i===21?119:103,i===21?249:255,10):punkt(i===26?57.8:53.3,i===26?226.7:224.1,10)

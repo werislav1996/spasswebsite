@@ -183,6 +183,7 @@ export const bulletSpeed=120
 export const instant=new Set(['repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
  'lmg','rifle','fern','m82','lever','double','pump','rotation','shield','gatling'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
+const feldwaffen=new Set(['uzi','sg550','akm'])
 const position=({x,y,z})=>({x,y,z})
 // Eine Patrone belegt genau einen Platz in der Simulation. Schrotkörner
 // behalten ihre Richtungen und können zu verschiedenen Zeiten eintreffen.
@@ -242,7 +243,7 @@ function validSalvo(s,q){
  let count
  if(guard){
   const e=Number.isInteger(q.shooter)&&s.enemies[q.shooter]
-  if(!e||!service.has(id)||q.boss!==(e.kind==='boss')||q.hand!=='R'||!bool(q.passed)||
+  if(!e||!(service.has(id)||s.sw?.fussplan===1&&feldwaffen.has(id))||q.boss!==(e.kind==='boss')||q.hand!=='R'||!bool(q.passed)||
     q.range>(s.sw?.n===13&&[14,17,31].includes(e.id)&&id==='rifle'?145:90)||!inside(q.damage,1,22)||q.setup!=null||q.load!=null)return false
   count=id==='double'?7:id==='pump'?5:1
  }else{
@@ -268,6 +269,7 @@ function validSalvo(s,q){
   if(!point(r)||!inMap(s,r)||!point(r.direction)||Math.abs(size(r.direction)-1)>1e-6||
     !Number.isInteger(r.index)||r.index<=prior||r.index>=count||!inside(r.damage,1,q.damage))return false
   prior=r.index
+  if(r.glasFaktor!==undefined&&(!s.sw||!inside(r.glasFaktor,.01,.88)||q.load==='explosive'))return false
   if(r.through!==undefined&&(guard||r.through!==true||!penetrates)||!r.through&&r.damage!==q.damage)return false
   if(r.sheet!=null){
    const a=r.sheet

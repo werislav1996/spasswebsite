@@ -90,6 +90,7 @@ def test(p,url,shots=None,limit=0):
  p.click('#alpenrot .swStart button')
  for i,n in enumerate(folge):
   if i:p.click('#alpenrot button.red')
+  p.click('#ausgabeplan .red')
   print('Kapitel',titel[i],flush=True)
   result=p.evaluate('(limit)=>folge(limit)',limit)
   assert result['id']==f'swiss{n:02}',result

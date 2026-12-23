@@ -63,7 +63,7 @@ function bodendienst(k,bewegt){
   }
   bewegt.push(s=>{
    const f=s.sw.flugplatz
-   koerper.visible=!!f&&!f.alt&&(f.wagen.hp>0||f.fuss[i]>0)
+   koerper.visible=!!f&&!f.alt&&(f.trupp?f.trupp.schaden[i]<100:f.wagen.hp>0||f.fuss[i]>0)
    if(!koerper.visible)return
    const q=bodencrew(f,i),schritt=Math.sin(q.schritt)
    koerper.position.set(q.x,q.y-q.duck+Math.abs(schritt)*.032,q.z)

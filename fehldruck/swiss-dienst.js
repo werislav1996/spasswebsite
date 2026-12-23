@@ -7,9 +7,9 @@ import {einsatzbereit as mobil} from './impact-pose.js'
 // Standorte werden nur hier, vor der ersten Eingabe, besetzt. Im Spiel und
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
-import {posten,ersatz,alteBesetzung,aussenposten,platzposten,luftposten} from './swiss-dienstplan.js'
+import {posten,ersatz,alteBesetzung,fussrolle,aussenposten,platzposten,luftposten,luftbesetzung} from './swiss-dienstplan.js'
 import {luftzeit,luftplanGueltig,alarmstart} from './swiss-luftdienst.js'
-import {stellen} from './swiss-postenorte.js'
+import {stellen,streifen} from './swiss-postenorte.js'
 import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
 import {aufbruch,geleitGueltig} from './swiss-eskorte.js'
 import {platzSchritt} from './swiss-flugplatz.js'
@@ -106,7 +106,7 @@ function aufstellen(s,m,d,phase,reserve){
  const typ=d.rollen.map(typFuer)
  const modelle=enemies([typ.map(k=>[ursprung.x,ursprung.y,ursprung.z,k])])
  for(const [i,e] of modelle.entries()){
-  const id=s.enemies.length,rolle=d.rollen[i],platzplan=aussenposten[m.n]?.[id]
+  const id=s.enemies.length,rolle=fussrolle(sw,id,d.rollen[i]),platzplan=aussenposten[m.n]?.[id]
   const start=platzplan?ort(m,platzplan[0]):ursprung
   const bett=m.n===4&&reserve?.nr===2&&m.props.filter(q=>q.room==='Gästezimmer'&&q.type==='bett')[i]
   const p=d.stelle|| (bett?{x:bett.x,y:ursprung.y,z:bett.back-.395}:d.fahrzeug?pos(ursprung):platz(s,m,start,id))
@@ -142,6 +142,7 @@ export function startDienst(s,map,carry=[]){
  s.enemies=[];s.schutzplan=2
  if(sw.bau!=null)sw.besetzung=2
  if(luftposten[n])sw.dienstVersion=3
+ if([6,9,10].includes(n))sw.schutzflug=1
  Object.assign(sw,{reserve:[],konvoi:[],meldungen:[],protokoll:[],funk:{}})
  for(const [i,plan] of posten[n].entries())for(const gruppe of plan)aufstellen(s,map,gruppe,i+1)
  for(const [i,plan] of ersatz[n].entries()){
@@ -150,7 +151,7 @@ export function startDienst(s,map,carry=[]){
   sw.reserve.push(r)
   aufstellen(s,map,plan,ort(map,plan.ort).phase,r)
  }
- for(const d of luftposten[n]||[])aufstellen(s,map,d,d.phase)
+ for(const d of luftbesetzung(sw))aufstellen(s,map,d,d.phase)
  if(n===11)uebernehmen(s,map,carry??[])
 }
 function zuweisen(s,e,ziele){
@@ -392,7 +393,10 @@ export function dienstSchritt(s,map,dt,emit){
  for(const v of s.sw.konvoi){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
   if(s.sw.dienstVersion===3&&v.los!=null){
-   if(luftzeit(s)>=v.los||alarmstart(s,v))abfahrt(s,v,emit)
+   const trupp=s.sw.flugplatz?.trupp
+   if(trupp&&v.kind==='heli'){
+    if(trupp.abfahrt!=null&&s.sw.flugplatz.ende==null&&luftzeit(s)>=trupp.abfahrt+v.los)abfahrt(s,v,emit)
+   }else if(luftzeit(s)>=v.los||!trupp&&alarmstart(s,v))abfahrt(s,v,emit)
    continue
   }
   if(map.n===10&&v.anlass==='ac'){
@@ -731,9 +735,18 @@ export function nachruesten(s,map){
 export function validSwissDienst(s,map){
  const {sw,enemies:alle,t}=s
  const neu=sw?.besetzung===2
- if(!neu&&sw?.besetzung!==undefined)return false
+ // Vor den neuen Geländern lag das Ziel der Wache D/19 auf der
+ // Holmspitze. Nur diesen exakt bekannten Altpunkt auf das Podest legen.
+ if(map.n===7&&neu&&sw.fussplan===undefined){
+  const e=alle?.[19],r=e?.sw?.runde
+  if(e?.posten==='swiss07/D/19'&&r?.x===60&&r.y===36&&r.z===18.6&&Array.isArray(e.route)){
+   for(const q of [r,e.zielpunkt,e.route.at(-1)])if(q?.x===60&&q.y===36&&q.z===18.6)q.x=streifen[7][19][0]
+  }
+ }
+ if(!neu&&sw?.besetzung!==undefined||sw?.fussplan!==undefined&&sw.fussplan!==1)return false
  if(sw?.dienstVersion!==undefined&&(!neu||sw.dienstVersion!==3||!luftposten[sw.n]))return false
- const luft=sw?.dienstVersion===3?luftposten[sw.n]:[]
+ if(sw?.schutzflug!==undefined&&(sw.schutzflug!==1||![6,9,10].includes(sw.n)||sw.n!==9&&sw.dienstVersion!==3))return false
+ const luft=luftbesetzung(sw)
  if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
    !Array.isArray(sw.konvoi)||sw.konvoi.length>(luft.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
@@ -772,7 +785,7 @@ export function validSwissDienst(s,map){
     !Number.isInteger(v.fahrt)||v.fahrt<0||v.fahrt>v.kurs.length||!Number.isFinite(v.speed)||v.speed<0||v.speed>48||
     typeof v.id!=='string'||wagen.has(v.id)||!['bereit','anfahren','unterwegs','Wrack','abdrehen','Posten','abgesetzt','abgefahren','öffnen','ausfall'].includes(v.zustand))return false
   if(!luftplanGueltig(s,v,plan)||v.weiter!==!!plan.weiter||v.rampe!==!!plan.rampe||v.pilot!==!!plan.pilot||v.anlass!==(plan.anlass??'reserve')||
-    v.bleiben!==!!(plan.bleiben||v.id==='swiss10/R2'&&v.ausgewichen||v.abbruch)||
+    v.bleiben!==!!(plan.bleiben||v.id==='swiss10/R2'&&v.ausgewichen||sw.dienstVersion===3&&v.abbruch)||
     !luft.length&&v.ausgewichen&&v.id!=='swiss10/R2'||
     v.zustand==='bereit'&&(v.strecke||v.fahrt||len(v,v.ursprung)>.01)||
     !!v.escaped!==(v.zustand==='abgefahren')||
@@ -817,7 +830,7 @@ export function validSwissDienst(s,map){
     cfg.fahrzeug&&(!wagen.has(reserve.wagen)||reserve.wagen!==s.op+'/'+reserve.id))return false
   }
   for(const q of phase)for(const [wache,aktuell] of q.rollen.entries()){
-   const e=alle[lauf],rolle=neu?aktuell:alteBesetzung[sw.n][lauf]
+   const e=alle[lauf],rolle=neu?fussrolle(sw,lauf,aktuell):alteBesetzung[sw.n][lauf]
    const einzel=neu&&aussenposten[sw.n]?.[lauf]
    const arbeit=einzel?.[2]||q.arbeit
    if(neu){

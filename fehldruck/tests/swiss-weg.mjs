@@ -58,8 +58,10 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  let ticks=0,opfer,aktion=-100,griff=-100
  function tick(i){
   if(++ticks>120*1350)throw Error(s.op+' Zeitüberschreitung')
-  if(sw.seat)fahrt.vorTakt?.(s,i)
-  else fahrt.zuFuss?.(s,i,ticks)
+  if(sw.seat){
+   if(!fahrt.vorTakt&&sw.ride.flotte.find(v=>v.id===sw.seat)?.flugschutz?.flug.length)i.flare=true
+   fahrt.vorTakt?.(s,i)
+  }else fahrt.zuFuss?.(s,i,ticks)
   const abzug=s.stats.shots,phase=s.stage
   step(s,i,dt,e=>observe(e,s))
   if(m.n===13){

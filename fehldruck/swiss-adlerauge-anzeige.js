@@ -3,6 +3,7 @@ import {muzzle,current,weaponSpec} from './weapons.js'
 import {aimHit} from './combat.js'
 import {drohnenBlick,drohnenOrt,kamerarauch,pultGriff} from './swiss-adlerauge-drohnen.js'
 import {talKoerper} from './swiss-adlerauge-fahrzeuge.js'
+import {treffervisier} from './swiss-trefferbild.js'
 
 const mint='#99f6d9',gold='#ffd171',rot='#ff8068',papier='#fff9e5',grund='#091416eb'
 function zeile(c,text,x,y,farbe,px,limit,band=grund){
@@ -108,7 +109,10 @@ export function adlerAnzeige(c,s,w,h,project,mobile,pad,opt){
   c.fillStyle='#071415';c.globalAlpha=clamp((s.t-d.aktiv.ab)/.14);c.fillRect(0,0,w,h)
   c.restore();return
  }
- if(d.aktiv)kamera(c,s,w,h,project,mobile,pad,klein,opt)
+ if(d.aktiv){
+  kamera(c,s,w,h,project,mobile,pad,klein,opt)
+  treffervisier(c,s,klein?12:16)
+ }
  else{
   if(warnung)reflex(c,s,w,h,project,warnung,klein,opt)
   if(verdeckt(s))zeile(c,'MÜNDUNG VERDECKT',w/2,h*.76,gold,klein?12:16,w*.28)

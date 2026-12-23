@@ -27,6 +27,12 @@
  </div>
  <div class="locator">ZÜRICH-WEST &nbsp; / &nbsp; NACHTVERKAUF</div>
 </section>
+<dialog id="ausgabeplan" class="dialog" aria-labelledby="ausgabetitel">
+ <header><small>Materialausgabe &nbsp; / &nbsp; Ausrüstung</small><h2 id="ausgabetitel"></h2></header>
+ <p></p>
+ <section aria-label="Belegte Waffenplätze"></section>
+ <footer><button type="button" data-back>Zurück</button><button type="button" class="red" autofocus>Einsatz starten ↗</button></footer>
+</dialog>
 <dialog id="unterwahl" aria-labelledby="wahlTitel">
  <header><div><small></small><h2 id="wahlTitel"></h2></div><output aria-live="polite"></output></header>
  <section aria-label="Nächste Ladung und Vorrat"></section>
@@ -51,6 +57,10 @@
   </div>
   <div class="row"><button id="layoutCancel">Abbrechen</button><button id="layoutReset">Zurücksetzen</button><button id="layoutSave" class="red">Speichern</button></div>
  </div>
+ <div id="auftrag" role="status" hidden></div>
+ <div id="fahrzustand" hidden><strong></strong><progress aria-label="Fahrzeugzustand" max="1"></progress></div>
+ <div id="anflug" role="alert" hidden></div>
+ <button type="button" id="abwehr" data-key="flare" hidden>Flares</button>
  <div id="goal" title="Weghinweis abrufen"><strong></strong><span></span></div>
  <div id="alarm"></div><button id="radio7" aria-label="Funk öffnen" title="Funk · L">Funk</button><button id="pause" aria-label="Pause">Ⅱ</button>
  <div id="strip" hidden></div>
@@ -61,6 +71,10 @@
  </div><div id="salvage" role="status" hidden></div>
  <div id="bubble" hidden><img alt=""><div><b></b><span></span></div></div>
  <div id="choices"><button id="cyclePrompt" hidden aria-label="Anderes Ziel wählen"></button><div id="prompt" hidden></div></div><div id="hint" hidden></div>
+ <div id="bugfelder" hidden>
+  <button data-key="paveModus" aria-label="Freier Flug oder Zielerfassung"></button>
+  <button data-key="paveLaden" aria-label="Raketen nachladen"></button>
+ </div>
  <div id="touch" hidden>
   <div id="stick"><i></i></div>
   <button data-key="slowPress" id="timeKey" aria-label="Fokus ein- oder ausschalten" hidden><b>Fokus</b><span class="inkGauge"><i></i><i></i></span></button>

@@ -4,6 +4,7 @@ const black=0x141619,grey=0x92918b,cream=0xfff5d3,red=0xcd2826,brass=0xe0ad54,cy
 const R=Math.PI/2
 const cloth=0x595e4a,web=0x77765a,trim=0x414538,pack=0x343932,rubber=0x25272a,steel=0xa2a296
 export const uniforms={
+ uzi:0x40585a,akm:0x6b6041,sg550:0x657252,
  pistol:0x626a55,mp:0x46534b,compact:0x58604e,revolver:0x6b604b,pump:0x494e46,double:0x5b5140,
  lmg:0x4b5444,lever:0x6c6e51,carbine:0x525f5c,rifle:0x5b6452,shield:0x4c5452,melee:0x645d50,boss:0x454942
 }
@@ -98,7 +99,35 @@ function radio(shape,body,head,headset){
 }
 export function wear(shape,body,head,limbs,id,grade){
  if(id==='compact'||grade||id==='carbine'||id==='boss')radio(shape,body,head,id!=='carbine'||!!grade)
- if(id==='pistol'){
+ if(id==='uzi'){
+  // Enger Kopfschutz und vier schmale Taschen über dem Gurt.
+  for(const s of [-1,1])shape(head,0x254348,s*.169,.008,.009,.149,.055,.157,2,0,0,R)
+  for(const u of [-.129,-.043,.043,.129]){
+   shape(body,black,u,.238,.263,.071,.224,.057)
+   shape(body,0x3b5351,u,.204,.276,.075,.16,.064)
+   shape(body,steel,u,.29,.309,.032,.016,.008)
+  }
+ }else if(id==='akm'){
+  shape(body,0x66563a,0,.319,-.294,.506,.48,.166,6)
+  shape(body,pack,0,.532,-.301,.609,.177,.177,2,0,0,R)
+  for(const {arm,side:s} of limbs){
+   shape(arm,0x625438,s*.027,-.059,.014,.254,.203,.291,6,0,0,-s*.19)
+   shape(body,0x806942,.114*s,.281,.249,.196,.239,.1,0,0,0,-s*.14)
+   shape(body,0x53462e,.124*s,.359,.3,.199,.068,.036,0,0,0,-s*.14)
+   shape(body,brass,.126*s,.35,.321,.029,.026,.01)
+  }
+ }else if(id==='sg550'){
+  // Tarnkragen, Visierblende und ein Fernglas an der Brust.
+  shape(head,0x565f42,0,.107,.168,.37,.033,.196,0,.142)
+  shape(body,0x67754e,0,.565,-.037,.671,.144,.415,6)
+  shape(body,black,0,.302,.264,.186,.062,.059)
+  for(const s of [-1,1]){
+   shape(body,trim,s*.136,.441,.229,.032,.306,.038,0,.079,0,-s*.528)
+   shape(body,black,s*.071,.308,.291,.094,.19,.097,2)
+   shape(body,web,s*.071,.257,.291,.11,.095,.111,2)
+   for(let i=0;i<3;i++)shape(body,i%2?cloth:trim,s*(.26-i*.086),.446+.029*i,-.231,.111,.291,.06,0,.134,0,s*.219)
+  }
+ }else if(id==='pistol'){
   shape(head,black,0,.185,.147,.122,.103,.079,0,-.29)
   shape(head,0x575849,0,.204,.177,.094,.099,.099,2,R)
   shape(head,rubber,0,.204,.229,.099,.023,.099,2,R)
@@ -178,10 +207,10 @@ export function wear(shape,body,head,limbs,id,grade){
 export function hardware(shape,o,mag,id){
  const compact=id==='compact',revolver=id==='revolver',pistol=id==='pistol'||compact
  const long=!pistol&&!revolver
- const front=({pistol:.208,compact:.164,revolver:.296,mp:.385,pump:.616,double:.538,
+ const front=({pistol:.208,compact:.164,revolver:.296,mp:.385,uzi:.304,akm:.58,sg550:.716,pump:.616,double:.538,
   rifle:.768,carbine:.542,lever:.617,lmg:.692,nail:.324})[id]||.433
- const walnut=['rifle','revolver','pump','double','lever'].includes(id)
- const tint=walnut?wood:compact?black:grey,receiver=id==='lmg'?.135:.095
+ const walnut=['akm','rifle','revolver','pump','double','lever'].includes(id)
+ const tint=id==='sg550'?0x465538:walnut?wood:compact||id==='uzi'?black:grey,receiver=id==='lmg'?.135:.095
  shape(o,black,0,-.048,.075,receiver,long?.318:.182,.102)
  shape(o,tint,0,-.053,.117,receiver*.894,long?.292:.153,.053)
  shape(o,black,0,0,-.029,.055,.068,.174,0,-.203)
@@ -200,9 +229,38 @@ export function hardware(shape,o,mag,id){
   for(let i=0;i<6;i++)shape(mag,brass,.041*Math.cos(i*1.047),.105,.123+.041*Math.sin(i*1.047),.023,.015,.023,2)
   shape(o,black,0,.076,.139,.036,.057,.022,0,.36)
  }else{
-  shape(o,tint,0,.177,.058,.072,.297,.083,0,-.118)
-  shape(o,black,0,.335,.023,.081,.031,.143)
-  if(id==='mp'){
+  if(id!=='uzi'){
+   shape(o,tint,0,.177,.058,.072,.297,.083,0,-.118)
+   shape(o,black,0,.335,.023,.081,.031,.143)
+  }
+  if(id==='uzi'){
+   for(const side of [-1,1])shape(o,grey,side*.038,.147,.064,.014,.205,.016)
+   shape(o,black,0,.252,.029,.085,.025,.103)
+   shape(o,0x363e3f,0,-.149,.053,.107,.153,.107)
+   for(let j=0;j<5;j++)shape(o,black,0,-.094-j*.027,.043,.11,.011,.091)
+   for(const v of [.079,-.177])shape(o,black,0,v,.146,.065,.027,.057)
+   shape(mag,black,0,.12,-.1,.057,.066,.251,0,-.118)
+   shape(mag,grey,0,.105,-.219,.063,.073,.02)
+  }else if(id==='akm'){
+   shape(o,black,0,-.018,.122,.097,.268,.072,2)
+   shape(o,wood,0,-.291,.075,.092,.207,.108)
+   shape(o,black,0,-.358,.151,.037,.248,.039,2)
+   shape(o,black,0,-.489,.152,.033,.03,.111,0,.19)
+   for(let i=0;i<4;i++){
+    const y=-.011*i*i
+    shape(mag,black,0,.039+y,.012-.058*i,.072,.099,.09,0,-i*.288)
+    for(const s of [-1,1])shape(mag,0x494943,s*.037,.039+y,.012-.058*i,.009,.018,.078,0,-i*.288)
+   }
+  }else if(id==='sg550'){
+   shape(o,tint,0,-.334,.087,.089,.329,.103)
+   for(let i=0;i<7;i++)shape(o,black,0,-.238-.034*i,.108,.092,.017,.022)
+   for(const v of [.038,-.098])shape(o,black,0,v,.16,.047,.033,.077)
+   shape(o,black,0,-.03,.196,.067,.276,.067,2)
+   shape(o,0x344034,0,-.146,.196,.091,.087,.091,2)
+   shape(o,cyan,0,-.192,.196,.067,.009,.067,2)
+   shape(mag,0x564d3a,0,0,-.025,.068,.089,.188,0,-.134)
+   shape(mag,black,0,-.012,-.119,.072,.099,.017,0,-.134)
+  }else if(id==='mp'){
    shape(mag,black,0,.036,-.032,.068,.094,.226,0,-.078)
    shape(mag,grey,0,.039,-.147,.08,.101,.027,0,-.078)
    for(const side of [-1,1])shape(mag,grey,side*.034,.041,-.042,.007,.015,.118,0,-.078)

@@ -450,3 +450,88 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 #touch.paveBug #stick{height:calc(var(--b)*1.17);border-radius:999px}
 #touch.paveBug [data-key=alt] span{font-size:clamp(9px,calc(var(--b)*.2),14px);white-space:normal;line-height:1.04}
 #game.paveFlug :is(#ammo,#armament,#salvage,#health,#alarm){display:none}
+/* Modus und Vorrat liegen genau über ihren Anzeigen auf dem Sichtschirm. */
+#bugfelder{position:absolute;display:flex;z-index:3;pointer-events:auto;touch-action:none}
+#game #bugfelder button{appearance:none;border:0;min-width:0;min-height:0;padding:0;background:transparent!important;box-shadow:none;transform:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#bugfelder button+button{flex:1}
+#game #bugfelder button:is(:active,:focus-visible){outline:2px solid #ffca63;outline-offset:-3px}
+#game.bugplatz #hint{top:max(17vh,57px);max-width:44vw}
+#game.bugplatz #goal{max-width:22vw}
+#game.bugplatz #kurzbefehle{display:none}
+
+
+/* Einsatzanzeige. Die Mitte hat genau einen Platz für Auftrag oder Warnung. */
+#auftrag,#anflug,#fahrzustand,#abwehr{position:absolute;z-index:3;line-height:1.1;color:var(--paper);background:#101316ef}
+#auftrag,#anflug{left:50%;transform:translateX(-50%);top:var(--safe);width:max-content;max-width:46vw;text-align:center;font:clamp(17px,2.95vh,31px)/1.08 Block;text-transform:uppercase;padding:6px 13px;border-bottom:3px solid #ffce66;text-wrap:balance}
+#anflug{color:#ffce66;letter-spacing:.025em}
+#anflug.gefahr{background:#a91a15;color:#fff;border-color:#ffdb91}
+#game.einsatz #goal{padding:7px 9px;border-color:#ffce66;max-width:24vw;font:700 clamp(11px,1.7vh,16px)/1.18 Text}
+#game.einsatz #goal strong{color:#ffce66;margin:0}
+#game.einsatz #goal span:not(:empty){display:block;margin-top:4px}
+#game.einsatz.touch #goal{min-height:36px;display:grid;align-content:center}
+#game.einsatz:has(#fahrzustand:not([hidden])) :is(#ammo,#armament,#alarm){display:none}
+#fahrzustand,#abwehr{top:calc(var(--safe) + 38px);left:var(--safe);padding:6px 9px;width:clamp(128px,20vw,215px);font:clamp(14px,2.1vh,21px)/1.1 Block;text-transform:uppercase;letter-spacing:.02em}
+#fahrzustand progress{display:block;appearance:none;width:100%;height:7px;margin-top:4px;background:#515353;color:var(--mint)}
+#fahrzustand progress::-webkit-progress-bar{background:#515353}
+#fahrzustand progress::-webkit-progress-value{background:currentColor}
+#fahrzustand progress::-moz-progress-bar{background:currentColor}
+#fahrzustand.kritisch progress{color:#ff5c39}
+#game #abwehr{top:calc(var(--safe) + 86px);min-height:41px;border-left:4px solid var(--mint);color:var(--mint);pointer-events:auto;touch-action:none}
+#game #abwehr[aria-disabled=true]{color:#ddd6c6;border-color:#858476}
+#game #abwehr.on{background:var(--mint);color:#111}
+#game.einsatz:has(#anflug:not([hidden])) :is(#hint,#salvage){visibility:hidden}
+#game.einsatz.touch:has(#fahrzustand:not([hidden])) #health{top:auto;bottom:var(--safe);font-size:18px}
+@media(max-width:650px) and (orientation:portrait){
+ #auftrag,#anflug{top:calc(var(--safe) + 48px);max-width:88vw;padding:6px 8px;font-size:17px}
+ #game.einsatz:has(#auftrag:not([hidden])) :is(#health,#ammo){margin-top:53px}
+ #game.einsatz #goal{max-width:44vw}
+ #game.einsatz #fahrzustand{top:calc(var(--safe) + 101px)}
+ #game.einsatz #abwehr{top:calc(var(--safe) + 144px)}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #auftrag,#anflug{font-size:clamp(14px,2.25vw,18px);max-width:46vw;padding:4px 6px}
+ #game.einsatz #goal{min-height:30px;padding:4px 7px}
+ #game.einsatz #fahrzustand{top:calc(var(--safe) + 31px);padding:4px 6px}
+ #game.einsatz #abwehr{top:calc(var(--safe) + 68px);min-height:36px;padding:4px 6px}
+}
+
+
+/* Materialschein vor der Ausgabe. Native Auswahllisten bleiben auf Touch
+   und mit der Tastatur bedienbar. */
+#ausgabeplan:not([open]){display:none}
+#ausgabeplan{display:block;width:min(700px,95vw);max-height:94dvh;margin:auto;padding:clamp(15px,3.5vmin,34px);border:2px solid var(--ink);overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#ausgabeplan::backdrop{background:#0b1016df}
+#ausgabeplan header{border-block:3px solid;padding-block:7px 10px}
+#ausgabeplan h2{font-size:clamp(28px,5.6vmin,47px);margin-top:4px}
+#ausgabeplan header small{color:#9b1c18;letter-spacing:.13em}
+#ausgabeplan p{font:clamp(13px,1.9vmin,17px)/1.35 Text;margin:12px 0}
+.ausgabeZeile{display:grid;grid-template-columns:1.2em minmax(0,1fr) minmax(115px,29%);gap:clamp(7px,1.6vw,16px);align-items:center;padding:10px 0;border-top:1px dashed #686861;font:clamp(21px,4.8vmin,34px)/1 Block}
+.ausgabeZeile b{color:#a31b17;align-self:start;padding-top:15px}
+.ausgabeZeile small{display:block;font:700 12px/1.4 monospace;margin-bottom:3px}
+.ausgabeZeile select{display:block;width:100%;border:1px solid #373835;border-radius:0;background:#fffcf1;color:var(--ink);padding:4px;font:clamp(17px,3.4vmin,24px)/1.12 Block;min-height:36px}
+.ausgabeZeile select:disabled{color:var(--ink);opacity:1;background:#e1dccb}
+.ausgabeZeile span,.ausgabeZeile div:last-child label{display:block;font:13px/1.25 Text;margin-top:5px}
+.ausgabeZeile output{display:block;text-align:right;font:clamp(19px,3.8vmin,28px)/1 Block}
+.ausgabeZeile div:last-child label{text-align:right;white-space:nowrap;cursor:pointer}
+.ausgabeZeile input{vertical-align:middle;accent-color:#a31b17;height:18px;width:18px}
+#ausgabeplan footer{display:flex;align-items:center;justify-content:space-between;border-top:3px solid var(--ink);padding-top:12px;gap:8px}
+#ausgabeplan footer button{width:auto;min-height:42px}
+@media(max-width:500px){
+ .ausgabeZeile{grid-template-columns:minmax(0,1fr) 112px}
+ .ausgabeZeile b{display:none}
+ .ausgabeZeile span{font-size:12px}
+ #ausgabeplan footer button{padding:9px;font-size:18px}
+}
+@media(max-height:490px){
+ #ausgabeplan{padding:9px 16px}
+ #ausgabeplan header{padding:3px;display:flex;gap:12px;align-items:center}
+ #ausgabeplan h2{font-size:22px}
+ #ausgabeplan p{margin:5px 0}
+ .ausgabeZeile{padding:4px 0}
+ .ausgabeZeile span{display:none}
+ #ausgabeplan footer{padding-top:5px}
+}
+
+#game.touch #abwehr{border:2px solid currentColor;border-radius:6px;text-align:center;min-height:44px;background:#092323f5;box-shadow:inset 0 -3px #0007}
+#game.touch #abwehr[aria-disabled=true]{background:#12191ee8}
+#game.touch #abwehr.on{color:#101316;background:var(--mint)}

@@ -154,7 +154,7 @@ spielen(s,0,ereignis,{
    const e=q.enemies.find(e=>e.amKabel)
    assert(e&&!e.board&&Math.hypot(kabel.x-e.x,kabel.z-e.z)<1.24&&Math.abs(kabel.y-e.y)<.38)
    assert(clear(q,{...e,y:e.y+1.13},{...kabel,y:kabel.y+.76},.01))
-   assert(aufgabe(q)[0].includes('Kontakt am Sender'))
+   assert(aufgabe(q)[4].includes('Kontakt am Sender'))
    kontakt??={posten:e.posten,t:kurz(q.t-beginn),signal:sw.signal}
    blockiert++
    speichern(q,'kontakt')

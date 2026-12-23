@@ -25,13 +25,14 @@ function neu(y){
  assert.deepEqual(lift(s).halte,[0,12])
  return s
 }
-// Auch die leere Station muss den Marker auf ihrer begehbaren Seite haben.
+// Die leere Station ist kein Missionsziel.
 for(const y of [0,12]){
  const s=neu(y),ziel=vorplatz(y)
  s.sw.evidence=y===0
  const [text,ort]=aufgabe(s)
- assert.match(text,/Lastenlift/)
- assert.deepEqual(ort,[ziel.x,ziel.y+1.14,ziel.z])
+ const b=y===0?m.exit:m.nodes.Regie
+ assert.match(text,y===0?/Bergportal/:/Aufnahmetrakt/)
+ assert.deepEqual(ort,[b.x,b.y+1.14,b.z])
 }
 function pruefeStand(s){
  assert(pruefeFahrt(s,m),lift(s).state)

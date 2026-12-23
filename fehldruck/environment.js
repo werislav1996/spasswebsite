@@ -73,7 +73,9 @@ function steckbolzen(s,b,pos,normal){
  attachBolt(at,b,normal)
  s.bolts.push(at)
 }
+import {glasbruch} from './swiss-glas.js'
 export function impact(s,hit,a,emit,cosmetic=true){
+ if(glasbruch(s,hit,emit))return
  const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
  if(pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe')vent(s,emit)

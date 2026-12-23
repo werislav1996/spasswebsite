@@ -49,8 +49,8 @@ const fehler=[
 const start=beginn()
 const ansicht=v=>[v.x,v.y,v.z,v.pave.quer,v.pave.drift].map(r)
 const abschuss=[94,95,96,97,98,99,100,183.375].map(x=>Math.round(x*120))
-function befehle(j,richtung){
- const t=j*dt,ruhig=richtung>0,i={motion:ruhig}
+function befehle(j,richtung,spiel){
+ const t=j*dt,ruhig=richtung>0,i={motion:ruhig,flare:!!eigeneFahrt(spiel)?.flugschutz?.flug.length}
  if(!richtung)return i
  if(richtung<0){
   if(t<7||t>=11&&t<11.8||t>=12.2&&t<13)i.fire=true
@@ -61,7 +61,10 @@ function befehle(j,richtung){
   if(t>=85&&t<92)Object.assign(i,{fire:true,dy:t<85.4?-.009:0,dx:t<85.4?-.012:0})
   if(t>=93.5&&t<100.5||t>=188&&t<189)i.fire=true
   if(abschuss.includes(j))i.alt=true
-  if(abschuss.some(k=>j>=k&&j<k+85))i.altHeld=true
+  if(abschuss.some(k=>j>=k&&j<k+8))i.altHeld=true
+  // Kontrollpunkte mit bewusst gelöstem Abzug lassen sich identisch fortsetzen.
+  if([94.1*120,100.25*120].some(k=>Math.abs(k-j)<.5))i.fire=false
+  if(t>=182.75&&t<183.375)i.fire=true
   if(t>=111&&t<116)i.x=1
   if(t>=136&&t<151)i.x=-1
   if(t>=157&&t<179)i.x=1
@@ -71,6 +74,8 @@ function befehle(j,richtung){
   if(t>=86&&t<99)Object.assign(i,{dy:.03,fire:true})
   if(j>=87*120&&j<=94*120&&j%120===0)i.alt=true
   if(j===89*120+1)i.slowPress=true
+  // Auch im Fokuslauf nach dem Kontrollpunkt bewusst neu drücken.
+  if(t>=94.1&&t<94.2)i.fire=false
  }
  return i
 }
@@ -120,7 +125,7 @@ function flug(richtung){
   if(e.type==='boom'&&e.pave==='rakete')q.treffer.push([r(v.pave.zeit),e.schuss,e.mat])
  }
  while(v.state==='fahrt'&&j<landung*120+600){
-  const alt={...b},a=v.pave,k=Math.round(a.zeit*120),i=befehle(k,richtung)
+  const alt={...b},a=v.pave,k=Math.round(a.zeit*120),i=befehle(k,richtung,s)
   if(i.slowPress&&fokus)delete i.slowPress
   step(s,{...i},dt,emit);j++
   assert.equal(s.mode,'play')
@@ -183,16 +188,17 @@ function flug(richtung){
   assert(k[0]>.23&&k[0]<.26&&q.hitzesperre>5&&q.hitzesperre<6.1)
   assert(Math.abs((k.length-1)/(k.at(-1)-k[0])-20)<.1)
   assert(mg.every((a,i)=>a[1]===(i%2?1:-1)))
-  assert(mg.length>30&&(mg.length-1)/(mg.at(-1)[0]-mg[0][0])>15)
+  assert(mg.length>200&&Math.abs((mg.length-1)/(mg.at(-1)[0]-mg[0][0])-40)<.1)
   assert.deepEqual(q.raketen.map(k=>k[1]),[-1,1,-1,1,-1,1,-1,1])
   const letzte=q.raketen.at(-1)
   assert(q.treffer.filter(([t,n])=>n===letzte[2]&&t>183.4&&t<186.8).length===1)
-  assert.deepEqual(v.pave.raketen,[0,0]);assert(q.mg.some(([t])=>t>=letzte[0]))
+  assert.deepEqual(v.pave.raketen,[4,4]);assert.equal(v.pave.reserve,16)
+  assert(q.mg.some(([t])=>t>=letzte[0]-.05))
   assert(q.quer.some(([t,x])=>x===-12)&&q.quer.some(([t,x])=>x===12))
   const replays=process.argv.includes('--alle')?sicherungen:sicherungen.slice(0,1)
   for(const [k,raw] of replays){
    const neu=einlesen(raw)
-   for(let z=k;z<j;z++)step(neu,befehle(z,richtung),dt)
+   for(let z=k;z<j;z++)step(neu,befehle(z,richtung,neu),dt)
    assert.deepEqual(neu.sw.ride,s.sw.ride)
    assert.deepEqual(neu.sw.konvoi,s.sw.konvoi)
    assert.deepEqual(neu.enemies,s.enemies)
@@ -203,13 +209,13 @@ function flug(richtung){
  if(richtung>0){
   assert(fokus&&q.quer.some(([t,x])=>x===12))
   assert.equal(q.raketen.length,8)
-  assert(q.mg.some(([t])=>t>q.raketen.at(-1)[0]+1),'MG bei leeren Behältern')
+  assert(q.mg.some(([t])=>t>q.raketen.at(-1)[0]+1),'MG während der Raketenladung')
  }
  if(!richtung)assert(!s.sw.ride.schuss&&q.quer.every(([t,x])=>!x))
  q.hp=r(v.hp);q.takte=j
  step(s,{use:true},dt)
  for(let n=0;n<175;n++)step(s,{},dt)
- assert(!s.sw.seat&&!fahrtZiel(s,m))
+ assert(!s.sw.seat&&!fahrtZiel(s,m),JSON.stringify({sitz:s.sw.seat,zustand:v.state,hp:v.hp,modus:s.mode,p:s.p.hp,ziel:fahrtZiel(s,m)}))
  const {blick,quer,proben,kaelte,mg,...werte}=q
  console.log(JSON.stringify({...werte,anlauf:kaelte[0],serie:kaelte.length,bug:mg.length}))
  if(process.argv.includes('--spur'))console.log(JSON.stringify(q))

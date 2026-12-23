@@ -233,13 +233,15 @@ const danach=bilanz(nachlauf),davor=bilanz(tuer.filter(q=>q.k<406))
 const antritt=wache.find(q=>q.k===301).sprung,halt=wache.find(q=>q.k===508).sprung
 assert.equal(griff.griff,7)
 assert(griff.weg<.0001&&tuer.find(q=>q.k===405).weg>.02&&nachlauf.length===48)
-// E/27 hält seit dem Wechsel vom Pressesteg zum Versand einmal zusätzlich.
-// Die vier früheren Zürcher Stopps müssen weiterhin im selben Takt liegen.
+// Der aktuelle Dienst erreicht in Zürich zusätzlich die Halte von E/24
+// und E/26. Die vier früheren Stopps bleiben auf denselben Takten.
 const zStopps=stopps.filter(q=>q.posten.startsWith('swiss01/')).map(q=>[q.posten,q.k])
 assert.deepEqual(zStopps,[['swiss01/A/2',508],['swiss01/A/2',971],
- ...(referenz?[]:[['swiss01/E/27',1178]]),['swiss01/C/9',1367],['swiss01/A/2',1434]])
-assert.equal(aufrecht.anzahl,referenz?43:44)
-assert.equal(alle.anzahl,referenz?44:45)
+ ...(referenz?[]:[['swiss01/E/24',1099],['swiss01/E/26',1174],['swiss01/E/27',1178],
+   ['swiss01/E/26',1319],['swiss01/E/24',1360]]),['swiss01/C/9',1367],['swiss01/A/2',1434]])
+if(!referenz)assert.deepEqual(bericht.start.map(q=>q.stopps),[9,5,3,3,1,0,9,7,2,2,4,6])
+assert.equal(aufrecht.anzahl,referenz?43:50)
+assert.equal(alle.anzahl,referenz?44:51)
 assert(stopps.every(q=>q.bewegung&&Number.isFinite(q.danach)))
 assert(Math.abs(kueche.meter-1.141)<.001)
 const phasen=bericht.kontakte.flatMap(q=>q.phasen)
@@ -263,13 +265,8 @@ if(referenz){
  if(process.env.GANGVERGLEICH){
   const vorher=JSON.parse(readFileSync(process.env.GANGVERGLEICH,'utf8'))
   const alt=spur(vorher),neu=JSON.parse(JSON.stringify(spur(bericht),rund))
-  if(alt.starts[0].stopps===4){
-   // Den geänderten Zürcher Patrouillenweg separat gegen beide gemessenen
-   // Strecken prüfen. Alle übrigen Wege und Stopps bleiben direkt vergleichbar.
-   assert.deepEqual(alt.starts.shift(),{op:'swiss01',meter:126.7235,stopps:4})
-   assert.deepEqual(neu.starts.shift(),{op:'swiss01',meter:122.156688,stopps:5})
-   neu.halt=neu.halt.filter(([id,k])=>id!=='swiss01/E/27'||k!==1178)
-  }
+  // Der optionale exakte Vergleich setzt dieselbe Karte und Besetzung
+  // voraus. Die V4/V6-Sohlenprobe verwendet stattdessen v6-gang.mjs.
   assert.deepEqual(neu,alt,'Veränderter Simulationsweg')
  }
  for(const q of [alle,aufrecht])assert(q.ueber20===0&&q.p95<.06&&q.max<=.1,'Patrouillenstopps')

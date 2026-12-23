@@ -285,7 +285,7 @@ function dachmodell(k,root,v){
   inv.copy(root.quaternion).invert()
   kranz.position.set(0,basis.y-root.position.y,0).applyQuaternion(inv)
   kranz.quaternion.setFromAxisAngle(hoch,-(q.turret??q.yaw)).premultiply(inv)
-  lager.rotation.x=q.pitch||0
+  lager.rotation.x=q.waffenausfall?-.29:q.pitch||0
   const stoss=eigen?q.pull:Math.max(0,1-(s.t-(q.ausgeloest??-10))*6)
   schlitten.position.z=stoss*(schwer?.145:.081)
   warnung.visible=!!(q.zielt&&q.hp&&!q.waffenausfall)
@@ -716,8 +716,8 @@ export function modell(k,v,map){
    k.end()
   }
   bewegung.push((q,s,options)=>{
-   const age=s.t-q.hit,aus=!!q.hp||q.gesunken!=null||s.sw.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
-   schwel.visible=!aus&&age<27
+   const age=s.t-q.hit,aus=!!q.hp&&!q.antriebAus||q.gesunken!=null||s.sw.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
+   schwel.visible=!aus&&!q.hp&&age<27
    if(schwel.visible){
     schwel.position.set(0,m.h*.89,-m.d*.22)
     schwel.scale.setScalar((1-age/27)*(1+.19*Math.sin(age*13)))
@@ -727,7 +727,7 @@ export function modell(k,v,map){
     if(!w.visible)continue
     const t=(age*.29+j/3)%1,x=t*t*4
     w.position.set(x*Math.cos(q.yaw),m.h+5.4*t,-m.d*.22-x*Math.sin(q.yaw))
-    w.scale.setScalar((1-age/51)*Math.sin(t*P)*1.33)
+    w.scale.setScalar((1-age/51)*Math.sin(t*P)*(q.hp?.6:1.33))
    }
   })
  }

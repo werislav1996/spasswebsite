@@ -191,7 +191,7 @@ for(const practice of [false,true]){
 for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const reference=testRig(id);
   if(id==='gatling')reference.advance(49,{fire:true});else if(id==='flamer')reference.advance(13,{fire:true});else reference.tick({pressed:true});reference.advance(150);
-  const needed=reference.events.filter(e=>e.action!=='switch'&&e.id===id&&e.type!=='shot'&&id!=='bow');
+  const needed=reference.events.filter(e=>!['senken','switch','anlegen'].includes(e.action)&&e.id===id&&e.type!=='shot'&&id!=='bow');
   for(const delay of [0,1,12,24,48,70,95]){
     const r=testRig(id);
     if(id==='gatling')r.advance(49,{fire:true});else if(id==='flamer')r.advance(13,{fire:true});else r.tick({pressed:true});r.advance(delay);
@@ -201,7 +201,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
     assert.equal(current(weaponView(r.w)).id,id);
     const cut=r.events.length;
     r.advance(id==='fern'?190:162);
-    const actual=r.events.filter(e=>e.action!=='switch'&&e.id===id&&e.type!=='shot'&&id!=='bow');
+    const actual=r.events.filter(e=>!['senken','switch','anlegen'].includes(e.action)&&e.id===id&&e.type!=='shot'&&id!=='bow');
     assert.deepEqual(actual,needed,id+' Mechanik nach Wechsel bei '+delay);
     assert.equal(r.events.slice(cut).filter(e=>e.action==='switch').length,1);
     assert.equal(current(weaponView(r.w)).id,slot);

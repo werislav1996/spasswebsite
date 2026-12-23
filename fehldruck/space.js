@@ -18,7 +18,7 @@ import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
 import {fuhrparkSperre,tunnelprofil} from './swiss-fuhrpark.js'
 export function ground(p,s){
- if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,true)?.mat||([4,9].includes(s.sw.n)?'wet':'concrete')
+ if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,'belag')||(s.sw.n===9?'snow':'concrete')
  const belag=schichtBoden(p,s)
  if(belag)return belag
  if(!s?.op&&p.x>100&&p.z<66)return p.z<51?'metal':p.z<55?'tile':p.z<60?'wood':'paper'
@@ -179,7 +179,7 @@ function geometry(s){
  if(!s.op)return original
  if(s.sw){
   const m=karte(s.op)
-  if(!swissMaps.has(m))swissMaps.set(m,collisionMap({...m,solids:m.solids.concat(tunnelprofil(m))},true))
+  if(!swissMaps.has(m))swissMaps.set(m,collisionMap({...m,solids:m.solids.concat(m.glasteile,m.standteile,tunnelprofil(m))},true))
   return swissMaps.get(m)
  }
  if(!extraMaps.has(s.op))extraMaps.set(s.op,collisionMap(editions[s.op]))
@@ -258,7 +258,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  if(f<0||f>y+.39)return false
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*1048576)||empty){
   const b=obstacle(s,base)
-  if(!b||b.floor||b.high<=y+.23||b.low>=y+h)continue
+  if(!b||b.floor||b.nurStrahl||b.high<=y+.23||b.low>=y+h)continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (!b.strahl||b.test(x,y,z,r,h))&&(b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
@@ -280,9 +280,9 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
  for(const a of ['x','z']){
   const x=a==='x'?p.x+dx:p.x,z=a==='z'?p.z+dz:p.z,y=floorAt(x,z,p.y,s)
   // Ein freier Sprung hat keine eigene Standfläche auf Möbeln oder Holmen.
-  // In Zürich und Kloten je Achse bis zum Landeboden prüfen. Auch beim
+  // In der Kampagne je Achse bis zum Landeboden prüfen. Auch beim
   // Absteigen von einer Ablage muss der ganze Körper am Ziel Platz haben.
-  const fuss=canFall&&p===s.p&&(s.op==='swiss01'||s.op==='swiss02')?Math.min(y,p.y):p.y
+  const fuss=canFall&&p===s.p&&s.sw?Math.min(y,p.y):p.y
   if(!stand(s,x,fuss,z,r,h+(p.y-fuss))||!canFall&&y<p.y-.59)continue
   p.x=x;p.z=z
   if(!canFall||p.ground&&Math.abs(y-p.y)<.39)p.y=y
@@ -362,7 +362,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+1048576*Math.floor(p.z/4))||empty:auswahl?auswahl(p,q,range):all
  for(const base of parts){
-  if(durchGlas&&base.kind==='sglass'||skipId&&base.damageId===skipId||skipSupport&&base.damageId===skipSupport)continue
+  if(base.fenster||base.bauteile||durchGlas&&base.kind==='sglass'||skipId&&base.damageId===skipId||skipSupport&&base.damageId===skipSupport)continue
   const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))
  }
  if(s.sw)for(const w of karte(s.op).wegdecken){
@@ -407,11 +407,12 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   // Die weiche Trefferfläche nutzt dieselbe Faserdekale wie die Papierrollen.
   body={mat:material==='filz'?'paper':material,floor:true}
  }
+ if(body?.id==='Stegplatte')body={...body,floor:true}
  return {d:limit,body,at:add(p,v,limit)}
 }
 export function clear(s,a,b,tol=.03,durchGlas=false,skipVehicle=null){
  const d=len(a,b)
- if(d<tol)return true
+ if(d<tol||d<1e-9)return true
  const v={x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d}
  return !wall(s,a,v,d-tol,undefined,durchGlas,null,null,skipVehicle).body
 }

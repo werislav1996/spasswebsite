@@ -1,5 +1,5 @@
 """H6 und A7 über echte Eingabeschichten. Chrome, Touch via CDP, Gamepad-API emuliert."""
-import argparse
+import argparse,base64
 import importlib
 import json
 from pathlib import Path
@@ -8,7 +8,9 @@ from playwright.sync_api import sync_playwright
 film=importlib.import_module('swiss-luftfilm')
 
 def pruefen(pg,url,datei,ziel,geraet):
-    touch=geraet=='touch'
+    touch=geraet in ('touch','links','eng')
+    if geraet=='links':
+        pg.add_init_script("""localStorage.setItem('nassfutter.fehldruck.touch.v1',JSON.stringify({landscape:{mirror:true,profil:'kompakt'}}))""")
     pad=geraet=='pad'
     if pad:
         pg.add_init_script("""window.tasten=[];window.stick=0;
@@ -16,12 +18,12 @@ def pruefen(pg,url,datei,ziel,geraet):
            buttons:Array.from({length:17},(_,j)=>({value:+tasten.includes(j),pressed:tasten.includes(j)}))}]})""")
     film.laden(pg,url,datei)
     tab=pg.context.new_cdp_session(pg)
-    tasten={'alt':5,'fire':7,'aim':6,'swap':3,'use':0}
+    tasten={'alt':5,'fire':7,'aim':6,'swap':3,'use':0,'paveModus':3,'paveLaden':2}
     finger={}
     def punkt(key):
         if key=='walk':
-            return (112,299)
-        b=pg.locator('#touch [data-key='+key+']').bounding_box()
+            return (732 if geraet=='links' else 98,min(299,pg.viewport_size['height']-55))
+        b=pg.locator('#game [data-key='+key+']:visible').first.bounding_box()
         assert b,(key,'Taste fehlt')
         return (b['x']+b['width']/2,b['y']+b['height']/2)
     def sende(event):
@@ -47,7 +49,7 @@ def pruefen(pg,url,datei,ziel,geraet):
                 elif key=='swap':
                     pg.mouse.wheel(0,-100)
                 else:
-                    pg.keyboard.down({'walk':'d','alt':'b','use':'f'}[key])
+                    pg.keyboard.down({'walk':'d','alt':'b','use':'f','paveModus':'h','paveLaden':'r'}[key])
     def los():
         if touch:
             finger.clear()
@@ -55,13 +57,20 @@ def pruefen(pg,url,datei,ziel,geraet):
         elif pad:
             pg.evaluate('()=>{window.tasten=[];window.stick=0}')
         else:
-            for key in ['b','d','f']:
+            for key in ['b','d','f','h','r']:
                 pg.keyboard.up(key)
             for b in ['left','right']:
                 pg.mouse.up(button=b)
     daten=[]
+    video=None
     def tick(n,titel):
-        q=pg.evaluate('n=>eingabetest(n)',n)
+        if video:
+            assert not n%4
+            for j in range(n//4):
+                q,jpeg=pg.evaluate('geraetFilm(4)')
+                video.stdin.write(base64.b64decode(jpeg))
+        else:
+            q=pg.evaluate('n=>eingabetest(n)',n)
         daten.append([titel,q])
         print(geraet,titel,q['index'],q.get('sitz',q.get('waffe')),q.get('munition'),q['schuss'],round(q['fov'],1),flush=True)
         assert q['mode']=='play'
@@ -86,30 +95,66 @@ def pruefen(pg,url,datei,ziel,geraet):
                 foto(name)
         else:
             pg.evaluate('a=>spurBild(a)',[79*120,False,False])
-            tick(2,'Tür')
+            vor=tick(4,'Tür')
+            if touch:assert pg.evaluate("document.getElementById('touch').classList.contains('mirrored')")==(geraet=='links')
+            if geraet in ('desktop','touch'):video=film.encoder(ziel/(geraet+'-hin.webm'),30)
             druck('fire','aim','alt','walk')
             tick(108,'Gehaltener Druck')
             an=tick(52,'Hingang')
-            nach=tick(562,'Vorne')
+            nach=tick(560,'Vorne')
+            if video:
+                video.stdin.close()
+                assert video.wait()==0
+                video=None
+            assert vor['hand']==nach['hand']
             assert nach['sitz']=='bug' and nach['munition']==[4,4] and an['schuss']==nach['schuss']
             assert nach['zoom']==0 and abs(nach['quer'])<.001
             los();tick(10,'Neue Belegung')
             druck('walk','fire','aim','alt')
             q=tick(155,'Gleichzeitig')
             foto('versetzt')
-            assert sum(q['munition'])==7 and q['schuss']>nach['schuss']+1 and q['quer']>1 and q['zoom']>.9,q
+            assert q['munition']==[2,2] and q['reserve']==24 and q['seite']==-1 and q['schuss']>nach['schuss']+1 and q['quer']>1 and q['zoom']>.9,q
             assert pg.evaluate('halteprobe()')
             ruhe=tick(38,'Wiederaufnahme')
             assert ruhe['schuss']==q['schuss'] and ruhe['munition']==q['munition']
             los();tick(12,'Gelöst')
-            druck('alt');q=tick(128,'Zweiter Druck')
-            assert q['munition']==[3,3]
-            los();tick(20,'Gelöst')
+            druck('paveModus')
+            assert tick(8,'Moduswechsel')['modus']=='lock'
+            foto('lock')
+            los();tick(5,'Gelöst')
+            druck('paveModus')
+            assert tick(9,'Zurück')['modus']=='frei'
+            los();tick(5,'Gelöst')
+            druck('paveLaden','fire')
+            q=tick(62,'Nachladen mit MG')
+            assert q['laden'] and all(m['spin']>.9 for m in q['mg']) and q['hand']==vor['hand'],q
+            foto('laden')
+            los();tick(8,'Gelöst')
+            druck('alt')
+            q=tick(390,'Während Laden gehalten')
+            assert q['munition']==[4,4] and q['reserve']==20 and not q['laden']
+            los();tick(12,'Gelöst')
+            druck('fire','alt')
+            q=tick(27,'Zwei Daumen')
+            assert q['munition']==[3,3],q
+            if touch:
+                finger.clear()
+                sende('touchCancel')
+                nach=tick(55,'Finger abgebrochen')
+                assert q['munition']==nach['munition'] and nach['schuss']==q['schuss']
+            else:los()
+            q=tick(20,'Gelöst')
             # Alle weiteren Takte gehen weiterhin durch sample und merge.
-            tick(182*120-q['index']-20,'Voller Cockpitdurchgang')
+            tick(182*120-q['index'],'Voller Cockpitdurchgang')
+            if geraet in ('desktop','touch'):video=film.encoder(ziel/(geraet+'-zurueck.webm'),30)
             druck('fire','aim','alt','walk')
-            an=tick(202,'Rückweg')
-            nach=tick(529,'Zurück')
+            an=tick(200,'Rückweg')
+            nach=tick(520,'Zurück')
+            if video:
+                video.stdin.close()
+                assert video.wait()==0
+                video=None
+            assert nach['hand']==vor['hand']
             assert nach['sitz']=='tuer' and an['schuss']==nach['schuss']
             los();tick(12,'Neu belegen')
             druck('fire');q=tick(67,'Wieder Minigun')
@@ -126,6 +171,7 @@ def pruefen(pg,url,datei,ziel,geraet):
             assert fuss['status']=='Fuss',fuss
             foto('ausgestiegen')
     finally:
+        if video and not video.stdin.closed:video.stdin.close();video.wait()
         (ziel/(datei.name+'-'+geraet+'.json')).write_text(json.dumps(daten,indent=2),encoding='utf-8')
 
 if __name__=='__main__':
@@ -140,9 +186,9 @@ if __name__=='__main__':
         with sync_playwright() as pw:
             chrome=pw.chromium.launch(channel='chrome',args=['--enable-gpu','--use-angle=d3d11'])
             fehler=[]
-            for ger in opt.geraete or ['desktop','pad','touch']:
-                touch=ger=='touch'
-                w,h=(844,390) if touch else (1280,720)
+            for ger in opt.geraete or (['desktop','pad','touch'] if opt.spur.name.startswith('10') else ['pad','links','eng','desktop','touch']):
+                touch=ger in ('touch','links','eng')
+                w,h=(667,320) if ger=='eng' else (844,390) if touch else (1280,720)
                 pg=chrome.new_page(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch,device_scale_factor=1)
                 try:
                     pruefen(pg,'http://127.0.0.1:%d/fehldruck/'%server.server_port,opt.spur,opt.ziel,ger)

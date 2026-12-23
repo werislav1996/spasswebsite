@@ -399,7 +399,7 @@ function oberalp(k,m){
  const platz=m.nodes.Dorfplatz
  B(platz.x-5,.135,platz.z+4,2.02,.27,.9,0x8b7255,19)
  for(const x of [-170.03,-167.97])C(x,.519,64,.17,1.038,.17,0x694529,19)
- for(let j=0;j<8;j++)B(479+j*1.83,138.12,22.54,.1,4.18,.22,0x5a3922,19)
+ for(const b of m.solids)if(b.id==='Schirmstütze')B(b.x,b.y,b.z,b.w,b.h,b.d,0x5a3922,19)
  B(486,136.024,14.21,3.32,.034,1.51,0x5f3b32,7)
  const g=m.nodes.Gasthaus
  for(const x of [g.x-12,g.x+12])B(x,1.91,g.z-8.33,2.35,.13,.067,0xffd693,12)
@@ -525,7 +525,7 @@ export function ortsbau(k,m,bewegt){
  arbeitsbild(k,m,bewegt)
  if(m.n===4||m.n===5)reussbild(k,m,bewegt)
  if(m.n===5||m.n===12)anschluss(k,m.nodes[m.n===5?'Bildwagen':'Bildtechnik'],bewegt)
- for(const b of m.solids.filter(b=>b.bau&&!b.boden&&b.mat==='glass'&&!(m.n===2&&b.id==='Stegfenster')&&!(m.n===4&&(b.meggenStiege||b.leibung)))){
+ for(const b of m.solids.filter(b=>b.bau&&!b.boden&&!b.fenster&&b.mat==='glass'&&!(m.n===2&&b.id==='Stegfenster')&&!(m.n===4&&(b.meggenStiege||b.leibung)))){
   const quer=b.w>b.d
   for(const d of [-.5,0,.5])k.box(b.x+d*(quer?b.w:0),b.y,b.z+d*(quer?0:b.d),.17,b.h,.17,steel,6)
  }

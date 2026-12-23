@@ -98,7 +98,7 @@ function munition(s,raum){
  assert.deepEqual(bestand(s),hand)
 }
 
-assert.deepEqual(Object.keys(m.waffenorte).sort(),Object.keys(koffer).sort())
+assert.deepEqual(Object.keys(m.waffenorte).sort(),[...Object.keys(koffer),...m.auslagen.map(f=>f.id)].sort())
 for(const [key,[id,mag]] of Object.entries(koffer)){
  const f=m.waffenorte[key],ziel={x:f.x,y:f.y+.106,z:f.z}
  assert.deepEqual(m.spots[key],[f.x,ziel.y,f.z])
@@ -152,6 +152,7 @@ for(const [key,[id,mag]] of Object.entries(koffer)){
 // nicht neu befüllen. Das alte leere Objekt gilt nur vor dem ersten Tausch.
 const beide=neu()
 for(const [key,f] of Object.entries(m.waffenorte)){
+ if(f.waffe)continue
  stelle(beide,f,f.y+.106)
  tick(beide,{slot:f.raum==='Werkzeug'?1:0})
  assert.equal(focus(beide)?.key,key)
@@ -165,7 +166,7 @@ beide.items={}
 assert.equal(lesen(JSON.stringify(beide)),null)
 
 const dir=process.argv[2],alt=neu()
-alt.items={}
+alt.items={};delete alt.sw.auslagen
 const datei=name=>readFileSync(join(dir,name+'.json'),'utf8')
 const namen=dir?JSON.parse(datei('liste')):['Start']
 assert(namen.length)

@@ -1,6 +1,7 @@
 // Jede Fahrt führt dieselben Figuren von ihrem ursprünglichen Sitz auf die Strasse.
 // Es gibt keinen Abgleich mit der Kamera und keine Ersatzbesatzung.
 import {notice} from './combat.js'
+import {truppBeschuss} from './swiss-bodentrupp.js'
 import {platzAbfahrt,platzTreffer} from './swiss-flugplatz.js'
 import {sitz,ausstieg,achse,lokal,fahrzeugMasse,fuhrparkSperre,fahrzeugSchaden} from './swiss-fuhrpark.js'
 import {add,vec,angle,face,clear,dist,len,sound,eyes,clamp,stand,wall} from './space.js'
@@ -22,6 +23,7 @@ const daten={
 }
 export function konvoiGrenzen(v,plan){
  if(v.kind!==plan.kind||!Object.hasOwn(daten,v.kind))return false
+ if(v.antriebAus!==undefined&&(v.antriebAus!==true||!['tank','apc'].includes(v.kind)||v.anlass!=='luftdienst'||v.hp>=v.maxHP*.21))return false
  const [max,tempo,beschl,bremse]=daten[v.kind]
  // Ältere Dienste fahren ihren gespeicherten Kurs mit der damaligen Reisegeschwindigkeit zu Ende.
  const alt=v.id==='swiss03/verfolger'&&v.tempo===21||v.id==='swiss03/vorhut'&&v.tempo===16||
@@ -131,7 +133,7 @@ export function fahrdienst(s,map,gruppe,start,folge,config,kennung){
   rotor:0,anlass:anlass??'reserve',sitze:gruppe.map(e=>e.id),zustand:'bereit',strecke:0,
   bleiben:!!config.bleiben,weiter:!!config.weiter,rampe:!!config.rampe,pilot:!!config.pilot,
   warnung:0,turret:0,pitch:0}
- const luft=s.sw.dienstVersion===3&&luftauftrag(map.n,key.split('/')[1],config,v.sitze)
+ const luft=s.sw.dienstVersion===3&&luftauftrag(map.n,key.split('/')[1],config,v.sitze,s.sw.schutzflug)
  if(luft){v.los=luft.los;v.schuetze=luft.schuetze}
  const vorgegeben=luft?.kurs||!config.stand&&map.konvoi?.[key.split('/')[1]]
  let kurs=vorgegeben?.length?vorgegeben:folge
@@ -382,6 +384,14 @@ function ausweichen(s,v){
 }
 function fahren(s,v,dt,emit,injure){
  if(v.geleit)return eskortieren(s,v,dt,emit,frei,besetzt,halt,protokoll)
+ if(v.antriebAus&&v.hp>0&&!v.defekt){
+  v.speed=Math.max(0,v.speed-v.bremse*dt)
+  const weg=v.speed*dt,ziel=achse(v,0,-weg)
+  if(weg>0&&frei(s,v,ziel)&&!besetzt(s,v,{...v,...ziel})){
+   Object.assign(v,ziel);v.strecke+=weg;kettenweg(v,weg,0,dt)
+  }else{v.speed=0;v.zustand='Posten';v.stand??=s.t}
+  return
+ }
  // Die zweite Welle folgt dem Tal, statt bereits beim Abheben auf der
  // unteren Piste zu sein. Die ursprüngliche Fahrt bleibt im alten Spielstand.
  const tief=(s.sw.n===6||s.sw.n===9)&&s.sw.ride?.flotte.find(q=>q.kind==='heli')?.tief
@@ -529,11 +539,13 @@ const deckung={
 }
 function sperrfeuer(s,v,e,src,dt,emit){
  const optik=s.sw.ride.flotte[0]?.optik,heli=v.kind==='heli',schwer=v.kind==='tank'
- if(v.strecke<8||v.stand!=null&&s.t-v.stand>6||v.zustand==='abdrehen'||heli&&(v.y<7||!optik||v.fahrt>=10)){
+ if(heli&&s.sw.flugplatz?.trupp)return truppBeschuss(s,v,e,src,dt,emit,protokoll)
+ if((!schwer||!s.sw.flugplatz?.trupp)&&(v.strecke<8||v.stand!=null&&s.t-v.stand>6)||v.zustand==='abdrehen'||heli&&(v.y<7||!optik||v.fahrt>=10)){
   delete v.ziel;return
  }
  const id=v.id.split('/')[1],punkte=deckung[id],m=karte(s.op)
- const ziel={...m.nodes[punkte[v.fahrt<v.kurs.length-1?0:1]],y:1.23}
+ const ziel=schwer&&s.sw.flugplatz?.trupp?{x:-49,y:1.23,z:59}:
+  {...m.nodes[punkte[v.fahrt<v.kurs.length-1?0:1]],y:1.23}
  const d=len(src,ziel),delta=angle(face(src,ziel)-v.turret)
  const drehen=(schwer?.77:heli?1.72:1.22)*dt
  v.turret=angle(v.turret+clamp(delta,-drehen,drehen))

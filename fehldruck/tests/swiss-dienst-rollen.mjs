@@ -1,10 +1,10 @@
-// Die zwölf regulären Dienste in Schattenried sind vollständig vertreten.
+// Die regulären Dienste in Schattenried sind vollständig vertreten.
 // Jeweils ein sichtbarer Kontakt auf dem echten Standplatz, ohne Kollegen
 // in der Schussbahn. Anschliessend Rückkehr des Modellpools in die Story.
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {ai,aimHit,injure} from '../combat.js'
-import {posts} from '../dienst.js'
+import {feldposten as posts} from '../dienst.js'
 import {add,vec,stand,clear,face,eyes} from '../space.js'
 import {floorAt} from '../layout.js'
 import './anwesenheit.mjs'

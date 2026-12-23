@@ -165,7 +165,7 @@ export function stiegenBild(k,m){
   B((a.x+b.x)/2,.012,(a.z+b.z)/2,w,.012,Math.hypot(dx,dz),0xaba18e,4,0,Math.atan2(dx,dz))
   k.cyl(b.x,.011,b.z,w,.012,w,0xaba18e,4)
  }
- for(const b of m.solids)if(b.meggenStiege)B(b.x,b.y,b.z,b.w,b.h,b.d,b.farbe,b.stil)
+ for(const b of m.solids)if(b.meggenStiege&&!b.fenster)B(b.x,b.y,b.z,b.w,b.h,b.d,b.farbe,b.stil)
  for(const {l,r,t,v,y,dy,n,innen} of m.meggenStiegen){
   const d=(v-t)/n,x=(l+r)/2,w=r-l
   for(let i=0;i<n;i++){

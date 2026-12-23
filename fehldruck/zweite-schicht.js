@@ -67,12 +67,13 @@ export function summe(b){
 function anfang(difficulty,source){
  return {difficulty,source,rules:[...book.chosen],route:null,decision:null,chapters:[],running:null}
 }
-export function startKapitel(b){
+import {startauswahl} from './startauswahl.js'
+export function startKapitel(b,schreiben=true){
  const s=fresh(folge[b.chapters.length],false,b.rules)
  if(s.op==='bahnhof')s.flags.emilWeg=['tour','bund'].includes(b.source)
  if(s.op==='hotel')s.flags.laraWeg=['foto','bund'].includes(b.source)
  if(s.op==='villa')s.flags.presseWeg=b.route==='offen'
- b.running=s.runId;keep(b)
+ if(schreiben){b.running=s.runId;keep(b)}
  return s
 }
 
@@ -109,7 +110,13 @@ export function secondShift({begin,menu,dialog}){
  function close(){
   pane.close();menu();trigger.focus({preventScroll:true})
  }
- function play(s,write){pane.close();begin(s,write)}
+ function play(s,write){
+  if(!write){pane.close();begin(s);return}
+  startauswahl(s,q=>{
+   data.running=q.runId;keep(data)
+   pane.close();begin(q,true)
+  })
+ }
  function home(){
   if(data&&memory.has(key+data.difficulty))make('small','Speicher gesperrt · nur für diese Sitzung verfügbar')
   button('schichtZurueck','Zum Titel',close)
@@ -122,7 +129,7 @@ export function secondShift({begin,menu,dialog}){
  }
  function start(source){
   data=anfang(preferred().difficulty,source)
-  play(startKapitel(data),true)
+  play(startKapitel(data,false),true)
  }
  function setup(){
   const d=preferred().difficulty,options=Object.keys(endings).filter(k=>clipping(k))
@@ -154,7 +161,7 @@ export function secondShift({begin,menu,dialog}){
   if(data.rules.length)make('p','Aktiv · '+data.rules.map(id=>jobs[id][0]).join(' · '))
   if(data.running&&!restore)make('p','Der letzte Kontrollpunkt fehlt. Dieses Kapitel beginnt wieder am Eingang.')
   parts(data)
-  button('schichtWeiter',restore?'Kontrollpunkt fortsetzen':'Weiter · '+m.name,()=>play(restore?s:startKapitel(data),!restore),true)
+  button('schichtWeiter',restore?'Kontrollpunkt fortsetzen':'Weiter · '+m.name,()=>play(restore?s:startKapitel(data,false),!restore),true)
   button('schichtNeu','Neue Schicht',setup);home()
  }
  function band(){
@@ -204,7 +211,7 @@ export function secondShift({begin,menu,dialog}){
    make('p',score(s)+(rank.detail?'\n'+rank.detail:'')).className='schichtText'
    if(i<5){make('strong','Danach   /   '+editions[folge[i+1]].name);make('p',editions[folge[i+1]].lead)}
    button('schichtNaechste',i===5?'Entscheidung':i===2?'Das Magnetband':'Weiter · '+editions[folge[i+1]].name,
-    ()=>i===5?entscheiden():i===2?band():play(startKapitel(data),true),true)
+    ()=>i===5?entscheiden():i===2?band():play(startKapitel(data,false),true),true)
    home()
    return true
   }

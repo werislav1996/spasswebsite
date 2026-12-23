@@ -7,6 +7,7 @@ import {newGame} from '../mission.js'
 import {lesen,lauf} from '../swiss-lauf.js'
 import {karte} from '../swiss-karte.js'
 import {flugauftrag,flugbericht} from '../swiss-flugplatz.js'
+import {flugwarnung} from '../swiss-flugabwehr.js'
 import {eigeneFahrt} from '../swiss-fuhrpark.js'
 import {fahrtBlick} from '../swiss-fahrt.js'
 import {bordDaten,optikFaktor} from '../swiss-bord.js'
@@ -35,6 +36,8 @@ function steuerung(art){
   }
   for(const w of s.sw.konvoi){
    if(!imEinsatz(s,w)||!sichtfenster(s,m,w))continue
+   // Normale und ungenaue Läufe reagieren erst auf den sichtbaren Anflug.
+   if(!schnell&&w.anlass==='luftdienst'&&w.kind==='heli'&&(w.y<10||s.t-w.start<(schwach?24:12)))continue
    const id=w.id.slice(8)
    const wert=w.weiter?8:w.kind==='heli'&&w.y>1?6:w.kind==='tank'?5:w.kind==='apc'?4.8:
     w.speed>0?4.3:3.4
@@ -82,6 +85,7 @@ export function orbitLauf(art,ordner){
  const s=newGame(false,'swiss10'),m=karte(s.op),f=s.sw.flugplatz
  s.difficulty='normal'
  const fahrer=steuerung(art),folge=[],boden=[],meldung=[],abschnitte=[],wechsel=[],letzter={},trupps=[]
+ const ereignisse=[],panzer=[],reaktion=[],bilder=new Set()
  const datei=ordner+'/10-'+art
  mkdirSync(ordner,{recursive:true})
  const speichern=(art,s)=>{
@@ -94,6 +98,8 @@ export function orbitLauf(art,ordner){
  const spur=spielen(s,art==='normal2'?1:0,(e,g)=>{
   if(e.type==='say'&&e.speaker==='Flugplatz'||e.type==='hint')meldung.push([rund(g.t),e.text])
   if(e.type==='shot'&&e.bord)aktiv++
+  if(e.type==='sound'&&['raketenstart','flares','flugtreffer','bord_zerstoert','bord_geschuetz','bord_antrieb'].includes(e.name))
+   ereignisse.push([rund(f.sekunden),e.name])
  },{ziele:[],vorTakt(g,i){
   const v=eigeneFahrt(g)
   if(v.state!=='fahrt'){
@@ -103,12 +109,27 @@ export function orbitLauf(art,ordner){
   if(an==null){an=g.t;speichern('start',g)}
   const info=flugauftrag(g)
   Object.assign(i,fahrer(g,v,m))
+  const warn=flugwarnung(g)
+  if(warn?.anflug&&warn.bereit&&warn.rest<2.28)i.flare=true
   if(info.fertig){i.use=true;ausloeser='entschieden'}
+  if(art==='normal1'||art==='ohne'){
+   for(const key of [warn?.lock?'erfassung':null,warn?.anflug?'anflug':null,
+     info.bogen===2&&f.trupp.warnung.some(t=>t!==null&&f.sekunden-t<6)?'helimeldung':null,
+     f.fuss.some(d=>d>10)&&f.ergebnis==='offen'?'trupp':null,
+     info.gerettet===3?'gerettet':null]){
+    if(key&&!bilder.has(key)){bilder.add(key);speichern(key,g)}
+   }
+  }
   folge.push({...i})
   aus=g.t+1/120
   if(folge.length%120===1){
    if(folge.length%3600===1)maxStand=Math.max(maxStand,JSON.stringify(g).length)
    const b=fahrtBlick(g,m)
+   const sichtbar=g.sw.konvoi.filter(q=>imEinsatz(g,q)&&sichtfenster(g,m,q)).map(q=>q.id.slice(8))
+   const boden=g.enemies.filter(e=>e.hp>0&&!e.board&&!e.resigned&&!e.escaped&&e.y<1&&
+    len(b,e)<500&&clear(g,b,{x:e.x,y:e.y+1.11,z:e.z},.1)).length
+   reaktion.push([rund(f.sekunden),info.bogen,sichtbar,boden,!!warn?.lock||!!warn?.anflug])
+   panzer.push([rund(f.sekunden),...g.sw.konvoi.filter(q=>q.kind==='tank').map(q=>[q.hp,!!q.waffenausfall,!!q.antriebAus])])
    abschnitte.push([rund(f.sekunden),rund(v.meter),...['x','y','z','yaw','pitch','fov'].map(k=>rund(b[k])),info.auftrag,info.gegenangriff.gruppen])
   }
   spitze=Math.max(spitze,g.sw.ride.flug.length)
@@ -160,9 +181,9 @@ export function orbitLauf(art,ordner){
  assert.equal(neu.op,'swiss11')
  assert.deepEqual(neu.sw.carry,ausgabe.carry)
  const daten={id:s.op,modus:art,gesamt:spur.sekunden,an:rund(an),aus:rund(aus),flug:rund(aus-an),ende:f.ende,
-  ausloeser:ausloeser||'Orbitende',zustand:s.mode,ereignisse:meldung,flugplatz:f,schuesse:aktiv,spitze,maxStand,
+  ausloeser:ausloeser||'Orbitende',zustand:s.mode,meldungen:meldung,flugplatz:f,schuesse:aktiv,spitze,maxStand,
   eingaben:folge.length,boden:boden.length,zoom:wechsel,uebernahme:ausgabe.carry,bewegung:letzter,abschnitte,trupps,
-  bericht:flugbericht(s,ausgabe.carry.length),alarm,
+  bericht:flugbericht(s,ausgabe.carry.length),alarm,ereignisse,reaktion,panzer,
   bestand:s.sw.konvoi.map(w=>[w.id,w.zustand,rund(w.strecke),w.hp,w.sitze]),
   lebend:s.enemies.filter(e=>e.hp>0&&!e.escaped&&!e.resigned).map(e=>[e.posten,e.board||'',rund(e.x),rund(e.z),rund(e.hp)])}
  writeFileSync(datei+'-info.json',JSON.stringify(daten))

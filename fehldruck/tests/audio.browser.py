@@ -246,7 +246,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const nearHit=checkSound('tile',[63,1.55,54.5]),farHit=checkSound('tile',[86,1.55,54.5])
           ok(farHit.gain<nearHit.gain*.4&&farHit.length<nearHit.length&&farHit.when-farHit.now>.056,'Distanz des Einschlags')
           const downstairs=checkSound('step',[62,0,55.8],'metal')
-          const overhead=checkSound('step',[62,5,53.2],'metal')
+          const overhead=checkSound('step',[62,5,53.2],'grate')
           ok(downstairs.pan>0&&overhead.pan<0&&overhead.src.buffer.duration>downstairs.src.buffer.duration,'Schritte auf dem Steg')
           const cues=['paneBreak','lampBreak','rollTear','rollTear','gateWarn','gateClose','gateStop','gateOpen','stampTable']
           const lengths=cues.map((id,i)=>checkSound(id,[64,1.58,54.5],i===3?2:1).src.buffer.length)
@@ -328,7 +328,11 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           }
           for(const id of keys){
             a.reset();starts.length=0
-            ok(a.mechanic({id,action:'switch'})&&starts.some(v=>v.name==='frame_'+id),id+' Gehäuse')
+            for(const [action,prefix] of [['senken','riemen'],['switch','fassen'],['anlegen','anlage']]){
+              ok(a.mechanic({id,action})&&starts.at(-1).name.startsWith(prefix),id+' '+action)
+            }
+            ok(starts.length===3,id+' Zusätzlicher Ladegriff')
+            ok(a.mechanic({id,action:'insert'})&&starts.some(v=>v.name==='frame_'+id),id+' Gehäuse')
           }
           for(const [action,key] of [['belt','feedBelt'],['valve','valve']]){
             a.reset();starts.length=0
@@ -416,9 +420,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             checkedLines.add(key)
           }
           ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
-          // Elf Serien mit je vier Schussvarianten und Gehäuse, die Sperrklinke und
-          // sieben Dämpferserien. Die Korrex behält den alten Clip.
-          ok(a.stats().files===Object.keys(samples).length+checkedLines.size+35+additions.length*5+13*4+5,'Unvollständige Tonbank')
+          // 3 Sonderwaffen mit Zweitfunktion, 3 Katzenrufe, 6 Zusatzklänge,
+          // 18 Arsenalserien, 14 Dämpferserien, Nachtsatz und V6.
+          const erwartet=Object.keys(samples).length+checkedLines.size+27+3+6+(additions.length+3)*5+14*4+5+34
+          ok(a.stats().files===erwartet,'Unvollständige Tonbank '+a.stats().files+' erwartet '+erwartet)
           // Bei einer frühen Auswahl muss die Frage verstummen und die
           // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
           const replies=[]
@@ -517,7 +522,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             a.reset();Object.assign(q.p,{x,y,z})
             if(room==='cabin')q.transit={kind:'lift',start:0,duration:3.6}
             a.update(q,.016)
-            const i=starts.length;a.shot('pistol')
+            // 100 ms Vorlauf am zweiten Abzug. Ein verzögerter Audioblock
+            // beim ersten direkten Schuss würde sonst den Raumtest verfälschen.
+            a.shot('pistol',false,null,1)
+            const i=starts.length;a.shot('pistol',false,null,1.1)
             const actual=Math.round((starts[i+1].when-starts[i].when)*1000)
             ok(a.stats().room===room&&Math.abs(actual-delay)<2,'Profil '+room+' / '+actual)
             returnsExtra.push([room,actual])

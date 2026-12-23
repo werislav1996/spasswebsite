@@ -1,7 +1,7 @@
 // Lokale Achsen wie kabinenpunkt: der Bug liegt bei -z. Die Waffen hängen
 // am Rumpf. Nur ihre stabilisierte Richtung wird aus der Welt zurückgedreht.
 import {bordstand} from './swiss-helibild.js'
-import {bugAchse,kabinenweg} from './swiss-pave-waffen.js'
+import {bugAchse,kabinenweg,kammern} from './swiss-pave-waffen.js'
 const R=Math.PI/2,haut=0x505b49,schatten=0x314036,schwarz=0x121a1b,eisen=0x444e50,
  alu=0x919e99,leder=0x67503b,sand=0xd6ceaa,gold=0xe6a938,rot=0xba442b,gruen=0x64edc4
 function gruppe(k,halter,name,x=0,y=0,z=0){
@@ -10,38 +10,103 @@ function gruppe(k,halter,name,x=0,y=0,z=0){
  return g
 }
 function stutzen(k,root,a,pod){
- const T=globalThis.THREE,{cyl:C,box:B,ell:E}=k
+ const T=globalThis.THREE,{cyl:C,box:B,ell:E}=k,i=a<0?0:1
  const g=gruppe(k,root,(pod?'Behälter':'Bug-MG')+(a<0?' links':' rechts'),a*(pod?2.29:1.26),pod?1.1:1.17,pod?-.99:-3.27)
- const kammern=[]
+ const koepfe=[]
+ let rohre,mantel,waerme,schieber
  if(pod){
   C(0,0,-.36,.85,1.82,.85,schatten,7,R)
   for(const z of [-1.24,-.97,.39])C(0,0,z,.87,.073,.87,z===-.97?gold:eisen,6,R)
-  for(const x of [-.18,.18])for(const y of [-.18,.18])C(x,y,-1.286,.31,.045,.31,schwarz,6,R)
+  for(const [x,y] of kammern){
+   C(x,y,-1.283,.331,.04,.331,alu,6,R)
+   C(x,y,-1.304,.299,.011,.299,schwarz,6,R)
+  }
+  k.end()
+  for(const [x,y] of kammern){
+   koepfe.push(gruppe(k,g,'Ladung '+(koepfe.length+1),x,y,-1.31))
+   C(0,0,0,.231,.044,.231,sand,6,R)
+   E(0,0,-.025,.19,.19,.18,alu)
+   B((koepfe.length-2.5)*.102-x,.407-y,.051,.054,.034,.126,gruen,12)
+   k.end()
+  }
+  schieber=gruppe(k,g,'Ladering')
+  C(0,0,0,.898,.131,.898,eisen,6,R)
+  C(0,0,-.043,.903,.024,.903,sand,7,R)
+  k.end()
  }else{
-  E(0,0,0,.43,.38,.51,schatten,7)
-  C(0,0,-.49,.108,.88,.108,schwarz,6,R)
-  for(const z of [-.31,-.64,-.89])C(0,0,z,.142,.112,.142,eisen,6,R)
-  C(0,0,-.951,.085,.018,.085,schwarz,6,R)
- }
- k.end()
- if(pod)for(const x of [-.18,.18])for(const y of [-.18,.18]){
-  kammern.push(gruppe(k,g,'Ladung '+(kammern.length+1),x,y,-1.31))
-  C(0,0,0,.23,.044,.23,sand,6,R);E(0,0,-.025,.18,.18,.19,alu);k.end()
+  // Feste Aufnahme, Elektromotor und gebogener Gurt vor dem Lager.
+  E(0,0,0,.453,.412,.529,schatten,7)
+  C(0,0,-.103,.352,.335,.352,eisen,6,R)
+  C(0,0,-.24,.386,.088,.386,schwarz,7,R)
+  C(.175*a,-.038,-.045,.137,.332,.137,schwarz,6,R)
+  C(.175*a,-.038,-.163,.145,.036,.145,alu,6,R)
+  for(let j=0;j<10;j++){
+   const u=j*.147
+   B(-a*(.12+.21*Math.sin(u)),-.245+.308*Math.cos(u),.05+.015*j,.057,.038,.132,j%2?leder:gold,7,0,0,a*u)
+  }
+  k.end()
+  rohre=gruppe(k,g,'Sechs Läufe')
+  for(let j=0;j<6;j++){
+   const u=j*Math.PI/3,x=Math.cos(u)*.081,y=Math.sin(u)*.081
+   C(x,y,-.61,.052,.68,.052,j===0?alu:eisen,6,R)
+   C(x,y,-.932,.058,.054,.058,alu,6,R)
+   C(x,y,-.947,.037,.026,.037,schwarz,6,R)
+  }
+  k.end()
+  // Die Hülse füllt bei hoher Drehzahl die Zwischenräume allmählich
+  // aus. Der einzelne Messingsteg bleibt an die echte Welle gekoppelt.
+  mantel=gruppe(k,g,'Welle')
+  C(0,0,-.618,.232,.686,.232,0x475353,6,R)
+  C(0,0,-.958,.204,.012,.204,schwarz,6,R)
+  C(0,0,-.961,.094,.009,.094,eisen,6,R)
+  C(0,0,-.965,.036,.006,.036,alu,6,R)
+  k.end()
+  const lager=gruppe(k,g,'Halteringe')
+  for(const z of [-.313,-.622,-.866]){
+   C(0,0,z,.254,.066,.254,schwarz,7,R)
+   C(0,0,z+.018,.258,.014,.258,alu,6,R)
+  }
+  B(.127,0,-.622,.016,.043,.063,gold,7)
+  B(.116,0,-.466,.009,.033,.154,alu,6)
+  k.end()
+  rohre.add(lager)
+  waerme=gruppe(k,g,'Wärmering',0,0,-.861)
+  C(0,0,0,.257,.04,.257,0xf38242,12,R)
+  k.end()
  }
  const blitz=gruppe(k,g,'Mündungsfeuer',0,0,pod?-1.31:-.96)
- E(0,0,-.16,.14,.14,.49,0xffedb6,12)
+ E(0,0,-.212,.158,.158,.489,0xffedb6,12)
  for(let j=0;j<3;j++)B(0,0,-.05,.49,.034,.066,0xffb741,12,0,0,j*1.047)
  k.end()
  const richtung=new T.Vector3(),vor=new T.Vector3(0,0,-1),inv=new T.Quaternion()
- return (v,s)=>{
-  const p=v.pave,b=p.bug
+ return (v,s,options)=>{
+  const p=v.pave
   if(s.sw.seat===v.id){
    const d=bugAchse(s,v,a,pod).richtung
    richtung.set(d.x,d.y,d.z).applyQuaternion(inv.copy(root.quaternion).invert())
    g.quaternion.setFromUnitVectors(vor,richtung.normalize())
   }
-  for(let j=0;j<kammern.length;j++)kammern[j].visible=j<p.raketen[a<0?0:1]
-  blitz.visible=pod?p.naechste===-a&&p.raketenTakt>.626:b.seite===-a&&b.reload>.028
+  const ruhig=v.lafette.ruhig||options.motion
+  if(pod){
+   for(let j=0;j<koepfe.length;j++)koepfe[j].visible=j<p.raketen[i]
+   schieber.position.z=.205-(p.laden&&!ruhig?.97*Math.sin(Math.PI*p.laden.rest/p.laden.dauer):0)
+   const z=p.zuendung
+   blitz.visible=z?.seite===a&&z.rest>0
+   if(blitz.visible){
+    const [x,y]=kammern[z.kammer]
+    blitz.position.set(x,y,-1.31)
+    blitz.scale.setScalar((options.flash?.67:1.62)*Math.sqrt(z.rest/.125))
+   }
+  }else{
+   const m=p.miniguns[i]
+   rohre.rotation.z=m.winkel
+   const u=Math.max(0,Math.min(1,(m.spin-(ruhig?.06:.29))/(ruhig?.22:.41)))
+   mantel.scale.x=mantel.scale.y=.21+.79*u*u*(3-2*u)
+   waerme.visible=m.heat>.3
+   waerme.scale.y=Math.max(.01,m.heat-.3)*1.36
+   blitz.visible=m.blitz>0
+   if(blitz.visible)blitz.scale.setScalar((options.flash?.37:1)*Math.sqrt(m.blitz/.036))
+  }
  }
 }
 export function paveKabine(k,root,bewegung){

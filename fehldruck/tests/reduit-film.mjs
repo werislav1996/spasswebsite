@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
-import {aufgabe} from '../swiss-einsatz.js'
+import {etappe} from '../swiss-auftrag.js'
+import {aufgabe,filmziel} from '../swiss-einsatz.js'
 import {filmgeraet} from '../swiss-reduit-einsatz.js'
 import {angle,face,eyes,dist,stand,clear,wall} from '../space.js'
 import {lesen} from '../swiss-lauf.js'
@@ -25,8 +26,10 @@ for(const [name,x,z] of orte){
  const s=probe(x,0,z),aus=[]
  const tick=i=>step(s,i,1/120,e=>aus.push(e))
  assert(stand(s,x,0,z))
- const [text,[u,v,w]]=aufgabe(s),ziel={x:u,y:v,z:w}
- assert.equal(text,'Aufnahme ansehen · '+name)
+ etappe(s,m)
+ const ziel=filmziel(s,m,name,false),{x:u,z:w}=ziel
+ assert.equal(aufgabe(s)[0],'Aufnahme sichern')
+ assert.deepEqual(aufgabe(s)[1],[109,1.14,-16])
  assert(m.props.some(b=>b.room===name&&filmgeraet(b)&&b.x===u&&b.z===w))
  tick(blick(s,ziel,true));tick({})
  assert(!s.sw.evidence)
@@ -53,12 +56,16 @@ const s=probe(150.481413,0,-16.855025)
 const b=m.props.find(o=>o.room==='Filmarchiv'&&filmgeraet(o))
 step(s,blick(s,{...b,y:b.y+.31*b.h}),1/120)
 assert(!s.sw.evidence)
-assert.deepEqual(aufgabe(s)[1],[148,1.14,-16])
+assert.deepEqual(aufgabe(s)[1],[109,1.14,-16])
 for(const d of m.doors){
  const a={x:d.x-(d.w<d.d?.55:0),y:d.y,z:d.z-(d.w>d.d?.55:0)}
  assert(!clear(s,a,{x:d.x*2-a.x,y:a.y,z:d.z*2-a.z},.02,true))
 }
-const p={x:-.69,y:1.69,z:10.7},q={...p,z:8.2}
+// Der bisherige Mittelpunkt ist der sichtbare Mittelpfosten. Im Feld
+// daneben lässt die intakte Scheibe Licht durch und stoppt den Prüfstrahl.
+const p={x:-1.27,y:1.69,z:10.7},q={...p,z:8.2}
+assert(!clear(s,{...p,x:-.69},{...q,x:-.69},.02,true))
+assert.equal(wall(s,{...p,x:-.69},{x:0,y:0,z:-1},2).body.kind,'fensterrahmen')
 assert(clear(s,p,q,.02,true)&&!clear(s,p,q))
 assert.equal(wall(s,p,{x:0,y:0,z:-1},2).body.kind,'sglass')
 assert(!clear(s,{...p,y:.74},{...q,y:.74},.02,true))

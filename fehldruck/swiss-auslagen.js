@@ -1,0 +1,90 @@
+// Interne Kapitelnummer, Raum, Waffe, x/z, Vierteldrehung und Unterlage.
+// Nur die beleuchteten Spinde enthalten Sonderausrüstung. Alle Punkte
+// liegen an einer Wand, mit Griffseite zum begehbaren Raum.
+const plan={
+ 1:[['Waschküche','compact',-17.59,20.93,1,'kiste'],
+     ['Schichtbüro','nail',187.29,224.11,0,'spind']],
+ 2:[['Abflughalle','mp',-113.04,-43.76,2,'kiste'],
+     ['Wartung','pump',53.24,27.01,3,'werkbank'],
+     ['Pausenraum Crew','taser',-124.76,-30.06,3,'spind']],
+ 3:[['Gastraum','uzi',2739.86,11.99,2,'kiste'],
+     ['Servicehalle','akm',2838.91,0.76,0,'werkbank'],
+     ['Ersatzteillager','rivet',2880.99,8.26,0,'spind']],
+ 4:[['Doppelgarage','double',10.77,11.13,3,'kiste'],
+     ['Bibliothek','revolver',13.68,14.77,2,'werkbank'],
+     ['Gartenhaus','bow',-31.76,-13.68,3,'spind']],
+ 5:[['Arkaden','lever',-144.26,-108.94,3,'kiste'],
+     ['Zollhalle','lmg',106.74,16.07,3,'werkbank'],
+     ['Kühlraum','flare',-20.76,-187.07,3,'spind']],
+ 6:[['Flughalle','carbine',-103.94,-15.24,0,'kiste'],
+     ['Werkbank','pump',2957.72,8.26,0,'werkbank'],
+     ['Segelmacherei','gl',3018.73,19.26,0,'spind']],
+ 7:[['Strassengalerie','rifle',-176.1,-104.24,0,'kiste'],
+     ['Obere Galerie','akm',241.24,-25.02,3,'werkbank'],
+     ['Werkbude','rocket',1.8,18.19,1,'spind']],
+ 8:[['Prüfstand','mp',-211.88,-152.24,0,'kiste'],
+     ['Fahrdienst','flamer',-138.76,-34.91,3,'spind']],
+ 9:[['Pistenwerk','pump',-57.24,-27.02,1,'kiste'],
+     ['Bergstation','lever',434.92,8.24,2,'werkbank'],
+     ['Trockenraum','m82',418.72,-21.76,2,'spind']],
+ 10:[['Westhangar','rifle',-134.9,-4.26,2,'kiste'],
+     ['Verbindungsgang','uzi',11.24,-7.92,3,'werkbank'],
+     ['Spinde','sechser',11.24,-11.61,3,'spind']],
+ 11:[['Personalgang','akm',29.56,14.24,2,'kiste'],
+     ['Malersaal','gatling',1248.76,40.94,1,'spind']],
+ 12:[['Passage','double',-98.24,76.07,1,'kiste'],
+     ['Bildtechnik','lmg',24.61,20.01,0,'werkbank'],
+     ['Pförtnerraum','quad',-27.76,27.74,3,'spind']],
+ 13:[['Werkzeugausgabe','pump',-67.55,95.24,2,'kiste'],
+     ['Prüfgalerie','lmg',57.76,50.92,1,'werkbank'],
+     ['Werkzeuglager','fern',-78.23,88.76,0,'spind']]
+}
+const grau=0x44505a,band=0x28353f,stahl=0x91a3ae,holz=0xab7a4d,messing=0xe7b457
+export function auslagen(m){
+ m.waffenorte??={}
+ m.auslagen=[]
+ for(const [raum,waffe,x,z,dreh,traeger] of plan[m.n]){
+  const {y:boden,phase}=m.nodes[raum],winkel=dreh*Math.PI/2
+  const c=Math.round(Math.cos(winkel)),s=Math.round(Math.sin(winkel))
+  const selten=traeger==='spind',tisch=traeger==='werkbank'
+  const id=m.id+'/'+raum+'/auslage',h=selten?.83:tisch?.91:.68
+  function teil(u,v,t,w,H,d,farbe,stil=6){
+   const b={kind:'sbau',bau:true,auslage:id,room:raum,id,mat:stil===19?'wood':'metal',farbe,stil,
+    x:x+c*u+s*t,y:boden+v,z:z+c*t-s*u,w:s?d:w,h:H,d:s?w:d}
+   m.solids.push(b)
+   return b
+  }
+  const deck=teil(0,h-.038,0,1.84,.076,.93,tisch?holz:grau,tisch?19:6)
+  if(tisch){
+   for(const j of [-1,1]){
+    teil(j*.801,(h-.076)/2,0,.139,h-.076,.83,grau)
+    teil(j*.805,.052,0,.176,.104,.869,band)
+   }
+   teil(0,.175,-.34,1.46,.143,.095,stahl)
+   teil(0,h+.149,-.429,1.84,.298,.061,grau)
+  }else{
+   teil(0,(h-.076)/2,0,1.79,h-.076,.906,selten?0x264748:0x735435,selten?6:19)
+   for(const j of [-1,1]){
+    teil(.721*j,(h-.076)/2,.455,.055,h-.076,.021,band)
+    teil(.473*j,h-.216,.472,.271,.044,.044,stahl)
+   }
+  }
+  if(selten){
+   // Offene Vorderseite, Einlage auf dem Deck, kaltes Arbeitslicht.
+   // Die Rückwand sperrt Sicht- und Griffstrahl auch im Nebenraum.
+   teil(0,1.41,-.49,1.84,1.16,.056,0x214345)
+   for(const j of [-1,1]){
+    teil(j*.892,1.41,0,.056,1.16,.93,0x326164)
+    teil(j*.892,1.85,.47,.056,.164,.018,messing,12)
+   }
+   teil(0,2.017,-.026,1.84,.054,.982,band)
+   teil(0,1.964,.333,1.51,.052,.143,0xc4fff6,12)
+   teil(0,1.764,-.453,1.49,.039,.021,0x63dfcf,12)
+   for(const u of [-.71,-.62,-.53])teil(u,1.632,-.452,.05,.132,.023,messing)
+  }
+  const f={id,art:id,raum,waffe,x,y:deck.y+deck.h/2,z,winkel,boden,phase,traeger,selten,typ:'waffe'}
+  m.spots[id]=[x,f.y+.106,z]
+  m.waffenorte[id]=f
+  m.auslagen.push(f)
+ }
+}

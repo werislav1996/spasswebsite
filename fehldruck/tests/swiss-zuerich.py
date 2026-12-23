@@ -94,6 +94,7 @@ def pruefe(browser,url,modus,ordner,mobil):
     page.goto(url)
     page.click("#swissman")
     page.click("#alpenrot .swStart button")
+    page.click("#ausgabeplan .red")
     page.evaluate("m=>rundgang(m)",modus)
     nr=0
     def bild(name):
