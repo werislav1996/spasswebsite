@@ -36,11 +36,11 @@ export const atlas = [
    ],
    [
     7,
-    "2 an der Lieferbucht, 1 am Hallentor, 1 im Versand, 3 an den Rollen."
+    "2 in der Lieferbucht, 1 zwischen Warenprüfung und Anlieferung, 1 im Torhaus, 1 im Versand und 2 im Drucksaal."
    ],
    [
     5,
-    "2 beim Ladebüro, 2 neben den Paletten, 1 öffnet das Hoftor."
+    "2 an der Ausfahrtsloge, 2 an der Ausgabe und 1 auf dem Weg zum Lieferhof."
    ]
   ],
   "reserve": [
@@ -221,12 +221,41 @@ export const atlas = [
     "Marktplatz",
     "Tramhalt",
     "Tramquerung",
+    "Südtrottoir",
     "Hofdurchfahrt",
     "Hallentor",
+    "Werkplatz",
+    "Fahrgasse",
     "Gewerbehof",
+    "Anlieferung",
     "Seiteneingang",
     "Papierlager",
     "Drucksaal"
+   ],
+   [
+    "Einkaufshalle",
+    "Durchfahrt",
+    "Haltekante",
+    "Tramquerung"
+   ],
+   [
+    "Werkplatz",
+    "Instandhaltung",
+    "Warenprüfung",
+    "Rollenwechsel",
+    "Anlieferung"
+   ],
+   [
+    "Versand",
+    "Sanitätsraum",
+    "Papierlager",
+    "Drucksaal",
+    "Maschinengang",
+    "Personalausgang",
+    "Personaltür",
+    "Laderampe",
+    "Hofausgang",
+    "Lieferhof"
    ]
   ]
  },

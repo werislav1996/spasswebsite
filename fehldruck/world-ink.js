@@ -261,7 +261,7 @@ export function pressKit(scene) {
     const v=[(ax+1)/2048,1-(ay+h-1)/2048,(w-2)/2048,(h-2)/2048];tiles.set(key,v);
     return v;
   }
-  function sign(str,x,y,z,w,h,angle=0,fg=paper,bg=black,roll=0,tilt=0) {
+  function sign(str,x,y,z,w,h,angle=0,fg=paper,bg=black,roll=0,tilt=0,high=str.length<4?104:74) {
     const uv=stamp([str,fg,bg].join('/'),w/h,(c,W,H)=>{
       if(bg!==null){c.fillStyle=css(bg);c.fillRect(0,0,W,H);}
       c.fillStyle=css(fg);
@@ -270,7 +270,7 @@ export function pressKit(scene) {
       c.translate(W/2,H*.52);
       c.scale(W*.9/c.measureText(str).width,1);
       c.fillText(str,0,0);
-    },str.length<4?104:74);
+    },high);
     quad(x,y,z,w,h,1,white,1,tilt,angle,roll,uv);
   }
   function poster(uv,x,y,z,w,h,angle=0,roll=0,tilt=0) {

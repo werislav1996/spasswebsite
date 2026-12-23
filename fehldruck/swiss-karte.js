@@ -10,6 +10,8 @@ import {gefechtsraum} from './swiss-gefechtsraum.js'
 import {strassenraum} from './swiss-strassenraum.js'
 import {einrichten} from './swiss-requisiten.js'
 import {fundmoebel} from './swiss-zuerich-fundorte.js'
+import {nachtmarkt} from './swiss-zuerich-markt.js'
+import {druckwerk} from './swiss-zuerich-druckwerk.js'
 export const swissID=id=>typeof id==='string'&&atlas.some(m=>m.id===id)
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const round=x=>Math.round(x*100)/100
@@ -301,6 +303,10 @@ function bauen(info){
  gefechtsraum(m,{P:platz,W:way})
  if(m.n===1)fundmoebel(m)
  einrichten(m)
+ if(m.n===1){
+  nachtmarkt(m,solid)
+  druckwerk(m,{P:platz,W:way,solid})
+ }
  ausbau(m)
  // Nur die beiden ausdrücklich freigegebenen Sturmöffnungen verlieren ihr Blatt.
  for(const b of m.solids)if(b.kind==='sdoor'){

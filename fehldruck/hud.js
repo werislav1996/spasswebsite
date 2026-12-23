@@ -1,3 +1,4 @@
+import {r17Lesen,r17Text} from './swiss-zuerich-r17.js'
 import {untergrund} from './swiss-karte.js'
 import {rangVon} from './swiss-reihenfolge.js'
 import {amPult} from './swiss-adlerauge-drohnen.js'
@@ -270,7 +271,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    }
   }
   if(s.pose?.id==='plate')$('prompt').textContent=['Greifen','Entriegeln','Ausheben','Einschieben','Verriegeln','Geschlossen'][s.plateStep]
-  $('hint').hidden=!!s.papier||!!an&&leere&&['Leer · Nachladen','Kein Vorrat'].includes($('hint').textContent)||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
+  if(r17Lesen(s)&&!s.papier){
+   if($('hint').textContent!==r17Text){$('hint').textContent=r17Text;hintAt=0}
+   $('hint').hidden=false
+  }else $('hint').hidden=!!s.papier||!!an&&leere&&['Leer · Nachladen','Kein Vorrat'].includes($('hint').textContent)||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
   bubble(s,mobile)
   if(mobile){
    const touch=$('touch')

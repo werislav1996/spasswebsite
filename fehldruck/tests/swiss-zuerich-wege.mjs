@@ -81,11 +81,23 @@ for(const w of m.ways){
 for(const [x,z,X,Z,y=4] of [
  [-26,66,-12,93,0],[-14,72,3,92,0],[-19,90,2,69,0],[-15,45,-1,38,0],
  [-1,41,16,37,0],[27,69,0,75,0],[-33,165,-22,184],[31,171,38,183],
- [90,152,103,139],[42,250,116,240],[50,240,116,251],[89,251,154,243],
+ [90,152,103,139],[89,251,154,243],
  [133,240,161,251],[269,236,301,268],[184,203,184,239],
  [170.2,243.45,172.8,244.55],[244,255.4,247,256.2],[-34,126,-30,130,0],
  [243,245,248,251],[182.7,212.5,185.3,215.5]
 ])beide(punkt(x,z,y),punkt(X,Z,y))
+// Zwei früher freie Diagonalen schneiden jetzt den Kastenwagen an Rampe A.
+// Dieselben Endpunkte müssen auf beiden Seiten am Fahrzeug vorbei erreichbar
+// bleiben. Zusätzlich die alte Gerade und ihre tatsächliche Deckung messen.
+for(const spur of [
+ [[42,250],[83,249.5],[102,244.5],[102,240],[116,240]],
+ [[50,240],[54,238.7],[80,238.7],[116,251]]
+]){
+ const p=spur.map(a=>punkt(...a))
+ assert(!gang(s,p[0],p.at(-1)))
+ for(let i=1;i<p.length;i++)beide(p[i-1],p[i])
+}
+assert.equal(wall(s,punkt(46,245,5.65),{x:1,y:0,z:0},114).body?.id,'Rampe A')
 for(const [a,b] of [['Gewerbehof','Papierlager'],['Versand','Sanitätsraum'],['Papierlager','Sanitätsraum'],
  ['Servicetür','Gemeinschaftshof'],['Marktgasse','Garagenrampe'],['Tramquerung','Lieferhof']]){
  for(const [p,q] of [[N[a],N[b]],[N[b],N[a]]]){

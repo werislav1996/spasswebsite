@@ -1,6 +1,9 @@
 // Betrieb an der Zürcher Tramachse. Bei der Linie 4 liefert derselbe Datensatz
 // den sichtbaren Wagen und den Kasten für Beschuss und Gehen.
 import {regenviertel} from './swiss-regenviertel.js'
+import {marktbild} from './swiss-zuerich-markt.js'
+import {nachtbild} from './swiss-zuerich-nachtbild.js'
+import {druckbild} from './swiss-zuerich-druckbild.js'
 import {bewegteBauten} from './swiss-requisiten.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,blau=0x285777,feuer=0xffca77,licht=0xffe8a1,gruen=0x30504b,holz=0xa47247
@@ -59,6 +62,8 @@ export function strassenBau(k,b){
  }
  const hofseite=z<143?'S':'N'
  const nachbarn=index===0?['N','S','E']:z<142||z>190?[seite,hofseite,index%2?'E':'W']:[seite,index%2?'E':'W']
+ if(x===143&&z===145)nachbarn.push('W')
+ if(z===158&&x===208)nachbarn.push('S')
  for(const f of new Set(nachbarn)){
   const {B,L}=front(k,b,f)
   const n=Math.max(2,Math.round((L-1)/(stil===2?4.3:3.18))),dx=(L-.7)/n
@@ -124,13 +129,13 @@ export function strassenBau(k,b){
 function hof(k,m){
  const {box:B,wire:W,cyl:C,flat:F,sign:S}=k
  // Auf der Wohnseite laufen die Hausleitungen hinter den abgestützten Balkonen.
- for(const x of [3.44,10.82])for(const y of [4,8]){
+ for(const x of [3.44,9.356])for(const y of [4,8]){
   B(x,y,13.81,3.506,.157,1.692,0xbfbab0,17)
   B(x,y+.56,14.605,3.495,.924,.081,gruen,6)
   for(const s of [-1,1])B(x+s*1.694,y+.571,13.861,.082,.945,1.507,gruen)
   B(x,y+1.044,14.621,3.624,.075,.106,light)
  }
- for(const x of [2.476,12.717,15.877]){
+ for(const x of [2.476,13.131,15.877]){
   C(x,7.928,13.307,.148,15.856,.148,slate)
   for(const y of [1.458,4.559,8.623,12.803])B(x,y,13.253,.246,.092,.281,charcoal)
  }
@@ -219,6 +224,9 @@ function garage(k,m,bewegt){
  }
  B(-57,3.642,144.78,4.683,.759,.115,charcoal)
  S('AUSFAHRT   ↑',-57,3.663,144.694,4.24,.492,P,paper,gruen)
+ for(const x of [-50.11,-48.29])F(x,.025,136.61,.082,16.32,feuer)
+ for(let i=0;i<9;i++)F(-49.2,.026,128.92+i*.385,1.749,.184,feuer)
+ S('TRAM   ↑',-49.2,2.852,144.757,2.17,.397,P,paper,gruen)
  B(-60.8,2.816,144.84,.176,1.458,.223,slate)
  C(-60.8,2.433,144.79,.943,.136,.943,red,0,R);C(-60.8,2.433,144.71,.829,.102,.829,0x7f9da4,0,R)
  for(let i=0;i<6;i++){
@@ -364,7 +372,8 @@ function tramstrasse(k,m,bewegt){
  S('RÖSTEREI  ·  CORA',92,7.119,117.607,4.39,.59,0,paper,ox)
 }
 function druckerei(k,m){
- const {box:B,cyl:C,sign:S,wire:W}=k
+ const {box:B,cyl:C,wire:W}=k
+ const S=(...a)=>k.sign(...a,0,0,44)
  const q=m.nodes.Drucksaal
  for(let j=0;j<4;j++){
   const x=q.x-13+8*j
@@ -404,11 +413,6 @@ function druckerei(k,m){
   for(let i=-8;i<=8;i++)C(x,5.018,z+i*.405,.112,1.181,.112,light,0,0,0,R)
   for(const u of [-2.89,0,2.89])for(const i of [-1,1])B(x+i*.612,4.413,z+u,.097,.838,.117,charcoal)
  }
- for(let i=0;i<8;i++){
-  const x=172.32+i*3.319
-  B(x,5.168,188.097,.313,1.769,.192,charcoal)
-  B(x,6.157,188.036,.328,.143,.162,0xe6c056)
- }
  S('VERSAND   /   2',184,7.66,187.863,4.329,.679,P,white,gruen)
  for(const b of m.props)if(b.type==='ausgabe'){
   for(const s of [-1,1])B(b.x+s*.824,4.581,b.z+2.889,.249,.151,.058,licht,12)
@@ -420,5 +424,8 @@ export function quartier(k,m,bewegt){
  garage(k,m,bewegt)
  tramstrasse(k,m,bewegt)
  druckerei(k,m)
+ druckbild(k,m,bewegt)
  regenviertel(k,m,bewegt)
+ nachtbild(k,m,bewegt)
+ marktbild(k,m)
 }

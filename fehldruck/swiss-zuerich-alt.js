@@ -45,11 +45,66 @@ function sichern(s,m,p,ziel){
  return false
 }
 
+// Auf der bisherigen Fahrgasse darf ein alter Spielstand nicht zwischen
+// Hinterachse und Verladerampe starten. Laufzettel ändern sich einmalig,
+// der Dienst kehrt aus einem laufenden Gefecht selbständig zur Arbeit zurück.
+function nachtschicht(s,m,plan){
+ const q=s.sw
+ if(q.nachtwerk!==undefined)return q.nachtwerk===1
+ if(!Array.isArray(s.enemies)||!s.p)return false
+ if(!plan){
+  plan={...s,sw:{n:1,bau:2,doors:q.doors}}
+  startDienst(plan,m,[])
+ }
+ for(const id of [23,24,25,26,27,28,29,30,31]){
+  const e=s.enemies[id],neu=plan.enemies[id]
+  if(!e?.sw||!e.sw.dienst||!e.home)return false
+  if(id===25&&q.besetzung===2&&e.sw.herkunft==='Drucksaal'){
+   if(e.sw.arbeit!=='Papierrollen prüfen')return false
+   e.sw.herkunft=neu.sw.herkunft;e.sw.arbeit=neu.sw.arbeit
+  }
+  e.home=ort(neu.home)
+  e.sw.blick=ort(neu.sw.blick)
+  if(![24,25,26,30].includes(id))continue
+  if(q.besetzung===2||[25,26].includes(id))e.sw.runde=neu.sw.runde
+  e.sw.gerät=neu.sw.gerät
+  Object.assign(e.sw.dienst,{pose:neu.sw.dienst.pose,index:0,richtung:1,halt:0})
+  if(e.state==='patrol'&&!e.einsatz){e.route=[];e.think=0}
+ }
+ for(const p of [s.p,...s.enemies]){
+  if(p.board||p.escaped||!p.hp||p.motion||p.ground===false)continue
+  if(!m.solids.some(b=>(b.nacht||b.zuerich==='glas')&&p.x>b.left-.34&&p.x<b.right+.34&&
+     p.z>b.back-.34&&p.z<b.front+.34&&p.y<b.high&&p.y+1.77>b.low))continue
+  if(!stand(s,p.x,p.y,p.z,.34)&&!sichern(s,m,p,ort(p)))return false
+ }
+ q.nachtwerk=1
+ return true
+}
+// Bereits eingerichtete Nachtstände behalten sämtliche Indizes. Prüfen
+// nur an statischen Einbauten, damit eine zufällig vorbeifahrende Tram
+// oder ein gerade schliessender Türflügel keinen alten Stand verschiebt.
+export function nachtplan(s,m){
+ const q=s.sw
+ if(q.n!==1)return q.nachtplan===undefined
+ if(q.nachtplan!==undefined)return q.nachtplan===1
+ const fest=b=>b.druckwerk||b.nacht||b.wohnbau||b.marktbau
+ for(const p of [s.p,...s.enemies]){
+  if(p.board||p.escaped||!p.hp||p.motion||p.ground===false)continue
+  if(stand(s,p.x,p.y,p.z,p===s.p?.33:.32,1.77,b=>!fest(b)))continue
+  const treppe=m.nodes.Garagentreppe
+  const aufLauf=Math.abs(p.x-treppe.x)<=1.29&&p.z>=treppe.z&&p.z<=m.nodes.Treppenaustritt.z
+  const ziel=aufLauf?{x:treppe.x,y:p.y,z:p.z}:ort(p)
+  if(!sichern(s,m,p,ziel))return false
+  if(p!==s.p){p.route=[];p.think=0}
+ }
+ q.nachtplan=1
+ return true
+}
 // Nur die geparste Altkopie verändern. Messreihen, HP, Kennungen, laufende
 // Gefechte, Reserven und verbrauchte Munition gehören weiterhin zum Spielstand.
 export function zuerichAlt(s){
  if(s.op!=='swiss01')return true
- if(s.sw.quartier!==undefined)return s.sw.quartier===1
+ if(s.sw.quartier!==undefined)return s.sw.quartier===1&&nachtschicht(s,karte(s.op))
  const m=karte(s.op),q=s.sw
  if(q.auftakt!==undefined||!Array.isArray(s.enemies)||!Array.isArray(q.doors)||q.doors.length!==m.doors.length)return false
  // Das alte Dispositionsblatt ist ausgebaut. Die gleich nummerierte
@@ -103,5 +158,5 @@ export function zuerichAlt(s){
   if(!sichern(s,m,p,ort(p)))return false
  }
  s.sw.quartier=1
- return true
+ return nachtschicht(s,m,plan)
 }

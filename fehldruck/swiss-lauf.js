@@ -14,7 +14,7 @@ import {validSwissDienst,validGeleit,uebergabe} from './swiss-dienst.js'
 import {ladeBord} from './swiss-bord.js'
 import {pruefeFahrt} from './swiss-fahrt.js'
 import {auftaktLaden} from './swiss-auftakt.js'
-import {zuerichAlt} from './swiss-zuerich-alt.js'
+import {zuerichAlt,nachtplan} from './swiss-zuerich-alt.js'
 import {pruefeVorrat,vorrat,uebernehmeFunde} from './swiss-versorgung.js'
 import {resetTrigger} from './weapons.js'
 const prefix='nassfutter.fehldruck.swissman.v1.'
@@ -49,6 +49,7 @@ export function lesen(raw){
      q.rollweg>(s.t-q.freigabe+.02)/(q.n===2?5.7:4.6))))return null
   if((q.abfahrt!==undefined||q.fluchtweg!==undefined)&&(q.n!==2||q.bau!==2||
     !number(q.abfahrt,0,s.t)||!number(q.fluchtweg,0,1)||q.fluchtweg>(s.t-q.abfahrt+.02)/10.8))return null
+  if(q.r17Sicht!==undefined&&(q.n!==1||!q.evidence||!number(q.r17Sicht,0,1.5)))return null
   if(q.sendestart!==undefined&&(q.signal!==1||!number(q.sendestart,0,s.t))||
     q.abzug!==undefined&&(q.n!==12||!number(q.sendestart,0,s.t)||!number(q.abzug,q.sendestart,s.t)))return null
   const m=karte(s.op),alt=q.bau===undefined
@@ -71,6 +72,7 @@ export function lesen(raw){
   if(q.n===3&&q.strasse===undefined&&(!neueStrasse(s,m)||!pruefeFahrt(s,m)||!validSwissDienst(s,m)))return null
   if(!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
   if(alteKante)alterFussradius(s,m)
+  if(!nachtplan(s,m))return null
   if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0

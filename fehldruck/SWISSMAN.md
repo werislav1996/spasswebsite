@@ -4,7 +4,15 @@
 
 **Fortsetzen** lädt den jüngsten gültigen Kontrollpunkt. Am Ende einer Mission sichert das Spiel bereits den Einstieg der folgenden Mission. Über **Weiter** gelangst du direkt dorthin. Die Kapitelknöpfe und **Wiederholen** starten einen getrennten Versuch. Weder Freischaltung noch aktuelle Kampagne ändern sich dabei. Ein bewusst bestätigter Neustart in Zürich behält die geöffneten Kapitel. Nach Bern bleiben Kapitelwahl und lokale Messwerte verfügbar.
 
-[Zürich in 47 Bildern](previews/zuerich-2212/index.html) · [Kampagnengalerie](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Gegnerbewegung und Vergleichsfilme](SWISSMAN-GANG.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
+[Frühere Zürcher Fassung in 47 Bildern](previews/zuerich-2212/index.html) · [Kampagnengalerie](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Gegnerbewegung und Vergleichsfilme](SWISSMAN-GANG.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
+
+## 01 Der erste Schuss · Zürich
+
+In der geschlossenen Einkaufshalle führt der beleuchtete Weg zur Marktgasse oder zur Tramhaltestelle. Hinter dem Gemüsemarkt kommst du durch den Lieferhof ins Café und von dort zurück zum Platz.
+
+Vom Tramhalt führen die Marktstände zu den Arkaden. Geh durch die Ladenpassage zum Versand und folge der Rollenbahn in den Drucksaal. Du kannst auch schon an der Tramquerung zum offenen MORGENROT-Tor abbiegen. Rechts vom beladenen Wagen bleibt die Fahrgasse frei. Links führt das Vordach durch die Instandhaltung zur Warenprüfung und weiter zum Papierlager. Vom Versand erreichst du das Lager auch durch den Personalgang der Sanitätsstation. Seitlich liegen Behandlung, Garderobe, Materialraum und Schichtbüro.
+
+Im Drucksaal führen das breite Tor und die Personaltür zur Rampe. Folge der Ausfahrtsloge und der Leergutrückgabe zur überdachten Ausgabe. Schau auf den roten **R17**-Aufdruck am Heck oder an der Seite des Wagens. «Zürich Flughafen» führt dich zum Parkdeck in Kloten. Wenn du dich erst am Ziel umdrehst, bleibt der Hinweis kurz im Bild. Du kannst währenddessen weitergehen und zur Ausgabe zurückkehren.
 
 ## 03 Feindliche Übernahme · Mittelland
 

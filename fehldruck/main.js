@@ -1,3 +1,4 @@
+import {r17Bildbeginn,r17Gezeichnet,r17Text} from './swiss-zuerich-r17.js'
 import {trainingsplatz} from './trainingsart.js'
 import {neuAntreten} from './training.js'
 import {baueHof} from './world-training.js'
@@ -195,6 +196,7 @@ async function boot(){
  function pause(){
   if(s.mode==='montage')montage.command('back',true)
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
+  if(s.sw?.n===1)r17Gezeichnet(s,false)
   drohneZurueck(s,emit)
   flushBook();if(!s.sw)logbook.paused(s,checkpoint)
   discardInput(s);if(s.sw)delete s.sw.griff;pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
@@ -495,6 +497,7 @@ async function boot(){
    // Eigene Uhr für die Abnahme. Die Physik begrenzt die Nachholzeit bei
    // langsamen Bildern, die Zeit am sichtbaren Spielfeld läuft dennoch weiter.
    const sekunden=Math.max(0,elapsedMs/1000)
+   if(s.sw.n===1)r17Bildbeginn(s,sekunden)
    s.sw.bildzeit+=sekunden
    s.sw.rows[s.stage-1].bildzeit+=sekunden
   }
@@ -524,6 +527,8 @@ async function boot(){
   if(s.mode==='dead'&&s.t-s.died>1.28){retry();return}
   if(s.mode==='ending'&&s.t-s.endAt>15.32){finish();return}
   audio.update(s,delta);render(Math.max(0,s.t-worldBefore))
+  if(s.sw?.n===1)r17Gezeichnet(s,s.mode==='play'&&!document.hidden&&!gl.isContextLost()&&
+    !$('game').hidden&&!$('hint').hidden&&$('hint').textContent===r17Text)
   if(options.quality==='ultra')return
   if(elapsedMs<250){mean+=elapsedMs;samples++}
   elapsed+=delta

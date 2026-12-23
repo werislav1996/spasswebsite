@@ -19,7 +19,7 @@ stockwerk(1,`
 Wohnzimmer|parkett schirm see W|Zürichsee · 1988|hocker 25 72 W
 Küche|platten glas rezept E|Birchermüesli|bistro 79 72 E
 Schlafraum|laeufer schirm foto W|Baden im Letten|nacht 84 29 N
-Bad|platten glas spiegel S|Rasierzeug|wc 27 22 N
+Bad|platten glas spiegel N|Rasierzeug|wc 27 22 N
 Korrekturplatz|filz arbeit druck N|Andruck 05 · Rot fehlt|ordner 86 76 E
 Diele|laeufer glas bund N|Milchkasten 18|schuhe 82 22 N
 Garderobe|matte schirm haken W|Regenmäntel
@@ -28,7 +28,7 @@ Treppenhaus|tritt glas etage N|3. OG · Lift ausser Betrieb
 Stockflur|matte glas post W|Hausordnung · Waschtage|tasche 81 18 E
 Nachbarwohnung|teppich schirm klang S|Jazz am See|platten 69 73 S
 EG · Briefkästen|tritt glas post W|Abholung Donnerstag
-Kellerflur|rost rohr sicherung S|Kellerabteile 1 – 9
+Kellerflur|rost rohr sicherung S|Heizung · Verteiler EG
 Waschküche|platten rohr haken E|Trockenleine|waesche 79 73 E
 Tiefgarage|spur rohr sicherung W|Lüftung UG 1|werkzeug 19 65 W,velo 85 34 E
 Einkaufshalle|platten raster tarif E|Obst und Gemüse|obst 40 65 W,obst 40 77 W,obst 63 23 E,kasse 78 46 E
@@ -296,6 +296,8 @@ Maske|parkett glas spiegel N|Maske 2|hocker 27 37 N,hocker 62 37 N,rollkorb 74 7
 
 // Freie Wandfelder zwischen den sichtbaren Stahlprofilen der Südwände.
 // Die Grenzen entsprechen den X-Koordinaten im Grundriss.
+saele[1].Bad.wandfeld=[17.08,18.406]
+saele[1].Bad.montagehoehe=1.75
 saele[6].Stegaufgang.wandfeld=[2900.37,2902.72]
 saele[6].Stegaufgang.montagehoehe=4.24
 saele[9].Suite.wandfeld=[496.31,499.52]

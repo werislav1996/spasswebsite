@@ -2,6 +2,7 @@
 // Das Streulicht endet an Wand und Boden. Es braucht keine Schattenlampen.
 import {black,slate,steel,charcoal,light,paper,white,ox,red} from './world-ink.js'
 import {sendung} from './swiss-requisiten-bild.js'
+import {hausdetails} from './swiss-zuerich-hausbild.js'
 const P=Math.PI,R=P/2,holz=0x965a33,nuss=0x66361e,rahmen=0x563726,blech=0x355251,putz=0xeadfc7,
  messing=0xd6a252,licht=0xffda91,blau=0x285777,teal=0x21605f,sockel=0x779181,terrazzo=0xb7b5a7
 export function wohnlicht(material){
@@ -43,6 +44,11 @@ export function wohnlicht(material){
     float arbeit=1.-smoothstep(.36,1.96,length((world-vec3(8.6,13.58,.34))*vec3(.49,1.,1.)));
     c+=tv*vec3(.065,.157,.27)*(.92+.079*sin(tick*3.13));
     c+=vec3(.37,.218,.048)*(lampe+arbeit*.69);
+   }
+   if(world.y>11.9&&world.z<8.2&&world.x>10.){
+    float bett=1.-smoothstep(.15,2.3,length(world-vec3(12.05,14.58,5.03)));
+    float hof=1.-smoothstep(.18,1.83,length(world-vec3(16.02,14.38,6.52)));
+    c+=vec3(.335,.168,.047)*bett+vec3(.07,.156,.21)*hof;
    }
    if(world.x<0.&&world.x>-4.3&&world.z>3.59&&world.z<11.8&&world.y>=0.){
     float antritt=1.-smoothstep(.1,3.14,length(vec3(world.x+3.96,mod(world.y+.04,4.)-1.82,world.z-10.69)));
@@ -232,6 +238,12 @@ function haustreppe(k,m){
   B(-3.935,h+1.881,10.721,.089,.332,.228,licht,12)
   Q(-3.862,h+1.859,10.719,1.174,1.511,1,licht,13,0,R)
   S(i?String(i):'EG',-3.987,h+1.346,9.941,.288,.317,R,blech,null)
+  if(i===1){
+   B(-4.005,h+1.272,11.177,.088,.763,.623,steel,6)
+   B(-3.95,h+1.264,11.177,.027,.688,.558,putz)
+   B(-3.928,h+1.237,11.381,.026,.087,.023,black)
+   S('230 V',-3.931,h+1.434,11.171,.262,.112,R,black,messing)
+  }
   for(const [Z,y] of [[10.56,h],[5.05,h+2]]){
    if(y>12)continue
    for(const s of [-1,1])B(-2.07+s*1.897,y+.009,Z,.07,.014,1.92,blech)
@@ -255,9 +267,9 @@ function haustreppe(k,m){
    }
   }
  }
- for(const [h,name,f] of [[2,'HOF   /   VÉLOS',blech],[6,'WASCHKÜCHE',blau],[10,'WOHNUNGEN',nuss]]){
+ for(const [h,name,f] of [[2,'HOF   /   VÉLOS',blech],[6,'1. OG   ↓   2. OG   ↑',blau],[10,'WOHNUNGEN',nuss]]){
   B(18.895,h+.705,20.486,1.31,.323,.046,f)
-  S(name,18.895,h+.708,20.455,1.19,.214,P,paper,f)
+  S(name,18.895,h+.708,20.455,1.19,.214,P,paper,f,0,0,38)
   B(16.972,h+2.29,18.607,.172,.124,.317,blech)
   B(17.005,h+2.218,18.607,.137,.075,.239,h===6?0xc7eeff:licht,12)
  }
@@ -270,7 +282,7 @@ function haustreppe(k,m){
  W(-11.057,2.73,15.921,-11.057,2.73,18.945,.086,slate)
  S('WASCHKÜCHE',-10.294,2.541,18.95,1.468,.257,R,paper,blech)
  B(-4.683,2.775,18.95,.299,.671,3.75,blech)
- S('KELLER',-4.516,2.643,18.95,1.086,.287,R,paper,blech)
+ S('WASCHKÜCHE',-4.516,2.643,18.95,1.917,.287,R,paper,blech,0,0,42)
  // Über der offenen Servicetür leuchtet die gleiche Nummer wie am Hoftor.
  S('18   ·   HOF',20.802,2.827,14.05,1.01,.216,-R,paper,teal)
  S('18   ·   HAUS',21.028,2.827,14.05,1.19,.216,R,paper,teal)
@@ -362,4 +374,5 @@ function wohnung(k,m){
 export function wohnbild(k,m){
  haustreppe(k,m)
  wohnung(k,m)
+ hausdetails(k,m)
 }
