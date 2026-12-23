@@ -12,6 +12,8 @@
 
 ## Was im Bild passiert
 
+Die [Prüfung der Waffenbewegungen B07–B12](B07-B12-ANIMATION.md) enthält die aktuellen Modellmessungen und die Prüfliste für alle Varianten und Unterläufe. Beim Nachladen löst sich der Zeigefinger vor dem Entriegeln vom Abzug. Beim Wegstecken bleibt die letzte Handstellung erhalten, bis die Waffe aus dem Bild ist.
+
 Mit **I** prüft Martin die geladene Waffe. Mit **U** dreht er sie in 256 ms vor die Kamera. Die Beschriftung folgt dem Modell. Beim Bestätigen greift er an die gewählten Teile und führt die Waffe zurück. Das Zubehör rastet ein, bevor der Munitionswechsel beginnt. Der neue Typ zählt beim Einsetzen der Patrone oder Verriegeln des Magazins. Ein grösseres Magazin behält die vorhandenen Patronen. Mit **R** füllt Martin die freien Plätze aus der Reserve. Im Paar bleiben die beiden Optiken montiert, das Absehen erlischt. Zum Nachladen sinkt eine Waffe ab, damit die freie Hand am anderen Magazin oder an der Trommel arbeiten kann.
 
 | Modell | Bewegung und sichtbarer Zustand |
@@ -22,11 +24,11 @@ Mit **I** prüft Martin die geladene Waffe. Mit **U** dreht er sie in 256 ms vor
 | Sechserdruck | Nach dem Schuss dreht die Trommel zur nächsten Kammer. Beim Öffnen bleiben die noch geladenen Patronen sitzen. Der Auswerfer hebt verbrauchte Hülsen heraus. Die linke Hand schiebt die fehlenden Wurfpatronen einzeln ein. |
 | Rotationsdruck | Die Messingpunkte auf dem Trommelrücken zeigen den Füllstand. Die Hand greift beim Wechsel um den Rand der 12er- oder 20er-Trommel. Der 8er-Kasten passt direkt unter den Schacht. Bei leerer Waffe bleibt der Verschluss hinten. |
 | MP5 | Beim taktischen Wechsel hält die Hand für einen Moment beide Magazine. Bei leerer Waffe zieht sie zuerst den Spannhebel zurück und löst ihn nach dem Einsetzen. |
-| Mini-Uzi | Der schlanke Magazinkörper gleitet direkt aus dem Griff. Der obere Schieber läuft beim Schuss zurück. |
-| SG 550 | Der lange Vorderschaft bleibt abgestützt. Der Blick auf das Magazin zeigt die verbleibenden Patronen. Der Wahlhebel hat drei Stellungen. |
-| AKM | Beim Herausnehmen und Einsetzen schwenkt das gebogene Magazin um die vordere Kante. Nach dem Leerwechsel folgt die Hand dem Verschluss. |
-| Barrett M82 | Der Lauf mit der Mündungsbremse bewegt sich getrennt vom Verschluss. Beim Abstützen mit Zweibein schwenken die beiden Füsse aus. Mit Glas greift Martin zur Kontrolle an den Optikturm, offen ans Magazin. |
-| Granatwerfer | Der Hebel entriegelt den Kipplauf. Die Hülse verlässt das offene Ende. Martin schiebt die neue Wurfpatrone ein und schliesst den Lauf. |
+| Mini-Uzi | Der schlanke Magazinkörper gleitet direkt aus dem Griff. Der obere Schieber läuft beim Schuss zurück. Nach einem Leerwechsel führt die freie Hand diesen Schieber zurück und lässt ihn vorschnellen. |
+| SG 550 | Beim Einrasten hebt sich das Gewehr kurz. Nach einem Leerwechsel greift die Hand an den Verschluss und kehrt zum Vorderschaft zurück. Der Wahlhebel hat drei Stellungen. |
+| AKM | Beim Herausnehmen und Einsetzen schwenkt das gebogene Magazin um die vordere Kante. Bei der Trommel ist der Bogen kleiner. Nach dem Leerwechsel folgt die Hand dem Verschluss. |
+| Barrett M82 | Der Lauf mit Mündungsbremse oder Dämpfer bewegt sich getrennt vom Verschluss. Die Schulter gibt kurz danach nach. Beim Abstützen mit Zweibein schwenken die beiden Füsse aus. Mit Glas greift Martin zur Kontrolle an den Optikturm, offen ans Magazin. |
+| Granatwerfer | Beim Öffnen folgt das Korn dem Kipplauf. Die Kimme bleibt am Gehäuse. Nur nach einem Schuss wird eine Hülse ausgeworfen. Beim Sortenwechsel nimmt Martin die intakte Patrone heraus. Martin schiebt die neue Wurfpatrone ein und schliesst den Lauf. |
 | Raketenwerfer | Der Schulterpuffer liegt neben dem Kopf. Zum Laden senkt Martin das Rohr, öffnet die hintere Luke, führt den Ladekörper ein und schliesst die Luke. |
 | Distanz-Taser | Mit dem Abschuss erlischt die Ladeanzeige. Die freie Hand zieht die leere Doppelkartusche vorn ab und setzt die nächste ein. |
 | Korrex 9 | Der Schlitten trägt das kleine Reflexvisier mit. Die Hand schraubt den Dämpfer auf und ab. Die Doppel-Korrex zeigt je ein eigenes Magazin pro Hand. |

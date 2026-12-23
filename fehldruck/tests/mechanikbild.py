@@ -226,7 +226,10 @@ RUN="""async settings=>{
    const cap=W.capacity(g);
    for(const n of [0,1,cap-1,cap]){
     g.mag=n;draw(s);
-    check(anzahl(b)===n,id+' '+typ+' sichtbar '+anzahl(b)+' statt '+n);ladungen++;
+    // Die nachrüstbare Trommel hat zehn Kontrollfelder (arms-trommel.js).
+    // Das erste Feld zeigt bereits eine Patrone, das letzte nur ganz voll.
+    const soll=typ==='drum'?(n===0?0:n===1?1:n===cap?10:9):n;
+    check(anzahl(b)===soll,id+' '+typ+' sichtbar '+anzahl(b)+' statt '+soll);ladungen++;
    }
   }
   for(const k of vals('support').slice(1)){
@@ -234,7 +237,7 @@ RUN="""async settings=>{
    if(k==='vertical'||k==='angled'){
     const part=b.getObjectByName(k==='vertical'?'Vordergriff':'Handstopp');
     const h=part.getObjectByName('Stützhand');
-    check(part.visible&&v.set(-17,k==='angled'?-38:-55,-4).applyMatrix4(h.matrixWorld).distanceTo(hand('L').position)<.1,id+' Griffpunkt '+k);
+    check(part.visible&&v.set(-4,k==='angled'?-38:-51,-2).applyMatrix4(h.matrixWorld).distanceTo(hand('L').position)<.1,id+' Griffpunkt '+k);
    }
    if(k==='bipod'){
     const foot=b.getObjectByName('Stützfuss');

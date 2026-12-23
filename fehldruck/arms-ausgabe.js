@@ -44,7 +44,7 @@ function schlitten(a,wide,y,z,len){
  bevel(h,nickel,x+1*a.side,y,z,6,15,len,2);
  box(h,iron,x+4*a.side,y-3,z,5,6,len-6);
  box(g,steel,-x,y+3,z,5,3,len+41);
- const griffig=group(h,x+5*a.side,y,z-len/2+7);
+ const griffig=a.kammergriff=group(h,x+5*a.side,y,z-len/2+7);
  griffig.name='Kammerstengel';
  rod(griffig,iron,[0,0,0],[a.side*22,-1,4],4);
  barrel(griffig,coal,-1,5,7,19,a.side*23);
@@ -243,7 +243,11 @@ function granul(a,{ironSights,stock}){
  for(const i of signs){screw(g,36*i,-22,-143,12);box(g,steel,32*i,-21,-123,12,34,65);}
  const latch=a.release=group(g,0,24,-48);latch.name='Entriegelung';
  rod(latch,iron,[0,0,0],[-44,9,0],7);
- bevel(g,coal,0,45,21,32,34,16,6);ironSights(g,24,-366,76);
+ bevel(g,coal,0,45,21,32,34,16,6);
+ // ironSights erwartet Gehäusekoordinaten. Die inverse Scharniertranslation
+ // erhält den geschlossenen Kornanker (0, 104, -218) im Kipplauf.
+ const basis=group(h,0,-h.position.y,-h.position.z);
+ a.korn=ironSights(g,24,-366,76,basis);
  bevel(h,iron,0,82,-218,16,28,17,4);
  a.payload=group(h);a.payload.name='Wurfpatrone';
  barrel(a.payload,brass,0,0,26,69);barrel(a.payload,nickel,0,37,28,6);barrel(a.payload,rot,0,-44,23,23);
