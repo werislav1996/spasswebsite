@@ -151,7 +151,8 @@ export function bordstand(k,root){
  const oben=new T.Vector3(0,1,0),achse=new T.Vector3()
  return (q,s)=>{
   const a=q.lafette||{},drin=s.sw.seat===q.id&&['fahrt','halt'].includes(q.state)
-  besatzung.visible=arme.visible=drin
+  const p=q.pave
+  besatzung.visible=arme.visible=drin&&(!p||p.station==='tuer'||p.station==='vor'&&p.wechsel<.115||p.station==='zurueck'&&p.wechsel>.885)
   stabi.rotation.set(-(a.nicken||0),0,-(q.bank||0),'ZXY')
   dreh.rotation.y=drin?q.yaw-q.turret:-R
   lager.rotation.x=drin?q.pitch:-.12

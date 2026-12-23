@@ -1481,7 +1481,7 @@ export const atlas = [
   "name": "Tiefschlag",
   "zone": "Vierwaldstättersee · Seeflugplatz",
   "time": "Tag II • 05.10 Uhr",
-  "intro": "Der Konzern steuert seine bewaffneten Kameraträger auf gespeicherten Routen. Martin findet im Hangar einen startbereiten Heli für den Rückflug zum südlichen Seeufer und nimmt selbst am Bordgeschütz Platz.",
+  "intro": "Der Kameraheli des Konzerns ist ein schwer umgebauter Pave Low. Sein Autopilot kennt die Route zur Werft. Martin bedient zuerst die Minigun an der rechten Tür. Vor dem Kap wechselt er nach vorn, um den Nachschub zwischen den beiden Häfen abzufangen.",
   "result": "Am Landeplatz wird der Transport zur Bergstation beladen. Martins Kamera hat die Kennfarbe der Lastwagen erfasst. Er folgt dem Transport bis zum unteren Ende der Schlucht.",
   "sections": [
    "Flughalle",
@@ -1497,12 +1497,12 @@ export const atlas = [
     "2 am Innentor, 1 im Flugstand, 2 gehen das Startfeld ab."
    ],
    [
-    4,
-    "2 je Boot in zwei bereits sichtbaren Booten. Sie überqueren nacheinander den Seearm."
+    18,
+    "4 auf den beiden ersten Booten, 3 auf der Patrouille an der Aussenpier, 2 im Begleitheli, 4 beim Lastwagen und der Ablösung, 5 zwischen Waage und Kran."
    ],
    [
-    6,
-    "2 auf dem ablegenden Boot, 2 an der Werftrampe, 2 im Uferfahrzeug."
+    22,
+    "6 auf dem ablegenden Boot, bei der Rampe und im Uferfahrzeug. 3 sichern den Seitenarm, 4 kommen im Transportheli, 4 mit Radpanzer und Streife, 5 bewachen die Werft."
    ],
    [
     5,
@@ -2305,7 +2305,7 @@ export const atlas = [
   "name": "Schwarzer Himmel",
   "zone": "Haslital · Flugplatz Schattenried",
   "time": "Tag II • 21.15 Uhr",
-  "intro": "Der Konzern bringt den Bildwagen Richtung Thun. Auf dem Flugplatz Schattenried sitzt die Bodencrew fest. Martin übernimmt im Hangar die Fernsteuerung der AC-130 und hält den Weg zum Westhangar frei.",
+  "intro": "Der Konzern bringt den Bildwagen Richtung Thun. Auf dem Flugplatz Schattenried sitzt die Bodencrew fest. Martin übernimmt die Fernstation der AC-130. Er schützt die Crew auf dem Weg zum Westhangar, dann muss er den Gegenangriff und das Geleit auf der Talstrasse abfangen.",
   "result": "Der Bildwagen ist Richtung Thun unterwegs. Martin folgt seiner Spur über die Talstrasse.",
   "sections": [
    "Waldrand",
@@ -2329,16 +2329,16 @@ export const atlas = [
     "1 im Ruheraum, 1 vor der Konsole, 2 im Verbindungsgang."
    ],
    [
-    6,
-    "2 im Hofbus, 2 auf dem Rollweg und 2 im Tankhof. Sie wollen den Dienstwagen der Bodencrew aufhalten."
+    33,
+    "6 beim Hofbus, am Rollweg und im Tankhof. 10 in zwei Transportern, 9 in Schützenpanzer, Begleitheli, Streifenwagen und Lastwagen. 8 sichern das Vorfeld."
    ],
    [
-    6,
-    "3 begleiten den Bildwagen. Die Besatzung des zweiten Transporters soll vom Südhof aus die Zufahrt sperren."
+    9,
+    "3 begleiten den Bildwagen, 3 sperren die Zufahrt vom Südhof. Die Nachhut besteht aus drei weiteren Soldaten."
    ],
    [
-    4,
-    "2 an der Talgasse, 2 beim Werkstattwagen. Frühere Verluste bleiben bestehen."
+    34,
+    "4 an Talgasse und Werkstattwagen. 10 in zwei Transportern, 9 in den Panzern, 4 im Transportheli, 4 bei Streife und Lastwagen und 3 am Nordtor."
    ]
   ],
   "reserve": [

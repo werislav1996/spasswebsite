@@ -98,8 +98,14 @@ for(const n of auswahl.length?auswahl:[3,6,9,10,11]){
   assert(ufer.parallel>3&&ufer.begleitung<8)
  }
  if(n===6){
-  const frei=fahrt(6,'Ohne Feuer',[]),abfang=fahrt(6,'MG',['boot1','boot2','boot3','R1'])
+  const frei=fahrt(6,'Ohne Feuer',[]),abfang=fahrt(6,'MG',['boot1','boot2','boot3','R1'],1)
   const spaet=fahrt(6,'Nur Hafen',['boot3'],0,{granate:true})
+  const umweg=fahrt(6,'Unterführung ohne Feuer',[],1)
+  for(const lauf of [frei,abfang,spaet,umweg]){
+   assert(Object.keys(lauf.fzg).length===14)
+   assert(Math.abs(lauf.sitze[0][1]-252)<.02&&lauf.sitze[0][3]>4500)
+  }
+  for(const lauf of [frei,umweg])assert.deepEqual(lauf.fzg.boot3.ausstieg.map(a=>a[0]),['swiss06/C/9','swiss06/C/10'])
   assert(frei.fzg.boot3.ausstieg.length===2&&frei.fzg.boot3.weg>1000)
   assert(!abfang.fzg.boot3.hp&&!spaet.fzg.boot3.hp)
   assert(abfang.fzg.boot3.ausstieg.length===0&&spaet.fzg.boot3.ausstieg.length===0)

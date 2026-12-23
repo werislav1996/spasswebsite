@@ -282,9 +282,9 @@ export function createAudio() {
     earlyGain=1+.19*(left+right)
     hall.update(place,left+right)
   }
-  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube) {
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube,bugseite=0) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite)))return false
     const own=!pos,base=id==='shotgun'?'pump':id
     if(own&&base==='flamer'&&beds.has('furnace'))return true
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
@@ -299,8 +299,8 @@ export function createAudio() {
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     const lane=own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
-    const pan=own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const v=sound(take,own?'effects':'foley',level*(base==='gatling'?.74:1),own?10:5,now,base==='quad'&&tube>=2?.94:light?.942:1,pan,own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),own?1:.72)
+    const pan=bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
+    const v=sound(take,own?'effects':'foley',level*(base==='gatling'?.74:1),own?10:5,now,base==='quad'&&tube>=2?.94:light?.942:1,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
@@ -309,6 +309,8 @@ export function createAudio() {
     // Der Audio-Thread kann beim Erzeugen der Knoten schon den folgenden
     // Block erreicht haben. Alle Abstände am wirklichen Einsatz verankern.
     v.trigger=v.start
+    if(bugseite)sound(base==='rocket'?'airValve':'latch','foley',base==='rocket'?.34:.14,5,
+      v.start+.007,base==='rocket'?.79:1.42+bugseite*.065,pan,4600,.38)
     if(clocks.has(lane))clocks.get(lane).when=v.start
     const [delay,gain,lp]=roomMix
     // Die Raumantwort bekommt jeweils einen eigenen Platz niedriger Priorität.

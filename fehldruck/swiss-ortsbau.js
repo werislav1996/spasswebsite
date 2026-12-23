@@ -297,7 +297,8 @@ function flugbucht(k,m,bewegt){
   }
  }
  B(-82.29,10.86,0,.457,2.72,13.79,0x31515e,6)
- S('SEEFLUG   4',-82.553,10.19,0,5.21,.71,-R,paper,0x234d65)
+ S('SEEFLUG   4    /    PAVE LOW    HB 53',-82.553,10.19,0,11.42,.79,-R,paper,0x234d65)
+ S('KAMERATRÄGER    ·    UMBAU  06',-82.553,11.34,0,8.72,.48,-R,honig,0x253f49)
  S('WERFT  /  SÜD',-101.21,2.66,4.88,1.67,.23,-R,paper,0x305262)
  B(-101.31,2.89,0,.21,.234,10.83,0x4b6e78)
  for(const z of [-3.5,3.5]){

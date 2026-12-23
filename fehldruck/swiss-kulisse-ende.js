@@ -1,5 +1,6 @@
 import {oberalpBild} from './swiss-oberalp.js'
 import {schattenriedBild} from './swiss-schattenried-bild.js'
+import {betriebsbild} from './swiss-schattenried-betrieb.js'
 import {haslital} from './swiss-schattenried-tal.js'
 import {uferbild} from './swiss-thun-ufer.js'
 import {werkStrassen} from './swiss-thun-werk.js'
@@ -79,6 +80,7 @@ function flugplatz(k,m,c,bewegt,stadt){
  const {box:B,cyl:C,wire:W,sign:S}=k
  bodendienst(k,bewegt)
  schattenriedBild(k,m,bewegt)
+ betriebsbild(k,bewegt)
  for(const x of [-70.62,-63.38]){
   B(x,2.31,-16.28,.26,4.64,.22,petrol,12)
   for(let i=0;i<10;i++){
@@ -146,8 +148,9 @@ function flugplatz(k,m,c,bewegt,stadt){
  S('SCHATTENRIED    /    NORD',-.5,6.19,1.19,11.07,1.26,0,paper,blau)
  for(let i=0;i<22;i++){
   const x=181+i*3.5
+  if(x>198&&x<214||x>229&&x<246)continue
   C(x,1.146,142,.078,3.19,.078,steel)
-  if(i)for(const h of [1.03,2.33])W(x-3.5,h,142,x,h,142,.025,steel)
+  if(i&&x!==216&&x!==247.5)for(const h of [1.03,2.33])W(x-3.5,h,142,x,h,142,.025,steel)
  }
 }
 

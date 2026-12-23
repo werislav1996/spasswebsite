@@ -7,7 +7,8 @@ import {einsatzbereit as mobil} from './impact-pose.js'
 // Standorte werden nur hier, vor der ersten Eingabe, besetzt. Im Spiel und
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
-import {posten,ersatz,alteBesetzung,aussenposten,platzposten} from './swiss-dienstplan.js'
+import {posten,ersatz,alteBesetzung,aussenposten,platzposten,luftposten} from './swiss-dienstplan.js'
+import {luftzeit,luftplanGueltig,alarmstart} from './swiss-luftdienst.js'
 import {stellen} from './swiss-postenorte.js'
 import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
 import {aufbruch,geleitGueltig} from './swiss-eskorte.js'
@@ -108,7 +109,7 @@ function aufstellen(s,m,d,phase,reserve){
   const id=s.enemies.length,rolle=d.rollen[i],platzplan=aussenposten[m.n]?.[id]
   const start=platzplan?ort(m,platzplan[0]):ursprung
   const bett=m.n===4&&reserve?.nr===2&&m.props.filter(q=>q.room==='Gästezimmer'&&q.type==='bett')[i]
-  const p=bett?{x:bett.x,y:ursprung.y,z:bett.back-.395}:d.fahrzeug?pos(ursprung):platz(s,m,start,id)
+  const p=d.stelle|| (bett?{x:bett.x,y:ursprung.y,z:bett.back-.395}:d.fahrzeug?pos(ursprung):platz(s,m,start,id))
   const gerät=d.gerät||geraet[rolle]||null
   const blickpunkt=platzplan?pos(ort(m,platzplan[1])):arbeit?pos(arbeit):dist(p,ziel)<.2?add(p,vec(blick+.7*i),1.58):pos(ziel)
   // Pro Gruppe übernimmt die letzte Person den Rundgang. Währenddessen
@@ -118,7 +119,10 @@ function aufstellen(s,m,d,phase,reserve){
   Object.assign(e,p,{id,slot:id,posten:key,group:reserve?6+reserve.nr:phase,home:pos(p),yaw:face(p,blickpunkt),
    sw:{key,phase:reserve||d.fahrzeug?phase:start.phase||phase,herkunft:platzplan?.[0]||herkunft,arbeit:platzplan?.[2]||d.arbeit,rolle,gerät,blick:blickpunkt,runde,reserve:reserve?.id||null,
     quelle:reserve?.auslöser||'Sicht und Gehör',wache:i,rang:d.rang||null},wartet:0,check:(id%9)*.009})
-  if(!reserve&&!d.fahrzeug)planeDienst(e,m,d,false,sw.besetzung===2)
+  if(d.stelle){
+   e.sw.los=d.los;e.sw.runde=pos(d.deckung);e.sw.phase=phase
+   if(d.nachhut)e.sw.nachhut=d.nachhut
+  }else if(!reserve&&!d.fahrzeug)planeDienst(e,m,d,false,sw.besetzung===2)
   if(reserve)reserve.ids.push(id)
   if(bett){e.schlaf=true;e.duck=.47;e.eye=1.09;e.yaw=0}
   if(d.rang==='Kommandant')e.vest=46
@@ -137,6 +141,7 @@ export function startDienst(s,map,carry=[]){
  if(!posten[n]||!ersatz[n])throw Error('Dienstplan '+s.op)
  s.enemies=[];s.schutzplan=2
  if(sw.bau!=null)sw.besetzung=2
+ if(luftposten[n])sw.dienstVersion=3
  Object.assign(sw,{reserve:[],konvoi:[],meldungen:[],protokoll:[],funk:{}})
  for(const [i,plan] of posten[n].entries())for(const gruppe of plan)aufstellen(s,map,gruppe,i+1)
  for(const [i,plan] of ersatz[n].entries()){
@@ -145,6 +150,7 @@ export function startDienst(s,map,carry=[]){
   sw.reserve.push(r)
   aufstellen(s,map,plan,ort(map,plan.ort).phase,r)
  }
+ for(const d of luftposten[n]||[])aufstellen(s,map,d,d.phase)
  if(n===11)uebernehmen(s,map,carry??[])
 }
 function zuweisen(s,e,ziele){
@@ -195,7 +201,10 @@ function melden(s,e,emit){
  if(sw.meldungen.length>=60)sw.meldungen.shift()
  sw.meldungen.push(meldung)
  if(dist(e,s.p)<25)sound(emit,'radio',pos(e))
- for(const r of sw.reserve)if(/^[A-F]+$/.test(r.auslöser)&&r.auslöser.includes(key))auftrag(s,r,quelle,emit)
+ for(const r of sw.reserve){
+  if(sw.dienstVersion===3&&sw.n===6&&r.nr===2)continue
+  if(/^[A-F]+$/.test(r.auslöser)&&r.auslöser.includes(key))auftrag(s,r,quelle,emit)
+ }
 }
 export {hoerweite} from './swiss-schall.js'
 import {gueltigerSchall,schallfeld} from './swiss-schall.js'
@@ -234,6 +243,7 @@ function gesendet(s,e){
 }
 function ausgeloest(s,r,map){
  const a=r.auslöser,sw=s.sw
+ if(sw.dienstVersion===3&&sw.n===6&&r.nr===2)return luftzeit(s)>=sw.konvoi.find(v=>v.id===r.wagen).los?'Hafeneinfahrt':''
  if(map.n===11&&sw.seat==='tank'&&r.nr>1){
   const funk=s.enemies[r.nr===2?17:22]
   if(aktiv(funk)&&!funk.disarmed&&funk.stun<=s.t&&funk.state!=='report'&&
@@ -299,6 +309,13 @@ function einsatz(s,map,e,emit){
     e.dispatch=punkt;break
    }
   }
+  // Die Nachhut deckt die Kurve aus zwei seitlichen Buchten. Auf der
+  // Mittellinie könnte sich das eigene Geleit sonst nicht mehr lösen.
+  if(s.sw.dienstVersion===3&&map.n===10&&(e.ausstieg!=null||e.sw.nachhut)){
+   const punkt=q==='Hallengasse'?(e.sw.nachhut?[151,118]:e.x>161?[168,117]:[155,129]):
+    q==='Fahrzeugausgang'?[241,e.x>161?116:131]:q==='Südhof'?[33,67]:null
+   if(punkt&&stand(s,punkt[0],0,punkt[1],.39))e.dispatch={x:punkt[0],y:0,z:punkt[1]}
+  }
   const boden=floorAt(e.dispatch.x,e.dispatch.z,e.dispatch.y+.36,s)
   if(Math.abs(boden-e.dispatch.y)<.6)e.dispatch.y=boden
   e.think=0;e.route=[]
@@ -331,6 +348,11 @@ function dienstMeldungen(s,map,emit){
  for(const e of s.enemies){
   if(e.sw.dienst&&(e.state!=='patrol'||e.stun>s.t||e.burn||e.einsatz||!aktiv(e)))unterbreche(e)
   if(!aktiv(e))continue
+  if(e.sw.nachhut&&e.aufbruch==null&&s.sw.flugplatz?.ansage&&!e.disarmed&&!e.ko){
+   e.aufbruch=s.t+(e.sw.nachhut==='Hallengasse'?.5:3.6)
+   zuweisen(s,e,e.sw.nachhut==='Hallengasse'?['Hallengasse']:['Vorfeldtreppe','Nordhalle','Hofgasse'])
+   protokoll(s,e.posten,'Nachhut · '+e.sw.nachhut,e,e.id)
+  }
   if(e.stun>s.t){
    delete e.ruf;e.unterbrochen=true
    // Ein unterbrochener Spruch darf beim Ende der Betäubung nicht
@@ -369,10 +391,14 @@ export function dienstSchritt(s,map,dt,emit){
  if(map.n===13){talSchritt(s,dt,emit);return}
  for(const v of s.sw.konvoi){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
+  if(s.sw.dienstVersion===3&&v.los!=null){
+   if(luftzeit(s)>=v.los||alarmstart(s,v))abfahrt(s,v,emit)
+   continue
+  }
   if(map.n===10&&v.anlass==='ac'){
    const f=s.sw.flugplatz
    const anlauf=platzposten.transportStart
-   if(v.weiter?abflug(s):s.sw.belegt==='ac'&&(v.id!=='swiss10/ausladen'||f?.start==null||f.sekunden>=anlauf))abfahrt(s,v,emit)
+   if(v.weiter?abflug(s,v):s.sw.belegt==='ac'&&(v.id!=='swiss10/ausladen'||f?.start==null||f.sekunden>=anlauf))abfahrt(s,v,emit)
    continue
   }
   // Die Fahrzeuge warten an ihren realen Standorten. Nach dem Ausrücken
@@ -557,6 +583,10 @@ export function patrouille(s,e,dt,emit,order){
  const a=e.sw,w=e.aufbruch
  if(w>s.t||e.pause>s.t){e.walk=0;return}
  if(e.sw.dienst)return schicht(s,e,dt,emit,order)
+ if(a.los!=null&&!e.ausgerueckt){
+  if(luftzeit(s)<a.los){e.walk=0;return}
+  e.ausgerueckt=true;e.unterwegs=true
+ }
  const ort=a.runde&&e.unterwegs?a.runde:e.home
  if(!erreicht(s,e,ort,.46)){
   delete e.wartet
@@ -702,11 +732,13 @@ export function validSwissDienst(s,map){
  const {sw,enemies:alle,t}=s
  const neu=sw?.besetzung===2
  if(!neu&&sw?.besetzung!==undefined)return false
+ if(sw?.dienstVersion!==undefined&&(!neu||sw.dienstVersion!==3||!luftposten[sw.n]))return false
+ const luft=sw?.dienstVersion===3?luftposten[sw.n]:[]
  if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
-   !Array.isArray(sw.konvoi)||sw.konvoi.length>14||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
+   !Array.isArray(sw.konvoi)||sw.konvoi.length>(luft.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
  const mengen=posten[sw.n].map(gr=>gr.reduce((n,q)=>n+q.rollen.length,0))
- const reg=mengen.reduce((sum,n)=>sum+n,0),max=reg+map.reserve.reduce((sum,r)=>sum+r[0],0)
+ const reg=mengen.reduce((sum,n)=>sum+n,0),max=reg+map.reserve.reduce((sum,r)=>sum+r[0],0)+luft.reduce((sum,d)=>sum+d.rollen.length,0)
  const validPos=p=>p&&['x','y','z'].every((k,i)=>Number.isFinite(p[k])&&p[k]>=map.bounds[i][0]-4&&p[k]<=map.bounds[i][1]+4)
  const zeit=x=>Number.isFinite(x)&&x>=0&&x<=t+.03
  if(!Array.isArray(sw.doors)||sw.doors.length!==map.doors.length||
@@ -716,7 +748,7 @@ export function validSwissDienst(s,map){
  if(alle.length!==max+extra.length)return false
  const soll=new Map()
  let slot=0
- for(const gruppe of [...posten[sw.n].flat(),...ersatz[sw.n]]){
+ for(const gruppe of [...posten[sw.n].flat(),...ersatz[sw.n],...luft]){
   const f=gruppe.fahrzeug,anzahl=gruppe.rollen.length
   if(f){
    const nr=f.id||'R'+(ersatz[sw.n].indexOf(gruppe)+1)
@@ -739,8 +771,9 @@ export function validSwissDienst(s,map){
     !Array.isArray(v.sitze)||v.sitze.length!==plan.anzahl||v.sitze.some((k,i)=>k!==plan.slot+i)||
     !Number.isInteger(v.fahrt)||v.fahrt<0||v.fahrt>v.kurs.length||!Number.isFinite(v.speed)||v.speed<0||v.speed>48||
     typeof v.id!=='string'||wagen.has(v.id)||!['bereit','anfahren','unterwegs','Wrack','abdrehen','Posten','abgesetzt','abgefahren','öffnen','ausfall'].includes(v.zustand))return false
-  if(v.weiter!==!!plan.weiter||v.rampe!==!!plan.rampe||v.pilot!==!!plan.pilot||v.anlass!==(plan.anlass??'reserve')||
-    v.bleiben!==!!(plan.bleiben||v.ausgewichen)||v.ausgewichen&&v.id!=='swiss10/R2'||
+  if(!luftplanGueltig(s,v,plan)||v.weiter!==!!plan.weiter||v.rampe!==!!plan.rampe||v.pilot!==!!plan.pilot||v.anlass!==(plan.anlass??'reserve')||
+    v.bleiben!==!!(plan.bleiben||v.id==='swiss10/R2'&&v.ausgewichen||v.abbruch)||
+    !luft.length&&v.ausgewichen&&v.id!=='swiss10/R2'||
     v.zustand==='bereit'&&(v.strecke||v.fahrt||len(v,v.ursprung)>.01)||
     !!v.escaped!==(v.zustand==='abgefahren')||
     v.escaped&&(!v.weiter||v.fahrt!==v.kurs.length||!v.kurs.length||len(v,v.kurs.at(-1))>.01)||
@@ -796,6 +829,13 @@ export function validSwissDienst(s,map){
     e.sw.reserve!==(reserve?.id||null)||e.sw.arbeit!==arbeit||!pruefeSchicht(e,map,t,q,neu))return false
    lauf++
   }
+ }
+ for(const q of luft)for(const [wache,rolle] of q.rollen.entries()){
+  const e=alle[lauf],p=ort(map,q.ort)
+  if(e?.kind!==typFuer(rolle)||!e.sw||e.group!==q.phase||e.sw.wache!==wache||e.sw.rolle!==rolle||
+   e.posten!==s.op+'/'+gebiet(q.phase)+'/'+lauf||e.sw.arbeit!==q.arbeit||e.sw.reserve!==null||
+   e.sw.herkunft!==(p.room||p.name)||e.sw.phase!==q.phase||e.sw.dienst!=null||e.sw.los!==q.los||e.sw.nachhut!==q.nachhut)return false
+  lauf++
  }
  for(const [id,e] of alle.entries()){
   if(id>=max&&(extra[id-max].person!==e?.posten||extra[id-max].rolle!==e?.sw?.rolle))return false

@@ -52,9 +52,11 @@ export function tastenbild(s,q,mobile){
  const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
  const drohne=s.sw?.adlerauge?.drohnen,fern=!!drohne?.aktiv
  const aufFuss=!v&&!lift&&!fern
- $('stick').hidden=fern||!!v&&!auto&&!['gondel','kabine'].includes(v.kind)||!!lift
+ const bug=v?.pave?.station==='bug',wechsel=v?.pave&&!bug&&v.pave.station!=='tuer'
+ touch.classList.toggle('paveBug',bug)
+ $('stick').hidden=fern||!!v&&!auto&&!bug&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={
-  fire:aufFuss||schuss&&fahrt,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt,reload:!v&&g.id!=='bar',
+  fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!v&&g.id!=='bar',
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
   swap:!v||v.kind==='ac'&&fahrt,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
   left:aufFuss&&lehnen,right:aufFuss&&lehnen
@@ -87,7 +89,7 @@ export function tastenbild(s,q,mobile){
   else if(key==='crouch'&&sprung)a={icon:'slide',text:'Rutschen'}
   else if(key==='crouch'&&p.crouch)a={icon:'jump',text:'Aufstehen'}
   else if(key==='jump'&&auto)a={icon:'brake',text:'Bremsen'}
-  else if(key==='aim'&&schuss)a={icon:'zoom',text:v.zoom?'Weit':'Zoom'}
+  else if(key==='aim'&&schuss)a={icon:'zoom',text:(bug?v.pave.bug.zoom>.5:v.zoom)?'Weit':'Zoom'}
   else if(key==='fire'&&g.under?.active&&!v&&!g.under.rounds.length)art='leer'
   zeichne(btn,a,hold,art)
   if(key==='grenade')btn.setAttribute('aria-label','Handgranate · '+w.grenades+' verfügbar')

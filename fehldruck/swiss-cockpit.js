@@ -1,3 +1,4 @@
+import {bugAchse,imWechsel} from './swiss-pave-waffen.js'
 import {waermeWagen} from './swiss-waerme.js'
 import {fernstand} from './swiss-fernstand.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
@@ -132,6 +133,42 @@ function dachAnzeige(ctx,s,v,camera,vec,basis,klein){
  }
  ctx.restore()
 }
+function bugvisier(ctx,s,v,camera,vec,t){
+ const a=v.pave,b=a.bug,cx=ctx.canvas.width/2,cy=ctx.canvas.height/2
+ ctx.save()
+ ctx.shadowColor='#0b171a';ctx.shadowBlur=2
+ for(const [seite,pod] of [[-1,false],[1,false],[a.naechste,true]]){
+  if(pod&&!a.raketen.some(Boolean))continue
+  const {block,start,richtung}=bugAchse(s,v,seite,pod)
+  const p=block.body?block.at:aimHit(s,start,richtung,1350).at
+  vec.set(p.x,p.y,p.z).project(camera)
+  if(vec.z>1||!Number.isFinite(vec.x))continue
+  const x=cx+cx*clamp(vec.x,-.86,.86),y=cy-cy*clamp(vec.y,-.74,.74)
+  const r=pod?t*.26:t*.103
+  ctx.lineWidth=1.75
+  ctx.strokeStyle=block.body?'#fc5e40':pod?(a.raketenTakt?'#afb6aa':'#ffbc42'):'#8fffe6'
+  ctx.beginPath()
+  if(pod){
+   ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath()
+   ctx.moveTo(x+seite*r,y);ctx.lineTo(x+seite*r*1.9,y)
+  }else{
+   ctx.moveTo(x+seite*r*.4,y);ctx.lineTo(x+seite*r*1.8,y)
+   ctx.lineTo(x+seite*r*1.8,y+r)
+  }
+  ctx.stroke()
+ }
+ const k=t*1.43
+ ctx.strokeStyle='#ffd87b';ctx.lineWidth=2;ctx.beginPath()
+ for(const a of [-1,1]){
+  if(a*b.yaw>.886){ctx.moveTo(cx+a*k,cy-.54*k);ctx.lineTo(cx+a*k,cy+.54*k)}
+  if((a===1?b.pitch>.207:b.pitch<-.845)){ctx.moveTo(cx-.54*k,cy-a*k);ctx.lineTo(cx+.54*k,cy-a*k)}
+ }
+ ctx.stroke()
+ const y=cy*1.66
+ ctx.fillStyle='#081519b8';ctx.fillRect(cx-3*t,y,6*t,3)
+ ctx.fillStyle='#8fffe6';ctx.fillRect(cx+(a.quer/4)*t-2,y-2,4,7)
+ ctx.restore()
+}
 function instrumente(ctx,s,v,karte,camera,vec,options){
  const {width:w,height:h}=ctx.canvas
  const ac=v.kind==='ac',str=v.kind==='car'||v.kind==='tank',schuss=['ac','tank','heli'].includes(v.kind)
@@ -147,9 +184,10 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  }
  ctx.textAlign='center';ctx.textBaseline='middle'
  const anzeige=str?Math.round(v.speed*3.6)+' KM/H':v.kind==='ac'?Math.round(v.optik.y)+' M':Math.round(v.y)+' M'
- const r=v.kind==='heli'?v.secondary?'SPRENG':v.lafette?.spin>0&&v.lafette.spin<.8?'ANLAUF':'MINIGUN':v.secondary?'MG':'KANONE'
- const seite=schuss?(v.hot?'KÜHLUNG':r)+(v.zoom?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'VORWÄRTS':v.state==='halt'?'STAND':'FAHRT'
- const label=beschriftung[v.kind]+'    '+anzeige+'     '+seite
+ const bug=v.pave?.station==='bug',um=imWechsel(v),heiss=bug?v.pave.bug.hot:v.hot
+ const r=bug?'BUG-MG':v.kind==='heli'?v.secondary?'SPRENG':v.lafette?.spin>0&&v.lafette.spin<.8?'ANLAUF':'MINIGUN':v.secondary?'MG':'KANONE'
+ const seite=um?(v.pave.station==='vor'?'ZUM COCKPIT':'ZUR TÜR'):schuss?(heiss?'KÜHLUNG':r)+((bug?v.pave.bug.zoom>.5:v.zoom)?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'VORWÄRTS':v.state==='halt'?'STAND':'FAHRT'
+ const label=(v.pave?'PAVE LOW':beschriftung[v.kind])+'    '+anzeige+'     '+seite+(bug?'   '+(v.pave.quer>0?'+':'')+v.pave.quer.toFixed(1)+' M':'')
  ctx.font='700 '+basis+'px "Arial Narrow", sans-serif'
  const breite=Math.min(w*.66,ctx.measureText(label).width+29)
  const y=h-(klein?basis*1.44:basis*1.931)
@@ -170,9 +208,9 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  }
  if(v.kind==='tank')richtskala(ctx,v,basis)
  if(str)miniatur(ctx,karte,v,klein?w*.228:Math.max(70,w*.096),klein?h*.315:h*.707,klein?9.3:basis)
- if(schuss){
+ if(schuss&&!um){
   const t=clamp(h*.052,18,52)
-  const g=ac?v.bord[v.waffe]:v
+  const g=bug?v.pave.bug:ac?v.bord[v.waffe]:v
   ctx.lineWidth=1.6;ctx.strokeStyle=g.hot?'#fd553e':g.reload>.1?'#ffcf73':'#fff'
   ctx.beginPath()
   for(const a of [-1,1]){
@@ -185,7 +223,8 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
   ctx.fillStyle='#ff6047';ctx.fillRect(cx-1.25,cy-1.25,2.5,2.5)
   if(!ac){
    ctx.fillStyle='#0d1419bb';ctx.fillRect(cx-t,cy+t*1.6,t*2,4)
-   ctx.fillStyle=v.hot?'#f34930':'#f7ba42';ctx.fillRect(cx-t,cy+t*1.6,t*2*v.heat,4)
+   ctx.fillStyle=g.hot?'#f34930':'#f7ba42';ctx.fillRect(cx-t,cy+t*1.6,t*2*g.heat,4)
+   if(bug)bugvisier(ctx,s,v,camera,vec,t)
   }
   if(s.t-(s.sw.ride.treffer??-1)<.206){
    ctx.lineWidth=2.2;ctx.strokeStyle='#55fadc';ctx.beginPath()
@@ -228,8 +267,13 @@ export function fuhrpark(scene,camera,map,k,renderer){
  function fertig(s){
   let update=false
   for(const f of [s.sw.konvoi,zivil(s)])if(f)for(const v of f){
+   if(fahrzeuge.has(v.id)&&fahrzeuge.get(v.id).bau!==!!v.pave){
+    fahrzeuge.get(v.id).root.removeFromParent()
+    fahrzeuge.delete(v.id)
+   }
    if(!fahrzeuge.has(v.id)){
     const q=modell(k,v,map)
+    q.bau=!!v.pave
     if(map.n===10&&v.kind!=='ac')q.ir=waermeWagen(q.root,fahrzeugMasse(v.kind))
     fahrzeuge.set(v.id,q);update=true
    }
@@ -271,7 +315,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
     spur.visible=!!q&&q.flug>.02
     if(!spur.visible)continue
     const n=q.richtung,halb=Math.min(2.97,q.flug)*.5
-    const kaliber=q.waffe==='schwer'?4.7:q.waffe==='spreng'?2.4:1
+    const kaliber=q.pave==='rakete'?3.4:q.pave==='bugmg'?1.32:q.waffe==='schwer'?4.7:q.waffe==='spreng'?2.4:1
     const staerke=kaliber*Math.min(1,q.flug/(kaliber*12))
     spur.scale.set(staerke,staerke,halb/1.485)
     spur.position.set(q.x-n.x*halb,q.y-n.y*halb,q.z-n.z*halb)

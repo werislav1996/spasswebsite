@@ -19,6 +19,11 @@ export function waffenAktion(s){
  if(s.sw?.adlerauge?.drohnen.aktiv)return eintrag('alt','swap','Wechsel',s.sw.adlerauge.drohnen.angriff)
  const {w,t}=s,g=current(w),id=g.id,v=eigeneFahrt(s)
  if(v){
+  if(v.pave&&v.pave.station!=='tuer'){
+   if(v.pave.station!=='bug')return null
+   const n=v.pave.raketen[0]+v.pave.raketen[1]
+   return eintrag('alt','rocket',n?'Rakete × '+n:'Raketen leer',!n||v.state!=='fahrt'||v.pave.raketenTakt>0)
+  }
   const q=v.kind==='ac'?bord.ac[wechsel(v)]:bord[v.kind]?.[+(v.kind==='car'?v.look:v.secondary)]
   return q?eintrag('alt',...q,!['fahrt','halt'].includes(v.state)):null
  }

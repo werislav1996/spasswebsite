@@ -1,4 +1,5 @@
 import {thunerAblagen} from './swiss-thun-funde.js'
+import {feldwege} from './swiss-schattenried-feld.js'
 // Die zusätzlichen Verbindungen sind von beiden Seiten begehbar. Der Spieler
 // kann statt der Hauptachse durch den Betrieb oder am Hof entlang ausweichen.
 import {bernAblagen} from './swiss-bern-funde.js'
@@ -81,6 +82,7 @@ export function nebenwege(m,{P,L}){
   innen('Reprografie',104,-41,0,6,25,17,'aktenE27 rollenN28 pultW46','E',5.6)
   innen('Druckvorstufe',161,-41,0,6,22,13,'pultN37 aktenN73 schrankE38 aktenS79','N')
   rundgang('Nordhalle|Reprografie|Druckvorstufe|Hofgasse',4.7)
+  feldwege(m,P,L)
   break
  case 11:
   innen('Malersaal',1259,41,6,6,22,17,'kulisseS33 kulisseS72 werkbankE26 fassN51 fassN72','S',6)

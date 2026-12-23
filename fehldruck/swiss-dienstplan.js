@@ -364,3 +364,66 @@ export const aussenposten={
     12:['Lieferflur','Leergut','Leergut aus dem Lieferflur in den Hof bringen']},
  6:{1:['Flugstand','Flughalle','Unterlagen vom Flugstand zur Halle bringen']}
 }
+
+// Ergänzungen erst NACH sämtlichen alten Posten und den drei Reserven.
+// Die laufende Nummer eines früheren Dienstes bleibt damit unverändert.
+const einsatz=(phase,ort,id,kind,los,arbeit,rollen,optionen={})=>({
+ ...auto(ort,arbeit,rollen,id,kind,[],'luftdienst',{los,...optionen}),phase
+})
+const sicherung=(phase,ort,arbeit,rolle,x,z,dx,dz,los)=>({
+ ...post(ort,arbeit,rolle,ort),phase,stelle:{x,y:0,z},deckung:{x:x+dx,y:0,z:z+dz},los
+})
+const boot='watch heavy escort',trupp='watch escort patrol hunter radio'
+const panzer='watch heavy radio',flug='watch escort hunter patrol'
+export const luftposten={
+ 6:[
+  einsatz(2,'Seearm','boot4','boat',98,'An der Aussenpier ablegen',boot,{bleiben:true,tempo:17}),
+  einsatz(3,'Steilufer','boot5','boat',114,'Den Seitenarm sichern',boot,{bleiben:true,tempo:14}),
+  einsatz(2,'Seearm','begleitheli','heli',46,'Mole und Verladung überfliegen','watch heavy',{bleiben:true,tempo:24}),
+  einsatz(3,'Hafenbecken','transportheli','heli',154,'An der Slipanlage absetzen',flug,{pilot:true,tempo:16}),
+  einsatz(2,'Seearm','rampe','truck',33,'Zur Waage und rückwärts an die Rampe','watch foreman',{bleiben:true,tempo:12}),
+  einsatz(2,'Seearm','transporter','van',88,'Die Verladung räumen','watch escort'),
+  einsatz(3,'Hafenbecken','radpanzer','apc',149,'Werkstattzufahrt sichern','watch heavy',{bleiben:true}),
+  einsatz(3,'Hafenbecken','streife','car',186,'Vom Hintertor zur Slipanlage','watch patrol',{bleiben:true}),
+  sicherung(2,'Seearm','Festmacher kontrollieren','watch',1080,181,5,-3,45),
+  sicherung(2,'Seearm','Ladung an der Pier zählen','foreman',1102,199,-9,-8,49),
+  sicherung(2,'Seearm','Kranplatz einweisen','radio',1152,185,-8,-6,52),
+  sicherung(2,'Seearm','Verladehof räumen','patrol',1190,222,-8,-6,61),
+  sicherung(2,'Seearm','Ablösung aus der Wache','escort',1234,256,-14,-8,65),
+  sicherung(3,'Hafenbecken','Slipbahn absichern','watch',2089,289,-5,-5,146),
+  sicherung(3,'Hafenbecken','Servicegang bewachen','patrol',2135,329,6,4,151),
+  sicherung(3,'Hafenbecken','Werkstatttor besetzen','heavy',2212,302,7,4,165),
+  sicherung(3,'Hafenbecken','Ausfahrt freihalten','radio',2270,399,-9,2,186),
+  sicherung(3,'Hafenbecken','Rückwärtigen Dienstweg sichern','hunter',2139,415,8,-5,191)
+ ],
+ 10:[
+  einsatz(4,'Vorfeld','trupp1','van',1,'Frachtwest und Rollweg besetzen',trupp,{pilot:true}),
+  einsatz(4,'Vorfeld','trupp2','van',31,'Die Servicezufahrt sperren',trupp,{pilot:true}),
+  einsatz(6,'Nordhalle','trupp3','van',111,'Beide Nordzugänge decken',trupp,{pilot:true}),
+  einsatz(6,'Hallengasse','trupp4','van',151,'Die Hallengasse abriegeln',trupp,{pilot:true}),
+  einsatz(6,'Hofgasse','panzer1','tank',67,'Ausfahrt vom Nordtor decken',panzer,{bleiben:true}),
+  einsatz(6,'Hallengasse','panzer2','tank',145,'Den Zugang zum Tal sichern',panzer,{bleiben:true}),
+  einsatz(4,'Tankhof','schuetze1','apc',33,'Aus der Wartungsbucht vorrücken',panzer,{bleiben:true}),
+  einsatz(6,'Nordhalle','schuetze2','apc',118,'Die äussere Werkstatt sichern',panzer,{bleiben:true}),
+  einsatz(4,'Rollweg','begleitheli','heli',72,'Die Abfertigung überfliegen','watch heavy',{weiter:true,tempo:18}),
+  einsatz(6,'Nordhalle','transportheli','heli',111,'Am Frachtvorfeld absetzen',flug,{pilot:true,tempo:19}),
+  einsatz(4,'Vorfeld','streife1','car',8,'Der Randstrasse folgen','watch patrol',{bleiben:true}),
+  einsatz(6,'Nordhalle','streife2','car',83,'Vom Nordtor zur Ausfahrt','watch escort',{bleiben:true}),
+  einsatz(4,'Tankhof','laster1','truck',43,'Zur Tankwartung fahren','watch foreman'),
+  einsatz(6,'Hallengasse','laster2','truck',168,'Versorgungshof verlassen','watch escort'),
+  sicherung(4,'Vorfeld','Gepäckabfertigung sichern','watch',-52,105,6,-7,3),
+  sicherung(4,'Vorfeld','Zufahrt freimelden','radio',-40,111,2,-10,8),
+  sicherung(4,'Vorfeld','Frachtübernahme decken','hunter',-20,126,3,-6,31),
+  sicherung(4,'Vorfeld','Vorfeld abgehen','patrol',-19,102,2,-10,35),
+  sicherung(4,'Tankhof','Tankwartung einweisen','foreman',-109,94,-8,3,39),
+  sicherung(4,'Tankhof','Hofausfahrt bewachen','watch',-118,111,6,3,42),
+  sicherung(4,'Tankhof','Wartungshof kontrollieren','patrol',-88,152,7,-2,48),
+  sicherung(4,'Tankhof','Tankleitung freihalten','escort',-123,134,4,8,54),
+  sicherung(6,'Nordhalle','Lastentor sichern','watch',135,-35,-8,3,110),
+  sicherung(6,'Nordhalle','Nordtor einweisen','radio',158,-49,5,6,118),
+  sicherung(6,'Nordhalle','Hofgasse überwachen','heavy',156,-13,-7,-5,133),
+  {...sicherung(5,'Südhof','Garagenausfahrt decken','hunter',36,70,-6,1,154),nachhut:'Hallengasse'},
+  sicherung(5,'Südhof','Nachhut einweisen','radio',18,52,8,-1,170),
+  {...sicherung(5,'Südhof','Ausfahrt kontrollieren','patrol',38,50,-3,-1,188),nachhut:'Hofgasse'}
+ ]
+}

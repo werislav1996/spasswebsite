@@ -445,3 +445,8 @@ input,select{accent-color:var(--red);font:15px Text}input[type=range]{width:40%;
 
 /* Im Mittelland zeigt die Fahrzeugkonsole Zustand und Hitze an. */
 #game.dachstation :is(#ammo,#armament,#salvage,#health,#alarm){display:none}
+
+/* Das Daumenfeld bleibt im gewählten, ggf. gespiegelten Layout. */
+#touch.paveBug #stick{height:calc(var(--b)*1.17);border-radius:999px}
+#touch.paveBug [data-key=alt] span{font-size:clamp(9px,calc(var(--b)*.2),14px);white-space:normal;line-height:1.04}
+#game.paveFlug :is(#ammo,#armament,#salvage,#health,#alarm){display:none}

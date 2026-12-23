@@ -55,6 +55,10 @@ export function lesen(raw){
   if(q.verladefunk!==undefined&&(q.kulisseAb===undefined||typeof q.verladefunk!=='boolean'))return null
   if(q.sendestart!==undefined&&(q.signal!==1||!number(q.sendestart,0,s.t))||
     q.abzug!==undefined&&(q.n!==12||!number(q.sendestart,0,s.t)||!number(q.abzug,q.sendestart,s.t)))return null
+  // Ein alter Flug und eine neue Besatzung (oder umgekehrt) können
+  // keine gemeinsame Zeitachse bilden. Lade hier keine Gegner nach.
+  if(q.n===6&&(q.dienstVersion===3)!==(q.ride?.paveVersion===3)||
+    q.n===10&&(q.dienstVersion===3)!==(q.ride?.flotte?.find(v=>v.id==='ac')?.platzVersion===3))return null
   const m=karte(s.op),alt=q.bau===undefined
   // Vor der Umbenennung speicherten auch Bus und Werkdienst hier den
   // Frachthangar. Die Messwerte und der erreichte Ort bleiben erhalten.

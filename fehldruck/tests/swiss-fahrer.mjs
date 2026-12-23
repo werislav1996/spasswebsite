@@ -9,6 +9,7 @@ import {eigeneFahrt} from '../swiss-fuhrpark.js'
 import {fahrtZiel,pruefeFahrt,fahrtBlick} from '../swiss-fahrt.js'
 import {sperrposten} from '../swiss-flugplatz.js'
 import {bordDaten,optikFaktor} from '../swiss-bord.js'
+import {pilot,sichtbar} from './swiss-pave-pilot.mjs'
 
 // Nur im Eingabespieler. Eine Vorschau über mehrere kurze Sehnen
 // funktioniert auch dann, wenn der Bremsweg länger als eine Sehne ist.
@@ -97,10 +98,12 @@ const ort=p=>[p.x,p.y,p.z].map(x=>+x.toFixed(2))
 export function sichtfenster(s,map,w){
  const v=eigeneFahrt(s)
  if(!v||v.state!=='fahrt'||!w?.hp||w.escaped||w.defekt)return
+ if(v.pave)return sichtbar(s,v,fahrtBlick(s,map),w)
  const b=fahrtBlick(s,map),d=len(b,w)
  if(d>({tank:192,heli:282,ac:614})[v.kind]||d<3)return
  const z={x:w.x,y:w.y+(w.kind==='boat'?.45:w.kind==='heli'?.85:['tank','apc'].includes(w.kind)?1.34:.65),z:w.z}
  const yaw=face(b,z),pitch=Math.atan2(z.y-b.y,dist(b,z))
+ if(v.kind==='ac'&&(pitch< -1.49||pitch>-.11))return
  if(v.kind==='heli'){
   const rel=angle(yaw-v.yaw-Math.PI/2)
   if(rel < -1.32||rel>1.27||pitch < -1.29||pitch>.47)return
@@ -109,6 +112,16 @@ export function sichtfenster(s,map,w){
  if(h.body?.fahrzeug!==w.id)return
  return {b,z,d,yaw,pitch}
 }
+// Messfahrt mit Nachführung auch auf ein vollständig verdecktes Fahrzeug.
+// Ob das Projektil wirklich ankommt, entscheidet allein der Spielschritt.
+export function nachfuehren(s,map,ziel,kaliber='schwer',stufe=1,feuer=false){
+ const b=fahrtBlick(s,map),v=eigeneFahrt(s),k=optikFaktor(s),basis={x:ziel.x,y:ziel.y+(ziel.kind==='heli'?1.05:1.06),z:ziel.z}
+ const sek=len(b,basis)/bordDaten[kaliber][2]
+ const z=add(basis,vec(ziel.yaw),(ziel.speed||0)*sek),d=len(b,z)
+ const dx=angle(face(b,z)-b.yaw),dy=Math.atan2(z.y-b.y,dist(b,z))-b.pitch
+ return {dx:clamp(dx/k,-.042,.042),dy:clamp(dy/k,-.042,.042),zoomStep:Math.sign(stufe-v.stufe),
+  alt:v.waffe!==kaliber,fire:feuer&&v.waffe===kaliber&&Math.abs(dx)*d<.69&&Math.abs(dy)*d<.69&&!v.abzug}
+}
 function fernstation(s,map,v,optionen){
  const liste=optionen.ziele??['crew','escort','R3']
  const b=fahrtBlick(s,map),f=s.sw.flugplatz,schuetzen=liste.includes('crew')||liste.includes('verteidigung')
@@ -116,7 +129,7 @@ function fernstation(s,map,v,optionen){
  let wahl,sicht
  for(const id of ziele){
   const w=s.sw.konvoi.find(q=>q.id==='swiss10/'+id)
-  if(!w||w.weiter&&w.zustand==='bereit'||w.door===1)continue
+   if(!w||w.weiter&&w.zustand==='bereit'||w.door===1)continue
   const test=sichtfenster(s,map,w)
   if(test){wahl=w;sicht=test;break}
  }
@@ -143,6 +156,7 @@ function fernstation(s,map,v,optionen){
 export function bordEingabe(s,map,optionen={},lenkziel){
  const v=eigeneFahrt(s)
  if(!v||v.state!=='fahrt'||!['ac','heli','tank'].includes(v.kind))return {}
+ if(v.pave)return pilot(s,map,v,optionen,sichtfenster)
  if(v.kind==='ac')return fernstation(s,map,v,optionen)
  const ca=v.kind==='tank'
  const suchliste=optionen.ziele??(ca?['gegenpanzer','schuetze']:['boot3','leitung','R3','boot1','raupe1','raupe2','R1'])

@@ -8,6 +8,7 @@ import {teilbild} from '../swiss-requisiten-bild.js'
 import {auftaktTon,swissSound,swissRoom} from '../swiss-kulisse-ton.js'
 import {aufnahme} from '../audio/swiss-aufnahme.js'
 import {platzfunk} from '../audio/platzfunk.js'
+import {installNight} from '../audio/nachtsatz.js'
 import {werk} from '../audio/werk.js'
 import {scoreStep,playScore} from '../audio/fahrplan.js'
 
@@ -28,7 +29,9 @@ for(const [key,[start,n]] of Object.entries(aufnahme)){
 assert.equal(wav.length,44+ende*2)
 
 const gebraucht=new Set(),szenen=[],tempi=new Set()
-const vorhanden=k=>assert.ok(Object.hasOwn(werk,k)||Object.hasOwn(aufnahme,k),'Klang fehlt '+k)
+const nacht=new Map()
+installNight({createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)})},nacht)
+const vorhanden=k=>assert.ok(Object.hasOwn(werk,k)||Object.hasOwn(aufnahme,k)||nacht.has(k),'Klang fehlt '+k)
 const ueberschneidung=(p,b,abstand)=>Math.abs(p.x-b.x)<(p.w+b.w)/2+abstand&&
  Math.abs(p.z-b.z)<(p.d+b.d)/2+abstand&&Math.abs(p.y-b.y)<(p.h+b.h)/2-.015
 let zahl=0

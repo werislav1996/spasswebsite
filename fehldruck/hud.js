@@ -243,6 +243,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('ohneWaffen',unbewaffnet(s))
   const fern=s.sw?.seat==='ac'&&s.mode!=='dead'
   $('game').classList.toggle('fernstation',fern)
+  $('game').classList.toggle('paveFlug',s.sw?.seat==='heli'&&s.sw.ride.paveVersion===3)
   $('game').classList.toggle('dachstation',s.sw?.n===3&&!!s.sw.seat)
   $('game').classList.toggle('predator',amPult(s))
   update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')

@@ -3,13 +3,15 @@
 import {notice} from './combat.js'
 import {platzAbfahrt,platzTreffer} from './swiss-flugplatz.js'
 import {sitz,ausstieg,achse,lokal,fahrzeugMasse,fuhrparkSperre,fahrzeugSchaden} from './swiss-fuhrpark.js'
-import {add,vec,angle,face,clear,dist,len,sound,eyes,clamp,stand} from './space.js'
+import {add,vec,angle,face,clear,dist,len,sound,eyes,clamp,stand,wall} from './space.js'
 import {floorAt} from './layout.js'
+import {karte} from './swiss-karte.js'
 import {rotorLauf} from './swiss-heligeschuetz.js'
 import {bordziel,gegenflug,verloren} from './swiss-bordabwehr.js'
 import {kettenweg,pruefeAntrieb,lager} from './swiss-strassenantrieb.js'
 import {bewaffnet,geleitStart,eskortieren} from './swiss-eskorte.js'
 import {dachAchse} from './swiss-dachstation.js'
+import {luftauftrag,umfliegen,umfahrt,absitzen} from './swiss-luftdienst.js'
 
 const daten={
  // Rumpfpunkte, Marschgeschwindigkeit, Beschleunigung und Verzögerung
@@ -53,7 +55,11 @@ function besetzt(s,v,p){
  // Auch dort bleiben die tatsächlichen Rümpfe füreinander Hindernisse.
  if(wasser(v.kind)||v.kind==='heli'){
   for(const q of s.sw.konvoi){
-   if(q===v||q.escaped)continue
+   if(q===v||q.escaped||q.gesunken!=null)continue
+   if(s.sw.dienstVersion===3&&v.kind==='boat'&&q.kind==='boat'){
+    const nah=dist(p,q)
+    if(nah<7.25||nah<15&&q.speed>0&&v.id>q.id&&nah<dist(v,q))return true
+   }
    const rand=(q.kind==='heli'?5:fahrzeugMasse(q.kind).w*.57)
    if(gehindert(p,q,rand))return true
   }
@@ -125,7 +131,9 @@ export function fahrdienst(s,map,gruppe,start,folge,config,kennung){
   rotor:0,anlass:anlass??'reserve',sitze:gruppe.map(e=>e.id),zustand:'bereit',strecke:0,
   bleiben:!!config.bleiben,weiter:!!config.weiter,rampe:!!config.rampe,pilot:!!config.pilot,
   warnung:0,turret:0,pitch:0}
- const vorgegeben=!config.stand&&map.konvoi?.[key.split('/')[1]]
+ const luft=s.sw.dienstVersion===3&&luftauftrag(map.n,key.split('/')[1],config,v.sitze)
+ if(luft){v.los=luft.los;v.schuetze=luft.schuetze}
+ const vorgegeben=luft?.kurs||!config.stand&&map.konvoi?.[key.split('/')[1]]
  let kurs=vorgegeben?.length?vorgegeben:folge
  const ziel=kurs[1]||kurs[0]||add(start,vec(gruppe[0].yaw),7)
  if(config.lift)v.hub=start.y
@@ -144,7 +152,7 @@ export function fahrdienst(s,map,gruppe,start,folge,config,kennung){
  }
  // Der Wachkutter belegt den ersten Anleger bereits. R1 passiert ihn
  // wasserseitig und vertäut am zweiten Poller desselben Zielgebiets.
- if(key==='swiss06/R1')kurs=kurs.map((q,i)=>i===1?{...q,z:q.z+18}:i===2?{...q,x:q.x-18}:q)
+ if(key==='swiss06/R1'&&!luft)kurs=kurs.map((q,i)=>i===1?{...q,z:q.z+18}:i===2?{...q,x:q.x-18}:q)
  if(key==='swiss09/R3'&&!vorgegeben&&kurs.length){
   // Getrennte Flughöhen und seitliche Staffelung für die zwei Maschinen.
   const q=kurs.at(-1)
@@ -196,8 +204,8 @@ export function geleitLaden(s,map){
  }
 }
 // Der Fahrbefehl bleibt nach Verlassen der Fernstation bestehen.
-export function abflug(s){
- return platzAbfahrt(s)
+export function abflug(s,v){
+ return platzAbfahrt(s,v)
 }
 export function abfahrt(s,v,emit){
  if(v.zustand!=='bereit')return
@@ -207,7 +215,9 @@ export function abfahrt(s,v,emit){
 }
 function halt(s,v,emit,defekt=false){
  v.speed=0;v.stand=s.t;v.bremslicht=!!v.hp
- if(v.weiter&&!defekt&&v.hp>0){
+ if(s.sw.dienstVersion===3&&(v.abbruch||defekt&&(!v.hp||wasser(v.kind)||v.kind==='heli'))){
+  v.zustand=v.abbruch&&v.hp?'Posten':'Wrack'
+ }else if(v.weiter&&!defekt&&v.hp>0){
   v.escaped=true;v.zustand='abgefahren'
   for(const id of v.sitze){const e=s.enemies[id];if(e.board)e.escaped=true}
  }else if(v.bleiben&&!defekt&&v.id!=='swiss03/vorhut')v.zustand='Posten'
@@ -240,6 +250,13 @@ export function einschlagWagen(s,id,schaden,emit,waffe,station=false){
  if(id==='swiss10/dienst')return platzTreffer(s,schaden,emit)
  const v=s.sw.konvoi.find(q=>q.id===id)
  if(v&&s.sw.n===13)return talTreffer(s,v,schaden,emit,waffe)
+ if(v?.anlass==='luftdienst'&&station&&v.hp&&['tank','apc'].includes(v.kind)&&!v.waffenausfall&&schaden>0&&Number.isFinite(schaden)){
+  v.trefferTurm=Math.min(104,(v.trefferTurm||0)+schaden)
+  if(v.trefferTurm===104){
+   v.waffenausfall=true;verloren(v);delete v.ziel
+   protokoll(s,v.id,'Turm ausgefallen',lager(v))
+  }
+ }
  if(v&&station&&bewaffnet(v)&&v.hp&&!v.waffenausfall&&Number.isFinite(schaden)&&schaden>0){
   v.waffenausfall=true;verloren(v)
   protokoll(s,v.id,'Dachstation ausgefallen',dachAchse(v).basis)
@@ -287,6 +304,7 @@ export function ausladen(s,v,dt,emit){
  e.duck=.39*(1-u);e.eye=1.56-e.duck;e.yaw=face(a.von,a.nach)
  e.walk=1.45;e.phase+=dt*6.8
  if(u<1)return
+ if(v.anlass==='luftdienst')absitzen(v,e)
  delete v.ausstieg;delete e.board;delete e.seat
  e.home=pos(e);e.ausstieg=s.t;e.think=0;e.route=[];e.state='patrol';e.suspicion=0;e.walk=0
  if(v.id==='swiss06/boot3'){
@@ -298,8 +316,70 @@ export function ausladen(s,v,dt,emit){
  if(dist(s.p,e)<18)sound(emit,'step',pos(e),'metal')
 }
 
-// Die Landung kann an genau dieser Stelle ausfallen. Die Warteposition aus
-// dem Anflug wird dann auch für den Abbruch benutzt, niemals ein Ersatzplatz.
+// Aus dem freien Flug bis zur ersten tragenden Fläche. Auch das Dach eines
+// Unterstands fängt den Rumpf ab. Der See hat keinen begehbaren Boden.
+function sturzflug(s,v,dt,emit,injure){
+ let boden=floorAt(v.x,v.z,v.y,s)
+ for(const b of karte(s.op).solids){
+  if(b.high>v.y+.025||b.high<=boden||v.x<b.left||v.x>b.right||v.z<b.back||v.z>b.front)continue
+  boden=b.high
+ }
+ const wasser=s.sw.n===6&&boden<-.1
+ boden=Math.max(0,boden)
+ v.sturz=Math.min(23,(v.sturz||0)+11.3*dt)
+ v.y=Math.max(boden,v.y-v.sturz*dt)
+ v.yaw+=dt*.34;v.bank=Math.min(.31,(v.bank||0)+dt*.23)
+ if(v.y>boden+.001)return
+ v.hp=0;v.speed=0;v.zustand='Wrack';v.stand=s.t
+ for(const id of v.sitze){
+  const e=s.enemies[id]
+  if(alive(e)&&e.board===v.id&&(wasser||v.sturz>6))injure(s,e,wasser?240:Math.round(v.sturz*5.1),eyes(e),'fall',emit,{owner:'environment',environment:true})
+ }
+ if(wasser)v.gesunken=s.t
+ if(wasser||v.sturz>6){
+  emit({type:'impact',mat:wasser?'water':'metal',pos:pos(v),force:17})
+  sound(emit,'metal',pos(v))
+ }
+ protokoll(s,v.id,wasser?'Wasserkontakt':'Notlandung',v)
+}
+function auslaufen(s,v,dt){
+ // Motorausfall löst den Fahrbefehl. Die Restfahrt folgt der letzten
+ // Rumpfachse, bis der Wasserwiderstand den Kutter zum Stillstand bringt.
+ const weg=v.speed*dt,p={...v,...achse(v,0,-weg)}
+ const {w,d}=fahrzeugMasse(v.kind)
+ if(weg>0&&!besetzt(s,v,p)&&[-1,0,1].every(seite=>{
+  // Schwimmende Rümpfe brauchen freies Wasser vor dem Bug. Die
+  // reguläre Standprobe setzt dagegen begehbaren Boden voraus.
+  const bug=achse(v,seite*w*.45,-d*.5,.37),q=add(bug,vec(v.yaw),weg)
+  return floorAt(q.x,q.z,.5,s)<-.1&&!wall(s,bug,vec(v.yaw),weg+.14,undefined,false,null,null,v.id).body
+ })){
+  Object.assign(v,pos(p));v.strecke+=weg
+ }else{v.speed=0;v.zustand='Wrack';v.stand=s.t;protokoll(s,v.id,'Ausgelaufen',v)}
+}
+function landeplatz(s,v,ziel){
+ const p={...v,...ziel}
+ if(besetzt(s,v,p))return false
+ for(const [dx,dz] of [[0,0],[2,2],[-2,2],[2,-2],[-2,-2]]){
+  const x=p.x+dx,z=p.z+dz
+  if(Math.abs(floorAt(x,z,.6,s)-p.y)>.24||!stand(s,x,p.y,z,.5,3.1,b=>b.fahrzeug===v.id))return false
+ }
+ return true
+}
+function ausweichen(s,v){
+ const alternativ=umfliegen(s.sw.n,false)
+ if(!v.ausgewichen&&landeplatz(s,v,alternativ.at(-1))){
+  v.kurs=alternativ;v.ausgewichen=true;v.speed=0
+  protokoll(s,v.id,'Ausweichfläche',v)
+ }else{
+  // Erst zum alten Wartepunkt zurück, falls auch die Ausweichfläche
+  // während des Überflugs gesperrt wurde. Die Position bleibt stetig.
+  const zurueck=umfliegen(s.sw.n,true)
+  v.fahrt=alternativ.length-2
+  v.kurs=zurueck;v.abbruch=true;v.ausgewichen=true;v.bleiben=true
+  v.zustand='abdrehen';v.speed=0;verloren(v)
+  protokoll(s,v.id,'Landung abgebrochen',v)
+ }
+}
 function fahren(s,v,dt,emit,injure){
  if(v.geleit)return eskortieren(s,v,dt,emit,frei,besetzt,halt,protokoll)
  // Die zweite Welle folgt dem Tal, statt bereits beim Abheben auf der
@@ -316,10 +396,26 @@ function fahren(s,v,dt,emit,injure){
   protokoll(s,v.id,'Alarmstart am Grat',v)
  }
  if(v.suchflug&&!v.strecke&&v.rotor<.78)return
- if(tief&&!v.suchflug&&s.t-v.start<({'swiss06/boot3':9.6,'swiss09/raupe1':37,'swiss09/raupe2':39,'swiss09/R3':34}[v.id]||0))return
+ if(tief&&s.sw.dienstVersion!==3&&!v.suchflug&&s.t-v.start<({'swiss06/boot3':9.6,'swiss09/raupe1':37,'swiss09/raupe2':39,'swiss09/R3':34}[v.id]||0))return
  const kaputt=v.defekt||!alive(s.enemies[v.sitze[0]])
+ const flug=s.sw.dienstVersion===3
+ if(!kaputt&&v.anlass==='luftdienst'){
+  if(v.kind==='heli'&&v.rotor<.86||!wasser(v.kind)&&v.kind!=='heli'&&s.t-v.start<2.2)return
+  if(v.warten>s.t)return
+  if(v.id==='swiss06/transporter'&&v.fahrt===1&&!v.umfahrung){
+   const lkw=s.sw.konvoi.find(q=>q.id==='swiss06/rampe')
+   if(lkw&&Math.abs(lkw.x-1165)<12&&Math.abs(lkw.z-225)<14&&(!lkw.hp||lkw.defekt||lkw.stau)){
+    v.kurs=umfahrt();v.umfahrung=true;protokoll(s,v.id,'Umfahrung',v)
+   }
+  }
+ }
  if(kaputt){
   v.speed=Math.max(0,v.speed-dt*v.bremse*1.6)
+  if(flug){
+   if(v.kind==='heli')return sturzflug(s,v,dt,emit,injure)
+   if(wasser(v.kind))return auslaufen(s,v,dt)
+   if(!v.hp&&!v.speed){halt(s,v,emit,true);return}
+  }
   if(v.kind==='heli'){
    const boden=Math.max(0,floorAt(v.x,v.z,v.y,s))
    if(v.y>boden+.03){
@@ -354,11 +450,15 @@ function fahren(s,v,dt,emit,injure){
  }
  const ziel=v.kurs[v.fahrt]
  if(!ziel){halt(s,v,emit,kaputt);return}
- const d=len(v,ziel),eben=dist(v,ziel),winkel=eben>.01?face(v,ziel):v.yaw
+ const d=len(v,ziel),eben=dist(v,ziel)
+ const zurueck=v.id==='swiss06/rampe'&&v.fahrt===7
+ if(v.id==='swiss06/rampe')v.rueckwaerts=zurueck
+ const winkel=eben>.01?face(v,ziel)+(zurueck?Math.PI:0):v.yaw
  const ende=v.fahrt===v.kurs.length-1,landung=ende&&v.kind==='heli'&&eben<.4
  const hebung=v.hub&&v.fahrt===0
- if(landung&&!v.bleiben&&v.zustand!=='abdrehen'){
+ if(landung&&!v.bleiben&&!v.weiter&&v.zustand!=='abdrehen'){
   const anflug={...v,...ziel}
+  if(v.anlass==='luftdienst'&&!landeplatz(s,v,ziel))return ausweichen(s,v)
   if(besetzt(s,v,anflug)){
    v.zustand='abdrehen';v.ausgewichen=true;v.kurs=v.kurs.slice(0,v.fahrt)
    v.kurs.push(...v.kurs.slice().reverse(),v.ursprung);v.pilot=true;v.bleiben=true
@@ -368,14 +468,16 @@ function fahren(s,v,dt,emit,injure){
  const turn=(v.kind==='heli'?1.4:wasser(v.kind)?.64:1.51)*dt
  const yaw=v.yaw+clamp(angle(winkel-v.yaw),-turn,turn)
  if(v.kind==='heli')v.bank=((v.bank||0)+(clamp(-angle(yaw-v.yaw)/dt*.31,-.31,.31)-(v.bank||0))*(1-Math.exp(-dt*2.5)))
- const eilig=!tief?v.tempo:v.suchflug?(v.fahrt<2?43:v.fahrt<7?29.3:v.tempo):v.id==='swiss06/boot3'?(v.fahrt<3?12.4:v.fahrt<5?18.8:26.9):
+ const eilig=!tief||s.sw.dienstVersion===3?v.tempo:v.suchflug?(v.fahrt<2?43:v.fahrt<7?29.3:v.tempo):v.id==='swiss06/boot3'?(v.fahrt<3?12.4:v.fahrt<5?18.8:26.9):
   v.id==='swiss06/boot1'&&v.fahrt<2?16.6:
   v.id==='swiss09/leitung'?(v.fahrt<2?24.5:v.fahrt<6?18.45:22.3):v.tempo
- const max=hebung?1.48:eben<.4&&v.kind==='heli'?5.75:eilig
+ const max=hebung?1.48:zurueck?4.2:eben<.4&&v.kind==='heli'?5.75:
+  flug&&v.id==='swiss06/boot1'&&v.fahrt<2?31:
+  v.alarmflug&&v.fahrt<4?32:eilig
  const naechster=v.kurs[v.fahrt+1]
  const folge=naechster&&dist(v.kurs[v.fahrt-1]||v.ursprung,ziel)>.2&&dist(ziel,naechster)>.2
  const kurve=folge?Math.abs(angle(face(ziel,naechster)-winkel)):Math.PI
- const auslauf=!folge?0:Math.min(max,(v.kind==='heli'?15:5)/Math.max(.2,kurve))
+ const auslauf=!folge||v.id==='swiss06/rampe'&&(v.fahrt===6||zurueck)?0:Math.min(max,(v.kind==='heli'?15:5)/Math.max(.2,kurve))
  let zieltempo=Math.min(max,Math.sqrt(auslauf**2+2*v.bremse*d))
  // In Schattenried kreuzen sich beide Begleitwagen an der Einmündung.
  // Der aus der Hallengasse kommende Wagen bremst vor der Haltelinie, bis
@@ -398,6 +500,11 @@ function fahren(s,v,dt,emit,injure){
  if(gesperrt||hebung&&besetzt(s,v,probe)||!hebung&&besetzt(s,v,p)||!frei(s,v,p)){
   if(!v.stau){v.stau=s.t;protokoll(s,v.id,'Fahrweg besetzt',v)}
   v.speed=0
+  if(flug&&s.t-v.stau>3.2&&!hebung&&v.kind!=='heli'&&!wasser(v.kind)){
+   if(!v.hp||v.bleiben){halt(s,v,emit,!v.hp);return}
+   halt(s,v,emit,true);return
+  }
+  if(flug)return
   if(!hebung&&!v.rampe&&v.kind!=='heli'&&v.kind!=='boat'&&!v.bleiben&&s.t-v.stau>.7)halt(s,v,emit,true)
   return
  }
@@ -408,14 +515,54 @@ function fahren(s,v,dt,emit,injure){
  Object.assign(v,p);v.speed=speed;v.strecke+=schritt
  if(schritt>=d-1e-7){
   v.speed=Math.min(v.speed,auslauf);v.fahrt++
+  if(zurueck){v.warten=s.t+11;v.rueckwaerts=false;protokoll(s,v.id,'Ladung übernehmen',v)}
   if(v.fahrt===v.kurs.length)halt(s,v,emit,kaputt)
  }
+}
+// Der Fernstand steht in einem anderen Gebäude. Beschossen werden nur
+// die örtlichen Deckungen im Vorfeld und der bedrohte Rückweg am Tor.
+const deckung={
+ panzer1:['Hofgasse','Hallengasse'],panzer2:['Hallengasse','Fahrzeugausgang'],
+ schuetze1:['Tankdeckung','Rollweg'],schuetze2:['Vorfeldtreppe','Hofgasse'],
+ streife1:['Vorfeld','Tankdeckung'],streife2:['Fahrzeugausgang','Hallengasse'],
+ begleitheli:['Vorfeldtreppe','Hofgasse']
+}
+function sperrfeuer(s,v,e,src,dt,emit){
+ const optik=s.sw.ride.flotte[0]?.optik,heli=v.kind==='heli',schwer=v.kind==='tank'
+ if(v.strecke<8||v.stand!=null&&s.t-v.stand>6||v.zustand==='abdrehen'||heli&&(v.y<7||!optik||v.fahrt>=10)){
+  delete v.ziel;return
+ }
+ const id=v.id.split('/')[1],punkte=deckung[id],m=karte(s.op)
+ const ziel={...m.nodes[punkte[v.fahrt<v.kurs.length-1?0:1]],y:1.23}
+ const d=len(src,ziel),delta=angle(face(src,ziel)-v.turret)
+ const drehen=(schwer?.77:heli?1.72:1.22)*dt
+ v.turret=angle(v.turret+clamp(delta,-drehen,drehen))
+ v.pitch+=clamp(Math.atan2(ziel.y-src.y,dist(src,ziel))-v.pitch,-.5*dt,.5*dt)
+ if(d<8||d>(heli?154:schwer?181:116)||Math.abs(delta)>.13||s.t<(v.laden??0)){delete v.ziel;return}
+ if(s.t<(v.suche??0))return
+ v.suche=s.t+.1
+ if(!clear(s,src,ziel,.03,false,v.id)||heli&&(
+    Math.atan2(optik.y-src.y,dist(optik,src))<.11||!clear(s,optik,src,.03,false,v.id))){
+  delete v.ziel;return
+ }
+ if(!v.ziel||dist(v.ziel,ziel)>.1){v.ziel=pos(ziel);v.warnung=s.t+(schwer?1.32:.87);return}
+ if(v.warnung>s.t)return
+ const start=add(src,vec(v.turret,v.pitch),schwer?4.11:heli?1.7:1.53)
+ if(!clear(s,src,start,.03,false,v.id))return
+ // Die eigene Sicherung kennt den Feuerauftrag. Das ist kein
+ // Hinweis auf einen Schützen im geschützten Raum der Fernstation.
+ const treffer=wall(s,start,vec(v.turret,v.pitch),len(start,v.ziel)+8,undefined,false,null,null,v.id)
+ emit({type:'hostile',pos:start,end:treffer.at,time:s.t,attacker:e.id,id:schwer?'m82':'lmg',suppressing:true})
+ if(treffer.body)emit({type:'impact',mat:treffer.body.mat,pos:treffer.at,force:schwer?9:4})
+ v.laden=s.t+(schwer?4.98:heli?2.22:3.7);delete v.ziel
+ protokoll(s,v.id,'Deckungsfeuer',start,e.id)
 }
 // Der Turm visiert eine gemessene Richtung an. Unterbricht eine Hallenwand
 // die Sicht, wird der vorgemerkte Schuss verworfen. Fahrer feuern nicht.
 function gegenfeuer(s,v,dt,emit,feuern){
  const auto=bewaffnet(v)
- if(!v.hp||v.escaped||v.door||!auto&&!['tank','apc','boat','snow','heli'].includes(v.kind)){verloren(v);return}
+ if(!v.hp||v.escaped||v.door||v.schuetze===null||(v.defekt||v.waffenausfall)&&s.sw.dienstVersion===3||
+    !auto&&v.schuetze==null&&!['tank','apc','boat','snow','heli'].includes(v.kind)){verloren(v);return}
  const e=s.enemies[v.sitze[1]]
  if(!alive(e)||e.board!==v.id||e.stun>s.t||e.disarmed||e.burn){verloren(v);return}
  if(auto){
@@ -424,6 +571,7 @@ function gegenfeuer(s,v,dt,emit,feuern){
   return bordziel(s,v,dachAchse(v).basis,dt,emit,protokoll)
  }
  const src=['tank','apc'].includes(v.kind)?lager(v):achse(v,0,0,fahrzeugMasse(v.kind).h-.18),ziel=eyes(s.p),d=len(src,ziel)
+ if(v.anlass==='luftdienst'&&s.sw.seat==='ac')return sperrfeuer(s,v,e,src,dt,emit)
  if(bordziel(s,v,src,dt,emit,protokoll))return
  if(d>116||d<2||s.t<(v.suche??0))return
  v.suche=s.t+.083
@@ -445,9 +593,24 @@ export function konvoiSchritt(s,dt,emit,injure,feuern){
  gegenflug(s,dt,emit,protokoll)
  for(const v of s.sw.konvoi){
   if(v.escaped)continue
+  if(s.sw.dienstVersion===3){
+   if(v.gesunken!=null)v.y=-Math.min(4.5,(s.t-v.gesunken)*1.5)
+   if(!v.defekt&&['bereit','anfahren','unterwegs','abdrehen'].includes(v.zustand)&&!alive(s.enemies[v.sitze[0]])){
+    v.defekt=true;v.zustand='ausfall';verloren(v)
+    protokoll(s,v.id,'Fahrer ausgefallen',v,v.sitze[0])
+   }
+   // Wer den Türrahmen schon hinter sich hat, beendet den letzten
+   // Schritt. Weiter innen endet der Ausstieg mit dem zerstörten Wagen.
+   if(!v.hp&&v.ausstieg){
+    const a=v.ausstieg,e=s.enemies[a.figur]
+    if(!alive(e)){delete e.board;delete e.seat;delete v.ausstieg}
+    else if(a.u>=.58&&platz(s,v,e,{...a.nach}))ausladen(s,v,dt,emit)
+   }
+  }
   if(v.kind==='tank'||v.kind==='apc')kettenweg(v,0,0,dt)
   if(v.kind==='heli'){
    const geht=v.hp>0&&v.zustand!=='bereit'&&(v.zustand!=='Posten'||v.y>v.ursprung.y+4)&&
+    (s.sw.dienstVersion!==3||!v.defekt&&v.zustand!=='öffnen'&&v.zustand!=='abgesetzt')&&
     (v.id!=='swiss09/R3'||v.suchflug||s.t-v.start>33||!s.sw.ride.flotte.find(q=>q.id==='heli')?.tief)
    rotorLauf(v,geht,dt)
    if(!v.speed)v.bank=(v.bank||0)*Math.exp(-dt*3)

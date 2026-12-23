@@ -1,4 +1,6 @@
 import {notice} from './combat.js'
+import {kabinenpunkt} from './swiss-heligeschuetz.js'
+import {rolltore} from './swiss-schattenried-feld.js'
 import {roehren} from './swiss-roehren.js'
 import {dachAchse,dachWaffe,geleitWaffe} from './swiss-dachstation.js'
 // Die Kollision, das Modell und sämtliche Sitzplätze benutzen denselben lokalen
@@ -12,6 +14,7 @@ const modelle={
  truck:[2.5,3.22,7.8],tram:[2.6,3.3,12],gondel:[3.4,2.75,3.6],kabine:[3.4,2.75,3.6],
  ac:[1.45,1.35,.9]
 }
+modelle.pave=[3.20,3.75,7.20]
 const masse=Object.fromEntries(Object.entries(modelle).map(([key,[w,h,d]])=>[key,Object.freeze({w,h,d})]))
 export function fahrzeugMasse(kind){return masse[kind]??masse.van}
 export function achse(v,x,z,y=0){
@@ -40,6 +43,7 @@ export function ausstieg(v,index){
  if(v.id==='swiss06/boot3')return achse(v,-w/2-.77,index===0?-2.16:.42)
  if(v.kind==='ferry')return achse(v,index%2?.55:-.55,-d/2-2.48)
  const z=platz(v.kind,index).z
+ if(v.anlass==='luftdienst')return achse(v,(index%2?1:-1)*(w/2+.68),z)
  return achse(v,(index===0?-1:1)*(w/2+.59),z)
 }
 export const eigeneFahrt=s=>s.sw?.seat?s.sw.ride?.flotte?.find(v=>v.id===s.sw.seat):null
@@ -68,7 +72,7 @@ export function pruefeKabine(s,amount,src,emit){
 // Die grobe Hülle dient der Nachbarschaftssuche. Die schmalere eigentliche
 // Probe rotiert mit dem Wagen. Fenster bleiben durchschiessbar.
 function hülle(v,wand){
- const {w,h,d}=wand||fahrzeugMasse(v.kind),x=v.x,y=v.y,z=v.z
+ const {w,h,d}=wand||fahrzeugMasse(v.pave?'pave':v.kind),x=v.x,y=v.y,z=v.z
  const c=Math.cos(v.yaw||0),t=Math.sin(v.yaw||0),a=w*.5,b=d*.5
  const rw=Math.abs(c)*a+Math.abs(t)*b,rd=Math.abs(c)*b+Math.abs(t)*a
  const gepanzert=v.kind==='tank'||v.kind==='apc',kabine=['gondel','kabine'].includes(v.kind)
@@ -98,7 +102,18 @@ function hülle(v,wand){
 // Nur ankommende Bordgeschosse prüfen das eigene Fahrzeug. Die
 // Kamera, der Fahrer und die eigenen Läufe sehen weiterhin durch ihre Kabine.
 export function aufFahrzeug(v,p,richtung,max){
- const m=fahrzeugMasse(v.kind)
+ const m=fahrzeugMasse(v.pave?'pave':v.kind)
+ if(v.pave){
+  // In das Koordinatensystem des Rumpfs wechseln. Die drei Achsen
+  // stammen aus derselben Drehung wie Augenpunkt und Waffenlager.
+  const rechts=kabinenpunkt(v,1,0,0),oben=kabinenpunkt(v,0,1,0),hinten=kabinenpunkt(v,0,0,1)
+  const lokal=(x,y,z)=>{
+   const skalar=q=>x*(q.x-v.x)+y*(q.y-v.y)+z*(q.z-v.z)
+   return {x:skalar(rechts),y:skalar(oben),z:skalar(hinten)}
+  }
+  const ursprung=lokal(p.x-v.x,p.y-v.y,p.z-v.z),richtungLokal=lokal(richtung.x,richtung.y,richtung.z)
+  return hülle({x:0,y:0,z:0},{w:m.w-.12,h:m.h-.38,d:m.d-.25}).strahl(ursprung,richtungLokal,max)
+ }
  if(dachWaffe(v)||geleitWaffe(v)){
   return Math.min(...wagenTeile(v).map(b=>b.strahl(p,richtung,max)))
  }
@@ -191,13 +206,25 @@ export function fuhrparkSperre(s,statisch=true){
  for(const flotte of [sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
   if(v.kind==='kabine'&&v.halte)schacht(boxes,v)
   if(v.id==='swiss06/R1')liegehalle(boxes,v)
-  if(v.id===sw.seat||v.kind==='ac'||v.escaped||v.gone||v.departed||v.weg||v.offmap)continue
+  if(v.id===sw.seat||v.kind==='ac'||v.escaped||v.gone||v.departed||v.weg||v.offmap||v.gesunken!=null)continue
   if(sw.n===3&&v.kind==='car')boxes.push(...wagenTeile(v))
+  else if(sw.dienstVersion===3&&v.hp>0&&v.anlass==='luftdienst'){
+   boxes.push(hülle(v))
+   const teil=(y,w,h,d,z=0)=>hülle({...achse(v,0,z,y),kind:v.kind,id:v.id},{w,h,d,kind:'fahrzeug'})
+   // Durch die offene Schiebetür sind Sitztreffer möglich. Ein steiler
+   // Treffer von oben trifft dagegen zuerst Haube, Motor oder Rotorkopf.
+   if(v.kind==='heli')boxes.push(teil(2.5,2.39,.36,5.13,.08),teil(2.84,1.35,.43,2.34,.25),teil(1.24,2.17,1.28,1,2.25))
+   if(v.kind==='tank'||v.kind==='apc'){
+    const m=fahrzeugMasse(v.kind)
+    boxes.push({...teil(m.h-.5,m.w*.62,.58,m.d*.45,-.18),station:true})
+   }
+  }
   else if(sw.n===13){
    const m=fahrzeugMasse(v.kind)
    boxes.push(hülle(v,{...m,h:v.kind==='heli'?2.72:m.h-.25,kind:'fahrzeug'}))
   }else boxes.push(hülle(v))
  }
+ if(sw.n===10)boxes.push(...rolltore(s))
  if(sw.n===13)boxes.push(...talSchranken(s))
  const gruppe={t:s.t,key:sw.seat,move:s.moveTime,k:sw.konvoi?.length,bahn,boxes}
  standort.set(s,gruppe)
@@ -256,7 +283,8 @@ export function fahrklang(s,loop){
  const h=s.sw.ride?.flotte.find(q=>q.kind==='heli')
  const dreh=h?.lafette?.rotor||0
  if(h&&dreh&&!v)rotor=Math.max(rotor,.36*dreh/(1+((h.x-s.p.x)**2+(h.z-s.p.z)**2)/2500))
- loop('rotor',rotor,0,.15,13100,h?.lafette&&dreh?.51+.86*dreh:1.37,'fahrRotor')
+ const innen=v?.pave?.station==='bug'?1:v?.pave?.station==='vor'?v.pave.wechsel:v?.pave?.station==='zurueck'?1-v.pave.wechsel:0
+ loop('rotor',rotor*(1-.4*innen),0,.15,13100-10700*innen,h?.lafette&&dreh?.51+.86*dreh:1.37,'fahrRotor')
  loop('belt',kette,0,.12,7200,.82+Math.min(.6,Math.abs(v?.speed||0)*.06),'fahrKette')
 }
 export {fuhrpark} from './swiss-cockpit.js'

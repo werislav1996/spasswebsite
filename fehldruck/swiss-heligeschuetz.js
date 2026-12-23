@@ -1,6 +1,7 @@
 // Die rechte Schiene trägt den Drehkranz. Sämtliche Punkte sind Weltmeter,
 // einschliesslich des durch die Kurvenlage versetzten Höhenlagers.
 import {angle,clamp,vec,add,wall,face,dist,len} from './space.js'
+import {kabinenweg} from './swiss-pave-waffen.js'
 const R=Math.PI/2,T=2*Math.PI
 export const schwenk=[-1.35,1.30,-1.31,.49]
 export function neueLafette(){
@@ -99,6 +100,7 @@ export function heliAchse(v){
  return {lager,basis,richtung,start,blick,rueck,versatz,zoom}
 }
 export function heliBlick(s,v){
+ if(v.pave&&v.pave.station!=='tuer')return kabinenweg(v)
  const {basis,richtung,blick,versatz,zoom}=heliAchse(v)
  // Parallaxe am ersten realen Hindernis ausgleichen, auch in der Nahsicht.
  const d=wall(s,basis,richtung,160).d

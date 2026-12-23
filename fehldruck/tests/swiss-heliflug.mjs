@@ -9,6 +9,7 @@ import {fahrtBlick,fahrtZiel,pruefeFahrt,bordwaffe} from '../swiss-fahrt.js'
 import {heliAchse,schwenk,suchkegel} from '../swiss-heligeschuetz.js'
 import {angle,clamp,dist,face,wall,len,vec} from '../space.js'
 import {bordEingabe,sichtfenster} from './swiss-fahrer.mjs'
+import {landung as aufsetzen} from '../swiss-pave-route.js'
 
 const dt=1/120,pi=Math.PI,r=x=>+x.toFixed(2)
 function einstieg(n,schwierigkeit='normal',id='heli'){
@@ -141,9 +142,10 @@ function flug(n,stufe,angriff=false){
  let letzte=0,pause=0,blind=0,landung,sk=0
  const messen=!angriff&&stufe==='normal',frueh=n===9&&angriff
  const reserve=s.sw.konvoi.find(q=>q.id==='swiss09/R3')
- for(let j=0;j<190*120&&s.mode==='play'&&v.state==='fahrt';j++){
+ for(let j=0;j<(v.pave?aufsetzen+1:190)*120&&s.mode==='play'&&v.state==='fahrt';j++){
   const t=j/120
-  const peilung=n===6?t<32?'R1':t<44?'boot1':t<64?'boot2':t<124?'boot3':'R2':
+  const peilung=n===6?t<23?'R1':t<33?'boot1':t<44?'boot2':t<78?'begleitheli':t<111?'rampe':
+   t<131?'boot4':t<147?'boot5':t<178?'boot3':t<209?'transportheli':'R2':
    t<68?'leitung':t<95?'raupe2':t<111?'raupe1':'R3'
   let input={}
   if(angriff)input=bordEingabe(s,m,{ziele:[name]})
@@ -162,7 +164,9 @@ function flug(n,stufe,angriff=false){
   }
   if(j%12===0&&messen&&v.state==='fahrt'){
    const b=fahrtBlick(s,m)
-   assert.equal(b.fov,61)
+   if(v.pave?.station==='bug')assert.equal(b.fov,64)
+   else if(!v.pave||v.pave.station==='tuer')assert.equal(b.fov,61)
+   else assert(b.fov>=61&&b.fov<=64)
    for(const q of s.sw.konvoi){
     const id=q.id.split('/')[1]
     const h=sichtfenster(s,m,q)
@@ -184,7 +188,8 @@ function flug(n,stufe,angriff=false){
   }
   for(const q of s.sw.konvoi)if(q.ausgeloest===s.t){
    const seite=angle(face(v,q)-v.yaw-pi/2)
-   assert(seite> -1.35&&seite<1.30,'Beschuss aus blindem Sektor '+q.id)
+   assert(v.pave?.station==='bug'?Math.abs(angle(seite+pi/2))<=.92:
+    seite> -1.35&&seite<1.30,'Beschuss aus blindem Sektor '+q.id)
    logs[q.id]=(logs[q.id]||0)+1
    if(messen&&!sk++)laden(s)
   }
@@ -197,6 +202,7 @@ function flug(n,stufe,angriff=false){
  if(angriff)assert(!ziel.hp&&s.sw.ride.schuss>0)
  else assert.equal(s.sw.ride.schuss,0)
  if(n===6){
+  assert(Math.abs(landung-aufsetzen)<.01)
   assert.deepEqual(crew.map(e=>e.posten),['swiss06/C/9','swiss06/C/10'])
   assert(crew.every(e=>angriff?e.board===ziel.id&&!e.ausstieg:!e.board&&e.ausstieg>ziel.stand))
   if(!angriff)assert(ziel.strecke>1000&&ziel.zustand==='abgesetzt')

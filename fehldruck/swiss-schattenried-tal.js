@@ -108,7 +108,7 @@ function forst(k,{dreieck}){
  }
  for(let i=0;i<184;i++){
   const x=-520+i*5.9+3*r()
-  if(Math.abs(x-142)>13)tanne(x,-.82,nord(x)+9+16*r(),8+r()*12)
+  if(Math.abs(x-142)>13&&(x<243||x>311))tanne(x,-.82,nord(x)+9+16*r(),8+r()*12)
   if(i%17>3)tanne(x,4,sued(x)+15+10*r(),13+r()*15)
   if(i%11>2)tanne(x,32,sued(x)+69+7*r(),15+r()*23)
  }
@@ -167,7 +167,7 @@ function siedlung(k){
  const g=k.begin()
  g.name='Schattenried · Höfe'
  for(const x of [-264,-241,45,72,89,279,301,398])hofgruppe(k,x,10.9,sued(x)+23,10+k.random()*6)
- for(const [x,z,w] of [[-319,-28,14],[-377,149,10],[69,-129,17],[181,-117,12],[365,169,18]])hofgruppe(k,x,-.41,z,w)
+ for(const [x,z,w] of [[-319,-28,14],[-377,149,10],[14,-149,17],[248,-126,12],[365,169,18]])hofgruppe(k,x,-.41,z,w)
  k.end()
 }
 

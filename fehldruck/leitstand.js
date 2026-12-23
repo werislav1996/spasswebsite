@@ -211,6 +211,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   for(const [button,name] of [[0,'use'],[1,'crouch'],[2,'reload'],[4,'jump'],[7,'pressed'],[11,'melee'],[13,'grenade']])if(once(button))i[name]=true
   for(const k of ['guide','inspect','umbau','under','alt','wahl'])if(once(k))i[k]=true
   if(v[6]){i.aim=true;i.assist=options.assist}
+  if(v[5]&&s.sw?.seat==='heli')i.altHeld=true
   if(v[7])i.fire=true
   if(v[0])i.hold=true
   if(v[10])i.sprint=true

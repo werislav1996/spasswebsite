@@ -1,3 +1,4 @@
+import {flugfeldBau} from './swiss-schattenried-feld.js'
 // Die Ortsflächen sind Teile des vorhandenen Bodenindex. Sie ergänzen die
 // Wege, erzeugen aber weder Abkürzungen im Dienstplan noch neue Wegziele.
 function flaechen(m){
@@ -38,6 +39,13 @@ function flaechen(m){
  hof('Bürohof',87,175,-53,-20,6)
  hof('Hofgasse',148,175,17,111,6)
  hof('Ausfahrt',145,249,111,136,6)
+ hof('Frachtwest',-202,-5,122,201,4)
+ hof('Servicezufahrt',-134,-4,81,124,4)
+ hof('Frachtost',26,218,-152,-22,5)
+ hof('Nordtor',175,222,-22,112,5)
+ hof('Talzufahrt',218,242,-158,-122,5)
+ hof('Helivorfeld',243,307,-197,-151,5)
+ hof('Betriebshof',136,252,136,205.5,5)
 }
 
 function treppen(m){
@@ -61,6 +69,7 @@ function treppen(m){
 export function schattenriedBau(m,solid){
  flaechen(m)
  treppen(m)
+ flugfeldBau(m,solid)
  const bau=(id,x,y,z,w,h,d,farbe,stil=6,mat='metal')=>
   solid('sbau',x,y,z,w,h,d,mat,{bau:true,id,farbe,stil})
  // Zwischen dem ebenerdigen Hof und der Unterkante der ersten Stufen
