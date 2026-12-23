@@ -135,4 +135,19 @@ for(const [z,weg,kurve] of [[2,false,false],[2.12,true,false],[8,true,true]]){
  assert(Math.abs(v.y-p.y)>.001)
  assert.equal(hits().length,1)
 }
+// Der langsame Stoss bewegt die Wache über displacement. Dieselbe
+// Begegnung darf nach dem Schub bei keiner Bildrate neu beginnen.
+for(const id of ['car1','tank']){
+ const {m,tick,ziel,hits,v}=probe(id)
+ ziel(m.d/2+.30);v.speed=-1;tick(.1,{z:-.1})
+ assert.equal(hits().length,0,id+' entfernt sich bereits')
+ for(const tempo of [.25,1,1.2])for(const hz of [30,60,120]){
+  const {s,m,v,emit,hits,ziel}=probe(id)
+  const e=ziel(m.d/2+.35)
+  e.stun=10;v.speed=tempo
+  for(let j=0;j<2*hz;j++)step(s,{z:tempo/(id==='tank'?13.4:35)},1/hz,emit)
+  assert.equal(hits().length,1,[id,tempo,hz])
+  assert(e.hp>0)
+ }
+}
 console.log('B13 · 24 Fahrten mit je zwei Treffern, Streifkontakt, Trennung, KI, Laden, Schutz, Kurve, Wand und Gefälle bestanden')

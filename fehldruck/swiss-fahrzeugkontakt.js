@@ -8,7 +8,10 @@ import {angle,clamp,clear} from './space.js'
 const radius=.32
 function abstand(q,e,m){
  const p=lokal(q,e)
- const rand=Math.hypot(Math.max(0,Math.abs(p.x)-m.w/2),Math.max(0,Math.abs(p.z)-m.d/2))
+ const x=Math.abs(p.x)-m.w/2,z=Math.abs(p.z)-m.d/2
+ // Auch innen einen vorzeichenbehafteten Abstand liefern. Dadurch lässt
+ // sich bei einer anfänglichen Überschneidung das Wegfahren erkennen.
+ const rand=Math.hypot(Math.max(0,x),Math.max(0,z))+Math.min(0,Math.max(x,z))
  return Math.max(rand-radius,p.y-m.h,-p.y-(unten(e)?.62:1.76-(e.duck||0)))
 }
 // Ein Intervall kann höchstens um den Weg seiner äussersten Ecke näher
@@ -21,7 +24,9 @@ function ersterKontakt(pose,e,m,weg){
   return suche(a,t)||suche(t,b)
  }
  const q=pose(0)
- return abstand(q,e,m)<=0?q:suche(0,1)||(abstand(pose(1),e,m)<=0?pose(1):null)
+ const start=abstand(q,e,m)
+ if(start<=0)return abstand(pose(.001),e,m)>start+1e-10?null:q
+ return suche(0,1)||(abstand(pose(1),e,m)<=0?pose(1):null)
 }
 
 export function gueltigeKontakte(s,v){
@@ -61,10 +66,13 @@ export function fahrzeugkontakt(s,v,vor,dt,emit){
   const panzer=v.kind==='tank'
   // folge hält die Schussbilanz frei. Der reguläre Impuls läuft über
   // displacement und move mit der bestehenden Boden- und Wandprüfung.
+  // Der Schub (8,7 × impuls in treffer) darf beim Rangieren nicht selbst
+  // die Trennung und damit eine neue Serie von Kontakten auslösen.
+  const impuls=Math.min(tempo/8.7,.16+tempo*.055,.92)
   const schaden=Math.min(202,panzer?24+tempo*44:4+tempo*9.7)
   injure(s,e,schaden,at,'fahrzeug',emit,{environment:true,owner:'player',folge:true,
    source:quelle,velocity:{x:vx/strecke,y:0,z:vz/strecke},contact:{zone:'abdomen'},
-   druck:panzer||tempo>=4?36:12,impuls:clamp(.16+tempo*.055,.16,.92)})
+   druck:panzer||tempo>=4?36:12,impuls})
   if(e.hp&&ende<=.08)neu.push(e.id)
  }
  if(neu.length)v.kontakte=neu
