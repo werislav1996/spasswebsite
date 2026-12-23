@@ -54,7 +54,7 @@ function printStats(id,spec,g){
  const melee=id==='bar',base=GUNS[id]
  const value=n=>String(round(n)).replace('.',',')
  const damage=n=>base.pellets===1?value(n):base.pellets+' × '+value(n)
- const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Schaden',damage,base.damage,spec.damage)
+ const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Direktschaden',damage,base.damage,spec.bodyDamage??spec.damage)
  return action+
   (id==='bar'?'':stat('Kapazität',value,base.cap,spec.cap))+
   stat('Reichweite',n=>value(n)+' m',base.range,spec.range)+

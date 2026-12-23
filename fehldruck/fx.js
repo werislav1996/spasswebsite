@@ -700,7 +700,7 @@ export function createFX(scene){
     }
     if(e.type==='trace'){
       const hot=e.load==='dragon'||e.load==='fire'
-      trace(e.start,e.end,hot?0xff9b30:e.load==='soft'?teal:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075)
+      trace(e.start,e.end,hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075)
       return
     }
     if(e.type==='hostile'){
@@ -979,7 +979,7 @@ export function createFX(scene){
         if(r.sheet)continue;
         const size=q.load==='slug'?.065:q.load==='dragon'?.049:pellet?.028:incoming?.051:.043;
         const hot=q.load==='fire'||q.load==='dragon'
-        const shade=incoming?0xff8b2a:hot?0xff6216:q.load==='explosive'?red:q.load==='soft'?teal:0x85eeff;
+        const shade=incoming?0xff8b2a:hot?0xff6216:q.load==='explosive'?red:0x85eeff;
         const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:.65);
         const tail=add(r,r.direction,-d),mid=add(r,r.direction,-d*.31);
         line(tail,mid,size*.38,shade);

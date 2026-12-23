@@ -16,15 +16,17 @@
 | --- | --- |
 | Standardbolzen | 52 m/s, Fallbeschleunigung 5,5 m/s². Rückholung aus geeignetem Holz. |
 | Explosivbolzen | 35 m/s, Fallbeschleunigung 8,5 m/s². Einmaliger Druck im Radius 2,5 m. Keine Rückholung. |
-| M82 mit Explosivmunition | Erster Kontakt beendet die Flugbahn. Nur das unmittelbar getroffene Ziel erhält den direkten Anteil zusätzlich zur Druckwirkung im Radius 2,05 m. Bei neuen Schüssen sind es 73 direkte und bis zu 68 Flächenpunkte. Ein beim alten Kontrollpunkt bereits fliegendes Geschoss behält 79 und 73 Punkte bei 2,13 m. |
+| M82 mit Explosivmunition | Erster Kontakt beendet die Flugbahn. Nur das unmittelbar getroffene Ziel erhält den direkten Anteil zusätzlich zur Druckwirkung im Radius 2,05 m. Bei neuen Schüssen sind es am ungeschützten Rumpf 229 direkte und bis zu 68 Flächenpunkte. Die gespeicherte Energie für Material bleibt bei 73. Ein beim alten Kontrollpunkt bereits fliegendes Geschoss behält 79 und 73 Punkte bei 2,13 m. |
 | Vierdruck | 43 m/s, 88 Punkte im Zentrum, Radius 3,2 m. Nach 0,25 s Sichtverlust fliegt die Rakete geradeaus weiter. |
 | Einzelrakete | 56 m/s, 190 Punkte im Zentrum, Radius 5,8 m. |
-| Explosivpatrone | Ein Geschoss pro Patrone, auch bei Schrotflinten. Über eine Sekunde beträgt der gemeinsame Flächenschaden je Ziel höchstens das Dreifache der stärksten beteiligten Patronenklasse. [Profile](ladungsprofile.js) |
+| Explosivpatrone | Ein Punkt mehr pro direkt getroffenem Geschoss oder Korn als mit der Grundladung. Explosivschrot verteilt den Druck auf die tatsächlichen Körner. Über eine Sekunde beträgt der gemeinsame Flächenschaden je Ziel höchstens das Dreifache der stärksten beteiligten Patronenklasse. [Profile](ladungsprofile.js) |
 | Sprenggranate der Werfer | 4,7 m Radius. Der Abstand mindert die Wirkung. Die Sichtprüfung erfolgt vor dem Bruch von Glas und dem Kippen von Möbeln. |
 | Blendgranate | Bis 8,4 m und 3,1 s, abhängig von Blickwinkel, Abstand und freier Sicht. Unterbricht das Zielen. Die Sichtweite erholt sich schrittweise. Reduzierte Blitze dämpfen die Darstellung. |
 | Gasgranate | Bis zu vier Zonen mit 3,15 m Radius für je 5,1 s. Stört Sicht und Zielverfolgung. Die Wachen suchen einen begehbaren Weg aus der Wolke. Gas und Blendung können auch den Spieler treffen und verursachen keinen Sprengschaden. |
 | Slug | Ein Geschoss je tatsächlich geleerter Kammer mit kräftigem Impuls. |
-| Brand und Dragon’s Breath | Höchstens ein Nachbrand je Ziel, je nach Modell ein bis vier Schadenspunkte alle 0,3 s. Brand wirkt bis 1,8 s, Dragon’s Breath bis 1,2 s. Eine schwächere Folgepatrone übernimmt nach Ablauf der stärkeren Wirkung nur ihre eigene Restdauer. Der nächste Takt bleibt erhalten. |
+| Brand und Dragon’s Breath | Am Körper gleicher Direktwert wie bei Standardmunition. Höchstens ein Nachbrand je Ziel, je nach Modell ein bis vier Schadenspunkte alle 0,3 s. Brand wirkt bis 1,8 s, Dragon’s Breath bis 1,2 s. Eine schwächere Folgepatrone übernimmt nach Ablauf der stärkeren Wirkung nur ihre eigene Restdauer. Der nächste Takt bleibt erhalten. |
+
+Die Brandladung im Unterlaufwerfer legt für drei Sekunden ein Feuerfeld. Eine Wache darin verliert elf Punkte alle 0,3 Sekunden. Die Branduhr läuft nach Verlassen der Zone höchstens 1,8 Sekunden weiter. Betäubungsmunition unterbricht eine Wache für zwei Sekunden. Folgetreffer erneuern die Frist und verkürzen keine bestehende Betäubung. Ein vorgehaltener Schild schützt, der Boss bleibt handlungsfähig. [Messwerte und Prüfgrenzen für B05 und B06](B05-B06-MUNITION.md)
 
 Die Kontaktstelle liegt auf der dem Schützen zugewandten Seite des Hindernisses. Eine geschlossene Tür, Scheibe, Geschossdecke oder dünne Trennwand schirmt auch beim ersten Einschlag ab. Der Werfer kann weiterhin Not-Aus und andere Schaltflächen auslösen. Die getrennte Handgranate bleibt auf **G**. `combat.js` wertet jeden Tod einmal aus. Ein selbst verursachter Flächen- oder Nachbrand-Kill gibt 25 Fokus, ein direkter tödlicher Kopftreffer insgesamt 50.
 

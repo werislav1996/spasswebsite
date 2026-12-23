@@ -165,4 +165,4 @@ assert(hit('bar').e.disarmed)
   assert(list.some(x=>x.type==='sound'&&x.name===(kind==='screen'?'paneBreak':'metal')))
  }
 }
-console.log('12 Dienstprofile in 6 Schauplätzen, '+kinds.length+' Bodenmodelle, Salven, Nachladen, Endposen, Bodenschatten, Leuchtspur, Nagel und Brechstange bestanden.')
+console.log('12 Dienstprofile in 6 Schauplätzen, '+kinds.length+' Bodenmodelle, Salven, Nachladen, Endposen, Bodenschatten, Nagel und Brechstange bestanden.')

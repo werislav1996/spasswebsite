@@ -66,6 +66,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const direct=o.direct&&!shielded
  let stress=direct&&profil?profil.stress*faktor:0
  let push=direct&&profil?(.52+profil.arcade*3+profil.stress*.014)*faktor:0
+ if(load==='soft'){stress=0;push=0}
  if(id==='m82')push*=1.55
  if(o.druck)push=Math.max(push,o.still?0:Math.min(11,(o.impuls||0)*8.7))
  if(korn&&direct){

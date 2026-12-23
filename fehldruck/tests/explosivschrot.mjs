@@ -149,11 +149,11 @@ for(const [id] of muster){
 }
 // Eigene Verletzung, zwei Gegner und ein knappes Ziel. Druck, Direktwert
 // und Impuls werden gegen das Budget einer einzelnen Patrone geprüft.
-for(const [id,wert,druck] of [['pump',89,32],['rotation',55,32],['double',67,32],['repetier',49,21],['automatik',37,21]]){
+for(const [id,wert,druck] of [['pump',200,32],['rotation',126,32],['double',153,32],['repetier',112,21],['automatik',84,21]]){
  const {s,fire,events}=scene(id)
  const e=s.enemies[0]
- Object.assign(e,{x:29,z:s.p.z-1.6,y:0,hp:1000})
- s.p.pitch=-.08;fire()
+ Object.assign(e,{x:29,z:s.p.z-1.6,y:0,hp:1000,yaw:0})
+ s.p.eye=1.18;s.p.pitch=0;fire()
  const prof=sprengprofil({id,load:'explosive'})
  assert.equal(prof.fläche,druck)
  const delta=1000-e.hp,welle=e.wellen?.reduce((n,z)=>n+z[1],0)||0
@@ -166,9 +166,9 @@ for(const [id,wert,druck] of [['pump',89,32],['rotation',55,32],['double',67,32]
 {
  const {s,fire}=scene('pump')
  for(const [j,x] of [28.75,29.25].entries())Object.assign(s.enemies[j],{x,z:69,y:0,hp:1000})
- s.p.pitch=-.09;fire()
+ s.p.eye=1.18;s.p.pitch=0;fire()
  assert(s.enemies.slice(0,2).every(e=>e.hp<1000));assert.equal(s.stats.hits,2)
- assert(s.enemies.slice(0,2).reduce((n,e)=>n+1000-e.hp,0)<=89+2*32)
+ assert(s.enemies.slice(0,2).reduce((n,e)=>n+1000-e.hp,0)<=200+2*32)
 }
 {
  const {s,fire,events}=scene('pump')

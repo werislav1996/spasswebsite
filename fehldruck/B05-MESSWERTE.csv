@@ -1,0 +1,412 @@
+Modell/Hand;Ladung;Schüsse;Basis-HP;Direkt-HP;Explosion-HP;Nachbrand-HP;Gesamt-HP;Brandtakte;Ergebnis
+pistol/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/R;fire;1;37;37;0;3;40;3;bestanden
+pistol/R;fire;3;111;111;0;4;115;4;bestanden
+pistol/R;explosive;1;37;38;2;0;40;0;bestanden
+pistol/R;explosive;3;111;114;7;0;121;0;bestanden
+pistol/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/Paar/R;fire;1;37;37;0;3;40;3;bestanden
+pistol/Paar/R;fire;3;111;111;0;4;115;4;bestanden
+pistol/Paar/R;explosive;1;37;38;2;0;40;0;bestanden
+pistol/Paar/R;explosive;3;111;114;7;0;121;0;bestanden
+pistol/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pistol/Paar/L;fire;1;37;37;0;3;40;3;bestanden
+pistol/Paar/L;fire;3;111;111;0;4;115;4;bestanden
+pistol/Paar/L;explosive;1;37;38;2;0;40;0;bestanden
+pistol/Paar/L;explosive;3;111;114;7;0;121;0;bestanden
+match/pistol/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/R;fire;1;37;37;0;3;40;3;bestanden
+match/pistol/R;fire;3;111;111;0;4;115;4;bestanden
+match/pistol/R;explosive;1;37;38;2;0;40;0;bestanden
+match/pistol/R;explosive;3;111;114;7;0;121;0;bestanden
+match/pistol/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/Paar/R;fire;1;37;37;0;3;40;3;bestanden
+match/pistol/Paar/R;fire;3;111;111;0;4;115;4;bestanden
+match/pistol/Paar/R;explosive;1;37;38;2;0;40;0;bestanden
+match/pistol/Paar/R;explosive;3;111;114;7;0;121;0;bestanden
+match/pistol/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+match/pistol/Paar/L;fire;1;37;37;0;3;40;3;bestanden
+match/pistol/Paar/L;fire;3;111;111;0;4;115;4;bestanden
+match/pistol/Paar/L;explosive;1;37;38;2;0;40;0;bestanden
+match/pistol/Paar/L;explosive;3;111;114;7;0;121;0;bestanden
+mp/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/R;fire;1;23;23;0;4;27;4;bestanden
+mp/R;fire;3;69;69;0;4;73;4;bestanden
+mp/R;explosive;1;23;24;5;0;29;0;bestanden
+mp/R;explosive;3;69;72;15;0;87;0;bestanden
+mp/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/Paar/R;fire;1;23;23;0;4;27;4;bestanden
+mp/Paar/R;fire;3;69;69;0;4;73;4;bestanden
+mp/Paar/R;explosive;1;23;24;5;0;29;0;bestanden
+mp/Paar/R;explosive;3;69;72;15;0;87;0;bestanden
+mp/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp/Paar/L;fire;1;23;23;0;4;27;4;bestanden
+mp/Paar/L;fire;3;69;69;0;4;73;4;bestanden
+mp/Paar/L;explosive;1;23;24;5;0;29;0;bestanden
+mp/Paar/L;explosive;3;69;72;15;0;87;0;bestanden
+kurier/mp/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/R;fire;1;20;20;0;4;24;4;bestanden
+kurier/mp/R;fire;3;60;60;0;4;64;4;bestanden
+kurier/mp/R;explosive;1;20;21;5;0;26;0;bestanden
+kurier/mp/R;explosive;3;60;63;15;0;78;0;bestanden
+kurier/mp/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/Paar/R;fire;1;20;20;0;4;24;4;bestanden
+kurier/mp/Paar/R;fire;3;60;60;0;4;64;4;bestanden
+kurier/mp/Paar/R;explosive;1;20;21;5;0;26;0;bestanden
+kurier/mp/Paar/R;explosive;3;60;63;15;0;78;0;bestanden
+kurier/mp/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurier/mp/Paar/L;fire;1;20;20;0;4;24;4;bestanden
+kurier/mp/Paar/L;fire;3;60;60;0;4;64;4;bestanden
+kurier/mp/Paar/L;explosive;1;20;21;5;0;26;0;bestanden
+kurier/mp/Paar/L;explosive;3;60;63;15;0;78;0;bestanden
+kurz/mp/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/R;fire;1;23;23;0;4;27;4;bestanden
+kurz/mp/R;fire;3;69;69;0;4;73;4;bestanden
+kurz/mp/R;explosive;1;23;24;5;0;29;0;bestanden
+kurz/mp/R;explosive;3;69;72;15;0;87;0;bestanden
+kurz/mp/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/Paar/R;fire;1;23;23;0;4;27;4;bestanden
+kurz/mp/Paar/R;fire;3;69;69;0;4;73;4;bestanden
+kurz/mp/Paar/R;explosive;1;23;24;5;0;29;0;bestanden
+kurz/mp/Paar/R;explosive;3;69;72;15;0;87;0;bestanden
+kurz/mp/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+kurz/mp/Paar/L;fire;1;23;23;0;4;27;4;bestanden
+kurz/mp/Paar/L;fire;3;69;69;0;4;73;4;bestanden
+kurz/mp/Paar/L;explosive;1;23;24;5;0;29;0;bestanden
+kurz/mp/Paar/L;explosive;3;69;72;15;0;87;0;bestanden
+bow/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+bow/R;explosive;1;140;141;55;0;196;0;bestanden
+bow/R;explosive;3;420;423;165;0;588;0;bestanden
+bow/R;fire;1;140;140;0;24;164;6;bestanden
+bow/R;fire;3;420;420;0;56;476;14;bestanden
+sehne/bow/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sehne/bow/R;explosive;1;102;103;55;0;158;0;bestanden
+sehne/bow/R;explosive;3;306;309;165;0;474;0;bestanden
+sehne/bow/R;fire;1;102;102;0;24;126;6;bestanden
+sehne/bow/R;fire;3;306;306;0;48;354;12;bestanden
+revolver/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/R;fire;1;82;82;0;10;92;5;bestanden
+revolver/R;fire;3;246;246;0;14;260;7;bestanden
+revolver/R;explosive;1;82;83;15;0;98;0;bestanden
+revolver/R;explosive;3;246;249;45;0;294;0;bestanden
+revolver/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/Paar/R;fire;1;82;82;0;10;92;5;bestanden
+revolver/Paar/R;fire;3;246;246;0;14;260;7;bestanden
+revolver/Paar/R;explosive;1;82;83;15;0;98;0;bestanden
+revolver/Paar/R;explosive;3;246;249;45;0;294;0;bestanden
+revolver/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+revolver/Paar/L;fire;1;82;82;0;10;92;5;bestanden
+revolver/Paar/L;fire;3;246;246;0;14;260;7;bestanden
+revolver/Paar/L;explosive;1;82;83;15;0;98;0;bestanden
+revolver/Paar/L;explosive;3;246;249;45;0;294;0;bestanden
+rifle/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+rifle/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+rifle/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+rifle/R;fire;1;144;144;0;18;162;6;bestanden
+rifle/R;fire;3;432;432;0;39;471;13;bestanden
+rifle/R;explosive;1;144;145;45;0;190;0;bestanden
+rifle/R;explosive;3;432;435;135;0;570;0;bestanden
+prisma/rifle/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+prisma/rifle/R;fire;1;193;193;0;18;211;6;bestanden
+prisma/rifle/R;fire;3;579;579;0;42;621;14;bestanden
+prisma/rifle/R;explosive;1;193;194;45;0;239;0;bestanden
+prisma/rifle/R;explosive;3;579;582;135;0;717;0;bestanden
+pump/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pump/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+pump/R;dragon;1;190;190;0;12;202;4;bestanden
+pump/R;dragon;3;570;570;0;27;597;9;bestanden
+pump/R;explosive;1;190;200;8;0;208;0;bestanden
+pump/R;explosive;3;570;600;24;0;624;0;bestanden
+carbine/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/R;fire;1;43;43;0;10;53;5;bestanden
+carbine/R;fire;3;129;129;0;10;139;5;bestanden
+carbine/R;explosive;1;43;44;18;0;62;0;bestanden
+carbine/R;explosive;3;129;132;54;0;186;0;bestanden
+carbine/werfer/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/werfer/R;flash;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/werfer/R;gas;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/werfer/R;fire;1;90;0;0;165;165;15;bestanden
+carbine/werfer/R;fire (0,25 s);1;90;0;0;66;66;6;bestanden
+carbine/werfer/R;fire;3;270;0;0;297;297;27;bestanden
+carbine/repetier/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/repetier/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/repetier/R;dragon;1;105;105;0;6;111;3;bestanden
+carbine/repetier/R;dragon;3;315;315;0;12;327;6;bestanden
+carbine/repetier/R;explosive;1;105;112;5;0;117;0;bestanden
+carbine/repetier/R;explosive;3;315;336;15;0;351;0;bestanden
+carbine/automatik/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/automatik/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/automatik/R;dragon;1;78;78;0;6;84;3;bestanden
+carbine/automatik/R;dragon;3;234;234;0;8;242;4;bestanden
+carbine/automatik/R;explosive;1;78;84;5;0;89;0;bestanden
+carbine/automatik/R;explosive;3;234;252;15;0;267;0;bestanden
+sturm/carbine/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sturm/carbine/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sturm/carbine/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sturm/carbine/R;fire;1;43;43;0;10;53;5;bestanden
+sturm/carbine/R;fire;3;129;129;0;10;139;5;bestanden
+sturm/carbine/R;explosive;1;43;44;18;0;62;0;bestanden
+sturm/carbine/R;explosive;3;129;132;54;0;186;0;bestanden
+carbine/sturm/werfer/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/sturm/werfer/R;flash;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/sturm/werfer/R;gas;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/sturm/werfer/R;fire;1;90;0;0;165;165;15;bestanden
+carbine/sturm/werfer/R;fire (0,25 s);1;90;0;0;66;66;6;bestanden
+carbine/sturm/werfer/R;fire;3;270;0;0;297;297;27;bestanden
+carbine/sturm/repetier/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/sturm/repetier/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/sturm/repetier/R;dragon;1;105;105;0;6;111;3;bestanden
+carbine/sturm/repetier/R;dragon;3;315;315;0;12;327;6;bestanden
+carbine/sturm/repetier/R;explosive;1;105;112;5;0;117;0;bestanden
+carbine/sturm/repetier/R;explosive;3;315;336;15;0;351;0;bestanden
+carbine/sturm/automatik/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/sturm/automatik/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+carbine/sturm/automatik/R;dragon;1;78;78;0;6;84;3;bestanden
+carbine/sturm/automatik/R;dragon;3;234;234;0;8;242;4;bestanden
+carbine/sturm/automatik/R;explosive;1;78;84;5;0;89;0;bestanden
+carbine/sturm/automatik/R;explosive;3;234;252;15;0;267;0;bestanden
+dual/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+dual/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+dual/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+dual/L;fire;1;37;37;0;3;40;3;bestanden
+dual/L;fire;3;111;111;0;3;114;3;bestanden
+dual/L;explosive;1;37;38;2;0;40;0;bestanden
+dual/L;explosive;3;111;114;7;0;121;0;bestanden
+double/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+double/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+double/R;dragon;1;144;144;0;12;156;4;bestanden
+double/R;dragon;3;432;432;0;24;456;8;bestanden
+double/R;explosive;1;144;153;8;0;161;0;bestanden
+double/R;explosive;3;432;459;24;0;483;0;bestanden
+lmg/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+lmg/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+lmg/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+lmg/R;fire;1;32;32;0;10;42;5;bestanden
+lmg/R;fire;3;96;96;0;10;106;5;bestanden
+lmg/R;explosive;1;32;33;12;0;45;0;bestanden
+lmg/R;explosive;3;96;99;36;0;135;0;bestanden
+lever/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+lever/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+lever/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+lever/R;fire;1;81;81;0;10;91;5;bestanden
+lever/R;fire;3;243;243;0;18;261;9;bestanden
+lever/R;explosive;1;81;82;18;0;100;0;bestanden
+lever/R;explosive;3;243;246;54;0;300;0;bestanden
+compact/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/R;fire;1;31;31;0;3;34;3;bestanden
+compact/R;fire;3;93;93;0;4;97;4;bestanden
+compact/R;explosive;1;31;32;2;0;34;0;bestanden
+compact/R;explosive;3;93;96;7;0;103;0;bestanden
+compact/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/Paar/R;fire;1;31;31;0;3;34;3;bestanden
+compact/Paar/R;fire;3;93;93;0;4;97;4;bestanden
+compact/Paar/R;explosive;1;31;32;2;0;34;0;bestanden
+compact/Paar/R;explosive;3;93;96;7;0;103;0;bestanden
+compact/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+compact/Paar/L;fire;1;31;31;0;3;34;3;bestanden
+compact/Paar/L;fire;3;93;93;0;4;97;4;bestanden
+compact/Paar/L;explosive;1;31;32;2;0;34;0;bestanden
+compact/Paar/L;explosive;3;93;96;7;0;103;0;bestanden
+nail/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+bar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+flare/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+rivet/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+shield/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+shield/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+shield/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+shield/R;fire;1;32;32;0;3;35;3;bestanden
+shield/R;fire;3;96;96;0;4;100;4;bestanden
+shield/R;explosive;1;32;33;2;0;35;0;bestanden
+shield/R;explosive;3;96;99;7;0;106;0;bestanden
+mp5/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/R;fire;1;25;25;0;4;29;4;bestanden
+mp5/R;fire;3;75;75;0;4;79;4;bestanden
+mp5/R;explosive;1;25;26;5;0;31;0;bestanden
+mp5/R;explosive;3;75;78;15;0;93;0;bestanden
+mp5/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/Paar/R;fire;1;25;25;0;4;29;4;bestanden
+mp5/Paar/R;fire;3;75;75;0;4;79;4;bestanden
+mp5/Paar/R;explosive;1;25;26;5;0;31;0;bestanden
+mp5/Paar/R;explosive;3;75;78;15;0;93;0;bestanden
+mp5/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+mp5/Paar/L;fire;1;25;25;0;4;29;4;bestanden
+mp5/Paar/L;fire;3;75;75;0;4;79;4;bestanden
+mp5/Paar/L;explosive;1;25;26;5;0;31;0;bestanden
+mp5/Paar/L;explosive;3;75;78;15;0;93;0;bestanden
+uzi/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/R;fire;1;18;18;0;4;22;4;bestanden
+uzi/R;fire;3;54;54;0;4;58;4;bestanden
+uzi/R;explosive;1;18;19;5;0;24;0;bestanden
+uzi/R;explosive;3;54;57;15;0;72;0;bestanden
+uzi/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/Paar/R;fire;1;18;18;0;4;22;4;bestanden
+uzi/Paar/R;fire;3;54;54;0;4;58;4;bestanden
+uzi/Paar/R;explosive;1;18;19;5;0;24;0;bestanden
+uzi/Paar/R;explosive;3;54;57;15;0;72;0;bestanden
+uzi/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+uzi/Paar/L;fire;1;18;18;0;4;22;4;bestanden
+uzi/Paar/L;fire;3;54;54;0;4;58;4;bestanden
+uzi/Paar/L;explosive;1;18;19;5;0;24;0;bestanden
+uzi/Paar/L;explosive;3;54;57;15;0;72;0;bestanden
+sg550/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/R;fire;1;42;42;0;10;52;5;bestanden
+sg550/R;fire;3;126;126;0;10;136;5;bestanden
+sg550/R;explosive;1;42;43;18;0;61;0;bestanden
+sg550/R;explosive;3;126;129;54;0;183;0;bestanden
+sg550/werfer/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/werfer/R;flash;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/werfer/R;gas;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/werfer/R;fire;1;90;0;0;165;165;15;bestanden
+sg550/werfer/R;fire (0,25 s);1;90;0;0;66;66;6;bestanden
+sg550/werfer/R;fire;3;270;0;0;297;297;27;bestanden
+sg550/repetier/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/repetier/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/repetier/R;dragon;1;105;105;0;6;111;3;bestanden
+sg550/repetier/R;dragon;3;315;315;0;12;327;6;bestanden
+sg550/repetier/R;explosive;1;105;112;5;0;117;0;bestanden
+sg550/repetier/R;explosive;3;315;336;15;0;351;0;bestanden
+sg550/automatik/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/automatik/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sg550/automatik/R;dragon;1;78;78;0;6;84;3;bestanden
+sg550/automatik/R;dragon;3;234;234;0;8;242;4;bestanden
+sg550/automatik/R;explosive;1;78;84;5;0;89;0;bestanden
+sg550/automatik/R;explosive;3;234;252;15;0;267;0;bestanden
+akm/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/R;fire;1;53;53;0;10;63;5;bestanden
+akm/R;fire;3;159;159;0;10;169;5;bestanden
+akm/R;explosive;1;53;54;18;0;72;0;bestanden
+akm/R;explosive;3;159;162;54;0;216;0;bestanden
+akm/werfer/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/werfer/R;flash;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/werfer/R;gas;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/werfer/R;fire;1;90;0;0;165;165;15;bestanden
+akm/werfer/R;fire (0,25 s);1;90;0;0;66;66;6;bestanden
+akm/werfer/R;fire;3;270;0;0;297;297;27;bestanden
+akm/repetier/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/repetier/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/repetier/R;dragon;1;105;105;0;6;111;3;bestanden
+akm/repetier/R;dragon;3;315;315;0;12;327;6;bestanden
+akm/repetier/R;explosive;1;105;112;5;0;117;0;bestanden
+akm/repetier/R;explosive;3;315;336;15;0;351;0;bestanden
+akm/automatik/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/automatik/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+akm/automatik/R;dragon;1;78;78;0;6;84;3;bestanden
+akm/automatik/R;dragon;3;234;234;0;8;242;4;bestanden
+akm/automatik/R;explosive;1;78;84;5;0;89;0;bestanden
+akm/automatik/R;explosive;3;234;252;15;0;267;0;bestanden
+fern/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+fern/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+fern/R;fire;1;168;168;0;18;186;6;bestanden
+fern/R;fire;3;504;504;0;45;549;15;bestanden
+fern/R;explosive;1;168;169;45;0;214;0;bestanden
+fern/R;explosive;3;504;507;135;0;642;0;bestanden
+flamer/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+m82/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+m82/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+m82/R;fire;1;228;228;0;24;252;6;bestanden
+m82/R;fire;3;684;684;0;40;724;10;bestanden
+m82/R;explosive;1;228;229;59;0;288;0;bestanden
+m82/R;explosive;3;684;687;177;0;864;0;bestanden
+gl/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+gl/R;flash;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+gl/R;gas;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+rocket/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/R;fire;1;69;69;0;10;79;5;bestanden
+eagle/R;fire;3;207;207;0;14;221;7;bestanden
+eagle/R;explosive;1;69;70;15;0;85;0;bestanden
+eagle/R;explosive;3;207;210;45;0;255;0;bestanden
+eagle/Paar/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/Paar/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/Paar/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/Paar/R;fire;1;69;69;0;10;79;5;bestanden
+eagle/Paar/R;fire;3;207;207;0;14;221;7;bestanden
+eagle/Paar/R;explosive;1;69;70;15;0;85;0;bestanden
+eagle/Paar/R;explosive;3;207;210;45;0;255;0;bestanden
+eagle/Paar/L;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/Paar/L;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/Paar/L;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+eagle/Paar/L;fire;1;69;69;0;10;79;5;bestanden
+eagle/Paar/L;fire;3;207;207;0;14;221;7;bestanden
+eagle/Paar/L;explosive;1;69;70;15;0;85;0;bestanden
+eagle/Paar/L;explosive;3;207;210;45;0;255;0;bestanden
+rotation/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+rotation/R;slug;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+rotation/R;dragon;1;117;117;0;12;129;4;bestanden
+rotation/R;dragon;3;351;351;0;15;366;5;bestanden
+rotation/R;explosive;1;117;126;8;0;134;0;bestanden
+rotation/R;explosive;3;351;378;23;0;401;0;bestanden
+sechser/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sechser/R;flash;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+sechser/R;gas;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+taser/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+quad/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+gatling/R;normal;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+gatling/R;hard;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+gatling/R;soft;–;–;–;–;–;–;–;Auswahl geprüft, kein Brand-/Explosivvergleich
+gatling/R;fire;1;21;21;0;4;25;4;bestanden
+gatling/R;fire;3;63;63;0;4;67;4;bestanden
+gatling/R;explosive;1;21;22;5;0;27;0;bestanden
+gatling/R;explosive;3;63;66;15;0;81;0;bestanden

@@ -1,7 +1,7 @@
 // Gelenkte Schüsse in der laufenden Welt, ohne den Treffer vorzugeben.
 import assert from 'node:assert/strict'
-import {setDuel,counterTarget} from '../dienst-einsatz.js'
 import {focus} from '../mission.js'
+import {setDuel,counterTarget} from '../dienst-einsatz.js'
 import {focusLeft,worldInput} from '../fokus.js'
 import {point,face,dist,stand} from '../space.js'
 import {gasClear,fireZone,flameTrail} from '../wirkung.js'
@@ -165,10 +165,11 @@ for(const [id,load,type] of [['bow','explosive','boom'],['gl','gas','gas'],['sec
 }
 for(const [id,load] of [['akm','fire'],['rotation','dragon'],['bow','explosive'],['m82','explosive'],['fern','normal']]){
  const {s,e,events,emit}=room();e.z=58
- if(load==='fire')e.hp=44
- if(load==='dragon')e.hp=62
+ // 53 HP im AKM-Direktkontakt und sechs von neun Körnern im zweiten Fall.
+ if(load==='fire')e.hp=60
+ if(load==='dragon')e.hp=85
  if(id==='fern')s.p.pitch=0
- fire(s,id,load,emit)
+ fire(s,id,load,emit,load==='dragon'?{spread:.13}:{})
  if(load==='fire'||load==='dragon'){
   const copy=roundTrip(s)
   assert(copy.enemies[0].burn&&e.hp>0)

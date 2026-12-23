@@ -725,7 +725,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             if(load!=='normal')ok(present(load+'Load'),'kein Ladesignal '+load)
             loads.push([dry.gain,wet.gain,dry.low])
           }
-          ok(loads[2][0]<loads[0][0]*.7&&loads[2][1]<loads[0][1]*.28&&loads[2][2]<5100,'Leuchtspur '+loads)
+          ok(loads[2][0]<loads[0][0]*.7&&loads[2][1]<loads[0][1]*.28&&loads[2][2]<5100,'Betäubung '+loads)
           for(const [op,x,y,z] of [[null,72,5,21],['tunnel',44,0,61],['port',52,0,71]]){
             const state=session(false,op)
             Object.assign(state.p,{x,y,z})
