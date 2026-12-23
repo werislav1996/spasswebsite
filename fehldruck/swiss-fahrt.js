@@ -10,7 +10,8 @@ import {vec,face,angle,dist,len,add,eyes,stand,clear,clamp,sound,wall} from './s
 import {floorAt} from './layout.js'
 import {cancelReload} from './weapons.js'
 import {eigeneFahrt,fahrzeugMasse,achse,lokal,fahrzeugSchaden} from './swiss-fuhrpark.js'
-import {einschlagWagen} from './swiss-konvoi.js'
+import {einschlagWagen,druckAufPanzer} from './swiss-konvoi.js'
+import {gepanzert} from './swiss-panzerwirkung.js'
 import {platzBereit,platzStart,platzEnde,flugauftrag,pruefeFlugplatz} from './swiss-flugplatz.js'
 import {zeitleiste} from './swiss-orbit.js'
 import {abwehrGueltig} from './swiss-bordabwehr.js'
@@ -466,7 +467,7 @@ function schiessen(s,map,v,i,dt,emit){
 function einschlag(s,q,hit,emit){
  const [id,,,kraft,radius]=ladung(q)
  const p=hit.at,w=hit.body?.fahrzeug,dir=q.richtung,a=add(p,dir,-.035)
- if(w&&einschlagWagen(s,w,kraft,emit,undefined,!!hit.body.station)||hit.victim)s.sw.ride.treffer=s.t
+ if(w&&einschlagWagen(s,w,kraft,emit,id,!!hit.body.station,{at:p,bord:true})||hit.victim)s.sw.ride.treffer=s.t
  if(hit.victim)injure(s,hit.victim,kraft,p,id,emit,{source:q.quelle,owner:'player',direct:true,distance:q.flug,hard:true})
  if(!radius){
   if(q.art==='ac')notice(s,a,74,false,'impact',-1)
@@ -483,9 +484,10 @@ function einschlag(s,q,hit,emit){
   const f=(1-d/radius)*kraft*.82
   injure(s,e,f,ziel,id,emit,{owner:'player',source:a,environment:true,explosive:true,druck:f,impuls:Math.min(1,f/115)})
  }
+ druckAufPanzer(s,a,radius,kraft,w,emit,id,null,true)
  const dienst=!s.sw.flugplatz?.alt&&s.sw.flugplatz?.wagen
  for(const v of dienst?[...s.sw.konvoi,dienst]:s.sw.konvoi){
-  if(v.id===w||v.escaped||v.hp<=0)continue
+  if(v.id===w||v.escaped||v.hp<=0||gepanzert(v))continue
   const ziel=achse(v,0,0,1.22),d=len(a,ziel)
   if(d<radius&&clear(s,a,ziel,.03,false,q.pave||q.art==='ac'&&s.sw.dienstVersion===3?v.id:null))einschlagWagen(s,v.id,kraft*(1-d/radius),emit)
  }

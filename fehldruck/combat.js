@@ -7,7 +7,7 @@ import {wachbetrieb,verwundbar,trainingsplatz} from './trainingsart.js'
 import {postenDienst} from './dienstplan.js'
 import {patrouille,schweizerWeg,anKlinke,keinFussdienst,laerm,haendeHoch} from './swiss-dienst.js'
 import {fernwache} from './swiss-adlerauge-schuss.js'
-import {einschlagWagen} from './swiss-konvoi.js'
+import {einschlagWagen,druckAufPanzer} from './swiss-konvoi.js'
 import {pruefeKabine} from './swiss-fuhrpark.js'
 import {bodyStep,dropGun,fallAuswahl,weaponStep,fallUebergabe,druckstoss} from './dienst-sturz.js'
 import {sperrweg} from './kran-szene.js'
@@ -517,7 +517,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  if(hit.panel)return
  if(a.id==='nail'||a.id==='bar')sound(emit,a.id+'Hit',at)
  if(!e){
-  if(hit.body?.fahrzeug&&s.sw)einschlagWagen(s,hit.body.fahrzeug,a.damage,emit,a.id)
+  if(hit.body?.fahrzeug&&s.sw)einschlagWagen(s,hit.body.fahrzeug,a.damage,emit,a.id,!!hit.body.station,{at,load:a.load})
   impact(s,hit,a,emit,cosmetic)
   // Eine nahe Scheibe oder ein harter Abprall bleibt selbst neben
   // einem leisen Lauf hörbar. Der Suchpunkt ist der Einschlag.
@@ -658,7 +658,11 @@ function kornTreffer(s,q,kontakte,emit){
  }
  for(const {src,hit} of kontakte){
   druckstoss(s,src,radius,impuls*9/n)
-  if(s.sw&&hit.body?.fahrzeug)einschlagWagen(s,hit.body.fahrzeug,q.damage+fläche/n,emit)
+  if(s.sw){
+   const wagen=hit.body?.fahrzeug
+   if(wagen)einschlagWagen(s,wagen,q.damage+fläche/n,emit,id,!!hit.body.station,{at:hit.at,load:q.load})
+   druckAufPanzer(s,src,radius,fläche/n,wagen,emit,id,q.load)
+  }
   blastDamage(s,src,emit,radius,1,k.teile)
  }
 }
@@ -693,7 +697,11 @@ function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact){
   const n=Math.round(power*.62*effect(d)),wirkung=kugel?wellenSchaden(p,s.t,n,power):n
   if(wirkung)hurt(s,wirkung,src,emit)
  }
- if(s.sw&&fläche?.fahrzeug)einschlagWagen(s,fläche.fahrzeug,power+(small?a.damage:0),emit)
+ if(s.sw){
+  const wagen=fläche?.fahrzeug
+  if(wagen)einschlagWagen(s,wagen,power+(small?a.damage:0),emit,a.id,!!fläche.station,{at,load:a.load})
+  druckAufPanzer(s,src,reach,power,wagen,emit,a.id,a.load)
+ }
  blastDamage(s,src,emit,reach,klasse)
 }
 function flightContact(s,q,v,remaining,previous){
@@ -986,6 +994,7 @@ export function fly(s,dt,emit,own=dt){
    // Etagen. In dieser Zeit liegt unter der Kabine kein fester Deckstrahl.
    const floor=s.p.y,screened=s.transit?.kind==='lift'&&(q.y<floor-.02||q.y>floor+3)
    if(!screened&&len(q,s.p)<5&&clear(s,src,eyes(s.p)))hurt(s,Math.round(75-13*len(q,s.p)),q,emit)
+   if(s.sw)druckAufPanzer(s,src,6,220,null,emit,'grenade')
    blastDamage(s,src,emit)
    return false
   }

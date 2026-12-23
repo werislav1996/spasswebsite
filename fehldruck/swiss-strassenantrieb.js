@@ -27,7 +27,7 @@ export function kettenweg(v,weg,winkel,dt){
  a.lastL=(weg+bogen)/dt;a.lastR=(weg-bogen)/dt
 }
 function durchfahrt(s,v,q){
- const {w,h,d}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r,pass=b=>b.fahrzeug===v.id
+ const {w,h,d}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r,pass=b=>b.fahrzeug===v.id||v.kind==='tank'&&b.panzerwrack
  const y=floorAt(q.x,q.z,v.y,s)
  if(!Number.isFinite(y)||y-v.y>.44||v.y-y>1.18)return false
  q.y=y

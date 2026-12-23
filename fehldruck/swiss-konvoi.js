@@ -1,8 +1,9 @@
 // Jede Fahrt führt dieselben Figuren von ihrem ursprünglichen Sitz auf die Strasse.
 // Es gibt keinen Abgleich mit der Kamera und keine Ersatzbesatzung.
 import {notice} from './combat.js'
+import {gepanzert,panzerwirkung,panzerstand,panzerDruck} from './swiss-panzerwirkung.js'
 import {platzAbfahrt,platzTreffer} from './swiss-flugplatz.js'
-import {sitz,ausstieg,achse,lokal,fahrzeugMasse,fuhrparkSperre,fahrzeugSchaden} from './swiss-fuhrpark.js'
+import {sitz,ausstieg,achse,lokal,fahrzeugMasse,fuhrparkSperre,fahrzeugSchaden,wrackKontur} from './swiss-fuhrpark.js'
 import {add,vec,angle,face,clear,dist,len,sound,eyes,clamp,stand,wall} from './space.js'
 import {floorAt} from './layout.js'
 import {karte} from './swiss-karte.js'
@@ -26,7 +27,7 @@ export function konvoiGrenzen(v,plan){
  // Ältere Dienste fahren ihren gespeicherten Kurs mit der damaligen Reisegeschwindigkeit zu Ende.
  const alt=v.id==='swiss03/verfolger'&&v.tempo===21||v.id==='swiss03/vorhut'&&v.tempo===16||
   v.id==='swiss03/kolonne'&&v.tempo===22||v.id==='swiss03/R1'&&v.tempo===23
- if((v.kind==='tank'||v.kind==='apc')&&!pruefeAntrieb(v))return false
+ if(!panzerstand(v)||gepanzert(v)&&!pruefeAntrieb(v))return false
  return v.maxHP===max&&(alt||v.tempo===(plan.tempo??tempo))&&v.beschl===beschl&&v.bremse===bremse&&
   (v.bremslicht==null||typeof v.bremslicht==='boolean')&&Number.isFinite(v.strecke)&&v.strecke>=0&&Number.isFinite(v.turret)&&Number.isFinite(v.pitch)&&
   Number.isFinite(v.rotor)&&v.rotor>=0&&v.rotor<=1&&
@@ -225,12 +226,17 @@ function halt(s,v,emit,defekt=false){
  if(dist(v,s.p)<29)sound(emit,'metal',pos(v))
  protokoll(s,v.id,v.zustand==='abgefahren'?'Ausweichspur':defekt?'Nothalt':'Halt',v)
 }
-export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe'){
+export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe',wirkung){
  if(!v||v.escaped||v.hp<=0||!(schaden>0)||!Number.isFinite(schaden))return false
- const faktor=['apc','tank'].includes(v.kind)&&schaden<66?.2:1
- v.hp=Math.max(0,v.hp-schaden*faktor);v.hit=s.t
+ const panzer=gepanzert(v)
+ const wert=wirkung?.wert??(panzer&&schaden<66?schaden*.2:schaden)
+ v.hp=Math.max(0,v.hp-wert);v.hit=s.t
  if(!v.hp){
   v.zustand='ausfall';v.defekt=true;verloren(v)
+  if(panzer){
+   v.zustand='Wrack';v.speed=0;v.bremslicht=false;delete v.ziel
+   kettenweg(v,0,0,1);wrackKontur(s)
+  }
   protokoll(s,v.id,'Ausfall · '+ursache,v)
   if(v.geleit){
    const p=achse(v,0,-1.5,.86)
@@ -246,16 +252,27 @@ export function transportTreffer(s,v,schaden,emit=()=>{},ursache='waffe'){
  return true
 }
 import {talTreffer} from './swiss-adlerauge-fahrzeuge.js'
-export function einschlagWagen(s,id,schaden,emit,waffe,station=false){
+export function einschlagWagen(s,id,schaden,emit,waffe,station=false,kontext){
  if(id==='swiss10/dienst')return platzTreffer(s,schaden,emit)
  const v=s.sw.konvoi.find(q=>q.id===id)
  if(v&&s.sw.n===13)return talTreffer(s,v,schaden,emit,waffe)
- if(v?.anlass==='luftdienst'&&station&&v.hp&&['tank','apc'].includes(v.kind)&&!v.waffenausfall&&schaden>0&&Number.isFinite(schaden)){
-  v.trefferTurm=Math.min(104,(v.trefferTurm||0)+schaden)
-  if(v.trefferTurm===104){
-   v.waffenausfall=true;verloren(v);delete v.ziel
-   protokoll(s,v.id,'Turm ausgefallen',lager(v))
+ if(v&&gepanzert(v)){
+  const wirkung=panzerwirkung(v,schaden,waffe,station,kontext)
+  if(!transportTreffer(s,v,schaden,emit,waffe,wirkung))return false
+  if(!v.hp)return true
+  if(wirkung.turm&&!v.waffenausfall){
+   v.trefferTurm=Math.min(104,(v.trefferTurm||0)+wirkung.turm)
+   if(v.trefferTurm===104){
+    v.waffenausfall=true;verloren(v);delete v.ziel
+    protokoll(s,v.id,'Turm ausgefallen',lager(v))
+   }
   }
+  if(wirkung.antrieb&&!v.antriebsausfall){
+   v.antriebsausfall=true;v.speed=0;v.bremslicht=true
+   kettenweg(v,0,0,1)
+   protokoll(s,v.id,'Antrieb ausgefallen',v)
+  }
+  return true
  }
  if(v&&station&&bewaffnet(v)&&v.hp&&!v.waffenausfall&&Number.isFinite(schaden)&&schaden>0){
   v.waffenausfall=true;verloren(v)
@@ -264,6 +281,11 @@ export function einschlagWagen(s,id,schaden,emit,waffe,station=false){
  if(v)return transportTreffer(s,v,schaden,emit)
  const q=s.sw.ride?.flotte?.find(q=>q.id===id)
  if(q&&q.id!==s.sw.seat)return fahrzeugSchaden(s,q,schaden,emit)
+}
+// Der unmittelbar getroffene Wagen erhält bereits den vollen Explosionsanteil.
+export function druckAufPanzer(s,src,radius,kraft,direkt,emit,waffe,load,bord=false){
+ panzerDruck(s,src,radius,kraft,direkt,(id,schaden,at)=>
+  einschlagWagen(s,id,schaden,emit,waffe,false,{druck:true,at,load,bord}))
 }
 function platz(s,v,e,p){
  const f=floorAt(p.x,p.z,p.y,s)
@@ -381,6 +403,10 @@ function ausweichen(s,v){
  }
 }
 function fahren(s,v,dt,emit,injure){
+ if(v.antriebsausfall&&v.hp&&!v.defekt){
+  v.zustand='Posten';v.stand??=s.t
+  return
+ }
  if(v.geleit)return eskortieren(s,v,dt,emit,frei,besetzt,halt,protokoll)
  // Die zweite Welle folgt dem Tal, statt bereits beim Abheben auf der
  // unteren Piste zu sein. Die ursprüngliche Fahrt bleibt im alten Spielstand.
@@ -561,7 +587,7 @@ function sperrfeuer(s,v,e,src,dt,emit){
 // die Sicht, wird der vorgemerkte Schuss verworfen. Fahrer feuern nicht.
 function gegenfeuer(s,v,dt,emit,feuern){
  const auto=bewaffnet(v)
- if(!v.hp||v.escaped||v.door||v.schuetze===null||(v.defekt||v.waffenausfall)&&s.sw.dienstVersion===3||
+ if(!v.hp||v.escaped||v.door||v.schuetze===null||v.waffenausfall||v.defekt&&s.sw.dienstVersion===3||
     !auto&&v.schuetze==null&&!['tank','apc','boat','snow','heli'].includes(v.kind)){verloren(v);return}
  const e=s.enemies[v.sitze[1]]
  if(!alive(e)||e.board!==v.id||e.stun>s.t||e.disarmed||e.burn){verloren(v);return}
@@ -575,7 +601,7 @@ function gegenfeuer(s,v,dt,emit,feuern){
  if(bordziel(s,v,src,dt,emit,protokoll))return
  if(d>116||d<2||s.t<(v.suche??0))return
  v.suche=s.t+.083
- if(!clear(s,src,ziel,.03)){delete v.ziel;return}
+ if(!clear(s,src,ziel,.03,false,gepanzert(v)?v.id:null)){delete v.ziel;return}
  const yaw=face(src,ziel),delta=angle(yaw-v.turret)
  v.turret+=clamp(delta,-.092,.092)
  v.pitch=Math.atan2(ziel.y-src.y,dist(src,ziel))
@@ -586,13 +612,25 @@ function gegenfeuer(s,v,dt,emit,feuern){
  }
  if(v.warnung>s.t)return
  const panzer=v.kind==='tank'
- feuern(s,e,src,v.ziel,false,emit,{id:panzer?'m82':'lmg',damage:panzer?31:7,range:116,burst:1})
+ let start=src
+ if(gepanzert(v)){
+  const d=len(src,v.ziel)
+  if(d<(panzer?4.34:3.93))return
+  start=add(src,vec(face(src,v.ziel),Math.atan2(v.ziel.y-src.y,dist(src,v.ziel))),panzer?4.34:3.93)
+  if(!clear(s,src,start,.03,false,v.id)){delete v.ziel;return}
+ }
+ feuern(s,e,start,v.ziel,false,emit,{id:panzer?'m82':'lmg',damage:panzer?31:7,range:116,burst:1})
  v.laden=s.t+(panzer?3.73:1.28);delete v.ziel
 }
 export function konvoiSchritt(s,dt,emit,injure,feuern){
  gegenflug(s,dt,emit,protokoll)
  for(const v of s.sw.konvoi){
   if(v.escaped)continue
+  // Alte Kontrollpunkte können noch in der Ausroll- oder Türphase liegen.
+  if(!v.hp&&gepanzert(v)){
+   v.zustand='Wrack';v.speed=0;v.defekt=true;v.bremslicht=false
+   verloren(v);delete v.ziel
+  }
   if(s.sw.dienstVersion===3){
    if(v.gesunken!=null)v.y=-Math.min(4.5,(s.t-v.gesunken)*1.5)
    if(!v.defekt&&['bereit','anfahren','unterwegs','abdrehen'].includes(v.zustand)&&!alive(s.enemies[v.sitze[0]])){

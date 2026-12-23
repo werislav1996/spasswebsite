@@ -77,6 +77,8 @@ export function bordziel(s,v,src,dt,emit,log){
   if(v.schuetze==null||!v.hp||v.defekt||v.escaped||v.zustand==='abgesetzt'||
    !e?.hp||e.board!==v.id||e.stun>s.t||e.disarmed||e.burn){verloren(v);return true}
  }
+ // Der Ursprung liegt innerhalb des eigenen Drehkranzes.
+ const eigen=auto||ziel.pave||v.kind==='tank'||v.kind==='apc'?v.id:null
  const werk=ziel.kind==='tank',stufe=werk||auto?({easy:-1,normal:0,hard:1})[s.difficulty]||0:0
  const p={x:ziel.x,y:ziel.y+(auto?1.18:ziel.kind==='heli'?1.59:1.46),z:ziel.z}
  const d=len(src,p)
@@ -95,7 +97,7 @@ export function bordziel(s,v,src,dt,emit,log){
  if(blind||profil===see&&hoch<-.22||d>reichweite||d<5||rueckseite||v.zustand==='abdrehen'||!vorhanden(s,v)){verloren(v);return true}
  const t=s.t
  if(!v.sichtung||t-v.sichtung.t>=.073||werk&&v.zielt||auto&&v.zielt){
-  if(!clear(s,src,p,.03,false,auto||ziel.pave?v.id:null)){verloren(v);return true}
+  if(!clear(s,src,p,.03,false,eigen)){verloren(v);return true}
   const alt=v.sichtung,seit=alt?t-alt.t:0
   const q=punkt(p)
   // Der Schütze führt nur im kurzen Fenster vor. Ein Richtungswechsel
@@ -133,7 +135,6 @@ export function bordziel(s,v,src,dt,emit,log){
  const rohr=auto&&dachAchse(v)
  const richtung=auto?rohr.richtung:vec(v.turret+Math.sin(phase)*streuung,v.pitch+Math.cos(3*phase)*streuung*.78)
  const mündung=auto?rohr.start:add(src,richtung,panzer?4.34:v.kind==='apc'?3.93:.66)
- const eigen=ziel.pave?v.id:null
  if((auto?dachProbe(s,v).body:!clear(s,src,mündung,.03,false,eigen))||!clear(s,mündung,p,.03,false,eigen)){verloren(v);return true}
  const salve=s.sw.ride.beschuss??=[]
  const schuss={id:v.id,t,start:mündung,dir:richtung,weg:0}
