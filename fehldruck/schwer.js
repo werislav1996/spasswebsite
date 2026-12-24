@@ -1,3 +1,4 @@
+import {sicherung} from './arsenal-ladung.js'
 import {koerper} from './impact-pose.js'
 // Ein Suchzustand gehört zum Visier. Jede gestartete Rakete behält ihre eigene Zielkennung.
 import {vec,eyes,len,clear,smokeFree,clamp} from './space.js'
@@ -23,7 +24,7 @@ function sicht(s,a,e,axis,winkel){
 }
 export function suche(s,g,dt,emit){
  const w=s.w,alt=w.lockOn
- if(!g.seek||!g.mag||w.reload||w.install||w.inspect||s.t<w.ready||!s.flags||s.papier){
+ if(!sicherung(w,g)||!g.seek||!g.mag||w.reload||w.install||w.inspect||s.t<w.ready||!s.flags||s.papier){
   delete w.lockOn;return
  }
  const a=eyes(s.p),axis=vec(s.p.yaw,s.p.pitch)

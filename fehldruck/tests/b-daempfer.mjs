@@ -1,36 +1,60 @@
-// Echte Geometrie vor der Montage. Eine leere Canvas genügt für die Beschriftung.
+// Das Studio entfernt verborgene Teile. Geprüft wird die wirklich sichtbare Geometrie.
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import {suppressorLength,suppressorSize,laserOffset} from '../arms-punkte.js'
-globalThis.document={createElement:()=>({getContext:()=>({fillText(){}})})}
+import {schalldaempfer} from '../werkstatt-teile.js'
+import {groups,canPair} from '../ausruestung.js'
+import {GUNS,makeGun} from '../weapons.js'
+globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
 const {benchModel}=await import('../arms.js')
 const nah=(a,b)=>assert(Math.abs(a-b)<.001,[a,b].join(' ≠ '))
-for(const [id,w,alt,unten] of [['eagle',48,33,20],['revolver',42,32,8],['m82',76,56,14],['rotation',60,41,12],['pump',56,39,8],['fern',52,38,7]]){
- const g={id,silencer:true,akimbo:['eagle','revolver'].includes(id),laser:'on'}
- const size=suppressorSize(id)
- assert.equal(size.width,w)
- nah(size.height,alt+unten)
- nah(size.height/2+size.offsetY,alt/2)
- const modell=benchModel(id,g),l=suppressorLength(id)
+const alt={eagle:[166,48,16.5],revolver:[122,42,16],m82:[213,76,28],rotation:[184,60,20.5],
+ pump:[173,56,19.5],fern:[209,52,19],lmg:[193,50,25],scar:[173,46,23],aa12:[168,60,30]}
+const ids=Object.keys(GUNS).filter(id=>id!=='dual')
+assert.deepEqual(ids.filter(id=>suppressorLength(id)>0).sort(),[...schalldaempfer].sort())
+assert.equal(schalldaempfer.length,33)
+let haende=0
+for(const id of schalldaempfer){
+ const g={...makeGun(id),silencer:true,akimbo:canPair(id)}
+ const modell=benchModel(id,g),l=suppressorLength(id),mass=suppressorSize(id)
+ const {width,height,offsetY,faceted}=mass
+ const oben=offsetY+height/2,unten=offsetY-height/2
+ assert(width>0&&height>0&&unten<0&&oben>0,id)
+ if(alt[id]){
+  const [frueher,breite,grenze]=alt[id]
+  assert(l>frueher&&width>breite&&oben<=grenze,id+' mehr Volumen bei freier Sicht')
+ }
  assert.equal(modell.children.length,g.akimbo?2:1)
+ assert(!benchModel(id,{...g,silencer:false}).getObjectByName('Schalldämpfer'))
+ assert(!modell.getObjectByName('Anker · Dämpferform'))
  for(const hand of modell.children){
   const can=hand.getObjectByName('Schalldämpfer')
+  assert(can?.visible,id+' ohne Gehäuse')
   const pos=can.children.find(q=>q.geometry?.attributes.paint).geometry.attributes.position
-  const deckel=[],ring=[]
+  const ring=[],deckel=[]
   for(let i=0;i<pos.count;i++){
-   const z=pos.getZ(i),y=pos.getY(i)
-   if(Math.abs(z+14.5)<.001||Math.abs(z+9.5)<.001)deckel.push(y)
-   if(z< -l+2.4)ring.push(y)
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+   if(Math.abs(z+9.5)<.001)deckel.push(y)
+   if(z< -l+2.4)ring.push({x,y})
   }
-  nah(Math.min(...deckel),-alt/2-unten)
-  nah(Math.max(...deckel),alt/2)
-  nah(Math.min(...ring),-Math.max(...ring))
-  nah(Math.max(...ring),alt*.29+1.3)
-  if(g.akimbo)assert(laserOffset(g).up*1000<Math.min(...deckel))
+  assert(ring.length>5,id+' ohne Stirnfläche')
+  if(id==='double'){
+   assert.equal(can.parent.name,'Kipplauf')
+   assert(ring.some(p=>p.x< -27)&&ring.some(p=>p.x>27))
+   assert(!ring.some(p=>Math.abs(p.x)<1),'Steg zwischen beiden Öffnungen fehlt')
+  }else if(faceted){
+   nah(Math.min(...deckel),unten)
+   nah(Math.max(...deckel),oben)
+   const y=ring.map(p=>p.y)
+   nah(Math.min(...y),-Math.max(...y))
+   nah(Math.max(...y),oben*.58+1.3)
+  }else assert(width===height&&!offsetY)
+  if(groups(g).some(q=>q.key==='laser')){
+   const a=laserOffset(g,hand.name.endsWith('-L')?'L':'R')
+   assert(Math.abs(a.right*1000)>width/2||a.up*1000<unten,id+' Gehäuse im Laserstrahl')
+   nah((a.back-laserOffset({...g,silencer:false}).back)*1000,l)
+  }
+  haende++
  }
- console.log(id,w+' × '+size.height,'oben',alt/2,'unten',-alt/2-unten)
 }
-for(const id of ['mp','pistol','compact','sg550','mp5','uzi','carbine','akm','rifle']){
- const q=suppressorSize(id)
- assert(!q.faceted&&q.width===q.height&&!q.offsetY)
-}
+console.log(schalldaempfer.length,'Aufsätze,',haende,'Mündungen einschliesslich aller Paare, Laser, Kipplauf und Visierhöhen geprüft.')

@@ -1,0 +1,234 @@
+// Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
+// benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
+import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,ring,bevel,screw} from './arms-mesh.js';
+import {teil} from './arms-serie.js';
+import {schaefte,klappbar} from './werkstatt-teile.js';
+import {reserveOf} from './munition.js';
+const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
+const abstand={pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
+ p90:196,aug:277,famas:277,quad:313,rocket:181,flamer:138,fern:290,m82:289};
+const anschlag={pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
+ nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
+function schaft(a,k){
+ const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
+ const schmal=['pistol','revolver','g18','b93','nail'].includes(id);
+ if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
+ const fest=['pad','precision','heavy','brace'].includes(k);
+ const gehtBis=fest&&(['fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
+ const z=gehtBis?(alt?ende:start):start;
+ const p=teil(id==='shield'?a.guard:body,'Schaft · '+k,0,schmal?-32:0,z);
+ p.userData.z=z;
+ if(k==='strap'){
+  for(const i of s)rod(p,leather,[i*43,39,-26],[i*43,-111,123],7);
+  bevel(p,dunkel,0,-117,129,112,29,36,9);return p;
+ }
+ const c=k==='wood'||k==='thumb'?wood:id==='scar'?0xb29569:id==='m60'?0x6a7452:dunkel;
+ const l=k==='light'?Math.round((ende-z)*.77):ende-z;
+ if(!gehtBis){
+  const knick=k==='fold'||k==='wire';
+  if(knick){
+   cyl(p,steel,-21,-9,2,9,44);
+   box(p,iron,0,-8,0,45,29,16);
+   p.position.x=-28;
+   const scharnier=teil(p,'Scharnier',28,0,0);
+   innen(scharnier);return p;
+  }
+  innen(p);
+ }
+ function innen(q){
+  const kurz=k==='light'||k==='wire',w=kurz?32:49,h=kurz?66:99;
+  if(['fold','wire','skeleton','light','telescopic','thumb'].includes(k)){
+   for(const i of s){
+    const x=i*(w/2-4);
+    rod(q,k==='wire'?steel:c,[x,0,-9],[x,-8,l],kurz?4.6:k==='thumb'?15:9);
+    if(k!=='telescopic')rod(q,k==='thumb'?wood:iron,[x,-14,4],[x,-64,l],kurz?4:k==='thumb'?11:7);
+    else box(q,steel,i*21,1,l*.37,4,7,l*.67);
+   }
+   if(!kurz&&k!=='telescopic')bevel(q,c,0,1,l*.63,46,23,l*.60,8);
+   if(k==='thumb')bevel(q,wood,0,-31,l*.86,50,66,54,12);
+  }else{
+   bevel(q,c,0,-12,l*.34,47,57,l*.79,12);
+   bevel(q,c,0,-29,l*.79,52,87,l*.45,13);
+   for(const i of s){
+    for(let j=0;j<5;j++)box(q,k==='wood'?leather:iron,24*i,2-j*6,l*.39,3,2,l*.55,.074);
+    screw(q,26*i,-23,l*.77,4);
+   }
+  }
+  bevel(q,K,0,-34,l,w+5,h,19,7);
+  for(let j=0;j<6;j++)box(q,j===1?steel:iron,0,4-j*(h-18)/6,l+10,w,5,4);
+ }
+ if(fest){
+  const d=gehtBis?3:l;
+  if(k==='pad'||k==='heavy')bevel(p,coal,0,-33,d+13,67,124,42,12);
+  if(k==='pad'||k==='heavy')for(let j=0;j<9;j++)box(p,j===2?minze:iron,0,13-j*11,d+35,59,5,5);
+  const y=id==='m82'?61:id==='quad'?169:id==='rocket'?67:id==='p90'?19:32;
+  for(const i of s)for(const j of [46,119])cyl(p,steel,i*17,y-25,d-j,5,50);
+  bevel(p,k==='precision'?leather:coal,0,y,d-84,k==='heavy'?77:64,24,153,7);
+  if(k==='brace'||k==='precision'){
+   for(const i of s)for(const j of [51,118])screw(p,i*32,y-2,d-j,5);
+   if(k==='precision')bevel(p,iron,0,-71,d-61,64,18,122,6);
+  }
+ }
+ return p;
+}
+export function anlegen(a){
+ const {id}=a;
+ a.schulter={};
+ for(const k of schaefte[id]||[])a.schulter[k]=schaft(a,k);
+}
+export function auflegen(a,g,w,v){
+ const {install}=v.view,id=a.id,ph=install?.phase??0;
+ const k=g.schaft??schaefte[id]?.[0]??'none';
+ const klappt=klappbar(k);
+ const ruhend=g.akimbo&&!klappt;
+ if(a.serieSchaft)a.serieSchaft.visible=!ruhend&&!a.compact?.visible&&['factory','brace','pad','precision','heavy'].includes(k);
+ let hub=+(!!g.geklappt||!!g.akimbo);
+ if(install&&install.before.schaft===install.after.schaft&&klappt){
+  const alt=+(install.before.geklappt||install.before.akimbo),neu=+(install.after.geklappt||install.after.akimbo);
+  const t=Math.max(0,Math.min(1,(ph-.11)/.58));hub=alt+(neu-alt)*t*t*(3-2*t);
+ }
+ for(const key in a.schulter){
+  const p=a.schulter[key];if(!p)continue;
+  p.visible=!ruhend&&key===k&&!a.compact?.visible;
+  if(!p.visible)continue;
+  const schub=key==='telescopic';
+  p.rotation.y=schub?0:klappt?-hub*PI*.985:0;
+  // Der Puffer behält seine Dicke. Beide Führungsstangen gleiten
+  // als starre Körper in ihre Aufnahme.
+  p.position.z=p.userData.z-(schub?hub*((anschlag[id]||266)-p.userData.z-30):0);
+ }
+ const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
+ for(const key in a.schalen)a.schalen[key].visible=key===griff;
+ const ende=(id==='shield'?60:id==='rocket'?136:id==='flamer'?146:anschlag[id]||265)*(k==='none'||ruhend||hub>.5?.2:k==='light'?.73:1);
+ a.points.schaft.position.set(-24,-28,ende-32);
+ a.points.geklappt.position.set(-24,-13,abstand[id]||38);
+ const f=a.hands.fold;
+ if(f)f.rotation.x=g.akimbo?1.49:0;
+ if(a.ladestand){
+  const n=g.mag||0;
+  a.ladestand.visible=n>0;
+  a.ladestand.scale.y=Math.max(.01,n/v.cap);
+ }
+ if(a.ruecklauf)a.ruecklauf.position.z=-(v.age<.34?Math.sin(Math.min(1,v.age/.34)*PI)*61:0);
+ if(a.tragvorrat)a.tragvorrat.visible=reserveOf(g,g.selected??'normal')>0;
+ if(a.paket)a.paket.visible=g.magazine==='pack';
+ if(a.seilrad){
+  const einholen=w.einholZeit===undefined?0:Math.max(0,Math.min(1,1-(v.t-w.einholZeit)/.35));
+  a.seilrad.rotation.x=(g.mag?0:-4)+Math.max(0,.74-v.age)*7+(v.rp+einholen)*PI*4;
+ }
+ if(a.pump&&a.gummipumpe)a.gummipumpe.visible=g.grip==='rubber'||g.grip==='contour';
+}
+export function sonderGriff(a,k,y,z){
+ if(k==='guard'){
+  const f=teil(a.body,'Handschutz',0,y,z);
+  // Der Korb bleibt am Gehäuse, wenn die Nagelschiene nach unten gleitet.
+  bevel(f,coal,0,30,1,86,17,35,5);
+  for(const i of s){
+   const x=47*i;
+   rod(f,iron,[32*i,32,4],[x,3,-4],7);
+   rod(f,coal,[x,4,-4],[x,-64,15],8);
+   rod(f,iron,[x,-64,15],[x,-69,114],7);
+   rod(f,coal,[x,-69,114],[32*i,30,146],7);
+   box(f,gelb,x,-21,3,17,21,16,-.27);
+   screw(f,x+i*8,-59,14,4);
+  }
+  bevel(f,iron,0,-47,10,98,29,12,5);
+  for(let j=0;j<4;j++)box(f,gelb,-30+j*20,-47,17,9,20,3,0,0,-.27);
+  return f;
+ }
+ if(k==='reel'){
+  const f=teil(a.body,'Seilrolle',-32,-37,-158);
+  const q=a.seilrad=teil(f,'Spule');
+  cyl(q,gelb,0,0,0,34,35,0,0,PI/2);
+  for(const j of [-1,1])cyl(q,iron,j*19,0,0,41,6,0,0,PI/2);
+  for(let j=0;j<6;j++)box(q,minze,-23,Math.cos(j*PI/3)*22,Math.sin(j*PI/3)*22,4,21,5,j*PI/3);
+  rod(f,gelb,[0,-34,0],[2,29,-386],2);
+  return f;
+ }
+}
+
+export function spezialteil(a,k){
+ const {id,body}=a;
+ if(k==='guard'&&id==='shield'||['fine','window','lever','speedloader','quiver'].includes(k)||k==='holder'&&['taser','double','flare'].includes(id))return;
+ const p=teil(a.guard||body,'Ausbau · '+k);
+ if(k==='guard'){
+  rod(p,iron,[0,-62,-76],[-31,-117,-123],7);rod(p,coal,[-31,-117,-123],[-31,-114,-252],8);
+  rod(p,iron,[-31,-114,-252],[0,-62,-275],7);
+ }else if(k==='glow'){
+  if(id==='bar')for(const z of [-249,-263,-287])barrel(p,minze,-62,z,24,9);
+  else for(const i of s)box(p,gelb,i*32,5,-117,3,12,118);
+ }else if(k==='light'){
+  p.position.set(...(a.guard?[-184,119,-28]:[-39,-1,-149]));
+  bevel(p,iron,8,-6,10,34,26,44,7);
+  barrel(p,coal,0,-15,16,71);ring(p,nickel,0,0,-51,16,3);barrel(p,0xfffcce,0,-53,14,3);
+  box(p,gelb,-18,0,2,5,9,18);
+ }else if(k==='pad'){
+  for(const i of s)bevel(p,coal,i*197,-5,22,39,425,44,12);
+ }else if(k==='charge'||k==='clear'){
+  const klein=k==='charge';
+  p.position.set(klein?-36:-44,klein?12:-27,klein?-86:-132);
+  const h=klein?37:87;
+  bevel(p,K,0,0,0,11,h,26,4);
+  const q=a.ladestand=teil(p,'Anzeige',-6,-h/2+3,0);box(q,minze,0,(h-6)/2,0,4,h-6,14);
+  for(let j=0;j<6;j++)box(p,steel,-9,-h/2+3+j*(h-6)/5,9,2,2,8);
+ }else if(k==='cover'){
+  p.position.set(0,17,id==='nail'?-111:-194);
+  bevel(p,iron,0,9,0,id==='nail'?84:89,35,141,9);
+  for(const i of s)for(let j=0;j<7;j++)box(p,K,i*(id==='nail'?42:45),8,41-j*15,4,21,8,.2);
+ }else if(k==='gauge'){
+  if(id==='quad'){
+   p.position.set(-112,121,-205);
+   bevel(p,coal,0,0,0,9,55,79,4);
+   a.rohrleuchten=[0,1,2,3].map((j)=>{
+    const q=teil(p,'Rohr '+(j+1),-6,j<2?12:-12,j%2?16:-16);
+    box(q,minze,0,0,0,6,14,21);return q;
+   });
+  }else{
+   p.position.set(-39,10,-151);
+   box(p,K,0,0,-31,11,23,109);
+   for(let j=0;j<9;j++)box(p,steel,-6,6,4-j*10,2,7,3);
+   const q=a.ruecklauf=teil(p,'Rücklaufanzeige');box(q,gelb,-9,0,0,5,22,8);
+  }
+ }else if(k==='cable'){
+  for(let j=0;j<4;j++)ring(p,gelb,-29,0,-123-j*128,7,2);
+  rod(p,nickel,[-29,0,-96],[-29,0,-569],2);
+ }else if(k==='holder'||k==='spare'){
+  const lang=id==='rocket'||id==='harpoon',hebel=id==='lever';
+  p.position.set(hebel?-30:id==='rocket'?-79:id==='sechser'?-98:-48,hebel?-17:0,hebel?156:-137);
+  const q=a.tragvorrat=teil(p,'Seitenreserve');
+  if(id==='sechser'){
+   ring(p,iron,0,0,0,44,8,0,PI/2);
+   for(let i=0;i<6;i++)cyl(q,brass,0,43*Math.cos(i*PI/3),43*Math.sin(i*PI/3),14,25,0,0,PI/2);
+  }else if(hebel){
+   for(let j=0;j<5;j++){cyl(q,brass,0,0,j*16-30,6,44);cyl(p,leather,0,0,j*16-30,8,24);}
+  }else{
+   const r=id==='harpoon'?5:lang?32:19;
+   barrel(q,lang?steel:brass,0,0,r,lang?385:71);
+   oval(q,gelb,0,0,lang?-194:-38,r+1,r+1,lang?23:9);
+   for(const j of [-1,1])barrel(p,leather,0,j*(lang?93:15),r+5,12);
+  }
+ }else if(k==='cooling'){
+  for(let j=0;j<9;j++)barrel(p,j%4?iron:steel,0,-382-j*29,64,22);
+ }else if(k==='frame'){
+  for(const i of s)rod(p,iron,[i*32,0,12],[i*40,79,-199],8);
+  rod(p,steel,[-40,79,-199],[40,79,-199],8);
+ }else if(k==='insulation'){
+  p.position.set(0,0,-158);
+  for(const i of s)bevel(p,iron,i*58,-104,12,7,116,101,3);
+  for(let j=0;j<6;j++)box(p,gelb,-63,-72-j*14,10,4,6,81);
+ }
+ return p;
+}
+export function markanteTeile(a){
+ if(a.pump){
+  const p=a.gummipumpe=teil(a.pump,'Gummierter Pumpgriff');
+  for(let i=0;i<8;i++)bevel(p,i===3?minze:K,0,a.id==='spas'?-36:-24,(a.id==='spas'?-283:-248)-i*18,73,63,9,13);
+ }
+ if(a.id==='gatling'){
+  const q=a.paket=teil(a.body,'Rucksackgurt');
+  for(let i=0;i<13;i++){
+   barrel(q,brass,-98-i*13,-179+i*8,7,54,-196);
+   barrel(q,iron,-98-i*13,-170+i*8,8,14,-196);
+  }
+ }
+}

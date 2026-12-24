@@ -69,6 +69,13 @@ function weaponWheel(getState){
  const button=document.querySelector('[data-key=swap]'),inspect=$('inspect')
  const parts=$('waffengruppen'),edit=$('umbauen'),tau=2*Math.PI
  const leiste=$('radleiste')
+ // Nur das Übungsrad blättert. Die Reihenfolge der Übungstasten bleibt gleich.
+ // Ab neun Segmenten überdecken sich Beschriftungen und Füllstände.
+ const seiten=klassen.flatMap(([titel,ids])=>{
+  if(ids.length<=8)return [[titel,ids]]
+  const mitte=Math.ceil(ids.length/2)
+  return [[titel+' I',ids.slice(0,mitte)],[titel+' II',ids.slice(mitte)]]
+ })
  let page=0
  let list=[],selected=-1,bounds=null,checkBounds=null
  function close(){
@@ -82,10 +89,10 @@ function weaponWheel(getState){
   list=weaponChoices(s)
   parts.hidden=!s.practice
   if(s.practice){
-   page=openPage??Math.max(0,klassen.findIndex(k=>k[1].includes(active)))
-   const [title,set]=klassen[page]
+   page=openPage??Math.max(0,seiten.findIndex(k=>k[1].includes(active)))
+   const [title,set]=seiten[page]
    list=set.map(id=>list.find(q=>q.id===id))
-   parts.innerHTML='<button data-page="-1" aria-label="Vorherige Klasse">‹</button><div>'+title+'<small>'+(page+1)+' / '+klassen.length+'</small></div><button data-page="1" aria-label="Nächste Klasse">›</button>'
+   parts.innerHTML='<button data-page="-1" aria-label="Vorherige Klasse">‹</button><div>'+title+'<small>'+(page+1)+' / '+seiten.length+'</small></div><button data-page="1" aria-label="Nächste Klasse">›</button>'
   }
   selected=-1
   disc.classList.toggle('range',s.practice)
@@ -101,7 +108,7 @@ function weaponWheel(getState){
    // andernfalls die Werkstattvorgabe. Die Doppel-Korrex teilt die Pistole.
    const key=id==='dual'?'pistol':id
    const muster=gun||id&&(s.w.slots.find(q=>q?.id===key)||s.w.rack?.[key]||applyDefault(s.w,makeGun(key)))
-   const count=!id?'—':id==='bar'?'∞':gun?(gun.akimbo?gun.left+' | ':'')+gun.mag+' + '+gun.reserve:
+   const count=!id?'—':id==='bar'?'∞':gun?(gun.akimbo?gun.left+' | ':'')+gun.mag+(gun.zweitMag!=null?' | '+gun.zweitMag:'')+' + '+gun.reserve:
     (id==='dual'||id!=='pistol'&&muster.akimbo?'2 × ':'')+capacity(muster)
    const rotate='',scale='',fit=name.length>9?' textLength="24" lengthAdjust="spacingAndGlyphs"':''
    const html='<g data-weapon="'+id+'" class="'+(id===active?'equipped':'')+'"><path d="'+path+'"/>'+
@@ -146,7 +153,7 @@ function weaponWheel(getState){
  function pick(e){
   hover(e.clientX,e.clientY)
   const btn=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-page]')
-  if(btn){show((page+Number(btn.dataset.page)+klassen.length)%klassen.length);return}
+  if(btn){show((page+Number(btn.dataset.page)+seiten.length)%seiten.length);return}
   const aktion=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-rad]')
   if(aktion){
    if(aktion.disabled)return
@@ -233,7 +240,7 @@ export function input(getState,getOptions,pause){
   const o=getOptions(),n=.0046
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
- const bindings={KeyT:'under',KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyU:'umbau',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
+ const bindings={KeyM:'optik',KeyK:'koppeln',KeyT:'under',KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyU:'umbau',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
  addEventListener('keydown',e=>{
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   benutzt('tastatur')

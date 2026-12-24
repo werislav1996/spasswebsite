@@ -91,7 +91,7 @@ RUN="""async settings=>{
       if(field('magazine'))g.magazine='long';
       if(field('support'))g.support=field('support').options[1].value;
       if(field('laser'))g.laser='on';
-      if(field('silencer'))g.silencer=true;
+      if(field('silencer')?.options.some(o=>o.value&&!o.disabled))g.silencer=true;
       if(phase==='Umbau')s.montage={gun:g,time:.43,left:false,narrow:typ==='hoch'};
       if(phase==='Ziel')s.w.aim=1;
      }
@@ -167,7 +167,9 @@ RUN="""async settings=>{
  }
  // Beide Mündungen müssen mit dem Dämpfer nach vorn wandern.
  const {suppressorLength}=await import('./arms-punkte.js');
- for(const id of ['revolver','pump','rotation','rifle','fern','m82']){
+ const {schalldaempfer}=await import('./werkstatt-teile.js');
+ check(schalldaempfer.length===33,'Anzahl Mündungen');
+ for(const id of schalldaempfer){
   const s=fresh(id),g=W.current(s.w),hands=canPair(id)?['L','R']:['R'];
   if(hands.length===2)Object.assign(g,{akimbo:true,leftLoaded:true,left:g.mag});
   for(const variant of id==='rifle'?[null,'prisma']:[null]){
@@ -179,7 +181,8 @@ RUN="""async settings=>{
    for(const [j,h] of hands.entries()){
     const can=body(id,h).getObjectByName('Schalldämpfer');
     check(can?.visible&&Math.abs(start[j]-muzzle(h)-suppressorLength(id))<.001,id+' Mündungsversatz '+h);
-    check(Math.abs(can.position.z-start[j]-7)<.01,id+' Anschluss '+h);
+    const hinge=id==='double'?can.parent.position.z:0;
+    check(Math.abs(can.position.z+hinge-start[j]-7)<.01,id+' Anschluss '+h);
    }
    const bench=A.benchModel(id,{variant},false,false,g);
    for(const b of bench.children)check(b.getObjectByName('Schalldämpfer'),id+' Dämpfer fehlt in der Werkstatt');
@@ -288,9 +291,10 @@ RUN="""async settings=>{
  }
  {
   const s=fresh('rifle'),g=W.current(s.w),b=body('rifle');
-  for(const k of ['none','light','brace','bipod']){
-   g.support=k;draw(s);
-   check(b.getObjectByName('Holzschaft').visible===(k!=='light')&&b.getObjectByName('Leichtschaft').visible===(k==='light'),'Schaft nicht ersetzt');
+  for(const schaft of ['factory','light','brace','precision'])for(const support of ['none','bipod']){
+   Object.assign(g,{schaft,support});draw(s);
+   check(b.getObjectByName('Holzschaft').visible===(schaft!=='light')&&b.getObjectByName('Schaft · light').visible===(schaft==='light'),'Schaft nicht ersetzt');
+   check(b.getObjectByName('Zweibein').visible===(support==='bipod'),'Schaft verdrängt Zweibein');
   }
  }
  {
@@ -342,14 +346,14 @@ RUN="""async settings=>{
   for(const id of ids){
    const s=fresh(id),g=W.current(s.w),k=groups(g);
    if(!k.length)continue;
-   for(const f of k)if(f.key==='laser'||f.key==='silencer')g[f.key]=f.options.at(-1).value;
+   for(const f of k)if(f.key==='laser'||f.key==='silencer')g[f.key]=f.options.filter(o=>!o.disabled).at(-1).value;
    for(const o of k.find(f=>f.key==='optic')?.options||[{value:g.optic}]){
     g.optic=o.value;
     for(const left of [false,true]){
      s.montage={gun:g,time:.28,left,narrow:w<h};draw(s);schienen++;
     }
     delete s.montage;s.w.aim=1;draw(s);
-    const b=body(id),lens=b.getObjectByName(o.value==='holo'?'Holo':['eagle','pistol','compact','revolver','shield','taser'].includes(id)?'Mikro-Rotpunkt':'Rotpunkt');
+    const b=body(id),lens=b.getObjectByName(o.value==='holo'?'Holo':['eagle','pistol','compact','revolver','shield','taser','g18','b93'].includes(id)?'Mikro-Rotpunkt':'Rotpunkt');
     if(['holo','dot'].includes(o.value)){
      check(lens?.visible,id+' Visierung nicht sichtbar');
      const p=v.setFromMatrixPosition(lens.getObjectByName('Visierglas').matrixWorld).project(rig.camera);

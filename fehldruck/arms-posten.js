@@ -87,7 +87,7 @@ function fern(a,{scope,ironSights,witness}){
 export function tank(g,n){
  // Ein einziger Zeichenbereich für den Füllstand. Jeder Strich markiert
  // eine verbrauchsgenaue Einheit, auch beim Austausch mit Restinhalt.
- const h=n===80?136:184,r=n===80?45:52;
+ const h=n===50?95:n===80?136:184,r=n===50?39:n===80?45:52;
  cyl(g,steel,0,-6,0,26,26);
  const valve=teil(g,'Zubringerpatrone');
  cyl(valve,brass,0,8,0,19,11);

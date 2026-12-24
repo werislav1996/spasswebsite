@@ -1,7 +1,7 @@
 // Die drei Ausgaben teilen mit den bisherigen Waffen den Griffursprung.
 // Patronen im Sechser bleiben an der zugehörigen Kammer, der Rotationsdruck
 // erhält dagegen einen komplett austauschbaren Behälter.
-import {PI,K,coal,iron,steel,nickel,white,brass,red,leather,group,box,barrel,bevel,ring,oval,rod,cyl,screw,wear,legend} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,white,brass,red,group,box,barrel,bevel,ring,oval,rod,cyl,screw,wear,legend} from './arms-mesh.js';
 const tief=0x28343e,rauch=0x526475,sand=0xb8a066,gelb=0xffbd33,lack=0x4d604f,rot=0xdf3b29;
 const seiten=[-1,1];
 function teil(g,name,...pos){
@@ -40,8 +40,6 @@ function eagle(a,{ironSights,witness}){
  bevel(hammer,coal,0,4,8,17,27,15,4);
  for(let j=0;j<4;j++)box(hammer,steel,0,13+j*2.8,12+j*3,19,4,5);
  for(const k of seiten){
-  bevel(g,leather,19*k,-66,11,8,77,47,4);
-  for(let j=0;j<7;j++)box(g,coal,k*23,-42-j*8,5+j*2,3,3,33,-.22);
   bevel(g,tief,k*23,-20,-8,9,32,76,5);
   box(g,iron,k*27,-7,-14,5,8,54);
   for(const z of [-29,6])screw(g,k*27,-10,z,4);

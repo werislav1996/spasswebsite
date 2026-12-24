@@ -3,7 +3,7 @@ import {rolle} from './waffenrollen.js'
 import {loadTypes,loadName,effectOf,reserveOf} from './munition.js'
 import {unterTypen,unterVorrat,unterName} from './unterlauf.js'
 import {hauptPatrone as cartridge,changeReason,current,hauptSpec as weaponSpec,variantFor,commitConfig,resetTrigger,planGun,planConfig,capacity,ladezeit} from './weapons.js'
-import {config,groups,setConfig,slotNumber,validConfig} from './ausruestung.js'
+import {config,doppeltrommel,groups,setConfig,slotNumber,validConfig,waehleTeil} from './ausruestung.js'
 import {discardInput} from './fokus.js'
 import {eingabeart,benutzt} from './eingabeart.js'
 
@@ -22,6 +22,8 @@ const symbole={
  laser:'M1 9H9V15H1ZM12 12H19M20 8V16M17 9L23 15M17 15L23 9',
  fireMode:'M2 18L8 6M9 18L15 6M16 18L22 6',
  akimbo:'M2 5H10V18H7L6 10H2ZM22 5H14V18H17L18 10H22Z',
+ schaft:'M2 5H8L18 10H22V14H12L4 19H2ZM5 7V16',
+ geklappt:'M3 4V20H6V13H21V9H6V4ZM14 17L18 21L22 17M18 21V14',
  zoom:'M2 8L7 10H17L22 7V17L17 14H7L2 16ZM11 8V16'
 }
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbole[k]+'"/></svg>'
@@ -61,7 +63,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   if(keys.length>1)rows.push({key:'load',label:'Hauptmunition',options:keys.map(value=>({
    value,label:loadName(g.id,value),hint:effectOf(g.id,value)
   }))})
-  if(g.under)rows.push({key:'underLoad',label:'Unterlaufmunition',options:unterTypen(g).map(value=>({
+  if(g.under&&unterTypen(g).length>1)rows.push({key:'underLoad',label:'Unterlaufmunition',options:unterTypen(g).map(value=>({
    value,label:unterName(g,value),hint:effectOf(g.support,value)
   }))})
   return rows
@@ -79,6 +81,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    const dock=k=>oben.includes(k)?'oben':vorne.includes(k)?'vorn':'hinten'
    const zonen=['oben','vorn','hinten'].map(d=>rows.filter(r=>dock(r.key)===d))
    const order=[...zonen[0],...zonen[1],...zonen[2]],paar=Math.ceil(order.length/4)*2
+   root.style.setProperty('--letzte',Math.ceil((order.length-paar)/2)-1)
    const focus=document.activeElement?.dataset.part
    teile.innerHTML=rows.map((r,j)=>{
     const d=dock(r.key),a=zonen.find(t=>t.includes(r)),k=a.indexOf(r)
@@ -96,7 +99,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    el.classList.toggle('changed',g[r.key]!==original[r.key])
    const label=selected(r).label
    if(r.key==='magazine'){
-    const sym=g.magazine==='drum'?(g.id==='carbine'?'twinDrum':'drum'):'magazine'
+    const sym=g.magazine==='drum'?(doppeltrommel(g.id)?'twinDrum':'drum'):'magazine'
     el.querySelector('svg path').setAttribute('d',symbole[sym])
    }
    text(el.querySelector('strong'),label.split(' · Kimme')[0])
@@ -104,10 +107,12 @@ export function materialausgabe(state,controls,emit,wechsel){
   }
   const plan=planConfig(state().w,config(g)),ziel=plan.gun
   const unter=row.key==='underLoad',stock=plan.stock?{underStock:plan.stock}:state().w
-  root.classList.toggle('schiene',row.key==='support'&&row.options.length>5)
+  root.classList.toggle('schiene',row.options.length>5)
+  root.classList.toggle('mehrzeilig',row.options.length>4)
+  root.style.setProperty('--spalten',row.options.length===7||row.options.length===8?4:3)
   const problem=plan.reason||(g.load!==original.load&&changeReason(ziel,serie,g.load))
   freigabe=!problem
-  const stand=x=>(x.akimbo||x.left?'L '+x.left+' | R ':'')+x.mag+' / '+reserveOf(x,x.selected??'normal')
+  const stand=x=>(x.akimbo||x.left?'L '+x.left+' | R ':'')+x.mag+(x.zweitMag!=null?' + '+x.zweitMag:'')+' / '+reserveOf(x,x.selected??'normal')
   const stammt=stand(aktiv),neuer=ziel?stand(ziel):stammt
   const status=q('output')
   status.innerHTML=(stammt===neuer?'<small>Geladen / Reserve</small>':'<small>'+stammt+' → </small>')+neuer
@@ -118,7 +123,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    const mounted=o.value===original[row.key],on=o.value===g[row.key]
    const info=unter?unterVorrat(stock,g,o.value)+' frei'+(on?' · Wahl':''):row.key==='load'?reserveOf(aktiv,o.value)+' frei'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
    return '<button data-option="'+k+'" data-value="'+o.value+'" aria-pressed="'+on+'"'+(o.disabled?' disabled':'')+'>'+
-    (o.value==='drum'?icon(g.id==='carbine'?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace('Automatikschrot','Automatik<wbr>schrot').replace('Repetierschrot','Repetier<wbr>schrot')+'</span><small>'+(o.disabled||info)+'</small></button>'
+    (o.value==='drum'?icon(doppeltrommel(g.id)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace('Automatikschrot','Automatik<wbr>schrot').replace('Repetierschrot','Repetier<wbr>schrot')+'</span><small>'+(o.disabled||info)+'</small></button>'
   }).join('')
   let hinweis=c.hint
   if(g.akimbo&&row.key==='optic')hinweis='Einzeloptik gespeichert · bei Akimbo inaktiv'
@@ -135,7 +140,8 @@ export function materialausgabe(state,controls,emit,wechsel){
   const tip=unter?(problem||'Geladen · '+(ziel.under.rounds.length?unterName(g,ziel.under.rounds[0]):'leer')+'   /   Nächste · '+unterName(g,g.underLoad)+'   /   '+hinweis):
    row.key==='load'?'Geladen '+aktuell+' → '+loadName(g.id,g.load)+' · '+(problem||hinweis):
    (problem||hinweis)+(details?'':' · '+(serie==='prisma'?'Prisma 7 · Hartkern, Brand oder Explosiv':rolle[g.akimbo&&g.id==='pistol'?'dual':g.id]))
-  text(q('.wahl p'),tip)
+  const gesperrt=[...new Set(row.options.map(o=>o.disabled).filter(Boolean))]
+  text(q('.wahl p'),tip+(gesperrt.length&&row.options.length>4?' · Gesperrt — '+gesperrt.join(' / '):''))
   root.classList.toggle('munition',unter||row.key==='load')
   layout=null
  }
@@ -176,7 +182,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    model.gun.underLoad=o.value;model.gun.under.selected=o.value
    draw();return
   }
-  const c={...config(model.gun),[row.key]:o.value}
+  const c=waehleTeil(model.gun,row.key,o.value)
   // Die linke Waffe wird sichtbar, das erste Magazin erst beim Einrasten geladen.
   const preview=planGun(aktiv,serie,c,false,state().w)
   if(!preview.gun&&!validConfig(aktiv,serie,c))return
@@ -231,11 +237,13 @@ export function materialausgabe(state,controls,emit,wechsel){
   const w=innerWidth,h=innerHeight
   // Die Hand kann sich weiter bewegen. Nur eine Grössenänderung erfordert
   // ein neues Auslesen der festen Papierfähnchen am Bildschirmrand.
-  if(!layout||layout.w!==w||layout.h!==h||layout.left!==model.left)
+  if(!layout||layout.w!==w||layout.h!==h||layout.left!==model.left){
+   if(model.narrow)root.style.setProperty('--wahlrand',Math.ceil(h-wahl.parentElement.getBoundingClientRect().top+7)+'px')
    layout={w,h,left:model.left,rects:[...teile.children].map(el=>el.getBoundingClientRect())}
+  }
   rows.forEach(({key},j)=>{
    const side=model.gun.akimbo&&model.left&&points.L?points.L:points
-   const pt=side[key]??(key==='load'?side.magazine:key==='underLoad'?side.support:null)
+   const pt=side[key]??({load:side.magazine,underLoad:side.support,geklappt:side.schaft??side.grip,schaft:side.grip})[key]
    const el=linien.children[j],dot=el.lastElementChild
    el.style.display=pt?'':'none'
    if(!pt)return

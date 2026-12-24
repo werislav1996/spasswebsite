@@ -1,27 +1,39 @@
 // Die Vorschau und jede wiederaufgenommene Ladephase benutzen den Ablauf
 // des Spiels. Die Modellprobe benötigt keine Karte und keine Schussziele.
 import assert from 'node:assert/strict'
-import {GUNS,createWeapons,updateWeapons,ladezeit,makeGun,capacity,supplies} from '../weapons.js'
-import {groups,config,setConfig,canPair,validConfig,fitsSlot} from '../ausruestung.js'
+import {GUNS,createWeapons,updateWeapons,ladezeit,makeGun,capacity,supplies,planConfig} from '../weapons.js'
+import {groups,config,canPair,validConfig,fitsSlot} from '../ausruestung.js'
 import {pruefeMontage,pruefeWaffe} from '../waffen-bestand.js'
 const dt=1/120
 let folgen=0,phasen=0
 function probe(id,teile,leer,unterbrechen=false){
- const g=makeGun(id),w=createWeapons(),s={waffenstand:6,items:{},enemies:[],t:2,w,p:{x:0,y:0,z:0,pitch:0,yaw:0,speed:0,ground:true}}
+ const w=createWeapons(),s={waffenstand:8,items:{},enemies:[],t:2,w,p:{x:0,y:0,z:0,pitch:0,yaw:0,speed:0,ground:true}}
  w.slot=fitsSlot(id,0)?0:1
- w.slots[w.slot]=g
- const c={...config(g),...teile}
- assert(validConfig(g,null,c))
- setConfig(g,c)
+ const basis=w.slots[w.slot]=makeGun(id)
+ const c={...config(basis),...teile}
+ assert(validConfig(basis,null,c))
+ const plan=planConfig(w,c)
+ assert(plan.ok,id+' Montage '+plan.reason)
+ const g=w.slots[w.slot]=plan.gun
+ if(g.magazine==='coupled'){
+  assert.equal(g.zweitMag,30)
+  assert.equal(g.reserve,basis.reserve-30)
+ }
  const cap=capacity(g)
  g.mag=leer?0:Math.max(0,cap-2)
  if(id==='quad')g.tubes=g.tubes.map((_,j)=>j<g.mag)
  if(['revolver','double','gl','flare','sechser'].includes(id))g.spent=cap-g.mag
  if(g.akimbo){
-  g.leftLoaded=true;g.left=leer?0:cap-1
+  // Der Montageplan hat die zweite Hand bereits auf Kosten der Reserve
+  // geladen. Beide Hände müssen schon beim Start zum Laden eingeplant
+  // sein, auch wenn die rechte Trommel nur zwei Patronen braucht.
+  if(g.reserve<=(leer?cap:2))supplies(w)
+  assert(g.leftLoaded)
+  g.left=leer?0:cap-1
   if(id==='revolver')g.leftSpent=cap-g.left
  }
  if(id==='sechser'){g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent');g.chamberLoads=g.chambers.map(k=>k==='live'?'normal':null)}
+ const zweitVorher=g.mag
  const vorher=structuredClone(w),dauer=ladezeit(w,g)
  assert.deepEqual(w,vorher)
  const tick=i=>{s.t+=dt;updateWeapons(s,i,dt)}
@@ -54,7 +66,13 @@ function probe(id,teile,leer,unterbrechen=false){
   if((marke!==r.at||schliessen)&&w.reload)lesen()
  }
  assert(!w.reload,id+' Ladefolge nicht fertig')
- if(unterbrechen){
+ if(g.magazine==='coupled'){
+  assert.equal(r.kind,'koppeln')
+  assert(g.zweitAktiv)
+  assert.equal(g.mag,30)
+  assert.equal(g.zweitMag,zweitVorher)
+  assert.equal(ladezeit(w),0)
+ }else if(unterbrechen){
   assert(r.closing&&r.duration<dauer)
  }else{
   if(g.mag<cap||g.akimbo&&g.left<cap)assert.equal(g.reserve,0,id+' Reserve ausgeschöpft')
@@ -72,7 +90,7 @@ for(const id of Object.keys(GUNS)){
   for(const akimbo of canPair(id)?[false,true]:[false]){
    for(const leer of [true,false])probe(id,{magazine,extra,akimbo},leer)
   }
-  if(id==='pump'||id==='lever')probe(id,{magazine,extra},true,true)
+  if(id==='pump'||id==='spas'||id==='lever')probe(id,{magazine,extra},true,true)
  }
 }
 console.log(folgen,'Ladefolgen mit',phasen,'gesicherten Phasen, Restmunition, Nachschub und Abbruch vor dem nächsten Einsetzen geprüft.')

@@ -18,11 +18,11 @@ import {ladeAuslagen} from './swiss-versorgung.js'
 import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
 import {vorschlag} from './trageplan.js'
 import {retired,validLoad} from './munition.js'
-import {alteOrte,altbestand,exemplare,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
+import {alteOrte,altbestand,achteAusgabe,exemplare,pruefeWaffe,pruefeMontage} from './waffen-bestand.js'
 import {fruehereModule} from './unterlauf-bestand.js'
 import {modul,unterTypen} from './unterlauf.js'
 import {validProjectiles,migrateFlights,alteGarben} from './flugbahn.js'
-import {fitsSlot} from './ausruestung.js'
+import {fitsSlot,fireModes} from './ausruestung.js'
 import {additions,fundreserve} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
@@ -45,7 +45,9 @@ const integer=(x,max)=>Number.isInteger(x)&&x>=0&&x<=max
 const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check)
 export function pruefeSwissBestand(s,xyz){
-  if(s.waffenstand===5&&(!fruehereModule(s)||!alteGarben(s)))return false
+  const quelle=s.waffenstand
+  if(quelle===5&&(!fruehereModule(s)||!alteGarben(s)))return false
+  if(!achteAusgabe(s,quelle))return false
   for(const e of s.enemies)alteVerletzung(s,e)
   const start=[null,...vorschlag(karte(s.op).guns).map(id=>({id}))]
   // Vor den beiden Thuner Koffern war das Objekt vollständig leer.
@@ -162,6 +164,7 @@ function inventory(s,initial){
   if(!fitsSlot(side,0)||s.startSide!==undefined&&!s.op&&!s.plus)return false
   if(s.startGuns!==undefined&&(!s.op&&!s.plus||!list(s.startGuns,2,id=>typeof id==='string'&&
      (fitsSlot(id,1)||s.altbestand&&['compact','revolver'].includes(id)))||new Set([...s.startGuns,side]).size!==s.startGuns.length+1||!s.altFunde&&s.startGuns.length!==2))return false
+  if(w.optikAb!==undefined&&!between(w.optikAb,0,s.t+1e-7))return false
   if(w.wallSide!=null&&!between(w.wallSide,-1,1))return false
   const starting=s.startGuns?.map(id=>({id}))??initial.w.slots.slice(1)
   const stock=[side,...[...starting,...Object.values(initial.items)].filter(g=>g&&!(s.logeLeer&&g.id==='dual')).map(g=>g.id)]
@@ -217,7 +220,7 @@ function inventory(s,initial){
     !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,6)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
-  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&(e.under===undefined?(e.load===undefined||validLoad(w.outgoing?.gun.id??w.slots[w.slot].id,null,e.load)):
+  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&(e.fireMode===undefined||fireModes(w.outgoing?.gun.id??w.slots[w.slot].id).includes(e.fireMode))&&(e.under===undefined?(e.load===undefined||validLoad(w.outgoing?.gun.id??w.slots[w.slot].id,null,e.load)):
       e.under===(w.outgoing?.gun??w.slots[w.slot]).support&&unterTypen({support:e.under}).includes(e.load))&&['L','R'].includes(e.hand))&&
     list(w.events,40,e=>record(e)&&finite(e.time)&&['case','mechanic'].includes(e.type)&&
       (Object.hasOwn(GUNS,e.id)||modul({support:e.id})&&e.type==='case'&&e.action==='eject')&&typeof e.action==='string')
@@ -399,7 +402,7 @@ function restoreCopy(raw,op){
   if(s.focusUsed===undefined)s.focusUsed=false
   if(!integer(s.energy,FOKUS.max)||!bool(s.focusUsed))return null
   if(s.remapped!=null&&(!bool(s.remapped)||s.armory!==5)||
-     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2&&!s.altFunde&&[4,5,6].includes(s.waffenstand))||
+     s.plus!=null&&(!bool(s.plus)||s.op||s.plus&&s.startGuns?.length!==2&&!s.altFunde&&[4,5,6,7,8].includes(s.waffenstand))||
      s.legacyVan!=null&&(!bool(s.legacyVan)||s.op||!s.flags?.call)||
      s.runId!=null&&!validRun(s.runId)||s.rosterSeed!=null&&!integer(s.rosterSeed,2147483647)||
      s.emergencyAt!=null&&(!integer(s.emergencyAt,5)||s.emergencyAt<1)||
@@ -428,21 +431,22 @@ function restoreCopy(raw,op){
   if(op==='hotel'&&!alterSeefluegel(s,initial))return null
   if(op==='zug'?!alterZug(s,initial):s.wagenplan!=null)return null
   const versionVorUpgrade=s.waffenstand
-  if(versionVorUpgrade!==6){
+  if(![6,7,8].includes(versionVorUpgrade)){
     if(!altbestand(s)||versionVorUpgrade!==5&&!migrateFlights(s,versionVorUpgrade)||
        !fruehereModule(s)||!alteGarben(s))return null
   }
+  if(!achteAusgabe(s,versionVorUpgrade))return null
   // Die MP5 im Hochhaus ist ein regulärer Ausgabepunkt, auch im alten Dienstplan.
   if(s.armory===4)for(const key of op?['bonus5']:additions)delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten
   // Laden eines 5er-Stands tauchen neue, noch unberührte Fundorte auf.
   if(!op&&s.armory===5&&record(s.items)){
    const added=['flare','rivet','shield','flamer','fern']
-   if(![4,5,6].includes(versionVorUpgrade)&&!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=s.altFunde&&alteOrte(null).includes(id)?null:structuredClone(initial.items[id])
+   if(![4,5,6,7,8].includes(versionVorUpgrade)&&!added.some(id=>Object.hasOwn(s.items,id)))for(const id of added)if(initial.items[id])s.items[id]=s.altFunde&&alteOrte(null).includes(id)?null:structuredClone(initial.items[id])
   }
   // Unberührte Ausgabepunkte sind Bestandteil der jeweiligen Karte.
   // In Ausgabe 5 darf ein bereits getauschter oder leerer Koffer so bleiben.
-  if(![5,6].includes(versionVorUpgrade))for(const id of ['quad','gatling']){
+  if(![5,6,7,8].includes(versionVorUpgrade))for(const id of ['quad','gatling']){
    if(initial.items[id])s.items[id]=structuredClone(initial.items[id])
   }
   // Gleicher v2-Schlüssel. Unbekannte oder ungültige Werte bleiben Fehler.

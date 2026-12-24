@@ -2,6 +2,8 @@
 
 [Das Arsenal in Bewegung](previews/arsenal/technik/index.html) · [Trefferbilder und Fokus](previews/arsenal/index.html) · [Waffen und Werkstatt](WAFFEN.md)
 
+[47 Modelle und Animationen](ARSENAL47-MODELLE.md) beschreibt die aktuelle Werkstatt, die neuen Ladebewegungen, den Schaft und die Inbetriebnahme der Spezialgeräte. Die folgenden früheren Bildserien zeigen den jeweiligen Stand der Aufnahme.
+
 ## Bilder aus dem Spiel
 
 | Ausrüstung | Ansichten im Schiessstand |

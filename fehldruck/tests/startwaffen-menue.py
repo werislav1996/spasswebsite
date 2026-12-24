@@ -22,7 +22,7 @@ def auswahl(p,frei):
     assert len(werte)==3
     alle=set().union(*werte)
     if frei:
-        assert list(map(len,werte))==[26,26,8] and len(alle)==31,werte
+        assert list(map(len,werte))==[40,40,14] and len(alle)==47,werte
         assert 'Alle Waffen freigeschaltet' in p.text_content(WAHL+' header small')
         assert all(p.locator(FELDER).nth(i).is_enabled() for i in range(3))
     else:

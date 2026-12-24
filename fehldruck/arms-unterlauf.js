@@ -1,11 +1,11 @@
 // Alle Wege werden in der lokalen Schienenbasis ausgewertet, auch beim
 // Wiederaufnehmen mitten in der Aktion. Es gibt keine zweite Animationsuhr.
-import {PI,K,iron,steel,coal,nickel,brass,red,group,box,bevel,barrel,ring,oval,screw,legend} from './arms-mesh.js';
+import {PI,K,iron,steel,coal,nickel,brass,red,cyl,group,box,bevel,barrel,ring,oval,screw,legend} from './arms-mesh.js';
 import {schienenSitz,modulForm} from './arms-punkte.js';
 import {zeichen} from './arms-ladung.js';
 const T=globalThis.THREE,nn=new T.Vector3(),turn=new T.Quaternion(),angles=new T.Euler();
 const seiten=[-1,1],lack=0x384638,blau=0x354756,gelb=0xf2b242;
-const farben={normal:0xc39a54,fire:0xff621c,explosive:0xe62738,slug:0x6fc5f2,dragon:0xffa81f,flash:0xfaf9e5,gas:0x82d963};
+const farben={normal:0xc39a54,fire:0xff621c,explosive:0xe62738,slug:0x6fc5f2,dragon:0xffa81f,flash:0xfaf9e5,gas:0x82d963,smoke:0x8fa2b9,signal:0xff6934};
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ramp=(t,a,b)=>{const k=clamp((t-a)/(b-a));return k*k*(3-2*k)};
 const welle=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
@@ -55,6 +55,10 @@ function kasten(g,typen,nummer){
  return {m,fenster,farben:marken(etikett,typen,0,0)};
 }
 function kastenLadung(k,n,sorte){
+ if(k.pegel){
+  k.pegel.children[0].geometry.setDrawRange(0,Math.min(24,n)*k.pegel.userData.indices);
+  k.pegel.visible=n>0;return;
+ }
  k.fenster.forEach((p,i)=>p.visible=i<n);
  markieren(k.farben,n?sorte:null);
 }
@@ -114,10 +118,40 @@ function schrot(a,pumpe){
   box(griff,gelb,0,-49,17,37,5,40);
  }
 }
+// Zwei Behälter während der Übergabe. Der Stand folgt den 24 gebuchten Einheiten.
+function flammentank(g,name){
+ const m=teil(g,name,0,-57,-65);
+ cyl(m,0xc34b29,0,-46,0,32,76);
+ for(const y of [-11,-76]){
+  oval(m,gelb,0,y,0,32,14,32);cyl(m,iron,0,y,0,34,9);
+ }
+ cyl(m,brass,0,-1,0,15,17);
+ box(m,coal,-32,-43,0,7,57,19);
+ const pegel=teil(m,'Tankpegel',-36,-70,0);
+ for(let j=0;j<24;j++){
+  box(pegel,j<5?red:gelb,0,1.17+j*2.24,0,3,1.92,13);
+  if(!j)pegel.userData.indices=pegel.userData.build.i.length;
+ }
+ legend(m,'24',0,-45,33,24,14);
+ return {m,pegel};
+}
+function flamme(m){
+ const {g,axis:y,length:d}=m;
+ bevel(g,lack,0,-27,-108,52,40,187,8);
+ barrel(g,steel,y,-147,16,173);
+ for(const k of [75,134,204,226])barrel(g,k===226?gelb:coal,y,-k,22,13);
+ barrel(g,iron,y,-d+12,21,23);ring(g,brass,0,y,-d,19,3);
+ m.duese=teil(g,'Zündlicht',0,y,-d);oval(m.duese,gelb,0,0,-4,9,9,17);
+ m.schloss=teil(g,'Tankriegel',0,-45,-76);bevel(m.schloss,iron,0,-3,0,60,19,63,4);
+ m.mag=flammentank(g,'Brenntank');m.ersatz=flammentank(g,'Wechseltank');
+ m.griff=teil(g,'Wärmeschutz',0,-58,-172);
+ bevel(m.griff,coal,0,-17,0,47,45,85,8);
+ for(let i=0;i<6;i++)bevel(m.griff,i===2?gelb:iron,0,-18,30-i*12,50,49,6,7);
+}
 export function baueUnterlauf(a,k){
  const {y,z}=schienenSitz[a.id],granate=k==='werfer';
  const g=teil(a.body,'Unterlauf · '+k,0,y,z);
- const typen=granate?['normal','flash','gas','fire']:['normal','slug','dragon','explosive'];
+ const typen=k==='flamme'?[]:granate?['normal','flash','gas','fire','smoke','signal']:['normal','slug','dragon','explosive'];
  const m={g,k,...modulForm[k],typen};
  (a.module??={})[k]=m;
  bevel(g,K,0,-6,-87,43,15,161,5);
@@ -127,10 +161,11 @@ export function baueUnterlauf(a,k){
    screw(g,25*i,-7,v,4);
   }
  }
- if(granate)werfer(m);
+ if(k==='flamme')flamme(m);
+ else if(granate)werfer(m);
  else schrot(m,k==='repetier');
  m.marke=marken(group(g,-31,m.axis-4,-17),typen,0,0);
- if(k!=='automatik')m.neu=patrone(g,granate,typen);
+ if(k!=='automatik'&&k!=='flamme')m.neu=patrone(g,granate,typen);
  m.lippe=teil(g,'Unterlaufmündung',0,m.axis,-m.length);
  return g;
 }
@@ -196,7 +231,8 @@ function autoLaden(m,r,u,age,state){
   kasten.rotation.set(.21*a,-.44*a,-.13*a);
  }
  const hub=Math.max(welle(age,0,.042,.064,.142),r?.wasEmpty?welle(u,.735,.823,.853,.912):0);
- m.schloss.position.z=-76+49*hub;
+ m.schloss.position.z=-76+(m.k==='flamme'?12*welle(u,.09,.21,.69,.8):49*hub);
+ if(m.duese)m.duese.visible=!!alt.length&&age<.18;
 }
 
 // Ausbau und Einsetzen benutzen denselben Schienenantrieb in Gegenrichtung.
@@ -248,7 +284,7 @@ export function unterPose(a,g,w,t,v){
  else{
   if(teil.k==='repetier')pumpLaden(teil,r,elapsed,pump);
   else autoLaden(teil,r,u,age,state);
-  auswerfen(teil,teil.k==='repetier'?pump-.203:age-.003,v.mostRecent?.load);
+  if(teil.k!=='flamme')auswerfen(teil,teil.k==='repetier'?pump-.203:age-.003,v.mostRecent?.load);
  }
  // Die Hauptoptik bleibt montiert. Im unteren Anschlag wird die Waffe
  // seitlich geführt und das Auge bleibt über der freien Zielachse.
@@ -287,7 +323,7 @@ export function unterHand(a,g,v,main,off,track){
  const hand=off.g,griff=m.griff;
  if(view.menu)return;
  if(v.reload||view.strike||view.install||v.weight)return;
- const pumpe=m.k==='repetier',automatik=m.k==='automatik';
+ const pumpe=m.k==='repetier',automatik=m.k==='automatik'||m.k==='flamme';
  track(hand,griff,-12,-22,2,.08,.14,1.34);
  if(automatik)track(hand,griff,-5,-26,17,-.08,.09,.07,aktiv);
  else if(pumpe)track(hand,griff,-9,-14,3,.019,.11,1.54,aktiv);

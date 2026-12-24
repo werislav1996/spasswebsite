@@ -1,4 +1,5 @@
 import {behalten,menge} from './arms-ladung.js';
+import {capacity} from './ausruestung.js';
 // Von denselben Zeitmarken wie Nachladen, Hülsenauswurf und Schlag abgeleitet.
 // Keine Delta-Akkumulatoren an den Teilen. Pause und Wiederaufnahme sind verlustfrei.
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -43,31 +44,42 @@ export function workPose(a,g,w,t,v){
     }
     a.flash.position.x=mostRecent?.last?-16:16;
     a.secondFlash.visible=!!mostRecent?.alt&&a.flash.visible;
-    a.secondFlash.position.x=16;
+    a.secondFlash.position.copy(a.flash.position);a.secondFlash.position.x=16;
     a.secondFlash.rotation.z=a.flash.rotation.z+.78;a.secondFlash.scale.copy(a.flash.scale);
     break;
   }
   case 'lmg':{
-    const lid=v.lid=Math.max(pulse(rp,.115,.223,.672,.763),weight*pulse(u,.243,.333,.604,.714));
+    // Beim Umbau bleibt die Führung am Gehäuse. Der Kasten verschwindet
+    // erst unter dem Bildrand, dann kommt die Trommel über dieselbe Hand.
+    const wechsel=view.install,einbau=wechsel&&wechsel.before.magazine!==wechsel.after.magazine;
+    const uhr=einbau?wechsel.phase:rp;
+    const gewechselt=einbau&&uhr>=.389;
+    const key=einbau?(gewechselt?wechsel.after:wechsel.before).magazine:g.magazine;
+    const rolle=key==='drum',gross=key==='long';
+    const lid=v.lid=Math.max(pulse(uhr,.115,.223,.672,.763),weight*pulse(u,.243,.333,.604,.714));
     a.lid.rotation.x=-1.276*lid;
-    const remove=ease(rp,.243,.38),fit=ease(rp,.397,.543);
+    const remove=ease(uhr,.243,.38),fit=ease(uhr,.397,.543);
     const out=v.out=remove*(1-fit);
-    const gross=g.magazine==='long';
+    a.gurtrolle.visible=rolle;a.kasten.visible=!rolle;
     a.binLabels.forEach((label,j)=>{label.visible=+gross===j;});
     a.bin.scale.set(gross?1.17:1,gross?1.35:1,1);
-    a.bin.position.set(-62-76*out-(gross?8:0),-85-213*out-(gross?21:0),-125+83*out);
+    a.bin.position.set(-62-76*out-(gross?8:0),-85-(einbau?352:213)*out-(gross?21:rolle?13:0),-125+83*out);
     a.bin.rotation.z=.27*out;
     a.bin.rotation.y=.41*out;
-    const feed=v.feed=pulse(rp,.217,.333,.555,.635);
+    const feed=v.feed=pulse(uhr,.217,.333,.555,.635);
     const fresh=reload&&rp>.389&&rp<.76;
-    const n=fresh?Math.min(cap,behalten(reload)+menge(g)):g.mag;
-    fill(a.links,n);
+    const max=einbau?capacity({id,magazine:key}):cap;
+    const n=einbau?Math.min(max,wechsel.initial):fresh?Math.min(max,behalten(reload)+menge(g)):g.mag;
+    if(rolle)fill(a.rollenStand,n?Math.max(1,Math.floor(a.rollenStand.userData.felder*n/max)):0);
+    else fill(a.links,n);
+    a.points.magazine.position.set(rolle?-118:-103,rolle?-98:-85,-125);
+    a.points.load.position.copy(a.points.magazine.position);
     const travel=1-ease(age,.012,.062);
     a.feed.position.x=-22-91*feed;
     a.feed.position.y=20+32*feed+13*weight*cycle(u,.38,.6);
     for(let i=0;i<a.belt.length;i++){
       const link=a.belt[i],k=i+travel;
-      link.visible=i<n&&(!reload||rp<.303||rp>.54);
+      link.visible=i<n&&(!(reload||einbau)||uhr<.303||uhr>.54);
       link.position.set(-14.8*k+1.11*k*k,-1.43*k*k-12*cycle(age,.012,.085)*Math.sin(i*.55),0);
       link.rotation.z=.056*k*k;
     }
@@ -127,6 +139,12 @@ export function workPose(a,g,w,t,v){
   }
   return v;
 }
+export function kastenHand(a,off,track,t,probe=0,gurt=0){
+  track(off.g,a.lid,-39,2,178,.31,.14,.53,Math.max(pulse(t,.044,.147,.199,.276),pulse(t,.608,.687,.766,.829),probe));
+  const ort=a.gurtrolle.visible?a.rollenGriff:[-39,-11,18];
+  track(off.g,a.bin,...ort,.26,.04,.21,pulse(t,.192,.279,.502,.571));
+  track(off.g,a.feed,-25,12,-4,.5,.16,1.01,Math.max(pulse(t,.524,.576,.611,.693),gurt));
+}
 export function workHands(a,main,off,v,track){
   const {rp,weight,u,probe,loading,reload,view}=v;
   if(a.selector&&v.select){
@@ -144,9 +162,7 @@ export function workHands(a,main,off,v,track){
     break;
   }
   case 'lmg':
-    track(off.g,a.lid,-39,2,178,.31,.14,.53,Math.max(pulse(rp,.044,.147,.199,.276),pulse(rp,.608,.687,.766,.829),probe));
-    track(off.g,a.bin,-39,-11,18,.26,.04,.21,pulse(rp,.192,.279,.502,.571));
-    track(off.g,a.feed,-25,12,-4,.5,.16,1.01,Math.max(pulse(rp,.524,.576,.611,.693),weight*pulse(u,.411,.49,.568,.623)));
+    kastenHand(a,off,track,rp,probe,weight*pulse(u,.411,.49,.568,.623));
     if(v.rack)track(main.g,a.handle,76,-14,-132,.21,.01,-.29,v.rack);
     break;
   case 'lever':

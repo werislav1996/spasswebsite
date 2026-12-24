@@ -1,6 +1,6 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
-[Neue Filme und Trefferbilder](previews/arsenal/index.html) · [Modelltabelle mit Kapazitäten, Teilen und Fundorten](ARSENAL.md) · [Messwerte aller Modelle](STREUUNG.md)
+[Neue Filme und Trefferbilder](previews/arsenal/index.html) · [47 Modelle und Bedienung](ARSENAL47.md) · [Bisherige Fundorte](ARSENAL.md) · [Messwerte aller Modelle](STREUUNG.md)
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
@@ -8,13 +8,13 @@
 
 Bei SWISSMAN, den fünf Sondereinsätzen und den sechs Einsätzen der Zweiten Schicht kannst du deine Waffen vor dem Start ändern. Ein Modell belegt einen Platz. Das Feld **Waffenpaar** zeigt bei geeigneten Waffen getrennte Magazine an. Die zweite Hand bezieht ihre Munition aus der Reserve. **Zurück** verwirft die Auswahl. Bei einem Neustart vom Kontrollpunkt gilt der gespeicherte Bestand.
 
-Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 31 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 26 zur Wahl, für die Seitenwaffe acht. Drei Maschinenpistolen passen auf beide Platztypen. Die Doppel-Korrex wählst du als Korrex 9 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
+Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 47 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 40 zur Wahl, für die Seitenwaffe 14. Sieben Maschinenpistolen passen auf beide Platztypen. Die Doppel-Korrex wählst du als Korrex 9 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
 
 In Zürich öffnet sich der Zugriff erst am Koffer im Schlafzimmer. In Adlerauge sind SG 550 und M82 mit Zielfernrohr vorausgewählt. Bei einem Start ohne M82 kannst du sie im Leitstand links am mittleren Fenster eintauschen. Zwischen Kapiteln werden die mitgeführten Modelle und die Paarwahl vorgemerkt. Die Ausgabe füllt die Startmunition auf und berücksichtigt die Werkstatt. Die Leihwaffe M82 aus Adlerauge bleibt dort. An den [13 beleuchteten Spinden](SWISSMAN-V6-TRUPP.md) findest du weitere Waffen, die du mitnehmen oder am selben Platz zurücktauschen kannst.
 
 ### Startauswahl prüfen
 
-Im Ordner `fehldruck/` prüfen die ersten beiden Aufrufe die 31 Modelle, die Speicherstände und den Zugschutz. Der Zürcher Eingabelauf erzeugt eine lokale Datei für den Browser. Der letzte Aufruf setzt mit diesem Stand kurz vor dem Ziel ein und prüft den Missionsbericht, den Wechsel nach Kloten und die Wiederaufnahme in einem separaten Chrome-Profil.
+Im Ordner `fehldruck/` prüfen die ersten beiden Aufrufe die 47 Modelle, die Speicherstände und den Zugschutz. Der Zürcher Eingabelauf erzeugt eine lokale Datei für den Browser. Der letzte Aufruf setzt mit diesem Stand kurz vor dem Ziel ein und prüft den Missionsbericht, den Wechsel nach Kloten und die Wiederaufnahme in einem separaten Chrome-Profil.
 
 ```powershell
 node tests/startwaffen-modelle.mjs
@@ -37,20 +37,20 @@ Der **Fernsatz** repetiert nach jedem Schuss. Beim Wechsel schliesst die Hand zu
 
 | Modell | Plätze | Laden | Einsatz |
 | --- | --- | --- | --- |
-| Desert Eagle | 3 | 7 oder 9 pro Hand | Auf dem Personalpult der Bank. Die erste ruhige Kugel ist präzise. Die Bilanz verlangt sechs vollständig beruhigte Einzeltreffer ohne Akimbo. |
+| Desert Eagle | 3 | 7, 9 oder 15 pro Hand | Auf dem Personalpult der Bank. Die erste ruhige Kugel ist präzise. Die Bilanz verlangt sechs vollständig beruhigte Einzeltreffer ohne Akimbo. |
 | Sechserdruck | 1 oder 2 | Sechs getrennte Kammern | Auf der Kiste beim Frachtumschlag im Güterhafen. Nach vier Schüssen und zwei einzeln eingesetzten Ladungen sind wieder vier Kammern schussbereit. Unterbrechen und wegstecken erhält die Kammerfolge. |
 | Rotationsdruck | 1 oder 2 | 12er- oder 20er-Trommel, alternativ 8er-Kasten | Neben Deckblatt am Kai West vor dem Steg zur Möwe. Ein Abzug im Einzelmodus verbraucht eine Patrone und erzeugt neun Körner. Im Automatikmodus genügt Halten. |
 
 **Zwei Serien auf Papier.** Öffne im freien Schiessstand mit **O**, **LT + oben** oder einem Tipp auf den Auftrag den Vergleich. Schiesse, öffne die zweite Seite mit derselben Taste und wechsle mit U den Griff oder die Führung. Beide Blätter zeigen die letzten 90 Schüsse ihrer Serie, denselben Massstab und dieselbe Bezugsebene bei 12 m. Ein weiterer Druck schliesst den Vergleich. **N** behält die letzte Serie als neue Referenz. Das Blatt misst Abgangsrichtungen ohne Fall oder Mündungsversatz. Die echten Ziele im Stand prüfen den Flug. Keine der beiden Übungen verändert die Laufbahn.
 
-**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Türkis bezeichnet die nächste Hand, die schiessen kann. Eine blockierte oder leere Hand entfällt. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
+**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Bei Akimbo zeigt ein einziges weisses Fadenkreuz die Streuung der nächsten schussbereiten Hand. Ist eine Seite blockiert oder leer, übernimmt die andere. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
 
 ## Von der Korrex zur MP5
 
 Wähle im Archiv für Platz 1 die MP5, für Platz 2 die Walze 12 und für Platz 3 die Korrex. Kreuze «Mit gedämpfter Korrex beginnen» an und starte das Tramdepot neu.
 
 1. Ziehe mit **1** die MP5. Drücke **Z** für den Fokus und **U** für die Materialausgabe. Du kannst sie auch aus dem Visier öffnen.
-2. Wähle **Visier → Holo**, **Mündung → Schalldämpfer**, **Laser → Montiert · ein** und **Feuermodus → Einzelfeuer**. Mit **U** oder **Eingabe** montierst du die Teile zusammen. Ziele und gib einen Schuss ab.
+2. Wähle **Visier → Holo**, **Mündung → Mit Dämpfer**, **Laser → Montiert · ein** und **Feuermodus → Einzelfeuer**. Mit **U** oder **Eingabe** montierst du die Teile zusammen. Ziele und gib einen Schuss ab.
 3. Wähle **U → Führung → Akimbo**. Rechts bleiben 29, links rasten 30 aus der Reserve ein. Drei weitere Schüsse ab rechts lassen 27 rechts, 29 links und 60 in Reserve.
 4. Wechsle zur **Einzelwaffe**. Tausche am Werksschutztisch mit **F** gegen die Mini-Uzi und nimm dann die MP5 zurück. Das Holo ist wieder aktiv. Die linke Ladung bleibt im Holster.
 5. Betritt das Gleisfeld. Erst dieser reguläre Kontrollpunkt sichert den Umbau. Lade das Tramdepot über die Einsatzauswahl. Die MP5 und alle 116 verbliebenen Patronen sind wieder da.
@@ -86,15 +86,17 @@ Ein Fund geht zuerst auf einen freien passenden Platz. Sind alle passenden Plät
 | Raketenwerfer · 1 | 1–2 | Industriehafen, Wagen im offenen Abschnitt | Schulteranschlag, schneller Flug, Wirkung beim Kontakt. |
 | Distanz-Taser · 1 | 3 | Seehotel, Sicherheitsbüro | Zwei Kontakte, höchstens 11 m. Nicht tödlich. |
 
-Normale Kisten geben Werfern keine zusätzliche Sprengreserve. Die Vorräte für Blend und Gas sind getrennt. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Training behalten die bisherigen Modelle ihre Tasten. **Umschalt + 5** zieht den Fernsatz, **Umschalt + 9** den Hitzesatz. **Umschalt + 0** bleibt frei. Das Mausrad erreicht alle 32 Einträge. Auf Touch blätterst du zwischen sechs Klassen. Die 8 zieht weiterhin die Doppel-Korrex als direkten Einstieg ins Paar.
+Normale Kisten geben Werfern keine zusätzliche Sprengreserve. Die Vorräte für Blend und Gas sind getrennt. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Training behalten die bisherigen Modelle ihre Tasten. **Umschalt + 5** zieht den Fernsatz, **Umschalt + 9** den Hitzesatz. **Umschalt + 0** bleibt frei. Das Mausrad erreicht alle 48 Einträge. Auf Touch blätterst du zwischen acht Seiten mit sechs Klassen. Die 8 zieht weiterhin die Doppel-Korrex als direkten Einstieg ins Paar.
 
 ## Was passt woran?
 
-Die [vollständige Übersicht](ARSENAL.md) enthält 31 Grundmodelle, die Doppel-Korrex und sechs Varianten mit Kapazität, zulässigen Griffen und Visieren, Spezialteilen, Führung und Trageplätzen. Alle 30 schiessenden Grundmodelle lassen sich über Kimme und Korn benutzen. Der offene Anschlag nähert den Blick um den Faktor 1,29 an. Schlagzeile erhält keine optische Zielhilfe.
+Die [Übersicht](ARSENAL47.md) führt alle 47 Modelle mit Kapazitäten, Trageplätzen und Ausbauten. Dazu kommen die Doppel-Korrex als eigene Übungsauswahl und sechs freischaltbare Varianten. Der offene Anschlag nähert den Blick um den Faktor 1,29 an. Schlagzeile erhält keine optische Zielhilfe.
 
-Rotpunkt und Holo vergrössern nicht. Beim Paar bleiben die Visiere montiert, beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Kurier 17 hat einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
+Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzeloptik. Beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Bei 33 Grundmodellen entscheidet **Mündung** über das Anbringen und Abnehmen des passenden Aufsatzes. Kurier 17 und VSS haben einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
 
 ## Laden, Auflegen und Wechseln
+
+Bei 26 Modellen gibt es in der Materialausgabe ein [Trommelmagazin oder eine Gurttrommel](ARSENAL47.md#trommelmagazine). Die Trommel verlangsamt den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
 
 Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im HUD links die linke und rechts die rechte Waffe. Ein leeres oder geholstertes zweites Magazin wird beim Verkleinern mitgerechnet. Die Zeit bei **R** ist die Dauer des möglichen nächsten Wechsels mit dem angezeigten Vorrat. Ein Strich bedeutet, dass dieser Wechsel zurzeit entfällt.
 
@@ -107,7 +109,7 @@ Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im 
 | Andere MP5 mit zwei Langmagazinen | 37 | 33 | 20 | 90 |
 | Beide verkleinert, auch bei geholsterter linker Waffe | 30 | 30 | 30 | 90 |
 
-Fehlt Platz in der Reserve, nennt die Vorschau die Anzahl fehlender Plätze. Die Übernahme bleibt gesperrt. Die Verriegelung nach 69 Prozent der Montagedauer prüft die Bilanz nochmals, weil Martin inzwischen einen Vorrat aufgenommen haben kann. Bis dahin bleibt die alte Konfiguration wirksam. Ein bewusster Wechsel auf einen anderen Platz unterbricht die Montage. Grössere Magazine erhöhen die Anschlagzeit um 7,5 Prozent und die Wechselzeit gewöhnlicher Magazine um 11,5 Prozent. Bei der grossen Schrottrommel sind es 13 und 18 Prozent. Einzeln gefüllte Rohre rechnen pro Patrone. Alle Seriengrössen und Erweiterungen entsprechen den vorgeschlagenen Werten.
+Fehlt Platz in der Reserve, nennt die Vorschau die Anzahl fehlender Plätze. Die Übernahme bleibt gesperrt. Die Verriegelung nach 69 Prozent der Montagedauer prüft die Bilanz nochmals, weil Martin inzwischen einen Vorrat aufgenommen haben kann. Bis dahin bleibt die alte Konfiguration wirksam. Ein bewusster Wechsel auf einen anderen Platz unterbricht die Montage. Langmagazine erhöhen die Anschlagzeit um 7,5 Prozent und die Wechselzeit gewöhnlicher Magazine um 11,5 Prozent. Bei der grossen Schrottrommel sind es 13 und 18 Prozent. Einzeln gefüllte Rohre rechnen pro Patrone. Alle Seriengrössen und Erweiterungen entsprechen den vorgeschlagenen Werten.
 
 Mit **R** wechselst du taktisch und behältst Restmunition. Ein zweiter Druck in den ersten 270 ms vor dem Entriegeln beschleunigt geeignete Magazinwechsel. Dabei verlierst du den Inhalt des abgeworfenen Magazins. Im Paar lädt Martin die leere Waffe zuerst. Beim Abbruch zählt, was bis dahin eingerastet ist. Mit einer Korrex und 7 rechts, 0 links und 17 in Reserve sind es nach dem ersten Einsetzen 7, 12 und 5. Drei abwechselnde Schüsse ergeben 5, 11 und 5. Ein Wechsel der Führung allein lässt die Summe von 21 unverändert.
 
@@ -157,7 +159,7 @@ Pfeil, Nagel, Nietbolzen, Leuchtkugel, Taser, beide Werfergranaten und die Raket
 | Archiv und Vorgaben | `archive.js` bei `workshop` und `missions`, `werkstatt.js` bei `attachBench`, `werkstatt-profil.js` bei `decodeProfiles` und `applyWorkshop`, `progress.js` bei `kit`, `fresh`, `newPlus` und `resumeChapter`. |
 | Spielstand und Wertung | `waffen-bestand.js` bei `altbestand`, `pruefeWaffe` und `pruefeMontage`, `save.js` bei `inventory` und `restore`, `sicherung.js` bei `checkBackup` und `replaceBackup`, `bilanz.js` bei `tests` und `recordEvent`, `laufbahn.js` bei `plusNew`. |
 
-Die Waffen tragen `waffenstand: 5`. Die [Übernahme aus 3e9acab](tests/waffenstand5.mjs) prüft zunächst die bisherigen Reserven und ergänzt neu zulässige Sorten mit Bestand null. Das gilt auch für Koffer, Beute und laufende Handgriffe. Bereits gestartete Geschosse behalten ihr Profil. Die Besetzung der vier Rohre, die Restwärme und eine Kühlpause bleiben erhalten. Nach dem Laden sind Vorrotation und Zielerfassung ausgeschaltet.
+Die Waffen tragen `waffenstand: 8`. [Bestand und Übernahme](ARSENAL47-BESTAND.md) beschreiben die aktuelle Fassung und die älteren Stufen. Die [Übernahme aus 3e9acab](tests/waffenstand5.mjs) prüft zunächst die bisherigen Reserven und ergänzt neu zulässige Sorten mit Bestand null. Das gilt auch für Koffer, Beute und laufende Handgriffe. Bereits gestartete Geschosse behalten ihr Profil. Die Besetzung der vier Rohre, die Restwärme und eine Kühlpause bleiben erhalten. Nach dem Laden sind Vorrotation und Zielerfassung ausgeschaltet.
 
 Die älteren Formate werden schrittweise übernommen. Fassung 3 wird vor der Prüfung auf der eingelesenen Kopie umgestellt. Alte Ladungen werden aus dem damaligen Profil rekonstruiert. Ausgemusterte Waffen und ihre laufenden Aktionen entfallen. Verbleibende Waffen auf alten Tauschplätzen bleiben erhalten. Alte Meisterstücke zählen zur Freischaltung weiter. [Prüfung gegen 4746f50](tests/waffenstand4.mjs). Der Dienstplan bleibt bei seinem bisherigen `armory`. Intern steht die Seitenwaffe weiter an Index 0. Die Übernahme arbeitet auf der eingelesenen Kopie und erhält die gezogene Waffe. Ladevorgänge der ersten beiden Fassungen behalten ihren früheren Ablauf, da ihre Anfangsbilanz fehlt. Neu begonnene Wechsel werden beim Laden bis zur gespeicherten Phase nachgerechnet. Alte Kompaktpistolen und Revolver dürfen bis zum ersten freiwilligen Ablegen ihren Hauptplatz behalten. `leftLoaded` unterscheidet ein leergeschossenes Magazin vom ersten Einsetzen. Eine bereits geleerte Loge bleibt leer. Bestehende Flugbahnen behalten ihre Herkunft. Für einen alten Pfeil ohne Besitzer gibt es keine nachträgliche Fokusgutschrift.
 

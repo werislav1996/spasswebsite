@@ -81,7 +81,8 @@ function pruefePaar(obj){
  const [r,l]=obj.children
  const patronen=o=>o.getObjectByName('Sichtpatronen').children[0].geometry.drawRange.count
  assert.equal(r.name,'mp5-R');assert.equal(l.name,'mp5-L')
- assert(r.getObjectByName('Holo')&&l.getObjectByName('Holo'))
+ // Das Visier bleibt in der Konfiguration. Im Paarbetrieb ruht es auch am Boden.
+ assert(!r.getObjectByName('Holo')&&!l.getObjectByName('Holo'))
  assert.equal(patronen(r)*4,patronen(l)*11)
  assert(patronen(l)>0)
 }

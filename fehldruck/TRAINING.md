@@ -2,6 +2,8 @@
 
 Klicke im Hauptmenü auf **Üben**. Hinter der Kiste mit der Aufschrift **MR / 71** kannst du in Ruhe umbauen und die Querbahn beobachten. Links hinter der Wand **West** führt ein kurzer Weg ans Lager. Der **Ost**-Gang führt seitlich um die Container. Auf der Mittellinie stehen drei Holzscheiben in unterschiedlicher Entfernung.
 
+Alle [47 Modelle](ARSENAL47.md) sind sofort über das Mausrad erreichbar. Auf dem Touchscreen öffnet langes Drücken der Wechseltaste das Waffenrad. Die sechs Klassen verteilen sich auf acht Seiten. Die Doppel-Korrex bleibt als 48. Auswahl über ihre bisherige Taste **8** erreichbar.
+
 [Hof mit Fernsatz](previews/gefecht/fernsatz-hof.jpg) · [Touch hoch](previews/gefecht/hof-hoch.jpg) · [Touch quer](previews/gefecht/hof-quer.jpg) · [Papierprobe mit 320 × 568](previews/gefecht/papier-320.jpg) · [Pause mit 568 × 320](previews/gefecht/pause-568.jpg) · [Fokus und Einsatzwege](FOKUS.md)
 
 ## Trefferszenen

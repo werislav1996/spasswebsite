@@ -373,4 +373,4 @@ for(const [id,variant,faktor] of [['rifle',null,4.8],['rifle','prisma',6],['m82'
  lauf(s,100,{aim:true})
  assert.equal(zoom(s.w),faktor)
 }
-console.log('A–C einschliesslich Beutetausch, Magazinbilanz, Teilabbruch, acht Explosionen im Hafen, Kontrollpunkten, Griffen und 28 offenen Visierungen bestanden.')
+console.log('A–C einschliesslich Beutetausch, Magazinbilanz, Teilabbruch, acht Explosionen im Hafen, Kontrollpunkten, Griffen und '+(Object.keys(GUNS).length-2)+' offenen Visierungen bestanden.')

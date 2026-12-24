@@ -26,7 +26,8 @@ export function panzerwirkung(v,schaden,waffe,station,kontext){
  // Anonyme Alttreffer bleiben auf der bisherigen Schadenskurve.
  let faktor=schaden<66?.2:1
  if(waffe){
-  if(kontext?.load==='explosive')faktor=.75
+  if(kontext?.load==='armor'&&!kontext.druck&&['quad','rocket'].includes(waffe))faktor=2.25
+  else if(kontext?.load==='explosive')faktor=.75
   else if(werfer.has(waffe))faktor=1
   else if(waffe==='grenade'||waffe==='wrack')faktor=.45
   else if(kontext?.bord)faktor=.2

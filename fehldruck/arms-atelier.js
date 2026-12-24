@@ -3,6 +3,9 @@
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,orange,
   group,box,oval,cyl,barrel,rod,bevel,screw,legend,wear,streak} from './arms-mesh.js';
 
+import {querrolle} from './arms-trommel.js';
+import {capacity} from './ausruestung.js';
+
 const teal=0x36d2b9,blue=0x214063,yellow=0xfacb32;
 const sides=[-1,1];
 function hinge(parent,name,...pos){
@@ -113,7 +116,12 @@ function lmg(a,{stock,ironSights,witness}){
   box(lid,yellow,0,23,182,43,3,9);
   box(lid,K,0,24,193,43,3,8);
   legend(lid,'DAUERAUFTRAG',-38.2,7,120,139,13,-PI/2);
-  const boxMag=a.bin=hinge(g,'Gurtkasten',-62,-85,-125);
+  const bin=a.bin=hinge(g,'Gurtkasten',-62,-85,-125);
+  const boxMag=a.kasten=hinge(bin,'Kastenhülle');
+  a.gurtrolle=hinge(bin,'Magazin · drum');
+  a.gurtrolle.userData.magazine='drum';
+  a.rollenGriff=querrolle(a.gurtrolle,a,capacity({id:'lmg',magazine:'drum'}));
+  a.rollenStand=a.gurtrolle.getObjectByName('Sichtpatronen');
   bevel(boxMag,olive,0,0,0,93,126,105,9);
   for(const k of [-49,48])bevel(boxMag,coal,0,k,0,99,12,109,4);
   for(const k of [-36,-14,9,32])box(boxMag,iron,-47,0,k,4,88,8);

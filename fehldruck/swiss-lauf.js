@@ -3,6 +3,7 @@
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
 import {ortsstand} from './swiss-ortsstand.js'
 import {werkstand} from './swiss-werkstand.js'
+import {frueherDienst} from './swiss-altdienst.js'
 import {alteStationen,neueStrasse,fahrpause} from './swiss-mittelland-stand.js'
 import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
 import {folge,rangVon,internAn,nachfolger,istFinale} from './swiss-reihenfolge.js'
@@ -43,7 +44,7 @@ export function lesen(raw){
  try{
   if(typeof raw!=='string'||raw.length>1350000)return null
   const s=JSON.parse(raw),q=s.sw
-  if(!swissID(s.op)||!q||s.mode!=='play'||s.practice!==false||s.version!==2||s.armory!==5||![5,6].includes(s.waffenstand)||
+  if(!swissID(s.op)||!q||s.mode!=='play'||s.practice!==false||s.version!==2||s.armory!==5||![5,6,7,8].includes(s.waffenstand)||
     q.bau!==undefined&&q.bau!==2||q.v!==1||q.probe!==undefined&&typeof q.probe!=='boolean'||q.done!==false||!rangVon(q.n)||atlas[q.n-1].id!==s.op||!index(q.phase,6)||!index(q.reached,6)||
     s.stage!==q.phase||!index(s.checkpoint,5)||s.checkpoint>s.stage||!level.includes(s.difficulty)||
     !number(s.t,0,1e7)||!number(s.energy,0,200)||!Number.isInteger(s.energy)||!number(s.p.hp,.0001,100)||
@@ -80,6 +81,7 @@ export function lesen(raw){
   // Nur vollständige alte AC-Spielstände dürfen den Flugauftrag nachtragen.
   if(q.n===10&&q.ride?.bordVersion===1&&!q.flugplatz||q.n!==10&&q.flugplatz!==undefined)return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
+  frueherDienst(s,m)
   if(!alteStationen(q)||!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
       !number(d.open,0,1)||![0,1].includes(d.ziel)||typeof d.used!=='boolean'||d.used&&!m.doors[i].storm||

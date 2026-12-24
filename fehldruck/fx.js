@@ -3,6 +3,7 @@ import {koerper,ort} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
 import {modul} from './munition.js'
+import {doppeltrommel} from './ausruestung.js'
 import {zonenRadius} from './wirkung.js'
 import {flammenspur} from './flammenspur.js'
 import {focusLeft} from './fokus.js'
@@ -518,7 +519,7 @@ export function createFX(scene){
       }
       if(dist(s.p,e)>24)continue
       const pose=ruhePose(e)||koerper(e,s.t)
-      const at=gelenk(pose,q.key),bow=q.id==='bow',rivet=q.id==='rivet'
+      const at=gelenk(pose,q.key),bow=q.id==='bow'||q.id==='harpoon',rivet=q.id==='rivet'
       const anchor=point.copy(at).add(tail.copy(q.delta).applyQuaternion(turn))
       const d=bow?.49:rivet?.173:.104
       tail.copy(q.dir).applyQuaternion(turn).multiplyScalar(-d*clamp((q.until-s.t)*4)).add(anchor)
@@ -534,7 +535,7 @@ export function createFX(scene){
     if(e.visorBroken)for(let j=0;j<(low?2:5);j++)toss('shard',hit,signed()*2,1+random()*2,signed()*2,.091,grey,.58);
     if(e.ko||e.neutral)return
     const actor=s.enemies[e.target]
-    if(actor&&['bow','nail','rivet'].includes(e.id)&&e.load!=='explosive')anheften(s,actor,e,v)
+    if(actor&&['bow','nail','rivet','harpoon'].includes(e.id)&&e.load!=='explosive')anheften(s,actor,e,v)
     // Ausgerissene Fäden und eine Richtung bleiben auch ohne Druckfarbe.
     if(e.zone!=='head'){
       const n=low?1:e.heavy?5:3
@@ -593,9 +594,20 @@ export function createFX(scene){
       if(e.wasser&&(e.type==='boom'||e.type==='impact'))return
     }
     if(!options.flash&&!options.low&&(e.type==='hostile'||e.type==='shot'&&(!e.silencer||e.load==='dragon')&&
-      !['bow','nail','rivet','bar','taser'].includes(e.id))){
+      !['bow','nail','rivet','harpoon','bar','taser','flamme'].includes(e.id))){
       const q=e.type==='hostile'?e.pos:e.origin
       if(q&&dist(s.p,q)<18){flashAt=s.t;light.position.set(q.x,q.y,q.z)}
+    }
+    if(e.type==='ladung'){
+      const c={signal:0xff9b28,buoy:0x39ebef,emp:0x7eafff,smoke:0xa8b7c6}[e.load]
+      for(let j=0;j<(options.low?5:13);j++){
+        const a=j*2.4,p=e.pos
+        if(e.load==='emp'){
+          const end={x:p.x+.88*Math.cos(a),y:p.y+.56*signed(),z:p.z+.88*Math.sin(a)}
+          trace(p,end,c,.033,.13+j*.007)
+        }else toss(e.load==='smoke'?'smoke':'spark',p,Math.cos(a),.5+random(),Math.sin(a),.112,c,.48)
+      }
+      return
     }
     if(e.type==='focusStart'){
       if(!options.motion){
@@ -611,7 +623,7 @@ export function createFX(scene){
     if(e.type==='damage'){fracture(s,e,options);return;}
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
-      if(e.version===4&&e.pave==='rakete'||['bow','bar','taser','flamer'].includes(e.id))return;
+      if(e.version===4&&e.pave==='rakete'||['bow','bar','taser','flamer','flamme','harpoon'].includes(e.id))return;
       if(e.load==='dragon'||e.load==='fire'){
         const bright=e.load==='dragon',f=vec(e.yaw,e.pitch),side=vec(e.yaw+R);
         const n=bright?(options.low?6:16):3;
@@ -887,9 +899,9 @@ export function createFX(scene){
       if(a.trommel){
         // Schnellwechsel wirft genau einen Körper ab. Die Doppeltrommel
         // verwendet denselben Schwerpunkt und dieselbe Flugbahn.
-        const d=a.trommel==='carbine'?.14:size*.93
+        const paar=doppeltrommel(a.trommel),d=paar?.14:size*.93
         part(size*.22,.062,size*.62,.04,c)
-        for(const dx of a.trommel==='carbine'?[-.07,.07]:[0]){
+        for(const dx of paar?[-.07,.07]:[0]){
           const px=x+dx*Math.cos(yaw),pz=z-dx*Math.sin(yaw)
           put(reeds,px,y,pz,d,.075,d,c,R+tilt,yaw)
           const sign=a.bounces?-1:1
@@ -1006,6 +1018,17 @@ export function createFX(scene){
       }
       return;
     }
+    if(item==='harpoon'){
+      const d=.79/(Math.hypot(q.vx,q.vy,q.vz)||1)
+      const tail={x:x-q.vx*d,y:y-q.vy*d,z:z-q.vz*d}
+      const tone=q.load==='buoy'?0x35edfa:q.load==='reel'?0xff793f:brass
+      line(tail,q,.037,steelColor)
+      line(q,{x:x-q.vx*d*.19,y:y-q.vy*d*.19+.084,z:z-q.vz*d*.19},.034,tone)
+      put(blob,tail.x,tail.y,tail.z,.078,.078,.078,tone)
+      if(q.load==='reel')line(tail,q.origin,.009,0xd8b88b)
+      if(q.load==='buoy')put(glows,x,y,z,.34,.34,.34,tone)
+      return
+    }
     if(item==='taser'){wires(q.origin,q);return}
     if(item==='gl'||item==='werfer'||item==='sechser'||item==='rocket'||item==='quad'||item==='flare'){
       const speed=Math.hypot(q.vx,q.vy,q.vz)||1;
@@ -1014,7 +1037,9 @@ export function createFX(scene){
       const rear=item==='quad'?.38:rocket?.58:flare?.148:.224;
       line(q,tail(rear),rocket?.129:flare?.069:.116,rocket?0x49584c:flare?brass:charcoal);
       line(q,tail(rear*.31),rocket?.134:.121,rocket?ox:flare?white:brass);
-      line(tail(rear*.74),tail(rear*.92),rocket?.154:.143,brass);
+      const farbe={smoke:0xb3bdce,signal:0xffcc41,emp:0x58b2ff,armor:0xea632d}[q.load]
+      line(tail(rear*.74),tail(rear*.92),rocket?.154:.143,farbe??brass);
+      if(farbe)put(glows,x,y,z,.32,.32,.32,farbe);
       if(item==='sechser'||item==='gl'||item==='werfer'){
         const tint=q.load==='fire'?0xff5c15:q.load==='gas'?0xbadb39:q.load==='flash'?white:item==='sechser'?0xefa047:teal;
         line(tail(rear*.42),tail(rear*.66),.137,tint);
@@ -1047,7 +1072,9 @@ export function createFX(scene){
       const tail=d=>({x:x-q.vx*d/speed,y:y-q.vy*d/speed,z:z-q.vz*d/speed})
       const back=tail(nail?.15:.24)
       line(back,q,nail?.024:.043,steelColor)
-      put(blob,x,y,z,.054,.054,.054,nail?white:brass)
+      const c={marker:0x49dfcf,impulse:0x6b8fff,heavy:0xd77139,signal:0xffb624}[q.load]
+      put(blob,x,y,z,.054,.054,.054,c??(nail?white:brass))
+      if(c)line(back,tail(nail?.36:.49),.027,c)
       if(focusLeft(s)&&speed>28&&(q.age??s.t-q.born)>.014){
         const p=tail(.32)
         put(dust,p.x,p.y,p.z,.052,.048,.052,grey)
@@ -1326,6 +1353,22 @@ export function createFX(scene){
       line(a.a,a.b,a.w*clamp(a.life/a.full),a.c);a.life-=dt;
     }
     for(const q of s.projectiles)missile(s,q,options);
+    for(const q of s.harpunen??[]){
+      if(t>=q.bis)continue
+      const end={x:q.x+.37,y:q.y+.18,z:q.z+.28}
+      line(q,end,.033,steelColor)
+      put(blob,end.x,end.y,end.z,.082,.082,.082,0xff9035)
+      if(current(s.w)?.id==='harpoon'&&clear(s,eyes(s.p),q,.04))line(q,muzzle(s),.007,0xd8b88b)
+    }
+    for(const v of s.sw?.konvoi??[])if(v.empBis>t){
+      const r=.6+.21*Math.sin(t*21)
+      put(glows,v.x,v.y+2.22,v.z,r,r,r,0x52b5ef)
+    }
+    if(s.beacon?.boje&&s.beacon.until>t){
+      const {x,y,z}=s.beacon
+      put(blob,x,y+.05*Math.sin(t*5),z,.42,.29,.42,0x35edfa)
+      put(glows,x,y+.07,z,.6,.65,.6,0x35edfa)
+    }
     // Nach einem Holztreffer übernimmt die Fundstückdarstellung den Bolzen.
     for(const q of s.clouds) {
       const phase=clamp((q.until-t)*2)*clamp((6.04-(q.until-t))*1.87);

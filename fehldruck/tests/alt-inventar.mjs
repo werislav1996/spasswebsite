@@ -125,7 +125,7 @@ for(const slot of [1,2]){
  const vorher=frueher(slot),id=vorher.w.slots[slot].id
  const laden=s=>restore(JSON.stringify(s),s.op)
  const s=laden(vorher)
- assert(s&&s.altbestand&&s.waffenstand===6)
+ assert(s&&s.altbestand&&s.waffenstand===8)
  assert.equal(s.armory,vorher.armory)
  assert.equal(s.w.slot,slot)
  assert.deepEqual(s.w.slots.map(g=>g.id),['pistol','compact','revolver'])

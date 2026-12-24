@@ -1,5 +1,6 @@
 import {schwerePose,schwereHand} from './arms-schwer.js';
 import {flamePressure} from './weapons.js';
+import {kastenHand} from './arms-work.js';
 import {behalten,menge} from './arms-ladung.js';
 // Die Rahmenbewegung wird vor dem Festlegen der Hände ausgewertet.
 // Weltzeit bewegt die Mechanik. Nur die Präsentation benutzt die Menüuhr.
@@ -8,7 +9,7 @@ const nn=new T.Vector3(),pivot=new T.Vector3(),angles=new T.Euler(),turn=new T.Q
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ramp=(v,a,b)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u)};
 const pulse=(v,a,b,c,d)=>ramp(v,a,b)*(1-ramp(v,c,d));
-const hinten={eagle:64,sechser:267,rotation:267,shield:46,bar:74,fern:309,flamer:159,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:72,akm:284,sg550:281,
+const hinten={rivet:277,shield:46,g18:38,b93:62,p90:211,vector:269,mp7:196,bizon:268,scar:321,aug:297,famas:297,g36c:281,vss:274,spas:318,aa12:294,m60:337,mg42:336,harpoon:273,eagle:64,sechser:267,rotation:267,bar:74,fern:309,flamer:159,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:247,akm:284,sg550:281,
   rifle:264,m82:306,bow:267,carbine:287,lever:265,pump:264,lmg:265,double:279,rocket:418,quad:330,gatling:99,gl:271};
 export function seitenlage(a,g,view,front){
  const {menu,install,ratio,fov}=view;
@@ -26,23 +27,31 @@ export function seitenlage(a,g,view,front){
   a.guard.updateMatrix();
   a.points.extra.position.set(0,g.extra==='guard'?-25:122,22).applyMatrix4(a.guard.matrix);
  }
- const paar=g.akimbo,z=hinten[g.id]||50,l=front+z;
+ const paar=g.akimbo,trommel=g.magazine==='drum',kurz=g.geklappt||g.schaft==='none'||paar;
+ const z=kurz&&a.serieSchaft?68:!kurz&&g.schaft&&['pistol','g18','b93','revolver','nail'].includes(g.id)?218:hinten[g.id]||50,l=front+z;
  const radius=(front-z)*.5;
- const schmal=ratio<.91,bildweite=schmal?(paar?.704:.825):ratio>2?.495:.56;
+ const schmal=ratio<.91,bildweite=schmal?(paar?(trommel?.50:.704):.825):ratio>2?.495:.56;
  const scale=Math.tan(fov*Math.PI/360),width=scale*ratio;
- const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+(paar?(g.magazine==='drum'?559:g.magazine==='long'?490:426):g.id==='flamer'?446:g.id==='uzi'||g.id==='rotation'?364:g.id==='shield'?420:286)/scale*.645);
+ const einzel=g.id==='flamer'?446:g.id==='shield'?420:g.id==='uzi'||g.id==='rotation'?364:trommel&&['g18','b93','mp7'].includes(g.id)?351:286;
+ const hoehe=paar?(trommel?606:g.magazine==='long'?490:426):einzel;
+ const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+hoehe/scale*.645);
  const d=tiefe+l*.078;
  // Eine leichte Verkürzung gibt dem Gehäuse in der Seitenansicht Tiefe.
  // Auch die kurze Version bleibt mit langem Dämpfer vollständig im Bild.
  // Die obere Hand bleibt auf ihrer Körperseite. Sonst verdeckt der rechte
  // Unterarm im gespiegelten Hochformat die zweite Waffe.
  const oben=side===mirror;
- const ang=1.305-(schmal?.09:0),versatz=paar?(oben?1:-1)*(schmal?.075:.118):0;
- turn.setFromEuler(angles.set(.175,mirror*ang,mirror*-.083,'YXZ'));
+ const ang=1.305-(schmal?.09:0)-(trommel&&g.id==='g36c'?.31:0);
+ const versatz=paar?(oben?1:-1)*(schmal?(trommel?.094:.075):.118):0;
+ const seitlich=trommel?Math.max(schmal?.105:.171,Math.min(.253,(.4*l+26)/(width*d))):schmal?.088:.114;
+ // Bei grossen Magazinen zeigen beide Griffrücken zur jeweiligen
+ // Schulter. So kreuzt kein Unterarm die Sicht auf die untere Rolle.
+ const blick=paar&&trommel?side:mirror;
+ turn.setFromEuler(angles.set(.175,blick*ang,blick*-.083,'YXZ'));
  pivot.set(0,-13,-radius).applyQuaternion(turn);
  const centre=(schmal?.12:g.id==='flamer'?.216:g.id==='uzi'||g.magazine==='long'||g.magazine==='drum'?.115:.032)+(menu?.shift||0);
- nn.set((-.046*mirror+(paar?side*(schmal?.088:.114):0))*width*d,
-   (centre+versatz*2.2)*d*scale,-d*(paar&&(schmal||view.left?oben:!oben)?1.064:1)).sub(pivot);
+ nn.set((-.046*mirror+(paar?side*seitlich:0))*width*d,
+   (centre+versatz*2.2+(paar&&trommel&&!oben&&!schmal?.175:0))*d*scale,-d*(paar&&(schmal||view.left?oben:!oben)?1.064:1)).sub(pivot);
  body.position.lerp(nn,blend);
  body.quaternion.slerp(turn,blend);
  if(g.id==='mp'&&a.stock&&a.compact?.visible)a.stock.visible=false;
@@ -65,8 +74,8 @@ export function ladespur(w,g,t,hand){
  const active=r.hands?.[k]||'R';
  let u=prog*n-k;
  if(active!==hand)return {hand:active,u:0,prog,part:prog*n-k,r:null};
- const lock=({uzi:.655,akm:.72,m82:.68,flamer:.73})[g.id]??.69;
- const out=({uzi:.29,akm:.36,m82:.345,flamer:.28})[g.id]??.32;
+ const lock=({m60:.76,mg42:.76,uzi:.655,akm:.72,m82:.68,flamer:.73})[g.id]??.69;
+ const out=({m60:.34,mg42:.34,uzi:.29,akm:.36,m82:.345,flamer:.28})[g.id]??.32;
  if(lock!==.69){
   u=u<out?u/out*.32:u<=lock?.32+(u-out)/(lock-out)*.37:.69+(u-lock)/(1-lock)*.31;
  }
@@ -339,24 +348,40 @@ export function ausgabeHands(a,g,v,main,off,track){
   const seq=view.install?.phase??0,now=view.install;
   const raised=view.menu?ramp(view.menu.time,.018,.238):1-ramp(seq,.57,.98);
   main.finger.rotation.y-=.8*raised;
+  if(view.menu&&!g.akimbo&&id!=='bar'&&id!=='shield'){
+   // Beim Vorzeigen lockert sich die Haupthand am Griffende. Die Schale
+   // bleibt frei, der Daumen liegt weiterhin an der hinteren Fase.
+   const kurz=g.magazine==='drum'&&['g18','b93','mp7'].includes(id);
+   track(main.g,a.body,-2,kurz?-78:-98,kurz?13:22,-.21,.09,-.06,raised);
+   main.finger.rotation.y+=.58*raised;
+   main.finger.rotation.x-=.45*raised;
+   main.thumb.rotation.z+=.12*raised;
+  }
   if(!g.akimbo){
    // Beim Präsentieren stützt der Handballen die Unterkante. Beim Einrasten
    // wandert der Daumen vom gewählten Beschlag zurück zum Vorderschaft.
-   if(view.menu&&a.mag&&a.supports[g.support]&&a.magHold&&(a.module||a.hands[g.support])){
+   if(view.menu&&(g.support==='fold'||g.support==='loop')&&a.supports[g.support]){
+    const f=a.supports[g.support],abstand=g.support==='loop'?83:id==='aug'?119:103;
+    track(off.g,f,-13,-abstand,4,.08,.13,1.45,raised);
+   }else if(view.menu&&a.mag&&!['aug','famas','uzi'].includes(id)&&a.supports[g.support]&&a.magHold&&(a.module||a.hands[g.support])){
     // Zur Bemusterung wird die Waffe unter dem Magazin gehalten.
     // Schiene, Unterlauf und Verschluss bleiben auf ganzer Länge frei.
-    const [x,y]=a.magHold,drum=g.magazine==='drum';
-    const tiefe=drum?-y+(id==='carbine'?42:Math.abs(x)-12):Math.abs(y)*1.55+11;
-    track(off.g,a.mag,-9,-tiefe,12,.03,.14,1.47,raised);
+    const boden=g.magazine==='drum'?a.feeder.drum.mag.userData.unten:null;
+    const tiefe=boden?-boden[1]+7:Math.abs(a.magHold[1])*1.55+11;
+    track(off.g,a.mag,(boden?.[0]??0)-9,-tiefe,12,.03,.14,1.47,raised);
+   }else if(id==='nail'&&g.support==='guard'){
+    // Den Locher am Magazinboden halten, damit der Handschutz sichtbar bleibt.
+    track(off.g,a.body,-13,-165,-153,.03,.18,1.45,raised);
    }else track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const teile=['load','magazine','silencer','laser','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const teile=['load','magazine','silencer','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
     const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);
     track(off.g,a.points[end],-20,2,-4,.12,.19,.55,snap);
-    if(before.magazine!==after.magazine&&a.spare){
+    if(before.magazine!==after.magazine&&a.gurtrolle)kastenHand(a,off,track,seq);
+    if(before.magazine!==after.magazine&&a.spare&&!a.gurtDeckel){
      const hold=a.holds[after.magazine],phase=now.magPhase??seq;
      const trommel=before.magazine==='drum'||after.magazine==='drum';
      if(trommel)track(off.g,a.mag,...a.holds[before.magazine],.21,.23,.69,pulse(phase,.01,.109,.301,.368));

@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict'
 import {GUNS,VARIANTS,makeGun,createWeapons,current,weaponSpec,commitConfig,
         updateWeapons,pickup,select,applyDefault,fitVariant,cancelReload,muzzle,muzzleBlocked,laserRay,zoom,supplies} from '../weapons.js'
-import {config,validConfig,setConfig,upgradeGun,groups,slotIndex,slotNumber,fitsSlot,targetSlot,canPair} from '../ausruestung.js'
+import {sperrgrund,klappbar,config,validConfig,setConfig,upgradeGun,groups,slotIndex,slotNumber,fitsSlot,targetSlot,canPair} from '../ausruestung.js'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {stand,eyes,vec,wall} from '../space.js'
 const dt=1/120
-const anzahl=g=>g.mag+g.left+g.reserve
+const anzahl=g=>g.mag+g.left+g.reserve+(g.zweitMag??0)
 const schuss=e=>e.type==='shot'
 function pruefstand(id='pistol',welt=false){
  const s=welt?newGame():{p:{x:0,y:0,z:0,pitch:0,yaw:0,eye:1.65,speed:0,ground:true},w:createWeapons()}
@@ -38,10 +38,15 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
   const g=makeGun(id),optionen=groups(g,v)
   let möglich=[config(g)]
   for(const {key,options} of optionen){
-   assert(options.length>1&&options.some(q=>!q.disabled))
+   assert(options.length>1)
+   assert.notEqual(key,'daempfer')
+   if(key==='silencer'&&['match','kurier','sturm'].includes(v))
+    assert(options.find(q=>q.value===true).disabled,'Feste Mündung muss die Montage sperren')
+   assert(options.some(q=>!q.disabled))
    möglich=möglich.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
   }
   for(const c of möglich){
+   if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,v,c));continue}
    const r=pruefstand(id);r.w.variant=v
    assert(validConfig(r.g,v,c))
    const start=anzahl(r.g)
@@ -90,9 +95,9 @@ assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
 assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
 assert(!validConfig({id:'dual'},null,config({id:'dual'})))
 for(const id of Object.keys(GUNS)){
- assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle'].includes(id))
- assert.equal(fitsSlot(id,0),canPair(id)||id==='taser')
- assert.equal(fitsSlot(id,2),!['pistol','dual','compact','taser','revolver','eagle'].includes(id))
+ assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle','g18','b93','mp7'].includes(id))
+ assert.equal(fitsSlot(id,0),canPair(id)||['taser','p90','vector','bizon'].includes(id))
+ assert.equal(fitsSlot(id,2),!['pistol','dual','compact','taser','revolver','eagle','g18','b93'].includes(id))
  assert.equal(fitsSlot(id,1),fitsSlot(id,2))
  assert(!fitsSlot(id,3))
 }

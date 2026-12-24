@@ -2,7 +2,9 @@
 
 [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
 
-Die 3D-Werkstatt führt **31 Grundmodelle**. Der Schiessstand hat **32 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
+Die 3D-Werkstatt führt **47 Grundmodelle**. Der Schiessstand hat **48 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
+
+Die [aktuelle Übersicht für alle 47 Modelle](ARSENAL47.md) nennt Kapazitäten, Schäfte und Optiken. Die folgenden Detailtabellen dokumentieren die 31 bisherigen Modelle und deren Fundorte vor der Erweiterung. Für die aktuelle Teilewahl gilt der Eintrag in der Werkstatt.
 
 ## So liest du die Tabellen
 
@@ -92,20 +94,24 @@ Die **Prisma 7** bleibt auch ohne Glas eine eigene Variante. Die feste **Prisma-
 
 | Waffe | Ladungen | Schalldämpfer |
 | --- | --- | --- |
-| Korrex 9, Doppel-Korrex, Kleingedrucktes, Lettern 36, Kurzlauf, MP5, Mini-Uzi, Spalte 5, SG 550 | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, auch im Paar |
+| Korrex 9, Kleingedrucktes, Setzer .44, Desert Eagle, Glock 18, Beretta 93R, Deckblatt | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, bei Paarwaffen an beiden Händen |
+| Lettern 36, MP5, Mini-Uzi, P90, Vector, MP7, PP-19 Bizon | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, auch beim Kurzlauf |
+| Spalte 5, SG 550, AKM, Nachtrag, Randnotiz, SCAR-H, AUG, FAMAS, G36C | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja |
+| Dauerauftrag, M60, MG42 | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja |
+| Dauerfeuer | Standard, Hartkern, Betäubung, Brand, Explosiv | Nein |
 | Präzisions-Korrex, Sturm | Standard, Hartkern, Betäubung, Brand, Explosiv | Feste Mündungsbremse oder Kompensator |
-| Kurier 17 | Standard, Hartkern, Betäubung, Brand, Explosiv | Integriert |
-| Nachtrag, Dauerauftrag, Dauerfeuer, Deckblatt | Standard, Hartkern, Betäubung, Brand, Explosiv | Nein |
-| Setzer .44, AKM, Randnotiz | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, beim Setzer auch im Paar |
-| Desert Eagle | Standard, Hartkern, Betäubung, Brand, Explosiv | Ja, auch im Paar |
+| Kurier 17, VSS Vintorez | Standard, Hartkern, Betäubung, Brand, Explosiv | Integriert |
 | Prisma 7 | Hartkern (Vorgabe), Brand, Explosiv | Ja |
-| Fernsatz | Standard, Hartkern, Brand, Explosiv | Ja |
-| Barrett M82 | Standard, Hartkern, Brand, Explosiv | Ja |
-| Falke, Schnellzug | Standardbolzen, Explosivbolzen, Brandbolzen | Nein |
-| Walze 12, Rotationsdruck | Schrot, Slug, Dragon’s Breath, Explosiv | Ja |
-| Schlussstrich | Schrot, Slug, Dragon’s Breath, Explosiv | Nein |
-| Granatwerfer, Sechserdruck | Spreng, Blend, Gas | Nein |
-| Hitzesatz, Leuchtfeuer, Raketenwerfer, Vierdruck, Distanz-Taser, Locher, Nietwerk, Schlagzeile | Modellgebundene Funktion, keine Sortenwahl | Nein |
+| Fernsatz, Barrett M82 | Standard, Hartkern, Brand, Explosiv | Ja |
+| Falke, Schnellzug | Standardbolzen, Explosivbolzen, Brandbolzen, Ortungsbolzen | Nein |
+| Walze 12, Schlussstrich, Rotationsdruck, SPAS-12, AA-12 | Schrot, Slug, Dragon’s Breath, Explosivschrot | Ja |
+| Granatwerfer, Sechserdruck | Spreng, Blend, Gas, Rauch, Signal | Nein |
+| Raketenwerfer, Vierdruck | Standard, Panzer, EMP, Rauch, Signal | Nein |
+| Leuchtfeuer | Standard, Rauch, Signal | Nein |
+| Locher | Standardnagel, Markiernagel, Impulsnagel | Nein |
+| Nietwerk | Standardbolzen, Wuchtbolzen, Signalbolzen | Nein |
+| Harpunengewehr | Freie Harpune, Rückholleine, Leuchtboje | Nein |
+| Hitzesatz, Distanz-Taser, Schlagzeile | Modellgebundene Funktion, keine Sortenwahl | Nein |
 
 Für die Vorräte und die Schusswerte gelten [munition.js](munition.js) und [weapons.js](weapons.js). Die mechanischen Teile und festen Mündungen prüft [ausruestung.js](ausruestung.js). [Tests der Munition](tests/munition.mjs) vergleichen die Montage, das tatsächlich eingelegte Geschoss, den Vorrat und den gespeicherten Zustand. [Wirkung im Raum](WIRKUNG.md) erklärt Deckung, Nachbrand und Sicht.
 

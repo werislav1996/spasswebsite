@@ -3,13 +3,14 @@
 import {config,fireModes,groups} from './ausruestung.js'
 import {current,variantFor,commitConfig} from './weapons.js'
 import {loadTypes} from './munition.js'
+import {suchbar} from './arsenal-ladung.js'
 import {unterWechsel} from './unterlauf.js'
 import {wechsel} from './swiss-bord.js'
 import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {sperre} from './montage.js'
 
 export const haltMs=300
-export const modus={single:'Einzel',burst:'Salve',auto:'Auto',both:'Beide'}
+export const modus={pump:'Pumpe',single:'Einzel',burst:'Salve',auto:'Auto',both:'Beide'}
 const eintrag=(key,icon,text,locked=false)=>({key,icon,text,locked:!!locked})
 const bord={
  car:[['mirror','Rückblick'],['front','Vorne']],tank:[['auto','MG'],['cannon','Kanone']],
@@ -32,8 +33,11 @@ export function waffenAktion(s){
  if(s.held||s.transit)return null
  const wait=!!(s.pose||w.mode||w.install||w.reload||w.outgoing||w.switchUnder||w.swing||w.contact||t<w.ready)
  const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
- if(g.under?.active)return eintrag('wahl','ammo','Munition',wait)
- if(id==='quad')return alt('lock',g.seek?'Frei':'Erfassen')
+ if(g.under?.active)return g.support==='flamme'?null:eintrag('wahl','ammo','Munition',wait)
+ if(id==='quad')return alt('lock',!suchbar(g)?'Nur frei':g.seek?'Frei':'Erfassen',!suchbar(g))
+ if(id==='sechser')return alt('swap','Kammer',g.mag<2)
+ if(id==='harpoon')return alt('hook','Einholen',!s.harpunen?.some(q=>q.bis>t))
+ if(id==='spas')return alt('swap',g.fireMode==='pump'?'Halbauto':'Pumpe')
  if(id==='gatling')return alt('rotor',g.motor?'Stopp':'Vorlauf',g.hot||!g.mag)
  if(id==='pump')return alt('shove','Stossen')
  if(id==='revolver')return g.alt?null:alt('cock','Spannen',!(g.mag||g.left))
@@ -41,10 +45,10 @@ export function waffenAktion(s){
  if(modes.length>1){
   const m=modes[(modes.indexOf(g.fireMode)+1)%modes.length]
   return id==='double'?alt(m==='single'?'one':'both',m==='single'?'Ein Lauf':'Beide'):
-   alt(m,m==='burst'&&id==='compact'?'Doppel':modus[m])
+   alt(m,m==='burst'&&['compact','vector'].includes(id)?'Doppel':modus[m])
  }
  if(id==='pistol')return variantFor(w,g)==='match'?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
- if(g.optic==='scope')return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
+ if(!g.akimbo&&['scope','thermal','side','hybrid'].includes(g.optic))return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
  const options={
   lever:['lever','Schnell','Gezielt'],bar:['bar','Wucht','Querhieb'],shield:['shield','Heben','Senken'],
   nail:['nail','Druck','Leise'],rivet:['rivet','Doppel','Einzel'],flare:['flash','Leuchten','Blenden'],
@@ -57,7 +61,7 @@ export function laufAktion(s){
  const g=current(s.w)
  if(!g.under||s.sw?.seat||s.held||s.transit)return null
  const werfer=g.support==='werfer',an=g.under.active
- return eintrag('under',an?'upper':werfer?'lower':'scatter',an?'Gewehr':werfer?'Werfer':'Schrot',s.pose||!unterWechsel(s.w,s.t))
+ return eintrag('under',an?'upper':werfer?'lower':'scatter',an?'Gewehr':werfer?'Werfer':g.support==='flamme'?'Flamme':'Schrot',s.pose||!unterWechsel(s.w,s.t))
 }
 const objekt={
  call:['signal','Rufen'],entrance:['door','Öffnen'],newspaper:['paper','Nehmen'],chair:['hand','Greifen'],
@@ -108,8 +112,11 @@ export function radAktionen(s){
  const a=waffenAktion(s),u=laufAktion(s)
  if(a)liste.push(a)
  if(u)liste.push(u)
+ if(options('zoom')&&!g.akimbo&&a?.icon!=='zoom'&&!g.under?.active)
+  liste.push(eintrag('optik','zoom',options('zoom')[1-g.zoom].label,!frei))
+ if(g.magazine==='coupled'&&!g.under?.active)liste.push(eintrag('koppeln','swap','Schwenken',!frei))
  if(loadTypes(g.id,v).length>1)liste.push(eintrag('load','ammo','Hauptmunition',!frei))
- if(g.under&&!g.under.active)liste.push(eintrag('underLoad','scatter','Unterlaufmunition',!frei))
+ if(g.under&&!g.under.active&&g.support!=='flamme')liste.push(eintrag('underLoad','scatter','Unterlaufmunition',!frei))
  if(options('laser'))liste.push(eintrag('laser','laser',g.laser==='on'?'Laser aus':'Laser ein',!frei))
  if(options('silencer')?.some(o=>o.value&&!o.disabled)&&a?.icon!=='can')
   liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':'Dämpfen',!frei))

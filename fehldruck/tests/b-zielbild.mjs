@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {newGame} from '../mission.js'
-import {config} from '../ausruestung.js'
-import {current,makeGun,updateWeapons,commitConfig} from '../weapons.js'
+import {canPair,config} from '../ausruestung.js'
+import {GUNS,current,makeGun,updateWeapons,commitConfig} from '../weapons.js'
 import {richtungen} from '../streuung.js'
 import {fadenkreuz} from '../zielbild.js'
 
@@ -78,7 +78,39 @@ for(const id of ['rotation','automatik','single','pump','repetier']){
 if(process.argv.includes('--messen'))console.log(JSON.stringify(ref))
 else{
  const alt=JSON.parse(readFileSync(new URL('./b-zielbild.json',import.meta.url)))
- assert.deepEqual(ref.paar,alt.paar)
+ // Die erste Schussrichtung und die Streuung bleiben auch mit dem gemeinsamen
+ // Kreuz identisch zur früheren Vorschau der jeweils nächsten Hand.
+ function kreuz(log){
+  const args=name=>log.filter(([k])=>k===name).map(q=>q.slice(1))
+  assert.equal(args('translate').length,1)
+  assert.equal(args('arc').length+args('ellipse').length,0)
+  assert.deepEqual(args('strokeStyle'),[['#0a0c11df'],['#fff9e7']])
+  assert.deepEqual(args('rotate'),Array(4).fill([rund(Math.PI/2)]))
+  const innen=args('moveTo'),aussen=args('lineTo')
+  assert.equal(innen.length,4);assert.equal(aussen.length,4)
+  for(let j=0;j<4;j++){
+   assert.deepEqual(innen[j],innen[0]);assert.deepEqual(aussen[j],aussen[0])
+   assert(innen[j][0]===0&&aussen[j][0]===0&&innen[j][1]>=4&&aussen[j][1]>innen[j][1])
+  }
+  return innen[0][1]
+ }
+ for(const [name,log] of Object.entries(ref.paar)){
+  const vorher=alt.paar[name]
+  assert.deepEqual(log.find(([k])=>k==='translate'),vorher.find(([k])=>k==='translate'))
+  assert.equal(kreuz(log),vorher.find(([k])=>k==='arc')[3])
+ }
+ for(const id of Object.keys(GUNS).filter(canPair)){
+  const {g,zeichnen}=stand(id)
+  const n=g.mag
+  for(const [links,rechts] of [[n,n],[0,n],[n,0],[0,0]]){
+   Object.assign(g,{akimbo:true,left:links,mag:rechts,leftLoaded:!!links})
+   for(const h of [390,844,1080]){
+    const log=zeichnen(h)
+    kreuz(log)
+    assert.deepEqual(zeichnen(h,1),log,id+' · Akimbo im Anschlag')
+   }
+  }
+ }
  for(const [id,q] of Object.entries(ref.garben)){
   const a=alt.garben[id],halb=['rotation','automatik'].includes(id)
   assert.equal(q.richtungen,a.richtungen,id)

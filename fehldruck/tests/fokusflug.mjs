@@ -8,7 +8,7 @@ import {focusTick,focusLeft} from '../fokus.js'
 import {eyes,vec,wall,flightObstacles} from '../space.js'
 import {guardPlane} from '../dienst-technik.js'
 import {GUNS,makeGun,current,updateWeapons} from '../weapons.js'
-import {config} from '../ausruestung.js'
+import {config,fitsSlot} from '../ausruestung.js'
 import {restore} from '../save.js'
 const dt=1/120,noop=()=>{}
 function fresh(op='tower'){
@@ -197,12 +197,12 @@ for(const id of Object.keys(flightProfiles)){
  assert.deepEqual(tracks[0],tracks[1],id)
 }
 // Rückwärtskompatibilität der Ausstattung in Flugständen von 7ea30e1.
-for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad'].includes(id))){
+for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad','harpoon'].includes(id))){
  const s=fresh()
  player(s,id)
  for(let n=0;n<7;n++){s.t+=dt;fly(s,dt,noop)}
  const q=s.projectiles[0],before=structuredClone(q)
- for(const key of ['magazine','grip','support','extra'])delete q.setup[key]
+ for(const key of ['magazine','grip','support','extra','schaft','daempfer','geklappt'])delete q.setup[key]
  delete q.age
  assert(!validProjectiles(s))
  assert(migrateFlights(s)&&validProjectiles(s),id)
@@ -210,7 +210,7 @@ for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad'].inclu
  assert(Math.abs(q.age-before.age)<1e-8)
 }
 function carry(s,id){
- const side=['pistol','compact','revolver','taser','eagle'].includes(id)
+ const side=!fitsSlot(id,1)
  s.startSide=side?id:'pistol'
  s.startGuns=[side?'mp':id,id==='pump'?'mp5':'pump']
  s.w.slots=[s.startSide,...s.startGuns].map(makeGun)

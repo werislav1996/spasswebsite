@@ -7,14 +7,17 @@ import {FOKUS} from './fokus.js'
 import {validLoad,loadedSpec} from './weapons.js'
 import {modul,schrot} from './munition.js'
 import {pulver} from './ladungsprofile.js'
+import {pruefeSpezial,wirkungOhneSchaden} from './arsenal-wirkung.js'
+import {werkzeugSchaden} from './arsenal-ladung.js'
 import {validEffects} from './wirkung.js'
 import {sorte4} from './waffen-bestand.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
  bow:profile(52,5.5,.64,90,140),
- nail:profile(69,6.9,.45,38,97),
- rivet:profile(45,8.1,.84,56,157),
+ nail:profile(69,6.9,.45,38,145),
+ rivet:profile(45,8.1,.84,56,265),
+ harpoon:profile(64,2.4,.14,55,188),
  flare:profile(26,4.2,.51,38,28),
  taser:profile(34,1.7,.09,11,0),
  gl:profile(24,12,1.43,65,135),
@@ -24,13 +27,16 @@ export const flightProfiles=Object.freeze({
 })
 const heavyBolt=profile(35,8.5,.59,90,140),kurzerWerfer=profile(24,12,1.43,65,98)
 export const flightProfile=(id,load)=>id==='werfer'?kurzerWerfer:id==='bow'&&load==='explosive'?heavyBolt:flightProfiles[id]
+// Ein bereits abgeschossener Bolzen behält beim Laden seine Flugbahn.
+const alteHarpune=profile(28,8.2,.61,55,117)
+export const profilImFlug=q=>q.item==='harpoon'&&q.harpunenflug===undefined?alteHarpune:flightProfile(q.item,q.load)
 export const flightItem=id=>id==='werfer'||typeof id==='string'&&Object.hasOwn(flightProfiles,id)
 function traeger(a){
  return modul(a.id)?{carrier:a.carrier,carrierVariant:a.carrierVariant??null}:{}
 }
 function schussAusruestung(q){
  if(!modul(q.item))return q.carrier===undefined&&q.carrierVariant===undefined&&validConfig({id:q.item},q.variant,q.setup)
- return ['carbine','akm','sg550'].includes(q.carrier)&&q.variant===null&&q.alt===false&&q.hand==='R'&&
+ return ['carbine','akm','sg550','scar','g36c'].includes(q.carrier)&&q.variant===null&&q.alt===false&&q.hand==='R'&&
   q.setup?.support===q.item&&q.setup.silencer===false&&!q.silent&&validConfig({id:q.carrier},q.carrierVariant,q.setup)
 }
 const envelopes=new Map()
@@ -76,6 +82,7 @@ export function launchBolt(s,a,origin,target){
  s.projectiles.push({item:a.id,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
    flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,...traeger(a),setup:config(a),variant:a.variant??null,load:a.load??'normal',
+   ...(a.id==='harpoon'?{harpunenflug:2}:{}),
    ...(quad?{tube:a.tube??0,guided:!!a.target,target:a.target?{id:a.target.id,generation:a.target.generation??0}:null,lost:0}:{})})
  return true
 }
@@ -85,8 +92,9 @@ export function launchBolt(s,a,origin,target){
 const turnRate=65*Math.PI/180
 function intactQuad(s,q){
  const p=flightProfiles.quad,d=q.direction
- if(q.flight!==3||q.owner!=='player'||q.hand!=='R'||q.load!=='normal'||q.variant!==null||
-    q.alt!==false||!Number.isSafeInteger(q.serial)||!bool(q.guided)||!validConfig({id:'quad'},null,q.setup)||q.damage!==p.maxDamage||
+ if(q.flight!==3||q.owner!=='player'||q.hand!=='R'||!validLoad('quad',null,q.load)||q.variant!==null||
+    (q.load==='smoke'||q.load==='signal')&&q.guided||
+    q.alt!==false||!Number.isSafeInteger(q.serial)||!bool(q.guided)||!validConfig({id:'quad'},null,q.setup)||q.damage!==loadedSpec('quad',null,q.load).damage||
     !point(q.origin)||!inMap(s,q.origin)||!point(d)||Math.abs(size(d)-1)>1e-6||
     !validClock(s,q,p.maxRange/p.speed)||!inside(q.range,1e-7,p.maxRange)||
     !Number.isInteger(q.tube)||!inside(q.tube,0,3)||!inside(q.lost,0,.25)||q.lost>q.age+1e-7||
@@ -107,9 +115,9 @@ function intactQuad(s,q){
  return distance(q,straight)<=path*angle+.001
 }
 function intact(s,q){
- const id=q.item,p=flightProfile(id,q.load)
+ const id=q.item,p=profilImFlug(q)
  if(q.owner!=null&&q.owner!=='player'||id!=='bow'&&q.owner!=='player')return false
- const status=q.load==='gas'||q.load==='flash'||id==='werfer'&&q.load==='fire'
+ const status=wirkungOhneSchaden(q.load)||q.load==='gas'||q.load==='flash'||id==='werfer'&&q.load==='fire'
  if(!inside(q.damage,0,1000)||id!=='taser'&&!status&&!q.damage||id==='taser'&&q.damage!==0)return false
  if(q.range!=null&&!inside(q.range,1e-9,120))return false
  if(q.origin!=null&&(!point(q.origin)||!inMap(s,q.origin)))return false
@@ -136,10 +144,15 @@ function intact(s,q){
     Math.abs(q.vy-(d.y*p.speed+p.lift-age*p.gravity))>p.gravity/60+.001||
     distance(q.origin,q)>span*(p.speed+p.lift+p.gravity*span/2)+.08)return false
  if(q.range>p.maxRange+.001||q.damage>p.maxDamage)return false
+ if((id==='nail'||id==='rivet')&&q.load!=='normal'){
+  const base=id==='nail'?(q.alt?145:68):(q.alt?265:125)
+  if(q.damage!==werkzeugSchaden(id,q.load,base)||q.glass||q.sheet||q.through)return false
+ }
  if(!old.has(id)||id==='bow'&&q.load!=='normal'){
   if(q.alt&&id!=='flare'&&id!=='bow')return false
   const spec=loadedSpec(id,q.variant,q.load)
-  if(q.damage!==spec.damage||q.range>spec.range+.001||q.glass)return false
+  const schaden=id==='harpoon'&&q.load!=='buoy'?p.maxDamage:spec.damage
+  if(q.damage!==schaden||q.range>spec.range+.001||q.glass)return false
  }
  // Seitlicher Versatz ist auch nach einem Durchschuss unzulässig.
  const dx=q.x-q.origin.x,dz=q.z-q.origin.z
@@ -180,7 +193,7 @@ function validClock(s,q,max){
    q.age<=(q.owner==='guard'?elapsed:elapsed/FOKUS.rate)+.035
 }
 export const bulletSpeed=120
-export const instant=new Set(['repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
+export const instant=new Set(['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
  'lmg','rifle','fern','m82','lever','double','pump','rotation','shield','gatling'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
 const feldwaffen=new Set(['uzi','sg550','akm'])
@@ -287,7 +300,7 @@ function validSalvo(s,q){
 // Die Grenzen betreffen Sicherungen, niemals den Effektspeicher.
 const playerLimit=2*Math.ceil(152/bulletSpeed/.045)
 export function validProjectiles(s,xyz){
- if(!Array.isArray(s.enemies)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
+ if(!Array.isArray(s.enemies)||!pruefeSpezial(s,inMap)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
  if(s.flug4Bis!==undefined&&(!inside(s.flug4Bis?.t,0,s.t)||!Number.isSafeInteger(s.flug4Bis.serial)||
     s.flug4Bis.serial<0||s.flug4Bis.serial>s.w.serial))return false
  if(s.schrotBis!==undefined&&(!inside(s.schrotBis?.t,0,s.t)||!Number.isSafeInteger(s.schrotBis.serial)||
@@ -295,6 +308,7 @@ export function validProjectiles(s,xyz){
  const guards=new Map(),patronen=new Set()
  let thrownCount=0,own=0
  return s.projectiles.every(q=>{
+  if(q?.harpunenflug!==undefined&&(q.item!=='harpoon'||q.harpunenflug!==2))return false
   if(q?.initial!=null&&(!q.through||!inside(q.initial,q.damage,1000)))return false
   if(q?.serial!==undefined&&(!Number.isSafeInteger(q.serial)||q.serial<0))return false
   if(q?.altkorn!==undefined&&(q.altkorn!==true||q.flight!==2||q.owner!=='player'))return false
@@ -315,7 +329,7 @@ export function validProjectiles(s,xyz){
   if(!point(q)||![q.vx,q.vy,q.vz,q.born].every(finite)||q.born>s.t+.001)return false
   if(q.item==='quad')return ++own<=playerLimit&&inMap(s,q)&&intactQuad(s,q)
   if(flightItem(q.item)){
-   const p=flightProfile(q.item,q.load)
+   const p=profilImFlug(q)
    const maximum=q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120
    return ++own<=playerLimit&&size({x:q.vx,y:q.vy,z:q.vz})<=maximum+.001&&inMap(s,q)&&intact(s,q)
   }

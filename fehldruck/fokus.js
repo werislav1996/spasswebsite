@@ -44,7 +44,7 @@ export function discardInput(s){const q=runtime.get(s);if(q){q.input=null}}
 
 // Maus und Stick drehen in jedem Echtzeittakt. Auch das kurze Antippen
 // zwischen zwei Welttakten muss genau einen Abzugsimpuls ergeben.
-const impulses=['pressed','grenade','melee','use','slot','wheel','zoomStep','zoomCycle','order','cancel','alt','flare','paveLaden','paveModus','under','touchZiel','cycleFocus','reload','inspect']
+const impulses=['optik','koppeln','pressed','grenade','melee','use','slot','wheel','zoomStep','zoomCycle','order','cancel','alt','flare','paveLaden','paveModus','under','touchZiel','cycleFocus','reload','inspect']
 export function worldInput(s,i,dt,emit){
  const q=clock(s)
  if(i.inputLocked||i.blocked)q.input=null

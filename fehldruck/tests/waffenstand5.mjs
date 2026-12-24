@@ -1,5 +1,6 @@
 // Echte 4er-Module aus 3e9acab. Alternativ einen entpackten fehldruck/-Ordner
 // dieses Stands übergeben. Nur die neuen Spielmodule lesen den zweiten Import.
+import {erwartet,flug} from './arsenal47-bestand-vergleich.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
@@ -35,7 +36,7 @@ try{
   const raw=JSON.stringify(s)
   assert(alt.restore(raw,s.op),'Ausgangsstand muss bereits unter 3e9acab gültig sein')
   const v=restore(raw,s.op)
-  assert.equal(v?.waffenstand,6)
+  assert.equal(v?.waffenstand,8)
   assert.equal(v.armory,s.armory)
   assert.deepEqual(v.stats,s.stats)
   assert.deepEqual(lesen(v),v,'Zweiter Import verändert weder Vorräte noch Projektile')
@@ -53,8 +54,8 @@ try{
   assert.equal(v.items.gatling?.id,op==='depot'?'gatling':undefined)
   for(const [k,g] of Object.entries(s.items))if(g){
    const u=v.items[k]
-   assert.deepEqual({...u,stock:g.stock},{...g,stock:g.stock})
-   for(const [key,n] of Object.entries(u.stock||{}))assert.equal(n,g.stock[key]??0)
+   assert.deepEqual(u,erwartet(g))
+   for(const [key,n] of Object.entries(u.stock||{}))assert.equal(n,g.stock?.[key]??0)
   }
   if(op==='port'||op==='depot'){
    const id=op==='port'?'quad':'gatling'
@@ -85,7 +86,7 @@ try{
   }
   kaputt(s,x=>delete x.w.slots[1].stock.soft)
   kaputt(s,x=>x.w.slots[1].stock.explosive=0)
-  kaputt(s,x=>x.waffenstand=7)
+  for(const stand of [7,8])kaputt(s,x=>x.waffenstand=stand)
   const v=upgrade(s)
   kaputt(v,x=>delete x.w.slots[1].stock.fire)
   kaputt(v,x=>x.w.slots[1].stock.unbekannt=0)
@@ -108,7 +109,7 @@ try{
   alt.launchSalvo(s,a,dir)
   s.t+=dt;alt.fly(s,dt,noop)
   const v=upgrade(s),q=v.projectiles[0]
-  assert.deepEqual(q,{...s.projectiles[0],legacy4:true})
+  assert.deepEqual(q,{...flug(s.projectiles[0]),legacy4:true})
   assert.equal(loadedSpec('m82',null,load).damage,damage)
   const neu=launchSalvo(v,{...a,damage,serial:++v.w.serial},dir)
   if(load==='explosive'){
@@ -151,7 +152,7 @@ try{
    {x:s.p.x,y:s.p.y+1,z:s.p.z},{x:s.p.x,y:s.p.y+1,z:s.p.z-4})
   s.t+=dt;alt.fly(s,dt,noop)
   const v=upgrade(s)
-  assert.deepEqual(v.projectiles,s.projectiles)
+  assert.deepEqual(v.projectiles,s.projectiles.map(flug))
   kaputt(v,x=>x.projectiles[0].target={id:1,generation:0})
  }
 }finally{

@@ -152,8 +152,18 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(edge(9))pause()
    else if(edge(8)&&s.mode==='play')open()
    else{
+    // Nur die vorhandene Optik bzw. das Koppelmagazin belegt eine
+    // Kombination. Das Loslassen von ↑ darf dann keine Inspektion starten.
+    let koppelTaste=false
     if(s.mode==='play'){
-     if(edge(5)){
+     const g=current(s.w)
+     const zusatz=held[12]&&(up||upSince!=null)&&!held[6]&&!s.sw?.seat&&!g.under?.active
+     const kippen=zusatz&&edge(5)&&!g.akimbo&&['scope','thermal','hybrid','side'].includes(g.optic)
+     koppelTaste=zusatz&&edge(2)&&!kippen&&g.magazine==='coupled'
+     if(kippen||koppelTaste){
+      pressed.add(kippen?'optik':'koppeln')
+      upSince=rb=null
+     }else if(edge(5)){
       const u=laufAktion(s),a=waffenAktion(s)
       if(u)rb={gun:current(s.w),active:current(s.w).under.active,start:now,locked:u.locked}
       else if(a&&!a.locked)pressed.add(a.key)
@@ -166,7 +176,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
        rb=null
       }
      }
-     if(up){
+     if(up&&!kippen&&!koppelTaste){
       if(held[6])pressed.add('guide')
       else upSince=now
      }
@@ -175,7 +185,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
       else if(now-upSince>=380){pressed.add('umbau');upSince=null}
      }
     }
-    buttons.forEach((_,n)=>{if(edge(n)&&(![5,12].includes(n)||s.mode!=='play'))pressed.add(n)})
+    buttons.forEach((_,n)=>{if(edge(n)&&!(koppelTaste&&n===2)&&(![5,12].includes(n)||s.mode!=='play'))pressed.add(n)})
    }
   }else if(['ending','finale'].includes(s.mode)){
    if(edge(0)||edge(9))$('skip').click()
@@ -210,7 +220,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   i.dy=(i.dy||0)+dy
   const bug=amBug(s)
   for(const [button,name] of [[0,'use'],[1,'crouch'],[2,bug?'paveLaden':'reload'],[4,'jump'],[7,'pressed'],[11,'melee'],[13,['heli','ac'].includes(s.sw?.seat)?'flare':'grenade']])if(once(button))i[name]=true
-  for(const k of ['guide','inspect','umbau','under','alt','wahl'])if(once(k))i[k]=true
+  for(const k of ['guide','inspect','umbau','under','alt','wahl','optik','koppeln'])if(once(k))i[k]=true
   if(v[6]){i.aim=true;i.assist=options.assist}
   if(v[5]&&s.sw?.seat==='heli')i.altHeld=true
   if(v[7])i.fire=true

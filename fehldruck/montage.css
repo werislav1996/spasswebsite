@@ -47,7 +47,7 @@
 #montage.hoch .teile button{font-size:clamp(14px,4.1vw,20px);min-height:46px;gap:6px;padding:.3em .46em}
 #montage.hoch .teile button[data-band]{translate:none;right:auto;left:calc(var(--rand) + var(--spalte)*(var(--schild) + 6px));height:46px}
 #montage.hoch .teile [data-band=top]{top:calc(var(--hoch) + 62px + var(--reihe)*51px)}
-#montage.hoch .teile [data-band=base]{top:auto;bottom:calc(var(--fuss) + 172px + (1 - var(--reihe))*51px)}
+#montage.hoch .teile [data-band=base]{top:auto;bottom:calc(var(--wahlrand,180px) + (var(--letzte) - var(--reihe))*var(--zeile,51px))}
 #montage.hoch output small{display:block;font-size:.66em}
 #montage.hoch .wahl{width:calc(100% - var(--rand)*2);bottom:calc(var(--fuss) + 62px)}
 #montage.hoch .optionen button{padding:.4em .38em;font-size:clamp(14px,3.9vw,19px);text-align:center;overflow-wrap:anywhere}
@@ -73,7 +73,7 @@
 }
 @media(max-height:695px) and (max-aspect-ratio:91/100){
  #montage.hoch .teile [data-band=top]{top:calc(var(--hoch) + 52px + var(--reihe)*48px)}
- #montage.hoch .teile [data-band=base]{bottom:calc(var(--fuss) + 154px + (1 - var(--reihe))*48px)}
+ #montage.hoch{--zeile:48px}
  #montage.hoch .optionen button{min-height:44px;padding:.2em;font-size:13px}
  #montage footer kbd{display:none}
  #montage.hoch .wahl p{font-size:11px}
@@ -123,7 +123,7 @@
 }
 @media(max-height:730px) and (orientation:portrait){
  #montage.hoch .teile button[data-band]{min-height:37px;height:38px}
- #montage.hoch .teile [data-band=base]{bottom:calc(var(--fuss) + 166px + (1 - var(--reihe))*41px)}
+ #montage.hoch{--zeile:41px}
  #montage.hoch .teile [data-band=top]{top:calc(var(--hoch) + 50px + var(--reihe)*41px)}
 }
 
@@ -135,7 +135,10 @@
  #montage.schiene .optionen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
  #montage.schiene .optionen button{font-size:clamp(13px,1.8vw,18px);padding:.15em;line-height:1.05}
  #montage.schiene .optionen small{display:none}
- #montage.schiene.hoch .teile [data-band=base]{bottom:calc(var(--fuss) + 218px + (1 - var(--reihe))*51px)}
+ #montage.mehrzeilig.hoch .optionen{display:flex;flex-wrap:wrap;justify-content:center}
+ #montage.mehrzeilig.hoch .optionen button{flex:0 0 calc((100% + 4px)/var(--spalten) - 4px);font-size:clamp(12px,3.5vw,17px);min-height:41px;padding:2px;line-height:1.12}
+ #montage.mehrzeilig.hoch .optionen small{display:none}
+ #montage.mehrzeilig.hoch .optionen span{hyphens:auto}
 }
 @media(max-height:560px) and (orientation:landscape){
  #montage.schiene .wahl{width:64%}

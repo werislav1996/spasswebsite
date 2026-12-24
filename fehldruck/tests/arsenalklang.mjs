@@ -7,8 +7,8 @@ installArsenal({createBuffer(channels,length,rate){
  const data=new Float32Array(length)
  return {getChannelData:()=>data}
 }},clips)
-const ids=['werfer','repetier','automatik','quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
-const quiet=['eagle','mp5','uzi','sg550','akm','mp','compact','carbine','revolver','pump','rotation','rifle','fern','m82']
+const ids=['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon','flamme','werfer','repetier','automatik','quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
+const quiet=['both','lever','shield','double','m60','mg42','g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','lmg','eagle','mp5','uzi','sg550','akm','mp','compact','carbine','revolver','pump','rotation','rifle','fern','m82']
 assert.equal(clips.size,ids.length*5+quiet.length*4+6)
 assert(clips.has('korn'))
 assert(clips.has('drumIndex'))

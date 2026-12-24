@@ -20,9 +20,10 @@ import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVi
 import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
 import {releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
 import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
+import {spezialKontakt,harpunenFund,wirkungOhneSchaden} from './arsenal-wirkung.js'
 import {flameWave,fireZone,flashRound,igniteTarget,advanceEffects,avoidHazard,sightFactor,gasClear} from './wirkung.js'
 import {schrot,modul} from './munition.js'
-import {flightProfile,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
+import {profilImFlug,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
 import {flash,intercept,tase,guardPlane,shieldImpact} from './dienst-technik.js'
 import {duty,posts,feldposten,serviceGun,sweep,rank,emptyHanded,heldDuty,veteran} from './dienst.js'
 import {recover,reloadRecovered,retreat,cover,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
@@ -166,7 +167,7 @@ function breakShield(s,e,emit){
 }
 // Ausschliesslich ein direkter Schuss bzw. ein Bolzen kann den Kopfbonus
 // auslösen. Ein hoher Aufschlag der Presse oder einer Flasche zählt regulär.
-const ballistic=new Set(['repetier','automatik','gatling','rotation','eagle','mp5','uzi','sg550','akm','m82','fern','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
+const ballistic=new Set(['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon','repetier','automatik','gatling','rotation','eagle','mp5','uzi','sg550','akm','m82','fern','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
 function flushHit(emit,info){
  emit({type:'blood',...info})
 }
@@ -503,7 +504,7 @@ export function push(s,emit,force=1){
 // Auch Panels haben eine reale Kontaktseite. Ein dort verbrauchtes Geschoss
 // behält die Ladung und erreicht das nächste Hindernis nicht mehr.
 function panelHit(s,start,v,d,a,emit,flight,group){
- if(a.id==='taser')return false
+ if(a.id==='taser'||wirkungOhneSchaden(a.load))return false
  const at=hitPanel(s,start,v,d,emit)
  if(!at)return false
  const side=add(start,v,Math.max(0,Math.min(d,len(start,at))-.035))
@@ -520,6 +521,11 @@ function körpertreffer(a){
 function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  const {at,victim:e}=hit
  if(e&&e.antritt>flight?.born)return
+ if(spezialKontakt(s,hit,a,emit)){
+  notice(s,hit.side||at,a.load==='emp'?14:7,true)
+  return
+ }
+ if(a.id==='harpoon'&&inMap(s,hit.side||at))harpunenFund(s,hit,a)
  if(a.id==='flare'){
   flash(s,a,hit,emit,active)
   notice(s,at,a.alt?7:14,true)
@@ -566,15 +572,17 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,
   direct:true,contact:hit.contact,load:a.load,carrier:a.carrier,through:a.through||flight?.through,initial:a.initial??flight?.initial??(flight?.flight===2?flight.damage:undefined),brand:fire,hand:a.hand,akimbo:a.akimbo,ruhig:a.ruhig,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
  if(fire&&e.hp)igniteTarget(s,e,a,flight?.origin||a.origin||s.p,emit,at)
- if(a.load==='slug'&&!e.shield){
+ if(a.load==='marker'&&e.hp&&!e.shield)e.markUntil=Math.max(e.markUntil||0,s.t+(a.id==='bow'?6:3))
+ if((a.load==='slug'||a.id==='harpoon')&&!e.shield){
   e.fall=face(flight?.origin||a.origin||s.p,e);e.pushOwner='player'
-  e.push=Math.max(e.push||0,e.kind==='boss'?1.1:4.35);e.fallFrom=e.y
+  const kraeftig=a.id==='harpoon'&&flight?.harpunenflug===2
+  e.push=Math.max(e.push||0,e.kind==='boss'?1.1:kraeftig?6.6:4.35);e.fallFrom=e.y
  }
  if(!e.shield&&['bar','nail','rivet'].includes(a.id)){
-  const force=a.id==='rivet'?a.alt?10.6:3.7:a.id==='bar'?a.alt?6.3:3.9:a.alt?4.81:1.1
+  const force=a.id==='rivet'?(a.alt?10.6:3.7)*(a.load==='heavy'?1.45:1):a.id==='bar'?a.alt?6.3:3.9:a.alt?4.81:1.1
   e.fall=face(flight?.origin||s.p,e);e.pushOwner=flight?flight.owner:'player';e.push=force*(e.kind==='boss'?.34:1);e.fallFrom=e.y
   if(a.id==='nail'&&e.hp&&e.kind!=='boss'){
-   e.pinUntil=s.t+(a.alt?.74:.34);e.stun=Math.max(e.stun,e.pinUntil)
+   e.pinUntil=s.t+(a.load==='impulse'?(a.alt?1.08:.72):a.alt?.74:.34);e.stun=Math.max(e.stun,e.pinUntil)
   }
  }
 }
@@ -764,7 +772,7 @@ function flyBolt(s,q,dt,emit,previous){
  q.age=(q.age??Math.max(0,s.t-q.born-dt))+dt
  // Im Material bleibt ein Teil des Weges gebunden. Bei 120 Hz kann
  // ein Bolzen mehrere Schritte brauchen, bis er auf der Rückseite austritt.
- const gravity=flightProfile(q.item,q.load).gravity,vy=q.vy-gravity*dt*.5
+ const gravity=profilImFlug(q).gravity,vy=q.vy-gravity*dt*.5
  const speed=Math.hypot(q.vx,vy,q.vz)||1,v={x:q.vx/speed,y:vy/speed,z:q.vz/speed}
  q.vy-=gravity*dt
  q.range??=76
@@ -807,10 +815,10 @@ function flyBolt(s,q,dt,emit,previous){
 const suppressedRadius={eagle:8.6,revolver:7.1,mp5:3.35,mp:4.2,akm:6.7,sg550:5,carbine:4.9,uzi:4.1,
  rifle:7.8,fern:8.7,m82:15.5,pump:10.1,rotation:12.4}
 export function shotNoise(a){
- const quiet=!modul(a.id)&&(a.silencer||a.variant==='kurier'),bright=a.load==='dragon'
- const tool=a.id==='bow'||a.id==='bar'||a.id==='taser'||a.id==='nail'&&!a.alt
+ const quiet=!modul(a.id)&&(a.silencer||a.variant==='kurier'||a.id==='vss'),bright=a.load==='dragon'
+ const tool=a.id==='bow'||a.id==='harpoon'||a.id==='bar'||a.id==='taser'||a.id==='nail'&&!a.alt
  const mechanism=a.id==='eagle'?4.7:a.id==='revolver'?4.3:a.id==='m82'?5.1:a.id==='bow'?2.15:tool?2.7:2.95
- const report=tool?0:modul(a.id)?a.id==='werfer'?27:35:a.id==='flamer'?15:quiet?(suppressedRadius[a.id]||3.7):a.silent?3.5:38
+ const report=tool?0:a.id==='flamme'?11:modul(a.id)?a.id==='werfer'?27:35:a.id==='flamer'?15:quiet?(suppressedRadius[a.id]||3.7):a.silent?3.5:38
  return {mechanism,report,flash:bright?22:tool?0:quiet?1.5:a.id==='flamer'?11:14}
 }
 export function shot(s,a,emit){
@@ -842,7 +850,7 @@ export function shot(s,a,emit){
    while(durchtritt(s,q,r,emit))q=wall(s,start,dir,d)
    muendung=r.glasFaktor??1
   }
-  if(q.body&&a.id!=='flamer'){
+  if(q.body&&a.id!=='flamer'&&a.id!=='flamme'){
    q.side=add(q.at,dir,-Math.min(.035,q.d))
    if(streuladung){
     const f=salve(s,a,richtungen(a)),gruppe=new Map()
@@ -854,7 +862,7 @@ export function shot(s,a,emit){
   }
   if(q.body||!kinetisch)return
  }
- if(a.id==='flamer'){flameWave(s,a);return}
+ if(a.id==='flamer'||a.id==='flamme'){flameWave(s,a);return}
  const directions=richtungen(a)
  if(streuladung||focusTick(s)&&instant.has(a.id)){
   // Genau eine Peilung von der tatsächlichen Mündung. Ziel und Hindernis
@@ -1066,6 +1074,10 @@ export function fly(s,dt,emit,own=dt){
  if(dt){
   if(s.muzzleFlash?.until<=s.t)delete s.muzzleFlash
   s.clouds=s.clouds.filter(q=>q.until>s.t)
+  if(s.harpunen){
+   s.harpunen=s.harpunen.filter(q=>q.bis>s.t)
+   if(!s.harpunen.length)delete s.harpunen
+  }
   advanceEffects(s,dt,emit,active,injure,hurt)
  }
 }

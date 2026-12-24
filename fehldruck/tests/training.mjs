@@ -158,7 +158,10 @@ function dodge(training,move){
  Object.assign(e,{x,z:z-12,y:0,yaw:Math.PI})
  for(const guard of s.enemies)guard.stun=9
  tick(1,{slowPress:true})
+ // Nur für den kontrollierten Einzelschuss die Sperre dieser Wache lösen.
+ e.stun=0
  fireBack(s,e,eyes(e),eyes(s.p),false,emit,{id:'mp',damage:4,range:36})
+ e.stun=9
  assert.equal(s.projectiles.length,1)
  let first=0
  for(let i=1;i<=52;i++){
