@@ -216,7 +216,7 @@ export function ausstatten(a,g,w){
  if(ladung[id])p.load.position.set(...ladung[id]);
  else p.load.position.copy(p.magazine.position);
  const pad=['pad','light','brace'].includes(support)||support==='none'&&ende[id];
- p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='famas'?-236:id==='m82'?-528:id==='fern'?-481:-376):z);
+ p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='famas'?a.bipod[0].position.z:id==='m82'?-528:id==='fern'?-481:-376):z);
  const vorn=a.supports[support];
  if(vorn?.userData.vordergriff){
   const {y,z}=vorn.position;

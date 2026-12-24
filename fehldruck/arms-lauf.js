@@ -2,6 +2,7 @@
 // Der Serienlauf ist Teil des Originalmodells. Nur seine freiliegenden
 // Bauteile sind beweglich. Gehäuse, Handschutz und Magazin bleiben am Griff.
 import {PI,K,coal,iron,steel,nickel,brass,group,box,barrel,ring,bevel} from './arms-mesh.js';
+import {frontBild,langesRohr} from './arms-front.js';
 import {laufMass,laufDelta,aufsatzLaenge,festerVorsprung,suppressorSize} from './arms-punkte.js';
 import {laeufe,muendungen,festeMündung} from './werkstatt-teile.js';
 
@@ -57,10 +58,15 @@ export function laufBau(a){
  a.laeufe={};
  if(id==='double')return;
  for(const k of laeufe(id)){
-  if(laufDelta({id,barrel:k})<=0)continue;
+  const delta=laufDelta({id,barrel:k});
+  if(delta<=0)continue;
   const p=a.laeufe[k]=group(parent,0,height,-front);
   p.name=k==='heavy'?'Schwerer Lauf':k==='precision'?'Präzisionslauf':'Verlängerter Lauf';
-  mantel(p,id,k);
+  if(k==='long'&&langesRohr(a,p,delta)){
+   // Die Serienmündung steckt bereits in der verlängerten Kontur.
+   p.position.set(0,0,0);
+   a.langrohr=p;
+  }else mantel(p,id,k);
  }
 }
 
@@ -96,14 +102,19 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  const gewinde=basis+festerVorsprung(variant),front=gewinde+aufsatzLaenge(g,variant);
  if(a.lauf){
   if(a.id==='double'){
-   // Nur die Rohre und die obere Schiene folgen der Länge. Der Verschluss,
-   // die Patronen und der hölzerne Vorderschaft behalten ihre Abmessungen.
+   // Rohre und Schiene skalieren um das Gelenk, der Holzschaft folgt separat.
    a.lauf.scale.z=1+d/446;
    a.korn.position.z=-d;
   }else if(a.id==='revolver'){
    a.lauf.scale.z=1+kurz/(a.front-128);
    a.lauf.position.z=(a.lauf.scale.z-1)*128;
   }else a.lauf.position.z=-kurz;
+ }
+ frontBild(a,d);
+ if(a.langrohr){
+  const lang=g.barrel==='long'&&d>0;
+  for(const mesh of a.lauf.children)if(mesh.isMesh&&mesh.geometry.attributes.paint)mesh.visible=!lang;
+  if(a.korn&&a.korn.parent===a.lauf)a.korn.position.z=lang?-d:0;
  }
  if(a.laeufe)for(const k in a.laeufe)a.laeufe[k].visible=k===g.barrel&&d>0;
  if(a.tubeEnd){
@@ -128,6 +139,6 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  a.points.barrel.position.set(0,a.height,-(a.compact?.visible?gewinde:basis)+18);
  a.points.muzzle.position.set(0,a.height,-front);
  a.points.silencer.position.copy(a.points.muzzle.position);
- a.points.slide.position.set(-21,a.height,-a.front*.49);
+ a.points.slide.position.set(-21,a.height,-basis*.49);
  return front;
 }

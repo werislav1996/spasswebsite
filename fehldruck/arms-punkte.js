@@ -39,8 +39,8 @@ export function suppressorSize(id){
 // Kürzung, Verlängerung, Rohrradius und Länge der freien Laufpartie (mm).
 // Diese Tabelle gehört auch zur Schussberechnung und braucht kein Three.js.
 export const laufMass={
- pistol:[0,44,10,9],compact:[0,32,9,8],shield:[0,41,9,7],b93:[0,43,9,10],g18:[0,42,9,10],
- eagle:[0,64,13,14],revolver:[53,71,13,85],mp:[38,81,13,47],mp5:[38,95,13,53],
+ pistol:[23,44,10,9],compact:[16,32,9,8],shield:[20,41,9,7],b93:[26,43,9,10],g18:[22,42,9,10],
+ eagle:[32,64,13,14],revolver:[53,71,13,85],mp:[38,81,13,47],mp5:[38,95,13,53],
  uzi:[29,66,13,40],vector:[37,76,13,47],mp7:[23,61,13,33],p90:[0,72,13,23],bizon:[27,97,13,37],
  carbine:[56,113,16,66],sg550:[101,121,12,116],akm:[35,95,12,45],lever:[94,120,14,113],
  lmg:[88,0,16,101],rifle:[0,135,15,125],fern:[0,147,16,93],m82:[0,0,18,109],

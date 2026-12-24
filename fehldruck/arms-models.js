@@ -181,10 +181,10 @@ function pistol(a){
   }
   legend(slide,'09',0,11,41,22,9);
   ironSights(slide,19,-164,40);
-  a.barrel=group(g);
+  a.barrel=a.lauf=group(g);
   torpedo(a.barrel,10,-45,-188,12);
   if(a.id==='pistol'){
-    const comp=a.comp=group(a.barrel,0,10,-188);comp.name='Kompensator';
+    const comp=a.comp=group(g,0,10,-188);comp.name='Kompensator';
     bevel(comp,iron,0,0,-17,42,33,39,5);
     barrel(comp,K,0,-37,12,5);
     for(const sign of [-1,1])for(let j=0;j<3;j++){

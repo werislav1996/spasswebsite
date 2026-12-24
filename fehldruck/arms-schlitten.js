@@ -87,9 +87,10 @@ export function schlittenBau(a){
    }
   }else if(k==='extended'){
    const d=laufDelta({id,barrel:'long'}),mitte=-v-d/2;
-   bevel(p,id==='g18'?coal:iron,0,y,mitte,2*w,34,d+1,id==='g18'?4:6);
+   // Die durchgehende Schale wächst schon mit dem Lauf. Extended ergänzt nur das Profil.
+   bevel(p,coal,0,y+16,mitte,23,4,d-5,2);
    for(const s of seiten){
-    box(p,steel,s*(w-1),y+7,mitte,3,3,d);
+    box(p,steel,s*w,y+7,mitte,3,3,d-3);
     for(let j=0;j<3;j++)box(p,K,w*s,y,mitte+9-j*9,2,18,4,-.22);
    }
   }else flanken(p,k,id,w,y,v,h);

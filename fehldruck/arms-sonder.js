@@ -96,7 +96,8 @@ function shield(a,{ironSights,feed}){
     box(upper,sea,s*23,15,-128,3,22,11,-.21);
   }
   rim(upper,0,12,36,10,sea);legend(upper,'DB  /  10',-23.5,8,-77,70,17,-PI/2);
-  barrel(g,steel,12,-138,13,58);barrel(g,K,12,-168,10,4);
+  a.lauf=group(g);
+  barrel(a.lauf,steel,12,-138,13,58);barrel(a.lauf,K,12,-168,10,4);
   ironSights(upper,13,-130,45);
   const mag=a.mag=group(g,0,-107,17);
   bevel(mag,steel,0,45,0,27,88,36);bevel(mag,petrol,0,-6,0,40,12,49);

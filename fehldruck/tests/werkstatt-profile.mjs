@@ -12,10 +12,10 @@ import {decodeProfiles,saveProfiles,profiles} from '../werkstatt-profil.js'
 import {restore} from '../save.js'
 import {aktuell} from './arsenal47-bestand-vergleich.mjs'
 const ziel={
- pistol:['SIG Sauer P226','SV','DB',true],
- compact:['SIG Sauer P229','SV','DB',false],
+ pistol:['SIG Sauer P226','KSV','DB',true],
+ compact:['SIG Sauer P229','KSV','DB',false],
  revolver:['Smith & Wesson Model 29','KSVH','DB',true],
- eagle:['Desert Eagle .50 AE','SVH','DB',true],
+ eagle:['Desert Eagle .50 AE','KSVH','DB',true],
  taser:['TASER X26','–','–',false],
  mp:['HK UMP45','KSV','DB',true],
  mp5:['HK MP5A3','KSV','DB',true],
@@ -42,9 +42,9 @@ const ziel={
  rivet:['Schweres Nagelgewehr','SVH','–',true],
  flamer:['Flammenwerfer','–','–',false],
  bar:['Brechstange','–','–',false],
- shield:['Ballistikschild','SV','DB',true],
- g18:['Glock 18','SV','DB',true],
- b93:['Beretta 93R','SV','DB',true],
+ shield:['Ballistikschild','KSV','DB',true],
+ g18:['Glock 18','KSV','DB',true],
+ b93:['Beretta 93R','KSV','DB',true],
  p90:['FN P90','SV','DB',false],
  vector:['KRISS Vector','KSV','DB',true],
  mp7:['HK MP7A1','KSV','DB',true],

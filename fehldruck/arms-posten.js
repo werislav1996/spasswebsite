@@ -53,11 +53,12 @@ function fern(a,{scope,ironSights,witness}){
  }
  bevel(g,coal,0,-32,-332,53,13,127,5);
  for(let j=0;j<9;j++)box(g,iron,0,-40,-280-j*13,47,6,6);
- barrel(g,steel,10,-632,15,272);
- for(let k=0;k<8;k++)barrel(g,k===1?sand:coal,10,-506-k*6,20,4);
- barrel(g,coal,10,-744,21,71);
- for(const z of [-718,-727,-770])barrel(g,iron,10,z,23,5);
- barrel(g,nickel,10,-780,17,6);barrel(g,K,10,-784,13,2);
+ a.lauf=group(g);
+ barrel(a.lauf,steel,10,-632,15,272);
+ for(let k=0;k<8;k++)barrel(a.lauf,k===1?sand:coal,10,-506-k*6,20,4);
+ barrel(a.lauf,coal,10,-744,21,71);
+ for(const z of [-718,-727,-770])barrel(a.lauf,iron,10,z,23,5);
+ barrel(a.lauf,nickel,10,-780,17,6);barrel(a.lauf,K,10,-784,13,2);
  const glas=a.scope=teil(g,'Fernrohr');
  for(const z of [21,-182]){
   bevel(glas,iron,0,56,z,49,24,23,5);

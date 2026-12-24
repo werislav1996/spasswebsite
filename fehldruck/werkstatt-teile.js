@@ -28,10 +28,10 @@ export const schalldaempfer=[
 // zuerst steht, entsteht jedes Exemplar mit seiner eigenen Seriengeometrie.
 const serie=['standard']
 const laufprofile={
- pistol:'SV',compact:'SV',revolver:'KSVH',eagle:'SVH',mp:'KSV',mp5:'KSV',uzi:'KSV',
+ pistol:'KSV',compact:'KSV',revolver:'KSVH',eagle:'KSVH',mp:'KSV',mp5:'KSV',uzi:'KSV',
  carbine:'KSVHP',sg550:'KSVP',akm:'KSVH',lever:'KSV',lmg:'KSH',rifle:'SVHP',
  fern:'SVHP',m82:'SHP',pump:'KSV',double:'KSV',rotation:'KSV',nail:'KS',rivet:'SVH',
- shield:'SV',g18:'SV',b93:'SV',p90:'SV',vector:'KSV',mp7:'KSV',bizon:'KSV',scar:'KSVHP',
+ shield:'KSV',g18:'KSV',b93:'KSV',p90:'SV',vector:'KSV',mp7:'KSV',bizon:'KSV',scar:'KSVHP',
  aug:'KSV',famas:'KSV',g36c:'KSV',spas:'KSV',aa12:'KSVH',m60:'SH',mg42:'SH'
 }
 const laufart={K:'short',S:'standard',V:'long',H:'heavy',P:'precision'}

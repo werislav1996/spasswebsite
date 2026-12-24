@@ -187,7 +187,8 @@ function lever(a,{stock,ironSights,witness}){
 function compact(a,{ironSights,feed}){
   const g=a.body,slide=a.slide=group(g);
   bevel(g,blue,0,-14,-48,38,27,152,6);
-  barrel(g,coal,8,-64,10,164);band(g,nickel,8,-133,11,2);
+  a.lauf=group(g);
+  barrel(a.lauf,coal,8,-64,10,164);band(a.lauf,nickel,8,-133,11,2);
   bevel(slide,steel,0,9,-52,39,33,166,8);
   bevel(slide,blue,0,9,-33,41,26,124,4);
   box(slide,nickel,0,26,-43,26,3,123);

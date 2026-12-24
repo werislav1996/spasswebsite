@@ -171,7 +171,7 @@ function pistole(a,{ironSights,witness}){
  }
  rippen(p,K,21,10,21,italien?10:7,5,24,2,italien?-.26:.05);
  stempel(p,italien?'93 R  /  III':'18  /  AUTO',21,8,-79,64);
- rohr(g,9,front-48,front,11);ironSights(p,14,29-front,42);
+ rohr(a.lauf=group(g),9,front-48,front,11);ironSights(p,14,29-front,42);
  standard(a,witness,italien?15:17,-17,12);
  Object.assign(a,{height:9,front,sight:42,off:[-27,-68,-16]});
 }
@@ -362,7 +362,7 @@ function schrot(a,{ironSights,witness}){
  bevel(g,spas?iron:schiefer,0,1,-92,68,77,293,14);
  schloss(a,36,10,-78,88);
  if(spas){
-  const mantel=teil(g,'Lochmantel');
+  const mantel=a.lochmantel=teil(g,'Lochmantel');
   bevel(mantel,coal,0,13,-324,59,48,315,11);
   for(const y of [5,21])rippen(mantel,K,30,y,-193,14,20,10,12);
   for(let j=0;j<13;j++)box(mantel,K,0,37,-193-21*j,25,3,11);

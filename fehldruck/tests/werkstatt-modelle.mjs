@@ -191,3 +191,30 @@ for(const id of ids.filter(canPair)){
 }
 assert.equal(paare,10)
 console.log({bilder,lippen,ablagen,paare})
+
+// Sichtbare Geometrie prüfen, unabhängig vom Montagepunkt an der Mündung.
+// Alte Ablagekopien dürfen sich beim nächsten Werkstattwechsel nicht ändern.
+function kanten(teil){
+ const geo=teil.children.find(m=>m.isMesh&&m.geometry.attributes.paint).geometry
+ geo.computeBoundingBox()
+ return [geo.boundingBox.min.z,geo.boundingBox.max.z]
+}
+for(const id of ['pistol','compact','shield','g18','b93','eagle','carbine','sg550','akm','scar','aug','g36c','famas','mp5']){
+ const pistole=schlitten(id).length>1
+ for(const slide of pistole?schlitten(id).filter(k=>k!=='extended'):['standard']){
+  const modell=barrel=>benchModel(id,{barrel,slide,akimbo:canPair(id)}).children
+  const [normal,kurz,lang,zurueck]=['standard','short','long','standard'].map(modell)
+  const schale=b=>pistole?b.getObjectByName(slide==='light'?'Schlitten · light':'Serienschlitten'):b
+  for(const [i,b] of normal.entries()){
+   const wo=id+' '+slide+' '+i
+   const [vorn,hinten]=kanten(schale(b))
+   for(const teil of [kurz[i],lang[i]]){
+    const [v,h]=kanten(schale(teil))
+    assert(teil===kurz[i]?v>vorn:v<vorn,wo+' Front')
+    nah(h,hinten,wo+' Hinterkante')
+    if(pistole)nah(v,vorn-laufDelta({id,barrel:teil===kurz[i]?'short':'long'})*(id==='eagle'?.5:1),wo)
+   }
+   assert.deepEqual(kanten(schale(zurueck[i])),[vorn,hinten],wo+' Rückbau')
+  }
+ }
+}

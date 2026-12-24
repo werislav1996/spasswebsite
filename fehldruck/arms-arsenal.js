@@ -23,7 +23,7 @@ function eagle(a,{ironSights,witness}){
  // Feststehender Lauf über dem schweren, abgeschrägten Schlitten.
  bevel(g,tief,0,-13,-60,50,34,180,8);
  bevel(g,iron,0,-11,-144,43,24,88,6);
- const b=teil(g,'Polygonlauf');
+ const b=a.lauf=teil(g,'Polygonlauf');
  bevel(b,steel,0,18,-163,50,51,145,11);
  bevel(b,iron,0,35,-157,37,16,158,5);
  barrel(b,coal,17,-230,17,24);barrel(b,K,17,-243,12,5);
