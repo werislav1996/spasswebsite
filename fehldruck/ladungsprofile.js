@@ -5,16 +5,17 @@ function gruppe(ids,fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub
  const profil={fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub}
  for(const id of ids.split(' '))klasse[id]=profil
 }
-gruppe('pistol compact dual shield g18 b93',5,.65,.10,6,.16,1,3,[24,16],[8,5])
-gruppe('mp mp5 uzi p90 vector mp7 bizon',7,.80,.14,9,.21,1,4,[48,36],[16,12])
-gruppe('revolver eagle',19,1.15,.29,15,.33,2,5,[12,8],[4,3])
-gruppe('carbine sg550 akm scar aug famas g36c',22,1.35,.34,18,.40,2,5,[36,24],[12,8])
+gruppe('c96 pistol compact dual shield g18 b93',5,.65,.10,6,.16,1,3,[24,16],[8,5])
+gruppe('mp9 fmg9 mp mp5 uzi p90 vector mp7 bizon',7,.80,.14,9,.21,1,4,[48,36],[16,12])
+gruppe('sw500 revolver eagle',19,1.15,.29,15,.33,2,5,[12,8],[4,3])
+gruppe('stgw57 g11 m14ebr carbine sg550 akm scar aug famas g36c',22,1.35,.34,18,.40,2,5,[36,24],[12,8])
 gruppe('lever',22,1.35,.34,18,.40,2,5,[16,12],[5,4])
-gruppe('pump double rotation spas aa12',32,1.55,.46,20,.52,3,4,[12,8],[4,3])
+gruppe('ksg pump double rotation spas aa12',32,1.55,.46,20,.52,3,4,[12,8],[4,3])
 gruppe('repetier automatik',21,.42,.32,17,.15,2,3,[2,2],[1,1])
-gruppe('lmg m60 mg42',16,1.12,.28,15,.31,2,5,[60,42],[20,14])
+gruppe('pkm lmg m60 mg42',16,1.12,.28,15,.31,2,5,[60,42],[20,14])
 gruppe('gatling',7,.80,.14,9,.21,1,4,[120,80],[40,26])
-gruppe('rifle fern vss',52,1.85,.61,24,.66,3,6,[10,6],[3,2])
+gruppe('svd g28 sks k31 sg550sn rifle fern vss',52,1.85,.61,24,.66,3,6,[10,6],[3,2])
+gruppe('s18',83,2.12,.8,31,.9,5,6,[3,2],[1,1])
 gruppe('m82',68,2.05,.76,29,.85,4,6,[8,5],[2,2])
 export const pulver=id=>klasse[id]
 export function mengeFür(id,k,art){
@@ -25,7 +26,7 @@ export function sprengprofil(a){
  if(a.load==='explosive'){
   if(a.id==='bow')return {fläche:61,radius:2.5,impuls:.55,laut:29,ball:.75}
   if(a.legacy4)return {fläche:73,radius:2.13,impuls:.76,laut:29,ball:.85}
-  if(!a.altkorn&&['pump','double','rotation','spas','aa12','repetier','automatik'].includes(a.id))return {...klasse[a.id],radius:.42,ball:.15}
+  if(!a.altkorn&&['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(a.id))return {...klasse[a.id],radius:.42,ball:.15}
   return klasse[a.id]
  }
  if(a.id==='werfer')return {fläche:a.damage,radius:3.75,impuls:.69,laut:34,ball:1.11}

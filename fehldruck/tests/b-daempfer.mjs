@@ -1,8 +1,9 @@
+import {alt47} from './arsenal63-liste.mjs'
 // Das Studio entfernt verborgene Teile. Geprüft wird die wirklich sichtbare Geometrie.
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import {suppressorLength,suppressorSize,laserOffset} from '../arms-punkte.js'
-import {schalldaempfer} from '../werkstatt-teile.js'
+import {schalldaempfer as alleDaempfer} from '../werkstatt-teile.js'
 import {groups,canPair} from '../ausruestung.js'
 import {GUNS,makeGun} from '../weapons.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
@@ -10,7 +11,8 @@ const {benchModel}=await import('../arms.js')
 const nah=(a,b)=>assert(Math.abs(a-b)<.001,[a,b].join(' ≠ '))
 const alt={eagle:[166,48,16.5],revolver:[122,42,16],m82:[213,76,28],rotation:[184,60,20.5],
  pump:[173,56,19.5],fern:[209,52,19],lmg:[193,50,25],scar:[173,46,23],aa12:[168,60,30]}
-const ids=Object.keys(GUNS).filter(id=>id!=='dual')
+const schalldaempfer=alleDaempfer.filter(id=>alt47.includes(id))
+const ids=Object.keys(GUNS).filter(id=>alt47.includes(id))
 assert.deepEqual(ids.filter(id=>suppressorLength(id)>0).sort(),[...schalldaempfer].sort())
 assert.equal(schalldaempfer.length,33)
 let haende=0

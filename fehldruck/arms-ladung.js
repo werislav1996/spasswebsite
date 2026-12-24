@@ -1,3 +1,4 @@
+import {wechselMarken} from './arms-zeit.js';
 // Farben folgen den tatsächlichen Patronen. Im Wechsel existieren zwei
 // getrennte Ladungen, auch wenn die gewählte Sorte bereits umgestellt wurde.
 import {group,barrel,box,ring,oval} from './arms-mesh.js';
@@ -64,7 +65,14 @@ export function kennfarben(a){
   const q=group(parent,x,y,z);q.rotation.y=angle;q.scale.setScalar(size);
   binde(q,art,0,0);
  }
- if(a.id==='sechser'){
+ if(a.id==='ksg')binde(a.neu.patrone,'neu',12,16);
+ else if(a.id==='sw500'){
+  a.neu.plaetze.forEach(({h,neu},i)=>{binde(h,'trommel',9,19,i);binde(neu,'neu',9,-8)});
+ }else if(a.neu?.streifen){
+  for(const q of a.neu.serie)binde(q,'neu',5.7,8);
+ }else if(a.id==='pkm'){
+  a.neu.glieder.forEach((q,i)=>binde(q,'gurt',7.3,17,i));
+ }else if(a.id==='sechser'){
   a.slots.forEach(({mark},i)=>binde(mark,'kammer',0,31,i));
   binde(a.wurf,'neu',21,-22);
  }else if(a.id==='quad'){
@@ -126,11 +134,12 @@ export function zeigeLadung(a,g,r,rp){
  const alt=links?r?.ammo?.leftRounds:r?.ammo?.rounds;
  const vorher=(links?r?.initialLeft:r?.initial)?alt?.[0]??'normal':null;
  const vorn=n?folge?.[0]??'normal':null,neu=g.selected??'normal';
- const getauscht=!!r&&rp>=(a.gurtDeckel?.76:.69);
+ const getauscht=!!r&&rp>=(a.neu?wechselMarken(a.id).lock:a.gurtDeckel?.76:.69);
  for(const {band,art,k,ix} of a.farben){
   let ladung=neu;
   switch(art){
    case 'rohr':ladung=r&&rp<.78?vorher:vorn;break;
+   case 'trommel':
    case 'kammer':ladung=g.chamberLoads?.[ix];break;
    case 'lager':ladung=vorn;break;
    case 'mag':ladung=r&&!getauscht?vorher:vorn;break;
@@ -139,7 +148,7 @@ export function zeigeLadung(a,g,r,rp){
    case 'altkasten':ladung=r&&rp<.80?vorher:vorn;break;
    case 'kasten':ladung=r&&rp>.389&&rp<.76?neu:vorn;break;
    case 'gurt':{
-    const neuAb=a.id==='gatling'?.60:.389;
+    const neuAb=a.id==='pkm'?wechselMarken(a.id).insert:a.id==='gatling'?.60:.389;
     const lock=a.id==='gatling'?.80:.76;
     ladung=r&&rp>=neuAb&&rp<lock?neu:folge?.[ix]??'normal';break;
    }

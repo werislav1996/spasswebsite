@@ -5,22 +5,30 @@ import {teil} from './arms-serie.js';
 import {schaefte,klappbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
-const abstand={shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
+const abstand={ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:290,m82:289};
 const anschlag={shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
- const schmal=['pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
+ const schmal=['c96','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
- const gehtBis=fest&&(['fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
+ const gehtBis=fest&&(['ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
  if(k==='strap'){
   for(const i of s)rod(p,leather,[i*43,39,-26],[i*43,-111,123],7);
   bevel(p,dunkel,0,-117,129,112,29,36,9);return p;
+ }
+ if(id==='c96'){
+  p.position.y=-82;
+  bevel(p,leather,0,1,14,38,53,31,5);
+  bevel(p,wood,0,11,112,42,52,206,12);
+  bevel(p,wood,0,0,201,56,93,95,11);
+  for(const i of s)screw(p,i*28,0,220,7);
+  return p;
  }
  if(id==='eagle'){
   // Unterhalb der Verschlussbahn verriegelt die abnehmbare Stütze am Griff.

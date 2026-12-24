@@ -2,6 +2,7 @@ import {festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ fmg9:[-35,-8,81],m14ebr:[-42,-8,166],g28:[-42,-8,156],mp9:[-35,-6,68],ksg:[-43,5,102],
  eagle:[0,-45,38],rotation:[-41,-12,128],nail:[-34,-11,78],
  pistol:[0,-45,31],compact:[0,-45,23],revolver:[0,-41,38],
  mp:[-35,-8,75],mp5:[-36,-7,88],uzi:[-33,-5,54],
@@ -19,6 +20,8 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ fmg9:[127,38],svd:[218,47],m14ebr:[212,46],g28:[230,48],sg550sn:[218,46],mp9:[126,36],
+ sks:[179,45],stgw57:[190,48],ksg:[179,54],sw500:[232,58,17,41],pkm:[235,56],
  pistol:[147,42],compact:[114,36],g18:[132,36],b93:[116,34],shield:[108,34],
  revolver:[204,52,16,36],eagle:[209,58,16.5,39],
  mp:[143,40],mp5:[161,42],uzi:[121,38],p90:[122,40],vector:[134,42,18,24],
@@ -39,6 +42,9 @@ export function suppressorSize(id){
 // Kürzung, Verlängerung, Rohrradius und Länge der freien Laufpartie (mm).
 // Diese Tabelle gehört auch zur Schussberechnung und braucht kein Three.js.
 export const laufMass={
+ s18:[0,0,24,168],svd:[0,114,14,149],m14ebr:[0,96,15,134],g28:[0,0,16,135],sg550sn:[0,105,15,154],
+ sks:[0,96,13,134],k31:[0,0,14,105],stgw57:[0,0,17,88],mp9:[25,57,12,48],sw500:[42,68,15,128],
+ pkm:[0,0,17,125],c96:[0,55,10,83],
  pistol:[23,44,10,9],compact:[16,32,9,8],shield:[20,41,9,7],b93:[26,43,9,10],g18:[22,42,9,10],
  eagle:[32,64,13,14],revolver:[53,71,13,85],mp:[38,81,13,47],mp5:[38,95,13,53],
  uzi:[29,66,13,40],vector:[37,76,13,47],mp7:[23,61,13,33],p90:[0,72,13,23],bizon:[27,97,13,37],

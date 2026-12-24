@@ -52,7 +52,7 @@ function mantel(p,id,k){
 
 export function laufBau(a){
  const {id,body,returning,front,height}=a,parent=returning||body;
- if(muendungen(id).includes('brake'))a.bremse=bremse(parent,id);
+ if(!festeMündung(id)&&muendungen(id).includes('brake'))a.bremse=bremse(parent,id);
  if(!laufMass[id])return;
  if(a.lauf)a.lauf.name='Laufgruppe';
  a.laeufe={};
@@ -66,7 +66,8 @@ export function laufBau(a){
    // Die Serienmündung steckt bereits in der verlängerten Kontur.
    p.position.set(0,0,0);
    a.langrohr=p;
-  }else mantel(p,id,k);
+  }else if(id==='s18')barrel(p,iron,0,154,31,164);
+  else mantel(p,id,k);
  }
 }
 
@@ -111,6 +112,14 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   }else a.lauf.position.z=-kurz;
  }
  frontBild(a,d);
+ if(a.neu){
+  if(a.korn)a.korn.position.z=-Math.max(0,d);
+  if(a.neu.bremse)a.neu.bremse.position.z=-a.front-d;
+  if(a.neu.mantel){
+   a.neu.mantel.scale.z=1+d/178;
+   a.neu.mantel.position.z=116*(a.neu.mantel.scale.z-1);
+  }
+ }
  if(a.langrohr){
   const lang=g.barrel==='long'&&d>0;
   for(const mesh of a.lauf.children)if(mesh.isMesh&&mesh.geometry.attributes.paint)mesh.visible=!lang;

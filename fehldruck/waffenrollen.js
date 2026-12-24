@@ -1,5 +1,7 @@
+import {neu63,arsenal63} from './arsenal63-profile.js'
 // Kurze Orientierung an der gezogenen Waffe.
 export const rolle={
+ ...Object.fromEntries(neu63.map(id=>[id,arsenal63[id].gun.hint])),
  g18:'B wählt Automatik oder Einzel. Als Paar nutzt jede Hand ein eigenes Magazin.',
  b93:'Eine Salve bleibt in einer Hand. Bei weniger als drei Patronen endet sie früher.',
  p90:'Das Magazin sitzt oben. Das transparente Gehäuse zeigt den Rest.',

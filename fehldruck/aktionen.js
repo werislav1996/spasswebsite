@@ -35,6 +35,8 @@ export function waffenAktion(s){
  const wait=!!(s.pose||w.mode||w.install||w.reload||w.outgoing||w.switchUnder||w.swing||w.contact||t<w.ready)
  const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
  if(g.under?.active)return g.support==='flamme'?null:eintrag('wahl','ammo','Munition',wait)
+ if(id==='xm25')return alt('swap',g.luft?'Aufschlag':'Luftzündung')
+ if(id==='ksg')return eintrag('alt','swap',g.ksg.wechsel!=null?'Abbrechen':g.ksg.aktiv?'Röhre A':'Röhre B',s.pose||w.install||w.outgoing||t<w.ready)
  if(id==='quad')return alt('lock',!suchbar(g)?'Nur frei':g.seek?'Frei':'Erfassen',!suchbar(g))
  if(id==='sechser')return alt('swap','Kammer',g.mag<2)
  if(id==='harpoon')return alt('hook','Einholen',!s.harpunen?.some(q=>q.bis>t))

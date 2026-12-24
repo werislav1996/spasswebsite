@@ -1,3 +1,4 @@
+import {bewegungen63,wechsel63,pose63,hand63} from './arms-arsenal63-pose.js';
 import {einzelhub} from './arms-zeit.js';
 import {unterPose,unterHand,unterGriff} from './arms-unterlauf.js';
 import {trommelWechsel} from './arms-trommel.js';
@@ -27,6 +28,7 @@ const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const pulse=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
 const mix=(a,b,u)=>a+(b-a)*u;
 const peakTime={
+  s18:.094,sw500:.127,g28:.172,xm25:.156,pkm:.194,svd:.151,g11:.2,ksg:.154,k31:.125,
   g18:.104,b93:.117,shield:.192,p90:.127,vector:.118,mp7:.109,bizon:.168,
   carbine:.155,scar:.203,aug:.153,famas:.132,g36c:.159,vss:.173,rifle:.18,
   spas:.161,aa12:.187,m60:.207,mg42:.148,harpoon:.214,bow:.122,rivet:.211,flare:.163,
@@ -49,6 +51,8 @@ export function recoil(id,t){
 // Hub in mm, Ende der Rückführung in Sekunden, Verschlussfang.
 // Sonderantriebe (Hebel, Rollen, Rücklauf und Kipplauf) behalten ihre Achsen.
 const schloss={
+  s18:[80,.217,false],sw500:[0,0,false],fmg9:[29,.062,true],mp9:[31,.051,true],svd:[71,.127,false],
+  m14ebr:[63,.093,false],g28:[58,.11,true],sg550sn:[61,.114,true],c96:[41,.097,false],pkm:[76,.083,false],
   pistol:[37,.079,true],compact:[29,.067,true],g18:[32,.058,true],b93:[35,.049,true],shield:[31,.09,true],
   mp:[38,.061,false],mp5:[45,.067,false],uzi:[34,.045,false],vector:[29,.047,true],
   mp7:[32,.053,true],p90:[36,.058,false],bizon:[43,.068,false],
@@ -266,6 +270,7 @@ const strikes={
   overhead:[[101,79,-326,1.64,.011,.24],[14,-83,-581,.112,.026,.036]]
 };
 bewegungen(carry,poses,strikes);
+bewegungen63(carry,poses,strikes);
 function strikePose(a,view){
   const {u,fit}=view,{side,body,id}=a;
   const [from,to]=strikes[view.heavy?'overhead':view.pair&&id==='pistol'?'dual':id],parry=view.pair&&side<0;
@@ -351,6 +356,7 @@ function exchange(a,g,reload,rp,weight,u){
   const {id,mag,spare,side}=a,[x,y,z]=a.magHome;
   const short=id==='pistol'||id==='dual'||id==='eagle'||id==='compact'||id==='flare'||id==='shield',left=side<0,cap=capacity(g);
   const initial=left?reload?.initialLeft:reload?.initial;
+  if(a.neu&&reload&&!reload.fromCase)return wechsel63(a,g,reload,rp,loadedRounds);
   if(sonderWechsel(a,g,reload,rp,loadedRounds))return;
   if(trommelgriff(g)&&reload&&!reload.fromCase)return trommelWechsel(a,g,reload,rp,loadedRounds);
   if(id==='flamer'&&reload)return wechselTank(a,g,reload,rp);
@@ -438,7 +444,8 @@ function mount(rig,s,a,view){
     const evt=w.pulses[j];
     if(evt.hand!==hand)continue;
     mostRecent??=evt;
-    const age=t-evt.time;
+    const age=t-evt.time-(id==='g11'&&evt.folge>1?(evt.folge-1)*.034:0);
+    if(age<0)continue;
     const f=recoil(id,age*GUNS[id].settle/spec.settle);
     const lauf=age/spec.settle;
     impulse+=f;
@@ -699,6 +706,7 @@ function mount(rig,s,a,view){
   ausgabePose(a,g,w,t,anim);
   auflegen(a,g,w,anim);
   bewegteSerie(a,g,anim,heatAt(g,t));
+  if(a.neu){anim.optic=w.optic;pose63(a,g,anim);}
   optikWechsel(a,g,w,t,aim);
   unterPose(a,g,w,t,anim);
   if(g.magazine==='drum'&&!view.menu&&!view.install){
@@ -754,7 +762,7 @@ function mount(rig,s,a,view){
     off.finger.rotation.x=mix(off.finger.rotation.x,-.51,dual?loading:1);
     // Auch nach dem Loslassen des Magazins läuft der Griff zum
     // Verschluss noch weiter. Beide Bewegungen enden unabhängig.
-    if(a.mag&&reload&&id!=='flamer'&&!a.gurtDeckel&&id!=='p90'&&id!=='bizon'&&reload.kind!=='koppeln'){
+    if((!a.neu||reload?.fromCase)&&a.mag&&reload&&id!=='flamer'&&!a.gurtDeckel&&id!=='p90'&&id!=='bizon'&&reload.kind!=='koppeln'){
       const [x,y,z]=a.magHold;
       const behaltenAlt=initial&&!reload.fast,wechsel=trommelgriff(g)&&!reload.fromCase;
       const neu=rp<.69?a.spare:a.mag;
@@ -843,6 +851,7 @@ function mount(rig,s,a,view){
   }
   if(!dual||partner||view.menu||view.install)ausgabeHands(a,g,anim,main,off,track);
   if(!dual||partner)serienHand(a,g,anim,off,track);
+  if(a.neu&&(!dual||partner)&&!reload?.fromCase)hand63(a,g,anim,main,off,track);
   unterHand(a,g,anim,main,off,track);
   if(reload){
     // Vor dem Entriegeln aus dem Bügel, erst nach dem Verschliessen zurück.

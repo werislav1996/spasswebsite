@@ -1,7 +1,7 @@
 // Werkstattprofile enthalten ausschliesslich Vorgaben. Patronen und die
 // eingebauten Teile eines laufenden Einsatzes gehören dem Exemplar.
 import {unterTypen} from './unterlauf.js'
-import {neu47} from './werkstatt-teile.js'
+import {neu47,neu63} from './werkstatt-teile.js'
 import {validConfig,config,migrateParts,migrateConfig,teileBisSechs,teileAusWaffe,trommelBisSechs} from './ausruestung.js'
 import {retired,validLoad} from './munition.js'
 import {GUNS,VARIANTS,takesLoad} from './weapons.js'
@@ -55,7 +55,7 @@ export function migrateMods(input){
  const mods=structuredClone(input)
  for(const [id,q] of Object.entries(mods)){
   if(retired.includes(id)){delete mods[id];continue}
-  if(!Object.hasOwn(GUNS,id)||!object(q)||neu47.includes(id)||['eagle','rotation','sechser','fern','flamer'].includes(id)||
+  if(!Object.hasOwn(GUNS,id)||!object(q)||(neu47.includes(id)||neu63.includes(id))||['eagle','rotation','sechser','fern','flamer'].includes(id)||
      Object.hasOwn(q,'grip')&&!alterGriff(q.grip))return null
   if(q.variant==='prisma'&&['soft','normal'].includes(q.load))delete q.load
   if(id==='dual')continue
@@ -91,7 +91,7 @@ export function profiles(allowed){
 export function alteProfile(mods,intern=false){
  if(!object(mods))return false
  for(const [id,q] of Object.entries(mods)){
-  if(!object(q)||neu47.includes(id)||!Object.hasOwn(GUNS,id))return false
+  if(!object(q)||(neu47.includes(id)||neu63.includes(id))||!Object.hasOwn(GUNS,id))return false
   if(q.load!==undefined&&(['quad','rocket','nail','rivet','flare'].includes(id)||
      !['normal','hard','soft','fire','explosive','slug','dragon','flash','gas'].includes(q.load)))return false
   if(q.config===undefined)continue
@@ -134,6 +134,8 @@ export function decodeProfiles(data){
   if(mods.rifle?.variant==='prisma'&&['normal','soft'].includes(mods.rifle.load))delete mods.rifle.load
  }
  if(data.version===6&&!profilOhneForm(mods))return null
+ if(data.version===9)return validMods(mods)?mods:null
+ if(Object.keys(mods).some(id=>neu63.includes(id)))return null
  if(data.version===8)return validMods(mods)?mods:null
  if(![3,4,5,6,7].includes(data.version)||!(data.version>=6?bisherigeProfile(mods):alteProfile(mods)))return null
  if(data.version<5&&Object.entries(mods).some(([id,q])=>q.underLoad!==undefined||
@@ -146,7 +148,7 @@ export function saveProfiles(mods){
  if(!neu)return false
  memory=neu
  try{
-  const raw=JSON.stringify({version:8,mods:neu})
+  const raw=JSON.stringify({version:Object.keys(neu).some(id=>neu63.includes(id))?9:8,mods:neu})
   globalThis.localStorage.setItem(key,raw)
   if(globalThis.localStorage.getItem(key)===raw){memory=undefined;return true}
  }catch{}

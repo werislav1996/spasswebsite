@@ -1,3 +1,4 @@
+import {neu63,arsenal63} from './arsenal63-profile.js'
 import {glasbruch} from './swiss-glas.js'
 import {gangStart,gangSchritt,haltepunkt,chefSchritt} from './gang.js'
 import {verletzt} from './impact-dienst.js'
@@ -169,7 +170,7 @@ function breakShield(s,e,emit){
 }
 // Ausschliesslich ein direkter Schuss bzw. ein Bolzen kann den Kopfbonus
 // auslösen. Ein hoher Aufschlag der Presse oder einer Flasche zählt regulär.
-const ballistic=new Set(['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon','repetier','automatik','gatling','rotation','eagle','mp5','uzi','sg550','akm','m82','fern','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
+const ballistic=new Set([...neu63.filter(id=>id!=='xm25'),'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon','repetier','automatik','gatling','rotation','eagle','mp5','uzi','sg550','akm','m82','fern','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
 function flushHit(emit,info){
  emit({type:'blood',...info})
 }
@@ -180,9 +181,9 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const height=at.y-e.y+(e.duck||0)
  const pose=regulaer(s,e)?koerper(e,s.t):undefined
  const zone=options.contact?.zone&&options.contact.zone!=='shield'?options.contact.zone:ort(e,at)
- const head=!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','sechser','rocket','werfer'].includes(id)
+ const head=!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','xm25','sechser','rocket','werfer'].includes(id)
  const peace=s.rules?.includes('friedlich')
- const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||['pump','double','rotation','repetier','automatik','werfer','eagle','rifle','fern','m82','lever','revolver','grenade','gl','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
+ const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||['pump','double','rotation','repetier','automatik','werfer','eagle','rifle','fern','m82','lever','revolver','grenade','gl','xm25','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss',player=options.owner==='player'
  const direct=options.direct===true&&ballistic.has(id)&&!options.environment
  const sanft=direct&&options.load==='soft'
@@ -194,7 +195,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
   if(!front||id==='bundle'||id==='roll'||id==='fall'||heavy&&!boss&&!sanft)breakShield(s,e,emit)
   else{
    if(hinge&&!sanft)e.shield[offset<0?0:1]=0
-   if(['grenade','gl','sechser','rocket','werfer'].includes(id))e.shield=[0,0]
+   if(['grenade','gl','xm25','sechser','rocket','werfer'].includes(id))e.shield=[0,0]
    if(!e.shield.some(Boolean))breakShield(s,e,emit)
    else{emit({type:'impact',mat:'metal',pos:at,force:4})
     trefferKlang(emit,e,options,{at:copy(at),distance:options.distance??len(eyes(p),at),
@@ -553,7 +554,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   else flashRound(s,a,at,src,emit,active)
   return
  }
- if(a.load==='explosive'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='werfer'||a.id==='sechser'){
+ if(a.load==='explosive'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='xm25'||a.id==='werfer'||a.id==='sechser'){
   explode(s,a,at,src,emit,e,velocity,flight,hit.body,hit.contact)
   return
  }
@@ -673,11 +674,11 @@ function kornTreffer(s,q,kontakte,emit){
   const {at,src,hit,velocity,index}=stelle,b=hit.body
   const zuvor=k.kontakte.toString(2).split('1').length-1
   k.kontakte|=1<<index
-  emit({type:'boom',pos:copy(at),id,ball,radius,klasse:1,small:true,mat:b?.mat,
+  if(id!=='ksg'||!zuvor)emit({type:'boom',pos:copy(at),id,ball,radius,klasse:1,small:true,mat:b?.mat,
     normal:b?.w?normalAt(b,at):null,damageId:b?.damageId,mobil:!!b?.fahrzeug,
     serial:q.serial,index,velocity,load:q.load,hand:q.hand})
   // Maximal drei räumlich getrennte Anschläge, auch bei zeitversetztem Flug.
-  if(zuvor===0||zuvor===3||zuvor===6){
+  if(zuvor===0||id!=='ksg'&&(zuvor===3||zuvor===6)){
    sound(emit,'korn',src,{folge:zuvor/3,mat:b?.mat})
    notice(s,src,s.sw?100:laut,false,'explosion')
   }
@@ -790,7 +791,10 @@ function flyBolt(s,q,dt,emit,previous){
  const speed=Math.hypot(q.vx,vy,q.vz)||1,v={x:q.vx/speed,y:vy/speed,z:q.vz/speed}
  q.vy-=gravity*dt
  q.range??=76
- let remaining=Math.min(q.range,speed*dt)
+ // Am programmierten Weg endet das aktuelle Suchsegment. Ein Kontakt
+ // im Segment hat stets Vorrang, auch wenn ein Bild beide Marken kreuzt.
+ const rest=q.zuendweg==null?Infinity:q.zuendweg-(arsenal63.xm25.gun.range-q.range)
+ let remaining=Math.min(q.range,speed*dt,rest)
  for(let i=0;i<6&&remaining>.000001;i++){
   if(q.sheet){
    const sheet=q.sheet,d=Math.min(remaining,sheet.left)
@@ -804,7 +808,13 @@ function flyBolt(s,q,dt,emit,previous){
   const a={id:q.item,carrier:q.carrier,tube:q.tube,damage:q.damage,alt:q.alt,hand:q.hand,range:q.range,load:q.load,variant:q.variant,serial:q.serial}
   if(panelHit(s,q,v,hit.d,a,emit,q))return false
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
-  if(!hit.victim&&!b)break
+  if(!hit.victim&&!b){
+   if(q.zuendweg!=null&&arsenal63.xm25.gun.range-q.range>=q.zuendweg-1e-7){
+    contactHit(s,hit,a,emit,true,v,null,q)
+    return false
+   }
+   break
+  }
   // Vom letzten freien Punkt aus die Sicht prüfen. Eine geschlossene
   // Trennwand oder Glasscheibe schirmt bei diesem Kontakt noch ab.
   hit.side=add(hit.at,v,-Math.min(.035,hit.d))

@@ -1,3 +1,4 @@
+import {klang} from './arsenal63-profile.js'
 import {auftaktTon,swissRoom,swissSound} from './swiss-kulisse-ton.js'
 import {aufnahme} from './audio/swiss-aufnahme.js'
 import {flamePressure} from './weapons.js'
@@ -288,7 +289,7 @@ export function createAudio() {
   function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube,bugseite=0) {
     if(reading(state))return false
     if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite)))return false
-    const own=!pos,base=id==='shotgun'?'pump':id
+    const own=!pos,base=id==='shotgun'?'pump':klang(id)
     if(own&&base==='flamer'&&beds.has('furnace'))return true
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
     // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
@@ -495,8 +496,8 @@ export function createAudio() {
     if(pickups.has(name)){
       const a=spatial(pos,8),hand=name==='lootGun'||name==='lootSwap'
       const v=sound(name,'effects',name==='lootFull'?.46:.69,7,0,frameRate(detail),a.pan*.51,a.lp)
-      if(v&&hand&&clips.has('frame_'+detail)){
-        const part=sound('frame_'+detail,'foley',.45,5,v.start+(name==='lootSwap'?.196:.114),1,.24)
+      if(v&&hand&&clips.has('frame_'+klang(detail))){
+        const part=sound('frame_'+klang(detail),'foley',.45,5,v.start+(name==='lootSwap'?.196:.114),1,.24)
         if(part)part.trigger=part.start
       }
       return !!v
@@ -506,7 +507,7 @@ export function createAudio() {
       const a=spatial(pos,warn?21:12),level=warn?.84:.61
       const v=sound(name,warn?'effects':'foley',level*(warn?Math.max(.32,a.volume):a.volume),
         warn?11:5,0,frameRate(detail),a.pan,warn?Math.max(4120,a.lp):a.lp)
-      if(v&&!warn&&clips.has('frame_'+detail))sound('frame_'+detail,'foley',.48*a.volume,4,
+      if(v&&!warn&&clips.has('frame_'+klang(detail)))sound('frame_'+klang(detail),'foley',.48*a.volume,4,
         v.start+.263,.96,a.pan,a.lp)
       return !!v
     }
@@ -636,7 +637,7 @@ export function createAudio() {
   }
   function mechanic(event){
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
-    const {action,hand,variant,empty,id}=event
+    const {action,hand,variant,empty}=event,id=klang(event.id)
     const pan=hand==='L'?-.31:.31
     const art={senken:'riemen',switch:'fassen',anlegen:'anlage'}[action]
     if(art){

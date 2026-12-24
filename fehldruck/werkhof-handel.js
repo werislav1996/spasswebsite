@@ -1,3 +1,4 @@
+import {feld63} from './arsenal63-profile.js'
 import {klassen,platznamen} from './trageplan.js'
 import {fitsSlot,targetSlot,validConfig,config} from './ausruestung.js'
 import {GUNS,makeGun,maxReserve,pickup,resetTrigger} from './weapons.js'
@@ -5,7 +6,7 @@ import {bank,limit,reserveOf,addReserve,loadName} from './munition.js'
 import {stationen} from './werkhof-plan.js'
 import {dist,clear,eyes} from './space.js'
 
-const preise={pistol:250,compact:300,revolver:400,eagle:500,g18:550,b93:500,taser:500,
+const preise={...feld63('preis'),pistol:250,compact:300,revolver:400,eagle:500,g18:550,b93:500,taser:500,
  mp:600,mp5:710,uzi:650,p90:820,vector:850,mp7:800,bizon:780,
  carbine:900,sg550:1050,akm:990,lever:940,scar:1180,aug:1100,famas:1080,g36c:1150,
  pump:700,double:750,spas:990,aa12:1350,rifle:1200,fern:1400,vss:1350,m82:1900,

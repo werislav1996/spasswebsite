@@ -2,6 +2,8 @@
 // Ab Beginn wächst die Kontur, ab Ende wandert die Spitze formtreu mit.
 // Der Griff, der Magazinsitz und die hintere Hälfte bleiben am selben Ort.
 const vorderschaft={
+ s18:[315,559],svd:[267,497],m14ebr:[242,461],g28:[213,473],sg550sn:[244,515],
+ sks:[260,466],k31:[261,511],stgw57:[270,513],mp9:[123,201],pkm:[273,473],c96:[138,194],
  mp:[181,234],mp5:[172,280],uzi:[102,154],vector:[168,232],mp7:[138,211],
  p90:[216,245],bizon:[262,377],
  carbine:[195,382],sg550:[222,412],akm:[223,335],lever:[183,351],
@@ -117,7 +119,7 @@ export function frontBild(a,d){
 // Die vorhandene Laufkontur mitsamt Mündungsring weiterführen.
 export function langesRohr(a,teil,d){
  const serie=a.lauf?.userData.build,id=a.id;
- if(!serie||(!vorderschaft[id]&&!schieber[id]&&id!=='revolver'))return false;
+ if(a.neu||!serie||(!vorderschaft[id]&&!schieber[id]&&id!=='revolver'))return false;
  const [von,bis]=id==='eagle'?[70,190]:id==='revolver'?[142,248]:
   schieber[id]?[a.front-47,a.front-31]:
   id==='fern'?[555,685]:id==='mp5'?[293,318]:id==='uzi'?[178,202]:

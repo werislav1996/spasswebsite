@@ -259,13 +259,19 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const info=karte(s.w,s.w.slot)
   const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '
   const nextLoad=cartridge(s.w,gun,gun.akimbo?naechste(s)[0]?.hand:undefined),remaining=reserveOf(gun,gun.selected??'normal')
-  const art=gun.id==='quad'?' · '+loadName(gun.id,nextLoad)+(gun.seek?' · Zielsuche':' · Frei'):
-   gun.id==='mg42'?' · Hitze '+Math.round(heatAt(gun,t)*100)+' % · '+loadName(gun.id,nextLoad):
+  const art=gun.id==='xm25'?' · '+(gun.luft?'Luft':'Aufschlag')+' · '+loadName(gun.id,nextLoad):gun.id==='quad'?' · '+loadName(gun.id,nextLoad)+(gun.seek?' · Zielsuche':' · Frei'):
+   ['mg42','pkm'].includes(gun.id)?' · Hitze '+Math.round(heatAt(gun,t)*100)+' % · '+loadName(gun.id,nextLoad):
    gun.id==='spas'?' · '+(gun.fireMode==='pump'?'Pumpe':'Halbauto')+' · '+loadName(gun.id,nextLoad):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
-  const kammer=gun.id==='sechser'?' · K'+(gun.chamber+1):''
+  const kammer=['sechser','sw500'].includes(gun.id)?' · K'+(gun.chamber+1):''
   const u=gun.under,an=u?.active,leere=an&&!u.rounds.length
   $('ammo').classList.toggle('modul',!!an)
-  if(an){
+  if(gun.ksg){
+   const {aktiv,rohre,zu,wechsel}=gun.ksg
+   const anzeige=rohre.map((r,i)=>(aktiv===i?'<b>▸ ':'<span>')+(i?'B ':'A ')+r.length+(aktiv===i?'</b>':'</span>')).join(' · ')
+   const weiter=zu==null&&!gun.mag?'Leer':loadName(gun.id,nextLoad)
+   update('ammo','<small>KSG · '+weiter+(wechsel!=null?' → '+(wechsel?'B':'A'):'')+'</small>'+anzeige+
+    '<small>R · '+loadName(gun.id,gun.selected)+' / '+remaining+'</small>')
+  }else if(an){
    const vorgemerkt=u.rounds.length&&u.rounds[0]!==u.selected
    const status=s.w.reload?.kind==='under'?'Laden · '+unterName(gun,u.selected):
     leere?unterVorrat(s.w,gun)?'Leer · Nachladen':'Kein Vorrat':

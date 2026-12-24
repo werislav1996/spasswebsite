@@ -10,7 +10,7 @@ const nn=new T.Vector3(),pivot=new T.Vector3(),angles=new T.Euler(),turn=new T.Q
 const clamp=v=>Math.max(0,Math.min(1,v));
 const ramp=(v,a,b)=>{const u=clamp((v-a)/(b-a));return u*u*(3-2*u)};
 const pulse=(v,a,b,c,d)=>ramp(v,a,b)*(1-ramp(v,c,d));
-const hinten={rivet:277,shield:46,g18:38,b93:62,p90:211,vector:269,mp7:196,bizon:268,scar:321,aug:297,famas:350,g36c:281,vss:274,spas:318,aa12:294,m60:337,mg42:336,harpoon:273,eagle:64,sechser:267,rotation:267,bar:74,fern:309,flamer:159,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:247,akm:284,sg550:281,
+const hinten={xm25:259,ksg:240,g11:244,rivet:277,shield:46,g18:38,b93:62,p90:211,vector:269,mp7:196,bizon:268,scar:321,aug:297,famas:350,g36c:281,vss:274,spas:318,aa12:294,m60:337,mg42:336,harpoon:273,eagle:64,sechser:267,rotation:267,bar:74,fern:309,flamer:159,pistol:43,compact:39,revolver:54,mp:166,mp5:218,uzi:247,akm:284,sg550:281,
   rifle:264,m82:306,bow:267,carbine:287,lever:265,pump:264,lmg:265,double:279,rocket:418,quad:330,gatling:99,gl:271};
 export function seitenlage(a,g,view,front){
  const {menu,install,ratio,fov}=view;

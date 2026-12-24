@@ -1,3 +1,5 @@
+import {bau63} from './arms-arsenal63.js';
+import {arsenal63} from './arsenal63-profile.js';
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
 import {schlittenBau} from './arms-schlitten.js';
 import {laufBau} from './arms-lauf.js';
@@ -579,7 +581,8 @@ export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
   if(id!=='bar')abzug(a);
-  if(serie[id])serie[id](a,{ironSights,witness,scope});
+  if(arsenal63[id])bau63(a,{ironSights,witness,scope});
+  else if(serie[id])serie[id](a,{ironSights,witness,scope});
   else if(posten[id])posten[id](a,{ironSights,scope,witness});
   else if(arsenal[id])arsenal[id](a,{ironSights,stock,witness});
   else if(ausgabe[id])ausgabe[id](a,{ironSights,stock,feed,witness,scope});
@@ -600,7 +603,7 @@ export function firearm(parent,id,side=1){
   }
   if(a.limbs)a.limbs.forEach((limb,i)=>{limb.name=i?'Bogen-R':'Bogen-L';});
   body.visible=false;
-  if(serie[id]&&id!=='harpoon'||['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet','mp5','uzi','sg550','akm','m82','gl','rocket','quad','gatling','rotation','sechser','eagle','fern'].includes(id))a.plume=powderTrail(a);
+  if(a.neu||serie[id]&&id!=='harpoon'||['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet','mp5','uzi','sg550','akm','m82','gl','rocket','quad','gatling','rotation','sechser','eagle','fern'].includes(id))a.plume=powderTrail(a);
   if(!['pump','dual','bow','bar'].includes(id)){
     const edge=id==='quad'?103:id==='gatling'?77:id==='double'?37:id==='lmg'?41:id==='flamer'?41:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
     const rocker=a.selector=group(body,-edge,-18,-20);

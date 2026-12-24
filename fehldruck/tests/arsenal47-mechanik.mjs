@@ -1,3 +1,4 @@
+import {alt47} from './arsenal63-liste.mjs'
 // Echte Waffen mit 120-Hz-Spieluhr. Keine Profil- oder Speicherattrappen.
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
@@ -6,7 +7,7 @@ import {makeGun,commitConfig,updateWeapons,current,cancelReload,weaponSpec,GUNS,
 import {config,canPair,groups,fitsSlot,fireModes,waehleTeil} from '../ausruestung.js'
 import {setRounds,roundsOf} from '../munition.js'
 import {patronen} from '../beute.js'
-import {schalldaempfer} from '../werkstatt-teile.js'
+import {schalldaempfer as alleDaempfer} from '../werkstatt-teile.js'
 import {dampedKey} from '../arsenalklang.js'
 import {radAktionen} from '../aktionen.js'
 import {suppressorSize,suppressorLength} from '../arms-punkte.js'
@@ -43,7 +44,8 @@ function stand(id){
  const druck=k=>tick(1,{[k]:true})
  return {s,w,g,tick,check,ende,umbau,druck,events,shots:()=>events.filter(e=>e.type==='shot')}
 }
-const ids=Object.keys(GUNS).filter(id=>id!=='dual')
+const schalldaempfer=alleDaempfer.filter(id=>alt47.includes(id))
+const ids=Object.keys(GUNS).filter(id=>alt47.includes(id))
 assert.equal(ids.length,47)
 for(const id of ids){
  const r=stand(id),{w,g}=r

@@ -1,3 +1,4 @@
+import {alt47,alle63} from './arsenal63-liste.mjs'
 // Reale Schuss-, Montage- und Speichermarken ohne Renderer.
 import assert from 'node:assert/strict'
 import {makeGun,current,createWeapons,planConfig,cartridge,commitConfig,cancelReload,updateWeapons,select,weaponSpec,
@@ -43,8 +44,9 @@ function total(g){
  for(const k of g.chamberLoads??[...roundsOf(g),...roundsOf(g,true)])if(k)counts[k]++
  return counts
 }
-assert.equal(Object.keys(GUNS).length,48);assert.equal(Object.keys(VARIANTS).length,6)
-assert.equal(uebung.length,48)
+assert.equal(Object.keys(GUNS).length,64);assert.equal(Object.keys(VARIANTS).length,6)
+assert.deepEqual(new Set(Object.keys(GUNS)),new Set([...alle63,'dual']))
+assert.equal(uebung.length,64)
 for(const names of [uebung,klassen.flatMap(q=>q[1]),Object.keys(tests)])assert.deepEqual(new Set(names),new Set(Object.keys(GUNS)))
 for(const id of ['paint','air','baton'])assert(!uebung.includes(id)&&!fitsSlot(id,1))
 assert.equal(uebungstasten[13],'nail');assert.equal(uebungstasten[16],'rivet')
@@ -52,7 +54,7 @@ assert.equal(uebungstasten[13],'nail');assert.equal(uebungstasten[16],'rivet')
 const [teil,von]=(process.argv[2]??'--teil=1/1').replace(/^--teil=/,'').split('/').map(Number)
 assert(Number.isInteger(teil)&&Number.isInteger(von)&&teil>=1&&teil<=von)
 let count=0
-for(const id of uebung.filter(q=>q!=='dual'))for(const variant of [null,...Object.keys(VARIANTS).filter(v=>VARIANTS[v].id===id)]){
+for(const id of uebung.filter(q=>alt47.includes(q)))for(const variant of [null,...Object.keys(VARIANTS).filter(v=>VARIANTS[v].id===id)]){
  const w=createWeapons();w.variant=variant
  const keys=loadTypes(id,variant)
  for(const k in loads){

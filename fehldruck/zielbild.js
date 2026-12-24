@@ -3,7 +3,7 @@ import {papierRuhe} from './training.js'
 import {loadName} from './munition.js'
 import {vec} from './space.js'
 import {naechste,richtungen,schussbild} from './streuung.js'
-import {current,weaponSpec} from './weapons.js'
+import {current,weaponSpec,messweite,cartridge} from './weapons.js'
 import {groups} from './ausruestung.js'
 
 // Perspektivische Projektion von Richtungen, ohne Mündungsparallaxe. Die
@@ -32,6 +32,29 @@ export function fadenkreuz(c,s,camera,h,aim){
  const g=current(s.w),modul=g.under?.active,id=modul?g.support:g.id
  // Die Schutzscheibe hat keinen Zielpunkt. Kreis und Fächer bleiben
  // deshalb auch im vollständigen Anschlag sichtbar.
+ if(id==='xm25'&&aim>=.74){
+  const d=messweite(s),gueltig=d!=null,luft=g.luft&&gueltig
+  const radius=Math.min(h,c.canvas.clientWidth||c.canvas.width)*.418
+  const farbe=gueltig?'#a0ffe1':'#ffca72'
+  c.save()
+  c.globalAlpha=Math.min(1,(aim-.74)/.15)
+  c.scale(radius/160,radius/160)
+  c.strokeStyle=farbe;c.lineWidth=1.8;c.shadowColor='#061414';c.shadowBlur=2
+  c.beginPath()
+  for(let j=0;j<4;j++){
+   c.rotate(Math.PI/2);c.moveTo(6,0);c.lineTo(32,0)
+   for(let k=1;k<5;k++){c.moveTo(24+k*12,-3);c.lineTo(24+k*12,3)}
+   c.moveTo(85,62);c.lineTo(85,85);c.lineTo(62,85)
+  }
+  c.stroke();c.fillStyle=farbe;c.fillRect(-1.5,-1.5,3,3)
+  c.textAlign='center';c.font='bold 14px monospace'
+  const zeile=(y,text)=>{c.fillStyle='#081818e0';c.fillRect(-89,y-14,178,19);c.fillStyle=farbe;c.fillText(text,0,y)}
+  zeile(-95,(g.zoom?4:2)+'×  '+(gueltig?d.toFixed(1)+' m  OK':'KEIN MESSPUNKT'))
+  zeile(91,luft?'LUFT':g.luft?'LUFT → AUFSCHLAG':'AUFSCHLAG')
+  zeile(112,g.mag?loadName(id,cartridge(s.w,g))+'  × '+g.mag:'LEER')
+  c.restore()
+  return
+ }
  const scheibe=id==='flamer'&&g.optic==='screen'
  if(aim>=.77&&!g.akimbo&&!modul&&!scheibe)return
  // Auch im Paar zeichnet nur die nächste Hand. Sind beide gerade leer

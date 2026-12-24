@@ -62,7 +62,7 @@ function printStats(id,spec,g){
  const damage=n=>base.pellets===1?value(n):base.pellets+' × '+value(n)
  const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Direktschaden',damage,base.damage,spec.bodyDamage??spec.damage)
  return action+
-  (id==='bar'?'':stat(g.akimbo?'Kapazität je Hand':'Kapazität',value,base.cap,spec.cap))+
+  (id==='bar'?'':stat(g.ksg?'Kapazität je Röhre':g.akimbo?'Kapazität je Hand':'Kapazität',value,base.cap,spec.cap))+
   stat('Reichweite',n=>value(n)+' m',base.range,spec.range)+
   (melee?'':stat('Rückstoss',n=>value(n)+'°',base.kick,spec.kick)+
    stat('90 % · Hüfte, 12 m',n=>value(n)+' cm',radius(makeGun(id),base),radius(g,spec)))+
@@ -291,7 +291,13 @@ export function attachBench(onclose){
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
    g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
-   ({flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
+   ({ksg:'Zwei Röhren mit je 7 Plätzen. Eine zugeführte Patrone zählt in ihrer ursprünglichen Röhre mit.',
+    sw500:'Fünf feste Kammern. Mit Schnelllader rasten die freien Plätze gleichzeitig ein.',
+    sks:'Das feste Magazin nimmt einen Streifen oder einzelne Restpatronen auf.',
+    c96:'Der Ladestreifen sitzt vor dem Abzug. Der Holzschaft rastet am Griff ein.',
+    k31:'Die Verschlusshand zieht gerade zurück. Von oben mit Ladehilfe nachfüllen.',
+    pkm:'Rechts zuführen. Gurt abheben, Kasten wechseln und den Deckel schliessen.',
+    flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
     fern:'Nach dem Auswurf schliesst die Hand den Verschluss. B wechselt zwischen 5× und 10×.',
     flamer:spec.cap+' Einheiten. B verbreitert die Front bei doppeltem Verbrauch.',
     bar:'Der schwere Schlag reicht weiter und braucht mehr Zeit zum Ausholen.',

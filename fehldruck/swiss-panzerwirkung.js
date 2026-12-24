@@ -20,7 +20,7 @@ function zone(v,at,station){
  if(Math.abs(q.z)<d*.5-.001||Math.abs(q.x)/w>Math.abs(q.z)/d)return 'Seite'
  return q.z<0?'Front':'Heck'
 }
-const werfer=new Set(['rocket','quad','werfer','gl','sechser'])
+const werfer=new Set(['xm25','rocket','quad','werfer','gl','sechser'])
 export function panzerwirkung(v,schaden,waffe,station,kontext){
  const ort=zone(v,kontext?.at,station)
  // Anonyme Alttreffer bleiben auf der bisherigen Schadenskurve.

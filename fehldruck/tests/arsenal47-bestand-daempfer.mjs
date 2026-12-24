@@ -1,3 +1,4 @@
+import {alt47} from './arsenal63-liste.mjs'
 // node tests/arsenal47-bestand-daempfer.mjs [Pfad zur Ausgabe 2c43849/fehldruck]
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
@@ -11,7 +12,7 @@ import {lesen} from '../swiss-lauf.js'
 import {aktuell} from './arsenal47-bestand-vergleich.mjs'
 
 const dt=1/120,neu=['double','lever','m60','mg42','shield']
-const abnehmbar=Object.keys(GUNS).filter(id=>id!=='dual'&&groups(makeGun(id),null).some(row=>
+const abnehmbar=Object.keys(GUNS).filter(id=>alt47.includes(id)&&groups(makeGun(id),null).some(row=>
  row.key==='muzzle'&&row.options.some(o=>o.value==='suppressor'&&!o.disabled)))
 assert.equal(abnehmbar.length,33)
 assert(neu.every(id=>abnehmbar.includes(id)))
@@ -25,7 +26,7 @@ function start(engine,id){
 const raw=s=>JSON.stringify(s)
 const weiter=(s,engine,zeit)=>{while(s.t<zeit){s.t+=dt;engine.updateWeapons(s,{},dt)}}
 const jetzt={makeGun,newGame,updateWeapons}
-for(const id of Object.keys(GUNS).filter(id=>id!=='dual')){
+for(const id of Object.keys(GUNS).filter(id=>alt47.includes(id))){
  const g=makeGun(id),c={...config(g),muzzle:'suppressor'}
  assert(!Object.hasOwn(g,'daempfer'))
  assert(!groups(g,null).some(r=>r.key==='daempfer'))

@@ -222,7 +222,7 @@ export function griffreihe(a,liste){
   else handgriff(p,a.id,k==='carry'?'factory':k);
   if(k==='carry')traggriff(p);
  }
- a.rush=a.schalen.rush;a.weight=a.schalen.weight;
+ a.rush=a.schalen.rush??{visible:false};a.weight=a.schalen.weight??{visible:false};
 }
 const namen={fold:'Klappgriff',kurz:'Kurzgriff',vertical:'Vordergriff',angled:'Handstopp',schraeg:'Schräggriff',carrier:'Tragegriff',loop:'Vorderbügel'};
 export function vordergriff(a,k,y,z){

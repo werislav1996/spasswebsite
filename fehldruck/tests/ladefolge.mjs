@@ -1,3 +1,4 @@
+import {setRounds} from '../munition.js'
 // Die Vorschau und jede wiederaufgenommene Ladephase benutzen den Ablauf
 // des Spiels. Die Modellprobe benötigt keine Karte und keine Schussziele.
 import assert from 'node:assert/strict'
@@ -21,8 +22,9 @@ function probe(id,teile,leer,unterbrechen=false){
  }
  const cap=capacity(g)
  g.mag=leer?0:Math.max(0,cap-2)
+ if(id==='ksg')setRounds(g,Array(g.mag).fill('normal'))
  if(id==='quad')g.tubes=g.tubes.map((_,j)=>j<g.mag)
- if(['revolver','double','gl','flare','sechser'].includes(id))g.spent=cap-g.mag
+ if(['revolver','double','gl','flare','sechser','sw500'].includes(id))g.spent=cap-g.mag
  if(g.akimbo){
   // Der Montageplan hat die zweite Hand bereits auf Kosten der Reserve
   // geladen. Beide Hände müssen schon beim Start zum Laden eingeplant
@@ -32,7 +34,7 @@ function probe(id,teile,leer,unterbrechen=false){
   g.left=leer?0:cap-1
   if(id==='revolver')g.leftSpent=cap-g.left
  }
- if(id==='sechser'){g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent');g.chamberLoads=g.chambers.map(k=>k==='live'?'normal':null)}
+ if(id==='sechser'||id==='sw500'){g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent');g.chamberLoads=g.chambers.map(k=>k==='live'?'normal':null)}
  const zweitVorher=g.mag
  const vorher=structuredClone(w),dauer=ladezeit(w,g)
  assert.deepEqual(w,vorher)

@@ -24,7 +24,7 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchOpen")
         r.visible("#benchCanvas")
         r.wait("document.querySelector('#benchAngle').textContent.includes('100 %')")
-        assert p.locator("#benchGun option").count() == 47
+        assert p.locator("#benchGun option").count() == 63
         r.shot("Werkstatt")
         before = p.locator("#benchAngle").text_content()
         x, y = r.center("#benchCanvas")

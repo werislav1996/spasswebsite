@@ -3,6 +3,9 @@ import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
+ s18:[-59,59],xm25:[-34,91],fmg9:[-84,60],svd:[-75,41],m14ebr:[-87,51],g28:[-82,51],
+ sg550sn:[-82,41],sks:[12,40],k31:[12,40],stgw57:[-77,53],mp9:[-88,48],ksg:[-73,61],
+ g11:[54,68],sw500:[-58,46],pkm:[-92,66],c96:[-22,31],
  g18:[-19,31],b93:[-23,34],p90:[-230,78],vector:[-55,44],mp7:[-49,43],bizon:[-32,43],
  scar:[-49,46],aug:[-54,82],famas:[-65,87],g36c:[-59,73],vss:[-42,39],spas:[-35,42],aa12:[-64,53],
  m60:[-156,68],mg42:[-142,69],harpoon:[-59,53],quad:[-51,187],gatling:[-47,131],
@@ -240,6 +243,13 @@ function tragrohr(g,radius,laenge){
  }
 }
 function sonderoptik(a,k,y,z){
+ if(k==='diopter'){
+  const g=group(a.optik);g.name='Lochkimme';
+  bevel(g,iron,0,43,z,31,21,14,4);
+  ring(g,coal,0,64,z,12,5);ring(g,nickel,0,64,z+3,9,1);
+  box(g,coal,0,47,-553,5,32,13);box(g,brass,0,61,-546,3,5,2);
+  return {g,y:64};
+ }
  if(a.id==='famas'&&k==='carry'){
   const g=group(a.optik);
   g.name='Diopter im Tragebügel';
@@ -309,18 +319,18 @@ export function optikWechsel(a,g,w,t,aim){
 }
 export function railsOn(a){
  const {id,body:b}=a;
- const angebot=groups({id}),optics=angebot.find(f=>f.key==='optic')?.options||[];
+ const angebot=groups({id}),optics=angebot.find(f=>f.key==='optic')?.options||(id==='xm25'?[{value:'scope'}]:[]);
  const [z,y]=rails[id]||[-58,a.sight];
  a.scopeY=a.sight;
  a.mechanik??=a.body.getObjectByName('Offene Visierung');
- a.ironY=({vss:58,rifle:54,bow:58,m82:81,fern:74})[id]||a.sight;
+ a.ironY=a.neu?.ironY||({vss:58,rifle:54,bow:58,m82:81,fern:74})[id]||a.sight;
  if(optics.length){
   a.optik=group(b);a.optik.name='Visieraufnahme';
   a.sights={};
   for(const {value:k} of optics)if(k!=='iron'){
    if(k==='scope'&&a.scope){
     a.optik.add(a.scope);a.sights[k]={g:a.scope,y:a.scopeY};
-   }else a.sights[k]=sonderoptik(a,k,y,z)??(k==='ladder'?leiter(a,z):k==='prism'?prisma(a,y,z):reflex(a,k,y,z,['pistol','compact','revolver','eagle','taser','shield','g18','b93'].includes(id)));
+   }else a.sights[k]=sonderoptik(a,k,y,z)??(k==='ladder'?leiter(a,z):k==='prism'?prisma(a,y,z):reflex(a,k,y,z,['mp9','sw500','fmg9','pistol','compact','revolver','eagle','taser','shield','g18','b93'].includes(id)));
   }
  }
  if(suppressorLength(id)){
@@ -419,6 +429,7 @@ export function fernblick(scene){
     mark=max(mark,(1.-smoothstep(.001,.002+f,tick))*step(a.x,.027+(1.-zoom)*.04)*step(q.y,-.08)*step(-.67,q.y));
     led=1.-smoothstep(.0028,.004+f,r);
    }
+   if(kind==7.){mark=0.;led=0.;}
    if(kind==4.)mark=max(mark,(1.-smoothstep(.002,.003+f,abs(r-.155)))*step(-.14,q.y));
    float tint=.041+.55*smoothstep(.78,1.,r)+.053*zoom;
    vec3 rgb=mix(vec3(.12,.22,.24),ink,mark);
@@ -432,7 +443,7 @@ export function fernblick(scene){
   lens.visible=blur>0&&!g.under?.active&&!g.akimbo&&(g.optic==='scope'||g.optic==='prism'||g.optic==='thermal'||g.optic==='hybrid'&&g.zoom||g.optic==='side'&&!g.zoom);
   if(!lens.visible)return false;
   const u=material.uniforms;
-  u.kind.value=g.optic==='thermal'?2:g.optic==='prism'||g.optic==='side'||g.optic==='hybrid'?1:variant==='prisma'?(g.extra==='fine'?5:2):g.id==='m82'?3:g.id==='bow'?4:g.id==='fern'?6:0;
+  u.kind.value=g.id==='xm25'?7:g.optic==='thermal'?2:g.optic==='prism'||g.optic==='side'||g.optic==='hybrid'?1:variant==='prisma'?(g.extra==='fine'?5:2):g.id==='m82'?3:g.id==='bow'?4:g.id==='fern'?6:0;
   u.aspect.value=ratio;u.blend.value=blur*blur*(3-2*blur);u.zoom.value=+!!g.zoom;
   return blur>=.43;
  };

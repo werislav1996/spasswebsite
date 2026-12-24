@@ -1,3 +1,7 @@
+import {neu16} from './arsenal63-liste.mjs'
+import {neu47} from '../werkstatt-teile.js'
+import {werkhofStart} from '../werkhof.js'
+import {angebot,buchen} from '../werkhof-handel.js'
 // Lokale Erreichbarkeit und tatsächliche F-Aktion. Den zusammenhängenden Weg
 // und die Reihenfolge der Kontrollpunkte prüft separat route.mjs.
 import assert from 'node:assert/strict'
@@ -176,6 +180,18 @@ for(const [op,key,id] of [['server','bonus5','flamer'],['server','sg550','sg550'
  step(s,{use:true},dt)
  assert.equal(current(s.w).id,id)
  assert(restore(JSON.stringify(s),op))
+}
+// Die festen Fundorte bleiben unverändert. Beide späteren Serien
+// sind in der Materialausgabe des Werkhofs zugänglich.
+const kampagne='akm bar bow carbine compact double dual eagle fern flare flamer gatling gl lever lmg m82 mp mp5 nail pistol pump quad revolver rifle rivet rocket rotation sechser sg550 shield taser uzi'
+assert.deepEqual([...seen].sort(),kampagne.split(' ').sort())
+for(const id of [...neu47,...neu16]){
+ const s=werkhofStart(newGame(),31)
+ Object.assign(s.hof,{shop:'schrank',geld:10000})
+ const platz=angebot(s,id).slot
+ assert(buchen(s,id))
+ assert.equal(s.w.slots[platz].id,id)
+ seen.add(s.w.slots[platz].id)
 }
 assert.deepEqual([...seen].sort(),Object.keys(GUNS).sort())
 // Zusätzliche bewegliche Ziele, die keinen eigenen Eintrag in spots haben.

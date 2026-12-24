@@ -197,7 +197,7 @@ for(const id of Object.keys(flightProfiles)){
  assert.deepEqual(tracks[0],tracks[1],id)
 }
 // Rückwärtskompatibilität der Ausstattung in Flugständen von 7ea30e1.
-for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad','harpoon'].includes(id))){
+for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad','harpoon','xm25'].includes(id))){
  const s=fresh()
  player(s,id)
  for(let n=0;n<7;n++){s.t+=dt;fly(s,dt,noop)}

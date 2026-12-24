@@ -1,3 +1,4 @@
+import {alt47} from './arsenal63-liste.mjs'
 // Prüft die unvereinfachten Spielmodelle, Koffer, Aufsätze und Bewegungen.
 // node tests/arsenal47-bild.mjs
 import assert from 'node:assert/strict'
@@ -11,7 +12,7 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {createArms,benchModel}=await import('../arms.js')
 const rig=createArms(),V=THREE.Vector3
 const gl={domElement:{width:1366,height:768},compile(){},clearDepth(){},render(){}}
-const ids=Object.keys(W.GUNS).filter(k=>k!=='dual')
+const ids=Object.keys(W.GUNS).filter(k=>alt47.includes(k))
 assert.equal(ids.length,47)
 function neu(id,extras={}){
  const s={w:W.createWeapons(),p:{x:0,y:0,z:0,ground:true,speed:0,yaw:0,pitch:0,eye:1.65,hp:100},t:3,practice:true}

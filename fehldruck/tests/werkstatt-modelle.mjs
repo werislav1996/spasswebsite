@@ -1,3 +1,4 @@
+import {alt47} from './arsenal63-liste.mjs'
 // node tests/werkstatt-modelle.mjs
 // Die lebenden Spielmodelle und ihre unabhängigen Ablagekopien verwenden
 // dieselben lokalen Montagepunkte. Für die Geometrie ist keine GPU nötig.
@@ -11,7 +12,7 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {createArms,benchModel}=await import('../arms.js')
 const rig=createArms(),V=THREE.Vector3
 const gl={domElement:{width:1366,height:768},compile(){},clearDepth(){},render(){}}
-const ids=Object.keys(GUNS).filter(k=>k!=='dual')
+const ids=Object.keys(GUNS).filter(k=>alt47.includes(k))
 const zustand=(id,variant=null)=>{
  const w=createWeapons()
  w.variant=variant

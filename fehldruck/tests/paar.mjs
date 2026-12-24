@@ -105,9 +105,9 @@ assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
 assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
 assert(!validConfig({id:'dual'},null,config({id:'dual'})))
 for(const id of Object.keys(GUNS)){
- assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle','g18','b93','mp7'].includes(id))
- assert.equal(fitsSlot(id,0),canPair(id)||['taser','p90','vector','bizon'].includes(id))
- assert.equal(fitsSlot(id,2),!['pistol','dual','compact','taser','revolver','eagle','g18','b93'].includes(id))
+ assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle','g18','b93','mp7','fmg9','mp9'].includes(id))
+ assert.equal(fitsSlot(id,0),canPair(id)||['taser','p90','vector','bizon','c96','sw500'].includes(id))
+ assert.equal(fitsSlot(id,2),!['pistol','dual','compact','taser','revolver','eagle','g18','b93','c96','sw500'].includes(id))
  assert.equal(fitsSlot(id,1),fitsSlot(id,2))
  assert(!fitsSlot(id,3))
 }

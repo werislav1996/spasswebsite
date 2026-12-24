@@ -15,7 +15,7 @@ function ausstattung(q,load){
  if(carrier){
   g.support=id
   g.under={...neuesModul(),active:true,selected:load,rounds:[load]}
- }else if(id==='sechser')g.chamberLoads[0]=load
+ }else if(['sechser','sw500'].includes(id))g.chamberLoads[0]=load
  else{
   if(pair){g.akimbo=true;g.leftLoaded=true;g.turn=hand}
   setRounds(g,[load],hand==='L')
@@ -60,9 +60,9 @@ function messen(q,load,n,frueh=false){
  for(let j=0;j<n;j++){
   if(j)ab+=j%b.cap===0?b.empty:b.rate
   while(s.t+1e-6<ab)tick()
-  // Beim Sprengwerfer kann der Hoch-HP-Prüfkörper nach zwei Treffern
+  // Bei S18 und Sprengwerfer kann der Hoch-HP-Prüfkörper nach zwei Treffern
   // umkippen. Nur die Pose für die identische dritte Trefferzone aufrichten.
-  if(id==='werfer'&&e.impact?.posture==='fall')delete e.impact
+  if(['werfer','s18'].includes(id)&&e.impact?.posture==='fall')delete e.impact
   const vorher=e.hp
   shot(s,{...b,id,load,variant:carrier?null:variant,carrier,hand,akimbo:pair,serial:j+1,owner:'player',
    type:'shot',origin:eyes(s.p),yaw:0,pitch:0,spread:0,seed:135,alt:false},emit)
@@ -79,7 +79,7 @@ function messen(q,load,n,frueh=false){
  assert(!e.burn&&!s.fireZones?.length)
  const total=hp-e.hp
  assert(total>0&&total<hp,id+' '+load+' '+total)
- assert.equal(booms,load==='explosive'?n*b.pellets:id==='werfer'&&load==='normal'?n:0)
+ assert.equal(booms,load==='explosive'?n*(id==='ksg'?1:b.pellets):id==='werfer'&&load==='normal'?n:0)
  if(id!=='werfer'||load!=='fire')assert.equal(treffer,n,id+' '+load)
  if(id!=='werfer'&&b.bodyDamage!=null)assert.equal(total-welle-nachbrand,b.bodyDamage*b.pellets*n)
  if(load==='fire'||load==='dragon')assert(takte>0&&nachbrand>0)

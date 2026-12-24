@@ -1,3 +1,4 @@
+import {neu63,arsenal63} from './arsenal63-profile.js'
 // Die Ziffern sind Bedienung. Intern bleibt die bisherige Reihenfolge
 // [Seite, Hauptwaffe A, Hauptwaffe B] über alle Generationen hinweg erhalten.
 import {neu47} from './werkstatt-teile.js'
@@ -16,12 +17,13 @@ export const klassen=[
  ['Flinten und Werfer',['pump','double','gl','rocket','flare','sechser','rotation','quad','spas','aa12']],
  ['Werkzeuge',['nail','rivet','flamer','bar','shield','harpoon']]
 ]
+for(const [name,ids] of klassen)ids.push(...neu63.filter(id=>arsenal63[id].klasse===name))
 // Tastenfolge der früheren Ausgaben. Die Reihenfolge der Klassen und
 // spätere Ergänzungen im Verzeichnis ändern keine Übungstaste.
 export const uebungstasten=['pistol','mp','bow','revolver','rifle','pump','carbine','dual',
  'double','lmg','lever','compact','fern','nail','bar','flare','rivet','shield','flamer',null,
  'mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation']
-export const uebung=[...uebungstasten.filter(Boolean),'quad','gatling',...neu47]
+export const uebung=[...uebungstasten.filter(Boolean),'quad','gatling',...neu47,...neu63]
 export function vorschlag(guns,a='',b='',side='pistol'){
  const kandidaten=[...guns,'mp','pump','carbine','lever']
  const frei=(id,belegt)=>haupt.includes(id)&&id!==side&&id!==belegt

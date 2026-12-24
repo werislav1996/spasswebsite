@@ -1,3 +1,4 @@
+import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Reihenfolge in der Waffe ist Schussfolge. Der Sechser speichert die
 // Sorte dagegen an der physischen Kammer, auch wenn mehrere Plätze frei sind.
 import {mengeFür,pulver} from './ladungsprofile.js'
@@ -25,17 +26,19 @@ export const loads={
 }
 const standard=['normal'],regular=['normal','hard','soft','fire','explosive']
 const table=Object.fromEntries(['pistol','dual','compact','mp','mp5','uzi','carbine','sg550','lmg','lever','shield','gatling','g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','m60','mg42'].map(k=>[k,regular]))
+for(const id of ['s18','svd','g28','sg550sn','sks','k31','sw500'])table[id]=['normal','hard','fire','explosive']
+for(const id of ['fmg9','mp9','m14ebr','g11','stgw57','pkm','c96'])table[id]=regular
 for(const id of ['eagle','revolver','akm','rifle'])table[id]=regular
-for(const id of ['gl','sechser'])table[id]=['normal','flash','gas','smoke','signal']
+for(const id of ['xm25','gl','sechser'])table[id]=['normal','flash','gas','smoke','signal']
 for(const id of ['rocket','quad'])table[id]=['normal','armor','emp','smoke','signal']
 table.flare=['normal','smoke','signal']
 table.nail=['normal','marker','impulse']
 table.rivet=['normal','heavy','signal']
 table.harpoon=['normal','reel','buoy']
-export const schrot=id=>['pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
+export const schrot=id=>['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
 export const modul=id=>['werfer','repetier','automatik','flamme'].includes(id)
 table.werfer=['normal','flash','gas','fire']
-for(const id of ['pump','double','rotation','spas','aa12','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']
+for(const id of ['ksg','pump','double','rotation','spas','aa12','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']
 table.bow=['normal','explosive','fire','marker']
 table.fern=['normal','hard','fire','explosive']
 table.m82=['normal','hard','fire','explosive']
@@ -50,7 +53,7 @@ export function loadName(id,type){
   if(id==='nail')return 'Standardnagel'
   if(id==='rivet')return 'Standardbolzen'
   if(schrot(id))return 'Schrot'
-  if(['gl','sechser','werfer'].includes(id))return 'Spreng'
+  if(['xm25','gl','sechser','werfer'].includes(id))return 'Spreng'
  }
  if(type==='explosive'&&schrot(id))return 'Explosivschrot'
  if(type==='marker')return id==='nail'?'◇ Markiernagel':'◇ Ortungsbolzen'
@@ -87,7 +90,7 @@ export function loadSpec(b,k,id){
   default:return b
  }
 }
-export const limit=(id,k)=>mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
+export const limit=(id,k)=>id==='s18'&&k==='hard'?3:mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
 export const bank=(g,k)=>k===(g.baseLoad??'normal')?'reserve':k
 export function stockFor(id,full=false,base='normal'){
  return Object.fromEntries(loadTypes(id).filter(k=>k!==base).map(k=>[k,id==='dual'?0:full?limit(id,k):Math.min(mengeFür(id,k,'nachschub')??9,Math.ceil(limit(id,k)*.42))]))
@@ -98,10 +101,12 @@ export function addReserve(g,k,n){
  else (g.stock??={})[k]=(g.stock[k]||0)+n
 }
 export function roundsOf(g,left=false){
+ if(g.ksg&&!left)return g.ksg.rohre[g.ksg.aktiv].slice(0,g.mag)
  const n=left?g.left:g.mag
  return (left?g.leftRounds:g.rounds)?.slice(0,n)??Array(n).fill('normal')
 }
 export function setRounds(g,list,left=false){
+ if(g.ksg&&!left)return rohrLaden(g,list)
  g[left?'left':'mag']=list.length
  const key=left?'leftRounds':'rounds'
  if(list.some(k=>k!=='normal'))g[key]=list
@@ -109,7 +114,7 @@ export function setRounds(g,list,left=false){
 }
 export function storeAmmo(g){
  const {selected,stock,rounds,leftRounds,chamberLoads}=g
- return {selected,stock:{...stock},...(rounds?{rounds:[...rounds]}:{}),...(leftRounds?{leftRounds:[...leftRounds]}:{}),...(chamberLoads?{chamberLoads:[...chamberLoads]}:{})}
+ return {selected,...(g.ksg?{ksg:kopie(g.ksg)}:{}),stock:{...stock},...(rounds?{rounds:[...rounds]}:{}),...(leftRounds?{leftRounds:[...leftRounds]}:{}),...(chamberLoads?{chamberLoads:[...chamberLoads]}:{})}
 }
 export function initialAmmo(g,k,legacy=false){
  if(!takesLoad(g.id))return
@@ -118,6 +123,7 @@ export function initialAmmo(g,k,legacy=false){
  g.stock=stockFor(g.id,false,g.baseLoad)
  if(legacy)for(const q in g.stock)g.stock[q]=0
  g.selected=k
+ if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=k
  if(!legacy&&bank(g,k)!=='reserve'){
   // Auch eine Werkstattvorgabe bekommt nur den vorhandenen Spezialvorrat.
   const n=Math.min(g.mag,g.stock[k])
@@ -129,22 +135,24 @@ export function initialAmmo(g,k,legacy=false){
   g.tube=0
   if(['signal','smoke'].includes(k))g.seek=false
  }
- if(g.id==='sechser')g.chamberLoads=g.chambers.map(c=>c==='live'?k:null)
+ if(g.id==='sechser'||g.id==='sw500')g.chamberLoads=g.chambers.map(c=>c==='live'?k:null)
  else {
   setRounds(g,Array(g.mag).fill(k))
   if(g.left)setRounds(g,Array(g.left).fill(k),true)
  }
 }
 export function validAmmo(g,v){
+ if(g.id!=='ksg'&&g.ksg!==undefined)return false
  if(!takesLoad(g.id))return ['selected','baseLoad','stock','rounds','leftRounds','chamberLoads'].every(k=>g[k]===undefined)
  if(!validLoad(g.id,v,g.selected)||!g.stock||typeof g.stock!=='object'||Array.isArray(g.stock))return false
  if(g.baseLoad!==undefined&&(!['hard','soft'].includes(g.baseLoad)||!validLoad(g.id,null,g.baseLoad)))return false
  const keys=Object.keys(stockFor(g.id,false,g.baseLoad))
  if(keys.length!==Object.keys(g.stock).length||!keys.every(k=>Number.isInteger(g.stock[k])&&g.stock[k]>=0&&g.stock[k]<=limit(g.id,k)))return false
+ if(g.id==='ksg')return gueltigKSG(g,k=>validLoad(g.id,v,k))
  const ok=(r,n)=>r===undefined?v!=='prisma'||n===0:Array.isArray(r)&&r.length===n&&r.every(k=>validLoad(g.id,v,k))
  if(g.id==='quad'&&g.rounds!==undefined&&(!Array.isArray(g.rounds)||new Set(g.rounds).size>1))return false
  if(g.zweitRounds!==undefined&&(g.id!=='g36c'||g.magazine!=='coupled'||!ok(g.zweitRounds,g.zweitMag)))return false
- if(g.id==='sechser')return !g.rounds&&!g.leftRounds&&Array.isArray(g.chamberLoads)&&g.chamberLoads.length===6&&
+ if(g.id==='sechser'||g.id==='sw500')return !g.rounds&&!g.leftRounds&&Array.isArray(g.chamberLoads)&&g.chamberLoads.length===capacity(g)&&
   g.chamberLoads.every((q,j)=>g.chambers?.[j]==='live'?validLoad(g.id,v,q):q===null)
  return g.chamberLoads===undefined&&ok(g.rounds,g.mag)&&ok(g.leftRounds,g.left)
 }

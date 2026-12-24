@@ -1,3 +1,4 @@
+import {alt47} from './arsenal63-liste.mjs'
 import assert from 'node:assert/strict';
 import {config,setConfig} from '../ausruestung.js';
 import {uebung} from '../trageplan.js';
@@ -40,7 +41,7 @@ function passage(id,fps){
   }
   return {events,g:current(state.w)};
 }
-for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
+for(const id of Object.keys(GUNS).filter(k=>alt47.includes(k))){
   const run=passage(id,120);
   for(const fps of [30,60,144])assert.deepEqual(passage(id,fps),run,id+' @ '+fps);
   const shots=run.events.filter(e=>e.type==='shot');
@@ -188,7 +189,7 @@ for(const practice of [false,true]){
     if(id==='dual')assert(current(s.w).akimbo);
   }
 }
-for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
+for(const id of Object.keys(GUNS).filter(k=>alt47.includes(k))){
   const reference=testRig(id);
   if(id==='gatling')reference.advance(49,{fire:true});else if(id==='flamer')reference.advance(13,{fire:true});else reference.tick({pressed:true});reference.advance(150);
   const needed=reference.events.filter(e=>!['senken','switch','anlegen'].includes(e.action)&&e.id===id&&e.type!=='shot'&&id!=='bow');
@@ -242,7 +243,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
 }
 // Das Bild darf zur Ruhe kommen, ohne dass sich in der Simulation der
 // Haltepunkt, die Streuung oder die Zielrichtung des nächsten Schusses ändert.
-for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
+for(const id of Object.keys(GUNS).filter(k=>alt47.includes(k))){
   const fire=(motion,impulse)=>{
     const r=testRig(id);
     for(let n=0;n<182;n++)r.tick({aim:true,fire:n>=70,pressed:n===70||n===115||n===166,motion,impulse});
@@ -326,7 +327,7 @@ for(const heavy of [false,true]){
 // Keine Prüfmarke darf einen Schuss, Auswurf, Ladestand oder eine
 // Waffenfunktion ändern. Vor und nach jedem Handkontakt erneut abbrechen.
 let inspectionCuts=0;
-for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
+for(const id of Object.keys(GUNS).filter(k=>alt47.includes(k))){
   const full=testRig(id),initial=structuredClone(full.g);
   full.tick({inspect:true});
   const check=full.w.inspect;

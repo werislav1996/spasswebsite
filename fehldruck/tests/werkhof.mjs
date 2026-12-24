@@ -97,7 +97,7 @@ for(const system of ['shop','predator','ac'])for(const tod of ['p','hof']){
 }
 // Der Katalog umfasst jedes spielbare Einzelmodell einschliesslich der Sonderwaffen.
 const modelle=katalog.flatMap(g=>g[1])
-assert.equal(new Set(modelle).size,47)
+assert.equal(new Set(modelle).size,63)
 for(const id of modelle){
  const s=neu(),h=s.hof
  h.shop='schrank';h.geld=0

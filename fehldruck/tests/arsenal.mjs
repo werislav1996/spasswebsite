@@ -346,7 +346,7 @@ for(const id of Object.keys(GUNS).filter(id=>id!=='dual')){
  const g=makeGun(id),w=createWeapons(),s={t:0,w,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0,ground:true,speed:0}}
  w.slots[0]=g
  const offen=groups(g,null).find(k=>k.key==='optic')?.options.some(q=>q.value==='iron')
- if(id==='bar'){assert(!offen);continue}
+ if(['bar','s18','xm25','g28','g11'].includes(id)){assert(!offen);continue}
  if(id==='flamer'||id==='quad')assert.deepEqual(g.optic,'iron');else
  assert(offen,id)
  setConfig(g,{...config(g),optic:'iron'})
@@ -373,4 +373,4 @@ for(const [id,variant,faktor] of [['rifle',null,4.8],['rifle','prisma',6],['m82'
  lauf(s,100,{aim:true})
  assert.equal(zoom(s.w),faktor)
 }
-console.log('A–C einschliesslich Beutetausch, Magazinbilanz, Teilabbruch, acht Explosionen im Hafen, Kontrollpunkten, Griffen und '+(Object.keys(GUNS).length-2)+' offenen Visierungen bestanden.')
+console.log('A–C einschliesslich Beutetausch, Magazinbilanz, Teilabbruch, acht Explosionen im Hafen, Kontrollpunkten, Griffen und '+(Object.keys(GUNS).length-6)+' offenen Visierungen bestanden.')

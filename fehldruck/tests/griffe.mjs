@@ -1,3 +1,4 @@
+import {alt47} from './arsenal63-liste.mjs'
 // Lokale Koordinaten der echten Modell- und Handgelenke bei Griffwechsel,
 // Schuss, Werkstatt, Akimbo und Nachladen. Keine eigene Waffenlogik.
 import assert from 'node:assert/strict'
@@ -7,7 +8,7 @@ import {canPair,config,groups,setConfig,validConfig} from '../ausruestung.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
 const {createArms,benchModel}=await import('../arms.js')
 const rig=createArms(),gl={domElement:{width:1280,height:720},compile(){},clearDepth(){},render(){}}
-const ids=Object.keys(W.GUNS).filter(id=>id!=='dual'),dt=1/60,V=THREE.Vector3
+const ids=Object.keys(W.GUNS).filter(id=>alt47.includes(id)),dt=1/60,V=THREE.Vector3
 const haende={R:rig.scene.getObjectByName('Hand-R'),L:rig.scene.getObjectByName('Hand-L')}
 const ziele={vertical:[-4,-51,-2],kurz:[-4,-28,-2],angled:[-4,-38,-2],schraeg:[-7,-51,-2],fold:[-4,-51,-2],loop:[-9,0,0]}
 function aufbau(id,extra={}){

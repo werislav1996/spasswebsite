@@ -1,7 +1,9 @@
+import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
+export {neu63}
 // Profile der 47 spielbaren Modelle. Das erste Teil jedes Schaftprofils
 // ist die Silhouette der unveränderten Waffe. Die IDs bleiben in Spielständen.
 export const neu47=['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon']
-export const schaefte={
+export const schaefte={...feld63('stock'),
  pistol:['none','light'],compact:['none'],revolver:['none','wood'],eagle:['none','heavy'],taser:['none'],
  mp:['factory','telescopic','none'],mp5:['factory','telescopic','none'],uzi:['wire','none'],
  carbine:['factory','telescopic','skeleton','none'],sg550:['factory','fold','brace','none'],akm:['factory','fold','skeleton','none'],
@@ -19,7 +21,7 @@ export const schaefte={
  harpoon:['skeleton','light']
 }
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
-export const schalldaempfer=[
+export const schalldaempfer=[...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
  'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
  'lmg','rifle','fern','m82','pump','double','rotation','g18','b93','p90','vector',
  'mp7','bizon','scar','aug','famas','g36c','spas','aa12','m60','mg42','shield'
@@ -27,7 +29,7 @@ export const schalldaempfer=[
 // Die Reihenfolge ist nur für die Anzeige bestimmt. Auch wenn «Kurz»
 // zuerst steht, entsteht jedes Exemplar mit seiner eigenen Seriengeometrie.
 const serie=['standard']
-const laufprofile={
+const laufprofile={...feld63('lauf'),
  pistol:'KSV',compact:'KSV',revolver:'KSVH',eagle:'KSVH',mp:'KSV',mp5:'KSV',uzi:'KSV',
  carbine:'KSVHP',sg550:'KSVP',akm:'KSVH',lever:'KSV',lmg:'KSH',rifle:'SVHP',
  fern:'SVHP',m82:'SHP',pump:'KSV',double:'KSV',rotation:'KSV',nail:'KS',rivet:'SVH',
@@ -40,11 +42,11 @@ export const festerLauf=(id,variant)=>id==='mp'&&(variant==='kurier'||variant===
 export const laeufe=(id,variant)=>festerLauf(id,variant)?serie:laufwahl[id]??serie
 const frei=['standard','suppressor','brake'],doppel=['standard','suppressor']
 const integriert={suppressor:['suppressor'],brake:['brake'],compensator:['compensator']}
-export const festeMündung=(id,variant)=>id==='vss'||id==='mp'&&variant==='kurier'?'suppressor':
+export const festeMündung=(id,variant)=>id==='s18'?'brake':id==='vss'||id==='mp'&&variant==='kurier'?'suppressor':
  id==='pistol'&&variant==='match'?'compensator':id==='carbine'&&variant==='sturm'?'brake':null
 export function muendungen(id,variant){
  const fest=festeMündung(id,variant)
- return fest?integriert[fest]:id==='double'?doppel:schalldaempfer.includes(id)?frei:serie
+ return arsenal63[id]?.mund??(fest?integriert[fest]:id==='double'?doppel:schalldaempfer.includes(id)?frei:serie)
 }
 const ganz=['standard','match','light','tactical','stainless','extended']
 const kurz=['standard','light','tactical','stainless']
@@ -57,7 +59,7 @@ export const schlittenFaktoren={
  heavy:{kick:.85,rate:1.08},tactical:{hip:.9,reload:1.05},
  stainless:{reload:.93,spread:1.05},extended:{range:1.10,kick:1.06}
 }
-export const griffExtras={
+export const griffExtras={...feld63('griff'),
  pistol:['tape','contour'],compact:['contour'],revolver:['wood','wide'],eagle:['chrome','wide'],taser:['insulated'],
  mp:['contour'],mp5:['contour'],uzi:['tape'],carbine:['rubber'],sg550:['rubber'],akm:['wood','rubber'],
  lever:['wood','leather'],lmg:['rubber'],gatling:['wide'],rifle:['contour','rubber'],fern:['contour','rubber'],
@@ -68,7 +70,7 @@ export const griffExtras={
  scar:['rubber'],aug:['tape'],famas:['tape'],g36c:['rubber'],vss:['contour'],spas:['rubber'],
  aa12:['wide'],m60:['wide'],mg42:['wood'],harpoon:['wet']
 }
-export const extras47={
+export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],
  lever:['lever','holder'],gatling:['cooling','frame'],bow:['quiver'],double:['holder'],gl:['holder'],
  sechser:['spare'],rocket:['holder'],quad:['gauge'],flare:['holder','glow'],nail:['clear','light','cover'],

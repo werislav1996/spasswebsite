@@ -1,3 +1,4 @@
+import {neu63,arsenal63} from './arsenal63-profile.js'
 // Geschosse führen ihre eigene Flugzeit in Sekunden. Diese Spielwerte beschreiben
 // Flugtempo, Fall, Auftrieb am Austritt und sichere Grenzen für Spielstände.
 import {solids} from './layout.js'
@@ -14,6 +15,7 @@ import {sorte4} from './waffen-bestand.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
+ xm25:profile(56,3.8,.53,arsenal63.xm25.gun.range,arsenal63.xm25.gun.damage),
  bow:profile(52,5.5,.64,90,140),
  nail:profile(69,6.9,.45,38,145),
  rivet:profile(45,8.1,.84,56,265),
@@ -82,6 +84,7 @@ export function launchBolt(s,a,origin,target){
  s.projectiles.push({item:a.id,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
    flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,...traeger(a),setup:config(a),variant:a.variant??null,load:a.load??'normal',
+   ...(a.id==='xm25'&&a.zuendweg!=null?{zuendweg:a.zuendweg}:{}),
    ...(a.id==='harpoon'?{harpunenflug:2}:{}),
    ...(quad?{tube:a.tube??0,guided:!!a.target,target:a.target?{id:a.target.id,generation:a.target.generation??0}:null,lost:0}:{})})
  return true
@@ -193,7 +196,7 @@ function validClock(s,q,max){
    q.age<=(q.owner==='guard'?elapsed:elapsed/FOKUS.rate)+.035
 }
 export const bulletSpeed=120
-export const instant=new Set(['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
+export const instant=new Set([...neu63.filter(id=>id!=='xm25'),'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
  'lmg','rifle','fern','m82','lever','double','pump','rotation','shield','gatling'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
 const feldwaffen=new Set(['uzi','sg550','akm'])
@@ -249,8 +252,9 @@ function garbenstand(s,q,n){
 }
 const schaden4={normal:248,hard:248,fire:164,explosive:79}
 function validSalvo(s,q){
- if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,152*1.1/bulletSpeed)||
-    !inside(q.range,.001,152*1.1)||q.age*bulletSpeed>=q.range+.001||
+ const grenze=q.item==='s18'?175:152*1.1
+ if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,grenze/bulletSpeed)||
+    !inside(q.range,.001,grenze)||q.age*bulletSpeed>=q.range+.001||
     !Array.isArray(q.rays)||!q.rays.length||!instant.has(q.item))return false
  const id=q.item,guard=q.owner==='guard'
  let count
@@ -308,6 +312,7 @@ export function validProjectiles(s,xyz){
  const guards=new Map(),patronen=new Set()
  let thrownCount=0,own=0
  return s.projectiles.every(q=>{
+  if(q?.zuendweg!==undefined&&(q.item!=='xm25'||!inside(q.zuendweg,4,flightProfiles.xm25.maxRange)||q.zuendweg<=flightProfiles.xm25.maxRange-q.range))return false
   if(q?.harpunenflug!==undefined&&(q.item!=='harpoon'||q.harpunenflug!==2))return false
   if(q?.initial!=null&&(!q.through||!inside(q.initial,q.damage,1000)))return false
   if(q?.serial!==undefined&&(!Number.isSafeInteger(q.serial)||q.serial<0))return false
