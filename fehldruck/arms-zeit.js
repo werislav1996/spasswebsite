@@ -6,7 +6,7 @@ const kippen={grip:.1,open:.19,eject:.27,insert:.52,lock:.67,latch:.83};
 const bild={
  mp5:{...magazin,boltBack:.18,boltForward:.84},
  m82:{...magazin,boltBack:.817,boltForward:.92},
- lmg:gurt,m60:gurt,mg42:gurt,gl:kippen,flare:kippen,
+ pkm:gurt,lmg:gurt,m60:gurt,mg42:gurt,gl:kippen,flare:kippen,
  revolver:{grip:.1,open:.19,eject:.31,insert:.55,lock:.65,slide:.84},
  flamer:{grip:.09,unlatch:.17,out:.32,insert:.56,lock:.69,valve:.85},
  double:{grip:.09,open:.2,eject:.32,insert:.58,lock:.68,latch:.84},
@@ -19,11 +19,12 @@ const bild={
  werfer:{underOpen:.16,out:.34,underInsert:.70,underClose:.85},
  automatik:{underOpen:.16,out:.29,underMag:.69,underClose:.85}
 };
+export const wechselMarken=id=>bild[id]??magazin;
 const eps=1e-7; // wie processReload und unterLaden
 export function ladephase(r,id,sekunden,hand='R',start=0,dauer=r.duration){
  const lokal=Math.min(1,Math.max(0,(sekunden-start)/dauer));
  // Die Werkbank hat keine Tonspur. Bogen und Einzellader arbeiten in Sekunden.
- if(!r.marks?.length||r.fromCase||id==='bow'||id==='pump'||id==='spas'||id==='lever'||id==='sechser'||id==='repetier')return lokal;
+ if(!r.marks?.length||r.fromCase||id==='bow'||['ksg','sw500','c96','sks','k31'].includes(id)||id==='pump'||id==='spas'||id==='lever'||id==='sechser'||id==='repetier')return lokal;
  const ziele=bild[r.kind==='koppeln'?'koppeln':id==='flamme'?'automatik':id]??magazin;
  let vorher=start,pose=0;
  for(const [zeit,name,seite='R'] of r.marks){
