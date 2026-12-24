@@ -150,7 +150,25 @@ function reuss(k,front){
 }
 function hafen(k){
  rampe(k,2793,0,58.7,P,45.7,21,9.88,0x667267,4)
- rampe(k,2751.7,0,-23.4,0,56,24.3,12.49,0x74878c,5)
+ // Der Damm führt direkt an der Rückwand dieser Halle entlang.
+ for(let j=0;j<8;j++){
+  const x=2773.2+j*5.66
+  k.box(x,4.97,79.83,.31,9.97,.29,steel,6)
+  k.box(x+1.7,7.14,79.77,2.99,1.73,.18,0x37515d,6)
+  k.box(x+1.7,8.04,79.91,3.2,.21,.41,light,6)
+  if(j%3)continue
+  k.box(x,4.89,80.06,.18,9.58,.23,light,6)
+  k.box(x+.21,3.24,79.77,.23,6.39,.036,0x815949,17)
+ }
+ for(const x of [2783.6,2793,2802.4]){
+  k.box(x,10.55,66.71,6.3,.34,2.27,steel,6)
+  k.box(x,10.78,66.71,6.09,.16,1.99,0x97bcba,6)
+  for(let j=-2;j<=2;j++)k.box(x+j*1.19,10.88,66.71,.11,.099,2.12,slate,6)
+ }
+ k.box(2793,9.92,80.17,46.48,.36,.34,slate,6)
+ k.box(2798.6,10.39,75.5,5.57,.072,4.66,0x65716c,6)
+ // Hinter der Slipbucht bleibt der letzte Sinkflug bis zum Landefeld frei.
+ rampe(k,2751.7,0,-44.1,0,56,24.3,12.49,0x74878c,5)
  rampe(k,2839,0,-16.1,0,36,17.66,8.72,0x7c7363,3)
  rampe(k,3083.7,0,83.74,-R,38.4,23,9.2,0x5b747b,3)
  rampe(k,3023,0,114.82,P,62,20,13.9,0x726453,5)

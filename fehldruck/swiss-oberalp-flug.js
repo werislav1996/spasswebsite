@@ -164,6 +164,10 @@ function pisten(k,spuren,hoehe){
   k.cyl(b.x,b.y-.225,b.z,3.94,.39,3.94,0xe2ebf1,21)
   for(const s of [-1,1]){
    B(...ort(.5,1.21*s,.018),.53,.016,lang-.32,anlauf?0xb2c6d1:0xc8d7dd,21,gefaelle,winkel)
+   if(a.name==='Raupenhalle'){
+    B(...ort(.5,s*(w/2-.16),.115),.98,.247,lang-.97,0xb6c9d3,21,gefaelle,winkel)
+    for(let j=11;j<l-3;j+=2.55)B(...ort(j/l,1.21*s,.034),.57,.016,.47,0xacc1cb,21,gefaelle,winkel)
+   }
    if(l>65)for(let j=14;j<l-8;j+=29){
     const u=j/l,v=s*(w/2+.42)
     // Die Pfosten folgen jeweils der tatsächlichen Aussenkante.

@@ -204,6 +204,7 @@ function flug(alt,alarm){
   const ziele=alarm?['leitung','raupe2','raupe1','R3']:t<69?['leitung','R3','raupe1','raupe2']:
    t<96?['raupe2','raupe1','R3','leitung']:t<119?['raupe1','R3','raupe2','leitung']:['R3','raupe1','raupe2','leitung']
   const input=bordEingabe(s,m,{ziele})
+  if(v.flugschutz?.flug.length)input.flare=true
   if(!alarm||t>=15){delete input.fire;delete input.aim}
   step(s,input,dt)
   j++
@@ -212,7 +213,7 @@ function flug(alt,alarm){
    assert.equal(!!v.tief,!alt)
   }
   if(j%6&&v.state==='fahrt')continue
-  assert(pruefeFahrt(s,m))
+  assert(pruefeFahrt(s,m),'Flugzustand bei '+[t,s.mode,v.hp,JSON.stringify(v.flugschutz)])
   const b=fahrtBlick(s,m),q=s.sw.konvoi.filter(w=>w.id!=='swiss09/R1')
   const [raupe1,raupe2]=q.filter(w=>w.kind==='snow')
   abstand=Math.min(abstand,dist(raupe1,raupe2))

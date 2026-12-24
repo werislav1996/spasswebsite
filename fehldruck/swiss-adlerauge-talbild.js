@@ -1,5 +1,6 @@
 // Die Geometrie wird einmal in die bestehenden Instanzgruppen des Orts
 // geschrieben. Ein Simulationsstand treibt beide Wagen und alle Signale an.
+import {vorOrt} from './swiss-fahrzeugrahmen.js'
 import {wagen,signale,gleis,techniker} from './swiss-adlerauge-zug.js'
 import {treppen,kurse} from './swiss-adlerauge-talplan.js'
 import {felsen} from './swiss-kulisse-fels.js'
@@ -247,7 +248,7 @@ export function talBild(k,m,c,bewegt){
    const v=s.sw.konvoi.find(v=>v.id==='swiss13/'+id)
    for(let i=0;i<wolken.length;i++){
     const r=wolken[i]
-    r.visible=!!v&&!v.escaped&&(v.defekt||v.treffer>0)&&i<(optionen?.low?1:3)
+    r.visible=vorOrt(v)&&(v.defekt||v.treffer>0)&&i<(optionen?.low?1:3)
     if(!r.visible)continue
     const t=(s.t*.63+i/3)%1
     const f=1+v.speed*.14
@@ -332,6 +333,13 @@ function rollmaterial(k,bewegt){
    b(-a*.33,1.384,1.359,.07,.41,.038,schwarz);end()
    return fluegel
   })
+  const schaden=[-1,1].map(seite=>{
+   const stelle=begin();root.add(stelle)
+   const x=seite*3.61
+   k.ell(x,3.134,.64,1.47,.053,.79,0x403b35,7)
+   for(const a of [-1,1])b(x+a*.26,2.735,1.325,.43,.26,.033,0x352c26,7,0,0,a*.23)
+   end();return stelle
+  })
   const achsen=[]
   for(const x of [-4.27,-3.11,3.11,4.27]){
    const achse=begin();root.add(achse)
@@ -348,32 +356,44 @@ function rollmaterial(k,bewegt){
    root.position.set(lage.x,8,gleis);root.visible=!q.gesichert
    for(const [j,d] of tueren.entries())d.position.x=(j?1:-1)*(.43+.78*q.tuer)
    for(const a of achsen)a.rotation.z=-q.fahrt/.277
+   for(let j=0;j<schaden.length;j++)schaden[j].visible=q.schutz[i]<=j
   })
  }
  for(let i=0;i<8;i++){
-  const person=begin(),farbe=[0xb99c52,0x2d6885,0xc76636,0x42546a][i%4]
-  b(0,1.09,0,.436,.68,.287,farbe,6)
-  b(0,1.21,.152,.431,.077,.032,hell)
-  k.ell(0,1.57,0,.287,.331,.289,0xc38868)
-  c(0,1.717,0,.372,.128,.357,i%3?gelb:hell)
-  b(0,1.68,-.111,.389,.05,.242,0xd7ac55)
+  const person=begin(),farbe=[0xe7ab2d,0x227ba1,0xe96627,0x35628e][i%4]
+  person.name='Techniker '+(i+1)
+  end()
+  const rumpf=begin();person.add(rumpf);rumpf.position.y=.79
+  b(0,.30,0,.436,.68,.287,farbe,6)
+  for(const z of [-.152,.152])b(0,.42,z,.431,.084,.032,hell)
+  k.ell(0,.78,0,.287,.331,.289,0xc38868)
+  c(0,.927,0,.372,.128,.357,i%3?gelb:hell)
+  b(0,.89,-.111,.389,.05,.242,0xd7ac55)
   end()
   const glieder=[-1,1].map(a=>{
    const bein=begin();person.add(bein);bein.position.set(a*.12,.79,0)
-   b(0,-.39,0,.17,.75,.16,stahl)
-   b(0,-.706,-.047,.189,.145,.253,schwarz);end()
-   const arm=begin();person.add(arm);arm.position.set(a*.276,1.376,0)
+   b(0,-.185,0,.17,.39,.16,stahl);end()
+   const knie=begin();bein.add(knie);knie.position.y=-.37
+   b(0,-.166,0,.162,.376,.153,stahl)
+   b(0,-.336,-.047,.189,.145,.253,schwarz);end()
+   const arm=begin();rumpf.add(arm);arm.position.set(a*.276,.586,0)
    b(0,-.273,0,.132,.574,.159,farbe)
    b(0,-.61,0,.115,.142,.15,0xb47d53);end()
-   return {arm,bein}
+   return {arm,bein,knie}
   })
   bewegt.push(s=>{
    const q=s.sw.adlerauge.zug,p=techniker(q,i),sitzt=p.sitz||0
-   person.visible=!q.gesichert
-   person.position.set(p.x,p.y-.24*sitzt,p.z);person.rotation.y=-p.winkel
-   for(const [j,{arm,bein}] of glieder.entries()){
-    const winkel=Math.sin(q.zeit*6.91+i)*(j?1:-1)*(q.passagiere[i]>0?1-sitzt:0)
-    bein.rotation.x=.53*winkel+.96*sitzt;arm.rotation.x=-.38*winkel+.49*sitzt
+   const fahrgast=q.personen[i]
+   person.visible=fahrgast.status!=='tot'&&fahrgast.status!=='gerettet'
+   if(!person.visible)return
+   const ducken=Math.min(1,fahrgast.deckung*4,(1.85-fahrgast.deckung)*4.5)
+   rumpf.rotation.x=-.42*ducken
+   person.position.set(p.x,p.y-.24*sitzt-.29*ducken,p.z);person.rotation.y=-p.winkel
+   for(const [j,{arm,bein,knie}] of glieder.entries()){
+    const winkel=Math.sin(q.zeit*6.91+i)*(j?1:-1)*(q.passagiere[i]>0&&!ducken?1-sitzt:0)
+    bein.rotation.x=.53*winkel+1.41*sitzt+.94*ducken
+    knie.rotation.x=-1.28*sitzt-1.66*ducken
+    arm.rotation.x=-.38*winkel+.49*sitzt+1.64*ducken
    }
   })
  }

@@ -80,6 +80,7 @@ for(const modus of [0,1]){
   assert.equal(stand.stage,ziel.stage)
   assert.equal(stand.sw.done,ziel.sw.done)
   assert.deepEqual(stand.sw.adlerauge.drohnen.ladungen,ziel.sw.adlerauge.drohnen.ladungen)
+  assert.deepEqual(stand.sw.adlerauge.zug.personen,ziel.sw.adlerauge.zug.personen)
   assert.equal(stand.sw.adlerauge.warnschuss,ziel.sw.adlerauge.warnschuss)
   assert.equal(stand.sw.adlerauge.zug.gesichert,ziel.sw.adlerauge.zug.gesichert)
   assert.equal(stand.stats.shots,ziel.stats.shots)
@@ -87,9 +88,13 @@ for(const modus of [0,1]){
   console.log('Fortgesetzt',modus,phase,stand.stage,stand.mode,bis-ab)
  }
  const bericht=l.ziel(s)
+ const gerettet=s.sw.adlerauge.zug.personen.filter(p=>p.status==='gerettet').length
+ assert.equal(bericht.gerettet,gerettet)
+ assert.equal(l.bericht(13).gerettet,gerettet)
  for(let i=0;i<3;i++){
   const neu=lauf(speicher)
   assert.equal(neu.weiter().op,'swiss08')
+  assert.equal(neu.weiter().sw.gerettet,gerettet)
   assert.equal(neu.naechste(bericht).op,'swiss08')
   assert.equal(neu.frei(),9)
   assert(!neu.start(9)&&!neu.fertig())

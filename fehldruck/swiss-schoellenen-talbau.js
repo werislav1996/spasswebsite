@@ -1,5 +1,6 @@
 // Schöllenen bis zum Brückenansatz. Die Rampen bleiben reguläre Wegflächen.
 // Für die schrägen Ränder gilt dieselbe lokale Achse beim Bau und beim Schuss.
+import {pegelweg} from './swiss-schoellenen-steg.js'
 import {wegAchse} from './swiss-roehren.js'
 import {holm} from './swiss-schoellenen-profil.js'
 
@@ -170,6 +171,7 @@ export function talbau(m,b){
  aufstieg(m,b)
  stollenausgang(m,b)
  treppen(m)
+ pegelweg(m,b)
  const hof=laengs(m.ways.find(e=>e.a.name==='Unteres Portal'&&e.b.name==='Bauhof'))
  for(const s of [-1,1])profil(m,hof,'Bauhofbrüstung',s*hof.w/2,1.7,hof.L-2,-.16,.87,.33,0x857e6c,2)
  for(const e of m.ways)if(e.kind==='walk'&&[e.a.name,e.b.name].includes('Streckenposten')){

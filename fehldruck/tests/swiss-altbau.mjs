@@ -73,6 +73,8 @@ for(let n=1;n<=12;n++){
 }
 const s=newGame(false,'swiss12')
 s.difficulty='normal';s.t=38;Object.assign(s.sw,{signal:1,connected:true,sendestart:32,abzug:36})
+delete s.sw.sendeschritt // Vor der dreiteiligen Ausstrahlung
 const neu=lesen(JSON.stringify(s))
+assert.equal(neu.sw.sendeschritt,3)
 assert.equal(teilbild(neu),2);assert.equal(neu.sw.abzug,36)
 console.log('12 Plausibilitätsproben, Bildwechsel und Rückfall bestanden.',{anzahl,mitSitz,maximal})

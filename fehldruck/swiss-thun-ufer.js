@@ -83,6 +83,16 @@ export function uferbild(k,m,c,bewegt){
  const {box:B,cyl:C,wire:W}=k
  // Wasserfläche und Kaimauer schliessen auf Höhe des Uferwegs an.
  B(-319,-.37,45,366,.28,710,0x18384f,20)
+ // Die Uferkante unterhalb der Kaimauer bleibt vom Fussweg getrennt.
+ for(const x of [-126,-119,-109,-83,-79,-67]){
+  const z=x< -111?68.64:65.51
+  k.ell(x,-.273,z,3.97,.44,1.48,0x635c4c,17)
+  for(let j=0;j<9;j++){
+   const u=x+j*.21-.91,h=.34+.55*Math.abs(Math.sin(x+j*1.61))
+   W(u,-.15,z,u+.08,h,z+.17*Math.sin(j),.036,j%3?0x807742:0xa79658)
+   W(u,-.05,z,u-.14,.59*h,z+.21,.053,0x646e45)
+  }
+ }
  B(-68,-.37,244,136,.28,360,0x18384f,20)
  // Die rückwärtige Werkplatte schliesst am Wasser bis zur Böschung an.
  // Mauerkrone, Entwässerung und die Spundwand sind auch vom Boot sichtbar.
@@ -356,6 +366,9 @@ function montage(k,m){
  // Die Kranbahn über der Montage endet auf den vier realen Stahlstützen.
  for(const x of kranX){
   B(x,13.39,40.88,.45,.57,15.39,gelb,6)
+  B(x,13.71,40.88,.178,.074,15.32,stahl,6)
+  for(const d of [-1,1])B(x+d*.24,13.42,40.88,.019,.045,15.27,0x6d5341,6)
+  for(let j=0;j<7;j++)B(x+.236,13.27,34.16+j*2.22,.013,.21+.13*Math.sin(j),.064,rost)
   for(const z of kranZ){
    B(x,6.29,z,.57,.58,.59,beton,17)
    B(x,12.93,z,.58,.43,.63,rost,6)

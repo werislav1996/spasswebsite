@@ -1,6 +1,7 @@
 import {startauswahl} from './startauswahl.js'
 import {book,startwaffenFreigeben} from './bilanz.js'
 import {lauf} from './swiss-lauf.js'
+import {gescheitert} from './swiss-adlerauge-schutz.js'
 import {folge,rangVon,nachfolger,kapitel} from './swiss-reihenfolge.js'
 import {atlas} from './swiss-atlas.js'
 import {levels,preferred,clock} from './progress.js'
@@ -36,6 +37,7 @@ export function swissMenue({begin,menu,dialog,state}){
  function messwerte(m,sw){
   const feld=add('details','')
   add('summary',kapitel(m)+' · '+Math.round(sw.meters)+' m · '+clock(sw.bildzeit||sw.active),feld)
+  if(m.n===13&&sw.gerettet!=null)add('strong',sw.gerettet+' von 8 gerettet',feld)
   for(const [i,r] of sw.rows.entries()){
    const zeile=add('div','',feld)
    add('strong','ABCDEF'[i]+'   '+r.name,zeile)
@@ -91,6 +93,12 @@ export function swissMenue({begin,menu,dialog,state}){
    return 'Operation Alpenrot · '+zahl+'/'+folge.length+' · '+(fertig?'Abgeschlossen':(alt?'Weiter · ':'')+kapitel(atlas[n-1]))
   },
   escape(){if(box.hidden)return false;zurück();return true},
+  niederlage(s,retry){
+   kopf('SWISSMAN   /   08   /   ADLERAUGE',gescheitert)
+   button('Letzter sicherer Kontrollpunkt',retry,'red').focus()
+   button('Kapitel neu starten',()=>neuStart(l.start(13,!!s.sw.probe,s.difficulty)))
+   button('Kapitelwahl',()=>{menu();öffnen()})
+  },
   bericht(s){
    const q=l.ziel(s)
    if(!q)return
@@ -98,11 +106,12 @@ export function swissMenue({begin,menu,dialog,state}){
    kopf('SWISSMAN   /   '+m.time+'   ·   '+m.zone,kapitel(m),()=>{menu('swissman');öffnen()})
    const freigabe=startwaffenFreigeben()
    if(freigabe)add('strong',freigabe)
+   if(q.n===13)add('strong',q.gerettet+' von 8 gerettet')
    if(q.n===4&&sw.belegort){
     const quelle={Schnitt:'Vorschau im Schnitt',Regie:'Kontrollbild in der Regie',Aufnahmeraum:'Klappe vor der Kulisse'}
     add('p','Original gesichert · '+quelle[sw.belegort])
    }
-   add('p',q.n===10?flugbericht(s,q.carry.length)+' '+m.result:m.result)
+   add('p',q.n===10?flugbericht(s,q.carry)+' '+m.result:m.result)
    add('small',Math.round(sw.meters)+' m   /   '+clock(sw.bildzeit||sw.active)+' aktiv   /   '+clock(sw.nochmals||sw.repeat)+' erneut gespielt   /   '+s.stats.kills+' Abschüsse')
    if(nachfolger(q.n)&&!q.probe){
     const next=atlas[nachfolger(q.n)-1]

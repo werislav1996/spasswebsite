@@ -1,3 +1,4 @@
+import {pegelbild} from './swiss-schoellenen-steg.js'
 import {tal} from './swiss-schoellenen-tal.js'
 import {bergBild} from './swiss-schoellenen-berg.js'
 import {bruecken} from './swiss-schoellenen-bruecken.js'
@@ -11,7 +12,7 @@ function unterbau(k,m,F){
  // Der Querschnitt folgt dem an Raumkanten gestutzten Weg, auch dort,
  // wo aus dem Spielplan mehrere aufeinander folgende Treppenläufe entstehen.
  for(const e of m.ways){
-  if(e.aufPlatte||e.a.code||e.b.code||!['stairs','walk','road'].includes(e.kind))continue
+  if(e.pegel||e.aufPlatte||e.a.code||e.b.code||!['stairs','walk','road'].includes(e.kind))continue
   if(e.kind==='road'&&(e.a.name==='Unteres Portal'||e.nurWeg))continue
   const q=wegAchse(e)
   if(!q)continue
@@ -48,6 +49,9 @@ function unterbau(k,m,F){
    }
   }
  }
+ // Unter dem vorspringenden Nordflügel läuft der Sockel bis zum Fels.
+ k.box(402,16.9,-150,7.1,96.2,11.9,0x6d6659,2)
+ k.box(402,64.62,-150,7.46,.76,12.2,0x998e77,17)
  // Widerlager unter dem begehbaren Vorhof.
  for(const p of m.vorhof)k.box(p.x,16.9,p.z,p.w,95.8,p.d,0x6c6659,2)
  for(const [l,r,z] of [[358,374,-117],[374,388,-111.5],[388,401,-106.5]]){
@@ -75,7 +79,7 @@ function talraum(k){
   [-293,-32,31,62,76,125],[-244,-32,98,68,60,43],[-162,-32,7,62,67,81],
   [-134,-31,-21,42,68,59],[-122,-31,36,71,63,40],[-39,-35,-71,86,93,97],
   [4,-36,-42,57,107,56],[12,-34,61,94,101,65],[42,-33,41,53,63,39],
-  [45,-32,11,29,51,38],[54,-32,21,28,54,31],
+  [45,-32,11,29,51,38],[54,-32,15,28,54,25],
   [44,-33,-69,69,126,74],[127,-37,-104,45,110,101],
   [161,-36,114,102,104,74],[268,-35,27,51,148,87],
   [329,-37,-3,109,123,118],[385,-36,-46,92,122,89],
@@ -84,7 +88,7 @@ function talraum(k){
  ])felsen(k,...p)
  // Geröll am Fuss der Schlucht verdeckt die gemeinsame ferne Wasserfläche.
  k.box(46,-30.44,-17,1010,1.52,739,0x4e5754,23)
- for(const [x,y,z,w] of [[-236,1,40,7],[-226,3,56,10],[-150,5,-61,6],[-134,7,-54,7],[-79,13,-58,10],[53,21,28,6],[127,24,32,8],[127,24,-31,7],[136,31,-35,10],[314,58,-146,9]]){
+ for(const [x,y,z,w] of [[-236,1,40,7],[-226,3,56,10],[-150,5,-61,6],[-134,7,-54,7],[-79,13,-58,10],[53,21,31,6],[127,24,32,8],[127,24,-31,7],[136,31,-35,10],[314,58,-146,9]]){
   k.box(x,(y-31)/2,z,w,y+31,w*.78,0x696855,17,0,.19)
   k.box(x,y-.18,z,w+.24,.43,w*.81,0x656b42,23,0,.19)
   baum(k,x-.4,y,z,.62+w*.076)
@@ -147,6 +151,7 @@ export function passbild(k,m,c){
  bergBild(k,m)
  unterbau(k,m,werk.flaeche)
  talraum(k)
+ pegelbild(k)
  fluss(k,werk.flaeche)
  bruecken(k,m,werk.flaeche)
  sonnrain(k,m)

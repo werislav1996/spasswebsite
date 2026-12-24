@@ -165,7 +165,7 @@ def pruefen(browser, url, geraet):
             if fall == 'wagen':
                 assert not vor['uebernommen'] and vor.get('ziel') != ziel, vor
                 assert [h[0] for h in vor['hinweise']] == ['kulisse'], vor
-                assert vor['hinweise'][0][1] == 'Die Kulisse aus der Sendung', vor
+                assert vor['hinweise'][0][1].startswith('Die Kulisse aus der Sendung') and 'Produktionsleiter' in vor['hinweise'][0][1], vor
                 vor = laufen(True, wagen=True)
                 assert [h[0] for h in vor['hinweise']] == ['kulisse', 'abfahrt'], vor
                 assert vor['hinweise'][1][2] - vor['hinweise'][0][2] >= 2.45, vor

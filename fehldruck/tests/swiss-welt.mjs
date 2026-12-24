@@ -97,10 +97,13 @@ for(let n=1;n<=13;n++){
  if(n===5||n===12){
   const ort=m.nodes[n===5?'Bildwagen':'Bildtechnik']
   assert.ok(!gespielt.includes('swissBeweis'))
-  assert.equal(teilbild(s),0);s.sw.signal=.3;assert.equal(teilbild(s),1)
+  assert.equal(teilbild(s),0);s.sw.connected=true;s.sw.signal=1/3
+  if(n===12)s.sw.sendeschritt=1
+  assert.equal(teilbild(s),n===5?1:0)
+  if(n===12)s.sw.sendeschritt=3
   s.sw.signal=1;tick(ort);assert.ok(gespielt.includes('swissBeweis'))
   if(n===12){
-   assert.equal(teilbild(s),1);s.t+=5;assert.equal(teilbild(s),2)
+   assert.equal(teilbild(s),2);s.t+=5;assert.equal(teilbild(s),2)
    tick(m.nodes.Dachterrasse);assert.ok(gespielt.includes('swissPresse'))
   }
  }

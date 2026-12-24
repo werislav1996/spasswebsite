@@ -1,6 +1,8 @@
 // Vom Festungstor bis zur Fahrzeughalle über die normalen Eingaben.
 // „normal --leer“ beginnt mit leeren Drohnen. Alle Patronen werden regulär
 // aufgenommen, bei Bedarf im Waffenmenü gewechselt und tatsächlich verschossen.
+// „normal --infanterie --leer“ startet regulär mit 2+2 Ladungen, verbraucht
+// alle vier gegen Fussgegner und holt danach den letzten M82-Notvorrat.
 import assert from 'node:assert/strict'
 import {spielen} from './swiss-weg.mjs'
 import {newGame,focus} from '../mission.js'
@@ -10,6 +12,9 @@ import {config} from '../ausruestung.js'
 import {commitConfig,current} from '../weapons.js'
 import {notOrt} from '../swiss-adlerauge-funde.js'
 import {eyes,wall,len,clear} from '../space.js'
+import {infanterie} from './swiss-adlerauge-infanterie.mjs'
+import {bilanz} from '../swiss-adlerauge-zug.js'
+const fuss=process.argv.includes('--infanterie')
 const leer=process.argv.includes('--leer')
 const log=(...a)=>{if(process.env.WEG)console.log(...a)}
 function barrett(s,{gehen,at,tick,bis,nach,decken,zielen,ausgefallen}){
@@ -39,6 +44,7 @@ function barrett(s,{gehen,at,tick,bis,nach,decken,zielen,ausgefallen}){
  }
  packung(-1,.85,'M82 Mitte')
  tick({reload:true})
+ if(fuss)infanterie(s,{gehen,at,tick},0,[15,12])
  // Die Wache am Seitengang kann auf den Funkplatz nachrücken.
  while(q.x<-37){
   const e=s.enemies.slice(0,10).find(e=>e.hp&&!e.disarmed&&Math.abs(e.y-s.p.y)<3&&clear(s,eyes(s.p),eyes(e)))
@@ -53,6 +59,10 @@ function barrett(s,{gehen,at,tick,bis,nach,decken,zielen,ausgefallen}){
  gehen('Beobachtung','Funkplatz')
  if(!leer)packung(-1,2.95,'M82 West')
  gehen('Leitstandzugang',at(-2.55,6),'Quergang Ost',at(14,-1.45))
+ if(fuss){
+  bis(()=>q.x>=8)
+  infanterie(s,{gehen,at,tick},1,[32,35])
+ }
  decken([32,33],()=>[32,33].every(ausgefallen),90)
  abwehren('apcOst',v=>v.x<68,3)
  if(leer){
@@ -85,21 +95,33 @@ function barrett(s,{gehen,at,tick,bis,nach,decken,zielen,ausgefallen}){
  assert.equal(s.stage,6)
 }
 const s=newGame(false,'swiss13')
-s.difficulty=process.argv.slice(2).find(a=>a!=='--leer')||'normal'
+s.difficulty=process.argv.slice(2).find(a=>!['--leer','--infanterie'].includes(a))||'normal'
 assert(['easy','normal','hard'].includes(s.difficulty))
 // Einzige abweichende Anfangsbedingung des Belastungstests.
-if(leer)s.sw.adlerauge.drohnen.ladungen=[0,0]
+if(leer&&!fuss)s.sw.adlerauge.drohnen.ladungen=[0,0]
 const ladungen=s.sw.adlerauge.drohnen.ladungen.slice()
+if(fuss)assert.deepEqual(ladungen,[2,2])
+const angriffe=[]
 let hp=100
 const bericht=spielen(s,0,()=>{},{barrett,nachTakt(s){
  const d=s.sw.adlerauge.drohnen
- assert(!d.aktiv&&!d.angriff)
+ if(!fuss)assert(!d.aktiv&&!d.angriff)
+ else for(const k of [0,1]){
+  if(ladungen[k]===d.ladungen[k])continue
+  assert.equal(d.ladungen[k],ladungen[k]-1)
+  assert.equal(d.angriff.art,'person')
+  angriffe.push([k,d.angriff.ziel])
+  ladungen[k]--
+ }
  if(s.p.hp<hp)log('Treffer',s.t.toFixed(2),s.p.hp)
  hp=s.p.hp
 }})
 assert(s.sw.done&&s.mode==='report')
-assert.deepEqual(s.sw.adlerauge.drohnen.ladungen,ladungen)
+if(fuss)assert.deepEqual(angriffe,[[0,15],[0,12],[1,32],[1,35]])
+assert.deepEqual(s.sw.adlerauge.drohnen.ladungen,fuss?[0,0]:ladungen)
 assert.deepEqual(s.sw.adlerauge.notfach,leer?{heliAngriff:4}:{})
 const treffer=s.sw.konvoi.filter(v=>v.kind!=='van').map(v=>[v.id,v.treffer])
 assert.equal(treffer.reduce((sum,[,n])=>sum+n,0),10)
-console.log(JSON.stringify({...bericht,treffer,notfach:s.sw.adlerauge.notfach}))
+const {gerettet}=bilanz(s.sw.adlerauge.zug)
+assert(gerettet>0&&s.sw.adlerauge.zug.gesichert)
+console.log(JSON.stringify({...bericht,angriffe,gerettet,treffer,notfach:s.sw.adlerauge.notfach}))

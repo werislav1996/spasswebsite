@@ -6,7 +6,7 @@ import {schutzbild} from './swiss-flugschutz-bild.js'
 import {treffervisier,trefferbild} from './swiss-trefferbild.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {modell} from './swiss-cockpit-modelle.js'
-import {eigeneFahrt,zivil,achse} from './swiss-fuhrpark.js'
+import {eigeneFahrt,zivil,achse,vorOrt} from './swiss-fuhrpark.js'
 import {clear,clamp,face,angle} from './space.js'
 import {aimHit} from './combat.js'
 import {dachWaffe,dachAchse,dachProbe} from './swiss-dachstation.js'
@@ -95,7 +95,7 @@ function dachAnzeige(ctx,s,v,camera,vec,basis,klein){
   ctx.fillRect(links+j*b/20+1,cy-u*1.38,b/20-2,u*.25)
  }
  for(const q of s.sw.konvoi){
-  if(!q.zielt||!q.hp||!q.sichtung||s.t-q.sichtung.t>.13)continue
+  if(!vorOrt(q)||!q.zielt||!q.hp||!q.sichtung||s.t-q.sichtung.t>.13)continue
   const richtung=angle(face(v,q)-(v.look?v.yaw+PI:s.p.yaw))
   ctx.save();ctx.translate(x,y);ctx.rotate(richtung)
   ctx.strokeStyle=q.warnung-s.t<.45?'#ff5b37':'#ffd455'
@@ -254,7 +254,7 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
   }
   if(!ac){
    for(const q of s.sw.konvoi){
-    if(!q.zielt||!q.hp||!q.sichtung||s.t-q.sichtung.t>.12)continue
+    if(!vorOrt(q)||!q.zielt||!q.hp||!q.sichtung||s.t-q.sichtung.t>.12)continue
     const a=angle(face(v,q)-(v.kind==='tank'?v.turret:s.p.yaw))
     ctx.save();ctx.translate(cx,cy);ctx.rotate(a)
     ctx.lineWidth=3;ctx.strokeStyle=q.warnung-s.t<.48?'#ff633e':'#ffc555'
@@ -299,7 +299,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
    for(const q of fahrzeuge.values())q.root.visible=false
    for(const flotte of [s.sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
     const bild=fahrzeuge.get(v.id)
-    bild.update(v,s,options,camera);bild.ir?.zeige(v,s,s.sw.seat==='ac'&&camera.fov<=53)
+    bild.update(v,s,options,camera);bild.ir?.zeige(v,s,bild.root.visible&&s.sw.seat==='ac'&&camera.fov<=53)
    }
    const v=eigeneFahrt(s),aktiv=v&&['halt','fahrt'].includes(v.state)&&s.mode==='play'&&
     (v.kind!=='tank'||Math.hypot(camera.position.x-v.x,camera.position.z-v.z)<=4.1)

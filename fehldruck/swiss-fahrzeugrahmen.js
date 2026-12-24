@@ -30,13 +30,28 @@ export function sitz(v,index){
  return achse(v,x,z,y)
 }
 
+// Bildwagen, Reisebus und Fernsehdienst stehen am Arbeitsort. Die vier
+// Mittelland-Wagen warten auf ihren Spuren, der Gegenpanzer hält Sichtwache.
+// Die erste Wanne bewacht den Rollweg. Das Helideck wird während der Bergfahrt besetzt.
+// Alle übrigen Verstärkungen existieren bis zum Fahrbefehl nur im Dienstplan.
+const vorab=new Set([
+ 'swiss03/verfolger','swiss03/kolonne','swiss03/vorhut','swiss03/R1','swiss03/R2',
+ 'swiss05/bildwagen','swiss10/panzer1','swiss11/gegenpanzer','swiss12/R3'
+])
+export function vorOrt(v){
+ if(!v||v.wartetAufEinsatz||v.escaped||v.gone||v.departed||v.weg||v.offmap||v.gesunken!=null)return false
+ if(v.id==='heli'&&v.state==='bereit'&&v.amDeck===false)return false
+ return v.zustand!=='bereit'||vorab.has(v.id)||v.id==='swiss09/leitung'&&v.amDeck===true
+}
+
 // Die Zuordnung bleibt beim Aussteigen bis zum letzten Schritt bestehen.
 // Erst wenn der ganze Körper die Seite der Wanne passiert hat, sind Rig,
 // Visiermarkierung und direkter Personentreffer gemeinsam freigegeben.
 export function inDeckung(s,e){
  if(!e.board)return false
  const v=s.sw?.konvoi?.find(q=>q.id===e.board)
- if(!v||v.kind!=='tank'&&v.kind!=='apc'||!v.sitze.includes(e.id))return false
+ if(!vorOrt(v))return true
+ if(v.kind!=='tank'&&v.kind!=='apc'||!v.sitze.includes(e.id))return false
  if(v.door!==1||v.ausstieg?.figur!==e.id)return true
  return Math.abs(lokal(v,e).x)<fahrzeugMasse(v.kind).w*.5+.36
 }

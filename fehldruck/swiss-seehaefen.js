@@ -1,4 +1,5 @@
 // Weltkoordinaten in Metern. Strassenbau, Fahrplan und Prüfung lesen dieselben Achsen.
+import {zulauf,werftdamm,uferstrasse} from './swiss-werktross.js'
 import {kaibelag} from './swiss-kaibelag.js'
 export const seekurse={
   rampe:[[1058,270],[1100,270],[1110,250],[1110,221],[1125,204],[1150,204],[1165,220],[1165,241],[1165,182.6],[1165,241],[1200,270],[1250,270],[1300,422],[1600,422],[2000,422],[2120,420],[2250,420],[2260,340]],
@@ -53,6 +54,7 @@ export function seehaefen(m,solid){
   m.decks.push(deck)
   ;(m.hafenDecks??=new Set()).add(deck)
  }
+ werftdamm(m,boden)
  boden('Waaghaus',1050,1270,174,284,0x727979)
  boden('Maschinenkai',2050,2320,278,435,0x737f7e)
  boden('Passstrasse',1288,2050,413,432,0x596063)
@@ -92,6 +94,7 @@ export function seehaefen(m,solid){
 export function hafenbild(k,m,c){
  const {box:B,cyl:C,sign:S,wire:W}=k,pi=Math.PI
  const {feld:F,bauen}=kaibelag(k,m,c)
+ uferstrasse(k)
  for(const q of m.solids)if(q.seehafen){
   // Die Betonkante hat keine zweite sichtbare Oberseite in der Kai-Ebene.
   const rand=q.y===-1.6&&q.h===3.2&&q.d===1.2
@@ -101,8 +104,9 @@ export function hafenbild(k,m,c){
   F((x+X)/2,y,(z+Z)/2,w,Math.hypot(X-x,Z-z),c,0,Math.atan2(X-x,Z-z))
  }
  for(const [id,weg] of Object.entries(seekurse)){
-  for(let j=1;j<weg.length;j++){
-   const [x,z]=weg[j-1],[X,Z]=weg[j],l=Math.hypot(X-x,Z-z)
+  const r=zulauf[id]?[...weg,...zulauf[id].slice(0,id==='rampe'?4:2)]:weg
+  for(let j=1;j<r.length;j++){
+   const [x,z]=r[j-1],[X,Z]=r[j],l=Math.hypot(X-x,Z-z)
    if(id==='rampe'&&j===9)continue
    const nx=(Z-z)/l,nz=(x-X)/l
    linie(x,z,X,Z,12,.02,0x495259)
@@ -120,10 +124,14 @@ export function hafenbild(k,m,c){
   for(let j=3;j<w-1;j+=6){
    B(x+j,-.65,z-.08,5.87,1.27,.22,j%4===1?0x746f65:beton,5)
    B(x+j,.08,z+.27,5.9,.16,.58,j%4===1?ocker:hell,5)
-   if(j%12!==3)continue
+   // Vor den beiden schrägen Anlegeplätzen hängt der Puffer am
+   // Nachbarpoller. Der Bug kann bis an die Kante herandrehen.
+   if(j%12!==3||Math.abs(x+j-1220)<6||Math.abs(x+j-2090)<6||Math.abs(x+j-2260)<6)continue
    C(x+j,.41,z+.9,.54,.8,.54,nacht,6)
    C(x+j,.82,z+.9,.84,.19,.84,ocker,6)
    B(x+j,-.55,z-.28,.58,1.95,.54,nacht)
+   for(const v of [-.58,.58])B(x+j+v,-.41,z-.201,.155,.93,.049,0x945e42,6)
+   B(x+j,-.91,z-.43,.85,.14,.41,0x414849,7)
   }
   for(const d of [5,9])B(x+w/2,.055,z+d,w-20,.09,.19,stahl,6)
   for(const a of [37,w-48]){
@@ -173,6 +181,24 @@ export function hafenbild(k,m,c){
  for(const [x,z,w,d,h] of hallen){
   const gross=w>50
   F(x,.013,z,w,d,0x363e42)
+  // Aufkantungen, Blechflick und die nachträglich eingesetzten Lichtbänder.
+  const dach=gross?1.06:.57
+  for(const a of [-1,1]){
+   const Z=z+a*(d/2+1.02)
+   B(x,h+.32,Z,w+2.34,.38,.44,stahl,6)
+   for(const v of [-.43,0,.43]){
+    const X=x+w*v
+    B(X,h*.5,Z,.24,h,.29,blech,6)
+    B(X+.22,h*.36,Z-a*.69,.32,h*.71,.061,0x935b3c,6)
+   }
+   for(let j=0;j<(gross?4:2);j++){
+    const X=x+w*((j+.5)/(gross?4:2)-.5),V=z+a*d*.23
+    B(X,h+dach+.26,V,7.66,.56,2.83,stahl,6)
+    B(X,h+dach+.57,V,7.52,.13,2.69,0x99babd,6)
+    for(let i=-3;i<=3;i++)B(X+i*1.06,h+dach+.67,V,.109,.067,2.74,stahl,6)
+   }
+  }
+  B(x+w*.19,h+dach+.21,z+d*.31,4.73,.12,4.12,0x778488,6,gross?.064:0)
   for(let t=-w/2+2;t<w/2;t+=4)B(x+t,h+.37,z,.19,.31,d+2,blech,6)
   for(const a of [-1,1]){
    for(let t=-w/2+2;t<w/2;t+=4){

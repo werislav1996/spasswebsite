@@ -12,6 +12,9 @@ export function anschriften(b){
  return [feld(0,-d/2-.09,Math.PI,1.94),...[-1,1].map(i=>feld(i*(w/2+.06),-.67,i*Math.PI/2,3.12))]
 }
 export const r17Text='R17 · Zürich Flughafen',lesedauer=1.5
+// Klemmbrett an der Nordwange des Versandbands. Der Zettel verrät nur
+// die Rampe, die drei lesbaren Flächen am Wagen bleiben der Nachweis.
+export const lieferzettel={x:188.64,y:4.69,z:202.59}
 // Nur ein aktiver Bildtakt meldet sich an. Die reine Simulation hat
 // keinen Bildschirm und wartet deshalb auch auf keine Bildbestätigung.
 const sichtbar=new WeakMap()

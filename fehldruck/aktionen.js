@@ -93,7 +93,7 @@ export function objektAktion(s,q){
   if(q.id==='ac')return use('thermal','Wärmebild')
   return q.id==='lift'||q.id==='gondel'?use('lift','Fahren'):use('enter','Einsteigen')
  }
- if(key==='sendung')return s.sw.n===2?use('enter','Übernehmen'):use('plug','Anschliessen')
+ if(key==='sendung')return s.sw.n===2?use('enter','Übernehmen'):use('plug',s.sw.n===12?(s.sw.connected?'Zuschalten':'Einspeisen'):'Anschliessen')
  if(key==='vorrat')return q.pos.typ==='hp'?use('med','Heilen'):q.pos.typ==='armor'?use('shield','Anlegen'):use('ammo','Nehmen')
  if(key==='loot'||s.items?.[key])return use('pickup',/tausch|abgeben|ersetzen/i.test(text)?'Tauschen':'Nehmen')
  if(objekt[key])return use(...objekt[key])

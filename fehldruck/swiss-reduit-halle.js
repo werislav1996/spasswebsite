@@ -3,8 +3,10 @@
 import {black,charcoal,slate,steel,light,paper,white,red,ox} from './world-ink.js'
 import {personenkraftwagen} from './swiss-fahrbild.js'
 
+import {wagen,torrahmen} from './swiss-sonnrain-halle.js'
+
 const R=Math.PI/2,gruen=0x24574c,gelb=0xe3a73b,holz=0xb17e50,chrom=0xa5b3b3
-const wagen={x:-269.5,z:-133.65},buehne={x:-214.9,z:-140},ausgabe={x:-150.8,z:-121.65}
+const buehne={x:-214.9,z:-140},ausgabe={x:-150.8,z:-121.65}
 const tresen={x:-295.75,z:-70.6}
 const tische=[
  // Querwege zu beiden Seiten der langen Tafeln. Der Tisch bei der
@@ -12,7 +14,6 @@ const tische=[
  [-136.9,-125.6,6.25],[-136.9,-120.8,6.25],[-148.4,-104.4,5.1],
  [-126.4,-116.4,3.6,'leer'],[-155.2,-120.35,2.36,'stuehle']
 ]
-const torrahmen=[-285.24,-283.94,-282.1,-275.38,-266.12]
 // Breite der Wandöffnung, Breite des Stollens und Hallenhöhe.
 const tore=[
  [-263,-140,6.4,5,5.6,true],[-228,-140,3.6,5,7,true],
@@ -98,23 +99,16 @@ function tafel(k,text,x,y,z,w,h,a=0,hintergrund=gruen,farbe=paper){
 
 function annahme(k){
  const {box:B,cyl:C,wire:W,flat:F}=k
- const {x,z}=wagen
- k.shade(x,10,z,7.6,3.15)
- B(x,10.67,z,6.55,.49,2.32,charcoal)
- B(x+1.03,11.69,z,4.39,1.72,2.32,0x697476,6)
- B(x-2.2,11.36,z,2.04,1.22,2.35,ox,6)
- B(x-2.2,12.2,z,1.98,.79,2.29,0x355769,6)
- B(x-2.2,12.62,z,2.09,.15,2.37,red,6)
- B(x-3.24,11.28,z,.06,.46,1.37,black,6)
+ // Aufgeschlagenes Schichtbuch am ersten Pfosten der Prüfspur.
+ B(-285.49,11.54,-136.79,.08,1.01,1.19,0x32453f,6)
  for(const j of [-1,1]){
-  B(x-3.24,11.38,z+.84*j,.09,.18,.29,paper)
-  for(const dx of [-2.12,1.28,2.18]){
-   C(x+dx,10.48,z+1.09*j,.96,.35,.96,black,0,R)
-   C(x+dx,10.48,z+1.09*j,.48,.37,.48,chrom,6,R)
-  }
-  for(let u=-.93;u<=3.18;u+=.79)B(x+u,11.7,z+j*1.16,.06,1.79,.064,slate,6)
-  B(x+1,12.12,z+j*1.2,3.87,.117,.016,paper)
+  B(-285.546,11.54,-136.79+j*.274,.034,.892,.534,0xf0e3bf)
+  for(let i=0;i<9;i++)B(-285.568,11.78-i*.073,-136.79+j*.274,.013,.007,.48,0xb4a280)
+  B(-285.586,11.51,-136.79+j*.47,.027,.805,.005,ox)
  }
+ tafel(k,'SCHICHTBUCH',-285.587,11.882,-136.79,1.01,.139,-R,0xf0e3bf,charcoal)
+ tafel(k,'22 – 06    REGIE',-285.587,11.601,-136.79,.97,.108,-R,0xf0e3bf,ox)
+ tafel(k,'SENDEPAUSE',-285.587,11.37,-136.79,.94,.106,-R,0xf0e3bf,charcoal)
  // Sicherheitsglas vor dem alten Vorraum. Die bestehende Westwand ist
  // der blinde Abschluss. Die Nische bekommt keinen rückwärtigen Zugang.
  B(-310.86,13.66,-140, .12,1.68,8.21,0x314a52,6)
@@ -126,8 +120,6 @@ function annahme(k){
  }
  for(const j of [-1,1])B(-310.72,13.68+j*.63,-140,.18,.11,8.18,steel)
  // Eingangsblick nach Osten, rechts geht es nach Süden zur Annahme.
- B(-275.38,12.914,-140.35,.14,.743,5.64,gruen,6)
- tafel(k,'↑  PRÜFSTAND    /    WERKSTATT  →',-275.46,12.914,-140.35,5.51,.64,-R)
  B(-287,13.46,-122.19,6.4,.77,.26,gruen,6)
  tafel(k,'WERKSTATT  /  ANNAHME',-287,13.46,-122.34,6.15,.65,Math.PI)
  for(const x of [-289.2,-284.8])B(x,14.69,-122.18,.102,1.79,.105,charcoal)
@@ -363,8 +355,8 @@ function luft(k,bewegt){
   B(x+.581*Math.cos(a),11.366+.581*Math.sin(a),z-.126,.961,.266,.089,steel,6,0,0,a)
  }
  k.end()
- bewegt.push(s=>{
-  if(Math.abs(s.p.x-x)<24&&Math.abs(s.p.z-z)<24)rotor.rotation.z=s.t*1.88
+ bewegt.push((s,o)=>{
+  if(Math.abs(s.p.x-x)<24&&Math.abs(s.p.z-z)<24)rotor.rotation.z=o?.motion?0:s.t*1.88
  })
  for(const j of [-1,1]){
   C(x+1.72*j,11.461,z,.21,2.27,.21,chrom)

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {angle,clamp,dist,face,wall,len,vec,add} from '../space.js'
-import {eigeneFahrt} from '../swiss-fuhrpark.js'
+import {eigeneFahrt,vorOrt} from '../swiss-fuhrpark.js'
 import {fahrtZiel,pruefeFahrt,fahrtBlick} from '../swiss-fahrt.js'
 import {sperrposten} from '../swiss-flugplatz.js'
 import {bordDaten,optikFaktor} from '../swiss-bord.js'
@@ -97,7 +97,7 @@ const ort=p=>[p.x,p.y,p.z].map(x=>+x.toFixed(2))
 // Die Seitenkanzel hat dieselben Schwenkgrenzen wie in fliegen().
 export function sichtfenster(s,map,w){
  const v=eigeneFahrt(s)
- if(!v||v.state!=='fahrt'||!w?.hp||w.escaped||w.defekt)return
+ if(!v||v.state!=='fahrt'||!vorOrt(w)||!w.hp||w.defekt)return
  if(v.pave)return sichtbar(s,v,fahrtBlick(s,map),w)
  const b=fahrtBlick(s,map),d=len(b,w)
  if(d>({tank:192,heli:282,ac:614})[v.kind]||d<3)return
@@ -129,7 +129,7 @@ function fernstation(s,map,v,optionen){
  let wahl,sicht
  for(const id of ziele){
   const w=s.sw.konvoi.find(q=>q.id==='swiss10/'+id)
-   if(!w||w.weiter&&w.zustand==='bereit'||w.door===1)continue
+  if(!vorOrt(w)||w.door===1||optionen.freigabe&&!optionen.freigabe(s,w))continue
   const test=sichtfenster(s,map,w)
   if(test){wahl=w;sicht=test;break}
  }

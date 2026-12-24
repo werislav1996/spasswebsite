@@ -134,7 +134,7 @@ async function boot(){
   const training=trainingsplatz(s)
   if(west&&!s.hof){west.dispose();west=null}
   if(s.hof&&!west)west=baueWerkhof(scene)
-  besetzung=-1;$('game').classList.toggle('werkhof',!!s.hof);$('game').classList.remove('hofLuft');$('hofHud').hidden=!s.hof
+  besetzung=-1;$('game').classList.toggle('werkhof',!!s.hof);$('game').classList.remove('hofLuft','hofPredator');$('hofHud').hidden=!s.hof
   if(training&&!hof)hof=baueHof(scene)
   if(hof)hof.root.visible=training
   story.visible=!s.hof&&!s.op&&!training;actors.select(s)
@@ -568,6 +568,7 @@ async function boot(){
   const elapsedMs=now-last;last=now
   if(!exiting&&!resuming&&!document.hidden)pad.poll(now)
   if(exiting||resuming||document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report'||s.mode==='trial')return
+  if(s.mode==='dead'&&$('game').hidden)return
   if(s.mode==='montage'){render(0);return}
   if(s.sw&&s.mode==='play'){
    // Eigene Uhr für die Abnahme. Die Physik begrenzt die Nachholzeit bei
@@ -607,7 +608,13 @@ async function boot(){
    }
   }
   if(s.mode==='report'){report();return}
-  if(s.mode==='dead'&&s.t-s.died>1.28){retry();return}
+  if(s.mode==='dead'&&s.t-s.died>1.28){
+   if(s.sw?.adlerauge?.zug.verloren){
+    audio.pause(true);$('game').hidden=true
+    swiss.niederlage(s,retry)
+   }else retry()
+   return
+  }
   if(s.mode==='ending'&&s.t-s.endAt>15.32){finish();return}
   audio.update(s,delta);render(Math.max(0,s.t-worldBefore))
   if(s.sw?.n===1)r17Gezeichnet(s,s.mode==='play'&&!document.hidden&&!gl.isContextLost()&&

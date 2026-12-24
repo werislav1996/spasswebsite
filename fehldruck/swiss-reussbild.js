@@ -413,7 +413,7 @@ function sender(k,bewegt){
  const lampen=[]
  for(let i=0;i<3;i++){
   const lampe=k.begin(19,4,12.2)
-  k.poster(sendung(k,i),x+.129,5.803,z,.661,.371,R)
+  k.poster(sendung(k,i,5),x+.129,5.803,z,.661,.371,R)
   B(x+.252,5.519,z,.048,.046,.36,i===2?red:0x79f8a1,12)
   k.end()
   lampen.push(lampe)

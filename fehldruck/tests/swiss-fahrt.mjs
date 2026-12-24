@@ -10,7 +10,7 @@ import {abfahrt,konvoiSchritt,einschlagWagen} from '../swiss-konvoi.js'
 import {lesen} from '../swiss-lauf.js'
 import {fahrtBlick,fahrtZiel,pruefeFahrt} from '../swiss-fahrt.js'
 import {len,angle,clear} from '../space.js'
-import {eigeneFahrt,fahrzeugSchaden,fuhrparkSperre,achse} from '../swiss-fuhrpark.js'
+import {eigeneFahrt,fahrzeugSchaden,fuhrparkSperre,vorOrt,achse} from '../swiss-fuhrpark.js'
 
 const dt=1/120,fahrten=[]
 const id=n=>'swiss'+String(n).padStart(2,'0')
@@ -40,10 +40,13 @@ function pruefeOptik(s){
  const m=karte(s.op),v=eigeneFahrt(s),art=v.kind
  if(v.state!=='fahrt'||!['heli','ac','tank'].includes(art))return
  const nah=fahrtBlick(s,m)
- const ursprung={...s.p},auswahl=art==='ac'?v.waffe:v.secondary
- step(s,{alt:true,dx:.11,aim:!v.zoom},dt)
- const neu=art==='ac'?({minigun:'spreng',spreng:'schwer',schwer:'minigun'})[auswahl]:!auswahl
- assert.equal(art==='ac'?v.waffe:v.secondary,neu)
+ // Am Bug schaltet ALT keine Zweitwaffe um, sondern zündet eine Rakete.
+ const bug=v.pave?.station==='bug',ursprung={...s.p}
+ const wahl=()=>bug?v.pave.modus:art==='ac'?v.waffe:v.secondary
+ const auswahl=wahl()
+ step(s,{alt:!bug,paveModus:bug,dx:.11,aim:bug?v.pave.bug.zoom<.5:!v.zoom},dt)
+ const neu=bug?(auswahl==='frei'?'lock':'frei'):art==='ac'?({minigun:'spreng',spreng:'schwer',schwer:'minigun'})[auswahl]:!auswahl
+ assert.equal(wahl(),neu)
  assert.notEqual(fahrtBlick(s,m).fov,nah.fov)
  if(art==='ac'){
   assert(len(s.p,ursprung)<.01)
@@ -53,9 +56,9 @@ function pruefeOptik(s){
  }
  if(art==='tank')assert(Math.abs(angle(v.turret-s.p.yaw))>.01)
  const anzahl=s.sw.ride.schuss
- takte(s,42,{inputLocked:true,alt:true,fire:true})
+ takte(s,42,{inputLocked:true,alt:true,paveModus:bug,fire:true})
  assert.equal(s.sw.ride.schuss,anzahl)
- assert.equal(art==='ac'?v.waffe:v.secondary,neu)
+ assert.equal(wahl(),neu)
  s.mode='paused'
  const stand=JSON.stringify(s.sw.ride)
  takte(s,120,{alt:true,fire:true,x:1,z:1})
@@ -71,7 +74,7 @@ function ohneBeschuss(q){
   einschlagWagen(s,leitung.id,leitung.maxHP,()=>{})
   assert.equal(leitung.hp,0)
  }
- for(let j=0;j<270*120&&v.state==='fahrt'&&s.mode==='play';j++)step(s,{},dt)
+ for(let j=0;j<270*120&&v.state==='fahrt'&&s.mode==='play';j++)step(s,{flare:!!v.flugschutz?.flug.length},dt)
  assert.equal(s.sw.ride.schuss,schuss)
  assert.equal(v.state,'halt')
  assert(s.sw.passed.heli&&len(v,m.routes.heli.at(-1))<.01&&s.p.hp>0)
@@ -100,6 +103,11 @@ function abschnitt(n,weg=0,gefolge=[],angriff=[]){
   if(t.sw.seat)pruefeOptik(t)
  },n!==10?{}:{
   ziele:angriff,
+  // Ein früher Einschlag am Südhof treibt die Wache auf die Fahrspur
+  // von R3. Für den Einzeltreffer erst jenseits der Querung schiessen.
+  freigabe(g,w){
+   return angriff.length!==1||w.id!=='swiss10/escort'||w.x>347
+  },
   abzug(g,w){
    assert(angriff.includes(w.id.split('/')[1]))
    feuer++
@@ -200,6 +208,28 @@ function pruefeAntrieb(){
  assert.equal(eigeneFahrt(s),b)
  assert(b.notsystem&&b.hp>0&&b.hp<b.maxHP)
 }
+// Ohne Beschuss erreicht der zuvor in der Werft verfolgte Transport
+// das Ende der Zufahrt. Nur diese tatsächliche Ankunft geht an den Pass.
+function pruefeWerft(){
+ const s=neu(6)
+ let letzter
+ spielen(s,0,(e,g)=>{if(e.type==='swissSave')letzter=laden(g)},{pilot:'ohne'})
+ assert.equal(s.mode,'report')
+ const liste=uebergabe(s)
+ assert(validGeleit(liste,7))
+ assert.deepEqual(liste,uebergabe(letzter))
+ assert.deepEqual(liste.map(v=>v.id).sort(),['swiss06/rampe','swiss06/streife'])
+ const q=neu(7,JSON.parse(JSON.stringify(liste)))
+ for(const g of [q,laden(q)])for(const w of liste){
+  const v=g.sw.konvoi.find(v=>v.id===w.id)
+  assert(vorOrt(v)&&v.hp===w.hp)
+  assert(fuhrparkSperre(g,false).some(b=>b.kind==='fahrzeug'&&b.fahrzeug===w.id))
+  assert.equal(g.sw.protokoll.filter(p=>p.id===w.id&&p.aktion==='Abfahrt').length,1)
+  assert.equal(v.sitze.length,2)
+  assert.deepEqual(v.sitze.map(i=>g.enemies[i].posten),w.sitze.map(e=>e.person))
+ }
+ console.log('06 → 07 · Werft bis Brücke, beide Fahrzeuge und vier Sitze')
+}
 pruefeAntrieb()
 pruefeBootshaus()
 if(!process.argv.includes('--ohne-geleit'))for(const angriff of [[],['R3'],['escort'],['R3','escort']]){
@@ -222,6 +252,7 @@ if(!process.argv.includes('--ohne-geleit'))for(const angriff of [[],['R3'],['esc
  abschnitt(11,+angriff.includes('escort'),JSON.parse(JSON.stringify(carry)))
 }
 if(!process.argv.includes('--geleit')){
+ pruefeWerft()
  for(const n of [3,6,8,9,12])abschnitt(n)
  abschnitt(3,1)
 }

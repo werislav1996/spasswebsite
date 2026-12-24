@@ -109,7 +109,7 @@ function pruefe(name){
     hinweis=e.text
     if(['waage','alt','west'].includes(name)){
      assert.equal(s.sw.verladefunk,false)
-     assert.equal(hinweis,'Die Kulisse aus der Sendung')
+     assert.match(hinweis,/^Die Kulisse aus der Sendung.*Produktionsleiter/)
     }
     assert.equal(verladeHinweis(lesen(JSON.stringify(s))),hinweis)
     ton=e.text.startsWith('Verladefunk')?'radio':'camera'

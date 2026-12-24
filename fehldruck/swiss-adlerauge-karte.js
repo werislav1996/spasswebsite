@@ -1,10 +1,11 @@
+import {torrahmen,wagen} from './swiss-sonnrain-halle.js'
 // Sonnrain. Der Atlas, der Bau und die Feldskizzen verwenden denselben Grundriss.
 // P und die Raumlisten verwenden (x,z,y), Weltpunkte besitzen benannte Felder.
 export const leitstandId='swiss13/Leitstand/auslage'
 export const adlerPult=Object.freeze({x:2.5,y:37.1,z:1.15})
 export const adlerBediener=Object.freeze({x:2.5,y:36,z:2.45})
 const anfang=['Festungstor','Lieferhof','Verteilervorplatz']
-const west=['Werkzeugausgabe','Treppenfuss','Unteres Aussenpodest','Verteiler West','Oberes Aussenpodest','Wartungsraum','Westschleuse','Garderobe','Quergang West','Westfenster']
+const west=['Werkzeugausgabe','Treppenfuss','Verteilerpodest','Verteiler West','Werkpodest','Wartungsraum','Westschleuse','Garderobe','Quergang West','Westfenster']
 const ost=['Kabelzugang','Pumpenraum','Gittersteg','Kabelkammer','Wendepodest','Ostschleuse','Ostknick','Quergang Ost','Oststeg']
 const heim=['Quergang Ost','Wartungsschleuse','Treppenabsatz','Werkstattfenster','Prüfgalerie','Hallenpodest','Hallenabgang','Eingang Fahrzeughalle']
 const plattform=[
@@ -99,55 +100,150 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
   if(halt){gang(a,halt,w);gang(halt,b,w)}
   else gang(a,b,w)
  }
- // Die Endknoten liegen auf waagrechten Schwellen. Jede Zwischenlandung
- // besitzt eine eigene Tragplatte. Die Westläufe sind seitlich versetzt.
- const zwischen=new Map()
- function treppe(von,nach,innen,offset=0){
-  const a=N[von],b=N[nach],dir=Math.sign(b.z-a.z),ph=b.phase
+ // Zwischen den vier Ebenen ist die Treppenachse zugleich die Gehlinie
+ // der Wachen. Neue Umgänge werden nach den alten Talpunkten angehängt.
+ const zwischen=new Map(),ergaenzen=[]
+ const breite=2.38,rand=breite/2
+ function querwand(l,r,z,y,h=3.7){solid('swall',(l+r)/2,y+h/2,z,r-l,h,.18)}
+ function laengswand(x,t,b,y,h=3.7){solid('swall',x,y+h/2,(t+b)/2,.18,h,b-t)}
+ function decke(l,r,t,b,y){solid('sroof',(l+r)/2,y+3.82,(t+b)/2,r-l,.25,b-t)}
+ function platte(name,l,r,t,b,y,ph){
+  deck(name,(l+r)/2,(t+b)/2,y,ph,r-l,b-t)
+  decke(l,r,t,b,y)
+ }
+ function lauf(von,i,x,z,dz,y,Y,ph){
+  const p=punkt(von+' · Lauf '+i,x,z,y,ph),q=punkt(von+' · Austritt '+i,x,z+dz,Y,ph)
+  W(p,q,breite,'stairs')
+  treppen.push({a:p,b:q,breite,innen:true})
+  return [p,q]
+ }
+ // Gerade Läufe folgen dem Kabelstollen und dem Werkstattflügel. Die
+ // Seitenwände reichen vom Fundament bis zur obersten Decke. Eine fein
+ // abgestufte, überlappende Untersicht schliesst auch am ersten Tritt.
+ function treppe(von,nach){
+  const a=N[von],b=N[nach],dir=Math.sign(b.z-a.z),ph=b.phase,x=a.x
   const start=a.z+dir*a.d/2,ende=b.z-dir*b.d/2,n=Math.abs(b.y-a.y)>9?3:2
-  const stufe=(ende-start-dir*1.8*(n-1))/n,breite=2.38
-  const liste=[a]
+  const dz=(ende-start-dir*1.8*(n-1))/n,liste=[a]
+  loch(von,dir<0?'N':'S',x,breite);loch(nach,dir<0?'S':'N',x,breite)
   for(let i=0;i<n;i++){
-   const x=a.x+(i%2?offset:0),z=start+i*(stufe+dir*1.8),y=a.y+(b.y-a.y)*i/n,Y=a.y+(b.y-a.y)*(i+1)/n
-   const p=punkt(von+' · Lauf '+(i+1),x,z,y,ph),q=punkt(von+' · Austritt '+(i+1),x,z+stufe,Y,ph)
-   if(!i&&a.inside)loch(von,dir<0?'N':'S',x,breite)
-   if(i===n-1&&b.inside)loch(nach,dir<0?'S':'N',x,breite)
+   const z=start+i*(dz+dir*1.8),y=a.y+(b.y-a.y)*i/n,Y=a.y+(b.y-a.y)*(i+1)/n
+   const [p,q]=lauf(von,i+1,x,z,dz,y,Y,ph)
    if(i){
-    const prev=liste.at(-1),u=(prev.z+p.z)/2
-    const l=punkt(von+' · Podest '+i,prev.x,u,y,ph)
-    deck(l.name,(prev.x+x)/2,u,y,ph,breite+Math.abs(x-prev.x),1.8)
-    gang(prev,l);liste.push(l)
-    if(prev.x!==x){
-     const k=punkt(von+' · Wende '+i,x,u,y,ph)
-     gang(l,k);liste.push(k)
-    }
-    for(const s of [-1,1]){
-     const X=(x+prev.x)/2+s*(breite+Math.abs(x-prev.x))/2
-     if(innen)solid('swall',X,y+1.86,u,.15,3.84,1.82)
-     else gelaender(X,u,y,.09,1.8)
-    }
-    if(innen)solid('sroof',x,y+3.75,u,breite,.15,1.82)
+    const u=z-dir*.9,l=punkt(von+' · Podest '+i,x,u,y,ph)
+    platte(l.name,x-rand,x+rand,u-.9,u+.9,y,ph)
+    gang(liste.at(-1),l);liste.push(l)
    }
-   gang(liste.at(-1),p)
-   W(p,q,breite,'stairs');liste.push(p,q)
-   treppen.push({a:p,b:q,breite,innen})
-   const anzahl=Math.ceil(Math.abs(stufe)/.78)
-   for(let j=0;j<anzahl;j++){
-    const t=(j+.5)/anzahl,Z=z+stufe*t,H=y+(Y-y)*t,d=Math.abs(stufe)/anzahl+.005
-    for(const s of [-1,1]){
-     const X=x+s*(breite/2+.105)
-     teile('Betonwange',X,H+(innen?1.49:-.29),Z,.21,innen?4.9:1.22,d,innen?0x8a908b:0x777d79)
-    }
-    if(innen)teile('Stollendecke',x,H+3.72,Z,breite+.02,.32,d,0x565e60)
+   gang(liste.at(-1),p);liste.push(p,q)
+   const nFelder=Math.ceil(Math.abs(Y-y)/.28)
+   for(let j=0;j<nFelder;j++){
+    const t=(j+.5)/nFelder
+    teile('Stollendecke',x,y+(Y-y)*t+3.82,z+dz*t,breite+.08,.46,Math.abs(dz)/nFelder+.008,0x586362)
    }
   }
+  for(const j of [-1,1])teile('Betonwange',x+j*(rand+.11),(a.y+b.y)/2+1.53,(start+ende)/2,.22,Math.abs(b.y-a.y)+4.96,Math.abs(ende-start),0x858f89)
   gang(liste.at(-1),b)
   zwischen.set(von,liste.slice(1).map(r=>r.name))
+ }
+ // Westkern mit gegenläufigen Treppen, durchgehender Kernwand und einem
+ // Wartungsgang an der Aussenseite. Geschlossene Nischen nehmen die
+ // Installationen auf, ohne den Lauf um das Wendepodest zu verengen.
+ function westkern(von,nach,dz){
+  const a=N[von],b=N[nach],x=a.x,y=a.y,Y=b.y,ph=b.phase
+  const z=a.z-a.d/2,t=z-dz,X=x-2.88,U=x-5.76,l=U-rand,r=X+rand
+  const [p,q]=lauf(von,1,x,z,-dz,y,y+4,ph),[u,v]=lauf(von,2,X,t,dz,y+4,Y,ph)
+  const pause=punkt(von+' · Podest 1',x,t-.9,y+4,ph),kehre=punkt(von+' · Wende 1',X,t-.9,y+4,ph)
+  gang(a,p);gang(q,pause);gang(pause,kehre);gang(kehre,u)
+  loch(von,'N',x,breite);loch(nach,'W',b.z,breite)
+  // Stahlbetonkern vom ersten Antritt bis zur Geschossdecke.
+  for(const [xx,w] of [[x+rand+.12,.24],[x-1.44,.5],[X-rand-.12,.24]])
+   teile('Treppenkern',xx,y+5.75,(z+t)/2,w,12.5,dz,0x798681)
+  decke(X-rand,x+rand,t,z,Y)
+  platte(pause.name,X-rand,x+rand,t-1.8,t,y+4,ph)
+  querwand(X-rand,x+rand,t-1.8,y+4);querwand(X-rand,x+rand,t,y+7.7,4.05)
+  for(const xx of [X-rand,x+rand])laengswand(xx,t-1.8,t,y+4)
+  querwand(x-rand,x+rand,z,y+3.7,8.05)
+  querwand(X-rand,X+rand,z,y,7.55)
+  // Das obere Geschoss endet am Raum, nie auf der Wendefläche darunter.
+  platte(von+' · Ausgang',l,r,z,z+2.6,Y,ph)
+  platte(von+' · Installationsgang',l,U+rand,b.z+rand,z,Y,ph)
+  platte(von+' · Brandschutz',l,b.x-b.w/2,b.z-rand,b.z+rand,Y,ph)
+  laengswand(l,b.z-rand,z+2.6,Y);laengswand(r,z,z+2.6,Y)
+  querwand(l,r,z+2.6,Y);querwand(U+rand,X-rand,z,Y)
+  laengswand(U+rand,b.z+rand,z,Y)
+  querwand(l,b.x-b.w/2,b.z-rand,Y);querwand(U+rand,b.x-b.w/2,b.z+rand,Y)
+  querwand(X-rand,x+rand,t,y,3.55)
+  // Feste Brandschutztür in der Wandtasche. Der lichte Durchgang bleibt
+  // über die ganze Breite frei, auch bei quer laufenden Patrouillen.
+  teile('Brandschutzsturz',b.x-b.w/2,Y+3.16,b.z,.24,1.08,breite,0x465451,6,'metal')
+  ergaenzen.push(()=>{
+   const reihe=[v,punkt(von+' · Kehre',X,z+1.3,Y,ph),punkt(von+' · Rücklauf',U,z+1.3,Y,ph),
+    punkt(von+' · Installation',U,b.z,Y,ph),b]
+   L(reihe,breite,'indoor')
+   zwischen.set(von,[p,q,pause,kehre,u,...reihe.slice(0,-1)].map(o=>o.name))
+  })
+ }
+ // Der erste und dritte Abstieg liegen auf derselben Achse, mit 6,67 m
+ // lichter Geschossteilung. Zwei versetzte Durchgänge hinter dem Portal
+ // verhindern den Durchblick selbst bei freigegebenem Fluchtweg.
+ function werkstattkern(){
+  const von='Wartungsschleuse',a=N[von],b=N.Treppenabsatz,x=a.x,X=x+2.88,z=12.25,t=17.55
+  loch(von,'S',43.85,2);loch(b.name,'N',x,breite)
+  platte('Kontrollgang',x-rand,45,8.5,z,36,6)
+  laengswand(x-rand,8.5,z,36);laengswand(45,8.5,z,36)
+  querwand(x+rand,45,z,36)
+  teile('Kontrollsturz',43.85,39.16,8.5,2,1.08,.28,0x475952,6,'metal')
+  const h=10/3
+  const [p,q]=lauf(von,1,x,z,t-z,36,36-h,6),[u,v]=lauf(von,2,X,t,z-t,36-h,26+h,6)
+  const nord=punkt(von+' · Podest 1',x,t+.9,36-h,6)
+  const [w,f]=lauf(von,3,x,z,t-z,26+h,26,6)
+  const sued=punkt(von+' · Podest 2',X,z-.9,26+h,6)
+  // Der gestapelte Kern wird auf jeder Ebene nur an den Läufen geöffnet.
+  for(const [xx,d] of [[x-rand-.12,.24],[x+1.44,.5],[X+rand+.12,.24]])
+   teile('Werkstattkern',xx,32.5,(t+z)/2,d,15,t-z,0x827e71)
+  decke(x-rand,X+rand,z,t,36)
+  for(const [name,Z,y,dir] of [[nord.name,t,36-h,1],[sued.name,z,26+h,-1]]){
+   platte(name,x-rand,X+rand,Z+dir*.9-.9,Z+dir*.9+.9,y,6)
+   for(const xx of [x-rand,X+rand])laengswand(xx,Z+dir*.9-.9,Z+dir*.9+.9,y)
+   querwand(x-rand,X+rand,Z+dir*1.8,y)
+   querwand(x-rand,X+rand,Z,y+3.7,dir===1?36-y:35.5-y-3.7)
+  }
+  querwand(X-rand,X+rand,t,26,2*h-.45)
+  querwand(x-rand,x+rand,t,29.7,2*h-3.7)
+  platte('Werkstattflur',x-rand,x+rand,t,28,26,6)
+  for(const xx of [x-rand,x+rand])laengswand(xx,t,28,26)
+  ergaenzen.push(()=>{
+   const hinten=punkt('Schleusentür',43.85,8.5,36,6),ecke=punkt('Werkstattkontrolle',43.85,10.3,36,6)
+   const antritt=punkt('Werkstattabstieg',x,10.3,36,6)
+   const n=punkt(von+' · Wende 1',X,nord.z,nord.y,6),s=punkt(von+' · Wende 2',x,sued.z,sued.y,6)
+   L([a,hinten,ecke,antritt,p],2,'indoor');L([q,nord,n,u],2,'indoor');L([v,sued,s,w],2,'indoor');gang(f,b)
+   zwischen.set(von,[hinten,ecke,antritt,p,q,nord,n,u,v,sued,s,w,f].map(o=>o.name))
+  })
  }
  // Hof und Werkstatt. Die Lastwagen benutzen nur die abgetrennte rechte Spur.
  raum('Festungstor',-52,120,10,1,25,14)
  raum('Lieferhof',-52,105,10,1,25,16)
- raum('Verteilervorplatz',-52,92,10,2,19,10)
+ raum('Verteilervorplatz',-52,92,10,2,19,10,true)
+ loch('Verteilervorplatz','S',-52,40);loch('Verteilervorplatz','N',-46,6)
+ // Eine durchlaufende, in den Hang eingelassene Front, unabhängig von den
+ // einzelnen Treppenachsen. Der Lieferstollen ist vom Personalweg getrennt.
+ for(const [l,r] of [[-85,-54.15],[-49.85,-49],[-43,115]])
+  teile('Bunkerfront',(l+r)/2,13.22,97,r-l,6.44,.66,0x777e77)
+ teile('Portalsturz',-52,14.66,97,4.3,3.56,.66,0x68736e)
+ teile('Torkopf',-46,15.72,97,6,1.44,.66,0x68736e)
+ for(const x of [-54.31,-49.69])teile('Portallaibung',x,11.52,98.51,.32,3.04,3.04,0x636e68)
+ teile('Personalportal',-52,13.05,98.65,4.95,.34,3.3,0x555e5b)
+ teile('Vordach Laderampe',-48.75,16.19,99.33,21.5,.52,4.88,0x505b59)
+ teile('Felssockel',15,2.5,49.5,200,14.94,95,0x525f58)
+ teile('Hangabschluss',15,28.48,95.15,200,24.1,3.25,0x5c6a60)
+ teile('Hangdecke',15,40.44,49.53,200,1.08,94.94,0x616e59)
+ teile('Flankenwand',-84.7,25,49.5,.6,30,95,0x52635b)
+ for(const [t,b] of [[2,69.6],[74.4,97]])teile('Flankenwand',114.7,25,(t+b)/2,.6,30,b-t,0x52635b)
+ teile('Stollensturz',114.7,27.22,72,.6,25.56,4.8,0x52635b)
+ for(const [l,r] of [[-85,-17],[17,115]])teile('Talseite',(l+r)/2,25,2.74,r-l,30,.64,0x596561)
+ teile('Beobachtungsfundament',0,22.7,1.95,34,26.1,.8,0x53605b)
+ teile('Verbunddecke',0,40,4.8,34,.54,5,0x697771)
+ teile('Felsfalz West',-17.23,37.9,1,.45,4.5,3.7,0x68736c)
+ teile('Felsfalz Ost',17.23,37.9,1,.45,4.5,3.7,0x68736c)
  gang('Festungstor','Lieferhof');gang('Lieferhof','Verteilervorplatz')
  raum('Pförtnerloge',-59,103,10,1,6,6,true,'schrankW24')
  loch('Pförtnerloge','E',103,2);loch('Pförtnerloge','N',-59,3.85)
@@ -176,7 +272,7 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
   for(const [a,b] of [[67,90.45],[93.55,95]])teile('Stollenwange',x,12.37,(a+b)/2,.24,4.74,b-a,0x475854)
   teile('Querungssturz',x,13.97,92,.24,1.54,3.1,0x475854)
  }
- teile('Stützmauer',-55.25,10.65,87,12.5,1.3,.34)
+ teile('Sockel Eingangshalle',-55.25,10.63,87.12,12.5,1.26,.19,0x4e6861)
  for(const seite of [-1,1]){
   gelaender(-52+seite*11,97,10,3,.09)
   for(const z of [88.725,95.275])gelaender(-52+9.5*seite,z,10,.09,3.45)
@@ -188,19 +284,19 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  tuer('Lagertür',-73.5,93,10,2,'Werkzeugausgabe','Werkzeuglager',false)
  L('Werkzeugausgabe|Lagertür|Werkzeuglager',1.9,'indoor')
  teile('Durchreiche',-70.85,10.5,90.5,3.23,1,.78,0x4a655f,6,'metal')
- raum('Treppenfuss',-68,77,10,2,4.8,3)
- verbindung('Werkzeugausgabe','Treppenfuss',2.9,false)
- raum('Unteres Aussenpodest',-68,58,18,2,5.7,3)
+ raum('Treppenfuss',-68,77,10,2,4.8,3,true)
+ verbindung('Werkzeugausgabe','Treppenfuss',2.9)
+ raum('Verteilerpodest',-68,58,18,2,5.7,3,true)
  raum('Verteiler West',-53,58,18,2,6,4,true,'steuerW49')
- raum('Oberes Aussenpodest',-53,37,26,2,6.4,4)
+ raum('Werkpodest',-53,37,26,2,6.4,4,true)
  raum('Wartungsraum',-33,37,26,2,10,6,true,'werkbankE41 reifenS30 motorW80')
  raum('Westschleuse',-33,13,36,2,7,5,true,'telefonN21')
- treppe('Treppenfuss','Unteres Aussenpodest',false,-1.2)
- verbindung('Unteres Aussenpodest','Verteiler West',2.85,false)
- treppe('Verteiler West','Oberes Aussenpodest',false,-1.35)
- verbindung('Oberes Aussenpodest','Wartungsraum',3.1,false)
- treppe('Wartungsraum','Westschleuse',true)
- for(const [x,z,y,w] of [[-68,56.5,18,5.7],[-53,35,26,6.4]])gelaender(x,z,y,w,.08)
+ westkern('Treppenfuss','Verteilerpodest',7.1)
+ verbindung('Verteilerpodest','Verteiler West',2.85)
+ westkern('Verteiler West','Werkpodest',7.6)
+ verbindung('Werkpodest','Wartungsraum',3.1)
+ treppe('Wartungsraum','Westschleuse')
+
  raum('Garderobe',-14,13,36,2,8,6,true,'spindS20 spindS40 spindS60 mantelS83 bankN24')
  raum('Waschraum',-7.5,13,36,2,5,6,true,'badN50 waescheE40')
  verbindung('Garderobe','Waschraum',1.9)
@@ -208,16 +304,24 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  raum('Kabelzugang',-17,92,10,2,9,7,true,'kabelW29 steuerE26 schrankS72')
  verbindung('Verteilervorplatz','Kabelzugang',2.7)
  raum('Pumpenraum',-17,58,18,2,14,10,true,'rohrN44 steuerN76')
- treppe('Kabelzugang','Pumpenraum',true)
+ treppe('Kabelzugang','Pumpenraum')
  for(const x of [-20.95,-13.05])teile('Pumpensockel',x,18.69,55.04,2.34,1.38,2.45,0x36565a,6,'metal')
- raum('Gittersteg',9,58,18,2,4,4)
+ raum('Gittersteg',9,58,18,2,4,4,true)
  verbindung('Pumpenraum','Gittersteg',2.9,false)
+ boden.at(-1).name='Gittersteg'
+ // Der Lauf liegt im Maschinenraum. Die seitlichen Brüstungen lassen den
+ // Blick hinunter zum Pumpsumpf zu, der Schacht selbst ist nicht begehbar.
+ for(const z of [52,64])teile('Installationsschacht',-1.5,18.8,z,17.3,7.5,.42,0x687573)
+ for(const x of [-10,7])for(const z of [54.275,61.725])teile('Schachtabschluss',x,18.8,z,.26,7.5,4.55)
+ teile('Schachtboden',-1.5,15.06,58,17,.32,12,0x45625e)
+ teile('Pumpendecke',-1.5,22.44,58,17.3,.28,12.2,0x616e6b)
+ for(const x of [-10,7])teile('Stegsturz',x,22.05,58,.24,.92,2.91)
  raum('Kabelkammer',9,35,26,2,8,6,true,'kabelW21 steuerN66')
  raum('Wendepodest',24,35,26,2,6,5,true,'kofferS60')
  raum('Ostschleuse',24,9,36,2,6,5,true,'telefonE57')
- treppe('Gittersteg','Kabelkammer',true)
+ treppe('Gittersteg','Kabelkammer')
  verbindung('Kabelkammer','Wendepodest')
- treppe('Wendepodest','Ostschleuse',true)
+ treppe('Wendepodest','Ostschleuse')
  raum('Kabelverteiler',-36,58,18,2,12,9,true,'schrankS82 steuerN16')
  for(const [x,z,r,k,s,v] of [[-42,60,'Verteiler West','West','W',-50],[-30,56,'Pumpenraum','Ost','E',-24]]){
   loch('Kabelverteiler',s,z,2);loch(r,s==='W'?'E':'W',58,3.15)
@@ -328,27 +432,67 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  raum('Hallenpodest',75,51,18,6,6,4,true)
  raum('Hallenabgang',75,72,10,6,5,4,true)
  raum('Eingang Fahrzeughalle',87,72,10,6,5,5,true)
- treppe('Wartungsschleuse','Treppenabsatz',true)
+ werkstattkern()
  verbindung('Treppenabsatz','Werkstattfenster')
- treppe('Werkstattfenster','Prüfgalerie',true)
+ treppe('Werkstattfenster','Prüfgalerie')
  verbindung('Prüfgalerie','Hallenpodest')
- treppe('Hallenpodest','Hallenabgang',true)
+ treppe('Hallenpodest','Hallenabgang')
  verbindung('Hallenabgang','Eingang Fahrzeughalle')
  loch('Eingang Fahrzeughalle','E',72,4.7)
- // Das Missionsziel bleibt am Eingang. Auch hinter der Schwelle hat der
- // Prüfstand nun einen Boden und die tatsächlich gezeichneten Begrenzungen.
- deck('Prüfstand',99.5,72,10,6,20,17)
+ // Die Wartungsbucht hat einen eigenen Einfahrtstollen im Norden. Der
+ // Hallenboden unter dem Fenster ist Teil der zusammenhängenden Prüfspur.
  const halle=(id,x,y,z,w,h,d)=>solid('sbau',x,y,z,w,h,d,'metal',{id,bau:true,modell:true})
- halle('Hallendach',99.5,15.7,72,20,.4,17)
- halle('Rückwand Prüfstand',109.5,12.75,72,.28,5.6,17)
+ deck('Prüfstand',100.25,72,10,6,21.5,36)
+ deck('Hallenbucht',94.5,50,10,6,33,8)
+ deck('Einfahrt',82.5,59,10,6,9,10)
  for(const i of [-1,1]){
-  halle('Seitenwand Prüfstand',99.5,12.75,72+i*8.4,20,5.6,.32)
-  teile('Torwange Prüfstand',89.5,12.75,72+i*5.425,.15,5.6,6.15)
-  for(let j=0;j<5;j++)halle('Binder Prüfstand',90.68+j*4.1,12.57,72+i*5.21,.44,5.19,.456)
+  deck('Torbereich',88.25,72+i*10.25,10,6,2.5,15.5)
+  loch('Eingang Fahrzeughalle',i<0?'N':'S',88.25,2.5)
+  teile('Prüfstand Torwange',111,12.8,72+i*10.2,.34,5.6,15.6)
+  if(i>0)teile('Hallenwand',87,12.8,82.25,.24,5.6,15.5)
+  else teile('Hallenwand',87,12.8,66.75,.24,5.6,5.5)
+  for(const x of torrahmen)halle('Binder Prüfstand',x+374,11.86,70.2+i*5.01,.44,3.72,.456)
  }
- teile('Sturz Prüfstand',89.5,14.6,72,.15,1.8,4.7)
- halle('Transporter Prüfstand',98.5,11.56,69.7,7.4,3.12,2.64)
- halle('Lastwagen Prüfstand',103.5,11.56,74.5,2.64,3.12,7.4)
+ // Das Nordende steht offen zur hohen Einfahrtsbucht. Die Laufkatze
+ // wird von den seitlichen Pfeilern im Werkstattgeschoss getragen.
+ teile('Sturz Prüfstand',111,15.02,72,.36,1.25,4.81)
+ teile('Dach Prüfstand',99,15.73,72,24,.26,36,0x5c6a66)
+ teile('Hallenabschluss',99,12.8,90,24,5.6,.35)
+ deck('Lieferzufahrt',119,72,10,6,16,4.8)
+ for(const i of [-1,1])teile('Fahrstollen',119,12.22,72+i*2.4,16,4.44,.19,0x475b53)
+ teile('Stollendach',119,14.49,72,16,.21,4.84)
+ teile('Fahrzeugtor',127,12.22,72,.24,4.44,4.8,0x4d6f61,6,'metal')
+ halle('Werkstatttor',108.9,12.83,50,.28,5.66,6.64)
+ teile('Sperrtor Einfahrt',94.5,15.88,46,33,11.76,.28,0x56645f)
+ teile('Dach Einfahrt',94.5,21.88,50,33,.26,8)
+ teile('Wange Einfahrt',111,15.88,50,.28,11.76,8)
+ teile('Einfahrtsturz',99,18.71,54,24,6.22,.25)
+ teile('Einfahrtsturz',82.5,18.71,54,9,6.22,.28,0x4b5d54)
+ for(const [z,d] of [[47.5,3],[53.5,1]])teile('Wange Einfahrt',78,15.88,z,.24,11.76,d)
+ loch('Hallenpodest','E',51,3.6)
+ teile('Balkonbrüstung',78,18.4,51,.21,.8,3.6)
+ teile('Hallenfundament',78,14,51,.24,8,4.1)
+ for(const [x,z,w,d] of [[82.5,64,9,.25],[78,59,.25,10]])teile('Sockelwand',x,12.8,z,w,5.6,d)
+ teile('Buchtdecke',82.5,15.73,59,9,.26,10)
+ halle('Transporter Prüfstand',91,11.37,67,6.6,2.74,2.35)
+ halle('Werkstattwagen',wagen.x+374,11.54,wagen.z+212,6.55,2.22,2.36)
+ for(const dx of [-2.12,1.28,2.18])halle('Radkasten',wagen.x+374+dx,10.45,wagen.z+212,.95,.9,2.52)
+ // Die Prüfgalerie und das Werkstattfenster münden in zwei geschlossene
+ // Arbeitsräume. Keine äussere Öffnung zeichnet den Treppenlauf nach.
+ loch('Prüfgalerie','S',60,4.41)
+ teile('Prüfbrüstung',60,18.46,53,4.41,.92,.18)
+ teile('Buchtboden',60,15.3,57,12,.42,8)
+ teile('Buchtdecke',60,21.83,57,12,.28,8)
+ teile('Buchtrückwand',60,18.6,61,12,6.4,.23)
+ for(const i of [-1,1]){
+  teile('Buchtwange',60+i*6,18.6,57,.22,6.4,8)
+  teile('Buchtrahmen',60+i*4.1,18.6,53,3.8,6.4,.23)
+  teile('Werkstattwange',63.65,27.75,30+i*5.25,.25,5.6,6.3)
+ }
+ teile('Buchtsturz',60,21.33,53,4.41,.83,.2)
+ teile('Buchtfundament',60,16.63,53,4.41,2.74,.2)
+ teile('Werkstattsturz',63.65,30.11,30,.25,.84,4.2)
+ teile('Werkstattsockel',63.65,25.5,30,.25,1,4.2)
  loch('Werkstattfenster','E',30,4.2)
  for(const [y,h,glas] of [[26.46,.92,false],[27.79,1.74,true],[29.18,1.04,false]])
   teile('Werkstattglas',63.5,y,30,.1,h,4.2,glas?0x91c4d2:0x636b62,glas?8:17,glas?'glass':'concrete')
@@ -357,7 +501,7 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
   if(ort==='Wartungsschleuse')return ['Personalportal',ort,...zwischen.get(ort)]
   return [ort,...zwischen.get(ort)||[]]
  }).join('|')
- Z('Festungstor','Eingang Fahrzeughalle',...adlerAtlas.paths.map(fuehrung))
+
  A('A Westfenster','Westfenster');A('B Leitstand','Leitstand');A('C Oststeg','Oststeg')
  A('Obere Wartungsschleuse','Wartungsschleuse')
  // Erst nach den Talbauten anhängen. Alte Wegpunkte und die laufenden
@@ -365,7 +509,14 @@ export function sonnrain(m,{P,L,W,Z,N,A,solid}){
  return function anschliessen(){
   punkt('Hoffenster',-27.1,13,36,2)
   verbindung('Westschleuse','Garderobe',3.1,true,'Hoffenster')
+  // Verglaster Blick in den internen Transformatorenhof. Dessen
+  // Rückwand trennt den Gang sicher vom nördlichen Aussengelände.
+  teile('Trafohof',-26.9,36.67,20,5.95,6.24,.23,0x576764)
+  for(const x of [-29.89,-23.96])teile('Trafowand',x,36.67,17.27,.21,6.24,5.54)
+  teile('Trafoboden',-26.9,33.62,17.27,6,.25,5.54)
   punkt('Pultwinkel',-.18,2.45,36,3)
   L('Beobachtung|Pultwinkel|Pult',1.22,'indoor')
+  for(const anschluss of ergaenzen)anschluss()
+  Z('Festungstor','Eingang Fahrzeughalle',...adlerAtlas.paths.map(fuehrung))
  }
 }

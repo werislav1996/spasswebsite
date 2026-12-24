@@ -195,6 +195,7 @@ export function post(k,moving){
   box(x,.089,33.85,1.2,.058,.21,red,12)
  }
  end()
+ blink.visible=false
  moving.push((s,_,u,options)=>blink.visible=s.postFahrt!=null&&s.postFahrt<POST_ENDE&&(options?.flash||Math.cos(s.t*7)>.1))
  for(let i=0;i<3;i++){
   const car=begin()
@@ -211,6 +212,7 @@ export function post(k,moving){
    if(i===2)cyl(2.079,1.3,j*.65,.29,.087,.29,white,12,0,0,R)
   }
   end()
+  car.visible=false
   moving.push(s=>{
    const x=postBahnX(s)+(i-1)*4.25
    const l=Math.max(.19,x-2.13),r=Math.min(46.7,x+2.13)

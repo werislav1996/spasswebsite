@@ -1,4 +1,8 @@
-import {signale} from './swiss-adlerauge-zug.js'
+export const signale=[
+ {x:-35,y:8,z:-71,ort:'Abfahrtssignal'},
+ {x:-17,y:8,z:-72,ort:'Brückensignal'},
+ {x:48,y:8,z:-71,ort:'Torantrieb'}
+]
 export const ort=([x,z,y=8])=>({x,y,z})
 // Schmale Fahrspuren im Fels, der Werksverkehr und die Landefläche sind
 // vom Tal-Fussnetz und von Martins Kartengraph getrennt.

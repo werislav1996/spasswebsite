@@ -2,6 +2,7 @@
 // des Vorfeldbusses. Sämtliche Masse beziehen sich auf die Fahrzeugmitte.
 import {black,charcoal,steel,light,paper,red,ox} from './world-ink.js'
 import {bewegteBauten} from './swiss-requisiten.js'
+import {kennfarbe,torwarnung} from './swiss-werktross.js'
 const R=Math.PI/2,honig=0xffb74d
 export function personenkraftwagen(k,x,y,z,a,i,fahrer=false){
  const c=[0x40566b,0x96342f,0xd9d1bb,0x646c74,0x212833,0x588581][i]
@@ -40,7 +41,7 @@ export function personenkraftwagen(k,x,y,z,a,i,fahrer=false){
   B(.36,1.467,.2,.251,.065,.28,charcoal)
  }
 }
-function transporter(k,x,y,z,panne,bewegt){
+export function transporter(k,x,y,z,panne,bewegt){
  const B=(u,v,w,...a)=>k.box(x+u,y+v,z+w,...a)
  k.shade(x,y,z,7,2.87)
  B(0,.69,0,6.55,.49,2.32,charcoal)
@@ -61,6 +62,12 @@ function transporter(k,x,y,z,panne,bewegt){
  }
  k.sign('R 17',x-3.275,y+1.65,z,1.37,.53,-R,paper,ox)
  if(!panne)return
+ for(const i of [-1,1]){
+  B(-1,1.964,i*1.231,4.44,.41,.069,kennfarbe,7)
+  for(const u of [-.18,.18])B(-1+u,1.964,i*1.275,.14,.42,.041,paper,7,0,0,-.29)
+ }
+ B(-1,2.54,0,2.23,.057,2.16,kennfarbe,7)
+ for(const u of [-.17,.17])B(-1+u,2.59,0,.139,.046,2.12,paper,7)
  B(.24,1.31,-1.42,1.42,.106,.69,ox,6,-.23)
  B(.24,.972,-1.166,1.28,.54,.067,black)
  for(let i=0;i<5;i++)B(-.34+i*.25,.981,-1.22,.141,.376,.095,i%2?honig:steel)
@@ -72,6 +79,23 @@ function transporter(k,x,y,z,panne,bewegt){
 export function kontrolleBild(k,m,bewegt){
  if(m.n===7){
   transporter(k,-259,1,-21,true,bewegt)
+  const kontrolle=k.begin()
+  for(const j of [-1,1]){
+   k.box(400.16,69.24,-135+j*9.85,.14,.74,.31,0xdf451f,12)
+   k.flat(398.85,65.027,-135+j*8.46,4.8,3.4,0xe34418,13)
+  }
+  k.sign('KONTROLLE',399.32,71.48,-135,5.6,.87,-R,paper,ox)
+  k.end()
+  const spuren=k.begin()
+  for(const j of [-1,1])for(let i=0;i<12;i++){
+   k.box(363+i*2.7,65.027,-135+j*.98-i*.245,2.39,.015,.298,0x534b3b,4,0,.091)
+   k.box(362+i*2.31,65.026,-135+j*.77+i*.438,2.187,.014,.213,0x49483d,4,0,-.184)
+  }
+  k.end()
+  bewegt.push(s=>{
+   kontrolle.visible=torwarnung(s)
+   spuren.visible=s.sw.konvoi.some(v=>v.anlass==='passstrasse'&&v.x>380)
+  })
   for(const x of [-262,-260,-258]){
    k.box(x,1.043,-23.91,.429,.076,.429,charcoal)
    k.shaft(x,1.341,-23.91,.329,.638,.329,0xe3632a)

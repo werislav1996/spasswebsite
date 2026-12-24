@@ -1,3 +1,4 @@
+import {vorOrt} from './swiss-fahrzeugrahmen.js'
 import {charcoal,slate,steel,light,paper,white,petrol} from './world-ink.js'
 
 const ocker=0xf0b744,blau=0x234861,eis=0xc4f1ff
@@ -128,6 +129,16 @@ function hangar(k,m){
  for(let j=0;j<5;j++){
   const x=-161.8+13.4*j
   B(x,13.64,-27,13.48,.24,47,0x466b7e,6,0,0,.108)
+  // Matte Farbe auf den einzelnen Sägezähnen. Keine Leuchtfläche im IR.
+  const farbe=(u,z,w,d,c)=>B(x+u,13.79+u*Math.tan(.108),z,w,.028,d,c,4,0,0,.108)
+  for(const z of [-44,-10])farbe(0,z,13.39,2.16,ocker)
+  if(j===1||j===2)farbe(j===1?1.74:-1.74,-27,2.91,21,paper)
+  if(j===1||j===2)farbe(j===1?4.98:-4.98,-27,3.42,3.16,paper)
+  if(j===3){
+   farbe(0,-27,3.12,21,paper)
+   farbe(-3.07,-35.96,3.06,3.07,paper)
+   for(const i of [-1,1])farbe(i*3.14,-18.1,3.15,3.15,paper)
+  }
   B(x+6.62,13.56,-27,.2,1.63,47,0xa6c4ca,6)
   for(const z of [-50.49,-3.51]){
    B(x,12.49,z,13.4,.86,.16,0x426273,6)
@@ -235,7 +246,7 @@ function station(k,m,bewegt){
   bewegt.push(s=>{
    const f=s.sw.flugplatz
    const q=id==='dienst'?(!f?.alt&&f?.wagen):s.sw.konvoi.find(v=>v.id==='swiss10/'+id)
-   punkt.visible=!!q&&q.hp>0&&!q.escaped&&!s.sw.seat&&Math.abs(s.p.x-X)<18&&
+   punkt.visible=vorOrt(q)&&q.hp>0&&!s.sw.seat&&Math.abs(s.p.x-X)<18&&
      Math.abs(px(q.x)-X)<1.23&&Math.abs(py(q.z)-Y)<.41
    if(punkt.visible)punkt.position.set(px(q.x),py(q.z),Z-.094)
   })
@@ -253,6 +264,29 @@ function station(k,m,bewegt){
 
 function hof(k){
  const {flat:F,box:B,wire:W,sign:S}=k
+ // Bündiges blaues Band am Rand des Betriebswegs. Abzweig zur Bushaltebucht,
+ // auf der anderen Seite ein durchgehender Weg bis zum Fuss der Treppe.
+ const dienst=(x,z,X,Z)=>{
+  const d=Math.hypot(X-x,Z-z),a=Math.atan2(X-x,Z-z)
+  F((x+X)/2,.046,(z+Z)/2,1.23,d,0x326270,4,a)
+  for(let i=1;i<d;i+=3.4)F(x+(X-x)*i/d,.05,z+(Z-z)*i/d,.16,1.71,paper,4,a)
+ }
+ dienst(-101.5,-25,-69,-25)
+ dienst(-69,-25,-69,55.4)
+ dienst(-69,55.4,25.3,55.4)
+ dienst(25.3,55.4,36.5,-3)
+ dienst(-69,55.4,-69,63.5)
+ dienst(-69,63.5,-82,104)
+ for(const [x,z,c] of [[-101,-27,0xffc780],[-67,-15,0xffce98],[26,54,0x87c7fb],[26,66,0x9ac8fa]])
+  F(x,.053,z,12,9,c,13)
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/18
+  for(const r of [6.6,8.36]){
+   const x=-38+r*Math.cos(a),z=66-r*Math.sin(a)
+   F(x,.055,z,.38,r*.18,0x364045,4,a)
+  }
+  if(i%2===0)B(-38+11*Math.cos(a),.053,66-11*Math.sin(a),.27,.09,.27,0x88bdda,12)
+ }
  // Asphalt und Beton bleiben unterschiedliche Materialien. Die zwei
  // Wege vereinigen sich vor demselben Tor. Keine Bewegung in der Kulisse.
  // Fahrbahn, Querungen und Hallenschwelle haben je eine eigene Markierung.

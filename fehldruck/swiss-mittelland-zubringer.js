@@ -60,6 +60,13 @@ function flughafen(k,m,{baum,felsen},bewegt){
  S('ZRH   /   P 6',-25.41,5.39,0,5.3,1.04,R,weiss,blau)
 
  const {rampe,oben}=m.mittellandWege,an=achse(k,rampe),hoch=achse(k,oben)
+ // Die Kameras über beiden Spuren lesen den Flughafenwagen am P6.
+ bruecke(an,an.km('Ausfahrt P6'),[[0,14.63,'ZRH   /   P6    ·    Kontrolle',blau]])
+ for(const i of [-1,1]){
+  an.B(an.km('Ausfahrt P6'),4.64*i,4.82,.62,.46,.53,stahl,6)
+  an.B(an.km('Ausfahrt P6')-.322,4.64*i,4.79,.075,.258,.312,anthrazit,6)
+  an.B(an.km('Ausfahrt P6')-.37,4.64*i+.061,4.8,.033,.065,.065,rot,12)
+ }
  for(const s of [-1,1]){
   for(const x of [16,36,87,115]){
    an.band(x,s*4.7,.026,5.5,.018,.23,weiss)
@@ -170,6 +177,12 @@ function roehre(k,m,{baum,felsen}){
   a.B(t,0,8.91,1.75,.28,32.78,0x63625b,6)
   a.B(t,0,5.05,1.92,.29,21.51,anthrazit,6)
   for(const s of [-1,1]){
+   // Innen reissen die Spuren des Wasserfilms nach wenigen Metern ab.
+   for(let j=0;j<4;j++){
+    const r=s*(4.85+.18*Math.sin(2.63*j))
+    a.band(t+sinn*(1.64+j*3.23),r,.023,3.01-.51*j,.008,.46-.071*j,0x42484c,6)
+    a.band(t+sinn*(1.33+j*3.23),r+s*1.84,.023,2.45-.4*j,.008,.146,0x737e80,6)
+   }
    a.B(t,s*13.23,1.3,1.55,7.95,5.55,beton,17)
    a.B(t,s*10.66,2.34,1.88,4.77,.43,0x5e6061,17)
    a.B(t,s*10.34,1.93,1.99,2.93,.08,0xe2d6a8,12)
@@ -299,7 +312,7 @@ function ausfahrt(k,m,{baum,felsen}){
  // rechte Spur läuft erst hinter dem gemeinsamen Nullniveau aus.
  for(let j=0;j<7;j++)an.band(7+j*8,4.68+.55*j,.028,3.71,.012,.15,weiss)
  for(let j=0;j<4;j++)an.strich(67+j*5,7+j*.52,70+j*5,9.8,.134)
- bruecke(an,126,[[0,15.62,'Affoltern a. A.   /   Obfelden']])
+ bruecke(an,126,[[-4.82,10.12,'Affoltern  /  Obfelden'],[5.44,8.76,'P   Raststätte   ↗',blau]])
  bruecke(hof,21,[[-4.28,5.42,'P   ↑',blau],[3.1,8.61,'Raststätte   ↑']])
  for(let j=0;j<6;j++)hof.band(66+j*9,0,.017,.37,.027,15.5,0xd2b56e)
  for(const [x,z,w,h,d] of [[2338,-104,160,24,91],[2476,120,149,23,67],[2608,-107,124,18,71],[2670,93,127,21,53],[2820,-158,175,27,76],[3107,109,154,29,72]]){

@@ -1,0 +1,117 @@
+{
+  "Start": {
+    "modelle": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "rotoren": [
+      "R2",
+      "heliAngriff"
+    ],
+    "koerper": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "phase": 1,
+    "zeit": 0,
+    "aktiv": null
+  },
+  "Visier": {
+    "modelle": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "rotoren": [
+      "R2",
+      "heliAngriff"
+    ],
+    "koerper": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "phase": 3,
+    "zeit": 0,
+    "aktiv": null
+  },
+  "VisierNord": {
+    "modelle": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "rotoren": [
+      "R2",
+      "heliAngriff"
+    ],
+    "koerper": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "phase": 3,
+    "zeit": 0,
+    "aktiv": null
+  },
+  "West": {
+    "modelle": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "rotoren": [
+      "R2",
+      "heliAngriff"
+    ],
+    "koerper": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "phase": 3,
+    "zeit": 0,
+    "aktiv": null
+  },
+  "Ost": {
+    "modelle": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "rotoren": [
+      "R2",
+      "heliAngriff"
+    ],
+    "koerper": [
+      "R1",
+      "R2",
+      "apcOst",
+      "apcWest",
+      "heliAngriff"
+    ],
+    "phase": 3,
+    "zeit": 0,
+    "aktiv": null
+  }
+}

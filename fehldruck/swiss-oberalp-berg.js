@@ -1,5 +1,7 @@
 // Die Passmulde, die Station und der Dachgarten existieren jeweils nur einmal.
 // Alle drei sind auch im Rückblick Teil derselben instanzierten Welt.
+import {vorOrt} from './swiss-fahrzeugrahmen.js'
+export const tafel={x:484.6,y:139.72,z:-4.4}
 import {baum,felsen} from './swiss-kulisse-orte.js'
 import {charcoal,steel,white,paper,slate,ox} from './world-ink.js'
 const P=Math.PI,R=P/2,schnee=0xe3ecf3,holz=0x885632,dunkel=0x432e28,
@@ -187,8 +189,15 @@ function wagen(k,{x,y,z}){
  B(469.7,134.03,12.3,14,.28,6.42,0x737b7d,4,0,0,-.27)
  for(const a of [-1,1]){
   B(434.4,136.04,12.3+a*2.91,60,.055,.1,paper)
-  B(425,136.042,z+a*.83,37,.027,.29,0x41454a,4)
+  B(436,136.042,z+a*.89,56,.027,.32,0x41454a,4)
+  for(let j=0;j<23;j++){
+   const X=410.6+j*2.36
+   B(X,136.059,z+a*.88,.82,.013,.25,0x2d363e,4,0,.06*a)
+   B(X,136.088,z+2.72*a,1.68,.112,.29,0xbecfd7,21)
+  }
  }
+ // Ein Paar Abdrücke führt vom schwarzen Kombi zum Seiteneingang.
+ for(let j=0;j<28;j++)B(x+2.9+.47*j,136.045,z-1.24-.088*j+.12*(j%2),.293,.014,.121,0x303843,4,0,.11)
  B(x,y+.65,z,5.04,.71,2.1,0x141821,6)
  B(x-.19,y+1.25,z,3.09,.65,1.92,0x253f50,6)
  B(x-.19,y+1.615,z,3.18,.108,1.99,0x171b22,6)
@@ -265,6 +274,10 @@ function hotel(k,bewegt){
  B(471,136.025,0,3.26,.038,3.53,0x39444b,7)
  for(let j=0;j<5;j++)k.ell(470+j*.45,136.047,.35*Math.cos(P*j),.43,.011,.23,0x63737a,6)
  B(484.6,138.22,-4.61,3.9,1.74,.16,dunkel,19)
+ B(tafel.x,tafel.y,tafel.z-.11,4.26,1.16,.17,blau,7)
+ k.sign('ABFLUG    /    HASLITAL',tafel.x,tafel.y+.354,tafel.z,3.79,.25,0,white,blau)
+ k.sign('01   PRODUKTION    •    GELB',tafel.x,tafel.y,tafel.z,3.82,.25,0,gelb,blau)
+ k.sign('02   KAMERA          •    ROT',tafel.x,tafel.y-.35,tafel.z,3.82,.25,0,white,blau)
  for(let j=0;j<6;j++)for(let i=0;i<3;i++){
   const X=483.1+j*.59,Y=137.66+i*.54
   B(X,Y,-4.51,.475,.439,.05,0xb18350,19)
@@ -337,6 +350,15 @@ function heliport(k,m,bewegt){
  const sock=k.begin(580,150.11,5)
  for(let i=0;i<6;i++)C(580+.225+i*.434,150.11-i*.068,5,.88-.08*i,.465,.88-.08*i,i%2?white:ox,6,0,0,1.42)
  k.end()
+ // Ein einziger gelb gegurteter Produktionskoffer gelangt vom Gepäckwagen
+ // durch die offene Schiebetür an Platz 01. Die Lichtfolge bleibt am Heck.
+ const ladung=k.begin()
+ B(0,.95,0,.97,.65,.63,dunkel,19)
+ for(const x of [-.31,.31])B(x,.95,0,.088,.685,.656,gelb)
+ B(0,.627,0,1.148,.08,.76,steel,6)
+ for(const x of [-.42,.42])for(const z of [-.287,.287])C(x,.365,z,.43,.123,.43,charcoal,7,R)
+ k.end()
+ ladung.visible=false
  const pulver=[]
  for(let j=0;j<10;j++){
   const a=j*P/5,q=k.begin(560,144.31,-10)
@@ -346,9 +368,16 @@ function heliport(k,m,bewegt){
  bewegt.push(s=>{
   sock.rotation.y=.43+.23*Math.sin(s.t*1.72)+.055*Math.sin(s.t*5)
   const v=s.sw.konvoi.find(v=>v.id==='swiss09/leitung')
+  const ab=s.sw.oberalp?.ladung,t=ab==null?0:Math.max(0,s.t-ab)
+  ladung.visible=vorOrt(v)&&v.hp>0&&v.zustand==='bereit'&&t<8.4
+  if(ladung.visible){
+   const u=Math.min(1,t/7),h=Math.max(0,(t-7)/1.4)
+   ladung.position.set(544.6+14.04*u+.97*h,144+.91*h,-23.45+11.41*u+1.84*h)
+   ladung.rotation.y=-.648
+  }
   for(const q of pulver){
    const t=(v?.y-144)/5
-   q.visible=t>0&&t<1&&v.x<571
+   q.visible=vorOrt(v)&&v.hp>0&&t>0&&t<1&&v.x<571
    if(q.visible){
     q.position.y=144.31+t*.63
     q.scale.set(1+t,Math.sin(P*t),1+t)

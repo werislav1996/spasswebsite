@@ -186,7 +186,10 @@ function wasserbild(k,bewegt){
     for(let j=0;j<17;j++)linie(x+k.random()*.91,z+j*.323,.29+k.random()*1.6,j%3?f:0x899890)
   }else if(i===1){
    for(let j=0;j<117;j++)linie(-201+k.random()*245,-15+k.random()*13,.43+k.random()*3.47,j%4?0x527984:0x85a2a2)
-   for(const x of [-177,-137,-76,7])for(let j=0;j<14;j++)linie(x+j*.39,-10+Math.sin(j)*.74,.693,0x94b7b6)
+   for(const x of [-177,-137,-76,7])for(let j=0;j<14;j++){
+    const band=.32+j*.088
+    for(const s of [-1,1])linie(x+j*.39,-10+s*band+Math.sin(j)*.26,.39+.29*Math.cos(.47*j),j%4?0x6c9999:0xb5cbc1)
+   }
   }else for(let j=0;j<89;j++)linie(55.68+k.random()*6,-25+k.random()*20,.58+k.random()*1.63,0xc6d8cb)
   k.end()
   gruppen.push({g,tempo})
@@ -194,8 +197,9 @@ function wasserbild(k,bewegt){
  bewegt.push((s,o)=>{
   for(const [i,{g,tempo}] of gruppen.entries()){
    g.visible=!o.low||i!==0
-   g.position.x=i?((s.t*tempo)%2):.15*Math.sin(s.t*1.73)
-   g.position.z=.085*Math.cos(s.t*(i+1))
+   const zeit=o.motion?0:s.t
+   g.position.x=i?((zeit*tempo)%2):.15*Math.sin(zeit*1.73)
+   g.position.z=.085*Math.cos(zeit*(i+1))
   }
  })
 }

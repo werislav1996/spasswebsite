@@ -65,7 +65,10 @@ export function glasdach(k,m,bewegt){
   B(x,16.6,0,.19,.22,45.23,stahl)
   for(let j=0;j<6;j++){
    const z=-18.75+7.5*j
-   B(x+4.25,15.94,z,laenge-.07,.074,7.46,i===3&&j===2?0x687478:glas,i===3&&j===2?6:(i+j)%4?8:9,0,0,neigung)
+   const ersatz=i===3&&j===2||i===6&&j===4
+   const scheibe=[glas,0x96adb2,0xb2c7c2,0x8da4a7,0xabc4cb][(i*13+j*7+i*j)%5]
+   B(x+4.25,15.94,z,laenge-.07,.074,7.46,ersatz?0x687478:scheibe,ersatz?6:(i+j)%4?8:9,0,0,neigung)
+   if(!ersatz&&j%2===i%2)B(x+.53,15.31,z,.74,.042,7.25,0x6d7464,9,0,0,neigung)
   }
   for(let j=-3;j<=3;j++){
    B(x+4.25,15.94,j*7.5,laenge,.15,.1,stahl,6,0,0,neigung)
@@ -73,6 +76,12 @@ export function glasdach(k,m,bewegt){
   }
  }
  for(const z of [-22.5,0,22.5]){
+  for(let i=0;i<7;i++){
+   const x=1155.1+i*9.54
+   k.flat(x,6.025,z+.5,9.43,.48,0x3a4247,4)
+   B(x,13.12,z,4.16,.14,.53,stahl,6)
+   B(x,13.034,z,3.96,.049,.414,licht,12)
+  }
   for(const y of [13.32,15.18])B(1184,y,z,68.45,.26,.36,graphit)
   for(let i=0;i<24;i++){
    const x=1150+i*68/24
@@ -202,6 +211,16 @@ function nachbau(k,m){
  const b=m.props.find(p=>p.room==='Kulissenbau'&&p.type==='buehne'&&p.angle===-R)
  if(!b)return
  const v=b.x-b.w/2
+ for(const t of m.props.filter(p=>p.room==='Kulissenbau'&&p.type==='buehne')){
+  const x=t.x+2.45*Math.sin(t.angle),z=t.z+2.45*Math.cos(t.angle)
+  B(x,10.24,z,3.54,.105,.42,graphit,6,0,t.angle)
+  B(x,10.157,z,3.39,.054,.35,licht,12,0,t.angle)
+  k.flat(x,6.032,z,5.4,3.89,licht,13,t.angle)
+  for(const r of [-1,1]){
+   const X=x+r*1.5*Math.cos(t.angle),Z=z-r*1.5*Math.sin(t.angle)
+   W(X,10.26,Z,X,10.5,Z,.04,stahl)
+  }
+ }
  for(let j=-8;j<=8;j++){
   const z=b.z+j*.234,t=.61-.43*(j/8)**2
   B(v-t/2,6.101,z,t,.202,.233,0x875339,19)

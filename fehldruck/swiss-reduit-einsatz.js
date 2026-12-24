@@ -1,3 +1,13 @@
+// Die ersten Sekunden in der Prüfspur liegen ausserhalb der Sicht der
+// Hallenwache. Die Dienstuhr läuft auch beim Laden eines Stands weiter.
+export function nachtschicht(s,dt,emit){
+ const {active,gerettet}=s.sw
+ if(active<.68||active-dt>=.68||s.alert)return
+ const text=gerettet?'Techniker · Die Regie war die ganze Nacht besetzt. Dabei war Sendepause.':
+  'Schichtbuch · Regie die ganze Nacht besetzt. Im Sendeplan steht Sendepause.'
+ emit({type:'hint',text,duration:5.5})
+}
+
 // Die Kabinenkante gehört nicht zum Fussnetz. Erst die reguläre Fahrt
 // wechselt die Station. Auf der Archivseite führt derselbe Kompass zurück.
 export function reduitZiel(m,s){

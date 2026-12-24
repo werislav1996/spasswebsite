@@ -58,7 +58,7 @@ function bereit(s,ziel){
  const b=drohnenBlick(s)
  assert.equal(drohnenZiel(s).id,'swiss13/apcWest')
  s.clouds.push({x:b.x,y:b.y-.6,z:b.z})
- assert.equal(drohnenZiel(s).grund,'Verdeckt')
+ assert.match(drohnenZiel(s).grund,/Rauch/)
  s.clouds.pop()
  // Eine Sperre am Bildrand darf die Freigabe im Zoom nicht behalten.
  bereit(s,'apcWest')
@@ -101,13 +101,15 @@ function bereit(s,ziel){
  amOrt(s,'R2',{x:48,y:23,z:-114})
  step(s,{use:true},dt)
  const west=drohnenBlick(s)
- for(const [t,grund] of [['wagen1','Zug'],['R1','Transporter'],[{x:6.5,y:10,z:-106.5},'Verdeckt'],
-   [{x:-6,y:11.25,z:-91},'Person']]){
+ for(const [t,grund] of [['wagen1','Zug'],['R1','Transporter'],[{x:6.5,y:10,z:-106.5},'Verdeckt']]){
   step(s,peilen(s,t),dt)
   assert.match(drohnenZiel(s).grund,new RegExp(grund))
   step(s,feuer,dt)
   assert.deepEqual(d(s).ladungen,[2,2])
  }
+ step(s,peilen(s,{x:-6,y:11.25,z:-91}),dt)
+ assert.equal(drohnenZiel(s).art,'person')
+ assert.equal(drohnenZiel(s).id,15)
  bereit(s,'apcWest')
  step(s,{...feuer,alt:true},dt)
  assert.notEqual(drohnenBlick(s).id,west.id)

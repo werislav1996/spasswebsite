@@ -125,7 +125,7 @@ function maschinen(k,m,bewegt){
   }else{
    for(let j=-8;j<=8;j++)B(x+j*.119,1.3,v+.34,.038,1.65,.046,steel,6)
    for(let j=-3;j<=3;j++)B(x,1.3+j*.236,v+.35,2.1,.039,.044,steel,6)
-   bewegt.push(s=>{if(Math.abs(s.p.x-x)<42&&Math.abs(s.p.z-z)<36)rad.rotation.z=-s.t*3.08})
+   bewegt.push((s,o)=>{if(Math.abs(s.p.x-x)<42&&Math.abs(s.p.z-z)<36)rad.rotation.z=o?.motion?0:-s.t*3.08})
   }
   tafel(k,offen?'M 1   /   WARTUNG':'M 2   /   BETRIEB',x,2.175,v+.115,2.32,.26,0,offen?ox:gruen)
  }

@@ -60,6 +60,18 @@ function zuhause(k,m){
  const tisch=m.props.find(b=>b.room==='Küche'&&b.type==='tisch')
  const tischY=tisch.y-tisch.h/2+.795
  ausgabe(k,tisch.x,tischY,tisch.z-.142,.712,.506,tisch.angle)
+ // Kühles Licht vom Programm, darunter der warme Lichtkegel der
+ // Pendelleuchte auf Martins Zeitung und der angebrochenen Tasse.
+ F(tisch.x-.16,tischY+.003,tisch.z+.28,.54,.93,licht,13)
+ C(tisch.x-.21,tischY+.017,tisch.z+.41,.252,.025,.252,paper)
+ C(tisch.x-.21,tischY+.086,tisch.z+.41,.139,.132,.139,meer)
+ C(tisch.x-.21,tischY+.154,tisch.z+.41,.121,.006,.121,0x4a2c20)
+ k.halo(tisch.x-.288,tischY+.093,tisch.z+.41,.094,.096,.018,meer,6)
+ for(let i=0;i<5;i++)B(tisch.x+.023*Math.sin(i*4),tischY+.012,tisch.z+.35+i*.041,.019,.013,.023,holz)
+ B(8.6,13.921,.157,1.64,.072,.128,nuss)
+ B(8.6,13.873,.159,1.5,.024,.086,licht,12)
+ F(8.6,12.954,.388,1.67,.532,licht,13)
+ F(8.62,12.031,1.04,2.18,1.53,licht,13)
  B(tisch.x+.245,tischY+.018,tisch.z-.423,.047,.027,.126,0xede2c8,14,0,.17,.26)
  // Der rote Rotstiftstrich folgt der Drehung des Pults an der Westwand.
  const pult=m.props.find(b=>b.room==='Korrekturplatz'&&b.type==='pult')

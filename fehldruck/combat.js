@@ -401,7 +401,7 @@ function cylinder(x,y,z,v,flat,r,lo,hi,limit){
 // Die KI läuft nach fly. Der gerade beendete Schritt liefert für den
 // nächsten Schnitt den Startpunkt der Wachen, auch zwischen Welttakten.
 const paths=new WeakMap()
-function rememberGuards(s,state){
+export function rememberGuards(s,state){
  for(let k=0;k<s.enemies.length;k++){
   const e=s.enemies[k],p=state.foes[k]??={}
   p.x=e.x;p.y=e.y;p.z=e.z;p.duck=e.duck||0;p.yaw=e.yaw;p.phase=e.phase;p.t=s.t;p.generation=e.generation||0
@@ -719,7 +719,13 @@ function kornTreffer(s,q,kontakte,emit){
   blastDamage(s,src,emit,radius,1,k.teile)
  }
 }
-function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact){
+// Ein vom Pult ausgelöster Flächentreffer bleibt auf freigegebene Figuren
+// begrenzt. Die Fahrzeugwertung läuft ausschliesslich über talAbfangen.
+export function personenTreffer(s,hit,velocity,origin,erlaubt,emit){
+ const src=add(hit.at,velocity,-Math.min(.035,hit.d))
+ explode(s,{id:'rocket',origin},hit.at,src,emit,hit.victim,velocity,null,hit.body,hit.contact,erlaubt)
+}
+function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact,erlaubt){
  const small=a.load==='explosive',kugel=small&&a.id!=='bow',profil=sprengprofil(a)
  const pos=copy(at),src=copy(source),{radius:reach,fläche:power,impuls,ball,laut}=profil
  const klasse=!small?3:reach<1?1:2
@@ -729,12 +735,13 @@ function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact){
  emit({type:'boom',pos,id:a.id,ball,klasse,small,mat:fläche?.mat,normal:fläche?.w?normalAt(fläche,at):null,serial:a.serial,load:a.load,tube:a.tube,hand:a.hand})
  for(const e of s.enemies){
   if(!active(s,e))continue
-  if(e.antritt>flug?.born||e!==direct&&dist(e,src)>reach+1)continue
+  if(erlaubt&&!erlaubt(s,e)||e.antritt>flug?.born||e!==direct&&dist(e,src)>reach+1)continue
   const {body,visible,exposure}=exponiert(s,e,src,reach,power),d=len(src,body),kontakt=e===direct
   if(!visible&&!kontakt)continue
   let druck=visible?Math.round(power*effect(d)*visible):0
   if(kugel&&druck)druck=wellenSchaden(e,s.t,druck,power)
-  const anteil=small&&kontakt?körpertreffer(a):0,summe=druck+anteil
+  const anteil=small&&kontakt?körpertreffer(a):0
+  const summe=erlaubt&&kontakt&&!e.shield?Math.max(druck,power):druck+anteil
   const kopfkontakt=kontakt&&(contact?.zone??ort(e,at))==='head'
   if(!summe)continue
   const still=s.t<(e.druckBis??0)
@@ -745,6 +752,7 @@ function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact){
     direct:kontakt,contact:kontakt?contact:null,load:a.load,exposure,distance:flug?.origin?len(flug.origin,at):len(a.origin||s.p,at),
     salvo:flug?.flight===2?flug:null,kopfkontakt,kopfSchaden:kopfkontakt&&!a.altkorn&&!a.legacy4?anteil:0})
  }
+ if(erlaubt)return
  const p=s.p,screened=s.transit?.kind==='lift'&&(src.y<p.y-.02||src.y>p.y+3)
  const body={x:p.x,y:p.y+p.eye*.65,z:p.z},d=len(src,body)
  if(!screened&&d<reach&&clear(s,src,body,.001)){

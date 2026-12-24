@@ -1,18 +1,23 @@
 # 08 Adlerauge · Sonnrain und Werksbahn
 
-Geprüft wurde der lokale Arbeitsstand auf Basis von `a550161c706fd8f183865c44d24324eeb6b47d14`. Die interne Kennung bleibt `swiss13`. Das nächste Kapitel ist Réduit mit der Kennung `swiss08`.
+Die interne Kennung bleibt `swiss13`. Das nächste Kapitel ist Réduit mit der Kennung `swiss08`. Die Bild- und Messreihen weiter unten dokumentieren den früheren Stand auf Basis von `a550161c706fd8f183865c44d24324eeb6b47d14`.
 
 ## #01 · Bedienung am Pult
 
-Am Pult hinter der Sichtschutzwand in der mittleren Beobachtungsbucht mit **F**, **A** oder **Drohne** einsteigen. Auf einem freigegebenen Fahrzeug bleiben, bis der Balken voll ist. Nach 0,35 Sekunden das Feuer erneut betätigen. Die Blickbewegung steuert jetzt den ganzen Anflug. Auf bewegten Zielen den Kurs bis zum Kontakt korrigieren.
+Am Pult hinter der Sichtschutzwand in der mittleren Beobachtungsbucht mit **F**, **A** oder **Drohne** einsteigen. Einen Gegner zu Fuss, einen Heli oder ein Panzerfahrzeug 0,35 Sekunden im Visier halten und bei Freigabe feuern. Die Blickbewegung steuert den ganzen Anflug. Auf bewegten Zielen den Kurs bis zum Kontakt korrigieren.
 
 | Aktion | Maus und Tastatur | Standardcontroller | Touch |
 | --- | --- | --- | --- |
 | Station vor dem Start wechseln | B | RB | Wechsel |
 | Start | Linke Maustaste | RT | Feuer |
+| Nach dem Loslassen einmalig beschleunigen | Erneut links klicken | RT erneut drücken | Boost |
 | Schwenken und lenken | Maus | Rechter Stick | Wischen |
 | Optik mit 3× verwenden | Rechte Maustaste | LT | Lupe |
 | Abbrechen und zurück zum Gewehr | F | A | Zurück |
+
+Der Boost erhöht das Tempo auf das 1,8-Fache bei gleicher Reichweite. Jede Kamera besitzt zwei Ladungen. Eine gegen einen Fussgegner gestartete Ladung kann am Einschlag andere ungeschützte Gegner treffen. Gegen ein Fahrzeug zählt nur die bestätigte Hülle. Zug, Techniker und Transporter bleiben geschützt. Der Test `node tests/swiss-adlerauge-predator.mjs` prüft die beiden Fluggeschwindigkeiten, Deckung und Zielschutz im Spielverzeichnis.
+
+### Frühere Bild- und Messreihe
 
 [Freigabe](previews/leveldesign-08/freigabe.jpg) · [Ostportal im Anflug](previews/leveldesign-08/ostportal.jpg) · [Touch](previews/leveldesign-08/touch.jpg) · [Touch im Zoom](previews/leveldesign-08/touch-zoom.jpg) · [Kontakt](previews/leveldesign-08/kontakt.jpg) · [Verfehlt](previews/leveldesign-08/verfehlt.jpg) · [Zurück am Pult](previews/leveldesign-08/zurueck.jpg)
 

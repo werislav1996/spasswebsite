@@ -1,4 +1,5 @@
 import {ausgabe} from './swiss-zuerich-ausgabe.js'
+import {lieferzettel} from './swiss-zuerich-r17.js'
 import {antrieb} from './swiss-zuerich-rotation.js'
 import {black,charcoal,slate,steel,light,paper,white,ox} from './world-ink.js'
 const P=Math.PI,R=P/2,tanne=0x225957,blau=0x2b5062,gelb=0xe8b543,holz=0xb98653,warm=0xffe0a2,kalt=0xc6e6df
@@ -227,5 +228,19 @@ export function druckbild(k,m,bewegt){
  personal(k,m)
  kundenseite(k,m)
  andocken(k,m)
+ const {x,y,z}=lieferzettel
+ // Ein von der Rollenbahn abgegriffener Auftragsbogen am Federbügel.
+ k.box(x,y,z+.024,1.03,.52,.036,0x795638,19)
+ k.box(x,y,z+.003,.946,.467,.008,paper)
+ k.sign('R17',x,y+.042,z-.006,.75,.263,P,ox,paper)
+ k.sign('LIEFERHOF   /   RAMPE',x,y-.151,z-.006,.88,.094,P,charcoal,paper)
+ k.box(x,y+.223,z-.012,.246,.059,.029,steel,6)
+ for(const i of [-1,1])k.box(x+i*.394,y-.129,z-.014,.026,.052,.015,slate)
+ // Heller Schnittstaub direkt an der Übergabe und Tinte am Greifrand.
+ for(let i=0;i<20;i++){
+  const a=2.37*i,h=.034+.004*(i%4)
+  k.flat(200.4+Math.sin(a)*2.16,4+h,244.5+1.42*Math.cos(i*3.1),.13+i%4*.085,.053,0xc9bfa5,7,a)
+ }
+ for(let i=0;i<4;i++)k.box(x+.597+i*.043,4.794-.009*i,z+.046,.024,.068,.014,0x252723,0,0,0,.21)
  antrieb(k,m.solids.find(b=>b.taktik==='Vierfarbwerk'),bewegt)
 }

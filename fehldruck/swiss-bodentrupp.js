@@ -1,8 +1,8 @@
-// Drei identische Kennungen vom Sitz bis unter das Hallendach.
+// Dieselben drei Kennungen vom Vorfeld über den Sitz bis unter das Hallendach.
 // Die erste Fahrt endet an der Stopplinie. Ab da bewegt sich jeder
 // einzeln entlang der Betriebsstrasse, auch nach einem früheren Nothalt.
 import {clamp,clear,angle,dist,face,len,stand} from './space.js'
-import {sitz} from './swiss-fuhrpark.js'
+import {sitz,vorOrt} from './swiss-fuhrpark.js'
 import {ausP2} from './swiss-luftdienst.js'
 import {tore} from './swiss-schattenried-feld.js'
 
@@ -13,7 +13,7 @@ const wach=s=>s.sw.flugplatz
 const holen=(s,id)=>s.sw.konvoi.find(q=>q.id===ziel(id))
 const lebt=e=>e&&e.hp>0&&!e.escaped&&!e.ko&&!e.resigned&&!e.disarmed
 const posten=[0,1,2]
-const einsatz=(s,w)=>!!w&&w.hp>0&&!w.escaped&&!w.waffenausfall&&lebt(s.enemies[w.sitze[1]])&&s.enemies[w.sitze[1]].board===w.id
+const einsatz=(s,w)=>vorOrt(w)&&w.hp>0&&!w.waffenausfall&&lebt(s.enemies[w.sitze[1]])&&s.enemies[w.sitze[1]].board===w.id
 const torP2=tore.find(t=>t.id==='panzer2')
 export function bedroht(s){
  // Das Laufwerk zählt hier ausdrücklich nicht. Beide Feuerstellungen
@@ -55,7 +55,17 @@ function stelle(weg,m){
 }
 export function truppOrt(f,i){
  const r=f.trupp,w=f.wagen,m=f.fuss[i]
- if(r.abstieg==null)return {...sitz(w,i),duck:.48,schritt:0}
+ if(r.abstieg==null){
+  const p=sitz(w,i)
+  // Während des Fusswegs steht der Trupp am Dienstwagen. In den ersten
+  // Sekunden der Fernsicht steigen B2 und B3 nacheinander rechts ein.
+  const u=clamp((f.sekunden-2.4-i*1.6)/1.6)
+  if(u===1||r.abfahrt!=null)return {...p,duck:.48,schritt:0}
+  const seite=i===0?-1:1,start=w.x+seite*(i===2?2.4:2.06)
+  const t=u*u*(3-2*u),heben=clamp((u-.15)/.48)
+  return {x:start+(p.x-start)*t,y:p.y*heben,z:p.z,
+   yaw:-seite*Math.PI*.5*(1-t),duck:.48*heben,schritt:u*Math.PI*4}
+ }
  const pfad=weg(f,i),u=clamp((f.ausladen-.7-i*.83)/.91)
  if(u<1){
   const a=sitz(w,i),b=pfad[0]

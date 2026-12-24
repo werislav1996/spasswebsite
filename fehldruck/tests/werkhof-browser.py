@@ -44,11 +44,108 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         p.evaluate("([x,z,yaw,y])=>Object.assign(zustand().p,{x,z,y,yaw,pitch:-.08,ground:true,vy:0})",[x,z,yaw,y])
     def saved():
         return p.evaluate("()=>Object.entries(localStorage).filter(([k])=>k.includes('fehldruck')&&!k.includes('werkhof')).sort()")
+    def sensorprobe():
+        global p
+        # Nur der Ausgangspunkt am Leitstand wird gesetzt. Freigabe, beide
+        # Abzüge, Flug, Ladezeit und Rückgabe laufen über die Spielsimulation.
+        def pult(touch=False):
+            if touch:
+                p.tap('#survival')
+            else:
+                click('survival')
+            wait('zustand().hof?.zeit>0')
+            move(5.35,4,1.57)
+            if touch:
+                p.tap('#sofort')
+                wait("zustand().hof.phase==='welle'")
+                p.locator('#touch [data-key=use]').tap()
+            else:
+                press('h')
+                press('f')
+            wait("zustand().hof.shop==='pult'")
+            if touch:
+                p.tap('#predatorTaste')
+            else:
+                click('predatorTaste')
+            wait("zustand().hof.luft?.art==='predator'&&zustand().hof.luft.frei===1")
+            assert not p.locator('#armament').is_visible()
+            assert not p.locator('#health').is_visible()
+            assert p.locator('#sofort').is_visible()
+        def boost(vor):
+            wait('zustand().hof.luft?.flug?.boost')
+            assert p.evaluate('Math.abs(zustand().hof.luft.flug.speed-37.8)<.001')
+            assert p.evaluate('zustand().hof.luft.vorrat')==vor-1
+            assert p.evaluate('zustand().hof.ladungen.length')==1
+        p.set_viewport_size({'width':1280,'height':720})
+        pult()
+        shot('Werkhof-16zu9')
+        p.mouse.down()
+        wait('!!zustand().hof.luft?.flug')
+        p.wait_for_timeout(180)
+        assert not p.evaluate('zustand().hof.luft.flug.boost')
+        p.mouse.up()
+        wait('zustand().hof.luft?.flug?.losgelassen')
+        shot('Werkhof-Normal')
+        p.mouse.click(620,348)
+        boost(3)
+        shot('Werkhof-Boost')
+        wait('!zustand().hof.luft.flug')
+        assert p.evaluate("zustand().hof.luft.grund==='Lädt'")
+        shot('Werkhof-Treffer')
+        p.set_viewport_size({'width':960,'height':720})
+        p.evaluate("""()=>{window.knopf=-1;Object.defineProperty(navigator,'getGamepads',{configurable:true,
+          value:()=>[{index:0,connected:true,buttons:Array.from({length:17},(_,i)=>({pressed:i===knopf})),axes:[0,0,0,0]}]})}""")
+        wait('zustand().hof.luft?.frei===1')
+        shot('Werkhof-4zu3')
+        p.evaluate('knopf=7')
+        wait('!!zustand().hof.luft?.flug')
+        assert not p.evaluate('zustand().hof.luft.flug.boost')
+        p.evaluate('knopf=-1')
+        wait('zustand().hof.luft?.flug?.losgelassen')
+        shot('Werkhof-RT')
+        p.evaluate('knopf=7')
+        boost(2)
+        p.evaluate('knopf=-1')
+        shot('Werkhof-Pad-Boost')
+        wait('!zustand().hof.luft.flug')
+        p.evaluate('knopf=0')
+        wait('!zustand().hof.luft')
+        p.evaluate('knopf=-1')
+        assert p.locator('#health').is_visible()
+        assert not p.locator('#game.hofPredator').count()
+        p.close()
+        p=browser.new_page(viewport={'width':568,'height':320},is_mobile=True,has_touch=True)
+        p.route('**/fehldruck/main.js',probe)
+        p.on('pageerror',lambda e:error(e.stack or e))
+        p.on('console',lambda m:error(m.text) if m.type=='error' else None)
+        p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
+        p.locator('#menu').wait_for(timeout=90000)
+        pult(True)
+        fire=p.locator('#touch [data-key=fire]')
+        assert fire.get_attribute('aria-label')=='Feuer'
+        shot('Werkhof-Touch')
+        fire.tap()
+        wait('zustand().hof.luft?.flug?.losgelassen')
+        assert fire.get_attribute('aria-label')=='Boost'
+        shot('Werkhof-Touch-Anflug')
+        fire.tap()
+        boost(3)
+        assert fire.get_attribute('aria-disabled')=='true'
+        shot('Werkhof-Touch-Boost')
+        p.locator('#touch [data-key=use]').tap()
+        wait('!zustand().hof.luft')
+        assert not p.locator('#game.hofPredator').count()
+        assert p.locator('#health').is_visible()
+        assert not errors,errors[:2]
+        print('OK · Werkhof Predator · Maus, RT, Touch, Rückgabe',flush=True)
     try:
         p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
         p.locator('#menu').wait_for(timeout=90000)
         p.evaluate("probe.options.quality='ultra'")
         print(p.evaluate("()=>{const g=probe.renderer.getContext();return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)
+        if '--sensor' in argv:
+            sensorprobe()
+            raise SystemExit(0)
         shot('Hauptmenue')
         assert not p.locator('#hofShop').is_visible()
         p.evaluate("""()=>{window.knopf=-1;Object.defineProperty(navigator,'getGamepads',{configurable:true,

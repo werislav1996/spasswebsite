@@ -275,7 +275,7 @@ stockwerk(12,`
 Glasbrücke|laeufer not etage W|Übertragung · A|kasten 22 23 N
 Rang|teppich studio film N|Plätze A1–A18|reihe 25 28 N,reihe 72 28 N,reihe 25 70 N,reihe 72 70 N
 Seitentreppe|tritt not etage E|Regietreppe|koffer 72 24 N
-Kulissen|buehnentape studio film W|Szene 19 · Direkt|film 27 27 W,schiene 71 28 N
+Kulissen|buehnentape studio film W|Szene 19 · Direkt|film 27 27 W,schiene 85 31 N
 Bühne|buehnentape studio klang E|Rotlicht · Sendung|schiene 73 69 S,koffer 27 25 N
 Seitensteg|tritt not sicherung E|Bühnenstrom|kasten 70 26 E
 Hofeingang|matte glas post W|Akkreditierung|gurt 28 74 S
@@ -307,6 +307,11 @@ saele[6].Stegaufgang.montagehoehe=4.24
 saele[9].Suite.wandfeld=[496.31,499.52]
 
 stockwerk(13,`
+Verteilervorplatz|tritt arbeit sicherung N|Personal · Leitstand
+Treppenfuss|tritt not sicherung W|West · 10
+Verteilerpodest|tritt arbeit bund N|Versorgung · 18
+Werkpodest|lager arbeit sicherung N|Wartung · 26
+Gittersteg|rost arbeit sicherung E|Kühlpumpen · 18
 Pförtnerloge|matte schirm bund W|Lieferungen bis 08.00
 Werkzeugausgabe|lager arbeit sicherung S|Ausgabe · Rückgabe
 Werkzeuglager|lager not bund N|Schlüssel 17

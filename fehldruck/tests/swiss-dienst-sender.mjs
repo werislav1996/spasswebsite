@@ -1,6 +1,7 @@
 // Die Einzelprobe isoliert die Anfahrt. Der abschliessende Abwehrlauf nutzt
 // ausschliesslich Spieleingaben. Ein neutrales Auge an der Buchse erfasst die
 // erste unverdeckte Sichtlinie zum Trupp, unabhängig von Martins Blickrichtung.
+import {anschliessen,bestaetigen} from './bern-schritte.mjs'
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
@@ -24,7 +25,7 @@ for(const n of [5,12]){
  const m=karte(s.op),p=m.nodes[n===5?'Bildwagen':'Bildtechnik']
  const sicht=e=>e.hp>0&&!e.board&&len(e,p)<=36&&clear(s,eyes(p),eyes(e),.03,true)
  for(const e of s.enemies)if(e.sw.reserve!=='R3')e.stun=200
- bediene(s,'sendung',leer)
+ anschliessen(s,leer)
  let gesehen
  for(let i=0;i<30*70&&!s.sw.unterbruch;i++){
   runde(s,m)
@@ -34,7 +35,7 @@ for(const n of [5,12]){
  const e=s.enemies.find(e=>e.amKabel),stopp=s.t,stand=s.sw.signal
  assert(e&&e.sw.reserve==='R3'&&len(p,e)<1.25&&e.ausstieg<stopp)
  assert(gesehen<stopp&&stand>.1)
- assert(Math.abs(stand-(stopp-dt)/(n===5?65:70))<.00001)
+ assert(Math.abs(stand-(n===5?(stopp-dt)/65:1/3))<.00001)
  const vorher=s.enemies.map(e=>e.posten)
  s=lesen(JSON.stringify(s));assert(s)
  assert.deepEqual(s.enemies.map(e=>e.posten),vorher)
@@ -47,21 +48,22 @@ for(const n of [5,12]){
  for(const e of abwehr)e.stun=200
  runde(s,m)
  const wieder=s.t
- assert(!s.sw.unterbruch&&s.sw.signal>stand)
+ assert(!s.sw.unterbruch&&(n===5?s.sw.signal>stand:s.sw.signal===stand))
  for(const e of s.enemies)e.stun=200
  runde(s,m)
+ if(n===12)bestaetigen(s,leer)
  assert.equal(s.sw.signal,1)
- assert.equal(s.sw.rows.reduce((n,q)=>n+q.acts,0),1)
+ assert.equal(s.sw.rows.reduce((n,q)=>n+q.acts,0),n===5?1:2)
  assert(lesen(JSON.stringify(s)))
  console.log(s.op,'R3 allein',JSON.stringify({anschluss:0,sicht:z(gesehen),eingriff:z(e.amKabel),unterbruch:z(stopp),wieder:z(wieder),ende:z(s.t),posten:e.posten}))
  // Eine nicht fahrende Bestellung weit hinter den Wänden zählt nicht.
  const weg=start(n),r=weg.sw.reserve[2]
  for(const e of weg.enemies)if(e.sw.reserve!=='R3')e.stun=200
  r.status='bestellt';r.ruf=0
- bediene(weg,'sendung',leer)
+ anschliessen(weg,leer)
  assert(!gefahr(weg,p))
  runde(weg,m)
- assert.equal(weg.sw.signal,1)
+ assert.equal(weg.sw.signal,n===5?1:1/3)
  // Ein dauerhaft festgesetzter Wachposten bremst keinen Bildteil.
  const block=start(n),wache=block.enemies[0]
  for(const e of block.enemies)if(e!==wache)e.stun=200
@@ -76,7 +78,8 @@ for(const n of [5,12]){
   assert(!gefahr(block,p))
   const foyer=start(n)
   for(const e of foyer.enemies)if(e.sw.herkunft!=='Publikumsfoyer')e.stun=200
-  bediene(foyer,'sendung',leer)
+  anschliessen(foyer,leer)
+  bestaetigen(foyer,leer,0)
   for(let i=0;i<30*60;i++)runde(foyer,m)
   assert(foyer.sw.signal===1)
   const abruf=foyer.enemies.find(e=>e.bildruf&&e.sw.wache===2)

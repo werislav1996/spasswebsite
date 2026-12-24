@@ -42,8 +42,8 @@ for(const name of wahl){
   return q
  }
  function ereignis(e){
-  if(e.type==='hint'&&e.text==='Original und Nachbau gesichert'){
-   assert(dist(p,N[name==='B'?'Kulissenbau':'Requisite'])<=7)
+  if(e.type==='hint'&&e.text==='Bern · Vorlage und Nachbau gesichert'){
+   assert(['Atelier','Montage'].includes(s.sw.vergleich)&&!s.sw.seat)
    beleg++
   }
   if(e.type==='sound'&&e.name==='camera')kamera++
@@ -208,6 +208,7 @@ for(const name of wahl){
   assert.deepEqual([...aufnahmen],['double','uzi'])
   schluss.splice(0,2)
  }
+ if(!schluss.includes('Kulissenbau'))schluss.push('Laderampe','Kulissenbau')
  zuFuss([...schluss,'Laderampe','Ausfalltor'])
  assert(s.mode==='report'&&s.sw.done&&s.sw.evidence&&beleg===1&&kamera===1)
  assert.equal(new Set(s.sw.konvoi.map(q=>q.id)).size,s.sw.konvoi.length)

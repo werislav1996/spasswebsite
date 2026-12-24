@@ -10,6 +10,8 @@ import {lauf,lesen} from '../swiss-lauf.js'
 import {len,eyes,clear,stand,face,angle,dist} from '../space.js'
 import {handgriff,aufgabe} from '../swiss-einsatz.js'
 import {gefahr,stoert} from '../swiss-sender.js'
+import {buchse} from '../swiss-abschleppdienst.js'
+import {vorOrt} from '../swiss-fahrzeugrahmen.js'
 import {spielen} from './swiss-weg.mjs'
 import {current} from '../weapons.js'
 import {swissRoom,swissSound} from '../swiss-kulisse-ton.js'
@@ -146,9 +148,13 @@ const zoll=['Kehrplatz','Zollhalle','Perrondach','Promenade','Hangarrampe','Seeh
 spielen(s,0,ereignis,{
  leitweg:['Kehrplatz','Zollhalle','Perrondach','Zollhalle','Kehrplatz','Bildwagen','Brückenkopf','Bildwagen',...zoll],
  nachTakt(q){
-  const sw=q.sw
+  const sw=q.sw,kabel=buchse(sw,N.Bildwagen)
   assert(sw.signal>=vorher)
-  if(sw.unterbruch){
+  if(sw.bergung?.offen){
+   assert.equal(sw.signal,kontakt.signal)
+   assert(!sw.unterbruch)
+   if(sw.bergung.u>.1)speichern(q,'winde')
+  }else if(sw.unterbruch){
    assert.equal(sw.signal,vorher)
    assert(stoert(q,kabel))
    const e=q.enemies.find(e=>e.amKabel)
@@ -165,7 +171,7 @@ spielen(s,0,ereignis,{
   }else if(!ende){
    ende=kurz(q.t-beginn)
    if(kontakt)weiter??=ende
-   assert(!gefahr(q,kabel)&&ende<65,'Gesicherter Bereich beendet die Übertragung früh')
+   assert(!gefahr(q,kabel)&&ende<65+(weiter-kontakt.t),'Gesicherter Bereich beendet die Übertragung früh')
    assert(aufgabe(q)[0].includes('Seehangar'))
    speichern(q,'nach')
   }
@@ -176,7 +182,11 @@ assert(kontakt&&weiter>kontakt.t&&blockiert>1&&ende>=weiter)
 assert.equal(hint.filter(t=>t.includes('Bildleitung steht')).length,1)
 assert.equal(hint.filter(t=>t.includes('Zum Seehangar')).length,1)
 assert(s.sw.rows.every(q=>q.from!==null)&&s.sw.done&&s.mode==='report')
-assert(s.sw.protokoll.some(q=>q.aktion==='Fortsetzung'))
+if(s.sw.bergung){
+ assert(s.sw.protokoll.some(q=>q.aktion==='Bildwagen angekuppelt'))
+ assert(s.sw.protokoll.some(q=>q.aktion==='Winde gestoppt'))
+ assert(!s.sw.bergung.offen&&hint.some(t=>t.includes('wiederhergestellt')))
+}else assert(s.sw.protokoll.some(q=>q.aktion==='Fortsetzung'))
 console.log('Sendung', {kontakt,blockiert,weiter,ende})
 for(const [id,route] of [['R1',['Busrondell','Haltekante']],['R3',['Abschlepphof','Torbogen','Rangierfeld','Brückenkopf']]]){
  const v=wagen(s,id),log=s.sw.protokoll.filter(q=>q.id===v.id)
@@ -228,7 +238,7 @@ assert.equal(sperre.mode,'play')
 console.log('Blockierte Zufahrt · Nothalt',kurz(tow.x),kurz(tow.z),tow.zustand,'Rückweg frei')
 
 // Sonderfall der gemeinsamen Senderlogik. Die Karosserie kann ausfallen,
-// die Buchse bleibt benutzbar. Beide Besatzungen vor dem Anschluss aufhalten.
+// die Buchse bleibt benutzbar. R3 steht vor der Bestellung noch im Depot.
 const sicher=von('vor')
 function fahrzeugAnhalten(v){
  const p=sicher.p
@@ -241,12 +251,18 @@ function fahrzeugAnhalten(v){
 }
 fahrzeugAnhalten(wagen(sicher,'bildwagen'))
 bis(sicher,0,['Brückenkopf','Rangierfeld','Torbogen','Abschlepphof'],q=>dist(q.p,N.Abschlepphof)<11)
-fahrzeugAnhalten(wagen(sicher,'R3'))
+const r3=wagen(sicher,'R3')
+assert(!vorOrt(r3))
+const hp=r3.hp
+for(let i=0;i<15;i++)step(sicher,{fire:true,pressed:i===0},dt)
+assert.equal(r3.hp,hp)
 bis(sicher,0,['Torbogen','Rangierfeld','Brückenkopf','Bildwagen'],(q,i)=>i.use&&focus(q)?.key==='sendung')
 assert(!sicher.sw.connected&&!gefahr(sicher,kabel))
 step(sicher,{use:true},dt)
-assert(sicher.sw.connected&&sicher.sw.signal===1&&!sicher.sw.unterbruch)
-console.log('Beide Fahrzeuge vorab ausser Betrieb · Sendung im ersten Takt fertig')
+assert(sicher.sw.connected&&!sicher.sw.unterbruch)
+assert(sicher.sw.signal>0)
+assert.equal(wagen(sicher,'bildwagen').hp,0)
+console.log('Buchse trotz Wrack aktiv, Abschleppdienst vor dem Einsatz geschützt')
 
 // Der Hangar bleibt vor dem Anschluss in Phase 4, auch mitten im Zielradius.
 const frueh=von('vor')

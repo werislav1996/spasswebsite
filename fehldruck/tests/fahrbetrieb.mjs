@@ -71,11 +71,13 @@ function roundtrip(s,keys){
  const s=init('tunnel',20.5,35.54)
  s.lineTime=10;s.t=s.uiTime=10
  const train=editions.tunnel.solids.find(q=>q.kind==='postzug')
+ assert.equal(obstacle(s,train),null)
  tick(s,240)
  assert(events.some(e=>e.key==='tunnelWarn'))
  assert.equal(obstacle(s,train),null)
  tick(s,600)
  assert(s.flags.zugHalt&&postBahnX(s)<15)
+ assert(obstacle(s,train))
  assert(stand(s,s.p.x,0,s.p.z))
  const halt=s.postFahrt
  tick(s,120);near(s.postFahrt,halt)
@@ -84,6 +86,7 @@ function roundtrip(s,keys){
  assert(stand(s,s.p.x,0,s.p.z))
  tick(s,1500)
  assert.equal(s.postFahrt,POST_ENDE)
+ assert.equal(events.filter(e=>e.key==='tunnelWarn').length,1)
  assert.equal(obstacle(s,train),null)
  assert(stand(s,20.5,0,35.54))
  assert(!restore(JSON.stringify({...s,postFahrt:12}),'tunnel'))

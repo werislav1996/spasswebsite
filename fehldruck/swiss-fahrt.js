@@ -10,6 +10,8 @@ import {vec,face,angle,dist,len,add,eyes,stand,clear,clamp,sound,wall} from './s
 import {floorAt} from './layout.js'
 import {cancelReload,wechselAbbruch} from './weapons.js'
 import {eigeneFahrt,fahrzeugMasse,achse,lokal,fahrzeugSchaden} from './swiss-fuhrpark.js'
+import {vorOrt} from './swiss-fahrzeugrahmen.js'
+import {helideck} from './swiss-oberalp-lage.js'
 import {einschlagWagen} from './swiss-konvoi.js'
 import {flugschutzStart,flugschutzEnde,flugschutzSchritt,flugschutzGueltig} from './swiss-flugabwehr.js'
 import {bordbilanz,bestaetigen} from './swiss-trefferbild.js'
@@ -82,6 +84,11 @@ function fahrweg(map,v){
  if(v.kind==='ac'&&v.flugschutz)return strecke(map,'schutzkurs')
  if(v.kind==='ac'&&v.platzVersion!==3&&map.altorbit)return strecke(map,'altorbit')
  return strecke(map,v.kind==='heli'&&!v.tief&&map.altflug?'altflug':v.id)
+}
+export function fluganteil(map,sw){
+ if(sw.passed.heli)return 1
+ const v=sw.ride?.flotte?.find(v=>v.id==='heli')
+ return v?clamp(v.meter/fahrweg(map,v).sum):0
 }
 function fahrzeug(map,id){
  const [kind,,maxHP]=fahrten[id],weg=strecke(map,id)
@@ -164,6 +171,7 @@ const ziel=(v,text,p,aktion)=>({key:'fahrt',label:text,text,pos:ort(p),id:v.id,a
 export function fahrtZiel(s,map){
  const {sw,p}=s
  if(!sw.ride)return null
+ if(sw.n===9&&p.x>=394)helideck(s)
  const v=eigeneFahrt(s)
  if(v){
   if(!['fahrt','halt'].includes(v.state)||lauf(v)&&v.door<.96||v.kind==='heli'&&v.state!=='halt')return null
@@ -177,6 +185,7 @@ export function fahrtZiel(s,map){
   return ziel(v,'Aussteigen',p,'aus')
  }
  for(const q of sw.ride.flotte){
+  if(!vorOrt(q))continue
   if(!['bereit','abgestellt'].includes(q.state)||sw.passed[q.id]&&['ac','heli'].includes(q.id))continue
   const bez=q.pave?'Pave Low':fahrten[q.id][1]
   if(lauf(q)){
@@ -474,7 +483,7 @@ function schiessen(s,map,v,i,dt,emit){
 function bordtreffer(s,q,w,kraft,emit,p,station=false,direkt=false){
  const v=s.sw.konvoi.find(v=>v.id===w)
  if(!v)return einschlagWagen(s,w,kraft,emit,ladung(q)[0],station,{at:p,bord:true,druck:!direkt})
- if(v.escaped||v.hp<=0)return
+ if(!vorOrt(v)||v.hp<=0)return
  const vorher={hp:v.hp,turm:v.waffenausfall,motor:v.antriebAus||v.antriebsausfall}
  if(direkt&&v.kind==='tank'&&q.waffe==='minigun'){
   bestaetigen(s,v,'abpraller',p,emit)
@@ -519,7 +528,7 @@ function einschlag(s,q,hit,emit){
  }
  const dienst=!s.sw.flugplatz?.alt&&s.sw.flugplatz?.wagen
  for(const v of dienst?[...s.sw.konvoi,dienst]:s.sw.konvoi){
-  if(v.id===w||v.escaped||v.hp<=0||gepanzert(v))continue
+  if(v.id===w||!vorOrt(v)||v.hp<=0||gepanzert(v))continue
   const ziel=achse(v,0,0,1.22),d=len(a,ziel)
   if(d<radius&&clear(s,a,ziel,.03,false,v.id))bordtreffer(s,q,v.id,kraft*(1-d/radius),emit,ziel)
  }
@@ -560,7 +569,7 @@ export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
  if(f.flug.length&&real)flugzeit(s,real,emit)
  f.zeit+=real
  for(const v of f.flotte){
-  if(v.kind==='heli')heliMotor(v,dt)
+  if(v.kind==='heli'&&vorOrt(v))heliMotor(v,dt)
   if(v.pave)paveUhren(v,dt,emit)
   if(v.state==='ruf')seilfahrt(s,map,v,{},dt,0,emit)
   if(lauf(v)&&['bereit','halt','abgestellt'].includes(v.state))v.door=clamp(v.door+dt*2.1)

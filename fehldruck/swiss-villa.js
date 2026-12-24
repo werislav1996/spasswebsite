@@ -52,9 +52,21 @@ export function villa(m,b){
  }
 }
 
-export function villaBild(k,m){
- parkBild(k,m)
+export function villaBild(k,m,bewegt){
+ parkBild(k,m,bewegt)
  stiegenBild(k,m)
  hausbild(k,m)
  wohnbild(k,m)
+ const tuer=m.doors.find(t=>t.from==='Dachflur'&&t.to==='Aufnahmeraum')
+ const {x,z,w,id}=tuer,y=m.nodes.Dachflur.y+.043
+ const streifen=k.begin(x,y,z)
+ // Der Kegel endet an der Schwelle. Er fällt nicht auf die Aufnahme.
+ k.flat(x,y,z-1.27,w,2.49,0xb3edff,13)
+ k.flat(x,y+.006,z-.52,w*.91,1.02,0xe0f5ff,13)
+ k.end()
+ bewegt.push(s=>{
+  const offen=s.sw.doors[id].open
+  streifen.visible=offen>.02
+  streifen.scale.x=Math.max(.01,offen)
+ })
 }

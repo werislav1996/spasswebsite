@@ -384,7 +384,7 @@ objekte[12]={
  Pförtnerraum:'pultN32 schrankW72',Innenhof:'bankS71 veloS27 veloS36 blumenN36 palmeE27',
  Kulissen:'kulisseW34 stangeN71 kameraS73 kofferS26',Bühne:'kulisseS26 kameraN67 kofferE76',
  Seitensteg:'stangeS66 kofferN71',Hofeingang:'bankW32 kofferS72',Bildtechnik:'fernS27 fernS46 steuerW37 kofferE72',
- Projektorgang:'kastenN32 steuerS72',Publikumsfoyer:'tresenW73 fernN73 palmeN24 bankS29 bankS68 bankS78',
+ Projektorgang:'kastenN32 steuerS56',Publikumsfoyer:'tresenW73 fernN73 palmeN24 bankS29 bankS68 bankS78',
  Schaltraum:'steuerW26 steuerW72 fernN73 kabelE32 aktenS76',Fernsehwagen:'kofferS28 kabelS72 kameraE26',
  Dachterrasse:'blumenN23 blumenN68 bankE27 blumenE79 bankS23 kameraS75'
 }

@@ -9,9 +9,10 @@ import {fahren,einsteigen,fahrtZiel} from '../swiss-fahrt.js'
 import {achse,fahrzeugMasse,lokal} from '../swiss-fuhrpark.js'
 import {angle,clear,dist,eyes,face,stand} from '../space.js'
 import {spielen} from './swiss-weg.mjs'
+import {buehnen,vorlage} from '../swiss-bildbeweis.js'
 
 const m=karte('swiss11'),N=m.nodes,glas=N.Glasdach,dt=1/120
-const meldung='Original und Nachbau gesichert'
+const meldung='Bern · Vorlage und Nachbau gesichert'
 const rund=v=>Math.round(v*100)/100
 const lage=p=>[p.x,p.y,p.z].map(rund)
 function parkprobe(von,rest,quer=0,schraeg=0){
@@ -151,19 +152,30 @@ function probe(s,x,z){
  assert(!clear(s,eyes(s.p),{...ziel,y:ziel.y+1.32,z:ziel.z},.21))
  assert(!s.sw.evidence&&!e.some(kamera)&&!e.some(hinweis))
 }
-for(const [erster,zweiter] of [[N.Requisite,N.Kulissenbau],[N.Kulissenbau,N.Requisite]]){
+for(const b of buehnen(m)){
  const s=newGame(false,m.id)
- const alle=[...probe(s,erster.x,erster.z),...probe(s,zweiter.x,zweiter.z)]
- assert(s.sw.evidence)
+ s.difficulty='normal'
+ const [x,z]=b.angle===0?[1259,0]:[1278,-5]
+ const yaw=face({x,z},vorlage(b))
+ s.p.yaw=yaw+Math.PI;s.p.pitch=0
+ probe(s,x,z)
+ assert(!s.sw.evidence,'Rücken zum Motiv')
+ s.p.yaw=yaw
+ const alle=[...probe(s,x,z),...probe(s,N.Requisite.x,N.Requisite.z)]
+ assert.equal(s.sw.vergleich,b.angle===0?'Atelier':'Montage')
+ assert(lesen(JSON.stringify(s))?.sw.evidence)
+ const falsch=structuredClone(s)
+ falsch.sw.vergleich=null
+ assert.equal(lesen(JSON.stringify(falsch)),null)
  assert.equal(alle.filter(kamera).length,1)
  assert.equal(alle.filter(hinweis).length,1)
 }
 {
- // Unabhängige Abschlussbedingung bei Umgehung beider Sichtpunkte.
+ // Das Ausfalltor verweigert die Freigabe vor der Gegenüberstellung.
  const s=newGame(false,m.id)
  s.sw.passed.tank=true
  probe(s,N.Ausfalltor.x,N.Ausfalltor.z)
- assert(!s.sw.evidence&&s.sw.done&&s.mode==='report')
+ assert(!s.sw.evidence&&!s.sw.done&&s.mode==='play')
 }
 // Fortsetzung desselben Durchlaufs ab der westlichen Tür. Der schmale
 // Fenstergang führt ausserhalb des 7-m-Radius zum südlichen Transportweg.
@@ -180,9 +192,9 @@ function seitenweg(stand){
    assert(!s.sw.evidence,'Sichtkreis betreten bei '+lage(p))
   }
  }
- spielen(s,0,()=>{},{leitweg:['Fundus','Laderampe','Ausfalltor']})
- assert(s.mode==='report'&&!s.sw.evidence)
- console.log('Bericht ohne Beleg über Malersaal und Fundus',rund(s.sw.active),'s')
+ spielen(s,0,()=>{},{leitweg:['Fundus','Laderampe','Ausfalltor','Laderampe','Kulissenbau','Laderampe','Ausfalltor']})
+ assert(s.mode==='report'&&s.sw.evidence)
+ console.log('Rückkehr vom Tor zum Nachbau über die Laderampe',rund(s.sw.active),'s')
 }
 if(!process.argv.includes('--kurz'))for(const [modus,raum] of [[0,N.Requisite],[1,N.Kulissenbau]]){
  const s=newGame(false,m.id)
@@ -192,7 +204,7 @@ if(!process.argv.includes('--kurz'))for(const [modus,raum] of [[0,N.Requisite],[
   if(kamera(e))ton++
   if(hinweis(e)){
    belege++
-   assert(dist(g.p,raum)<=7,'Beleg am falschen Ort '+lage(g.p))
+   assert(buehnen(m).some(b=>dist(g.p,b)<18.5),'Beleg am falschen Ort '+lage(g.p))
   }
   if(e.type==='sitzwechsel'&&g.sw.passed.tank&&!g.sw.seat)ausstieg=lage(g.p)
  },{nachTakt(g){

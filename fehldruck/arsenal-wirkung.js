@@ -1,6 +1,7 @@
 // Wirkungen ohne Sprengschaden werden vor dem allgemeinen Kontakt abgefangen.
 // Sie betätigen weder Schalter noch Missionsobjekte und öffnen keine Tore.
 import {imSee,seespiegel} from './swiss-seeprofil.js'
+import {vorOrt} from './swiss-fahrzeugrahmen.js'
 import {karte} from './swiss-karte.js'
 import {len,sound} from './space.js'
 const kopie=({x,y,z})=>({x,y,z})
@@ -18,7 +19,7 @@ function pegel(s,hit){
 function emp(s,hit,emit){
  const id=hit.body?.fahrzeug
  const v=id&&s.sw?.konvoi?.find(v=>v.id===id)
- const aktiv=v?.hp>0&&!v.escaped&&!v.waffenausfall&&v.schuetze!==null&&(v.schuetze!=null||['tank','apc','boat','heli','snow'].includes(v.kind)||hit.body.station)
+ const aktiv=vorOrt(v)&&v.hp>0&&!v.waffenausfall&&v.schuetze!==null&&(v.schuetze!=null||['tank','apc','boat','heli','snow'].includes(v.kind)||hit.body.station)
  if(aktiv){
   // Alle drei Typen von Bordwaffen prüfen diese Uhr vor der Freigabe.
   // Ein ohnehin laufender längerer Ladevorgang wird nie verkürzt.

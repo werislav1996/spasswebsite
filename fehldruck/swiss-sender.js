@@ -6,6 +6,7 @@ import {einsatzbereit} from './impact-pose.js'
 import {karte} from './swiss-karte.js'
 import {weg} from './swiss-wege.js'
 import {protokoll} from './swiss-konvoi.js'
+import {buchse} from './swiss-abschleppdienst.js'
 const wirksam=(e,t)=>e.hp>0&&einsatzbereit(e)&&!e.resigned&&!e.escaped&&!e.burn&&!e.schlaf&&!e.wecken&&
  !e.disarmed&&!e.impact?.pistol&&e.stun<=t&&!e.ko&&e.rescuedBy==null&&e.assisting==null
 const bedienbar=b=>b.kind==='sdoor'
@@ -106,7 +107,9 @@ export function senderSchritt(s,p,emit){
   }else if(e.amKabel)delete e.amKabel
  }
  if(!sw.unterbruch!==!amKabel){
-  const grund=amKabel?'Kontakt am Sender · Kabel lösen':'Bildleitung wieder frei'
+  const winde=sw.n===5&&!sw.bergung&&amKabel?.sw.reserve==='R3'
+  const grund=winde?'Abschleppdienst an der Winde · Einweiser stoppen':
+   amKabel?'Kontakt am Sender · Kabel lösen':'Bildleitung wieder frei'
   sound(emit,amKabel?'shortCircuit':'camera',p)
   emit({type:'hint',text:grund,duration:1.55})
   if(!amKabel)protokoll(s,'Sender','Fortsetzung',p)
@@ -115,7 +118,7 @@ export function senderSchritt(s,p,emit){
 }
 export function kabelarbeit(s,e,dt){
  if(!e.amKabel)return false
- const sw=s.sw,n=sw.n,p=karte(s.op).nodes[n===5?'Bildwagen':'Bildtechnik']
+ const sw=s.sw,n=sw.n,N=karte(s.op).nodes,p=n===5?buchse(sw,N.Bildwagen):N.Bildtechnik
  if(!sw.connected||sw.signal>=1||!p||!handfrei(s,e,p)){
   delete e.amKabel
   return false

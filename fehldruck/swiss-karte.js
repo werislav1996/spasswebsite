@@ -48,7 +48,7 @@ function ausbau(m){
  for(const w of m.ways)w.belag=wegbelag(m,w)
  m.wegdecken=[]
  for(const r of [...m.rooms,...(m.trottoirs||[]),...(m.podeste||[])])zones.push({r,x:r.x,z:r.z,l:r.x-r.w/2-.03,u:r.x+r.w/2+.03,t:r.z-r.d/2-.03,f:r.z+r.d/2+.03})
- for(const w of [...m.ways,...m.galerielauefe].flatMap(e=>e.austritt?[e,e.austritt]:[e]))if(!['indoor','air','cable','water'].includes(w.kind)){
+ for(const w of [...m.ways,...m.galerielauefe,...(m.uferachsen||[])].flatMap(e=>e.austritt?[e,e.austritt]:[e]))if(!['indoor','air','cable','water'].includes(w.kind)){
   if(w.aufPlatte)continue
   if(!w.belag)w.belag=wegbelag(m,w)
   const {a,b}=w,d=w.w/2

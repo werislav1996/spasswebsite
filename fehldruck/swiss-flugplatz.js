@@ -1,7 +1,7 @@
 // Die Fernoptik besitzt keine zweite Spielwelt. Wagen, Aussteiger und
 // Zufahrten benutzen dieselben Koordinaten wie der Fussweg in Schattenried.
 import {angle,clamp,clear,dist,face,sound,stand} from './space.js'
-import {achse,sitz} from './swiss-fuhrpark.js'
+import {achse,sitz,vorOrt} from './swiss-fuhrpark.js'
 import {platzfunk} from './audio/platzfunk.js'
 import {platzposten} from './swiss-dienstplan.js'
 import {gegenangriff,ausP2} from './swiss-luftdienst.js'
@@ -255,7 +255,7 @@ export function flugauftrag(s){
   const ziel=bogen===1?p(-55,59,2):truppZiel(f)
   if(bogen===2&&ergebnis==='offen'&&r.abstieg==null)marker.push(marke('dienst','CREW','crew',f.wagen,2.68))
   truppMarker(s,marker)
-  if(f.ansage)for(const id of offene)marker.push(marke(id,id==='R3'?'R3':'GELEIT','geleit',wagen(s,id),2.52))
+  if(f.ansage)for(const id of offene)if(vorOrt(wagen(s,id)))marker.push(marke(id,id==='R3'?'R3':'GELEIT','geleit',wagen(s,id),2.52))
   const entschieden=ergebnis!=='offen'&&!offene.length
   const fertig=entschieden||f.ende!=null
   const panzer=ausP2(wagen(s,'panzer2'))?'Panzer am Rollweg':'Panzer am Rollweg und Südhof'
@@ -280,7 +280,7 @@ export function flugauftrag(s){
   const crew=letzter<0?f.wagen:bodencrew(f,letzter)
   if(!gerettet&&(f.wagen.hp||letzter>=0))marker.push(marke('dienst','CREW','crew',crew,crew===f.wagen?2.58:1.64))
   if(!gerettet)marker.push(marke('west','WESTHANGAR','hangar',p(-135,-27),13.18))
-  if(f.ansage&&sekunden<=plan.marker)for(const id of offene)marker.push(marke(id,id==='R3'?'R3':'GELEIT','geleit',wagen(s,id),2.52))
+  if(f.ansage&&sekunden<=plan.marker)for(const id of offene)if(vorOrt(wagen(s,id)))marker.push(marke(id,id==='R3'?'R3':'GELEIT','geleit',wagen(s,id),2.52))
   auftrag=gerettet?'Crew in Sicherheit':!f.wagen.hp&&f.ausladen<4.22?'Dienstwagen ausgefallen':f.blockiert?'Rollweg blockiert':
    f.ausladen?'Crew am Hangartor':f.kurs==='schutz'?'Crew auf der Schutzspur':f.kurs==='rollweg'?'Werkbucht sichern':auftrag
   if(neu){
@@ -300,8 +300,10 @@ export function flugauftrag(s){
  if(fertig)auftrag+=' · Aufstehen'
  return {auftrag,sekunden,rest,marker,fertig,ergebnis,abbruchtext,bogen,dauer:umlaufzeit,gegenangriff:angriff,geleit:status}
 }
-export function flugbericht(s,anzahl){
+export function flugbericht(s,geleit){
  const f=von(s)
+ const anzahl=Array.isArray(geleit)?geleit.length:geleit
+ const kennungen=f?.trupp?.sicher.flatMap((t,i)=>t==null?[]:['B'+(i+1)])??[]
  const text=f?.trupp&&f.ergebnis!=='abbruch'?
   rettungen(f)+' von 3 Mitgliedern der Bodencrew im Westhangar geschützt.'+(f.kurs==='schutz'?' Der Trupp nahm die Schutzspur.':''):
   f?.alt?'':f?.ergebnis==='sicher'?'Die Bodencrew hat den Westhangar über den Rollweg erreicht.':
@@ -310,7 +312,11 @@ export function flugbericht(s,anzahl){
   f?.kurs==='schutz'?'Der Rollweg blieb besetzt. Die Bodencrew musste auf die Schutzspur ausweichen.':
   'Beim Ende des Orbits war der Zugang zum Westhangar noch nicht gesichert.'
  const abzug=f?.abbruch!=null&&f.ergebnis!=='abbruch'?' Martin hat den Luftschutz vorzeitig beendet.':''
- return (text+abzug+' '+['Kein Begleitwagen erreicht Thun einsatzbereit.','Ein Begleitwagen erreicht Thun einsatzbereit.','Beide Begleitwagen erreichen Thun einsatzbereit.'][anzahl]).trim()
+ const personen=kennungen.length?' In H1 '+(kennungen.length===1?'ist ':'sind ')+kennungen.join(', ')+'.':''
+ const folge=['Kein Begleitwagen erreicht Thun einsatzbereit.','Ein Begleitwagen erreicht Thun einsatzbereit.','Beide Begleitwagen erreichen Thun einsatzbereit.'][anzahl]
+ const wagen=Array.isArray(geleit)?geleit.map(v=>(v.kind==='van'?'Transporter':'Personenwagen R3')+
+  ' ('+v.sitze.length+' '+(v.sitze.length===1?'Person':'Personen')+')').join(' und '):''
+ return (text+personen+abzug+' '+folge+(wagen?' Weiterfahrt mit '+wagen+'.':'')).trim()
 }
 const zahl=(n,max)=>Number.isFinite(n)&&n>=0&&n<=max
 export function pruefeFlugplatz(s,v,laenge){

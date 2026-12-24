@@ -12,7 +12,7 @@ Wähle **Überleben → Einsatz starten**. Im Erdgeschoss der Disposition steht 
 
 Für besiegte Gegner erhältst du je nach Rolle 50, 75, 150 oder 350 Credits. Für jede abgeschlossene Welle gibt es zusätzlich 200 plus 25 mal die Wellennummer. Vor dem ersten Schützenpanzer liegt bei Geldmangel und fehlender geeigneter Bewaffnung einmalig ein kostenloser Werfer am Schrank bereit.
 
-**[Predator](previews/werkhof/Predator.png)** · Mit Maus, rechtem Stick oder Wischen die Zielmarke bewegen. Nach dem Feuern folgt die [Flugkamera](previews/werkhof/Flug.png) dem Geschoss. Lenke bis zum Einschlag nach. Das Kreuz zeigt den erwarteten Treffpunkt auf der aktuellen Flugbahn. Du hast drei Starts mit mindestens sechs Sekunden Abstand.
+**[Predator](previews/werkhof/Predator.png)** · Mit Maus, rechtem Stick oder Wischen die Zielmarke bewegen. Nach dem Feuern folgt die [Flugkamera](previews/werkhof/Flug.png) dem Geschoss. Lenke bis zum Einschlag nach. Das Kreuz zeigt den erwarteten Treffpunkt auf der aktuellen Flugbahn. Der Sensor unterscheidet sichtbare Fussgegner, Fahrzeuge und Gelände. Einen freien Bodenpunkt kannst du direkt anvisieren. Lass die Feuertaste nach dem Start los und drücke sie erneut für einen einmaligen **Boost**. Das geht mit der linken Maustaste, RT oder der Touch-Taste **Boost**. Die Beschleunigung kostet keine weitere Ladung. Du hast drei Starts mit mindestens sechs Sekunden Abstand.
 
 **[AC-130](previews/werkhof/AC-130.png)** · Die Maschine kreist über dem Hof. Mit **B** oder **RB** wechselst du zwischen 25, 40 und 105 mm. **M**, Mausrad oder **Y** wechseln die Vergrösserung. Auf dem [Touchscreen](previews/werkhof/Touch-AC.png) sind die entsprechenden Tasten eingeblendet. Dächer und Wände fangen Geschosse ab.
 

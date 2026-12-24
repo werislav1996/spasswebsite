@@ -12,6 +12,8 @@ import {active} from '../combat.js'
 import {current} from '../weapons.js'
 import {steuern,bordEingabe} from './swiss-fahrer.mjs'
 import {fahrtZiel} from '../swiss-fahrt.js'
+import {buehnen,vorlage,schirme} from '../swiss-bildbeweis.js'
+import {buchse} from '../swiss-abschleppdienst.js'
 const dt=1/120
 const ort=p=>[p.x,p.y,p.z].map(q=>+q.toFixed(2))
 const spur=(...a)=>{if(process.env.WEG)console.log(...a)}
@@ -184,6 +186,13 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
     tick(nach({...b,y:b.y+b.h*.25}))
    }
   }
+  if(m.n===11&&z===N.Kulissenbau&&!sw.evidence){
+   for(const b of buehnen(m)){
+    tick(nach(vorlage(b)))
+    if(sw.evidence)break
+   }
+   assert(sw.evidence,'Vergleich am Kulissenbau')
+  }
   const ein=fahrtZiel(s,m)
   if(ein?.aktion==='ein'&&len(z,ein.pos)<.6){
    if(ein.id==='ac'&&ein.bedroht){
@@ -212,13 +221,32 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
    }
   }
   if(s.mode!=='play')break
-  if([2,5,12].includes(sw.n)&&z===N[({2:'Fahrzeughalle',5:'Bildwagen',12:'Bildtechnik'})[sw.n]]&&!sw.connected){
-   tick({use:true});assert(sw.connected,'Anschluss')
+  if([2,5,12].includes(sw.n)&&z===N[({2:'Fahrzeughalle',5:'Bildwagen',12:'Bildtechnik'})[sw.n]]&&
+     (!sw.connected||sw.n===12&&sw.signal!==1||sw.n===5&&sw.bergung?.offen)){
+   if(!sw.connected){tick({use:true});assert(sw.connected,'Anschluss')}
    // Den Anschluss wirklich verteidigen. Kontrollgänge erreichen auch die
    // Zufahrt und den zweiten Zugang, bis der letzte Bildteil übertragen ist.
-   if(sw.n!==2){
-    const r=sw.n===5?[N.Brückenkopf,N.Bildwagen,N.Kehrplatz,N.Bildwagen]:[N.Projektorgang,N.Bildtechnik,N.Bühne,N.Bildtechnik]
-    for(let j=0;sw.signal<1&&j<40;j++)gehe(r[j%r.length])
+   if(sw.n===12){
+    for(let j=0;sw.sendeschritt===1&&j<10;j++){
+     if(sw.unterbruch)gehe(N.Bildtechnik)
+     gehe(N.Projektorgang)
+     tick({use:true})
+    }
+    assert.equal(sw.sendeschritt,2)
+    for(let j=0;sw.signal<1&&j<10;j++){
+     if(sw.unterbruch)gehe(N.Bildtechnik)
+     gehe(N.Bühne)
+     tick(nach(schirme[1]))
+    }
+    assert.equal(sw.signal,1)
+   }else if(sw.n===5){
+    const r=[N.Brückenkopf,N.Bildwagen,N.Kehrplatz,N.Bildwagen]
+    for(let j=0;sw.signal<1&&j<40;j++){
+     if(sw.bergung?.offen&&!sw.bergung.zieht){
+      lauf(buchse(sw,N.Bildwagen))
+      tick({use:true})
+     }else gehe(r[j%r.length])
+    }
     assert.equal(sw.signal,1)
    }
   }

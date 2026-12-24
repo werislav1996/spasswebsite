@@ -6,6 +6,8 @@
 
 **Fortsetzen** lädt den jüngsten gültigen Kontrollpunkt. Am Ende einer Mission sichert das Spiel bereits den Einstieg der folgenden Mission. Über **Weiter** kannst du die vorgemerkten Waffen nochmals ändern. Wenn du das Spiel vor der Bestätigung schliesst, erscheint die Materialausgabe beim Fortsetzen erneut. Die Kapitelknöpfe und **Wiederholen** starten einen getrennten Versuch. Die freigespielten Kapitel und der laufende Kontrollpunkt ändern sich dabei nicht. Ein bewusst bestätigter Neustart in Zürich behält die geöffneten Kapitel. Nach Bern bleiben Kapitelwahl und lokale Messwerte verfügbar.
 
+[Bildvergleich aller 13 Kapitel](previews/alpenrot-2412/index.html) · [Prüfbericht vom 24. Dezember 2026](SWISSMAN-ALPENROT-2412.md)
+
 [Frühere Zürcher Fassung in 47 Bildern](previews/zuerich-2212/index.html) · [Kampagnengalerie](previews/alpenrot/index.html) · [51 Grundrisse](previews/alpenrot/grundriss/index.html) · [Abnahme und Messungen](SWISSMAN-ABNAHME.md) · [Zürcher Rundgang](SWISSMAN-ZUERICH.md) · [Frühere Galerie](previews/swissman/index.html) · [Wachdienst](SWISSMAN-DIENST.md) · [Gegnerbewegung und Vergleichsfilme](SWISSMAN-GANG.md) · [Fahrzeuge](SWISSMAN-FAHRT.md) · [Schauplätze und Ton](SWISSMAN-WELT.md)
 
 ## 01 Der erste Schuss · Zürich
@@ -16,6 +18,10 @@ Vom Tramhalt führen die Marktstände zu den Arkaden. Geh durch die Ladenpassage
 
 Im Drucksaal führen das breite Tor und die Personaltür zur Rampe. Folge der Ausfahrtsloge und der Leergutrückgabe zur überdachten Ausgabe. Schau auf den roten **R17**-Aufdruck am Heck oder an der Seite des Wagens. «Zürich Flughafen» führt dich zum Parkdeck in Kloten. Wenn du dich erst am Ziel umdrehst, bleibt der Hinweis kurz im Bild. Du kannst währenddessen weitergehen und zur Ausgabe zurückkehren.
 
+## 02 Ground Zero · Kloten
+
+Von der Nordgalerie siehst du die übergrosse R17-Ladung zwischen den Koffern. An der Sortierung hörst du den Funk. Folge der Stellwand durch die Frachtabfertigung. Verlierst du den schwarzen Wagen an der Ausfahrt aus dem Blick, bleibt die Spur über Funk erhalten. In der Fahrzeughalle übernimmst du den Flughafenwagen.
+
 ## 03 Feindliche Übernahme · Mittelland
 
 Du sitzt allein im Flughafenwagen. Achte auf die Scheinwerfer im Spiegel. Wenn der Begleitwagen links vorbeizieht, kannst du bremsen, ausweichen oder das Dachgeschütz auf ihn richten. Seine Bremslichter und die Warnleuchte am Dach kündigen die Salve an. Der schwarze Wagen des Produktionsleiters nimmt die Umfahrung.
@@ -24,17 +30,29 @@ Wähle am Zubringer Tunnel oder Ufer. Halte an der Raststätte an und steige auf
 
 [Bedienung der Dachstationen](SWISSMAN-FAHRT.md#bedienung) · [18 Bildvergleiche und zehn Folgen](previews/mittelland-verfolgung/index.html) · [Fahrten, Gefechte und Prüfbericht](SWISSMAN-MITTELLAND-VERFOLGUNG.md)
 
+## 04 Stille Nacht · Meggen
+
+Folge der abgebrochenen Meldung aus dem Wohnraum zum Schnitt und zur Regie. Bei Alarm versucht der Mitarbeiter, die Wiedergabe zu stoppen. Du kannst den Beweis auch am Schnittplatz oder am Set aufnehmen. Richte die Kamera auf das Motiv und geh anschliessend zum Badesteg.
+
+## 05 Die letzte Brücke · Luzern
+
+Schliesse die Kamera an der Kabelbrücke neben dem Bildwagen an. Stoppe den Einweiser, bevor er die Winde ankoppelt. Ist der Wagen schon in Bewegung, folge ihm bis zum Halt und schliesse die Kamera an der versetzten Buchse nochmals an. Bereits gesendete Teile bleiben erhalten. Auf den kurzen Originalbeitrag folgt das Passbild.
+
+## 06 Tiefschlag und 07 Teufelsbrücke
+
+Achte am Kap auf den Wechsel von der Seitentür zum Bug. An der Werft siehst du, welche orange markierten Fahrzeuge es bis zum Kai geschafft haben. Sie können mit ihren Insassen an der Passstrasse wieder auftauchen. Unter dem Brückenbogen führt ein geschützter Stichweg zum Pegel und zurück. Von der Kanzel aus kannst du die nächste Kehre prüfen. Früher Funkalarm warnt die Torwache.
+
 ## 08 Adlerauge · Der letzte Zug aus Sonnrain
 
-Nach **07 Teufelsbrücke** bringt dich **Weiter** zum Festungstor am Gotthard, Tag II um 08.15 Uhr. Für eine Wiederholung wähle **FEHLDRUCK → SWISSMAN → 08 Adlerauge**. Vom Lieferhof gehst du links über die Westtreppe oder rechts durch den Kabelstollen. Der Verteiler auf Höhe 18 verbindet beide Aufstiege. Am ersten Aussichtspunkt beginnt die Evakuierung. Der Zugpfiff weist vom Oststeg zum Westfenster.
+Nach **07 Teufelsbrücke** bringt dich **Weiter** zum Festungstor am Gotthard, Tag II um 08.15 Uhr. Für eine Wiederholung wähle **FEHLDRUCK → SWISSMAN → 08 Adlerauge**. Geh vom Lieferhof durch das tiefe Personalportal. Hinter der Kontrolle führen die Werkzeugausgabe zum westlichen Treppenhaus und der Kabelstollen zum östlichen Aufstieg. Auf Höhe 18 verbindet der Verteiler beide Wege. Am ersten Aussichtspunkt beginnt die Evakuierung. Der Zugpfiff weist vom Oststeg zum Westfenster.
 
-- **A Westfenster** gibt den Blick auf den Bahnhof frei. Bei einem Reflex in der Galerie hinter die Betonwange treten. Die Gegner müssen die Anlage erreichen und bedienen. Bei rotem Signal zählt die Zeit bis zur Übernahme. Auf Normal bleiben 18 Sekunden, auf Leicht 24 und auf Schwer 15.
+- **A Westfenster** gibt den Blick auf den Bahnhof frei. Bei einem Reflex in der Galerie hinter die Betonwange treten. Die Gegner müssen die Anlage erreichen und bedienen. Bei rotem Signal bleiben auf Normal 18 Sekunden, auf Leicht 24 und auf Schwer 15. Läuft die Frist ab, hält der Zug. Die Anzeige nennt die nächste Bedrohung. Greife ein, um den Angriff zu verhindern und das Signal wieder freizugeben.
 - **B Leitstand** blickt auf den Viadukt. Hinter der versetzten Wand rechts steht das Pult. Mit **F** einsteigen oder zurückkehren, mit der Maus schwenken, rechts zoomen und mit **B** die Kamera wechseln. Wenn das Ziel frei ist, links neu drücken. Am Controller gelten **A**, rechter Stick, **LT**, **RB kurz** und **RT**. Auf Touch stehen **Drohne / Zurück**, Wischen, Lupe, **Wechsel** und **Feuer** zur Verfügung.
-- Nach dem Start blickst du aus der Spitze der Predator. Lenke mit Maus, rechtem Stick oder Wischen bis zum Kontakt. Halte das freigegebene Fahrzeug in der offenen Zielmarke. Bei bewegten Zielen musst du nachführen. Mit **F**, **A** oder **Zurück** brichst du ab. Die eingesetzte Ladung bleibt verbraucht. [Bedienung und Testfälle](SWISSMAN-ADLERAUGE-LEVELDESIGN.md)
-- Jede Predator hat zwei Angriffe. Nur die zwei Panzerfahrzeuge und die zwei Helis sind zulässig. Wer den Transportheli vor der Landung stoppt, verhindert den Einsatz des dritten Schützen. Während der Bedienung läuft die Zeit weiter. Hinter Martin kann noch eine Streife eintreffen.
-- **C Oststeg** überblickt Portal und Wachhaus. Auch ohne Drohne kannst du die Fahrzeuge mit der Barrett zum Abbruch zwingen. Nach dem letzten roten Schlusslicht und der Torschliessung folgst du der grünen Lampe durch den Wartungsgang zur Fahrzeughalle. Erst dort endet der Auftrag. **Weiter** öffnet **09 Réduit** um 09.00 Uhr.
+- Nach 0,35 Sekunden auf demselben Ziel zeigt die Kamera die Freigabe. Feuere und lenke mit Maus, rechtem Stick oder Wischen bis zum Kontakt. Für **Boost** die Feuertaste loslassen und **noch einmal** links klicken, **RT** drücken oder **Boost** antippen. Das beschleunigt den restlichen Flug einmalig auf das 1,8-Fache. Mit **F**, **A** oder **Zurück** brichst du ab. Die eingesetzte Ladung bleibt verbraucht. [Bedienung und Testfälle](SWISSMAN-ADLERAUGE-LEVELDESIGN.md)
+- Jede Predator hat zwei Ladungen für Gegner zu Fuss, die beiden Panzerfahrzeuge oder die Helis. Ein Angriff auf Fussgegner wirkt am tatsächlichen Einschlag, auch wenn das erste Ziel ausweicht. Bei Fahrzeugen muss die bestätigte Hülle getroffen werden. Rauch, gefährdete Techniker und die Schutzzone des Zugs sperren den Einsatz. Kreise markieren sichtbare Techniker, Winkel die Gegner. Während der Bedienung läuft die Zeit weiter.
+- **C Oststeg** überblickt Portal und Wachhaus. Auch ohne Drohne kannst du die Fahrzeuge mit der Barrett zum Abbruch zwingen. Beide Wagen haben eigenen Schutz. Techniker an Bord zählen weiter. Sobald der letzte Techniker stirbt, endet der Versuch. Mit mindestens einem Überlebenden kannst du die Evakuierung abschliessen. Nach dem letzten roten Schlusslicht und der Torschliessung folgst du der grünen Lampe durch den Wartungsgang zur Fahrzeughalle. Erst dort endet der Auftrag. **Weiter** öffnet **09 Réduit** um 09.00 Uhr.
 
-Für den Zugschutz sind das SG 550 und die Barrett M82 mit 4–8×-Optik vorausgewählt. Startest du ohne M82, liegt eine im Leitstand links am mittleren Fenster. Dort kannst du eine Waffe tauschen und später wieder zurückholen. Die gespeicherte Werkstattauswahl bleibt erhalten. [Vorräte und Notreserve](SWISSMAN-FUNDORTE.md) · [Karte, Eingabeläufe und technische Prüfung](SWISSMAN-ADLERAUGE-ABNAHME.md)
+Für den Zugschutz sind das SG 550 und die Barrett M82 mit 4–8×-Optik vorausgewählt. Startest du ohne M82, liegt eine im Leitstand links am mittleren Fenster. Dort kannst du eine Waffe tauschen und später wieder zurückholen. Die gespeicherte Werkstattauswahl bleibt erhalten. [Vorräte und Notreserve](SWISSMAN-FUNDORTE.md) · [Aktuelle Schutz- und Eingabeproben](SWISSMAN-ALPENROT-2412.md#zugschutz-und-predator) · [Frühere Abnahme](SWISSMAN-ADLERAUGE-ABNAHME.md)
 
 Die sichtbaren Kapitel 01–13 folgen [swiss-reihenfolge.js](swiss-reihenfolge.js). Zwischen `swiss07` und `swiss08` steht `swiss13`. Die bisherigen Spielstände für Réduit und die späteren Orte behalten ihre Kartenkennung. Ein älterer Abschluss bleibt erhalten.
 
@@ -42,11 +60,25 @@ Die sichtbaren Kapitel 01–13 folgen [swiss-reihenfolge.js](swiss-reihenfolge.j
 
 Die [Fundorte je Stufe](SWISSMAN-FUNDORTE.md) enthalten alle 13 Kapitel. Der [frühere Prüfbericht](SWISSMAN-KI-UND-VERSORGUNG.md) und die [frühere Routenbilanz](SWISSMAN-ROUTENBILANZ.md) beziehen sich auf zwölf Karten. Über **X** oder **↻** wählst du bei überlappenden Zielen zwischen Tür, Waffe und Vorrat. Mit **F** oder der Aktionstaste bestätigst du. In den Einstellungen kannst du die automatische Aufnahme kleiner Verbände und Schutzplatten getrennt von der Munition schalten.
 
+## 09 Réduit und 10 Weisser Tod
+
+In der Halle zeigt ein Techniker oder das Schichtbuch die Spur zur Nachtschicht. In der Regie siehst du die fingierte Machtübergabe. Auch Schnittplatz und Filmarchiv liefern eine gültige Kopie. Der Lastenlift verbindet die Ebenen zum Bergportal. In der Bergstation zeigen die Abflugtafel und die Beladung, welcher Helikopter die Produktion trägt. Steig auf Platz 02 ein. Das gelbe Heckband lässt sich nach dem Grat wiederfinden.
+
+## 11 Schwarzer Himmel und 12 Stahlgewitter
+
+Merk dir vor dem Aufstieg zur Fernstation die Crew am Dienstwagen. Der Bericht zeigt, wie viele Personen den Westhangar erreicht haben und welches Geleit nach Thun durchkam. In Thun brauchst du die Panzerfahrt und ein Foto von Vorlage und Nachbau gemeinsam. Geh dazu im Kulissenbau vor das Pult im Atelier oder in der Montage und nimm die Bühne ganz ins Bild. Ein früh gesicherter Beleg bleibt gültig.
+
+## 13 Eidgenosse · Bern
+
+1. Spiele in der Bildtechnik mit **F** das Original aus Meggen lokal ein.
+2. Schalte am beschrifteten Projektorpult im Nebenraum Réduit und Thun dazu. Sichere bei einem Unterbruch die Leitung in der Bildtechnik.
+3. Schau im Saal oder im Foyer auf das übertragene Vergleichsbild. Nach der Bestätigung führen beide Treppen zur Terrasse. Auf der anderen Flussseite läuft die Druckerei an.
+
 ## Änderungen im Spiel
 
 Beide Treppen führen in den Zürcher Hof. Am Tramhalt kannst du durch den Gewerbehof zum Papierlager oder über Arkaden und Ladenpassage zum Versand laufen. In Kloten gibt es zwei begehbare Galerien. Die Schranke reagiert auf den Kontrolleur. In der letzten Halle fährt der schwarze Wagen tatsächlich durch das Tor. Der Weg über den Hof und die Route über die Geräteausgabe erreichen dieselbe Fahrzeugübernahme.
 
-In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder der Rücken zum Monitor verhindert die Sicherung. Nur die Villa hat die beiden Sturmtüren. Die Anschlüsse in Luzern und Bern brauchen bei einem Eingriff am Kabel kein zweites F. Wer die Angreifer aufhält, setzt die Übertragung fort. Wer den Bereich vorab sichert, spart die restliche Zeit. Die gegnerischen Fahrzeuge können mit denselben Personen den nachfolgenden Kampf erreichen.
+In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder der Rücken zum Monitor verhindert die Sicherung. Nur die Villa hat die beiden Sturmtüren. Bei einem kurzen Eingriff am Kabel bleiben die bisherigen Sendeschritte erhalten. Nur wenn die Winde in Luzern den Anschluss gelöst hat, musst du die Kamera wieder anschliessen. Die gegnerischen Fahrzeuge können mit denselben Personen den nachfolgenden Kampf erreichen.
 
 ## Spielen
 
@@ -56,14 +88,14 @@ In der Villa und im Réduit die Kamera auf die Aufnahme richten. Ein Regal oder 
 - Die [Ortsprüfung](ORTSPRUEFUNG.md) beschreibt die Änderungen am Flugplatz und auf den Fusswegen. Die [V6-Prüfung](SWISSMAN-V6.md) und die [Flugprüfung](SWISSMAN-V6-FLUG.md) zeigen den früheren Stand. Frühere Galerien, Messreihen und Anleitungen unten dokumentieren ihren jeweiligen Entwicklungsstand.
 
 - Zu Fuss gelten die bisherigen Tasten und das gewählte Waffenpaket. Mit WASD bewegen, mit der Maus schauen, links schiessen, rechts zielen. R lädt nach, U öffnet den Umbau, B bedient die Waffenfunktion und Z aktiviert den normalen Fokus. Auf Touch ruft Antippen des Ziels die Wegauskunft ab.
-- Mit F eine Tür öffnen, einsteigen, aussteigen oder die Kamera anschliessen. Auf Touch die Aktionstaste und am Standardcontroller A verwenden. Beweise nimmt die Kamera beim Erreichen der entsprechenden Räume auf.
+- Mit F eine Tür öffnen, einsteigen, aussteigen oder die Kamera anschliessen. Auf Touch die Aktionstaste und am Standardcontroller A verwenden. Richte die Kamera für einen Bildbeleg auf das Motiv. Wände und verdeckende Gegenstände unterbrechen die Sicht.
 - In der Villa öffnet ein kurzer Druck normal. Halten öffnet leise. An den beiden Sturmtüren bewusst Sprint und Aktion kombinieren. Auf Touch den Stick über den Sprintpunkt hinausziehen, am Controller den linken Stick drücken. Eine Bedrohung im Raum erlaubt beim ersten Stürmen 1,5 Sekunden mit 35 Prozent Welttempo. Normaler Fokus hat Vorrang.
-- In Luzern den Bildwagen und in Bern die Bildtechnik aufsuchen. Nach dem Anschliessen kannst du dich frei bewegen. Ein Gegner direkt am Anschluss unterbricht die Übertragung. Sie behält den bisherigen Stand und endet bei fehlender Gefahr sofort. In Bern führt der Weg danach über die Dachterrasse zur Brüstung mit Blick auf die Druckerei.
+- Die Übertragung in Luzern läuft nach dem Anschluss, solange der Kabelweg frei ist. In Bern bestätigen die drei Handlungen in Bildtechnik, Projektorgang und Saal oder Foyer den Fortschritt.
 - In den Fahrzeugen mit W und S fahren oder bremsen und mit A und D lenken. Im Panzer den Turm mit der Maus führen. B wechselt zwischen Kanone und MG. An den beiden automatisch fliegenden Kameraträgern und der Fernstation selbst zielen und feuern. [Alle Sitzwechsel und Eingaben](SWISSMAN-FAHRT.md) sind getrennt beschrieben.
 - In [Tiefschlag und Schwarzer Himmel](SWISSMAN-LUFTEINSAETZE.md) entscheidest du aus der Luft mit, wer dich später am Boden erwartet. Im Pave Low beginnt Martin rechts an der Tür. Halte die Feuertaste, damit die Minigun anläuft. B oder RB wechselt zur Sprengladung. Martin geht von selbst nach vorn. Lass die Tasten dort kurz los. A und D oder der linke Stick versetzen die Maschine. Mit Maus, rechtem Stick oder Finger richtest du die [beiden Miniguns und die Raketen](SWISSMAN-PAVE-V4.md) aus. Tippe B, RB oder die Raketentaste für einen Start. Halten feuert in FREI bis zu vier Raketen. H, Y oder das Modusfeld schaltet auf LOCK. Halte das Ziel im Visier, bis der Rahmen schliesst. Dann sind pro Druck bis zu zwei gelenkte Starts möglich. R, X oder ein Tipp auf den Vorrat lädt vorzeitig nach. Die gelbe Raute zeigt die Flugrichtung des nächsten freien Behälters. Im Rückflug übernimmt Martin wieder die Tür. Auf Touch kannst du direkt auf der Feuertaste zielen.
 - In Schattenried zuerst den Rollweg für die [Bodencrew](SWISSMAN-FLUGPLATZ.md) freihalten. Das Dachkreuz kennzeichnet den eigenen Dienstwagen. B schaltet zwischen Minigun, Spreng und Schwer um. Mit dem Mausrad vergrösserst du das Wärmebild stufenweise. Nach der ersten Sicherung öffnet sich der Blick zur Hallengasse. Der Funk kündigt die beiden Geleitwagen an, wenn ihre Ausfahrt bevorsteht. F beendet den Einsatz bei erledigten Aufgaben oder bricht ihn ab Sekunde 42 vorzeitig ab.
 
-## Wege und Laufzeiten
+## Frühere Wege und Laufzeiten
 
 Für 06 und 11 gelten die [neuen Flugmessungen](SWISSMAN-LUFTEINSAETZE.md). Die folgenden Tabellenzeilen bleiben als frühere Vergleichswerte erhalten.
 

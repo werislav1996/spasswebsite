@@ -168,7 +168,10 @@ function wechsel(){
   if(e.type!=='swissSave')return
   const neu=sichern(q,'Kontrollpunkt '+q.stage)
   saves.push([q.stage,e.landung||'-'])
-  if(e.landung==='heli')kai=neu
+  if(e.landung==='heli'){
+   assert(neu.sw.passed.heli&&!neu.sw.seat&&neu.p.ground)
+   kai=neu
+  }
  }
  const leitweg=['Flughalle','Flugstand','Startfeld','Seeausflug','Kaimauer','Aussentor',
   'Hallensteg','Abstieg','Werkbank','Hoftor','Werkzeugraum','Tauwerk','Werkstrasse',
@@ -176,7 +179,9 @@ function wechsel(){
  const hin=spielen(s,0,pruefen,{leitweg})
  assert(kai&&s.mode==='report'&&s.sw.done)
  assert(s.sw.rows.every(row=>row.t>0&&row.end))
- assert.deepEqual(saves,[[2,'-'],[3,'-'],[4,'-'],[4,'heli'],[5,'-']])
+ // Eine ausstehende Speicherung aus dem Anflug wird in mission.step
+ // durch die tatsächliche Landung ersetzt, sobald eine sichere Lücke besteht.
+ assert.deepEqual(saves,[[2,'-'],[3,'-'],[4,'heli'],[5,'-']])
  console.log('Ab Flughalle via Kai und Steg zur Unterführung',hin.sekunden,'s · Kontrollpunkte',JSON.stringify(saves))
  const rueck=['Aussentor','Unterführung','Werkstrasse','Tauwerk','Werkzeugraum','Hoftor','Werkbank',
   'Abstieg','Hallensteg','Stegaufgang','Kranstand','Umkleide','Fahrweg','Hoftor','Werkzeugraum',

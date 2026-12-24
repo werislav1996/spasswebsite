@@ -749,7 +749,7 @@ function tick(s,i,dt,emit){
    // Rückkehr oder Kontrollverlust bricht den Flug vor der nächsten Kontaktprüfung ab.
    drohnenSchritt(s,i,dt,emit)
    if(fern){
-    fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit,true)
+    fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);if(s.mode==='play')ai(s,dt,emit,true)
     return
    }
   }
@@ -758,7 +758,7 @@ function tick(s,i,dt,emit){
    i.fire=i.pressed=i.grenade=i.melee=i.jump=false
   }
   if(fahrt.fahren(s,m,i,dt,takt.flight,emit,takt.move)){
-   fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);ai(s,dt,emit,true);return
+   fly(s,dt,emit,takt.flight);dienstSchritt(s,m,dt,emit);if(s.mode==='play')ai(s,dt,emit,true);return
   }
   if(!w.install)tuerGriff(s,i,focus,dt,emit,notice)
  }
@@ -806,7 +806,7 @@ function tick(s,i,dt,emit){
  }
  if(s.mode!=='play')return
  if(amPult(s)){
-  fly(s,dt,emit,takt.flight);dienstSchritt(s,karte(s.op),dt,emit);ai(s,dt,emit,true)
+  fly(s,dt,emit,takt.flight);dienstSchritt(s,karte(s.op),dt,emit);if(s.mode==='play')ai(s,dt,emit,true)
   return
  }
  if(unbewaffnet(s)){
@@ -851,5 +851,5 @@ function tick(s,i,dt,emit){
  if(s.papier)return
  fly(s,takt.world,emit,takt.flight)
  if(s.sw)dienstSchritt(s,karte(s.op),dt,emit)
- if(s.transit?.kind!=='lift')ai(s,dt,emit,true,s.hof?hofAuftrag:null)
+ if(s.mode==='play'&&s.transit?.kind!=='lift')ai(s,dt,emit,true,s.hof?hofAuftrag:null)
 }

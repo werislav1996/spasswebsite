@@ -185,7 +185,7 @@ export function paveFlug(v,p,i,dt,emit){
   sound(emit,'latch')
   if(!um)emit({type:'hint',text:a.station==='bug'?'Doppel-Minigun · Seitlich versetzen · Raketen':'Rechte Tür · Minigun bereit',duration:2.8})
  }
- if(t<76.6&&a.zeit>=76.6)emit({type:'hint',text:'Gleich nach vorn · Doppel-Minigun und Raketen',duration:3.2})
+ if(t<76.6&&a.zeit>=76.6)emit({type:'hint',text:'Am Kap nach vorn · Seitlich versetzen und feuern',duration:3.2})
  if(t<180.1&&a.zeit>=180.1)emit({type:'hint',text:'Gleich zurück · Rechte Tür',duration:3.1})
  const front=a.station==='bug',drehAlt=v.yaw,querAlt=a.quer
  if(front){

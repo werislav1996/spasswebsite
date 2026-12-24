@@ -1,4 +1,5 @@
 import {reussufer} from './swiss-luzern-bild.js'
+import {wagenGruppe,schlauch,windenbild} from './swiss-abschleppdienst.js'
 import {vierwaldstaettersee} from './swiss-vierwaldstaettersee.js'
 import {passbild} from './swiss-schoellenen-bild.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -6,25 +7,34 @@ import {felsen,baum,huette} from './swiss-kulisse-orte.js'
 import {sendung,teilbild} from './swiss-requisiten-bild.js'
 const P=Math.PI,R=P/2,honig=0xf4af36,see=0x244653,messing=0xd8aa61,ziegel=0x834130
 
-export function signaltafel(k,bewegt,x,y,z,A,w){
+export function signaltafel(k,bewegt,x,y,z,A,w,lokal=false,mobil=false){
  const ka=Math.cos(A),sa=Math.sin(A),h=w*.5625
+ const rahmen=mobil&&k.begin(x,y,z)
  k.box(x,y,z,w+.19,h+.16,.175,black,0,0,A)
+ if(mobil)k.end()
  const bilder=[]
  for(let i=0;i<3;i++){
   const g=k.begin(x,y,z)
-  k.poster(sendung(k,i),x+.16*sa,y,z+.16*ka,w,h,A)
+  k.poster(sendung(k,i,mobil?5:12),x+.16*sa,y,z+.16*ka,w,h,A)
   k.end();bilder.push(g)
  }
  const pegel=[]
  for(let i=0;i<3;i++){
   const g=k.begin(x,y,z),u=(i-1)*w/3
-  k.box(x+u*ka+.18*sa,y-h*.468,z-u*sa+.18*ka,w*.321,.057,.02,petrol,12,0,A)
+  k.box(x+u*ka+.18*sa,y-h*.5-.035,z-u*sa+.18*ka,w*.321,.057,.02,petrol,12,0,A)
   k.end();pegel.push(g)
  }
  bewegt.push(s=>{
   const q=s.sw.signal
-  const frame=teilbild(s)
-  for(let i=0;i<3;i++){bilder[i].visible=frame===i;pegel[i].visible=q>i/3}
+  if(mobil){
+   const v=s.sw.konvoi.find(v=>v.id==='swiss05/bildwagen')
+   for(const g of [rahmen,...bilder,...pegel]){
+    g.position.set(x+v.x-19,y,z+v.z-12.2)
+    g.rotation.y=-v.yaw
+   }
+  }
+  const frame=teilbild(s,0,lokal)
+  for(let i=0;i<3;i++){bilder[i].visible=frame===i;pegel[i].visible=!!frame&&q>i/3}
  })
 }
 function luzern(k,m,bewegt,stadt){
@@ -47,15 +57,43 @@ function luzern(k,m,bewegt,stadt){
   for(let j=0;j<7;j++)B(x,1.477+j*.95,z+1.257-j*.221,.08,.963,3.26-j*.433,j===3?ox:paper)
  }
  reussufer(k,m,bewegt,stadt)
- const kabelei=[[19.72,4.8,13.81],[20.77,4.12,14.62],[20.94,4.019,16.44],[22.59,4.018,16.76],[23.93,4.02,16]]
- for(let i=1;i<kabelei.length;i++)W(...kabelei[i-1],...kabelei[i],.064,ox)
- B(24,4.021,16,1.82,.04,1.12,slate,7)
- S('BILDEINSPEISUNG',24,4.051,16,1.49,.237,0,paper,ox,0,-R)
+ // Freie Schleppfläche der Ü-Wagen. Die breitere Bucht endet an der
+ // Hafenzufahrt. Durchbrochene Randlinien halten den Kabelweg frei.
+ const kalk=0xe2ceb0
+ for(const x of [14.42,22.04]){
+  for(let j=0;j<10;j++)if(x<20||j!==7)k.flat(x,4.033,8.11+j*1.34,.121,j%3?1.05:.73,kalk)
+  for(const z of [7.6,20.9])k.flat(x+(x<20?1:-1)*.88,4.034,z,1.81,.145,kalk)
+ }
+ for(let j=0;j<8;j++){
+  const u=j/7
+  k.flat(23.03,4.028,8.19+u*6.55,1.49,.19,honig,0,-.61)
+ }
+ for(const x of [17.89,20.11])for(let j=0;j<7;j++)
+  k.flat(x,4.022,8.38+1.24*j,.21,1.13,0x756959,4)
+ S('Ü-WAGEN   /   KAI  2',18.28,4.061,8.64,4.19,.65,P,paper,petrol,0,-R)
+ S('RANGIERFLÄCHE',16.74,4.055,20.08,3.73,.46,0,paper,slate,0,-R)
+ wagenGruppe(k,bewegt,()=>{
+  const kabelei=[[20.94,4.019,16.44],[22.59,4.018,16.76],[23.93,4.02,16]]
+  for(let i=1;i<kabelei.length;i++)W(...kabelei[i-1],...kabelei[i],.064,ox)
+  B(24,4.021,16,1.82,.04,1.12,slate,7)
+  S('BILDEINSPEISUNG',24,4.051,16,1.49,.237,0,paper,ox,0,-R)
+  B(19,6.9,12.19,.143,1.12,.15,steel)
+  // Klappdeckel und Arbeitslicht am Verteiler. Die Lichtkegel bleiben
+  // auf dem Pflaster und folgen dem Kasten bei der Bergung.
+  B(24,4.197,15.36,1.79,.048,.411,steel,6,-.91)
+  for(const x of [23.26,24.74]){
+   C(x,4.06,16.36,.1,.043,.1,honig,12)
+   k.flat(x,4.074,16.36,.47,.46,0xffbe59,13)
+  }
+  k.flat(21.12,4.044,12.35,3.12,4.68,0xf6d794,13)
+ })
+ schlauch(k,bewegt)
+ windenbild(k,bewegt)
+ for(let j=0;j<7;j++)B(12.72+j*.86,4.013,22.51,.51,.019,.11,honig)
  // Die Sicht vom Standplatz fällt auf die Anzeige des tatsächlichen Bildwagens.
- signaltafel(k,bewegt,19.01,7.65,12.19,.99,3.18)
+ signaltafel(k,bewegt,19.01,7.65,12.19,.99,3.18,false,true)
  // Rückseite desselben Aufbaus zur Hallenstiege, mit demselben Signal.
- signaltafel(k,bewegt,18.976,7.65,12.168,.99+P,3.18)
- B(19,6.9,12.19,.143,1.12,.15,steel)
+ signaltafel(k,bewegt,18.976,7.65,12.168,.99+P,3.18,false,true)
 }
 function seeufer(k,m,c,bewegt,stadt){
  vierwaldstaettersee(k,m,c,bewegt,stadt)

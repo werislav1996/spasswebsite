@@ -5,6 +5,7 @@ import {verladeHinweis} from './swiss-kloten-verladung.js'
 import {toranzeige} from './swiss-kloten-torbild.js'
 import {amPult} from './swiss-adlerauge-drohnen.js'
 import {adlerAnzeige} from './swiss-adlerauge-anzeige.js'
+import {gescheitert} from './swiss-adlerauge-schutz.js'
 import {unbewaffnet} from './swiss-auftakt.js'
 import {fundorte,vorhanden,fundziel} from './swiss-versorgung.js'
 import {tastenbild} from './tastenbild.js'
@@ -228,7 +229,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   $('death').hidden=s.mode!=='dead'
   if(s.mode==='dead')$('death').querySelector('span').textContent=s.sw?.n===13?
-   (s.sw.adlerauge.zug.verloren?'Werksbahn festgesetzt':'Martin getroffen')+' · Zurück zu '+s.sw.rows[s.checkpoint-1].name:
+   s.sw.adlerauge.zug.verloren?gescheitert:'Martin getroffen · Zurück zu '+s.sw.rows[s.checkpoint-1].name:
    'Der letzte Kontrollpunkt wird geladen.'
   $('puzzle').hidden=true
   if(['lock','table'].includes(s.mode))evidence(s)

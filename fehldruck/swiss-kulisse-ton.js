@@ -5,7 +5,7 @@ import {sendestart,antwort} from './swiss-auftakt.js'
 import {dachraum} from './swiss-bau.js'
 import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
-import {fahrklang} from './swiss-fuhrpark.js'
+import {fahrklang,vorOrt} from './swiss-fuhrpark.js'
 import {kranOrt} from './swiss-werft-06.js'
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
 export function swissRoom(s){
@@ -81,9 +81,9 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   if(t<12)bed('diesel',{x:-46,y:11,z:106-t*4.55},.43,21,.93,.15,'swiss/Anlieferung')
   else bed('diesel',null,0,21,.93,.15,'swiss/Anlieferung')
   wechsel('SonnrainTor',t>5.65,'gateClose',{x:-46,y:11,z:96},.71,31,.97)
-  for(const v of sw.konvoi)if(v.kind==='heli'&&v.rotor>0){
+  for(const v of sw.konvoi)if(v.kind==='heli'){
    const id='swiss/Anflug/'+v.id
-   bed('rotor',v,!v.escaped?.27*v.rotor:0,94,1.19,.12,id)
+   bed('rotor',v,vorOrt(v)?.27*v.rotor:0,94,1.19,.12,id)
   }
  }
  const flug=sw.seat==='heli'?sw.ride.flotte.find(v=>v.id==='heli'):null
@@ -91,7 +91,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  const innen=a?.station==='bug'?1:a?.station==='vor'?a.wechsel:a?.station==='zurueck'?1-a.wechsel:0
  const wind=([6,7,9,10,11].includes(n)?.219:.085)*(1-.66*innen)
  if(sw.dienstVersion===3){
-  const brand=sw.konvoi.filter(v=>!v.hp&&!v.escaped&&v.gesunken==null&&t-v.hit<51)
+  const brand=sw.konvoi.filter(v=>!v.hp&&vorOrt(v)&&t-v.hit<51)
    .sort((a,b)=>dist(a,p)-dist(b,p))
   for(let j=0;j<2;j++){
    const q=brand[j]
@@ -166,7 +166,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   if(Math.abs(p.y-ort('Wohnzimmer').y)<.9)einmal('fernseher','swissNachricht',9,.62)
   quelle('waschturm','belt',.32,7,.83+.21*Math.sin(t*1.13))
   const studio=ort('Schnitt')
-  if(sw.evidence||studio&&Math.abs(p.y-studio.y)<.75&&dist(p,studio)<7){
+  if(!sw.nachtspur?.gestoppt&&(sw.evidence||studio&&Math.abs(p.y-studio.y)<.75&&dist(p,studio)<7)){
    einmal('Regie','swissFehler',16,.94)
    if(history.has('swissFehler'))einmal('Regie','swissRegie',16,1.04,3.69)
   }
@@ -232,7 +232,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   if(f?.trupp)for(const [j,id] of angreifer.entries()){
    const ab=f.trupp.warnung[j],alter=ab==null?Infinity:f.sekunden-ab
    const v=fern&&alter>=0&&alter<7.5&&sw.konvoi.find(q=>q.id==='swiss10/'+id)
-   const aktiv=v&&v.hp>0&&!v.escaped&&!v.abbruch&&f.ende==null
+   const aktiv=vorOrt(v)&&v.hp>0&&!v.abbruch&&f.ende==null
    const blick=aktiv&&sw.ride.flotte.find(q=>q.id==='ac')?.optik
    const winkel=blick?Math.atan2(v.x-blick.x,blick.z-v.z)-p.yaw:0
    loop('rotor',aktiv?.36*Math.min(1,7.5-alter):0,.76*Math.sin(winkel),.083,4100,1.04+j*.065,'swiss/Trupp/'+id)

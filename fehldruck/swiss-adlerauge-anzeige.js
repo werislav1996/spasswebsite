@@ -1,7 +1,8 @@
 import {eyes,face,angle,len,clamp,wall,vec,add,clear} from './space.js'
 import {muzzle,current,weaponSpec} from './weapons.js'
 import {aimHit} from './combat.js'
-import {drohnenBlick,drohnenOrt,kamerarauch,pultGriff} from './swiss-adlerauge-drohnen.js'
+import {drohnenBlick,drohnenOrt,kamerarauch,pultGriff,flugtempo,fussgegner,zivilpunkt} from './swiss-adlerauge-drohnen.js'
+import {bilanz} from './swiss-adlerauge-zug.js'
 import {talKoerper} from './swiss-adlerauge-fahrzeuge.js'
 import {treffervisier} from './swiss-trefferbild.js'
 
@@ -42,12 +43,18 @@ function reflex(c,s,w,h,project,q,klein,opt){
 }
 function strecke(c,s,w,h,fern,klein){
  const q=s.sw.adlerauge.zug,a=q.alarm
- if(s.stage<3||s.stage>=6)return
- const y=fern?(klein?53:72):klein?45:34
- const text=a?a.ort+' gesperrt · '+Math.max(0,Math.ceil(a.rest))+' s':
-  q.tuer?'Abfahrt West':q.x<-17?'West · Viadukt':q.x<59?'Viadukt · Ostportal':'Einfahrt Ostportal'
- zeile(c,text,w/2,y,a?papier:mint,klein?12:16,w*(klein?.34:.4),a?'#94291ff5':grund)
- const breite=klein?154:215,x=w/2-breite/2,Y=y+(klein?15:18)
+ if(s.stage<3)return
+ const {leben,bord,gerettet,warnung}=bilanz(q)
+ const px=klein?12:15,schmal=w<590
+ const y=fern?(schmal?71:klein?20:30):h-(klein?59:83)
+ const limit=w*(schmal?.74:klein?.34:.36)
+ const status='Am Leben '+leben+'/8 · '+(q.gesichert?'Gerettet '+gerettet+'/8':'An Bord '+bord)
+ zeile(c,status,w/2,y,papier,px,limit)
+ if(q.gesichert)return
+ const text=warnung||(a?a.ort+(a.rest?' · '+Math.ceil(a.rest)+' s':' übernommen'):
+  q.tuer?'Abfahrt West':q.x<-17?'West · Viadukt':q.x<59?'Viadukt · Ostportal':'Einfahrt Ostportal')
+ zeile(c,text,w/2,y+px+10,warnung||a?papier:mint,px,limit,warnung||a?'#94291ff5':grund)
+ const breite=Math.min(limit,klein?154:215),x=w/2-breite/2,Y=y+px*2+22
  c.fillStyle=grund;c.fillRect(x-8,Y-6,breite+16,12)
  c.fillStyle='#808582';c.fillRect(x,Y-1,breite,2)
  for(const j of [0,1,2]){
@@ -63,20 +70,97 @@ function verdeckt(s){
  const ziel=aimHit(s,auge,strahl,weaponSpec(s.w,g).range)
  return !clear(s,auge,lauf,0)||ziel.d>8&&!clear(s,lauf,ziel.at,.06)
 }
-function steuerung(mobile,pad){
- return pad?'R-Stick lenken · LT Zoom · A zurück':
-  mobile?'Wischen lenkt · Zoom · Zurück':'Maus lenkt · Rechts Zoom · F zurück'
+function steuerung(mobile,pad,flug){
+ return pad?(flug?'R-Stick lenkt':'RB wechselt')+' · LT Zoom · A zurück':
+  mobile?'Wischen lenkt · Zoom · Zurück':(flug?'Maus lenkt':'B wechselt')+' · Rechts Zoom · F zurück'
+}
+// Der Höhenmesser liest den ersten wirklichen Kontakt unter der Kamera.
+// Die seitlichen Teilstriche folgen der Neigung und dem aktuellen Sichtfeld.
+function instrumente(c,s,w,h,b,klein){
+ const d=s.sw.adlerauge.drohnen,q=d.angriff,a=d.aktiv
+ const px=klein?12:15,rand=klein?12:21,y=rand+9,breite=Math.min(w<590?w*.40:w*.265,px*16)
+ const seite=d.wahl?'OST':'WEST',modus=q?q.boost?'BOOST':'NORMAL':seite+' · '+(a.zoom?'3×':'1×')
+ const winkel=Math.round(b.yaw*180/Math.PI+360)%360
+ const hoehe=Math.round(wall(s,b,{x:0,y:-1,z:0},Math.max(1,b.y+1)).d)
+ const x=rand+breite/2,rechts=w-54-x
+ zeile(c,'PREDATOR · '+(q?'ANFLUG':modus),x,y,papier,px,breite-12)
+ zeile(c,q?modus:'Kurs '+String(winkel).padStart(3,'0')+'°',x,y+px+10,q?.boost?gold:mint,px-1,breite-12)
+ const feld=q?Math.round(flugtempo(q))+' m/s · '+hoehe+' m AGL':'W '+d.ladungen[0]+'/2  ·  O '+d.ladungen[1]+'/2'
+ zeile(c,feld,rechts,y,papier,px,breite-12)
+ zeile(c,q?(a.zoom?'3×':'1×')+' · '+Math.round(q.rest)+' m Rest':!d.ladungen[d.wahl]?'LEER':
+  a.frei===1?'FREIGABE':a.schluessel?'ERFASSUNG':'SUCHE',rechts,y+px+10,mint,px-1,breite-12)
+ c.save()
+ c.font='bold '+(px-2)+'px monospace'
+ c.shadowColor='#000';c.shadowBlur=3
+ c.strokeStyle='#fffdf4cd';c.fillStyle=papier;c.lineWidth=1.3
+ const brennweite=h*.5/Math.tan(Math.PI*b.fov/360)
+ for(let grad=-90;grad<=10;grad+=a.zoom?1:2){
+  const delta=grad*Math.PI/180-b.pitch
+  if(Math.abs(delta)>.55)continue
+  const Y=h*.5-Math.tan(delta)*brennweite
+  if(Y<h*.26||Y>h*.74)continue
+  const ganz=grad%(a.zoom?5:10)===0
+  for(const seite of [-1,1]){
+   const X=w*(.5+seite*.398)
+   c.beginPath();c.moveTo(X,Y);c.lineTo(X-seite*(ganz?16:6),Y);c.stroke()
+   if(ganz)c.fillText(grad+'°',X+seite*19,Y)
+  }
+ }
+ c.restore()
+}
+function marken(c,s,w,h,project,b,klein){
+ const {zug,drohnen:d}=s.sw.adlerauge
+ const punkt=p=>{
+  const bild=project(p)
+  if(!bild.visible||bild.y<Math.max(h*.15,65)||bild.y>h*.86||kamerarauch(s,b,p))return
+  return bild
+ }
+ // Die Konturen sind auch ohne Farbe unterscheidbar. Vor jedem Zeichen
+ // wird gegen dasselbe Tal mit den aktuellen Toren und Hüllen geprüft.
+ function symbol(p,zivil,warnung){
+  const bild=punkt(p)
+  if(!bild||!clear(s,b,p,.015))return
+  const r=klein?4:5
+  c.save();c.translate(bild.x,bild.y-10)
+  c.beginPath()
+  if(zivil)c.arc(0,0,r,0,Math.PI*2)
+  else{c.moveTo(-r,-r*.7);c.lineTo(0,r*.55);c.lineTo(r,-r*.7)}
+  c.strokeStyle=grund;c.lineWidth=4;c.stroke()
+  c.strokeStyle=warnung?gold:zivil?mint:rot;c.lineWidth=2;c.stroke()
+  if(warnung){c.fillStyle=gold;c.fillRect(-1,-13,2,6)}
+  c.restore()
+ }
+ for(const e of s.enemies)if(fussgegner(s,e)&&e.id!==d.aktiv.ziel)symbol(eyes(e),false,zug.angriff?.quelle===e.id)
+ for(let i=0;i<zug.passagiere.length;i++){
+  const p=zivilpunkt(zug,i)
+  if(p&&zug.passagiere[i]<.94)symbol(p,true,zug.angriff?.art==='perron'&&zug.angriff.ziel===i)
+ }
+ for(const v of talKoerper(s)){
+  const zugteil=v.id==='wagen1'||v.id==='wagen2'
+  if(!v.aktiv&&!zugteil||d.aktiv.ziel===v.id)continue
+  const p=punkt(v)
+  if(!p)continue
+  const l=len(b,v),dir={x:(v.x-b.x)/l,y:(v.y-b.y)/l,z:(v.z-b.z)/l}
+  const hit=wall(s,b,dir,l).body
+  if(zugteil){
+   if(hit?.kind!=='werksbahn')continue
+   c.save();c.translate(p.x,p.y);c.rotate(-.75)
+   c.beginPath();c.arc(0,0,8,0,Math.PI*2);c.moveTo(-8,0);c.lineTo(8,0)
+   c.strokeStyle=grund;c.lineWidth=4;c.stroke();c.strokeStyle=gold;c.lineWidth=2;c.stroke();c.restore()
+  }else if(hit?.fahrzeug===v.id)winkel(c,p.x,p.y,clamp(h*1.84/l/Math.tan(b.fov*Math.PI/360),10,w*.14),rot,1.4)
+ }
 }
 function sinkflug(c,s,w,h,mobile,pad,klein,opt){
- const {aktiv:a,angriff:q,wahl}=s.sw.adlerauge.drohnen
+ const {angriff:q,wahl}=s.sw.adlerauge.drohnen
  const x=w/2,y=h/2,px=klein?12:16,rand=klein?13:24
  const ende=q.ende!==null,farbe=ende&&q.ergebnis!=='Treffer'?gold:mint
  if(!ende){
-  const zeit=(s.t-q.ab).toFixed(1).replace('.',',')
-  zeile(c,'P'+(wahl+1)+' · SINKFLUG',rand+px*5,rand+10,farbe,px,w*.27)
-  zeile(c,Math.round(q.ort.y)+' m  '+(a.zoom?'3×':'1×')+'  '+zeit+' s',w-rand-54-px*5,rand+10,papier,px,w*.29)
-  winkel(c,x,y,klein?9:13,mint)
-  zeile(c,steuerung(mobile,pad),x,h-rand-12,mint,px,klein?w*.46:w*.56)
+  instrumente(c,s,w,h,drohnenBlick(s),klein)
+  winkel(c,x,y,klein?8:11,q.boost?gold:papier,1.5)
+  const taste=pad?'RT':mobile?'Feuer':'Linksklick'
+  const status=q.boost?'BOOST AKTIV':q.losgelassen?taste+' · Beschleunigen':taste+' loslassen'
+  zeile(c,status,x,h-rand-px-24,q.boost?gold:papier,px,w*.46)
+  zeile(c,steuerung(mobile,pad,true),x,h-rand-12,mint,px,klein?w*.46:w*.56)
  }else{
   // Am Kontakt endet die Bildübertragung. Die Kamera steht genau auf
   // der getroffenen Oberfläche, deren Rückseiten sonst sichtbar würden.
@@ -93,35 +177,23 @@ function sinkflug(c,s,w,h,mobile,pad,klein,opt){
 function kamera(c,s,w,h,project,mobile,pad,klein,opt){
  const d=s.sw.adlerauge.drohnen,a=d.aktiv,b=drohnenBlick(s)
  if(d.angriff)return sinkflug(c,s,w,h,mobile,pad,klein,opt)
- const farbe=a.frei===1?mint:a.ziel?gold:papier
- const x=w/2,y=h/2,px=klein?12:16,rand=klein?13:24,breite=Math.min(w*.32,px*16.5)
- const titel='PREDATOR '+(d.wahl+1)+' · '+b.name.toUpperCase()
- zeile(c,titel,rand+breite/2,rand+10,mint,px,breite)
- const ladung='P1  '+d.ladungen[0]+'/2   P2  '+d.ladungen[1]+'/2'
- zeile(c,ladung,w-rand-52-breite/2,rand+10,papier,px,breite)
- const nord=((Math.round(a.yaw*180/Math.PI)+360)%360).toString().padStart(3,'0')
- zeile(c,nord+'°  '+b.y+' m  '+(a.zoom?'3×':'1×'),rand+breite/2,rand+px+21,papier,px-1,breite)
- // Nur sichtbare Hüllen erhalten kurze Ecken. Der Zielstrahl entscheidet separat.
- for(const v of talKoerper(s)){
-  if(!v.aktiv)continue
-  const p=project(v)
-  if(!p.visible||p.y<h*.16||p.y>h*.88)continue
-  const l=len(b,v),dir={x:(v.x-b.x)/l,y:(v.y-b.y)/l,z:(v.z-b.z)/l}
-  if(wall(s,b,dir,l).body?.fahrzeug!==v.id||kamerarauch(s,b,v))continue
-  const r=clamp(h*1.84/l/Math.tan(b.fov*Math.PI/360),10,w*.18)
-  winkel(c,p.x,p.y,r,v.id===a.ziel?farbe:'#dce9e1b3',v.id===a.ziel?2:1)
- }
+ const farbe=a.frei===1?mint:a.schluessel?gold:papier
+ const x=w/2,y=h/2,px=klein?12:16,rand=klein?13:24
+ instrumente(c,s,w,h,b,klein)
+ marken(c,s,w,h,project,b,klein)
  const r=klein?15:21
  winkel(c,x,y,r,farbe)
- c.fillStyle=grund;c.fillRect(x-2,y-2,5,5)
- c.fillStyle=farbe;c.fillRect(x-1,y-1,3,3)
+ c.save();c.translate(x,y)
+ for(let i=0;i<4;i++){
+  c.fillStyle=grund;c.fillRect(4,-1.5,r*.43,3)
+  c.fillStyle=farbe;c.fillRect(4,-.5,r*.43,1);c.rotate(Math.PI/2)
+ }
+ c.restore()
  c.fillStyle=grund;c.fillRect(x-37,y+r+6,74,6)
  c.fillStyle=farbe;c.fillRect(x-36,y+r+7,72*a.frei,4)
- const status=(a.frei===1?'FREI · ':a.ziel?'ERFASSE · ':'')+a.grund
- zeile(c,status,x,y+r+29,farbe,px,klein?w*.34:w*.43)
- const hilfe=pad?'RB · Predator '+(2-d.wahl)+'   RT · Start':
-  mobile?'Wechsel · Predator '+(2-d.wahl)+'    Feuer · Start':'B · Predator '+(2-d.wahl)+'    Links · Start'
- zeile(c,hilfe,x,h-rand-px-24,papier,px,klein?w*.46:w*.58)
+ const status=(a.frei===1?(pad?'RT':mobile?'Feuer':'Linksklick')+' · ':a.schluessel?'Erfasse · ':'')+a.grund
+ const distanz=a.entfernung?' · '+Math.round(a.entfernung)+' m':''
+ zeile(c,status+distanz,x,h-rand-px-24,farbe,px,klein?w*.46:w*.58)
  zeile(c,steuerung(mobile,pad),x,h-rand-12,mint,px,klein?w*.46:w*.58)
  const zeit=s.t-a.ab
  if(!opt.motion&&zeit<.32){

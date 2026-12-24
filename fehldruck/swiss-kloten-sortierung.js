@@ -1,4 +1,5 @@
 import {umschlagBild} from './swiss-kloten-gepaeck.js'
+import {bandfunk} from './swiss-kloten-verladung.js'
 
 // Übergänge zwischen den Geschossen und Gepäcktransport auf Ebene 0.
 // Die Wände enden am tatsächlichen Wanddurchbruch des jeweils nächsten Raums.
@@ -133,10 +134,19 @@ function foerderer(k,m,bewegt){
  for(const [x,id] of [[15.3,'01'],[31.5,'02']]){
   for(const j of [-1,1])B(x,.92,-3.255+j*.53,1.28,1.84,.111,blau,6)
   B(x,1.87,-3.25,1.28,.17,1.23,stahl,7)
-  B(x,1.31,-3.25,.065,.89,1,schwarz,7)
+  for(let i=0;i<7;i++){
+   const h=.784+.083*Math.cos(i*2.36)
+   B(x+.024*Math.sin(i),1.805-h/2,-3.672+i*.141,.041,h,.134,i%2?schwarz:0x263035,7,0,0,.038*Math.sin(i))
+  }
+  B(x-.45,.917,-3.25,.355,.032,.24,weiss,0,0,.19)
+  for(let i=0;i<5;i++)B(x-.51+i*.028,.937,-3.263,.014,.009,.13,schwarz,0,0,.19)
   B(x,2.02,-3.255,.96,.095,.15,gelb,12)
   schild(k,'B 14   /   '+id,x,1.53,-2.654,1.23,.32,0)
  }
+ const f=bandfunk
+ B(f.x,f.y,f.z-.083,.41,.253,.16,schwarz,6)
+ B(f.x+.144,f.y+.061,f.z+.004,.039,.035,.016,gelb,12)
+ for(let i=-1;i<=1;i++)B(f.x-.044,f.y+i*.052,f.z+.005,.207,.014,.014,alu)
  for(const b of m.props.filter(b=>b.room==='Gepäckzüge'&&b.type==='wagenzug').slice(0,3)){
   B(b.x,1.51,b.z,1.01,.26,.55,0xb15d3c,6)
   B(b.x,1.51,b.z,.084,.282,.57,gelb)

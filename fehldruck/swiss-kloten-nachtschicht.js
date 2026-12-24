@@ -69,6 +69,11 @@ function studiobild(k,m){
   k.poster(druck,x+j*(w/2+.006),y,z,d-.08,2.99,j*R)
   B(x,y+j*1.532,z,w,.079,d-.08,stahl,6)
   B(x,2.08,z+j*2.86,.34,3.16,.076,alu,6)
+  // Der Kantenschutz fasst nur den unbedruckten Rand. Beide
+  // Sichtstrahlen auf R und 7 bleiben von beiden Seiten frei.
+  B(x,2.08,z+j*2.855,.402,3.21,.115,0xaa7844,19)
+  B(x,2.856,z+j*2.848,.469,1.142,.19,0x495c55,14)
+  for(const h of [2.39,3.24])B(x,h,z+j*2.848,.492,.062,.207,gelb,11)
   B(x+j*.84,.41,z,.064,.17,5.91,gelb,11)
   for(const f of [-1,1]){
    C(x+j*.699,.154,z+f*2.51,.306,.18,.306,gummi,4,0,0,R)

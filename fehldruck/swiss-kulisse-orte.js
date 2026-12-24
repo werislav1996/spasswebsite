@@ -122,8 +122,25 @@ function autobahn(k,m,c,bewegt){
  for(const x of [halle.x-11,halle.x+11])for(const i of [-1,1]){
   B(x+1.77*i,1.81,halle.z+8,.38,3.62,.48,0x35627b,6)
   B(x+1.77*i,2.51,halle.z+8,.43,.37,.496,gelb,11)
+  B(x+1.56*i,2.99,halle.z+8,.052,.512,.271,0xffe6aa,12)
+  k.flat(x+1.16*i,.047,halle.z+8,1.84,4.17,0xffcf87,13)
+  for(let j=0;j<3;j++)k.flat(x+.82*i,.036,halle.z+3.36+j*2.88,.18,1.5+.53*j,0x515150,7)
+ }
+ // Am Grubenrost liegt Öl in den vertieften Fugen. Der Waschplatz
+ // daneben hat einen durchgehenden, bündig befahrbaren Ablauf.
+ const grube=m.nodes.Werkgrube
+ for(let j=0;j<13;j++){
+  const r=.089+.14*(1+Math.cos(j*2.61))
+  C(grube.x+(j%2?1.91:-1.92)+.17*Math.sin(j),.031,grube.z-6.44+.42*j,r,.008,r*1.69,0x343b3b,6)
  }
  const z=m.nodes.Waschplatz
+ k.sign('PFÖRTNER',2993.7,.861,-9.588,2.86,.39,0,white,blau)
+ k.sign('NORDTOR   /   MEGGEN   →',2993.7,.42,-9.586,3.33,.28,0,white,gruen)
+ B(2993.7,1.677,-9.645,.064,1.146,.096,steel,6)
+ B(2993.7,1.847,-9.645,3.56,.071,.096,steel,6)
+ k.flat(z.x,.035,z.z-3.62,10.3,.43,0x273539,7)
+ for(let j=-16;j<=16;j++)k.flat(z.x+j*.31,.048,z.z-3.62,.093,.408,0x899695,6)
+ for(const i of [-1,1])k.flat(z.x,.043,z.z-3.62+.22*i,10.3,.044,steel,6)
  for(let i=-2;i<=2;i++){
   const X=z.x+i*2
   B(X,3.65,z.z,.27,.41,9.62,0x59819f)
@@ -136,5 +153,5 @@ function autobahn(k,m,c,bewegt){
 export function vorland(k,m,c,bewegt){
  if(m.n===2)flughafen(k,m,c,bewegt)
  if(m.n===3)autobahn(k,m,c,bewegt)
- if(m.n===4)villaBild(k,m)
+ if(m.n===4)villaBild(k,m,bewegt)
 }

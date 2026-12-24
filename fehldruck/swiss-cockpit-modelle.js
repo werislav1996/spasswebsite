@@ -1,10 +1,12 @@
 // Die Fahrzeuge teilen Papier, Schraffur und Instanzchargen mit dem Ort.
 // Die Sitze, Türöffnungen und der Fährsteg nutzen dieselben lokalen Masse
 // wie der physische Ein- und Ausstieg. Alle Scharniere sind echte Gruppen.
+import {werkverkehr,kennfarbe} from './swiss-werktross.js'
+import {karte,untergrund} from './swiss-karte.js'
 import {paveKabine} from './swiss-pave-kabine.js'
 import {bordstand,suchscheinwerfer} from './swiss-helibild.js'
 import {dachAchse,dachWaffe,geleitWaffe} from './swiss-dachstation.js'
-import {fahrzeugMasse,platz,schachtOffen,bootshaus,achse} from './swiss-fuhrpark.js'
+import {fahrzeugMasse,platz,schachtOffen,bootshaus,achse,vorOrt} from './swiss-fuhrpark.js'
 import {zufahrtWest} from './swiss-adlerauge-talplan.js'
 const P=Math.PI,R=P*.5,B=0x111418,K=0x272d32,S=0x555d61,E=0x909797,L=0xd2d0bf,W=0xfffcec,
  rot=0xd82b2d,ox=0x7d2726,gelb=0xf6ba41,gruen=0x397966,heu=0xbdbba2,petrol=0x2ce2cc,blau=0x2c5c7e
@@ -45,7 +47,7 @@ function automodell(k,v,root,m,bewegung,mittelland){
  const {box:b,cyl:c,wire}=k,{w,h,d}=m
  const bus=['tram','bus'].includes(v.kind),schnee=v.kind==='snow',auto=v.kind==='car',
   hub=v.kind==='tow',baustelle=v.kind==='tractor',fracht=v.kind==='truck',eigen=v.id==='car1'||v.id==='car2',
-  hell=v.id==='car2'?gelb:eigen?W:bus?L:hub||schnee||baustelle?gelb:v.id?.endsWith('rot')?rot:K,
+  hell=werkverkehr(v.id)?ox:v.id==='car2'?gelb:eigen?W:bus?L:hub||schnee||baustelle?gelb:v.id?.endsWith('rot')?rot:K,
   band=bus?blau:eigen?rot:schnee?ox:S
  const vorne=-d*.5,ende=d*.5,r=auto?.345:bus?.46:schnee?.58:.43,
   fuß=auto?.28:bus?.46:schnee?.62:.36,pult=auto?.96:1.16,haube=auto?.625:bus?.22:.66
@@ -187,6 +189,25 @@ function automodell(k,v,root,m,bewegung,mittelland){
   b(0,.61,(heck+ende)*.5,w-.07,.49,ende-heck,gelb,7)
   c(0,.94,ende-.3,.28,.4,.28,S)
  }
+ if(werkverkehr(v.id)){
+  // Die waagrechte orange Binde und das weisse Doppelzeichen sind aus
+  // der Seitentür und vom Brückenfenster in derselben Anordnung sichtbar.
+  for(const i of [-1,1]){
+   const X=i*(x+.067),Y=fracht?2.13:.836,Z=fracht?(heck+ende)*.5:1.55
+   b(X,Y,Z,.045,fracht?.55:.213,fracht?ende-heck-.12:1.31,kennfarbe,7)
+   for(const z of [-.18,.18])b(X+i*.031,Y,Z+z,.027,fracht?.49:.194,.14,W,7,-.29)
+  }
+  if(!fracht){
+   b(0,.949,ende+.064,w-.22,.185,.06,kennfarbe,7)
+   for(const x of [-.17,.17])b(x,.949,ende+.109,.12,.19,.039,W,7,0,0,-.26)
+  }
+  b(0,h+.027,fracht?(heck+ende)*.5:.5,w-.24,.045,fracht?2.48:.73,kennfarbe,7)
+  for(const z of [-.17,.17])b(0,h+.062,(fracht?(heck+ende)*.5:.5)+z,w-.24,.039,.132,W,7)
+  if(fracht){
+   b(0,2.11,ende+.024,w-.08,.61,.043,kennfarbe,7)
+   k.sign('R 17',0,2.11,ende+.058,1.42,.48,0,W,ox)
+  }
+ }
  if(!auto){
   for(const a of [-1,1])b(a*w*.28,h+.083,glas+.43,.22,.153,.209,gelb,12)
   if(bus)b(0,h+.17,.15,w*.78,.328,d*.36,S,7)
@@ -235,7 +256,11 @@ function automodell(k,v,root,m,bewegung,mittelland){
   const hinten=Math.min(heck,Math.max(start+.6,a>0||v.anlass==="luftdienst"&&v.sitze?.length===5?lim+.63:start+.6))
   const vorn=Math.max(glas+.065,start-.62),tiefe=hinten-vorn
   const funktion=tuer(k,v,root,m,a,fuß,h-fuß-.17,(vorn+hinten)*.5,tiefe,tiefe*.971,hell,eigen)
-  bewegung.push((q)=>funktion(q.door||0))
+  bewegung.push((q,s)=>{
+   const f=v.id==='swiss10/dienst'&&s.sw.flugplatz
+   const laden=f?.trupp&&f.trupp.abfahrt==null?Math.max(0,Math.min(1,8.1-f.sekunden)):0
+   funktion(Math.max(laden,q.door||0))
+  })
  }
 }
 // Drehkranz, Höhenlager und Licht sitzen am selben Weltpunkt wie die
@@ -403,7 +428,7 @@ function heli(k,v,root,m,bewegung){
  if(v.pave)return paveKabine(k,root,bewegung)
  const {box:b,cyl:c,wire,ell}=k,{w,h,d}=m,eigen=v.id==='heli'
  const leitung=v.id==='swiss09/leitung',reserve=v.id==='swiss09/R3',transport=v.id.endsWith('/transportheli'),wache=v.id.endsWith('/begleitheli')
- const ton=eigen?W:leitung?0x342f2c:reserve?0x21586a:transport?0x3b5254:wache?0x403c34:0x50574e,band=leitung?gelb:reserve?W:rot
+ const ton=eigen?W:leitung?0xeae3d5:reserve?0x21586a:transport?0x3b5254:wache?0x403c34:0x50574e,band=leitung?gelb:reserve?W:rot
  b(0,.713,.064,w-.09,.437,d-.78,ton)
  b(0,2.637,.079,w-.254,.245,d-1.037,ton)
  ell(0,2.689,.179,w-.224,.472,d-.567,ton,7)
@@ -483,6 +508,20 @@ function heli(k,v,root,m,bewegung){
   b(-.743,1.376,1.301,.691,.065,.44,gelb)
  }
  k.end()
+ if(leitung){
+  const licht=teil(k,root)
+  for(const seite of [-1,1]){
+   b(seite*.312,2.26,5.78,.071,.63,.36,0xffc228,12,-.109)
+   b(seite*1.252,2.49,.184,.19,.162,2.11,0xffcb59,12)
+  }
+  c(0,4.006,6.93,.24,.16,.24,0xffac23,12)
+  k.end()
+  licht.visible=false
+  bewegung.push((q,s)=>{
+   const ab=s.sw?.oberalp?.ladung
+   licht.visible=q.hp>0&&(q.zustand!=='bereit'||ab!=null&&s.t-ab>2)&&Math.cos(s.t*5.2)>.12
+  })
+ }
  if(eigen)bewegung.push(bordstand(k,root))
  if(reserve)bewegung.push(suchscheinwerfer(k,root))
  const nah=teil(k,root)
@@ -542,8 +581,10 @@ function heli(k,v,root,m,bewegung){
   const a=q.lafette||q
   haupt.rotation.y=a.haupt||0;heck.rotation.x=a.heck||0
   nah.visible=eigen||Math.hypot(s.p.x-q.x,s.p.y-q.y,s.p.z-q.z)<94
-  const offen=eigen&&s.sw.seat===q.id&&['fahrt','halt'].includes(q.state)
-  schiebetuer.position.z=(offen?1:q.door||0)*2.51
+  const offen=eigen&&s.sw?.seat===q.id&&['fahrt','halt'].includes(q.state)
+  const ab=s.sw?.oberalp?.ladung
+  const laden=leitung&&q.zustand==='bereit'&&q.hp&&ab!=null?Math.max(0,Math.min(1,s.t-ab,9-(s.t-ab))):0
+  schiebetuer.position.z=(offen?1:Math.max(laden,q.door||0))*2.51
  })
 }
 function schachtbild(k,v,altbau){
@@ -604,8 +645,13 @@ function kabine(k,v,root,m,bewegung,altbau){
  b(0,h-.23,0,w-.2,.071,d-.2,L,12)
  for(const a of [-1,1]){
   b(0,.36,a*(d/2-.041),w,.68,.09,ton,7)
-  b(0,1.639,a*(d/2-.037),w-.145,1.89,.045,blau,9)
+  b(0,1.639,a*(d/2-.037),w-.145,1.89,.045,luft?0x96b4c7:blau,luft?15:9)
   b(0,.743,a*(d/2-.036),w-.04,.066,.115,L)
+  if(luft){
+   // Helle Innenleiste als schmaler Reflex im oberen Glasrand.
+   b(.06,2.254,a*(d/2-.063),w-.49,.035,.008,0xcbdee4,8,0,0,-.024)
+   b(-1.153,1.84,a*(d/2-.063),.074,.83,.009,0xdbe6e5,8,0,0,-.39)
+  }
   for(const r of [-1,1])b(a*(w/2-.073),h/2,r*(d/2-.095),.15,h,.126,S,7)
   wire(-1.44,1.141,a*1.617,1.44,1.141,a*1.617,.052,altbau?0xc9a358:E)
   if(altbau){
@@ -679,6 +725,7 @@ export function modell(k,v,map){
  if(v.kind==='gondel')tragseil(k,map.routes.gondel)
  const root=k.begin(),m=fahrzeugMasse(v.kind),bewegung=[]
  root.name='Fahrzeug · '+v.id
+ root.visible=false
  if(v.kind==='tank'||v.kind==='apc')panzer(k,v,root,m,bewegung)
  else if(v.kind==='boat'||v.kind==='ferry')wasser(k,v,root,m,bewegung)
  else if(v.kind==='heli')heli(k,v,root,m,bewegung)
@@ -742,7 +789,7 @@ export function modell(k,v,map){
   schacht?.update(q);schiebetor?.(q)
   const drin=s.sw?.seat===q.id&&['fahrt','halt'].includes(q.state)
   const aussen=kamera&&Math.hypot(kamera.position.x-q.x,kamera.position.z-q.z)>4.1
-  root.visible=!q.escaped&&!q.gone&&!(drin&&q.kind==='tank'&&!aussen)
+  root.visible=vorOrt(q)&&!(drin&&q.kind==='tank'&&!aussen)
   if(drin&&dachWaffe(q)&&!aussen&&q.antrieb?.glas>.19&&q.antrieb.glas<.87)root.visible=false
   if(!root.visible)return
   root.position.set(q.x,q.y,q.z)
@@ -752,6 +799,13 @@ export function modell(k,v,map){
    const vorn=zufahrtWest(achse(q,0,-m.d*.32)),hinten=zufahrtWest(achse(q,0,m.d*.33))
    root.position.y=(vorn*.33+hinten*.32)/.65+.15
    root.rotation.set(Math.atan2(vorn-hinten,m.d*.65),-q.yaw,0,'YXZ')
+  }else if(q.anlass==='passstrasse'){
+   const map=karte(s.op),hoehe=p=>untergrund(map,p.x,p.z,q.y+.76)
+   const vorn=hoehe(achse(q,0,-m.d*.32)),hinten=hoehe(achse(q,0,m.d*.33))
+   if(Math.abs(vorn-hinten)<1.6){
+    root.position.y=(vorn*.33+hinten*.32)/.65
+    root.rotation.set(Math.atan2(vorn-hinten,m.d*.65),-q.yaw,0,'YXZ')
+   }
   }else if(q.kind==='car'&&q.antrieb){
    const faktor=drin&&options.motion?0:1
    root.position.y+=q.antrieb.hub*faktor

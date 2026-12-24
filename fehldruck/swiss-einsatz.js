@@ -1,13 +1,17 @@
 import {lieferzeichen,r17Lesen} from './swiss-zuerich-r17.js'
+import {nachtspur} from './swiss-nachtspur.js'
+import {oberalpLaden,oberalpSchritt} from './swiss-oberalp-lage.js'
 import {beginn,bahnhof,notziel,nachschub} from './swiss-adlerauge.js'
 import {pultAktion,uebernehmen} from './swiss-adlerauge-drohnen.js'
 import {karte,untergrund} from './swiss-karte.js'
 import {len,dist,eyes,clear,sound,angle,face,wall} from './space.js'
 import {türziel} from './swiss-wege.js'
-import {filmgeraet} from './swiss-reduit-einsatz.js'
+import {filmgeraet,nachtschicht} from './swiss-reduit-einsatz.js'
 import {reduitDienstwaffen} from './swiss-reduit-funddienst.js'
 import {startDienst,gefahr} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
+import {einspeisen,nachbau,sendekontrolle,projektorpult} from './swiss-bildbeweis.js'
+import {buchse,ankuppeln,nachziehen} from './swiss-abschleppdienst.js'
 import * as fahrt from './swiss-fahrt.js'
 import {ausfahrtOffen} from './swiss-flugplatz.js'
 import {unbewaffnet,kofferGriff,ausruesten} from './swiss-auftakt.js'
@@ -34,7 +38,8 @@ export function vorbereiten(s,id,carry=[]){
   s.sw.auftakt={tv:false,nei:false,ausgeruestet:false}
  }
  if(m.n===3)s.sw.strasse=2
- if(m.n===11)s.items=thunerWaffen()
+ if(m.n===11){s.items=thunerWaffen();s.sw.vergleich=null}
+ if(m.n===12)s.sw.sendeschritt=0
  auslagenFuellen(s,m)
  s.sw.fussplan=1
  s.sw.rows[0].from=0
@@ -42,6 +47,7 @@ export function vorbereiten(s,id,carry=[]){
  if(m.n===8)reduitDienstwaffen(s,m)
  fahrt.startFahrt(s,m)
  if(m.n===13)beginn(s)
+ if(m.n===9)oberalpLaden(s)
  return s
 }
 function schaltpunkt(m){
@@ -55,10 +61,11 @@ export function handgriff(s){
  const ziel=Object.keys(m.routes).length&&fahrt.fahrtZiel(s,m)
  if(ziel)return {...ziel,key:'fahrt',text:ziel.text||ziel.label}
  if(sw.seat)return null
- const pos=schaltpunkt(m)
- if(pos&&!sw.connected&&(m.n===2?übernahmeFrei(sw)&&len(s.p,pos)<=3.25:len(s.p,pos)<3.6)&&
+ const projektor=m.n===12&&sw.sendeschritt===1
+ const pos=projektor?projektorpult(m):m.n===5?buchse(sw,m.nodes.Bildwagen):schaltpunkt(m)
+ if(pos&&(!sw.connected||projektor||sw.bergung?.offen&&!sw.bergung.zieht)&&(m.n===2?übernahmeFrei(sw)&&len(s.p,pos)<=3.25:len(s.p,pos)<3.6)&&
     clear(s,eyes(s.p),{...pos,y:pos.y+1.15},.35))
-  return {key:'sendung',pos,text:m.n===2?'Geländewagen übernehmen':'Kamera anschliessen'}
+  return {key:'sendung',pos,text:m.n===2?'Geländewagen übernehmen':projektor?'Réduit und Thun zuschalten':m.n===12?'Original einspeisen':'Kamera anschliessen'}
  return türziel(s)
 }
 export function bediene(s,k,emit){
@@ -68,6 +75,14 @@ export function bediene(s,k,emit){
  const m=karte(s.op)
  if(k==='fahrt'){fahrt.einsteigen(s,m,emit);return true}
  if(k!=='sendung')return false
+ if(m.n===12)return handgriff(s)?.key==='sendung'&&einspeisen(s,m,emit)
+ if(m.n===5&&s.sw.bergung?.offen){
+  if(handgriff(s)?.key!=='sendung')return false
+  s.sw.bergung.offen=false;s.sw.rows[s.stage-1].acts++
+  sound(emit,'camera');emit({type:'hint',text:'Einspeisung wiederhergestellt · Beitrag läuft weiter'})
+  emit({type:'swissSave',beleg:true})
+  return true
+ }
  if(m.n===2&&(!übernahmeFrei(s.sw)||handgriff(s)?.key!=='sendung'))return false
  if(!s.sw.connected){
   s.sw.connected=true;s.sw.rows[s.stage-1].acts++
@@ -87,6 +102,7 @@ function pflicht(m,sw){
  if([6,9].includes(m.n)&&!sw.passed.heli)return m.routes.heli[0]
  if(m.n===10&&!sw.passed.ac)return N.Fernstation
  if(m.n===11&&!sw.passed.tank)return fahrzeug('tank')
+ if(m.n===11&&!sw.evidence)return N.Kulissenbau
  if([5,12].includes(m.n)&&sw.signal<1)return schaltpunkt(m)
  return m.exit
 }
@@ -113,6 +129,7 @@ function villenmotiv(s,m,sehen){
  let best,minimum=Infinity
  for(const b of m.motive){
   const {x,y,z,raum,typ}=b,ziel=m.nodes[raum]
+  if(raum==='Regie'&&s.sw.nachtspur?.gestoppt)continue
   if(Math.abs(s.p.y-ziel.y)>1.3||dist(s.p,ziel)>Math.max(3.1,ziel.w*.44))continue
   const d=len(a,b)
   // Von hinten und beinahe im Profil ist das Bild nicht lesbar.
@@ -154,16 +171,22 @@ function beleg(s,m,emit){
   sound(emit,'camera')
   return
  }
- const obj=({8:['Regie','Schnittplatz','Filmarchiv'],11:['Requisite','Kulissenbau']})[m.n]
- if(!obj)return
- for(const k of obj){
+ if(m.n===11){
+  const motiv=nachbau(s,m)
+  if(!motiv)return
+  sw.vergleich=motiv;sw.evidence=true
+  emit({type:'hint',text:'Bern · Vorlage und Nachbau gesichert',duration:4})
+  sound(emit,'camera')
+  emit({type:'swissSave',beleg:true})
+  return
+ }
+ if(m.n!==8)return
+ for(const k of ['Regie','Schnittplatz','Filmarchiv']){
   const p=N[k]
   if(!p||Math.abs(s.p.y-p.y)>1.3||dist(p,s.p)>Math.max(3.1,Math.min(7,(p.w||7)*.44)))continue
-  if(m.n===8){
-   if(!filmziel(s,m,k,true))continue
-  }else if(!clear(s,eyes(s.p),{x:p.x,y:p.y+1.32,z:p.z},.21))continue
+  if(!filmziel(s,m,k,true))continue
   sw.evidence=true
-  emit({type:'hint',text:({8:'Machtübergabe in Bern · Kopie gesichert',11:'Original und Nachbau gesichert'})[m.n],duration:4})
+  emit({type:'hint',text:'Machtübergabe in Bern · Kopie gesichert',duration:4})
   sound(emit,'camera')
   return
  }
@@ -182,25 +205,36 @@ export function verlauf(s,vor,i,dt,emit){
  }
  if(unbewaffnet(s))return
  if(m.n===13)return bahnhof(s,m,emit,abschnitt)
+ if(m.n<=4)nachtspur(s,m,emit)
+ if(m.n===9)oberalpSchritt(s,emit)
+ if(m.n===8)nachtschicht(s,dt,emit)
  if(m.n===1&&sw.tram>.86&&Math.hypot(p.x-20.5,p.z-167)<36)sw.ansageAb??=s.t
  const zone=untergrund(m,p.x,p.z,p.y,true)
  if(!sw.seat&&zone&&Math.abs(zone.y-p.y)<1.25){
   const ph=zone.phase
   if(!(m.n===10&&ph>=4&&!sw.passed.ac)&&!(m.n===9&&ph>=5&&!sw.passed.heli)&&
-     !(m.n===4&&ph===6&&!sw.evidence)&&!([5,12].includes(m.n)&&ph>=5&&!sw.connected))
+     !(m.n===4&&ph===6&&!sw.evidence)&&!([5,12].includes(m.n)&&ph>=5&&!sw.connected)&&
+     !(ph===6&&(m.n===11&&(!sw.evidence||!sw.passed.tank)||[5,12].includes(m.n)&&sw.signal<1)))
    abschnitt(s,ph,emit,zone.name||m.sections[ph-1])
  }
  abschnitt(s,sw.reached,emit,'Fahrt')
  beleg(s,m,emit)
  if(m.n===1&&!sw.evidence){lieferzeichen(s,m,emit);return}
  if(m.n===1&&r17Lesen(s))return
- if(sw.connected&&sw.signal<1&&[5,12].includes(m.n)){
-  const pos=schaltpunkt(m)
+ if(m.n===12&&sw.connected&&sw.signal<1){
+  abschnitt(s,5,emit,'Original eingespeist')
+  sendekontrolle(s,m,emit)
+ }
+ if(sw.connected&&sw.signal<1&&m.n===5){
+  if(sw.bergung?.offen)return nachziehen(s,dt,emit)
+  const pos=buchse(sw,schaltpunkt(m))
   abschnitt(s,5,emit,'Kamera angeschlossen')
   senderSchritt(s,pos,emit)
+  ankuppeln(s,emit)
+  if(sw.bergung?.offen)return
   if(!sw.unterbruch&&!gefahr(s,pos))sw.signal=1
-  else if(!sw.unterbruch)sw.signal=Math.min(1,sw.signal+dt/(m.n===5?65:70))
-  if(sw.signal===1){sw.sendestart=s.t;sound(emit,'camera');emit({type:'hint',text:m.n===5?'Die Spur wird vom Pass überlagert. Zum Seehangar!':'Die Aufnahme ist auf Sendung. Zur Dachterrasse!',duration:4})}
+  else if(!sw.unterbruch)sw.signal=Math.min(1,sw.signal+dt/65)
+  if(sw.signal===1){sw.sendestart=s.t;sound(emit,'camera');emit({type:'hint',text:'Die Spur wird vom Pass überlagert. Zum Seehangar!',duration:4})}
  }
  if(m.n===12&&sw.signal===1&&sw.abzug==null&&p.x>119&&p.y>=19.55)sw.abzug=s.t
  // Der bestätigte Handgriff gilt auch dann, wenn der letzte Schritt im

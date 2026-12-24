@@ -10,6 +10,11 @@ import {karte,untergrund} from '../swiss-karte.js'
 import {lauf} from '../swiss-lauf.js'
 import {fahrtZiel} from '../swiss-fahrt.js'
 import {stand,len} from '../space.js'
+import {erwartet} from './arsenal47-bestand-vergleich.mjs'
+
+// Frühere Profile haben noch keinen eigenen Schaft. Alle vorhandenen
+// Waffenfelder und Füllstände werden auch nach dem Laden verglichen.
+const bestandswaffe=g=>g&&!Object.hasOwn(g,'schaft')?erwartet(g):g
 
 const m=karte('swiss08')
 assert.equal(m.name,'Réduit')
@@ -43,9 +48,11 @@ for(const ort of orte){
  assert.equal(s.op,'swiss08')
  assert.equal(s.sw.n,8)
  for(const k of ['phase','evidence','reserve','doors','vorrat','ride','active'])assert.deepEqual(s.sw[k],alt.sw[k],ort+' '+k)
+ for(const e of alt.enemies)for(const teil of [e.drop,e.rearm])
+  if(teil?.gun)teil.gun=bestandswaffe(teil.gun)
  for(const k of ['checkpoint','stage','p','enemies','stats'])assert.deepEqual(s[k],alt[k],ort+' '+k)
- assert.deepEqual(s.w.slots,alt.w.slots)
- for(const [k,g] of Object.entries(alt.items))assert.deepEqual(s.items[k],g)
+ assert.deepEqual(s.w.slots,alt.w.slots.map(bestandswaffe))
+ for(const [k,g] of Object.entries(alt.items))assert.deepEqual(s.items[k],bestandswaffe(g))
  const {x,y,z}=s.p
  assert(stand(s,x,y,z),ort+' blockiert')
  assert(Math.abs(untergrund(m,x,z,y)-y)<.06,ort+' Boden')

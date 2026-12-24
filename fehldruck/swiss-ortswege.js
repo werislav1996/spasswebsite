@@ -101,9 +101,20 @@ export function ortswege(m,{P,W,L,N}){
    punkt('Gästeeingang',-104,66,0,1)],3.8)
   via('Gasthaus','Talstation',[punkt('Stationsgasse',-67,62,0,2),punkt('Stationsplatz',-44,43,0,2)],6)
   break
- case 12:
+ case 12:{
+  // In den Kulissen schnitt die schräge unterste Stufe den ganzen Querweg
+  // zur Bühne. Der Lauf bleibt in der Achse der oberen Glastür.
+  m.ortsplan=2
+  const raum=N.Kulissen,stiege=m.ways.find(e=>e.b===raum&&m.doors[e.a.door]?.from==='Glasbrücke')
+  const p=punkt('Kulissenpodest',stiege.a.x,13.28,raum.y,4)
+  m.links[raum.i]=m.links[raum.i].filter(([j])=>j!==stiege.a.i)
+  m.links[stiege.a.i]=m.links[stiege.a.i].filter(([j])=>j!==raum.i)
+  m.ways.splice(m.ways.indexOf(stiege),1)
+  W(stiege.a,p,3.25,'indoor')
+  W(p,raum,2,'indoor')
   via('Schaltraum','Seitenausgang',[punkt('Kabeltrasse',116,50,12,5),
    punkt('Bühnentor',138,50,12,5),punkt('Ladehof Medienhaus',138,79,12,6),punkt('Antritt Technik',167,83,12,6)],5)
   break
+ }
  }
 }

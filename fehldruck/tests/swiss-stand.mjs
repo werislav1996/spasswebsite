@@ -40,7 +40,7 @@ for(const op of ['swiss05','swiss12']){
  assert(q.unterbruch);assert.equal(q.signal,standsignal)
  gegner.stun=neu.t+2
  verlauf(neu,neu.p,{},dt,pause)
- assert(!q.unterbruch&&q.signal>standsignal)
+ assert(!q.unterbruch&&(q.n===12?q.signal===standsignal:q.signal>standsignal))
  for(const patch of [
   f=>f.sw.signal=1.2,f=>f.sw.active+=1,f=>f.sw.rows[0].ready=['R4'],
   f=>f.sw.n=8,f=>f.enemies.pop(),f=>f.sw.doors[0].open=-1,

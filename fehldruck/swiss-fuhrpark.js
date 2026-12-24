@@ -7,8 +7,8 @@ import {dachAchse,dachWaffe,geleitWaffe} from './swiss-dachstation.js'
 // Wagenrahmen. +x zeigt zur Beifahrerseite, -z nach vorn, y=0 an die Fahrbahn.
 // Hier kein Zugriff auf THREE/DOM, damit Simulation und Prüfstand identisch sind.
 import {karte} from './swiss-karte.js'
-import {fahrzeugMasse,achse,lokal,platz} from './swiss-fahrzeugrahmen.js'
-export {fahrzeugMasse,achse,lokal,platz,sitz} from './swiss-fahrzeugrahmen.js'
+import {fahrzeugMasse,achse,lokal,platz,vorOrt} from './swiss-fahrzeugrahmen.js'
+export {fahrzeugMasse,achse,lokal,platz,sitz,vorOrt} from './swiss-fahrzeugrahmen.js'
 export function ausstieg(v,index){
  const {w,d}=fahrzeugMasse(v.kind)
  // Festmacher am Werftkai. Der Bootsführer tritt vor dem Poller auf
@@ -36,7 +36,7 @@ export function eigeneWanne(s,p,x,z,r){
  return rand<r&&rand<=abstand(p)
 }
 export function fahrzeugSchaden(s,v,schaden,emit=()=>{}){
- if(!v||v.hp<=0||!Number.isFinite(schaden)||schaden<=0||['gondel','kabine'].includes(v.kind))return false
+ if(!vorOrt(v)||v.hp<=0||!Number.isFinite(schaden)||schaden<=0||['gondel','kabine'].includes(v.kind))return false
  v.hp=Math.max(0,v.hp-schaden)
  v.hit=s.t
  if(!v.hp){
@@ -205,7 +205,7 @@ export function fuhrparkSperre(s,statisch=true){
  for(const flotte of [sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
   if(v.kind==='kabine'&&v.halte)schacht(boxes,v)
   if(v.id==='swiss06/R1')liegehalle(boxes,v)
-  if(v.id===sw.seat||v.kind==='ac'||v.escaped||v.gone||v.departed||v.weg||v.offmap||v.gesunken!=null)continue
+  if(v.id===sw.seat||v.kind==='ac'||!vorOrt(v))continue
   if(sw.n===3&&v.kind==='car')boxes.push(...wagenTeile(v))
   else if(flotte===sw.konvoi&&sw.n!==13&&(v.kind==='tank'||v.kind==='apc')){
    if(!v.hp)boxes.push({...hülle(v),panzerwrack:true})
@@ -236,7 +236,7 @@ export function fahrklang(s,loop){
  let fremd=0,fremdPan=0
  let rotor=0,diesel=0,kette=0,pan=0,rpm=1,schiff=0,welle=0,richtung=0,fahrt=1
  for(const q of s.sw.konvoi||[]){
-  if(q.escaped||q.gone||q.hp<=0)continue
+  if(!vorOrt(q)||q.hp<=0)continue
   const x=q.x-s.p.x,z=q.z-s.p.z,d=Math.hypot(x,q.y-s.p.y,z)
   if(v&&q.speed&&(v.kind==='tank'||v.kind==='car')){
    const gain=(q.kind==='apc'?.32:.245)/(1+(d/(q.kind==='apc'?157:46))**2)

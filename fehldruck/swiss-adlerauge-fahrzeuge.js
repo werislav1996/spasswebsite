@@ -1,19 +1,19 @@
 import {kurse,ort} from './swiss-adlerauge-talplan.js'
 import {wagen,signale} from './swiss-adlerauge-zug.js'
 import {abfahrt,ausladen,protokoll} from './swiss-konvoi.js'
-import {achse,sitz,fahrzeugMasse} from './swiss-fuhrpark.js'
+import {achse,sitz,fahrzeugMasse,vorOrt,wrackKontur} from './swiss-fuhrpark.js'
 import {kettenweg} from './swiss-strassenantrieb.js'
 import {rotorLauf} from './swiss-heligeschuetz.js'
 import {len,angle,face,clamp,clear,sound,dist} from './space.js'
 const kfz=v=>v.id.slice(8)
 const punkt=({x,y,z})=>({x,y,z})
 const soll=v=>v.kind==='apc'?3:2
-const aktiv=v=>v.hp>0&&!v.abbruch&&!v.escaped&&v.zustand!=='bereit'&&v.zustand!=='abdrehen'
+const aktiv=v=>vorOrt(v)&&v.hp>0&&!v.abbruch&&v.zustand!=='abdrehen'
 const schwer=v=>v.kind==='apc'||v.kind==='heli'
 export const talGefahr=s=>s.sw.konvoi.filter(v=>aktiv(v)&&schwer(v)).map(v=>({...v,bedarf:soll(v)-v.treffer}))
 export function talKoerper(s){
  const q=s.sw.adlerauge.zug
- const fahrzeuge=s.sw.konvoi.filter(v=>!v.escaped).map(v=>{
+ const fahrzeuge=s.sw.konvoi.filter(vorOrt).map(v=>{
   const m=fahrzeugMasse(v.kind),h=v.kind==='heli'?2.72:m.h-.25
   return {id:v.id,x:v.x,y:v.y+h*.5,z:v.z,w:m.w,h,d:m.d,yaw:v.yaw,aktiv:schwer(v)&&aktiv(v)}
  })
@@ -87,7 +87,7 @@ export function talTreffer(s,v,schaden,emit=()=>{},waffe){
 function ankunft(s,v,emit){
  v.speed=0;v.stand=s.t;v.bremslicht=true
  if(v.zustand==='abdrehen'){
-  v.zustand='abgefahren';v.escaped=true
+  v.zustand='abgefahren';v.escaped=true;wrackKontur(s)
   for(const id of v.sitze)if(s.enemies[id].board)s.enemies[id].escaped=true
  }else{
   v.zustand=v.bleiben?'Posten':'öffnen'
@@ -133,7 +133,7 @@ function ausstiegAbbrechen(s,v,dt){
 }
 function befehl(s,v,emit){
  const q=s.sw.adlerauge.zug,id=kfz(v)
- if(!q.zeit||v.hp<=0)return
+ if(q.zeit<5||v.hp<=0)return
  if(id==='R1')meldung(s,1,emit,'Transporter an der Westgalerie')
  else if(id==='R2'&&q.x>=-30)meldung(s,2,emit,'Rotoren · Transportheli von Nordost')
  else if(id==='apcWest'&&q.x>=-38||id==='apcOst'&&q.x>=1||id==='heliAngriff'&&q.x>=21){
@@ -146,11 +146,11 @@ export function fahrzeuge(s,dt,emit){
  for(const v of s.sw.konvoi){
   if(v.escaped)continue
   if(v.zustand==='bereit')befehl(s,v,emit)
+  if(!vorOrt(v))continue
   if(v.kind==='heli'){
-   rotorLauf(v,!['bereit','Wrack'].includes(v.zustand),dt)
+   rotorLauf(v,v.zustand!=='Wrack',dt)
    if(!v.speed)v.bank=(v.bank||0)*Math.exp(-dt*3)
   }
-  if(v.zustand==='bereit')continue
   if(v.zustand==='abdrehen'&&!v.ausstieg)v.door=Math.max(0,v.door-dt*1.7)
   if(v.ausstieg&&v.abbruch)ausstiegAbbrechen(s,v,dt)
   else if(['anfahren','unterwegs','abdrehen'].includes(v.zustand))unterwegs(s,v,dt,emit)
@@ -172,21 +172,25 @@ export function fahrzeuge(s,dt,emit){
    if(!e.board||v.ausstieg?.figur===id)continue
    Object.assign(e,sitz(v,e.seat));e.duck=.39;e.eye=1.17;e.walk=0
   }
-  const sollPhase=kfz(v)==='apcWest'?1:2
+  const sollPhase=kfz(v)==='apcWest'?1:2,bezogen=v.angriff
   v.angriff=false
   if(v.zustand!=='Posten')continue
   if(q.phase>sollPhase){rueckzug(v);continue}
   // Der Strahl beginnt an der Rohrmündung vor dem eigenen Turm bzw.
   // unter der Kanzel. Der grosse Hüllkörper darf die Mündung nicht schlucken.
-  const ziel=signale[sollPhase]
+  // Während der Vorwarnung schwenkt das Geschütz auf den belegten
+  // Wagen. Den ersten freien Kontakt prüft der Angriff bis zum Einschlag.
+  const aufZug=q.angriff?.quelle===v.id
+  const ziel=aufZug?wagen(q,q.angriff.ziel):signale[sollPhase]
   const von=v.kind==='heli'?achse(v,0,0,-.14):achse({...v,yaw:v.turret},0,-2.96,2.78)
-  const punkt={...ziel,y:ziel.y+1.32,z:ziel.z+(von.z<ziel.z?-.26:.26)}
+  const punkt=aufZug?{...ziel,y:ziel.y+.32}:{...ziel,y:ziel.y+1.32,z:ziel.z+(von.z<ziel.z?-.26:.26)}
   const delta=angle(face(v,ziel)-v.turret)
   v.turret+=clamp(delta,-dt*1.35,dt*1.35)
   v.pitch=Math.atan2(punkt.y-von.y,dist(v,ziel))
   const e=s.enemies[v.sitze[1]]
-  if(q.phase!==sollPhase||Math.abs(delta)>.045||s.t-v.stand<1.35||!e.hp||!e.board||e.stun>s.t||e.burn||e.disarmed)continue
-  if(!clear(s,von,punkt))continue
+  if(q.phase!==sollPhase||s.t-v.stand<1.35||!e.hp||!e.board||e.stun>s.t||e.burn||e.disarmed)continue
+  if(aufZug||bezogen&&Math.abs(delta)>.045){v.angriff=true;continue}
+  if(Math.abs(delta)>.045||!clear(s,von,punkt))continue
   v.angriff=true
   if(s.t>=(v.salvo??0)){
    v.salvo=s.t+1.7

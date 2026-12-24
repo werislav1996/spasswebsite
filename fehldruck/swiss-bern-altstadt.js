@@ -194,7 +194,10 @@ function laubengasse(k,m,bewegt){
   const z=142+s*5.58
   const reihe=m.props.filter(b=>b.room==='Lauben'&&b.type==='pfeiler'&&Math.sign(b.z-142)===s).sort((a,b)=>a.x-b.x)
   for(const p of reihe){
-   B(p.x,12+r.h/2,p.z,.601,r.h,.603,0x918a74,2)
+   const sand=[0x90917b,0x89907f,0x99977d,0x94947f][Math.abs(Math.round(p.x*11))%4]
+   B(p.x,12+r.h/2,p.z,.601,r.h,.603,sand,17)
+   for(let j=0;j<5;j++)B(p.x,12.79+j*.414,p.z,.609,.018,.611,0x565a4d)
+   B(p.x,12.084,p.z,.679,.168,.677,0x4c5147)
    B(p.x,12.36,p.z,.65,.72,.65,0x746e5d,17)
    B(p.x,14.99,p.z,.87,.29,.86,hell,17)
    k.shade(p.x,12.01,p.z,1.38,2.55)
@@ -223,6 +226,9 @@ function laubengasse(k,m,bewegt){
   a(2.93,1.33,.19,1.84,2.66,.09,i===4?gruen:holz,19)
   a(2.93,1.77,.246,1.42,1.25,.061,0x5b776e,6)
   a(2.34,1.08,.293,.053,.369,.065,messing)
+  a(2.93,.033,.71,1.73,.052,.88,0x827e6e,17)
+  a(2.89,.062,.79,.89,.009,.71,0xa49c85,4)
+  k.sign(String(18+i*2),x+1.95,14.18,v+.09,.34,.26,0,paper,gruen)
   if(i===0){
    for(const j of [-1,0,1]){
     const u=-.98+1.61*j
@@ -462,6 +468,35 @@ function endhalt(k,stadt){
  const {box:B,wire:W}=k
  // R1 behält die ganze zwölf Meter breite Strasse. Der geschwungene
  // Schienenstrang verläuft jenseits der überdeckten Haltekante.
+ // Der Fahrdraht ruht auf dem Vordach und folgt der Gleismitte.
+ const draht=t=>[-174.21+9*Math.cos(t),17.56,187+9*Math.sin(t)]
+ W(-165.21,17.56,162,...draht(0),.054,schiefer)
+ for(let i=0;i<10;i++)W(...draht(i*R/10),...draht((i+1)*R/10),.054,schiefer)
+ for(const z of [176,184]){
+  W(-160.5,14.94,z,-160.5,18.41,z,.084,gruen)
+  W(-160.5,18.36,z,-165.21,17.56,z,.071,gruen)
+ }
+ W(-179.62,19.42,162,-165.21,17.56,162,.058,schiefer)
+ // Abspannung über dem Scheitelpunkt und Ausfahrt zur nächsten Häuserzeile.
+ for(const t of [P/4,R]){
+  const [x,y,z]=draht(t),a=x+2.46*Math.cos(t),b=z+2.46*Math.sin(t)
+  B(a,15.17,b,.16,6.43,.16,gruen,6)
+  W(a,18.33,b,x,y,z,.069,gruen)
+ }
+ W(...draht(R),-181.96,17.56,196,.054,schiefer)
+ // Der Depothof hat dasselbe Pflasterniveau wie die Gleise. Die
+ // anschliessenden Häuser stehen mit ihrer ganzen Tiefe auf dem Sockel.
+ B(-192.5,5.965,203.75,25,11.96,41.5,0x827b69,2)
+ for(const [x,z] of [[-188.32,184.86],[-188.32,207.06]]){
+  B(x,15.34,z,13.85,7.3,7.88,0x998a72,2)
+  B(x,19.03,z,14.33,.37,8.12,schiefer,6)
+  for(const dz of [-2.31,0,2.31]){
+   B(x+6.95,15.18,z+dz,.12,2.37,1.68,0x314448,6)
+   B(x+7.04,14,z+dz,.36,.13,1.9,hell)
+  }
+ }
+ B(-181.74,14.86,196,1.05,5.91,6.1,gruen,6)
+ k.sign('DEPOT   3',-181.19,17.07,196,4.55,.65,R,paper,gruen)
  B(-150,6.01,196.5,60,11.89,56,0x827b69,2)
  B(-160.14,12.02,181,7.82,.21,19,stein,22)
  for(const z of [176,180,184]){
@@ -476,8 +511,9 @@ function endhalt(k,stadt){
   const punkt=t=>[-174.21+(9+s*.556)*Math.cos(t),12.034,187+(9+s*.556)*Math.sin(t)]
   W(-165.21+s*.556,12.034,162,...punkt(0),.093,steel,'beam')
   for(let i=0;i<10;i++)W(...punkt(i*R/10),...punkt((i+1)*R/10),.093,steel,'beam')
+  W(...punkt(R),-181.54,12.034,196+s*.556,.093,steel,'beam')
  }
- for(const [x,z] of [[-174,194],[-171,168],[-129,182],[-138,197]])stadt(k,x,11.9,z,10.54,14.66,13.7,0x938b78,[0,1,2,3],true)
+ for(const [x,z] of [[-187,196],[-172.5,168],[-129,182],[-138,197]])stadt(k,x,11.9,z,10.54,14.66,13.7,0x938b78,[0,1,2,3],true)
  for(const [x,j] of [[-168,2],[-156,3],[-144,2],[-132,4]])giebel(k,x,11.91,212,12,12,P,j,j%2?0xbba37c:0xa29e89,true)
 }
 

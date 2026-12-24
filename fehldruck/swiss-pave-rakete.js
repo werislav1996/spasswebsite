@@ -3,13 +3,12 @@
 import {karte} from './swiss-karte.js'
 import {imSee,seespiegel} from './swiss-seeprofil.js'
 import {add,angle,clamp,dist,face,len,smokeFree,wall} from './space.js'
-import {achse,fahrzeugMasse} from './swiss-fuhrpark.js'
+import {achse,fahrzeugMasse,vorOrt} from './swiss-fuhrpark.js'
 import {kabinenpunkt} from './swiss-heligeschuetz.js'
 
 export const ton=(emit,aktion)=>emit({type:'paveton',aktion})
 function besetzt(s,w){
- return w&&w.hp>0&&!w.defekt&&!w.gone&&!w.departed&&!w.weg&&!w.offmap&&!w.escaped&&
-  w.gesunken==null&&w.zustand!=='Wrack'&&w.sitze?.some(j=>{
+ return vorOrt(w)&&w.hp>0&&!w.defekt&&w.zustand!=='Wrack'&&w.sitze?.some(j=>{
    const e=s.enemies[j]
    return e?.board===w.id&&e.hp>0&&!e.escaped&&!e.resigned
   })

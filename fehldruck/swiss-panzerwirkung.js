@@ -1,5 +1,5 @@
 // Panzerung gehört dem gegnerischen Konvoi. Adlerauge hat eigene Abfangregeln.
-import {achse,lokal,fahrzeugMasse,panzerKontur} from './swiss-fuhrpark.js'
+import {achse,lokal,fahrzeugMasse,panzerKontur,vorOrt} from './swiss-fuhrpark.js'
 import {len,clear,clamp} from './space.js'
 
 export const gepanzert=v=>v.kind==='tank'||v.kind==='apc'
@@ -43,7 +43,7 @@ export function panzerwirkung(v,schaden,waffe,station,kontext){
 export function panzerDruck(s,src,radius,kraft,direkt,treffer){
  if(s.sw.n===13||!(radius>0))return
  for(const v of s.sw.konvoi){
-  if(!gepanzert(v)||v.id===direkt||v.escaped||v.hp<=0||len(v,src)>radius+6)continue
+  if(!gepanzert(v)||v.id===direkt||!vorOrt(v)||v.hp<=0||len(v,src)>radius+6)continue
   let abstand=radius,at
   for(const {p,w,h,d} of panzerKontur(v)){
    const q=lokal(p,src)

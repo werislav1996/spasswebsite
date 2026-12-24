@@ -1,3 +1,5 @@
+import {wagenGruppe,buchse} from './swiss-abschleppdienst.js'
+import {pruefspur} from './swiss-sonnrain-halle.js'
 // Die begehbaren Räume stehen in swiss-karte. Die Ortsdetails verwenden die
 // fertigen Kanten dieser Räume, einschliesslich versetzter Flügel und Portale.
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -266,11 +268,17 @@ function reuss(k,m,bewegt){
   front(k,x,4,z,w,n,a,n===3?0xc39c69:0xa98b6b,s,'haus')
  for(const q of m.props.filter(b=>b.type==='brot'))k.flat(q.x,q.y-q.h/2+.029,q.z,4.22,3.83,honig,13)
  const u=m.nodes.Bildwagen
- for(const z of [-.08,.08])for(let i=0;i<3;i++)W(u.x,u.y+.032,u.z+z,u.x-3.4,u.y+.028,u.z+1.43+z+.09*i,.039,black)
- for(let j=0;j<3;j++)B(u.x-.47+j*.45,4.023,u.z-.93,.33,.028,.092,honig)
+ wagenGruppe(k,bewegt,()=>{
+  for(const z of [-.08,.08])for(let i=0;i<3;i++)W(u.x,u.y+.032,u.z+z,u.x-3.4,u.y+.028,u.z+1.43+z+.09*i,.039,black)
+  for(let j=0;j<3;j++)B(u.x-.47+j*.45,4.023,u.z-.93,.33,.028,.092,honig)
+ })
  const blinker=k.begin(u.x,4.08,u.z)
  k.flat(u.x,4.08,u.z,4,4,0xe1ad53,13);k.end()
- bewegt.push((s,o)=>blinker.visible=!!s.sw.unterbruch&&(o.motion||s.t%.76<.4))
+ bewegt.push((s,o)=>{
+  const p=buchse(s.sw,u)
+  blinker.position.set(p.x,4.08,p.z)
+  blinker.visible=!!(s.sw.unterbruch||s.sw.bergung?.offen)&&(o.motion||s.t%.76<.4)
+ })
  parzelle(k,m,[['Gewölbe','stein'],['Arkaden','stein'],['Alte Markthalle','atelier']])
  for(let j=0;j<6;j++){
   const x=-43+j*7.5
@@ -347,29 +355,7 @@ function schoe(k,m){
 }
 function reduit(k,m){
  const {box:B,cyl:C,wire:W,sign:S}=k
- // Torsturz mit versenkten Bolzen, Schutzrahmen und gelbem Prüfstreifen.
- for(const x of [-285.24,-283.94,-282.1,-275.38,-266.12]){
-  for(const s of [-1,1]){
-   const z=-141.8+s*5.01
-   B(x,11.85,z,.44,3.72,.456,0x354542,6)
-   B(x-.03,11.01,z,.49,.71,.51,0xcea13f,11)
-   W(x,12.89,z,x,13.58,z-s*.86,.31,steel,'beam')
-   for(let i=1;i<5;i++)C(x-.242,10+i*.79,z,.131,.091,.131,light,6,0,0,R)
-  }
-  B(x,13.59,-141.8,.49,.33,10.42,0x465454,6)
-  B(x,13.391,-141.8,.21,.072,2.1,0xd0e0bc,12)
- }
- S('FZ    /    PRÜFSTAND',-284.08,12.61,-136.04,2.62,.462,-R,paper,0x234337)
- for(const s of [-1,1])for(let i=0;i<5;i++){
-  B(-280+i*3.32,10.023,-145+s*.77,3.26,.024,.39,0x535451,4)
-  B(-280+i*3.32,10.031,-145+s*1.49,2.31,.026,.077,honig)
- }
- B(-276,10.03,-145,6.28,.042,.96,charcoal,7)
- for(let u=0;u<20;u++)B(-278.95+u*.3,10.062,-145,.123,.024,.91,steel,6)
- for(let j=0;j<5;j++){
-  if(!j)B(-280.17,11.2,-136.43,.51,.81,.039,0x252e31)
-  C(-283.5,14.25+j*.21,-140,.17,15,.17,j%2?0x362829:0x354440,6,R)
- }
+ pruefspur(k,m)
  for(const r of m.props.filter(p=>p.type==='einzelbett'||p.type==='bett')){
   B(r.x,r.y+r.h/2+.058,r.z,.41,.106,.56,0x796f52,19)
  }
@@ -506,14 +492,20 @@ function bern(k,m){
 }
 function anschluss(k,r,bewegt){
  const {x,y,z}=r
+ const kontakt=k.begin(x,y,z)
  k.box(x,y+.034,z,.55,.068,.36,charcoal,6)
  for(const i of [-1,1])k.wire(x+i*.165,y+.047,z,x+i*.165,y+.041,z-1.02,.04,i===1?ox:black)
+ k.end()
  for(const [i,f] of [honig,0x50ed9c,0xff4c36].entries()){
   const q=k.begin(x,y,z)
   k.box(x,y+.079,z,.29,.032,.084,f,12)
   k.flat(x,y+.097,z,.97,.69,f,13)
   k.end()
-  bewegt.push(s=>q.visible=i===(s.sw.unterbruch?2:s.sw.signal||s.sw.connected?1:0))
+  bewegt.push(s=>{
+   const p=buchse(s.sw,r)
+   kontakt.position.set(p.x,y,p.z);q.position.set(p.x,y,p.z)
+   q.visible=i===(s.sw.unterbruch||s.sw.bergung?.offen?2:s.sw.signal||s.sw.connected?1:0)
+  })
  }
 }
 export function ortsbau(k,m,bewegt){

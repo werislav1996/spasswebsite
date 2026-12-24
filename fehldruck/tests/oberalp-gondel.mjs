@@ -9,7 +9,7 @@ import {karte} from '../swiss-karte.js'
 import {lesen} from '../swiss-lauf.js'
 import {aufgabe} from '../swiss-einsatz.js'
 import {stand,len,angle,face,dist,clear} from '../space.js'
-import {lokal,fahrzeugMasse} from '../swiss-fuhrpark.js'
+import {lokal,fahrzeugMasse,vorOrt} from '../swiss-fuhrpark.js'
 const dir=process.argv[2],dt=1/120,m=karte('swiss09'),N=m.nodes
 assert.equal(m.name,'Weisser Tod')
 const seil=m.ways.find(w=>w.kind==='cable')
@@ -60,6 +60,11 @@ for(let n=0;n<2;n++){
  for(let j=0;j<120*56&&s.sw.seat;j++){
   const ziel=fahrtZiel(s,m)
   if(v.state==='fahrt'){
+   const heli=s.sw.ride.flotte.find(q=>q.id==='heli')
+   const kommt=id=>vorOrt(s.sw.konvoi.find(q=>q.id==='swiss09/'+id))
+   assert(!kommt('R3'))
+   assert.equal(kommt('leitung'),!!n||v.meter>=145)
+   assert.equal(vorOrt(heli),!!n||v.meter>=222)
    if(!fahrt&&n)console.log('Rückfahrt, gemeinsamer Zieltext',aufgabe(s)[0])
    fahrt??=s.t
    if(!n&&v.x>385&&v.x<385.07)nordfenster(structuredClone(s))

@@ -1,6 +1,6 @@
 // Nur die vier bereits besetzten Wagen der Mittelland-Etappe.
 import {angle,clamp,clear,dist,face,len} from './space.js'
-import {achse,lokal,eigeneFahrt} from './swiss-fuhrpark.js'
+import {achse,lokal,eigeneFahrt,vorOrt} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
 import {karte} from './swiss-karte.js'
 import {geleitWaffe} from './swiss-dachstation.js'
@@ -97,7 +97,7 @@ function sichtbar(s,v,auto){
 }
 function luecke(s,v,ort,abstand){
  for(const w of [...s.sw.konvoi,...s.sw.ride.flotte]){
-  if(w===v||w.escaped||w.gone||Math.abs(w.y-ort.y)>3||dist(w,ort)>abstand+8)continue
+  if(w===v||!vorOrt(w)||Math.abs(w.y-ort.y)>3||dist(w,ort)>abstand+8)continue
   const q=lokal(ort,w)
   if(Math.abs(q.x)<2.55&&Math.abs(q.z)<abstand)return false
  }
@@ -185,6 +185,10 @@ export function eskortieren(s,v,dt,emit,frei,besetzt,halt,log){
   // Der schwarze Wagen bremst in der Röhre vor der Innenkurve.
   const roehre=map.nodes.Röhre
   if(dist(v,roehre)<95)tempo=Math.min(tempo,23)
+  // Die Zufahrt fällt von der Schnellstrasse auf 80 km/h ab. Der
+  // Fahrer hält diese Geschwindigkeit bis zum echten Abzweig am
+  // Rasthof, auch wenn Martin anhält oder die Uferstrasse nimmt.
+  if(v.x>=map.nodes.Bremszone.x&&v.x<map.nodes.Halten.x)tempo=Math.min(tempo,80/3.6)
  }
  // Krümmung im Bremsweg, nicht der Abstand zu einer festen Weltachse.
  for(const vor of [0,21,44,72]){
@@ -214,7 +218,7 @@ export function eskortieren(s,v,dt,emit,frei,besetzt,halt,log){
   }
   if(g.ausweichen)spur=g.ausweichen
   for(const w of [...s.sw.konvoi,...s.sw.ride.flotte]){
-   if(w===v||w.escaped||w.gone||Math.abs(w.y-v.y)>2||dist(v,w)>55)continue
+   if(w===v||!vorOrt(w)||Math.abs(w.y-v.y)>2||dist(v,w)>55)continue
    const q=lokal(v,w)
    if(Math.abs(q.x)<2.4&&q.z<0)tempo=Math.min(tempo,Math.sqrt(Math.max(0,w.speed)**2+2*v.bremse*Math.max(0,-q.z-6)))
   }

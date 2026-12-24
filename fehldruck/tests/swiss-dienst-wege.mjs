@@ -10,7 +10,7 @@ import {karte} from '../swiss-karte.js'
 import {tueren,tuerGriff,türziel,weg} from '../swiss-wege.js'
 import {dienstSchritt,uebergabe,validGeleit,validSwissDienst,gefahr} from '../swiss-dienst.js'
 import {sitz,ausstieg} from '../swiss-fuhrpark.js'
-import {transportTreffer} from '../swiss-konvoi.js'
+import {abfahrt,transportTreffer} from '../swiss-konvoi.js'
 import {bediene,verlauf} from '../swiss-einsatz.js'
 import {lesen} from '../swiss-lauf.js'
 const stumm=()=>{},punkt=({x,y,z})=>({x,y,z})
@@ -281,14 +281,17 @@ if(dabei(3)){
 for(const n of [5,12])if(dabei(n)){
  const leer=start(n),m=karte(leer.op)
  const ziel=m.nodes[n===5?'Bildwagen':'Bildtechnik']
+ // Isolierte Variante ohne Gegenwehr. Mit dem Fahrbefehl die schon
+ // vorhandene Besatzung vor den gezielten Testtreffern freigeben.
+ for(const v of leer.sw.konvoi)abfahrt(leer,v,stumm)
  for(const e of leer.enemies)aus(leer,e)
  const punkte=[leer.energy,leer.stats.kills]
- bediene(leer,'sendung',stumm)
+ anschliessen(leer,stumm)
  lauf(leer,.2)
  assert.equal(leer.sw.reserve[2].status,'ausgefallen')
  assert(!wagen(leer,3).strecke&&!gefahr(leer,ziel))
  verlauf(leer,leer.p,{},1/120,stumm)
- assert.equal(leer.sw.signal,1)
+ assert.equal(leer.sw.signal,n===5?1:1/3)
  const neu=laden(leer)
  bediene(neu,'sendung',stumm);lauf(neu,1)
  assert.deepEqual([neu.energy,neu.stats.kills],punkte)
@@ -297,7 +300,7 @@ for(const n of [5,12])if(dabei(n)){
  const block=v.kurs.at(-1)||v
  // Für die Blockade wird die örtliche Wache vorher ausgeschaltet.
  for(const e of spät.enemies)if(!e.sw.reserve&&len(block,e)<69)aus(spät,e)
- bediene(spät,'sendung',stumm)
+ anschliessen(spät,stumm)
  // Erst am stehenden Wagen die Trittfläche besetzen. Auf der Anfahrt
  // reagiert der Fahrer bereits mit einem Nothalt auf ein Hindernis.
  for(let i=0;i<21*30&&v.zustand!=='öffnen';i++)lauf(spät,1/30)
@@ -353,8 +356,12 @@ if(dabei(9)){
  assert.deepEqual(punkt(va),punkt(vb))
  assert(va.strecke>400&&va.fahrt>=2)
  const c=start(9),vc=wagen(c,3)
- transportTreffer(c,vc,999,stumm)
- ruf(c,3);lauf(c,35)
+ assert(!transportTreffer(c,vc,999,stumm))
+ ruf(c,3);lauf(c,32)
+ assert(!transportTreffer(c,vc,999,stumm))
+ lauf(c,1.2)
+ assert(transportTreffer(c,vc,999,stumm))
+ lauf(c,35)
  assert(!vc.strecke&&!vc.hp)
  assert.equal(c.sw.reserve[2].status,'ausgefallen')
  console.log('swiss09 · gleiche Flugposition nach Blickwechsel, ausgefallener Heli bleibt am Boden')
@@ -398,8 +405,11 @@ if(dabei(10)){
   console.log('10 → 11 ·',1/dt,'Hz, Mindestabstand',min.toFixed(2),'m, 2 Wagen, 5 übernommene Personen')
  }
  const teil=start(10)
- transportTreffer(teil,teil.sw.konvoi.find(q=>q.id==='swiss10/escort'),1,stumm)
- ruf(teil,3);lauf(teil,65)
+ const escort=teil.sw.konvoi.find(q=>q.id==='swiss10/escort')
+ assert(!transportTreffer(teil,escort,1,stumm))
+ ruf(teil,3);lauf(teil,1/30)
+ assert(transportTreffer(teil,escort,1,stumm))
+ lauf(teil,65)
  assert.deepEqual(uebergabe(teil).map(v=>v.id),['swiss10/R3'])
 }
 if(dabei(11)){
@@ -436,3 +446,4 @@ if(dabei(12)){
  assert(sitzer(s,3).every(e=>e.angekommen>e.ausstieg))
  console.log('swiss12 · ausgeschiedener Kommandant bleibt ausgeschieden, vier Ankünfte im Foyer')
 }
+import {anschliessen} from './bern-schritte.mjs'

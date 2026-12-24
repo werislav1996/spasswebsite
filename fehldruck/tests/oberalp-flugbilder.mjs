@@ -40,7 +40,7 @@ assert.equal(eigeneFahrt(s),v)
  writeFileSync(join(ziel,'blick-dach.json'),raw)
  console.log('dach',25.5,...[h.x,h.y,h.z,b.yaw,b.pitch].map(x=>x.toFixed(3)))
 }
-const blick=new Map([[19,'grat'],[29,'gratmitte'],[35,'gratende'],[85.1,'raupe2'],[108.9,'raupe1'],[138,'r3']])
+const blick=new Map([[19,'grat'],[29,'gratmitte'],[35,'gratende'],[81.1,'raupe2'],[108.9,'raupe1'],[138,'r3']])
 for(let j=1;j<=190*120&&v.state==='fahrt';j++){
  const t=j/120,id=t<68?'leitung':t<95?'raupe2':t<111?'raupe1':'R3'
  const w=s.sw.konvoi.find(q=>q.id==='swiss09/'+id)
@@ -51,11 +51,13 @@ for(let j=1;j<=190*120&&v.state==='fahrt';j++){
   dx=.034
   dy=clamp(Math.atan2(d.y-b.y,dist(b,d))-s.p.pitch,-.029,.029)
  }
- step(s,{dx,dy},dt)
+ step(s,{dx,dy,flare:!!v.flugschutz?.flug.length},dt)
  const name=blick.get(t)
  if(!name)continue
  const b=fahrtBlick(s,m),h=sichtfenster(s,m,w)
+ if(name==='gratende')assert(s.sw.oberalp.erkannt)
  if(name==='gratmitte'){
+  assert(s.sw.oberalp.verdeckt&&!s.sw.oberalp.erkannt)
   const yaw=face(b,w),pitch=Math.atan2(w.y+.85-b.y,dist(b,w))
   assert.equal(wall(s,b,vec(yaw,pitch),len(b,w)).body?.kind,'sflug')
  }else{

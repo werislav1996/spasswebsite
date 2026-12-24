@@ -53,7 +53,7 @@ for(const n of folge){
  assert(wiederholung.sw.probe&&l.schreibe(wiederholung))
  assert.equal(before,db.get(prefix+'aktuell'))
  const cps=[]
- const daten=spielen(s,0,(e,q)=>{if(e.type==='swissSave'){if(!e.landung&&!e.auftakt&&!e.einstieg)cps.push(q.stage);sichern(q)}})
+ const daten=spielen(s,0,(e,q)=>{if(e.type==='swissSave'){if(!e.landung&&!e.auftakt&&!e.einstieg&&!e.beleg)cps.push(q.stage);sichern(q)}})
  assert.deepEqual(cps,[...new Set(cps)].sort())
  assert(s.sw.done&&s.mode==='report')
  const ziel=l.ziel(s)

@@ -29,7 +29,9 @@ for(let x=60.55;x<113.5;x+=.17){
  }
  for(const seite of [-1,1]){
   assert(!stand(probe,x,36,alt.z+4*seite))
-  assert.equal(untergrund(m,x,alt.z+4.55*seite,100),-50)
+  // Unter dem freien Brückenrand quert jetzt der Inspektionssteg.
+  const steg=N['Unter der Steinbrücke']
+  assert.equal(untergrund(m,x,alt.z+4.55*seite,100),Math.abs(x-steg.x)<=1.42?steg.y:-50)
   const p={x,y:36.57,z:alt.z},d={x:0,y:0,z:seite}
   assert.equal(wall(probe,p,d,5).body?.id,'Brückenbrüstung')
   assert(!wall(probe,{...p,y:37.49},d,5).body)

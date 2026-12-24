@@ -63,8 +63,8 @@ function granit(F,profile){
   for(let j=1;j<a.length;j++)F(a[j-1],b[j-1],b[j],a[j],ton[(3*i+j)%ton.length])
  }
 }
-function hoehentransport(k,bewegt,F){
- const {box:B,cyl:C,sign:S}=k,x=-202,y=16
+function hoehentransport(k,F){
+ const {box:B}=k,x=-202,y=16
  // Der Fernverkehr liegt hinter dem Absturz in einem eigenen Strassenschnitt.
  // Nur das gezeichnete Teilstück ist sichtbar. Sein Ende verschwindet im Fels.
  B(x,y-1.11,-7.5,8.1,2.22,73,0x87847c,17)
@@ -98,27 +98,8 @@ function hoehentransport(k,bewegt,F){
   [x-w-3,-31,z],[x-w,h-1.8,z-.85],[x-w+.6,h,z],[x-.44,h+.32,z+1.1]
  ]))
  for(const [z,h,w] of stufen.slice(1,-1))k.ell(x-w+1.26,h-.14,z,.93,.41,1.36,moos,23)
- // Die Kennung und das Rot der Kabinen sind am Pannenwagen in swiss-fahrbild
- // ablesbar. Die letzte Fuhre hält vor dem Portal, damit der Bezug bestehen bleibt.
- const gruppe=k.begin(x,y,0)
- for(const z of [4,-9.4,-22.8]){
-  B(x,y+.78,z,2.42,.47,8.45,charcoal)
-  B(x,y+2.07,z+1.22,2.51,2.32,5.94,0x726849,6)
-  B(x,y+1.46,z-3,2.52,1.26,2.4,ox,6)
-  B(x,y+2.46,z-3,2.43,.86,2.27,0x2c4858)
-  B(x,y+2.99,z-3,2.58,.21,2.41,0xc33025)
-  for(const s of [-1,1]){
-   B(x+s*1.26,y+2.02,z+1.24,.053,.87,5.88,ox)
-   S('R 17',x+s*1.301,y+2.03,z+1.24,2.19,.79,s*R,paper,ox)
-   B(x+s*1.246,y+2.46,z-3.9,.10,.92,.11,ox)
-   for(const v of [-2.86,1.87,3.14])C(x+s*1.11,y+.496,z+v,1,.42,1,black,0,0,0,R)
-  }
- }
- k.end()
- bewegt.push(({t})=>{
-  const u=Math.min(1,t/15)
-  gruppe.position.z=-16*u*(2-u)
- })
+ // Die Werkfahrt kommt ausschliesslich aus dem aktiven Dienstplan.
+ // Die frühere, nur animierte Dreiergruppe würde den Laster verdoppeln.
 }
 function galerie(k,m,bewegt){
  const {box:B,wire:W,sign:S}=k
@@ -292,7 +273,7 @@ function treppenturm(k,m){
 export function tal(k,m,bewegt,F){
  for(const b of m.solids)if(b.modell==='tal')k.box(...b.form)
  pannenstelle(k,m)
- hoehentransport(k,bewegt,F)
+ hoehentransport(k,F)
  galerie(k,m,bewegt)
  stollen(k,m,F)
  treppenturm(k,m)

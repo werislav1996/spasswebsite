@@ -8,15 +8,20 @@ import {neueDrohnen,pruefeDrohnen} from './swiss-adlerauge-drohnen.js'
 import {oeffnen} from './swiss-wege.js'
 import {absichern} from './swiss-versorgung.js'
 import {karte} from './swiss-karte.js'
+import {bilanz} from './swiss-adlerauge-zug.js'
 
 export function beginn(s){
- s.sw.adlerauge={version:1,drohnen:neueDrohnen(),warnung:null,warnschuss:false,ruhe:0,notfach:{}}
+ s.sw.adlerauge={version:2,bunker:1,drohnen:neueDrohnen(),warnung:null,warnschuss:false,ruhe:0,notfach:{}}
  talStart(s)
 }
-export function sicher(s){
+export function sicher(s,laden=false){
  if(s.sw.n!==13)return true
  const a=s.sw.adlerauge
- if(!a?.zug||a.zug.alarm||a.zug.verloren||a.warnung||!pruefeDrohnen(s))return false
+ // Beim Fortsetzen wird der Abzug gelöst. Den nächsten Kontrollpunkt
+ // deshalb erst nach der Salve anlegen. Alte Spielstände bleiben lesbar.
+ if(!laden&&(s.w.held||s.w.burst||s.w.queuedReload||s.w.swing||s.w.ignite))return false
+ if(s.mode!=='play'||!a?.zug?.personen?.some(p=>p.status!=='tot')||a.zug.alarm||a.zug.angriff||
+    a.zug.verloren||a.warnung||!pruefeDrohnen(s))return false
  // Während der Evakuierung einen brauchbaren Stand behalten, bis Martin
  // die abgelegte Barrett zurückholt oder wieder Munition zur Verfügung hat.
  if(s.sw.phase>=3&&!a.zug.gesichert&&!a.drohnen.ladungen.some(Boolean)&&
@@ -29,7 +34,7 @@ export function sicher(s){
 export function pruefeAdlerauge(s){
  const q=s.sw,a=q.adlerauge
  if(q.n!==13)return a===undefined
- if(a?.version!==1||!sicher(s)||!pruefeTal(s)||typeof a.warnschuss!=='boolean'||
+ if(a?.version!==2||a.bunker!==1||!sicher(s,true)||!pruefeTal(s)||typeof a.warnschuss!=='boolean'||
     a.warnung!==null||!Number.isFinite(a.ruhe)||a.ruhe<0||a.ruhe>s.t+1.16||
     !a.notfach||typeof a.notfach!=='object'||Array.isArray(a.notfach)||
     Object.entries(a.notfach).some(([id,n])=>!['apcWest','apcOst','heliAngriff','R2'].includes(id)||
@@ -48,7 +53,7 @@ export function pruefeAdlerauge(s){
 }
 
 export function angekommen(s,m){
- return s.sw.adlerauge?.zug.gesichert&&s.sw.phase===6&&len(s.p,m.exit)<1.45&&s.sw.doors[m.wartung].open===1
+ return s.sw.adlerauge?.zug.gesichert&&bilanz(s.sw.adlerauge.zug).gerettet>0&&s.sw.phase===6&&len(s.p,m.exit)<1.45&&s.sw.doors[m.wartung].open===1
 }
 
 // Der erste Besuch beider Aussichtspunkte löst denselben Einstieg aus.
@@ -58,7 +63,6 @@ export function bahnhof(s,m,emit,abschnitt){
  if(sw.phase===1&&p.z<=96.5)sw.reached=2
  if(sw.phase===2&&Math.abs(p.x)<=17&&p.z<=2.5&&p.y>=35.9){
   sw.reached=3
-  emit({type:'hint',text:'Abfahrt West · Schütze die Techniker',duration:3})
  }
  if(sw.reached>sw.phase)abschnitt(s,sw.reached,emit,m.sections[sw.reached-1])
  if(sw.phase>1&&sw.phase<6&&s.checkpoint<sw.phase&&sicher(s)){
@@ -80,8 +84,8 @@ export function richtung(s,m){
  if(sw.phase===2)return [p.x<-30?N.Westfenster:N.Oststeg,'Zur Beobachtungsplattform']
  if(sw.phase===6)return [m.exit,'Zug in Sicherheit · zur Fahrzeughalle']
  const alarm=sw.adlerauge.zug.alarm
- const ansage=alarm?alarm.ort+' gesperrt · noch '+Math.ceil(alarm.rest)+' s':
-  ['Schütze die Abfahrt · West','Sichere den Viadukt','Halte das Ostportal frei'][sw.phase-3]
+ const ansage=alarm?.rest===0?alarm.ort+' übernommen · Angriff abwehren':alarm?alarm.ort+' gesperrt · noch '+Math.ceil(alarm.rest)+' s':
+  ['Beschütze die 8 Techniker','Sichere den Viadukt','Halte das Ostportal frei'][sw.phase-3]
  const ort=[N.Westfenster,N.Beobachtung,N.Oststeg][sw.phase-3]
  const signal=[N.Abfahrtssignal,N.Brückensignal,N.Torantrieb][sw.phase-3]
  return [len(p,ort)<4?signal:ort,ansage]

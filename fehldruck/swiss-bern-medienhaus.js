@@ -100,7 +100,19 @@ function regie(k,m,bewegt){
   B(x+s*.72,y+1.13,z+1.27,.079,.29,.1,black)
   for(let i=0;i<4;i++)B(x+s*(.281+i*.216),y+1.051,z+.81,.135,.047,.098,i===2?red:charcoal)
  }
- signaltafel(k,bewegt,x,y+1.68,z+1.22,P,1.77)
+ signaltafel(k,bewegt,x,y+1.68,z+1.22,P,1.77,true)
+ const alarm=k.begin(x,y,z)
+ S('AUSGANG   /   LEITUNG GETRENNT',x,y+2.37,z+1.06,2.32,.28,P,paper,ox)
+ k.end()
+ bewegt.push(s=>alarm.visible=!!s.sw.unterbruch)
+ // Das vorhandene Steuergerät an der Südwand trägt den Quellenvergleich.
+ const p=m.props.find(b=>b.room==='Projektorgang'&&b.type==='steuer')
+ if(p){
+  signaltafel(k,bewegt,p.x,p.y+.99,p.z,P,1.98,true)
+  S('RÉDUIT   +   THUN',p.x,p.y+1.71,p.z-.12,2.16,.29,P,paper,petrol)
+  for(let i=0;i<5;i++)B(p.x,12.019,p.z-.74-.53*i,.075,.018,.33,messing)
+  S('PROJEKTOR',p.x,12.033,p.z-3.4,1.57,.31,P,paper,schiefer,0,-R)
+ }
  S('REGIE   ·   ORIGINAL',x+.79,y+.042,z-1.46,2.42,.421,P,paper,ox,0,-R)
  for(const s of [-1,1])B(x+s*1.32,y+.025,z-.36,.089,.023,1.59,messing,6)
  // Geräte und Arbeitsplätze bleiben auf beiden Seiten der grossen Scheibe.
@@ -240,6 +252,14 @@ function morgenrot(k,bewegt){
   B(201.16,z<30?25.23:24.62,z,4.38,.36,3.02,schiefer,6)
   B(199.03,23.82,z,.18,z<30?3.18:2.01,3.02,ox,6)
  }
+ const licht=k.begin(201.16,26.8,36.02)
+ for(let i=0;i<6;i++){
+  const z=22.11+5.55*i
+  B(201.13,26.78,z,4.39,.148,.34,warm,12)
+  B(204.26,25.26,z,.068,2.84,4.75,0x9d7c52,6)
+ }
+ k.end()
+ bewegt.push(s=>licht.visible=s.sw.signal===1)
  const lauf=[]
  for(let i=0;i<8;i++){
   const g=k.begin(201.16,24.9,22)
@@ -291,7 +311,20 @@ function abfahrt(k,bewegt){
   for(const s of [-1,1])W(x+s*.81,13.31,z,x+s*2.83,19.25,z,1.6,stein,'beam')
  }
  for(const z of [-44,80]){
-  B(183.16,15.21,z,12.2,32,25,0x8e7a64,2)
+  // Das Brückenhaus steht auf zwei Wangen. Unter dem Bogen bleibt der
+  // Arm zwischen Terrasse und Viadukt bis zum nächsten Ufer sichtbar.
+  B(183.16,23.21,z,12.2,16,25,0x8e7a64,2)
+  B(183.16,15.24,z,12.79,.56,25.69,stein,17)
+  for(const s of [-1,1]){
+   B(183.16+s*5.07,7.27,z,2.06,15.9,25,0x8d8273,2)
+   B(183.16+s*5.07,1.06,z,2.49,2.6,25.49,0x59605b,17)
+   B(183.16+s*5.07,10.21,z,2.49,.51,25.5,stein,17)
+  }
+  for(let i=0;i<19;i++){
+   const a=(i+.5)*P/19,x=183.16+4.36*Math.cos(a),h=10.54+3.81*Math.sin(a)
+   B(x,(15.21+h)/2,z,.84*Math.sin(a)+.02,15.22-h,24.96,0x95866e,17)
+   B(x,h,z,.77,.74,25.44,i===9?paper:stein,17,0,0,a-R)
+  }
   B(183.16,31.21,z,13,.53,26,schiefer,6)
   for(let i=0;i<3;i++)for(let j=0;j<4;j++)B(178.39+j*3.1,20.67+i*3.88,z+(z<0?12.56:-12.56),1.67,2.32,.12,schiefer,6)
  }
@@ -318,6 +351,11 @@ export function medienhaus(k,m,c,bewegt,stadt){
  terrasse(k,m,bewegt)
  morgenrot(k,bewegt)
  abfahrt(k,bewegt)
+ // Gegenhang hinter den Viaduktportalen.
+ for(let j=0;j<9;j++){
+  const x=112+17.23*j
+  stadt(k,x,-1,142+(j%3)*4,17.06,19+5*(j%4),16.28,[0x9c866e,0xa89a84,0xb4a282][j%3],[0],true)
+ }
  // Wohnhäuser hinter der Werkstatt und der öffentlichen Treppe.
  for(const [x,z,h] of [[35,-34,17],[50,-36,14],[64,-33,19],[140,-35,18],[155,-37,14],[169,-35,16]])
   stadt(k,x,11.81,z,14.38,h,14.85,stein,[2],true)

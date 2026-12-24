@@ -11,21 +11,29 @@ import {modell} from './swiss-cockpit-modelle.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const P=Math.PI,R=P/2,holz=0x99603c,eiche=0xc79761,messing=0xd7ac62,blau=0x20516b,
  tann=0x275a4a,blatt=0x568452,honig=0xffc265,gelb=0xf9bf3a
-const sendezeit=new WeakMap()
-export function teilbild(s,status=0){
+export function teilbild(s,status=0,lokal=false){
  const {sw,t}=s
+ if(sw.n===12){
+  if(!sw.connected)return 0
+  if(lokal)return sw.sendeschritt===1?1:2
+  if(sw.unterbruch||sw.sendeschritt===1)return 0
+  return 2
+ }
  if(!sw.signal)return status
- if(sw.signal<1)return sw.signal<.58?1:2
- if(!sendezeit.has(sw))sendezeit.set(sw,t)
- return sw.n===12&&Math.floor((t-(sw.sendestart??sendezeit.get(sw)))/4.7)%2===0?1:2
+ if(sw.signal<1)return sw.n===5||sw.signal<.58?1:2
+ return sw.n===5&&t-sw.sendestart<3?1:2
 }
-export function sendung(k,status){
- return k.stamp('R17/'+status,16/9,(g,w,h)=>{
+export function sendung(k,status,ort=0){
+ const schnitt=status===2&&ort===12,pass=status===2&&ort===5
+ const kennung=schnitt?'vergleich':pass?'pass':status
+ return k.stamp('R17/'+kennung,16/9,(g,w,h)=>{
   const rect=(x,y,a,b,col)=>{g.fillStyle=col;g.fillRect(x*w,y*h,a*w,b*h)}
   const text=(t,x,y,n,col)=>{g.fillStyle=col;g.font='bold '+(n*h)+'px Arial';g.fillText(t,x*w,y*h)}
   rect(0,0,1,1,'#151a23')
   g.save()
-  if(status){
+  if(schnitt){
+   g.translate(w*.017,h*.183);g.scale(.59,.74)
+  }else if(status){
    // Der weitere Bildausschnitt legt die Technik der Inszenierung frei.
    g.translate(w*.131,h*.136);g.scale(.761,.823)
   }
@@ -52,7 +60,7 @@ export function sendung(k,status){
    rect(.613,.225,.116,.064,'#151820')
    rect(.083,.642,.272,.201,'#17191d');rect(.083,.626,.272,.034,'#f7d986')
    text('17   /   B',.112,.778,.094,'#fff')
-  }else if(status===2){
+  }else if(status===2&&!schnitt&&!pass){
    for(let j=0;j<5;j++){
     const x=.077+j*.2
     rect(x,.028,.098,.072,'#343c42');rect(x+.004,.101,.089,.022,'#f5d78e')
@@ -63,12 +71,42 @@ export function sendung(k,status){
     pfad([[x+.051,.718],[x+.071,.718],[x+.033,.986],[x+.019,.986]],'#151719')
    }
   }
-  if(status===2){rect(.285,.85,.668,.15,'#1d6e62');text('ORIGINAL  •  KEINE KAPITULATION',.306,.953,.063,'#fffbea')}
+  if(schnitt){
+   // Gleiche Lamellen, Kreuz, Messingwinkel und Transportnummer wie in der Werkhalle.
+   rect(0,0,1,.169,'#132633')
+   text('MEGGEN   /   ORIGINAL',.194,.117,.071,'#fff4d6')
+   rect(.618,.173,.365,.286,'#596571')
+   for(let i=0;i<6;i++)rect(.63+i*.055,.18,.019,.265,'#313d44')
+   rect(.656,.22,.25,.169,'#161f27')
+   for(let i=0;i<3;i++)rect(.666+i*.08,.24,.071,.081,['#bfd4c3','#bd8658','#a33131'][i])
+   rect(.676,.36,.175,.012,'#f2d890')
+   rect(.618,.443,.365,.079,'#126562')
+   text('RÉDUIT   /   MONTAGE',.632,.506,.052,'#fff')
+   rect(.618,.53,.365,.225,'#674437')
+   for(let i=0;i<10;i++)rect(.625+i*.035,.53,.015,.225,'#996543')
+   rect(.659,.53,.07,.225,'#ae2733')
+   rect(.668,.609,.052,.031,'#fff');rect(.685,.578,.018,.094,'#fff')
+   rect(.877,.531,.018,.222,'#132633');rect(.888,.623,.037,.023,'#f6d780')
+   pfad([[.771,.54],[.802,.54],[.866,.75],[.84,.75]],'#d9ab76')
+   rect(.618,.755,.365,.08,'#126562')
+   text('THUN   /   KULISSE 17',.636,.819,.052,'#fff')
+   rect(.016,.849,.967,.151,'#1d6e62')
+   text('DIE INSZENIERUNG   /   KEINE KAPITULATION',.048,.951,.068,'#fffbea')
+  }else if(pass){
+   rect(0,0,1,1,'#203a50')
+   pfad([[0,.43],[.21,.21],[.46,.54],[.71,.26],[.91,.12],[1,.3],[1,1],[0,1]],'#8fa7b1')
+   pfad([[0,.43],[.21,.21],[.32,.353],[.23,.332],[.16,.412],[.123,.375]],'#eef1ed')
+   pfad([[.71,.26],[.91,.12],[1,.3],[.9,.242],[.79,.336]],'#eef1ed')
+   pfad([[0,.46],[.33,.58],[.58,.9],[.8,.54],[1,.42],[1,1],[0,1]],'#2d4f55')
+   rect(.16,.521,.669,.061,'#f3d8a1')
+   for(const x of [.216,.717])rect(x,.578,.05,.241,'#ccb890')
+   rect(0,.813,1,.187,'#962c32');text('SIGNAL ÜBERNOMMEN   /   PASS',.074,.94,.088,'#fffbea')
+  }else if(status===2){rect(.285,.85,.668,.15,'#1d6e62');text('ORIGINAL  •  KEINE KAPITULATION',.306,.953,.063,'#fffbea')}
   else if(status===1){rect(.33,.816,.64,.157,'#d4b156');text('TAKE 17    «NOCH EINMAL!»',.35,.922,.077,'#161a26')}
   else {rect(.285,.85,.667,.15,'#922027');text('SONDERMELDUNG   /   KAPITULATION',.3,.954,.057,'#fffbea')}
   rect(.025,.046,.122,.09,'#c52931');text('R17',.049,.116,.073,'#fff')
   for(let i=0;i<55;i++)rect(0,i/55,1,.0043,'rgba(0,0,0,.18)')
- },176)
+ },schnitt?384:176)
 }
 export function mobiliar(k,b,m,bewegt){
  const {x,y,z,h,type:t,angle:A}=b,lo=y-h*.5,ca=Math.cos(A),sa=Math.sin(A),w=Math.abs(ca)>.5?b.w:b.d,d=Math.abs(ca)>.5?b.d:b.w
@@ -94,14 +132,20 @@ export function mobiliar(k,b,m,bewegt){
   const v=L*.5625
   B(a,H,c,L+.047,v+.062,.079,black)
   B(a,H-v*.5-.019,c+.041,.056,.009,.009,petrol,12)
-  const bild=(u)=>k.poster(sendung(k,u),...punkt(a,H,c+.042),L,v,A)
-  if(m.n===12||m.n===5){
+  const bild=(u)=>k.poster(sendung(k,u,m.n),...punkt(a,H,c+.042),L,v,A)
+  if(m.n===4&&b.room==='Regie'){
+   // Beim Abschalten bleibt die schwarze, physische Front stehen.
+   // Das Original im Schnitt hat eine eigene Wiedergabe.
+   const signal=k.begin(x,lo,z)
+   bild(status);k.end()
+   bewegt.push(s=>signal.visible=!s.sw.nachtspur?.gestoppt)
+  }else if(m.n===12||m.n===5){
    const g=[]
    for(const u of [0,1,2]){
     const q=k.begin(x,lo,z)
     bild(u);k.end();g.push(q)
    }
-   bewegt.push(s=>{const f=teilbild(s,status);g.forEach((q,i)=>q.visible=i===f)})
+   bewegt.push(s=>{const f=teilbild(s,status,b.room==='Bildtechnik'||b.room==='Projektorgang');g.forEach((q,i)=>q.visible=i===f)})
   }else bild(status)
  }
  k.shade(x,lo,z,b.w+.56,b.d+.52)
@@ -357,6 +401,10 @@ export function mobiliar(k,b,m,bewegt){
    const X=(i-2.5)*.375,H=.247+j*.371
    B(X,H,.168,.354,.345,.04,steel);B(X,H+.085,.197,.272,.063,.023,black)
    B(X,H-.07,.198,.153,.051,.018,i===2&&j===2?red:paper)
+   if(m.n===1&&[2,6,16,21].includes(i+6*j)){
+    B(X,H+.106,.221,.241,.111,.032,i===4?0xc9b58b:paper,0,-.21,0,.08*(i-2))
+    B(X+.063,H+.125,.243,.049,.03,.009,i===3?blau:ox)
+   }
   }
   S('M.  /  REDAKTION',-.185,.919,.208,.29,.051,white,ox);break
  case 'wagen':case 'velo':{
@@ -513,7 +561,7 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
   break
  }
  case 'buehne':case 'kulisse':{
-  const mirror=m.n===11?-1:1,scaled=w/4
+  const mirror=1,scaled=w/4
   B(0,.102,0,w,.204,d,holz,19)
   for(let i=0;i<16;i++)B((i-7.5)*w/16,h*.5,-f+.135,w/16-.009,h,.232,i%3?0x674437:0x784d38)
   B(-w*.298*mirror,h*.56,-f+.297,w*.184,h*.84,.054,ox)
@@ -522,6 +570,21 @@ function werk(t,w,h,d,B,C,E,O,S,W,tv,m,k,bewegt,punkt,b){
   B(w*.296*mirror,h*.55,-f+.294,.156,h*.88,.121,charcoal)
   B(w*.321*mirror,h*.576,-f+.37,.23,.095,.039,honig,12)
   if(t==='buehne'){
+   if(m.n===11||m.n===12){
+    // Die unterbrochene Messingleiste und dieselbe Tafelfuge im Original.
+    B(w*.324,h*.55,-f+.319,.047,h*.88,.067,messing,6)
+    B(0,.63,.616,.75,.46,.032,ox)
+    for(const [a,b] of [[.35,.107],[.107,.35]])B(0,.63,.639,a,b,.021,paper)
+   }
+   if(m.n===11&&b.room==='Kulissenbau'){
+    B(0,1.73,-f+.27,1.73,1.12,.04,charcoal)
+    k.poster(sendung(k,0),...punkt(0,1.73,-f+.296),1.65,.928,b.angle)
+    S('BERN   /   VORLAGE 17',0,2.32,-f+.292,1.72,.163,paper,petrol)
+    for(const u of [-1.53,1.53]){
+     W(u,.22,.58,u,2.15,-f+.236,.08,holz)
+     C(u,.118,.42,.21,.08,.21,black,6,0,0,R)
+    }
+   }
    B(0,.739,.391,.904,1.069,.437,0xa78a56)
    B(0,1.263,.39,1.074,.09,.523,holz)
    for(const i of [-1,1])W(i*.33,1.316,.41,i*.233,1.573,.372,.021,black)

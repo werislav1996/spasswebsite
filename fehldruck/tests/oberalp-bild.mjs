@@ -8,7 +8,7 @@ import {createServer} from 'node:http'
 import assert from 'node:assert/strict'
 const [modus,quelle,stand,...wahl]=process.argv.slice(2)
 assert(['vor','nach','film','bedienung'].includes(modus)&&quelle&&stand)
-const ziel=resolve('fehldruck/previews/oberalp-10',modus),port=Number(process.env.OBERALP_PORT||8226)
+const ziel=resolve(process.env.OBERALP_AUSGABE||'fehldruck/previews/oberalp-10',modus),port=Number(process.env.OBERALP_PORT||8226)
 mkdirSync(ziel,{recursive:true})
 const daten=name=>JSON.parse(readFileSync(join(stand,name+'.json'),'utf8'))
 const require=createRequire(import.meta.url)
@@ -23,6 +23,7 @@ const bilder=[
  ['hof','platz',[-165,1.56,-5,-128,2,10]],['bus','platz',[-185,1.62,104,-154,1,114]],
  ['gasthaus','gasthaus',[-116,1.6,80,-92,2,84]],['verleih','verleih',[-116,1.59,18,-99,1.4,11]],
  ['tal','tal',[-9,1.56,2,4,2,0]],['viertel','viertel',[-138,2,52]],['see','see',[220,48,170]],
+ ['mitte','see',[416,134,12]],['tafel','glasgang',[484.6,137.67,-.62,484.6,139.54,-4.43]],
  ['anreise','anreise',[425,132,12]],['rotoren','rotoren',[560,148,-10]],['nordfenster','nordfenster'],['wagen','wagen'],['berg','berg',[406,137.6,2,435,138,0]],
  ['bruecke','bruecke',[452,137.58,.2,475,138,0]],['glasgang','glasgang',[470,137.6,0,485,137.6,-1]],
  ['bar','bar',[478,137.59,8,491,137.45,6]],['suite','bar',[494,137.56,15,503,137.15,17]],

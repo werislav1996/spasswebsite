@@ -5,7 +5,7 @@ import {len,face,clear,angle,clamp,eyes} from './space.js'
 import {sitz} from './swiss-fuhrpark.js'
 import {fahrzeuge,meldung} from './swiss-adlerauge-fahrzeuge.js'
 import {antritt,ort,kurse} from './swiss-adlerauge-talplan.js'
-import {ersteBahn,bahnSchritt,signale,uhr,ende,portal} from './swiss-adlerauge-zug.js'
+import {ersteBahn,bahnSchritt,signale,uhr,ende,portal,alleAnBord,reisephase} from './swiss-adlerauge-zug.js'
 export {talKoerper,talAbfangen,talGefahr} from './swiss-adlerauge-fahrzeuge.js'
 const posten=new Map([[10,0],[11,0],[15,1],[16,1],[32,2],[33,2]])
 const west=[[-68,-96,16],[-68,-80],[-68,-74],[-66,-71.2]]
@@ -39,10 +39,10 @@ function fahrt(s,e,q){
  if(e.id>=15)return q.x>=-37+(e.id-15)*1.12
  return q.galerie>=1&&q.zeit>1.22+(e.id-10)*1.12
 }
-function auftrag(s,e,q,dt,quellen){
+function auftrag(s,e,q,dt,quellen,perron){
  const id=e.id
  e.schaltet=false
- if(!e.hp||e.escaped||e.board||e.stun>s.t||e.burn||e.impact?.posture&&e.impact.posture!=='stand'||!einsatzbereit(e)){
+ if(!e.hp||e.escaped||e.board||e.ko||e.resigned||e.stun>s.t||e.burn||e.impact?.posture&&e.impact.posture!=='stand'||!einsatzbereit(e)){
   e.walk=0;return
  }
  if(!fahrt(s,e,q))return
@@ -69,7 +69,9 @@ function auftrag(s,e,q,dt,quellen){
   if(!e.stellung)e.yaw=face(e,{x:id===31?14:0,z:0})
   e.stellung=true
  }
- if(ortsnummer!==q.phase||e.disarmed||e.reload>s.t||e.wind||e.vy||e.impact?.posture&&e.impact.posture!=='stand')return
+ if(e.disarmed||e.reload>s.t||e.wind||e.vy)return
+ if(!q.phase&&[12,13,25,26].includes(id))perron.push(id)
+ if(ortsnummer!==q.phase)return
  const p=signale[ortsnummer],zielpunkt={...p,y:p.y+1.32,z:p.z+(e.z<p.z?-.28:.28)}
  if(len(e,p)>1.03||!clear(s,eyes(e),zielpunkt))return
  const delta=angle(face(e,p)-e.yaw)
@@ -91,14 +93,15 @@ export function talStart(s){
 }
 export function talSchritt(s,dt,emit=()=>{}){
  const q=s.sw.adlerauge.zug
- if(s.sw.phase<3||q.verloren)return
+ if(s.mode!=='play'||s.sw.phase<3||q.verloren)return
  fahrzeuge(s,dt,emit)
  if(q.x>4)meldung(s,3,emit,'Pförtnerraum · Angriff auf den Torantrieb')
  const r=s.sw.reserve[2]
  if(r?.status==='bestellt'&&q.pforte===1){r.status='vor Ort';r.ankunft=s.t}
  const quellen=s.sw.konvoi.filter(v=>v.angriff).map(v=>v.id)
- for(let i=10;i<s.enemies.length;i++)auftrag(s,s.enemies[i],q,dt,quellen)
- bahnSchritt(s,dt,quellen,emit)
+ const perron=[]
+ for(let i=10;i<s.enemies.length;i++)auftrag(s,s.enemies[i],q,dt,quellen,perron)
+ bahnSchritt(s,dt,quellen,emit,perron)
 }
 const bereich=(x,l,r)=>Number.isFinite(x)&&x>=l&&x<=r
 export function pruefeTal(s){
@@ -107,12 +110,24 @@ export function pruefeTal(s){
   !bereich(q.fahrt,0,ende+42)||Math.abs(q.fahrt-42-q.x)>.0001||
   ![q.tuer,q.tor,q.galerie,q.pforte].every(x=>bereich(x,0,1))||
   !Array.isArray(q.passagiere)||q.passagiere.length!==8||q.passagiere.some(u=>!bereich(u,0,1))||
-  q.tuer<1&&!q.passagiere.every(u=>u===1)||q.tuer>0&&q.x>-42||
+  !Array.isArray(q.personen)||q.personen.length!==8||q.personen.some((p,i)=>!p||p.id!==i||p.wagen!==i%2||
+   p.status!==reisephase(q,i)&&(p.status!=='tot'||!q.zeit||!q.passagiere[i])||
+   !bereich(p.deckung,0,1.85)||p.deckung>0&&(q.angriff?.art!=='perron'||q.angriff.ziel!==i))||
+  !q.personen.some(p=>p.status!=='tot')||!Array.isArray(q.schutz)||q.schutz.length!==2||
+  !q.schutz.every(w=>Number.isInteger(w)&&bereich(w,0,2))||!bereich(q.nachladen,0,q.zeit+1.96)||
+  q.tuer<1&&!alleAnBord(q)||q.tuer>0&&q.x>-42||
   q.phase!==(q.x>=portal?3:q.x>=-17?2:q.x>=-35?1:0)||
   q.x>=portal&&q.x<ende&&q.tor!==1||q.gesichert!==(q.x===ende&&q.tor===0)||
   q.verloren!==false||q.pfiff!==(q.gesichert?2:q.zeit?1:0)||
   s.sw.phase<3&&q.zeit||q.gesichert!==(s.sw.phase===6)||s.sw.phase===3&&q.phase>0||
   s.sw.phase>=4&&!q.phase||s.sw.phase===5&&q.x<4)return false
+ if(q.angriff!==null){
+  const a=q.angriff
+  if(!a||q.gesichert||!bereich(a.ab,9,q.zeit)||!bereich(a.bis,q.zeit,a.ab+11.01)||
+   (a.art==='perron'?(![12,13,25,26].includes(a.quelle)||q.personen[a.ziel]?.status!=='unterwegs'):
+    ![0,1].includes(a.ziel)||!q.alarm?.quellen.includes(a.quelle)||
+    a.art!==(typeof a.quelle==='string'?'geschuetz':'ladung')))return false
+ }
  const ids=new Set()
  if(!Array.isArray(s.sw.konvoi)||s.sw.konvoi.length!==5||s.enemies?.length!==36)return false
  for(const v of s.sw.konvoi){
@@ -136,7 +151,7 @@ export function pruefeTal(s){
  }
  if(q.alarm!==null){
   const a=q.alarm
-  if(!a||a.ort!==signale[q.phase]?.ort||!bereich(a.rest,Number.EPSILON,uhr(s))||
+  if(!a||a.ort!==signale[q.phase]?.ort||!bereich(a.rest,0,uhr(s))||
     !Array.isArray(a.quellen)||!a.quellen.length||new Set(a.quellen).size!==a.quellen.length||
     a.quellen.some(id=>typeof id==='string'?!s.sw.konvoi.some(v=>v.id===id&&v.angriff&&v.hp>0):
      posten.get(id)!==q.phase||!s.enemies[id]?.schaltet||s.enemies[id].hp<=0))return false

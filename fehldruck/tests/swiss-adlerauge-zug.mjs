@@ -8,7 +8,7 @@ import {patronen} from '../beute.js'
 import {karte,untergrund} from '../swiss-karte.js'
 import {validSwissDienst} from '../swiss-dienst.js'
 import {talSchritt,talAbfangen,pruefeTal,talKoerper} from '../swiss-adlerauge-tal.js'
-import {bahnSchritt,wagen,portal,ende} from '../swiss-adlerauge-zug.js'
+import {bahnSchritt,wagen,portal,ende,bilanz} from '../swiss-adlerauge-zug.js'
 import {dist,eyes,face,angle,wall,len} from '../space.js'
 import {current,muzzle,select} from '../weapons.js'
 const m=karte('swiss13')
@@ -57,8 +57,12 @@ function frist(){
   assert.equal(s.mode,'play')
   const kopie=structuredClone(s)
   bahnSchritt(kopie,.1,[11],noop)
-  assert.equal(kopie.mode,'dead')
-  assert(zug(kopie).verloren)
+  assert.equal(kopie.mode,'play')
+  assert.equal(zug(kopie).alarm.rest,0)
+  assert.equal(zug(kopie).v,0)
+  assert.equal(bilanz(zug(kopie)).leben,8)
+  bahnSchritt(kopie,.1,[],noop)
+  assert.equal(zug(kopie).alarm,null)
   bahnSchritt(s,.1,[],noop)
   assert.equal(q.alarm,null)
   assert.equal(s.mode,'play')
@@ -66,12 +70,13 @@ function frist(){
  const s=plattform()
  bis(s,()=>s.mode==='dead')
  assert(zug(s).verloren)
- assert.equal(zug(s).alarm.ort,'Abfahrtssignal')
+ assert.equal(zug(s).alarm,null)
+ assert.equal(bilanz(zug(s)).leben,0)
 }
 function fahrt(frueh){
  const s=plattform(),q=zug(s),gesehen=new Set(),ereignisse=new Set()
  const reg=()=>s.sw.konvoi.filter(v=>v.zustand!=='bereit')
- if(frueh)for(const i of [10,11,15,16,32,33])s.enemies[i].disarmed=true
+ if(frueh)for(const i of [10,11,12,13,15,16,25,26,32,33])s.enemies[i].disarmed=true
  let luecke=false,spitze=false,schluss=false,gang=0,rampe=false
  while(!q.gesichert){
   assert.equal(s.mode,'play')
@@ -107,7 +112,9 @@ function fahrt(frueh){
    assert(validSwissDienst(s,m),'Dienstprüfung bei '+s.t)
   }
  }
- assert(q.passagiere.every(p=>p===1))
+ assert(q.personen.every(p=>p.status==='tot'||q.passagiere[p.id]===1))
+ assert.equal(bilanz(q).gerettet,bilanz(q).leben)
+ if(frueh)assert.equal(bilanz(q).gerettet,8)
  assert(q.x===ende&&wagen(q,1).x-wagen(q,1).w/2>portal)
  assert(rampe&&spitze&&luecke&&schluss&&gang>1.8)
  assert.equal(s.sw.phase,6)

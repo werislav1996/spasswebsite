@@ -45,3 +45,17 @@ dialog#hofShop:not([open]){display:none}
  #actions .einstieg{padding:4px 8px}
  #actions #survival small:last-child{grid-column:2;grid-row:2;text-align:right}
 }
+
+/* Die Kamera behält Platz für Missionslage, Anflugwerte und den echten Feuerknopf. */
+body:has(#game.hofLuft.hofPredator:not([hidden])) #view{filter:saturate(.62) contrast(1.09)}
+#game.hofLuft.hofPredator :is(#health,#versorgung,#ammo){display:none}
+#game.hofLuft.hofPredator #hofHud{left:50%;transform:translateX(-50%);max-width:35vw;justify-items:center}
+#game.hofLuft.hofPredator .hofLeiste,#game.hofLuft.hofPredator #sofort{font-size:clamp(13px,2vh,20px);padding:4px 9px;white-space:nowrap}
+#game.hofLuft.hofPredator #hqAlarm{text-align:center;font-size:clamp(12px,2vh,18px)}
+#game.hofLuft.hofPredator #touch>button[data-key=fire].gesperrt{background:#131d24e6!important;color:#fff9e5!important;border-color:#c7cdc5}
+#game.hofLuft.hofPredator #touch>button[data-key=fire]:not(.gesperrt){border-color:var(--mint);box-shadow:0 0 0 3px #071713,0 0 0 5px var(--mint)}
+@media(max-width:650px){
+ #game.hofLuft.hofPredator #hofHud{top:6px;gap:2px}
+ #game.hofLuft.hofPredator .hofLeiste,#game.hofLuft.hofPredator #sofort{font-size:12px;padding:3px 5px}
+ #game.hofLuft.hofPredator #hqAlarm{min-width:46vw;padding:3px 5px}
+}

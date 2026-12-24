@@ -1,16 +1,41 @@
 // Die Spitze des ersten Wagens ist die einzige Streckenkoordinate.
 // Über die hintere Kupplung des zweiten wird das Tunnelprofil freigemeldet.
-export const signale=[
- {x:-35,y:8,z:-71,ort:'Abfahrtssignal'},
- {x:-17,y:8,z:-72,ort:'Brückensignal'},
- {x:48,y:8,z:-71,ort:'Torantrieb'}
-]
+import {angriffSchritt,niederlage,gefahrText} from './swiss-adlerauge-schutz.js'
+import {signale} from './swiss-adlerauge-talplan.js'
+export {signale}
 export const laenge=10.6, abstand=11.4, gleis=-76, portal=59, ende=portal+abstand+laenge+.42
 export const wagen=(zug,i)=>({x:zug.x-laenge/2-i*abstand,y:9.56,z:gleis,w:laenge,h:3.12,d:2.64,id:'wagen'+(i+1),yaw:0,aktiv:false})
 export const uhr=s=>({easy:24,normal:18,hard:15})[s.difficulty]??18
 export function ersteBahn(){
  return {x:-42,v:0,zeit:0,fahrt:0,tuer:1,tor:0,phase:0,gesichert:false,verloren:false,
-  alarm:null,passagiere:Array.from({length:8},()=>0),galerie:0,pforte:0, pfiff:0}
+  alarm:null,passagiere:Array(8).fill(0),galerie:0,pforte:0,pfiff:0,...besatzung()}
+}
+function besatzung(){
+ return {personen:Array.from({length:8},(_,id)=>({id,wagen:id%2,status:'wartend',deckung:0})),
+  schutz:[2,2],angriff:null,nachladen:0}
+}
+export function reisephase(q,i){
+ return q.gesichert?'gerettet':q.passagiere[i]===1?'an Bord':q.passagiere[i]?'unterwegs':'wartend'
+}
+export function alteBahn(a){
+ if(a?.version!==1)return
+ const q=a.zug
+ if(!q||!Array.isArray(q.passagiere)||['personen','schutz','angriff','nachladen'].some(k=>k in q))return
+ Object.assign(q,besatzung())
+ for(const p of q.personen)p.status=reisephase(q,p.id)
+ a.version=2
+}
+export function bilanz(q){
+ let leben=0,bord=0,gerettet=0
+ for(const p of q.personen){
+  if(p.status!=='tot')leben++
+  if(p.status==='an Bord')bord++
+  if(p.status==='gerettet')gerettet++
+ }
+ return {leben,bord,gerettet,warnung:gefahrText(q)}
+}
+export function alleAnBord(q){
+ return q.personen.every(p=>p.status==='tot'||q.passagiere[p.id]===1)
 }
 // Der Aufenthaltsraum liegt am westlichen Ende des Perrons. In zwei
 // Reihen zu den Wagen, dann durch die Schiebetür bis zu einem freien Sitz.
@@ -22,20 +47,23 @@ export function techniker(zug,i){
  const f=(u-.94)/.06
  return {x:ziel+(b<2?-1:1)*(1.83+b%2*1.32)*f,y:8.68,z:-76+.38*f,winkel:Math.PI,sitz:f}
 }
-export function bahnSchritt(s,dt,quellen,emit){
+export function bahnSchritt(s,dt,quellen,emit,perron=[]){
  const {sw}=s,q=sw.adlerauge.zug
- if(sw.phase<3||q.gesichert||q.verloren)return
+ if(s.mode!=='play'||sw.phase<3||q.gesichert||q.verloren)return
+ if(!q.personen.some(p=>p.status!=='tot'))return niederlage(s,emit)
  const hinweis=text=>emit({type:'hint',text,duration:3})
- if(!q.zeit){hinweis('Abfahrt West · Schütze die Techniker');q.pfiff++}
+ if(!q.zeit){hinweis('Beschütze die 8 Techniker · Westperron');q.pfiff++}
  q.zeit+=dt
  q.galerie=Math.min(1,q.galerie+dt/1.12)
  if(q.x>4)q.pforte=Math.min(1,q.pforte+dt/1.05)
  for(let i=0;i<q.passagiere.length;i++){
-  const u=q.passagiere[i]
-  if(u===1||q.zeit<i*1.45)continue
+  const u=q.passagiere[i],p=q.personen[i]
+  if(p.status==='tot'||u===1||q.zeit<i*1.45)continue
+  if(p.deckung>0){p.deckung=Math.max(0,p.deckung-dt);continue}
   q.passagiere[i]=Math.min(1,u+dt/(u<.83?(i%2?19.3:29.1):u<.94?19:33))
+  p.status=reisephase(q,i)
  }
- if(q.passagiere.every(u=>u===1))q.tuer=Math.max(0,q.tuer-dt*.68)
+ if(alleAnBord(q))q.tuer=Math.max(0,q.tuer-dt*.68)
  // Erst nach der im selben Schritt erfolgten Abwehr die Uhr prüfen.
  // Mehrere Bediener teilen eine Uhr. Ein echtes Freigabefenster setzt sie zurück.
  const abschnitt=signale[q.phase]
@@ -46,15 +74,18 @@ export function bahnSchritt(s,dt,quellen,emit){
    hinweis(abschnitt.ort+' gesperrt')
   }
   q.alarm.quellen=quellen
-  q.alarm.rest=Math.max(0,q.alarm.rest-dt)
-  if(q.alarm.rest<1e-8){
-   q.alarm.rest=0;q.verloren=true;q.v=0
-   s.mode='dead';s.died=s.t
-   hinweis(abschnitt.ort+' übernommen · letzter sicherer Kontrollpunkt')
-   emit({type:'dead'});return
+  if(q.alarm.rest>0){
+   q.alarm.rest=Math.max(0,q.alarm.rest-dt)
+   if(q.alarm.rest<1e-8){
+    q.alarm.rest=0
+    hinweis(abschnitt.ort+' übernommen · Bediener ausschalten')
+   }
   }
  }
- if(q.tuer)return
+ // Eine Übernahme hält den Zug an. Nur ein bestätigter Treffer kann töten.
+ // Abwehr und letzter Treffer werden vor der Freimeldung am Portal ausgewertet.
+ angriffSchritt(s,q,emit,perron,dt)
+ if(q.verloren||q.tuer||q.alarm?.rest===0){q.v=0;return}
  if(q.x>25&&q.x<ende){
   // Ein geöffneter Schutzabschluss bleibt verriegelt, solange auch nur
   // ein Radsatz oder der Zwischenraum unter dem Tor ist.
@@ -84,7 +115,9 @@ export function bahnSchritt(s,dt,quellen,emit){
   q.x=ende;q.fahrt=ende+42;q.v=0;q.tor=Math.max(0,q.tor-dt*.34)
   if(!q.tor){
    q.gesichert=true;q.pfiff++;sw.reached=6
-   hinweis('Zug in Sicherheit · zur Fahrzeughalle')
+   for(const p of q.personen)if(p.status==='an Bord')p.status='gerettet'
+   q.angriff=null
+   hinweis(bilanz(q).gerettet+' von 8 gerettet · zur Fahrzeughalle')
   }
  }
 }

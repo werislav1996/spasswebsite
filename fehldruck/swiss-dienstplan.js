@@ -313,7 +313,7 @@ const talfahrt={weiter:true,pilot:true,bleiben:true}
 posten[13]=[
  [post('Lieferhof','Lieferliste prüfen','foreman watch','Festungstor'),
   post('Pförtnerloge','Zum Treppenfuss gehen','patrol patrol','Lieferhof','Treppenfuss')],
- [post('Unteres Aussenpodest','Westtreppe prüfen','watch patrol','Treppenfuss','Verteiler West'),
+ [post('Verteilerpodest','Westtreppe prüfen','watch patrol','Treppenfuss','Verteiler West'),
   post('Pumpenraum','Pumpen kontrollieren','pump patrol','Kabelzugang','Gittersteg'),
   post('Leitstand','Unterlagen räumen','radio watch','Quergang Mitte')],
  [post('Westgalerie','Bahnsteig sichern','watch patrol escort watch','Abfahrtssignal'),

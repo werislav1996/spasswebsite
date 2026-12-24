@@ -143,7 +143,12 @@ function aus(s,e){
 let personen=0,reservisten=0
 for(let n=1;n<=bis;n++){
  const s=beginn(n),m=karte(s.op)
- const regulär=[...posten[n].flat(),...(luftbesetzung(s.sw)||[])].reduce((sum,q)=>sum+q.rollen.length,0)
+ const luft=luftbesetzung(s.sw)??[]
+ if(n===9)assert.deepEqual(luft.map(p=>[p.ort,...p.rollen]),[
+  ['Sprungschanze','heavy'],['Schneefeld','heavy'],['Waldweg Ost','heavy']])
+ if(n===10)assert.deepEqual(luft.filter(p=>p.fahrzeug?.kind==='heli').map(p=>[p.fahrzeug.id,...p.rollen]),[
+  ['begleitheli','watch','heavy'],['transportheli','watch','escort','hunter','patrol'],['westheli','watch','heavy']])
+ const regulär=[...posten[n].flat(),...luft].reduce((sum,q)=>sum+q.rollen.length,0)
  assert.equal(s.enemies.length,regulär+m.reserve.reduce((sum,[k])=>sum+k,0))
  assert.equal(s.sw.reserve.length,3)
  assert.equal(new Set(s.enemies.map(e=>e.posten)).size,s.enemies.length)

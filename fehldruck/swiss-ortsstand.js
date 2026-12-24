@@ -45,6 +45,24 @@ function korrigiere(s,m,p){
  }
  if(passt(p))return
  let best,abstand=Infinity
+ // Bern bis Ortsplan 1. Die Galerie und die Tür bleiben am Platz, nur der
+ // untere Antritt und das Kamerafahrwerk daneben haben sich verschoben.
+ if(m.n===12&&p.x>=1.5&&p.x<=10.2&&p.z>=8.75&&p.z<15&&p.y>=11.96&&p.y<=15.01){
+  const an=m.nodes.Kulissenpodest
+  const u=Math.max(0,Math.min(.90,(p.y-an.y)/3))
+  const achse={x:an.x,y:an.y+3*u,z:an.z-(an.z-8.75)*u}
+  if(p.y>12.03&&passt(achse))best=achse
+  for(let i=1;!best&&i<=29;i++)for(let j=0;j<32;j++){
+   const a=j*Math.PI/16,q={x:p.x+i*.1*Math.cos(a),y:12,z:p.z+i*.1*Math.sin(a)}
+   if(q.z>9.2&&q.x<10.1&&passt(q)){best=q;break}
+  }
+ }
+ // Das versetzte Projektorpult steht weiterhin vor der geschlossenen
+ // Südwand. Altstände davor nur gerade zurück in denselben Raum ziehen.
+ if(m.n===12&&Math.abs(p.y-12)<.19&&p.z>=26.45&&p.z<28&&Math.abs(p.x-36.28)<1.52){
+  const q={x:p.x,y:12,z:26.43}
+  if(passt(q))best=q
+ }
  // Am Vorhof kann eine bisher freie Position im neuen Mauerwerk liegen.
  // Nur von diesem Ausbau betroffene Figuren auf derselben Ebene versetzen.
  const hof=m.n===7&&Math.abs(p.y-65)<.19&&p.x>=357&&p.x<=413&&p.z>=-125&&p.z<=-106

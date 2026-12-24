@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operation Alpenrot · Bildvergleich</title>
+<style>
+*{box-sizing:border-box}
+body{background:#171b1d;color:#f3eddb;font:16px/1.5 system-ui,sans-serif;margin:0 auto;max-width:2080px;padding:clamp(15px,3vw,60px)}
+header,.tools,nav,footer,.status{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header{justify-content:space-between;border-bottom:1px solid #505453;padding-bottom:18px}
+header b,figcaption,.status,footer{font:600 13px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.025em}
+header b{color:#efc86c}h1{font-size:clamp(25px,3.5vw,58px);line-height:1;margin:.38em 0;letter-spacing:-.04em}
+p{max-width:84ch;color:#d6d8d2}nav{margin:20px 0 26px;gap:5px}
+a{color:#90ded3;text-underline-offset:4px}
+button,select,nav a{color:inherit;font:inherit;background:#252c2f;border:1px solid #475156;border-radius:3px;padding:8px 13px;min-height:44px;cursor:pointer}
+nav a{text-decoration:none;font-size:14px;display:grid;place-items:center}
+[aria-current=page],button[aria-pressed=true]{background:#f2cc72;color:#191c20;border-color:#f2cc72}
+button:hover,nav a:hover,select:hover{border-color:#f2cc72}
+:focus-visible{outline:3px solid #9ae9e4;outline-offset:3px}
+.tools{margin:12px 0 16px}select{max-width:100%;min-width:min(100%,240px)}#plan{margin-left:auto}
+#paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+figure{margin:0;background:#22282b;min-width:0}
+figure img{width:100%;height:auto;display:block}figcaption{padding:11px 14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+figcaption span{color:#bfc8c6;font-weight:400}figure a{display:block;background:#0f1213}
+.status{margin:14px 0 8px;color:#bcc6c7;font-weight:400}
+#folge{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#folge:empty{display:none}
+footer{border-top:1px solid #505453;padding-top:16px;margin-top:30px;justify-content:space-between}
+[hidden]{display:none!important}
+@media(max-width:880px){#paar{grid-template-columns:1fr}#plan{margin-left:0}nav a{padding:6px 10px}header{align-items:start}p{font-size:15px}}
+</style>
+<header><b>FEHLDRUCK &nbsp; / &nbsp; SWISSMAN</b><span>Operation Alpenrot &nbsp; · &nbsp; 24.12.2026</span></header>
+<nav aria-label="Kapitel und Bildserien"></nav>
+<main>
+<h1 id="titel"></h1>
+<p id="thema"></p>
+<div class="tools">
+<button id="zurueck" aria-label="Vorheriges Bildpaar">←</button>
+<select id="wahl" aria-label="Perspektive"></select>
+<button id="weiter" aria-label="Nächstes Bildpaar">→</button>
+<button id="ultra" aria-pressed="true">Ultra</button><button id="low" aria-pressed="false">Niedrig</button>
+<a id="plan">Grundriss ↗</a>
+</div>
+<section id="paar" aria-live="polite" aria-label="Bildvergleich">
+<figure><figcaption><b></b><span></span></figcaption><a><img alt=""></a></figure>
+<figure><figcaption><b></b><span></span></figcaption><a><img alt=""></a></figure>
+</section>
+<div id="folge"></div>
+<div id="info" class="status"></div>
+<p id="erklaerung"></p>
+</main>
+<footer><a href="messungen.csv" download>Messdaten als CSV</a><span>WebGL · Chrome · Lokale Aufnahmen</span><a href="../../SWISSMAN-ALPENROT-2412.md">Prüfbericht</a></footer>
+<script src="bilder.js"></script>
+<script>
+const reihe=[
+ ['01','Zürich','R17','Die Spur der Papierrolle führt vom Versand zum Lieferwagen. Der Aufdruck an der Ausgabe ist auch ohne die Einblendung lesbar.'],
+ ['02','Kloten','Nord','Von der Nordgalerie ist die Sonderladung zwischen normalen Gepäckstücken zu sehen. Am Band lässt sich die Kennung aus der Nähe prüfen.'],
+ ['03','Mittelland','Kontrolle','Kontrollstelle und Pförtnerhaus geben dem Wechsel vom Flughafenwagen zum Werkstattwagen zwei feste Orientierungspunkte.'],
+ ['04','Meggen','Regie','Der Schnittplatz verrät die Wiederholung. Das echte Set bleibt auch nach dem Abschalten der Wiedergabe zugänglich.'],
+ ['05','Luzern','Kabel','Die Kabelbrücke und der markierte Stellplatz halten die Zufahrt für die Winde frei. Das Passbild erscheint nach dem kurzen ersten Beitrag.'],
+ ['06','Vierwaldstättersee','Landerampe','Über das Kap geht es zur Werft. Die Rampe verbindet die Uferstrasse und den Halteplatz der Werkfahrzeuge.'],
+ ['07','Schöllenen','Unterbogen','Unter der Brücke liegt ein geschützter Weg zum Pegel. Von der oberen Strasse lässt sich die Zufahrt zum Festungstor einsehen.'],
+ ['13','Adlerauge','West','Zwei gedeckte Treppenkerne führen zur Beobachtung. Die drei offenen Sichtbereiche liegen über dem Tal. Der Rückweg endet in der Fahrzeughalle.'],
+ ['08','Réduit','Halle','Die Prüfspur und die Hallenfahrzeuge schliessen an Adlerauge an. Bei direkter Kapitelwahl übernimmt das Schichtbuch den Hinweis.'],
+ ['09','Oberalp','Tafel','Die Tafel unterscheidet Produktion und Kamera. Auf dem Weg zum Flugplatz wechselt das Licht mit dem Fortschritt des Helikopters.'],
+ ['10','Schattenried','Dienst','Die Bodencrew ist vor der Übernahme der Fernstation sichtbar. Am Hallendach lässt sich der Westhangar auch im Wärmebild erkennen.'],
+ ['11','Thun','Atelier','Unter dem Glasdach stehen die Kopie des Pults und das Vergleichsbild. Eine zweite Perspektive gibt es in der Montage.'],
+ ['12','Bern','Projektor','Original, Vergleich und öffentliche Anzeige sind getrennte Schritte. Auf der Terrasse zeigen Arbeitslicht, Papierbahn und Abzug den Erfolg.']
+]
+const schnitte=[
+ ['01 / 02 · R17','01-R17','02-Wand'],['05 / 06 · Tagesanbruch','05-Kabel','06-Kap'],
+ ['06 / 07 · Werkverkehr','06-Landerampe','07-Portal'],['08 / 09 · Fahrzeughalle','13-Halle','08-Halle'],
+ ['10 / 11 · Flugplatznacht','09-Haslital','10-Luft'],['12 / 13 · Bühnenbild','11-Atelier','12-Rednerpult']
+]
+const $=s=>document.querySelector(s),num=i=>String(i+1).padStart(2,'0')
+const namen={Cafe:'Cafévorplatz',Kueche:'Küche',Pfoertner:'Pförtner',Buehne:'Bühne',Bruecke:'Brücke',Rueckweg:'Rückweg',IR:'Wärmebild'}
+const ort=k=>{const t=k.slice(3)
+ return reihe.find(r=>r[0]===k.slice(0,2))[1]+' · '+(namen[t]||t)}
+const nav=$('nav'),wahl=$('#wahl'),stufen=['ultra','low']
+const tabs=reihe.map((r,i)=>[num(i),num(i),r[1]]).concat([['wechsel','Übergänge'],['einsatz','Einsatzbilder'],['bewegung','Bewegung']])
+for(const [id,text,label] of tabs){
+ const a=document.createElement('a')
+ a.href='#'+id;a.textContent=text;a.title=label||text;a.setAttribute('aria-label',text+(label?' '+label:''))
+ nav.append(a)
+}
+let tab,stufe='ultra',folge,schritt=4
+function anzeigen(){
+ const key=wahl.value,i=wahl.selectedIndex,j=Number(tab)-1,normal=!!reihe[j]
+ const s=daten.bilder[key],mod=tab==='bewegung'
+ let bilder,text,info='',werte=[]
+ if(normal){
+  bilder=['vorher','nachher'].map(t=>t+'/'+key+'-'+stufe+'.jpg')
+  text=['Vorher · 841c87b4','Nachher · Alpenrot']
+  werte=s[stufe].map(([c,d,t])=>c+' Aufrufe · '+d.toLocaleString('de-CH')+' Dreiecke · '+t.toFixed(1)+' ms')
+  info=s.format.join(' × ')+' · '+s.fov+'° · '+s.szene+' · Position '+s.p.join(' / ')+' → '+s.ziel.join(' / ')
+ }else if(tab==='wechsel'){
+  const [a,b]=schnitte[i].slice(1)
+  bilder=[a,b].map(k=>'nachher/'+k+'-'+stufe+'.jpg')
+  text=[ort(a),ort(b)]
+ }else if(mod){
+  bilder=[0,schritt].map(k=>'bewegung/'+key+'-'+stufe+'-'+k+'.jpg')
+  text=['Start',Math.round(schritt*170)+' ms · '+(schritt*.17*1.35).toFixed(2)+' m']
+ }else{
+  bilder=daten.extras[i].slice(1,3);text=daten.extras[i].slice(3)
+ }
+ document.querySelectorAll('figure').forEach((fig,n)=>{
+  const img=fig.querySelector('img')
+  img.alt=wahl.options[i].text+' · '+text[n]
+  img.src=bilder[n];fig.querySelector('a').href=bilder[n]
+  fig.querySelector('b').textContent=text[n];fig.querySelector('span').textContent=werte[n]||''
+ })
+ $('#info').textContent=(i+1)+' / '+wahl.length+(info?' · '+info:'')+' · Bild anklicken für Originalgrösse'
+ for(const q of stufen){
+  $('#'+q).hidden=tab==='einsatz'
+  $('#'+q).setAttribute('aria-pressed',q===stufe)
+ }
+ $('#folge').replaceChildren()
+ if(mod)for(let k=1;k<=4;k++){
+  const b=document.createElement('button')
+  b.textContent=(170*k)+' ms';b.setAttribute('aria-pressed',schritt===k)
+  b.onclick=()=>{schritt=k;anzeigen()};$('#folge').append(b)
+ }
+}
+function wechseln(){
+ const [anfrage,motiv]=location.hash.slice(1).split('/')
+ tab=tabs.some(a=>a[0]===anfrage)?anfrage:'08'
+ nav.querySelectorAll('a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+ const kap=reihe[Number(tab)-1]
+ let titel,erklaerung,thema
+ if(kap){
+  const [id,name,erstes,details]=kap
+  titel=tab+'  ·  '+name;thema=details
+  folge=Object.keys(daten.bilder).filter(k=>k.startsWith(id+'-')).map(k=>[k,ort(k).split(' · ')[1]])
+  folge.sort((a,b)=>Number(b[0]===id+'-'+erstes)-Number(a[0]===id+'-'+erstes))
+  $('#plan').href='plaene/swiss'+id+'.svg'
+  erklaerung='Feste Kamera ohne HUD. Flug, Wärmebild und Sendestufen sind gesetzte Szenen. Die Zeit ist der Median aus drei synchronisierten Einzelbildern. Die Messung zeigt keine dauerhafte Bildrate.'
+ }else if(tab==='wechsel'){
+  titel='Übergänge';thema='Je zwei Aufnahmen aus der überarbeiteten Kampagne.'
+  folge=schnitte.map(([name],i)=>[String(i),name])
+  erklaerung='Die Kameras gehören zu verschiedenen Orten. Der Vergleich zeigt visuelle Anschlüsse. Fahrten und übernommene Besatzungen wurden getrennt geprüft.'
+ }else if(tab==='bewegung'){
+  titel='Bewegung';thema='Fünf Aufnahmen pro Blick. Die Kamera fährt in kurzen Schritten nach vorne.'
+  folge=daten.bewegung.map(k=>[k,ort(k)])
+  erklaerung='Die Prüfkamera fährt mit 1,35 m/s horizontal in Blickrichtung. Die Weltzeit läuft für Regen, Schnee, Wasser und bewegte Objekte mit. Die Probe enthält keine Spielfigursteuerung.'
+ }else{
+  titel='Einsatzbilder';thema='Adlerauge und Werkhof West im Browser. Weitere Bilder zeigen die Fahrt und den Flug über den Oberalp.'
+  folge=daten.extras.map(([text],i)=>[String(i),text])
+  erklaerung='Vorher und Nachher kennzeichnen die beiden Spielstände. Alle übrigen Paare zeigen verschiedene Momente im überarbeiteten Spiel. Die Proben nutzen vorbereitete Szenen und Eingaben im Browser. Gamepad und Touch wurden emuliert.'
+ }
+ $('#plan').hidden=!kap;$('#titel').textContent=titel;$('#thema').textContent=thema;$('#erklaerung').textContent=erklaerung
+ wahl.replaceChildren(...folge.map(([value,label])=>new Option(label,value)))
+ if(folge.some(([wert])=>wert===motiv))wahl.value=motiv
+ anzeigen()
+}
+function position(i){location.hash=tab+'/'+folge[(i+folge.length)%folge.length][0]}
+wahl.onchange=()=>position(wahl.selectedIndex)
+$('#weiter').onclick=()=>position(wahl.selectedIndex+1)
+$('#zurueck').onclick=()=>position(wahl.selectedIndex-1)
+for(const q of stufen)$('#'+q).onclick=()=>{stufe=q;anzeigen()}
+window.addEventListener('hashchange',wechseln)
+wechseln()
+</script>
+</html>

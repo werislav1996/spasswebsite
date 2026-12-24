@@ -1,3 +1,5 @@
+import {pruefspur} from './swiss-sonnrain-halle.js'
+import {transporter} from './swiss-fahrbild.js'
 import {lieferung,leitstandId} from './swiss-adlerauge-karte.js'
 import {felsen} from './swiss-kulisse-fels.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
@@ -58,11 +60,11 @@ function hof(k,bewegt){
  for(let i=0;i<4;i++)B(-46,14.64,70+i*5.8,2.17,.14,.33,warm,12)
  B(-52.5,13.8,107,7.16,1.09,.26,charcoal)
  for(const x of [-55.38,-49.62])W(x,14.29,107,x,15.31,107,.095,steel)
- S('SONNRAIN  ·  WERKSBAHN',-52.5,13.82,107.15,6.84,.72,0,paper,gruen)
+ S('SONNRAIN  ·  PERSONAL',-52.5,13.82,107.15,6.84,.72,0,paper,gruen)
  S('MATERIAL  /  01',-46,15.13,97.14,4.86,.65,0,paper,gruen)
  B(-52.5,12.99,107,7.16,.58,.26,charcoal)
- S('←  WEST   WERKZEUG',-54.26,13,107.15,3.44,.44,0,paper,gruen)
- S('KABEL   OST  →',-50.74,13,107.15,3.44,.44,0,paper,blau)
+ S('↑  PERSONAL',-54.26,13,107.15,3.44,.44,0,paper,gruen)
+ S('LEITSTAND  ↑',-50.74,13,107.15,3.44,.44,0,paper,blau)
  S('AUSFAHRT  /  R 17',-52.5,13.8,106.85,6.5,.59,P,paper,blau)
  for(const x of [-63,-55.1,-49,-43,-40.2]){
   B(x,15.13,116.5,.32,.51,21,0x3c4644,6)
@@ -101,8 +103,28 @@ function hof(k,bewegt){
   bund.rotation.z=o.motion?0:.14*Math.sin(s.t*3.17)
   autos.forEach((q,i)=>{const f=fahrzeuge[i];q.visible=!!f;if(f)q.position.z=f.z})
  })
- S('←  WERKZEUG  ·  WESTTREPPE',-56.16,10.86,87.19,5.98,.54,0,paper,gruen)
- S('OST  ·  KABEL  →',-51.1,10.86,87.19,3.79,.54,0,paper,blau)
+ // Die nasse Zufahrt endet an einer zurückgesetzten, hellen Leibung.
+ // Schaltafeln, Randprofile und Abflüsse laufen über die ganze Front.
+ for(let i=-6;i<=8;i++){
+  const x=-52+i*3.6
+  B(x,15.1,97.344,.033,2.18,.019,0x485951,17)
+  if(i<0||i>2)B(x,11.82,97.345,.032,4.92,.021,0x4f5b55,17)
+  if(i%3===1||i===-3){
+   W(x,16.49,97.47,x,10.22,97.47,.182,steel)
+   for(let h=10.5;h<16;h+=1.6)C(x,h,97.47,.23,.096,.23,slate,6)
+   k.flat(x,10.009,97.83,1.31,1.04,0x465657,13)
+  }
+ }
+ B(-52,13.69,97.46,5.24,.98,.26,0x3c504a,6)
+ S('PERSONAL  /  LEITSTAND',-52,13.7,97.607,4.96,.64,0,paper,gruen)
+ B(-52,12.854,99.76,3.9,.078,.31,warm,12)
+ for(const h of [10.19,11.29,12.29])for(const x of [-54.12,-49.88])
+  B(x,h,99.91,.165,.235,.26,h===11.29?gelb:steel,6)
+ k.shade(-52,10.009,99.15,7.2,5.08)
+ for(const x of [-53.9,-50.1])B(x,10.026,98.58,.076,.04,3.7,light,6)
+ B(-52,10.011,100.39,4.23,.016,.22,slate,7)
+ S('←  WERKZEUG  ·  WESTTREPPE',-56.16,11.62,87.222,5.98,.54,0,paper,gruen)
+ S('OST  ·  KABEL  →',-51.1,11.62,87.222,3.79,.54,0,paper,blau)
  // Die zwei Streifen enden vor den weissen Querungsbalken.
  for(const s of [-1,1]){
   const x=-52+s*.43,f=s<0?gelb:0x78cbd4
@@ -171,7 +193,7 @@ function amHang(k,m,bewegt){
  B(-68,12.895,88.11,3.64,.52,.1,charcoal)
  S('↑  BEOBACHTUNG',-68,12.9,88.19,3.49,.41,0,paper,gruen)
  S('WEST  /  18',-53,20.91,56.13,2.31,.35,0,white,gruen)
- S('↑  PLATTFORM',-33,28.92,34.13,3.13,.41,0,paper,gruen)
+ S('↑  BEOBACHTUNG',-33,28.92,34.13,3.13,.41,0,paper,gruen)
  S('↑  WESTFENSTER',-14,38.95,10.14,3.26,.412,0,paper,gruen)
  S('↑  STOLLEN',-17,12.96,88.64,2.61,.42,0,paper,blau)
  S('PUMPEN  /  STEG   →',-17,20.63,53.12,4.29,.453,0,paper,blau)
@@ -199,7 +221,18 @@ function amHang(k,m,bewegt){
   for(let j=0;j<18;j++)B(x-1.89+j*.22,18.037,60.38,.041,.016,.54,light,6)
  }
  B(-1.45,15.33,58,17.2,.188,12,0x37686b,20)
- for(const z of [52,64])B(-1.45,16.3,z,17.2,3.19,.52,0x747976,17)
+ for(const z of [52.6,63.4]){
+  for(const h of [16.21,17.38])W(-9.85,h,z,6.8,h,z,.42,h>17?0x427887:steel)
+  for(let x=-8.5;x<6.7;x+=3.5){
+   W(x,15.4,z,x,20.62,z,.27,0x37615d)
+   C(x,17.43,z,.52,.17,.52,light,6)
+   W(x,20.62,z,x,20.62,58,.23,blau)
+  }
+ }
+ for(const x of [-7.4,-2.7,2.1,5.9]){
+  B(x,21.97,58,.23,.23,11.8,slate,6)
+  B(x,21.8,58,.16,.07,2.61,0xc8eeee,12)
+ }
  for(const z of [56.56,59.44])for(let x=-9;x<7;x+=2){
   B(x,18.023,z+.42*(58-z),.071,.012,1.2,black,16,0,.42)
   W(x,17.61,z,x+1.8,16.45,z,.12,slate,'beam')
@@ -210,22 +243,30 @@ function amHang(k,m,bewegt){
  for(const j of [0,1])C(-9.5+j*.28,37.77,10.29,.12,3.43,.12,j?ox:blau,6)
  B(-12,36.036,14.71,1.2,.077,.65,0x353e41,7)
  for(let i=0;i<4;i++)B(-12.39+.24*i,36.164,14.7,.18,.22,.46,0x523e2b,19)
- for(const {a,b,innen,breite} of m.sonnrainTreppen){
+ for(const {a,b,breite} of m.sonnrainTreppen){
   const dz=b.z-a.z,dy=b.y-a.y,L=Math.hypot(dz,dy),x=a.x,y=(a.y+b.y)/2,z=(a.z+b.z)/2
   for(const s of [-1,1]){
    const X=x+s*(breite*.5-.04)
    W(X,a.y+1.08,a.z,X,b.y+1.08,b.z,.081,gelb)
-   if(innen)for(let i=0;i<3;i++){
+   W(X+s*.034,a.y+.91,a.z,X+s*.034,b.y+.91,b.z,.114,0x425451,'beam')
+   for(const p of [a,b])B(X,p.y+2.69,p.z,.21,.56,.162,steel,6)
+   for(let i=0;i<3;i++){
     const Y=2.51+i*.17
     W(X,a.y+Y,a.z,X,b.y+Y,b.z,.106,i===1?ox:slate)
    }
   }
-  if(innen)for(let j=1;j<=Math.ceil(L/5);j++){
+  for(let j=1;j<=Math.ceil(L/5);j++){
    const t=(j-.5)/Math.ceil(L/5)
+   for(const u of [-1,1])W(x+u*.72,a.y+t*dy+3.31,a.z+t*dz,x+u*breite/2,a.y+t*dy+2.65,a.z+t*dz,.076,slate)
    B(x,a.y+t*dy+3.29,a.z+t*dz,1.69,.17,.26,charcoal)
    B(x,a.y+t*dy+3.19,a.z+t*dz,1.48,.067,.21,0xd5efe8,12)
   }
   W(x,y-.37-dy/2,a.z,x,y-.37+dy/2,b.z,.394,slate,'beam')
+  const n=m.ways.find(e=>e.a===a&&e.b===b).treppe.n
+  for(let i=0;i<n;i+=2){
+   const t=(i+.5)/n
+   B(x+.063*Math.sin(i),a.y+t*dy+.005,a.z+t*dz,.54+.2*Math.sin(2*i),.008,.066,0x87938b,7)
+  }
  }
 }
 
@@ -265,7 +306,7 @@ function beobachtung(k,m,bewegt){
  B(1.12,36.012,2.18,2.692,.017,.08,gelb)
  for(const x of [-29.04,-25.16])B(x,37.96,14.495,.083,2.23,.11,slate,6)
  B(-27.1,36.87,14.5,3.99,.066,.28,steel,6)
- S('A   /   LIEFERHOF',-27.1,39.33,14.46,3.1,.35,P,paper,gruen)
+ S('A   /   TRAFOHOF',-27.1,39.33,14.46,3.1,.35,P,paper,gruen)
  // Der Kontrollstreifen sitzt neben dem offenen Flügel des Schiebefensters.
  for(const x of [-16.71,-12.89])B(x,37.55,-2.39,.063,2.14,.086,steel,6)
  B(-14.79,36.54,-2.44,4.07,.046,.26,0x656560,6)
@@ -287,7 +328,7 @@ function beobachtung(k,m,bewegt){
   const lampe=k.begin(x,38.105,.531)
   C(x,38.105,.531,.131,.043,.131,red,12,R);k.end()
   C(x,38.105,.496,.141,.042,.141,0x71f694,12,R)
-  bewegt.push(s=>{const z=s.sw.adlerauge.zug;lampe.visible=!z.gesichert&&(z.alarm?.ort===['Abfahrtssignal','Brückensignal','Torantrieb'][i]||s.sw.phase<i+3)})
+  bewegt.push(s=>{const z=s.sw.adlerauge.zug;lampe.visible=!z.gesichert&&z.alarm?.ort===['Abfahrtssignal','Brückensignal','Torantrieb'][i]})
  }
  for(const [i,x] of [1.98,3.02].entries()){
   B(x,37.4,.851,.982,.59,.026,0x13292c,6)
@@ -332,67 +373,145 @@ function beobachtung(k,m,bewegt){
   for(const z of [4.74,4.94,5.14])C(x+1,39.52,z,.15,4.54,.15,z<4.8?ox:slate,6,0,0,R)
  }
 }
-function halle(k){
- const {box:B,cyl:C,wire:W,sign:S}=k
- S('FZ    /    PRÜFSTAND',86.9,12.68,69.66,3.54,.465,0,paper,0x234337)
- for(const [start,y,z] of [[89.5,10,72],[63.65,25,30]]){
-  // Der untere Prüfstand besitzt eine durchgehend begehbare Deckplatte.
-  if(y!==10)B(start+10,y-.16,z,20,.32,17,0x6d756e,5)
-  B(start+10,y+5.7,z,20,.4,17,0x505e59,6)
-  B(start+20,y+2.75,z,.28,5.6,17,0x777f77,17)
-  for(const s of [-1,1])B(start+10,y+2.75,z+s*8.4,20,5.6,.32,0x919e90,17)
-  for(let i=0;i<5;i++){
-   const x=start+1.18+i*4.1
-   for(const s of [-1,1]){
-    const Z=z+s*5.21
-    B(x,y+2.57,Z,.44,5.19,.456,0x354542,6)
-    B(x,y+1.01,Z,.49,.71,.51,0xcea13f,11)
-    W(x,y+4.15,Z,x,y+5.16,Z-s*.86,.31,steel,'beam')
-   }
-   B(x,y+5.18,z,.49,.33,10.42,0x465454,6)
-   B(x,y+4.991,z,.21,.072,2.1,0xd0e0bc,12)
+function maschinenbucht(k){
+ const {box:B,wire:W}=k,start=63.65,y=25,z=30
+ B(start+10,y-.16,z,20,.32,17,0x6d756e,5)
+ B(start+10,y+5.7,z,20,.4,17,0x505e59,6)
+ B(start+20,y+2.75,z,.28,5.6,17,0x777f77,17)
+ for(const s of [-1,1])B(start+10,y+2.75,z+s*8.4,20,5.6,.32,0x919e90,17)
+ for(let i=0;i<5;i++){
+  const x=start+1.18+i*4.1
+  for(const s of [-1,1]){
+   const Z=z+s*5.21
+   B(x,y+2.57,Z,.44,5.19,.456,0x354542,6)
+   B(x,y+1.01,Z,.49,.71,.51,0xcea13f,11)
+   W(x,y+4.15,Z,x,y+5.16,Z-s*.86,.31,steel,'beam')
   }
-  B(start+7,y+.035,z,6.28,.042,.96,charcoal,7)
-  for(let u=0;u<20;u++)B(start+4.02+u*.3,y+.069,z,.123,.024,.91,steel,6)
-  for(const s of [-1,1])B(start+7,y+.03,z+s*1.37,11,.033,.082,gelb)
-  const g=k.begin(start+9,y,z-2.3)
-  lastwagen(k,start+9,y,z-2.3,0x726849,true)
-  k.end();g.rotation.y=-R
-  lastwagen(k,start+14,y,z+2.5,0x43534c)
+  B(x,y+5.18,z,.49,.33,10.42,0x465454,6)
+  B(x,y+4.991,z,.21,.072,2.1,0xd0e0bc,12)
  }
+ B(start+7,y+.035,z,6.28,.042,.96,charcoal,7)
+ for(let u=0;u<20;u++)B(start+4.02+u*.3,y+.069,z,.123,.024,.91,steel,6)
+ for(const s of [-1,1])B(start+7,y+.03,z+s*1.37,11,.033,.082,gelb)
+ const g=k.begin(start+9,y,z-2.3)
+ lastwagen(k,start+9,y,z-2.3,0x726849,true)
+ k.end();g.rotation.y=-R
+ lastwagen(k,start+14,y,z+2.5,0x43534c)
+}
+function personal(k,m){
+ const {box:B,wire:W,sign:S,cyl:C}=k
+ // Der gemeinsame Sockel geht auch um die blechbeschlagenen Laibungen.
+ for(const b of m.solids)if(b.kind==='swall'&&b.h>=3.59&&b.z>3&&Math.min(b.w,b.d)<.33){
+  const y=b.y-b.h/2
+  if(y>36||b.h>5)continue
+  B(b.x,y+.568,b.z,b.w+(b.w<b.d?.027:0),1.11,b.d+(b.w>b.d?.027:0),0x4e6861,17)
+ }
+ // Die Überzüge folgen den neuen Gegenläufen, die Hauptleitungen den
+ // geraden Verteilergängen, ohne die Türöffnung zu schneiden.
+ for(const [name,x,z,h,Z,farbe] of [['Treppenfuss',-68,75.5,18,58,0x377596],['Verteiler West',-53,56,26,37,0xd89a3b]]){
+  const X=x-5.76,wand=X-1.19
+  for(let u=z+.6;u>Z;u-=4.1){
+   B(X,h+3.41,u,1.86,.15,.265,slate,6)
+   B(X,h+3.31,u,1.61,.082,.19,0xd9ece1,12)
+   B(wand+.149,h+2.76,u,.29,.612,.087,steel,6)
+   if(h===26){
+    B(X+1.068,h+1.53,u,.132,2.34,1.71,0x34444a,6)
+    B(X+.982,h+1.52,u,.052,2.17,1.53,0x595e57,6)
+    S('K '+Math.round(u),X+.948,h+2.2,u,.94,.24,-R,paper,blau)
+    B(X+.929,h+1.3,u-.56,.04,.41,.069,light,6)
+   }
+  }
+  for(let j=0;j<3;j++)W(wand+.122,h+2.59+j*.179,z+2.38,wand+.122,h+2.59+j*.179,Z-1.08,.122,j===0?farbe:steel)
+  for(const z0 of [z+1.31,Z]){
+   B(X,h+.019,z0,.191,.024,1.93,farbe)
+   B((X+x-2.88)/2,h+.019,z0,2.86,.025,.182,farbe)
+  }
+  const t=m.nodes[name+' · Podest 1']
+  for(const u of [x-2.34,x-.54])W(u,h-.52,t.z,u,h+3.7,t.z,.047,slate)
+  B(x-1.44,h-.56,t.z,2.31,.18,.33,slate)
+  B(x-1.44,h-.69,t.z,2.04,.096,.24,0xffeeb8,12)
+  S('←   '+h+' m',x,h-2.42,t.z-.79,1.78,.57,0,paper,gruen)
+  S(h===18?'VERSORGUNG    →':'WARTUNG    →',X,h+1.66,Z-1.078,2.03,.38,0,paper,gruen)
+  S('↑   '+h+'  /  BEOBACHTUNG',x-2.88,h+1.62,z+2.47,2.13,.38,P,paper,gruen)
+ }
+ for(const [x,z,y,txt] of [[-70.85,58,18,'18    /    VERSORGUNG'],[-56.2,37,26,'26    /    WARTUNG']]){
+  B(x-.135,y+2.95,z,.049,.43,2.28,0x25483e)
+  S(txt,x-.174,y+2.95,z,2.12,.27,-R,paper,gruen)
+  for(const j of [-1,1])B(x-.023,y+1.29,z+j*1.143,.179,2.58,.091,0xba7331,6)
+ }
+ for(let z=79;z<=87;z+=3.7){
+  B(-68,13.53,z,1.71,.098,.26,0xe4f9ed,12)
+  B(-68,10.018,z,.104,.019,3.71,gelb)
+ }
+ for(const [x,z] of [[-28.4,18.2],[-25.6,18.2]]){
+  B(x,34.6,z,1.8,2.05,2.1,0x4c6662,6)
+  for(let j=0;j<7;j++)B(x-.71+j*.23,34.79,z-1.1,.12,1.58,.19,steel,6)
+  for(const j of [-1,1]){
+   C(x+j*.37,36.17,z,.29,1.24,.29,0xbab19a,6)
+   W(x+j*.37,36.79,z,x+j*.37,39.7,z,.105,ox)
+  }
+ }
+ // Kranbrücke mit Laufkatze und schlaffem Haken über der Arbeitsbucht.
+ for(const z of [26.1,33.9])B(73.62,29.56,z,19.93,.34,.28,0xb98332,6)
+ B(71.18,29.29,30,.65,.41,8.41,gelb,6)
+ B(71.18,28.92,30,.87,.38,1.18,slate,6)
+ W(71.18,28.76,30,71.18,27.32,30,.071,steel)
+ k.halo(71.18,27.18,30,.33,.36,.08,gelb,6,0,R)
+ B(60,15.84,57,6.7,.76,2.4,0x5f6862,6)
+ for(let i=0;i<3;i++){
+  const x=57.85+i*2.15
+  C(x,16.92,57,1.44,1.54,1.44,0x3e635b,6,0,0,R)
+  for(const j of [-1,1])C(x+j*.68,16.92,57,1.61,.17,1.61,steel,6,0,0,R)
+ }
+ B(60,21.14,57,4.96,.138,.286,warm,12)
+ S('INSTANDHALTUNG   /   18',60,18.2,60.85,5.54,.72,P,paper,gruen)
+ for(const z of [47.62,52.38]){
+  B(94,21.03,z,32,.37,.34,slate,6)
+  for(let i=0;i<5;i++)B(81.3+i*6,20.81,z,2.4,.089,.231,warm,12)
+ }
+ for(const j of [-1,1]){
+  B(108.9,12.83,50+j*1.66,.28,5.66,3.31,0x496c64,6)
+  B(108.71,11.36,50+j*1.66,.064,.41,3.32,gelb,11)
+  B(108.71,13.91,50+j*1.66,.057,1.11,2.58,0x374747,8)
+  B(93.3,10.021,50+j*.89,30.66,.021,.243,0x504d43,4)
+ }
+ W(78,19.03,49.2,78,19.03,52.8,.107,gelb)
+ S('B  /  EINFAHRT',108.72,16.42,50,6.12,.77,-R,paper,gruen)
 }
 export function sonnrainBild(k,m,c,bewegt){
  const {box:B,wire:W}=k
- // Abgetreppte Fundamente. Keine durchgehende Hangplatte vor den Fenstern.
- for(const [l,r,t,b,y] of m.decks){
-  if(t< -8)continue
-  const x=(l+r)/2,z=(t+b)/2,w=r-l,d=b-t
-  if(y===36&&l===11&&t===-2.5){
-   // Tragkonsolen des offenen Oststegs am durchgehenden Quergang.
-   for(const X of [11.22,14,16.78]){
-    B(X,35.54,0,.31,.45,5.2,slate,6)
-    B(X,33.67,2.47,.46,3.83,.21,steel,6)
-    W(X,32.14,2.31,X,35.38,-2.16,.35,slate,'beam')
-   }
-   B(14,35.53,-2.45,6.1,.47,.31,steel,6)
-   continue
-  }
-  if(y===18&&t===56.55){
-   B(x,y-.52,z,w,.62,d-.12,0x475a59,6)
-   if(x>-11)continue
-   for(const X of [l+.6,r-.6])B(X,y*.5-2.58,z,.8,y+3.47,d-.16,slate,17)
-   continue
-  }
-  B(x,y*.5-2.28,z,w-.05,y+4.09,d-.05,0x5b6463,17)
-  if(y>=18)for(const s of [-1,1]){
-   for(let X=l+.2;X<r;X+=4.7)B(X,y*.5-2.31,z+s*d/2,.29,y+4,.23,0x475452,17)
-   for(let Z=t+.2;Z<b;Z+=4.71)B(x+s*w/2,y*.5-2.31,Z,.26,y+4,.3,0x455350,17)
-   for(const Y of [y-1.14,y-4.67,y-8.2]){
-    B(x,Y,z+s*d/2,w,.23,.17,0x78827a,17)
-    B(x+s*w/2,Y,z,.17,.23,d,0x78827a,17)
+ // Der Beton der Festung trägt die gesamte Hangdecke. Die vordersten
+ // Konsolen stützen den offenen Oststeg vor der zusammenhängenden Front.
+ for(const X of [11.22,14,16.78]){
+  B(X,35.54,0,.31,.45,5.2,slate,6)
+  B(X,33.67,2.47,.46,3.83,.21,steel,6)
+  W(X,32.14,2.31,X,35.38,-2.16,.35,slate,'beam')
+ }
+ B(14,35.53,-2.45,6.1,.47,.31,steel,6)
+ B(-3,22.72,.2,28,26.04,5.6,0x5b6463,17)
+ for(const [x,w] of [[-54,70],[67,97]])for(let j=0;j<5;j++)
+  felsen(k,x+(j/4-.5)*w,-6,-2.1,19+j%2*6,35+j%3*3,6.8)
+ // Fernformen wachsen aus der Erdschicht über der Betonabdeckung. Ihre
+ // Unterseite liegt über der höchsten Innenraumdecke.
+ for(let j=0;j<11;j++){
+  const x=-81+18.8*j
+  felsen(k,x,44.16,31+j%3*21,31,9+j%4,42)
+  felsen(k,x,44.26,87,26,8+j%4,21)
+  for(let l=0;l<3;l++){
+   const X=x+Math.sin(j*2.31+l)*4.21,Z=93.7+Math.cos(j+l*4)*2.76,h=4.58+2.59*Math.cos(j+l)
+   k.cyl(X,41+h*.4,Z,.26,h*.85,.27,0x514338,19)
+   for(let i=0;i<4;i++){
+    const d=h*(.52-i*.083)
+    k.ell(X+.07*i,41+h*(.39+i*.15),Z,d,h*.36,d*.86,i%2?0x345a49:0x456349,0,0,j+l)
    }
   }
  }
+ // Grössere Absätze an der Hofseite verbinden den rohen Fels mit den
+ // Schalungsfeldern über dem Personalportal.
+ for(let j=0;j<12;j++)felsen(k,-86+j*18,20.6,94.89,27,19+3*Math.cos(j*2.77),9.47)
+ // Auch der weiteste Grat bleibt vor der Aussenwand bei z=96.
+ // Die Felsgeneratoren versetzen die Ringmitte mit zunehmender Höhe.
+ for(const j of [-1,1])for(let i=0;i<4;i++)felsen(k,-52+j*(21+i*6),-1,110,11+3*i,18+i*5,21)
  for(const s of [-1,1])for(let j=0;j<7;j++){
   felsen(k,s*(147+j*14),-14,14+j*29,89,79+j*6,101,j>4)
  }
@@ -405,28 +524,7 @@ export function sonnrainBild(k,m,c,bewegt){
   const x=-99+i*6.1
   felsen(k,x,-6,-12+Math.sin(i*2.5)*4,12+i%4*4,8+i%7,15)
  }
- for(const {a,b,innen} of m.sonnrainTreppen){
-  const L=Math.abs(b.z-a.z),x=a.x,z=(a.z+b.z)/2,y=(a.y+b.y)/2
-  // Tragrippen und sichtbar gefasste Spindelrohre des Treppenhauses.
-  for(const s of [-1,1]){
-   const dx=x+s*1.36
-   W(dx,a.y-.44,a.z,dx,b.y-.44,b.z,.33,0x43524e,'beam')
-   if(innen)W(dx,a.y+3.22,a.z,dx,b.y+3.22,b.z,.22,0x43524e,'beam')
-  }
-  if(!innen){
-   // Die Zuganker greifen an den Unterzügen und am gestuften Felssockel.
-   B(x,y-1.26,z,3.32,.47,1.36,0x536363,17)
-   for(const j of [-1,1]){
-    const X=x+j*1.32
-    W(X,y-1.13,z,X,b.y-.73,b.z,.23,steel,'beam')
-    W(X,y-1.13,z,X,a.y-.73,a.z,.23,steel,'beam')
-   }
-   felsen(k,x,-5,z,9.3,(y+1.6)*.72,10.2)
-  }
-  if(L>3){
-   B(x,y/2-2,z,2.24,y+3.11,1.11,0x646f6b,17)
-   for(const s of [-1,1])W(x+s*.99,y-2.74,z,x+s*.99,y-.54,z-s*1.6,.18,0x4b5a5a,'beam')
-  }
- }
- hof(k,bewegt);kabelweg(k);amHang(k,m,bewegt);beobachtung(k,m,bewegt);halle(k)
+ hof(k,bewegt);kabelweg(k);amHang(k,m,bewegt);personal(k,m);beobachtung(k,m,bewegt);maschinenbucht(k)
+ pruefspur(k,m)
+ transporter(k,91,10,67,false,bewegt)
 }

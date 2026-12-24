@@ -7,6 +7,7 @@ import {folge,kennung} from '../swiss-reihenfolge.js'
 import {stand,move,len} from '../space.js'
 import {weg} from '../swiss-wege.js'
 import {ortsbild} from '../swiss-ortsraum.js'
+import {abfahrt} from '../swiss-konvoi.js'
 
 const wege={
  1:['Papierlager|Zeitungsverkauf|Abonnementsbüro|Drucksaal','Hoftor|Hofgang|Velounterstand|Gemeinschaftshof'],
@@ -50,9 +51,13 @@ for(const n of folge){
   }
   assert.deepEqual(m.konvoi.ufer.map(p=>p.name),['Aussentor','Unterführung','Werkstrasse','Verladeplatz'])
   assert.equal(m.konvoi.ufer[1].phase,6)
-  // Die Kolonne steht im ersten Frame am Aussentor. Zu Fuss daneben
-  // passieren, während ihr Fahrzeug die Mittellinie tatsächlich sperrt.
+  // Die Einfahrt ist zunächst frei. Erst der fahrbereite Ufertransport
+  // sperrt die Mittellinie, beide Randstreifen bleiben begehbar.
   const [a,b]=m.konvoi.ufer,L=Math.hypot(a.x-b.x,a.z-b.z)
+  assert(stand(s,a.x,0,a.z))
+  const wagen=s.sw.konvoi.find(v=>v.id==='swiss06/ufer')
+  s.t=wagen.los
+  abfahrt(s,wagen,()=>{})
   assert(!stand(s,a.x,0,a.z))
   for(const j of [-1,1])for(const rueck of [false,true]){
    const [A,B]=rueck?[b,a]:[a,b],dx=j*(b.z-a.z)*3.75/L,dz=-j*(b.x-a.x)*3.75/L

@@ -3,6 +3,8 @@
 import {karte,untergrund} from './swiss-karte.js'
 import {koffer,unbewaffnet,zieltext} from './swiss-auftakt.js'
 import {flugauftrag} from './swiss-flugplatz.js'
+import {buehnen,vorlage,schirme,projektorpult} from './swiss-bildbeweis.js'
+import {buchse} from './swiss-abschleppdienst.js'
 
 const schwelle={1:5,2:4,4:3,5:5,7:3,8:5,12:4}
 export function etappe(s,m=karte(s.op)){
@@ -57,12 +59,20 @@ export function aufgabe(s){
   case 4:
    if(q.evidence)return aus('Badesteg erreichen')
    return o?ziel('original','Originalaufnahme sichern',N.Dachflur):ziel('villa','In die Villa gelangen',N.Entrée)
-  case 5:case 12:{
-   const bern=n===12,b=bern?N.Bildtechnik:N.Bildwagen
-   if(q.signal>=1)return aus(bern?'Dachterrasse erreichen':'Seehangar erreichen')
+  case 12:{
+   if(q.signal===1)return aus('Dachterrasse erreichen')
+   if(q.unterbruch)return ziel('leitung','Bildleitung in der Regie sichern',N.Bildtechnik,1.14,'Kontakt am Sender lösen')
+   if(q.sendeschritt===2)return ziel('kontrolle','Übertragung im Saal oder Foyer ansehen',schirme[s.p.x>61?0:1],0,'3/3 · Bestätigung')
+   if(q.connected)return ziel('projektor','Réduit und Thun am Projektor zuschalten',projektorpult(m),1.14,'2/3 · Gegenüberstellung')
+   return o?ziel('kamera','Original in der Bildtechnik einspeisen',N.Bildtechnik,1.14,'1/3 · Meggen'):ziel('sender','Sendegebäude erreichen',N.Bühne)
+  }
+  case 5:{
+   const b=buchse(q,N.Bildwagen)
+   if(q.signal>=1)return aus('Seehangar erreichen')
+   if(q.bergung?.offen)return ziel('winde',q.bergung.zieht?'Bildwagen zur Haltebucht folgen':'Einspeisung wiederherstellen',b)
    if(q.connected)return ziel('signal','Übertragung schützen',b,1.14,q.unterbruch?'Kontakt am Sender lösen':'Sendung '+(1+Math.floor(q.signal*3))+'/3 · '+Math.floor(q.signal*100)+' %')
-   if(o)return ziel('kamera',bern?'Kamera in der Bildtechnik anschliessen':'Kamera anschliessen',b)
-   return bern?ziel('sender','Sendegebäude erreichen',N.Bühne):ziel('bildwagen','Bildwagen erreichen',b)
+   if(o)return ziel('kamera','Kamera anschliessen',b)
+   return ziel('bildwagen','Bildwagen erreichen',b)
   }
   case 6:{
    if(q.passed.heli)return aus('Transporthof erreichen')
@@ -77,14 +87,16 @@ export function aufgabe(s){
   case 13:
    if(q.phase<3)return ziel('plattform','Beobachtungsplattform erreichen',N.Beobachtung)
    if(q.phase===6)return aus('Fahrzeughalle erreichen')
-   return ziel('zug-'+q.phase,['Zugabfahrt schützen','Viadukt sichern','Ostportal freihalten'][q.phase-3],[N.Abfahrtssignal,N.Brückensignal,N.Torantrieb][q.phase-3])
+   return ziel('zug-'+q.phase,[q.adlerauge.zug.zeit<15?'Beschütze die 8 Techniker':'Zugabfahrt schützen','Viadukt sichern','Ostportal freihalten'][q.phase-3],[N.Abfahrtssignal,N.Brückensignal,N.Torantrieb][q.phase-3])
   case 8:
    if(q.evidence)return aus('Bergportal erreichen')
    return o?ziel('beleg','Aufnahme sichern',N.Schnittplatz):ziel('trakt','Aufnahmetrakt erreichen',N.Regie)
   case 9:
    if(q.passed.heli)return aus('Flugplatzrand erreichen')
-   if(!q.passed.gondel)return q.seat==='gondel'?ziel('berg','Bergstation erreichen',N.Bergstation):ein('gondel','Gondel besteigen')
-   return q.seat==='heli'?ziel('transport','Transport verfolgen',N.Flugplatzrand):ziel('deck','Helideck erreichen',N.Helideck)
+   if(!q.passed.gondel)return q.seat==='gondel'?ziel('berg','Schwarzen Wagen und Spur zum Hotel suchen',N.Bergstation):ein('gondel','Gondel besteigen')
+   if(q.seat==='heli')return ziel('transport',q.oberalp?.verdeckt&&!q.oberalp.erkannt?'Am Grat nach dem gelben Heckband suchen':'Transport verfolgen',N.Flugplatzrand)
+   return q.oberalp?.empfang||q.oberalp?.ladung!=null?ziel('deck','Kameraheli auf Platz 02 besteigen',N.Kameraplatz):
+    ziel('deck','Abflugtafel am Empfang oder Beladung am Helideck prüfen',N.Helideck)
   case 10:{
    if(q.passed.ac)return aus('Fahrzeugausgang erreichen')
    if(q.seat!=='ac')return ziel('station','Fernstation erreichen',N.Fernstation)
@@ -92,6 +104,11 @@ export function aufgabe(s){
    return f.bogen===2?ziel('trupp','Bodentrupp schützen',f.ziel??N.Westhangar,0):ziel('platz','Flugplatz sichern',f.ziel??N.Rollweg,0)
   }
   case 11:
+   if(q.passed.tank&&!q.evidence){
+    const d=p=>Math.hypot(p.x-s.p.x,p.z-s.p.z)
+    const motiv=buehnen(m).map(b=>vorlage(b)).sort((a,b)=>d(a)-d(b))[0]
+    return ziel('nachbau','Im Kulissenbau Vorlage und Bühne zusammen ansehen',motiv,0)
+   }
    if(q.passed.tank)return aus('Ausfalltor erreichen')
    return q.seat==='tank'?ziel('ring','Werkring durchbrechen',N.Glasdach):ein('tank','Panzer übernehmen')
  }

@@ -137,6 +137,7 @@ export function strassenraum(m){
   bau('tonne',-17.2,0,95.7,1.54,1.32,.95,0x3c4649)
   kaffee(79,4,159.3,0x943938);kaffee(82.8,4,159.3,0x943938)
   mast(75,4,155.8);mast(111,4,131)
+  for(const x of [8.5,40.9])bau('velo',x,4.113,168.3,1.72,1.13,.41,0x385554)
   break
  }
  case 2:

@@ -1,4 +1,5 @@
 import {paveBild} from './swiss-pave-bild.js'
+import {vorOrt} from './swiss-fahrzeugrahmen.js'
 import {koerper,ort} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
@@ -1360,7 +1361,7 @@ export function createFX(scene){
       put(blob,end.x,end.y,end.z,.082,.082,.082,0xff9035)
       if(current(s.w)?.id==='harpoon'&&clear(s,eyes(s.p),q,.04))line(q,muzzle(s),.007,0xd8b88b)
     }
-    for(const v of s.sw?.konvoi??[])if(v.empBis>t){
+    for(const v of s.sw?.konvoi??[])if(v.empBis>t&&vorOrt(v)){
       const r=.6+.21*Math.sin(t*21)
       put(glows,v.x,v.y+2.22,v.z,r,r,r,0x52b5ef)
     }

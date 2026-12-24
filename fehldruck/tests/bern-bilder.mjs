@@ -78,7 +78,7 @@ async function bilder(){
     begin(newGame(false,'swiss12'))
     window.foto=([[x,y,z,a,b,c,signal=0],messen])=>{
      Object.assign(s.p,{x,y,z,yaw:Math.atan2(a-x,z-c),pitch:Math.atan2(b-y-1.56,Math.hypot(a-x,c-z))})
-     Object.assign(s.sw,{signal,connected:signal>0,sendestart:signal===1?1:undefined,abzug:signal===1&&y===24?3:undefined})
+     Object.assign(s.sw,{signal,sendeschritt:signal===1?3:Math.round(signal*3),connected:signal>0,sendestart:signal===1?1:undefined,abzug:signal===1&&y===24?3:undefined})
      s.t=9.5
      document.querySelector('#game').style.visibility='hidden'
      const draw=()=>{render(0);gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))}

@@ -62,11 +62,22 @@ export function strassenBau(k,b){
  }
  const hofseite=z<143?'S':'N'
  const nachbarn=index===0?['N','S','E']:z<142||z>190?[seite,hofseite,index%2?'E':'W']:[seite,index%2?'E':'W']
- if(x===143&&z===145)nachbarn.push('W')
+ if(x===143&&z===145)nachbarn.push('W','N')
  if(z===158&&x===208)nachbarn.push('S')
  for(const f of new Set(nachbarn)){
-  const {B,L}=front(k,b,f)
+  const {B,L,S}=front(k,b,f)
   const n=Math.max(2,Math.round((L-1)/(stil===2?4.3:3.18))),dx=(L-.7)/n
+  const annahme=x===208&&z===158&&f==='W'
+  if(annahme){
+   // Der beleuchtete Schriftzug belegt das geschlossene Fassadenfeld
+   // über Bucht 02. Abstand vor der Blende gegen Flimmern vom Café aus.
+   const u=-4*dx,l=3*dx-.34
+   B(u,9.91,.16,l,5.82,.32,petrol,6)
+   B(u,12.86,.32,l+.17,.16,.71,steel)
+   B(u,12.75,.55,l-.28,.06,.12,licht,12)
+   S('DRUCKHAUS',u,11.07,.485,l-.35,2.55,white,petrol)
+   S('02   VERSAND  →',u,8.45,.485,l-.35,1.64,black,feuer)
+  }
   B(0,.44,.064,L,.88,.151,0x646565,17)
   B(0,h-.184,.109,L,.211,.233,0xdbc6a2)
   const nahe=f===seite
@@ -74,6 +85,7 @@ export function strassenBau(k,b){
    const Y=stock*j+1.945
    for(let i=0;i<n;i++){
     const X=(i-(n-1)/2)*dx,W=Math.min(dx-.505,(stil===2?2.65:1.41)+.109*((index+i)%3)),H=stil===2?1.338:1.69
+    if(annahme&&(j===2||j===3)&&i<3)continue
     if(!j&&nahe&&!b.ueberbaut&&y-h/2<=4&&i===Math.floor(n*.41)){
      const lack=stil===1?gruen:stil===0?0x61382b:0x344450
      B(X,1.32,.12,1.85,2.64,.28,0x877565,17)
@@ -253,9 +265,20 @@ function tramstrasse(k,m,bewegt){
  // Seitenräume und beide Gleisbögen haben eigene physische Belagfelder.
  // Die Schienen enden erst hinter den beiden Kurven auf dem Asphalt.
  for(const z of [170.58,179.31])B(-8,4.039,z,124.97,.065,.204,0xb6b2a3)
+ // Der Ablauf läuft quer zur Rampenschwelle. Hinter der Rinne bleibt
+ // der Beton unter dem Vordach trocken, an der Kante sammelt sich Wasser.
+ B(-57,4.012,171.7,10.6,.024,.38,slate,7)
+ for(let i=0;i<34;i++)B(-62.04+i*.304,4.034,171.7,.132,.016,.292,charcoal)
+ F(-57,4.027,172.27,10.36,.59,0x716e65,5)
+ for(const z of [170.83,179.06])for(let j=0;j<7;j++){
+  const x=-67+j*19.69
+  F(x+1.11,4.033,z,11.2+2.14*Math.cos(j),.259,0x34444d,6)
+  F(x+.4,4.044,z,3.15+.7*Math.sin(j),.094,0x9eaeaf,7)
+ }
  for(const z of [175.89,177.15]){
   B(-8,4.021,z,125,.037,.229,charcoal)
   B(-8,4.036,z,125,.045,.104,steel)
+  for(let i=0;i<7;i++)B(-66.6+i*19.69,4.061,z,4.13+Math.cos(i)*1.13,.008,.061,0xc9d4cf,6)
   for(const dir of [-1,1]){
    let X=-8+dir*62.5,Z=z
    for(let i=1;i<=12;i++){

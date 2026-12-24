@@ -115,7 +115,7 @@ export function fluss(k,F){
    const y=hoehe(z),x=mitte(z),w=breite(z)-.42,f=k.random()
    const ufer=(t,v)=>[x+s*t,v,z]
    const hoch=Math.min(1,Math.max(0,(-z-55)/18,(z-77)/23))
-   const grat=23+3*Math.sin(z*.25)+hoch*(30+8*Math.sin(z*.21))
+   const grat=s<0&&z>=16&&z<=32?18.47:23+3*Math.sin(z*.25)+hoch*(30+8*Math.sin(z*.21))
    const p=[ufer(w-1.6,y-6),ufer(w+.65,y+.32+f*1.22),ufer(w+2.6+f*2,y+3+f*2),
     ufer(17+f*4,10+3*f),ufer(21+f*3,13.5+f*3),ufer(28+f*2,grat-.8),ufer(40+f*4,grat),ufer(56,grat-7),ufer(69,-29)]
    if(vor)for(let i=0;i<p.length-1;i++)F(vor[i],vor[i+1],p[i+1],p[i],i===2?0x596557:i<4?0x526168:i>5?0x717373:0x817f77)

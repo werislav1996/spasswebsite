@@ -4,14 +4,14 @@ import {karte} from '../swiss-karte.js'
 import {lesen} from '../swiss-lauf.js'
 import {validSwissDienst,dienstSchritt,uebergabe} from '../swiss-dienst.js'
 import {achse,fahrzeugSchaden,eigeneFahrt} from '../swiss-fuhrpark.js'
-import {einsteigen,fahren,fahrtBlick,fahrtZiel,pruefeFahrt} from '../swiss-fahrt.js'
-import {einschlagWagen} from '../swiss-konvoi.js'
-import {flugauftrag,platzSchritt,platzTreffer,bodencrew} from '../swiss-flugplatz.js'
+import {einsteigen,fahren,fahrtBlick,fahrtZiel,pruefeFahrt,fluganteil} from '../swiss-fahrt.js'
+import {abfahrt,einschlagWagen} from '../swiss-konvoi.js'
+import {flugauftrag,flugbericht,platzSchritt,platzTreffer,bodencrew} from '../swiss-flugplatz.js'
 import {flugschutzEnde,flugwarnung,werfer} from '../swiss-flugabwehr.js'
 import {bedroht,angreifer} from '../swiss-bodentrupp.js'
 import {trefferbild} from '../swiss-trefferbild.js'
 import {waermePerson,restwaerme} from '../swiss-waerme.js'
-import {angle,face,stand} from '../space.js'
+import {angle,face,stand,clear,eyes} from '../space.js'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import './swiss-three.mjs'
 const ordner=process.argv[2]
@@ -57,6 +57,11 @@ function flugabwehr(n){
    const id=warn.ziele[0].id
    erfassung.push([id,rund(s.t)])
    const test=speichern(s,erfassung.length===1?'lock-'+n:null)
+   if(n===9){
+    const m=karte(s.op),u=fluganteil(m,test.sw)
+    assert(u>0&&u<1)
+    assert.equal(u,fluganteil(m,s.sw),'Dämmerung beim Laden im Flug')
+   }
    test.enemies[id].hp=0
    takt(test)
    assert.equal(flugwarnung(test).lock,0)
@@ -146,7 +151,9 @@ function flugabwehr(n){
 }
 function schutz(art,ausfaelle=[],anlegen=true){
  const s=einstieg(10),f=s.sw.flugplatz,v=eigeneFahrt(s),m=karte(s.op)
- const versenken=id=>einschlagWagen(s,'swiss10/'+id,600,still)
+ // Auf den ersten sichtbaren Takt des jeweiligen Fahrzeugs warten.
+ const abzuschalten=new Set()
+ const versenken=id=>abzuschalten.add(id)
  if(art==='umweg')versenken('R2')
  if(art==='schnell')for(const id of ['panzer1','panzer2','begleitheli','transportheli','westheli'])versenken(id)
  if(art==='teilweise')for(const id of ['begleitheli','transportheli'])versenken(id)
@@ -164,6 +171,11 @@ function schutz(art,ausfaelle=[],anlegen=true){
   if(f.ansage&&erste){
    erste=false
    for(const id of ausfaelle)versenken(id)
+  }
+  for(const id of abzuschalten){
+   const q=wagen(s,id)
+   if(!q||q.zustand==='bereit')continue
+   assert(einschlagWagen(s,q.id,600,still),id);abzuschalten.delete(id)
   }
   for(const [i,k] of angreifer.entries()){
    const q=wagen(s,k)
@@ -249,7 +261,8 @@ function wirkung(){
  schuss(motor,'schwer',h.x+Math.sin(h.yaw)*2.8,h.z-Math.cos(h.yaw)*2.8)
  assert.equal(h.hp,25);assert.equal(art(motor),'antrieb')
  assert(h.antriebAus&&!h.waffenausfall)
- einschlagWagen(motor,'swiss10/panzer2',500,still)
+ abfahrt(motor,wagen(motor,'panzer2'),still)
+ assert(einschlagWagen(motor,'swiss10/panzer2',500,still))
  assert(bedroht(motor),'Ein bewegungsunfähiger Panzer deckt den Weg weiter')
  const druck=lesen(basis),w=wagen(druck,'panzer1')
  schuss(druck,'schwer',w.x+6.3,w.z)
@@ -258,13 +271,31 @@ function wirkung(){
  schuss(daneben,'minigun',-51,108);assert.equal(art(daneben),undefined)
  console.log('Direkt 465 von 490, Flächentreffer',rund(490-w.hp),'Abpraller, Motor, Turm, Wrack und Fehlschuss')
 }
+{
+ const s=newGame(false,'swiss10'),f=s.sw.flugplatz
+ s.difficulty='normal'
+ for(let i=0;i<3;i++){
+  const p=bodencrew(f,i)
+  assert(stand(s,p.x,p.y,p.z,.31,1.75))
+  assert(clear(s,eyes(karte(s.op).nodes.Rollweg),{...p,y:p.y+1.6},.04,true))
+  assert.deepEqual(bodencrew(speichern(s).sw.flugplatz,i),p)
+ }
+ f.sekunden=9
+ for(let i=0;i<3;i++)assert.equal(bodencrew(f,i).duck,.48)
+}
 fusswege()
 waerme()
 wirkung()
 for(const n of [6,9,10])flugabwehr(n)
+const uebernahmen={}
 for(const [art,aus] of [['umweg',[]],['teilweise',['R3']],['nothalt',['escort']],['schnell',['escort','R3']]]){
  const {s,f,geleit,helis}=schutz(art,aus)
  assert.deepEqual(geleit,['escort','R3'].filter(id=>!aus.includes(id)))
+ const liste=uebergabe(s),bericht=flugbericht(s,liste)
+ for(let i=0;i<3;i++)assert.equal(bericht.includes('B'+(i+1)),f.trupp.sicher[i]!=null)
+ assert.equal(bericht.includes('Personenwagen R3'),geleit.includes('R3'))
+ assert.equal(bericht.includes('Transporter'),geleit.includes('escort'))
+ uebernahmen[geleit.length===2?'beide':geleit[0]||'keine']=liste
  const folge=newGame(false,'swiss11',2,structuredClone(uebergabe(s)))
  folge.difficulty='normal'
  assert.deepEqual(speichern(folge,'thun-'+art).sw.carry,uebergabe(s))
@@ -283,3 +314,4 @@ for(const [art,aus] of [['umweg',[]],['teilweise',['R3']],['nothalt',['escort']]
   if(art==='schnell')assert.equal(helis.filter(Boolean).length,0)
  }
 }
+if(ordner)writeFileSync(ordner+'/geleit.json',JSON.stringify(uebernahmen))

@@ -145,10 +145,11 @@
 /* Im Schlafzimmer bleibt die normale Benutzen-Taste erreichbar. */
 .ohneWaffen #armament,.ohneWaffen #weaponWheel,
 .ohneWaffen #touch button:is([data-key=fire],[data-key=aim],[data-key=grenade],[data-key=alt],[data-key=swap],[data-key=umbau],[data-key=reload],[data-key=melee],[data-key=slowPress]){display:none!important}
-#game.predator :is(#armament,#alarm,#choices,#kurzbefehle,#ammo,#goal,#salvage){display:none}
+body:has(#game.predator:not([hidden])) #view{filter:saturate(.62) contrast(1.09)}
+#game.predator :is(#armament,#alarm,#choices,#kurzbefehle,#ammo,#goal,#salvage,#health){display:none}
 #game.einsatz.predator.touch #goal{display:none}
-#game.predator.touch #health{top:auto;bottom:var(--safe);font-size:17px}
-#game.predator.touch #hint{top:21%;max-width:47vw}
+#game.einsatz.predator #hint{top:max(20%,82px);max-width:47vw}
+@media(max-width:589px){#game.einsatz.predator #hint{top:max(24%,126px);max-width:80vw}}
 #game.predator #touch>button[data-key=fire].gesperrt{opacity:.94;background:#131d24e6!important;color:#fff9e5!important;border-color:#c7cdc5}
 #game.predator #touch>button[data-key=fire]:not(.gesperrt){border-color:var(--mint);box-shadow:0 0 0 3px #071713,0 0 0 5px var(--mint)}
 #game.predator #touch>button[data-key=alt]{--gr:1.22}

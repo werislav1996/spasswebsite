@@ -87,6 +87,11 @@ function durchgang(modus,leitweg){
  if(modus===0&&!leitweg){
   assert(musik.some(([k])=>k==='tick'))
   assert(quellen.has('belt'))
+  assert(s.sw.nachtspur.regie&&s.sw.nachtspur.gestoppt)
+  assert(!dialog.some(([k])=>k==='swissRegie'||k==='swissFehler'))
+ }
+ if(modus===1&&!leitweg){
+  assert(!s.sw.nachtspur.gestoppt)
   assert(dialog.some(([k,v])=>k==='swissRegie'&&v===3.69))
  }
 }
@@ -245,19 +250,27 @@ function glas(){
 }
 function rueckkehr(){
  for(const [n,fall] of [[13,'leer'],[29,'leer'],[29,'aufgegeben']]){
-  const s=ab(n===13?'0-d13':fall==='leer'?'sturm29':'0-beleg'),q=m.doors[n]
-  // Zweiter Zugang ab dem Dachflur. Nur reguläre Eingaben, damit auch
-  // der Rückweg durch einen vollständig leeren Aufnahmeraum geprüft wird.
-  if(n===29&&fall==='leer'){
+  const s=ab(n===13?'0-d13':'sturm29'),q=m.doors[n]
+  // Beide Varianten ab demselben Dachflur. Der Verlauf des lauten
+  // Hauptwegs hängt jetzt auch von der Reaktion der Tonregie ab.
+  if(n===29){
    taste(s,n,'sturm')
    warten(s,105)
-   for(const id of [13,14]){
+   for(const id of fall==='leer'?[13,14]:[14]){
     const e=s.enemies.find(e=>e.id===id)
     if(id===14)gehen(s,16.5,6.5)
     for(let j=0;j<180&&e.hp>0&&!e.resigned;j++){
      takt(s,{...blick(s,koerper(e,s.t).head),fire:true,pressed:j%10===0})
     }
     assert.equal(e.hp,0)
+   }
+   if(fall==='aufgegeben'){
+    const e=s.enemies[13]
+    for(let j=0;j<208&&!e.resigned;j++){
+     const fire=j===36
+     takt(s,{...blick(s,koerper(e,s.t).handR),aim:true,fire,pressed:fire})
+    }
+    assert(e.resigned&&e.hp>0)
    }
   }
   if(n===29)gehen(s,16.5,3.87,Math.PI)

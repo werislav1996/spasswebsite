@@ -142,6 +142,15 @@ function wintergrund(k,m){
    }
   }
   B(x,3.79,f,w+.23,.18,.54,holz,19)
+  // Rückseitige Schneefänger mit einer verdichteten Leeschicht.
+  const trauf=3.78+3.1*n
+  B(x,trauf,f-.25*s,w+.35,.27,.57,schnee,21)
+  B(x,trauf+.234,f-.43*s,w+.19,.068,.063,steel,7)
+  for(let j=1;j<=Math.floor(w/1.6);j++)B(x-w/2+j*1.52,trauf+.11,f-.42*s,.074,.38,.084,slate)
+  for(let j=0;j<3;j++){
+   const X=x+w*(j-1)*.27
+   B(X,.81,f-.05*s,w*.26,1.49,.17,j%2?0x776e65:0x8d857b,17)
+  }
  }
  for(const [x,z,X,Z,breite] of [[-196,100,-179,90,3.2],[-179,90,-143,90,3.2],
    [-143,90,-130,79,3],[-153,107,-141,92,2.5],[-127,77,-114,79.8,3.1],[-148,106.8,-113.8,92.62,3.2],[-143,90,-141,70,2.5],

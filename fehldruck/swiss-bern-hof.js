@@ -14,7 +14,29 @@ function sockel(k){
   B((l+r)/2,5.54,(v+h)/2,r-l,12.36,h-v,0x9c896f,2)
   B((l+r)/2,11.805,(v+h)/2,r-l,.17,h-v,0xb3a58a,22)
  }
- block(-212.9,180,-132,183)
+ // Hinter der Terrassentreppe öffnet sich der Seitenarm wieder.
+ block(-212.9,172,-132,183)
+ block(172,180,-132,28)
+ B(176,-.32,105.5,8,.436,155,0x266f70,20)
+ for(let i=0;i<11;i++){
+  const z=31.1+11.6*i
+  B(172.49,2.68,z,.98,5.79,11.6,0x6f7769,2)
+  B(172.54,5.65,z,1.13,.21,11.6,stein,17)
+  k.cyl(172.55,9.22,z,.53,7.19,.53,holz)
+  for(let j=0;j<3;j++){
+   const a=i*2.48+j*2.1,x=172.55+1.39*Math.cos(a),v=z+1.26*Math.sin(a),h=12.91+j*1.32+1.47*Math.sin(i)
+   k.wire(172.55,9.97,z,x,h,v,.25,holz)
+   k.ell(x,h,v,4.36,5.33,4.53,[0x365343,0x506643,0x72834e][j])
+  }
+ }
+ // Die gedeckte Traufe bleibt unter dem Geländer und führt den Blick
+ // vom Austritt der Techniktreppe über den Fluss zum Viadukt.
+ for(let i=0;i<6;i++){
+  const z=28.2+.303*i
+  B(179.9,23.52-i*.123,z,13.36,.18,.41,i%2?0x934936:0xa9583b,19,.35)
+  for(let j=0;j<25;j++)B(173.5+.533*j,23.616-i*.123,z,.043,.041,.37,ziegel,0,.35)
+ }
+ B(179.91,22.81,29.91,13.49,.14,.18,zink,6)
  block(-239,-212.9,-132,133)
  block(-239,-212.9,151,183)
  block(-253.5,-239,67,80.93)

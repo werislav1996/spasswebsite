@@ -18,13 +18,13 @@ const laenge=liste=>liste.slice(1).reduce((d,b,i)=>d+len(liste[i],b),0)
 const aufstiege=m.guides.map((g,i)=>g.slice(0,g.indexOf(N[i?'Oststeg':'Westfenster'])+1))
 const rueckweg=m.guides[0].slice(m.guides[0].lastIndexOf(N.Oststeg))
 const messung={wege:[...aufstiege,rueckweg].map(g=>rund(laenge(g))),treppen:m.sonnrainTreppen.length,licht:Math.min(...m.doors.map(q=>Math.max(q.w,q.d))),sicht:[]}
-for(const g of aufstiege){
- assert.ok(laenge(g)>180&&laenge(g)<230)
+for(const [i,g] of aufstiege.entries()){
+ assert.ok(i?laenge(g)>180&&laenge(g)<230:laenge(g)>245&&laenge(g)<270)
  assert.equal(g.at(-1).y-g[0].y,26)
  assert.deepEqual([...new Set(g.map(q=>q.y).filter(y=>[10,18,26,36].includes(y)))],[10,18,26,36])
 }
 assert.equal(rueckweg.at(-1),m.exit)
-assert.ok(laenge(rueckweg)>135&&laenge(rueckweg)<160)
+assert.ok(laenge(rueckweg)>135&&laenge(rueckweg)<180)
 assert.ok(m.rooms.filter(r=>r.inside).every(r=>r.ausbau))
 assert.ok(m.moebelbericht.every(q=>q.ergebnis!=='kein Platz'))
 assert.ok(messung.licht>=1.8)
@@ -92,7 +92,7 @@ for(const [id,x,z] of [['glas-1-1-1',63.5,28.95],['sonnrain-2-1-1',-65.33,-96.25
 const fenster={x:-26.5,y:37.65,z:13.8},hof={x:-54,y:11.65,z:103},l=len(fenster,hof)
 const strahl={x:(hof.x-fenster.x)/l,y:(hof.y-fenster.y)/l,z:(hof.z-fenster.z)/l}
 assert.equal(wall(s,fenster,strahl,l).body?.kind,'sglass')
-assert.equal(wall(s,fenster,strahl,l,null,true).d,l)
+assert.ok(wall(s,fenster,strahl,l,null,true).d<l,'Der neue Innenhof bleibt zum Lieferhof hin geschlossen')
 assert(stand(s,fenster.x,36,fenster.z))
 assert.deepEqual(weg(s,N.Beobachtung,N.Pult),[N.Pultwinkel,N.Pult].map(({x,y,z})=>({x,y,z})))
 assert.ok(select(s.w,'m82'))
@@ -125,7 +125,7 @@ for(let i=0;i<3;i++){
 for(const p of [adlerBediener,N['Quergang West'],N['Quergang Mitte'],N['Quergang Ost']]){
  for(const q of werte)assert.ok(!clear(s,{...p,y:37.65},q),[p.x,q.x,'Deckung'].join(' '))
 }
-assert.ok(clear(s,eyes(N['Oberes Aussenpodest']),werte[3]))
+assert.ok(!clear(s,eyes(N.Werkpodest),werte[3]))
 assert.ok(!clear(s,{x:-14,y:36.97,z:.6},werte[0]),'Hinter der Brüstung gebückt')
 for(const g of [plaetze,[...plaetze].reverse()]){
  const q=newGame(false,m.id),events=[]
@@ -171,7 +171,7 @@ for(const [ort,kx,kz,f] of [
  ['Westgalerie',-60,-35],['Werkdach',5,-11],['Ostwachhaus',10,-27],
  ['Abfahrtssignal',-104,58],['Brückensignal',-13,93],['Torantrieb',20,45],
  ['Festungstor',-107,61],['Lieferhof',25,22],['Verteilervorplatz',-34,-34],
- ['Werkzeugausgabe',-174,-5,West],['Unteres Aussenpodest',-163,-29,West],['Oberes Aussenpodest',-191,-30,West],
+ ['Werkzeugausgabe',-174,-5,West],['Verteilerpodest',-163,-29,West],['Werkpodest',-191,-30,West],
  ['Wartungsraum',-53,51,West],['Garderobe',-43,50,West],['Kabelzugang',9,41,Ost],['Pumpenraum',-137,53,Ost],
  ['Gittersteg',16,24,Ost],['Kabelkammer',-118,-29,Ost],['Ostschleuse',-142,46,Ost],
  ['Westfenster',-140,-29,West],['Pult',-39,-55],['Oststeg',14,-27,Ost],
@@ -189,10 +189,10 @@ schreibe('draufsicht',1240,1600,lage)
 
 const schnitt=[text(50,50,'Sonnrain   /   Längsschnitte beider Aufstiege',26),text(50,79,'Höhe über der Talsohle in m   ·   Weglänge ab Festungstor in m',16,tinte,400)]
 for(const [i,g] of aufstiege.entries()){
- const Y=y=>407+i*388-6.5*y,X=d=>104+d*4.23
- schnitt.push(text(54,128+i*388,i?'OST   /   Kabelstollen':'WEST   /   Aussenpodeste',19,farben[i]))
+ const Y=y=>407+i*388-6.5*y,X=d=>104+d*3.53
+ schnitt.push(text(54,128+i*388,i?'OST   /   Kabelstollen':'WEST   /   Versorgungskern',19,farben[i]))
  for(const y of [8,10,18,26,36]){
-  schnitt.push(linie([[X(0),Y(y)],[X(220),Y(y)]],y===8?tinte:'#b2bfba',1,y===8?'stroke-dasharray="5 7"':''),
+  schnitt.push(linie([[X(0),Y(y)],[X(260),Y(y)]],y===8?tinte:'#b2bfba',1,y===8?'stroke-dasharray="5 7"':''),
    text(X(0)-10,Y(y)+4,y,12,tinte,500,'end'))
  }
  const weg=g.map((p,j)=>[X(laenge(g.slice(0,j+1))),Y(p.y)])
@@ -202,7 +202,7 @@ for(const [i,g] of aufstiege.entries()){
   schnitt.push(kreis(u,v,5,farben[i]),text(u,v-11,y+' m',14,farben[i],650,'middle'))
  }
  schnitt.push(text(X(217),Y(8)+19,'Bahn  ·  8 m',13,tinte,500,'end'))
- for(let d=0;d<=220;d+=20)schnitt.push(text(X(d),Y(0)+1,d,12,tinte,400,'middle'))
+ for(let d=0;d<=260;d+=20)schnitt.push(text(X(d),Y(0)+1,d,12,tinte,400,'middle'))
 }
 schreibe('hoehenschnitte',1100,860,schnitt)
 const platte=[text(46,48,'Beobachtungsplattform   /   36 m',26),text(46,75,'A   Westfenster     /     B   Leitstand     /     C   Oststeg',17,tinte,500)]

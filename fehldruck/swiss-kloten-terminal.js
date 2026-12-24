@@ -1,4 +1,5 @@
 import {passagenBau,passagenBild} from './swiss-kloten-passagen.js'
+import {sperrgut} from './swiss-kloten-verladung.js'
 
 // P3 liegt zwölf Meter über der Ankunft. Die ebenen Zwischenstücke sind
 // richtige Flächen. Die Kartenfunktion schneidet jeden Lauf an deren Rand ab.
@@ -65,6 +66,9 @@ export function terminalSchwellen(m){
 // Höhere Rückenlehnen und seitliche Führungen der Kofferbänder.
 // Die Oberkante entspricht auch beim Streifen im Sprung dem sichtbaren Modell.
 export function terminalMoebel(m){
+ // Steht auf dem bestehenden Schalter unter der Südgalerie. Der Rahmen
+ // hat dieselbe Sperrfläche für Sicht, Schüsse und Bewegung.
+ m.solids.push({...sperrgut,id:'Sperrgut R17',kind:'sbau',bau:true,modell:true,mat:'wood'})
  for(const q of m.props){
   if(q.type!=='bank'&&q.type!=='band')continue
   // Die allgemeine Einrichtung lässt zwischen zwei Objekten Platz. Am
@@ -352,6 +356,23 @@ function parkhaus(k,m,S){
 
 function checkIn(k,m,S,bewegung){
  const {box:B,wire:W}=k
+ // Verpackte Seitenblende. Der eigentliche Bildbeweis bleibt im Hangar.
+ const r=sperrgut
+ B(r.x,r.y,r.z,r.w-.09,r.h-.09,r.d-.05,0x59645c,14)
+ for(let i=-8;i<=8;i++)k.cyl(r.x+.183*i,7.074,r.z,.11,.77,.11,alu,6,R)
+ for(const j of [-1,1]){
+  B(r.x,7.094,r.z+j*.399,3.29,.125,.049,blau,6)
+  S('B 14     /     SONDERGEPÄCK',r.x,6.642,r.z+j*.462,2.72,.336,j>0?0:Math.PI,weiss,blau)
+ }
+ for(const j of [-1,1]){
+  B(r.x+j*1.477,r.y,r.z,.126,r.h,r.d,0xb88953,19)
+  B(r.x,r.y+j*.738,r.z,2.84,.124,r.d,0xb88953,19)
+  B(r.x+.99*j,r.y,r.z,.071,r.h+.022,r.d+.021,gold,11)
+  const z=r.z+j*.202,a=j>0?0:Math.PI
+  S('R17',r.x,r.y+.093,z,1.29,.65,a,weiss,rot)
+  S('SPERRGUT   /   OVERSIZE',r.x,r.y-.429,z,1.83,.233,a,dunkel,weiss)
+  for(const i of [-1,1])B(r.x+1.207*i,r.y,r.z+j*.169,.218,1.24,.028,0x46564f,14)
+ }
  for(const q of m.props){
   if(q.type!=='band')continue
   const quer=q.w>q.d

@@ -7,6 +7,10 @@ import {frueherDienst} from './swiss-altdienst.js'
 import {alteStationen,neueStrasse,fahrpause} from './swiss-mittelland-stand.js'
 import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
 import {folge,rangVon,internAn,nachfolger,istFinale} from './swiss-reihenfolge.js'
+import {alteBahn,bilanz} from './swiss-adlerauge-zug.js'
+import {migriereSonnrain} from './swiss-sonnrain-alt.js'
+import {bereitstellung} from './swiss-konvoi.js'
+import {oberalpLaden} from './swiss-oberalp-lage.js'
 import {pruefeAdlerauge,sicher,angekommen} from './swiss-adlerauge.js'
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
@@ -20,10 +24,13 @@ import {pruefeFahrt} from './swiss-fahrt.js'
 import {ladePave} from './swiss-pave-waffen.js'
 import {uebergang,planGueltig} from './startauswahl.js'
 import {ladeEtappe} from './swiss-auftrag.js'
+import {belegstand} from './swiss-bildbeweis.js'
+import {bergungGueltig} from './swiss-abschleppdienst.js'
 import {auftaktLaden} from './swiss-auftakt.js'
 import {zuerichAlt,nachtplan} from './swiss-zuerich-alt.js'
 import {pruefeVorrat,vorrat,uebernehmeFunde} from './swiss-versorgung.js'
 import {resetTrigger} from './weapons.js'
+import {spurGueltig} from './swiss-nachtspur.js'
 const prefix='nassfutter.fehldruck.swissman.v1.'
 const level=['easy','normal','hard']
 const number=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
@@ -51,8 +58,8 @@ export function lesen(raw){
     !number(s.p.armor,0,100)||!number(q.tram,0,1)||!number(q.signal,0,1)||!number(q.active,0,1e7)||!number(q.meters,0,1e8)||
     q.landung!==undefined&&!Object.hasOwn(q.passed,q.landung)||!number(q.repeat,0,1e7)||!number(q.breach,0,1.5)||q.breach>0&&q.n!==4||
     typeof q.evidence!=='boolean'||typeof q.connected!=='boolean'||!q.connected&&q.signal!==0||
-    ![2,5,12].includes(q.n)&&q.connected||!Array.isArray(q.carry)||q.n!==11&&q.carry.length||!validGeleit(q.carry))return null
-  if(q.belegort!==undefined&&(q.n!==4||!q.evidence||!['Schnitt','Regie','Aufnahmeraum'].includes(q.belegort)))return null
+    ![2,5,12].includes(q.n)&&q.connected||!Array.isArray(q.carry)||![7,11].includes(q.n)&&q.carry.length||!validGeleit(q.carry,q.n))return null
+  if(!spurGueltig(s)||!belegstand(q)||!bergungGueltig(s)||q.belegort!==undefined&&(q.n!==4||!q.evidence||!['Schnitt','Regie','Aufnahmeraum'].includes(q.belegort)))return null
   if(q.bau===2&&(!number(q.rollweg,0,1)||q.rollweg>0&&(![2,8].includes(q.n)||!number(q.freigabe,0,s.t)||
      q.rollweg>(s.t-q.freigabe+.02)/(q.n===2?5.7:4.6))))return null
   if((q.abfahrt!==undefined||q.fluchtweg!==undefined)&&(q.n!==2||q.bau!==2||
@@ -81,6 +88,11 @@ export function lesen(raw){
   // Nur vollständige alte AC-Spielstände dürfen den Flugauftrag nachtragen.
   if(q.n===10&&q.ride?.bordVersion===1&&!q.flugplatz||q.n!==10&&q.flugplatz!==undefined)return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
+  if(q.gerettet!==undefined&&(q.n!==8||!index(q.gerettet,8)))return null
+  if(q.n===13){
+   alteBahn(q.adlerauge)
+   if(!migriereSonnrain(s,m))return null
+  }
   frueherDienst(s,m)
   if(!alteStationen(q)||!xyz(s.p)||!messung(q,m)||!Array.isArray(s.stats.seconds)||s.stats.seconds.length!==6||
      !Array.isArray(q.doors)||q.doors.length!==m.doors.length||q.doors.some((d,i)=>
@@ -88,7 +100,8 @@ export function lesen(raw){
       !['dienst','normal','sturm','leise'].includes(d.art))||
      !glasAlt(s,m)||!schadenGueltig(s,new Map(m.breakables.map(b=>[b.damageId,b])))||!validSwissDienst(s,m)||!ladeBord(q)||!pruefeFahrt(s,m)||!pruefeSwissBestand(s,xyz))return null
   if(q.n===3&&q.strasse===undefined&&(!neueStrasse(s,m)||!pruefeFahrt(s,m)||!validSwissDienst(s,m)))return null
-  if(!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
+  for(const v of q.konvoi)bereitstellung(s,v)
+  if(!oberalpLaden(s)||!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
   if(alteKante)alterFussradius(s,m)
   if(q.ortsplan===undefined&&(q.n===10||q.n===11))werkstand(s,m)
   if(!ortsstand(s,m))return null
@@ -141,6 +154,7 @@ export function lauf(storage){
   return null
  }
  function schreibe(s){
+  if(s?.sw?.n===13&&s.mode==='dead')return false
   if(!s?.sw||s.sw.probe||s.mode!=='play')return true
   let raw
   try{
@@ -182,28 +196,36 @@ export function lauf(storage){
   if(!s.sw.done||s.mode!=='report'||!rangVon(s.sw.n)||s.op!==atlas[s.sw.n-1].id)return null
   const n=s.sw.n,probe=s.sw.probe
   if(n===13&&!angekommen(s,karte(s.op)))return null
-  const carry=n===10?uebergabe(s):[]
+  const carry=n===6||n===10?uebergabe(s):[]
+  const gerettet=n===13?bilanz(s.sw.adlerauge.zug).gerettet:undefined
   if(!probe){
    const next=nachfolger(n)
    erreicht=Math.max(frei(),rangVon(next??n))
    tabEnde=istFinale(n)
    bewahren(erreicht,tabEnde)
-   set('bericht.'+n,JSON.stringify({meters:s.sw.meters,active:s.sw.active,repeat:s.sw.repeat,bildzeit:s.sw.bildzeit,nochmals:s.sw.nochmals,rows:s.sw.rows}))
+   set('bericht.'+n,JSON.stringify({gerettet,meters:s.sw.meters,active:s.sw.active,repeat:s.sw.repeat,bildzeit:s.sw.bildzeit,nochmals:s.sw.nochmals,rows:s.sw.rows}))
    if(tabEnde)set('ende','1')
-   else schreibe(uebergang(start(next,false,s.difficulty,carry),s))
+   else{
+    const neu=uebergang(start(next,false,s.difficulty,carry),s)
+    if(n===13)neu.sw.gerettet=gerettet
+    schreibe(neu)
+   }
   }
-  return {n,probe,carry,d:s.difficulty}
+  return {n,probe,carry,d:s.difficulty,...(n===13?{gerettet}:{})}
  }
  function bericht(n){
   try{
    const q=JSON.parse(get('bericht.'+n))
-   return messung(q,atlas[n-1])?q:null
+   return messung(q,atlas[n-1])&&(q.gerettet===undefined||n===13&&index(q.gerettet,8))?q:null
   }catch{return null}
  }
  return {start,weiter,frei,fertig,schreibe,ziel,bericht,hinweis:()=>hinweis,
   naechste:q=>{
    if(!q||q.probe||!nachfolger(q.n))return null
    const anfang=weiter()
-   return anfang?.sw.auswahlOffen&&anfang.sw.n===nachfolger(q.n)?anfang:start(nachfolger(q.n),false,q.d,q.carry)
+   if(anfang?.sw.auswahlOffen&&anfang.sw.n===nachfolger(q.n))return anfang
+   const neu=start(nachfolger(q.n),false,q.d,q.carry)
+   if(q.n===13&&index(q.gerettet,8))neu.sw.gerettet=q.gerettet
+   return neu
   }}
 }

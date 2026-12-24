@@ -1,3 +1,4 @@
+import {vorOrt} from './swiss-fahrzeugrahmen.js'
 // Vierwaldstättersee, 05.10 Uhr. +x folgt dem verdichteten Seeweg,
 // +z ist auf den geraden Stücken Steuerbord. Alle Grate sind ortsfest.
 import {profil,ufer,seespiegel,rechts,links} from './swiss-seeprofil.js'
@@ -21,13 +22,21 @@ function hang(x,s){
  // Eine eingeschnittene Betriebsstrasse überquert den Sattel hinter dem
  // Kollisionskörper des Kaps. Das Vorfeld bleibt bis zum Hangfuss eben.
  const tal=s<0?0:zwischen(x,852,918)*(1-zwischen(x,2529,2605))
- const feld=x>=1050&&x<=1270||x>=2050&&x<=2320
+ const ausbau=s>0&&x>2470&&x<2848
+ const feld=x>=1050&&x<=1270||x>=2050&&x<=2530
  const punkt=(d,y)=>{
   const t=z+d
   const tief=d<0?y:feld||x>1220&&x<2050?-1.05:Math.min(y,.18+.07*Math.sin(.11*x))
-  const u=mix(t,d<=0?t:d<3?z+2.1:445+(d-3)*.75,tal)
+  // Am schmalen Uferdamm braucht es ein eigenes Bankett, bevor
+  // der bewachsene Hang wieder in Richtung der Höhenlinie ansteigt.
+  const fuss=mix(t,d<=0?t:d<3?z+2.1:445+(d-3)*.75,tal)
+  const u=!ausbau||d<3?fuss:d<25?z+31+d*.31:Math.max(z+41+(d-25)*.33,fuss)
   const k=d<=3?0:zwischen(d,16,120)
-  return [x,mix(y,mix(tief,y,k),tal),s*u]
+  const Y=mix(y,mix(tief,y,k),tal)
+  // Der alte hohe Vorbeiflug benutzt den Sattel oberhalb des Kais.
+  const sattel=s>0&&x>2220&&x<2550&&u>468&&u<561
+  const hoehe=sattel?Math.min(Y,60):Y
+  return [x,ausbau&&u>=z-1?mix(-.57,hoehe,zwischen(u-z,40,68)):hoehe,s*u]
  }
  return [punkt(-.6,-2.1),punkt(0,.08),punkt(2.1,.54+.17*kamm),
   punkt(mix(15,4,steil),1.54+steil*h*.18),
@@ -75,7 +84,7 @@ export function relief(m){
       const [X,Y,Z]=a.map((l,i)=>u>v?l+(b[i]-l)*u+(c[i]-b[i])*v:l+(d[i]-l)*v+(c[i]-d[i])*u)
       if(glatt(X,Z)+rand()*.83<-.44)continue
       const baum=[X,Y-.48,Z,4.4+rand()*8.1]
-      if(!(s>0&&X>910&&X<2540&&Z<452))wald.push(baum)
+      if(!(s>0&&X>910&&X<2540&&Z<452)&&!(s>0&&X>=2540&&X<=2720&&Z<ufer(X,1)+26))wald.push(baum)
      }
     }
     alt=reihe
@@ -321,11 +330,13 @@ function wasser(root,k,c,bewegt,m){
    daten[a]=Math.round(z/2);daten[a+1]=h
   }
  }
+ // Auch im flachen Anflug bleibt der Strassenkörper über dem See.
+ const damm=m.uferachsen.map(({a,b})=>new T.Vector4(a.x,a.z,b.x-a.x,b.z-a.z))
  const kurve=new T.DataTexture(daten,1024,1)
  kurve.minFilter=kurve.magFilter=T.LinearFilter;kurve.needsUpdate=true
  const wind=new T.Vector4(),spuren=Array.from({length:7},()=>new T.Vector4())
  const mat=new T.ShaderMaterial({
-  uniforms:{zeit:k.uniforms.tick,detail:k.uniforms.details,wind:{value:wind},spuren:{value:spuren},
+  uniforms:{zeit:k.uniforms.tick,detail:k.uniforms.details,wind:{value:wind},spuren:{value:spuren},damm:{value:damm},
    horizont:{value:new T.Vector3(...rgb(c.fog))},kurve:{value:kurve}},
   vertexShader:`
    varying vec3 ort;
@@ -335,7 +346,7 @@ function wasser(root,k,c,bewegt,m){
    }`,
   fragmentShader:`
    varying vec3 ort;
-   uniform vec4 wind,spuren[7];
+   uniform vec4 wind,spuren[7],damm[${damm.length}];
    uniform vec3 horizont;
    uniform float zeit,detail;
    uniform sampler2D kurve;
@@ -362,6 +373,15 @@ function wasser(root,k,c,bewegt,m){
     if(p.x>=2050.&&p.x<=2320.&&p.y>=278.&&p.y<=435.)discard;
     if(p.x>=1288.&&p.x<=2050.&&p.y>=413.&&p.y<=432.)discard;
     if(p.x>920.&&p.x<2530.&&p.y>ufer(p.x,1.).x+1.)discard;
+    if(p.x>2312.&&p.x<2843.&&p.y>27.&&p.y<320.){
+     for(int i=0;i<${damm.length};i++){
+      vec2 r=p-damm[i].xy,v=damm[i].zw;
+      r-=v*clamp(dot(r,v)/dot(v,v),0.,1.);
+      if(dot(r,r)<${(m.uferachsen[0].w*.5-.08)**2})discard;
+     }
+    }
+    if(p.x>=2767.&&p.x<=2850.&&p.y>52.&&p.y<118.)discard;
+    if(p.x>=2823.3&&p.x<=2847.&&p.y>41.&&p.y<=56.)discard;
     if(p.x>2768.5){
      if(p.x<2782.5&&p.y>23.&&p.y<41.)discard;
      if(p.x>=2782.5&&p.x<2850.&&p.y> -14.5&&p.y<41.)discard;
@@ -383,6 +403,9 @@ function wasser(root,k,c,bewegt,m){
     float pixel=length(fwidth(q));
     float fein=(1.-smoothstep(30.,176.,d))*(1.-smoothstep(.17,.55,pixel));
     float w=gross*.48*(1.-smoothstep(.85,3.1,pixel))+klein*.31*fein;
+    // Der lange, schmale Hafeneinschnitt liegt im Windschatten.
+    float becken=smoothstep(2655.,2755.,p.x)*(1.-smoothstep(36.,81.,abs(p.y-24.)));
+    w*=mix(1.,.34,becken);
     vec2 raster=q*vec2(2.,6.),ecke=floor(raster),u=smoothstep(0.,1.,fract(raster));
     float korn=mix(mix(rauschen(ecke),rauschen(ecke+vec2(1.,0.)),u.x),
                    mix(rauschen(ecke+vec2(0.,1.)),rauschen(ecke+vec2(1.)),u.x),u.y);
@@ -435,6 +458,7 @@ function wasser(root,k,c,bewegt,m){
   for(const boot of s.sw.konvoi){
    if(boot.kind!=='boat'&&boot.kind!=='ferry')continue
    const spur=spuren[j++],dt=s.t-vorher
+   if(!vorOrt(boot)){spur.set(0,0,0,0);continue}
    // Nachlauf an der letzten Heckposition. Bei Sprüngen zwischen Ständen
    // gibt es keine Verbindung zur Position vor dem Laden.
    const alt=dt>=0&&dt<.4?Math.max(0,spur.w-dt*.73):0

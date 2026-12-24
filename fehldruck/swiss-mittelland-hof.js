@@ -134,6 +134,12 @@ export function hof(m,{feld,mast,auto,verteiler}){
  for(const x of [2991.5,2996.5])for(const z of [-8.2,9.7])
   teil('Servicedachstütze',x,0,z,.33,5.2,.33,stahl)
  teil('Servicedach',2994,5.2,.75,8,.37,19.9,blau)
+ // Unter der Dachkante der Teileausgabe, ausserhalb von Fahrspur und
+ // Fussweg. Das Fenster gibt verlorenen Fahrern die Richtung wieder.
+ teil('Pförtnerhaus',2993.7,0,-10.89,3.71,1.13,2.56,stahl)
+ teil('Pförtnerfenster',2993.7,1.13,-10.89,3.58,1.26,2.44,0xedc787,12)
+ teil('Pförtnerdach',2993.7,2.39,-10.89,4.07,.28,2.95,blau)
+ for(const i of [-1,1])for(const j of [-1,1])teil('Eckpfosten',2993.7+i*1.79,1.12,-10.89+j*1.22,.141,1.29,.128,stahl)
  teil('Arbeitsleuchte',2999,4.93,.75,4,.27,.21,stahl)
  m.schutz.push({x:2994,y:2.6,z:.75,w:8,d:19.9,h:5.2,klang:'street'})
 }

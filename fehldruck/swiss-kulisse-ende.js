@@ -105,7 +105,7 @@ function flugplatz(k,m,c,bewegt,stadt){
  C(-239,4.3,-106,.113,9.3,.113,steel)
  const socke=k.begin(-239,8.96,-106)
  for(let i=0;i<6;i++)C(-238.83+i*.344,8.96-.038*i,-106,.681-i*.062,.368,.681-i*.062,i%2?paper:ox,0,0,0,R-.11)
- k.end();bewegt.push(s=>socke.rotation.y=.31+.21*Math.sin(s.t*1.63)+.062*Math.sin(s.t*4.21))
+ k.end();bewegt.push((s,o)=>socke.rotation.y=o?.motion ? .31 : .31+.21*Math.sin(s.t*1.63)+.062*Math.sin(s.t*4.21))
  for(const q of [m.nodes.Westhangar,m.nodes.Nordhalle]){
   if(q===m.nodes.Nordhalle)for(let i=0;i<6;i++){
    const x=q.x+q.w*((i+.5)/6-.5)

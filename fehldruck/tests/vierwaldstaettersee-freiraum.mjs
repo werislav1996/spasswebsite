@@ -1,15 +1,17 @@
 // Echte Three-Geometrie der Spielwelt. Nur die Schriftmessung ist emuliert.
 // Prüfung gegen das Gelände-Dreiecksnetz und die Hüllquader der Instanzen.
 import assert from 'node:assert/strict'
-import {flug} from './vierwaldstaettersee-profil.mjs'
-import {karte} from '../swiss-karte.js'
-import {newGame} from '../mission.js'
-import {fahrzeugMasse} from '../swiss-fuhrpark.js'
 globalThis.window=globalThis
 await import('../../assets/cast/three.min.js')
 const T=globalThis.THREE
 const ctx=new Proxy({measureText:()=>({width:82})},{get:(o,k)=>o[k]||(()=>{})})
 globalThis.document={createElement:()=>({getContext:()=>ctx})}
+// Die Baupläne importieren auch die Rendering-Palette. Three muss schon
+// beim ersten Laden bereitstehen, wie beim Start im Browser.
+const {flug}=await import('./vierwaldstaettersee-profil.mjs')
+const {karte}=await import('../swiss-karte.js')
+const {newGame}=await import('../mission.js')
+const {fahrzeugMasse}=await import('../swiss-fuhrpark.js')
 const {buildSwiss}=await import('../swiss-welt.js')
 const m=karte('swiss06'),s=newGame(false,m.id)
 const welt=buildSwiss(new T.Scene(),m,{},new T.PerspectiveCamera())
@@ -78,11 +80,11 @@ function pruefe(name,q,b){
   }
  })
 }
-for(const alt of [false,true]){
+for(const alt of [false,true,'pave']){
  const reihe=flug(alt)
  for(const q of reihe){
   const lage=new T.Quaternion().setFromEuler(new T.Euler(q.neigung,-q.yaw,q.bank,'YXZ'))
-  const label=alt?'Altflug':'Tiefflug'
+  const label=alt==='pave'?'Pave':alt?'Altflug':'Tiefflug'
   const h=.18+5.86*Math.hypot(Math.sin(q.bank),Math.sin(q.neigung))
   pruefe(label+' Rotor',q,box.setFromCenterAndSize(new V().copy(q.rotor),new V(11.96,h*2,11.96)))
   pruefe(label+' Heck',q,box.setFromCenterAndSize(new V().copy(q.heck),new V(2.12,2.12,2.12)))
@@ -90,7 +92,7 @@ for(const alt of [false,true]){
   box.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(lage)).translate(q)
   pruefe(label+' Kabine',q,box)
  }
- console.log(alt?'Altflug':'Tiefflug',reihe.length,'Lagen')
+ console.log(alt==='pave'?'Pave':alt?'Altflug':'Tiefflug',reihe.length,'Lagen')
 }
 // Der eingefahrene Kurs enthält bereits den Versatz von R1 und die
 // zurückversetzte Endposition der Fähre. Abtastung einschliesslich Bug und Heck.
@@ -100,7 +102,7 @@ for(const v of s.sw.konvoi){
   const a=p[i-1],b=p[i],x=b.x-a.x,z=b.z-a.z,n=Math.ceil(Math.hypot(x,z)*3)
   const mat=new T.Matrix4().makeRotationY(Math.atan2(-x,-z))
   for(let j=0;j<=n;j++){
-   const q=new V(a.x+x*j/n,0,a.z+z*j/n)
+   const q=new V(a.x+x*j/n,a.y+(b.y-a.y)*j/n,a.z+z*j/n)
    box.min.set(-w/2,.19,-d/2);box.max.set(w/2,h,d/2)
    pruefe(v.id,q,box.applyMatrix4(mat).translate(q))
   }
@@ -109,26 +111,25 @@ for(const v of s.sw.konvoi){
 // Die reale Kamera in den Prüfzeitpunkten von swiss-heliflug. Jeder im
 // Regelsystem freie Strahl muss auch am gezeichneten Relief vorbeigehen.
 if(process.argv.includes('--sicht')){
- const {bordEingabe,sichtfenster}=await import('./swiss-fahrer.mjs')
- const {step}=await import('../mission.js')
- const {face}=await import('../space.js')
- const {achse}=await import('../swiss-fuhrpark.js')
- const v=s.sw.ride.flotte.find(q=>q.id==='heli'),e=achse(v,-fahrzeugMasse('heli').w/2-.94,.25)
+ const {sichtfenster}=await import('./swiss-fahrer.mjs')
+ const {landung}=await import('../swiss-pave-route.js')
+ const {spielen}=await import('./swiss-weg.mjs')
+ const v=s.sw.ride.flotte.find(q=>q.id==='heli')
+ const deckung={},strahlen={},sitze={tuer:0,bug:0},linie=new T.Ray(),p=new V()
  s.difficulty='normal'
- Object.assign(s.p,e,{yaw:face(e,v),pitch:-.154})
- step(s,{use:true},1/120)
- for(let i=0;i<200&&v.state==='ein';i++)step(s,{},1/120)
- const deckung={},strahlen={},linie=new T.Ray(),p=new V()
- for(let i=0;i<18000&&v.state==='fahrt';i++){
-  const t=i/120,id=t<32?'R1':t<44?'boot1':t<64?'boot2':t<124?'boot3':'R2'
-  const {dx,dy}=bordEingabe(s,m,{ziele:[id]})
-  step(s,{dx,dy},1/120)
-  if(i%12)continue
+ // Der Weg vom Briefing bis zur Kabine ist Teil der Dienstzeit. Bei einem
+ // versetzten Start ändern sich die Begegnungen noch vor der ersten Bucht.
+ const ende=Symbol('Landung')
+ function nachTakt(s,i,frame){
+  if(v.state==='halt')throw ende
+  if(v.state!=='fahrt'||frame%12)return
+  const t=v.pave.zeit
   for(const q of s.sw.konvoi){
    const fenster=sichtfenster(s,m,q)
    if(!fenster)continue
    const {b,z}=fenster,abstand=linie.origin.copy(b).distanceTo(z)
    linie.direction.subVectors(z,b).normalize()
+   sitze[v.pave.station]++
    strahlen[q.id]=(strahlen[q.id]||0)+1
    box.makeEmpty().expandByPoint(b).expandByPoint(z)
    jeZelle(box,key=>{
@@ -141,9 +142,12 @@ if(process.argv.includes('--sicht')){
    })
   }
  }
- console.log('Sichtstrahlen gegen die gezeichneten Dreiecke',strahlen,deckung)
- assert.equal(v.state,'halt')
- assert.equal(Object.keys(strahlen).length,6)
+ try{spielen(s,0,()=>{},{pilot:'ohne',nachTakt})}catch(e){if(e!==ende)throw e}
+ console.log('Sichtstrahlen gegen die gezeichneten Dreiecke',sitze,strahlen,deckung)
+ assert.equal(v.state,'halt',JSON.stringify([v.pave.zeit,s.t,s.mode,s.p.hp,s.sw.seat]))
+ assert.equal(v.pave.zeit,landung)
+ assert(sitze.tuer>0&&sitze.bug>0)
+ for(const {id} of s.sw.konvoi)assert(strahlen[id]>0,id)
  assert.deepEqual(deckung,{})
 }
 welt.dispose()

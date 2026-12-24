@@ -44,8 +44,8 @@ function pruefe(n){
  let s=spiel.start(9,false,'normal')
  assert.equal(s.op,m.id)
  const besetzung=s.enemies.map(e=>e.posten)
- assert.equal(new Set(besetzung).size,38)
- assert.equal(s.enemies.filter(e=>!e.sw.reserve).length,31)
+ assert.equal(new Set(besetzung).size,41)
+ assert.equal(s.enemies.filter(e=>!e.sw.reserve).length,34)
  assert.deepEqual(s.sw.reserve.map(v=>[v.id,v.ids.length]),[['R1',3],['R2',2],['R3',2]])
  const leitweg=['Dorfplatz',...routen[n].split('|'),'Helideck','Kameraplatz','Flugplatzrand']
  const phasen=[ausgabe(s)],sitze=[],sicht={},schussAuf={},abschnitt=[],besucht=[],reserve={}
@@ -65,6 +65,7 @@ function pruefe(n){
   },
   vorTakt(g,i){
    const v=eigeneFahrt(g)
+   if(v?.flugschutz?.flug.length)i.flare=true
    if(v?.state==='ein'||v?.state==='aus'||i.use&&fahrtZiel(g,m)?.aktion==='aus')uebergang+=dt
    if(n==='D'&&v?.kind==='heli'&&v.state==='fahrt'&&v.x>1090&&v.x<1530){
     const h=Math.atan2(landung.y-g.p.y,dist(g.p,landung))
@@ -158,12 +159,13 @@ function pruefe(n){
  if(n==='E')assert(verzoegert)
  const suchflug=!!sw.konvoi.find(w=>w.id==='swiss09/R3').suchflug
  const zeit=sw.rows.map(q=>r(q.wait))
- const result={lauf:n,id:s.op,stufe:s.difficulty,sekunden:ergebnis.sekunden,meter:ergebnis.meter,
+ const result={lauf:n,beobachtung:sw.oberalp,id:s.op,stufe:s.difficulty,sekunden:ergebnis.sekunden,meter:ergebnis.meter,
   deck,ende:[r(s.p.hp),r(s.p.x),r(s.p.y),r(s.p.z),s.mode],abschnitt,sitze,phasen,wartezeit:zeit,
   einAus:r(uebergang),geladen,verzoegert,suchflug,frueh,sicht,schussAuf,bordschuesse:sw.ride.schuss,
   reserve,besucht}
  console.log(JSON.stringify(result))
- if(n==='A')assert(!suchflug)
+ if(n==='A')assert(!suchflug&&sw.oberalp.empfang&&sw.oberalp.erkannt)
+ assert(sw.oberalp.ladung!==null)
  if(n==='B')assert(frueh?.[1]<910&&suchflug)
  if(n==='C')assert(sicht.raupe1!=null)
  if(n==='D')assert(sicht.raupe2!=null&&sicht.Landepiste)

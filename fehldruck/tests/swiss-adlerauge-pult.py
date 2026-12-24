@@ -97,8 +97,10 @@ def pruefen(browser, url, w, h, low, args):
         page.add_init_script("localStorage.setItem('nassfutter.fehldruck.touch.v1'," + json.dumps(json.dumps(data)) + ")")
     else:
         page.add_init_script(PAD)
-    page.goto(url)
-    page.wait_for_selector('#swissman:visible', timeout=95000)
+    page.goto(url, wait_until='domcontentloaded', timeout=120000)
+    assert not errors, errors
+    page.wait_for_selector('#swissman:visible,#fail:visible', timeout=120000)
+    assert not errors and not page.locator('#fail').is_visible(), errors
     cdp = page.context.new_cdp_session(page)
 
     def warte(test):
@@ -274,7 +276,7 @@ def pruefen(browser, url, w, h, low, args):
         foto('anflug')
         if touch:
             tasten = page.locator('#touch > button[data-key]:visible').evaluate_all('b=>b.map(x=>x.dataset.key)')
-            assert sorted(tasten)==['aim','use'], tasten
+            assert sorted(tasten)==['aim','fire','use'], tasten
             for typ, punkte in [('touchStart', [dict(x=318,y=151,id=3)]),
                                ('touchMove', [dict(x=425,y=155,id=3)]), ('touchEnd', [])]:
                 cdp.send('Input.dispatchTouchEvent', {'type': typ, 'touchPoints': punkte})
@@ -298,6 +300,23 @@ def pruefen(browser, url, w, h, low, args):
         warte('v.cam[1]<40')
         assert not lesen()['d']['angriff'] and (lesen()['ziel']>0)==bool(low or touch)
         foto('nach-angriff')
+        # Eigenständiger Start. Ohne zusätzliche Bildschirmkopien zwischen
+        # den Klicks reicht das verkürzte Flugfenster auch bei Software-WebGL.
+        page.evaluate('pultStart', low)
+        warte('v.t>.3')
+        druck('use')
+        warte('v.d.aktiv?.frei===1')
+        for klick in range(2):
+            if touch:
+                druck('fire')
+            else:
+                page.mouse.click(w/2,h/2)
+            if klick == 0:
+                warte('v.d.angriff?.losgelassen&&!v.d.angriff.boost')
+        warte('v.d.angriff?.boost&&v.d.ladungen[0]===1')
+        foto('boost')
+        warte('!v.d.aktiv&&v.ziel===0')
+        assert lesen()['schuesse']==0
         assert not errors, errors
         result['rueckkehr'] = page.evaluate('messen', args.bilder)
         (args.shots / (name + '.json')).write_text(json.dumps(result, indent=2), 'utf8')
@@ -322,7 +341,7 @@ if __name__ == '__main__':
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Pult, directory=GAME.parent)) as web, sync_playwright() as pw:
         Thread(target=web.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(channel='chrome', args=(['--use-angle=swiftshader','--enable-unsafe-swiftshader']
-                                     if args.software else ['--enable-gpu','--use-angle=d3d11']))
+                                     if args.software else ['--enable-gpu','--use-angle=d3d11']) + ['--mute-audio'])
         try:
             graphics(browser)
             for w in map(int, args.breiten.split(',')):

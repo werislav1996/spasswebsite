@@ -3,9 +3,9 @@ import {platznamen} from './trageplan.js'
 import {fitsSlot,targetSlot} from './ausruestung.js'
 import {katalog,angebot,buchen} from './werkhof-handel.js'
 import {rest,bestwelle,starten} from './werkhof.js'
-import {startLuft,endeLuft,prognose,blick} from './werkhof-luft.js'
+import {startLuft,endeLuft,prognose,blick,fussgegner} from './werkhof-luft.js'
 import {aggregat,stationen} from './werkhof-plan.js'
-import {dist,face,angle,clear,eyes,clamp} from './space.js'
+import {dist,face,angle,clear,eyes,clamp,smokeFree,wall,add,len} from './space.js'
 import {eingabeart} from './eingabeart.js'
 
 const $=id=>document.getElementById(id)
@@ -84,9 +84,11 @@ export function werkhofAnzeige(state,controls,pad,emit){
   const h=s.hof,a=h.luft,kampf=h.phase==='welle'
   if(shop.open&&!h.shop)schliessen()
   $('game').classList.toggle('hofLuft',!!a)
+  const sensor=a?.art==='predator'
+  $('game').classList.toggle('hofPredator',sensor)
   const richtung=kampf?'':(h.plan.titel?h.plan.titel+' · ':'')+h.plan.richtung+' · '+sek(h.bis-h.zeit)
   const zeile='Welle '+h.welle+' · '+rest(s)+' Gegner  /  HQ '+h.hp+' / 1000  ·  '+h.geld+' Cr'
-  text('wellenText',zeile)
+  text('wellenText',sensor?'Welle '+h.welle+' · HQ '+h.hp:zeile)
   text('versorgung',status(h,'predator')+'   /   '+status(h,'ac'))
   const warnung=meldung(h)
   text('hqAlarm',warnung);$('hqAlarm').hidden=!warnung
@@ -113,6 +115,7 @@ export function werkhofAnzeige(state,controls,pad,emit){
  function bilanz(s){
   const h=s.hof
   schliessen(false)
+  $('game').classList.remove('hofPredator','hofLuft')
   $('hofEnde').querySelector('h2').textContent=h.ursache
   $('hofEnde').querySelector('p').textContent='Überstanden · '+h.fertig+'   /   Erreicht · '+h.welle+
    '\nAbschüsse · '+s.stats.kills+'   /   Verdient · '+h.verdient+' Cr\nHQ · '+h.hp+' / 1000   /   Bestwelle · '+bestwelle()
@@ -138,27 +141,137 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile){
   }
   return
  }
+ if(a.art==='predator')return predatorBild(s,c,w,h,project,mobile)
  const q=project({...aggregat,y:4.6})
  const naheMitte=Math.abs(q.x-x)<37&&Math.abs(q.y-y)<43
  text('HQ',clamp(q.x,27,w-27),naheMitte?y-50:clamp(q.y,98,h*.88-33),20,hell)
  if(!(u.stoerung>u.zeit))for(const e of [...s.enemies,...u.wagen]){
   if(e.abgerechnet||e.hp<=0||e.resigned||e.escaped)continue
   const b=e.box?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(b)
-  if(v.visible&&clear(s,blick(u),b,.05,false,e.box?e.id:null))text('⌄',v.x,v.y-5,20,gelb)
+  if(v.visible&&clear(s,blick(u),b,.05,false,e.box?e.id:null)&&smokeFree(s,blick(u),b))text('⌄',v.x,v.y-5,20,gelb)
  }
- const g=a.bord?.[a.waffe],ac=a.art==='ac'
- const bereit=ac?g.hot?'Kühlpause':g.reload||g.takt?sek(g.reload||g.takt):'bereit':a.schuss>u.zeit?sek(a.schuss-u.zeit):a.vorrat?'bereit':'leer'
+ const g=a.bord[a.waffe]
+ const bereit=g.hot?'Kühlpause':g.reload||g.takt?sek(g.reload||g.takt):'bereit'
  const hilfe=eingabeart==='pad'?'RB Kaliber · Y Zoom':mobile?'Kaliber · Zoom':'B Kaliber · M Zoom'
- const info=ac?({minigun:'25 mm',spreng:'40 mm',schwer:'105 mm'})[a.waffe]+' · '+(a.waffe==='minigun'?'∞':g.mag)+'  /  '+hilfe:
-  'Predator · '+a.vorrat+' / 3'+(a.flug?' · '+Math.ceil(a.flug.pos.y)+' m · Lenken':' · Ziel wählen')
+ const info=({minigun:'25 mm',spreng:'40 mm',schwer:'105 mm'})[a.waffe]+' · '+(a.waffe==='minigun'?'∞':g.mag)+'  /  '+hilfe
  text(info+' · '+bereit+' · '+sek(a.bis-u.zeit),x,h*.88,Math.min(22,w*.041),hell,0,w*.88)
  c.save();c.translate(x,y);c.strokeStyle=hell;c.lineWidth=2;c.shadowColor='black';c.shadowBlur=3
  c.beginPath();c.arc(0,0,16,0,2*Math.PI)
  for(let j=0;j<4;j++){c.rotate(Math.PI/2);c.moveTo(5,0);c.lineTo(31,0)}
  c.stroke();c.restore()
- if(a.flug){
-  const p=prognose(s),v=project(p)
-  text('×',v.x,v.y+6,22,gelb);text('Aufschlag · '+Math.round(p.y)+' m',x,y+57,15,gelb)
- }
  if(u.quittung?.bis>u.zeit)text(u.quittung.text,x,y-46,19,gelb)
+}
+
+// Im Werkhof kann der erste sichtbare Bodenpunkt sofort beschossen werden.
+// Die kleinen Klammern sind eine Zielhilfe, keine zusätzliche Wartezeit.
+function predatorBild(s,c,w,h,project,mobile){
+ const u=s.hof,a=u.luft,q=a.flug,b=blick(u),pad=eingabeart==='pad'
+ const x=w/2,y=h/2,klein=w<780||h<480,px=klein?12:15,rand=klein?9:18
+ const papier='#fffbed',mint='#9cf8df',gold='#ffd472',rot='#ff9877',tinte='#081316ed'
+ const fov=b.fov,hoehe=wall(s,b,{x:0,y:-1,z:0},Math.max(1,b.y+3)).d
+ const frei=a.frei===1&&a.vorrat>0&&u.zeit+1e-8>=a.schuss
+ const sperre=a.grund==='Lädt'?'Lädt · '+sek(a.schuss-u.zeit):a.grund||'Ziel wählen'
+ const ausloeser=pad?'RT':mobile?'Tippen':'Linksklick'
+ const lenken=pad?'R-Stick':mobile?'Wischen':'Maus'
+ const schmal=w<590,basis=rand+px*.8,limit=Math.min(w*(schmal?.266:.29),px*16)
+ c.save()
+ c.textBaseline='middle';c.textAlign='center';c.lineCap='square'
+ function feld(str,X,Y,farbe=papier,max=limit,groesse=px){
+  c.font='bold '+groesse+'px monospace'
+  const breite=Math.min(max,c.measureText(str).width)
+  c.fillStyle=tinte;c.fillRect(X-breite/2-6,Y-groesse/2-4,breite+12,groesse+8)
+  c.fillStyle=farbe;c.fillText(str,X,Y+.5,breite+1)
+ }
+ function strich(farbe,dicke=1.5){
+  c.lineWidth=dicke+2;c.strokeStyle='#051216b0';c.stroke()
+  c.lineWidth=dicke;c.strokeStyle=farbe;c.stroke()
+ }
+ function klammern(X,Y,r,farbe){
+  c.save();c.translate(X,Y);c.beginPath()
+  for(let j=0;j<4;j++){
+   c.moveTo(-r,-r*.55);c.lineTo(-r,-r);c.lineTo(-r*.55,-r)
+   c.rotate(Math.PI/2)
+  }
+  strich(farbe);c.restore()
+ }
+ // Der Höhenmassstab folgt dem ersten Kontakt direkt unter der Kamera.
+ const schritt=clamp(h/96,3,9)
+ c.font='bold '+(px-2)+'px monospace'
+ for(let m=0;m<100;m+=2){
+  const Y=y+(hoehe-m)*schritt
+  if(Y<h*.29||Y>h*.71)continue
+  for(const j of [-1,1]){
+   const X=x+j*w*.393
+   c.beginPath();c.moveTo(X,Y);c.lineTo(X-j*(m%10?5:13),Y);strich(papier,1)
+   if(m%10)continue
+   c.strokeStyle=tinte;c.lineWidth=3;c.strokeText(m+' m',X+j*18,Y)
+   c.fillStyle=papier;c.fillText(m+' m',X+j*18,Y)
+  }
+ }
+ const nah=project({...aggregat,y:4.6})
+ const hqX=clamp(nah.x,26,w-26),hqY=clamp(nah.y,h*.28,h*.77)
+ feld('HQ',hqX,Math.hypot(hqX-x,hqY-y)<46?y-52:hqY,mint,45,px-1)
+ if(!q&&!(u.stoerung>u.zeit)){
+  for(const e of [...s.enemies,...u.wagen]){
+   const wagen=!!e.box
+   if(wagen?!e.hp||e.abgerechnet:!fussgegner(s,e))continue
+   const p=wagen?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(p)
+   if(!v.visible||v.y<h*.2||v.y>h*.82||!smokeFree(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
+   if(wagen)klammern(v.x,v.y,klein?7:10,gold)
+   else{
+    c.beginPath();c.moveTo(v.x-5,v.y-11);c.lineTo(v.x,v.y-6);c.lineTo(v.x+5,v.y-11)
+    strich(gold,2)
+   }
+  }
+ }
+ const r=q?11:klein?17:22
+ c.save();c.translate(x,y);c.beginPath()
+ for(let j=0;j<4;j++){
+  c.moveTo(5,0);c.lineTo(r-1,0);c.rotate(Math.PI/2)
+ }
+ strich(papier);c.restore()
+ if(!q){
+  klammern(x,y,r+4,frei?mint:rot)
+  const f=clamp(1-(a.schuss-u.zeit)/6)
+  if(!frei&&a.vorrat&&f>0&&f<1){
+   c.beginPath();c.arc(x,y,r+10,-Math.PI/2,Math.PI*2*f-Math.PI/2);strich(gold,2)
+  }
+ }else{
+  // Die Richtung ist der aktuell geflogene Vektor. Das Kreuz markiert den
+  // ersten realen Kontakt in dieser Richtung, auch nach einem Lenkmanöver.
+  const flug=project(add(q.pos,q.v,8)),treffer=project(prognose(s))
+  const achse=Math.atan2(q.v.y,Math.hypot(q.v.x,q.v.z))
+  const fokus=h/2/Math.tan(fov*Math.PI/360)
+  for(let grad=-90;grad<0;grad+=5){
+   const delta=grad*Math.PI/180-achse
+   if(Math.abs(delta)>.18)continue
+   const Y=y-Math.tan(delta)*fokus
+   for(const j of [-1,1]){
+    c.beginPath();c.moveTo(x+j*30,Y);c.lineTo(x+j*(grad%10?35:42),Y);strich(papier,1)
+   }
+  }
+  if(flug.visible){
+   c.beginPath();c.arc(flug.x,flug.y,7,0,Math.PI*2);strich(mint)
+   c.beginPath();c.moveTo(flug.x-13,flug.y);c.lineTo(flug.x-8,flug.y)
+   c.moveTo(flug.x+8,flug.y);c.lineTo(flug.x+13,flug.y);strich(mint)
+  }
+  if(treffer.visible){
+   c.beginPath();c.moveTo(treffer.x-3,treffer.y-3);c.lineTo(treffer.x+3,treffer.y+3)
+   c.moveTo(treffer.x-3,treffer.y+3);c.lineTo(treffer.x+3,treffer.y-3);strich(gold,1)
+  }
+ }
+ const links=rand+limit/2,rechts=w-(klein?43:58)-links
+ feld(q?'PREDATOR · ANFLUG':'PREDATOR · WEST',links,basis)
+ feld(q?q.boost?'BOOST':'NORMAL':'Werkhof · '+Math.round(fov)+'°',links,basis+px+8,q?.boost?gold:mint)
+ feld(q?Number(q.speed.toFixed(1))+' m/s · '+Math.round(hoehe)+' m AGL':a.vorrat+'/3 LADUNGEN',rechts,basis)
+ feld(sek(a.bis-u.zeit)+' · '+(q?'ANFLUG':frei?'FREIGABE':sperre),rechts,basis+px+8,q||frei?mint:rot)
+ const rest=Math.max(100,Math.min(w*(mobile?.45:.85),460)),unten=h-(klein?20:32)
+ const info=q?lenken+' · Lenken':(a.artZiel||'Gelände')+' · '+Math.round(a.entfernung??len(b,{x:a.x,y:0,z:a.z}))+' m'
+ const aktion=q?q.boost?'BOOST AKTIV':q.losgelassen?ausloeser+' · Beschleunigen':'Feuer loslassen':
+  frei?ausloeser+' · Feuer':sperre
+ feld(info,x,unten-px-9,papier,rest)
+ feld(aktion,x,unten,q?.boost?gold:q||frei?mint:rot,rest)
+ if(u.quittung?.bis>u.zeit)feld(u.quittung.text,x,y-51,gold,rest)
+ else if(u.stoerung>u.zeit)feld('Datenlink gestört',x,y-51,rot,rest)
+ c.restore()
 }

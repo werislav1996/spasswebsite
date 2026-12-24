@@ -1,3 +1,4 @@
+import {zulauf} from './swiss-werktross.js'
 import {seekurse,seeheli} from './swiss-seehaefen.js'
 import {platzkurse,heliPlaetze} from './swiss-schattenried-feld.js'
 
@@ -8,6 +9,7 @@ const [fracht,ersatz]=heliPlaetze
 // nördlich der Spitze zwischen den Buchten, auf zwei getrennten Spuren.
 const see={
  ...seekurse,
+ rampe:[...seekurse.rampe,...zulauf.rampe],streife:[...seekurse.streife,...zulauf.streife],
  R1:[[230,103],[250,97.2],[258,61],[271,21],[444,19],[572,60],[739,150],[1040,115],[1080,135]],
  boot1:[[685,-382],[574,-135],[516,20],[585,26],[720,122],[880,119],[984,143],[1132,152]],
  boot2:[[482,30],[433,99],[455,55],[626,41],[785,50],[940,78],[1085,115]],
@@ -108,7 +110,10 @@ export function luftplanGueltig(s,v,plan){
  if(v.gesunken!==undefined&&(n!==6||!v.defekt||v.kind!=='heli'||!Number.isFinite(v.gesunken)||v.gesunken<0||v.gesunken>s.t))return false
  if(v.sturz!=null&&(v.kind!=='heli'||!Number.isFinite(v.sturz)||v.sturz<0||v.sturz>23))return false
  if(!a.kurs)return true
- const soll=v.ausgewichen?umfliegen(n,v.abbruch):v.umfahrung?umfahrt():v.alarmflug?alarmbogen():a.kurs.slice(1)
+ // Ein alter Spielstand endet am Maschinenkai. Ein bereits im alten
+ // Abschnitt abgestellter Wagen erhält keinen nachträglichen Fahrbefehl.
+ const alt=n===6&&Object.hasOwn(zulauf,id)&&v.kurs.length===seekurse[id].length-1
+ const soll=alt?seekurse[id].slice(1).map(grund):v.ausgewichen?umfliegen(n,v.abbruch):v.umfahrung?umfahrt():v.alarmflug?alarmbogen():a.kurs.slice(1)
  const gleich=(p,q)=>p&&q&&p.x===q.x&&p.y===q.y&&p.z===q.z
  return gleich(v.ursprung,a.kurs[0])&&v.kurs.length===soll.length&&soll.every((q,i)=>gleich(v.kurs[i],q))
 }

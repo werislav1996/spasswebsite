@@ -514,7 +514,7 @@ function hang(k){
  }
 }
 
-function seeblick(k,m){
+function seeblick(k,m,bewegt){
  const {box:B,cyl:C,wire:W,ell:E,flat:F}=k
  B(0,-.421,263,831,.38,383,0x1d394b,20)
  // Gestaffelte dunkle Rücken statt einer Reihe von Häusern am Gegenhang.
@@ -579,30 +579,40 @@ function seeblick(k,m){
  // unterscheiden. Am zweiten Anleger gibt es keine Leuchte dieser Art.
  const achtern=z-2.55
  W(x+.944,.74,achtern,x+.944,2.143,achtern,.057,eisen)
- C(x+.944,2.168,achtern,.224,.262,.224,0xffdf9e,12)
+ C(x+.944,2.168,achtern,.208,.251,.208,0x766958,6)
  C(x+.944,2.327,achtern,.277,.072,.277,eisen)
  B(x,.789,z-2.84,2.47,.138,.124,holz,19)
- B(x,.694,z-2.907,1.412,.041,.026,licht,12)
  k.halo(x-.642,.946,z-2.934,.686,.686,.416,0xea6a32,14)
  for(const j of [-1,1])B(x-.642+.269*j,.946,z-2.947,.114,.114,.071,kante)
  B(x+.984,.61,z-2.076,.441,.133,.641,0x275d60,14)
  W(x+.734,.85,z+1.33,x+.734,1.047,z+.852,.057,eisen)
  k.halo(x+.734,1.062,z+.84,.41,.41,.307,eisen,6,.435)
+ // Das Boot ist schon vor dem Beleg vertäut. Erst danach gehen die
+ // Positionslichter an und die Heckleine wird eingeholt.
+ const start=k.begin(x,0,z)
+ C(x+.944,2.168,achtern,.224,.262,.224,0xffdf9e,12)
+ B(x,.694,z-2.907,1.412,.041,.026,licht,12)
+ for(const i of [-1,1])C(x+i*1.21,.846,z+1.79,.125,.096,.125,i<0?0x5ed798:0xe34135,12)
  for(let j=0;j<7;j++)F(x+.916+.101*Math.cos(2*j),-.211,achtern-1.13-j*.514,
    .55-.035*j,.059,0xb0885a,20)
  F(-15.07,.049,88.08,2.27,3.83,0xd6a364,13)
+ for(let i=0;i<3;i++)k.halo(x+.53,.963+i*.039,z-1.81,.48,.55,.44,0xc7b99e,14,R)
+ k.end()
  for(const b of m.solids)if(b.id==='Poller'&&b.x===-15.73&&b.z>85){
   for(let i=0;i<3;i++)k.halo(b.x,.324+i*.054,b.z,.364,.364,.374,0xc8b891,14,R)
  }
+ const leine=k.begin(x,0,z)
  W(-15.73,.423,89.8,x+1.22,.76,z-1.5,.04,0xc7b99e)
+ k.end()
+ bewegt.push(s=>{start.visible=s.sw.evidence;leine.visible=!s.sw.evidence})
  W(-15.73,.423,95.9,x+.63,.76,z+3.89,.04,0xc7b99e)
 }
-export function parkBild(k,m){
+export function parkBild(k,m,bewegt){
  wege(k,m)
  tore(k,m)
  nachtdienst(k)
  garten(k,m)
  hang(k)
  pool(k,m)
- seeblick(k,m)
+ seeblick(k,m,bewegt)
 }

@@ -11,7 +11,7 @@ export function strassenbild(k,m,bewegt){
   const {x,z,type,farbe:c,w,h,d}=b,y=b.y-h/2
   if(type==='nachtwagen'){personenkraftwagen(k,x,y,z,c%2?P:0,c);continue}
   if(type==='auto'){personenkraftwagen(k,x,y,z,b.angle,c);continue}
-  if(type==='liege'||type==='wagenzug'){mobiliar(k,b,m,bewegt);continue}
+  if(type==='liege'||type==='wagenzug'||type==='velo'){mobiliar(k,b,m,bewegt);continue}
   const ort=fn=>(i,j,l,...rest)=>fn(x+i,y+j,z+l,...rest)
   const B=ort(k.box),C=ort(k.cyl),E=ort(k.ell)
   const W=(i,j,l,u,v,t,...rest)=>k.wire(x+i,y+j,z+l,x+u,y+v,z+t,...rest)
@@ -55,10 +55,15 @@ export function strassenbild(k,m,bewegt){
    const f=1+.17*Math.sin(x*.63)
    B(0,.025,0,1.68,.05,1.66,slate,7)
    for(let i=-2;i<=2;i++)B(0,.054,i*.289,1.52,.015,.048,charcoal)
-   C(0,1.64,0,.45,3.28,.49,0x573c2c,19)
+   const platane=m.n===1&&z===168.5
+   C(0,1.64,0,.45,3.28,.49,platane?0x928779:0x573c2c,19)
+   if(platane)for(let i=0;i<7;i++){
+    const a=i*2.39+x
+    E(.192*Math.cos(a),.41+.322*i,.203*Math.sin(a),.157,.31+.15*Math.cos(i),.139,i%2?0xb8ab8e:0x655141,19)
+   }
    for(const s of [-1,1]){
     W(0,2.14,0,s*1.36*f,4.04,s*.59,.18,0x543729)
-    E(s*1.04*f,4.29,s*.45,2.68*f,2.36,2.76,c,23)
+    E(s*1.04*f,4.29+(platane?s*.44*Math.sin(x):0),s*.45,2.68*f,2.36,2.76,c,23)
    }
    E(0,5.29,0,3.94*f,2.98,3.65*f,0x667939,23)
    break

@@ -86,7 +86,20 @@ def test(p,url,shots=None,limit=0):
  assert folge==[1,2,3,4,5,6,7,13,8,9,10,11,12]
  assert p.locator('.swListe button').all_text_contents()==titel
  assert p.locator('.swListe button:enabled').count()==1
- before=p.evaluate("Object.keys(localStorage).filter(k=>!k.includes('.swissman.')).map(k=>[k,localStorage[k]])")
+ # Der erste Abschluss schaltet die Startwaffen profilweit frei. Der
+ # übrige Laufbahnbestand und sämtliche fremden Schlüssel bleiben gleich.
+ def andere_staende():
+  return p.evaluate("""()=>Object.fromEntries(Object.entries(localStorage)
+   .filter(([key])=>!key.startsWith('nassfutter.fehldruck.swissman.v1.')))""")
+ vorher=andere_staende()
+ buch='nassfutter.fehldruck.laufbahn.v1'
+ assert buch not in vorher
+ erwartet=p.evaluate("""async()=>{
+  const {book}=await import('./bilanz.js')
+  if(book.startwaffen!==false)throw Error('Startwaffen vor dem ersten Abschluss freigegeben')
+  return JSON.stringify({...book,startwaffen:true})
+ }""")
+ nachher={**vorher,buch:erwartet}
  p.click('#alpenrot .swStart button')
  for i,n in enumerate(folge):
   if i:p.click('#alpenrot button.red')
@@ -99,7 +112,9 @@ def test(p,url,shots=None,limit=0):
    pose=p.evaluate('(k)=>anschauen(k)',key)
    p.screenshot(path=shots/f'{i+1:02}-{key}.jpg',quality=87)
    print(n,key,pose,flush=True)
+  assert andere_staende()==(vorher if i==0 else nachher),('Vor dem Bericht',n)
   p.evaluate('weiterlesen()')
+  assert andere_staende()==nachher,('Nach dem Bericht',n)
   print(n,result,flush=True)
   p.wait_for_selector('#alpenrot:visible')
   assert p.text_content('#alpenrot h2')==titel[i]
@@ -123,7 +138,7 @@ def test(p,url,shots=None,limit=0):
  assert [t.split(' · ')[0] for t in p.locator('#alpenrot summary').all_text_contents()]==titel
  p.locator('#alpenrot summary').last.click()
  assert p.locator('#alpenrot details').last.locator('div:visible').count()==6
- assert p.evaluate("Object.keys(localStorage).filter(k=>!k.includes('.swissman.')).map(k=>[k,localStorage[k]])")==before
+ assert andere_staende()==nachher
  assert not errors,errors
 
 if __name__=='__main__':

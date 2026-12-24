@@ -1,0 +1,27 @@
+Rang,ID,Modus,Stufe,Sekunden,Meter,Lebenspunkte,Alarm,Schuesse,Abschnitte,Regulaere_Kontrollpunkte_im_Kampagnenlauf,Endorte_Abschnitte
+1,swiss01,0,normal,240.61,777.1,100,2,166,6,2 3 4 5,Hausflur 12 / Hofeinfahrt / Tramstrasse / Versandzugang / Laderampe / Lieferhof
+1,swiss01,1,normal,207.83,689.2,100,1,124,6,,Hofflur 12 / Hofeinfahrt / Einkaufshalle / Hofdurchfahrt / Laderampe / Lieferhof
+2,swiss02,0,normal,281.18,934.5,100,3,168,6,2 3 4 5,Check-in West / Bandebene / Standplatz / Frachtwaage / Fahrzeughalle / Fahrzeughalle
+2,swiss02,1,normal,253.32,844.4,100,1,84,6,,Schleusengang / Annahme West / Standplatz / Geräteausgabe / Fahrzeughalle / Fahrzeughalle
+3,swiss03,0,normal,309.22,5176.8,100,4,114,6,2 3 4 5,Fahrt / Fahrt / Vorplatz der Hebebühnen / Laderampe / Fahrt / Waldrand
+3,swiss03,1,normal,312.04,5213.8,100,4,114,6,,Fahrt / Fahrt / Vorplatz der Hebebühnen / Laderampe / Fahrt / Waldrand
+4,swiss04,0,normal,142.21,464.4,100,5,63,6,2 3 4 5,Doppelgarage / Kehre 3 / Kehre 2 / Kehre 5 / Poolrand / Badesteg
+4,swiss04,1,normal,272.62,467.8,100,0,0,6,,Gartenweg / Rosenpodest / Kehre 4 / Kehre 5 / Aussenpodest / Badesteg
+5,swiss05,0,normal,270.05,891,100,2,141,6,2 3 4 5,Kornmarkt / Alte Markthalle / Widerlager Süd / Kamera angeschlossen / Promenade / Seehangar
+5,swiss05,1,normal,263.42,869.6,100,3,140,6,,Kapellplatz / Reussgasse / Widerlager Süd / Kamera angeschlossen / Werfttor / Seehangar
+6,swiss06,0,normal,394.47,4962,100,5,429,6,2 3 4 5,Seeausflug / Fahrt / Fahrt / Stegaufgang / Packerei / Transporthof
+6,swiss06,1,normal,402.03,5012.6,100,3,352,6,,Seeausflug / Fahrt / Fahrt / Unterführung / Werkstrasse / Transporthof
+7,swiss07,0,normal,268.42,870.7,100,1,186,6,2 3 4 5,Strassengalerie / Treppenturm / Felsbank / Obere Galerie / Wendeplatz / Festungstor
+7,swiss07,1,normal,268.23,884.2,100,1,176,6,,Stollen / Treppenturm / Felsbank / Obere Galerie / Wendeplatz / Festungstor
+8,swiss13,0,normal,306.83,569.2,100,1,33,6,2 3 4 5,Aufstieg / Westfenster / Viadukt / Oststeg / Rückweg / Eingang Fahrzeughalle
+8,swiss13,1,normal,290.02,564,100,0,34,6,,Aufstieg / Westfenster / Viadukt / Oststeg / Rückweg / Eingang Fahrzeughalle
+9,swiss08,0,normal,245.05,777.3,100,3,186,6,2 3 4 5,Schichtausgabe / Wäscheausgabe / Treppe West / Leitstand / Fahrt / Bergportal
+9,swiss08,1,normal,235.92,778.7,100,2,134,6,,Materialgang / Filterkammer / Maschinenhalle / Leitstand / Bergportal / Bergportal
+10,swiss09,0,normal,352.66,4196.6,100,4,155,6,2 4 5,Talstation / Fahrt / Hoteleingang / Fahrt / Fahrt / Flugplatzrand
+10,swiss09,1,normal,354.03,4196.2,96,5,137,6,,Talstation / Fahrt / Hoteleingang / Fahrt / Fahrt / Flugplatzrand
+11,swiss10,0,normal,456.5,713.7,100,1,146,6,2 3 4 5,Rolltor West / Wendeltreppe / Fahrt / Fahrt / Hallenplatz / Fahrzeugausgang
+11,swiss10,1,normal,522.36,922.7,100,1,208,6,,Westhangar / Leitstandsockel / Fahrt / Fahrt / Hallenplatz / Fahrzeugausgang
+12,swiss11,0,normal,236.32,1645.1,100,2,118,6,2 3 4 5,Reifentreppe / Fahrt / Fahrt / Fahrt / Kulissenbau / Ausfalltor
+12,swiss11,1,normal,248.41,1806.9,100,4,93,6,,Umkleide / Fahrt / Fahrt / Fahrt / Kulissenbau / Ausfalltor
+13,swiss12,0,normal,267.55,840.8,97,3,270,6,2 3 4 5,Läuferbrunnen / Dachatelier / Brücke / Original eingespeist / Terrassentreppe / Blick auf die Druckerei
+13,swiss12,1,normal,228.77,735.6,100,4,171,6,,Passage / Hofgasse / Hofzugang / Original eingespeist / Ladehof Medienhaus / Blick auf die Druckerei

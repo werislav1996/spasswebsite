@@ -197,6 +197,16 @@ export function hausTeil(k,b){
 }
 function haustreppe(k,m){
  const {box:B,wire:W,sign:S,cyl:C,quad:Q}=k
+ // Ein nasses Paar Sohlen von der Hoftür bis zum ersten Absatz.
+ const sohle=(x,y,z,i)=>{
+  const a=i%2?.124:-.113,c=i<9?0x595b56:i<18?0x73766f:0x8c887c
+  k.flat(x,y,z,.112,.132,c,7,a)
+  k.flat(x+.124*Math.sin(a),y,z+.119,.089,.063,c,7,a)
+ }
+ for(let i=0;i<21;i++){
+  const z=22.47-i*.635
+  sohle(-2.23+.083*Math.cos(i)+(i%2?.119:-.113)+Math.max(0,13-z)*.31,.024,z,i)
+ }
  for(const [x,z,u,v,H] of m.rails){
   const n=Math.ceil(Math.hypot(u-x,v-z)/2.1),innen=x<0
   for(let j=0;j<=n;j++)B(x+(u-x)*j/n,H+.483,z+(v-z)*j/n,.073,1.04,.073,blech)
@@ -212,6 +222,7 @@ function haustreppe(k,m){
   for(let i=0;i<n;i++){
    const v=(i+.5)/n,z=a.z+dz*v,y=a.y+dy*v,t=Math.abs(dz)/n
    B(x,y-.107,z,w,.215,t,farbe,hof?7:5)
+   if(!hof&&b.y===0&&i%2===1)sohle(x+(i%4===1?.124:-.114),y+.011,z-.034,25-Math.floor(i/2))
    B(x,y-.006,z+Math.sign(dz)*(t*.5-.022),w,.017,.046,hof?messing:0xded9ce)
    for(const s of [-1,1]){
     B(x+s*(w/2-.088),y+.003,z,.065,.01,t-.002,hof?charcoal:blech)
