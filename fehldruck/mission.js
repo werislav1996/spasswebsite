@@ -53,6 +53,8 @@ import {optikFaktor} from './swiss-bord.js'
 import {amPult,schwenken,drohnenSchritt,drohneZurueck} from './swiss-adlerauge-drohnen.js'
 import {fahrpause} from './swiss-mittelland-stand.js'
 import * as fahrt from './swiss-fahrt.js'
+import {hofEingabe,hofAuftrag,hofSchritt} from './werkhof.js'
+import {station} from './werkhof-handel.js'
 export function newGame(practice=false,op=null,plan=2,carry=[]){
  const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
@@ -88,6 +90,7 @@ export function newGame(practice=false,op=null,plan=2,carry=[]){
  return s
 }
 export function objective(s){
+ if(s.hof)return ['Verteidige das HQ · Welle '+s.hof.welle,null]
  const f=s.flags,p=s.p
  if(s.duel)return [s.duelName+' · '+Math.max(0,Math.ceil(90-s.t))+' s',null]
  if(s.sw)return aufgabe(s)
@@ -136,6 +139,7 @@ export function objective(s){
  return [s.tedReturnAt!=null?'Ted wartet am Kiosk':'Zum Kiosk zurück','newspaper']
 }
 export function available(s,key){
+ if(s.hof)return false
  const f=s.flags
  if(s.sw&&Object.hasOwn(s.items,key)&&Object.hasOwn(karte(s.op).waffenorte,key))return !unbewaffnet(s)&&!!s.items[key]
  if(s.sw&&key.startsWith(s.op+'/')){
@@ -176,6 +180,7 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
+ if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:station(s)
  if(s.p.motion||s.transit?.kind==='lift')return null
  const griff=s.sw&&handgriff(s)
  if(unbewaffnet(s)||s.sw?.seat||s.sw?.griff||amPult(s))return griff?{...griff,count:1,index:1}:null
@@ -422,7 +427,7 @@ function events(s,emit){
  if(pose?.id==='throw'&&!pose.released&&t-pose.start>=pose.duration*.49){
   pose.released=true;toss(s,pose.item,pose.high,emit)
  }
- if(s.practice||s.duel||s.sw)return
+ if(s.practice||s.duel||s.sw||s.hof)return
  tickRadio(s,emit,notice)
  if(s.op){extraEvents(s,emit);return}
  staffTick(s,emit,notice,hurt)
@@ -550,7 +555,7 @@ export function locomotion(s,i,dt,emit){
  p.vy-=14*dt
  // Die Absprungprobe kennt nur den Raum über dem Start. Unter einem
  // Podest muss auch der letzte Teil des Aufstiegs frei bleiben.
- if(s.sw&&p.vy>0&&!stand(s,p.x,p.y,p.z,.32,(p.crouch?1.1:1.76)+p.vy*dt))p.vy=0
+ if((s.sw||s.hof)&&p.vy>0&&!stand(s,p.x,p.y,p.z,.32,(p.crouch?1.1:1.76)+p.vy*dt))p.vy=0
  p.y+=p.vy*dt
  p.ground=p.y<=y&&p.vy<=0
  if(p.ground){p.y=y;p.vy=0;if(falling)landung(s,emit)}
@@ -561,11 +566,11 @@ export function locomotion(s,i,dt,emit){
  if(p.step>(i.sprint?1.94:1.48)){
   p.step=0
   const surface=ground(p,s),phase=machineClock(s)%1.25
-  const masked=!s.op&&p.z<32&&p.x<64&&!s.flags.stopped&&(phase<.29||phase>=.46875&&phase<.82)
+  const masked=!s.hof&&!s.op&&p.z<32&&p.x<64&&!s.flags.stopped&&(phase<.29||phase>=.46875&&phase<.82)
   const noise=s.op?noiseAt(s,p):0
   const quiet=p.crouch||masked&&!i.sprint||noise>.67
   sound(emit,'step',p,{surface,quiet,own:true,sprint:!!i.sprint})
-  if(!s.op&&!s.practice)trackInk(s)
+  if(!s.hof&&!s.op&&!s.practice)trackInk(s)
   // Die Schallreichweite der KI hat eine eigene, unveränderte Zuordnung.
   const laut=s.sw?untergrund(karte(s.op),p.x,p.z,p.y,true)?.mat:surface
   if(wachbetrieb(s))notice(s,p,(p.crouch?(masked?.6:1.4):masked?(i.sprint?4:1.7):i.sprint?10:4.5)*(laut==='metal'?1.35:1)*floorGain(s,p)*(1-.82*noise),true,'step',-1)
@@ -617,7 +622,9 @@ export function step(s,i,dt,emit=()=>{}){
   i={...i,slot:undefined,wheel:0,aim:false,grenade:false,melee:false,pressed:false,fire:false,
    reload:false,inspect:false,alt:false,slowPress:false,under:false}
  }
+ if(s.hof&&bewegt)i=hofEingabe(s,i,dt,defer)
  tick(s,i,dt,defer)
+ if(s.hof&&bewegt)hofSchritt(s,s.t-zeit,defer)
  if(bewegt&&s.t>zeit)gangSchritt(s,s.t-zeit,defer)
  if(vorher&&s.mode==='play'){
   verlauf(s,vorher,i,dt,defer)
@@ -699,7 +706,7 @@ function tick(s,i,dt,emit){
   if(offen!==!!s.papier){emit({type:'paperSwitch'});return}
  }
  if(s.papier)i={...i,grenade:false,melee:false,use:false}
- if(i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:s.sw?aufgabe(s)[0]:wegHinweis(s),auftrag:!!s.sw,duration:4.2})
+ if(!s.hof&&i.guide&&!i.inputLocked&&!s.practice&&!s.duel)emit({type:'hint',text:s.sw?aufgabe(s)[0]:wegHinweis(s),auftrag:!!s.sw,duration:4.2})
  const bewegung={...sprungEingabe(s,i)}
  i=worldInput(s,bewegung,dt,emit)
  const takt=zeitanteile(s,dt,i)
@@ -729,7 +736,7 @@ function tick(s,i,dt,emit){
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
  if(s.op==='depot')shunt(s,dt)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
- if(!s.sw)updateEinrichtung(s,dt,emit)
+ if(!s.sw&&!s.hof)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
  i={...i}
  // Beim Halten oder in Zeitlupe darf die erste Aktion nicht zum neuen Ziel wandern.
@@ -756,7 +763,7 @@ function tick(s,i,dt,emit){
   if(!w.install)tuerGriff(s,i,focus,dt,emit,notice)
  }
  locomotion(s,i,takt.move,emit)
- if(!s.practice&&!s.sw)advanceGate(s,dt,emit)
+ if(!s.hof&&!s.practice&&!s.sw)advanceGate(s,dt,emit)
  if(!s.papier)events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
@@ -807,10 +814,10 @@ function tick(s,i,dt,emit){
   ai(s,dt,emit,true)
   return
  }
- if(!i.use&&!i.cycleFocus&&i.autoAmmo!==false&&(!s.sw||!i.inputLocked))gather(s,emit)
+ if(!s.hof&&!i.use&&!i.cycleFocus&&i.autoAmmo!==false&&(!s.sw||!i.inputLocked))gather(s,emit)
  if(s.sw)sammeln(s,i,emit)
  const sidearm=w.slots[0],scarce=s.rules?.includes('spar')
- if(sidearm&&!sidearm.mag&&!sidearm.reserve&&!sidearm.left&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
+ if(!s.hof&&sidearm&&!sidearm.mag&&!sidearm.reserve&&!sidearm.left&&!s.rules?.includes('ueberleben')&&(!scarce||s.emergencyAt!==s.stage)){
   const n=Math.min(capacity(sidearm),scarce?3:12)
   if(scarce)s.emergencyAt=s.stage
   if(s.sw)vorrat(s).notreserve+=n
@@ -835,7 +842,7 @@ function tick(s,i,dt,emit){
   }
   if(turn!==undefined){const r=dt*4*i.assist;p.yaw+=turn*r;p.pitch+=tilt*r}
  }
- updateWeapons(s,{...i,aimDt:takt.aim,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
+ updateWeapons(s,{...i,aimDt:takt.aim,blocked:!!s.pose||s.drill&&s.t<s.drill.start||s.t<1.88&&!s.hof&&!s.practice&&!s.op&&!s.duel,near:clamp((1.14-d)*1.6)},dt,e=>{
   if(e.type==='shot'){if(s.papier)papierSchuss(s,e);shot(s,e,emit)}
   else if(e.type==='motor')notice(s,eyes(s.p),8,true)
   else if(e.type==='melee'){action(s,'punch',.43);s.pose.force=2}
@@ -844,5 +851,5 @@ function tick(s,i,dt,emit){
  if(s.papier)return
  fly(s,takt.world,emit,takt.flight)
  if(s.sw)dienstSchritt(s,karte(s.op),dt,emit)
- if(s.transit?.kind!=='lift')ai(s,dt,emit,true)
+ if(s.transit?.kind!=='lift')ai(s,dt,emit,true,s.hof?hofAuftrag:null)
 }

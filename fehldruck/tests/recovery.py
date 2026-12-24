@@ -84,7 +84,7 @@ def graphics_and_report(browser,origin):
     try:
         p.goto(origin+'/fehldruck/?spieltest=1')
         run.menu()
-        run.click('#new')
+        run.click('#sonder');run.click('#erst');run.click('#new')
         run.enter()
         run.fingers('Start',(124,292),(440,164),run.center('[data-key="fire"]'))
         run.wait('probe.peak>=3')
@@ -125,7 +125,7 @@ def formats(browser,origin,mobile):
             p.add_init_script("""Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})""")
         p.goto(origin+'/fehldruck/')
         run.menu()
-        run.click("#new")
+        run.click("#sonder");run.click("#erst");run.click("#new")
         run.enter()
         for size in ([(844,390),(740,360),(390,844),(1024,768)] if mobile else [(1366,768),(1920,1080)]):
             if size!=(run.width,run.height):
@@ -139,7 +139,7 @@ def formats(browser,origin,mobile):
             assert p.evaluate("observation()[4]")==t
             run.click("#home")
             run.menu()
-            run.click("#continue")
+            run.click("#sonder");run.click("#erst");run.click("#continue")
             run.enter()
             assert p.evaluate("observation().slice(0,4)")==["play",1,100,0]
         run.check()

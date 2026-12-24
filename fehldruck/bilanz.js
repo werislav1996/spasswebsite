@@ -145,6 +145,7 @@ export function grade(s){
  return {rank,points,detail,jobs}
 }
 export function fileRun(s){
+ if(s.hof)return ''
  const {rank,points,detail,jobs:rows}=grade(s)
  let freigabe=''
  const known=book.completed.includes(s.runId)
@@ -171,13 +172,13 @@ export function fileRun(s){
    (rows.length?'\n'+rows.map(q=>q.text+(q.pass?' ✓':' ×')).join(' · '):'')+(known?' · Bereits gewertet':'')+(freigabe?'\n'+freigabe:flushBook()?'':' · Nur Sitzung')
 }
 export function countTime(s){
- if(s.practice&&!s.drill)return
+ if(s.hof||s.practice&&!s.drill)return
  if(!['play','lock','table','crane'].includes(s.mode))return
  dirty=true
  if(++book.totals.ticks%2400===0)flushBook()
 }
 export function recordEvent(s,e){
- if(s.practice||s.duel)return
+ if(s.hof||s.practice||s.duel)return
  // Die frühere Doppel-Korrex hat eine eigene, bereits verbuchte Laufbahn.
  // Kein Treffer wird zusätzlich unter dem Grundmodell gezählt.
  const id=e.id==='pistol'&&e.akimbo?'dual':e.carrier??e.id

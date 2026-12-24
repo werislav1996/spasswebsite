@@ -59,8 +59,8 @@ def play(browser, url, tape, device):
         page.add_init_script(PAD)
     page.goto(url)
     click=page.tap if touch else page.click
-    click('#special')
-    click('#port')
+    click('#sonder');click('#special')
+    click('#port');click('#ausgabeplan .red')
     page.wait_for_selector('#game:visible')
     def frame():
         return page.evaluate('kai.frame()')

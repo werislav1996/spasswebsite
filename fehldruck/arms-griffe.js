@@ -7,7 +7,7 @@ const farbe={
  pistol:0xda5632,compact:0xc65b48,g18:mint,b93:0xbd9160,revolver:brass,eagle:0xe3b86a,
  mp:mint,mp7:0xce7f36,mp5:0xd95133,uzi:0x9bab76,p90:0x91a769,bizon:0xbf713f,
  vector:gelb,scar:0xd7b578,carbine:0xd8533a,sg550:0x9caf80,akm:0xc08046,
- aug:0x9caf74,g36c:0x80aeb1,famas:0xb6bd83,vss:0xba804d,spas:0xba7641,
+ aug:0x9caf74,g36c:0x80aeb1,famas:0x6b747a,vss:0xba804d,spas:0xba7641,
  mg42:brass,m60:0xc3ad5d,harpoon:mint,taser:gelb,flamer:0xff7128,nail:gelb,
  rivet:0xf97126,bow:mint,shield:0x5cbaae,quad:gelb,rocket:gelb
 };
@@ -20,7 +20,7 @@ const formen={
  g18:pistole,b93:[112,20.5,23,.206,2],shield:pistole,taser:leicht,flare:leicht,mp:pistole,
  mp7:[106,21,22,.14,1],uzi:[111,21,22,.11,1],p90:[102,19,22,.28,1],vector:werkzeug,
  mp5:[115,18,23,.265,3],sg550:[117,18,24,.27,4],akm:holz,aug:[108,17,22,.19,2],
- famas:[108,17,21,.17,2],g36c:[113,18,22,.21,3],lever:holz,double:holz,vss:holz,
+ famas:[135,18,24,.18,2],g36c:[113,18,22,.21,3],lever:holz,double:holz,vss:holz,
  pump:[119,18,25,.343,3],spas:schwer,aa12:schwer,gl:holz,sechser:schwer,rocket:schwer,
  lmg:schwer,m60:schwer,mg42:holz,m82:schwer,quad:schwer,gatling:schwer,flamer:werkzeug,
  nail:werkzeug,rivet:werkzeug,harpoon:[117,18,23,.144,4]
@@ -129,7 +129,7 @@ function schale(p,seite,art,material,zier,b,y0,y1,d,z){
 function farben(id,k){
  const akzent=farbe[id]||0xc79355;
  const holzgriff=['akm','mg42','double','lever','gl','vss','revolver','b93'].includes(id);
- const basis=holzgriff?0x764128:id==='scar'?0x776449:['aug','famas','sg550','m60'].includes(id)?0x545a43:0x262a30;
+ const basis=holzgriff?0x764128:id==='scar'?0x776449:['aug','sg550','m60'].includes(id)?0x545a43:0x262a30;
  const varianten={
   factory:[basis,holzgriff?0xa05e36:0x33393c,akzent],wood:[0x6a3821,0xab633a,brass],
   contour:[0x303639,schiefer,akzent],recess:[0x555e50,0x697360,akzent],

@@ -115,8 +115,8 @@ def check(browser,url,mobile,folder,shots):
         if reload:p.reload()
         else:p.goto(url)
         try:
-            p.wait_for_selector('#new:visible,#fail:visible')
-            assert not errors and p.locator('#new').is_visible(),(errors,p.inner_text('body')[:300])
+            p.wait_for_selector('#swissman:visible,#fail:visible')
+            assert not errors and p.locator('#swissman').is_visible(),(errors,p.inner_text('body')[:300])
         except Exception:
             print(width,errors,p.inner_text('body')[:300],flush=True)
             raise
@@ -137,7 +137,7 @@ def check(browser,url,mobile,folder,shots):
     hit('#careerOpen');assert not p.locator('#plusNew').count()
     hit('#careerClose')
     if not mobile:
-        hit('#new')
+        hit('#sonder');hit('#erst');hit('#new')
         done=p.evaluate('rows=>proof.advance(rows)',route(folder,False))
         assert done['mode']=='credits' and 'Rang' in p.text_content('#storyScore')
         hit('#creditsHome')

@@ -1,6 +1,6 @@
 # FEHLDRUCK · Zweite Schicht
 
-Auf dem Titelbild öffnet **Zweite Schicht** die zweite Kampagne. Sie umfasst sechs Kapitel mit je vier Abschnitten. Die Auswahl der fünf Sondereinsätze und der Spielstand von *Martin stirbt um fünf* bleiben erhalten.
+Unter **Sondermissionen → Zweite Schicht** öffnest du die zweite Kampagne. Sie umfasst sechs Kapitel mit je vier Abschnitten. Die Auswahl der fünf Sondereinsätze und der Spielstand von *Martin stirbt um fünf* bleiben erhalten.
 
 ## Einstieg und Fortsetzung
 

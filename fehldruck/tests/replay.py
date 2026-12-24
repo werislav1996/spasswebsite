@@ -94,7 +94,7 @@ def play(browser,url,route,tape):
         if args.shots:
             p.screenshot(path=str(args.shots/(name+'.jpg')),quality=92)
     if route=='direkt':shot('kiosk')
-    p.locator('#new').click()
+    p.locator('#sonder').click();p.locator('#erst').click();p.locator('#new').click()
     p.evaluate('a=>window.tape=a',tape['inputs'])
     def event(name,key=None):
         return next(x['tick'] for x in tape['events'] if x['type']==name and (not key or x.get('key')==key))

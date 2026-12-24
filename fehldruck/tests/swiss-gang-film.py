@@ -66,7 +66,7 @@ def pruefseite(chrome, url, mobil, fehler):
     p.on('response', lambda r: fehler.append((r.url, r.status)) if r.status >= 400 else None)
     p.on('console', lambda m: fehler.append(m.text) if m.type == 'error' else None)
     p.goto(url, wait_until='domcontentloaded')
-    p.wait_for_selector('#new:visible, #fail:visible', timeout=90000)
+    p.wait_for_selector('#swissman:visible, #fail:visible', timeout=90000)
     if fehler or p.locator('#fail').is_visible():
         raise RuntimeError(fehler or 'Laden fehlgeschlagen')
     return p

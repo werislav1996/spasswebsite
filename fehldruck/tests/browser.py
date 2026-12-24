@@ -191,7 +191,7 @@ class Run:
         self.pause()
         self.click("#home")
         self.menu()
-        self.click("#new")
+        self.click("#sonder");self.click("#erst");self.click("#new")
         if self.page.locator("#confirm").is_visible():
             self.click("#yes")
         self.enter()
@@ -201,15 +201,15 @@ class Run:
         self.pause()
         self.click("#home")
         self.menu()
-        self.click("#continue")
+        self.click("#sonder");self.click("#erst");self.click("#continue")
         self.enter()
         self.pause()
         self.click("#home")
         self.menu()
-        self.click("#new")
+        self.click("#sonder");self.click("#erst");self.click("#new")
         self.visible("#confirm")
         self.click("#no")
-        self.menu()
+        self.visible("#erstausgabe")
         self.click("#new")
         self.click("#yes")
         self.enter()
@@ -409,12 +409,14 @@ class Run:
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
         pages=[
-            ['pistol','compact','revolver','dual','eagle','taser'],
-            ['mp','mp5','uzi'],
+            ['pistol','compact','revolver','dual','eagle','taser','g18','b93'],
+            ['mp','mp5','uzi','p90','vector','mp7','bizon'],
             ['carbine','sg550','akm','lever','lmg','gatling'],
-            ['rifle','fern','m82','bow'],
-            ['pump','double','gl','rocket','flare','sechser','rotation','quad'],
-            ['nail','rivet','flamer','bar','shield'],
+            ['scar','aug','famas','g36c','m60','mg42'],
+            ['rifle','fern','m82','bow','vss'],
+            ['pump','double','gl','rocket','flare'],
+            ['sechser','rotation','quad','spas','aa12'],
+            ['nail','rivet','flamer','bar','shield','harpoon'],
         ]
         def sector(name):
             return self.center(f'#sectors [data-weapon="{name}"] text:first-of-type')
@@ -442,7 +444,7 @@ class Run:
         self.fingers("End")
         group(0)
         for n in range(1,len(pages)):turn(1,n)
-        turn(-1,4);turn(-1,3)
+        for n in range(len(pages)-2,3,-1):turn(-1,n)
         self.fingers("Start",self.center('#dial'))
         self.fingers("Move",sector("rifle"))
         self.wait("document.querySelector('#selection').textContent==='Randnotiz'")
@@ -450,8 +452,8 @@ class Run:
         self.fingers("End")
         self.wait("document.querySelector('#weaponWheel').hidden && magazine()===5")
         self.wait("document.querySelector('#ammo small').textContent.includes('Randnotiz')")
-        open_wheel(3)
-        turn(1,4);turn(1,5);turn(1,0)
+        open_wheel(4)
+        for n in [5,6,7,0]:turn(1,n)
         choose('dual')
         # Beim ersten Griff zum Paar wird das linke Magazin erst während
         # des Anbringens geladen. Vorher bleibt der Waffenwechsel gesperrt.
@@ -467,7 +469,7 @@ class Run:
         assert "Doppel-Korrex" in p.locator("#ammo small").first.text_content()
         self.click('[data-key="swap"]')
         self.wait("document.querySelector('#ammo small').textContent.includes('Schlussstrich') && magazine()===2")
-        open_wheel(4);turn(1,5)
+        open_wheel(5);turn(1,6);turn(1,7)
         choose('flamer')
         self.wait("document.querySelector('#ammo small').textContent.includes('Hitzesatz')")
         self.click('[data-key="swap"]')
@@ -475,12 +477,15 @@ class Run:
         open_wheel(1);turn(-1,0)
         choose('taser')
         self.wait("document.querySelector('#ammo small').textContent.includes('Distanz-Taser') && magazine()===1")
-        for label,loaded in [('Desert Eagle',7),('Sechserdruck',6),('Rotationsdruck',12),('Vierdruck',4),('Dauerfeuer',120),('Korrex 9',12)]:
+        for label,loaded in [('Desert Eagle',7),('Sechserdruck',6),('Rotationsdruck',12),('Vierdruck',4),('Dauerfeuer',120),
+                             ('Glock 18',17),('Beretta 93R',15),('P90',50),('Vector',19),('MP7',20),('PP-19 Bizon',48),
+                             ('SCAR-H',20),('AUG',30),('FAMAS',25),('G36C',30),('VSS Vintorez',10),('SPAS-12',6),
+                             ('AA-12',8),('M60',60),('MG42',50),('Harpunengewehr',1),('Korrex 9',12)]:
             self.click('[data-key="swap"]')
             self.wait(f"document.querySelector('#ammo small').textContent.startsWith('{label}') && magazine()==={loaded}")
         assert not p.locator('#ammo em').count()
         self.check()
-        print(f"{self.width}×{self.height} · 6 Klassen, 32 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
+        print(f"{self.width}×{self.height} · 6 Klassen, 8 Seiten, 48 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
 
     def run(self):
         p=self.page

@@ -169,7 +169,7 @@ function weaponWheel(getState){
 export function input(getState,getOptions,pause){
  const canvas=$('view'),touch=$('touch'),stick=$('stick'),pointers=new Map(),buffer=timeline(),wheel=weaponWheel(getState)
  let mobile=matchMedia('(pointer:coarse)').matches,mouseAim=false,tapAim=false,mouseDown=false
- const playing=()=>['play','table','lock','crane'].includes(getState()?.mode)
+ const playing=()=>!getState()?.hof?.shop&&['play','table','lock','crane'].includes(getState()?.mode)
  const puzzle=()=>['table','lock'].includes(getState()?.mode)
  const send=(e,key,value)=>buffer.put(at(e),key,value)
  const keep=(e,key,value)=>buffer.put(at(e),key,value,true)
@@ -245,6 +245,7 @@ export function input(getState,getOptions,pause){
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   benutzt('tastatur')
   if(e.repeat||gedrückt.has(e.code)){if(bindings[e.code]||e.code==='Escape')e.preventDefault();return}
+  if(e.code==='Escape'&&getState().hof?.luft){e.preventDefault();send(e,'cancel');return}
   if(e.code==='Escape'||e.code==='KeyP'){
    e.preventDefault();if(wheel.open())wheel.close();else if(puzzle())send(e,'cancel');else pause();return
   }
@@ -313,7 +314,7 @@ export function input(getState,getOptions,pause){
   if(e.target.closest('#reserve')){e.preventDefault();send(e,'slowPress');return}
   if(e.target.closest('#goal')){e.preventDefault();send(e,'guide');return}
   if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
-  if(e.target.closest('#pause,#radio7'))return
+  if(e.target.closest('#pause,#radio7,#sofort'))return
   if(wheel.open()&&e.target.closest('#radleiste'))return
   let button=e.target.closest('[data-key]')
   if(!mobile&&e.pointerType==='touch'&&e.target===canvas&&amBug(getState())&&!wheel.open()){
@@ -325,14 +326,14 @@ export function input(getState,getOptions,pause){
   if(e.pointerType==='mouse'&&!button&&!wheel.open())return
   if(!button&&e.target!==canvas&&!wheel.open())return
   setTouch(true)
-  const kind=wheel.open()?'pick':button?.dataset.key||(!amPult(getState())&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43?'walk':'look')
+  const kind=wheel.open()?'pick':button?.dataset.key||(!getState().hof?.luft&&!amPult(getState())&&(touch.classList.contains('mirrored')?innerWidth-x:x)<innerWidth*.43?'walk':'look')
   if(kind!=='look'&&has(kind))return
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
   const s=getState(),g=current(s.w)
   const q={kind,x,y,button,start:at(e),target:button||e.target}
-  if(kind==='swap'&&s.sw?.seat==='ac'){
+  if(kind==='swap'&&(s.sw?.seat==='ac'||s.hof?.luft?.art==='ac')){
    e.preventDefault()
-   if(tapAim&&s.sw.ride.flotte.find(v=>v.kind==='ac').stufe===2){
+   if(tapAim&&(s.hof?.luft??s.sw.ride.flotte.find(v=>v.kind==='ac')).stufe===2){
     tapAim=false;keep(e,'tapAim',false)
     touch.querySelector('[data-key=aim]').classList.remove('on')
    }
@@ -473,13 +474,13 @@ export function input(getState,getOptions,pause){
   if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
   if(mouse.diagnose){i.pitchBefore=s.p.pitch;i.diagnose=true}
   if(i.dx||i.dy||i.lookReport){
-   const z=amPult(s)||s.sw?.n===3&&s.sw.seat?1:zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
+   const z=s.hof?.luft||amPult(s)||s.sw?.n===3&&s.sw.seat?1:zoom(s.w),sensitivity=i.aim?o.aimSensitivity??o.sensitivity:o.sensitivity
    const factor=Math.sqrt(z)/sensitivity
    if(i.lookReport){i.lookZoom=z;i.lookSensitivity=sensitivity;i.pitchBefore=s.p.pitch}
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.wheel){
-   if(s.sw?.seat==='ac')i.zoomStep=-Math.sign(i.wheel)
+   if(s.sw?.seat==='ac'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,i.wheel)
    delete i.wheel
   }

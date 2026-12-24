@@ -1,3 +1,8 @@
+import {werkhofStart} from './werkhof.js'
+import {blick as hofBlick} from './werkhof-luft.js'
+import {baueWerkhof} from './world-werkhof.js'
+import {werkhofAnzeige} from './werkhof-anzeige.js'
+import {sondermenue} from './sondermenue.js'
 import {r17Bildbeginn,r17Gezeichnet,r17Text} from './swiss-zuerich-r17.js'
 import {trainingsplatz} from './trainingsart.js'
 import {torbild} from './swiss-kloten-torbild.js'
@@ -100,7 +105,7 @@ async function boot(){
  const regen=spiegelregen(scene,story,renderer,camera)
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
- let edition=null,checkpoint=null,hof=null,flotte=null
+ let west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,flotte=null
  const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
@@ -116,19 +121,23 @@ async function boot(){
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
  }
  function dialog(id){
-  $('modal').hidden=!id
-  for(const k of ['alpenrot','settings','confirm','escape','editions','report','archive','career','rangeResult'])$(k).hidden=k!==id
+  $('modal').hidden=!id;$('menu').inert=!!id
+  for(const k of ['gruppen','erstausgabe','hofEnde','alpenrot','settings','confirm','escape','editions','report','archive','career','rangeResult'])$(k).hidden=k!==id
  }
  function unlock(){controls.unlock()}
  function clear(){
+  if(s.hof)hofUI.schliessen(false)
   flushBook();controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
   $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending','fernstation','predator');dialog(null)
  }
  function selectMap(){
   const training=trainingsplatz(s)
+  if(west&&!s.hof){west.dispose();west=null}
+  if(s.hof&&!west)west=baueWerkhof(scene)
+  besetzung=-1;$('game').classList.toggle('werkhof',!!s.hof);$('game').classList.remove('hofLuft');$('hofHud').hidden=!s.hof
   if(training&&!hof)hof=baueHof(scene)
   if(hof)hof.root.visible=training
-  story.visible=!s.op&&!training;actors.select(s)
+  story.visible=!s.hof&&!s.op&&!training;actors.select(s)
   if(edition?.id!==s.op){
    flotte?.dispose();flotte=null
    edition?.dispose()
@@ -138,12 +147,13 @@ async function boot(){
     flotte=fahrzeuge.fuhrpark(scene,camera,map,edition.kit,renderer)
    }else edition=s.op?buildEdition(scene,s.op,images):null
   }
-  $('view').setAttribute('aria-label',training?'Freies Gefecht im Übungshof':s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
+  $('view').setAttribute('aria-label',s.hof?'Werkhof West · Verteidige das HQ':training?'Freies Gefecht im Übungshof':s.op?editions[s.op].zone:'Das Druckhaus Morgenrot in Zürich-West')
  }
  function trainingStart(combat){
   begin(neuAntreten(fresh(null,combat?'combat':true),s))
  }
  function retry(){
+  if(s.hof){überleben();return}
   if(s.duel){logbook.rematch(s);return}
   if(s.drill){begin(prepareTrial(fresh(null,true),s.drill.id));return}
   if(s.practice){trainingStart(trainingsplatz(s));return}
@@ -175,8 +185,15 @@ async function boot(){
   dialog('confirm')
   $('no').focus()
  }
- function keepProgress(){if(replaceOp)showMissions();else dialog(null)}
+ function keepProgress(){
+  if(replaceOp){showMissions();$('restart-'+replaceOp)?.focus()}
+  else sonder.erste('new')
+ }
  function report(){
+  if(s.hof){
+   controls.flush();unlock();audio.pause(true);strip.reset();$('game').hidden=true
+   dialog('hofEnde');hofUI.bilanz(s);return
+  }
   if(s.sw){controls.flush();unlock();audio.pause(true);strip.reset();$('game').hidden=true;swiss.bericht(s);return}
   if(shift.report(s)){controls.flush();unlock();audio.pause(true);strip.reset();$('game').hidden=$('skip').hidden=true;return}
   controls.flush();unlock();audio.pause(true);strip.reset()
@@ -186,17 +203,23 @@ async function boot(){
   $('report').querySelector('p').textContent=s.op==='depot'&&s.flags.weiterfahrt?'Die Neun hält am Hardturm. Die falschen Zeitungen bleiben im Wagen.':m.result
   $('score').textContent=score(s)+'\n'+fileRun(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
  }
- function menu(){
+ function überleben(){begin(werkhofStart(newGame()))}
+ function menu(fokus){
+  const quelle=s.hof?'survival':s.sw?'swissman':s.practice?'practice':s.op||s.mode==='paused'?'sonder':null
   clear();s=newGame();s.mode='title';selectMap();checkpoint=null;unlock();audio.pause(true)
-  $('continue').hidden=!load();$('menu').hidden=false;$('game').hidden=true
+  $('menu').hidden=false;$('game').hidden=true;sonder.aktuell()
+  const ziel=typeof fokus==='string'?fokus:quelle
+  if(ziel==='secondShift')sonder.gruppen(ziel)
+  else if(ziel)$(ziel)?.focus()
  }
  function begin(next,write=false){
   // Derselbe historische Kontrollpunkt erhält beim Laden dieselbe Nummer.
-  if(!next.practice&&!next.runId)next.runId=['alt',next.op||'story',next.difficulty||'normal',next.plus?1:0,next.checkpoint,Math.round(next.t*120),next.stats.shots].join('-')
-  clear();s=next;bugAbbruch();resetFocus(s);checkpoint=structuredClone(s);selectMap();playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
-  $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice||s.sw)
-  if(write&&!(s.sw?swiss.speichern(s):persist(s,{chapterStart:!s.retries})))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
-  if(s.sw){
+  if(!next.hof&&!next.practice&&!next.runId)next.runId=['alt',next.op||'story',next.difficulty||'normal',next.plus?1:0,next.checkpoint,Math.round(next.t*120),next.stats.shots].join('-')
+  clear();s=next;bugAbbruch();resetFocus(s);checkpoint=s.hof?null:structuredClone(s);selectMap();if(!s.hof)playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice||s.sw||s.hof)
+  if(write&&!s.hof&&!(s.sw?swiss.speichern(s):persist(s,{chapterStart:!s.retries})))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
+  if(s.hof){hofUI.start(s);last=performance.now()}
+  else if(s.sw){
    // Die erste Zielzeile kommt aus demselben Auftrag wie Hilfe und Pause.
    last=performance.now()
   }
@@ -213,7 +236,8 @@ async function boot(){
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
   if(s.sw?.n===1)r17Gezeichnet(s,false)
   drohneZurueck(s,emit)
-  flushBook();if(!s.sw)logbook.paused(s,checkpoint)
+  if(s.hof?.shop)hofUI.schliessen(false)
+  flushBook();if(!s.hof&&!s.sw)logbook.paused(s,checkpoint)
   discardInput(s);if(s.sw)delete s.sw.griff;pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   const training=trainingsplatz(s)
   $('trainingChoice').hidden=!s.practice
@@ -221,11 +245,11 @@ async function boot(){
   $('combatMode').hidden=training
   $('trainingDamage').hidden=!training
   trainingLabel()
-  $('checkpoint').textContent=training?'Wachen neu starten':s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
-  $('chapter').textContent=s.op?(s.sw?kapitel(editions[s.op]):editions[s.op].name)+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
-  $('discretion').hidden=!!(s.practice||s.replay)
+  $('checkpoint').textContent=s.hof?'Einsatz neu starten':training?'Wachen neu starten':s.duel?'Duell neu starten':s.practice?'Übung neu starten':'Letzter Kontrollpunkt'
+  $('chapter').textContent=s.hof?'Überleben · Werkhof West':s.op?(s.sw?kapitel(editions[s.op]):editions[s.op].name)+' / '+editions[s.op].sections[s.stage-1]:s.practice?'Üben':'Kontrollpunkt 0'+s.checkpoint+'  /  '+names[s.checkpoint]
+  $('discretion').hidden=!!(s.hof||s.practice||s.replay)
   if(!$('discretion').hidden)$('discretion').textContent=discretion(s).status
-  $('sideQuest').textContent=s.sw?'':suggestion(s)
+  $('sideQuest').textContent=s.sw||s.hof?'':suggestion(s)
   $('sideQuest').hidden=!$('sideQuest').textContent
   $('pausedGoal').textContent=['ending','finale'].includes(pausedMode)?'Schlusssequenz':objective(s)[0]
  }
@@ -277,10 +301,14 @@ async function boot(){
   renderer.forceContextLoss()
  })
  const showMissions=archive(dialog,begin,launch,issues.refresh)
- const shift=secondShift({begin,menu,dialog})
  const swiss=swissMenue({begin,menu,dialog,state:()=>s})
+ const sonder=sondermenue(dialog,begin,swiss)
+ const shift=secondShift({begin,menu,dialog})
+ const hofUI=werkhofAnzeige(()=>s,controls,pad,emit)
  touchLayout(controls,dialog)
  const on=(id,fn)=>$(id).addEventListener('click',fn)
+ on('survival',überleben);on('hofNeu',überleben);on('hofHeim',menu)
+ on('archiveClose',sonder.aktuell)
  on('new',()=>launch(null,!!load()))
  on('no',keepProgress);on('yes',()=>launch(replaceOp))
  on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,'combat')))
@@ -293,7 +321,9 @@ async function boot(){
  }
  on('trainingDamage',()=>{s.trainingDamage=s.trainingDamage===false;trainingLabel()})
  on('again',()=>begin(s.plus?newPlus():fresh(),true))
- on('options',()=>dialog('settings'));on('pauseOpt',()=>dialog('settings'));on('close',()=>dialog(s.mode==='paused'?'escape':null))
+ function einstellungen(){dialog('settings');$('close').focus()}
+ on('options',einstellungen);on('pauseOpt',einstellungen)
+ on('close',()=>{const pause=s.mode==='paused';dialog(pause?'escape':null);$(pause?'pauseOpt':'options').focus()})
  on('home',menu);on('pause',pause);on('resume',resume)
  // Nach einer Blickgeste kann ein Touch-Paar ohne anschliessenden Klick
  // eintreffen. Ein zweiter Aufruf beim regulären Klick ist im Pausenmodus inert.
@@ -303,8 +333,8 @@ async function boot(){
   }
  })
  on('checkpoint',retry)
- on('return',()=>dialog(null));on('creditsHome',menu)
- on('more',()=>{menu();showMissions()});on('repeat',()=>launch(s.op));on('backHome',menu)
+ on('creditsHome',menu)
+ on('more',()=>{const id=s.op;menu();showMissions();$(id)?.focus()});on('repeat',()=>launch(s.op));on('backHome',menu)
  function skip(){
   if(s.mode==='crane'){s.kranWeiter=true;return}
   if(s.mode==='finale'){s.mode='report';report()}
@@ -317,13 +347,18 @@ async function boot(){
    e.preventDefault();skip();return
   }
   if(e.code!=='Escape')return
-  if(swiss.escape()||shift.escape())return
+  if($('hofShop').open)return
+  if(swiss.escape()||shift.escape()){e.preventDefault();return}
+  if(!$('gruppen').hidden){$('gruppenZurueck').click();return}
+  if(!$('erstausgabe').hidden){$('erstZurueck').click();return}
+  if(!$('hofEnde').hidden){menu();return}
   if(!$('settings').hidden)$('close').click()
   else if(!$('confirm').hidden)keepProgress()
-  else if(!$('career').hidden){if(s.mode==='credits')menu();else dialog(null)}
+  else if(!$('career').hidden){if(s.mode==='credits')menu();else $('careerClose').click()}
   else if(!$('rangeResult').hidden)menu()
-  else if(!$('editions').hidden||!$('archive').hidden)dialog(null)
-  else if(!$('report').hidden)menu()
+  else if(!$('editions').hidden)$('return').click()
+  else if(!$('archive').hidden)$('archiveClose').click()
+  else if(!$('report').hidden)$('more').click()
   else if(s.mode==='paused')resume()
  })
  addEventListener('pointercancel',bugAbbruch)
@@ -354,7 +389,11 @@ async function boot(){
   restored?.();restored=resuming=null
  })
  function emit(e){
-  playtest?.event(s,e)
+  if(s.hof){
+   if(e.type==='hofShop'){hofUI.öffnen();return}
+   if(e.air){audio.shot(e.id,false,null,s.t);return}
+   if(['say','save','extraSave','swissSave','storySave','collect','cutting','discovery','motif','werkhofEintritt'].includes(e.type))return
+  }else playtest?.event(s,e)
   if(s.drill)trialHit(s,e)
   if(e.type==='swissSave'){
    checkpoint=structuredClone(s);checkpoint.sw.breach=0;delete checkpoint.sw.griff
@@ -375,7 +414,7 @@ async function boot(){
     .replace('W / S · Fahren     A / D · Wenden','Stick · Fahren und Wenden')
     .replace(/\bB\b/g,'RB').replace(/\bF\b/g,'A')}
   }
-  const reward=!s.sw&&recordEvent(s,e)
+  const reward=!s.hof&&!s.sw&&recordEvent(s,e)
   if(reward)hud.event(s,{type:'hint',text:reward,duration:3.5})
   if(e.type==='paperSwitch'){
    controls.flush();pad.freeze();audio.reset();strip.reset();hud.reset();fx.reset()
@@ -413,7 +452,7 @@ async function boot(){
   else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
   else if(e.type==='focusStart'){strip.reset();audio.play('focusStart')}
-  else if(e.type==='kill'&&!s.sw?.seat&&!amPult(s))strip.start(s,e,options)
+  else if(e.type==='kill'&&!s.hof&&!s.sw?.seat&&!amPult(s))strip.start(s,e,options)
   else if(e.type==='dead'||e.type==='ending'||e.type==='finale'){bugAbbruch();controls.flush();unlock();strip.reset()}
   hud.event(s,e);fx.event(s,e,options,emit)
  }
@@ -463,6 +502,15 @@ async function boot(){
    controls.frame(kick,drift,camera.rotation.x)
    camera.fov=blickfeld(umbau?{...s.w,aim:s.w.aim*Math.max(0,1-umbau.time/.14)}:s.w,ratio,options.fov)
   }
+  if(s.hof){
+   const q=hofBlick(s.hof)
+   if(q){
+    camera.position.set(q.x,q.y,q.z);camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
+    s.hof.format=ratio;camera.fov=q.fov;controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
+   }
+   west.update(s,options)
+   if(besetzung!==s.hof.version){actors.select(s);besetzung=s.hof.version}
+  }
   if(s.sw){
    const q=!hand&&drohnenBlick(s)||fahrtBlick(s,editions[s.op],options)
    sichtbereich(camera,s,q)
@@ -479,10 +527,10 @@ async function boot(){
   }
   else{camera.updateProjectionMatrix();camera.updateMatrixWorld()}
   if(hof?.root.visible)hof.update(s,options)
-  else if(!edition){world.update(s,delta,options);papers(s);night(s,options)}
+  else if(!west&&!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
-  const frei=!s.sw?.seat&&!amPult(s)
+  const frei=!s.hof?.luft&&!s.sw?.seat&&!amPult(s)
   const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
   fx.update(s,delta,options,outlet,clamp(lag/dt))
   if(story.visible)world.surveillance(renderer,scene,s,options)
@@ -499,12 +547,14 @@ async function boot(){
   if(!unbewaffnet(s)&&frei&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
   if(s.sw?.n===2)torbild(renderer,scene,camera,s)
   hud.draw(s,options,controls.mobile())
+  if(s.hof)hofUI.anzeigen(s)
  }
  function trialReport(){
   s.mode='trial';controls.flush();unlock();audio.pause(true);strip.reset()
   $('game').hidden=true;logbook.result(s)
  }
  function aktionsmenü(input){
+  if(s.hof?.luft||s.hof?.shop||s.hof?.sperre)return false
   if(unbewaffnet(s)||s.sw?.seat||amPult(s)||s.mode!=='play'||input.inputLocked)return false
   if(input.wahl&&wahl.open())return true
   if((input.umbau||input.load||input.underLoad)&&montage.open(input.underLoad?'underLoad':input.load?'load':undefined)){
@@ -527,20 +577,26 @@ async function boot(){
    s.sw.bildzeit+=sekunden
    s.sw.rows[s.stage-1].bildzeit+=sekunden
   }
-  playtest?.frame(s,elapsedMs,options.phoneMix)
+  if(!s.hof)playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
   if(s.mode==='title'){s.t+=delta;render(delta);return}
   options.mobile=controls.mobile()
   const worldBefore=s.t
+  const ungedeckelt=lag+Math.max(0,elapsedMs*.001)
   lag=Math.min(lag+delta,.1)
+  const hofDt=dt+(ungedeckelt-lag)/Math.max(1,Math.floor((lag+1e-8)/dt))
   while(lag>=dt-1e-8){
    const before=eyes(s.p),time=s.t,mode=s.mode
    const input=pad.merge(controls.sample(now-lag*1000+dt*1000),s,dt)
    if(aktionsmenü(input))return
-   playtest?.sample(s);if(!s.sw)countTime(s)
+   if(!s.hof){playtest?.sample(s);if(!s.sw)countTime(s)}
    if(s.sw?.n===2&&!s.sw.evidence)klotenBlick(s,projektion,innerWidth/innerHeight,options.fov,lag-dt<dt-1e-8)
+   if(s.hof)input.hofDt=hofDt
+   const luft=s.hof?.luft
    step(s,input,dt,emit);controls.applied(s,input);lag-=dt
+   if(luft&&!s.hof.luft){controls.flush();pad.freeze();resetTrigger(s.w);previous=null}
    if(mode==='play'||s.t!==time)previous=before
+   if(s.hof&&s.mode==='report')break
    if(s.duel&&logbook.finished(s)){trialReport();return}
    if(s.drill&&finishTrial(s)){trialReport();return}
    if(mode!==s.mode){

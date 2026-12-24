@@ -19,7 +19,8 @@ const {specialArms}=await import('../beute.js')
 const images=Object.fromEntries(['ted','diana','lara','martin'].map(k=>[k,{width:30,height:40}]))
 const scene=new THREE.Scene(),crew=cast(scene,images,newGame())
 const kinds=Object.keys(GUNS)
-const neu=['fern','flamer','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','quad','gatling']
+const neu=['fern','flamer','mp5','uzi','sg550','akm','m82','gl','rocket','taser','eagle','sechser','rotation','quad','gatling',
+ 'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon']
 assert.deepEqual(new Set(kinds),new Set(['pistol','compact','dual','mp','carbine','double','bow','revolver','rifle',
  'pump','lmg','lever','nail','bar','flare','shield','rivet',...neu]))
 for(const id of kinds){

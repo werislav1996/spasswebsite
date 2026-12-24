@@ -717,7 +717,7 @@ export function modell(k,v,map){
    k.end()
   }
   bewegung.push((q,s,options)=>{
-   const age=s.t-q.hit,aus=!!q.hp&&!q.antriebAus&&!q.antriebsausfall||q.gesunken!=null||!werkWrack&&s.sw.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
+   const age=s.t-q.hit,aus=!!q.hp&&!q.antriebAus&&!q.antriebsausfall||q.gesunken!=null||!werkWrack&&s.sw?.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
    schwel.visible=!aus&&!q.hp&&age<27
    if(schwel.visible){
     schwel.position.set(0,m.h*.89,-m.d*.22)
@@ -740,7 +740,7 @@ export function modell(k,v,map){
  k.end()
  return {root,update(q,s,options={},kamera){
   schacht?.update(q);schiebetor?.(q)
-  const drin=s.sw.seat===q.id&&['fahrt','halt'].includes(q.state)
+  const drin=s.sw?.seat===q.id&&['fahrt','halt'].includes(q.state)
   const aussen=kamera&&Math.hypot(kamera.position.x-q.x,kamera.position.z-q.z)>4.1
   root.visible=!q.escaped&&!q.gone&&!(drin&&q.kind==='tank'&&!aussen)
   if(drin&&dachWaffe(q)&&!aussen&&q.antrieb?.glas>.19&&q.antrieb.glas<.87)root.visible=false

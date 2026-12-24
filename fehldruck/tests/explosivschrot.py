@@ -68,7 +68,7 @@ def probe(browser,url,dest,mobil):
     p.on('response',lambda r:fehler.append(str(r.status)+' '+r.url) if r.status>=400 else None)
     p.set_default_timeout(22000)
     p.goto(url)
-    p.wait_for_selector('#new:visible',timeout=60000)
+    p.wait_for_selector('#swissman:visible',timeout=60000)
     (p.tap if mobil else p.click)('#practice')
     p.wait_for_selector('#goal:visible')
     def init(k,folge=False):

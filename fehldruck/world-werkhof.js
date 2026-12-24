@@ -1,0 +1,228 @@
+import {werkhof} from './werkhof-plan.js'
+import {pressKit,black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
+import {stairwork} from './world.js'
+import {modell} from './swiss-cockpit-modelle.js'
+
+const P=Math.PI,R=P/2,gelb=0xffbf44,rost=0xa65032,blau=0x356e88,gruen=0x376656
+export function baueWerkhof(scene){
+ const T=globalThis.THREE,root=new T.Group(),himmel=scene.background
+ root.name='Werkhof West · Zürich';scene.add(root)
+ scene.background=new T.Color(0xe7d5ba)
+ const k=pressKit(root),{box,cyl,flat,shade,wire,sign,ell}=k
+ k.uniforms.weather.value.set(4,1,0)
+ const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol}
+ const schild=(wort,x,y,z,w,h,a=0,bg=black,fg=paper)=>sign(wort,x,y,z,w,h,a,fg,bg,0,0,54)
+ box(0,-.21,-20,205,.4,118,0x525960,4)
+ flat(0,-.18,47,212,16,0x315466,4)
+ flat(0,-.23,71,205,32,0x736e64,5)
+ for(const [x,z,w,d] of [[0,7,16,12],[-30,0,19,22],[31,0,14,22],[0,29,14,12]])flat(x,0,z,w,d,light,5)
+ for(const a of [-1,1]){
+  flat(a*16,.003,7,16,3,0xb4afa0,3)
+  for(const j of [-1,1])flat(a*16,.017,7+j*1.42,16,.094,gelb,12)
+  for(let x=9;x<23;x+=1.1)flat(a*x,.018,7,.37,2.33,paper,12)
+  for(let j=0;j<7;j++){
+   flat(a*(18+j*3.5),.012,30,.096,6,paper,12)
+   flat(a*5-3,.012,-14-j*5,.11,2,paper,12)
+  }
+ }
+ for(const [x,z,w,d] of [[-11,-16,7,2],[12,17,5,4],[-33,-14,6,2],[2,-8,2,5],[32,22,5,2]]){
+  flat(x,.004,z,w,d,0x4a4f51,5);flat(x,.009,z,w-.15,d-.17,0x43494b,4)
+ }
+ for(const x of [-6,6])for(let j=0;j<5;j++)flat(x,.012,-21+4*j,.11,1.9,white)
+ function mobil(x,z,quer,c){
+  const b=(u,v,y,w,d,h,f)=>box(x+(quer?v:u),y,z+(quer?u:v),quer?d:w,h,quer?w:d,f,6)
+  b(0,0,.85,2.23,5.55,.95,c);b(0,.8,1.82,2.23,3.94,1.48,c)
+  b(0,-1.86,1.56,2.19,1.59,.76,0x243744);b(0,-1.77,2.02,2.27,1.95,.21,c)
+  for(const a of [-1,1]){
+   for(const u of [-1.75,1.67])cyl(x+(quer?u:a),.42,z+(quer?a:u),.43,.39,.43,black,0,quer?R:0,0,quer?0:R)
+   b(.76*a,-2.8,.86,.41,.045,.25,paper);b(1.13*a,.7,1.4,.026,3.8,.21,gelb)
+  }
+ }
+ for(const b of werkhof.solids){
+  const {art,x,y,z,w,h,d}=b,c=farbe[art],lang=w>d
+  if(art==='wange'||art==='unterbau')continue
+  if(b.low<.25||y===h/2)shade(x+.28,.015,z+.21,w+.71,d+.59)
+  if(c){
+   box(x,y,z,w,h,d,c,6)
+   if(art==='hq')box(x,3.99,z,w-.62,.04,d-.63,0x9e9a8c,5)
+   box(x,y+h/2+.03,z,w-.4,.06,d-.4,art==='hq'?0xb04b3e:art==='lager'?0xb99358:0x637b86,7)
+   if(['hq','lager','halle'].includes(art)){
+    sign(({hq:'HQ',halle:'01',lager:'02'})[art],x,y+.21,z,6,4,0,white,c,0,-R)
+    for(let j=-1;j<=1;j++)box(x+w*.34,y+.34,z+j*2.42,1.32,.39,1.27,slate,6)
+   }
+  }else if(art==='wand'){
+   const innen=Math.abs(x)<9&&z>0&&z<15
+   box(x,y,z,w,h,d,innen?0xd8cdb4:h>5?0x81909a:0xb5afa4,5)
+   if(y===h/2){
+    box(x,.28,z,w+.04,.56,d+.04,slate,5)
+    box(x,.67,z,w+.046,.09,d+.046,innen?red:x>0?gelb:blau)
+    if(h>2.9)for(let j=1;j<Math.max(w,d)-.1;j+=4)
+     box(lang?x-w/2+j:x,h/2,lang?z:z-d/2+j,lang?.09:w+.08,h,lang?d+.08:.09,steel,6)
+   }
+  }else if(art==='glas'){
+   box(x,y,z,w,h,d,0x94cbd8,8)
+   for(let j=-3;j<=3;j+=1.5)box(x+j,y,z,.1,h,.17,charcoal)
+   box(x,y,z,w,.065,.2,slate)
+  }else if(art==='bus'||art==='lieferwagen')mobil(x,z,art==='lieferwagen',x<0?0xd39645:z>0?0xdad5c8:blau)
+  else if(art==='palette'){
+   for(let j=0;j<3;j++)box(x-1.25+j*1.25,.11,z,.29,.22,d,0x98734c)
+   box(x,.25,z,w,.1,d,0xc7a471)
+   const n=Math.floor(h/.4)
+   for(let j=0;j<n;j++)box(x,.3+(j+.5)*(h-.3)/n,z,w,(h-.3)/n-.023,d,(x+j)%2?0xb28a58:0xa27c55,6)
+   for(const a of [-1,1])box(x+a*.92,y,z,.09,h+.016,d+.026,gruen)
+  }else if(art==='salz'){
+   box(x,.48,z,w,.96,d,light,5);ell(x,.86,z,3.35,1.18,2.5,paper)
+  }else if(art==='stapler'){
+   box(x,.58,z,w,1.1,d,gelb,6);box(x,2.25,z,w,.18,2,slate)
+   for(const a of [-1,1]){
+    box(x+a*.68,1.56,z,.13,1.28,.14,black);box(x+a*.56,1.28,z-1.48,.14,2.56,.18,black)
+    for(const j of [-1,1])cyl(x+a*.69,.39,z+j,.41,.32,.41,charcoal,0,0,0,R)
+   }
+  }else if(art==='container'){
+   box(x,y,z,w,h,d,gruen,6);box(x,h-.02,z,w+.07,.13,d+.06,slate)
+   for(const i of [-1,1]){
+    box(x+w*.33*i,h+.045,z,.23,.02,d*.59,gelb)
+    for(const j of [-1,1])box(x+w*.44*i,y,z+j*d*.503,.12,h,.054,steel)
+    schild('STADT ZÜRICH',x,h*.65,z+i*(d*.5+.04),1.27,.26,i>0?0:P,gruen)
+   }
+  }else if(art==='mast'){
+   cyl(x,y,z,.11,h,.11,steel);box(x,h-.09,z,2.2,.16,.31,slate)
+   for(const i of [-1,1])box(x+i*.81,h-.21,z,.73,.11,.3,white,12)
+   box(x,.54,z,w,1.08,d,gelb,11)
+  }else if(art==='schrank'){
+   box(x,y,z,w,h,d,gruen,6)
+   for(const a of [-1,1]){
+    box(x+.4,1.08,z+a*.61,.06,2.03,1.17,0x2a4740,6)
+    for(let i=0;i<5;i++)box(x+.44,.34+i*.07,z+a*.61,.03,.038,.8,black)
+    box(x+.47,1.09,z+a*.14,.084,.28,.06,gelb)
+   }
+   schild('WAFFEN',x+.46,1.76,z,1.87,.35,R,gelb,black)
+   schild('01  /  AUSGABE',x+.46,1.44,z,1.84,.16,R)
+  }else if(art==='pult'){
+   box(x,y,z,w,h,d,slate,6)
+   for(const a of [-1,1]){
+    box(x,1.44,z+a*.61,.19,.82,1.17,black)
+    schild(a>0?'AC-130':'PREDATOR',x-.11,1.49,z+a*.61,1.05,.32,-R,petrol)
+    box(x-.36,1.068,z+a*.61,.31,.05,.84,black,7)
+    for(let j=0;j<6;j++)box(x-.18,1.23,z+a*.61+j*.13-.33,.18,.045,.064,j===1?red:gelb)
+   }
+   schild('02  /  LEITSTAND',7.79,2.34,4,2.8,.39,-R,blau)
+  }else if(art==='funk'){
+   box(x,y,z,w,h,d,blau,6)
+   for(const a of [-1,1]){
+    for(let j=0;j<9;j++)box(0,.31+j*.072,z+a*.71,1.7,.04,.04,black)
+    for(let j=0;j<7;j++)box(a*1.01,.54+j*.1,z,.05,.06,1.1,black)
+    schild('HQ  /  NOTSTROM',0,1.42,z+a*.73,1.84,.33,a>0?0:P,red)
+    wire(a*.7,1.82,z,a*.7,2.42,z,.065,black)
+    wire(a*.75,1.84,z,a*1.3,.16,z,.09,a>0?red:black)
+   }
+  }else if(['tisch','tresen','werkbank'].includes(art)){
+   box(x,y,z,w,h,d,art==='tresen'?0x7a6954:slate,6);box(x,h+.027+(y-h/2),z,w+.04,.066,d+.08,light)
+   if(art==='tresen')schild('DISPOSITION',0,.7,4.64,3,.44,P,red)
+   if(art==='tisch'){
+    const t=y+h/2
+    for(let j=0;j<3;j++)box(x-.87,t+.08+j*.09,z,.52,.08,.41,j===1?gelb:paper)
+    box(x+.5,t+.32,z,.88,.52,.12,black);box(x+.5,t+.32,z-.066,.77,.4,.02,blau)
+   }
+  }else{
+   box(x,y,z,w,h,d,art==='insel'?blau:art==='tor'?slate:gelb,6)
+   if(art==='insel')box(x,1.71,z,w+.05,1.17,d+.05,0x354b51,8)
+   if(art==='tor'||art==='portal'||art==='sperre')box(x,1,z,w+.03,.22,d+.03,red)
+  }
+ }
+ for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
+ stairwork(k,werkhof.ramps,werkhof.rails,true)
+ for(const [l,r,a,b] of werkhof.ramps)for(let i=0;i<24;i++){
+  const h=4*(1-(i+.5)/24)
+  box((l+r)/2,h/2-.1,a+(b-a)*(i+.5)/24,r-l-.08,h,(b-a)/24,slate,6)
+ }
+ for(const a of [-1,1]){
+  for(const x of [8.6,15.8])for(const z of [-13,-9,-5])flat(x*a,.008,z,3.7,.11,paper,12)
+  for(let j=0;j<5;j++)flat((17.6+j*3.55)*a,.01,20.8,.1,5,paper,12)
+  schild('HQ  /  DISPOSITION',0,3.34,1+a*.21,6.7,.82,a>0?0:P,red)
+  schild('HQ',8.205*a,3.36,7,2.9,.84,R*a,red)
+  schild(a<0?'01   HALLE':'02   LAGER',a*7.77,3.28,7,2.8,.6,-a*R,a<0?blau:gelb,a<0?paper:black)
+  for(const z of [2.8,10])box(a*4,3.65,z,4.8,.12,.25,white,12)
+  for(const z of [26,32])cyl(a*3.72,2.12,z,.28,3.84,.28,blau,7)
+ }
+ schild('01   FAHRZEUGHALLE',-20.08,5.48,-5.1,8.2,.95,R,blau)
+ box(-20.2,5.46,-5.1,.21,1.12,9.2,blau)
+ schild('02   MATERIAL',23.65,5.76,0,8,1.07,-R,gelb,black)
+ box(23.79,5.76,0,.22,1.25,9.9,gelb)
+ schild('GALERIE',19.92,4.7,-7.35,2.46,.5,-R,black)
+ box(20,4.69,-7.35,.12,.57,2.54,slate)
+ schild('SALZ  /  03',-26.76,2.65,-26.8,4.1,.64,R)
+ box(-31,3.33,-30.96,8.35,.43,.62,blau)
+ for(let j=0;j<9;j++)box(-33.65+j*.36,1.6,-30.65,.35,3.2,.16,steel,6)
+ for(const z of [-9.8,9.8])box(-30,5.82,z,19.6,.36,.22,blau)
+ // Konsolen, Haspeln, Werkzeuge und der gedeckte Weg.
+ for(const a of [-1,1]){
+  box(-30,2.35,5.4+a*2.5,1.47,.23,.92,gelb)
+  box(-30,3.85,5.4+a*2.5,.94,.32,.89,blau)
+  box(-14.15,3.53,7+a*1.5,12.86,.34,.21,blau)
+  box(21,3.75,7.5+a*2.35,6.42,.24,.19,gelb)
+  box(4*a,3.84,2.8,.12,.32,.12,steel);box(4*a,3.84,10,.12,.32,.12,steel)
+  for(const z of [25.91,32.09]){
+   box(3.98*a,2.22,z,.91,.95,.41,petrol)
+   cyl(3.98*a,2.22,z+(z<30?-.22:.22),.38,.26,.38,charcoal,0,R)
+   cyl(3.98*a,2.22,z+(z<30?-.36:.36),.19,.02,.19,gelb,0,R)
+  }
+ }
+ for(const x of [-4,4])box(x,4.19,29,.55,.8,6.8,petrol)
+ box(-28,1.88,-10.78,6.8,1.32,.08,blau,7)
+ for(const z of [4,10])box(-39.23,3.62,z,.22,1.72,2.36,petrol,6)
+ for(const a of [-1,1])for(const x of [-37,-33,-29,-25])flat(x,.018,a*8.8,2.4,.11,gelb,12)
+ for(const [x,z] of [[-14,18],[10,-16],[26,17],[-33,-14]]){
+  for(const j of [-1,1])flat(x+j*.83,.002,z,.21,5.8,0x3f464a,4)
+ }
+ // Zweiteiliges Tor, gestrichene Randsteine und Schienen des Schiebetors.
+ box(-8,-.01,-33,18,.065,.17,steel)
+ for(let j=0;j<8;j++)box(4,.14,-25.58-j*.66,3.96,.28,.64,j%2?paper:charcoal)
+ for(const a of [-1,1])box(a*9.6,4.91,-33,.59,.29,.59,gelb,12)
+ schild('ZÜRICH WEST   /   TOR NORD',4,2.41,-25.63,3.34,.47,0,blau)
+ for(const a of [-1,1])for(const z of [-28.1,29.2]){
+  box(43.65*a,2,z,.2,1.25,6.6,a<0?blau:gelb)
+  schild(a<0?'BETRIEBSWEG   W':'LIEFERGASSE   O',43.53*a,2,z,6.3,1.14,-a*R,a<0?blau:gelb,a<0?paper:black)
+ }
+ schild('WASCHPLATZ',0,4.28,25.35,6.6,.73,P,petrol)
+ box(0,4.27,25.49,8.5,.86,.16,petrol)
+ for(let i=0;i<2;i++)for(let j=0;j<28;j++)flat(-3+j*.22,.018,27+i*4,.165,.6,charcoal,7)
+ for(let j=0;j<7;j++)box(-30+j*.5,1.57,-10.72,.11,.65,.15,j%2?red:steel)
+ for(let j=0;j<8;j++)box(1.65,1.28+j*.46,-28,.12,.48,.16,j%2?paper:red)
+ for(const z of [13,-21])for(const x of [-43.45,43.45])schild('HQ',x,1.52,z,1.45,.72,x>0?-R:R,red)
+ for(const x of [-43.6,43.6])for(const z of [13,-21])box(x,1.25,z,.24,2.5,.24,steel)
+ // Baugleis, Fahrdraht und Blockrand ausserhalb des Rundwegs.
+ box(-68,14,-27,6.2,28,19,0x71818b,5)
+ for(const x of [-59,-57.5])box(x,0,0,.16,.23,130,steel)
+ for(let j=0;j<25;j++)box(-58,.01,-45+4*j,4,.16,.37,0x785446)
+ for(let i=0;i<21;i++){
+  const x=-92+i*9,y=10+(i*37)%23
+  for(const a of [-1,1]){
+   const z=a*(67+i%3*7)
+   box(x,y/2,z,9.2,y,14,i%3?0x857e74:0x81939d,5)
+   for(let l=3;l<y-1;l+=3.4)box(x,l,z-a*7.05,7.8,1.4,.13,i%4?slate:0xc69e62,6)
+  }
+  if(i%3)for(const a of [-1,1]){
+   const p=a*(55+i%4),z=x*.57
+   cyl(p,2,z,.24,4,.24,0x563d30)
+   ell(p,4.9,z,1.8+i%2,2+i%3,2,0x52664e)
+  }
+ }
+ box(52,20,-55,12,40,10,blau,6)
+ k.finish()
+ const modelle=new Map()
+ return {root,update(s,opt){
+  k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
+  for(const q of modelle.values())q.root.visible=false
+  for(const v of s.hof.wagen){
+   if(!modelle.has(v.typ)){modelle.set(v.typ,modell(k,v,{}));k.finish()}
+   modelle.get(v.typ).update(v,s,opt)
+  }
+ },dispose(){
+  root.removeFromParent();scene.background=himmel
+  const mats=new Set()
+  root.traverse(o=>{if(o.geometry){o.dispose?.();o.geometry.dispose();mats.add(o.material)}})
+  for(const m of mats)m.dispose()
+  k.uniforms.sheet.value.dispose()
+ }}
+}

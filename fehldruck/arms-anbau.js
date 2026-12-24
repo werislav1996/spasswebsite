@@ -65,7 +65,7 @@ function magazine(a,witness,types){
   part.visible=false;
  }
 }
-const schiene={nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-32,-214],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+const schiene={nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
@@ -195,10 +195,11 @@ export function ausstatten(a,g,w){
  if(a.quick)a.quick.visible=extra==='speedloader';
  for(const k in a.supports)a.supports[k].visible=support===k&&(!g.akimbo||k==='fold');
  for(const k in a.extras)a.extras[k].visible=extra===k;
+ if(id==='famas')a.supports.bipod.visible=true;
  if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');
  if(a.bipod)for(const [i,f] of a.bipod.entries()){
-  const amount=w.brace||0;
-  f.rotation.x=-1.21*amount;f.rotation.y=(i?.35:-.35)*amount;
+  const f1=id==='famas',amount=f1&&support!=='bipod'?0:w.brace||0;
+  f.rotation.x=(f1?1.26:-1.21)*amount;f.rotation.y=(i?.35:-.35)*amount;
  }
  const z=schiene[id]?.[1]??-316;
  const p=a.points;
@@ -215,7 +216,7 @@ export function ausstatten(a,g,w){
  if(ladung[id])p.load.position.set(...ladung[id]);
  else p.load.position.copy(p.magazine.position);
  const pad=['pad','light','brace'].includes(support)||support==='none'&&ende[id];
- p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='m82'?-528:id==='fern'?-481:-376):z);
+ p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?(id==='famas'?-236:id==='m82'?-528:id==='fern'?-481:-376):z);
  const vorn=a.supports[support];
  if(vorn?.userData.vordergriff){
   const {y,z}=vorn.position;

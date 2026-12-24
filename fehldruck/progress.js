@@ -133,7 +133,7 @@ export function swapWatch(original){
  return next
 }
 export function checkpoint(s,{chapterStart=true}={}){
- if(s.practice||s.replay)return true
+ if(s.hof||s.practice||s.replay)return true
  const raw=JSON.stringify(s)
  if(s.plus)return !!restore(raw)&&write('plus.'+tier(s),raw)
  if(s.op){

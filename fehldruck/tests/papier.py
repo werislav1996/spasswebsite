@@ -89,14 +89,14 @@ def pruefen(b,url,mobile,tape,out):
  p.set_default_timeout(18000)
  p.add_init_script("HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new Error('abgelehnt'))")
  p.goto(url)
- p.wait_for_selector('#new:visible',timeout=65000)
+ p.wait_for_selector('#swissman:visible',timeout=65000)
  def read():return p.evaluate('probe.state()')
  def wait(q):p.wait_for_function('()=>{let v=probe.state();return '+q+'}')
  def bild(name):
   if out:p.screenshot(path=out/(name+'.jpg'),quality=91)
  try:
   if tape:
-   p.click('#special');p.click('#tower')
+   p.click('#sonder');p.click('#special');p.click('#tower');p.click('#ausgabeplan .red')
    p.evaluate('frames=>probe.vorbereiten(frames)',tape)
    for fokus in [False,True]:
     p.evaluate('f=>probe.vergleich(f)',fokus)

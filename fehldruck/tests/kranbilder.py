@@ -39,8 +39,8 @@ def aufnahme(browser, url, tape, out, ruhig):
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url)
-    page.click('#special')
-    page.click('#port')
+    page.click('#sonder');page.click('#special')
+    page.click('#port');page.click('#ausgabeplan .red')
     page.wait_for_selector('#game:visible')
     start=next(i for i,f in enumerate(tape) if f.get('use'))
     stop=len(tape)

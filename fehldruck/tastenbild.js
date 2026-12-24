@@ -38,7 +38,7 @@ function inReichweite(s){
   Math.abs(angle(face(p,e)-p.yaw))<1.02&&clear(s,eyes(p),eyes(e)))
 }
 export function tastenbild(s,q,mobile){
- const {p,w}=s,g=w.slots[w.slot],v=eigeneFahrt(s),pad=eingabeart==='pad'
+ const {p,w}=s,g=w.slots[w.slot],luft=s.hof?.luft,v=luft??eigeneFahrt(s),pad=eingabeart==='pad'
  const u=laufAktion(s),b=waffenAktion(s),f=objektAktion(s,q),kurzinfo=$('kurzbefehle')
  const touch=$('touch'),kompakt=touch.dataset.profil==='kompakt'
  const spiel=s.mode==='play'&&$('weaponWheel').hidden
@@ -68,7 +68,7 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=fern?(drohne.angriff?['aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const show=luft?.art==='predator'?['fire','use'].includes(key):fern?(drohne.angriff?['aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''

@@ -1,0 +1,267 @@
+import {feldposten} from './dienst.js'
+import {active,enemies,hurt} from './combat.js'
+import {observe} from './dienst-trupp.js'
+import {gehfaehig,haende} from './impact-pose.js'
+import {stand,clear,eyes,dist,angle,face,move,path,clamp,sound,smokeFree} from './space.js'
+import {resetTrigger} from './weapons.js'
+import {aggregat,plaetze,tore,punkt,routen} from './werkhof-plan.js'
+import {plan,platz,fern,verzeichnis} from './werkhof-wellen.js'
+import {fahrdienst,fahrzeug} from './werkhof-fahrzeuge.js'
+import {luftSchritt,endeLuft,blick} from './werkhof-luft.js'
+import {station} from './werkhof-handel.js'
+
+const rekord='nassfutter.fehldruck.werkhof.v1'
+let lokal=0
+export function bestwelle(){
+ try{const n=Number(localStorage.getItem(rekord));if(Number.isSafeInteger(n))lokal=Math.max(lokal,n)}catch{}
+ return lokal
+}
+function merken(n){
+ if(n<=bestwelle())return
+ lokal=n
+ try{localStorage.setItem(rekord,String(n))}catch{}
+}
+export function werkhofStart(s,seed=Math.floor(Math.random()*4294967296)){
+ Object.assign(s.p,{x:-4.98,y:0,z:4.1,yaw:-1.57,pitch:-.06,armor:30})
+ Object.assign(s,{enemies:[],items:{},difficulty:'normal',flags:{},rules:[]})
+ s.hof={seed,zeit:0,phase:'vorbereitung',bis:30,hp:1000,geld:1000,verdient:0,kasse:0,
+  fertig:0,welle:1,plan:plan(seed,1),lauf:0,version:0,nach:[],wagen:[],ladungen:[],bereit:{predator:0,ac:0}}
+ return s
+}
+export function rest(s){
+ const h=s.hof
+ return h.plan.menge-h.lauf+h.nach.length+s.enemies.filter(e=>active(s,e)).length+h.wagen.filter(v=>v.hp>0).length
+}
+export function starten(s){
+ const h=s.hof
+ if(s.mode!=='play'||!['vorbereitung','pause'].includes(h.phase)||s.p.hp<=0||h.hp<=0)return false
+ h.phase='welle';h.naechste=h.zeit;h.rufe=0
+ return true
+}
+function bonus(h,n){h.geld+=n;h.verdient+=n}
+function nachruf(s,front,emit){
+ const h=s.hof
+ if(h.rufe>=2)return
+ h.rufe++
+ h.nach.push({id:'patrol',weg:h.rufe%2,platz:1,front,sabotage:true,ab:h.zeit+3})
+ h.meldung='Nachschub · '+front;h.warnBis=h.zeit+3
+ sound(emit,'radio')
+}
+function imBild(s,k,p){
+ if(!k)return false
+ const x=p.x-k.x,z=p.z-k.z,y=p.y-k.y
+ const vor=x*Math.sin(k.yaw)-z*Math.cos(k.yaw)
+ const d=vor*Math.cos(k.pitch)+y*Math.sin(k.pitch)
+ const rand=Math.tan(k.fov*Math.PI/360)*d
+ return d>0&&Math.abs(x*Math.cos(k.yaw)+z*Math.sin(k.yaw))<rand*(s.hof.format||2)+2&&
+  Math.abs(y*Math.cos(k.pitch)-vor*Math.sin(k.pitch))<rand+2
+}
+function verdeckt(s,q){
+ if(q.front==='Luft')return true
+ if(dist(q,s.p)<10||dist(q,aggregat)<18)return false
+ const b=blick(s.hof)
+ const r=q.box?q.box.w/2:.44
+ for(const x of [q.x-r,q.x+r])for(const y of [q.y+.22,q.box?.high??q.y+1.92]){
+  const p={x,y,z:q.z}
+  if(clear(s,eyes(s.p),p)||imBild(s,b,p)&&clear(s,b,p))return false
+ }
+ return true
+}
+function figur(s,auftrag,q,front){
+ const h=s.hof,id=auftrag.id,profil=verzeichnis[id][3]
+ const kind=id==='fernwache'?'sniper':['boss','melee','radio','sniper','shield'].includes(id)?id:'guard'
+ const e=enemies([[[q.x,q.y,q.z,kind]]])[0]
+ const alt=s.enemies.find(o=>o.abgerechnet&&s.t-o.aus>3)
+ const index=alt?.id??s.enemies.length,folge=routen[front][auftrag.weg]
+ const rang={advance:{name:'Vorhut',advance:true},elite:{name:'Werkselite'},villa:{name:'Hausschutz'},leader:{name:'Wachleitung',leader:true},kommandant:{name:'Kommandant',leader:true}}[id]
+ const job=feldposten[profil]
+ Object.assign(e,{id:index,slot:index,generation:++h.version,posten:'Hof/'+id,typ:id,profil,rang,front,
+  antritt:s.t,weg:auftrag.weg,etappe:0,platz:auftrag.platz,auftrag:auftrag.sabotage,
+  yaw:face(q,punkt(folge[0])),state:'combat',goal:punkt(folge[0]),letzterOrt:q,probe:s.t+3,
+  ammo:job?.ammo||0,visor:id==='leader'?2:0,vest:rang?.leader?46:rang?23:0})
+ if(id==='watch')e.hp=65
+ if(alt)for(const a of s.enemies)for(const feld of ['watch','wing','edge','support','fetch'])if(a[feld]?.id===index)delete a[feld]
+ s.enemies[index]=e
+}
+function eintritt(s,emit){
+ const h=s.hof,p=h.plan
+ if(h.zeit<h.naechste)return
+ h.naechste=h.zeit+.24
+ const aktiv=s.enemies.filter(e=>active(s,e))
+ if(aktiv.length+h.wagen.filter(v=>v.hp>0).length>=p.limit)return
+ const index=h.nach.findIndex(q=>q.ab<=h.zeit&&(!verzeichnis[q.id][6]||!h.wagen.length)),reserve=index>=0
+ if(!reserve&&h.lauf>=p.menge)return
+ const a=reserve?h.nach[index]:platz(p,h.lauf),id=a.id
+ if(verzeichnis[id][6]){
+  if(h.wagen.length){
+   if(!reserve){h.nach.push({...a,ab:h.zeit+.5});h.lauf++}
+   return
+  }
+  const v=fahrzeug(id,h.version+1)
+  if(aktiv.some(e=>dist(e,v)<6)||!verdeckt(s,v))return
+  h.version++;h.wagen.push(v)
+ }else{
+  if(id==='boss'&&aktiv.some(e=>e.typ==='boss')||fern(id)&&aktiv.filter(e=>fern(e.typ)).length>=2)return
+  if(s.enemies.length>=p.limit+5&&!s.enemies.some(e=>e.abgerechnet&&s.t-e.aus>3))return
+  let da=false
+  for(const front of [a.front,...Object.keys(tore).filter(f=>f!==a.front)]){
+   const q=tore[front].map(punkt).find(q=>stand(s,q.x,0,q.z,.48,2.14)&&verdeckt(s,q)&&
+    !aktiv.some(e=>dist(e,q)<2.15))
+   if(!q)continue
+   figur(s,a,q,front);da=true;break
+  }
+  if(!da)return
+ }
+ if(reserve)h.nach.splice(index,1)
+ else h.lauf++
+ emit({type:'werkhofEintritt',id})
+ h.naechste=h.zeit+(h.lauf%2?.68:Math.max(.85,3.65-h.welle*.18))
+}
+function angriff(s,e,dt,emit){
+ const h=s.hof,p=s.p
+ if(e.escapeGoal||e.tactic||e.stun>s.t||e.burn||e.resigned||e.escaped||!gehfaehig(e)||!haende(e)){
+  e.sabotage=0;return false
+ }
+ if(e.antritt+2<s.t&&!e.gerufen&&['radio','kommandant'].includes(e.typ)&&dist(e,aggregat)<32){
+  e.ruft??=s.t+2.8
+  if(s.t>=e.ruft){e.gerufen=true;nachruf(s,e.front,emit)}
+  else {e.walk=0;h.warnBis=h.zeit+.3;h.meldung='Funkruf · '+e.front;return true}
+ }
+ // Das Gehäuse selbst ist das erste Hindernis. Bereits der Tresen zwischen
+ // Blick und Ziel unterbricht den gesamten Sabotagevorgang.
+ if(e.auftrag&&dist(e,aggregat)<=2.33&&e.y<.35&&clear(s,eyes(e),aggregat,1.27)){
+  e.walk=e.wind=0;e.visible=false
+  const diff=angle(face(e,aggregat)-e.yaw)
+  e.yaw+=clamp(diff,-dt*4,dt*4)
+  if(Math.abs(diff)>.25){e.sabotage=0;return true}
+  e.sabotage=(e.sabotage||0)+dt
+  h.drohung=e.front;h.gefahr=h.zeit+.22;e.raise=s.t
+  if(e.sabotage>=2.5){
+   h.hp=Math.max(0,h.hp-85);e.sabotage=0;h.schaden=h.zeit+1.5
+   sound(emit,'metal',aggregat);emit({type:'impact',pos:aggregat,mat:'metal',force:9})
+  }
+  return true
+ }
+ e.sabotage=0
+ // Der Werfer erfasst ausschliesslich eine sichtbare Luftoptik. Ein
+ // gestörter Datenlink blendet kurz Zielmarken aus, die Einsatzuhr läuft.
+ if(e.typ==='flak'&&h.luft&&!h.luft.flug&&Math.abs(e.x)<40&&Math.abs(e.z)<34&&s.t>=(e.laden||0)){
+  const k=blick(h)
+  if(clear(s,eyes(e),k)){
+   if(!e.erfasst){e.erfasst=h.zeit+3.4;sound(emit,'scopeWarn',e,'rifle')}
+   e.walk=0;e.wind=0;e.yaw+=clamp(angle(face(e,k)-e.yaw),-dt*3,dt*3)
+   h.meldung='Flugabwehr · '+e.front;h.warnBis=h.zeit+.28
+   if(h.zeit>=e.erfasst){
+    emit({type:'hostile',id:'rocket',pos:eyes(e),end:k,time:s.t})
+    h.meldung='Datenlink gestört';h.stoerung=h.warnBis=h.zeit+1.7
+    e.erfasst=0;e.laden=s.t+5.5
+   }
+   return true
+  }
+ }
+ e.erfasst=0
+ if(!e.auftrag&&(s.t>=e.sichtung||e.sichtung==null)){
+  e.sichtung=s.t+.12
+  e.sicht=dist(e,p)<(feldposten[e.profil]?.range||29)&&clear(s,eyes(e),eyes(p))&&smokeFree(s,eyes(e),eyes(p))
+ }
+ if(!e.auftrag&&e.sicht&&Math.abs(e.x)<44&&e.z> -37){
+  observe(s,e);e.visible=true;e.goal={x:p.x,y:p.y,z:p.z};e.lastSeen=s.t;e.state='combat';e.check=s.t+.22
+  if(e.typ==='fernwache'&&!e.gewarnt){
+   e.gewarnt=true;e.shot=s.t+1.5;sound(emit,'scopeWarn',e,'rifle')
+   h.meldung='Fernschütze · '+e.front;h.warnBis=h.zeit+1.5
+  }
+  return false
+ }
+ if(e.typ==='grenadier'&&e.lastEdge&&s.t-e.lastSeen<2.3){e.visible=false;return false}
+ if(e.assisting!=null||e.rescuedBy!=null||e.impact?.posture==='ground')return false
+ e.visible=false;e.state='combat';e.wind=0;e.burstLeft=0
+ const wege=routen[e.front][e.weg]
+ let ziel=wege[e.etappe]&&punkt(wege[e.etappe])
+ if(ziel&&dist(e,ziel)<1.1){e.etappe++;ziel=wege[e.etappe]&&punkt(wege[e.etappe]);e.route=[]}
+ if(!ziel)ziel=e.auftrag?plaetze[e.platz]:p
+ const abstand=dist(e,ziel)
+ if(abstand<.36&&Math.abs(e.y-ziel.y)<.5){e.walk=0;return true}
+ if(s.t>=e.probe){
+  if(dist(e,e.letzterOrt)<.72){
+   e.fest=(e.fest||0)+1;e.route=[];e.neu=0
+   if(e.fest>=2){
+    e.weg=1-e.weg;e.etappe=wege.length-2;e.platz=(e.platz+1)%plaetze.length;e.auftrag=true
+   }
+   if(e.fest>=4&&(Math.abs(e.x)>43.6||Math.abs(e.z)>37.6)&&verdeckt(s,e)){
+    e.escaped=true;e.ersetzt=true
+    h.nach.push({id:e.typ,front:e.front,weg:e.weg,platz:e.platz,sabotage:true,ab:h.zeit+.8})
+    return true
+   }
+  }else e.fest=0
+  e.letzterOrt={x:e.x,z:e.z};e.probe=s.t+3
+ }
+ if(!e.neu||s.t>e.neu||!e.route.length&&e.blockiert>.17){
+  e.neu=s.t+(ziel===p?1.1:4)
+  e.route=path(s,e,ziel,Math.abs(ziel.y-e.y)>.5?3400:930,e.kind==='boss'?.46:.34)
+  e.blockiert=0
+ }
+ while(e.route.length&&dist(e,e.route[0])<.25)e.route.shift()
+ const a=face(e,e.route[0]||ziel),d=angle(a-e.yaw)
+ e.yaw+=clamp(d,-dt*5,dt*5)
+ const u=Math.max(0,Math.cos(d)),tempo=(e.kind==='melee'?4.3:e.shield?1.95:e.typ==='nahschutz'?3.65:2.55+Math.min(.54,h.welle*.035))*u
+ const x=e.x,z=e.z
+ move(s,e,Math.sin(a)*tempo*dt,-Math.cos(a)*tempo*dt,e.kind==='boss'?.46:.32)
+ e.walk=Math.hypot(e.x-x,e.z-z)/dt
+ if(e.walk>.1)e.travelYaw=face({x,z},e)
+ e.blockiert=e.walk<.18?(e.blockiert||0)+dt:0
+ return true
+}
+export function hofAuftrag(s,e,dt,emit){
+ if(e.stun>s.t||e.burn){e.sabotage=0;e.erfasst=0;delete e.ruft}
+ return angriff(s,e,dt,emit)
+}
+export function hofEingabe(s,i,dt,emit){
+ const h=s.hof
+ const sekunden=i.hofDt??dt
+ h.zeit+=sekunden
+ if(h.phase!=='welle'&&(h.zeit>=h.bis-1e-8||i.guide&&!h.shop))starten(s)
+ const fern=h.luft
+ luftSchritt(s,i,sekunden,emit)
+ if(fern||h.shop)return {inputLocked:true,focusEnabled:false}
+ if(h.sperre){
+  if(!i.fire&&!i.pressed&&!i.hold&&!i.use)h.sperre=false
+  return {inputLocked:true}
+ }
+ if(i.use&&!i.inputLocked&&!s.pose&&!s.w.reload&&!s.w.install){
+  const q=station(s)
+  if(q){
+   h.shop=q.key;h.eintritt=s.p.hurt;resetTrigger(s.w);emit({type:'hofShop'})
+   return {inputLocked:true,focusEnabled:false}
+  }
+ }
+ return {...i,use:false,hold:false,guide:false,order:null}
+}
+export function hofSchritt(s,dt,emit){
+ const h=s.hof
+ if(h.fundMoeglich&&!h.fund&&h.geld<1450&&!s.w.slots.some(g=>['rocket','quad','sechser','gl'].includes(g?.id)&&(g.mag||g.reserve)))h.fund=true
+ if(h.shop&&(s.p.hurt>h.eintritt||station(s)?.key!==h.shop))h.shop=null
+ if(h.hp<=0||s.p.hp<=0){
+  h.ursache=h.hp<=0?'Funkaggregat zerstört':'Im Einsatz gefallen'
+  h.phase='niederlage';endeLuft(s);h.ladungen=[];h.shop=null;s.mode='report';return
+ }
+ if(h.phase!=='welle')return
+ for(const e of [...s.enemies,...h.wagen]){
+  if(e.abgerechnet)continue
+  if(e.hp>0&&!e.resigned&&!e.escaped){
+   if(e.box)fahrdienst(s,e,dt,emit,hurt,nachruf)
+   continue
+  }
+  e.abgerechnet=true;e.aus=s.t
+  if(!e.ersetzt&&!e.escaped)bonus(h,verzeichnis[e.typ][2])
+ }
+ if(s.p.hp<=0)return hofSchritt(s,0,emit)
+ h.wagen=h.wagen.filter(v=>!v.abgerechnet||s.t-v.aus<2.5)
+ eintritt(s,emit)
+ if(rest(s))return
+ endeLuft(s)
+ h.fertig=h.welle;merken(h.fertig);bonus(h,200+25*h.welle)
+ h.phase='pause';h.bis=h.zeit+20;h.lauf=0;h.plan=plan(h.seed,++h.welle)
+ if(h.welle===11)h.fundMoeglich=true
+ s.p.hp=Math.min(100,s.p.hp+25)
+ sound(emit,'latch')
+}

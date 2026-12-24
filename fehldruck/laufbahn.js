@@ -174,8 +174,8 @@ export function career(dialog,begin,menu){
   pages[id]();dialog('career');$('career').scrollTop=0
  }
  for(const b of $('careerNav').children)b.onclick=()=>open(b.dataset.page)
- $('careerOpen').onclick=()=>open('bilanz')
- $('careerClose').onclick=()=>dialog(null)
+ $('careerOpen').onclick=()=>{open('bilanz');$('careerClose').focus()}
+ $('careerClose').onclick=()=>{dialog(null);$('careerOpen').focus()}
  $('openTrials').onclick=$('trialSelect').onclick=()=>{menu();open('uhr')}
  $('trialBack').onclick=menu
  function result(s){

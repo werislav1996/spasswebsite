@@ -1,4 +1,5 @@
 import {sicht} from './impact-pose.js'
+import {werkhof} from './werkhof-plan.js'
 import {trainingsplatz} from './trainingsart.js'
 import {hof} from './trainingshof.js'
 import {unterbau} from './arbeitsplatz.js'
@@ -16,8 +17,9 @@ export const eyes=p=>p.impact?sicht(p):({x:p.x+Math.cos(p.yaw??0)*(p.lean||0),y:
 export const sound=(emit,name,pos=null,detail)=>emit({type:'sound',name,pos,detail})
 import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
-import {fuhrparkSperre,tunnelprofil,eigeneWanne} from './swiss-fuhrpark.js'
+import {fuhrparkSperre,tunnelprofil,eigeneWanne,aufFahrzeug} from './swiss-fuhrpark.js'
 export function ground(p,s){
+ if(s?.hof)return p.y>.25||p.z>25&&Math.abs(p.x)<4?'metal':Math.abs(p.x)<8&&p.z>1&&p.z<13||Math.abs(p.x)>20&&Math.abs(p.z)<11?'concrete':'wet'
  if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,'belag')||(s.sw.n===9?'snow':'concrete')
  const belag=schichtBoden(p,s)
  if(belag)return belag
@@ -177,7 +179,9 @@ function collisionMap({solids,decks,ramps,rails,treppensperren=[],treppenteile=[
 const original=collisionMap({solids,decks,ramps,rails})
 const uebungshof=collisionMap(hof)
 const extraMaps=new Map(),swissMaps=new WeakMap()
+let hofgeometrie
 function geometry(s){
+ if(s.hof)return hofgeometrie??=collisionMap(werkhof,true)
  if(trainingsplatz(s))return uebungshof
  if(!s.op)return original
  if(s.sw){
@@ -263,7 +267,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   const b=obstacle(s,base)
   // Die Unterkante einer Decke sperrt den Kopf. Ein Podest auf
   // Schritthöhe darf die letzte Stufe im Radius des Fusses berühren.
-  if(!b||b.floor&&(!s.sw||b.low<=y+.23)||b.nurStrahl||b.high<=y+.23||b.low>=y+h)continue
+  if(!b||b.floor&&(!(s.sw||s.hof)||b.low<=y+.23)||b.nurStrahl||b.high<=y+.23||b.low>=y+h)continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (!b.strahl||b.test(x,y,z,r,h))&&(b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
@@ -272,6 +276,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   if(overlaps(b,x,y,z,r,h)&&(!b.test||b.test(x,y,z,r,h))&&!pass?.(b))return false
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
+ if(s.hof)return !s.hof.wagen.some(v=>v.hp>0&&v.box&&overlaps(v.box,x,y,z,r,h))
  if(s.op||trainingsplatz(s))return true
  if(z>18&&z<23||z>48&&z<52){
   const boxes=machineBoxes(s)
@@ -294,7 +299,7 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
  const h=p.crouch?1.1:1.76
  // Auch ein langer Frame darf weder einen Holm noch die nächste Stufe
  // überspringen. Der normale Spieltakt benötigt nur einen Durchgang.
- const n=s.sw?Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.16)):1
+ const n=s.sw||s.hof?Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dz))/.16)):1
  dx/=n;dz/=n
  for(let j=0;j<n;j++)
  for(const a of ['x','z']){
@@ -303,6 +308,7 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
   // In der Kampagne je Achse bis zum Landeboden prüfen. Auch beim
   // Absteigen von einer Ablage muss der ganze Körper am Ziel Platz haben.
   const fuss=canFall&&p===s.p&&s.sw?Math.min(y,p.y):p.y
+  if(s.hof&&p===s.p&&(Math.abs(x)>43.6||Math.abs(z)>37.6))continue
   if(!stand(s,x,fuss,z,r,h+(p.y-fuss))||!canFall&&y<p.y-.59)continue
   if(p!==s.p&&s.sw?.seat==='tank'&&eigeneWanne(s,p,x,z,r))continue
   p.x=x;p.z=z
@@ -346,7 +352,7 @@ export function flightObstacles(s,state){
   const q=obstacle(s,b)
   if(q)before.set(b,q)
  }
- if(!s.op&&!trainingsplatz(s)){state.truck=truckBox(s);state.machine=machineBoxes(s)}
+ if(!s.hof&&!s.op&&!trainingsplatz(s)){state.truck=truckBox(s);state.machine=machineBoxes(s)}
  state.panel=s.command?tacticSolid(s):null
 }
 // Die beiden Flächen jeder Achse können sich unterschiedlich schnell
@@ -383,7 +389,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+1048576*Math.floor(p.z/4))||empty:auswahl?auswahl(p,q,range):all
  for(const base of parts){
-  if(base.fenster||base.bauteile||durchGlas&&base.kind==='sglass'||skipId&&base.damageId===skipId||skipSupport&&base.damageId===skipSupport)continue
+  if(base.nurKoerper||base.fenster||base.bauteile||durchGlas&&base.kind==='sglass'||skipId&&base.damageId===skipId||skipSupport&&base.damageId===skipSupport)continue
   const b=obstacle(s,base);if(b)check(b,previous?.boxes.get(base))
  }
  if(s.sw)for(const w of karte(s.op).wegdecken){
@@ -398,7 +404,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   if(u<0||u>dd||(X*dz-Z*dx)**2>dd*w.w*w.w/4)continue
   limit=t;body=w.belag
  }
- if(!s.op&&!trainingsplatz(s)){
+ if(!s.hof&&!s.op&&!trainingsplatz(s)){
   const boxes=machineBoxes(s),old=previous?.machine
   check(boxes.roll,old?.roll);check(boxes.conveyor,old?.conveyor);if(boxes.bundle)check(boxes.bundle,old?.bundle)
   check(truckBox(s),previous?.truck)
@@ -408,6 +414,10 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   if(skipVehicle&&b.fahrzeug===skipVehicle)continue
   if(!b.strahl)check(b)
   else if(slab(p,q,b,limit)<limit){const d=b.strahl(p,v,limit);if(d>=0&&d<limit){body=b;limit=d}}
+ }
+ if(s.hof)for(const w of s.hof.wagen)if(w.hp>0&&w.box&&w.id!==skipVehicle&&slab(p,q,w.box,limit)<limit){
+  const d=aufFahrzeug(w,p,v,limit)
+  if(d>=0&&d<limit){body=w.box;limit=d}
  }
  if(s.command){const panel=tacticSolid(s);if(panel)check(panel,previous?.panel)}
  for(const group of groups){
@@ -424,7 +434,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  if(v.y<0&&-p.y/v.y<limit){
   limit=-p.y/v.y
-  const material=s.op?ground({x:p.x+v.x*limit,y:0,z:p.z+v.z*limit},s):p.z+v.z*limit>66?'wet':'concrete'
+  const material=s.op||s.hof?ground({x:p.x+v.x*limit,y:0,z:p.z+v.z*limit},s):p.z+v.z*limit>66?'wet':'concrete'
   // Die weiche Trefferfläche nutzt dieselbe Faserdekale wie die Papierrollen.
   body={mat:material==='filz'?'paper':material,floor:true}
  }

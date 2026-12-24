@@ -1,0 +1,281 @@
+"""Echte Browser-Eingaben. Nur der Testserver stellt Zustände für späte Wellen bereit."""
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from sys import argv
+from threading import Thread
+from playwright.sync_api import sync_playwright
+from browser import GAME, Handler
+
+ziel = Path(argv[1])
+ziel.mkdir(parents=True, exist_ok=True)
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as srv, sync_playwright() as pw:
+    Thread(target=srv.serve_forever, daemon=True).start()
+    browser = (pw.chromium.launch(channel='chrome', args=['--enable-gpu', '--use-angle=d3d11']) if '--gpu' in argv
+               else pw.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader']))
+    p = browser.new_page(viewport={'width': 1136, 'height': 660})
+    p.set_default_timeout(45000)
+    errors = []
+    def error(e):
+        if not errors:
+            print('FEHLER',e,flush=True)
+        errors.append(str(e))
+    p.on('pageerror', lambda e: error(e.stack or e))
+    p.on('console', lambda m: error(m.text) if m.type=='error' else None)
+    def probe(r):
+        body = (GAME/'main.js').read_text(encoding='utf8').replace('resize();menu();', '''window.zustand=()=>s
+ window.probe={begin,emit,menu,render,pause,resume,renderer,scene,controls,step,options,report,pad,sonder,swiss,shift}
+ resize();menu();''')
+        r.fulfill(content_type='text/javascript', body=body)
+    p.route('**/fehldruck/main.js',probe)
+    def shot(name):
+        p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
+        p.screenshot(path=ziel/(name+'.png'),timeout=12000)
+        print(name, p.evaluate("()=>[zustand().mode,zustand().t.toFixed(1),zustand().hof?.phase,zustand().hof?.luft?.art,probe.renderer.info.memory]"),flush=True)
+        assert not errors, errors[:2]
+    def wait(expr):
+        p.wait_for_function('()=>'+expr,polling=100)
+    def press(key):
+        p.keyboard.press(key)
+        p.wait_for_timeout(180)
+    def click(id):
+        p.locator('#'+id).click()
+    def move(x,z,yaw=0,y=0):
+        p.evaluate("([x,z,yaw,y])=>Object.assign(zustand().p,{x,z,y,yaw,pitch:-.08,ground:true,vy:0})",[x,z,yaw,y])
+    def saved():
+        return p.evaluate("()=>Object.entries(localStorage).filter(([k])=>k.includes('fehldruck')&&!k.includes('werkhof')).sort()")
+    try:
+        p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
+        p.locator('#menu').wait_for(timeout=90000)
+        p.evaluate("probe.options.quality='ultra'")
+        print(p.evaluate("()=>{const g=probe.renderer.getContext();return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)
+        shot('Hauptmenue')
+        assert not p.locator('#hofShop').is_visible()
+        p.evaluate("""()=>{window.knopf=-1;Object.defineProperty(navigator,'getGamepads',{configurable:true,
+           value:()=>[{index:0,connected:true,buttons:Array.from({length:17},(_,i)=>({pressed:i===knopf})),axes:[0,0,0,0]}]})}""")
+        def pad(n):
+            p.evaluate("n=>{knopf=n;probe.pad.poll(performance.now());knopf=-1;probe.pad.poll(performance.now())}",n)
+        p.locator('#swissman').focus()
+        pad(13);pad(0)
+        assert p.evaluate('document.activeElement.id')=='erst'
+        pad(1)
+        assert p.evaluate('document.activeElement.id')=='sonder'
+        press('Enter');press('Enter')
+        assert p.locator('#new').is_visible()
+        press('Escape');press('Escape')
+        p.set_viewport_size({'width':568,'height':320})
+        click('sonder');click('special');click('return');click('gruppenZurueck')
+        p.set_viewport_size({'width':1136,'height':660})
+        click('swissman')
+        assert p.locator('.swListe button').count()==13
+        press('Escape')
+        assert p.evaluate('document.activeElement.id')=='swissman'
+        click('sonder');shot('Sondermissionen')
+        click('secondShift');shot('Schicht');press('Escape')
+        assert p.evaluate('document.activeElement.id')=='secondShift'
+        click('special')
+        assert p.locator('#missions button:not(.carry)').evaluate_all('els=>els.map(x=>x.id)')==['tower','depot','port','tunnel','vault']
+        press('Escape');click('erst');click('new')
+        wait("zustand().mode==='play'")
+        press('p');click('home');click('sonder');click('erst');click('new')
+        press('Escape')
+        assert p.evaluate('document.activeElement.id')=='new'
+        press('Escape');press('Escape')
+        # Bestehende Stände aller Gruppen auf demselben Browserprofil.
+        def ausgabe():
+            p.locator('#ausgabeplan .red').click()
+            wait("zustand().mode==='play'")
+            press('p');click('home')
+        click('sonder');click('special');click('tower');ausgabe()
+        click('sonder');click('special');click('restart-tower');click('no')
+        assert p.evaluate('document.activeElement.id')=='restart-tower'
+        press('Escape');click('secondShift');click('schicht-original');ausgabe()
+        click('sonder');click('secondShift');click('schichtNeu');press('Escape')
+        assert p.evaluate('document.activeElement.id')=='schichtNeu',p.evaluate('[document.activeElement.id,document.querySelector("#schichtPlan").open]')
+        press('Escape');press('Escape')
+        click('swissman');p.locator('.swStart button').click();ausgabe()
+        click('swissman');p.locator('.swStart button').click();press('Escape')
+        assert p.evaluate('document.activeElement.textContent')=='Neue Kampagne'
+        press('Escape')
+        vor=saved()
+        click('survival')
+        wait("zustand().hof?.zeit>0")
+        if '--runde' in argv:
+            # Erster Durchgang ohne Positions- oder Zustandsvorgaben. Der Leitstand
+            # ist quer durch den Gang erreichbar. Die Einsatzkamera startet über
+            # der Nordspur. Den Vorhalt bestimmt die aktuelle Gegnerposition.
+            p.keyboard.down('s')
+            wait('zustand().p.x>4.84')
+            p.keyboard.up('s')
+            press('h');press('f')
+            wait("zustand().hof.shop==='pult'")
+            click('acTaste');wait("zustand().hof.luft?.art==='ac'")
+            press('b');press('b')
+            assert p.evaluate('zustand().hof.luft.waffe')=='schwer'
+            for j in range(5):
+                wait("""zustand().hof.phase!=='welle'||!zustand().hof.luft||
+                    (zustand().hof.luft.bord.schwer.mag&&zustand().enemies.some(e=>e.hp>0&&e.z> -12&&e.z< -5))""")
+                if p.evaluate("zustand().hof.phase!=='welle'||!zustand().hof.luft"):
+                    break
+                p.mouse.down();p.wait_for_timeout(115);p.mouse.up();p.wait_for_timeout(540)
+                print('Eingaben · Schuss',j+1,p.evaluate("()=>[zustand().t.toFixed(1),zustand().stats.kills,zustand().hof.geld,zustand().enemies.filter(e=>e.hp>0).map(e=>[e.typ,Math.round(e.x),Math.round(e.z)])]"),flush=True)
+            shot('Erste-Welle')
+            assert p.evaluate("zustand().hof.fertig===1&&zustand().stats.kills===6&&zustand().hof.hp===1000")
+            assert p.evaluate("zustand().hof.bereit.ac>zustand().hof.zeit&&!zustand().hof.luft")
+            p.keyboard.down('w')
+            wait('zustand().p.x< -4.84')
+            p.keyboard.up('w');press('f')
+            wait("zustand().hof.shop==='schrank'")
+            p.select_option('#hofModell','famas');shot('FAMAS-Kauf');click('hofKauf')
+            press('Escape');wait('!zustand().hof.shop')
+            p.wait_for_timeout(1300)
+            assert p.evaluate("zustand().w.slots[zustand().w.slot].id==='famas'")
+            press('b');p.wait_for_timeout(700)
+            p.mouse.down();p.wait_for_timeout(320);p.mouse.up();p.wait_for_timeout(380)
+            assert p.evaluate("zustand().w.slots[zustand().w.slot].mag===22")
+            press('r');p.wait_for_timeout(250);shot('FAMAS-Laden')
+            wait("!zustand().w.reload");press('3');p.wait_for_timeout(960);assert p.evaluate("zustand().w.slot===0")
+            press('1');p.wait_for_timeout(980);assert p.evaluate("zustand().w.slots[zustand().w.slot].id==='famas'")
+            press('u');wait("zustand().mode==='montage'");shot('FAMAS-Werkstatt');press('Escape')
+            wait("zustand().mode==='play'")
+            press('p');click('home')
+            assert '1' in p.inner_text('#bestwelle')
+            assert saved()==vor
+            click('survival');wait("zustand().hof?.zeit>0")
+        shot('Schrank')
+        press('f');wait("document.querySelector('#hofShop').open")
+        shot('Kauf');click('hofKauf')
+        assert p.evaluate('zustand().hof.geld')==400
+        press('Escape');wait('!zustand().hof.shop')
+        assert not p.locator('#hofShop').is_visible()
+        p.wait_for_timeout(1350)
+        move(3.6,10.6,-.88);shot('HQ')
+        move(-3,-17,2.95);shot('Hof')
+        move(24.9,-6.6,-2.08,4);shot('Galerie')
+        for name,x,z,yaw in [('Nord',-4,-16,0),('West',-15,-16,-1.57),('Ost',16,20,1.57),('Waschplatz',0,17,3.14)]:
+            move(x,z,yaw);shot('Weg-'+name)
+        move(5.35,4,1.57)
+        press('h');wait("zustand().hof.phase==='welle'")
+        press('f');wait("zustand().hof.shop==='pult'");click('predatorTaste')
+        wait("zustand().hof.luft?.art==='predator'")
+        shot('Predator')
+        def blickprobe(art):
+            # Nur für die Sichtprüfung dieselben Blickfelder auf allen Zufahrten.
+            for name,x,z in [('Nord',0,-28),('West',-29,-7),('Ost',29,5)]:
+                p.evaluate("([x,z])=>Object.assign(zustand().hof.luft,{x,z})",[x,z])
+                shot(art+'-'+name)
+            p.evaluate("Object.assign(zustand().hof.luft,{x:0,z:-10})")
+        blickprobe('Predator')
+        p.mouse.click(539,328);wait("!!zustand().hof.luft?.flug")
+        p.mouse.move(571,301,steps=2);shot('Flug')
+        wait("!zustand().hof.luft.flug");press('f')
+        wait("!zustand().hof.luft");press('f');wait("zustand().hof.shop==='pult'");click('acTaste')
+        shot('AC-130');blickprobe('AC');press('b');p.mouse.down();p.wait_for_timeout(480);p.mouse.up()
+        assert p.evaluate('zustand().hof.luft.waffe')=='spreng'
+        press('m');wait("zustand().hof.luft.stufe===1")
+        press('p');now=p.evaluate('zustand().hof.zeit');p.wait_for_timeout(300)
+        assert p.evaluate('zustand().hof.zeit')==now
+        click('resume')
+        p.evaluate("zustand().hof.hp=0");wait("zustand().mode==='report'")
+        shot('Bilanz');click('hofNeu');wait("zustand().hof.zeit>0")
+        assert p.evaluate('zustand().hof.geld===1000&&!zustand().hof.luft')
+        # Der Testserver überspringt nur die vorige Welle und einen Teil der Anmarschzeit.
+        messungen=[]
+        for n in [7,12,15,30,30,30]:
+            p.evaluate("""async n=>{
+              const {newGame}=await import('./mission.js'),{werkhofStart}=await import('./werkhof.js')
+              const {plan}=await import('./werkhof-wellen.js'),{makeGun}=await import('./weapons.js')
+              const s=werkhofStart(newGame(),31)
+              Object.assign(s.hof,{welle:n,plan:plan(31,n),fertig:n-1})
+              Object.assign(s.p,{x:0,y:0,z:3,yaw:0,pitch:-.03,ground:true})
+              s.w.slots[1]=makeGun('famas');s.w.slot=1
+              for(let j=0;j<120*17;j++)probe.step(s,{guide:!j},1/120)
+              if(!s.p.hp||!s.hof.hp)throw Error('Vorbereitung '+n)
+              probe.begin(s)
+            }""",n)
+            wait("zustand().hof.welle==="+str(n))
+            anfang=p.evaluate("zustand().stats.shots")
+            p.keyboard.down('a');p.mouse.down();p.wait_for_timeout(490)
+            p.keyboard.up('a');p.mouse.up()
+            wait("zustand().stats.shots>"+str(anfang))
+            print('Gefecht',n,p.evaluate('()=>[zustand().p.x,zustand().stats.shots,zustand().hof.wagen.map(w=>w.typ),zustand().enemies.length]'),flush=True)
+            if n==30:
+                werte=p.evaluate("""async()=>{
+                  const schritte=[]
+                  for(let j=0;j<38;j++)schritte.push(await new Promise(requestAnimationFrame))
+                  const ms=schritte.slice(8).map((t,j)=>t-schritte[j+7]).sort((a,b)=>a-b)
+                  const {memory,render}=probe.renderer.info
+                  return {median:ms[15].toFixed(1),p95:ms[28].toFixed(1),...memory,calls:render.calls,
+                    kurz:zustand().enemies.length,wagen:zustand().hof.wagen.length}
+                }""")
+                messungen.append(werte)
+                print('Welle 30 · ms, WebGL und Gegner',werte,flush=True)
+            if len(messungen)<2:shot('Welle-'+str(n))
+            press('r')
+            p.evaluate("zustand().p.hp=0");wait("zustand().mode==='report'")
+            click('hofNeu');wait("zustand().hof.welle===1")
+        assert messungen[2]['textures']==messungen[1]['textures']
+        assert messungen[2]['geometries']<=messungen[1]['geometries']+30
+        # Auch bei seltenen Fahrzeugen laden und aktualisieren wir das wirkliche Modell.
+        p.evaluate("""async()=>{
+          const {typen,verzeichnis}=await import('./werkhof-wellen.js')
+          const {fahrzeug}=await import('./werkhof-fahrzeuge.js')
+          const s=zustand(),h=s.hof
+          for(const id of typen.filter(id=>verzeichnis[id][6])){
+            h.wagen=[fahrzeug(id,4)];probe.render(0)
+          }
+          h.wagen=[]
+        }""")
+        press('p');click('home')
+        assert saved()==vor,(saved(),vor)
+        click('sonder')
+        assert 'Fortsetzen' in p.inner_text('#erstStand')
+        assert 'Fortsetzen' in p.inner_text('#schichtStand')
+        assert 'Hochhaus' in p.inner_text('#einzelStand')
+        click('erst');click('continue');wait("zustand().mode==='play'&&!zustand().hof")
+        shot('Fortsetzung')
+        press('p');click('home');click('sonder');click('special');click('tower')
+        wait("zustand().mode==='play'&&zustand().op==='tower'")
+        def bericht():
+            # Das Schlussbild direkt ansteuern. Die Dialoge und Klicks laufen im Spiel.
+            p.evaluate("()=>{zustand().mode='report';probe.report()}")
+        bericht();click('more')
+        assert p.evaluate('document.activeElement.id')=='tower'
+        click('tower')
+        if p.locator('#ausgabeplan').is_visible():
+            p.locator('#ausgabeplan .red').click()
+        wait("zustand().mode==='play'")
+        bericht();click('repeat');ausgabe()
+        p.close()
+        p=browser.new_page(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
+        p.set_default_timeout(12000)
+        p.route('**/fehldruck/main.js',probe)
+        p.on('pageerror',lambda e:error(e.stack or e))
+        p.on('console',lambda m:error(m.text) if m.type=='error' else None)
+        p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
+        p.locator('#menu').wait_for(timeout=90000)
+        def taste(key):
+            p.locator('#touch [data-key="'+key+'"]').tap()
+        for key in ['sonder','special','return','gruppenZurueck','survival']:
+            p.tap('#'+key)
+        wait('zustand().hof?.zeit>0')
+        taste('use');p.tap('#hofKauf')
+        assert p.evaluate('zustand().hof.geld')==400
+        p.tap('#hofZu');p.tap('#sofort')
+        wait("zustand().hof.phase==='welle'")
+        move(5.35,4,1.57);p.wait_for_timeout(350)
+        taste('use');p.tap('#acTaste');wait("zustand().hof.luft?.art==='ac'")
+        taste('alt');wait("zustand().hof.luft.waffe==='spreng'")
+        taste('swap');wait("zustand().hof.luft.stufe===1")
+        shot('Touch-AC')
+        p.tap('#sofort');wait('!zustand().hof.luft')
+        taste('use');p.tap('#predatorTaste')
+        wait("zustand().hof.luft?.art==='predator'")
+        taste('fire');wait('!!zustand().hof.luft?.flug')
+        shot('Touch-Predator')
+        taste('use');wait('!zustand().hof.luft')
+        print('OK · Navigation, Speicher, Gefechte, Neustarts, Luft und Touch',flush=True)
+        assert not errors,errors[:2]
+    finally:
+        browser.close()
+        srv.shutdown()

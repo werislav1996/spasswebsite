@@ -64,7 +64,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Site,directory=str(args.root)))
    errors=[]
    p.on('pageerror',lambda e:errors.append(str(e)))
    p.goto('http://127.0.0.1:'+str(srv.server_port)+'/fehldruck/')
-   p.locator('#new').click()
+   p.locator('#sonder').click();p.locator('#erst').click();p.locator('#new').click()
    gpu=p.evaluate("()=>{const gl=document.querySelector('#view').getContext('webgl2'),ext=gl.getExtension('WEBGL_debug_renderer_info');return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}")
    print(browser.version,gpu,width,height,flush=True)
    for name in ['Lift','Glas','Dach','MP']:

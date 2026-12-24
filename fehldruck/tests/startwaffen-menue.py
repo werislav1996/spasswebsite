@@ -104,7 +104,7 @@ def probe(br,url,stand,out):
     p.tap(WAHL+' [data-back]')
     assert lesen(p,BUCH)['startwaffen'] and not lesen(p,SWISS+'aktuell')
     p.reload()
-    p.tap('#special')
+    p.tap('#sonder');p.tap('#special')
     p.locator('#missions .missionRow button').first.tap()
     auswahl(p,True)
     p.close()

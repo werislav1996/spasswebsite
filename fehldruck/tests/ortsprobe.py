@@ -131,7 +131,7 @@ def run(browser,src,width,height,mobil):
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(src)
-    page.wait_for_selector('#new:visible',timeout=90000)
+    page.wait_for_selector('#swissman:visible',timeout=90000)
     gl=page.evaluate("""()=>{const g=document.getElementById('view').getContext('webgl2')
       return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}""")
     print(browser.version,profil,gl,flush=True)

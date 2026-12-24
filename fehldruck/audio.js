@@ -1010,7 +1010,7 @@ export function createAudio() {
     }
     const blend=lastTime<0?1:1-Math.exp(-Math.max(0,dt)/.19)
     roomMix=roomMix.map((v,i)=>v+(presets[place][i]-v)*blend)
-    if(!s.op){machinery(s,now);arrival(s)}
+    if(!s.hof&&!s.op){machinery(s,now);arrival(s)}
     vitals(pulse,s,(key,vol,rate,pan)=>{
       const heart=key==='heartbeat'
       const v=sound(choose(counters,key),'foley',vol*(heart&&phoneMix?1.41:1),heart?5:3,

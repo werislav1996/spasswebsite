@@ -49,8 +49,8 @@ def inspect(browser,url,folder,mobile):
     p.on('console',lambda e:errors.append(e.text[:700]) if e.type=='error' else None)
     p.on('response',lambda r:errors.append(r.url) if r.status>=400 else None)
     def ready():
-        p.wait_for_selector('#new:visible,#fail:visible')
-        assert not errors and p.is_visible('#new'),errors
+        p.wait_for_selector('#swissman:visible,#fail:visible')
+        assert not errors and p.is_visible('#swissman'),errors
     def shot(name):
         assert not errors,errors
         if folder:p.screenshot(path=folder/(('touch-' if mobile else '')+name+'.jpg'),quality=94)

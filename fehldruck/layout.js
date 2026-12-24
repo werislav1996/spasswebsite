@@ -109,7 +109,9 @@ export const decks = [
 ];
 import {bahn} from './gueterzug.js'
 import {karte,untergrund} from './swiss-karte.js'
+import {hofBoden} from './werkhof-plan.js'
 export function floorAt(x,z,y=0,s) {
+  if(s?.hof)return hofBoden(x,z,y)
   if(s?.sw)return untergrund(karte(s.op),x,z,y)
   if(s?.op){
     const map=editions[s.op];

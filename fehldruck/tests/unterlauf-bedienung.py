@@ -25,7 +25,7 @@ def probe(browser,url,width,height,folder):
     p.on('pageerror',lambda e:errors.append(e.stack[:700]))
     p.set_default_timeout(18000)
     p.goto(url)
-    p.wait_for_selector('#new:visible',timeout=55000)
+    p.wait_for_selector('#swissman:visible',timeout=55000)
     click=p.tap if mobile else p.click
     click('#practice')
     p.wait_for_selector('#goal:visible')

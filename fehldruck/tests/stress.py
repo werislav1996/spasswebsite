@@ -62,7 +62,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Site) as host,sync_playwright() as pw:
             if p.locator('#fail').is_visible():
                 raise RuntimeError('WebGL 2 für diesen Grafiktreiber nicht verfügbar')
             gpu=p.evaluate("""()=>{const g=document.querySelector('#view').getContext('webgl2'), k=g.getExtension('WEBGL_debug_renderer_info');return k?g.getParameter(k.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)}""")
-            p.locator('#new').tap() if m else p.locator('#new').click()
+            for key in ['#sonder','#erst','#new']:
+                p.locator(key).tap() if m else p.locator(key).click()
             p.wait_for_timeout(500)
             out=p.evaluate('measure()')
             a=out['samples'];states=out['states']

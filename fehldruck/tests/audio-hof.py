@@ -76,8 +76,8 @@ def run(p,url,mobile):
     p.set_default_timeout(60000)
     click=p.tap if mobile else p.click
     def loaded():
-        p.wait_for_selector('#new:visible,#fail:visible')
-        assert not errors and p.locator('#new').is_visible(),(errors,p.locator('body').inner_text())
+        p.wait_for_selector('#swissman:visible,#fail:visible')
+        assert not errors and p.locator('#swissman').is_visible(),(errors,p.locator('body').inner_text())
     p.goto(url)
     loaded()
     click('#options')
@@ -91,7 +91,7 @@ def run(p,url,mobile):
     assert p.is_checked('#phoneMix')!=mobile
     click('#phoneMix')
     click('#close')
-    click('#new')
+    click('#sonder');click('#erst');click('#new')
     p.wait_for_selector('#game:visible')
     p.wait_for_function('pair.track().ready')
     for alive in (True,False):

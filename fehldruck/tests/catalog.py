@@ -46,7 +46,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Site) as host,sync_playwright() as pw:
         card=p.locator('.projects li:visible')
         assert card.count()==1 and card.get_attribute('data-game')=='fehldruck'
         card.locator('a').click()
-        p.wait_for_selector('#new')
+        p.wait_for_selector('#swissman')
         assert p.url==site+'fehldruck/index.html'
         p.locator('#menu a').click()
         p.wait_for_selector('.projects li[data-game="fehldruck"]')

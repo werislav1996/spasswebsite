@@ -154,6 +154,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  s.marks.push(mark)
 }
 export function blastDamage(s,src,emit,reach=5.3,staerke=3,teile){
+ if(s.hof)return
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
  for(const base of s.op?editions[s.op].breakables:breakables){
@@ -262,7 +263,7 @@ export function advanceGate(s,dt,emit){
  if(u===0||u===1){s.dispatchMotor=0;sound(emit,'gateStop',motor)}
 }
 
-const fixtures=s=>s.op?editions[s.op].breakables:breakables
+const fixtures=s=>s.hof?[]:s.op?editions[s.op].breakables:breakables
 const occupiedBy=(s,v)=>[s.p,...s.enemies].some(p=>p.hp>0&&overlaps(v,p.x,p.y,p.z,.334,p.crouch?1.1:1.78))
 function occupiedSweep(s,b){
  for(let n=1;n<=8;n++)if(occupiedBy(s,klappKoerper(s,b,n/8)))return true

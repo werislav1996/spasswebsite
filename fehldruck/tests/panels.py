@@ -321,8 +321,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),handler) as host,sync_playw
             assert not errors,errors
             p.wait_for_selector('#menu:visible,#fail:visible')
             assert p.locator('#menu').is_visible(),errors
-            if small:p.locator('#new').tap()
-            else:p.locator('#new').click()
+            if small:p.locator('#sonder').tap();p.locator('#erst').tap();p.locator('#new').tap()
+            else:p.locator('#sonder').click();p.locator('#erst').click();p.locator('#new').click()
             result=p.evaluate('small=>panelProbe(small)',small)
             assert not errors,errors
             print(browser.version,width,height,result['reports'],result['checks'],flush=True)

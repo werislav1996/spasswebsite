@@ -28,7 +28,7 @@ def run(browser,url,width,height,dest):
     p.set_default_timeout(22000)
     p.add_init_script(INIT+PAD)
     p.goto(url)
-    p.wait_for_selector('#new:visible',timeout=65000)
+    p.wait_for_selector('#swissman:visible',timeout=65000)
     (p.tap if mobile else p.click)('#practice')
     def wait(expr):
         p.wait_for_function('()=>{const v=readTest();return '+expr+'}')

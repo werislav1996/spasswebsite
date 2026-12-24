@@ -1,0 +1,11 @@
+{"n":1,"sekunden":25.12,"max":6,"slots":6,"flug":0,"schaden":0,"ms":2686,"ankunft":6,"nachschub":0,"fahrten":[]}
+{"n":4,"sekunden":40.07,"max":9,"slots":11,"flug":0,"schaden":0,"ms":5995,"ankunft":12,"nachschub":0,"fahrten":[]}
+{"n":7,"sekunden":43.91,"max":12,"slots":13,"flug":0,"schaden":0,"ms":4901,"ankunft":18,"nachschub":0,"fahrten":[]}
+{"n":10,"sekunden":44.67,"max":14,"slots":16,"flug":0,"schaden":0,"ms":4568,"ankunft":24,"nachschub":0,"fahrten":["car"]}
+{"n":11,"sekunden":46.02,"max":16,"slots":18,"flug":0,"schaden":6,"ms":6250,"ankunft":27,"nachschub":1,"fahrten":["van","apc"]}
+{"n":12,"sekunden":43.91,"max":17,"slots":18,"flug":0,"schaden":18,"ms":7526,"ankunft":28,"nachschub":0,"fahrten":["tank","boat"]}
+{"n":13,"sekunden":71.13,"max":17,"slots":18,"flug":0,"schaden":35,"ms":6126,"ankunft":31,"nachschub":1,"fahrten":["heli","snow","bus"]}
+{"n":14,"sekunden":47.17,"max":18,"slots":21,"flug":0,"schaden":24,"ms":6131,"ankunft":34,"nachschub":2,"fahrten":["transportheli","ferry","tractor"]}
+{"n":15,"sekunden":62.31,"max":18,"slots":21,"flug":0,"schaden":24,"ms":6647,"ankunft":36,"nachschub":2,"fahrten":["truck","tow"]}
+{"n":20,"sekunden":65.37,"max":18,"slots":21,"flug":0,"schaden":28,"ms":5872,"ankunft":46,"nachschub":2,"fahrten":["transportheli","ferry","tractor","tank"]}
+{"n":30,"sekunden":74.58,"max":18,"slots":22,"flug":0,"schaden":30,"ms":11064,"ankunft":64,"nachschub":0,"fahrten":["boat","tank"]}

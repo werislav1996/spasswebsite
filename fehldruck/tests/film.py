@@ -73,9 +73,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Site,directory=str(args.root)))
         p.on('console',lambda e:print(e.text,flush=True) if e.type=='error' else None)
         p.on('pageerror',lambda err:errors.append(str(err)))
         p.goto('http://127.0.0.1:'+str(srv.server_port)+'/fehldruck/')
-        p.wait_for_selector('#new:visible,#fail:visible')
+        p.wait_for_selector('#swissman:visible,#fail:visible')
         assert not p.locator('#fail').is_visible(),errors
-        p.locator('#new').tap()
+        p.locator('#sonder').tap();p.locator('#erst').tap();p.locator('#new').tap()
         for slow in (False,True):
             p.evaluate('film.start()')
             name=('vorher' if args.vorher else 'nachher')+('-fokus' if slow else '-normal')

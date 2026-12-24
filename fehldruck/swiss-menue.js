@@ -8,7 +8,7 @@ import {debugDienst} from './swiss-dienst.js'
 import {flugbericht} from './swiss-flugplatz.js'
 const el=id=>document.getElementById(id)
 export function swissMenue({begin,menu,dialog,state}){
- let db
+ let zurück,db
  try{db=localStorage}catch{}
  const l=lauf(db),box=el('alpenrot')
  if(!book.startwaffen&&(l.frei()>1||l.bericht(1)))startwaffenFreigeben()
@@ -23,12 +23,13 @@ export function swissMenue({begin,menu,dialog,state}){
  function button(text,fn,cls='',parent){
   const b=add('button',text,parent);b.type='button';b.className=cls;b.onclick=fn;return b
  }
- function kopf(kicker,titel){
+ function kopf(kicker,titel,ziel=()=>menu('swissman')){
+  zurück=ziel
   box.replaceChildren()
   add('small',kicker)
   const kopf=add('div','');kopf.className='row'
   add('h2',titel,kopf)
-  button('Zurück',menu,'',kopf)
+  button('Zurück',zurück,'',kopf)
   dialog('alpenrot')
   box.scrollTop=0
  }
@@ -45,7 +46,7 @@ export function swissMenue({begin,menu,dialog,state}){
   }
  }
  const neuStart=s=>startauswahl(s,w=>begin(w,!w.sw.probe))
- function öffnen(){
+ function öffnen(fokus){
   kopf('R17   /   36 STUNDEN   /   EINZELSPIELER','SWISSMAN')
   const alt=l.weiter(),d=preferred().difficulty
   if(alt&&l.frei()>1)startwaffenFreigeben()
@@ -58,13 +59,13 @@ export function swissMenue({begin,menu,dialog,state}){
   for(const [value,text] of Object.entries(levels)){
    const option=add('option',text,auswahl);option.value=value;option.selected=value===d
   }
-  button('Neue Kampagne',()=>{
+  const neuTaste=button('Neue Kampagne',()=>{
    const start=()=>neuStart(l.start(1,false,auswahl.value))
    if(!alt||l.fertig()){start();return}
-   kopf('SWISSMAN   /   ZÜRICH','Neu beginnen?')
+   kopf('SWISSMAN   /   ZÜRICH','Neu beginnen?',()=>öffnen('neu'))
    add('p','Der laufende Kontrollpunkt wird ersetzt. Freigespielte Kapitel bleiben offen.')
    button('In Zürich beginnen',start,'red')
-   button('Abbrechen',öffnen)
+   button('Abbrechen',zurück).focus()
   },alt&&!l.fertig()?'':'red',neu)
   add('small','KAPITEL WIEDERHOLEN    /    Der laufende Spielstand bleibt erhalten.')
   const liste=add('div','');liste.className='swListe'
@@ -74,21 +75,27 @@ export function swissMenue({begin,menu,dialog,state}){
    a.disabled=rangVon(m.n)>l.frei();a.title=m.n===10?m.zone+' · '+m.intro:m.zone
   }
   const berichte=kampagne.map(m=>[m,l.bericht(m.n)]).filter(([,sw])=>sw)
-  if(berichte.length)button('Lokale Laufzeiten',()=>{
-   kopf('SWISSMAN   /   AUF DIESEM GERÄT','Laufzeiten')
-   button('Zur Kapitelwahl',öffnen)
+  const zeiten=berichte.length&&button('Lokale Laufzeiten',()=>{
+   kopf('SWISSMAN   /   AUF DIESEM GERÄT','Laufzeiten',()=>öffnen('zeiten'))
+   button('Zur Kapitelwahl',zurück).focus()
    for(const [m,sw] of berichte)messwerte(m,sw)
   })
-  box.querySelector('button.red')?.focus({preventScroll:true})
+  const taste=fokus==='neu'?neuTaste:fokus==='zeiten'?zeiten:box.querySelector('button.red')
+  taste?.focus()
  }
  el('swissman').onclick=öffnen
  return {speichern:l.schreibe,
-  escape(){if(box.hidden)return false;menu();return true},
+  status(){
+   const alt=l.weiter(),n=alt?.sw.n||folge[l.frei()-1]||folge[0]
+   const fertig=l.fertig(),zahl=fertig?folge.length:l.frei()-1
+   return 'Operation Alpenrot · '+zahl+'/'+folge.length+' · '+(fertig?'Abgeschlossen':(alt?'Weiter · ':'')+kapitel(atlas[n-1]))
+  },
+  escape(){if(box.hidden)return false;zurück();return true},
   bericht(s){
    const q=l.ziel(s)
    if(!q)return
    const m=atlas[q.n-1],sw=s.sw
-   kopf('SWISSMAN   /   '+m.time+'   ·   '+m.zone,kapitel(m))
+   kopf('SWISSMAN   /   '+m.time+'   ·   '+m.zone,kapitel(m),()=>{menu('swissman');öffnen()})
    const freigabe=startwaffenFreigeben()
    if(freigabe)add('strong',freigabe)
    if(q.n===4&&sw.belegort){

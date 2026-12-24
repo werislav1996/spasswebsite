@@ -60,7 +60,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
  }
  function open(){
   const s=state()
-  if(s.mode!=='play'||s.practice||s.duel||s.sw||radio.open||document.querySelector('dialog[open]'))return
+  if(s.hof||s.mode!=='play'||s.practice||s.duel||s.sw||radio.open||document.querySelector('dialog[open]'))return
   pause();dialog(null)
   choices.forEach((el,j)=>el.classList.toggle('gesperrt',!!blocked(s,commands[j][0])))
   const next=commands.findIndex(([id])=>!blocked(s,id))
@@ -137,7 +137,9 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   let dir=up?-2:down?2:left?-1:right?1:0
   if(!dir&&now>menuAt)dir=Math.abs(axes[1])>.55?Math.sign(axes[1])*2:Math.abs(axes[0])>.55?Math.sign(axes[0]):0
   if(dir)menuAt=now+204
-  if(wahl?.aktiv()){
+  if(s.hof?.shop&&$('hofShop').open){
+   if(dir||edge(0)||edge(1))navigate(dir,edge(0),edge(1))
+  }else if(wahl?.aktiv()){
    wahl.pad(dir,edge(0),edge(1)||edge(9))
   }else if(s.mode==='montage'){
    if(edge(0))montage.command('ok')
@@ -212,7 +214,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(v[14]||v[15])i.x+=v[14]?-1:1
    pressed.clear();return i
   }
-  const optik=s.sw?.adlerauge?.drohnen.aktiv||s.sw?.n===3&&s.sw.seat?1:Math.sqrt(zoom(s.w))
+  const optik=s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv||s.sw?.n===3&&s.sw.seat?1:Math.sqrt(zoom(s.w))
   const turn=3.34*dt*((i.aim||v[6])?options.aimSensitivity??options.sensitivity:options.sensitivity)/optik
   const dx=i.inputLocked?0:(axes[2]||0)*turn,dy=i.inputLocked?0:(axes[3]||0)*turn*(options.invert?.76:-.76)
   if(i.diagnose){i.padX=dx;i.padY=dy}
@@ -231,9 +233,10 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
    if(once(14))i.cycleFocus=true
    else i.slowPress=true
   }
+  if(s.hof?.luft&&once(1))i.cancel=true
   if(once(3)){
    if(bug)i.paveModus=true
-   else if(s.sw?.seat==='ac')i.zoomCycle=true
+   else if(s.sw?.seat==='ac'||s.hof?.luft?.art==='ac')i.zoomCycle=true
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,1)
   }
   pressed.clear();return i

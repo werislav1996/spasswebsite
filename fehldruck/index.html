@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
 <title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css"><link rel="stylesheet" href="./werkhof.css">
 </head><body>
 <canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
 <div id="loading" class="veil"><strong>MORGENROT</strong><span>Die Walzen laufen an …</span><button id="reloadGraphics" hidden>Spiel neu laden</button></div>
@@ -14,11 +14,9 @@
   <h1>FEHLDRUCK</h1>
   <div class="deck"><span>MARTIN STIRBT UM FÜNF</span><i></i></div>
   <div id="actions">
-   <button id="new" class="red">Neue Ausgabe <b>↗</b></button>
-   <button id="continue" hidden>Fortsetzen <b>→</b></button>
-   <button id="swissman">SWISSMAN <b>13</b></button>
-   <button id="secondShift" class="shift7">Zweite Schicht <b>06</b></button>
-   <button id="special">Sondereinsätze <b>05</b></button>
+   <button id="swissman" class="einstieg red"><span>Kampagne · SWISSMAN</span><b>↗</b><small id="alpenStand"></small></button>
+   <button id="sonder" class="einstieg"><span>Sondermissionen</span><b>↗</b><small id="sonderStand"></small></button>
+   <button id="survival" class="einstieg"><span>Überleben</span><b>Einsatz starten →</b><small>Werkhof West · Verteidige das HQ</small><small id="bestwelle"></small></button>
    <div class="pair recordPair"><button id="archiveButton">Archiv <b id="modeLabel">Normal</b></button><button id="careerOpen">Laufbahn <b>↗</b></button></div>
    <div class="pair"><button id="practice">Üben</button><button id="options">Optionen</button></div>
    <a class="back" href="../index.html#spiele">← Zurück zur Spielbibliothek</a>
@@ -40,6 +38,11 @@
 </dialog>
 <div id="game" hidden>
  <button id="dragMouse" hidden>Maussperre fehlt · Ziehen aktivieren</button>
+ <div id="hofHud" hidden>
+  <div class="hofLeiste"><b id="wellenText"></b><span id="versorgung"></span></div>
+  <button id="sofort" type="button"></button>
+  <strong id="hqAlarm" role="status"></strong>
+ </div>
  <div id="screenDots" hidden></div><canvas id="overlay"></canvas>
  <button id="skip" hidden>Überspringen ↗</button>
  <div id="layoutBar" hidden>
@@ -162,11 +165,30 @@
   <div id="records"></div>
   <small id="archiveWarning" role="status"></small>
  </div>
+ <section class="dialog" id="gruppen" hidden aria-labelledby="sonderTitel">
+  <div class="row"><h2 id="sonderTitel">Sondermissionen</h2><button id="gruppenZurueck">Zurück</button></div>
+  <label>Schwierigkeit <select id="sonderStufe"></select></label>
+  <button class="einstieg" id="erst"><span>Erstausgabe</span><b>01</b><small>Druckhaus Morgenrot · Martin stirbt um fünf</small><small id="erstStand"></small></button>
+  <button class="einstieg" id="secondShift"><span>Zweite Schicht</span><b>02</b><small>Vom Hauptbahnhof zur Verlagsvilla</small><small id="schichtStand"></small></button>
+  <button class="einstieg" id="special"><span>Einzeleinsätze</span><b>03</b><small>Hochhaus bis Banktresor</small><small id="einzelStand"></small></button>
+ </section>
+ <section class="dialog" id="erstausgabe" hidden aria-labelledby="erstTitel">
+  <div class="row"><h2 id="erstTitel">Erstausgabe</h2><button id="erstZurueck">Zurück</button></div>
+  <p>Druckhaus Morgenrot · Martin stirbt um fünf</p>
+  <button id="continue" class="red" hidden></button>
+  <button id="new">Neue Ausgabe <b>↗</b></button>
+  <h3 id="stufenTitel"></h3><p>Ein Kapitel wiederholen lässt den laufenden Spielstand unverändert.</p>
+  <div id="erstKapitel"></div>
+ </section>
  <div class="dialog" id="editions" hidden>
-  <div class="row"><h2>Sondereinsätze</h2><button id="return">Zurück</button></div>
+  <div class="row"><h2>Einzeleinsätze</h2><button id="return">Zurück</button></div>
   <small id="sideInfo"></small>
   <div id="missions"></div>
  </div>
+ <section id="hofEnde" class="dialog" hidden>
+  <small>Werkhof West · Einsatz beendet</small><h2></h2><p></p>
+  <button id="hofNeu" class="red">Neu starten</button><button id="hofHeim">Hauptmenü</button>
+ </section>
  <div class="dialog" id="report" hidden>
   <small>Einsatz abgeschlossen</small><h2></h2><p></p><small id="score"></small>
   <button id="more" class="red">Weitere Einsätze →</button>
@@ -219,6 +241,18 @@
  <small id="storyScore"></small><p>Mit Martin, Diana, Lara und General Ted<br>Eine Nachtschicht von Nassfutter Studios</p>
  <button id="creditsHome">Zum Hauptmenü →</button><div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
 </div>
+<dialog class="dialog" id="hofShop" aria-labelledby="hofTitel">
+ <div class="row"><h2 id="hofTitel"></h2><button id="hofZu">Zurück</button></div>
+ <small id="hofZeit"></small>
+ <div id="sortiment">
+  <label>Modell<select id="hofModell"></select></label>
+  <label>Trageplatz<select id="hofPlatz"></select></label>
+  <p id="hofPreis"></p>
+  <button id="hofKauf" class="red"></button>
+ </div>
+ <div id="luftwahl"><button id="predatorTaste"></button><button id="acTaste"></button></div>
+ <button id="hofReparatur"></button><strong id="quittung" role="status"></strong>
+</dialog>
 <dialog id="funk" aria-labelledby="funkruf">
  <div id="rufkreis"><span>FM<br>07</span></div>
  <div id="funkkopf"><small>Redaktionsfunk · Kanal 7</small><h2 id="funkruf"></h2>

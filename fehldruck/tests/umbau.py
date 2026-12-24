@@ -58,7 +58,7 @@ def check(browser,url,width,height):
  else:
   p.add_init_script("HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new Error('abgelehnt'))")
  p.goto(url)
- p.wait_for_selector('#new:visible',timeout=65000)
+ p.wait_for_selector('#swissman:visible',timeout=65000)
  def read():return p.evaluate('readTest()')
  def wait(q):p.wait_for_function("()=>{const v=readTest();return "+q+"}")
  def phase(mode):wait('v.mode==="'+mode+'"')

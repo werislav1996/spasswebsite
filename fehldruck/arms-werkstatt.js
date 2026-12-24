@@ -6,7 +6,7 @@ import {schaefte,klappbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
 const abstand={pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
- p90:196,aug:277,famas:277,quad:313,rocket:181,flamer:138,fern:290,m82:289};
+ p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:290,m82:289};
 const anschlag={pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){

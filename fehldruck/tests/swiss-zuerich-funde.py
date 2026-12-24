@@ -53,7 +53,7 @@ def pruefen(browser, url, mobil, ziel):
     src = src.replace("resize();menu()", PROBE + "\nresize();menu()")
     page.route("**/fehldruck/main.js", lambda route: route.fulfill(content_type="text/javascript", body=src))
     page.goto(url, wait_until="domcontentloaded")
-    page.wait_for_selector("#new:visible", timeout=90000)
+    page.wait_for_selector("#swissman:visible", timeout=90000)
     for name in ["einsatzwagen", "werkschutz", "dienstwagen", "Bad", "Trockenplatz"]:
         vor = page.evaluate("name=>fundprobe(name)", name)
         print("Touch" if mobil else "Desktop", name, vor, flush=True)

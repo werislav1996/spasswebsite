@@ -116,7 +116,7 @@ def check(browser, origin, mobile, shots):
         p.goto(origin + "/fehldruck/index.html", wait_until="domcontentloaded")
         r.menu()
         if mobile:
-            r.click("#new")
+            r.click("#sonder");r.click("#erst");r.click("#new")
             r.enter()
             r.click("#radio7")
             radio()

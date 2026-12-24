@@ -75,7 +75,7 @@ def pruefen(browser, url, touch, shots):
     if not touch:
         page.add_init_script(PAD)
     page.goto(url)
-    page.wait_for_selector('#new:visible', timeout=65000)
+    page.wait_for_selector('#swissman:visible', timeout=65000)
     cdp = page.context.new_cdp_session(page)
 
     def lesen():

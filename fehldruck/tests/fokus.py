@@ -136,8 +136,8 @@ def drive(browser, url, mobile, shots):
     try:
         p.goto(url + '/fehldruck/index.html', wait_until='domcontentloaded')
         r.menu()
-        r.click('#special')
-        r.click('#tower')
+        r.click('#sonder');r.click('#special')
+        r.click('#tower');r.click('#ausgabeplan .red')
         r.visible('#reserve')
         r.wait('probeFocus().voice>0')
         assert read()['energy'] == 200

@@ -21,10 +21,10 @@ def laufen(p,base):
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('response',lambda r:errors.append((r.status,r.url)) if r.status>=400 and '/favicon' not in r.url else None)
  p.goto(base)
- p.wait_for_selector('#new:visible',timeout=60000)
+ p.wait_for_selector('#swissman:visible',timeout=60000)
  assert p.evaluate("typeof window.mausbericht")== 'undefined'
- p.locator('#special').click()
- p.locator('#port').click()
+ p.locator('#sonder').click();p.locator('#special').click()
+ p.locator('#port').click();p.locator('#ausgabeplan .red').click()
  p.wait_for_selector('#game:visible')
  p.wait_for_timeout(850)
  assert p.is_visible('#view')

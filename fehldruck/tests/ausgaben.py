@@ -63,7 +63,7 @@ def check(p,url,folder,issue,unlocked):
     expected=issue if not mobile else 'bund'
     assert source['issue']==issue
     def load():
-        p.wait_for_selector('#new:visible')
+        p.wait_for_selector('#swissman:visible')
         p.evaluate('data=>window.tape=JSON.parse(data)',json.dumps(source['inputs'],separators=(',',':')))
     def click(q):
         if mobile:p.tap(q)
@@ -72,7 +72,7 @@ def check(p,url,folder,issue,unlocked):
         return p.evaluate('([a,b])=>review.run(a,b)',[a,b])
     def sample():
         return p.evaluate('review.run(0,1,true)')
-    p.goto(url);load();click('#new')
+    p.goto(url);load();click('#sonder');click('#erst');click('#new')
     if p.is_visible('#confirm'):click('#yes')
     p.wait_for_selector('#game:visible')
     j=0
@@ -111,7 +111,7 @@ def check(p,url,folder,issue,unlocked):
         flag=dict(list='list',byline='foto',dispatch='tour')[key]
         assert result['mode']=='play' and result['flags'][flag]==(choice==0) and result['t']==state['t'],result
         if issue in ('bund','ted'):
-            p.reload();load();click('#continue');p.wait_for_selector('#game:visible')
+            p.reload();load();click('#sonder');click('#erst');click('#continue');p.wait_for_selector('#game:visible')
             restored=p.evaluate('review.state()')
             assert restored['t']==result['t'] and restored['flags']==result['flags'],key
             if issue=='bund':

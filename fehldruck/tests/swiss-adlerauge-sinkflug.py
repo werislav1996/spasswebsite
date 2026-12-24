@@ -68,7 +68,7 @@ def pruefen(browser, url, ziel, rundgang):
 
     page.route('**/fehldruck/main.js',instrument)
     page.goto(url,wait_until='domcontentloaded',timeout=120000)
-    page.wait_for_selector('#new:visible',timeout=120000)
+    page.wait_for_selector('#swissman:visible',timeout=120000)
 
     def bild(name,seite=0,n=0,blick=None,ost=False):
         wert=page.evaluate('args=>probe08(args)',[seite,n,blick,ost])

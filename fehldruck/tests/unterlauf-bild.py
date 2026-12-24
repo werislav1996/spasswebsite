@@ -126,7 +126,7 @@ def check(browser,url,shots,quick=False,touch=False):
  p.on('pageerror',lambda e:(errors.append(str(e)),print(e.stack[:960],flush=True)))
  p.on('console',lambda m:print(m.text[:800],flush=True) if m.type=='error' else None)
  p.goto(url)
- p.wait_for_selector('#new:visible, #fail:visible',timeout=60000)
+ p.wait_for_selector('#swissman:visible, #fail:visible',timeout=60000)
  assert not errors and p.is_hidden('#fail'),errors
  choose=p.tap if touch else p.click
  choose('#practice')

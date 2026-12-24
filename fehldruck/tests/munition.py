@@ -15,7 +15,7 @@ def check(browser, url, w, h, folder=None):
     p.add_init_script(INIT + PAD)
     p.set_default_timeout(16000)
     p.goto(url)
-    p.wait_for_selector('#new:visible', timeout=65000)
+    p.wait_for_selector('#swissman:visible', timeout=65000)
     choose = p.tap if mobile else p.click
     choose('#practice')
     def wait(q):

@@ -48,6 +48,7 @@ function alternate(s,e){
 }
 export function duty(e,s){
  if(s?.armory!==5||e.kind==='boss')return null
+ if(s.hof)return feldposten[e.profil]||null
  if(s.sw&&e.sw)return feldposten[e.sw.rolle]||null
  if(trainingsplatz(s))return [posts.watch,posts.patrol,posts.escort][e.id]||null
  const key=e.kind==='guard'?(alternate(s,e)||shifts[s.op||'story']?.[e.slot??e.id]||'patrol'):e.kind
@@ -97,6 +98,7 @@ const command={
 }
 export function rank(e,s){
  if(e.kind!=='guard'||s.armory!==5||s.practice)return null
+ if(s.hof)return e.rang||null
  if(s.sw)return e.sw?.rang==='Kommandant'?leitung:null
  const d=command[s.op||'story']?.[e.slot??e.id]
  return d&&(!d.advance||veteran(s))?d:null
@@ -117,9 +119,10 @@ export function deployed(s,e){
 const grenadiers={tower:17,depot:20,server:5,port:15,vault:5,bahnhof:4,hotel:5,sturm:4,villa:11,story:19}
 export function role(e,s){
  if(s.armory!==5||s.practice&&!gefecht(s)||s.duel||e.kind!=='guard')return
+ if(s.hof&&['grenadier','villa'].includes(e.typ))return e.typ==='villa'?'elite':'grenadier'
  if(s.op==='villa'&&([8,11].includes(e.slot??e.id)))return 'elite'
  if(rank(e,s)?.leader)return 'leader'
- if(grenadiers[s.op||'story']===(e.slot??e.id))return 'grenadier'
+ if(!s.hof&&grenadiers[s.op||'story']===(e.slot??e.id))return 'grenadier'
  const job=duty(e,s)
  if(job===feldposten.nahschutz)return 'assault'
  if(job===feldposten.ausguck)return 'tracker'

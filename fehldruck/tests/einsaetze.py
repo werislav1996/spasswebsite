@@ -138,15 +138,15 @@ def touch(browser,url,errors):
     p.select_option('#primary','bow');p.select_option('#secondary','rifle');p.check('#quietStart')
     assert p.locator('#secondary option[value=bow]').evaluate('o=>o.disabled'),p.evaluate("document.getElementById('kit').innerHTML+JSON.stringify(Object.entries(localStorage))")
     p.select_option('#difficulty','hard');shot(p,'archiv-quer')
-    p.tap('#archiveClose');p.tap('#new');p.wait_for_selector('#game:visible')
+    p.tap('#archiveClose');p.tap('#sonder');p.tap('#erst');p.tap('#new');p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[4]=='hard'
     p.tap('#pause');p.tap('#home');p.tap('#archiveButton')
     p.locator('#chapters button').first.tap();p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[4]=='hard'
-    p.tap('#pause');p.tap('#home');p.tap('#special');p.wait_for_selector('#editions:visible')
+    p.tap('#pause');p.tap('#home');p.tap('#sonder');p.tap('#special');p.wait_for_selector('#editions:visible')
     assert p.locator('#missions .missionRow').count()==5
     shot(p,'einsatzwahl-quer')
-    p.tap('#vault');p.wait_for_selector('#view:visible');p.wait_for_selector('#editions',state='hidden');assert p.evaluate('check.state()')[:3]==['vault','play',1]
+    p.tap('#vault');p.tap('#ausgabeplan .red');p.wait_for_selector('#view:visible');p.wait_for_selector('#editions',state='hidden');assert p.evaluate('check.state()')[:3]==['vault','play',1]
     assert p.evaluate('check.guns()')==[['pistol',True],['bow',False],['rifle',False]],p.evaluate('check.guns()')
     assert p.evaluate("document.getElementById('touch').classList.contains('mirrored')")
     for typ,points in [('touchStart',[dict(x=645,y=288)]),('touchMove',[dict(x=645,y=216)])]:
@@ -156,7 +156,7 @@ def touch(browser,url,errors):
     p.tap('#pause');p.tap('#home');p.tap('#archiveButton')
     p.select_option('#primary','sg550');p.select_option('#secondary','gl');p.select_option('#side','uzi')
     assert p.is_disabled('#quietStart') and not p.is_checked('#quietStart')
-    p.tap('#archiveClose');p.reload();ready(p);p.tap('#special');p.tap('#tower')
+    p.tap('#archiveClose');p.reload();ready(p);p.tap('#sonder');p.tap('#special');p.tap('#tower');p.tap('#ausgabeplan .red')
     p.wait_for_selector('#game:visible')
     assert p.evaluate('check.guns()')==[['uzi',False],['sg550',False],['gl',False]],p.evaluate('check.guns()')
     p.close()
@@ -172,7 +172,7 @@ def play(p,url,id,source,touch_mode):
     def advance(start,end):
         return p.evaluate('([a,b])=>check.tick(a,b)',[start,end])
     if id=='port':url+='?spieltest=1'
-    p.goto(url);ready(p);click('#special');click('#'+id);p.wait_for_selector('#game:visible')
+    p.goto(url);ready(p);click('#sonder');click('#special');click('#'+id);click('#ausgabeplan .red');p.wait_for_selector('#game:visible')
     load();advance(0,1);shot(p,id+'-start')
     if args.shots:
         for key in ['circuit0','circuit1','steam','cart']:
@@ -188,12 +188,12 @@ def play(p,url,id,source,touch_mode):
         if id=='tower' and stage==3:
             # Die Tür ist noch zu. Die gleiche Aufnahme muss auch direkt
             # nach dem Neuladen an den beiden Kopierern vorbeiführen.
-            p.reload();ready(p);click('#special');click('#'+id)
+            p.reload();ready(p);click('#sonder');click('#special');click('#'+id)
             p.wait_for_selector('#game:visible')
             assert p.evaluate('check.state()')[:3]==[id,'play',3]
             load()
     # Alles inklusive der in JS gehaltenen Rückfallkopie verwerfen.
-    p.reload();ready(p);click('#special');click('#restart-'+id)
+    p.reload();ready(p);click('#sonder');click('#special');click('#restart-'+id)
     p.wait_for_selector('#confirm:visible')
     if touch_mode:click('#no')
     else:p.keyboard.press('Escape')
@@ -227,7 +227,7 @@ def play(p,url,id,source,touch_mode):
             p.locator('#report').get_by_text('Testbericht lokal speichern').click()
         text=receipt.value.path().read_text('utf-8')
         assert 'Güterhafen' in text and 'Südsteg' in text and 'Indizien' not in text, text
-    click('#repeat');p.wait_for_selector('#game:visible')
+    click('#repeat');click('#ausgabeplan .red');p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[:3]==[id,'play',1]
     if touch_mode:click('#pause')
     else:p.keyboard.press('p')
@@ -235,7 +235,7 @@ def play(p,url,id,source,touch_mode):
     click('#home');click('#archiveButton');p.wait_for_selector('#records:visible')
     assert '/3' in p.inner_text('#records')
     click('#archiveClose');p.wait_for_selector('#menu:visible')
-    click('#special');click('#restart-'+id);click('#yes');p.wait_for_selector('#game:visible')
+    click('#sonder');click('#special');click('#restart-'+id);click('#yes');click('#ausgabeplan .red');p.wait_for_selector('#game:visible')
     assert p.evaluate('check.state()')[:3]==[id,'play',1]
 
 with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0),partial(Site,directory=str(GAME.parent))) as server,sync_playwright() as pw:

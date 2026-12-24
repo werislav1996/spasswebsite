@@ -125,7 +125,7 @@ const frei={
  bahnhof:[2,5,9,15],hotel:[11,13,15],server:[3,10,12,15],
  zug:[2,5,7,9,11,13,15],sturm:[2,6,11,15],villa:[13,15]
 }
-export function auftrag(s,e){return trainingsplatz(s)?streifen[e.id]:dienst[s.op||'story']?.[e.slot??e.id]}
+export function auftrag(s,e){return s.hof?null:trainingsplatz(s)?streifen[e.id]:dienst[s.op||'story']?.[e.slot??e.id]}
 export function schutzplan(s,version=2){
  s.schutzplan=version
  const liste=frei[s.op]

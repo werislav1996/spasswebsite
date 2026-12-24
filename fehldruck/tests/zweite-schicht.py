@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0)
     def start():
         p.goto(url);print('Lade Spiel',p.locator('body').inner_text()[:85],flush=True);p.wait_for_selector('#menu:visible,#fail:visible',timeout=60000)
         assert p.is_visible('#menu'),p.locator('body').inner_text()
-        click('#secondShift')
+        click('#sonder');click('#secondShift')
     def tick(a,b):
         return p.evaluate('([a,b])=>probe.tick(a,b)',[a,b])
     def load():

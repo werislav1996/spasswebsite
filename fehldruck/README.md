@@ -1,5 +1,9 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermissionen** findest du die **Erstausgabe**, die **Zweite Schicht** und die fünf **Einzeleinsätze**. Jede Gruppe zeigt ihren eigenen Fortschritt. Die Stufe stellst du oben in der Auswahl ein.
+
+**[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
+
 [Impact und Zerstörung](IMPACT.md) · [Spielkamerabilder vor und nach dem Umbau](previews/impact/index.html) · [Körperphysik](IMPACT-PHYSIK.md) · [Bruch und Deckung](IMPACT-UMGEBUNG.md)
 
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ADLERAUGE-ABNAHME.md) schützt du die letzte Werksbahn von Sonnrain. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) beschreibt den Stand vor dem [Umbau der 13 Kapitel](LEVELDESIGN.md). Der [lokale Nachtest](ORTSPRUEFUNG.md) dokumentiert die Änderungen in Kloten, Luzern, Schöllenen, Schattenried und Bern. Die [Anleitung für den steuerbaren Anflug in Adlerauge](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) enthält auch die Tasten für Controller und Touch.
@@ -26,7 +30,7 @@ Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss
 
 ## Die nächste Schicht
 
-Im Hauptmenü führt **Zweite Schicht** vom Zürcher Hauptbahnhof über Seehotel, Rechenzentrum, Güterzug und Industriehafen zur Verlagsvilla. Du kannst direkt einsteigen. Hast du schon eine Zeitung gedruckt, beeinflusst deine Ausgabe die verfügbaren Wege. Jede Schwierigkeitsstufe hat einen eigenen Fortschritt. Unter **Sondereinsätze** bleiben die fünf Einzelmissionen verfügbar.
+Unter **Sondermissionen** führt die **Zweite Schicht** vom Zürcher Hauptbahnhof über Seehotel, Rechenzentrum, Güterzug und Industriehafen zur Verlagsvilla. Du kannst direkt einsteigen. Hast du schon eine Zeitung gedruckt, beeinflusst deine Ausgabe die verfügbaren Wege. Jede Schwierigkeitsstufe hat einen eigenen Fortschritt. Unter **Einzeleinsätze** bleiben die fünf Einzelmissionen verfügbar.
 
 [Die sechs Kapitel und ihre Entscheidungen](ZWEITE-SCHICHT.md) · [Waffen und 3D-Werkstatt](WAFFEN.md) · [Werksschutz und Duelle](WERKSSCHUTZ.md) · [Aufgabenliste für Phase 7 und 8](PHASE-7-8.md)
 
@@ -115,7 +119,7 @@ Im Stammverzeichnis von **spasswebsite** genügt Python 3.
 python fehldruck/serve.py
 ~~~
 
-Öffne [das Druckhaus](http://127.0.0.1:8197/fehldruck/) oder [die Spielebibliothek](http://127.0.0.1:8197/index.html#spiele). «Neue Ausgabe» beginnt am Kiosk. «Üben» öffnet das [freie Gefecht](TRAINING.md) mit drei Wachen. In der Pause erreichst du den ruhigen Schiessstand und die Zeitprüfungen. Falls der Port belegt ist, akzeptiert das Skript etwa `--port 8198`. Mit Strg+C endet der lokale Server. Für die ES-Module und Tondateien braucht das Spiel HTTP und für die Grafik WebGL 2. Die Auslieferung funktioniert statisch unter einem Unterpfad. Alle Medien liegen lokal. Zum Spielen sind weder Node noch Python-Pakete erforderlich.
+Öffne [das Druckhaus](http://127.0.0.1:8197/fehldruck/) oder [die Spielebibliothek](http://127.0.0.1:8197/index.html#spiele). **Sondermissionen → Erstausgabe → Neue Ausgabe** beginnt am Kiosk. «Üben» öffnet das [freie Gefecht](TRAINING.md) mit drei Wachen. In der Pause erreichst du den ruhigen Schiessstand und die Zeitprüfungen. Falls der Port belegt ist, akzeptiert das Skript etwa `--port 8198`. Mit Strg+C endet der lokale Server. Für die ES-Module und Tondateien braucht das Spiel HTTP und für die Grafik WebGL 2. Die Auslieferung funktioniert statisch unter einem Unterpfad. Alle Medien liegen lokal. Zum Spielen sind weder Node noch Python-Pakete erforderlich.
 
 ## Bedienung
 
@@ -229,11 +233,13 @@ Am Archivschloss, am Leuchttisch und beim Lesen der drei Indizien ruht die Spiel
 
 Die fünf Abschnittsanfänge und der Sieg bilden sechs Kontrollpunkte. Der letzte Eintrag nach dem Sieg setzt vor dem Starthebel wieder ein. Der Spielstand liegt unter `nassfutter.fehldruck.v2`, die Einstellungen unter `nassfutter.fehldruck.options.v1`. Bei gesperrtem Speicher bleibt der Kontrollpunkt im aktuellen Tab verfügbar, bis die Seite neu lädt. Beim Tod übernimmt das Spiel den letzten gültigen Stand. «Neue Ausgabe» bestätigt das Überschreiben, «Noch einmal» startet aus dem Abspann direkt neu.
 
-## Sondereinsätze
+<a id="sondereinsätze"></a>
+
+## Einzeleinsätze
 
 Alle fünf Einsätze sind direkt anwählbar. In jedem gibt es ein Ziel und bis zu vier Abschnitte für die Wiederaufnahme. Du kannst früher ans Ziel gelangen und einen Kontrollpunkt auslassen. Die Raute folgt auch einem fahrenden Wagen oder weist auf den nächsten Aufgang. Für einen Weghinweis drücke H, halte LT und drücke das Steuerkreuz nach oben oder tippe auf den Auftrag. Mit F oder der Aktionstaste am Bildschirm bedienst du das Gerät in Reichweite.
 
-Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. Tippe auf den Namen, um den angezeigten Abschnitt auf der gewählten Stufe fortzusetzen. Für einen frischen Durchgang wählst du **Neu starten** und bestätigst die Rückfrage. Esc oder **Abbrechen** erhält den letzten Stand. Im Hauptmenü lädt **Fortsetzen** die Kampagne mit der gespeicherten Stufe. Alle Schlusssequenzen lassen sich mit F, der Leertaste, Esc oder der Schaltfläche überspringen.
+Beim Tod oder über **Pause → Letzter Kontrollpunkt** geht es vom letzten Abschnitt aus weiter. Tippe auf den Namen, um den angezeigten Abschnitt auf der gewählten Stufe fortzusetzen. Für einen frischen Durchgang wählst du **Neu starten** und bestätigst die Rückfrage. Esc oder **Abbrechen** erhält den letzten Stand. Unter **Erstausgabe → Fortsetzen** öffnest du das Druckhaus mit der gespeicherten Stufe. Alle Schlusssequenzen lassen sich mit F, der Leertaste, Esc oder der Schaltfläche überspringen.
 
 Ein gelber Kasten schaltet mit F das Licht des beschrifteten Bereichs. Dunkle Wege verkürzen die Sichtweite der Wachen. Wer einen Ausfall bemerkt, kann die Stelle untersuchen. Das rote Handrad stösst auf F oder bei einem Treffer Dampf aus. Er verdeckt sechs Sekunden die Sicht und ist nach 14 Sekunden wieder verfügbar. Mit dem roten Bügel am Rollwagen fährst du die Deckung entlang der Schiene. Gerät jemand in die Spur, hält der Wagen an.
 

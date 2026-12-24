@@ -77,7 +77,7 @@ function abzug(a){
   const g=a.body;
   // Der Bügel folgt von der Unterseite des Rahmens zum Griffansatz.
   // Die Öffnung bleibt auch beim Abknicken des Zeigefingers frei.
-  const ecken=[[-22,-73],[-38,-71],[-54,-65],[-60,-54],[-60,-22],[-55,-12]];
+  const ecken=a.id==='famas'?[[-24,-71],[-37,-72],[-54,-65],[-58,-56],[-57,-24],[-47,-16]]:[[-22,-73],[-38,-71],[-54,-65],[-60,-54],[-60,-22],[-55,-12]];
   for(let j=1;j<ecken.length;j++){
     const [y,z]=ecken[j-1],[v,w]=ecken[j];
     box(g,j===2?iron:coal,0,(y+v)/2,(z+w)/2,13,6.6,Math.hypot(y-v,z-w)+2,Math.atan2(y-v,w-z));

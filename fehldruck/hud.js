@@ -35,6 +35,7 @@ import {heatAt,reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,
 import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
+import {hofZeichen} from './werkhof-anzeige.js'
 export function createHUD(camera,audio,images,pages,photo,papers){
  const canvas=$('overlay'),c=canvas.getContext('2d'),puzzle=document.createElement('canvas')
  puzzle.width=1200;puzzle.height=640;$('negative').append(puzzle)
@@ -169,7 +170,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
  }
  const reserve=$('reserve'),timeKey=$('timeKey'),dots=$('screenDots')
  function gauge(s,opt,mobile){
-  const show=opt.bulletTime!==false&&focusAllowed(s)&&s.mode==='play'&&!amPult(s)
+  const show=opt.bulletTime!==false&&focusAllowed(s)&&s.mode==='play'&&!s.hof?.luft&&!amPult(s)
   const left=focusLeft(s),running=show&&left>0
   reserve.hidden=!show||!!s.sw?.seat;timeKey.hidden=!show||!mobile||timeKey.dataset.aus==='1'||!!s.sw?.seat
   dots.hidden=!running||opt.motion
@@ -348,6 +349,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play'||fern)return
+  if(s.hof){
+   hofZeichen(s,c,w,h,project,text,marker,mobile)
+   if(s.hof.luft)return
+  }
   if(amPult(s)){adlerAnzeige(c,s,w,h,project,mobile,pad,opt);return}
   const waerme=gun.optic==='thermal'&&!gun.akimbo&&s.w.aim>.72&&!s.w.outgoing&&!gun.under?.active&&!s.sw?.seat
   if(waerme){
@@ -358,7 +363,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    c.restore()
   }
   if(currentFocus?.key==='call'||f.call)paperDown=true
-  if(!s.op&&!s.practice&&!paperDown&&t<2.72){
+  if(!s.hof&&!s.op&&!s.practice&&!paperDown&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
    c.save();c.translate(mid,h*(.53+n));c.rotate(-.046+n*.32);c.drawImage(f.shot?pages[2]:pages[0],-width/2,-height/2,width,height);c.restore()
    if(f.shot&&t<2.22)text('PAK',mid+width*.29,h*.32,44,red,-.2)
@@ -390,7 +395,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const location=assignmentPoint(s,key),b=point(location)
    if(location!==target&&dist(b,point(target))>.2&&Math.abs(b.y-a.y)<2&&dist(b,p)>2.33)marker(b,false,map.tasks[key].tag)
   }
-  if(!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
+  if(!s.hof&&!s.practice&&s.w.aim<.5)for(const [key,pos] of Object.entries(map?.spots||spots)){
    if(key===target||map?.tasks[key]||!available(s,key))continue
    const b=itemPosition(s,key,pos)
    if(dist(b,p)<6.8&&clear(s,a,b,.61)&&Math.abs(p.y+1-b.y)<2.8)marker(b,false)
@@ -420,7 +425,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const g=q.gun,n=rounds(s.w,g)
    if(n||!compatible(s.w,g))marker(q,false,n?'+'+n:weaponSpec(s.w,g).name)
   }
-  if(!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
+  if(!s.hof&&!map&&!s.practice&&view.aim<.5)for(const key of optionsAt){
    if(!offered(s,key)||currentFocus?.key===key)continue
    const q=desks[key],b=point(q.pos)
    if(dist(p,b)<12&&Math.abs(p.y+1-b.y)<2.6&&clear(s,a,b,.37))marker(b,false,q.tag)

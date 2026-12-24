@@ -45,7 +45,7 @@ def test(browser,ids,mobile,dest,beobachten=False):
   p.add_init_script("localStorage.setItem('nassfutter.fehldruck.swissman.v1.kapitel','12')")
  if beobachten:p.add_init_script('window.neutral=true')
  p.goto(url,timeout=90000)
- p.wait_for_selector('#new:visible',timeout=50000)
+ p.wait_for_selector('#swissman:visible',timeout=50000)
  click=p.tap if mobile else p.click
  folge=p.evaluate("async()=>[...(await import('./swiss-reihenfolge.js')).folge]")
  assert folge==[1,2,3,4,5,6,7,13,8,9,10,11,12]

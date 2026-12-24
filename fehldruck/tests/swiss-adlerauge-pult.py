@@ -98,7 +98,7 @@ def pruefen(browser, url, w, h, low, args):
     else:
         page.add_init_script(PAD)
     page.goto(url)
-    page.wait_for_selector('#new:visible', timeout=95000)
+    page.wait_for_selector('#swissman:visible', timeout=95000)
     cdp = page.context.new_cdp_session(page)
 
     def warte(test):

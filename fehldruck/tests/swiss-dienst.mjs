@@ -10,7 +10,7 @@ import {stand,len,eyes,dist} from '../space.js'
 import {sitz,ausstieg} from '../swiss-fuhrpark.js'
 import {debugDienst,dienstSchritt,validSwissDienst} from '../swiss-dienst.js'
 import {transportTreffer} from '../swiss-konvoi.js'
-import {posten,luftposten} from '../swiss-dienstplan.js'
+import {posten,luftbesetzung} from '../swiss-dienstplan.js'
 const stumm=()=>{},dt=1/120
 const punkt=({x,y,z})=>({x,y,z})
 const eingabe={x:0,z:0,dx:0,dy:0}
@@ -143,7 +143,7 @@ function aus(s,e){
 let personen=0,reservisten=0
 for(let n=1;n<=bis;n++){
  const s=beginn(n),m=karte(s.op)
- const regulär=[...posten[n].flat(),...luftposten[n]||[]].reduce((sum,q)=>sum+q.rollen.length,0)
+ const regulär=[...posten[n].flat(),...(luftbesetzung(s.sw)||[])].reduce((sum,q)=>sum+q.rollen.length,0)
  assert.equal(s.enemies.length,regulär+m.reserve.reduce((sum,[k])=>sum+k,0))
  assert.equal(s.sw.reserve.length,3)
  assert.equal(new Set(s.enemies.map(e=>e.posten)).size,s.enemies.length)
@@ -158,4 +158,5 @@ for(let n=1;n<=bis;n++){
  personen+=regulär;reservisten+=s.enemies.length-regulär
  console.log(s.op,regulär+' Dienstposten, '+(s.enemies.length-regulär)+' Reservisten, '+s.sw.konvoi.length+' Fahrzeuge')
 }
-if(bis===12){assert.equal(personen,373+30+60);assert.equal(reservisten,96)}
+// Schutzflug ergänzt in 09 die drei Posten der Talwache.
+if(bis===12){assert.equal(personen,373+30+3+60);assert.equal(reservisten,96)}

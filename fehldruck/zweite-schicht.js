@@ -79,6 +79,13 @@ export function startKapitel(b,schreiben=true){
 
 const html=`<div id="schichtKopf"><small></small><h2 id="schichtTitel"></h2><div></div></div>
 <section id="schichtBlatt"></section><div id="schichtTasten"></div>`
+export function schichtStand(d){
+ const data=read(d),n=data?.chapters.length||0,id=folge[n]
+ const alt=data?.running&&id&&resumeMission(id,d)
+ const weiter=!!alt?.runId&&alt.runId===data.running
+ const ziel=weiter?'Fortsetzen · '+editions[id].name:!id?data.decision?'Abgeschlossen':'Schlussentscheid':editions[id].name
+ return {weiter,text:n+'/'+folge.length+' · '+ziel}
+}
 export function secondShift({begin,menu,dialog}){
  if(!book.startwaffen&&Object.keys(levels).some(d=>read(d)?.chapters.length))startwaffenFreigeben()
  const trigger=document.getElementById('secondShift')
@@ -89,16 +96,17 @@ export function secondShift({begin,menu,dialog}){
  link.rel='stylesheet';link.href=new URL('./zweite-schicht.css',import.meta.url).href
  document.head.append(link);document.body.append(pane)
  const find=q=>pane.querySelector(q),sheet=find('section'),actions=find('#schichtTasten')
- let data=null
+ let data=null,zurück
  function make(tag,text,parent=sheet){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
  function page(line,title){
-  dialog(null)
+  zurück=close;dialog(null)
   find('small').textContent=line;find('h2').textContent=title
   const rail=find('#schichtKopf div');rail.replaceChildren()
   for(const [i,id] of folge.entries()){
    const station=make('span',i+1+' · '+editions[id].name,rail)
    if(i<(data?.chapters.length||0))station.className='erledigt'
    else if(i===(data?.chapters.length||0))station.className='amZug'
+   else {station.textContent+=' · gesperrt';station.setAttribute('aria-disabled','true')}
   }
   actions.replaceChildren();sheet.replaceChildren()
   if(!pane.open)pane.showModal()
@@ -109,7 +117,7 @@ export function secondShift({begin,menu,dialog}){
   if(primary){el.className='red';el.focus({preventScroll:true})}
  }
  function close(){
-  pane.close();menu();trigger.focus({preventScroll:true})
+  pane.close();menu('secondShift')
  }
  function play(s,write){
   if(!write){pane.close();begin(s);return}
@@ -120,7 +128,7 @@ export function secondShift({begin,menu,dialog}){
  }
  function home(){
   if(data&&memory.has(key+data.difficulty))make('small','Speicher gesperrt · nur für diese Sitzung verfügbar')
-  button('schichtZurueck','Zum Titel',close)
+  button('schichtZurueck','Zurück',zurück)
  }
  function parts(b){
   for(const c of b.chapters){
@@ -145,7 +153,7 @@ export function secondShift({begin,menu,dialog}){
    button('schicht-'+id,options.length?'Start · '+endings[id].name:'Zum Hauptbahnhof',()=>start(id),!i&&!data)
   }
   if(book.chosen.length)make('small','Aktiv · '+book.chosen.map(id=>jobs[id][0]).join(' · '))
-  if(data)button('schichtBehalten','Bisherige Schicht behalten',overview,true)
+  if(data){zurück=()=>{overview();find('#schichtNeu')?.focus()};button('schichtBehalten','Bisherige Schicht behalten',zurück,true)}
   home()
  }
  function overview(){
@@ -156,7 +164,7 @@ export function secondShift({begin,menu,dialog}){
   if(n===6){if(data.decision)credits();else entscheiden();return}
   if(n===3&&!data.route){band();return}
   const id=folge[n],m=editions[id],s=data.running?resumeMission(id,d):null,restore=s&&s.runId===data.running
-  page('Zweite Schicht   /   '+levels[d]+'   /   '+(n+1)+' von 6',m.title)
+  page('Zweite Schicht   /   '+levels[d]+'   /   '+(n+1)+' von '+folge.length,m.title)
   make('h3',m.name+'   ·   '+(restore?m.sections[s.stage-1]:m.zone))
   make('p',m.lead);make('small',endings[data.source].name+'   /   '+(data.route==='offen'?'Die Redaktion kennt die Namen.':data.route==='schutz'?'Die Namen bleiben geschützt.':starts[data.source]))
   if(data.rules.length)make('p','Aktiv · '+data.rules.map(id=>jobs[id][0]).join(' · '))
@@ -195,9 +203,9 @@ export function secondShift({begin,menu,dialog}){
   parts(data);button('schichtNeu','Neue Schicht',setup);home()
  }
  trigger.addEventListener('click',overview)
- pane.addEventListener('cancel',e=>{e.preventDefault();close()})
+ pane.addEventListener('cancel',e=>{e.preventDefault();zurück()})
  return {
-  escape(){if(!pane.open)return false;close();return true},
+  escape(){if(!pane.open)return false;zurück();return true},
   report(s){
    if(!folge.includes(s.op))return false
    const d=s.difficulty||'normal',i=folge.indexOf(s.op)

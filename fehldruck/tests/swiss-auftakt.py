@@ -80,7 +80,7 @@ def pruefen(browser, url, fall):
     src = src.replace("resize();menu()", PROBE + "\nresize();menu()")
     page.route("**/fehldruck/main.js", lambda r: r.fulfill(content_type="text/javascript", body=src))
     page.goto(url, wait_until="domcontentloaded")
-    page.wait_for_selector("#new:visible", timeout=90000)
+    page.wait_for_selector("#swissman:visible", timeout=90000)
     def foto(name):
         if fall in ["Desktop","stumm"]:
             page.screenshot(path=ZIEL / f'{"Touch" if mobil else "Desktop"}-{name}.jpg', quality=91)

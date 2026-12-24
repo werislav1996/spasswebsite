@@ -515,6 +515,7 @@ function restoreCopy(raw,op){
   return s
 }
 export function save(s){
+  if(s.hof)return false
   let raw
   try{raw=JSON.stringify(s);if(!restore(raw))return false}catch{return false}
   memory=raw

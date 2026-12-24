@@ -1,6 +1,6 @@
 // Die neue Serie teilt nur Beschläge. Lage, Ladeweg und bewegliche Teile
 // sind im lokalen Koordinatensystem der jeweiligen Waffe beschrieben.
-import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,facette,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
 const T=globalThis.THREE;
 const huelle=new T.BoxGeometry();
 const kunststoff=new T.MeshBasicMaterial({color:0x8af2cf,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
@@ -82,8 +82,10 @@ function kasten(g,a,n,witness,h,d,w,c,glas=false,zweites=false){
   for(let j=0;j<3;j++)box(g,K,s*w,-h+13+j*6,0,3,3,d*.86);
  }
  bevel(g,K,0,-h,0,w*2+6,13,d+5,5);
- box(g,zweites?gelb:minze,0,-h+6,0,w*2+7,4,d+7);
- const q=glas?sichtreihe(g,n,h-17,d,2*w):witness(g,n,-a.side*(w+1.9),-6,0,h-17,d*.31);
+ const f1=a.id==='famas';
+ box(g,f1?iron:zweites?gelb:minze,0,-h+6,0,w*2+7,f1?2:4,d+7);
+ // Die Ladekontrolle bleibt am schmalen Fenster der dunklen F1-Kassette ablesbar.
+ const q=glas?sichtreihe(g,n,h-17,d,2*w):witness(g,n,-a.side*(w+1.9),-6,0,h-17,d*(f1?.12:.31));
  if(zweites)q.name='Sichtpatronen · Reserve';
  return [-a.side*(w+5),-h*.64,0];
 }
@@ -141,7 +143,7 @@ export function serienMagazin(g,a,n,witness,k){
  }
  const [h,d,w,c]=({
   g18:[119,36,13,coal],b93:[111,38,14,steel],mp7:[126,41,15,coal],vector:[123,44,16,schiefer],
-  scar:[135,65,20,sand],aug:[153,61,18,olive],famas:[144,55,17,iron],g36c:[152,56,17,schiefer],
+  scar:[135,65,20,sand],aug:[153,61,18,olive],famas:[78,55,17,0x30353b],g36c:[152,56,17,schiefer],
   vss:[105,58,17,coal],aa12:[142,72,21,iron]
  })[id]||[];
  if(!h)return null;
@@ -241,11 +243,70 @@ function kurz(a,{ironSights,witness}){
  Object.assign(a,{height:y,front,sight:sicht,off:p90?[-23,-53,-190]:v?[-24,-49,-229]:mp7?[-21,-49,-172]:[-22,-54,-318]});
 }
 
+// Geschlossene, gefaste Querschnitte von hinten nach vorne. Die Backen
+// des Tragebügels lassen sowohl den Durchgriff als auch die Visiernut frei.
+function famasF1(a,{ironSights,witness}){
+ const g=a.body,polymer=0x30363c,kappe=0x202328,blech=0x454b52;
+ function schale(farbe,mitte,...schnitte){
+  let alt;
+  for(const [z,u,o,b] of schnitte){
+   const r=Math.min(6,b*.46,(o-u)*.32),l=mitte-b,h=mitte+b;
+   const q=[[l+r,u,z],[h-r,u,z],[h,u+r,z],[h,o-r,z],[h-r,o,z],[l+r,o,z],[l,o-r,z],[l,u+r,z]];
+   for(let i=0;i<8;i++){
+    const j=(i+1)%8;
+    if(alt)facette(g,farbe,alt[i],q[i],q[j],alt[j]);
+    else facette(g,farbe,[mitte,(o+u)/2,z],q[i],q[j]);
+    if(z===schnitte.at(-1)[0])facette(g,farbe,[mitte,(o+u)/2,z],q[j],q[i]);
+   }
+   alt=q;
+  }
+ }
+ schale(polymer,0,[333,-93,41,29],[291,-90,42,32],[192,-51,28,31],[90,-44,29,31],[61,-32,30,28],[36,-19,29,27]);
+ schale(kappe,0,[348,-91,39,28],[342,-95,43,32],[329,-94,42,33]);
+ schale(0x393f45,0,[322,24,43,30],[249,24,45,33],[227,24,29,30]);
+ bevel(g,kappe,0,30,140,61,18,128,7);
+ schale(blech,0,[165,-46,-26,28],[150,-49,-26,28],[102,-70,-26,27],[77,-70,-22,27],[67,-52,-22,27]);
+ standard(a,witness,25,-39,128);
+ schale(polymer,0,[87,-24,26,26],[27,-19,32,26],[-40,-28,32,28],[-81,-29,32,27],
+  [-103,-35,32,30],[-228,-33,33,32],[-260,-26,29,29],[-277,-7,19,20]);
+ for(let i=0;i<5;i++)bevel(g,kappe,0,-28,-123-26*i,60,18,18,7);
+ const schlitten=a.slide=teil(g,'Schlitten');
+ for(const i of linksRechts){
+  bevel(g,K,i*31,10,133,5,21,109,2);
+  bevel(schlitten,blech,i*33,10,133,4,15,97,1.8);
+  box(schlitten,iron,i*35,15,133,1,2,83);
+  screw(g,i*32,-21,81,5);screw(g,i*33,32,266,3.5);
+  rod(g,iron,[i*33,-40,324],[i*33,-6,331],2.6);
+  legend(g,'F1',i*31.7,-19,145,21,10,PI*i/2,0,'#a7aaa6');
+  for(let j=0;j<5;j++)bevel(g,polymer,i*30,-18,-128-26*j,9,20,14,4);
+ }
+ // Die gerundeten Enden gehen in die Handschutzschalen über.
+ schale(polymer,0,[83,16,63,28],[78,16,79,28],[67,15,86,28],[42,11,86,27],[32,20,65,24]);
+ schale(polymer,0,[-223,22,66,25],[-236,12,86,27],[-251,12,83,28],[-260,12,71,28],[-273,8,23,22]);
+ schale(kappe,0,[67,60,74,24],[34,56,74,24],[26,60,74,24],[-215,60,74,24],[-231,54,74,24],[-245,59,74,24]);
+ for(const i of linksRechts){
+  schale(polymer,20*i,[76,57,77,7],[64,55,87,8],[34,56,88,8],[23,60,88,8],[-210,60,88,8],[-229,54,87,8],[-247,58,85,8],[-256,56,76,7]);
+  screw(g,i*29,33,51,5);
+  cyl(g,blech,i*32,31,-236,11,13,0,0,PI/2);
+  const f=teil(g,'Stützfuss',37*i,31,-236);
+  (a.bipod??=[]).push(f);
+  rod(f,kappe,[0,0,0],[0,0,265],6.5);rod(f,blech,[0,0,14],[0,0,82],8);
+  for(const z of [15,76,248])cyl(f,iron,0,0,z,8.5,4,PI/2);
+  bevel(f,kappe,0,0,265,15,31,14,4);screw(f,i*7,0,0,5);
+ }
+ const hebel=a.charger=teil(g,'Spannhebel');
+ bevel(hebel,blech,0,39,-82,18,26,11,4);
+ bevel(hebel,kappe,0,50,-82,26,7,16,3);a.spannpunkt=[-10,48,-82];
+ rohr(g,8,267,393,8.5,blech);barrel(g,iron,8,-281,14,10);
+ for(let i=0;i<10;i++)barrel(g,coal,8,-290-i*6.6,10,3);
+ ironSights(g,56,-237,93);
+ Object.assign(a,{height:8,front:393,sight:93,off:[-21,-41,-179]});
+}
 function lang(a,{ironSights,witness,scope}){
- const g=a.body,id=a.id,scar=id==='scar',aug=id==='aug',famas=id==='famas',bull=aug||famas,vss=id==='vss';
- const c=scar?sand:aug?olive:famas?schiefer:vss?wood:coal;
+ const g=a.body,id=a.id,scar=id==='scar',aug=id==='aug',bull=aug,vss=id==='vss';
+ const c=scar?sand:aug?olive:vss?wood:coal;
  const [front,mag,z,vorn,sicht]={
-  scar:[574,20,-143,430,70],aug:[472,30,137,312,93],famas:[459,25,151,294,103],
+  scar:[574,20,-143,430,70],aug:[472,30,137,312,93],
   g36c:[502,30,-128,395,82],vss:[569,10,-116,272,58]
  }[id];
  bevel(g,vss?schiefer:c,0,0,-73,62,70,262,12);
@@ -256,20 +317,12 @@ function lang(a,{ironSights,witness,scope}){
   for(const s of linksRechts){
    streak(g,nickel,s*33,9,130,136,2,.04);
    for(const k of [75,199,254])screw(g,s*34,4,k,4);
-   if(aug)rod(g,c,[s*19,-25,-105],[s*20,-107,-8],8);
+   rod(g,c,[s*19,-25,-105],[s*20,-107,-8],8);
   }
-  if(aug){
-   for(const k of [-95,-5])rod(g,olive,[0,29,k+39],[0,79,k],13);
-   bevel(g,olive,0,73,-52,36,18,157,6);
-   bevel(g,olive,0,1,-206,55,58,113,10);
-   rippen(g,K,28,4,-172,6,14,22,5,.22);
-  }else{
-   for(const s of linksRechts)for(const k of [-246,87])rod(g,c,[s*16,25,k],[s*16,84,k-23],12);
-   bevel(g,schiefer,0,83,-101,58,22,378,5);
-   rippen(g,iron,29,83,44,15,22,14,7);
-   bevel(g,iron,0,-1,-223,66,61,166,12);
-   for(let j=0;j<9;j++)bevel(g,coal,0,-5,-153-16*j,69,60,6,12);
-  }
+  for(const k of [-95,-5])rod(g,olive,[0,29,k+39],[0,79,k],13);
+  bevel(g,olive,0,73,-52,36,18,157,6);
+  bevel(g,olive,0,1,-206,55,58,113,10);
+  rippen(g,K,28,4,-172,6,14,22,5,.22);
  }else if(vss){
   bevel(g,wood,0,-8,-216,57,50,148,11);
   for(let j=0;j<6;j++)streak(g,leather,-29,-20+j*6,-214,113,3,.18);
@@ -299,10 +352,10 @@ function lang(a,{ironSights,witness,scope}){
  if(!bull)bevel(g,coal,0,-36,z,52,29,78,5);
  standard(a,witness,mag,bull?-38:-43,z);
  schloss(a,33,11,bull?98:-103,89);
- stempel(g,({scar:'SC  /  H',aug:'AUG',famas:'F A  /  3',g36c:'36 C',vss:'V S S'})[id],33,-13,-42,63);
- ironSights(g,famas?53:12,vss?-496:aug?-112:famas?-269:51-front,sicht);
+ stempel(g,({scar:'SC  /  H',aug:'AUG',g36c:'36 C',vss:'V S S'})[id],33,-13,-42,63);
+ ironSights(g,12,vss?-496:aug?-112:51-front,sicht);
  if(!bull)box(g,coal,0,(sicht+10)*.5,51-front,17,sicht-25,19);
- Object.assign(a,{height:8,front,sight:vss?83:sicht,off:[-20,-43,aug?-221:famas?-238:vss?-224:-302]});
+ Object.assign(a,{height:8,front,sight:vss?83:sicht,off:[-20,-43,aug?-221:vss?-224:-302]});
 }
 function schrot(a,{ironSights,witness}){
  const g=a.body,spas=a.id==='spas',front=spas?586:548;
@@ -397,5 +450,5 @@ function harpoon(a,{ironSights}){
 }
 export const serie={
  g18:pistole,b93:pistole,p90:kurz,vector:kurz,mp7:kurz,bizon:kurz,
- scar:lang,aug:lang,famas:lang,g36c:lang,vss:lang,spas:schrot,aa12:schrot,m60:gurtwaffe,mg42:gurtwaffe,harpoon
+ scar:lang,aug:lang,famas:famasF1,g36c:lang,vss:lang,spas:schrot,aa12:schrot,m60:gurtwaffe,mg42:gurtwaffe,harpoon
 };

@@ -4,6 +4,10 @@
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
+## Waffenschrank im Werkhof
+
+In **Überleben** beginnst du mit der Korrex 9. Am Schrank im HQ kaufst du mit **F** aus 47 Grundmodellen. Wähle Modell und Platz, bevor du den Preis bestätigst. Bei einer Waffe im Gepäck füllst du die gerade gewählte Munitionssorte auf. Die Einsatzcredits und die Umbauten im laufenden Spiel bleiben auf diesen Durchgang beschränkt. [Preise, Steuerung und FAMAS-Vergleich](WERKHOF.md)
+
 ## Materialausgabe vor dem Einsatz
 
 Bei SWISSMAN, den fünf Sondereinsätzen und den sechs Einsätzen der Zweiten Schicht kannst du deine Waffen vor dem Start ändern. Ein Modell belegt einen Platz. Das Feld **Waffenpaar** zeigt bei geeigneten Waffen getrennte Magazine an. Die zweite Hand bezieht ihre Munition aus der Reserve. **Zurück** verwirft die Auswahl. Bei einem Neustart vom Kontrollpunkt gilt der gespeicherte Bestand.

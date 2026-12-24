@@ -1314,14 +1314,14 @@ export function cast(scene,images,s,stage=scene){
  select(s)
  function update(s,dt,options={}){
   const {t,flags:f,p}=s
-  const kamera=options.spielansicht&&s.sw&&options.camera
+  const kamera=options.spielansicht&&(s.sw||s.hof)&&options.camera
   if(kamera)bildfeld.setFromProjectionMatrix(projektion.multiplyMatrices(kamera.projectionMatrix,kamera.matrixWorldInverse))
   for(const e of s.enemies){
    const r=rigs[e.id]
    if(r.root.userData.ir)waermePerson(r.root,false)
    if(r.actor!==e)assign(r,e,s)
    // Beide Beutewaffen sind eigenständige Szenengruppen ausserhalb von root.
-   if(e.board&&!deployed(s,e)){
+   if(e.board&&!deployed(s,e)||s.hof&&e.abgerechnet&&t-e.aus>3){
     r.root.visible=r.loot.visible=false
     if(r.second)r.second.loot.visible=false
     if(r.lamp)r.lamp.visible=false
@@ -1368,7 +1368,7 @@ export function cast(scene,images,s,stage=scene){
    }
   }
   spiegelbild(s)
-  if(s.op)return
+  if(s.op||s.hof)return
   const car=truck(s)
   const expressRoute=!!f.tour
   van.root.position.set(car.x,0,car.z);van.root.rotation.y=car.angle

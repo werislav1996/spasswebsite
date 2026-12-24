@@ -73,7 +73,7 @@ def capture(page, address, length, directory, hardware):
         cdp.send('Page.screencastFrameAck',{'sessionId':event['sessionId']})
     cdp.on('Page.screencastFrame',receive)
     cdp.send('Page.startScreencast',{'format':'jpeg','quality':91,'everyNthFrame':2 if hardware else 1})
-    page.locator('#new').click()
+    page.locator('#sonder').click();page.locator('#erst').click();page.locator('#new').click()
     page.wait_for_function('!!window.tape')
     print('Eingabegerät',page.evaluate("({touch:navigator.maxTouchPoints,coarse:matchMedia('(pointer:coarse)').matches,hidden:document.querySelector('#touch').hidden})"),flush=True)
     if page.is_visible('#touch'):

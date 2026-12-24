@@ -1,0 +1,47 @@
+/* Aufmacher und Ressorts behalten Satz, Papier und Tastaturrahmen der Titelseite. */
+#actions{margin-top:clamp(8px,1.9vh,22px)}
+#actions .einstieg,#gruppen .einstieg{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.13em .32em;font-size:clamp(19px,3.1vh,29px);padding:.4em .62em}
+.einstieg small{grid-column:1/-1;color:inherit;font:600 clamp(11px,1.58vh,15px)/1.28 Text,sans-serif;text-transform:none;letter-spacing:0}
+#actions #swissman{font-size:clamp(22px,3.95vh,38px);border-left:none;border-bottom:4px double var(--ink)}
+.einstieg b,#actions #swissman b{color:var(--mint);font:700 .72em monospace}
+#actions #swissman b{color:inherit}
+#actions #survival b{font: .73em Block}
+#actions #bestwelle,#gruppen button small:last-child{color:var(--mint)}
+#actions button:hover *,#gruppen button:hover *{color:var(--ink)}
+#gruppen,#erstausgabe{width:min(600px,94vw)}
+#gruppen label,#sortiment label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:bold}
+#erstKapitel,#sortiment,#luftwahl{display:grid;gap:6px;min-width:0}
+#erstKapitel button:disabled,#hofShop button:disabled{opacity:.5;cursor:default}
+#hofEnde p{white-space:pre-line;line-height:1.8}
+#game.werkhof :is(#alarm,#goal,#radio7),#game.hofLuft :is(#armament,#choices,#hint,#strip,#kurzbefehle,#salvage){display:none}
+#hofHud{position:absolute;z-index:2;top:var(--safe);left:var(--safe);max-width:calc(100% - 2 * var(--safe) - 55px);display:grid;gap:4px;justify-items:start;pointer-events:none}
+.hofLeiste,#sofort,#hqAlarm{color:var(--paper);background:#101113f2;padding:6px 12px;font:clamp(16px,2.45vh,24px)/1.12 Block;text-transform:uppercase;border-left:4px solid var(--mint)}
+.hofLeiste b{font-weight:400;display:block}.hofLeiste span{color:var(--mint);font:700 clamp(11px,1.57vh,16px)/1.4 monospace}
+#sofort{background:var(--red);pointer-events:auto;touch-action:manipulation;border:0}
+#hqAlarm{background:#b71917;border-color:#ffce78}
+dialog#hofShop:not([open]){display:none}
+#gruppen button.einstieg:hover small:last-child{color:var(--ink)}
+#hofShop{border:1px solid var(--ink);width:min(480px,94vw);overscroll-behavior:contain}
+#hofShop::backdrop{background:#10111675}
+#hofShop select{max-width:72%;min-height:37px}
+#hofShop h2{font-size:clamp(26px,5vh,42px)}
+#hofZeit{font-size:clamp(13px,1.9vh,18px);border-bottom:2px solid;padding:6px 0;position:sticky;top:0;background:var(--paper);z-index:1}
+#hofPreis{margin:5px 0}#quittung:empty{display:none}
+@media(max-width:600px),(max-height:480px){
+ #actions #swissman{font-size:clamp(19px,5.6vw,24px)}
+ #actions .einstieg,#gruppen .einstieg{font-size:19px;line-height:1.03}
+ #actions .einstieg small{font-size:11px}
+ #gruppen h2{font-size:clamp(24px,7vw,34px)}
+ #gruppen .row button,#erstausgabe .row button{font-size:17px}
+ #actions #survival b{font-size:14px}
+ #hofHud{left:8px;top:7px;gap:2px}
+ .hofLeiste,#sofort,#hqAlarm{font-size:14px;padding:4px 6px}
+ .hofLeiste span{font-size:10px}
+ #hofShop,#gruppen,#erstausgabe{padding:12px;gap:6px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #menu .menuPanel{width:min(57vw,490px);padding:10px 17px}
+ #menu h1{font-size:17cqw}#menu .deck{font-size:6.5cqw}
+ #actions .einstieg{padding:4px 8px}
+ #actions #survival small:last-child{grid-column:2;grid-row:2;text-align:right}
+}

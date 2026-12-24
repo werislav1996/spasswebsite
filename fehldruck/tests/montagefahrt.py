@@ -58,7 +58,7 @@ def run(b,url,film=None,shots=None):
  p.set_default_timeout(10000)
  def start():
   p.goto(url)
-  p.wait_for_selector('#new:visible',timeout=55000)
+  p.wait_for_selector('#swissman:visible',timeout=55000)
  def read():return p.evaluate('fahrt.lesen()')
  def bild():
   if film:film.stdin.write(p.screenshot(type='jpeg',quality=90))
@@ -96,7 +96,7 @@ def run(b,url,film=None,shots=None):
  p.select_option('#primary','mp5')
  p.select_option('#secondary','pump')
  p.check('#quietStart');p.click('#archiveClose')
- p.click('#special');p.click('#depot')
+ p.click('#sonder');p.click('#special');p.click('#depot');p.click('#ausgabeplan .red')
  v=tick(18)
  assert v['gun']['id']=='pistol' and v['stage']==1,v
  snap('01-korrex')
@@ -155,7 +155,7 @@ def run(b,url,film=None,shots=None):
  key='nassfutter.fehldruck.archiv.v1.mission.depot.normal'
  saved=p.evaluate('k=>JSON.parse(localStorage.getItem(k))',key)
  assert saved['stage']==2
- start();p.click('#special');p.click('#depot')
+ start();p.click('#sonder');p.click('#special');p.click('#depot')
  v=read()
  assert v['stage']==2 and v['gun']==saved['w']['slots'][1] and v['gun']['optic']=='holo' and v['gun']['silencer'],v
  assert v['shots']==4 and not p.evaluate("localStorage.getItem('nassfutter.fehldruck.werkstatt.v1')")

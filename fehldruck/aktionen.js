@@ -18,6 +18,7 @@ const bord={
 }
 export const amBug=s=>eigeneFahrt(s)?.pave?.station==='bug'
 export function waffenAktion(s){
+ if(s.hof?.luft)return s.hof.luft.art==='ac'?eintrag('alt',...bord.ac[wechsel(s.hof.luft)]):null
  if(s.sw?.adlerauge?.drohnen.aktiv)return eintrag('alt','swap','Wechsel',s.sw.adlerauge.drohnen.angriff)
  const {w,t}=s,g=current(w),id=g.id,v=eigeneFahrt(s)
  if(v){
@@ -57,7 +58,7 @@ export function waffenAktion(s){
  return options?alt(options[0],options[g.alt?2:1]):null
 }
 export function laufAktion(s){
- if(s.sw?.adlerauge?.drohnen.aktiv)return null
+ if(s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv)return null
  const g=current(s.w)
  if(!g.under||s.sw?.seat||s.held||s.transit)return null
  const werfer=g.support==='werfer',an=g.under.active
@@ -77,6 +78,7 @@ export function objektAktion(s,q){
  if(s.held&&!q)return use('hand','Ablegen')
  if(!q)return null
  const {key,text=''}=q
+ if(s.hof)return use(key==='ausstieg'?'exit':key==='pult'?'drone':'hand',text)
  if(key==='drohne')return s.sw.adlerauge.drohnen.aktiv?use('exit','Zurück'):use('drone','Drohne')
  if(key==='tuer'){
   const offen=s.sw.doors[q.extra].ziel===1,leise=s.sw.n===4

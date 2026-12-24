@@ -86,7 +86,7 @@ def prüfen(browser,url,dest):
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script(PAD)
     page.goto(url)
-    page.wait_for_selector('#new:visible',timeout=65000)
+    page.wait_for_selector('#swissman:visible',timeout=65000)
     page.set_default_timeout(8500)
     cdp=page.context.new_cdp_session(page)
     def taste(k):

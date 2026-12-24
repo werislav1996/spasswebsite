@@ -65,8 +65,8 @@ if __name__ == '__main__':
             page.on('console', lambda e: errors.append(e.text) if e.type == 'error' else None)
             page.set_default_timeout(28000)
             page.goto(f'http://127.0.0.1:{host.server_port}/fehldruck/')
-            page.wait_for_selector('#new:visible,#fail:visible')
-            assert page.is_visible('#new') and not errors, errors
+            page.wait_for_selector('#swissman:visible,#fail:visible')
+            assert page.is_visible('#swissman') and not errors, errors
             page.click('#careerOpen')
             page.click('[data-page="duell"]')
             for op in ('story','tower','depot','port','tunnel','vault'):

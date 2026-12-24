@@ -93,7 +93,7 @@ def pruefen(b,url,mobil,ziel):
  p.on('pageerror',lambda e:fehler.append(str(e)))
  p.on('response',lambda r:fehler.append((r.status,r.url)) if r.status>=400 else None)
  p.goto(url,wait_until='domcontentloaded')
- p.wait_for_selector('#new:visible',timeout=90000)
+ p.wait_for_selector('#swissman:visible',timeout=90000)
  def bild(name):
   if ziel:p.screenshot(path=str(ziel/f'{modus}-{name}.jpg'),quality=88)
  def druck(wechsel=False):

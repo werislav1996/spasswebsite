@@ -9,6 +9,15 @@ import {limits,plusReady,preferred,prefer,variants,kit,setKit,arms,outfitFor,lev
 
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const b=document.createElement(tag);b.textContent=text;return b}
+export function kapitelwahl(liste,begin,d){
+ liste.replaceChildren()
+ for(let n=1;n<names.length;n++){
+  const b=node('button','0'+n+'  /  '+names[n]),state=resumeChapter(n,d)
+  b.disabled=n>1&&!state
+  b.onclick=()=>{const s=state||fresh();s.replay=true;begin(s)}
+  liste.append(b)
+ }
+}
 export function archive(dialog,begin,launch,refreshIssues){
  // Auch vor Einführung der Laufbahn gespeicherte Bestzeiten anerkennen.
  if(!book.startwaffen&&(plusReady()||Object.keys(allEditions).some(id=>
@@ -62,13 +71,7 @@ export function archive(dialog,begin,launch,refreshIssues){
    card.append(node('b',editions[id].name+' · '+tag),node('p',caption))
    notes.append(card)
   }
-  $('chapters').replaceChildren();$('records').replaceChildren()
-  for(let n=1;n<names.length;n++){
-   const b=node('button','0'+n+'  /  '+names[n]),state=resumeChapter(n,d)
-   b.disabled=n>1&&!state
-   b.onclick=()=>{const s=state||fresh();s.replay=true;begin(s)}
-   $('chapters').append(b)
-  }
+  kapitelwahl($('chapters'),begin,d);$('records').replaceChildren()
   for(const op of [null,...Object.keys(allEditions)]){
    const r=best(op,d),assisted=best(op,d,true)
    if(allEditions[op]?.chronik&&!r&&!assisted)continue
@@ -89,7 +92,7 @@ export function archive(dialog,begin,launch,refreshIssues){
   for(const [i,[id,m]] of Object.entries(editions).entries()){
    const row=document.createElement('div'),b=document.createElement('button'),saved=resumeMission(id,d)
    row.className='missionRow';b.id=id
-   b.append(node('b','0'+(i+1)),m.name+' · '+m.title,node('span',saved?'Weiter · '+saved.stage+'/4 · '+m.sections[saved.stage-1]:m.lead))
+   b.append(node('b','0'+(i+1)),m.name+' · '+m.title,node('span',saved?'Weiter · '+saved.stage+'/'+m.sections.length+' · '+m.sections[saved.stage-1]:m.lead))
    b.onclick=()=>saved?begin(saved):launch(id,false)
    {
      const w=(saved||fresh(id)).w
@@ -105,14 +108,14 @@ export function archive(dialog,begin,launch,refreshIssues){
    }
    $('missions').append(row)
   }
-  dialog('editions')
+  dialog('editions');$('missions').querySelector('button')?.focus()
  }
  $('difficulty').onchange=$('variant').onchange=()=>{
   $('archiveWarning').textContent=prefer($('difficulty').value,$('variant').value)?'':'Nur in dieser Sitzung gespeichert'
   refresh()
  }
- $('archiveButton').onclick=()=>{refresh();refreshIssues();dialog('archive');$('archive').scrollTop=0}
- $('archiveClose').onclick=()=>dialog(null)
+ $('archiveButton').onclick=()=>{refresh();refreshIssues();dialog('archive');$('archive').scrollTop=0;$('archiveClose').focus()}
+ $('archiveClose').onclick=()=>{dialog(null);$('archiveButton').focus()}
  $('special').onclick=missions
  $('modeLabel').textContent=levels[preferred().difficulty]
  return missions

@@ -31,8 +31,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/')
-        p.click('#special')
-        p.click('#port')
+        p.click('#sonder');p.click('#special')
+        p.click('#port');p.click('#ausgabeplan .red')
         p.wait_for_selector('#game:visible')
         cmd=[str(args.ffmpeg),'-hide_banner','-loglevel','error','-f','image2pipe','-framerate','20',
              '-c:v','mjpeg','-i','pipe:0','-c:v','libvpx','-threads','3','-b:v','1350k','-y',str(args.output)]

@@ -42,6 +42,12 @@ float hash(vec2 p) {
   p3+=dot(p3,p3.yzx+33.33);
   return fract((p3.x+p3.y)*p3.z);
 }
+float belag(vec2 p){
+  vec2 f=fract(p),i=floor(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+             mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
 void main(){
   vec3 c=dye.rgb, n=normalize(norm);
   float mode=floor(dye.a+.5), d=length(cameraPosition-world), alpha=1.;
@@ -69,6 +75,14 @@ void main(){
     c*=1.-.47*max(rule(q.x,.009),rule(q.y,.009));
     c*=1.-.18*step(.934,tileTone);
     c*=1.-.3*(1.-smoothstep(0.,.11,abs(uv.y-5.)))*(1.-a.y);
+  } else if(mode==4. && weather.x==4.) {
+    // Flache Pfützen und unterbrochene Spiegelungen auf dem Werkhof.
+    float f=belag(uv*vec2(.18,.37))+.47*belag(uv*.86)+.16*belag(uv*2.88);
+    float wet=smoothstep(1.07,1.15,f+.077*(grain-.5)*fade);
+    float streak=.64+.36*hash(floor(uv*vec2(.64,16.)));
+    float sky=1.-smoothstep(.08,.72,abs(normalize(cameraPosition-world).y));
+    c*=.93+.09*grain*fade+.032*f;
+    c+=wet*(vec3(.07,.094,.11)+vec3(.23,.215,.184)*sky*streak);
   } else if(mode==4.) { // asphalt
     float ripple=hash(floor(uv*vec2(1.7,19.)));
     float noise=hash(floor(uv*vec2(1.,4.)));
@@ -128,7 +142,7 @@ void main(){
   if(mode!=1. && mode!=12. && mode!=13. && mode!=15. && mode!=16.) {
     // Lokaler Lichtabfall folgt der getroffenen Leuchte auch an senkrechten Flächen.
     // Der signierte Radius unterscheidet intakten Strahler und stromlosen Bereich.
-    if(d<36.){
+    if(d<36. && weather.x!=4.){
       vec4 f=world.x<35. ?
         (world.z<30.5 ? ${source('rolle')} : world.z<46. ? ${source('hoflicht')} : ${source('logenlicht')}) :
         (world.x<63. ? ${source('falz')} : world.z<34. ? ${source('satz')} : ${source('paket')});
@@ -181,17 +195,28 @@ void main(){
     }else if(mode==6.){
       c+=vec3(.087,.085,.08)*sheen*(.6+.4*grain);
     }
-    bool outside=weather.x==1.?world.y>=14.95:weather.x==2.?world.x>29.||world.z<55.:weather.x==3.;
-    if(outside && n.y>.78 && mode!=8.){
+    bool outside=weather.x==1.?world.y>=14.95:weather.x==2.?world.x>29.||world.z<55.:weather.x>=3.;
+    if(outside && n.y>.78 && mode!=8. && weather.x!=4.){
       float pool=smoothstep(.21,.89,hash(floor(uv*vec2(1.7,3.1)))+.154*grain);
       c=mix(c,c*vec3(.81,.857,.905)+vec3(.14,.18,.21)*sheen,pool);
       if(details>.5)c+=vec3(.119,.153,.184)*sheen*pool*max(0.,sin(uv.y*87.+tick*2.13+uv.x*4.));
     }
-    if(outside)light+=weather.y*(.11+.23*max(0.,dot(n,vec3(.4,.7,.47))));
+    if(outside && weather.x!=4.)light+=weather.y*(.11+.23*max(0.,dot(n,vec3(.4,.7,.47))));
+  }
+  if(weather.x==4. && mode!=1.){
+    light=max(.74,light)*(.96+.08*max(0.,n.y));
+    if(mode==4.) {
+      vec2 p=world.xz;
+      bool abend=(abs(p.x+.9)<9. && abs(p.y-7.86)<6.45) ||
+        (abs(p.x+31.4)<10.6 && abs(p.y-.93)<11.3) ||
+        (abs(p.x-29.3)<8.5 && abs(p.y-1.43)<11.75);
+      if(abend)light*=.73;
+    }
   }
   c*=light;
-  float fog=smoothstep(10.,82.,d);
-  c=mix(c,vec3(.57,.578,.565),fog*.82);
+  float fog=weather.x==4.?smoothstep(42.,149.,d):smoothstep(10.,82.,d);
+  if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(59.,115.,d));
+  else c=mix(c,vec3(.57,.578,.565),fog*.82);
   gl_FragColor=vec4(c,alpha);
 }`;
 

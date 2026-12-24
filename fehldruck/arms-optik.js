@@ -4,7 +4,7 @@ import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
  g18:[-19,31],b93:[-23,34],p90:[-230,78],vector:[-55,44],mp7:[-49,43],bizon:[-32,43],
- scar:[-49,46],aug:[-54,82],famas:[-54,94],g36c:[-59,73],vss:[-42,39],spas:[-35,42],aa12:[-64,53],
+ scar:[-49,46],aug:[-54,82],famas:[-65,87],g36c:[-59,73],vss:[-42,39],spas:[-35,42],aa12:[-64,53],
  m60:[-156,68],mg42:[-142,69],harpoon:[-59,53],quad:[-51,187],gatling:[-47,131],
  eagle:[-135,45],rotation:[-72,57],sechser:[-35,66],rifle:[-48,38],m82:[-65,56],bow:[-37,38],
  gl:[-47,64],rocket:[-43,109],flare:[-66,58],taser:[-35,45],shield:[-23,35],rivet:[-78,54],
@@ -226,6 +226,16 @@ function zielrahmen(a,z){
  return {g,y};
 }
 function sonderoptik(a,k,y,z){
+ if(a.id==='famas'&&k==='carry'){
+  const g=group(a.optik);
+  g.name='Diopter im Tragebügel';
+  bevel(g,K,0,79,56,25,11,12,3);
+  ring(g,coal,0,92,56,10,3.2);
+  ring(g,iron,0,92,58,9,1);
+  box(g,K,0,81,-237,5,18,9);
+  box(g,0xfcecb9,0,89,-232,2.8,4,1);
+  return {g,y:92};
+ }
  if(k==='reflex'&&a.id==='gatling')return temperaturvisier(a,y,z);
  if(k==='screen')return schutzscheibe(a,y,z);
  if(k==='frame')return zielrahmen(a,z);

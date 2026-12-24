@@ -149,14 +149,14 @@ def check(page,url,mobile,shots):
     page.on('response',lambda r:errors.append(str(r.status)+' '+r.url) if r.status>=400 else None)
     page.set_default_timeout(90000)
     page.goto(url)
-    page.wait_for_selector('#new:visible,#fail:visible')
-    assert not errors and page.locator('#new').is_visible(),(errors,page.locator('body').inner_text())
+    page.wait_for_selector('#swissman:visible,#fail:visible')
+    assert not errors and page.locator('#swissman').is_visible(),(errors,page.locator('body').inner_text())
     control='Touch' if mobile else 'F'
     button=page.locator('[data-key=use]')
     if mobile:
-        page.tap('#new')
+        page.tap('#sonder');page.tap('#erst');page.tap('#new')
     else:
-        page.click('#new')
+        page.click('#sonder');page.click('#erst');page.click('#new')
     page.wait_for_selector('#game:visible')
 
     def action():

@@ -69,7 +69,7 @@ with TemporaryDirectory() as folder,ThreadingHTTPServer(('127.0.0.1',0),partial(
         page=browser.new_page(viewport=dict(width=844,height=390) if args.mobil else dict(width=1366,height=768),is_mobile=args.mobil,has_touch=args.mobil)
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto('http://127.0.0.1:'+str(server.server_port)+'/fehldruck/')
-        page.wait_for_selector('#new:visible',timeout=90000)
+        page.wait_for_selector('#swissman:visible',timeout=90000)
         page.evaluate('([mobil,west,band])=>{window.quer=mobil;seehotel({west,frames:JSON.parse(band).frames})}',[args.mobil,west,band.read_text(encoding='utf8')])
         lauf=len(tape['frames'])
         for tick in sorted(set([1,lauf]+tape['blicke']+[n for n,_ in tape['cuts']]+list(range(120,lauf,120)))):
