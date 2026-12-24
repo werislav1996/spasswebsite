@@ -295,7 +295,7 @@ for(const id of ['revolver','mp5','rifle','fern','m82','pump','rotation']){
   const {s,e,emit}=room('tower')
   Object.assign(s.p,{x:29,z:45,yaw:Math.PI,pitch:-.41});Object.assign(e,{x:29,z:34})
   const g=makeGun(id)
-  setConfig(g,{...config(g),silencer})
+  setConfig(g,{...config(g),muzzle:silencer?'suppressor':'standard'})
   fire(s,id,'normal',emit,{silencer:g.silencer,silent:g.silencer})
   const loud=!silencer||['m82','rotation'].includes(id)
   assert.equal(e.state,loud?'inspect':'patrol',id)

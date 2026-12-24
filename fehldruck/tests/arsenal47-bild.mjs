@@ -65,7 +65,7 @@ for(const id of ids){
     const pos=rig.anchors()[row.key]
     if(!pos||!(pos.x>.01&&pos.x<.99&&pos.y>.01&&pos.y<.99))fehler.push([id,row.key,value,pos?.x,pos?.y])
     anker++
-    if(row.key==='silencer'&&schalldaempfer.includes(id))assert.equal(!!sichtbar(b,'Schalldämpfer'),value,id+' Dämpfer')
+    if(row.key==='muzzle'&&schalldaempfer.includes(id))assert.equal(!!sichtbar(b,'Schalldämpfer'),value==='suppressor',id+' Dämpfer')
     if(row.key==='schaft'&&klappbar(value)){
      const n=sichtbar(b,'Schaft · '+value)
      assert(n,id+' '+value)
@@ -111,7 +111,7 @@ function pruefeSitz(b,name){
  assert.fail(b.name+' · '+name+' ohne festen Unterbau')
 }
 for(const id of ['p90','vector','mp7','bizon','uzi','mp5','mp']){
- const {s,g,b,draw}=neu(id,{optic:'iron',silencer:true})
+ const {s,g,b,draw}=neu(id,{optic:'iron',muzzle:'suppressor',silencer:true})
  const pruefen=()=>{
   draw()
   pruefeSitz(b,'Korn')
@@ -135,7 +135,7 @@ for(const id of ['p90','vector','mp7','bizon','uzi','mp5','mp']){
 }
 for(const id of ids.filter(canPair)){
  assert(schalldaempfer.includes(id))
- const {s,g,b,draw}=neu(id,{akimbo:true,silencer:true})
+ const {s,g,b,draw}=neu(id,{akimbo:true,muzzle:'suppressor',silencer:true})
  const links=rig.scene.getObjectByName(id+'-L')
  let abstand=Infinity
  for(let i=0;i<124;i++){
@@ -159,7 +159,7 @@ for(const id of ids.filter(canPair)){
  paare++
 }
 {
- const g={id:'revolver',silencer:true,akimbo:true,laser:'on'}
+ const g={id:'revolver',muzzle:'suppressor',silencer:true,akimbo:true,laser:'on'}
  assert.equal(suppressorLength(g.id),204)
  const mass=suppressorSize(g.id)
  assert.equal(mass.offsetY+mass.height/2,16)
@@ -167,11 +167,11 @@ for(const id of ids.filter(canPair)){
  const model=benchModel(g.id,g)
  assert.equal(model.children.length,2)
  for(const side of model.children)assert(sichtbar(side,'Schalldämpfer'))
- const alt=benchModel('revolver',{...g,silencer:false})
+ const alt=benchModel('revolver',{...g,muzzle:'standard',silencer:false})
  for(const side of alt.children)assert(!sichtbar(side,'Schalldämpfer'))
 }
 {
- const {s,g,b,draw}=neu('double',{silencer:true,fireMode:'both'})
+ const {s,g,b,draw}=neu('double',{muzzle:'suppressor',silencer:true,fireMode:'both'})
  draw()
  const can=sichtbar(b,'Schalldämpfer'),hinge=sichtbar(b,'Kipplauf')
  assert.equal(can.parent,hinge)

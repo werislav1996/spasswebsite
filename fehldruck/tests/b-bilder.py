@@ -43,7 +43,7 @@ probe.PROBE = probe.PROBE.replace('window.umruesten=', """
    gl.render(scene,camera)
    return gl.domElement.toDataURL('image/jpeg',.92).split(',')[1]
  }
- window.daempfer=()=>commitConfig(s.w,{...config(gun()),silencer:true},s.t,emit)
+ window.daempfer=()=>commitConfig(s.w,{...config(gun()),muzzle:'suppressor'},s.t,emit)
  window.umruesten=""")
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument('--bilder',type=Path)
@@ -89,7 +89,7 @@ def lauf(browser,url,touch):
         tick(80)
         tick(1,alt=True)
         bild('touch-faecher')
-        start('eagle',silencer=True,akimbo=True,laser='on')
+        start('eagle',muzzle='suppressor',akimbo=True,laser='on')
         tick(18,aim=True)
         bild('touch-akimbo')
     else:
@@ -101,12 +101,12 @@ def lauf(browser,url,touch):
         assert 'Schalldämpfer' in tick(206)['visible']
         tick(52,aim=True)
         bild('eagle-offen')
-        start('eagle',laser='on',optic='dot',silencer=True)
+        start('eagle',laser='on',optic='dot',muzzle='suppressor')
         tick(52,aim=True)
         bild('eagle-visier')
         tick(4,pressed=True,fire=True,aim=True)
         bild('eagle-schuss')
-        start('eagle',akimbo=True,silencer=True)
+        start('eagle',akimbo=True,muzzle='suppressor')
         tick(24)
         bild('eagle-paar')
         page.evaluate('koffer()')
@@ -141,7 +141,7 @@ def lauf(browser,url,touch):
                 tick(54,inspect=True)
                 bild('gl-inspektion')
         for sek in [0,1,31,56]: profil('panzer-'+str(sek),sek)
-        start('m82',silencer=True)
+        start('m82',muzzle='suppressor')
         tick(48)
         for j,n in enumerate([1,10,19]):
             v=tick(n,fire=j==0,pressed=j==0)

@@ -17,7 +17,7 @@ export function sortiment(s,j,alle=book.startwaffen){
 }
 export function vorschlag(s,alle=book.startwaffen){
  const belegt=new Set()
- // Beim Zugschutz SG 550 und M82 auch mit freier Auswahl vorschlagen.
+ // Beim Zugschutz SIG SG 550 und Barrett M82A1 auch mit freier Auswahl vorschlagen.
  const wahl=[]
  for(const j of s.op==='swiss13'?[1,2,0]:[0,1,2]){
   const frei=sortiment(s,j,alle),standard=s.w.slots[j]?.id
@@ -80,7 +80,7 @@ export function startauswahl(s,begin,alle=book.startwaffen){
  feld.querySelector('h2').textContent=s.sw?kapitel(m):m.title
  info.textContent=s.op==='swiss01'?'Die Waffen liegen nach dem Intro im Koffer im Schlafzimmer.':
   s.op==='swiss13'&&alle?'Für den Zugschutz empfehlen wir die M82. Wählst du sie ab, liegt sie im Leitstand links am mittleren Fenster.':
-  s.op==='swiss13'?'Für den Zugschutz sind SG 550 und M82 mit Zielfernrohr reserviert.':
+  s.op==='swiss13'?'Für den Zugschutz sind SIG SG 550 und Barrett M82A1 mit Zielfernrohr reserviert.':
   s.sw?.mitgebracht?'Mitgeführte Modelle sind vorgemerkt. Die Ausgabe füllt die Startmunition auf.':
   alle?'Wähle zwei Hauptwaffen und eine Seitenwaffe.':
   s.sw?'Weitere Waffen findest du im Einsatz. Achte auf die beleuchteten Spinde.':'Deine Auswahl gilt für diesen Einsatz.'

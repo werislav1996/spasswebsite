@@ -49,7 +49,7 @@ for(const id of ids){
  const r=stand(id),{w,g}=r
  r.check()
  assert.equal(g.mag,GUNS[id].cap)
- for(const key of ['schaft','geklappt','optic','silencer','support','extra','grip','magazine']){
+ for(const key of ['schaft','geklappt','optic','muzzle','barrel','slide','carrier','support','extra','grip','magazine']){
   const row=groups(g).find(q=>q.key===key)
   if(!row)continue
   for(const o of row.options)if(!o.disabled){
@@ -124,27 +124,27 @@ for(const mode of ['pump','single']){
 }
 {
  const r=stand('revolver')
- r.umbau({silencer:true,akimbo:true},true)
+ r.umbau({muzzle:'suppressor',akimbo:true},true)
  assert.equal(suppressorLength('revolver'),204)
  const size=suppressorSize('revolver');assert.equal(size.height/2+size.offsetY,16)
- r.umbau({silencer:false});assert(!r.g.silencer)
+ r.umbau({muzzle:'standard'});assert(!r.g.silencer)
 }
 assert.equal(schalldaempfer.length,33)
 for(const id of ids){
  const r=stand(id),{g,w}=r
  assert(!groups(g).some(o=>o.key==='daempfer'))
  assert(!Object.hasOwn(config(g),'daempfer'))
- const option=groups(g).find(o=>o.key==='silencer')?.options.find(o=>o.value&&!o.disabled)
+ const option=groups(g).find(o=>o.key==='muzzle')?.options.find(o=>o.value==='suppressor'&&!o.disabled)
  assert.equal(!!option,schalldaempfer.includes(id),id)
  if(!option)continue
  const basis=weaponSpec(w,g).reach
- r.umbau({silencer:true});r.check()
+ r.umbau({muzzle:'suppressor'});r.check()
  assert(Math.abs(weaponSpec(w,g).reach-basis-suppressorLength(id)/1000)<1e-8,id)
  assert(dampedKey(id),id)
  r.druck('pressed');r.tick(40)
  const shot=r.shots()[0]
  assert(shot?.silent&&shot.silencer&&shot.action==='silenced',id)
- r.ende();r.umbau({silencer:false});r.check()
+ r.ende();r.umbau({muzzle:'standard'});r.check()
  assert.equal(weaponSpec(w,g).reach,basis,id)
 }
 {

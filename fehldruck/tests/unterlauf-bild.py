@@ -13,7 +13,7 @@ from browser import GAME, Handler
 PROBE = r"""
 window.werkprobe=async()=>{
  const {makeGun,createWeapons,current,commitConfig}=await import('./weapons.js')
- const {config,capacity,validConfig}=await import('./ausruestung.js')
+ const {setConfig,config,capacity,validConfig}=await import('./ausruestung.js')
  const {ausgabe,neuesModul}=await import('./unterlauf.js')
  const {unterlaufPunkt}=await import('./arms-punkte.js')
  const gun=()=>current(s.w)
@@ -25,7 +25,7 @@ window.werkprobe=async()=>{
    s.p.yaw=s.p.pitch=0;s.p.hp=100;s.p.armor=30
    w.underStock=ausgabe(true)
    w.slot=1;w.slots[1]=g
-   Object.assign(g,opts)
+   Object.assign(g,opts);setConfig(g,config(g))
    if(g.akimbo){g.leftLoaded=true;g.left=g.mag}
    if(['werfer','automatik','repetier'].includes(g.support))g.under={...neuesModul(),...opts.under}
    fx.reset();render(0);return g
@@ -73,7 +73,7 @@ window.werkprobe=async()=>{
      for(const support of ['werfer','repetier','automatik']){
       for(const magazine of ['standard','long','drum'])for(const optic of ['iron','holo','prism'])
        for(const laser of ['none','on'])for(const silencer of [false,true]){
-        Object.assign(g,{magazine,optic,laser,silencer,support,under:{...neuesModul(),active:true}})
+        Object.assign(g,{magazine,optic,laser,silencer,muzzle:silencer?'suppressor':'standard',support,under:{...neuesModul(),active:true}})
         if(!validConfig(g,null,config(g)))throw Error('Gesperrte Kombination '+JSON.stringify(config(g)))
         s.w.aim=optic==='iron'?0:1
         arms.render(renderer,s,0,options)
@@ -165,7 +165,7 @@ def check(browser,url,shots,quick=False,touch=False):
  if touch:
   for id in ['sg550','mp5']:
    for art in ['long','drum']:
-    start(id,magazine=art,optic='holo',laser='on',silencer=True,akimbo=id=='mp5',
+    start(id,magazine=art,optic='holo',laser='on',muzzle='suppressor',akimbo=id=='mp5',
           support='werfer' if id=='sg550' else 'none')
     if id=='sg550':
      takt(1,under=True)
@@ -183,7 +183,7 @@ def check(browser,url,shots,quick=False,touch=False):
   for k in ['werfer','repetier','automatik']:
    name=id+'-'+k
    typ='fire' if k=='werfer' else 'explosive'
-   start(id,magazine='drum',optic='holo',laser='on',silencer=True,support=k,under={'selected':typ})
+   start(id,magazine='drum',optic='holo',laser='on',muzzle='suppressor',support=k,under={'selected':typ})
    v=takt(1,under=True)
    assert not v['active']
    takt(17,name+'-umschalten')
@@ -211,24 +211,24 @@ def check(browser,url,shots,quick=False,touch=False):
   print(kombinationen,'Varianten mit 1 Magazin, 1 Modul und freiem Blick geprüft.',flush=True)
   for id in ['pistol','compact','eagle','mp','mp5','uzi','carbine','sg550','akm']:
    paar=id in ['mp','mp5','uzi']
-   start(id,magazine='drum',akimbo=paar,silencer=True,support='werfer' if id in ['carbine','sg550','akm'] else 'none',mag=0,reserve=120)
+   start(id,magazine='drum',akimbo=paar,muzzle='suppressor',support='werfer' if id in ['carbine','sg550','akm'] else 'none',mag=0,reserve=120)
    folge=[(.26,'ab'),(.56,'ein'),(.68,'sitz'),(1,'geladen')]
    if paar:folge=[(.14,'ab'),(.28,'ein'),(.36,'sitz'),(.78,'zweite'),(1,'geladen')]
    v=laden('drum-'+id,folge)
    assert v['teile']==['drum'] and v['mag']>0 and (not paar or v['left']>0),v
    koffer('drum-'+id+'-werkstatt')
   for id in ['eagle','revolver','m82','pump','rotation','fern']:
-   start(id,silencer=True,akimbo=id in ['eagle','revolver'])
+   start(id,muzzle='suppressor',akimbo=id in ['eagle','revolver'])
    takt(24,'leise-'+id)
    if id in ['eagle','revolver']:
-    start(id,silencer=True,laser='on',optic='iron')
+    start(id,muzzle='suppressor',laser='on',optic='iron')
     takt(52,'leise-'+id+'-offen',aim=True)
     takt(36)
-    start(id,silencer=True,akimbo=True)
+    start(id,muzzle='suppressor',akimbo=True)
    v=koffer('leise-'+id+'-werkstatt')
    assert 'Schalldämpfer' in v['visible'],v
   for support in ['vertical','angled','schraeg','kurz']:
-   start('sg550',support=support,laser='on',silencer=True,magazine='drum')
+   start('sg550',support=support,laser='on',muzzle='suppressor',magazine='drum')
    takt(24,'griff-'+support)
    koffer('griff-'+support+'-werkstatt')
   for k in ['werfer','automatik','repetier']:

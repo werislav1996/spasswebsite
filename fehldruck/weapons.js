@@ -1,3 +1,4 @@
+import {schaefte,schlittenFaktoren,festerLauf,festeMündung} from './werkstatt-teile.js';
 import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
 export {loads,takesLoad,validLoad,loadTypes,loadName,reserveOf} from './munition.js';
 import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen} from './arsenal-ladung.js';
@@ -6,7 +7,7 @@ import {mengeFür} from './ladungsprofile.js';
 import {schussbild} from './streuung.js';
 import {wall,eyes,vec,clear} from './space.js';
 import {ausgabe,modul,unterPlan,unterTypen,unterMechanik,unterPause,schalte,übungsVorrat} from './unterlauf.js';
-import {laserOffset,suppressorLength,suppressorSize,unterlaufPunkt} from './arms-punkte.js';
+import {laserOffset,laufDelta,aufsatzLaenge,suppressorSize,unterlaufPunkt} from './arms-punkte.js';
 import {capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft,trommelName} from './ausruestung.js';
 export {capacity} from './ausruestung.js';
 // Zeitbasis ist die Simulationsuhr, auch für Auswurf, Verschluss und Nachladen.
@@ -22,52 +23,52 @@ export function flamePressure(w,t){
 export const GUNS=Object.freeze({
   g18:weapon('Glock 18',17,.073,.117,2.65,.135,1.19,1.52,26,.016,.59,'Einzel oder Automatik · Paarbetrieb'),
   b93:weapon('Beretta 93R',15,.183,.139,2.55,.14,1.28,1.63,29,.014,.68,'Einzel oder Dreiersalve aus einer Hand'),
-  p90:weapon('P90',50,.069,.158,1.82,.102,1.91,2.26,21,.013,.69,'Obenliegendes Magazin · Einzel oder Auto'),
-  vector:weapon('Vector',19,.059,.137,1.68,.116,1.36,1.69,24,.015,.65,'Einzel, Zweiersalve oder Automatik'),
-  mp7:weapon('MP7',20,.066,.127,1.92,.123,1.29,1.55,21,.015,.64,'Ausziehbare Stütze · auch als Paar'),
+  p90:weapon('FN P90',50,.069,.158,1.82,.102,1.91,2.26,21,.013,.69,'Obenliegendes Magazin · Einzel oder Auto'),
+  vector:weapon('KRISS Vector',19,.059,.137,1.68,.116,1.36,1.69,24,.015,.65,'Einzel, Zweiersalve oder Automatik'),
+  mp7:weapon('HK MP7A1',20,.066,.127,1.92,.123,1.29,1.55,21,.015,.64,'Ausziehbare Stütze · auch als Paar'),
   bizon:weapon('PP-19 Bizon',48,.082,.172,2.21,.13,1.91,2.21,24,.016,.76,'Schneckenmagazin · Einzel oder Auto'),
-  scar:weapon('SCAR-H',20,.123,.24,5.47,.216,1.96,2.43,60,.009,.92,'Schweres Gewehr mit wechselbarem Unterlauf'),
-  aug:weapon('AUG',30,.089,.177,2.96,.153,1.84,2.29,38,.011,.78,'Kurzes Gehäuse · Magazin an der Schulter'),
-  famas:weapon('FAMAS',25,.073,.182,3.41,.14,1.87,2.18,34,.012,.81,'Schnelle Dreiersalve · Einzel oder Auto'),
-  g36c:weapon('G36C',30,.086,.177,3.14,.145,1.62,2.04,36,.011,.77,'Koppelmagazin · R schwenkt, leer aus Reserve laden'),
+  scar:weapon('FN SCAR-H',20,.123,.24,5.47,.216,1.96,2.43,60,.009,.92,'Schweres Gewehr mit wechselbarem Unterlauf'),
+  aug:weapon('Steyr AUG A1',30,.089,.177,2.96,.153,1.84,2.29,38,.011,.78,'Kurzes Gehäuse · Magazin an der Schulter'),
+  famas:weapon('FAMAS F1',25,.073,.182,3.41,.14,1.87,2.18,34,.012,.81,'Schnelle Dreiersalve · Einzel oder Auto'),
+  g36c:weapon('HK G36C',30,.086,.177,3.14,.145,1.62,2.04,36,.011,.77,'Koppelmagazin · R schwenkt, leer aus Reserve laden'),
   vss:{...weapon('VSS Vintorez',10,.144,.225,3.1,.192,1.67,2.05,69,.005,.92,'Fest gedämpft · Glas 2–5× oder Automatik'),range:114},
-  spas:weapon('SPAS-12',6,.79,.222,11,.36,3.39,3.39,19,.065,.964,'B schaltet zwischen Pumpe und Halbautomatik',9),
+  spas:weapon('Franchi SPAS-12',6,.79,.222,11,.36,3.39,3.39,19,.065,.964,'B schaltet zwischen Pumpe und Halbautomatik',9),
   aa12:weapon('AA-12',8,.239,.249,6.05,.217,2.27,2.67,13,.074,.935,'Einzel oder Automatik · Kasten oder Trommel',9),
   m60:weapon('M60',60,.117,.278,5.58,.224,3.63,4.02,54,.014,1.019,'Schwere kurze Folgen · auflegen für mehr Ruhe'),
-  mg42:weapon('MG42',50,.051,.282,3.87,.187,3.47,3.92,32,.019,1.077,'Sofortiges Dauerfeuer · Hitze beachten'),
-  harpoon:{...weapon('Harpunengewehr',1,.81,.251,5.8,.36,1.69,2.02,188,.006,.91,'Einzelschuss · B holt eine freie Harpune ein'),range:55},
-  pistol:weapon('Korrex 9',capacity({id:'pistol'}),.20,.14,4,.17,1.12,1.42,37,.012,.66,'Schalldämpfer auf- und abschrauben'),
-  mp:weapon('Lettern 36',capacity({id:'mp'}),.078,.16,2,.11,1.38,1.67,23,.016,.70,'Dauerfeuer oder Dreiersalve'),
-  bow:weapon('Falke',capacity({id:'bow'}),1.22,.23,1.5,.23,1.22,1.22,140,.004,.84,'Zwei Zoomstufen · Bolzen aus Holz bergen'),
-  revolver:weapon('Setzer .44',capacity({id:'revolver'}),.44,.21,10,.35,1.86,2.08,82,.015,.71,'Hahn für Präzisionsschuss spannen'),
-  rifle:weapon('Randnotiz',capacity({id:'rifle'}),1.08,.34,7,.51,1.96,2.35,144,.008,.97,'Atem halten und stärker vergrössern'),
-  pump:weapon('Walze 12',capacity({id:'pump'}),.82,.26,12,.41,2.95,2.95,19,.071,.93,'Zurückstossen · einzeln nachladen',10),
-  carbine:weapon('Spalte 5',capacity({id:'carbine'}),.126,.20,3.5,.19,1.52,1.86,43,.009,.87,'Einzelfeuer oder Automatik'),
-  dual:weapon('Doppel-Korrex',capacity({id:'dual'}),.111,.14,5,.19,1.92,2.28,37,.032,.66,'Loge · Reserve für die Korrex 9'),
-  double:weapon('Schlussstrich',capacity({id:'double'}),.225,.22,11,.35,1.51,1.86,16,.063,.86,'Einzeln oder beide Läufe auf einmal',9),
-  lmg:weapon('Dauerauftrag',capacity({id:'lmg'}),.094,.31,4.6,.18,2.67,3.08,32,.024,.99,'Dauerfeuer oder Fünfersalve · geduckt abstützen'),
-  lever:weapon('Nachtrag',capacity({id:'lever'}),.68,.19,6.6,.35,3.25,3.25,81,.011,.92,'Gezielt oder schnell aus der Hüfte repetieren'),
-  compact:weapon('Kleingedrucktes',capacity({id:'compact'}),.175,.097,3.1,.135,1.01,1.26,31,.017,.49,'Einzelfeuer oder Doppelschuss'),
-  nail:{...weapon('Locher',capacity({id:'nail'}),.155,.17,2.1,.14,1.48,1.73,68,.009,.68,'Leise nageln oder Hochdruck · kostet zwei Nägel'),range:38},
-  bar:{...weapon('Schlagzeile',capacity({id:'bar'}),.41,.15,0,.16,0,0,67,0,.73,'Querhieb oder schwerer Schlag von oben'),range:2.1},
-  flare:{...weapon('Leuchtfeuer',capacity({id:'flare'}),1.08,.187,8,.36,1.24,1.48,28,.016,.57,'Blendblitz oder Leuchtsatz für die Umgebung'),range:38},
-  rivet:{...weapon('Nietwerk',capacity({id:'rivet'}),.676,.246,6.8,.4,1.71,2.07,125,.008,.87,'Einzelbolzen oder zwei Bolzen mit Durchschlag'),range:56},
-  shield:{...weapon('Deckblatt',capacity({id:'shield'}),.27,.192,5.1,.22,1.77,2.02,32,.019,.63,'Schild heben oder senken · beim Schuss kurz offen'),range:49},
-  mp5:weapon('MP5',capacity({id:'mp5'}),.081,.149,1.95,.097,1.34,1.76,25,.013,.71,'Dauerfeuer, Dreiersalve oder Einzelfeuer'),
-  uzi:weapon('Mini-Uzi',capacity({id:'uzi'}),.053,.113,3.2,.158,1.09,1.35,18,.021,.555,'Dauerfeuer oder Einzelfeuer'),
-  sg550:weapon('SG 550',capacity({id:'sg550'}),.097,.242,3.3,.172,1.59,1.97,42,.008,.93,'Dauerfeuer, Dreiersalve oder Einzelfeuer'),
+  mg42:weapon('MG 42',50,.051,.282,3.87,.187,3.47,3.92,32,.019,1.077,'Sofortiges Dauerfeuer · Hitze beachten'),
+  harpoon:{...weapon('Pneumatisches Harpunengewehr',1,.81,.251,5.8,.36,1.69,2.02,188,.006,.91,'Einzelschuss · B holt eine freie Harpune ein'),range:55},
+  pistol:weapon('SIG Sauer P226',capacity({id:'pistol'}),.20,.14,4,.17,1.12,1.42,37,.012,.66,'Schalldämpfer auf- und abschrauben'),
+  mp:weapon('HK UMP45',capacity({id:'mp'}),.078,.16,2,.11,1.38,1.67,23,.016,.70,'Dauerfeuer oder Dreiersalve'),
+  bow:weapon('Compoundarmbrust',capacity({id:'bow'}),1.22,.23,1.5,.23,1.22,1.22,140,.004,.84,'Zwei Zoomstufen · Bolzen aus Holz bergen'),
+  revolver:weapon('Smith & Wesson Model 29',capacity({id:'revolver'}),.44,.21,10,.35,1.86,2.08,82,.015,.71,'Hahn für Präzisionsschuss spannen'),
+  rifle:weapon('Remington 700',capacity({id:'rifle'}),1.08,.34,7,.51,1.96,2.35,144,.008,.97,'Atem halten und stärker vergrössern'),
+  pump:weapon('Remington 870',capacity({id:'pump'}),.82,.26,12,.41,2.95,2.95,19,.071,.93,'Zurückstossen · einzeln nachladen',10),
+  carbine:weapon('Colt M4A1',capacity({id:'carbine'}),.126,.20,3.5,.19,1.52,1.86,43,.009,.87,'Einzelfeuer oder Automatik'),
+  dual:weapon('SIG Sauer P226 Akimbo',capacity({id:'dual'}),.111,.14,5,.19,1.92,2.28,37,.032,.66,'Loge · Reserve für die SIG Sauer P226'),
+  double:weapon('Baikal MP-43',capacity({id:'double'}),.225,.22,11,.35,1.51,1.86,16,.063,.86,'Einzeln oder beide Läufe auf einmal',9),
+  lmg:weapon('FN Minimi',capacity({id:'lmg'}),.094,.31,4.6,.18,2.67,3.08,32,.024,.99,'Dauerfeuer oder Fünfersalve · geduckt abstützen'),
+  lever:weapon('Winchester 1894',capacity({id:'lever'}),.68,.19,6.6,.35,3.25,3.25,81,.011,.92,'Gezielt oder schnell aus der Hüfte repetieren'),
+  compact:weapon('SIG Sauer P229',capacity({id:'compact'}),.175,.097,3.1,.135,1.01,1.26,31,.017,.49,'Einzelfeuer oder Doppelschuss'),
+  nail:{...weapon('Druckluft-Nagelpistole',capacity({id:'nail'}),.155,.17,2.1,.14,1.48,1.73,68,.009,.68,'Leise nageln oder Hochdruck · kostet zwei Nägel'),range:38},
+  bar:{...weapon('Brechstange',capacity({id:'bar'}),.41,.15,0,.16,0,0,67,0,.73,'Querhieb oder schwerer Schlag von oben'),range:2.1},
+  flare:{...weapon('Signalpistole',capacity({id:'flare'}),1.08,.187,8,.36,1.24,1.48,28,.016,.57,'Blendblitz oder Leuchtsatz für die Umgebung'),range:38},
+  rivet:{...weapon('Schweres Nagelgewehr',capacity({id:'rivet'}),.676,.246,6.8,.4,1.71,2.07,125,.008,.87,'Einzelbolzen oder zwei Bolzen mit Durchschlag'),range:56},
+  shield:{...weapon('Ballistikschild',capacity({id:'shield'}),.27,.192,5.1,.22,1.77,2.02,32,.019,.63,'Schild heben oder senken · beim Schuss kurz offen'),range:49},
+  mp5:weapon('HK MP5A3',capacity({id:'mp5'}),.081,.149,1.95,.097,1.34,1.76,25,.013,.71,'Dauerfeuer, Dreiersalve oder Einzelfeuer'),
+  uzi:weapon('IMI Mini Uzi',capacity({id:'uzi'}),.053,.113,3.2,.158,1.09,1.35,18,.021,.555,'Dauerfeuer oder Einzelfeuer'),
+  sg550:weapon('SIG SG 550',capacity({id:'sg550'}),.097,.242,3.3,.172,1.59,1.97,42,.008,.93,'Dauerfeuer, Dreiersalve oder Einzelfeuer'),
   akm:weapon('AKM',capacity({id:'akm'}),.112,.235,5.3,.245,1.71,2.04,53,.013,.907,'Dauerfeuer oder Einzelfeuer'),
-  fern:{...weapon('Fernsatz',5,1.46,.43,10,.59,2.21,2.65,168,.0015,1.045,'Glas 5–10× · langer Verschlusshub'),range:152},
-  flamer:{...weapon('Hitzesatz',80,.1,.29,.56,.119,2.39,2.71,10,0,.735,'Bündel oder breiter Fächer · doppelter Verbrauch'),range:7.8},
-  m82:{...weapon('Barrett M82',capacity({id:'m82'}),.74,.48,16,.62,2.48,2.92,228,.008,1.12,'Optik 4–8× · ruhig auflegen'),range:145},
-  gl:{...weapon('Granatwerfer',capacity({id:'gl'}),.68,.26,8,.33,1.97,1.97,135,.009,.81,'Einzellader · Flugbahn mit Bogen'),range:65},
-  rocket:{...weapon('Raketenwerfer',capacity({id:'rocket'}),.97,.38,9,.42,2.72,2.72,190,.006,.945,'Schulterwerfer · Sicherheitsabstand halten'),range:110},
-  eagle:weapon('Desert Eagle',capacity({id:'eagle'}),.31,.19,11.3,.46,1.39,1.77,69,.009,.708,'Einzelschuss · vor dem nächsten Treffer beruhigen lassen'),
-  rotation:weapon('Rotationsdruck',capacity({id:'rotation'}),.184,.31,8,.32,2.18,2.62,13,.087,.92,'Einzel- oder Dauerfeuer · breite Schrotladung',9),
-  sechser:{...weapon('Sechserdruck',capacity({id:'sechser'}),.73,.37,10,.48,2.52,4.2,135,.009,.86,'Sechs Kammern · einzeln nachladen'),range:65},
-  taser:{...weapon('Distanz-Taser',capacity({id:'taser'}),.44,.16,2,.16,1.17,1.17,0,.006,.53,'Kontakte · Reichweite 11 m'),range:11},
-  quad:{...weapon('Vierdruck',4,.275,.39,6,.27,3.25,3.25,88,.003,.96,'B · Zielsuche nur bei Standard, Panzer und EMP'),range:100},
-  gatling:weapon('Dauerfeuer',120,.05,.41,1.68,.17,4.1,4.1,21,.022,1.02,'B · Vorrotation · Auf Hitze achten')
+  fern:{...weapon('Accuracy International AWM',5,1.46,.43,10,.59,2.21,2.65,168,.0015,1.045,'Glas 5–10× · langer Verschlusshub'),range:152},
+  flamer:{...weapon('Flammenwerfer',80,.1,.29,.56,.119,2.39,2.71,10,0,.735,'Bündel oder breiter Fächer · doppelter Verbrauch'),range:7.8},
+  m82:{...weapon('Barrett M82A1',capacity({id:'m82'}),.74,.48,16,.62,2.48,2.92,228,.008,1.12,'Optik 4–8× · ruhig auflegen'),range:145},
+  gl:{...weapon('M79 Thumper',capacity({id:'gl'}),.68,.26,8,.33,1.97,1.97,135,.009,.81,'Einzellader · Flugbahn mit Bogen'),range:65},
+  rocket:{...weapon('RPG-7',capacity({id:'rocket'}),.97,.38,9,.42,2.72,2.72,190,.006,.945,'Schulterwerfer · Sicherheitsabstand halten'),range:110},
+  eagle:weapon('Desert Eagle .50 AE',capacity({id:'eagle'}),.31,.19,11.3,.46,1.39,1.77,69,.009,.708,'Einzelschuss · vor dem nächsten Treffer beruhigen lassen'),
+  rotation:weapon('USAS-12',capacity({id:'rotation'}),.184,.31,8,.32,2.18,2.62,13,.087,.92,'Einzel- oder Dauerfeuer · breite Schrotladung',9),
+  sechser:{...weapon('Milkor MGL',capacity({id:'sechser'}),.73,.37,10,.48,2.52,4.2,135,.009,.86,'Sechs Kammern · einzeln nachladen'),range:65},
+  taser:{...weapon('TASER X26',capacity({id:'taser'}),.44,.16,2,.16,1.17,1.17,0,.006,.53,'Kontakte · Reichweite 11 m'),range:11},
+  quad:{...weapon('M202 FLASH',4,.275,.39,6,.27,3.25,3.25,88,.003,.96,'B · Zielsuche nur bei Standard, Panzer und EMP'),range:100},
+  gatling:weapon('M134 Minigun',120,.05,.41,1.68,.17,4.1,4.1,21,.022,1.02,'B · Vorrotation · Auf Hitze achten')
 });
 // Keine eigenen Trageplätze, Weltwaffen oder zusätzlichen Meisterschaften.
 export const MODULE=Object.freeze({
@@ -79,17 +80,17 @@ export const MODULE=Object.freeze({
 // Die Seriennummer, das Magazin und der Platz im Inventar bleiben beim
 // Umbau erhalten. Auch beim Wegstecken gilt die jeweils sichtbare Waffe.
 export const VARIANTS=Object.freeze({
-  prisma:{...GUNS.rifle,id:'rifle',name:'Prisma 7',damage:193,rate:1.32,kick:10,spread:.0018,reach:1.018,
+  prisma:{...GUNS.rifle,id:'rifle',name:'Remington 700 Prisma',damage:193,rate:1.32,kick:10,spread:.0018,reach:1.018,
     hint:'Prismenoptik · 3–6-fach, Hartkern, schwerer Verschluss'},
-  kurier:{...GUNS.mp,id:'mp',name:'Kurier 17',damage:20,rate:.071,kick:1.48,spread:.012,reach:.81,
+  kurier:{...GUNS.mp,id:'mp',name:'HK UMP45 SD',damage:20,rate:.071,kick:1.48,spread:.012,reach:.81,
     hint:'Integrierter Dämpfer · leise Salven, weniger Einzelschaden'},
-  match:{...GUNS.pistol,id:'pistol',name:'Korrex 9 · Präzision',kick:2.45,spread:.0065,rate:.235,reach:.695,
+  match:{...GUNS.pistol,id:'pistol',name:'SIG Sauer P226 Match',kick:2.45,spread:.0065,rate:.235,reach:.695,
     hint:'Kompensator · weniger Rückstoss und Streuung, langsamere Schussfolge'},
-  kurz:{...GUNS.mp,id:'mp',name:'Lettern 36 · Kurzlauf',ads:.105,reach:.641,spread:.022,
+  kurz:{...GUNS.mp,id:'mp',name:'HK UMP45 CQB',ads:.105,reach:.641,spread:.022,
     hint:'Kurzlauf · schneller im Anschlag, mehr Streuung'},
-  sturm:{...GUNS.carbine,id:'carbine',name:'Spalte 5 · Sturm',ads:.265,kick:2.1,spread:.0062,reach:.926,
+  sturm:{...GUNS.carbine,id:'carbine',name:'Colt M4A1 Assault',ads:.265,kick:2.1,spread:.0062,reach:.926,
     hint:'Mündungsbremse und Schulterpolster · ruhige Salven, langsamer im Anschlag'},
-  sehne:{...GUNS.bow,id:'bow',name:'Falke · Schnellzug',rate:.90,empty:.90,tactical:.90,damage:102,
+  sehne:{...GUNS.bow,id:'bow',name:'Compoundarmbrust Schnellzug',rate:.90,empty:.90,tactical:.90,damage:102,
     hint:'Hebelspanner mit Umlenkrollen · schneller gespannt, weniger Schaden'}
 });
 export function loadedSpec(id,v,k){
@@ -100,11 +101,27 @@ export function variantFor(w,g=current(w)){
   const id=w.mods?.[g.id]?.variant??w.variant;
   return VARIANTS[id]?.id===g.id?id:null;
 }
+const vorhandeneWaffen=(w,welt)=>new Set([...w.slots,w.outgoing?.gun,...Object.values(w.rack||{}),...Object.values(welt?.items||{}),
+  ...(welt?.enemies||[]).flatMap(e=>[e.rearm?.gun,e.drop?.gun,e.sideDrop?.gun])]);
+// Bei einer Entdeckung wird die Variante immer freigeschaltet. Einen
+// unpassenden eigenen Ausbau nur durch ausdrückliche Auswahl ersetzen.
+export function fundKonflikt(w,id,welt){
+  const model=VARIANTS[id]?.id;
+  if(!model)return '';
+  const fest=festeMündung(model,id),lauf=festerLauf(model,id);
+  if(!fest&&!lauf)return '';
+  const teile=[...vorhandeneWaffen(w,welt)].filter(g=>g?.id===model);
+  if(w.install?.id===model)teile.push(w.install.before,w.install.after);
+  if(w.mods?.[model]?.config)teile.push(w.mods[model].config);
+  if(lauf&&teile.some(c=>c.barrel!=='standard'))return 'Zuerst im Archiv den Serienlauf wählen';
+  if(fest&&teile.some(c=>c.muzzle!=='standard'&&c.muzzle!==fest))return 'Zuerst im Archiv die Mündung auf Serie stellen';
+  return '';
+}
 export function fitVariant(w,id,welt){
   if(!Object.hasOwn(VARIANTS,id))return false;
   const previous=VARIANTS[w.variant]?.id,weapon=VARIANTS[id].id;
-  const gewehre=id==='prisma'?[...new Set([...w.slots,w.outgoing?.gun,...Object.values(w.rack||{}),...Object.values(welt?.items||{}),
-    ...(welt?.enemies||[]).flatMap(e=>[e.rearm?.gun,e.drop?.gun,e.sideDrop?.gun])])].filter(q=>q?.id==='rifle'&&
+  const alle=vorhandeneWaffen(w,welt);
+  const gewehre=id==='prisma'?[...alle].filter(q=>q?.id==='rifle'&&
       (!validLoad('rifle','prisma',q.selected)||roundsOf(q).some(k=>!validLoad('rifle','prisma',k)))):[];
   // Erst die gesamte Ausgabe prüfen, dann alle Exemplare gemeinsam umstellen.
   for(const q of gewehre){
@@ -113,8 +130,10 @@ export function fitVariant(w,id,welt){
     if(overflow(probe,q))return false;
   }
   w.mods??={};
-  if(previous&&previous!==weapon&&w.mods[previous]?.variant===undefined)
-    w.mods[previous]={...w.mods[previous],variant:w.variant};
+  if(previous&&previous!==weapon&&w.mods[previous]?.variant===undefined){
+    const q=w.mods[previous]={...w.mods[previous],variant:w.variant};
+    if(q.config)q.config=config({id:previous,...q.config},w.variant);
+  }
   w.mods[weapon]={...w.mods[weapon],variant:id};
   w.variant=id;
   if(id==='prisma'){
@@ -127,28 +146,16 @@ export function fitVariant(w,id,welt){
       if(current(w)===q){cancelReload(w);delete w.install;w.queuedReload=true;}
     }
   }
-  // Der im Einsatz gefundene Umbau belegt den Platz seiner Mündung selbst.
-  if(['kurier','sturm','match'].includes(id)){
-    const frei=g=>{
-      if(g?.id===weapon&&g.silencer)setConfig(g,{...config(g),silencer:false});
-    };
-    w.slots.forEach(frei);
-    frei(w.outgoing?.gun);
-    // Koffer und erbeutete Stücke unterliegen derselben Variantenregel.
-    // Eine bereits unterwegs befindliche Kugel behält ihren Schusszustand.
-    if(w.install?.id===weapon){
-      w.install.before.silencer=false;
-      w.install.after.silencer=false;
-    }
-    if(welt){
-      Object.values(welt.items).forEach(frei);
-      for(const e of welt.enemies){frei(e.drop?.gun);frei(e.sideDrop?.gun);frei(e.rearm?.gun);}
-    }
-    if(w.mods[weapon].config)w.mods[weapon].config={...w.mods[weapon].config,silencer:false};
-  }
+  // Ein Variantenkoffer gilt für das Inventar und die bereits abgelegten
+  // Exemplare. Schüsse im Flug behalten ihre ursprüngliche Konfiguration.
+  const fest=c=>config({id:weapon,...c},id);
+  for(const g of alle)if(g?.id===weapon)setConfig(g,fest(g));
+  if(w.install?.id===weapon)for(const k of ['before','after'])w.install[k]=fest(w.install[k]);
+  const mod=w.mods[weapon];
+  if(mod.config)mod.config=fest(mod.config);
   return true;
 }
-// Frühere Ausgaben hatten für die Doppel-Korrex eigene Griff- und Ladungswerte.
+// Frühere Ausgaben hatten für die SIG Sauer P226 Akimbo eigene Griff- und Ladungswerte.
 // Die gemeinsame Vorgabe gilt, sobald das betreffende Feld neu eingestellt wird.
 export function profilwert(w,g,key){
   if(key==='grip')return g.grip??w.mods?.[g.id]?.config?.grip??'factory';
@@ -186,6 +193,24 @@ export function weaponSpec(w,g=current(w),hand){
   const b=VARIANTS[variantFor(w,g)]||GUNS[g.id];
   return {...a,reach:b.reach-unterlaufPunkt(g).back,ads:a.ads*(g.magazine==='drum'?1.16:g.magazine==='long'?1.075:1)};
 }
+const laufwerte={short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},heavy:{ads:1.11},precision:{ads:1.09}};
+// Dieselbe Grenze gilt für die Simulation und für gespeicherte Geschosse.
+export function reichweite(serie,c){
+  return serie*(laufwerte[c?.barrel]?.range??1)*(schlittenFaktoren[c?.slide]?.range??1);
+}
+// Bei abwechselnden Händen ist die Folge schneller. Innerhalb einer
+// 93R-Salve bleibt dieselbe Hand am Abzug.
+const paarTakt=g=>g.fireMode==='auto'?.69:.56;
+export function werkstattWerte(w,g=current(w)){
+  const a=hauptSpec(w,g);
+  const p={yaw:0,pitch:0,speed:0,ground:true};
+  const probe={...w,slots:[g],slot:0,aim:0,pulses:[],brace:0,focus:0,impulse:0};
+  const hip=schussbild({p,w:probe,t:0},g,a).spread;
+  const reload=ladezeit(w,g)||a.tactical*(g.akimbo?1.64:1);
+  return {spread:a.spread,hip,rate:schussIntervall(g,a,g.fireMode==='burst'?burstSize(g.id):0)*
+      (g.akimbo&&!(g.id==='b93'&&g.fireMode==='burst')?paarTakt(g):1),
+    kick:a.kick,reload,range:a.range,ads:a.ads};
+}
 export function hauptSpec(w,g=current(w),hand){
   const variant=variantFor(w,g),b=VARIANTS[variant]||GUNS[g.id],load=hauptPatrone(w,g,hand);
   const tune=profilwert(w,g,'grip'),stütze=g.akimbo?'none':g.support;
@@ -194,9 +219,9 @@ export function hauptSpec(w,g=current(w),hand){
   if(g.id==='flamer'&&g.alt)a={...a,range:5.9};
   if(g.id==='g36c'&&g.magazine!=='coupled')
     a={...a,hint:(g.magazine==='drum'?trommelName(g.id):'Kasten')+' · '+capacity(g)+' Patronen in einem Magazin'};
-  if(g.silencer&&b!==VARIANTS.kurier&&b!==VARIANTS.match&&b!==VARIANTS.sturm)
-    a={...a,reach:a.reach+suppressorLength(g.id)/1000};
-  if(g.akimbo)a={...a,name:g.id==='pistol'&&!variant?'Doppel-Korrex':a.name+' · Akimbo',
+  const delta=laufDelta(g,variant)+aufsatzLaenge(g,variant);
+  if(delta)a={...a,reach:a.reach+delta/1000};
+  if(g.akimbo)a={...a,name:g.id==='pistol'&&!variant?'SIG Sauer P226 Akimbo':a.name+' · Akimbo',
     ads:a.ads*1.15,settle:a.settle*1.33};
   if(g.id==='bar'&&(tune==='weight'||tune==='rush')){
     const k=tune==='weight'?1.14:.89;
@@ -217,7 +242,13 @@ export function hauptSpec(w,g=current(w),hand){
     const faktor={pad:.79,heavy:.815,brace:.88,precision:.89}[schaft];
     a={...a,ads:a.ads*(schaft==='pad'?1.046:1.035),kick:Math.max(b.kick*.65,a.kick*faktor)};
   }
-  if(schaft==='light'||schaft==='folded')a={...a,ads:Math.max(b.ads*.72,a.ads*.84),kick:a.kick*1.12};
+  // Kurze Stützen sind bei Pistolen ein zusätzlicher Halt. Bei Langwaffen
+  // liegt das Schussverhalten zwischen voller und entfernter Schulterstütze.
+  if(schaft==='folded'&&schaefte[g.id]?.[0]==='none')a={...a,ads:a.ads*1.02,kick:a.kick*.945};
+  else if(['wire','light'].includes(schaft)&&schaefte[g.id]?.[0]==='none')a={...a,ads:a.ads*1.04,kick:a.kick*.89};
+  else if(schaft==='light'||schaft==='folded')a={...a,ads:Math.max(b.ads*.72,a.ads*.84),kick:a.kick*1.12};
+  else if(schaft==='none'&&schaefte[g.id]?.[0]!=='none')a={...a,ads:a.ads*.79,kick:a.kick*1.19};
+  else if(schaft==='wood'&&g.id==='revolver')a={...a,ads:a.ads*1.05,kick:a.kick*.88};
   if(g.extra==='frame')a={...a,ads:a.ads*.89};
   const gross=['long','extra','pack','coupled'].includes(g.magazine),leicht=g.magazine==='light'||g.magazine==='box';
   if(g.magazine==='drum'){
@@ -233,6 +264,13 @@ export function hauptSpec(w,g=current(w),hand){
   if(g.extra==='lever')a={...a,rate:a.rate*.864};
   const schneller=g.extra==='speedloader'||g.extra==='quiver'||(g.extra==='holder'&&g.reserve>0);
   if(schneller)a={...a,empty:a.empty*.81,tactical:a.tactical*.81};
+  const lauf=laufwerte[g.barrel],schlitten=schlittenFaktoren[g.slide]??{};
+  const bremse=g.muzzle==='brake'&&variant!=='sturm';
+  if(lauf||bremse||g.slide&&g.slide!=='standard'){
+    a={...a,ads:a.ads*(lauf?.ads??1),range:reichweite(a.range,g),
+      kick:a.kick*(bremse?.81:1)*(schlitten.kick??1),spread:a.spread*(schlitten.spread??1),
+      rate:a.rate*(schlitten.rate??1),tactical:a.tactical*(schlitten.reload??1),empty:a.empty*(schlitten.reload??1)};
+  }
   return capacity(g,variant)===a.cap?a:{...a,cap:capacity(g,variant)};
 }
 export function kontaktDauer(g,alt=g.alt){
@@ -244,11 +282,11 @@ const eps=1e-7;
 export function makeGun(id) {
   const cap=GUNS[id].cap,initial={harpoon:7,quad:4,gatling:240,bar:0,fern:10,flamer:120,bow:9,double:16,dual:0,m82:8,gl:3,rocket:2,sechser:6,taser:5};
   const drum=id==='quad'?{tubes:Array(4).fill(true),tube:0,seek:false}:
-    id==='gatling'?{spin:0,phase:0,barrel:0,temp:0,hot:false,motor:false,thermalAt:0}:
+    id==='gatling'?{spin:0,phase:0,rotorIndex:0,temp:0,hot:false,motor:false,thermalAt:0}:
     id==='sechser'?{chamber:0,chambers:Array(cap).fill('live'),chamberLoads:Array(cap).fill('normal')}:{};
   return {id,...drum,...(takesLoad(id)?{selected:'normal',stock:stockFor(id)}:{}),mag:id==='dual'?0:cap,left:id==='dual'?12:0,reserve:initial[id]??cap*3,
     spent:0,leftSpent:0,leftLoaded:id==='dual',alt:false,turn:'R',fireAt:0,leftFireAt:0,nextAt:0,
-    count:0,...config({id})};
+    count:0,...config({id}),silencer:config({id}).muzzle==='suppressor'};
 }
 export function createWeapons(){
   return {slots:[makeGun('pistol'),null,null],slot:0,grenades:0,underStock:ausgabe(),
@@ -479,14 +517,13 @@ export function planConfig(w,c){
 }
 export function applyDefault(w,g){
   const q=w.mods?.[g.id],variant=variantFor(w,g);
-  if(q?.config||q?.grip){
-    let c=q.config||{...config(g),grip:q.grip};
+  if(q?.config||q?.grip||variant){
+    let c=config({id:g.id,...(q?.config||g),grip:q?.config?.grip??q?.grip??g.grip},variant);
     if(c.akimbo&&g.id==='pistol'&&w.mods?.dual?.grip)c={...c,grip:w.mods.dual.grip};
     if(c.extra==='fine'&&variant!=='prisma')c={...c,extra:'none'};
-    if(c.silencer&&['match','kurier','sturm'].includes(variant))c={...c,silencer:false};
     const {gun}=planGun(g,variant,c,false);
     if(gun){delete g.rounds;delete g.leftRounds;delete g.under;ohneZweit(g);Object.assign(g,gun);
-      if(g.under&&unterTypen(g).includes(q.underLoad))g.under.selected=q.underLoad;}
+      if(g.under&&unterTypen(g).includes(q?.underLoad))g.under.selected=q.underLoad;}
   }
   const wahl=preference(w,g);
   initialAmmo(g,wahl);
@@ -699,7 +736,7 @@ function install(w,g,t,emit,before,after){
     initial:g.mag,initialLeft:g.left,initialReserve:g.reserve,wasLoaded:g.leftLoaded};
   w.aim=0;w.brace=0;w.focus=0;
   w.ready=Math.max(w.ready,t+duration);
-  emit(event(g.id,t,before.silencer!==after.silencer?'suppressor':'grip'));
+  emit(event(g.id,t,before.muzzle!==after.muzzle?'suppressor':'grip'));
 }
 export function commitConfig(w,c,t,emit=()=>{},load,underLoad){
   const g=current(w);
@@ -777,7 +814,10 @@ function activate(w,g,t,emit){
     c.fireMode=modes[(modes.indexOf(c.fireMode)+1)%modes.length];
     setConfig(g,c);
   }else if(id==='pistol'){
-    c.silencer=!c.silencer;
+    if(c.muzzle==='brake'){
+      emit({type:'hint',text:'Bremse montiert · für Dämpfer unter U die Mündung wechseln'});return;
+    }
+    c.muzzle=c.muzzle==='suppressor'?'standard':'suppressor';
     if(!validConfig(g,variant,c)){
       emit({type:'hint',text:'Mündung · Durch Umbau belegt'});return;
     }
@@ -1091,7 +1131,7 @@ export function muzzleBlocked(s,hand){
   const g=current(s.w),eye=eyes(s.p),dir=vec(s.p.yaw,s.p.pitch);
   const zu=p=>!clear(s,eye,p,0)||!!wall(s,p,dir,.31).body;
   if(zu(start))return true;
-  if(!g.silencer||g.under?.active)return false;
+  if(g.under?.active||!aufsatzLaenge(g,variantFor(s.w,g)))return false;
   const {width,height,offsetY}=suppressorSize(g.id);
   const right=vec(s.p.yaw+Math.PI*.5),up=vec(s.p.yaw,s.p.pitch+Math.PI*.5);
   return [-1,1].some(sign=>[right,up].some(axis=>{
@@ -1101,7 +1141,10 @@ export function muzzleBlocked(s,hand){
 }
 function availableHand(s,t){
   const g=current(s.w);
-  if(!g.akimbo)return 'R';
+  if(!g.akimbo){
+    const v=variantFor(s.w,g);
+    return (laufDelta(g,v)||aufsatzLaenge(g,v))&&muzzleBlocked(s,'R')?null:'R';
+  }
   for(const h of g.id==='b93'&&s.w.burst?[g.turn]:[g.turn,g.turn==='R'?'L':'R']){
     const left=h==='L';
     if((left?g.left:g.mag)&&(left?g.leftFireAt:g.fireAt)<=t+eps&&!muzzleBlocked(s,h))return h;
@@ -1122,6 +1165,16 @@ function unterSchuss(s,g,time,emit){
     carrier:g.id,carrierVariant:variantFor(w,g),variant:null,tuning:null,owner:'player',serial,seed,last,alt:false,load,
     ...bild,origin,direction:vec(bild.yaw,bild.pitch),damage:spec.damage,pellets:spec.pellets,range:spec.range});
 }
+// Der Schlitten beeinflusst das Intervall innerhalb der Salve. Nach
+// dem letzten Schuss bleibt die ursprüngliche Verschlusspause erhalten.
+function schussIntervall(g,spec,rest,alt=g.alt){
+  const id=g.id;
+  if(g.fireMode==='burst'&&(id==='b93'||id==='compact')){
+    const faktor=schlittenFaktoren[g.slide]?.rate??1;
+    return rest>1?(id==='b93'?.067:.084)*faktor:spec.rate/faktor;
+  }
+  return id==='lever'&&alt?.425*(g.extra==='lever'?.864:1):id==='vector'&&rest===2?.049:id==='nail'&&alt?.291:spec.rate;
+}
 function shoot(s,g,time,emit,hand='R'){
   const {w}=s,{id}=g,spec=weaponSpec(w,g,hand),load=cartridge(w,g,hand);
   const bild=schussbild(s,g,spec,hand,time),serial=++w.serial,fromChamber=g.chamber;
@@ -1132,7 +1185,7 @@ function shoot(s,g,time,emit,hand='R'){
   const alt=dualLoad?paired:g.alt;
   const cost=id==='bar'?0:paired||id==='flamer'&&alt?2:1;
   const teile=id==='quad'?{tube:g.tube,target:g.seek?{id:w.lockOn.id,generation:w.lockOn.generation}:null}:
-    id==='gatling'?{barrel:g.barrel}:{};
+    id==='gatling'?{rotorIndex:g.rotorIndex}:{};
   const list=hand==='L'?g.leftRounds:g.rounds;
   const getrennt=id==='double'&&paired&&(load==='explosive'||list&&list[0]!==list[1]);
   if(list)setRounds(g,list.slice(cost),hand==='L');
@@ -1146,10 +1199,10 @@ function shoot(s,g,time,emit,hand='R'){
   const last=g[key]===0;
   if(id==='gatling'){
     g.temp=Math.min(1,g.temp+1/60);g.hot=g.temp>=1-1e-9;
-    g.phase=g.barrel/6;
+    g.phase=g.rotorIndex/6;
     if(g.hot||last)g.motor=false;
   }
-  const variant=variantFor(w,g),silencer=g.silencer||variant==='kurier';
+  const variant=variantFor(w,g),silencer=config(g,variant).muzzle==='suppressor';
   const suppress=silencer||id==='vss',cocked=id==='revolver'&&g.alt;
   const action=suppress?'silenced':id==='bow'?'bolt':cocked?'cocked':id==='double'&&paired?'both':last?'last':'fire';
   if(id==='revolver'){g[hand==='L'?'leftSpent':'spent']++;g.alt=false;}
@@ -1164,7 +1217,9 @@ function shoot(s,g,time,emit,hand='R'){
   }
   const damage=id==='nail'||id==='rivet'?werkzeugSchaden(id,load,alt?(id==='nail'?145:265):GUNS[id].damage):
     alt&&id==='bar'?Math.round(135*spec.damage/67):spec.damage;
-  const shot={...event(id,time,action,hand,'shot'),...config(g),silencer,owner:'player',serial,origin,alt,load,tuning:variant,
+  // carrier im Ereignis bezeichnet die Hauptwaffe eines Unterlaufs.
+  const {carrier,...teilewahl}=config(g,variant);
+  const shot={...event(id,time,action,hand,'shot'),...teilewahl,...(id==='shield'?{shieldCarrier:carrier}:{}),silencer,owner:'player',serial,origin,alt,load,tuning:variant,
     ...bild,...teile,seed,damage,
     pellets:spec.pellets*(id==='double'&&paired?2:1),range:id==='bar'&&alt?spec.range+.32:spec.range,
     silent:suppress||load==='soft'||id==='taser'||id==='bow'||id==='bar'||id==='nail'&&(!alt||g.extra==='cover')||id==='harpoon',last,variant};
@@ -1175,9 +1230,9 @@ function shoot(s,g,time,emit,hand='R'){
     g.heatedAt=time;
   }
   if(id!=='bar'){
-    const interval=id==='lever'&&alt?.425*(g.extra==='lever'?.864:1):id==='b93'&&w.burst>1?.067:id==='vector'&&w.burst===2?.049:id==='compact'&&w.burst===2?.084:id==='nail'&&alt?.291:spec.rate;
+    const interval=schussIntervall(g,spec,w.burst,alt);
     g[hand==='L'?'leftFireAt':'fireAt']=time+interval;
-    if(g.akimbo)g.nextAt=time+interval*(g.fireMode==='auto'?.69:.56);
+    if(g.akimbo)g.nextAt=time+interval*paarTakt(g);
   }
   w.pulses.push({time,hand,seed,serial,fireMode:g.fireMode,...teile,load,last,suppress,cocked,alt,...(id==='sechser'?{fromChamber}:{})});
   if(w.pulses.length>8)w.pulses.shift();
@@ -1231,7 +1286,7 @@ function shoot(s,g,time,emit,hand='R'){
       const nummer=lauf?++w.serial:serial;
       const info=schussbild(s,g,b,hand,time);
       emit({...shot,...info,serial:nummer,serialPair:serial,lauf,seed:(seed+lauf*16807)>>>0,
-        direction:vec(info.yaw,info.pitch),load:k,alt:false,pellets:b.pellets,range:b.range,damage:b.damage});
+        direction:vec(info.yaw,info.pitch),load:k,alt:false,pellets:b.pellets,range:reichweite(b.range,g),damage:b.damage});
     }
   }else emit(shot);
 }

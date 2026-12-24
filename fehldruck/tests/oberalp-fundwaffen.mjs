@@ -45,7 +45,7 @@ for(const [raum,id] of [['Pistenwerk','pump'],['Trockenraum','m82']]){
   if(frei)q.w.slots[2]=null // Künstliche Lücke ohne Tauschbestand.
   const angebot=focus(q)
   assert.equal(angebot?.key,key)
-  assert.match(angebot.text,frei?/nehmen/:/gegen MP5 tauschen/)
+  assert.match(angebot.text,frei?/nehmen/:/gegen HK MP5A3 tauschen/)
   betrachten(2.84)
   assert.notEqual(focus(q)?.key,key)
   betrachten(1.32)

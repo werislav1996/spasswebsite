@@ -42,7 +42,16 @@ export function workPose(a,g,w,t,v){
       fresh.position.set((i?16:-16)-76*(1-load),31+42*(1-load),-21+151*(1-load));
       fresh.rotation.x=.24*(1-load);
     }
+    // Der Rauch steigt auch am aufgeklappten Lauf von der Lippe auf.
+    if(open){
+      const z=a.flash.position.z;
+      const ort=a.flash.position.sub(a.break.position).applyQuaternion(a.break.quaternion).add(a.break.position);
+      if(a.plume.visible){a.plume.position.z+=ort.z-z;a.plume.position.y+=ort.y-a.height;}
+      if(a.hot.visible){a.hot.position.z+=ort.z-z;a.hot.position.y+=ort.y-a.height;}
+    }
     a.flash.position.x=mostRecent?.last?-16:16;
+    if(a.plume.visible)a.plume.position.x=mostRecent?.alt?0:a.flash.position.x;
+    if(a.hot.visible)a.hot.position.x=a.flash.position.x;
     a.secondFlash.visible=!!mostRecent?.alt&&a.flash.visible;
     a.secondFlash.position.copy(a.flash.position);a.secondFlash.position.x=16;
     a.secondFlash.rotation.z=a.flash.rotation.z+.78;a.secondFlash.scale.copy(a.flash.scale);

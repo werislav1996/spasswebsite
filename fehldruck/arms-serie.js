@@ -160,7 +160,7 @@ function pistole(a,{ironSights,witness}){
   for(const i of linksRechts){
    box(p,steel,i*18,18,-89,7,17,172);
   }
-  barrel(p,K,23,-115,11,135);barrel(p,steel,23,-125,10,98);
+  barrel(g,K,23,-115,11,135);barrel(g,steel,23,-125,10,98);
   const h=a.marteau=teil(g,'Hahn',0,9,35);
   box(h,iron,0,6,2,14,19,18,-.32);cyl(h,steel,0,14,8,6,14,0,0,PI/2);
  }else{
@@ -227,7 +227,7 @@ function kurz(a,{ironSights,witness}){
   standard(a,witness,48,-60,-238);
   for(const z of [-376,-101])box(g,iron,0,-26,z,41,18,34);
  }
- rohr(g,y,front-119,front,13);schloss(a,p90?34:31,10,-58,81);
+ rohr(a.lauf=group(g),y,front-119,front,13);schloss(a,p90?34:31,10,-58,81);
  stempel(g,({mp7:'MP 7',vector:'V  /  2',p90:'P  90',bizon:'PP  /  19'})[id],p90?34:31,-14,-42,64);
  const sicht=p90?96:mp7?62:v?61:58;
  if(schiene)schienenvisier(g,ironSights,schiene,sicht);
@@ -235,7 +235,7 @@ function kurz(a,{ironSights,witness}){
   // Die Bizon hat vorne nur den festen Lauf. Die Schelle sitzt vor der Schnecke.
   const z=45-front,visier=ironSights(g,14,z,sicht);
   bevel(visier,iron,0,38,14,35,14,24,4);
-  barrel(visier,coal,y,z,16,22);
+  barrel(g,coal,y,z,16,22);
   bevel(visier,iron,0,31,z,18,29,17,4);
   bevel(visier,coal,0,44,z,24,6,21,2);
   for(const s of linksRechts)screw(visier,s*9,31,z);
@@ -297,8 +297,8 @@ function famasF1(a,{ironSights,witness}){
  const hebel=a.charger=teil(g,'Spannhebel');
  bevel(hebel,blech,0,39,-82,18,26,11,4);
  bevel(hebel,kappe,0,50,-82,26,7,16,3);a.spannpunkt=[-10,48,-82];
- rohr(g,8,267,393,8.5,blech);barrel(g,iron,8,-281,14,10);
- for(let i=0;i<10;i++)barrel(g,coal,8,-290-i*6.6,10,3);
+ rohr(a.lauf=group(g),8,267,393,8.5,blech);barrel(g,iron,8,-281,14,10);
+ for(let i=0;i<10;i++)barrel(a.lauf,coal,8,-290-i*6.6,10,3);
  ironSights(g,56,-237,93);
  Object.assign(a,{height:8,front:393,sight:93,off:[-21,-41,-179]});
 }
@@ -348,7 +348,7 @@ function lang(a,{ironSights,witness,scope}){
    for(const i of linksRechts)screw(g,29*i,53,30,5);
   }
  }
- if(!vss)rohr(g,8,vorn-74,front,14);
+ if(!vss)rohr(a.lauf=group(g),8,vorn-74,front,14);
  if(!bull)bevel(g,coal,0,-36,z,52,29,78,5);
  standard(a,witness,mag,bull?-38:-43,z);
  schloss(a,33,11,bull?98:-103,89);
@@ -384,7 +384,7 @@ function schrot(a,{ironSights,witness}){
   bevel(g,coal,0,-39,-131,61,28,99,7);
   standard(a,witness,8,-43,-132);
  }
- rohr(g,9,433,front,18);ironSights(g,18,48-front,67);
+ rohr(a.lauf=group(g),9,433,front,18);ironSights(g,18,48-front,67);
  box(g,iron,0,35,48-front,21,46,24);
  stempel(g,spas?'SPAS  /  12':'AA  /  12',35,-14,-113,91);
  Object.assign(a,{height:9,front,sight:67,off:[-21,-54,spas?-355:-316]});

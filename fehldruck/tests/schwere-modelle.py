@@ -184,7 +184,7 @@ PROBE=r"""async bilder=>{
     q.t+=dt;let event;W.updateWeapons(q,{fire:true},dt,e=>{if(e.type==='shot')event=e});
     if(!event)continue;
     rig.render(nurPose,q,dt);
-    const lauf=part('Lauf '+(event.barrel+1)),flash=part('Mündungslicht');
+    const lauf=part('Lauf '+(event.rotorIndex+1)),flash=part('Mündungslicht');
     v.setFromMatrixPosition(lauf.matrixWorld).applyMatrix4(inv.copy(body.matrixWorld).invert());
     assert(Math.hypot(v.x-flash.position.x,v.y-flash.position.y)<.01,'Lauf und Schuss versetzt');
     total++;

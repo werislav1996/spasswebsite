@@ -20,7 +20,7 @@ import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
-import {VARIANTS,fitVariant} from './weapons.js'
+import {VARIANTS,fitVariant,fundKonflikt} from './weapons.js'
 import {spiegelregen} from './spiegelregen.js'
 import {storyScene} from './world-nacht.js'
 import {newsstand} from './ausgaben.js'
@@ -49,7 +49,7 @@ import {loadCast,negative,front,paperScene} from './paper.js'
 import {createHUD} from './hud.js'
 import {newGame,step,objective,names} from './mission.js'
 import {load} from './save.js'
-import {fresh,newPlus,collect,collected,score,discretion,checkpoint as persist} from './progress.js'
+import {fresh,newPlus,collect,collected,score,discretion,variants,checkpoint as persist} from './progress.js'
 import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
 import {touchLayout} from './touch-layout.js'
@@ -423,9 +423,10 @@ async function boot(){
   if(!s.practice&&e.type==='cutting'){book.paper[e.id]=true;flushBook(true)}
   if(!s.practice&&e.type==='discovery'&&Object.hasOwn(book.found,e.id)){
    book.found[e.id]=true
-   const aktiv=fitVariant(s.w,e.id,s),saved=flushBook(true)
+   const konflikt=fundKonflikt(s.w,e.id,s)
+   const aktiv=!konflikt&&fitVariant(s.w,e.id,s),saved=flushBook(true)
    const meldung=aktiv?(saved?'Umbau aktiv und im Archiv':'Umbau für diese Sitzung'):
-    (saved?'Im Archiv':'Für diese Sitzung')+' · Reserve voll, aktuelle Ladung bleibt'
+    (saved?'Im Archiv':'Für diese Sitzung')+' · '+(konflikt||'Reserve voll, aktuelle Ladung bleibt')
    hud.event(s,{type:'unlock',text:VARIANTS[e.id].name+' · '+meldung})
   }
   if(!s.practice&&!s.duel&&(e.type==='extraSave'||e.type==='save')){
@@ -438,7 +439,7 @@ async function boot(){
   }
   else if(!s.practice&&e.type==='collect'){
    const n=collected().length,ok=collect(s.op),v=collected().length
-   const reward={1:'Präzisionspistole',3:'Kurzlauf',4:'Sturm',5:'Schnellzug'}[v]
+   const reward=VARIANTS[Object.keys(variants).find(id=>variants[id]===v)]?.name
    const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }

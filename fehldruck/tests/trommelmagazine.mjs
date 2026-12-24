@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
-import {config,capacity,groups,fitsSlot,canPair} from '../ausruestung.js'
+import {config,capacity,groups,fitsSlot,canPair,teileAusWaffe} from '../ausruestung.js'
 import {current,makeGun,updateWeapons,weaponSpec,hauptSpec,planConfig,commitConfig,maxReserve,cancelReload,applyDefault} from '../weapons.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {roundsOf,validAmmo} from '../munition.js'
@@ -61,7 +61,7 @@ for(const [id,mag] of Object.entries(daten)){
   }
   assert.equal(shots.length,mag[j]);tick({fire:true},70);assert.equal(shots.length,mag[j]);probe()
   schusszahl+=shots.length
-  const mods=decodeProfiles({version:5,mods:{[id]:{config:config(g)}}})
+  const mods=decodeProfiles({version:5,mods:{[id]:{config:teileAusWaffe(g)}}})
   assert(mods)
   const neu=applyDefault({mods},makeGun(id))
   assert.equal(neu.mag,mag[0]);assert.equal(capacity(neu),mag[j])
@@ -70,7 +70,7 @@ for(const [id,mag] of Object.entries(daten)){
  if(!canPair(id))continue
  for(const leer of ['beide','links','rechts']){
   const {w,g,um,probe,tick,fertig}=stand(id)
-  um({magazine:'drum',akimbo:true,silencer:true})
+  um({magazine:'drum',akimbo:true,muzzle:'suppressor'})
   g.mag=leer==='links'?mag[2]:0;g.left=leer==='rechts'?mag[2]:0;g.reserve=mag[2]+2
   tick({reload:true})
   assert.deepEqual(w.reload.hands,leer==='beide'?['R','L']:leer==='links'?['L']:['R'])
@@ -126,7 +126,7 @@ for(const id of ['rotation','revolver','pump','sechser']){
  if(id==='rotation')for(const [magazine,n] of [['box',8],['standard',12],['long',20]]){
   um({magazine});probe();assert.equal(capacity(g),n)
  }
- if(id==='revolver'){um({extra:'speedloader',silencer:true});probe()}
+ if(id==='revolver'){um({extra:'speedloader',muzzle:'suppressor'});probe()}
  g.magazine='drum'
  assert.equal(restore(JSON.stringify(s),s.op),null)
 }

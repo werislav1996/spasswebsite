@@ -1,4 +1,4 @@
-// Fernsatz und Hitzesatz. Masse in Millimetern ab der Abzugshand.
+// AWM und Flammenwerfer. Masse in Millimetern ab der Abzugshand.
 // Tragende Teile und Kontrollanzeigen bleiben an ihren beweglichen Baugruppen.
 import {PI,K,coal,iron,steel,nickel,white,brass,red,leather,group,box,barrel,bevel,ring,oval,rod,cyl,screw,wear,legend} from './arms-mesh.js';
 const nacht=0x22333a,petrol=0x276265,hell=0x7cdacf,sand=0xd6b97d,
@@ -40,7 +40,7 @@ function fern(a,{scope,ironSights,witness}){
   for(const z of [23,-39,-199])screw(g,36*side,-14,z,5);
   for(let i=0;i<4;i++)box(g,sand,37*side,-16,-172-i*7,3,27,4,.16);
   wear(g,36.2*side,-33,-128,97,240+side);
-  legend(g,'FERNSATZ',37*side,-14,-124,74,14,side*PI/2,0,'#fbe3a4');
+  legend(g,'AWM',37*side,-14,-124,74,14,side*PI/2,0,'#fbe3a4');
  }
  bevel(g,petrol,0,3,-371,68,68,266,13);
  for(const side of seiten){
@@ -122,7 +122,7 @@ function flamer(a,{ironSights}){
   for(const z of [10,-70,-153])screw(g,40*k,21,z,6);
   wear(g,40.2*k,3,-65,108,721+k);
   box(g,coal,39*k,16,-52,4,28,102);
-  legend(g,'HITZESATZ',42*k,16,-52,87,16,k*PI/2,0,'#ffca5e');
+  legend(g,'FLAMMENWERFER',42*k,16,-52,87,16,k*PI/2,0,'#ffca5e');
   rod(g,steel,[k*27,-22,31],[k*28,-43,130],8);
   rod(g,nacht,[k*23,5,31],[k*28,-43,130],10);
   rod(g,brass,[k*42,-29,-169],[k*38,4,-222],6);

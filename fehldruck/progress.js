@@ -69,7 +69,7 @@ function ausgabe(s,pair,choice){
   setConfig(g,{...config(g),optic:'scope'})
  }
  if(choice.quiet){
-  const g=s.w.slots[0],v=variantFor(s.w,g),c={...config(g),silencer:true}
+  const g=s.w.slots[0],v=variantFor(s.w,g),c={...config(g,v),muzzle:'suppressor'}
   if(validConfig(g,v,c)){setConfig(g,c);s.w.slot=0}
  }
 }
@@ -82,7 +82,10 @@ export function fresh(op=null,practice=false,rules,carry=[]){
  if(op)ausgabe(s,outfitFor(op),kit())
  else applyDefault(s.w,s.w.slots[0])
  // Die Fundwaffen der Kampagne behalten ihr örtliches Munitionsbudget.
- if(!s.sw)for(const g of Object.values(s.items))if(g&&g.id!=='dual')applyDefault(s.w,g)
+ for(const g of Object.values(s.items))if(g&&g.id!=='dual'){
+  if(s.sw)setConfig(g,config(g,variantFor(s.w,g)))
+  else applyDefault(s.w,g)
+ }
  return gear(s,s.sw?[]:rules)
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der
@@ -155,6 +158,7 @@ export function resumeChapter(n,d){
  const s=restore(read(chapter(n,d)))
  if(!s||s.checkpoint!==n||tier(s)!==d)return null
  s.replay=true
+ const vorher={...s.w}
  s.w.variant=preferred().variant
  applyWorkshop(s.w,freigegeben)
  if(variantFor(s.w,{id:'rifle'})==='prisma'&&!fitVariant(s.w,'prisma',s)){
@@ -164,8 +168,11 @@ export function resumeChapter(n,d){
  }
  // In der Kapitelwahl gilt die gewählte Variante auch für frühere Fundstücke.
  // Alle passenden Einzelteile und der Ladestand bleiben erhalten.
- for(const g of [...s.w.slots,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.rearm?.gun])]){
-  if(g?.silencer&&!validConfig(g,variantFor(s.w,g),config(g)))setConfig(g,{...config(g),silencer:false})
+ for(const g of [...s.w.slots,s.w.outgoing?.gun,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.sideDrop?.gun,e.rearm?.gun])]){
+  if(!g)continue
+  const alt=variantFor(vorher,g),neu=variantFor(s.w,g)
+  const weg=alt!==neu&&['match','sturm','kurier'].includes(alt)
+  setConfig(g,config(weg?{...g,muzzle:'standard'}:g,neu))
  }
  return s
 }

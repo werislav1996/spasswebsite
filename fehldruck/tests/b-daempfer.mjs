@@ -15,7 +15,7 @@ assert.deepEqual(ids.filter(id=>suppressorLength(id)>0).sort(),[...schalldaempfe
 assert.equal(schalldaempfer.length,33)
 let haende=0
 for(const id of schalldaempfer){
- const g={...makeGun(id),silencer:true,akimbo:canPair(id)}
+ const g={...makeGun(id),muzzle:'suppressor',silencer:true,akimbo:canPair(id)}
  const modell=benchModel(id,g),l=suppressorLength(id),mass=suppressorSize(id)
  const {width,height,offsetY,faceted}=mass
  const oben=offsetY+height/2,unten=offsetY-height/2
@@ -25,7 +25,7 @@ for(const id of schalldaempfer){
   assert(l>frueher&&width>breite&&oben<=grenze,id+' mehr Volumen bei freier Sicht')
  }
  assert.equal(modell.children.length,g.akimbo?2:1)
- assert(!benchModel(id,{...g,silencer:false}).getObjectByName('Schalldämpfer'))
+ assert(!benchModel(id,{...g,muzzle:'standard',silencer:false}).getObjectByName('Schalldämpfer'))
  assert(!modell.getObjectByName('Anker · Dämpferform'))
  for(const hand of modell.children){
   const can=hand.getObjectByName('Schalldämpfer')
@@ -52,7 +52,7 @@ for(const id of schalldaempfer){
   if(groups(g).some(q=>q.key==='laser')){
    const a=laserOffset(g,hand.name.endsWith('-L')?'L':'R')
    assert(Math.abs(a.right*1000)>width/2||a.up*1000<unten,id+' Gehäuse im Laserstrahl')
-   nah((a.back-laserOffset({...g,silencer:false}).back)*1000,l)
+   nah((a.back-laserOffset({...g,muzzle:'standard',silencer:false}).back)*1000,l)
   }
   haende++
  }

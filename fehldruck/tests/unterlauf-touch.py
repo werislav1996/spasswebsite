@@ -41,7 +41,7 @@ window.probe=async(art)=>{
  }else{
   const w=q.w,g=makeGun(modul||art==='kampf'?'sg550':art||'sg550')
   w.slots[1]=g;w.slot=1
-  if((!art||art==='kampf'||modul)&&!commitConfig(w,{...config(g),magazine:'drum',support:modul||'werfer',optic:'holo',laser:'on',silencer:true,fireMode:'burst'},0,()=>{},undefined,modul?'normal':'fire'))throw Error('Montage')
+  if((!art||art==='kampf'||modul)&&!commitConfig(w,{...config(g),magazine:'drum',support:modul||'werfer',optic:'holo',laser:'on',muzzle:'suppressor',fireMode:'burst'},0,()=>{},undefined,modul?'normal':'fire'))throw Error('Montage')
  }
  begin(q,false)
  pad.poll(performance.now());resize()
@@ -184,7 +184,7 @@ def prüfen(browser,url,dest):
             assert page.is_hidden('#weaponWheel') and tick()['shots']==0
         print('Kompakt, acht sichtbare Tasten mit Werfer, Radoptionen und Abbruch',GRÖSSEN,flush=True)
         resize(844,390)
-        wheel();assert taprad('laser',270)['laser']=='off'
+        wheel();assert taprad('laser',270)['laser']=='none'
         wheel();assert taprad('under',55)['active']
         wheel();assert taprad('under',55)['active']==False
         gesture(295)

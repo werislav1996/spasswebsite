@@ -2,20 +2,20 @@
 // ist die Silhouette der unveränderten Waffe. Die IDs bleiben in Spielständen.
 export const neu47=['g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon']
 export const schaefte={
- pistol:['none','light'],compact:['none'],revolver:['none','wood'],eagle:['none'],taser:['none'],
+ pistol:['none','light'],compact:['none'],revolver:['none','wood'],eagle:['none','heavy'],taser:['none'],
  mp:['factory','telescopic','none'],mp5:['factory','telescopic','none'],uzi:['wire','none'],
- carbine:['factory','telescopic','skeleton'],sg550:['factory','fold','brace'],akm:['factory','fold','skeleton'],
- lever:['factory','light','pad'],lmg:['factory','pad'],gatling:['body'],
+ carbine:['factory','telescopic','skeleton','none'],sg550:['factory','fold','brace','none'],akm:['factory','fold','skeleton','none'],
+ lever:['factory','light','pad','none'],lmg:['factory','pad'],gatling:['body'],
  rifle:['factory','light','precision','brace'],fern:['factory','precision','pad','brace'],
  m82:['factory','heavy','brace','pad'],bow:['factory','light','brace'],
- pump:['factory','telescopic','none'],double:['factory','light','none'],rotation:['factory','fold','pad'],
+ pump:['factory','telescopic','none'],double:['factory','light','none'],rotation:['factory','fold','pad','none'],
  gl:['factory','fold','none','pad'],sechser:['factory','skeleton','pad'],rocket:['factory','pad','heavy'],
- quad:['body','pad'],flare:['none'],nail:['none','light'],rivet:['factory','skeleton','pad'],
- flamer:['body','factory'],bar:['none'],shield:['factory','strap'],
+ quad:['body','pad'],flare:['none'],nail:['none','light'],rivet:['factory','skeleton','pad','none'],
+ flamer:['body','factory'],bar:['none'],shield:['none','light'],
  g18:['none','light'],b93:['none','wire'],p90:['body','pad'],vector:['fold','skeleton','none'],
- mp7:['telescopic','none'],bizon:['fold','skeleton'],scar:['fold','telescopic','brace'],
- aug:['body','pad'],famas:['body','brace'],g36c:['fold','skeleton'],vss:['thumb','body'],
- spas:['fold','factory','none'],aa12:['factory','pad'],m60:['factory','pad'],mg42:['wood','pad'],
+ mp7:['telescopic','none'],bizon:['fold','skeleton','none'],scar:['fold','telescopic','brace','none'],
+ aug:['body','pad'],famas:['body','brace'],g36c:['fold','skeleton','none'],vss:['thumb','body'],
+ spas:['fold','factory','none'],aa12:['factory','pad','none'],m60:['factory','pad'],mg42:['wood','pad'],
  harpoon:['skeleton','light']
 }
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
@@ -24,6 +24,39 @@ export const schalldaempfer=[
  'lmg','rifle','fern','m82','pump','double','rotation','g18','b93','p90','vector',
  'mp7','bizon','scar','aug','famas','g36c','spas','aa12','m60','mg42','shield'
 ]
+// Die Reihenfolge ist nur für die Anzeige bestimmt. Auch wenn «Kurz»
+// zuerst steht, entsteht jedes Exemplar mit seiner eigenen Seriengeometrie.
+const serie=['standard']
+const laufprofile={
+ pistol:'SV',compact:'SV',revolver:'KSVH',eagle:'SVH',mp:'KSV',mp5:'KSV',uzi:'KSV',
+ carbine:'KSVHP',sg550:'KSVP',akm:'KSVH',lever:'KSV',lmg:'KSH',rifle:'SVHP',
+ fern:'SVHP',m82:'SHP',pump:'KSV',double:'KSV',rotation:'KSV',nail:'KS',rivet:'SVH',
+ shield:'SV',g18:'SV',b93:'SV',p90:'SV',vector:'KSV',mp7:'KSV',bizon:'KSV',scar:'KSVHP',
+ aug:'KSV',famas:'KSV',g36c:'KSV',spas:'KSV',aa12:'KSVH',m60:'SH',mg42:'SH'
+}
+const laufart={K:'short',S:'standard',V:'long',H:'heavy',P:'precision'}
+const laufwahl=Object.fromEntries(Object.entries(laufprofile).map(([id,arten])=>[id,Array.from(arten,k=>laufart[k])]))
+export const festerLauf=(id,variant)=>id==='mp'&&(variant==='kurier'||variant==='kurz')
+export const laeufe=(id,variant)=>festerLauf(id,variant)?serie:laufwahl[id]??serie
+const frei=['standard','suppressor','brake'],doppel=['standard','suppressor']
+const integriert={suppressor:['suppressor'],brake:['brake'],compensator:['compensator']}
+export const festeMündung=(id,variant)=>id==='vss'||id==='mp'&&variant==='kurier'?'suppressor':
+ id==='pistol'&&variant==='match'?'compensator':id==='carbine'&&variant==='sturm'?'brake':null
+export function muendungen(id,variant){
+ const fest=festeMündung(id,variant)
+ return fest?integriert[fest]:id==='double'?doppel:schalldaempfer.includes(id)?frei:serie
+}
+const ganz=['standard','match','light','tactical','stainless','extended']
+const kurz=['standard','light','tactical','stainless']
+const schlittenwahl={pistol:ganz,compact:kurz,g18:ganz,shield:kurz,
+ b93:['standard','match','light','stainless'],eagle:['standard','heavy','tactical','stainless']}
+export const schlitten=id=>schlittenwahl[id]??serie
+// rate ist die Zeit je Schuss. Werkstatt und Spiel lesen dieselben Faktoren.
+export const schlittenFaktoren={
+ standard:{},match:{spread:.88,rate:1.05},light:{rate:.92,kick:1.10},
+ heavy:{kick:.85,rate:1.08},tactical:{hip:.9,reload:1.05},
+ stainless:{reload:.93,spread:1.05},extended:{range:1.10,kick:1.06}
+}
 export const griffExtras={
  pistol:['tape','contour'],compact:['contour'],revolver:['wood','wide'],eagle:['chrome','wide'],taser:['insulated'],
  mp:['contour'],mp5:['contour'],uzi:['tape'],carbine:['rubber'],sg550:['rubber'],akm:['wood','rubber'],
@@ -43,7 +76,7 @@ export const extras47={
  harpoon:['spare','cable']
 }
 export const klappbar=k=>k==='fold'||k==='wire'||k==='telescopic'
-export const wirksamerSchaft=g=>g.akimbo?'none':g.geklappt?'folded':g.schaft??schaefte[g.id]?.[0]??'none'
+export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':g.schaft??schaefte[g.id]?.[0]??'none'
 export const schaftText={
  none:['Ohne Schaft','Der Schaft entfällt vollständig.'],
  factory:['Serienschaft','Die vertraute Schulterstütze und das gewohnte Tempo.'],
@@ -66,7 +99,7 @@ export const griffText={
  contour:['Konturgriff','Ausgeformte Fingerauflage.'],wide:['Breiter Griff','Breite Griffschalen für den Anschlag.'],
  leather:['Lederband','Lederwicklung am Handgriff.'],chrome:['Chrom','Glänzende Griffschalen.'],
  wet:['Nassgriff','Rutschfester Griff für den Einsatz am Wasser.'],insulated:['Isoliergriff','Abgesetzte, isolierte Grifffläche.'],
- carry:['Tragegriff','Griffbügel am Tragerahmen des Vierdrucks.'],
+ carry:['Tragegriff','Griffbügel am Tragerahmen der M202 FLASH.'],
  recess:['Griffmulden','Ins Gehäuse eingelassene Fingerauflagen.']
 }
 export const ausbauText={

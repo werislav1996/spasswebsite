@@ -19,7 +19,7 @@ function loge(g){
   box(g,coal,0,16,0,374,32,218);
   box(g,red,0,36,0,368,9,210);
   box(g,K,-4,45,34,298,8,84);
-  legend(g,'DOPPEL-KORREX',0,50,33,284,53,0,-PI/2);
+  legend(g,'SIG SAUER P226 AKIMBO',0,50,33,284,53,0,-PI/2);
   box(g,steel,-54,60,-55,166,35,48);
   box(g,iron,-130,60,-55,20,39,56);
   for(let j=0;j<6;j++)box(g,K,-100+19*j,79,-55,9,4,26);

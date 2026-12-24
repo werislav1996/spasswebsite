@@ -2,13 +2,23 @@
 // Alle früheren Eigenschaften einschliesslich Füllständen bleiben im Vergleich.
 import {stockFor,takesLoad} from '../munition.js'
 function serienSchaft(id){
- if(['pistol','compact','eagle','revolver','taser','dual','bar','flare','nail'].includes(id))return 'none'
+ if(['pistol','compact','eagle','revolver','taser','dual','bar','flare','nail','shield'].includes(id))return 'none'
  if(['quad','gatling','flamer'].includes(id))return 'body'
  return id==='uzi'?'wire':'factory'
 }
-export function teile(id,g){
+export function teile(id,g,variant){
  const umzug=['light','brace','pad'].includes(g.support)
- return {...g,geklappt:false,schaft:umzug?g.support:serienSchaft(id),support:umzug?'none':g.support}
+ return aktuell(id,{...g,geklappt:false,schaft:umzug?g.support:serienSchaft(id),support:umzug?'none':g.support},variant)
+}
+export function aktuell(id,g,variant){
+ const {silencer,daempfer,...alt}=g
+ const muzzle=id==='vss'||variant==='kurier'?'suppressor':variant==='sturm'?'brake':variant==='match'?'compensator':
+  silencer?'suppressor':'standard'
+ const carrier=id==='shield'&&g.schaft==='strap'?'strap':'factory'
+ if(id==='shield')alt.schaft='none'
+ if(g.id)alt.silencer=muzzle==='suppressor'
+ if(id==='gatling'&&typeof g.barrel==='number')alt.rotorIndex=g.barrel
+ return {...alt,laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',carrier,muzzle}
 }
 export function erwartet(g){
  if(!g)return g
@@ -19,4 +29,4 @@ export function erwartet(g){
  }
  return neu
 }
-export const flug=q=>q.setup?{...q,setup:teile(q.carrier??q.item,q.setup)}:q
+export const flug=q=>q.setup?{...q,setup:teile(q.carrier??q.item,q.setup,q.carrierVariant??q.variant)}:q

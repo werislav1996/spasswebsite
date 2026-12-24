@@ -60,7 +60,7 @@ function rivet(a,{ironSights,stock,feed}){
     bevel(g,honey,s*25,12,-425,25,38,62);
     box(g,coal,s*27,12,-453,26,39,16);
   }
-  legend(g,'NIETWERK   /   IV',-35.8,14,-68,108,23,-PI/2);
+  legend(g,'NAGELGEWEHR',-35.8,14,-68,108,23,-PI/2);
   bevel(g,iron,0,-12,-275,49,34,117);
   for(let j=0;j<8;j++)box(g,coal,0,-24,-234-j*12,52,19,8);
   barrel(g,iron,12,-398,15,69);barrel(g,K,12,-434,12,7);
@@ -134,7 +134,7 @@ function shield(a,{ironSights,feed}){
   legend(wall,'WERKSCHUTZ',0,-117,-28,252,44,PI);
   for(let j=-3;j<=3;j++)box(wall,honey,j*41,-196,-16,21,29,5,0,0,.39);
   box(wall,petrol,0,-152,29,290,31,7);
-  legend(wall,'DECKBLATT    |    WERKSCHUTZ',0,-151,34,274,22);
+  legend(wall,'BALLISTIKSCHILD   |   WERKSCHUTZ',0,-151,34,274,22);
   for(let j=-3;j<=3;j++)box(wall,honey,j*40,-215,16,21,18,3,0,0,-.39);
   Object.assign(a,{front:170,height:12,sight:45,off:[-36,-74,-17],magHome:[0,-107,17],magHold:[-13,-4,0]});
 }

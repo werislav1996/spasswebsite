@@ -48,7 +48,7 @@ export function waffenAktion(s){
   return id==='double'?alt(m==='single'?'one':'both',m==='single'?'Ein Lauf':'Beide'):
    alt(m,m==='burst'&&['compact','vector'].includes(id)?'Doppel':modus[m])
  }
- if(id==='pistol')return variantFor(w,g)==='match'?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
+ if(id==='pistol')return variantFor(w,g)==='match'||g.muzzle==='brake'?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
  if(!g.akimbo&&['scope','thermal','side','hybrid'].includes(g.optic))return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
  const options={
   lever:['lever','Schnell','Gezielt'],bar:['bar','Wucht','Querhieb'],shield:['shield','Heben','Senken'],
@@ -119,16 +119,16 @@ export function radAktionen(s){
  if(g.magazine==='coupled'&&!g.under?.active)liste.push(eintrag('koppeln','swap','Schwenken',!frei))
  if(loadTypes(g.id,v).length>1)liste.push(eintrag('load','ammo','Hauptmunition',!frei))
  if(g.under&&!g.under.active&&g.support!=='flamme')liste.push(eintrag('underLoad','scatter','Unterlaufmunition',!frei))
- if(options('laser'))liste.push(eintrag('laser','laser',g.laser==='on'?'Laser aus':'Laser ein',!frei))
- if(options('silencer')?.some(o=>o.value&&!o.disabled)&&a?.icon!=='can')
+ if(options('laser'))liste.push(eintrag('laser','laser',g.laser==='on'?'Laser abnehmen':'Laser montieren',!frei))
+ if(options('muzzle')?.some(o=>o.value==='suppressor'&&!o.disabled)&&g.muzzle!=='brake'&&a?.icon!=='can')
   liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':'Dämpfen',!frei))
  liste.push(eintrag('melee','melee','Nahkampf',s.pose||w.install))
  return liste
 }
 export function radUmbau(s,key,emit){
  const {w,t}=s,g=current(w),c=config(g),grund=sperre(s)
- if(key==='laser')c.laser=c.laser==='on'?'off':'on'
- else if(key==='silencer')c.silencer=!c.silencer
+ if(key==='laser')c.laser=c.laser==='on'?'none':'on'
+ else if(key==='silencer'&&c.muzzle!=='brake')c.muzzle=c.muzzle==='suppressor'?'standard':'suppressor'
  else return false
  if(grund||!commitConfig(w,c,t,emit))emit({type:'hint',text:grund||'Umbau zurzeit gesperrt'})
  return true

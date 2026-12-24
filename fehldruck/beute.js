@@ -1,7 +1,7 @@
 // Die zusätzlichen Fundstücke liegen an tatsächlich begehbaren Arbeitsplätzen.
 // Auch bei einem Tausch bleibt das abgelegte Exemplar mit seinem Ladestand erhalten.
 import {current,pickup,hauptSpec as weaponSpec,reserveOf,transfer as bergen,makeGun,applyDefault,variantFor,maxReserve} from './weapons.js'
-import {targetSlot,slotNumber,capacity} from './ausruestung.js'
+import {config,setConfig,targetSlot,slotNumber,capacity} from './ausruestung.js'
 import {initialAmmo} from './munition.js'
 import {profil} from './swiss-profil.js'
 import {karte} from './swiss-karte.js'
@@ -55,7 +55,7 @@ export function fundreserve(s,e,g,slot){
 // Die Wache darf bei einer Wiederaufnahme nur den Dienstanteil verbrauchen.
 export function erstfund(s,e,id,slot,mag,reserve){
  const g=makeGun(id)
- if(!s.sw)return Object.assign(g,{mag,reserve})
+ if(!s.sw)return Object.assign(setConfig(g,config(g,variantFor(s.w,g))),{mag,reserve})
  applyDefault(s.w,g)
  g.mag=capacity(g);g.reserve=fundreserve(s,e,g,slot)
  if(g.akimbo){g.left=g.mag;g.leftLoaded=true}
@@ -83,12 +83,12 @@ export function rounds(w,g){
  return mine&&patronen(g)?bergen(w,mine,g,true):0
 }
 export function label(w,g){
- const mine=compatible(w,g),name=g.id==='dual'?'Doppel-Korrex · Loge':weaponSpec(w,g).name
+ const mine=compatible(w,g),name=g.id==='dual'?'SIG Sauer P226 Akimbo · Loge':weaponSpec(w,g).name
  if(mine){
   const n=rounds(w,g)
   return name+(n?' · +'+n+' übernehmen':patronen(g)?' · Reserve voll':' · leer')
  }
- if(g.id==='dual')return 'Loge · Magazin für die Korrex 9'
+ if(g.id==='dual')return 'Loge · Magazin für die SIG Sauer P226'
  const j=targetSlot(w,g.id),old=w.slots[j]
  const zum=' · Platz '+slotNumber(j)
  const stand=g.id==='bar'?'':' · '+g.mag+(g.akimbo?' | '+g.left:'')+' + '+reserveOf(g,g.selected??'normal')
@@ -122,7 +122,7 @@ export function take(s,key,index,pos,emit){
  if(s.sw&&e&&!greifbar(s,e[slot]))return
  const g=e?e[slot].gun:s.items[key],w=s.w
  if(g.id==='dual'&&!compatible(w,g)){
-  emit({type:'hint',text:'Loge · Dieses Magazin passt nur zur Korrex 9.'})
+  emit({type:'hint',text:'Loge · Dieses Magazin passt nur zur SIG Sauer P226.'})
   return
  }
  if(compatible(w,g)){

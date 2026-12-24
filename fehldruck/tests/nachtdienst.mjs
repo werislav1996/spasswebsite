@@ -120,7 +120,10 @@ for(const [id,[x,y,z]] of Object.entries({...fixtures,...Object.fromEntries(Obje
  const kurier=JSON.stringify({version:2,mods:{mp:{variant:'kurier'}}})
  const journal=JSON.parse(files['laufbahn.v1'])
  const mitKurier={...files,'werkstatt.v1':kurier}
- assert.throws(()=>pruefe(mitKurier),/Gesperrte Variante/)
+ for(const version of [2,6,7,8]){
+  const datei=JSON.stringify({version,mods:{mp:{variant:'kurier'}}})
+  assert.throws(()=>pruefe({...mitKurier,'werkstatt.v1':datei}),/Gesperrte Variante/)
+ }
  journal.found.kurier=true
  assert(pruefe({...mitKurier,'laufbahn.v1':JSON.stringify(journal)}))
  journal.guns.unbekannt={kills:1}

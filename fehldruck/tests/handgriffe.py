@@ -238,7 +238,7 @@ def clips(p,args):
             assert last['loaded']==30 and not last['loading'],last
         elif k=='paar':
             bild(14,id='mp5')
-            konfig(optic='holo',silencer=True,laser='on',fireMode='single')
+            konfig(optic='holo',muzzle='suppressor',laser='on',fireMode='single')
             bild(14)
             bild(13,aim=True)
             assert last['tool']=='holo' and last['silent']

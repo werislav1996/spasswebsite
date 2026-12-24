@@ -75,7 +75,7 @@ export function checkBackup(text){
  }
  // Freischaltungen aus genau dieser Datei verwenden, auch beim Wechsel auf einen neuen Browser.
  const files=data.files,werk=JSON.parse(files['werkstatt.v1']||'null')
- if([2,3,4,5,6].includes(werk?.version)){
+ if(werk){
   const found=JSON.parse(files['laufbahn.v1']||'{}').found||{}
   const n=Object.keys(files).filter(k=>k.startsWith('archiv.v1.find.')).length
   for(const {variant:id} of Object.values(decodeProfiles(werk))){

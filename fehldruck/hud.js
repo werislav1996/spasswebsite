@@ -32,7 +32,7 @@ import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
 import {gasClear} from './wirkung.js'
 import {point,eyes,dist,angle,face,clear,clamp,smokeFree} from './space.js'
-import {heatAt,reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
+import {GUNS,heatAt,reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
 import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
@@ -527,7 +527,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
     const count=gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.magazine==='drum'?trommelName(gun.id).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':gun.id==='revolver'||gun.id==='sechser'?'TROMMEL':'MAGAZIN')+'  '+count
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?GUNS.bar.name.toUpperCase():(gun.magazine==='drum'?trommelName(gun.id).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':gun.id==='revolver'||gun.id==='sechser'?'TROMMEL':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){

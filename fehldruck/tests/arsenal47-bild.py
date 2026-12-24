@@ -22,17 +22,17 @@ LAUF = """async bilder=>{
  check(liste.length===47,'Anzahl');
  window.pics={};
  const auswahl={
-  revolver:{silencer:true,laser:'on',grip:'wood'},
+  revolver:{muzzle:'suppressor',silencer:true,laser:'on',grip:'wood'},
   mp5:{schaft:'telescopic',optic:'hybrid',support:'vertical'},
-  rifle:{schaft:'precision',support:'bipod',optic:'scope'},eagle:{silencer:true},
-  lmg:{silencer:true},lever:{silencer:true,grip:'wood'},double:{silencer:true,grip:'leather'},
-  shield:{silencer:true},mg42:{silencer:true},m82:{silencer:true},
-  g18:{akimbo:true,silencer:true,magazine:'extra'},mp7:{akimbo:true,support:'fold',silencer:true},
+  rifle:{schaft:'precision',support:'bipod',optic:'scope'},eagle:{muzzle:'suppressor',silencer:true},
+  lmg:{muzzle:'suppressor',silencer:true},lever:{muzzle:'suppressor',silencer:true,grip:'wood'},double:{muzzle:'suppressor',silencer:true,grip:'leather'},
+  shield:{muzzle:'suppressor',silencer:true},mg42:{muzzle:'suppressor',silencer:true},m82:{muzzle:'suppressor',silencer:true},
+  g18:{akimbo:true,muzzle:'suppressor',silencer:true,magazine:'extra'},mp7:{akimbo:true,support:'fold',muzzle:'suppressor',silencer:true},
   p90:{magazine:'clear'},g36c:{magazine:'coupled',optic:'hybrid'},scar:{support:'flamme'},
   carbine:{support:'flamme'},spas:{schaft:'fold'},harpoon:{support:'reel',optic:'ring'},
   nail:{extra:'clear',magazine:'long',support:'guard'},flamer:{optic:'screen',magazine:'light'},rivet:{extra:'gauge',magazine:'extra'},bar:{extra:'glow'},
   quad:{extra:'gauge',grip:'carry',optic:'frame'},gatling:{magazine:'pack',extra:'cooling',optic:'reflex',temp:.75},aa12:{magazine:'drum'},
-  aug:{magazine:'clear',support:'fold'},bizon:{magazine:'long'},vector:{magazine:'drum'},m60:{support:'bipod',silencer:true}
+  aug:{magazine:'clear',support:'fold'},bizon:{magazine:'long'},vector:{magazine:'drum'},m60:{support:'bipod',muzzle:'suppressor',silencer:true}
  };
  let zaehler=0,anker=0;
  for(const [breite,hoehe,nx,ny,links] of [[480,270,4,4,false],[390,844,3,2,false],[844,390,3,3,true]]){

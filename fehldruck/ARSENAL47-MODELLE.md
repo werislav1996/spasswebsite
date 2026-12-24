@@ -2,6 +2,10 @@
 
 Die 47 Grundwaffen nutzen für Werkstatt, Spiel und Studio denselben Modellbau in `arms.js`. Ein Paar besteht aus zwei Instanzen der gewählten Waffe und zählt als Konfiguration. `benchModel(id, g)` baut auch ohne laufendes Spiel einen Schaft in der gespeicherten Stellung und den zum Modell passenden Dämpfer.
 
+## Lauf und Schlitten
+
+`arms-lauf.js` baut den wechselbaren Abschnitt ab dem jeweiligen festen Übergang auf. `laufDelta` und `aufsatzLaenge` in `arms-punkte.js` bestimmen den Versatz für das Handmodell und den Spielablauf. Die Bremsen besitzen eigene Geometrie. Die Schlitten in `arms-schlitten.js` sitzen auf der beweglichen Gruppe des jeweiligen Modells. Bei der Desert Eagle bleibt das Korn am festen Lauf. Die Beretta zeigt ihren Lauf durch die offene Oberseite. `arms-optik.js` schliesst bei der Tragegriffoptik den Mantel zwischen den Ringen und hält den axialen Zielkanal frei.
+
 ## Geometrie und Bewegung
 
 `arms-serie.js` baut die 16 neuen Modelle aus den Zeichenfunktionen von `arms-mesh.js`. Die beweglichen Teile haben lokale Drehpunkte. `arms-serienpose.js` berechnet Haltung, Wechsel, Inspektion, Schlag und Ladeweg aus dem jeweiligen Modell und der Aktionszeit. Der Spielzustand bleibt in der Waffenlogik.

@@ -139,7 +139,7 @@ MEASURE = r"""async()=>{
      }
      assert(g.mag===120,'Verbrauch vor Hochlauf');
      s.t=base+48*dt;W.updateWeapons(s,{fire:true},dt,hear);
-     assert(g.mag===119&&readPose(s).blitz&&Number.isInteger(events.find(e=>e.type==='shot')?.barrel),'Erste Gatling-Mündung');
+     assert(g.mag===119&&readPose(s).blitz&&Number.isInteger(events.find(e=>e.type==='shot')?.rotorIndex),'Erste Gatling-Mündung');
      s.t+=dt;W.updateWeapons(s,{},dt,hear);
      assert(g.spin>0&&g.mag===119,'Auslaufen ohne Schuss');results.push({id,hochlauf:.4});continue;
    }
@@ -220,7 +220,7 @@ MEASURE = r"""async()=>{
  }
  for(const setting of ['leer','reduziert','gedämpft']){
    const s=fresh('pistol'),g=W.current(s.w);
-   g.mag=setting==='leer'?1:12;g.silencer=g.alt=setting==='gedämpft';
+   g.mag=setting==='leer'?1:12;g.silencer=g.alt=setting==='gedämpft';g.muzzle=g.silencer?'suppressor':'standard';
    W.updateWeapons(s,{pressed:true},dt);
    const pose=readPose(s,{flash:setting==='reduziert'});
    assert(pose.blitz===(setting==='leer'),setting+' Mündungslicht');
@@ -478,7 +478,7 @@ MEASURE = r"""async()=>{
  }
  for(const [variant,id,part] of [['match','pistol','Kompensator'],['kurz','mp','Kurzlauf'],
      ['sturm','carbine','Sturmbremse'],['sehne','bow','Hebelspanner'],
-     ['kurier','mp','Kurier 17 · Mantel'],['prisma','rifle','Prisma 7 · Messingoptik']]){
+     ['kurier','mp','HK UMP45 SD · Mantel'],['prisma','rifle','Remington 700 Prisma · Messingoptik']]){
    const s=fresh(id),body=koerper(id);
    readPose(s);assert(!body.getObjectByName(part).visible,id+' Umbau vor Wahl sichtbar');
    s.w.variant=variant;readPose(s);

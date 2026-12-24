@@ -48,6 +48,9 @@ assert.equal(uebung.length,48)
 for(const names of [uebung,klassen.flatMap(q=>q[1]),Object.keys(tests)])assert.deepEqual(new Set(names),new Set(Object.keys(GUNS)))
 for(const id of ['paint','air','baton'])assert(!uebung.includes(id)&&!fitsSlot(id,1))
 assert.equal(uebungstasten[13],'nail');assert.equal(uebungstasten[16],'rivet')
+// Wie bei paar.mjs kann das Kreuzprodukt auf mehrere Prozesse verteilt werden.
+const [teil,von]=(process.argv[2]??'--teil=1/1').replace(/^--teil=/,'').split('/').map(Number)
+assert(Number.isInteger(teil)&&Number.isInteger(von)&&teil>=1&&teil<=von)
 let count=0
 for(const id of uebung.filter(q=>q!=='dual'))for(const variant of [null,...Object.keys(VARIANTS).filter(v=>VARIANTS[v].id===id)]){
  const w=createWeapons();w.variant=variant
@@ -64,24 +67,33 @@ for(const id of uebung.filter(q=>q!=='dual'))for(const variant of [null,...Objec
  }
  // Jede angebotene Montage einschliesslich der gewählten Ladung wird
  // mit den gleichen Regeln geprüft wie das Exemplar im Kontrollpunkt.
- let choices=[config({id})]
+ let choices=[config({id},variant)]
+ if(['match','kurier','sturm'].includes(variant)||id==='vss')assert(!groups(makeGun(id),variant).some(r=>r.key==='muzzle'))
  for(const {key,options} of groups(makeGun(id),variant)){
   assert.notEqual(key,'daempfer')
-  if(key==='silencer'&&['match','kurier','sturm'].includes(variant))
-   assert(options.find(q=>q.value===true).disabled,'Die feste Mündung muss den Dämpferplatz sperren')
+  assert.notEqual(key,'silencer')
   assert(options.some(q=>!q.disabled),id+' '+key)
   choices=choices.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
  }
- for(const c of choices)for(const load of keys){
+ for(let index=teil-1;index<choices.length;index+=von)for(const load of keys){
+  const c=choices[index]
   const g=makeGun(id);w.slots[0]=g
   if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,variant,c));continue}
   const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
   // Historische Kombinationen bleiben separat mit den damaligen Profilfeldern geprüft.
-  if(decodeProfiles({version:5,mods})){
-   const vorher=c.magazine!=='drum'&&!['schraeg','kurz','werfer','repetier','automatik'].includes(c.support)&&!(id==='eagle'&&c.silencer)
-   assert.deepEqual(decodeProfiles({version:4,mods}),vorher?mods:null)
+  if(c.barrel==='standard'&&c.slide==='standard'&&c.carrier==='factory'&&c.schaft===makeGun(id).schaft&&!c.geklappt&&
+     (c.muzzle!=='brake'||variant==='sturm')){
+   const {barrel,slide,carrier,muzzle,schaft,geklappt,...alt}=c
+   alt.silencer=muzzle==='suppressor'&&variant!=='kurier'
+   const altMods={[id]:{...mods[id],config:alt}}
+   const neu=decodeProfiles({version:5,mods:altMods})
+   if(neu){
+    assert.deepEqual(neu,mods)
+    const vorher=c.magazine!=='drum'&&!['schraeg','kurz','werfer','repetier','automatik'].includes(c.support)&&!(id==='eagle'&&alt.silencer)
+    assert.deepEqual(decodeProfiles({version:4,mods:altMods}),vorher?mods:null)
+   }
   }
-  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:7,mods})))
+  w.mods=decodeProfiles(JSON.parse(JSON.stringify({version:8,mods})))
   assert.deepEqual(w.mods,mods)
   initialAmmo(g,load)
   const q=planConfig(w,c)
@@ -151,7 +163,7 @@ for(const both of [1,2]){
 }
 {
  const {w,g,change,read,tick}=test('revolver',true)
- assert(change('fire',{akimbo:true,silencer:true}));tick(150);read()
+ assert(change('fire',{akimbo:true,muzzle:'suppressor'}));tick(150);read()
  const start=total(g)
  while(w.reload&&cartridge(w,g,'R')!=='fire')tick()
  assert.equal(cartridge(w,g,'R'),'fire')
@@ -174,7 +186,7 @@ for(const both of [1,2]){
 }
 {
  const {w,g,tick,change,read,shots}=test('fern')
- assert(change('normal',{magazine:'long',support:'bipod',silencer:true}))
+ assert(change('normal',{magazine:'long',support:'bipod',muzzle:'suppressor'}))
  tick(150);assert.equal(capacity(g),7);assert.equal(g.mag,5)
  tick(1,{pressed:true});const end=g.fireAt
  select(w,0,shots[0].time+.001)

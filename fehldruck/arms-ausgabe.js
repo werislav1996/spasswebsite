@@ -75,7 +75,7 @@ function darstellung(a,{witness,ironSights}){
   schlitten(a,26,11,-55,58);
   box(a.slide,steel,0,41,-57,23,5,29);
   box(a.slide,K,0,47,-57,45,9,12);
-  lauf(g,8,177,244,13);
+  lauf(a.lauf=group(g),8,177,244,13);
   const visier=ironSights(g,19,-167,59);
   bevel(visier,iron,0,42,19,34,6,19,2);
   bevel(visier,coal,0,41,-167,32,12,20,3);
@@ -99,7 +99,7 @@ function darstellung(a,{witness,ironSights}){
   bevel(schaft,K,0,-39,207,57,115,23,11);
   for(let j=0;j<9;j++)box(schaft,iron,0,-83+11*j,219,39,4,2);
   bevel(g,coal,0,-4,-237,54,60,141,13);
-  barrel(g,steel,28,-281,13,23);lauf(g,6,292,374,13);
+  barrel(g,steel,28,-281,13,23);lauf(a.lauf=group(g),6,292,374,13);
   const diopter=a.mechanik=group(g);diopter.name='Trommelvisier';
   box(diopter,coal,0,28,-304,14,39,21);
   group(diopter,0,57,-303).name='Korn';
@@ -121,7 +121,7 @@ function lang(a,{witness,ironSights}){
  bevel(g,frame,0,1,-77,56,70,277,9);
  bevel(g,coal,0,25,-78,49,28,273,11);
  barrel(g,iron,14,-288,16,208);
- lauf(g,7,257,len,12);
+ lauf(a.lauf=group(g),7,257,len,12);
  for(const i of signs){
   box(g,steel,28*i,13,-68,3,4,229);
   for(const z of [33,-68,-132,-191])screw(g,29*i,-11,z);
@@ -143,7 +143,7 @@ function lang(a,{witness,ironSights}){
    box(g,coal,30.5*i,14,-220-j*16,3,10,11);
    box(g,iron,31*i,-12,-223-j*16,2,24,5,-.17);
   }
-  for(let j=0;j<5;j++)barrel(g,coal,7,-len+12+j*9,18,6);
+  for(let j=0;j<5;j++)barrel(a.lauf,coal,7,-len+12+j*9,18,6);
   for(let j=0;j<15;j++)box(g,steel,0,41,30-j*13,34,6,8);
   const diopter=a.mechanik=group(g);diopter.name='Klappdiopter';
   group(diopter,0,67,-451).name='Korn';group(diopter,0,67,33).name='Kimme';
@@ -166,7 +166,7 @@ function lang(a,{witness,ironSights}){
   box(g,iron,0,36,-156,29,25,133);
   ironSights(g,-118,-509,62);
   for(const i of signs)box(g,coal,14*i,53,-508,4,23,13);
-  box(g,K,0,8,-len+14,31,30,20,-.39);
+  box(a.lauf,K,0,8,-len+14,31,30,20,-.39);
   magazin(a,witness,30,-132,192,68,.694,coal);
   schild(a,'A K M   /   47',29.3,1,-75,99,13,'#ffe3ae');
  }

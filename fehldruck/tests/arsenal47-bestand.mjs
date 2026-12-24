@@ -32,7 +32,7 @@ for(const [id,key,value,label] of [
  assert(!option.disabled&&validConfig(g,null,c),label)
  assert(!validConfig(p,null,{...config(p),[key]:value}),label+' an Korrex')
  assert(teileBisSechs(id,teileAusWaffe(g)),id+' alter Grundzustand')
- assert.equal(teileBisSechs(id,teileAusWaffe(c)),null,label+' im Altstand')
+ assert.equal(teileBisSechs(id,teileAusWaffe({...g,...c})),null,label+' im Altstand')
 }
 const vierdruck=makeGun('quad')
 assert(validConfig(vierdruck,null,{...config(vierdruck),grip:'carry',optic:'frame'}))
@@ -52,7 +52,7 @@ for(const id of ids){
    assert.deepEqual(g,basis)
    const mods={[id]:{config:c}}
    assert(validWorkshop({mods}),ort)
-   const neu=decodeProfiles(JSON.parse(JSON.stringify({version:7,mods})))
+   const neu=decodeProfiles(JSON.parse(JSON.stringify({version:8,mods})))
    assert.deepEqual(neu,mods,ort)
    const exemplar=applyDefault({mods:neu},makeGun(id))
    assert.deepEqual(config(exemplar),c,ort)
@@ -62,11 +62,12 @@ for(const id of ids){
  }
 }
 for(const [variant,{id}] of Object.entries(VARIANTS)){
- const c=config({id})
+ const c=config({id},variant)
  assert(validConfig({id},variant,c))
  if(['match','kurier','sturm'].includes(variant)){
   assert(!validConfig({id},variant,{...c,silencer:true}))
-  assert(groups({id,...c},variant).find(r=>r.key==='silencer').options[1].disabled)
+  assert(!groups({id,...c},variant).some(r=>r.key==='muzzle'||r.key==='silencer'))
+  assert(!validConfig({id},variant,{...c,muzzle:'standard'}))
  }
 }
 for(const id of ['carbine','sg550','akm','g36c','scar']){
@@ -86,7 +87,7 @@ for(const [magazine,typ] of [['standard','Kasten'],['coupled','Koppelmagazin'],[
 }
 const mp7=makeGun('mp7'),paar={...config(mp7),optic:'holo',support:'fold',geklappt:true,akimbo:true}
 assert(validConfig(mp7,null,paar))
-assert.equal(wirksamerSchaft(paar),'none')
+assert.equal(wirksamerSchaft(paar),'folded')
 assert.equal(wirksamerSchaft({...paar,akimbo:false}),'folded')
 assert(!waehleTeil({...mp7,...paar},'schaft','none').geklappt)
 assert(!validConfig(mp7,null,{...paar,schaft:'none'}))
@@ -145,7 +146,7 @@ if(process.argv[2]){
   const lade=x=>s.sw?lesen(x):restore(x,s.op)
   const v=lade(raw)
   assert(v,'Übernahme '+s.op+' bei '+s.t)
-  assert.equal(v.waffenstand,8)
+  assert.equal(v.waffenstand,9)
   assert.deepEqual(exemplare(v),exemplare(s).map(erwartet))
   assert.deepEqual(v.projectiles,s.projectiles.map(flug))
   assert.deepEqual(lade(JSON.stringify(v)),v)

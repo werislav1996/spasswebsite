@@ -15,7 +15,7 @@ const laden=src?(await import(new URL('save.js',src))).restore:null
 const waffen=src?await import(new URL('weapons.js',src)):null
 const dt=1/120,funde={port:'sechser',vault:'eagle',sturm:'rotation'}
 function sechs(g){
- const {optic,silencer,laser,fireMode,zoom,akimbo}=config(g)
+ const {optic,laser,fireMode,zoom,akimbo}=config(g),silencer=g.silencer??false
  return {optic,silencer,laser,fireMode,zoom,akimbo}
 }
 function start(op){
@@ -42,7 +42,7 @@ function upgrade(s){
  const raw=JSON.stringify(s)
  if(laden)assert(laden(raw,s.op),'Original abgewiesen: '+s.op)
  const v=restore(raw,s.op)
- assert.equal(v?.waffenstand,8,s.op+' erneut lesen')
+ assert.equal(v?.waffenstand,9,s.op+' erneut lesen')
  assert.equal(v.armory,s.armory)
  assert.equal(v.w.slot,s.w.slot)
  assert.deepEqual(v.stats,s.stats)
@@ -189,7 +189,7 @@ for(const falsch of [s=>current(s.w).magazine='long',s=>current(s.w).optic='iron
  assert(validWorkshop({mods:neu}))
  assert.equal(neu.pistol.config.grip,'weight')
  assert.deepEqual(neu.dual,mods.dual)
- assert.deepEqual(decodeProfiles({version:3,mods:neu}),neu)
+ assert.deepEqual(decodeProfiles({version:8,mods:neu}),neu)
  assert(!decodeProfiles({version:3,mods}))
  assert(!decodeProfiles({version:2,mods:neu}))
  assert(!decodeProfiles({version:2,mods:{mp5:{grip:'rubber'}}}))

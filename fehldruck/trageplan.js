@@ -1,7 +1,7 @@
 // Die Ziffern sind Bedienung. Intern bleibt die bisherige Reihenfolge
 // [Seite, Hauptwaffe A, Hauptwaffe B] über alle Generationen hinweg erhalten.
 import {neu47} from './werkstatt-teile.js'
-import {fitsSlot,slotIndex,slotNumber,groups,config} from './ausruestung.js'
+import {fitsSlot,slotIndex,slotNumber,groups,config,muendungsText} from './ausruestung.js'
 import {GUNS,hauptSpec as weaponSpec,variantFor,reserveOf} from './weapons.js'
 
 export const reihe=[1,2,3].map(slotIndex)
@@ -29,16 +29,16 @@ export function vorschlag(guns,a='',b='',side='pistol'){
  return [eins,frei(b,eins)?b:kandidaten.find(id=>frei(id,eins))]
 }
 export function ausstattung(w,g){
- const v=variantFor(w,g),c=config(g)
- return groups(g,v).map(row=>{
+ const v=variantFor(w,g),c=config(g,v)
+ return [muendungsText(g.id,v),...groups(g,v).map(row=>{
   const o=row.options.find(q=>q.value===c[row.key])
   if(row.key==='geklappt'&&!c.geklappt||row.key==='schaft'&&c.schaft===row.options[0]?.value)return ''
-  if(['support','grip','magazine','extra'].includes(row.key)&&['standard','none','factory'].includes(c[row.key]))return ''
-  if(row.key==='laser'&&c.laser!=='none')return c.laser==='on'?'Laser an':'Laser aus'
+  if(['support','grip','magazine','extra','barrel','slide','carrier','muzzle'].includes(row.key)&&['standard','none','factory'].includes(c[row.key]))return ''
+  if(row.key==='laser'&&c.laser!=='none')return 'Laser an'
   if(!o||row.key==='laser'&&c.laser==='none'||row.key==='akimbo'||
-     row.key==='silencer'&&!c.silencer||row.key==='optic'&&c.optic==='iron')return ''
+     row.key==='optic'&&c.optic==='iron')return ''
   return o.label
- }).filter(Boolean).join(' · ')
+ })].filter(Boolean).join(' · ')
 }
 export function karte(w,j){
  const g=w.slots[j]

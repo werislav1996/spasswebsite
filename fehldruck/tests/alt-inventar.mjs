@@ -22,7 +22,7 @@ assert.equal(slotNumber(standard.w.slot),3)
 assert(checkpoint(standard))
 const archiv=speicher.get('nassfutter.fehldruck.v2')
 book.totals.editions=1
-const vorlage={uzi:{config:{...config({id:'uzi'}),optic:'holo',silencer:true,laser:'on',akimbo:true}}}
+const vorlage={uzi:{config:{...config({id:'uzi'}),optic:'holo',muzzle:'suppressor',laser:'on',akimbo:true}}}
 assert(saveProfiles(vorlage))
 assert(setKit('sg550','gl',false,'uzi'))
 for(const falsch of [['mp','mp','pistol'],['mp5','mp','mp5'],['compact','gl','pistol'],['akm','gl','rocket']])
@@ -125,7 +125,7 @@ for(const slot of [1,2]){
  const vorher=frueher(slot),id=vorher.w.slots[slot].id
  const laden=s=>restore(JSON.stringify(s),s.op)
  const s=laden(vorher)
- assert(s&&s.altbestand&&s.waffenstand===8)
+ assert(s&&s.altbestand&&s.waffenstand===9)
  assert.equal(s.armory,vorher.armory)
  assert.equal(s.w.slot,slot)
  assert.deepEqual(s.w.slots.map(g=>g.id),['pistol','compact','revolver'])

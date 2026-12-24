@@ -1,6 +1,9 @@
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
-import {groups,validConfig,waehleTeil} from './ausruestung.js'
+import {groups,validConfig,waehleTeil,config,festeMündung,muendungsText} from './ausruestung.js'
+import {festerLauf} from './werkstatt-teile.js'
+import {ansichten,sichtbareTeile,trenneSchild} from './werkstatt-schild.js'
+import {schlittenVergleich} from './werkstatt-vergleich.js'
 import {klassen} from './trageplan.js'
 import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {schussbild} from './streuung.js'
@@ -20,6 +23,7 @@ const html=`
    <button id="benchClose">Zurück</button></header>
  <section class="benchSheet">
   <div class="benchArt">
+   <div id="benchViews" role="group" aria-label="Schildansicht" hidden></div>
    <div class="benchStage">
     <canvas id="benchCanvas" tabindex="0" aria-label="3D-Modell drehen mit Ziehen oder Pfeiltasten"></canvas>
     <span id="benchNumber"></span><span id="benchAngle"></span>
@@ -35,6 +39,7 @@ const html=`
    <label>Modell<select id="benchGun"></select></label>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>
+   <p id="benchVariantNote" class="teilSperre"></p>
    <label>Hauptmunition<select id="benchLoad"></select></label>
    <div id="benchParts"></div>
    <p id="benchNote"></p><p id="benchHandling"></p>
@@ -87,7 +92,10 @@ function turntable(canvas,zoom,home,angle){
     span=Math.max(size.x/aspect,size.y)*.61
    }
    pivot.rotation.set(pitch,yaw,-.045)
-   const top=span*100/Number(zoom.value)
+   bounds.setFromObject(pivot).getSize(size)
+   const top=Math.max(span,size.x/aspect*.55,size.y*.55)*100/Number(zoom.value)
+   bounds.getCenter(size)
+   camera.position.set(size.x,size.y,3100)
    Object.assign(camera,{left:-top*aspect,right:top*aspect,top,bottom:-top})
    camera.updateProjectionMatrix()
    plateLight(canvas.width,canvas.height,0)
@@ -129,9 +137,10 @@ function turntable(canvas,zoom,home,angle){
  home.onclick=reset;zoom.oninput=repaint
  new ResizeObserver(repaint).observe(canvas)
  return {
-  show(id,mods,fresh,exemplar){
+  show(id,mods,fresh,exemplar,ansicht){
    pivot.clear()
    model=benchModel(id,mods,exemplar.alt,false,exemplar)
+   if(ansicht)trenneSchild(model,ansicht,exemplar)
    bounds.setFromObject(model).getCenter(size)
    model.position.sub(size);pivot.add(model);span=0
    canvas.dataset.model=id
@@ -159,15 +168,27 @@ export function attachBench(onclose){
   for(const id of modelle)if(ids.includes(id))group.append(new Option(GUNS[id].name,id))
   gun.append(group)
  }
- let mods={}
+ let mods={},ansicht=null
+ for(const {value,label} of ansichten){
+  const b=document.createElement('button')
+  b.dataset.view=value;b.textContent=label
+  b.onclick=()=>{ansicht=value;refresh(true)}
+  el('Views').append(b)
+ }
  function refresh(fresh=false){
   const id=gun.value,g=makeGun(id),p=mods[id]||{},global=preferred().variant
   const w={mods,variant:global,load:book.load}
   const active=variantFor(w,g)
   applyDefault(w,g)
   const spec=weaponSpec(w,g)
+  if(id!=='shield')ansicht=null
+  else ansicht??='all'
+  el('Views').hidden=!ansicht
+  for(const b of el('Views').children)b.setAttribute('aria-pressed',String(ansicht===b.dataset.view))
+  const schutz=ansicht==='shield',pistole=!ansicht||ansicht==='pistol'
+  const teile=sichtbareTeile(groups(g,active),ansicht)
   el('Parts').replaceChildren()
-  for(const row of groups(g,active)){
+  for(const row of teile){
    const lab=document.createElement('label'),sel=document.createElement('select')
    lab.textContent=row.label;sel.dataset.part=row.key
    if(row.key==='grip')sel.id='benchGrip'
@@ -177,19 +198,38 @@ export function attachBench(onclose){
     option.disabled=!!o.disabled;sel.add(option)
    }
    sel.value=String(g[row.key]);lab.append(sel);el('Parts').append(lab)
+   const wahl=row.options.find(o=>o.value===g[row.key])
+   if(row.key==='slide'&&g.slide!=='standard'){
+    const vergleich=document.createElement('div')
+    vergleich.className='vergleich'
+    vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
+    lab.after(vergleich)
+   }else if(['barrel','muzzle','carrier','slide'].includes(row.key)){
+    const info=document.createElement('small')
+    info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
+   }
    const grund=row.options.find(o=>o.disabled)?.disabled
    if(grund){
     const hinweis=document.createElement('small')
-    hinweis.textContent=row.options.filter(o=>o.disabled).map(o=>o.label).join(', ')+' · '+grund
+    const namen=row.options.filter(o=>o.disabled).map(o=>o.label).join(', ')
+    hinweis.textContent=grund.startsWith(namen+' ')?grund:namen+' · '+grund
     hinweis.className='teilSperre';lab.after(hinweis)
    }
    sel.onchange=()=>{
     const value=row.options.find(o=>String(o.value)===sel.value&&!o.disabled)
     if(!value)return
-    const c=waehleTeil(g,row.key,value.value)
+    const c=waehleTeil(g,row.key,value.value,active)
     if(!validConfig(g,active,c))return
     if(id==='pistol'&&row.key==='grip'&&mods.dual)delete mods.dual.grip
-    ;(mods[id]??={}).config=c
+    const profil=mods[id]??={}
+    // Eine geerbte Variante kann ausserhalb der Werkbank wechseln. Ihre
+    // festen Teile überlagern die freie Auswahl nur, solange sie aktiv ist.
+    if(!profil.variant&&active){
+     if(festeMündung(id,active))c.muzzle=profil.config?.muzzle??'standard'
+     if(festerLauf(id,active))c.barrel=profil.config?.barrel??'standard'
+     if(active==='prisma'&&c.extra==='fine')profil.variant=active
+    }
+    profil.config=c
     if(!unterTypen(c).includes(mods[id].underLoad))delete mods[id].underLoad
     store()
     el('Parts').querySelector('[data-part='+row.key+']')?.focus({preventScroll:true})
@@ -217,7 +257,23 @@ export function attachBench(onclose){
   }
   variant.value=p.variant??'auto'
   variant.parentElement.hidden=!count
-  load.parentElement.hidden=!takesLoad(id)
+  const sperren=new Set()
+  for(const option of variant.options){
+   if(option.disabled||option.selected)continue
+   const ziel=option.value==='auto'?(VARIANTS[global]?.id===id?global:null):option.value||null
+   if(ziel===active)continue
+   const grund=[]
+   if(festerLauf(id,ziel)&&g.barrel!=='standard')grund.push('Dafür zuerst den Serienlauf wählen.')
+   if(festeMündung(id,ziel)&&!festeMündung(id,active)&&g.muzzle!=='standard')grund.push('Zuerst die Mündung auf Serie stellen.')
+   if(g.extra==='fine'&&ziel!=='prisma')grund.push('Zuerst das Zielfernrohr wählen und „Feines Absehen“ zurücksetzen.')
+   if(p.load&&!loadTypes(id,ziel).includes(p.load))grund.push('Zuerst eine passende Hauptmunition oder die Vorgabe wählen.')
+   if(!grund.length)continue
+   option.disabled=true
+   option.title=grund.join(' ')
+   sperren.add(option.textContent+' · '+option.title)
+  }
+  el('VariantNote').textContent=[...sperren].join(' ')
+  load.parentElement.hidden=!takesLoad(id)||!pistole
   const options=loadTypes(id,active)
   load.replaceChildren()
   load.add(new Option('Vorgabe · '+loadName(id,options.includes(book.load)?book.load:options[0]),'auto'))
@@ -229,7 +285,10 @@ export function attachBench(onclose){
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
   el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?effectOf(id,cartridge(w,g)):''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
-  el('Action').textContent=id==='g36c'?spec.hint:GUNS[id].hint
+  const integriert=muendungsText(id,active)
+  el('Action').textContent=ansicht?ansichten.find(v=>v.value===ansicht).hint:
+   integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
+  el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
    g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
    ({flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
@@ -249,8 +308,9 @@ export function attachBench(onclose){
     harpoon:'Mit der einholbaren Ladung lässt sich eine freie Harpune bergen.',
     lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]||''
   el('Stats').innerHTML=printStats(id,spec,g)
+  el('Stats').hidden=schutz
   el('Reset').disabled=!mods[id]&&!(id==='pistol'&&mods.dual)
-  table.show(id,{...p,grip:griff,variant:active||''},fresh,g)
+  table.show(id,{...p,grip:griff,variant:active||''},fresh,g,ansicht)
  }
  function store(){
   const ok=saveProfiles(mods)
@@ -259,20 +319,21 @@ export function attachBench(onclose){
  }
  for(const [select,key] of [[variant,'variant'],[load,'load']])select.onchange=()=>{
   const id=gun.value,p=(mods[id]??={})
+  const vorher=p.variant
+  if(select.selectedOptions[0]?.disabled){refresh();return}
   if(key==='variant'&&select.value!=='auto'&&select.value&&!freigegeben(select.value)){refresh();return}
   if(id==='pistol'&&mods.dual&&key!=='variant')delete mods.dual[key]
   if(select.value==='auto'||select.value==='factory')delete p[key];else p[key]=select.value
-  if(key==='variant'&&variantFor({mods,variant:preferred().variant},{id})==='prisma')delete p.load
-  if(p.config){
-   const v=variantFor({mods,variant:preferred().variant},{id})
-   if(id==='rifle'&&v!=='prisma')p.config.extra='none'
-   if(!validConfig({id},v,p.config))p.config.silencer=false
+  if(key==='variant'&&p.config){
+   const teile={id,...p.config}
+   if(festeMündung(id,vorher))teile.muzzle='standard'
+   p.config=config(teile,p.variant||null)
   }
   if(!Object.keys(p).length)delete mods[id]
   store()
  }
  el('Reset').onclick=()=>{delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
- gun.onchange=()=>{status.textContent='';refresh(true)}
+ gun.onchange=()=>{ansicht=null;status.textContent='';refresh(true)}
  box.onkeydown=e=>e.stopPropagation()
  el('Close').onclick=()=>box.close()
  box.onclose=()=>{table.hide();onclose?.();open.focus({preventScroll:true})}
