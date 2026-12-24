@@ -1,3 +1,4 @@
+import {einzelhub} from './arms-zeit.js';
 import {behalten,menge} from './arms-ladung.js';
 import {capacity} from './ausruestung.js';
 // Von denselben Zeitmarken wie Nachladen, Hülsenauswurf und Schlag abgeleitet.
@@ -67,7 +68,7 @@ export function workPose(a,g,w,t,v){
     const rolle=key==='drum',gross=key==='long';
     const lid=v.lid=Math.max(pulse(uhr,.115,.223,.672,.763),weight*pulse(u,.243,.333,.604,.714));
     a.lid.rotation.x=-1.276*lid;
-    const remove=ease(uhr,.243,.38),fit=ease(uhr,.397,.543);
+    const remove=ease(uhr,.264,.385),fit=ease(uhr,.397,.543);
     const out=v.out=remove*(1-fit);
     a.gurtrolle.visible=rolle;a.kasten.visible=!rolle;
     a.binLabels.forEach((label,j)=>{label.visible=+gross===j;});
@@ -75,7 +76,7 @@ export function workPose(a,g,w,t,v){
     a.bin.position.set(-62-76*out-(gross?8:0),-85-(einbau?352:213)*out-(gross?21:rolle?13:0),-125+83*out);
     a.bin.rotation.z=.27*out;
     a.bin.rotation.y=.41*out;
-    const feed=v.feed=pulse(uhr,.217,.333,.555,.635);
+    const feed=v.feed=pulse(uhr,.195,.291,.555,.635);
     const fresh=reload&&rp>.389&&rp<.76;
     const max=einbau?capacity({id,magazine:key}):cap;
     const n=einbau?Math.min(max,wechsel.initial):fresh?Math.min(max,behalten(reload)+menge(g)):g.mag;
@@ -100,17 +101,17 @@ export function workPose(a,g,w,t,v){
   case 'lever':{
     const span=(mostRecent?.alt?.425:.68)*(g.extra==='lever'?.864:1);
     const pump=v.pump=Math.max(pulse(age/span,.226,.484,.536,.795),weight*.19*pulse(u,.325,.418,.449,.554));
+    v.hebelgriff=pulse(age/span,.11,.226,.795,.94);
     a.loop.rotation.x=1.025*pump;
     a.breech.position.z=65*pump;
     a.dog.rotation.x=-.58*(1-pulse(age/span,-.01,0,.257,.52));
     a.stockRounds.parent.scale.y=g.magazine==='long'?1.25:1;
-    const n=(elapsed-.31)/((reload?.marks.find(m=>m[1]==='shell')?.[0]??.69)-.31),phase=n-Math.floor(n);
-    const active=reload&&elapsed>=.31&&elapsed<reload.duration-.28&&!reload.closing;
-    const slide=v.load=active?ease(phase,.16,.993):0;
-    a.cartridge.visible=!!active;
+    const hub=einzelhub(reload,elapsed,.31,a.hub??={}),phase=hub.u;
+    const slide=hub.erste?ease(phase,.12,1):1-ease(phase,0,.31)+ease(phase,.31,1);
+    a.cartridge.visible=hub.aktiv;
     a.cartridge.position.set(-28-69*(1-slide),-3-47*(1-slide),-98+72*(1-slide));
     a.cartridge.rotation.y=.55*(1-slide);
-    a.trap.rotation.z=active?-1.09*pulse(phase,.24,.73,.87,1):0;
+    a.trap.rotation.z=hub.aktiv?-1.09*pulse(phase,.24,.73,.87,1):0;
     fill(a.stockRounds,g.mag);
     body.rotation.x+=pump*.109*free;body.rotation.z-=pump*.17*free;
     if(loading)body.position.y+=13*loading;
@@ -149,10 +150,10 @@ export function workPose(a,g,w,t,v){
   return v;
 }
 export function kastenHand(a,off,track,t,probe=0,gurt=0){
-  track(off.g,a.lid,-39,2,178,.31,.14,.53,Math.max(pulse(t,.044,.147,.199,.276),pulse(t,.608,.687,.766,.829),probe));
+  track(off.g,a.lid,-39,2,178,.31,.14,.53,Math.max(pulse(t,.044,.147,.21,.306),pulse(t,.612,.69,.766,.862),probe));
   const ort=a.gurtrolle.visible?a.rollenGriff:[-39,-11,18];
-  track(off.g,a.bin,...ort,.26,.04,.21,pulse(t,.192,.279,.502,.571));
-  track(off.g,a.feed,-25,12,-4,.5,.16,1.01,Math.max(pulse(t,.524,.576,.611,.693),gurt));
+  track(off.g,a.bin,...ort,.26,.04,.21,pulse(t,.172,.306,.54,.608));
+  track(off.g,a.feed,-25,12,-4,.5,.16,1.01,Math.max(pulse(t,.505,.563,.618,.695),gurt));
 }
 export function workHands(a,main,off,v,track){
   const {rp,weight,u,probe,loading,reload,view}=v;
@@ -172,12 +173,12 @@ export function workHands(a,main,off,v,track){
   }
   case 'lmg':
     kastenHand(a,off,track,rp,probe,weight*pulse(u,.411,.49,.568,.623));
-    if(v.rack)track(main.g,a.handle,76,-14,-132,.21,.01,-.29,v.rack);
+    if(reload?.empty)track(main.g,a.handle,76,-14,-132,.21,.01,-.29,pulse(rp,.746,.806,.945,.997));
     break;
   case 'lever':
-    if(!weight)track(main.g,a.loop,3,-39,84,-.13,0,0,Math.min(1,v.pump*3));
+    if(!weight)track(main.g,a.loop,3,-39,84,-.13,0,0,v.hebelgriff);
     main.thumb.rotation.z-=v.pump*.63;
-    if(reload)track(off.g,a.cartridge,-26,-11,34,.22,.39,.87,loading*(reload.closing?0:1));
+    if(reload)track(off.g,a.cartridge,-26,-11,34,.22,.39,.87,pulse(v.elapsed,0,.30,reload.duration-.26,reload.duration));
     track(off.g,a.body,-32,-24,-103,.13,.21,.93,probe);
     break;
   case 'compact':

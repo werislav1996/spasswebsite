@@ -1,3 +1,4 @@
+import {ladephase} from './arms-zeit.js';
 import {schwerePose,schwereHand} from './arms-schwer.js';
 import {flamePressure} from './weapons.js';
 import {kastenHand} from './arms-work.js';
@@ -73,21 +74,17 @@ export function ladespur(w,g,t,hand){
  const prog=clamp((t-r.start)/r.duration),n=r.hands?.length||1;
  const k=Math.min(n-1,Math.floor(prog*n));
  const active=r.hands?.[k]||'R';
- let u=prog*n-k;
- if(active!==hand)return {hand:active,u:0,prog,part:prog*n-k,r:null};
- const lock=({m60:.76,mg42:.76,uzi:.655,akm:.72,m82:.68,flamer:.73})[g.id]??.69;
- const out=({m60:.34,mg42:.34,uzi:.29,akm:.36,m82:.345,flamer:.28})[g.id]??.32;
- if(lock!==.69){
-  u=u<out?u/out*.32:u<=lock?.32+(u-out)/(lock-out)*.37:.69+(u-lock)/(1-lock)*.31;
- }
- return {hand:active,u,prog,part:prog*n-k,r};
+ const part=prog*n-k,dauer=r.duration/n,sekunden=t-r.start;
+ if(active!==hand)return {hand:active,u:0,prog,part,r:null};
+ const u=ladephase(r,g.id,sekunden,hand,k*dauer,dauer);
+ return {hand:active,u,prog,part,r,elapsed:sekunden-k*dauer};
 }
 export function ausgabePose(a,g,w,t,v){
  const {id,body}=a,{age,rp,weight,u,loading,reload,view,aim}=v;
  const probe=weight*pulse(u,.22,.402,.642,.79),empty=reload&&!(a.side<0?reload.initialLeft:reload.initial);
  v.leer=empty;
  if(id==='eagle'){
-  const last=!(a.side<0?g.left:g.mag),bolt=age<.14?pulse(age,.005,.036,.054,.14):0;
+  const last=!(a.side<0?g.left:g.mag),bolt=pulse(age,.005,.036,.054,.172);
   const slide=empty?1-ramp(rp,.822,.878):last&&!v.mostRecent?1:last?ramp(age,.005,.036):0;
   a.slide.position.z=Math.max(66*bolt,62*slide,18*probe);
   a.dog.rotation.x=-.53*pulse(age,.008,.032,.075,.166);
@@ -111,19 +108,22 @@ export function ausgabePose(a,g,w,t,v){
   }
   // Ein bewusster Wechsel darf auch eine noch geladene Kammer ersetzen.
   // Die Hand folgt der nächsten nicht verbuchten Einsetzmarke.
-  const ndx=reload?.order.findIndex(j=>reload.marks.some((m,i)=>i>=reload.at&&m[1]==='shell'&&m[3]===j))??-1;
+  let k;
+  if(reload?.marks)for(let i=reload.at;i<reload.marks.length;i++){
+   if(reload.marks[i][1]==='shell'){k=reload.marks[i];break;}
+  }
   const ladung=a.wurf;ladung.visible=false;v.greift=0;
-  if(ndx>=0){
-   const j=reload.order[ndx],k=reload.marks.find(m=>m[1]==='shell'&&m[3]===j);
+  if(k){
+   const j=k[3];
    const seit=elapsed-k[0],bringen=1-ramp(seit,-.48,-.187),schieben=1-ramp(seit,-.21,0);
    const ort=a.slots[j].p.position;
    if(g.chambers[j]==='live'&&seit>=-.48&&seit<0){
     a.slots[j].shell.visible=a.slots[j].mark.visible=false;
    }
-   ladung.visible=seit>=-.49&&seit<0;
+   ladung.visible=seit>=-.48&&seit<0;
    ladung.position.set(ort.x-88*bringen,ort.y-147*bringen,37+124*schieben);
    ladung.rotation.x=-bringen*.6;
-   v.greift=pulse(seit,-.51,-.38,-.052,.04);
+   v.greift=pulse(seit,-.48,-.36,-.052,0);
   }
   body.rotation.y+=.4*loading;body.rotation.z-=.46*loading;
   body.position.y+=58*loading;body.position.z-=104*loading;
@@ -138,7 +138,6 @@ export function ausgabePose(a,g,w,t,v){
   a.charger.position.z=72*cock;a.charger.rotation.z=empty?-.55*pulse(rp,.172,.216,.782,.831):0;
   // Der Hebel öffnet den Verschluss und bleibt bis zum Abschlagen oben.
   if(empty)a.slide.position.z=45*cock;
-  else if(!(a.side<0?g.left:g.mag))a.slide.position.z=45*pulse(age,0,.016,.023,.079);
   body.rotation.z+=.173*cock;body.rotation.y+=.13*loading;
   body.position.z-=67*loading;
  }else if(id==='uzi'){
@@ -146,7 +145,6 @@ export function ausgabePose(a,g,w,t,v){
   body.position.z-=32*loading;
   // Der obere Griff wird erst nach dem Einsetzen zurückgezogen.
   if(empty)a.slide.position.z=49*pulse(rp,.727,.796,.82,.885);
-  else if(!(a.side<0?g.left:g.mag))a.slide.position.z=37*pulse(age,0,.016,.023,.079);
   a.slide.position.z+=12*probe;
  }else if(id==='akm'){
   // Der vordere Haken greift beim Eindrehen zuerst. Der Magazinboden
@@ -161,7 +159,6 @@ export function ausgabePose(a,g,w,t,v){
   if(aussen)next.rotation.z+=.08*seat;
   body.rotation.y+=.197*loading;body.rotation.z-=.16*loading;body.position.z-=59*loading;
   if(empty)a.slide.position.z=67*pulse(rp,.748,.823,.85,.934);
-  else if(!g.mag)a.slide.position.z=v.mostRecent?.under?0:45*pulse(age,0,.016,.023,.079);
   a.slide.position.z+=26*probe;
  }else if(id==='sg550'){
   const sitz=pulse(rp,.614,.69,.701,.776);
@@ -194,7 +191,7 @@ export function ausgabePose(a,g,w,t,v){
  }else if(id==='flamer'){
   const active=Number.isFinite(w.ignite)&&!view.menu&&!reload&&g.mag>=(g.alt?2:1);
   const pressure=active?flamePressure(w,t):0;
-  const hold=reload?pulse(v.elapsed/reload.duration,.12,.216,.731,.887):0;
+  const hold=reload?pulse(rp,.12,.216,.69,.85):0;
   a.coupling.rotation.y=1.21*hold+.37*probe;
   a.needle.rotation.z=(g.mag/v.cap-.5)*4.09+pressure*(.14+.044*Math.sin(t*34));
   a.nozzle.rotation.z=(g.alt?.56:0)+.12*probe;
@@ -228,7 +225,8 @@ export function ausgabePose(a,g,w,t,v){
   body.rotation.y+=loading*.61;body.position.z-=57*loading;
   a.payload.position.set(-108*pull,8-82*pull,-139-88*pull);
   a.payload.rotation.y=-.41*pull;
-  a.payload.visible=rp<.395||rp>.455;
+  const abwurf=reload?.fast||!reload?.initial;
+  a.payload.visible=rp<(abwurf?.32:.395)||rp>.455;
   a.probe.visible=!!g.mag||!!reload&&!out;
   a.charge.visible=!!g.mag;
  }
@@ -315,13 +313,13 @@ export function ausgabeHands(a,g,v,main,off,track){
  if(id==='sechser'){
   track(off.g,a.trommel,-43,-68,5,.35,.36,.93,v.offen);
   track(off.g,a.wurf,-26,-19,32,.46,.08,.57,v.greift);
-  track(off.g,a.release,-12,-15,-39,.18,.13,1.32,Math.max(pulse(v.elapsed,.025,.12,.178,.289),reload?pulse(v.elapsed,reload.duration-.33,reload.duration-.21,reload.duration-.13,reload.duration-.01):0));
+  track(off.g,a.release,-12,-15,-39,.18,.13,1.32,Math.max(pulse(v.elapsed,0,.162,.178,.309),reload?pulse(v.elapsed,reload.duration-.36,reload.duration-.226,reload.duration-.179,reload.duration):0));
  }else if(id==='rotation'){
   const [x,y,z]=a.magHold;
   track(off.g,a.mag,x,y,z,.27,.47,1.17,probeGriff);
   if(v.leer)track(off.g,a.slide,53,0,-122,.14,.41,1.02,pulse(rp,.712,.784,.866,.969));
  }else if(id==='mp5'){
-  track(off.g,a.charger,-56,13,-218,.01,.28,1.1,Math.max(probeGriff,v.leer?Math.max(pulse(rp,.01,.09,.194,.271),pulse(rp,.69,.757,.854,.957)):0));
+  track(off.g,a.charger,-56,13,a.hebelZ,.01,.28,1.1,Math.max(probeGriff,v.leer?Math.max(pulse(rp,.01,.09,.194,.271),pulse(rp,.69,.757,.854,.957)):0));
  }else if(id==='sg550'||id==='akm'||id==='m82'){
   const heben=v.leer?pulse(rp,.696,.776,id==='sg550'?.87:.914,.995):0;
   track(off.g,a.kammergriff,18,-8,5,.12,.56,.89,heben);
@@ -331,9 +329,11 @@ export function ausgabeHands(a,g,v,main,off,track){
   if(v.leer)track(off.g,a.slide,-12*a.side,37,-57,.16,.23,1.43,pulse(rp,.68,.762,.871,.981));
  }else if(id==='flamer'){
   const [x,y,z]=a.magHold;
-  track(off.g,a.mag,x,y,z,.16,.47,.93,Math.max(probeGriff,pulse(rp,.06,.17,.361,.394)));
-  track(off.g,a.spare,x,y,z,.23,.46,.98,pulse(rp,.392,.432,.655,.697));
-  track(off.g,a.mag,x,y,z,.19,.52,1.07,pulse(rp,.638,.69,.745,.83));
+  // Nicht vor der Verriegelung zum inzwischen abgesenkten alten Tank greifen.
+  const ziel=rp<.39||rp>=.69?a.mag:a.spare;
+  const frei=ramp(rp,.366,.39)*(1-ramp(rp,.39,.413));
+  track(off.g,ziel,x,y,z,.19,.47,.98,Math.max(probeGriff,pulse(rp,.06,.17,.747,.844)));
+  off.finger.rotation.x+=.46*frei;
   track(off.g,a.coupling,-44,-6,-3,.19,.14,.69,Math.max(pulse(rp,.026,.083,.154,.206),pulse(rp,.733,.825,.889,.992)));
  }else if(id==='gl'){
   track(off.g,a.hinge,-26,3,-143,.06,.23,1.2,Math.max(loading,probeGriff));
@@ -373,7 +373,7 @@ export function ausgabeHands(a,g,v,main,off,track){
    }else if(id==='nail'&&g.support==='guard'){
     // Die Nagelpistole am Magazinboden halten, damit der Handschutz sichtbar bleibt.
     track(off.g,a.body,-13,-165,-153,.03,.18,1.45,raised);
-   }else track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
+   }else track(off.g,a.body,-25,-49,-Math.min(312,(a.front+(a.frontDelta||0))*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
     const teile=['load','magazine','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);

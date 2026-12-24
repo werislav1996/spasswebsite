@@ -18,6 +18,14 @@ const formen=new WeakMap();
 function verschiebe(z,von,bis,d){
  return -z<=von?z:z-d*Math.min(1,(-z-von)/(bis-von));
 }
+// Gleiche Abbildung für die Schale und alle auf ihr montierten Beschläge.
+// Ein immer vom Serienmass abgeleiteter Sitz vermeidet kumulierte Zuschläge.
+function kontakt(a,z){
+ const zone=vorderschaft[a.id];
+ if(!zone)return z;
+ const d=a.frontDelta;
+ return verschiebe(z,...zone,d*(d<0?.48:.84));
+}
 function kontur(teil,von,bis,d){
  if(!teil)return;
  let eintrag=formen.get(teil);
@@ -79,12 +87,28 @@ export function frontBild(a,d){
  if(!zone)return;
  // Ein Rest des freien Rohrs bleibt wie am Serienmodell sichtbar.
  const weg=d*(d<0 ? .48 : .84);
+ a.offSerie??=a.off[2];
+ // Bei der Bizon liegt die Hand auf der festen Schnecke.
+ if(id!=='bizon')a.off[2]=kontakt(a,a.offSerie);
+ if(id==='mp5')a.hebelZ=kontakt(a,-218);
+ if(id==='p90')a.schieneZ=kontakt(a,-230)+230;
+ for(const k in a.supports){
+  const p=a.supports[k];
+  if(!p.userData.vordergriff)continue;
+  const sitz=p.userData.sitz;
+  p.userData.serieZ??=sitz[2];
+  p.position.z=sitz[2]=kontakt(a,p.userData.serieZ);
+ }
+ if(a.bipod)for(const f of a.bipod){
+  f.userData.serieZ??=f.position.z;
+  f.position.z=kontakt(a,f.userData.serieZ);
+ }
  const schale=id==='spas'?a.lochmantel:id==='pump'?a.pump:a.body;
  kontur(schale,...zone,weg);
  if(id==='spas')kontur(a.pump,...zone,weg);
+ if(a.gummipumpe)kontur(a.gummipumpe,...zone,weg);
  if(id==='mp5')kontur(a.charger,...zone,weg);
  if(id==='famas'){
-  for(const f of a.bipod)f.position.z=-236-weg;
   kontur(a.sights.carry.g,65,95,weg);
  }
  if(id!=='pump'&&id!=='lever'&&id!=='aug'&&id!=='spas')visier(a.mechanik,weg,zone);

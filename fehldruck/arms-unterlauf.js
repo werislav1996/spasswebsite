@@ -1,3 +1,4 @@
+import {ladephase} from './arms-zeit.js';
 // Alle Wege werden in der lokalen Schienenbasis ausgewertet, auch beim
 // Wiederaufnehmen mitten in der Aktion. Es gibt keine zweite Animationsuhr.
 import {PI,K,iron,steel,coal,nickel,brass,red,cyl,group,box,bevel,barrel,ring,oval,screw,legend} from './arms-mesh.js';
@@ -271,7 +272,7 @@ export function unterPose(a,g,w,t,v){
  if(!teil)return;
  const state=m===teil?g.under:null;
  const r=w.reload?.kind==='under'&&m===teil?w.reload:null;
- const elapsed=r?t-r.start:0,u=r?clamp(elapsed/r.duration):0;
+ const elapsed=r?t-r.start:0,u=r?ladephase(r,teil.k,elapsed):0;
  const s=w.switchUnder,wechsel=s?clamp((t-s.start)/s.duration):0;
  const aktiv=s?s.to?ramp(wechsel,.1,.88):1-ramp(wechsel,.1,.88):+!!state?.active;
  const schwenk=Math.sin(PI*wechsel),neigung=welle(u,0,.158,.814,1);
@@ -310,6 +311,19 @@ export function unterPose(a,g,w,t,v){
  turn.setFromEuler(angles.set(.054+.026*hub,1.13-.18*klein,einzeln?-.79:granate?-.31:-.48,'YXZ'));
  body.quaternion.slerp(turn,neigung);
 }
+// Dieser Griff ist auch Start und Ende von Hauptwechsel und Inspektion.
+// Erst danach darf ein aktiver Bedienweg die Hand übernehmen.
+export function unterGriff(v,off,track){
+ if(!v.unten||v.view.menu||v.view.install||v.view.strike)return false;
+ const {teil:m,aktiv}=v.unten,griff=m.griff;
+ track(off.g,griff,-12,-22,2,.08,.14,1.34);
+ if(m.k==='automatik'||m.k==='flamme')track(off.g,griff,-5,-26,17,-.08,.09,.07,aktiv);
+ else if(m.k==='repetier')track(off.g,griff,-9,-14,3,.019,.11,1.54,aktiv);
+ else track(off.g,griff,-9,-27,12,.06,.16,1.51,aktiv);
+ off.thumb.rotation.z-=.25*aktiv;
+ off.finger.rotation.y+=.14*aktiv;
+ return true;
+}
 export function unterHand(a,g,v,main,off,track){
  const {unten:n,view}=v;
  if(g.akimbo)return;
@@ -324,12 +338,6 @@ export function unterHand(a,g,v,main,off,track){
  if(view.menu)return;
  if(v.reload||view.strike||view.install||v.weight)return;
  const pumpe=m.k==='repetier',automatik=m.k==='automatik'||m.k==='flamme';
- track(hand,griff,-12,-22,2,.08,.14,1.34);
- if(automatik)track(hand,griff,-5,-26,17,-.08,.09,.07,aktiv);
- else if(pumpe)track(hand,griff,-9,-14,3,.019,.11,1.54,aktiv);
- else track(hand,griff,-9,-27,12,.06,.16,1.51,aktiv);
- off.thumb.rotation.z-=.25*aktiv;
- off.finger.rotation.y+=.14*aktiv;
  if(schwenk){
   track(hand,m.g,-61,-122,-113,.15,.31,.85,schwenk);
   track(hand,a.selector,-17,1,8,.23,.35,.63,schwenk**5);
@@ -356,7 +364,7 @@ export function unterHand(a,g,v,main,off,track){
   const raus=!!r.old.length||r.spent;
   const greifen=welle(u,.015,.103,.119,.22);
   const offen=welle(u,.097,.191,.246,.32);
-  const greifenAlt=raus?welle(u,.214,.257,r.spent?.31:.39,r.spent?.343:.44):0;
+  const greifenAlt=raus?welle(u,.214,.257,r.spent?.31:.39,r.spent?.34:.43):0;
   const greifenNeu=welle(u,.402,.477,.708,.762);
   const zu=welle(u,.709,.766,.841,.915);
   track(hand,m.riegel,-12,-14,0,.13,.25,.63,greifen);

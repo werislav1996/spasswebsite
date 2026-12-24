@@ -154,8 +154,10 @@ export function toolPose(a,g,w,t,v){
     a.body.position.y-=loading*41;a.body.position.z-=loading*126;
     a.hinge.rotation.x=-.92*open;
     a.hammer.rotation.x=.62*(1-pulse(age,0,.022,.11,.43));
-    const pull=1-ease(rp,.445,.655);
-    a.signalRound.visible=!!g.mag||!!reload&&rp>.355;
+    const aus=reload&&rp<.355;
+    const pull=aus?ease(rp,.19,reload.initial?.34:.27):1-ease(rp,.445,.67);
+    // Die abgeschossene Hülse geht bei eject an die Welt über.
+    a.signalRound.visible=!!(g.mag||g.spent&&open||reload&&!aus);
     const out=reload?pull:0;
     a.signalRound.position.set(-107*out,27-18*out,83+92*out+6*open);
     a.signalRound.rotation.x=-.57*out;
@@ -163,9 +165,9 @@ export function toolPose(a,g,w,t,v){
     break;
   }
   case 'rivet':{
-    const cock=Math.max(pulse(age,.028,.145,.21,.431),probe*.49,reload?.empty?pulse(rp,.701,.81,.838,.917):0);
+    const cock=Math.max(pulse(age,.028,.114,.284,.416),probe*.49,reload?.empty?pulse(rp,.701,.81,.838,.917):0);
     a.slide.position.z=cock*86;
-    a.rivet.visible=!!g.mag&&(age>.21||age<.019);
+    a.rivet.visible=!!g.mag&&age>.21;
     a.rivet.position.z=-350+34*cock;
     a.body.rotation.x-=.08*cock;
     break;
@@ -181,7 +183,7 @@ export function toolPose(a,g,w,t,v){
     const open=1-pulse(age,0,.043,.163,g.extra==='guard'?.219:.27);
     const cover=(g.alt?mode:1-mode)*open*(1-loading)*(1-probe);
     const hit=pulse(t-(w.guardHit??-2),0,.04,.063,.251)*view.amount;
-    const stow=Math.max(loading,weight*pulse(u,0,.177,.744,.97));
+    const stow=weight*pulse(u,0,.177,.744,.97);
     const x=-336+54*cover-181*stow;
     a.guard.position.set(x,-245+227*cover-108*stow,-233-68*cover+51*hit);
     a.guard.rotation.set(.42-.37*cover-.134*hit,-.38+.24*cover,-.35+.34*cover+.15*hit);

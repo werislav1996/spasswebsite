@@ -357,8 +357,6 @@ export function einrichten(a,g,variant,view){
  if(a.korn)a.korn.visible=!active;
  if(a.messing)a.messing.visible=variant==='prisma';
  if(a.optik){
-  const elev=a.slide&&['pistol','compact','shield','g18','b93'].includes(id)?a.slide.position.z:0;
-  a.optik.position.z=elev;
   for(const optic of Object.values(a.sights))optic.g.visible=optic===active;
   if(active?.lens){
    const u=active.lens.material.uniforms;

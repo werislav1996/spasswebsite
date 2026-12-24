@@ -32,23 +32,24 @@ export function sonderWechsel(a,g,r,p,zeigen){
   mag.rotation.set(.13*hub,.08*hub,-.18*seite*hub);
   zeigen(a.feeder,g.mag,g);return true;
  }
- if(!r||!['p90','bizon','m60','mg42'].includes(id))return false;
+ if(!r||id!=='p90'&&id!=='bizon'&&id!=='m60'&&id!=='mg42')return false;
  const oben=id==='p90',schnecke=id==='bizon',gurt=!oben&&!schnecke;
- const verriegelt=.69,vorher=p<verriegelt;
- const raus=ramp(p,.145,.359),rein=1-ramp(p,gurt?.41:.389,verriegelt);
- mag.visible=p<.36||!vorher;spare.visible=p>.386&&vorher;
+ const verriegelt=gurt?.76:.69,vorher=p<verriegelt;
+ const abwurf=!gurt&&(!r.initial||r.fast);
+ const raus=ramp(p,gurt?.232:.145,abwurf?.32:.359),rein=1-ramp(p,gurt?.399:.389,gurt?.56:verriegelt);
+ mag.visible=p<(abwurf?.32:.36)||!vorher;spare.visible=p>.386&&vorher;
  for(const [teil,q] of [[mag,vorher?raus:0],[spare,rein]]){
-  const frei=ramp(q,.18,.84),bogen=Math.sin(PI*frei),quer=teil===spare?-1:1;
+  const frei=gurt?q:ramp(q,.18,.84),bogen=Math.sin(PI*frei),quer=teil===spare?-1:1;
   if(oben){
    // Über die feste Führung heben, dann links am Gehäuse vorbeiführen.
-   teil.position.set(x-298*frei,y+77*ramp(q,0,.225)+42*bogen-386*ramp(q,.63,1),z+42*frei);
-   teil.rotation.set(.07*bogen,-.27*frei,.36*quer*frei);
+   teil.position.set(x-298*frei,y+77*ramp(q,0,.225)+42*bogen-386*ramp(q,.51,1),z+42*frei);
+   teil.rotation.set(.07*bogen,-.27*frei,.36*quer*bogen);
   }else if(schnecke){
    teil.position.set(x-186*frei,y-65*q-211*frei,z+35*frei-42*bogen);
-   teil.rotation.set(.31*bogen,.24*frei,.47*quer*q);
+   teil.rotation.set(.31*bogen,.24*frei,.47*quer*bogen);
   }else{
    teil.position.set(x-167*frei,y-102*q-353*frei,z+67*frei);
-   teil.rotation.set(.19*frei,-.28*bogen,.23*quer*frei);
+   teil.rotation.set(.19*frei,-.28*bogen,.23*quer*bogen);
   }
  }
  zeigen(a.feeder,vorher?r.initial:g.mag,g);
@@ -58,25 +59,31 @@ export function sonderWechsel(a,g,r,p,zeigen){
 export function bewegteSerie(a,g,v,hitze){
  const {rp,age,weight,u,view,loading,reload}=v,{id,body}=a;
  if(!(id in ansichten))return;
- const pruefen=weight*pulse(u,.2,.378,.588,.72);
+ const pruefen=v.pruefen;
  if(a.selector)a.selector.rotation.x=({pump:-.61,auto:.59,single:-.35,burst:.09})[g.fireMode]??0;
  if(a.marteau)a.marteau.rotation.x=-.39+.83*pulse(age,0,.019,.024,.081);
  if(a.schlittengewicht){
-  a.schlittengewicht.position.y=-34-52*pulse(age,.003,.031,.047,.091);
+  a.schlittengewicht.position.y=-34-52*pulse(age,.003,.024,.031,.056)+7*pulse(age,.056,.073,.082,.125);
   body.rotation.z+=.037*view.amount*pulse(age,0,.024,.039,.084);
  }
- if(a.charger){
-  const spann=reload&&!reload.initial?pulse(rp,.704,.787,.81,.9):0;
+ if(a.pump){
+  // Die SPAS lädt Patronen einzeln. Die linke Hand bleibt am Ladefenster.
+  a.charger.position.z=a.slide.position.z;
+ }else if(a.charger){
+  // Beim Gurt zuerst den Deckel verriegeln, dann den Hebel bis
+  // boltBack zurückziehen und zusammen mit dem Verschluss freigeben.
+  const spann=v.leer?(a.gurtDeckel?pulse(rp,.842,.89,.899,.938):pulse(rp,.774,.823,.84,.9)):0;
   a.charger.position.z=55*spann+16*pruefen;
+  if(spann&&a.slide)a.slide.position.z=Math.max(a.slide.position.z,55*spann);
  }
  if(a.gurtDeckel){
   // Auch beim Umbau in der Werkstatt muss der Gurt aus der Führung,
   // bevor die Hand zum Behälter unter dem Deckel greifen kann.
   const montage=view.install,einbau=montage&&montage.before.magazine!==montage.after.magazine;
   const t=einbau?montage.phase:rp,wechsel=reload||einbau;
-  const neu=wechsel&&t>=.53&&t<.69,alt=wechsel&&t<.53;
+  const neu=wechsel&&t>=.53&&t<(einbau?.69:.76),alt=wechsel&&t<.53;
   const bestand=!neu?g.mag:einbau?Math.min(capacity({id,...montage.after}),montage.initial):Math.min(capacity(g),menge(g)+behalten(reload));
-  const band=neu?1-ramp(t,.52,.633):0,weg=alt?ramp(t,.19,.34):0;
+  const band=neu?1-ramp(t,.56,.633):0,weg=alt?ramp(t,.19,.34):0;
   a.gurtDeckel.rotation.x=-1.36*Math.max(pruefen*.73,pulse(t,.07,.188,.636,.76));
   for(const [j,p] of a.patronen.entries()){
    p.visible=(!alt||t<.34)&&j<bestand;
@@ -91,9 +98,13 @@ export function bewegteSerie(a,g,v,hitze){
   body.position.z-=57*loading;
   if(!reload)a.mag.position.y+=24*pruefen;
  }
+ if(!reload&&a.mag&&!view.install&&id!=='p90'&&!a.gurtDeckel){
+  if(id==='bizon')a.mag.position.z+=22*pruefen;
+  else if(!['scar','vss','g18','b93'].includes(id))a.mag.position.y-=17*pruefen;
+ }
  if(id==='aug'||id==='famas'){
   // Beim Bullpup weicht die Schulter aus. Das Magazin läuft hinter der Hand.
-  body.position.z-=142*loading;body.rotation.y+=.49*loading;
+  body.position.z-=(id==='aug'?142:151)*loading;body.rotation.y+=(id==='aug'?.49:.43)*loading;
   body.position.x-=57*loading;body.rotation.z-=.19*loading;
  }
  if(id==='spas'&&g.fireMode==='single')body.rotation.x+=.028*pulse(age,.023,.051,.09,.19);
@@ -109,21 +120,23 @@ export function bewegteSerie(a,g,v,hitze){
  }
 }
 export function serienHand(a,g,v,off,track){
- if(v.view.menu||v.view.strike||g.akimbo)return;
+ if(v.view.menu||v.view.strike)return;
  const montage=v.view.install,einbau=montage&&a.gurtDeckel&&montage.before.magazine!==montage.after.magazine;
  if(montage?!einbau:!v.reload)return;
  const t=einbau?montage.phase:v.rp,wechsel=pulse(t,.073,.17,.706,.804);
  if(a.gurtDeckel){
-  const neu=t>=.38&&t<.69;
+  const neu=t>=.38&&t<(einbau?.69:.76);
   const magazin=einbau?(t<.38?montage.before:montage.after).magazine:g.magazine;
   const ort=magazin==='drum'?a.holds.drum:[-49,-72,0];
-  track(off.g,a.gurtDeckel,-27,18,219,.13,.35,.39,Math.max(pulse(t,.02,.074,.18,.278),pulse(t,.635,.69,.764,.81)));
-  track(off.g,neu?a.spare:a.mag,...ort,.06,.31,.74,pulse(t,.19,.26,.57,.624));
-  track(off.g,a.patronen[4],-18,6,0,.04,.31,1.23,pulse(t,.56,.59,.63,.682));
+  track(off.g,a.gurtDeckel,-27,18,219,.13,.35,.39,Math.max(pulse(t,.02,.074,.19,.256),pulse(t,.621,.69,.764,.861)));
+  track(off.g,neu?a.spare:a.mag,...ort,.06,.31,.74,pulse(t,.167,.25,.588,.648));
+  track(off.g,a.patronen[4],-18,6,0,.04,.31,1.23,pulse(t,.535,.604,.63,.699));
   if(einbau)return;
  }
  if(v.reload.kind==='koppeln'){
-  track(off.g,a.mag,-19,-87,21,.19,.14,.43,wechsel);return;
+  const richtung=v.reload.initialZweitAktiv?-1:1;
+  // Der Anschlag wechselt im selben Bild die Bezugsseite um 49 mm.
+  track(off.g,a.mag,-19+(t>=.69?richtung*49:0),-87,21,.19,.14,.43,wechsel);return;
  }
  if(a.harpune){
   track(off.g,a.ladehebel,-19,-51,-68,.04,.17,1.33,pulse(t,.032,.124,.34,.44));
@@ -132,8 +145,12 @@ export function serienHand(a,g,v,off,track){
  if(a.id==='p90'||a.id==='bizon'){
   const oben=a.id==='p90',q=t<.373||t>=.69?a.mag:a.spare;
   track(off.g,q,-22,oben?16:-21,25,.06,.241,oben?-1.39:1.26,wechsel);
+  const halten=pulse(t,.113,.17,.319,.365)+pulse(t,.381,.412,.69,.753);
+  off.thumb.rotation.x-=.39*halten;
+  off.finger.rotation.x+=.39*wechsel-.58*halten;
  }
- if(a.spannpunkt&&!v.reload.initial){
-  track(off.g,a.charger,...a.spannpunkt,.13,.18,.87,pulse(t,.698,.774,.83,.976));
+ if(a.spannpunkt&&!a.pump&&v.leer){
+  const griff=a.gurtDeckel?pulse(t,.76,.842,.938,1):pulse(t,.698,.774,.90,.985);
+  track(off.g,a.charger,...a.spannpunkt,.13,.18,.87,griff);
  }
 }

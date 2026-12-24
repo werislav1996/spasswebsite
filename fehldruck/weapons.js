@@ -346,6 +346,10 @@ const checks={
   rocket:[2.76,[.23,'grip'],[.47,'tick'],[.7,'lock']],
   taser:[1.84,[.14,'grip'],[.41,'unlatch'],[.67,'lock']]
 };
+// Auch die Handkamera liest die Prüfmarken. Die Aktionsliste bleibt privat.
+export function pruefmarke(g,index){
+  return checks[g.akimbo?'dual':g.id][index]?.[0];
+}
 function inspect(w,g,t,i,emit){
   const busy=i.aim||i.pressed||i.fire||i.alt||i.reload||i.use||i.sprint||i.jump||
     w.reload||w.outgoing||w.mode||w.queuedReload||w.burst||w.buffer>=t||t+eps<Math.max(g.fireAt,g.leftFireAt,w.ready)||w.near>.58;

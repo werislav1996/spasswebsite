@@ -126,7 +126,7 @@ export function zeigeLadung(a,g,r,rp){
  const alt=links?r?.ammo?.leftRounds:r?.ammo?.rounds;
  const vorher=(links?r?.initialLeft:r?.initial)?alt?.[0]??'normal':null;
  const vorn=n?folge?.[0]??'normal':null,neu=g.selected??'normal';
- const getauscht=!!r&&rp>=.69;
+ const getauscht=!!r&&rp>=(a.gurtDeckel?.76:.69);
  for(const {band,art,k,ix} of a.farben){
   let ladung=neu;
   switch(art){

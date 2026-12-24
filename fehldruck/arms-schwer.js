@@ -208,7 +208,7 @@ export function schwerePose(a,g,v){
   a.hatch.rotation.z=-1.81*auf;
   a.lift.position.y=lift*157;
   for(const rail of a.guides)rail.scale.y=2+lift*157;
-  const hoch=ramp(rp,.322,.5),seitlich=1-ramp(rp,.5,.58);
+  const hoch=ramp(rp,.344,.5),seitlich=1-ramp(rp,.5,.58);
   a.payload.visible=!!g.mag||!!reload&&rp>=.25;
   a.payload.position.set(reload?-302*seitlich:0,reload&&rp<.66?-820+1082*hoch-80*ramp(rp,.58,.66):25+lift*157,179);
   a.payload.rotation.x=reload?.23*(1-hoch):0;
@@ -287,7 +287,7 @@ function lukenhand(a,v,off,track){
  if(!reload)return;
  // Den Kopf der Rakete nie diagonal in die Ladeöffnung schieben.
  // Seitlich aufsteigen, auf den Sattel legen, Finger vollständig frei.
- const holen=pulse(rp,.286,.322,.615,.664);
+ const holen=pulse(rp,.261,.344,.615,.664);
  const abholen=pulse(rp,.286,.299,.32,.336);
  track(off.g,a.payload,-77-117*abholen,2,26,.025,.022,.14,holen);
  const frei=pulse(rp,.637,.67,.681,.708);
@@ -299,13 +299,13 @@ export function schwereHand(a,v,off,track){
  if(a.id==='rocket')return lukenhand(a,v,off,track);
  if(a.id==='quad'){
   track(off.g,a.boltLever,-11,-5,63,.24,.02,.66,Math.max(probe,pulse(rp,.012,.086,.15,.189),pulse(rp,.762,.80,.90,.993)));
-  track(off.g,a.block.g,-130,-24,0,.08,0,.14,pulse(rp,.15,.19,.442,.463));
-  track(off.g,a.nextBlock.g,-130,-24,0,.08,0,.14,pulse(rp,.44,.47,.747,.791));
+  // In der Tasche stimmen beide lokalen Griffpunkte überein. Hier
+  // direkt wechseln, damit die Hand nicht zum Vorderschaft zurückspringt.
+  track(off.g,rp<.456||rp>=.78?a.block.g:a.nextBlock.g,-130,-24,0,.08,0,.14,pulse(rp,.15,.19,.742,.834));
  }else{
   const wechsel=Math.max(pulse(rp,.02,.092,.19,.218),pulse(rp,.68,.733,.8,.926));
   track(off.g,a.feedDoor,-93,9,4,.06,.15,.16,Math.max(wechsel,probe));
   track(off.g,a.chain,-39,0,0,.016,.09,.93,Math.max(pulse(rp,.18,.208,.254,.275),pulse(rp,.606,.653,.69,.737)));
-  track(off.g,a.case.g,-91,-21,0,.04,.06,.09,pulse(rp,.236,.273,.422,.443));
-  track(off.g,a.nextCase.g,-91,-21,0,.04,.06,.09,pulse(rp,.426,.44,.59,.639));
+  track(off.g,rp<.434||rp>=.8?a.case.g:a.nextCase.g,-91,-21,0,.04,.06,.09,pulse(rp,.236,.273,.59,.639));
  }
 }
