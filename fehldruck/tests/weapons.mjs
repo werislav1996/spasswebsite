@@ -397,6 +397,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
 for(const [variant,definition] of Object.entries(VARIANTS)){
   const base=testRig(definition.id),tuned=testRig(definition.id);
   tuned.w.variant=variant;
+  Object.assign(tuned.g,config(tuned.g,variant),{silencer:variant==='kurier'});
   assert.equal(weaponSpec(tuned.w),definition);
   for(const rig of [base,tuned]){
     rig.advance(12,{aim:true});rig.tick({pressed:true,impulse:1,aim:true});

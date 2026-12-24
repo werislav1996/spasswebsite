@@ -20,6 +20,7 @@ for(const name of ['mission','swiss-lauf','swiss-konvoi','save','munition','weap
 function schuss(api,id,paar,aim){
  const s=api.newGame(true),g=s.w.slots[s.w.slot]=api.makeGun(id)
  s.t=3;g.silencer=true
+ if(Object.hasOwn(g,'muzzle'))g.muzzle='suppressor'
  if(paar)Object.assign(g,{akimbo:true,left:g.mag,leftLoaded:true,turn:'L'})
  const daten=[]
  for(let i=0;i<90;i++){

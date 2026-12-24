@@ -81,7 +81,7 @@ def probe(browser,url,width,height,folder):
         click('#montage [data-action=back]');ready()
         assert gun()==before
         werk()
-        for key,value in [('optic','holo'),('fireMode','burst'),('laser','on'),('silencer','true'),
+        for key,value in [('optic','holo'),('fireMode','burst'),('laser','on'),('muzzle','suppressor'),
                           ('magazine','long')]:part(key,value)
         ok()
         timing=[p.evaluate('framesTest()')]

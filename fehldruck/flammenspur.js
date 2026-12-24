@@ -44,7 +44,7 @@ export function flammenspur(root){
  const material=new T.ShaderMaterial({vertexShader,fragmentShader,transparent:true,side:T.DoubleSide,depthWrite:false})
  material.forceSinglePass=true
  const jet=new T.Mesh(geometry,material)
- jet.name='Hitzesatz · Kern und Flammenzungen';jet.frustumCulled=false
+ jet.name='Flammenwerfer · Kern und Flammenzungen';jet.frustumCulled=false
  jet.visible=false;jet.renderOrder=2;root.add(jet)
  let count,used
  function vertex(p,side,phase,age,level){

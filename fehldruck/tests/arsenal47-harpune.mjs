@@ -57,7 +57,7 @@ function tick(m,s,n=1){
 function sichern(s){
  const v=s.sw?lesen(JSON.stringify(s)):restore(JSON.stringify(s),s.op)
  assert(v,'Harpune im Kontrollpunkt')
- assert.equal(v.waffenstand,8)
+ assert.equal(v.waffenstand,9)
  assert.deepEqual(v.harpunen,s.harpunen)
  assert.deepEqual(v.beacon,s.beacon)
  assert.deepEqual(v.projectiles.map(({setup,...p})=>p),s.projectiles.map(({setup,...p})=>p))

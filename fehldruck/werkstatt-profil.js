@@ -2,7 +2,7 @@
 // eingebauten Teile eines laufenden Einsatzes gehören dem Exemplar.
 import {unterTypen} from './unterlauf.js'
 import {neu47} from './werkstatt-teile.js'
-import {validConfig,config,migrateConfig,teileBisSechs,teileAusWaffe,trommelBisSechs} from './ausruestung.js'
+import {validConfig,config,migrateParts,migrateConfig,teileBisSechs,teileAusWaffe,trommelBisSechs} from './ausruestung.js'
 import {retired,validLoad} from './munition.js'
 import {GUNS,VARIANTS,takesLoad} from './weapons.js'
 const key='nassfutter.fehldruck.werkstatt.v1'
@@ -63,7 +63,7 @@ export function migrateMods(input){
    const c=migrateConfig(id,q.variant||null,q.config,q.grip)
    if(!c)return null
    q.config=c
-  }else if(q.grip)q.config=config({id,grip:q.grip})
+  }else if(q.grip)q.config=config({id,grip:q.grip},q.variant||null)
   delete q.grip
  }
  return validMods(mods)?mods:null
@@ -72,6 +72,7 @@ let memory
 export function profiles(allowed){
  const filter=mods=>{
   if(allowed)for(const q of Object.values(mods))if(q.variant&&!allowed(q.variant)){
+   if(q.config&&['kurier','sturm','match'].includes(q.variant))q.config.muzzle='standard'
    delete q.variant
    if(q.config?.extra==='fine')q.config.extra='none'
   }
@@ -87,7 +88,7 @@ export function profiles(allowed){
 }
 // Bis Ausgabe 5 gab es nur einen gemeinsamen Platz für Stützhand und
 // Schaft. Neue Felder niemals auf einem bereits gespeicherten Objekt ergänzen.
-export function alteProfile(mods){
+export function alteProfile(mods,intern=false){
  if(!object(mods))return false
  for(const [id,q] of Object.entries(mods)){
   if(!object(q)||neu47.includes(id)||!Object.hasOwn(GUNS,id))return false
@@ -96,13 +97,28 @@ export function alteProfile(mods){
   if(q.config===undefined)continue
   const c=q.config
   if(!object(c))return false
-  const alt=teileBisSechs(id,c)
+  const alt=teileBisSechs(id,c,q.variant||null)
   if(alt)q.config=alt
   else{
+   if(!intern)return false
    // Beim Einlesen eines alten Inventars können einzelne Profile schon
    // umgestellt sein. Auch dann nur die damaligen Teile zulassen.
-   const basis=teileBisSechs(id,teileAusWaffe(c))
+   const basis=teileBisSechs(id,teileAusWaffe({...c,silencer:c.muzzle==='suppressor'}),q.variant||null)
    if(!basis||!validConfig({id},q.variant||null,c)||!Object.keys(basis).every(k=>basis[k]===c[k]))return false
+  }
+ }
+ return validMods(mods)
+}
+// Exakte alte Schlüsselliste, auch wenn das Profil in einem laufenden
+// Spielstand steckt. Die Umstellung arbeitet nur an der eingelesenen Kopie.
+export function bisherigeProfile(mods){
+ if(!object(mods))return false
+ for(const [id,q] of Object.entries(mods)){
+  if(!object(q))return false
+  if(q.config!==undefined){
+   const c=migrateParts(id,q.variant||null,q.config)
+   if(!c)return false
+   q.config=c
   }
  }
  return validMods(mods)
@@ -118,10 +134,11 @@ export function decodeProfiles(data){
   if(mods.rifle?.variant==='prisma'&&['normal','soft'].includes(mods.rifle.load))delete mods.rifle.load
  }
  if(data.version===6&&!profilOhneForm(mods))return null
- if(![3,4,5,6,7].includes(data.version)||!(data.version>=6?validMods(mods):alteProfile(mods)))return null
+ if(data.version===8)return validMods(mods)?mods:null
+ if(![3,4,5,6,7].includes(data.version)||!(data.version>=6?bisherigeProfile(mods):alteProfile(mods)))return null
  if(data.version<5&&Object.entries(mods).some(([id,q])=>q.underLoad!==undefined||
   q.config?.magazine==='drum'||['werfer','repetier','automatik','kurz','schraeg'].includes(q.config?.support)||
-  id==='eagle'&&q.config?.silencer))return null
+  id==='eagle'&&q.config?.muzzle==='suppressor'))return null
  return mods
 }
 export function saveProfiles(mods){
@@ -129,7 +146,7 @@ export function saveProfiles(mods){
  if(!neu)return false
  memory=neu
  try{
-  const raw=JSON.stringify({version:7,mods:neu})
+  const raw=JSON.stringify({version:8,mods:neu})
   globalThis.localStorage.setItem(key,raw)
   if(globalThis.localStorage.getItem(key)===raw){memory=undefined;return true}
  }catch{}

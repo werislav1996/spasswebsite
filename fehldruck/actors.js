@@ -348,7 +348,7 @@ function closeDispatch(r,e,t){
 // Der Katalog von benchModel teilt die Geometrien mit der Werkstatt.
 export function modellnummer(w,g){
  const mod=w.mods?.[g.id]
- return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.silencer,
+ return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.muzzle,g.barrel,g.slide,g.schaft,g.geklappt,g.carrier,
   g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,
   g.extra==='quiver'||g.extra==='holder'?Math.min(3,g.reserve):0,g.chamber,g.chambers?.join(','),
   g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot].join('|')

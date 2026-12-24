@@ -27,13 +27,15 @@ export function seitenlage(a,g,view,front){
   a.guard.updateMatrix();
   a.points.extra.position.set(0,g.extra==='guard'?-25:122,22).applyMatrix4(a.guard.matrix);
  }
- const paar=g.akimbo,trommel=g.magazine==='drum',kurz=g.geklappt||g.schaft==='none'||paar;
- const z=kurz&&a.serieSchaft?68:!kurz&&g.schaft&&['pistol','g18','b93','revolver','nail'].includes(g.id)?218:hinten[g.id]||50,l=front+z;
+ const paar=g.akimbo,trommel=g.magazine==='drum',kurz=g.geklappt||g.schaft==='none';
+ const z=kurz?Math.max(a.schaftEnde||0,68):Math.max(a.schaftEnde||0,hinten[g.id]||50),l=front+z;
  const radius=(front-z)*.5;
- const schmal=ratio<.91,bildweite=schmal?(paar?(trommel?.50:.704):.825):ratio>2?.495:.56;
+ const schmal=ratio<.91,stuetzen=paar&&!kurz&&!trommel;
+ const bildweite=schmal?(paar?(trommel?.50:stuetzen?.64:.704):.825):ratio>2?.495:.56;
  const scale=Math.tan(fov*Math.PI/360),width=scale*ratio;
  const einzel=g.id==='flamer'?446:g.id==='shield'?420:g.id==='uzi'||g.id==='rotation'?364:trommel&&['g18','b93','mp7'].includes(g.id)?351:286;
- const hoehe=paar?(trommel?606:g.magazine==='long'?490:426):einzel;
+ // Untere Schaftkappe und Magazin liegen vor der Auswahlleiste.
+ const hoehe=paar?(trommel?606:g.magazine==='long'?490:stuetzen?480:426):einzel;
  const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+hoehe/scale*.645);
  const d=tiefe+l*.078;
  // Eine leichte Verkürzung gibt dem Gehäuse in der Seitenansicht Tiefe.
@@ -42,19 +44,18 @@ export function seitenlage(a,g,view,front){
  // Unterarm im gespiegelten Hochformat die zweite Waffe.
  const oben=side===mirror;
  const ang=1.305-(schmal?.09:0)-(trommel&&g.id==='g36c'?.31:0);
- const versatz=paar?(oben?1:-1)*(schmal?(trommel?.094:.075):.118):0;
+ const versatz=paar?(oben?1:-1)*(schmal?(trommel?.094:stuetzen?.067:.075):stuetzen?.11:.118):0;
  const seitlich=trommel?Math.max(schmal?.105:.171,Math.min(.253,(.4*l+26)/(width*d))):schmal?.088:.114;
  // Bei grossen Magazinen zeigen beide Griffrücken zur jeweiligen
  // Schulter. So kreuzt kein Unterarm die Sicht auf die untere Rolle.
  const blick=paar&&trommel?side:mirror;
  turn.setFromEuler(angles.set(.175,blick*ang,blick*-.083,'YXZ'));
  pivot.set(0,-13,-radius).applyQuaternion(turn);
- const centre=(schmal?.12:g.id==='flamer'?.216:g.id==='uzi'||g.magazine==='long'||g.magazine==='drum'?.115:.032)+(menu?.shift||0);
+ const centre=(schmal?(stuetzen?.136:.12):g.id==='flamer'?.216:g.id==='uzi'||g.magazine==='long'||g.magazine==='drum'?.115:stuetzen?.095:.032)+(menu?.shift||0);
  nn.set((-.046*mirror+(paar?side*seitlich:0))*width*d,
    (centre+versatz*2.2+(paar&&trommel&&!oben&&!schmal?.175:0))*d*scale,-d*(paar&&(schmal||view.left?oben:!oben)?1.064:1)).sub(pivot);
  body.position.lerp(nn,blend);
  body.quaternion.slerp(turn,blend);
- if(g.id==='mp'&&a.stock&&a.compact?.visible)a.stock.visible=false;
 }
 export function anker(a,camera,dest){
  for(const [key,p] of Object.entries(a.points)){
@@ -370,12 +371,12 @@ export function ausgabeHands(a,g,v,main,off,track){
     const tiefe=boden?-boden[1]+7:Math.abs(a.magHold[1])*1.55+11;
     track(off.g,a.mag,(boden?.[0]??0)-9,-tiefe,12,.03,.14,1.47,raised);
    }else if(id==='nail'&&g.support==='guard'){
-    // Den Locher am Magazinboden halten, damit der Handschutz sichtbar bleibt.
+    // Die Nagelpistole am Magazinboden halten, damit der Handschutz sichtbar bleibt.
     track(off.g,a.body,-13,-165,-153,.03,.18,1.45,raised);
    }else track(off.g,a.body,-25,-49,-Math.min(312,a.front*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const teile=['load','magazine','silencer','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const teile=['load','magazine','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
     const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);

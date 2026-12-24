@@ -114,7 +114,7 @@ def check(browser,url,width,height):
   assert p.is_hidden('#weaponWheel')
   p.keyboard.press('2');wait("v.gun.id==='mp'");ready()
   p.tap(direct);phase('montage')
-  for group,value in [('optic','holo'),('laser','on'),('silencer','true'),('fireMode','burst'),('akimbo','true')]:
+  for group,value in [('optic','holo'),('laser','on'),('muzzle','suppressor'),('fireMode','burst'),('akimbo','true')]:
    p.tap('[data-part='+group+']');bounds();p.tap('[data-value="'+value+'"]')
   p.tap('[data-action=ok]');ready()
   g=read()['gun']

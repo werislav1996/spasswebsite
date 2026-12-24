@@ -1,4 +1,4 @@
-import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend} from './arms-mesh.js';
+import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette} from './arms-mesh.js';
 import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
@@ -147,7 +147,7 @@ function kantig(g,id,l,{width:w,height:h,offsetY:y}){
  const n=gurt?9:gross?8:kurz?3:eagle?5:6;
   if(gurt){
    for(const k of [39,46,l-32])bevel(g,iron,0,y,-k,w-1,h-1,3,8);
-   const marke=id==='lmg'?'DAUER':id==='m60'?'M 60':'MG 42';
+   const marke=id==='lmg'?'MINIMI':id==='m60'?'M 60':'MG 42';
    legend(g,marke,0,y+h*.5+.35,z,w*.52,8,0,-PI*.5);
   }
  for(const side of [-1,1]){
@@ -162,7 +162,7 @@ function kantig(g,id,l,{width:w,height:h,offsetY:y}){
  }
  box(g,beize,0,y+h*.5,-31,w*.44,1.4,3);
  box(g,K,0,y+h*.5-1,z-6,w*.33,2,l*.48);
- if(gross||eagle||kurz)legend(g,gross?'M82  •  S':eagle?'DE  /  50':'SETZER',0,y+h*.5+.3,z-7,w*.55,8,0,-PI*.5);
+ if(gross||eagle||kurz)legend(g,gross?'M82A1':eagle?'DE  /  50':'MODEL 29',0,y+h*.5+.3,z-7,w*.55,8,0,-PI*.5);
 }
 // Die Skalen sitzen auf der Rückseite der jeweiligen Fassung. Jeder
 // Teilstrich hat dieselbe Indexzahl. Der sichtbare Bereich kann deshalb
@@ -225,6 +225,20 @@ function zielrahmen(a,z){
  bevel(g,iron,0,-37,-87,111,13,29,4);
  return {g,y};
 }
+// Zwei offene Endringe und die seitlichen Stege lassen zwischen den
+// Verstärkungen Fenster frei. Der doppelwandige Mantel reicht bis in
+// die Ringe. Der mittlere Sehstrahl trifft nur das Visierglas.
+function tragrohr(g,radius,laenge){
+ const punkt=(j,r,s)=>[r*Math.cos(j*PI/12),r*Math.sin(j*PI/12),s*laenge*.5];
+ for(let i=0;i<24;i++){
+  const a=punkt(i,radius+1,-1),b=punkt(i+1,radius+1,-1);
+  const c=punkt(i+1,radius+1,1),d=punkt(i,radius+1,1);
+  const e=punkt(i,radius-4,-1),f=punkt(i+1,radius-4,-1);
+  const h=punkt(i+1,radius-4,1),k=punkt(i,radius-4,1);
+  facette(g,coal,a,b,c,d);facette(g,K,k,h,f,e);
+  facette(g,iron,b,a,e,f);facette(g,iron,d,c,h,k);
+ }
+}
 function sonderoptik(a,k,y,z){
  if(k==='reflex'&&a.id==='gatling')return temperaturvisier(a,y,z);
  if(k==='screen')return schutzscheibe(a,y,z);
@@ -234,6 +248,7 @@ function sonderoptik(a,k,y,z){
   const g=group(a.optik,0,sitz,z);
   g.name=({thermal:'Wärmebild',carry:'Tragegriffoptik',scope:'Zielglas',reflex:'Reflexrahmen',ring:'Ringvisier'})[k];
   const dicke=kurz?19:k==='carry'?121:98;
+  if(k==='carry')tragrohr(g,radius,dicke);
   for(const t of [-1,1]){
    ring(g,coal,0,0,t*dicke/2,radius,5);ring(g,k==='thermal'?0x63dab9:steel,0,0,t*(dicke/2+3),radius-1,2);
    if(!kurz)box(g,iron,t*radius,0,0,9,31,dicke);
@@ -319,7 +334,10 @@ export function railsOn(a){
  }
  a.points={};
  for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau'})){
-  const punkt=a.points[name]=group(b);punkt.name='Anker · '+key;
+  const punkt=a.points[name]=group(b);punkt.name='Anker · '+key;punkt.userData.teil=name;
+ }
+ for(const [name,key] of Object.entries({muzzle:'Mündungsaufsatz',slide:'Schlitten',barrel:'Lauf',carrier:'Träger'})){
+  const punkt=a.points[name]=group(name==='carrier'&&a.guard?a.guard:b);punkt.name='Anker · '+key;punkt.userData.teil=name;
  }
 }
 export function einrichten(a,g,variant,view){
@@ -338,7 +356,7 @@ export function einrichten(a,g,variant,view){
    u.lit.value=g.akimbo||view.menu||g.under?.active?0:Math.max(0,Math.min(1,(view.aim-.65)*3));
   }
  }
- if(a.laser){a.laser.visible=g.laser==='on'||g.laser==='off';a.led.visible=g.laser==='on';}
+ if(a.laser)a.laser.visible=a.led.visible=g.laser==='on';
  const z=rails[id]?.[0]??-68;
  a.points.optic.position.set(-3,sight,g.optic==='scope'?z+53:g.optic==='frame'?z-87:z);
  a.points.zoom.position.set(0,sight+44,id==='bow'?-36:variant==='prisma'?-110:id==='fern'?-82:-57);

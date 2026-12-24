@@ -63,7 +63,7 @@ for(const [op,karte] of Object.entries(ausgaben))for(const id of Object.keys(kar
 // Zwei Patronenzähler dürfen sich beim Klonen kein Zeichenintervall teilen.
 const machen=id=>{
  const g=makeGun(id)
- setConfig(g,{...config(g),laser:'on',optic:id==='mp5'?'holo':'dot',silencer:!['revolver','eagle'].includes(id),akimbo:true})
+ setConfig(g,{...config(g),laser:'on',optic:id==='mp5'?'holo':'dot',muzzle:['revolver','eagle'].includes(id)?'standard':'suppressor',akimbo:true})
  return Object.assign(g,{mag:Math.min(g.mag,11),left:4,leftLoaded:true})
 }
 for(const id of ['pistol','compact','revolver','mp','uzi','mp5','eagle']){
@@ -107,7 +107,7 @@ function pruefePaar(obj){
   assert.equal(sichtbar(geschichte,g.id),obj)
   assert.equal(sichtbar(rig.loot,g.id),boden)
  }
- g.silencer=false;g.mag=0
+ setConfig(g,{...config(g),muzzle:'standard'});g.mag=0
  fund.update(s)
  const gewechselt=sichtbar(geschichte,g.id)
  assert(!gewechselt.getObjectByName('Schalldämpfer'))

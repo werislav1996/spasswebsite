@@ -3,9 +3,9 @@
 const plätze=[1,2,0]
 export const slotIndex=n=>Number.isInteger(n)&&n>=1&&n<=3?plätze[n-1]:-1
 export const slotNumber=index=>plätze.indexOf(index)+1
-import {schaefte,schalldaempfer,griffExtras,extras47,klappbar,neu47,
+import {schaefte,laeufe,schlitten,muendungen,festeMündung,festerLauf,griffExtras,extras47,klappbar,neu47,
  schaftText,griffText,ausbauText} from './werkstatt-teile.js'
-export {klappbar,wirksamerSchaft} from './werkstatt-teile.js'
+export {klappbar,wirksamerSchaft,festeMündung} from './werkstatt-teile.js'
 const nurSeite=['pistol','compact','revolver','eagle','taser','g18','b93']
 const mp=['mp','mp5','uzi','p90','vector','mp7','bizon']
 const paar=['pistol','compact','revolver','eagle','mp','mp5','uzi','g18','b93','mp7']
@@ -13,9 +13,10 @@ const lang=['carbine','sg550','akm','lmg','lever','scar','aug','famas','g36c','m
 const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
-const canLaser=id=>paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','rotation','nail','spas','aa12'].includes(id)
-const muzzleMount=id=>schalldaempfer.includes(id)
-const muzzleFixed=variant=>['match','kurier','sturm'].includes(variant)
+export const canLaser=id=>paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','rotation','nail','spas','aa12'].includes(id)
+export const muendungsText=(id,variant)=>({
+ suppressor:'Schalldämpfer integriert',compensator:'Kompensator integriert',brake:'Mündungsbremse integriert'
+})[festeMündung(id,variant)]??''
 export const canPair=id=>paar.includes(id)
 export function fitsSlot(id,index){
  return modelle.includes(id)&&!!slotNumber(index)&&(index===0?nurSeite.includes(id)||mp.includes(id):!nurSeite.includes(id))
@@ -116,23 +117,30 @@ function extras(id,variant){
 }
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 export function sperrgrund(id,c){
+ if(c.slide==='extended'&&c.barrel!=='long')return 'Extended braucht den verlängerten Lauf. Erst den Lauf verlängern oder einen anderen Schlitten wählen.'
  if(c.support!=='flamme')return ''
- if(c.magazine==='drum')return 'Die Trommel versperrt den Tankwechsel.'
- if(c.magazine==='coupled')return 'Der zweite Kasten blockiert den Tankwechsel.'
+ if(c.magazine==='drum')return 'Die Trommel versperrt den Tankwechsel. Standardmagazin oder anderen Unterlauf wählen.'
+ if(c.magazine==='coupled')return 'Der zweite Kasten blockiert den Tankwechsel. Einzelmagazin oder anderen Unterlauf wählen.'
  return ''
 }
 const altKeys=['optic','silencer','laser','fireMode','zoom','akimbo']
 const alteTeile=[...altKeys,'magazine','grip','support','extra']
-const keys=[...alteTeile,'schaft','geklappt']
-export function config(g){
- const id=g.id
- return {optic:g.optic??grundOptik(id),silencer:g.silencer??false,laser:g.laser??'none',
+const bisAcht=[...alteTeile,'schaft','geklappt']
+const keys=[...bisAcht.filter(k=>k!=='silencer'),'muzzle','barrel','slide','carrier']
+// Das Einzelfeld muzzle ist die gespeicherte Auswahl. An Waffen bleibt
+// silencer als abgeleitetes Signal für bisherige Bild- und Klangpfade.
+export function config(g,variant=g.variant??null){
+ const id=g.id,fest=festeMündung(id,variant)
+ const barrel=festerLauf(id,variant)||id==='gatling'&&typeof g.barrel==='number'?'standard':g.barrel??'standard'
+ return {optic:g.optic??grundOptik(id),laser:g.laser??'none',
   fireMode:g.fireMode??fireModes(id)[0],zoom:g.zoom??0,akimbo:g.akimbo??false,
   magazine:g.magazine??'standard',grip:g.grip??'factory',support:g.support??'none',extra:g.extra??'none',
-  schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false}
+  schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false,
+  muzzle:fest??g.muzzle??(g.silencer?'suppressor':'standard'),barrel,slide:g.slide??'standard',
+  carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
 }
-export function waehleTeil(g,key,value){
- const c={...config(g),[key]:value}
+export function waehleTeil(g,key,value,variant=g.variant??null){
+ const c={...config(g,variant),[key]:value}
  if(key==='schaft'&&!klappbar(value))c.geklappt=false
  if(key==='optic'&&!zusatzZoom(value)&&!fern.includes(g.id))c.zoom=0
  return c
@@ -143,8 +151,9 @@ export function validConfig(g,variant,c){
  if(!g||!modelle.includes(g.id)||!genau(c,keys)||
     (variant!=null&&(typeof variant!=='string'||!Object.hasOwn(varianten,variant)||varianten[variant]!==g.id)))return false
  return optics(g.id).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
-  (c.laser==='none'||canLaser(g.id)&&(c.laser==='on'||c.laser==='off'))&&
-  (c.silencer===false||c.silencer===true&&muzzleMount(g.id)&&!muzzleFixed(variant))&&
+  (c.laser==='none'||canLaser(g.id)&&c.laser==='on')&&
+  laeufe(g.id,variant).includes(c.barrel)&&muendungen(g.id,variant).includes(c.muzzle)&&schlitten(g.id).includes(c.slide)&&
+  (c.carrier==='factory'||g.id==='shield'&&c.carrier==='strap')&&
   (c.zoom===0||c.zoom===1&&(fern.includes(g.id)||zusatzZoom(c.optic)))&&
   (c.akimbo===false||c.akimbo===true&&canPair(g.id))&&
   typeof c.magazine==='string'&&Object.hasOwn(magazin[g.id],c.magazine)&&
@@ -155,7 +164,7 @@ export function validConfig(g,variant,c){
 // von Neuzugängen via Herabstufen eines Profils oder Kontrollpunkts.
 export const trommelBisSechs=id=>['pistol','compact','eagle','mp','mp5','uzi','carbine','sg550','akm'].includes(id)
 const altSchaft={rifle:['brace','light'],m82:['pad'],fern:['brace'],bow:['brace'],gl:['pad'],sechser:['pad'],rocket:['pad']}
-export function teileBisSechs(id,c){
+export function teileBisSechs(id,c,variant=null){
  if(neu47.includes(id)||!genau(c,alteTeile)||!['factory','rush','weight','rubber'].includes(c.grip)||
     c.grip==='rubber'&&!paar.includes(id)&&id!=='taser'||!['standard','long','light','drum','box'].includes(c.magazine)||
     !['none','fine','holder','speedloader','quiver','lever','guard','window'].includes(c.extra)||
@@ -168,39 +177,65 @@ export function teileBisSechs(id,c){
     c.optic==='prism'&&['revolver','rivet'].includes(id)||c.optic==='scope'&&id==='rocket')return null
  if(['light','pad','brace'].includes(c.support)){
   if(!altSchaft[id]?.includes(c.support))return null
-  return {...config({id}),...c,schaft:c.support,support:'none'}
+  return uebernehmen(id,variant,{...c,schaft:c.support,support:'none'})
  }
- return {...config({id}),...c}
+ return uebernehmen(id,variant,c)
 }
-export const teileAusWaffe=g=>Object.fromEntries(alteTeile.map(k=>[k,g[k]]))
+const auslesen=(g,felder)=>Object.fromEntries(felder.map(k=>[k,g[k]]))
+export const teileAusWaffe=g=>auslesen(g,alteTeile)
+export const teileBisAchtAusWaffe=g=>auslesen(g,bisAcht)
+// Nur die historischen Leser verstehen «aus». Fehlende oder zusätzliche
+// Felder in einem neuen Profil werden nicht als alte Version erraten.
+function uebernehmen(id,variant,c){
+ if(typeof c.silencer!=='boolean')return null
+ const {silencer,laser,...teile}=c
+ const neu={...config({id,silencer},variant),...teile,laser:laser==='off'?'none':laser}
+ if(id==='dual'){
+  // Die Fundwaffe im Hauptspiel ist nur die linke Hälfte. Aktive Paare
+  // laufen seit der zweiten Ausgabe als pistol mit akimbo=true.
+  if(variant!=null||Object.entries(config({id})).some(([k,v])=>neu[k]!==v))return null
+ }else if(!validConfig({id},variant,neu))return null
+ return neu
+}
+// Profil 7 und Waffenstand 8. In den beiden Vorgängern zuerst die
+// historische Dämpferform prüfen und entfernen (werkstatt-profil.js).
+export function migrateParts(id,variant,c){
+ if(!genau(c,bisAcht))return null
+ if(id==='shield'){
+  if(!['factory','strap'].includes(c.schaft))return null
+  return uebernehmen(id,variant,{...c,carrier:c.schaft,schaft:'none'})
+ }
+ if(id==='eagle'&&c.schaft!=='none'||c.schaft==='none'&&
+    ['carbine','sg550','akm','lever','rotation','rivet','bizon','scar','g36c','aa12'].includes(id))return null
+ return uebernehmen(id,variant,c)
+}
 // Nur historisch gültige Kombinationen übernehmen. Neue IDs und Anbauten
 // können so nie über einen heruntergestuften Altstand eingeschleust werden.
 export function migrateConfig(id,variant,c,grip='factory'){
  if(neu47.includes(id)||!genau(c,altKeys)||['quad','gatling','rotation','eagle','sechser','flamer','fern'].includes(id)||c.silencer&&['pump','m82','rifle','revolver','double','lever','shield'].includes(id))return null
  const oldSight=fern.includes(id)?c.optic==='scope':lang.includes(id)||mp.includes(id)||
   ['pistol','compact','revolver','pump'].includes(id)||c.optic==='iron'
- const neu={...config({id}),...c,grip}
- return oldSight&&!(id==='nail'&&c.laser!=='none')&&validConfig({id},variant,neu)?neu:null
+ return oldSight&&!(id==='nail'&&c.laser==='on')?uebernehmen(id,variant,{...c,grip}):null
 }
 // alt bleibt nur die Anzeige der alten Zweitfunktion. So können Archiv,
 // alte Bedienelemente und die bisherigen Animationspfade dieselbe Waffe lesen.
 export function setConfig(g,c){
  for(const k of keys)g[k]=c[k]
- if(g.id==='pistol')g.alt=c.silencer
+ g.silencer=c.muzzle==='suppressor'
+ if(g.id==='pistol')g.alt=g.silencer
  else if(fern.includes(g.id))g.alt=c.optic==='scope'&&!!c.zoom
  else if(fireModes(g.id).length>1)g.alt=c.fireMode!==fireModes(g.id)[0]
  return g
 }
 // Beim Laden erst eine Kopie der historischen Daten übergeben. Kapazität,
 // Modell, Wertebereiche und Bestand werden anschliessend im Spielstand geprüft.
-export function upgradeGun(g,quelle=false,loaded=false){
+export function upgradeGun(g,quelle=false,loaded=false,variant=null){
  const alt=g.alt,dual=g.id==='dual'
  if(dual&&quelle){
   g.mag=0;g.reserve=0;g.left=12;g.silencer=false;g.alt=false
  }else if(dual)g.id='pistol'
- const c=config({id:g.id})
+ const c=config({id:g.id,silencer:g.id==='pistol'&&!dual?alt||g.silencer:g.silencer},variant)
  if(dual&&!quelle)c.akimbo=true
- if(g.id==='pistol')c.silencer=dual?g.silencer:!!(alt||g.silencer)
  if(fern.includes(g.id))c.zoom=+alt
  if(fireModes(g.id).length>1&&alt)c.fireMode=fireModes(g.id)[1]
  g.leftLoaded=!!(loaded||g.left||dual)
@@ -234,9 +269,33 @@ export function modeLabel(id,mode){
  return mode==='burst'?({2:'Doppelschuss',3:'Dreiersalve',5:'Fünfersalve'})[burstSize(id)]:
   mode==='auto'?'Dauerfeuer':mode==='both'?'Beide Läufe':id==='double'?'Ein Lauf':'Einzelfeuer'
 }
-export function groups(g,variant){
+const laufText={
+ short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
+ standard:['Standard','Serienlänge und unveränderte Abstimmung.'],
+ long:['Verlängert','Mehr Reichweite. Langsamer im Anschlag.'],
+ heavy:['Schwer','Weniger Streuungszuwachs bei Schussfolgen. Träger im Anschlag.'],
+ precision:['Präzision','Beim ruhigen Zielen präziser. Langsamer im Anschlag.']
+}
+const muendungText={
+ standard:['Serie','Offener Schussklang und unveränderter Rückstoss.'],
+ suppressor:['Schalldämpfer','Leiserer Schuss und weniger Blitz. Verlängert die Waffe.'],
+ brake:['Mündungsbremse','Weniger Hochschlag. Der Schuss bleibt hörbar.']
+}
+const schlittenText={
+ standard:['Standard','Serienprofil und unveränderte Spielwerte.'],
+ match:['Match','Feine Rillen und abgeschrägte Kanten. Engere Streuung, längeres Schussintervall.'],
+ light:['Light','Ausgefräste Seiten. Kürzeres Schussintervall, mehr Rückstoss.'],
+ heavy:['Heavy','Massives Profil. Weniger Rückstoss, längeres Schussintervall.'],
+ tactical:['Tactical','Grobe Griffrillen. Engeres Hüftfeuer, längerer Magazinwechsel.'],
+ stainless:['Stainless','Gebürsteter Stahl. Schneller nachgeladen, etwas mehr Streuung.'],
+ extended:['Extended','Nur mit verlängertem Lauf. Mehr Reichweite und Rückstoss.']
+}
+export function groups(g,variant=g.variant??null){
  const id=g.id,list=[],sights=optics(id),modes=fireModes(id)
  const add=(key,label,options)=>list.push({key,label,options})
+ const beschlag=(feld,titel,werte,texte)=>{
+  if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
+ }
  if(sights.length>1)add('optic','Visier',sights.map(v=>
   o(v,v==='dot'&&nurSeite.includes(id)?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':visor[v][0],
    g.akimbo?'Für die Einzelwaffe gespeichert. Bei Akimbo inaktiv.':v==='reflex'&&id==='gatling'?'Der Ring zeigt die Laufhitze an.':visor[v][1])))
@@ -249,17 +308,11 @@ export function groups(g,variant){
    o(0,values[0],'Weiteres Sichtfeld für den Überblick.'),
    o(1,values[1],id==='bow'?'Stärkere Vergrösserung.':'Ruhiger bei festem Stand im Visier.')])
  }
- if(muzzleMount(id)){
-  const fixed=muzzleFixed(variant),name=variant==='kurier'?'Kurier · integriert':variant==='match'?'Kompensator':'Mündungsbremse'
-  add('silencer','Mündung',[
-   o(false,fixed?name:'Ohne Dämpfer',fixed?'Durch Umbau belegt.':'Kürzerer Lauf und offener Schussklang.'),
-   o(true,'Mit Dämpfer','Leiserer Schuss und weniger Blitz, längere Waffe.',fixed?'Durch Umbau belegt':null)])
- }else if(id==='vss')add('silencer','Mündung',[
-  o(false,'Fest integriert','Der Dämpfer gehört zur Waffe.'),
-  o(true,'Zweiter Dämpfer','Nur ein Dämpfer pro Lauf.','Bereits integriert')])
+ beschlag('barrel','Lauf',laeufe(id,variant),laufText)
+ beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
+ beschlag('slide','Schlitten',schlitten(id),schlittenText)
  if(canLaser(id))add('laser','Laser',[
-  o('none','Kein Modul','Freie Schiene.'),
-  o('off','Montiert · aus','Kein Lichtpunkt.'),
+  o('none','Kein Laser','Freie Schiene.'),
   o('on','Montiert · ein','Weniger Streuung aus der Hüfte.')])
  if(modes.length>1)add('fireMode','Feuermodus',modes.map(v=>o(v,modeLabel(id,v),
   v==='burst'?burstSize(id)+' Schüsse pro Impuls.':v==='auto'?'Abzug halten für die Schussfolge.':
@@ -283,15 +336,16 @@ export function groups(g,variant){
    return o(key,name+' · '+n,serie?grund:Math.abs(n-magazin[id].standard)+grund)
   }))
  }
- const beschlag=(feld,titel,werte,texte)=>{
-  if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
- }
  const schlag=id==='bar'
  const schulter=schaefte[id]
- if(schulter.length>1)add('schaft',id==='shield'?'Träger':'Schaft',schulter.map(k=>{
+ if(id==='shield')add('carrier','Träger',[
+  o('factory','Unterarmstütze','Serienhalterung am Schild.'),
+  o('strap',...schaftText.strap)])
+ if(schulter.length>1)add('schaft','Schaft',schulter.map(k=>{
   const [name,tipp]=schaftText[k]
-  const serie={sg550:'Feste Schulterstütze',akm:'Holzschaft',pump:'Holzschaft',double:'Holzschaft',lever:'Holzschaft',gl:'Holzschaft',shield:'Unterarmstütze',rocket:'Schulterauflage'}
-  return o(k,k==='factory'&&serie[id]||name,g.akimbo?'Für die Einzelwaffe gespeichert. Im Paarbetrieb verstaut.':tipp)
+  const serie={sg550:'Feste Schulterstütze',akm:'Holzschaft',pump:'Holzschaft',double:'Holzschaft',lever:'Holzschaft',gl:'Holzschaft',rocket:'Schulterauflage'}
+  const titel=id==='shield'&&k==='light'?'Leichter Schaft':k==='factory'&&serie[id]||name
+  return o(k,titel,k==='none'&&schulter[0]!=='none'?'Schneller im Anschlag. Unruhiger bei Schussfolgen.':tipp)
  }))
  if(klappbar(g.schaft)){
   const schub=g.schaft==='telescopic'
@@ -340,10 +394,10 @@ export function groups(g,variant){
  if(canPair(id))add('akimbo','Führung',[
   o(false,'Einzelwaffe','Volle Visierfunktion. Die linke Ladung bleibt erhalten.'),
   o(true,'Akimbo','Abwechselnd feuern, grössere Streuung. Beide teilen die Reserve.')])
- for(const row of list)if(row.key==='support'||row.key==='magazine'){
+ for(const row of list)if(['support','magazine','slide','barrel'].includes(row.key)){
   for(const teil of row.options){
    const grund=sperrgrund(id,{...g,[row.key]:teil.value})
-   if(grund)teil.disabled=grund
+   if(grund)teil.disabled=row.key==='barrel'?'Erst den Extended-Schlitten wechseln. Er benötigt den verlängerten Lauf.':grund
   }
  }
  return list

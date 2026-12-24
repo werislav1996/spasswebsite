@@ -289,7 +289,7 @@ for(const id of ['pistol','mp5','mp','uzi','compact','carbine','sg550','akm']){
    s.w.slots=[makeGun(id),makeGun('mp'),makeGun('pump')];s.w.slot=0
   }
   const g=current(s.w)
-  setConfig(g,{...config(g),silencer})
+  setConfig(g,{...config(g),muzzle:silencer?'suppressor':'standard'})
   s.w.mods={[id]:{load,variant}};initialAmmo(g,load)
   Object.assign(s.p,{x:29,y:0,z:45,yaw:0,pitch:0})
   Object.assign(e,{x:30,z:43})

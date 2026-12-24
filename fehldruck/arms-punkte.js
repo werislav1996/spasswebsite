@@ -1,3 +1,4 @@
+import {festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
@@ -30,13 +31,38 @@ const muendungen={
 };
 export const suppressorLength=id=>muendungen[id]?.[0]??0;
 export function suppressorSize(id){
+ if(id==='vss')return {width:52,height:52,offsetY:0,faceted:false};
  const [,width,oben,unten]=muendungen[id];
  return oben==null?{width,height:width,offsetY:0,faceted:false}:
   {width,height:oben+unten,offsetY:(oben-unten)/2,faceted:true};
 }
-export function laserOffset(g,hand='R',variant){
+// Kürzung, Verlängerung, Rohrradius und Länge der freien Laufpartie (mm).
+// Diese Tabelle gehört auch zur Schussberechnung und braucht kein Three.js.
+export const laufMass={
+ pistol:[0,44,10,9],compact:[0,32,9,8],shield:[0,41,9,7],b93:[0,43,9,10],g18:[0,42,9,10],
+ eagle:[0,64,13,14],revolver:[53,71,13,85],mp:[38,81,13,47],mp5:[38,95,13,53],
+ uzi:[29,66,13,40],vector:[37,76,13,47],mp7:[23,61,13,33],p90:[0,72,13,23],bizon:[27,97,13,37],
+ carbine:[56,113,16,66],sg550:[101,121,12,116],akm:[35,95,12,45],lever:[94,120,14,113],
+ lmg:[88,0,16,101],rifle:[0,135,15,125],fern:[0,147,16,93],m82:[0,0,18,109],
+ pump:[34,99,18,50],double:[98,122,14,89],rotation:[49,99,18,62],
+ scar:[31,117,14,44],aug:[91,105,14,110],famas:[77,108,14,92],g36c:[30,102,14,36],
+ spas:[31,87,18,35],aa12:[32,98,18,42],m60:[0,0,17,93],mg42:[0,0,17,105],
+ nail:[46,0,16,54],rivet:[0,81,14,85]
+};
+export const festerVorsprung=variant=>({kurier:126,kurz:-49,prisma:55,match:37,sturm:52})[variant]??0;
+export function laufDelta(g,variant=g.variant){
+ const m=laufMass[g.id];
+ if(!m||festerLauf(g.id,variant))return 0;
+ return g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:g.barrel==='heavy'?12:g.barrel==='precision'?24:0;
+}
+export function aufsatzLaenge(g,variant=g.variant){
+ if(festeMündung(g.id,variant))return 0;
+ const l=suppressorLength(g.id);
+ return g.muzzle==='brake'?Math.round(l*.38):(g.muzzle?g.muzzle==='suppressor':g.silencer)?l:0;
+}
+export function laserOffset(g,hand='R',variant=g.variant){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
- const end=g.silencer?suppressorLength(g.id):variant==='kurier'?126:variant==='sturm'?52:variant==='match'?37:variant==='kurz'?-49:0;
+ const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
  return {right:x*(hand==='L'?-1:1)/1000,up:y/1000,back:(z+end)/1000};
 }
 

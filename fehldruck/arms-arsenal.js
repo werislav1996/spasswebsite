@@ -122,8 +122,9 @@ function rotation(a,{ironSights,stock}){
  bevel(g,tief,0,35,-121,56,23,328,9);
  bevel(g,iron,0,-19,-151,76,74,95,10);
  for(let j=0;j<18;j++)box(g,iron,0,49,20-j*15,42,9,9);
- barrel(g,iron,11,-363,22,354);barrel(g,coal,11,-535,26,49);
- barrel(g,K,11,-562,19,7);ring(g,nickel,0,11,-560,21,2);
+ a.lauf=group(g);
+ barrel(a.lauf,iron,11,-363,22,354);barrel(a.lauf,coal,11,-535,26,49);
+ barrel(a.lauf,K,11,-562,19,7);ring(a.lauf,nickel,0,11,-560,21,2);
  barrel(g,tief,-25,-319,15,232);
  bevel(g,coal,0,-3,-318,61,69,183,8);
  for(const k of seiten){

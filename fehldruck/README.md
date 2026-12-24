@@ -6,9 +6,9 @@
 
 **Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 47 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
-[**Arsenal und Waffenwerkstatt · alle 47 Modelle**](ARSENAL47.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der G36C und **T** schaltet den Lauf um.
+[**Arsenal und Waffenwerkstatt · alle 47 Modelle**](ARSENAL47.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der HK G36C und **T** schaltet den Lauf um.
 
-Unter **U → Mündung** kannst du bei 33 Modellen den passenden Dämpfer anbringen und abnehmen. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
+**U → Lauf** ändert Länge und Profil. **U → Mündung** bietet bei 33 Modellen einen Dämpfer und bei 32 davon eine Bremse. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
 
 Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Geschlossene Panzer und Schützenpanzer decken ihre Besatzung bis zum Ausstieg. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
 
@@ -16,7 +16,7 @@ Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst n
 
 [Freies Gefecht](TRAINING.md) · [Waffen, Munition und Dämpfer](ARSENAL.md) · [Treffer und Brandwirkung](WIRKUNG.md) · [24 Bilder aus dem Spiel](previews/gefecht/index.html) · [Tests und geänderte Dateien](GEFECHT.md)
 
-**Schnellstart im Hof.** Klicke auf **Üben** und drücke **3** für Falke. Schiesse auf die Holzscheibe und wechsle mit **U → Munition → Explosivbolzen → Übernehmen** die Ladung. Nach dem Einsetzen ist der nächste Schuss bereit. **R** lädt dieselbe Sorte nach. **Umschalt + 5** zieht den Fernsatz, **B** wechselt am Glas zwischen 5× und 10×. Mit **Z** kannst du den ersten Gegenschuss in Zeitlupe beobachten. Für den kurzen, breiten Feuerfächer ziehe mit **Umschalt + 9** den Hitzesatz und drücke **B**.
+**Schnellstart im Hof.** Klicke auf **Üben** und drücke **3** für die Compoundarmbrust. Schiesse auf die Holzscheibe und wechsle mit **U → Munition → Explosivbolzen → Übernehmen** die Ladung. Nach dem Einsetzen ist der nächste Schuss bereit. **R** lädt dieselbe Sorte nach. **Umschalt + 5** zieht den Accuracy International AWM, **B** wechselt am Glas zwischen 5× und 10×. Mit **Z** kannst du den ersten Gegenschuss in Zeitlupe beobachten. Für den kurzen, breiten Feuerfächer ziehe mit **Umschalt + 9** den Flammenwerfer und drücke **B**.
 
 Zürich-West, 04:47 Uhr. Die eigene Todesanzeige ist schon gedruckt. Martin muss die Beweise aus dem Verlag holen und die Schlagzeile ändern, bevor die Zeitung ausgeliefert wird. Die Werksuhr rückt mit der Geschichte vor. Es gibt keinen Countdown. Einzelspieler, fünf zusammenhängende Abschnitte, für Erwachsene. Die Stärke der Comicgewalt lässt sich vor dem Start einstellen.
 
@@ -50,7 +50,7 @@ Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausg
 
 - **Nach dem Abspann** findest du unter **Bilanz → Neue Ausgabe+** die Gegenschicht. Du startest mit zwei Hauptwaffen aus der letzten Ausgabe oder der Werkstatt und einer Seitenwaffe. Dein normaler Kontrollpunkt bleibt erhalten. Zum Weiterspielen wähle dieselbe Stufe im Archiv und gehe zurück zu **Bilanz → Ausgabe+ fortsetzen**.
 - **Aufträge** lassen sich kombinieren. Spiele ohne Funkalarm, unter Zeitdruck oder mit einem Drittel der Startreserve. Jeder Abschluss, jedes Meisterstück und jede erstmals bestandene Zeitprüfung bringen einen Freischaltpunkt. Mit einem, zwei und drei Punkten kommen «Nach Augenmass», «Ohne Sanität» und «Gegenschicht» dazu. Die Auswahl gilt ab der nächsten Partie. Sonderregeln und Ausgabe+ haben keinen Einfluss auf reguläre Bestzeiten.
-- **Waffen** zeigt dir Aufgaben für 47 Grundmodelle und die Doppel-Korrex. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Waffen** zeigt dir Aufgaben für 47 Grundmodelle und die SIG Sauer P226 Akimbo. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
 - **Duelle** starten sechs Prüfungen von je 90 Sekunden gegen die Wachleitung und ihre Begleitung. Es gilt die im Archiv gewählte Stufe. Bestzeiten zählen je Gegner und Stufe.
 - **Geist**, **Ohne Todesopfer**, **Überleben** und **Diensttausch** ergänzen die Aufträge. «Überleben» halbiert Gesundheit und Startreserve, streicht die Weste und die automatische Versorgung. «Letzte Reserve» gewährt einmal pro Abschnitt drei Notpatronen.
 - **Zeitprüfung** beginnt nach zwei Sekunden Vorlauf. «Blitzlicht» verlangt sechs Abschüsse in 20 Sekunden, «Punktlandung» fünf abschliessende Kopftreffer in 30 Sekunden. Bei «Setzkasten» hast du 35 Sekunden für sieben Ziele in der angezeigten Reihenfolge.
@@ -63,11 +63,11 @@ Die Auswertung zeigt die Abzüge für Alarm, Neustart, Sichtungen ab der siebten
 
 Achte in der Loge und auf dem Weg zum Steg auf die kleinen Glocken. General Ted kann zwei Türen leise entriegeln. Wer sie auftritt, muss mit neugierigen Wachen rechnen. Auch Schäden an Maschinen und Blutspuren können eine Suche auslösen. Verwundete gehen in Deckung, Kameraden sichern den Rückzug. Lass eine geladene Waffe liegen und eine entwaffnete Wache kann sie vor dir erreichen.
 
-In zwei Verstecken liegen die schallgedämpfte **Kurier 17** für die MP und die **Prisma 7** für das Gewehr. Beide nutzen den Platz der zugehörigen Grundwaffe und haben eigene Anbauteile und Schussklänge. Du kannst den gefundenen Umbau später im Archiv wieder wählen.
+In zwei Verstecken liegen die schallgedämpfte **HK UMP45 SD** für die MP und die **Remington 700 Prisma** für das Gewehr. Beide nutzen den Platz der zugehörigen Grundwaffe und haben eigene Anbauteile und Schussklänge. Du kannst den gefundenen Umbau später im Archiv wieder wählen.
 
 Wähle im **Archiv** die Ladung für die nächste Partie. **Hartkern** durchschlägt eine dünne Schicht Holz oder Papier, erhöht aber den Rückstoss und bremst die Schussfolge. Die Prisma startet mit Hartkern. Über **U** kannst du auch Brand oder Explosiv einsetzen. **Betäubung** unterbricht Wachen für zwei Sekunden und verursacht wenig Schaden. Weitere Treffer erneuern die Frist. Ein Schild von vorn und der Boss widerstehen der Betäubung. Alte Vorräte bleiben erhalten. **Brand** und **Dragon’s Breath** wirken nach dem Treffer weiter. Verlasse das Feuerfeld des Unterlaufwerfers möglichst früh. **Explosiv** kombiniert einen stärkeren Direkttreffer mit einer Druckwelle. Die Standardladung der beiden langläufigen Gewehre kann sehr dünnes Material ebenfalls durchdringen.
 
-[Prisma 7](previews/prisma-7.jpg) · [Kurier 17](previews/kurier-17.jpg) · [Notlicht](previews/notlicht.jpg) · [Beide Wege mit Fundorten](NEBENWEGE.md) · [Klang für Telefonlautsprecher](TON.md)
+[Remington 700 Prisma](previews/prisma-7.jpg) · [HK UMP45 SD](previews/kurier-17.jpg) · [Notlicht](previews/notlicht.jpg) · [Beide Wege mit Fundorten](NEBENWEGE.md) · [Klang für Telefonlautsprecher](TON.md)
 
 ## Neu im Druckhaus
 
@@ -75,7 +75,7 @@ Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an 
 
 Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten sowie auf die Werkselite und einen eigenen Zwischengegner pro Schauplatz. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
 
-**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 47 Grundmodelle und die Doppel-Korrex ausprobieren, ohne einen laufenden Spielstand anzutasten.
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 47 Grundmodelle und die SIG Sauer P226 Akimbo ausprobieren, ohne einen laufenden Spielstand anzutasten.
 
 [Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
 
@@ -143,7 +143,7 @@ python fehldruck/serve.py
 
 ### Unterlauf und Trommeln
 
-Rüste Spalte 5, SG 550, AKM, SCAR-H oder G36C über **U → Unterlauf** aus. Hier wählst du einen Vordergriff, den Granatwerfer, eine der beiden Schrotflinten oder den Flammenwerfer mit 24 Einheiten. Magazin, Hauptgriff, Schaft, Laser, Visier und Mündung haben eigene Plätze. Erst **Übernehmen** beginnt den Einbau. Die gemeinsame Reserve bleibt beim Abmontieren erhalten.
+Rüste Colt M4A1, SIG SG 550, AKM, FN SCAR-H oder HK G36C über **U → Unterlauf** aus. Hier wählst du einen Vordergriff, den Granatwerfer, eine der beiden Schrotflinten oder den Flammenwerfer mit 24 Einheiten. Magazin, Hauptgriff, Schaft, Laser, Visier und Mündung haben eigene Plätze. Erst **Übernehmen** beginnt den Einbau. Die gemeinsame Reserve bleibt beim Abmontieren erhalten.
 
 | Aktion | Tastatur und Maus | Touch | Controller |
 | --- | --- | --- | --- |
@@ -152,7 +152,7 @@ Rüste Spalte 5, SG 550, AKM, SCAR-H oder G36C über **U → Unterlauf** aus. Hi
 | Aktiven Lauf nachladen | R | Nachladen | X |
 | Sorte bestätigen oder verwerfen | Eingabe oder Esc | Übernehmen oder Abbrechen | A oder B |
 
-**Geladen** ist die nächste abgefeuerte Patrone. **Nächste** wird beim Nachladen übernommen. Auch leer bleibt das Modul gewählt. Im Repetierer braucht jede Patrone einen neuen Abzugsimpuls. Beim Automatikmodul kannst du halten. Dort und beim Rotationsdruck im Dauerfeuermodus erscheint die [Streuungsellipse](STREUUNG.md) im halben Massstab. Beim Flammenwerfer zeigt ein kleiner Kreis den gebündelten Strahl und ein flaches Rechteck den breiten Fächer. Der Dämpfer wirkt am Gewehrlauf. Slug ist ein Einzelgeschoss, Explosivschrot zündet an jedem tatsächlichen Kornkontakt.
+**Geladen** ist die nächste abgefeuerte Patrone. **Nächste** wird beim Nachladen übernommen. Auch leer bleibt das Modul gewählt. Im Repetierer braucht jede Patrone einen neuen Abzugsimpuls. Beim Automatikmodul kannst du halten. Dort und beim USAS-12 im Dauerfeuermodus erscheint die [Streuungsellipse](STREUUNG.md) im halben Massstab. Beim Flammenwerfer zeigt ein kleiner Kreis den gebündelten Strahl und ein flaches Rechteck den breiten Fächer. Der Dämpfer wirkt am Gewehrlauf. Slug ist ein Einzelgeschoss, Explosivschrot zündet an jedem tatsächlichen Kornkontakt.
 
 Neue Touch-Profile beginnen mit **Kompakt**. **Standard** bietet weitere Direkttasten. Unter **Experte** kannst du Platzierung, Grösse und Deckkraft anpassen. Die Vorschau lässt sich verwerfen. Beim Fahrzeugwechsel zeigt das Spiel die passenden Bordfunktionen.
 
@@ -162,35 +162,35 @@ Neue Touch-Profile beginnen mit **Kompakt**. **Standard** bietet weitere Direktt
 
 Mit I oder «Prüfen» zeigt Martin die Mechanik der aktuellen Waffe. Schuss, Visier und Wechsel beenden den Handgriff. Nach 230 ms öffnet sich das Waffenrad. Loslassen in der Mitte bricht die Auswahl ab. In der Kampagne erscheinen nur mitgeführte Waffen. Beim Wegstecken merkt sich die Unterlaufflinte die erreichte Pumpbewegung. Bei montiertem Zielfernrohr wechselt B die Vergrösserung. Die offene Visierung behält ihr eigenes Sichtfeld. Granaten, Flaschen und Aschenbecher verlassen die Hand in der Vorwärtsbewegung. Die Wurfrichtung lässt sich bis dahin korrigieren.
 
-**1 und 2** ziehen die Hauptwaffen, **3** die Seitenwaffe. Du beginnst im Druckhaus mit der Korrex auf 3. MPs passen auf alle drei Plätze. Bei voller Belegung wähle zuerst die passende Waffe, die du abgeben möchtest. Der Hinweis vor F nennt das Tauschpaar und die Nummer. Die abgelegte Waffe bleibt mit beiden Magazinen am Ort. Die Loge liefert ein Magazin für die Korrex.
+**1 und 2** ziehen die Hauptwaffen, **3** die Seitenwaffe. Du beginnst im Druckhaus mit der SIG Sauer P226 auf 3. MPs passen auf alle drei Plätze. Bei voller Belegung wähle zuerst die passende Waffe, die du abgeben möchtest. Der Hinweis vor F nennt das Tauschpaar und die Nummer. Die abgelegte Waffe bleibt mit beiden Magazinen am Ort. Die Loge liefert ein Magazin für die SIG Sauer P226.
 
-Mit **U → Führung → Akimbo** ziehst du die zweite Pistole, den zweiten Revolver oder die zweite MP. Beide brauchen zusammen einen Platz und teilen die Reserve. Einzeloptik, Schaftstellung und Stützhandteile bleiben für den Einzelbetrieb gespeichert. U öffnet die Materialausgabe auch im Visier und bei aktivem Fokus. Während der Auswahl ruht das Spiel. Die bestätigten Teile gehören beim nächsten regulären Kontrollpunkt zum Spielstand. [Alle Waffen, Zubehör und Fundorte](WAFFEN.md)
+Mit **U → Führung → Akimbo** ziehst du die zweite Pistole, den zweiten Revolver oder die zweite MP. Beide brauchen zusammen einen Platz und teilen die Reserve. Beide Waffen übernehmen denselben Schaft und dieselbe Stellung. Einzeloptik und Stützhandteile bleiben für den Einzelbetrieb gespeichert. U öffnet die Materialausgabe auch im Visier und bei aktivem Fokus. Während der Auswahl ruht das Spiel. Die bestätigten Teile gehören beim nächsten regulären Kontrollpunkt zum Spielstand. [Alle Waffen, Zubehör und Fundorte](WAFFEN.md)
 
 | Waffe | Fundort | Funktion auf B |
 | --- | --- | --- |
-| Korrex 9 | Start, Reservemagazin in der Loge | Schalldämpfer |
-| Lettern 36 | Wartungswagen in der Rotation | Dreiersalve oder Dauerfeuer |
-| Falke | Montagebucht beim Haken | Zweite Vergrösserung. Bolzen aus Holz mit F bergen |
-| Setzer .44 | Kopierer | Hahn vorspannen |
-| Randnotiz | Redaktionsfenster | Atem beruhigen und stärker vergrössern |
-| Walze 12 | Materialausgabe in der Plattenkammer | Stoss mit der Flinte |
-| Spalte 5 | Steg an Turm 02 | Einzelfeuer oder Automatik |
+| SIG Sauer P226 | Start, Reservemagazin in der Loge | Schalldämpfer |
+| HK UMP45 | Wartungswagen in der Rotation | Dreiersalve oder Dauerfeuer |
+| Compoundarmbrust | Montagebucht beim Haken | Zweite Vergrösserung. Bolzen aus Holz mit F bergen |
+| Smith & Wesson Model 29 | Kopierer | Hahn vorspannen |
+| Remington 700 | Redaktionsfenster | Atem beruhigen und stärker vergrössern |
+| Remington 870 | Materialausgabe in der Plattenkammer | Stoss mit der Flinte |
+| Colt M4A1 | Steg an Turm 02 | Einzelfeuer oder Automatik |
 
-Beim Üben wählen **1–8** die sieben Waffen und die Doppel-Korrex in dieser Reihenfolge. Für die nächsten sieben hältst du **Umschalt** und drückst die angegebene Ziffer. Auf Touch öffnet langes Drücken von **⇄** die Auswahl.
+Beim Üben wählen **1–8** die sieben Waffen und die SIG Sauer P226 Akimbo in dieser Reihenfolge. Für die nächsten sieben hältst du **Umschalt** und drückst die angegebene Ziffer. Auf Touch öffnet langes Drücken von **⇄** die Auswahl.
 
 | Umschalt + | Waffe | Fundort in der Kampagne | Funktion auf B |
 | --- | --- | --- | --- |
-| 1 | Schlussstrich · Doppelflinte | Arbeitstisch in der Plattenkammer | Beide Läufe zusammen abfeuern |
-| 2 | Dauerauftrag · Maschinengewehr | Abnahmewagen beim Falzwerk | Fünfersalve oder Dauerfeuer. Geduckt abstützen |
-| 3 | Nachtrag · Unterhebelgewehr | Redaktion beim Aschenbecher | Schnell aus der Hüfte repetieren |
-| 4 | Kleingedrucktes · Kompaktpistole | Am Boden in der Loge | Doppelschuss oder Einzelschuss |
-| 5 | Fernsatz · Präzisionsrepetierer | Oberer Posten in der Redaktion | Mit Glas 5× oder 10× |
-| 6 | Locher · Druckluftgerät | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
-| 7 | Schlagzeile · Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
+| 1 | Baikal MP-43 · Doppelflinte | Arbeitstisch in der Plattenkammer | Beide Läufe zusammen abfeuern |
+| 2 | FN Minimi · Maschinengewehr | Abnahmewagen beim Falzwerk | Fünfersalve oder Dauerfeuer. Geduckt abstützen |
+| 3 | Winchester 1894 · Unterhebelgewehr | Redaktion beim Aschenbecher | Schnell aus der Hüfte repetieren |
+| 4 | SIG Sauer P229 · Kompaktpistole | Am Boden in der Loge | Doppelschuss oder Einzelschuss |
+| 5 | Accuracy International AWM · Präzisionsrepetierer | Oberer Posten in der Redaktion | Mit Glas 5× oder 10× |
+| 6 | Druckluft-Nagelpistole | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
+| 7 | Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
 
-**Umschalt + 8** zieht Leuchtfeuer, **9** das Nietwerk, **0** Deckblatt und **Umschalt + 9** den Hitzesatz. Mit dem Mausrad oder über die sechs Klassen auf acht Seiten im Touch-Rad erreichst du zusätzlich MP5, Mini-Uzi, SG 550, AKM, Barrett M82, Granatwerfer, Raketenwerfer, Distanz-Taser, Desert Eagle, Sechserdruck, Rotationsdruck, Vierdruck und Dauerfeuer sowie die [16 neuen Modelle](ARSENAL47.md). Beim **Vierdruck** wechselt **B** zur Zielsuche. Halte die Wache etwa 0,6 Sekunden im Rahmen und drücke nach dem Bestätigungston ab. Bei **Dauerfeuer** lässt **B** das Laufbündel vorrotieren. Kurze Feuerfolgen verhindern die Kühlpause. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
+**Umschalt + 8** zieht Signalpistole, **9** das schwere Nagelgewehr, **0** Ballistikschild und **Umschalt + 9** den Flammenwerfer. Mit dem Mausrad oder über die sechs Klassen auf acht Seiten im Touch-Rad erreichst du zusätzlich HK MP5A3, IMI Mini Uzi, SIG SG 550, AKM, Barrett M82A1, M79 Thumper, RPG-7, TASER X26, Desert Eagle .50 AE, Milkor MGL, USAS-12, M202 FLASH und M134 Minigun sowie die [16 neuen Modelle](ARSENAL47.md). Beim **M202 FLASH** wechselt **B** zur Zielsuche. Halte die Wache etwa 0,6 Sekunden im Rahmen und drücke nach dem Bestätigungston ab. Bei der **M134 Minigun** lässt **B** das Laufbündel vorrotieren. Kurze Feuerfolgen verhindern die Kühlpause. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
 
-[Schlussstrich bis Kleingedrucktes](previews/waffen-1.png) · [Fernsatz im Hof](previews/gefecht/fernsatz-hof.jpg) · [Hitzesatz im Einsatz](previews/gefecht/wirkung-faecher.jpg)
+[Baikal MP-43 bis SIG Sauer P229](previews/waffen-1.png) · [Accuracy International AWM im Hof](previews/gefecht/fernsatz-hof.jpg) · [Flammenwerfer im Einsatz](previews/gefecht/wirkung-faecher.jpg)
 
 Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, getrennte Empfindlichkeit für freien Blick und Visier, Sichtfeld, Hechtsprung, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, manueller Fokus, Comicgewalt und Kontaktstreifen zur Verfügung.
 
@@ -251,13 +251,13 @@ Unter **Archiv** stellst du für neue Spiele Leicht, Normal oder Schwer ein. Das
 
 Das Archiv führt Läufe mit Fokus in einer eigenen Zeile. Pro Stufe und Auftrag zählt die kürzeste reale Spielzeit inklusive Rätseln und verlorenen Versuchen bis zum Beginn der Schlusssequenz. Pausen zählen nicht. Ein Stempel gilt für den Abschluss, ein weiterer für einen Durchgang ohne Neustart. Für den dritten musst du ohne Funkalarm mit höchstens acht Entdeckungen und acht Abschüssen durchkommen. Du kannst die Grenzen für **Diskretion** während der Pause prüfen. Eine Wache zählt einmal. Die drei Wachen beim Liftüberfall und der Korrektor sind von der Sichtwertung ausgenommen. Frühere Bestleistungen bleiben erhalten. Kapitelwiederholungen und Schiessstand sind von der Wertung ausgenommen.
 
-In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Nebenraum verborgen. Mit F sicherst du ihn sofort. Wiederholte Funde im selben Raum zählen einmal. Nach einem Fund lässt sich die präzisere, langsamere Korrex wählen, nach drei Funden die kurze MP. Sie kommt schneller ins Visier und streut stärker. Der vierte Fund schaltet den ruhigeren Karabiner «Sturm» frei. Er geht langsamer in den Anschlag. Mit fünf Funden gibt es für die Falke den «Schnellzug», der beim Spannen Zeit spart und dafür weniger Schaden verursacht. Du erkennst die gewählte Variante am Namen im HUD. Im Archiv liegen zu deinen Funden persönliche **Notizen am Rand**.
+In jedem Sondereinsatz ist ein gesiegelter Sonderdruck in einem begehbaren Nebenraum verborgen. Mit F sicherst du ihn sofort. Wiederholte Funde im selben Raum zählen einmal. Nach einem Fund lässt sich die SIG Sauer P226 Match wählen, nach drei Funden die HK UMP45 CQB. Sie kommt schneller ins Visier und streut stärker. Der vierte Fund schaltet die Colt M4A1 Assault frei. Er geht langsamer in den Anschlag. Mit fünf Funden gibt es die Compoundarmbrust Schnellzug, die beim Spannen Zeit spart und dafür weniger Schaden verursacht. Du erkennst die gewählte Variante am Namen im HUD. Im Archiv liegen zu deinen Funden persönliche **Notizen am Rand**.
 
 Im **Archiv** wählst du für neue Einsätze beide Hauptwaffen und eine Seitenwaffe. In der 3D-Werkstatt legst du auch Visier, Laser, Mündung, Feuerart, Zoom, Magazin, Griff, Auflage, Spezialteile und Führung als Vorgaben fest, soweit das Modell sie unterstützt. «Nach Einsatz» übernimmt den Vorschlag der Karte. Bei **Fortsetzen** gilt die Ausrüstung am Kontrollpunkt. Prüfe die Waffe mit I oder im Waffenrad, um den Ladestand zu sehen. Wer vor dem letzten Schuss wechselt, spart je nach Waffe einen Handgriff. An einer Wand zieht Martin die Mündung zur freien Seite.
 
-**Beute** liegt neben der entwaffneten oder gefallenen Wache. Gehst du nahe genug heran, wandern Patronen für eine bereits mitgeführte Waffe in deine Reserve. Die Anzeige addiert rasch nacheinander geborgene Patronen pro Waffe. Die Reserve der Korrex 9 fasst 60 Patronen. Dein aktives Magazin und der gewählte Platz bleiben erhalten. Den Rest kannst du später holen. Über **Optionen → Munition automatisch nehmen** stellst du auf manuelles Aufheben mit F oder der Aktionstaste um. Deine eigenen abgelegten Waffen werden nie automatisch geleert.
+**Beute** liegt neben der entwaffneten oder gefallenen Wache. Gehst du nahe genug heran, wandern Patronen für eine bereits mitgeführte Waffe in deine Reserve. Die Anzeige addiert rasch nacheinander geborgene Patronen pro Waffe. Die Reserve der SIG Sauer P226 fasst 60 Patronen. Dein aktives Magazin und der gewählte Platz bleiben erhalten. Den Rest kannst du später holen. Über **Optionen → Munition automatisch nehmen** stellst du auf manuelles Aufheben mit F oder der Aktionstaste um. Deine eigenen abgelegten Waffen werden nie automatisch geleert.
 
-Um eine andere Waffe zu nehmen, drücke **F**. Wenn beide zusätzlichen Plätze belegt sind, siehst du vorher, welche Waffe samt Munition du abgibst. Von der Korrex aus tauschst du Platz 3. Eine volle Munitionskiste bleibt stehen, wenn sie keine deiner Reserven erhöhen kann.
+Um eine andere Waffe zu nehmen, drücke **F**. Wenn beide zusätzlichen Plätze belegt sind, siehst du vorher, welche Waffe samt Munition du abgibst. Von der SIG Sauer P226 aus tauschst du Platz 3. Eine volle Munitionskiste bleibt stehen, wenn sie keine deiner Reserven erhöhen kann.
 
 Unter **Optionen → Touch-Tasten verschieben** kannst du bis zu 14 Direktaktionen je nach Profil und Spielsituation auf dem Bildschirm anordnen. Mit **Linkshändig** wechseln die Seiten für Gehen und Blicksteuerung. Der Grössenregler reicht von 85 bis 125 Prozent. Drehe das Gerät für die zweite Belegung. **Speichern** übernimmt beide Ausrichtungen, **Zurücksetzen** stellt die Vorgaben für das aktuelle Format wieder her. **Abbrechen** verwirft den Entwurf. Die Belegungen liegen unter `nassfutter.fehldruck.touch.v1`.
 

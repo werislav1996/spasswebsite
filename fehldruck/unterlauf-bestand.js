@@ -47,7 +47,7 @@ function ladeprobe(w,g,t){
 }
 export function pruefeModule(s){
  const w=s.w,g=w.slots[w.slot],a=w.switchUnder,r=w.reload
- if(s.waffenstand!==8||!obj(w.underStock)||Object.keys(w.underStock).length!==Object.keys(ausgabe()).length||w.rack!==undefined||
+ if(s.waffenstand!==9||!obj(w.underStock)||Object.keys(w.underStock).length!==Object.keys(ausgabe()).length||w.rack!==undefined||
    w.triggerLock!==undefined&&w.triggerLock!==true)return false
  const limits=ausgabe()
  for(const q of waffen(s))if(q.under){

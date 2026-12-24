@@ -52,7 +52,7 @@ function gefeuert(fps,vorlauf){
  assert.equal(a.length,60);assert.equal(g.mag,60);assert(g.hot&&!g.motor)
  assert.equal(events.filter(e=>e.type==='case'&&e.id==='gatling').length,60)
  for(let i=1;i<a.length;i++){
-  assert.equal(a[i].barrel,(a[i-1].barrel+1)%6)
+  assert.equal(a[i].rotorIndex,(a[i-1].rotorIndex+1)%6)
   nah(a[i].time-a[i-1].time,.05)
  }
  assert(s.stats.hits>0)
@@ -61,7 +61,7 @@ function gefeuert(fps,vorlauf){
  assert(select(w,2,s.t));tick(260)
  assert(select(w,1,s.t));tick(110)
  assert(!g.hot&&g.temp<.35&&!g.motor&&g.spin===0)
- return {timeline,nummern:a.map(q=>q.barrel),treffer:s.stats.hits}
+ return {timeline,nummern:a.map(q=>q.rotorIndex),treffer:s.stats.hits}
 }
 for(const warm of [false,true]){
  const soll=gefeuert(120,warm)

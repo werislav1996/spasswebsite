@@ -171,3 +171,25 @@
 }
 #montage header>div>small b::before{content:" / ";white-space:pre}
 #montage[data-geraet=touch] footer :is(span,kbd){display:none}
+#montage .integriert{font:700 clamp(11px,1.1vw,16px)/1.15 Text,sans-serif;color:var(--mint)}
+#montage .wahl .vorteil{color:#adffdc}
+#montage .wahl .nachteil{color:#ffbca9}
+#montage .wahl p:has(.vorteil){background:#090f11e0;padding:.25em .45em;width:fit-content;font-variant-numeric:tabular-nums}
+#montage:not(.hoch) .teile [data-dock=oben]{--schild:min(16vw,244px,calc(58vw/var(--n) - 8px))}
+#montage.hoch header:has(.integriert:not(:empty)) small{display:none}
+#montage.hoch header h2{font-size:clamp(18px,5.45vw,30px)}
+#montage.hoch header small{letter-spacing:0}
+@media(max-height:660px) and (min-aspect-ratio:91/100){
+ #montage header>div{max-width:20vw}
+ #montage header h2{font-size:clamp(16px,2.45vw,22px);overflow-wrap:anywhere}
+ #montage header small{white-space:nowrap}
+ #montage header:has(.integriert:not(:empty)) small{display:none}
+ #montage .integriert{font-size:10px}
+ #montage output{font-size:clamp(17px,2.48vw,23px)}
+ #montage:not(.hoch) .teile [data-dock=oben]{top:3%;--schild:min(17vw,calc(55vw/var(--n) - 8px))}
+ #montage .teile :is([data-dock=vorn],[data-dock=hinten]){top:calc(49% + (var(--i) - (var(--n) - 1)*.5)*min((100vh - 130px)/var(--n),13vh,65px))}
+ #montage .teile [data-dock] small{letter-spacing:0}
+ #montage .teile [data-dock] strong{font-size:clamp(12px,1.62vw,15px)}
+ #montage.schiene .optionen{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #montage.schiene .optionen button{font-size:clamp(12px,1.55vw,16px)}
+}

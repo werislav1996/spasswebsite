@@ -4,8 +4,8 @@ import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
 import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes} from './munition.js'
 import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
-import {migrateMods,alteProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
-import {teileBisSechs,teileAusWaffe} from './ausruestung.js'
+import {migrateMods,alteProfile,bisherigeProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
+import {teileBisSechs,teileAusWaffe,teileBisAchtAusWaffe,migrateParts} from './ausruestung.js'
 import {neu47} from './werkstatt-teile.js'
 import {arsenalUebernahme,suchbar} from './arsenal-ladung.js'
 import {ausgaben} from './beute.js'
@@ -33,10 +33,9 @@ function ersteAusgabe(s){
  const portiere=(g,quelle=false,links=false)=>{
   if(!basis(g)||!zahl(g.left,12)||!altmodell(g)||g.akimbo!==undefined||g.optic!==undefined||
     g.altPlatz!==undefined||g.left&&!['pistol','dual'].includes(g.id))return false
-  upgradeGun(g,quelle,links)
+  upgradeGun(g,quelle,links,variantFor(w,g))
   erhalteBolzen(g)
   if(g.id!=='dual')g.grip=alterGriff(w,g)
-  if(g.id==='pistol'&&variantFor(w,g)==='match'&&g.silencer)setConfig(g,{...config(g),silencer:false})
   return true
  }
  for(const [j,g] of w.slots.entries())if(g){
@@ -84,7 +83,7 @@ function zweiteAusgabe(s){
   const alt={optic,silencer,laser,fireMode,zoom,akimbo}
   if(g.id==='dual'){
    const c=config(g)
-   if(!gleich(alt,config({id:'dual'})))return false
+   if(!gleich(alt,{...config({id:'dual'}),silencer:false}))return false
    Object.assign(g,c)
    return true
   }
@@ -151,7 +150,7 @@ function trommel(kammern,index,mag){
   kammern.filter(k=>k==='live').length===mag&&(!mag||kammern[index]==='live')
 }
 const rohrFelder=['tubes','tube','seek']
-const motorFelder=['spin','phase','temp','hot','motor','thermalAt','barrel']
+const motorFelder=['spin','phase','temp','hot','motor','thermalAt','rotorIndex']
 function schwererBestand(g,s){
  if(g.id==='quad'){
   if(!Array.isArray(g.tubes)||g.tubes.length!==4||!g.tubes.every(bool)||
@@ -159,7 +158,7 @@ function schwererBestand(g,s){
  }else if(rohrFelder.some(k=>Object.hasOwn(g,k)))return false
  if(g.id==='gatling'){
   if(!zeit(g.spin,1)||!zeit(g.phase,1)||!zeit(g.temp,1)||!zeit(g.thermalAt,s.t+1e-7)||
-     !bool(g.hot)||!bool(g.motor)||!zahl(g.barrel,5)||g.hot&&(g.temp<=.35||g.motor)||!g.hot&&g.temp>=1-1e-9)return false
+     !bool(g.hot)||!bool(g.motor)||!zahl(g.rotorIndex,5)||g.hot&&(g.temp<=.35||g.motor)||!g.hot&&g.temp>=1-1e-9)return false
  }else if(motorFelder.some(k=>Object.hasOwn(g,k)))return false
  return true
 }
@@ -180,6 +179,7 @@ export function pruefeWaffe(g,s,platz=-1){
  if(g.altReserve!==undefined&&(g.id!=='bow'||!zahl(g.altReserve,2048)||g.altReserve<=maxReserve(g.id)))return false
  if(g.reserve>(g.altReserve??maxReserve(g.id)))return false
  if(g.spent&&(!['revolver','double','gl','flare','sechser'].includes(g.id)||g.mag+g.spent>capacity(g)))return false
+ if(g.silencer!==(g.muzzle==='suppressor')||g.id!=='gatling'&&g.rotorIndex!==undefined)return false
  if(g.id==='dual')return platz===-1&&!s.op&&g.mag===0&&g.reserve===0&&g.leftLoaded&&
   !g.akimbo&&Object.entries(config({id:'dual'})).every(([k,v])=>g[k]===v)
  const c=config(g),v=variantFor(s.w,g)
@@ -376,10 +376,10 @@ export function altbestand(s){
 
 // Auch bei einem reinen Formwechsel läuft eine angebrochene Montage mit
 // ihren ursprünglichen Zeiten zu Ende. Der Einrastpunkt bleibt erhalten.
-export function achteAusgabe(s,quelle){
- if(s.waffenstand===8)return true
+export function neunteAusgabe(s,quelle){
+ if(s.waffenstand===9)return true
  const w=s.w
- if(![6,7].includes(s.waffenstand)||!obj(w)||!Array.isArray(w.slots)||!obj(s.items)||!Array.isArray(s.enemies)||!Array.isArray(s.projectiles))return false
+ if(![6,7,8].includes(s.waffenstand)||!obj(w)||!Array.isArray(w.slots)||!obj(s.items)||!Array.isArray(s.enemies)||!Array.isArray(s.projectiles))return false
  if(s.waffenstand===7){
   if(w.mods!==undefined&&!profilOhneForm(w.mods))return false
   const a=w.install
@@ -389,21 +389,56 @@ export function achteAusgabe(s,quelle){
   }
   for(const g of exemplare(s))if(g!=null&&!entferneForm(g.id,g))return false
   for(const p of s.projectiles)if(p?.setup!==undefined&&!entferneForm(p.carrier??p.item,p.setup))return false
- }else if(!siebteAusgabe(s,quelle))return false
- s.waffenstand=8
+ }
+ // Alte Waffen speichern den Laufindex der Minigun unter «barrel».
+ // Die neue Laufwahl ist ein separates Feld, auch während der Vorrotation.
+ for(const g of exemplare(s))if(g?.id==='gatling'&&typeof g.barrel==='number'){
+  if(g.rotorIndex!==undefined||!zahl(g.barrel,5))return false
+  g.rotorIndex=g.barrel
+  delete g.barrel
+ }
+ for(const p of w.pulses??[])if(typeof p.barrel==='number'){
+  if(p.rotorIndex!==undefined||!zahl(p.barrel,5))return false
+  p.rotorIndex=p.barrel;delete p.barrel
+ }
+ if(s.waffenstand===6){
+  if(!siebteAusgabe(s,quelle))return false
+ }else{
+  if(w.mods!==undefined&&!bisherigeProfile(w.mods))return false
+  for(const g of exemplare(s))if(g!=null){
+   if(!obj(g)||['muzzle','barrel','slide','carrier'].some(k=>Object.hasOwn(g,k)))return false
+   const v=variantFor(w,g),c=migrateParts(g.id,v,teileBisAchtAusWaffe(g))
+   if(!c||!bool(g.alt)||g.id==='pistol'&&v!=='match'&&g.alt!==g.silencer)return false
+   const alt=g.alt
+   setConfig(g,c)
+   if(alt!==g.alt&&v!=='match')return false
+  }
+  const a=w.install
+  if(a)for(const key of ['before','after']){
+   const c=migrateParts(a.id,variantFor(w,a),a[key])
+   if(!c)return false
+   a[key]=c
+  }
+  for(const p of s.projectiles)if(p?.setup!==undefined){
+   const c=migrateParts(p.carrier??p.item,p.carrier?p.carrierVariant:p.variant,p.setup)
+   if(!c)return false
+   p.setup=c
+  }
+ }
+ s.waffenstand=9
  return true
 }
 // Ausgabe 7 teilt die Stützhand auf. Beim direkten Umstieg von Ausgabe 6
 // erzeugen wir bereits die heutige Konfiguration ohne Zwischenform.
 function siebteAusgabe(s,quelle){
  const w=s.w
- if(w.mods!==undefined&&!alteProfile(w.mods))return false
- const umstellung=(id,c)=>{
+ if(w.mods!==undefined&&!alteProfile(w.mods,quelle===undefined||quelle===2))return false
+ const umstellung=(id,c,v=variantFor(w,{id}))=>{
   if(neu47.includes(id))return null
   // Die Übernahme aus Ausgabe 1 und 2 hat einzelne alte Teile bereits
   // in eine heutige Konfiguration einsortiert.
   if(quelle!==6&&c?.schaft!==undefined)return c
-  return teileBisSechs(id,c)
+  return teileBisSechs(id,c,v)
  }
  for(const g of exemplare(s))if(g!=null){
   if(!obj(g)||neu47.includes(g.id))return false
@@ -411,7 +446,8 @@ function siebteAusgabe(s,quelle){
   if(g.schaft!==undefined)continue
   const c=umstellung(g.id,teileAusWaffe(g))
   if(!c)return false
-  Object.assign(g,c)
+  if(setConfig({...g},c).alt!==g.alt)return false
+  setConfig(g,c)
  }
  if(w.install)for(const key of ['before','after']){
   const c=umstellung(w.install.id,w.install[key])
@@ -419,7 +455,7 @@ function siebteAusgabe(s,quelle){
   w.install[key]=c
  }
  for(const p of s.projectiles)if(p?.setup!==undefined){
-  const c=umstellung(p.carrier??p.item,p.setup)
+  const c=umstellung(p.carrier??p.item,p.setup,p.carrier?p.carrierVariant:p.variant)
   if(!c)return false
   p.setup=c
  }

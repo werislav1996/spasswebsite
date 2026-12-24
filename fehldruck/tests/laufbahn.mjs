@@ -101,7 +101,7 @@ assert.equal(newPlus(),null)
  for(const id of ['prisma','kurier']){
   book.found[id]=true;prefer('normal',id);assert.equal(preferred().variant,id)
   const w=fresh().w,g=makeGun(id==='prisma'?'rifle':'mp')
-  assert(weaponSpec(w,g).name.includes(id==='prisma'?'Prisma':'Kurier'))
+  assert(weaponSpec(w,g).name.includes(id==='prisma'?'Prisma':'HK UMP45 SD'))
   if(id==='prisma')assert.equal(cartridge(w,g),'hard')
  }
  for(const [id,[field,goal]] of Object.entries(tests)){

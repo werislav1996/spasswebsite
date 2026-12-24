@@ -70,7 +70,7 @@ export function vierdruck(a,{ironSights}){
  bevel(visier,coal,0,258,-43,91,11,48,4);
  bevel(g,iron,0,189,-449,32,34,27,4);
  ironSights(visier,-29,-449,219);
- stempel(g,'VIERDRUCK   /   04',102,67,-192,142,31,'#f4e4b6');
+ stempel(g,'M202 FLASH   /   04',102,67,-192,142,31,'#f4e4b6');
  // Die vier Bohrungen sind einzeln abgesetzt. Die tieferen dunklen Böden
  // bleiben nach dem Abschuss frei von Spitze und farbiger Kontrollmarke.
  a.bores=[];
@@ -135,7 +135,7 @@ export function dauerfeuer(a,{ironSights,witness}){
  bevel(g,coal,0,118,-47,73,28,46,6);
  bevel(g,iron,0,124,-298,28,38,23,5);
  ironSights(g,-40,-298,153);
- stempel(g,'DAUERFEUER',80,57,-7,88,19,'#ffd484');
+ stempel(g,'M134 MINIGUN',80,57,-7,88,19,'#ffd484');
  for(const z of [-293,-324,-352])barrel(g,z===-324?blau:coal,43,z,81,32);
  for(let j=0;j<12;j++){
   const r=PI*j/6;

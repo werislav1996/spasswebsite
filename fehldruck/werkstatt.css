@@ -45,12 +45,21 @@
 #benchStats dt{font:700 12px Text,sans-serif;color:#404341}
 #benchStats dd{font:700 clamp(14px,1.64vw,19px) Text,sans-serif;margin:3px 0 0;font-variant-numeric:tabular-nums}
 #benchStats del{font-size:.78em;color:#7b3d31}
+#benchViews:not([hidden]){display:flex;gap:4px}
+#bench #benchViews button{flex:1 0 auto;font-size:clamp(16px,1.7vw,22px);min-height:42px;padding-inline:5px}
+#bench #benchViews button[aria-pressed=true]{color:var(--ink);background:var(--mint);box-shadow:inset 0 -3px var(--ink)}
+#benchStats[hidden]{display:none}
+#bench .teilHinweis,#bench .vergleich{font:700 13px/1.38 Text,sans-serif;color:#37413a;margin-top:-4px}
+#bench .vergleich span{display:block;font-variant-numeric:tabular-nums}
+#bench .vorteil{color:#155e43}
+#bench .nachteil{color:#8f2a22}
 #bench footer{border-top:2px solid;margin-top:17px;padding-top:8px}
 @media (max-width:660px){
  #bench .benchSheet{display:flex;flex-direction:column}
  #bench .benchArt{display:contents}
  #bench .benchForm{display:contents}
- #bench .benchForm label:first-child{order:-2}
+ #bench .benchForm>label:first-child{order:-3}
+ #benchViews{order:-2}
  #bench .benchStage{order:-1}
  #bench #benchStats{order:2}
  #bench #benchReset{order:3}

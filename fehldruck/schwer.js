@@ -99,7 +99,7 @@ export function rotor(s,g,input,dt,gesperrt,emit){
  g.phase=(vorher+(alt+g.spin)*.5*dt/.30)%1
  const index=Math.floor(g.phase*6+1e-8)%6
  const rast=alt===1&&g.spin===1&&(index!==Math.floor(vorher*6+1e-8)%6||g.phase<vorher)
- if(rast)g.barrel=index
+ if(rast)g.rotorIndex=index
  if(drive&&(!alt||s.t-(s.w.motorAt??-1)>=.4)){
   s.w.motorAt=s.t;emit({type:'motor',id:g.id})
  }

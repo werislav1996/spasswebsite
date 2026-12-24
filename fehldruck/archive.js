@@ -31,7 +31,7 @@ export function archive(dialog,begin,launch,refreshIssues){
   const belegt=variantFor(w,w.slots[0])==='match'
   $('quietStart').checked=load.quiet&&!belegt
   $('quietStart').disabled=load.side!=='pistol'||belegt
-  $('kitInfo').textContent=uebersicht(w,load)+(belegt?' · Mündung der Präzisionspistole belegt':'')
+  $('kitInfo').textContent=uebersicht(w,load)+(belegt?' · '+VARIANTS.match.name+' mit festem Kompensator':'')
  }
  for(const id of ['primary','secondary','side','quietStart'])$(id).onchange=()=>{
   const ok=setKit($('primary').value,$('secondary').value,$('quietStart').checked,$('side').value)
@@ -49,11 +49,11 @@ export function archive(dialog,begin,launch,refreshIssues){
    option.disabled=!active;$('variant').add(option)
   }
   for(const [id,found] of Object.entries(book.found)){
-   const option=new Option(found?VARIANTS[id].name:'Geheimdruck · '+(id==='kurier'?'Kurier':'Prisma'),id)
+   const option=new Option(found?VARIANTS[id].name:'Geheimdruck · '+VARIANTS[id].name,id)
    option.disabled=!found;$('variant').add(option)
   }
   $('variant').value=v||''
-  $('variantInfo').textContent=v?VARIANTS[v].hint:'Finde Sonderdrucke in den fünf Nebenräumen. 1 · Präzisionspistole, 3 · Kurzlauf, 4 · Sturm, 5 · Schnellzug.'
+  $('variantInfo').textContent=v?VARIANTS[v].hint:'Finde Sonderdrucke in den fünf Nebenräumen. '+Object.entries(variants).map(([id,n])=>n+' · '+VARIANTS[id].name).join(', ')+'.'
   $('finds').textContent=finds.length+' / 5 Sonderdrucke'+finds.map(id=>' · '+editions[id].name).join('')
   const notes=$('clippings').querySelector('div')
   $('clippings').hidden=!finds.length;notes.replaceChildren()

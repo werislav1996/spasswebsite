@@ -27,7 +27,7 @@ function scene(id,loads=['explosive'],focus=false){
  if(focus)step(s,{slowPress:true},dt,emit)
  if(focus)assert(focusTick(s))
  if(modul(id)){
-  setConfig(g,{...config(g),support:id,silencer:true,fireMode:'burst'})
+  setConfig(g,{...config(g),support:id,muzzle:'suppressor',fireMode:'burst'})
   g.under={...neuesModul(),active:true,rounds:loads.slice(),selected:loads[0]}
   const bank=w.underStock[id==='werfer'?'granaten':'schrot']
   for(const k of loads)bank[k]--
@@ -195,7 +195,9 @@ for(const [load,art] of [['normal','boom'],['flash','flash'],['gas','gas'],['fir
   const q=s.projectiles[0],alt=q.vy
   assert.equal(q.item,'werfer');assert.equal(q.load,load)
   assert.equal(q.carrier,'sg550');assert.equal(q.owner,'player')
-  assert.equal(q.setup.silencer,false)
+  assert.equal(q.setup.muzzle,'suppressor')
+  assert(!q.silent)
+  assert.equal(events.find(e=>e.type==='shot').silencer,false)
   assert(validProjectiles(s))
   if(!deckung){
    const saved=nachladen(s)

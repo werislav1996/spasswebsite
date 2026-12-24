@@ -43,7 +43,7 @@ let zahl=0
 for(const id of ids)for(const support of module)for(const magazine of ['standard','long','drum']){
  for(const optic of ['iron','holo'])for(const laser of ['none','on'])for(const silencer of [false,true]){
   const {s,g,w,umbauen,um,laden,schüsse,tick}=rig(id)
-  const cfg={...config(g),optic,silencer,laser,magazine,support}
+  const cfg={...config(g),optic,muzzle:silencer?'suppressor':'standard',laser,magazine,support}
   const vor=structuredClone(w)
   assert(planConfig(w,cfg).ok);assert.deepEqual(w,vor)
   umbauen(cfg)
@@ -65,7 +65,7 @@ for(const id of ['pistol','mp5','pump','gl','lmg','m82','eagle','rotation','rifl
 }
 for(const hz of [30,60,120])for(const support of module){
  const {s,g,w,umbauen,um,laden,tick,bis,lesen,fertig,schüsse,events}=rig('sg550',hz)
- const c={...config(g),support,magazine:'drum',optic:'prism',silencer:true,laser:'on',fireMode:'burst'}
+ const c={...config(g),support,magazine:'drum',optic:'prism',muzzle:'suppressor',laser:'on',fireMode:'burst'}
  const typ=support==='werfer'?'fire':'explosive'
  assert(commitConfig(w,c,s.t,()=>{},undefined,typ));tick({},3);lesen()
  bis(()=>w.install.locked);lesen();fertig()
@@ -157,7 +157,7 @@ for(const hz of [30,60,120])for(const support of module){
  const dt=1/120,tick=(i={},n=1)=>{while(n--)step(s,i,dt)}
  pickup(s.w,'sg550',0);tick({},90)
  const g=current(s.w)
- assert(commitConfig(s.w,{...config(g),optic:'holo',support:'werfer',fireMode:'burst',silencer:true,magazine:'drum',laser:'on'},s.t,()=>{},undefined,'fire'))
+ assert(commitConfig(s.w,{...config(g),optic:'holo',support:'werfer',fireMode:'burst',muzzle:'suppressor',magazine:'drum',laser:'on'},s.t,()=>{},undefined,'fire'))
  tick({},200);tick({under:true});tick({},55);tick({reload:true});tick({},230)
  assert.equal(unterStatus(s.w,g),'Werfer · Brand · 1 / 2')
  tick({fire:true,pressed:true});tick({},80)
@@ -188,7 +188,7 @@ for(let n=1;n<=12;n++){
 for(const id of ids)for(const support of module){
  const s=newGame(),w=s.w,g=makeGun(id)
  w.slots[1]=g;w.slot=1;s.t=5
- assert(commitConfig(w,{...config(g),support,magazine:'drum',laser:'on',silencer:true},s.t))
+ assert(commitConfig(w,{...config(g),support,magazine:'drum',laser:'on',muzzle:'suppressor'},s.t))
  function ticks(n,i={}){for(let j=0;j<n;j++){s.t+=1/120;updateWeapons(s,i,1/120)}}
  ticks(220)
  Object.assign(s.p,{eye:1.49,yaw:0,pitch:0,x:3.56,z:93.65})

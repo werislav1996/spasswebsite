@@ -91,7 +91,7 @@ RUN="""async settings=>{
       if(field('magazine'))g.magazine='long';
       if(field('support'))g.support=field('support').options[1].value;
       if(field('laser'))g.laser='on';
-      if(field('silencer')?.options.some(o=>o.value&&!o.disabled))g.silencer=true;
+      if(field('muzzle')?.options.some(o=>o.value==='suppressor'&&!o.disabled)){g.silencer=true;g.muzzle='suppressor';}
       if(phase==='Umbau')s.montage={gun:g,time:.43,left:false,narrow:typ==='hoch'};
       if(phase==='Ziel')s.w.aim=1;
      }
@@ -173,23 +173,23 @@ RUN="""async settings=>{
   const s=fresh(id),g=W.current(s.w),hands=canPair(id)?['L','R']:['R'];
   if(hands.length===2)Object.assign(g,{akimbo:true,leftLoaded:true,left:g.mag});
   for(const variant of id==='rifle'?[null,'prisma']:[null]){
-   s.w.variant=variant;g.silencer=false;
+   s.w.variant=variant;g.silencer=false;g.muzzle='standard';
    draw(s);
    const muzzle=h=>body(id,h).getObjectByName('Mündungslicht').position.z;
    const start=hands.map(muzzle);
-   g.silencer=true;draw(s);
+   g.silencer=true;g.muzzle='suppressor';draw(s);
    for(const [j,h] of hands.entries()){
     const can=body(id,h).getObjectByName('Schalldämpfer');
     check(can?.visible&&Math.abs(start[j]-muzzle(h)-suppressorLength(id))<.001,id+' Mündungsversatz '+h);
-    const hinge=id==='double'?can.parent.position.z:0;
-    check(Math.abs(can.position.z+hinge-start[j]-7)<.01,id+' Anschluss '+h);
+    const gewinde=body(id,h).worldToLocal(can.getWorldPosition(new THREE.Vector3()));
+    check(Math.abs(gewinde.z-start[j]-4)<.01,id+' Anschluss '+h);
    }
    const bench=A.benchModel(id,{variant},false,false,g);
    for(const b of bench.children)check(b.getObjectByName('Schalldämpfer'),id+' Dämpfer fehlt in der Werkstatt');
   }
  }
  {
-  const s=fresh('rotation',{silencer:true,magazine:'long',selected:'dragon'}),g=W.current(s.w);
+  const s=fresh('rotation',{muzzle:'suppressor',silencer:true,magazine:'long',selected:'dragon'}),g=W.current(s.w);
   g.rounds=Array(g.mag).fill('dragon');
   W.updateWeapons(s,{pressed:true},dt);draw(s);
   check(body('rotation').getObjectByName('Mündungslicht').visible,'Dämpfer verbirgt Dragon’s Breath');
@@ -346,7 +346,7 @@ RUN="""async settings=>{
   for(const id of ids){
    const s=fresh(id),g=W.current(s.w),k=groups(g);
    if(!k.length)continue;
-   for(const f of k)if(f.key==='laser'||f.key==='silencer')g[f.key]=f.options.filter(o=>!o.disabled).at(-1).value;
+   for(const f of k)if(f.key==='laser'||f.key==='muzzle'){g[f.key]=f.key==='laser'?'on':'suppressor';g.silencer=g.muzzle==='suppressor';}
    for(const o of k.find(f=>f.key==='optic')?.options||[{value:g.optic}]){
     g.optic=o.value;
     for(const left of [false,true]){

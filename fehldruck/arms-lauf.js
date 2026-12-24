@@ -1,0 +1,133 @@
+// Modell, Schraubgewinde und Effekte verwenden dieselbe Achse in Millimetern.
+// Der Serienlauf ist Teil des Originalmodells. Nur seine freiliegenden
+// Bauteile sind beweglich. Gehäuse, Handschutz und Magazin bleiben am Griff.
+import {PI,K,coal,iron,steel,nickel,brass,group,box,barrel,ring,bevel} from './arms-mesh.js';
+import {laufMass,laufDelta,aufsatzLaenge,festerVorsprung,suppressorSize} from './arms-punkte.js';
+import {laeufe,muendungen,festeMündung} from './werkstatt-teile.js';
+
+function bremse(parent,id){
+ const {width,height,offsetY}=suppressorSize(id);
+ const p=group(parent),l=aufsatzLaenge({id,muzzle:'brake'});
+ const w=width*.95,h=height*.88,y=offsetY*.88,r=Math.min(h*.4,h/2+y);
+ p.name='Abnehmbare Mündungsbremse';
+ // Zwei bzw. drei freie seitliche Gasfenster zwischen den Querwänden.
+ const n=l<57?2:3,ende=l-5,schritt=(ende-11)/n;
+ barrel(p,iron,0,-5,r,15);
+ barrel(p,steel,0,-6,r+1,3);
+ for(const s of [-1,1])box(p,coal,0,y+s*(h*.5-2.5),-(l+7)*.5,w*.63,5,l-10);
+ for(let i=0;i<=n;i++){
+  const z=-11-i*schritt;
+  bevel(p,i===n?steel:iron,0,y,z,w,h,Math.min(9,schritt*.48),4);
+  barrel(p,K,0,z-2,r*.65,6);
+  if(i<n)barrel(p,K,0,z-schritt*.5,r*.56,schritt);
+ }
+ ring(p,nickel,0,0,-l+1,r*.68,1);
+ return p;
+}
+
+function mantel(p,id,k){
+ const [, ,r,frei]=laufMass[id],l=laufDelta({id,barrel:k}),schwer=k==='heavy',praezise=k==='precision';
+ const radius=r+(schwer?6:praezise?3:0),anfang=schwer||praezise?frei:5;
+ // Beim Setzgerät reichen seitliche Führungsbacken bis zum Anschlag.
+ if(id==='rivet'){
+  for(const i of [-1,1]){
+   bevel(p,schwer?iron:steel,24*i,0,-l*.5+6,schwer?31:13,schwer?47:27,l+16,4);
+   box(p,0xf39632,24*i,0,-l+5,schwer?33:19,schwer?50:30,9);
+  }
+  barrel(p,iron,0,14-l*.5,13,l+32);
+ }else{
+  barrel(p,praezise?steel:schwer?iron:coal,0,(anfang-l)*.5,radius,anfang+l);
+  barrel(p,steel,0,anfang-4,radius+1.6,8);
+  if(praezise)for(let n=0;n<12;n++){
+   const u=n*Math.PI/6;
+   box(p,coal,Math.cos(u)*radius,Math.sin(u)*radius,(anfang-l)*.5,1.4,3,anfang+l-26,0,0,u);
+  }
+  if(schwer)for(let i=1;i<=4;i++)barrel(p,i===4?steel:coal,0,anfang-(anfang+l)*i/6,radius+1.6,4);
+ }
+ barrel(p,iron,0,6-l,radius+1,9);
+ barrel(p,K,0,-l+1,r*.73,3);
+ ring(p,praezise?brass:nickel,0,0,-l+1,r*.79,1.35);
+}
+
+export function laufBau(a){
+ const {id,body,returning,front,height}=a,parent=returning||body;
+ if(muendungen(id).includes('brake'))a.bremse=bremse(parent,id);
+ if(!laufMass[id])return;
+ if(a.lauf)a.lauf.name='Laufgruppe';
+ a.laeufe={};
+ if(id==='double')return;
+ for(const k of laeufe(id)){
+  if(laufDelta({id,barrel:k})<=0)continue;
+  const p=a.laeufe[k]=group(parent,0,height,-front);
+  p.name=k==='heavy'?'Schwerer Lauf':k==='precision'?'Präzisionslauf':'Verlängerter Lauf';
+  mantel(p,id,k);
+ }
+}
+
+function befestigen(a,g,variant,gewinde,install,aktion,ramp){
+ const fest=festeMündung(a.id,variant),davor=install?.before.muzzle,danach=install?.after.muzzle;
+ let teil=fest?'standard':g.muzzle??(g.silencer?'suppressor':'standard');
+ let sitz=teil==='standard'?0:1;
+ if(!fest&&davor!==danach){
+  const t=g.akimbo?Math.max(0,Math.min(1,install.phase*2-(a.side<0?1:0))):install.phase;
+  // Beim Tausch das alte Teil zuerst abziehen, danach das neue aufschrauben.
+  const wechsel=davor!=='standard'&&danach!=='standard';
+  const ab=danach==='standard'||wechsel&&t<.5;
+  teil=ab?davor:danach;
+  sitz=ab?1-ramp(t,.12,wechsel?.48:.67):ramp(t,wechsel?.52:.09,wechsel?.87:.59);
+ }else if(!fest&&aktion){
+  const an=teil==='suppressor';
+  teil='suppressor';sitz=an?ramp(aktion,.09,.59):1-ramp(aktion,.21,.67);
+ }
+ const p=a.aufsatz=teil==='brake'&&a.bremse?a.bremse:a.can;
+ a.can.visible=p===a.can&&sitz>0;
+ if(a.bremse)a.bremse.visible=p===a.bremse&&sitz>0;
+ if(a.muzzleBrake){
+  a.muzzleBrake.visible=sitz<.5;
+  a.muzzleLock.visible=!a.muzzleBrake.visible;
+ }
+ const gelenk=a.break?.position;
+ p.position.set(-37*(1-sitz),a.height-(gelenk?.y||0)-154*(1-sitz),-gewinde-(gelenk?.z||0)-75*(1-sitz));
+ p.rotation.z=gelenk||sitz===1?0:sitz*PI*4;
+}
+
+export function laufBild(a,g,variant,install,aktion,ramp){
+ const d=laufDelta(g,variant),kurz=Math.min(d,0),basis=a.front+d;
+ const gewinde=basis+festerVorsprung(variant),front=gewinde+aufsatzLaenge(g,variant);
+ if(a.lauf){
+  if(a.id==='double'){
+   // Nur die Rohre und die obere Schiene folgen der Länge. Der Verschluss,
+   // die Patronen und der hölzerne Vorderschaft behalten ihre Abmessungen.
+   a.lauf.scale.z=1+d/446;
+   a.korn.position.z=-d;
+  }else if(a.id==='revolver'){
+   a.lauf.scale.z=1+kurz/(a.front-128);
+   a.lauf.position.z=(a.lauf.scale.z-1)*128;
+  }else a.lauf.position.z=-kurz;
+ }
+ if(a.laeufe)for(const k in a.laeufe)a.laeufe[k].visible=k===g.barrel&&d>0;
+ if(a.tubeEnd){
+  // Die Aufnahme der Magazinverlängerung sitzt hinter dem Laufgewinde.
+  a.tubeEnd.position.z=a.id==='lever'?54-kurz:Math.max(0,582-basis);
+ }
+ if(a.comp){
+  a.matchSight.visible=a.comp.visible=variant==='match';
+  a.comp.position.z=-basis;
+ }
+ if(a.compact){
+  a.compact.visible=variant==='kurz';
+  a.tube.visible=!a.compact.visible;
+ }
+ if(a.brake){
+  a.sturmZierrat.visible=a.brake.visible=variant==='sturm';
+  a.brake.position.z=-d;
+ }
+ if(a.print)a.print.visible=a.id==='mp'?variant==='kurier':variant==='prisma';
+ if(a.prismaKopf)a.prismaKopf.position.z=-d;
+ if(a.can)befestigen(a,g,variant,gewinde,install,aktion,ramp);
+ a.points.barrel.position.set(0,a.height,-(a.compact?.visible?gewinde:basis)+18);
+ a.points.muzzle.position.set(0,a.height,-front);
+ a.points.silencer.position.copy(a.points.muzzle.position);
+ a.points.slide.position.set(-21,a.height,-a.front*.49);
+ return front;
+}

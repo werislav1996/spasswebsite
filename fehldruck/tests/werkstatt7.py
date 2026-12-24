@@ -47,18 +47,24 @@ def workshop(browser, origin, mobile, shots):
         def teil(name):
             return p.locator(f'#benchParts select[data-part="{name}"]')
 
+        def modell(name):
+            p.select_option("#benchGun", name)
+            if name == "shield":
+                r.click('#benchViews [data-view="pistol"]')
+
         daempfbar = set()
         for name in ids:
-            p.select_option("#benchGun", name)
+            modell(name)
             r.wait(f"document.querySelector('#benchCanvas').dataset.model==='{name}'")
             p.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
             assert p.locator("#benchStats dd").count() >= 3
             assert teil("daempfer").count() == 0
-            if teil("silencer").count() and name != "vss":
-                assert teil("silencer").locator("option").all_text_contents() == ["Ohne Dämpfer", "Mit Dämpfer"]
+            assert not teil("silencer").count()
+            if teil("muzzle").count():
+                assert teil("muzzle").locator("option").evaluate_all("opts=>opts.map(o=>o.value)") == (["standard", "suppressor"] if name == "double" else ["standard", "suppressor", "brake"])
                 daempfbar.add(name)
             if name == "vss":
-                assert teil("silencer").locator('option[value="true"]').evaluate("o=>o.disabled")
+                assert not teil("muzzle").count() and "Schalldämpfer integriert" in p.locator("#benchAction").text_content()
             if name in ("rivet", "shield"):
                 r.shot("Modell-" + name)
             r.check()
@@ -67,13 +73,13 @@ def workshop(browser, origin, mobile, shots):
         neu = ["double", "lever", "m60", "mg42", "shield"]
         assert len(daempfbar) == 33 and set(neu).issubset(daempfbar)
         for name in neu + ["revolver"]:
-            p.select_option("#benchGun", name)
-            teil("silencer").select_option("true")
-            assert teil("silencer").input_value() == "true" and teil("daempfer").count() == 0
+            modell(name)
+            teil("muzzle").select_option("suppressor")
+            assert teil("muzzle").input_value() == "suppressor" and teil("daempfer").count() == 0
         p.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
-        r.shot("Setzer-mit-Daempfer")
-        teil("silencer").select_option("false")
-        assert teil("silencer").input_value() == "false"
+        r.shot("Model29-mit-Daempfer")
+        teil("muzzle").select_option("standard")
+        assert teil("muzzle").input_value() == "standard"
         p.select_option("#benchGun", "rifle")
         teil("schaft").select_option("precision")
         teil("support").select_option("bipod")
@@ -99,7 +105,7 @@ def workshop(browser, origin, mobile, shots):
         p.select_option("#benchGun", "pistol")
         p.select_option("#benchGrip", "rush")
         p.select_option("#benchLoad", "soft")
-        p.select_option("#benchGun", "shield")
+        modell("shield")
         p.select_option("#benchGrip", "weight")
         p.select_option("#benchLoad", "hard")
         assert p.locator("#benchSaved").text_content() == "Gespeichert"
@@ -120,24 +126,24 @@ def workshop(browser, origin, mobile, shots):
         assert p.locator("#benchGrip").input_value() == "rush"
         assert p.locator("#benchLoad").input_value() == "soft"
         r.click("#benchReset")
-        p.select_option("#benchGun", "shield")
+        modell("shield")
         assert p.locator("#benchGrip").input_value() == "weight"
         assert p.locator("#benchLoad").input_value() == "hard"
         p.select_option("#benchGun", "rifle")
         assert teil("schaft").input_value() == "precision" and teil("support").input_value() == "bipod"
         p.select_option("#benchGun", "revolver")
-        assert teil("daempfer").count() == 0 and teil("silencer").input_value() == "false"
+        assert teil("daempfer").count() == 0 and teil("muzzle").input_value() == "standard"
         for name in neu:
-            p.select_option("#benchGun", name)
-            assert teil("silencer").input_value() == "true"
+            modell(name)
+            assert teil("muzzle").input_value() == "suppressor"
         profil = p.evaluate("JSON.parse(localStorage.getItem('nassfutter.fehldruck.werkstatt.v1'))")
-        assert profil["version"] == 7
-        assert all("daempfer" not in q.get("config", {}) for q in profil["mods"].values())
+        assert profil["version"] == 8
+        assert all(not {"daempfer", "silencer"}.intersection(q.get("config", {})) for q in profil["mods"].values())
         r.click("#benchClose")
         r.click("#archiveClose")
         r.click("#practice")
         r.enter()
-        for name, label, key in zip(werkzeuge, ("Leuchtfeuer", "Nietwerk", "Deckblatt", "Hitzesatz", "Fernsatz"),
+        for name, label, key in zip(werkzeuge, ("Signalpistole", "Schweres Nagelgewehr", "Ballistikschild", "Flammenwerfer", "Accuracy International AWM"),
                                     ("Shift+Digit8", "Digit9", "Digit0", "Shift+Digit9", "Shift+Digit5")):
             if mobile:
                 r.fingers("Start", r.center('[data-key="swap"]'))

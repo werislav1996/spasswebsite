@@ -268,7 +268,7 @@ def run(p,url,args,device='desktop'):
     assert sum(e['type']=='boom' for e in impact['log'])==1
     picture('bolzen')
     weapon('fern',155,'Shift+Digit5')
-    select(silencer='true')
+    select(muzzle='suppressor')
     assert frame(160)['silent']
     if mobile:
         p.tap('#reserve')

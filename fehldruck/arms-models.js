@@ -1,4 +1,6 @@
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+import {schlittenBau} from './arms-schlitten.js';
+import {laufBau} from './arms-lauf.js';
 import {serie} from './arms-serie.js';
 import {ausgabe} from './arms-ausgabe.js';
 import {kennfarben} from './arms-ladung.js';
@@ -167,7 +169,7 @@ function pistol(a){
   barrel(slide,K,10,40,5,2);
   barrel(slide,red,10,41,3,1);
   box(slide,red,0,27.4,-148,6,1,48);
-  legend(slide,'KORREX   /   9',-22.4,7,-80,90,17,-PI/2);
+  legend(slide,'SIG SAUER P226',-22.4,7,-80,90,17,-PI/2);
   legend(slide,'MK 09    ·    '+(a.side<0?'L / 068':'R / 041'),22.51,6,-78,100,13,PI/2);
   if(a.id==='dual'||a.side<0){
     const c=a.side<0?0x6dd4d4:red;
@@ -213,16 +215,17 @@ function revolver(a){
   bevel(g,nickel,0,-7,1,43,55,84,8);
   bevel(g,steel,0,25,-53,47,15,153);
   bevel(g,iron,0,-34,-84,35,10,102);
-  bevel(g,nickel,0,7,-202,37,43,147,5);
-  torpedo(g,12,-139,-283,13);
-  barrel(g,iron,-12,-199,10,127);
+  a.lauf=group(g);
+  bevel(a.lauf,nickel,0,7,-202,37,43,147,5);
+  torpedo(a.lauf,12,-139,-283,13);
+  barrel(a.lauf,iron,-12,-199,10,127);
   for(let i=0;i<7;i++){
-    box(g,iron,0,29,-149-i*18,28,8,14);
-    box(g,K,0,31,-150-i*18,30,5,9);
+    box(a.lauf,iron,0,29,-149-i*18,28,8,14);
+    box(a.lauf,K,0,31,-150-i*18,30,5,9);
   }
   cyl(g,brass,-24,5,-6,6,5,0,0,PI/2);
   screw(g,-24,-13,-6,4);
-  legend(g,'SETZER  .44',-18.8,8,-205,105,18,-PI/2,0,'#241e1a');
+  legend(a.lauf,'MODEL 29',-18.8,8,-205,105,18,-PI/2,0,'#241e1a');
   barrel(rot,steel,0,0,32,74);
   barrel(rot,coal,0,37,30,4);
   a.chambers=[];a.primers=[];
@@ -236,7 +239,7 @@ function revolver(a){
     barrel(primer,0xffd887,0,0,3.3,1.3);a.primers.push(primer);
     a.chambers.push(round);
   }
-  wear(g,-18.68,20,-208,117,41,steel,white);
+  wear(a.lauf,-18.68,20,-208,117,41,steel,white);
   for(let i=0;i<3;i++)streak(g,iron,-21.8,9-i*4,18,12,1.2,.42);
   box(rot,rust,-32.6,0,20,1.3,4,14);
   const star=a.ejector=group(rot);star.name='Auswerferstern';
@@ -251,7 +254,7 @@ function revolver(a){
   box(a.hammer,iron,0,12,7,16,26,12,-.35);
   box(a.hammer,K,0,23,17,20,9,20,-.27);
   for(let i=0;i<3;i++)box(a.hammer,nickel,0,27+i,10+i*6,18,2,3);
-  ironSights(g,17,-259,47);
+  a.korn=ironSights(g,17,-259,47,a.lauf);
   a.loader=group(g);
   barrel(a.loader,K,0,0,26,22);
   a.loaderRounds=[];
@@ -291,17 +294,17 @@ function repeater(a,id){
       rod(a.stock,K,[side*22,-36,156],[side*22,-89,164],6);
     }
     box(a.stock,coal,0,-57,159,47,59,16);
-    const short=a.compact=group(g);short.name='Kurzlauf';
+    const gefaltet=a.kurzschaft=group(g),short=a.compact=group(g);short.name='Kurzlauf';
     const dye=0x36d2b9;
     for(const side of [-1,1]){
-      rod(short,iron,[28*side,-8,1],[31*side,-7,-166],6);
-      rod(short,steel,[30*side,-40,-144],[31*side,-7,-166],5);
-      cyl(short,coal,side*27,-8,1,14,13,0,0,PI/2);
-      cyl(short,dye,side*34,-8,1,8,3,0,0,PI/2);
+      rod(gefaltet,iron,[28*side,-8,1],[31*side,-7,-166],6);
+      rod(gefaltet,steel,[30*side,-40,-144],[31*side,-7,-166],5);
+      cyl(gefaltet,coal,side*27,-8,1,14,13,0,0,PI/2);
+      cyl(gefaltet,dye,side*34,-8,1,8,3,0,0,PI/2);
       box(short,dye,side*27.5,17,-157,3,21,12,-.16);
       box(short,dye,side*27.5,17,-171,3,21,5,-.16);
     }
-    bevel(short,coal,0,-20,-165,65,49,15,7);
+    bevel(gefaltet,coal,0,-20,-165,65,49,15,7);
     box(short,dye,0,36,-59,25,3,6);
     barrel(short,dye,6,-263,18,6);
     barrel(short,K,6,-268,15,6);
@@ -315,7 +318,8 @@ function repeater(a,id){
     box(g,red,side*29,-11,-36,3,4,9);
   }
   bevel(g,K,0,0,38,47,47,19);
-  const tube=mp?(a.tube=group(g)):g;
+  const tube=a.lauf=group(g);
+  if(mp)a.tube=tube;
   torpedo(tube,y,-125,-length,pump?17:12);
   for(let j=0;j<3;j++)barrel(tube,j===2?steel:coal,y,-length+32+j*7,pump?19:15,5);
   a.slide=group(g);
@@ -347,9 +351,9 @@ function repeater(a,id){
     barrel(a.shell,red,0,0,11,64);
     barrel(a.shell,brass,0,29,12,14);
     barrel(a.shell,coal,0,36,5,2);
-    ironSights(g,24,-530,45);
-    box(g,K,0,26,-532,16,23,31);
-    legend(g,'WALZE  12',-27,-2,-138,82,17,-PI/2);
+    a.korn=ironSights(g,24,-530,45,tube);
+    box(tube,K,0,26,-532,16,23,31);
+    legend(g,'REMINGTON 870',-27,-2,-138,82,17,-PI/2);
     Object.assign(a,{sight:45,off:[-19,-46,-320]});
   }else if(rifle){
     bevel(g,wood,0,-18,-239,52,50,322,13);
@@ -366,7 +370,7 @@ function repeater(a,id){
     wear(g,-26.2,-9,-320,115,209,0xc57d4b,0xefbe8e);
     for(let j=0;j<5;j++)streak(g,leather,-26.3,-21+j*2,-180,98-j*8,1.8,.05*j);
     magazine(a,-121,71,0);
-    legend(g,'RANDNOTIZ',-27,-13,-270,120,22,-PI/2);
+    legend(g,'REMINGTON 700',-27,-13,-270,120,22,-PI/2);
     Object.assign(a,{sight:75,off:[-18,-37,-282]});
   }else{
     const end=mp?259:423;
@@ -380,9 +384,10 @@ function repeater(a,id){
       a.mechanik=group(g);a.mechanik.name='Offene Visierung';
       ironSights(a.mechanik,19,-401,57);
       for(const z of [19,-401])box(a.mechanik,iron,0,35,z,14,24,16);
-      barrel(g,K,6,-491,18,54);
-      for(let i=0;i<4;i++)barrel(g,iron,6,-474-i*11,20,6);
-      const brake=a.brake=group(g);brake.name='Sturmbremse';
+      barrel(tube,K,6,-491,18,54);
+      for(let i=0;i<4;i++)barrel(tube,iron,6,-474-i*11,20,6);
+      a.sturmZierrat=group(g);
+      const streben=a.sturmschaft=group(g),brake=a.brake=group(g);brake.name='Sturmbremse';
       barrel(brake,steel,6,-530,21,24);
       barrel(brake,brass,6,-525,22,6);
       bevel(brake,iron,0,6,-551,52,43,43,7);
@@ -393,16 +398,16 @@ function repeater(a,id){
           box(brake,nickel,sign*14,27.4,-537-i*12,12,2,6);
         }
         // Zwei abgestützte Schienen und ein geriffelter, weicher Schaft.
-        rod(brake,steel,[sign*19,-14,14],[sign*30,-7,172],6);
-        rod(brake,iron,[sign*26,-39,103],[sign*30,-7,172],8);
-        box(brake,brass,sign*28.8,13,-282,5,33,13,.15);
-        box(brake,brass,sign*28.8,13,-301,5,33,6,.15);
-        for(let j=0;j<7;j++)box(brake,coal,sign*30,-19-j*7,230,9,4,69);
+        rod(streben,steel,[sign*19,-14,14],[sign*30,-7,172],6);
+        rod(streben,iron,[sign*26,-39,103],[sign*30,-7,172],8);
+        box(a.sturmZierrat,brass,sign*28.8,13,-282,5,33,13,.15);
+        box(a.sturmZierrat,brass,sign*28.8,13,-301,5,33,6,.15);
+        for(let j=0;j<7;j++)box(streben,coal,sign*30,-19-j*7,230,9,4,69);
       }
-      bevel(brake,leather,0,-4,188,58,24,129,10);
-      bevel(brake,K,0,-38,276,65,103,22,9);
-      box(brake,brass,0,-36,266,61,92,4);
-      legend(brake,'STURM',-30.35,-4,186,79,15,-PI/2,0,'#ffce72');
+      bevel(streben,leather,0,-4,188,58,24,129,10);
+      bevel(streben,K,0,-38,276,65,103,22,9);
+      box(streben,brass,0,-36,266,61,92,4);
+      legend(streben,'ASSAULT',-30.35,-4,186,79,15,-PI/2,0,'#ffce72');
       // Rückklappbares Notvisier mit Federstift, vor der Reflexoptik.
       a.fold=group(g,0,37,-169);
       cyl(g,steel,0,37,-169,5,48,0,0,PI/2);
@@ -426,7 +431,7 @@ function repeater(a,id){
     if(mp){
       legend(a.mag,'36',-18.8,-121,-3,27,17,-PI/2);
     }
-    legend(g,mp?'LETTERN 36':'SPALTE 5',-27.4,23,-86,115,13,-PI/2);
+    legend(g,mp?'HK UMP45':'COLT M4A1',-27.4,23,-86,115,13,-PI/2);
     Object.assign(a,{sight:mp?51:57,off:[-21,-22,mp?-215:-309]});
   }
   Object.assign(a,{front:length,height:y});
@@ -494,13 +499,13 @@ function crossbow(a){
   for(const side of [-1,1])box(a.arrow,red,side*7,0,-126,14,5,54,0,side*.099);
   a.scope=group(g);a.scope.name='Fernrohr';
   scope(a.scope,71,-36,92);
-  const sights=a.mechanik=group(g);sights.name='Falke · Brücke';
+  const sights=a.mechanik=group(g);sights.name='Compoundarmbrust · Brücke';
   ironSights(sights,16,-395,58);
   for(const k of [-1,1]){
     rod(sights,coal,[k*22,13,16],[k*11,46,16],5);
     rod(sights,iron,[k*20,12,-395],[k*7,48,-395],4);
   }
-  legend(g,'FALKE',-33.4,2,-147,96,18,-PI/2);
+  legend(g,'COMPOUND',-33.4,2,-147,96,18,-PI/2);
   wear(g,-33.2,7,-123,158,98,iron,steel);
   for(let i=0;i<8;i++)box(g,i%4===0?red:iron,-17,24.2,-325-21*i,i%4===0?12:7,1,2);
   Object.assign(a,{sight:71,off:[-23,-55,-256],front:605,height:27});
@@ -536,21 +541,22 @@ function signature(a){
   const g=a.print=group(a.body),ink=0x145051,dye=0x70ecda;
   g.visible=false;
   if(a.id==='mp'){
-    g.name='Kurier 17 · Mantel';
+    g.name='HK UMP45 SD · Mantel';
+    const streben=a.sdSchaft=group(a.body);
     barrel(g,ink,6,-368,24,143);
     for(let i=0;i<9;i++)barrel(g,i===1?brass:coal,6,-308-i*15,25,4);
     for(const side of [-1,1]){
       for(let j=0;j<3;j++)box(g,dye,29*side,-2,-52-j*13,4,34,6,-.38);
-      rod(g,ink,[side*23,-1,32],[side*26,-54,155],6);
-      box(g,brass,side*23,-32,105,15,22,12,.43);
+      rod(streben,ink,[side*23,-1,32],[side*26,-54,155],6);
+      box(streben,brass,side*23,-32,105,15,22,12,.43);
     }
     barrel(g,steel,6,-438,22,8);
     barrel(g,K,6,-443,14,5);
     bevel(g,ink,0,1,-159,62,44,74,7);
-    legend(g,'K 17',-31.4,2,-157,53,21,-PI/2,0,'#8cfee6');
+    legend(g,'UMP45 SD',-31.4,2,-157,53,21,-PI/2,0,'#8cfee6');
   }else{
-    g.name='Prisma 7 · Hartkern';
-    const glas=a.messing=group(a.scope);glas.name='Prisma 7 · Messingoptik';
+    g.name='Remington 700 Prisma · Hartkern';
+    const glas=a.messing=group(a.scope);glas.name='Remington 700 Prisma · Messingoptik';
     for(const z of [-167,-152,-45,-26]){
       ring(glas,brass,0,75,z,34,5.6);
       ring(glas,ink,0,75,z+4,34,3);
@@ -558,14 +564,15 @@ function signature(a){
     cyl(glas,brass,0,110,-110,15,13);
     cyl(glas,coal,0,118,-110,13,4);
     for(let j=0;j<12;j++)box(glas,white,14*Math.sin(j*PI/6),111,-110+14*Math.cos(j*PI/6),2,7,2);
-    bevel(g,iron,0,6,-643,46,43,91,8);
+    const kopf=a.prismaKopf=group(g);
+    bevel(kopf,iron,0,6,-643,46,43,91,8);
     for(let j=0;j<3;j++)for(const k of [-1,1]){
-      box(g,K,k*22.8,6,-619-j*18,3,23,10);
+      box(kopf,K,k*22.8,6,-619-j*18,3,23,10);
       box(g,brass,k*29,-16,-154-j*18,4,46,7,.35);
     }
-    barrel(g,brass,6,-688,17,7);barrel(g,K,6,-693,12,4);
+    barrel(kopf,brass,6,-688,17,7);barrel(kopf,K,6,-693,12,4);
     box(g,ink,-27.5,-11,-279,5,31,119);
-    legend(g,'PRISMA 7',-30.2,-10,-279,99,21,-PI/2,0,'#ffd880');
+    legend(g,'700 PRISMA',-30.2,-10,-279,99,21,-PI/2,0,'#ffd880');
   }
 }
 export function firearm(parent,id,side=1){
@@ -584,7 +591,9 @@ export function firearm(parent,id,side=1){
   else repeater(a,id);
   if(id==='mp'||id==='rifle')signature(a);
   a.serieSchaft??=a.holzschaft||a.stock||body.getObjectByName('Serienschaft');
+  schlittenBau(a);
   railsOn(a);
+  laufBau(a);
   beschlaege(a,witness);
   for(const name of ['mag','slide','rotor','knob','fold','gate','pump','arrow','bolt']){
     if(a[name])a[name].name=name;

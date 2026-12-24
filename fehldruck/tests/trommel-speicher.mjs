@@ -36,7 +36,7 @@ function bis(s,ziel){
 function umbau(s,teile){
  const w=s.w,g=current(w),c={...config(g),...teile}
  w.mods={[g.id]:{config:c}}
- assert.deepEqual(decodeProfiles({version:7,mods:w.mods}),w.mods)
+ assert.deepEqual(decodeProfiles({version:8,mods:w.mods}),w.mods)
  assert(commitConfig(w,c,s.t))
  schritt(s)
  assert(w.install&&!w.install.locked)
@@ -96,7 +96,13 @@ for(const [id,n] of Object.entries(neu)){
  assert.equal(decodeProfiles({version:6,mods:{[id]:{config:{...trommel,daempfer:'standard'}}}}),null)
  const sieben=start(id)
  sieben.waffenstand=7
- for(const q of exemplare(sieben))if(q)q.daempfer='standard'
+ for(const q of exemplare(sieben))if(q){
+  if(q.id==='gatling'){q.barrel=q.rotorIndex;delete q.rotorIndex}else delete q.barrel
+  if(q.id==='shield')q.schaft=q.carrier
+  if(q.id==='vss')q.silencer=false
+  delete q.carrier;delete q.muzzle;delete q.slide
+  q.daempfer='standard'
+ }
  assert(lade(sieben),'Prüfdaten für Waffenstand 7')
  current(sieben.w).magazine='drum'
  assert.equal(lade(sieben),null)

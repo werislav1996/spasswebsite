@@ -196,7 +196,7 @@ for(const move of [true,false]){
  const select=id=>{tick(1,{slot:uebung.indexOf(id)});tick(190);assert.equal(current(s.w).id,id)}
  select('fern')
  const g=current(s.w)
- g.silencer=true;g.zoom=1
+ g.silencer=true;g.muzzle='suppressor';g.zoom=1
  tick(1,{pressed:true});tick(12)
  assert.equal(g.mag,4)
  select('pump');select('bow');select('flamer');select('fern')
@@ -204,7 +204,7 @@ for(const move of [true,false]){
  assert.equal(current(s.w).mag,4)
  hurt(s,200,s.enemies[0],emit)
  const neu=neuAntreten(newGame('combat'),s),gun=current(neu.w)
- assert.equal(gun.id,'fern');assert(gun.silencer&&gun.zoom===1)
+ assert.equal(gun.id,'fern');assert(gun.silencer&&gun.muzzle==='suppressor'&&gun.zoom===1)
  assert.equal(gun.mag,4);assert.equal(neu.energy,200);assert.equal(neu.p.hp,100)
  assert.equal(neu.projectiles.length,0);assert(!neu.w.ignite&&!neu.w.reload)
  const ruhig=neuAntreten(newGame(true),neu)

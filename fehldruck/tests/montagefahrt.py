@@ -96,7 +96,7 @@ def run(b,url,film=None,shots=None):
  p.select_option('#primary','mp5')
  p.select_option('#secondary','pump')
  p.check('#quietStart');p.click('#archiveClose')
- p.click('#special');p.click('#depot')
+ p.click('#special');p.click('#depot');p.click('#ausgabeplan .red')
  v=tick(18)
  assert v['gun']['id']=='pistol' and v['stage']==1,v
  snap('01-korrex')
@@ -110,13 +110,13 @@ def run(b,url,film=None,shots=None):
  if not film:
   p.mouse.down(button='right');tick(6);assert read()['aim']>.2
   openmenu();a=read()
-  for k,o in [('optic','dot'),('laser','on'),('silencer','true')]:part(k,o)
+  for k,o in [('optic','dot'),('laser','on'),('muzzle','suppressor')]:part(k,o)
   assert a==read() and store()==vorher,({k:[a[k],t] for k,t in read().items() if a[k]!=t},store()==vorher)
   p.mouse.up(button='right');v=press('Escape')
   assert v['mode']=='play' and v['gun']==a['gun'] and v['shots']==0
  openmenu();a=read()
  assert a['focus']>0
- for k,o in [('optic','holo'),('silencer','true'),('laser','on'),('fireMode','single')]:part(k,o)
+ for k,o in [('optic','holo'),('barrel','long'),('muzzle','suppressor'),('laser','on'),('fireMode','single')]:part(k,o)
  assert a==read() and store()==vorher,({k:[a[k],t] for k,t in read().items() if a[k]!=t},store()==vorher)
  snap('03-holo')
  v=click('#montage [data-action=ok]',25)
@@ -147,7 +147,7 @@ def run(b,url,film=None,shots=None):
  snap('07-tausch')
  v=press('f',21)
  assert v['gun']['id']=='mp5' and v['items']=='uzi',v
- for k in ['optic','laser','akimbo','silencer','mag','left','reserve','fireMode','leftLoaded']:assert v['gun'][k]==g[k],k
+ for k in ['optic','laser','akimbo','silencer','barrel','muzzle','schaft','mag','left','reserve','fireMode','leftLoaded']:assert v['gun'][k]==g[k],k
  for x,z in [(12.85,74.1),(12.85,71.66)]:go(x,z)
  assert read()['stage']==2
  tick(9);snap('08-kontrollpunkt')

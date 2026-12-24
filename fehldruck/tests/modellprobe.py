@@ -40,7 +40,7 @@ def probe(page, url, bilder):
         assert not page.locator('#montage').is_visible()
 
     holen('fern')
-    wahl(silencer='true',support='bipod',zoom='1',load='hard')
+    wahl(muzzle='suppressor',support='bipod',zoom='1',load='hard')
     assert page.evaluate("satzprobe.zustand().gun.selected")=='normal'
     speichern('fernsatz')
     ok()
@@ -76,7 +76,7 @@ def probe(page, url, bilder):
     speichern('faecher')
     assert bild(45)['loaded']==loss['loaded']
     holen('rotation')
-    wahl(magazine='long',silencer='true',load='dragon')
+    wahl(magazine='long',muzzle='suppressor',load='dragon')
     speichern('munition')
     ok()
     bild(520)

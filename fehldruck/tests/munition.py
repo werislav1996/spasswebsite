@@ -65,7 +65,7 @@ def check(browser, url, w, h, folder=None):
     assert not read()['shots']
     p.keyboard.press('Shift+Digit5');wait("v.gun.id==='fern'");ready()
     p.keyboard.press('u');bounds()
-    choose('[data-part=silencer]');choose('[data-value=true]')
+    choose('[data-part=muzzle]');choose('[data-value=suppressor]')
     choose('[data-part=load]');choose('[data-value=fire]');bounds()
     choose('[data-action=ok]');wait('v.reload');ready()
     assert read()['gun']['silencer'] and set(read()['gun']['rounds'])=={'fire'}

@@ -31,21 +31,26 @@ function pruefstand(id='pistol',welt=false){
 
 // Die Menüs liefern zulässige Kombinationen und schliessen Integralteile
 // aus. Jede tatsächlich auswählbare Kombination läuft durch die Mechanik.
+// --teil=1/6 bis --teil=6/6 verteilt das vollständige Kreuzprodukt auf
+// mehrere Prozesse. Ohne Argument werden alle Kombinationen geprüft.
+const [teil,von]=(process.argv[2]??'--teil=1/1').replace(/^--teil=/,'').split('/').map(Number)
+assert(Number.isInteger(teil)&&Number.isInteger(von)&&teil>=1&&teil<=von)
 let kombinationen=0
 for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
  const varianten=[null,...Object.keys(VARIANTS).filter(k=>VARIANTS[k].id===id)]
  for(const v of varianten){
   const g=makeGun(id),optionen=groups(g,v)
-  let möglich=[config(g)]
+  let möglich=[config(g,v)]
+  if(['match','kurier','sturm'].includes(v)||id==='vss')assert(!optionen.some(r=>r.key==='muzzle'))
   for(const {key,options} of optionen){
    assert(options.length>1)
    assert.notEqual(key,'daempfer')
-   if(key==='silencer'&&['match','kurier','sturm'].includes(v))
-    assert(options.find(q=>q.value===true).disabled,'Feste Mündung muss die Montage sperren')
+   assert.notEqual(key,'silencer')
    assert(options.some(q=>!q.disabled))
    möglich=möglich.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
   }
-  for(const c of möglich){
+  for(let index=teil-1;index<möglich.length;index+=von){
+   const c=möglich[index]
    if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,v,c));continue}
    const r=pruefstand(id);r.w.variant=v
    assert(validConfig(r.g,v,c))
@@ -62,7 +67,10 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    const a=r.schuesse()[0]
    assert(a,id+' fehlender Schuss')
    assert.equal(a.owner,'player')
-   for(const key of Object.keys(c))assert.equal(a[key],key==='silencer'&&v==='kurier'?true:c[key])
+   for(const key of Object.keys(c))assert.equal(key==='carrier'?a.shieldCarrier??'factory':a[key],c[key],id+' '+key)
+   assert.equal(a.silencer,c.muzzle==='suppressor')
+   assert.equal(a.carrier,undefined)
+   if(id==='gatling')assert(Number.isInteger(a.rotorIndex)&&a.rotorIndex>=0&&a.rotorIndex<=5)
    assert.equal(a.variant,v)
    assert(Math.abs(Math.hypot(...Object.values(a.direction))-1)<1e-7)
    kombinationen++
@@ -79,15 +87,17 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
 }
 for(const [id,v] of [['mp','kurier'],['pistol','match'],['carbine','sturm']]){
  const g=makeGun(id)
- assert(!validConfig(g,v,{...config(g),silencer:true}))
- assert.equal(groups(g,v).find(row=>row.key==='silencer').options[1].disabled,'Durch Umbau belegt')
+ const c=config(g,v)
+ assert(!validConfig(g,v,{...c,silencer:true}))
+ assert(!validConfig(g,v,{...c,muzzle:'standard'}))
+ assert(!groups(g,v).some(row=>row.key==='muzzle'||row.key==='silencer'))
 }
 {
  const s=newGame(),g=s.items.mp
- setConfig(g,{...config(g),silencer:true,optic:'holo'})
+ setConfig(g,{...config(g),muzzle:'suppressor',optic:'holo'})
  const vorher=structuredClone(g)
  assert(fitVariant(s.w,'kurier',s))
- assert.deepEqual(g,{...vorher,silencer:false})
+ assert.deepEqual(g,{...vorher,silencer:true,muzzle:'suppressor'})
  assert(restore(JSON.stringify(s)),'Kurier belegt die Mündung auch an der abgelegten Lettern')
 }
 assert(!validConfig({id:'mp'},'prisma',config({id:'mp'})))
@@ -183,7 +193,7 @@ for(const id of ['pistol','mp5','revolver','eagle']){
 }
 {
  const r=pruefstand('mp5'),{w,g}=r
- const preset={...config(g),optic:'holo',laser:'on',fireMode:'single',silencer:true,akimbo:true}
+ const preset={...config(g),optic:'holo',laser:'on',fireMode:'single',muzzle:'suppressor',akimbo:true}
  w.mods={mp5:{config:structuredClone(preset)}}
  applyDefault(w,g)
  assert.equal(g.left,0)
@@ -197,7 +207,7 @@ for(const id of ['pistol','mp5','revolver','eagle']){
  assert.deepEqual(w.mods.mp5.config,preset)
  r.weiter(1,{pressed:true});r.weiter(55)
  const erste=structuredClone(r.schuesse()[0])
- r.montieren({laser:'off',silencer:false,optic:'iron'})
+ r.montieren({laser:'none',muzzle:'standard',optic:'iron'})
  assert.deepEqual(r.schuesse()[0],erste)
  assert.equal(erste.laser,'on');assert(erste.silent)
 }
@@ -220,7 +230,7 @@ for(const id of ['carbine','sg550','akm']){
 }
 {
  const hip=pruefstand('mp5'),licht=pruefstand('mp5')
- licht.montieren({laser:'on',silencer:true})
+ licht.montieren({laser:'on',muzzle:'suppressor'})
  for(const r of [hip,licht])r.weiter(1,{pressed:true})
  assert(licht.schuesse()[0].spread<hip.schuesse()[0].spread)
  assert(licht.schuesse()[0].origin.z<hip.schuesse()[0].origin.z)

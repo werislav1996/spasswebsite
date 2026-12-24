@@ -4,7 +4,7 @@ import {solids} from './layout.js'
 import {allEditions,spielorte} from './extras.js'
 import {config,validConfig,migrateConfig} from './ausruestung.js'
 import {FOKUS} from './fokus.js'
-import {validLoad,loadedSpec} from './weapons.js'
+import {validLoad,loadedSpec,reichweite} from './weapons.js'
 import {modul,schrot} from './munition.js'
 import {pulver} from './ladungsprofile.js'
 import {pruefeSpezial,wirkungOhneSchaden} from './arsenal-wirkung.js'
@@ -37,7 +37,7 @@ function traeger(a){
 function schussAusruestung(q){
  if(!modul(q.item))return q.carrier===undefined&&q.carrierVariant===undefined&&validConfig({id:q.item},q.variant,q.setup)
  return ['carbine','akm','sg550','scar','g36c'].includes(q.carrier)&&q.variant===null&&q.alt===false&&q.hand==='R'&&
-  q.setup?.support===q.item&&q.setup.silencer===false&&!q.silent&&validConfig({id:q.carrier},q.carrierVariant,q.setup)
+  q.setup?.support===q.item&&!q.silent&&validConfig({id:q.carrier},q.carrierVariant,q.setup)
 }
 const envelopes=new Map()
 // Die ursprüngliche Grenze von 95 m schnitt den erweiterten Kai, den
@@ -143,7 +143,7 @@ function intact(s,q){
  if(Math.abs(q.vx-d.x*p.speed)>.001||Math.abs(q.vz-d.z*p.speed)>.001||
     Math.abs(q.vy-(d.y*p.speed+p.lift-age*p.gravity))>p.gravity/60+.001||
     distance(q.origin,q)>span*(p.speed+p.lift+p.gravity*span/2)+.08)return false
- if(q.range>p.maxRange+.001||q.damage>p.maxDamage)return false
+ if(q.range>reichweite(p.maxRange,q.setup)+.001||q.damage>p.maxDamage)return false
  if((id==='nail'||id==='rivet')&&q.load!=='normal'){
   const base=id==='nail'?(q.alt?145:68):(q.alt?265:125)
   if(q.damage!==werkzeugSchaden(id,q.load,base)||q.glass||q.sheet||q.through)return false
@@ -212,7 +212,7 @@ export function salve(s,a,vectors,guard){
  const q={flight:2,item:a.id,origin,born:s.t,age:0,range:a.range,damage:a.damage,
   owner:guard?'guard':'player',hand:a.hand||'R',rays}
  if(guard)Object.assign(q,{shooter:guard.id,boss:guard.kind==='boss',passed:false})
- else Object.assign(q,{...traeger(a),serial:a.serial??0,alt:!!a.alt,setup:config(a.variant==='kurier'?{...a,silencer:false}:a),variant:a.variant??null,load:a.load||'normal',
+ else Object.assign(q,{...traeger(a),serial:a.serial??0,alt:!!a.alt,setup:config(a),variant:a.variant??null,load:a.load||'normal',
   silent:!!a.silent,ruhig:!!a.ruhig})
  if(!guard&&a.load==='explosive'&&schrot(a.id))q.garbe={kontakte:0,ziele:[],teile:[]}
  return q
@@ -223,7 +223,7 @@ export function alteGarben(s){
  if(!Array.isArray(s.projectiles)||s.schrotBis!==undefined)return false
  for(const q of s.projectiles){
   if(!q||q.altkorn!==undefined||q.garbe!==undefined||modul(q.item)||q.setup?.magazine==='drum'||
-   ['kurz','schraeg','werfer','repetier','automatik'].includes(q.setup?.support)||q.item==='eagle'&&q.setup?.silencer)return false
+   ['kurz','schraeg','werfer','repetier','automatik'].includes(q.setup?.support)||q.item==='eagle'&&q.setup?.muzzle==='suppressor')return false
   if(q.flight===2&&q.owner==='player'&&schrot(q.item)&&q.load==='explosive'){
    q.altkorn=true
    s.schrotBis??={t:s.t,serial:s.w.serial}
@@ -249,8 +249,8 @@ function garbenstand(s,q,n){
 }
 const schaden4={normal:248,hard:248,fire:164,explosive:79}
 function validSalvo(s,q){
- if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,152/bulletSpeed)||
-    !inside(q.range,.001,152)||q.age*bulletSpeed>=q.range+.001||
+ if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,152*1.1/bulletSpeed)||
+    !inside(q.range,.001,152*1.1)||q.age*bulletSpeed>=q.range+.001||
     !Array.isArray(q.rays)||!q.rays.length||!instant.has(q.item))return false
  const id=q.item,guard=q.owner==='guard'
  let count
@@ -264,7 +264,7 @@ function validSalvo(s,q){
      !bool(q.alt)||!bool(q.silent)||!bool(q.ruhig)||!['R','L'].includes(q.hand)||
      q.hand==='L'&&!q.setup.akimbo||!validLoad(id,q.variant,q.load))return false
   const spec=loadedSpec(id,q.variant,q.load)
-  if(!spec||q.range>(q.altkorn?72:spec.range)+.001)return false
+  if(!spec||q.range>(q.altkorn?72:modul(id)?spec.range:reichweite(spec.range,q.setup))+.001)return false
   if(q.legacy4){
    if(!s.flug4Bis||q.born>s.flug4Bis.t||!Number.isSafeInteger(q.serial)||q.serial>s.flug4Bis.serial||
       !(id==='m82'||id==='double'&&q.alt)||!sorte4(id,q.variant,q.load))return false
@@ -298,7 +298,7 @@ function validSalvo(s,q){
 // Maximal ein Wurfbestand von 24, dazu Schüsse aus zwei Händen bei
 // kürzestem MP-Intervall und je ein voller Fünferstoss pro Wachposten.
 // Die Grenzen betreffen Sicherungen, niemals den Effektspeicher.
-const playerLimit=2*Math.ceil(152/bulletSpeed/.045)
+const playerLimit=2*Math.ceil(152*1.1/bulletSpeed/.045)
 export function validProjectiles(s,xyz){
  if(!Array.isArray(s.enemies)||!pruefeSpezial(s,inMap)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
  if(s.flug4Bis!==undefined&&(!inside(s.flug4Bis?.t,0,s.t)||!Number.isSafeInteger(s.flug4Bis.serial)||

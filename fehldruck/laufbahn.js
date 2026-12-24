@@ -29,7 +29,7 @@ export function career(dialog,begin,menu){
  const start=$('startLoad')
  for(const key of ['normal','hard','soft'])start.add(new Option(loads[key][0],key))
  function selectLoad(){
-  $('loadHelp').textContent=loads[book.load][1]+' Nur für passende Modelle. Spezialladungen wählst du in der Werkstatt oder mit U. Prisma 7 verwendet immer Hartkern.'
+  $('loadHelp').textContent=loads[book.load][1]+' Nur für passende Modelle. Spezialladungen wählst du in der Werkstatt oder mit U. Remington 700 Prisma verwendet immer Hartkern.'
  }
  start.value=book.load;selectLoad()
  start.onchange=()=>{

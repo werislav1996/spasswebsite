@@ -36,7 +36,7 @@ try{
   const raw=JSON.stringify(s)
   assert(alt.restore(raw,s.op),'Ausgangsstand muss bereits unter 3e9acab gültig sein')
   const v=restore(raw,s.op)
-  assert.equal(v?.waffenstand,8)
+  assert.equal(v?.waffenstand,9)
   assert.equal(v.armory,s.armory)
   assert.deepEqual(v.stats,s.stats)
   assert.deepEqual(lesen(v),v,'Zweiter Import verändert weder Vorräte noch Projektile')
@@ -168,10 +168,10 @@ for(let mask=0;mask<16;mask++){
 }
 {
  const s=newGame(false,'depot'),g=s.items.gatling
- s.t=7;Object.assign(g,{spin:.5,phase:.75,barrel:4,temp:.8,hot:true,thermalAt:6.98})
+ s.t=7;Object.assign(g,{spin:.5,phase:.75,rotorIndex:4,temp:.8,hot:true,thermalAt:6.98})
  const v=lesen(s)
  assert.deepEqual(v.items.gatling,{...g,spin:0})
- for(const [k,n] of Object.entries({temp:1.1,spin:-1,phase:2,barrel:6,motor:1,thermalAt:9}))
+ for(const [k,n] of Object.entries({temp:1.1,spin:-1,phase:2,rotorIndex:6,motor:1,thermalAt:9}))
   kaputt(s,x=>x.items.gatling[k]=n)
  kaputt(s,x=>x.items.gatling.temp=.35)
  kaputt(s,x=>x.w.slots[0].hot=true)

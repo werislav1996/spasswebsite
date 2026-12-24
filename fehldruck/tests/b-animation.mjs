@@ -23,7 +23,7 @@ function probe(key,hz=60,extra={}){
  const dt=1/hz,w=W.createWeapons(),g=w.slots[0]=W.makeGun(id),events=[]
  const s={t:5,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100},w}
  const b=rig.scene.getObjectByName(id+'-R')
- const c={...config(g),...extra}
+ const c={...config(g,variant),...extra}
  if(key==='dual')c.akimbo=true
  if(mod)c.support=key
  assert(validConfig(g,variant,c),key+' Konfiguration')
@@ -177,7 +177,7 @@ for(const [id,k,ort,u] of [
  phase(r,1);nah(hand('R').getObjectByName('Zeigefinger').rotation.y,0)
 }
 for(const id of ['akm','sg550','carbine']){
- const p=probe(id,60,{magazine:'drum',support:'werfer',laser:'on',silencer:true})
+ const p=probe(id,60,{magazine:'drum',support:'werfer',laser:'on',muzzle:'suppressor'})
  p.fill(0);p.step({reload:true})
  const {b,w,phase}=p,r=w.reload
  const griff={akm:[-82,-128,9],sg550:[-76,-126,9],carbine:[-107,-98,9]}[id]
@@ -190,7 +190,7 @@ for(const id of ['akm','sg550','carbine']){
  phase(r,1);assert(!b.getObjectByName('Ersatzmagazin').visible)
 }
 for(const silencer of [false,true]){
- const {b,step,g,s,draw}=probe('m82',60,{silencer})
+ const {b,step,g,s,draw}=probe('m82',60,{muzzle:silencer?'suppressor':'standard'})
  g.heat=.94;g.heatedAt=s.t
  step({fire:true})
  const teil=k=>b.getObjectByName(k)
@@ -236,7 +236,7 @@ function arsenal(key,hz){
  step({inspect:true});assert(w.inspect);until(()=>!w.inspect)
  const options={}
  for(const row of groups(g,W.variantFor(w,g))){
-  if(!['optic','silencer','laser','magazine','support','extra'].includes(row.key)||mod&&row.key==='support')continue
+  if(!['optic','muzzle','laser','magazine','support','extra'].includes(row.key)||mod&&row.key==='support')continue
   const v=row.options.find(q=>q.value!==g[row.key]&&validConfig(g,W.variantFor(w,g),{...config(g),[row.key]:q.value}))
   if(v)options[row.key]=v.value
  }

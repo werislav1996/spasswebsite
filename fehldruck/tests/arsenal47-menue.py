@@ -5,29 +5,12 @@ from http.server import ThreadingHTTPServer
 from threading import Thread
 from sys import argv
 from playwright.sync_api import sync_playwright
-from browser import Handler,GAME
+from browser import GAME
+from werkstatt_sicht import Probe
 from bedienung7 import PAD
 
 out=Path(argv[1])
 out.mkdir(parents=True,exist_ok=True)
-class Probe(Handler):
- def do_GET(self):
-    if self.path!='/fehldruck/main.js':return super().do_GET()
-    src=(GAME/'main.js').read_text('utf8')
-    src="import {uebung as liste47} from './trageplan.js';import {sperre as halte47} from './montage.js';"+src
-    src=src.replace("resize();menu()", """window.bank47={
-     wahl(id){if(!s.practice || s.mode!=='play')throw Error(s.mode)
-       step(s,{slot:liste47.indexOf(id)},dt,emit)},
-     get ok(){return !halte47(s)},get aim(){return s.w.aim},
-     get g(){return s.w.slots[s.w.slot]},
-     zumBoden(){s.p.pitch=-.66},
-     get frei(){return s.harpunen?.length??0},
-     get eingeholt(){return s.w.einholZeit!=null}
-    };resize();menu()""")
-    payload=src.encode()
-    self.send_response(200);self.send_header('Content-Type','text/javascript')
-    self.send_header('Content-Length',str(len(payload)));self.end_headers()
-    self.wfile.write(payload)
 
 def probe(b,url,w,h):
     touch=w<=900
@@ -54,14 +37,14 @@ def probe(b,url,w,h):
         click('#practice')
         p.wait_for_function("bank47.ok")
         pruefungen=[
-          ('revolver',[('silencer','true'),('akimbo','true')]),
-          ('double',[('grip','leather'),('silencer','true')]),
-          ('m60',[('silencer','true')]),
-          ('mg42',[('silencer','true')]),
-          ('lmg',[('silencer','true')]),
-          ('lever',[('grip','wood'),('silencer','true')]),
-          ('shield',[('silencer','true')]),
-          ('m82',[('silencer','true')]),
+          ('revolver',[('muzzle','suppressor'),('akimbo','true')]),
+          ('double',[('grip','leather'),('muzzle','suppressor')]),
+          ('m60',[('muzzle','suppressor')]),
+          ('mg42',[('muzzle','suppressor')]),
+          ('lmg',[('muzzle','suppressor')]),
+          ('lever',[('grip','wood'),('muzzle','suppressor')]),
+          ('shield',[('barrel','long'),('muzzle','suppressor'),('schaft','light'),('slide','tactical')]),
+          ('m82',[('muzzle','suppressor')]),
           ('mp5',[('schaft','telescopic'),('geklappt','true'),('optic','hybrid'),('support','vertical')]),
           ('g18',[('akimbo','true'),('magazine','extra'),('fireMode','auto')]),
           ('spas',[('fireMode','single')]),
@@ -87,6 +70,9 @@ def probe(b,url,w,h):
             else:p.keyboard.press('u')
             p.wait_for_selector('#montage.bereit:visible')
             assert not p.locator('#montage [data-part=daempfer]').count()
+            if ident=='shield':
+                assert not p.locator('#montage [data-part=slide]').count()
+                click('#montage [data-value=pistol]')
             for key,value in wahl:
                 click('#montage [data-part="'+key+'"]')
                 click('#montage [data-value="'+value+'"]')
@@ -104,9 +90,22 @@ def probe(b,url,w,h):
                 assert not problem,('Layout',w,ident,key,problem)
             p.wait_for_timeout(220)
             capture(ident)
+            if ident=='shield':
+                click('#montage [data-part=ansicht]')
+                click('#montage [data-value=shield]')
+                assert not p.locator('#montage [data-part=slide]').count()
+                click('#montage [data-part=carrier]')
+                click('#montage [data-value=strap]')
+                p.wait_for_timeout(180)
+                capture('Schild')
+                click('#montage [data-part=ansicht]')
+                click('#montage [data-value=all]')
+                p.wait_for_timeout(180)
+                capture('Gesamtansicht')
             click('#montage [data-action=ok]')
             p.wait_for_function('()=>bank47.ok')
             g=p.evaluate('bank47.g')
+            if ident=='shield':assert g['carrier']=='strap'
             for key,value in wahl:
                 assert str(g['selected' if key=='load' else key]).lower()==value,(ident,key,value,g)
             if trommeln:

@@ -192,7 +192,7 @@ for(const difficulty of ['easy','normal','hard']){
  const tür=focus(s)
  assert.equal(tür.key,'tuer');assert.equal(tür.extra,9)
  const angebot=focus(s,true)
- assert.equal(angebot.key,'loot');assert.match(angebot.text,/Lettern 36.*MP5.*Platz 1.*30 \+ (30|60)/)
+ assert.equal(angebot.key,'loot');assert.match(angebot.text,/HK UMP45.*HK MP5A3.*Platz 1.*30 \+ (30|60)/)
  step(s,{use:true,autoAmmo:false},dt,a=>events.push(a))
  assert.equal(current(s.w),g);assert.equal(q.gun,old);assert(q.exchanged)
  assert.equal(s.sw.doors[9].ziel,0)
