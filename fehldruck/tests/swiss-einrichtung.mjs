@@ -22,7 +22,7 @@ const wichtig={
  7:['Streckenposten/pult','Brückenansatz/sand'],
  8:['Liftvorraum/schild','Schlaftrakt/stockbett','Grossküche/kuehl','Grossküche/kueche','Sanität/liege','Kantine/tischreihe'],
  9:['Hotelbar/kaffee','Suite/doppelbett'],
- 10:['Westhangar/trieb','Reprografie/presse'],
+ 10:['Westhangar/trieb','Reprografie/kopie','Reprografie/rollen','Reprografie/akten'],
  11:['Malersaal/naeh','Montage/rad'],
  12:['Rang/reihe','Bühne/buehne','Presselounge/kaffee']
 }
@@ -95,9 +95,8 @@ for(let n=1;n<=12;n++){
   anker++;motive.add(q.motiv);belaege.add(q.belag);lichter.add(q.licht)
   if(q.wandfeld){
    const [l,u]=q.wandfeld
-   const seite=n===1&&r.name==='Bad'?'N':n===1&&r.name==='Sanitätsraum'?'W':'S'
-   assert.equal(q.anker.seite,seite,ort)
-   const mitte=seite==='W'?q.anker.z:q.anker.x
+   assert.equal(q.anker.seite,q.seite,ort+' Wandseite laut Raumplan')
+   const mitte=q.seite==='W'||q.seite==='E'?q.anker.z:q.anker.x
    assert.ok(mitte-q.anker.w/2>=l-.001&&mitte+q.anker.w/2<=u+.001,ort+' Wandfeld')
    if(q.montagehoehe)assert.ok(Math.abs(q.anker.y-r.y-q.montagehoehe)<.001,ort+' Höhe über Geländer')
   }
@@ -117,6 +116,19 @@ for(let n=1;n<=12;n++){
   for(const t of q.plan)assert.ok(bezeichnung[t],ort+' Bezeichnung '+t)
   const neuImRaum=m.moebelbericht.filter(a=>a.neu&&a.raum===r.name)
   assert.deepEqual(neuImRaum.map(a=>a.modell),q.plan,ort+' Ausführung')
+ }
+ if(n===10){
+  const saeulen=m.props.filter(b=>b.room==='Tankhof'&&b.type==='treibstoff')
+  assert.equal(saeulen.length,4,'Vier Zapfsäulen im Tankhof')
+  // Auch an den Enden der Fahrwege muss die gesamte Säule ausserhalb der Fahrbahn liegen.
+  const strassen=m.ways.filter(e=>e.kind==='road')
+  assert(strassen.some(e=>e.a===m.nodes.Tankhof||e.b===m.nodes.Tankhof))
+  for(const q of saeulen)for(const {a,b,w} of strassen){
+   const dx=b.x-a.x,dz=b.z-a.z,x=q.x-a.x,z=q.z-a.z
+   const t=Math.max(0,Math.min(1,(x*dx+z*dz)/(dx*dx+dz*dz||1)))
+   assert(Math.hypot(x-t*dx,z-t*dz)>(w+Math.hypot(q.w,q.d))/2,
+    'Zapfsäule auf der Fahrbahn '+a.name+' / '+b.name)
+  }
  }
  const protokoll=m.moebelbericht
  assert.equal(protokoll.filter(q=>q.ort).length,m.props.length,id+' Stellprotokoll')

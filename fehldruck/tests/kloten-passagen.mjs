@@ -98,6 +98,8 @@ for(const b of riegel)for(const j of [-1,1]){
 }
 const rolle=m.props.find(b=>b.room==='Rücklauf'&&b.type==='band'&&b.z>30&&b.x>10)
 const schurre=m.solids.find(b=>b.id==='Ladeschurre'),wagen=m.solids.find(b=>b.id==='Wagen 03')
+const anschluss=m.moebelbericht.find(a=>a.raum===rolle.room&&a.modell===rolle.type&&a.ort?.[0]===rolle.x&&a.ort[1]===rolle.z)
+assert.equal(anschluss?.ergebnis,'versetzt','Anschlussrolle im Stellprotokoll an der Schurre')
 for(const [a,b] of [[rolle,schurre],[schurre,wagen]])assert(nah(a.x+a.w/2,b.x-b.w/2)&&nah(a.z,b.z))
 assert(m.solids.some(b=>b.id==='Sichtfenster Sortierband'&&b.mat==='glass'&&b.y-b.h/2<1.65&&b.y+b.h/2>1.65))
 for(const [name,achse,profil] of [['Zwischenlager','x',3],['Rücklauf','z',25.5],['Werkstatt','z',14.25]]){

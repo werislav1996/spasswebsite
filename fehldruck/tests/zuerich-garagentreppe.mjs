@@ -88,7 +88,9 @@ for(const auf of [true,false]){
    // Nur bis unmittelbar ins Metall abtasten. Wenige Zentimeter weiter
    // aussen würde bereits die Stützmauer beide Prüfungen überlagern.
    assert(!stand(s,rand-seite*(r+.035),p.y,p.z,r,1.76,q=>{sperre=q;return false}))
-   assert(sperre&&!sperre.kind&&Math.abs(sperre.x-rand)<.001,'Kollision liegt neben der Handlaufachse')
+   assert.equal(sperre?.id,'Treppenholm','Seitlicher Kontakt muss den Treppenholm treffen')
+   assert(sperre.sicherung&&sperre.nurKoerper,'Treppenholm muss die Figur sichern')
+   assert(Math.abs(sperre.x-rand)<.001,'Kollision liegt neben der Handlaufachse')
    kontakte.push([auf?'auf':'ab',z,seite,+d.toFixed(4)])
    gehe(a.x,z)
   }

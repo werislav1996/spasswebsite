@@ -71,10 +71,13 @@ export function terminalMoebel(m){
   // Rücklauf sind Anschlussrolle und Schurre dagegen ein durchgehendes Band.
   if(q.room==='Rücklauf'&&q.type==='band'&&q.z>30&&q.x>8){
    const b=m.solids.find(b=>b.id==='Ladeschurre')
+   const auftrag=m.moebelbericht.find(a=>a.raum===q.room&&a.modell===q.type&&a.ort?.[0]===q.x&&a.ort[1]===q.z)
    // Eine Rundung nach innen würde beim Subtrahieren der Mittelpunkte
    // eine Überlappung erzeugen. Die Stosskante zur Schurre bleibt frei.
    q.x=b.x-(q.w+b.w)/2-Number.EPSILON*b.x
    q.z=b.z
+   auftrag.ort=[q.x,q.z]
+   auftrag.ergebnis='versetzt'
   }
   const h=q.type==='bank'?1.04:.98
   q.y+=(h-q.h)/2

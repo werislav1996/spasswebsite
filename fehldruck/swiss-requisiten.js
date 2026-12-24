@@ -357,7 +357,8 @@ objekte[10]={
 gruppen[10]={
  Westhangar:'container 16 24 W;container 21 24 W;motor 32 21 E;werkbank 32 26 W;kabel 67 23 N;kabel 70 23 N;palette 79 27 N;auto 22 71 N;auto 28 71 N;werkbank 35 75 S;motor 71 74 N;werkbank 73 68 W;reifen 69 74 N;palette 82 76 W',
  Werkbucht:'motor 27 71 W;turbinen 72 26 N;werkbank 23 23 N;wagen 65 74 N',
- Tankhof:'fass 21 28 N;fass 24 28 N;fass 21 33 N;fass 24 33 N;treibstoff 73 71 N;treibstoff 79 71 N',
+ // Das Säulenpaar steht westlich der Zufahrten von Hofbus und Versorgungshof.
+ Tankhof:'fass 21 28 N;fass 24 28 N;fass 21 33 N;fass 24 33 N;treibstoff 30 75 N;treibstoff 36 75 N',
  Nordhalle:'container 21 26 W;container 27 26 W;palette 67 24 N;palette 72 24 N;palette 77 24 N;auto 77 71 N;motor 29 68 N;werkbank 34 68 E;reifen 21 68 W;reifen 23 68 W'
 }
 objekte[11]={

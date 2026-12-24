@@ -1,6 +1,16 @@
 # SWISSMAN · Einrichtung
 
-Die zwölf Karten haben 244 Innenräume. Für jeden davon legt [swiss-raumplan.js](swiss-raumplan.js) die Nutzung, den Boden, die Leuchten, die bevorzugte Wand, das Motiv und gegebenenfalls zusätzliche Möbel mit Position und Ausrichtung fest. Namen mit Stockwerkzusatz erhalten einen eigenen Eintrag. [Die Gesamtübersicht](SWISSMAN-AAA-FORTSCHRITT.md) ordnet die Einrichtung in den restlichen Umbau ein.
+## Nachprüfung vom 24. Dezember 2026
+
+Die Prüfung in [tests/swiss-einrichtung.mjs](tests/swiss-einrichtung.mjs) erfasst die Karten-IDs `swiss01` bis `swiss12`. Sie prüft 1’955 Requisiten einschliesslich der Aussenflächen und 243 Wandmontagen. Die Vergleichszahlen weiter unten beschreiben den früheren Umbau.
+
+- In Kloten gibt der Raumplan die Wandseite vor. Das Zwischenlager nutzt die Nordwand, Werkstatt und Rücklauf die Westwand. [terminalMoebel](swiss-kloten-terminal.js) aktualisiert beim Anschluss des Gepäckbands an die Ladeschurre auch den Standort im Stellprotokoll.
+- In Schattenried enthält die Reprografie Kopierer, Rollen und Akten. Im Tankhof stehen vier Zapfsäulen. Die Prüfung vergleicht den Abstand jeder Säule zur nächsten Stelle jedes Strassenabschnitts mit der halben Strassenbreite zuzüglich der halben Säulendiagonale im Grundriss.
+- [tests/zuerich-garagentreppe.mjs](tests/zuerich-garagentreppe.mjs) prüft beim Auf- und Abstieg 16 seitliche Kontakte am Treppenholm, dessen Sicherungsfunktion und die Lage auf der Handlaufachse.
+
+## Vergleich beim damaligen Umbau
+
+Die zwölf Karten hatten 244 Innenräume. Für jeden davon legt [swiss-raumplan.js](swiss-raumplan.js) die Nutzung, den Boden, die Leuchten, die bevorzugte Wand, das Motiv und gegebenenfalls zusätzliche Möbel mit Position und Ausrichtung fest. Namen mit Stockwerkzusatz erhalten einen eigenen Eintrag. [Die Gesamtübersicht](SWISSMAN-AAA-FORTSCHRITT.md) ordnet die Einrichtung in den restlichen Umbau ein.
 
 | Mission | Innenräume | Feste Requisiten innen vorher → nachher | Beispiele |
 | --- | ---: | ---: | --- |
