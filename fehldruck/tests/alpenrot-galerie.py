@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 from shutil import copyfile
 from statistics import median
+from subprocess import run
 
 ZIEL = Path(__file__).resolve().parents[1] / 'previews' / 'alpenrot-2412'
 STUFEN = ('ultra', 'low')
@@ -17,9 +18,18 @@ PLAN = ('01', '02', '03', '04', '05', '06', '07', '13', '08', '09', '10', '11', 
 VERGLEICH = ('p', 'ziel', 'fov', 'format', 'szene', 'phase')
 
 
+# Die Webfassung benötigt Sharp nur beim Packen. Die Originale bleiben
+# für den Abgleich der Kameras und die lokale Auswertung unverändert.
+webbilder = None
+
+
 def kopie(quelle, ziel, pfad):
     datei = ziel / pfad
     datei.parent.mkdir(parents=True, exist_ok=True)
+    if webbilder is not None and datei.suffix in ('.jpg', '.png'):
+        ausgabe = datei.with_suffix('.avif')
+        webbilder[str(ausgabe)] = str((quelle / pfad).resolve())
+        return ausgabe.relative_to(ziel).as_posix()
     copyfile(quelle / pfad, datei)
     return pfad
 
@@ -106,7 +116,10 @@ def extras(quelle, ziel):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('quelle', type=Path)
+    parser.add_argument('--avif', action='store_true', help='Webbilder für die Veröffentlichung mit Sharp packen')
     args = parser.parse_args()
+    if args.avif:
+        webbilder = {}
     ZIEL.mkdir(parents=True, exist_ok=True)
     daten = dict(bilder=serie(args.quelle, ZIEL), extras=extras(args.quelle, ZIEL), bewegung=[])
     for pfad in sorted((args.quelle / 'bewegung').glob('*-ultra-0.jpg')):
@@ -115,6 +128,10 @@ if __name__ == '__main__':
             for i in range(5):
                 kopie(args.quelle, ZIEL, f'bewegung/{name}-{stufe}-{i}.jpg')
         daten['bewegung'].append(name)
+    if webbilder is not None:
+        run(['node', str(Path(__file__).with_name('alpenrot-avif.cjs'))],
+            input=json.dumps(webbilder).encode('utf8'), check=True)
+        daten['endung'] = 'avif'
     print('Zusatzpaare', len(daten['extras']), 'Bewegungsfolgen', len(daten['bewegung']))
     (ZIEL / 'bilder.js').write_text('const daten = ' + json.dumps(daten, ensure_ascii=False,
                                     separators=(', ', ': ')) + '\n', encoding='utf8')

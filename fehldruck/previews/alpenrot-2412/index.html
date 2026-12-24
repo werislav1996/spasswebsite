@@ -76,7 +76,7 @@ const $=s=>document.querySelector(s),num=i=>String(i+1).padStart(2,'0')
 const namen={Cafe:'Cafévorplatz',Kueche:'Küche',Pfoertner:'Pförtner',Buehne:'Bühne',Bruecke:'Brücke',Rueckweg:'Rückweg',IR:'Wärmebild'}
 const ort=k=>{const t=k.slice(3)
  return reihe.find(r=>r[0]===k.slice(0,2))[1]+' · '+(namen[t]||t)}
-const nav=$('nav'),wahl=$('#wahl'),stufen=['ultra','low']
+const nav=$('nav'),wahl=$('#wahl'),stufen=['ultra','low'],endung='.'+(daten.endung||'jpg')
 const tabs=reihe.map((r,i)=>[num(i),num(i),r[1]]).concat([['wechsel','Übergänge'],['einsatz','Einsatzbilder'],['bewegung','Bewegung']])
 for(const [id,text,label] of tabs){
  const a=document.createElement('a')
@@ -89,16 +89,16 @@ function anzeigen(){
  const s=daten.bilder[key],mod=tab==='bewegung'
  let bilder,text,info='',werte=[]
  if(normal){
-  bilder=['vorher','nachher'].map(t=>t+'/'+key+'-'+stufe+'.jpg')
+  bilder=['vorher','nachher'].map(t=>t+'/'+key+'-'+stufe+endung)
   text=['Vorher · 841c87b4','Nachher · Alpenrot']
   werte=s[stufe].map(([c,d,t])=>c+' Aufrufe · '+d.toLocaleString('de-CH')+' Dreiecke · '+t.toFixed(1)+' ms')
   info=s.format.join(' × ')+' · '+s.fov+'° · '+s.szene+' · Position '+s.p.join(' / ')+' → '+s.ziel.join(' / ')
  }else if(tab==='wechsel'){
   const [a,b]=schnitte[i].slice(1)
-  bilder=[a,b].map(k=>'nachher/'+k+'-'+stufe+'.jpg')
+  bilder=[a,b].map(k=>'nachher/'+k+'-'+stufe+endung)
   text=[ort(a),ort(b)]
  }else if(mod){
-  bilder=[0,schritt].map(k=>'bewegung/'+key+'-'+stufe+'-'+k+'.jpg')
+  bilder=[0,schritt].map(k=>'bewegung/'+key+'-'+stufe+'-'+k+endung)
   text=['Start',Math.round(schritt*170)+' ms · '+(schritt*.17*1.35).toFixed(2)+' m']
  }else{
   bilder=daten.extras[i].slice(1,3);text=daten.extras[i].slice(3)

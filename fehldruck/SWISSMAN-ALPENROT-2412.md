@@ -76,6 +76,8 @@ Messgerät war derselbe Windows-Rechner mit Chrome, ANGLE, D3D11 und Radeon 740M
 
 Die Zahl der Zeichenaufrufe sank im Median. Ein belastbarer Geschwindigkeitsgewinn lässt sich aus den Bildzeiten nicht ableiten. Eine frühere Serie bei wechselnder Last ergab 12,9 und 14,8 ms auf Ultra sowie 12,8 und 15,0 ms auf Niedrig. Die CSV enthält die direkt aufeinanderfolgenden Vergleichsläufe. Zwischen den beiden Versionen liegen auch die Änderungen des Hauptzweigs.
 
+Die Webgalerie verwendet 640 AVIF-Dateien mit zusammen 15 168 469 Bytes. Die Auflösung blieb gleich. Die Kompression kann kleine Farb- und Helligkeitsunterschiede erzeugen. Die [ursprünglichen JPEG- und PNG-Aufnahmen](https://github.com/werislav1996/spasswebsite/tree/beeb8d951edf8459a53bb20d9da8f23fa49067f5/fehldruck/previews/alpenrot-2412) bleiben für die Detailprüfung erhalten. Die Messzeiten stammen aus dem Spiel vor der Konvertierung.
+
 Die Galerie enthält zusätzlich 30 Einsatzpaare mit HUD, verschiedene Momente im selben Spielstand und Eingabeproben. Die Offlineprüfung hat alle 306 auswählbaren Kombinationen aus Paaren und Qualitätsstufen sowie 13 Pläne im Browser dekodiert. Die Navigation wurde zusätzlich bei 390 Pixel Breite geprüft.
 
 ## Ausgeführte Prüfungen
@@ -159,8 +161,11 @@ python -B -X utf8 tests/alpenrot-blick.py ../../laufzeit/nachher
 python -B -X utf8 tests/alpenrot-blick.py ../../bewegung --bewegung --ids 1 --namen Tram
 node tests/alpenrot-plan.mjs previews/alpenrot-2412/plaene
 python -B -X utf8 tests/alpenrot-galerie.py ../../
+python -B -X utf8 tests/alpenrot-galerie.py ../../ --avif
 git diff --cached --check -- .
 ```
+
+Der optionale Schalter `--avif` ruft `tests/alpenrot-avif.cjs` mit Node und Sharp 0.35.6 auf. Beim Packen kam Sharp aus einem temporären Verzeichnis über `NODE_PATH`. Die fertige Galerie benötigt nur einen Browser mit AVIF-Unterstützung. Die Originalfassung lässt sich ohne diesen Schalter in einer separaten Arbeitskopie erstellen.
 
 ### Kapitelwahl und Profildaten
 
