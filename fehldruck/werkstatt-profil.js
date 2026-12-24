@@ -2,7 +2,7 @@
 // eingebauten Teile eines laufenden Einsatzes gehören dem Exemplar.
 import {unterTypen} from './unterlauf.js'
 import {neu47} from './werkstatt-teile.js'
-import {validConfig,config,migrateConfig,teileBisSechs,teileAusWaffe} from './ausruestung.js'
+import {validConfig,config,migrateConfig,teileBisSechs,teileAusWaffe,trommelBisSechs} from './ausruestung.js'
 import {retired,validLoad} from './munition.js'
 import {GUNS,VARIANTS,takesLoad} from './weapons.js'
 const key='nassfutter.fehldruck.werkstatt.v1'
@@ -24,6 +24,7 @@ const formenSieben={
 }
 export function entferneForm(id,c){
  if(!object(c)||!Object.hasOwn(c,'daempfer'))return false
+ if(c.magazine==='drum'&&!trommelBisSechs(id)&&id!=='vector'&&id!=='aa12')return false
  const erlaubt=Object.hasOwn(formenSieben,id)
  if(c.silencer&&!erlaubt||c.daempfer!=='standard'&&(!erlaubt||!formenSieben[id].includes(c.daempfer)))return false
  delete c.daempfer

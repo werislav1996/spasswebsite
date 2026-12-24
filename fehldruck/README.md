@@ -119,7 +119,7 @@ python fehldruck/serve.py
 
 ## Bedienung
 
-**Trefferbilder vergleichen.** Im freien Üben öffnet **O** die Papierprobe. Am Controller geht das mit **LT + oben**, auf Touch mit einem Tipp auf den Auftrag. Gib eine erste Serie ab, drücke erneut, baue mit **U** um und schiesse die zweite Serie. Ein weiterer Druck beendet den Vergleich. **N** übernimmt die jüngste Serie als Referenz. Beide Blätter haben denselben Massstab und zeigen die Abgangsrichtung bei 12 m ohne Geschossfall. Im Einsatz zeigen die inneren Enden des Fadenkreuzes ungefähr den 90-Prozent-Bereich. Türkis markiert beim Paar die nächste Hand. Zielst du über Kimme und Korn oder durch Glas, übernimmt das Visier.
+**Trefferbilder vergleichen.** Im freien Üben öffnet **O** die Papierprobe. Am Controller geht das mit **LT + oben**, auf Touch mit einem Tipp auf den Auftrag. Gib eine erste Serie ab, drücke erneut, baue mit **U** um und schiesse die zweite Serie. Ein weiterer Druck beendet den Vergleich. **N** übernimmt die jüngste Serie als Referenz. Beide Blätter haben denselben Massstab und zeigen die Abgangsrichtung bei 12 m ohne Geschossfall. Im Einsatz zeigen die inneren Enden des Fadenkreuzes ungefähr den 90-Prozent-Bereich. Auch bei Akimbo siehst du ein einziges weisses Fadenkreuz. Seine Öffnung zeigt die Streuung der nächsten schussbereiten Hand. Zielst du über Kimme und Korn oder durch Glas, übernimmt das Visier.
 
 | Handlung | Tastatur und Maus | Touch |
 | --- | --- | --- |

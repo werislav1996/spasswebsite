@@ -44,7 +44,8 @@ for(const [breite,hoehe] of [[1280,720],[390,844]])for(const rand of [false,true
    s.t+=1/60;updateWeapons(s,{fire:true},1/60)
    const visier=c=>{c.save();c.translate(breite/2,hoehe/2);fadenkreuz(c,s,kamera,hoehe,0);c.restore()}
    const solo=zeichnen(visier)
-   assert.equal(solo.filter(([k])=>k===(g.akimbo?'arc':'ellipse')).length,g.akimbo?2:4)
+   assert.equal(solo.filter(([k])=>k===(g.akimbo?'lineTo':'ellipse')).length,4)
+   if(g.akimbo)assert(!solo.some(([k])=>k==='arc'))
    assert.deepEqual(zeichnen(c=>{ziel(c);visier(c)}),[...referenz,...solo])
    marker++
   }

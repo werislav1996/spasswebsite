@@ -206,6 +206,8 @@ for(const id of ['p90','aug','sg550']){
  s.w.aim=1
  for(const [temp,hot,n] of [[0,false,0],[.5,false,6],[1,true,12],[.25,true,3],[.1,false,2]]){
   Object.assign(g,{temp,hot});draw()
+  const thermometer=Array.from({length:10},(_,j)=>sichtbar(b,'Wärmefeld '+j))
+  assert.equal(thermometer.filter(Boolean).length,Math.ceil(temp*10),'Temperatur auf dem Gehäuse')
   const ring=b.getObjectByName('Hitzering')
   assert.equal(stand(ring),n)
   assert.equal(!!sichtbar(b,'Hitzewarnung'),hot)

@@ -1,11 +1,20 @@
-// Neun Wechselsysteme. Die Breite der beiden Körper der Spalte 5 ändert
-// weder den Zubringer noch die Anzeige des gemeinsamen Restbestands.
-import {K,PI,brass,coal,iron,nickel,steel,group,bevel,box,oval,barrel,ring,legend} from './arms-mesh.js';
+// Der Magazinursprung bleibt am Schacht. Auch zwei gekoppelte Rollen
+// haben einen gemeinsamen Zubringer und nur eine Anzeige für den Bestand.
+import {doppeltrommel} from './ausruestung.js';
+import {K,PI,brass,coal,iron,nickel,steel,group,bevel,box,oval,barrel,ring,legend,screw,rod} from './arms-mesh.js';
 import {behalten,menge} from './arms-ladung.js';
 
 const beidseits=[-1,1];
 // Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
 const form={
+ g18:[-154,45,51,0x343d46,0x71dfcb],b93:[-149,41,48,0x52565b,0xce9257],
+ mp7:[-166,52,56,0x344450,0xe49a47],shield:[-53,36,43,0x27515b,0x67e5c6],
+ scar:[-109,62,72,0x81674d,0xf0be70],aug:[-114,65,62,0x566646,0xd4df80],
+ famas:[-111,61,66,0x434e59,0xbacfb5],g36c:[-98,49,72,0x344451,0x76ddc8],
+ vss:[-95,49,58,0x35393a,0xd49752],rifle:[-88,46,56,0x4f433b,0xdca760],
+ fern:[-95,48,61,0x363c46,0x8dbcca],m82:[-118,66,81,0x514f4b,0xe6b663],
+ lmg:[0,69,89,0x586343,0xf4ba53],m60:[-63,73,104,0x4c583d,0xe3b65e],
+ mg42:[-59,69,96,0x36454f,0xe8a453],
  vector:[-116,57,60,0x363b40,0xd2a064],aa12:[-128,83,93,0x434f4d,0xdc8d43],
  pistol:[-53,39,46,0x474e54,0xdf6754],compact:[-45,33,39,0x303a42,0x66cec1],
  eagle:[-59,45,58,0x555863,0xd49a47],mp:[-106,62,56,0x39434b,0x54ccb7],
@@ -13,9 +22,103 @@ const form={
  carbine:[-91,49,75,0x373b41,0xdf7458],sg550:[-119,69,77,0x464f4a,0x85cfd0],
  akm:[-121,75,81,0x575550,0xcb9c64]
 };
+// Querlage der neuen Einzel- und Gurttrommeln. Der runde Deckel zeigt
+// zur freien Hand, die Öffnung des Gurtbehälters liegt unter dem letzten
+// gezeichneten Gurtglied. Die Halteposition gehört zum jeweiligen Modell.
+const schacht={
+ g18:[25,35],b93:[26,37],mp7:[29,40],shield:[25,34,94],
+ scar:[37,58],aug:[34,54],famas:[33,54],vss:[32,47],
+ rifle:[31,54],fern:[38,67],m82:[37,97],
+ lmg:[],m60:[],mg42:[]
+};
+function grundplatte(f,r,b,c,rand){
+ for(const i of beidseits){
+  const z=i*b;
+  barrel(f,coal,0,z,r+1.7,5);
+  barrel(f,c,0,z+3*i,r-3.6,4);
+  ring(f,rand,0,0,z+4.8*i,r-6,1.2);
+  barrel(f,K,0,z+5*i,r*.42,4);
+  barrel(f,c,0,z+7*i,r*.37,4);
+ }
+}
+// Das LMG verwendet den beweglichen Gurtkasten als Aufhängung. M60
+// und MG42 führen zwei getrennte Exemplare am gleichen Übergabepunkt.
+export function querrolle(g,a,n){
+ const {id,side}=a,[y,r,d,c,akzent]=form[id],b=d/2;
+ const [breite,tiefe,anschluss=7]=schacht[id];
+ const gurt=!breite,leicht=id==='lmg',hand=['g18','b93','mp7','shield'].includes(id);
+ const x=gurt&&!leicht?-58:0;
+ const f=group(g,x,y,0);f.name=(gurt?'Gurttrommel · ':'Trommel · ')+id;
+ f.rotation.y=-side*PI/2;
+ barrel(f,c,0,0,r,d);
+ grundplatte(f,r,b,c,gurt?steel:akzent);
+ const noppen=gurt?12:id==='m82'?10:hand?6:8;
+ for(let j=0;j<noppen;j++){
+  const phi=PI*2*j/noppen,dx=Math.sin(phi),dy=Math.cos(phi);
+  box(f,j===noppen/2?akzent:coal,dx*r,dy*r,0,gurt?12:8,5,d-5,0,0,-phi);
+  for(const s of beidseits){
+   const z=(b+5)*s;
+   if(gurt||id==='m82'||id==='scar')box(f,iron,r*.64*dx,r*.64*dy,z,6,r*.39,3,0,0,-phi);
+   if(j%2===0)barrel(f,nickel,r*.86*dy,z+1.2*s,1.9,3,r*.86*dx);
+  }
+ }
+ for(const s of beidseits){
+  const z=s*(b+10);
+  legend(f,String(n),0,0,z,r*.57,r*.31,s<0?PI:0,0,'#ffdfaa');
+  for(const i of beidseits)box(f,akzent,i*r*.44,-r*.52,z-s*3,6,12,3,0,0,i*.49);
+ }
+ const panel=group(f);panel.name='Sichtpatronen';panel.userData.felder=10;
+ // Ein gemeinsamer Zeichenbereich bedient die Schauöffnungen auf beiden
+ // Seiten. Der erste Eintrag bleibt bis zur letzten Patrone sichtbar.
+ for(let j=0;j<10;j++){
+  const t=(j/9-.5)*PI*1.08,xx=r*.629*Math.sin(t),yy=r*.629*Math.cos(t),fach=r*.071;
+  for(const s of beidseits){
+   barrel(f,K,yy,(b+7.2)*s,fach*1.4,4,xx);
+   barrel(panel,brass,yy,(b+9.4)*s,fach,2.2,xx);
+   barrel(panel,nickel,yy,(b+11)*s,fach*.46,1.4,xx);
+  }
+  if(!j)panel.userData.indices=panel.userData.build.i.length;
+ }
+ if(gurt){
+  const oben=y+r,einlauf=leicht?-8:-95;
+  bevel(g,coal,einlauf,oben-6,0,34,26,84,6);
+  bevel(g,iron,einlauf,oben+7,0,38,8,89,3);
+  bevel(g,K,einlauf,oben+11,0,25,4,77,2);
+  // Zwei starre Haltenasen zum Gehäuse. Die Klappe am Behälter
+  // bleibt an der Trommel, der grosse Deckel bewegt sich an der Waffe.
+  for(const v of [-29,29]){
+   box(g,steel,leicht?38:-19,oben-7,v,41,18,13);
+   box(g,coal,leicht?52:-7,oben-1,v,18,16,17);
+  }
+  for(const i of beidseits){
+   rod(f,iron,[i*r*.61,-r*.56,b+1],[i*r*.43,-r*.74,b+10],3.2);
+  }
+  rod(f,coal,[-r*.43,-r*.74,b+10],[r*.43,-r*.74,b+10],5.7);
+ }else{
+  const unten=y+r*.62,h=anschluss-unten;
+  bevel(g,iron,0,anschluss-h/2,0,breite,h,tiefe,4);
+  for(const s of beidseits){
+   box(g,coal,s*breite*.49,anschluss-h*.53,0,3,h*.84,tiefe*.51);
+   box(g,nickel,s*breite*.50,anschluss-5,0,2,9,tiefe*.87);
+   screw(g,s*(breite*.5+2),y+r+9,0,2);
+  }
+  bevel(g,coal,0,y+r,0,breite+8,14,tiefe+7,4);
+  bevel(g,akzent,0,y+r+4,0,breite+9,3,tiefe+8,1);
+ }
+ if(!leicht){
+  const mund=group(g,gurt?-95:0,gurt?y+r+10:anschluss+1,0);mund.name='Zubringerpatrone';
+  const l=gurt?54:tiefe-7;
+  barrel(mund,brass,0,0,5.1,l);barrel(mund,nickel,0,l/2,5.9,2);
+  oval(mund,akzent,0,0,-l/2,5,5,8);
+ }
+ g.userData.plakette=[x-side*(b+8),y-.477*r,0,-side*PI/2];
+ g.userData.unten=[x,y-r-7,0];
+ return [x-side*(b+10),y-8,r*.28];
+}
 export function trommel(g,a,n){
+ if(schacht[a.id])return querrolle(g,a,n);
  const {id,side}=a,[y,r,d,c,akzent]=form[id];
- const paar=id==='carbine',anschluss=['pistol','compact','eagle'].includes(id)?94:7;
+ const paar=doppeltrommel(id),anschluss=['pistol','compact','eagle','shield'].includes(id)?94:7;
  const hals=anschluss>10?25:32,tiefe=d*.73;
  const h=anschluss-y-(paar?0:.6*r);
  bevel(g,iron,0,anschluss-h/2,0,hals,h,tiefe,4);
@@ -28,6 +131,7 @@ export function trommel(g,a,n){
  oval(mund,akzent,0,0,-tiefe/2+3,5,5,9);
  const panel=group(g);panel.name='Sichtpatronen';panel.userData.felder=10;
  const links=paar?-51:0;
+ g.userData.unten=[0,y-r-7,0];
  for(const x of paar?[links,-links]:[0]){
   const f=group(g,x,y,0);f.name=paar?'Doppeltrommel · '+(x<0?'links':'rechts'):'Trommel · '+id;
   const deckel=d*.5;
@@ -53,7 +157,16 @@ export function trommel(g,a,n){
    }
    if(id!=='eagle')box(f,j===0?akzent:coal,r*dx,r*dy,0,6,4,d-6,0,0,-winkel);
   }
-  if(paar&&x===links)box(g,iron,0,y+17,0,50,31,d-13);
+  if(paar&&x===links){
+   box(g,iron,0,y+17,0,50,31,d-13);
+   if(id==='g36c'){
+    for(const s of beidseits){
+     box(g,coal,0,y+34,s*(deckel+2),70,17,8);
+     box(g,akzent,0,y+37,s*(deckel+7),39,4,3);
+     for(const i of beidseits)barrel(g,steel,y+34,s*(deckel+7),3,4,27*i);
+    }
+   }
+  }
   for(const s of beidseits){
    const wy=id==='mp'||id==='sg550'?r*.85:r*.63;
    box(f,K,s*(r+1),0,0,5,wy,d*.42);

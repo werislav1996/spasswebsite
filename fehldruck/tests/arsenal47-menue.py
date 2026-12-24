@@ -53,7 +53,7 @@ def probe(b,url,w,h):
         p.goto(url,timeout=75000)
         click('#practice')
         p.wait_for_function("bank47.ok")
-        for ident,wahl in [
+        pruefungen=[
           ('revolver',[('silencer','true'),('akimbo','true')]),
           ('double',[('grip','leather'),('silencer','true')]),
           ('m60',[('silencer','true')]),
@@ -72,7 +72,14 @@ def probe(b,url,w,h):
           ('flamer',[('optic','screen')]),
           ('carbine',[('support','flamme')]),
           ('g36c',[('magazine','coupled'),('optic','hybrid')]),
-          ('harpoon',[('grip','wet'),('support','reel'),('optic','ring'),('load','reel')])]:
+          ('harpoon',[('grip','wet'),('support','reel'),('optic','ring'),('load','reel')])]
+        if trommeln:
+            pruefungen=[]
+            for ident in ('g18','b93','mp7','scar','aug','famas','g36c','vss','shield','rifle','fern','m82','lmg','m60','mg42'):
+                wahl=[('magazine','drum')]
+                if ident in ('g18','b93','mp7'):wahl.append(('akimbo','true'))
+                pruefungen.append((ident,wahl))
+        for ident,wahl in pruefungen:
             if modelle and ident not in modelle:continue
             p.evaluate('id=>bank47.wahl(id)',ident)
             p.wait_for_function('id=>bank47.ok && bank47.g.id===id',arg=ident)
@@ -102,16 +109,34 @@ def probe(b,url,w,h):
             g=p.evaluate('bank47.g')
             for key,value in wahl:
                 assert str(g['selected' if key=='load' else key]).lower()==value,(ident,key,value,g)
-            if ident in ('g36c','mp5') and not touch:
+            if trommeln:
+                assert g.get('zweitMag') is None
+                capture('Hand-'+ident)
+            if ident in ('g36c','mp5') and not touch and not trommeln:
                 p.keyboard.press('m');p.wait_for_function('bank47.g.zoom===1 && bank47.ok')
-            if ident=='g36c' and not touch:
+            if ident=='g36c' and not touch and not trommeln:
                 p.keyboard.press('k');p.wait_for_function('bank47.g.zweitAktiv && bank47.ok')
                 p.evaluate('samplePad({buttons:[12,5]})');p.evaluate('samplePad({})')
                 p.wait_for_function('bank47.g.zoom===0 && bank47.ok')
                 p.evaluate('samplePad({buttons:[12,2]})');p.evaluate('samplePad({})')
                 p.wait_for_function('!bank47.g.zweitAktiv && bank47.ok')
                 assert p.evaluate('bank47.g.fireMode')==g['fireMode']
-            if ident in ('carbine','g18','quad','gatling','flamer'):capture('Hand-'+ident)
+            if not trommeln and ident in ('carbine','g18','quad','gatling','flamer'):capture('Hand-'+ident)
+            if ident=='gatling' and not touch:
+                # Die normale Anzeige am Waffenmodell bleibt beim Schiessen sichtbar.
+                p.evaluate("""()=>{
+                  const c=document.querySelector('#overlay').getContext('2d'),text=c.fillText
+                  window.felder=[]
+                  c.fillText=function(t,...args){
+                    if(['KÜHLPAUSE','BEREIT','ANTRIEB','MOTOR AUS'].includes(t))felder.push(t)
+                    return text.call(this,t,...args)
+                  }
+                }""")
+                p.mouse.down()
+                try:p.wait_for_function('bank47.g.temp>.55')
+                finally:p.mouse.up()
+                capture('Heiss-'+ident)
+                assert not p.evaluate('felder'),p.evaluate('felder')
             if not touch and ident in ('quad','gatling','flamer','double','m60','mg42','m82','revolver') and not g.get('akimbo'):
                 p.mouse.down(button='right')
                 p.wait_for_function('bank47.aim>.99')
@@ -133,7 +158,8 @@ def probe(b,url,w,h):
         raise
     finally:p.close()
 
-modelle={k for k in argv[2:] if not k.isnumeric()}
+trommeln='--trommeln' in argv
+modelle={k for k in argv[2:] if not k.isnumeric() and k!='--trommeln'}
 breiten={k for k in argv[2:] if k.isnumeric()}
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Probe,directory=str(GAME.parent))) as http,sync_playwright() as pw:
     Thread(target=http.serve_forever,daemon=True).start()

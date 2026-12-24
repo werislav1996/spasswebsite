@@ -37,13 +37,13 @@ Der **Fernsatz** repetiert nach jedem Schuss. Beim Wechsel schliesst die Hand zu
 
 | Modell | Plätze | Laden | Einsatz |
 | --- | --- | --- | --- |
-| Desert Eagle | 3 | 7 oder 9 pro Hand | Auf dem Personalpult der Bank. Die erste ruhige Kugel ist präzise. Die Bilanz verlangt sechs vollständig beruhigte Einzeltreffer ohne Akimbo. |
+| Desert Eagle | 3 | 7, 9 oder 15 pro Hand | Auf dem Personalpult der Bank. Die erste ruhige Kugel ist präzise. Die Bilanz verlangt sechs vollständig beruhigte Einzeltreffer ohne Akimbo. |
 | Sechserdruck | 1 oder 2 | Sechs getrennte Kammern | Auf der Kiste beim Frachtumschlag im Güterhafen. Nach vier Schüssen und zwei einzeln eingesetzten Ladungen sind wieder vier Kammern schussbereit. Unterbrechen und wegstecken erhält die Kammerfolge. |
 | Rotationsdruck | 1 oder 2 | 12er- oder 20er-Trommel, alternativ 8er-Kasten | Neben Deckblatt am Kai West vor dem Steg zur Möwe. Ein Abzug im Einzelmodus verbraucht eine Patrone und erzeugt neun Körner. Im Automatikmodus genügt Halten. |
 
 **Zwei Serien auf Papier.** Öffne im freien Schiessstand mit **O**, **LT + oben** oder einem Tipp auf den Auftrag den Vergleich. Schiesse, öffne die zweite Seite mit derselben Taste und wechsle mit U den Griff oder die Führung. Beide Blätter zeigen die letzten 90 Schüsse ihrer Serie, denselben Massstab und dieselbe Bezugsebene bei 12 m. Ein weiterer Druck schliesst den Vergleich. **N** behält die letzte Serie als neue Referenz. Das Blatt misst Abgangsrichtungen ohne Fall oder Mündungsversatz. Die echten Ziele im Stand prüfen den Flug. Keine der beiden Übungen verändert die Laufbahn.
 
-**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Türkis bezeichnet die nächste Hand, die schiessen kann. Eine blockierte oder leere Hand entfällt. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
+**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Bei Akimbo zeigt ein einziges weisses Fadenkreuz die Streuung der nächsten schussbereiten Hand. Ist eine Seite blockiert oder leer, übernimmt die andere. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
 
 ## Von der Korrex zur MP5
 
@@ -96,6 +96,8 @@ Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzelopti
 
 ## Laden, Auflegen und Wechseln
 
+Bei 26 Modellen gibt es in der Materialausgabe ein [Trommelmagazin oder eine Gurttrommel](ARSENAL47.md#trommelmagazine). Die Trommel verlangsamt den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
+
 Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im HUD links die linke und rechts die rechte Waffe. Ein leeres oder geholstertes zweites Magazin wird beim Verkleinern mitgerechnet. Die Zeit bei **R** ist die Dauer des möglichen nächsten Wechsels mit dem angezeigten Vorrat. Ein Strich bedeutet, dass dieser Wechsel zurzeit entfällt.
 
 | MP5 | Rechts | Links | Reserve | Gesamt |
@@ -107,7 +109,7 @@ Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im 
 | Andere MP5 mit zwei Langmagazinen | 37 | 33 | 20 | 90 |
 | Beide verkleinert, auch bei geholsterter linker Waffe | 30 | 30 | 30 | 90 |
 
-Fehlt Platz in der Reserve, nennt die Vorschau die Anzahl fehlender Plätze. Die Übernahme bleibt gesperrt. Die Verriegelung nach 69 Prozent der Montagedauer prüft die Bilanz nochmals, weil Martin inzwischen einen Vorrat aufgenommen haben kann. Bis dahin bleibt die alte Konfiguration wirksam. Ein bewusster Wechsel auf einen anderen Platz unterbricht die Montage. Grössere Magazine erhöhen die Anschlagzeit um 7,5 Prozent und die Wechselzeit gewöhnlicher Magazine um 11,5 Prozent. Bei der grossen Schrottrommel sind es 13 und 18 Prozent. Einzeln gefüllte Rohre rechnen pro Patrone. Alle Seriengrössen und Erweiterungen entsprechen den vorgeschlagenen Werten.
+Fehlt Platz in der Reserve, nennt die Vorschau die Anzahl fehlender Plätze. Die Übernahme bleibt gesperrt. Die Verriegelung nach 69 Prozent der Montagedauer prüft die Bilanz nochmals, weil Martin inzwischen einen Vorrat aufgenommen haben kann. Bis dahin bleibt die alte Konfiguration wirksam. Ein bewusster Wechsel auf einen anderen Platz unterbricht die Montage. Langmagazine erhöhen die Anschlagzeit um 7,5 Prozent und die Wechselzeit gewöhnlicher Magazine um 11,5 Prozent. Bei der grossen Schrottrommel sind es 13 und 18 Prozent. Einzeln gefüllte Rohre rechnen pro Patrone. Alle Seriengrössen und Erweiterungen entsprechen den vorgeschlagenen Werten.
 
 Mit **R** wechselst du taktisch und behältst Restmunition. Ein zweiter Druck in den ersten 270 ms vor dem Entriegeln beschleunigt geeignete Magazinwechsel. Dabei verlierst du den Inhalt des abgeworfenen Magazins. Im Paar lädt Martin die leere Waffe zuerst. Beim Abbruch zählt, was bis dahin eingerastet ist. Mit einer Korrex und 7 rechts, 0 links und 17 in Reserve sind es nach dem ersten Einsetzen 7, 12 und 5. Drei abwechselnde Schüsse ergeben 5, 11 und 5. Ein Wechsel der Führung allein lässt die Summe von 21 unverändert.
 

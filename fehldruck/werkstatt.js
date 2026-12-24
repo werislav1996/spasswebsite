@@ -57,7 +57,7 @@ function printStats(id,spec,g){
  const damage=n=>base.pellets===1?value(n):base.pellets+' × '+value(n)
  const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Direktschaden',damage,base.damage,spec.bodyDamage??spec.damage)
  return action+
-  (id==='bar'?'':stat('Kapazität',value,base.cap,spec.cap))+
+  (id==='bar'?'':stat(g.akimbo?'Kapazität je Hand':'Kapazität',value,base.cap,spec.cap))+
   stat('Reichweite',n=>value(n)+' m',base.range,spec.range)+
   (melee?'':stat('Rückstoss',n=>value(n)+'°',base.kick,spec.kick)+
    stat('90 % · Hüfte, 12 m',n=>value(n)+' cm',radius(makeGun(id),base),radius(g,spec)))+
@@ -229,8 +229,9 @@ export function attachBench(onclose){
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
   el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?effectOf(id,cartridge(w,g)):''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
-  el('Action').textContent=GUNS[id].hint
-  el('Handling').textContent=g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
+  el('Action').textContent=id==='g36c'?spec.hint:GUNS[id].hint
+  el('Handling').textContent=g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
+   g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
    ({flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
     fern:'Nach dem Auswurf schliesst die Hand den Verschluss. B wechselt zwischen 5× und 10×.',
     flamer:spec.cap+' Einheiten. B verbreitert die Front bei doppeltem Verbrauch.',

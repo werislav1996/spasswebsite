@@ -16,6 +16,8 @@ Die sieben Maschinenpistolen passen auf jeden Platz. Ein Modell kann nur einmal 
 
 Bei 33 Modellen lässt sich der Dämpfer an der Mündung anbringen und wieder abnehmen. Neu gehören auch die Doppelflinte Schlussstrich, das Unterhebelgewehr Nachtrag, M60, MG42 und Deckblatt dazu. Jedes Modell hat eine feste Dämpferform. Die VSS hat einen integrierten Dämpfer. Bei den Varianten Match, Kurier und Sturm belegt der Umbau bereits die Mündung.
 
+Die 15 neuen Trommeln werden als `magazine = drum` in den aktuellen Profilen und Waffenständen gespeichert. Die Übernahme älterer Formate bleibt auf die damals verfügbaren Magazine beschränkt. Beim Wechsel vom Koppelmagazin der G36C zur Doppeltrommel gehen die Patronen des zweiten Kastens nach Sorte getrennt in die Reserve zurück. Eine zu volle Reserve blockiert den Wechsel. Beim schnellen Nachladen mit zwei Waffen zählt die Reserve der gewählten Ladung.
+
 Die Gatling bietet einen Reflexrahmen mit Hitzering. Am Vierdruck lassen sich Tragegriff und Zielrahmen gemeinsam anbringen. Für den Hitzesatz gibt es eine Schutzscheibe mit Füllstand, für den Locher einen Handschutz an der Stützhand. Die vier Modelle behalten ihre bisherigen Grundausstattungen.
 
 Für Adlerauge bleiben SG 550 und M82 vor der Freigabe fest zugeteilt. Danach sind sie die Empfehlung. Wer die M82 abwählt, findet sie im Leitstand links am mittleren Fenster.
@@ -56,7 +58,9 @@ node tests/waffenstand5.mjs
 node tests/waffenstand6.mjs <cdd5b7f/fehldruck>
 ```
 
-Die Bestandsprüfung erfasste über alle 47 Grundmodelle 964 einzeln wählbare Teile und Einstellungen, sechs Varianten und acht Montageabläufe. Jeder auswählbare Wert wurde montiert und über das Werkstattprofil wieder geladen. Die Dämpferprüfung umfasste 198 Zwischenstände beim Anbringen und Abnehmen auf allen 33 Modellen. Für die Übernahme aus `2c43849` wurden 120 Kontrollpunkte und 122 Kombinationen der früheren Form- und Montagewahl geprüft. Die vollständigen Kombinationsprüfungen erfassten 1 397 843 Montagen mit Munitionswahl und 284 971 zulässige Ausrüstungen.
+Die 15 neuen Trommeln wurden mit `node tests/trommel-speicher.mjs` an 212 Kontrollpunkten geprüft. `node tests/trommel-mechanik.mjs` prüfte 877 Schüsse und 1 178 Kontrollpunkte, darunter Schüsse aus beiden Händen sowie den Wechsel vom und zum Koppelmagazin.
+
+Die Bestandsprüfung erfasste über alle 47 Grundmodelle 979 einzeln wählbare Teile und Einstellungen, sechs Varianten und acht Montageabläufe. Jeder auswählbare Wert wurde montiert und über das Werkstattprofil wieder geladen. Die Dämpferprüfung umfasste 198 Zwischenstände beim Anbringen und Abnehmen auf allen 33 Modellen. Für die Übernahme aus `2c43849` wurden 120 Kontrollpunkte und 122 Kombinationen der früheren Form- und Montagewahl geprüft. Die vollständigen Kombinationsprüfungen erfassten 1 555 011 Montagen mit Munitionswahl und 317 307 zulässige Ausrüstungen.
 
 Die Modellprüfung erfasste 2 256 bestätigte Ausgaben mit Wiederaufnahme, 432 Paarproben und 12 Kapitelwechsel. Die Bestandsprüfung übernahm 64 echte gespeicherte Zustände aus den Referenzmodulen von `7a29d0f1`, darunter 25 Kartenstarts, offene Montagen und laufende Geschosse. Aus `cdd5b7f` wurden 25 Referenzstände erneut geladen. Die Prüfung für Ausgabe 2 lief mit erzeugten Prüfdaten und zusätzlich mit den Originalmodulen von `7ea30e1` auf allen zwölf damaligen Karten. Für die Ausgaben 3 und 4 wurden die historischen Module von `4746f50` und `3e9acab` verwendet.
 

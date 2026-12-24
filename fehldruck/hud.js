@@ -15,7 +15,7 @@ import {unterName,unterVorrat,unterStatus} from './unterlauf.js'
 import {naechste} from './streuung.js'
 import {fadenkreuz,vergleich} from './zielbild.js'
 import {book,mastered} from './bilanz.js'
-import {slotNumber} from './ausruestung.js'
+import {slotNumber,trommelName} from './ausruestung.js'
 import {karte,reihe} from './trageplan.js'
 import {ausgaben,ausgabeort,displayPoint,rounds,compatible,receipt} from './beute.js'
 import {desks,optionsAt,offered} from './story.js'
@@ -475,43 +475,32 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   words=words.filter(q=>t-q.born<.68)
   for(const u of words){const q=project(u.pos);if(q.visible)text(u.word,q.x,q.y-24*(t-u.born),19,white,-.18)}
-  if(!s.w.inspect&&!s.papier&&!s.w.reload&&!s.w.outgoing){
+  if(gun.id==='quad'&&!s.w.inspect&&!s.papier&&!s.w.reload&&!s.w.outgoing){
    const y=cy+Math.min(78,h*.153)
-   if(gun.id==='quad'){
-    const lock=s.w.lockOn,verlust=gun.seek&&(lock?.blind||s.t-(s.w.lostAt??-2)<.22)
-    const fest=lock?.elapsed===.6&&!verlust
-    const farbe=!gun.mag||verlust?'#ff795f':fest?mint:gun.seek?'#ffd16d':white
-    const name=!gun.mag?'LEER':!gun.seek?'FREI':verlust?'VERLOREN':fest?'ERFASST':lock?'ERFASSE':'SUCHE'
-    c.save()
-    c.fillStyle=ink;c.fillRect(mid-56,y-16,112,27)
-    gun.tubes.forEach((b,j)=>{
-     const x=mid-50+j%2*11,top=y-11+Math.floor(j/2)*10
-     c.fillStyle=b?farbe:'#535457';c.fillRect(x,top,8,7)
-     if(j===gun.tube&&b){c.strokeStyle=white;c.lineWidth=1;c.strokeRect(x-1.5,top-1.5,11,10)}
-    })
-    text(name,mid+12,y+3,14,farbe)
-    text((nextLoad==='normal'?'● ':'')+loadName('quad',nextLoad),mid,y+28,14,farbe)
-    const center=lock&&!verlust&&project(lock.p)
-    if(center?.visible&&!s.rules?.includes('visier')){
-     const r=fest?18:30-10*lock.elapsed/.6
-     c.translate(center.x,center.y)
-     for(let j=0;j<4;j++){
-      c.rotate(Math.PI/2);c.beginPath();c.moveTo(-r,-r+10);c.lineTo(-r,-r);c.lineTo(-r+10,-r)
-      c.strokeStyle=ink;c.lineWidth=4;c.stroke();c.strokeStyle=farbe;c.lineWidth=2;c.stroke()
-     }
-     c.fillStyle=ink;c.fillRect(-21,r+5,42,5);c.fillStyle=farbe;c.fillRect(-20,r+6,40*lock.elapsed/.6,3)
+   const lock=s.w.lockOn,verlust=gun.seek&&(lock?.blind||s.t-(s.w.lostAt??-2)<.22)
+   const fest=lock?.elapsed===.6&&!verlust
+   const farbe=!gun.mag||verlust?'#ff795f':fest?mint:gun.seek?'#ffd16d':white
+   const name=!gun.mag?'LEER':!gun.seek?'FREI':verlust?'VERLOREN':fest?'ERFASST':lock?'ERFASSE':'SUCHE'
+   c.save()
+   c.fillStyle=ink;c.fillRect(mid-56,y-16,112,27)
+   gun.tubes.forEach((b,j)=>{
+    const x=mid-50+j%2*11,top=y-11+Math.floor(j/2)*10
+    c.fillStyle=b?farbe:'#535457';c.fillRect(x,top,8,7)
+    if(j===gun.tube&&b){c.strokeStyle=white;c.lineWidth=1;c.strokeRect(x-1.5,top-1.5,11,10)}
+   })
+   text(name,mid+12,y+3,14,farbe)
+   text((nextLoad==='normal'?'● ':'')+loadName('quad',nextLoad),mid,y+28,14,farbe)
+   const center=lock&&!verlust&&project(lock.p)
+   if(center?.visible&&!s.rules?.includes('visier')){
+    const r=fest?18:30-10*lock.elapsed/.6
+    c.translate(center.x,center.y)
+    for(let j=0;j<4;j++){
+     c.rotate(Math.PI/2);c.beginPath();c.moveTo(-r,-r+10);c.lineTo(-r,-r);c.lineTo(-r+10,-r)
+     c.strokeStyle=ink;c.lineWidth=4;c.stroke();c.strokeStyle=farbe;c.lineWidth=2;c.stroke()
     }
-    c.restore()
-   }else if(gun.id==='gatling'){
-    const heat=gun.temp,col=gun.hot?'#ff5942':heat>.65?'#ffad45':mint
-    c.fillStyle=ink;c.fillRect(mid-64,y-18,128,32)
-    text(gun.hot?'KÜHLPAUSE':gun.spin===1?'BEREIT':gun.spin>0?'ANTRIEB':'MOTOR AUS',mid-17,y-5,12,col)
-    text(Math.round(heat*100)+' %',mid+41,y-5,12,col)
-    for(let j=0;j<16;j++){
-     c.fillStyle=j<heat*16?col:'#575251';c.fillRect(mid-59+7.5*j,y,6,5)
-    }
-    c.fillStyle=white;c.fillRect(mid-59,y+8,118*gun.spin,2)
+    c.fillStyle=ink;c.fillRect(-21,r+5,42,5);c.fillStyle=farbe;c.fillRect(-20,r+6,40*lock.elapsed/.6,3)
    }
+   c.restore()
   }
   c.save();c.translate(mid,cy)
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
@@ -532,7 +521,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
     const count=gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':gun.id==='revolver'||gun.id==='sechser'?'TROMMEL':'MAGAZIN')+'  '+count
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?'SCHLAGZEILE':(gun.magazine==='drum'?trommelName(gun.id).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':gun.id==='revolver'||gun.id==='sechser'?'TROMMEL':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){

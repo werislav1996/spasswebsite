@@ -90,7 +90,8 @@ export function kennfarben(a){
   a.loaderRounds.forEach(p=>binde(p,'neu',6.6,-16));
  }else if(a.id==='lmg'){
   a.belt.forEach((p,i)=>binde(p,'gurt',6.6,19,i));
-  plakette(a.bin,'kasten',11,-22,56,0,1.36);
+  plakette(a.kasten,'kasten',11,-22,56,0,1.36);
+  plakette(a.gurtrolle,'kasten',...a.gurtrolle.userData.plakette,.82);
  }else if(a.id==='gatling'){
   a.ammoBelt.forEach((p,i)=>binde(p,'gurt',7.4,17,i));
   plakette(a.case.g,'altkasten',0,-30,92,0,1.92);

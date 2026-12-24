@@ -688,7 +688,7 @@ function mount(rig,s,a,view){
     off.finger.rotation.x=mix(off.finger.rotation.x,-.51,dual?loading:1);
     // Auch nach dem Loslassen des Magazins läuft der Griff zum
     // Verschluss noch weiter. Beide Bewegungen enden unabhängig.
-    if(a.mag&&reload&&id!=='flamer'){
+    if(a.mag&&reload&&id!=='flamer'&&!a.gurtDeckel){
       const [x,y,z]=a.magHold;
       const release=pulse(rp,.055,.138,.221,.31),change=initial&&!reload.fast?ramp(rp,.21,.49):ramp(rp,.34,.415);
       if(trommelgriff(g)&&!reload.fromCase){
@@ -1008,10 +1008,19 @@ export function createArms(){
       wrist.set(22*h.side,-19,42).applyQuaternion(h.g.quaternion).add(h.g.position);
       const contact=free*Math.max(w.near||0,clamp(h.side*(w.wallSide||0)));
       elbow.set(h.side*(216+63*fit-56*contact),-294+raise*.51+38*contact,-59+44*contact);
-      if(menu&&h.side>0&&(id==='aug'||id==='famas')){
+      if(menu&&g.akimbo&&g.magazine==='drum'&&h.side===(view.left?1:-1)){
+        // Am unteren Paargriff läuft der Ärmel seitlich aus dem Bild.
+        // Bei senkrechtem Abgang läge er über der zweiten Trommel.
+        const k=ramp(menu.time,.018,.238);
+        elbow.lerp(tmp.set(wrist.x+h.side*384,wrist.y-256,wrist.z+311),k);
+      }else if(menu&&h.side>0&&(id==='aug'||id==='famas')){
         // Unter dem Abzug führt der rechte Unterarm steiler nach unten.
         // So bleibt das hinter dem Griff sitzende Magazin frei.
         elbow.x=wrist.x+22;elbow.y-=79;elbow.z=wrist.z+206;
+        if(g.magazine==='drum'){
+          wrist.x+=(view.left?1:-1)*19;
+          elbow.x=wrist.x+(view.left?1:-1)*151;
+        }
       }
       join(h.sleeve,elbow,wrist);
     }

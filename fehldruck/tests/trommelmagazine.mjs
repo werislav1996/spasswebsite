@@ -121,7 +121,7 @@ for(const id of ['carbine','sg550','akm'])for(const support of ['werfer','repeti
  tick({under:true});fertig();tick({reload:true});fertig()
  assert.equal(g.mag,daten[id][1]);assert.deepEqual(g.under.rounds,unten[0].rounds)
 }
-for(const id of ['rotation','revolver','lmg','sechser']){
+for(const id of ['rotation','revolver','pump','sechser']){
  const {s,g,um,probe}=stand(id)
  if(id==='rotation')for(const [magazine,n] of [['box',8],['standard',12],['long',20]]){
   um({magazine});probe();assert.equal(capacity(g),n)

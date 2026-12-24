@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {klassen,haupt,seite,uebung} from '../trageplan.js'
-import {makeGun,GUNS,VARIANTS,applyDefault,planGun,commitConfig,updateWeapons,current,select} from '../weapons.js'
+import {makeGun,GUNS,VARIANTS,weaponSpec,applyDefault,planGun,commitConfig,updateWeapons,current,select} from '../weapons.js'
 import {config,validConfig,groups,waehleTeil,canPair,fitsSlot,capacity,wirksamerSchaft,burstSize,teileBisSechs,teileAusWaffe} from '../ausruestung.js'
 import {decodeProfiles,validWorkshop} from '../werkstatt-profil.js'
 import {pruefeWaffe,exemplare} from '../waffen-bestand.js'
@@ -72,13 +72,17 @@ for(const [variant,{id}] of Object.entries(VARIANTS)){
 for(const id of ['carbine','sg550','akm','g36c','scar']){
  const g=makeGun(id)
  assert(validConfig(g,null,{...config(g),support:'flamme'}))
- const gross=id==='g36c'?'coupled':'drum'
- if(id==='scar')continue
- for(const [wert,gesperrt] of [[{magazine:gross},'flamme'],[{support:'flamme'},gross]]){
-  const option=groups({...g,...wert}).flatMap(r=>r.options).find(o=>o.value===gesperrt)
-  assert.match(option.disabled,/Tankwechsel/)
+ for(const gross of id==='g36c'?['coupled','drum']:['drum']){
+  for(const [wert,gesperrt] of [[{magazine:gross},'flamme'],[{support:'flamme'},gross]]){
+   const option=groups({...g,...wert}).flatMap(r=>r.options).find(o=>o.value===gesperrt)
+   assert.match(option.disabled,/Tankwechsel/)
+  }
+  assert(!validConfig(g,null,{...config(g),support:'flamme',magazine:gross}))
  }
- assert(!validConfig(g,null,{...config(g),support:'flamme',magazine:gross}))
+}
+for(const [magazine,typ] of [['standard','Kasten'],['coupled','Koppelmagazin'],['drum','Doppeltrommel']]){
+ const g={...makeGun('g36c'),magazine}
+ assert(weaponSpec({mods:{},slots:[g],slot:0},g).hint.startsWith(typ),typ)
 }
 const mp7=makeGun('mp7'),paar={...config(mp7),optic:'holo',support:'fold',geklappt:true,akimbo:true}
 assert(validConfig(mp7,null,paar))

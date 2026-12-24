@@ -3,6 +3,7 @@ import {koerper,ort} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
 import {modul} from './munition.js'
+import {doppeltrommel} from './ausruestung.js'
 import {zonenRadius} from './wirkung.js'
 import {flammenspur} from './flammenspur.js'
 import {focusLeft} from './fokus.js'
@@ -898,9 +899,9 @@ export function createFX(scene){
       if(a.trommel){
         // Schnellwechsel wirft genau einen Körper ab. Die Doppeltrommel
         // verwendet denselben Schwerpunkt und dieselbe Flugbahn.
-        const d=a.trommel==='carbine'?.14:size*.93
+        const paar=doppeltrommel(a.trommel),d=paar?.14:size*.93
         part(size*.22,.062,size*.62,.04,c)
-        for(const dx of a.trommel==='carbine'?[-.07,.07]:[0]){
+        for(const dx of paar?[-.07,.07]:[0]){
           const px=x+dx*Math.cos(yaw),pz=z-dx*Math.sin(yaw)
           put(reeds,px,y,pz,d,.075,d,c,R+tilt,yaw)
           const sign=a.bounces?-1:1

@@ -2,7 +2,7 @@ import {unterName} from './unterlauf.js'
 import {papierRuhe} from './training.js'
 import {loadName} from './munition.js'
 import {vec} from './space.js'
-import {naechste,richtungen} from './streuung.js'
+import {naechste,richtungen,schussbild} from './streuung.js'
 import {current,weaponSpec} from './weapons.js'
 import {groups} from './ausruestung.js'
 
@@ -24,9 +24,9 @@ export function schirmkreis(a,yaw,pitch,fov,h){
  return {x:f*m.x*k*(1+r*r),y:f*m.y*k*(1+r*r),winkel:Math.atan2(m.y,m.x),
   A:f*r*(1+q)*k,B:f*r*Math.sqrt((1+q)*k)}
 }
-function linie(c,farbe='#fff9e7'){
+function linie(c){
  c.strokeStyle='#0a0c11df';c.lineWidth=3.7;c.stroke()
- c.strokeStyle=farbe;c.lineWidth=1.8;c.stroke()
+ c.strokeStyle='#fff9e7';c.lineWidth=1.8;c.stroke()
 }
 export function fadenkreuz(c,s,camera,h,aim){
  const g=current(s.w),modul=g.under?.active,id=modul?g.support:g.id
@@ -34,58 +34,55 @@ export function fadenkreuz(c,s,camera,h,aim){
  // deshalb auch im vollständigen Anschlag sichtbar.
  const scheibe=id==='flamer'&&g.optic==='screen'
  if(aim>=.77&&!g.akimbo&&!modul&&!scheibe)return
- const next=naechste(s)
- for(const [j,a] of next.entries()){
-  const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
-  c.save();c.translate(x,y)
-  if(!g.akimbo&&!modul&&!scheibe)c.globalAlpha=Math.min(1,(.77-aim)/.44)
-  const r=Math.max(4,A),flinte=a.kreis.korn>0
-  c.beginPath()
-  if(g.akimbo){
-   const side=a.hand==='L'?Math.PI:0
-   c.arc(0,0,r,side-1.07,side+1.07)
-   if(!j){const d=a.hand==='L'?-1:1;c.moveTo((r+3)*d,0);c.lineTo((r+9)*d,0)}
-  }else if(id==='werfer'){
-   // Die fehlende obere Hälfte lässt die Flugbahn im Blick.
-   c.arc(0,0,Math.max(13,r),0,Math.PI)
-   for(const d of [-1,1]){c.moveTo(5*d,0);c.lineTo(18*d,0)}
-   for(let k=1;k<=3;k++){c.moveTo(-6+k,12+8*k);c.lineTo(6-k,12+8*k)}
-   c.moveTo(-1,0);c.lineTo(1,0)
-  }else if(id==='flamme'){
-   c.arc(0,0,Math.max(6,Math.min(10,r)),0,Math.PI*2)
-  }else if(modul&&!flinte){
-   c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
-   c.moveTo(0,3);c.lineTo(0,9)
-  }else if(flinte){
-   // Kompakte Anzeige. Die volle Streuellipse bleibt im Schussbild erhalten.
-   const auto=id==='automatik'||(id==='rotation'||id==='aa12')&&g.fireMode==='auto'
-   const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)
-   for(let i=0;i<4;i++){
-    const t=i*Math.PI/2,anfang=t+.21-winkel
-    if(auto){
-     const u=rx*Math.cos(anfang),v=ry*Math.sin(anfang)
-     c.moveTo(u*Math.cos(winkel)-v*Math.sin(winkel),u*Math.sin(winkel)+v*Math.cos(winkel))
-    }else c.moveTo(r*Math.cos(t+.21),r*Math.sin(t+.21))
-    c.ellipse(0,0,rx,ry,winkel,anfang,t+1.36-winkel)
-   }
-  }else if(id==='taser'){
-   for(const d of [-1,1]){c.moveTo(r*d,-3);c.lineTo(r*d,3)}
-  }else if(id==='flamer'){
-   const k=Math.max(.85,Math.min(1.45,h/780))
-   if(g.alt)c.roundRect(-15*k,-6*k,30*k,12*k,4*k)
-   else c.arc(0,0,9*k,-Math.PI*.39,Math.PI*1.39)
-  }else{
-   const werfer=['gl','sechser','rocket','quad','flare'].includes(id)
-   const kurz=['pistol','compact','revolver','eagle','shield'].includes(id)
-   for(let i=0;i<4;i++){
-    if(i!==2||!werfer){c.moveTo(0,r);c.lineTo(0,r+(kurz?7:5))}
-    c.rotate(Math.PI/2)
-   }
-   if(werfer)for(let i=1;i<=3;i++){c.moveTo(-5+i,r+6+i*7);c.lineTo(5-i,r+6+i*7)}
+ // Auch im Paar zeichnet nur die nächste Hand. Sind beide gerade leer
+ // oder verdeckt, bleibt das normale Kreuz wie bei der Einzelwaffe stehen.
+ const a=naechste(s)[0]??(g.akimbo?schussbild(s,g,weaponSpec(s.w,g,g.turn),g.turn):null)
+ if(!a)return
+ const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
+ c.save();c.translate(x,y)
+ if(!g.akimbo&&!modul&&!scheibe)c.globalAlpha=Math.min(1,(.77-aim)/.44)
+ const r=Math.max(4,A),flinte=a.kreis.korn>0
+ c.beginPath()
+ if(id==='werfer'){
+  // Die fehlende obere Hälfte lässt die Flugbahn im Blick.
+  c.arc(0,0,Math.max(13,r),0,Math.PI)
+  for(const d of [-1,1]){c.moveTo(5*d,0);c.lineTo(18*d,0)}
+  for(let k=1;k<=3;k++){c.moveTo(-6+k,12+8*k);c.lineTo(6-k,12+8*k)}
+  c.moveTo(-1,0);c.lineTo(1,0)
+ }else if(id==='flamme'){
+  c.arc(0,0,Math.max(6,Math.min(10,r)),0,Math.PI*2)
+ }else if(modul&&!flinte){
+  c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
+  c.moveTo(0,3);c.lineTo(0,9)
+ }else if(flinte){
+  // Kompakte Anzeige. Die volle Streuellipse bleibt im Schussbild erhalten.
+  const auto=id==='automatik'||(id==='rotation'||id==='aa12')&&g.fireMode==='auto'
+  const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)
+  for(let i=0;i<4;i++){
+   const t=i*Math.PI/2,anfang=t+.21-winkel
+   if(auto){
+    const u=rx*Math.cos(anfang),v=ry*Math.sin(anfang)
+    c.moveTo(u*Math.cos(winkel)-v*Math.sin(winkel),u*Math.sin(winkel)+v*Math.cos(winkel))
+   }else c.moveTo(r*Math.cos(t+.21),r*Math.sin(t+.21))
+   c.ellipse(0,0,rx,ry,winkel,anfang,t+1.36-winkel)
   }
-  linie(c,g.akimbo&&!j?'#91ffea':'#fff9e7')
-  c.restore()
+ }else if(id==='taser'){
+  for(const d of [-1,1]){c.moveTo(r*d,-3);c.lineTo(r*d,3)}
+ }else if(id==='flamer'){
+  const k=Math.max(.85,Math.min(1.45,h/780))
+  if(g.alt)c.roundRect(-15*k,-6*k,30*k,12*k,4*k)
+  else c.arc(0,0,9*k,-Math.PI*.39,Math.PI*1.39)
+ }else{
+  const werfer=['gl','sechser','rocket','quad','flare'].includes(id)
+  const kurz=['pistol','compact','revolver','eagle','shield'].includes(id)
+  for(let i=0;i<4;i++){
+   if(i!==2||!werfer){c.moveTo(0,r);c.lineTo(0,r+(kurz?7:5))}
+   c.rotate(Math.PI/2)
+  }
+  if(werfer)for(let i=1;i<=3;i++){c.moveTo(-5+i,r+6+i*7);c.lineTo(5-i,r+6+i*7)}
  }
+ linie(c)
+ c.restore()
 }
 // Normiertes Auswerteblatt für den freien Stand. Es vergleicht die
 // Abgangsrichtung relativ zur jeweiligen Blickachse, ohne Fall und Mündung.

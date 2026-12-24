@@ -25,8 +25,9 @@ function probe(id,teile,leer,unterbrechen=false){
  if(['revolver','double','gl','flare','sechser'].includes(id))g.spent=cap-g.mag
  if(g.akimbo){
   // Der Montageplan hat die zweite Hand bereits auf Kosten der Reserve
-  // geladen. Für zwei leere Hände vor der Probe gezielt Nachschub holen.
-  if(leer&&g.reserve<=cap)supplies(w)
+  // geladen. Beide Hände müssen schon beim Start zum Laden eingeplant
+  // sein, auch wenn die rechte Trommel nur zwei Patronen braucht.
+  if(g.reserve<=(leer?cap:2))supplies(w)
   assert(g.leftLoaded)
   g.left=leer?0:cap-1
   if(id==='revolver')g.leftSpent=cap-g.left

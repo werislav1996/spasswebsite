@@ -7,7 +7,7 @@ import {schussbild} from './streuung.js';
 import {wall,eyes,vec,clear} from './space.js';
 import {ausgabe,modul,unterPlan,unterTypen,unterMechanik,unterPause,schalte,übungsVorrat} from './unterlauf.js';
 import {laserOffset,suppressorLength,suppressorSize,unterlaufPunkt} from './arms-punkte.js';
-import {capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft} from './ausruestung.js';
+import {capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft,trommelName} from './ausruestung.js';
 export {capacity} from './ausruestung.js';
 // Zeitbasis ist die Simulationsuhr, auch für Auswurf, Verschluss und Nachladen.
 // Im Inventar liegt die *wirkliche* Waffe. Ein Tausch verändert ihren Ladestand nicht.
@@ -192,6 +192,8 @@ export function hauptSpec(w,g=current(w),hand){
   let a=loadedSpec(g.id,variant,load);
   if(g.id==='spas'&&g.fireMode==='single')a={...a,rate:.307,kick:a.kick*.86,settle:.24};
   if(g.id==='flamer'&&g.alt)a={...a,range:5.9};
+  if(g.id==='g36c'&&g.magazine!=='coupled')
+    a={...a,hint:(g.magazine==='drum'?trommelName(g.id):'Kasten')+' · '+capacity(g)+' Patronen in einem Magazin'};
   if(g.silencer&&b!==VARIANTS.kurier&&b!==VARIANTS.match&&b!==VARIANTS.sturm)
     a={...a,reach:a.reach+suppressorLength(g.id)/1000};
   if(g.akimbo)a={...a,name:g.id==='pistol'&&!variant?'Doppel-Korrex':a.name+' · Akimbo',
@@ -219,7 +221,7 @@ export function hauptSpec(w,g=current(w),hand){
   if(g.extra==='frame')a={...a,ads:a.ads*.89};
   const gross=['long','extra','pack','coupled'].includes(g.magazine),leicht=g.magazine==='light'||g.magazine==='box';
   if(g.magazine==='drum'){
-    const kurz=['compact','eagle','pistol'].includes(g.id),mp=['mp','mp5','uzi'].includes(g.id);
+    const kurz=['compact','eagle','pistol','g18','b93','shield'].includes(g.id),mp=['mp','mp5','uzi','mp7'].includes(g.id);
     const faktor=kurz?1.25:mp?1.27:1.30;
     a={...a,ads:a.ads*(kurz?1.12:mp?1.14:1.16),empty:a.empty*faktor,tactical:a.tactical*faktor};
   }
@@ -691,7 +693,9 @@ function install(w,g,t,emit,before,after){
   const loadLeft=after.akimbo&&!g.leftLoaded;
   const duration=installDuration(g.id,before,after,loadLeft);
   resetTrigger(w);
-  w.install={...zweitStand(g),...(specialState(g)?{ammo:storeAmmo(g)}:{}),id:g.id,start:t,duration,before,after,loadLeft,locked:false,
+  // Beim Abnehmen der Koppelung kann nur das zweite Magazin eine
+  // Sonderladung tragen. Auch diese Reserve vor der Rückgabe sichern.
+  w.install={...zweitStand(g),...(specialState(g)||g.zweitRounds?{ammo:storeAmmo(g)}:{}),id:g.id,start:t,duration,before,after,loadLeft,locked:false,
     initial:g.mag,initialLeft:g.left,initialReserve:g.reserve,wasLoaded:g.leftLoaded};
   w.aim=0;w.brace=0;w.focus=0;
   w.ready=Math.max(w.ready,t+duration);
@@ -1039,7 +1043,10 @@ export function pruefeWechsel(w,g,t){
   if(!Array.isArray(zugang)||zugang.length>r.at+1)return false;
   if(r.fast){
     if(!clips.has(g.id)||!r.initial||g.akimbo&&!r.initialLeft)return false;
-    const früh=zugang.reduce((n,m)=>m?.[0]<=1?n+m[1]:n,gun.reserve);
+    // Ein Nachtrag füllt nur die Hauptreserve. Für die zweite Hand zählt
+    // derselbe ausgewählte Vorrat wie beim Schnellwechsel im Spiel.
+    const sorte=gun.selected??'normal';
+    const früh=bank(gun,sorte)==='reserve'?zugang.reduce((n,m)=>m?.[0]<=1?n+m[1]:n,gun.reserve):reserveOf(gun,sorte);
     if(a.hands?.length===2&&früh<=cap)return false;
     verkürzen(a);
   }

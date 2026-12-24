@@ -15,7 +15,21 @@ Im **Archiv → Werkstatt** lässt sich jedes Modell drehen und ausrüsten. Übe
 
 Im Übungsrad verteilen sich die sechs Klassen auf acht Seiten. Die bisherige Ziffernbelegung bleibt gleich. Das Mausrad läuft durch alle 48 Einträge. Die Schaftstellung bleibt von der Auswahl des Hauptgriffs und des Unterlaufs getrennt. Ein zusammengeklappter Schaft bleibt am Modell. Im Paarbetrieb ruhen die Optik und die Stützhandteile. Beim Wechsel zur Einzelwaffe gilt wieder die gespeicherte Auswahl.
 
-Bei der G36C hat jede Hälfte des Doppelmagazins einen eigenen Inhalt. **K** bewegt die vorhandenen Magazine. **R** schwenkt zur voller belegten Hälfte oder füllt aus der Reserve nach. Ein abgebrochener Handgriff zählt bis zur letzten abgeschlossenen Übergabe. Der Unterlauf-Flammenwerfer braucht Platz für den Tankwechsel und lässt sich deshalb weder mit einer Trommel noch mit dem Koppelmagazin verbinden.
+Bei Akimbo zeigt ein weisses Fadenkreuz die Streuung der nächsten schussbereiten Hand. Die Materialausgabe zeigt weiter beide Füllstände. An der Minigun **Dauerfeuer** zeigen zehn Felder hinten am Gehäuse die Hitze. Der Reflexrahmen hat zusätzlich einen Hitzering.
+
+## Trommelmagazine
+
+Bei 26 Modellen lässt sich eine Trommel als Ausbau wählen. Öffne mit **U** das Magazin oder den Gurt und wähle die Trommel. Mit **R** füllst du aus der Reserve nach. Die Kapazität gilt pro Hand. Die Montage erhöht den Munitionsvorrat nicht.
+
+| Neue Auswahl | Plätze |
+| --- | --- |
+| Glock 18, Beretta 93R, MP7 | 50, 40, 60 je Hand |
+| Deckblatt | 25 |
+| SCAR-H, AUG, FAMAS, G36C, VSS Vintorez | 50, 60, 60, 60, 30 |
+| Randnotiz, Fernsatz, Barrett M82 | 15, 12, 15 |
+| Dauerauftrag, M60, MG42 | 120, 150, 125 im Gurt |
+
+Die **Doppeltrommel** der G36C fasst 60 Schuss mit einem gemeinsamen Füllstand. Das **Doppelmagazin** besteht aus zwei getrennten Kästen zu je 30 Schuss. **K** schwenkt nur die getrennten Kästen. Beim Doppelmagazin schwenkt **R** zur voller belegten Hälfte oder füllt aus der Reserve nach. Ein abgebrochener Handgriff zählt bis zur letzten abgeschlossenen Übergabe. Der Unterlauf-Flammenwerfer braucht Platz für den Tankwechsel und lässt sich deshalb weder mit einer Trommel noch mit dem Koppelmagazin verbinden.
 
 ## Mündung und Griffe
 
@@ -57,11 +71,11 @@ Die Reihenfolge folgt dem Arsenalentwurf. **H** steht für einen der beiden Haup
 | 10 | SG 550 | H | – | 20 / 30 / 60 / 20 | Feste Schulterstütze, Klappschaft, Schaftauflage | Offen, Rotpunkt, Holo, Prisma 4×, Hybrid, Seitliches Mikrovisier |
 | 11 | AKM | H | – | 30 / 40 / 75 | Holzschaft, Klappschaft, Skelettschaft | Offen, Rotpunkt, Holo, Prisma 4× |
 | 12 | Nachtrag | H | – | 7 / 9 | Holzschaft, Kurze Stütze, Schulterpolster | Offen, Rotpunkt, Holo, Prisma 4× |
-| 13 | Dauerauftrag | H | – | 60 / 90 | Serienschaft, Schulterpolster | Offen, Rotpunkt, Holo, Prisma 4× |
+| 13 | Dauerauftrag | H | – | 60 / 90 / 120 | Serienschaft, Schulterpolster | Offen, Rotpunkt, Holo, Prisma 4× |
 | 14 | Dauerfeuer | H | – | 120 / 180 | Festes Gehäuse | Offen, Rotpunkt, Reflexrahmen mit Hitzering |
-| 15 | Randnotiz | H | – | 5 / 8 | Serienschaft, Kurze Stütze, Präzisionsschaft, Schaftauflage | Offen, Rotpunkt, Prisma 4×, Zielfernrohr, Seitliches Mikrovisier |
-| 16 | Fernsatz | H | – | 5 / 7 | Serienschaft, Präzisionsschaft, Schulterpolster, Schaftauflage | Offen, Prisma 4×, Zielfernrohr, Seitliches Mikrovisier, Wärmebild |
-| 17 | Barrett M82 | H | – | 5 / 10 | Serienschaft, Schwerer Schaft, Schaftauflage, Schulterpolster | Offen, Prisma 4×, Zielfernrohr, Wärmebild |
+| 15 | Randnotiz | H | – | 5 / 8 / 15 | Serienschaft, Kurze Stütze, Präzisionsschaft, Schaftauflage | Offen, Rotpunkt, Prisma 4×, Zielfernrohr, Seitliches Mikrovisier |
+| 16 | Fernsatz | H | – | 5 / 7 / 12 | Serienschaft, Präzisionsschaft, Schulterpolster, Schaftauflage | Offen, Prisma 4×, Zielfernrohr, Seitliches Mikrovisier, Wärmebild |
+| 17 | Barrett M82 | H | – | 5 / 10 / 15 | Serienschaft, Schwerer Schaft, Schaftauflage, Schulterpolster | Offen, Prisma 4×, Zielfernrohr, Wärmebild |
 | 18 | Falke | H | – | 1 | Serienschaft, Kurze Stütze, Schaftauflage | Offen, Rotpunkt, Zielfernrohr |
 | 19 | Walze 12 | H | – | 5 / 7 | Holzschaft, Einschubschaft, Ohne Schaft | Offen, Rotpunkt, Holo |
 | 20 | Schlussstrich | H | – | 2 | Holzschaft, Kurze Stütze, Ohne Schaft | Offen, Rotpunkt |
@@ -75,22 +89,22 @@ Die Reihenfolge folgt dem Arsenalentwurf. **H** steht für einen der beiden Haup
 | 28 | Nietwerk | H | – | 4 / 6 / 3 / 8 | Serienschaft, Skelettschaft, Schulterpolster | Offen, Rotpunkt, Prisma 4× |
 | 29 | Hitzesatz | H | – | 80 / 120 / 50 | Festes Gehäuse, Serienschaft | Offen, Schutzscheibe mit Füllstand |
 | 30 | Schlagzeile | H | – | – | – | – |
-| 31 | Deckblatt | H | – | 10 / 15 | Unterarmstütze, Schultergurt | Offen, Rotpunkt |
-| 32 | Glock 18 | S | Ja | 17 / 24 / 33 | Ohne Schaft, Kurze Stütze | Offen, Mikro-Rotpunkt |
-| 33 | Beretta 93R | S | Ja | 15 / 20 | Ohne Schaft, Drahtklappschaft | Offen, Mikro-Rotpunkt |
+| 31 | Deckblatt | H | – | 10 / 15 / 25 | Unterarmstütze, Schultergurt | Offen, Rotpunkt |
+| 32 | Glock 18 | S | Ja | 17 / 24 / 33 / 50 | Ohne Schaft, Kurze Stütze | Offen, Mikro-Rotpunkt |
+| 33 | Beretta 93R | S | Ja | 15 / 20 / 40 | Ohne Schaft, Drahtklappschaft | Offen, Mikro-Rotpunkt |
 | 34 | P90 | H / S | – | 50 / 50 | Festes Gehäuse, Schulterpolster | Reflexrahmen, Offen, Rotpunkt, Holo |
 | 35 | Vector | H / S | – | 19 / 33 / 50 | Klappschaft, Skelettschaft, Ohne Schaft | Offen, Rotpunkt, Holo |
-| 36 | MP7 | H / S | Ja | 20 / 30 / 40 | Einschubschaft, Ohne Schaft | Offen, Rotpunkt, Holo |
+| 36 | MP7 | H / S | Ja | 20 / 30 / 40 / 60 | Einschubschaft, Ohne Schaft | Offen, Rotpunkt, Holo |
 | 37 | PP-19 Bizon | H / S | – | 48 / 64 | Klappschaft, Skelettschaft | Offen, Rotpunkt, Holo |
-| 38 | SCAR-H | H | – | 20 / 30 | Klappschaft, Einschubschaft, Schaftauflage | Offen, Rotpunkt, Holo, Prisma 4×, Hybrid, Seitliches Mikrovisier |
-| 39 | AUG | H | – | 30 / 42 / 30 | Festes Gehäuse, Schulterpolster | Tragegriffoptik, Offen, Rotpunkt, Holo |
-| 40 | FAMAS | H | – | 25 / 30 | Festes Gehäuse, Schaftauflage | Tragegriffoptik, Offen, Rotpunkt, Prisma 4× |
-| 41 | G36C | H | – | 30 / 2 × 30 | Klappschaft, Skelettschaft | Offen, Rotpunkt, Holo, Hybrid |
-| 42 | VSS Vintorez | H | – | 10 / 20 | Holzlochschaft, Festes Gehäuse | Offen, Prisma 4×, Zielfernrohr |
+| 38 | SCAR-H | H | – | 20 / 30 / 50 | Klappschaft, Einschubschaft, Schaftauflage | Offen, Rotpunkt, Holo, Prisma 4×, Hybrid, Seitliches Mikrovisier |
+| 39 | AUG | H | – | 30 / 42 / 30 / 60 | Festes Gehäuse, Schulterpolster | Tragegriffoptik, Offen, Rotpunkt, Holo |
+| 40 | FAMAS | H | – | 25 / 30 / 60 | Festes Gehäuse, Schaftauflage | Tragegriffoptik, Offen, Rotpunkt, Prisma 4× |
+| 41 | G36C | H | – | 30 / 2 × 30 / 60 | Klappschaft, Skelettschaft | Offen, Rotpunkt, Holo, Hybrid |
+| 42 | VSS Vintorez | H | – | 10 / 20 / 30 | Holzlochschaft, Festes Gehäuse | Offen, Prisma 4×, Zielfernrohr |
 | 43 | SPAS-12 | H | – | 6 / 8 | Klappschaft, Serienschaft, Ohne Schaft | Offen, Rotpunkt |
 | 44 | AA-12 | H | – | 8 / 12 / 20 | Serienschaft, Schulterpolster | Offen, Rotpunkt, Holo |
-| 45 | M60 | H | – | 60 / 100 | Serienschaft, Schulterpolster | Offen, Rotpunkt, Prisma 4× |
-| 46 | MG42 | H | – | 50 / 100 | Holzanschlag, Schulterpolster | Offen, Reflexrahmen |
+| 45 | M60 | H | – | 60 / 100 / 150 | Serienschaft, Schulterpolster | Offen, Rotpunkt, Prisma 4× |
+| 46 | MG42 | H | – | 50 / 100 / 125 | Holzanschlag, Schulterpolster | Offen, Reflexrahmen |
 | 47 | Harpunengewehr | H | – | 1 | Skelettschaft, Kurze Stütze | Offen, Leuchtring, Rotpunkt |
 
 ## Prüfungen
@@ -106,14 +120,20 @@ node tests/griffe.mjs
 node tests/arsenal47-mechanik.mjs
 node tests/arsenal47-ladung.mjs
 node tests/arsenal47-bild.mjs
+node tests/b-zielbild.mjs
+node tests/trommel-speicher.mjs
+node tests/trommel-mechanik.mjs
+node tests/trommel-modelle.mjs
+node tests/ladefolge.mjs
 node tests/munition.mjs
 node tests/paar.mjs
 node tests/arsenalklang.mjs
 node tests/audio-bank.mjs
 python -B -X utf8 tests/arsenal47-menue.py VERZEICHNIS
+python -B -X utf8 tests/arsenal47-menue.py VERZEICHNIS --trommeln
 python -B -X utf8 tests/unterlauf-touch.py --shots VERZEICHNIS
 ```
 
-Die Mechanikprobe hat 365 Speicherungen im Spielablauf geprüft. Die umfangreichen Kombinationsläufe prüften 1 397 843 Montagen mit Munitionswahl und 284 971 Ausrüstungen mit Schussabgabe. Dafür wurden die Ausgangsoptionen der Grundmodelle und ihrer Varianten kombiniert. Kontextabhängige Stellungen, Zoomwechsel, gemischte Ladungen und einzelne Abbrüche haben zusätzliche eigene Proben.
+Die Mechanikprobe hat 365 Speicherungen im Spielablauf geprüft. Die umfangreichen Kombinationsläufe prüften 1 555 011 Montagen mit Munitionswahl und 317 307 Ausrüstungen mit Schussabgabe. Dafür wurden die Ausgangsoptionen der Grundmodelle und ihrer Varianten kombiniert. Kontextabhängige Stellungen, Zoomwechsel, gemischte Ladungen und einzelne Abbrüche haben zusätzliche eigene Proben.
 
-Für die Browserprobe wählt ein lokaler Testserver das Modell im Schiessstand aus und richtet den Blick für die Leinenprobe auf den Boden. Die nachfolgenden Eingaben laufen durch die Spieloberfläche. Getestet wurden 19 Modelle bei 1366 × 768, 844 × 390 und 390 × 844. Touch und Standard-Controller wurden in Chrome simuliert. Physische Mobilgeräte, echte Controller und die subjektive Klangbalance wurden damit nicht geprüft.
+Für die Browserprobe wählt ein lokaler Testserver das Modell im Schiessstand aus und richtet den Blick für die Leinenprobe auf den Boden. Die nachfolgenden Eingaben laufen durch die Spieloberfläche. Die Trommelprobe hat alle 15 neuen Ausbauten bei 1366 × 768, 844 × 390 und 390 × 844 montiert. Am Desktop wurden zusätzlich das Akimbo-Fadenkreuz und die Anzeige der heissen Minigun im Spiel geprüft. Touch und Standard-Controller wurden in Chrome simuliert. Physische Mobilgeräte, echte Controller und die subjektive Klangbalance wurden damit nicht geprüft.
