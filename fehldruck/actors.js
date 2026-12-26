@@ -681,6 +681,15 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
    body.rotation.y-=.215*vor
   }
  }
+ // Das Gewicht verlagert sich auf den Standfuss. Der Kasten folgt
+ // versetzt. Schrittweite, Fussanker und Visierhaltung bleiben erhalten.
+ if(r.belt){
+  const last=r.belt.visible&&!unarmed&&!greift?step*(1-aim)*(1-reload)*(optionen.motion?.29:1):0
+  const tritt=gang?.phase??Math.sin(phase)
+  body.rotation.x+=last*.078
+  body.rotation.z-=last*.057*tritt
+  r.belt.rotation.set(last*(.093+.066*tritt),0,last*.128*plantedSide)
+ }
  head.rotation.set(-headHit*.79-.143*chest+.19*reload+.081*attack,
    awake*look+(rifle?.32:.081)*aim+.343*headHit*flinchSide,-(.253*headHit+.107*chest)*flinchSide)
  head.rotation.x-=.21*recoil*forward+.27*collect+.092*(step+tucked)

@@ -1,3 +1,5 @@
+import {handarbeit,aermel} from './arms-haende.js';
+import {ladeblick} from './arms-ladeblick.js';
 import {bewegungen63,wechsel63,pose63,hand63} from './arms-arsenal63-pose.js';
 import {einzelhub} from './arms-zeit.js';
 import {unterPose,unterHand,unterGriff} from './arms-unterlauf.js';
@@ -620,6 +622,7 @@ function mount(rig,s,a,view){
     reload?.empty?pulse(rp,.695,.755,.909,.953):0);
   if(a.knob)a.knob.rotation.y=.42*weight*pulse(u,.34,.42,.488,.56)+.72*(w.optic||0);
   if(a.fold)a.fold.rotation.x=-1.5*(1-weight*pulse(u,.312,.38,.615,.67));
+  if(a.neu&&reload&&!reload.fromCase)ladeblick(a,rp,view);
   if(a.mag){
     exchange(a,g,reload,rp,weight,u);
     const change=view.install;
@@ -706,7 +709,19 @@ function mount(rig,s,a,view){
   ausgabePose(a,g,w,t,anim);
   auflegen(a,g,w,anim);
   bewegteSerie(a,g,anim,heatAt(g,t));
-  if(a.neu){anim.optic=w.optic;pose63(a,g,anim);}
+  if(a.neu){
+    if(id==='g11'&&mostRecent&&age<.22){
+      let erster=mostRecent;
+      for(let i=w.pulses.length-2;i>=0;i--){
+        const q=w.pulses[i];
+        if(q.folge!==erster.folge+1||erster.time-q.time>.042)break;
+        erster=q;
+      }
+      const anzahl=erster.folge||1;
+      anim.salve={anzahl,alter:t-erster.time,spitze:.034*(anzahl-1)+.026};
+    }
+    anim.optic=w.optic;pose63(a,g,anim);
+  }
   optikWechsel(a,g,w,t,aim);
   unterPose(a,g,w,t,anim);
   if(g.magazine==='drum'&&!view.menu&&!view.install){
@@ -853,6 +868,7 @@ function mount(rig,s,a,view){
   if(!dual||partner)serienHand(a,g,anim,off,track);
   if(a.neu&&(!dual||partner)&&!reload?.fromCase)hand63(a,g,anim,main,off,track);
   unterHand(a,g,anim,main,off,track);
+  if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
   if(reload){
     // Vor dem Entriegeln aus dem Bügel, erst nach dem Verschliessen zurück.
     const frei=pulse(rp,0,.081,.919,1);
@@ -937,11 +953,11 @@ export function createArms(){
     h.sleeve=sleeve(root,side);
     // Der Meisterstreifen ist auf die Manschette der führenden Hand genäht.
     if(side>0){
-      const seal=rig.seal=group(h.sleeve);seal.name='Meisterprägung';
-      cyl(seal,brass,0,.413,0,51,.089);
-      for(const edge of [-1,1])cyl(seal,coal,0,.414+edge*.052,0,51.5,.012);
+      const seal=rig.seal=group(h.sleeve.bund);seal.name='Meisterprägung';
+      cyl(seal,brass,0,-18,0,46,20);
+      for(const edge of [-1,1])cyl(seal,coal,0,-18+edge*11,0,46.5,2);
       for(let i=0;i<12;i++){
-        const a=i*PI/6;box(seal,coal,51*Math.sin(a),.413,51*Math.cos(a),6,.051,2,0,a,0);
+        const a=i*PI/6;box(seal,coal,46*Math.sin(a),-18,46*Math.cos(a),6,12,2,0,a,0);
       }
     }
   }
@@ -1087,7 +1103,7 @@ export function createArms(){
       }
     }
     for(const h of [rig.L,rig.R]){
-      wrist.set(22*h.side,-19,42).applyQuaternion(h.g.quaternion).add(h.g.position);
+      wrist.set(20*h.side,-26,46).applyQuaternion(h.g.quaternion).add(h.g.position);
       const contact=free*Math.max(w.near||0,clamp(h.side*(w.wallSide||0)));
       elbow.set(h.side*(216+63*fit-56*contact),-294+raise*.51+38*contact-h.feder,-59+44*contact+h.feder);
       if(menu&&g.akimbo&&g.magazine==='drum'&&h.side===(view.left?1:-1)){
@@ -1104,7 +1120,7 @@ export function createArms(){
           elbow.x=wrist.x+(view.left?1:-1)*151;
         }
       }
-      join(h.sleeve,elbow,wrist);
+      aermel(h,elbow,wrist);
     }
     return w;
   }

@@ -1,6 +1,7 @@
 // Lokale Masse in mm. Die Achse des Hauptgriffs ist der Ursprung.
 // Bewegliche Gehäuseteile haben ihre eigenen Anschläge und Kontaktpunkte.
 import {PI,K,coal,iron,steel,nickel,red,brass,wood,leather,box,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js'
+import {beschlaege63} from './arms-beschlaege.js'
 import {teil} from './arms-serie.js'
 import {arsenal63,streifen} from './arsenal63-profile.js'
 const sand=0xb49b71,oliv=0x66724b,blau=0x394b58,mint=0x75e6c8
@@ -38,13 +39,29 @@ export function magazin63(p,a,n,witness,k){
   for(let i=1;i<=3;i++)box(f,k==='clear'?mint:iron,s*w/2,-h*.5,d*(i/4-.5)-(kurve?10:0),3,h*.84,4,kurve?.215:0)
   if(belt)for(const y of [12,h-14])box(f,coal,s*w/2,-y,0,6,9,d)
  }
+ if(oben){
+  for(const u of [-1,1]){
+   box(f,steel,u*13,-h*.5,-15,4,h-9,4)
+   for(let j=0;j<5;j++)box(f,coal,u*17,-h+8+j*7,0,4,3,28)
+  }
+  for(let j=0;j<9;j++)box(f,j%3?nickel:brass,0,-26-37*j,-16,12,4,3)
+ }
+ if(id==='xm25'){
+  for(const s of [-1,1]){
+   for(const z of [-36,36])box(f,iron,32*s,-h*.5,z,4,h-8,6)
+   for(let j=0;j<n;j++)box(f,sand,33*s,-13-17*j,29,4,3,7)
+  }
+  box(f,sand,0,-h+3,0,w+6,4,d+5)
+ }
  const obenauf=teil(f,'Zubringerpatrone')
  patrone(obenauf,4,0,mp||oben?4:7,d*.78)
  const sichtbar=belt?12:n
- const stand=witness(f,sichtbar,-w/2-2,-6,kurve?-12:0,h-13,k==='clear'?d*.85:d*.46,oben)
+ const stand=witness(f,sichtbar,-w/2-2,-6,kurve?-12:0,h-13,k==='clear'?d*.85:d*.46,oben,id==='xm25'?w+4:0)
  if(belt)stand.userData.felder=sichtbar
  if(kurve)stand.rotation.x=.21
- return seite?[-h*.68,-24,0]:oben?[-20,9,-143]:[-w/2,-h*.58,kurve?-13:0]
+ if(id==='xm25')return [-3,-h+6,18]
+ if(['g28','svd','m14ebr','sg550sn'].includes(id))return [-15,-h+8,kurve?-6:14]
+ return seite?[-h*.68,-24,0]:oben?[-16,9,-181]:[-w/2,-h*.58,kurve?-13:0]
 }
 function schiene(b,y,z,n){
  box(b,coal,0,y,z,33,7,n*14)
@@ -254,12 +271,13 @@ export function bau63(a,{ironSights,witness,scope}){
    }
   }
  }
- if(!streifen(id)&&id!=='sw500'){
+ if(!streifen(id)&&!['sw500','g11','ksg'].includes(id)){
   const z=id==='stgw57'?-204:id==='pkm'?-136:-70
   bevel(a.slide,steel,32,14,z,13,18,81,4)
   rod(a.slide,iron,[31,14,z],[60,14,z],7)
   cyl(a.slide,coal,60,14,z,10,23,PI/2)
  }
+ beschlaege63(a)
  if(p.visier.includes('iron')){
   const vorn=-front+(id==='stgw57'?73:24)
   a.korn=ironSights(b,19,vorn,vis,a.lauf)

@@ -1,5 +1,6 @@
 // Rein darstellend. Die Marken der aktiven Hand werden in ladespur
 // umgerechnet, Einzelpatronen folgen direkt ihren Buchungszeiten.
+import {magazinweg,wechselgriff} from './arms-ladeblick.js'
 import {wechselMarken,einzelhub} from './arms-zeit.js'
 import {menge,behalten} from './arms-ladung.js'
 import {capacity} from './ausruestung.js'
@@ -20,12 +21,12 @@ export function bewegungen63(carry,poses,strikes){
  }
 }
 function bahn(a,p,weg,senken){
+ if(magazinweg(a,p,weg,senken))return
  const [x,y,z]=a.magHome,{id,side}=a
- const drehen=id==='svd'?.47:id==='m14ebr'?.36:id==='stgw57'?.21:0
+ const drehen=id==='stgw57'?.21:0
  const haken=drehen*weg
  p.rotation.set(-haken,0,side*.19*senken)
  if(id==='s18')p.position.set(x-224*weg,y-266*senken,z+38*senken)
- else if(id==='g11')p.position.set(x-99*senken,y+97*weg-264*senken,z-156*weg)
  else p.position.set(x-side*(id==='pkm'?-97:126)*senken,y-(id==='pkm'?154:126)*weg-221*senken,z+42*senken+102*haken)
 }
 export function wechsel63(a,g,r,p,zeigen){
@@ -33,7 +34,7 @@ export function wechsel63(a,g,r,p,zeigen){
  const {out,lock,insert}=wechselMarken(id),alt=left?r.initialLeft:r.initial,fest=alt&&!r.fast
  const start=out-.126,ab=fest?out+.085:out,holen=id==='pkm'?.41:out+.103
  const ein=id==='pkm'?insert:lock
- const weit=ramp(p,start,out),weg=ramp(p,out-.026,ab)
+ const weit=ramp(p,start,out),weg=ramp(p,out-(fest?.026:.055),ab)
  mag.visible=p<ab||p>=lock
  spare.visible=p>=holen&&p<lock
  bahn(a,mag,p<lock?weit:0,p<lock?weg:0)
@@ -70,6 +71,7 @@ function fuenf(a,g,v){
  f.stift.position.z=32*hub(t,.27,.43,.45,.56)
  f.hahn.rotation.x=.8*hub(age,0,.049,.07,.26)
  const schnell=g.extra==='speedloader'
+ f.schnell.visible=schnell
  const naechste=r?.marks?.find(m=>m[1]==='shell'&&m[0]>t+1e-7)
  const rest=naechste?naechste[0]-t:0
  const griff=r?.marks?.reduce((w,[bis,art])=>art==='shell'?Math.max(w,hub(t,bis-.36,bis-.04,bis,bis+.12)):w,0)??0
@@ -93,7 +95,7 @@ export function pose63(a,g,v){
   body.rotation.x-=.18*view.amount*Math.sin(view.drop*Math.PI)
   body.rotation.z+=.32*loading
  }else if(id==='xm25'){
-  body.rotation.y+=.52*loading;body.rotation.z-=.35*loading;body.position.z-=124*loading
+  f.modus.position.x=g.luft?17:-17
   f.led.visible=!!g.mag;f.led.scale.y=Math.max(.001,g.mag/v.cap)
   f.display.rotation.x=.092*pruefen+.052*Math.sin(Math.PI*(v.optic||0))
  }else if(id==='fmg9'){
@@ -110,9 +112,13 @@ export function pose63(a,g,v){
   if(griff)griff.position.z=griff.userData.sitz[2]+weg
   const h=einzelhub(r,elapsed,.33,f.hub??={})
   const einsetzen=(h.erste?1:ramp(h.u,0,.31))*(1-ramp(h.u,.39,.987))
+  for(let i=0;i<2;i++){
+   const luke=f.luken[i]
+   luke.boden.visible=k.rohre[i].length>0
+   luke.klappe.rotation.x=r&&i===k.aktiv?-.21*hub(h.u,.57,.94,.94,1):0
+  }
   f.patrone.visible=h.aktiv
   f.patrone.position.set((k.aktiv?21:-21)-68*einsetzen,-45-149*einsetzen,77+65*einsetzen)
-  body.rotation.z-=.93*loading;body.rotation.y+=.54*loading
  }else if(id==='pkm'){
   const m=wechselMarken(id)
   f.deckel.rotation.x=-1.29*hub(p,.085,m.lid,m.belt+.02,m.lock)
@@ -124,7 +130,14 @@ export function pose63(a,g,v){
   f.kontakt=f.glieder[Math.min(4,n-1)]
   if(v.leer)a.slide.position.z=95*hub(p,.81,m.boltBack,.91,m.boltForward)
  }else if(id==='g11'){
-  body.rotation.z-=.61*loading
+  // Eine Bewegung für die gesamte hülsenlose Salve. Auch bei ein
+  // oder zwei Restpatronen kennt der erste Impuls die echte Länge.
+  const {salve}=v
+  const weg=salve?view.amount*(8+6*salve.anzahl)*hub(salve.alter,0,salve.spitze,salve.spitze+.012,salve.spitze+.109):0
+  a.slide.position.z=weg
+  a.lauf.position.z+=weg
+  a.flash.position.z+=weg
+  if(!r)a.mag.position.z+=weg
   f.knopf.rotation.x=2*Math.PI*(ramp(p,.745,.909)+hub(p,.05,.14,.14,.21)*.24)+.7*pruefen
  }else if(id==='sw500')fuenf(a,g,v)
  else if(id==='g28')f.fang.rotation.z=-.58*(v.leer?1-ramp(p,.802,.864):+!g.mag)
@@ -150,14 +163,16 @@ export function hand63(a,g,v,main,off,track){
   const weg=hub(p,vor,Math.min(out-.02,vor+.095),out+(halten?.025:-.035),holen)
   const ein=hub(p,out+.034,holen+.043,id==='pkm'?insert:lock+.021,id==='pkm'?.587:lock+.139)
   const [x,y,z]=a.magHold
-  greifen(a.mag,x,y,z,weg)
-  greifen(p<lock?a.spare:a.mag,x,y,z,ein)
+  if(!wechselgriff(a,r,p,lock,holen,track,off)){
+   greifen(a.mag,x,y,z,weg)
+   greifen(p<lock?a.spare:a.mag,x,y,z,ein)
+  }
   if(id==='pkm'){
    greifen(f.deckel,-38,17,222,Math.max(hub(p,.01,.065,.157,.203),hub(p,.633,.681,.773,.823)))
    if(f.kontakt&&f.gurt.visible)greifen(f.kontakt,-8,9,0,Math.max(hub(p,.148,.212,.252,.312),hub(p,.536,.59,.624,.659)))
    if(v.leer)greifen(a.slide,55,11,-136,hub(p,.783,.854,.931,.997))
   }
-  if(id==='g11')greifen(f.knopf,-7,0,14,hub(p,.7,.765,.913,.992))
+  if(id==='g11')greifen(f.knopf,-13,0,14,hub(p,.71,.792,.913,.992))
   if(v.leer&&id==='stgw57')greifen(a.slide,59,12,-204,hub(p,.702,.755,.913,.993))
   if(v.leer&&id==='g28')greifen(f.fang,-9,-9,1,hub(p,.708,.799,.865,.961))
  }else if(f.streifen){
@@ -165,7 +180,7 @@ export function hand63(a,g,v,main,off,track){
   if(id==='k31')track(main.g,a.slide,48,12,-16,.02,.16,-.07,r?Math.max(hub(p,.012,.083,.189,.276),hub(p,.721,.799,.89,.987)):hub(age,.093,.213,.631,.778))
  }else if(id==='ksg'){
   if(!a.supports[g.support])track(off.g,f.pumpe,-23,-32,0,.036,.15,1.24)
-  if(r)greifen(f.patrone,-14,-12,4,hub(t,.09,.36,r.duration-.31,r.duration))
+  if(r)track(off.g,f.patrone,-10,-27,22,.063,.16,-.27,hub(t,.06,.33,r.duration-.29,r.duration))
  }else if(id==='sw500'&&r){
   greifen(f.trommel,-24,-22,9,hub(t,.02,.18,r.duration-.2,r.duration))
   const h=r.marks?.filter(m=>m[1]==='shell').reduce((w,[bis])=>Math.max(w,hub(t,bis-.45,bis-.26,bis-.03,bis+.138)),0)

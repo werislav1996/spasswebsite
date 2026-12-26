@@ -198,24 +198,52 @@ export function legend(g,label,x,y,z,w,h,ry=0,rx=0,col='#faefcf'){
   return plaque;
 }
 export function sleeve(parent,side){
-  // Diese Hülse wird zwischen Ellenbogen und Manschette gespannt.
-  const g=group(parent);
-  geometry(g,new T.CylinderGeometry(43,65,1,13),orange,0,0,0,1,1,1);
-  for(const [y,r,h,c] of [[.41,50,.16,coal],[.474,49,.046,K],[.294,50,.044,white],
-    [.235,51,.055,orange],[.196,52,.028,white],[-.21,62,.07,0xc9491c],[-.26,62,.026,K]]){
-    cyl(g,c,0,y,0,r,h);
+  // Stoff zwischen Ellbogen und Bund. Die Ringe folgen einer schrägen
+  // Faltkante. Auf den Höhen liegt später die Skalierung des Unterarms.
+  const stoff=group(parent),bund=group(parent)
+  stoff.name='Arbeitsärmel';bund.name=side<0?'Manschette-L':'Manschette-R'
+  const naht=0xb63d19,licht=0xff8b39
+  let vorher
+  for(const [y,r,schraeg,c] of [
+    [-.65,65,0,naht],[-.26,60,.014,orange],[-.225,62,.014,naht],[-.204,58,.011,coal],
+    [-.171,59,.003,orange],[-.102,56,-.033,orange],[-.065,60,-.028,licht],[-.012,54,-.017,naht],
+    [.08,55,.039,orange],[.103,57,.041,licht],[.146,51,.038,naht],[.226,51,-.016,orange],
+    [.255,52,-.018,licht],[.298,47,-.025,naht],[.424,41,.012,orange],[.5,38,0,naht]
+  ]){
+    const ring=[]
+    for(let j=0;j<16;j++){
+      const a=PI*j/8,x=Math.sin(a),z=Math.cos(a),w=r+1.9*Math.sin(a*3+y*17)
+      ring.push([x*w,y+schraeg*x,z*w*.95,x,0,z])
+    }
+    if(vorher)for(let i=0;i<16;i++){
+      const k=(i+1)%16
+      facette(stoff,i===5?naht:c,vorher[i],vorher[k],ring[k],ring[i])
+    }
+    vorher=ring
   }
-  for(let i=0;i<8;i++){
-    const a=2*PI*i/8;
-    box(g,iron,47*Math.sin(a),.412,47*Math.cos(a),6,.099,3,0,a,0);
-  }
-  for(let i=0;i<4;i++)oval(g,i%2?0xe7541d:orange,0,.116-.1*i,0,55+i*2,.06,55+i*2);
   if(side<0){
-    for(const [x,y,z,r] of [[30,.071,40,14],[16,.012,50,9],[4,.047,52,5],[30,-.08,46,5],[-6,.129,49,5],[38,.12,35,3],[23,.124,43,3]]){
-      oval(g,K,x,y,z,r,.003*r,r);
+    for(const [x,y,z,r] of [[30,.071,40,13],[16,.012,50,8],[4,.047,52,5],[30,-.08,46,5],[-6,.129,49,5],[38,.12,35,3],[23,.124,43,3]]){
+      oval(stoff,K,x,y,z,r,.0023*r,r)
     }
   }
-  return g;
+  // Alle Teile am Handgelenk in festen Modellmassen. Die Steppnaht,
+  // der reflektierende Saum und der Verschluss behalten ihre Breite.
+  for(const [y,r,h,c] of [[-43,48,46,orange],[-60,50,5,white],[-45,49,11,white],
+      [-26,46,10,naht],[-20,44,38,coal],[-34,45,5,K],[-4,44,7,K],[1,38,8,iron]]){
+    cyl(bund,c,0,y,0,r,h)
+  }
+  for(let i=0;i<20;i++){
+    const a=i*PI/10,x=Math.sin(a),z=Math.cos(a)
+    box(bund,i%5?iron:K,43*x,-19,43*z,4,23,3,0,a)
+    box(bund,i%5?steel:brass,44*x,-30,44*z,5,1.8,1.5,0,a)
+  }
+  for(const s of [-1,1]){
+    box(bund,K,44*s,-18,0,5,22,32)
+    box(bund,steel,47*s,-18,0,2,16,26)
+    box(bund,leather,49*s,-18,0,3,11,22)
+    cyl(bund,nickel,51*s,-18,5,3,2,0,0,PI/2)
+  }
+  return {stoff,bund}
 }
 export function glove(parent,side){
   // Die rechte Hand umfasst die Griffachse. Die zweite ist gespiegelt.
@@ -236,30 +264,46 @@ export function glove(parent,side){
   for(let i=0;i<3;i++)streak(palm,iron,48.2,-5,9+i*3,9-i,1.1,.73);
   oval(palm,coal,10,-13,36,28,30,16);
   oval(palm,coal,24,-19,39,29,32,28);
+  // Die Finger beugen sich jeweils um den Knöchel. Die Spitze bleibt
+  // ein Kind des Mittelglieds, auch auf dem gespiegelten Handschuh.
+  const glieder=[]
   for(let i=0;i<3;i++){
-    const y=8-i*17,tip=35-i*2;
-    oval(palm,iron,29,y,-13,14,10,13);
-    rod(palm,coal,[31,y,-8],[24,y,-26],10);
-    oval(palm,K,23,y,-26,11,9,11);
-    rod(palm,skin,[23,y,-28],[-6,y,-30+i*2],8.4);
-    oval(palm,skin,-7,y,-29+i*2,9,8,9);
-    rod(palm,skin,[-7,y,-29+i*2],[-19,y-1,-14+i*2],7.5);
-    oval(palm,shade,-18,y-1,-13+i*2,8,7,7);
-    rod(palm,shade,[5,y+6,-34+i*2],[4,y-4,-36+i*2],.9);
-    box(palm,K,tip,y,-6,5,3,14,.25);
+    const y=8-i*17,k=1-i*.077,r=8.6-i*.42
+    oval(palm,iron,29,y,-13,14,10,13)
+    box(palm,K,39-2*i,y,-12,5,11,14,.15)
+    rod(palm,coal,[31,y,-8],[24,y,-26],10)
+    oval(palm,K,23,y,-26,11,9,11)
+    const mitte=group(palm,23,y,-26),ende=group(mitte,-30*k,0,-4)
+    mitte.name=['Mittelfinger','Ringfinger','Kleiner Finger'][i]
+    ende.name='Fingerkuppe'
+    rod(mitte,skin,[0,0,0],[-30*k,0,-4],r)
+    rod(mitte,leather,[-1,0,0],[-6,0,-.8],r+1.5)
+    rod(mitte,shade,[-18,4,-10.6],[-17,-4,-10.8],.82)
+    oval(mitte,skin,-30*k,0,-4,9,8,9)
+    rod(ende,skin,[0,0,0],[-12*k,-1,16*k],r-.86)
+    oval(ende,shade,-11*k,-1,16*k,7.5,7,7.4)
+    oval(ende,0xecccc0,-16*k,-.7,14*k,2.8,4.6,5,-.1,-.52)
+    glieder.push({mitte,ende})
   }
-  const finger=group(palm,30,25,-7);finger.name='Zeigefinger';
-  rod(finger,coal,[0,0,0],[-4,5,-27],10);
-  oval(finger,skin,-5,5,-27,9,9,10);
-  rod(finger,skin,[-6,5,-27],[-18,6,-42],8.5);
-  oval(finger,shade,-18,6,-42,8,8,9);
-  rod(finger,skin,[-19,6,-42],[-34,6,-42],7);
-  oval(finger,skin,-33,6,-42,8,7,7);
-  const thumb=group(palm,10,9,32);
-  oval(thumb,coal,-6,5,-3,18,20,16);
-  rod(thumb,skin,[-5,6,-1],[-29,14,-16],11);
-  rod(thumb,skin,[-29,14,-16],[-31,16,-38],9.5);
-  oval(thumb,skin,-31,16,-38,9,9,10);
-  oval(thumb,nickel,-38,17,-37,2.5,6,7);
-  return {g,finger,thumb,side};
+  const finger=group(palm,30,25,-7);finger.name='Zeigefinger'
+  rod(finger,coal,[0,0,0],[-4,5,-27],10)
+  oval(finger,iron,-3,6,-19,10,9,8)
+  oval(finger,skin,-5,5,-27,9,9,10)
+  const druck=group(finger,-5,5,-27);druck.name='Abzugsfinger'
+  rod(druck,skin,[0,0,0],[-13,1,-15],8.5)
+  oval(druck,shade,-13,1,-15,8,8,9)
+  rod(druck,skin,[-14,1,-15],[-29,1,-15],7)
+  oval(druck,skin,-29,1,-15,8,7,7)
+  oval(druck,0xf2c7a2,-28,1,-20.5,5,4.4,2.5)
+  const thumb=group(palm,10,9,32);thumb.name='Daumenwurzel'
+  oval(thumb,coal,-6,5,-3,18,20,16)
+  rod(thumb,leather,[-5,6,-1],[-20,12,-11],13)
+  rod(thumb,skin,[-17,11,-9],[-29,14,-16],11)
+  oval(thumb,skin,-29,14,-16,11,11,11)
+  const daumen=group(thumb,-29,14,-16);daumen.name='Daumenkuppe'
+  rod(daumen,skin,[0,0,0],[-2,2,-22],9.5)
+  oval(daumen,skin,-2,2,-22,9,9,10)
+  oval(daumen,0xf6cfad,-10,3,-20,2.3,6.1,7.2)
+  rod(daumen,shade,[-8,-4,-3],[-9,5,-4],.94)
+  return {g,finger,thumb,side,glieder,druck,daumen}
 }

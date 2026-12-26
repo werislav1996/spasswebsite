@@ -10,6 +10,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 63 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
+[**Update 4.1 · neue Ladebewegungen, Hände und 16 überarbeitete Waffenmodelle**](UPDATE-4.1.md)
+
 [**Update 4.0 · alle 16 neuen Waffenfundorte und Änderungen an den 13 Karten**](UPDATE-4.md)
 
 [**Arsenal und Waffenwerkstatt · 63 Modelle**](ARSENAL.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der HK G36C und **T** schaltet den Lauf um.

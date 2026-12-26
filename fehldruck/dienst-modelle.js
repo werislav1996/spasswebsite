@@ -79,7 +79,7 @@ export function seams(shape,body,limbs,l){
   }
  }
 }
-function radio(shape,body,head,headset){
+function radio(shape,body,head,headset,funker){
  shape(body,black,.191,.497,.223,.116,.147,.085,0,-.13,0,-.19)
  shape(body,0x8d927c,.197,.527,.268,.086,.023,.014,0,-.13,0,-.19)
  for(let i=0;i<3;i++)shape(body,trim,.192-.004*i,.492-.015*i,.27,.063,.007,.012,0,-.13,0,-.19)
@@ -87,6 +87,13 @@ function radio(shape,body,head,headset){
  shape(body,rubber,.133,.509,-.265,.22,.075,.143)
  shape(body,rubber,.207,.703,-.249,.019,.397,.021,0,-.103)
  shape(body,grey,.207,.904,-.269,.026,.031,.026)
+ // Die lange Stabantenne bleibt im Fernmodell am Funkgerät.
+ if(funker){
+  shape(body,rubber,.221,.965,-.269,.026,.151,.026,0,0,0,-.218)
+  shape(body,rubber,.275,1.109,-.269,.023,.166,.023,0,0,0,-.475)
+  shape(body,brass,.317,1.187,-.269,.031,.059,.031,0,0,0,-.475)
+  shape(body,black,.333,1.218,-.269,.034,.022,.034,0,0,0,-.475)
+ }
  if(!headset)return
  for(const s of [-1,1]){
   shape(head,rubber,s*.168,.031,.012,.024,.15,.038,0,.09,0,-s*.09)
@@ -98,7 +105,7 @@ function radio(shape,body,head,headset){
  shape(head,0x30302e,-.078,-.069,.22,.047,.026,.029,6,0,0,R)
 }
 export function wear(shape,body,head,limbs,id,grade){
- if(id==='compact'||grade||id==='carbine'||id==='boss')radio(shape,body,head,id!=='carbine'||!!grade)
+ if(id==='compact'||grade||id==='carbine'||id==='boss')radio(shape,body,head,id!=='carbine'||!!grade,id==='compact')
  if(id==='uzi'){
   // Enger Kopfschutz und vier schmale Taschen über dem Gurt.
   for(const s of [-1,1])shape(head,0x254348,s*.169,.008,.009,.149,.055,.157,2,0,0,R)
@@ -157,8 +164,13 @@ export function wear(shape,body,head,limbs,id,grade){
    shape(body,trim,x,.32+x*.771,.288,.052,.049,.022,0,0,0,.59)
   }
   if(id==='double')for(const {arm,side:s} of limbs){
-   shape(arm,pack,s*.019,-.005,0,.25,.192,.285,6,0,0,-s*.22)
-   shape(arm,0x63655a,s*.039,-.011,0,.232,.159,.286,6,0,0,-s*.22)
+   // Zwei überlappende Schalen mit schräger Kante am Oberarm.
+   shape(arm,rubber,s*.048,-.013,0,.302,.229,.342,6,0,0,-s*.24)
+   shape(arm,0x63655a,s*.057,.018,0,.303,.197,.345,6,0,0,-s*.24)
+   shape(arm,pack,s*.119,-.102,0,.166,.127,.29,6,0,0,-s*.31)
+   for(const d of [-1,1])for(const y of [-.019,.027])
+    shape(arm,cream,s*.08,y,.168*d,.17,.021,.014,0,0,0,-s*.24)
+   shape(arm,steel,s*.211,.001,0,.046,.024,.046,2,0,0,R)
   }
  }else if(id==='lmg'){
   shape(body,pack,0,.301,-.287,.475,.529,.207,6)

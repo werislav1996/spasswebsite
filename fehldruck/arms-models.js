@@ -94,11 +94,15 @@ function abzug(a){
 // Die Messingpunkte sitzen unter den Kontrollöffnungen im Magazinkörper.
 // Sichtstreifen am Magazin. Ein durchgehendes Messinggitter wird einmal
 // gebacken. Seine Zeichenspanne endet an der letzten belegten Reihe.
-function witness(parent,n,x,y,z,span,width,strip=false){
+function witness(parent,n,x,y,z,span,width,strip=false,gegenueber=0){
   const holder=group(parent,x,y,z),step=span/n,r=step*.39;
   holder.rotation.y=x>0?PI:0;holder.userData.span=span;
   box(holder,K,0,-span/2,0,2.1,span+3,width+3);
   for(const side of [-1,1])box(holder,steel,-1.6,-span/2,side*(width/2+1.5),1.8,span+4,2.1);
+  if(gegenueber){
+    box(holder,K,gegenueber,-span/2,0,2.1,span+3,width+3);
+    for(const s of [-1,1])box(holder,steel,gegenueber+1.6,-span/2,s*(width/2+1.5),1.8,span+4,2.1);
+  }
   const rounds=group(holder);rounds.name='Sichtpatronen';
   for(let j=0;j<n;j++){
     const yy=-(j+.5)*step;
@@ -110,6 +114,12 @@ function witness(parent,n,x,y,z,span,width,strip=false){
       barrel(rounds,brass,yy,0,r,width*.76,-1.33);
       barrel(rounds,nickel,yy,width*.39,r*1.04,1.57,-1.33);
       oval(rounds,0xc88243,-1.33,yy,-width*.39,r*.91,r*.86,width*.145);
+    }
+    // Beide Fenster des XM25 teilen eine einzige Zeichenspanne pro Patrone.
+    if(gegenueber){
+      barrel(rounds,brass,yy,0,r,width*.76,gegenueber+1.33);
+      barrel(rounds,nickel,yy,width*.39,r*1.04,1.57,gegenueber+1.33);
+      oval(rounds,0xc88243,gegenueber+1.33,yy,-width*.39,r*.91,r*.86,width*.145);
     }
     if(j===0)rounds.userData.indices=rounds.userData.build.i.length;
     if((j+1)%5===0)box(holder,nickel,-1.8,yy,-width/2-3.1,2.3,1.8,3);
