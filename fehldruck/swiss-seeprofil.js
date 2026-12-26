@@ -40,6 +40,7 @@ export function profil(x,s){
  return [1,2,3].map(j=>mix(a[j],b[j],u))
 }
 export const ufer=(x,s)=>s*profil(x,s)[0]
+export const feuer={x:392,z:ufer(392,1)-14}
 
 export function imSee(m,{x,z}){
  if(z<ufer(x,-1)||z>ufer(x,1))return false

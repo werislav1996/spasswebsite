@@ -29,7 +29,9 @@ for(const n of folge){
    // Wand endet er bereits auf der Höhe des oberen Nachbarraums.
    const ende=m.ways.filter(w=>w.kind==='stairs'&&(w.a.i===r.i||w.b.i===r.i)).map(w=>w.a.i===r.i?w.b:w.a)
     .find(p=>Math.abs(p[richtung]-wand)<.01&&(quer?p.x:p.z)>=von&&(quer?p.x:p.z)<=bis)
-   const blatt=m.doors.find(p=>p.from===r.name&&Math.abs(p[richtung]-wand)<.01&&(quer?p.x:p.z)>=von&&(quer?p.x:p.z)<=bis)
+   // An der Kulissentür in Bern liegt die Schwelle auf der Höhe
+   // der Glasbrücke, drei Meter über dem Boden des Zielraums.
+   const blatt=m.doors.find(p=>(p.from===r.name||p.to===r.name)&&Math.abs(p[richtung]-wand)<.01&&(quer?p.x:p.z)>=von&&(quer?p.x:p.z)<=bis)
    const q={n,raum:r.name,seite,von,bis,wand,y:blatt?blatt.y-blatt.h/2:ende?.y??r.y,frei:false}
    vorfall.push(q)
    const test=t=>{
@@ -61,11 +63,12 @@ if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(vorfall,null,1))
 const keineTueren=[
  '1/Wohnzimmer/N','13/Pförtnerloge/N','13/Westfenster/N','13/Westfenster/W',
  '13/Kartenraum West/N','13/Leitstand/N','13/Gerätebucht Ost/N','13/Werkstattfenster/E',
+ '13/Prüfgalerie/S','13/Hallenpodest/E',
  '9/Gasthaus/S','9/Bergstation/W','9/Bergstation/W','9/Bergstation/E',
  '12/Glasbrücke/N','12/Setzerei/S','12/Zeitungsbüro/S','12/Dachatelier/S','12/Dachatelier/S'
 ]
 assert.deepEqual(vorfall.filter(q=>!q.frei).map(q=>[q.n,q.raum,q.seite].join('/')).sort(),keineTueren.sort())
 // Die neuen Flure und der Altstadtblock ersetzen vier alte Wandausschnitte.
 // Pro Kapitel prüfen, damit sich ein fehlender und ein zusätzlicher nicht aufheben.
-assert.deepEqual(folge.map(n=>vorfall.filter(q=>q.n===n).length),[74,62,39,107,49,38,39,61,78,54,38,40,62])
+assert.deepEqual(folge.map(n=>vorfall.filter(q=>q.n===n).length),[74,62,39,107,49,38,39,77,78,54,38,40,62])
 console.log(vorfall.length-keineTueren.length,'beidseitig begehbare Wandausschnitte,',keineTueren.length,'Fenster und Brüstungen.')

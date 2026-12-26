@@ -4,6 +4,7 @@ import {groups,validConfig,waehleTeil,config,festeMündung,muendungsText} from '
 import {festerLauf} from './werkstatt-teile.js'
 import {ansichten,sichtbareTeile,trenneSchild} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
+import {fundstelle} from './swiss-reserven.js'
 import {klassen} from './trageplan.js'
 import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {schussbild} from './streuung.js'
@@ -37,6 +38,7 @@ const html=`
   </div>
   <div class="benchForm">
    <label>Modell<select id="benchGun"></select></label>
+   <small id="benchFund" class="teilHinweis" hidden></small>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>
    <p id="benchVariantNote" class="teilSperre"></p>
@@ -180,6 +182,8 @@ export function attachBench(onclose){
   const w={mods,variant:global,load:book.load}
   const active=variantFor(w,g)
   applyDefault(w,g)
+  el('Fund').hidden=!fundstelle[id]
+  el('Fund').textContent=fundstelle[id]?fundstelle[id]+' · Blauer Spind':''
   const spec=weaponSpec(w,g)
   if(id!=='shield')ansicht=null
   else ansicht??='all'

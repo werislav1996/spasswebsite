@@ -76,6 +76,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   quelle('Pumpenraum','waterJet',.43,12,.71)
   quelle('Pumpenraum','rotor',.14,10,.66)
   quelle('Kabelkammer','vaultVent',.28,13,1.23)
+  if(sw.phase>=3&&sw.phase<=5)schlag('Leitstand','tick',1.83,7,.13,1.09)
   quelle('Leitstand','vaultVent',.16,8,1.46)
   quelle('Eingang Fahrzeughalle','diesel',.48,20,.85)
   if(t<12)bed('diesel',{x:-46,y:11,z:106-t*4.55},.43,21,.93,.15,'swiss/Anlieferung')
@@ -114,6 +115,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   regen(9,{x:-2.35,y:1.6,z:22.95},1)
   if(sw.auftakt?.ausgeruestet)einmal('Nachbarwohnung','swissTuer',7,.68,.29)
   quelle('Drucksaal','rotor',.46,23);quelle('Versand','belt',.25,15)
+  schlag('Marktplatz','roller',8.15,23,.17,.85)
   schlag('Drucksaal','roller',1.36,22,.315)
   quelle('Hofdurchfahrt','belt',.24,38,.86)
   quelle('Instandhaltung','rotor',.13,18,.72)
@@ -146,6 +148,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   quelle('Aussentreppe','roofWind',.11,23,1.08)
   quelle('Bodenstrom','diesel',.115,12,.78)
   quelle('Bandzufuhr','belt',.17,12,1.12)
+  schlag('Sortierband','roller',8.1/.86,14,.16,1.18)
   quelle('Sortierband','belt',.31,15,1.26)
   quelle('Rücklauf','belt',.19,9,.93)
   quelle('Frachtwaage','belt',.18,12,.82)
@@ -158,8 +161,12 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   schlag('Fahrspur','reversePulse',4.69,10,.2,1.14)
   if(!drinnen)schlag('Busgarage','reversePulse',6.37,25,.19,.96)
  }
- if(n===3){quelle('Waschplatz','waterJet',.56,12,1.21);quelle('Küche','vaultVent',.19,8)}
+ if(n===3){
+  quelle('Waschplatz','waterJet',.56,12,1.21);quelle('Küche','vaultVent',.19,8)
+  schlag('Parkfelder','airValve',11.13,29,.18,.78)
+ }
  if(n===4){
+  schlag('Galerie','drip',5.19,10,.14,1.23)
   const ufer=Math.max(0,Math.min(1,(p.z-24)/47.5))
   bed('quayWater',null,(drinnen?.024:.142)*ufer,1,.97,.21,'swissWasser')
   // Der Keller verbraucht die einmalige Meldung im Wohnzimmer nicht.
@@ -173,6 +180,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   schlag('Wohnzimmer','tick',1,8,.12,.932)
  }
  if(n===5){
+  schlag('Kaiweg','chain',6.81,17,.18,.96)
   quelle('Reusswehr','waterJet',.39,15,.78)
   quelle('Kühlraum','vaultVent',.24,11,.84)
   schlag('Alte Markthalle','roller',7.61,23,.26,.91)
@@ -188,6 +196,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   }
  }
  if(n===6){
+  quelle('Landefeld','roofWind',.14,32,1.12)
   quelle('Flughalle','vaultVent',.112,16,.76)
   // Ein Seilzug auf der Laufkatze. Beim Umkehren sinken Pegel und Drehzahl.
   const kran=kranOrt(m,t),nah=dist(p,kran)<55
@@ -203,6 +212,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
  if(n===7){
   // Das gemeinsame Wasserbett reagiert schon auf den Hallraum des Stollens.
   // Nur der Sturz selbst bekommt eine gerichtete Quelle unter der Brücke.
+  quelle('Steinbrücke','roofWind',.16+.045*Math.sin(t*.67),29,1.09)
   const fall=m.reussfall,gleis=m.werksbahn
   bed('waterJet',fall,drinnen?.064:.59,56,.89,.18,'swiss/Reussfall')
   schlag('Felsgang','drip',2.85,13,.29)
@@ -211,6 +221,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
    history.set('Werksbahn',true)
  }
  if(n===8){
+  quelle('Filmarchiv','vaultVent',.115,11,.86)
   quelle('Maschinensaal','rotor',.384,18,.834);quelle('Pumpenraum','pipeAir',.38,14,1.044)
   if(sw.freigabe!=null&&sw.rollweg<1)schlag('Fahrzeughalle','reversePulse',1.31,26,.25,.76)
   quelle('Rückkühler','rotor',.23,18,.63);quelle('Abluft','vaultVent',.27,13,.8)
@@ -220,6 +231,7 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   einmal('Regie','swissSet',14,.64);schlag('Druckschleuse','airValve',7.31,12,.28)
  }
  if(n===9){
+  quelle('Helideck','roofWind',sw.seat?0:.18+.034*Math.sin(t*.83),20,1.18)
   quelle('Talperron','liftCable',.31,26,.78)
   quelle('Bergperron','liftDrive',.32,37,.84)
   schlag('Trockenraum','drip',4.18,7,.14)
@@ -241,11 +253,13 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   quelle('Wehrsteg','quayWater',.29,13,.91)
   quelle('Werkbucht','rotor',.13+.022*Math.sin(t*.53),14,.56)
   if(!fern){
+   schlag('Nordhalle','reversePulse',8.63,24,.16,1.04)
    schlag('Rolltor West','drip',4.13,12,.24,.87)
    schlag('Westhangar','roller',9.79,22,.17,1.29)
   }
  }
  if(n===11){
+  schlag('Messstrecke','chain',9.38,54,.21,.82)
   quelle('Uferweg','quayWater',.24,26,.83)
   schlag('Kohlenkai','chain',4.73,37,.24,.67)
   quelle('Uferseite','liftCable',.16,22,.73)
@@ -258,6 +272,8 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   loop('chainRun',kies?Math.min(.16,Math.abs(v.speed)*.016):0,0,.14,3700,.72,'thunKies')
  }
  if(n===12){
+  const druck=sw.sendeschritt===3&&t-sw.sendestart<1.35
+  quelle('Publikumsfoyer','belt',druck?.24:0,12,1.34)
   if(!sw.signal)einmal('Lauben','swissNachricht',22,.64)
   quelle('Aareufer','quayWater',.17,14,1.06)
   const lift=sw.ride.flotte.find(v=>v.id==='lift')

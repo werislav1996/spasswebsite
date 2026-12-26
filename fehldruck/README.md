@@ -8,9 +8,11 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ALPENROT-2412.md#zugschutz-und-predator) schützt du acht Techniker in der letzten Werksbahn von Sonnrain. Der [Bildvergleich](previews/alpenrot-2412/index.html) zeigt die 13 Kapitel mit den aktuellen Grundrissen. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) beschreibt den Stand vor dem [Umbau der 13 Kapitel](LEVELDESIGN.md). Der [lokale Nachtest](ORTSPRUEFUNG.md) dokumentiert die Änderungen in Kloten, Luzern, Schöllenen, Schattenried und Bern. Die [Anleitung für den steuerbaren Anflug in Adlerauge](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) enthält auch die Tasten für Controller und Touch.
 
-**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 47 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
+**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 63 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
-[**Arsenal und Waffenwerkstatt · alle 47 Modelle**](ARSENAL47.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der HK G36C und **T** schaltet den Lauf um.
+[**Update 4.0 · alle 16 neuen Waffenfundorte und Änderungen an den 13 Karten**](UPDATE-4.md)
+
+[**Arsenal und Waffenwerkstatt · 63 Modelle**](ARSENAL.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der HK G36C und **T** schaltet den Lauf um.
 
 **U → Lauf** ändert Länge und Profil. **U → Mündung** bietet bei 33 Modellen einen Dämpfer und bei 32 davon eine Bremse. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
 

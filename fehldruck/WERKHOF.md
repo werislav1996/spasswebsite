@@ -6,7 +6,7 @@
 
 Wähle **Überleben → Einsatz starten**. Im Erdgeschoss der Disposition steht das beschädigte Funkaggregat hinter dem Tresen. Es hat 1’000 Punkte. Du hast eine Korrex 9, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
 
-- **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 47 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung der beiden Hauptplätze und des Seitenplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
+- **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 63 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung der beiden Hauptplätze und des Seitenplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
 - **Ostwand** · Am Leitstand wählst du während einer Welle mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
 - **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Nach 2,5 Sekunden ungestörter Arbeit in Reichweite mit freier Sicht verliert das HQ 85 Punkte. Nach einer Welle hast du 20 Sekunden Zeit. Für 300 Credits reparierst du bis zu 150 Punkte. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
 

@@ -59,7 +59,7 @@
  #bench .benchArt{display:contents}
  #bench .benchForm{display:contents}
  #bench .benchForm>label:first-child{order:-3}
- #benchViews{order:-2}
+ #benchFund,#benchViews{order:-2}
  #bench .benchStage{order:-1}
  #bench #benchStats{order:2}
  #bench #benchReset{order:3}

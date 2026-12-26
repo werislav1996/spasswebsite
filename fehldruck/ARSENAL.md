@@ -2,9 +2,9 @@
 
 [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
 
-Die 3D-Werkstatt führt **47 Grundmodelle**. Der Schiessstand hat **48 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
+Die 3D-Werkstatt führt **63 Grundmodelle**. Der Schiessstand hat **64 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
 
-Die [aktuelle Übersicht für alle 47 Modelle](ARSENAL47.md) nennt Kapazitäten, Schäfte und Optiken. Die folgenden Detailtabellen dokumentieren die 31 bisherigen Modelle und deren Fundorte vor der Erweiterung. Für die aktuelle Teilewahl gilt der Eintrag in der Werkstatt.
+Die [Fundortliste zu Update 4.0](UPDATE-4.md) zeigt die 16 neuen Modelle in Spielreihenfolge. Die [Übersicht zu den bisherigen 47 Modellen](ARSENAL47.md) nennt Kapazitäten, Schäfte und Optiken. Die folgenden Detailtabellen dokumentieren die 31 bisherigen Modelle und deren Fundorte vor der Erweiterung. Für die aktuelle Teilewahl gilt der Eintrag in der Werkstatt.
 
 ## So liest du die Tabellen
 

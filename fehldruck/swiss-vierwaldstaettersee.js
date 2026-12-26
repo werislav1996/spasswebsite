@@ -1,7 +1,7 @@
 import {vorOrt} from './swiss-fahrzeugrahmen.js'
 // Vierwaldstättersee, 05.10 Uhr. +x folgt dem verdichteten Seeweg,
 // +z ist auf den geraden Stücken Steuerbord. Alle Grate sind ortsfest.
-import {profil,ufer,seespiegel,rechts,links} from './swiss-seeprofil.js'
+import {profil,ufer,feuer,seespiegel,rechts,links} from './swiss-seeprofil.js'
 import {hafenbild} from './swiss-seehaefen.js'
 import {werft} from './swiss-werft-06.js'
 
@@ -426,6 +426,14 @@ function wasser(root,k,c,bewegt,m){
     float licht=pow(max(0.,dot(normalize(vec3(-.65,.29,.84)),vec3(blick.x,-blick.y,blick.z))),34.);
     see+=vec3(.54,.324,.16)*licht*(.3+.66*smoothstep(.39,1.,w+rand*.23));
     see+=vec3(.36,.41,.4)*smoothstep(.87,1.22,w)*fein*detail;
+    // Gebrochene Reflexion der drehenden Laterne auf dem Wellengang.
+    vec2 zumTurm=vec2(${feuer.x.toFixed(2)},${feuer.z.toFixed(2)})-p;
+    if(dot(zumTurm,zumTurm)<3600.){
+     vec2 strahl=vec2(sin(zeit*.91),cos(zeit*.91));
+     float quer=abs(dot(zumTurm,vec2(strahl.y,-strahl.x))+w*2.);
+     float spur=(1.-smoothstep(.7,5.,quer))*(1.-smoothstep(6.,60.,length(zumTurm)));
+     see+=vec3(.97,.57,.22)*spur*smoothstep(.21,.96,w+rand*.48);
+    }
     float randwelle=1.-smoothstep(.18,2.3,abs(breite-.52*w));
     float gischt=randwelle*step(.01,breite)*(.22+.45*rand);
     if(wind.w>.0){

@@ -8,6 +8,7 @@ import {karte,untergrund} from '../swiss-karte.js'
 import {folge,kennung} from '../swiss-reihenfolge.js'
 import {angle,dist,face,stand} from '../space.js'
 import {gang} from '../swiss-wege.js'
+import {helideck} from '../swiss-oberalp-lage.js'
 const protokoll=[]
 for(const n of folge){
  const start=newGame(false,kennung(n)),m=karte(start.op),probe=[]
@@ -22,6 +23,9 @@ for(const n of folge){
   const q={n,name:p.name,blick:[],hin:0,zurueck:0}
   probe.push(q)
   const s=structuredClone(start)
+  // Am Berg sind beide Helis schon vor Ankunft zu Fuss aufgestellt.
+  // Auch beim Teilstart vor der Suche nach dem freien Stand einsetzen.
+  if(n===9&&p.name==='Helideck'){s.p.x=p.x;helideck(s)}
   const frei=r=>Math.abs(untergrund(m,r.x,r.z,r.y)-r.y)<.23&&stand(s,r.x,r.y,r.z,.33,1.76)
   if(!frei(p)){
    // Karren, Bus, Helikopter, Konvoi und Vorführpanzer dürfen nicht

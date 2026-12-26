@@ -1,3 +1,4 @@
+import {reserveschraenke} from './swiss-reserven.js'
 // Interne Kapitelnummer, Raum, Waffe, x/z, Vierteldrehung und Unterlage.
 // Nur die beleuchteten Spinde enthalten Sonderausrüstung. Alle Punkte
 // liegen an einer Wand, mit Griffseite zum begehbaren Raum.
@@ -43,11 +44,11 @@ const grau=0x44505a,band=0x28353f,stahl=0x91a3ae,holz=0xab7a4d,messing=0xe7b457
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]
- for(const [raum,waffe,x,z,dreh,traeger] of plan[m.n]){
+ for(const [raum,waffe,x,z,dreh,traeger] of [...plan[m.n],...reserveschraenke(m.n)]){
   const {y:boden,phase}=m.nodes[raum],winkel=dreh*Math.PI/2
   const c=Math.round(Math.cos(winkel)),s=Math.round(Math.sin(winkel))
-  const selten=traeger==='spind',tisch=traeger==='werkbank'
-  const id=m.id+'/'+raum+'/auslage',h=selten?.83:tisch?.91:.68
+  const reserve=traeger==='reserve',selten=traeger==='spind',tisch=traeger==='werkbank'
+  const id=m.id+'/'+raum+'/auslage',h=selten||reserve?.83:tisch?.91:.68
   function teil(u,v,t,w,H,d,farbe,stil=6){
    const b={kind:'sbau',bau:true,auslage:id,room:raum,id,mat:stil===19?'wood':'metal',farbe,stil,
     x:x+c*u+s*t,y:boden+v,z:z+c*t-s*u,w:s?d:w,h:H,d:s?w:d}
@@ -63,24 +64,25 @@ export function auslagen(m){
    teil(0,.175,-.34,1.46,.143,.095,stahl)
    teil(0,h+.149,-.429,1.84,.298,.061,grau)
   }else{
-   teil(0,(h-.076)/2,0,1.79,h-.076,.906,selten?0x264748:0x735435,selten?6:19)
+   teil(0,(h-.076)/2,0,1.79,h-.076,.906,reserve?0x213c51:selten?0x264748:0x735435,selten||reserve?6:19)
    for(const j of [-1,1]){
     teil(.721*j,(h-.076)/2,.455,.055,h-.076,.021,band)
     teil(.473*j,h-.216,.472,.271,.044,.044,stahl)
    }
   }
-  if(selten){
+  if(selten||reserve){
    // Offene Vorderseite, Einlage auf dem Deck, kaltes Arbeitslicht.
    // Die Rückwand sperrt Sicht- und Griffstrahl auch im Nebenraum.
-   teil(0,1.41,-.49,1.84,1.16,.056,0x214345)
+   teil(0,1.41,-.49,1.84,1.16,.056,reserve?0x15293c:0x214345)
    for(const j of [-1,1]){
-    teil(j*.892,1.41,0,.056,1.16,.93,0x326164)
+    teil(j*.892,1.41,0,.056,1.16,.93,reserve?0x315571:0x326164)
     teil(j*.892,1.85,.47,.056,.164,.018,messing,12)
    }
    teil(0,2.017,-.026,1.84,.054,.982,band)
    teil(0,1.964,.333,1.51,.052,.143,0xc4fff6,12)
    teil(0,1.764,-.453,1.49,.039,.021,0x63dfcf,12)
-   for(const u of [-.71,-.62,-.53])teil(u,1.632,-.452,.05,.132,.023,messing)
+   for(const u of [-.71,-.62,-.53])teil(u,1.632,-.452,.05,.132,.023,reserve?0x60e7ff:messing)
+   if(reserve)teil(0,1.925,.483,1.71,.062,.019,0x60e7ff,12)
   }
   const f={id,art:id,raum,waffe,x,y:deck.y+deck.h/2,z,winkel,boden,phase,traeger,selten,typ:'waffe'}
   m.spots[id]=[x,f.y+.106,z]

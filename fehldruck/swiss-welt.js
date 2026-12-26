@@ -1,3 +1,4 @@
+import {wegzeichen} from './swiss-wegzeichen.js'
 import {deckhaut} from './swiss-belaege.js'
 import {standPruefung} from './swiss-marktstand.js'
 import {glasbild} from './swiss-glas.js'
@@ -320,6 +321,7 @@ export function buildSwiss(scene,map,images,camera){
  ortsbild(k,map)
  versorgungsbild(k,map,bewegt)
  if(map.n===13)drohnenBild(k,bewegt)
+ wegzeichen(k,map,bewegt)
  k.finish()
  const sichtbar=abschnitte(root,map,c)
  haut(root,k,c,map)

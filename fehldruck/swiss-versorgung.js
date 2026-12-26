@@ -17,9 +17,9 @@ const plan=s=>fundplan(karte(s.op),s.difficulty)
 // Gekennzeichnete Fächer werden nur beim Antritt oder genau einmal
 // für einen älteren Stand bestückt. Eine leere Ablage ist ein gültiger
 // Tauschzustand, eine fehlende bei aktuellem Kennzeichen ein Lesefehler.
-export function auslagenFuellen(s,m){
- s.sw.auslagen=1
- for(const f of m.auslagen){
+export function auslagenFuellen(s,m,faecher=m.auslagen){
+ s.sw.auslagen=2
+ for(const f of faecher){
   const g=makeGun(f.waffe)
   g.reserve=f.selten?({bow:3,flare:1,rocket:1,gl:1,taser:2}[g.id]??0):0
   initialAmmo(g,'normal',true)
@@ -28,12 +28,16 @@ export function auslagenFuellen(s,m){
 }
 export function ladeAuslagen(s,m){
  if(!objekt(s.items))return false
- if(s.sw.auslagen!==undefined)return s.sw.auslagen===1
- if(m.auslagen.some(f=>Object.hasOwn(s.items,f.id)))return false
+ const version=s.sw.auslagen
+ if(version===2)return true
+ if(version!==undefined&&version!==1)return false
+ // Version 1 hat schon belegte, getauschte oder geleerte Fächer.
+ const neu=version===1?m.auslagen.filter(f=>f.traeger==='reserve'):m.auslagen
+ if(neu.some(f=>Object.hasOwn(s.items,f.id)))return false
  // Im alten Raum konnte ein Kontrollpunkt exakt auf einer heutigen
  // Stellfläche liegen. Nur überlappende Figuren verschieben, auf
  // derselben Etage zur vorab geprüften offenen Seite.
- for(const f of m.auslagen){
+ for(const f of neu){
   const c=Math.round(Math.cos(f.winkel)),d=Math.round(Math.sin(f.winkel))
   for(const p of [s.p,...s.enemies]){
    if(p.board||p.escaped||p.hp<=0||p===s.p&&s.sw.seat||Math.abs(p.y-f.boden)>.22||
@@ -46,7 +50,7 @@ export function ladeAuslagen(s,m){
    if(p!==s.p){p.route=[];delete p.gang}
   }
  }
- auslagenFuellen(s,m)
+ auslagenFuellen(s,m,neu)
  return true
 }
 export function zuercherWaffen(){

@@ -154,10 +154,11 @@ export function createPickups(scene,world=scene){
     records.push({root,key,weapon,model:null,home:root.position.clone()});
   }
   // Bonus und Ausgaben liegen in der tatsächlich gewählten Karte.
-  const schränke=Array.from({length:1+Math.max(...Object.values(ausgaben).map(q=>Object.keys(q).length))},()=>{
+  const schränke=[];
+  function schrank(){
     const root=group(world);root.name='Einsatzreserve';root.visible=false;
     return {root,model:null};
-  });
+  }
   const bolt=group();
   barrel(bolt,nickel,0,198,5,400);
   barrel(bolt,coal,0,12,8,34);
@@ -180,6 +181,8 @@ export function createPickups(scene,world=scene){
     }
     const orte=s.sw?karte(s.op).waffenorte:null;
     const keys=orte?Object.keys(orte):s.op?['bonus5',...Object.keys(ausgaben[s.op]||{})]:[];
+    // Beim Kartenwechsel um genau die zusätzlich benötigten Ablagen wachsen.
+    while(schränke.length<keys.length)schränke.push(schrank());
     for(const [n,row] of schränke.entries()){
       const key=keys[n],gun=key&&s.items[key],root=row.root;
       root.visible=!!gun;

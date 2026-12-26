@@ -50,7 +50,7 @@ function laufen(s,ziel){
  assert(dist(p,ziel)<.1,s.op+' Gehprobe '+JSON.stringify([p.x,p.y,p.z,ziel.x,ziel.y,ziel.z]))
 }
 const selten=new Set()
-let sum=0
+let sum=0,reserven=0
 for(let n=1;n<=13;n++){
  const id='swiss'+String(n).padStart(2,'0'),m=karte(id),start=neu(id)
  assert.equal(m.auslagen.filter(f=>f.selten).length,1)
@@ -64,7 +64,7 @@ for(let n=1;n<=13;n++){
   gueltig(b)
   if(n===2){
    // Alte Kontrollpunkte durften auf der heutigen Stellfläche liegen.
-   const f=m.auslagen[0]
+   const f=a.sw.auslagen===1?m.auslagen.find(f=>f.traeger==='reserve'):m.auslagen[0]
    Object.assign(a.p,{x:f.x,y:f.boden,z:f.z})
    const q=lesen(JSON.stringify(a))
    assert(q&&stand(q,q.p.x,q.p.y,q.p.z,.34))
@@ -86,10 +86,11 @@ for(let n=1;n<=13;n++){
   const teile=m.solids.filter(o=>o.auslage===k)
   assert(teile.length>=6&&teile.some(o=>o.y+o.h/2===f.y),k+' Tischplatte')
   assert(gang(s,r,vor)&&gang(s,vor,r),k+' Anschluss')
-  if(f.selten){
-   selten.add(f.waffe)
+  if(f.traeger==='reserve')reserven++
+  if(f.selten||f.traeger==='reserve'){
+   if(f.selten)selten.add(f.waffe)
    assert(m.guides.every(l=>!l.some(q=>q.name===r.name)),k+' abseits')
-   assert(teile.some(o=>o.stil===12)&&teile.filter(o=>o.farbe===0xe7b457).length>=3)
+   assert(teile.some(o=>o.stil===12)&&teile.filter(o=>o.farbe===(f.selten?0xe7b457:0x60e7ff)).length>=3)
    const a=m.points[m.links[r.i][0][0]]
    const anschluss=a.door==null?a:m.points[m.links[a.i].find(([j])=>j!==r.i)[0]]
    if(a.door!=null)assert(!gesperrt(s,a.door),k+' Tür')
@@ -110,7 +111,7 @@ for(let n=1;n<=13;n++){
   const angebot=focus(s)
   assert.equal(angebot?.key,k,k+' · '+angebot?.text)
   const alt=s.items[k],platz=targetSlot(s.w,alt.id),ablegen=s.w.slots[platz],vorher=inventar(s)
-  tick(s,{use:true,...(f.selten?{touchZiel:zielId(s,angebot)}:{})})
+  tick(s,{use:true,...(f.selten||f.traeger==='reserve'?{touchZiel:zielId(s,angebot)}:{})})
   assert.equal(s.w.slots[platz],alt,k+' Tausch')
   assert.equal(s.items[k],ablegen,k+' Rücklage')
   assert.deepEqual(inventar(s),vorher)
@@ -128,5 +129,6 @@ for(let n=1;n<=13;n++){
  console.log(id,m.auslagen.map(f=>f.raum+' '+f.waffe).join(' · '))
 }
 assert.equal(selten.size,13)
-assert.equal(sum,36)
-console.log(sum,'Gehproben mit Tausch und Rücktausch, davon',selten.size,'beleuchtete Spinde',alt?'und 13 V4-Stände':'')
+assert.equal(sum-reserven,36)
+assert.equal(reserven,16)
+console.log(sum,'Gehproben mit Tausch und Rücktausch, davon',selten.size,'seltene Spinde und',reserven,'Reservefächer',alt?'mit 13 älteren Spielständen':'')
