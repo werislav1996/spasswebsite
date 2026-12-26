@@ -39,7 +39,8 @@ export function sonderWechsel(a,g,r,p,zeigen){
  const raus=ramp(p,gurt?.232:.145,abwurf?.32:.359),rein=1-ramp(p,gurt?.399:.389,gurt?.56:verriegelt);
  mag.visible=p<(abwurf?.32:.36)||!vorher;spare.visible=p>.386&&vorher;
  for(const [teil,q] of [[mag,vorher?raus:0],[spare,rein]]){
-  const frei=gurt?q:ramp(q,.18,.84),bogen=Math.sin(PI*frei),quer=teil===spare?-1:1;
+  const los=abwurf&&teil===mag
+  const frei=gurt?q:ramp(q,.18,.84)*(los?(oben?.39:.21):1),bogen=Math.sin(PI*frei),quer=teil===spare?-1:1;
   if(oben){
    // Über die feste Führung heben, dann links am Gehäuse vorbeiführen.
    teil.position.set(x-298*frei,y+77*ramp(q,0,.225)+42*bogen-386*ramp(q,.51,1),z+42*frei);
@@ -143,8 +144,10 @@ export function serienHand(a,g,v,off,track){
   track(off.g,a.harpune,-19,21,-153,.14,.33,1.18,pulse(t,.402,.47,.77,.893));return;
  }
  if(a.id==='p90'||a.id==='bizon'){
-  const oben=a.id==='p90',q=t<.373||t>=.69?a.mag:a.spare;
-  track(off.g,q,-22,oben?16:-21,25,.06,.241,oben?-1.39:1.26,wechsel);
+  const oben=a.id==='p90',bereit=ramp(t,.316,.41);
+  const fassen=(teil,gewicht)=>track(off.g,teil,-22,oben?16:-21,25,.06,.241,oben?-1.39:1.26,gewicht);
+  fassen(a.mag,wechsel);
+  if(t<.69&&bereit)fassen(a.spare,wechsel*bereit);
   const halten=pulse(t,.113,.17,.319,.365)+pulse(t,.381,.412,.69,.753);
   off.thumb.rotation.x-=.39*halten;
   off.finger.rotation.x+=.39*wechsel-.58*halten;

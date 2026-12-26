@@ -166,3 +166,12 @@
  #bench .benchTools,#bench .benchTools label{gap:5px}
  #bench #benchZoom{min-width:32px}
 }
+#benchWechsel{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#bench #benchWechsel button{min-height:35px;text-align:center;font-size:18px;padding:5px 4px;background:#dddaca;color:var(--ink)}
+#bench #benchWechsel button[aria-pressed=true]{background:var(--red)!important;color:white!important}
+#bench #benchAbwurf,#bench #benchSprung{background:#1d4847;color:var(--mint)}
+@media(max-width:450px),(min-width:661px) and (max-width:810px){
+ #bench #benchWechsel button{font-size:16px;padding-inline:1px}
+ #bench .benchTools{flex-wrap:wrap}
+ #bench .benchTools label{flex-basis:92px}
+}

@@ -42,8 +42,23 @@ export function handarbeit(a,v,main,off,freieHand){
   }else if(a.mag){
    const raus=m.out,ein=m.lock
    los=Math.max(puls(p,0,.057,.087,.176),puls(p,ein+.021,ein+.094,ein+.149,.99))
-   if(a.id!=='pkm')los=Math.max(los,puls(p,raus-.012,raus+.047,raus+.068,raus+.128))
-   press=puls(p,ein-.11,ein-.016,ein+.007,ein+.085)
+   const rest=a.side<0?r.initialLeft:r.initial
+   // Die Finger lösen sich beim freien Fall bereits vor der Übergabe.
+   // Bei einem Teilwechsel bleibt der Griff um den alten Kasten geschlossen.
+   const abwurf=r.fast||!rest&&!a.feeder?.drum?.mag.visible
+   if(!['pkm','m60','mg42','lmg','flamer'].includes(a.id)){
+    const oben=a.id==='p90'||a.id==='g11'
+    if(abwurf){
+     los=Math.max(los,puls(p,raus-(oben?.055:.036),raus+.002,raus+.071,raus+.143))
+     main.thumb.rotation.z-=.23*puls(p,.095,.17,.23,raus)
+     off.finger.rotation.y-=(oben?.31:.18)*los
+    }else{
+     const doppel=!a.neu&&!oben&&a.id!=='bizon'
+     los=Math.max(los,(doppel?.26:.85)*puls(p,raus+.025,raus+.076,raus+.094,raus+.154))
+     press=.74*puls(p,raus-.137,raus-.059,raus+.042,raus+.109)
+    }
+   }
+   press=Math.max(press,puls(p,ein-.11,ein-.016,ein+.007,ein+.085))
   }else los=Math.max(puls(p,.012,.064,.092,.19),puls(p,.784,.867,.909,1))
  }
  if(view.strike)los=0

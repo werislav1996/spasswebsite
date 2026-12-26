@@ -1,4 +1,5 @@
 import {laufspitze} from './muendungsbild.js';
+import {magazinpose} from './magazin-abwurf.js';
 import {auswurfpose} from './auswurf.js';
 import {handarbeit,aermel} from './arms-haende.js';
 import {arsenal63} from './arsenal63-profile.js';
@@ -375,7 +376,10 @@ function exchange(a,g,reload,rp,weight,u){
   const check=a.neu&&!g.akimbo?0:weight*(g.akimbo||id==='dual'?pulse(u,left?.42:.11,left?.51:.21,left?.68:.33,left?.77:.44):
     id==='mp'?pulse(u,.346,.43,.508,.55):id==='compact'?pulse(u,.29,.39,.56,.65):pulse(u,.52,.617,.732,.816));
   const extract=id==='dual'?35:short?96:id==='mp'?23:21;
-  const lift=rp<.69?out:0,fall=empty&&rp<.69?clamp((rp-.208)/.236):0;
+  // Die ausgeblendete Magazingruppe behält bis zum Einsetzen den
+  // Abwurfpunkt, auch wenn der Renderframe nach der Tonmarke liegt.
+  const ab=empty?Math.min(.32,rp):rp;
+  const lift=rp<.69?(empty?ramp(ab,.199,.434):out):0,fall=empty&&rp<.69?clamp((ab-.208)/.236):0;
   const tuck=keep?ramp(rp,.43,.648):0;
   // Ein leeres Magazin kippt frei aus dem Schacht. Bei der Doppelwaffe
   // übernimmt die Gürteltasche das Magazin während des Handwechsels.
@@ -795,12 +799,12 @@ function mount(rig,s,a,view){
       const neu=rp<.69?a.spare:a.mag;
       let griff;
       if(wechsel){
-        // Der Abwurf lässt die Hand früher frei. Bei beiden Trommeln treffen
-        // die Kontaktpunkte unten am Gürtel zusammen.
+        // Nach dem Abwurf führt der freie Griff zur Tasche. Beim
+        // Verstauen treffen sich die beiden Kontaktpunkte am Gürtel.
         const frei=reload.fast||!initial&&id==='rotation';
-        const part=rp<.398||rp>=.69?a.mag:a.spare;
         griff=frei?pulse(rp,.242,.408,.704,.842):pulse(rp,.081,.178,.704,.842);
-        track(off.g,part,x,y,z,.22,side*.29,.77,griff);
+        track(off.g,a.mag,x,y,z,.22,side*.29,.77,griff);
+        if(rp<.69)track(off.g,a.spare,x,y,z,.22,side*.29,.77,griff*ramp(rp,frei?.32:.387,.408));
       }else if(behaltenAlt){
         const turn=-.11+.37*Math.sin(ramp(rp,.21,.49)*PI);
         const alt=rp<.69?a.mag:a.spare;
@@ -1183,8 +1187,9 @@ export function createArms(){
     if(e.id!==g.id&&e.id!==g.support)return null;
     const a=rig.guns[g.id][e.hand==='L'?1:0];
     if(!a?.body.visible)return null;
-    const ort=auswurfpose(a,e);
-    if(!ort||ort.p.z>=-45)return null;
+    const ort=e.type==='spentMag'?magazinpose(a,e):auswurfpose(a,e);
+    if(!ort||ort.p.z>=-45){ort?.freigeben?.();return null;}
+    if(ort.modell)ort.skala=.001*camera.projectionMatrix.elements[5]/welt.projectionMatrix.elements[5];
     const {p,v,lage}=ort;
     const tiefe=depth.set(0,0,p.z*.001).applyMatrix4(welt.projectionMatrix).z;
     p.project(camera);

@@ -1,3 +1,4 @@
+import {magazinbild} from './magazin-abwurf.js'
 import {huelse,huelsenbild,stiftbild} from './auswurf.js'
 import {flugbild} from './muendungsbild.js'
 import {paveBild} from './swiss-pave-bild.js'
@@ -713,7 +714,10 @@ export function createFX(scene){
       const p=add(muzzle(s,e.hand),f,-.265);p.y-=.17;
       const speed=sgn*(.61+random()*.46),long=['mp','rifle','fern','carbine','rivet','mp5','akm','sg550','m82'].includes(e.id);
       const mag=toss('magazine',p,side.x*speed+f.x*.23,-.91,side.z*speed+f.z*.23,long?.227:.155,charcoal,Infinity,e.remaining)
-      mag.trommel=e.magazine==='drum'?e.id:null
+      mag.teil?.freigeben()
+      mag.teil=null;mag.radius=null;mag.auswurf=e;wartend=true
+      mag.waffe=e.id;mag.bodenzeit=null
+      mag.trommel=e.magazine==='drum'||e.id==='rotation'&&e.magazine!=='box'?e.id:null
       return;
     }
     if(e.type==='case'){
@@ -890,7 +894,7 @@ export function createFX(scene){
       a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
       const floor=floorAt(a.x,a.z,a.y+.27,s);
-      const stop=floor+(kind==='case'?a.radius:kind==='magazine'?a.trommel?.041:.024:kind==='radio'?.059:.019);
+      const stop=floor+(kind==='case'?a.radius:kind==='magazine'?a.radius??(a.trommel?.041:.024):kind==='radio'?.059:.019);
       if(a.y<=stop){
         a.y=stop;
         if(kind==='drop'){
@@ -898,8 +902,12 @@ export function createFX(scene){
           a.life=0;return;
         }
         const bounce=(kind==='case'&&a.bounces<3||kind==='magazine'&&!a.bounces||kind==='shard'&&!a.bounces)&&a.dy<-.61;
+        if(kind==='magazine'&&a.bodenzeit==null)a.bodenzeit=a.age;
         if(bounce){
-          if(kind==='magazine')report?.({type:'sound',name:'metal',pos:{x:a.x,y:a.y,z:a.z}});
+          if(kind==='magazine'){
+            report?.({type:'sound',name:'magazinFall',pos:{x:a.x,y:a.y,z:a.z},
+              detail:{id:a.waffe,drum:!!a.trommel,remaining:a.payload,surface:ground(a,s)}});
+          }
           if(kind==='case'&&a.bounces===0)report?.({type:'sound',name:'shell',pos:{x:a.x,y:a.y,z:a.z},detail:ground(a,s)});
           a.bounces++;a.dy*=-.31;a.dx*=.53;a.dz*=.53;a.turn*=.6;
         }else {
@@ -910,6 +918,16 @@ export function createFX(scene){
     const {x,y,z,dx,dy,dz,angle}=a,amount=clamp(a.life/.18),sizeNow=size*(kind==='edition'?1:amount);
     const yaw=-s.p.yaw;
     if(kind==='magazine'){
+      if(a.teil){
+        const u=a.bodenzeit==null?0:clamp((a.age-a.bodenzeit)/.14);
+        const teil=a.teil;
+        // Ab dem ersten Kontakt nur noch flach auf die Auflage drehen.
+        magazinbild(teil,a,a.bodenzeit??a.age,teil.skala,u);
+        if(a.bounces)put(shadow,x,y-a.radius+.006,z,size*.78,size,1,black,-R,angle*.4);
+        return;
+      }
+      // Ohne sichtbare Hand (z.B. beim Kartenwechsel) bleibt die einfache
+      // Darstellung verfügbar. Eine Modellpose lässt sich dann nicht ablesen.
       const tilt=a.bounces?R:angle*.76,yaw=angle*.4;
       const part=(v,w,h,d,c)=>{
         const d1=v*Math.sin(tilt);
@@ -1380,7 +1398,9 @@ export function createFX(scene){
     }
     ausgabe.start();
     for(const list of [casings,magazines])for(const a of list){
-      if(!a.life||a.bounces>=4&&dist(a,s.p)>=16)continue;
+      const sichtbar=!!a.life&&(a.bounces<4||dist(a,s.p)<16);
+      if(a.teil)a.teil.modell.visible=sichtbar;
+      if(!sichtbar)continue;
       let schritt=dt;
       if(a.auswurf){
         const e=a.auswurf,ort=auswurf?.(e);
@@ -1388,6 +1408,11 @@ export function createFX(scene){
           const {p,v,lage,drall}=ort;
           a.x=p.x;a.y=p.y;a.z=p.z;a.dx=v.x;a.dy=v.y;a.dz=v.z;
           a.basis=lage;a.drall=drall;
+          if(ort.modell){
+            a.teil=ort;a.size=ort.breite*ort.skala;
+            a.radius=ort.duenn*ort.skala*.5;
+            root.add(ort.modell);
+          }
         }
         // Bei niedriger Bildrate nur die Zeit nach der Marke integrieren.
         if(Number.isFinite(e.time))schritt=clamp(t-e.time,0,dt);
@@ -1456,6 +1481,7 @@ export function createFX(scene){
     jet.visible=false;wellen.length=0;pin=0;pave?.reset()
     for(const q of stuck)q.actor=null;
     flashAt=-1;contacts=null;pulse=null;light.intensity=0;beaconLight.visible=false;brassTip=magTip=inkTip=0;
+    for(const a of magazines){a.teil?.freigeben();a.teil=null;a.auswurf=null}
     for(const list of [particles,inkDrops,traces,decals,casings,magazines])for(const a of list)a.life=0;
     for(const batch of pools){batch.visible=false;batch.count=0;}
     impacts.clear();tears.clear();t=tip=clip=shot=0;lastCloud=-12;warningAt=-9;seed=29412;report=null;

@@ -1,10 +1,11 @@
-import {vorfuehrung,hz} from './werkstatt-probe.js'
+import {usesMagazine,capacity} from './weapons.js'
+import {vorfuehrung,hz,wechselwahl} from './werkstatt-probe.js'
 import {werkstattkamera,startwinkel} from './werkstatt-kamera.js'
 import {fenster,werkzeug} from './auswurf.js'
 
 const beimLaden=new Set(['sw500','revolver','flare','gl','sechser','double'])
 const namen={
- abflug:'Austritt',shot:'Schuss',eject:'Auswurf',grip:'Greifen',ready:'Bereit',insert:'Einsetzen',open:'Öffnen',
+ abwurf:'Abwurf',halten:'Behalten',abflug:'Austritt',shot:'Schuss',eject:'Auswurf',grip:'Greifen',ready:'Bereit',insert:'Einsetzen',open:'Öffnen',
  out:'Entnehmen',lock:'Einrasten',latch:'Verriegeln',shell:'Laden',pumpBack:'Zurückziehen',
  pumpForward:'Vorschieben',boltBack:'Verschluss zurück',boltForward:'Verschluss vor',
  boltLift:'Entriegeln',boltClose:'Verriegeln',slide:'Schlitten',belt:'Gurt',index:'Trommel',
@@ -13,7 +14,7 @@ const namen={
 }
 const sek=t=>t.toFixed(3).replace('.',',')+' s'
 const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':namen[m.art]||'Handgriff')+
- (m.anzahl>1?' × '+m.anzahl:'')+(g.akimbo&&m.hand?' · '+m.hand:'')
+ (m.rest!=null?' · '+m.rest+'/'+capacity(g):'')+(m.anzahl>1?' × '+m.anzahl:'')+(g.akimbo&&m.hand?' · '+m.hand:'')
 
 // Die Werkstatt ist nur im Hauptmenü offen. Sie verwendet die vorhandene
 // Handkamera und den Effektkanal, ohne eine zweite Spielwelt aufzubauen.
@@ -24,9 +25,10 @@ export function player(el,{arms,audio,options},repaint){
  const zoom=el('Zoom'),zeitlupe=el('ExtraLangsam'),liste=el('Marken'),phase=el('Phase')
  const kameras={hand:el('Hand'),rundum:el('Rundum'),detail:el('Detail')}
  let g,profil,film,ablauf,art,kamera,laeuft=false,stumm=false,rate=1,t=0,letztes=null
+ const varianten={leer:el('Leer'),taktisch:el('Taktisch'),schnell:el('Schnell')}
  let ansicht='hand',blick,modellZoom
  function reset(){
-  blick=startwinkel(g.id,ansicht==='detail')
+  blick=startwinkel(g.id,ansicht==='detail',art)
   zoom.value='100';repaint()
  }
  function sicht(key){
@@ -86,12 +88,12 @@ export function player(el,{arms,audio,options},repaint){
   phase.hidden=!m
   if(m)phase.textContent=name(m,g)
  }
- function auswahl(key,still=false){
+ function auswahl(key,still=false,wechsel='leer'){
   if(film)tonAus()
   if(!film)modellZoom=zoom.value
   else zoom.value=modellZoom
   art=key
-  film=key==='model'?null:vorfuehrung(g,profil,key)
+  film=key==='model'?null:vorfuehrung(g,profil,key,wechsel)
   kamera?.leeren()
   ablauf=film?.ablauf()
   if(film&&key==='shot'&&werkzeug(g.id)){
@@ -104,6 +106,10 @@ export function player(el,{arms,audio,options},repaint){
   phase.hidden=true
   el('Auswurf').hidden=!!film||!fenster[g.id]&&!beimLaden.has(g.id)&&!werkzeug(g.id)||el('Clips').hidden
   el('Auswurf').textContent=werkzeug(g.id)?'Austritt':'Auswurf'
+  el('Abwurf').hidden=!!film||!usesMagazine(g.id)||el('Clips').hidden
+  el('Wechsel').hidden=key!=='reload'||!wechselwahl(g)
+  el('Sprung').title=ablauf?.magazine.length?'Beim Loslassen anhalten':'Zum schnellen Abwurf wechseln'
+  for(const k in varianten)varianten[k].setAttribute('aria-pressed',String(k===wechsel))
   el('Kameras').hidden=el('Schritte').hidden=!film
   for(const b of knoepfe)b.setAttribute('aria-pressed',String(b.dataset.clip===key))
   el('Transport').hidden=!film
@@ -114,6 +120,17 @@ export function player(el,{arms,audio,options},repaint){
   lauf(!!film&&!still)
  }
  for(const b of knoepfe)b.onclick=()=>auswahl(b.dataset.clip)
+ for(const k in varianten)varianten[k].onclick=()=>auswahl('reload',false,k)
+ el('Abwurf').onclick=el('Sprung').onclick=()=>{
+  if(!ablauf?.magazine.length)auswahl('reload',true,wechselwahl(g)?'schnell':'leer')
+  sicht('detail')
+  rate=.125
+  suche((ablauf.magazine[0]?.zeit??0)+4/hz)
+ }
+ function aufprall(e){
+  audio.play('magazinFall',null,{id:e.id,remaining:e.remaining,surface:'concrete',
+   drum:e.magazine==='drum'||e.id==='rotation'&&e.magazine!=='box'})
+ }
  pause.onclick=()=>{
   if(t>=film.dauer)t=0
   lauf(!laeuft)
@@ -168,7 +185,7 @@ export function player(el,{arms,audio,options},repaint){
    renderer.clear()
    if(arms.probe){
     kamera??=werkstattkamera(arms,options)
-    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value})
+    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value},laeuft&&!stumm?aufprall:null)
    }else arms.render(renderer,s,dt,options)
    if(t>=film.dauer)laeuft=false
    status()

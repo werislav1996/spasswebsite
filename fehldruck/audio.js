@@ -10,7 +10,7 @@ import {reverberator,speakerEQ} from './audio/raum.js'
 import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
 import {installSpecial} from './sonderklang.js'
 import {dampedKey,installArsenal} from './arsenalklang.js'
-import {handgriffe,wechselgruppe} from './audio/handgriffe.js'
+import {handgriffe,wechselgruppe,fallklang} from './audio/handgriffe.js'
 import {flugwarnung} from './swiss-flugabwehr.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
@@ -405,6 +405,18 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='magazinFall'){
+      const a=spatial(pos,9),mat=detail.surface,rest=detail.remaining
+      const weich=['snow','earth','filz','wet','paper'].includes(mat)
+      const klang=choose(counters,'fall_'+fallklang(detail))
+      const hit=sound(klang,'foley',(weich?.27:.48)*a.volume,3,0,rest?.9:1,a.pan,
+        Math.min(a.lp,weich?1830:mat==='wood'?3560:8900),weich?.47:1)
+      if(!hit)return false
+      const boden=mat==='wet'?'wetStep':mat
+      if(clips.has(boden+'0'))sound(choose(counters,boden),'foley',.115*a.volume,1,hit.start,1.26,a.pan,Math.min(a.lp,3700),.31)
+      if(rest)sound('fall_rest','foley',Math.min(.24,.09+.014*rest)*a.volume,1,hit.start,1,a.pan,Math.min(a.lp,weich?2120:6900))
+      return true
+    }
     if(name==='glass'&&detail?.scheibe){
       const a=spatial(pos,19)
       const bruch=sound(choose(counters,'glass'),'foley',.64*a.volume,6,0,1.08,a.pan,a.lp)

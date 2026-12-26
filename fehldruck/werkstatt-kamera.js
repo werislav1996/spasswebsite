@@ -1,4 +1,5 @@
 import {auswurfpose,fenster,huelsenbild,werkzeug,stiftbild} from './auswurf.js'
+import {magazinpose,magazinbild} from './magazin-abwurf.js'
 import {laufspitze} from './muendungsbild.js'
 import {flightProfiles} from './flugbahn.js'
 
@@ -23,6 +24,11 @@ function nahpunkt(a,art,p){
   p.copy(laufspitze(a));p.z-=63
   return a.body.localToWorld(p)
  }
+ if(art==='reload'){
+  if(id==='taser')return a.body.localToWorld(p.set(0,0,-150))
+  if(id==='rocket')return a.body.localToWorld(p.set(0,110,196))
+  if(a.magHome)return a.body.localToWorld(p.fromArray(a.magHome))
+ }
  if(a.rotor||a.trommel||a.neu?.trommel){
   const z=id==='sechser'?118:id==='sw500'?45:61
   return (a.rotor||a.trommel||a.neu.trommel).localToWorld(p.set(0,0,z))
@@ -30,7 +36,6 @@ function nahpunkt(a,art,p){
  if(id==='double')return a.break.localToWorld(p.set(0,31,119))
  if(id==='flare')return a.hinge.localToWorld(p.set(-52,24,126))
  if(id==='gl')return a.hinge.localToWorld(p.set(0,35,88))
- if(art==='reload'&&a.magHome)return a.body.localToWorld(p.fromArray(a.magHome))
  if(a.fenster)return a.fenster.getWorldPosition(p)
  const punkt={
   nail:[0,4,-311],rivet:[0,13,-357],g11:[-38,0,92],bar:[0,-59,-466],
@@ -39,7 +44,12 @@ function nahpunkt(a,art,p){
  }
  return a.body.localToWorld(p.fromArray(punkt[id]||[0,0,-100]))
 }
-export function startwinkel(id,detail){
+export function startwinkel(id,detail,art){
+ if(detail&&art==='reload'){
+  if(id==='s18')return {yaw:-1.06,pitch:.66}
+  if(id==='g11')return {yaw:-1.25,pitch:.72}
+  if(id==='p90')return {yaw:-1.24,pitch:.48}
+ }
  const unten=id==='ksg'||id==='p90'
  const x=fenster[id]?.[0]
  const links=x<0||['sw500','revolver','sechser','double','g11','gl','flare'].includes(id)
@@ -51,10 +61,17 @@ export function werkstattkamera(arms,options){
  const szene=new T.Scene(),huelsen=huelsenbild(szene,34),ziel=V(),punkt=V()
  const bolzen=stiftbild(szene,1)
  const drehung=new T.Quaternion(),winkel=new T.Euler()
+ const faelle=[]
+ function leeren(){
+  for(const f of faelle)f.teil.freigeben()
+  faelle.length=0
+  folge=raum=fluege=null
+ }
  let stand,folge,raum,fluege,schuss
  function vorbereiten(renderer,ablauf){
   const {width,height}=renderer.domElement
   if(folge===ablauf&&stand===width/height)return
+  leeren()
   folge=ablauf;stand=width/height
   const teile=arms.probe(renderer,ablauf.anfang,options)
   raum=teile.map(a=>a.body.visible?rahmen(a):null)
@@ -62,6 +79,17 @@ export function werkstattkamera(arms,options){
   schuss=ablauf.marken.find(m=>m.art==='shot')
   // Ein einmal abgelöstes Teil folgt nicht der nächsten Handbewegung.
   // Aus dem Takt des Auswurfs lesen, auch bei einem Sprung ans Clipende.
+  for(const {zeit,pose,e} of ablauf.magazine){
+   const hand=e.hand==='L'?1:0
+   const teil=magazinpose(arms.probe(renderer,pose,options)[hand],e)
+   if(!teil)continue
+   szene.add(teil.modell)
+   // Referenzboden 1,55 m unter der Handkamera. Der Klang folgt dem
+   // ersten Kontakt und wird beim Spulen nie nachgeholt.
+   const y=teil.v.y,h=Math.max(0,1.55+teil.p.y*.001)
+   const fallzeit=(y+Math.sqrt(y*y+29*h))/14.5
+   faelle.push({zeit,hand,teil,fallzeit,e})
+  }
   for(const gruppe of ablauf.auswurf){
    const posen=arms.probe(renderer,gruppe.pose,options)
    for(const e of gruppe.huelsen){
@@ -69,6 +97,18 @@ export function werkstattkamera(arms,options){
     const ort=auswurfpose(posen[hand],e)
     if(ort)fluege.push({...ort,e,hand,zeit:gruppe.zeit})
    }
+  }
+ }
+ function fallen(t,dt,ton){
+  for(const {zeit,teil,fallzeit,e} of faelle){
+   const u=t-zeit
+   teil.modell.visible=u>=0&&u<fallzeit
+   if(teil.modell.visible){
+    punkt.copy(teil.p).addScaledVector(teil.v,1000*u)
+    punkt.y-=7250*u*u
+    magazinbild(teil,punkt,u)
+   }
+   if(ton&&u>=fallzeit&&u-dt<fallzeit)ton(e)
   }
  }
  function ausgabe(t,hand,a){
@@ -95,8 +135,9 @@ export function werkstattkamera(arms,options){
   }
   huelsen.ende()
  }
- function bild(renderer,s,dt,ablauf,t,art,ansicht,blick){
+ function bild(renderer,s,dt,ablauf,t,art,ansicht,blick,ton){
   vorbereiten(renderer,ablauf)
+  fallen(t,dt,ton)
   const auto=renderer.autoClear
   try{
    renderer.autoClear=false
@@ -104,7 +145,7 @@ export function werkstattkamera(arms,options){
     const a=werkzeug(s.w.slots[0].id)&&schuss?arms.probe(renderer,s,options)[0]:null
     arms.render(renderer,s,dt,options)
     ausgabe(t,null,a)
-    if(fluege.length||a)renderer.render(szene,arms.camera)
+    if(fluege.length||faelle.length||a)renderer.render(szene,arms.camera)
     return
    }
    const teile=arms.probe(renderer,s,options)
@@ -118,7 +159,21 @@ export function werkstattkamera(arms,options){
    else a.body.localToWorld(ziel.copy(mitte))
    const gross=['sechser','flare','gl'].includes(a.id)
    const hoehe=detail?Math.max(gross?143:105,(gross?210:164)/stand):.57*Math.max(breit/stand,mass.y,breit*.42)
-   const top=hoehe*100/blick.zoom
+   // Der Ausschnitt reicht vom Magazinschacht bis zur freien Bodenplatte.
+   // Auch bei einem direkten Sprung dieselbe Kamerafahrt rekonstruieren.
+   let rahmenhoehe=hoehe
+   if(detail)for(const f of faelle){
+    if(f.hand!==hand)continue
+    const u=t-f.zeit
+    const k=Math.max(0,Math.min(1,(u+.15)/.15,(.265-u)/.15))
+    if(!k)continue
+    const weg=Math.max(0,Math.min(u,.105)),weich=k*k*(3-2*k)
+    punkt.copy(f.teil.p).addScaledVector(f.teil.v,weg*1000)
+    punkt.y-=7250*weg*weg
+    ziel.lerp(punkt,.73*weich)
+    rahmenhoehe+=Math.max(0,Math.max(167,f.teil.breite*.68)-hoehe)*weich
+   }
+   const top=rahmenhoehe*100/blick.zoom
    Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})
    kamera.updateProjectionMatrix()
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
@@ -129,8 +184,8 @@ export function werkstattkamera(arms,options){
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
    renderer.render(a.body,kamera)
    ausgabe(t,hand,a)
-   if(fluege.length||werkzeug(a.id))renderer.render(szene,kamera)
+   if(fluege.length||faelle.length||werkzeug(a.id))renderer.render(szene,kamera)
   }finally{renderer.autoClear=auto}
  }
- return {bild,leeren(){folge=raum=fluege=null}}
+ return {bild,leeren}
 }

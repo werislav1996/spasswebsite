@@ -40,7 +40,10 @@ export function wechsel63(a,g,r,p,zeigen){
  const weit=ramp(p,start,out),weg=ramp(p,out-(fest?.026:.055),ab)
  mag.visible=p<ab||p>=lock
  spare.visible=p>=holen&&p<lock
- bahn(a,mag,p<lock?weit:0,p<lock?weg:0)
+ // Beim Abwurf bleibt das Magazin an der freien Schachtkante. Nur
+ // aufbewahrte Magazine folgen der Hand bis zur Gürteltasche.
+ bahn(a,mag,p<lock?weit:0,p<lock&&fest?weg:0)
+ if(!fest&&p<lock&&id==='g11')mag.position.x-=78*weit
  bahn(a,spare,1-ramp(p,holen,ein),1-ramp(p,holen,ein-.058))
  zeigen(a.feeder,p<lock?alt:n,g)
  if(spare.visible)zeigen(a.spareFeeder,Math.min(capacity(g),(r.fast?0:behalten(r,left))+menge(g)),g)

@@ -305,6 +305,9 @@ function rohr(a,{ironSights}){
  ironSights(notch,-36,-427,134);
  bevel(notch,iron,0,108,-427,14,37,19,4);
  bevel(notch,iron,0,111,-36,32,20,19,4);
+ const rest=a.leerhuelse=group(g);rest.name='Leerer Ladungsträger';rest.visible=false;
+ barrel(rest,iron,0,0,48,24);barrel(rest,gelb,0,7,49,5);
+ for(const s of signs)barrel(rest,K,0,12*s,40,2);
  const cartridge=a.payload=group(g);cartridge.name='Ladekörper';
  barrel(cartridge,haut,0,0,49,243);barrel(cartridge,gelb,0,90,52,22);barrel(cartridge,iron,0,-108,52,22);
  barrel(cartridge,K,0,125,48,13);oval(cartridge,blau,0,0,-118,36,36,44);

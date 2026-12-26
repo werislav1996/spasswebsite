@@ -209,6 +209,10 @@ export function schwerePose(a,g,v){
   a.lift.position.y=lift*157;
   for(const rail of a.guides)rail.scale.y=2+lift*157;
   const hoch=ramp(rp,.344,.5),seitlich=1-ramp(rp,.5,.58);
+  const aus=ramp(rp,.16,.25);
+  a.leerhuelse.visible=!!reload&&!reload.initial&&rp<.25;
+  a.leerhuelse.position.set(-96*aus,25+152*aus,269);
+  a.leerhuelse.rotation.z=.43*aus;
   a.payload.visible=!!g.mag||!!reload&&rp>=.25;
   a.payload.position.set(reload?-302*seitlich:0,reload&&rp<.66?-820+1082*hoch-80*ramp(rp,.58,.66):25+lift*157,179);
   a.payload.rotation.x=reload?.23*(1-hoch):0;

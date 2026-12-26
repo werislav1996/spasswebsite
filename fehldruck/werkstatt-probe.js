@@ -1,8 +1,8 @@
 // Eigenes Exemplar, dieselben Simulationsschritte wie im Spiel. Die Zeitachse
 // kann rückwärts laufen, ohne Munition zu buchen oder Töne erneut auszugeben.
 import {config} from './ausruestung.js'
-import {createWeapons,current,updateWeapons,supplies,capacity,planConfig} from './weapons.js'
-import {setRounds} from './munition.js'
+import {createWeapons,current,updateWeapons,supplies,capacity,planConfig,usesMagazine} from './weapons.js'
+import {setRounds,addReserve,reserveOf} from './munition.js'
 
 export const hz=120
 const start=4
@@ -20,7 +20,26 @@ function entladen(w){
  supplies(w,true)
 }
 
-export function vorfuehrung(exemplar,profil,art){
+export const wechselwahl=g=>usesMagazine(g.id)&&capacity(g)>1
+
+function ladeprobe(w,art){
+ const g=current(w),n=capacity(g)
+ entladen(w)
+ if(!wechselwahl(g))return
+ // Auch zwei grosse Trommeln müssen aus dem reinen Vorführvorrat
+ // vollständig bestückt werden können.
+ const k=g.selected??'normal'
+ addReserve(g,k,Math.max(0,n*(g.akimbo?2:1)-reserveOf(g,k)))
+ if(art==='leer')return
+ // Eine halbe Füllung aus der gewählten Sorte. Bei gekoppelten Kästen
+ // muss der zweite leer sein, sonst dreht das Spiel nur die Kupplung um.
+ const rest=Array(Math.floor(n/2)).fill(k)
+ if(g.magazine==='coupled'){g.zweitMag=0;delete g.zweitRounds}
+ setRounds(g,rest)
+ if(g.akimbo)setRounds(g,rest.slice(),true)
+}
+
+export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const {id}=exemplar
  const w=createWeapons()
  w.slots[0]=structuredClone(exemplar)
@@ -33,7 +52,8 @@ export function vorfuehrung(exemplar,profil,art){
   const paar=planConfig(w,config(exemplar,profil.variant))
   if(paar.ok)w.slots[0]=paar.gun
  }
- if(art==='reload')entladen(w)
+ if(art==='reload')ladeprobe(w,wechsel)
+ const schnell=art==='reload'&&wechsel==='schnell'&&wechselwahl(current(w))
  const s={t:start,practice:true,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
  const anfang=structuredClone(w)
  const dt=1/hz
@@ -45,12 +65,13 @@ export function vorfuehrung(exemplar,profil,art){
   s.t=start+schritt/hz
   const input=art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
-   schritt===1?{[art]:true}:{}
+   schritt===1||schnell&&schritt===8?{[art]:true}:{}
   updateWeapons(s,input,dt,emit)
  }
  // Dauer aus dem echten Ladeplan, einschliesslich Paar und Schnelllader.
- tick()
- const dauer=art==='shot'?(id==='gatling'?1.65:1.5):dt+(w[art]?.duration??0)+.16
+ // Der zweite echte Tastendruck verkürzt nur den verbleibenden Weg.
+ do tick();while(schnell&&schritt<8)
+ const dauer=art==='shot'?(id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
   if(ziel<schritt){
@@ -66,7 +87,7 @@ export function vorfuehrung(exemplar,profil,art){
  // leise Vorberechnung berührt weder Audio noch eine laufende Partie.
  function ablauf(){
   zeige(0)
-  const anfang=structuredClone(s),marken=[],auswurf=[]
+  const anfang=structuredClone(s),marken=[],auswurf=[],magazine=[]
   while(schritt<Math.floor(dauer*hz+1e-6)){
    const events=[]
    tick(e=>events.push(e))
@@ -74,11 +95,24 @@ export function vorfuehrung(exemplar,profil,art){
    const zeit=schritt/hz
    const huelsen=events.filter(e=>e.type==='case')
    if(huelsen.length)auswurf.push({zeit,huelsen,pose:structuredClone(s)})
+   const fall=events.find(e=>e.type==='spentMag')
+   if(fall){
+    magazine.push({zeit,e:fall,pose:structuredClone(s)})
+    marken.push({zeit,art:'abwurf',hand:fall.hand,rest:fall.remaining})
+    continue
+   }
    const e=huelsen[0]||events.find(e=>e.type==='shot')||events.find(e=>e.type==='mechanic')
-   if(e)marken.push({zeit,art:e.type==='shot'?'shot':e.action,hand:e.hand,anzahl:huelsen.length})
+   if(e){
+    const m={zeit,art:e.type==='shot'?'shot':e.action,hand:e.hand,anzahl:huelsen.length}
+    if(e.action==='out'&&wechselwahl(current(s.w))&&s.w.reload?.kind!=='koppeln'){
+     m.rest=e.hand==='L'?s.w.reload.initialLeft:s.w.reload.initial
+     m.art='halten'
+    }
+    marken.push(m)
+   }
   }
   zeige(0)
-  return {anfang,marken,auswurf}
+  return {anfang,marken,auswurf,magazine}
  }
  return {dauer,zeige,ablauf}
 }

@@ -78,7 +78,7 @@ export function wechselgriff(a,r,p,lock,holen,track,off){
  const behalten=!!r.initial&&!r.fast
  const alt=p<holen
  const griff=behalten?bogen(p,.012,.17,lock+.023,.844):
-  Math.max(bogen(p,.04,.168,.242,.325),bogen(p,.324,holen,lock+.023,.838))
+  (alt?bogen(p,.04,.168,.302,holen):bogen(p,holen,holen+.077,lock+.023,.838))
  const [x,y,z]=magHold
  const oben=id==='g11'
  const dreh=id==='xm25'?-.33:oben?.18:.12

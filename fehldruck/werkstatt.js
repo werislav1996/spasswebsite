@@ -44,6 +44,12 @@ const html=`
     <button data-clip="model">Modell</button><button data-clip="shot">Schuss</button>
     <button data-clip="reload">Nachladen</button><button data-clip="inspect">Prüfen</button>
    </div>
+   <div id="benchWechsel" role="group" aria-label="Art des Magazinwechsels" hidden>
+    <button id="benchLeer" title="Leeres Magazin wechseln">Leer</button>
+    <button id="benchTaktisch" title="Restmagazin behalten">Taktisch</button>
+    <button id="benchSchnell" title="Halbvolles Magazin abwerfen">Schnell</button>
+    <button id="benchSprung" title="Beim Loslassen anhalten">Abwurf</button>
+   </div>
    <div id="benchKameras" role="group" aria-label="Kamera der Animation" hidden>
     <button id="benchHand">Hand</button><button id="benchRundum">Rundum</button><button id="benchDetail">Detail</button>
    </div>
@@ -62,6 +68,7 @@ const html=`
    <div class="benchTools" id="benchTools">
     <button id="benchHome" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">Zentrieren</button>
     <button id="benchAuswurf" hidden>Auswurf</button>
+    <button id="benchAbwurf" hidden title="Magazinabwurf in Zeitlupe ansehen">Abwurf</button>
     <label>Zoom <input type="range" id="benchZoom" min="70" max="210" value="100"></label>
    </div>
    <small id="benchRotate">Zum Drehen ziehen oder die Pfeiltasten verwenden.</small>
@@ -347,7 +354,7 @@ export function attachBench(onclose,testen,vorschau){
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
-   g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)?'Einmal nachladen, um Restmunition zu behalten. Zweimal kurz drücken für den schnellen Abwurf.':
+   g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)&&spec.cap>1?'Nachladen → Taktisch behält das Restmagazin. Schnell wirft es ab. Im Spiel dafür zweimal kurz nachladen.':
    ({ksg:'Zwei Röhren mit je 7 Plätzen. Eine zugeführte Patrone zählt in ihrer ursprünglichen Röhre mit.',
     sw500:'Fünf feste Kammern. Mit Schnelllader rasten die freien Plätze gleichzeitig ein.',
     sks:'Das feste Magazin nimmt einen Streifen oder einzelne Restpatronen auf.',

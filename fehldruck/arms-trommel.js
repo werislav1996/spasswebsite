@@ -213,7 +213,7 @@ export function trommelWechsel(a,g,r,u,loadedRounds){
  const abwurf=r.fast||!alt&&g.id==='rotation';
  mag.visible=u<(abwurf?.32:.39)||u>=.69;
  spare.visible=u>=.405&&u<.69;
- bahn(mag,u<.69?ab:0,true);bahn(spare,an,false);
+ bahn(mag,u<.69?(abwurf?.37*ramp(u,.181,.32):ab):0,true);bahn(spare,an,false);
  loadedRounds(a.feeder,u<.69?alt:left?g.left:g.mag,g);
  if(spare.visible)loadedRounds(a.spareFeeder,(r.fast?0:behalten(r,left))+menge(g),g);
 }

@@ -4,6 +4,18 @@ export const wechselgruppe=id=>['pistol','compact','revolver','eagle','taser'].i
  ['mp','mp5','uzi','bar','nail'].includes(id)?1:
  ['m82','lmg','flamer','rocket','quad','gatling','gl','sechser','shield'].includes(id)?3:2
 
+// Grundton, Gehäuseresonanz, Dämpfung, zweiter Kontakt der Bodenplatte.
+const fall={
+ kompakt:[432,1840,39,.026],blech:[257,1180,23,.042],
+ kunststoff:[316,865,58,.033],schwer:[139,785,29,.055],trommel:[104,544,21,.076]
+}
+export function fallklang({id,drum}){
+ if(drum)return 'trommel'
+ if(['xm25','s18','m82','rocket','aa12','rotation'].includes(id))return 'schwer'
+ if(['p90','g11','aug','g36c','famas','taser','vector','mp7'].includes(id))return 'kunststoff'
+ return ['pistol','compact','shield','b93','g18','eagle','mp9','fmg9','uzi'].includes(id)?'kompakt':'blech'
+}
+
 export function handgriffe(ctx,clips){
  const hz=32000,tau=2*Math.PI
  let seed=1978
@@ -58,5 +70,26 @@ export function handgriffe(ctx,clips){
   let a=0
   for(const [ab,f,v] of splitter)if(t>ab)a+=v*(ping(t-ab,f,33)+.68*ping(t-ab,f*1.34,42)+n*Math.exp(-158*(t-ab)))
   return a
+ })
+ // Kurzer Stoss, schwingende Wand und das spätere Aufsetzen der Kante.
+ // Das Rasseln der Restpatronen hat einen eigenen, leisen Kanal.
+ for(const [typ,[f,h,d,ab]] of Object.entries(fall)){
+  for(let j=0;j<4;j++){
+   const k=1+(j-1.5)*.026
+   baue('fall_'+typ+j,.32,(t,n,tief,mitte)=>{
+    const u=t-ab*k
+    const schlag=z=>(n*.31+mitte*.87+2*tief)*Math.exp(-123*z)+
+      .59*ping(z,f*k,d)+.32*ping(z,h*k,d*1.3)+.18*ping(z,h*1.73,d*2.4)
+    return schlag(t)+(u>0?.47*schlag(u):0)
+   })
+  }
+ }
+ baue('fall_rest',.185,(t,n)=>{
+  let r=0
+  for(const ab of [.014,.036,.049,.083]){
+   const u=t-ab
+   if(u>0)r+=(.51*ping(u,2030+ab*5800,73)+n*.54*Math.exp(-185*u))*(1-6*ab)
+  }
+  return r
  })
 }
