@@ -19,3 +19,11 @@ export function flugbild(q,kopf,mund){
  }
  return punkt
 }
+
+// Der gemeinsame Anker enthält die Zugaben von Lauf und Aufsatz bereits.
+export function laufspitze(a){
+ const p=a.flash.position.clone()
+ p.z+=4
+ if(a.id==='nail')p.z+=a.nose.position.z
+ return p
+}

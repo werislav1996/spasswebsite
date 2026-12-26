@@ -4,7 +4,8 @@ import {config} from './ausruestung.js'
 import {createWeapons,current,updateWeapons,supplies,capacity,planConfig} from './weapons.js'
 import {setRounds} from './munition.js'
 
-const hz=120,start=4
+export const hz=120
+const start=4
 function entladen(w){
  const g=current(w),n=capacity(g)
  setRounds(g,[])
@@ -61,5 +62,23 @@ export function vorfuehrung(exemplar,profil,art){
   return s
  }
  zeige(0)
- return {dauer,zeige}
+ // Die Zeitmarken liegen auf dem ersten Takt mit dem Ereignis. Die
+ // leise Vorberechnung berührt weder Audio noch eine laufende Partie.
+ function ablauf(){
+  zeige(0)
+  const anfang=structuredClone(s),marken=[],auswurf=[]
+  while(schritt<Math.floor(dauer*hz+1e-6)){
+   const events=[]
+   tick(e=>events.push(e))
+   if(!events.length)continue
+   const zeit=schritt/hz
+   const huelsen=events.filter(e=>e.type==='case')
+   if(huelsen.length)auswurf.push({zeit,huelsen,pose:structuredClone(s)})
+   const e=huelsen[0]||events.find(e=>e.type==='shot')||events.find(e=>e.type==='mechanic')
+   if(e)marken.push({zeit,art:e.type==='shot'?'shot':e.action,hand:e.hand,anzahl:huelsen.length})
+  }
+  zeige(0)
+  return {anfang,marken,auswurf}
+ }
+ return {dauer,zeige,ablauf}
 }

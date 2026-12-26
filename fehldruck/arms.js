@@ -1,3 +1,5 @@
+import {laufspitze} from './muendungsbild.js';
+import {auswurfpose} from './auswurf.js';
 import {handarbeit,aermel} from './arms-haende.js';
 import {arsenal63} from './arsenal63-profile.js';
 import {rueckstoss63,schulter63} from './arms-gesten63.js';
@@ -727,6 +729,11 @@ function mount(rig,s,a,view){
     schulter63(a,anim,spec.settle,w.brace||0);
     pose63(a,g,anim);
   }
+  if(a.fensterschieber){
+    const hub=a.breech?.position.z??a.slide?.position.z??0;
+    const takt=id==='gatling'?pulse(age,0,.014,.021,.057):id==='m82'?pulse(age,.076,.111,.13,.22):0;
+    a.fensterschieber.scale.z=1-.98*Math.max(takt,clamp(hub/32));
+  }
   optikWechsel(a,g,w,t,aim);
   unterPose(a,g,w,t,anim);
   if(g.magazine==='drum'&&!view.menu&&!view.install){
@@ -1152,9 +1159,7 @@ export function createArms(){
     if((q.carrier||q.item)!==g.id||!q.origin)return null;
     const a=rig.guns[g.id][q.hand==='L'?1:0];
     if(!a?.body.visible)return null;
-    const p=a.flash.position.clone();
-    p.z+=4;
-    if(g.id==='nail')p.z+=a.nose.position.z;
+    const p=laufspitze(a);
     if(g.id==='double'){
       // Unterschiedliche Ladungen erzeugen zwei getrennte Salven.
       const paar=posed.w.pulses.at(-1);
@@ -1170,13 +1175,41 @@ export function createArms(){
     p.z=z;
     return p.unproject(welt);
   }
-  function outlet(renderer,s,dt,options,worldCamera){
+  // Den sichtbaren Auswurfpunkt und seine Richtung einmalig aus der
+  // Handkamera übernehmen. Danach ist die Hülse frei in der Welt.
+  function auswurf(e){
+    if(!posed||!root.visible)return null;
+    const g=current(posed.w);
+    if(e.id!==g.id&&e.id!==g.support)return null;
+    const a=rig.guns[g.id][e.hand==='L'?1:0];
+    if(!a?.body.visible)return null;
+    const ort=auswurfpose(a,e);
+    if(!ort||ort.p.z>=-45)return null;
+    const {p,v,lage}=ort;
+    const tiefe=depth.set(0,0,p.z*.001).applyMatrix4(welt.projectionMatrix).z;
+    p.project(camera);
+    p.z=tiefe;
+    p.unproject(welt);
+    v.applyQuaternion(welt.quaternion);
+    lage.premultiply(welt.quaternion);
+    return ort;
+  }
+  // Eine zum Zeitpunkt der Vorführung gestellte Pose. Die Werkstatt liest
+  // die Gelenke, ohne Teile umzuhängen oder ein Spielinventar zu ändern.
+  function probe(renderer,s,options){
+    poseHands(renderer,s,0,options);
+    plateLight(renderer.domElement.width,renderer.domElement.height,0,s.w);
+    const teile=rig.guns[current(s.w).id];
+    for(const a of teile)if(a.body.visible)a.body.updateWorldMatrix(true,true);
+    return teile;
+  }
+  function outlet(renderer,s,dt,options,worldCamera,auswerfen=false){
     posed=null;
     const w=s.w;
     const g=current(w),welle=s.fireWaves?.at(-1);
     const unten=g.support==='flamme'&&g.under?.active&&welle?.version===3&&welle.carrier===g.id;
     const jet=welle&&(unten||Number.isFinite(w.ignite)&&g.id==='flamer');
-    if(w.outgoing||!jet&&!(s.t-w.pulses.at(-1)?.time<.22))return null;
+    if(w.outgoing||!auswerfen&&!jet&&!(s.t-w.pulses.at(-1)?.time<.22))return null;
     poseHands(renderer,s,dt,options);posed=s;welt=worldCamera;
     camera.updateMatrixWorld();
     if(!jet)return null;
@@ -1201,5 +1234,5 @@ export function createArms(){
     }finally{root.visible=sichtbar;renderer.autoClear=auto;}
     plateLight(canvas.width,canvas.height,0);
   }
-  return {scene,camera,render,outlet,austritt,anchors:()=>points};
+  return {scene,camera,render,outlet,austritt,auswurf,probe,anchors:()=>points};
 }

@@ -124,7 +124,7 @@
 
 /* Modell und animierte Handkamera teilen sich die Bühne. */
 #benchCanvas:not([data-clip=model]){cursor:default;touch-action:pan-y}
-#bench .benchStage #benchAngle{padding:3px 6px;background:#121b1bcc;font-variant-numeric:tabular-nums}
+#bench .benchStage #benchNumber,#bench .benchStage #benchAngle{padding:3px 6px;background:#121b1bcc;font-variant-numeric:tabular-nums}
 #benchClips,#benchTransport{display:grid;align-items:stretch;gap:4px}
 #benchClips{grid-template-columns:1fr 1fr 1.35fr 1fr}
 #benchTransport{grid-template-columns:77px minmax(44px,1fr) 45px 67px;gap:6px}
@@ -144,3 +144,25 @@
 #bench #benchDiscard:hover{background:var(--mint)}
 #bench #benchClips button[aria-pressed=true]:hover{background:var(--mint)!important}
 @media(max-width:660px){#benchMeasure{order:1}}
+/* Die Zeitleiste bleibt beim Umschalten der Kamera an ihrem Platz. */
+#bench #benchPhase{left:auto;right:9px;top:8px;max-width:65%;padding:4px 7px;color:#102227;background:#88f5de;font:700 12px/1.1 monospace;text-transform:uppercase}
+#benchCanvas[data-kamera="hand"]{cursor:default}
+#benchKameras,#benchSchritte{display:grid;gap:4px;grid-template-columns:repeat(3,1fr)}
+#benchKameras{border:2px solid var(--ink);gap:0}
+#bench #benchKameras button{padding:4px;background:transparent;color:var(--ink);font-size:18px;text-align:center;min-height:33px}
+#bench #benchKameras button[aria-pressed=true]{background:#1d4847!important;color:var(--mint)!important}
+#benchTransport{grid-template-columns:76px minmax(44px,1fr) 44px 44px 66px;gap:4px}
+#benchSchritte{grid-template-columns:48px minmax(0,1fr) 48px}
+#bench #benchSchritte :is(button,select){min-height:36px;padding:5px 8px}
+#bench #benchSchritte button{text-align:center}
+#bench #benchMarken{color:var(--ink);border:2px solid var(--ink);font-size:14px;background:transparent}
+#bench #benchAuswurf{background:#1d4847;color:var(--mint)}
+#bench .benchTools label{min-width:0}
+#bench .benchTools button{font-size:18px;padding-inline:10px}
+@media(max-width:450px),(min-width:661px) and (max-width:810px){
+ #benchTransport{grid-template-columns:55px minmax(34px,1fr) 37px 37px 51px}
+ #bench #benchTransport button,#bench .benchTools button{padding:4px 3px;font-size:16px}
+ #bench #benchMarken{font-size:13px}
+ #bench .benchTools,#bench .benchTools label{gap:5px}
+ #bench #benchZoom{min-width:32px}
+}

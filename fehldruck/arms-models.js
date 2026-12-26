@@ -1,3 +1,4 @@
+import {fenster,huelse} from './auswurf.js';
 import {bau63} from './arms-arsenal63.js';
 import {arsenal63} from './arsenal63-profile.js';
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
@@ -587,6 +588,26 @@ function signature(a){
     legend(g,'700 PRISMA',-30.2,-10,-279,99,21,-PI/2,0,'#ffd880');
   }
 }
+// Öffnung und Verschlussfläche haben ihren Nullpunkt am Auswurf.
+// Der bewegliche Teil bleibt in der Führung, auch beim Zurückspulen.
+function auswurffenster(a){
+  const sitz=fenster[a.id];
+  if(!sitz)return;
+  const [x,y,z]=sitz,{laenge,durchmesser}=huelse(a.id);
+  const b=a.fenster=group(a.returning||a.body,x*a.side,y,z);
+  b.name='Auswurffenster';
+  b.rotation.z=Math.atan2(x?0:y,x*a.side);
+  const d=laenge+10,h=durchmesser+4;
+  // Mit dem Rahmen bis ins Gehäuse greifen.
+  bevel(b,iron,-10,0,0,17,h+8,d+9,3);
+  box(b,K,-1.5,0,0,2,h,d);
+  box(b,steel,-.8,h/2+1,0,2.5,1.6,d-2);
+  const schieber=a.fensterschieber=group(b,0,0,d/2);
+  schieber.name='Verschlussfläche';
+  box(schieber,steel,0,0,-d/2,1.6,h-1.4,d);
+  box(schieber,nickel,.84,h*.28,-d/2,.6,h*.17,d-1);
+  for(let j=0;j<3;j++)box(schieber,coal,.86,-h*.1,-4-j*3,.6,h*.6,1.3);
+}
 export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
@@ -603,6 +624,7 @@ export function firearm(parent,id,side=1){
   else if(id==='bow')crossbow(a);
   else repeater(a,id);
   if(id==='mp'||id==='rifle')signature(a);
+  auswurffenster(a);
   a.serieSchaft??=a.holzschaft||a.stock||body.getObjectByName('Serienschaft');
   schlittenBau(a);
   railsOn(a);

@@ -1,4 +1,19 @@
-import {vorfuehrung} from './werkstatt-probe.js'
+import {vorfuehrung,hz} from './werkstatt-probe.js'
+import {werkstattkamera,startwinkel} from './werkstatt-kamera.js'
+import {fenster,werkzeug} from './auswurf.js'
+
+const beimLaden=new Set(['sw500','revolver','flare','gl','sechser','double'])
+const namen={
+ abflug:'Austritt',shot:'Schuss',eject:'Auswurf',grip:'Greifen',ready:'Bereit',insert:'Einsetzen',open:'Öffnen',
+ out:'Entnehmen',lock:'Einrasten',latch:'Verriegeln',shell:'Laden',pumpBack:'Zurückziehen',
+ pumpForward:'Vorschieben',boltBack:'Verschluss zurück',boltForward:'Verschluss vor',
+ boltLift:'Entriegeln',boltClose:'Verriegeln',slide:'Schlitten',belt:'Gurt',index:'Trommel',
+ valve:'Ventil',spring:'Feder',lever:'Hebel',string:'Sehne',tick:'Prüfen',grip2:'Umgreifen',
+ spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
+}
+const sek=t=>t.toFixed(3).replace('.',',')+' s'
+const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':namen[m.art]||'Handgriff')+
+ (m.anzahl>1?' × '+m.anzahl:'')+(g.akimbo&&m.hand?' · '+m.hand:'')
 
 // Die Werkstatt ist nur im Hauptmenü offen. Sie verwendet die vorhandene
 // Handkamera und den Effektkanal, ohne eine zweite Spielwelt aufzubauen.
@@ -6,7 +21,31 @@ export function player(el,{arms,audio,options},repaint){
  const knoepfe=el('Clips').querySelectorAll('button')
  const pause=el('Play'),zeit=el('Time'),tempo=el('Speed'),ton=el('Sound')
  const canvas=el('Canvas'),winkel=el('Angle')
- let g,profil,film,laeuft=false,stumm=false,langsam=false,t=0,letztes=null
+ const zoom=el('Zoom'),zeitlupe=el('ExtraLangsam'),liste=el('Marken'),phase=el('Phase')
+ const kameras={hand:el('Hand'),rundum:el('Rundum'),detail:el('Detail')}
+ let g,profil,film,ablauf,art,kamera,laeuft=false,stumm=false,rate=1,t=0,letztes=null
+ let ansicht='hand',blick,modellZoom
+ function reset(){
+  blick=startwinkel(g.id,ansicht==='detail')
+  zoom.value='100';repaint()
+ }
+ function sicht(key){
+  ansicht=key
+  const hand=key==='hand'
+  for(const k in kameras)kameras[k].setAttribute('aria-pressed',String(k===key))
+  canvas.tabIndex=film&&hand?-1:0
+  canvas.dataset.kamera=film?key:'modell'
+  canvas.setAttribute('aria-label',film&&hand?'Handkamera · '+el('Gun').selectedOptions[0].textContent:'3D-Modell drehen mit Ziehen oder Pfeiltasten')
+  el('Tools').hidden=!!film&&hand
+  el('Rotate').hidden=!!film
+  if(!hand)reset()
+  repaint()
+ }
+ for(const k in kameras)kameras[k].onclick=()=>sicht(k)
+ function drehen(dx,dy){
+  blick.yaw-=dx;blick.pitch=Math.max(-1.55,Math.min(1.55,blick.pitch+dy))
+  repaint()
+ }
  // Beim Ziehen des Zeitreglers kommen viele Eingaben hintereinander.
  // Nur die erste muss die noch klingenden Stimmen und den Hall löschen.
  let tonAktiv=false
@@ -31,26 +70,48 @@ export function player(el,{arms,audio,options},repaint){
  function status(){
   if(!film)return
   zeit.value=String(t)
-  const stand=t.toFixed(2).replace('.',',')+' / '+film.dauer.toFixed(2).replace('.',',')+' s'
+  const stand=t.toFixed(3).replace('.',',')+' / '+sek(film.dauer)
   winkel.textContent=stand
   zeit.setAttribute('aria-valuetext',stand)
   pause.textContent=laeuft?'Pause':t>=film.dauer?'Nochmal':'Weiter'
   ton.setAttribute('aria-pressed',String(!stumm))
   ton.textContent=stumm?'Ton aus':'Ton an'
-  tempo.setAttribute('aria-pressed',String(langsam))
+  tempo.setAttribute('aria-pressed',String(rate===.5))
+  zeitlupe.setAttribute('aria-pressed',String(rate===.125))
+  el('Vorher').disabled=t<=0
+  el('Nachher').disabled=t>=film.dauer
+  const i=ablauf.marken.findLastIndex(m=>m.zeit<=t+1e-6)
+  const m=ablauf.marken[i]
+  if(liste.selectedIndex!==i+1)liste.selectedIndex=i+1
+  phase.hidden=!m
+  if(m)phase.textContent=name(m,g)
  }
- function auswahl(key){
+ function auswahl(key,still=false){
   if(film)tonAus()
+  if(!film)modellZoom=zoom.value
+  else zoom.value=modellZoom
+  art=key
   film=key==='model'?null:vorfuehrung(g,profil,key)
+  kamera?.leeren()
+  ablauf=film?.ablauf()
+  if(film&&key==='shot'&&werkzeug(g.id)){
+   const i=ablauf.marken.findIndex(m=>m.art==='shot')
+   if(i>=0)ablauf.marken.splice(i+1,0,{art:'abflug',zeit:ablauf.marken[i].zeit+(g.id==='nail'?.002:.004)})
+  }
+  if(film&&liste.replaceChildren){
+   liste.replaceChildren(new Option('Anfang','0'),...ablauf.marken.map(m=>new Option(sek(m.zeit)+'  /  '+name(m,g),String(m.zeit))))
+  }
+  phase.hidden=true
+  el('Auswurf').hidden=!!film||!fenster[g.id]&&!beimLaden.has(g.id)&&!werkzeug(g.id)||el('Clips').hidden
+  el('Auswurf').textContent=werkzeug(g.id)?'Austritt':'Auswurf'
+  el('Kameras').hidden=el('Schritte').hidden=!film
   for(const b of knoepfe)b.setAttribute('aria-pressed',String(b.dataset.clip===key))
   el('Transport').hidden=!film
-  el('Tools').hidden=el('Rotate').hidden=!!film
-  canvas.tabIndex=film?-1:0
   canvas.dataset.clip=key
-  canvas.setAttribute('aria-label',film?'Handkamera · '+el('Gun').selectedOptions[0].textContent:'3D-Modell drehen mit Ziehen oder Pfeiltasten')
+  sicht(film?ansicht:'hand')
   t=0
   if(film)zeit.max=String(film.dauer)
-  lauf(!!film)
+  lauf(!!film&&!still)
  }
  for(const b of knoepfe)b.onclick=()=>auswahl(b.dataset.clip)
  pause.onclick=()=>{
@@ -61,7 +122,23 @@ export function player(el,{arms,audio,options},repaint){
   t=+zeit.value
   lauf(false)
  }
- tempo.onclick=()=>{langsam=!langsam;status()}
+ function suche(neu){
+  t=Math.max(0,Math.min(film.dauer,neu))
+  lauf(false)
+ }
+ liste.onchange=()=>suche(+liste.value)
+ el('Vorher').onclick=()=>suche((Math.ceil(t*hz-1e-6)-1)/hz)
+ el('Nachher').onclick=()=>suche((Math.floor(t*hz+1e-6)+1)/hz)
+ tempo.onclick=()=>{rate=rate===.5?1:.5;status()}
+ zeitlupe.onclick=()=>{rate=rate===.125?1:.125;status()}
+ el('Auswurf').onclick=()=>{
+  auswahl(beimLaden.has(g.id)?'reload':'shot',true)
+  sicht('detail')
+  rate=.125
+  // Wenige Takte nach der Übergabe ist der Hülsenboden frei sichtbar.
+  const abflug=ablauf.marken.find(m=>m.art==='abflug')
+  suche(abflug?.zeit??(ablauf.auswurf[0]?.zeit??0)+4/hz)
+ }
  ton.onclick=()=>{
   stumm=!stumm
   if(stumm)tonAus()
@@ -73,6 +150,8 @@ export function player(el,{arms,audio,options},repaint){
  canvas.addEventListener('webglcontextlost',anhalten)
  return {
   get aktiv(){return !!film},
+  get gesperrt(){return !!film&&ansicht==='hand'},
+  drehen,reset,
   modell(exemplar,p,ansicht){
    g=exemplar;profil=p
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
@@ -82,12 +161,15 @@ export function player(el,{arms,audio,options},repaint){
   },
   ende(){if(film)auswahl('model')},
   bild(renderer,jetzt){
-   const dt=laeuft&&letztes!==null?Math.min(.1,(jetzt-letztes)*.001)*(langsam?.5:1):0
+   const dt=laeuft&&letztes!==null?Math.min(.1,(jetzt-letztes)*.001)*rate:0
    letztes=jetzt
    t=Math.min(t+dt,film.dauer)
    const s=film.zeige(t,laeuft&&!stumm?e=>audio.waffenton(e):undefined)
    renderer.clear()
-   arms.render(renderer,s,dt,options)
+   if(arms.probe){
+    kamera??=werkstattkamera(arms,options)
+    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value})
+   }else arms.render(renderer,s,dt,options)
    if(t>=film.dauer)laeuft=false
    status()
    if(laeuft)repaint()

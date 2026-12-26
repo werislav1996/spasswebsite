@@ -265,12 +265,15 @@ for(const op of ops){
  const group=scene.getObjectByName('Druckfarbe und Hülsen')
  const count=type=>group.children.filter(o=>o.geometry?.type===type).reduce((n,o)=>n+o.count,0)
  fx.reset();fx.update(s,dt)
- const boxes=count('BoxGeometry'),cylinders=count('CylinderGeometry')
+ const boxes=count('BoxGeometry'),huelsen=count('LatheGeometry')
  for(const type of ['case','spentMag'])fx.event(s,{type,id:'mp',hand:'R',remaining:2})
  for(let i=0;i<320;i++){s.t+=1/30;fx.update(s,1/30)}
- assert(count('BoxGeometry')>=boxes+4&&count('CylinderGeometry')>=cylinders+2)
+ assert(count('BoxGeometry')>=boxes+4)
+ // Eine Hülse besteht jetzt aus einem hohlen Drehkörper samt Rand.
+ assert.equal(count('LatheGeometry'),huelsen+1)
+ assert.equal(group.getObjectByName('Auswurf · messing').count,1)
  fx.reset();fx.update(s,dt)
- assert.equal(count('BoxGeometry'),boxes);assert.equal(count('CylinderGeometry'),cylinders)
+ assert.equal(count('BoxGeometry'),boxes);assert.equal(count('LatheGeometry'),huelsen)
 }
 // Die Flugdarstellung benutzt dieselben Vorräte auf Desktop und Mobil.
 // Auch nach dem Kontakt darf kein zusätzlicher Geometriebestand entstehen.

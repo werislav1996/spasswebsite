@@ -1011,9 +1011,17 @@ function processReload(w,g,t,emit){
   while(r&&r.at<r.marks.length&&r.start+r.marks[r.at][0]<=t+eps){
     const [offset,action,hand='R']=r.marks[r.at++],time=r.start+offset;
     if(action==='eject'){
-      if(kammern(g.id))g.chambers=g.chambers.map(k=>k==='spent'?'empty':k);
+      const sitze=[];
+      if(kammern(g.id))g.chambers=g.chambers.map((k,j)=>{
+        if(k!=='spent')return k;
+        sitze.push(j);
+        return 'empty';
+      });
       const counter=hand==='L'?'leftSpent':'spent';
-      for(let i=0;i<g[counter];i++)emit({...event(g.id,time,'eject',hand,'case'),index:i});
+      for(let i=0;i<g[counter];i++){
+        const chamber=sitze[i]??(hand==='L'?g.left:g.mag)+i;
+        emit({...event(g.id,time,'eject',hand,'case'),index:i,chamber});
+      }
       g[counter]=0;
     }
     if(action==='out'&&r.kind!=='koppeln'&&clips.has(g.id)){

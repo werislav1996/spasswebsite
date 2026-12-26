@@ -1,3 +1,4 @@
+import {huelse,huelsenbild,stiftbild} from './auswurf.js'
 import {flugbild} from './muendungsbild.js'
 import {paveBild} from './swiss-pave-bild.js'
 import {vorOrt} from './swiss-fahrzeugrahmen.js'
@@ -272,6 +273,8 @@ export function createFX(scene){
       }
     }
   }
+  const ausgabe=huelsenbild(root,casings.length),bolzen=stiftbild(root,32);
+  let wartend=false;
   const particles=Array.from({length:240},()=>({life:0}));
   let previousGore,inkTip=0;
   const inkDrops=Array.from({length:96},()=>({life:0}));
@@ -302,7 +305,7 @@ export function createFX(scene){
     tr.updateMatrix();m.setMatrixAt(index,tr.matrix);m.setColorAt(index,color.setHex(c));
     if(st>=0)m.geometry.getAttribute('offset').setXY(index,(st%8)*.125,(3-(st>>3))*.25);
   }
-  const rot=new T.Quaternion();
+  const rot=new T.Quaternion(),rotEinheit=new T.Quaternion();
   function line(a,b,width,c,flat=false) {
     dir.set(b.x-a.x,b.y-a.y,b.z-a.z);
     const d=dir.length();if(d<.001)return;
@@ -715,12 +718,15 @@ export function createFX(scene){
     }
     if(e.type==='case'){
       const v=vec(s.p.yaw,s.p.pitch),side=vec(s.p.yaw+R),left=e.hand==='L'||modul(e.id)?-1:1;
-      const unten=modul(e.id)||e.id==='ksg',cartridge=unten||e.id==='xm25'||['pump','double','rotation','gl','sechser','flare'].includes(e.id),long=['s18','svd','sg550sn','k31','stgw57','sks','m14ebr','g28','pkm','rifle','fern','lmg','gatling','lever','m82','akm','sg550'].includes(e.id);
-      const p=unten?add(add(muzzle(s,e.hand),v,-.16),side,-.05):add(muzzle(s,e.hand),v,cartridge||long?-.49:-.225);
-      const vel=e.id==='ksg'?.14:left*(1.7+random()*1.25);
-      const hülse=toss('case',p,side.x*vel-v.x*.8,e.id==='ksg'?-2.2:1.7+random()*.6,side.z*vel-v.z*.8,
-        e.id==='s18'?.188:(e.id==='xm25'||e.id==='gl'||e.id==='sechser'||e.id==='werfer')?.165:cartridge?.116:e.id==='m82'?.13:long?.099:.071,
-        unten?({flash:white,gas:0xbadb39,fire:0xf15414,slug:0x54acdf,dragon:0xff751e,explosive:0xecc329}[e.load]||ox):cartridge?ox:brass,Infinity);
+      // Rückfall für eine schon weggewechselte Waffe oder eine
+      // verdeckte Handkamera. Kein sichtbares Modell in dieser Ansicht.
+      const p=add(muzzle(s,e.hand),v,-.25);
+      const profil=huelse(e.id),mass=.00145;
+      const hülse=toss('case',p,side.x*left*2,1.6,side.z*left*2,profil.laenge*mass,brass,Infinity);
+      hülse.auswurf=e;wartend=true;
+      hülse.waffe=e.id;hülse.ladung=e.load;
+      hülse.basis=null;hülse.drall=left*24;
+      hülse.mass=mass;hülse.radius=profil.durchmesser*mass*.5;
       hülse.gurt=e.id==='gatling';
       if(options.low&&hülse.gurt){
         let aktiv=0;
@@ -884,7 +890,7 @@ export function createFX(scene){
       a.x+=a.dx*h;a.y+=a.dy*h;a.z+=a.dz*h;a.angle+=a.turn*h;
       if(kind==='smoke'||kind==='flash'||kind==='dust')continue;
       const floor=floorAt(a.x,a.z,a.y+.27,s);
-      const stop=floor+(kind==='case'?size*.19:kind==='magazine'?a.trommel?.041:.024:kind==='radio'?.059:.019);
+      const stop=floor+(kind==='case'?a.radius:kind==='magazine'?a.trommel?.041:.024:kind==='radio'?.059:.019);
       if(a.y<=stop){
         a.y=stop;
         if(kind==='drop'){
@@ -929,12 +935,10 @@ export function createFX(scene){
       if(a.payload)part(size*.5,.069,.018,.027,brass);
       if(a.bounces)put(shadow,x,y-.018,z,.12,size*1.23,1,black,-R,yaw);
     }else if(kind==='case'){
-      const phi=a.bounces>2?R:angle;
-      put(reeds,x,y,z,sizeNow*.38,sizeNow,sizeNow*.38,c,0,angle*.6,phi);
-      const rim=sizeNow*.389,dx=rim*Math.sin(phi);
-      put(reeds,x+dx*Math.cos(angle*.6),y-rim*Math.cos(phi),z-dx*Math.sin(angle*.6),sizeNow*.428,sizeNow*.22,sizeNow*.428,brass,0,angle*.6,phi);
+      const boden=a.bounces>=3?angle*.6:null;
+      ausgabe.zeige(a.waffe,a,a.basis||rotEinheit,a.drall,a.age,a.mass,boden,a.ladung);
       const y0=floorAt(x,z,y+.11,s);
-      if(y0>=0)put(shadow,x,y0+.008,z,size*.91,size*.38,1,black,-R,angle*.6);
+      if(y0>=0&&y-y0<.38)put(shadow,x,y0+.006,z,size*.55,size*1.1,1,black,-R,0,boden??angle*.6);
     }else if(kind==='radio'){
       const tilt=a.bounces?-R:angle,sn=Math.sin(tilt),cs=Math.cos(tilt),size=sizeNow;
       put(bits,x,y,z,.59*size,size,.36*size,black,tilt);
@@ -1095,9 +1099,8 @@ export function createFX(scene){
       const nail=item==='nail',speed=Math.hypot(q.vx,q.vy,q.vz)||1
       const back=tail(nail?.15:.24)
       start(back,nail?.011:.017,steelColor)
-      line(back,tip,nail?.024:.043,steelColor)
       const c={marker:0x49dfcf,impulse:0x6b8fff,heavy:0xd77139,signal:0xffb624}[q.load]
-      put(blob,x,y,z,.054,.054,.054,c??(nail?white:brass))
+      bolzen.zeige(item,back,tip,nail?.045:.061,c)
       if(c)line(back,tail(nail?.36:.49),.027,c)
       if(focusLeft(s)&&speed>28&&(q.age??s.t-q.born)>.014){
         const p=tail(.32)
@@ -1325,7 +1328,7 @@ export function createFX(scene){
       }
     }
   }
-  function update(s,dt=0,options={},outlet=null,frac=1,austritt=null) {
+  function update(s,dt=0,options={},outlet=null,frac=1,austritt=null,auswurf=null) {
     if(options.mobile&&!options.low)options={...options,low:true};
     if(s.t<t-.02)reset();
     changeInk(options.gore);
@@ -1375,7 +1378,24 @@ export function createFX(scene){
       }
       animate(s,a,dt,options);
     }
-    for(const list of [casings,magazines])for(const a of list)if(a.life&&(!a.bounces||a.bounces<4||dist(a,s.p)<16))animate(s,a,dt,options);
+    ausgabe.start();
+    for(const list of [casings,magazines])for(const a of list){
+      if(!a.life||a.bounces>=4&&dist(a,s.p)>=16)continue;
+      let schritt=dt;
+      if(a.auswurf){
+        const e=a.auswurf,ort=auswurf?.(e);
+        if(ort){
+          const {p,v,lage,drall}=ort;
+          a.x=p.x;a.y=p.y;a.z=p.z;a.dx=v.x;a.dy=v.y;a.dz=v.z;
+          a.basis=lage;a.drall=drall;
+        }
+        // Bei niedriger Bildrate nur die Zeit nach der Marke integrieren.
+        if(Number.isFinite(e.time))schritt=clamp(t-e.time,0,dt);
+        a.auswurf=null;
+      }
+      animate(s,a,schritt,options);
+    }
+    ausgabe.ende();wartend=false;
     for(const a of decals)if(a.life>0){
       a.life-=dt;a.age+=dt;
       if(a.life<=0||a.damageId&&s.damage?.[a.damageId]?.level)continue;
@@ -1389,7 +1409,9 @@ export function createFX(scene){
       }
       line(a.a,a.b,a.w*clamp(a.life/a.full),a.c);a.life-=dt;
     }
+    bolzen.start();
     for(const q of s.projectiles)missile(s,q,options,austritt);
+    bolzen.ende();
     for(const q of s.harpunen??[]){
       if(t>=q.bis)continue
       const end={x:q.x+.37,y:q.y+.18,z:q.z+.28}
@@ -1430,6 +1452,7 @@ export function createFX(scene){
     }
   }
   function reset() {
+    ausgabe.start();ausgabe.ende();bolzen.start();bolzen.ende();wartend=false;
     jet.visible=false;wellen.length=0;pin=0;pave?.reset()
     for(const q of stuck)q.actor=null;
     flashAt=-1;contacts=null;pulse=null;light.intensity=0;beaconLight.visible=false;brassTip=magTip=inkTip=0;
@@ -1447,5 +1470,5 @@ export function createFX(scene){
     return {particles:live(particles)+live(inkDrops),detonations:wellen.filter(q=>q.korn).length,decals:live(decals),shells:live(casings)+live(magazines),
       maxParticles:particles.length+inkDrops.length,instances:pools.reduce((n,m)=>n+m.count,0)}
   }
-  return {event,update,reset,prepare,statistics};
+  return {event,update,reset,prepare,statistics,auswurfOffen:()=>wartend};
 }

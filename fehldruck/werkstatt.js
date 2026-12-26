@@ -38,20 +38,30 @@ const html=`
    <div id="benchViews" role="group" aria-label="Schildansicht" hidden></div>
    <div class="benchStage">
     <canvas id="benchCanvas" tabindex="0" aria-label="3D-Modell drehen mit Ziehen oder Pfeiltasten"></canvas>
-    <span id="benchNumber"></span><span id="benchAngle"></span>
+    <span id="benchNumber"></span><span id="benchPhase" hidden></span><span id="benchAngle"></span>
    </div>
    <div id="benchClips" role="group" aria-label="Modell und Animationen">
     <button data-clip="model">Modell</button><button data-clip="shot">Schuss</button>
     <button data-clip="reload">Nachladen</button><button data-clip="inspect">Prüfen</button>
    </div>
+   <div id="benchKameras" role="group" aria-label="Kamera der Animation" hidden>
+    <button id="benchHand">Hand</button><button id="benchRundum">Rundum</button><button id="benchDetail">Detail</button>
+   </div>
    <div id="benchTransport" hidden>
     <button id="benchPlay">Pause</button>
     <input type="range" id="benchTime" min="0" max="1" step="0.001" value="0" aria-label="Position der Animation">
     <button id="benchSpeed" title="Halbe Geschwindigkeit" aria-label="Halbe Geschwindigkeit">½×</button>
+    <button id="benchExtraLangsam" title="Achtfache Zeitlupe" aria-label="Achtfache Zeitlupe">⅛×</button>
     <button id="benchSound">Ton an</button>
+   </div>
+   <div id="benchSchritte" hidden>
+    <button id="benchVorher" aria-label="Einen Takt zurück" title="Einen Takt zurück">−1</button>
+    <select id="benchMarken" aria-label="Zu einem Handgriff springen"></select>
+    <button id="benchNachher" aria-label="Einen Takt vor" title="Einen Takt vor">+1</button>
    </div>
    <div class="benchTools" id="benchTools">
     <button id="benchHome" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">Zentrieren</button>
+    <button id="benchAuswurf" hidden>Auswurf</button>
     <label>Zoom <input type="range" id="benchZoom" min="70" max="210" value="100"></label>
    </div>
    <small id="benchRotate">Zum Drehen ziehen oder die Pfeiltasten verwenden.</small>
@@ -140,12 +150,16 @@ function turntable(el,vorschau){
    angle.textContent=((Math.round(yaw*180/Math.PI)%360+360)%360)+'°  /  '+zoom.value+' %'
   })
  }
- function reset(){pitch=.165;yaw=1.31;zoom.value='100';repaint()}
+ function reset(){
+  if(probe.aktiv){probe.reset();return}
+  pitch=.165;yaw=1.31;zoom.value='100';repaint()
+ }
  function rotate(dx,dy){
+  if(probe.aktiv){probe.drehen(dx,dy);return}
   yaw+=dx;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+dy));repaint()
  }
  canvas.onpointerdown=e=>{
-  if(probe.aktiv||e.button!==0||drag)return
+  if(probe.gesperrt||e.button!==0||drag)return
   canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})
   drag={x:e.clientX,y:e.clientY,id:e.pointerId}
  }
@@ -155,8 +169,13 @@ function turntable(el,vorschau){
   drag.x=e.clientX;drag.y=e.clientY
  }
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(e.pointerId===drag?.id)drag=null}
+ canvas.onwheel=e=>{
+  if(probe.gesperrt||!probe.aktiv||e.ctrlKey)return
+  e.preventDefault()
+  zoom.value=+zoom.value+(e.deltaY<0?10:-10);repaint()
+ }
  canvas.onkeydown=e=>{
-  if(probe.aktiv)return
+  if(probe.gesperrt)return
   const moves={ArrowRight:[.18,0],ArrowLeft:[-.18,0],ArrowDown:[0,.13],ArrowUp:[0,-.13]}
   if(e.key==='Home')reset()
   else if(moves[e.key])rotate(...moves[e.key])
@@ -174,7 +193,7 @@ function turntable(el,vorschau){
  new ResizeObserver(repaint).observe(canvas)
  return {
   show(id,mods,fresh,exemplar,ansicht){
-   probe.modell(exemplar,mods,ansicht)
+   drag=null;probe.modell(exemplar,mods,ansicht)
    pivot.clear()
    model=benchModel(id,mods,exemplar.alt,false,exemplar)
    if(ansicht)trenneSchild(model,ansicht,exemplar)

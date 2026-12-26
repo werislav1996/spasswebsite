@@ -539,8 +539,8 @@ async function boot(){
   pickups.update(s,delta)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
   const frei=!s.hof?.luft&&!s.sw?.seat&&!amPult(s)
-  const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
-  fx.update(s,delta,options,outlet,clamp(lag/dt),arms.austritt)
+  const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera,fx.auswurfOffen()):null
+  fx.update(s,delta,options,outlet,clamp(lag/dt),arms.austritt,arms.auswurf)
   if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
   renderer.render(scene,camera)
