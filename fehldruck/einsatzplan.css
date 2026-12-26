@@ -35,6 +35,7 @@
 #planFaecher strong{font:21px/1.04 Block;display:block;margin-bottom:3px}
 #planFaecher i{min-width:34px;text-align:center;padding:5px 0;background:var(--paper);color:var(--ink);font:23px/1 Block;border:1px solid var(--ink)}
 #planFaecher .reserve i{background:#71e6fe}
+#planFaecher .arsenal i{background:#ffb55c}
 #planFaecher .leer i{background:#abaea8}
 #planFaecher .gepinnt i{box-shadow:0 0 0 3px #139abc}
 #planFaecher small{display:block;margin-top:3px;opacity:.8}

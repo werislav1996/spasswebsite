@@ -20,7 +20,7 @@ import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
-import {VARIANTS,fitVariant,fundKonflikt} from './weapons.js'
+import {GUNS,VARIANTS,fitVariant,fundKonflikt} from './weapons.js'
 import {spiegelregen} from './spiegelregen.js'
 import {storyScene} from './world-nacht.js'
 import {newsstand} from './ausgaben.js'
@@ -50,7 +50,7 @@ import {loadCast,negative,front,paperScene} from './paper.js'
 import {createHUD} from './hud.js'
 import {newGame,step,objective,names} from './mission.js'
 import {load} from './save.js'
-import {fresh,newPlus,collect,collected,score,discretion,variants,checkpoint as persist} from './progress.js'
+import {fresh,newPlus,vermerkeFund,collect,collected,score,discretion,variants,checkpoint as persist} from './progress.js'
 import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
 import {vorlage} from './zielbild.js'
@@ -407,6 +407,15 @@ async function boot(){
    if(['say','save','extraSave','swissSave','storySave','collect','cutting','discovery','motif','werkhofEintritt'].includes(e.type))return
   }else playtest?.event(s,e)
   if(s.drill)trialHit(s,e)
+  if(s.sw&&e.type==='waffenfund'){
+   const fund=vermerkeFund(e.id)
+   if(fund){
+    const {anzahl,gesamt,gespeichert}=fund
+    const titel=anzahl===gesamt?'Sammlung vollständig':'Archiv · '+GUNS[e.id].name
+    hud.event(s,{type:'unlock',text:titel+' · '+anzahl+' / '+gesamt+(gespeichert?'':' · Nur Sitzung')})
+   }
+   return
+  }
   if(e.type==='swissSave'){
    checkpoint=structuredClone(s);checkpoint.sw.breach=0;delete checkpoint.sw.griff
    if(!swiss.speichern(s))hud.event(s,{type:'hint',text:'Kontrollpunkt nur in dieser Sitzung'})

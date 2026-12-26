@@ -40,15 +40,43 @@ const plan={
      ['Prüfgalerie','lmg',57.76,50.92,1,'werkbank'],
      ['Werkzeuglager','fern',-78.23,88.76,0,'spind']]
 }
+// Orange Kisten folgen den bisherigen Fächern. Die Nummern und Raum-IDs
+// aus früheren Kontrollpunkten behalten damit ihre Bedeutung.
+const arsenal=[
+ [1,'Tiefgarage','bar',-57.13,111.86,0],
+ [1,'Zeitungsverkauf','pistol',188.66,283.64,2],
+ [2,'Bandaufsicht','mp5',53.14,5.29,3],
+ [2,'Geräteausgabe','shield',133.73,138.86,0],
+ [3,'Schichtbüro','g18',2726.36,18,1],
+ [3,'Reifenmontage','spas',2914.36,37.12,1],
+ [4,'Pförtnerloge','b93',67.14,-18.82,3],
+ [4,'Badehaus','eagle',-26.2,38.36,0],
+ [5,'Alte Markthalle','vector',-23.8,-136.36,2],
+ [5,'Seehangar','mp7',186.19,97.86,0],
+ [6,'Tauwerk','harpoon',2975.36,58.97,1],
+ [6,'Kranstand','bizon',2897.86,15.03,1],
+ [7,'Pförtnerhaus','sg550',408.14,-110.81,3],
+ [7,'Streckenposten','vss',-174.97,-64.36,2],
+ [13,'Wartungsraum','g36c',-36.19,34.86,0],
+ [13,'Kabelverteiler','m60',-41.14,57.2,1],
+ [8,'Schichtausgabe','p90',-188.64,-116.47,1],
+ [8,'Werkstatt','mg42',-287,-56.86,2],
+ [9,'Skikeller','aug',-74.17,18.64,2],
+ [10,'Nordhalle','scar',105.63,11.64,2],
+ [10,'Reprografie','famas',104.19,-48.64,0],
+ [11,'Prüfstand','aa12',60.95,-2.14,0],
+ [12,'Maske','rotation',132.14,-19.77,3]
+]
 const grau=0x44505a,band=0x28353f,stahl=0x91a3ae,holz=0xab7a4d,messing=0xe7b457
-export const bestueckung=n=>[...plan[n],...reserveschraenke(n)]
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n),
+ ...arsenal.filter(([karte])=>karte===n).map(([,raum,id,x,z,r])=>[raum,id,x,z,r,'arsenal'])]
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]
  for(const [raum,waffe,x,z,dreh,traeger] of bestueckung(m.n)){
   const {y:boden,phase}=m.nodes[raum],winkel=dreh*Math.PI/2
   const c=Math.round(Math.cos(winkel)),s=Math.round(Math.sin(winkel))
-  const reserve=traeger==='reserve',selten=traeger==='spind',tisch=traeger==='werkbank'
+  const fund=traeger==='arsenal',reserve=traeger==='reserve',selten=traeger==='spind',tisch=traeger==='werkbank'
   const id=m.id+'/'+raum+'/auslage',h=selten||reserve?.83:tisch?.91:.68
   function teil(u,v,t,w,H,d,farbe,stil=6){
    const b={kind:'sbau',bau:true,auslage:id,room:raum,id,mat:stil===19?'wood':'metal',farbe,stil,
@@ -56,7 +84,7 @@ export function auslagen(m){
    m.solids.push(b)
    return b
   }
-  const deck=teil(0,h-.038,0,1.84,.076,.93,tisch?holz:grau,tisch?19:6)
+  const deck=teil(0,h-.038,0,1.84,.076,.93,fund?0xffa444:tisch?holz:grau,tisch?19:6)
   if(tisch){
    for(const j of [-1,1]){
     teil(j*.801,(h-.076)/2,0,.139,h-.076,.83,grau)
@@ -65,9 +93,9 @@ export function auslagen(m){
    teil(0,.175,-.34,1.46,.143,.095,stahl)
    teil(0,h+.149,-.429,1.84,.298,.061,grau)
   }else{
-   teil(0,(h-.076)/2,0,1.79,h-.076,.906,reserve?0x213c51:selten?0x264748:0x735435,selten||reserve?6:19)
+   teil(0,(h-.076)/2,0,1.79,h-.076,.906,reserve?0x213c51:selten?0x264748:fund?0x243b3c:0x735435,selten||reserve||fund?6:19)
    for(const j of [-1,1]){
-    teil(.721*j,(h-.076)/2,.455,.055,h-.076,.021,band)
+    teil(.721*j,(h-.076)/2,.455,.055,h-.076,.021,fund?0xffa444:band,fund?12:6)
     teil(.473*j,h-.216,.472,.271,.044,.044,stahl)
    }
   }

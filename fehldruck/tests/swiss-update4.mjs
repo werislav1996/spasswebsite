@@ -17,7 +17,7 @@ for(const n of folge){
  s.difficulty='normal'
  const neu=m.auslagen.filter(f=>f.traeger==='reserve')
  assert.equal(neu.map(f=>f.waffe).sort().join(' '),modelle[rangVon(n)-1])
- assert.equal(s.sw.auslagen,2)
+ assert.equal(s.sw.auslagen,3)
  assert.deepEqual(laden(s)?.items,s.items)
  const urstand=structuredClone(s)
  delete urstand.sw.auslagen
@@ -25,7 +25,7 @@ for(const n of folge){
  assert.deepEqual(laden(urstand)?.items,s.items,id+' vor Einführung der Auslagen')
  const alt=structuredClone(s)
  alt.sw.auslagen=1
- for(const f of neu)delete alt.items[f.id]
+ for(const f of m.auslagen)if(f.traeger==='reserve'||f.traeger==='arsenal')delete alt.items[f.id]
  const k=m.auslagen[0].id
  // Einen gültigen Rücktausch aus zwei bereits vorhandenen Plätzen bilden.
  const j=m.auslagen[1].id
@@ -58,7 +58,7 @@ for(const n of folge){
  delete ohne.items[k]
  assert.equal(laden(ohne),null,id+' unvollständige alte Auslagen')
  const kaputt=structuredClone(s)
- kaputt.sw.auslagen=3
+ kaputt.sw.auslagen=4
  assert.equal(laden(kaputt),null)
 }
 assert.deepEqual(liste,new Set(neu16))

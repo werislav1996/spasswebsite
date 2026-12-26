@@ -6,7 +6,7 @@ import {restore,save} from './save.js'
 import {editions,spielorte} from './extras.js'
 import {haupt,seite,vorschlag} from './trageplan.js'
 import {setConfig,config,validConfig,targetSlot} from './ausruestung.js'
-import {makeGun,applyDefault,variantFor,fitVariant} from './weapons.js'
+import {GUNS,makeGun,applyDefault,variantFor,fitVariant} from './weapons.js'
 import {newGame} from './mission.js'
 
 export const levels={easy:'Leicht',normal:'Normal',hard:'Schwer'}
@@ -28,6 +28,15 @@ function write(key,raw){
 function record(key){
  try{const r=JSON.parse(read(key));if(r&&typeof r==='object')return r}catch{}
  return {}
+}
+// Ein Fund pro Modell über alle SWISSMAN-Läufe. Parallele Tabs können
+// verschiedene Funde verbuchen, ohne eine gemeinsame Liste zu überschreiben.
+const sammelbar=Object.keys(GUNS).filter(id=>id!=='dual')
+export const waffenfunde=()=>new Set(sammelbar.filter(id=>read('fund.'+id)==='1'))
+export function vermerkeFund(id){
+ if(!sammelbar.includes(id)||read('fund.'+id)==='1')return null
+ const gespeichert=write('fund.'+id,'1')
+ return {anzahl:waffenfunde().size,gesamt:sammelbar.length,gespeichert}
 }
 const tier=s=>s.difficulty??'normal'
 const file=(op,d)=>'mission.'+op+'.'+d

@@ -23,11 +23,12 @@ for(const n of folge){
   const ziel=m.nodes[f.raum],pfad=weg(s,s.p,ziel,true)
   if(pfad.length)assert(Math.hypot(pfad.at(-1).x-ziel.x,pfad.at(-1).z-ziel.z)<.06)
   const g=s.items[f.id]
-  s.items[f.id]={id:'pistol'}
-  assert.equal(bestand(f,s),'pistol')
+  const ersatz=f.waffe==='pistol'?'compact':'pistol'
+  s.items[f.id]={id:ersatz}
+  assert.equal(bestand(f,s),ersatz)
   assert.equal(marke(op,s),null)
   markieren(f,s)
-  assert.equal(marke(op,s).inhalt,'pistol')
+  assert.equal(marke(op,s).inhalt,ersatz)
   s.items[f.id]=null
   assert.equal(bestand(f,s),null)
   assert.equal(marke(op,s),null)
@@ -40,6 +41,6 @@ for(const n of folge){
  assert.equal(JSON.stringify(s)===initial,true,op+' verändert den Spielstand')
  console.log(kapitel(m),m.auslagen.length)
 }
-assert.equal(orte,52)
+assert.equal(orte,75)
 assert.equal(reserven,16)
 console.log(orte,'Ablagen, davon',reserven,'Reserven')

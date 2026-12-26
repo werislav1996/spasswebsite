@@ -5,10 +5,9 @@ import {groups,validConfig,waehleTeil,config,festeMündung,muendungsText} from '
 import {festerLauf} from './werkstatt-teile.js'
 import {ansichten,sichtbareTeile,trenneSchild} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
-import {fundstelle} from './swiss-reserven.js'
-import {modelle as ids,modellsuche} from './werkstatt-suche.js'
+import {modelle as ids,modellsuche,fundTreffer} from './werkstatt-suche.js'
 import {makeGun,profilwert,applyDefault} from './weapons.js'
-import {schussbild} from './streuung.js'
+import {printStats,vergleich} from './werkstatt-daten.js'
 import {player} from './werkstatt-player.js'
 import {benchModel} from './arms.js'
 import {plateLight} from './arms-mesh.js'
@@ -16,7 +15,7 @@ import {unterTypen,unterName} from './unterlauf.js'
 import {loadTypes,loadName,effectOf} from './munition.js'
 import {GUNS,VARIANTS,weaponSpec,variantFor,loads,takesLoad,cartridge,usesMagazine} from './weapons.js'
 import {profiles,saveProfiles} from './werkstatt-profil.js'
-import {freigegeben,preferred,variants} from './progress.js'
+import {freigegeben,preferred,variants,waffenfunde} from './progress.js'
 import {book} from './bilanz.js'
 
 const T=globalThis.THREE
@@ -31,6 +30,12 @@ const html=`
    <button data-katalog="alle">Alle</button><button data-katalog="neu">Neu · 16</button><button data-katalog="dmr">DMR</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
+ </div>
+ <div class="benchCollection">
+  <div><span id="benchSammlung"></span><progress aria-label="Gefundene Modelle" id="benchProgress"></progress></div>
+  <div role="group" aria-label="Nach Sammlung filtern">
+   <button data-katalog="gefunden">Gefunden</button><button data-katalog="offen">Offen</button>
+  </div>
  </div>
  <div id="benchEmpty" hidden><p>Kein Modell passt zu dieser Auswahl.</p><button>Alle Modelle anzeigen</button></div>
  <section class="benchSheet">
@@ -80,8 +85,14 @@ const html=`
   </div>
   <div class="benchForm">
    <label>Modell<select id="benchGun"></select></label>
-   <small id="benchFund" class="teilHinweis" hidden></small>
+   <small id="benchFund" class="teilHinweis"></small>
    <button id="benchMap" aria-haspopup="dialog" hidden></button>
+   <details id="benchCompare">
+    <summary>Waffen vergleichen</summary>
+    <label>Vergleichsmodell<select id="benchOther"></select></label>
+    <table id="benchTable" aria-label="Werte beider Waffen mit den aktuellen Umbauten"></table>
+    <small>Mit deinen Umbauten · 2 × bei zwei Händen oder Röhren. Ein Strich steht für Werte, die hier entfallen.</small>
+   </details>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>
    <p id="benchVariantNote" class="teilSperre"></p>
@@ -92,28 +103,6 @@ const html=`
   </div>
  </section>
  <footer><span id="benchSaved" role="status"></span><span>Gilt für neue Partien und den Schiessstand.</span></footer>`
-const round=n=>Math.round(n*100)/100
-const stat=(name,format,before,after)=>{
- const changed=format(before)!==format(after)
- return '<div><dt>'+name+'</dt><dd>'+(changed?'<del>'+format(before)+'</del> ':'')+format(after)+'</dd></div>'
-}
-function printStats(id,spec,g){
- const radius=(gun,werte)=>{
-  const probe={t:10,p:{yaw:0,pitch:0,speed:0,ground:true},w:{slots:[gun],slot:0,aim:0,last:-10}}
-  return Math.tan(schussbild(probe,gun,werte).kreis.radius)*1200
- }
- const melee=id==='bar',base=GUNS[id]
- const value=n=>String(round(n)).replace('.',',')
- const damage=n=>base.pellets===1?value(n):base.pellets+' × '+value(n)
- const action=id==='flare'?stat('Leuchtzeit',n=>value(n)+' s',7.25,7.25):stat('Direktschaden',damage,base.damage,spec.bodyDamage??spec.damage)
- return action+
-  (id==='bar'?'':stat(g.ksg?'Kapazität je Röhre':g.akimbo?'Kapazität je Hand':'Kapazität',value,base.cap,spec.cap))+
-  stat('Reichweite',n=>value(n)+' m',base.range,spec.range)+
-  (melee?'':stat('Rückstoss',n=>value(n)+'°',base.kick,spec.kick)+
-   stat('90 % · Hüfte, 12 m',n=>value(n)+' cm',radius(makeGun(id),base),radius(g,spec)))+
-  (melee||id==='dual'?'':stat('Anschlag',n=>Math.round(n*1000)+' ms',base.ads,spec.ads))+
-  stat('Takt',n=>Math.round(n*1000)+' ms',base.rate,spec.rate)
-}
 function turntable(el,vorschau){
  const canvas=el('Canvas'),zoom=el('Zoom'),home=el('Home'),angle=el('Angle')
  const probe=player(el,vorschau,repaint)
@@ -225,7 +214,18 @@ export function attachBench(onclose,testen,vorschau){
  document.body.append(box)
  const el=name=>box.querySelector('#bench'+name)
  const gun=el('Gun'),variant=el('Variant'),load=el('Load'),status=el('Saved')
- const table=turntable(el,vorschau)
+ const table=turntable(el,vorschau),vergleichen=vergleich(el,ids)
+ let funde=new Set()
+ function fundZeigen(){
+  const id=gun.value,{ort,titel}=fundTreffer(id,el('Search').value)
+  const gefunden=funde.has(id)
+  el('Fund').textContent=(gefunden?'✓ Gefunden':'Offen')+' · '+titel
+  el('Fund').classList.toggle('gefunden',gefunden)
+  const anzahl=fundplaetze(id).length
+  el('Map').hidden=!vorschau?.plan
+  el('Map').textContent=anzahl>1?anzahl+' Fundorte auf der Karte':'Fundort auf der Karte'
+  el('Map').onclick=()=>{table.stop();vorschau.plan(id,null,ort.n)}
+ }
  let mods={},ansicht=null
  for(const {value,label} of ansichten){
   const b=document.createElement('button')
@@ -238,12 +238,8 @@ export function attachBench(onclose,testen,vorschau){
   const w={mods,variant:global,load:book.load}
   const active=variantFor(w,g)
   applyDefault(w,g)
-  el('Fund').hidden=!fundstelle[id]
-  el('Fund').textContent=fundstelle[id]?fundstelle[id]+' · Blauer Spind':''
-  const plaetze=fundplaetze(id)
-  el('Map').hidden=!plaetze.length||!vorschau?.plan
-  el('Map').textContent=plaetze.length>1?plaetze.length+' Fundorte auf der Karte':'Fundort auf der Karte'
-  el('Map').onclick=()=>{table.stop();vorschau.plan(id)}
+  fundZeigen()
+  vergleichen(id,w)
   const spec=weaponSpec(w,g)
   if(id!=='shield')ansicht=null
   else ansicht??='all'
@@ -409,7 +405,7 @@ export function attachBench(onclose,testen,vorschau){
   store()
  }
  el('Reset').onclick=()=>{delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
- const vorbereiten=modellsuche(box,()=>{ansicht=null;status.textContent='';refresh(true)},table.stop)
+ const vorbereiten=modellsuche(box,()=>{ansicht=null;status.textContent='';refresh(true)},table.stop,()=>funde,fundZeigen)
  el('Discard').onclick=()=>{
   vorschau.blatt=null
   refresh()
@@ -430,6 +426,7 @@ export function attachBench(onclose,testen,vorschau){
   if(box.returnValue!=='probe'){onclose?.();open.focus({preventScroll:true})}
  }
  open.onclick=()=>{
+  funde=waffenfunde()
   mods=profiles(freigegeben);status.textContent=''
   vorbereiten();box.returnValue='';box.showModal();box.scrollTop=0;refresh(true)
  }

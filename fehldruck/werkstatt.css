@@ -175,3 +175,31 @@
  #bench .benchTools{flex-wrap:wrap}
  #bench .benchTools label{flex-basis:92px}
 }
+
+/* Sammlung und zweites Datenblatt in der 3D-Werkstatt */
+#bench .benchSearch{margin-bottom:6px}
+#bench .benchCollection,#bench .benchCollection>div{display:flex;align-items:center;gap:6px}
+#bench .benchCollection{margin-bottom:12px;font:700 14px Text,sans-serif;font-variant-numeric:tabular-nums}
+#bench .benchCollection>div:first-child{flex:1;gap:12px}
+#benchProgress{flex:1;width:100%;height:10px;accent-color:#146049;margin-right:8px}
+#bench .benchCollection button{min-height:36px;font-size:18px;border:2px solid var(--ink);color:var(--ink);background:none;padding:5px 14px}
+#bench .benchCollection button:is(:hover,:focus-visible,[aria-pressed=true]){color:var(--mint);background:var(--ink)}
+#bench #benchFund{margin:0;border-left:4px solid #b56014;padding:2px 8px}
+#bench #benchFund.gefunden{border-color:#146049;color:#155e43}
+#benchCompare{min-width:0;border:2px solid var(--ink);background:#fffdf36b}
+#benchCompare summary{cursor:pointer;padding:10px 8px;font:20px/1.1 Block,sans-serif}
+#benchCompare summary:is(:hover,:focus-visible),#benchCompare[open] summary{color:var(--mint);background:var(--ink)}
+#bench #benchCompare label{display:grid;grid-template-columns:minmax(0,1fr);padding:9px 7px}
+#benchCompare small{display:block;padding:8px;font:12px/1.4 Text,sans-serif}
+#benchTable{width:100%;table-layout:fixed;border-collapse:collapse;font:700 13px/1.22 Text,sans-serif;font-variant-numeric:tabular-nums}
+#benchTable th,#benchTable td{padding:7px 4px;text-align:right;border-bottom:1px solid #9c9c91;overflow-wrap:anywhere;hyphens:auto}
+#benchTable th:first-child{width:36%;text-align:left}
+#benchTable thead{background:#ddd9c9}
+#benchTable tr>:nth-child(2){color:#0d493b;background:#51aa9329}
+@media(max-width:660px){
+ #benchCompare{order:-2}
+ #bench .benchCollection{font-size:12px}
+ #bench .benchCollection>div:first-child{display:grid;gap:2px}
+ #bench .benchCollection button{padding:5px 8px;font-size:17px;min-height:40px}
+ #benchProgress{margin:0}
+}

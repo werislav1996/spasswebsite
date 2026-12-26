@@ -10,6 +10,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 63 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
+[**Update 4.7 · 75 Waffenfundorte, Sammlung für alle 63 Modelle und Waffenvergleich**](UPDATE-4.7.md)
+
 [**Update 4.6 · Magazinabwurf, Restmunition, Aufprallgeräusche und drei Nachladevarianten**](UPDATE-4.6.md)
 
 [**Update 4.5 · Hülsenauswurf am Modell, sichtbare Nägel und drehbare Detailkamera**](UPDATE-4.5.md)
@@ -60,7 +62,7 @@ Rufe Diana am Hoftor. Öffne danach den **Funk** mit L, der Schaltfläche neben 
 
 Zwei Durchgänge in der Ostwand des Versands führen zum Personalgang. In der [Werkstatt](previews/personal-werk.jpg) hängt der Löscher an der Tür. Lösche den Kurzschluss und schalte die Sicherung im Gang wieder ein. Im [Lohnbüro](previews/personal-lohn.jpg) zeigt der Monitor abwechselnd beide Kameras. Im Pausenraum lässt sich das Licht getrennt schalten. In den drei Räumen und im Waschraum liegt je ein Artikel für **Laufbahn → Sammlung**.
 
-Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausgaben, Einstellungen, Waffenprofilen und Rekorden herunterladen. Speichere vor einem Wechsel eine eigene Kopie. **Sicherung öffnen** prüft die Datei und zeigt die Zahl der Einträge. Erst **Lokale Daten ersetzen und neu laden** überschreibt die FEHLDRUCK-Daten dieses Browsers. Nicht gespeicherte Schritte seit dem letzten Kontrollpunkt sind in der Sicherung nicht enthalten.
+Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausgaben, Einstellungen, Waffenprofilen, Waffenfunden und Rekorden herunterladen. Speichere vor einem Wechsel eine eigene Kopie. **Sicherung öffnen** prüft die Datei und zeigt die Zahl der Einträge. Erst **Lokale Daten ersetzen und neu laden** überschreibt die FEHLDRUCK-Daten dieses Browsers. Nicht gespeicherte Schritte seit dem letzten Kontrollpunkt sind in der Sicherung nicht enthalten.
 
 ## Laufbahn und Neue Ausgabe+
 

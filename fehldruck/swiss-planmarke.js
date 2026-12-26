@@ -2,7 +2,9 @@ import {folge} from './swiss-reihenfolge.js'
 import {bestueckung} from './swiss-auslagen.js'
 
 // Die Nummer folgt der Reihenfolge in der Karte, auch wenn ein Fach leer ist.
-const orte=folge.flatMap(n=>bestueckung(n).map(([raum,id],index)=>({n,raum,id,index})))
+export const art={kiste:'Kiste',spind:'Spind',werkbank:'Werkbank',reserve:'Blauer Spind',arsenal:'Arsenalkiste'}
+const orte=folge.flatMap(n=>bestueckung(n).map(([raum,id,,,,traeger],index)=>
+ ({n,raum,id,index,traeger,nr:String(index+1).padStart(2,'0')})))
 export const fundplaetze=id=>orte.filter(o=>o.id===id)
 export const bestand=(f,s)=>s?s.items[f.id]?.id??null:f.waffe
 

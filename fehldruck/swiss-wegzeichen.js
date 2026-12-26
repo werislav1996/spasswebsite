@@ -180,12 +180,13 @@ export function wegzeichen(k,m,bewegt){
  for(const f of m.auslagen){
   const {x,z,boden,winkel,nr}=f,sin=Math.sin(winkel),cos=Math.cos(winkel)
   const reserve=f.traeger==='reserve'
+  if(f.traeger==='arsenal')k.sign('ARSENAL',x+.463*sin,boden+.242,z+.463*cos,.721,.171,winkel,dunkel,0xffb353,0,0,29)
   if(reserve)k.sign('RESERVE',x-.442*sin,boden+1.542,z-.442*cos,.85,.166,winkel,glas,dunkel,0,0,29)
   // Dieselbe Nummer wie im Einsatzplan. Alles sitzt auf der Vorderkante
   // der bestehenden Ablage und verändert die Kollision nicht.
   const y=f.y-.1
   k.box(x+.46*sin,y,z+.46*cos,.5,.18,.058,dunkel,6,0,winkel)
-  k.sign(nr,x+.49*sin-.066*cos,y,z+.49*cos+.066*sin,.305,.146,winkel,dunkel,reserve?glas:papier,0,0,30)
+  k.sign(nr,x+.501*sin-.066*cos,y,z+.501*cos+.066*sin,.305,.146,winkel,dunkel,reserve?glas:papier,0,0,30)
   const X=x+.492*sin+.16*cos,Z=z+.492*cos-.16*sin
   const lampen=[0x72eea1,gelb,rot].map(farbe=>{
    const licht=k.begin(X,y,Z)

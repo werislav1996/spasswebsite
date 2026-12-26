@@ -146,7 +146,7 @@ export function plangrafik(canvas,waehle){
    pins.push({u:U,v:V,a})
   }
   for(const {a,u,v} of pins){
-   const farbe=s&&!s.items[a.id]?'#a2a8a6':a.traeger==='reserve'?blau:weiss
+   const farbe=s&&!s.items[a.id]?'#a2a8a6':a.traeger==='reserve'?blau:a.traeger==='arsenal'?'#ffb55c':weiss
    c.fillStyle=farbe;c.strokeStyle=tinte;c.lineWidth=2
    c.fillRect(u-13,v-12,26,24);c.strokeRect(u-13,v-12,26,24)
    if(a===f){c.strokeStyle=blau;c.strokeRect(u-16,v-15,32,30)}

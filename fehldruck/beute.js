@@ -111,11 +111,13 @@ export function receipt(list,t,id,amount,name){
  return recent
 }
 export function take(s,key,index,pos,emit){
+ let fund=false
  if(s.sw&&key!=='loot'){
   const ort=karte(s.op).waffenorte[key]
   if(!ort||!s.items[key]||unbewaffnet(s)||s.mode!=='play'||s.w.install)return
   pos={...ort,y:ort.y+.106}
   if(Math.abs(s.p.y-ort.boden)>.54||!greifbar(s,pos))return
+  fund=!!ort.nr&&ort.waffe===s.items[key].id
  }
  const slot=index<0?'sideDrop':'drop',e=key==='loot'?s.enemies[index<0?-1-index:index]:null
  if(key==='loot'&&!e?.[slot])return
@@ -125,12 +127,18 @@ export function take(s,key,index,pos,emit){
   emit({type:'hint',text:'Loge · Dieses Magazin passt nur zur SIG Sauer P226.'})
   return
  }
+ if(fund&&g.id==='bar'&&w.slots.some(q=>q?.id===g.id)){
+  emit({type:'hint',text:'Brechstange bereits ausgerüstet'})
+  emit({type:'waffenfund',id:g.id})
+  return
+ }
  if(compatible(w,g)){
   if(!transfer(s,g,emit,pos)){
    sound(emit,'lootFull',pos)
    emit({type:'hint',text:patronen(g)?'Reserve voll · Rest bleibt liegen':'Keine Patronen mehr'})
   }
   if(e&&!e[slot].exchanged&&g.id==='pistol'&&!(s.sw?patronen(g):g.mag+g.reserve))e[slot]=null
+  if(fund)emit({type:'waffenfund',id:g.id})
   return
  }
  const neu=s.sw&&e&&!e[slot].exchanged,old=pickup(w,g,s.t)
@@ -143,6 +151,7 @@ export function take(s,key,index,pos,emit){
  sound(emit,old?'lootSwap':'lootGun',pos,g.id)
  const spec=weaponSpec(w,current(w))
  emit({type:'hint',text:s.sw?.n===13&&old?.id==='m82'?'M82 abgelegt · hier mit X wählen und mit F zurücktauschen':spec.name+' · B  '+spec.hint})
+ if(fund)emit({type:'waffenfund',id:g.id})
 }
 // Die leere Waffe bleibt als Gegenstand am Ort. Eigene abgelegte Waffen werden
 // nie automatisch geleert. Der kurze Sichtstrahl endet vor dem Gegenstand.

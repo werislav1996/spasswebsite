@@ -4,12 +4,13 @@ import {folge,kennung,kapitel,rangVon} from './swiss-reihenfolge.js'
 import {aufgabe} from './swiss-auftrag.js'
 import {weg} from './swiss-wege.js'
 import {GUNS} from './weapons.js'
-import {bestand,fundplaetze,marke,markieren,loesen} from './swiss-planmarke.js'
+import {waffenfunde} from './progress.js'
+import {art,bestand,fundplaetze,marke,markieren,loesen} from './swiss-planmarke.js'
 import {plangrafik} from './swiss-plangrafik.js'
 
 const meter=y=>Number(y.toFixed(2)).toLocaleString('de-CH')+' m'
 const distanz=(p,f)=>Math.hypot(p.x-f.x,p.y-f.boden,p.z-f.z)
-const art={kiste:'Kiste',spind:'Spind',werkbank:'Werkbank',reserve:'Blauer Spind'}
+
 export function einsatzplan(spiel){
  const el=id=>document.getElementById('plan'+id)
  const dialog=document.getElementById('einsatzplan'),wahl=el('Kapitel'),ebene=el('Hoehe')
@@ -34,7 +35,7 @@ export function einsatzplan(spiel){
    s?'Markierungen zeigen Richtung und Luftlinie zu Fuss.':'Markiere einen Fundort für die Anzeige im Spiel. Die Auswahl gilt bis zum Neuladen.'
   el('Route').hidden=!pfad.length
   el('Weg').hidden=!!pfad.length
-  el('Weg').textContent=s?auftrag:gesucht?'★ Kapitel mit Fundort':'Blau · Reserve'
+  el('Weg').textContent=s?auftrag:gesucht?'★ Kapitel mit Fundort':'Blau · Reserve / Orange · Arsenal'
  }
  function auswahl(fach,zentrieren=true){
   f=fach
@@ -61,6 +62,7 @@ export function einsatzplan(spiel){
   ebene.replaceChildren(new Option('Alle Höhen',''),...[...werte].sort((a,b)=>a-b).map(y=>new Option('Höhe '+meter(y),String(y))))
   liste.replaceChildren()
   const merk=marke(m.id,s)
+  const funde=waffenfunde()
   let belegt=0
   for(const a of m.auslagen){
    const b=document.createElement('button'),id=bestand(a,s)
@@ -71,7 +73,7 @@ export function einsatzplan(spiel){
    b.querySelector('strong').textContent=id?GUNS[id].name:'Leer'
    b.querySelector('span span').textContent=a.raum+' · '+meter(a.boden)
    const status=id===a.waffe?art[a.traeger]:id?'Getauscht':'Zuvor '+GUNS[a.waffe].name
-   b.querySelector('small').textContent=status+(s?' · '+Math.round(distanz(s.p,a))+' m Luftlinie':'')
+   b.querySelector('small').textContent=status+(id===a.waffe&&funde.has(id)?' · Gefunden':'')+(s?' · '+Math.round(distanz(s.p,a))+' m Luftlinie':'')
    b.onclick=()=>auswahl(a)
    liste.append(b)
   }
@@ -86,14 +88,14 @@ export function einsatzplan(spiel){
   const aktiv=liste.querySelector('[aria-pressed=true]')
   if(aktiv.offsetTop+aktiv.offsetHeight>liste.clientHeight)liste.scrollTop=aktiv.offsetTop
  }
- function oeffnen(id=null,live=null){
+ function oeffnen(id=null,live=null,start=null){
   if(dialog.open)return
   s=live;gesucht=id
   const treffer=fundplaetze(id).map(o=>o.n)
   wahl.replaceChildren(...(s?[s.sw.n]:folge).map(n=>new Option((treffer.includes(n)?'★ ':'')+kapitel(atlas[n-1]),String(n))))
   wahl.disabled=!!s
   dialog.showModal()
-  laden(s?.sw.n||treffer[0]||folge[0])
+  laden(s?.sw.n||(treffer.includes(start)?start:treffer[0])||folge[0])
  }
  wahl.onchange=()=>{if(!s)laden(+wahl.value)}
  ebene.onchange=()=>ebenen(ebene.value===''?null:+ebene.value)

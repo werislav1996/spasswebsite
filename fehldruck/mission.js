@@ -207,7 +207,13 @@ export function focus(s,cycle=false){
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?b.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
-  if(empty&&(s.sw?!patronen(g):!g.mag&&!g.reserve&&!g.left&&!g.zweitMag)||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar'))return
+  if(empty&&(s.sw?!patronen(g):!g.mag&&!g.reserve&&!g.left&&!g.zweitMag)||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar')){
+   // Auch eine bereits getragene Brechstange oder ein leeres Original
+   // lässt sich für die Sammlung am festen Fundort untersuchen.
+   const ort=s.sw&&karte(s.op).waffenorte[key]
+   if(!ort?.nr||ort.waffe!==g.id)return
+   text=weaponSpec(s.w,g).name+' · Für das Archiv prüfen'
+  }
   const stick=prior?.key===key&&prior.extra===extra&&s.t>=prior.t&&s.t-prior.t<.17
   const score=(ground?flat:d)*.3+(1-dot)*(near?.77:2)+(empty?2.5:0)+(key==='loot'?.31:0)+(key==='vorrat'&&!text.includes('+')?3:0)-(stick?.065:0)
   if(!near&&dot<(d<1.48?-.13:panel?.08:.34))return

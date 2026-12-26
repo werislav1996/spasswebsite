@@ -9,6 +9,7 @@ import {lesen} from '../swiss-lauf.js'
 import {stand,angle,eyes,dist,face,clear} from '../space.js'
 import {gang,weg,gesperrt} from '../swiss-wege.js'
 import {greifbar,patronen,take} from '../beute.js'
+import {makeGun} from '../weapons.js'
 import {targetSlot} from '../ausruestung.js'
 import {zielId} from '../eingabeart.js'
 import {steuern} from './swiss-fahrer.mjs'
@@ -50,7 +51,7 @@ function laufen(s,ziel){
  assert(dist(p,ziel)<.1,s.op+' Gehprobe '+JSON.stringify([p.x,p.y,p.z,ziel.x,ziel.y,ziel.z]))
 }
 const selten=new Set()
-let sum=0,reserven=0
+let sum=0,reserven=0,arsenal=0
 for(let n=1;n<=13;n++){
  const id='swiss'+String(n).padStart(2,'0'),m=karte(id),start=neu(id)
  assert.equal(m.auslagen.filter(f=>f.selten).length,1)
@@ -64,7 +65,7 @@ for(let n=1;n<=13;n++){
   gueltig(b)
   if(n===2){
    // Alte Kontrollpunkte durften auf der heutigen Stellfläche liegen.
-   const f=a.sw.auslagen===1?m.auslagen.find(f=>f.traeger==='reserve'):m.auslagen[0]
+   const f=a.sw.auslagen===2?m.auslagen.find(f=>f.traeger==='arsenal'):a.sw.auslagen===1?m.auslagen.find(f=>f.traeger==='reserve'):m.auslagen[0]
    Object.assign(a.p,{x:f.x,y:f.boden,z:f.z})
    const q=lesen(JSON.stringify(a))
    assert(q&&stand(q,q.p.x,q.p.y,q.p.z,.34))
@@ -81,6 +82,15 @@ for(let n=1;n<=13;n++){
   let s=structuredClone(start)
   const r=m.nodes[f.raum],p=s.p,vor={},ziel={...f,y:f.y+.106},k=f.id
   stelle(vor,f)
+  // Ein bereits getragenes Modell bietet nur Munition an. Für die
+  // Tauschprobe mit einer anderen Startwaffe desselben Platzes beginnen.
+  const j=s.w.slots.findIndex(g=>g?.id===f.waffe)
+  if(j>=0){
+   s.w.slots[j]=makeGun(j===0?'compact':'akm')
+   if(j===0)s.startSide='compact'
+   else s.startGuns=s.w.slots.slice(1).map(g=>g.id)
+  }
+  if(f.traeger==='arsenal')arsenal++
   assert.equal(s.items[k].id,f.waffe)
   assert(available(s,k)&&stand(s,vor.x,vor.y,vor.z,.34),k)
   const teile=m.solids.filter(o=>o.auslage===k)
@@ -129,6 +139,7 @@ for(let n=1;n<=13;n++){
  console.log(id,m.auslagen.map(f=>f.raum+' '+f.waffe).join(' · '))
 }
 assert.equal(selten.size,13)
-assert.equal(sum-reserven,36)
+assert.equal(sum-reserven-arsenal,36)
+assert.equal(arsenal,23)
 assert.equal(reserven,16)
 console.log(sum,'Gehproben mit Tausch und Rücktausch, davon',selten.size,'seltene Spinde und',reserven,'Reservefächer',alt?'mit 13 älteren Spielständen':'')

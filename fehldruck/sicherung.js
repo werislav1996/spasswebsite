@@ -24,6 +24,10 @@ function valid(key,raw){
  if(!harmless(v))return false
  if(key==='v2')return !!restore(raw)
  if(key==='archiv.v1.carry')return Array.isArray(v)&&v.length<=2&&v.every(g=>g===''||retired.includes(g)||arms.includes(g)||['compact','revolver'].includes(g))
+ if(key.startsWith('archiv.v1.fund.')){
+  const id=key.slice('archiv.v1.fund.'.length)
+  return raw==='1'&&id!=='dual'&&known(GUNS,id)
+ }
  if(key.startsWith('archiv.v1.find.'))return raw==='1'&&known(allEditions,key.slice(15))
  if(!object(v))return false
  switch(key){

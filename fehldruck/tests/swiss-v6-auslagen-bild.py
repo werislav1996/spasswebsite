@@ -25,7 +25,7 @@ async n=>{
  const funde=createPickups(new T.Scene(),scene)
  scene.add(new T.HemisphereLight(0xfff9ed,0x9da8a1,1.2))
  const reihe=document.createElement('canvas'),ctx=reihe.getContext('2d')
- reihe.width=1440;reihe.height=300
+ reihe.width=480*m.auslagen.length;reihe.height=300
  const fotos=[]
  for(const [j,f] of m.auslagen.entries()){
   Object.assign(s.p,{x:f.x+1.36*Math.sin(f.winkel),z:f.z+1.36*Math.cos(f.winkel),y:f.boden})
@@ -51,7 +51,7 @@ async n=>{
   muster.background=new T.Color(0xcddad6)
   const cam=new T.PerspectiveCamera(20,1,.05,60)
   renderer.setSize(480,480)
-  reihe.height=510
+  reihe.width=1440;reihe.height=510
   for(const [j,rolle] of ['nahschutz','riegel','ausguck'].entries()){
    const e=s.enemies.find(w=>w.sw.rolle===rolle)
    Object.assign(e,{state:'combat',visible:true,yaw:0,wind:.5,raise:-1})
