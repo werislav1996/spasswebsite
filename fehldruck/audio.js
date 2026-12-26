@@ -191,12 +191,13 @@ export function createAudio() {
     for(const node of v.nodes)node.disconnect()
     live.delete(v)
   }
-  function reset() {
+  function reset(variantenBehalten=false) {
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
     gateMotor=null;finale=false;warningUntil=0;warnton=null;piepsAb=sohle=0
-    beds.clear();bugstimmen.clear();pending.length=0;counters.clear();eigen.clear()
+    beds.clear();bugstimmen.clear();pending.length=0;eigen.clear()
+    if(!variantenBehalten)counters.clear()
     hall?.clear();pulse=createPulse();passes=0
     state=listener=speech=null
     next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
@@ -1102,5 +1103,14 @@ export function createAudio() {
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
       fatigue:pulse.fatigue,passes,dropped,stolen,highWater,ersatz,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }
-  return {unlock,set,play,shot,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
+  // Die Handkamera der Werkstatt und das Spiel verarbeiten dieselben
+  // Waffenereignisse. Beim Doppellauf gibt es nur einen gemeinsamen Knall.
+  function waffenton(e,t){
+    if(e.type==='shot'){
+      if(e.lauf!==1||e.serialPair==null)shot(e.id,e.silent,null,e.time??t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube,e.pave==='bugmg'||e.pave==='rakete'?e.seite:0,e.folge)
+      if(e.last)play('last')
+    }else if(e.type==='mechanic')mechanic(e)
+    else if(e.type==='dry')play('dry')
+  }
+  return {unlock,set,play,shot,waffenton,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

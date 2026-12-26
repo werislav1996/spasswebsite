@@ -30,7 +30,7 @@ export function treffer(suche='',filter='alle'){
  })
 }
 
-export function modellsuche(box,wechsel){
+export function modellsuche(box,wechsel,stop){
  const gun=box.querySelector('#benchGun'),feld=box.querySelector('#benchSearch')
  const anzahl=box.querySelector('#benchCount'),leer=box.querySelector('#benchEmpty')
  const knoepfe=box.querySelectorAll('[data-katalog]')
@@ -53,7 +53,7 @@ export function modellsuche(box,wechsel){
   }
   const vorher=gun.value
   gun.replaceChildren(...gruppen)
-  if(keine)return
+  if(keine){stop?.();return}
   if(liste.includes(wahl))gun.value=wahl
   wahl=gun.value
   if(vorher!==wahl&&box.open)wechsel()

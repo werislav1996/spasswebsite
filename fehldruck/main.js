@@ -52,6 +52,7 @@ import {load} from './save.js'
 import {fresh,newPlus,collect,collected,score,discretion,variants,checkpoint as persist} from './progress.js'
 import {secondShift} from './zweite-schicht.js'
 import {archive} from './archive.js'
+import {vorlage} from './zielbild.js'
 import {touchLayout} from './touch-layout.js'
 import {unbewaffnet} from './swiss-auftakt.js'
 import {materialausgabe} from './montage.js'
@@ -243,6 +244,7 @@ async function boot(){
   $('trainingChoice').hidden=!s.practice
   $('rangeMode').hidden=!training&&!s.drill
   $('backToBench').hidden=training||!!s.drill
+  $('backToBench').textContent=s.papier?.vorher||s.papier?.serie.length?'Mit Blatt A zur Werkstatt':'Zur 3D-Werkstatt'
   $('combatMode').hidden=training
   $('trainingDamage').hidden=!training
   trainingLabel()
@@ -301,7 +303,8 @@ async function boot(){
   renderer.dispose()
   renderer.forceContextLoss()
  })
- const showMissions=archive(dialog,begin,launch,issues.refresh)
+ const werkstatt={arms,audio,options,blatt:null}
+ const showMissions=archive(dialog,begin,launch,issues.refresh,werkstatt)
  const swiss=swissMenue({begin,menu,dialog,state:()=>s})
  const sonder=sondermenue(dialog,begin,swiss)
  const shift=secondShift({begin,menu,dialog})
@@ -315,6 +318,7 @@ async function boot(){
  on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,'combat')))
  on('rangeMode',()=>trainingStart(false))
  on('backToBench',()=>{
+  werkstatt.blatt=vorlage(s)??werkstatt.blatt
   menu('archiveButton')
   $('archiveButton').click()
   $('benchOpen').click()
@@ -449,14 +453,9 @@ async function boot(){
    const bonus=v>n&&reward?' · '+reward+' frei':''
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
-  else if(e.type==='shot'){
-   if(e.lauf!==1||e.serialPair==null)audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube,e.pave==='bugmg'||e.pave==='rakete'?e.seite:0,e.folge)
-   if(e.last)audio.play('last')
-  }
+  else if(e.type==='shot'||e.type==='mechanic'||e.type==='dry')audio.waffenton(e,s.t)
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='motif')audio.motif(e.name)
-  else if(e.type==='mechanic')audio.mechanic(e)
-  else if(e.type==='dry')audio.play('dry')
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
   else if(e.type==='focusStart'){strip.reset();audio.play('focusStart')}
   else if(e.type==='kill'&&!s.hof&&!s.sw?.seat&&!amPult(s))strip.start(s,e,options)
@@ -587,7 +586,7 @@ async function boot(){
   }
   if(!s.hof)playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
-  if(s.mode==='title'){s.t+=delta;render(delta);return}
+  if(s.mode==='title'){if(!$('bench')?.open){s.t+=delta;render(delta)}return}
   options.mobile=controls.mobile()
   const worldBefore=s.t
   const ungedeckelt=lag+Math.max(0,elapsedMs*.001)

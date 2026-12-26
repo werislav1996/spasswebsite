@@ -6,6 +6,8 @@ Alle [63 Modelle](ARSENAL.md) sind sofort über das Mausrad erreichbar. Auf dem 
 
 [Hof mit Fernsatz](previews/gefecht/fernsatz-hof.jpg) · [Touch hoch](previews/gefecht/hof-hoch.jpg) · [Touch quer](previews/gefecht/hof-quer.jpg) · [Papierprobe mit 320 × 568](previews/gefecht/papier-320.jpg) · [Pause mit 568 × 320](previews/gefecht/pause-568.jpg) · [Fokus und Einsatzwege](FOKUS.md)
 
+[**Papierprobe 4.3**](UPDATE-4.3.md) · Auf dem Schiessstand kannst du über die Pause ein Blatt mit in die Werkstatt nehmen und zwei Modelle bei gleichem Massstab vergleichen. R90 gibt den gemessenen Radius für 90 % der Punkte an.
+
 ## Trefferszenen
 
 Für die [drei Spielproben](IMPACT.md#drei-spielproben) in der Pause **Spielerschaden** ausschalten. Die Lebenspunkte der Wachen bleiben dabei unverändert. Die Streife im Westlager trägt die Lettern 36 und eine Korrex 9. Ein freier Versuch mit der Barrett M82 ist über das Mausrad möglich.

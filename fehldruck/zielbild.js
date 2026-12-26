@@ -118,6 +118,26 @@ export function blattwechsel(s,neu=false){
  }else delete s.papier
  if(!b||!s.papier)papierRuhe(s)
 }
+// Eine Vorlage lebt nur in der geöffneten Sitzung. Nach mehreren Vergleichen
+// bleibt A die Referenz. Keine Rückverweise auf Übung, Waffen oder Inventar.
+export function vorlage(s){
+ const a=s.papier?.vorher??s.papier
+ return a?.serie.length?structuredClone(a):null
+}
+export function papierStart(s,a){
+ blattwechsel(s)
+ if(s.papier&&a?.serie.length)s.papier.vorher=structuredClone(a)
+}
+
+// Die Anzahl der Abzüge und die Zahl der Punkte sind bei Schrot verschieden.
+// Der Radius bezieht sich wie der Werkstattwert auf die Blickachse bei 12 m.
+export function auswertung(serie){
+ const radien=[]
+ for(const gruppe of serie)for(const p of gruppe.punkte)radien.push(Math.hypot(p.x,p.y)*100)
+ if(!radien.length)return null
+ radien.sort((a,b)=>a-b)
+ return {punkte:radien.length,kern:radien.filter(r=>r<=10).length,r90:radien[Math.ceil(.9*radien.length)-1]}
+}
 export function papierSchuss(s,a){
  const b=s.papier
  if(!b||!a.kreis||a.id==='bar')return
@@ -132,6 +152,7 @@ export function papierSchuss(s,a){
  if(pose!==b.pose)b.pose='Haltung gewechselt'
  b.serie.push({hand:a.hand,punkte:richtungen(a).map(ebene(p.yaw,p.pitch,12))})
  if(b.serie.length>90)b.serie.shift()
+ b.werte=auswertung(b.serie)
 }
 export function vergleich(c,s,w,h,mobile=false,links=false){
  const b=s.papier
@@ -148,7 +169,8 @@ export function vergleich(c,s,w,h,mobile=false,links=false){
  const hoehe=doppelt&&hoch?Math.min(h*.445,h-193-side):h*.445
  let limit=.32
  for(const blatt of items)for(const gruppe of blatt.serie)for(const p of gruppe.punkte)limit=Math.max(limit,Math.abs(p.x),Math.abs(p.y))
- const cm=Math.ceil(limit*10)*10,scale=side*.355*100/cm
+ for(const q of items)if(q.werte)limit=Math.max(limit,q.werte.r90/100)
+ const cm=Math.ceil(limit*10)*10,scale=94*100/cm
  const dy=hoch?side*.5+6:0,dx=hoch?0:side*.5+6
  items.forEach((q,i)=>{
   const d=items.length===1?0:i*2-1
@@ -160,22 +182,36 @@ export function vergleich(c,s,w,h,mobile=false,links=false){
   c.textAlign='left';c.fillStyle='#fcf1de';c.font='19px Block'
   c.fillText((i?'B':'A')+'   /   '+(q.name||'Neue Serie'),-139,-128,183)
   c.textAlign='right';c.fillStyle='#91ffea';c.fillText('12 M   ·   '+q.serie.length,-139+278,-128)
-  c.translate(0,3)
+  const m=q.werte
+  c.fillStyle='#dcd5bf';c.fillRect(-150,-120,300,24)
+  c.fillStyle=schwarz;c.font='bold 15px Text'
+  if(m){
+   c.textAlign='left';c.fillText('R90  '+m.r90.toFixed(1).replace('.',',')+' cm',-139,-103,137)
+   c.textAlign='right';c.fillText('≤ 10 cm   '+m.kern+' / '+m.punkte,139,-103,144)
+  }else{
+   c.textAlign='center';c.fillText('Zum Messen feuern',0,-103)
+  }
+  c.translate(0,6)
   c.lineWidth=1;c.strokeStyle='#806e5666'
   for(let n=-5;n<=5;n++){
-   c.beginPath();c.moveTo(n*21,-105);c.lineTo(n*21,105);c.moveTo(-105,n*21);c.lineTo(105,n*21);c.stroke()
+   const r=n*18.8
+   c.beginPath();c.moveTo(r,-94);c.lineTo(r,94);c.moveTo(-94,r);c.lineTo(94,r);c.stroke()
   }
-  for(let n=1;n<=5;n++){c.beginPath();c.arc(0,0,n*21,0,Math.PI*2);c.strokeStyle=n===1?rot:'#3e3d38';c.stroke()}
-  c.fillStyle=rot;c.fillRect(-9,-1,18,2);c.fillRect(-1,-9,2,18)
-  c.fillStyle=schwarz;c.font='14px Text';c.fillText('±'+cm+' cm',138,-99)
+  for(let n=1;n<=5;n++){c.beginPath();c.arc(0,0,n*18.8,0,Math.PI*2);c.strokeStyle='#3e3d38';c.stroke()}
+  c.strokeStyle=rot;c.lineWidth=1.8;c.beginPath();c.arc(0,0,.1*scale,0,Math.PI*2);c.stroke()
+  c.fillStyle=rot;c.fillRect(-8,-1,16,2);c.fillRect(-1,-8,2,16)
+  if(m){
+   c.save();c.strokeStyle='#117161';c.setLineDash([5,4])
+   c.beginPath();c.arc(0,0,m.r90*scale/100,0,Math.PI*2);c.stroke();c.restore()
+  }
+  c.textAlign='right';c.fillStyle=schwarz;c.font='14px Text';c.fillText('±'+cm+' cm',140,-81)
   for(const [j,gruppe] of q.serie.entries())for(const p of gruppe.punkte){
-   const x=p.x*scale*300/side,y=p.y*scale*300/side
-   c.beginPath();c.arc(x,y,gruppe.punkte.length>1?2.8:3.85,0,2*Math.PI)
+   c.beginPath();c.arc(p.x*scale,p.y*scale,gruppe.punkte.length>1?2.8:3.85,0,2*Math.PI)
    c.strokeStyle='#fffbee';c.lineWidth=1.6;c.stroke()
    c.fillStyle=gruppe.hand==='L'?rot:gruppe.punkte.length>1?['#1f3747','#aa3b21','#117161','#815395'][j%4]:schwarz;c.fill()
   }
   c.textAlign='center';c.font='bold 14px Text';c.fillStyle=schwarz
-  c.fillText(q.art||'Abgangsrichtung · ohne Geschossfall',0,126,284)
+  c.fillText(q.art||'Rot · 10 cm um die Zielmitte',0,118,284)
   c.font='13px Text';c.fillText(q.pose||'Zum Vergleich feuern',0,141)
   c.restore()
  })

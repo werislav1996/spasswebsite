@@ -8,6 +8,7 @@ import {fundstelle} from './swiss-reserven.js'
 import {modelle as ids,modellsuche} from './werkstatt-suche.js'
 import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {schussbild} from './streuung.js'
+import {player} from './werkstatt-player.js'
 import {benchModel} from './arms.js'
 import {plateLight} from './arms-mesh.js'
 import {unterTypen,unterName} from './unterlauf.js'
@@ -38,11 +39,25 @@ const html=`
     <canvas id="benchCanvas" tabindex="0" aria-label="3D-Modell drehen mit Ziehen oder Pfeiltasten"></canvas>
     <span id="benchNumber"></span><span id="benchAngle"></span>
    </div>
-   <div class="benchTools">
+   <div id="benchClips" role="group" aria-label="Modell und Animationen">
+    <button data-clip="model">Modell</button><button data-clip="shot">Schuss</button>
+    <button data-clip="reload">Nachladen</button><button data-clip="inspect">Prüfen</button>
+   </div>
+   <div id="benchTransport" hidden>
+    <button id="benchPlay">Pause</button>
+    <input type="range" id="benchTime" min="0" max="1" step="0.001" value="0" aria-label="Position der Animation">
+    <button id="benchSpeed" title="Halbe Geschwindigkeit" aria-label="Halbe Geschwindigkeit">½×</button>
+    <button id="benchSound">Ton an</button>
+   </div>
+   <div class="benchTools" id="benchTools">
     <button id="benchHome" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">Zentrieren</button>
     <label>Zoom <input type="range" id="benchZoom" min="70" max="210" value="100"></label>
    </div>
-   <small>Zum Drehen ziehen oder die Pfeiltasten verwenden.</small>
+   <small id="benchRotate">Zum Drehen ziehen oder die Pfeiltasten verwenden.</small>
+   <div id="benchMeasure">
+    <div><button id="benchPaper">Papierprobe starten</button><button id="benchDiscard" hidden>Blatt A lösen</button></div>
+    <small id="benchReference"></small>
+   </div>
    <dl id="benchStats"></dl>
   </div>
   <div class="benchForm">
@@ -80,14 +95,16 @@ function printStats(id,spec,g){
   (melee||id==='dual'?'':stat('Anschlag',n=>Math.round(n*1000)+' ms',base.ads,spec.ads))+
   stat('Takt',n=>Math.round(n*1000)+' ms',base.rate,spec.rate)
 }
-function turntable(canvas,zoom,home,angle){
+function turntable(el,vorschau){
+ const canvas=el('Canvas'),zoom=el('Zoom'),home=el('Home'),angle=el('Angle')
+ const probe=player(el,vorschau,repaint)
  let renderer,model,width,height,yaw,pitch,span,drag,frame=0
  const scene=new T.Scene(),pivot=new T.Group(),bounds=new T.Box3(),size=new T.Vector3()
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,7000)
  camera.position.z=3100;scene.add(pivot)
  function repaint(){
   if(frame||!canvas.clientWidth)return
-  frame=requestAnimationFrame(()=>{
+  frame=requestAnimationFrame(jetzt=>{
    frame=0
    if(!model||!canvas.clientWidth||!canvas.clientHeight)return
    if(!renderer){
@@ -96,6 +113,12 @@ function turntable(canvas,zoom,home,angle){
    }
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false);span=0}
+   const game=document.getElementById('view')
+   if(probe.aktiv){
+    probe.bild(renderer,jetzt)
+    plateLight(game.width,game.height,0)
+    return
+   }
    const aspect=w/h
    if(!span){
     pivot.rotation.set(.165,1.31,-.045)
@@ -111,7 +134,6 @@ function turntable(canvas,zoom,home,angle){
    camera.updateProjectionMatrix()
    plateLight(canvas.width,canvas.height,0)
    renderer.render(scene,camera)
-   const game=document.getElementById('view')
    plateLight(game.width,game.height,0)
    angle.textContent=((Math.round(yaw*180/Math.PI)%360+360)%360)+'°  /  '+zoom.value+' %'
   })
@@ -121,7 +143,7 @@ function turntable(canvas,zoom,home,angle){
   yaw+=dx;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+dy));repaint()
  }
  canvas.onpointerdown=e=>{
-  if(e.button!==0||drag)return
+  if(probe.aktiv||e.button!==0||drag)return
   canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})
   drag={x:e.clientX,y:e.clientY,id:e.pointerId}
  }
@@ -132,6 +154,7 @@ function turntable(canvas,zoom,home,angle){
  }
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(e.pointerId===drag?.id)drag=null}
  canvas.onkeydown=e=>{
+  if(probe.aktiv)return
   const moves={ArrowRight:[.18,0],ArrowLeft:[-.18,0],ArrowDown:[0,.13],ArrowUp:[0,-.13]}
   if(e.key==='Home')reset()
   else if(moves[e.key])rotate(...moves[e.key])
@@ -149,6 +172,7 @@ function turntable(canvas,zoom,home,angle){
  new ResizeObserver(repaint).observe(canvas)
  return {
   show(id,mods,fresh,exemplar,ansicht){
+   probe.modell(exemplar,mods,ansicht)
    pivot.clear()
    model=benchModel(id,mods,exemplar.alt,false,exemplar)
    if(ansicht)trenneSchild(model,ansicht,exemplar)
@@ -157,11 +181,12 @@ function turntable(canvas,zoom,home,angle){
    canvas.dataset.model=id
    if(fresh)reset();else repaint()
   },
-  hide(){drag=null;pivot.clear();model=null;renderer?.renderLists.dispose()}
+  stop:probe.ende,
+  hide(){probe.ende();drag=null;pivot.clear();model=null;renderer?.renderLists.dispose()}
  }
 }
 
-export function attachBench(onclose,testen){
+export function attachBench(onclose,testen,vorschau){
  const link=document.createElement('link')
  link.rel='stylesheet';link.href=new URL('./werkstatt.css',import.meta.url);document.head.append(link)
  const open=document.createElement('button')
@@ -172,7 +197,7 @@ export function attachBench(onclose,testen){
  document.body.append(box)
  const el=name=>box.querySelector('#bench'+name)
  const gun=el('Gun'),variant=el('Variant'),load=el('Load'),status=el('Saved')
- const table=turntable(el('Canvas'),el('Zoom'),el('Home'),el('Angle'))
+ const table=turntable(el,vorschau)
  let mods={},ansicht=null
  for(const {value,label} of ansichten){
   const b=document.createElement('button')
@@ -323,6 +348,12 @@ export function attachBench(onclose,testen){
   el('Stats').innerHTML=printStats(id,spec,g)
   el('Stats').hidden=schutz
   el('Reset').disabled=!mods[id]&&!(id==='pistol'&&mods.dual)
+  const a=vorschau.blatt
+  el('Measure').hidden=id==='bar'||schutz
+  el('Discard').hidden=!a
+  el('Paper').textContent=a?'Mit Blatt A vergleichen':'Papierprobe starten'
+  el('Reference').textContent=a?'A · '+a.name+' · '+a.serie.length+' Schüsse · R90 '+a.werte.r90.toFixed(1).replace('.',',')+' cm':
+   '12 m · Über die Pause kannst du Blatt A für einen Vergleich mitnehmen.'
   table.show(id,{...p,grip:griff,variant:active||''},fresh,g,ansicht)
  }
  function store(){
@@ -346,11 +377,19 @@ export function attachBench(onclose,testen){
   store()
  }
  el('Reset').onclick=()=>{delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
- const vorbereiten=modellsuche(box,()=>{ansicht=null;status.textContent='';refresh(true)})
- el('Try').onclick=()=>{
+ const vorbereiten=modellsuche(box,()=>{ansicht=null;status.textContent='';refresh(true)},table.stop)
+ el('Discard').onclick=()=>{
+  vorschau.blatt=null
+  refresh()
+  el('Paper').focus({preventScroll:true})
+ }
+ el('Try').onclick=()=>start(false)
+ el('Paper').onclick=()=>start(true)
+ function start(papier){
   if(!gun.value)return
+  table.stop()
   box.close('probe')
-  testen(gun.value)
+  testen(gun.value,papier)
  }
  box.onkeydown=e=>e.stopPropagation()
  el('Close').onclick=()=>box.close()

@@ -121,3 +121,26 @@
  #bench .benchSearch{margin-bottom:8px}
  #benchSearch{min-height:34px}
 }
+
+/* Modell und animierte Handkamera teilen sich die Bühne. */
+#benchCanvas:not([data-clip=model]){cursor:default;touch-action:pan-y}
+#bench .benchStage #benchAngle{padding:3px 6px;background:#121b1bcc;font-variant-numeric:tabular-nums}
+#benchClips,#benchTransport{display:grid;align-items:stretch;gap:4px}
+#benchClips{grid-template-columns:1fr 1fr 1.35fr 1fr}
+#benchTransport{grid-template-columns:77px minmax(44px,1fr) 45px 67px;gap:6px}
+#bench :is(#benchClips,#benchTransport) button{padding:7px 2px;font-size:clamp(17px,2vw,21px);text-align:center}
+#bench :is(#benchClips,#benchTransport) button[aria-pressed=true]{background:var(--mint);color:var(--ink);box-shadow:inset 0 -3px var(--ink)}
+#bench :is(#benchClips,#benchTransport) button:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+#benchTime{min-width:0;width:100%;height:100%;margin:0;accent-color:var(--red);touch-action:pan-y}
+@media(max-width:400px),(min-width:661px) and (max-width:800px){
+ #benchTransport{grid-template-columns:64px minmax(42px,1fr) 40px 53px;gap:4px}
+ #bench :is(#benchClips,#benchTransport) button{font-size:16px}
+}
+#benchMeasure{border-top:2px solid var(--ink);padding-top:10px}
+#benchMeasure>div{display:flex;gap:5px;flex-wrap:wrap}
+#benchMeasure button{font-size:18px;flex:auto;text-align:center}
+#benchReference{display:block;margin-top:6px;color:#37413a}
+#bench #benchDiscard{color:var(--ink);background:transparent;border:2px solid var(--ink)}
+#bench #benchDiscard:hover{background:var(--mint)}
+#bench #benchClips button[aria-pressed=true]:hover{background:var(--mint)!important}
+@media(max-width:660px){#benchMeasure{order:1}}

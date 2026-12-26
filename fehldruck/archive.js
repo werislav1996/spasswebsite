@@ -1,3 +1,4 @@
+import {papierStart} from './zielbild.js'
 import {attachBench} from './werkstatt.js'
 import {book,startwaffenFreigeben} from './bilanz.js'
 import {margins} from './revier.js'
@@ -18,11 +19,15 @@ export function kapitelwahl(liste,begin,d){
   liste.append(b)
  }
 }
-export function archive(dialog,begin,launch,refreshIssues){
+export function archive(dialog,begin,launch,refreshIssues,vorschau){
  // Auch vor Einführung der Laufbahn gespeicherte Bestzeiten anerkennen.
  if(!book.startwaffen&&(plusReady()||Object.keys(allEditions).some(id=>
   Object.keys(levels).some(d=>best(id,d)||best(id,d,true)))))startwaffenFreigeben()
- attachBench(workshop,id=>begin(schiessstand(id)))
+ attachBench(workshop,(id,papier)=>{
+  const s=schiessstand(id)
+  if(papier)papierStart(s,vorschau.blatt)
+  begin(s)
+ },vorschau)
  function workshop(){
   const load=kit()
   for(const id of ['primary','secondary','side']){
