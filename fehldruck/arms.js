@@ -1142,15 +1142,46 @@ export function createArms(){
   // liegt im Weltbild auf der Tiefe des echten, kollisionsgeprüften Austritts.
   // Diese Pose auch im zweiten Durchgang nutzen, damit der Arm nur einmal federt.
   const lip=V(),depth=V();
-  let posed=null;
+  let posed=null,welt=null;
+  // Der Blitzanker folgt auch stummen Werkzeugen, dem gewählten Rohr,
+  // dem Unterlauf und dem Rücklauf des Verschlusses. Nur seine Position
+  // verwenden, nicht seine wechselnde Grösse oder Drehung.
+  function austritt(q,zweiter=false){
+    if(!posed||!root.visible||q.owner==='guard')return null;
+    const g=current(posed.w);
+    if((q.carrier||q.item)!==g.id||!q.origin)return null;
+    const a=rig.guns[g.id][q.hand==='L'?1:0];
+    if(!a?.body.visible)return null;
+    const p=a.flash.position.clone();
+    p.z+=4;
+    if(g.id==='nail')p.z+=a.nose.position.z;
+    if(g.id==='double'){
+      // Unterschiedliche Ladungen erzeugen zwei getrennte Salven.
+      const paar=posed.w.pulses.at(-1);
+      if(zweiter||paar?.alt&&q.serial===paar.serial+1)p.x=16;
+    }
+    if(g.id==='quad'&&q.tube!=null){
+      p.x=q.tube%2?46:-46;
+      p.y=a.height+(q.tube<2?46:-46);
+    }
+    a.body.localToWorld(p).project(camera);
+    const z=depth.copy(q.origin).project(welt).z;
+    if(!Number.isFinite(p.x+p.y+z)||p.z>1||z< -1||z>1)return null;
+    p.z=z;
+    return p.unproject(welt);
+  }
   function outlet(renderer,s,dt,options,worldCamera){
+    posed=null;
     const w=s.w;
     const g=current(w),welle=s.fireWaves?.at(-1);
     const unten=g.support==='flamme'&&g.under?.active&&welle?.version===3&&welle.carrier===g.id;
-    if(!welle||w.outgoing||(!unten&&(!Number.isFinite(w.ignite)||g.id!=='flamer')))return null;
-    poseHands(renderer,s,dt,options);posed=s;
+    const jet=welle&&(unten||Number.isFinite(w.ignite)&&g.id==='flamer');
+    if(w.outgoing||!jet&&!(s.t-w.pulses.at(-1)?.time<.22))return null;
+    poseHands(renderer,s,dt,options);posed=s;welt=worldCamera;
+    camera.updateMatrixWorld();
+    if(!jet)return null;
     const nozzle=unten?rig.guns[g.id][0].module.flamme.lippe:rig.guns.flamer[0].nozzle;
-    nozzle.updateWorldMatrix(true,false);camera.updateMatrixWorld();
+    nozzle.updateWorldMatrix(true,false);
     lip.set(0,0,unten?0:-50).applyMatrix4(nozzle.matrixWorld).project(camera);
     lip.z=depth.copy(muzzle(s)).project(worldCamera).z;
     return lip.unproject(worldCamera);
@@ -1170,5 +1201,5 @@ export function createArms(){
     }finally{root.visible=sichtbar;renderer.autoClear=auto;}
     plateLight(canvas.width,canvas.height,0);
   }
-  return {scene,camera,render,outlet,anchors:()=>points};
+  return {scene,camera,render,outlet,austritt,anchors:()=>points};
 }

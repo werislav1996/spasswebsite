@@ -1,3 +1,4 @@
+import {fundHinweis} from './swiss-planmarke.js'
 import {r17Lesen,r17Text} from './swiss-zuerich-r17.js'
 import {auftragszeile,raute} from './swiss-auftrag-bild.js'
 import {flugwarnung} from './swiss-flugabwehr.js'
@@ -387,6 +388,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    toranzeige(c,s)
    if(tausch&&view.aim<.4)marker(currentFocus.pos,false,'Beute')
   }
+  if(s.sw&&!unbewaffnet(s)&&!s.sw.seat&&view.aim<.4&&!s.w.inspect)fundHinweis(c,s,project,w,h,text)
   if(!picker.hidden)marker(currentFocus.pos,false,'▼')
   if(target){
    const b=point(typeof target==='string'?spots[target]:target),d=dist(p,b)

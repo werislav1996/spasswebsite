@@ -1,0 +1,85 @@
+#einsatzplan{color:var(--ink);background:var(--paper);padding:20px;border:3px solid var(--ink);box-shadow:8px 9px 0 #05090ace;width:min(1120px,96vw);height:min(715px,94dvh);max-width:100vw;max-height:100dvh;touch-action:pan-y;overscroll-behavior:contain}
+#einsatzplan::backdrop{background:#061016cc}
+#einsatzplan[open]{display:flex;flex-direction:column;gap:14px}
+#einsatzplan header,.planRubrik,.planLeiste,.planFuss{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#einsatzplan header{border-bottom:3px solid;padding-bottom:12px}
+#einsatzplan h2,#einsatzplan h3{font:44px/1 Block;text-transform:uppercase;margin:0;letter-spacing:0}
+#einsatzplan h3{font-size:25px}
+#einsatzplan small{font:700 11px/1.35 monospace;text-transform:uppercase;letter-spacing:.035em}
+#planKopf{color:var(--red);display:block;margin:0 0 3px}
+#einsatzplan button,#einsatzplan select{color:var(--ink);background:none;border:1.5px solid;font:19px/1.1 Block;text-transform:uppercase;padding:7px 11px;min-height:37px;min-width:0;cursor:pointer;margin:0}
+#einsatzplan button:disabled{cursor:default;opacity:.66}
+#einsatzplan select{background:var(--paper);font-size:17px;padding-right:5px}
+#einsatzplan #planKapitel{margin-left:auto;max-width:46%;width:335px;height:42px;opacity:1}
+#einsatzplan #planZu,#einsatzplan #planMarke{background:var(--ink);color:var(--paper);border:0;min-height:42px;padding:9px 19px;text-align:center}
+#einsatzplan #planMarke[aria-pressed=false]:enabled{background:var(--red)}
+.planInhalt{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:20px;flex:1;min-height:0}
+.planInhalt section,.planInhalt aside{display:flex;flex-direction:column;min-width:0;min-height:0;gap:10px}
+.planLeiste{justify-content:flex-start;gap:6px}
+#einsatzplan #planHoehe{max-width:43%;margin-right:auto}
+.planKarte{position:relative;flex:1;min-height:150px;overflow:hidden;background:#0c2029}
+#planBild{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}
+#planBild:active{cursor:grabbing}
+#planBild:focus-visible{outline:2px solid #71e6fe;outline-offset:-3px}
+.planKarte div{position:absolute;right:10px;bottom:10px;display:grid;gap:2px}
+#einsatzplan .planKarte button{border:1px solid #99b7c1;background:#122b36;color:var(--paper);text-align:center;font-size:26px;padding:3px;width:39px;height:39px}
+.planFuss{font:700 12px/1.2 Text;min-height:18px}
+#planLegende{white-space:pre}
+#planWeg{text-align:right}
+.planRubrik{min-height:37px;border-bottom:2px solid}
+#planFaecher{position:relative;display:flex;flex:1;flex-direction:column;gap:5px;overflow-y:auto;touch-action:pan-y}
+#einsatzplan #planFaecher button{display:flex;gap:12px;align-items:center;border:none;background:#e5e2d4;flex-shrink:0;text-transform:none;padding:12px;width:100%;font:14px/1.3 Text}
+#einsatzplan #planFaecher button[aria-pressed=true]{background:#142b35;color:var(--paper)}
+#einsatzplan #planFaecher button:hover{box-shadow:inset 0 0 0 2px #152932}
+#planFaecher button:focus-visible{outline-offset:-3px}
+#planFaecher strong{font:21px/1.04 Block;display:block;margin-bottom:3px}
+#planFaecher i{min-width:34px;text-align:center;padding:5px 0;background:var(--paper);color:var(--ink);font:23px/1 Block;border:1px solid var(--ink)}
+#planFaecher .reserve i{background:#71e6fe}
+#planFaecher .leer i{background:#abaea8}
+#planFaecher .gepinnt i{box-shadow:0 0 0 3px #139abc}
+#planFaecher small{display:block;margin-top:3px;opacity:.8}
+#planInfo{font:13px/1.33 Text;min-height:2.66em;margin:0}
+#archive #atlasOpen{margin-top:7px}
+#bench #benchMap{background:#18434b;color:#aeffff;text-align:center;border:0;font:18px Block;padding:7px;min-height:34px}
+@media(max-width:940px){
+ .planInhalt{grid-template-columns:minmax(0,1fr) 267px;gap:12px}
+ #einsatzplan{padding:12px}
+ #einsatzplan .planLeiste>*{font-size:16px;padding:6px}
+ #benchMap{order:-2}
+}
+@media(max-width:735px) and (orientation:portrait){
+ #einsatzplan{height:100dvh;width:100vw;border:0;padding:12px;gap:9px}
+ #einsatzplan header{display:grid;grid-template-columns:1fr auto;gap:7px;padding-bottom:8px;border-width:2px}
+ #einsatzplan #planKapitel{grid-row:2;grid-column:1/-1;width:100%;max-width:none;height:36px}
+ #einsatzplan h2{font-size:32px}
+ .planInhalt{display:flex;flex-direction:column;flex:auto;min-height:unset;gap:10px}
+ .planInhalt section{min-height:0;gap:6px}
+ .planKarte{flex:none;height:clamp(214px,37dvh,410px)}
+ .planFuss{font-size:11px}
+ .planLeiste{gap:4px}
+ #einsatzplan .planLeiste>*{font-size:15px;padding:4px;min-height:35px}
+ #einsatzplan #planHoehe{max-width:34%}
+ .planInhalt aside{gap:7px}
+ #planFaecher{flex:none;overflow:visible}
+ #einsatzplan #planFaecher button{padding:7px 10px;gap:10px}
+ #planFaecher strong{font-size:19px}
+ #planFaecher small{display:inline;margin-left:6px}
+ #planInfo{min-height:0}
+ #einsatzplan #planMarke{order:-1;flex-shrink:0}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #einsatzplan[open]{height:100dvh;width:100vw;border:none;padding:7px 11px;gap:6px}
+ #einsatzplan header{padding-bottom:4px;border-width:2px}
+ #einsatzplan h2,#einsatzplan h3{font-size:22px}
+ #einsatzplan #planKapitel,#einsatzplan #planZu,#einsatzplan #planMarke,.planRubrik,#einsatzplan .planLeiste>*{min-height:30px;height:32px;padding:4px;font-size:16px}
+ #einsatzplan .planLeiste{gap:4px}
+ .planInhalt{grid-template-columns:minmax(0,1fr) min(35%,275px)}
+ .planInhalt section,.planInhalt aside{gap:5px}
+ #planInfo,.planFuss{font-size:11px}
+ #einsatzplan #planFaecher button{padding:7px}
+}
+#planLegende i,#planLegende b{background:#102832;font:14px/1 monospace;padding:1px 3px;color:#82efae}
+#planLegende b{color:#ffca5c}
+#einsatzplan #planRoute{border:0;padding:1px 0;color:#005268;min-height:18px;font:700 12px/1.2 Text;text-transform:none;text-decoration:underline;text-underline-offset:3px;text-align:right}
+#planRoute::before{content:"";display:inline-block;width:18px;border-bottom:2px dashed;vertical-align:middle;margin-right:6px}
+@media(max-width:460px){#einsatzplan #planRoute{font-size:11px}}

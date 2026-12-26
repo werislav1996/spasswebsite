@@ -1,3 +1,4 @@
+import {flugbild} from './muendungsbild.js'
 import {paveBild} from './swiss-pave-bild.js'
 import {vorOrt} from './swiss-fahrzeugrahmen.js'
 import {koerper,ort} from './impact-pose.js'
@@ -16,7 +17,7 @@ import {spielorte as editions} from './extras.js'
 // Alle Geometrien und der Abziehbildbogen bleiben über Kontrollpunkte hinweg bestehen.
 import {floorAt,solids,machineProgress,breakables,damageScale,gateLift} from './layout.js';
 import {clamp,vec,eyes,add,wall,dist,len,ground,clear} from './space.js';
-import {muzzle,laserRay,current} from './weapons.js';
+import {muzzle,laserRay,current,loadedSpec} from './weapons.js';
 import {aimHit} from './combat.js';
 
 // Ein Modul trifft die erste Fläche in seiner eigenen Richtung. Die
@@ -310,7 +311,7 @@ export function createFX(scene){
   }
   function toss(kind,p,dx,dy,dz,size,c,life,payload=0) {
     const a=kind==='drop'?inkDrops[inkTip++%inkDrops.length]:kind==='case'?casings[brassTip++%casings.length]:kind==='magazine'?magazines[magTip++%magazines.length]:particles[tip++%particles.length];
-    Object.assign(a,{kind,x:p.x,y:p.y,z:p.z,dx,dy,dz,size,c,life,full:life,age:0,bounces:0,angle:random()*6.2,turn:signed()*16,payload,spreng:false,bloody:false});
+    Object.assign(a,{kind,x:p.x,y:p.y,z:p.z,dx,dy,dz,size,c,life,full:life,age:0,bounces:0,schuss:null,angle:random()*6.2,turn:signed()*16,payload,spreng:false,bloody:false});
     return a;
   }
   function mark(p,c,scale,st,rx,ry,life=6,roll=random()*P) {
@@ -339,8 +340,8 @@ export function createFX(scene){
     if(best<.09)mark(add(p,off,.016+best),c,size,st,rx,ry,life);
     else if(p.y-floorAt(p.x,p.z,p.y,s)<.15)lay(s,p,c,size,st,life);
   }
-  function trace(a,b,c,w,duration=.099){
-    Object.assign(traces[shot++%traces.length],{a:{...a},b:{...b},c,w,life:duration,full:duration});
+  function trace(a,b,c,w,duration=.099,schuss=null){
+    Object.assign(traces[shot++%traces.length],{a:{...a},b:{...b},c,w,life:duration,full:duration,schuss});
   }
   function printMarks(s,live=false){
     // Der Spielstand besitzt die bleibenden Marken. Ihr Orientierungswinkel
@@ -625,16 +626,17 @@ export function createFX(scene){
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
       if(e.version===4&&e.pave==='rakete'||['bow','bar','taser','flamer','flamme','harpoon'].includes(e.id))return;
+      const schuss={item:e.id,hand:e.hand,origin:e.origin,carrier:e.carrier,serial:e.serial,tube:e.tube};
       if(e.load==='dragon'||e.load==='fire'){
         const bright=e.load==='dragon',f=vec(e.yaw,e.pitch),side=vec(e.yaw+R);
         const n=bright?(options.low?6:16):3;
         for(let j=0;j<n;j++){
           const d=bright?signed()*2.6:signed()*.3,v=bright?6+random()*9:5;
-          toss('spark',e.origin,f.x*v+side.x*d,f.y*v+signed()*1.7,f.z*v+side.z*d,.112,j%2?0xff7e21:brass,.12+random()*.09);
+          toss('spark',e.origin,f.x*v+side.x*d,f.y*v+signed()*1.7,f.z*v+side.z*d,.112,j%2?0xff7e21:brass,.12+random()*.09).schuss=schuss;
         }
       }
       if(e.silencer&&s.t-lastCloud>.081){
-        lastCloud=s.t;toss('smoke',e.origin,signed()*.15,.39,signed()*.16,.075,grey,.33)
+        lastCloud=s.t;toss('smoke',e.origin,signed()*.15,.39,signed()*.16,.075,grey,.33).schuss=schuss
       }
       if(e.id==='s18'&&e.origin&&!options.motion){
         const p={...e.origin,y:floorAt(e.origin.x,e.origin.z,e.origin.y,s)}
@@ -656,7 +658,7 @@ export function createFX(scene){
       const origin=e.origin;
       if(!e.silent && (s.w.chain>=4||modul(e.id)||['pump','double','rotation','lmg','lever','revolver','eagle','rifle','fern','s18','xm25','sw500','ksg','pkm','m82','rocket','quad','gl','sechser'].includes(e.id))&&s.t-lastCloud>.074){
         lastCloud=s.t;
-        for(let j=0;j<3;j++)toss('smoke',origin,signed()*.38,.26+random()*.32,signed()*.36,.104,grey,.42+random()*.08);
+        for(let j=0;j<3;j++)toss('smoke',origin,signed()*.38,.26+random()*.32,signed()*.36,.104,grey,.42+random()*.08).schuss=schuss;
       }
       return;
     }
@@ -731,7 +733,7 @@ export function createFX(scene){
     }
     if(e.type==='trace'){
       const hot=e.load==='dragon'||e.load==='fire'
-      trace(e.start,e.end,hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075)
+      trace(e.start,e.end,hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier}:null)
       return
     }
     if(e.type==='hostile'){
@@ -1005,8 +1007,15 @@ export function createFX(scene){
       put(blob,b.x,b.y,b.z,.042,.05,.043,hit?teal:brass);
     }
   }
-  function missile(s,q,options){
-    const {x,y,z,item}=q;
+  function missile(s,q,options,austritt){
+    const {item}=q;
+    // Der Schuss kann beim ersten Bild schon mehrere Physiktakte alt sein.
+    // Ein kurzer Strich überbrückt den Weg bis zum sichtbaren Geschossende.
+    const nah=q.owner==='player'&&q.flight&&q.age<.13&&!q.through&&!q.sheet;
+    const mund=nah?austritt?.(q):null;
+    function start(at,breite,farbe,von=mund){
+      if(von&&q.age<.042)line(von,at,breite*(1-q.age/.042),farbe);
+    }
     if(q.flight===2){
       // Nur der bereits zurückgelegte Weg ist sichtbar. Auch im sparsamen
       // Modus behält jedes Korn eine Spitze, nur das Nachglühen entfällt.
@@ -1017,37 +1026,41 @@ export function createFX(scene){
         const hot=q.load==='fire'||q.load==='dragon'
         const shade=incoming?0xff8b2a:hot?0xff6216:q.load==='explosive'?red:0x85eeff;
         const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:.65);
-        const tail=add(r,r.direction,-d),mid=add(r,r.direction,-d*.31);
+        const von=mund&&q.item==='double'&&q.alt&&r.index>=loadedSpec('double',q.variant,q.load).pellets?austritt(q,true):mund;
+        const weg=flugbild(q,r,von),tail=weg(d),mid=weg(d*.31),tip=weg();
+        if(!r.through)start(tail,size*.29,shade,von);
         line(tail,mid,size*.38,shade);
-        line(mid,r,size*.68,hot?brass:white);
-        put(blob,r.x,r.y,r.z,size,size,size,white);
+        line(mid,tip,size*.68,hot?brass:white);
+        put(blob,tip.x,tip.y,tip.z,size,size,size,white);
         if(!pellet){
           const halo=size*(options.flash?1.7:3.4);
-          put(glows,r.x,r.y,r.z,halo,halo,halo,shade);
-          if(!options.low)line(r,tail,size*.16,white);
+          put(glows,tip.x,tip.y,tip.z,halo,halo,halo,shade);
+          if(!options.low)line(tip,tail,size*.16,white);
         }
       }
       return;
     }
+    const tail=q.origin||item==='bow'?flugbild(q,q,mund):null;
+    const tip=tail?tail():q;
+    const {x,y,z}=tip;
     if(item==='harpoon'){
-      const d=.79/(Math.hypot(q.vx,q.vy,q.vz)||1)
-      const tail={x:x-q.vx*d,y:y-q.vy*d,z:z-q.vz*d}
+      const schluss=tail(.79),haken=tail(.15);
+      start(schluss,.014,steelColor);
       const tone=q.load==='buoy'?0x35edfa:q.load==='reel'?0xff793f:brass
-      line(tail,q,.037,steelColor)
-      line(q,{x:x-q.vx*d*.19,y:y-q.vy*d*.19+.084,z:z-q.vz*d*.19},.034,tone)
-      put(blob,tail.x,tail.y,tail.z,.078,.078,.078,tone)
-      if(q.load==='reel')line(tail,q.origin,.009,0xd8b88b)
+      line(schluss,tip,.037,steelColor)
+      line(tip,{...haken,y:haken.y+.084},.034,tone)
+      put(blob,schluss.x,schluss.y,schluss.z,.078,.078,.078,tone)
+      if(q.load==='reel')line(schluss,austritt?.(q)||q.origin,.009,0xd8b88b)
       if(q.load==='buoy')put(glows,x,y,z,.34,.34,.34,tone)
       return
     }
-    if(item==='taser'){wires(q.origin,q);return}
+    if(item==='taser'){wires(austritt?.(q)||q.origin,tip);return}
     if(item==='xm25'||item==='gl'||item==='werfer'||item==='sechser'||item==='rocket'||item==='quad'||item==='flare'){
-      const speed=Math.hypot(q.vx,q.vy,q.vz)||1;
-      const back={x:-q.vx/speed,y:-q.vy/speed,z:-q.vz/speed};
-      const tail=d=>add(q,back,d),flare=item==='flare',rocket=item==='rocket'||item==='quad';
+      const flare=item==='flare',rocket=item==='rocket'||item==='quad';
       const rear=item==='quad'?.38:rocket?.58:flare?.148:.224;
-      line(q,tail(rear),rocket?.129:flare?.069:.116,rocket?0x49584c:flare?brass:charcoal);
-      line(q,tail(rear*.31),rocket?.134:.121,rocket?ox:flare?white:brass);
+      start(tail(rear),.027,steelColor);
+      line(tip,tail(rear),rocket?.129:flare?.069:.116,rocket?0x49584c:flare?brass:charcoal);
+      line(tip,tail(rear*.31),rocket?.134:.121,rocket?ox:flare?white:brass);
       const farbe={smoke:0xb3bdce,signal:0xffcc41,emp:0x58b2ff,armor:0xea632d}[q.load]
       line(tail(rear*.74),tail(rear*.92),rocket?.154:.143,farbe??brass);
       if(farbe)put(glows,x,y,z,.32,.32,.32,farbe);
@@ -1080,9 +1093,9 @@ export function createFX(scene){
     }
     if(item==='nail'||item==='rivet'){
       const nail=item==='nail',speed=Math.hypot(q.vx,q.vy,q.vz)||1
-      const tail=d=>({x:x-q.vx*d/speed,y:y-q.vy*d/speed,z:z-q.vz*d/speed})
       const back=tail(nail?.15:.24)
-      line(back,q,nail?.024:.043,steelColor)
+      start(back,nail?.011:.017,steelColor)
+      line(back,tip,nail?.024:.043,steelColor)
       const c={marker:0x49dfcf,impulse:0x6b8fff,heavy:0xd77139,signal:0xffb624}[q.load]
       put(blob,x,y,z,.054,.054,.054,c??(nail?white:brass))
       if(c)line(back,tail(nail?.36:.49),.027,c)
@@ -1093,15 +1106,15 @@ export function createFX(scene){
       return
     }
     if(item==='bow') {
-      const scale=.56/(Math.hypot(q.vx,q.vy,q.vz)||1);
-      const tail={x:x-q.vx*scale,y:y-q.vy*scale,z:z-q.vz*scale};
-      line(tail,q,.035,black);
-      put(blob,tail.x,tail.y,tail.z,.095,.095,.095,teal);
-      const tip=q.load==='explosive'?red:q.load==='fire'?0xff8b17:white;
-      put(blob,x,y,z,.077,.077,.077,tip);
-      if(tip!==white){
-        put(glows,x,y,z,.22,.22,.22,tip)
-        line(q,add(q,q.direction,-.14),.085,tip)
+      const ende=tail(.56);
+      start(ende,.012,black);
+      line(ende,tip,.035,black);
+      put(blob,ende.x,ende.y,ende.z,.095,.095,.095,teal);
+      const farbe=q.load==='explosive'?red:q.load==='fire'?0xff8b17:white;
+      put(blob,x,y,z,.077,.077,.077,farbe);
+      if(farbe!==white){
+        put(glows,x,y,z,.22,.22,.22,farbe)
+        line(tip,tail(.14),.085,farbe)
       }
       return;
     }
@@ -1312,7 +1325,7 @@ export function createFX(scene){
       }
     }
   }
-  function update(s,dt=0,options={},outlet=null,frac=1) {
+  function update(s,dt=0,options={},outlet=null,frac=1,austritt=null) {
     if(options.mobile&&!options.low)options={...options,low:true};
     if(s.t<t-.02)reset();
     changeInk(options.gore);
@@ -1329,7 +1342,7 @@ export function createFX(scene){
     druckbilder(s,options);printMarks(s,true);paperTears(s);
     machinery(s,put,bits,reeds,glows,line,bands);
     sights(s,options);hazards(s,options,outlet,frac);stifte(s);
-    if(contacts?.until>t)wires(contacts.a,contacts.b,true);
+    if(contacts?.until>t)wires(austritt?.({item:'taser',origin:contacts.a})||contacts.a,contacts.b,true);
     const flying=s.projectiles.find(q=>q.item==='flare');
     const flare=flying||(pulse?.until>t?pulse:s.beacon);
     beaconLight.visible=!!flying||flare?.until>t;
@@ -1352,7 +1365,16 @@ export function createFX(scene){
       put(spots,q.x,ground+.023,q.z,scale,scale*.74,1,optionsGore?ox:charcoal,-R,0,e.id*.937,0);
     }
     for(const a of inkDrops)animate(s,a,dt,options);
-    for(const a of particles)animate(s,a,dt,options);
+    // Erst nachdem die Handpose für dieses Bild feststeht, Funken und
+    // Rauch einmalig ansetzen. Danach bewegen sie sich frei in der Welt.
+    for(const a of particles){
+      if(a.schuss){
+        const ort=austritt?.(a.schuss);
+        if(ort){a.x=ort.x;a.y=ort.y;a.z=ort.z}
+        a.schuss=null;
+      }
+      animate(s,a,dt,options);
+    }
     for(const list of [casings,magazines])for(const a of list)if(a.life&&(!a.bounces||a.bounces<4||dist(a,s.p)<16))animate(s,a,dt,options);
     for(const a of decals)if(a.life>0){
       a.life-=dt;a.age+=dt;
@@ -1361,9 +1383,13 @@ export function createFX(scene){
       put(spots,a.x,a.y,a.z,size,size,1,a.c,a.rx,a.ry,a.roll,a.st);
     }
     for(const a of traces)if(a.life>0){
+      if(a.schuss){
+        a.a=austritt?.(a.schuss)||a.a;
+        a.schuss=null;
+      }
       line(a.a,a.b,a.w*clamp(a.life/a.full),a.c);a.life-=dt;
     }
-    for(const q of s.projectiles)missile(s,q,options);
+    for(const q of s.projectiles)missile(s,q,options,austritt);
     for(const q of s.harpunen??[]){
       if(t>=q.bis)continue
       const end={x:q.x+.37,y:q.y+.18,z:q.z+.28}

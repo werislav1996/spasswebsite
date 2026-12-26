@@ -177,8 +177,26 @@ function luzern(k,m,bewegt){
 const orte=[null,quartier,kloten,mittelland,meggen,luzern,seezeichen,schluchtwind,archiv,schneedeck,flugfeld,werkring,druckausgabe,leitstand]
 export function wegzeichen(k,m,bewegt){
  orte[m.n](k,m,bewegt)
- for(const f of m.auslagen)if(f.traeger==='reserve'){
-  const {x,z,boden,winkel}=f
-  k.sign('RESERVE',x-.442*Math.sin(winkel),boden+1.542,z-.442*Math.cos(winkel),.85,.166,winkel,glas,dunkel,0,0,29)
+ for(const f of m.auslagen){
+  const {x,z,boden,winkel,nr}=f,sin=Math.sin(winkel),cos=Math.cos(winkel)
+  const reserve=f.traeger==='reserve'
+  if(reserve)k.sign('RESERVE',x-.442*sin,boden+1.542,z-.442*cos,.85,.166,winkel,glas,dunkel,0,0,29)
+  // Dieselbe Nummer wie im Einsatzplan. Alles sitzt auf der Vorderkante
+  // der bestehenden Ablage und verändert die Kollision nicht.
+  const y=f.y-.1
+  k.box(x+.46*sin,y,z+.46*cos,.5,.18,.058,dunkel,6,0,winkel)
+  k.sign(nr,x+.49*sin-.066*cos,y,z+.49*cos+.066*sin,.305,.146,winkel,dunkel,reserve?glas:papier,0,0,30)
+  const X=x+.492*sin+.16*cos,Z=z+.492*cos-.16*sin
+  const lampen=[0x72eea1,gelb,rot].map(farbe=>{
+   const licht=k.begin(X,y,Z)
+   k.box(X,y,Z,.074,.088,.012,farbe,12,0,winkel)
+   k.end()
+   return licht
+  })
+  bewegt.push(s=>{
+   const id=s.items?.[f.id]?.id
+   const index=!id?2:id===f.waffe?0:1
+   for(let i=0;i<3;i++)lampen[i].visible=i===index
+  })
  }
 }

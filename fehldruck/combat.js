@@ -924,9 +924,9 @@ export function shot(s,a,emit){
   }
   const ladung=korn.glasFaktor<1?{...a,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
-  if(a.load==='dragon')emit({type:'trace',id:a.id,start:origin,end:target,load:a.load})
+  if(a.load==='dragon')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load})
   if(hit.victim||hit.body){
-   if(!i&&a.id!=='bar'&&hit.victim&&a.load!=='dragon')emit({type:'trace',id:a.id,start:origin,end:target,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
+   if(!i&&a.id!=='bar'&&hit.victim&&a.load!=='dragon')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
    contactHit(s,hit,ladung,emit,i<4,dir,group)
    if(hit.body?.penetrable)perforate(s,hit,dir,ladung,emit,group)
   }

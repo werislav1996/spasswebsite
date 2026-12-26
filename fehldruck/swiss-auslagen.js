@@ -41,10 +41,11 @@ const plan={
      ['Werkzeuglager','fern',-78.23,88.76,0,'spind']]
 }
 const grau=0x44505a,band=0x28353f,stahl=0x91a3ae,holz=0xab7a4d,messing=0xe7b457
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n)]
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]
- for(const [raum,waffe,x,z,dreh,traeger] of [...plan[m.n],...reserveschraenke(m.n)]){
+ for(const [raum,waffe,x,z,dreh,traeger] of bestueckung(m.n)){
   const {y:boden,phase}=m.nodes[raum],winkel=dreh*Math.PI/2
   const c=Math.round(Math.cos(winkel)),s=Math.round(Math.sin(winkel))
   const reserve=traeger==='reserve',selten=traeger==='spind',tisch=traeger==='werkbank'
@@ -84,7 +85,7 @@ export function auslagen(m){
    for(const u of [-.71,-.62,-.53])teil(u,1.632,-.452,.05,.132,.023,reserve?0x60e7ff:messing)
    if(reserve)teil(0,1.925,.483,1.71,.062,.019,0x60e7ff,12)
   }
-  const f={id,art:id,raum,waffe,x,y:deck.y+deck.h/2,z,winkel,boden,phase,traeger,selten,typ:'waffe'}
+  const f={id,art:id,nr:String(m.auslagen.length+1).padStart(2,'0'),raum,waffe,x,y:deck.y+deck.h/2,z,winkel,boden,phase,traeger,selten,typ:'waffe'}
   m.spots[id]=[x,f.y+.106,z]
   m.waffenorte[id]=f
   m.auslagen.push(f)

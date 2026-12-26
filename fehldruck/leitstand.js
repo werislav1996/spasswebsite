@@ -192,7 +192,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   }else if(['ending','finale'].includes(s.mode)){
    if(edge(0)||edge(9))$('skip').click()
   }else if(s.mode!=='dead'&&(dir||edge(0)||edge(1)||edge(9))){
-   if(edge(9)&&s.mode==='paused'&&!$('escape').hidden)resume()
+   if(edge(9)&&s.mode==='paused'&&!$('escape').hidden&&!$('einsatzplan')?.open)resume()
    else navigate(dir,edge(0),edge(1))
   }
   prior=buttons

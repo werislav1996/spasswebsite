@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
 <title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css"><link rel="stylesheet" href="./werkhof.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css"><link rel="stylesheet" href="./werkhof.css"><link rel="stylesheet" href="./einsatzplan.css">
 </head><body>
 <canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
 <div id="loading" class="veil"><strong>MORGENROT</strong><span>Die Walzen laufen an …</span><button id="reloadGraphics" hidden>Spiel neu laden</button></div>
@@ -25,6 +25,34 @@
  </div>
  <div class="locator">ZÜRICH-WEST &nbsp; / &nbsp; NACHTVERKAUF</div>
 </section>
+<dialog id="einsatzplan" aria-labelledby="planTitel">
+ <header>
+  <div><small id="planKopf">SWISSMAN</small><h2 id="planTitel">Einsatzplan</h2></div>
+  <select id="planKapitel" aria-label="Kapitel"></select>
+  <button id="planZu" autofocus>Zurück</button>
+ </header>
+ <div class="planInhalt">
+  <section aria-label="Karte">
+   <div class="planLeiste">
+    <select id="planHoehe" aria-label="Höhe"></select>
+    <button id="planAlles">Übersicht</button>
+    <button id="planIch">Standort</button>
+    <button id="planZiel">Ziel</button>
+   </div>
+   <div class="planKarte">
+    <canvas id="planBild" tabindex="0" aria-label="Karte mit Waffenablagen. Mit Pfeiltasten verschieben, mit Plus und Minus zoomen. Alle Ablagen stehen auch in der Liste."></canvas>
+    <div><button id="planPlus" aria-label="Vergrössern">+</button><button id="planMinus" aria-label="Verkleinern">−</button></div>
+   </div>
+   <div class="planFuss"><span id="planLegende"></span><span id="planWeg"></span><button id="planRoute" hidden>Fussweg zum Raum anzeigen</button></div>
+  </section>
+  <aside>
+   <div class="planRubrik"><h3>Waffenablagen</h3><small id="planAnzahl"></small></div>
+   <div id="planFaecher"></div>
+   <button id="planMarke"></button>
+   <p id="planInfo" aria-live="polite"></p>
+  </aside>
+ </div>
+</dialog>
 <dialog id="ausgabeplan" class="dialog" aria-labelledby="ausgabetitel">
  <header><small>Materialausgabe &nbsp; / &nbsp; Ausrüstung</small><h2 id="ausgabetitel"></h2></header>
  <p></p>
@@ -149,7 +177,8 @@
   <p id="loadHelp"></p>
   <label>Waffenvariante <select id="variant"></select></label>
   <p id="variantInfo"></p>
-  <p><strong>FEHLDRUCK 4.3</strong> · Spiele in der 3D-Werkstatt Schuss, Nachladen und Inspektion mit Ton oder in Zeitlupe ab. Starte eine Papierprobe und nimm Blatt A über die Pause zum Vergleich mit einem zweiten Modell mit.</p>
+  <button id="atlasOpen" aria-haspopup="dialog">SWISSMAN · Einsatzplan öffnen</button>
+  <p><strong>FEHLDRUCK 4.4</strong> · Finde 52 Waffenablagen auf den Karten aller 13 Kapitel. Markiere einen Fundort für die nächste Runde oder prüfe in der Pause, was noch dort liegt. Geschosse folgen jetzt beim Austritt der sichtbaren Laufmündung.</p>
   <fieldset id="kit"><legend>Ausrüstung für Einsätze, Zweite Schicht und Neue Ausgabe+</legend>
    <label>1 · Hauptwaffe A <select id="primary"></select></label>
    <label>2 · Hauptwaffe B <select id="secondary"></select></label>
@@ -199,7 +228,7 @@
   <small id="chapter"></small><h2>Redaktionspause</h2><p id="pausedGoal"></p><p id="sideQuest" hidden></p>
   <small id="discretion" hidden></small>
   <small id="runGoals" hidden></small>
-  <button id="resume" class="red">Weiterspielen</button><button id="checkpoint">Letzter Kontrollpunkt</button>
+  <button id="resume" class="red">Weiterspielen</button><button id="planPause" hidden aria-haspopup="dialog">Einsatzplan</button><button id="checkpoint">Letzter Kontrollpunkt</button>
   <div id="trainingChoice" hidden>
    <button id="combatMode">Freies Gefecht</button>
    <button id="rangeMode">Schiessstand</button>

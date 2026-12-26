@@ -41,6 +41,7 @@ import {files} from './spuren.js'
 import {buildWorld} from './world.js'
 import {createFinds,createPickups} from './pickups.js'
 import {cast} from './actors.js'
+import {einsatzplan} from './swiss-einsatzplan.js'
 import {createArms} from './arms.js'
 import {createFX} from './fx.js'
 import {createAudio} from './audio.js'
@@ -241,6 +242,7 @@ async function boot(){
   flushBook();if(!s.hof&&!s.sw)logbook.paused(s,checkpoint)
   discardInput(s);if(s.sw)delete s.sw.griff;pausedMode=s.mode;s.mode='paused';controls.flush();resetTrigger(s.w);unlock();audio.pause(true);dialog('escape')
   const training=trainingsplatz(s)
+  $('planPause').hidden=!s.sw
   $('trainingChoice').hidden=!s.practice
   $('rangeMode').hidden=!training&&!s.drill
   $('backToBench').hidden=training||!!s.drill
@@ -303,7 +305,7 @@ async function boot(){
   renderer.dispose()
   renderer.forceContextLoss()
  })
- const werkstatt={arms,audio,options,blatt:null}
+ const werkstatt={arms,audio,options,blatt:null,plan:einsatzplan(()=>s)}
  const showMissions=archive(dialog,begin,launch,issues.refresh,werkstatt)
  const swiss=swissMenue({begin,menu,dialog,state:()=>s})
  const sonder=sondermenue(dialog,begin,swiss)
@@ -352,7 +354,7 @@ async function boot(){
  }
  on('skip',skip)
  addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat||$('ausgabeplan').open||wahl.aktiv()||$('issueReader').open||$('bench')?.open)return
+  if(e.defaultPrevented||e.repeat||$('ausgabeplan').open||wahl.aktiv()||$('issueReader').open||$('einsatzplan').open||$('bench')?.open)return
   if(['ending','finale'].includes(s.mode)&&['Space','Escape','KeyF'].includes(e.code)){
    e.preventDefault();skip();return
   }
@@ -538,7 +540,7 @@ async function boot(){
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
   const frei=!s.hof?.luft&&!s.sw?.seat&&!amPult(s)
   const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera):null
-  fx.update(s,delta,options,outlet,clamp(lag/dt))
+  fx.update(s,delta,options,outlet,clamp(lag/dt),arms.austritt)
   if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
   renderer.render(scene,camera)
@@ -586,7 +588,7 @@ async function boot(){
   }
   if(!s.hof)playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
-  if(s.mode==='title'){if(!$('bench')?.open){s.t+=delta;render(delta)}return}
+  if(s.mode==='title'){if(!$('bench')?.open&&!$('einsatzplan').open){s.t+=delta;render(delta)}return}
   options.mobile=controls.mobile()
   const worldBefore=s.t
   const ungedeckelt=lag+Math.max(0,elapsedMs*.001)

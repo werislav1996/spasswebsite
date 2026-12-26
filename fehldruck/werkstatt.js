@@ -1,3 +1,4 @@
+import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
 import {groups,validConfig,waehleTeil,config,festeMündung,muendungsText} from './ausruestung.js'
@@ -63,6 +64,7 @@ const html=`
   <div class="benchForm">
    <label>Modell<select id="benchGun"></select></label>
    <small id="benchFund" class="teilHinweis" hidden></small>
+   <button id="benchMap" aria-haspopup="dialog" hidden></button>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>
    <p id="benchVariantNote" class="teilSperre"></p>
@@ -212,6 +214,10 @@ export function attachBench(onclose,testen,vorschau){
   applyDefault(w,g)
   el('Fund').hidden=!fundstelle[id]
   el('Fund').textContent=fundstelle[id]?fundstelle[id]+' · Blauer Spind':''
+  const plaetze=fundplaetze(id)
+  el('Map').hidden=!plaetze.length||!vorschau?.plan
+  el('Map').textContent=plaetze.length>1?plaetze.length+' Fundorte auf der Karte':'Fundort auf der Karte'
+  el('Map').onclick=()=>{table.stop();vorschau.plan(id)}
   const spec=weaponSpec(w,g)
   if(id!=='shield')ansicht=null
   else ansicht??='all'
