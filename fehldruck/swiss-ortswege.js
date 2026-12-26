@@ -104,7 +104,8 @@ export function ortswege(m,{P,W,L,N}){
  case 12:{
   // In den Kulissen schnitt die schräge unterste Stufe den ganzen Querweg
   // zur Bühne. Der Lauf bleibt in der Achse der oberen Glastür.
-  m.ortsplan=2
+  // Ortsplan 3 enthält auch den neuen Stellplatz des Rollenregals.
+  m.ortsplan=3
   const raum=N.Kulissen,stiege=m.ways.find(e=>e.b===raum&&m.doors[e.a.door]?.from==='Glasbrücke')
   const p=punkt('Kulissenpodest',stiege.a.x,13.28,raum.y,4)
   m.links[raum.i]=m.links[raum.i].filter(([j])=>j!==stiege.a.i)

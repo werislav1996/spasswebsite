@@ -5,7 +5,7 @@ import {editions,allEditions} from './extras.js'
 import {names} from './mission.js'
 import {seite,uebersicht} from './trageplan.js'
 import {GUNS,VARIANTS,variantFor} from './weapons.js'
-import {limits,plusReady,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resumeMission,resumeChapter,collected,best,clock,fresh} from './progress.js'
+import {limits,plusReady,preferred,prefer,variants,kit,setKit,arms,outfitFor,levels,resumeMission,resumeChapter,collected,best,clock,fresh,schiessstand} from './progress.js'
 
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const b=document.createElement(tag);b.textContent=text;return b}
@@ -22,7 +22,7 @@ export function archive(dialog,begin,launch,refreshIssues){
  // Auch vor Einführung der Laufbahn gespeicherte Bestzeiten anerkennen.
  if(!book.startwaffen&&(plusReady()||Object.keys(allEditions).some(id=>
   Object.keys(levels).some(d=>best(id,d)||best(id,d,true)))))startwaffenFreigeben()
- attachBench(workshop)
+ attachBench(workshop,id=>begin(schiessstand(id)))
  function workshop(){
   const load=kit()
   for(const id of ['primary','secondary','side']){

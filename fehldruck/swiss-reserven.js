@@ -20,4 +20,5 @@ const lager=[
  [12,'Kulissen','g11',.8,9.59,0]
 ]
 export const reserveschraenke=n=>lager.filter(([karte])=>karte===n).map(([,raum,id,x,z,r])=>[raum,id,x,z,r,'reserve'])
+export const fundkarte=Object.fromEntries(lager.map(([n,,id])=>[id,n]))
 export const fundstelle=Object.fromEntries(lager.map(([n,raum,id])=>[id,'SWISSMAN · Kapitel '+String(rangVon(n)).padStart(2,'0')+' · '+raum]))

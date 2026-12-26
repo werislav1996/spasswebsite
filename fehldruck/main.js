@@ -242,6 +242,7 @@ async function boot(){
   const training=trainingsplatz(s)
   $('trainingChoice').hidden=!s.practice
   $('rangeMode').hidden=!training&&!s.drill
+  $('backToBench').hidden=training||!!s.drill
   $('combatMode').hidden=training
   $('trainingDamage').hidden=!training
   trainingLabel()
@@ -313,6 +314,11 @@ async function boot(){
  on('no',keepProgress);on('yes',()=>launch(replaceOp))
  on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,'combat')))
  on('rangeMode',()=>trainingStart(false))
+ on('backToBench',()=>{
+  menu('archiveButton')
+  $('archiveButton').click()
+  $('benchOpen').click()
+ })
  on('combatMode',()=>trainingStart(true))
  function trainingLabel(){
   const enabled=s.trainingDamage!==false

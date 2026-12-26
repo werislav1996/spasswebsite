@@ -5,7 +5,7 @@ import {festerLauf} from './werkstatt-teile.js'
 import {ansichten,sichtbareTeile,trenneSchild} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
 import {fundstelle} from './swiss-reserven.js'
-import {klassen} from './trageplan.js'
+import {modelle as ids,modellsuche} from './werkstatt-suche.js'
 import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {schussbild} from './streuung.js'
 import {benchModel} from './arms.js'
@@ -18,10 +18,19 @@ import {freigegeben,preferred,variants} from './progress.js'
 import {book} from './bilanz.js'
 
 const T=globalThis.THREE
-const ids=klassen.flatMap(([,modelle])=>modelle.filter(id=>id!=='dual'))
 const html=`
  <header><div><small>MORGENROT &nbsp; / &nbsp; MATERIALAUSGABE</small><h2 id="benchTitle">Werkstatt</h2></div>
-   <button id="benchClose">Zurück</button></header>
+   <div class="benchActions"><button id="benchTry">Am Schiessstand testen</button><button id="benchClose">Zurück</button></div></header>
+ <div class="benchSearch">
+  <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg>
+   <input type="search" id="benchSearch" aria-label="Modell, Klasse oder Fundort suchen" placeholder="Modell, Klasse oder Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
+  </label>
+  <div role="group" aria-label="Modellfilter">
+   <button data-katalog="alle">Alle</button><button data-katalog="neu">Neu · 16</button><button data-katalog="dmr">DMR</button>
+  </div>
+  <output id="benchCount" aria-live="polite"></output>
+ </div>
+ <div id="benchEmpty" hidden><p>Kein Modell passt zu dieser Auswahl.</p><button>Alle Modelle anzeigen</button></div>
  <section class="benchSheet">
   <div class="benchArt">
    <div id="benchViews" role="group" aria-label="Schildansicht" hidden></div>
@@ -152,7 +161,7 @@ function turntable(canvas,zoom,home,angle){
  }
 }
 
-export function attachBench(onclose){
+export function attachBench(onclose,testen){
  const link=document.createElement('link')
  link.rel='stylesheet';link.href=new URL('./werkstatt.css',import.meta.url);document.head.append(link)
  const open=document.createElement('button')
@@ -164,12 +173,6 @@ export function attachBench(onclose){
  const el=name=>box.querySelector('#bench'+name)
  const gun=el('Gun'),variant=el('Variant'),load=el('Load'),status=el('Saved')
  const table=turntable(el('Canvas'),el('Zoom'),el('Home'),el('Angle'))
- for(const [label,modelle] of klassen){
-  const group=document.createElement('optgroup')
-  group.label=label
-  for(const id of modelle)if(ids.includes(id))group.append(new Option(GUNS[id].name,id))
-  gun.append(group)
- }
  let mods={},ansicht=null
  for(const {value,label} of ansichten){
   const b=document.createElement('button')
@@ -343,12 +346,20 @@ export function attachBench(onclose){
   store()
  }
  el('Reset').onclick=()=>{delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
- gun.onchange=()=>{ansicht=null;status.textContent='';refresh(true)}
+ const vorbereiten=modellsuche(box,()=>{ansicht=null;status.textContent='';refresh(true)})
+ el('Try').onclick=()=>{
+  if(!gun.value)return
+  box.close('probe')
+  testen(gun.value)
+ }
  box.onkeydown=e=>e.stopPropagation()
  el('Close').onclick=()=>box.close()
- box.onclose=()=>{table.hide();onclose?.();open.focus({preventScroll:true})}
+ box.onclose=()=>{
+  table.hide()
+  if(box.returnValue!=='probe'){onclose?.();open.focus({preventScroll:true})}
+ }
  open.onclick=()=>{
   mods=profiles(freigegeben);status.textContent=''
-  box.showModal();box.scrollTop=0;refresh(true)
+  vorbereiten();box.returnValue='';box.showModal();box.scrollTop=0;refresh(true)
  }
 }

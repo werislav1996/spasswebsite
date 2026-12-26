@@ -52,7 +52,7 @@ for(const [x,y,z] of [[4.25,13.5,11.375],[36.28,12,27.2]]){
  Object.assign(s.p,{x,y,z,ground:true})
  s.sw.ortsplan=1
  const neu=laden(s)
- assert.equal(neu.sw.ortsplan,2)
+ assert.equal(neu.sw.ortsplan,3)
  const p=neu.p
  assert(stand(neu,p.x,p.y,p.z,.33))
  assert(Math.abs(untergrund(m,p.x,p.z,p.y)-p.y)<.19)
@@ -60,6 +60,20 @@ for(const [x,y,z] of [[4.25,13.5,11.375],[36.28,12,27.2]]){
  else assert(p.z>8.75&&p.z<15&&p.x<10.2&&p.y>12)
  assert.equal(neu.sw.phase,1)
  assert.equal(neu.sw.sendeschritt,0)
+}
+// Das Filmrollenregal ist seit 4.2 versetzt. Der freie Platz daneben
+// und die übrigen Daten des Kontrollpunkts dürfen sich nicht ändern.
+for(const x of [30.98,31.18,31.92]){
+ const s=start()
+ Object.assign(s.p,{x,y:12,z:21.7,ground:true})
+ s.sw.ortsplan=2
+ const neu=laden(s),p=neu.p
+ assert.equal(neu.sw.ortsplan,3)
+ assert(stand(neu,p.x,p.y,p.z,.33))
+ assert.equal(p.z,s.p.z)
+ if(x===31.92)assert.deepEqual(p,s.p)
+ else assert(Math.abs(p.x-x)<.6&&Math.sign(p.x-x)===Math.sign(x-31.08))
+ assert.deepEqual(laden(neu).p,p)
 }
 {
  const s=start()

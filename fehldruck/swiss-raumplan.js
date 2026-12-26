@@ -271,6 +271,8 @@ Malersaal|lager steg druck S|Farbmuster|naeh 26 71 W,werkzeug 71 27 E,stange 32 
 Fundus|parkett rohr haken N|Schrank 16 · Westen|rollkorb 26 29 N,film 74 71 S,stange 68 26 N
 `)
 
+// Das Filmrollenregal deckt die Mitte des Projektorgangs gegen die schräge
+// Sicht durch die Regiescheibe. Westdurchgang und Fluchtweg bleiben offen.
 stockwerk(12,`
 Glasbrücke|laeufer not etage W|Übertragung · A|kasten 22 23 N
 Rang|teppich studio film N|Plätze A1–A18|reihe 25 28 N,reihe 72 28 N,reihe 25 70 N,reihe 72 70 N
@@ -280,7 +282,7 @@ Bühne|buehnentape studio klang E|Rotlicht · Sendung|schiene 73 69 S,koffer 27 
 Seitensteg|tritt not sicherung E|Bühnenstrom|kasten 70 26 E
 Hofeingang|matte glas post W|Akkreditierung|gurt 28 74 S
 Bildtechnik|filz studio klang N|Bildmischer · 02|technik 24 29 W,technik 24 43 W,stuhl 68 69 S
-Projektorgang|rost not film W|Projektor · A|film 29 27 W,technik 72 74 E
+Projektorgang|rost not film W|Projektor · A|film 16 28 W,technik 72 74 E
 Setzerei|lager steg druck N|Abzug · letzte Ausgabe|archiv 24 71 S,werkzeug 32 74 S,hub 72 25 E
 Zeitungsbüro|filz raster druck S|Berner Blatt · Titel|kopie 74 33 E,archiv 29 68 W,stuhl 70 65 S
 Lauben|stein glas see E|Bärenplatz · Bern|zeitung 23 29 N,bistro 32 26 N,bistro 64 72 S,obst 73 72 S,bank 83 24 N

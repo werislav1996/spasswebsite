@@ -43,6 +43,22 @@ function korrigiere(s,m,p){
    if(y>p.y+.001&&y-p.y<=.55)p.y=y
   }
  }
+ // Seit Ortsplan 3 steht ein Regal weiter westlich im Projektorgang.
+ // Nur überlappende Figuren an die nächste freie Kante stellen.
+ if(m.n===12){
+  const b=m.props.find(o=>o.room==='Projektorgang'&&o.type==='film')
+  if(b&&Math.abs(p.y-b.low)<.19&&p.x>b.left-.33&&p.x<b.right+.33&&p.z>b.back-.33&&p.z<b.front+.33&&!passt(p)){
+   const kante=[{x:b.left-.35,z:p.z},{x:b.right+.35,z:p.z},{x:p.x,z:b.back-.35},{x:p.x,z:b.front+.35}]
+   const weg=q=>Math.hypot(q.x-p.x,q.z-p.z)
+   const ziel=kante.sort((a,b)=>weg(a)-weg(b)).find(q=>passt({...q,y:b.low}))
+   if(ziel){
+    Object.assign(p,ziel,{y:b.low})
+    if(p!==s.p&&Array.isArray(p.route))p.route=[]
+   }
+   return
+  }
+  if(s.sw.ortsplan===2)return
+ }
  if(passt(p))return
  let best,abstand=Infinity
  // Bern bis Ortsplan 1. Die Galerie und die Tür bleiben am Platz, nur der
@@ -99,7 +115,7 @@ function korrigiere(s,m,p){
 export function ortsstand(s,m){
  const version=m.ortsplan??1
  if(s.sw.ortsplan===version)return true
- if(s.sw.ortsplan!==undefined&&!(version===2&&s.sw.ortsplan===1))return false
+ if(s.sw.ortsplan!==undefined&&!(Number.isInteger(s.sw.ortsplan)&&s.sw.ortsplan>=1&&s.sw.ortsplan<version))return false
  if(abschnitte[m.n]||m.n===7){
   if(!s.sw.seat&&!s.transit&&!s.p.motion&&s.p.ground)korrigiere(s,m,s.p)
   for(const e of s.enemies)if(e.hp>0&&!e.board&&!e.schlaf)korrigiere(s,m,e)

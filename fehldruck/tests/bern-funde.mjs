@@ -206,7 +206,7 @@ if(process.argv[2]){
  assert.equal(l.weiter().op,'swiss12')
 }
 
-// Auch neben den drei Auslagen in Bern macht ein ungeprüfter Schlüssel
+// Auch neben den vier Auslagen in Bern macht ein ungeprüfter Schlüssel
 // einen zuvor lesbaren Bern-Stand ungültig. Keine Manipulation im Spiel.
 for(const [raum,id] of [['Pförtnerraum','double'],['Kulissen','mp']]){
  const s=neu(),g=makeGun(id),key=m.id+'/'+raum+'/waffe'
@@ -214,7 +214,7 @@ for(const [raum,id] of [['Pförtnerraum','double'],['Kulissen','mp']]){
  initialAmmo(g,'normal',true)
  assert(GUNS[id]&&fitsSlot(id,1)&&!s.w.slots.some(a=>a.id===id))
  laden(s)
- assert.deepEqual(Object.values(s.items).map(g=>g.id),['double','lmg','quad'])
+ assert.deepEqual(Object.values(s.items).map(g=>g.id),['double','lmg','quad','g11'])
  s.items[key]=g
  assert.equal(available(s,key),false)
  assert.equal(lesen(JSON.stringify(s)),null)

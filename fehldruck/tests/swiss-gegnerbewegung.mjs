@@ -239,9 +239,16 @@ const zStopps=stopps.filter(q=>q.posten.startsWith('swiss01/')).map(q=>[q.posten
 assert.deepEqual(zStopps,[['swiss01/A/2',508],['swiss01/A/2',971],
  ...(referenz?[]:[['swiss01/E/24',1099],['swiss01/E/26',1174],['swiss01/E/27',1178],
    ['swiss01/E/26',1319],['swiss01/E/24',1360]]),['swiss01/C/9',1367],['swiss01/A/2',1434]])
-if(!referenz)assert.deepEqual(bericht.start.map(q=>q.stopps),[9,5,3,3,1,0,9,7,2,2,4,6])
-assert.equal(aufrecht.anzahl,referenz?43:50)
-assert.equal(alle.anzahl,referenz?44:51)
+if(!referenz){
+ // Kloten hat bereits auf dem Stand 4.1 sieben aufrechte Halte.
+ // Die beiden Wachen im Abschnitt D halten im selben Takt.
+ const kloten=stopps.filter(q=>q.posten.startsWith('swiss02/')).map(q=>[q.posten,q.k])
+ assert.deepEqual(kloten,[['swiss02/A/1',845],['swiss02/D/25',1180],['swiss02/E/31',1206],
+  ['swiss02/D/24',1312],['swiss02/D/25',1312],['swiss02/B/6',1326],['swiss02/A/1',1420]])
+ assert.deepEqual(bericht.start.map(q=>q.stopps),[9,7,3,3,1,0,9,7,2,2,4,6])
+}
+assert.equal(aufrecht.anzahl,referenz?43:52)
+assert.equal(alle.anzahl,referenz?44:53)
 assert(stopps.every(q=>q.bewegung&&Number.isFinite(q.danach)))
 assert(Math.abs(kueche.meter-1.141)<.001)
 const phasen=bericht.kontakte.flatMap(q=>q.phasen)

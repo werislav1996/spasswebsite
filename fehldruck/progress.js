@@ -5,7 +5,7 @@ import {outcome,endings} from './story.js'
 import {restore,save} from './save.js'
 import {editions,spielorte} from './extras.js'
 import {haupt,seite,vorschlag} from './trageplan.js'
-import {setConfig,config,validConfig} from './ausruestung.js'
+import {setConfig,config,validConfig,targetSlot} from './ausruestung.js'
 import {makeGun,applyDefault,variantFor,fitVariant} from './weapons.js'
 import {newGame} from './mission.js'
 
@@ -87,6 +87,18 @@ export function fresh(op=null,practice=false,rules,carry=[]){
   else applyDefault(s.w,g)
  }
  return gear(s,s.sw?[]:rules)
+}
+// Immer ein frisches Exemplar aus dem Werkstattprofil. Die Startausrüstung
+// und die Gegenstände des letzten Kontrollpunkts werden dabei nie angefasst.
+export function schiessstand(id){
+ const s=fresh(null,true),w=s.w
+ if(!haupt.includes(id)&&!seite.includes(id))throw new RangeError('Unbekanntes Modell')
+ const platz=targetSlot(w,id),alt=w.slots[platz]
+ if(alt&&alt.id!==id)w.rack[alt.id]=alt
+ if(alt?.id!==id)w.slots[platz]=applyDefault(w,makeGun(id))
+ w.slot=platz
+ w.optic=w.slots[platz].zoom
+ return s
 }
 // Der zusätzliche Durchgang läuft in einer eigenen Spur. Weder der
 // ursprüngliche Kontrollpunkt noch die Kapitelwahl werden überschrieben.

@@ -84,3 +84,40 @@
  #bench select{width:100%;padding:4px;min-height:38px}
  #bench p,#bench #benchNote{font-size:13px}
 }
+
+/* Modellwahl im Archiv */
+#bench .benchActions,#bench .benchSearch,#bench .benchSearch [role=group]{display:flex;align-items:center;gap:6px}
+#bench .benchActions{flex-wrap:wrap;justify-content:flex-end}
+#bench #benchTry:enabled{background:var(--red)}
+#bench #benchTry:hover:enabled,#bench #benchTry:focus-visible{background:#891b1d}
+#bench header{margin-bottom:12px}
+#bench .benchSearch{gap:12px;margin:0 0 16px}
+#bench .benchSearch label{background:#fffdf3;display:flex;align-items:center;min-width:0;flex:1;border:2px solid var(--ink)}
+#bench .benchSearch label:focus-within{outline:2px solid var(--red);outline-offset:1px}
+#bench .benchSearch svg{margin-left:11px;width:21px;flex:none}
+#benchSearch{width:100%;min-width:0;font:600 16px Text,sans-serif;color:var(--ink);border:0;background:transparent;min-height:39px;padding:6px 10px;outline:none}
+#benchSearch::placeholder{color:#555a53;font-weight:400}
+#bench .benchSearch button{border:2px solid var(--ink);background:none;color:var(--ink);padding:6px 14px}
+#bench .benchSearch button:hover,#bench .benchSearch button:focus-visible{background:#d6d5c8;color:var(--ink)}
+#bench .benchSearch button[aria-pressed=true]{color:var(--mint);background:var(--ink)}
+#benchCount{font:700 14px Text,sans-serif;min-width:8ch;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#bench [hidden]{display:none}
+#bench:has(#benchEmpty:not([hidden])){margin-top:3dvh}
+#benchEmpty{text-align:center;border-top:1px solid var(--ink);padding:34px 0 20px}
+#benchEmpty p{font-weight:700;margin-bottom:15px}
+@media (max-width:660px){
+ #bench header{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:8px;padding-bottom:8px}
+ #bench header small{display:none}
+ #bench .benchActions{width:100%}
+ #bench #benchTry{flex:1}
+ #bench .benchSearch{flex-wrap:wrap;gap:6px;margin-bottom:10px}
+ #bench .benchSearch label{flex-basis:100%}
+ #bench .benchSearch [role=group]{flex:1}
+ #bench .benchSearch button{flex:1;font-size:18px;white-space:nowrap;padding:6px 8px}
+ #benchCount{font-size:12px}
+}
+@media (max-height:500px) and (min-width:661px){
+ #bench header{margin-bottom:6px}
+ #bench .benchSearch{margin-bottom:8px}
+ #benchSearch{min-height:34px}
+}

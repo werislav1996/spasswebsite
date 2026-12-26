@@ -4,6 +4,45 @@ import {stairwork} from './world.js'
 import {modell} from './swiss-cockpit-modelle.js'
 
 const P=Math.PI,R=P/2,gelb=0xffbf44,rost=0xa65032,blau=0x356e88,gruen=0x376656
+// Die beiden Arbeitsplätze sind von der jeweils gegenüberliegenden
+// HQ-Tür zu erkennen. Alle Aufbauten bleiben über dem vorhandenen Sockel.
+function kabeltrommeln({box,cyl,wire},x,y,z){
+ for(const a of [-1,1]){
+  const mitte=x+a*.45,achse=y+.43,farbe=a<0?gelb:red
+  box(mitte,y+.037,z,.83,.074,1.03,charcoal,6)
+  cyl(mitte,achse,z,.58,.76,.58,black,6,R)
+  for(let j=-5;j<=5;j++)cyl(mitte,achse,z+j*.066,.601,.048,.601,slate,6,R)
+  for(const d of [-1,1]){
+   const rand=z+d*.394
+   cyl(mitte,achse,rand,.76,.053,.76,farbe,6,R)
+   cyl(mitte,achse,rand+d*.03,.51,.013,.51,charcoal,6,R)
+   cyl(mitte,achse,rand+d*.048,.215,.058,.215,steel,6,R)
+   for(let j=0;j<3;j++){
+    const u=j*2*P/3
+    wire(mitte,achse,rand+d*.044,mitte+.285*Math.cos(u),achse+.285*Math.sin(u),rand+d*.044,.051,farbe,'beam')
+   }
+   cyl(mitte,achse,rand+d*.081,.11,.023,.11,black,6,R)
+  }
+  wire(mitte+a*.29,achse,z+.25,mitte+a*.39,y+.079,z+.36,.053,black)
+ }
+}
+function ersatzteile({box,cyl},x,y,z){
+ box(x-.24,y+.586,z,.055,1.16,2.49,slate,6)
+ for(const d of [-1,1])box(x,y+.586,z+d*1.21,.54,1.16,.074,charcoal,6)
+ for(let j=0;j<3;j++){
+  const h=y+.042+j*.51
+  box(x,h,z,.58,.078,2.46,steel,6)
+  box(x+.3,h,z,.038,.078,2.46,gelb,12)
+  if(j===2)break
+  for(let i=0;i<5;i++){
+   const fach=z+(i-2)*.46
+   box(x+.04,h+.175,fach,.438,.272,.403,j?blau:rost,6)
+   box(x+.268,h+.182,fach,.023,.105,.218,paper,12)
+   if((i+j)%2===0)cyl(x,h+.33,fach,.205,.26,.205,charcoal,6,0,0,R)
+   else for(const d of [-1,1])cyl(x,h+.34,fach+d*.091,.115,.139,.115,steel,6)
+  }
+ }
+}
 export function baueWerkhof(scene){
  const T=globalThis.THREE,root=new T.Group(),himmel=scene.background
  root.name='Werkhof West · Zürich';scene.add(root)
@@ -90,6 +129,7 @@ export function baueWerkhof(scene){
    for(const i of [-1,1])box(x+i*.81,h-.21,z,.73,.11,.3,white,12)
    box(x,.54,z,w,1.08,d,gelb,11)
   }else if(art==='schrank'){
+   ersatzteile(k,x,y+h/2,z)
    box(x,y,z,w,h,d,gruen,6)
    for(const a of [-1,1]){
     box(x+.4,1.08,z+a*.61,.06,2.03,1.17,0x2a4740,6)
@@ -108,13 +148,13 @@ export function baueWerkhof(scene){
    }
    schild('02  /  LEITSTAND',7.79,2.34,4,2.8,.39,-R,blau)
   }else if(art==='funk'){
+   kabeltrommeln(k,x,y+h/2,z)
    box(x,y,z,w,h,d,blau,6)
    for(const a of [-1,1]){
     for(let j=0;j<9;j++)box(0,.31+j*.072,z+a*.71,1.7,.04,.04,black)
     for(let j=0;j<7;j++)box(a*1.01,.54+j*.1,z,.05,.06,1.1,black)
     schild('HQ  /  NOTSTROM',0,1.42,z+a*.73,1.84,.33,a>0?0:P,red)
-    wire(a*.7,1.82,z,a*.7,2.42,z,.065,black)
-    wire(a*.75,1.84,z,a*1.3,.16,z,.09,a>0?red:black)
+    wire(a*.73,2.16,z,a*1.3,.16,z,.074,a>0?black:red)
    }
   }else if(['tisch','tresen','werkbank'].includes(art)){
    box(x,y,z,w,h,d,art==='tresen'?0x7a6954:slate,6);box(x,h+.027+(y-h/2),z,w+.04,.066,d+.08,light)
@@ -141,6 +181,11 @@ export function baueWerkhof(scene){
   for(let j=0;j<5;j++)flat((17.6+j*3.55)*a,.01,20.8,.1,5,paper,12)
   schild('HQ  /  DISPOSITION',0,3.34,1+a*.21,6.7,.82,a>0?0:P,red)
   schild('HQ',8.205*a,3.36,7,2.9,.84,R*a,red)
+  // Von beiden gedeckten Wegen aus ist bereits vor der Tür klar,
+  // auf welcher Seite Schrank und Leitstand stehen.
+  schild(a<0?'01   WAFFEN':'02   LEITSTAND',a*8.21,2.08,3.22,3.64,.65,R*a,a<0?gelb:blau,a<0?black:paper)
+  for(let j=0;j<3;j++)for(const d of [-1,1])
+   flat(a*(9.36+1.17*j),.032,7+d*.33,.86,.13,a<0?gelb:blau,12,-d*a*.92)
   schild(a<0?'01   HALLE':'02   LAGER',a*7.77,3.28,7,2.8,.6,-a*R,a<0?blau:gelb,a<0?paper:black)
   for(const z of [2.8,10])box(a*4,3.65,z,4.8,.12,.25,white,12)
   for(const z of [26,32])cyl(a*3.72,2.12,z,.28,3.84,.28,blau,7)
