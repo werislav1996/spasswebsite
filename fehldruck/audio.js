@@ -1,4 +1,6 @@
-import {klang} from './arsenal63-profile.js'
+import {ersatzklang} from './arsenal63-profile.js'
+import {arsenal42} from './audio/arsenal42.js'
+import {griff42} from './audio/waffen42.js'
 import {auftaktTon,swissRoom,swissSound} from './swiss-kulisse-ton.js'
 import {aufnahme} from './audio/swiss-aufnahme.js'
 import {flamePressure} from './weapons.js'
@@ -33,7 +35,7 @@ const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76
   secretOpen:.83,rearmGun:.77,throughWood:.69,throughPaper:.54}
 const impacts=new Set(['gunDrop','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
-const softShots={werfer:.79,repetier:.94,automatik:.83,quad:.74,gatling:.58,sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
+const softShots={g11Burst:.33,g11:.7,xm25:.58,s18:1.18,mp9:.72,fmg9:.69,pkm:.78,werfer:.79,repetier:.94,automatik:.83,quad:.74,gatling:.58,sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
 const alternate={flare:'flareAlt',rivet:'rivetAlt',shield:'shieldAlt',double:'both',nail:'pressure',bar:'heave'}
 const frameRates={boltLift:1.19,boltBack:.86,boltForward:.92,boltClose:1.28,valve:.87,index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
 const unterlaufTon={
@@ -105,7 +107,14 @@ export function createAudio() {
   let earlyPan=0,earlyGain=1,roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
   let finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
-  const warm=Ctx?Promise.all([loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips)])
+  let ersatz=false
+  const klang=id=>ersatz?ersatzklang(id):id
+  const warm=Ctx?Promise.all([
+    loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips),
+    loadBank('arsenal42',arsenal42,32000,clips).catch(err=>{
+      ersatz=true
+      console.warn('FEHLDRUCK · Ersatzton für Arsenal 3.0',err.message)
+    })])
     .catch(err=>{failed=true;console.warn('FEHLDRUCK · Tonbank nicht lesbar',err.message)}):Promise.resolve()
   const gain=(to,v=1)=>{const g=ctx.createGain();g.gain.value=v;g.connect(to);return g}
   function target(param,val,fade=.045) {
@@ -286,18 +295,21 @@ export function createAudio() {
     earlyGain=1+.19*(left+right)
     hall.update(place,left+right)
   }
-  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube,bugseite=0) {
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube,bugseite=0,folge=0) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite,folge)))return false
     const own=!pos,base=id==='shotgun'?'pump':klang(id)
     if(own&&base==='flamer'&&beds.has('furnace'))return true
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
     // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
-    const quiet=!courier&&(base==='vss'||(silencer??(silent&&load!=='soft')))&&dampedKey(base==='double'&&alt?'both':base)
-    const key=courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
+    const quiet=!courier&&(base==='vss'||(silencer??(silent&&load!=='soft')))&&
+      (clips.has(base+'Quiet0')?base+'Quiet':dampedKey(base==='double'&&alt?'both':base))
+    // Ein kurzer Einsatz je tatsächlichem Impuls. Erst der letzte Ton
+    // der G11-Folge trägt den vollen Ausklang, auch bei einem Restschuss.
+    const key=base==='g11'&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft'
-    const heavy=['m82','rotation','eagle','lmg','mg42','m60','double'].includes(base),long=['fern','rifle','pump','lever'].includes(base)
+    const heavy=['s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double'].includes(base),long=['svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever'].includes(base)
     const roomSend=damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1)
     const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
@@ -639,6 +651,19 @@ export function createAudio() {
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
     const {action,hand,variant,empty}=event,id=klang(event.id)
     const pan=hand==='L'?-.31:.31
+    // Die fünf Buchungen des Schnellladers teilen sich einen Anschlag.
+    if(event.schnell&&!event.erster)return true
+    const kontakt=!ersatz&&griff42(event)
+    if(kontakt){
+      const {clip,pegel}=kontakt
+      const seite=event.rohr!==undefined?(event.rohr?.29:-.29):hand==='L'?-.24:.12
+      const zeit=onset('griff/'+id,event.time)
+      const rate=event.inspection?.96:action==='senken'?.83:action==='anlegen'?1.13:1
+      const anschlag=sound(clip,'foley',pegel,5,zeit,rate,seite)
+      if(anschlag&&action==='out'&&empty!==undefined)
+        sound(empty?'emptyMag':'magPouch','foley',empty?.36:.22,4,anschlag.start+(empty?.38:.048),1,pan)
+      return !!anschlag
+    }
     const art={senken:'riemen',switch:'fassen',anlegen:'anlage'}[action]
     if(art){
       const gruppe=wechselgruppe(id),pegel=action==='senken'?.25:action==='switch'?.43:.26
@@ -1075,7 +1100,7 @@ export function createAudio() {
       miniguns:[...bugstimmen].filter(id=>id.startsWith('bugmotor/')).length,
       raketen:[...bugstimmen].filter(id=>id.startsWith('rakete/')).length,flame:beds.has('furnace'),rotor:beds.has('gatlingMotor'),ownShots,voiceCount,stepCount,
       phoneMix,eq:EQ?.stats(),hall:hall?.stats(),pressure:pulse.stage,stress:pulse.stress,
-      fatigue:pulse.fatigue,passes,dropped,stolen,highWater,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
+      fatigue:pulse.fatigue,passes,dropped,stolen,highWater,ersatz,files:clips.size,lastShot,room:place,state:ctx?.state||'idle',mix:{...mix}}
   }
   return {unlock,set,play,shot,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

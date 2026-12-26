@@ -28,7 +28,7 @@ export function handarbeit(a,v,main,off,freieHand){
  const griff=r&&!r.fromCase?puls(p,0,.079,.91,1):0
  const druck=a.trigger?puls(age,0,.013,.036,.104):0
  const hebel=r?puls(p,.025,.095,.2,.294):0
- greifen(main,0,druck,Math.max(hebel,pruefen*.58))
+ greifen(main,0,druck,Math.max(hebel,pruefen*.58,v.schalten||0))
  main.druck.rotation.y-=.83*griff
  if(!freieHand)return
  let los=pruefen*.34,press=0
@@ -47,7 +47,7 @@ export function handarbeit(a,v,main,off,freieHand){
   }else los=Math.max(puls(p,.012,.064,.092,.19),puls(p,.784,.867,.909,1))
  }
  if(view.strike)los=0
- greifen(off,los,0,press)
+ greifen(off,los,v.druck||0,Math.max(press,v.druck||0))
 }
 
 const ende=new globalThis.THREE.Vector3()

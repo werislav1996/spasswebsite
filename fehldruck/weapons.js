@@ -1,4 +1,4 @@
-import {arsenal63,feld63,neu63,streifen,wechsel63} from './arsenal63-profile.js';
+import {arsenal63,feld63,pruefung63,streifen,wechsel63} from './arsenal63-profile.js';
 import {doppelrohr,kopie,naechste,umstellen,rohrSchuss,pumpEnde,streifenPlan,trommelPlan} from './arsenal63-mechanik.js';
 const kammern=id=>id==='sw500'||id==='sechser';
 import {schaefte,schlittenFaktoren,festerLauf,festeMündung} from './werkstatt-teile.js';
@@ -302,7 +302,7 @@ export const current=w=>w.slots[w.slot];
 // Bruchteile der Handbewegung, gemeinsam mit den Kontaktposen in arms.js.
 // Die Inspektion hat keinen eigenen Feuer- oder Munitionszustand.
 const checks={
-  ...Object.fromEntries(neu63.map(id=>[id,[1.94+arsenal63[id].gun.ads*2,[.14,'grip'],[.36,'tick'],[.61,'click'],[.78,'grip']]])),
+  ...pruefung63,
   g18:[1.88,[.15,'grip'],[.42,'click'],[.65,'slide']],
   b93:[2.13,[.15,'grip'],[.43,'tick'],[.71,'spring']],
   p90:[2.28,[.16,'grip'],[.39,'unlatch'],[.67,'lock']],
@@ -814,7 +814,7 @@ function processInstall(w,g,t,emit){
 function activate(w,g,t,emit){
   const id=g.id,modes=fireModes(id),variant=variantFor(w,g);
   if(id==='xm25'){
-    g.luft=!g.luft;w.buffer=-1;emit(event(id,t,'mode'));return;
+    g.luft=!g.luft;w.buffer=-1;emit({...event(id,t,'mode'),luft:g.luft});return;
   }
   if(id==='quad'||id==='gatling'){
     if(id==='quad'){
@@ -1059,7 +1059,9 @@ function processReload(w,g,t,emit){
     }
     if(action==='ready')w.reload=null;
     const empty=!(hand==='L'?r.initialLeft:r.initial);
-    emit({...event(g.id,time,action,hand),empty,variant:variantFor(w,g),...(kammern(g.id)&&action==='shell'?{chamber:r.marks[r.at-1][3]}:{})});
+    const schnell=g.id==='sw500'&&action==='shell'&&g.extra==='speedloader';
+    emit({...event(g.id,time,action,hand),empty,variant:variantFor(w,g),
+      ...(schnell?{schnell:true,erster:r.marks[r.at-2]?.[1]!=='shell'}:{}),...(kammern(g.id)&&action==='shell'?{chamber:r.marks[r.at-1][3]}:{})});
   }
 }
 // Jeder neue Ladevorgang besitzt eine Anfangsbilanz. Dieselben Marken wie im
@@ -1262,6 +1264,7 @@ function shoot(s,g,time,emit,hand='R'){
     silent:suppress||load==='soft'||id==='taser'||id==='bow'||id==='bar'||id==='nail'&&(!alt||g.extra==='cover')||id==='harpoon',last,variant};
   shot.direction=vec(shot.yaw,shot.pitch);
   if(id==='xm25'&&g.luft)shot.zuendweg=messweite(s);
+  if(id==='g11'&&w.burst)shot.folge=w.burst;
   g.count++;
   if(!['bar','flamer','taser','bow'].includes(id)){
     g.heat=clamp(heatAt(g,time)+(id==='pkm'?.023:arsenal63[id]?.modus.includes('auto')?.067:id==='mg42'?.029:['p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','aa12','m60','g18','b93','mp','mp5','uzi','lmg','sg550','akm'].includes(id)?.082:['pistol','shield','compact'].includes(id)?.185:.32)*cost);
@@ -1402,7 +1405,9 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   if(id==='quad'&&sicherung(w,g))suche(s,g,dt,emit);
   if(g.ksg){
     if(blocked||input.cancel)g.ksg.wechsel=null;
+    const vorher=g.ksg.aktiv;
     pumpEnde(g,t);
+    if(vorher!==g.ksg.aktiv)emit({...event(id,t,'mode'),rohr:g.ksg.aktiv});
   }
   if(blocked){unterPause(g,t);delete w.install;cancelReload(w);return;}
   if(g.akimbo&&!g.leftLoaded&&!w.install&&!w.outgoing&&!w.reload&&t+eps>=w.ready){
@@ -1428,7 +1433,10 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   if(input.inspect||w.inspect)inspect(w,g,t,input,emit);
   if(g.ksg&&input.alt&&!w.install&&!w.outgoing&&t>=w.ready){
     if(w.reload)cancelReload(w);
-    umstellen(g);w.buffer=-1;w.queuedReload=false;emit(event(id,t,'mode'));return;
+    umstellen(g);w.buffer=-1;w.queuedReload=false;
+    // Während des Pumpens ist dies erst die Vorwahl. Das Einrasten
+    // erfolgt nur, falls sie bis zum Ende des Hubs bestehen bleibt.
+    emit({...event(id,t,'mode'),rohr:g.ksg.pumpBis==null?g.ksg.aktiv:undefined});return;
   }
   if(input.reload)fastReload(w,g,t,emit);
   processReload(w,g,t,emit);

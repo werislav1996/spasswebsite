@@ -1,4 +1,5 @@
-import {klang} from '../arsenal63-profile.js'
+import {arsenal63,ersatzklang} from '../arsenal63-profile.js'
+import {arsenal42} from '../audio/arsenal42.js'
 import {neu16,alt47} from './arsenal63-liste.mjs'
 // PCM-Inventar, Einsätze, Hüllkurven und eine optionale Blindprobe im WAV-Format.
 import assert from 'node:assert/strict'
@@ -155,7 +156,7 @@ installSpecial(fake,temp);assert.equal(temp.size,27)
 installNight(fake,temp);assert.equal(temp.size,32)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
 assert.equal(Object.keys(GUNS).length,64)
-for(const id of neu16)assert(alt47.includes(klang(id)),id)
+for(const id of neu16)assert(alt47.includes(ersatzklang(id)),id)
 const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
 assert.equal(special.length,3)
 for(const id of special){
@@ -164,8 +165,24 @@ for(const id of special){
  for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
 }
 installArsenal(fake,temp);assert.equal(temp.size,32+35*5+34*4+6)
-for(const id of new Set(Object.keys(GUNS).map(klang))){
- if(werk['frame_'+id])continue
+const neu=read('arsenal42',sr,arsenal42)
+for(const id of neu16){
+ for(const k of ['frame_'+id,id+'_grip',id+'_mode',id+'_insert',id+'_lock',id+'_boltForward'])assert(neu[k],k)
+ for(let i=0;i<4;i++){
+  const x=neu[id+i]
+  const start=x?.findIndex(v=>Math.abs(v)>2000)
+  assert(start>=0&&start<sr*.002&&x.at(-1)===0,id)
+  if(arsenal63[id].mund.includes('suppressor')){
+   const leise=neu[id+'Quiet'+i]
+   assert(leise,id+' gedämpft')
+   assert.notDeepEqual(x,leise)
+   for(let j=0;j<i;j++)assert.notDeepEqual(leise,neu[id+'Quiet'+j])
+  }
+  for(let j=0;j<i;j++)assert.notDeepEqual(x,neu[id+j])
+ }
+}
+for(const id of Object.keys(GUNS)){
+ if(werk['frame_'+id]||neu['frame_'+id])continue
  assert(temp.has('frame_'+id),id)
  for(let k=0;k<4;k++)assert(temp.has(id+k),id+k)
 }
@@ -226,8 +243,8 @@ function timbre(samples){
   }
   return r.map(e=>Math.sqrt(e/total))
 }
-const takes=[...new Set(Object.keys(GUNS).map(klang))].flatMap(id=>[0,1,2,3].map(index=>{
- const clip=fx[id+index]??temp.get(id+index).getChannelData(0)
+const takes=Object.keys(GUNS).flatMap(id=>[0,1,2,3].map(index=>{
+ const clip=neu[id+index]??fx[id+index]??temp.get(id+index).getChannelData(0)
  const vector=timbre(clip)
  assert(vector.every(Number.isFinite),id+' '+index)
  return {id,index,vector}
@@ -237,6 +254,7 @@ for(const unknown of takes){
   const candidates=takes.filter(t=>t.index!==unknown.index)
   const distance=t=>t.vector.reduce((a,v,j)=>a+(v-unknown.vector[j])**2,0)
   candidates.sort((a,b)=>distance(a)-distance(b))
+  if(neu16.includes(unknown.id))assert.equal(candidates[0].id,unknown.id,unknown.id+unknown.index)
   if(unknown.id===candidates[0].id)correct++
   else console.log('Verwechslung',unknown.id+unknown.index,'mit',candidates[0].id+candidates[0].index)
 }

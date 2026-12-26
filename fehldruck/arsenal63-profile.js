@@ -64,9 +64,33 @@ export const feld63=key=>Object.fromEntries(neu63.map(id=>[id,arsenal63[id][key]
 export const streifen=id=>id==='sks'||id==='c96'||id==='k31'
 export const wechsel63=neu63.filter(id=>!streifen(id)&&!['sw500','ksg','pkm'].includes(id))
 
-// Nur Verweise auf vorhandene Aufnahmen und Mechanik-Ereignisse.
+// Die beiden mittleren Marken steuern gleichzeitig Handkontakt,
+// bewegliches Teil und Geräusch. Dauer und Abbruchregeln bleiben erhalten.
+function pruefung(id,ab,bis,auf,zu,hand='L'){
+ return [1.94+arsenal63[id].gun.ads*2,[ab-.19,'grip',hand],[ab,auf,hand],[bis,zu,hand],[bis+.17,'grip',hand]]
+}
+export const pruefung63={
+ s18:pruefung('s18',.39,.67,'unlatch','lock'),
+ xm25:pruefung('xm25',.34,.58,'tick','mode'),
+ fmg9:pruefung('fmg9',.32,.55,'fold','lock'),
+ svd:pruefung('svd',.41,.66,'tick','lock'),
+ m14ebr:pruefung('m14ebr',.33,.62,'unlatch','lock'),
+ g28:pruefung('g28',.37,.59,'tick','lock'),
+ sg550sn:pruefung('sg550sn',.35,.65,'unlatch','insert'),
+ sks:pruefung('sks',.38,.67,'boltBack','boltForward','R'),
+ k31:pruefung('k31',.42,.69,'boltBack','boltForward','R'),
+ stgw57:pruefung('stgw57',.35,.6,'boltBack','boltForward','R'),
+ mp9:pruefung('mp9',.31,.52,'boltBack','boltForward'),
+ ksg:pruefung('ksg',.39,.63,'tick','latch'),
+ g11:pruefung('g11',.36,.64,'wheel','tick'),
+ sw500:pruefung('sw500',.33,.69,'open','latch'),
+ pkm:pruefung('pkm',.37,.7,'lid','lock'),
+ c96:pruefung('c96',.34,.57,'boltBack','boltForward')
+}
+
+// Nur bei einem Ladefehler der zusätzlichen PCM-Datei verwendet.
 const ton={
  s18:'m82',xm25:'gl',fmg9:'mp7',svd:'rifle',m14ebr:'scar',g28:'rifle',sg550sn:'sg550',
  sks:'akm',k31:'fern',stgw57:'scar',mp9:'mp7',ksg:'pump',g11:'famas',sw500:'revolver',pkm:'m60',c96:'pistol'
 }
-export const klang=id=>ton[id]??id
+export const ersatzklang=id=>ton[id]??id

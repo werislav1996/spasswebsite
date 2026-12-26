@@ -1,5 +1,6 @@
 // Rein darstellend. Die Marken der aktiven Hand werden in ladespur
 // umgerechnet, Einzelpatronen folgen direkt ihren Buchungszeiten.
+import {gesten63,pruefgriff63} from './arms-gesten63.js'
 import {magazinweg,wechselgriff} from './arms-ladeblick.js'
 import {wechselMarken,einzelhub} from './arms-zeit.js'
 import {menge,behalten} from './arms-ladung.js'
@@ -10,13 +11,15 @@ const profil={
  s18:[849,-.47,.83,.54],xm25:[512,.66,1.05,-.49],fmg9:[348,-.33,.93,.35],
  svd:[686,.35,.95,-.49],m14ebr:[617,-.41,1.14,.66],g28:[649,-.37,.97,-.53],
  sg550sn:[678,.43,1.04,.79],sks:[608,-.4,.91,-.42],k31:[653,-.36,1.11,.3],
- stgw57:[649,.37,.96,-.63],mp9:[317,-.47,1.03,.48],ksg:[524,.43,.98,.61],
- g11:[525,-.52,.81,-.94],sw500:[355,.56,1.13,-.38],pkm:[756,-.55,.85,-.71],c96:[319,.38,1.05,.43]
+ stgw57:[649,.37,.96,-.63],mp9:[317,-.47,1.03,.48],ksg:[524,.43,1.14,.36],
+ g11:[525,-.52,1.12,-.54],sw500:[355,.56,1.13,-.38],pkm:[756,-.55,1.02,-.38],c96:[319,.38,1.05,.43]
 }
 export function bewegungen63(carry,poses,strikes){
  for(const [id,[l,r,w,k]] of Object.entries(profil)){
   carry[id]=[l*.19,.16+l*.00046,r]
-  poses[id]=[[l*.236,-22,-l,.13,1.19,.07],[l*.23,-16,-l*.99,-.04,w,k]]
+  const tief=l+(id==='fmg9'||id==='mp9'?122:id==='c96'?56:id==='xm25'?67:0)
+  const mitte=id==='xm25'||id==='ksg'?51:id==='fmg9'||id==='mp9'?13:l*.23
+  poses[id]=[[mitte,-22,-tief,.13,1.19,.07],[mitte,-16,-tief,-.04,w,k]]
   strikes[id]=[[172,-151,-l*.74,-.15,.39,r*.48],[106,-59,-l*.81-143,.18,1.13,k*.59]]
  }
 }
@@ -59,15 +62,21 @@ function oben(a,v){
  streifen.rotation.z=.47*(hoch-ab)
  streifen.visible=t>erste-.28&&t<letzte+.32&&(!leer||n>1)
  f.einzeln.visible=n>1
- f.serie.forEach((q,j)=>{q.visible=j<anzahl})
- f.druck=(n-1)*12*(1-ramp(t,erste,letzte))
+ // Der Daumen drückt den Stapel in einzelnen Schritten nach unten.
+ // Erst auf der Buchungsmarke verschwindet der betreffende Platz.
+ const i=n-anzahl,beginn=i?marken[i-1][0]:erste
+ const schub=anzahl?ramp(t,beginn,marken[i][0]):0
+ f.serie.forEach((q,j)=>{q.visible=j<anzahl;q.position.y=(j-schub)*12})
+ f.druck=Math.max(0,anzahl-1-schub)*12
  f.griff=hub(t,erste-.42,erste-.2,letzte+.14,letzte+.41)
 }
 function fuenf(a,g,v){
  const f=a.neu,{reload:r,elapsed:t,age}=v
  const offen=r?hub(t,.074,.25,r.duration-.32,r.duration-.13):0
  f.trommel.position.x=-76*offen
- f.trommel.rotation.z=(r?.chamber??g.chamber)*2*Math.PI/5
+ const von=v.mostRecent?.fromChamber
+ const versatz=!r&&von!=null?(g.chamber-von+5)%5*(1-ramp(age,.016,.136)):0
+ f.trommel.rotation.z=((r?.chamber??g.chamber)-versatz)*2*Math.PI/5
  f.stift.position.z=32*hub(t,.27,.43,.45,.56)
  f.hahn.rotation.x=.8*hub(age,0,.049,.07,.26)
  const schnell=g.extra==='speedloader'
@@ -86,14 +95,13 @@ function fuenf(a,g,v){
  })
 }
 export function pose63(a,g,v){
- const {neu:f,id,body,side}=a,{age,rp:p,reload:r,view,loading,pruefen,elapsed}=v
+ const {neu:f,id,body,side}=a,{age,rp:p,reload:r,view,pruefen,elapsed}=v
  if(id==='s18'){
   const weg=62*hub(age,0,.078,.101,.391)*view.amount
   a.returning.position.z=weg;a.flash.position.z+=weg
   if(a.hot.visible)a.hot.position.z+=weg
   if(a.plume.visible)a.plume.position.z+=weg
   body.rotation.x-=.18*view.amount*Math.sin(view.drop*Math.PI)
-  body.rotation.z+=.32*loading
  }else if(id==='xm25'){
   f.modus.position.x=g.luft?17:-17
   f.led.visible=!!g.mag;f.led.scale.y=Math.max(.001,g.mag/v.cap)
@@ -144,15 +152,15 @@ export function pose63(a,g,v){
  else if(id==='stgw57'&&v.leer)a.slide.position.z=95*hub(p,.742,.824,.852,.936)
  if(f.streifen){
   oben(a,v)
-  body.rotation.z-=.44*loading
   if(id==='c96'){
    f.hahn.rotation.x=.6*hub(age,0,.06,.067,.24)
    if(g.schaft==='wood'){body.position.z-=68*v.free;body.rotation.y-=.28*pruefen}
   }
  }
+ gesten63(a,g,v)
 }
 export function hand63(a,g,v,main,off,track){
- const {id,neu:f,body}=a,{age,rp:p,reload:r,pruefen,elapsed:t}=v
+ const {id,neu:f}=a,{age,rp:p,reload:r,elapsed:t}=v
  const greifen=(teil,x,y,z,wert)=>{track(off.g,teil,x,y,z,.05,.26,.67,wert);off.finger.rotation.x+=.14*hub(wert,.1,.46,.65,.99)}
  if(id==='mp9'&&!g.akimbo)track(off.g,f.griff,-12,-8,0,-.07,.12,.08)
  if(a.mag&&r){
@@ -176,7 +184,7 @@ export function hand63(a,g,v,main,off,track){
   if(v.leer&&id==='stgw57')greifen(a.slide,59,12,-204,hub(p,.702,.755,.913,.993))
   if(v.leer&&id==='g28')greifen(f.fang,-9,-9,1,hub(p,.708,.799,.865,.961))
  }else if(f.streifen){
-  if(r)greifen(f.streifen,-11,14+(f.druck||0),3,f.griff??0)
+  if(r)greifen(f.streifen,-31,21+(f.druck||0),1,f.griff??0)
   if(id==='k31')track(main.g,a.slide,48,12,-16,.02,.16,-.07,r?Math.max(hub(p,.012,.083,.189,.276),hub(p,.721,.799,.89,.987)):hub(age,.093,.213,.631,.778))
  }else if(id==='ksg'){
   if(!a.supports[g.support])track(off.g,f.pumpe,-23,-32,0,.036,.15,1.24)
@@ -186,10 +194,10 @@ export function hand63(a,g,v,main,off,track){
   const h=r.marks?.filter(m=>m[1]==='shell').reduce((w,[bis])=>Math.max(w,hub(t,bis-.45,bis-.26,bis-.03,bis+.138)),0)
   if(h)greifen(a.loader,-19,-4,8,h)
  }
- if(pruefen&&!g.akimbo){
-  if(id==='xm25')greifen(f.display,-45,0,16,pruefen)
-  else if(id==='svd'&&g.optic==='scope')greifen(a.scope,-44,43,0,pruefen)
-  else if(a.mag)greifen(a.mag,...a.magHold,pruefen)
-  else greifen(body,-32,-11,-111,pruefen)
+ if(v.leer&&!g.akimbo&&a.mag&&['svd','m14ebr','xm25','s18','sg550sn','fmg9','mp9'].includes(id)){
+  const druck=hub(p,.706,.781,.862,.978)
+  if(id==='xm25'||id==='fmg9'||id==='mp9')track(off.g,a.slide,-12,37,-70,.11,.22,1.12,druck)
+  else track(main.g,a.slide,54,14,-70,.09,.15,-.15,druck)
  }
+ pruefgriff63(a,g,v,main,off,track)
 }

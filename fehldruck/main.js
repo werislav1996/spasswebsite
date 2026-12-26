@@ -450,7 +450,7 @@ async function boot(){
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
   else if(e.type==='shot'){
-   if(e.lauf!==1||e.serialPair==null)audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube,e.pave==='bugmg'||e.pave==='rakete'?e.seite:0)
+   if(e.lauf!==1||e.serialPair==null)audio.shot(e.id,e.silent,null,e.time??s.t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube,e.pave==='bugmg'||e.pave==='rakete'?e.seite:0,e.folge)
    if(e.last)audio.play('last')
   }
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)

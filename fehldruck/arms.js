@@ -1,4 +1,6 @@
 import {handarbeit,aermel} from './arms-haende.js';
+import {arsenal63} from './arsenal63-profile.js';
+import {rueckstoss63,schulter63} from './arms-gesten63.js';
 import {ladeblick} from './arms-ladeblick.js';
 import {bewegungen63,wechsel63,pose63,hand63} from './arms-arsenal63-pose.js';
 import {einzelhub} from './arms-zeit.js';
@@ -30,7 +32,6 @@ const ramp=(t,a,b)=>smooth((t-a)/(b-a));
 const pulse=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
 const mix=(a,b,u)=>a+(b-a)*u;
 const peakTime={
-  s18:.094,sw500:.127,g28:.172,xm25:.156,pkm:.194,svd:.151,g11:.2,ksg:.154,k31:.125,
   g18:.104,b93:.117,shield:.192,p90:.127,vector:.118,mp7:.109,bizon:.168,
   carbine:.155,scar:.203,aug:.153,famas:.132,g36c:.159,vss:.173,rifle:.18,
   spas:.161,aa12:.187,m60:.207,mg42:.148,harpoon:.214,bow:.122,rivet:.211,flare:.163,
@@ -40,6 +41,7 @@ export function recoil(id,t){
   if(t<0)return 0;
   const spec=GUNS[id],u=t/spec.settle;
   if(u>=1)return 0;
+  if(arsenal63[id])return rueckstoss63(id,u);
   if(id==='pistol'||id==='dual')return .69*ramp(t,0,.016)+.31*ramp(t,.016,.045)-.871*ramp(t,.045,.095)-.129*ramp(t,.095,.17);
   if(id==='pump')return ramp(t,0,.060)*(1-.78*ramp(t,.060,.23)-.22*ramp(t,.23,.41));
   const peak=peakTime[id]??.14;
@@ -368,7 +370,7 @@ function exchange(a,g,reload,rp,weight,u){
   // Das alte Magazin geht schräg nach aussen. Das Ersatzmagazin kommt
   // von unten, kippt auf die Schachtachse und rastet an der Tonmarke ein.
   const keep=!!reload&&!empty&&rp<.69;
-  const check=weight*(g.akimbo||id==='dual'?pulse(u,left?.42:.11,left?.51:.21,left?.68:.33,left?.77:.44):
+  const check=a.neu&&!g.akimbo?0:weight*(g.akimbo||id==='dual'?pulse(u,left?.42:.11,left?.51:.21,left?.68:.33,left?.77:.44):
     id==='mp'?pulse(u,.346,.43,.508,.55):id==='compact'?pulse(u,.29,.39,.56,.65):pulse(u,.52,.617,.732,.816));
   const extract=id==='dual'?35:short?96:id==='mp'?23:21;
   const lift=rp<.69?out:0,fall=empty&&rp<.69?clamp((rp-.208)/.236):0;
@@ -720,7 +722,10 @@ function mount(rig,s,a,view){
       const anzahl=erster.folge||1;
       anim.salve={anzahl,alter:t-erster.time,spitze:.034*(anzahl-1)+.026};
     }
-    anim.optic=w.optic;pose63(a,g,anim);
+    anim.optic=w.optic;
+    if(!dual)view.pruefgriff=Math.max(check?.hold||0,a.neu.streifen?loading:0);
+    schulter63(a,anim,spec.settle,w.brace||0);
+    pose63(a,g,anim);
   }
   optikWechsel(a,g,w,t,aim);
   unterPose(a,g,w,t,anim);
@@ -1119,6 +1124,15 @@ export function createArms(){
           wrist.x+=(view.left?1:-1)*19;
           elbow.x=wrist.x+(view.left?1:-1)*151;
         }
+      }
+      // Beim Prüfen den Ellenbogen unter den Handballen nehmen.
+      // Dadurch führt der Ärmel aus dem Bild, ohne den Griff zu lösen.
+      if(view.pruefgriff){
+        // Auch bei weit vorgestreckten Händen und im Hochformat muss
+        // der ganze Ärmelsaum unterhalb der Kamera bleiben.
+        const rand=Math.tan(camera.fov*Math.PI/360);
+        const laenge=Math.max(1,(wrist.y-rand*wrist.z+86)/(335+rand*246));
+        elbow.lerp(tmp.set(h.side*128,-335,246).multiplyScalar(laenge).add(wrist),view.pruefgriff);
       }
       aermel(h,elbow,wrist);
     }

@@ -17,11 +17,21 @@ const lagen={
  sg550sn:[103,38,542,.082,.95,-.31]
 }
 
+// Diese Waffen behalten ihren eigenen Ladeweg (seitliche Zuführung,
+// Gurtkasten, Schacht im Griff, Streifen oder Trommel). Nur der Blick
+// auf die aktive Seite wird ausgerichtet, ohne den Kontakt zu verschieben.
+const sonderlagen={
+ s18:[131,24,608,-.08,.42,-.46],pkm:[-34,-22,643,-.18,-.71,.49],
+ stgw57:[78,54,559,-.064,.92,-.25],sks:[113,-51,494,-.16,.84,-.36],
+ k31:[91,-48,539,-.22,.87,-.45],c96:[75,-41,409,-.13,1.12,-.32],
+ sw500:[63,-23,408,.093,.44,-.51],fmg9:[48,72,428,.15,.76,-.39],
+ mp9:[86,61,429,.06,.85,-.24]
+}
 export function ladeblick(a,p,view){
- const {id,body}=a,lage=lagen[id]
+ const {id,body}=a,lage=lagen[id]??sonderlagen[id]
  if(!lage)return
  a.neu.bildhoehe=492*Math.tan(view.fov*Math.PI/360)
- if(view.menu||view.install)return
+ if(view.menu||view.install||view.pair)return
  const [x,y,tiefe,neigung,winkel,kipp]=lage
  const halten=bogen(p,0,.183,id==='ksg'?.746:.768,1)
  const eng=1-rampe(view.ratio,.45,1.21)
