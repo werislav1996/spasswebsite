@@ -33,7 +33,7 @@ export function klappKoerper(s,b,phase){
 // Die Positionen beziehen sich auf gebaute Arbeitsflächen. Die beiden kleinen
 // Körper am Tisch werden durch dessen ID freigegeben, auch bei Handbedienung.
 export const kleinteil=b=>b.kind==='can'||b.kind==='flask'
-export const anbruch=b=>b.kind==='pane'||b.kind==='fuellung'||b.kind==='sdoor'||b.kind==='shelf'||b.kind==='kipptisch'
+export const anbruch=b=>b.kind==='pane'||b.kind==='fuellung'||b.kind==='sdoor'||b.kind==='shelf'||!!b.bruchgut||b.kind==='kipptisch'
 export function raumInventar(id,solids){
  const schutz=b=>{
   if(b.damageId)return

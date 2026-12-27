@@ -186,7 +186,7 @@ function geometry(s){
  if(!s.op)return original
  if(s.sw){
   const m=karte(s.op)
-  if(!swissMaps.has(m))swissMaps.set(m,collisionMap({...m,solids:m.solids.concat(m.glasteile,m.standteile,tunnelprofil(m))},true))
+  if(!swissMaps.has(m))swissMaps.set(m,collisionMap({...m,solids:m.solids.concat(m.glasteile,m.standteile,m.anlagen,tunnelprofil(m))},true))
   return swissMaps.get(m)
  }
  if(!extraMaps.has(s.op))extraMaps.set(s.op,collisionMap(editions[s.op]))
@@ -217,7 +217,7 @@ export function obstacle(s,b){
  if(b.damageId&&kleinteil(b))return kleinkoerper(s,b)
  if(b.damageId&&s.damage?.[b.damageId]?.level){
   if(b.kind==='screen'||b.kind==='schirm')return {...b,mat:'metal'}
-  if(b.kind==='shelf'){
+  if(b.kind==='shelf'||b.bruchgut){
    const low=b.low??b.y-b.h/2
    return {...b,y:low+.081,h:.162,low,high:low+.162}
   }

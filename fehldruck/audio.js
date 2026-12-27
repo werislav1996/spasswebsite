@@ -12,6 +12,7 @@ import {installSpecial} from './sonderklang.js'
 import {dampedKey,installArsenal} from './arsenalklang.js'
 import {handgriffe,wechselgruppe,fallklang} from './audio/handgriffe.js'
 import {flugwarnung} from './swiss-flugabwehr.js'
+import {installUmwelt} from './audio/umwelt.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
@@ -149,7 +150,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);handgriffe(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)

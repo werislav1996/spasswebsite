@@ -3,6 +3,7 @@
 import {treppenPlan,imLauf} from './swiss-treppen.js'
 import {raumbelag,wegbelag} from './swiss-belaege.js'
 import {marktstaende} from './swiss-marktstand.js'
+import {betriebsorte} from './swiss-betrieb.js'
 import {verglasen} from './swiss-glas.js'
 import {durchlass,stuerze} from './swiss-uebergaenge.js'
 import {anschluesse,einbauten} from './swiss-bau.js'
@@ -355,6 +356,7 @@ function bauen(info){
  ausbau(m)
  verglasen(m)
  marktstaende(m)
+ betriebsorte(m)
  // Nur die beiden ausdrücklich freigegebenen Sturmöffnungen verlieren ihr Blatt.
  for(const b of m.solids)if(b.kind==='sdoor'){
   if(!m.doors[b.door]?.storm){b.protectedBy='Zugang';continue}

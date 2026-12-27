@@ -8,6 +8,7 @@ import {teilbild} from '../swiss-requisiten-bild.js'
 import {auftaktTon,swissSound,swissRoom} from '../swiss-kulisse-ton.js'
 import {aufnahme} from '../audio/swiss-aufnahme.js'
 import {platzfunk} from '../audio/platzfunk.js'
+import {installUmwelt} from '../audio/umwelt.js'
 import {installNight} from '../audio/nachtsatz.js'
 import {werk} from '../audio/werk.js'
 import {scoreStep,playScore} from '../audio/fahrplan.js'
@@ -30,7 +31,9 @@ assert.equal(wav.length,44+ende*2)
 
 const gebraucht=new Set(),szenen=[],tempi=new Set()
 const nacht=new Map()
-installNight({createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)})},nacht)
+const ctx={createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)})}
+installNight(ctx,nacht)
+installUmwelt(ctx,nacht)
 const vorhanden=k=>assert.ok(Object.hasOwn(werk,k)||Object.hasOwn(aufnahme,k)||nacht.has(k),'Klang fehlt '+k)
 const ueberschneidung=(p,b,abstand)=>Math.abs(p.x-b.x)<(p.w+b.w)/2+abstand&&
  Math.abs(p.z-b.z)<(p.d+b.d)/2+abstand&&Math.abs(p.y-b.y)<(p.h+b.h)/2-.015
@@ -67,7 +70,7 @@ for(let n=1;n<=13;n++){
  const history=new Map(),gespielt=[]
  const at=(name,q,amp,range)=>{
   vorhanden(name)
-  assert.ok(Number.isFinite(q.x+q.y+q.z+amp+range))
+  assert.ok(Number.isFinite((q?q.x+q.y+q.z:0)+amp+range) && (q||name==='ferndonner'))
   if(name in aufnahme){gebraucht.add(name);gespielt.push(name)}
   return true
  }

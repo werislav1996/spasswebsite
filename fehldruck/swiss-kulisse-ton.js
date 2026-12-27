@@ -7,6 +7,10 @@ import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
 import {fahrklang,vorOrt} from './swiss-fuhrpark.js'
 import {kranOrt} from './swiss-werft-06.js'
+import {dachfelder,ueberdacht,wetterlage} from './swiss-wetter.js'
+import {anzeige} from './swiss-betrieb.js'
+
+const daecher=new WeakMap()
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
 export function swissRoom(s){
  const p=s.p,r=untergrund(karte(s.op),p.x,p.z,p.y,true)
@@ -104,12 +108,43 @@ export function swissSound(s,history,at,bed,loop,aufgenommen){
   const tempo=Math.min(1,(flug?.speed||0)/22)
   loop('roofWind',tempo*(n===9?.22:.151)*(1-.81*innen),.27,.19,8500-6250*innen,.8+tempo*.41,'offeneKabine')
  }
- bed('roofWind',null,(drinnen?.18:1)*wind*(.91+.14*Math.sin(t*.443)),1,.72+.2*Math.cos(t*.396),.25,'swissWind')
- if(n===1||n===3||n===4)bed('rain',null,(drinnen?.18:1)*(n===4?.289:.129),1,.893,.16,'swissRegen')
+ const w=wetterlage(n,t)
+ if(!daecher.has(m))daecher.set(m,dachfelder(m))
+ const schutz=drinnen?.16:ueberdacht(daecher.get(m),p.x,p.y+1.56,p.z)?.36:1
+ bed('roofWind',null,schutz*wind*(.39+.29*w.wind),1,.64+.092*w.wind,.25,'swissWind')
+ const regenmenge=w.schnee?0:w.menge
+ bed('rain',null,schutz*regenmenge*(n===4?.31:.196),1,.79+.18*w.menge,.16,'swissRegen')
+ // Der Donner erreicht den Ort erst nach der Aufhellung. Ein ganzer
+ // Übertragungszeitraum darf nur eine Stimme auslösen.
+ if(w.donner!=null&&history.get('Gewitter')!==w.donner){
+  history.set('Gewitter',w.donner)
+  at('ferndonner',null,.27+.39*schutz,1,.88+n*.021)
+ }
+ const [schild,rad,leitung,mast]=m.anlagen
+ const aktiv=q=>!s.damage[q.damageId]?.level
+ const seite=anzeige(n,t,s.alert).seite,vorher=history.get('Anzeigeseite')
+ history.set('Anzeigeseite',seite)
+ if(aktiv(schild)&&vorher!=null&&vorher!==seite&&dist(p,schild)<12)
+  at('anzeiger',schild,.29,6)
+ const motor=aktiv(rad)&&dist(p,rad)<21
+ bed('vaultVent',motor?rad:null,motor?.19:0,8,.72+.036*n,.21,'swiss/Abluft')
+ const alter=t-(s.damage[leitung.damageId]?.at??-8)
+ const dampf=alter>=0&&alter<7&&dist(p,leitung)<24?Math.min(1,(7-alter)/1.35):0
+ bed('steamJet',dampf?leitung:null,dampf*.36,9,.86+.14*dampf,.11,'swiss/Leck')
+ function geraeusch(q,key,dauer,pegel,weite){
+  const u=t/dauer+n*.24
+  if(u%1>.18/dauer||history.get(key)===Math.floor(u)||dist(p,q)>weite*2)return
+  history.set(key,Math.floor(u))
+  at(key,q,pegel,weite,.91+.12*Math.cos(u*2.6))
+ }
+ if(motor)geraeusch(rad,'lagerrasseln',7.12+n*.13,.19,7)
+ if(aktiv(mast)&&w.wind>1.43)geraeusch(mast,'windtuch',2.71,.18+.04*w.wind,11)
+ if(w.schnee&&w.menge>.34)geraeusch(mast,'schneeboe',4.83,.49*w.menge,37)
+ if(regenmenge>.32)geraeusch(mast,'prasseln',3.13,.42*regenmenge,19)
  if([5,6,7,11,12].includes(n))bed('quayWater',null,drinnen?.024:n===7?.365:.142,1,n===7?1.37:.97,.21,'swissWasser')
  if(n===1){
   // Regen an der geöffneten Wohnungstür und an den offenen EG-Portalen.
-  const regen=(id,q,offen)=>bed('rain',q,.137*offen,5.6,.955,.13,'swiss/hoftuer'+id)
+  const regen=(id,q,offen)=>bed('rain',q,.166*regenmenge*offen,5.6,.955,.13,'swiss/hoftuer'+id)
   for(const i of [6,7])regen(i,m.doors[i],sw.doors[i].open)
   regen(8,{x:20.92,y:1.6,z:14.05},1)
   regen(9,{x:-2.35,y:1.6,z:22.95},1)

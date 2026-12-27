@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import './swiss-three.mjs'
+const {newGame}=await import('../mission.js')
+const {karte}=await import('../swiss-karte.js')
+const {impact}=await import('../environment.js')
+const {wetterlage}=await import('../swiss-wetter.js')
+
+// Echtes Szenenmodell, nur die Textur für die Beschriftung braucht einen Canvas.
+const pinsel=new Proxy({measureText:text=>({width:text.length*24})},{get:(o,k)=>o[k]??(()=>pinsel)})
+globalThis.document={createElement:()=>({getContext:()=>pinsel})}
+const {buildSwiss}=await import('../swiss-welt.js')
+const scene=new THREE.Scene()
+let anzahl=0,voegel=0
+for(let n=1;n<=13;n++){
+ const id='swiss'+String(n).padStart(2,'0'),s=newGame(false,id),m=karte(id)
+ const welt=buildSwiss(scene,m,{},new THREE.PerspectiveCamera())
+ const {root,kit}=welt,gruppen=new Map()
+ root.traverse(g=>{if(g.name)gruppen.set(g.name,g)})
+ const regen=root.children.find(g=>g.isLineSegments&&g.material.uniforms?.dichte)
+ const w=wetterlage(n,0),t=w.dauer*(1.54-w.phase)
+ const bild=(t,optionen={})=>{s.t=t;welt.update(s,1/60,optionen)}
+ const [schild,rad,,mast]=m.anlagen
+ const flug=root.children.filter(g=>g.name.startsWith('Flug über '))
+ voegel+=flug.length
+ if(flug.length){
+  const q=m.nodes[flug[0].name.slice(10,-2)]
+  Object.assign(s.p,{x:q.x,y:q.y,z:q.z})
+ }
+ for(const b of m.anlagen){
+  const rahmen=gruppen.get(b.damageId+'/Rahmen')
+  assert.deepEqual(rahmen.position.toArray(),[b.x,b.y,b.z])
+ }
+ bild(t)
+ assert.ok(regen.visible&&regen.geometry.drawRange.count>0)
+ assert.equal(kit.uniforms.witterung.value.w,wetterlage(n,t).aufhellung)
+ const rotor=gruppen.get(rad.damageId+'/Laufrad'),winkel=rotor.rotation.z
+ const socke=gruppen.get(mast.damageId+'/Windstreifen 5'),spitze=socke.position.clone()
+ const alarm=gruppen.get(schild.damageId+'/Anzeigefeld 2')
+ assert.ok(!alarm.visible)
+ const flugort=flug[0]?.position.clone()
+ s.alert=2;bild(t+.4)
+ assert.ok(alarm.visible)
+ assert.notEqual(rotor.rotation.z,winkel)
+ assert.ok(socke.position.distanceTo(spitze)>.001)
+ if(flug.length)assert.ok(flug[0].visible&&flug[0].position.distanceTo(flugort)>1)
+ bild(t,{mobile:true,flash:true})
+ assert.ok(regen.geometry.drawRange.count<=712)
+ assert.equal(kit.uniforms.witterung.value.w,0)
+ assert.ok(flug.every(g=>!g.visible))
+ bild(t,{motion:true})
+ assert.equal(regen.visible,false)
+ const ladung=m.props.filter(b=>b.bruchgut)
+ const treffen=b=>impact(s,{body:b,at:{x:b.x,y:b.y,z:b.z}},{id:'pistol'},()=>{})
+ for(const b of [...ladung,...m.anlagen])treffen(b)
+ bild(t+.5)
+ for(const b of m.anlagen)assert.ok(gruppen.get(b.damageId+'/Defekt').visible)
+ assert.ok(!alarm.visible&&!rotor.visible&&!socke.visible)
+ for(const b of ladung){
+  assert.ok(gruppen.get('intact-'+b.damageId).visible)
+  assert.ok(gruppen.get('anbruch-'+b.damageId).visible)
+  treffen(b)
+ }
+ bild(t+1)
+ for(const b of ladung){
+  assert.ok(!gruppen.get('intact-'+b.damageId).visible)
+  assert.ok(!gruppen.get('anbruch-'+b.damageId).visible)
+  assert.ok(gruppen.get('broken-'+b.damageId).visible)
+  anzahl++
+ }
+ welt.dispose()
+ assert.equal(scene.children.length,0)
+}
+assert.equal(voegel,21)
+assert.equal(anzahl,242)
+console.log('13 Szenen ·',voegel,'Vögel ·',anzahl,'Bruchbilder · Wetter, Warnung, Animationen und Grafikeinstellungen geprüft')

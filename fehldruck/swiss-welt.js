@@ -19,7 +19,8 @@ import {ortsbild} from './swiss-ortsraum.js'
 import {ortsbau} from './swiss-ortsbau.js'
 import {kontrolleBild} from './swiss-fahrbild.js'
 import {geologie} from './swiss-kulisse-fels.js'
-import {bruchSpur} from './world-damage.js'
+import {betriebsbild} from './swiss-betriebsbild.js'
+import {bruchSpur,regalBild} from './world-damage.js'
 import {stairwork} from './world.js'
 import {raumBild} from './swiss-innenbild.js'
 import {mobiliar} from './swiss-requisiten-bild.js'
@@ -313,7 +314,11 @@ export function buildSwiss(scene,map,images,camera){
  roehrenBild(k,map,c)
  for(const b of map.solids)konstruktion(k,b,map,c,bewegt)
  for(const r of map.rooms)raum(k,map,r,c)
- for(const b of map.props)mobiliar(k,b,map,bewegt)
+ for(const b of map.props){
+  if(b.bruchgut)regalBild(k,b,bewegt,()=>mobiliar(k,b,map,bewegt))
+  else mobiliar(k,b,map,bewegt)
+ }
+ betriebsbild(k,map,bewegt)
  if(map.n===1)wohnbild(k,map)
  umfeld(k,map,c,bewegt)
  kontrolleBild(k,map,bewegt)

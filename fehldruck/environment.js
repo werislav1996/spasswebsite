@@ -76,7 +76,7 @@ function steckbolzen(s,b,pos,normal){
 import {glasbruch} from './swiss-glas.js'
 export function impact(s,hit,a,emit,cosmetic=true){
  if(glasbruch(s,hit,emit))return
- const {body:b,at:pos}=hit,{kind,mat,damageId:id}=b,normal=normalAt(b,pos)
+ const {body:b,at:pos}=hit,{mat,damageId:id}=b,kind=b.bruchgut?'shelf':b.kind,normal=normalAt(b,pos)
  if(pos.x>111.25&&pos.x<112.8&&pos.z<47.66&&pos.z>46&&pos.y<2.16)ignite(s,pos,emit)
  if(kind==='steamPipe')vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
@@ -130,7 +130,9 @@ export function impact(s,hit,a,emit,cosmetic=true){
   }
   if(kind==='steamLine'){
    if(s.clouds.length>=8)s.clouds.shift()
-   const steam={x:b.x+(b.w<b.d?1.18:0),y:b.y,z:b.z+(b.w>b.d?1.18:0),until:s.t+7,steam:true}
+   const steam=b.art==='druck'?
+    {x:b.x+1.18*b.nx,y:b.y-.54,z:b.z+1.18*b.nz,until:s.t+7,steam:true}:
+    {x:b.x+(b.w<b.d?1.18:0),y:b.y,z:b.z+(b.w>b.d?1.18:0),until:s.t+7,steam:true}
    s.clouds.push(steam)
   }
   if(auswurf(b)){
@@ -141,7 +143,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
   }
   if(furniture||['fuellung','sdoor','shelf','schirm','screen','flask','pane','lamp'].includes(kind)||b.dive)notice(s,{x:pos.x,y:b.low,z:pos.z},s.flags['quiet_'+id]?2:b.dive?19:11,true)
   emit({type:'damage',id,kind:kind==='schirm'?'monitor':kind==='shelf'?'regal':kind,level:h.level,pos,normal})
-  sound(emit,s.flags['quiet_'+id]?'latch':sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
+  sound(emit,s.flags['quiet_'+id]?'latch':b.art==='luefter'?'metal':sounds[kind],pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
  }else if(cosmetic)sound(emit,mat,pos)
  if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:heavy?6:3,normal,damageId:id})
  if(woodBolt&&!tear)steckbolzen(s,b,pos,normal)

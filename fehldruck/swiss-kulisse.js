@@ -3,7 +3,7 @@
 import {sonnrainBild} from './swiss-adlerauge-kartebild.js'
 import {talBild} from './swiss-adlerauge-talbild.js'
 import {strassenbild} from './swiss-strassenbild.js'
-import {einfall,niederschlag,wetterFelder} from './swiss-wetter.js'
+import {einfall,niederschlag,wetterFelder,wetterlage} from './swiss-wetter.js'
 import {fluganteil} from './swiss-fahrt.js'
 import {ende} from './swiss-kulisse-ende.js'
 import {mitte} from './swiss-kulisse-mitte.js'
@@ -43,6 +43,7 @@ export function haut(root,k,c,m){
  const nacht=[1,2,3,4,10].includes(m.n)
  const richtung='vec3('+c.richtung.map(x=>x.toFixed(5)).join(',')+')'
  k.uniforms.daemmerung={value:0}
+ k.uniforms.witterung={value:new T.Vector4()}
  if(m.n===10)k.uniforms.infrarot={value:0}
  for(const material of mats){
   if(m.n===1)wohnlicht(material)
@@ -67,10 +68,23 @@ export function haut(root,k,c,m){
     gl_FragColor=vec4(vec3(t),alpha);return;
    }
    c*=light;`)
-  material.fragmentShader='uniform float daemmerung;\n'+material.fragmentShader
+  material.fragmentShader='uniform vec4 witterung; uniform float daemmerung;\n'+material.fragmentShader
    .replace('float key=dot(n,vec3(-.48,.75,.45));',
     'vec3 quelle='+richtung+';float key=dot(n,normalize(quelle+vec3(0.,.48,0.)));')
    .replace('c*=light;',`
+    // Asphalt: dunkle, spiegelnde Stellen und konzentrische Tropfenringe.
+    if(mode==4.&&n.y>.86&&witterung.z>.01){
+     vec2 raster=world.xz*1.83;
+     float rausch=hash(floor(raster));
+     float spiegel=pow(max(0.,dot(reflect(-quelle,n),normalize(cameraPosition-world))),8.);
+     c=mix(c,c*vec3(.65,.72,.79)+vec3(.12,.14,.16)*spiegel,witterung.z);
+     if(details>.5&&d<23.){
+      float zeit=fract(tick*1.85+rausch);
+      float kreis=length(fract(raster)-.5);
+      float ring=1.-smoothstep(.008,.05,abs(kreis-.37*zeit));
+      c+=vec3(.16,.19,.21)*ring*(1.-zeit)*witterung.z*(1.-smoothstep(9.,23.,d));
+     }
+    }
     if(mode==17.){
      vec2 feld=uv/vec2(2.44,1.22);
      float naht=max(rule(feld.x,.0028),rule(feld.y,.006));
@@ -81,6 +95,7 @@ export function haut(root,k,c,m){
      c+=vec3(.094,.11,.127)*pow(glanz,mode==6.?18.:54.)*details;
     }
     if(mode!=1.&&mode!=12.&&mode!=13.){
+     c*=1.-.145*witterung.x+.133*witterung.w;
      c*=mix(vec3(1.),vec3(.476,.548,.711),daemmerung);
      c*=mix(vec3(.91,.95,1.),vec3(1.04,1.015,.965),smoothstep(-.27,.86,key));
     }
@@ -120,21 +135,21 @@ export function haut(root,k,c,m){
    ].join('\n'))
    // Nur der allgemeine Dunst im Druckbild wird durch die Reichweite
    // der jeweiligen Karte ersetzt. Werkhof West hat einen eigenen Zweig.
-   .replace('smoothstep(10.,82.,d)','smoothstep('+Math.round(c.weite*.081)+'.0,'+c.weite+'.0,d)')
+   .replace('smoothstep(10.,82.,d)','smoothstep('+Math.round(c.weite*.081)+'.0,'+c.weite+'.0,d*(1.+.68*witterung.y))')
    .replace('c=mix(c,vec3(.57,.578,.565),fog*.82);',
     '{'+(nacht?'if(mode!=12.&&mode!=1.&&mode!=13.)c*=vec3(.807,.838,.907);':'')+
-    'c=mix(c,mix(vec3('+farbe(c.fog).map(v=>v.toFixed(4)).join(',')+'),vec3(.242,.31,.402),daemmerung),fog*.989);}')
+    'vec3 horizont=mix(vec3('+farbe(c.fog).map(v=>v.toFixed(4)).join(',')+'),vec3(.242,.31,.402),daemmerung);'+
+    'c=mix(c,horizont*(1.-.16*witterung.x)+vec3(.06,.07,.08)*witterung.y,fog*.989);}')
  }
 }
 export function horizont(root,k,m,c,bewegt){
  const sky=new T.Mesh(new T.SphereGeometry(1,16,10),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:{zenit:{value:new T.Vector3(...farbe(c.sky))},sonne:{value:new T.Vector3(...farbe(c.sun))},nebel:{value:new T.Vector3(...farbe(c.fog))},
-   richtung:{value:new T.Vector3(...c.richtung)},staerke:{value:c.licht},daemmerung:k.uniforms.daemmerung},
+   richtung:{value:new T.Vector3(...c.richtung)},staerke:{value:c.licht},daemmerung:k.uniforms.daemmerung,witterung:k.uniforms.witterung,zug:{value:new T.Vector2()}},
   vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}',
   fragmentShader:skyShader
  }))
  sky.frustumCulled=false;sky.renderOrder=-8;root.add(sky)
- if(![1,3,4,9].includes(m.n))return
  if(m.n===9){
   wolken(root)
   bewegt.push(s=>{
@@ -142,25 +157,33 @@ export function horizont(root,k,m,c,bewegt){
    k.uniforms.daemmerung.value=t*t*(3-2*t)
   })
  }
- const schnee=m.n===9,g=new T.BufferGeometry(),v=[]
- for(let i=0;i<1160;i++){
+ const schnee=wetterlage(m.n,0).schnee,g=new T.BufferGeometry(),v=[]
+ for(let i=0;i<1640;i++){
   const x=k.random()*38,y=k.random()*24,z=k.random()*38
-  v.push(x,y,z,x+.04,y-(schnee?.047:.26),z+.011)
+  v.push(x,y,z,x,y,z)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(v,3))
  const {anzahl,lage,form}=wetterFelder(m)
- const uniforms={u:{value:0},wind:{value:new T.Vector3(...(schnee?[.78,-2.1,.1]:[1.7,-11,.44]))},
-  strich:{value:new T.Vector3(.04,schnee?-.047:-.26,.011)},kabine:{value:0},lage:{value:lage},form:{value:form}}
+ const uniforms={u:{value:0},drift:{value:new T.Vector3()},dichte:{value:0},
+  strich:{value:new T.Vector3()},kabine:{value:0},lage:{value:lage},form:{value:form}}
  const regen=new T.LineSegments(g,new T.ShaderMaterial({
   transparent:true,depthWrite:false,uniforms,
-  defines:{ANZAHL:anzahl},vertexShader:niederschlag,
+  defines:{ANZAHL:anzahl,...(schnee?{SCHNEE:1}:{})},vertexShader:niederschlag,
   fragmentShader:'varying float a;void main(){gl_FragColor=vec4(.85,.9,.97,a);}'
  }))
  regen.frustumCulled=false;root.add(regen)
  bewegt.push((s,o)=>{
-  regen.visible=!o.motion
+  const w=wetterlage(m.n,s.t),spar=o.low||o.mobile
+  k.uniforms.witterung.value.set(w.wolken,w.nebel,schnee?0:w.menge,o.flash||o.motion?0:w.aufhellung)
+  sky.material.uniforms.zug.value.set(o.motion?0:w.x*.015,o.motion?0:w.z*.015)
+  regen.visible=!o.motion&&w.menge>.006
+  if(!regen.visible)return
   uniforms.kabine.value=s.sw.seat==='heli'?4.4:s.sw.seat?2.85:0
-  uniforms.u.value=s.t;g.setDrawRange(0,(o.low||o.mobile?540:2240)/(m.n===1?2:1))
+  uniforms.u.value=s.t
+  uniforms.drift.value.set(w.x%38,-(s.t*(schnee?2.1:11)%24),w.z%38)
+  uniforms.strich.value.set(.023*w.vx,schnee?-.047:-.26,.023*w.vz)
+  uniforms.dichte.value=(schnee?.84:.62)*Math.min(1,w.menge*4)
+  g.setDrawRange(0,2*Math.round((spar?356:1640)*(.15+.85*w.menge)))
  })
 }
 function wolken(root){
@@ -180,13 +203,27 @@ function wolken(root){
 const skyShader=`varying vec3 ray;
  uniform vec3 zenit,nebel,sonne,richtung;
  uniform float staerke,daemmerung;
+ uniform vec4 witterung;
+ uniform vec2 zug;
+ float feld(vec2 p){
+  vec2 i=floor(p),u=fract(p);
+  u=u*u*(3.-2.*u);
+  vec4 e=vec4(0.,1.,57.,58.)+dot(i,vec2(1.,57.));
+  vec4 v=fract(sin(e)*43758.5453);
+  return mix(mix(v.x,v.y,u.x),mix(v.z,v.w,u.x),u.y);
+ }
  void main(){
   vec3 d=normalize(ray);float f=smoothstep(0.,.68,d.y);
   vec3 c=mix(mix(nebel,vec3(.242,.31,.402),daemmerung),mix(zenit,vec3(.055,.112,.205),daemmerung),f);
   float sun=clamp(dot(d,normalize(richtung-vec3(0.,.54*daemmerung,0.))),0.,1.);
-  float cloud=sin(d.x*11.+d.z*18.+d.y*52.)+.55*sin(d.z*32.-d.x*18.+d.y*163.);
-  c+=.031*smoothstep(.58,1.17,cloud)*(1.-f);
+  vec2 q=2.45*d.xz/(max(d.y,0.)+.21)-zug;
+  float masse=.58*feld(q)+.27*feld(q*2.51)+.15*feld(q*6.7);
+  float cloud=smoothstep(.62,.89,masse+witterung.x*.56)*smoothstep(.005,.21,d.y);
+  c=c*(1.-.16*witterung.x)+vec3(.06,.07,.08)*witterung.y;
   c=mix(c,sonne,staerke*(1.-.7*daemmerung)*min(1.,pow(sun,18.)*.38+smoothstep(.9991,.99954,sun)));
+  vec3 decke=mix(nebel,zenit,.21)*(.81+.42*masse-.31*witterung.x);
+  decke+=sonne*(.06+.22*pow(sun,6.))+.23*witterung.w;
+  c=mix(c,decke,cloud*.91);
   gl_FragColor=vec4(c,1.);
  }`
 function stadt(k,x,y,z,w,h,d,c,seiten,steildach){
