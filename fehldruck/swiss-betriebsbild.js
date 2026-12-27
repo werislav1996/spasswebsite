@@ -38,8 +38,13 @@ export function betriebsbild(k,m,bewegt){
    schrauben(w/2-.059,h/2-.06,.113)
    for(const i of [-1,1]){
     B(i*w*.34,0,-.22,.058,.39,.24,steel,6)
-    B(i*w*.34,-1.27,-.269,.061,2.2,.074,steel,6)
-    B(i*w*.34,-2.31,-.269,.16,.12,.164,black,6)
+    if(b.aufhaengung){
+     B(i*w*.34,b.aufhaengung/2,-.269,.048,b.aufhaengung,.048,steel,6)
+     B(i*w*.34,b.aufhaengung-.03,-.269,.18,.06,.18,black,6)
+    }else{
+     B(i*w*.34,-1.27,-.269,.061,2.2,.074,steel,6)
+     B(i*w*.34,-2.31,-.269,.16,.12,.164,black,6)
+    }
    }
    if(tafel){
     for(let j=0;j<14;j++)B(-.78+j*.12,-.319,.097,.069,.022,.018,steel,6)

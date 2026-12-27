@@ -9,6 +9,29 @@ const {wetterlage}=await import('../swiss-wetter.js')
 const pinsel=new Proxy({measureText:text=>({width:text.length*24})},{get:(o,k)=>o[k]??(()=>pinsel)})
 globalThis.document={createElement:()=>({getContext:()=>pinsel})}
 const {buildSwiss}=await import('../swiss-welt.js')
+// Fest montierte Wegweiser an der Wand hinter dem Gerät bleiben lesbar.
+// Die Beschriftung der Anzeige selbst dreht sich mit ihrem eigenen Rahmen.
+function wegweiser(root,anlagen){
+ root.updateMatrixWorld()
+ const mat=new THREE.Matrix4()
+ root.traverseVisible(g=>{
+  if(!g.isInstancedMesh||g.geometry.type!=='PlaneGeometry'||g.parent.name.startsWith('anlage-'))return
+  const farbe=g.geometry.attributes.pigment
+  for(let i=0;i<g.count;i++){
+   if(farbe.getW(i)!==1)continue
+   g.getMatrixAt(i,mat)
+   mat.premultiply(g.matrixWorld)
+   const e=mat.elements,w=Math.hypot(e[0],e[1],e[2]),h=Math.hypot(e[4],e[5],e[6])
+   if(w<.39||h<.075)continue
+   for(const b of anlagen){
+    if(b.art==='mast'||b.nx*e[8]+b.nz*e[10]<.81)continue
+    const x=e[12]-b.x,z=e[14]-b.z,tiefe=x*b.nx+z*b.nz
+    if(tiefe< -1.84||tiefe>.4||Math.abs(e[13]-b.y)>(b.h+h)/2+.11)continue
+    assert.ok(Math.abs(x*b.nz-z*b.nx)>(Math.max(b.w,b.d)+w)/2+.1,b.raum+' · Beschriftung verdeckt')
+   }
+  }
+ })
+}
 const scene=new THREE.Scene()
 let anzahl=0,voegel=0
 for(let n=1;n<=13;n++){
@@ -31,6 +54,7 @@ for(let n=1;n<=13;n++){
   assert.deepEqual(rahmen.position.toArray(),[b.x,b.y,b.z])
  }
  bild(t)
+ wegweiser(root,m.anlagen)
  assert.ok(regen.visible&&regen.geometry.drawRange.count>0)
  assert.equal(kit.uniforms.witterung.value.w,wetterlage(n,t).aufhellung)
  const rotor=gruppen.get(rad.damageId+'/Laufrad'),winkel=rotor.rotation.z
