@@ -3,6 +3,7 @@
 import {clamp,dist} from './space.js'
 import {koerper,hatReserve} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
+import {ladeteil} from './dienst-ladebild.js'
 import {hardware} from './dienst-modelle.js'
 
 const T=globalThis.THREE
@@ -48,6 +49,8 @@ function clothModel(name,shape,bake){
    const m=new T.Group()
    g.add(m);m.position.set(0,-.132,-.038)
    hardware(shape,g,m,'pistol')
+  }else if(ladeteil(name,g,shape)){
+   // Bereits auf dem Gelenk aufgebaut.
   }else if(name==='Riss'){
    // Helle Fäden an einer dunklen, ausgefransten Naht. In allen
    // Darstellungsstufen lesbar, auch an einer leeren Uniformhülse.
@@ -284,7 +287,7 @@ function ausruestung(r,e,s,t,p,fall){
    gun.position.set(0,.097,-.094)
   }
  }
- const {weapon,mag}=r
+ const {weapon}=r
  if(!p)return
  if(fall||e.resigned||e.assisting!=null||e.rescuedBy!=null){
   weapon.visible=false
@@ -320,16 +323,13 @@ function ausruestung(r,e,s,t,p,fall){
   a.set(0,-.224,.096).applyQuaternion(world)
   local(weapon,b.copy(p.muzzle).sub(a))
  }
- if(inHand){
-  mag.position.set(0,-.132,-.038-.14*reload)
-  mag.rotation.set(.19*reload,0,0)
- }
 }
 
 export function trefferPose(r,e,s,t,options,fall){
  if(!r.extras)return
  const full=options.gore==='full'&&!e.ko
- const p=fall?ruhePose(e):e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&starkVerletzt(e,t)?koerper(e,t):null
+ const p=fall?ruhePose(e):e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&
+  e.assisting==null&&e.rescuedBy==null&&starkVerletzt(e,t)?koerper(e,t):null
  if(p){
   ausrichten(r,e,p,t,fall)
   if(r.lamp)r.lamp.visible=false

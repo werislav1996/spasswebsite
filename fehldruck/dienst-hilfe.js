@@ -1,3 +1,4 @@
+import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {einsatzbereit as mobil,haende} from './impact-pose.js'
 import {reserved,detach} from './dienst-wege.js'
 import {rank,emptyHanded} from './dienst.js'
@@ -19,29 +20,33 @@ export function releasePair(s,e){
  const a=e.rescuedBy==null?e:s.enemies[e.rescuedBy]
  if(a.assisting==null)return
  const b=s.enemies[a.assisting]
- delete b.rescuedBy;delete a.assisting;delete a.aidGoal;delete a.aidUntil
+ delete b.rescuedBy;delete a.assisting;delete a.aidGoal;delete a.aidUntil;delete a.behandlung
  a.think=b.think=0;a.route=[];b.route=[]
 }
+const bereit=e=>awake(e)&&!e.schlaf&&!e.wecken&&!e.board&&!e.einsatz&&!e.burn&&!e.ko&&!e.verschüttet&&!e.impact?.pistol&&(!e.impact||e.impact.posture==='stand')
 function refuge(s,b){
  let best=-Infinity,p=null
- const threat=b.visible||!b.goal?s.p:b.goal
+ const blick=gefahrBlick(s,b),threat=blick||s.p
  for(const turn of [0,.61,-.61,1.28,-1.28,1.53,-1.53])for(const d of [3.25,2.14]){
   const q=add(b,vec(face(threat,b)+turn),d)
   if(!free(s,q)||reserved(s,b,q)||!clear(s,{...b,y:b.y+.4},{...q,y:q.y+.4}))continue
-  const safe=!clear(s,eyes({yaw:0,...threat}),{...q,y:q.y+.88})
-  const score=(safe?12:0)+dist(q,threat)-Math.abs(turn)+(b.cover?-.3*dist(b.cover,q):0)
+  const hinter=add(q,vec(face(q,b)),.62)
+  if(gefahr(s,q)||gefahr(s,hinter)||!free(s,hinter))continue
+  const safe=blick&&geschuetzt(s,blick,q,true)
+  const schutz=safe&&geschuetzt(s,blick,hinter,true)?20:safe?12:0
+  const score=schutz+dist(q,threat)-Math.abs(turn)+(b.cover?-.3*dist(b.cover,q):0)
   if(score>best){best=score;p=q}
  }
  return p
 }
 export function startAid(s,b,emit){
- if(s.armory!==5||s.practice||b.kind!=='guard'||b.hp<=0||b.hp>28||b.aidAt!=null||b.shield||dist(b,s.p)<4.2)return
+ if(s.armory!==5||s.practice||!bereit(b)||b.kind!=='guard'||b.hp<=0||b.hp>28||b.aidAt!=null||b.shield||dist(b,s.p)<4.2)return
  // Im Nahkampf ist der Weg zum Verwundeten unsicher. Eine Wache bleibt
  // nach Möglichkeit im Feuerschutz, während eine zweite zu ihm läuft.
  let a=null,best=4.75
  for(const q of s.enemies){
-  if(q===b||!mobil(q)||haende(q)<2||q.burn||q.group!==b.group||!awake(q)||q.hp<49||q.assisting!=null||q.rescuedBy!=null||q.kind!=='guard'||
-    q.wind||q.stun>s.t||q.reload>s.t||q.fetch||emptyHanded(q)||rank(q,s)?.leader||!connect(s,q,b))continue
+  if(q===b||!mobil(q)||haende(q)<2||q.burn||q.group!==b.group||!bereit(q)||q.hp<49||q.assisting!=null||q.rescuedBy!=null||q.kind!=='guard'||
+    q.wind||q.shield||q.stun>s.t||q.reload>s.t||q.fetch||emptyHanded(q)||rank(q,s)?.leader||!connect(s,q,b))continue
   const score=dist(q,b)+(q.support?.until>s.t?.5:0)
   if(score<best){best=score;a=q}
  }
@@ -49,9 +54,14 @@ export function startAid(s,b,emit){
  const destination=refuge(s,b)
  if(!destination)return
  detach(s,a);detach(s,b)
- b.aidAt=s.t;b.rescuedBy=a.id;b.wind=0;b.burstLeft=0;b.walk=0
+ // Die letzte bestätigte Sichtlinie bleibt bis zum Ende der Bergung gültig.
+ if(b.visible)b.goal=copy(s.p)
+ b.visible=false;b.aidAt=s.t;b.rescuedBy=a.id;b.wind=0;b.burstLeft=0;b.walk=0
  a.assisting=b.id;a.aidGoal=destination;a.aidUntil=s.t+4.6;a.route=[];a.think=0
- a.signalAt=s.t;a.state='combat';a.lastSeen=s.t;a.goal=copy(b.goal||b)
+ // Ein abgebrochener Flankenlauf soll die Helfer nach der Bergung
+ // nicht wieder zum alten Ziel führen.
+ a.cover=b.cover=a.flank=b.flank=null
+ a.signalAt=s.t;a.visible=false;a.state='combat';a.lastSeen=s.t;a.goal=copy(b.goal||b)
  delete a.support
  callGuard(a,'Ich hole ihn hier raus!',emit);event(emit,a,'rescue',b)
 }
@@ -59,17 +69,37 @@ export function rescue(s,a,dt,emit,order){
  if(a.rescuedBy!=null){a.walk=0;return true}
  if(a.assisting==null)return false
  const b=s.enemies[a.assisting],d=dist(a,b),t=s.t
- if(!awake(b)||!awake(a)||!mobil(a)||haende(a)<2||a.burn||b.burn||b.vy||a.vy||a.aidUntil<t||dist(a,s.p)<2.2||d>5.5||!connect(s,a,b)){
+ if(!bereit(b)||!bereit(a)||!mobil(a)||haende(a)<2||b.vy||a.vy||a.aidUntil<t||dist(a,s.p)<2.2||
+    d>5.5||!connect(s,a,b)||gefahr(s,a)||gefahr(s,b)||gefahr(s,a.aidGoal)){
   releasePair(s,a);return false
  }
  a.yaw=face(a,b);a.walk=0
- if(d>.88&&(b.wasDragged==null||d>1.09)){
+ if(a.behandlung!=null){
+  const blick=gefahrBlick(s,b)
+  if(d>1.09||!blick||!geschuetzt(s,blick,a,true)||!geschuetzt(s,blick,b,true)){
+   releasePair(s,a);return false
+  }
+  if(t-a.behandlung<1.15)return true
+  // Wundversorgung beendet die Schonhaltung, ersetzt aber weder
+  // Lebenspunkte noch verlorene Glieder oder Munition.
+  b.verbandAt=t
+  // Erst den Patienten aufstehen lassen, bevor der Helfer nachrückt.
+  a.stun=Math.max(a.stun,t+.74)
+  for(const k of ['limpUntil','shoulderUntil'])if(b[k]>t)b[k]=t
+  event(emit,a,'bandaged',b)
+ }else if(d>.88&&(b.wasDragged==null||d>1.09)){
   order(s,a,b,3.28,dt,emit);return true
  }
  const goal=a.aidGoal,last=copy(a)
- if(dist(a,goal)<.37){
+ if(a.behandlung!=null||dist(a,goal)<.37){
+  const blick=gefahrBlick(s,b)
+  if(a.behandlung==null&&blick&&geschuetzt(s,blick,a,true)&&geschuetzt(s,blick,b,true)){
+   a.behandlung=t;a.aidUntil=t+1.4;a.route=[];b.route=[];b.walk=0
+   callGuard(a,'Halt still, ich verbinde dich!',emit);event(emit,a,'treat',b)
+   return true
+  }
   releasePair(s,a);a.cover=copy(a);b.cover=copy(b)
-  b.stun=Math.max(b.stun,t+.36);a.shot=t+.26
+  b.stun=Math.max(b.stun,t+.36);a.shot=Math.max(t,a.stun)+.26
   event(emit,a,'sheltered',b);return true
  }
  order(s,a,goal,1.47,dt,emit)

@@ -1,8 +1,8 @@
 // Die Simulation meldet die Lastphase. Die Messpunkte kommen in beiden
 // Durchläufen aus der fertig gestellten Geometrie, nie aus einem IK-Ziel.
 import assert from 'node:assert/strict'
-import {floorAt} from '../layout.js'
 import {dist} from '../space.js'
+import {floorAt} from '../layout.js'
 
 export function sohle(s,e,j,referenz){
  const knoten=referenz?j.knee:j.fuss

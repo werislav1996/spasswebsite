@@ -1,3 +1,4 @@
+import {zonenRadius,gasRadius} from './dienst-schutz.js'
 import {koerper,ort,zonen,unten,regulaer} from './impact-pose.js'
 import {zustand,unterbrechen} from './impact.js'
 import {releasePair} from './dienst-hilfe.js'
@@ -12,9 +13,9 @@ import {floorAt} from './layout.js'
 import {add,angle,clamp,clear,dist,eyes,face,len,sound,stand,vec,wall} from './space.js'
 
 const copy=({x,y,z})=>({x,y,z})
-const flashRadius=8.4,gasRadius=3.15,fireRadius=1.03
+const flashRadius=8.4
 const limits={gas:4,fire:10}
-export const zonenRadius=z=>z.kind==='gas'?gasRadius:z.id==='werfer'?2.15:fireRadius
+export {zonenRadius}
 export const flameSpeed=21
 export const flameAngle=wide=>wide?.305:.084
 const streams=wide=>wide?11:7

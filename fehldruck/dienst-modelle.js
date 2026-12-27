@@ -325,5 +325,56 @@ export function hardware(shape,o,mag,id){
   shape(o,grey,0,-front+.018,.096,.063,.052,.063,2)
   shape(o,black,0,-front-.01,.096,.041,.012,.041,2)
  }
+ // Griffrillen, Beschläge und Visierung gehören zum starren Körper.
+ // Die beweglichen Teile bleiben am separaten Magazingelenk.
+ const blau=0x354047,kante=0x899495
+ for(const s of [-1,1]){
+  for(let j=0;j<3;j++)shape(o,blau,.029*s,.01,-.047-j*.022,.006,.055,.009,0,-.19)
+  shape(o,kante,.049*s,-.013,.083,.009,.018,.018,2,0,0,R)
+ }
+ if(pistol){
+  for(let j=0;j<5;j++)shape(o,black,0,.018+j*.012,.106,.082,.006,.049)
+  for(const x of [-.026,.026])shape(o,black,x,.052,.147,.019,.039,.029)
+  shape(o,cream,0,-front+.059,.154,.013,.017,.01)
+  shape(mag,black,0,.144,-.105,.063,.073,.018)
+ }else if(revolver){
+  shape(o,grey,0,-.214,.136,.035,.151,.016)
+  shape(o,black,0,-.257,.159,.017,.041,.036)
+  for(let j=0;j<6;j++){
+   const a=j*Math.PI/3
+   shape(mag,blau,.059*Math.sin(a),.021,.123+.059*Math.cos(a),.024,.069,.012,0,0,a)
+  }
+ }else if(id!=='nail'){
+  if(id!=='uzi'){
+   shape(o,walnut?0xb47947:blau,0,.258,.108,.087,.144,.044,0,-.104)
+   for(let i=0;i<4;i++)shape(o,blau,0,.353,-.031+.034*i,.085,.012,.012)
+  }
+  if(id==='double'){
+   shape(mag,kante,0,-.197,.181,.016,.435,.013)
+   shape(mag,brass,0,-.397,.193,.018,.019,.018,2)
+  }else{
+   const sockel=id==='lmg'?.505:front-.074
+   shape(o,black,0,-sockel,.121,.027,.034,.068)
+   shape(o,grey,0,-sockel,.154,.051,.027,.051,2)
+   shape(o,black,0,-sockel-.016,.154,.032,.012,.032,2)
+   for(let i=0;i<3;i++)shape(o,blau,0,-front+.019+i*.014,.096,.066,.007,.066,2)
+  }
+  if(id==='lmg'){
+   for(let j=0;j<4;j++)shape(mag,blau,0,-.083+j*.045,-.02,.197,.012,.167)
+   shape(mag,brass,0,-.109,-.009,.07,.014,.048)
+  }else if(id==='pump'||id==='lever'){
+   shape(o,black,0,-.103,.027,.077,.107,.021)
+   shape(o,grey,0,-.107,.014,.051,.073,.008)
+  }else if(id==='rifle'||id==='sg550'){
+   shape(o,black,0,.019,.241,.041,.037,.073,2,R)
+   shape(o,grey,0,.019,.277,.054,.018,.054,2,R)
+   shape(o,black,0,.101,.19,.087,.07,.087,2)
+  }else if(id==='carbine'||id==='mp'||id==='uzi'||id==='akm'){
+   const kurz=id==='uzi'
+   for(let i=0;i<4;i++)shape(o,blau,0,-(kurz?.098:.194)-.022*i,.121,.111,.011,.025)
+   if(id==='carbine'||id==='mp')for(let i=0;i<3;i++)
+    shape(mag,kante,0,(id==='mp'?.031:0)+i*.017,-.052,.074,.006,.101)
+  }
+ }
  return front
 }

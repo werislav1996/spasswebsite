@@ -33,6 +33,11 @@ export function stance(e,t,turn){
  const current=event&&event.time===e.hit
  const age=t-(current?event.start:e.hit??-8)
  const force=(e.impactWeight||0)*(current&&event.thermal ? .32 : 1)
- const hit=age<0?0:clamp(1-age/.29)*Math.sqrt(force)
+ // Schnelle Belastung, dann ein längeres Ausschwingen. Der Peak
+ // hängt von der getroffenen Körperregion ab, nicht von der Bildrate.
+ const spitze=e.zone==='leg'?.105:e.zone==='head'?.037:.065
+ const dauer=e.zone==='leg'?.43:.31
+ const u=clamp(age<spitze?age/spitze:1-(age-spitze)/(dauer-spitze))
+ const hit=u*u*(3-2*u)*Math.sqrt(force)
  return {weight,phase,breath,look,age,force,hit}
 }

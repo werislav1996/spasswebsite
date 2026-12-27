@@ -2,6 +2,8 @@ import {karte} from './swiss-karte.js'
 import {ruhestand,aufrichten} from './gang.js'
 import {gangPose,bein} from './gang-gelenke.js'
 import {montiere,grundpose,trefferPose} from './impact-modell.js'
+import {ladebild,mechanik} from './dienst-ladebild.js'
+import {schonung} from './dienst-wunden.js'
 import {stance,followTurn} from './dienst-haltung.js'
 import {kopfreaktion,helmflug} from './dienst-helm.js'
 import {auftrag} from './dienstplan.js'
@@ -603,7 +605,11 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
    panel.position.set(side*(.123+u*.43),.322+.16*u-1.17*u*u,.299+u*.21)
   }
  }
- const reload=awake*clamp((e.reload-t)/cycle),walk=awake*(gang?.tempo??clamp(e.walk/1.7))
+ const laden=job?.id&&!dead&&!unarmed&&e.hp>0&&e.reload>t
+ const schusszeit=t-(e.shotAt??-20)
+ const bild=job?.id&&(laden||schusszeit>=0&&schusszeit<.62)?
+  ladebild(job.id,laden?e.reload-t:0,e.impact?.reloadUntil?1.73:cycle,schusszeit):null
+ const reload=laden?bild.greifen:0,walk=awake*(gang?.tempo??clamp(e.walk/1.7))
  const step=walk*(1-attack)
  const plantedSide=gang?gang.seit*23:Math.sin(phase)*step+weight*(1-step)*.52
  const rifle=job?.id&&!['pistol','compact','revolver'].includes(job.id)
@@ -642,6 +648,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   sh.visible=!e.vy&&!fall?.air
  }
  body.position.y=.875+Math.abs(Math.sin(phase))*.038*step+.009*awake*breath-.108*attack-.201*legHit
+ const schutz=schonung(e,t)*(1-collect)*(1-reload)*(e.assisting!=null||e.rescuedBy!=null?0:1)
  const tucked=(e.duck||0)*awake/.23
  body.position.y+=.023*tucked*step
  body.position.y-=.083*brace+.097*retreat+.319*bend+.348*collect+.23*tucked
@@ -661,7 +668,11 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   body.rotation.z+=low*(style==='side'?.35:.16)*collapse
   body.rotation.x-=(style==='back'?.41:style==='slide'?.32:0)*collapse
  }
- body.rotation.z-=.51*recoil*lateral
+ // Nach dem ersten Impuls fängt das belastete Bein das Gewicht ab.
+ const abfangen=age>.12&&age<.62?Math.sin(Math.PI*smooth((age-.12)/.5))*force*awake:0
+ body.position.y-=.053*abfangen+.031*schutz
+ body.rotation.x+=.118*schutz+.15*abfangen
+ body.rotation.z+=.117*abfangen*lateral+.063*schutz*flinchSide-.51*recoil*lateral
  body.rotation.y+=.67*shoulderHit*flinchSide
  body.rotation.z+=.28*shoulderHit*flinchSide+.11*sag*(e.shoulderSide||0)
  if(gang){
@@ -718,24 +729,14 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  })
  stamp.visible=e.kind==='melee'||boss&&!e.shield;weapon.visible=!stamp.visible&&!unarmed
  const ready=stamp.visible&&!e.wind&&e.braced&&!dead&&!planted
- const slide=Math.sin(Math.PI*smooth((1-reload-.24)/.47))
- const grip=reload?smooth((1-reload)/.20)*smooth(reload/.27):0
- mag.position.set(0,-.132,-.038-.29*slide);mag.rotation.set(slide*.49,0,0)
+ const grip=reload
+ mag.visible=bild?.sichtbar??true
+ mag.position.set(bild?.x??0,bild?.y??-.132,bild?.z??-.038)
+ mag.rotation.set(bild?.rx??0,bild?.ry??0,bild?.rz??0)
+ if(bild&&weapon.visible)mechanik(r,job.id,bild)
  weapon.rotation.set(.124-.31*reload,0,.52*grip)
- // Kurzer Rücklauf am Schultergurt. Bei Flinten arbeitet der ganze
- // Vorderschaft, beim MG kippt die Kassette aus dem Gurtkasten.
- const shotAge=t-(e.shotAt??-20)
- const kick=shotAge>=0&&shotAge<.29?awake*Math.sin(Math.PI*smooth(shotAge/.29)):0
- const pump=shotAge>=0&&shotAge<.62?awake*Math.sin(Math.PI*smooth((shotAge-.114)/.49)):0
- if(job&&job.id){
-  const wheel=job===posts.foreman
-  if(job===posts.pump){mag.position.y=-.132+.143*pump;mag.position.z=-.038;mag.rotation.x=0}
-  if(job===posts.breach){mag.rotation.x=.83*grip;mag.position.z=-.038}
-  if(job===posts.hunter){mag.rotation.x=-.88*Math.max(pump,grip);mag.position.z=-.038}
-  if(wheel){mag.position.x=.127*slide;mag.position.z=-.038;mag.rotation.y=Math.PI/3*(e.attacks+slide)}
-  if(job===posts.heavy){mag.rotation.z=.88*slide;mag.position.x=.146*slide}
-  weapon.rotation.x-=kick*(job===posts.foreman?.43:.197)
- }
+ const kick=schusszeit>=0&&schusszeit<.29?awake*Math.sin(Math.PI*smooth(schusszeit/.29)):0
+ if(job?.id)weapon.rotation.x-=kick*(job.id==='revolver'?.43:.197)
  if(r.lamp){
   r.lamp.visible=!e.helmetOff&&!dead&&e.hp>0&&e.stun<=t&&!unarmed
   r.lamp.rotation.set(.194,r.lamp.visible?-sweep(e,t):0,0,'YXZ')
@@ -749,7 +750,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   leg.position.z=side*(.037+.019*weight)*(1-step)*awake
   leg.rotation.x=q*.51-.22*attack-legHit*(.41+.52*struck);leg.rotation.z=side*(.085+legHit*.124)
   knee.rotation.x=Math.max(0,-Math.cos(phase)*side)*step*.73+.41*attack+legHit*(.72+.81*struck)
-  const plant=(.51+.37*side*lateral)*brace+.37*retreat
+  const plant=(.51+.37*side*lateral)*brace+.37*retreat+abfangen*(.18+.29*struck)
   const squat=bend+collect*(side<0?.97:.81)+tucked*.66
   leg.position.y-=.09*plant+.348*squat
   leg.rotation.x-=1.04*squat
@@ -810,32 +811,41 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  }else if(!stamp.visible&&e.state==='report')reach(r,limbs[1],.208,.719,.17,1,false)
  else if(!stamp.visible&&e.shield&&!dead){
   reach(r,limbs[1],.261,.327,.32,1,false)
-  reach(r,limbs[0],-.829,.467,.312,1,false)
+  reach(r,limbs[0],-.829+.564*grip,.467-.16*grip,.312,1,false)
   limbs[0].elbow.getWorldQuaternion(weapon.quaternion).invert()
   weapon.quaternion.multiply(root.getWorldQuaternion(facing))
   weapon.rotateX(-1.48-.06*Math.sin(t*3))
  }
- else if(!stamp.visible&&grip>.001){
-  contact.set(.048,.027,-.076);mag.localToWorld(contact)
-  reach(r,limbs[1],contact.x,contact.y,contact.z,grip)
- }
  const tragen=gang&&rifle&&e.state!=='combat'&&e.state!=='report'&&!e.wind&&!e.tactic
- if(job?.id&&weapon.visible&&!e.shield&&!unarmed&&!dead&&(tragen||e.state==='combat')&&!reload&&signal<.001&&collect<.001){
+ if(job?.id&&weapon.visible&&!e.shield&&!unarmed&&!dead&&(tragen||e.state==='combat'||laden)&&signal<.001&&collect<.001){
   // Beide Hände greifen die lange Waffe. Die Stützhand folgt nach dem
   // Abzug dem Pumpgriff. Kurzwaffen bleiben für das Funkgerät einhändig.
   const long=rifle
   const pose=clamp(1-hit)
-  reach(r,limbs[0],long?-.108:-.184,tragen?.266:.498+.035*kick,long?.337-.027*kick:.45,pose,false)
+  // Das Handgelenk zieht die Waffe an die Brust. Erst dann löst
+  // die zweite Hand den Einsatz und folgt seinem tatsächlichen Ort.
+  reach(r,limbs[0],(long?-.108:-.184)+grip*.142,
+   (tragen?.266:.498+.035*kick)-grip*.124,(long?.337-.027*kick:.45)-grip*.076,pose,false)
   limbs[0].elbow.getWorldQuaternion(weapon.quaternion).invert()
   weapon.quaternion.multiply(root.getWorldQuaternion(facing))
   weapon.rotateY(trail);weapon.rotateX(-Math.PI/2-.11*kick+.046*step+(tragen?.39:0))
+  if(grip){
+   weapon.rotateX(-.29*grip);weapon.rotateZ(-.42*grip)
+   head.rotation.x+=.27*grip
+  }
   if(long){
-   contact.set(.007,-.198+(job===posts.pump?.101*pump:0),.023)
+   contact.set(.007,-.198+(job.id==='pump'&&bild?bild.y+.132:0),.023)
    weapon.localToWorld(contact);reach(r,limbs[1],contact.x,contact.y,contact.z,pose)
   }else{
    // Die freie Hand liegt am Gurt, damit sie bei Einhandwaffen
    // weder vor der Mündung schwebt noch das Funkgerät verdeckt.
    reach(r,limbs[1],.144,.312,.261,pose,false)
+  }
+  if(grip){
+   contact.set(...bild.hand)
+   const bezug=bild.fest?weapon:mag
+   bezug.localToWorld(contact)
+   reach(r,limbs[1],contact.x,contact.y,contact.z,grip*pose)
   }
  }
  if(stamp.visible){
@@ -883,11 +893,11 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   const down=aufgabe?smooth((t-(e.resignedAt??ende))/.46):0
   if(aufgabe){weapon.visible=shield.visible=stamp.visible=false;if(r.lamp)r.lamp.visible=false}
   const check=e.examKneel!=null&&e.examining!=null?smooth((t-e.examKneel)/.31)*smooth((1.29-t+e.examKneel)/.29):0
-  const pull=patient?1-smooth((dist(e,patient)-.68)/.52):0,injured=e.rescuedBy!=null?1:0
+  const pull=e.behandlung!=null?1:patient?1-smooth((dist(e,patient)-.68)/.52):0,injured=e.rescuedBy!=null?1:0
   const crouch=Math.max(check,.58*pull,.88*injured,.46*down)
   if(crouch){
    if(!gang||!aufgabe)body.position.y-=.335*crouch
-   body.rotation.x+=.64*check+.29*pull-.46*injured
+   body.rotation.x+=.64*check+.29*pull-.27*injured
    head.rotation.x+=.42*check+.15*down+.25*injured
    if(pull||injured||check>.16)weapon.visible=false
    for(const {side,arm,elbow,leg,knee,wrist} of limbs){
@@ -904,9 +914,23 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
     }
    }
   }
+  if(schutz&&!e.wind&&!e.shield&&!signal&&!stamp.visible&&!e.fetch&&!e.resigned&&e.stun>t){
+   reach(r,limbs[1],-.045,.216,.286,schutz,false)
+  }
   if(pull){
    const dx=Math.cos(patient.yaw)*.247,dz=Math.sin(patient.yaw)*.247
-   for(const limb of limbs)reach(r,limb,patient.x+limb.side*dx,patient.y+1.04,patient.z+limb.side*dz,pull)
+   const pflege=e.behandlung!=null
+   for(const limb of limbs){
+    if(pflege){
+     // Der linke Oberarm liegt in der zurückgelehnten Haltung hinter
+     // der Körpermitte. Eine Hand stützt, die andere wickelt den Verband.
+     const winkel=(t-e.behandlung)*11,wickeln=limb.side>0
+     const seit=.306+(wickeln?.073*Math.cos(winkel):0),vor=wickeln?-.16:-.235
+     reach(r,limb,patient.x-seit*Math.cos(patient.yaw)+vor*Math.sin(patient.yaw),
+      patient.y+(wickeln?.936+.063*Math.sin(winkel):.87),
+      patient.z-seit*Math.sin(patient.yaw)-vor*Math.cos(patient.yaw),pull)
+    }else reach(r,limb,patient.x+limb.side*dx,patient.y+1.04,patient.z+limb.side*dz,pull)
+   }
   }
   if(e.flashUntil>t&&!e.shield){
    const guard=smooth((e.flashUntil-t)/.31)
@@ -1070,6 +1094,10 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  }
  if(r.helm&&!e.parts?.helmet)helmflug(r,e,t,s,optionen)
  trefferPose(r,e,s,t,optionen,fall)
+ if(r.extra&&e.verbandAt!=null&&t>=e.verbandAt){
+  const verband=r.extra('Druckverband',r.limbs[1].arm,'Verband')
+  verband.position.set(0,-.166,0)
+ }
  if(gang)gehpose(r,e,gang)
 }
 function cat(scene,images){

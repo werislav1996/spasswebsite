@@ -1,3 +1,5 @@
+import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
+import {schonung} from './dienst-wunden.js'
 import {neu63,arsenal63} from './arsenal63-profile.js'
 import {glasbruch} from './swiss-glas.js'
 import {gangStart,gangSchritt,haltepunkt,chefSchritt} from './gang.js'
@@ -27,7 +29,7 @@ import {schrot,modul} from './munition.js'
 import {profilImFlug,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
 import {flash,intercept,tase,guardPlane,shieldImpact} from './dienst-technik.js'
 import {duty,posts,feldposten,serviceGun,sweep,rank,emptyHanded,heldDuty,veteran} from './dienst.js'
-import {recover,reloadRecovered,retreat,cover,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
+import {recover,reloadRecovered,retreat,cover,deckungswechsel,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
 import {emergency} from './nebenwege.js'
 export {serviceGun}
 import {darkAt} from './revier.js'
@@ -308,6 +310,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
    // Erst echte Deckung, sonst ein freier Schritt rückwärts. Der
    // Blick bleibt beim Angreifer, der Partner sichert den Rückzug.
    const escape=retreat(s,e,position)
+   delete e.deckCheck
    e.cover=escape.goal
    if(e.cover){
     e.withdrawUntil=e.stun+(s.difficulty==='hard'?.89:1.16)
@@ -1124,6 +1127,7 @@ export function order(s,e,dest,speed,dt,emit){
  if(passage(s,e,toward))return
  const old=copy(e)
  if(e.limpUntil>s.t||angeschlagen(e,'leg'))speed=Math.min(1.67,speed*.46)
+ else speed*=1-.18*schonung(e,s.t)
  move(s,e,dx*dt*speed,dz*dt*speed,.3)
  const delta=dist(e,old)
  e.walk=delta/dt
@@ -1135,7 +1139,8 @@ export function order(s,e,dest,speed,dt,emit){
  e.stall=delta<dt*speed*.09?(e.stall||0)+dt:0
  if(e.stall>.21&&e.stall<=.21+dt)e.think=0
  if(e.stall>.46&&e.cover===dest){
-  e.cover=position(s,e,true)||position(s,e,false,true);e.route=[];e.think=0;e.stall=0
+  e.cover=position(s,e,true)||(e.reload>s.t?null:position(s,e,false,true))
+  e.route=[];e.think=0;e.stall=0
  }
  if(e.state!=='combat'||s.t-e.lastSeen>.4)e.yaw+=clamp(angle(a-e.yaw),-dt*4,dt*4)
 }
@@ -1322,17 +1327,17 @@ function displacement(s,e,dt,emit){
 }
 // Seitliche Position mit freiem Anmarsch, Sichtschutz und Abstand zum Partner.
 function position(s,e,cover,retreat=false){
- const side=e.id%2?1:-1,a=e.visible?eyes(s.p):eyes({...e,...e.goal}),b=copy(e)
+ const side=e.id%2?1:-1,a=gefahrBlick(s,e)||eyes(e),b=copy(e)
  if(cover){
   const target=shelter(s,e,a,retreat)
-  if(target)return target
+  if(target&&!gefahr(s,target)&&geschuetzt(s,a,target))return target
  }
  for(const n of [side,-side])for(const r of (retreat?[3.6,2.35,1.35]:[1.35,2.35,3.6,4.75])){
   const q=add(b,vec(e.yaw+n*(retreat?2.61:cover?1.65:1.08)),r)
   if(!stand(s,q.x,q.y,q.z,.34)||Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)>.39||
      !clear(s,{...b,y:b.y+.38},{...q,y:q.y+.38})||
-     reserved(s,e,q))continue
-  if(clear(s,a,{...q,y:q.y+(cover?1.07:1.52)})!==cover)return q
+     reserved(s,e,q)||gefahr(s,q))continue
+  if(cover?geschuetzt(s,a,q):clear(s,a,{...q,y:q.y+1.52}))return q
  }
  return null
 }
@@ -1415,7 +1420,9 @@ function reloadBehindCover(s,e,emit){
   else e.volley=0
   return
  }
- detach(s,e);e.reload=s.t+(job?.reload||2.2);e.volley=0;e.flank=null;e.cover=position(s,e,true);e.think=0
+ detach(s,e);e.reload=s.t+(job?.reload||2.2);e.volley=0;e.flank=null;e.think=0
+ delete e.deckCheck
+ deckungswechsel(s,e,position,emit)
  if(job&&dist(s.p,e)<18&&(s.reloadCall??-10)<s.t-1.45){
   callGuard(e,'Ich lade nach!',emit);s.reloadCall=s.t
  }
@@ -1588,6 +1595,8 @@ function entscheidungen(s,dt,emit,auftrag){
    if(!holding&&coordinate(s,e,dt,emit,order))continue
    const entrance=s.op==='tower'&&s.flags.lift&&e.group===3&&e.home.z<16&&t<(s.liftExitAt||0)+2.57
    if(!entrance&&!holding&&e.shield&&screen(s,e,dt,emit,order))continue
+   if(!holding&&!melee&&(e.reload>t||e.cover&&(e.withdrawUntil>t||e.peekAt>t&&!e.flank)))
+    deckungswechsel(s,e,position,emit)
    if(e.withdrawUntil>t&&e.cover&&!e.wind){
     order(s,e,e.cover,3.37,dt,emit);continue
    }

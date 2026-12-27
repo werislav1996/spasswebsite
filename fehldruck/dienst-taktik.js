@@ -1,5 +1,6 @@
+import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {haende,gehfaehig} from './impact-pose.js'
-import {detach} from './dienst-wege.js'
+import {detach,reserved} from './dienst-wege.js'
 import {callGuard} from './dienst-einsatz.js'
 import {armor,duty,emptyHanded,heldDuty,rank,role} from './dienst.js'
 import {add,angle,clamp,clear,dist,eyes,face,path,smokeFree,sound,stand,vec} from './space.js'
@@ -97,13 +98,33 @@ export function retreat(s,e,position){
   for(const side of [e.direction,-e.direction])for(const turn of [.59,1.23]){
    const goal=add(e,vec(away+turn*side),3.27)
    if(!stand(s,goal.x,e.y,goal.z)||Math.abs(floorAt(goal.x,goal.z,e.y,s)-e.y)>.23||
-      clear(s,from,{...goal,y:goal.y+1.1})||s.enemies.some(q=>q!==e&&q.hp>0&&dist(q.cover||q,goal)<1.2))continue
+      !geschuetzt(s,from,goal)||gefahr(s,goal)||reserved(s,e,goal))continue
    const route=path(s,e,goal,52),end=route.at(-1)
-   if(end&&dist(end,goal)<.78&&route.length<6&&route.every(q=>dist(threat,q)>=d-.48&&Math.abs(q.y-e.y)<.33))
+   if(end&&dist(end,goal)<.78&&route.length<6&&route.every(q=>!gefahr(s,q)&&dist(threat,q)>=d-.48&&Math.abs(q.y-e.y)<.33))
     return {goal,route}
   }
  }
  return {goal:direct||position(s,e,false,true),route:[]}
+}
+
+// Keine neue Wegsuche in jedem Takt. Erst bei freier Schusslinie,
+// belegtem oder zerstörtem Platz das alte Laufziel verwerfen.
+export function deckungswechsel(s,e,position,emit){
+ if(e.deckCheck>s.t||e.wind||e.wing||e.edge||e.einsatz||e.shield||e.kind==='boss')return
+ const blick=gefahrBlick(s,e)
+ if(!blick)return
+ e.deckCheck=s.t+.32+(e.id%4)*.047
+ const alt=e.cover,laden=e.reload>s.t,rueckzug=e.withdrawUntil>s.t
+ const gesperrt=alt&&(gefahr(s,alt)||reserved(s,e,alt)||!stand(s,alt.x,alt.y,alt.z,.33)||
+  Math.abs(floorAt(alt.x,alt.z,alt.y,s)-alt.y)>.34)
+ if(alt&&!gesperrt&&geschuetzt(s,blick,alt))return
+ const bleiben=laden&&!gefahr(s,e)&&!reserved(s,e,e)&&geschuetzt(s,blick,e)
+ const neu=bleiben?copy(e):position(s,e,true,rueckzug)
+ // Ein freier Rückwärtsschritt bleibt möglich, wenn es im offenen
+ // Gelände keinen geschützten Platz gibt.
+ if(!neu&&!gesperrt&&(!alt||rueckzug||laden&&dist(e,alt)<.32))return
+ e.cover=neu;e.flank=null;e.route=[];e.think=e.stall=0
+ if(neu&&alt&&dist(neu,alt)>.35)report(s,e,emit,'relocate')
 }
 
 // Feuerschutz bindet den Partner an seine gerade freie Schusslinie.
@@ -115,6 +136,7 @@ export function cover(s,e,emit){
  let best=14,pair
  for(const q of s.enemies){
   if(q===e||q.group!==e.group||q.hp<=0||q.state!=='combat'||q.stun>s.t||q.reload>s.t||
+    q.assisting!=null||q.rescuedBy!=null||q.board||q.schlaf||q.burn||q.resigned||!gehfaehig(q)||!haende(q)||
     q.withdrawUntil>s.t||q.support?.until>s.t||!q.visible||!q.goal||q.ammo===0||
     emptyHanded(q)||!heldDuty(q,s)?.id||Math.abs(q.y-e.y)>.9)continue
   const d=dist(q,e)

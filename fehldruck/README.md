@@ -10,6 +10,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 63 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
+[**Update 4.8 · Gegner und Kampf mit 13 animierten Waffen, Verwundetenhilfe und Deckungswechseln**](UPDATE-4.8.md)
+
 [**Update 4.7 · 75 Waffenfundorte, Sammlung für alle 63 Modelle und Waffenvergleich**](UPDATE-4.7.md)
 
 [**Update 4.6 · Magazinabwurf, Restmunition, Aufprallgeräusche und drei Nachladevarianten**](UPDATE-4.6.md)

@@ -1,16 +1,17 @@
 // A09 · Echte Stadtgeometrie, Schuss, Granatenflug, Weltschritte und Laden.
+import './swiss-three.mjs'
 import assert from 'node:assert/strict'
-import {newGame} from '../mission.js'
-import {allEditions} from '../extras.js'
-import {breakables,solids} from '../layout.js'
-import {karte} from '../swiss-karte.js'
-import {oeffnen,türziel,tueren} from '../swiss-wege.js'
-import {lesen} from '../swiss-lauf.js'
-import {eyes,face,dist,clear,stand,wall,move,obstacle} from '../space.js'
-import {impact,blastDamage,moveBolts,updateEinrichtung} from '../environment.js'
-import {fly,shot} from '../combat.js'
-import {restore} from '../save.js'
-import {brandpunkt,branddauer} from '../brandstellen.js'
+const {newGame}=await import('../mission.js')
+const {allEditions}=await import('../extras.js')
+const {breakables,solids}=await import('../layout.js')
+const {karte}=await import('../swiss-karte.js')
+const {oeffnen,türziel,tueren}=await import('../swiss-wege.js')
+const {lesen}=await import('../swiss-lauf.js')
+const {eyes,face,dist,clear,stand,wall,move,obstacle}=await import('../space.js')
+const {impact,blastDamage,moveBolts,updateEinrichtung}=await import('../environment.js')
+const {fly,shot}=await import('../combat.js')
+const {restore}=await import('../save.js')
+const {brandpunkt,branddauer}=await import('../brandstellen.js')
 
 const dt=1/120,leise=()=>{},near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' ≠ '+b)
 const buch=s=>s.sw?lesen(JSON.stringify(s)):restore(JSON.stringify(s),s.op)
@@ -134,7 +135,9 @@ function zeit(s,n,emit=leise){
  assert(s.damage[c.damageId].rest&&s.damage[c.damageId].spin>0)
  assert(geladen(s))
 }
-for(const b of karte('swiss04').breakables){
+const sturmtueren=karte('swiss04').breakables.filter(b=>b.kind==='sdoor')
+assert.equal(sturmtueren.length,2)
+for(const b of sturmtueren){
  const s=newGame(false,'swiss04');s.difficulty='normal'
  const d=s.sw.doors[b.door]
  assert(!d.used&&!d.open)
@@ -179,9 +182,7 @@ for(const [id,m] of Object.entries({druck:{solids,breakables},...allEditions})){
 console.log('A09 · Druckwellen, Laufweg, Rahmen, Tisch, Bolzen, Dose, Flasche, Stuhl, Regal, Anzeige, gesicherte Tür, beide Villa-Sturmtüren, zwei Wracks und Kontrollpunkte bestanden.')
 
 // Dieselben Übergänge auch am echten Three.js-Szenengraphen prüfen.
-globalThis.window=globalThis
 globalThis.document={createElement:()=>({getContext:()=>({})})}
-await import('../../assets/cast/three.min.js')
 const {pressKit}=await import('../world-ink.js')
 const {windowPiece,regalBild}=await import('../world-damage.js')
 const {schirm}=await import('../world-arbeitsplatz.js')

@@ -20,13 +20,20 @@ const sat=n=>Math.min(1,Math.max(0,n))
 const mix=(a,b,q)=>a+(b-a)*q
 export const zwischen=(a,b,q)=>({x:mix(a.x,b.x,q),y:mix(a.y,b.y,q),z:mix(a.z,b.z,q)})
 export function koerper(e,t=e.impact?.clock??0){
- const w=e.impact,hand=w?.hand||1,duck=e.duck||0,side=Math.cos(e.yaw),front=Math.sin(e.yaw)
+ const w=e.impact,hand=w?.hand||1,side=Math.cos(e.yaw),front=Math.sin(e.yaw)
+ // Beim Verbinden und Ziehen sinkt die gleiche Körpermitte wie im Modell.
+ const duck=(e.duck||0)+(e.rescuedBy!=null?.335*.88:e.behandlung!=null?.335*.58:0)
  const rollen=w?.posture==='roll'&&gehfaehig(e),end=w?.rollUntil-t
  const fall=rollen?sat(Math.min(.85-end,end)/.245):w?.posture==='fall'?sat((t-w.fallAt)/.51):unten(e)?1:0
  const low=fall*fall*(3-2*fall),sink=Math.sin(fall*Math.PI)*.14,roll=w?.posture==='roll'?Math.sin(Math.PI*sat((w.rollUntil-t)/.85)):0
  const run=Math.min(1,(e.walk||0)*.43),stride=Math.sin(e.phase||0)*run*(angeschlagen(e,'leg')?.53:1)
  const crawl=w?.posture==='crawl'?Math.sin(t*8)*.086:0
- const flinch=w?.flinchUntil>t?Math.sin(Math.PI*sat((w.flinchUntil-t)/.35))*(e.impactWeight||0):0
+ // Schneller Impuls, langsames Abfangen. Die sichtbare Pose und die
+ // Trefferkapseln benutzen exakt dieselbe Kurve.
+ const alter=w?.flinchUntil>t?.35-(w.flinchUntil-t):.35
+ const spitze=w?.last?.zone?.startsWith('leg')?.105:.059
+ const stoss=sat(alter<spitze?alter/spitze:(.35-alter)/(.35-spitze))
+ const flinch=stoss*stoss*(3-2*stoss)*(e.impactWeight||0)
  const recoil=flinch*.125,dx=recoil*Math.sin((e.impactYaw||0)-e.yaw),dz=recoil*Math.cos((e.impactYaw||0)-e.yaw)
  const knick=w?.last?.zone?.startsWith('leg')?flinch*.36:0
  const down=w?.last?.zone==='abdomen'?flinch*.21:0,reach=w?.space??1

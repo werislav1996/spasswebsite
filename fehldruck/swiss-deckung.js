@@ -1,3 +1,4 @@
+import {gefahr,geschuetzt} from './dienst-schutz.js'
 // Die Kanten gehören zum konkreten Baukörper, nicht zum Zellmittelpunkt.
 // Nur dessen unbewegliche Form wird wiederverwendet. Sicht, Standfläche,
 // freie Flanke und Belegung hängen von der laufenden Partie ab.
@@ -53,16 +54,29 @@ export function deckung(s,e,reserved,threat,retreat=false){
   treffer.push({k,wert})
  }
  treffer.sort((a,b)=>a.wert-b.wert)
- for(const {k} of treffer){
+ let beste,kosten=Infinity
+ for(const {k,wert} of treffer){
+  if(wert>=kosten)break
   const cover={...k.cover,y}
-  if(!gerade(s,e,cover)||reserved(s,e,cover))continue
+  if(gefahr(s,cover)||!gerade(s,e,cover)||reserved(s,e,cover))continue
   // Der Körper muss tatsächlich geschützt sein, auch nach einer Zerstörung.
-  if(angriff&&clear(s,angriff,{...cover,y:y+1.07}))continue
-  if(threat)return cover
+  if(angriff&&!geschuetzt(s,angriff,cover))continue
+  if(threat){
+   // Ein naher Rand kann eine Schulter oder den Kopf freilassen. Nur
+   // Orte testen, die den bisher besten noch übertreffen können.
+   const quer=vec(face(cover,threat)+Math.PI/2)
+   let preis=wert
+   for(const r of [-.23,.23])if(!geschuetzt(s,threat,add(cover,quer,r)))preis+=1.24
+   if(clear(s,threat,{...cover,y:y+1.44},.03,true))preis+=.69
+   if(!retreat&&reserved(s,e,{...k.entry,y}))preis+=.38
+   if(preis<kosten){beste=cover;kosten=preis}
+   continue
+  }
   const entry={...k.entry,y},exit={...k.exit,y},back={...k.back,y}
-  if(!gerade(s,cover,entry)||!gerade(s,entry,exit)||reserved(s,e,entry)||reserved(s,e,exit))continue
-  return {name:k.b.type||k.b.id||'Mauerecke',cover,entry,exit,back:gerade(s,cover,back)?back:cover}
+  if(gefahr(s,entry)||gefahr(s,exit)||!gerade(s,cover,entry)||!gerade(s,entry,exit)||reserved(s,e,entry)||reserved(s,e,exit))continue
+  return {name:k.b.type||k.b.id||'Mauerecke',cover,entry,exit,back:!gefahr(s,back)&&gerade(s,cover,back)?back:cover}
  }
+ return beste
 }
 
 // Nur die letzte bestätigte Position darf den Blick um die Ecke bestimmen.
@@ -72,6 +86,6 @@ export function ausblick(s,e,reserved){
  const blick=eyes(e.goal),richtung=face(e,e.goal)
  for(const d of [.83,1.44,2.11])for(const seite of [e.direction,-e.direction]){
   const p=add({x:e.x,y:e.y,z:e.z},vec(richtung+seite*1.53),d)
-  if(gerade(s,e,p)&&clear(s,eyes(p),blick)&&!reserved(s,e,p))return p
+  if(!gefahr(s,p)&&gerade(s,e,p)&&clear(s,eyes(p),blick)&&!reserved(s,e,p))return p
  }
 }

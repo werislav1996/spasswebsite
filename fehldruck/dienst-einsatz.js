@@ -1,3 +1,4 @@
+import {wundstand} from './dienst-wunden.js'
 import {validImpact} from './impact-bestand.js'
 import {einsatzbereit as mobil} from './impact-pose.js'
 import {validProjectiles} from './flugbahn.js'
@@ -49,6 +50,7 @@ export function hitPanel(s,start,v,range,emit){
 const validPoint=q=>q&&['x','y','z'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<256)
 const available=e=>e.hp>0&&mobil(e)&&!e.burn&&!e.resigned&&!e.escaped&&!e.drillAbsent
 export function validDuty(s){
+ if(!wundstand(s))return false
  if(['nextAttack','nextSplit'].some(k=>s[k]!=null&&(!Number.isFinite(s[k])||s[k]>s.t+12)))return false
  if(s.enemies.filter(e=>e.bodyFall?.nodes).length>fallBudget)return false
  const wings=s.enemies.filter(e=>e.wing!=null)

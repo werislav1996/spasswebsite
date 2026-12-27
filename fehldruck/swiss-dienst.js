@@ -1,3 +1,4 @@
+import {wundstand} from './dienst-wunden.js'
 import {passauftrag,passliste,passplan,passkurs,passstand,torwarnung} from './swiss-werktross.js'
 import {talSchritt} from './swiss-adlerauge-tal.js'
 import {buchse} from './swiss-abschleppdienst.js'
@@ -771,7 +772,7 @@ export function validSwissDienst(s,map){
  if(sw?.dienstVersion!==undefined&&(!neu||sw.dienstVersion!==3||!luftposten[sw.n]))return false
  if(sw?.schutzflug!==undefined&&(sw.schutzflug!==1||![6,9,10].includes(sw.n)||sw.n!==9&&sw.dienstVersion!==3))return false
  const luft=luftbesetzung(sw)
- if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
+ if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!wundstand(s)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
    !Array.isArray(sw.konvoi)||sw.konvoi.length>(luft.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
  const mengen=posten[sw.n].map(gr=>gr.reduce((n,q)=>n+q.rollen.length,0))

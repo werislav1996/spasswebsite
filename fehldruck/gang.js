@@ -25,7 +25,7 @@ function grund(e,g,f,weg,quer=0,vor=0){
 const nullweg={x:0,z:0}
 function beginn(s,e,imSitz=false){
  const g={x:e.x,y:e.y,z:e.z,blick:e.yaw,becken:e.yaw,schulter:0,dreh:0,t:s.t,
-  generation:e.generation||0,auflage:versatz(s,e),h:.79,seit:0,vor:0,landung:0,
+  generation:e.generation||0,auflage:versatz(s,e),h:.79-(imSitz?0:Math.min(.4,e.duck||0)),seit:0,vor:0,landung:0,
   tempo:0,vorwaerts:0,seite:0,antritt:0,lauf:0,bremsen:0,warten:0,phase:0,
   naechster:(e.id*7+(e.group||0))%2,rhythmus:Math.sin(2.39996323*(e.id+1)),fuesse:[]}
  for(const side of [-1,1]){
@@ -43,7 +43,7 @@ function aktiv(s,e){
  return e.kind!=='boss'&&tragend(e)&&deployed(s,e)
 }
 export function ruhestand(s,e){
- return !e.gang&&aktiv(s,e)?beginn(s,e):null
+ return !e.gang&&!e.walk&&aktiv(s,e)?beginn(s,e):null
 }
 export function gangStart(s,zeit=s.t){
  for(const e of s.enemies){

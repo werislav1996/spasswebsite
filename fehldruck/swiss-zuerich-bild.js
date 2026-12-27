@@ -195,7 +195,7 @@ export function hausTeil(k,b){
  }else B(x,y,z,w,h,d,blech,6)
  return true
 }
-function haustreppe(k,m){
+export function haustreppe(k,m){
  const {box:B,wire:W,sign:S,cyl:C,quad:Q}=k
  // Ein nasses Paar Sohlen von der Hoftür bis zum ersten Absatz.
  const sohle=(x,y,z,i)=>{
