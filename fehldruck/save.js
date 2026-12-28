@@ -1,3 +1,4 @@
+import {einzeln100} from './arsenal100-mechanik.js'
 import {gangGueltig} from './gang-gelenke.js'
 import {alteVerletzung,validImpact} from './impact-bestand.js'
 import {validateFalls} from './dienst-sturz.js'
@@ -215,9 +216,11 @@ function inventory(s,initial){
   if(a!=null&&(!record(a)||!pruefeWaffe(a.gun,s,-2)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
   if(w.swing!=null&&(!record(w.swing)||w.slots[w.slot].id!=='bar'||!between(w.swing.start,0,s.t)||
     !between(w.swing.duration,.1,1)||!bool(w.swing.alt)||!bool(w.swing.hit)))return false
-  const r=w.reload
-  if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,6)||
-    !list(r.marks,20,m=>Array.isArray(m)&&between(m[0],0,6)&&typeof m[1]==='string'&&
+  // Die beiden einzeln geladenen Revolver haben bis zu zwölf getrennte
+  // Patronenmarken samt je einer Öffnungs- und Auswurffolge.
+  const r=w.reload,einzeln=einzeln100(w.slots[w.slot].id),dauer=einzeln?10:6
+  if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,dauer)||
+    !list(r.marks,einzeln?22:20,m=>Array.isArray(m)&&between(m[0],0,dauer)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
   return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&(e.fireMode===undefined||fireModes(w.outgoing?.gun.id??w.slots[w.slot].id).includes(e.fireMode))&&(e.under===undefined?(e.load===undefined||validLoad(w.outgoing?.gun.id??w.slots[w.slot].id,null,e.load)):

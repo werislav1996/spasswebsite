@@ -1,3 +1,4 @@
+import {huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
 import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
@@ -21,7 +22,7 @@ export function exemplare(s){
 const frueher=id=>['revolver','compact'].includes(id)
 function basis(g){
  return obj(g)&&typeof g.id==='string'&&Object.hasOwn(GUNS,g.id)&&zahl(g.mag,capacity(g))&&
-  zahl(g.reserve,2048)&&zahl(g.count,1e8)&&zahl(g.spent,6)&&bool(g.alt)&&bool(g.silencer)&&
+  zahl(g.reserve,2048)&&zahl(g.count,1e8)&&zahl(g.spent,g.id==='striker'?12:6)&&bool(g.alt)&&bool(g.silencer)&&
   ['L','R'].includes(g.turn)&&Number.isFinite(g.fireAt)
 }
 function ersteAusgabe(s){
@@ -170,7 +171,7 @@ function zweitesMagazin(id,typ,n,aktiv,sorten){
 export function pruefeWaffe(g,s,platz=-1){
  if(!s.sw&&(g?.dienst!==undefined||g?.herkunft!==undefined))return false
  if(!basis(g)||Object.hasOwn(g,'daempfer')||!zweitesMagazin(g.id,g.magazine,g.zweitMag,g.zweitAktiv,g.zweitRounds)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
-    !zahl(g.leftSpent,g.id==='revolver'?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
+    !zahl(g.leftSpent,['revolver','saa'].includes(g.id)?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
  if(neu63.includes(g.id)?g.baureihe!==3:g.baureihe!==undefined)return false
@@ -181,13 +182,14 @@ export function pruefeWaffe(g,s,platz=-1){
  }else if(g.chambers!==undefined||g.chamber!==undefined)return false
  if(g.altReserve!==undefined&&(g.id!=='bow'||!zahl(g.altReserve,2048)||g.altReserve<=maxReserve(g.id)))return false
  if(g.reserve>(g.altReserve??maxReserve(g.id)))return false
- if(g.spent&&(!['revolver','double','gl','flare','sechser','sw500'].includes(g.id)||g.mag+g.spent>capacity(g)))return false
+ if(g.handwahl!==undefined&&(!canPair(g.id)||!bool(g.handwahl)))return false
+ if(g.spent&&(!huelsen100(g.id)&&!['revolver','double','gl','flare','sechser','sw500'].includes(g.id)||g.mag+g.spent>capacity(g)))return false
  if(g.silencer!==(g.muzzle==='suppressor')||g.id!=='gatling'&&g.rotorIndex!==undefined)return false
  if(g.id==='dual')return platz===-1&&!s.op&&g.mag===0&&g.reserve===0&&g.leftLoaded&&
   !g.akimbo&&Object.entries(config({id:'dual'})).every(([k,v])=>g[k]===v)
  const c=config(g),v=variantFor(s.w,g)
  if(!validConfig(g,v,c)||!Object.keys(c).every(k=>g[k]===c[k])||setConfig({...g},c).alt!==g.alt||!canPair(g.id)&&
-    (g.left||g.leftLoaded||g.leftFireAt||g.leftSpent)||g.id==='revolver'&&g.leftSpent+g.left>6)return false
+    (g.left||g.leftLoaded||g.leftFireAt||g.leftSpent)||['revolver','saa'].includes(g.id)&&g.leftSpent+g.left>6)return false
  if(g.altPlatz!==undefined&&(!s.altbestand||!frueher(g.id)||![1,2].includes(g.altPlatz)||platz!==-2&&g.altPlatz!==platz))return false
  return platz<0||fitsSlot(g.id,platz)||g.altPlatz===platz
 }

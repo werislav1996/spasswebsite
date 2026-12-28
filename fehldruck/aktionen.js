@@ -1,3 +1,4 @@
+import {art100} from './arsenal100-mechanik.js'
 // Ein Plan für Tasten, Controller, Rad und die Beschriftung der Handgriffe.
 // Nur von realen Eingaben ausführen. Die Anzeige selbst schreibt keinen Spielzustand.
 import {config,fireModes,groups} from './ausruestung.js'
@@ -35,6 +36,7 @@ export function waffenAktion(s){
  const wait=!!(s.pose||w.mode||w.install||w.reload||w.outgoing||w.switchUnder||w.swing||w.contact||t<w.ready)
  const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
  if(g.under?.active)return g.support==='flamme'?null:eintrag('wahl','ammo','Munition',wait)
+ if(g.akimbo&&art100(id))return alt('both',g.handwahl?'Wechsel':'Getrennt')
  if(id==='xm25')return alt('swap',g.luft?'Aufschlag':'Luftzündung')
  if(id==='ksg')return eintrag('alt','swap',g.ksg.wechsel!=null?'Abbrechen':g.ksg.aktiv?'Röhre A':'Röhre B',s.pose||w.install||w.outgoing||t<w.ready)
  if(id==='quad')return alt('lock',!suchbar(g)?'Nur frei':g.seek?'Frei':'Erfassen',!suchbar(g))
@@ -48,7 +50,7 @@ export function waffenAktion(s){
  if(modes.length>1){
   const m=modes[(modes.indexOf(g.fireMode)+1)%modes.length]
   return id==='double'?alt(m==='single'?'one':'both',m==='single'?'Ein Lauf':'Beide'):
-   alt(m,m==='burst'&&['compact','vector'].includes(id)?'Doppel':modus[m])
+   alt(m,m==='burst'&&['compact','vector','an94'].includes(id)?'Doppel':modus[m])
  }
  if(id==='pistol')return variantFor(w,g)==='match'||g.muzzle==='brake'?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
  if(!g.akimbo&&['scope','thermal','side','hybrid'].includes(g.optic))return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
@@ -115,6 +117,7 @@ export function radAktionen(s){
  const frei=!sperre(s),liste=[]
  const a=waffenAktion(s),u=laufAktion(s)
  if(a)liste.push(a)
+ if(g.akimbo&&!art100(g.id)&&!s.sw?.seat&&!s.held&&!s.transit)liste.push(eintrag('optik','both',g.handwahl?'Handwechsel':'Hände getrennt',!frei))
  if(u)liste.push(u)
  if(options('zoom')&&!g.akimbo&&a?.icon!=='zoom'&&!g.under?.active)
   liste.push(eintrag('optik','zoom',options('zoom')[1-g.zoom].label,!frei))

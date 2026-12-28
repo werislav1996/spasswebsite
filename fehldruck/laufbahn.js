@@ -1,4 +1,4 @@
-import {book,drills,format,flushBook,masters,mastered,jobs,terms,tests,unlock,requirements,prepareTrial,limits} from './bilanz.js'
+import {book,drills,format,flushBook,masters,mastered,fortschritt,jobs,terms,tests,unlock,requirements,prepareTrial,limits} from './bilanz.js'
 import {uebersicht} from './trageplan.js'
 import {backupPanel} from './sicherung.js'
 import {commands,setDuel} from './dienst-einsatz.js'
@@ -94,9 +94,10 @@ export function career(dialog,begin,menu){
   for(const [id,[field,goal]] of Object.entries(tests)){
    if(!book.guns[id])continue
    const data=book.guns[id],ready=mastered(book,id),card=node('article',undefined,'docket'+(ready?' done':''))
-   const meter=node('progress');meter.max=goal;meter.value=Math.min(data[field],goal)
+   const meter=node('progress');meter.max=goal;meter.value=Math.min(fortschritt(book,id),goal)
+   const stand=field==='paar'?'links '+data.links+' / '+goal+' · rechts '+data.rechts+' / '+goal:data[field]+' / '+goal
    meter.setAttribute('aria-label',GUNS[id].name+' · '+terms[field])
-   card.append(node('strong',(ready?'★  ':'')+GUNS[id].name),node('p',terms[field]+' · '+data[field]+' / '+goal),meter,
+   card.append(node('strong',(ready?'★  ':'')+GUNS[id].name),node('p',terms[field]+' · '+stand),meter,
     node('small',data.shots+(id==='bar'?' Hiebe':' Schüsse')+'  /  '+data.hits+' Treffer  /  '+data.kills+' Abschüsse'))
    const records=Object.entries(levels).map(([k,name])=>{
     const v=book.records[id+'.'+k]

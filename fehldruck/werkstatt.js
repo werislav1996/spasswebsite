@@ -1,3 +1,4 @@
+import {neu100} from './arsenal100-profile.js'
 import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
@@ -27,7 +28,7 @@ const html=`
    <input type="search" id="benchSearch" aria-label="Modell, Klasse oder Fundort suchen" placeholder="Modell, Klasse oder Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
   <div role="group" aria-label="Modellfilter">
-   <button data-katalog="alle">Alle</button><button data-katalog="neu">Neu · 16</button><button data-katalog="dmr">DMR</button>
+   <button data-katalog="alle">Alle</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
  </div>
@@ -350,7 +351,8 @@ export function attachBench(onclose,testen,vorschau){
    g.optic==='thermal'?'AC-130-Wärmebild · M wechselt zwischen 2× und 5×.':
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
-  el('Handling').textContent=g.magazine==='coil'?'Nagelrolle mit '+spec.cap+' Plätzen. '+(id==='nail'?'Hochdruck verbraucht zwei Nägel pro Schuss.':'Der Durchschlag verbraucht zwei Bolzen pro Schuss.'):
+  el('Handling').textContent=g.akimbo?'M schaltet auf getrennte Abzüge. Die linke und rechte Maustaste steuern dann je eine Hand. Am Controller LT und RT, auf Touch Links und Rechts.':
+   g.magazine==='coil'?'Nagelrolle mit '+spec.cap+' Plätzen. '+(id==='nail'?'Hochdruck verbraucht zwei Nägel pro Schuss.':'Der Durchschlag verbraucht zwei Bolzen pro Schuss.'):
    g.magazine==='cassette'?'Vier Bolzen. Nach dem Schuss spannt die Stützhand die Sehne. R füllt die Kassette nach.':
    g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
    g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)&&spec.cap>1?'Nachladen → Taktisch behält das Restmagazin. Schnell wirft es ab. Im Spiel dafür zweimal kurz nachladen.':

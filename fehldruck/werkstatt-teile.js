@@ -42,7 +42,7 @@ export const festerLauf=(id,variant)=>id==='mp'&&(variant==='kurier'||variant===
 export const laeufe=(id,variant)=>festerLauf(id,variant)?serie:laufwahl[id]??serie
 const frei=['standard','suppressor','brake'],doppel=['standard','suppressor']
 const integriert={suppressor:['suppressor'],brake:['brake'],compensator:['compensator']}
-export const festeMündung=(id,variant)=>id==='s18'?'brake':id==='vss'||id==='mp'&&variant==='kurier'?'suppressor':
+export const festeMündung=(id,variant)=>id==='s18'||id==='m95'?'brake':id==='vp9'||id==='vss'||id==='mp'&&variant==='kurier'?'suppressor':
  id==='pistol'&&variant==='match'?'compensator':id==='carbine'&&variant==='sturm'?'brake':null
 export function muendungen(id,variant){
  const fest=festeMündung(id,variant)

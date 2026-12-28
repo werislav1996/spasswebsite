@@ -1,14 +1,8 @@
+import {profil} from './waffenprofil.js'
+import {arsenal100,neu100} from './arsenal100-profile.js'
 // Reine Daten. Werkstatt, Kauf, Startausrüstung und Spiel teilen sich
 // dieselben Optionen. Die erste Wahl ist jeweils die Serienausrüstung.
 const frei='standard suppressor brake',bremse='standard brake'
-const liste=s=>s.split(' ')
-function profil(name,preis,klasse,magazine,werte,hint,teile={}){
- const [rate,ads,kick,settle,tactical,empty,damage,spread,reach,range,pellets=1]=werte
- const {griff,stock,visier='iron',lauf='S',mund='standard',stuetze='none',modus='single',paar=false,laser=false,zoom=[3,6],reserve,extra=[]}=teile
- return {preis,klasse,magazine,griff:liste(griff),stock:liste(stock),visier:liste(visier),lauf,mund:liste(mund),stuetze:liste(stuetze),
-  modus:liste(modus),paar,laser,zoom,reserve,extra,
-  gun:{name,cap:magazine.standard,rate,ads,kick,settle,tactical,empty,damage,spread,reach,range,hint,pellets}}
-}
 export const arsenal63={
  s18:profil('Solothurn S18-1000',3200,'Präzision',{standard:5,long:10},
   [1.25,.62,23,.87,3.95,4.8,550,.006,1.47,175],'Seitliches Magazin. Für ruhige Schüsse Zweibein an der Kante auflegen.',
@@ -57,19 +51,31 @@ export const arsenal63={
   {stock:'wood skeleton pad none',griff:'wood rubber',lauf:'SH',mund:bremse,stuetze:'none bipod',visier:'iron dot prism',modus:'auto'}),
  c96:profil('Mauser C96',650,'Kurzwaffen',{standard:10,long:20},
   [.19,.135,4.04,.177,1.92,2.25,37,.014,.642,85],'Ladestreifen vor dem Abzug. Der Holzschaft stabilisiert den Anschlag.',
-  {stock:'none wood',griff:'wood leather',lauf:'SV',visier:'iron ladder'})
+  {stock:'none wood',griff:'wood leather',lauf:'SV',visier:'iron ladder'}),
+ ...arsenal100
 }
 export const neu63=Object.keys(arsenal63)
 export const feld63=key=>Object.fromEntries(neu63.map(id=>[id,arsenal63[id][key]]))
-export const streifen=id=>id==='sks'||id==='c96'||id==='k31'
-export const wechsel63=neu63.filter(id=>!streifen(id)&&!['sw500','ksg','pkm'].includes(id))
+export const streifen=id=>id==='sks'||id==='c96'||id==='k31'||id==='mosin'
+export const wechsel63=neu63.filter(id=>!streifen(id)&&!['sw500','ksg','pkm'].includes(id)&&
+ !['lever','tube','pump','cylinder','clip','belt'].includes(arsenal100[id]?.art))
 
 // Die beiden mittleren Marken steuern gleichzeitig Handkontakt,
 // bewegliches Teil und Geräusch. Dauer und Abbruchregeln bleiben erhalten.
 function pruefung(id,ab,bis,auf,zu,hand='L'){
  return [1.94+arsenal63[id].gun.ads*2,[ab-.19,'grip',hand],[ab,auf,hand],[bis,zu,hand],[bis+.17,'grip',hand]]
 }
+const gesten={
+ lever:['lever','lock'],tube:['tick','latch'],pump:['pump','lock'],cylinder:['open','latch'],
+ clip:['boltBack','boltForward'],strip:['boltBack','boltForward'],manual:['boltBack','boltForward'],
+ belt:['lid','lock'],pan:['unlatch','lock'],bolt:['boltBack','boltForward'],cassette:['unlatch','latch']
+}
 export const pruefung63={
+ ...Object.fromEntries(neu100.map(id=>{
+  const p=arsenal100[id], [auf,zu]=gesten[p.art]??['tick','lock']
+  const t=.29+p.gun.ads*.22
+  return [id,pruefung(id,t,t+.23+p.gun.settle*.15,auf,zu,['manual','bolt','lever'].includes(p.art)?'R':'L')]
+ })),
  s18:pruefung('s18',.39,.67,'unlatch','lock'),
  xm25:pruefung('xm25',.34,.58,'tick','mode'),
  fmg9:pruefung('fmg9',.32,.55,'fold','lock'),

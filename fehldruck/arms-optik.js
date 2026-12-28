@@ -3,6 +3,7 @@ import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
+ benelli:[-60,50],shockwave:[-65,36],six12:[-47,48],rhino:[-85,43],fal:[-86,39],an94:[-87,39],sg553:[-75,50],mag58:[-99,61],
  s18:[-59,59],xm25:[-34,91],fmg9:[-84,60],svd:[-75,41],m14ebr:[-87,51],g28:[-82,51],
  sg550sn:[-82,41],sks:[12,40],k31:[12,40],stgw57:[-77,53],mp9:[-88,48],ksg:[-73,61],
  g11:[54,68],sw500:[-58,46],pkm:[-92,66],c96:[-22,31],
@@ -319,7 +320,7 @@ export function optikWechsel(a,g,w,t,aim){
 }
 export function railsOn(a){
  const {id,body:b}=a;
- const angebot=groups({id}),optics=angebot.find(f=>f.key==='optic')?.options||(id==='xm25'?[{value:'scope'}]:[]);
+ const angebot=groups({id}),optics=angebot.find(f=>f.key==='optic')?.options||(id==='xm25'||a.neu?.hundert&&a.scope?[{value:'scope'}]:[]);
  const [z,y]=rails[id]||[-58,a.sight];
  a.scopeY=a.sight;
  a.mechanik??=a.body.getObjectByName('Offene Visierung');

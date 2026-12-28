@@ -65,7 +65,7 @@ for(let n=1;n<=13;n++){
   gueltig(b)
   if(n===2){
    // Alte Kontrollpunkte durften auf der heutigen Stellfläche liegen.
-   const f=a.sw.auslagen===2?m.auslagen.find(f=>f.traeger==='arsenal'):a.sw.auslagen===1?m.auslagen.find(f=>f.traeger==='reserve'):m.auslagen[0]
+   const f=a.sw.auslagen===3?m.auslagen.find(f=>f.ausgabe===4):a.sw.auslagen===2?m.auslagen.find(f=>f.traeger==='arsenal'):a.sw.auslagen===1?m.auslagen.find(f=>f.traeger==='reserve'):m.auslagen[0]
    Object.assign(a.p,{x:f.x,y:f.boden,z:f.z})
    const q=lesen(JSON.stringify(a))
    assert(q&&stand(q,q.p.x,q.p.y,q.p.z,.34))
@@ -140,7 +140,7 @@ for(let n=1;n<=13;n++){
 }
 assert.equal(selten.size,13)
 assert.equal(sum-reserven-arsenal,36)
-assert.equal(arsenal,23)
+assert.equal(arsenal,60)
 assert.equal(reserven,16)
 // Alte Positionen neben der Garagenkiste bleiben frei. Nur bei einer
 // Überlappung mit der versetzten Kiste ist eine Korrektur nötig.

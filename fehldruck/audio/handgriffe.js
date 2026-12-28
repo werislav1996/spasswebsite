@@ -10,10 +10,10 @@ const fall={
  kunststoff:[316,865,58,.033],schwer:[139,785,29,.055],trommel:[104,544,21,.076]
 }
 export function fallklang({id,drum}){
- if(drum)return 'trommel'
- if(['xm25','s18','m82','rocket','aa12','rotation'].includes(id))return 'schwer'
- if(['p90','g11','aug','g36c','famas','taser','vector','mp7'].includes(id))return 'kunststoff'
- return ['pistol','compact','shield','b93','g18','eagle','mp9','fmg9','uzi'].includes(id)?'kompakt':'blech'
+ if(drum||['lewis','dp27','six12','rpd'].includes(id))return 'trommel'
+ if(['xm25','s18','m82','rocket','aa12','rotation','m95','mg34','mag58','m1919'].includes(id))return 'schwer'
+ if(['p90','g11','aug','g36c','famas','taser','vector','mp7','sg553','an94'].includes(id))return 'kunststoff'
+ return ['pistol','compact','shield','b93','g18','eagle','mp9','fmg9','uzi','m1911','m92','p08','p210','vp9','mac10','vz61'].includes(id)?'kompakt':'blech'
 }
 
 export function handgriffe(ctx,clips){

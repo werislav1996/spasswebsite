@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
-import {neu63} from '../arsenal63-profile.js'
+import {neu100} from '../arsenal100-profile.js'
 import {config,fitsSlot} from '../ausruestung.js'
 import {current,GUNS,makeGun,capacity} from '../weapons.js'
 import {saveProfiles} from '../werkstatt-profil.js'
@@ -11,22 +11,22 @@ import {karte} from '../swiss-karte.js'
 import {clear,eyes,face,len,stand} from '../space.js'
 import {notice} from '../combat.js'
 
-assert.equal(modelle.length,63)
+assert.equal(modelle.length,100)
 assert.deepEqual(treffer('').sort(),Object.keys(GUNS).filter(id=>id!=='dual').sort())
-assert.deepEqual(treffer('','neu').sort(),[...neu63].sort())
+assert.deepEqual(treffer('','neu').sort(),[...neu100].sort())
 const dmr=['svd','m14ebr','g28','sg550sn']
 assert.deepEqual(treffer('','dmr'),dmr)
-assert.deepEqual(treffer(' DMR ','neu'),dmr)
+assert.deepEqual(treffer(' DMR ','alle'),dmr)
 assert.deepEqual(treffer('DMRs'),dmr)
-assert.deepEqual(treffer('Kapitel 7','neu'),['svd','g28'])
-assert.deepEqual(treffer('Kapitel 12','neu'),['xm25'])
+assert.deepEqual(treffer('Kapitel 7','neu'),['mp40','mosin','mg34'])
+assert.deepEqual(treffer('Kapitel 12','neu'),['m1919','lewis','chauchat'])
 assert.deepEqual(treffer('Kapitel 08 DMR'),['sg550sn'])
 assert.deepEqual(treffer('XM-25'),['xm25'])
 assert.deepEqual(treffer('xm 25'),['xm25'])
 assert.deepEqual(treffer('Portierloge'),['xm25'])
 assert.deepEqual(treffer('sg 550-1 sniper'),['sg550sn'])
 assert.deepEqual(treffer('Schöllenen','dmr'),['svd','g28'])
-assert.deepEqual(treffer('schoellenen','neu'),['svd','g28'])
+assert.deepEqual(treffer('schoellenen','dmr'),['svd','g28'])
 assert.deepEqual(treffer('XM25','dmr'),[])
 assert.deepEqual(treffer('ohne Treffer'),[])
 assert.throws(()=>schiessstand('dual'),RangeError)
@@ -56,7 +56,7 @@ for(const id of modelle){
  }
 }
 assert.deepEqual(bestand,vorher)
-console.log('63 Modelle, 16 Neuzugänge, vier DMRs, Fundorte, Profile und getrennte Übungsvorräte geprüft.')
+console.log('100 Modelle, 37 Neuzugänge, vier DMRs, Fundorte, Profile und getrennte Übungsvorräte geprüft.')
 
 // Die Glasscheibe bleibt durchsichtig. Das Rollenregal bietet Deckung
 // im Gang, nicht mehr auf der freien Seite derselben Regie.

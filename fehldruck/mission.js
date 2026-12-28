@@ -12,7 +12,7 @@ import {trialText} from './bilanz.js'
 import {staffWays,useStaff,staffTick} from './personal.js'
 import {ways,useWay,updateWays} from './nebenwege.js'
 import {trackInk} from './druckspur.js'
-import {vorschlag,reihe,uebung} from './trageplan.js'
+import {vorschlag,reihe,uebung,grundmodelle} from './trageplan.js'
 import {ausgaben,ausgabeort,specials,additions,displayPoint,label as offer,take,gather,compatible,rounds,patronen,greifbar} from './beute.js'
 import {desks,optionsAt,offered,decide,endings,outcome} from './story.js'
 import {noiseAt,floorGain} from './soundscape.js'
@@ -96,7 +96,7 @@ export function objective(s){
  if(s.sw)return aufgabe(s)
  if(s.op)return assignment(s)
  if(trainingsplatz(s))return [s.papier?'Papierprobe':'Freies Gefecht · Übungshof',null]
- if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+uebung.length+' Waffen',null]
+ if(s.practice)return [s.drill?trialText(s):'Schiessstand · '+grundmodelle.length+' Grundmodelle',null]
  if(!f.call)return ['Rufknopf · Diana einweisen','call']
  if(!f.entry){
   if(s.armory===5&&!s.legacyVan&&s.t-s.vanAt<2.65){

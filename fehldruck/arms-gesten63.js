@@ -1,3 +1,4 @@
+import {arsenal100} from './arsenal100-profile.js'
 // Die Handkamera rechnet mit der Simulationszeit. Keine Timer, keine
 // Änderungen an Zielrichtung, Schussstreuung oder Waffenzustand.
 import {pruefung63} from './arsenal63-profile.js'
@@ -16,6 +17,10 @@ const impuls={
  stgw57:[.191,.57,.121,.061,14],ksg:[.165,.48,.15,.07,18],
  g11:[.236,.61,.072,-.018,9],sw500:[.138,.53,.187,-.114,16],
  pkm:[.212,.48,.101,.056,13],c96:[.122,.34,.155,-.082,5]
+}
+for(const [id,p] of Object.entries(arsenal100)){
+ const {kick,settle,ads}=p.gun
+ impuls[id]=[.116+ads*.12,.36+.25*settle,.043+kick*.009,.024+ads*.08,2+kick*1.04]
 }
 export function rueckstoss63(id,u){
  const [spitze,kontakt,gegen]=impuls[id]

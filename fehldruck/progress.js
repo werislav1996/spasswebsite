@@ -4,7 +4,7 @@ import {gear,book,initialReserve} from './bilanz.js'
 import {outcome,endings} from './story.js'
 import {restore,save} from './save.js'
 import {editions,spielorte} from './extras.js'
-import {haupt,seite,vorschlag} from './trageplan.js'
+import {haupt,seite,vorschlag,grundmodelle} from './trageplan.js'
 import {setConfig,config,validConfig,targetSlot} from './ausruestung.js'
 import {GUNS,makeGun,applyDefault,variantFor,fitVariant} from './weapons.js'
 import {newGame} from './mission.js'
@@ -31,7 +31,7 @@ function record(key){
 }
 // Ein Fund pro Modell über alle SWISSMAN-Läufe. Parallele Tabs können
 // verschiedene Funde verbuchen, ohne eine gemeinsame Liste zu überschreiben.
-const sammelbar=Object.keys(GUNS).filter(id=>id!=='dual')
+const sammelbar=grundmodelle
 export const waffenfunde=()=>new Set(sammelbar.filter(id=>read('fund.'+id)==='1'))
 export function vermerkeFund(id){
  if(!sammelbar.includes(id)||read('fund.'+id)==='1')return null

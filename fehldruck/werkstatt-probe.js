@@ -1,5 +1,6 @@
 // Eigenes Exemplar, dieselben Simulationsschritte wie im Spiel. Die Zeitachse
 // kann rückwärts laufen, ohne Munition zu buchen oder Töne erneut auszugeben.
+import {huelsen100} from './arsenal100-mechanik.js'
 import {config} from './ausruestung.js'
 import {createWeapons,current,updateWeapons,supplies,capacity,planConfig,usesMagazine} from './weapons.js'
 import {setRounds,addReserve,reserveOf} from './munition.js'
@@ -15,8 +16,8 @@ function entladen(w){
   g.chambers.fill('spent')
   g.chamberLoads.fill(null)
  }
- if(['double','revolver','gl','flare','sechser','sw500'].includes(g.id))g.spent=n
- if(g.akimbo&&g.id==='revolver')g.leftSpent=n
+ if(huelsen100(g.id)||['double','revolver','gl','flare','sechser','sw500'].includes(g.id))g.spent=n
+ if(g.akimbo&&(g.id==='revolver'||huelsen100(g.id)))g.leftSpent=n
  supplies(w,true)
 }
 

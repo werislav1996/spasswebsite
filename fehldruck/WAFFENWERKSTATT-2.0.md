@@ -1,6 +1,6 @@
 # FEHLDRUCK · Waffenwerkstatt 2.0
 
-Von den 63 Grundmodellen der Werkstatt haben 61 je zwei alternative Gehäuse. Das ergibt **122 Umbauten**. Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
+Von den 100 Grundmodellen der Werkstatt haben 98 je zwei alternative Gehäuse. Das ergibt **196 Umbauten**. Die folgenden Tabellen beschreiben die ursprünglichen 63 Modelle. Die [37 Neuzugänge](ARSENAL100.md) bringen je zwei zusätzliche Formen mit. Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
 
 [**Neu in 2.1** · Doppeltrommeln, Nagelrollen, lange Kästen, Bolzenkassette und Schäfte](WAFFENWERKSTATT-2.1.md)
 
@@ -29,7 +29,7 @@ Unter **Archiv → 3D-Werkstatt öffnen** ein Modell wählen. **Gehäuse**, **Sc
 
 Bei der **AWM** und der **PKM** lässt sich der Schaft ebenfalls erstmals abnehmen. Die PKM behält ihre bisherige Munitionszuführung.
 
-**Wärmebild** ist für AWM, Barrett M82A1, Solothurn S18-1000, HK G28 und M202 FLASH verfügbar. Beim Anlegen erscheint die Szene in Graustufen wie in der AC-130. Personen und warme Fahrzeugteile heben sich hell ab. Deckung verdeckt die entsprechenden Körperteile. Mit **M** wechselt die Vergrösserung zwischen 2× und 5×.
+**Wärmebild** ist für AWM, Barrett M82A1, Solothurn S18-1000, HK G28, Barrett M95 und M202 FLASH verfügbar. Beim Anlegen erscheint die Szene in Graustufen wie in der AC-130. Personen und warme Fahrzeugteile heben sich hell ab. Deckung verdeckt die entsprechenden Körperteile. Mit **M** wechselt die Vergrösserung zwischen 2× und 5×.
 
 ## Gehäuse im Spiel
 

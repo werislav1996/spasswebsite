@@ -1,18 +1,27 @@
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
 import {klassen} from './trageplan.js'
 import {GUNS} from './weapons.js'
-import {neu63} from './arsenal63-profile.js'
+import {neu100} from './arsenal100-profile.js'
 import {art,fundplaetze} from './swiss-planmarke.js'
 import {rangVon} from './swiss-reihenfolge.js'
 import {atlas} from './swiss-atlas.js'
+import {canPair} from './ausruestung.js'
 
+// Alternative Bezeichnungen führen alle zum selben Exemplar.
+const suchnamen={
+ hs10:['HS-10','High Standard Model 10 Series B'],benelli:['M1014'],w1887:['M1887'],w1897:['M1897'],
+ p08:['Parabellum','Pistole 08'],p210:['Pistole 49'],saa:['Peacemaker','Colt SAA'],
+ mac10:['Ingram M10'],ppsh:['PPsch-41'],m92:['Beretta M9'],stg44:['MP 44'],g3:['G3'],
+ m1918:['Browning Automatic Rifle'],mag58:['MAG 58','M240'],dp27:['Degtjarjow','DP-28'],six12:['Prototyp']
+}
 const dmr=new Set(['svd','m14ebr','g28','sg550sn'])
 const index=new Map()
 const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1')
  .normalize('NFD').replace(/[^a-z0-9]/g,'')
 for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
- const namen=[id,GUNS[id].name,klasse]
+ const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
+ if(canPair(id))namen.push('Akimbo','Waffenpaar')
  if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
  const orte=fundplaetze(id).map(ort=>{
   const {n,nr,raum,traeger}=ort,{name,zone}=atlas[n-1]
@@ -21,7 +30,9 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  })
  index.set(id,orte)
 }
-export const modelle=[...index.keys()]
+// Neue Nummern folgen auf den vorhandenen Bestand. Die Auswahl bleibt nach Klasse gruppiert.
+const bisher=[...index.keys()].filter(id=>!neu100.includes(id))
+export const modelle=[...bisher,...neu100]
 function suchworte(suche){
  return suche.replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .split(/\s+/).map(norm).filter(Boolean)
@@ -33,7 +44,7 @@ export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const worte=suchworte(suche)
  return modelle.filter(id=>{
-  if(filter==='neu'&&!neu63.includes(id)||filter==='dmr'&&!dmr.has(id))return false
+  if(filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false
   if(status==='gefunden'&&!funde.has(id)||status==='offen'&&funde.has(id))return false
   return passend(id,worte)
  })

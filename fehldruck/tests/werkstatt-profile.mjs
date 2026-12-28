@@ -1,3 +1,4 @@
+import {neu37} from './arsenal100-liste.mjs'
 import {neu16} from './arsenal63-liste.mjs'
 // node tests/werkstatt-profile.mjs [unveränderte Ausgabe 0ac730a1/fehldruck]
 // Sollwerte aus der Abnahmetabelle, unabhängig von den Menüprofilen.
@@ -74,7 +75,7 @@ const lauf={K:'short',S:'standard',V:'long',H:'heavy',P:'precision'}
 const fest={match:'compensator',sturm:'brake',kurier:'suppressor',vss:'suppressor'}
 const ids=Object.keys(ziel)
 assert.equal(ids.length,47)
-assert.deepEqual(Object.keys(GUNS).sort(),[...ids,...neu16,'dual'].sort())
+assert.deepEqual(Object.keys(GUNS).sort(),[...ids,...neu16,...neu37,'dual'].sort())
 assert.deepEqual(Object.keys(sonder).sort(),[...Object.keys(VARIANTS),'dual'].sort())
 for(const [k,name] of Object.entries(sonder))assert.equal((VARIANTS[k]??GUNS[k]).name,name)
 const dual=upgradeGun({id:'dual',silencer:false,alt:false,fireAt:1})

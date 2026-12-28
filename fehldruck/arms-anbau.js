@@ -1,3 +1,4 @@
+import {magazin100} from './arms-arsenal100.js'
 import {magazin63} from './arms-arsenal63.js';
 // Beschläge montierter Exemplare. Das Grundmodell und seine Varianten
 // teilen die Aufnahme. Die zweite Hand besitzt eigene bewegliche Teile.
@@ -57,7 +58,8 @@ function magazine(a,witness,types){
  for(const k of types)if(k!=='standard'){
   const part=teil(g,'Magazin · '+k);part.userData.magazine=k;
   const n=capacity({id:a.id,magazine:k});
-  if(istTrommel(k))a.holds[k]=trommel(part,a,n);
+  if(a.neu?.hundert)a.holds[k]=magazin100(part,a,n,witness,k);
+  else if(istTrommel(k))a.holds[k]=trommel(part,a,n);
   else if(a.id==='rotation'&&k==='long'){
    drum(part,n);a.holds[k]=[-76,-124,11];
   }else if(a.id==='flamer')a.holds[k]=tank(part,n);
@@ -67,7 +69,7 @@ function magazine(a,witness,types){
   part.visible=false;
  }
 }
-const schiene={m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+const schiene={thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
@@ -80,7 +82,7 @@ function stuetze(a,k){
   if(a.bipod){for(const foot of a.bipod)pos.add(foot);return pos;}
   a.bipod=[];
   for(const i of seiten){
-   const f=teil(pos,'Stützfuss',26*i,-17,a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
+   const f=teil(pos,'Stützfuss',26*i,-17,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
    rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
    box(f,coal,8*i,0,-220,23,16,24);screw(f,8*i,0,-3,7);a.bipod.push(f);
   }

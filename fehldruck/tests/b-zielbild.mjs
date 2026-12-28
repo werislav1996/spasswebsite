@@ -7,7 +7,7 @@ import {newGame} from '../mission.js'
 import {canPair,config} from '../ausruestung.js'
 import {GUNS,current,makeGun,updateWeapons,commitConfig} from '../weapons.js'
 import {richtungen} from '../streuung.js'
-import {fadenkreuz} from '../zielbild.js'
+import {fadenkreuz,zielhand} from '../zielbild.js'
 
 const dt=1/120,cam={rotation:{y:0,x:.015},fov:67}
 const rund=n=>typeof n==='number'?+n.toFixed(8):n
@@ -110,6 +110,36 @@ else{
     assert.deepEqual(zeichnen(h,1),log,id+' · Akimbo im Anschlag')
    }
   }
+ }
+ // Links steht Martin am Rahmen der Logentür. Rechts ist freie Sicht.
+ for(const id of ['w1887','hs10','pistol']){
+  const {s,g,tick,shots,zeichnen}=stand(id)
+  Object.assign(g,{akimbo:true,left:g.mag,leftLoaded:true,turn:'L'})
+  Object.assign(s.p,{x:8.14,y:0,z:60,yaw:0,pitch:0,eye:1.65})
+  const links={fire:true,links:true,pressed:true,linksDruck:true}
+  assert.equal(zielhand(s).hand,'R')
+  const radius=kreuz(zeichnen())
+  // Bei Schrot muss das Kreuz die volle Streuung der Ladung anzeigen.
+  if(id!=='pistol'){
+   g.rounds=Array(g.mag).fill('slug')
+   assert(kreuz(zeichnen())<radius)
+   delete g.rounds
+  }
+  g.handwahl=true
+  const text=()=>zeichnen().filter(([k])=>k==='fillText').map(q=>q[1])
+  assert.deepEqual(text(),['L ×'])
+  tick(links)
+  assert.equal(shots.length,0)
+  assert.equal(zielhand(s).hand,'R')
+  tick({pressed:true,rechtsDruck:true})
+  assert.equal(shots[0].hand,'R')
+  g.left=0
+  assert.deepEqual(text(),['L 0'])
+  tick({},150)
+  g.left=1;g.handwahl=false;g.turn='L'
+  tick({pressed:true})
+  assert.equal(shots.at(-1).hand,'R')
+  assert.equal(shots.length,2)
  }
  for(const [id,q] of Object.entries(ref.garben)){
   const a=alt.garben[id],halb=['rotation','automatik'].includes(id)

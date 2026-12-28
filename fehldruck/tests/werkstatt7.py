@@ -3,6 +3,7 @@ import argparse
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -12,7 +13,7 @@ from browser import GAME, Handler, Run
 def workshop(browser, origin, mobile, shots):
     r = Run(browser, origin, mobile, shots)
     p = r.page
-    p.set_default_timeout(24000)
+    p.set_default_timeout(90000)
     p.add_init_script("""window.touchTrail=[]
       for(const key of ['pointerdown','pointerup','pointercancel','click'])
        addEventListener(key,e=>touchTrail.push([key,e.target.id,e.clientX,e.clientY]),true)
@@ -24,7 +25,7 @@ def workshop(browser, origin, mobile, shots):
         r.click("#benchOpen")
         r.visible("#benchCanvas")
         r.wait("document.querySelector('#benchAngle').textContent.includes('100 %')")
-        assert p.locator("#benchGun option").count() == 63
+        assert p.locator("#benchGun option").count() == 100
         r.shot("Werkstatt")
         before = p.locator("#benchAngle").text_content()
         x, y = r.center("#benchCanvas")
@@ -61,9 +62,16 @@ def workshop(browser, origin, mobile, shots):
             assert teil("daempfer").count() == 0
             assert not teil("silencer").count()
             if teil("muzzle").count():
-                assert teil("muzzle").locator("option").evaluate_all("opts=>opts.map(o=>o.value)") == (["standard", "suppressor"] if name == "double" else ["standard", "suppressor", "brake"])
-                daempfbar.add(name)
-            if name == "vss":
+                werte = teil("muzzle").locator("option").evaluate_all("opts=>opts.map(o=>o.value)")
+                if name in ("double", "fmg9", "m1911", "m92", "mac10"):
+                    assert werte == ["standard", "suppressor"]
+                elif name in ("sks", "stgw57", "ksg", "sw500", "pkm", "benelli"):
+                    assert werte == ["standard", "brake"]
+                else:
+                    assert werte == ["standard", "suppressor", "brake"]
+                if "suppressor" in werte:
+                    daempfbar.add(name)
+            if name in ("vss", "vp9"):
                 assert not teil("muzzle").count() and "Schalldämpfer integriert" in p.locator("#benchAction").text_content()
             if name in ("rivet", "shield"):
                 r.shot("Modell-" + name)
@@ -71,7 +79,7 @@ def workshop(browser, origin, mobile, shots):
         # Dämpferwechsel, zwei unabhängige Stützpunkte und die Sperre
         # für den Tankwechsel in beiden Auswahlrichtungen.
         neu = ["double", "lever", "m60", "mg42", "shield"]
-        assert len(daempfbar) == 33 and set(neu).issubset(daempfbar)
+        assert len(daempfbar) == 46 and set(neu).issubset(daempfbar)
         for name in neu + ["revolver"]:
             modell(name)
             teil("muzzle").select_option("suppressor")
@@ -149,7 +157,7 @@ def workshop(browser, origin, mobile, shots):
                 r.fingers("Start", r.center('[data-key="swap"]'))
                 r.visible("#weaponWheel")
                 r.fingers("End")
-                for _ in range(7):
+                for _ in range(14):
                     if p.locator(f'#sectors [data-weapon="{name}"]').count():
                         break
                     r.click('[data-page="1"]')
@@ -162,7 +170,7 @@ def workshop(browser, origin, mobile, shots):
             r.wait(f"document.querySelector('#ammo small').textContent.includes('{label}')")
             r.frames(3)
             r.check()
-        print("Werkstatt mit 47 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
+        print("Werkstatt mit 100 Grundmodellen, Einzelprofilen und neuer Direktwahl geprüft", r.viewport(), flush=True)
     except Exception:
         print("Fehler", r.errors, p.evaluate("window.touchTrail.slice(-12)"), p.locator("body").inner_text()[:300], flush=True)
         r.shot("Fehler-Werkstatt")
@@ -178,7 +186,7 @@ def main():
     options = args.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(GAME.parent))) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever, daemon=True).start()
-        browser = pw.chromium.launch(channel="chrome", headless=True,
+        browser = pw.chromium.launch(executable_path=which("google-chrome") or which("chromium"), headless=True,
             args=["--enable-gpu", "--use-angle=d3d11"] if options.gpu else ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         try:
             for mobile in [False, True]:

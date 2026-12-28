@@ -1,3 +1,5 @@
+import {getrennt} from './handwahl.js'
+import {art100} from './arsenal100-mechanik.js'
 import {predatorRest} from './swiss-adlerauge-drohnen.js'
 import {dachWaffe} from './swiss-dachstation.js'
 import {zeichen} from './aktionszeichen.js'
@@ -47,8 +49,10 @@ export function tastenbild(s,q,mobile){
  $('game').classList.toggle('bugplatz',bug)
  bugTasten(spiel,bug&&v.pave,mobile)
  touch.classList.toggle('padHinweis',pad)
- kurzinfo.hidden=!spiel||mobile&&!pad||!b&&!u
- if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':'B')+kurz(u,pad?'RB halten':'T'))
+ const a=g.akimbo&&!art100(g.id)&&!v&&!s.held&&!s.transit&&!s.sw?.adlerauge?.drohnen?.aktiv
+   ?{icon:'both',text:g.handwahl?'Handwechsel':'Getrennt'}:null
+ kurzinfo.hidden=!spiel||mobile&&!pad||!b&&!u&&!a
+ if(!kurzinfo.hidden)anzeige(kurzinfo,kurz(b,pad?'RB':'B')+kurz(u,pad?'RB halten':'T')+kurz(a,pad?'↑ + RB':'M'))
  if(!mobile)return f
  const dach=s.sw?.n===3&&dachWaffe(v)
  const schuss=dach||v&&['tank','heli','ac'].includes(v.kind),auto=v&&['car','tank'].includes(v.kind)
@@ -73,7 +77,11 @@ export function tastenbild(s,q,mobile){
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(dach&&key==='fire')a={icon:'fire',locked:v.look||v.hot||v.dach.blockiert}
+  if(getrennt(s)&&(key==='aim'||key==='fire')){
+   const links=key==='aim'
+   a={icon:'fire',text:links?'Links':'Rechts'}
+   if(!(links?g.left:g.mag))art='leer'
+  }else if(dach&&key==='fire')a={icon:'fire',locked:v.look||v.hot||v.dach.blockiert}
   else if(dach&&key==='aim')a={icon:'zoom',text:v.zoom?'Cockpit':'Optik',locked:v.look}
   else if((fern||luft?.art==='predator')&&key==='aim')a={icon:'zoom',text:(luft||drohne.aktiv).zoom?'1×':'3×'}
   else if(luft?.art==='predator'&&key==='use')a={icon:'exit',text:'Zurück'}

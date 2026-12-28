@@ -65,12 +65,12 @@ export function kennfarben(a){
   const q=group(parent,x,y,z);q.rotation.y=angle;q.scale.setScalar(size);
   binde(q,art,0,0);
  }
- if(a.id==='ksg')binde(a.neu.patrone,'neu',12,16);
+ if(a.neu?.patrone)binde(a.neu.patrone,'neu',a.neu.walze&&a.id!=='striker'?7:12,a.id==='ksg'?16:12);
  else if(a.id==='sw500'){
   a.neu.plaetze.forEach(({h,neu},i)=>{binde(h,'trommel',9,19,i);binde(neu,'neu',9,-8)});
  }else if(a.neu?.streifen){
   for(const q of a.neu.serie)binde(q,'neu',5.7,8);
- }else if(a.id==='pkm'){
+ }else if(a.neu?.glieder){
   a.neu.glieder.forEach((q,i)=>binde(q,'gurt',7.3,17,i));
  }else if(a.id==='sechser'){
   a.slots.forEach(({mark},i)=>binde(mark,'kammer',0,31,i));
@@ -148,7 +148,7 @@ export function zeigeLadung(a,g,r,rp){
    case 'altkasten':ladung=r&&rp<.80?vorher:vorn;break;
    case 'kasten':ladung=r&&rp>.389&&rp<.76?neu:vorn;break;
    case 'gurt':{
-    const neuAb=a.id==='pkm'?wechselMarken(a.id).insert:a.id==='gatling'?.60:.389;
+    const neuAb=a.neu?.glieder?wechselMarken(a.id).insert:a.id==='gatling'?.60:.389;
     const lock=a.id==='gatling'?.80:.76;
     ladung=r&&rp>=neuAb&&rp<lock?neu:folge?.[ix]??'normal';break;
    }

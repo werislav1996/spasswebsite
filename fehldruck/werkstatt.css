@@ -112,7 +112,7 @@
  #bench #benchTry{flex:1}
  #bench .benchSearch{flex-wrap:wrap;gap:6px;margin-bottom:10px}
  #bench .benchSearch label{flex-basis:100%}
- #bench .benchSearch [role=group]{flex:1}
+ #bench .benchSearch [role=group]{flex:1;flex-wrap:wrap}
  #bench .benchSearch button{flex:1;font-size:18px;white-space:nowrap;padding:6px 8px}
  #benchCount{font-size:12px}
 }

@@ -1,3 +1,4 @@
+import {arsenal100,neu100} from './arsenal100-profile.js'
 import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Reihenfolge in der Waffe ist Schussfolge. Der Sechser speichert die
 // Sorte dagegen an der physischen Kammer, auch wenn mehrere Plätze frei sind.
@@ -35,7 +36,8 @@ table.flare=['normal','smoke','signal']
 table.nail=['normal','marker','impulse']
 table.rivet=['normal','heavy','signal']
 table.harpoon=['normal','reel','buoy']
-export const schrot=id=>['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
+for(const id of neu100)table[id]=arsenal100[id].gun.pellets>1?['normal','slug']:id==='vp9'?standard:['normal','hard']
+export const schrot=id=>arsenal100[id]?.gun.pellets>1||['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
 export const modul=id=>['werfer','repetier','automatik','flamme'].includes(id)
 table.werfer=['normal','flash','gas','fire']
 for(const id of ['ksg','pump','double','rotation','spas','aa12','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']

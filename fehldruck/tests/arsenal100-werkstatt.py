@@ -1,0 +1,78 @@
+"""Die beiden Akimbo-Flinten in der echten WebGL-Werkstatt und am Schiessstand."""
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from shutil import which
+from threading import Thread
+from argparse import ArgumentParser
+from playwright.sync_api import sync_playwright
+from browser import GAME, Handler
+
+def pruefen(browser, url, mobil, pfad):
+    breite,hoehe = (390,844) if mobil else (1280,720)
+    ctx = browser.new_context(viewport={"width":breite,"height":hoehe}, is_mobile=mobil,has_touch=mobil)
+    p = ctx.new_page()
+    p.set_default_timeout(120000)
+    fehler=[]
+    p.on("pageerror",lambda e:fehler.append(str(e)))
+    p.on("response",lambda r:fehler.append(f"{r.status} {r.url}") if r.status>=400 else None)
+    klick=p.tap if mobil else p.click
+    def bild(name):
+        p.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
+        if pfad:
+            pfad.mkdir(parents=True,exist_ok=True)
+            p.screenshot(path=pfad/f"{name}-{breite}.png")
+        assert not fehler,fehler
+    try:
+        p.goto(url,wait_until="domcontentloaded")
+        klick('#archiveButton')
+        klick('#benchOpen')
+        klick('[data-katalog="neu"]')
+        assert p.locator('#benchGun option').count()==37
+        klick('[data-katalog="akimbo"]')
+        assert p.locator('#benchGun option').count()==20
+        p.fill('#benchSearch','Flinten')
+        assert p.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)')==['w1887','hs10']
+        ident='hs10' if mobil else 'w1887'
+        p.select_option('#benchGun',ident)
+        p.select_option('#benchParts [data-part="gehaeuse"]','langrahmen')
+        p.select_option('#benchParts [data-part="akimbo"]','true')
+        assert p.locator('#benchSaved').text_content()=='Gespeichert'
+        p.evaluate("document.querySelector('#bench').scrollTop=0")
+        assert p.evaluate("bench.scrollWidth<=bench.clientWidth")
+        bild(ident)
+        for art in ('inspect','reload','shot'):
+            klick(f'#benchClips [data-clip="{art}"]')
+            p.wait_for_function("key=>benchCanvas.dataset.clip===key",arg=art)
+            p.eval_on_selector('#benchTime',"""(u)=>{u.value=Math.min(.51,u.max/2);u.dispatchEvent(new Event("input"))}""")
+            bild(ident+'-'+art)
+        klick('#benchTry')
+        p.wait_for_function("name=>document.querySelector('#ammo small')?.textContent.includes(name)",arg="High Standard" if mobil else "Winchester")
+        p.wait_for_function("()=>document.querySelector('#ammo').textContent.includes('Akimbo')")
+        # Erst nach der Montage der zweiten Waffe sind beide Magazine geladen.
+        p.wait_for_function("n=>ammo.textContent.includes('L '+n+' | R '+n)",arg=4 if mobil else 5)
+        p.wait_for_timeout(1150)
+        bild(ident+'-stand')
+        print(ident,'Werkstatt, Handkamera und Schiessstand bestanden',flush=True)
+    except Exception:
+        print(fehler,p.locator('#ammo').text_content(),flush=True)
+        if pfad:
+            p.screenshot(path=pfad/f'fehler-{breite}.png')
+        raise
+    finally:
+        ctx.close()
+
+if __name__=='__main__':
+    parser=ArgumentParser()
+    parser.add_argument('--bilder',type=Path)
+    args=parser.parse_args()
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=GAME.parent)) as host,sync_playwright() as pw:
+        Thread(target=host.serve_forever,daemon=True).start()
+        browser=pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),
+            args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        try:
+            for mobil in (False,True):
+                pruefen(browser,f'http://127.0.0.1:{host.server_port}/fehldruck/',mobil,args.bilder)
+        finally:
+            browser.close()
+            host.shutdown()

@@ -35,9 +35,17 @@ export const tests={
  flare:['hits',5],rivet:['hits',10],shield:['hits',12],flamer:['kills',6],
  mp5:['hits',30],uzi:['kills',10],sg550:['heads',6],akm:['kills',12],
  m82:['heads',4],gl:['kills',4],rocket:['kills',4],taser:['hits',6],
- eagle:['ruhig',6],sechser:['kills',5],rotation:['kills',10],quad:['kills',6],gatling:['kills',16]
+ eagle:['ruhig',6],sechser:['kills',5],rotation:['kills',10],quad:['kills',6],gatling:['kills',16],
+ w1887:['paar',3],hs10:['paar',4],benelli:['kills',9],w1897:['kills',7],striker:['hits',48],
+ shockwave:['kills',6],six12:['hits',36],
+ p08:['paar',3],saa:['paar',2],m1911:['paar',4],vp9:['heads',3],m92:['paar',5],rhino:['kills',7],p210:['heads',5],
+ ppsh:['hits',41],thompson:['kills',12],mp40:['hits',26],mac10:['paar',6],vz61:['paar',4],
+ garand:['heads',4],fal:['kills',10],an94:['hits',24],stg44:['kills',11],wa2000:['heads',6],
+ mosin:['heads',4],g3:['hits',20],sg553:['kills',12],
+ mg34:['hits',42],m1919:['hits',50],lewis:['hits',32],chauchat:['kills',9],m95:['heads',4],
+ bren:['kills',12],dp27:['hits',36],m1918:['hits',24],mag58:['kills',15],rpd:['hits',40]
 }
-export const terms={ruhig:'Kontrollierte Einzeltreffer',heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
+export const terms={paar:'Akimbo · Abschüsse je Hand',ruhig:'Kontrollierte Einzeltreffer',heads:'Kopftreffer mit Abschluss',kills:'Abschüsse',hits:'Treffer'}
 export const limits={story:330,tower:245,depot:240,port:285,tunnel:240,vault:225,bahnhof:180,hotel:180,server:180,zug:180,sturm:180,villa:180,zweite:1080}
 export const timeUsed=s=>(s.elapsed??s.uiTime??s.t)+(s.penalty||0)
 export const limitFor=s=>limits[s.op||'story']
@@ -53,6 +61,7 @@ function restoreBook(){
  for(const id of Object.keys(GUNS)){
   const g=b.guns[id]=empty()
   if(id==='eagle')g.ruhig=0
+  if(tests[id][0]==='paar')g.links=g.rechts=0
   for(const k of Object.keys(g))g[k]=bounded(data?.guns?.[id]?.[k])
  }
  b.history={}
@@ -90,7 +99,13 @@ function restoreBook(){
 }
 export function validRun(id){return typeof id==='string'&&/^[a-zA-Z0-9_-]{5,96}$/.test(id)}
 export function issueId(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
-export const mastered=(b,id)=>b.guns[id][tests[id][0]]>=tests[id][1]
+// Die schwächere Seite bestimmt den Fortschritt. Im Speicher stehen nur
+// die beiden echten Zähler, so kann kein veralteter Summenwert mitreisen.
+export function fortschritt(b,id){
+ const g=b.guns[id],feld=tests[id][0]
+ return feld==='paar'?Math.min(g.links,g.rechts):g[feld]
+}
+export const mastered=(b,id)=>fortschritt(b,id)>=tests[id][1]
 export const masters=b=>Object.keys(tests).filter(id=>b.guns[id]&&mastered(b,id))
 export function unlock(b){return b.totals.clears+masters(b).length+Object.keys(historisch).filter(id=>b.history?.[id]?.hits>=historisch[id]).length+Object.keys(b.best).filter(id=>b.best[id].hits>=drills[id][2]).length}
 export const book=restoreBook()
@@ -203,7 +218,11 @@ export function recordEvent(s,e){
    g.hits+=e.pellets??1
    if(id==='eagle'&&e.ruhig&&!e.akimbo)g.ruhig++
   }
-  else if(e.type==='kill'&&!e.ko){g.kills++;if(e.head)g.heads++}
+  else if(e.type==='kill'&&!e.ko){
+   g.kills++
+   if(e.head)g.heads++
+   if(tests[id][0]==='paar'&&e.akimbo&&(e.hand==='L'||e.hand==='R'))g[e.hand==='L'?'links':'rechts']++
+  }
   else return
   dirty=true
   if(!before&&mastered(book,id)){

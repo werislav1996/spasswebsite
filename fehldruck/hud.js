@@ -14,8 +14,7 @@ import {zeichen} from './aktionszeichen.js'
 import {modus} from './aktionen.js'
 import {eingabeart} from './eingabeart.js'
 import {unterName,unterVorrat,unterStatus} from './unterlauf.js'
-import {naechste} from './streuung.js'
-import {fadenkreuz,vergleich} from './zielbild.js'
+import {zielhand,fadenkreuz,vergleich} from './zielbild.js'
 import {book,mastered} from './bilanz.js'
 import {istTrommel,slotNumber,trommelName} from './ausruestung.js'
 import {karte,reihe} from './trageplan.js'
@@ -259,11 +258,11 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
   const info=karte(s.w,s.w.slot)
   const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '
-  const nextLoad=cartridge(s.w,gun,gun.akimbo?naechste(s)[0]?.hand:undefined),remaining=reserveOf(gun,gun.selected??'normal')
+  const nextLoad=cartridge(s.w,gun,gun.akimbo?zielhand(s)?.hand:undefined),remaining=reserveOf(gun,gun.selected??'normal')
   const art=gun.id==='xm25'?' · '+(gun.luft?'Luft':'Aufschlag')+' · '+loadName(gun.id,nextLoad):gun.id==='quad'?' · '+loadName(gun.id,nextLoad)+(gun.seek?' · Zielsuche':' · Frei'):
    ['mg42','pkm'].includes(gun.id)?' · Hitze '+Math.round(heatAt(gun,t)*100)+' % · '+loadName(gun.id,nextLoad):
    gun.id==='spas'?' · '+(gun.fireMode==='pump'?'Pumpe':'Halbauto')+' · '+loadName(gun.id,nextLoad):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
-  const kammer=['sechser','sw500'].includes(gun.id)?' · K'+(gun.chamber+1):''
+  const kammer=gun.akimbo?(gun.handwahl?' · L/R':' · Wechsel'):['sechser','sw500'].includes(gun.id)?' · K'+(gun.chamber+1):''
   const u=gun.under,an=u?.active,leere=an&&!u.rounds.length
   $('ammo').classList.toggle('modul',!!an)
   if(gun.ksg){

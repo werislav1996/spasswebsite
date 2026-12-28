@@ -1,4 +1,4 @@
-import {arsenal63,feld63} from './arsenal63-profile.js'
+import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 // Platz 1 und 2 sind die Langwaffen, der alte Index 0 bleibt Platz 3.
 // Die Prüfung kennt weder die Oberfläche noch den laufenden Spielstand.
 const plätze=[1,2,0]
@@ -7,9 +7,9 @@ export const slotNumber=index=>plätze.indexOf(index)+1
 import {schaefte,laeufe,schlitten,muendungen,festeMündung,festerLauf,griffExtras,extras47,klappbar,neu47,
  schaftText,griffText,ausbauText,gehaeuse} from './werkstatt-teile.js'
 export {klappbar,wirksamerSchaft,festeMündung} from './werkstatt-teile.js'
-const nurSeite=['sw500','c96','pistol','compact','revolver','eagle','taser','g18','b93']
-const mp=['mp9','fmg9','mp','mp5','uzi','p90','vector','mp7','bizon']
-const paar=['mp9','fmg9','pistol','compact','revolver','eagle','mp','mp5','uzi','g18','b93','mp7']
+const nurSeite=[...neu63.filter(id=>arsenal63[id].klasse==='Kurzwaffen'),'pistol','compact','revolver','eagle','taser','g18','b93']
+const mp=[...neu63.filter(id=>arsenal63[id].klasse==='Maschinenpistolen'),'mp','mp5','uzi','p90','vector','mp7','bizon']
+const paar=[...neu63.filter(id=>arsenal63[id].paar),'pistol','compact','revolver','eagle','mp','mp5','uzi','g18','b93','mp7']
 const lang=['carbine','sg550','akm','lmg','lever','scar','aug','famas','g36c','m60','mg42']
 const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
@@ -44,7 +44,7 @@ const modi={...feld63('modus'),
 }
 const einzel=['single']
 export const fireModes=id=>Object.hasOwn(modi,id)?modi[id]:einzel
-export const burstSize=id=>id==='compact'||id==='vector'?2:id==='lmg'?5:3
+export const burstSize=id=>id==='compact'||id==='vector'||id==='an94'?2:id==='lmg'?5:3
 const integrierte={p90:'reflex',aug:'carry',famas:'carry'}
 const grundOptik=id=>arsenal63[id]?arsenal63[id].visier[0]:fern.includes(id)?'scope':integrierte[id]??'iron'
 const optikTabelle={...feld63('visier'),
@@ -71,7 +71,7 @@ const zusatzZoom=optic=>['hybrid','side','thermal'].includes(optic)
 // Die bisherigen Trommeln bleiben unter ihrem gespeicherten Schlüssel erhalten.
 export const istTrommel=k=>k==='drum'||k==='twin'||k==='coil'
 export const doppeltrommel=(id,k='drum')=>k==='twin'||k==='drum'&&(id==='carbine'||id==='g36c')
-export const trommelName=(id,k)=>k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
+export const trommelName=(id,k)=>id==='lewis'?'Tellermagazin':k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
 const magazin={...feld63('magazine'),
  pistol:{standard:12,long:17,drum:32},compact:{standard:9,long:12,drum:24},eagle:{standard:7,long:9,drum:15},
  mp:{standard:30,long:40,drum:60,twin:90},mp5:{standard:30,long:40,drum:50},uzi:{standard:32,long:40,drum:50},
@@ -353,7 +353,7 @@ export function groups(g,variant=g.variant??null){
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':v==='pump'?'Nach jedem Schuss von Hand repetieren.':'Ein Schuss pro Impuls.')))
  const typen=Object.keys(magazin[id])
  if(typen.length>1){
-  const ort={pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
+  const ort={mg34:'Gurt',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'

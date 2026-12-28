@@ -16,6 +16,7 @@ const farbe={
 const pistole=[106,20.3,24,.204,1],leicht=[103,19,22,.159,1],lang=[116,18,23,.31,4],
  schwer=[121,19.5,25,.255,5],werkzeug=[112,18,22,.11,2],holz=[117,18,23,.37,7];
 const formen={
+ p08:[107,18,23,.41,4],saa:[113,17,21,.38,10],m1911:pistole,m92:pistole,p210:leicht,vp9:leicht,rhino:schwer,mac10:leicht,vz61:leicht,
  pistol:pistole,compact:leicht,revolver:[118,18,23,.323,10],eagle:[112,24.4,26,.214,2],
  g18:pistole,b93:[112,20.5,23,.206,2],shield:pistole,taser:leicht,flare:leicht,mp:pistole,
  mp7:[106,21,22,.14,1],uzi:[111,21,22,.11,1],p90:[102,19,22,.28,1],vector:werkzeug,
@@ -128,7 +129,7 @@ function schale(p,seite,art,material,zier,b,y0,y1,d,z){
 }
 function farben(id,k){
  const akzent=farbe[id]||0xc79355;
- const holzgriff=['akm','mg42','double','lever','gl','vss','revolver','b93'].includes(id);
+ const holzgriff=['saa','p08','w1887','w1897','p210','garand','mosin','m1918','thompson','ppsh','akm','mg42','double','lever','gl','vss','revolver','b93'].includes(id);
  const basis=holzgriff?0x764128:id==='scar'?0x776449:['aug','sg550','m60'].includes(id)?0x545a43:0x262a30;
  const varianten={
   factory:[basis,holzgriff?0xa05e36:0x33393c,akzent],wood:[0x6a3821,0xab633a,brass],
@@ -213,12 +214,35 @@ function hebel(p,k){
   }
  }
 }
+// Bei Holzschäften ist der Griff ein nach hinten geneigter Hals.
+// Die kurze 590 endet ebenfalls in einem durchgehenden gebogenen Griff.
+function schafthals(p,id,k){
+ const frei=id==='shockwave',ende=frei?157:id==='w1887'?111:109
+ const c=k==='rubber'||frei&&k==='factory'?coal:k==='leather'?leather:k==='wood'?0xb06a3f:wood
+ const teile=[[2,-13,23,27],[29,-19,22,28],[55,-30,20,24],[ende-14,-46,22,24],[ende,-46,22,22]]
+ let alt
+ for(const [z,y,b,h] of teile){
+  const ring=rand.map(([x,v])=>[x*b,y-v*h,z,x,-v,0])
+  if(alt)for(let i=0;i<ring.length;i++){
+   const j=(i+1)%ring.length
+   facette(p,c,alt[i],ring[i],ring[j],alt[j])
+  }
+  alt=ring
+ }
+ bevel(p,frei?iron:c,0,-46,ende,44,44,5,8)
+ for(const s of seiten){
+  screw(p,s*21,-41,ende-19)
+  if(k==='leather'||k==='rubber')for(let i=0;i<6;i++)
+   box(p,k==='rubber'?iron:0x995534,20*s,-28-i*2,47+i*8,4,29,3,.18)
+ }
+}
 export function griffreihe(a,liste){
  a.schalen={};
  for(const k of liste){
   const name=({factory:'Seriengriff',rush:'Sportgriff',weight:'Ausgleichsgewicht',rubber:'Gummigriff'})[k]||'Griff · '+k;
   const p=a.schalen[k]=teil(a.body,name);p.visible=k==='factory';p.userData.griff=k;
-  if(a.id==='bar')hebel(p,k);
+  if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'].includes(a.id))schafthals(p,a.id,k);
+  else if(a.id==='bar')hebel(p,k);
   else handgriff(p,a.id,k==='carry'?'factory':k);
   if(k==='carry')traggriff(p);
  }

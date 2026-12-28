@@ -24,7 +24,7 @@ function probe(id,teile,leer,unterbrechen=false){
  g.mag=leer?0:Math.max(0,cap-2)
  if(id==='ksg')setRounds(g,Array(g.mag).fill('normal'))
  if(id==='quad')g.tubes=g.tubes.map((_,j)=>j<g.mag)
- if(['revolver','double','gl','flare','sechser','sw500'].includes(id))g.spent=cap-g.mag
+ if(['revolver','double','gl','flare','sechser','sw500','saa','rhino','six12','striker'].includes(id))g.spent=cap-g.mag
  if(g.akimbo){
   // Der Montageplan hat die zweite Hand bereits auf Kosten der Reserve
   // geladen. Beide Hände müssen schon beim Start zum Laden eingeplant
@@ -32,7 +32,7 @@ function probe(id,teile,leer,unterbrechen=false){
   if(g.reserve<=(leer?cap:2))supplies(w)
   assert(g.leftLoaded)
   g.left=leer?0:cap-1
-  if(id==='revolver')g.leftSpent=cap-g.left
+  if(id==='revolver'||id==='saa')g.leftSpent=cap-g.left
  }
  if(id==='sechser'||id==='sw500'){g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent');g.chamberLoads=g.chambers.map(k=>k==='live'?'normal':null)}
  const zweitVorher=g.mag
@@ -57,7 +57,8 @@ function probe(id,teile,leer,unterbrechen=false){
  }
  lesen()
  let zugang=false
- for(let j=0;j<740&&w.reload;j++){
+ assert(dauer<=10,id+' überschreitet das Speicherformat')
+ for(let j=0;j<Math.ceil(dauer/dt)+2&&w.reload;j++){
   if(!zugang&&s.t-r.start>.47){
    supplies(w,false,.37)
    zugang=true

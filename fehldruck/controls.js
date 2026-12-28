@@ -1,3 +1,4 @@
+import {getrennt} from './handwahl.js'
 import {uebung,uebungstasten,reihe,klassen,karte} from './trageplan.js'
 import {slotIndex,slotNumber} from './ausruestung.js'
 import {amBug,haltMs,radAktionen,waffenAktion,laufAktion} from './aktionen.js'
@@ -20,13 +21,19 @@ function at(e){
 // Die Reihenfolge gleicher Zeitstempel bleibt auch für zwei Finger stabil.
 export function timeline(){
  const queue=[]
- let held=Object.create(null)
+ let held=Object.create(null),getrennteTasten=false
  function put(time,key,value=true,persistent=false){
   let i=queue.length
   while(i&&queue[i-1].time>time)i--
   queue.splice(i,0,{time,key,value,persistent})
  }
- function sample(time){
+ function sample(time,manuell=false){
+  // Eine vor der Umstellung gehaltene Zieltaste ist kein neuer Abzug.
+  // Später gemeldete Flanken beider Seiten bleiben unabhängig benutzbar.
+  if(manuell!==getrennteTasten){
+   getrennteTasten=manuell
+   for(const k of ['mouseDown','mouseAim','touchLeft','fire','tapAim'])delete held[k]
+  }
   const i={}
   let n=0
   while(n<queue.length&&queue[n].time<=time){
@@ -41,12 +48,17 @@ export function timeline(){
    else i[key]=value
   }
   if(n)queue.splice(0,n)
+  if(manuell){
+   i.links=!!(held.mouseDown||held.touchLeft)
+   i.rechts=!!(held.mouseAim||held.fire)
+   if(i.linksDruck||i.rechtsDruck)i.pressed=true
+  }
   const key=k=>held[k]||0
   return {...i,x:key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')+key('stickX'),
    z:key('KeyW')-key('KeyS')+key('stickZ'),
    lean:key('KeyE')-key('KeyQ')+key('right')-key('left'),
-   sprint:!!(held.sprint||held.ShiftLeft||held.ShiftRight),aim:!!(held.tapAim||held.mouseAim),
-   fire:!!(held.mouseDown||held.fire),...(held.KeyB||held.touchAlt?{altHeld:true}:{}),hold:!!(held.hold||held.KeyF||held.touchHold)}
+   sprint:!!(held.sprint||held.ShiftLeft||held.ShiftRight),aim:!manuell&&!!(held.tapAim||held.mouseAim),
+   fire:manuell?i.links||i.rechts:!!(held.mouseDown||held.fire),...(held.KeyB||held.touchAlt?{altHeld:true}:{}),hold:!!(held.hold||held.KeyF||held.touchHold)}
  }
  function flush(){queue.length=0;held=Object.create(null)}
  function clearLook(){
@@ -60,22 +72,24 @@ export function weaponChoices(s){
  return reihe.map(slot=>({id:s.w.slots[slot]?.id??null,slot}))
 }
 export function nextWeapon(s,direction){
- const list=weaponChoices(s).filter(q=>q.id),n=list.length
- const g=current(s.w),i=list.findIndex(q=>s.practice?q.id===(g.akimbo&&g.id==='pistol'?'dual':g.id):q.slot===s.w.slot)
+ const list=weaponChoices(s).filter(q=>q.id&&q.id!=='dual'),n=list.length
+ const g=current(s.w),i=list.findIndex(q=>s.practice?q.id===g.id:q.slot===s.w.slot)
  return list[((i+Math.sign(direction))%n+n)%n]?.slot
 }
+// Das Kürzel 8 bleibt der zweiten Haltung der P226 vorbehalten. Im Rad
+// erscheint jedes Modell einmal, auch beim Weiterblättern mit dem Mausrad.
+export const radSeiten=klassen.flatMap(([titel,gruppe])=>{
+ const ids=gruppe.filter(id=>id!=='dual'),seiten=Math.ceil(ids.length/8)
+ // Gleichmässig verteilen, damit die letzte Seite keine Einzelwaffe enthält.
+ const ab=i=>Math.ceil(ids.length*i/seiten)
+ return Array.from({length:seiten},(_,i)=>[seiten>1?titel+' '+(i+1):titel,ids.slice(ab(i),ab(i+1))])
+})
 function weaponWheel(getState){
  const layer=$('weaponWheel'),disc=$('dial'),ring=$('sectors'),label=$('selection')
  const button=document.querySelector('[data-key=swap]'),inspect=$('inspect')
  const parts=$('waffengruppen'),edit=$('umbauen'),tau=2*Math.PI
  const leiste=$('radleiste')
- // Nur das Übungsrad blättert. Die Reihenfolge der Übungstasten bleibt gleich.
- // Ab neun Segmenten überdecken sich Beschriftungen und Füllstände.
- const seiten=klassen.flatMap(([titel,ids])=>{
-  if(ids.length<=8)return [[titel,ids]]
-  const mitte=Math.ceil(ids.length/2)
-  return [[titel+' I',ids.slice(0,mitte)],[titel+' II',ids.slice(mitte)]]
- })
+ const seiten=radSeiten
  let page=0
  let list=[],selected=-1,bounds=null,checkBounds=null
  function close(){
@@ -85,7 +99,7 @@ function weaponWheel(getState){
  }
  function show(openPage){
   if(!layer.hidden&&openPage==null)return
-  const s=getState(),g=current(s.w),active=s.practice&&g.id==='pistol'&&g.akimbo?'dual':g.id
+  const s=getState(),g=current(s.w),active=g.id
   list=weaponChoices(s)
   parts.hidden=!s.practice
   if(s.practice){
@@ -105,11 +119,11 @@ function weaponWheel(getState){
    const [x,y]=xy(a,35),gun=s.practice?(active===id?g:null):s.w.slots[slot]
    const name=id?(s.practice?GUNS[id].name:slotNumber(slot)+' · '+karte(s.w,slot).name):slotNumber(slot)+' · Leer'
    // Bei einem Übungskürzel gilt das tatsächlich vorhandene Exemplar,
-   // andernfalls die Werkstattvorgabe. Die Doppel-Korrex teilt die Pistole.
-   const key=id==='dual'?'pistol':id
+   // andernfalls die Werkstattvorgabe.
+   const key=id
    const muster=gun||id&&(s.w.slots.find(q=>q?.id===key)||s.w.rack?.[key]||applyDefault(s.w,makeGun(key)))
    const count=!id?'—':id==='bar'?'∞':gun?(gun.akimbo?gun.left+' | ':'')+gun.mag+(gun.zweitMag!=null?' | '+gun.zweitMag:'')+' + '+gun.reserve:
-    (id==='dual'||id!=='pistol'&&muster.akimbo?'2 × ':'')+capacity(muster)
+    (id!=='pistol'&&muster.akimbo?'2 × ':'')+capacity(muster)
    const rotate='',scale='',fit=name.length>9?' textLength="24" lengthAdjust="spacingAndGlyphs"':''
    const html='<g data-weapon="'+id+'" class="'+(id===active?'equipped':'')+'"><path d="'+path+'"/>'+
      '<text'+scale+rotate+fit+' x="'+x+'" y="'+(y-.35)+'">'+name+'</text><text'+rotate+' class="count" x="'+x+'" y="'+(y+4)+'">'+count+'</text></g>'
@@ -179,7 +193,7 @@ export function input(getState,getOptions,pause){
  function rotate(e){
   const s=getState(),v=e.rotationRate,now=at(e),seconds=(now-sensorAt)*.001
   sensorAt=now
-  if(!listening||s?.mode!=='play'||!(tapAim||mouseAim||s.w.aim>.5)||!v||
+  if(!listening||s?.mode!=='play'||getrennt(s)||!(tapAim||mouseAim||s.w.aim>.5)||!v||
     seconds<=0||seconds>.1||![v.beta,v.gamma].every(Number.isFinite))return
   const rad=(screen.orientation?.angle??window.orientation??0)*Math.PI/180
   const x=v.gamma*Math.cos(rad)+v.beta*Math.sin(rad),y=v.beta*Math.cos(rad)-v.gamma*Math.sin(rad)
@@ -289,8 +303,8 @@ export function input(getState,getOptions,pause){
   if(mobile)setTouch(false)
   benutzt('tastatur')
   if(!mouse.down(e))return
-  if(e.button===0){mouseDown=true;keep(e,'mouseDown',true);send(e,'pressed')}
-  if(e.button===2){mouseAim=true;keep(e,'mouseAim',true)}
+  if(e.button===0){mouseDown=true;keep(e,'mouseDown',true);send(e,getrennt(getState())?'linksDruck':'pressed')}
+  if(e.button===2){mouseAim=true;keep(e,'mouseAim',true);if(getrennt(getState()))send(e,'rechtsDruck')}
  })
  addEventListener('mouseup',e=>{
   mouse.up(e)
@@ -347,6 +361,8 @@ export function input(getState,getOptions,pause){
   e.preventDefault();q.target.setPointerCapture(id);pointers.set(id,q)
   if(kind==='walk'){
    stick.style.right='auto';stick.style.left=(x-stick.offsetWidth/2)+'px';stick.style.top=(y-stick.offsetHeight/2)+'px'
+  }else if(kind==='aim'&&getrennt(s)){
+   q.links=true;keep(e,'touchLeft',true);send(e,'linksDruck');button.classList.add('on')
   }else if(kind==='aim'){
    tapAim=!tapAim;keep(e,'tapAim',tapAim);button.classList.toggle('on',tapAim)
   }else if(kind==='use'){
@@ -368,7 +384,7 @@ export function input(getState,getOptions,pause){
    q.timer=setTimeout(()=>{if(pointers.get(id)===q)öffneRad(q)},Math.max(0,holdMs+q.start-performance.now()))
   }else if(['fire','left','right'].includes(kind)){
    keep(e,kind,true)
-   if(kind==='fire')send(e,'pressed')
+   if(kind==='fire')send(e,getrennt(s)?'rechtsDruck':'pressed')
   }else if(kind!=='look')send(e,kind)
   if(button&&kind!=='aim')button.classList.add('on')
  },{passive:false})
@@ -417,7 +433,7 @@ export function input(getState,getOptions,pause){
    return
   }
   if(q.kind==='drag')send(e,'drag',x/Math.min(innerWidth*.42,innerHeight*.57))
-  if(q.kind==='look'||q.kind==='fire'||q.kind==='alt'&&amBug(getState()))look(e,x,y)
+  if(q.kind==='look'||q.links||q.kind==='fire'||q.kind==='alt'&&amBug(getState()))look(e,x,y)
   q.x=e.clientX;q.y=e.clientY
  }
  addEventListener('pointermove',e=>{
@@ -441,6 +457,7 @@ export function input(getState,getOptions,pause){
    else if(!q.long&&passt(q)&&!laufAktion(getState())?.locked)send(e,'under')
    q.button.classList.remove('halten')
   }
+  if(q.links){keep(e,'touchLeft',false);q.button.classList.remove('on')}
   if(q.kind==='use')keep(e,'touchHold',false)
   pointers.delete(e.pointerId);clearTimeout(q.timer)
   if(q.kind==='walk'){
@@ -469,7 +486,11 @@ export function input(getState,getOptions,pause){
  }
  for(const k of ['pointerup','pointercancel','lostpointercapture'])addEventListener(k,release)
  function sample(time){
-  const i=buffer.sample(time),s=getState(),o=getOptions()
+  const s=getState(),manuell=getrennt(s),i=buffer.sample(time,manuell),o=getOptions()
+  if(manuell&&tapAim){
+   tapAim=false;buffer.put(time,'tapAim',false,true)
+   touch.querySelector('[data-key=aim]').classList.remove('on')
+  }
   if(s.sw?.griff&&focus(s)?.extra!==s.sw.griff.id)delete s.sw.griff
   if(puzzle())return {choose:i.choose,row:i.row,use:i.use,hold:i.hold,cancel:i.cancel,drag:i.drag,x:i.x}
   if(mouse.diagnose){i.pitchBefore=s.p.pitch;i.diagnose=true}
