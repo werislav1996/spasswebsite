@@ -2,6 +2,8 @@
 
 Von den 63 Grundmodellen der Werkstatt haben 61 je zwei alternative Gehäuse. Das ergibt **122 Umbauten**. Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
 
+[**Neu in 2.1** · Doppeltrommeln, Nagelrollen, lange Kästen, Bolzenkassette und Schäfte](WAFFENWERKSTATT-2.1.md)
+
 ## Bereits umgesetzt
 
 Unter **Archiv → 3D-Werkstatt öffnen** ein Modell wählen. **Gehäuse**, **Schaft** und **Magazin** lassen sich getrennt einstellen. **Seriengehäuse** stellt die ursprüngliche Form wieder her. Im Einsatz öffnet **U** den Umbau der gezogenen Waffe.
@@ -89,10 +91,10 @@ Die beiden mittleren Spalten nennen die auswählbaren Gehäuse so, wie sie im Me
 | --- | --- | --- | --- |
 | Dragunov SVD | **Kurzrahmen** · Freier Pistolengriff und kurzes Heck. | **Lochrahmen** · Durchgehender Lochrahmen. | Flache Trommel |
 | M14 EBR | **Kurzchassis** · Kurzer Rahmen mit freiem Vorderteil. | **Tiefchassis** · Tiefer, eckiger Präzisionsrahmen. | Trommel |
-| HK G28 | **Kurzfront** · Verkürzte Front und Abschluss am Griff. | **Offener Unterbau** · Langgezogener, offener Unterbau. | 30er-Trommel, später Doppeltrommel |
+| HK G28 | **Kurzfront** · Verkürzte Front und Abschluss am Griff. | **Offener Unterbau** · Langgezogener, offener Unterbau. | 30er-Trommel oder 45er-Doppeltrommel |
 | SIG SG 550-1 Sniper | **Flachrahmen** · Kurzes Heck mit flacher Oberseite. | **Bullpup** · Bullpup mit geradem Visierträger. | Sichtmagazin oder Trommel |
-| SKS | **Kurzholz** · Kurzer Holzrumpf. | **Sportchassis** · Moderner Rahmen mit getrenntem Griff. | Modellabhängiges Kastenmagazin |
-| Karabiner 31 | **Jagdrahmen** · Kurzer Vorderschaft aus Holz. | **Freies Chassis** · Freier, kantiger Sportgewehrrahmen. | Längerer Kasten |
+| SKS | **Kurzholz** · Kurzer Holzrumpf. | **Sportchassis** · Moderner Rahmen mit getrenntem Griff. | Kasten für 10 oder 20 Patronen |
+| Karabiner 31 | **Jagdrahmen** · Kurzer Vorderschaft aus Holz. | **Freies Chassis** · Freier, kantiger Sportgewehrrahmen. | Kasten für 6 oder 12 Patronen |
 | Winchester 1894 | **Kurzrahmen** · Kurzer Rahmen über dem Griff. | **Grossbügel** · Langes Gehäuse mit grossem Griffbogen. | Röhrenmagazin |
 | VSS Vintorez | **Kurzheck** · Kurzes Heck ohne Daumenloch. | **Offener Rahmen** · Langgezogener, offener Rahmen. | Einzeltrommel |
 | Remington 700 | **Kurzes Chassis** · Getrennter Griff und kurzer Vorderschaft. | **Sportchassis** · Breites Chassis mit grossem Ausschnitt. | Flache Trommel |
@@ -130,7 +132,7 @@ Die beiden mittleren Spalten nennen die auswählbaren Gehäuse so, wie sie im Me
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| Compoundarmbrust | **Kurzschiene** · Kurzer Schienenkörper. | **Offener Rahmen** · Offener Rahmen mit weit ausgeschnittenem Griff. | Bolzenkassette prüfen |
+| Compoundarmbrust | **Kurzschiene** · Kurzer Schienenkörper. | **Offener Rahmen** · Offener Rahmen mit weit ausgeschnittenem Griff. | Vierer-Bolzenkassette |
 | Pneumatisches Harpunengewehr | **Kurzgriff** · Kurzer Griffkörper. | **Doppelsteg** · Langer, geteilter Schienenrahmen. | Einzelharpune |
 | Druckluft-Nagelpistole | **Kompaktgehäuse** · Kurzer Werkzeugkörper. | **Pressbügel** · Bügelgehäuse wie bei einer Druckereimaschine. | Runde Nagelrolle |
 | Schweres Nagelgewehr | **Kurzheck** · Kurzes offenes Heck. | **Tiefrahmen** · Durchgehender Rahmen mit tiefem Vorderschaft. | Breite Nagelrolle |

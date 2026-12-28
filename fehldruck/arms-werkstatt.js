@@ -6,8 +6,8 @@ import {bullpupEnde} from './arms-rahmen.js';
 import {schaefte,klappbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
-const abstand={ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
- p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:290,m82:289};
+const abstand={m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
+ p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:78,m82:76};
 const anschlag={fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
@@ -106,10 +106,10 @@ export function anlegen(a){
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){
   // Kappe und versenkte Verriegelung bleiben am Ende des Gehäuses.
-  const z=({fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
+  const z=({m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
    scar:58,g36c:58,spas:55,aa12:55,vector:49,mp7:45,bizon:47,rivet:39})[id]??43;
   const p=a.abschluss=teil(a.body,'Abschlusskappe',0,-6,z);
-  const [breite,hoehe]=id==='xm25'?[89,94]:id==='fern'?[59,58]:id==='pkm'?[81,76]:a.neu?[57,58]:[44,44];
+  const [breite,hoehe]=id==='xm25'?[89,94]:id==='fern'?[59,58]:['m60','mg42','lmg','pkm','m82'].includes(id)?[76,74]:a.neu?[57,58]:[44,44];
   bevel(p,coal,0,0,0,breite,hoehe,11,7);
   bevel(p,iron,0,0,6,breite-10,hoehe-10,4,5);
   for(const i of s)barrel(p,steel,0,8,3.2,2,i*11);

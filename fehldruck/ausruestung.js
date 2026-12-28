@@ -68,24 +68,26 @@ function optics(id){
 const zusatzZoom=optic=>['hybrid','side','thermal'].includes(optic)
 // Die erste Zahl ist die Seriengrösse. Varianten ändern die Mündung oder
 // den Verschluss, keine davon verändert den Magazinschacht.
-export const doppeltrommel=id=>id==='carbine'||id==='g36c'
-export const trommelName=id=>doppeltrommel(id)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
+// Die bisherigen Trommeln bleiben unter ihrem gespeicherten Schlüssel erhalten.
+export const istTrommel=k=>k==='drum'||k==='twin'||k==='coil'
+export const doppeltrommel=(id,k='drum')=>k==='twin'||k==='drum'&&(id==='carbine'||id==='g36c')
+export const trommelName=(id,k)=>k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
 const magazin={...feld63('magazine'),
  pistol:{standard:12,long:17,drum:32},compact:{standard:9,long:12,drum:24},eagle:{standard:7,long:9,drum:15},
- mp:{standard:30,long:40,drum:60},mp5:{standard:30,long:40,drum:50},uzi:{standard:32,long:40,drum:50},
- carbine:{standard:20,long:30,drum:60},sg550:{standard:20,long:30,drum:60,clear:20},akm:{standard:30,long:40,drum:75},
+ mp:{standard:30,long:40,drum:60,twin:90},mp5:{standard:30,long:40,drum:50},uzi:{standard:32,long:40,drum:50},
+ carbine:{standard:20,long:30,drum:60},sg550:{standard:20,long:30,drum:60,clear:20},akm:{standard:30,long:40,drum:75,twin:100},
  rifle:{standard:5,long:8,drum:15},m82:{standard:5,long:10,drum:15},lmg:{standard:60,long:90,drum:120},
  pump:{standard:5,long:7},lever:{standard:7,long:9},rotation:{standard:12,long:20,box:8},
- nail:{standard:15,long:22,light:10},rivet:{standard:4,long:6,light:3,extra:8},fern:{standard:5,long:7,drum:12},
+ nail:{standard:15,long:22,light:10,coil:40},rivet:{standard:4,long:6,light:3,extra:8,coil:12},fern:{standard:5,long:7,drum:12},
  flamer:{standard:80,long:120,light:50},
- revolver:{standard:6},double:{standard:2},sechser:{standard:6},bow:{standard:1},
+ revolver:{standard:6},double:{standard:2},sechser:{standard:6},bow:{standard:1,cassette:4},
  shield:{standard:10,long:15,drum:25},gl:{standard:1},rocket:{standard:1},quad:{standard:4},gatling:{standard:120,pack:180},bar:{standard:1},
  taser:{standard:1},flare:{standard:1},dual:{standard:12},
- g18:{standard:17,long:24,extra:33,drum:50},b93:{standard:15,long:20,drum:40},p90:{standard:50,clear:50},
- vector:{standard:19,long:33,drum:50},mp7:{standard:20,long:30,extra:40,drum:60},bizon:{standard:48,long:64},
- scar:{standard:20,long:30,drum:50},aug:{standard:30,long:42,clear:30,drum:60},famas:{standard:25,long:30,drum:60},
+ g18:{standard:17,long:24,extra:33,drum:50,twin:64},b93:{standard:15,long:20,drum:40},p90:{standard:50,clear:50},
+ vector:{standard:19,long:33,drum:50,twin:70},mp7:{standard:20,long:30,extra:40,drum:60},bizon:{standard:48,long:64},
+ scar:{standard:20,long:30,drum:50,twin:80},aug:{standard:30,long:42,clear:30,drum:60},famas:{standard:25,long:30,drum:60},
  g36c:{standard:30,coupled:30,drum:60},vss:{standard:10,long:20,drum:30},spas:{standard:6,long:8},
- aa12:{standard:8,long:12,drum:20},m60:{standard:60,long:100,drum:150},mg42:{standard:50,long:100,drum:125},
+ aa12:{standard:8,long:12,drum:20,twin:32},m60:{standard:60,long:100,drum:150},mg42:{standard:50,long:100,drum:125},
  harpoon:{standard:1}
 }
 export function capacity(g,variant=null){
@@ -136,7 +138,7 @@ export function sperrgrund(id,c){
  }
  if(c.slide==='extended'&&c.barrel!=='long')return 'Extended braucht den verlängerten Lauf. Erst den Lauf verlängern oder einen anderen Schlitten wählen.'
  if(c.support!=='flamme')return ''
- if(c.magazine==='drum')return 'Die Trommel versperrt den Tankwechsel. Standardmagazin oder anderen Unterlauf wählen.'
+ if(istTrommel(c.magazine))return 'Die Trommel versperrt den Tankwechsel. Standardmagazin oder anderen Unterlauf wählen.'
  if(c.magazine==='coupled')return 'Der zweite Kasten blockiert den Tankwechsel. Einzelmagazin oder anderen Unterlauf wählen.'
  return ''
 }
@@ -359,9 +361,11 @@ export function groups(g,variant=g.variant??null){
    if(key==='clear')return o(key,'Transparent · '+n,'Füllstand und Ladeweg bleiben sichtbar.')
    if(key==='pack')return o(key,'Rucksack · '+n,'Grösserer Vorrat am Tragegestell.')
    if(key==='extra')return o(key,(id==='rivet'?'Grosskassette':'Extralang')+' · '+n,'Mehr Platz. Ein Umbau erzeugt keine Munition.')
-   if(key==='drum'){
+   if(key==='cassette')return o(key,'Bolzenkassette · '+n,'Ein Bolzen auf der Schiene, drei im Vorrat. Die Sehne spannt sich nach jedem Schuss.')
+   if(gross&&['sks','k31','c96'].includes(id))return o(key,'Langer Kasten · '+n,'Von oben mit bis zu zwei Ladehilfen nachfüllen. Bereits eingesetzte Patronen bleiben beim Abbruch erhalten.')
+   if(istTrommel(key)){
     const menge=g.akimbo?'Je Hand '+n+' Plätze. ':id==='g36c'?'Ein gemeinsamer Vorrat ohne Schwenken. ':''
-    return o(key,trommelName(id)+' · '+n,menge+'Anschlag und Wechsel dauern länger. Die Montage erzeugt keine Munition.')
+    return o(key,trommelName(id,key)+' · '+n,menge+'Anschlag und Wechsel dauern länger. Die Montage erzeugt keine Munition.')
    }
    const name=serie?(id==='aa12'?'Kasten':'Standard'):gross?(id==='rotation'?'Grosse Trommel':id==='flamer'?'Grosstank':'Lang'):key==='box'?'Kasten':'Leicht'
    const grund=serie?'Seriengewicht und normaler Wechsel.':gross?' Plätze mehr. Anschlag und Laden dauern länger.':' Plätze weniger. Schneller im Anschlag und beim Laden.'

@@ -350,7 +350,9 @@ export function attachBench(onclose,testen,vorschau){
    g.optic==='thermal'?'AC-130-Wärmebild · M wechselt zwischen 2× und 5×.':
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
-  el('Handling').textContent=g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
+  el('Handling').textContent=g.magazine==='coil'?'Nagelrolle mit '+spec.cap+' Plätzen. '+(id==='nail'?'Hochdruck verbraucht zwei Nägel pro Schuss.':'Der Durchschlag verbraucht zwei Bolzen pro Schuss.'):
+   g.magazine==='cassette'?'Vier Bolzen. Nach dem Schuss spannt die Stützhand die Sehne. R füllt die Kassette nach.':
+   g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
    g.magazine==='coupled'?'Kasten A und B behalten ihren eigenen Vorrat. Beim Schwenken bleibt die Reserve unverändert.':usesMagazine(id)&&spec.cap>1?'Nachladen → Taktisch behält das Restmagazin. Schnell wirft es ab. Im Spiel dafür zweimal kurz nachladen.':
    ({ksg:'Zwei Röhren mit je 7 Plätzen. Eine zugeführte Patrone zählt in ihrer ursprünglichen Röhre mit.',
     sw500:'Fünf feste Kammern. Mit Schnelllader rasten die freien Plätze gleichzeitig ein.',

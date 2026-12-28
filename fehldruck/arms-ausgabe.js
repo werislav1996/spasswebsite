@@ -176,17 +176,18 @@ function lang(a,{witness,ironSights}){
 function schwer(a,{witness,scope,ironSights}){
  const g=a.body,rail=a.returning=group(g);rail.name='Rücklauf';
  bevel(g,0x514d44,0,-1,-117,78,90,405,15);
- bevel(g,blau,0,-7,173,71,83,216,14);bevel(g,K,0,-23,286,78,128,36,13);
- bevel(g,iron,0,28,184,61,42,153,7);
+ const heck=a.serieSchaft=group(g);heck.name='Serienschaft';
+ bevel(heck,blau,0,-7,173,71,83,216,14);bevel(heck,K,0,-23,286,78,128,36,13);
+ bevel(heck,iron,0,28,184,61,42,153,7);
  // Sichtbare Wangenauflage, wenn die hohe Optik abgenommen ist.
- bevel(g,coal,0,49,192,54,6,112,3);
+ bevel(heck,coal,0,49,192,54,6,112,3);
  for(let j=0;j<9;j++){
   const z=148+j*10;
-  box(g,iron,0,53,z,49,2,5);
-  for(const i of signs)box(g,steel,i*25,51,z,3,3,5);
+  box(heck,iron,0,53,z,49,2,5);
+  for(const i of signs)box(heck,steel,i*25,51,z,3,3,5);
  }
- for(const i of signs)box(g,brass,18*i,51,123,4,3,26);
- box(g,K,0,51,121,27,4,17);box(g,steel,0,54,121,14,1.5,3);
+ for(const i of signs)box(heck,brass,18*i,51,123,4,3,26);
+ box(heck,K,0,51,121,27,4,17);box(heck,steel,0,54,121,14,1.5,3);
  for(let i=0;i<22;i++)box(g,coal,0,49,66-i*16,43,8,10);
  for(const i of signs){
   box(g,steel,39*i,18,-97,3,4,351);

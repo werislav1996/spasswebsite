@@ -128,10 +128,48 @@ export function querrolle(g,a,n){
  g.userData.unten=[x,y-r-7,0];
  return [x-side*(b+10),y-8,r*.28];
 }
+// Zwei Rollen mit gemeinsamem Zubringer. Die Grösse berücksichtigt
+// Griff, Magazinsitz und Stützhand des jeweiligen Modells.
+const haelften={
+ g18:[-145,36,47],mp:[-98,45,54],vector:[-108,43,55],
+ akm:[-112,55,75],scar:[-102,52,71],g28:[-98,49,68],aa12:[-111,61,89]
+}
+export function nagelrolle(g,a,n){
+ const schwer=a.id==='rivet',y=schwer?-92:-65,r=schwer?69:57,b=schwer?43:34
+ const farbe=schwer?0xe27624:0xf3b32d
+ const f=group(g,0,y,0);f.name='Nagelrolle';f.rotation.y=Math.PI/2
+ const hals=schwer?99:87
+ bevel(g,iron,0,y+hals/2,0,36,hals,schwer?72:55,6)
+ for(const i of beidseits)box(g,farbe,i*18,y+hals-14,0,4,21,44)
+ barrel(f,coal,0,0,r,2*b)
+ grundplatte(f,r,b,farbe,steel)
+ for(let j=0;j<12;j++){
+  const t=PI*j/6
+  box(f,iron,r*Math.sin(t),r*Math.cos(t),0,9,5,2*b-10,0,0,-t)
+ }
+ const ringe=group(f);ringe.name='Sichtpatronen'
+ for(let j=0;j<n;j++){
+  const t=PI*2*j/n,x=Math.sin(t)*r*.72,h=Math.cos(t)*r*.72
+  for(const i of beidseits){
+   barrel(f,K,h,i*(b+5),schwer?7:3.1,3,x)
+   barrel(ringe,nickel,h,i*(b+7),schwer?5:2.2,3,x)
+  }
+  if(!j)ringe.userData.indices=ringe.userData.build.i.length
+ }
+ for(const i of beidseits)legend(f,String(n),0,0,i*(b+10),r*.51,r*.29,i<0?PI:0,0,'#fff4cd')
+ const nagel=group(g,0,y+hals,0);nagel.name='Zubringerpatrone'
+ barrel(nagel,nickel,0,0,4,schwer?68:47)
+ barrel(nagel,steel,0,schwer?34:23,7,3)
+ g.userData.plakette=[-a.side*(b+11),y-r*.41,0,-a.side*PI/2]
+ g.userData.unten=[0,y-r-6,0]
+ return [-a.side*(b+12),y,9]
+}
 export function trommel(g,a,n){
- if(schacht[a.id])return querrolle(g,a,n);
- const {id,side}=a,[y,r,d,c,akzent]=form[id];
- const paar=doppeltrommel(id),anschluss=['pistol','compact','eagle','shield'].includes(id)?94:7;
+ const {id,side}=a,key=g.userData.magazine;
+ if(key==='coil')return nagelrolle(g,a,n);
+ if(schacht[id]&&key!=='twin')return querrolle(g,a,n);
+ const [y,r,d]=key==='twin'?haelften[id]:form[id],c=form[id][3],akzent=form[id][4];
+ const paar=doppeltrommel(id,key),anschluss=['pistol','compact','eagle','shield'].includes(id)?94:7;
  const hals=anschluss>10?25:32,tiefe=d*.73;
  const h=anschluss-y-(paar?0:.6*r);
  bevel(g,iron,0,anschluss-h/2,0,hals,h,tiefe,4);
@@ -143,7 +181,7 @@ export function trommel(g,a,n){
  barrel(mund,brass,0,2,5.4,tiefe-6);barrel(mund,nickel,0,tiefe/2-1,6,2);
  oval(mund,akzent,0,0,-tiefe/2+3,5,5,9);
  const panel=group(g);panel.name='Sichtpatronen';panel.userData.felder=10;
- const links=paar?-51:0;
+ const links=paar?-(r+2):0;
  g.userData.unten=[0,y-r-7,0];
  for(const x of paar?[links,-links]:[0]){
   const f=group(g,x,y,0);f.name=paar?'Doppeltrommel · '+(x<0?'links':'rechts'):'Trommel · '+id;

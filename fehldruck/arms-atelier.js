@@ -3,7 +3,7 @@
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,orange,
   group,box,oval,cyl,barrel,rod,bevel,screw,legend,wear,streak} from './arms-mesh.js';
 
-import {querrolle} from './arms-trommel.js';
+import {querrolle,nagelrolle} from './arms-trommel.js';
 import {capacity} from './ausruestung.js';
 
 const teal=0x36d2b9,blue=0x214063,yellow=0xfacb32;
@@ -229,6 +229,10 @@ function nail(a,{ironSights,witness}){
     screw(g,side*38,8,19,5);wear(g,side*38.2,-20,-86,89,180+side,orange,nickel);
   }
   barrel(nose,coal,10,-342,22,12);barrel(nose,K,10,-349,14,3);
+  const rolle=a.nagelrolle=hinge(g,'Rollenmagazin',0,-24,-167);
+  nagelrolle(rolle,a,capacity({id:a.id,magazine:'coil'}));
+  a.rollenNaegel=rolle.getObjectByName('Sichtpatronen');
+  a.ersterNagel=rolle.getObjectByName('Zubringerpatrone');
   const rail=a.rail=hinge(g,'Nagelschiene',0,-85,-167);
   bevel(rail,steel,0,0,0,37,128,88,6);
   bevel(rail,coal,0,-65,0,43,16,93,5);

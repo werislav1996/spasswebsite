@@ -123,12 +123,19 @@ export function workPose(a,g,w,t,v){
     break;
   case 'nail':{
     const lift=v.lift=pulse(rp,.187,.375,.404,.681);
-    const size=1+(cap-15)*.049;
+    const rolle=g.magazine==='coil';
+    a.nagelrolle.visible=rolle;a.rail.visible=!rolle;
+    a.nagelrolle.position.set(-107*lift,-24-193*lift,-167+48*lift);
+    a.nagelrolle.rotation.z=-.53*lift;
+    const size=rolle?1:1+(cap-15)*.049;
     a.rail.scale.y=size;
     a.rail.position.set(-76*lift,-85-164*lift-64*(size-1),-167+63*lift);
     a.rail.rotation.z=-.36*lift;
-    const count=reload&&rp>.4&&rp<.7?Math.min(cap,reload.initial+g.reserve):g.mag;
-    fill(a.nails,count);
+    const count=reload&&rp>.4&&rp<.7?Math.min(cap,behalten(reload)+menge(g)):g.mag;
+    if(rolle){
+      fill(a.rollenNaegel,count);
+      a.ersterNagel.visible=count>0;
+    }else fill(a.nails,count);
     a.catch.position.y=48-count*96/22;
     a.nose.position.z=(mostRecent?.alt?26:16)*pulse(age,0,.022,.028,.084);
     const valve=v.valve=Math.max(pulse(rp,.72,.812,.862,.95),weight*pulse(u,.29,.394,.506,.613),select);
@@ -185,7 +192,8 @@ export function workHands(a,main,off,v,track){
     track(off.g,a.mag,-14,-7,4,.08,-.02,.19,probe);
     break;
   case 'nail':
-    track(off.g,a.rail,-22,-25,-7,.012,.04,.23,pulse(rp,.04,.164,.647,.755));
+    if(a.nagelrolle.visible)track(off.g,a.nagelrolle,-48,-69,0,.18,.21,.72,pulse(rp,.04,.164,.647,.755));
+    else track(off.g,a.rail,-22,-25,-7,.012,.04,.23,pulse(rp,.04,.164,.647,.755));
     track(off.g,a.valve,-19,-8,-3,.97*v.valve,.35,.69,Math.max(probe,v.valve));
     break;
   case 'bar':{

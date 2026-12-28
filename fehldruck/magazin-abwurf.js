@@ -1,3 +1,4 @@
+import {istTrommel} from './ausruestung.js'
 // Die Handkamera arbeitet in Millimetern. Der Schwerpunkt wird vor der
 // Projektion bestimmt, damit das lose Magazin um seinen eigenen Körper dreht.
 const T=globalThis.THREE
@@ -39,7 +40,7 @@ export function magazinpose(a,e){
  }
  const p=mitte.applyMatrix4(teil.matrixWorld),lage=teil.getWorldQuaternion(new T.Quaternion())
  const seite=a.side,quer=a.id==='s18',hoch=a.id==='p90'||a.id==='g11'
- const trommel=e.magazine==='drum'||a.id==='rotation'&&e.magazine!=='box'
+ const trommel=istTrommel(e.magazine)||a.id==='rotation'&&e.magazine!=='box'
  const schwer=trommel||['m82','xm25','s18','rocket'].includes(a.id)
  const tempo=schwer?.76:1
  const geschwindigkeit=v().set(-seite*(quer?1.42:hoch?1.08:.55),hoch?-.04:quer?-.36:-1.03,.28)

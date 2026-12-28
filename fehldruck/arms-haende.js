@@ -45,7 +45,7 @@ export function handarbeit(a,v,main,off,freieHand){
    const rest=a.side<0?r.initialLeft:r.initial
    // Die Finger lösen sich beim freien Fall bereits vor der Übergabe.
    // Bei einem Teilwechsel bleibt der Griff um den alten Kasten geschlossen.
-   const abwurf=r.fast||!rest&&!a.feeder?.drum?.mag.visible
+   const abwurf=r.fast||!rest&&!v.trommel
    if(!['pkm','m60','mg42','lmg','flamer'].includes(a.id)){
     const oben=a.id==='p90'||a.id==='g11'
     if(abwurf){

@@ -507,6 +507,24 @@ function crossbow(a){
     cyl(cord,K,0,0,0,2.4,1);
     a.strings.push(cord);
   }
+  const kassette=a.kassette=group(g);kassette.name='Bolzenkassette';
+  // Eine Schiene, drei sichtbare Bolzen im offenen Kasten darunter.
+  bevel(kassette,coal,0,-110,-314,56,13,451,5);
+  for(const z of [-127,-288,-491]){
+    bevel(kassette,iron,0,-42,z,52,47,25,6);
+    for(const i of [-1,1]){
+      bevel(kassette,coal,i*24,-81,z,9,64,28,4);
+      screw(kassette,i*29,-93,z,4);
+    }
+  }
+  for(let i=0;i<7;i++)box(kassette,iron,0,-117,-226-i*17,52,5,9);
+  a.bolzen=Array.from({length:3},(_,j)=>{
+    const p=group(kassette);p.name='Kassettenbolzen '+(j+1);
+    barrel(p,nickel,0,-328,4,462);
+    barrel(p,K,0,-556,6,24);
+    for(const i of [-1,1])box(p,red,i*6,0,-165,13,6,41,0,i*.1);
+    return p;
+  });
   a.arrow=group(g,0,27,0);
   barrel(a.arrow,nickel,0,-345,4,508);
   barrel(a.arrow,K,0,-591,7,33);

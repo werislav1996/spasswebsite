@@ -11,7 +11,7 @@ import {baueUnterlauf} from './arms-unterlauf.js';
 import {modulForm} from './arms-punkte.js';
 import {trommel} from './arms-trommel.js';
 import {drum} from './arms-arsenal.js';
-import {groups,capacity} from './ausruestung.js';
+import {istTrommel,groups,capacity} from './ausruestung.js';
 const seiten=[-1,1],mint=0x77d6c7,rot=0xdf4032,gummi=0x323a3d;
 function teil(parent,name,...point){const g=group(parent,...point);g.name=name;return g;}
 // Tiefe, Krümmung, Breite und Wandstärke der längeren Magazine.
@@ -57,7 +57,7 @@ function magazine(a,witness,types){
  for(const k of types)if(k!=='standard'){
   const part=teil(g,'Magazin · '+k);part.userData.magazine=k;
   const n=capacity({id:a.id,magazine:k});
-  if(k==='drum')a.holds[k]=trommel(part,a,n);
+  if(istTrommel(k))a.holds[k]=trommel(part,a,n);
   else if(a.id==='rotation'&&k==='long'){
    drum(part,n);a.holds[k]=[-76,-124,11];
   }else if(a.id==='flamer')a.holds[k]=tank(part,n);

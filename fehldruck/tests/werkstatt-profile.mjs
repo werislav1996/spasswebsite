@@ -25,11 +25,11 @@ const ziel={
  sg550:['SIG SG 550','KSVP','DB',true],
  akm:['AKM','KSVH','DB',true],
  lever:['Winchester 1894','KSV','DB',true],
- lmg:['FN Minimi','KSH','DB',false],
+ lmg:['FN Minimi','KSH','DB',true],
  gatling:['M134 Minigun','–','–',false],
- rifle:['Remington 700','SVHP','DB',false],
+ rifle:['Remington 700','SVHP','DB',true],
  fern:['Accuracy International AWM','SVHP','DB',true],
- m82:['Barrett M82A1','SHP','DB',false],
+ m82:['Barrett M82A1','SHP','DB',true],
  bow:['Compoundarmbrust','–','–',false],
  pump:['Remington 870','KSV','DB',true],
  double:['Baikal MP-43','KSV','D',true],
@@ -56,9 +56,9 @@ const ziel={
  g36c:['HK G36C','KSV','DB',true],
  spas:['Franchi SPAS-12','KSV','DB',true],
  aa12:['AA-12','KSVH','DB',true],
- m60:['M60','SH','DB',false],
- mg42:['MG 42','SH','DB',false],
- vss:['VSS Vintorez','–','fest',false],
+ m60:['M60','SH','DB',true],
+ mg42:['MG 42','SH','DB',true],
+ vss:['VSS Vintorez','–','fest',true],
  harpoon:['Pneumatisches Harpunengewehr','–','–',false]
 }
 const sonder={

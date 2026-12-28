@@ -57,10 +57,18 @@ export function gueltigKSG(g,erlaubt){
 }
 // Die Streifen werden aus der vorhandenen Reserve bestückt. Jeder Platz
 // bekommt eine eigene Buchungsmarke, auch wenn ein Bild mehrere überläuft.
-export function streifenPlan(id,n,dauer,marks){
+export function streifenPlan(id,n,dauer,marks,plaetze){
  const start=id==='k31'?.32:.28,ende=.74
- marks.push([.08*dauer,'grip'],[.19*dauer,'boltBack'],[start*dauer,'insert'])
- for(let i=1;i<=n;i++)marks.push([(start+(ende-start)*i/n)*dauer,'shell'])
+ marks.push([.08*dauer,'grip'],[.19*dauer,'boltBack'])
+ function laden(von,bis,zahl){
+  marks.push([von*dauer,'insert'])
+  for(let i=1;i<=zahl;i++)marks.push([(von+(bis-von)*i/zahl)*dauer,'shell'])
+ }
+ // Die zweite Handbewegung füllt nur die noch freien Plätze.
+ if(n>plaetze){
+  laden(start,.46,plaetze)
+  laden(.61,.79,n-plaetze)
+ }else laden(start,ende,n)
  marks.push([.88*dauer,'boltForward'])
 }
 export function trommelPlan(g,t,order){

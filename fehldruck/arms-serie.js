@@ -400,6 +400,9 @@ function gurtwaffe(a,{ironSights,witness}){
  for(const k of [15,66,221,271])box(deckel,steel,0,16,k,69,7,9);
  cyl(g,steel,0,44,-293,10,93,0,0,PI/2);
  if(m60){
+  // Der feste Schaftansatz reicht bis zur Abschlusskappe bei z = 86.
+  bevel(g,olive,0,-5,61,73,70,50,8);
+  for(const i of linksRechts)screw(g,i*37,-5,60,6);
   bevel(g,olive,0,-8,-391,85,81,256,19);
   rippen(g,coal,42,-7,-295,12,18,40,9,-.14);
   for(const k of [-418,-332])rod(g,iron,[0,9,k],[35,109,k],8);

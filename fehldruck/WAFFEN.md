@@ -100,7 +100,9 @@ Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzelopti
 
 ## Laden, Auflegen und Wechseln
 
-Bei 34 Modellen gibt es in der Materialausgabe ein Trommelmagazin oder eine Gurttrommel. Zu den [bisherigen 26 Modellen](ARSENAL47.md#trommelmagazine) kommen [acht weitere mit ihren Kapazitäten](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt). Die Trommel verlangsamt den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
+Die [Werkstatt 2.1](WAFFENWERKSTATT-2.1.md) ergänzt sieben Doppeltrommeln, zwei Nagelrollen, drei lange Kästen und die Bolzenkassette der Armbrust.
+
+Bei 34 Modellen gibt es in der Materialausgabe ein Trommelmagazin oder eine Gurttrommel. Zu den [bisherigen 26 Modellen](ARSENAL47.md#trommelmagazine) kommen [acht weitere mit ihren Kapazitäten](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt). Die Trommeln aus 2.0 verlangsamen den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
 
 Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im HUD links die linke und rechts die rechte Waffe. Ein leeres oder geholstertes zweites Magazin wird beim Verkleinern mitgerechnet. Die Zeit bei **R** ist die Dauer des möglichen nächsten Wechsels mit dem angezeigten Vorrat. Ein Strich bedeutet, dass dieser Wechsel zurzeit entfällt.
 

@@ -3,7 +3,7 @@ import {rolle} from './waffenrollen.js'
 import {loadTypes,loadName,effectOf,reserveOf} from './munition.js'
 import {unterTypen,unterVorrat,unterName} from './unterlauf.js'
 import {hauptPatrone as cartridge,changeReason,current,hauptSpec as weaponSpec,variantFor,commitConfig,resetTrigger,planGun,planConfig,capacity,ladezeit} from './weapons.js'
-import {config,doppeltrommel,groups,setConfig,slotNumber,validConfig,waehleTeil,muendungsText} from './ausruestung.js'
+import {istTrommel,config,doppeltrommel,groups,setConfig,slotNumber,validConfig,waehleTeil,muendungsText} from './ausruestung.js'
 import {ansichten,sichtbareTeile} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
 import {discardInput} from './fokus.js'
@@ -109,7 +109,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    el.classList.toggle('changed',r.key!=='ansicht'&&g[r.key]!==original[r.key])
    const label=selected(r).label
    if(r.key==='magazine'){
-    const sym=g.magazine==='drum'?(doppeltrommel(g.id)?'twinDrum':'drum'):'magazine'
+    const sym=istTrommel(g.magazine)?(doppeltrommel(g.id,g.magazine)?'twinDrum':'drum'):'magazine'
     el.querySelector('svg path').setAttribute('d',symbole[sym])
    }
    text(el.querySelector('strong'),label.split(' · Kimme')[0])
@@ -133,7 +133,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    const mounted=o.value===original[row.key],on=o===c
    const info=row.key==='ansicht'?on?'Aktiv':'Anzeigen':unter?unterVorrat(stock,g,o.value)+' frei'+(on?' · Wahl':''):row.key==='load'?reserveOf(aktiv,o.value)+' frei'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
    return '<button data-option="'+k+'" data-value="'+o.value+'" aria-pressed="'+on+'"'+(o.disabled?' disabled':'')+'>'+
-    (o.value==='drum'?icon(doppeltrommel(g.id)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace('Automatikschrot','Automatik<wbr>schrot').replace('Repetierschrot','Repetier<wbr>schrot')+'</span><small>'+(o.disabled?'Gesperrt':info)+'</small></button>'
+    (istTrommel(o.value)?icon(doppeltrommel(g.id,o.value)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace('Automatikschrot','Automatik<wbr>schrot').replace('Repetierschrot','Repetier<wbr>schrot')+'</span><small>'+(o.disabled?'Gesperrt':info)+'</small></button>'
   }).join('')
   let hinweis=c.hint
   if(g.akimbo&&row.key==='optic')hinweis='Einzeloptik gespeichert · bei Akimbo inaktiv'

@@ -29,7 +29,7 @@ function wechsel(id,wahl={}){
   const film=vorfuehrung(g,profil,'reload',modus),plan=film.ablauf(),events=[]
   const info=id+' '+modus+' '+JSON.stringify(wahl)
   const leer=modus==='leer',schnell=modus==='schnell'
-  const erwartet=schnell||leer&&g.magazine!=='drum'&&plan.anfang.w.slots[0].magazine!=='coupled'
+  const erwartet=schnell||leer&&!['drum','twin','coil'].includes(g.magazine)&&plan.anfang.w.slots[0].magazine!=='coupled'
   const liste=plan.magazine
   assert.equal(liste.length,erwartet?(paar?2:1):0,info)
   const ende=film.zeige(film.dauer,e=>events.push(e))
@@ -79,6 +79,11 @@ function wechsel(id,wahl={}){
 for(const id of modelle){
  wechsel(id)
  if(canPair(id))wechsel(id,{akimbo:true})
+}
+for(const id of ['mp','g18','vector','akm','scar','g28','aa12','rivet']){
+ const magazine=id==='rivet'?'coil':'twin'
+ wechsel(id,{magazine})
+ if(canPair(id))wechsel(id,{magazine,akimbo:true})
 }
 for(const [id,magazine,akimbo=false] of [['g28','long'],['g11','clear'],['mp5','drum',true],['carbine','drum'],['rotation','box'],['g36c','coupled']])wechsel(id,{magazine,akimbo})
 console.log(modelle.length,'Modelle,',anzahl,'Nachladeabläufe und',abgaben,'Übergaben')

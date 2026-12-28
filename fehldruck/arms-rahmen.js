@@ -91,7 +91,7 @@ const langwaffen={
  rifle:[58,249,440,57,wood,'loch'],m82:[56,309,606,77,sand,'gitter'],
  s18:[65,308,544,85,blau,'steg'],aa12:[55,249,454,68,oliv,'bogen'],
  rotation:[38,240,430,73,blau,'bullpup'],lmg:[53,270,458,78,oliv,'tief'],
- pkm:[58,285,536,79,oliv,'gitter'],m60:[96,352,560,85,oliv,'rippen'],
+ pkm:[58,285,536,79,oliv,'gitter'],m60:[86,352,560,85,oliv,'rippen'],
  mg42:[54,331,604,72,steel,'loch']
 }
 function langwaffe(g,a,kurz){
@@ -171,9 +171,8 @@ function langwaffe(g,a,kurz){
   if(form==='rippen')for(let j=0;j<n;j++)huelse(g,iron,-v+j*16,-v+j*16+5,y0-12,breite+5,73)
   if(form==='bullpup')schiene(g,-v+12,h,y0+24,34)
  }
- // Die langen, integrierten Rücken tragen Optik und Wangenauflage.
- if(id==='m60')huelse(g,oliv,68,291,-16,60,74)
- if(id==='vss'&&!kurz)bogen(g,wood,-15,168,-9,67,44)
+ if(id==='vss'&&!kurz)bogen(g,wood,-17,52,-9,67,44,13)
+ if(id==='m82')huelse(g,kern,41,80,-4,68,69)
  if(id==='s18')huelse(g,coal,-196,-60,-31,95,24)
 }
 export function rahmenBauen(g,a,kurz){

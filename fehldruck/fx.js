@@ -7,7 +7,7 @@ import {koerper,ort} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
 import {modul} from './munition.js'
-import {doppeltrommel} from './ausruestung.js'
+import {istTrommel,doppeltrommel} from './ausruestung.js'
 import {zonenRadius} from './wirkung.js'
 import {flammenspur} from './flammenspur.js'
 import {focusLeft} from './fokus.js'
@@ -716,8 +716,8 @@ export function createFX(scene){
       const mag=toss('magazine',p,side.x*speed+f.x*.23,-.91,side.z*speed+f.z*.23,long?.227:.155,charcoal,Infinity,e.remaining)
       mag.teil?.freigeben()
       mag.teil=null;mag.radius=null;mag.auswurf=e;wartend=true
-      mag.waffe=e.id;mag.bodenzeit=null
-      mag.trommel=e.magazine==='drum'||e.id==='rotation'&&e.magazine!=='box'?e.id:null
+      mag.waffe=e.id;mag.magazinart=e.magazine;mag.bodenzeit=null
+      mag.trommel=istTrommel(e.magazine)||e.id==='rotation'&&e.magazine!=='box'?e.id:null
       return;
     }
     if(e.type==='case'){
@@ -936,7 +936,7 @@ export function createFX(scene){
       if(a.trommel){
         // Schnellwechsel wirft genau einen Körper ab. Die Doppeltrommel
         // verwendet denselben Schwerpunkt und dieselbe Flugbahn.
-        const paar=doppeltrommel(a.trommel),d=paar?.14:size*.93
+        const paar=doppeltrommel(a.trommel,a.magazinart),d=paar?.14:size*.93
         part(size*.22,.062,size*.62,.04,c)
         for(const dx of paar?[-.07,.07]:[0]){
           const px=x+dx*Math.cos(yaw),pz=z-dx*Math.sin(yaw)

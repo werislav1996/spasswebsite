@@ -98,6 +98,21 @@ function streifenBau(a){
  rod(s,steel,[0,16,-16],[48,19,-16],7)
  cyl(s,k?leather:iron,47,16,-16,10,k?49:23,PI/2)
  if(k)ring(s,steel,0,17,66,16,4)
+ const h=kurz?122:k?95:145,w=kurz?39:47,d=kurz?61:79
+ const lang=f.kasten=teil(b,'Langer Kasten',0,-26,z)
+ bevel(lang,k?iron:coal,0,-h/2,0,w,h,d,6)
+ bevel(lang,iron,0,-h,0,w+6,13,d+5,4)
+ for(const i of [-1,1]){
+  for(const j of [-1,1])bevel(lang,steel,i*w/2,-h*.57,d*j*.31,4,h*.64,5,1)
+  box(lang,K,i*w/2,-h*.68,0,4,h*.51,21)
+  for(let j=0;j<4;j++)screw(lang,i*(w/2+1),-h*.45-j*h*.12,-d*.4,2)
+ }
+ const sicht=f.fenster=teil(lang,'Patronen im Kasten')
+ const max=arsenal63[id].magazine.long
+ for(let j=0;j<max;j++){
+  for(const i of [-1,1])box(sicht,brass,i*(w/2+2),-h*(.45+j*.46/max),0,2,h*.29/max,14)
+  if(!j)sicht.userData.indices=sicht.userData.build.i.length
+ }
  f.streifen=teil(b,k?'Ladehilfe':'Ladestreifen',0,43,z)
  f.einzeln=teil(f.streifen,'Führung')
  const n=arsenal63[id].gun.cap

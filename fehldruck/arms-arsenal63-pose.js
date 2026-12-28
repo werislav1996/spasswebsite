@@ -48,15 +48,26 @@ export function wechsel63(a,g,r,p,zeigen){
  zeigen(a.feeder,p<lock?alt:n,g)
  if(spare.visible)zeigen(a.spareFeeder,Math.min(capacity(g),(r.fast?0:behalten(r,left))+menge(g)),g)
 }
-function oben(a,v){
+function oben(a,g,v){
  const {neu:f,id}=a,{reload:r,elapsed:t,rp:p,age}=v
  const streifen=f.streifen
  streifen.visible=false
+ f.kasten.visible=g.magazine==='long'
+ if(f.kasten.visible){
+  f.fenster.visible=g.mag>0
+  f.fenster.children[0].geometry.setDrawRange(0,g.mag*f.fenster.userData.indices)
+  a.points.magazine.position.set(-23,-116,f.kasten.position.z)
+ }
  if(id==='k31')a.slide.position.z=101*hub(age,.214,.331,.495,.628)
  if(!r?.marks)return
- const marken=r.marks.filter(m=>m[1]==='shell')
+ const folge=r.marks.filter(m=>m[1]==='insert')
+ if(!folge.length)return
+ // Nach dem Wegziehen der ersten Ladehilfe kommt die nächste von oben.
+ const index=folge[1]&&t>=folge[1][0]-.28?1:0
+ const erste=folge[index][0],bis=folge[index+1]?.[0]??Infinity
+ const marken=r.marks.filter(m=>m[1]==='shell'&&m[0]>erste&&m[0]<bis)
  if(!marken.length)return
- const n=marken.length,erste=r.marks.find(m=>m[1]==='insert')[0],letzte=marken.at(-1)[0]
+ const n=marken.length,letzte=marken.at(-1)[0]
  const leer=t>=letzte-1e-7,anzahl=marken.filter(m=>m[0]>t+1e-7).length
  a.slide.position.z=(id==='c96'?48:98)*hub(p,.096,.19,.81,.894)
  const hoch=1-ramp(t,erste-.27,erste),ab=ramp(t,letzte,letzte+.32)
@@ -154,7 +165,7 @@ export function pose63(a,g,v){
  else if(id==='g28')f.fang.rotation.z=-.58*(v.leer?1-ramp(p,.802,.864):+!g.mag)
  else if(id==='stgw57'&&v.leer)a.slide.position.z=95*hub(p,.742,.824,.852,.936)
  if(f.streifen){
-  oben(a,v)
+  oben(a,g,v)
   if(id==='c96'){
    f.hahn.rotation.x=.6*hub(age,0,.06,.067,.24)
    if(g.schaft==='wood'){body.position.z-=68*v.free;body.rotation.y-=.28*pruefen}
