@@ -262,7 +262,7 @@ export function spielen(s,modus=0,observe=()=>{},fahrt={}){
  const f=x=>x==null?null:+x.toFixed(2)
  assert(Math.abs(Object.values(zeiten).reduce((a,b)=>a+b,0)-sw.active+anfang)<.01,'Zeitbilanz')
  const bahn=m.n===13?{abwehr:gefechte.map(g=>[f(g.feuer),g.schuesse]),fokus:!!s.focusUsed,
-  ladungen:sw.adlerauge.drohnen.ladungen,fahrzeuge:sw.konvoi.map(v=>[v.id,v.zustand,!!v.abbruch,f(v.stand)]),
+  predatorBereitAb:sw.adlerauge.drohnen.bereitAb,fahrzeuge:sw.konvoi.map(v=>[v.id,v.zustand,!!v.abbruch,f(v.stand)]),
   m82:s.w.slots.filter(g=>g?.id==='m82').map(g=>[g.mag,g.reserve])}:{}
  return {id:m.id,modus,stufe:s.difficulty,...bahn,sicht,zeiten:Object.fromEntries(Object.entries(zeiten).map(([k,v])=>[k,f(v)])),
   ereignisse:sw.rows.map(r=>[f(r.from),f(r.first),r.end]),reserve:sw.reserve.map(q=>[q.id,q.status,f(q.ankunft)]),

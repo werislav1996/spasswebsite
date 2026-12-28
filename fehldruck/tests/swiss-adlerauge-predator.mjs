@@ -1,9 +1,10 @@
 // Isolierte Sensortests. Der Pultzugang läuft über step, die Flugproben
 // verwenden danach denselben Simulationsschritt mit variierenden Segmenten.
+import {adlerAnzeige} from '../swiss-adlerauge-anzeige.js'
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {adlerBediener} from '../swiss-adlerauge-karte.js'
-import {drohnenBlick,drohnenSchritt,drohnenZiel,flugtempo,schwenken,zivilpunkt} from '../swiss-adlerauge-drohnen.js'
+import {predatorRest,drohnenBlick,drohnenSchritt,drohnenZiel,flugtempo,schwenken,zivilpunkt} from '../swiss-adlerauge-drohnen.js'
 import {angle,face,dist,len,vec,add} from '../space.js'
 import {bilanz} from '../swiss-adlerauge-zug.js'
 const feuer={fire:true,pressed:true},dt=1/120
@@ -25,13 +26,13 @@ function szene(id=0){
  }
  function bereit(p=e){
   for(let n=0;n<50;n++)tick(peilen(p))
-  assert.equal(d.aktiv.frei,1,JSON.stringify(d.aktiv))
+  assert.equal(predatorRest(s),0)
   assert.equal(d.aktiv.ziel,p.id)
  }
  function start(){
   bereit();tick({...feuer,...peilen()})
   assert.equal(d.angriff.art,'person')
-  assert.deepEqual(d.ladungen,[1,2])
+  assert.equal(d.bereitAb,d.angriff.ab+10)
   return d.angriff
  }
  function fliegen(zeit=dt){
@@ -47,19 +48,17 @@ function szene(id=0){
 {
  const {s,d,e,ort,bereit,tick,peilen}=szene()
  bereit();tick(peilen(e,1.52))
- assert.equal(d.aktiv.schluessel,'person/0')
- assert.equal(d.aktiv.frei,1)
+ assert.equal(d.aktiv.ziel,0)
+ assert.equal(predatorRest(s),0)
  const zwei=ort(17,-9)
  tick(peilen(zwei))
- assert.equal(d.aktiv.frei,0)
  assert.equal(d.aktiv.ziel,17)
  bereit(zwei)
  const b=drohnenBlick(s)
  s.clouds.push({...b,until:s.t+5})
  tick(feuer)
- assert.equal(d.aktiv.frei,0)
  assert.match(d.aktiv.grund,/Rauch/)
- assert.deepEqual(d.ladungen,[2,2])
+ assert(d.angriff)
 }
 for(const wert of [{friendly:true},{protected:true},{faction:'allied'},{civilian:true},{resigned:true},
  {hp:0},{escaped:true},{board:'swiss13/R1'},{kind:'unbekannt'},{posten:null}]){
@@ -67,8 +66,7 @@ for(const wert of [{friendly:true},{protected:true},{faction:'allied'},{civilian
  Object.assign(e,wert)
  for(let n=0;n<50;n++)tick(peilen())
  tick(feuer)
- assert.equal(d.angriff,null,JSON.stringify(wert))
- assert.deepEqual(d.ladungen,[2,2])
+ assert.equal(d.angriff.art,'frei',JSON.stringify(wert))
 }
 // Der Dienst in Adlerauge hat derzeit keine eigene Schildstaffel.
 // Rollenproben an einem bestehenden Posten prüfen trotzdem denselben
@@ -83,27 +81,32 @@ for(const kind of ['radio','sniper','melee','heavy','shield']){
  assert(e.hp<(kind==='heavy'?220:kind==='shield'?118:85))
  assert.equal(s.stats.kills,e.hp===0?1:0)
 }
-// Zwei vollständige Magazine. Jeder neue Flug beginnt ohne den Boost
-// des Vorgängers. Die leere Kamera gibt keinen fünften Angriff frei.
+// Kein Ziel, kein Einrasten. Auch nach fünf Schüssen lädt das Pult weiter.
 {
- const {s,d,ort,bereit,tick,peilen,fliegen}=szene()
- for(const [n,id] of [0,15,16,17].entries()){
-  if(n===2)tick({alt:true})
-  const e=n<2?ort(id):ort(id,42,10,-87)
-  bereit(e)
-  tick({...feuer,...peilen(e)})
-  assert.equal(d.angriff.boost,false)
-  tick({});tick(feuer)
-  assert.equal(fliegen().ergebnis,'Treffer')
-  assert.equal(e.hp,0)
+ const {s,d,tick,fliegen}=szene()
+ for(let n=0;n<6;n++){
+  tick({dy:2})
+  tick(feuer)
+  const q=d.angriff
+  assert.equal(q.art,'frei')
+  assert.equal(q.ziel,null)
+  assert.equal(q.boost,false)
+  assert.equal(predatorRest(s),10)
+  tick();tick(feuer)
+  assert(q.boost)
+  fliegen()
   tick({},.7)
   assert.equal(d.aktiv,null)
   step(s,{use:true},dt)
+  tick({alt:true})
+  assert.equal(d.wahl,(n+1)%2)
+  tick()
+  s.t=q.ab+9.9
+  tick(feuer)
+  assert.equal(d.angriff,null)
+  tick({},.1)
+  assert.equal(predatorRest(s),0)
  }
- tick({});tick(feuer)
- assert.deepEqual(d.ladungen,[0,0])
- assert.equal(d.angriff,null)
- assert.match(d.aktiv.grund,/Gewehr/)
 }
 // Der Schütze überquert die Flugbahn vollständig zwischen zwei Takten.
 {
@@ -134,7 +137,7 @@ for(const fps of [30,60,120,0])for(const boost of [false,true]){
  assert.equal(q.ergebnis,'Treffer')
  assert.equal(e.hp,0)
  assert.equal(s.stats.kills,1)
- assert.deepEqual(d.ladungen,[1,2])
+ assert.equal(d.bereitAb,d.angriff.ab+10)
  assert.equal(meldungen.filter(m=>m.type==='kill').length,1)
  assert.equal(meldungen.filter(m=>m.type==='boom').length,1)
  if(zeitreihe.length)assert(len(q.ort,zeitreihe[0].ort)<.07)
@@ -188,7 +191,7 @@ for(const fps of [30,60,120,0]){
  tick(peilen(e))
  assert.match(d.aktiv.grund,/Techniker/)
  tick(feuer)
- assert.deepEqual(d.ladungen,[2,2])
+ assert(d.angriff)
  for(const p of zug.personen)p.status='tot'
  assert.equal(zivilpunkt(zug,0),null)
  assert.equal(bilanz(zug).leben,0)
@@ -200,7 +203,7 @@ for(const fps of [30,60,120,0]){
  for(let i=0;i<50;i++)tick(peilen())
  tick(feuer)
  assert.match(d.aktiv.grund,/Transporter/)
- assert.deepEqual(d.ladungen,[2,2])
+ assert(d.angriff)
 }
 for(const was of ['Techniker','Transporter','Geschützt','Rauch','Leerflug']){
  const {s,d,e,zug,ort,start,tick,fliegen,meldungen}=szene(15)
@@ -230,3 +233,38 @@ for(const was of ['Techniker','Transporter','Geschützt','Rauch','Leerflug']){
 }
 console.log('Predator · Kontaktzeiten',zeitreihe.map(t=>[t.fps,t.boost,t.dauer.toFixed(3)]))
 console.log('ID 0, Sichtverlust, Schutz, Zielwechsel, Gruppe, Dach, Leerflug und Boost geprüft')
+
+// Dieselbe Uhr bleibt beim Abbruch, am Gewehr und nach Kamerawechsel sichtbar.
+{
+ const {s,d,tick}=szene()
+ const texte=[]
+ const c=new Proxy({fillText:t=>texte.push(t),measureText:t=>({width:t.length*8})},{get:(o,k)=>o[k]??(()=>{})})
+ function anzeige(text){
+  for(const mobile of [true,false]){
+   texte.length=0
+   adlerAnzeige(c,s,mobile?720:1280,540,()=>({visible:false}),mobile,false,{motion:true})
+   assert(texte.includes(text),texte.join(' / '))
+  }
+ }
+ tick({dy:2})
+ anzeige('BEREIT')
+ tick(feuer)
+ anzeige('NACHLADEN · 10 s')
+ tick({use:true})
+ assert.equal(d.aktiv,null)
+ anzeige('PREDATOR · 10 s')
+ step(s,{use:true},dt)
+ tick({alt:true})
+ s.t=d.bereitAb-4.5
+ anzeige('NACHLADEN · 5 s')
+ tick()
+ tick(feuer)
+ assert.equal(d.angriff,null)
+ s.t=d.bereitAb
+ anzeige('BEREIT')
+ tick({fire:true})
+ assert.equal(d.angriff,null)
+ tick()
+ tick(feuer)
+ assert(d.angriff)
+}

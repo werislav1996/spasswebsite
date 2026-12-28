@@ -175,7 +175,6 @@ function deckung(){
 }
 function notfach(){
  const s=plattform(),q=zug(s),g=s.w.slots.find(g=>g.id==='m82')
- s.sw.adlerauge.drohnen.ladungen=[0,0]
  for(const e of s.enemies)if(!e.board)e.disarmed=true
  Object.assign(s.p,{x:3.85,y:36,z:2.55,yaw:Math.PI/2,pitch:-.9})
  setRounds(g,[]);g.reserve=0;g.stock={}
@@ -208,7 +207,6 @@ function gewehr(){
  for(const [id,x,z,n] of [['apcWest',0,-2.27,3],['R2',14,-1.42,2],['apcOst',14,-1.42,3],['heliAngriff',14,-1.42,2]]){
   const s=plattform(),q=zug(s),p=s.p
   const v=s.sw.konvoi.find(v=>v.id==='swiss13/'+id)
-  s.sw.adlerauge.drohnen.ladungen=[0,0]
   for(const e of s.enemies)if(!e.board)e.disarmed=true
   while(!(id==='R2'?v.y<17:v.zustand==='Posten')){
    assert(s.t<230,'Ankunft '+id)

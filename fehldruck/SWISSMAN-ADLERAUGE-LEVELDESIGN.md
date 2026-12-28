@@ -4,7 +4,7 @@ Die interne Kennung bleibt `swiss13`. Das nächste Kapitel ist Réduit mit der K
 
 ## #01 · Bedienung am Pult
 
-Am Pult hinter der Sichtschutzwand in der mittleren Beobachtungsbucht mit **F**, **A** oder **Drohne** einsteigen. Einen Gegner zu Fuss, einen Heli oder ein Panzerfahrzeug 0,35 Sekunden im Visier halten und bei Freigabe feuern. Die Blickbewegung steuert den ganzen Anflug. Auf bewegten Zielen den Kurs bis zum Kontakt korrigieren.
+Am Pult hinter der Sichtschutzwand in der mittleren Beobachtungsbucht mit **F**, **A** oder **Drohne** einsteigen. Frei zielen und sofort feuern. Du brauchst kein markiertes Ziel. Die Blickbewegung steuert den ganzen Anflug. Auf bewegten Zielen den Kurs bis zum Kontakt korrigieren.
 
 | Aktion | Maus und Tastatur | Standardcontroller | Touch |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Am Pult hinter der Sichtschutzwand in der mittleren Beobachtungsbucht mit **F**,
 | Optik mit 3× verwenden | Rechte Maustaste | LT | Lupe |
 | Abbrechen und zurück zum Gewehr | F | A | Zurück |
 
-Der Boost erhöht das Tempo auf das 1,8-Fache bei gleicher Reichweite. Jede Kamera besitzt zwei Ladungen. Eine gegen einen Fussgegner gestartete Ladung kann am Einschlag andere ungeschützte Gegner treffen. Gegen ein Fahrzeug zählt nur die bestätigte Hülle. Zug, Techniker und Transporter bleiben geschützt. Der Test `node tests/swiss-adlerauge-predator.mjs` prüft die beiden Fluggeschwindigkeiten, Deckung und Zielschutz im Spielverzeichnis.
+Der Boost erhöht das Tempo auf das 1,8-Fache bei gleicher Reichweite. Beide Kameras teilen sich eine Nachladezeit von zehn Sekunden ab Abschuss. Die Anzeige zählt die Sekunden herunter. Du kannst unbegrenzt nachladen. Der erste Kontakt entscheidet, welche Gegner oder Fahrzeuge getroffen werden. Zug, Techniker und Transporter bleiben geschützt. Der Test `node tests/swiss-adlerauge-predator.mjs` prüft die beiden Fluggeschwindigkeiten, Deckung und Zielschutz im Spielverzeichnis.
 
 ### Frühere Bild- und Messreihe
 

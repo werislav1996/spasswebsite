@@ -112,8 +112,12 @@ for(const s of [fresh('swiss13'),newGame(false,'swiss13')]){
  assert.deepEqual(s.sw.reserve.map(r=>r.ids.length),[4,4,4])
  const raw=JSON.stringify(s)
  assert(lesen(raw))
+ const alt=JSON.parse(raw)
+ delete alt.sw.adlerauge.drohnen.bereitAb
+ alt.sw.adlerauge.drohnen.ladungen=[0,0]
+ assert(lesen(JSON.stringify(alt)))
  for(const f of [
-  a=>a.drohnen.ladungen[0]=3,a=>a.drohnen.ladungen.push(0),a=>a.drohnen.angriff={ziel:'falsch'},
+  a=>a.drohnen.ladungen=[3,2],a=>a.drohnen.ladungen=[2,2,0],a=>a.drohnen.bereitAb=-1,a=>a.drohnen.bereitAb=11+s.t,a=>a.drohnen.angriff={ziel:'falsch'},
   a=>a.version=4,a=>a.zug.alarm={ort:'Torantrieb',rest:1,quellen:[10]},
   a=>a.zug.v=-1,a=>a.zug.passagiere[2]=3,a=>a.zug.x=1,a=>a.zug.gesichert=true,
   a=>a.warnung={id:14},a=>a.notfach.unbekannt=4]){

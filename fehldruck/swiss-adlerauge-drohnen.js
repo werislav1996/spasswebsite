@@ -23,7 +23,12 @@ export function drohnenOrt(wahl,t){
  const b=bahnen[wahl],a=t*(wahl?-.024:.021)+wahl
  return {x:b.x+b.r*Math.cos(a),y:b.y,z:b.z+b.r*Math.sin(a),yaw:a+(wahl?0:Math.PI),id:b.id,name:b.name}
 }
-export const neueDrohnen=()=>({ladungen:[2,2],wahl:0,aktiv:null,angriff:null})
+export const neueDrohnen=()=>({bereitAb:0,wahl:0,aktiv:null,angriff:null})
+export const ladezeit=10
+export function predatorRest(s){
+ const rest=(s.sw.adlerauge.drohnen.bereitAb??0)-s.t
+ return Math.max(0,Math.round(rest*1e8)/1e8)
+}
 export const amPult=s=>!!s.sw?.adlerauge?.drohnen?.aktiv
 export const pultGriff=(s,opt)=>{
  const a=s.sw?.adlerauge?.drohnen?.aktiv
@@ -55,7 +60,7 @@ function wechseln(s,emit){
 function einschalten(s,emit){
  const d=s.sw.adlerauge.drohnen,b=drohnenOrt(d.wahl,s.t),ziel=bahnen[d.wahl].ziel
  d.aktiv={yaw:face(b,ziel),pitch:Math.atan2(ziel.y-b.y,dist(b,ziel)),zoom:false,
-  ab:s.t,geraet:eingabeart,ziel:null,frei:0,grund:'Kein Ziel',gehalten:true}
+  ab:s.t,geraet:eingabeart,ziel:null,grund:'Freier Schuss',gehalten:true}
  wechseln(s,emit)
 }
 export function uebernehmen(s,emit=()=>{}){
@@ -146,7 +151,7 @@ function personenschutz(s,von,bis,abstand){
  }
  return null
 }
-// Zielerfassung und Wirkung teilen die Sperren. Auf dem Weg zum Kontakt
+// Vorschau und Einschlag prüfen dieselben Schutzzonen. Auf dem Weg zum Kontakt
 // können sich der Zug, ein Techniker oder eine Rauchwolke bewegt haben.
 function sperre(s,von,hit,liste,flug=false){
  if(kamerarauch(s,von,hit.at))return flug?'Sicht verloren':'Rauch im Sichtfeld'
@@ -159,16 +164,14 @@ function sperre(s,von,hit,liste,flug=false){
  return personenschutz(s,von,hit.at,flug&&!hit.body&&!hit.victim?0:schutzabstand)
 }
 export function drohnenZiel(s){
- const d=s.sw.adlerauge.drohnen
- if(!d.ladungen[d.wahl])return {grund:d.ladungen[1-d.wahl]?'Leer · Wechseln':'Leer · Zurück zum Gewehr'}
  const b=drohnenBlick(s),u=vec(b.yaw,b.pitch),treffer=aimHit(s,b,u,240)
  const k=treffer.body,id=k?.fahrzeug,e=treffer.victim,liste=talKoerper(s)
  const grund=sperre(s,b,treffer,liste)
  if(grund)return {grund,entfernung:treffer.d}
  if(e)return {art:'person',id:e.id,grund:e.shield?'Schildträger':e.kind==='sniper'?'Distanzschütze':'Fussgegner',entfernung:treffer.d}
- if(!namen.has(id))return {grund:id?'Transporter · Gesperrt':k&&!k.floor?'Verdeckt':'Kein Ziel'}
+ if(!namen.has(id))return {grund:id?'Transporter · geschützt':k?'Einschlagpunkt':'Freier Schuss',entfernung:treffer.d}
  const v=liste.find(q=>q.id===id)
- if(!v?.aktiv)return {grund:'Fahrzeug ausser Gefecht'}
+ if(!v?.aktiv)return {grund:'Fahrzeug ausser Gefecht',entfernung:treffer.d}
  return {art:'fahrzeug',id,grund:namen.get(id),entfernung:treffer.d}
 }
 // Flüchtige Schnitte der beweglichen Welt, getrennt von Gewehrgeschossen.
@@ -193,8 +196,6 @@ function anflug(s,d,i,dt,emit){
   q.ergebnis=ergebnis
  }
  const liste=talKoerper(s)
- const person=q.art==='person'
- if(!person&&!liste.some(v=>v.id===q.ziel&&v.aktiv))return ende('Ziel ausgefallen')
  if(!q.boost&&q.losgelassen&&i.pressed){
   q.boost=true
   q.bis=beginn+q.rest/flugtempo(q)
@@ -216,20 +217,20 @@ function anflug(s,d,i,dt,emit){
  const grund=sperre(s,von,hit,liste,true)
  if(grund)return ende(grund)
  if(hit.victim||hit.body){
-  if(person){
-   if(hit.body?.fahrzeug)return ende('Fahrzeug · gesperrt')
+  // Der erste tatsächliche Kontakt entscheidet, auch nach einer Kursänderung.
+  const id=hit.body?.fahrzeug
+  if(!id){
    const vorher=s.stats.hits
    ende('Einschlag')
    personenTreffer(s,hit,u,q.start,fussgegner,emit)
    if(s.stats.hits>vorher)q.ergebnis='Treffer'
    return
   }
-  if(hit.victim)return ende('Person · gesperrt')
-  if(hit.body.fahrzeug!==q.ziel)return ende(hit.body.fahrzeug?'Anderes Fahrzeug · gesperrt':'Verfehlt')
+  if(!namen.has(id))return ende('Transporter · geschützt')
   // Vor der Wirkung abschliessen. Auch nachlaufende Eingaben können den
   // ersten Kontakt nicht wiederholen oder auf eine andere Hülle umlenken.
   ende('Treffer')
-  if(!talAbfangen(s,q.ziel,emit))q.ergebnis='Ziel ausgefallen'
+  if(!talAbfangen(s,id,emit))q.ergebnis='Ziel ausgefallen'
  }else if(q.rest<=1e-8)ende('Verfehlt')
  else vormerken(s,q)
 }
@@ -242,17 +243,15 @@ export function drohnenSchritt(s,i,dt,emit){
  if(d.angriff)return anflug(s,d,i,dt,emit)
  if(i.alt){d.wahl=1-d.wahl;einschalten(s,emit);return}
  const {art,id,grund,entfernung}=drohnenZiel(s)
- const schluessel=art?art+'/'+id:null
- a.grund=grund;a.entfernung=entfernung
- a.frei=schluessel&&schluessel===a.schluessel?Math.min(1,a.frei+dt/.35):0
- a.ziel=id??null;a.schluessel=schluessel
+ a.grund=grund;a.entfernung=entfernung;a.ziel=id??null
  const impuls=i.pressed&&!a.gehalten
  a.gehalten=!!i.fire
- if(!impuls||a.frei<1||!schluessel)return
+ if(!impuls||predatorRest(s))return
  const {x,y,z,yaw,pitch}=drohnenBlick(s)
- d.ladungen[d.wahl]--
- const tempo=entfernung/3.5
- d.angriff={art,ziel:id,ab:s.t,bis:s.t+5.4,ende:null,start:{x,y,z},ort:{x,y,z},kurs:yaw,yaw,pitch,
+ d.bereitAb=s.t+ladezeit
+ // Auch beim Start direkt über einem Dach bleibt die Rakete lenkbar.
+ const tempo=Math.max(35,entfernung)/3.5
+ d.angriff={art:art??'frei',ziel:id??null,ab:s.t,bis:s.t+5.4,ende:null,start:{x,y,z},ort:{x,y,z},kurs:yaw,yaw,pitch,
   tempo,rest:tempo*5.4,losgelassen:!i.fire,boost:false}
  vormerken(s,d.angriff)
  sound(emit,'latch',adlerPult)
@@ -260,6 +259,10 @@ export function drohnenSchritt(s,i,dt,emit){
 // Erst nach der Rückkehr speichern. Keine Kamera oder offene Wirkung wiederbeleben.
 export function pruefeDrohnen(s){
  const d=s.sw?.adlerauge?.drohnen
- return !!d&&Array.isArray(d.ladungen)&&d.ladungen.length===2&&[0,1].every(i=>[0,1,2].includes(d.ladungen[i]))&&
+ if(!d||typeof d!=='object')return false
+ // Alte Kontrollpunkte enthalten zwei Magazine und starten nachgeladen.
+ const alt=Array.isArray(d.ladungen)&&d.ladungen.length===2&&[0,1].every(i=>[0,1,2].includes(d.ladungen[i]))
+ if('ladungen' in d&&!alt)return false
+ return (d.bereitAb===undefined?alt:Number.isFinite(d.bereitAb)&&d.bereitAb>=0&&d.bereitAb<=s.t+ladezeit+1e-8)&&
   [0,1].includes(d.wahl)&&d.aktiv===null&&d.angriff===null
 }

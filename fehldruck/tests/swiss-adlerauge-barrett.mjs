@@ -1,8 +1,6 @@
 // Vom Festungstor bis zur Fahrzeughalle über die normalen Eingaben.
-// „normal --leer“ beginnt mit leeren Drohnen. Alle Patronen werden regulär
-// aufgenommen, bei Bedarf im Waffenmenü gewechselt und tatsächlich verschossen.
-// „normal --infanterie --leer“ startet regulär mit 2+2 Ladungen, verbraucht
-// alle vier gegen Fussgegner und holt danach den letzten M82-Notvorrat.
+// „--leer“ prüft die Notausgabe der M82 nach Verbrauch der Munition.
+// „--infanterie“ ergänzt vier frei gelenkte Angriffe auf Fussgegner.
 import assert from 'node:assert/strict'
 import {spielen} from './swiss-weg.mjs'
 import {newGame,focus} from '../mission.js'
@@ -97,28 +95,25 @@ function barrett(s,{gehen,at,tick,bis,nach,decken,zielen,ausgefallen}){
 const s=newGame(false,'swiss13')
 s.difficulty=process.argv.slice(2).find(a=>!['--leer','--infanterie'].includes(a))||'normal'
 assert(['easy','normal','hard'].includes(s.difficulty))
-// Einzige abweichende Anfangsbedingung des Belastungstests.
-if(leer&&!fuss)s.sw.adlerauge.drohnen.ladungen=[0,0]
-const ladungen=s.sw.adlerauge.drohnen.ladungen.slice()
-if(fuss)assert.deepEqual(ladungen,[2,2])
+let bereitAb=0
 const angriffe=[]
 let hp=100
 const bericht=spielen(s,0,()=>{},{barrett,nachTakt(s){
  const d=s.sw.adlerauge.drohnen
  if(!fuss)assert(!d.aktiv&&!d.angriff)
- else for(const k of [0,1]){
-  if(ladungen[k]===d.ladungen[k])continue
-  assert.equal(d.ladungen[k],ladungen[k]-1)
+ else if(d.bereitAb!==bereitAb){
+  assert.equal(d.bereitAb,d.angriff.ab+10)
+  assert(d.angriff.ab>=bereitAb)
   assert.equal(d.angriff.art,'person')
-  angriffe.push([k,d.angriff.ziel])
-  ladungen[k]--
+  angriffe.push([d.wahl,d.angriff.ziel])
+  bereitAb=d.bereitAb
  }
  if(s.p.hp<hp)log('Treffer',s.t.toFixed(2),s.p.hp)
  hp=s.p.hp
 }})
 assert(s.sw.done&&s.mode==='report')
 if(fuss)assert.deepEqual(angriffe,[[0,15],[0,12],[1,32],[1,35]])
-assert.deepEqual(s.sw.adlerauge.drohnen.ladungen,fuss?[0,0]:ladungen)
+assert.equal(s.sw.adlerauge.drohnen.bereitAb,bereitAb)
 assert.deepEqual(s.sw.adlerauge.notfach,leer?{heliAngriff:4}:{})
 const treffer=s.sw.konvoi.filter(v=>v.kind!=='van').map(v=>[v.id,v.treffer])
 assert.equal(treffer.reduce((sum,[,n])=>sum+n,0),10)

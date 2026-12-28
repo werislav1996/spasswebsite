@@ -38,7 +38,7 @@ for(const modus of [0,1]){
   const murks=JSON.parse(db.get(prefix+'aktuell'))
   if(s.stage>=3){
    const leer=structuredClone(weiter)
-   leer.sw.adlerauge.drohnen.ladungen=[0,0]
+   leer.sw.adlerauge.drohnen.bereitAb=s.t+11
    Object.assign(leer.w.slots[2],{mag:0,reserve:0,stock:{}})
    assert.equal(l.schreibe(leer),false)
    assert.deepEqual(JSON.parse(db.get(prefix+'aktuell')),murks)
@@ -65,7 +65,7 @@ for(const modus of [0,1]){
   if(s.sw.konvoi[2].zustand==='unterwegs'&&s.sw.konvoi[2].x<102)bild('H2',s)
   if(z.x>77&&z.x<79)bild('Schlusslicht',s)
   if(z.gesichert&&s.p.x>84)bild('Fahrzeughalle',s)
-  if(d.aktiv?.frei===1)bild('Predator-'+d.wahl,s)
+  if(d.aktiv&&!d.angriff&&d.aktiv.ziel!=null)bild('Predator-'+d.wahl,s)
   if(d.angriff)assert(!lesen(JSON.stringify(s)))
  }})
  assert.deepEqual(cps,[2,3,4,5])
@@ -79,7 +79,7 @@ for(const modus of [0,1]){
   assert.equal(stand.mode,ziel.mode,'Wiederaufnahme '+phase)
   assert.equal(stand.stage,ziel.stage)
   assert.equal(stand.sw.done,ziel.sw.done)
-  assert.deepEqual(stand.sw.adlerauge.drohnen.ladungen,ziel.sw.adlerauge.drohnen.ladungen)
+  assert.deepEqual(stand.sw.adlerauge.drohnen.bereitAb,ziel.sw.adlerauge.drohnen.bereitAb)
   assert.deepEqual(stand.sw.adlerauge.zug.personen,ziel.sw.adlerauge.zug.personen)
   assert.equal(stand.sw.adlerauge.warnschuss,ziel.sw.adlerauge.warnschuss)
   assert.equal(stand.sw.adlerauge.zug.gesichert,ziel.sw.adlerauge.zug.gesichert)

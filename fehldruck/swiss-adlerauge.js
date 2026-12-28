@@ -22,10 +22,6 @@ export function sicher(s,laden=false){
  if(!laden&&(s.w.held||s.w.burst||s.w.queuedReload||s.w.swing||s.w.ignite))return false
  if(s.mode!=='play'||!a?.zug?.personen?.some(p=>p.status!=='tot')||a.zug.alarm||a.zug.angriff||
     a.zug.verloren||a.warnung||!pruefeDrohnen(s))return false
- // Während der Evakuierung einen brauchbaren Stand behalten, bis Martin
- // die abgelegte Barrett zurückholt oder wieder Munition zur Verfügung hat.
- if(s.sw.phase>=3&&!a.zug.gesichert&&!a.drohnen.ladungen.some(Boolean)&&
-    !s.w.slots.some(g=>g?.id==='m82'&&patronen(g)>0))return false
  return !s.sw.konvoi.some(v=>v.ausstieg)&&
   !s.projectiles.some(q=>q.owner==='guard')&&
   !s.enemies.some(e=>e.hp>0&&e.wind>s.t)&&!s.p.motion&&!s.transit&&

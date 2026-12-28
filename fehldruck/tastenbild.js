@@ -1,3 +1,4 @@
+import {predatorRest} from './swiss-adlerauge-drohnen.js'
 import {dachWaffe} from './swiss-dachstation.js'
 import {zeichen} from './aktionszeichen.js'
 import {waffenAktion,laufAktion,objektAktion} from './aktionen.js'
@@ -80,8 +81,8 @@ export function tastenbild(s,q,mobile){
    const q=luft.flug,frei=q?q.losgelassen&&!q.boost:luft.frei===1&&luft.vorrat>0&&s.hof.zeit+1e-8>=luft.schuss
    a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':'Gesperrt',locked:!frei}
   }else if(fern&&key==='fire'){
-   const q=drohne.angriff,frei=q?q.ende===null&&q.losgelassen&&!q.boost:drohne.aktiv.frei===1
-   a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':'Gesperrt',locked:!frei}
+   const q=drohne.angriff,rest=predatorRest(s),frei=q?q.ende===null&&q.losgelassen&&!q.boost:!rest
+   a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':Math.ceil(rest)+' s',locked:!frei}
   }else if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:['15°','5°','53°'][v.stufe]}
   else if(key==='alt'){
    a=u||b

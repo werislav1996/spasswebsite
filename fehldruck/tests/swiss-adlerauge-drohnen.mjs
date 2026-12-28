@@ -2,7 +2,7 @@
 // durchgehenden Weg mit Kampfeingaben siehe swiss-weg.mjs.
 import assert from 'node:assert/strict'
 import {newGame,step,focus} from '../mission.js'
-import {drohnenBlick,pruefeDrohnen,amPult,drohnenZiel,drohnenSchritt,schwenken} from '../swiss-adlerauge-drohnen.js'
+import {predatorRest,drohnenBlick,pruefeDrohnen,amPult,drohnenZiel,drohnenSchritt,schwenken} from '../swiss-adlerauge-drohnen.js'
 import {adlerBediener} from '../swiss-adlerauge-karte.js'
 import {talKoerper,talTreffer,fahrzeuge} from '../swiss-adlerauge-fahrzeuge.js'
 import {talSchritt} from '../swiss-adlerauge-tal.js'
@@ -36,7 +36,7 @@ function bereit(s,ziel){
  for(let i=0;i<50;i++)step(s,peilen(s,ziel),dt)
  const a=d(s).aktiv
  assert.equal(a.ziel,'swiss13/'+ziel,JSON.stringify(a))
- assert.equal(a.frei,1)
+ assert.equal(predatorRest(s),0)
 }
 {
  const s=aufstellen(true)
@@ -60,11 +60,11 @@ function bereit(s,ziel){
  s.clouds.push({x:b.x,y:b.y-.6,z:b.z})
  assert.match(drohnenZiel(s).grund,/Rauch/)
  s.clouds.pop()
- // Eine Sperre am Bildrand darf die Freigabe im Zoom nicht behalten.
+ // Auch neben dem Ziel startet der Flug sofort im Zoom.
  bereit(s,'apcWest')
  step(s,{aim:true,dx:.85,...feuer},dt)
- assert.equal(d(s).aktiv.frei,0)
- assert.deepEqual(d(s).ladungen,[2,2])
+ assert(d(s).angriff)
+ assert.equal(predatorRest(s),10)
  step(s,{use:true,aim:true},dt)
  assert.equal(s.w.slot,slot)
  assert.deepEqual(s.w.slots[slot],vorher)
@@ -101,11 +101,10 @@ function bereit(s,ziel){
  amOrt(s,'R2',{x:48,y:23,z:-114})
  step(s,{use:true},dt)
  const west=drohnenBlick(s)
- for(const [t,grund] of [['wagen1','Zug'],['R1','Transporter'],[{x:6.5,y:10,z:-106.5},'Verdeckt']]){
+ for(const [t,grund] of [['wagen1','Zug'],['R1','Transporter'],[{x:6.5,y:10,z:-106.5},'Einschlagpunkt']]){
   step(s,peilen(s,t),dt)
   assert.match(drohnenZiel(s).grund,new RegExp(grund))
-  step(s,feuer,dt)
-  assert.deepEqual(d(s).ladungen,[2,2])
+  assert.equal(predatorRest(s),0)
  }
  step(s,peilen(s,{x:-6,y:11.25,z:-91}),dt)
  assert.equal(drohnenZiel(s).art,'person')
@@ -114,16 +113,17 @@ function bereit(s,ziel){
  step(s,{...feuer,alt:true},dt)
  assert.notEqual(drohnenBlick(s).id,west.id)
  for(let i=0;i<56;i++)step(s,{...peilen(s,'apcOst'),...feuer},dt)
- assert.deepEqual(d(s).ladungen,[2,2],'Halten nach Wechsel')
+ assert.equal(d(s).angriff,null,'Halten nach Wechsel')
  step(s,{use:true},dt)
  assert(!amPult(s));assert(pruefeDrohnen(s))
  const namen=['apcWest','R2','apcOst','heliAngriff']
  for(const [i,id] of namen.entries()){
   step(s,{use:true},dt)
   if(d(s).wahl!==+(i>=2))step(s,{alt:true},dt)
+  s.t+=predatorRest(s)
   bereit(s,id)
   step(s,feuer,dt)
-  assert.deepEqual(d(s).ladungen,[Math.max(0,1-i),Math.min(2,3-i)])
+  assert.equal(predatorRest(s),10)
   assert(d(s).angriff)
   let einschlaege=0
   for(let j=0;j<760&&d(s).angriff;j++)step(s,{fire:true},dt,e=>{if(e.type==='boom'&&e.ball>1)einschlaege++})
@@ -139,9 +139,9 @@ function bereit(s,ziel){
   }
  }
  step(s,{use:true},dt)
- assert.match(drohnenZiel(s).grund,/Leer/)
- step(s,{alt:true},dt);assert.match(drohnenZiel(s).grund,/Leer/)
- step(s,{use:true},dt);assert.deepEqual(d(s).ladungen,[0,0])
+ assert(predatorRest(s)>0)
+ step(s,{alt:true},dt);assert(predatorRest(s)>0)
+ step(s,{use:true},dt)
 }
 for(const hindernis of ['Ausfall','Zug']){
  const s=aufstellen(),v=amOrt(s,'apcWest')
@@ -152,8 +152,8 @@ for(const hindernis of ['Ausfall','Zug']){
  for(let i=0;i<760;i++){
   s.t+=dt;drohnenSchritt(s,{},dt,e=>{if(e.type==='boom')explosionen++})
  }
- assert.equal(explosionen,0)
- assert.deepEqual(d(s).ladungen,[1,2]);assert.equal(d(s).angriff,null)
+ assert.equal(explosionen,hindernis==='Zug'?1:0)
+ assert(d(s).bereitAb>0);assert.equal(d(s).angriff,null)
 }
 // Identische Freigabe für beide Richtungen, danach nur reale Blickimpulse.
 // Die getrennten Schutzproben stellen ein neues Hindernis in die Flugbahn.
@@ -162,13 +162,13 @@ function start(){
  step(s,{use:true},dt);bereit(s,'apcWest');step(s,feuer,dt)
  const q=d(s).angriff
  assert(q&&!pruefeDrohnen(s))
- assert.deepEqual(d(s).ladungen,[1,2])
+ assert(d(s).bereitAb>0)
  return {s,q,v}
 }
 function rueckkehr(s){
  assert.equal(drohnenBlick(s),null)
  assert.equal(d(s).angriff,null)
- assert.deepEqual(d(s).ladungen,[1,2])
+ assert(d(s).bereitAb>0)
  assert.equal(s.stats.shots,0)
  assert(pruefeDrohnen(s))
 }
@@ -190,8 +190,8 @@ for(const seite of [-1,1,0]){
  let wirkung=0
  const ausgabe=e=>{if(e.type==='boom'&&e.ball>1)wirkung++}
  for(let i=0;i<680&&amPult(s);i++)step(s,{fire:true},dt,ausgabe)
- assert.equal(q.ergebnis,seite?'Verfehlt':'Treffer')
- assert.equal(wirkung,seite?0:1)
+ assert.equal(q.ergebnis,seite?'Einschlag':'Treffer')
+ assert.equal(wirkung,1)
  assert.equal(v.hp===0,!seite)
  if(!seite)assert(Math.abs(q.ende-q.ab-3.5)<dt*1.01)
  assert(Math.abs(s.t-q.ende-.62)<dt*1.01)
@@ -228,8 +228,9 @@ for(const art of ['Sicht verloren','Person · gesperrt','Anderes Fahrzeug · ges
  for(let i=0;i<800&&amPult(s);i++){
   s.t+=dt;drohnenSchritt(s,{},dt,e=>{if(e.type==='boom')effekte++})
  }
- assert.equal(q.ergebnis,art)
- assert.equal(effekte,0)
+ const erwartet={'Person · gesperrt':'Treffer','Anderes Fahrzeug · gesperrt':'Transporter · geschützt','Ziel ausgefallen':'Einschlag','Verfehlt':'Einschlag'}[art]??art
+ assert.equal(q.ergebnis,erwartet,art)
+ assert.equal(effekte,['Treffer','Einschlag'].includes(erwartet)?1:0)
  assert(v.hp>0)
  rueckkehr(s)
 }

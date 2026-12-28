@@ -1,3 +1,4 @@
+import {predatorRest,ladezeit} from './swiss-adlerauge-drohnen.js'
 import {pruefspur} from './swiss-sonnrain-halle.js'
 import {transporter} from './swiss-fahrbild.js'
 import {lieferung,leitstandId} from './swiss-adlerauge-karte.js'
@@ -343,7 +344,7 @@ function beobachtung(k,m,bewegt){
   for(const j of [1,2]){
    const q=k.begin()
    B(x+(j-1.5)*.158,37.18,.889,.131,.048,.024,farbe,12);k.end()
-   bewegt.push(s=>q.visible=s.sw.adlerauge.drohnen.ladungen[i]>=j)
+   bewegt.push(s=>q.visible=predatorRest(s)<=ladezeit*(1-j/2))
   }
  }
  S('PREDATOR',2.5,36.733,1.289,1.57,.162,0,black,gelb)

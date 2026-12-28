@@ -54,6 +54,7 @@ export function sichern(s,modus,{lauf,nach,tick,N,option}){
  }
  const ausgefallen=id=>{const e=s.enemies[id];return !e.hp||e.disarmed}
  const anPult=()=>gehen(at(2.5,6),'Pultzugang','Pult')
+ let starts=0
  const vorPult=()=>gehen('Pultzugang',at(2.5,6))
  function abfangen(id,nr){
   const v=s.sw.konvoi.find(v=>v.id==='swiss13/'+id)
@@ -67,11 +68,12 @@ export function sichern(s,modus,{lauf,nach,tick,N,option}){
   while(d.aktiv){
    const b=drohnenBlick(s),ziel=talKoerper(s).find(t=>t.id===v.id)
    if(!ziel||s.t-start>35)throw Error('Kein Angriff '+JSON.stringify([id,d.aktiv,v.zustand,v.x,v.y,v.z]))
-   const schuss=d.aktiv.ziel===v.id&&d.aktiv.frei===1
+   const schuss=d.aktiv.ziel===v.id&&s.t>=d.bereitAb
    tick({dx:angle(face(b,ziel)-b.yaw)/.79,dy:(Math.atan2(ziel.y-b.y,dist(b,ziel))-b.pitch)/.79,pressed:schuss,fire:schuss})
   }
   bis(()=>!d.angriff,3)
-  log('Predator',id,s.t.toFixed(1),d.ladungen,v.zustand)
+  starts++
+  log('Predator',id,s.t.toFixed(1),starts,v.zustand)
   assert(v.abbruch,id+' nicht abgewehrt')
  }
  gehen(at(-14,-1.45))
@@ -128,7 +130,7 @@ export function sichern(s,modus,{lauf,nach,tick,N,option}){
  decken([31,32,33,17],()=>q.gesichert,170)
  gehen('Quergang Ost')
  assert.equal(s.stage,6)
- assert.equal(d.ladungen[0]+d.ladungen[1],modus===1?1:0)
+ assert.equal(starts,modus===1?3:4)
  assert.equal(s.enemies[31].ausstieg!=null,modus===1)
  if(modus===1)assert(s.focusUsed)
 }

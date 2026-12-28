@@ -1,7 +1,7 @@
 import {eyes,face,angle,len,clamp,wall,vec,add,clear} from './space.js'
 import {muzzle,current,weaponSpec} from './weapons.js'
 import {aimHit} from './combat.js'
-import {drohnenBlick,drohnenOrt,kamerarauch,pultGriff,flugtempo,fussgegner,zivilpunkt} from './swiss-adlerauge-drohnen.js'
+import {drohnenBlick,drohnenOrt,kamerarauch,pultGriff,predatorRest,ladezeit,flugtempo,fussgegner,zivilpunkt} from './swiss-adlerauge-drohnen.js'
 import {bilanz} from './swiss-adlerauge-zug.js'
 import {talKoerper} from './swiss-adlerauge-fahrzeuge.js'
 import {treffervisier} from './swiss-trefferbild.js'
@@ -85,10 +85,10 @@ function instrumente(c,s,w,h,b,klein){
  const x=rand+breite/2,rechts=w-54-x
  zeile(c,'PREDATOR · '+(q?'ANFLUG':modus),x,y,papier,px,breite-12)
  zeile(c,q?modus:'Kurs '+String(winkel).padStart(3,'0')+'°',x,y+px+10,q?.boost?gold:mint,px-1,breite-12)
- const feld=q?Math.round(flugtempo(q))+' m/s · '+hoehe+' m AGL':'W '+d.ladungen[0]+'/2  ·  O '+d.ladungen[1]+'/2'
+ const feld=q?Math.round(flugtempo(q))+' m/s · '+Math.round(q.rest)+' m Rest':hoehe+' m AGL'
  zeile(c,feld,rechts,y,papier,px,breite-12)
- zeile(c,q?(a.zoom?'3×':'1×')+' · '+Math.round(q.rest)+' m Rest':!d.ladungen[d.wahl]?'LEER':
-  a.frei===1?'FREIGABE':a.schluessel?'ERFASSUNG':'SUCHE',rechts,y+px+10,mint,px-1,breite-12)
+ const rest=predatorRest(s)
+ zeile(c,rest?'NACHLADEN · '+Math.ceil(rest)+' s':'BEREIT',rechts,y+px+10,rest?gold:mint,px-1,breite-12)
  c.save()
  c.font='bold '+(px-2)+'px monospace'
  c.shadowColor='#000';c.shadowBlur=3
@@ -177,7 +177,7 @@ function sinkflug(c,s,w,h,mobile,pad,klein,opt){
 function kamera(c,s,w,h,project,mobile,pad,klein,opt){
  const d=s.sw.adlerauge.drohnen,a=d.aktiv,b=drohnenBlick(s)
  if(d.angriff)return sinkflug(c,s,w,h,mobile,pad,klein,opt)
- const farbe=a.frei===1?mint:a.schluessel?gold:papier
+ const rest=predatorRest(s),farbe=rest?gold:mint
  const x=w/2,y=h/2,px=klein?12:16,rand=klein?13:24
  instrumente(c,s,w,h,b,klein)
  marken(c,s,w,h,project,b,klein)
@@ -190,8 +190,8 @@ function kamera(c,s,w,h,project,mobile,pad,klein,opt){
  }
  c.restore()
  c.fillStyle=grund;c.fillRect(x-37,y+r+6,74,6)
- c.fillStyle=farbe;c.fillRect(x-36,y+r+7,72*a.frei,4)
- const status=(a.frei===1?(pad?'RT':mobile?'Feuer':'Linksklick')+' · ':a.schluessel?'Erfasse · ':'')+a.grund
+ c.fillStyle=farbe;c.fillRect(x-36,y+r+7,72*(1-rest/ladezeit),4)
+ const status=(rest?'':(pad?'RT':mobile?'Feuer':'Linksklick')+' · ')+a.grund
  const distanz=a.entfernung?' · '+Math.round(a.entfernung)+' m':''
  zeile(c,status+distanz,x,h-rand-px-24,farbe,px,klein?w*.46:w*.58)
  zeile(c,steuerung(mobile,pad),x,h-rand-12,mint,px,klein?w*.46:w*.58)
@@ -217,6 +217,8 @@ export function adlerAnzeige(c,s,w,h,project,mobile,pad,opt){
   if(warnung)reflex(c,s,w,h,project,warnung,klein,opt)
   if(verdeckt(s))zeile(c,'MÜNDUNG VERDECKT',w/2,h*.76,gold,klein?12:16,w*.28)
  }
+ const rest=predatorRest(s)
+ if(rest&&(!d.aktiv||d.angriff?.ende!=null))zeile(c,'PREDATOR · '+Math.ceil(rest)+' s',w/2,h*.34,gold,klein?12:16,w*.44)
  strecke(c,s,w,h,!!d.aktiv,klein)
  c.restore()
 }
