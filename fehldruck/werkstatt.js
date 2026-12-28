@@ -269,24 +269,22 @@ export function attachBench(onclose,testen,vorschau){
   if(original)mods=original
   original=null;bearbeitet=false;status.textContent=''
  }
- function muster(id,g){
+ function muster(id,g,variant){
   const aktiv=!!original,b=belag(id),probe=el('Muster')
   probe.dataset.art=b.art
   for(const k of ['hell','dunkel','flaeche'])probe.style.setProperty('--'+k,'#'+b[k].toString(16).padStart(6,'0'))
-  const teile=geaendert(id,entwurf(id).config).filter(t=>t.key!=='grip')
+  const ziel=entwurf(id).config,aktuell=config(g,variant)
+  const montiert=!variant&&Object.keys(ziel).every(k=>ziel[k]===aktuell[k])
+  const eigen=aktiv&&bearbeitet
+  const teile=eigen?geaendert(id,aktuell,variant):geaendert(id,ziel).filter(t=>t.key!=='grip')
   el('Vorschlag').classList.toggle('aktiv',aktiv)
-  el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':'Werkstattvorschlag'
-  el('Belag').textContent=b.name
-  el('Grund').textContent=vorschlaege[id].text
+  el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':montiert?'Werkstattvorschlag · montiert':'Werkstattvorschlag'
+  el('Belag').textContent=eigen?'Eigener Entwurf':b.name
+  el('Grund').textContent=eigen?'Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.':vorschlaege[id].text
   el('Liste').textContent=teile.map(t=>t.teil).join('  /  ')
   el('Liste').hidden=!teile.length
-  if(aktiv&&bearbeitet){
-   el('Belag').textContent='Eigener Entwurf'
-   el('Grund').textContent='Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.'
-   el('Liste').hidden=true
-   probe.hidden=g.grip!=='struktur'
-  }else probe.hidden=false
-  el('Vorschau').textContent=aktiv?'Verwerfen':'Umbau ansehen'
+  probe.hidden=eigen&&g.grip!=='struktur'
+  el('Vorschau').textContent=aktiv?'Verwerfen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
   el('Vorschau').setAttribute('aria-pressed',String(aktiv))
   el('Uebernehmen').hidden=!aktiv
  }
@@ -318,7 +316,7 @@ export function attachBench(onclose,testen,vorschau){
   const w={mods,variant:global,load:book.load}
   const active=variantFor(w,g)
   applyDefault(w,g)
-  muster(id,g)
+  muster(id,g,active)
   fundZeigen()
   vergleichen(id,w)
   const spec=weaponSpec(w,g)

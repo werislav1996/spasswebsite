@@ -125,8 +125,9 @@ export function entwurf(id,profil){
  if(profil?.load&&loadTypes(id,null).includes(profil.load))wahl.load=profil.load
  return wahl
 }
-export function geaendert(id,c,basis=config({id})){
- return groups({id,...c},null).filter(r=>c[r.key]!==basis[r.key]).map(r=>{
+export function geaendert(id,c,variant=null){
+ const basis=config({id},variant)
+ return groups({id,...c},variant).filter(r=>c[r.key]!==basis[r.key]).map(r=>{
   const wahl=r.options.find(o=>o.value===c[r.key])
   return {key:r.key,name:r.label,teil:wahl.label}
  })
