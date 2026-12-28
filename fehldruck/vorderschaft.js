@@ -1,0 +1,36 @@
+// Feste Aufnahmen in Modellkoordinaten ab dem Hauptgriff. Die beiden
+// Längsmasse folgen beim Umbau derselben Kontur wie die Stützhand.
+// Anfang, Ende, halbe Breite, Unterkante, Oberkante und passende Formen.
+const sport=['steg','rippen','sport'],holz=['holz','steg','sport']
+const kurz=['rippen','steg'],schwer=['loch','rippen','steg'],pumpe=['rippen','holz','sport']
+export const aufnahmen={
+ mp:[161,263,31,-34,24,kurz],mp5:[176,295,31,-37,22,kurz],
+ uzi:[98,181,28,-42,12,kurz],vector:[172,265,36,-43,22,kurz],
+ mp7:[126,213,31,-41,20,kurz],mp9:[114,204,29,-32,24,kurz],
+ bizon:[205,371,34,-16,24,['holz','loch']],p90:[151,264,39,-43,14,kurz],
+ carbine:[202,401,36,-31,29,sport],sg550:[226,441,36,-35,28,sport],
+ akm:[214,364,34,-34,28,holz],scar:[222,430,41,-37,28,sport],
+ aug:[145,290,36,-39,26,kurz],famas:[117,272,37,-39,18,kurz],
+ g36c:[209,376,41,-37,25,sport],g11:[146,366,46,-46,26,kurz],
+ stgw57:[239,494,40,-36,30,schwer],
+ svd:[213,494,34,-35,28,holz],m14ebr:[188,457,46,-39,31,sport],
+ g28:[205,459,41,-38,31,sport],sg550sn:[225,474,36,-36,29,sport],
+ sks:[208,470,35,-34,25,holz],k31:[211,495,35,-34,26,holz],
+ lever:[183,407,32,-39,16,holz],vss:[156,279,35,-36,22,['holz','steg']],
+ rifle:[201,410,33,-36,24,holz],fern:[257,505,40,-45,29,sport],
+ m82:[282,565,46,-44,29,schwer],s18:[280,522,48,-43,32,schwer],
+ pump:[219,409,33,-54,2,pumpe],spas:[252,451,37,-67,-9,pumpe],
+ ksg:[-81,81,48,-35,21,pumpe],rotation:[220,416,43,-41,29,schwer],
+ aa12:[224,437,40,-39,30,schwer],xm25:[144,310,46,-44,28,schwer],
+ lmg:[248,438,43,-43,31,schwer],pkm:[268,464,45,-43,31,schwer],
+ m60:[279,505,47,-51,27,schwer],mg42:[275,556,42,-40,30,schwer]
+}
+export const vorderteile={
+ standard:['Serie','Der ursprüngliche Vorderschaft des gewählten Gehäuses.'],
+ steg:['Gittersteg','Zwei offene Streben mit dreieckigen Ausschnitten.'],
+ rippen:['Rippengriff','Breite Griffrippen und ein vorderer Anschlag.'],
+ sport:['Sportprofil','Flache Unterseite mit zwei langen, eingelassenen Griffmulden.'],
+ holz:['Holzprofil','Bauchige Holzschalen mit einer durchgehenden Fingermulde.'],
+ loch:['Lochmantel','Breiter Mantel mit zwei versetzten Reihen runder Öffnungen.']
+}
+export const passtVorne=(id,k)=>k==='standard'||!!aufnahmen[id]?.[5].includes(k)

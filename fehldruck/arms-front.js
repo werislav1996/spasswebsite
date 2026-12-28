@@ -22,7 +22,7 @@ function verschiebe(z,von,bis,d){
 }
 // Gleiche Abbildung für die Schale und alle auf ihr montierten Beschläge.
 // Ein immer vom Serienmass abgeleiteter Sitz vermeidet kumulierte Zuschläge.
-function kontakt(a,z){
+export function kontakt(a,z){
  const zone=vorderschaft[a.id];
  if(!zone)return z;
  const d=a.frontDelta;

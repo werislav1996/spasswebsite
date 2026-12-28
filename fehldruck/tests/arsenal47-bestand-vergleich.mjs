@@ -18,7 +18,7 @@ export function aktuell(id,g,variant){
  if(id==='shield')alt.schaft='none'
  if(g.id)alt.silencer=muzzle==='suppressor'
  if(id==='gatling'&&typeof g.barrel==='number')alt.rotorIndex=g.barrel
- return {...alt,laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',carrier,muzzle}
+ return {...alt,laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}
 }
 export function erwartet(g){
  if(!g)return g

@@ -2,7 +2,7 @@ import {profil} from './waffenprofil.js'
 import {arsenal100,neu100} from './arsenal100-profile.js'
 // Reine Daten. Werkstatt, Kauf, Startausrüstung und Spiel teilen sich
 // dieselben Optionen. Die erste Wahl ist jeweils die Serienausrüstung.
-const frei='standard suppressor brake',bremse='standard brake'
+const frei='standard suppressor brake flash linear',bremse='standard brake flash linear'
 export const arsenal63={
  s18:profil('Solothurn S18-1000',3200,'Präzision',{standard:5,long:10},
   [1.25,.62,23,.87,3.95,4.8,550,.006,1.47,175],'Seitliches Magazin. Für ruhige Schüsse Zweibein an der Kante auflegen.',

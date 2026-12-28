@@ -1,3 +1,4 @@
+import {teilwahl} from './teilwahl.mjs'
 // Die gleiche 120-Hz-Uhr wie im Spiel. Keine Abhängigkeit von einer WebGL-Szene.
 import assert from 'node:assert/strict'
 import {GUNS,VARIANTS,makeGun,createWeapons,current,weaponSpec,commitConfig,
@@ -40,28 +41,14 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
  const varianten=[null,...Object.keys(VARIANTS).filter(k=>VARIANTS[k].id===id)]
  for(const v of varianten){
   const g=makeGun(id),optionen=groups(g,v)
-  // Die Werkstatt enthält inzwischen über eine Million Kombinationen
-  // für die SCAR-H allein. Direkt zur angefragten Kombination springen.
-  const möglich=[]
-  let anzahlTeile=1
   if(['match','kurier','sturm'].includes(v)||id==='vss')assert(!optionen.some(r=>r.key==='muzzle'))
   for(const {key,options} of optionen){
    assert(options.length>1)
    assert.notEqual(key,'daempfer')
    assert.notEqual(key,'silencer')
    assert(options.some(q=>!q.disabled))
-   const werte=options.filter(q=>!q.disabled).map(q=>q.value)
-   möglich.push([key,werte])
-   anzahlTeile*=werte.length
   }
-  for(let index=teil-1;index<anzahlTeile;index+=von){
-   const c=config(g,v)
-   let k=index
-   for(let j=möglich.length-1;j>=0;j--){
-    const [key,werte]=möglich[j]
-    c[key]=werte[k%werte.length]
-    k=Math.floor(k/werte.length)
-   }
+  for(const c of teilwahl(config(g,v),optionen,teil,von)){
    if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,v,c));continue}
    const r=pruefstand(id);r.w.variant=v
    assert(validConfig(r.g,v,c))

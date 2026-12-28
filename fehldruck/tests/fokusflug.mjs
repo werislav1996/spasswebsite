@@ -203,7 +203,7 @@ for(const id of Object.keys(flightProfiles).filter(id=>!['sechser','quad','harpo
  for(let n=0;n<7;n++){s.t+=dt;fly(s,dt,noop)}
  const q=s.projectiles[0],before=structuredClone(q)
  q.setup.silencer=q.setup.muzzle==='suppressor'
- for(const key of ['magazine','grip','support','extra','schaft','geklappt','muzzle','barrel','slide','carrier','gehaeuse'])delete q.setup[key]
+ for(const key of ['magazine','grip','support','extra','schaft','geklappt','muzzle','barrel','slide','carrier','gehaeuse','vorderschaft'])delete q.setup[key]
  delete q.age
  assert(!validProjectiles(s))
  assert(migrateFlights(s)&&validProjectiles(s),id)

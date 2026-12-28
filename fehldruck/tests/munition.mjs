@@ -1,3 +1,4 @@
+import {teilwahl} from './teilwahl.mjs'
 import {alle100} from './arsenal100-liste.mjs'
 import {alt47} from './arsenal63-liste.mjs'
 // Reale Schuss-, Montage- und Speichermarken ohne Renderer.
@@ -70,23 +71,21 @@ for(const id of uebung.filter(q=>alt47.includes(q)))for(const variant of [null,.
  }
  // Jede angebotene Montage einschliesslich der gewählten Ladung wird
  // mit den gleichen Regeln geprüft wie das Exemplar im Kontrollpunkt.
- let choices=[config({id},variant)]
+ const optionen=groups(makeGun(id),variant)
  if(['match','kurier','sturm'].includes(variant)||id==='vss')assert(!groups(makeGun(id),variant).some(r=>r.key==='muzzle'))
- for(const {key,options} of groups(makeGun(id),variant)){
+ for(const {key,options} of optionen){
   assert.notEqual(key,'daempfer')
   assert.notEqual(key,'silencer')
   assert(options.some(q=>!q.disabled),id+' '+key)
-  choices=choices.flatMap(c=>options.filter(q=>!q.disabled).map(q=>({...c,[key]:q.value})))
  }
- for(let index=teil-1;index<choices.length;index+=von)for(const load of keys){
-  const c=choices[index]
+ for(const c of teilwahl(config({id},variant),optionen,teil,von))for(const load of keys){
   const g=makeGun(id);w.slots[0]=g
   if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,variant,c));continue}
   const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
   // Historische Kombinationen bleiben separat mit den damaligen Profilfeldern geprüft.
-  if(c.gehaeuse==='none'&&c.barrel==='standard'&&c.slide==='standard'&&c.carrier==='factory'&&c.schaft===makeGun(id).schaft&&!c.geklappt&&
-     (c.muzzle!=='brake'||variant==='sturm')){
-   const {barrel,slide,carrier,muzzle,schaft,geklappt,gehaeuse,...alt}=c
+  if(c.vorderschaft==='standard'&&c.gehaeuse==='none'&&c.barrel==='standard'&&c.slide==='standard'&&c.carrier==='factory'&&c.schaft===makeGun(id).schaft&&!c.geklappt&&
+     (!['brake','flash','linear'].includes(c.muzzle)||variant==='sturm')){
+   const {barrel,slide,carrier,muzzle,schaft,geklappt,gehaeuse,vorderschaft,...alt}=c
    alt.silencer=muzzle==='suppressor'&&variant!=='kurier'
    const altMods={[id]:{...mods[id],config:alt}}
    const neu=decodeProfiles({version:5,mods:altMods})

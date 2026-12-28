@@ -65,10 +65,14 @@ def workshop(browser, origin, mobile, shots):
                 werte = teil("muzzle").locator("option").evaluate_all("opts=>opts.map(o=>o.value)")
                 if name in ("double", "fmg9", "m1911", "m92", "mac10"):
                     assert werte == ["standard", "suppressor"]
-                elif name in ("sks", "stgw57", "ksg", "sw500", "pkm", "benelli"):
+                elif name == "benelli":
                     assert werte == ["standard", "brake"]
-                else:
+                elif name in ("sks", "stgw57", "ksg", "sw500", "pkm"):
+                    assert werte == ["standard", "brake", "flash", "linear"]
+                elif name in ("shield", "fal", "an94", "g3", "sg553"):
                     assert werte == ["standard", "suppressor", "brake"]
+                else:
+                    assert werte == ["standard", "suppressor", "brake", "flash", "linear"]
                 if "suppressor" in werte:
                     daempfbar.add(name)
             if name in ("vss", "vp9"):
@@ -157,10 +161,13 @@ def workshop(browser, origin, mobile, shots):
                 r.fingers("Start", r.center('[data-key="swap"]'))
                 r.visible("#weaponWheel")
                 r.fingers("End")
-                for _ in range(14):
+                seiten = int(p.locator('#waffengruppen small').text_content().split('/')[-1])
+                for _ in range(seiten):
                     if p.locator(f'#sectors [data-weapon="{name}"]').count():
                         break
                     r.click('[data-page="1"]')
+                else:
+                    raise AssertionError(f"{name} fehlt im Waffenrad auf {seiten} Seiten")
                 r.fingers("Start", r.center(f'#sectors [data-weapon="{name}"] text:first-of-type'))
                 if name == "shield":
                     r.shot("Waffenrad")

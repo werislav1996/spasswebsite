@@ -1,4 +1,5 @@
 import {modell100} from './arms-100-daten.js'
+import {aufnahmen} from './vorderschaft.js';
 import {festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
@@ -63,17 +64,22 @@ export const festerVorsprung=variant=>({kurier:126,kurz:-49,prisma:55,match:37,s
 export function laufDelta(g,variant=g.variant){
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
- return g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:g.barrel==='heavy'?12:g.barrel==='precision'?24:0;
+ return g.barrel==='sleeve'?Math.round(m[2]*3.8):g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:g.barrel==='heavy'?12:g.barrel==='precision'?24:0;
 }
 export function aufsatzLaenge(g,variant=g.variant){
  if(festeMündung(g.id,variant))return 0;
  const l=suppressorLength(g.id);
+ if(g.muzzle==='flash')return Math.round(l*.31);
+ if(g.muzzle==='linear')return Math.round(l*.57);
  return g.muzzle==='brake'?Math.round(l*.38):(g.muzzle?g.muzzle==='suppressor':g.silencer)?l:0;
 }
 export function laserOffset(g,hand='R',variant=g.variant){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
  const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
- return {right:x*(hand==='L'?-1:1)/1000,up:y/1000,back:(z+end)/1000};
+ // Bei breiterer Griffschale liegt die Diode ausserhalb des neuen Profils.
+ const schale=g.vorderschaft&&g.vorderschaft!=='standard'&&aufnahmen[g.id];
+ const seite=x&&schale?Math.sign(x)*Math.max(Math.abs(x),schale[2]+11):x;
+ return {right:seite*(hand==='L'?-1:1)/1000,up:y/1000,back:(z+end)/1000};
 }
 
 // Zentren der drei Schienen liegen relativ zum Gewehrgriff. Alle beweglichen
