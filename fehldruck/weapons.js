@@ -11,7 +11,7 @@ import {schussbild} from './streuung.js';
 import {wall,eyes,vec,clear} from './space.js';
 import {ausgabe,modul,unterPlan,unterTypen,unterMechanik,unterPause,schalte,übungsVorrat} from './unterlauf.js';
 import {laserOffset,laufDelta,aufsatzLaenge,suppressorSize,unterlaufPunkt} from './arms-punkte.js';
-import {istTrommel,capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft,trommelName} from './ausruestung.js';
+import {hatZoom,istTrommel,capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft,trommelName} from './ausruestung.js';
 export {capacity} from './ausruestung.js';
 // Zeitbasis ist die Simulationsuhr, auch für Auswurf, Verschluss und Nachladen.
 // Im Inventar liegt die *wirkliche* Waffe. Ein Tausch verändert ihren Ladestand nicht.
@@ -235,6 +235,11 @@ export function hauptSpec(w,g=current(w),hand){
   if(tune==='weight')a={...a,kick:a.kick*.78,ads:a.ads*1.17,reach:a.reach+.025};
   if(tune==='rush')a={...a,ads:a.ads*.79,kick:a.kick*1.17,reach:a.reach-.019};
   if(tune==='rubber')a={...a,ads:a.ads*1.035,kick:a.kick*.89,settle:a.settle*.86};
+  if(tune==='steep')a={...a,ads:a.ads*.875,settle:a.settle*1.05};
+  if(tune==='skeleton')a={...a,ads:a.ads*.91,kick:a.kick*1.1,settle:a.settle*.91};
+  if(tune==='target')a={...a,ads:a.ads*1.12,kick:a.kick*.86,settle:a.settle*.82};
+  if(tune==='funnel')a={...a,ads:a.ads*1.04,tactical:a.tactical*.91,empty:a.empty*.91};
+  if(stütze==='bridge')a={...a,ads:a.ads*1.045,settle:a.settle*.84};
   if(modul(g))a={...a,ads:a.ads*(g.support==='automatik'?1.1:1.078)};
   if(stütze==='kurz')a={...a,kick:a.kick*.966};
   if(stütze==='schraeg')a={...a,ads:a.ads*.86};
@@ -402,7 +407,8 @@ export function weaponKick(s,impulse=s.w.impulse??0,motion=s.w.reducedMotion){
 export function breath({w,t,p},reduced=w.reducedMotion){
   const v=weaponView(w);
   const g=current(v);
-  if(!v.aim||!(arsenal63[g.id]&&g.optic==='scope')&&!['rifle','fern','m82','bow','vss'].includes(g.id)||reduced)return still;
+  const langglas=g.optic==='variable'?g.zoom:arsenal63[g.id]&&g.optic==='scope'||['rifle','fern','m82','bow','vss'].includes(g.id);
+  if(!v.aim||!langglas||reduced)return still;
   const amplitude=smooth(v.aim)*(1-.946*smooth(v.focus||0))*(p.crouch?.64:1)*(1-.73*(v.brace||0))*(['brace','precision'].includes(wirksamerSchaft(g))?.57:1)*(g.id==='bow'?.46:g.id==='fern'?.59:1);
   return {yaw:amplitude*(.0024*Math.sin(1.31*t)+.00066*Math.sin(3.19*t)),
     pitch:amplitude*(.0037*Math.sin(1.76*t+.82)+.00083*Math.sin(2.83*t))};
@@ -410,7 +416,7 @@ export function breath({w,t,p},reduced=w.reducedMotion){
 export function zoom(w){
   const v=weaponView(w),g=current(v),optic=smooth(v.optic??g.zoom);
   const factor=g.under?.active?1.18:g.akimbo?1:g.optic==='diopter'?1.53:g.optic==='ladder'&&g.id==='c96'?1.45:g.optic==='iron'?1.29:g.optic==='prism'?4:
-    g.optic==='hybrid'?1+2*optic:g.optic==='side'?4-3*optic:g.optic==='thermal'?2+3*optic:g.optic==='carry'?1.65:g.optic!=='scope'?1:arsenal63[g.id]?arsenal63[g.id].zoom[0]+optic*(arsenal63[g.id].zoom[1]-arsenal63[g.id].zoom[0]):g.id==='vss'?2+3*optic:g.id==='rifle'?(variantFor(v,g)==='prisma'?3+3*optic:2.4+2.4*optic):
+    g.optic==='variable'?1+5*optic:g.optic==='hybrid'?1+2*optic:g.optic==='side'?4-3*optic:g.optic==='thermal'?2+3*optic:g.optic==='carry'?1.65:g.optic!=='scope'?1:arsenal63[g.id]?arsenal63[g.id].zoom[0]+optic*(arsenal63[g.id].zoom[1]-arsenal63[g.id].zoom[0]):g.id==='vss'?2+3*optic:g.id==='rifle'?(variantFor(v,g)==='prisma'?3+3*optic:2.4+2.4*optic):
     g.id==='fern'?5+5*optic:g.id==='m82'?4+4*optic:1.85+1.45*optic;
   return 1+(factor-1)*smooth(v.aim);
 }
@@ -860,7 +866,7 @@ function activate(w,g,t,emit){
       emit({type:'hint',text:'Mündung · Durch Umbau belegt'});return;
     }
     setConfig(g,c);
-  }else if(['scope','hybrid','side','thermal'].includes(g.optic)&&!g.akimbo){
+  }else if(id!=='lever'&&hatZoom(g)&&!g.akimbo){
     setConfig(g,{...c,zoom:1-c.zoom});w.optikAb=t;
   }
   else if(arsenal63[id]||launcher(id)||['taser','eagle','rifle','fern','m82','bow'].includes(id))return;
@@ -1384,10 +1390,11 @@ function dirt(s,dt){
 // In Zeitlupe gibt es zusätzliche Eingabetakte ohne Weltschritt. Hier
 // werden ausschliesslich Visier und Zoom bewegt, niemals die Mechanik.
 export function zielSchritt(s,input,dt,spec=weaponSpec(s.w)){
-  const {w,t}=s,g=current(w),scope=['scope','hybrid','side','thermal'].includes(g.optic);
+  const {w,t}=s,g=current(w),scope=hatZoom(g);
   const blocked=input.blocked||s.held||s.transit||s.pose&&s.pose.start+s.pose.duration>t;
+  const zoomwechsel=g.optic==='variable'&&t<(w.optikAb??-1)+.155;
   const aim=input.aim&&!blocked&&!w.install&&g.id!=='bar'&&!(g.id==='lever'&&g.alt)&&
-    !w.reload&&(t>=w.ready||scope&&w.mode)&&w.near<.52;
+    !w.reload&&(t>=w.ready||scope&&w.mode||zoomwechsel)&&w.near<.52;
   w.aim=clamp(w.aim+(aim?1:-1.24)*dt/spec.ads);
   if(w.switchUnder)w.aim=Math.min(w.aim,1-smooth((t-w.switchUnder.start)/.145));
   w.optic=clamp((w.optic??g.zoom)+(scope&&g.zoom?1:-1)*dt/.235);
@@ -1411,7 +1418,8 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   dirt(s,dt);
   w.reducedMotion=!!input.motion;
   w.impulse=clamp(input.impulse??0);
-  const steady=(['rifle','fern','m82','vss'].includes(id)||!!arsenal63[id])&&aim&&['scope','thermal'].includes(g.optic)&&g.zoom&&s.p.ground!==false&&!(s.p.speed>.36);
+  const langglas=g.optic==='variable'||(['rifle','fern','m82','vss'].includes(id)||!!arsenal63[id])&&['scope','thermal'].includes(g.optic);
+  const steady=langglas&&aim&&g.zoom&&s.p.ground!==false&&!(s.p.speed>.36);
   w.focus=clamp((w.focus||0)+(steady?1:-1.8)*dt/.38);
   if(blocked||input.cancel||input.inputLocked||input.reload||w.reload||s.sw?.seat||s.p.hp<=0)wechselAbbruch(w);
   service(w,t,emit);
@@ -1482,7 +1490,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     return;
   }
   if(!w.burst&&!w.mode&&t+eps>=Math.max(w.ready,id==='gatling'?0:g.fireAt,g.leftFireAt)){
-    if(input.optik&&!g.akimbo&&['scope','hybrid','side','thermal'].includes(g.optic)){
+    if(input.optik&&!g.akimbo&&hatZoom(g)){
       setConfig(g,{...config(g),zoom:1-g.zoom});w.optikAb=t;w.buffer=-1;w.ready=t+.155;
       emit(event(id,t,'mode'));return;
     }

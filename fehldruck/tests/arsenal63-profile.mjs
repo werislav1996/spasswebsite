@@ -30,8 +30,10 @@ assert.deepEqual(new Set(klassen.flatMap(k=>k[1])),new Set(uebung))
 const automatik=['fmg9','m14ebr','stgw57','mp9'],kurz=['sw500','c96'],paar=['mp9','fmg9']
 const lauf=['SH','S','S','SVPM','SVHPM','SHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']
 const kennung={short:'K',standard:'S',long:'V',heavy:'H',precision:'P',sleeve:'M'}
-const optiken=['scope prism thermal','scope','iron dot','scope iron prism','prism iron holo scope side','scope prism side thermal',
- 'scope iron prism','iron scope','iron diopter scope','iron prism scope','iron dot holo','iron dot holo','carry reflex','iron dot prism','iron dot prism','iron ladder']
+const optiken=['scope prism thermal','scope','iron dot panorama','scope iron prism variable thermal',
+ 'prism iron holo scope side panorama variable thermal','scope prism side thermal panorama variable',
+ 'scope iron prism variable thermal','iron scope panorama variable','iron diopter scope variable','iron prism scope panorama variable',
+ 'iron dot holo panorama','iron dot holo panorama','carry reflex panorama','iron dot prism panorama','iron dot prism panorama variable','iron ladder panorama']
 const mund=['b','s','sd','sdbfl','sdbfl','sdbfl','sdbfl','sbfl','s','sbfl','sdbfl','sbfl','s','sbfl','sbfl','s']
 let kombis=0
 for(const [i,id] of neu16.entries()){
@@ -82,7 +84,7 @@ for(const [i,id] of neu16.entries()){
   const t={...c,[k]:x,[j]:y}
   const ok=validConfig(g,null,t)
   if(!ok){
-   assert(t.geklappt&&!['fold','wire'].includes(t.schaft)||t.zoom&& !['scope','side','thermal'].includes(t.optic),id+' '+JSON.stringify(t))
+   assert(t.geklappt&&!['fold','wire'].includes(t.schaft)||t.zoom&& !['scope','side','thermal','variable'].includes(t.optic),id+' '+JSON.stringify(t))
    continue
   }
   w.slots[0]=W.makeGun(id);w.slot=0

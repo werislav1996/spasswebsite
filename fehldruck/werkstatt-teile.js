@@ -118,6 +118,10 @@ export const schaftText={
  strap:['Schultergurt','Trageriemen am Schild.']
 }
 export const griffText={
+ funnel:['Trichtergriff','Breiter Magazintrichter. Schneller nachgeladen, etwas langsamer im Anschlag.'],
+ steep:['Steilgriff','Gerader Rücken. Schneller im Anschlag, der Rücklauf dauert etwas länger.'],
+ skeleton:['Skelettgriff','Offene Streben. Schneller im Anschlag und im Rücklauf, stärkerer Hochschlag.'],
+ target:['Formgriff','Geformte Handballenauflage. Weniger Hochschlag und kürzerer Rücklauf, langsamer im Anschlag.'],
  wood:['Holzschalen','Griff mit gemaserten Schalen.'],tape:['Griffband','Umwickelte Grifffläche.'],
  contour:['Konturgriff','Ausgeformte Fingerauflage.'],wide:['Breiter Griff','Breite Griffschalen für den Anschlag.'],
  leather:['Lederband','Lederwicklung am Handgriff.'],chrome:['Chrom','Glänzende Griffschalen.'],

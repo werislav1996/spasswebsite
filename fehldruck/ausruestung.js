@@ -59,14 +59,15 @@ const optikTabelle={...feld63('visier'),
  g36c:['iron','dot','holo','hybrid'],vss:['iron','prism','scope'],m60:['iron','dot','prism'],
  mg42:['iron','reflex'],harpoon:['iron','ring','dot']
 }
-function optics(id){
+function serienOptiken(id){
  if(Object.hasOwn(optikTabelle,id))return optikTabelle[id]
  if(['carbine','sg550','scar'].includes(id))return ['iron','dot','holo','prism','hybrid','side']
  if(lang.includes(id))return ['iron','dot','holo','prism']
  if(mp.includes(id)||['pump','rotation','aa12'].includes(id))return ['iron','dot','holo']
  return ['iron','dot']
 }
-const zusatzZoom=optic=>['hybrid','side','thermal'].includes(optic)
+const zusatzZoom=optic=>['hybrid','side','thermal','variable'].includes(optic)
+export const hatZoom=g=>zusatzZoom(g.optic)||g.optic==='scope'&&(fern.includes(g.id)||!!arsenal63[g.id])
 // Die erste Zahl ist die Seriengrösse. Varianten ändern die Mündung oder
 // den Verschluss, keine davon verändert den Magazinschacht.
 // Die bisherigen Trommeln bleiben unter ihrem gespeicherten Schlüssel erhalten.
@@ -95,12 +96,12 @@ export function capacity(g,variant=null){
  const m=magazin[g.id],key=g.magazine??'standard'
  return m&&Object.hasOwn(m,key)?m[key]:0
 }
-function grips(id){
+function serienGriffe(id){
  if(arsenal63[id])return ['factory',...arsenal63[id].griff]
  return [...new Set(['factory','rush','weight',...(paar.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[])])]
 }
 export const traeger=id=>['sg550','carbine','akm','scar','g36c'].includes(id)
-export function supports(id){
+function serienStuetzen(id){
  if(arsenal63[id])return arsenal63[id].stuetze
  if(traeger(id))return ['none','vertical','angled','schraeg','kurz',...id==='scar'?['bipod']:[],'werfer','repetier','automatik','flamme']
  if(['mp','mp5','uzi','rotation'].includes(id))return ['none','vertical','angled',...id==='uzi'?[]:['schraeg'],'kurz']
@@ -117,6 +118,30 @@ export function supports(id){
  if(id==='harpoon')return ['none','loop','reel']
  return ['none']
 }
+// Die Serienauswahl bleibt vorne, auch bei Modellen mit integrierter Optik.
+// Vorab pro Modell zusammenstellen, damit die Prüfung jedes Spielstands
+// und jeder Änderung dieselben Aufnahmen verwendet wie die 3D-Werkstatt.
+function erweitere(serie,teile){
+ const liste=Object.fromEntries(modelle.map(id=>[id,[...serie(id)]]))
+ for(const [teil,ids] of Object.entries(teile))
+  for(const id of ids.split(' '))liste[id].push(teil)
+ return id=>liste[id]??serie(id)
+}
+const optics=erweitere(serienOptiken,{
+ panorama:'pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96',
+ variable:'carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm',
+ thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine'
+})
+const grips=erweitere(serienGriffe,{
+ // Geschlossene Schalen um das Magazin, offene Streben nur bei freiem Griff.
+ funnel:'pistol compact eagle g18 b93 uzi mp7 fmg9 mp9 shield',
+ steep:'pistol compact eagle g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lmg scar aug famas g36c m60 mg42 pump rotation spas aa12 nail rivet harpoon shield xm25 fmg9 mp9 ksg g11 pkm',
+ skeleton:'revolver mp mp5 vector bizon carbine sg550 akm lmg scar g36c m60 mg42 rifle fern m82 bow vss pump spas aa12 rotation nail rivet harpoon s18 svd m14ebr g28 sg550sn stgw57 sw500 pkm c96',
+ target:'revolver p90 lever aug famas double rifle fern m82 bow vss s18 svd m14ebr g28 sg550sn sks k31 stgw57 ksg g11 sw500 c96 xm25'
+})
+export const supports=erweitere(serienStuetzen,{
+ bridge:'mp mp5 vector carbine sg550 akm lmg scar g36c m60 rotation aa12 rivet m14ebr g28'
+})
 function extras(id,variant){
  if(variant==='prisma')return ['none','fine']
  return ['none',...(extras47[id]??[])]
@@ -162,7 +187,7 @@ export function config(g,variant=g.variant??null){
 export function waehleTeil(g,key,value,variant=g.variant??null){
  const c={...config(g,variant),[key]:value}
  if(key==='schaft'&&!klappbar(value))c.geklappt=false
- if(key==='optic'&&!zusatzZoom(value)&&!fern.includes(g.id)&&!(arsenal63[g.id]&&value==='scope'))c.zoom=0
+ if(key==='optic'&&!fern.includes(g.id)&&!hatZoom({id:g.id,optic:value}))c.zoom=0
  return c
 }
 const genau=(c,felder)=>c&&typeof c==='object'&&!Array.isArray(c)&&
@@ -290,6 +315,8 @@ const visor={
  prism:['Prisma 4×','Vierfache Vergrösserung, engeres Sichtfeld.'],
  hybrid:['Hybrid','Rotpunkt und wegklappbare Vergrösserung.'],
  side:['Seitliches Mikrovisier','Zwischen Hauptoptik und seitlichem Rotpunkt kippen.'],
+ panorama:['Panoramavisier','Breites, offenes Fenster. Die Spitze des Leuchtwinkels zeigt auf die Mitte.'],
+ variable:['Wechselglas 1–6×','M wechselt zwischen Leuchtring bei 1× und feinem Absehen bei 6×.'],
  thermal:['Wärmebild','AC-130-Wärmebild mit hellen Konturen auf grauem Grund. 2× oder 5×.'],
  ring:['Leuchtring','Beleuchteter Ring für einzelne Harpunen.'],
  frame:['Zielrahmen','Rahmen für die vier Rohre. Die Zielsuche bleibt separat schaltbar.'],
@@ -337,7 +364,7 @@ export function groups(g,variant=g.variant??null){
   o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':visor[v][0],
    g.akimbo?'Für die Einzelwaffe gespeichert. Bei Akimbo inaktiv.':v==='reflex'&&id==='gatling'?'Der Ring zeigt die Laufhitze an.':visor[v][1])))
  if(zusatzZoom(g.optic)){
-  const texte=g.optic==='side'?['Hauptoptik','Mikrovisier']:g.optic==='thermal'?['Übersicht 2×','Vergrössert 5×']:['Rotpunkt','Vergrösserung']
+  const texte=g.optic==='variable'?['Leuchtring 1×','Feinabsehen 6×']:g.optic==='side'?['Hauptoptik','Mikrovisier']:g.optic==='thermal'?['Übersicht 2×','Vergrössert 5×']:['Rotpunkt','Vergrösserung']
   add('zoom',g.optic==='side'?'Anschlag':'Zoom',texte.map((k,j)=>o(j,k,g.akimbo?'Bei Akimbo inaktiv.':visor[g.optic][1])))
  }else if((fern.includes(id)||arsenal63[id])&&(g.optic??grundOptik(id))==='scope'){
   const values=arsenal63[id]?arsenal63[id].zoom.map(n=>n+'×'):id==='vss'?['2×','5×']:id==='fern'?['5×','10×']:id==='m82'?['4×','8×']:id==='bow'?['1,85×','3,3×']:variant==='prisma'?['3×','6×']:['2,4×','4,8×']
@@ -408,6 +435,7 @@ export function groups(g,variant=g.variant??null){
   none:['Ohne','Unveränderte Haltung.'],
   vertical:[id==='rivet'?'Schwerer Stützgriff':'Senkrecht',g.akimbo?ruht:id==='rivet'?'Ruhigerer Rücklauf, langsameres Anlegen.':'Ruhiger bei langen Folgen, langsamer im Anschlag.'],
   schraeg:['Schräggriff',g.akimbo?ruht:'Schneller im Visier. Weniger Halt bei Dauerfeuer als mit dem senkrechten Griff.'],
+  bridge:['Brückengriff',g.akimbo?ruht:'Offener Dreiecksgriff. Kürzerer Rücklauf, etwas langsamer im Anschlag.'],
   kurz:['Kurzgriff',g.akimbo?ruht:'Schnell bereit nach dem Sprint. Leichte Dämpfung beim Hüftfeuer.'],
   guard:['Handschutz','Bügel vor dem Griff der Stützhand.'],
   fold:['Klappgriff',g.akimbo?ruht:'Bei der Einzelwaffe als Stütze ausgeklappt.'],

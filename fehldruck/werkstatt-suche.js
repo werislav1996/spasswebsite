@@ -1,5 +1,6 @@
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
 import {klassen} from './trageplan.js'
+import {config,groups} from './ausruestung.js'
 import {GUNS} from './weapons.js'
 import {neu63} from './arsenal63-profile.js'
 import {art,fundplaetze} from './swiss-planmarke.js'
@@ -7,13 +8,16 @@ import {rangVon} from './swiss-reihenfolge.js'
 import {atlas} from './swiss-atlas.js'
 
 const dmr=new Set(['svd','m14ebr','g28','sg550sn'])
-const index=new Map()
+const index=new Map(),teile=new Map()
+const baugruppen=new Set(['grip','support','optic','magazine','gehaeuse','vorderschaft','barrel','schaft','muzzle','slide'])
 const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1')
  .normalize('NFD').replace(/[^a-z0-9]/g,'')
 for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse]
  if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
+ const optionen=groups({id,...config({id})}).filter(r=>baugruppen.has(r.key)).flatMap(r=>r.options)
+ teile.set(id,optionen.map(o=>norm(o.label)))
  const orte=fundplaetze(id).map(ort=>{
   const {n,nr,raum,traeger}=ort,{name,zone}=atlas[n-1]
   const titel='SWISSMAN · Kapitel '+String(rangVon(n)).padStart(2,'0')+' · '+raum+' · Nr. '+nr+' · '+art[traeger]
@@ -28,7 +32,10 @@ function suchworte(suche){
 }
 // Alle Begriffe müssen auf denselben Fundort passen. Auch die Karte
 // übernimmt diesen Treffer, wenn ein Modell in mehreren Kapiteln liegt.
-const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>q.begriffe.some(name=>name.includes(w))))
+// Kurze Modellnummern wie 25 oder 550 sollen keine Magazin- oder Zoomwerte treffen.
+const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>
+ q.begriffe.some(name=>name.includes(w))||
+ w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
 export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const worte=suchworte(suche)

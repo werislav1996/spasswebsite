@@ -74,7 +74,7 @@ function stuetze(a,k){
  const {id,body}=a,[y,z]=schiene[id]||[-36,-322];
  if(k==='reel'||k==='guard')return sonderGriff(a,k,y,z);
  if(Object.hasOwn(modulForm,k))return baueUnterlauf(a,k);
- if(['vertical','kurz','fold','angled','schraeg','loop','carrier'].includes(k))return vordergriff(a,k,y,z);
+ if(['bridge','vertical','kurz','fold','angled','schraeg','loop','carrier'].includes(k))return vordergriff(a,k,y,z);
  if(k==='bipod'){
   const pos=teil(body,'Zweibein');
   if(a.bipod){for(const foot of a.bipod)pos.add(foot);return pos;}
@@ -238,6 +238,11 @@ export function ausstatten(a,g,w){
 export function stuetzhand(a,g,hand,track){
  const f=a.hands[g.support];
  if(!f)return false;
+ if(g.support==='bridge'){
+  track(hand.g,f,-6,-42,-1,-.08,.09,.15);
+  hand.thumb.rotation.z-=.23;
+  return true;
+ }
  if(g.support==='loop'){
   track(hand.g,f,-9,0,0,-1.53,.05,.08);
   hand.thumb.rotation.z-=.21;
