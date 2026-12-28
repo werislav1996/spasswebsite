@@ -42,7 +42,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=
       AudioBufferSourceNode.prototype.start=function(zeit,...args){
         let pan=0
         for(let n=next.get(this);n;n=next.get(n))if(n.pan)pan=n.pan.value
-        liste.push({name:labels.get(this.buffer),zeit,pan})
+        liste.push({name:labels.get(this.buffer),zeit,pan,tempo:this.playbackRate.value})
         return start.call(this,zeit,...args)
       }
       const {createAudio}=await import('/audio.js')
@@ -71,6 +71,15 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=
           }
           ok(a.stats().ownShots===4,id+' Stimmen')
         }
+      }
+      for(const [id,load,faktor] of [['benelli','bird',1.07],['m92','subsonic',.93],['vp9','subsonic',.93]]){
+        const tempo=sorte=>{
+          a.reset();liste.length=0
+          a.waffenton({type:'shot',id,time:1,load:sorte,hand:'R'})
+          aufnahmen++
+          return liste.find(q=>q.name===a.stats().lastShot.name).tempo
+        }
+        ok(Math.abs(tempo(load)/tempo('normal')-faktor)<.001,id+' '+load)
       }
       function probe(id,paar){
         const s=newGame(false,'tower'),w=s.w,g=makeGun(id)

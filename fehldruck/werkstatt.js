@@ -27,7 +27,7 @@ const html=`
    <div class="benchActions"><button id="benchTry">Am Schiessstand testen</button><button id="benchClose">Zurück</button></div></header>
  <div class="benchSearch">
   <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg>
-   <input type="search" id="benchSearch" aria-label="Modell, Teil, Klasse oder Fundort suchen" placeholder="Modell, Teil, Klasse oder Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
+   <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Munition, Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
   <div role="group" aria-label="Modellfilter">
    <button data-katalog="alle">Alle</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
@@ -116,7 +116,8 @@ const html=`
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>
    <p id="benchVariantNote" class="teilSperre"></p>
-   <label>Hauptmunition<select id="benchLoad"></select></label>
+   <label>Hauptmunition<select id="benchLoad" aria-describedby="benchLadung"></select></label>
+   <p id="benchLadung"></p>
    <div id="benchParts"></div>
    <p id="benchNote"></p><p id="benchHandling"></p>
    <button id="benchReset">Dieses Modell zurücksetzen</button>
@@ -419,10 +420,11 @@ export function attachBench(onclose,testen,vorschau){
   for(const key of options)load.add(new Option(loadName(id,key)+(active==='prisma'&&key==='hard'?' · Vorgabe':''),key))
   load.value=profilwert(w,g,'load')||'auto'
   load.disabled=false
+  el('Ladung').textContent=load.parentElement.hidden?'':effectOf(id,cartridge(w,g))
   const close=id==='bar'
   const gripHelp=griff==='weight'?(close?'Mehr Schaden, kürzere Reichweite.':'Ruhigerer Lauf, langsamer im Anschlag.'):
    griff==='rush'?(close?'Längerer Ausfall, weniger Schaden.':'Schneller im Anschlag, mehr Streuung.'):''
-  el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':'',takesLoad(id)?effectOf(id,cartridge(w,g)):''].filter(Boolean).join(' ')
+  el('Note').textContent=[griff==='rubber'?'Gedämpfter Rücklauf, etwas langsamer im Anschlag.':gripHelp,active?VARIANTS[active].hint+'.':''].filter(Boolean).join(' ')
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   const integriert=muendungsText(id,active)
   el('Action').textContent=ansicht?ansichten.find(v=>v.value===ansicht).hint:

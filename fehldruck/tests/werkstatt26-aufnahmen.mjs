@@ -99,7 +99,7 @@ for(const id of ['w1897','shockwave'])for(const vorderschaft of formen[id])for(c
  huebe++
 }
 // Optik und Gehäusedeckel bilden beim Gurtwechsel eine starre Einheit.
-for(const optic of ['dot','prism','panorama']){
+for(const optic of ['dot','prism','panorama','holo','variable']){
  const p=probe('mag58',60,{optic})
  p.fill(0)
  p.draw()

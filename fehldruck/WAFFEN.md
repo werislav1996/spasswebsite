@@ -98,6 +98,8 @@ Die [Übersicht](ARSENAL47.md) führt die bisherigen 47 Modelle mit Kapazitäten
 
 Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzeloptik. Beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Bei 44 Grundmodellen entscheidet **Mündung** über das Anbringen und Abnehmen des passenden Aufsatzes. Kurier 17 und VSS haben einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
 
+Die [Werkstatt 2.7](WAFFENWERKSTATT-2.7.md) ergänzt die 37 Neuzugänge um weitere Munitionssorten und Zubehör. Suche unter **Neu · 37** nach **Feinschrot**, **Matchpatrone** oder **Laser Leuchtspur**. Unter **Hauptmunition** steht die Wirkung der gewählten Sorte.
+
 Unter **Archiv → 3D-Werkstatt → Umbau ansehen** kannst du einen [Vorschlag für dein Modell](WAFFENWERKSTATT-2.6.md) ausprobieren. Ändere Teile und teste sie am Schiessstand. Erst **Übernehmen** ersetzt das Profil dieses Modells. Mit **Verwerfen** kehrst du zur bisherigen Auswahl zurück. Ausserhalb der Vorschau speichert die Werkstatt wie bisher direkt. **Griff ansehen** und **Gebrauchsspuren** helfen dir, die Details zu vergleichen.
 
 In der [Werkstatt 2.6](WAFFENWERKSTATT-2.6-TEILE.md) bekommen die übrigen 53 Modelle neue Teile. Suche zum Beispiel nach **Kipprahmen**, **Fensterlauf** oder **Zweihandgriff**.

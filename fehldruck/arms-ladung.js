@@ -3,7 +3,7 @@ import {wechselMarken} from './arms-zeit.js';
 // getrennte Ladungen, auch wenn die gewählte Sorte bereits umgestellt wurde.
 import {group,barrel,box,ring,oval} from './arms-mesh.js';
 import {loadTypes,reserveOf} from './munition.js';
-export const farbe={smoke:0x8191a6,signal:0xff733a,armor:0x4f745f,emp:0x3666cf,marker:0x23a084,impulse:0xa15fd2,heavy:0x933530,reel:0x16778b,buoy:0xe39a21,normal:0xc39a54,fire:0xff621c,explosive:0xe62738,slug:0x6fc5f2,dragon:0xffa81f,
+export const farbe={match:0x298e79,subsonic:0x4252a3,tracer:0xe43d29,bird:0xe6ce71,smoke:0x8191a6,signal:0xff733a,armor:0x4f745f,emp:0x3666cf,marker:0x23a084,impulse:0xa15fd2,heavy:0x933530,reel:0x16778b,buoy:0xe39a21,normal:0xc39a54,fire:0xff621c,explosive:0xe62738,slug:0x6fc5f2,dragon:0xffa81f,
  flash:0xfaf9e5,gas:0x82d963,hard:0x272536,soft:0x7244c9};
 export const menge=g=>reserveOf(g,g.selected??'normal');
 export function behalten(r,left=false){
@@ -33,6 +33,10 @@ export function zeichen(q,k){
    strich(-1.6,2,8,.42);strich(2,1,7,-.51);break;
   case 'dragon':
    for(let i=-1;i<2;i++)strich(4*i,0,11,-.42*i);break;
+  case 'match':ring(q,c,0,0,2.2,5,1);box(q,c,0,0,2.3,2,2,1);break;
+  case 'subsonic':for(const y of [-3,3])strich(0,y,12,Math.PI/2);break;
+  case 'tracer':strich(0,0,14,-.95);box(q,c,6,4,2.3,4,4,1);break;
+  case 'bird':for(const x of [-5,0,5])for(const y of [-3,3])box(q,0x222520,x,y,2.3,3,3,1);break;
   case 'hard':strich(2,1,10,.45);strich(-2,1,10,-.45);break;
   case 'soft':strich(0,5,10,Math.PI/2);strich(0,0,13,-.69);strich(0,-5,10,Math.PI/2);break;
   case 'slug':box(q,c,0,0,2.2,5,10,1);break;

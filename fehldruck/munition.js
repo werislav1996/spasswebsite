@@ -3,9 +3,13 @@ import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Reihenfolge in der Waffe ist Schussfolge. Der Sechser speichert die
 // Sorte dagegen an der physischen Kammer, auch wenn mehrere Plätze frei sind.
 import {mengeFür,pulver} from './ladungsprofile.js'
-import {capacity,fitsSlot} from './ausruestung.js'
+import {capacity,canPair,fitsSlot} from './ausruestung.js'
 export const retired=['paint','air','baton']
 export const loads={
+ match:['Matchpatrone','Engere Streuung und etwas mehr Zeit bis zum nächsten Schuss.'],
+ subsonic:['Unterschall','Leiserer Schussknall, weniger Reichweite und Trefferwirkung. Der Verschluss bleibt hörbar.'],
+ tracer:['Leuchtspur','Rote Flugspur zur Beobachtung der Schussfolge. Etwas grössere Streuung.'],
+ bird:['Feinschrot','Breitere Garbe mit geringerem Rückstoss. Weniger Wirkung und kürzere Reichweite.'],
  normal:['Standard','Bewährte Wirkung, ohne Zusatzwirkung.'],
  hard:['Hartkern','Durch dünne Bretter und Papier. Mehr Rückstoss, längere Schussabstände.'],
  soft:['Betäubung','Unterbricht Wachen für 2 s. Leise, geringer Schaden, kürzere Reichweite. Schild und Boss widerstehen.'],
@@ -36,7 +40,21 @@ table.flare=['normal','smoke','signal']
 table.nail=['normal','marker','impulse']
 table.rivet=['normal','heavy','signal']
 table.harpoon=['normal','reel','buoy']
-for(const id of neu100)table[id]=arsenal100[id].gun.pellets>1?['normal','slug']:id==='vp9'?standard:['normal','hard']
+// Die ersten Sorten behalten ihre Reihenfolge für alte Profile und das
+// Aktionsrad. Diese Zusätze werden nur beim zugeordneten Modell angeboten.
+const sorten100={
+ bird:'w1887 hs10 benelli w1897 striker shockwave six12',
+ dragon:'shockwave',
+ match:'p08 saa m1911 m92 rhino p210 garand fal wa2000 mosin g3 sg553 m95',
+ subsonic:'m1911 m92 vp9 thompson mac10 vz61',
+ tracer:'ppsh mp40 garand fal an94 stg44 mosin g3 sg553 mg34 m1919 lewis chauchat bren dp27 m1918 mag58 rpd',
+ fire:'mg34 m1919 mag58 m95',
+ explosive:'m95'
+}
+export const bisherigeSorten=id=>arsenal100[id].gun.pellets>1?['normal','slug']:id==='vp9'?['normal']:['normal','hard']
+for(const id of neu100)table[id]=bisherigeSorten(id)
+for(const [sorte,liste] of Object.entries(sorten100))
+ for(const id of liste.split(' '))table[id].push(sorte)
 export const schrot=id=>arsenal100[id]?.gun.pellets>1||['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
 export const modul=id=>['werfer','repetier','automatik','flamme'].includes(id)
 table.werfer=['normal','flash','gas','fire']
@@ -75,6 +93,10 @@ export const effectOf=(id,k)=>k==='explosive'&&schrot(id)?'Stärkere Körner. Di
 // und die Panzerregeln werden unabhängig davon berechnet.
 export function loadSpec(b,k,id){
  switch(k){
+  case 'match':return {...b,rate:b.rate*1.06,spread:b.spread*.78}
+  case 'subsonic':return {...b,damage:Math.round(b.damage*.88),range:b.range*.82,kick:b.kick*.91}
+  case 'tracer':return {...b,spread:b.spread*1.08}
+  case 'bird':return {...b,damage:Math.ceil(b.damage*.69),spread:b.spread*1.26,kick:b.kick*.82,range:b.range*.72}
   case 'hard':return {...b,rate:b.rate*1.14,kick:b.kick*1.27,spread:b.spread*1.08}
   case 'soft':return {...b,damage:Math.ceil(b.damage*.71),bodyDamage:Math.ceil(b.damage*.12),kick:b.kick*.81,range:b.range*.78}
   case 'fire':return id==='werfer'?{...b,damage:0}:{...b,damage:Math.round(b.damage*.66),bodyDamage:b.damage,spread:b.spread*1.35}
@@ -92,10 +114,27 @@ export function loadSpec(b,k,id){
   default:return b
  }
 }
-export const limit=(id,k)=>id==='s18'&&k==='hard'?3:mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
+const neueLadung=new Set(['match','subsonic','tracer','bird'])
+export function limit(id,k){
+ if(k==='bird')return 24
+ if(neueLadung.has(k))return Math.max(8,capacity({id})*2)
+ if(id==='s18'&&k==='hard')return 3
+ return mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
+}
 export const bank=(g,k)=>k===(g.baseLoad??'normal')?'reserve':k
 export function stockFor(id,full=false,base='normal'){
- return Object.fromEntries(loadTypes(id).filter(k=>k!==base).map(k=>[k,id==='dual'?0:full?limit(id,k):Math.min(mengeFür(id,k,'nachschub')??9,Math.ceil(limit(id,k)*.42))]))
+ const stock={}
+ for(const k of loadTypes(id)){
+  if(k===base)continue
+  const max=limit(id,k)
+  if(id==='dual')stock[k]=0
+  else if(full)stock[k]=max
+  // Ein Serienmagazin je möglicher Hand. Die zweite Hand bucht beim
+  // Ziehen aus diesem Vorrat ab, auch bei später gewähltem Akimbo.
+  else if(neueLadung.has(k))stock[k]=Math.min(capacity({id})*(canPair(id)?2:1),max)
+  else stock[k]=Math.min(mengeFür(id,k,'nachschub')??9,Math.ceil(max*.42))
+ }
+ return stock
 }
 export const reserveOf=(g,k)=>bank(g,k)==='reserve'?g.reserve:g.stock?.[k]??0
 export function addReserve(g,k,n){

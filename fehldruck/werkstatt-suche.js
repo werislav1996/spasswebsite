@@ -1,12 +1,12 @@
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
 import {klassen} from './trageplan.js'
-import {config,groups} from './ausruestung.js'
+import {config,groups,canLaser,canPair,festeMündung} from './ausruestung.js'
+import {loadTypes,loadName,takesLoad} from './munition.js'
 import {GUNS} from './weapons.js'
 import {neu100} from './arsenal100-profile.js'
 import {art,fundplaetze} from './swiss-planmarke.js'
 import {rangVon} from './swiss-reihenfolge.js'
 import {atlas} from './swiss-atlas.js'
-import {canPair} from './ausruestung.js'
 
 // Alternative Bezeichnungen führen alle zum selben Exemplar.
 const suchnamen={
@@ -26,7 +26,11 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
  if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
  const optionen=groups({id,...config({id})}).filter(r=>baugruppen.has(r.key)).flatMap(r=>r.options)
- teile.set(id,optionen.map(o=>norm(o.label)))
+ const zubehoer=optionen.map(o=>o.label)
+ if(canLaser(id))zubehoer.push('Laserpointer')
+ if(festeMündung(id)==='suppressor')zubehoer.push('Integrierter Schalldämpfer')
+ if(takesLoad(id))for(const k of loadTypes(id))zubehoer.push(loadName(id,k))
+ teile.set(id,zubehoer.map(norm))
  const orte=fundplaetze(id).map(ort=>{
   const {n,nr,raum,traeger}=ort,{name,zone}=atlas[n-1]
   const titel='SWISSMAN · Kapitel '+String(rangVon(n)).padStart(2,'0')+' · '+raum+' · Nr. '+nr+' · '+art[traeger]

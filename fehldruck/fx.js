@@ -742,8 +742,8 @@ export function createFX(scene){
       return;
     }
     if(e.type==='trace'){
-      const hot=e.load==='dragon'||e.load==='fire'
-      trace(e.start,e.end,hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier}:null)
+      const spur=e.load==='tracer',hot=e.load==='dragon'||e.load==='fire'||spur
+      trace(e.start,e.end,spur?0xff4029:hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier}:null)
       return
     }
     if(e.type==='hostile'){
@@ -1046,8 +1046,8 @@ export function createFX(scene){
         if(r.sheet)continue;
         const size=q.load==='slug'?.065:q.load==='dragon'?.049:pellet?.028:incoming?.051:.043;
         const hot=q.load==='fire'||q.load==='dragon'
-        const shade=incoming?0xff8b2a:hot?0xff6216:q.load==='explosive'?red:0x85eeff;
-        const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:.65);
+        const shade=incoming?0xff8b2a:q.load==='tracer'?0xff4029:hot?0xff6216:q.load==='explosive'?red:0x85eeff;
+        const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:q.load==='tracer'?2.4:.65);
         const von=mund&&q.item==='double'&&q.alt&&r.index>=loadedSpec('double',q.variant,q.load).pellets?austritt(q,true):mund;
         const weg=flugbild(q,r,von),tail=weg(d),mid=weg(d*.31),tip=weg();
         if(!r.through)start(tail,size*.29,shade,von);
