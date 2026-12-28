@@ -52,7 +52,7 @@ for(const id of [...neu,'mp9','g18']){
  const serie=makeGun(id),teile=groups(serie),wahl=teile.find(k=>k.label==='Gehäuse')
  const formen=Object.keys(gehaeuse[id]||{})
  if(formen.length){
-  assert.equal(formen.length,id==='fmg9'?2:3)
+  assert.equal(formen.length,3,id)
   assert.deepEqual(wahl.options.map(o=>o.value),['none',...formen])
  }else assert(!wahl)
  assert(!validConfig(serie,null,{...config(serie),extra:'unbekannt'}))

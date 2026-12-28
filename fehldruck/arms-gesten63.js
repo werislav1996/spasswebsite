@@ -1,4 +1,3 @@
-import {arsenal100} from './arsenal100-profile.js'
 // Die Handkamera rechnet mit der Simulationszeit. Keine Timer, keine
 // Änderungen an Zielrichtung, Schussstreuung oder Waffenzustand.
 import {pruefung63} from './arsenal63-profile.js'
@@ -16,16 +15,41 @@ const impuls={
  sks:[.168,.42,.115,.049,8],k31:[.128,.38,.144,-.026,12],
  stgw57:[.191,.57,.121,.061,14],ksg:[.165,.48,.15,.07,18],
  g11:[.236,.61,.072,-.018,9],sw500:[.138,.53,.187,-.114,16],
- pkm:[.212,.48,.101,.056,13],c96:[.122,.34,.155,-.082,5]
+ pkm:[.212,.48,.101,.056,13],c96:[.122,.34,.155,-.082,5],
+ // Abfangen am Schaft, kurzer Rückschlag am Handgelenk oder träger
+ // Gurtkasten. Die Profile betreffen nur das gezeichnete Modell.
+ lever:[.146,.46,.12,-.048,12],pump:[.146,.56,.132,.068,17],
+ spas:[.161,.49,.106,-.054,15],sechser:[.231,.61,.127,.043,19],
+ aug:[.153,.39,.067,-.026,6],famas:[.132,.35,.084,.035,5],
+
+ w1887:[.13,.48,.164,-.079,17],hs10:[.171,.42,.094,-.052,11],
+ benelli:[.203,.54,.077,.036,10],w1897:[.144,.53,.152,.068,16],
+ striker:[.189,.55,.115,.042,14],shockwave:[.12,.46,.197,-.112,19],
+ six12:[.176,.39,.105,-.041,12],
+ p08:[.173,.43,.122,-.064,4],saa:[.119,.54,.181,-.101,11],
+ m1911:[.134,.41,.137,.072,6],vp9:[.102,.33,.049,-.027,3],
+ m92:[.161,.38,.098,-.046,5],rhino:[.18,.45,.071,.033,8],
+ p210:[.149,.36,.065,.039,4],
+
+ ppsh:[.125,.42,.093,.054,5],thompson:[.166,.47,.112,-.037,6],
+ mp40:[.194,.51,.072,.031,5],mac10:[.097,.32,.159,-.084,5],
+ vz61:[.132,.37,.082,-.049,3],garand:[.15,.48,.137,.05,11],
+ fal:[.141,.51,.129,.062,10],an94:[.219,.59,.079,-.026,7],
+ stg44:[.178,.49,.121,.039,9],wa2000:[.212,.56,.063,-.02,7],
+ mosin:[.114,.45,.158,-.058,14],g3:[.133,.43,.144,-.051,11],
+ sg553:[.143,.394,.085,.036,6],m95:[.096,.51,.189,-.044,25],
+
+ mg34:[.127,.42,.109,.047,8],m1919:[.21,.56,.092,-.034,12],
+ lewis:[.19,.52,.105,.051,9],chauchat:[.224,.63,.153,.063,13],
+ bren:[.167,.44,.089,-.043,8],dp27:[.18,.53,.107,-.049,9],
+ m1918:[.159,.46,.119,.056,10],mag58:[.154,.47,.098,-.041,9],
+ rpd:[.139,.44,.093,.045,7]
 }
-for(const [id,p] of Object.entries(arsenal100)){
- const {kick,settle,ads}=p.gun
- impuls[id]=[.116+ads*.12,.36+.25*settle,.043+kick*.009,.024+ads*.08,2+kick*1.04]
-}
+export const hatImpuls=id=>Object.hasOwn(impuls,id)
 export function rueckstoss63(id,u){
  const [spitze,kontakt,gegen]=impuls[id]
  // Schnelle Spitze, kurze Last auf der Schulter, danach fängt die Hand das Gewicht ab.
- return ramp(u,0,spitze)*(1-.67*ramp(u,spitze,kontakt)-.33*ramp(u,kontakt,1))
+ return ramp(u,0,spitze)*(.67*(1-ramp(u,spitze,kontakt))+.33*(1-ramp(u,kontakt,1)))
   +gegen*hub(u,kontakt-.07,kontakt+.045,kontakt+.065,.86)
 }
 export function schulter63(a,v,zeit,last){

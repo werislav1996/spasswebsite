@@ -157,7 +157,9 @@ function arsenal(key,hz){
  const paar=!mod&&canPair(id)
  const feuer=id!=='bar'
  const auto=mod?['automatik','flamme'].includes(key):fireModes(id).includes('auto')||['flamer','nail','lever'].includes(id)
- const huelse=feuer&&id!=='g11'&&key!=='flamme'&&!['harpoon','flamer','taser','rocket','quad','nail','rivet','bow'].includes(id)
+ // Die SIX12 nimmt die Hülsen mit der Kassette heraus. Die Trommeln
+ // von Striker, SAA und Rhino werfen sie erst beim Nachladen aus.
+ const huelse=feuer&&id!=='six12'&&id!=='g11'&&key!=='flamme'&&!['harpoon','flamer','taser','rocket','quad','nail','rivet','bow'].includes(id)
  // Wegstecken und Ziehen mit echter Wechselphase.
  p.draw()
  w.slots[1]=W.makeGun(id==='pistol'?'mp':'pistol')
@@ -189,7 +191,7 @@ function arsenal(key,hz){
   assert(shot.b.position.distanceTo(frame)>.01,key+' Rückstoss')
   assert(shot.w.pulses.some(a=>a.serial===event.serial))
   for(let j=0;j<hz*1.6;j++)shot.step()
-  if(['revolver','double','flare','gl','sechser','sw500','werfer'].includes(key)){
+  if(['revolver','double','flare','gl','sechser','sw500','striker','saa','rhino','werfer'].includes(key)){
    shot.step({reload:true});shot.until(()=>!shot.w.reload)
   }
   assert.equal(shot.cases().length,+huelse,key+' Auswurf')

@@ -180,6 +180,10 @@ function kurzesSystem(a){
     screw(p,22*i,0,0,4)
    }
   }
+  for(const i of seiten){
+   rod(f.knie,steel,[i*13,0,-5],[i*13,0,-28],2)
+   box(f.gelenk,K,i*12,6,-18,5,4,19)
+  }
   for(const i of seiten)for(let j=0;j<10;j++)
    box(f.gelenk,steel,21*i,9*Math.cos(j*PI/5),9*Math.sin(j*PI/5),3,2,2)
  }else if(id==='vp9'){
@@ -189,6 +193,7 @@ function kurzesSystem(a){
    const u=j*PI/6
    box(s,coal,21*Math.cos(u),y+21*Math.sin(u),36,3,4,34,0,0,u)
   }
+  for(const z of [16,53])barrel(s,steel,y,z,22,3)
   for(const z of [-251,-234,-127,-110])barrel(b,steel,y,z,20,4)
  }else{
   const offen=id==='m92',tief=id==='p210',c=tief?blau:id==='m1911'?iron:coal
@@ -200,6 +205,10 @@ function kurzesSystem(a){
   }else bevel(s,c,0,y-(tief?3:0),-60,w-(tief?5:0),tief?22:29,front+20,6)
   for(const i of seiten){
    for(let j=0;j<7;j++)box(s,K,i*(w/2-(tief?2:0)),y,22-j*5,3,tief?12:19,2,.16)
+   const x=i*(w/2-(tief?2:0))
+   bevel(s,iron,x,y-6,-73,3,5,offen?108:119,1)
+   box(s,steel,x+i,y-5,-74,2,1,offen?101:111)
+   for(let j=0;j<(offen?3:tief?4:5);j++)box(s,K,x,y+2,-108+j*6,3,10,3,-.27)
    screw(b,i*w/2,-6,-9)
   }
   hahn(a,40)
@@ -210,6 +219,14 @@ function walze(a){
  const z=gross?-126:-65,d=gross?97:59
  f.walze=teil(b,'Trommel',0,0,z)
  trommel(f.walze,r,d,n,gross)
+ // Die Stege auf der Stirnseite drehen um dieselbe Achse wie die Kammern.
+ ring(f.walze,steel,0,0,d/2+1,r-1,1.6)
+ for(let j=0;j<n;j++){
+  const u=(j+.5)*2*PI/n
+  rod(f.walze,iron,[0,0,d/2+2],[r*.73*Math.sin(u),r*.73*Math.cos(u),d/2+2],gross?3.5:2)
+ }
+ barrel(f.walze,steel,0,d/2+3,gross?13:8,5)
+ barrel(f.walze,K,0,d/2+6,gross?6:4,2)
  f.kammern=reihe(n,j=>{
   const u=j*2*PI/n,platz=teil(f.walze,'Kammer '+j,Math.sin(u)*r*.69,Math.cos(u)*r*.69,d*.5+2)
   barrel(platz,brass,0,0,gross?11:6,4)
@@ -240,10 +257,18 @@ function röhre(a){
  barrel(f.verlaengert,iron,-17,-bis-37,15,77);barrel(f.verlaengert,K,-17,-bis-77,16,9)
  f.klappe=teil(b,'Ladeklappe',0,-36,id==='hs10'?46:-132)
  bevel(f.klappe,steel,0,0,31,26,7,68,3)
+ for(const s of seiten){
+  bevel(f.klappe,iron,s*11,-3,30,4,4,54,1.5)
+  cyl(f.klappe,steel,s*15,0,0,5,8,0,0,PI/2)
+ }
  if(id==='w1887'){
   f.hebel=teil(b,'Unterhebel',0,-13,-69)
   for(const [v,z,y,h] of [[0,0,-31,26],[-31,26,-72,35],[-72,35,-116,75],[-116,75,-111,146],[-111,146,-66,155],[-66,155,-39,126],[-39,126,-31,26]]){
    rod(f.hebel,iron,[0,v,z],[0,y,h],6)
+  }
+  for(const s of seiten){
+   rod(f.hebel,brass,[5*s,-72,35],[5*s,-116,75],2.6)
+   screw(f.hebel,7*s,-31,26,4)
   }
   hahn(a)
  }
@@ -251,6 +276,10 @@ function röhre(a){
   const holzgriff=id==='w1897',p=f.pumpe=teil(b,'Pumpenschlitten',0,-21,-hand)
   bevel(p,holzgriff?wood:coal,0,0,0,55,47,153,15)
   for(let j=0;j<8;j++)bevel(p,holzgriff?nuss:iron,0,0,-55+j*16,59,51,5,12)
+  for(const z of [-71,71]){
+   bevel(p,iron,0,0,z,58,49,10,14)
+   for(const s of seiten)screw(p,29*s,0,z,3)
+  }
   if(holzgriff)hahn(a)
   else{
    // Die Handschlaufe bleibt am bewegten Schlitten, auch mit Holzschalen.
@@ -267,6 +296,12 @@ function schwer(a){
  f.deckel=teil(b,'Gehäusedeckel',0,39,-256)
  bevel(f.deckel,id==='mag58'?gruen:iron,0,9,133,w+5,22,267,7)
  for(let i=0;i<6;i++)box(f.deckel,coal,0,21,43+i*34,w,6,8)
+ for(const s of seiten){
+  cyl(f.deckel,coal,s*w*.44,0,0,11,21,0,0,PI/2)
+  screw(f.deckel,s*(w*.44+11),0,0,6)
+  bevel(f.deckel,steel,s*(w+5)/2,6,131,4,4,218,1.5)
+  for(let i=0;i<3;i++)box(f.deckel,K,s*(w+6)/2,12,215+i*9,4,10,4,.24)
+ }
  f.gurt=teil(b,'Gurtzuführung',0,28,mz)
  f.glieder=reihe(11,j=>{
   const q=teil(f.gurt,'Gurtglied '+j,-12-Math.min(4,j)*15,-Math.max(0,j-4)*16,0)
@@ -278,7 +313,21 @@ function schwer(a){
 // der einzelnen Gehäuse und den festen Sitzen der austauschbaren Magazine.
 function schacht(a){
  const {id,body}=a,{my,mz,w}=modell100[id],{art}=arsenal100[id]
- if(my==null||my<-85||art==='clip'||art==='cassette')return
+ if(my==null||art==='clip')return
+ if(art==='cassette'){
+  // Die offene Seite bleibt frei, die Verriegelung sitzt an der hinteren Wange.
+  for(const z of [61,164]){
+   bevel(body,coal,-43,-6,z,6,68,13,3)
+   for(const y of [-31,19])screw(body,-46,y,z,4)
+  }
+  raste(a,body,-47,14,164)
+  return
+ }
+ if(my<-85){
+  // Bei Griffmagazinen sitzt der Drücker oberhalb des Griffbodens.
+  raste(a,body,-w/2-1,-16,-14)
+  return
+ }
  const b=rahmen26[id]?.[0]==='bullpup'?(a.schacht26=teil(body,'Magazinschacht')):body
  const oben=my>0,gurt=art==='belt',mp=arsenal100[id].klasse==='Maschinenpistolen'
  const breite=gurt?w+7:Math.min(w,id==='m95'?70:mp?45:53)
@@ -286,7 +335,21 @@ function schacht(a){
  const y=oben?my-10:my+6
  bevel(b,iron,0,y,mz,breite,29,tiefe,5)
  bevel(b,coal,0,my,mz,breite+6,8,tiefe+5,3)
- for(const s of seiten)screw(b,s*breite/2,y,mz+tiefe*.3,3.5)
+ const rand=my+(oben?4:-4)
+ for(const s of seiten){
+  const x=s*(breite/2+3)
+  bevel(b,steel,x,rand,mz,4,4,tiefe-5,1)
+  for(const k of [-1,1])screw(b,x,y,mz+k*(tiefe*.5-8),3)
+ }
+ raste(a,b,-Math.max(breite/2+5,w/2+2),y,mz+tiefe*.19)
+}
+// Teil des Schachts, damit auch der hintere Sitz den Beschlag mitnimmt.
+function raste(a,b,x,y,z){
+ const q=a.neu.raste=teil(b,'Magazinraste',x,y,z)
+ cyl(b,iron,x+5,y,z,7,15,0,0,PI/2)
+ bevel(q,coal,0,0,-9,6,11,30,3)
+ for(let i=0;i<3;i++)box(q,steel,-3,0,-10-i*5,2,8,2)
+ screw(q,-4,0,0,3)
 }
 function system(a){
  const {body:b,id,neu:f,slide:s}=a,{w,hand,y}=modell100[id],{art}=arsenal100[id]
@@ -311,6 +374,7 @@ function system(a){
    f.clip=teil(b,'Leerer Garand-Clip')
    for(const i of seiten)box(f.clip,steel,14*i,0,0,3,49,37)
    box(f.clip,iron,0,-24,0,30,3,37)
+   for(const s of seiten)box(f.clip,steel,s*15,0,2,3,36,5)
   }
  }
  if(id==='m95'||id==='wa2000'||id==='six12'||id==='hs10'){
@@ -324,13 +388,17 @@ function system(a){
   if(id==='wa2000')for(const i of seiten)rod(b,wood,[i*24,-83,17],[i*24,-45,72],10)
  }
  if(art==='clip'||art==='strip'||art==='bolt'){
-  barrel(s,steel,y,id==='m95'?133:-17,13,126)
+  const z=id==='m95'?133:-17
+  barrel(s,steel,y,z,13,126)
+  for(const dz of [43,53])barrel(s,iron,y,z+dz,17,6)
+  for(const i of seiten)rod(s,iron,[i*11,y+8,z-47],[i*11,y+8,z+32],2.5)
  }
  if(art==='cylinder'||art==='cassette')return
  const links=['g3','mp40','fal'].includes(id),oben=['mac10','thompson'].includes(id)
  const z=id==='g3'?-281:id==='mosin'?-16:id==='m95'?81:id==='hs10'?63:-71
  const x=(links?-1:1)*(w/2+22)
  f.zug=teil(s,'Ladegriff',oben?0:x,oben?43:y,z)
+ if(id==='g3')f.ruhelage=z
  if(oben){
   cyl(f.zug,iron,0,-8,0,6,31)
   cyl(f.zug,coal,0,5,0,13,9)
@@ -577,6 +645,7 @@ export function bau100(a,{ironSights,witness,scope}){
   }
  }
  if(my!=null){
+  if(p.art==='pan'||p.art==='cassette')f.rand=teil(b,'Griff am Magazinrand')
   a.magHome=[0,my,mz]
   a.mag=teil(b,'Magazin',...a.magHome)
   a.magHold=magazin100(a.mag,a,p.gun.cap,witness,'standard')

@@ -163,7 +163,7 @@ assert.equal(treffer('Wechselglas').length,28)
 assert.equal(treffer('Panoramavisier').length,49)
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-assert.equal(sichtlinien,190)
+assert.equal(sichtlinien,49*4) // Serienform und drei Umbauten pro Panoramavisier
 // Die neuen Modelle haben auch eigene Leitern, Zielrahmen und Tragebügel.
 for(const [id,[form]] of Object.entries(rahmen26)){
  const optik=groups(W.makeGun(id)).find(r=>r.key==='optic')

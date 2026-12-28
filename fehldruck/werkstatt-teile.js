@@ -88,7 +88,7 @@ export const griffExtras={...feld63('griff'),
 }
 // Das Gehäuse hat einen eigenen Steckplatz. Ein vorhandener Ausbau
 // bleibt beim Wechsel des Rahmens erhalten.
-import {weitereRahmen,dritteRahmen} from './werkstatt-rahmen.js'
+import {weitereRahmen,dritteRahmen,rahmen29} from './werkstatt-rahmen.js'
 export const gehaeuse={
  ...weitereRahmen,
  fern:{
@@ -106,7 +106,7 @@ export const gehaeuse={
 }
 for(const [key,[ids,name,hinweis]] of Object.entries(dritteRahmen))
  for(const id of ids.split(' '))gehaeuse[id]={...gehaeuse[id],[key]:[name,hinweis]}
-for(const [id,[key,titel,hint]] of Object.entries(rahmen26))
+for(const [id,[key,titel,hint]] of Object.entries({...rahmen26,...rahmen29}))
  gehaeuse[id]={...gehaeuse[id],[key]:[titel,hint]}
 gehaeuse.stg44.modern=['Schienengehäuse','Olivfarbene Schale mit offenem Handschutz und durchgehender Schiene.']
 gehaeuse.stg44.experimental=['Versuchsrahmen','Silberne Doppelstreben und roter Vorderabschluss um den freiliegenden Lauf.']

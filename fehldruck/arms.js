@@ -9,8 +9,7 @@ import {laufspitze} from './muendungsbild.js';
 import {magazinpose} from './magazin-abwurf.js';
 import {auswurfpose} from './auswurf.js';
 import {handarbeit,aermel,heckhaltung} from './arms-haende.js';
-import {arsenal63} from './arsenal63-profile.js';
-import {rueckstoss63,schulter63} from './arms-gesten63.js';
+import {hatImpuls,rueckstoss63,schulter63} from './arms-gesten63.js';
 import {ladeblick} from './arms-ladeblick.js';
 import {bewegungen63,wechsel63,pose63,hand63} from './arms-arsenal63-pose.js';
 import {einzelhub} from './arms-zeit.js';
@@ -43,17 +42,16 @@ const pulse=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
 const mix=(a,b,u)=>a+(b-a)*u;
 const peakTime={
   g18:.104,b93:.117,shield:.192,p90:.127,vector:.118,mp7:.109,bizon:.168,
-  carbine:.155,scar:.203,aug:.153,famas:.132,g36c:.159,vss:.173,rifle:.18,
-  spas:.161,aa12:.187,m60:.207,mg42:.148,harpoon:.214,bow:.122,rivet:.211,flare:.163,
-  quad:.17,gatling:.145,eagle:.133,sechser:.205,rotation:.153,mp5:.223,uzi:.102,sg550:.214,akm:.176,m82:.123,gl:.243,rocket:.19,taser:.21,mp:.17,revolver:.19,lmg:.228,lever:.182,compact:.134,fern:.146,flamer:.144,nail:.105,double:.128};
+  carbine:.155,scar:.203,g36c:.159,vss:.173,rifle:.18,
+  aa12:.187,m60:.207,mg42:.148,harpoon:.214,bow:.122,rivet:.211,flare:.163,
+  quad:.17,gatling:.145,eagle:.133,rotation:.153,mp5:.223,uzi:.102,sg550:.214,akm:.176,m82:.123,gl:.243,rocket:.19,taser:.21,mp:.17,revolver:.19,lmg:.228,compact:.134,fern:.146,flamer:.144,nail:.105,double:.128};
 
 export function recoil(id,t){
   if(t<0)return 0;
   const spec=GUNS[id],u=t/spec.settle;
   if(u>=1)return 0;
-  if(arsenal63[id])return rueckstoss63(id,u);
+  if(hatImpuls(id))return rueckstoss63(id,u);
   if(id==='pistol'||id==='dual')return .69*ramp(t,0,.016)+.31*ramp(t,.016,.045)-.871*ramp(t,.045,.095)-.129*ramp(t,.095,.17);
-  if(id==='pump')return ramp(t,0,.060)*(1-.78*ramp(t,.060,.23)-.22*ramp(t,.23,.41));
   const peak=peakTime[id]??.14;
   const kick=ramp(u,0,peak)*(1-ramp(u,peak,1))*(1-.14*Math.sin(PI*u));
   // Die schwere Gruppe federt nach. Ein kurzer Verschluss beruhigt sich
@@ -66,6 +64,10 @@ export function recoil(id,t){
 // Sonderantriebe (Hebel, Rollen, Rücklauf und Kipplauf) behalten ihre Achsen.
 const schloss={
   p08:[30,.094,true],m1911:[35,.084,true],m92:[38,.077,true],p210:[36,.092,true],hs10:[64,.148,false],benelli:[68,.136,true],garand:[71,.175,true],
+  ppsh:[47,.061,false],thompson:[52,.079,false],mp40:[53,.102,false],mac10:[28,.051,false],vz61:[32,.066,false],
+  fal:[64,.101,false],an94:[43,.082,false],stg44:[55,.106,false],wa2000:[66,.132,false],g3:[61,.098,false],sg553:[46,.079,false],
+  mg34:[54,.069,false],m1919:[73,.118,false],lewis:[64,.101,false],chauchat:[81,.198,false],bren:[63,.108,false],
+  dp27:[59,.099,false],m1918:[67,.129,false],mag58:[61,.075,false],rpd:[52,.084,false],
   s18:[80,.217,false],sw500:[0,0,false],fmg9:[29,.062,true],mp9:[31,.051,true],svd:[71,.127,false],
   m14ebr:[63,.093,false],g28:[58,.11,true],sg550sn:[61,.114,true],c96:[41,.097,false],pkm:[76,.083,false],
   pistol:[37,.079,true],compact:[29,.067,true],g18:[32,.058,true],b93:[35,.049,true],shield:[31,.09,true],
@@ -765,20 +767,20 @@ function mount(rig,s,a,view){
   ausgabePose(a,g,w,t,anim);
   auflegen(a,g,w,anim);
   bewegteSerie(a,g,anim,heatAt(g,t));
-  if(a.neu){
-    if(id==='g11'&&mostRecent&&age<.22){
-      let erster=mostRecent;
-      for(let i=w.pulses.length-2;i>=0;i--){
-        const q=w.pulses[i];
-        if(q.folge!==erster.folge+1||erster.time-q.time>.042)break;
-        erster=q;
-      }
-      const anzahl=erster.folge||1;
-      anim.salve={anzahl,alter:t-erster.time,spitze:.034*(anzahl-1)+.026};
+  if(id==='g11'&&mostRecent&&age<.22){
+    let erster=mostRecent;
+    for(let i=w.pulses.length-2;i>=0;i--){
+      const q=w.pulses[i];
+      if(q.folge!==erster.folge+1||erster.time-q.time>.042)break;
+      erster=q;
     }
+    const anzahl=erster.folge||1;
+    anim.salve={anzahl,alter:t-erster.time,spitze:.034*(anzahl-1)+.026};
+  }
+  if(hatImpuls(id))schulter63(a,anim,spec.settle,w.brace||0);
+  if(a.neu){
     anim.optic=w.optic;
     if(!dual)view.pruefgriff=Math.max(check?.hold||0,a.neu.streifen?loading:0);
-    schulter63(a,anim,spec.settle,w.brace||0);
     pose63(a,g,anim);
   }
   fuehren(a,g,anim,check);

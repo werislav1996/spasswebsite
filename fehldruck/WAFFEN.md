@@ -98,6 +98,8 @@ Die [Übersicht](ARSENAL47.md) führt die bisherigen 47 Modelle mit Kapazitäten
 
 Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzeloptik. Beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Bei 44 Grundmodellen entscheidet **Mündung** über das Anbringen und Abnehmen des passenden Aufsatzes. Kurier 17 und VSS haben einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
 
+In der [Werkstatt 2.9](WAFFENWERKSTATT-2.9.md) haben 98 Waffen mindestens drei Gehäuse zusätzlich zur Serie. Suche nach „Sattelrahmen“ für die Winchester 1894 oder „Kranrahmen“ für die Milkor MGL. Beim Vorzeigen kannst du die Beschläge an den beweglichen Teilen verfolgen.
+
 Die [Werkstatt 2.8](WAFFENWERKSTATT-2.8.md) verbessert das Nachladen mit hinterem Magazinschacht. Probiere die MP 40 mit Bullpup-Gehäuse und überlangem Magazin oder die AN-94 mit Doppeltrommel. Bei der SIG SG 553, der SIG SG 550-1 Sniper und dem HK G11 siehst du die Patronen jetzt ebenfalls durch die Magazinhülle.
 
 Die [Werkstatt 2.7](WAFFENWERKSTATT-2.7.md) ergänzt die 37 Neuzugänge um weitere Munitionssorten und Zubehör. Suche unter **Neu · 37** nach **Feinschrot**, **Matchpatrone** oder **Laser Leuchtspur**. Unter **Hauptmunition** steht die Wirkung der gewählten Sorte.

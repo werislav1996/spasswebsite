@@ -5,7 +5,8 @@ import {K,coal,iron,steel,nickel,box,barrel,bevel,rod,screw,group,bake} from './
 import {gehaeuse} from './werkstatt-teile.js'
 import {rahmen26} from './werkstatt-26.js'
 import {bau26} from './arms-rahmen26.js'
-import {dritteRahmen} from './werkstatt-rahmen.js'
+import {bau29} from './arms-rahmen29.js'
+import {dritteRahmen,rahmen29} from './werkstatt-rahmen.js'
 import {rahmenBauen,heckschacht,dritterBau,imHeck} from './arms-rahmen.js'
 const seiten=[-1,1]
 
@@ -132,7 +133,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body),kurz=key==='kurzrahmen'
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(key===rahmen26[id]?.[0])bau26(gruppe,a,key)
+  if(key===rahmen29[id]?.[0])bau29(gruppe,a)
+  else if(key===rahmen26[id]?.[0])bau26(gruppe,a,key)
   else if(a.neu?.hundert)schale100(gruppe,a,key)
   else if(dritteRahmen[key])dritterBau(gruppe,a,key)
   else if(formen[id])formen[id](gruppe,kurz)
@@ -150,6 +152,7 @@ export function rahmenWahl(a,key='none'){
   }
  }
  if(a.lochmantel)a.lochmantel.visible=key==='none'
+ if(a.beschlag29)a.beschlag29.visible=key===rahmen29[id][0]
  if(a.mitnehmer)a.mitnehmer.visible=key==='langrahmen'
  for(const p of a.sockel)p.visible=key!=='none'
  a.rahmenAktiv.visible=false

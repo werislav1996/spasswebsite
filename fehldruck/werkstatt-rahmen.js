@@ -96,3 +96,14 @@ export const dritteRahmen={
  stufenrahmen:['xm25','Stufenrahmen','Abgesetzte Front und kurzer Unterzug vor dem hinteren Magazinschacht.'],
  fachwerk:['s18','Fachwerkrahmen','Offene Träger vor dem seitlichen Magazinschacht.']
 }
+
+// Einzelanfertigungen mit Beschlägen an den bewegten Teilen des Grundmodells.
+export const rahmen29={
+ lever:['sattelrahmen','Sattelrahmen','Geteilter Nussbaumvorderschaft, Messingwangen und ein eingefasster Unterhebel.'],
+ aug:['gabelrahmen','Gabelchassis','Ein gegabelter Visierträger und zwei offene Streben hinter dem Magazin.'],
+ famas:['doppelbogen','Doppelbogenbrücke','Zwei flache Bögen tragen die Visierleiste über dem freien Spannweg.'],
+ pump:['schlittenbett','Schlittenbett','Schmale Laufrippe und ein mit dem Holzschlitten laufender Stahlschuh.'],
+ sechser:['kranrahmen','Kranrahmen','Eine offene Fachwerkbrücke überspannt die ausschwenkbare Trommel.'],
+ spas:['lamellenkaefig','Lamellenkäfig','Schräg gestellte Lamellen lassen den Lauf über dem Handschlitten frei.'],
+ fmg9:['gelenkrahmen','Gelenkrahmen','Zweiteilige Schale mit gerippter Nase und verstärktem Faltbügel.']
+}

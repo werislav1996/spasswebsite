@@ -319,7 +319,10 @@ export function ausgabeHands(a,g,v,main,off,track){
  const {id}=a,{rp,weight,u,loading,view,probe,reload}=v;
  const probeGriff=weight*pulse(u,.182,.36,.61,.772);
  if(id==='sechser'){
-  track(off.g,a.trommel,-43,-68,5,.35,.36,.93,v.offen);
+  // Auf der Unterseite abstützen. Die Hand folgt dem Schwenkarm,
+  // während die Kammern unter den Fingern weiterdrehen.
+  pivot.copy(a.trommel.position).applyQuaternion(a.swingArm.quaternion).add(a.swingArm.position);
+  track(off.g,a.body,pivot.x-51,pivot.y-73,pivot.z+5,.35,.36,.93,v.offen);
   track(off.g,a.wurf,-26,-19,32,.46,.08,.57,v.greift);
   track(off.g,a.release,-12,-15,-39,.18,.13,1.32,Math.max(pulse(v.elapsed,0,.162,.178,.309),reload?pulse(v.elapsed,reload.duration-.36,reload.duration-.226,reload.duration-.179,reload.duration):0));
  }else if(id==='rotation'){

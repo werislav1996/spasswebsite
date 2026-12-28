@@ -39,9 +39,9 @@ export function magazinpose(a,e){
   m[12]-=mitte.x;m[13]-=mitte.y;m[14]-=mitte.z
  }
  const p=mitte.applyMatrix4(teil.matrixWorld),lage=teil.getWorldQuaternion(new T.Quaternion())
- const seite=a.side,quer=a.id==='s18',hoch=a.id==='p90'||a.id==='g11'
+ const seite=a.side,quer=a.id==='s18'||a.id==='six12',hoch=['p90','g11','dp27','lewis','bren'].includes(a.id)
  const trommel=istTrommel(e.magazine)||a.id==='rotation'&&e.magazine!=='box'
- const schwer=trommel||['m82','xm25','s18','rocket'].includes(a.id)
+ const schwer=trommel||['m82','xm25','s18','rocket','dp27','lewis','six12','mg34','mag58','rpd','m1919'].includes(a.id)
  const tempo=schwer?.76:1
  const geschwindigkeit=v().set(-seite*(quer?1.42:hoch?1.08:.55),hoch?-.04:quer?-.36:-1.03,.28)
   .applyQuaternion(a.body.getWorldQuaternion(new T.Quaternion())).multiplyScalar(tempo)

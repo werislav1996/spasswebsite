@@ -31,6 +31,7 @@ const hub=(t,a,b,c,d)=>rampe(t,a,b)*(1-rampe(t,c,d))
 const hand=a=>a.side<0?'L':'R'
 const anzahl=(a,g)=>a.side<0?g.left:g.mag
 const alt=(a,r)=>a.side<0?r.initialLeft:r.initial
+const kippwinkel={ppsh:.19,stg44:.31,an94:.23,vz61:.18,fal:.33,bren:.24,chauchat:.36}
 const aufwärts=art=>['pan','top','clip'].includes(art)
 const hebelweg=new T.Vector3(),drehpunkt=new T.Vector3(),greifen=new T.Vector3()
 
@@ -42,29 +43,53 @@ export function wechsel100(a,g,r,p,zeigen){
  const gurt=art==='belt',clip=art==='clip',oben=aufwärts(art)
  const vor=alt(a,r),behalt=!!vor&&!r.fast
  const holen=gurt?.398:clip?.357:out+.102,sitz=gurt?insert:lock
- const frei=behalt?out+.082:out
+ const frei=behalt?Math.min(out+.082,holen):out
+ const kassette=art==='cassette',teller=art==='pan',griff=magHome[1]<-85
+ const heck=magHome===a.magHinten||art==='bolt'||art==='bullpup'
+ const schwer=gurt||teller||g.magazine==='drum'||g.magazine==='twin'||art==='curved'
+ // Erst in Schachtrichtung lösen. Die Hand schwenkt erst nach dem
+ // Freikommen seitlich aus und richtet den Ersatz vor dem Sitz gerade aus.
  const bewegen=(q,weg,tasche)=>{
   const [x,y,z]=magHome
-  const h=art==='top'?169:art==='pan'?86:clip?104:art==='belt'?127:117
-  const hak=['ppsh','stg44','an94','vz61','fal','bren'].includes(id)?.27:0
-  q.position.set(x-(art==='cassette'?134:0)*weg-side*132*tasche,
-   y+(oben?h:art==='cassette'?0:-h)*weg-(oben?0:225)*tasche,
-   z+54*tasche+(art==='bolt'||art==='bullpup'?43:hak*124)*weg)
-  q.rotation.set(hak*(oben?1:-1)*weg,oben?.44*tasche:0,side*.22*tasche)
+  const h=art==='top'?113:teller?86:clip?104:gurt?127:griff?102:117
+  const hak=(kippwinkel[id]||0)*(heck?.44:1)
+  const zurueck=q===spare
+  const bogen=hub(weg,.14,.64,.7,1)*(zurueck?1:.72)
+  const quer=heck?8:kassette?16:schwer?51:griff?12:24
+  const neigung=oben?1:-1
+  q.position.set(x-(kassette?134:0)*weg-side*(132*tasche+quer*bogen),
+   y+(kassette?0:neigung*h)*weg+(oben?156:heck?-128:-225)*tasche+(kassette?-21:neigung*8)*bogen,
+   z+54*tasche+(art==='bolt'||art==='bullpup'?43:hak*124)*weg+(zurueck?-1:1)*(heck?4:griff?11:24)*bogen)
+  q.rotation.set(hak*neigung*weg+(griff?.13:teller?-.05:0)*bogen,
+   (oben?.44*tasche:0)+side*(kassette?0:schwer?.18:.09)*bogen,
+   side*(.22*tasche+(heck?.026:oben?-.11:griff?.07:.15)*bogen))
  }
  const nehmen=rampe(p,out-.085,out)
  mag.visible=p<frei||p>=sitz
  spare.visible=p>=holen&&p<sitz
  bewegen(mag,p<sitz?nehmen:0,p<sitz&&behalt?rampe(p,out,frei):0)
- bewegen(spare,1-rampe(p,holen,sitz),1-rampe(p,holen,sitz-.083))
+ // Am Einsetzgeräusch trifft der Magazinkopf auf den Rand. Die letzte
+ // Strecke bis zum Einrasten ist kürzer als der Weg aus der Tasche.
+ const rand=gurt?sitz-.038:insert,rest=griff?.35:teller?.17:kassette?.21:heck?.18:.26
+ const zufuhr=(1-rest)*rampe(p,holen,rand)+rest*rampe(p,rand,sitz)
+ bewegen(spare,1-zufuhr,1-rampe(p,holen,heck?rand-.034:rand))
  const ziel=Math.min(capacity(g),(r.fast?0:behalten(r,side<0))+menge(g))
  zeigen(a.feeder,p>=lock?anzahl(a,g):p>=sitz?ziel:vor,g)
  if(spare.visible)zeigen(a.spareFeeder,ziel,g)
  const f=a.neu
  f.ziel=p<holen||p>=sitz?mag:spare
  const ab=gurt?.215:id==='g3'&&r.empty?.192:clip?.142:.049
- f.greifen=p<holen?hub(p,ab,Math.min(ab+.098,out-.02),out-.009,holen):hub(p,holen,holen+.086,sitz+.012,sitz+(gurt?.058:.106))
- if(clip&&!vor&&p<holen){mag.visible=false;f.greifen=0}
+ // Beim Verstauen und Holen liegen beide Magazine am selben Übergabepunkt.
+ // Beim Abwurf bleibt das leere Modell am Auswurfpunkt. Nur die Hand
+ // wechselt danach zur bereits vorbereiteten Ersatzgruppe.
+ f.greifen=hub(p,ab,Math.min(ab+.098,out-.02),sitz+.012,sitz+(gurt?.058:.106))
+ f.holen=!behalt&&p<holen?rampe(p,out,holen):0
+ if(clip&&!vor&&p<holen){
+  mag.visible=false
+  f.ziel=spare
+  f.greifen=rampe(p,holen-.124,holen)
+  f.holen=0
+ }
 }
 
 function einzeln(a,g,v){
@@ -170,7 +195,14 @@ function repetieren(a,g,v,art){
   if(v.leer){
    slide.position.z=104*hub(p,.091,.18,.84,.907)
    slide.rotation.z=-.39*hub(p,.15,.181,.81,.845)
-  }else{slide.position.z=41*test;slide.rotation.z=0}
+   f.zug.position.z=f.ruhelage
+  }else{
+   // Der Ladegriff bleibt beim Schuss vorn. Nur die Hand nimmt ihn
+   // beim Prüfen oder Durchladen mit dem Verschluss nach hinten.
+   slide.position.z=Math.max(slide.position.z,41*test)
+   f.zug.position.z=f.ruhelage-slide.position.z+41*test
+   slide.rotation.z=0
+  }
  }else if(id==='p08'){
   const winkel=Math.acos(1-Math.min(1,slide.position.z/68+.13*test))
   f.knie.rotation.x=winkel
@@ -233,6 +265,52 @@ function gurt(a,g,v){
  v.glied=f.glieder[Math.min(4,n-1)]
  if(v.leer)a.slide.position.z=88*hub(p,.81,m.boltBack,.903,m.boltForward)
 }
+// Lastwechsel um die Prüfmarken. Alle Wege sind aus der aktuellen
+// Phase berechnet, auch wenn die Werkbank direkt in eine Geste springt.
+function pruefbewegung(a,g,v,art,ab,bis){
+ const {id,mag,body,side,neu:f}=a,{test,u,weight,rp:p,reload:r}=v
+ const einzeln=!g.akimbo&&!r
+ const ziehen=einzeln&&mag&&!['p08','g3','vp9','m95'].includes(id)&&art!=='belt'&&art!=='clip'
+ if(f.raste){
+  const m=wechselMarken(id),sitz=art==='belt'?m.insert:m.lock
+  const frei=r&&!r.fromCase?Math.max(hub(p,m.out-.142,m.out-.093,m.out-.043,m.out),
+   .62*hub(p,sitz-.062,sitz-.024,sitz-.015,sitz)):ziehen?weight*hub(u,ab-.16,ab-.105,ab-.036,ab+.012):0
+  f.raste.rotation.x=.41*frei
+ }
+ if(!einzeln||!weight)return
+ const blick=test*rampe(u,ab,bis-.108)
+ const druck=weight*hub(u,bis-.058,bis,bis+.012,bis+.083)
+ const oben=aufwärts(art)||art==='belt'||art==='strip'
+ const seitlich=art==='cassette'||art==='cylinder'
+ const griff=modell100[id].hand<30
+ const winkel=oben?-.14:seitlich?-.23:griff?.21:art==='pump'?.18:.11
+ const kraft=v.view.amount
+ body.rotation.z+=side*winkel*(blick-.26*druck)*kraft
+ body.rotation.x+=(oben?-.057:.047)*(test-.45*druck)*kraft
+ body.position.y+=(oben?-1:1)*(8*blick+3*druck)*kraft
+ if(!ziehen)return
+ // Die Teller werden vom Zapfen gehoben, die SIX12 gleitet quer,
+ // ein Kippmagazin bleibt beim Vorzeigen an der vorderen Kante.
+ const kipp=kippwinkel[id]||0
+ if(art==='cassette'){
+  mag.position.x-=68*test
+  mag.rotation.y+=.13*blick
+ }else if(art==='pan'){
+  mag.position.y+=31*test
+  mag.rotation.z-=.096*blick
+ }else if(art==='top'){
+  mag.position.y+=38*test
+  mag.rotation.x+=kipp*test*.55
+ }else{
+  const schwer=g.magazine==='drum'||g.magazine==='twin'
+  const hub=griff?26:schwer?29:art==='curved'?21:37
+  mag.position.y-=hub*test
+  mag.position.z+=kipp*58*test
+  mag.rotation.x-=(kipp*.68+(griff?.082:0))*test
+  mag.rotation.z+=side*(schwer?.033:.07)*blick
+ }
+}
+
 export function pose100(a,g,v){
  const {id,neu:f,side,body,mag}=a,{art}=arsenal100[id]
  const {rp:p,reload:r,u,weight,age}=v
@@ -251,17 +329,24 @@ export function pose100(a,g,v){
   if(winkel>0&&winkel<1)wirbel(a,v,2*pi*winkel)
  }
  if(art==='belt')gurt(a,g,v)
+ if(art==='top'){
+  const senken=hub(p,.079,.25,.67,.91)*v.view.amount
+  body.position.y-=48*senken
+  body.position.z-=34*senken
+ }
+ pruefbewegung(a,g,v,art,ab,bis)
  if(mag){
+  // Der Griff am Rundmagazin folgt der Entnahme und Neigung.
+  // Die Schaltbewegung pro Schuss dreht nur den Magazinkörper.
+  if(f.rand){
+   f.rand.position.copy(mag.position)
+   f.rand.quaternion.copy(mag.quaternion)
+  }
   if(art==='pan'){
    const d=2*pi/v.cap
-   mag.rotation.y+=d*(v.cap-g.mag-(v.mostRecent?1-rampe(age,.008,.082):0))
+   mag.rotateY(d*(v.cap-g.mag-(v.mostRecent?1-rampe(age,.008,.082):0)))
   }else if(art==='cassette'){
    mag.rotation.z+=pi/3*(g.spent-(v.mostRecent&&!v.mostRecent.last?1-rampe(age,.023,.18):0))
-  }
-  if(v.test&&!g.akimbo&&!['p08','g3','vp9','m95'].includes(id)){
-   if(art==='cassette')mag.position.x-=68*v.test
-   else if(art==='pan'||art==='top')mag.position.y+=31*v.test
-   else if(art!=='belt'&&art!=='clip')mag.position.y-=37*v.test
   }
   if(art==='clip')mag.visible=mag.visible&&(g.mag>0||!!r&&r.initial&&p<.34)
  }
@@ -299,8 +384,10 @@ export function hand100(a,g,v,main,off,track){
   else folgen(f.zug,4,0,0,v.repetier,-.17,main)
  }
  if(mag){
-  if(r){
-   folgen(f.ziel,...a.magHold,f.greifen,aufwärts(art)?.13:.69)
+  if(r&&!r.fromCase){
+   const winkel=aufwärts(art)?.13:art==='cassette'?.32:.69
+   folgen(f.ziel===mag&&f.rand?f.rand:f.ziel,...a.magHold,f.greifen,winkel)
+   if(f.holen)folgen(a.spare,...a.magHold,f.holen,winkel)
    if(v.leer&&id==='g3'){
     const schlag=hub(p,.704,.823,.84,.95)
     folgen(f.zug,-11,31*(1-rampe(p,.76,.839)),0,Math.max(schlag,hub(p,.012,.091,.18,.243)),1.04)
@@ -310,7 +397,7 @@ export function hand100(a,g,v,main,off,track){
    if(id==='p08')folgen(f.knie,6,-51,-35,v.fassen,.15)
    else if(id==='g3')folgen(f.zug,-8,3,0,v.fassen,1.04)
    else if(art==='clip'||art==='bolt')folgen(f.zug,1,3,4,v.fassen,.12,main)
-   else folgen(mag,...a.magHold,v.fassen)
+   else folgen(f.rand||mag,...a.magHold,v.fassen,aufwärts(art)?.13:art==='cassette'?.32:.58)
   }
  }
  if(art==='belt'){
