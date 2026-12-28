@@ -283,10 +283,9 @@ function werkhof(k){
  const {box:B,flat:F,sign:S,wire:W}=k
  // Die Bühne zeigt zum Hof. Die Markierungen schliessen an den Rand der
  // vorhandenen Arbeitsplätze an und schneiden die freien Gassen nicht.
- B(2815.41,5.13,16.5,.21,1.29,17.3,blau)
- S('SERVICE   •   01',2815.29,5.14,16.5,9,.84,-viertel,hell,blau)
+ B(2815.41,5.85,16.5,.21,1.29,17.3,blau)
+ S('SERVICE   •   01',2815.29,5.86,16.5,9,.84,-viertel,hell,blau)
  for(const j of [-1,1]){
-  B(2815.33,2.2,16.5+j*3.24,.29,4.4,.21,gelb,11)
   B(2787+j*1.96,1.9,45.88,.23,3.8,.19,stahl,6)
  }
  B(2787,3.95,45.91,7.9,.98,.26,blau)

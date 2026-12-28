@@ -4,6 +4,55 @@ import {kennfarbe} from './swiss-werktross.js'
 const R=Math.PI/2,schwarz=0x17242b,stahl=0x385361,blech=0x81959d,weiss=0xede9d8
 const gelb=0xf3b64b,rot=0xac4931,licht=0xffdf94,teer=0x323f45,holz=0x9e7452
 
+// Die Wege und die alten Hallenböden bleiben obenauf. Die Aussparung
+// zwischen Packerei und Transporthof gehört zur gesperrten Talstrasse.
+const weiden=[[2817,110,4],[2727,-56,6],[2842,-49,5],[2901,110,7],[2997,102,5],[2946,-30,8],[3009,3,5]]
+ .flatMap(([x,z,n])=>Array.from({length:n},(_,i)=>[x+i*7.1,z+3*Math.sin(i*2.41),i]))
+const hecken=[[2770,53,10],[2848,49,2],[2856,-10,16],[2884,15,4],[2921,69,18],[2998,72,7],[3021,40,6]]
+export function werftwiesen(m,B,wiese){
+ wiese('Grasstreifen Flughalle',-126,-35,16,28,1,0x546755)
+ // Die Treppe zum Flugstand hat einen eigenen Antritt und Unterbau.
+ wiese('Wiese am Nordtor',-126,-106,-31,-16,1,0x546755)
+ wiese('Wiese am Flugfeld',-102,-35,-31,-16,1,0x546755)
+ wiese('Werftwiese',2850,3029,-11,116.5,5,0x626e56)
+ wiese('Packerei',3029,3079,-11,41,5,0x626e56)
+ wiese('Hofwiese',3029,3079,98.5,116.5,6,0x626e56)
+ // Die Hofseite der Rohrbrücke hat sechs freistehende Leitungen.
+ for(const s of [-1,1])for(let j=0;j<3;j++)
+  B('Steigleitung',2898.6+j*1.73,3.24,84+s*10.45,.92,6.48,.92,stahl,6,'metal').modell=true
+ const gruen=(x,z)=>m.wiesen.some(r=>x>=r.l&&x<=r.u&&z>=r.t&&z<=r.f)
+ for(const [x,z] of weiden)if(gruen(x,z))B('Weidenstamm',x,1.7,z,.38,3.4,.38,holz,19,'wood').modell=true
+ // Begrenzungen entlang des Zauns und zur Böschung. Die beiden
+ // Zufahrten der Kolonne und der Ladeweg bleiben frei.
+ const zaun=(x,z,X,Z)=>{
+  const n=Math.ceil(Math.hypot(X-x,Z-z)/4)
+  for(let j=0;j<=n;j++)
+   B('Zaunpfosten',x+(X-x)*j/n,.89,z+(Z-z)*j/n,.088,1.86,.088,stahl,6,'metal')
+  for(const y of [.46,1.06,1.77])
+   B('Zaunholm',(x+X)/2,y,(z+Z)/2,Math.abs(X-x)+.067,.063,Math.abs(Z-z)+.067,blech,6,'metal')
+ }
+ zaun(-126,16,-126,28)
+ zaun(-126,28,-35,28)
+ zaun(-35,17.5,-35,28)
+ zaun(-126,-31,-126,-16)
+ zaun(-126,-31,-106,-31)
+ zaun(-102,-31,-35,-31)
+ zaun(-35,-31,-35,-17.5)
+ for(const x of [-106,-102])zaun(x,-31,x,-19)
+ zaun(2850,41,2850,116.5)
+ zaun(2850,-14.5,2850,-11)
+ zaun(2850,-11,3079,-11)
+ zaun(2850,116.5,3079,116.5)
+ zaun(3079,-11,3079,41)
+ zaun(3079,69.5,3079,116.5)
+ zaun(3029,41,3049.5,41)
+ zaun(3029,69.5,3034.4,69.5)
+ zaun(3043.6,69.5,3049.5,69.5)
+ for(const z of [41,69.5])zaun(3058.5,z,3079,z)
+ zaun(3029,41,3029,69.5)
+ for(const x of [3049.5,3058.5])zaun(x,41,x,69.5)
+}
+
 export function kranOrt(m,t){
  return {x:m.nodes.Werfthalle.x+9.75*Math.sin(t*.112),y:6.86,z:11.1,tempo:Math.abs(Math.cos(t*.112))}
 }
@@ -109,15 +158,13 @@ function werftgrund(k){
   }
  }
  // Weiden am alten Wasserarm, Büsche und schmale Hecken an den Parzellen.
- for(const [x,z,n] of [[2817,110,4],[2727,-56,6],[2842,-49,5],[2901,110,7],[2997,102,5],[2946,-30,8],[3009,3,5]]){
-  for(let i=0;i<n;i++){
-   const X=x+i*7.1,Z=z+3*Math.sin(i*2.41),h=4.4+1.3*Math.cos(X*1.3)
-   C(X,h*.35,Z,.38,h*.86,.38,0x58483c,19)
-   E(X,h*.82,Z,h*.89,h,h*.82,i%2?0x455d48:0x536947,23)
-   E(X+1.4,h*.67,Z+.61,h*.67,h*.68,h*.59,0x415b48,23)
-  }
+ for(const [x,z,i] of weiden){
+  const h=4.4+1.3*Math.cos(x*1.3)
+  C(x,h*.35,z,.38,h*.86,.38,0x58483c,19)
+  E(x,h*.82,z,h*.89,h,h*.82,i%2?0x455d48:0x536947,23)
+  E(x+1.4,h*.67,z+.61,h*.67,h*.68,h*.59,0x415b48,23)
  }
- for(const [x,z,n] of [[2770,53,10],[2848,49,2],[2856,-10,16],[2884,15,4],[2921,69,18],[2998,72,7],[3021,40,6]]){
+ for(const [x,z,n] of hecken){
   for(let i=0;i<n;i++)E(x+3.37*i,.33,z+.63*Math.sin(i*1.3),4.77,2.37+.55*Math.sin(i*.83),2.71,0x495e49,23)
  }
 }

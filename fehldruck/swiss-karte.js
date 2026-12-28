@@ -6,6 +6,7 @@ import {marktstaende} from './swiss-marktstand.js'
 import {betriebsorte} from './swiss-betrieb.js'
 import {verglasen} from './swiss-glas.js'
 import {durchlass,stuerze} from './swiss-uebergaenge.js'
+import {hallentore} from './swiss-hallentore.js'
 import {anschluesse,einbauten} from './swiss-bau.js'
 import {empore} from './swiss-ebenen.js'
 import {ortswege} from './swiss-ortswege.js'
@@ -81,6 +82,9 @@ function ausbau(m){
   }
   zones.push(feld)
  }
+ // Wiesen unter schrägen Wegen erst zuletzt eintragen. Bei gleicher
+ // Höhe behalten befestigte Flächen ihren Belag und ihre Wegzuordnung.
+ for(const r of m.wiesen)zones.push({r,l:r.l,u:r.u,t:r.t,f:r.f})
  if(achsen.length)m.wegachsen=indexiere(achsen,o=>[o.l,o.u,o.t,o.f])
  m.boden=indexiere(zones,o=>[o.l,o.u,o.t,o.f])
  m.near=indexiere(m.points,q=>[q.x-12,q.x+12,q.z-12,q.z+12],16)
@@ -320,6 +324,7 @@ function bauen(info){
  schliessen()
  empore(m)
  stuerze(m)
+ hallentore(m,solid)
  // Eine Aussenrampe endet an der Schwelle. Hinter dem Tor bleibt die
  // Raumfläche waagrecht. Graph und Kolonne behalten die Raummitte als Ziel.
  for(const e of m.ways){

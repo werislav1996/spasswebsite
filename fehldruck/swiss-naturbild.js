@@ -67,6 +67,9 @@ export function seezeichen(k,m,bewegt){
  // Höhenlinien im Uferfels unterbrechen die langen waagrechten Schichten.
  for(let i=0;i<35;i++){
   const X=833+i*10.2+2*Math.sin(2.3*i),Z=ufer(X,1)+2.84*Math.cos(i*.71),h=7+6*Math.sin(i*.78)+i%6*2
+  // Am betonierten Rampenkopf muss auch der gedrehte Uferfels
+  // ausserhalb der Fahrspur des Lasters bleiben.
+  if(Math.abs(X-1165)<12)continue
   k.ell(X,h*.19,Z+2.74,10+i%7,h,8+i%5,i%3?0x566668:0x495960,2,.09,i,.47*Math.cos(i))
   k.ell(X+3,.21,Z-3.2,8,2.41,5.6,0x657570,2)
  }

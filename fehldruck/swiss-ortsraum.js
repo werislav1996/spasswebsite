@@ -158,10 +158,10 @@ export function ortsraum(m){
    box(x,4.91,16.5,.31,.09,3.55,licht,12)
   }
   for(const z of [12.6,20.4])rinne(2892,z,2924,z,0,.14,gelb,0)
-  for(const z of [25.34,48.66]){
-   for(const x of [2924.54,2931.46])pfeiler('Rolltor',x,0,z,5.08,rot,.32)
-   box(2928,5.33,z,7.25,.66,.41,blau,6)
-   schild('REIFEN   /   05',2928,5.32,z+(z>40?.218:-.218),4.82,.47,z>40?0:Math.PI,licht,blau)
+  // Der schräge Anschluss zum Hof versetzt das Südtor gegenüber dem Nordtor.
+  for(const {name,x,z,a,w} of m.hallentore)if(name==='Reifenmontage'){
+   box(x,5.33,z+a*.16,w+.75,.66,.41,blau,6)
+   schild('REIFEN   /   05',x,5.32,z+a*.378,4.82,.47,a>0?0:Math.PI,licht,blau)
   }
   bogen([[2932,88],[2959,88],[2968,86],[2976,82],[2983,75],[2988,66],[2990,56]],0,.19,gelb)
   rinne(2949,96,2979,96,0,.53);rinne(2997,67,2997,88,0,.54)

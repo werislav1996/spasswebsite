@@ -26,7 +26,11 @@ if(!process.argv[2]){
  assert.equal(original.length,18)
  assert.equal(gleich.length,0)
  assert.equal(doppelt,0)
- assert.equal(m.hafenDecks.size,18)
+ // Die beiden Platten am Slip liegen ausserhalb der drei Druckbilder.
+ // uferstrasse zeichnet sie separat, boden muss sie ebenfalls auslassen.
+ const slip=[[2823.3,2847,12.9,56,0],[2808.3,2824,13,41.2,0]]
+ assert.deepEqual([...m.hafenDecks].filter(([l])=>l>2320),slip)
+ assert.equal(m.hafenDecks.size,original.length+slip.length)
  for(const a of vorher)assert(Math.abs(flaeche(a)-belag.reduce((sum,b)=>sum+schnitt(a,b),0))<.00001)
  for(const [l,r,t,b] of belag)for(const x of [l+.0001,r-.0001])for(const z of [t+.0001,b-.0001])
   assert(vorher.some(([L,R,T,B])=>x>=L&&x<=R&&z>=T&&z<=B))

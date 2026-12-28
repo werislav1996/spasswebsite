@@ -26,10 +26,12 @@ function flaechen(m){
  const matte=(name,l,r,t,b)=>feld(name,l,r,t,b,1,'wet',0x435748,23)
  const hof=(name,l,r,t,b,ph)=>feld(name,l,r,t,b,ph,'concrete',0x626d71,5)
  hof('Westzufahrt',-225,-168.5,-35,-18,1)
- matte('Waldsaum',-234,-120,-125,-97)
+ matte('Waldsaum',-234,-101.5,-125,-97)
  matte('Wehrmatte',-233,-176,-97,-36)
  matte('Feldrain',-251,-192,-36,-13)
  matte('Zaunmatte',-176,-120,-97,-50.5)
+ // Zwischen Torplatz und Drahtzaun reicht die Wiese bis zur Ostflucht von H1.
+ matte('Zaunmatte',-120,-101.5,-97,-56)
  hof('Torplatz',-173,-96,-56,2,2)
  hof('Werkhof',-101.5,-36,-41,4,2)
  hof('Leitstandsockel',-45,51,-30,13,3)
@@ -102,14 +104,18 @@ export function schattenriedBau(m,solid){
  }
  // Das durchlässige Drahtfeld hält Körper an den Holmen auf. Freie
  // Sichtstrahlen zwischen den Holmen bleiben im Gegensatz zu Beton frei.
- const zaun=(x,z,X,Z)=>{
+ // Abschnitte und Feldzahl für Holme und Maschendraht. Die Öffnung
+ // am Zaunweg bleibt frei, der äussere Zaun läuft bis zur Baumgruppe.
+ m.zaunfelder=[
+  [-198,-103,-198,-40,12,false],[-198,-40,-168.5,-40,6],
+  [-198,-103,-139,-103,12],[-131,-103,-101.5,-103,6],
+  [-101.5,-103,-101.5,-50.5,10],[-101.5,-125,-101.5,-103,4],
+  [-192,-125,-101.5,-125,18]
+ ]
+ for(const [x,z,X,Z] of m.zaunfelder){
   for(const h of [.38,1.14,1.97,2.29])
    bau('Zaunholm', (x+X)/2,h,(z+Z)/2,Math.abs(X-x)+.047,.052,Math.abs(Z-z)+.047,0x45565a)
  }
- zaun(-198,-103,-198,-40)
- zaun(-198,-40,-168.5,-40)
- for(const [l,r] of [[-198,-139],[-131,-101.5]])zaun(l,-103,r,-103)
- zaun(-101.5,-103,-101.5,-50.5)
  // Die Rinne läuft unter dem erhöhten Steg weiter. Die Stützmauern
  // tragen beide Treppen, der lichte Querschnitt dazwischen bleibt offen.
  m.podeste.push({name:'Wehrsteg',x:-206,z:-57,y:1.08,w:5,d:6.2,phase:1,
@@ -131,10 +137,6 @@ export function schattenriedBau(m,solid){
  for(const [x,z] of [[-233,-98],[-228,-94],[-231,-84],[-223,-79],[-222,-68],[-227,-62],
   [-202,-129],[-193,-124],[-190,-102],[-194,-97],[-186,-87],[-195,-78],[-192,-69],[-186,-66]])
   solid('sbau',x,1.65,z,.5,3.3,.5,'wood',{bau:true,modell:true,id:'Fichtenstamm'})
- // Die Oberlichter liegen auf einer bereits massiven Hallendecke.
- solid('swall',-135,10.2,-50.5,10.4,3.6,.15,'metal')
- for(const x of [-168.5,-101.5])solid('swall',x,10.18,-27,.15,3.64,10.4,'metal')
- for(const x of [-191.5,-176.5])solid('swall',x,4.56,-27,.15,2.08,3.6,'metal')
  for(const [x,z] of [[140,-8.1],[168,-8.1],[199,128.23],[234,128.23]])
   solid('sbau',x,3.67,z,.15,7.36,.15,'metal',{id:'Hofleuchte',bau:true,modell:true})
  // Die freien Korridore enden an den bestehenden Toren, nicht an neuen Zielen.

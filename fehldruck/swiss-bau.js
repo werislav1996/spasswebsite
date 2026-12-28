@@ -4,6 +4,7 @@ import {festungsbau} from './swiss-reduit-wege.js'
 import {hallenBau} from './swiss-reduit-halle.js'
 import {sortierBau} from './swiss-kloten-sortierung.js'
 import {terminalBau} from './swiss-kloten-terminal.js'
+import {werftwiesen} from './swiss-werft-06.js'
 const ausstattung={
  Geräteausgabe:'werkbankW43 kofferE75 spindW77 telefonN72',Motorenprüfung:'motorW27 werkbankN74 reifenS25',
  Schleusengang:'bankN72 schildS17 telefonN28',Reifendienst:'reifenW29 reifenW39 werkbankE33 motorE70',
@@ -61,6 +62,10 @@ export function anschluesse(m){
 // Die baulichen Teile erhalten dieselbe Begrenzung für Schüsse und Bewegung.
 // Zargen, Griffe und Kanten werden vom Zeichner auf diese Flächen gesetzt.
 export function einbauten(m){
+ m.wiesen=[]
+ const wiese=(name,l,u,t,f,phase,farbe)=>{
+  m.wiesen.push({name,l,u,t,f,x:(l+u)/2,y:0,z:(t+f)/2,w:u-l,d:f-t,phase,farbe,belag:'wet'})
+ }
  const B=(id,x,y,z,w,h,d,farbe,stil=0,mat='concrete')=>{
   const b={kind:mat==='glass'?'sglass':'sbau',id,x,y,z,w,h,d,mat,farbe,stil,bau:true}
   m.solids.push(b);return b
@@ -106,6 +111,12 @@ export function einbauten(m){
   sortierBau(m)
   break
  case 3:
+  // Drei Grünflächen im Werkareal. Die Umfahrung nördlich des Hofs
+  // bleibt jenseits des Geländers und bekommt keine neue Zufahrt.
+  wiese('Reifenannahme',2803,2823,33,78,4,0x4b6144)
+  wiese('Servicewiese',2857,2913.5,25,78,4,0x50664a)
+  wiese('Montagewiese',2942.5,2984,9.5,70,5,0x4b6144)
+  m.rails.push([2942.5,9.5,2984,9.5,0])
   B('Werkgrubenrand',2785.42,.14,83,.31,.28,5.2,0xd59732,11)
   B('Werkgrubenrand',2788.58,.14,83,.31,.28,5.2,0xd59732,11)
   break
@@ -134,6 +145,7 @@ export function einbauten(m){
   B('Landstrom',-232.9,.65,-122,.75,1.3,.56,0x365467,6,'metal')
   break
  case 6:{
+  werftwiesen(m,B,wiese)
   m.nodes.Flughalle.klang='atrium'
   for(const name of ['Stegaufgang','Hallensteg','Abstieg','Kranstand','Boot auf Böcken'])m.nodes[name].klang='rotary'
   // Wartungsnische, auf der linken Seite der Hallenausfahrt bleibt die freie Sichtachse.

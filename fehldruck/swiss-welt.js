@@ -3,6 +3,7 @@ import {deckhaut} from './swiss-belaege.js'
 import {standPruefung} from './swiss-marktstand.js'
 import {glasbild} from './swiss-glas.js'
 import {portalBild} from './swiss-uebergaenge.js'
+import {torbild} from './swiss-hallentore.js'
 import {versorgungsbild} from './swiss-fundbild.js'
 import {drohnenBild} from './swiss-adlerauge-anzeige.js'
 import {drohnenBlick} from './swiss-adlerauge-drohnen.js'
@@ -28,6 +29,8 @@ import {horizont,umfeld,licht,haut} from './swiss-kulisse.js'
 const T=globalThis.THREE,P=Math.PI,R=P/2,gelb=0xfcbc43
 const innen=(m,x,y,z)=>m.rooms.find(r=>Math.abs(r.y-y)<.22&&Math.abs(r.x-x)<=r.w/2+.04&&Math.abs(r.z-z)<=r.d/2+.04)
 function boden(k,m,c){
+ // Unter Strassen und Gehwegen bleibt die Grasnarbe knapp unter dem Belag.
+ for(const r of m.wiesen)k.box(r.x,r.y-.323,r.z,r.w,.6,r.d,r.farbe,23)
  for(const deck of m.decks){
   if(m.hafenDecks?.has(deck))continue
   const [l,re,h,v,y]=deck
@@ -309,6 +312,7 @@ export function buildSwiss(scene,map,images,camera){
  if(camera){camera.far=kartenweite(map.n);camera.updateProjectionMatrix()}
  boden(k,map,c)
  portalBild(k,map)
+ torbild(k,map)
  glasbild(k,map,bewegt)
  for(const w of map.ways)weg(k,map,c,w)
  roehrenBild(k,map,c)

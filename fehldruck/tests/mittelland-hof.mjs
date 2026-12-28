@@ -9,6 +9,7 @@ import {face,angle,dist,stand,eyes,wall} from '../space.js'
 import {spielen} from './swiss-weg.mjs'
 import {greifbar,patronen} from '../beute.js'
 import {swissRoom,swissSound} from '../swiss-kulisse-ton.js'
+import {wetterlage} from '../swiss-wetter.js'
 const m=karte('swiss03'),dt=1/120
 const ort=p=>[p.x,p.y,p.z].map(a=>+a.toFixed(2))
 function tick(s,i={}){
@@ -76,7 +77,10 @@ for(const [key,raum] of [['gast','office'],['halle','rotary'],['wasser','street'
  const regen=quellen.filter(q=>q.name==='rain'),duese=quellen.filter(q=>q.name==='waterJet')
  assert.equal(regen.length,1)
  assert.equal(duese.length,1)
- assert.equal(regen[0].pegel,.129*(key==='wasser'?1:.18))
+ // Der Regen wechselt während des Laufs. Innen dämpft ihn das Hallendach.
+ const regenmenge=wetterlage(m.n,s.t).menge
+ assert(regenmenge>0)
+ assert.equal(regen[0].pegel,(key==='wasser'?1:.16)*regenmenge*.196)
  assert.equal(duese[0].pegel,key==='wasser'?.56:0)
  if(key==='wasser')assert.equal(duese[0].p,m.nodes.Waschplatz)
 }
@@ -172,6 +176,14 @@ lauf(hof,[2995,33],[2986,27],[2997.5,19],[3008,19],[3008,7],[3003,3])
 const wasser=start('wasser')
 lauf(wasser,[2848,88],[2848,80],[2860,80],[2860,96],[2851,96],[2851,84])
 console.log('Querwege Parkplatz, Werkhof und Waschplatz',...[platz,hof,wasser].map(s=>ort(s.p)))
+
+// Über die drei früheren Lücken auf den Hof und wieder zurück.
+for(const x of [2813,2880,2956])assert.equal(untergrund(m,x,55,0,'belag'),'wet')
+const quer=[[2848,88],[2848,81],[2813,81],[2813,55],[2847,55],[2880,55],[2918,55],[2956,55],[2989,55]]
+const wiese=start('wasser')
+lauf(wiese,...quer,...quer.slice(0,-1).reverse())
+assert(!stand(wiese,2956,0,9.5))
+assert.equal(untergrund(m,2956,8,0),-50)
 
 // Das Rost und seine beiden gelben Kanten liegen auf der Nebenroute.
 const seite=newGame(false,'swiss03')

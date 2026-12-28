@@ -52,14 +52,36 @@ for(const [x,z,y] of [[-1,-7,8],[-.5,-2.5,0],[8,-3,8],[-8,-3,8]]){
 }
 for(const [x,z,y] of [[-195,-90,0],[-155,-90,0],[-211,-56,0],[-60,-10,0],[-12,38,0],[0,98,-50],[149,19,0],[180,116,0]])
  assert.equal(untergrund(m,x,z,0),y,[x,z].join('/'))
-function laufen(s,x,z,rate=120){
+function laufen(s,x,z,rate=120,sprint=false){
  const p=s.p
  for(let i=0;dist(p,{x,z})>.126;i++){
   assert(i<rate*36,'Kein Durchgang '+runde(p)+' → '+[x,z])
   const dx=angle(face(p,{x,z})-p.yaw)
-  step(s,{z:1,dx,dy:-p.pitch},1/rate)
+  step(s,{z:1,dx,dy:-p.pitch,sprint},1/rate)
   assert(s.mode==='play'&&Math.abs(grund(p)-p.y)<.4,'Boden '+runde(p))
  }
+}
+// Der Weg über die Wiese brach 18,5 m vor dem sichtbaren Zaun ab.
+for(let x=-119.75;x<-101.5;x+=.5)for(let z=-102.75;z<-56;z+=.5){
+ assert.equal(untergrund(m,x,z,0),0,'Lücke vor H1 '+[x,z])
+ if(x<-102&&z>-102.5)assert(stand(basis,x,0,z),'Blocker vor H1 '+[x,z])
+}
+for(const z of [-114,-79,-52]){
+ assert(stand(basis,-102,0,z))
+ assert(!stand(basis,-101.5,0,z))
+ assert.equal(untergrund(m,-100,z,0),z===-52?0:-50)
+}
+assert(!stand(basis,-112,0,-103))
+assert(!stand(basis,-112,0,-125))
+assert(clear(basis,von(-104,1.7,-79),von(-99,1.7,-79)))
+const start=structuredClone(basis)
+for(const [x,z] of [[-213,-112],[-202,-112],[-135,-114],[-135,-79],[-103,-79],[-135,-53],[-135,-46]])laufen(start,x,z,60)
+for(const rate of [30,60,120])for(const gang of ['gehen','sprint','ducken']){
+ const s=probe(-122,-79)
+ s.p.crouch=gang==='ducken'
+ for(const [x,z] of [[-103,-79],[-108,-57],[-112,-52],[-135,-53],[-135,-46],[-135,-53],[-122,-79]])
+  laufen(s,x,z,rate,gang==='sprint')
+ assert.equal(s.p.crouch,gang==='ducken')
 }
 for(const [name,anfang,...weg] of [
  ['Waldsaum',[-226,-108],[-218,-91],[-217,-70],[-211,-63]],

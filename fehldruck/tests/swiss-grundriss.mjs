@@ -74,7 +74,7 @@ for(let n=1;n<=12;n++){
  const flaechen=m.rooms.map(q=>[...pos(q),rund(q.w),rund(q.d),q.name,+q.inside,q.phase])
  const bau=m.solids.filter(q=>q.kind!=='sroof'&&q.kind!=='sdoor').map(q=>[
   rund(q.x),rund(q.z),rund(q.low),rund(q.w),rund(q.d),rund(q.high),q.kind==='swall'?0:q.kind==='sglass'?1:2])
- const rand=[...m.trottoirs,...(m.podeste||[])].map(q=>[...pos(q),rund(q.w),rund(q.d),q.name])
+ const rand=[...m.trottoirs,...(m.podeste||[]),...m.wiesen].map(q=>[...pos(q),rund(q.w),rund(q.d),q.name])
  const inseln=m.umläufe.map(q=>[q.b.taktik,q.arme.map(a=>a.map(pos))])
  const stollen=roehren(m).filter(b=>b.kind==='Tunnelwand').map(q=>{
   const l=q.form[5]/2,dx=Math.sin(q.winkel)*l*Math.cos(q.neigung),dz=Math.cos(q.winkel)*l*Math.cos(q.neigung)
