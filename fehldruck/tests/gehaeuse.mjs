@@ -22,7 +22,15 @@ for(const id of alle100){
  const g=W.makeGun(id),reihe=groups(g),wahl=reihe.find(o=>o.key==='gehaeuse')
  const standard=config(g),heck=neuerSitz.includes(id)?'bullpup':'langrahmen'
  assert(!validConfig(g,null,{...standard,gehaeuse:'fremd'}))
- if(id==='shield'||id==='bar'){assert(!wahl);continue}
+ if(id==='shield'||id==='bar'){
+  assert.equal(wahl.options.length,3,id)
+  for(const {value:key} of wahl.options.slice(1)){
+   const b=benchModel(id,{gehaeuse:key})
+   assert(b.getObjectByName('Gehäuse · '+gehaeuse[id][key][0]),id)
+   rahmen++
+  }
+  continue
+ }
  assert.equal(wahl.label,'Gehäuse')
  assert.equal(wahl.options.length,1+Object.keys(gehaeuse[id]).length)
  assert.equal(wahl.options.length,1+anzahlRahmen(id),id)
@@ -116,5 +124,5 @@ for(const id of alle100){
   if(sitz26.includes(id))assert.equal(schacht.position.z,0,id+' Schacht zurück')
  }
 }
-assert.equal(rahmen,354)
+assert.equal(rahmen,482)
 console.log({rahmen,wechsel,bilder,stuetzen})

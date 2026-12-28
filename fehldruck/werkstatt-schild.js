@@ -8,7 +8,7 @@ export const ansichten=[
 ]
 export function sichtbareTeile(rows,ansicht){
  if(!ansicht)return rows
- return rows.filter(r=>ansicht!=='all'&&(['carrier','extra'].includes(r.key)===(ansicht==='shield')))
+ return rows.filter(r=>ansicht!=='all'&&(['carrier','gehaeuse','extra'].includes(r.key)===(ansicht==='shield')))
 }
 export function trenneSchild(model,ansicht,gun,links=false){
  const platte=model.getObjectByName('Schutzplatte')
@@ -25,7 +25,10 @@ export function trenneSchild(model,ansicht,gun,links=false){
  const fenster=new T.Object3D()
  fenster.userData.teil='extra'
  fenster.position.set(0,gun.extra==='guard'?-25:122,22)
- platte.add(fenster)
+ const aufbau=new T.Object3D()
+ aufbau.userData.teil='gehaeuse'
+ aufbau.position.set(-130,18,32)
+ platte.add(fenster,aufbau)
  model.add(platte)
 }
 // Der Ausschnitt bleibt auch beim Drehen gross genug. Fäden und Ausschnitt

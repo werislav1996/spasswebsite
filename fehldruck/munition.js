@@ -205,7 +205,7 @@ export function validAmmo(g,v){
  if(g.id==='ksg')return gueltigKSG(g,k=>validLoad(g.id,v,k))
  const ok=(r,n)=>r===undefined?v!=='prisma'||n===0:Array.isArray(r)&&r.length===n&&r.every(k=>validLoad(g.id,v,k))
  if(g.id==='quad'&&g.rounds!==undefined&&(!Array.isArray(g.rounds)||new Set(g.rounds).size>1))return false
- if(g.zweitRounds!==undefined&&(g.id!=='g36c'||g.magazine!=='coupled'||!ok(g.zweitRounds,g.zweitMag)))return false
+ if(g.zweitRounds!==undefined&&(!['g36c','sg550'].includes(g.id)||g.magazine!=='coupled'||!ok(g.zweitRounds,g.zweitMag)))return false
  if(g.id==='sechser'||g.id==='sw500')return !g.rounds&&!g.leftRounds&&Array.isArray(g.chamberLoads)&&g.chamberLoads.length===capacity(g)&&
   g.chamberLoads.every((q,j)=>g.chambers?.[j]==='live'?validLoad(g.id,v,q):q===null)
  return g.chamberLoads===undefined&&ok(g.rounds,g.mag)&&ok(g.leftRounds,g.left)

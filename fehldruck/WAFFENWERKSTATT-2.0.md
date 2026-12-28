@@ -1,6 +1,6 @@
 # FEHLDRUCK · Waffenwerkstatt 2.0
 
-Die [Werkstatt 2.9a](WAFFENWERKSTATT-2.9a.md) umfasst **354 Wechselgehäuse**. 30 Modelle haben je fünf Alternativen zur Serie, 68 weitere Modelle je drei. Die folgenden Tabellen beschreiben die ursprünglichen 63 Modelle. Weitere Teile findest du in der [Werkstatt 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md). Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
+Die [Werkstatt 2.9b und 2.9c](WAFFENWERKSTATT-2.9bc.md) umfasst **478 Wechselgehäuse**. 92 Modelle haben je fünf Alternativen zur Serie und sechs Modelle je drei. Für den Ballistikschild und die Brechstange gibt es je zwei weitere Aufbauten. Die folgenden Tabellen beschreiben die ursprünglichen 63 Modelle. Weitere Teile findest du in der [Werkstatt 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md).
 
 [**Neu in 2.1** · Doppeltrommeln, Nagelrollen, lange Kästen, Bolzenkassette und Schäfte](WAFFENWERKSTATT-2.1.md)
 

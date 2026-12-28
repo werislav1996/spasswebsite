@@ -54,6 +54,17 @@ export const arsenal63={
   {stock:'none wood',griff:'wood leather',lauf:'SV',visier:'iron ladder dot reflex',laser:true,mund:'standard suppressor'}),
  ...arsenal100
 }
+// Zusätzliche Werkstattteile. An erster Stelle bleibt jeweils das Serienteil.
+for(const id of ['stgw57','pkm','sks','k31','wa2000','mosin','m1918','rpd','ksg','w1897','striker','shockwave','six12'])
+ arsenal63[id].mund.push('suppressor')
+for(const id of ['svd','w1897'])arsenal63[id].laser=true
+for(const [id,teile] of Object.entries({
+ stgw57:['dot'],k31:['dot','diopterGold'],svd:['side'],fal:['side'],sks:['reflex'],w1897:['dot'],striker:['reflex'],xm25:['thermal'],
+ m1919:['dot','reflex'],lewis:['dot','reflex'],chauchat:['dot','reflex'],bren:['dot','reflex'],dp27:['dot','reflex'],m1918:['dot','reflex'],rpd:['dot','reflex']
+}))arsenal63[id].visier.push(...teile)
+arsenal63.svd.stock.push('skeleton')
+arsenal63.bren.magazine.light=20
+arsenal63.sg553.stuetze.push('werfer','repetier','automatik','flamme')
 export const neu63=Object.keys(arsenal63)
 export const feld63=key=>Object.fromEntries(neu63.map(id=>[id,arsenal63[id][key]]))
 export const streifen=id=>id==='sks'||id==='c96'||id==='k31'||id==='mosin'

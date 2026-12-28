@@ -1,5 +1,6 @@
 """Isolierte Web-Audio-Probe. python -B fehldruck/tests/audio.browser.py [--gpu] [--munition] [ROOT]"""
 from pathlib import Path
+from shutil import which
 from contextlib import ExitStack
 import argparse
 import http.server
@@ -57,7 +58,7 @@ class Host(http.server.SimpleHTTPRequestHandler):
 with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwright() as pw, ExitStack() as cleanup:
     Thread(target=host.serve_forever,daemon=True).start()
     cleanup.callback(host.shutdown)
-    browser=pw.chromium.launch(channel='chrome',headless=True,
+    browser=pw.chromium.launch(executable_path=which('google-chrome') or which('chromium'),headless=True,
         args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else [])
     for mono in [False,True]:
         page=browser.new_page(viewport={'width':740 if mono else 1366,'height':360 if mono else 768},
@@ -156,7 +157,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
           const additions=['quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
-          ok(additions.every(id=>keys.includes(id))&&keys.length===32,'Waffenliste')
+          ok(additions.every(id=>keys.includes(id))&&keys.length===101&&keys.includes('dual'),'Waffenliste')
           a.reset();starts.length=0
           ok(a.mechanic({id:'sechser',action:'index'})&&starts.some(v=>v.name==='drumIndex'),'Trommel rastet nicht ein')
           for(const role of ['Lara','Ted','Diana']){
@@ -192,9 +193,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           for(const [id,actor,t] of [['lmg',4,10],['lmg',4,10.082],['compact',5,10.082],['lmg',4,10.164]]){
             const first=starts.length
             ok(a.shot(id,false,[17,1,40],t,'',false,actor),'Dienstwaffe '+id)
-            squad.push(starts[first].when)
+            squad.push(starts[first])
           }
-          ok(near(squad[1]-squad[0],.082)&&squad[2]<squad[1]-.03,'Schussuhren kreuzen sich '+squad)
+          ok(near(squad[1].when-squad[0].when,.082)&&squad[2].when<=squad[2].now+.002&&near(squad[3].when-squad[1].when,.082),'Schussuhren kreuzen sich '+squad.map(v=>v.when))
           const paired=[]
           for(const pos of [null,[23,1.3,30]]){
             a.reset();starts.length=0
@@ -404,10 +405,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           a.reset();a.update(s,.016)
           for(let i=0;i<90;i++)a.play('metal',[43,2,52])
           const before=a.stats()
-          for(const id of keys)ok(a.shot(id),'verlorener Schuss '+id)
+          // Die Lastprobe belegt wie bisher 32 Stimmen gleichzeitig.
+          const salve=keys.slice(0,32)
+          for(const id of salve)ok(a.shot(id),'verlorener Schuss '+id)
           ok(a.play('windup'),'Warnung')
           const loaded=a.stats()
-          ok(loaded.ownShots===keys.length&&loaded.active<=42&&loaded.dropped>0&&loaded.stolen>0,'Priorität')
+          ok(loaded.ownShots===salve.length&&loaded.active<=42&&loaded.dropped>0&&loaded.stolen>0,'Priorität')
           await wait(80)
           ok(meterPeak()<=.96,'Überlastung des Ausgangs')
           await pause(true)

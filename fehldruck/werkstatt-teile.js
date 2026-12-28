@@ -1,3 +1,4 @@
+import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
 import {auswahl29a} from './werkstatt-29a.js'
 import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
@@ -117,6 +118,10 @@ gehaeuse.mp40.bronze=['Bronzefinish','Dunkle Bronzeflächen mit hellen Kanten un
 // Jedes Gehäuse ist auch ohne die übrigen Teile des Entwurfs verfügbar.
 for(const [id,[modern,frei]] of Object.entries(auswahl29a)){
  gehaeuse[id]={...gehaeuse[id],modern29:[modern.name,modern.text],frei29:[frei.name,frei.text]}
+}
+for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
+ const r=ids29b.includes(id)?'29b':'29c'
+ gehaeuse[id]={...gehaeuse[id],['modern'+r]:[modern.name,modern.text],['frei'+r]:[frei.name,frei.text]}
 }
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],

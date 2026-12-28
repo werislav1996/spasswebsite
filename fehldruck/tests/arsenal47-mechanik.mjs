@@ -96,23 +96,23 @@ for(const mode of ['pump','single']){
  assert.equal(r.events.filter(e=>e.action==='pumpBack').length,+(mode==='pump'))
  r.druck('reload');r.ende(true);assert.equal(r.g.mag,6)
 }
-{
- const r=stand('g36c'),{g,w}=r
+for(const id of ['g36c','sg550']){
+ const r=stand(id),{g,w}=r,reserve=g.reserve-30,erste=g.mag-1
  r.umbau({magazine:'coupled'},true);assert.equal(g.zweitMag,30)
- assert.equal(g.reserve,60)
+ assert.equal(g.reserve,reserve)
  r.tick(1,{pressed:true});r.ende()
  r.druck('reload');assert.equal(w.reload.kind,'koppeln');r.ende(true)
- assert.deepEqual([g.mag,g.zweitMag,g.reserve],[30,29,60])
+ assert.deepEqual([g.mag,g.zweitMag,g.reserve],[30,erste,reserve])
  // Zwei ungleiche Restbestände, unterschiedliche Sorten, Abbruch auf beiden Seiten der Rastmarke.
  setRounds(g,Array(7).fill('fire'));g.zweitMag=19
  for(const stop of [25,62]){
   r.druck('koppeln');r.tick(stop);r.check();cancelReload(w);r.check()
-  assert.deepEqual([g.mag,g.zweitMag,g.reserve],stop<50?[7,19,60]:[19,7,60])
+  assert.deepEqual([g.mag,g.zweitMag,g.reserve],stop<50?[7,19,reserve]:[19,7,reserve])
  }
  r.druck('koppeln');r.ende(true)
- assert.deepEqual([g.mag,g.zweitMag,g.reserve],[7,19,60])
+ assert.deepEqual([g.mag,g.zweitMag,g.reserve],[7,19,reserve])
  assert.deepEqual(roundsOf(g),Array(7).fill('fire'))
- r.umbau({magazine:'standard'},true);assert.equal(g.reserve,79)
+ r.umbau({magazine:'standard'},true);assert.equal(g.reserve,reserve+19)
  assert(!('zweitMag' in g))
 }
 {

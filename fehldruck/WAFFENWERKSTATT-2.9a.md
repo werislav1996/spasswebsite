@@ -10,7 +10,7 @@ Unter **Archiv → 3D-Werkstatt → 2.9a · 28** findest du 15 Kurzwaffen und 13
 4. Wähle **Am Schiessstand testen**. In der Pause führt **Zur 3D-Werkstatt** zurück zu deinem Entwurf. Änderungen, die du erst auf dem Schiessstand machst, gelten für diesen Probelauf.
 5. **Übernehmen** speichert die Vorschau für das gewählte Modell. **Verwerfen** holt dein bisheriges Profil zurück. Ausserhalb einer Vorschau speichert die Werkstatt Änderungen wie bisher direkt.
 
-Der Filter **Modern · 36** enthält zusätzlich die [acht Klassiker aus 2.8](WAFFENWERKSTATT-2.8.md). Das Arsenal umfasst weiterhin 100 Grundmodelle mit denselben Nummern, Fundorten und Meisterschaften. Insgesamt stehen 354 Wechselgehäuse für 98 Modelle bereit.
+Der Filter **2.8 · 8** zeigt dir die [acht Klassiker aus 2.8](WAFFENWERKSTATT-2.8.md). Die übrigen 64 Modelle findest du unter [2.9b und 2.9c](WAFFENWERKSTATT-2.9bc.md). Alle 100 Grundmodelle behalten ihre Nummern, Fundorte und Meisterschaften.
 
 ## Kurzwaffen
 
@@ -52,8 +52,8 @@ Der Filter **Modern · 36** enthält zusätzlich die [acht Klassiker aus 2.8](WA
 
 ## Einzelteile
 
-- Bei Luger P08, Colt Single Action Army, Mauser C96, SIG P210, PPSh-41, Thompson M1928, MAC-10 und Škorpion vz. 61 gibt es jetzt auch **Licht & Laser**. Damit unterstützen 60 Modelle Taschenlampe, Laser und Kombimodul.
-- Luger P08, Mauser C96, SIG P210, PPSh-41 und Thompson M1928 bekommen abnehmbare Schalldämpfer. Insgesamt lassen sich 60 Modelle so ausstatten. VSS und B&T VP9 behalten ihre integrierten Dämpfer.
+- Bei Luger P08, Colt Single Action Army, Mauser C96, SIG P210, PPSh-41, Thompson M1928, MAC-10 und Škorpion vz. 61 gibt es jetzt auch **Licht & Laser**. Seit 2.9c unterstützen 62 Modelle Taschenlampe, Laser und Kombimodul.
+- Luger P08, Mauser C96, SIG P210, PPSh-41 und Thompson M1928 bekommen abnehmbare Schalldämpfer. Seit 2.9c lassen sich 73 Modelle so ausstatten. VSS und B&T VP9 behalten ihre integrierten Dämpfer.
 - Beretta 92FS und SIG P210 bieten zusätzlich die Schlitten **Match**, **Tactical** und **Stainless**. Die Chiappa Rhino hat einen Schnelllader.
 - Die Munitionsauswahl richtet sich weiterhin nach dem Grundmodell. P226, P229 und MP5A3 laden in den neuen Vorschlägen Unterschallmunition. Die PPSh-41 nutzt Leuchtspur.
 

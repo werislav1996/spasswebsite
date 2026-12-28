@@ -19,8 +19,9 @@ assert.deepEqual(Object.keys(frei29a),neu29a)
 assert.equal(new Set(modelle).size,100)
 const auswahl=modelle.filter(id=>neu29a.includes(id))
 assert.deepEqual(treffer('','29a'),auswahl)
-for(const suche of ['2.9a','Freier Umbau'])assert.deepEqual(treffer(suche),auswahl)
-for(const [name,n] of [['Rotpunktvisier',66],['Präzisionslauf',18],['Schnelllader',3],['Gurtkasten',4]])assert.equal(treffer(name).length,n,name)
+assert.deepEqual(treffer('2.9a'),auswahl)
+assert.deepEqual(treffer('Freier Umbau','29a'),auswahl)
+for(const [name,n] of [['Rotpunktvisier',76],['Präzisionslauf',18],['Schnelllader',3],['Gurtkasten',4]])assert.equal(treffer(name).length,n,name)
 const namen=new Set()
 let schuesse=0,staende=0
 for(const id of neu29a)for(const art of [true,'frei']){

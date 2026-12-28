@@ -31,11 +31,11 @@ assert.deepEqual(new Set(klassen.flatMap(k=>k[1])),new Set(uebung))
 const automatik=['fmg9','m14ebr','stgw57','mp9'],kurz=['sw500','c96'],paar=['mp9','fmg9']
 const lauf=['SH','S','S','SVPM','SVHPM','SHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']
 const kennung={short:'K',standard:'S',long:'V',heavy:'H',precision:'P',sleeve:'M'}
-const optiken=['scope prism thermal','scope','iron dot panorama','scope iron prism variable thermal',
+const optiken=['scope prism thermal','scope thermal','iron dot panorama','scope iron prism side variable thermal',
  'prism iron holo scope side panorama variable thermal','scope prism side thermal panorama variable',
- 'scope iron prism variable thermal','iron scope panorama variable','iron diopter scope variable','iron prism scope panorama variable',
+ 'scope iron prism variable thermal','iron scope reflex panorama variable','iron diopter scope dot diopterGold variable','iron prism scope dot panorama variable',
  'iron dot holo panorama','iron dot holo panorama','carry reflex panorama','iron dot prism panorama','iron dot prism panorama variable','iron ladder dot reflex panorama']
-const mund=['b','s','sd','sdbfl','sdbfl','sdbfl','sdbfl','sbfl','s','sbfl','sdbfl','sbfl','s','sbfl','sbfl','sd']
+const mund=['b','s','sd','sdbfl','sdbfl','sdbfl','sdbfl','sbfld','sd','sbfld','sdbfl','sbfld','s','sbfl','sbfld','sd']
 let kombis=0
 for(const [i,id] of neu16.entries()){
  const g=W.makeGun(id),c=config(g),w=W.createWeapons(),rows=groups(g)
@@ -49,7 +49,7 @@ for(const [i,id] of neu16.entries()){
  assert.deepEqual(hof.w.slots[a.slot],g)
  assert.deepEqual([0,1,2].map(j=>fitsSlot(id,j)),[paar.includes(id)||kurz.includes(id),!kurz.includes(id),!kurz.includes(id)])
  assert.equal(canPair(id),paar.includes(id))
- assert.equal(canLaser(id),[...paar,'c96','ksg','g28','m14ebr'].includes(id))
+ assert.equal(canLaser(id),[...paar,'svd','c96','ksg','g28','m14ebr'].includes(id))
  assert.deepEqual(fireModes(id),id==='pkm'?['auto']:id==='ksg'?['pump']:id==='g11'?['single','burst','auto']:automatik.includes(id)?['single','auto']:['single'])
  assert.equal(g.fireMode,fireModes(id)[0])
  assert.equal(g.support,id==='s18'?'bipod':'none')
