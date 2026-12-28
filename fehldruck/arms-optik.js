@@ -353,7 +353,7 @@ export function railsOn(a){
   barrel(led,red,0,-2,5,3);box(led,red,-11*a.side,2,23,4,4,10);
  }
  a.points={};
- for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau',gehaeuse:'Gehäuse'})){
+ for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau',gehaeuse:'Gehäuse',vorderschaft:'Vorderschaft'})){
   const punkt=a.points[name]=group(b);punkt.name='Anker · '+key;punkt.userData.teil=name;
  }
  for(const [name,key] of Object.entries({muzzle:'Mündungsaufsatz',slide:'Schlitten',barrel:'Lauf',carrier:'Träger'})){
@@ -374,7 +374,10 @@ export function einrichten(a,g,variant,view){
    u.lit.value=g.akimbo||view.menu||g.under?.active?0:Math.max(0,Math.min(1,(view.aim-.65)*3));
   }
  }
- if(a.laser)a.laser.visible=a.led.visible=g.laser==='on';
+ if(a.laser){
+  a.laser.visible=a.led.visible=g.laser==='on';
+  if(a.laser.visible)a.laser.position.x=laserOffset(g,a.side<0?'L':'R',variant).right*1000;
+ }
  const z=rails[id]?.[0]??-68;
  a.points.optic.position.set(-3,sight,g.optic==='scope'?z+53:g.optic==='frame'?z-87:z);
  a.points.zoom.position.set(0,sight+44,id==='bow'?-36:variant==='prisma'?-110:id==='fern'?-82:-57);

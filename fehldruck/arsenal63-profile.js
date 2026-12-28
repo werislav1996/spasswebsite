@@ -1,6 +1,6 @@
 // Reine Daten. Werkstatt, Kauf, Startausrüstung und Spiel teilen sich
 // dieselben Optionen. Die erste Wahl ist jeweils die Serienausrüstung.
-const frei='standard suppressor brake',bremse='standard brake'
+const frei='standard suppressor brake flash linear',bremse='standard brake flash linear'
 const liste=s=>s.split(' ')
 function profil(name,preis,klasse,magazine,werte,hint,teile={}){
  const [rate,ads,kick,settle,tactical,empty,damage,spread,reach,range,pellets=1]=werte

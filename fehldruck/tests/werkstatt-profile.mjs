@@ -21,15 +21,15 @@ const ziel={
  mp:['HK UMP45','KSV','DB',true],
  mp5:['HK MP5A3','KSV','DB',true],
  uzi:['IMI Mini Uzi','KSV','DB',true],
- carbine:['Colt M4A1','KSVHP','DB',true],
- sg550:['SIG SG 550','KSVP','DB',true],
- akm:['AKM','KSVH','DB',true],
+ carbine:['Colt M4A1','KSVHPM','DB',true],
+ sg550:['SIG SG 550','KSVPM','DB',true],
+ akm:['AKM','KSVHM','DB',true],
  lever:['Winchester 1894','KSV','DB',true],
- lmg:['FN Minimi','KSH','DB',true],
+ lmg:['FN Minimi','KSHM','DB',true],
  gatling:['M134 Minigun','–','–',false],
- rifle:['Remington 700','SVHP','DB',true],
- fern:['Accuracy International AWM','SVHP','DB',true],
- m82:['Barrett M82A1','SHP','DB',true],
+ rifle:['Remington 700','SVHPM','DB',true],
+ fern:['Accuracy International AWM','SVHPM','DB',true],
+ m82:['Barrett M82A1','SHPM','DB',true],
  bow:['Compoundarmbrust','–','–',false],
  pump:['Remington 870','KSV','DB',true],
  double:['Baikal MP-43','KSV','D',true],
@@ -50,14 +50,14 @@ const ziel={
  vector:['KRISS Vector','KSV','DB',true],
  mp7:['HK MP7A1','KSV','DB',true],
  bizon:['PP-19 Bizon','KSV','DB',true],
- scar:['FN SCAR-H','KSVHP','DB',true],
- aug:['Steyr AUG A1','KSV','DB',false],
- famas:['FAMAS F1','KSV','DB',false],
- g36c:['HK G36C','KSV','DB',true],
+ scar:['FN SCAR-H','KSVHPM','DB',true],
+ aug:['Steyr AUG A1','KSVM','DB',false],
+ famas:['FAMAS F1','KSVM','DB',false],
+ g36c:['HK G36C','KSVM','DB',true],
  spas:['Franchi SPAS-12','KSV','DB',true],
  aa12:['AA-12','KSVH','DB',true],
- m60:['M60','SH','DB',true],
- mg42:['MG 42','SH','DB',true],
+ m60:['M60','SHM','DB',true],
+ mg42:['MG 42','SHM','DB',true],
  vss:['VSS Vintorez','–','fest',true],
  harpoon:['Pneumatisches Harpunengewehr','–','–',false]
 }
@@ -70,7 +70,7 @@ const schlitten={
  g18:['match','light','tactical','stainless','extended'],b93:['match','light','stainless'],
  eagle:['heavy','tactical','stainless'],shield:['light','tactical','stainless']
 }
-const lauf={K:'short',S:'standard',V:'long',H:'heavy',P:'precision'}
+const lauf={K:'short',S:'standard',V:'long',H:'heavy',P:'precision',M:'sleeve'}
 const fest={match:'compensator',sturm:'brake',kurier:'suppressor',vss:'suppressor'}
 const ids=Object.keys(ziel)
 assert.equal(ids.length,47)
@@ -94,6 +94,7 @@ for(const id of ids)for(const v of varianten(id)){
  const werte=k=>menue.find(row=>row.key===k)?.options.map(q=>q.value)
  const laufwahl=laenge==='–'||v==='kurz'||v==='kurier'?['standard']:Array.from(laenge,b=>lauf[b])
  const muendung=fest[ort]?[fest[ort]]:anbau==='DB'?['standard','suppressor','brake']:anbau==='D'?['standard','suppressor']:['standard']
+ if(muendung.includes('brake')&&!fest[ort]&&id!=='shield')muendung.push('flash','linear')
  const schlittenwahl=['standard',...(schlitten[id]??[])],schaefte=werte('schaft')??[basis.schaft]
  const traeger=id==='shield'?['factory','strap']:['factory']
  for(const [key,options] of Object.entries({barrel:laufwahl,muzzle:muendung,slide:schlittenwahl,carrier:traeger})){
@@ -138,14 +139,14 @@ for(const id of ids)for(const v of varianten(id)){
  for(const key of Object.keys(basis)){
   ablehnen({...basis,[key]:'fremd'})
   const fehlt={...basis};delete fehlt[key]
-  if(key==='gehaeuse'){
+  if(key==='gehaeuse'||key==='vorderschaft'){
    // Das frühere Format enthielt diesen Schlüssel noch nicht.
    assert(!validConfig(g,v,fehlt)&&!planGun(g,v,fehlt).ok&&!saveProfiles(vorgabe(fehlt)))
    assert.deepEqual(decodeProfiles({version:8,mods:vorgabe(fehlt)}),vorgabe(basis))
   }else ablehnen(fehlt)
  }
  for(const teile of [{silencer:true},{laser:'off'},{daempfer:'standard'},{schaft:'none',geklappt:true}])ablehnen({...basis,...teile})
- for(const muzzle of ['standard','suppressor','brake','compensator'])if(!muendung.includes(muzzle))ablehnen({...basis,muzzle})
+ for(const muzzle of ['standard','suppressor','brake','compensator','flash','linear'])if(!muendung.includes(muzzle))ablehnen({...basis,muzzle})
  for(const slide of ['standard','match','light','heavy','tactical','stainless','extended'])if(!schlittenwahl.includes(slide))ablehnen({...basis,slide})
  for(const barrel of Object.values(lauf))if(!laufwahl.includes(barrel))ablehnen({...basis,barrel})
  for(const barrel of laufwahl)for(const muzzle of muendung)for(const schaft of schaefte)
@@ -208,7 +209,7 @@ for(const [version,c] of [[2,vorher],[3,zehn],[4,zehn],[5,zehn],[6,{...zwoelf,da
 }
 for(const [id,v] of [['pistol','match'],['carbine','sturm'],['mp','kurier'],['vss',null]]){
  const b=config({id},v)
- const {muzzle,barrel,slide,carrier,gehaeuse,...c}=b
+ const {muzzle,barrel,slide,carrier,gehaeuse,vorderschaft,...c}=b
  for(const silencer of [false,true]){
   const mods={[id]:{variant:v??'',config:{...c,silencer}}}
   assert.deepEqual(decodeProfiles({version:7,mods})[id].config,b)
@@ -216,7 +217,7 @@ for(const [id,v] of [['pistol','match'],['carbine','sturm'],['mp','kurier'],['vs
 }
 for(const carrier of ['factory','strap']){
  const b=config({id:'shield'})
- const {barrel,slide,muzzle,carrier:alt,gehaeuse,...c}=b
+ const {barrel,slide,muzzle,carrier:alt,gehaeuse,vorderschaft,...c}=b
  const mods={shield:{config:{...c,schaft:carrier,silencer:true}}}
  assert.deepEqual(decodeProfiles({version:7,mods}).shield.config,{...b,carrier,muzzle:'suppressor'})
 }

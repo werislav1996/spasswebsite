@@ -1,7 +1,7 @@
 // Modell, Schraubgewinde und Effekte verwenden dieselbe Achse in Millimetern.
 // Der Serienlauf ist Teil des Originalmodells. Nur seine freiliegenden
 // Bauteile sind beweglich. Gehäuse, Handschutz und Magazin bleiben am Griff.
-import {PI,K,coal,iron,steel,nickel,brass,group,box,barrel,ring,bevel} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,brass,group,bake,box,barrel,ring,bevel} from './arms-mesh.js';
 import {frontBild,langesRohr} from './arms-front.js';
 import {laufMass,laufDelta,aufsatzLaenge,festerVorsprung,suppressorSize} from './arms-punkte.js';
 import {laeufe,muendungen,festeMündung} from './werkstatt-teile.js';
@@ -24,6 +24,58 @@ function bremse(parent,id){
  }
  ring(p,nickel,0,0,-l+1,r*.68,1);
  return p;
+}
+
+// Die Mündung endet im selben lokalen Punkt wie das Licht und der
+// Geschossursprung. Die flacheren Formen lassen das Korn frei.
+function muendung(a,k){
+ const {id}=a,{width,height,offsetY}=suppressorSize(id);
+ const p=group(a.returning||a.body),l=aufsatzLaenge({id,muzzle:k});
+ const r=Math.min(width*.47,height*.47+offsetY),innen=r*.52;
+ const linear=k==='linear';
+ p.name=linear?'Linearkompensator':'Mündungsfeuerdämpfer';
+ barrel(p,coal,0,-l*.5,innen,l);
+ barrel(p,iron,0,-l*.13,r*.84,l*.30);
+ barrel(p,steel,0,-l*.25,r*.93,l*.055);
+ if(linear){
+  // Stufiger Trichter mit vorgezogener, eingefasster Front.
+  barrel(p,iron,0,-l*.49,r*.77,l*.48);
+  for(let j=0;j<4;j++)barrel(p,j===3?steel:coal,0,-l*(.33+.083*j),r*.91,l*.046);
+  for(let j=0;j<5;j++)barrel(p,j===4?iron:coal,0,-l*(.647+.074*j),r*(.79+j*.063),l*.082);
+  barrel(p,K,0,-l+1,r*.86,2);
+  for(let j=0;j<8;j++){
+   const t=j*PI/4;
+   barrel(p,iron,Math.sin(t)*r*.69,-l+1,r*.118,2.6,Math.cos(t)*r*.69);
+  }
+ }else{
+  // Längliche Fenster zwischen vier freistehenden Streben.
+  for(let j=0;j<4;j++){
+   const u=PI*(.25+.5*j);
+   box(p,iron,r*.76*Math.cos(u),r*.76*Math.sin(u),-l*.59,r*.32,r*.53,l*.68,0,0,u);
+  }
+  barrel(p,coal,0,-l*.925,r*.97,l*.15);
+  barrel(p,steel,0,-l*.868,r*.985,l*.032);
+ }
+ barrel(p,K,0,1-l,innen,2.6);
+ ring(p,steel,0,0,1-l,innen*.95,1.1);
+ return bake(p);
+}
+
+function mantellauf(p,id){
+ const [, ,r,frei]=laufMass[id],l=laufDelta({id,barrel:'sleeve'});
+ const tief=frei*.77,lang=tief+l,z=(tief-l)/2;
+ const radius=r+7,n=['m82','lmg','pkm','m60','mg42'].includes(id)?8:6;
+ barrel(p,coal,0,z,r,lang);
+ for(let j=0;j<n;j++){
+  const t=(j+.5)*PI*2/n;
+  box(p,iron,radius*Math.cos(t),radius*Math.sin(t),z,5,radius*.45,lang-10,0,0,t);
+ }
+ for(const ort of [tief-6,z,-l+7]){
+  barrel(p,coal,0,ort,radius+3,12);
+  barrel(p,steel,0,ort,radius+4,3);
+ }
+ barrel(p,K,0,1-l,r*.77,3);
+ ring(p,nickel,0,0,1-l,r*.76,1.4);
 }
 
 function mantel(p,id,k){
@@ -53,13 +105,14 @@ function mantel(p,id,k){
 export function laufBau(a){
  const {id,body,returning,front,height}=a,parent=returning||body;
  if(!festeMündung(id)&&muendungen(id).includes('brake'))a.bremse=bremse(parent,id);
+ if(muendungen(id).includes('flash'))a.koepfe={};
  if(!laufMass[id])return;
  if(a.lauf)a.lauf.name='Laufgruppe';
  a.laeufe={};
  if(id==='double')return;
  for(const k of laeufe(id)){
   const delta=laufDelta({id,barrel:k});
-  if(delta<=0)continue;
+  if(delta<=0||k==='sleeve')continue;
   const p=a.laeufe[k]=group(parent,0,height,-front);
   p.name=k==='heavy'?'Schwerer Lauf':k==='precision'?'Präzisionslauf':'Verlängerter Lauf';
   if(k==='long'&&langesRohr(a,p,delta)){
@@ -76,7 +129,7 @@ function befestigen(a,g,variant,gewinde,install,aktion,ramp){
  let teil=fest?'standard':g.muzzle??(g.silencer?'suppressor':'standard');
  let sitz=teil==='standard'?0:1;
  if(!fest&&davor!==danach){
-  const t=g.akimbo?Math.max(0,Math.min(1,install.phase*2-(a.side<0?1:0))):install.phase;
+  const t=g.akimbo?Math.max(0,Math.min(1,install.phase*2-(a.side<0?1:0))):install.kopfPhase??install.phase;
   // Beim Tausch das alte Teil zuerst abziehen, danach das neue aufschrauben.
   const wechsel=davor!=='standard'&&danach!=='standard';
   const ab=danach==='standard'||wechsel&&t<.5;
@@ -86,7 +139,9 @@ function befestigen(a,g,variant,gewinde,install,aktion,ramp){
   const an=teil==='suppressor';
   teil='suppressor';sitz=an?ramp(aktion,.09,.59):1-ramp(aktion,.21,.67);
  }
- const p=a.aufsatz=teil==='brake'&&a.bremse?a.bremse:a.can;
+ if(a.koepfe&&(teil==='flash'||teil==='linear'))a.koepfe[teil]??=muendung(a,teil);
+ const p=a.aufsatz=a.koepfe?.[teil]??(teil==='brake'&&a.bremse?a.bremse:a.can);
+ if(a.koepfe)for(const k in a.koepfe)a.koepfe[k].visible=k===teil&&sitz>0;
  a.can.visible=p===a.can&&sitz>0;
  if(a.bremse)a.bremse.visible=p===a.bremse&&sitz>0;
  if(a.muzzleBrake){
@@ -124,6 +179,12 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   const lang=g.barrel==='long'&&d>0;
   for(const mesh of a.lauf.children)if(mesh.isMesh&&mesh.geometry.attributes.paint)mesh.visible=!lang;
   if(a.korn&&a.korn.parent===a.lauf)a.korn.position.z=lang?-d:0;
+ }
+ if(g.barrel==='sleeve'&&d>0&&a.laeufe&&!a.laeufe.sleeve){
+  const p=group(a.returning||a.body,0,a.height,-a.front);
+  p.name='Mantellauf';
+  mantellauf(p,a.id);
+  a.laeufe.sleeve=bake(p);
  }
  if(a.laeufe)for(const k in a.laeufe)a.laeufe[k].visible=k===g.barrel&&d>0;
  if(a.tubeEnd){

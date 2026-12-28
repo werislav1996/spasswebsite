@@ -198,7 +198,7 @@ export function weaponSpec(w,g=current(w),hand){
   const b=VARIANTS[variantFor(w,g)]||GUNS[g.id];
   return {...a,reach:b.reach-unterlaufPunkt(g).back,ads:a.ads*(istTrommel(g.magazine)?1.16:g.magazine==='long'?1.075:1)};
 }
-const laufwerte={short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},heavy:{ads:1.11},precision:{ads:1.09}};
+const laufwerte={short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
 // Dieselbe Grenze gilt für die Simulation und für gespeicherte Geschosse.
 export function reichweite(serie,c){
   return serie*(laufwerte[c?.barrel]?.range??1)*(schlittenFaktoren[c?.slide]?.range??1);
@@ -276,9 +276,10 @@ export function hauptSpec(w,g=current(w),hand){
   if(schneller)a={...a,empty:a.empty*.81,tactical:a.tactical*.81};
   const lauf=laufwerte[g.barrel],schlitten=schlittenFaktoren[g.slide]??{};
   const bremse=g.muzzle==='brake'&&variant!=='sturm';
-  if(lauf||bremse||g.slide&&g.slide!=='standard'){
-    a={...a,ads:a.ads*(lauf?.ads??1),range:reichweite(a.range,g),
-      kick:a.kick*(bremse?.81:1)*(schlitten.kick??1),spread:a.spread*(schlitten.spread??1),
+  const linear=g.muzzle==='linear';
+  if(lauf||bremse||linear||g.slide&&g.slide!=='standard'){
+    a={...a,ads:a.ads*(lauf?.ads??1)*(linear?1.04:1),settle:a.settle*(linear?.86:1),range:reichweite(a.range,g),
+      kick:a.kick*(lauf?.kick??1)*(bremse?.81:1)*(schlitten.kick??1),spread:a.spread*(schlitten.spread??1),
       rate:a.rate*(schlitten.rate??1),tactical:a.tactical*(schlitten.reload??1),empty:a.empty*(schlitten.reload??1)};
   }
   return capacity(g,variant)===a.cap?a:{...a,cap:capacity(g,variant)};
@@ -755,7 +756,9 @@ export function installDuration(id,before,after,loadLeft){
   if(before.magazine!==after.magazine&&[before.magazine,after.magazine].some(istTrommel))return after.akimbo?1.46:1.03;
   if(loadLeft)return id==='revolver'?1.18:.84;
   if(before.magazine!==after.magazine)return ['rotation','lmg'].includes(id)?.94:.74;
+  if(before.vorderschaft!==after.vorderschaft&&before.muzzle!==after.muzzle)return 1.36;
   if(before.gehaeuse!==after.gehaeuse)return .93;
+  if(before.vorderschaft!==after.vorderschaft)return .81;
   return before.akimbo!==after.akimbo?.49:.425;
 }
 function install(w,g,t,emit,before,after){
@@ -849,8 +852,8 @@ function activate(w,g,t,emit){
     c.fireMode=modes[(modes.indexOf(c.fireMode)+1)%modes.length];
     setConfig(g,c);
   }else if(id==='pistol'){
-    if(c.muzzle==='brake'){
-      emit({type:'hint',text:'Bremse montiert · für Dämpfer unter U die Mündung wechseln'});return;
+    if(!['standard','suppressor'].includes(c.muzzle)){
+      emit({type:'hint',text:'Aufsatz montiert · für Schalldämpfer unter U die Mündung wechseln'});return;
     }
     c.muzzle=c.muzzle==='suppressor'?'standard':'suppressor';
     if(!validConfig(g,variant,c)){

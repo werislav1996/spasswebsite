@@ -1,3 +1,4 @@
+import {vorderbau} from './arms-vorderschaft.js'
 import {rahmenWahl} from './arms-gehaeuse.js'
 import {pumpVersatz} from './arms-rahmen.js'
 import {laufspitze} from './muendungsbild.js';
@@ -554,9 +555,10 @@ function mount(rig,s,a,view){
   }
   a.flash.visible=!!flash&&!view.reduced;
   if(flash){
+    const licht=g.muzzle==='flash'&&!mostRecent.under&&mostRecent.load!=='dragon'?.33:1;
     a.flash.rotation.z=(mostRecent.seed%47)/7;
-    a.flash.scale.setScalar((mostRecent.load==='dragon'?1.73:id==='pump'?1.43:id==='double'?1.27:id==='compact'?.51:id==='mp'?.63:1)*(1-clamp(age/.075)*.75));
-    rig.flash=Math.max(rig.flash,view.reduced?.025:.7);
+    a.flash.scale.setScalar(licht*(mostRecent.load==='dragon'?1.73:id==='pump'?1.43:id==='double'?1.27:id==='compact'?.51:id==='mp'?.63:1)*(1-clamp(age/.075)*.75));
+    rig.flash=Math.max(rig.flash,(view.reduced?.025:.7)*licht);
   }
   if(mostRecent)a.seen=mostRecent.serial;
   rahmenWahl(a,g.gehaeuse);
@@ -821,6 +823,7 @@ function mount(rig,s,a,view){
     a.optik.position.z=versatz;
     a.points.optic.position.z+=versatz;
   }
+  vorderbau(a,g,view.install,ramp);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   body.updateMatrixWorld(true);
   track(main.g,body,side*3,-66,8,-.13,0,0);
@@ -1108,6 +1111,16 @@ export function createArms(){
     const strike=(pose?.id==='punch'||!!w.swing||!!w.contact)&&!s.held;
     const reach=strike?0:idle||(inHand?1-ramp(u,.829,1):pose?pulse(u,0,.157,.829,1):0);
     const install=w.install?{...w.install,phase:clamp((t-w.install.start)/w.install.duration)}:null;
+    if(install&&install.before.vorderschaft!==install.after.vorderschaft){
+      const {before,after,phase}=install;
+      // Die Stützhand greift erst an den Vorderschaft, dann an den
+      // Aufsatz. Beim Magazinwechsel hat die Übergabe Vorrang.
+      if(before.magazine===after.magazine&&!before.akimbo&&!after.akimbo){
+        const beides=before.muzzle!==after.muzzle;
+        install.griffPhase=beides?clamp(phase/.48):phase;
+        if(beides)install.kopfPhase=clamp((phase-.42)/.58);
+      }
+    }
     if(install&&install.before.magazine!==install.after.magazine&&install.before.support!==install.after.support&&
       ['carbine','sg550','akm','scar','g36c'].includes(g.id)){
       install.magPhase=install.phase*(.69/.326);

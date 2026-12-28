@@ -96,7 +96,9 @@ Normale Kisten geben Werfern keine zusätzliche Sprengreserve. Die Vorräte für
 
 Die [Übersicht](ARSENAL47.md) führt die bisherigen 47 Modelle mit Kapazitäten, Trageplätzen und Ausbauten. Dazu kommen die Doppel-Korrex als eigene Übungsauswahl und sechs freischaltbare Varianten. Der offene Anschlag nähert den Blick um den Faktor 1,29 an. Schlagzeile erhält keine optische Zielhilfe.
 
-Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzeloptik. Beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Bei 33 Grundmodellen entscheidet **Mündung** über das Anbringen und Abnehmen des passenden Aufsatzes. Kurier 17 und VSS haben einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
+Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzeloptik. Beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Bei 44 Grundmodellen entscheidet **Mündung** über das Anbringen und Abnehmen des passenden Aufsatzes. Kurier 17 und VSS haben einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
+
+Die [Werkstatt 2.2](WAFFENWERKSTATT-2.2.md) ergänzt Vorderschäfte, Mantelläufe und zwei Mündungsaufsätze. Die Wahl von Gehäuse, Vorderschaft und Unterlauf ist getrennt.
 
 ## Laden, Auflegen und Wechseln
 

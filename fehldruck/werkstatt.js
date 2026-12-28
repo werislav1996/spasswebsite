@@ -264,7 +264,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide','gehaeuse'].includes(row.key)){
+   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft'].includes(row.key)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }

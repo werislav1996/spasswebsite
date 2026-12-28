@@ -377,7 +377,7 @@ export function ausgabeHands(a,g,v,main,off,track){
    }else track(off.g,a.body,-25,-49,-Math.min(312,(a.front+(a.frontDelta||0))*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const teile=['load','magazine','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','gehaeuse','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const teile=['load','magazine','vorderschaft','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','gehaeuse','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
     const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);
@@ -392,6 +392,14 @@ export function ausgabeHands(a,g,v,main,off,track){
      if(trommel)track(off.g,a.mag,...a.holds[before.magazine],.21,.23,.69,pulse(phase,.01,.109,.301,.368));
      track(off.g,a.spare,...hold,.16,.21,.74,pulse(phase,trommel?.36:.26,.395,.64,now.magPhase!=null?.789:.69));
      if(now.magPhase==null)track(off.g,a.mag,...hold,.18,.21,.66,pulse(seq,.66,.692,.734,.85));
+    }
+    if(now.griffPhase!=null){
+     const greifen=pulse(now.griffPhase,.016,.14,.76,.99);
+     track(off.g,a.points.vorderschaft,12,-28,0,.08,.16,1.19,greifen);
+    }
+    if(before.muzzle!==after.muzzle&&before.magazine===after.magazine&&a.aufsatz){
+     const t=now.kopfPhase??seq;
+     track(off.g,a.aufsatz,-16,-13,-24,.13,.14,1.04+.33*Math.sin(12*t),pulse(t,.01,.14,.83,.99));
     }
     off.thumb.rotation.y-=.56*snap;
    }

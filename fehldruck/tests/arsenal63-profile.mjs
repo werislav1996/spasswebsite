@@ -28,11 +28,11 @@ assert(neu47.every(id=>alt47.includes(id)))
 assert.equal(new Set(uebung).size,64)
 assert.deepEqual(new Set(klassen.flatMap(k=>k[1])),new Set(uebung))
 const automatik=['fmg9','m14ebr','stgw57','mp9'],kurz=['sw500','c96'],paar=['mp9','fmg9']
-const lauf=['SH','S','S','SVP','SVHP','SHP','SVP','SV','SP','SH','KSV','S','S','KSVH','SH','SV']
-const kennung={short:'K',standard:'S',long:'V',heavy:'H',precision:'P'}
+const lauf=['SH','S','S','SVPM','SVHPM','SHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']
+const kennung={short:'K',standard:'S',long:'V',heavy:'H',precision:'P',sleeve:'M'}
 const optiken=['scope prism thermal','scope','iron dot','scope iron prism','prism iron holo scope side','scope prism side thermal',
  'scope iron prism','iron scope','iron diopter scope','iron prism scope','iron dot holo','iron dot holo','carry reflex','iron dot prism','iron dot prism','iron ladder']
-const mund=['b','s','sd','sdb','sdb','sdb','sdb','sb','s','sb','sdb','sb','s','sb','sb','s']
+const mund=['b','s','sd','sdbfl','sdbfl','sdbfl','sdbfl','sbfl','s','sbfl','sdbfl','sbfl','s','sbfl','sbfl','s']
 let kombis=0
 for(const [i,id] of neu16.entries()){
  const g=W.makeGun(id),c=config(g),w=W.createWeapons(),rows=groups(g)
@@ -69,7 +69,7 @@ for(const [i,id] of neu16.entries()){
   assert(validAmmo(q),id+' '+load);assert.equal(W.cartridge(w,q),load)
  }
  w.mods={}
- for(const key of ['support','grip','optic','magazine','muzzle','slide','barrel','schaft','extra']){
+ for(const key of ['support','grip','optic','magazine','muzzle','slide','barrel','schaft','extra','vorderschaft']){
   assert(!validConfig(g,null,{...c,[key]:'unbekannt'}))
  }
  for(const bad of [{support:'werfer'},...(!canPair(id)?[{akimbo:true}]:[]),...(!canLaser(id)?[{laser:'on'}]:[])]){

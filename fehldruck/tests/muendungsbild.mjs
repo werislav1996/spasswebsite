@@ -4,6 +4,8 @@ import './swiss-three.mjs'
 import {newGame} from '../mission.js'
 import {launchBolt,launchSalvo,flightItem} from '../flugbahn.js'
 import {GUNS,makeGun,createWeapons,muzzle} from '../weapons.js'
+import {aufnahmen} from '../vorderschaft.js'
+import {laeufe,muendungen} from '../werkstatt-teile.js'
 import {canPair} from '../ausruestung.js'
 import {flugbild} from '../muendungsbild.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
@@ -11,12 +13,12 @@ const {createArms}=await import('../arms.js')
 const rig=createArms(),gl={domElement:{},compile(){},clearDepth(){},render(){}}
 const V=THREE.Vector3
 let anzahl=0
-function pruefe(id,aim,hand='R',barrel='standard',tube=0,modul=null){
+function pruefe(id,aim,hand='R',barrel='standard',tube=0,modul=null,teile={}){
  const g=makeGun(id),w=createWeapons()
  if(id==='quad')g.tube=(tube+1)%4
  if(hand==='L')g.akimbo=true
  if(modul){g.support=modul;g.under={active:true,rounds:['normal'],selected:'normal',ready:0,spent:false,pump:null}}
- g.barrel=barrel
+ Object.assign(g,teile,{barrel})
  w.aim=aim;w.slots[0]=g
  const t=3,s={w,p:{x:21,y:4,z:55,ground:true,speed:0,yaw:.48,pitch:.14,eye:1.65,hp:100},t,practice:true}
  w.pulses.push({time:t-.013,serial:1,seed:175,hand,tube,under:modul,load:'normal'})
@@ -30,7 +32,7 @@ function pruefe(id,aim,hand='R',barrel='standard',tube=0,modul=null){
  rig.outlet(gl,s,1/60,{},c)
  const b=rig.scene.getObjectByName(id+'-'+hand)
  const ort=rig.austritt(q)
- const name=[id,hand,barrel,tube,modul,aim].join('/')
+ const name=[id,hand,barrel,tube,modul,aim,g.muzzle,g.vorderschaft].join('/')
  if(!b.parent.visible){assert.equal(ort,null);rig.render(gl,s,1/60);return}
  assert(ort,name)
  const lippe=b.getObjectByName('Mündungslicht').position.clone()
@@ -62,6 +64,12 @@ for(const id of Object.keys(GUNS)){
  if(['dual','bar','flamer'].includes(id))continue
  for(const aim of [0,1])pruefe(id,aim)
  if(canPair(id))pruefe(id,0,'L')
+ for(const muzzle of muendungen(id).filter(k=>k==='linear'||k==='flash')){
+  const teile={muzzle,vorderschaft:aufnahmen[id]?.[5][0]??'standard'}
+  const lauf=laeufe(id).at(-1)
+  for(const aim of [0,1])pruefe(id,aim,'R',lauf,0,null,teile)
+  if(canPair(id))pruefe(id,0,'L',lauf,0,null,teile)
+ }
 }
 for(const i of [1,2,3])pruefe('quad',0,'R','standard',i)
 pruefe('nail',0,'R','short')

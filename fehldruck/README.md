@@ -10,6 +10,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 63 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
+[**Waffenwerkstatt 2.2 · Vorderschäfte, Mantelläufe und Mündungsaufsätze für 46 Modelle**](WAFFENWERKSTATT-2.2.md)
+
 [**Waffenwerkstatt 2.1 · 13 neue Magazinvarianten und mehr Schäfte für 21 Modelle**](WAFFENWERKSTATT-2.1.md)
 
 [Waffenwerkstatt 2.0 · Gehäuse, Schäfte und Magazine für die 63 Modelle](WAFFENWERKSTATT-2.0.md)
@@ -36,7 +38,7 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 [**Arsenal und Waffenwerkstatt · 63 Modelle**](ARSENAL.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der HK G36C und **T** schaltet den Lauf um.
 
-**U → Lauf** ändert Länge und Profil. **U → Mündung** bietet bei 33 Modellen einen Dämpfer und bei 32 davon eine Bremse. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
+**U → Vorderschaft** wechselt das Profil am vorderen Griff. **U → Lauf** ändert Länge und Bauform. **U → Mündung** bietet bei 39 Grundmodellen einen Schalldämpfer, bei 42 eine Bremse und bei 41 einen Mündungsfeuerdämpfer oder Linearkompensator. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
 
 Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Geschlossene Panzer und Schützenpanzer decken ihre Besatzung bis zum Ausstieg. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
 

@@ -1,3 +1,4 @@
+import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
 import {arsenal63,feld63} from './arsenal63-profile.js'
 // Platz 1 und 2 sind die Langwaffen, der alte Index 0 bleibt Platz 3.
 // Die Prüfung kennt weder die Oberfläche noch den laufenden Spielstand.
@@ -145,7 +146,7 @@ export function sperrgrund(id,c){
 const altKeys=['optic','silencer','laser','fireMode','zoom','akimbo']
 const alteTeile=[...altKeys,'magazine','grip','support','extra']
 const bisAcht=[...alteTeile,'schaft','geklappt']
-const keys=[...bisAcht.filter(k=>k!=='silencer'),'muzzle','barrel','slide','carrier','gehaeuse']
+const keys=[...bisAcht.filter(k=>k!=='silencer'),'muzzle','barrel','slide','carrier','gehaeuse','vorderschaft']
 // Das Einzelfeld muzzle ist die gespeicherte Auswahl. An Waffen bleibt
 // silencer als abgeleitetes Signal für bisherige Bild- und Klangpfade.
 export function config(g,variant=g.variant??null){
@@ -156,7 +157,7 @@ export function config(g,variant=g.variant??null){
   magazine:g.magazine??'standard',grip:g.grip??'factory',support:g.support??arsenal63[id]?.stuetze[0]??'none',extra:g.extra??'none',
   schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false,
   muzzle:fest??g.muzzle??(g.silencer?'suppressor':'standard'),barrel,slide:g.slide??'standard',
-  gehaeuse:g.gehaeuse??'none',carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
+  gehaeuse:g.gehaeuse??'none',vorderschaft:g.vorderschaft??'standard',carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
 }
 export function waehleTeil(g,key,value,variant=g.variant??null){
  const c={...config(g,variant),[key]:value}
@@ -169,7 +170,7 @@ const genau=(c,felder)=>c&&typeof c==='object'&&!Array.isArray(c)&&
 export function validConfig(g,variant,c){
  if(!g||!modelle.includes(g.id)||!genau(c,keys)||
     (variant!=null&&(typeof variant!=='string'||!Object.hasOwn(varianten,variant)||varianten[variant]!==g.id)))return false
- return (c.gehaeuse==='none'||typeof c.gehaeuse==='string'&&Object.hasOwn(gehaeuse[g.id]??{},c.gehaeuse))&&
+ return passtVorne(g.id,c.vorderschaft)&&(c.gehaeuse==='none'||typeof c.gehaeuse==='string'&&Object.hasOwn(gehaeuse[g.id]??{},c.gehaeuse))&&
   optics(g.id).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
   (c.laser==='none'||canLaser(g.id)&&c.laser==='on')&&
   laeufe(g.id,variant).includes(c.barrel)&&muendungen(g.id,variant).includes(c.muzzle)&&schlitten(g.id).includes(c.slide)&&
@@ -240,7 +241,9 @@ export function migrateConfig(id,variant,c,grip='factory'){
 // Profile vor der Werkstatt 2.0 sowie die ersten drei Prototypen.
 // Nur auf der geladenen Kopie ergänzen. Alle anderen Teile bleiben prüfbar.
 export function rahmenNachtragen(id,c){
- if(!c||typeof c!=='object'||Object.hasOwn(c,'gehaeuse'))return
+ if(!c||typeof c!=='object')return
+ if(!Object.hasOwn(c,'vorderschaft'))c.vorderschaft='standard'
+ if(Object.hasOwn(c,'gehaeuse'))return
  c.gehaeuse='none'
  if(['fern','g18','xm25'].includes(id)&&typeof c.extra==='string'&&Object.hasOwn(gehaeuse[id],c.extra)){
   c.gehaeuse=c.extra
@@ -304,12 +307,15 @@ const laufText={
  short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
  standard:['Standard','Serienlänge und unveränderte Abstimmung.'],
  long:['Verlängert','Mehr Reichweite. Langsamer im Anschlag.'],
+ sleeve:['Mantellauf','Verlängerter Lauf mit offenem Mantel. Weniger Rückstoss, etwas langsamer im Anschlag.'],
  heavy:['Schwer','Weniger Streuungszuwachs bei Schussfolgen. Träger im Anschlag.'],
  precision:['Präzision','Beim ruhigen Zielen präziser. Langsamer im Anschlag.']
 }
 const muendungText={
  standard:['Serie','Offener Schussklang und unveränderter Rückstoss.'],
  suppressor:['Schalldämpfer','Leiserer Schuss und weniger Blitz. Verlängert die Waffe.'],
+ flash:['Mündungsfeuerdämpfer','Kleinerer Mündungsblitz. Der Schuss bleibt hörbar.'],
+ linear:['Linearkompensator','Die Waffe kommt nach dem Schuss schneller zur Ruhe. Etwas langsamer im Anschlag.'],
  brake:['Mündungsbremse','Weniger Hochschlag. Der Schuss bleibt hörbar.']
 }
 const schlittenText={
@@ -342,6 +348,7 @@ export function groups(g,variant=g.variant??null){
  if(gehaeuse[id])beschlag('gehaeuse','Gehäuse',['none',...Object.keys(gehaeuse[id])],{
   none:['Seriengehäuse','Ursprüngliche Gehäuseform.'],...gehaeuse[id]
  })
+ if(aufnahmen[id])beschlag('vorderschaft','Vorderschaft',['standard',...aufnahmen[id][5]],vorderteile)
  beschlag('barrel','Lauf',laeufe(id,variant),laufText)
  beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
  beschlag('slide','Schlitten',schlitten(id),schlittenText)
