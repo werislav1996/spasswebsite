@@ -16,7 +16,7 @@ In Zürich liegen die **High Standard Model 10B im Versand** und die **Wincheste
 
 Beim automatischen Handwechsel übernimmt die freie Seite, wenn die andere leer oder verdeckt ist. Im getrennten Modus können beide Hände gleichzeitig feuern. Eine blockierte Mündung wird für ihre Seite angezeigt. Beide Waffen belegen zusammen einen Platz und teilen die Reserve. **R** lädt nach. **I** startet die Inspektion. **U** öffnet im Einsatz die Materialausgabe.
 
-Die 20 Paare sind Varianten. Die überlieferte Taste **8** zieht weiterhin die SIG Sauer P226 als Paar. Die eigene Meisterschaft dieses Paars bleibt erhalten. Bei den acht neuen Paaren erfordert das Meisterstück Abschüsse mit jeder Hand. In der Laufbahn steht deshalb der kleinere der beiden Zähler.
+Die 20 Paare sind Varianten. Taste **8** zieht weiterhin die SIG Sauer P226 als Paar. In der Laufbahn stehen beide bisherigen Aufgaben unter der P226 auf einer Karte. So bleiben alle 101 Meisterstücke der 100 Modelle erhalten. Bei den acht neuen Paaren erfordert das Meisterstück Abschüsse mit jeder Hand. Für den Fortschrittsbalken zählt deshalb der kleinere der beiden Zähler.
 
 ## Neue Modelle und Fundorte
 

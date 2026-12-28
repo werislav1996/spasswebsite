@@ -25,6 +25,15 @@ def pruefen(browser, url, mobil, pfad):
         assert not fehler,fehler
     try:
         p.goto(url,wait_until="domcontentloaded")
+        klick('#careerOpen')
+        klick('#careerNav [data-page="meister"]')
+        karten=p.locator('#careerSheet article')
+        namen=karten.locator('strong').all_text_contents()
+        assert len(namen)==len(set(namen))==100
+        p226=karten.filter(has_text='SIG Sauer P226')
+        assert p226.count()==1 and p226.locator('progress').count()==2
+        assert 'Akimbo' in p226.inner_text()
+        klick('#careerClose')
         klick('#archiveButton')
         klick('#benchOpen')
         klick('[data-katalog="neu"]')

@@ -59,7 +59,9 @@ for(let n=1;n<=13;n++){
  if(alt){
   const a=alt.newGame(false,id);a.difficulty='normal'
   const b=lesen(JSON.stringify(a));assert(b,id+' V4')
-  assert.deepEqual(b.w.slots,a.w.slots)
+  // Ältere Ausgaben speichern noch keinen Vorderschaft. Die Werkstatt
+  // 2.2 ergänzt bei ihnen die Serienform und erhält alle übrigen Daten.
+  assert.deepEqual(b.w.slots,a.w.slots.map(g=>g&&{vorderschaft:'standard',...g}))
   assert.deepEqual(b.items,start.items)
   assert.deepEqual(b.enemies.map(e=>e.sw.rolle),a.enemies.map(e=>e.sw.rolle))
   gueltig(b)
