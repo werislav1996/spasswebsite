@@ -4,7 +4,9 @@ import {laufMass} from './arms-punkte.js'
 import {K,coal,iron,steel,wood,leather,brass,orange,box,bevel,rod,barrel,screw,group,facette} from './arms-mesh.js'
 
 const seiten=[-1,1],blau=0x384854,oliv=0x62704a,sand=0xb49b71,gruen=0x365a4f,rot=0xa63832
-export const heckschacht={carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156}
+const neueHeckschaechte={mp:140,mp5:142,scar:155,g36c:151,aa12:155,m14ebr:155,g28:155}
+export const heckschacht={...neueHeckschaechte,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156}
+export const imHeck=(id,key)=>key===(neueHeckschaechte[id]?'bullpup':'langrahmen')&&!!bullpupEnde(id)
 export const pumpVersatz=262
 export const bullpupEnde=id=>heckschacht[id]?213:id==='pump'?207:0
 
@@ -95,14 +97,16 @@ const langwaffen={
  mg42:[54,331,604,72,steel,'loch']
 }
 function langwaffe(g,a,kurz){
- const {id,height:y,ironY}=a
+ const {id,height:y,ironY}=a,mag=a.magVorn??a.magHome
  const [heck,k,l,w,c,stil]=langwaffen[id],form=kurz?'kurz':stil
  const bull=form==='bullpup',ende=bull?bullpupEnde(id):heck
- if(kurz&&a.off[2]<-k&&!['bizon','s18','mp9'].includes(id)){
-  a.grundgriff=a.offSerie??a.off[2]
+ // Beim ersten Bau kann gerade eine andere Schale montiert sein.
+ const seriengriff=a.grundgriff??a.offSerie??a.off[2]
+ if(kurz&&seriengriff<-k&&!['bizon','s18','mp9'].includes(id)){
+  a.grundgriff=seriengriff
   a.kurzgriff=-k+22
  }
- const v=kurz?k:l,teilung=Math.min(k-42,Math.max(96,Math.abs(a.magHome?.[2]??-123)+59))
+ const v=kurz?k:l,teilung=Math.min(k-42,Math.max(96,Math.abs(mag?.[2]??-123)+59))
  const farbe=kurz||!['sks','k31','rifle'].includes(id)?c:blau
  const oben=Math.min(ironY-14,y+(w>73?32:24)),unten=id==='bizon'?-22:w>69?-39:-31
  const kern=c===wood?(kurz?leather:blau):c
@@ -115,8 +119,8 @@ function langwaffe(g,a,kurz){
   rippen(g,67,ende-10,w,unten+19,22,6)
   bogen(g,iron,-teilung+9,-50,unten+4,43,w-17)
   schiene(g,-teilung-53,51,oben+4,38)
- }else if(a.magHome&&a.magHome[2]<-61&&!['bizon','s18','pkm'].includes(id)){
-  const z=a.magHome[2]
+ }else if(mag&&mag[2]<-61&&!['bizon','s18','pkm'].includes(id)){
+  const z=mag[2]
   huelse(g,coal,z-41,z+39,unten+1,w-1,19)
  }
  const h=-teilung+9,breite=w+6,lang=v-teilung
@@ -410,4 +414,160 @@ function sonderform(g,a,kurz){
  else if(['pump','double','spas','gl'].includes(id))flinte(g,a,kurz)
  else if(['sechser','rocket','quad','gatling'].includes(id))werfer(g,a,kurz)
  else werkzeug(g,a,kurz)
+}
+
+// Dritte Bauformen. Oberkante, Magazinsitz und Mündung richten sich nach
+// den Gelenken des jeweiligen Modells. Die offenen Felder bleiben frei.
+function bullpup(g,a){
+ const {id,height:y}=a,[,k,l,w,c]=langwaffen[id]
+ const hinten=heckschacht[id],v=Math.round(.6*k+.4*l)
+ const oben=Math.min(a.ironY-15,y+26),ende=bullpupEnde(id)
+ rumpf(g,c,-116,ende,w,oben,-28,false)
+ huelse(g,coal,hinten-49,hinten+48,-31,w+6,24)
+ huelse(g,iron,58,ende,oben+1,w+5,18)
+ rippen(g,74,ende-14,w,-8,22,7,iron,-.34)
+ // Durchgehender Unterzug vom Griff zum vorderen Block, ohne alten Schacht.
+ const tief=id==='aa12'?54:42
+ bogen(g,coal,-171,-33,-17,tief,w-14,29)
+ keil(g,c,-v,-92,w+3,y-3,y-8,42,65)
+ schiene(g,-v+6,45,oben+1,34)
+ huelse(g,iron,-v-8,-v+19,y-4,w+7,58)
+ rippen(g,-v+24,-125,w+4,y-5,23,Math.max(3,Math.floor((v-150)/21)))
+ rohr(g,y,-a.front+(laufMass[id]?.[0]||0)+14,-v+29,id==='aa12'?18:13)
+ if(id==='g36c')bruecke(g,iron,-222,3,oben+2,67,38,3)
+ for(const s of seiten){
+  rod(g,steel,[s*w/2,-16,-100],[s*w/2,oben-5,-161],4)
+  screw(g,s*(w/2+4),-31,hinten-30,4)
+ }
+}
+function kompakt(g,a){
+ const {id,height:y}=a,[heck,k,,w,c]=langwaffen[id]
+ const grenze=Math.max(id==='mp9'?109:69,-(a.magVorn??a.magHome)[2]+42)
+ const v=Math.max(grenze+29,Math.round(k*.78))
+ const oben=Math.min(a.ironY-14,y+22)
+ rumpf(g,c,-grenze,heck,w,oben,-28,true)
+ keil(g,iron,-v,-grenze+8,w-5,y,y-6,34,49)
+ huelse(g,coal,-v-7,-v+9,y,w+4,48)
+ if(id==='vector')huelse(g,sand,-151,-73,-44,58,51)
+ if(id==='mp9'||id==='mp7'||id==='uzi')huelse(g,c,-v,-51,-22,w,16)
+ if(id==='rotation')huelse(g,coal,-186,-93,-31,70,23)
+ schiene(g,-grenze+3,heck-4,oben,34)
+ const ende=-a.front+laufMass[id][0]+12
+ rohr(g,y,ende,-v+12,id==='rotation'?18:12)
+ // Offene Griffrippe unter dem freigelegten Rohr.
+ const spitze=Math.max(ende+14,-k-26)
+ huelse(g,coal,spitze,-v+22,-22,33,12)
+ huelse(g,iron,spitze-5,spitze+13,y-6,w-6,52)
+ for(const s of seiten){
+  rod(g,c,[s*15,-22,spitze+6],[s*15,y-4,-v+8],5)
+  screw(g,s*w*.5,-8,-v+2,4)
+ }
+ rippen(g,-grenze+6,-29,w,-7,17,4,steel,-.46)
+ a.blockgriff=(spitze-v)*.5
+}
+function karabiner(g,a){
+ const {id}=a,[,v,w,c]=pistolen[id]??[0,141,44,blau]
+ const b=w/2+9,h=id==='eagle'?35:28
+ huelse(g,coal,-v,39,-16,w+15,28)
+ huelse(g,c,-v,-v+42,-8,w+24,51)
+ huelse(g,iron,12,48,-12,w+17,42)
+ for(const i of seiten){
+  const x=i*b
+  // Der Schlitten läuft zwischen den beiden Holmen zurück.
+  rod(g,iron,[x,-18,-v+41],[x,h-5,-v+10],6)
+  rod(g,c,[x,h-6,-v+8],[x,h-6,35],6)
+  rod(g,c,[x,h-6,35],[x,-16,9],7)
+  for(let j=0;j<4;j++)box(g,steel,x,-12,-v+9+8*j,5,16,4,-.26)
+  for(const z of [-v+11,27])screw(g,x+i*6,h-7,z,3.6)
+ }
+ const griff=a.karabinergriff=group(g,0,-37,-v+24)
+ griff.name='Rahmengriff'
+ bevel(griff,iron,0,0,0,w+8,17,51,5)
+ bevel(griff,coal,0,-27,0,32,51,31,6)
+ for(let j=0;j<4;j++)bevel(griff,j===0?c:iron,0,-12-j*11,0,36,5,35,2)
+}
+function skelett(g,a,schwer){
+ const {id,height:y,front}=a
+ const [,k,l,w,c]=langwaffen[id]??[0,344,554,64,0x276265]
+ const dick=id==='s18'?24:id==='m82'?18:13
+ const v=Math.min(l,front-(laufMass[id]?.[0]??0)-30),h=id==='fern'?232:Math.min(k-25,199)
+ if(id!=='fern'){
+  const oben=Math.min(a.ironY-14,y+(schwer?35:26))
+  rumpf(g,c,-h,langwaffen[id][0],w,oben,schwer?-39:-29,true)
+  schiene(g,-h+2,25,oben-1,35)
+  if(id==='m82')huelse(g,c,42,80,0,w,65)
+  if(id==='vss')huelse(g,iron,-108,18,36,36,21)
+ }
+ const vorn=-front+(laufMass[id]?.[0]??0)+10
+ rohr(g,y,vorn,-h+15,dick)
+ const tief=y-(schwer?56:48),seite=w/2+2
+ const n=schwer?6:id==='s18'?5:3
+ huelse(g,iron,-v,-h+5,tief,w+7,12)
+ huelse(g,c,-v-9,-v+12,y-9,w+6,schwer?85:73)
+ huelse(g,coal,-h-16,-h+8,y-11,w+7,75)
+ if(schwer){
+  bruecke(g,c,-v,-h,tief,y+22,w+10,n)
+  for(let j=1;j<n;j++)barrel(g,steel,y,-v+(v-h)*j/n,dick+5,8)
+  if(id==='m60'||id==='mg42')barrel(g,K,y,-front+13,23,26)
+ }else{
+  // Ganze Dreiecke statt aufgemalter Löcher. Die Oberkante bleibt
+  // zwischen den zwei Knoten offen, auch bei der langen AWM.
+  for(const i of seiten){
+   const x=i*seite
+   for(let j=0;j<n;j++){
+    const d=(v-h)/n,z=-h-j*d
+    rod(g,c,[x,tief,z],[x,y+8,z-d*.58],6)
+    rod(g,iron,[x,y+8,z-d*.58],[x,tief,z-d],5)
+    screw(g,x+5*i,y+8,z-d*.58,4)
+   }
+   rod(g,c,[x,y+8,-h],[x,y+8,-v],4)
+  }
+  huelse(g,coal,-v+22,-h-21,tief-10,42,9)
+ }
+}
+function sonderbau(g,a,key){
+ const {height:y,id}=a
+ if(key==='stufenrahmen'){
+  rumpf(g,sand,-143,189,89,48,-47,true)
+  keil(g,iron,-318,-136,81,15,-3,78,82)
+  for(let i=0;i<5;i++)huelse(g,sand,-187-i*27,-168-i*27,19+i*2,94,68-i*3)
+  bogen(g,coal,-302,-124,-24,56,64,43)
+  barrel(g,steel,14,-298,36,79)
+  huelse(g,iron,80,182,-45,96,18)
+ }else if(key==='lamellen'){
+  rumpf(g,orange,-214,68,73,39,-35,true)
+  rohr(g,4,-421,-172,24)
+  for(let i=0;i<10;i++)barrel(g,i%3===0?orange:iron,4,-225-19*i,57-i*2,9)
+  for(const i of seiten)rod(g,coal,[40*i,10,-185],[30*i,10,-397],7)
+ }else if(key==='gabel'){
+  const gross=id==='rivet',c=gross?orange:0xe7b538,v=gross?-351:-213
+  rumpf(g,c,-157,53,75,38,-31,true)
+  rohr(g,y,gross?-392:-238,-140,16)
+  huelse(g,coal,v-9,v+9,y,66,64)
+  for(const i of seiten){
+   rod(g,c,[i*32,25,-127],[i*32,y+15,v],9)
+   rod(g,iron,[i*32,-23,-132],[i*32,y-16,v],9)
+   screw(g,i*40,y+15,v+8,5)
+  }
+  rippen(g,-112,-21,75,8,22,5)
+ }else{
+  const b=key==='sehnenrahmen',v=b?-422:-519
+  huelse(g,iron,v,54,3,55,27)
+  huelse(g,b?wood:blau,-139,55,-12,60,42)
+  if(b){
+   bruecke(g,wood,v+16,-118,-62,-12,48,4)
+   huelse(g,coal,v+11,-118,-62,53,13)
+  }else for(const s of seiten){
+   rod(g,blau,[21*s,-7,v],[21*s,-93,-168],10)
+   rod(g,steel,[21*s,-93,-168],[21*s,-18,-87],7)
+   for(let j=0;j<4;j++)rod(g,iron,[21*s,-12,-179-j*55],[21*s,-87+j*14,-175-j*55],5)
+  }
+ }
+}
+export function dritterBau(g,a,key){
+ if(key==='bullpup')return bullpup(g,a)
+ if(key==='ultrakurz')return kompakt(g,a)
+ if(key==='karabinerrahmen')return karabiner(g,a)
+ if(['skelettbau','fachwerk','laufbruecke'].includes(key))return skelett(g,a,key==='laufbruecke')
+ sonderbau(g,a,key)
 }

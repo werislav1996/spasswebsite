@@ -76,11 +76,12 @@ function einzeln(a,g,v){
  const start=r?.hands?.indexOf(hand(a))>0?dauer:0
  const offen=r?hub(t,0,.26,dauer-.25,dauer-.04):v.test
  const vor=walze?.41:.28
- let von=vor,bis=null,gesetzt=0
+ let von=vor,bis=null,erste
  if(r?.marks)for(const [zeit,art,h='R'] of r.marks){
   if(art!=='shell'||h!==hand(a))continue
+  erste??=zeit-start
   if(zeit-start>t+1e-7){bis=zeit-start;break}
-  von=zeit-start;gesetzt++
+  von=zeit-start
  }
  const u=bis==null?0:rampe(t,von,bis)
  const weg=bis==null?0:hub(u,0,.25,.33,1)
@@ -104,11 +105,11 @@ function einzeln(a,g,v){
   f.klappe.rotation.x=.49*offen+.19*hub(u,.65,.91,.93,1)
   f.verlaengert.visible=g.magazine==='long'
   if(id==='w1887'){x=-9;y=37;z=-98}
-  else if(v.leer&&id!=='hs10'){
-   // Die erste Patrone geht ins Fenster, die nächste in die Röhre.
-   // Auf dem Rückweg umgreifen, ohne die Hand an der Marke zu versetzen.
-   const fenster=!gesetzt?1:gesetzt===1?1-rampe(u,0,.25):0
-   x+=31*fenster;y+=53*fenster;z+=28*fenster
+  else if(v.leer&&erste!=null&&id!=='hs10'){
+   // Erst beim Zurückziehen wechselt die Hand vom Auswurffenster
+   // zur unteren Ladeöffnung. Die erste Buchung bleibt am Fenster.
+   const wechsel=rampe(t,erste,erste+.118)
+   x=31*(1-wechsel);y=14-53*wechsel;z=-89-28*wechsel
   }
  }
  f.patrone.visible=bis!=null&&u>=.25

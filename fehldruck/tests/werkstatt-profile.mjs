@@ -15,7 +15,7 @@ import {restore} from '../save.js'
 import {aktuell} from './arsenal47-bestand-vergleich.mjs'
 const ziel={
  pistol:['SIG Sauer P226','KSV','DB',true],
- compact:['SIG Sauer P229','KSV','DB',false],
+ compact:['SIG Sauer P229','KSV','DB',true],
  revolver:['Smith & Wesson Model 29','KSVH','DB',true],
  eagle:['Desert Eagle .50 AE','KSVH','DB',true],
  taser:['TASER X26','–','–',false],
@@ -31,14 +31,14 @@ const ziel={
  rifle:['Remington 700','SVHPM','DB',true],
  fern:['Accuracy International AWM','SVHPM','DB',true],
  m82:['Barrett M82A1','SHPM','DB',true],
- bow:['Compoundarmbrust','–','–',false],
+ bow:['Compoundarmbrust','–','–',true],
  pump:['Remington 870','KSV','DB',true],
  double:['Baikal MP-43','KSV','D',true],
  rotation:['USAS-12','KSV','DB',true],
  gl:['M79 Thumper','–','–',true],
  rocket:['RPG-7','–','–',false],
  flare:['Signalpistole','–','–',false],
- sechser:['Milkor MGL','–','–',false],
+ sechser:['Milkor MGL','–','–',true],
  quad:['M202 FLASH','–','–',false],
  nail:['Druckluft-Nagelpistole','KS','–',true],
  rivet:['Schweres Nagelgewehr','SVH','–',true],
@@ -60,7 +60,7 @@ const ziel={
  m60:['M60','SHM','DB',true],
  mg42:['MG 42','SHM','DB',true],
  vss:['VSS Vintorez','–','fest',true],
- harpoon:['Pneumatisches Harpunengewehr','–','–',false]
+ harpoon:['Pneumatisches Harpunengewehr','–','–',true]
 }
 const sonder={
  dual:'SIG Sauer P226 Akimbo',kurier:'HK UMP45 SD',kurz:'HK UMP45 CQB',match:'SIG Sauer P226 Match',
@@ -105,8 +105,8 @@ for(const id of ids)for(const v of varianten(id)){
  if(werte('muzzle'))assert(menue.findIndex(r=>r.key==='barrel')<menue.findIndex(r=>r.key==='muzzle'))
  if(ort==='vss'||v==='kurier')assert.equal(muendungsText(id,v),'Schalldämpfer integriert')
  assert.equal(schaefte.length>1&&schaefte.includes('none'),abnehmbar,ort)
- if(id==='eagle')assert.deepEqual(schaefte,['none','heavy'])
- if(id==='compact')assert.deepEqual(schaefte,['none'])
+ if(id==='eagle')assert.deepEqual(schaefte,['none','heavy','draht'])
+ if(id==='compact')assert.deepEqual(schaefte,['none','draht'])
  if(id==='shield')assert.deepEqual(schaefte,['none','light'])
  assert.deepEqual(werte('laser'),canLaser(id)?['none','on']:undefined,ort)
  if(canLaser(id))assert.deepEqual(menue.find(r=>r.key==='laser').options.map(q=>q.label),['Kein Laser','Montiert · ein'])
@@ -153,7 +153,7 @@ for(const id of ids)for(const v of varianten(id)){
  for(const barrel of laufwahl)for(const muzzle of muendung)for(const schaft of schaefte)
  for(const geklappt of [false,true])for(const akimbo of [false,true])for(const slide of schlittenwahl)for(const carrier of traeger){
   const c={...basis,barrel,muzzle,schaft,geklappt,akimbo,slide,carrier}
-  const stellung=['fold','wire','telescopic'].includes(schaft)
+  const stellung=['fold','wire','telescopic','draht'].includes(schaft)
   if(geklappt&&!stellung||akimbo&&!canPair(id)||slide==='extended'&&barrel!=='long'){ablehnen(c);continue}
   assert.equal(wirksamerSchaft(c),geklappt?'folded':schaft)
   assert.equal(groups({id,...c},v).some(r=>r.key==='geklappt'),stellung)

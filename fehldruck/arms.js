@@ -1,9 +1,10 @@
 import {fuehren} from './arms-fuehrung.js'
 import {hauptgriff100} from './arms-100-pose.js'
 import {handlich} from './arms-100-daten.js'
+import {ladebogen} from './arms-magazine.js'
 import {vorderbau} from './arms-vorderschaft.js'
 import {rahmenWahl} from './arms-gehaeuse.js'
-import {pumpVersatz} from './arms-rahmen.js'
+import {pumpVersatz,imHeck} from './arms-rahmen.js'
 import {laufspitze} from './muendungsbild.js';
 import {magazinpose} from './magazin-abwurf.js';
 import {auswurfpose} from './auswurf.js';
@@ -647,14 +648,15 @@ function mount(rig,s,a,view){
   if(a.neu&&reload&&!reload.fromCase)ladeblick(a,rp,view);
   if(a.mag){
     exchange(a,g,reload,rp,weight,u);
+    ladebogen(a,g,reload,rp);
     const change=view.install;
     const versetzen=change&&a.magHinten&&
-      (change.before.gehaeuse==='langrahmen')!==(change.after.gehaeuse==='langrahmen');
-    const ziel=versetzen?(change.after.gehaeuse==='langrahmen'?a.magHinten:a.magVorn):a.magHome;
+      imHeck(id,change.before.gehaeuse)!==imHeck(id,change.after.gehaeuse);
+    const ziel=versetzen?(imHeck(id,change.after.gehaeuse)?a.magHinten:a.magVorn):a.magHome;
     if(versetzen&&change.before.magazine===change.after.magazine&&!reload){
       // Das gleiche Magazin unter dem Griff herumführen. Beim Einrasten
       // wechselt magHome, daher den Start aus der alten Konfiguration lesen.
-      const [x,y,z]=change.before.gehaeuse==='langrahmen'?a.magHinten:a.magVorn;
+      const [x,y,z]=imHeck(id,change.before.gehaeuse)?a.magHinten:a.magVorn;
       const k=change.phase,heben=pulse(k,.13,.32,.55,.79);
       a.mag.position.set(x-side*97*heben,y-164*heben,z+(ziel[2]-z)*ramp(k,.29,.6));
       a.mag.rotation.z=side*.35*heben;

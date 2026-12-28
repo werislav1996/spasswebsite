@@ -100,6 +100,8 @@ Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzelopti
 
 Unter **Archiv → 3D-Werkstatt → Umbau ansehen** kannst du einen [Vorschlag für dein Modell](WAFFENWERKSTATT-2.6.md) ausprobieren. Ändere Teile und teste sie am Schiessstand. Erst **Übernehmen** ersetzt das Profil dieses Modells. Mit **Verwerfen** kehrst du zur bisherigen Auswahl zurück. Ausserhalb der Vorschau speichert die Werkstatt wie bisher direkt. **Griff ansehen** und **Gebrauchsspuren** helfen dir, die Details zu vergleichen.
 
+Die [Werkstatt 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md) erweitert 47 Modelle. Suche nach **Bullpup**, **Karabinerrahmen**, **Bogenmagazin** oder **Drahtschubschaft**. Unter **Schaftstellung** kannst du die Drahtstütze einfahren.
+
 In der [Werkstatt 2.3](WAFFENWERKSTATT-2.3.md) findest du Modelle auch über die Namen ihrer Teile. Suche etwa nach **Brückengriff** oder **DMR Wärmebild**. Beim Wechselglas schaltet **M** zwischen dem Leuchtring bei 1× und dem feinen Absehen bei 6× um.
 
 Die [Werkstatt 2.2](WAFFENWERKSTATT-2.2.md) ergänzt Vorderschäfte, Mantelläufe und zwei Mündungsaufsätze. Die Wahl von Gehäuse, Vorderschaft und Unterlauf ist getrennt.

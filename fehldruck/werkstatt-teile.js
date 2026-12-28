@@ -20,6 +20,13 @@ export const schaefte={...feld63('stock'),
  spas:['fold','factory','none'],aa12:['factory','pad','none'],m60:['factory','pad','skeleton','none'],mg42:['wood','pad','skeleton','none'],
  harpoon:['skeleton','light']
 }
+// Die erste Wahl gehört der Serienwaffe. Die Listen aus Arsenal 6.3
+// werden kopiert, damit ihre historischen Profile erhalten bleiben.
+for(const [teil,ids] of Object.entries({
+ draht:'pistol compact g18 b93 eagle mp mp5 uzi mp7 mp9 fmg9 vector carbine sg550 akm scar g36c',
+ stumpf:'mp mp5 uzi vector mp7 mp9 fmg9 carbine sg550 akm scar g36c rotation pump spas aa12 lever rifle fern vss lmg m14ebr g28 nail rivet',
+ none:'bow harpoon sechser s18'
+}))for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
 export const schalldaempfer=[...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
  'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
@@ -75,7 +82,7 @@ export const griffExtras={...feld63('griff'),
 }
 // Das Gehäuse hat einen eigenen Steckplatz. Ein vorhandener Ausbau
 // bleibt beim Wechsel des Rahmens erhalten.
-import {weitereRahmen} from './werkstatt-rahmen.js'
+import {weitereRahmen,dritteRahmen} from './werkstatt-rahmen.js'
 export const gehaeuse={
  ...weitereRahmen,
  fern:{
@@ -91,6 +98,8 @@ export const gehaeuse={
   langrahmen:['Langrahmen','Langer Vorderbau mit tiefem, offenem Griffbogen.']
  }
 }
+for(const [key,[ids,name,hinweis]] of Object.entries(dritteRahmen))
+ for(const id of ids.split(' '))gehaeuse[id]={...gehaeuse[id],[key]:[name,hinweis]}
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],
  lever:['lever','holder'],gatling:['cooling','frame'],bow:['quiver'],double:['holder'],gl:['holder'],
@@ -98,7 +107,8 @@ export const extras47={...feld63('extra'),
  rivet:['gauge','cover'],flamer:['insulation','frame'],bar:['guard','glow'],shield:['guard','window','light','pad'],
  harpoon:['spare','cable']
 }
-export const klappbar=k=>k==='fold'||k==='wire'||k==='telescopic'
+export const einschiebbar=k=>k==='telescopic'||k==='draht'
+export const klappbar=k=>k==='fold'||k==='wire'||einschiebbar(k)
 export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':g.schaft??schaefte[g.id]?.[0]??'none'
 export const schaftText={
  none:['Ohne Schaft','Der Schaft entfällt vollständig.'],
@@ -109,6 +119,8 @@ export const schaftText={
  precision:['Präzisionsschaft','Ruhiger im Visier. Die Stützhand bleibt für ein Zweibein frei.'],
  pad:['Schulterpolster','Gedämpfte Rückkehr, schwerer im Anschlag.'],
  fold:['Klappschaft','Seitlich anklappbar. Die Schulterstütze bleibt an der Waffe.'],
+ draht:['Drahtschubschaft','Zwei schlanke Holme fahren bis an die Schulterkappe ein. Eingeschoben weniger Halt.'],
+ stumpf:['Stummelschaft','Kurze, feste Schulterstütze. Schneller im Anschlag, etwas stärkerer Hochschlag.'],
  wire:['Drahtklappschaft','Leichte klappbare Schulterstütze.'],
  telescopic:['Einschubschaft','Einschiebbar für den kurzen Anschlag.'],
  skeleton:['Skelettschaft','Offene, leichte Rahmenkonstruktion.'],

@@ -80,3 +80,19 @@ export const weitereRahmen={
  taser:paar('Flachgehäuse','Flacher Griffkörper.','Tiefbügel','Breite Form mit tiefem Griffbogen.'),
  flare:paar('Rundrahmen','Abgerundeter Griffkörper.','Trichtergehäuse','Breite trichterförmige Front.'),
 }
+
+// Die dritte Schale hat je nach Modell eine andere Bauform. Der Schlüssel
+// bestimmt auch den Magazinsitz und bleibt beim Speichern eindeutig.
+export const dritteRahmen={
+ bullpup:['mp mp5 scar g36c aa12 m14ebr g28','Bullpup','Magazin hinter dem Griff. Die Stütze rückt ans neue Heck.'],
+ ultrakurz:['carbine sg550 akm vector mp7 uzi mp9 rotation','Ultrakompakt','Kurzer Block mit freier Rohrpartie. Der Standardlauf und der Kurzlauf rücken mit der Front zurück.'],
+ karabinerrahmen:['pistol compact eagle b93 g18','Karabinerrahmen','Umlaufende Schale mit Schulteranschluss und kurzem Vordergriff. Der Schaft bleibt separat wählbar.'],
+ skelettbau:['rifle fern m82 svd vss sg550sn stgw57 sks k31','Skelettchassis','Freier Lauf zwischen zwei offenen Streben und einer tiefen Handauflage.'],
+ laufbruecke:['lmg m60 mg42 pkm','Laufbrücke','Hoher, durchbrochener Steg mit separater Unterkante. Die Gurtführung bleibt frei.'],
+ gabel:['nail rivet','Gabelrahmen','Zwei offene Gabeln um die Werkzeugnase. Der Weg zur Nagelrolle bleibt frei.'],
+ sehnenrahmen:['bow','Bogenchassis','Geteilte Auflage mit dreieckigen Ausschnitten unter der Sehne.'],
+ kiel:['harpoon','Kielrahmen','Tiefer, nach vorn ansteigender Kiel unter der Führung.'],
+ lamellen:['flamer','Lamellenmantel','Gestufte Rippen um die lange Front.'],
+ stufenrahmen:['xm25','Stufenrahmen','Abgesetzte Front und kurzer Unterzug vor dem hinteren Magazinschacht.'],
+ fachwerk:['s18','Fachwerkrahmen','Offene Träger vor dem seitlichen Magazinschacht.']
+}

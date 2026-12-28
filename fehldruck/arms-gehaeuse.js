@@ -3,7 +3,8 @@ import {schale100} from './arms-arsenal100.js'
 // Schale und die zu ihr gehörigen Gravuren wechseln als eine Baugruppe.
 import {K,coal,iron,steel,nickel,box,barrel,bevel,rod,screw,group,bake} from './arms-mesh.js'
 import {gehaeuse} from './werkstatt-teile.js'
-import {rahmenBauen,heckschacht} from './arms-rahmen.js'
+import {dritteRahmen} from './werkstatt-rahmen.js'
+import {rahmenBauen,heckschacht,dritterBau,imHeck} from './arms-rahmen.js'
 const seiten=[-1,1]
 
 function awm(g,kurz){
@@ -130,6 +131,7 @@ export function rahmenWahl(a,key='none'){
   const gruppe=group(a.body),kurz=key==='kurzrahmen'
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
   if(a.neu?.hundert)schale100(gruppe,a,key)
+  else if(dritteRahmen[key])dritterBau(gruppe,a,key)
   else if(formen[id])formen[id](gruppe,kurz)
   else rahmenBauen(gruppe,a,kurz)
   if(a.mitnehmer)bake(a.mitnehmer)
@@ -138,8 +140,9 @@ export function rahmenWahl(a,key='none'){
  if(a.rahmenAktiv!==rahmen[key]){
   // Auch bei unveränderter Lauflänge muss die neue Schale zum Lauf passen.
   a.frontDelta=undefined
-  if(a.kurzgriff!=null){
-   a.offSerie=key==='kurzrahmen'?a.kurzgriff:a.grundgriff
+  if(a.kurzgriff!=null||a.blockgriff!=null){
+   a.grundgriff??=a.offSerie??a.off[2]
+   a.offSerie=key==='ultrakurz'?a.blockgriff:key==='kurzrahmen'?a.kurzgriff??a.grundgriff:a.grundgriff
    a.off[2]=a.offSerie
   }
  }
@@ -149,6 +152,6 @@ export function rahmenWahl(a,key='none'){
  a.rahmenAktiv.visible=false
  a.rahmenAktiv=rahmen[key]
  a.rahmenAktiv.visible=true
- if(a.magHinten)a.magHome=key==='langrahmen'?a.magHinten:a.magVorn
+ if(a.magHinten)a.magHome=imHeck(id,key)?a.magHinten:a.magVorn
  a.points.gehaeuse.position.set(-24,-6,-Math.min(137,a.front*.49))
 }

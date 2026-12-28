@@ -111,11 +111,16 @@ for(const id of ids.filter(canPair))for(const schaft of schaefte[id]){
    assert(!andere.visible&&aktiv.visible)
    const einzeln=einzeln100(id)
    if(einzeln){
-    assert(!aktiv.getObjectByName('Ersatzmagazin'))
+    assert(!aktiv.getObjectByName('Ersatzmagazin')?.visible)
     assert.equal(r.marks.filter(m=>m[1]==='shell'&&m[2]===h).length,vorrat===1?1:cap)
    }else if(id!=='revolver')assert(aktiv.getObjectByName('Ersatzmagazin').visible)
-   const lock=r.marks.find(m=>m[1]===(einzeln?'latch':'lock')&&m[2]===h)
-   p.phase(r,lock[0]/r.duration)
+   const voll=r.marks.findLast(m=>m[1]===(einzeln?'shell':'lock')&&m[2]===h)
+   p.phase(r,voll[0]/r.duration)
+   if(einzeln){
+    const eingerastet=r.marks.find(m=>m[1]==='latch'&&m[2]===h)
+    assert.equal(h==='R'?g.mag:g.left,vorrat===1?1:cap)
+    p.phase(r,eingerastet[0]/r.duration)
+   }
    assert.equal(h==='R'?g.mag:g.left,vorrat===1?1:cap)
   }
   p.phase(r,1);assert.equal(p.count(),sum)

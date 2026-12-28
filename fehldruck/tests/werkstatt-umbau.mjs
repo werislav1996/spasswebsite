@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import {newGame} from '../mission.js'
+import {laufDelta} from '../arms-punkte.js'
 import {restore} from '../save.js'
 import {makeGun,current,commitConfig,updateWeapons} from '../weapons.js'
 import {capacity,config,fitsSlot,groups,validConfig} from '../ausruestung.js'
@@ -51,7 +52,7 @@ for(const id of [...neu,'mp9','g18']){
  const serie=makeGun(id),teile=groups(serie),wahl=teile.find(k=>k.label==='Gehäuse')
  const formen=Object.keys(gehaeuse[id]||{})
  if(formen.length){
-  assert.equal(formen.length,2)
+  assert.equal(formen.length,id==='fmg9'?2:3)
   assert.deepEqual(wahl.options.map(o=>o.value),['none',...formen])
  }else assert(!wahl)
  assert(!validConfig(serie,null,{...config(serie),extra:'unbekannt'}))
@@ -65,7 +66,9 @@ for(const id of [...neu,'mp9','g18']){
    assert.equal(!!find('Seriengehäuse'),extra==='none')
    for(const k of formen)assert.equal(!!find('Gehäuse · '+gehaeuse[id][k][0]),extra===k)
    const serie=benchModel(id),anker='Anker · Mündungsaufsatz'
-   assert(find(anker).position.equals(serie.getObjectByName(anker).position),id+' Mündung')
+   const ziel=serie.getObjectByName(anker).position.clone()
+   ziel.z-=laufDelta({id,...c})
+   assert(find(anker).position.equals(ziel),id+' Mündung')
   }
   assert(!find('Serienschaft')&&!find('Schulterstütze'),id)
   if(neu.includes(id))assert(find('Abschlusskappe'),id)

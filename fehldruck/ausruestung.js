@@ -6,7 +6,7 @@ import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 const plätze=[1,2,0]
 export const slotIndex=n=>Number.isInteger(n)&&n>=1&&n<=3?plätze[n-1]:-1
 export const slotNumber=index=>plätze.indexOf(index)+1
-import {schaefte,laeufe,schlitten,muendungen,festeMündung,festerLauf,griffExtras,extras47,klappbar,neu47,
+import {schaefte,laeufe,schlitten,muendungen,festeMündung,festerLauf,griffExtras,extras47,klappbar,einschiebbar,neu47,
  schaftText,griffText,ausbauText,gehaeuse} from './werkstatt-teile.js'
 export {klappbar,wirksamerSchaft,festeMündung} from './werkstatt-teile.js'
 const nurSeite=[...neu63.filter(id=>arsenal63[id].klasse==='Kurzwaffen'),'pistol','compact','revolver','eagle','taser','g18','b93']
@@ -93,6 +93,17 @@ const magazin={...feld63('magazine'),
  aa12:{standard:8,long:12,drum:20,twin:32},m60:{standard:60,long:100,drum:150},mg42:{standard:50,long:100,drum:125},
  harpoon:{standard:1}
 }
+// Varianten mit eigenem Körper. Klarsicht übernimmt die Serienkapazität.
+const neueMagazine={
+ twin:{mp5:72,uzi:64,mp7:80,sg550:80,aug:60,famas:80,m14ebr:60,stgw57:50},
+ curve:{mp:45,mp5:45,carbine:40,sg550:35,akm:50,scar:35,g36c:45,vss:25,vector:40,aa12:16},
+ stick:{pistol:23,compact:19,eagle:12,b93:28,mp:50,mp5:48,uzi:48,vector:42,mp9:40,fmg9:36},
+ clear:{}
+}
+for(const id of ['mp','mp5','vector','carbine','akm','scar','g36c','famas','vss','aa12','rifle','fern','m82','m14ebr','g28','svd'])
+ neueMagazine.clear[id]=magazin[id].standard
+for(const [key,liste] of Object.entries(neueMagazine))
+ for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
 export function capacity(g,variant=null){
  const m=magazin[g.id],key=g.magazine??'standard'
  return m&&Object.hasOwn(m,key)?m[key]:0
@@ -394,6 +405,8 @@ export function groups(g,variant=g.variant??null){
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
    if(key==='coupled')return o(key,'Doppelmagazin · 2 × 30','Zwei getrennte Bestände. Der Wechsel schwenkt den zweiten Kasten ein.')
+   if(key==='curve')return o(key,'Bogenmagazin · '+n,'Gebogener Kasten. Beim Wechsel schwenkt die Stützhand das Magazin ein.')
+   if(key==='stick')return o(key,'Überlang · '+n,'Tiefer Magazinboden. Die Hand zieht das Magazin weiter nach unten.')
    if(key==='clear')return o(key,'Transparent · '+n,'Füllstand und Ladeweg bleiben sichtbar.')
    if(key==='pack')return o(key,'Rucksack · '+n,'Grösserer Vorrat am Tragegestell.')
    if(key==='extra')return o(key,(id==='rivet'?'Grosskassette':'Extralang')+' · '+n,'Mehr Platz. Ein Umbau erzeugt keine Munition.')
@@ -420,7 +433,7 @@ export function groups(g,variant=g.variant??null){
   return o(k,titel,k==='none'&&schulter[0]!=='none'?'Schneller im Anschlag. Unruhiger bei Schussfolgen.':tipp)
  }))
  if(klappbar(g.schaft)){
-  const schub=g.schaft==='telescopic'
+  const schub=einschiebbar(g.schaft)
   add('geklappt','Schaftstellung',[o(false,schub?'Ausgezogen':'Ausgeklappt','Volle Schulterauflage.'),
    o(true,schub?'Eingeschoben':'Eingeklappt','Die Stütze bleibt montiert.')])
  }

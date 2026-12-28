@@ -3,17 +3,17 @@
 import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,ring,bevel,screw} from './arms-mesh.js';
 import {waehleGriff} from './arms-griffe.js';
 import {teil} from './arms-serie.js';
-import {bullpupEnde} from './arms-rahmen.js';
-import {schaefte,klappbar} from './werkstatt-teile.js';
+import {bullpupEnde,imHeck} from './arms-rahmen.js';
+import {schaefte,klappbar,einschiebbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
-const abstand={hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
+const abstand={compact:35,mp9:49,fmg9:50,s18:65,hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:78,m82:76};
-const anschlag={mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
+const anschlag={compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
- const schmal=['c96','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
+ const schmal=['c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
  const gehtBis=fest&&(['hs10','six12','wa2000','m95','ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
@@ -23,6 +23,41 @@ function schaft(a,k){
  if(k==='strap'){
   for(const i of s)rod(p,leather,[i*43,39,-26],[i*43,-111,123],7);
   bevel(p,dunkel,0,-117,129,112,29,36,9);return p;
+ }
+ if(k==='draht'||k==='stumpf'){
+  const lang=k==='draht',d=ende-z;
+  const ort=lang?d:Math.min(83,Math.round(.42*d));
+  const w=schmal?18:24;
+  if(lang){
+   // Verschiebbare Holme mit starrer, gebogener Schulterkappe.
+   // Die Führung gehört zum Gehäuse und bleibt beim Einschieben stehen.
+   const lager=teil(p,'Drahtführung');
+   const kappe=a.drahtkappe=teil(p,'Drahtkappe');
+   const holme=a.drahtholme=teil(lager,'Drahtholme');
+   bevel(lager,coal,0,-7,-5,w*2+6,32,34,6);
+   for(const i of s){
+    const x=i*w;
+    barrel(lager,iron,-3,1,8,41,x);
+    screw(lager,x+i*8,-3,3,3);
+    rod(holme,steel,[x,-3,0],[x,-3,ort-13],4.3);
+    rod(kappe,iron,[x,-3,ort-14],[x,-16,ort],5);
+    rod(kappe,steel,[x,-16,ort],[x*.69,-63,ort],4.8);
+    rod(kappe,steel,[x*.69,-63,ort],[x*.54,-73,ort-12],4.5);
+   }
+   bevel(kappe,coal,0,-23,ort,w*2+5,27,14,5);
+   bevel(kappe,iron,0,-68,ort-5,w*1.65,16,14,4);
+   for(let j=0;j<3;j++)box(kappe,dunkel,0,-15-j*7,ort+7,w*2,3,4);
+  }else{
+   bevel(p,iron,0,-7,ort*.38,w*2,41,ort*.98,7);
+   bevel(p,dunkel,0,-21,ort*.76,w*2+3,66,ort*.49,9);
+   bevel(p,K,0,-23,ort,w*2+6,81,16,6);
+   for(let j=0;j<6;j++)box(p,iron,0,6-j*11,ort+9,w*2,5,5);
+   for(const i of s){
+    screw(p,i*(w+2),-11,ort*.64,4);
+    box(p,steel,i*w,-2,8,4,22,6,-.29);
+   }
+  }
+  return p;
  }
  if(id==='c96'){
   p.position.y=-82;
@@ -90,11 +125,12 @@ function schaft(a,k){
    return
   }
   if(['fold','wire','skeleton','light','telescopic','thumb'].includes(k)){
+   const holme=k==='telescopic'?(a.teleskop=teil(q,'Schubholme')):q;
    for(const i of s){
     const x=i*(w/2-4);
-    rod(q,k==='wire'?steel:c,[x,0,-9],[x,-8,l],kurz?4.6:k==='thumb'?15:9);
+    rod(holme,k==='wire'?steel:c,[x,0,-9],[x,-8,l],kurz?4.6:k==='thumb'?15:9);
     if(k!=='telescopic')rod(q,k==='thumb'?wood:iron,[x,-14,4],[x,-64,l],kurz?4:k==='thumb'?11:7);
-    else box(q,steel,i*21,1,l*.37,4,7,l*.67);
+    else box(holme,steel,i*21,1,l*.37,4,7,l*.67);
    }
    if(!kurz&&k!=='telescopic')bevel(q,c,0,1,l*.63,46,23,l*.60,8);
    if(k==='thumb')bevel(q,wood,0,-31,l*.86,50,66,54,12);
@@ -106,6 +142,7 @@ function schaft(a,k){
     screw(q,26*i,-23,l*.77,4);
    }
   }
+  if(k==='telescopic')q=a.schubkappe=teil(q,'Schubkappe');
   bevel(q,K,0,-34,l,w+5,h,19,7);
   for(let j=0;j<6;j++)box(q,j===1?steel:iron,0,4-j*(h-18)/6,l+10,w,5,4);
  }
@@ -131,10 +168,10 @@ export function anlegen(a){
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){
   // Kappe und versenkte Verriegelung bleiben am Ende des Gehäuses.
-  const z=({m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
+  const z=({s18:65,harpoon:52,bow:50,sechser:47,m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
    scar:58,g36c:58,spas:55,aa12:55,vector:49,mp7:45,bizon:47,rivet:39})[id]??43;
   const p=a.abschluss=teil(a.body,'Abschlusskappe',0,-6,z);
-  const [breite,hoehe]=id==='xm25'?[89,94]:id==='fern'?[59,58]:['m60','mg42','lmg','pkm','m82'].includes(id)?[76,74]:a.neu?[57,58]:[44,44];
+  const [breite,hoehe]=id==='s18'?[87,76]:id==='xm25'?[89,94]:id==='fern'?[59,58]:['m60','mg42','lmg','pkm','m82'].includes(id)?[76,74]:a.neu?[57,58]:[44,44];
   bevel(p,coal,0,0,0,breite,hoehe,11,7);
   bevel(p,iron,0,0,6,breite-10,hoehe-10,4,5);
   for(const i of s)barrel(p,steel,0,8,3.2,2,i*11);
@@ -159,7 +196,7 @@ export function auflegen(a,g,w,v){
  const {install}=v.view,id=a.id,ph=install?.phase??0;
  const k=g.schaft??schaefte[id]?.[0]??'none';
  const klappt=klappbar(k);
- const sitz=bullpupEnde(id),heck=g.gehaeuse==='langrahmen'?sitz:0;
+ const sitz=bullpupEnde(id),heck=imHeck(id,g.gehaeuse)?sitz:0;
  const faktor=heck ? .36 : 1;
  const basis=abstand[id]??43,z=heck||basis,l=((anschlag[id]??266)-basis)*faktor;
  if(sitz&&a.heck!==heck){
@@ -170,7 +207,10 @@ export function auflegen(a,g,w,v){
   a.trager.visible=g.carrier==='strap';
   a.points.carrier.position.set(0,-102,a.trager.visible?166:67);
  }
- if(a.abschluss)a.abschluss.visible=k==='none';
+ if(a.abschluss){
+  a.abschluss.visible=k==='none';
+  if(id==='s18')a.abschluss.position.z=g.gehaeuse==='none'?92:65;
+ }
  if(a.schulterstueck)a.schulterstueck.visible=k!=='none';
  if(a.schaftlager)a.schaftlager.visible=k==='fold'||k==='wire';
  if(a.kurzschaft)a.kurzschaft.visible=a.compact.visible&&k==='factory';
@@ -186,17 +226,29 @@ export function auflegen(a,g,w,v){
   const p=a.schulter[key];if(!p)continue;
   p.visible=key===k;
   if(!p.visible)continue;
-  const schub=key==='telescopic';
+  const schub=einschiebbar(key);
   p.rotation.y=schub?0:klappt?a.side*hub*PI*.985:0;
-  // Der Puffer behält seine Dicke. Beide Führungsstangen gleiten
-  // als starre Körper in ihre Aufnahme.
+  if(schub){
+   // Nur der freie Teil der Holme ist sichtbar. Die Schulterkappe
+   // bleibt auch beim verkürzten Bullpup-Heck gleich gross.
+   const d=(anschlag[id]??266)-basis,auszug=l*(1-hub)+30*hub;
+   p.position.z=z;
+   if(key==='draht'){
+    a.drahtholme.scale.z=(auszug-13)/(d-13);
+    a.drahtkappe.position.z=auszug-d;
+   }else{
+    a.teleskop.scale.z=auszug/d;
+    a.schubkappe.position.z=auszug-d;
+   }
+   continue;
+  }
   p.scale.z=faktor;
-  p.position.z=z+(p.userData.z-basis)*faktor-(schub?hub*(l-30):0);
+  p.position.z=z+(p.userData.z-basis)*faktor;
  }
  const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
  waehleGriff(a,griff);
  const ende=id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
-  k==='telescopic'?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
+  k==='stumpf'?z+Math.min(83,Math.round(.42*l/faktor))*faktor:einschiebbar(k)?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
  a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:a.neu?.heck||0;
  const arm=a.schulter[k];
  if(a.schaftlager?.visible){

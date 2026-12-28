@@ -1,6 +1,6 @@
 # FEHLDRUCK · Waffenwerkstatt 2.0
 
-Von den 100 Grundmodellen der Werkstatt haben 98 je zwei alternative Gehäuse. Das ergibt **196 Umbauten**. Die folgenden Tabellen beschreiben die ursprünglichen 63 Modelle. Die [37 Neuzugänge](ARSENAL100.md) bringen je zwei zusätzliche Formen mit. Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
+Von 100 Grundmodellen haben 58 je zwei und 40 je drei alternative Gehäuse. Das ergibt **236 Wechselgehäuse**. Die dritten Formen und die dazu passenden Magazine und Schäfte findest du in der [Werkstatt 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md). Die folgenden Tabellen beschreiben die ursprünglichen 63 Modelle. Die [37 Neuzugänge](ARSENAL100.md) bringen je zwei zusätzliche Formen mit. Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
 
 [**Neu in 2.1** · Doppeltrommeln, Nagelrollen, lange Kästen, Bolzenkassette und Schäfte](WAFFENWERKSTATT-2.1.md)
 
@@ -34,7 +34,7 @@ Bei der **AWM** und der **PKM** lässt sich der Schaft ebenfalls erstmals abnehm
 ## Gehäuse im Spiel
 
 - **Die Form wechseln.** Die kompakte Variante verkürzt den Rahmen oder den Vorderschaft. Die zweite Form hat je nach Modell offene Bögen, einen längeren Mantel oder ein integriertes Heck. Das Gehäuse lässt sich unabhängig von vorhandenen Extras wählen.
-- **Ein Bullpup ausprobieren.** Bei Colt M4A1, SIG SG 550, AKM, SIG SG 550-1 Sniper und USAS-12 sitzt das Magazin hinter dem Griff. Bei der Remington 870 wandert die Ladeöffnung nach hinten. Die Stützhand folgt beim Nachladen der neuen Position. Beim Wechsel auf die Serie kehrt die Zuführung wieder nach vorn zurück.
+- **Ein Bullpup ausprobieren.** Bei Colt M4A1, SIG SG 550, AKM, SIG SG 550-1 Sniper, USAS-12, UMP45, MP5A3, SCAR-H, G36C, AA-12, M14 EBR und G28 sitzt das Magazin hinter dem Griff. Bei der Remington 870 wandert die Ladeöffnung nach hinten. Die Stützhand folgt beim Nachladen der neuen Position. Beim Wechsel auf die Serie kehrt die Zuführung wieder nach vorn zurück.
 - **Die übrigen Teile behalten.** Ein Gehäusewechsel allein ändert weder Munitionsbestand noch Kapazität. Wer die Schulterstütze abnehmen möchte, wählt bei einem Modell mit abnehmbarem Schaft zusätzlich **Schaft → Ohne Schaft**. Ein fest ins Gehäuse integriertes Heck bleibt erhalten.
 - **Ein altes Profil laden.** Fehlt die Gehäusewahl, verwendet das Spiel die Serienform. Früher unter Extras gespeicherte Gehäuse für AWM, Glock 18 und XM25 übernimmt es ins neue Feld.
 
