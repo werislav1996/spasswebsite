@@ -25,7 +25,7 @@ const html=`
    <div class="benchActions"><button id="benchTry">Am Schiessstand testen</button><button id="benchClose">Zurück</button></div></header>
  <div class="benchSearch">
   <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg>
-   <input type="search" id="benchSearch" aria-label="Modell, Klasse oder Fundort suchen" placeholder="Modell, Klasse oder Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
+   <input type="search" id="benchSearch" aria-label="Modell, Teil, Klasse oder Fundort suchen" placeholder="Modell, Teil, Klasse oder Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
   <div role="group" aria-label="Modellfilter">
    <button data-katalog="alle">Alle</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
@@ -265,7 +265,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft'].includes(row.key)){
+   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft'].includes(row.key)||['grip','support','optic'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }
@@ -348,6 +348,7 @@ export function attachBench(onclose,testen,vorschau){
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   const integriert=muendungsText(id,active)
   el('Action').textContent=ansicht?ansichten.find(v=>v.value===ansicht).hint:
+   g.optic==='variable'?'Wechselglas · M wechselt zwischen Leuchtring 1× und Feinabsehen 6×.':
    g.optic==='thermal'?'AC-130-Wärmebild · M wechselt zwischen 2× und 5×.':
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole

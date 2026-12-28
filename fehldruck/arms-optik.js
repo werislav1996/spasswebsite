@@ -1,4 +1,4 @@
-import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette} from './arms-mesh.js';
+import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
 import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
@@ -36,6 +36,14 @@ function glas(g,w,h,ringpunkt){
     float crossbar=(1.-smoothstep(.35*k,1.4*k,min(abs(d.x),abs(d.y))))*step(8.*k,r)*(1.-step(14.*k,r));
     float pair=1.-smoothstep(1.25*k,2.4*k,length(vec2(abs(d.x)-5.*k,d.y)));
     float light=lit*(holo>1.5?pair:max(glow,holo*max(annulus,crossbar)));
+    if(holo==3.){
+     if(abs(p.x)+max(0.,p.y)*.26>1.)discard;
+     vec2 u=d/k;
+     float x=abs(u.x);
+     float chevron=(1.-smoothstep(.75,2.,abs(u.y+x*.77)))*(1.-smoothstep(6.,8.,x));
+     float bars=(1.-smoothstep(.5,1.55,abs(u.y)))*step(13.,x)*(1.-step(24.,x));
+     light=lit*max(chevron,bars);
+    }
     vec3 ink=mix(vec3(.14,.47,.51),vec3(.94,.91,.75),smoothstep(.56,1.,p.y-p.x*.42));
     vec3 led=mix(vec3(1.,.095,.02),vec3(1.,.88,.61),1.-smoothstep(.1,1.3*k,r));
     gl_FragColor=vec4(mix(ink,led,light),max(.11+.1*border,light));
@@ -43,12 +51,27 @@ function glas(g,w,h,ringpunkt){
  const mesh=new T.Mesh(fenster,material);mesh.scale.set(w,h,1);mesh.name='Visierglas';mesh.renderOrder=4;g.add(mesh);
  return mesh;
 }
+// Die Visierachse bleibt für alle Gehäuse auf derselben Höhe. Unter
+// niedrigeren Umbauten reicht der Montagesockel bis in die Schiene.
+const sockelTiefe={g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
+ lmg:19,akm:19,sg550:19,scar:18,rivet:18,stgw57:18,ksg:18,mp5:16,uzi:16,
+ vector:16,bizon:15,mp7:15,nail:14,mp9:14,spas:13,sw500:12}
+function sockel(g,a,hoehe,laenge){
+ if(!a.id||a.id==='quad')return;
+ const tiefe=sockelTiefe[a.id]??10;
+ bevel(g,coal,0,-hoehe-tiefe/2,0,27,tiefe,laenge,3);
+ if(tiefe>14){
+  bevel(g,iron,0,-hoehe-6,0,33,7,laenge+3,3);
+  for(const i of [-1,1])screw(g,17*i,-hoehe-6,0,3);
+ }
+}
 function reflex(a,k,y,z,klein){
  const holo=k==='holo',w=holo?74:klein?40:53,h=holo?47:klein?28:38,d=holo?55:klein?30:42;
  const g=group(a.optik);g.name=k==='twin'?'Doppelpunkt':holo?'Holo':klein?'Mikro-Rotpunkt':'Rotpunkt';
  const sitz=y+h/2+11;
  g.position.set(0,sitz,z);
  const b=-h/2;
+ sockel(g,a,sitz-y,klein?28:46);
  bevel(g,iron,0,b-6,-3,w+12,15,d+13,5);
  bevel(g,K,0,b-12,0,33,7,d+21,3);
  for(const i of [-1,1]){
@@ -72,8 +95,79 @@ function reflex(a,k,y,z,klein){
  const lens=glas(g,w+.5,h+.6,k==='twin'?2:+holo);
  return {g,lens,y:sitz};
 }
+function panorama(a,y,z){
+ const klein=['pistol','compact','revolver','eagle','sw500','g18','b93','c96','mp9'].includes(a.id);
+ const b=klein?27:44,h=klein?16:24,sitz=y+h+11;
+ const g=group(a.optik,0,sitz,z);g.name='Panoramavisier';
+ sockel(g,a,sitz-y,klein?31:48);
+ bevel(g,coal,0,-h-8,0,b*2+10,14,klein?38:57,5);
+ bevel(g,iron,0,-h-2,-2,b*2+14,8,klein?28:43,3);
+ for(const i of [-1,1]){
+  const x=i*(b+2);
+  // Offener, nach oben verjüngter Rahmen. Keine Querstrebe im Blickfeld.
+  bevel(g,coal,x,-h*.55,0,9,h+6,21,3);
+  rod(g,steel,[x,-h,9],[x,0,9],2.9);
+  rod(g,iron,[x,0,9],[x-i*9,h,9],3.3);
+  rod(g,steel,[x-i*9,h,9],[x-i*17,h,9],2.4);
+  box(g,brass,x,-h,12,4,5,2);
+  screw(g,i*(b+6),-h-4,0,3);
+ }
+ bevel(g,K,0,-h-2,14,26,7,14,3);
+ box(g,red,0,-h+1,19,6,2,3);
+ const lens=glas(g,2*b,2*h,3);
+ lens.position.z=8;
+ return {g,lens,y:sitz};
+}
+function wechselglas(a,y,z){
+ const sitz=y+39,g=group(a.optik,0,sitz,z);
+ g.name='Wechselglas 1–6×';
+ sockel(g,a,sitz-y,79);
+ // Offene Innenröhre, zwei Montageringe und ein beweglicher Zoomring.
+ // Die Kontur verjüngt sich von beiden Linsen zur Mitte des Glases.
+ function mantel(p,c,profil){
+  const kreis=(i,r,z)=>[Math.cos(i*PI/10)*r,Math.sin(i*PI/10)*r,z];
+  for(let j=1;j<profil.length;j++){
+   const [r,v]=profil[j-1],[s,w]=profil[j];
+   for(let i=0;i<20;i++)facette(p,c,kreis(i,r,v),kreis(i+1,r,v),kreis(i+1,s,w),kreis(i,s,w));
+  }
+ }
+ mantel(g,coal,[[25,-109],[25,-77],[19,-62],[19,36],[26,53],[26,97]]);
+ mantel(g,K,[[22,97],[15,36],[15,-62],[21,-109]]);
+ for(const [v,r,c] of [[-108,23,steel],[-101,25,iron],[-79,24,brass],[55,25,steel],[89,26,iron],[97,24,K]])
+  ring(g,c,0,0,v,r,3.1);
+ for(const t of [-43,24]){
+  bevel(g,K,0,-32,t,39,18,24,5);
+  ring(g,iron,0,0,t,21,5);
+  for(const i of [-1,1]){
+   bevel(g,iron,22*i,0,t,14,11,15,3);
+   screw(g,29*i,0,t,3);
+   screw(g,20*i,-33,t,4);
+  }
+ }
+ bevel(g,iron,0,-39,-9,45,8,108,3);
+ cyl(g,iron,0,23,-9,14,19);cyl(g,K,0,33,-9,16,8);
+ cyl(g,steel,0,37,-9,12,2);
+ const zoomring=group(g,0,0,71);zoomring.name='Zoomring';
+ mantel(zoomring,iron,[[26,-10],[29,-8],[29,8],[26,10]]);
+ for(let j=0;j<24;j++){
+  const t=j*PI/12;
+  box(zoomring,j===0?brass:coal,29*Math.sin(t),29*Math.cos(t),0,4,3,14,0,0,-t);
+ }
+ bevel(zoomring,brass,0,33,0,8,13,12,2);
+ return {g,zoomring,y:sitz};
+}
+// Erst anlegen, wenn das Glas zur Vorschau, Montage oder ins Spiel kommt.
+export function visierTeil(a,k){
+ const o=a.sights?.[k];
+ if(!o?.bauen)return o;
+ const neu=o.bauen();
+ bake(neu.g);
+ a.sights[k]=neu;
+ return neu;
+}
 function prisma(a,y,z){
  const g=group(a.optik,0,y+38,z);g.name='Prisma 4×';
+ sockel(g,a,38,67);
  for(const k of [-58,-52,-42,-39,-24,-12,5,17,33,41,49,53]){
   ring(g,k===41?brass:k===53?nickel:coal,0,0,k,29,5.8);
  }
@@ -268,6 +362,7 @@ function sonderoptik(a,k,y,z){
   const kurz=k==='ring'||k==='reflex',sitz=y+(kurz?28:38),radius=kurz?21:28;
   const g=group(a.optik,0,sitz,z);
   g.name=({thermal:'Wärmebild',carry:'Tragegriffoptik',scope:'Zielglas',reflex:'Reflexrahmen',ring:'Ringvisier'})[k];
+  if(k==='thermal')sockel(g,a,sitz-y,76);
   const dicke=kurz?19:k==='carry'?121:98;
   if(k==='carry')tragrohr(g,radius,dicke);
   for(const t of [-1,1]){
@@ -308,6 +403,7 @@ export function optikWechsel(a,g,w,t,aim){
  }
  const k=Math.max(0,Math.min(1,(t-(w.optikAb??-1))/.19)),phase=k*k*(3-2*k);
  const wechsel=g.zoom?phase:1-phase;
+ if(active.zoomring)active.zoomring.rotation.z=-1.31*wechsel;
  if(active.lupe)active.lupe.rotation.z=1.73*(1-wechsel);
  if(active.seite){
   const {x,y}=active.seite.position;
@@ -329,7 +425,9 @@ export function railsOn(a){
   a.optik=group(b);a.optik.name='Visieraufnahme';
   a.sights={};
   for(const {value:k} of optics)if(k!=='iron'){
-   if(k==='scope'&&a.scope){
+   if(k==='panorama'||k==='variable'){
+    a.sights[k]={bauen:()=>k==='panorama'?panorama(a,y,z):wechselglas(a,y,z)};
+   }else if(k==='scope'&&a.scope){
     a.optik.add(a.scope);a.sights[k]={g:a.scope,y:a.scopeY};
    }else a.sights[k]=sonderoptik(a,k,y,z)??(k==='ladder'?leiter(a,z):k==='prism'?prisma(a,y,z):reflex(a,k,y,z,['mp9','sw500','fmg9','pistol','compact','revolver','eagle','taser','shield','g18','b93'].includes(id)));
   }
@@ -362,13 +460,13 @@ export function railsOn(a){
  }
 }
 export function einrichten(a,g,variant,view){
- const {id}=a,active=g.akimbo?null:a.sights?.[g.optic],sight=active?.y||a.ironY;
+ const {id}=a,active=g.akimbo?null:visierTeil(a,g.optic),sight=active?.y||a.ironY;
  a.sight=sight;
  if(a.mechanik)a.mechanik.visible=!active;
  if(a.korn)a.korn.visible=!active;
  if(a.messing)a.messing.visible=variant==='prisma';
  if(a.optik){
-  for(const optic of Object.values(a.sights))optic.g.visible=optic===active;
+  for(const optic of Object.values(a.sights))if(optic.g)optic.g.visible=optic===active;
   if(active?.lens){
    const u=active.lens.material.uniforms;
    u.viewport.value.set(view.width||1,view.height||1);
@@ -381,7 +479,8 @@ export function einrichten(a,g,variant,view){
  }
  const z=rails[id]?.[0]??-68;
  a.points.optic.position.set(-3,sight,g.optic==='scope'?z+53:g.optic==='frame'?z-87:z);
- a.points.zoom.position.set(0,sight+44,id==='bow'?-36:variant==='prisma'?-110:id==='fern'?-82:-57);
+ if(active?.zoomring)a.points.zoom.position.set(0,sight+32,z+71);
+ else a.points.zoom.position.set(0,sight+44,id==='bow'?-36:variant==='prisma'?-110:id==='fern'?-82:-57);
  a.points.akimbo.position.set(-8,-42,31);
  if(id==='quad'&&g.grip==='carry')a.points.grip.position.set(-74,245,-258);
  else a.points.grip.position.set(-18,id==='bar'?-62:-92,id==='bar'?-135:12);
@@ -433,6 +532,20 @@ export function fernblick(scene){
     mark=max(mark,(1.-smoothstep(.001,.002+f,tick))*step(a.x,.027+(1.-zoom)*.04)*step(q.y,-.08)*step(-.67,q.y));
     led=1.-smoothstep(.0028,.004+f,r);
    }
+   if(kind==8.){
+    // Bei 1× ein offener Leuchtring, bei 6× eine feine Skala mit
+    // versetzten Haltemarken. Der Bezugspunkt bleibt in der Bildmitte.
+    float arc=(1.-smoothstep(.008,.011+f,abs(r-.163)))*step(-.093,q.y);
+    float dash=(1.-smoothstep(.007,.01+f,a.y))*step(.215,a.x)*step(a.x,.31);
+    float grid=(1.-smoothstep(.001,.002+f,line))*step(.019,r);
+    float tier=floor(.5-q.y*10.);
+    float width=.035+tier*.022;
+    float ladder=(1.-smoothstep(.001,.002+f,tick))*step(a.x,width)*step(.08,-q.y)*step(-.63,q.y);
+    float wind=abs(fract(q.x*10.+.5)-.5)*.1;
+    float ticks=(1.-smoothstep(.001,.002+f,wind))*step(a.y,.024)*step(.08,a.x)*step(a.x,.56);
+    mark=mix(mark*step(.38,r)*step(q.y,.01),max(grid,max(ticks,ladder)),zoom);
+    led=max(led,(1.-zoom)*max(arc,dash));
+   }
    if(kind==7.){mark=0.;led=0.;}
    if(kind==4.)mark=max(mark,(1.-smoothstep(.002,.003+f,abs(r-.155)))*step(-.14,q.y));
    float tint=.041+.55*smoothstep(.78,1.,r)+.053*zoom;
@@ -442,13 +555,13 @@ export function fernblick(scene){
   }`});
  const lens=new T.Mesh(new T.PlaneGeometry(2,2),material);
  lens.name='Okular';lens.visible=false;lens.frustumCulled=false;lens.renderOrder=51;scene.add(lens);
- return (g,variant,ratio,aim)=>{
+ return (g,variant,ratio,aim,stufe=g.zoom)=>{
   const blur=Math.max(0,Math.min(1,(aim-.74)/.23));
-  lens.visible=blur>0&&!g.under?.active&&!g.akimbo&&(g.optic==='scope'||g.optic==='prism'||g.optic==='thermal'||g.optic==='hybrid'&&g.zoom||g.optic==='side'&&!g.zoom);
+  lens.visible=blur>0&&!g.under?.active&&!g.akimbo&&(g.optic==='scope'||g.optic==='variable'||g.optic==='prism'||g.optic==='thermal'||g.optic==='hybrid'&&g.zoom||g.optic==='side'&&!g.zoom);
   if(!lens.visible)return false;
   const u=material.uniforms;
-  u.kind.value=g.id==='xm25'?7:g.optic==='thermal'?2:g.optic==='prism'||g.optic==='side'||g.optic==='hybrid'?1:variant==='prisma'?(g.extra==='fine'?5:2):g.id==='m82'?3:g.id==='bow'?4:g.id==='fern'?6:0;
-  u.aspect.value=ratio;u.blend.value=blur*blur*(3-2*blur);u.zoom.value=+!!g.zoom;
+  u.kind.value=g.id==='xm25'?7:g.optic==='variable'?8:g.optic==='thermal'?2:g.optic==='prism'||g.optic==='side'||g.optic==='hybrid'?1:variant==='prisma'?(g.extra==='fine'?5:2):g.id==='m82'?3:g.id==='bow'?4:g.id==='fern'?6:0;
+  u.aspect.value=ratio;u.blend.value=blur*blur*(3-2*blur);u.zoom.value=g.optic==='variable'?stufe:+!!g.zoom;
   return blur>=.43;
  };
 }

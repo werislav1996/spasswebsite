@@ -209,6 +209,7 @@ export function machineBoxes(s){
  return boxes
 }
 export function obstacle(s,b){
+ if(b.werkTeil&&!s.sw?.werk)return null
  if(b.door!=null&&s.sw){
   const u=s.sw.doors[b.door].open
   if(u>.997)return null

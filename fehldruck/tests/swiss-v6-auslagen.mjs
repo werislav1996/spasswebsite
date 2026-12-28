@@ -59,12 +59,13 @@ for(let n=1;n<=13;n++){
  if(alt){
   const a=alt.newGame(false,id);a.difficulty='normal'
   const b=lesen(JSON.stringify(a));assert(b,id+' V4')
-  // Ältere Ausgaben speichern noch keinen Vorderschaft. Die Werkstatt
-  // 2.2 ergänzt bei ihnen die Serienform und erhält alle übrigen Daten.
-  assert.deepEqual(b.w.slots,a.w.slots.map(g=>g&&{vorderschaft:'standard',...g}))
+  // V4 kennt z.B. Lauf, Schaft und Gehäuse noch nicht. Nur fehlende
+  // Eigenschaften dürfen den Serienwert erhalten, alle alten bleiben gleich.
+  const erwartet=a.w.slots.map(g=>g&&({...makeGun(g.id),...g}))
+  assert.deepEqual(b.w.slots,erwartet,id+' V4-Waffen und Serienausstattung')
+  assert.deepEqual(gueltig(b).w.slots,erwartet)
   assert.deepEqual(b.items,start.items)
   assert.deepEqual(b.enemies.map(e=>e.sw.rolle),a.enemies.map(e=>e.sw.rolle))
-  gueltig(b)
   if(n===2){
    // Alte Kontrollpunkte durften auf der heutigen Stellfläche liegen.
    const f=a.sw.auslagen===3?m.auslagen.find(f=>f.ausgabe===4):a.sw.auslagen===2?m.auslagen.find(f=>f.traeger==='arsenal'):a.sw.auslagen===1?m.auslagen.find(f=>f.traeger==='reserve'):m.auslagen[0]

@@ -104,12 +104,36 @@ export function aufgabe(s){
    return f.bogen===2?ziel('trupp','Bodentrupp schützen',f.ziel??N.Westhangar,0):ziel('platz','Flugplatz sichern',f.ziel??N.Rollweg,0)
   }
   case 11:
+   if(q.seat==='tank'){
+    const v=fahrzeug('tank'),{x,z}=v
+    if(q.passed.tank){
+     const text=Math.abs(v.speed)>1.1?'Glasdach · Bremsen bis zum Stillstand':'Aussteigen · weiter zum Kulissenbau'
+     return ziel('aussteigen',text,N.Glasdach)
+    }
+    if(x<150)return ziel('messstrecke','Zur Messstrecke fahren',N.Messstrecke)
+    if(z< -72){
+     if(x<554)return ziel('ostring','Containerweg sichern',N.Ostring)
+     if(x<861)return ziel('kurve','Zur Brückenkurve vorstossen',N.Brückenkurve)
+     if(x<1066)return ziel('lieferung','Liefergasse durchbrechen',N.Liefergasse)
+    }else if(x<1070){
+     if(z>47||x>719){
+      if(x<345)return ziel('waschplatz','Waschplatz durchqueren',N.Waschplatz)
+      if(x<819)return ziel('innenhof','Gegenstoss im Innenhof abwehren',N.Innenhof)
+      if(x<1000)return ziel('allee','Werkallee sichern',N.Werkallee)
+     }else{
+      if(x<336)return ziel('ring','Zum Werkring oder rechts zum Waschplatz',N.Werkring)
+      if(x<495)return ziel('bahn','Bahnquerung oder links zum Ostring',N.Bahnquerung)
+      return ziel('tunnel','Durch die Unterführung fahren',N.Unterführung)
+     }
+    }
+    return ziel('glasdach','Unter dem Glasdach anhalten',N.Glasdach)
+   }
    if(q.passed.tank&&!q.evidence){
     const d=p=>Math.hypot(p.x-s.p.x,p.z-s.p.z)
     const motiv=buehnen(m).map(b=>vorlage(b)).sort((a,b)=>d(a)-d(b))[0]
     return ziel('nachbau','Im Kulissenbau Vorlage und Bühne zusammen ansehen',motiv,0)
    }
    if(q.passed.tank)return aus('Ausfalltor erreichen')
-   return q.seat==='tank'?ziel('ring','Werkring durchbrechen',N.Glasdach):ein('tank','Panzer übernehmen')
+   return ein('tank','Panzer übernehmen')
  }
 }

@@ -32,7 +32,8 @@ function start(n){
 }
 const r=x=>+x.toFixed(4)
 function takte(n,hz){
- const {s,v,m}=start(n),dauer=({3:6,6:10,9:12,10:6,11:7})[n],anzahl=120/hz
+ // Auf dem aktuellen Orbit erscheint der Transporter erst nach zehn Sekunden.
+ const {s,v,m}=start(n),dauer=({3:6,6:10,9:12,10:14,11:7})[n],anzahl=120/hz
  const anfang=s.t,ziele=({6:['R1'],9:['leitung'],10:['ausladen']})[n]||[]
  let sichtbar=0,fenster
  for(let bild=0;bild<dauer*hz;bild++){
@@ -138,7 +139,9 @@ console.log('11 Rangieren und Speichern bei 30, 60, 120 Hz',JSON.stringify(manö
  assert(ursprung&&len(ursprung,getroffen)<.001)
  assert.equal(s.sw.ride.flug.length,0)
  const wrack=s.sw.konvoi.find(q=>q.kind==='van')
- Object.assign(wrack,achse(v,-3.2,0));wrack.hp=0
+ abfahrt(s,wrack,still)
+ Object.assign(wrack,achse(v,-3.2,0))
+ assert(einschlagWagen(s,wrack.id,999,still,'rocket'))
  step(s,{},dt)
  assert(einsteigen(s,m)&&v.state==='aus'&&v.ausgang.z>v.z)
  console.log('11 Pfeiler schützt vor dem MG trotz freier Optik, Ausstieg gegenüber dem Wrack')
@@ -211,7 +214,8 @@ for(const n of [9,11]){
   const b=fahrtBlick(s,m),dir=vec(b.yaw,b.pitch),ziel=add(b,dir,(rollweg.y-b.y)/dir.y)
   assert(len(ziel,rollweg)<.02,'Bezugspunkt beim optischen Wechsel verschoben')
  }
- assert.equal(v.hp,1)
+ assert.equal(v.maxHP,450)
+ assert.equal(v.hp,v.maxHP)
  const blick=fahrtBlick(s,m),dx=angle(face(blick,a)-s.p.yaw)
  const dy=Math.atan2(a.y-blick.y,dist(blick,a))-s.p.pitch
  step(s,{dx:dx/optikFaktor(s),dy:dy/optikFaktor(s),alt:true,aim:true},dt)

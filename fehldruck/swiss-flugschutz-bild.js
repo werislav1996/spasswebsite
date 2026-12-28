@@ -1,10 +1,12 @@
 import {werfer} from './swiss-flugabwehr.js'
+import {rohrposten} from './swiss-thun-dienst.js'
 import {face,dist} from './space.js'
+const besatzung=s=>s.sw.werk?rohrposten(s):werfer(s)
 
 // Wesentliche Punkte folgen der Simulation. Trägerrohr und Leuchtkörper
 // bleiben auch ausserhalb des Kamerakegels an ihren Weltkoordinaten.
 export function schutzbild(k,s){
- const liste=werfer(s),rohre=[],spuren=[],lichter=[]
+ const liste=besatzung(s),rohre=[],spuren=[],lichter=[]
  if(!liste.length)return ()=>{}
  const {cyl,box,ell}=k,R=Math.PI/2
  function ausruesten(e){
@@ -27,7 +29,7 @@ export function schutzbild(k,s){
   k.end();spuren.push(q)
  }
  for(const e of liste)ausruesten(e)
- for(let j=0;j<10;j++){
+ for(let j=0;!s.sw.werk&&j<10;j++){
   const r=k.begin()
   r.name='Täuschkörper '+j
   ell(0,0,0,.333,.41,.333,0xffb746,12)
@@ -35,22 +37,22 @@ export function schutzbild(k,s){
   k.end();lichter.push(r)
  }
  return (s,v)=>{
-  const a=v?.flugschutz,ort=v?.optik||v
+  const a=v?.flugschutz||s.sw.werk,ort=v?.optik||v
   const leuchten=a?.taeuschung,u=leuchten?(a.zeit-leuchten.t)/1.23:0
-  if(!s.sw.schutzflug){
+  if(!s.sw.schutzflug&&!s.sw.werk){
    for(const gruppe of [rohre,spuren,lichter])for(const o of gruppe)o.visible=false
    return
   }
   // Ein geladener Altstand und ein Neustart können dieselbe Szene nutzen.
-  const posten=werfer(s)
+  const posten=besatzung(s)
   if(posten.length>rohre.length){
    for(const e of posten.slice(rohre.length))ausruesten(e)
    k.finish()
   }
   for(let j=posten.length;j<rohre.length;j++)rohre[j].visible=spuren[j].visible=false
   for(const [j,e] of posten.entries()){
-   const r=rohre[j],q=spuren[j],aktiv=a?.ziel.some(p=>p.id===e.id)
-   r.visible=e.hp>0&&!e.disarmed&&!e.ko&&!e.escaped&&!e.resigned&&!a?.abgefeuert.includes(e.id)
+   const r=rohre[j],q=spuren[j],aktiv=ort&&a?.ziel.some(p=>p.id===e.id)
+   r.visible=e.hp>0&&!e.disarmed&&!e.ko&&!e.escaped&&!e.resigned&&!e.sw.rohrLeer&&!a?.abgefeuert?.includes(e.id)
    if(r.visible){
     const yaw=aktiv?face(e,ort):e.yaw
     const winkel=aktiv?Math.atan2(ort.y-e.y-1.36,dist(e,ort)):.87
@@ -60,7 +62,7 @@ export function schutzbild(k,s){
    const p=a?.flug.find(p=>p.id===e.id),ab=leuchten?.ab[j]
    q.visible=!!p||!!ab&&u<.8
    if(!q.visible)continue
-   const von=p||ab,nach=p?ort:{x:leuchten.x+(j%2?1:-1)*18,y:leuchten.y-11,z:leuchten.z+10}
+   const von=p||ab,nach=p?.dir?{x:p.x+p.dir.x,y:p.y+p.dir.y,z:p.z+p.dir.z}:p?ort:{x:leuchten.x+(j%2?1:-1)*18,y:leuchten.y-11,z:leuchten.z+10}
    const t=p?0:Math.min(1,u/.8)
    q.position.set(von.x+(nach.x-von.x)*t,von.y+(nach.y-von.y)*t,von.z+(nach.z-von.z)*t)
    q.rotation.set(Math.atan2(nach.y-von.y,dist(von,nach)),-face(von,nach),0,'YXZ')

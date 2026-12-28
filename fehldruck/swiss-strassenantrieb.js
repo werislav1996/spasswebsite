@@ -3,6 +3,7 @@
 import {vec,angle,clamp,add,wall,stand,sound} from './space.js'
 import {achse,fahrzeugMasse,fahrzeugSchaden} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
+import {durchbruch} from './swiss-thun-sperren.js'
 import {dachWaffe,dachRichten} from './swiss-dachstation.js'
 
 const grenzen={links:2e7,rechts:2e7,lastL:40,lastR:40,nicken:.105,rollen:.105,
@@ -26,8 +27,16 @@ export function kettenweg(v,weg,winkel,dt){
  a.links+=weg+bogen;a.rechts+=weg-bogen
  a.lastL=(weg+bogen)/dt;a.lastR=(weg-bogen)/dt
 }
-function durchfahrt(s,v,q){
- const {w,h,d}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r,pass=b=>b.fahrzeug===v.id||v.kind==='tank'&&b.panzerwrack
+function durchfahrt(s,v,q,emit){
+ const {w,h,d}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r
+ let holz
+ const pass=b=>{
+  if(v.kind==='tank'&&b.werkTeil&&b.mat==='wood'){
+   (holz??=new Set()).add(b)
+   return true
+  }
+  return b.fahrzeug===v.id||v.kind==='tank'&&b.panzerwrack
+ }
  const y=floorAt(q.x,q.z,v.y,s)
  if(!Number.isFinite(y)||y-v.y>.44||v.y-y>1.18)return false
  q.y=y
@@ -44,6 +53,8 @@ function durchfahrt(s,v,q){
   const boden=floorAt(e.x,e.z,y,s)
   if(!Number.isFinite(boden)||Math.abs(y-boden)>1.45||!stand(s,e.x,boden,e.z,.195,h-.18,pass))return false
  }
+ // Erst eine erfolgreiche Bewegung räumt die Sperre ab.
+ if(holz)for(const b of holz)durchbruch(s,b,emit)
  return true
 }
 function feder(a,ort,tempo,ziel,dt,k){
@@ -79,7 +90,7 @@ export function fahrwerk(s,map,v,i,dt,emit){
  const gas=clamp(i.z||0,-1,1),lenkung=clamp(i.x||0,-1,1),alt=v.speed
  if(i.jump||i.crouch)v.bremse=true
  const bremse=v.bremse,contra=gas*alt<0,schaden=v.hp/v.maxHP
- const max=(panzer?13.4:35)*(schaden<.26?.62:schaden<.56?.86:1)
+ const max=(panzer?13.4:35)*(schaden<.26?.62:schaden<.56?.86:1)*(v.motorBis>s.t?.66:v.ketteBis>s.t?.75:1)
  a.wechsel=Math.max(0,a.wechsel-dt)
  const soll=bremse||contra||a.wechsel?0:gas*(gas<0?(panzer?6:9):max)
  const kraft=dt*(bremse?(panzer?8.8:15.8):contra?(panzer?8.1:12.8):gas?
@@ -99,7 +110,7 @@ export function fahrwerk(s,map,v,i,dt,emit){
  const setze=(weg,winkel)=>{
   const q=add(v,vec(v.yaw+winkel*.5),weg)
   q.yaw=angle(v.yaw+winkel)
-  if(!durchfahrt(s,v,q))return false
+  if(!durchfahrt(s,v,q,emit))return false
   Object.assign(v,q);return true
  }
  if((delta||drehen)&&!setze(delta,drehen)){
@@ -134,9 +145,20 @@ export function fahrwerk(s,map,v,i,dt,emit){
   if(i.alt)v.look=!v.look
  }else{
   p.pitch=clamp(p.pitch,-.34,.48)
-  v.turret=angle(v.turret+nachfuehren(a,'schwenk',angle(p.yaw-v.turret),1.12,4.7,dt))
-  v.pitch+=nachfuehren(a,'heben',p.pitch-v.pitch,.71,3.8,dt)
-  a.glas+=clamp((i.aim?1:0)-a.glas,-dt*4.7,dt*4.7)
+  if(v.turmBis>s.t)a.schwenk=a.heben=0
+  else{
+   v.turret=angle(v.turret+nachfuehren(a,'schwenk',angle(p.yaw-v.turret),1.12,4.7,dt))
+   v.pitch+=nachfuehren(a,'heben',p.pitch-v.pitch,.71,3.8,dt)
+  }
+  if(dt&&!i.inputLocked){
+   if(i.reload){v.waerme=!v.waerme;sound(emit,'latch')}
+   v.stufe??=+v.zoom
+   if(i.zoomStep)v.stufe=clamp(v.stufe+Math.sign(i.zoomStep),0,2)
+   else if(i.zoomCycle||i.optik)v.stufe=(v.stufe+1)%3
+   else if(!!i.aim!==!!v.zielen)v.stufe=i.aim?1:0
+   v.zielen=!!i.aim;v.zoom=v.stufe>0
+  }
+  a.glas+=clamp((v.stufe===2?1:v.zoom?.7:0)-a.glas,-dt*3.9,dt*3.9)
  }
 }
 // Der Lagerpunkt liegt über dem Drehkranz. Das Okular sitzt höher als
@@ -147,7 +169,11 @@ export function lager(v){
 export function panzerBlick(v,options={}){
  const a=antrieb(v),u=a.glas,f=u*u*(3-2*u),q=lager(v)
  return {...q,y:q.y+.28,yaw:v.turret,pitch:v.pitch,roll:options.motion?0:a.rollen*.14*(1-f),
-  fov:72-45*f,far:1350}
+  fov:panzerFov(v),far:1350}
+}
+export function panzerFov(v){
+ const g=v.antrieb?.glas??0
+ return g<=.7?72-45*g/.7:27-13*(g-.7)/.3
 }
 export function panzerSchuss(s,v,blick,richtung){
  let punkt=lager(v)

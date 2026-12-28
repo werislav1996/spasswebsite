@@ -6,7 +6,8 @@ export function waermeVisier(s){
   !g.under?.active&&!w.outgoing&&!w.inspect&&!w.install&&!s.montage&&!s.sw?.seat&&
   !s.sw?.adlerauge?.drohnen?.aktiv&&!s.hof?.luft)
 }
-export const waermeSicht=(s,kamera)=>s.sw?.seat==='ac'?kamera?.fov<=53:waermeVisier(s)
+export const waermeSicht=(s,kamera)=>s.sw?.seat==='tank'?!!s.sw.ride.flotte.find(v=>v.kind==='tank')?.waerme:
+ s.sw?.seat==='ac'?kamera?.fov<=53:waermeVisier(s)
 
 // Dieselbe Geometrie, Projektion und Tiefenprüfung wie in der normalen Szene.
 // Der Grauwert wird vor der Rasterung je Fläche berechnet. Kein zweiter Bildpass.

@@ -432,7 +432,7 @@ function mount(rig,s,a,view){
   const {t,w,p}=s,g=current(w),spec=weaponSpec(w,g),id=g.id;
   const {side,body}=a,hand=side<0?'L':'R',main=rig[hand],off=rig[side<0?'R':'L'];
   const {fit,free,amount,aim,shake,run,bob,nod,lag,step,drop,raise,reach}=view;
-  const dual=g.akimbo||id==='dual',short=handlich(id)||['pistol','dual','eagle','revolver','compact','flare','shield','taser','uzi','g18','b93','mp7'].includes(id),scope=['scope','prism','thermal'].includes(g.optic)&&!dual;
+  const dual=g.akimbo||id==='dual',short=handlich(id)||['pistol','dual','eagle','revolver','compact','flare','shield','taser','uzi','g18','b93','mp7'].includes(id),scope=['scope','prism','thermal','variable'].includes(g.optic)&&!dual;
   const lade=ladespur(w,g,t,hand),reload=lade.r,elapsed=lade.elapsed??0;
   const progress=lade.prog,rp=lade.u;
   const holster=dual&&lade.hand&&lade.hand!==hand?pulse(lade.part??progress,0,.12,.882,1):0;
@@ -1153,7 +1153,7 @@ export function createArms({vorladen=true}={}){
       id==='m95'||id==='mosin'?pulse(alter/(schuss?.rate||1),.07,.18,.86,.982):0;
     // Den Klapp- oder Kippweg vor dem Übergang zur Vollbildoptik zeigen.
     const einschwenken=g.optic==='hybrid'||g.optic==='side'?ramp(t-(w.optikAb??-1),.08,.21):1;
-    root.visible=!zieheGlas(g,variantFor(w,g),aspect,aim*(1-kammer)*einschwenken);
+    root.visible=!zieheGlas(g,variantFor(w,g),aspect,aim*(1-kammer)*einschwenken,w.optic);
     for(const list of Object.values(rig.guns))for(const gun of list)gun.body.visible=false;
     const [right,left]=rig.guns[id];
     const rightLast=g.akimbo&&ladespur(w,g,t,'R').hand==='R';

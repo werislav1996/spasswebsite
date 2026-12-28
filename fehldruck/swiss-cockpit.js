@@ -1,13 +1,13 @@
 import {bugTafel,bugZiel,bugHitze} from './swiss-buginstrumente.js'
 import {bugAchse,raketenAchse,imWechsel} from './swiss-pave-waffen.js'
 import {waermeWagen,waermeSicht} from './swiss-waerme.js'
-import {fernstand} from './swiss-fernstand.js'
+import {fernstand,feindzeichen} from './swiss-fernstand.js'
 import {schutzbild} from './swiss-flugschutz-bild.js'
 import {treffervisier,trefferbild} from './swiss-trefferbild.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {modell} from './swiss-cockpit-modelle.js'
 import {eigeneFahrt,zivil,achse,vorOrt} from './swiss-fuhrpark.js'
-import {clear,clamp,face,angle} from './space.js'
+import {clear,clamp,face,angle,vec as richtung} from './space.js'
 import {aimHit} from './combat.js'
 import {dachWaffe,dachAchse,dachProbe} from './swiss-dachstation.js'
 
@@ -64,6 +64,9 @@ function miniatur(ctx,karte,v,x,y,einheit){
   ctx.stroke()
  }
  for(const e of karte.ways)if(['road','tunnel'].includes(e.kind))route([e.a,e.b],'#78817c',Math.max(2,e.w*mass))
+ if(v.kind==='tank'){
+  for(const id of ['ostring','waschplatz'])route(karte.routes[id],'#60d7c4',1.75)
+ }
  route(plan,'#ffe3a1',2.13)
  if(dachWaffe(v))route(karte.routes[v.id==='car1'?'ufer':'obst'],'#60d7c4',1.75)
  ctx.rotate(v.yaw)
@@ -193,13 +196,17 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  const anzeige=str?Math.round(v.speed*3.6)+' KM/H':v.kind==='ac'?Math.round(v.optik.y)+' M':Math.round(v.y)+' M'
  const bug=v.pave?.station==='bug',um=imWechsel(v),heiss=bug?v.pave.bug.hot:v.hot
  const r=bug?'2 × MINIGUN':v.kind==='heli'?v.secondary?'SPRENG':v.lafette?.spin>0&&v.lafette.spin<.8?'ANLAUF':'MINIGUN':v.secondary?'MG':'KANONE'
- const seite=um?(v.pave.station==='vor'?'ZUM COCKPIT':'ZUR TÜR'):schuss?(heiss?'KÜHLUNG':r)+((bug?v.pave.bug.zoom>.5:v.zoom)?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'VORWÄRTS':v.state==='halt'?'STAND':'FAHRT'
+ const seite=um?(v.pave.station==='vor'?'ZUM COCKPIT':'ZUR TÜR'):schuss?(heiss?'KÜHLUNG':r)+((bug?v.pave.bug.zoom>.5:v.zoom&&v.kind!=='tank')?'  ·  ENG':''):v.look?'RÜCKBLICK':v.kind==='car'?'VORWÄRTS':v.state==='halt'?'STAND':'FAHRT'
  const label=(v.pave?'PAVE LOW':beschriftung[v.kind])+'    '+anzeige+'     '+seite+(bug?'   '+(v.pave.quer>0?'+':'')+v.pave.quer.toFixed(1)+' M':'')
  ctx.font='700 '+basis+'px "Arial Narrow", sans-serif'
  const breite=Math.min(w*.66,ctx.measureText(label).width+29)
  const y=h-(klein?basis*1.44:basis*1.931)
  const dach=dachWaffe(v)
  if(dach)dachAnzeige(ctx,s,v,camera,vec,basis,klein)
+ if(v.kind==='tank'){
+  const messung=aimHit(s,camera.position,richtung(v.turret,v.pitch),450)
+  richtskala(ctx,v,basis,s,messung.d)
+ }
  if(!ac&&!dach){
   ctx.fillStyle='#101316ec';ctx.fillRect(cx-breite*.5,y-basis,breite,basis*1.99)
   ctx.fillStyle='#f7f1df';ctx.fillText(label,cx,y,breite-13)
@@ -213,7 +220,7 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
   ctx.strokeStyle='rgba(255,94,43,'+(.64*(1-(s.t-v.hit)/.39))+')'
   ctx.lineWidth=klein?11:18;ctx.strokeRect(0,0,w,h)
  }
- if(v.kind==='tank')richtskala(ctx,v,basis)
+ if(v.kind==='tank')feindzeichen(ctx,s,camera,vec,klein)
  if(str)miniatur(ctx,karte,v,klein?w*.228:Math.max(70,w*.096),klein?h*.315:h*.707,klein?9.3:basis)
  if(schuss&&!um){
   const t=clamp(h*.052,18,52)+(ac?v.pull*basis*.47:0)
@@ -229,7 +236,7 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
   ctx.beginPath();ctx.arc(cx,cy,t*.69,0,PI*2);ctx.stroke()
   ctx.fillStyle='#ff6047';ctx.fillRect(cx-1.25,cy-1.25,2.5,2.5)
   if(bug)bugvisier(ctx,s,v,camera,vec,t)
-  else if(!ac){
+  else if(!ac&&v.kind!=='tank'){
    ctx.fillStyle='#0d1419bb';ctx.fillRect(cx-t,cy+t*1.6,t*2,4)
    ctx.fillStyle=g.hot?'#f34930':'#f7ba42';ctx.fillRect(cx-t,cy+t*1.6,t*2*g.heat,4)
   }
@@ -274,7 +281,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
  const richtung=new T.Vector3()
  function fertig(s){
   let update=false
-  if(!gegenwehr&&s.sw.schutzflug){gegenwehr=schutzbild(k,s);update=true}
+  if(!gegenwehr&&(s.sw.schutzflug||s.sw.werk)){gegenwehr=schutzbild(k,s);update=true}
   for(const f of [s.sw.konvoi,zivil(s)])if(f)for(const v of f){
    if(fahrzeuge.has(v.id)&&fahrzeuge.get(v.id).bau!==!!v.pave){
     fahrzeuge.get(v.id).root.removeFromParent()
@@ -334,7 +341,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
     spur.visible=!!q&&q.flug>.02&&(q.waffe!=='minigun'||q.nr%3===1)
     if(!spur.visible)continue
     const n=q.richtung,halb=Math.min(2.97,q.flug)*.5
-    const kaliber=q.pave==='rakete'?3.4:q.pave==='bugmg'?1.32:q.waffe==='schwer'?4.7:q.waffe==='spreng'?2.4:1
+    const kaliber=q.art==='tank'&&!q.sek?3.6:q.pave==='rakete'?3.4:q.pave==='bugmg'?1.32:q.waffe==='schwer'?4.7:q.waffe==='spreng'?2.4:1
     const staerke=kaliber*Math.min(1,q.flug/(kaliber*12))
     spur.scale.set(staerke,staerke,halb/1.485)
     spur.position.set(q.x-n.x*halb,q.y-n.y*halb,q.z-n.z*halb)
@@ -357,7 +364,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
     spur.position.set(a.x+n.x*d,a.y+n.y*d,a.z+n.z*d)
     spur.quaternion.setFromUnitVectors(laengsachse,richtung.set(n.x,n.y,n.z))
    }
-   const ctx=anzeige.sichtbar(!!aktiv,!!aktiv&&v.kind==='ac')
+   const ctx=anzeige.sichtbar(!!aktiv,!!aktiv&&(v.kind==='ac'||v.kind==='tank'&&v.waerme))
    if(ctx){
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     instrumente(ctx,s,v,map,camera,vektor,options)

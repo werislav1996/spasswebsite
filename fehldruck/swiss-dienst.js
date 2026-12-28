@@ -1,4 +1,5 @@
 import {wundstand} from './dienst-wunden.js'
+import {werkposten,werkGueltig,werkSchritt,einruecken} from './swiss-thun-dienst.js'
 import {passauftrag,passliste,passplan,passkurs,passstand,torwarnung} from './swiss-werktross.js'
 import {talSchritt} from './swiss-adlerauge-tal.js'
 import {buchse} from './swiss-abschleppdienst.js'
@@ -139,6 +140,7 @@ function aufstellen(s,m,d,phase,reserve){
  }
  return gruppe
 }
+const zusatzdienst=sw=>sw?.werk?werkposten:luftbesetzung(sw)
 export function startDienst(s,map,carry=[]){
  const {sw}=s,n=sw.n
  if(!posten[n]||!ersatz[n])throw Error('Dienstplan '+s.op)
@@ -155,7 +157,7 @@ export function startDienst(s,map,carry=[]){
   sw.reserve.push(r)
   aufstellen(s,map,plan,ort(map,plan.ort).phase,r)
  }
- for(const d of luftbesetzung(sw))aufstellen(s,map,d,d.phase)
+ for(const d of zusatzdienst(sw))aufstellen(s,map,d,d.phase)
  if(n===11||n===7)uebernehmen(s,map,carry??[])
 }
 export function zuweisen(s,e,ziele){
@@ -407,8 +409,13 @@ export function dienstSchritt(s,map,dt,emit){
  if(map.n===10)platzSchritt(s,dt,emit,zuweisen)
  dienstMeldungen(s,map,emit)
  if(map.n===13){talSchritt(s,dt,emit);return}
+ if(s.sw.werk)werkSchritt(s,dt,emit)
  for(const v of s.sw.konvoi){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
+  if(v.anlass==='werk'){
+   if(einruecken(s,v))abfahrt(s,v,emit)
+   continue
+  }
   if(s.sw.dienstVersion===3&&v.los!=null){
    const trupp=s.sw.flugplatz?.trupp
    if(trupp&&(v.kind==='heli'||ausP2(v))){
@@ -635,6 +642,7 @@ export function patrouille(s,e,dt,emit,order){
  }
 }
 export function keinFussdienst(s,e,dt){
+ if(s.sw.werk&&e.sw.gerät==='werfer'&&!e.sw.rohrLeer&&(!s.sw.passed.tank||s.sw.seat==='tank'))return true
  if((e.klinke||e.durchlass)&&(e.stun>s.t||e.burn||e.resigned||!mobil(e))){
   delete e.klinke;delete e.durchlass
  }
@@ -773,12 +781,13 @@ export function validSwissDienst(s,map){
  if(sw?.dienstVersion!==undefined&&(!neu||sw.dienstVersion!==3||!luftposten[sw.n]))return false
  if(sw?.schutzflug!==undefined&&(sw.schutzflug!==1||![6,9,10].includes(sw.n)||sw.n!==9&&sw.dienstVersion!==3))return false
  if(sw?.verstaerkung!==undefined&&(sw.verstaerkung!==1||sw.n!==10||sw.schutzflug!==1))return false
- const luft=luftbesetzung(sw)
+ if(sw?.werk!==undefined&&!werkGueltig(s))return false
+ const zusatz=zusatzdienst(sw)
  if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!wundstand(s)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
-   !Array.isArray(sw.konvoi)||sw.konvoi.length>(sw.verstaerkung?22:luft.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
+   !Array.isArray(sw.konvoi)||sw.konvoi.length>(sw.verstaerkung?22:zusatz.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
  const mengen=posten[sw.n].map(gr=>gr.reduce((n,q)=>n+q.rollen.length,0))
- const reg=mengen.reduce((sum,n)=>sum+n,0),max=reg+map.reserve.reduce((sum,r)=>sum+r[0],0)+luft.reduce((sum,d)=>sum+d.rollen.length,0)
+ const reg=mengen.reduce((sum,n)=>sum+n,0),max=reg+map.reserve.reduce((sum,r)=>sum+r[0],0)+zusatz.reduce((sum,d)=>sum+d.rollen.length,0)
  const validPos=p=>p&&['x','y','z'].every((k,i)=>Number.isFinite(p[k])&&p[k]>=map.bounds[i][0]-4&&p[k]<=map.bounds[i][1]+4)
  const zeit=x=>Number.isFinite(x)&&x>=0&&x<=t+.03
  if(!Array.isArray(sw.doors)||sw.doors.length!==map.doors.length||
@@ -788,7 +797,7 @@ export function validSwissDienst(s,map){
  if(alle.length!==max+extra.length)return false
  const soll=new Map()
  let slot=0
- for(const gruppe of [...posten[sw.n].flat(),...ersatz[sw.n],...luft]){
+ for(const gruppe of [...posten[sw.n].flat(),...ersatz[sw.n],...zusatz]){
   const f=gruppe.fahrzeug,anzahl=gruppe.rollen.length
   if(f){
    const nr=f.id||'R'+(ersatz[sw.n].indexOf(gruppe)+1)
@@ -814,7 +823,7 @@ export function validSwissDienst(s,map){
   if(sw.n===7&&plan.platz&&(!passstand(v)||v.hp>plan.hp))return false
   if(!luftplanGueltig(s,v,plan)||v.weiter!==!!plan.weiter||v.rampe!==!!plan.rampe||v.pilot!==!!plan.pilot||v.anlass!==(plan.anlass??'reserve')||
     v.bleiben!==!!(plan.bleiben||v.id==='swiss10/R2'&&v.ausgewichen||sw.dienstVersion===3&&v.abbruch)||
-    !luft.length&&v.ausgewichen&&v.id!=='swiss10/R2'||
+    (!zusatz.length||sw.werk)&&v.ausgewichen&&v.id!=='swiss10/R2'||
     v.zustand==='bereit'&&(v.strecke||v.fahrt||len(v,v.ursprung)>.01||v.start!=null||v.speed||v.rotor||v.door||v.ausstieg)||
     !!v.escaped!==(v.zustand==='abgefahren')||
     v.escaped&&(!v.weiter||v.fahrt!==v.kurs.length||!v.kurs.length||len(v,v.kurs.at(-1))>.01)||
@@ -871,11 +880,12 @@ export function validSwissDienst(s,map){
    lauf++
   }
  }
- for(const q of luft)for(const [wache,rolle] of q.rollen.entries()){
+ for(const q of zusatz)for(const [wache,rolle] of q.rollen.entries()){
   const e=alle[lauf],p=ort(map,q.ort)
   if(e?.kind!==typFuer(rolle)||!e.sw||e.group!==q.phase||e.sw.wache!==wache||e.sw.rolle!==rolle||
    e.posten!==s.op+'/'+gebiet(q.phase)+'/'+lauf||e.sw.arbeit!==q.arbeit||e.sw.reserve!==null||
-   e.sw.herkunft!==(p.room||p.name)||e.sw.phase!==q.phase||e.sw.dienst!=null||e.sw.los!==q.los||e.sw.nachhut!==q.nachhut)return false
+   e.sw.herkunft!==(p.room||p.name)||e.sw.phase!==q.phase||e.sw.dienst!=null||e.sw.los!==q.los||e.sw.nachhut!==q.nachhut||
+   sw.werk&&q.gerät==='werfer'&&e.sw.gerät!=='werfer')return false
   lauf++
  }
  for(const [id,e] of alle.entries()){

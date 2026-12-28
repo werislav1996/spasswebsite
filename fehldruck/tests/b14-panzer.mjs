@@ -30,7 +30,7 @@ const bord={
 }
 const waffen=['pistol','eagle','m82','m82 hard','m82 explosive','rotation explosive','sg550 explosive','gl','sechser','werfer','quad','rocket',...Object.keys(bord)]
 const orte=['Front','Seite','Heck','Turm','Boden']
-const s=start(),m=karte(s.op),vorlagen=s.sw.konvoi.filter(v=>['tank','apc'].includes(v.kind))
+const s=start(),m=karte(s.op),vorlagen=['apc','tank'].map(kind=>typ(s,kind))
 s.enemies=[]
 // Der gemeinsame Boden liegt ausserhalb der bebauten Karte auf y=0.
 // Gleiche Entfernung zur Hülle, kein Streuwinkel. Der echte Flug bleibt aktiv.
@@ -83,7 +83,7 @@ function messen(vorlage,name,ort){
  if(ort!=='Boden'){
   const basis={pistol:4.44,eagle:8.28,m82:57,'m82 hard':72.96,'m82 explosive':105.75,
    'rotation explosive':65.25,'sg550 explosive':35.25,gl:135,sechser:135,werfer:98,quad:88,rocket:190,
-   Kanone:350,Koax:9.6,PaveAlt:370,Pave:315,Minigun:9.6,Spreng:165,Schwer:465}
+   Kanone:350,Koax:9.6,PaveAlt:370,Pave:315,Minigun:9.6,Spreng:165,Schwer:820}
   gleich(differenz,Math.min(v.maxHP,basis[name]*(ort==='Front'?.9:ort==='Heck'?1.25:1)))
  }
  let n=1
@@ -266,8 +266,10 @@ if(process.argv.includes('--fahrt')){
  assert(q.sw.done&&q.mode==='report')
  const panzer=q.sw.konvoi.filter(v=>['tank','apc'].includes(v.kind))
  console.log('Werk',lauf.sekunden,schuesse,ausfaelle,panzer.map(v=>[v.id,v.hp,v.zustand]))
- assert.equal(ausfaelle.length,2)
- assert(panzer.every(v=>!v.hp&&v.zustand==='Wrack'))
+ const einsatz=['schuetze','gegenpanzer','querstand','hofreserve','allee','glaswache']
+ assert.equal(ausfaelle.length,einsatz.length)
+ assert.deepEqual(panzer.filter(v=>!v.hp&&v.zustand==='Wrack').map(v=>v.id.slice(8)),einsatz)
+ assert(panzer.filter(v=>!einsatz.includes(v.id.slice(8))).every(v=>v.hp===v.maxHP&&v.zustand==='bereit'))
 }
 
 console.log('B14/B15: 190 Messungen, Druckdeckung, getrennte Ausfälle, Kontrollpunkte und Sonderregeln bestanden.')

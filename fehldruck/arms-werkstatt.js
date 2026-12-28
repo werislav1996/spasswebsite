@@ -1,6 +1,7 @@
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
 import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,ring,bevel,screw} from './arms-mesh.js';
+import {waehleGriff} from './arms-griffe.js';
 import {teil} from './arms-serie.js';
 import {bullpupEnde} from './arms-rahmen.js';
 import {schaefte,klappbar} from './werkstatt-teile.js';
@@ -193,7 +194,7 @@ export function auflegen(a,g,w,v){
   p.position.z=z+(p.userData.z-basis)*faktor-(schub?hub*(l-30):0);
  }
  const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
- for(const key in a.schalen)a.schalen[key].visible=key===griff;
+ waehleGriff(a,griff);
  const ende=id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
   k==='telescopic'?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
  a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:a.neu?.heck||0;

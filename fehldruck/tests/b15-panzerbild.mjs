@@ -12,7 +12,8 @@ const {pressKit}=await import('../world-ink.js')
 const {modell}=await import('../swiss-cockpit-modelle.js')
 const {karte}=await import('../swiss-karte.js')
 const {achse}=await import('../swiss-fuhrpark.js')
-const {einschlagWagen}=await import('../swiss-konvoi.js')
+const {abfahrt,einschlagWagen}=await import('../swiss-konvoi.js')
+const {vorOrt}=await import('../swiss-fahrzeugrahmen.js')
 for(const n of [6,10,11]){
  const q=newGame(false,'swiss'+String(n).padStart(2,'0')),kit=pressKit(new globalThis.THREE.Group())
  const flotte=q.sw.konvoi.filter(v=>['tank','apc'].includes(v.kind)).map(v=>({v,bild:modell(kit,v,karte(q.op))}))
@@ -25,8 +26,14 @@ for(const n of [6,10,11]){
    bild.root.traverseVisible(o=>{if(o.isMesh)summe++})
    return summe
   }
+  // Vor dem Fahrbefehl sind nur die vor Ort stationierten Wachen sichtbar.
+  const wartet=!['swiss10/panzer1','swiss11/gegenpanzer'].includes(v.id)
+  assert.equal(sichtbar()>0,!wartet,v.id)
+  if(wartet)assert(!einschlagWagen(q,v.id,999,stumm,'rocket'))
+  abfahrt(q,v,stumm)
+  assert(vorOrt(v))
   const intakt=sichtbar()
-  einschlagWagen(q,v.id,999,stumm,'rocket')
+  assert(einschlagWagen(q,v.id,999,stumm,'rocket'))
   q.t+=1
   const brand=sichtbar()
   q.t+=30

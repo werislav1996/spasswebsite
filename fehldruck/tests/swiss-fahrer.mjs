@@ -159,7 +159,7 @@ export function bordEingabe(s,map,optionen={},lenkziel){
  if(v.pave)return pilot(s,map,v,optionen,sichtfenster)
  if(v.kind==='ac')return fernstation(s,map,v,optionen)
  const ca=v.kind==='tank'
- const suchliste=optionen.ziele??(ca?['gegenpanzer','schuetze']:['boot3','leitung','R3','boot1','raupe1','raupe2','R1'])
+ const suchliste=optionen.ziele??(ca?['gegenpanzer','schuetze',...s.sw.konvoi.filter(q=>q.anlass==='werk').map(q=>q.id.split('/')[1])]:['boot3','leitung','R3','boot1','raupe1','raupe2','R1'])
  let best=Infinity,sicht,wahl
  for(const w of s.sw.konvoi){
   const rang=suchliste.indexOf(w.id.split('/')[1])
@@ -176,7 +176,8 @@ export function bordEingabe(s,map,optionen={},lenkziel){
  const genau=Math.abs(angle(yaw-b.yaw))*d<1.24&&Math.abs(pitch-b.pitch)*d<1.08
  const feuer=genau&&v.secondary===sek&&!v.hot&&(v.kind==='heli'&&!sek||v.reload<=1/120)
  if(feuer)optionen.abzug?.(s,wahl,sicht)
- return {dx:clamp(dx,-.039,.039),dy:clamp(dy,-.033,.033),fire:feuer,aim:d>69,alt:v.secondary!==sek}
+ const faktor=ca?optikFaktor(s):1
+ return {dx:clamp(dx/faktor,-.039,.039),dy:clamp(dy/faktor,-.033,.033),fire:feuer,aim:d>69,alt:v.secondary!==sek}
 }
 export function steuern(s,map,tick,alt=false,optionen={}){
  const v=eigeneFahrt(s),tank=v.kind==='tank',id=v.id

@@ -392,16 +392,16 @@ if(dabei(10)){
    const kopie=structuredClone(carry);ändere(kopie);assert(!validGeleit(kopie))
   }
   const weiter=laden(start(11,carry)),plan=karte(weiter.op)
-  assert.equal(weiter.enemies.length,47)
+  assert.equal(weiter.enemies.length,72)
   const ids=carry.flatMap(v=>v.sitze.map(q=>q.person))
-  assert.deepEqual(weiter.enemies.slice(42).map(q=>q.posten),ids)
+  assert.deepEqual(weiter.enemies.slice(67).map(q=>q.posten),ids)
   weiter.stage=weiter.sw.phase=5
   Object.assign(weiter.p,punkt(plan.nodes.Werkallee))
   lauf(weiter,55)
   const ende=laden(weiter)
   assert(ende.sw.konvoi.slice(-2).every(q=>q.zustand==='abgesetzt'&&q.fahrt===q.kurs.length))
-  assert(ende.enemies.slice(42).every(q=>!q.board&&q.ausstieg>0))
-  assert.equal(start(11).enemies.length,42)
+  assert(ende.enemies.slice(67).every(q=>!q.board&&q.ausstieg>0))
+  assert.equal(start(11).enemies.length,67)
   console.log('10 → 11 ·',1/dt,'Hz, Mindestabstand',min.toFixed(2),'m, 2 Wagen, 5 übernommene Personen')
  }
  const teil=start(10)

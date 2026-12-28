@@ -1,6 +1,7 @@
 // Das Werk liegt sechs Meter über dem See. Zusätzliche Rangierflächen
 // gehören zum Standraster, aber nie zum Wegweiser- oder Geleitgraphen.
 import {ringbild} from './swiss-thun-ring.js'
+import {werkSperren} from './swiss-thun-sperren.js'
 import {wegAchse} from './swiss-roehren.js'
 import {black,charcoal,slate,steel,light,paper} from './world-ink.js'
 import {baum} from './swiss-kulisse-orte.js'
@@ -20,6 +21,7 @@ const felder=[
  ['Brückenkurve',861,913,-262,-254.5]
 ]
 export function werkPlan(m,{solid}){
+ werkSperren(m,solid)
  m.podeste??=[]
  m.thunerKies=felder
  for(const [name,l,r,t,v] of felder){

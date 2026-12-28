@@ -1,0 +1,166 @@
+// node tests/werkstatt23.mjs
+import assert from 'node:assert/strict'
+import {W,rig,probe,hand,lokal,nah,V} from './animationsprobe.mjs'
+import {alle63} from './arsenal63-liste.mjs'
+import {newGame} from '../mission.js'
+import {restore} from '../save.js'
+import {config,groups,waehleTeil,hatZoom,validConfig,fitsSlot,canPair} from '../ausruestung.js'
+import {gehaeuse} from '../werkstatt-teile.js'
+import {decodeProfiles} from '../werkstatt-profil.js'
+import {treffer} from '../werkstatt-suche.js'
+import {radAktionen,waffenAktion} from '../aktionen.js'
+const {benchModel}=await import('../arms.js')
+const glas=rig.scene.getObjectByName('Okular')
+const anzahl={steep:0,funnel:0,skeleton:0,target:0,bridge:0,variable:0,panorama:0,thermal:0}
+let modelle=0,sitze=0,sichtlinien=0,staende=0
+function speichert(s){
+ const neu=restore(JSON.stringify(s),s.op)
+ assert(neu,W.current(s.w).id+' laden')
+ assert.deepEqual(neu.w.install,s.w.install)
+ assert.deepEqual(neu.w.slots,s.w.slots)
+ staende++
+}
+function montage(id,neu){
+ const s=newGame(false,'tower'),w=s.w
+ s.t=2;w.slot=fitsSlot(id,1)?1:0
+ s.startSide=w.slot?'pistol':id
+ s.startGuns=[w.slot?id:'mp',id==='lever'?'carbine':'lever']
+ w.slots=[s.startSide,...s.startGuns].map(W.makeGun)
+ const g=W.current(w),bestand=g.mag+g.reserve
+ for(const next of [neu,config(g)]){
+  assert(W.commitConfig(w,next,s.t),id)
+  const r=w.install
+  for(const f of [.3,.72,1.03]){
+   const dt=r.start+f*r.duration-s.t
+   s.t+=dt
+   W.updateWeapons(s,{},dt)
+   speichert(s)
+  }
+  assert.deepEqual(config(W.current(w)),next)
+  assert.equal(W.current(w).mag+W.current(w).reserve,bestand)
+ }
+}
+// Von oben auf den Gehäusedeckel prüfen. Die Unterkante des Visiers
+// muss mindestens bis auf die Schiene reichen, auch beim Kurzgehäuse.
+function sitzt(id,optic,h){
+ const base=benchModel(id,{optic,gehaeuse:h})
+ base.updateMatrixWorld()
+ const g=base.getObjectByName('Visieraufnahme')
+ const box=new THREE.Box3().setFromObject(g),pos=box.getCenter(new V())
+ assert(!box.isEmpty())
+ g.visible=false
+ const teile=[]
+ base.traverseVisible(k=>{if(k.isMesh&&k.geometry.attributes.paint)teile.push(k)})
+ const liegtAuf=[0,-12,12].some(z=>{
+  const strahl=new THREE.Raycaster(new V(.3,400,pos.z+z),new V(0,-1,0))
+  const treffer=strahl.intersectObjects(teile)[0]
+  return treffer&&treffer.point.y>=box.min.y-.01
+ })
+ assert(liegtAuf,[id,h,optic].join(' '))
+ sitze++
+}
+for(const id of alle63){
+ const g=W.makeGun(id),c=config(g),rows=groups(g)
+ const werte=key=>rows.find(r=>r.key===key)?.options.map(o=>o.value)??[c[key]]
+ const neu=key=>werte(key).filter(k=>Object.hasOwn(anzahl,k))
+ const griffe=neu('grip'),visiere=neu('optic'),vorn=neu('support')
+ for(const k of [...griffe,...visiere,...vorn])anzahl[k]++
+ for(const key of ['grip','optic','support']){
+  const liste=werte(key)
+  assert.equal(new Set(liste).size,liste.length)
+  for(const k of Object.keys(anzahl))assert.equal(validConfig(g,null,{...c,[key]:k}),liste.includes(k),id+' '+key+' '+k)
+ }
+ const serie=W.weaponSpec(probe(id).w)
+ for(const grip of griffe){
+  const bild=benchModel(id,{grip}),teil=bild.getObjectByName('Griff · '+grip)
+  assert(teil&&!bild.getObjectByName('Seriengriff'),id+' '+grip)
+  assert(new THREE.Box3().setFromObject(teil).getSize(new V()).y>85)
+  for(const magazine of werte('magazine')){
+   const profil={...c,magazine,grip}
+   assert(validConfig(g,null,profil))
+   const mods={[id]:{config:profil}}
+   assert.deepEqual(decodeProfiles({version:9,mods}),{[id]:{config:profil}})
+  }
+  const spec=W.weaponSpec(probe(id,60,{grip}).w)
+  assert.equal(spec.cap,serie.cap)
+  assert.equal(spec.damage,serie.damage)
+  if(grip==='funnel')nah(spec.empty,serie.empty*.91)
+  if(grip==='steep')nah(spec.ads,serie.ads*.875)
+  if(grip==='target')assert(spec.kick<serie.kick&&spec.settle<serie.settle)
+  if(grip==='skeleton')assert(spec.kick>serie.kick&&spec.ads<serie.ads)
+ }
+ if(vorn.length){
+  const p=probe(id,60,{support:'bridge'})
+  p.draw()
+  const griff=p.b.getObjectByName('Brückengriff')
+  assert(griff.visible)
+  assert(lokal(hand('L'),griff).length()<80,id+' Stützhand')
+  nah(W.weaponSpec(p.w).settle,serie.settle*.84)
+  if(canPair(id)){
+   const paar=benchModel(id,{support:'bridge',akimbo:true,optic:'panorama',grip:griffe[0]})
+   assert(!paar.getObjectByName('Brückengriff')&&!paar.getObjectByName('Panoramavisier'))
+   assert.equal(paar.children.filter(n=>n.getObjectByName('Griff · '+griffe[0])).length,2)
+  }
+ }
+ for(const optic of visiere){
+  if(id==='quad')continue
+  for(const h of ['none',...Object.keys(gehaeuse[id])])sitzt(id,optic,h)
+  const p=probe(id,60,{optic})
+  p.w.aim=1;p.draw()
+  if(optic==='panorama'){
+   const glasP=p.b.getObjectByName('Panoramavisier').getObjectByName('Visierglas')
+   assert(!glas.visible&&!hatZoom(p.g))
+   assert.equal(glasP.material.uniforms.holo.value,3)
+   assert.equal(glasP.material.uniforms.lit.value,1)
+   // Der mittlere Sehstrahl muss zuerst das echte Glas treffen.
+   for(const h of ['none',...Object.keys(gehaeuse[id])]){
+    p.g.gehaeuse=h
+    p.draw()
+    p.b.updateWorldMatrix(true,true)
+    const strahl=new THREE.Raycaster(),teile=[glasP]
+    strahl.setFromCamera({x:0,y:0},rig.camera)
+    p.b.traverseVisible(k=>{if(k.isMesh&&k.geometry.attributes.paint)teile.push(k)})
+    assert(strahl.intersectObjects(teile)[0]?.object===glasP,id+' '+h+' Sicht verdeckt')
+    sichtlinien++
+   }
+   nah(W.zoom(p.w),1)
+   continue
+  }
+  assert(hatZoom(p.g)&&glas.visible)
+  const ring=p.b.getObjectByName('Zoomring'),gross=optic==='variable'
+  if(gross){
+   nah(ring.rotation.z,0)
+   if(id==='lever')assert.equal(waffenAktion(p.s).icon,'lever')
+  }
+  assert.equal(glas.material.uniforms.kind.value,gross?8:2)
+  nah(W.zoom(p.w),gross?1:2)
+  assert(radAktionen(p.s).some(a=>a.icon==='zoom'&&a.text.includes(gross?'6×':'5×')))
+  p.step({aim:true,optik:true})
+  assert.equal(p.g.zoom,1)
+  p.step({aim:true},.1)
+  if(gross)assert(glas.visible&&p.w.aim===1&&ring.rotation.z<0&&ring.rotation.z>-1.31)
+  p.until(()=>p.w.optic===1&&p.w.aim===1,{aim:true})
+  nah(W.zoom(p.w),gross?6:5)
+  if(gross)nah(ring.rotation.z,-1.31)
+  const merker=['rifle','fern','m82','vss'].includes(id)
+  assert.equal(waehleTeil(p.g,'optic','iron').zoom,+merker)
+  p.step({aim:true,optik:true})
+  p.until(()=>p.w.optic===0&&p.w.aim===1,{aim:true})
+  if(gross)nah(ring.rotation.z,0)
+ }
+ if(!griffe.length)continue
+ modelle++
+ const neuOptik=visiere.includes('variable')?'variable':visiere[0]??c.optic
+ const next={...c,grip:griffe.at(-1),support:vorn[0]??c.support,optic:neuOptik,zoom:+hatZoom({id,optic:neuOptik})}
+ montage(id,next)
+}
+assert.deepEqual(anzahl,{steep:36,funnel:10,skeleton:34,target:24,bridge:15,variable:22,panorama:42,thermal:13})
+assert.equal(modelle,54)
+assert.equal(treffer('brueckengriff').length,15)
+assert.equal(treffer('Wärmebild').length,14)
+assert.equal(treffer('Wechselglas').length,22)
+assert.equal(treffer('Panoramavisier').length,42)
+assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
+assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
+assert.equal(sichtlinien,126)
+console.log({modelle,anzahl,sitze,sichtlinien,staende})

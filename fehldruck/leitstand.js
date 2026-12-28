@@ -3,6 +3,7 @@ import {commands,blocked,command} from './nachtfunk.js'
 import {amBug,haltMs,waffenAktion,laufAktion} from './aktionen.js'
 import {benutzt} from './eingabeart.js'
 import {nextWeapon} from './controls.js'
+import {hatZoom} from './ausruestung.js'
 import {current,zoom} from './weapons.js'
 const $=id=>document.getElementById(id)
 const playing=s=>['play','table','lock','crane'].includes(s.mode)
@@ -166,7 +167,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
     if(s.mode==='play'){
      const g=current(s.w)
      const zusatz=held[12]&&(up||upSince!=null)&&!held[6]&&!s.sw?.seat&&!g.under?.active
-     const kippen=zusatz&&edge(5)&&(g.akimbo||['scope','thermal','hybrid','side'].includes(g.optic))
+     const kippen=zusatz&&edge(5)&&(g.akimbo||hatZoom(g))
      koppelTaste=zusatz&&edge(2)&&!kippen&&g.magazine==='coupled'
      if(kippen||koppelTaste){
       pressed.add(kippen?'optik':'koppeln')
@@ -248,7 +249,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   if(s.hof?.luft&&once(1))i.cancel=true
   if(once(3)){
    if(bug)i.paveModus=true
-   else if(s.sw?.seat==='ac'||s.hof?.luft?.art==='ac')i.zoomCycle=true
+   else if(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomCycle=true
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,1)
   }
   pressed.clear();return i

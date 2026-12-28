@@ -427,13 +427,13 @@ async function boot(){
   if(s.sw&&['cutting','discovery','extraSave','save','storySave','collect'].includes(e.type))return
   if(s.sw&&e.type==='hint'&&controls.mobile()){
    const text=e.text.replace('W / S · Gas und Bremse     A / D · Lenken','Stick · Gas, Bremse, Lenken ·')
-    .replace('W / S · Fahren     A / D · Wenden','Stick · Fahren und Wenden')
+    .replace('WASD · Fahren','Stick · Fahren').replace('Rad / M · Zoom    R · Wärmebild','Zoom und Wärmebild')
     .replace('B · Rückblick','Rückblick').replace('B · Kaliber','Kaliber wechseln').replace('B · Kanone / MG','Kanone / MG').replace('B wechselt die Ladung','Ladung wechseln')
     .replace('F zum Aussteigen','Aktion zum Aussteigen').replace('F zum Aufstehen','Aktion zum Aufstehen')
    e={...e,text}
   }else if(s.sw&&e.type==='hint'&&eingabeart==='pad'){
    e={...e,text:e.text.replace('W / S · Gas und Bremse     A / D · Lenken','Stick · Gas, Bremse, Lenken ·')
-    .replace('W / S · Fahren     A / D · Wenden','Stick · Fahren und Wenden')
+    .replace('WASD · Fahren','Stick · Fahren').replace('Rad / M · Zoom    R · Wärmebild','Y · Zoom    X · Wärmebild')
     .replace(/\bB\b/g,'RB').replace(/\bF\b/g,'A')}
   }
   const reward=!s.hof&&!s.sw&&recordEvent(s,e)

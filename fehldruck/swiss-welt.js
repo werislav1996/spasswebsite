@@ -1,4 +1,5 @@
 import {waermeSicht} from './swiss-waerme.js'
+import {sperrenBild} from './swiss-thun-sperren.js'
 import {wegzeichen} from './swiss-wegzeichen.js'
 import {deckhaut} from './swiss-belaege.js'
 import {standPruefung} from './swiss-marktstand.js'
@@ -137,6 +138,7 @@ export function weg(k,m,c,e){
 function konstruktion(k,b,m,c,bewegt){
  const {x,y,z,w,h,d,kind,mat}=b,breit=w>d,l=Math.max(w,d),u=y-h*.5,t=Math.min(d,w)
  if(b.taktik){einbauBild(k,b);return}
+ if(b.werkTeil)return sperrenBild(k,b,bewegt)
  if(b.fenster&&!b.zuerich)return
  if(b.bau){if(!b.modell)k.box(x,y,z,w,h,d,b.farbe,b.stil);return}
  if(b.zuerich){if(!hausTeil(k,b))strassenBau(k,b);return}

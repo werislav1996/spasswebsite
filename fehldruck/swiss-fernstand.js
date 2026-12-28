@@ -33,22 +33,33 @@ function zielpunkt(ctx,p,camera,vec,u,gefahr=false){
 }
 // Derselbe rote Winkel wie im Predator-Bild. Erst nach der Projektion
 // die Sichtlinie prüfen. Pro Fahrzeug genügt eine Markierung.
-function feindzeichen(ctx,s,camera,vec,klein){
+export function feindzeichen(ctx,s,camera,vec,klein){
  const {width:w,height:h}=ctx.canvas
- function winkel(p,id){
+ const panzer=s.sw.seat==='tank'
+ function winkel(p,id,werfer=false){
+  if(panzer&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>230)return
   vec.set(p.x,p.y,p.z).project(camera)
   if(vec.z<0||vec.z>1||Math.abs(vec.x)>.96||Math.abs(vec.y)>.72)return
+  if(panzer&&camera.fov<17&&Math.hypot(vec.x*w/h,vec.y)>.95)return
   if(!clear(s,camera.position,p,.015,false,id)||!smokeFree(s,camera.position,p))return
   const x=(1+vec.x)*w/2,y=(1-vec.y)*h/2-10,r=klein?4:5
-  ctx.beginPath();ctx.moveTo(x-r,y-r*.7);ctx.lineTo(x,y+r*.55);ctx.lineTo(x+r,y-r*.7)
+  ctx.beginPath()
+  if(panzer&&id){
+   for(const a of [-1,1]){
+    ctx.moveTo(x+a*r,y-r);ctx.lineTo(x+a*2*r,y-r);ctx.lineTo(x+a*2*r,y+r)
+   }
+  }else for(let i=0;i<=(werfer?1:0);i++){
+   const cy=y-i*r*1.5
+   ctx.moveTo(x-r,cy-r*.7);ctx.lineTo(x,cy+r*.55);ctx.lineTo(x+r,cy-r*.7)
+  }
   ctx.strokeStyle='#091416eb';ctx.lineWidth=4;ctx.stroke()
   ctx.strokeStyle='#ff8068';ctx.lineWidth=2;ctx.stroke()
  }
  const aktiv=e=>!e.protected&&!e.friendly&&!e.civilian&&e.hp>0&&!e.escaped&&!e.resigned&&!e.ko&&!e.disarmed
- for(const e of s.enemies)if(!e.board&&aktiv(e))winkel(eyes(e))
+ for(const e of s.enemies)if(!e.board&&aktiv(e))winkel(eyes(e),null,panzer&&e.sw.gerät==='werfer'&&!e.sw.rohrLeer)
  for(const w of s.sw.konvoi){
   if(!vorOrt(w)||w.hp<=0||!w.sitze.some(i=>s.enemies[i].board===w.id&&aktiv(s.enemies[i])))continue
-  winkel({x:w.x,y:w.y+fahrzeugMasse(w.kind).h,z:w.z},w.id)
+  winkel({x:w.x,y:w.y+fahrzeugMasse(w.kind).h*(panzer?.78:1),z:w.z},w.id)
  }
 }
 export function fernstand(ctx,s,v,camera,vec,basis,klein){

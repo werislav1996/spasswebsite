@@ -50,14 +50,14 @@ function pruefeSitze(s){
 for(const name of ['ufer','abzweig','knick','allee','ankunft']){
  const s=laden(datei(name))
  assert.deepEqual(s.sw.carry,basis.beide)
- assert.equal(s.enemies.length,47)
+ assert.equal(s.enemies.length,s.sw.werk?72:47)
  if(name==='ufer')pruefeSitze(s)
  for(const r of s.sw.reserve){
   assert.equal(gerufen(s,r.id).length,Number(r.status!=='bereit'))
   if(r.wagen)assert.equal(abfahrten(s,r.wagen).length,Number(r.status!=='bereit'))
  }
 }
-assert.equal(newGame(false,'swiss11').enemies.length,42)
+assert.equal(newGame(false,'swiss11').enemies.length,67)
 const carry=structuredClone(basis.beide),van=carry.find(v=>v.id===transporter)
 assert.deepEqual(van.sitze.map(e=>e.sitz),[0,1,2])
 van.sitze.splice(1,1)

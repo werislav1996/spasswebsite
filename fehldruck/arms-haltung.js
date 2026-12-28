@@ -1,3 +1,4 @@
+import {visierTeil} from './arms-optik.js';
 import {istTrommel} from './ausruestung.js'
 import {ladephase} from './arms-zeit.js';
 import {schwerePose,schwereHand} from './arms-schwer.js';
@@ -255,10 +256,10 @@ export function ausgabePose(a,g,w,t,v){
    const aus=before.optic!=='iron',ein=after.optic!=='iron',tausch=aus&&ein;
    const ab=aus&&(!tausch||p<.405);
    const pfad=ab?ramp(p,.108,tausch?.403:.618):1-ramp(p,tausch?.405:.178,.69);
-   const werk=a.sights[ab?before.optic:after.optic];
+   const werk=visierTeil(a,ab?before.optic:after.optic);
    if(werk){
     if(!ab){
-     for(const glas of Object.values(a.sights))glas.g.visible=glas===werk;
+     for(const glas of Object.values(a.sights))if(glas.g)glas.g.visible=glas===werk;
      if(werk.lens)werk.lens.material.uniforms.lit.value=0;
     }
     if(pfad===1)werk.g.visible=false;

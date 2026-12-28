@@ -1,7 +1,7 @@
 import {art100} from './arsenal100-mechanik.js'
 // Ein Plan für Tasten, Controller, Rad und die Beschriftung der Handgriffe.
 // Nur von realen Eingaben ausführen. Die Anzeige selbst schreibt keinen Spielzustand.
-import {config,fireModes,groups} from './ausruestung.js'
+import {config,fireModes,groups,hatZoom} from './ausruestung.js'
 import {current,variantFor,commitConfig} from './weapons.js'
 import {loadTypes} from './munition.js'
 import {suchbar} from './arsenal-ladung.js'
@@ -53,7 +53,7 @@ export function waffenAktion(s){
    alt(m,m==='burst'&&['compact','vector','an94'].includes(id)?'Doppel':modus[m])
  }
  if(id==='pistol')return variantFor(w,g)==='match'||!['standard','suppressor'].includes(g.muzzle)?null:alt('can',g.silencer?'Abnehmen':'Dämpfen')
- if(!g.akimbo&&['scope','thermal','side','hybrid'].includes(g.optic))return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
+ if(id!=='lever'&&!g.akimbo&&hatZoom(g))return alt('zoom',groups(g,variantFor(w,g)).find(q=>q.key==='zoom').options[1-g.zoom].label)
  const options={
   lever:['lever','Schnell','Gezielt'],bar:['bar','Wucht','Querhieb'],shield:['shield','Heben','Senken'],
   nail:['nail','Druck','Leise'],rivet:['rivet','Doppel','Einzel'],flare:['flash','Leuchten','Blenden'],

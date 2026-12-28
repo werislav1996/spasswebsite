@@ -1,5 +1,6 @@
 // Fernstation. Gleicher Zeitschritt wie der Orbit, unabhängig vom Flug der Ladung.
 import {clamp,sound} from './space.js'
+import {panzerFov} from './swiss-strassenantrieb.js'
 export const kaliber=['minigun','spreng','schwer']
 export const optiken=[53,15,5]
 export const bordDaten={
@@ -60,6 +61,10 @@ export function bordUhren(v,dt){
  if(v.waffe!=='minigun'||v.state!=='fahrt'||g.hot||!(v.abzug||v.stoss)||v.sperre)g.spin=Math.max(0,g.spin-3.35*dt)
 }
 export function optikFaktor(s){
+ if(s.sw?.seat==='tank'){
+  const tank=s.sw.ride.flotte.find(v=>v.kind==='tank')
+  return Math.tan(panzerFov(tank)*Math.PI/360)/Math.tan(Math.PI/5)
+ }
  const v=fernoptik(s)
  return v&&v.state==='fahrt'?Math.tan(v.bildwinkel*Math.PI/360)/Math.tan(53*Math.PI/360):1
 }
