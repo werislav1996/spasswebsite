@@ -1200,7 +1200,7 @@ export function createArms({vorladen=true}={}){
         // Bei senkrechtem Abgang läge er über der zweiten Trommel.
         const k=ramp(menu.time,.018,.238);
         elbow.lerp(tmp.set(wrist.x+h.side*384,wrist.y-256,wrist.z+311),k);
-      }else if(menu&&h.side>0&&(id==='aug'||id==='famas')){
+      }else if(menu&&h.side>0&&(id==='aug'||id==='famas'||imHeck(id,g.gehaeuse))){
         // Unter dem Abzug führt der rechte Unterarm steiler nach unten.
         // So bleibt das hinter dem Griff sitzende Magazin frei.
         elbow.x=wrist.x+22;elbow.y-=79;elbow.z=wrist.z+206;

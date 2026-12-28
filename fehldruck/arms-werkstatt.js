@@ -7,13 +7,13 @@ import {bullpupEnde,imHeck} from './arms-rahmen.js';
 import {schaefte,klappbar,einschiebbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
-const abstand={compact:35,mp9:49,fmg9:50,s18:65,hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
+const abstand={shockwave:152,p08:33,m1911:34,m92:34,p210:34,compact:35,mp9:49,fmg9:50,s18:65,hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:78,m82:76};
-const anschlag={compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
+const anschlag={p08:201,m1911:195,m92:209,p210:194,c96:230,compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
- const schmal=['c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
+ const schmal=['p08','m1911','m92','p210','c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
  const gehtBis=fest&&(['hs10','six12','wa2000','m95','ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
@@ -26,11 +26,13 @@ function schaft(a,k){
  }
  if(k==='draht'||k==='stumpf'){
   const lang=k==='draht',d=ende-z;
+  if(id==='shockwave')p.position.y=-40;
   const ort=lang?d:Math.min(83,Math.round(.42*d));
   const w=schmal?18:24;
   if(lang){
    // Verschiebbare Holme mit starrer, gebogener Schulterkappe.
    // Die Führung gehört zum Gehäuse und bleibt beim Einschieben stehen.
+   if(id==='c96')p.position.y=-81;
    const lager=teil(p,'Drahtführung');
    const kappe=a.drahtkappe=teil(p,'Drahtkappe');
    const holme=a.drahtholme=teil(lager,'Drahtholme');
@@ -168,7 +170,7 @@ export function anlegen(a){
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){
   // Kappe und versenkte Verriegelung bleiben am Ende des Gehäuses.
-  const z=({s18:65,harpoon:52,bow:50,sechser:47,m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
+  const z=({benelli:48,w1897:48,striker:44,ppsh:48,mp40:48,fal:48,an94:48,stg44:48,g3:48,sg553:48,m1918:48,s18:65,harpoon:52,bow:50,sechser:47,m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
    scar:58,g36c:58,spas:55,aa12:55,vector:49,mp7:45,bizon:47,rivet:39})[id]??43;
   const p=a.abschluss=teil(a.body,'Abschlusskappe',0,-6,z);
   const [breite,hoehe]=id==='s18'?[87,76]:id==='xm25'?[89,94]:id==='fern'?[59,58]:['m60','mg42','lmg','pkm','m82'].includes(id)?[76,74]:a.neu?[57,58]:[44,44];

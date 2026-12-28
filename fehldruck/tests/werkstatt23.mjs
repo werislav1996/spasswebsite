@@ -5,6 +5,7 @@ import {alle100} from './arsenal100-liste.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {config,groups,waehleTeil,hatZoom,validConfig,fitsSlot,canPair} from '../ausruestung.js'
+import {rahmen26} from '../werkstatt-26.js'
 import {gehaeuse} from '../werkstatt-teile.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {treffer} from '../werkstatt-suche.js'
@@ -162,5 +163,10 @@ assert.equal(treffer('Wechselglas').length,26)
 assert.equal(treffer('Panoramavisier').length,49)
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-assert.equal(sichtlinien,175)
+assert.equal(sichtlinien,190)
+// Die neuen Modelle haben auch eigene Leitern, Zielrahmen und Tragebügel.
+for(const [id,[form]] of Object.entries(rahmen26)){
+ const optik=groups(W.makeGun(id)).find(r=>r.key==='optic')
+ for(const o of optik?.options??[])if(o.value!=='iron')sitzt(id,o.value,form)
+}
 console.log({modelle,anzahl,sitze,sichtlinien,staende})

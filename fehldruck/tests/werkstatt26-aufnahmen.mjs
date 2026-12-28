@@ -7,7 +7,6 @@ import {config,groups,setConfig} from '../ausruestung.js'
 import {modell100} from '../arms-100-daten.js'
 import {vorderteile} from '../vorderschaft.js'
 const {benchModel}=await import('../arms.js')
-const rahmen=['none','kurzrahmen','langrahmen']
 const formen={
  w1887:['holz'],hs10:['rippen'],benelli:['rippen','sport'],w1897:['holz'],
  shockwave:['rippen','holz'],six12:['rippen'],thompson:['holz'],garand:['holz'],
@@ -27,7 +26,7 @@ for(const id of neu37){
  const griffe=werte(id,'grip')
  assert.equal(griffe.filter(k=>k==='struktur').length,1,id)
  assert.equal(griffe.length,new Set(griffe).size)
- for(const vorderschaft of varianten)for(const gehaeuse of rahmen){
+ for(const vorderschaft of varianten)for(const gehaeuse of werte(id,'gehaeuse')){
   const bild=benchModel(id,{gehaeuse,vorderschaft}),profil=bild.getObjectByName(name(vorderschaft))
   bild.updateMatrixWorld(true)
   const rahmenbox=box(profil),z=-modell100[id].hand
@@ -71,7 +70,7 @@ for(const [id,optionen] of [['sg553',['bridge','kurz','vertical','angled']],['th
   nah(teil.position.y,y)
  }
 }
-for(const id of ['w1897','shockwave'])for(const vorderschaft of formen[id])for(const gehaeuse of rahmen){
+for(const id of ['w1897','shockwave'])for(const vorderschaft of formen[id])for(const gehaeuse of werte(id,'gehaeuse')){
  const laser=id==='shockwave'?'on':'none'
  const p=probe(id,60,{vorderschaft,gehaeuse,laser})
  p.draw()

@@ -4,7 +4,7 @@ import {laufMass} from './arms-punkte.js'
 import {K,coal,iron,steel,wood,leather,brass,orange,box,bevel,rod,barrel,screw,group,facette} from './arms-mesh.js'
 
 const seiten=[-1,1],blau=0x384854,oliv=0x62704a,sand=0xb49b71,gruen=0x365a4f,rot=0xa63832
-const neueHeckschaechte={mp:140,mp5:142,scar:155,g36c:151,aa12:155,m14ebr:155,g28:155}
+const neueHeckschaechte={mp40:135,fal:151,an94:148,stg44:149,g3:153,sg553:148,mp:140,mp5:142,scar:155,g36c:151,aa12:155,m14ebr:155,g28:155}
 export const heckschacht={...neueHeckschaechte,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156}
 export const imHeck=(id,key)=>key===(neueHeckschaechte[id]?'bullpup':'langrahmen')&&!!bullpupEnde(id)
 export const pumpVersatz=262
@@ -186,6 +186,7 @@ export function rahmenBauen(g,a,kurz){
 
 // Bei Pistolen bleiben Schlitten, Trommel und Kipplauf frei beweglich.
 const pistolen={
+ p08:[93,143,35,iron],m1911:[110,145,36,iron],m92:[109,154,39,blau],p210:[105,139,35,blau],
  pistol:[119,149,40,blau],compact:[85,117,38,blau],
  b93:[134,171,42,blau],eagle:[151,194,51,steel]
 }
@@ -465,9 +466,9 @@ function kompakt(g,a){
  rippen(g,-grenze+6,-29,w,-7,17,4,steel,-.46)
  a.blockgriff=(spitze-v)*.5
 }
-function karabiner(g,a){
+export function karabiner(g,a){
  const {id}=a,[,v,w,c]=pistolen[id]??[0,141,44,blau]
- const b=w/2+9,h=id==='eagle'?35:28
+ const b=w/2+9,h=id==='eagle'?35:id==='p08'?30:28
  huelse(g,coal,-v,39,-16,w+15,28)
  huelse(g,c,-v,-v+42,-8,w+24,51)
  huelse(g,iron,12,48,-12,w+17,42)
@@ -480,6 +481,15 @@ function karabiner(g,a){
   for(let j=0;j<4;j++)box(g,steel,x,-12,-v+9+8*j,5,16,4,-.26)
   for(const z of [-v+11,27])screw(g,x+i*6,h-7,z,3.6)
  }
+ // Die Kniegelenkbahn der P08 und die offene Oberseite der Beretta bleiben frei.
+ if(id==='p08')bogen(g,iron,-v+37,-22,-24,48,w,21)
+ if(id==='m1911')for(const s of seiten)
+  rod(g,iron,[s*b,-17,-v+45],[s*b,h-6,-39],5)
+ if(id==='m92'){
+  huelse(g,c,-v-7,-v+9,5,w+25,51)
+  rippen(g,-v+1,-v+43,w+26,4,22,4,coal,.3)
+ }
+ if(id==='p210')huelse(g,iron,-v+26,-38,-31,w+9,13)
  const griff=a.karabinergriff=group(g,0,-37,-v+24)
  griff.name='Rahmengriff'
  bevel(griff,iron,0,0,0,w+8,17,51,5)
@@ -571,3 +581,6 @@ export function dritterBau(g,a,key){
  if(['skelettbau','fachwerk','laufbruecke'].includes(key))return skelett(g,a,key==='laufbruecke')
  sonderbau(g,a,key)
 }
+
+// Gemeinsame Bauformen der starren Schalen.
+export {huelse,rippen,bogen,bruecke,keil,schiene,rumpf,rohr}

@@ -1,6 +1,6 @@
 # FEHLDRUCK · Modelle, Ausbauten und Fundorte
 
-[Gehäuse, Magazinkapazitäten und Schäfte in 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md) · [Griffe, Optiken und Teilesuche in 2.3](WAFFENWERKSTATT-2.3.md) · [Vorderschäfte, Läufe und Mündungen in 2.2](WAFFENWERKSTATT-2.2.md) · [Magazine und Schäfte in 2.1](WAFFENWERKSTATT-2.1.md) · [Gehäuse, Schäfte und Trommeln in 2.0](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt) · [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
+[Neue Teile für 53 Modelle in 2.6](WAFFENWERKSTATT-2.6-TEILE.md) · [Gehäuse, Magazinkapazitäten und Schäfte in 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md) · [Griffe, Optiken und Teilesuche in 2.3](WAFFENWERKSTATT-2.3.md) · [Vorderschäfte, Läufe und Mündungen in 2.2](WAFFENWERKSTATT-2.2.md) · [Magazine und Schäfte in 2.1](WAFFENWERKSTATT-2.1.md) · [Gehäuse, Schäfte und Trommeln in 2.0](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt) · [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
 
 Die 3D-Werkstatt führt [**100 Grundmodelle**](ARSENAL100.md). Die P226 lässt sich am Schiessstand auch direkt als Paar ziehen. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
 

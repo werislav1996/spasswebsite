@@ -91,10 +91,14 @@ export function fuehren(a,g,v,pruefung){
   body.rotation.z+=side*(kippen*zug+.037*druck)
   body.rotation.y+=side*(drehen*zug-.026*druck)
   body.rotation.x-=.042*schwer*zug+.018*druck
-  const versatz=id==='wa2000'||id==='m95'||id==='six12'?121:29
+  // Beim hinteren Wechselschacht liegen Hand und Magazin näher an der
+  // Kamera. Die Waffe vor dem Lösen anheben, bis der Kasten frei ist.
+  const heck=a.neu?.hundert&&a.magHinten&&a.magHinten===a.magHome
+  const anheben=heck?bewegung*hub(rp,.101,.26,.335,.51):0
+  const versatz=heck||id==='wa2000'||id==='m95'||id==='six12'?121:29
   body.position.x+=side*(x*druck-versatz*view.fit*zug)
-  body.position.y+=y*druck-11*schwer*zug
-  body.position.z+=z*druck-44*schwer*zug
+  body.position.y+=y*druck-11*schwer*zug+74*anheben
+  body.position.z+=z*druck-44*schwer*zug-72*anheben
   v.handdruck=Math.abs(last)
  }
 }

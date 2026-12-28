@@ -14,7 +14,7 @@ Mit **Am Schiessstand testen** übernimmst du dein Profil in die Übung. **U** �
 
 ## 2.4 · Drittes Wechselgehäuse für 40 Modelle
 
-Bei 40 Modellen stehen neben der Serie drei Wechselgehäuse zur Wahl. Zusammen mit den übrigen 58 umbaubaren Modellen gibt es jetzt 236 Wechselgehäuse.
+Bei 40 Modellen stehen neben der Serie drei Wechselgehäuse zur Wahl. Mit den übrigen 58 umbaubaren Modellen waren es in 2.5 insgesamt 236 Wechselgehäuse. [Werkstatt 2.6](WAFFENWERKSTATT-2.6-TEILE.md) ergänzt 51 weitere.
 
 | Suchbegriff | Neue Modelle |
 | --- | --- |

@@ -1,6 +1,6 @@
 # FEHLDRUCK · Waffenwerkstatt 2.0
 
-Von 100 Grundmodellen haben 58 je zwei und 40 je drei alternative Gehäuse. Das ergibt **236 Wechselgehäuse**. Die dritten Formen und die dazu passenden Magazine und Schäfte findest du in der [Werkstatt 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md). Die folgenden Tabellen beschreiben die ursprünglichen 63 Modelle. Die [37 Neuzugänge](ARSENAL100.md) bringen je zwei zusätzliche Formen mit. Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
+Seit [Werkstatt 2.6](WAFFENWERKSTATT-2.6-TEILE.md) haben 91 Modelle je drei und sieben Modelle je zwei alternative Gehäuse. Das ergibt **287 Wechselgehäuse**. Die folgenden Tabellen beschreiben die ursprünglichen 63 Modelle. Weitere Teile findest du in der [Werkstatt 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md). Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
 
 [**Neu in 2.1** · Doppeltrommeln, Nagelrollen, lange Kästen, Bolzenkassette und Schäfte](WAFFENWERKSTATT-2.1.md)
 

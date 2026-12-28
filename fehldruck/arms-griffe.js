@@ -283,7 +283,15 @@ function traggriff(p){
  for(let j=0;j<8;j++)barrel(f,schiefer,70,-46+j*13,16,7);
 }
 function hebel(p,k){
- if(k==='weight'){
+ if(k==='doublegrip'){
+  for(const z of [-21,-190]){
+   for(const s of seiten){
+    barrel(p,steel,-62,z+58*s,29,9)
+    barrel(p,iron,-62,z+49*s,27,11)
+   }
+   for(let i=-4;i<=4;i++)barrel(p,i%2?K:schiefer,-62,z+i*10,22+.8*Math.abs(i),10)
+  }
+ }else if(k==='weight'){
   barrel(p,coal,-62,-387,26,93);
   for(const z of [-428,-346])barrel(p,brass,-62,z,28,13);
  }else if(k!=='factory'){

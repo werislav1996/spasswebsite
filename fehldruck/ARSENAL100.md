@@ -2,6 +2,8 @@
 
 Unter **Archiv → 3D-Werkstatt → Neu** findest du die 37 Ergänzungen. Wähle **Akimbo** und suche nach **Flinten** für die beiden Waffenpaare. Im Feld **Führung** schaltest du auf Akimbo. **Am Schiessstand testen** übernimmt die Auswahl samt Umbauten. Die Chronik und die laufende Kampagne bleiben beim Üben unverändert.
 
+Alle 37 Modelle haben mit [Waffenwerkstatt 2.6](WAFFENWERKSTATT-2.6-TEILE.md) ein drittes Wechselgehäuse erhalten.
+
 In Zürich liegen die **High Standard Model 10B im Versand** und die **Winchester Model 1887 im Papierlager**. Die Fundorttaste in der Werkstatt zeigt die jeweilige Kiste im Einsatzplan. Alle 13 Kapitel zusammen haben 112 Fundorte. Mehrere Fundorte eines älteren Modells zählen in der Sammlung einmal.
 
 [**Alle 37 neuen Modelle im Bild**](previews/arsenal100/modelle.png) · Der orange Punkt kennzeichnet die acht neuen Akimbo-Optionen.

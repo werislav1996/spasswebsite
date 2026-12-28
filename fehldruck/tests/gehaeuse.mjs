@@ -2,13 +2,14 @@
 // Waffe müssen denselben Rahmen zeigen. Das Original bleibt umkehrbar.
 import assert from 'node:assert/strict'
 import {probe,hand,lokal,W} from './animationsprobe.mjs'
-import {alle63} from './arsenal63-liste.mjs'
+import {alle100} from './arsenal100-liste.mjs'
 import {gehaeuse,laeufe,schaefte,klappbar} from '../werkstatt-teile.js'
 import {laufDelta} from '../arms-punkte.js'
 import {groups,config,validConfig,capacity,setConfig} from '../ausruestung.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 const {benchModel}=await import('../arms.js')
-const neuerSitz=['mp','mp5','scar','g36c','aa12','m14ebr','g28']
+const sitz26=['mp40','fal','an94','stg44','g3','sg553']
+const neuerSitz=[...sitz26,'mp','mp5','scar','g36c','aa12','m14ebr','g28']
 const bull=['carbine','sg550','akm','sg550sn','rotation',...neuerSitz]
 let rahmen=0,wechsel=0,bilder=0,stuetzen=0
 function sichtbar(b,name){
@@ -16,7 +17,7 @@ function sichtbar(b,name){
  b.traverseVisible(o=>{if(o.name===name)treffer.push(o)})
  return treffer
 }
-for(const id of alle63){
+for(const id of alle100){
  const g=W.makeGun(id),reihe=groups(g),wahl=reihe.find(o=>o.key==='gehaeuse')
  const standard=config(g),heck=neuerSitz.includes(id)?'bullpup':'langrahmen'
  assert(!validConfig(g,null,{...standard,gehaeuse:'fremd'}))
@@ -96,7 +97,8 @@ for(const id of alle63){
   t.fill(1);t.draw()
   const teil=t.b.getObjectByName(id==='pump'?'Anker · Munition':'mag')
   assert(teil.position.z>0,id+' Magazinsitz hinten')
-  const ort=teil.position.clone()
+  const ort=teil.position.clone(),schacht=t.b.getObjectByName('Magazinschacht')
+  if(sitz26.includes(id))assert(schacht.position.z>ort.z,id+' Schacht nach hinten')
   t.step({reload:true})
   const r=t.w.reload
   assert(r,id+' Nachladen')
@@ -110,7 +112,8 @@ for(const id of alle63){
   setConfig(t.g,{...config(t.g),gehaeuse:'none'})
   t.draw()
   assert(teil.position.z<0,id+' wieder vorne')
+  if(sitz26.includes(id))assert.equal(schacht.position.z,0,id+' Schacht zurück')
  }
 }
-assert.equal(rahmen,162)
+assert.equal(rahmen,287)
 console.log({rahmen,wechsel,bilder,stuetzen})

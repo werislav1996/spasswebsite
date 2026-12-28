@@ -1,3 +1,4 @@
+import {magazine26} from './werkstatt-26.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
@@ -104,6 +105,8 @@ for(const id of ['mp','mp5','vector','carbine','akm','scar','g36c','famas','vss'
  neueMagazine.clear[id]=magazin[id].standard
 for(const [key,liste] of Object.entries(neueMagazine))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
+for(const [key,liste] of Object.entries(magazine26))
+ for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
 export function capacity(g,variant=null){
  const m=magazin[g.id],key=g.magazine??'standard'
  return m&&Object.hasOwn(m,key)?m[key]:0

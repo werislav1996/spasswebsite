@@ -131,6 +131,9 @@ export function querrolle(g,a,n){
 // Zwei Rollen mit gemeinsamem Zubringer. Die Grösse berücksichtigt
 // Griff, Magazinsitz und Stützhand des jeweiligen Modells.
 const haelften={
+ ppsh:[-90,43,53],thompson:[-87,44,53],mp40:[-93,43,52],
+ fal:[-95,50,75],an94:[-97,48,58],stg44:[-102,49,64],
+ g3:[-95,51,75],sg553:[-98,48,58],m1918:[-106,50,77],
  mp5:[-115,45,54],uzi:[-146,40,46],mp7:[-163,43,52],sg550:[-114,51,73],
  aug:[-113,49,62],famas:[-109,48,61],m14ebr:[-116,50,74],stgw57:[-111,51,73],
  g18:[-145,36,47],mp:[-98,45,54],vector:[-108,43,55],
@@ -170,7 +173,8 @@ export function trommel(g,a,n){
  const {id,side}=a,key=g.userData.magazine;
  if(key==='coil')return nagelrolle(g,a,n);
  if(schacht[id]&&key!=='twin')return querrolle(g,a,n);
- const [y,r,d]=key==='twin'?haelften[id]:form[id],c=form[id][3],akzent=form[id][4];
+ const [y,r,d]=key==='twin'?haelften[id]:form[id];
+ const c=form[id]?.[3]??iron,akzent=form[id]?.[4]??steel;
  const paar=doppeltrommel(id,key),anschluss=['pistol','compact','eagle','shield'].includes(id)?94:7;
  const hals=anschluss>10?25:32,tiefe=d*.73;
  const h=anschluss-y-(paar?0:.6*r);

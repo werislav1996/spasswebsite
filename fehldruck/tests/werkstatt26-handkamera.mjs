@@ -84,7 +84,7 @@ for(const id of ['p08','m95','vp9','g3','garand']){
 }
 // Auch beim grossen Bügel bleibt der ruhende Griff an der Waffe.
 // Beim Repetieren wandert die Hand auf der Kreisbahn des Unterhebels.
-for(const gehaeuse of ['none','kurzrahmen','langrahmen']){
+for(const gehaeuse of ['none','kurzrahmen','langrahmen','langbuegel']){
  const p=probe('w1887',60,{gehaeuse})
  p.draw()
  const hebel=p.b.getObjectByName('Unterhebel')

@@ -61,7 +61,7 @@ function magazine(a,witness,types){
   const n=capacity({id:a.id,magazine:k});
   const griff=sonderMagazin(part,a,n,k,witness);
   if(griff)a.holds[k]=griff;
-  else if(a.neu?.hundert)a.holds[k]=magazin100(part,a,n,witness,k);
+  else if(a.neu?.hundert&&k!=='twin')a.holds[k]=magazin100(part,a,n,witness,k);
   else if(istTrommel(k))a.holds[k]=trommel(part,a,n);
   else if(a.id==='rotation'&&k==='long'){
    drum(part,n);a.holds[k]=[-76,-124,11];

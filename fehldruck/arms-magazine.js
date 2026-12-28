@@ -5,6 +5,9 @@ import {klarsichtMagazin} from './arms-serie.js'
 import {wechselMarken} from './arms-zeit.js'
 
 const klar={
+ ppsh:[167,46,17],thompson:[149,43,16],mp40:[170,44,16],mac10:[142,41,15],vz61:[100,37,15],
+ fal:[144,76,21],an94:[174,55,18],stg44:[182,58,18],g3:[145,74,21],
+ wa2000:[86,75,21],m95:[91,115,28],m1918:[150,78,21],
  mp:[162,48,17],mp5:[166,41,17],vector:[115,44,17],
  carbine:[131,56,18],akm:[168,65,18],scar:[128,63,20],g36c:[150,56,17],
  famas:[139,54,17],vss:[111,48,16],aa12:[130,79,21],
@@ -13,18 +16,25 @@ const klar={
 }
 // Höhe, Tiefe, halbe Breite, Richtung der gebogenen Unterkante.
 const kurve={
+ ppsh:[201,45,17,.91],thompson:[196,45,18,.59],mp40:[205,42,16,.71],vz61:[149,36,15,.92],
+ fal:[206,75,21,.63],an94:[222,56,18,.93],stg44:[220,59,18,1.13],g3:[197,75,21,.72],
+ sg553:[188,56,17,.84],m1918:[212,78,21,.64],
  mp:[210,47,17,.65],mp5:[213,41,16,.92],carbine:[197,57,18,.82],
  sg550:[184,59,18,.74],akm:[246,63,18,1.12],scar:[201,63,20,.76],
  g36c:[214,55,17,.87],vss:[165,48,16,.89],vector:[162,44,17,.67],aa12:[194,80,21,.78]
 }
 // Bei der P226, P229 und Eagle liegt der Modellursprung am Griffboden.
 const lang={
+ shield:[183,36,14,94],p08:[98,34,13,0],m1911:[103,34,14,0],m92:[129,34,14,0],
+ p210:[104,34,13,0],mac10:[160,40,16,0],vz61:[179,37,15,0],mp40:[246,42,16,0],thompson:[249,45,17,0],
  pistol:[202,38,14,94],compact:[179,36,14,94],eagle:[212,45,17,94],
  b93:[211,36,14,0],mp:[259,49,17,0],mp5:[260,42,16,0],uzi:[263,36,16,0],
  vector:[219,43,17,0],mp9:[165,42,15,0],fmg9:[152,42,15,0]
 }
 export function sonderMagazin(g,a,n,k,witness){
  const {id,side}=a
+ // Der schräge Schacht der AN-94 bleibt bei allen Kastenformen erhalten.
+ if(id==='an94'&&['clear','curve'].includes(k))g.rotation.z=.11
  if(k==='clear'&&klar[id]){
   const [h,d,b]=klar[id]
   g.userData.plakette=[-(b+3)*side,-h+16,0,-side*Math.PI/2]
@@ -98,7 +108,7 @@ export function ladebogen(a,g,r,t){
  const k=g.magazine,hinten=a.magHinten&&a.magHome===a.magHinten
  if(!hinten&&!['curve','stick','twin'].includes(k))return
  const {mag,spare,side}=a
- const lock=a.neu?wechselMarken(g.id).lock:.69
+ const {out,lock}=wechselMarken(g.id)
  const doppel=k==='twin',kurve=k==='curve',lang=k==='stick'
  const alt=side<0?r.initialLeft:r.initial
  const halten=!a.neu&&!doppel&&alt&&!r.fast
@@ -114,6 +124,9 @@ export function ladebogen(a,g,r,t){
  }
  const vorher=t<lock
  const altTeil=vorher?mag:spare,neuTeil=vorher?spare:mag
- if(vorher||halten&&altTeil.visible)fuehren(altTeil,true,ramp(t,.2,halten?.848:doppel?.387:.39))
- if(neuTeil.visible&&vorher)fuehren(neuTeil,false,ramp(t,halten?.036:doppel?.409:.37,lock))
+ // Die neueren Modelle holen das Ersatzmagazin nach der Auswurfmarke.
+ // Beim Einhaken kann der zweite Kasten bereits am Griff vorbeischwenken.
+ const ende=a.neu?out+.082:halten?.848:doppel?.387:.39
+ if(vorher||halten&&altTeil.visible)fuehren(altTeil,true,ramp(t,a.neu?out-.115:.2,ende))
+ if(neuTeil.visible&&vorher)fuehren(neuTeil,false,ramp(t,a.neu?out+.102:halten?.036:doppel?.409:.37,lock))
 }

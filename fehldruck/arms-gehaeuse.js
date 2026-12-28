@@ -3,6 +3,8 @@ import {schale100} from './arms-arsenal100.js'
 // Schale und die zu ihr gehörigen Gravuren wechseln als eine Baugruppe.
 import {K,coal,iron,steel,nickel,box,barrel,bevel,rod,screw,group,bake} from './arms-mesh.js'
 import {gehaeuse} from './werkstatt-teile.js'
+import {rahmen26} from './werkstatt-26.js'
+import {bau26} from './arms-rahmen26.js'
 import {dritteRahmen} from './werkstatt-rahmen.js'
 import {rahmenBauen,heckschacht,dritterBau,imHeck} from './arms-rahmen.js'
 const seiten=[-1,1]
@@ -130,7 +132,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body),kurz=key==='kurzrahmen'
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(a.neu?.hundert)schale100(gruppe,a,key)
+  if(key===rahmen26[id]?.[0])bau26(gruppe,a,key)
+  else if(a.neu?.hundert)schale100(gruppe,a,key)
   else if(dritteRahmen[key])dritterBau(gruppe,a,key)
   else if(formen[id])formen[id](gruppe,kurz)
   else rahmenBauen(gruppe,a,kurz)
@@ -152,6 +155,10 @@ export function rahmenWahl(a,key='none'){
  a.rahmenAktiv.visible=false
  a.rahmenAktiv=rahmen[key]
  a.rahmenAktiv.visible=true
- if(a.magHinten)a.magHome=imHeck(id,key)?a.magHinten:a.magVorn
+ if(a.magHinten){
+  a.magHome=imHeck(id,key)?a.magHinten:a.magVorn
+  if(a.schacht26)a.schacht26.position.z=a.magHome[2]-a.magVorn[2]
+ }
+ if(a.kippsteg)a.kippsteg.visible=key==='kippsteg'
  a.points.gehaeuse.position.set(-24,-6,-Math.min(137,a.front*.49))
 }

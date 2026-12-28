@@ -1,3 +1,4 @@
+import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 export {neu63}
 // Profile der 47 spielbaren Modelle. Das erste Teil jedes Schaftprofils
@@ -27,6 +28,8 @@ for(const [teil,ids] of Object.entries({
  stumpf:'mp mp5 uzi vector mp7 mp9 fmg9 carbine sg550 akm scar g36c rotation pump spas aa12 lever rifle fern vss lmg m14ebr g28 nail rivet',
  none:'bow harpoon sechser s18'
 }))for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
+for(const [teil,ids] of Object.entries(schaefte26))
+ for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
 export const schalldaempfer=[...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
  'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
@@ -75,7 +78,7 @@ export const griffExtras={...feld63('griff'),
  lever:['wood','leather'],lmg:['rubber'],gatling:['wide'],rifle:['contour','rubber'],fern:['contour','rubber'],
  m82:['rubber'],bow:['rubber'],pump:['rubber','contour'],double:['wood','leather'],rotation:['rubber'],
  gl:['wood'],sechser:['rubber'],rocket:['insulated'],quad:['wide','carry'],flare:['rubber','tape'],
- nail:['rubber','contour'],rivet:['rubber','wide'],flamer:['insulated'],bar:['leather','rubber'],shield:['rubber'],
+ nail:['rubber','contour'],rivet:['rubber','wide'],flamer:['insulated'],bar:['leather','rubber','doublegrip'],shield:['rubber'],
  g18:['tape'],b93:['wood'],p90:['recess'],vector:['rubber'],mp7:['rubber'],bizon:['contour'],
  scar:['rubber'],aug:['tape'],famas:['tape'],g36c:['rubber'],vss:['contour'],spas:['rubber'],
  aa12:['wide'],m60:['wide'],mg42:['wood'],harpoon:['wet']
@@ -100,6 +103,8 @@ export const gehaeuse={
 }
 for(const [key,[ids,name,hinweis]] of Object.entries(dritteRahmen))
  for(const id of ids.split(' '))gehaeuse[id]={...gehaeuse[id],[key]:[name,hinweis]}
+for(const [id,[key,titel,hint]] of Object.entries(rahmen26))
+ gehaeuse[id]={...gehaeuse[id],[key]:[titel,hint]}
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],
  lever:['lever','holder'],gatling:['cooling','frame'],bow:['quiver'],double:['holder'],gl:['holder'],
@@ -130,6 +135,7 @@ export const schaftText={
  strap:['Schultergurt','Trageriemen am Schild.']
 }
 export const griffText={
+ doublegrip:['Zweihandgriff','Zwei taillierte Griffstücke mit erhöhten Endringen.'],
  funnel:['Trichtergriff','Breiter Magazintrichter. Schneller nachgeladen, etwas langsamer im Anschlag.'],
  steep:['Steilgriff','Gerader Rücken. Schneller im Anschlag, der Rücklauf dauert etwas länger.'],
  skeleton:['Skelettgriff','Offene Streben. Schneller im Anschlag und im Rücklauf, stärkerer Hochschlag.'],

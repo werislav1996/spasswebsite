@@ -1,3 +1,4 @@
+import {rahmen26} from './werkstatt-26.js'
 // Gemeinsame Griffachse und Baugruppen für die Handkamera und die Werkbank.
 // Nur bewegliche Teile bleiben nach dem Backen getrennte Objekte.
 import {PI,K,coal,iron,steel,nickel,wood,leather,brass,red,box,cyl,barrel,ring,rod,bevel,screw,streak,wear,legend,facette} from './arms-mesh.js'
@@ -258,8 +259,9 @@ function schwer(a){
 // Führungskragen schliessen den Abstand zwischen dem tieferen Boden
 // der einzelnen Gehäuse und den festen Sitzen der austauschbaren Magazine.
 function schacht(a){
- const {id,body:b}=a,{my,mz,w}=modell100[id],{art}=arsenal100[id]
+ const {id,body}=a,{my,mz,w}=modell100[id],{art}=arsenal100[id]
  if(my==null||my<-85||art==='clip'||art==='cassette')return
+ const b=rahmen26[id]?.[0]==='bullpup'?(a.schacht26=teil(body,'Magazinschacht')):body
  const oben=my>0,gurt=art==='belt',mp=arsenal100[id].klasse==='Maschinenpistolen'
  const breite=gurt?w+7:Math.min(w,id==='m95'?70:mp?45:53)
  const tiefe=id==='m95'?131:gurt?147:mp?57:87

@@ -1,5 +1,7 @@
 # FEHLDRUCK · Werkstatt 2.6
 
+[**Neue Teile für die übrigen 53 Modelle**](WAFFENWERKSTATT-2.6-TEILE.md) · 51 Gehäuse, 40 Magazinoptionen, 46 Schaftoptionen und der Zweihandgriff der Brechstange.
+
 ## Ziel und Reihenfolge
 
 1. Die 100 Modellkennungen und die 20 Akimbo-Optionen bleiben erhalten. Die Werkstatt unterscheidet historische Konstruktionen, moderne Aufnahmen, Prototypen und Spezialgeräte. Für neue Optionen gilt eine Positivliste pro Grundmodell. Bestehende Profile und Kontrollpunkte behalten ihre Belegung.
