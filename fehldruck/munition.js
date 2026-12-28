@@ -3,7 +3,7 @@ import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Reihenfolge in der Waffe ist Schussfolge. Der Sechser speichert die
 // Sorte dagegen an der physischen Kammer, auch wenn mehrere Plätze frei sind.
 import {mengeFür,pulver} from './ladungsprofile.js'
-import {capacity,fitsSlot} from './ausruestung.js'
+import {capacity,canPair,fitsSlot} from './ausruestung.js'
 export const retired=['paint','air','baton']
 export const loads={
  match:['Matchpatrone','Engere Streuung und etwas mehr Zeit bis zum nächsten Schuss.'],
@@ -114,7 +114,13 @@ export function loadSpec(b,k,id){
   default:return b
  }
 }
-export const limit=(id,k)=>id==='s18'&&k==='hard'?3:mengeFür(id,k,'vorrat')??({match:Math.max(8,capacity({id})*2),subsonic:capacity({id})*2,tracer:capacity({id})*2,bird:24,armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
+const neueLadung=new Set(['match','subsonic','tracer','bird'])
+export function limit(id,k){
+ if(k==='bird')return 24
+ if(neueLadung.has(k))return Math.max(8,capacity({id})*2)
+ if(id==='s18'&&k==='hard')return 3
+ return mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
+}
 export const bank=(g,k)=>k===(g.baseLoad??'normal')?'reserve':k
 export function stockFor(id,full=false,base='normal'){
  const stock={}
@@ -123,7 +129,9 @@ export function stockFor(id,full=false,base='normal'){
   const max=limit(id,k)
   if(id==='dual')stock[k]=0
   else if(full)stock[k]=max
-  else if(['match','subsonic','tracer','bird'].includes(k))stock[k]=Math.min(capacity({id}),max)
+  // Ein Serienmagazin je möglicher Hand. Die zweite Hand bucht beim
+  // Ziehen aus diesem Vorrat ab, auch bei später gewähltem Akimbo.
+  else if(neueLadung.has(k))stock[k]=Math.min(capacity({id})*(canPair(id)?2:1),max)
   else stock[k]=Math.min(mengeFür(id,k,'nachschub')??9,Math.ceil(max*.42))
  }
  return stock

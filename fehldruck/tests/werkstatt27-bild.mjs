@@ -52,7 +52,7 @@ for(const id of ['m1911','m92','p210']){
  assert(hub>50,id)
  nah(lokal(glas,p.b).distanceTo(start),0)
 }
-for(const id of ['vz61','benelli','mag58']){
+for(const id of neu100.filter(id=>groups({id}).some(r=>r.key==='muzzle'&&r.options.some(o=>o.value==='suppressor')))){
  const laeufe=groups({id}).find(r=>r.key==='barrel')?.options.map(o=>o.value)??['standard']
  for(const barrel of laeufe){
   sitzt(id,{barrel,muzzle:'suppressor'},'Schalldämpfer')

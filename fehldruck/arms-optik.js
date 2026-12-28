@@ -202,7 +202,8 @@ function leiter(a,z){
 function rund(g,id,l,r){
  const kompakt=l<140,band=id==='rifle'?brass:id==='mp5'||id==='mp7'?nickel:red;
  barrel(g,coal,0,-l*.5,r-2,l-4);
- barrel(g,iron,0,-21,r-1,38);
+ // Der hintere Ring schliesst auch an glatten Wechselrohren bündig ab.
+ barrel(g,iron,0,-20,r-1,40);
  for(let i=0;i<6;i++)barrel(g,i===2?band:steel,0,-6-6*i,r,2);
  for(let i=0;i<3;i++)barrel(g,i===1?nickel:iron,0,-l+4+i*7,r-1,4);
  barrel(g,K,0,-l+1,r*.62,4);

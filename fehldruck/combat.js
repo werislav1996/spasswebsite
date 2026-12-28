@@ -841,12 +841,13 @@ function flyBolt(s,q,dt,emit,previous){
 // Betäubungsmunition dämpft den Knall, lässt den sichtbaren Lauf aber unverändert.
 const suppressedRadius={eagle:8.6,revolver:7.1,mp5:3.35,mp:4.2,akm:6.7,sg550:5,carbine:4.9,uzi:4.1,
  rifle:7.8,fern:8.7,m82:15.5,pump:10.1,rotation:12.4}
+const knallFaktor=a=>a.load==='subsonic'?.74:1
 export function shotNoise(a){
  const quiet=!modul(a.id)&&(a.silencer||a.variant==='kurier'||a.id==='vss'),bright=a.load==='dragon'
  const tool=a.id==='bow'||a.id==='harpoon'||a.id==='bar'||a.id==='taser'||a.id==='nail'&&!a.alt
  const mechanism=a.id==='eagle'?4.7:a.id==='revolver'?4.3:a.id==='m82'?5.1:a.id==='bow'?2.15:tool?2.7:2.95
  const report=tool?0:a.id==='flamme'?11:modul(a.id)?a.id==='werfer'?27:35:a.id==='flamer'?15:quiet?(suppressedRadius[a.id]||3.7):a.silent?3.5:38
- return {mechanism,report:report*(a.load==='subsonic'?.74:1),flash:bright?22:tool?0:quiet?1.5:a.id==='flamer'?11:14}
+ return {mechanism,report:report*knallFaktor(a),flash:bright?22:tool?0:quiet?1.5:a.id==='flamer'?11:14}
 }
 export function shot(s,a,emit){
  const p=s.p,start=eyes(p),origin=a.origin
@@ -858,7 +859,7 @@ export function shot(s,a,emit){
  // Mündung für die Ausbreitung, begehbarer Boden für den anschliessenden Anmarsch.
  if(noise.report){
   const leise=!modul(a.id)&&!!(a.silencer||a.variant==='kurier'||a.silent)
-  if(s.sw)notice(s,origin,schussweite(a.id,leise)*(a.load==='subsonic'?.74:1),leise,'shot',-1)
+  if(s.sw)notice(s,origin,schussweite(a.id,leise)*knallFaktor(a),leise,'shot',-1)
   else notice(s,p,noise.report*(1-.72*mask),noise.report<9)
  }
  if(noise.flash)s.muzzleFlash={...copy(origin),until:s.t+.109,radius:noise.flash}

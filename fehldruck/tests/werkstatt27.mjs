@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {neu100} from '../arsenal100-profile.js'
 import {config,groups,validConfig,fitsSlot,canPair} from '../ausruestung.js'
 import {loadTypes,validAmmo,validLoad,bisherigeSorten,roundsOf,reserveOf,loadName} from '../munition.js'
-import {current,makeGun,commitConfig,updateWeapons,cartridge,weaponSpec} from '../weapons.js'
+import {current,applyDefault,makeGun,commitConfig,updateWeapons,cartridge,weaponSpec} from '../weapons.js'
 import {shotNoise} from '../combat.js'
-import {newGame} from '../mission.js'
+import {newGame,step} from '../mission.js'
 import {restore} from '../save.js'
 import {treffer,modelle} from '../werkstatt-suche.js'
 import {saveProfiles,profiles,decodeProfiles} from '../werkstatt-profil.js'
@@ -78,6 +78,23 @@ for(const id of neu100){
    assert(weaponSpec(w).cap>=a.mag)
    profile++
   }
+  if(canPair(id)){
+   const paar=start(id),vorrat=bestand(paar.g)
+   paar.w.mods={[id]:{load,config:{...c,akimbo:true}}}
+   applyDefault(paar.w,paar.g)
+   paar.tick(.01);paar.lesen()
+   paar.tick(2);paar.lesen()
+   assert(paar.g.left>0&&paar.g.left===paar.g.mag,id)
+   assert.deepEqual(bestand(paar.g),vorrat)
+   for(const hand of ['R','L']){
+    paar.tick(.01,{pressed:true});paar.tick(1.5)
+    const e=paar.schuss.at(-1)
+    assert.deepEqual([e.hand,e.load],[hand,load])
+   }
+   vorrat[load]-=2
+   assert.deepEqual(bestand(paar.g),vorrat)
+   paar.lesen()
+  }
   const p=start(id),vorher=bestand(p.g),serie=weaponSpec(p.w)
   assert(commitConfig(p.w,c,p.s.t,undefined,load),id+' '+load)
   p.lesen()
@@ -133,5 +150,29 @@ for(const id of ['m1911','benelli','fal','mag58']){
  assert(!restore(JSON.stringify(alt),s.op))
  delete g.stock[neu(id)[0]]
  assert(!restore(JSON.stringify(s),s.op))
+}
+
+// Die Leuchtspur wird auch bei einem Schuss ohne Gegnerkontakt gezeichnet.
+{
+ const {s,w,g}=start('fal'),spuren=[]
+ w.mods={fal:{load:'tracer'}}
+ applyDefault(w,g)
+ step(s,{pressed:true},1/120,e=>{if(e.type==='trace'&&e.id==='fal')spuren.push(e.load)})
+ assert.deepEqual(spuren,['tracer'])
+}
+// Im Fokus muss auch die in der Luft gespeicherte Sorte wieder lesbar sein.
+for(const [id,load] of [['benelli','bird'],['m1911','subsonic'],['mag58','tracer'],['sg553','match'],['shockwave','dragon'],['m95','explosive'],['mg34','fire']]){
+ const {s,w,g}=start(id)
+ w.mods={[id]:{load}}
+ applyDefault(w,g)
+ const dt=1/120
+ step(s,{slowPress:true},dt,()=>{})
+ step(s,{pressed:true,fire:true},dt,()=>{})
+ step(s,{},dt,()=>{})
+ const schuss=s.projectiles.find(q=>q.item===id)
+ assert.equal(schuss?.load,load,id)
+ const neu=restore(JSON.stringify(s),s.op)
+ assert(neu,id+' Flug')
+ assert.deepEqual(neu.projectiles,s.projectiles)
 }
 console.log({modelle:neu100.length,sorten,profile,phasen})
