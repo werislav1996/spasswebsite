@@ -225,7 +225,7 @@ export function pressKit(scene) {
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=2048;
-  const ctx=canvas.getContext('2d'),tiles=new Map();
+  const tiles=new Map(),zusatz=new WeakMap();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
   const uniforms={weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
@@ -243,9 +243,10 @@ export function pressKit(scene) {
   function end(){current=scene;origin.set(0,0,0);}
   function place(g,x,y,z,w,h,d,color,mode=0,rx=0,ry=0,rz=0,uv=null,q=null) {
     const transparent=[8,9,10,13,15,16].includes(mode);
-    const id=current.id+'-'+g.id+'-'+transparent+'-'+(current===scene?[Math.floor(x/25),Math.floor(z/23)].join('/'):'');
+    const mat=zusatz.get(uv)??(transparent?glaze:ink)
+    const id=mat.id+'-'+current.id+'-'+g.id+'-'+transparent+'-'+(current===scene?[Math.floor(x/25),Math.floor(z/23)].join('/'):'');
     let batch=batches.get(id);
-    if(!batch) {batch={group:current,geo:g,mat:transparent?glaze:ink,poses:[],colors:[],uv:[]};batches.set(id,batch);}
+    if(!batch) {batch={group:current,geo:g,mat,poses:[],colors:[],uv:[]};batches.set(id,batch);}
     tr.position.set(x,y,z).sub(origin);
     if(q)tr.quaternion.copy(q);else tr.rotation.set(rx,ry,rz,'YXZ');
     tr.scale.set(w,h,d);tr.updateMatrix();
@@ -265,8 +266,23 @@ export function pressKit(scene) {
   }
   const css=n=>'#'+n.toString(16).padStart(6,'0');
   // Jede belegte Spalte merkt sich ihre Unterkante. Kleine Aushänge passen so auch
-  // neben die hohen Druckbogen. Es bleibt bei einem 2048er Atlas pro Schauplatz.
-  const kanten=[{x:3,y:3},{x:2048,y:2048}]
+  // neben die hohen Druckbogen. Bereits ausgegebene UVs bleiben unverändert.
+  const geaendert=new Set()
+  const neueKanten=()=>[{x:3,y:3},{x:2048,y:2048}]
+  let kanten=neueKanten(),ctx=canvas.getContext('2d'),seite=ink
+  function folgeseite(){
+    const blatt=document.createElement('canvas')
+    blatt.width=blatt.height=2048
+    ctx=blatt.getContext('2d')
+    kanten=neueKanten()
+    const textur=new T.CanvasTexture(blatt)
+    textur.anisotropy=sheet.anisotropy
+    // Auch später ergänzte Licht- und Wetterwerte mit der Hauptseite teilen.
+    const werte=Object.create(uniforms)
+    werte.sheet={value:textur}
+    seite=new T.ShaderMaterial({vertexShader:ink.vertexShader,fragmentShader:ink.fragmentShader,uniforms:werte})
+    sheet.addEventListener('dispose',()=>textur.dispose())
+  }
   function stamp(key,ratio,draw,high=76) {
     if(tiles.has(key))return tiles.get(key);
     const h=high,w=Math.min(640,Math.max(46,Math.round(h*ratio)));
@@ -278,12 +294,18 @@ export function pressKit(scene) {
       while(kanten[j].x<rechts)y=Math.max(y,kanten[j++].y)
       if(y<ay){a=i;b=j;ay=y}
     }
-    if(a<0||ay+h>2048)throw Error('Satzspiegel voll: '+key)
+    if(a<0||ay+h>2048){
+      if(!Number.isFinite(w)||h>2045)throw Error('Ungültiges Druckformat: '+key)
+      folgeseite()
+      return stamp(key,ratio,draw,high)
+    }
     const ax=kanten[a].x,rechts=ax+w+6,neu=[{x:ax,y:ay+h+6}]
     if(rechts<kanten[b].x)neu.push({x:rechts,y:kanten[b-1].y})
     kanten.splice(a,b-a,...neu)
     ctx.save();ctx.translate(ax,ay);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();draw(ctx,w,h,css);ctx.restore();
     const v=[(ax+1)/2048,1-(ay+h-1)/2048,(w-2)/2048,(h-2)/2048];tiles.set(key,v);
+    if(seite!==ink)zusatz.set(v,seite)
+    geaendert.add(seite.uniforms.sheet.value)
     return v;
   }
   function sign(str,x,y,z,w,h,angle=0,fg=paper,bg=black,roll=0,tilt=0,high=str.length<4?104:74) {
@@ -312,7 +334,9 @@ export function pressKit(scene) {
       obj.instanceMatrix.array.set(poses); obj.instanceMatrix.needsUpdate=true; obj.computeBoundingSphere();
       group.add(obj);
     }
-    batches.clear();sheet.needsUpdate=true;
+    batches.clear()
+    for(const textur of geaendert)textur.needsUpdate=true
+    geaendert.clear()
   }
   return {box,cyl,ell,halo,quad,shaft,flat,shade,wire,stamp,sign,poster,begin,end,random,finish,uniforms};
 }

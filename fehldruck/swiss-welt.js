@@ -289,9 +289,9 @@ function abschnitte(root,m,c){
 }
 export function buildSwiss(scene,map,images,camera){
  const root=new T.Group(),k=pressKit(root),bewegt=[],c=licht(map.n),far=camera?.far,near=camera?.near
- // Kleine Zürcher Beschläge und Anschriften brauchen keine 74 Pixel
+ // Kleine Beschläge und Anschriften in Zürich und Schattenried brauchen keine 74 Pixel
  // Druckhöhe. Haupttafeln und die drei Seiten des R17 bleiben hochaufgelöst.
- if(map.n===1){
+ if(map.n===1||map.n===10){
   const sign=k.sign
   k.sign=(text,x,y,z,w,h,a,fg,bg,roll,tilt,hoehe)=>{
    const klein=h<=.46&&text!=='ZÜRICH FLUGHAFEN'&&text!=='R17'
