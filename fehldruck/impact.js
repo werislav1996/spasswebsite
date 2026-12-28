@@ -1,16 +1,24 @@
-// Eine Last je tatsächlichem Eintritt. Diese Tabelle enthält weder die
-// Waffen-HP noch Sprengradien. Der dritte Wert ist das Arcade-Gewicht.
 import {koerper,seite,glieder,regulaer,hatReserve,gehfaehig,haende,intakt} from './impact-pose.js'
 import {duty} from './dienst.js'
 import {clear,vec,clamp,len,wall} from './space.js'
 import * as sturz from './dienst-sturz.js'
+import {profile} from './impact-profile.js'
+export {profile}
 
-export const profile=Object.freeze(Object.fromEntries([
- ['pistol compact dual shield',55,.10],['mp mp5 uzi',50,.20],['revolver eagle',105,.50],
- ['carbine sg550 akm',70,.30],['lever',100,.50],['lmg',75,.30],['pump double rotation repetier automatik',20,.60],
- ['slug',125,.60],['rifle fern',135,.50],['m82',180,.75],['gatling',60,.75],
- ['bow',64,.20],['nail',34,.10],['rivet',84,.35]
-].flatMap(([ids,stress,arcade])=>ids.split(' ').map(id=>[id,{stress,arcade}]))))
+// Lokale Belastung und Bewegung des ganzen Körpers sind getrennt.
+// Ein Beintreffer kann das Knie einknicken lassen, ohne die Wache
+// so weit wie ein Brusttreffer zu verschieben.
+const schubAnteil={leg:.62,arm:.74,shoulder:.88,head:.85,torso:1}
+function serienSchub(w,t,id,owner,push,grenze){
+ // Kurze Salven bauen Druck auf. Zwischen 200 und 350 ms klingt
+ // auch ein hoher Restdruck vollständig ab, unabhängig vom Render-Takt.
+ const pause=t-(w.pressureAt??0)
+ const gleich=w.last?.id===id&&w.last.owner===owner&&w.last.at===w.pressureAt&&w.last.impulse>0
+ const rest=gleich&&pause>=0?Math.max(0,(w.pressure??0)-5.5*pause)*clamp((.35-pause)/.15):0
+ w.pressureAt=t
+ w.pressure=Math.min(grenze,rest+push*.72)
+ return w.pressure
+}
 
 export function zustand(s,e){
  return e.impact??={damage:{armL:0,armR:0,legL:0,legR:0},missing:{},hand:1,posture:'stand',
@@ -59,29 +67,40 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const w=zustand(s,e),t=s.t,grade=o.contact?.grade??1
  const dir=o.explosive&&o.source?vec(e.impactYaw):o.velocity||vec(e.impactYaw)
  const load=o.load||'normal',shielded=o.contact?.zone==='shield'
- const faktor=(o.kornAnteil??1)*clamp(amount/Math.max(.01,o.initial??raw))*(o.through&&!o.initial ? .52 : 1)*(shielded?.32:1)*
-  (grade<.48?.26+grade:1)*clamp(1-(distance-24)/95,.46,1)
- const profil=profile[load==='slug'?'slug':id],korn=profil?.stress===20
+ const profil=profile[load==='slug'?'slug':id],korn=profil?.schrot
  const serie=[id,o.serial??t,o.hand||'R',o.tube||0].join('/')
- const direct=o.direct&&!shielded
- let stress=direct&&profil?profil.stress*faktor:0
- let push=direct&&profil?(.52+profil.arcade*3+profil.stress*.014)*faktor:0
- if(load==='soft'){stress=0;push=0}
- if(id==='m82')push*=1.55
+ const direct=o.direct&&!shielded&&load!=='soft'
+ const owner=o.owner||'world'
+ let stress=0,push=0,faktor=0
+ if(direct&&profil){
+  // Die nach Glas, Durchschuss und Weste verbleibende Energie zählt
+  // genau einmal. HP und Plattenvorrat wurden bereits in injure abgezogen.
+  const rest=clamp(amount/Math.max(.01,o.initial??raw))*(o.through&&!o.initial ? .52 : 1)
+  const reichweite=clamp(1-(distance-profil.bis)/profil.abfall,.46,1)
+  const ladung=load==='bird'?.60:load==='subsonic'?.88:1
+  faktor=(o.kornAnteil??1)*rest*(grade<.48?.26+grade:1)*reichweite*ladung
+  stress=profil.stress*faktor
+  const zoneSchub=zone==='abdomen'?.92:schubAnteil[e.zone]??1
+  push=(.52+profil.arcade*3+profil.stress*.014)*(profil.schub??1)*faktor*zoneSchub
+  if(profil.serie&&push>0&&!o.explosive)
+   push=serienSchub(w,t,id,owner,push,profil.serie*faktor*zoneSchub)
+ }
  if(o.druck)push=Math.max(push,o.still?0:Math.min(11,(o.impuls||0)*8.7))
+ const folgekorn=korn&&direct&&w.shot?.id===serie&&w.last?.serie===serie
  if(korn&&direct){
   if(w.shot?.id!==serie)w.shot={id:serie,zones:{},force:0}
   const n=w.shot.zones[zone]||0
   stress=Math.min(stress,130-n);w.shot.zones[zone]=n+stress
-  push=Math.min(6.7,w.shot.force+push*(distance<=6?.68:.29));w.shot.force=push
+  // Eine Patrone, auch wenn die Körner in verschiedenen Schritten ankommen.
+  const anteil=clamp(.68-(distance-6)*.049,.29,.68)
+  push=Math.min(load==='bird'?4.1:6.7,w.shot.force+push*anteil);w.shot.force=push
  }
- if(['gatling','lmg','uzi','mp','mp5'].includes(id)&&push){
-  const base=Math.max(0,(w.pressure||0)-12*(t-(w.pressureAt??t)))
-  w.pressure=push=Math.min(id==='gatling'?6.6:3.8,base+push*.61);w.pressureAt=t
- }
- w.clock=t;w.flinchUntil=t+.35
+ if(direct&&profil&&!o.explosive)e.impactWeight=clamp(.06+push*.13+Math.min(.24,amount/300),.06,1)
+ w.clock=t
+ // Späte Körner verstärken die laufende Bewegung, ohne ihre Uhr neu zu starten.
+ if(!folgekorn||!(w.flinchUntil>t))w.flinchUntil=t+.35
  const last=w.last={at:t,point:{x:at.x,y:at.y,z:at.z},zone,dir:{x:dir.x,y:dir.y,z:dir.z},
-  target:e.id,generation:e.generation||0,owner:o.owner||'world',id,load,serie,posture:o.contact?.posture||w.posture,
+  target:e.id,generation:e.generation||0,owner,id,load,serie,posture:o.contact?.posture||w.posture,
   material:material||(shielded?'shield':'body'),damage:amount,stress,impulse:push,lethal:!e.hp}
  for(const k of glieder){
   if(w.missing[k])continue
@@ -89,7 +108,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
   if(!value)continue
   w.damage[k]=Math.min(180,w.damage[k]+value)
   const cut=local>=118||zone===k&&direct&&faktor>=.78&&
-   (stress>=100&&['m82','rifle','fern'].includes(id)||load==='slug'&&stress>=100||
+   (stress>=100&&(profil.praezision||load==='slug')||
     korn&&distance<=6&&w.shot.zones[k]>=100)
   if(!cut)continue
   w.missing[k]=true;w.damage[k]=Math.max(100,w.damage[k])
@@ -98,7 +117,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
   if(k===zone)last.sever={limb:k.startsWith('arm')?'arm':'leg',side:seite(k)}
  }
  if(!e.hp&&!e.visor&&!shielded&&material!=='visor'&&
-   (zone==='head'&&direct&&grade>=.43&&(o.explosive||['rifle','fern','m82'].includes(id))||
+   (zone==='head'&&direct&&grade>=.43&&(o.explosive||profil?.praezision)||
     o.exposure?.head>=155)){
   w.missing.head=true;last.headBreak=true
   if(!e.helmetOff)e.helmAb=t

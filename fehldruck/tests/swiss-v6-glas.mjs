@@ -75,6 +75,9 @@ for(const um of [false,true])for(const art of ['sofort','einzeln','lang','schrot
  assert.equal(events.filter(q=>q.type==='damage'&&q.kind==='pane').length,1)
  assert.equal(Object.keys(s.damage).length,1)
  assert.equal(hp-e.hp,art==='schrot'?55:41,art)
+ // Der Direktstrahl und beide Fokus-Schrittweiten müssen die gleiche
+ // Restenergie an die Körperreaktion weitergeben.
+ if(art!=='schrot')assert(Math.abs(e.impact.last.stress-55*41/47)<1e-7,art)
  assert(clear(s,a,p))
  assert(!stand(s,-1.27,0,9.5))
  assert(!clear(s,{...a,x:.1},{...p,x:.1}))

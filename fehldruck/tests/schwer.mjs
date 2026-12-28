@@ -101,7 +101,7 @@ for(const warm of [false,true]){
 {
  const {s,w,g}=raum('rifle')
  assert(fitVariant(w,'prisma',s))
- assert.deepEqual(loadTypes('rifle','prisma'),['hard','fire','explosive'])
+ assert.deepEqual(loadTypes('rifle','prisma'),['hard','fire','explosive','match'])
  assert.equal(cartridge(w,g),'hard')
  for(const k of ['fire','explosive']){
   g.selected=k;setRounds(g,[k])

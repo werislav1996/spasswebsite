@@ -14,6 +14,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **Archiv → 3D-Werkstatt → Akimbo** nach „Flinten“ suchen. **Führung → Akimbo** wählen und am Schiessstand ausprobieren. **M** oder bei den acht neuen Paaren auch **B** wechselt auf getrennte Abzüge. Dann feuern linke und rechte Maustaste unabhängig voneinander.
 
+[**Waffen-Update 3.0 · Trefferwirkung, Schutzwesten, Schrot und Dauerfeuer für 87 Grundmodelle**](WAFFEN-UPDATE-3.0.md)
+
 [**Waffenwerkstatt 2.9a · 56 Umbauten, Animationen und Sounds für 15 Kurzwaffen und 13 Maschinenpistolen**](WAFFENWERKSTATT-2.9a.md)
 
 [**Waffenwerkstatt 2.9 · Sieben Gehäuse, Magazinwechsel und individuelle Rücklaufbewegungen**](WAFFENWERKSTATT-2.9.md)

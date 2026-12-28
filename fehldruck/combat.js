@@ -1,10 +1,10 @@
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {schonung} from './dienst-wunden.js'
-import {neu63,arsenal63} from './arsenal63-profile.js'
+import {arsenal63} from './arsenal63-profile.js'
 import {glasbruch} from './swiss-glas.js'
 import {gangStart,gangSchritt,haltepunkt,chefSchritt} from './gang.js'
 import {verletzt} from './impact-dienst.js'
-import {reaktion,treffer,exponiert,unterbrechen} from './impact.js'
+import {reaktion,treffer,exponiert,unterbrechen,profile} from './impact.js'
 import {koerper,schnitt,ort,grob,seite,haende,gehfaehig,angeschlagen,unten,regulaer} from './impact-pose.js'
 import {markiereImpuls,trefferKlang,salvoKlang} from './trefferklang.js'
 import {wachbetrieb,verwundbar,trainingsplatz} from './trainingsart.js'
@@ -172,7 +172,7 @@ function breakShield(s,e,emit){
 }
 // Ausschliesslich ein direkter Schuss bzw. ein Bolzen kann den Kopfbonus
 // auslösen. Ein hoher Aufschlag der Presse oder einer Flasche zählt regulär.
-const ballistic=new Set([...neu63.filter(id=>id!=='xm25'),'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','harpoon','repetier','automatik','gatling','rotation','eagle','mp5','uzi','sg550','akm','m82','fern','pistol','dual','bow','revolver','mp','carbine','rifle','pump','double','lmg','lever','compact','nail','rivet','shield'])
+const ballistic=id=>instant.has(id)||['harpoon','dual','bow','nail','rivet'].includes(id)
 function flushHit(emit,info){
  emit({type:'blood',...info})
 }
@@ -185,9 +185,9 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const zone=options.contact?.zone&&options.contact.zone!=='shield'?options.contact.zone:ort(e,at)
  const head=!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','xm25','sechser','rocket','werfer'].includes(id)
  const peace=s.rules?.includes('friedlich')
- const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||['pump','double','rotation','repetier','automatik','werfer','eagle','rifle','fern','m82','lever','revolver','grenade','gl','xm25','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
+ const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||profile[id]?.schwer===true||['werfer','grenade','gl','xm25','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss',player=options.owner==='player'
- const direct=options.direct===true&&ballistic.has(id)&&!options.environment
+ const direct=options.direct===true&&ballistic(id)&&!options.environment
  const sanft=direct&&options.load==='soft'
  const wasProtected=e.visor>0,raw=amount
  let material,broken=false
@@ -571,17 +571,23 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   impact(s,hit,a,emit,cosmetic)
   // Eine nahe Scheibe oder ein harter Abprall bleibt selbst neben
   // einem leisen Lauf hörbar. Der Suchpunkt ist der Einschlag.
-  if(a.silent&&ballistic.has(a.id)&&a.id!=='bow'&&a.id!=='nail')
+  if(a.silent&&ballistic(a.id)&&a.id!=='bow'&&a.id!=='nail')
    notice(s,at,hit.body.mat==='glass'?12:hit.body.mat==='metal'?5:2.6,true,hit.body.mat==='glass'?'glass':'impact')
   return
  }
  if(a.load==='soft'&&(e.ko||e.board||e.schlaf||e.schaltet||e.amKabel||e.verschüttet||s.flags.bossDead))return
+ // Im Fokus trägt der Strahl die Energie für Oberflächen. Für die Weste
+ // zählt bei Brandmunition der ungedämpfte Körperwert derselben Ladung.
+ const through=a.through||flight?.through
+ let initial=a.initial??flight?.initial??(flight?.flight===2?flight.damage:undefined)
+ if(fire)initial=through||a.glasFaktor<1?
+  körpertreffer({...a,through:false,glasFaktor:undefined,damage:initial??a.damage}):undefined
  injure(s,e,körpertreffer(a),at,a.id,emit,{serial:a.serial,still:a.load==='soft',salvo:flight?.flight===2?flight:null,
   owner:flight?flight.owner:'player',source:flight?.origin,distance:flight?len(flight.origin||s.p,at):undefined,
-  direct:true,contact:hit.contact,load:a.load,carrier:a.carrier,through:a.through||flight?.through,initial:a.initial??flight?.initial??(flight?.flight===2?flight.damage:undefined),brand:fire,hand:a.hand,akimbo:a.akimbo,ruhig:a.ruhig,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
+  direct:true,contact:hit.contact,load:a.load,carrier:a.carrier,through,initial,brand:fire,hand:a.hand,akimbo:a.akimbo,ruhig:a.ruhig,velocity,group,alt:a.alt,hard:a.load==='hard'||a.id==='rivet'&&a.alt})
  if(fire&&e.hp)igniteTarget(s,e,a,flight?.origin||a.origin||s.p,emit,at)
  if(a.load==='marker'&&e.hp&&!e.shield)e.markUntil=Math.max(e.markUntil||0,s.t+(a.id==='bow'?6:3))
- if((a.load==='slug'||a.id==='harpoon')&&!e.shield){
+ if((a.id==='harpoon'||a.load==='slug'&&!regulaer(s,e))&&!e.shield){
   e.fall=face(flight?.origin||a.origin||s.p,e);e.pushOwner='player'
   const kraeftig=a.id==='harpoon'&&flight?.harpunenflug===2
   e.push=Math.max(e.push||0,e.kind==='boss'?1.1:kraeftig?6.6:4.35);e.fallFrom=e.y
@@ -630,7 +636,7 @@ function perforate(s,hit,v,a,emit,group){
  exitImpact(s,sheet,a.id,emit)
  const rest={},out=schussbahn(s,add(sheet.exit,v,.004),v,sheet.range,emit,rest)
  emit({type:'trace',id:a.id,start:sheet.exit,end:out.at})
- if(out.victim||out.body)contactHit(s,out,{...a,initial:a.damage,damage:nachGlas(sheet.damage,rest),through:true},emit,true,v,group)
+ if(out.victim||out.body)contactHit(s,out,{...a,initial:a.initial??a.damage,damage:nachGlas(sheet.damage,rest),through:true},emit,true,v,group)
 }
 
 // Kontaktwerfer lösen genau eine Wirkung aus. Die Sichtprüfung für
@@ -926,7 +932,7 @@ export function shot(s,a,emit){
    hit=schussbahn(s,start,dir,a.range,emit,korn)
    target=hit.at
   }
-  const ladung=korn.glasFaktor<1?{...a,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
+  const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
   if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load})
   if(hit.victim||hit.body){

@@ -1,5 +1,7 @@
 # FEHLDRUCK · Treffer, Verletzungen und Zerstörung
 
+[Waffen-Update 3.0](WAFFEN-UPDATE-3.0.md) ergänzt 67 Trefferprofile. Die aktuelle Abstimmung für alle 87 Grundmodelle mit direkter Schussbahn steht in [impact-profile.js](impact-profile.js).
+
 Stand der lokalen Abnahme vom 22. Dezember 2026 auf `codex/fehldruck-werksschutz-2112`. Grundlage ist `f87d249` mit allen zwölf SWISSMAN-Missionen. Die vorhandenen Profile für Schaden, Feuerrate, Magazin und Sprengradius bleiben massgebend.
 
 [Spielkamerabilder und Protokolle](previews/impact/index.html) · [Alle 88 Node-Prüfaufrufe](previews/impact/testlaeufe.txt) · [Darstellung und Reproduktion](IMPACT-BILD.md) · [Sturzphysik](IMPACT-PHYSIK.md) · [Einrichtung und Bruch](IMPACT-UMGEBUNG.md)
@@ -10,9 +12,9 @@ Stand der lokalen Abnahme vom 22. Dezember 2026 auf `codex/fehldruck-werksschutz
 2. **Waffenarm.** In **Optionen → Comicgewalt** die Stufe **Voll** wählen. Im Hof mit dem Mausrad die **Barrett M82** ziehen. Einer frischen Wache von vorn auf den von dir aus linken, äusseren Ärmel zielen. Das ist ihr rechter Arm. Mit **Z** lässt sich der Moment verlangsamen. Für den Kopfvergleich eine neue Wache wählen. Die normalen 85 Lebenspunkte überstehen einen ungeschützten direkten M82-Treffer nicht.
 3. **Büro.** Im Sondereinsatz **Hochhaus** mit dem Lift auf **20 · Direktion** fahren. Im Westbüro aus mehreren Metern Entfernung auf die Scheibe neben dem Holztisch zielen. Eine Granate an das Glas werfen. Tisch, Stuhl, Dose und Flasche beobachten. Der erste Druckstoss wird noch durch die Scheibe abgeschirmt. Die nächste Explosion wirkt durch die Öffnung. Für die Treppenprobe einen liegenden Körper am Absatz mit einer zweiten Explosion erreichen. Die genauen Kamerastandorte und Objektkennungen stehen in [IMPACT-UMGEBUNG.md](IMPACT-UMGEBUNG.md).
 
-## Balance
+## Balance zum Zeitpunkt der Abnahme
 
-Die Werte in [impact.js](impact.js) unter `profile` bezeichnen lokale Belastung pro ungeschütztem Volltreffer. Links und rechts werden aus Sicht der Wache geführt. Die Prozentwerte beschreiben den gewählten Anteil an überzeichneter Wucht. Sie sind keine Trefferwahrscheinlichkeiten.
+Die folgenden Werte bezeichnen lokale Belastung pro ungeschütztem Volltreffer. Links und rechts werden aus Sicht der Wache geführt. Die Prozentwerte beschreiben den gewählten Anteil an überzeichneter Wucht. Sie sind keine Trefferwahrscheinlichkeiten.
 
 | Waffen-ID oder Ladung | Belastung | Arcade-Anteil |
 | --- | ---: | ---: |

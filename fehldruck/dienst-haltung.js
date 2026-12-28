@@ -36,7 +36,12 @@ export function stance(e,t,turn){
  // Schnelle Belastung, dann ein längeres Ausschwingen. Der Peak
  // hängt von der getroffenen Körperregion ab, nicht von der Bildrate.
  const spitze=e.zone==='leg'?.105:e.zone==='head'?.037:.065
- const dauer=e.zone==='leg'?.43:.31
+ // Ein von der Platte aufgefangener Treffer klingt schneller ab.
+ // Die übrige Wucht bestimmt, wie lange der Oberkörper nachschwingt.
+ const last=e.impact?.last
+ const abklingen=last&&last.at===e.hit&&last.impulse>0?
+  (last.material==='plate'?.72:.86)+.38*force:1
+ const dauer=(e.zone==='leg'?.43:.31)*abklingen
  const u=clamp(age<spitze?age/spitze:1-(age-spitze)/(dauer-spitze))
  const hit=u*u*(3-2*u)*Math.sqrt(force)
  return {weight,phase,breath,look,age,force,hit}
