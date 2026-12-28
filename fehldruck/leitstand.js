@@ -237,7 +237,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   if(s.hof?.luft&&once(1))i.cancel=true
   if(once(3)){
    if(bug)i.paveModus=true
-   else if(s.sw?.seat==='ac'||s.hof?.luft?.art==='ac')i.zoomCycle=true
+   else if(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomCycle=true
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,1)
   }
   pressed.clear();return i

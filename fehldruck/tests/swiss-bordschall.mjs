@@ -122,7 +122,10 @@ function gegenwehr(n,anBord,stufe){
   // Der erste Gegenschuss fällt jetzt über dem Aussenbogen vor dem Felssporn.
   assert.deepEqual(gehört,[])
   assert(s.enemies.filter(e=>[23,24].includes(e.id)).every(e=>len(e,schuss.pos)>111||Math.abs(e.y-schuss.pos.y)>5.6))
- }else assert.deepEqual(gehört,[21,22,23])
+ }else{
+  const posten=s.enemies.find(e=>e.sw.gerät==='werfer'&&e.sw.herkunft==='Innenhof')
+  assert.deepEqual(gehört,[21,22,23,posten.id])
+ }
  assert.equal(s.sw.ride.schuss,0)
  if(!anBord)return [gehört.length,0]
  const geschoss=s.sw.ride.beschuss[0]
@@ -135,7 +138,7 @@ function gegenwehr(n,anBord,stufe){
  assert.equal(explosionen.length,1);assert.equal(s.mode,'dead')
  assert(len(schuss.pos,explosionen[0].pos)>40)
  const knall=reize(s,'explosion',explosionen[0].pos,-2)
- assert.deepEqual(knall,[21,22,23])
+ assert.deepEqual(knall,gehört)
  return [gehört.length,knall.length]
 }
 const protokoll=[]

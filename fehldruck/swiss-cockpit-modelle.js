@@ -764,17 +764,19 @@ export function modell(k,v,map){
    k.end()
   }
   bewegung.push((q,s,options)=>{
-   const age=s.t-q.hit,aus=!!q.hp&&!q.antriebAus&&!q.antriebsausfall||q.gesunken!=null||!werkWrack&&s.sw?.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
-   schwel.visible=!aus&&!q.hp&&age<27
+   const brand=s.sw?.werk&&(q.antriebsausfall||q.motorBis>s.t)
+   const age=s.t-q.hit,aus=!!q.hp&&!q.antriebAus&&!brand&&!q.antriebsausfall||q.gesunken!=null||!werkWrack&&s.sw?.dienstVersion!==3||!(age>=0&&age<51)||q.geleit
+   const hinten=brand?m.d*.33:-m.d*.22
+   schwel.visible=!aus&&(!q.hp||brand)&&age<(q.hp?9:27)
    if(schwel.visible){
-    schwel.position.set(0,m.h*.89,-m.d*.22)
+    schwel.position.set(0,m.h*(brand?.68:.89),hinten)
     schwel.scale.setScalar((1-age/27)*(1+.19*Math.sin(age*13)))
    }
    for(const [j,w] of wolken.entries()){
     w.visible=!aus&&(!options.low||j===0)
     if(!w.visible)continue
     const t=(age*.29+j/3)%1,x=t*t*4
-    w.position.set(x*Math.cos(q.yaw),m.h+5.4*t,-m.d*.22-x*Math.sin(q.yaw))
+    w.position.set(x*Math.cos(q.yaw),m.h+5.4*t,hinten-x*Math.sin(q.yaw))
     w.scale.setScalar((1-age/51)*Math.sin(t*P)*(q.hp?.6:1.33))
    }
   })

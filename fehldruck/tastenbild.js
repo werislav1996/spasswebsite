@@ -61,9 +61,9 @@ export function tastenbild(s,q,mobile){
  touch.classList.toggle('paveBug',bug)
  $('stick').hidden=fern||!!v&&!auto&&!bug&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={
-  fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!v&&g.id!=='bar',
+  fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!v&&g.id!=='bar'||v?.kind==='tank'&&fahrt,
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
-  swap:!v||v.kind==='ac'&&fahrt,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
+  swap:!v||['ac','tank'].includes(v.kind)&&fahrt,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
   left:aufFuss&&lehnen,right:aufFuss&&lehnen
  }
  for(const btn of touch.children){
@@ -84,6 +84,8 @@ export function tastenbild(s,q,mobile){
    const q=drohne.angriff,rest=predatorRest(s),frei=q?q.ende===null&&q.losgelassen&&!q.boost:!rest
    a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':Math.ceil(rest)+' s',locked:!frei}
   }else if(key==='swap'&&v?.kind==='ac')a={icon:'zoom',text:['15°','5°','53°'][v.stufe]}
+  else if(key==='swap'&&v?.kind==='tank')a={icon:'zoom',text:['3×','6×','1×'][v.stufe??0]}
+  else if(key==='reload'&&v?.kind==='tank')a={icon:'thermal',text:v.waerme?'Tag':'Wärme'}
   else if(key==='alt'){
    a=u||b
    if(u&&b)hold=g.under.active?'Munition':'Feuerwahl'

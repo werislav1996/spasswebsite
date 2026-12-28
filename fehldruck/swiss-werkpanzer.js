@@ -37,7 +37,7 @@ function laufwerk(k,root,m,seite,farbe,bewegung){
  const staub=gruppe(k,root,x,0,0)
  for(let i=0;i<6;i++)k.ell(Math.sin(i)*.26,i*.084,i*.28,.31+i*.126,.18+.08*i,.5+i*.149,0xb8986c,16)
  k.end()
- let tr,letzt
+ let tr,letzt,lose
  bewegung.push((v,s)=>{
   const a=v.antrieb,weg=(seite<0?a?.links:a?.rechts)??v.strecke??0
   const bewegt=v.id==='tank'?v.state==='fahrt':v.speed!==0
@@ -56,18 +56,21 @@ function laufwerk(k,root,m,seite,farbe,bewegung){
    teil.position.y=.547+(antrieb?0:.14*(a?.hub||0)+.017*Math.sin(weg*1.44-z*1.29))
   }
   const mesh=band.children[0]
-  if(!mesh?.isInstancedMesh||letzt===weg)return
-  letzt=weg;tr??=new globalThis.THREE.Object3D()
+  const gerissen=!!(s.sw?.werk&&(v.antriebsausfall||v.ketteBis>s.t||!v.hp))
+  if(!mesh?.isInstancedMesh||letzt===weg&&lose===gerissen)return
+  letzt=weg;lose=gerissen;tr??=new globalThis.THREE.Object3D()
   for(let j=0;j<zahl;j++){
    let u=((weg+j*teilung)%umlauf+umlauf)%umlauf,t,y,z
    if(u<laenge){t=0;y=.069;z=u-laenge/2}
    else if(u<laenge+bogen){t=(u-laenge)/r;y=.069+r*(1-Math.cos(t));z=laenge/2+Math.sin(t)*r}
    else if(u<2*laenge+bogen){t=PI;y=.069+2*r;z=laenge*1.5+bogen-u}
    else{t=PI+(u-2*laenge-bogen)/r;y=.069+r*(1-Math.cos(t));z=-laenge/2+Math.sin(t)*r}
+   const abwurf=gerissen&&u>laenge&&u<2*laenge+bogen
+   if(abwurf){t=0;y=.08;z=laenge*.5-(u-laenge)}
    tr.rotation.x=-t
-   tr.position.set(0,y,z);tr.scale.set(.666,.105,teilung*.932)
+   tr.position.set(abwurf?seite*.56:0,y,z);tr.scale.set(.666,.105,teilung*.932)
    tr.updateMatrix();mesh.setMatrixAt(j*2,tr.matrix)
-   tr.position.set(0,y-.055*Math.cos(t),z+.055*Math.sin(t));tr.scale.set(.466,.027,teilung*.64)
+   tr.position.set(abwurf?seite*.56:0,y-.055*Math.cos(t),z+.055*Math.sin(t));tr.scale.set(.466,.027,teilung*.64)
    tr.updateMatrix();mesh.setMatrixAt(j*2+1,tr.matrix)
   }
   mesh.instanceMatrix.needsUpdate=true

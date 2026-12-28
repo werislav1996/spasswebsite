@@ -74,6 +74,7 @@ function steckbolzen(s,b,pos,normal){
  s.bolts.push(at)
 }
 import {glasbruch} from './swiss-glas.js'
+import {durchbruch} from './swiss-thun-sperren.js'
 export function impact(s,hit,a,emit,cosmetic=true){
  if(glasbruch(s,hit,emit))return
  const {body:b,at:pos}=hit,{mat,damageId:id}=b,kind=b.bruchgut?'shelf':b.kind,normal=normalAt(b,pos)
@@ -81,6 +82,11 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(kind==='steamPipe')vent(s,emit)
  const roll=kind==='roll',last=s.damage?.[id],level=(last?.level||0)+1
  const heavy=['pump','double','rotation','eagle','rifle','fern','lmg','lever','revolver','grenade','m82'].includes(a.id)||a.id==='bar'&&a.alt||a.staerke>=2
+ if(b.werkTeil){
+  if(heavy&&mat==='wood'||a.staerke>=3)durchbruch(s,b,emit)
+  else emit({type:'impact',mat,pos,normal,force:3})
+  return
+ }
  // Ein Schrotfächer trennt höchstens eine Lage pro Rolle ab.
  const furniture=kippt(b)
  const woodBolt=a.id==='bow'&&(!a.load||a.load==='normal')&&mat==='wood'

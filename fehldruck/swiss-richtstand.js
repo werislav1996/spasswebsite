@@ -1,6 +1,6 @@
 import {achse} from './swiss-fuhrpark.js'
 import {antrieb} from './swiss-strassenantrieb.js'
-import {angle,clamp} from './space.js'
+import {angle,clamp,face} from './space.js'
 const B=0x111719,K=0x27302f,S=0x495755,E=0x99a69b,L=0xe9e4ce,G=0xefb651,mint=0x2ed9bd
 const PI=Math.PI,R=PI*.5
 
@@ -90,7 +90,7 @@ export function stand(k,art){
  gruppe.visible=false
  return gruppe
 }
-export function richtskala(ctx,v,basis){
+export function richtskala(ctx,v,basis,s,distanz){
  const {width:w,height:h}=ctx.canvas,x=w/2,y=h/2,a=antrieb(v).glas
  ctx.save()
  if(a>.02){
@@ -104,16 +104,36 @@ export function richtskala(ctx,v,basis){
    ctx.fillStyle='#eae3b8bd';ctx.fillRect(x+j*h*.033,y-1,1,j%5?5:11)
   }
  }
- ctx.textBaseline='middle';ctx.font='bold '+Math.round(basis*.83)+'px monospace'
- const rel=Math.round(angle(v.turret-v.yaw)*180/PI),u=basis*.78
- const stabil=clamp(1-v.reload/2.6),oben=y-h*.33
- ctx.fillStyle='#101b1be3';ctx.fillRect(x-u*6.7,oben-u,13.4*u,1.9*u)
- ctx.fillStyle='#f0d390'
- ctx.textAlign='center';ctx.fillText('TURM  '+(rel>0?'+':'')+rel+'°',x,oben)
- if(v.reload>.11){
-  ctx.fillStyle='#101b1bde';ctx.fillRect(x-4.72*u,y+h*.165,9.44*u,1.94*u)
-  ctx.fillStyle='#ffce73';ctx.fillText('LADEN '+v.reload.toFixed(1),x,y+h*.165+.93*u)
-  ctx.fillRect(x-4.72*u,y+h*.165+1.81*u,9.44*u*stabil,2)
+ ctx.textBaseline='middle';ctx.font='bold '+Math.round(basis*.95)+'px monospace'
+ const rel=Math.round(angle(v.turret-v.yaw)*180/PI),u=basis*.87
+ const kanone=v.secondary?v.zweitwaffe:v,mg=v.secondary?v:v.zweitwaffe
+ const rest=kanone?.reload||0,oben=y-h*.33
+ ctx.textAlign='center'
+ function feld(text,X,Y,breite,farbe,stand){
+  const b=Math.min(w*.88,u*breite)
+  ctx.fillStyle='#101b1be8';ctx.fillRect(X-b/2,Y-u,b,1.9*u)
+  ctx.fillStyle=farbe;ctx.fillText(text,X,Y,b-u)
+  if(stand!==undefined)ctx.fillRect(X-b/2,Y+u*.82,b*stand,2)
+ }
+ const zoom=[1,3,6][v.stufe??+v.zoom]
+ const meter=distanz>=450?'450+':Math.round(distanz)
+ feld((v.waerme?'IR':'TAG')+' '+zoom+'×   '+meter+' m   TURM '+(rel>0?'+':'')+rel+'°',x,oben,22,'#f0d390')
+ const y0=y+h*.225
+ feld(rest>.01?'LADEN '+rest.toFixed(1)+' s':'KANONE OK',x-4.9*u,y0,9.55,rest?'#ffce73':'#79f4cb',1-rest/2.6)
+ feld(mg?.hot?'MG KÜHLT':'MG '+Math.round((mg?.heat||0)*100)+' %',x+4.9*u,y0,9.55,mg?.hot?'#ff624f':'#ffce73',mg?.heat||0)
+ const aussen=s.sw.werk,flug=aussen?.flug,ziel=aussen?.ziel
+ if(flug?.length||ziel?.length){
+  feld(flug.length?'RAKETE IM ANFLUG':'WERFER ZIELT',x,y-h*.253,16,'#ff8068')
+  for(const q of [...ziel,...flug]){
+   const winkel=angle(face(v,q.dir?q:s.enemies[q.id])-v.turret)-R
+   ctx.strokeStyle=q.dir?'#ff4b33':'#ffc555';ctx.lineWidth=4
+   ctx.beginPath();ctx.arc(x,y,h*.21,winkel-.07,winkel+.07);ctx.stroke()
+  }
+ }
+ for(const [k,text] of [['turmBis','TURM BLOCKIERT'],['motorBis','MOTORBRAND'],['ketteBis','KETTENSCHADEN']]){
+  if(v[k]<=s.t||!v[k])continue
+  feld(text+' '+(v[k]-s.t).toFixed(1)+' s',x,y+h*.292,17,'#ff8068')
+  break
  }
  ctx.restore()
 }

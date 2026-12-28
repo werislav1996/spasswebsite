@@ -3,7 +3,7 @@
 // Das Geschoss kennt nach dem Abfeuern weder den Kurs noch den nächsten Wegpunkt.
 import {notice} from './combat.js'
 import {add,angle,clear,clamp,dist,face,len,sound,vec,wall} from './space.js'
-import {eigeneFahrt,fahrzeugMasse,fahrzeugSchaden,aufFahrzeug} from './swiss-fuhrpark.js'
+import {eigeneFahrt,fahrzeugMasse,panzerTreffer,aufFahrzeug} from './swiss-fuhrpark.js'
 import {bewaffnet} from './swiss-eskorte.js'
 import {dachAchse,dachProbe} from './swiss-dachstation.js'
 
@@ -72,6 +72,11 @@ export function bordziel(s,v,src,dt,emit,log){
   verloren(v);return false
  }
  const [reichweite,tempo,,dauer,intervall,drehen]=profil
+ // Die Verstärkung sichert ihre Zufahrt. Hinter der Flanke übernehmen
+ // die nächsten Stellungen, statt quer durch den eigenen Hof zu feuern.
+ if(v.anlass==='werk'&&Math.abs(angle(face(v,ziel)-v.yaw))>1.76){
+  verloren(v);return true
+ }
  if(ziel.pave){
   const e=s.enemies[v.schuetze]
   if(v.schuetze==null||!v.hp||v.defekt||v.escaped||v.zustand==='abgesetzt'||
@@ -163,7 +168,7 @@ export function gegenflug(s,dt,emit,log){
   const kontakt=v?.hp?aufFahrzeug(v,start,q.dir,h.d):Infinity
   if(kontakt<h.d){
    const faktor=v.kind!=='heli'?1:s.difficulty==='easy'?.60:s.difficulty==='hard'?1.06:.84
-   fahrzeugSchaden(s,v,kraft*faktor*(v.pave?.72:1),emit)
+   panzerTreffer(s,v,kraft*faktor*(v.pave?.72:1),q.dir,emit)
    const ort=add(start,q.dir,kontakt)
    log(s,q.id,'Treffer · '+v.id,bewaffnet(von)?ort:v)
    if(bewaffnet(von))emit({type:'impact',mat:'metal',pos:ort,force:5})

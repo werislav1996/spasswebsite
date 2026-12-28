@@ -31,7 +31,14 @@ Im FEHLDRUCK-Menü **SWISSMAN** öffnen und die Kampagne starten, fortsetzen ode
 - **06 und 09** fliegen die Kurven automatisch. Das Seitengeschütz schwenkt nach rechts. Die Minigun läuft an und kühlt in den Feuerpausen ab. B wählt das Sprengrohr. Nach der Landung mit F aussteigen. Beide Landungen sind ohne Abschuss möglich.
 - **08, 09 und 12** haben einen Lift oder eine Gondel. F ruft die leere Kabine oder steigt am eigenen Halt ein. Nach dem Öffnen aussteigen. Für die Rückfahrt die Kabine erneut besteigen.
 - **10** beginnt zu Fuss. Martin bedient die AC-130 im Hangar. Das helle Dachkreuz kennzeichnet den Flugplatzdienst. Erst den Rollweg sichern, dann die Wagen Richtung Thun abfangen. Das Geleit kann auch während eines abgebrochenen Einsatzes weiterfahren.
-- **11** verbindet Fahrer und Richtschütze. Die Spitze im Plan zeigt die Wanne, der rote Strich die Turmrichtung. Die Raute zeigt den gewünschten Winkel, das Absehen folgt dem Rohr. B wechselt zwischen Kanone und MG. Am Glasdach an der freien Seite aussteigen. Bei Bedarf vor- oder zurücksetzen.
+- **Stahlgewitter** (Kapitel 12, intern `swiss11`) verbindet Fahrer und Richtschütze. Die Spitze im Plan zeigt die Wanne, der rote Strich die Turmrichtung. Die Raute zeigt den gewünschten Winkel, das Absehen folgt dem Rohr.
+  - **B / RB** wechselt zwischen Kanone und MG. Die Kanone lädt auch bei laufendem MG nach. Die beiden Anzeigen zeigen die Restzeit der Kanone und die Hitze des MG.
+  - **M, Mausrad oder Y** wechselt die Vergrösserung zwischen 1×, 3× und 6×. **R / X** schaltet das Wärmebild um. Auf Touchgeräten die Zoom- und Wärmetasten verwenden. Der Entfernungsmesser erfasst das erste Hindernis bis 450 m.
+  - Rote Winkel kennzeichnen sichtbare Gegner, Doppelwinkel einen schussbereiten Werfer und Klammern ein Fahrzeug. Die Warnung zeigt die Richtung einer anfliegenden Rakete. Nach dem Abschuss lässt sie sich durch Bremsen oder Lenken abschütteln.
+  - Die Front ist stärker gepanzert als Flanken und Heck. Bei schweren Treffern können Kette, Motor oder Turm kurz ausfallen. Holzsperren lassen sich überrollen, Mauern und abgestellte Wagen mit der Kanone räumen.
+  - An der Messstrecke zum Waschplatz abbiegen oder am Werkring zwischen Unterführung und Ostring wählen. Unter dem Glasdach bremsen und mit **F / A** aussteigen. Bei belegtem Ausstieg etwas vor- oder zurücksetzen.
+
+Die Gefechtsstellungen gehören zu neu gestarteten Einsätzen. Frühere Kontrollpunkte behalten ihre bisherige Besatzung und ihre freien Wege. `node tests/thun-richtstand.mjs` prüft die Bedienung und die Sperren. `node tests/thun-stahlgewitter.mjs` fährt alle drei Strecken auf jeder Schwierigkeit vom Ufer bis zum Missionsbericht.
 
 ## 10 · Schwarzer Himmel
 

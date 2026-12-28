@@ -38,7 +38,10 @@ export function vorbereiten(s,id,carry=[]){
   s.sw.auftakt={tv:false,nei:false,ausgeruestet:false}
  }
  if(m.n===3)s.sw.strasse=2
- if(m.n===11){s.items=thunerWaffen();s.sw.vergleich=null}
+ if(m.n===11){
+  s.items=thunerWaffen();s.sw.vergleich=null
+  s.sw.werk={version:1,funk:0,ziel:[],flug:[]}
+ }
  if(m.n===12)s.sw.sendeschritt=0
  auslagenFuellen(s,m)
  s.sw.fussplan=1

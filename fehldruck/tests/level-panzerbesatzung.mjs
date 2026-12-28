@@ -102,7 +102,7 @@ for(const id of ['swiss06','swiss10','swiss11','swiss13']){
  for(const v of s.sw.konvoi.filter(v=>!gepanzert(v)))for(const i of v.sitze)
   assert.equal(inDeckung(s,s.enemies[i]),!vorOrt(v),v.id)
 }
-assert.equal(count,9)
+assert.equal(count,17)
 console.log(count,'gepanzert,',personen,'Sitze geprüft')
 // Im regulären Einsatz bleiben die Panzer besetzt. Die Öffnungsphase
 // wird zusätzlich über dieselbe Tür-, Sitz- und Speicherlogik angestossen.

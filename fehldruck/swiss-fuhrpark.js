@@ -35,6 +35,19 @@ export function eigeneWanne(s,p,x,z,r){
  const rand=abstand({x,z})
  return rand<r&&rand<=abstand(p)
 }
+// Bei der Vorführmaschine hält die Bugplatte mehr aus als Flanke und
+// Motorraum. Der Winkel kommt vom Geschoss, nicht vom gegnerischen Turm.
+export function panzerTreffer(s,v,kraft,dir,emit){
+ if(v.kind!=='tank'||!s.sw.werk)return fahrzeugSchaden(s,v,kraft,emit)
+ const front=dir.z*Math.cos(v.yaw)-dir.x*Math.sin(v.yaw)
+ const faktor=front>.55?.36:front<-.55?.79:.57
+ if(kraft>=30&&front<=.55){
+  if(front<-.55)v.motorBis=s.t+3.6
+  else if(dir.y<-.003)v.turmBis=s.t+1.65
+  else v.ketteBis=s.t+2.7
+ }
+ return fahrzeugSchaden(s,v,Math.round(kraft*faktor),emit)
+}
 export function fahrzeugSchaden(s,v,schaden,emit=()=>{}){
  if(!vorOrt(v)||v.hp<=0||!Number.isFinite(schaden)||schaden<=0||['gondel','kabine'].includes(v.kind))return false
  v.hp=Math.max(0,v.hp-schaden)

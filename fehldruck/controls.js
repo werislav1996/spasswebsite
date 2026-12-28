@@ -331,9 +331,9 @@ export function input(getState,getOptions,pause){
   if(button?.hidden||button?.getAttribute('aria-disabled')==='true')return
   const s=getState(),g=current(s.w)
   const q={kind,x,y,button,start:at(e),target:button||e.target}
-  if(kind==='swap'&&(s.sw?.seat==='ac'||s.hof?.luft?.art==='ac')){
+  if(kind==='swap'&&(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')){
    e.preventDefault()
-   if(tapAim&&(s.hof?.luft??s.sw.ride.flotte.find(v=>v.kind==='ac')).stufe===2){
+   if(tapAim&&(s.hof?.luft??s.sw.ride.flotte.find(v=>v.kind===s.sw.seat)).stufe===2){
     tapAim=false;keep(e,'tapAim',false)
     touch.querySelector('[data-key=aim]').classList.remove('on')
    }
@@ -480,7 +480,7 @@ export function input(getState,getOptions,pause){
    i.dx=(i.dx||0)/factor;i.dy=(i.dy||0)/factor
   }
   if(i.wheel){
-   if(s.sw?.seat==='ac'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
+   if(s.sw?.seat==='ac'||s.sw?.seat==='tank'||s.hof?.luft?.art==='ac')i.zoomStep=-Math.sign(i.wheel)
    else if(!(s.sw?.n===3&&s.sw.seat))i.slot=nextWeapon(s,i.wheel)
    delete i.wheel
   }

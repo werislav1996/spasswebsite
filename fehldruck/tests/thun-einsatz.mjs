@@ -32,8 +32,8 @@ for(const name of wahl){
  s.difficulty='normal'
  const total=s.enemies.length,wechsel=[],passagen=[],aufnahmen=new Set()
  let sicht,beleg=0,kamera=0,wieder=false,start,halt,rueck=0
- assert.equal(s.enemies.filter(e=>!e.sw.reserve&&!e.sw.übernahme).length,34)
- assert.equal(total,42+carry.reduce((a,b)=>a+b.sitze.length,0))
+ assert.equal(s.enemies.filter(e=>!e.sw.reserve&&!e.sw.übernahme).length,59)
+ assert.equal(total,67+carry.reduce((a,b)=>a+b.sitze.length,0))
  const laden=()=>{
   const q=lesen(JSON.stringify(s))
   assert(q,'Stand '+name+' '+ort(p))

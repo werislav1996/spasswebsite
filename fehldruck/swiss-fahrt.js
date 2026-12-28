@@ -20,6 +20,8 @@ import {platzBereit,platzStart,platzEnde,flugauftrag,pruefeFlugplatz} from './sw
 import {zeitleiste,flugfaktor} from './swiss-orbit.js'
 import {abwehrGueltig} from './swiss-bordabwehr.js'
 import {glasbruch} from './swiss-glas.js'
+import {durchbruch} from './swiss-thun-sperren.js'
+import {karte} from './swiss-karte.js'
 import {aimHit,schussbahn,active,injure,notice} from './combat.js'
 import {paveWeg,landung} from './swiss-pave-route.js'
 import {einbau,bugFeuer,bugDaten,alteBugDaten,paveSitz,paveUhren,paveFlug} from './swiss-pave-waffen.js'
@@ -40,7 +42,7 @@ const meldung=(emit,text)=>emit({type:'hint',text,duration:3.15})
 const hilfe={
  car:'W / S · Gas und Bremse     A / D · Lenken     B · Rückblick',
  heli:'Seitengeschütz · Feuer   ·   Zielen für Zoom   ·   B wechselt die Ladung',
- tank:'W / S · Fahren     A / D · Wenden     Blick · Turm     B · Kanone / MG',
+ tank:'WASD · Fahren    B · Kanone / MG    Rad / M · Zoom    R · Wärmebild',
  ac:'B / RB · Bordwaffe   ·   Mausrad / Y / Zoom · 53° / 15° / 5°',
  gondel:'In der Kabine frei bewegen · Ausstieg an der Haltestelle',
  kabine:'Aufzug · In der Kabine frei bewegen'
@@ -238,6 +240,7 @@ export function einsteigen(s,map,emit=()=>{}){
   if(!ende){meldung(emit,'Ausstieg belegt · Fahrzeug versetzen');return false}
   flugschutzEnde(v)
   v.ausgang=ende;v.state='aus';v.zeit=0;v.speed=0;v.zoom=false
+  if(v.kind==='tank'){v.stufe=0;v.zielen=v.waerme=false;antrieb(v).glas=0}
   if(dachWaffe(v)){v.dach.sperre=true;v.look=false}
   if(v.kind==='ac'){v.stufe=v.stoss=0;v.abzug=v.sperre=v.zielen=false}
   if(strasse(v)){
@@ -301,7 +304,7 @@ function strassenfahrt(s,map,v,i,dt,emit){
  fest(s.p,fahrer(v))
  if(!panzer)s.p.eye=1.509
  // Auf einer Ausweichstrecke zählen nur die wirklich angefahrenen Orte.
- for(const key of (panzer?['ostring']:['ufer','obst'])){
+ for(const key of (panzer?['ostring','waschplatz']:['ufer','obst'])){
   for(const a of map.routes[key]||[])if(a.phase&&len(a,v)<18)phase(s,a.phase)
  }
  for(const id of (panzer?['tank']:['car1','car2'])){
@@ -439,10 +442,15 @@ function schiessen(s,map,v,i,dt,emit){
  }else{
   if(auto&&(v.look||v.dach.sperre||v.dach.blockiert))return
   if(i.alt&&!auto){
+   // Die gewählte Waffe bleibt die Schnittstelle für Abzug und Instrumente.
+   if(v.kind==='tank'){
+    const andere=v.zweitwaffe??={reload:0,heat:0,hot:false}
+    for(const k of ['reload','heat','hot'])[v[k],andere[k]]=[andere[k],v[k]]
+   }
    v.secondary=!v.secondary
    sound(emit,'latch')
   }
-  v.zoom=!!i.aim
+  if(v.kind!=='tank')v.zoom=!!i.aim
   if(v.kind==='heli'&&!heliSchuss(v,i,dt))return
   if(!(i.fire||i.pressed)||v.hot||v.reload>0||i.inputLocked||i.use||v.state!=='fahrt')return
  }
@@ -501,6 +509,17 @@ function einschlag(s,q,hit,emit){
  const spur=q.version===4?{pave:q.pave,schuss:q.nr,version:4,wasser:!!hit.wasser,seite:q.seite,
   fahrzeug:hit.body?.fahrzeug,teil:hit.body?.kind}:null
  const p=hit.at,w=hit.body?.fahrzeug,dir=q.richtung,a=add(p,dir,-.035)
+ if(q.art==='tank'&&s.sw.werk){
+  if(radius){
+   const getroffen=karte(s.op).sperren.filter(b=>{
+    if(b===hit.body)return true
+    if(s.damage[b.damageId]||len(a,b)>radius+b.d)return false
+    const nah={x:clamp(a.x,b.left,b.right),y:clamp(a.y,b.low,b.high),z:clamp(a.z,b.back,b.front)}
+    return len(a,nah)<radius&&clear(s,a,nah)
+   })
+   for(const b of getroffen)durchbruch(s,b,emit)
+  }else if(hit.body?.werkTeil&&hit.body.mat==='wood')durchbruch(s,hit.body,emit)
+ }
  if(w)bordtreffer(s,q,w,kraft,emit,p,!!hit.body.station,true)
  // Deckung am Einschlagszeitpunkt prüfen. Auch indirekte Treffer gehen durch die Bordbilanz.
  if(radius)panzerDruck(s,a,radius,kraft,w,(id,wert,at)=>bordtreffer(s,q,id,wert,emit,at))
@@ -561,6 +580,10 @@ function flugzeit(s,dt,emit){
   }
  }
 }
+function kuehlen(w,dt){
+ w.heat=Math.max(0,w.heat-dt*(w.hot?.31:.13))
+ if(w.heat<=.26)w.hot=false
+}
 // dt läuft in Welttakten, real in Spielergeschosszeit und move auf der
 // Bewegungsuhr. Daher kein zweites Anwenden des Fokusfaktors.
 export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
@@ -575,11 +598,17 @@ export function fahren(s,map,i={},dt,real,emit=()=>{},move=real){
   if(lauf(v)&&['bereit','halt','abgestellt'].includes(v.state))v.door=clamp(v.door+dt*2.1)
   v.pull=Math.max(0,v.pull-real*3.75)
   if(v.kind==='ac')bordUhren(v,dt)
-  if(v.kind==='tank'&&v.reload>.49&&v.reload-dt<=.49)sound(emit,'chainLoad',v)
+  if(v.kind==='tank'){
+   const rest=(v.secondary?v.zweitwaffe:v)?.reload
+   if(rest>.49&&rest-dt<=.49)sound(emit,'chainLoad',v)
+   if(v.zweitwaffe){
+    v.zweitwaffe.reload=Math.max(0,v.zweitwaffe.reload-dt)
+    kuehlen(v.zweitwaffe,dt)
+   }
+  }
   v.reload=Math.max(0,v.reload-dt)
   if(dachWaffe(v)){dachUhren(v,dt,emit,v.id===s.sw.seat);continue}
-  v.heat=Math.max(0,v.heat-dt*(v.hot?.31:.13))
-  if(v.heat<=.26)v.hot=false
+  kuehlen(v,dt)
  }
  const v=eigeneFahrt(s)
  if(!v)return false
@@ -634,6 +663,13 @@ export function pruefeFahrt(s,map){
   if(!z(v.yaw,7)||!z(v.turret,7)||!z(v.pitch,1.6)||!z(v.bank,.3)||!z(v.speed,40)||!zahl(v.km,1e7)||!zahl(v.door,1)||!z(v.steer,1.01))return false
   if(!zahl(v.heat,1)||!zahl(v.pull,1)||!zahl(v.reload,3)||!z(v.hit,1e7)||!zahl(v.meter,fahrweg(map,v).sum+.01))return false
   if(['hot','reverse','secondary','zoom','look','bremse'].some(k=>typeof v[k]!=='boolean'))return false
+  if(v.kind==='tank'){
+   const w=v.zweitwaffe
+   if(w!==undefined&&(!w||!zahl(w.reload,2.6)||!zahl(w.heat,1)||typeof w.hot!=='boolean'))return false
+   if(v.stufe!==undefined&&![0,1,2].includes(v.stufe))return false
+   if(['motorBis','turmBis','ketteBis'].some(k=>v[k]!==undefined&&!zahl(v[k],s.t+3.61)))return false
+   if(['zielen','waerme'].some(k=>v[k]!==undefined&&typeof v[k]!=='boolean'))return false
+  }
   if(!['bereit','ein','fahrt','halt','aus','ruf','abgestellt'].includes(v.state)||v.state==='ruf'&&!lauf(v))return false
   if(['ein','fahrt','halt','aus'].includes(v.state)!==(v.id===seat))return false
   if(v.id===seat&&v.state!=='ein'&&s.sw.belegt!==seat)return false
