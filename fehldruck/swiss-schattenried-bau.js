@@ -26,8 +26,9 @@ function flaechen(m){
  const matte=(name,l,r,t,b)=>feld(name,l,r,t,b,1,'wet',0x435748,23)
  const hof=(name,l,r,t,b,ph)=>feld(name,l,r,t,b,ph,'concrete',0x626d71,5)
  hof('Westzufahrt',-225,-168.5,-35,-18,1)
+ matte('Waldsaum',-234,-192,-139,-125)
  matte('Waldsaum',-234,-101.5,-125,-97)
- matte('Wehrmatte',-233,-176,-97,-36)
+ matte('Wehrmatte',-234,-176,-97,-36)
  matte('Feldrain',-251,-192,-36,-13)
  matte('Zaunmatte',-176,-120,-97,-50.5)
  // Zwischen Torplatz und Drahtzaun reicht die Wiese bis zur Ostflucht von H1.
@@ -59,6 +60,19 @@ function flaechen(m){
  hof('Talzufahrt',218,243,-158,-122,5)
  hof('Helivorfeld',243,307,-197,-151,5)
  hof('Betriebshof',136,252,136,205.5,5)
+ // Die Zuschnitte laufen zuletzt, damit Torplatz, Rollweg und die
+ // Fundamente ihren Belag behalten. Am Rolltor bis zum Drahtzaun
+ // durchziehen, einschliesslich der schmalen Fuge bei z=-36 bis -35.
+ matte('Wehrmatte',-192,-168.5,-50.5,-35)
+ matte('Feldrain',-251,-220,-13,20)
+ matte('Feldrain',-220,-173,-18,81)
+ matte('Vorfeldwiese',-173,-101,2,81)
+ // Rücksprung an der geschlossenen Frachtfassade. Der Anschluss an
+ // die Servicezufahrt und das südliche Pistenband bleiben offen.
+ m.wiesenrand=[[-192,-125,-192,-139,0],[-192,-139,-234,-139,0],
+  [-234,-139,-234,-36,0],[-234,-36,-251,-36,0],
+  [-251,-36,-251,20,0],[-251,20,-220,20,0],[-220,20,-220,81,0],
+  [-220,81,-134,81,0]]
 }
 
 function treppen(m){

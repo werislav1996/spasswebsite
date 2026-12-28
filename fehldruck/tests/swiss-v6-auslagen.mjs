@@ -142,4 +142,18 @@ assert.equal(selten.size,13)
 assert.equal(sum-reserven-arsenal,36)
 assert.equal(arsenal,23)
 assert.equal(reserven,16)
+// Alte Positionen neben der Garagenkiste bleiben frei. Nur bei einer
+// Überlappung mit der versetzten Kiste ist eine Korrektur nötig.
+for(const z of [8.6,9.72,14.7]){
+ const s=neu('swiss04')
+ s.sw.ortsplan=1
+ Object.assign(s.p,{x:10.77,y:0,z,ground:true})
+ const q=gueltig(s)
+ assert.equal(q.sw.ortsplan,2)
+ assert(stand(q,q.p.x,q.p.y,q.p.z))
+ assert.equal(q.p.x,s.p.x)
+ if(z===9.72)assert(q.p.z<z&&q.p.z>z-1)
+ else assert.equal(q.p.z,z)
+ assert.equal(gueltig(q).p.z,q.p.z)
+}
 console.log(sum,'Gehproben mit Tausch und Rücktausch, davon',selten.size,'seltene Spinde und',reserven,'Reservefächer',alt?'mit 13 älteren Spielständen':'')

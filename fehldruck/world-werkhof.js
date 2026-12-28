@@ -1,5 +1,6 @@
 import {waermeVisier} from './swiss-waerme.js'
 import {werkhof} from './werkhof-plan.js'
+import {torbild} from './swiss-hallentore.js'
 import {pressKit,black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
 import {stairwork} from './world.js'
 import {modell} from './swiss-cockpit-modelle.js'
@@ -43,6 +44,32 @@ function ersatzteile({box,cyl},x,y,z){
    else for(const d of [-1,1])cyl(x,h+.34,fach+d*.091,.115,.139,.115,steel,6)
   }
  }
+}
+function einfahrt({box,flat,sign},{x,z,w,quer,a}){
+ // u entlang der Einfahrt, t zum Hof. Licht statt einer festen Schranke,
+ // damit der Anmarsch und die Schusslinie durch das Tor offen bleiben.
+ const winkel=quer?0:a*R
+ const B=(u,y,t,b,h,d,c,stil=6)=>box(x+(quer?u:a*t),y,z+(quer?a*t:u),quer?b:d,h,quer?d:b,c,stil)
+ const F=(u,y,t,b,d,c,stil=4)=>flat(x+(quer?u:a*t),y,z+(quer?a*t:u),quer?b:d,quer?d:b,c,stil)
+ F(0,.016,.42,w,1.34,charcoal)
+ F(0,.02,0,w,.21,red,12)
+ F(0,.02,.99,w,.09,white)
+ const n=Math.round(w/1.05)
+ for(let j=0;j<n;j++)F(((j+.5)/n-.5)*w,.021,.53,w/n-.08,.51,j%2?paper:red)
+ for(const i of [-1,1]){
+  const u=i*(w/2+.15),v=i*(w/2+1.27)
+  B(u,1.26,-.06,.28,2.52,.26,slate)
+  B(u,.41,.09,.27,.82,.07,gelb,11)
+  B(u,1.65,.088,.085,1.37,.05,red,12)
+  B(v,1.93,-.11,1.85,.52,.18,charcoal)
+  sign('KEIN AUSGANG',x+(quer?v:0),1.93,z+(quer?0:v),1.76,.43,winkel,white,red)
+ }
+ for(const y of [.31,.91]){
+  B(0,y,0,w+.05,.026,.026,0xff4534,12)
+  B(0,y,0,w+.05,.091,.054,red,13)
+ }
+ for(const u of quer?[-4,4]:[0])
+  sign('SPERRZONE',x+(quer?u:a*1.83),.024,z+(quer?a*1.83:u),4.5,.89,winkel,paper,red,0,-R)
 }
 export function baueWerkhof(scene){
  const T=globalThis.THREE,root=new T.Group(),himmel=scene.background
@@ -90,6 +117,9 @@ export function baueWerkhof(scene){
     sign(({hq:'HQ',halle:'01',lager:'02'})[art],x,y+.21,z,6,4,0,white,c,0,-R)
     for(let j=-1;j<=1;j++)box(x+w*.34,y+.34,z+j*2.42,1.32,.39,1.27,slate,6)
    }
+  }else if(art==='sturz'){
+   // Die unteren 76 cm belegt das gerollte Tor mit Antrieb und Lichtleiste.
+   if(h>.76)box(x,y+.38,z,w,h-.76,d,slate,6)
   }else if(art==='wand'){
    const innen=Math.abs(x)<9&&z>0&&z<15
    box(x,y,z,w,h,d,innen?0xd8cdb4:h>5?0x81909a:0xb5afa4,5)
@@ -171,6 +201,8 @@ export function baueWerkhof(scene){
    if(art==='tor'||art==='portal'||art==='sperre')box(x,1,z,w+.03,.22,d+.03,red)
   }
  }
+ torbild(k,werkhof)
+ for(const grenze of werkhof.sperrlinien)einfahrt(k,grenze)
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
  stairwork(k,werkhof.ramps,werkhof.rails,true)
  for(const [l,r,a,b] of werkhof.ramps)for(let i=0;i<24;i++){
@@ -191,10 +223,15 @@ export function baueWerkhof(scene){
   for(const z of [2.8,10])box(a*4,3.65,z,4.8,.12,.25,white,12)
   for(const z of [26,32])cyl(a*3.72,2.12,z,.28,3.84,.28,blau,7)
  }
- schild('01   FAHRZEUGHALLE',-20.08,5.48,-5.1,8.2,.95,R,blau)
- box(-20.2,5.46,-5.1,.21,1.12,9.2,blau)
- schild('02   MATERIAL',23.65,5.76,0,8,1.07,-R,gelb,black)
- box(23.79,5.76,0,.22,1.25,9.9,gelb)
+ schild('01   FAHRZEUGHALLE',-20.08,5.48,-5,8.2,.88,R,blau)
+ box(-20.2,5.48,-5,.21,.99,9.2,blau)
+ schild('01   WERKSTATT',-39.74,5.21,1,3.83,.55,-R,blau)
+ schild('02   MATERIAL',23.65,6.43,0,8,1.07,-R,gelb,black)
+ box(23.79,6.43,0,.22,1.25,9.9,gelb)
+ schild('EINGANG  →',19.92,1.32,-2.34,3.2,.56,-R,gelb,black)
+ box(20,1.32,-2.34,.14,.67,3.36,slate)
+ box(17.8,3.55,7.5,.14,.62,4.2,gelb)
+ schild('02   LAGER',17.72,3.55,7.5,4.12,.56,-R,gelb,black)
  schild('GALERIE',19.92,4.7,-7.35,2.46,.5,-R,black)
  box(20,4.69,-7.35,.12,.57,2.54,slate)
  schild('SALZ  /  03',-26.76,2.65,-26.8,4.1,.64,R)
@@ -235,8 +272,7 @@ export function baueWerkhof(scene){
  for(let i=0;i<2;i++)for(let j=0;j<28;j++)flat(-3+j*.22,.018,27+i*4,.165,.6,charcoal,7)
  for(let j=0;j<7;j++)box(-30+j*.5,1.57,-10.72,.11,.65,.15,j%2?red:steel)
  for(let j=0;j<8;j++)box(1.65,1.28+j*.46,-28,.12,.48,.16,j%2?paper:red)
- for(const z of [13,-21])for(const x of [-43.45,43.45])schild('HQ',x,1.52,z,1.45,.72,x>0?-R:R,red)
- for(const x of [-43.6,43.6])for(const z of [13,-21])box(x,1.25,z,.24,2.5,.24,steel)
+ for(const z of [10,-23.45])for(const x of [-43.67,43.67])schild('HQ',x,1.52,z,1.45,.72,x>0?-R:R,red)
  // Baugleis, Fahrdraht und Blockrand ausserhalb des Rundwegs.
  box(-68,14,-27,6.2,28,19,0x71818b,5)
  for(const x of [-59,-57.5])box(x,0,0,.16,.23,130,steel)

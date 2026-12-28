@@ -26,6 +26,20 @@ export function werkPlan(m,{solid}){
   const {phase,y}=m.nodes[name]
   m.podeste.push({name,x:(l+r)/2,z:(v+t)/2,w:r-l,d:v-t,y,phase,mat:'concrete',ortsbelag:true,farbe:kies,stil:17})
  }
+ // Auf Werkhöhe müssen auch die Wiesen eine Trefferfläche haben.
+ // Die Kanten folgen der Prüfhalle, dem Kiesbogen und dem Lager im Norden.
+ const {phase,y}=m.nodes.Messstrecke
+ for(const [name,l,r,t,v] of [
+  ['Westwiese',50,72,-39.3,-3],['Westwiese',72,86,-39.3,11.5],
+  ['Nordwiese',86,103.5,-39.3,-37],['Nordwiese',103.5,135.5,-51,-37],
+  ['Südrain',76,135,36.5,49.5]
+ ]){
+  m.podeste.push({name,x:(l+r)/2,z:(v+t)/2,w:r-l,d:v-t,y,phase,mat:'wet',ortsbelag:true,farbe:wiese,stil:23})
+ }
+ m.wiesenrand=[[50,-3,50,-39.3,y],[50,-39.3,103.5,-39.3,y],
+  [103.5,-39.3,103.5,-51,y],[103.5,-51,135.5,-51,y],
+  [135.5,-51,135.5,2,y],[76,45,76,49.5,y],
+  [76,49.5,135,49.5,y],[135,49.5,135,40,y]]
  const block=(name,x,z,w,d,h,farbe,stil=6,mat='metal',y=6)=>
   solid('sbau',x,y+h/2,z,w,h,d,mat,{bau:true,farbe,stil,name})
  for(const [x,z,a] of schilder)for(const s of [-1,1])

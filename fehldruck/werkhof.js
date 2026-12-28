@@ -4,7 +4,7 @@ import {observe} from './dienst-trupp.js'
 import {gehfaehig,haende} from './impact-pose.js'
 import {stand,clear,eyes,dist,angle,face,move,path,clamp,sound,smokeFree} from './space.js'
 import {resetTrigger} from './weapons.js'
-import {aggregat,plaetze,tore,punkt,routen} from './werkhof-plan.js'
+import {aggregat,plaetze,tore,punkt,routen,ausserhalbHof} from './werkhof-plan.js'
 import {plan,platz,fern,verzeichnis} from './werkhof-wellen.js'
 import {fahrdienst,fahrzeug} from './werkhof-fahrzeuge.js'
 import {luftSchritt,endeLuft,blick} from './werkhof-luft.js'
@@ -187,7 +187,7 @@ function angriff(s,e,dt,emit){
    if(e.fest>=2){
     e.weg=1-e.weg;e.etappe=wege.length-2;e.platz=(e.platz+1)%plaetze.length;e.auftrag=true
    }
-   if(e.fest>=4&&(Math.abs(e.x)>43.6||Math.abs(e.z)>37.6)&&verdeckt(s,e)){
+   if(e.fest>=4&&ausserhalbHof(e.x,e.z)&&verdeckt(s,e)){
     e.escaped=true;e.ersetzt=true
     h.nach.push({id:e.typ,front:e.front,weg:e.weg,platz:e.platz,sabotage:true,ab:h.zeit+.8})
     return true

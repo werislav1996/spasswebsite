@@ -60,6 +60,23 @@ function korrigiere(s,m,p){
   if(s.sw.ortsplan===2)return
  }
  if(passt(p))return
+ // Alte Standorte direkt am Rand oder hinter der versetzten Kiste
+ // höchstens einen Meter auf derselben Ebene korrigieren. Der alte
+ // Ortsumbau darf bei einem Stand aus Version 1 nicht erneut laufen.
+ if(m.wiesenrand||m.n===4){
+  const neu=b=>m.n===4?b.auslage==='swiss04/Doppelgarage/auslage':m.wiesenrand.includes(b.gelaender)
+  const h=p.crouch?1.12:1.76
+  if(!stand(s,p.x,p.y,p.z,.32,h)&&stand(s,p.x,p.y,p.z,.32,h,neu)){
+   for(let i=1;i<=20;i++)for(let j=0;j<16;j++){
+    const a=j*Math.PI/8,q={x:p.x+i*.05*Math.cos(a),y:p.y,z:p.z+i*.05*Math.sin(a)}
+    if(!passt(q))continue
+    Object.assign(p,q)
+    if(p!==s.p&&Array.isArray(p.route))p.route=[]
+    return
+   }
+  }
+  if(s.sw.ortsplan===1)return
+ }
  let best,abstand=Infinity
  // Bern bis Ortsplan 1. Die Galerie und die Tür bleiben am Platz, nur der
  // untere Antritt und das Kamerafahrwerk daneben haben sich verschoben.
@@ -116,7 +133,7 @@ export function ortsstand(s,m){
  const version=m.ortsplan??1
  if(s.sw.ortsplan===version)return true
  if(s.sw.ortsplan!==undefined&&!(Number.isInteger(s.sw.ortsplan)&&s.sw.ortsplan>=1&&s.sw.ortsplan<version))return false
- if(abschnitte[m.n]||m.n===7){
+ if(abschnitte[m.n]||m.n===7||m.wiesenrand){
   if(!s.sw.seat&&!s.transit&&!s.p.motion&&s.p.ground)korrigiere(s,m,s.p)
   for(const e of s.enemies)if(e.hp>0&&!e.board&&!e.schlaf)korrigiere(s,m,e)
  }

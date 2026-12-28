@@ -3,6 +3,11 @@
 import {wegAchse,profilFeld} from './swiss-roehren.js'
 import {holmKoerper} from './swiss-schoellenen-profil.js'
 
+// Die durchgehenden Handläufe der Standardrampen schliessen bündig an
+// das Podestgeländer an. Schon ein kleiner Überstand fängt die Figur
+// nach einem schrägen Sprung am ersten Tritt.
+export const holmbreite=.08
+
 const gleich=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<.001
 function rampe([l,r,t,f,achse,y,Y,n]){
  const x=achse==='x'
@@ -40,7 +45,8 @@ function bauteile(m,q){
   m.treppensperren.push(platte)
  }
  for(const {v,von,bis} of q.seiten){
-  const holm=holmKoerper('Treppenholm',laufpunkt(q,von,v,.51),laufpunkt(q,bis,v,.51),.089,1.13)
+  const breite=q.rampe&&!m.stiegen?holmbreite:.089
+  const holm=holmKoerper('Treppenholm',laufpunkt(q,von,v,.51),laufpunkt(q,bis,v,.51),breite,1.13)
   holm.nurKoerper=holm.sicherung=true
   m.treppensperren.push(holm)
   if(!q.standard||q.rampe)continue

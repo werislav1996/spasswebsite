@@ -111,16 +111,28 @@ export function einbauten(m){
   sortierBau(m)
   break
  case 3:
-  // Drei Grünflächen im Werkareal. Die Umfahrung nördlich des Hofs
+  // Grünflächen im Werkareal. Die Umfahrung nördlich des Hofs
   // bleibt jenseits des Geländers und bekommt keine neue Zufahrt.
   wiese('Reifenannahme',2803,2823,33,78,4,0x4b6144)
   wiese('Servicewiese',2857,2913.5,25,78,4,0x50664a)
   wiese('Montagewiese',2942.5,2984,9.5,70,5,0x4b6144)
+  // Von der Warenannahme um die Prüf- und Waschbahn bis zum Tor.
+  // Die ersten Bäume am Hang stehen südlich der Einfassung ab z=104.
+  wiese('Westwiese',2752.5,2774,25,98,4,0x4b6144)
+  wiese('Südrain',2752.5,2904,98,103,4,0x50664a)
+  wiese('Südrain',2904,2949,98,103,5,0x50664a)
+  wiese('Laderain',2949,2984,70,103,5,0x4b6144)
+  wiese('Laderain',2984,2999.8,66,103,5,0x4b6144)
   m.rails.push([2942.5,9.5,2984,9.5,0])
+  m.wiesenrand=[
+   [2752.5,25,2752.5,103,0],[2752.5,103,2999.8,103,0],
+   [2999.8,103,2999.8,27.4,0],[2999.8,27.4,3013,27.4,0],
+   [2761.5,8,2774,8,0],[2774,8,2774,4,0],[2774,4,2815.5,4,0]]
   B('Werkgrubenrand',2785.42,.14,83,.31,.28,5.2,0xd59732,11)
   B('Werkgrubenrand',2788.58,.14,83,.31,.28,5.2,0xd59732,11)
   break
  case 4:
+  m.ortsplan=2 // Waffenkiste in der Doppelgarage
   // Begehbares Verbundglas zwischen Galerie und Wohnzimmer. Die beiden
   // benachbarten Massivdecken enden am selben Rahmen wie die Strahlprüfung.
   {
@@ -245,5 +257,10 @@ export function einbauten(m){
  case 12:
   for(const x of [-260,-255,-250,-245])B('Ufermauer',x,.38,149.5-.045*(x+254)**2,4.98,.76,.45,0x898c78,17)
   break
+ }
+ // Dieselben Abschnitte identifizieren beim Laden genau die neuen Holme.
+ if(m.wiesenrand){
+  m.ortsplan=2
+  m.rails.push(...m.wiesenrand)
  }
 }

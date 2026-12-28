@@ -29,7 +29,7 @@ function pruefen(alt,quelle,versetzt=true){
  }
  const s=lesen(roh)
  assert(s,'Laden '+quelle)
- assert.equal(s.sw.ortsplan,1)
+ assert.equal(s.sw.ortsplan,2)
  assert.equal(s.sw.phase,alt.sw.phase)
  assert.deepEqual(s.sw.passed,alt.sw.passed)
  assert.deepEqual(s.sw.carry,alt.sw.carry)
@@ -59,6 +59,14 @@ for(const [x,z] of [[168,-8.1],[111,-22.13],[119,-37.76]]){
  const s=start('swiss10')
  Object.assign(s.p,{x,y:0,z,ground:true})
  pruefen(s,'Bürohof')
+}
+for(const [id,x,y,z] of [['swiss10',-233.9,0,-112],['swiss11',135.4,6,-21]]){
+ const s=start(id)
+ s.sw.ortsplan=1
+ Object.assign(s.p,{x,y,z,ground:true})
+ pruefen(s,'Früherer Wiesenrand')
+ s.p.x+=id==='swiss10'?1:-1
+ pruefen(s,'Freie Position neben dem Geländer',false)
 }
 for(const [x,z] of [[468,-151.5],[302,133.45],[554,-273.4],[173,24]]){
  const s=start('swiss11'),v=tank(s)

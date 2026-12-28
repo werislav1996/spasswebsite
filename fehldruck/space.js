@@ -1,5 +1,6 @@
 import {sicht} from './impact-pose.js'
-import {werkhof} from './werkhof-plan.js'
+import {werkhof,ausserhalbHof} from './werkhof-plan.js'
+import {holmbreite} from './swiss-treppen.js'
 import {trainingsplatz} from './trainingsart.js'
 import {hof} from './trainingshof.js'
 import {unterbau} from './arbeitsplatz.js'
@@ -125,9 +126,10 @@ function collisionMap({solids,decks,ramps,rails,treppensperren=[],treppenteile=[
  // Eine grobe Hülle pro Geländer/Treppe. Erst bei Schnitt prüfen wir die
  // einzelnen Stufen, Holme und Pfosten. Körper bleiben vor den Holmen stehen.
  const groups=[],barriers=[...treppensperren]
- for(const [x,z,xx,zz,y] of rails){
+ for(const gelaender of rails){
+  const [x,z,xx,zz,y]=gelaender
   const cx=(x+xx)/2,cz=(z+zz)/2,w=Math.abs(xx-x),d=Math.abs(zz-z),n=Math.ceil(Math.hypot(w,d)/2.1)
-  barriers.push({x:cx,y:y+.49,z:cz,w:w+.08,h:1.04,d:d+.08,sicherung:true})
+  barriers.push({x:cx,y:y+.49,z:cz,w:w+holmbreite,h:1.04,d:d+holmbreite,sicherung:true,gelaender})
   const parts=[.98,.43,.057].map((h,i)=>{
    const r=[.083,.045,.11][i];return box(cx,y+h,cz,w+r,r,d+r)
   })
@@ -308,7 +310,7 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
   // In der Kampagne je Achse bis zum Landeboden prüfen. Auch beim
   // Absteigen von einer Ablage muss der ganze Körper am Ziel Platz haben.
   const fuss=canFall&&p===s.p&&s.sw?Math.min(y,p.y):p.y
-  if(s.hof&&p===s.p&&(Math.abs(x)>43.6||Math.abs(z)>37.6))continue
+  if(s.hof&&p===s.p&&ausserhalbHof(x,z))continue
   if(!stand(s,x,fuss,z,r,h+(p.y-fuss))||!canFall&&y<p.y-.59)continue
   if(p!==s.p&&s.sw?.seat==='tank'&&eigeneWanne(s,p,x,z,r))continue
   p.x=x;p.z=z

@@ -11,7 +11,8 @@ const plan={
  3:[['Gastraum','uzi',2739.86,11.99,2,'kiste'],
      ['Servicehalle','akm',2838.91,0.76,0,'werkbank'],
      ['Ersatzteillager','rivet',2880.99,8.26,0,'spind']],
- 4:[['Doppelgarage','double',10.77,11.13,3,'kiste'],
+ // Neben dem Velobrett bleibt der Gang am Wagen auch mit der Kiste frei.
+ 4:[['Doppelgarage','double',10.77,10.18,3,'kiste'],
      ['Bibliothek','revolver',13.68,14.77,2,'werkbank'],
      ['Gartenhaus','bow',-31.76,-13.68,3,'spind']],
  5:[['Arkaden','lever',-144.26,-108.94,3,'kiste'],

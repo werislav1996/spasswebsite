@@ -12,6 +12,15 @@ export const tore={
  West:[[-51,-9],[-51,-6],[-51,-3]],
  Ost:[[51,5],[51,8],[51,11]]
 }
+// Einfahrt für die Wellen. Die roten Lichtschranken liegen auf der
+// Spielergrenze, die übrigen Seiten sind von den Hofmauern eingefasst.
+const randX=43.6,randZ=37.6
+export const ausserhalbHof=(x,z)=>Math.abs(x)>randX||Math.abs(z)>randZ
+const sperrlinien=[{x:0,z:-randZ,w:20,quer:true,a:1}]
+for(const a of [-1,1]){
+ sperrlinien.push({x:a*randX,z:-15.75,w:8.5,quer:false,a:-a},
+  {x:a*randX,z:18.75,w:10.5,quer:false,a:-a})
+}
 export const routen={
  Nord:[ [[-4,-40],[-4,-25],[-4,-10],[0,0],[0,4]],
         [[-4,-40],[-4,-24],[12,-17],[14.8,-7],[13,6],[6,7]] ],
@@ -79,7 +88,8 @@ dach('lager',31,0,14.7,22.6,7.82);dach('steg',21,7.5,6.4,5.1,3.85)
 // Das Büro schliesst gegen die Aussenwand ab. Der vordere Laufsteg bleibt frei.
 wand(30,-10.75,12,.29,3.74,4)
 teil('tisch',30,-8.6,3.7,1,1,4,'wood')
-for(const [x,z,h] of [[27,0,2.7],[28,7.7,1.4],[35,8.5,2.25],[17,-10,1.45],[-20,15,1.34],[22,24,1.34],[-18,-6,1.3],[-33,-20,2.1]]){
+// Die markierten Gassen aus dem HQ und die Mitte beider Buchten frei lassen.
+for(const [x,z,h] of [[27,0,2.7],[28,9.6,1.4],[35,8.5,2.25],[17,-10,1.45],[-20,15,1.34],[22,24,1.34],[-17.2,-8.8,1.3],[-33,-20,2.1]]){
  teil('palette',x,z,3,2,h,0,'wood')
 }
 teil('stapler',34.9,-1,1.65,3.4,2.3,0,'metal')
@@ -100,7 +110,27 @@ for(const x of [-4,4])for(const z of [26,32])teil('portal',x,z,.64,1,4.45,0,'met
 dach('wasch',0,29,9,7,4.45)
 wand(12,34,7,.3,3.3);wand(15.5,30,.3,8,3.3);wand(12,26,7,.3,3.3);dach('steg',12,30,7.5,8.4,3.3)
 for(const [x,z] of [[-26,27],[30,30],[25,-26]])teil('bus',x,z,2.4,5.7,2.6,0,'metal')
-export const werkhof={solids,decks,ramps,rails}
+// Die Pfosten stehen bereits im Grundriss. Sturz und Torbild verwenden
+// dieselben lichten Masse, auch unter Galerie und gedecktem Laufweg.
+const hallentore=[]
+function rolltor(x,von,bis,a,h,oben,tief){
+ const z=(von+bis)/2,w=bis-von
+ hallentore.push({x,y:0,z,w,h,a,tief,quer:false,art:'last'})
+ teil('sturz',x,z,tief,w,oben-h,h,'metal')
+}
+rolltor(-20.5,-9,-1,1,4.16,6,.54)
+rolltor(-20.5,1,9,1,4.16,6,.54)
+rolltor(-39.5,-1,3,-1,3.76,6,.42)
+rolltor(24,-9,-5.31,-1,2.98,3.76,.49)
+rolltor(24,-4.69,4.69,-1,4.88,7.8,.49)
+rolltor(24,5.31,10.19,-1,3.06,7.8,.49)
+// HQ und Waschstrasse besitzen bereits eigene Stürze und Portale.
+hallentore.push({x:0,y:0,z:1,w:4,h:2.76,a:-1,tief:.35,quer:true,art:'fuss'})
+for(const a of [-1,1]){
+ hallentore.push({x:8*a,y:0,z:7,w:3.4,h:2.76,a,tief:.35,quer:false,art:'fuss'},
+  {x:0,y:0,z:29+3*a,w:7.36,h:0,a,tief:1,quer:true,art:'last'})
+}
+export const werkhof={solids,decks,ramps,rails,hallentore,sperrlinien}
 export function hofBoden(x,z,y){
  if(Math.abs(x)>53||z>38||z< -54)return -50
  for(const [l,r,a,b] of ramps)if(x>=l&&x<=r&&z>=a&&z<=b)return 4*(b-z)/(b-a)
