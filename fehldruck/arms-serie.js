@@ -69,6 +69,9 @@ function schacht(a,y,z,griff){
  a.mag=group(a.body,...a.magHome);
  return a.mag;
 }
+export function klarsichtMagazin(g,a,n,h,d,w){
+ return kasten(g,a,n,null,h,d,w,0x557871,true);
+}
 function kasten(g,a,n,witness,h,d,w,c,glas=false,zweites=false){
  const lippe=teil(g,'Zubringerpatrone',0,4,0);
  barrel(lippe,brass,0,2,5.6,d-9);barrel(lippe,nickel,0,d/2-2,6,2);

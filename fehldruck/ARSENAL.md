@@ -1,8 +1,8 @@
 # FEHLDRUCK · Modelle, Ausbauten und Fundorte
 
-[Griffe, Optiken und Teilesuche in 2.3](WAFFENWERKSTATT-2.3.md) · [Vorderschäfte, Läufe und Mündungen in 2.2](WAFFENWERKSTATT-2.2.md) · [Magazine und Schäfte in 2.1](WAFFENWERKSTATT-2.1.md) · [Gehäuse, Schäfte und Trommeln in 2.0](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt) · [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
+[Gehäuse, Magazinkapazitäten und Schäfte in 2.4 und 2.5](WAFFENWERKSTATT-2.4-2.5.md) · [Griffe, Optiken und Teilesuche in 2.3](WAFFENWERKSTATT-2.3.md) · [Vorderschäfte, Läufe und Mündungen in 2.2](WAFFENWERKSTATT-2.2.md) · [Magazine und Schäfte in 2.1](WAFFENWERKSTATT-2.1.md) · [Gehäuse, Schäfte und Trommeln in 2.0](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt) · [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
 
-Die 3D-Werkstatt führt **63 Grundmodelle**. Der Schiessstand hat **64 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
+Die 3D-Werkstatt führt [**100 Grundmodelle**](ARSENAL100.md). Die P226 lässt sich am Schiessstand auch direkt als Paar ziehen. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
 
 Die [Fundortliste zu Update 4.0](UPDATE-4.md) zeigt die 16 neuen Modelle in Spielreihenfolge. Die [Übersicht zu den bisherigen 47 Modellen](ARSENAL47.md) nennt Kapazitäten, Schäfte und Optiken. Die folgenden Detailtabellen dokumentieren die 31 bisherigen Modelle und deren Fundorte vor der Erweiterung. Für die aktuelle Teilewahl gilt der Eintrag in der Werkstatt.
 

@@ -53,7 +53,7 @@ for(const id of Object.keys(schaefte)){
    const teil=bild.getObjectByName(namen(k))
    assert(teil&&teil.children.some(n=>n.isMesh),id+' '+k+' '+key)
    assert(!new THREE.Box3().setFromObject(teil).isEmpty())
-   assert.equal(bild.getObjectByName('Anker · Mündungsaufsatz').position.z,basis.z)
+   assert.equal(bild.getObjectByName('Anker · Mündungsaufsatz').position.z,basis.z-laufDelta({id,...q,gehaeuse:key}))
   }
  }
  assert(!benchModel(id).getObjectByName(namen(formenVorn[0]??'standard')))

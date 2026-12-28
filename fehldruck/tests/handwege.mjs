@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {W,rig,V,hand,lokal,matrix,nearMatrix,nah,probe} from './animationsprobe.mjs'
 import {canPair,config,setConfig,groups,validConfig} from '../ausruestung.js'
+import {einzeln100} from '../arsenal100-mechanik.js'
 import {setRounds} from '../munition.js'
 import {laeufe,schaefte} from '../werkstatt-teile.js'
 import {laufDelta} from '../arms-punkte.js'
@@ -108,9 +109,13 @@ for(const id of ids.filter(canPair))for(const schaft of schaefte[id]){
    p.phase(r,(j+.52)/r.hands.length)
    assert(!andere.getObjectByName('Ersatzmagazin')?.visible)
    assert(!andere.visible&&aktiv.visible)
-   if(id!=='revolver')assert(aktiv.getObjectByName('Ersatzmagazin').visible)
-   const lock=r.marks.find(m=>m[1]==='lock'&&m[2]===h)
-   p.phase(r,lock[0]/r.duration)
+   const einzeln=einzeln100(id)
+   if(einzeln){
+    assert(!aktiv.getObjectByName('Ersatzmagazin')?.visible)
+    assert.equal(r.marks.filter(m=>m[1]==='shell'&&m[2]===h).length,vorrat===1?1:cap)
+   }else if(id!=='revolver')assert(aktiv.getObjectByName('Ersatzmagazin').visible)
+   const voll=r.marks.findLast(m=>m[1]===(einzeln?'shell':'lock')&&m[2]===h)
+   p.phase(r,voll[0]/r.duration)
    assert.equal(h==='R'?g.mag:g.left,vorrat===1?1:cap)
   }
   p.phase(r,1);assert.equal(p.count(),sum)

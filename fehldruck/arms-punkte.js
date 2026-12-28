@@ -64,6 +64,9 @@ export const festerVorsprung=variant=>({kurier:126,kurz:-49,prisma:55,match:37,s
 export function laufDelta(g,variant=g.variant){
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
+ // Für verlängerte und schwere Läufe gilt deren eigene Aussenkontur.
+ if(g.gehaeuse==='ultrakurz'&&(!g.barrel||g.barrel==='standard'||g.barrel==='short'))
+  return -Math.round(m[0]*(g.barrel==='short'?1.12:.78));
  return g.barrel==='sleeve'?Math.round(m[2]*3.8):g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:g.barrel==='heavy'?12:g.barrel==='precision'?24:0;
 }
 export function aufsatzLaenge(g,variant=g.variant){

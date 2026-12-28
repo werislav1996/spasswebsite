@@ -256,7 +256,9 @@ export function hauptSpec(w,g=current(w),hand){
   }
   // Kurze Stützen sind bei Pistolen ein zusätzlicher Halt. Bei Langwaffen
   // liegt das Schussverhalten zwischen voller und entfernter Schulterstütze.
-  if(schaft==='folded'&&schaefte[g.id]?.[0]==='none')a={...a,ads:a.ads*1.02,kick:a.kick*.945};
+  if(schaft==='stumpf')a={...a,ads:a.ads*.91,kick:a.kick*1.065};
+  else if(schaft==='draht')a={...a,ads:a.ads*.96,kick:a.kick*(schaefte[g.id][0]==='none'?.9:1.035)};
+  else if(schaft==='folded'&&schaefte[g.id]?.[0]==='none')a={...a,ads:a.ads*1.02,kick:a.kick*.945};
   else if(['wire','light'].includes(schaft)&&schaefte[g.id]?.[0]==='none')a={...a,ads:a.ads*1.04,kick:a.kick*.89};
   else if(schaft==='light'||schaft==='folded')a={...a,ads:Math.max(b.ads*.72,a.ads*.84),kick:a.kick*1.12};
   else if(schaft==='none'&&schaefte[g.id]?.[0]!=='none')a={...a,ads:a.ads*.79,kick:a.kick*1.19};
@@ -266,7 +268,7 @@ export function hauptSpec(w,g=current(w),hand){
     a={...a,ads:a.ads*1.09,tactical:a.tactical*1.35,empty:a.empty*1.5,
       hint:'Vier Bolzen · die Stützhand spannt nach jedem Schuss. R wechselt die Kassette.'};
   }
-  const gross=['long','extra','pack','coupled'].includes(g.magazine),leicht=g.magazine==='light'||g.magazine==='box';
+  const gross=['long','extra','pack','coupled','stick','curve'].includes(g.magazine),leicht=g.magazine==='light'||g.magazine==='box';
   if(istTrommel(g.magazine)){
     const kurz=['compact','eagle','pistol','g18','b93','shield'].includes(g.id),mp=['mp','mp5','uzi','mp7','mp9','fmg9'].includes(g.id);
     const zusatz=g.magazine==='twin'?.085:0;

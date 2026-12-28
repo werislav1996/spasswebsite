@@ -4,10 +4,12 @@ import assert from 'node:assert/strict'
 import {probe,hand,lokal,W} from './animationsprobe.mjs'
 import {alle63} from './arsenal63-liste.mjs'
 import {gehaeuse,laeufe,schaefte,klappbar} from '../werkstatt-teile.js'
+import {laufDelta} from '../arms-punkte.js'
 import {groups,config,validConfig,capacity,setConfig} from '../ausruestung.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 const {benchModel}=await import('../arms.js')
-const bull=['carbine','sg550','akm','sg550sn','rotation']
+const neuerSitz=['mp','mp5','scar','g36c','aa12','m14ebr','g28']
+const bull=['carbine','sg550','akm','sg550sn','rotation',...neuerSitz]
 let rahmen=0,wechsel=0,bilder=0,stuetzen=0
 function sichtbar(b,name){
  const treffer=[]
@@ -16,11 +18,12 @@ function sichtbar(b,name){
 }
 for(const id of alle63){
  const g=W.makeGun(id),reihe=groups(g),wahl=reihe.find(o=>o.key==='gehaeuse')
- const standard=config(g)
+ const standard=config(g),heck=neuerSitz.includes(id)?'bullpup':'langrahmen'
  assert(!validConfig(g,null,{...standard,gehaeuse:'fremd'}))
  if(id==='shield'||id==='bar'){assert(!wahl);continue}
  assert.equal(wahl.label,'Gehäuse')
- assert.equal(wahl.options.length,3)
+ assert.equal(wahl.options.length,1+Object.keys(gehaeuse[id]).length)
+ assert(wahl.options.length===3||wahl.options.length===4)
  const alt=benchModel(id),vorn='Anker · Mündungsaufsatz'
  const name=k=>k==='none'?'Seriengehäuse':'Gehäuse · '+gehaeuse[id][k][0]
  const formen=Object.keys(gehaeuse[id])
@@ -35,17 +38,19 @@ for(const id of alle63){
   for(const k of [...formen,'none'])assert.equal(sichtbar(b,name(k)).length,+(key===k),id+' '+k)
   const gruppe=b.getObjectByName(name(key))
   assert(gruppe.children.some(o=>o.geometry?.attributes.paint),id+' '+key)
-  assert(b.getObjectByName(vorn).position.equals(alt.getObjectByName(vorn).position),id)
+  const ende=alt.getObjectByName(vorn).position.clone()
+  ende.z-=laufDelta({id,...c})
+  assert(b.getObjectByName(vorn).position.equals(ende),id)
   assert(alt.getObjectByName(name('none')))
   assert(W.commitConfig(p.w,c,p.s.t),id+' Einbau')
   const r=p.w.install
   assert(r,id+' Montage')
   for(const u of [.2,.6,.8,1.01]){
    p.phase(r,u)
-   if(bull.includes(id)&&key!=='kurzrahmen'){
+   if(bull.includes(id)&&(key===heck||r.before.gehaeuse===heck)){
     const m=p.b.getObjectByName('mag')
     if(u===.6)assert(m.position.x<-50&&m.position.y<-145,id+' am Griff vorbei')
-    if(u>=.6)assert.equal(m.position.z>0,key==='langrahmen',id+' neuer Magazinsitz')
+    if(u>=.6)assert.equal(m.position.z>0,key===heck,id+' neuer Magazinsitz')
    }
    const erwartet=u<.69?r.before.gehaeuse:key
    assert.equal(sichtbar(p.b,name(erwartet)).length,1,id+' bei '+u)
@@ -74,15 +79,20 @@ for(const id of alle63){
  if(!bull.includes(id)&&id!=='pump')continue
  for(const schaft of schaefte[id])for(const geklappt of klappbar(schaft)?[false,true]:[false]){
   const auswahl={...standard,schaft,geklappt}
-  const suchen=k=>benchModel(id,{...auswahl,gehaeuse:k}).getObjectByName(
-   schaft==='none'?'Abschlusskappe':schaft==='factory'?'Serienschaft':'Schaft · '+schaft)
-  const alt=suchen('none'),neu=suchen('langrahmen'),zurueck=suchen('none')
+  const suchen=k=>{
+   const modell=benchModel(id,{...auswahl,gehaeuse:k})
+   const name=schaft==='none'?'Abschlusskappe':'Schaft · '+schaft
+   const teil=modell.getObjectByName(name)??(schaft==='factory'&&modell.getObjectByName(id==='mp'?'Schulterstütze':'Serienschaft'))
+   assert(teil,id+' '+k+' '+schaft)
+   return teil
+  }
+  const alt=suchen('none'),neu=suchen(heck),zurueck=suchen('none')
   assert(neu.position.z>150,id+' '+schaft+' hinter der Zuführung')
   assert(alt.position.equals(zurueck.position)&&alt.scale.equals(zurueck.scale),id+' Schaft zurück')
   stuetzen++
  }
  for(const mag of capacity({id,magazine:'drum'})?['standard','drum']:['standard']){
-  const t=probe(id,60,{gehaeuse:'langrahmen',magazine:mag})
+  const t=probe(id,60,{gehaeuse:heck,magazine:mag})
   t.fill(1);t.draw()
   const teil=t.b.getObjectByName(id==='pump'?'Anker · Munition':'mag')
   assert(teil.position.z>0,id+' Magazinsitz hinten')
@@ -102,5 +112,5 @@ for(const id of alle63){
   assert(teil.position.z<0,id+' wieder vorne')
  }
 }
-assert.equal(rahmen,122)
+assert.equal(rahmen,162)
 console.log({rahmen,wechsel,bilder,stuetzen})

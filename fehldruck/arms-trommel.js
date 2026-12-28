@@ -131,6 +131,8 @@ export function querrolle(g,a,n){
 // Zwei Rollen mit gemeinsamem Zubringer. Die Grösse berücksichtigt
 // Griff, Magazinsitz und Stützhand des jeweiligen Modells.
 const haelften={
+ mp5:[-115,45,54],uzi:[-146,40,46],mp7:[-163,43,52],sg550:[-114,51,73],
+ aug:[-113,49,62],famas:[-109,48,61],m14ebr:[-116,50,74],stgw57:[-111,51,73],
  g18:[-145,36,47],mp:[-98,45,54],vector:[-108,43,55],
  akm:[-112,55,75],scar:[-102,52,71],g28:[-98,49,68],aa12:[-111,61,89]
 }

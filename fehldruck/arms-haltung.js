@@ -1,3 +1,4 @@
+import {imHeck} from './arms-rahmen.js'
 import {visierTeil} from './arms-optik.js';
 import {istTrommel} from './ausruestung.js'
 import {ladephase} from './arms-zeit.js';
@@ -38,7 +39,9 @@ export function seitenlage(a,g,view,front){
  const scale=Math.tan(fov*Math.PI/360),width=scale*ratio;
  const einzel=g.id==='flamer'?446:g.id==='shield'?420:g.id==='uzi'||g.id==='rotation'?364:trommel&&['g18','b93','mp7'].includes(g.id)?351:286;
  // Untere Schaftkappe und Magazin liegen vor der Auswahlleiste.
- const hoehe=paar?(trommel?606:g.magazine==='long'?490:stuetzen?480:426):einzel;
+ const tief=g.magazine==='stick'||g.magazine==='curve';
+ const hoehe=tief?(paar?735:g.magazine==='stick'?545:451):
+   paar?(trommel?606:g.magazine==='long'?490:stuetzen?480:426):einzel;
  const tiefe=Math.max(l*.923/(2*width*bildweite),.5*l*.283+hoehe/scale*.645);
  const d=tiefe+l*.078;
  // Eine leichte Verkürzung gibt dem Gehäuse in der Seitenansicht Tiefe.
@@ -54,7 +57,7 @@ export function seitenlage(a,g,view,front){
  const blick=paar&&trommel?side:mirror;
  turn.setFromEuler(angles.set(.175,blick*ang,blick*-.083,'YXZ'));
  pivot.set(0,-13,-radius).applyQuaternion(turn);
- const centre=(schmal?(stuetzen?.136:.12):g.id==='flamer'?.216:g.id==='uzi'||g.magazine==='long'||istTrommel(g.magazine)?.115:stuetzen?.095:.032)+(menu?.shift||0);
+ const centre=(tief?(paar?.307:.302):schmal?(stuetzen?.136:.12):g.id==='flamer'?.216:g.id==='uzi'||g.magazine==='long'||istTrommel(g.magazine)?.115:stuetzen?.095:.032)+(menu?.shift||0);
  nn.set((-.046*mirror+(paar?side*seitlich:0))*width*d,
    (centre+versatz*2.2+(paar&&trommel&&!oben&&!schmal?.175:0))*d*scale,-d*(paar&&(schmal||view.left?oben:!oben)?1.064:1)).sub(pivot);
  body.position.lerp(nn,blend);
@@ -384,7 +387,7 @@ export function ausgabeHands(a,g,v,main,off,track){
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);
     track(off.g,a.points[end],-20,2,-4,.12,.19,.55,snap);
     if(a.magHinten&&before.magazine===after.magazine&&
-       (before.gehaeuse==='langrahmen')!==(after.gehaeuse==='langrahmen'))
+       imHeck(id,before.gehaeuse)!==imHeck(id,after.gehaeuse))
      track(off.g,a.mag,...a.magHold,.18,.21,.67,pulse(seq,.03,.13,.79,.91));
     if(before.magazine!==after.magazine&&a.gurtrolle)kastenHand(a,off,track,seq);
     if(before.magazine!==after.magazine&&a.spare&&!a.gurtDeckel){

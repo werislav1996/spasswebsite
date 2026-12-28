@@ -55,7 +55,8 @@ for(const [i,id] of neu16.entries()){
  assert.equal(g.support,id==='s18'?'bipod':'none')
  assert.equal(c.optic,optiken[i].split(' ')[0])
  assert.deepEqual(werte('optic'),optiken[i].split(' '))
- assert.deepEqual(werte('magazine').map(magazine=>W.capacity({id,magazine})),groessen[i])
+ const zusaetze={fmg9:[36],svd:[10],m14ebr:[60,20],g28:[10],stgw57:[50],mp9:[40]}
+ assert.deepEqual(werte('magazine').map(magazine=>W.capacity({id,magazine})),[...groessen[i],...zusaetze[id]??[]])
  assert.equal(laeufe(id).map(q=>kennung[q]).join(''),lauf[i])
  assert.equal(muendungen(id).map(q=>q==='suppressor'?'d':q[0]).join(''),mund[i])
  for(const row of rows)assert(row.options.length>1,id+' Einzeloption '+row.key)

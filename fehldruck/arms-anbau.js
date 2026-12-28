@@ -1,4 +1,5 @@
 import {magazin100} from './arms-arsenal100.js'
+import {sonderMagazin} from './arms-magazine.js';
 import {magazin63} from './arms-arsenal63.js';
 // Beschläge montierter Exemplare. Das Grundmodell und seine Varianten
 // teilen die Aufnahme. Die zweite Hand besitzt eigene bewegliche Teile.
@@ -58,7 +59,9 @@ function magazine(a,witness,types){
  for(const k of types)if(k!=='standard'){
   const part=teil(g,'Magazin · '+k);part.userData.magazine=k;
   const n=capacity({id:a.id,magazine:k});
-  if(a.neu?.hundert)a.holds[k]=magazin100(part,a,n,witness,k);
+  const griff=sonderMagazin(part,a,n,k,witness);
+  if(griff)a.holds[k]=griff;
+  else if(a.neu?.hundert)a.holds[k]=magazin100(part,a,n,witness,k);
   else if(istTrommel(k))a.holds[k]=trommel(part,a,n);
   else if(a.id==='rotation'&&k==='long'){
    drum(part,n);a.holds[k]=[-76,-124,11];
@@ -193,6 +196,7 @@ export function beschlaege(a,witness){
 }
 export function ausstatten(a,g,w){
  const {id,support='none',extra='none',magazine='standard'}=g;
+ if(a.karabinergriff)a.karabinergriff.visible=support!=='fold';
  if(a.holds)a.magHold=a.holds[magazine]||a.holds.standard;
  if(a.holzschaft)a.holzschaft.visible=support!=='light';
  if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
@@ -238,6 +242,11 @@ export function ausstatten(a,g,w){
  else p.extra.position.set(-28,id==='rifle'?110:-45,id==='shield'?-224:id==='rifle'?-154:-6);
 }
 export function stuetzhand(a,g,hand,track){
+ if(g.gehaeuse==='karabinerrahmen'&&a.karabinergriff?.visible){
+  track(hand.g,a.karabinergriff,-4,-28,-2,-.09,.09,.17);
+  hand.thumb.rotation.z-=.27;
+  return true;
+ }
  const f=a.hands[g.support];
  if(!f)return false;
  if(g.support==='bridge'){
