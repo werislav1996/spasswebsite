@@ -5,18 +5,39 @@ export const PI=Math.PI, K=0x111318, coal=0x28282a, iron=0x505257, steel=0x92948
  nickel=0xcecec4, white=0xfff7db, red=0xe52629, rust=0x882222, brass=0xe1af5c,
  skin=0xe5bb91, shade=0x9e6751, leather=0x602d20, wood=0x995334, orange=0xf76722;
 
+// Im vierten Farbbyte stehen Werkstoff und bei abgeplatzter Brünierung
+// die Schwelle, ab der der betreffende Splitter sichtbar ist. Die Polygone
+// bleiben im selben Puffer und brauchen keinen weiteren Zeichenaufruf.
+const holz=new Set([wood,0x99502c,0x884323,0x764128,0xa05e36,0x6a3821,0xab633a,
+ 0xb26c38,0xb06a3f,0x82412a,0x754027,0x4c281e,0xc88641,0x693320,0xc6814e,0xde9a58])
+const metall=new Set([coal,iron,steel,nickel,0x384655,0x384854,0x394b58,0x354554,
+ 0x33475b,0x334353,0x354657,0x364754,0x354756,0x28343e,0x526475])
+function oberflaeche(c){
+ if(holz.has(c))return 1
+ if(c===leather||c===0x5d301b||c===0x985535)return 2
+ if(c===brass)return 3
+ if(metall.has(c))return 4
+ if(c===K||c===skin||c===shade||c===orange)return 0
+ // Farbige Kunststoffe und beschichtete Gehäuse. Leuchtfarben und
+ // Sichtmarken sollen auch bei hoher Abnutzung gut lesbar bleiben.
+ return Math.max(c>>16,c>>8&255,c&255)<190?5:0
+}
 const vertexShader=`
-attribute vec3 paint;
+attribute vec4 paint;
 attribute vec3 hull;
 uniform vec2 viewport;
+uniform float patina;
+varying vec4 finish;
 varying vec3 n, pigment, local, eye;
 void main(){
  vec4 v=modelViewMatrix*vec4(position,1.);
  eye=-v.xyz;
  n=normalize(normalMatrix*normal);
- pigment=paint;
+ pigment=paint.rgb;
+ finish=vec4(hull,paint.a*255.);
  local=position;
  gl_Position=projectionMatrix*v;
+ if(finish.w>15.5 && finish.w>16.+patina*230.)gl_Position=vec4(-2.,-2.,0.,1.);
  #ifdef INK
  vec2 dir=(normalMatrix*hull).xy;
  gl_Position.xy+=dir*inversesqrt(max(.05,dot(dir,dir)))*2.65*gl_Position.w/viewport;
@@ -25,7 +46,8 @@ void main(){
 }`;
 const fragmentShader=`
 varying vec3 n,pigment,local,eye;
-uniform float glint;
+uniform float glint,patina;
+varying vec4 finish;
 uniform vec3 traces;
 float scatter(vec2 p){
   vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -38,7 +60,10 @@ void main(){
  #else
  vec3 N=normalize(n),V=normalize(eye);
  float key=dot(N,normalize(vec3(-.48,.85,.36)));
- float brushed=sin(dot(local,vec3(.8,.34,.029)))+sin(dot(local,vec3(.04,.64,.096)));
+ vec2 uv=vec2(local.z+local.x*.74,local.y+local.x*.31);
+ float stoff=finish.w;
+ float klein=1.-smoothstep(.8,3.6,max(fwidth(uv.x),fwidth(uv.y)));
+ float grit=scatter(floor(uv*.83));
  float light=key<-.42?.36:key<-.035?.57:key<.42?.82:1.05;
  float metallic=(1.-smoothstep(.03,.12,abs(pigment.r-pigment.b)))*smoothstep(.09,.28,pigment.r);
  float rim=1.-smoothstep(.02,.25,abs(dot(N,V)));
@@ -48,12 +73,37 @@ void main(){
  float width=fwidth(band);
  float ink=(1.-smoothstep(.026,.065+width*.28,abs(fract(band)-.5)))*(1.-smoothstep(.25,.53,width));
  float hatch=ink*(1.-smoothstep(.04,.37,key));
- vec3 rgb=pigment*(light+.024*brushed)*(1.-.47*hatch);
+ vec3 rgb=pigment*light*(1.-.47*hatch);
+ // Die Faser läuft längs zum Schaft. Quer über der Griffschale ist
+ // die Maserung enger. In der Ferne verschwinden die feinen Linien.
+ if(stoff>.5&&stoff<1.5){
+   float f=uv.y+.083*uv.x+1.54*sin(.044*uv.x+.11*uv.y)+2.1*sin(.029*uv.x-.13*uv.y);
+   float ring=sin(f*.92)+.44*sin(f*2.5);
+   rgb*=1.+(.11*ring-.14*smoothstep(.72,1.1,ring)+.063*(grit-.5))*klein;
+   rgb+=vec3(.12,.067,.023)*smoothstep(.36,.68,abs(ring))*klein*patina;
+   metallic=.16;
+ }else if(stoff>1.5&&stoff<2.5){
+   rgb*=1.+.22*(grit-.5)*klein;
+   rgb+=vec3(.118,.067,.031)*patina*rim;
+ }else if(stoff>2.5&&stoff<3.5){
+   rgb+=vec3(1.,.84,.43)*(.68*polish+.08*key);
+ }else if(stoff>5.5&&stoff<6.5){
+   rgb*=1.+.16*(grit-.5)*klein;
+ }else if(stoff>3.5&&stoff<5.5){
+   float stahl=1.-step(4.5,stoff);
+   // Glanz auf den erhabenen Rändern, matte Druckstellen im Kunststoff.
+   float rand=smoothstep(.49,.91,dot(finish.xyz,finish.xyz));
+   float rau=scatter(floor(uv*vec2(.119,.72)));
+   float blank=patina*rand*(.26+.74*rau);
+   float kratzer=step(.95,rau)*(.27+.73*grit)*klein*patina;
+   float schliff=mix(grit-.5,rau-.5,stahl);
+   rgb+=(.045+.032*stahl)*schliff*klein;
+   rgb=mix(rgb,vec3(.74,.74,.70)*light,(.21+.44*stahl)*(.76*blank+.8*kratzer));
+   metallic=max(metallic,.18+.32*stahl)+.34*blank;
+ }
  rgb+=vec3(1.,.97,.87)*(metallic*polish+glint*(.16+.38*max(0.,-N.z)));
  // Flecken und Tropfen bleiben beim Schwenken am jeweiligen Teil haften.
  if(max(traces.x,max(traces.y,traces.z))>.002){
-   vec2 uv=vec2(local.z+local.x*.74,local.y+local.x*.31);
-   float grit=scatter(floor(uv*.83));
    float speck=step(.64,grit)*(.25+.75*scatter(floor(uv*.112)));
    rgb=mix(rgb,vec3(.76,.618,.46),traces.x*speck*.49);
    if(traces.y>.002){
@@ -73,31 +123,35 @@ void main(){
  gl_FragColor=vec4(rgb,1.);
  #endif
 }`;
-const viewport={value:new T.Vector2(1280,720)},glint={value:0},traces={value:new T.Vector3()};
+const patina={value:.18},viewport={value:new T.Vector2(1280,720)},glint={value:0},traces={value:new T.Vector3()};
 export function plateLight(w,h,flash,state){
   traces.value.set(state?.dust||0,state?.rain||0,state?.inkStain||0);
+  // Der Zähler gehört zum Exemplar. Das Betrachten oder Vorführen in
+  // der Werkstatt schreibt weder ihn noch einen Zustand ins Inventar.
+  const n=state?.slots?.[state.slot]?.count||0;
+  const abnutzung=.18+.58*n/(n+44)+.14*traces.value.x+.1*traces.value.z;
+  patina.value=Number.isFinite(state?.patina)?Math.min(1,Math.max(0,state.patina)):abnutzung;
   viewport.value.set(w,h);glint.value=flash;
 }
-const stock=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{viewport,glint,traces}});
-const outline=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.BackSide,defines:{INK:1},uniforms:{viewport,glint,traces}});
+const stock=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{viewport,glint,traces,patina}});
+const outline=new T.ShaderMaterial({vertexShader,fragmentShader,side:T.BackSide,defines:{INK:1},uniforms:{viewport,glint,traces,patina}});
 const unitBox=new T.BoxGeometry(),ball=new T.SphereGeometry(1,10,7), tube=new T.CylinderGeometry(1,1,1,12,1);
-const mat=new T.Matrix4(),norm=new T.Matrix3(),P=new T.Vector3(),N=new T.Vector3(),C=new T.Color(),Q=new T.Quaternion(),E=new T.Euler();
+const mat=new T.Matrix4(),norm=new T.Matrix3(),P=new T.Vector3(),N=new T.Vector3(),Q=new T.Quaternion(),E=new T.Euler();
 const V=(...a)=>new T.Vector3(...a);
 const axis=V(0,1,0);
 export function group(parent,x=0,y=0,z=0){
   const g=new T.Group();
   parent?.add(g);g.position.set(x,y,z);return g;
 }
-function geometry(g,shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+function geometry(g,shape,color,x,y,z,w,h,d,rx=0,ry=0,rz=0,typ=oberflaeche(color)){
   const buf=g.userData.build??={p:[],n:[],c:[],i:[],h:[]};
   const pos=shape.attributes.position,n=shape.attributes.normal,idx=shape.index,base=buf.p.length/3;
   mat.compose(P.set(x,y,z),rx?.isQuaternion?rx:Q.setFromEuler(E.set(rx,ry,rz)),N.set(w,h,d));
   norm.getNormalMatrix(mat);
-  C.setHex(color).convertLinearToSRGB();
   for(let i=0;i<pos.count;i++){
     P.fromBufferAttribute(pos,i).applyMatrix4(mat);
     N.fromBufferAttribute(n,i).applyMatrix3(norm).normalize();
-    buf.p.push(P.x,P.y,P.z);buf.n.push(N.x,N.y,N.z);buf.c.push(C.r,C.g,C.b);
+    buf.p.push(P.x,P.y,P.z);buf.n.push(N.x,N.y,N.z);buf.c.push(color>>16,color>>8&255,color&255,typ);
     // Ein gemeinsamer Eckscheitel über die Flächengrenze hinweg schliesst die Kontur.
     N.fromBufferAttribute(pos,i).applyQuaternion(rx?.isQuaternion?rx:Q).normalize();
     buf.h.push(N.x,N.y,N.z);
@@ -113,9 +167,9 @@ export function facette(g,color,a,b,c,d){
  P.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
  N.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
  N.crossVectors(P,N).normalize();
- C.setHex(color).convertLinearToSRGB();
+ const typ=oberflaeche(color);
  for(const p of d?[a,b,c,d]:[a,b,c]){
-  buf.p.push(p[0],p[1],p[2]);buf.n.push(N.x,N.y,N.z);buf.c.push(C.r,C.g,C.b);
+  buf.p.push(p[0],p[1],p[2]);buf.n.push(N.x,N.y,N.z);buf.c.push(color>>16,color>>8&255,color&255,typ);
   buf.h.push(p[3]??N.x,p[4]??N.y,p[5]??N.z);
  }
  buf.i.push(base,base+1,base+2);
@@ -126,8 +180,9 @@ export function bake(g){
   g.traverse(n=>{if(n.userData.build)parts.push(n);});
   for(const part of parts){
     const b=part.userData.build,geo=new T.BufferGeometry();
-    for(const [key,src] of [['position','p'],['normal','n'],['paint','c'],['hull','h']])
+    for(const [key,src] of [['position','p'],['normal','n'],['hull','h']])
       geo.setAttribute(key,new T.Float32BufferAttribute(b[src],3));
+    geo.setAttribute('paint',new T.Uint8BufferAttribute(b.c,4,true));
     geo.setIndex(b.i);
     part.add(new T.Mesh(geo,stock),new T.Mesh(geo,outline));
     delete part.userData.build;
@@ -145,20 +200,21 @@ chip.setAttribute('position',new T.Float32BufferAttribute([
   0,0,-.5, 0,.45,-.36, 0,.26,-.17, 0,.5,.06, 0,.08,.5, 0,-.4,.18, 0,-.31,-.35
 ],3));
 chip.setIndex([0,1,2,0,2,6,2,3,5,2,5,6,3,4,5]);chip.computeVertexNormals();
-export function streak(g,c,x,y,z,length,width,tilt=0){
-  geometry(g,chip,c,x,y,z,1,width,length,tilt,x<0?PI:0);
+export function streak(g,c,x,y,z,length,width,tilt=0,typ){
+  geometry(g,chip,c,x,y,z,1,width,length,tilt,x<0?PI:0,0,typ);
 }
 export function wear(g,x,y,z,length,seed,base=steel,shine=nickel){
   // Gleiche Seriennummer, gleiche Schrammen – auch nach einem Kontrollpunkt.
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   for(let i=0;i<9;i++){
     const p=z+(rand()-.5)*length,d=2+rand()*length*.13;
-    streak(g,base,x,y+rand()*1.4,p,d,1.3+rand()*2.2,rand()*.1-.05);
-    if(i%3===0)streak(g,shine,x+Math.sign(x)*.08,y-.75,p+d*.2,d*.77,1.1);
+    const ab=21+((seed>>>12)%222);
+    streak(g,base,x,y+rand()*1.4,p,d,1.3+rand()*2.2,rand()*.1-.05,ab);
+    if(i%3===0)streak(g,shine,x+Math.sign(x)*.08,y-.75,p+d*.2,d*.77,1.1,ab);
   }
   for(let j=0;j<4;j++){
     const d=3+rand()*12;
-    streak(g,j===1?shine:base,x,y-3-rand()*4,z-length*.24+j*3,d,1.17,.65+rand()*.25);
+    streak(g,j===1?shine:base,x,y-3-rand()*4,z-length*.24+j*3,d,1.17,.65+rand()*.25,63+j*50);
   }
 }
 export function rod(g,c,a,b,r){
@@ -196,6 +252,14 @@ export function legend(g,label,x,y,z,w,h,ry=0,rx=0,col='#faefcf'){
   const plaque=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
   g.add(plaque);plaque.position.set(x,y,z);plaque.rotation.set(rx,ry,0);
   return plaque;
+}
+// Der Oberflächenregler gehört zum gezeigten Exemplar. Arbeitskleidung
+// hat eine eigene Textur und behält denselben Zustand beim Waffenwechsel.
+function arbeitsstoff(teil){
+  teil.traverse(q=>{
+    const c=q.userData.build?.c;
+    if(c)for(let j=3;j<c.length;j+=4)if(c[j]!==3)c[j]=6;
+  });
 }
 export function sleeve(parent,side){
   // Stoff zwischen Ellbogen und Bund. Die Ringe folgen einer schrägen
@@ -243,6 +307,7 @@ export function sleeve(parent,side){
     box(bund,leather,49*s,-18,0,3,11,22)
     cyl(bund,nickel,51*s,-18,5,3,2,0,0,PI/2)
   }
+  arbeitsstoff(stoff);arbeitsstoff(bund)
   return {stoff,bund}
 }
 export function glove(parent,side){
@@ -305,5 +370,6 @@ export function glove(parent,side){
   oval(daumen,skin,-2,2,-22,9,9,10)
   oval(daumen,0xf6cfad,-10,3,-20,2.3,6.1,7.2)
   rod(daumen,shade,[-8,-4,-3],[-9,5,-4],.94)
+  arbeitsstoff(g)
   return {g,finger,thumb,side,glieder,druck,daumen}
 }

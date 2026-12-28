@@ -92,7 +92,7 @@ for(const id of [...neu,'mp9','g18']){
  }
 }
 const optiken=modelle.filter(id=>groups(makeGun(id)).some(k=>k.key==='optic'&&k.options.some(o=>o.value==='thermal')))
-assert.deepEqual(optiken.sort(),['carbine','fern','g28','m14ebr','m82','m95','quad','rifle','s18','scar','sg550','sg550sn','svd','vss'])
+assert.deepEqual(optiken.sort(),['carbine','fern','g28','m14ebr','m82','m95','quad','rifle','s18','scar','sg550','sg550sn','sg553','svd','vss'])
 for(const id of optiken){
  const s=start(id),w=s.w,g=current(w)
  g.optic='thermal'

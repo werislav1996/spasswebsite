@@ -4,6 +4,17 @@
 const sport=['steg','rippen','sport'],holz=['holz','steg','sport']
 const kurz=['rippen','steg'],schwer=['loch','rippen','steg'],pumpe=['rippen','holz','sport']
 export const aufnahmen={
+ // Die Winchester 1897 und die Mossberg haben einen eigenen bewegten
+ // Schlitten. Hier sind sämtliche Masse relativ zu dessen Mitte.
+ w1897:[-77,77,29,-25,22,['holz']],shockwave:[-77,77,29,-25,22,['rippen','holz']],
+ w1887:[202,374,31,-43,14,['holz']],hs10:[111,256,30,-43,14,['rippen']],
+ benelli:[208,411,34,-47,14,['rippen','sport']],six12:[120,269,36,-22,29,['rippen']],
+ thompson:[193,310,29,-28,30,['holz']],garand:[210,448,30,-29,31,['holz']],
+ fal:[220,418,30,-31,30,['holz','loch']],an94:[210,391,34,-31,31,['rippen']],
+ stg44:[209,437,31,-27,33,['loch']],wa2000:[163,351,41,-43,21,['holz']],
+ mosin:[213,463,30,-29,31,['holz']],g3:[211,410,34,-31,26,['holz','rippen']],
+ sg553:[195,334,33,-29,30,sport],m1918:[216,461,30,-35,31,['holz']],
+ rpd:[289,446,37,-34,29,['holz']],
  mp:[161,263,31,-34,24,kurz],mp5:[176,295,31,-37,22,kurz],
  uzi:[98,181,28,-42,12,kurz],vector:[172,265,36,-43,22,kurz],
  mp7:[126,213,31,-41,20,kurz],mp9:[114,204,29,-32,24,kurz],

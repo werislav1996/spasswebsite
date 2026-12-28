@@ -46,7 +46,7 @@ const laufprofile={...feld63('lauf'),
 const laufart={K:'short',S:'standard',V:'long',H:'heavy',P:'precision'}
 const laufwahl=Object.fromEntries(Object.entries(laufprofile).map(([id,arten])=>[id,Array.from(arten,k=>laufart[k])]))
 for(const id of ['carbine','sg550','akm','scar','g36c','aug','famas','stgw57','svd','m14ebr','g28','sg550sn',
- 'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42'])laufwahl[id].push('sleeve')
+ 'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42','fal','g3','sg553'])laufwahl[id].push('sleeve')
 export const festerLauf=(id,variant)=>id==='mp'&&(variant==='kurier'||variant==='kurz')
 export const laeufe=(id,variant)=>festerLauf(id,variant)?serie:laufwahl[id]??serie
 const einfach=['standard','suppressor','brake'],doppel=['standard','suppressor']

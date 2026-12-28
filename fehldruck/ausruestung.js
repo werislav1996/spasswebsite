@@ -1,3 +1,4 @@
+import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 // Platz 1 und 2 sind die Langwaffen, der alte Index 0 bleibt Platz 3.
@@ -108,8 +109,9 @@ export function capacity(g,variant=null){
  return m&&Object.hasOwn(m,key)?m[key]:0
 }
 function serienGriffe(id){
- if(arsenal63[id])return ['factory',...arsenal63[id].griff]
- return [...new Set(['factory','rush','weight',...(paar.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[])])]
+ const struktur=belag(id)?['struktur']:[]
+ if(arsenal63[id])return ['factory',...arsenal63[id].griff,...struktur]
+ return [...new Set(['factory','rush','weight',...(paar.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[]),...struktur])]
 }
 export const traeger=id=>['sg550','carbine','akm','scar','g36c'].includes(id)
 function serienStuetzen(id){
@@ -139,19 +141,19 @@ function erweitere(serie,teile){
  return id=>liste[id]??serie(id)
 }
 const optics=erweitere(serienOptiken,{
- panorama:'pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96',
- variable:'carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm',
- thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine'
+ panorama:'pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96 benelli shockwave six12 fal g3 sg553 mag58',
+ variable:'carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95',
+ thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine sg553'
 })
 const grips=erweitere(serienGriffe,{
  // Geschlossene Schalen um das Magazin, offene Streben nur bei freiem Griff.
- funnel:'pistol compact eagle g18 b93 uzi mp7 fmg9 mp9 shield',
- steep:'pistol compact eagle g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lmg scar aug famas g36c m60 mg42 pump rotation spas aa12 nail rivet harpoon shield xm25 fmg9 mp9 ksg g11 pkm',
+ funnel:'pistol compact eagle g18 b93 uzi mp7 fmg9 mp9 shield m1911 m92',
+ steep:'pistol compact eagle g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lmg scar aug famas g36c m60 mg42 pump rotation spas aa12 nail rivet harpoon shield xm25 fmg9 mp9 ksg g11 pkm benelli six12 fal g3 sg553',
  skeleton:'revolver mp mp5 vector bizon carbine sg550 akm lmg scar g36c m60 mg42 rifle fern m82 bow vss pump spas aa12 rotation nail rivet harpoon s18 svd m14ebr g28 sg550sn stgw57 sw500 pkm c96',
- target:'revolver p90 lever aug famas double rifle fern m82 bow vss s18 svd m14ebr g28 sg550sn sks k31 stgw57 ksg g11 sw500 c96 xm25'
+ target:'revolver p90 lever aug famas double rifle fern m82 bow vss s18 svd m14ebr g28 sg550sn sks k31 stgw57 ksg g11 sw500 c96 xm25 p08 m1911 m92 rhino p210 wa2000 m95'
 })
 export const supports=erweitere(serienStuetzen,{
- bridge:'mp mp5 vector carbine sg550 akm lmg scar g36c m60 rotation aa12 rivet m14ebr g28'
+ bridge:'mp mp5 vector carbine sg550 akm lmg scar g36c m60 rotation aa12 rivet m14ebr g28 sg553'
 })
 function extras(id,variant){
  if(variant==='prisma')return ['none','fine']
@@ -437,6 +439,7 @@ export function groups(g,variant=g.variant??null){
  }
  beschlag('grip','Hauptgriff',grips(id),{
   ...griffText,
+  struktur:[belag(id)?.name,'Modelltypischer Belag. Die Spielwerte bleiben unverändert.'],
   factory:['Standardgriff','Gewohntes Gewicht und Tempo.'],
   rush:[schlag||['gl','rocket'].includes(id)?'Leichtgriff':'Sportgriff',
     schlag?'Schnellere Erholung, weniger Wucht.':'Schneller im Anschlag. Unruhiger bei Schussfolgen.'],

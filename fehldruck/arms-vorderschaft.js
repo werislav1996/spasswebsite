@@ -111,5 +111,10 @@ export function vorderbau(a,g,wechsel,ramp){
  }
  const ziel=a.points.vorderschaft
  ziel.position.set(-w-69*weg,y-124*weg,z+18*weg)
- if(schlitten)ziel.position.add(schlitten.position)
+ if(schlitten){
+  // Der Kurz- und Langrahmen skalieren den gesamten Pumpenschlitten.
+  // So greift die Hand auch während eines Schalenwechsels am Anker an.
+  if(a.neu?.hundert)ziel.position.multiply(schlitten.scale)
+  ziel.position.add(schlitten.position)
+ }
 }

@@ -182,7 +182,8 @@ export function player(el,{arms,audio,options},repaint){
    const dt=laeuft&&letztes!==null?Math.min(.1,(jetzt-letztes)*.001)*rate:0
    letztes=jetzt
    t=Math.min(t+dt,film.dauer)
-   const s=film.zeige(t,laeuft&&!stumm?e=>audio.waffenton(e):undefined)
+   const s=film.zeige(t,laeuft&&!stumm?e=>audio.waffenton(e,undefined,g):undefined)
+   s.w.patina=Number(el('Patina').value)/100
    renderer.clear()
    if(arms.probe){
     kamera??=werkstattkamera(arms,options)

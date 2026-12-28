@@ -1,7 +1,7 @@
 // node tests/werkstatt23.mjs
 import assert from 'node:assert/strict'
 import {W,rig,probe,hand,lokal,nah,V} from './animationsprobe.mjs'
-import {alle63} from './arsenal63-liste.mjs'
+import {alle100} from './arsenal100-liste.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {config,groups,waehleTeil,hatZoom,validConfig,fitsSlot,canPair} from '../ausruestung.js'
@@ -59,7 +59,7 @@ function sitzt(id,optic,h){
  assert(liegtAuf,[id,h,optic].join(' '))
  sitze++
 }
-for(const id of alle63){
+for(const id of alle100){
  const g=W.makeGun(id),c=config(g),rows=groups(g)
  const werte=key=>rows.find(r=>r.key===key)?.options.map(o=>o.value)??[c[key]]
  const neu=key=>werte(key).filter(k=>Object.hasOwn(anzahl,k))
@@ -154,13 +154,13 @@ for(const id of alle63){
  const next={...c,grip:griffe.at(-1),support:vorn[0]??c.support,optic:neuOptik,zoom:+hatZoom({id,optic:neuOptik})}
  montage(id,next)
 }
-assert.deepEqual(anzahl,{steep:36,funnel:10,skeleton:34,target:24,bridge:15,variable:22,panorama:42,thermal:13})
-assert.equal(modelle,54)
-assert.equal(treffer('brueckengriff').length,15)
-assert.equal(treffer('Wärmebild').length,14)
-assert.equal(treffer('Wechselglas').length,22)
-assert.equal(treffer('Panoramavisier').length,42)
+assert.deepEqual(anzahl,{steep:41,funnel:12,skeleton:34,target:31,bridge:16,variable:26,panorama:49,thermal:15})
+assert.equal(modelle,66)
+assert.equal(treffer('brueckengriff').length,16)
+assert.equal(treffer('Wärmebild').length,15)
+assert.equal(treffer('Wechselglas').length,26)
+assert.equal(treffer('Panoramavisier').length,49)
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-assert.equal(sichtlinien,154)
+assert.equal(sichtlinien,175)
 console.log({modelle,anzahl,sitze,sichtlinien,staende})

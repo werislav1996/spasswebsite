@@ -74,6 +74,9 @@ function magazine(a,witness,types){
 }
 const schiene={thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
+// Die Stützhand hängt am bewegten Griff. Dessen Klemmbacken müssen
+// die Unterkante der jeweils montierten Auflage berühren.
+const unterkante={sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38}};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
  const {id,body}=a,[y,z]=schiene[id]||[-36,-322];
@@ -201,7 +204,12 @@ export function ausstatten(a,g,w){
  if(a.holzschaft)a.holzschaft.visible=support!=='light';
  if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
  if(a.quick)a.quick.visible=extra==='speedloader';
- for(const k in a.supports)a.supports[k].visible=support===k&&(!g.akimbo||k==='fold');
+ for(const k in a.supports){
+  const teil=a.supports[k];
+  teil.visible=support===k&&(!g.akimbo||k==='fold');
+  if(unterkante[id]&&teil.userData.vordergriff)
+   teil.position.y=teil.userData.sitz[1]=unterkante[id][g.vorderschaft]??schiene[id][0];
+ }
  for(const k in a.extras)a.extras[k].visible=extra===k;
  if(id==='famas')a.supports.bipod.visible=true;
  if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');

@@ -23,8 +23,8 @@ export function archive(dialog,begin,launch,refreshIssues,vorschau){
  // Auch vor Einführung der Laufbahn gespeicherte Bestzeiten anerkennen.
  if(!book.startwaffen&&(plusReady()||Object.keys(allEditions).some(id=>
   Object.keys(levels).some(d=>best(id,d)||best(id,d,true)))))startwaffenFreigeben()
- attachBench(workshop,(id,papier)=>{
-  const s=schiessstand(id)
+ attachBench(workshop,(id,papier,probe)=>{
+  const s=schiessstand(id,probe)
   if(papier)papierStart(s,vorschau.blatt)
   begin(s)
  },vorschau)

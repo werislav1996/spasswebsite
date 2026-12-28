@@ -116,6 +116,11 @@ for(const id of ids.filter(canPair))for(const schaft of schaefte[id]){
    }else if(id!=='revolver')assert(aktiv.getObjectByName('Ersatzmagazin').visible)
    const voll=r.marks.findLast(m=>m[1]===(einzeln?'shell':'lock')&&m[2]===h)
    p.phase(r,voll[0]/r.duration)
+   if(einzeln){
+    const eingerastet=r.marks.find(m=>m[1]==='latch'&&m[2]===h)
+    assert.equal(h==='R'?g.mag:g.left,vorrat===1?1:cap)
+    p.phase(r,eingerastet[0]/r.duration)
+   }
    assert.equal(h==='R'?g.mag:g.left,vorrat===1?1:cap)
   }
   p.phase(r,1);assert.equal(p.count(),sum)

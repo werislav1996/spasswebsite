@@ -1,6 +1,7 @@
 import {arsenal63,ersatzklang} from '../arsenal63-profile.js'
 import {arsenal42} from '../audio/arsenal42.js'
 import {neu100} from '../arsenal100-profile.js'
+import {mischeEigenklang} from '../audio/nahklang.js'
 import {ladeKlang100} from '../audio/arsenal100.js'
 import {neu16,alt47} from './arsenal63-liste.mjs'
 // PCM-Inventar, Einsätze, Hüllkurven und eine optionale Blindprobe im WAV-Format.
@@ -248,7 +249,15 @@ function timbre(samples){
 }
 const takes=Object.keys(GUNS).flatMap(id=>[0,1,2,3].map(index=>{
  const clip=neu[id+index]??fx[id+index]??temp.get(id+index).getChannelData(0)
- const vector=timbre(clip)
+ const pcm=clip instanceof Int16Array?Float32Array.from(clip,x=>x/32768):clip.slice()
+ const buffer={getChannelData:()=>pcm},vorher=pcm.slice()
+ mischeEigenklang(buffer,id,false)
+ assert.notDeepEqual(pcm,vorher,id+' Gehäuseresonanz')
+ assert(pcm.every(x=>Number.isFinite(x)&&Math.abs(x)<1),id+' Spitzenpegel')
+ const nachher=pcm.slice()
+ mischeEigenklang(buffer,id,false)
+ assert.deepEqual(pcm,nachher,id+' erneut gemischt')
+ const vector=timbre(pcm)
  assert(vector.every(Number.isFinite),id+' '+index)
  return {id,index,vector}
 }))

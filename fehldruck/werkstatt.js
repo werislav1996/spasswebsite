@@ -1,4 +1,6 @@
 import {neu100} from './arsenal100-profile.js'
+import {vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
+import {belag} from './werkstatt-belag.js'
 import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
@@ -45,6 +47,7 @@ const html=`
    <div class="benchStage">
     <canvas id="benchCanvas" tabindex="0" aria-label="3D-Modell drehen mit Ziehen oder Pfeiltasten"></canvas>
     <span id="benchNumber"></span><span id="benchPhase" hidden></span><span id="benchAngle"></span>
+    <button id="benchGriffblick" aria-pressed="false">Griff ansehen</button>
    </div>
    <div id="benchClips" role="group" aria-label="Modell und Animationen">
     <button data-clip="model">Modell</button><button data-clip="shot">Schuss</button>
@@ -77,6 +80,10 @@ const html=`
     <button id="benchAbwurf" hidden title="Magazinabwurf in Zeitlupe ansehen">Abwurf</button>
     <label>Zoom <input type="range" id="benchZoom" min="70" max="210" value="100"></label>
    </div>
+   <label class="benchSurface">Gebrauchsspuren
+    <input id="benchPatina" type="range" min="0" max="100" step="1" value="18" aria-label="Gebrauchsspuren in der Vorschau">
+    <output id="benchAbrieb" for="benchPatina">18 %</output>
+   </label>
    <small id="benchRotate">Zum Drehen ziehen oder die Pfeiltasten verwenden.</small>
    <div id="benchMeasure">
     <div><button id="benchPaper">Papierprobe starten</button><button id="benchDiscard" hidden>Blatt A lösen</button></div>
@@ -87,6 +94,18 @@ const html=`
   <div class="benchForm">
    <label>Modell<select id="benchGun"></select></label>
    <small id="benchFund" class="teilHinweis"></small>
+   <section id="benchVorschlag" aria-labelledby="benchAuswahl">
+    <div class="musterkopf">
+     <i id="benchMuster" aria-hidden="true"></i>
+     <div><small id="benchAuswahl">Werkstattvorschlag</small><strong id="benchBelag"></strong></div>
+    </div>
+    <p id="benchGrund"></p>
+    <div id="benchListe"></div>
+    <div class="musterwahl">
+     <button id="benchVorschau" aria-pressed="false">Vorschau</button>
+     <button id="benchUebernehmen" hidden>Übernehmen</button>
+    </div>
+   </section>
    <button id="benchMap" aria-haspopup="dialog" hidden></button>
    <details id="benchCompare">
     <summary>Waffen vergleichen</summary>
@@ -107,7 +126,14 @@ const html=`
 function turntable(el,vorschau){
  const canvas=el('Canvas'),zoom=el('Zoom'),home=el('Home'),angle=el('Angle')
  const probe=player(el,vorschau,repaint)
- let renderer,model,width,height,yaw,pitch,span,drag,frame=0
+ let renderer,model,width,height,yaw,pitch,span,drag,griff,nah=false,frame=0
+ const blick=el('Griffblick')
+ function fokus(an){
+  nah=!!(an&&griff)
+  blick.setAttribute('aria-pressed',String(nah))
+  blick.textContent=nah?'Gesamtansicht':'Griff ansehen'
+ }
+ blick.onclick=()=>{fokus(!nah);zoom.value='100';repaint()}
  const scene=new T.Scene(),pivot=new T.Group(),bounds=new T.Box3(),size=new T.Vector3()
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,7000)
  camera.position.z=3100;scene.add(pivot)
@@ -136,12 +162,13 @@ function turntable(el,vorschau){
    }
    pivot.rotation.set(pitch,yaw,-.045)
    bounds.setFromObject(pivot).getSize(size)
-   const top=Math.max(span,size.x/aspect*.55,size.y*.55)*100/Number(zoom.value)
+   if(nah)bounds.setFromObject(griff).getSize(size)
+   const top=(nah?Math.max(42,size.x/aspect*.81,size.y*.81):Math.max(span,size.x/aspect*.55,size.y*.55))*100/Number(zoom.value)
    bounds.getCenter(size)
    camera.position.set(size.x,size.y,3100)
    Object.assign(camera,{left:-top*aspect,right:top*aspect,top,bottom:-top})
    camera.updateProjectionMatrix()
-   plateLight(canvas.width,canvas.height,0)
+   plateLight(canvas.width,canvas.height,0,{patina:Number(el('Patina').value)/100})
    renderer.render(scene,camera)
    plateLight(game.width,game.height,0)
    angle.textContent=((Math.round(yaw*180/Math.PI)%360+360)%360)+'°  /  '+zoom.value+' %'
@@ -149,7 +176,7 @@ function turntable(el,vorschau){
  }
  function reset(){
   if(probe.aktiv){probe.reset();return}
-  pitch=.165;yaw=1.31;zoom.value='100';repaint()
+  fokus(false);pitch=.165;yaw=1.31;zoom.value='100';repaint()
  }
  function rotate(dx,dy){
   if(probe.aktiv){probe.drehen(dx,dy);return}
@@ -187,6 +214,10 @@ function turntable(el,vorschau){
   if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)===home)reset()
  }
  home.onclick=reset;zoom.oninput=repaint
+ el('Patina').oninput=()=>{
+  el('Abrieb').textContent=el('Patina').value+' %'
+  repaint()
+ }
  new ResizeObserver(repaint).observe(canvas)
  return {
   show(id,mods,fresh,exemplar,ansicht){
@@ -194,13 +225,17 @@ function turntable(el,vorschau){
    pivot.clear()
    model=benchModel(id,mods,exemplar.alt,false,exemplar)
    if(ansicht)trenneSchild(model,ansicht,exemplar)
+   griff=null
+   model.traverseVisible(n=>{if(n.userData.griff&&!griff&&n.children.length)griff=n})
+   blick.hidden=!griff
+   fokus(nah)
    bounds.setFromObject(model).getCenter(size)
    model.position.sub(size);pivot.add(model);span=0
    canvas.dataset.model=id
    if(fresh)reset();else repaint()
   },
   stop:probe.ende,
-  hide(){probe.ende();drag=null;pivot.clear();model=null;renderer?.renderLists.dispose()}
+  hide(){probe.ende();drag=null;pivot.clear();model=null;griff=null;renderer?.renderLists.dispose()}
  }
 }
 
@@ -227,7 +262,49 @@ export function attachBench(onclose,testen,vorschau){
   el('Map').textContent=anzahl>1?anzahl+' Fundorte auf der Karte':'Fundort auf der Karte'
   el('Map').onclick=()=>{table.stop();vorschau.plan(id,null,ort.n)}
  }
- let mods={},ansicht=null
+ // Während der Vorschau bearbeiten alle bestehenden Auswahllisten eine
+ // eigene Kopie. Nur Übernehmen darf daraus ein Werkstattprofil machen.
+ let mods={},ansicht=null,original=null,bearbeitet=false
+ function verwerfen(){
+  if(original)mods=original
+  original=null;bearbeitet=false;status.textContent=''
+ }
+ function muster(id,g,variant){
+  const aktiv=!!original,b=belag(id),probe=el('Muster')
+  probe.dataset.art=b.art
+  for(const k of ['hell','dunkel','flaeche'])probe.style.setProperty('--'+k,'#'+b[k].toString(16).padStart(6,'0'))
+  const ziel=entwurf(id).config,aktuell=config(g,variant)
+  const montiert=!variant&&Object.keys(ziel).every(k=>ziel[k]===aktuell[k])
+  const eigen=aktiv&&bearbeitet
+  const teile=eigen?geaendert(id,aktuell,variant):geaendert(id,ziel).filter(t=>t.key!=='grip')
+  el('Vorschlag').classList.toggle('aktiv',aktiv)
+  el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':montiert?'Werkstattvorschlag · montiert':'Werkstattvorschlag'
+  el('Belag').textContent=eigen?'Eigener Entwurf':b.name
+  el('Grund').textContent=eigen?'Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.':vorschlaege[id].text
+  el('Liste').textContent=teile.map(t=>t.teil).join('  /  ')
+  el('Liste').hidden=!teile.length
+  probe.hidden=eigen&&g.grip!=='struktur'
+  el('Vorschau').textContent=aktiv?'Verwerfen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
+  el('Vorschau').setAttribute('aria-pressed',String(aktiv))
+  el('Uebernehmen').hidden=!aktiv
+ }
+ el('Vorschau').onclick=()=>{
+  if(original)verwerfen()
+  else{
+   const id=gun.value
+   original=mods;mods=structuredClone(original)
+   mods[id]=entwurf(id,original[id])
+   if(id==='pistol'&&mods.dual)delete mods.dual.grip
+   if(ansicht==='shield')ansicht='all'
+   status.textContent='Vorschau · nicht gespeichert'
+  }
+  refresh()
+ }
+ el('Uebernehmen').onclick=()=>{
+  if(!original)return
+  original=null;bearbeitet=false;store()
+  el('Vorschau').focus({preventScroll:true})
+ }
  for(const {value,label} of ansichten){
   const b=document.createElement('button')
   b.dataset.view=value;b.textContent=label
@@ -239,6 +316,7 @@ export function attachBench(onclose,testen,vorschau){
   const w={mods,variant:global,load:book.load}
   const active=variantFor(w,g)
   applyDefault(w,g)
+  muster(id,g,active)
   fundZeigen()
   vergleichen(id,w)
   const spec=weaponSpec(w,g)
@@ -381,7 +459,7 @@ export function attachBench(onclose,testen,vorschau){
     lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]||''
   el('Stats').innerHTML=printStats(id,spec,g)
   el('Stats').hidden=schutz
-  el('Reset').disabled=!mods[id]&&!(id==='pistol'&&mods.dual)
+  el('Reset').disabled=!!original||!mods[id]&&!(id==='pistol'&&mods.dual)
   const a=vorschau.blatt
   el('Measure').hidden=id==='bar'||schutz
   el('Discard').hidden=!a
@@ -391,6 +469,7 @@ export function attachBench(onclose,testen,vorschau){
   table.show(id,{...p,grip:griff,variant:active||''},fresh,g,ansicht)
  }
  function store(){
+  if(original){bearbeitet=true;refresh();return}
   const ok=saveProfiles(mods)
   status.textContent=ok?'Gespeichert':'Nur für diese Sitzung'
   refresh()
@@ -411,7 +490,7 @@ export function attachBench(onclose,testen,vorschau){
   store()
  }
  el('Reset').onclick=()=>{delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
- const vorbereiten=modellsuche(box,()=>{ansicht=null;status.textContent='';refresh(true)},table.stop,()=>funde,fundZeigen)
+ const vorbereiten=modellsuche(box,()=>{verwerfen();ansicht=null;refresh(true)},table.stop,()=>funde,fundZeigen)
  el('Discard').onclick=()=>{
   vorschau.blatt=null
   refresh()
@@ -421,13 +500,15 @@ export function attachBench(onclose,testen,vorschau){
  el('Paper').onclick=()=>start(true)
  function start(papier){
   if(!gun.value)return
+  const probe=original?mods:null
   table.stop()
   box.close('probe')
-  testen(gun.value,papier)
+  testen(gun.value,papier,probe)
  }
  box.onkeydown=e=>e.stopPropagation()
  el('Close').onclick=()=>box.close()
  box.onclose=()=>{
+  verwerfen()
   table.hide()
   if(box.returnValue!=='probe'){onclose?.();open.focus({preventScroll:true})}
  }

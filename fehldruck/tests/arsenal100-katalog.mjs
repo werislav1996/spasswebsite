@@ -69,7 +69,7 @@ for(const id of neu37){
  for(const [a,x] of teilewahl)for(const [b,y] of teilewahl){
   const t={...c,[a]:x,[b]:y}
   if(!validConfig(g,null,t)){
-   assert(t.geklappt&&!['fold','wire','telescopic'].includes(t.schaft)||t.zoom&&!['scope','thermal'].includes(t.optic),id+' '+JSON.stringify(t))
+   assert(t.geklappt&&!['fold','wire','telescopic'].includes(t.schaft)||t.zoom&&!['scope','thermal','variable'].includes(t.optic),id+' '+JSON.stringify(t))
    continue
   }
   const vorher=structuredClone(g),mods={[id]:{config:t}}

@@ -5,6 +5,7 @@ const quiet=new Set(['office','cabin','customs','archive','signal'])
 const bright=new Set(['atrium','bank','tube','safe','rotary','fold','depot'])
 
 export function hallMix(name,reflect){
+ if(name==='werkstatt')return [.147,.026]
  const openness=outside.has(name),hard=bright.has(name)
  const g=.74+.32*reflect
  return openness?[.035*g,.014*g]:quiet.has(name)?[.124*g,.008*g]:hard?[.058*g,.18*g]:[.103*g,.076*g]

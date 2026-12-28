@@ -27,11 +27,16 @@ export function handarbeit(a,v,main,off,freieHand){
  const {reload:r,rp:p,pruefen,age,view}=v
  const griff=r&&!r.fromCase?puls(p,0,.079,.91,1):0
  const druck=a.trigger?puls(age,0,.013,.036,.104):0
+ const druckpunkt=v.handdruck||0
  const hebel=r?puls(p,.025,.095,.2,.294):0
  greifen(main,0,druck,Math.max(hebel,pruefen*.58,v.schalten||0))
  main.druck.rotation.y-=.83*griff
+ // Die Kuppen schliessen sich beim Einrasten. Das Handgelenk bleibt
+ // auf dem Beschlag und der Zeigefinger ausserhalb des Bügels.
+ main.daumen.rotation.x=-.21*druckpunkt
+ main.glieder[2].ende.rotation.y+=.13*druckpunkt
  if(!freieHand)return
- let los=pruefen*.34,press=0
+ let los=Math.max(pruefen*.34,(v.umgriff||0)*.71),press=0
  if(r&&!r.fromCase){
   const m=wechselMarken(a.id)
   if(a.id==='ksg'){
@@ -46,8 +51,8 @@ export function handarbeit(a,v,main,off,freieHand){
    // Die Finger lösen sich beim freien Fall bereits vor der Übergabe.
    // Bei einem Teilwechsel bleibt der Griff um den alten Kasten geschlossen.
    const abwurf=r.fast||!rest&&!v.trommel
-   if(!['pkm','m60','mg42','lmg','flamer'].includes(a.id)){
-    const oben=a.id==='p90'||a.id==='g11'
+   if(!['pkm','m60','mg42','lmg','flamer','mg34','m1919','mag58','rpd','gatling'].includes(a.id)){
+    const oben=['p90','g11','bren','garand','dp27','lewis'].includes(a.id)
     if(abwurf){
      los=Math.max(los,puls(p,raus-(oben?.055:.036),raus+.002,raus+.071,raus+.143))
      main.thumb.rotation.z-=.23*puls(p,.095,.17,.23,raus)
@@ -62,7 +67,10 @@ export function handarbeit(a,v,main,off,freieHand){
   }else los=Math.max(puls(p,.012,.064,.092,.19),puls(p,.784,.867,.909,1))
  }
  if(view.strike)los=0
- greifen(off,los,v.druck||0,Math.max(press,v.druck||0))
+ const schub=Math.max(v.druck||0,druckpunkt)
+ greifen(off,los,schub,Math.max(press,schub))
+ off.daumen.rotation.x=-.31*schub
+ off.glieder[0].ende.rotation.y+=.17*schub
 }
 
 const ende=new globalThis.THREE.Vector3()

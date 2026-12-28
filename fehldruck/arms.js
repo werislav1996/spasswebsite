@@ -1,3 +1,4 @@
+import {fuehren} from './arms-fuehrung.js'
 import {hauptgriff100} from './arms-100-pose.js'
 import {handlich} from './arms-100-daten.js'
 import {ladebogen} from './arms-magazine.js'
@@ -175,7 +176,7 @@ function examine(a,g,w,t,view){
   q.setFromEuler(angles.set(rx+.01*swing,ry,rz+.04*swing,'YXZ'));
   body.quaternion.slerp(q,hold);
   const pruefen=weight*pulse(u,pruefmarke(g,1),erste,letzte-.043,letzte+.085);
-  return {u,hold,weight,raised,paar:g.akimbo,pruefen};
+  return {u,hold,weight,raised,paar:g.akimbo,pruefen,erste,letzte};
 }
 function checkGrip(a,main,off,c){
   const {u,hold,weight}=c;
@@ -780,6 +781,7 @@ function mount(rig,s,a,view){
     schulter63(a,anim,spec.settle,w.brace||0);
     pose63(a,g,anim);
   }
+  fuehren(a,g,anim,check);
   if(a.fensterschieber){
     const hub=a.breech?.position.z??a.slide?.position.z??0;
     const takt=id==='gatling'?pulse(age,0,.014,.021,.057):id==='m82'?pulse(age,.076,.111,.13,.22):0;
