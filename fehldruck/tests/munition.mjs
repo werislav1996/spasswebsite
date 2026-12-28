@@ -84,7 +84,7 @@ for(const id of uebung.filter(q=>alt47.includes(q)))for(const variant of [null,.
   const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
   // Historische Kombinationen bleiben separat mit den damaligen Profilfeldern geprüft.
   if(c.vorderschaft==='standard'&&c.gehaeuse==='none'&&c.barrel==='standard'&&c.slide==='standard'&&c.carrier==='factory'&&c.schaft===makeGun(id).schaft&&!c.geklappt&&
-     (!['brake','flash','linear'].includes(c.muzzle)||variant==='sturm')){
+     (!['brake','flash','linear','duplex'].includes(c.muzzle)||variant==='sturm')){
    const {barrel,slide,carrier,muzzle,schaft,geklappt,gehaeuse,vorderschaft,...alt}=c
    alt.silencer=muzzle==='suppressor'&&variant!=='kurier'
    const altMods={[id]:{...mods[id],config:alt}}

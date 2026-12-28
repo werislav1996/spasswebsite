@@ -66,8 +66,9 @@ function schuss(x,id,nummer,leise){
  schwingung(x,.004,bass,.91*kraft,t*.94)
  schwingung(x,.007,bass*1.59*v,.29*kraft,t*.72)
  if(flinte){
-  stoss(x,.008,kern+803,1.25,.024,.68)
-  schwingung(x,.028,bass*1.26,.56,.027)
+  // Nur der zweite Knall wird mitgedämpft. Die Feder der 10B bleibt hörbar.
+  stoss(x,.008,kern+803,1.25*kraft,.024,.68)
+  schwingung(x,.028,bass*1.26,.56*kraft,.027)
  }
  if(id==='hs10'){
   // Kurzes, hohles Gehäuse mit deutlich hörbarer Verschlussfeder.

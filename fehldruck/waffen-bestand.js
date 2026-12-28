@@ -2,12 +2,12 @@ import {art100,huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
 import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
-import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes,bisherigeSorten} from './munition.js'
-import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
+import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes,bisherigeSorten,neueSorte28} from './munition.js'
+import {GUNS,preference,makeGun,baureihe,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {rahmenNachtragen,canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods,alteProfile,bisherigeProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
 import {teileBisSechs,teileAusWaffe,teileBisAchtAusWaffe,migrateParts} from './ausruestung.js'
-import {neu47,neu63} from './werkstatt-teile.js'
+import {gedaempft,neu47,neu63} from './werkstatt-teile.js'
 import {arsenalUebernahme,suchbar} from './arsenal-ladung.js'
 import {ausgaben} from './beute.js'
 import {spielorte as editions} from './extras.js'
@@ -174,7 +174,7 @@ export function pruefeWaffe(g,s,platz=-1){
     !zahl(g.leftSpent,['revolver','saa'].includes(g.id)?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
- if(neu63.includes(g.id)?g.baureihe!==(art100(g.id)?4:3):g.baureihe!==undefined)return false
+ if(g.baureihe!==baureihe(g.id))return false
  if(g.id==='xm25'?!bool(g.luft):g.luft!==undefined)return false
  if(g.ksg?.pumpBis!=null&&(!zeit(g.ksg.pumpBis,s.t+.621)||g.ksg.pumpBis>g.fireAt))return false
  if(g.id==='sechser'||g.id==='sw500'){
@@ -184,7 +184,7 @@ export function pruefeWaffe(g,s,platz=-1){
  if(g.reserve>(g.altReserve??maxReserve(g.id)))return false
  if(g.handwahl!==undefined&&(!canPair(g.id)||!bool(g.handwahl)))return false
  if(g.spent&&(!huelsen100(g.id)&&!['revolver','double','gl','flare','sechser','sw500'].includes(g.id)||g.mag+g.spent>capacity(g)))return false
- if(g.silencer!==(g.muzzle==='suppressor')||g.id!=='gatling'&&g.rotorIndex!==undefined)return false
+ if(g.silencer!==gedaempft(g.muzzle)||g.id!=='gatling'&&g.rotorIndex!==undefined)return false
  if(g.id==='dual')return platz===-1&&!s.op&&g.mag===0&&g.reserve===0&&g.leftLoaded&&
   !g.akimbo&&Object.entries(config({id:'dual'})).every(([k,v])=>g[k]===v)
  const c=config(g),v=variantFor(s.w,g)
@@ -382,8 +382,12 @@ export function altbestand(s){
 // Nur ein vollständiger alter Bestand darf leere neue Fächer erhalten.
 // Auch der Stand vor einem laufenden Wechsel gehört zu diesem Exemplar.
 function sortenNachtragen(g,w){
- if(!art100(g.id)||g.baureihe!==3)return true
- const alt=bisherigeSorten(g.id),basis=g.baseLoad??'normal'
+ const neu=neueSorte28(g.id)
+ if(neu){
+  if(g.baureihe!==(neu63.includes(g.id)?3:undefined))return true
+ }else if(!art100(g.id)||g.baureihe!==3)return true
+ const alt=neu?loadTypes(g.id).filter(k=>k!==neu):bisherigeSorten(g.id)
+ const basis=g.baseLoad??'normal'
  if(!alt.includes(basis))return false
  const kopien=[g]
  if(g===w.slots[w.slot])for(const r of [w.install,w.reload]){
@@ -394,10 +398,11 @@ function sortenNachtragen(g,w){
  for(const q of kopien){
   if(!obj(q.stock)||!alt.includes(q.selected)||Object.keys(q.stock).length!==alt.length-1||
      alt.some(k=>k!==basis&&!Object.hasOwn(q.stock,k)))return false
-  for(const r of [q.rounds,q.leftRounds])if(r!==undefined&&(!Array.isArray(r)||r.some(k=>!alt.includes(k))))return false
+  if(q.ksg&&!Array.isArray(q.ksg.rohre))return false
+  for(const r of [q.rounds,q.leftRounds,q.ksg?.wahl,...(q.ksg?.rohre??[])])if(r!==undefined&&(!Array.isArray(r)||r.some(k=>!alt.includes(k))))return false
   for(const k of loadTypes(g.id))if(!alt.includes(k))q.stock[k]=0
  }
- g.baureihe=4
+ g.baureihe=baureihe(g.id)
  return true
 }
 // Auch bei einem reinen Formwechsel läuft eine angebrochene Montage mit
@@ -466,6 +471,12 @@ export function neunteAusgabe(s,quelle){
    if(!c)return false
    p.setup=c
   }
+ }
+ // Die ältesten Ausgaben erzeugen mit initialAmmo bereits die heutigen,
+ // leeren Reservefächer. Ab Ausgabe 4 stammen sie aus dem alten Spielstand.
+ for(const g of exemplare(s))if(g&&neueSorte28(g.id)){
+  if(quelle===undefined||quelle<=3)g.baureihe=5
+  else if(!sortenNachtragen(g,w))return false
  }
  s.waffenstand=9
  return true

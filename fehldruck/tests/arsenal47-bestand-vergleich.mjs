@@ -23,6 +23,7 @@ export function aktuell(id,g,variant){
 export function erwartet(g){
  if(!g)return g
  const neu=teile(g.id,g)
+ if("pump double rotation spas aa12 rifle fern sg550 pistol compact mp5 lmg m60 mg42".split(" ").includes(g.id))neu.baureihe=5
  if(takesLoad(g.id)){
   neu.selected=g.selected??'normal'
   neu.stock=Object.fromEntries(Object.keys(stockFor(g.id,false,g.baseLoad)).map(k=>[k,g.stock?.[k]??0]))

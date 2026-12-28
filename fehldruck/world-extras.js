@@ -15,7 +15,7 @@ import {editions,extraPose} from './extras.js'
 import {deliveryPose} from './world-maps.js'
 import {pending} from './assignments.js'
 import {stairwork} from './world.js'
-import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
+import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 const T=globalThis.THREE,P=Math.PI,R=P/2,gold=0xf2ad43,blue=0x23577b,sea=0x25464e
 
 export function buildEdition(scene,id,images){
@@ -420,7 +420,7 @@ export function buildEdition(scene,id,images){
  printLight(root,k,id)
  weather(root,k,id,moving)
  function animate(s,u=0,options={}){
-  k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t+u*6
+  k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t+u*6
   k.uniforms.details.value=options.low||options.mobile?.32:1
   const active=s.stage>=1&&s.stage<=4?pending(s):[]
   for(const fn of moving)fn(s,active,u,options)

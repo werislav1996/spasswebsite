@@ -68,7 +68,7 @@ function pruefen(b,g,variant,serie,hand){
   nah(p.x,x.right*1000,wo+' Laserseite')
   nah(p.y-mund.position.y,x.up*1000,wo+' Laserhöhe')
  }
- for(const [k,name] of [['suppressor','Schalldämpfer'],['brake','Abnehmbare Mündungsbremse'],['flash','Mündungsfeuerdämpfer'],['linear','Linearkompensator']]){
+ for(const [k,name] of [['suppressor','Schalldämpfer'],['duplex','Doppeldämpfer · Farbringe'],['brake','Abnehmbare Mündungsbremse'],['flash','Mündungsfeuerdämpfer'],['linear','Linearkompensator']]){
   const sichtbar=!fest&&g.muzzle===k
   assert.equal(n(name),+sichtbar,wo+' '+name)
   if(sichtbar){

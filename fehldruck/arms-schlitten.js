@@ -6,6 +6,7 @@ import {laufDelta} from './arms-punkte.js';
 
 // Halbbreite, Achshöhe, Vorderkante und Hinterkante in mm.
 const masse={
+ m1911:[18,15,157,37],
  pistol:[22,9,179,35],compact:[20,9,135,31],g18:[21,10,148,28],
  b93:[21,10,191,28],shield:[22.5,12,152,34],eagle:[27,14,122,40]
 };
@@ -80,7 +81,7 @@ export function schlittenBau(a){
   p.name='Schlitten · '+k;p.visible=false;
   if(k==='light'){
    leicht(p,id,w,y,v,h);
-   if(id==='g18'||id==='shield'){
+   if(id==='g18'||id==='shield'||id==='m1911'){
     const innen=a.schlittenInnenlauf=group(a.body);
     innen.name='Lauf im Fenster';innen.visible=false;
     barrel(innen,steel,a.height,-v*.54,10,v*.91);

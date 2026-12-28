@@ -95,6 +95,7 @@ for(const id of ids)for(const v of varianten(id)){
  const werte=k=>menue.find(row=>row.key===k)?.options.map(q=>q.value)
  const laufwahl=laenge==='–'||v==='kurz'||v==='kurier'?['standard']:Array.from(laenge,b=>lauf[b])
  const muendung=fest[ort]?[fest[ort]]:anbau==='DB'?['standard','suppressor','brake']:anbau==='D'?['standard','suppressor']:['standard']
+ if(id==='double')muendung.push('duplex')
  if(muendung.includes('brake')&&!fest[ort]&&id!=='shield')muendung.push('flash','linear')
  const schlittenwahl=['standard',...(schlitten[id]??[])],schaefte=werte('schaft')??[basis.schaft]
  const traeger=id==='shield'?['factory','strap']:['factory']
@@ -108,8 +109,8 @@ for(const id of ids)for(const v of varianten(id)){
  if(id==='eagle')assert.deepEqual(schaefte,['none','heavy','draht'])
  if(id==='compact')assert.deepEqual(schaefte,['none','draht'])
  if(id==='shield')assert.deepEqual(schaefte,['none','light'])
- assert.deepEqual(werte('laser'),canLaser(id)?['none','on']:undefined,ort)
- if(canLaser(id))assert.deepEqual(menue.find(r=>r.key==='laser').options.map(q=>q.label),['Kein Laser','Montiert · ein'])
+ assert.deepEqual(werte('laser'),canLaser(id)?['none','on','light','combo']:undefined,ort)
+ if(canLaser(id))assert.deepEqual(menue.find(r=>r.key==='laser').options.map(q=>q.label),['Ohne Modul','Laser','Taschenlampe','Kombimodul'])
  assert.deepEqual(werte('akimbo'),canPair(id)?[false,true]:undefined)
  assert.equal(werte('silencer'),undefined)
  assert.equal(new Set(menue.map(r=>r.key)).size,menue.length)
@@ -122,7 +123,7 @@ for(const id of ids)for(const v of varianten(id)){
   assert.deepEqual(neu,mods,ort+' lesen')
   const vorher=applyDefault({mods},makeGun(id)),nachher=applyDefault({mods:neu},makeGun(id))
   assert.deepEqual(config(nachher),c,ort+' montiert')
-  assert.equal(nachher.silencer,c.muzzle==='suppressor')
+  assert.equal(nachher.silencer,['suppressor','duplex'].includes(c.muzzle))
   assert.deepEqual(nachher,vorher)
   assert.deepEqual(weaponSpec({mods},vorher),weaponSpec({mods:neu},nachher))
   if(wahl.load)assert.equal(nachher.selected,wahl.load)
@@ -147,7 +148,7 @@ for(const id of ids)for(const v of varianten(id)){
   }else ablehnen(fehlt)
  }
  for(const teile of [{silencer:true},{laser:'off'},{daempfer:'standard'},{schaft:'none',geklappt:true}])ablehnen({...basis,...teile})
- for(const muzzle of ['standard','suppressor','brake','compensator','flash','linear'])if(!muendung.includes(muzzle))ablehnen({...basis,muzzle})
+ for(const muzzle of ['standard','suppressor','duplex','brake','compensator','flash','linear'])if(!muendung.includes(muzzle))ablehnen({...basis,muzzle})
  for(const slide of ['standard','match','light','heavy','tactical','stainless','extended'])if(!schlittenwahl.includes(slide))ablehnen({...basis,slide})
  for(const barrel of Object.values(lauf))if(!laufwahl.includes(barrel))ablehnen({...basis,barrel})
  for(const barrel of laufwahl)for(const muzzle of muendung)for(const schaft of schaefte)

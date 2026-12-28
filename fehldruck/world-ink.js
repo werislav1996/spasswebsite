@@ -1,5 +1,6 @@
 // Weltfeste Schraffur. Der Stempelatlas wird nur einmal beschrieben.
 // Statische Bauteile werden je Hallensegment und Grundform gemeinsam gezeichnet.
+import {mitLicht} from './werkstatt-teile.js';
 import {lamps} from './layout.js';
 const T=globalThis.THREE;
 export const black=0x111418, charcoal=0x26282b, slate=0x515457, steel=0x858789, light=0xc0beb5,
@@ -26,7 +27,7 @@ void main() {
 const source=id=>'fixture['+lamps.findIndex(b=>b.damageId===id)+']';
 const FRAG=`
 uniform sampler2D sheet;
-uniform float infrarot;
+uniform float infrarot,lampe;
 uniform float tick,blackout,halt,details;
 uniform vec3 weather;
 uniform vec2 circuits,staff;
@@ -221,6 +222,18 @@ void main(){
     if(mode==24.)t=.71+.15*dot(n,normalize(cameraPosition-world))+.075*n.y+.055*n.x+.14*sqrt(dot(dye.rgb,vec3(.25,.62,.13)));
     gl_FragColor=vec4(vec3(t),alpha);return;
    }
+  // Der Lichtkegel folgt der gerenderten Blickachse. Nur sichtbare
+  // Flächen nehmen Licht an, auch wenn beide Hände eine Lampe tragen.
+  if(lampe>.0 && d<19.){
+    vec3 blick=(viewMatrix*vec4(world,1.)).xyz;
+    float winkel=length(blick.xy)/max(.01,-blick.z);
+    float kern=1.-smoothstep(.07,.205,winkel);
+    float rand=1.-smoothstep(.12,.42,winkel);
+    float falloff=(1.-smoothstep(1.5,19.,d))*(.4+.6*abs(dot(n,(cameraPosition-world)/max(.01,d))));
+    float licht=falloff*(.66*kern+.39*rand);
+    c+=vec3(.14,.117,.085)*licht;
+    light+=licht*.72;
+  }
   c*=light;
   float fog=weather.x==4.?smoothstep(42.,149.,d):smoothstep(10.,82.,d);
   if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(59.,115.,d));
@@ -228,6 +241,11 @@ void main(){
   gl_FragColor=vec4(c,alpha);
 }`;
 
+export function waffenlicht(s){
+ const w=s.w,g=w?.slots?.[w.slot]
+ return +(mitLicht(g?.laser)&&s.mode==='play'&&!w.inspect&&!w.reload&&!w.install&&!w.outgoing&&
+  !s.held&&!s.pose&&!s.sw?.seat&&!s.sw?.adlerauge?.drohnen?.aktiv)
+}
 export function pressKit(scene) {
   let seed=1729;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -236,7 +254,7 @@ export function pressKit(scene) {
   const tiles=new Map(),zusatz=new WeakMap();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+  const uniforms={lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:FRAG,uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;

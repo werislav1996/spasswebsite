@@ -6,7 +6,7 @@ import {serviceWing} from './world-nebenwege.js';
 import {emergency} from './nebenwege.js';
 import {lightFittings,windowPiece} from './world-damage.js';
 import {lamps,solids,ramps,decks,gateLift,rails,machineClock} from './layout.js';
-import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
+import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js';
 import {printing} from './world-print.js';
 import {furnish} from './world-props.js';
 import {street} from './world-street.js';
@@ -164,7 +164,7 @@ export function buildWorld(scene){
   return {surveillance,update(s,dt=0,options={}) {
     const f=s.flags||{};
     const phase=machineClock(s);
-    uniforms.infrarot.value=+waermeVisier(s);uniforms.tick.value=phase;
+    uniforms.lampe.value=waffenlicht(s);uniforms.infrarot.value=+waermeVisier(s);uniforms.tick.value=phase;
     uniforms.blackout.value=+!!f.power;
     uniforms.staff.value.set(+!!f.staffDark,+!!f.staffLamp);
     // Gleiches Nachlassen an den Figuren im direkten Umfeld der Leuchte.

@@ -94,8 +94,13 @@ export function magazin100(p,a,n,witness,k){
   return [-r,-r-17,15]
  }
  if(art==='belt'){
-  const h=95+Math.min(80,n*.49),w=id==='m1919'?122:107
-  bevel(f,id==='mg34'?iron:gruen,0,-h/2,0,w,h,147,7)
+  const leicht=id==='mg34'&&k==='light'
+  const h=leicht?83:95+Math.min(80,n*.49),w=leicht?86:id==='m1919'?122:107
+  bevel(f,id==='mg34'&&!leicht?iron:gruen,0,-h/2,0,w,h,147,7)
+  if(leicht)for(const s of seiten){
+   bevel(f,0x687056,s*(w/2),-h/2,0,5,45,75,2)
+   for(const z of [-31,31])screw(f,s*(w/2+3),-h/2,z,4)
+  }
   for(const s of seiten){
    for(const z of [-54,54])box(f,coal,s*w/2,-h/2,z,5,h-4,9)
    for(const y of [-9,9-h])box(f,K,s*w/2,y,0,7,6,151)
@@ -401,7 +406,8 @@ export function schale100(q,a,wahl){
  const bull=['hs10','six12','wa2000','m95'].includes(id)
  const hinten=bull?id==='m95'?256:id==='wa2000'?228:212:48
  const vorn=bull?104:id==='mac10'?137:id==='vz61'?141:Math.min(hand-32,art==='belt'?280:199)
- const c=({m1919:iron,sg553:gruen,an94:blau,hs10:0x353539,stg44:iron,benelli:blau,g3:gruen,six12:sand,w1887:iron,w1897:iron,wa2000:nuss,mag58:gruen,ppsh:iron})[id]??coal
+ const farbe={phosphat:0x536260,bronze:0x906043,modern:0x485443,experimental:0x444952}[wahl]
+ const c=farbe??({m1919:iron,sg553:gruen,an94:blau,hs10:0x353539,stg44:iron,benelli:blau,g3:gruen,six12:sand,w1887:iron,w1897:iron,wa2000:nuss,mag58:gruen,ppsh:iron})[id]??coal
  const h=bull?79:art==='belt'?74:id==='mp40'||id==='vz61'?48:62
  if(id!=='striker'){
   bevel(q,c,0,3,(hinten-vorn)/2,w+d*3,h+d*5,vorn+hinten,8)
@@ -411,6 +417,40 @@ export function schale100(q,a,wahl){
    for(const z of [hinten-15,14,33-vorn])screw(q,x,-12,z,3.6)
    wear(q,x,-15,-vorn*.51,vorn*.58,front)
   }
+ }
+ if(id==='mp40'&&farbe){
+  const ende=wahl==='bronze'?282:317
+  barrel(q,farbe,y,-(ende+vorn)/2,23,ende-vorn+6)
+  for(const z of [vorn+5,ende-7])barrel(q,coal,y,-z,25,13)
+  bevel(q,coal,0,-11,-218,45,21,118,6)
+  rippen(q,farbe,-12,-216,45,15,96,9,-.18)
+  for(const s of seiten)box(q,wahl==='bronze'?brass:nickel,s*24,10,-58,2,3,151)
+  return
+ }
+ if(id==='stg44'&&farbe){
+  const frei=wahl==='experimental',ende=frei?476:432
+  schiene(q,36,-124,312)
+  if(!frei){
+   bevel(q,farbe,0,6,-307,62,69,244,12)
+   for(const s of seiten)for(let j=0;j<8;j++){
+    const z=-224-j*26
+    bevel(q,K,31*s,18,z,4,12,19,2)
+    box(q,steel,33*s,13,z,1.5,2,14)
+   }
+   schiene(q,-30,-315,190)
+  }else{
+   for(const s of seiten){
+    for(const dy of [-17,38])bevel(q,steel,25*s,dy,-332,13,12,283,4)
+    for(let i=0;i<5;i++){
+     const z=-198-i*54
+     rod(q,iron,[25*s,-17,z],[25*s,38,z-47],6)
+     screw(q,32*s,-17,z,4)
+    }
+   }
+  }
+  for(const z of [206,ende-13])bevel(q,coal,0,9,-z,69,72,19,10)
+  bevel(q,frei?red:iron,0,9,2-ende,65,68,7,9)
+  return
  }
  if(art==='lever'||art==='tube'){
   const holzgriff=id==='w1887'

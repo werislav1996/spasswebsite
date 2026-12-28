@@ -3,8 +3,8 @@ import {doppelrohr,kopie,naechste,umstellen,rohrSchuss,pumpEnde,streifenPlan,tro
 import {art100,einzeln100,huelsen100,handgriff100,einzelPlan,zyklus100} from './arsenal100-mechanik.js';
 import {abzug,resetHaende,vorgemerkt} from './handwahl.js';
 const kammern=id=>id==='sw500'||id==='sechser';
-import {schaefte,schlittenFaktoren,festerLauf,festeMündung} from './werkstatt-teile.js';
-import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
+import {gedaempft,schaefte,schlittenFaktoren,festerLauf,festeMündung} from './werkstatt-teile.js';
+import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte28,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
 export {loads,takesLoad,validLoad,loadTypes,loadName,reserveOf} from './munition.js';
 import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen} from './arsenal-ladung.js';
 import {suche,bestätigt,rotor,naechstesRohr} from './schwer.js';
@@ -299,14 +299,18 @@ export function kontaktDauer(g,alt=g.alt){
 }
 const clamp=x=>Math.max(0,Math.min(1,x));
 const eps=1e-7;
+export function baureihe(id){
+  return neueSorte28(id)?5:art100(id)?4:arsenal63[id]?3:undefined;
+}
 export function makeGun(id) {
+  const reihe=baureihe(id);
   const cap=GUNS[id].cap,initial={harpoon:7,quad:4,gatling:240,bar:0,fern:10,flamer:120,bow:9,double:16,dual:0,m82:8,gl:3,rocket:2,sechser:6,taser:5};
   const drum=id==='ksg'?{ksg:doppelrohr()}:id==='xm25'?{luft:false}:id==='quad'?{tubes:Array(4).fill(true),tube:0,seek:false}:
     id==='gatling'?{spin:0,phase:0,rotorIndex:0,temp:0,hot:false,motor:false,thermalAt:0}:
     kammern(id)?{chamber:0,chambers:Array(cap).fill('live'),chamberLoads:Array(cap).fill('normal')}:{};
-  return {id,...(arsenal63[id]?{baureihe:art100(id)?4:3}:{}),...drum,...(takesLoad(id)?{selected:'normal',stock:stockFor(id)}:{}),mag:id==='dual'?0:cap,left:id==='dual'?12:0,reserve:arsenal63[id]?.reserve??initial[id]??cap*3,
+  return {id,...(reihe?{baureihe:reihe}:{}),...drum,...(takesLoad(id)?{selected:'normal',stock:stockFor(id)}:{}),mag:id==='dual'?0:cap,left:id==='dual'?12:0,reserve:arsenal63[id]?.reserve??initial[id]??cap*3,
     spent:0,leftSpent:0,leftLoaded:id==='dual',alt:false,turn:'R',fireAt:0,leftFireAt:0,nextAt:0,
-    count:0,...config({id}),silencer:config({id}).muzzle==='suppressor'};
+    count:0,...config({id}),silencer:gedaempft(config({id}).muzzle)};
 }
 export function createWeapons(){
   return {slots:[makeGun('pistol'),null,null],slot:0,grenades:0,underStock:ausgabe(),
@@ -1301,7 +1305,7 @@ function shoot(s,g,time,emit,hand='R'){
     g.phase=g.rotorIndex/6;
     if(g.hot||last)g.motor=false;
   }
-  const variant=variantFor(w,g),silencer=config(g,variant).muzzle==='suppressor';
+  const variant=variantFor(w,g),silencer=gedaempft(config(g,variant).muzzle);
   const suppress=silencer||id==='vss',cocked=id==='revolver'&&g.alt;
   const action=suppress?'silenced':id==='bow'?'bolt':cocked?'cocked':id==='double'&&paired?'both':last?'last':'fire';
   if(id==='revolver'||huelsen100(id))g[hand==='L'?'leftSpent':'spent']++;

@@ -62,7 +62,20 @@ for(const id of ['ksg','pump','double','rotation','spas','aa12','repetier','auto
 table.bow=['normal','explosive','fire','marker']
 table.fern=['normal','hard','fire','explosive']
 table.m82=['normal','hard','fire','explosive']
-export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive']:Object.hasOwn(table,id)?table[id]:standard
+// 2.8 erweitert nur diese Grundmodelle. Mehrere ältere Waffen teilen
+// sich dieselben Serienlisten, daher beim Ergänzen jeweils kopieren.
+const zusatz28=new Map()
+for(const [k,ids] of Object.entries({
+ bird:'pump double rotation spas aa12 ksg',
+ match:'rifle fern sg550sn g28 sg550',
+ subsonic:'pistol compact mp5',
+ tracer:'lmg m60 mg42 pkm'
+}))for(const id of ids.split(' ')){
+ zusatz28.set(id,k)
+ table[id]=[...table[id],k]
+}
+export const neueSorte28=id=>zusatz28.get(id)
+export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive','match']:Object.hasOwn(table,id)?table[id]:standard
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){

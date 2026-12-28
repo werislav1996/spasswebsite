@@ -1,3 +1,4 @@
+import {mitLaser,mitLicht,gedaempft} from './werkstatt-teile.js'
 import {art100} from './arsenal100-mechanik.js'
 // Ein Plan für Tasten, Controller, Rad und die Beschriftung der Handgriffe.
 // Nur von realen Eingaben ausführen. Die Anzeige selbst schreibt keinen Spielzustand.
@@ -124,16 +125,16 @@ export function radAktionen(s){
  if(g.magazine==='coupled'&&!g.under?.active)liste.push(eintrag('koppeln','swap','Schwenken',!frei))
  if(loadTypes(g.id,v).length>1)liste.push(eintrag('load','ammo','Hauptmunition',!frei))
  if(g.under&&!g.under.active&&g.support!=='flamme')liste.push(eintrag('underLoad','scatter','Unterlaufmunition',!frei))
- if(options('laser'))liste.push(eintrag('laser','laser',g.laser==='on'?'Laser abnehmen':'Laser montieren',!frei))
- if(options('muzzle')?.some(o=>o.value==='suppressor'&&!o.disabled)&&['standard','suppressor'].includes(g.muzzle)&&a?.icon!=='can')
+ if(options('laser'))liste.push(eintrag('laser','laser',mitLaser(g.laser)?'Laser abnehmen':'Laser montieren',!frei))
+ if(options('muzzle')?.some(o=>o.value==='suppressor'&&!o.disabled)&&(g.muzzle==='standard'||gedaempft(g.muzzle))&&a?.icon!=='can')
   liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':'Dämpfen',!frei))
  liste.push(eintrag('melee','melee','Nahkampf',s.pose||w.install))
  return liste
 }
 export function radUmbau(s,key,emit){
  const {w,t}=s,g=current(w),c=config(g),grund=sperre(s)
- if(key==='laser')c.laser=c.laser==='on'?'none':'on'
- else if(key==='silencer'&&['standard','suppressor'].includes(c.muzzle))c.muzzle=c.muzzle==='suppressor'?'standard':'suppressor'
+ if(key==='laser')c.laser=mitLicht(c.laser)?(mitLaser(c.laser)?'light':'combo'):(mitLaser(c.laser)?'none':'on')
+ else if(key==='silencer'&&(c.muzzle==='standard'||gedaempft(c.muzzle)))c.muzzle=gedaempft(c.muzzle)?'standard':'suppressor'
  else return false
  if(grund||!commitConfig(w,c,t,emit))emit({type:'hint',text:grund||'Umbau zurzeit gesperrt'})
  return true

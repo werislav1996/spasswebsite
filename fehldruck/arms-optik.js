@@ -1,8 +1,10 @@
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
 import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
+import {mitLaser,mitLicht} from './werkstatt-teile.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
+ w1887:[-68,37],hs10:[-48,87],mp40:[-39,40],stg44:[-75,45],garand:[-239,37],mg34:[-99,64],
  m1911:[-9,31],m92:[-6,34],p210:[-12,26],wa2000:[-64,54],benelli:[-60,50],shockwave:[-65,36],six12:[-47,48],rhino:[-85,43],fal:[-86,39],an94:[-87,39],sg553:[-75,50],mag58:[-99,61],g3:[-81,40],m95:[-73,61],
  s18:[-59,59],xm25:[-34,91],fmg9:[-84,60],svd:[-75,41],m14ebr:[-87,51],g28:[-82,51],
  sg550sn:[-82,41],sks:[12,40],k31:[12,40],stgw57:[-77,53],mp9:[-88,48],ksg:[-73,61],
@@ -53,7 +55,7 @@ function glas(g,w,h,ringpunkt){
 }
 // Die Visierachse bleibt für alle Gehäuse auf derselben Höhe. Unter
 // niedrigeren Umbauten reicht der Montagesockel bis in die Schiene.
-const sockelTiefe={wa2000:20,m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
+const sockelTiefe={garand:23,mp40:22,stg44:21,w1887:16,wa2000:20,m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
  lmg:19,akm:19,sg550:19,scar:18,rivet:18,stgw57:18,ksg:18,mp5:16,uzi:16,
  vector:16,bizon:15,mp7:15,nail:14,mp9:14,spas:13,sw500:12}
 function sockel(g,a,hoehe,laenge){
@@ -230,8 +232,24 @@ function doppellauf(g,l,{width:w,height:h,offsetY:y}){
  }
  legend(g,'II   /   12',0,18,-l*.56,21,8,0,-PI/2,'#ecd5b1');
 }
+// Die beiden Röhren bilden einen zweiten, gleich langen Wechselsatz.
+function farbringe(g,l){
+ for(const s of [-1,1]){
+  const x=16*s,farbe=s<0?0xe64632:0xffbd58;
+  barrel(g,iron,0,-l/2,16,l,x);
+  for(const z of [-14,-l+17])barrel(g,coal,0,z,18,24,x);
+  for(const z of [-24,-l+21,-l+12])barrel(g,farbe,0,z,18.5,4,x);
+  for(let j=0;j<6;j++)barrel(g,steel,0,-43-j*17,16.6,2,x);
+  barrel(g,K,0,1-l,12,3,x);
+  ring(g,farbe,x,0,1-l,13,1.6);
+ }
+ for(const z of [-34,-l+36]){
+  bevel(g,coal,0,-15,z,68,13,11,4);
+  for(const s of [-1,1])screw(g,s*34,-15,z,3);
+ }
+}
 function kantig(g,id,l,{width:w,height:h,offsetY:y}){
- const gross=id==='m82',eagle=id==='eagle',kurz=id==='revolver',gurt=['lmg','m60','mg42'].includes(id);
+ const gross=id==='m82',eagle=id==='eagle',kurz=id==='revolver',gurt=['lmg','m60','mg42','mg34'].includes(id);
  const material=gurt?(id==='m60'?0x4d5549:id==='mg42'?0x4a4d4d:0x39443e):gross?0x454a50:eagle?0x272b34:kurz?0x514b46:0x373c42;
  const z=-l*.5-5,beize=gross?0xd7a35c:eagle?0x9eb8c0:kurz?brass:0xc47142;
  const achshoehe=h+2*y,k=Math.min(w*.22,h*.205);
@@ -246,7 +264,7 @@ function kantig(g,id,l,{width:w,height:h,offsetY:y}){
  const n=gurt?9:gross?8:kurz?3:eagle?5:6;
   if(gurt){
    for(const k of [39,46,l-32])bevel(g,iron,0,y,-k,w-1,h-1,3,8);
-   const marke=id==='lmg'?'MINIMI':id==='m60'?'M 60':'MG 42';
+   const marke=id==='lmg'?'MINIMI':id==='m60'?'M 60':id==='mg34'?'MG 34':'MG 42';
    legend(g,marke,0,y+h*.5+.35,z,w*.52,8,0,-PI*.5);
   }
  for(const side of [-1,1]){
@@ -363,7 +381,7 @@ function sonderoptik(a,k,y,z){
   const kurz=k==='ring'||k==='reflex',sitz=y+(kurz?28:38),radius=kurz?21:28;
   const g=group(a.optik,0,sitz,z);
   g.name=({thermal:'Wärmebild',carry:'Tragegriffoptik',scope:'Zielglas',reflex:'Reflexrahmen',ring:'Ringvisier'})[k];
-  if(k==='thermal')sockel(g,a,sitz-y,76);
+  if(k==='thermal'||['w1887','hs10'].includes(a.id))sockel(g,a,sitz-y,kurz?30:76);
   const dicke=kurz?19:k==='carry'?121:98;
   if(k==='carry')tragrohr(g,radius,dicke);
   for(const t of [-1,1]){
@@ -423,14 +441,20 @@ export function railsOn(a){
  a.mechanik??=a.body.getObjectByName('Offene Visierung');
  a.ironY=a.neu?.ironY||({vss:58,rifle:54,bow:58,m82:81,fern:74})[id]||a.sight;
  if(optics.length){
-  // Beim FN MAG schwenkt die komplette Aufnahme mit dem Gurtdeckel.
+  // Bei MG 34 und FN MAG schwenkt die komplette Aufnahme mit dem Gurtdeckel.
   // Die optischen Bezugspunkte gelten weiterhin für das geschlossene Modell.
-  const deckel=id==='mag58'&&a.neu.deckel;
+  const deckel=(id==='mag58'||id==='mg34')&&a.neu.deckel;
   // Die kleine Optik sitzt am Verschluss. Der Laser bleibt am Rahmen.
   const gleitet=['m1911','m92','p210'].includes(id);
   const sitz=deckel?group(deckel):gleitet?a.slide:b;
   if(deckel)sitz.position.copy(deckel.position).negate();
   a.optik=group(sitz);a.optik.name='Visieraufnahme';
+  // Die flachen HS-Gehäuse brauchen einen eigenen Steg statt des Bügels.
+  if(id==='hs10'){
+   const steg=a.visierSteg=group(a.optik);
+   for(const t of [-82,-14])bevel(steg,iron,0,59,t,18,48,13,4);
+   bevel(steg,coal,0,78,-48,33,13,91,5);
+  }
   a.sights={};
   for(const {value:k} of optics)if(k!=='iron'){
    if(k==='panorama'||k==='variable'){
@@ -443,21 +467,47 @@ export function railsOn(a){
  if(suppressorLength(id)){
   const g=a.can=group(a.break||b),l=suppressorLength(id),mass=suppressorSize(id);
   g.name='Schalldämpfer';g.visible=false;
-  if(id==='double')doppellauf(g,l,mass);
+  if(id==='double'){
+   doppellauf(g,l,mass);
+   const paar=group(a.break);
+   paar.name='Doppeldämpfer · Farbringe';paar.visible=false;
+   farbringe(paar,l);
+   a.koepfe={duplex:paar};
+  }
   else if(mass.faceted)kantig(g,id,l,mass);
   else rund(g,id,l,mass.width/2);
  }
  if(angebot.some(f=>f.key==='laser')){
-  const laser=a.laser=group(b);laser.name='Laser';
+  // Beim Kipplauf bleiben Anbau und Auslässe am selben Gelenk.
+  const sitz=id==='double'?group(a.break):b;
+  if(sitz!==b)sitz.position.copy(a.break.position).negate();
+  const laser=a.laser=group(sitz);laser.name='Laser';
   const v=laserOffset({id},a.side<0?'L':'R');
   laser.position.set(v.right*1000,a.height+v.up*1000,-a.front+v.back*1000);
   bevel(laser,coal,0,0,29,23,21,52,4);
-  if(v.right)box(laser,iron,10*a.side,1,32,16,26,32);
+  if(v.right){
+   const breite=['double','w1887','hs10','mp40','stg44','garand','mg34'].includes(id)?34:16;
+   box(laser,iron,(2+breite/2)*a.side,1,32,breite,22,32);
+  }
   else box(laser,iron,0,13,25,20,14,39);
   for(const i of [-1,1])screw(laser,i*12,0,36);
-  barrel(laser,iron,0,9,9,15);barrel(laser,K,0,0,7,3);
   const led=a.led=group(laser);led.name='Laserdiode';
+  barrel(led,iron,0,9,9,15);barrel(led,K,0,0,7,3);
   barrel(led,red,0,-2,5,3);box(led,red,-11*a.side,2,23,4,4,10);
+  const licht=a.leuchte=group(laser);
+  licht.name='Taschenlampe';
+  if(id==='hs10'){
+   // Der lange Lichtschacht verschwindet seitlich in der Frontschale.
+   bevel(licht,0x444448,8*a.side,0,33,39,37,96,9);
+   for(let j=0;j<5;j++)box(licht,iron,-12*a.side,0,19+11*j,4,24,4,.22);
+  }else bevel(licht,coal,0,0,23,28,27,64,6);
+  for(const z of [-9,-5,0])barrel(licht,steel,0,z,15,3);
+  barrel(licht,K,0,-12,15,5);barrel(licht,0xffedc2,0,-15,12,3);
+  ring(licht,nickel,0,0,-16,12,1.8);barrel(licht,0xfffdf5,0,-17,7,2);
+  const bruecke=a.kombi=group(laser);
+  bruecke.name='Kombimodul';
+  bevel(bruecke,iron,0,-13,21,24,18,39,4);
+  for(const i of [-1,1])box(bruecke,brass,i*12,-13,27,2,6,12);
  }
  a.points={};
  for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau',gehaeuse:'Gehäuse',vorderschaft:'Vorderschaft'})){
@@ -470,6 +520,7 @@ export function railsOn(a){
 export function einrichten(a,g,variant,view){
  const {id}=a,active=g.akimbo?null:visierTeil(a,g.optic),sight=active?.y||a.ironY;
  a.sight=sight;
+ if(a.visierSteg)a.visierSteg.visible=!!active&&['kurzrahmen','kurzheck'].includes(g.gehaeuse);
  if(a.mechanik)a.mechanik.visible=!active;
  if(a.korn)a.korn.visible=!active;
  if(a.messing)a.messing.visible=variant==='prisma';
@@ -482,7 +533,12 @@ export function einrichten(a,g,variant,view){
   }
  }
  if(a.laser){
-  a.laser.visible=a.led.visible=g.laser==='on';
+  a.led.visible=mitLaser(g.laser);
+  a.leuchte.visible=mitLicht(g.laser);
+  a.laser.visible=a.led.visible||a.leuchte.visible;
+  a.kombi.visible=g.laser==='combo';
+  a.leuchte.position.y=a.kombi.visible?-27:0;
+  a.laser.name=a.led.visible?'Laser':'Lichtmodul';
   if(a.laser.visible)a.laser.position.x=laserOffset(g,a.side<0?'L':'R',variant).right*1000;
  }
  const z=rails[id]?.[0]??-68;

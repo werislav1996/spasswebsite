@@ -1,4 +1,5 @@
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
+import {modernisiert} from './werkstatt-vorschlag.js'
 import {klassen} from './trageplan.js'
 import {config,groups,canLaser,canPair,festeMündung} from './ausruestung.js'
 import {loadTypes,loadName,takesLoad} from './munition.js'
@@ -23,11 +24,12 @@ const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1'
 for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
+ if(modernisiert[id])namen.push('Modernisiert')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
  if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
  const optionen=groups({id,...config({id})}).filter(r=>baugruppen.has(r.key)).flatMap(r=>r.options)
  const zubehoer=optionen.map(o=>o.label)
- if(canLaser(id))zubehoer.push('Laserpointer')
+ if(canLaser(id))zubehoer.push('Laserpointer','Taschenlampe','Leuchte','Licht','Kombimodul')
  if(festeMündung(id)==='suppressor')zubehoer.push('Integrierter Schalldämpfer')
  if(takesLoad(id))for(const k of loadTypes(id))zubehoer.push(loadName(id,k))
  teile.set(id,zubehoer.map(norm))
@@ -55,7 +57,7 @@ export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const worte=suchworte(suche)
  return modelle.filter(id=>{
-  if(filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false
+  if(filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false
   if(status==='gefunden'&&!funde.has(id)||status==='offen'&&funde.has(id))return false
   return passend(id,worte)
  })

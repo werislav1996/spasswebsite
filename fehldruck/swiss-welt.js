@@ -17,7 +17,7 @@ import {wegAchse,roehrenBild} from './swiss-roehren.js'
 import {hausTeil,wohnbild} from './swiss-zuerich-bild.js'
 import {wohnungstuer} from './swiss-zuerich-hausbild.js'
 import {strassenBau} from './swiss-zuerich-strasse.js'
-import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
+import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {ortsbild} from './swiss-ortsraum.js'
 import {ortsbau} from './swiss-ortsbau.js'
 import {kontrolleBild} from './swiss-fahrbild.js'
@@ -345,7 +345,7 @@ export function buildSwiss(scene,map,images,camera){
   update(s,dt,options={},blick){
    sichtbar(s,blick)
    k.uniforms.tick.value=options.motion?0:s.t
-   k.uniforms.infrarot.value=+waermeSicht(s,camera)
+   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeSicht(s,camera)
    k.uniforms.details.value=options.low||options.mobile?.32:1
    for(const f of bewegt)f(s,options)
   },

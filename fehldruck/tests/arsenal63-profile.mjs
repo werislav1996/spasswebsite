@@ -61,9 +61,10 @@ for(const [i,id] of neu16.entries()){
  assert.equal(muendungen(id).map(q=>q==='suppressor'?'d':q[0]).join(''),mund[i])
  for(const row of rows)assert(row.options.length>1,id+' Einzeloption '+row.key)
  const universal=[...automatik,'g11','pkm','c96'].includes(id)
- assert.deepEqual(loadTypes(id),id==='ksg'?['normal','slug','dragon','explosive']:id==='xm25'?['normal','flash','gas','smoke','signal']:
-  ['normal','hard',...(universal?['soft']:[]),'fire','explosive'])
- assert(!validLoad(id,null,'air')&&!validLoad(id,null,'tracer'))
+ const zusatz={sg550sn:'match',g28:'match',pkm:'tracer'}[id]
+ assert.deepEqual(loadTypes(id),id==='ksg'?['normal','slug','dragon','explosive','bird']:id==='xm25'?['normal','flash','gas','smoke','signal']:
+  ['normal','hard',...(universal?['soft']:[]),'fire','explosive',...(zusatz?[zusatz]:[])])
+ assert(!validLoad(id,null,'air')&&validLoad(id,null,'tracer')===(id==='pkm'))
  for(const load of loadTypes(id)){
   const mods={[id]:{config:c,variant:'',load}}
   assert(!decodeProfiles({version:8,mods}))
