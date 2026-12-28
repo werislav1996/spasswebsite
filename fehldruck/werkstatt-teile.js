@@ -11,7 +11,7 @@ export const schaefte={...feld63('stock'),
  lever:['factory','light','pad','none'],lmg:['factory','pad','skeleton','none'],gatling:['body'],
  rifle:['factory','light','precision','brace','fold','none'],fern:['factory','precision','pad','brace','skeleton','none'],
  m82:['factory','heavy','brace','pad','skeleton','precision','none'],bow:['factory','light','brace'],
- pump:['factory','telescopic','none'],double:['factory','light','none'],rotation:['factory','fold','pad','none'],
+ pump:['factory','telescopic','none'],double:['factory','light','none','walnut'],rotation:['factory','fold','pad','none'],
  gl:['factory','fold','none','pad'],sechser:['factory','skeleton','pad'],rocket:['factory','pad','heavy'],
  quad:['body','pad'],flare:['none'],nail:['none','light'],rivet:['factory','skeleton','pad','none'],
  flamer:['body','factory'],bar:['none'],shield:['none','light'],
@@ -52,8 +52,11 @@ for(const id of ['carbine','sg550','akm','scar','g36c','aug','famas','stgw57','s
  'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42','fal','g3','sg553'])laufwahl[id].push('sleeve')
 export const festerLauf=(id,variant)=>id==='mp'&&(variant==='kurier'||variant==='kurz')
 export const laeufe=(id,variant)=>festerLauf(id,variant)?serie:laufwahl[id]??serie
-const einfach=['standard','suppressor','brake'],doppel=['standard','suppressor']
+const einfach=['standard','suppressor','brake'],doppel=['standard','suppressor','duplex']
 const frei=[...einfach,'flash','linear']
+export const gedaempft=k=>k==='suppressor'||k==='duplex'
+export const mitLaser=k=>k==='on'||k==='combo'
+export const mitLicht=k=>k==='light'||k==='combo'
 const integriert={suppressor:['suppressor'],brake:['brake'],compensator:['compensator']}
 export const festeMündung=(id,variant)=>id==='s18'||id==='m95'?'brake':id==='vp9'||id==='vss'||id==='mp'&&variant==='kurier'?'suppressor':
  id==='pistol'&&variant==='match'?'compensator':id==='carbine'&&variant==='sturm'?'brake':null
@@ -63,7 +66,7 @@ export function muendungen(id,variant){
 }
 const ganz=['standard','match','light','tactical','stainless','extended']
 const kurz=['standard','light','tactical','stainless']
-const schlittenwahl={pistol:ganz,compact:kurz,g18:ganz,shield:kurz,
+const schlittenwahl={m1911:['standard','match','light','tactical','stainless'],pistol:ganz,compact:kurz,g18:ganz,shield:kurz,
  b93:['standard','match','light','stainless'],eagle:['standard','heavy','tactical','stainless']}
 export const schlitten=id=>schlittenwahl[id]??serie
 // rate ist die Zeit je Schuss. Werkstatt und Spiel lesen dieselben Faktoren.
@@ -105,6 +108,10 @@ for(const [key,[ids,name,hinweis]] of Object.entries(dritteRahmen))
  for(const id of ids.split(' '))gehaeuse[id]={...gehaeuse[id],[key]:[name,hinweis]}
 for(const [id,[key,titel,hint]] of Object.entries(rahmen26))
  gehaeuse[id]={...gehaeuse[id],[key]:[titel,hint]}
+gehaeuse.stg44.modern=['Schienengehäuse','Olivfarbene Schale mit offenem Handschutz und durchgehender Schiene.']
+gehaeuse.stg44.experimental=['Versuchsrahmen','Silberne Doppelstreben und roter Vorderabschluss um den freiliegenden Lauf.']
+gehaeuse.mp40.phosphat=['Phosphatiert','Mattgraue Hülse und abgesetzte, gerippte Schalen. Die Drahtstütze bleibt klappbar.']
+gehaeuse.mp40.bronze=['Bronzefinish','Dunkle Bronzeflächen mit hellen Kanten und schwarzer Auflage.']
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],
  lever:['lever','holder'],gatling:['cooling','frame'],bow:['quiver'],double:['holder'],gl:['holder'],
@@ -116,6 +123,7 @@ export const einschiebbar=k=>k==='telescopic'||k==='draht'
 export const klappbar=k=>k==='fold'||k==='wire'||einschiebbar(k)
 export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':g.schaft??schaefte[g.id]?.[0]??'none'
 export const schaftText={
+ walnut:['Dunkles Holz','Geölter Nussbaumschaft mit heller Maserung und Lederkappe.'],
  none:['Ohne Schaft','Der Schaft entfällt vollständig.'],
  factory:['Serienschaft','Die vertraute Schulterstütze und das gewohnte Tempo.'],
  light:['Kurze Stütze','Schneller aus dem Sprint, weniger Ruhe beim Schuss.'],

@@ -114,15 +114,39 @@ export const vorschlaege={
  rpd:v('Die Holzauflage liegt vor der runden Gurttrommel. Der hintere Schaft bleibt in Serienform.',{vorderschaft:'holz'})
 }
 
+// Separate, frei veränderbare Werkstattvorschläge. Diese acht Entwürfe
+// verwenden die bestehenden Kennungen, Fundorte und Meisterschaften.
+const umbau=(load,text,teile)=>({...v(text,teile),load})
+export const modernisiert={
+ double:umbau('bird','Am Kipplauf sitzen die Leuchte und beide farbigen Dämpferringe. Der dunkle Nussbaumschaft bleibt beim Öffnen stehen.',
+  {schaft:'walnut',gehaeuse:'kippsteg',optic:'dot',muzzle:'duplex',laser:'light',extra:'holder'}),
+ w1887:umbau('bird','Beide Flinten behalten ihren grossen Hebel. Wechsle auf Einzelwaffe, um das Reflexvisier zu benutzen.',
+  {akimbo:true,gehaeuse:'langrahmen',vorderschaft:'holz',muzzle:'suppressor',magazine:'long',optic:'reflex',laser:'combo'}),
+ hs10:umbau('bird','Die Leuchte steckt in der breiten Front. Das Reflexvisier sitzt bei der Einzelwaffe auf dem Tragebügel.',
+  {akimbo:true,gehaeuse:'langrahmen',muzzle:'suppressor',magazine:'long',laser:'light',optic:'reflex'}),
+ mp40:umbau('tracer','Die Drahtstütze bleibt klappbar. Auf der mattgrauen Hülse sitzen Rotpunkt und Kombimodul.',
+  {gehaeuse:'phosphat',optic:'dot',laser:'combo',muzzle:'suppressor',magazine:'clear'}),
+ stg44:umbau('tracer','Das Schienengehäuse trägt ein Holovisier. Unter Gehäuse kannst du auch den offenen Versuchsrahmen ausprobieren.',
+  {gehaeuse:'modern',optic:'holo',barrel:'heavy',laser:'combo',magazine:'curve',muzzle:'brake'}),
+ garand:umbau('match','Die Optik sitzt vor dem Laderahmen. Nach dem letzten Schuss hörst du auch mit Dämpfer das helle Ping.',
+  {optic:'prism',barrel:'precision',muzzle:'suppressor',laser:'on',vorderschaft:'holz'}),
+ mg34:umbau('tracer','Das Prisma schwenkt mit dem Deckel hoch. Der kurze grüne Gurtkasten gibt den Blick auf das Zweibein frei.',
+  {magazine:'light',gehaeuse:'brueckenlauf',muzzle:'suppressor',optic:'prism',barrel:'heavy',laser:'light'}),
+ m1911:umbau('subsonic','Der Mikro-Rotpunkt bewegt sich mit dem geriffelten Schlitten. Licht und Laser bleiben am Rahmen.',
+  {optic:'dot',slide:'tactical',laser:'combo',barrel:'long',magazine:'long',muzzle:'suppressor'})
+}
+
 // Das Profil startet stets auf der Grundwaffe. Die Munitionswahl bleibt
 // erhalten, sofern sie zur Grundwaffe gehört. Ein Sonderumbau wird nie freigeschaltet.
-export function entwurf(id,profil){
- const vorschlag=vorschlaege[id]
- if(!Object.hasOwn(vorschlaege,id))throw new RangeError('Unbekanntes Modell')
+export function entwurf(id,profil,modern=false){
+ const liste=modern?modernisiert:vorschlaege
+ const vorschlag=liste[id]
+ if(!Object.hasOwn(liste,id))throw new RangeError('Unbekanntes Modell')
  const c={...config({id}),...vorschlag.teile}
  if(!validConfig({id},null,c))throw Error('Unpassender Vorschlag für '+id)
  const wahl={variant:'',config:c}
- if(profil?.load&&loadTypes(id,null).includes(profil.load))wahl.load=profil.load
+ const load=vorschlag.load??profil?.load
+ if(load&&loadTypes(id,null).includes(load))wahl.load=load
  return wahl
 }
 export function geaendert(id,c,variant=null){

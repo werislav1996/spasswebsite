@@ -1,6 +1,6 @@
 // Winkel in Radiant. Auf der Ebene senkrecht zur mittleren Schussrichtung
 // addieren sich die Varianzen von Ladungsmitte und einzelnem Korn.
-import {schlittenFaktoren,wirksamerSchaft} from './werkstatt-teile.js'
+import {mitLaser,schlittenFaktoren,wirksamerSchaft} from './werkstatt-teile.js'
 import {vec} from './space.js'
 import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
@@ -37,7 +37,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const praezise=!under&&g.barrel==='precision'&&ruhig?1-.145*smooth(a):1
  const factor=hip*praezise*(braced?(stock==='bipod'?.29:stock==='brace'?.37:.48):knee?.50:p.crouch?.73:1)*
    (1+Math.min(1,(p.speed||0)*.15))*(p.ground===false||p.motion?1.19:1)*
-   (g.laser==='on'?1-.24*(1-a):1)*(pair?paar[id]||1.6:1)*(weight?.83:rush?1.08:1)
+   (mitLaser(g.laser)?1-.24*(1-a):1)*(pair?paar[id]||1.6:1)*(weight?.83:rush?1.08:1)
  const sequence=(!under&&g.barrel==='heavy'?.79:1)*(folge[id]??.36)*(rush?1.19:1)*(!under&&g.fireMode==='burst'?.89:1)*
    (stock==='vertical'?.62:stock==='angled'?.9:1)*(braced||knee?.39:1)
  const sustained=sequence*chain

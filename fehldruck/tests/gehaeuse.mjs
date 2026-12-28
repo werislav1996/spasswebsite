@@ -24,7 +24,7 @@ for(const id of alle100){
  if(id==='shield'||id==='bar'){assert(!wahl);continue}
  assert.equal(wahl.label,'Gehäuse')
  assert.equal(wahl.options.length,1+Object.keys(gehaeuse[id]).length)
- assert(wahl.options.length===3||wahl.options.length===4)
+ assert(['mp40','stg44'].includes(id)?wahl.options.length===6:[3,4].includes(wahl.options.length))
  const alt=benchModel(id),vorn='Anker · Mündungsaufsatz'
  const name=k=>k==='none'?'Seriengehäuse':'Gehäuse · '+gehaeuse[id][k][0]
  const formen=Object.keys(gehaeuse[id])
@@ -115,5 +115,5 @@ for(const id of alle100){
   if(sitz26.includes(id))assert.equal(schacht.position.z,0,id+' Schacht zurück')
  }
 }
-assert.equal(rahmen,287)
+assert.equal(rahmen,291)
 console.log({rahmen,wechsel,bilder,stuetzen})

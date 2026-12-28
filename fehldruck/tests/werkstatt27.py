@@ -15,6 +15,7 @@ def pruefen(browser, url, mobil, pfad):
     p = ctx.new_page()
     p.set_default_timeout(180000)
     fehler = []
+    p.on("console",lambda e:fehler.append(e.text) if e.type=="error" and "Shader Error" in e.text else None)
     p.on("pageerror", lambda e:fehler.append(str(e)))
     p.on("response", lambda r:fehler.append(f"{r.status} {r.url}") if r.status>=400 else None)
     klick = p.tap if mobil else p.click
@@ -33,13 +34,41 @@ def pruefen(browser, url, mobil, pfad):
         klick("#archiveButton")
         klick("#benchOpen")
         p.set_viewport_size({"width":breite,"height":hoehe})
+        klick("[data-katalog=modern]")
+        assert p.locator("#benchGun option").count()==8
+        vorher=stand()
+        for modell,licht,munition in [
+            ("w1887","combo","bird"),("hs10","light","bird"),("mp40","combo","tracer"),
+            ("stg44","combo","tracer"),("garand","on","match"),("mg34","light","tracer"),
+            ("m1911","combo","subsonic"),("double","light","bird")]:
+            p.select_option("#benchGun",modell)
+            klick("#benchModern")
+            assert p.input_value("#benchLoad")==munition,modell
+            assert p.input_value("#benchParts [data-part=laser]")==licht,modell
+            assert stand()==vorher
+            if modell=="double":
+                assert p.input_value("#benchParts [data-part=muzzle]")=="duplex"
+                bild("Baikal")
+                klick("#benchUebernehmen")
+                assert "montiert" in p.text_content("#benchAuswahl")
+                assert "Modernisiert" in p.text_content("#benchBelag")
+                gespeichert=stand()
+                klick("#benchVorschau")
+                assert p.input_value("#benchParts [data-part=muzzle]")!="duplex"
+                klick("#benchVorschau")
+                assert p.input_value("#benchParts [data-part=muzzle]")=="duplex"
+                assert stand()==gespeichert
+            else:
+                klick("#benchVorschau")
+                assert stand()==vorher
+        assert stand()!=vorher
         klick("[data-katalog=neu]")
         assert p.locator("#benchGun option").count()==37
-        for suche,n in [("Laser Leuchtspur",5),("Feinschrot",7),("Schalldämpfer",11),("Laser Unterschall",2)]:
+        for suche,n in [("Laser Leuchtspur",9),("Feinschrot",7),("Schalldämpfer",17),("Laser Unterschall",2)]:
             p.fill("#benchSearch",suche)
             assert p.locator("#benchGun option").count()==n,suche
         p.select_option("#benchGun","m92")
-        wahl={"magazine":"stick","laser":"on","optic":"dot","muzzle":"suppressor","barrel":"long"}
+        wahl={"magazine":"stick","laser":"combo","optic":"dot","muzzle":"suppressor","barrel":"long"}
         def teil(key):
             return f'#benchParts [data-part="{key}"]'
         for key,value in wahl.items():

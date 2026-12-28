@@ -1,5 +1,5 @@
 import {neu100} from './arsenal100-profile.js'
-import {vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
+import {modernisiert,vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
 import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
@@ -30,7 +30,7 @@ const html=`
    <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Munition, Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
   <div role="group" aria-label="Modellfilter">
-   <button data-katalog="alle">Alle</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
+   <button data-katalog="alle">Alle</button><button data-katalog="modern">Modern · ${Object.keys(modernisiert).length}</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
  </div>
@@ -103,6 +103,7 @@ const html=`
     <div id="benchListe"></div>
     <div class="musterwahl">
      <button id="benchVorschau" aria-pressed="false">Vorschau</button>
+     <button id="benchModern" hidden>Modernisieren</button>
      <button id="benchUebernehmen" hidden>Übernehmen</button>
     </div>
    </section>
@@ -265,36 +266,47 @@ export function attachBench(onclose,testen,vorschau){
  }
  // Während der Vorschau bearbeiten alle bestehenden Auswahllisten eine
  // eigene Kopie. Nur Übernehmen darf daraus ein Werkstattprofil machen.
- let mods={},ansicht=null,original=null,bearbeitet=false
+ let mods={},ansicht=null,original=null,bearbeitet=false,modern=false
  function verwerfen(){
   if(original)mods=original
-  original=null;bearbeitet=false;status.textContent=''
+  original=null;bearbeitet=false;modern=false;status.textContent=''
  }
  function muster(id,g,variant){
   const aktiv=!!original,b=belag(id),probe=el('Muster')
   probe.dataset.art=b.art
   for(const k of ['hell','dunkel','flaeche'])probe.style.setProperty('--'+k,'#'+b[k].toString(16).padStart(6,'0'))
-  const ziel=entwurf(id).config,aktuell=config(g,variant)
-  const montiert=!variant&&Object.keys(ziel).every(k=>ziel[k]===aktuell[k])
+  const aktuell=config(g,variant)
+  const passt=ziel=>!variant&&Object.keys(ziel).every(k=>ziel[k]===aktuell[k])
+  const neu=modernisiert[id]&&entwurf(id,null,true)
+  const modernMontiert=!aktiv&&neu&&neu.load===g.selected&&passt(neu.config)
+  const zeigeModern=modern||modernMontiert
+  const vorschlag=zeigeModern?modernisiert[id]:vorschlaege[id]
+  const ziel=zeigeModern?neu.config:entwurf(id).config
+  const montiert=passt(ziel)
   const eigen=aktiv&&bearbeitet
   const teile=eigen?geaendert(id,aktuell,variant):geaendert(id,ziel).filter(t=>t.key!=='grip')
   el('Vorschlag').classList.toggle('aktiv',aktiv)
   el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':montiert?'Werkstattvorschlag · montiert':'Werkstattvorschlag'
-  el('Belag').textContent=eigen?'Eigener Entwurf':b.name
-  el('Grund').textContent=eigen?'Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.':vorschlaege[id].text
+  el('Belag').textContent=eigen?'Eigener Entwurf':zeigeModern?'Modernisiert · '+loadName(id,vorschlag.load):b.name
+  el('Grund').textContent=eigen?'Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.':vorschlag.text
   el('Liste').textContent=teile.map(t=>t.teil).join('  /  ')
   el('Liste').hidden=!teile.length
   probe.hidden=eigen&&g.grip!=='struktur'
-  el('Vorschau').textContent=aktiv?'Verwerfen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
+  el('Vorschau').textContent=aktiv?'Verwerfen':modernMontiert?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
   el('Vorschau').setAttribute('aria-pressed',String(aktiv))
+  el('Modern').hidden=aktiv||!neu
+  el('Modern').textContent=modernMontiert?'Als Entwurf öffnen':'Modernisieren'
   el('Uebernehmen').hidden=!aktiv
  }
- el('Vorschau').onclick=()=>{
+ el('Modern').onclick=()=>vorschauOeffnen(true)
+ el('Vorschau').onclick=()=>vorschauOeffnen(false)
+ function vorschauOeffnen(neu){
   if(original)verwerfen()
   else{
    const id=gun.value
    original=mods;mods=structuredClone(original)
-   mods[id]=entwurf(id,original[id])
+   modern=neu
+   mods[id]=entwurf(id,original[id],modern)
    if(id==='pistol'&&mods.dual)delete mods.dual.grip
    if(ansicht==='shield')ansicht='all'
    status.textContent='Vorschau · nicht gespeichert'
@@ -303,7 +315,7 @@ export function attachBench(onclose,testen,vorschau){
  }
  el('Uebernehmen').onclick=()=>{
   if(!original)return
-  original=null;bearbeitet=false;store()
+  original=null;bearbeitet=false;modern=false;store()
   el('Vorschau').focus({preventScroll:true})
  }
  for(const {value,label} of ansichten){
@@ -344,7 +356,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft'].includes(row.key)||['grip','support','optic'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
+   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }

@@ -7,6 +7,7 @@ import {koerper,ort} from './impact-pose.js'
 import {ruhePose} from './impact-gelenke.js'
 import {machinery} from './dienst-zeichen.js'
 import {modul} from './munition.js'
+import {mitLaser} from './werkstatt-teile.js'
 import {istTrommel,doppeltrommel} from './ausruestung.js'
 import {zonenRadius} from './wirkung.js'
 import {flammenspur} from './flammenspur.js'
@@ -998,7 +999,7 @@ export function createFX(scene){
   function sights(s,options){
     if(s.sw?.adlerauge?.drohnen.aktiv)return;
     const w=s.w,g=current(w);
-    if(g?.laser!=='on'||w.reload||w.inspect||w.outgoing||w.install||s.held||s.pose||s.mode!=='play')return;
+    if(!mitLaser(g?.laser)||w.reload||w.inspect||w.outgoing||w.install||s.held||s.pose||s.mode!=='play')return;
     for(const hand of g.akimbo?['L','R']:['R']){
       const hit=laserContact(s,hand);
       if(!hit)continue;

@@ -1,7 +1,7 @@
 import {waermeVisier} from './swiss-waerme.js'
 import {werkhof} from './werkhof-plan.js'
 import {torbild} from './swiss-hallentore.js'
-import {pressKit,black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
+import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
 import {stairwork} from './world.js'
 import {modell} from './swiss-cockpit-modelle.js'
 
@@ -294,7 +294,7 @@ export function baueWerkhof(scene){
  k.finish()
  const modelle=new Map()
  return {root,update(s,opt){
-  k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
+  k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
   for(const q of modelle.values())q.root.visible=false
   for(const v of s.hof.wagen){
    if(!modelle.has(v.typ)){modelle.set(v.typ,modell(k,v,{}));k.finish()}

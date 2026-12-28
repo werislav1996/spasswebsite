@@ -1,9 +1,11 @@
 import {modell100} from './arms-100-daten.js'
 import {aufnahmen} from './vorderschaft.js';
-import {festerLauf,festeMündung} from './werkstatt-teile.js';
+import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ double:[-53,-14,216],w1887:[-49,-13,206],hs10:[-48,0,176],
+ mp40:[-40,-6,201],stg44:[-46,-5,275],garand:[-41,-11,372],mg34:[-46,-7,442],
  m1911:[0,-42,41],m92:[0,-43,48],fal:[-40,-10,287],g3:[-40,-10,264],mag58:[-44,-9,396],
  // Die Leuchte der Shockwave sitzt vor dem längsten Pumpenschlitten.
  shockwave:[0,-57,48],benelli:[-34,-15,193],six12:[-39,-6,144],rhino:[0,-32,68],an94:[-37,-8,239],sg553:[-36,-8,154],
@@ -25,6 +27,8 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ w1887:[176,57,19,24],hs10:[148,72,23,27],mp40:[160,42],stg44:[188,47],
+ garand:[214,46,20,24],mg34:[228,58,24,30],
  vz61:[149,36],
  benelli:[180,52],m1911:[141,37],m92:[144,37],mac10:[187,47],fal:[218,46],an94:[211,46],g3:[210,46],sg553:[184,44],mag58:[211,51],
  fmg9:[127,38],svd:[218,47],m14ebr:[212,46],g28:[230,48],sg550sn:[218,46],mp9:[126,36],
@@ -77,7 +81,7 @@ export function aufsatzLaenge(g,variant=g.variant){
  const l=suppressorLength(g.id);
  if(g.muzzle==='flash')return Math.round(l*.31);
  if(g.muzzle==='linear')return Math.round(l*.57);
- return g.muzzle==='brake'?Math.round(l*.38):(g.muzzle?g.muzzle==='suppressor':g.silencer)?l:0;
+ return g.muzzle==='brake'?Math.round(l*.38):(g.muzzle?gedaempft(g.muzzle):g.silencer)?l:0;
 }
 export function laserOffset(g,hand='R',variant=g.variant){
  const [x,y,z]=schienen[g.id]||[0,-42,65];

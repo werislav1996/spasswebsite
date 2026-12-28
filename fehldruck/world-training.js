@@ -1,6 +1,6 @@
 import {waermeVisier} from './swiss-waerme.js'
 import {hof,einstiege} from './trainingshof.js'
-import {pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
+import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 
 // Die Übungsbahnen nutzen dieselbe Schraffur, dieselben Druckfarben und die
 // instanzierten Bauteile des Druckhauses. Ein Aufbau genügt für alle Versuche.
@@ -107,5 +107,5 @@ export function baueHof(scene){
   box(x,7.78,z+(z===35?.37:-.37),.49,.35,.064,paper,11)
  }
  finish()
- return {root,update(s,opt){uniforms.infrarot.value=+waermeVisier(s);uniforms.tick.value=s.t;uniforms.details.value=opt.low?0:1}}
+ return {root,update(s,opt){uniforms.lampe.value=waffenlicht(s);uniforms.infrarot.value=+waermeVisier(s);uniforms.tick.value=s.t;uniforms.details.value=opt.low?0:1}}
 }

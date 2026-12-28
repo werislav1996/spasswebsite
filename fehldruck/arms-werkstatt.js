@@ -24,6 +24,21 @@ function schaft(a,k){
   for(const i of s)rod(p,leather,[i*43,39,-26],[i*43,-111,123],7);
   bevel(p,dunkel,0,-117,129,112,29,36,9);return p;
  }
+ if(k==='walnut'){
+  // Die flache Backe reicht bis an den Kipplaufkasten.
+  bevel(p,0x42231b,0,-18,63,46,52,153,13);
+  bevel(p,0x4f291d,0,-31,159,54,88,129,13);
+  bevel(p,leather,0,-31,220,57,91,16,6);
+  bevel(p,K,0,-31,229,55,89,7,4);
+  for(const i of s){
+   for(let j=0;j<6;j++){
+    const y=-8-8*j;
+    rod(p,j%2?0x693923:0x331914,[i*27,y,110],[i*27,y-j+4,206-j*3],1.25);
+   }
+   screw(p,i*27,-34,196,4);
+  }
+  return p;
+ }
  if(k==='draht'||k==='stumpf'){
   const lang=k==='draht',d=ende-z;
   if(id==='shockwave')p.position.y=-40;
