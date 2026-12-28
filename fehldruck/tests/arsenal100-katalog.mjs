@@ -64,12 +64,14 @@ for(const id of neu37){
  assert(validConfig(g,null,c)&&validAmmo(g))
  assert.equal(teile.find(r=>r.key==='gehaeuse').options.length,4)
  assert.equal(teile.some(r=>r.key==='akimbo'),canPair(id))
- assert.deepEqual(loadTypes(id),GUNS[id].pellets>1?['normal','slug']:id==='vp9'?['normal']:['normal','hard'])
+ const vorher=GUNS[id].pellets>1?['normal','slug']:id==='vp9'?['normal']:['normal','hard']
+ assert.deepEqual(loadTypes(id).slice(0,vorher.length),vorher)
+ assert(loadTypes(id).length>vorher.length,id+' zusätzliche Ladung')
  const teilewahl=teile.flatMap(r=>r.options.filter(o=>!o.disabled).map(o=>[r.key,o.value]))
  for(const [a,x] of teilewahl)for(const [b,y] of teilewahl){
   const t={...c,[a]:x,[b]:y}
   if(!validConfig(g,null,t)){
-   assert(t.geklappt&&!['fold','wire','telescopic','draht'].includes(t.schaft)||t.zoom&&!['scope','thermal','variable'].includes(t.optic),id+' '+JSON.stringify(t))
+   assert(t.geklappt&&!['fold','wire','telescopic','draht'].includes(t.schaft)||t.zoom&&!['scope','thermal','variable','hybrid'].includes(t.optic),id+' '+JSON.stringify(t))
    continue
   }
   const vorher=structuredClone(g),mods={[id]:{config:t}}

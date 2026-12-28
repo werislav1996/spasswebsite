@@ -304,7 +304,7 @@ export function makeGun(id) {
   const drum=id==='ksg'?{ksg:doppelrohr()}:id==='xm25'?{luft:false}:id==='quad'?{tubes:Array(4).fill(true),tube:0,seek:false}:
     id==='gatling'?{spin:0,phase:0,rotorIndex:0,temp:0,hot:false,motor:false,thermalAt:0}:
     kammern(id)?{chamber:0,chambers:Array(cap).fill('live'),chamberLoads:Array(cap).fill('normal')}:{};
-  return {id,...(arsenal63[id]?{baureihe:3}:{}),...drum,...(takesLoad(id)?{selected:'normal',stock:stockFor(id)}:{}),mag:id==='dual'?0:cap,left:id==='dual'?12:0,reserve:arsenal63[id]?.reserve??initial[id]??cap*3,
+  return {id,...(arsenal63[id]?{baureihe:art100(id)?4:3}:{}),...drum,...(takesLoad(id)?{selected:'normal',stock:stockFor(id)}:{}),mag:id==='dual'?0:cap,left:id==='dual'?12:0,reserve:arsenal63[id]?.reserve??initial[id]??cap*3,
     spent:0,leftSpent:0,leftLoaded:id==='dual',alt:false,turn:'R',fireAt:0,leftFireAt:0,nextAt:0,
     count:0,...config({id}),silencer:config({id}).muzzle==='suppressor'};
 }

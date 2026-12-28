@@ -63,17 +63,15 @@ def workshop(browser, origin, mobile, shots):
             assert not teil("silencer").count()
             if teil("muzzle").count():
                 werte = teil("muzzle").locator("option").evaluate_all("opts=>opts.map(o=>o.value)")
-                if name in ("double", "fmg9", "m1911", "m92", "mac10"):
+                if name in ("double", "fmg9", "m1911", "m92", "mac10", "vz61"):
                     assert werte == ["standard", "suppressor"]
-                elif name == "benelli":
-                    assert werte == ["standard", "brake"]
                 elif name in ("sks", "stgw57", "ksg", "sw500", "pkm"):
                     assert werte == ["standard", "brake", "flash", "linear"]
                 elif name in ("fal", "g3"):
                     assert werte == ["standard", "suppressor", "brake", "flash"]
                 elif name == "mag58":
-                    assert werte == ["standard", "flash"]
-                elif name in ("shield", "an94"):
+                    assert werte == ["standard", "suppressor", "flash"]
+                elif name in ("shield", "an94", "benelli"):
                     assert werte == ["standard", "suppressor", "brake"]
                 else:
                     assert werte == ["standard", "suppressor", "brake", "flash", "linear"]
@@ -87,7 +85,7 @@ def workshop(browser, origin, mobile, shots):
         # Dämpferwechsel, zwei unabhängige Stützpunkte und die Sperre
         # für den Tankwechsel in beiden Auswahlrichtungen.
         neu = ["double", "lever", "m60", "mg42", "shield"]
-        assert len(daempfbar) == 46 and set(neu).issubset(daempfbar)
+        assert len(daempfbar) == 49 and set(neu + ["mag58", "benelli", "vz61"]).issubset(daempfbar)
         for name in neu + ["revolver"]:
             modell(name)
             teil("muzzle").select_option("suppressor")

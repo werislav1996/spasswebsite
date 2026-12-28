@@ -1,8 +1,8 @@
-import {huelsen100} from './arsenal100-mechanik.js'
+import {art100,huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
 import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
-import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes} from './munition.js'
+import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes,bisherigeSorten} from './munition.js'
 import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {rahmenNachtragen,canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods,alteProfile,bisherigeProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
@@ -174,7 +174,7 @@ export function pruefeWaffe(g,s,platz=-1){
     !zahl(g.leftSpent,['revolver','saa'].includes(g.id)?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
- if(neu63.includes(g.id)?g.baureihe!==3:g.baureihe!==undefined)return false
+ if(neu63.includes(g.id)?g.baureihe!==(art100(g.id)?4:3):g.baureihe!==undefined)return false
  if(g.id==='xm25'?!bool(g.luft):g.luft!==undefined)return false
  if(g.ksg?.pumpBis!=null&&(!zeit(g.ksg.pumpBis,s.t+.621)||g.ksg.pumpBis>g.fireAt))return false
  if(g.id==='sechser'||g.id==='sw500'){
@@ -379,17 +379,41 @@ export function altbestand(s){
 }
 
 
+// Nur ein vollständiger alter Bestand darf leere neue Fächer erhalten.
+// Auch der Stand vor einem laufenden Wechsel gehört zu diesem Exemplar.
+function sortenNachtragen(g,w){
+ if(!art100(g.id)||g.baureihe!==3)return true
+ const alt=bisherigeSorten(g.id),basis=g.baseLoad??'normal'
+ if(!alt.includes(basis))return false
+ const kopien=[g]
+ if(g===w.slots[w.slot])for(const r of [w.install,w.reload]){
+  if(r?.id!==g.id)continue
+  if(r.load&&!alt.includes(r.load))return false
+  if(r.ammo)kopien.push(r.ammo)
+ }
+ for(const q of kopien){
+  if(!obj(q.stock)||!alt.includes(q.selected)||Object.keys(q.stock).length!==alt.length-1||
+     alt.some(k=>k!==basis&&!Object.hasOwn(q.stock,k)))return false
+  for(const r of [q.rounds,q.leftRounds])if(r!==undefined&&(!Array.isArray(r)||r.some(k=>!alt.includes(k))))return false
+  for(const k of loadTypes(g.id))if(!alt.includes(k))q.stock[k]=0
+ }
+ g.baureihe=4
+ return true
+}
 // Auch bei einem reinen Formwechsel läuft eine angebrochene Montage mit
 // ihren ursprünglichen Zeiten zu Ende. Der Einrastpunkt bleibt erhalten.
 export function neunteAusgabe(s,quelle){
- // Ausgabe 9 bleibt lesbar. Die Baureihe 3 ist eine Erweiterung des
+ // Ausgabe 9 bleibt lesbar. Die Baureihe ist eine Erweiterung des
  // Exemplars und darf nie über die Migration früherer Formate entstehen.
  if(quelle!==9&&(s.w?.slots?.some?.(g=>neu63.includes(g?.id))||Object.keys(s.w?.mods||{}).some(id=>neu63.includes(id))||
     Object.values(s.items||{}).some(g=>neu63.includes(g?.id))||neu63.includes(s.w?.outgoing?.gun?.id)||
     Array.isArray(s.projectiles)&&s.projectiles.some(q=>neu63.includes(q?.item))))return false
  if(s.waffenstand===9){
   if(!Array.isArray(s.w?.slots)||!obj(s.items)||!Array.isArray(s.enemies)||!Array.isArray(s.projectiles))return false
-  for(const g of exemplare(s))rahmenNachtragen(g?.id,g)
+  for(const g of exemplare(s)){
+   if(g&&!sortenNachtragen(g,s.w))return false
+   rahmenNachtragen(g?.id,g)
+  }
   const a=s.w.install
   for(const c of [a?.before,a?.after])rahmenNachtragen(a?.id,c)
   for(const [id,q] of Object.entries(s.w.mods??{}))rahmenNachtragen(id,q?.config)

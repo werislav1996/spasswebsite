@@ -155,11 +155,11 @@ for(const id of alle100){
  const next={...c,grip:griffe.at(-1),support:vorn[0]??c.support,optic:neuOptik,zoom:+hatZoom({id,optic:neuOptik})}
  montage(id,next)
 }
-assert.deepEqual(anzahl,{steep:41,funnel:12,skeleton:34,target:31,bridge:16,variable:26,panorama:49,thermal:15})
+assert.deepEqual(anzahl,{steep:41,funnel:12,skeleton:34,target:31,bridge:16,variable:28,panorama:49,thermal:15})
 assert.equal(modelle,66)
 assert.equal(treffer('brueckengriff').length,16)
 assert.equal(treffer('Wärmebild').length,15)
-assert.equal(treffer('Wechselglas').length,26)
+assert.equal(treffer('Wechselglas').length,28)
 assert.equal(treffer('Panoramavisier').length,49)
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])

@@ -846,7 +846,7 @@ export function shotNoise(a){
  const tool=a.id==='bow'||a.id==='harpoon'||a.id==='bar'||a.id==='taser'||a.id==='nail'&&!a.alt
  const mechanism=a.id==='eagle'?4.7:a.id==='revolver'?4.3:a.id==='m82'?5.1:a.id==='bow'?2.15:tool?2.7:2.95
  const report=tool?0:a.id==='flamme'?11:modul(a.id)?a.id==='werfer'?27:35:a.id==='flamer'?15:quiet?(suppressedRadius[a.id]||3.7):a.silent?3.5:38
- return {mechanism,report,flash:bright?22:tool?0:quiet?1.5:a.id==='flamer'?11:14}
+ return {mechanism,report:report*(a.load==='subsonic'?.74:1),flash:bright?22:tool?0:quiet?1.5:a.id==='flamer'?11:14}
 }
 export function shot(s,a,emit){
  const p=s.p,start=eyes(p),origin=a.origin
@@ -858,7 +858,7 @@ export function shot(s,a,emit){
  // Mündung für die Ausbreitung, begehbarer Boden für den anschliessenden Anmarsch.
  if(noise.report){
   const leise=!modul(a.id)&&!!(a.silencer||a.variant==='kurier'||a.silent)
-  if(s.sw)notice(s,origin,schussweite(a.id,leise),leise,'shot',-1)
+  if(s.sw)notice(s,origin,schussweite(a.id,leise)*(a.load==='subsonic'?.74:1),leise,'shot',-1)
   else notice(s,p,noise.report*(1-.72*mask),noise.report<9)
  }
  if(noise.flash)s.muzzleFlash={...copy(origin),until:s.t+.109,radius:noise.flash}
@@ -927,9 +927,9 @@ export function shot(s,a,emit){
   }
   const ladung=korn.glasFaktor<1?{...a,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
-  if(a.load==='dragon')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load})
+  if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load})
   if(hit.victim||hit.body){
-   if(!i&&a.id!=='bar'&&hit.victim&&a.load!=='dragon')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
+   if(!i&&a.id!=='bar'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
    contactHit(s,hit,ladung,emit,i<4,dir,group)
    if(hit.body?.penetrable)perforate(s,hit,dir,ladung,emit,group)
   }

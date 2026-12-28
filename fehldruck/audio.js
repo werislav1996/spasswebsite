@@ -313,7 +313,7 @@ export function createAudio() {
     // der G11-Folge trägt den vollen Ausklang, auch bei einem Restschuss.
     const key=base==='g11'&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
-    const damped=!!quiet||courier,light=!damped&&load==='soft'
+    const damped=!!quiet||courier,light=!damped&&load==='soft',unterschall=own&&load==='subsonic'
     const heavy=['s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
       long=['svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
     // Jeder Take behält seinen Namen, Direktweg und Zeitstempel. Der kurze
@@ -327,8 +327,8 @@ export function createAudio() {
     // bleiben auch bei zwei abgearbeiteten Abschüssen im selben Bild.
     const lane=bugseite?'bug/'+base:own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
     const pan=bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&teile?.akimbo?(hand==='L'?-.32:.32):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const pitch=(base==='quad'&&tube>=2?.94:light?.942:1)*tonlage(teile)
-    const v=sound(take,own?'effects':'foley',level*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,pitch,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
+    const pitch=(unterschall?.93:load==='bird'?1.07:1)*(base==='quad'&&tube>=2?.94:light?.942:1)*tonlage(teile)
+    const v=sound(take,own?'effects':'foley',level*(unterschall?.79:1)*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,pitch,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.

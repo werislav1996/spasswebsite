@@ -516,7 +516,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     if(gun.id!=='bar'){
      const rows=gun.akimbo?[gun.left,gun.mag]:gun.zweitMag!=null?[gun.mag,gun.zweitMag]:[gun.mag],load=nextLoad
      const cells=Math.min(cap,20),bands=Math.ceil(cap/cells),pitch=Math.min(12,w*.52/cells)
-     const farben={armor:'#ff9869',smoke:'#91c6d4',emp:'#5ef0ff',signal:'#fb70cc',buoy:'#ffe892',reel:'#b6dfef',marker:'#01dcbc',impulse:'#bf91ff',heavy:'#ff9342',soft:'#b99aff',hard:'#6e7197',fire:'#ff663c',dragon:'#ff924c',explosive:'#ff5757',gas:'#a4de67',flash:white,slug:'#a1d7fc'}
+     const farben={match:'#5ff0be',subsonic:'#8497ff',tracer:'#fa6044',bird:'#ffe092',armor:'#ff9869',smoke:'#91c6d4',emp:'#5ef0ff',signal:'#fb70cc',buoy:'#ffe892',reel:'#b6dfef',marker:'#01dcbc',impulse:'#bf91ff',heavy:'#ff9342',soft:'#b99aff',hard:'#6e7197',fire:'#ff663c',dragon:'#ff924c',explosive:'#ff5757',gas:'#a4de67',flash:white,slug:'#a1d7fc'}
      const bw=cells*pitch,by=h*.272+8
      c.fillStyle=ink;c.fillRect(mid-bw/2-6,by-3,bw+12,bands*rows.length*9+5)
      rows.forEach((used,i)=>{
