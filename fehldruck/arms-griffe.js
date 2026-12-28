@@ -1,3 +1,5 @@
+import {belag} from './werkstatt-belag.js'
+import {praegung} from './arms-belag.js'
 // Griffachse und Handgelenk bleiben beim Schuss und beim Magazinwechsel
 // am selben Ort. Der Querschnitt dazwischen bestimmt die Silhouette.
 // Alle Facetten eines Griffes werden wie das Gehäuse in einem Zug gebacken.
@@ -48,7 +50,7 @@ function band(p,c,y,z,b,t,h){
 }
 // Ein polygonales Feld mit abgesetztem Rand. Die Linien folgen der
 // Schrägung der Schale und enden vor ihrer Fase. Einheiten relativ zum Feld.
-function schale(p,seite,art,material,zier,b,y0,y1,d,z){
+function schale(p,seite,art,material,zier,b,y0,y1,d,z,muster){
  const m=(h,u,r)=>[seite*(b+r),-y0-h*(y1-y0),z(y0+h*(y1-y0))+d*u];
  function feld(c,r,h,k,l,o,v=l,w=o){
   const A=m(h,l,r),B=m(k,v,r),C=m(k,w,r),D=m(h,o,r);
@@ -71,7 +73,10 @@ function schale(p,seite,art,material,zier,b,y0,y1,d,z){
  }
  platte(K,.26,0,1,1);
  platte(material,.52,.031,.967,.91);
- if(art==='wood'){
+ if(muster){
+  praegung(muster,feld,strich)
+  if(muster.art==='holz')for(const y of [.113,.887])stift(y,0,steel)
+ }else if(art==='wood'){
   // Maserung mit versetzten, durchgehenden Jahresringen und dunklem Kern.
   for(let j=0;j<9;j++){
    const ort=t=>(j-4)*.161+.087*Math.sin(6.7*t+j*.63)+.023*Math.sin(t*20+j);
@@ -177,6 +182,17 @@ function formgriff(p,id){
   schale(p,i,'wood',0xb26c38,brass,b+2,34,h-11,d*.76,y=>z(y)+3);
   rod(p,wood,[i*b,-34,z(34)+18],[i*(b+6),-41,z(41)-8],6.4);
  }
+ if(['p08','m1911','m92','p210'].includes(id)){
+  // Die Formschalen umfassen den beweglichen Magazinboden U-förmig.
+  const mitte=id==='m1911'?16:id==='m92'?17:18;
+  for(const i of seiten){
+   bevel(p,wood,24*i,-h+5,mitte,15,20,57,4);
+   box(p,brass,25*i,-h-1,mitte,15,2,52);
+   bevel(p,coal,24*i,-h-5,mitte,15,5,51,2);
+  }
+  bevel(p,wood,0,-h+6,mitte+30,61,21,17,5);
+  return;
+ }
  form(p,wood,[[h-15,z(h)+7,b+4,d+8,d+12],[h-9,z(h)+9,b+13,d+14,d+19],
   [h+2,z(h)+10,b+14,d+14,d+20],[h+5,z(h)+10,b+11,d+11,d+17]]);
  band(p,coal,h+5,z(h)+13,b+13,d+16,7);
@@ -186,7 +202,8 @@ function handgriff(p,id,k){
  if(k==='target')return formgriff(p,id);
  if(k==='skeleton')return skelett(p,id);
  const [h,w,d,r,ende]=formen[id]||lang;
- const [c,mat,marke]=farben(id,k);
+ const muster=k==='struktur'?belag(id):null;
+ const [c,mat,marke]=muster?[muster.basis,muster.flaeche,muster.hell]:farben(id,k);
  const breit=k==='wide',sport=k==='rush',kontur=k==='recess'||k==='contour';
  const b=w+(breit?4.4:k==='rubber'||k==='insulated'?1.6:sport?-1:0);
  const steil=k==='steep',trichter=k==='funnel';
@@ -229,8 +246,10 @@ function handgriff(p,id,k){
   bevel(p,iron,0,-h+5,(hinten-d+z(h))*.5,b*2+5,11,hinten+d-z(h)+7,4);
  }
  const typ=steil?'recess':trichter?'wide':k==='factory'&&['revolver','b93'].includes(id)?'wood':k;
+ // Ein tief liegendes Gehäuse verdeckt den oberen Teil der Schale.
+ const anfang=muster?({rocket:85,s18:50,vector:46,rotation:42,xm25:41}[id]??32):32;
  for(const i of seiten){
-  schale(p,i,typ,mat,marke,b,32,boden,d*.65,y=>z(y)+(ruecken?Math.max(0,(ruecken-z(y)-d)*.32):0));
+  schale(p,i,typ,mat,marke,b,anfang,boden,d*.65,y=>z(y)+(ruecken?Math.max(0,(ruecken-z(y)-d)*.32):0),muster);
   if(!kurz||k==='weight'){
    // Die farbige Unterkante ist auch zwischen den Fingern ablesbar.
    const y=h-5;
@@ -275,9 +294,11 @@ function hebel(p,k){
 }
 // Bei Holzschäften ist der Griff ein nach hinten geneigter Hals.
 // Die kurze 590 endet ebenfalls in einem durchgehenden gebogenen Griff.
+const schafthalsIDs=new Set(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'])
 function schafthals(p,id,k){
  const frei=id==='shockwave',ende=frei?157:id==='w1887'?111:109
- const c=k==='rubber'||frei&&k==='factory'?coal:k==='leather'?leather:k==='wood'?0xb06a3f:wood
+ const muster=k==='struktur'?belag(id):null;
+ const c=muster?muster.basis:k==='rubber'||frei&&k==='factory'?coal:k==='leather'?leather:k==='wood'?0xb06a3f:wood
  const teile=[[2,-13,23,27],[29,-19,22,28],[55,-30,20,24],[ende-14,-46,22,24],[ende,-46,22,22]]
  let alt
  for(const [z,y,b,h] of teile){
@@ -290,7 +311,25 @@ function schafthals(p,id,k){
  }
  bevel(p,frei?iron:c,0,-46,ende,44,44,5,8)
  for(const s of seiten){
-  screw(p,s*21,-41,ende-19)
+  if(muster){
+   // Hinter dem Gehäuse umfasst die Schale zugleich den runden
+   // Schaftansatz. Der gebogene Griff der 590 hat keinen Hinterschaft.
+   if(!frei)box(p,muster.basis,s*21.5,-37.6,74,6.6,30,58,.24)
+   const feld=(farbe,r,h,k,l,o,v=l,w=o)=>{
+    const ort=(t,u)=>{
+     if(!frei)return [s*(24.8+r),-31-t*13+u*13,47+t*54]
+     const z=19+t*(ende-48),y=z<29?-13-(z-2)*6/27:z<55?-19-(z-29)*11/26:-30-(z-55)*16/(ende-69)
+     return [s*(22.9-2.1*Math.min(1,z/55)+r),y+u*13,z]
+    }
+    const A=ort(h,l),B=ort(k,v),C=ort(k,w),D=ort(h,o)
+    if(s<0)facette(p,farbe,A,B,C,D)
+    else facette(p,farbe,D,C,B,A)
+   }
+   feld(muster.dunkel,.41,0,1,-1,1)
+   feld(muster.flaeche,.67,.028,.972,-.91,.91)
+   praegung(muster,feld,(farbe,r,h,k,l,o,w)=>feld(farbe,r,h,k,l-w,l+w,o-w,o+w))
+  }
+  screw(p,s*(muster&&!frei?25.7:21),-41,ende-19)
   if(k==='leather'||k==='rubber')for(let i=0;i<6;i++)
    box(p,k==='rubber'?iron:0x995534,20*s,-28-i*2,47+i*8,4,29,3,.18)
  }
@@ -301,7 +340,11 @@ export function waehleGriff(a,k){
  for(const key in a.schalen)a.schalen[key].visible=key===k;
  const p=a.schalen[k];
  if(p?.userData.aufAbruf){
-  handgriff(p,a.id,k);
+  if(k==='struktur'&&a.id==='bar'){
+   hebel(p,'leather');
+   for(const z of [-21,-190])for(let i=0;i<9;i++)barrel(p,0x462719,-62,z-43+i*12,23.5,1.6);
+  }else if(k==='struktur'&&schafthalsIDs.has(a.id))schafthals(p,a.id,k);
+  else handgriff(p,a.id,k);
   bake(p);
   delete p.userData.aufAbruf;
  }
@@ -311,8 +354,8 @@ export function griffreihe(a,liste){
  for(const k of liste){
   const name=({factory:'Seriengriff',rush:'Sportgriff',weight:'Ausgleichsgewicht',rubber:'Gummigriff'})[k]||'Griff · '+k;
   const p=a.schalen[k]=teil(a.body,name);p.visible=k==='factory';p.userData.griff=k;
-  if(['skeleton','steep','target','funnel'].includes(k))p.userData.aufAbruf=true;
-  else if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'].includes(a.id))schafthals(p,a.id,k);
+  if(['skeleton','steep','target','funnel','struktur'].includes(k))p.userData.aufAbruf=true;
+  else if(schafthalsIDs.has(a.id))schafthals(p,a.id,k);
   else if(a.id==='bar')hebel(p,k);
   else handgriff(p,a.id,k==='carry'?'factory':k);
   if(k==='carry')traggriff(p);

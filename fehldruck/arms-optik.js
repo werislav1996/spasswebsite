@@ -3,7 +3,7 @@ import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
- benelli:[-60,50],shockwave:[-65,36],six12:[-47,48],rhino:[-85,43],fal:[-86,39],an94:[-87,39],sg553:[-75,50],mag58:[-99,61],
+ benelli:[-60,50],shockwave:[-65,36],six12:[-47,48],rhino:[-85,43],fal:[-86,39],an94:[-87,39],sg553:[-75,50],mag58:[-99,61],g3:[-81,40],m95:[-73,61],
  s18:[-59,59],xm25:[-34,91],fmg9:[-84,60],svd:[-75,41],m14ebr:[-87,51],g28:[-82,51],
  sg550sn:[-82,41],sks:[12,40],k31:[12,40],stgw57:[-77,53],mp9:[-88,48],ksg:[-73,61],
  g11:[54,68],sw500:[-58,46],pkm:[-92,66],c96:[-22,31],
@@ -53,7 +53,7 @@ function glas(g,w,h,ringpunkt){
 }
 // Die Visierachse bleibt für alle Gehäuse auf derselben Höhe. Unter
 // niedrigeren Umbauten reicht der Montagesockel bis in die Schiene.
-const sockelTiefe={g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
+const sockelTiefe={m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
  lmg:19,akm:19,sg550:19,scar:18,rivet:18,stgw57:18,ksg:18,mp5:16,uzi:16,
  vector:16,bizon:15,mp7:15,nail:14,mp9:14,spas:13,sw500:12}
 function sockel(g,a,hoehe,laenge){
@@ -422,7 +422,12 @@ export function railsOn(a){
  a.mechanik??=a.body.getObjectByName('Offene Visierung');
  a.ironY=a.neu?.ironY||({vss:58,rifle:54,bow:58,m82:81,fern:74})[id]||a.sight;
  if(optics.length){
-  a.optik=group(b);a.optik.name='Visieraufnahme';
+  // Beim FN MAG schwenkt die komplette Aufnahme mit dem Gurtdeckel.
+  // Die optischen Bezugspunkte gelten weiterhin für das geschlossene Modell.
+  const deckel=id==='mag58'&&a.neu.deckel;
+  const sitz=deckel?group(deckel):b;
+  if(deckel)sitz.position.copy(deckel.position).negate();
+  a.optik=group(sitz);a.optik.name='Visieraufnahme';
   a.sights={};
   for(const {value:k} of optics)if(k!=='iron'){
    if(k==='panorama'||k==='variable'){

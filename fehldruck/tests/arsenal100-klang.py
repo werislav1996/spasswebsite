@@ -54,7 +54,8 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=
     assert page.evaluate('bereit'),page.evaluate('a.stats()')
     result = page.evaluate("""async ()=>{
       const {neu100,arsenal100}=await import('/arsenal100-profile.js')
-      const {makeGun,updateWeapons,commitConfig}=await import('/weapons.js')
+      const {belagArt}=await import('/werkstatt-belag.js')
+      const {GUNS,makeGun,updateWeapons,commitConfig}=await import('/weapons.js')
       const {config}=await import('/ausruestung.js')
       const {newGame}=await import('/mission.js')
       const ok=(wert,ort)=>{if(!wert)throw Error(ort)}
@@ -100,9 +101,29 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), partial(Probe, directory=
         g.left=0;tick({pressed:true,linksDruck:true})
         ok(liste.some(e=>e.name===id+'_dry'&&e.pan<0),id+' leer links')
       }
+      const modelle=Object.keys(GUNS).filter(id=>id!=='dual')
+      ok(modelle.length===100,'Waffenschrank')
+      a.set({phoneMix:true})
+      for(const id of modelle){
+        const g=makeGun(id)
+        g.grip='struktur'
+        a.reset();liste.length=0
+        a.waffenton({id,type:'mechanic',action:'grip',time:1,hand:'L',inspection:true},undefined,g)
+        const kontakt=liste.find(e=>e.name==='kontakt_'+belagArt(id)+'0')
+        ok(kontakt?.pan<0,id+' Griffbelag der linken Hand')
+        a.waffenton({...g,type:'shot',time:1.6,hand:'R'},undefined,g)
+        ok(a.stats().ownShots===1&&a.stats().room==='werkstatt',id+' Werkstattschuss')
+        ok(a.stats().hall.fields===2&&a.stats().phoneMix,id+' Lautsprecher')
+      }
+      a.reset()
+      for(let k=0;k<60;k++){
+        a.waffenton({id:'mg34',type:'shot',time:2+k*.06})
+        a.waffenton({id:'mg34',type:'mechanic',action:'belt',time:2.04+k*.06})
+      }
+      ok(a.stats().highWater<=40&&a.play('windup'),'Klangbudget')
       return {aufnahmen,fehler:a.stats().failed}
     }""")
     assert not errors and not result['fehler'], (errors,result)
-    print(result['aufnahmen'],'Schussaufrufe, gedämpfte Varianten, Garand-Ping und Stereo beider Akimbo-Flinten bestanden.')
+    print(result['aufnahmen'],'Schussaufrufe, Garand-Ping, Akimbo, 100 Werkstattprofile und Stimmenlimit bestanden.')
     browser.close()
     host.shutdown()

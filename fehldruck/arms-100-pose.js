@@ -7,11 +7,21 @@ import {modell100} from './arms-100-daten.js'
 import {arsenal100} from './arsenal100-profile.js'
 export function bewegungen100(carry,poses,strikes){
  for(const [id,{front,hand}] of Object.entries(modell100)){
-  const {kick,reach}=arsenal100[id].gun,d=front*.77+(hand<30?132:226)
+  const {gun:{kick,reach},art}=arsenal100[id]
+  const d=front*.74+(hand<30?128:211)
   carry[id]=[48+.11*front,.15+reach*.29,.24+kick*.019]
   const mitte=front*.32-(hand<30?0:53)
-  poses[id]=[[mitte,-24,-d,.12,1.23,.09],[mitte,-17,-d,-.04,.95,.35+kick*.013]]
-  strikes[id]=[[171,-152,-d*.74,-.17,.4,.33],[107,-64,-d*.82-142,.18,1.14,.29]]
+  // Zuführungen auf dem Gehäuse von oben, die Ladeöffnung von
+  // Röhrenflinten von unten zeigen. Das Paar hat seine eigene Folge.
+  const oben=['belt','pan','top','clip','strip'].includes(art)
+  const hinten=['cassette','bullpup','bolt'].includes(art)||id==='hs10'
+  const unten=art==='tube'||art==='pump'
+  const roll=oben?-.46:unten?.68:art==='cylinder'?-.28:.29+kick*.013
+  const neigung=oben?-.19:unten?.19:-.04
+  poses[id]=[[mitte,-24,-d,.12,1.23,.09],
+   [hinten?mitte-73:mitte,oben?-37:-17,-d,neigung,hinten?1.32:1,roll]]
+  const reichweite=front*.77+(hand<30?132:226)
+  strikes[id]=[[171,-152,-reichweite*.74,-.17,.4,.33],[107,-64,-reichweite*.82-142,.18,1.14,.29]]
  }
 }
 
@@ -66,11 +76,11 @@ function einzeln(a,g,v){
  const start=r?.hands?.indexOf(hand(a))>0?dauer:0
  const offen=r?hub(t,0,.26,dauer-.25,dauer-.04):v.test
  const vor=walze?.41:.28
- let von=vor,bis=null
+ let von=vor,bis=null,gesetzt=0
  if(r?.marks)for(const [zeit,art,h='R'] of r.marks){
   if(art!=='shell'||h!==hand(a))continue
   if(zeit-start>t+1e-7){bis=zeit-start;break}
-  von=zeit-start
+  von=zeit-start;gesetzt++
  }
  const u=bis==null?0:rampe(t,von,bis)
  const weg=bis==null?0:hub(u,0,.25,.33,1)
@@ -94,9 +104,14 @@ function einzeln(a,g,v){
   f.klappe.rotation.x=.49*offen+.19*hub(u,.65,.91,.93,1)
   f.verlaengert.visible=g.magazine==='long'
   if(id==='w1887'){x=-9;y=37;z=-98}
-  else if(v.leer&&von===vor&&id!=='hs10'){x=31;y=14;z=-89}
+  else if(v.leer&&id!=='hs10'){
+   // Die erste Patrone geht ins Fenster, die nächste in die Röhre.
+   // Auf dem Rückweg umgreifen, ohne die Hand an der Marke zu versetzen.
+   const fenster=!gesetzt?1:gesetzt===1?1-rampe(u,0,.25):0
+   x+=31*fenster;y+=53*fenster;z+=28*fenster
+  }
  }
- f.patrone.visible=bis!=null&&t>=von&&(von===vor||u>=.25)
+ f.patrone.visible=bis!=null&&u>=.25
  f.patrone.position.set(x-side*82*weg,y-155*weg,z+94*weg)
  f.patrone.rotation.x=.28*weg
  v.einsatz=aktiv
@@ -154,20 +169,22 @@ function repetieren(a,g,v,art){
   if(v.leer){
    slide.position.z=104*hub(p,.091,.18,.84,.907)
    slide.rotation.z=-.39*hub(p,.15,.181,.81,.845)
-  }else slide.position.z=41*test
+  }else{slide.position.z=41*test;slide.rotation.z=0}
  }else if(id==='p08'){
   const winkel=Math.acos(1-Math.min(1,slide.position.z/68+.13*test))
   f.knie.rotation.x=winkel
   f.gelenk.rotation.x=-2*winkel
  }else if(id==='garand'){
   if(r)slide.position.z=78*hub(p,.03,.18,.74,.82)
+  else if(g.mag)slide.position.z=Math.max(slide.position.z,43*test)
   const flug=age-.062
   f.clip.visible=!!v.mostRecent?.last&&flug>=0&&flug<.7
   f.clip.position.set(-96*flug,41+1240*flug-1950*flug*flug,-126+203*flug)
   f.clip.rotation.set(flug*9,flug*11,flug*7)
  }else if(art!=='cylinder'){
   const schlitten=art==='pistol'||id==='benelli'
-  slide.position.z=Math.max(slide.position.z,(schlitten?15:45)*test,schlitten?0:67*leer)
+  // Eine Magazinprüfung zieht keinen zweiten, unberührten Verschluss.
+  if(!schlitten)slide.position.z=Math.max(slide.position.z,67*leer)
   if(f.hahn)f.hahn.rotation.x=-.49*hub(age,0,.034,.067,.13)
  }
  if(id==='an94'){
@@ -233,7 +250,7 @@ export function pose100(a,g,v){
   }else if(art==='cassette'){
    mag.rotation.z+=pi/3*(g.spent-(v.mostRecent&&!v.mostRecent.last?1-rampe(age,.023,.18):0))
   }
-  if(v.test&&!g.akimbo){
+  if(v.test&&!g.akimbo&&!['p08','g3','vp9','m95'].includes(id)){
    if(art==='cassette')mag.position.x-=68*v.test
    else if(art==='pan'||art==='top')mag.position.y+=31*v.test
    else if(art!=='belt'&&art!=='clip')mag.position.y-=37*v.test
@@ -254,11 +271,19 @@ const achse=new T.Vector3(1,0,0),anker=new T.Vector3(0,-51,-15)
 export function hand100(a,g,v,main,off,track){
  const {neu:f,side,id,mag}=a,{art}=arsenal100[id],{rp:p,reload:r}=v
  const folgen=(teil,x,y,z,u,roll=.58,h=off)=>track(h.g,teil,x,y,z,.063,.21,roll,u)
+ if(f.hebel&&!g.akimbo){
+  // Der Bügel führt die Finger mit. In der geschlossenen Stellung
+  // fällt das Griffgelenk wieder auf die normale Griffachse.
+  track(main.g,f.hebel,3,-53,77/f.hebel.scale.z,-.13,0,0)
+ }
  if(f.pumpe&&g.support==='none')folgen(f.pumpe,-21,-24,0,1,1.26)
  if(id==='striker')folgen(a.body,-17,-83,-267,1,.18)
  if(f.patrone){
   if(r)folgen(f.patrone,-13*side,-24,13,v.einsatz,-.19)
-  if(v.fassen&&!f.pumpe)folgen(f.walze||f.klappe,-21,-15,11,v.fassen)
+  if(v.fassen&&!f.pumpe){
+   if(f.walze)folgen(a.body,f.walze.position.x-21,-15,f.walze.position.z+11,v.fassen)
+   else folgen(f.klappe,-21,-15,11,v.fassen)
+  }
  }
  if(f.streifen&&r)folgen(f.streifen,-26,17+(v.stapel||0),3,v.einsatz)
  if(v.repetier){
@@ -274,14 +299,16 @@ export function hand100(a,g,v,main,off,track){
    }else if(v.leer&&art==='pistol')main.thumb.rotation.z-=.71*hub(p,.74,.802,.847,.921)
    else if(v.leer&&f.zug&&art!=='bolt'&&art!=='belt')folgen(f.zug,-4,5,0,hub(p,.699,.787,.861,.987))
   }else if(v.fassen&&art!=='belt'&&art!=='manual'){
-   if(id==='p08')folgen(f.knie,-24,3,-24,v.fassen,1.07)
+   if(id==='p08')folgen(f.knie,6,-51,-35,v.fassen,.15)
+   else if(id==='g3')folgen(f.zug,-8,3,0,v.fassen,1.04)
    else if(art==='clip'||art==='bolt')folgen(f.zug,1,3,4,v.fassen,.12,main)
    else folgen(mag,...a.magHold,v.fassen)
   }
  }
  if(art==='belt'){
+  const pruefen=v.glied?v.fassen*hub(v.u,.356,.465,.537,.65):0
   folgen(f.deckel,-31,14,216,Math.max(v.fassen,hub(p,.018,.095,.164,.207),hub(p,.629,.684,.766,.821)))
-  if(v.glied&&f.gurt.visible)folgen(v.glied,-9,7,0,Math.max(hub(p,.166,.209,.26,.331),hub(p,.533,.586,.627,.684)))
+  if(v.glied&&f.gurt.visible)folgen(v.glied,-9,7,0,Math.max(pruefen,hub(p,.166,.209,.26,.331),hub(p,.533,.586,.627,.684)))
   if(v.leer)folgen(f.zug,2,5,0,hub(p,.801,.865,.944,.99))
  }
 }

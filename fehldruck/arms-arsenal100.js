@@ -104,7 +104,7 @@ export function magazin100(p,a,n,witness,k){
  }
  const clip=id==='garand',mp=arsenal100[id].klasse==='Maschinenpistolen'
  const w=kurz?26:mp?32:id==='m95'?58:43,d=kurz?33:mp?43:id==='m95'?119:77
- const h=clip?49:kurz?17+Math.max(0,n-8)*2.45:mp?26+4.3*n:51+4.5*n
+ const h=clip?49:kurz?17+(id==='m1911'&&k==='long'?9:Math.max(0,n-8)*2.45):mp?26+4.3*n:51+4.5*n
  const krumm=['an94','stg44','vz61','ppsh','sg553','bren'].includes(id)
  const c=clip?steel:k==='clear'?0x4e8778:id==='sg553'?0x595a43:id==='g3'?iron:coal
  if(art==='top')f.rotation.z=PI
@@ -234,9 +234,11 @@ function röhre(a){
   for(let j=0;j<8;j++)bevel(p,holzgriff?nuss:iron,0,0,-55+j*16,59,51,5,12)
   if(holzgriff)hahn(a)
   else{
-   rod(p,coal,[0,-18,-59],[0,-71,-43],6)
-   rod(p,coal,[0,-18,59],[0,-71,43],6)
-   bevel(p,K,0,-71,0,28,8,91,3)
+   // Die Handschlaufe bleibt am bewegten Schlitten, auch mit Holzschalen.
+   const band=teil(p,'Handschlaufe')
+   rod(band,coal,[0,-18,-59],[0,-71,-43],6)
+   rod(band,coal,[0,-18,59],[0,-71,43],6)
+   bevel(band,K,0,-71,0,28,8,91,3)
    f.heck=159
   }
  }
@@ -328,14 +330,12 @@ function system(a){
  if(id==='fal'){
   barrel(b,iron,37,-379,9,422)
   bevel(b,iron,0,29,-572,38,74,26)
-  for(let i=0;i<5;i++)barrel(b,iron,15,-651+i*9,19,6)
+  for(let i=0;i<5;i++)barrel(a.lauf,iron,15,-651+i*9,19,6)
   rod(b,iron,[-27,31,-166],[-39,50,-234],6)
   rod(b,nuss,[-39,50,-234],[-41,49,-324],11)
  }
  if(id==='g3'){
   for(const i of seiten)bevel(b,iron,i*29,11,-119,6,25,197,3)
-  ring(b,coal,0,72,-567,17,5)
-  bevel(b,iron,0,37,-567,23,38,18)
  }
  if(id==='mp40'){
   bevel(b,leather,0,-11,-55,49,26,157,9)
@@ -495,6 +495,10 @@ export function bau100(a,{ironSights,witness,scope}){
   for(const [teil,z,unten] of [[a.korn,vorn,y],[kimme,18,hand<30?12:25]]){
    const l=vis-12-unten
    bevel(teil,iron,0,unten+l/2,z,teil===kimme?25:11,l,16,3)
+  }
+  if(id==='g3'){
+   ring(a.korn,coal,0,vis,vorn,17,5)
+   bevel(a.korn,iron,0,37,vorn,23,38,18)
   }
   if(id==='bren'){
    for(const q of [a.korn,kimme]){

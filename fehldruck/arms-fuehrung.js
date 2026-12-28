@@ -1,0 +1,100 @@
+// Die Hände führen den Körper vor dem Anlegen an die beweglichen Teile.
+// So bleibt jeder Griff im lokalen Raum fest. Die Kamera bleibt unberührt.
+// Je Zeile: Prüfrollwinkel, Prüfschwenk, Laderollwinkel, Ladeschwenk,
+// Reaktion auf den Anschlag der Ladung (rechts, oben, hinten in mm).
+const lager={}
+function lage(ids,...werte){
+ for(const id of ids.split(' '))lager[id]=werte
+}
+lage('pistol dual compact eagle g18 b93 m1911 m92 p210 mp9 fmg9 uzi mac10 mp7 mp',-.16,.12,.12,.14, 0,8,-2)
+lage('p08 vp9',-.35,-.23,.15,.22, 0,7,-4)
+lage('shield',.19,.14,-.12,.11, 0,6,0)
+lage('taser',-.32,.14,.22,.13, 0,1,-8)
+lage('revolver sw500 rhino',.31,-.17,-.19,.16, 5,0,-6)
+lage('saa striker sechser',.26,-.15,-.27,.19, 3,0,-6)
+lage('double flare gl',-.27,.15,.19,.13, 0,-3,-11)
+lage('lever w1887',-.37,-.18,-.22,.26, 0,-5,-8)
+lage('pump spas benelli w1897 shockwave',.31,.14,-.34,.26, 0,3,-10)
+lage('ksg hs10',.42,.13,.18,-.17, 0,5,-8)
+lage('six12',.36,-.24,.41,.88, 12,0,0)
+lage('p90 g11',-.39,.14,.27,.24, 0,-9,-4)
+lage('lewis dp27 bren',-.51,-.19,.74,.41, 0,-13,0)
+lage('bizon',.3,.13,.13,.18, 0,5,-10)
+lage('rotation aa12 ppsh thompson chauchat',.31,-.14,.17,.22, 0,9,4)
+lage('m60 mg42 lmg pkm mg34 m1919 mag58 rpd gatling',-.38,-.18,.48,.34, 7,-6,1)
+lage('sks k31 c96 garand mosin',-.38,-.21,.36,.33, 0,-11,1)
+lage('aug famas xm25',.3,-.2,.18,-.13, 0,10,-3)
+lage('wa2000 m95',.3,-.2,.41,.71, 0,10,-3)
+lage('s18',.31,-.16,.14,-.14, 12,0,0)
+lage('sg550 sg550sn akm m14ebr svd stgw57 stg44 an94 fal sg553 vz61',.24,-.14,.19,.22, 0,9,5)
+lage('rifle fern m82 g28',-.31,.19,.16,.23, 0,9,1)
+lage('g3 mp5 mp40',-.33,.19,.24,.31, 0,9,1)
+lage('scar vector carbine g36c vss m1918',.27,.12,.16,.2, 0,10,-1)
+lage('nail rivet flamer',-.43,.11,.22,.14, 0,4,-7)
+lage('rocket quad',.27,-.13,.19,-.13, 0,0,-13)
+lage('bow harpoon',-.26,.18,-.17,.23, 0,-5,9)
+lage('bar',-.51,.17,0,0, 0,0,0)
+
+const rampe=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+const hub=(t,a,b,c,d)=>rampe(t,a,b)*(1-rampe(t,c,d))
+const anschlag={shell:1,insert:.42,lock:1,latch:.76,slide:.51,boltForward:.64,
+ belt:.66,string:.8,valve:.47,open:-.36,unlatch:-.32,out:-.51,grip:-.19}
+
+// Kurze Druckbewegungen in Sekunden um die tatsächliche Marke herum.
+// Weder ein übersprungenes Bild noch das Zurückspulen einer Vorführung
+// dürfen eine zweite Bewegung auslösen.
+function kontakt(a,v){
+ const r=v.reload,h=a.side<0?'L':'R'
+ const t=v.elapsed+(r.hands?.indexOf(h)>0?r.duration/2:0)
+ let kraft=0
+ for(const [zeit,aktion,seite='R'] of r.marks){
+  if(seite!==h||!anschlag[aktion])continue
+  const d=t-zeit
+  if(d<-.076||d>.168)continue
+  const last=anschlag[aktion]*(hub(d,-.076,0,.009,.105)-.28*hub(d,.033,.102,.112,.168))
+  // Schnelllader haben mehrere gleichzeitige Marken.
+  if(Math.abs(last)>Math.abs(kraft))kraft=last
+ }
+ return kraft
+}
+
+export function fuehren(a,g,v,pruefung){
+ const {id,body,side}=a,{view,reload,rp,u}=v
+ if(view.menu||view.install||(!pruefung&&!reload?.marks)||reload?.fromCase)return
+ const [rollen,schwenk,kippen,drehen,x,y,z]=lager[id]
+ const schwer=Math.min(1,(a.front||0)/830)
+ const bewegung=view.amount*(g.akimbo?.78:1)
+ if(pruefung){
+  // Beschlag ins Licht drehen, dann am Gelenk abfangen. Beim Paar
+  // wartet das andere Handgelenk unter der gerade geprüften Waffe.
+  const {hold,raised,pruefen,erste,letzte}=pruefung
+  const heben=g.akimbo?raised*hold:pruefen
+  const rueckweg=g.akimbo?0:hold*hub(u,letzte-.043,letzte+.04,letzte+.079,letzte+.19)
+  const strecken=hold*hub(u,.045,.18,.216,erste)
+  const absetzen=hold*hub(u,.716,.827,.866,.98)
+  const last=bewegung*(heben-.39*rueckweg)
+  const bogen=bewegung*(strecken-absetzen*.63)
+  body.rotation.z+=side*(rollen*last-.086*bogen)
+  body.rotation.y+=side*(schwenk*last+.056*bogen)
+  body.rotation.x+=.055*bogen-.044*schwer*last
+  body.position.x+=side*view.fit*(16*bogen-(g.akimbo?0:15)*last)
+  body.position.y+=12*bogen+8*last
+  body.position.z+=last*(8+23*schwer)-15*bogen
+  v.handdruck=heben
+  v.umgriff=hold*hub(u,.067,.164,.198,erste-.024)
+ }else{
+  // Beim Herausziehen die Lage entlasten. Beim Einsetzen gibt die
+  // führende Hand in Zuführrichtung nach und fängt die Last wieder ab.
+  const zug=hub(rp,.03,.23,.69,.939)*bewegung
+  const last=kontakt(a,v)*v.loading
+  const druck=last*bewegung*(v.trommel?1.25:1)
+  body.rotation.z+=side*(kippen*zug+.037*druck)
+  body.rotation.y+=side*(drehen*zug-.026*druck)
+  body.rotation.x-=.042*schwer*zug+.018*druck
+  const versatz=id==='wa2000'||id==='m95'||id==='six12'?121:29
+  body.position.x+=side*(x*druck-versatz*view.fit*zug)
+  body.position.y+=y*druck-11*schwer*zug
+  body.position.z+=z*druck-44*schwer*zug
+  v.handdruck=Math.abs(last)
+ }
+}

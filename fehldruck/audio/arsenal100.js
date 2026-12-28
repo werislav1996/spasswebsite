@@ -24,7 +24,7 @@ const stimmen={
 }
 const hz=32000
 // Abklingende Schwingungen per Differenzengleichung. Kein Sinus im Sample-Loop.
-function schwingung(x,ab,f,pegel,dauer){
+export function schwingung(x,ab,f,pegel,dauer){
  const r=Math.exp(-1/(hz*dauer)),a=2*r*Math.cos(2*Math.PI*f/hz),b=-r*r
  let y=0,z=-pegel*Math.sin(2*Math.PI*f/hz)/r
  const ende=Math.min(x.length,Math.ceil((ab+6*dauer)*hz))
@@ -33,7 +33,7 @@ function schwingung(x,ab,f,pegel,dauer){
   x[j]+=v;z=y;y=v
  }
 }
-function stoss(x,ab,seed,pegel,dauer,tiefpass,anstieg=0){
+export function stoss(x,ab,seed,pegel,dauer,tiefpass,anstieg=0){
  const r=Math.exp(-1/(hz*dauer)),ende=Math.min(x.length,Math.ceil((ab+6*dauer)*hz))
  const start=Math.round(ab*hz),attack=anstieg?1/(hz*anstieg):0
  let tief=0
@@ -44,7 +44,7 @@ function stoss(x,ab,seed,pegel,dauer,tiefpass,anstieg=0){
   pegel*=r
  }
 }
-function puffer(ctx,clips,key,dauer,render){
+export function puffer(ctx,clips,key,dauer,render){
  const b=ctx.createBuffer(1,Math.round(hz*dauer),hz),x=b.getChannelData(0)
  render(x)
  for(let j=0;j<x.length;j++)x[j]=.88*Math.tanh(x[j])*Math.min(1,j/5,(x.length-1-j)/160)

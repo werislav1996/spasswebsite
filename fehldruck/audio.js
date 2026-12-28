@@ -1,5 +1,6 @@
 import {ersatzklang} from './arsenal63-profile.js'
 import {arsenal42} from './audio/arsenal42.js'
+import {mischeEigenklang,raumAnteil,nahgriff,tonlage} from './audio/nahklang.js'
 import {griff42} from './audio/waffen42.js'
 import {ladeKlang100,griff100} from './audio/arsenal100.js'
 import {auftaktTon,swissRoom,swissSound} from './swiss-kulisse-ton.js'
@@ -53,7 +54,7 @@ const aliases = {magOut:'out',magIn:'insert',bolt:'boltBack',rack:'slide',mode:'
   stone:'concrete',brick:'tile',wet:'concrete',plaster:'concrete',shotgun:'pump',switchGun:'switch'}
 const roles = ['Martin','Diana','Lara','Wache','Korrektor','Ted']
 const presets = {
-  street:[.096,.135,3700],yard:[.061,.225,4300],rotary:[.042,.268,5500],office:[.016,.097,2520],
+  werkstatt:[.017,.127,4280],street:[.096,.135,3700],yard:[.061,.225,4300],rotary:[.042,.268,5500],office:[.016,.097,2520],
   stairs:[.028,.22,4020],shipping:[.033,.218,4180],fold:[.045,.24,5300],...rooms
 }
 
@@ -298,9 +299,9 @@ export function createAudio() {
     earlyGain=1+.19*(left+right)
     hall.update(place,left+right)
   }
-  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube,bugseite=0,folge=0) {
+  function shot(id,silent=false,pos=null,time,variant='',alt=false,attacker,load,hand,silencer,tube,bugseite=0,folge=0,teile) {
     if(reading(state))return false
-    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite,folge)))return false
+    if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite,folge,teile)))return false
     const own=!pos,base=id==='shotgun'?'pump':klang(id)
     if(own&&base==='flamer'&&beds.has('furnace'))return true
     ladeKlang100(ctx,clips,base)
@@ -315,15 +316,19 @@ export function createAudio() {
     const damped=!!quiet||courier,light=!damped&&load==='soft'
     const heavy=['s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
       long=['svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
-    const roomSend=damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1)
+    // Jeder Take behält seinen Namen, Direktweg und Zeitstempel. Der kurze
+    // Eigenklang wird vor dem ersten Abspielen direkt ins PCM eingemischt.
+    mischeEigenklang(clips.get(take),base,damped)
+    const roomSend=raumAnteil(base)*(damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1))
     const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     // Beide Läufe teilen die Zeitachse. Die 25 ms zwischen L und R
     // bleiben auch bei zwei abgearbeiteten Abschüssen im selben Bild.
     const lane=bugseite?'bug/'+base:own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
-    const pan=bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
-    const v=sound(take,own?'effects':'foley',level*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,base==='quad'&&tube>=2?.94:light?.942:1,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
+    const pan=bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&teile?.akimbo?(hand==='L'?-.32:.32):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
+    const pitch=(base==='quad'&&tube>=2?.94:light?.942:1)*tonlage(teile)
+    const v=sound(take,own?'effects':'foley',level*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,pitch,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?3670:light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
@@ -339,14 +344,14 @@ export function createAudio() {
     // Die Raumantwort bekommt jeweils einen eigenen Platz niedriger Priorität.
     const send=level*gain*roomSend
     if(bugseite&&base==='lmg')return true // Gemeinsamer Hall, kein zweites Schusspaar
-    const reflection=sound(take,'space',send*earlyGain,0,v.start+delay,.95,
+    const reflection=sound(take,'space',send*earlyGain,0,v.start+delay,.95*pitch,
       clamp(-.48*pan+earlyPan,-.91,.91),Math.min(a.lp,lp),.82)
     if(reflection)reflection.trigger=v.start
     if(own&&live.size<15){
-      const back=sound(take,'space',send*.42,0,v.start+delay*1.84,.9,-.26-earlyPan*.61,lp*.64,.78)
+      const back=sound(take,'space',send*.42,0,v.start+delay*1.84,.9*pitch,-.26-earlyPan*.61,lp*.64,.78)
       if(back)back.trigger=v.start
       if(longRooms.has(place)){
-        const tail=sound(take,'space',send*.27,0,v.start+delay*3.37,.86,.32,lp*.41,.61)
+        const tail=sound(take,'space',send*.27,0,v.start+delay*3.37,.86*pitch,.32,lp*.41,.61)
         if(tail)tail.trigger=v.start
       }
     }
@@ -666,21 +671,42 @@ export function createAudio() {
     warningUntil=Math.max(warningUntil,now+.26)
     return true
   }
-  function mechanic(event){
-    if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event)))return false
+  function mechanic(event,probe){
+    if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event,probe)))return false
     const {action,hand,variant,empty}=event,id=klang(event.id)
     const pan=hand==='L'?-.31:.31
     // Die fünf Buchungen des Schnellladers teilen sich einen Anschlag.
     if(event.schnell&&!event.erster)return true
+    // Die Werkstatt übergibt das unveränderte Muster, im Spiel kann der
+    // Griff zur vorherigen Waffe gehören, etwa während des Wegsteckens.
+    const w=state?.w,gun=probe??(w?.outgoing?.gun&&w.outgoing.gun.id===event.id&&action==='senken'?
+      w.outgoing.gun:w?.slots?.find(g=>g?.id===event.id))
     const kontakt=griff100(ctx,clips,event)||!ersatz&&griff42(event)
+    // Der Clip der Garand folgt auch bei mehreren Impulsen im selben
+    // Bild erst nach dem Knall der letzten Patrone.
+    const zeit=action==='ping'?onset('own',event.time):onset('griff/'+id,event.time)
+    // Keine Zusatzstimme im dichten Dauerfeuer. Alle Oberflächen teilen
+    // sich die beiden bereits vorhandenen Raumantworten mit den Schüssen.
+    if(live.size<24){
+      const art=nahgriff(ctx,clips,event,gun,counters.get('handgriff')||0)
+      if(art){
+        counters.set('handgriff',(counters.get('handgriff')||0)+1)
+        const nah=sound(art.name,'foley',art.gain,3,zeit,art.rate,pan)
+        if(nah){
+          nah.trigger=nah.start
+          hall.send(nah,place,(earlyGain-1)/.19,art.raum)
+        }
+      }
+    }
     if(kontakt){
       const {clip,pegel}=kontakt
       const seite=event.rohr!==undefined?(event.rohr?.29:-.29):hand==='L'?-.24:.12
-      // Auch wenn mehrere Weltimpulse im selben Bild ankommen, folgt der
-      // Clip der Garand erst nach dem Knall der letzten Patrone.
-      const zeit=action==='ping'?onset('own',event.time):onset('griff/'+id,event.time)
       const rate=event.inspection?.96:action==='senken'?.83:action==='anlegen'?1.13:1
       const anschlag=sound(clip,'foley',pegel,action==='ping'?8:5,zeit,rate,seite)
+      if(anschlag){
+        anschlag.trigger=anschlag.start
+        if(action==='ping'||event.inspection)hall.send(anschlag,place,(earlyGain-1)/.19,action==='ping'?.88:.36)
+      }
       if(anschlag&&action==='out'&&empty!==undefined)
         sound(empty?'emptyMag':'magPouch','foley',empty?.36:.22,4,anschlag.start+(empty?.38:.048),1,pan)
       return !!anschlag
@@ -705,16 +731,19 @@ export function createAudio() {
       return !!sound(key,'foley',belt?.29:.32,4,0,belt?1.08:1.18,belt?-.16:.15,14600,belt?.115:.32)
     }
     if(action==='swing')return !!sound(key,'effects',event.alt?.82:.67,7,0,event.alt?.74:1.18,.19)
-    const ok=play(key)
+    // Ältere Serien verwenden dieselben Einzelgeräusche weiterhin,
+    // folgen aber auch in der Paarhaltung ihrer eigenen Hand.
+    const teil=aliases[key]??key
+    const ok=id&&clips.has(teil)?!!sound(teil,'foley',event.inspection?.46:.56,5,zeit,frameRate(id),pan):play(key)
     // Der erste Anschlag ist die Hand. Danach schwingen Gehäuse, Rasten
     // und Feder der gerade bewegten Waffe aus, auch beim Prüfen im Rad.
     if(ok&&frameRates[action]&&clips.has('frame_'+id)){
       const level=action==='lock'?.23:.32
-      sound('frame_'+id,'foley',level,4,ctx.currentTime+.009,frameRates[action],pan*.72)
+      sound('frame_'+id,'foley',level,4,zeit+.009,frameRates[action],pan*.72)
     }
     if(action==='out'&&typeof empty==='boolean'){
       const layer=sound(empty?'emptyMag':'magPouch','foley',empty?.41:.29,4,
-        ctx.currentTime+(empty?.38:.046),hand==='L'?1.045:.98,pan)
+        zeit+(empty?.38:.046),hand==='L'?1.045:.98,pan)
       if(layer)layer.trigger=layer.start
     }
     if(action==='string'&&variant==='sehne')sound('pulleyPair','foley',.43,5,ctx.currentTime+.009,.85,-pan)
@@ -1125,12 +1154,18 @@ export function createAudio() {
   }
   // Die Handkamera der Werkstatt und das Spiel verarbeiten dieselben
   // Waffenereignisse. Beim Doppellauf gibt es nur einen gemeinsamen Knall.
-  function waffenton(e,t){
+  function waffenton(e,t,probe){
+    // Im Hauptmenü gibt es keine laufende Spielwelt. Ein eigener kurzer
+    // Raum ersetzt die sonst nach einem Reset aktive Strassenkulisse.
+    if(probe&&place!=='werkstatt'){
+      place='werkstatt';roomMix=presets.werkstatt;earlyPan=0;earlyGain=1
+      hall?.update(place,0)
+    }
     if(e.type==='shot'){
-      if(e.lauf!==1||e.serialPair==null)shot(e.id,e.silent,null,e.time??t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube,e.pave==='bugmg'||e.pave==='rakete'?e.seite:0,e.folge)
+      if(e.lauf!==1||e.serialPair==null)shot(e.id,e.silent,null,e.time??t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube,e.pave==='bugmg'||e.pave==='rakete'?e.seite:0,e.folge,e)
       if(e.last&&e.id!=='garand')play('last')
-    }else if(e.type==='mechanic')mechanic(e)
-    else if(e.type==='dry')mechanic({...e,action:'dry'})
+    }else if(e.type==='mechanic')mechanic(e,probe)
+    else if(e.type==='dry')mechanic({...e,action:'dry'},probe)
   }
   return {unlock,set,play,shot,waffenton,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

@@ -168,7 +168,9 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  }
  frontBild(a,d);
  if(a.neu){
-  if(a.korn)a.korn.position.z=-Math.max(0,d);
+  // Bei Schlittenpistolen steht nur der lange Lauf über die Front.
+  // Das Korn bleibt mit dem Schlitten verbunden und fährt mit ihm zurück.
+  if(a.korn)a.korn.position.z=a.korn.parent===a.slide?0:-Math.max(0,d);
   if(a.neu.bremse)a.neu.bremse.position.z=-a.front-d;
   if(a.neu.mantel){
    a.neu.mantel.scale.z=1+d/178;

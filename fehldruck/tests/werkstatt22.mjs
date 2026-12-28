@@ -29,8 +29,9 @@ for(const id of Object.keys(schaefte)){
  const {vorderschaft,...alt}=c
  assert.deepEqual(decodeProfiles({version:9,mods:{[id]:{config:alt}}}),{[id]:{config:c}})
  assert(!Object.hasOwn(alt,'vorderschaft'))
- const mantel=laeufe(id).includes('sleeve'),aufsatz=muendungen(id).includes('linear')
- assert.equal(aufsatz,muendungen(id).includes('flash'))
+ const mantel=laeufe(id).includes('sleeve'),varianten=muendungen(id).filter(k=>k==='flash'||k==='linear')
+ const aufsatz=varianten.length>0
+ assert.deepEqual(varianten,['fal','g3','mag58'].includes(id)?['flash']:aufsatz?['flash','linear']:[],id)
  laeufeNeu+=+mantel;koepfe+=+aufsatz
  if(!wahl&&!aufsatz)continue
  modelle++
@@ -58,7 +59,7 @@ for(const id of Object.keys(schaefte)){
  }
  assert(!benchModel(id).getObjectByName(namen(formenVorn[0]??'standard')))
  const opt={...c,vorderschaft:formenVorn[0]??'standard',barrel:mantel?'sleeve':c.barrel,
-  muzzle:aufsatz?'linear':c.muzzle,laser:canLaser(id)?'on':'none'}
+  muzzle:varianten.at(-1)??c.muzzle,laser:canLaser(id)?'on':'none'}
  for(const next of [opt,c]){
   assert(W.commitConfig(w,next,s.t),id)
   const r=w.install
@@ -71,7 +72,7 @@ for(const id of Object.keys(schaefte)){
   assert.deepEqual(config(W.current(w)),next)
   assert.equal(W.current(w).mag+W.current(w).reserve,bestand)
  }
- for(const k of aufsatz?['linear','flash']:[c.muzzle]){
+ for(const k of aufsatz?varianten:[c.muzzle]){
   const next={...opt,muzzle:k}
   setConfig(p.g,next)
   const neu=W.weaponSpec(p.w)
@@ -113,8 +114,8 @@ for(const id of Object.keys(schaefte)){
   assert.equal(paar.children.filter(n=>n.getObjectByName(namen(opt.vorderschaft))).length,2)
  }
 }
-assert.deepEqual([modelle,formen,laeufeNeu,koepfe],[46,105,21,41])
-for(const id of ['pump','spas','ksg'])for(const vorderschaft of aufnahmen[id][5]){
+assert.deepEqual([modelle,formen,laeufeNeu,koepfe],[64,128,24,45])
+for(const id of ['pump','spas','ksg','w1897','shockwave'])for(const vorderschaft of aufnahmen[id][5]){
  const p=probe(id,60,{vorderschaft})
  p.draw()
  const griff=p.b.getObjectByName(namen(vorderschaft)),sitz=lokal(griff,p.b).z

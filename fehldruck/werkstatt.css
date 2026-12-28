@@ -203,3 +203,28 @@
  #bench .benchCollection button{padding:5px 8px;font-size:17px;min-height:40px}
  #benchProgress{margin:0}
 }
+#bench .benchSurface{display:flex;align-items:center;gap:10px;font-size:14px}
+#benchPatina{flex:1;min-width:30px;width:100%;height:27px;accent-color:#146049;touch-action:pan-y}
+#benchAbrieb{font:700 13px monospace;min-width:5ch;text-align:right}
+#bench #benchGriffblick{position:absolute;bottom:8px;left:9px;font-size:17px;background:#121b1bd9;border:1px solid #dad2b77a;min-height:36px;padding:5px 10px}
+#bench #benchGriffblick[aria-pressed=true],#bench #benchGriffblick:hover{background:var(--mint);color:var(--ink)}
+#benchCanvas:not([data-clip=model])~#benchGriffblick,#bench #benchGriffblick[hidden]{display:none}
+#benchVorschlag{border:1px solid #30433d66;padding:11px;display:grid;gap:8px;background:#4273650e}
+#benchVorschlag.aktiv{border-color:#146049;background:#51aa931c}
+#benchVorschlag .musterkopf{display:flex;gap:10px;align-items:center}
+#benchVorschlag small{display:block;text-transform:uppercase;font:700 11px/1.25 Text,sans-serif;letter-spacing:.065em;color:#10513c}
+#benchVorschlag strong{font:24px/1.12 Block,sans-serif}
+#bench #benchGrund{font-size:14px;line-height:1.33}
+#benchListe{font:700 13px/1.35 Text,sans-serif;color:#104e3d;border-top:1px dashed #30433d66;padding-top:7px}
+#benchMuster{width:43px;height:43px;flex:none;border:2px solid var(--ink);background-color:var(--flaeche);
+ background-image:repeating-linear-gradient(52deg,transparent 0 4px,var(--dunkel) 4px 6px,var(--hell) 6px 7px),repeating-linear-gradient(-52deg,transparent 0 4px,var(--dunkel) 4px 6px,var(--hell) 6px 7px)}
+#benchMuster:is([data-art=gummi],[data-art=textil],[data-art=leder]){background-image:repeating-linear-gradient(162deg,var(--hell) 0 1px,transparent 1px 6px,var(--dunkel) 6px 9px)}
+#benchVorschlag .musterwahl{display:flex;gap:6px}
+#bench #benchVorschlag button{flex:1;padding:6px;font-size:19px}
+#bench #benchVorschlag button:last-child,#bench #benchVorschau[aria-pressed=false]{background:#10513c}
+#bench #benchVorschlag button:is(:hover,:focus-visible){background:var(--red)}
+@media(max-width:660px){
+ #benchVorschlag{order:-1;gap:6px;padding:8px}
+ #benchMap,#benchCompare{order:0}
+ #bench #benchGriffblick{min-height:40px}
+}

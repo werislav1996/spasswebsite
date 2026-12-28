@@ -69,7 +69,11 @@ def workshop(browser, origin, mobile, shots):
                     assert werte == ["standard", "brake"]
                 elif name in ("sks", "stgw57", "ksg", "sw500", "pkm"):
                     assert werte == ["standard", "brake", "flash", "linear"]
-                elif name in ("shield", "fal", "an94", "g3", "sg553"):
+                elif name in ("fal", "g3"):
+                    assert werte == ["standard", "suppressor", "brake", "flash"]
+                elif name == "mag58":
+                    assert werte == ["standard", "flash"]
+                elif name in ("shield", "an94"):
                     assert werte == ["standard", "suppressor", "brake"]
                 else:
                     assert werte == ["standard", "suppressor", "brake", "flash", "linear"]
@@ -114,6 +118,19 @@ def workshop(browser, origin, mobile, shots):
         assert teil("geklappt").input_value() == "true" and teil("support").input_value() == "fold"
         teil("schaft").select_option("none")
         assert teil("geklappt").count() == 0
+        storage = "JSON.parse(localStorage.getItem('nassfutter.fehldruck.werkstatt.v1'))"
+        assert p.evaluate(storage)["version"] == 8
+        profile = {
+            "sg553": {"optic": "variable", "support": "bridge", "vorderschaft": "sport",
+                      "barrel": "sleeve", "muzzle": "linear"},
+            "w1897": {"vorderschaft": "holz"},
+        }
+        for name, auswahl in profile.items():
+            modell(name)
+            for feld, wert in auswahl.items():
+                teil(feld).select_option(wert)
+            p.evaluate("()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))")
+            r.shot("Umbau-" + name)
         p.select_option("#benchGun", "pistol")
         p.select_option("#benchGrip", "rush")
         p.select_option("#benchLoad", "soft")
@@ -148,8 +165,17 @@ def workshop(browser, origin, mobile, shots):
         for name in neu:
             modell(name)
             assert teil("muzzle").input_value() == "suppressor"
-        profil = p.evaluate("JSON.parse(localStorage.getItem('nassfutter.fehldruck.werkstatt.v1'))")
-        assert profil["version"] == 8
+        profil = p.evaluate(storage)
+        assert profil["version"] == 9
+        for name, auswahl in profile.items():
+            modell(name)
+            for feld, wert in auswahl.items():
+                assert profil["mods"][name]["config"][feld] == teil(feld).input_value() == wert
+            r.click("#benchReset")
+            assert teil("vorderschaft").input_value() == "standard"
+            if name == "sg553":
+                assert teil("optic").input_value() == "iron" and teil("support").input_value() == "none"
+                assert teil("barrel").input_value() == teil("muzzle").input_value() == "standard"
         assert all(not {"daempfer", "silencer"}.intersection(q.get("config", {})) for q in profil["mods"].values())
         r.click("#benchClose")
         r.click("#archiveClose")
