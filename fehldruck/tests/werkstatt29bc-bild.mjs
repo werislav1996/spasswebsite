@@ -48,12 +48,15 @@ for(const id of mg29b)for(const art of [true,'frei']){
  const vorrat=({lewis:'Tellervorrat',dp27:'Tellervorrat',chauchat:'Restmarken',bren:'Restmarken',
   lmg:'Gurtfenster',m60:'Gurtfenster',pkm:'Gurtfenster',rpd:'Gurtfenster',m1919:'Gurtfenster',mag58:'Gurtfenster'})[id]
  if(art==='frei'&&vorrat){
+  const zaehler=['lmg','m60','pkm','m1919','mag58'].includes(id)?sichtbar(p,'Gurtzeiger'):null
+  if(zaehler)assert(zaehler.rotation.x>2,id+' voller Gurt')
   const band=sichtbar(p,vorrat),bereich=band.children[0].geometry.drawRange
   const ganz=bereich.count
   assert(ganz>0&&Number.isFinite(ganz),id)
   p.fill(1);p.draw()
   assert(bereich.count>0&&bereich.count<ganz,id+' Teilfüllung')
   p.fill(0);p.draw();assert(!band.visible,id+' leer')
+  if(zaehler)assert(zaehler.rotation.x< -2,id+' leerer Gurt')
   p.fill(p.cap);p.draw()
  }
  if(id==='gatling'){

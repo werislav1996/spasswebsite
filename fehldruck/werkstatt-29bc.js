@@ -30,7 +30,7 @@ const b={
   e('Heckfenster','Durchsichtige Heckverkleidung und farblich gefasstes Oberteil.',{magazine:'clear',optic:'carry',schaft:'pad',laser:'combo'})],
  famas:[
   e('Stoffbügel','Modernisierter Tragebügel mit flacher Optik und Stoffauflage.',{optic:'dot',support:'bipod',schaft:'brace'}),
-  e('Hochbrücke','Ein durchgehendes Brückenvisier nimmt die markante hohe Silhouette auf.',{optic:'carry',support:'bipod',magazine:'clear',laser:'light'})],
+  e('Bügelvisier','Ein durchgehendes Brückenvisier nimmt die markante hohe Silhouette auf.',{optic:'carry',support:'bipod',magazine:'clear',laser:'light'})],
  g36c:[
   e('Wechselboden','Schmale Visierbrücke und verschiedenfarbige Bodenplatten am Doppelmagazin.',{optic:'dot',magazine:'coupled',vorderschaft:'rippen'}),
   e('Doppelsicht','Ein transparentes Doppelmagazin zeigt beide Restbestände nebeneinander.',{optic:'hybrid',magazine:'coupled',laser:'combo',muzzle:'suppressor'})],

@@ -40,7 +40,7 @@ Bei 73 Grundmodellen lässt sich ein Dämpfer montieren. VSS und B&T VP9 haben e
 | 22 | Winchester 1894 | Glanzhebel | Wabenmantel | Der Handschuh folgt dem polierten Hebel. Auswurf und Rücklauf sind einzeln hörbar. |
 | 25 | FN SCAR-H | Glaswange | Seitenbrücke | Die Ansicht wechselt zwischen den beiden Optiken der Visierbrücke. |
 | 26 | Steyr AUG A1 | Steingrau | Heckfenster | Das Magazin gleitet hinter dem Griff aus der Aufnahme. |
-| 27 | FAMAS F1 | Stoffbügel | Hochbrücke | Beim Prüfen lässt sich die Bewegung des Zweibeins unter dem hohen Bügel verfolgen. |
+| 27 | FAMAS F1 | Stoffbügel | Bügelvisier | Beim Prüfen lässt sich die Bewegung des Zweibeins unter dem hohen Bügel verfolgen. |
 | 28 | HK G36C | Wechselboden | Doppelsicht | Die Markierungen A und B wechseln mit dem aktiven Kasten. |
 | 31 | SIG Stgw 57 | Weissring | Sportgerüst | Die Inspektion zeigt das erhöhte Visier und das Zweibein. |
 | 32 | HK G11 | Oberfenster | Impulsanzeige | Der Zähler folgt auch einer kurzen Restserie mit einer oder zwei Patronen. |

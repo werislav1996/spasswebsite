@@ -44,27 +44,27 @@ def pruefen(browser, url, mobil, pfad):
               const {entwurf}=await import('./werkstatt-vorschlag.js')
               let n=0
               for(const [runde,soll] of [['29a',28],['29b',42],['29c',22]]){
-               document.querySelector('[data-katalog="'+runde+'"]').click()
-               if(benchGun.options.length!==soll)throw Error(runde)
-               for(const {value:id} of Array.from(benchGun.options)){
-                benchGun.value=id
-                benchGun.dispatchEvent(new Event("change"))
-                for(const [button,form] of [[benchModern,true],[benchFrei,'frei']]){
-                  if(button.hidden)throw Error(id+' Auswahl fehlt')
-                  button.click()
-                  const vorlage=entwurf(id,null,form)
-                  for(const el of benchParts.querySelectorAll('select[data-part]')){
-                    const feld=el.dataset.part
-                    const soll=feld==='underLoad'?(vorlage.underLoad??'normal'):vorlage.config[feld]
-                    if(el.value!==String(soll))throw Error(id+' '+feld+' '+el.value)
+                document.querySelector('[data-katalog="'+runde+'"]').click()
+                if(benchGun.options.length!==soll)throw Error(runde)
+                for(const {value:id} of Array.from(benchGun.options)){
+                  benchGun.value=id
+                  benchGun.dispatchEvent(new Event("change"))
+                  for(const [button,form] of [[benchModern,true],[benchFrei,'frei']]){
+                    if(button.hidden)throw Error(id+' Auswahl fehlt')
+                    button.click()
+                    const vorlage=entwurf(id,null,form)
+                    for(const el of benchParts.querySelectorAll('select[data-part]')){
+                      const feld=el.dataset.part
+                      const soll=feld==='underLoad'?(vorlage.underLoad??'normal'):vorlage.config[feld]
+                      if(el.value!==String(soll))throw Error(id+' '+feld+' '+el.value)
+                    }
+                    if(vorlage.load&&benchLoad.value!==vorlage.load)throw Error(id+' Ladung')
+                    if(benchMuster.hidden!==(vorlage.config.grip!=='struktur'))throw Error(id+' Griffmuster')
+                    if(benchUebernehmen.hidden||bench.scrollWidth>bench.clientWidth)throw Error(id+' Vorschau')
+                    benchVorschau.click()
+                    n++
                   }
-                  if(vorlage.load&&benchLoad.value!==vorlage.load)throw Error(id+' Ladung')
-                  if(benchMuster.hidden!==(vorlage.config.grip!=='struktur'))throw Error(id+' Griffmuster')
-                  if(benchUebernehmen.hidden||bench.scrollWidth>bench.clientWidth)throw Error(id+' Vorschau')
-                  benchVorschau.click()
-                  n++
                 }
-              }
               }
               return n
             }""")==184
