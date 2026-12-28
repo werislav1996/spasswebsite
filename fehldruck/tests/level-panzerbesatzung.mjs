@@ -5,7 +5,7 @@ import {newGame} from '../mission.js'
 import {lesen} from '../swiss-lauf.js'
 import {active,aimHit,injure,fireBack} from '../combat.js'
 import {achse,lokal,sitz,fahrzeugMasse,fuhrparkSperre,wrackKontur} from '../swiss-fuhrpark.js'
-import {inDeckung} from '../swiss-fahrzeugrahmen.js'
+import {inDeckung,vorOrt} from '../swiss-fahrzeugrahmen.js'
 import {ausladen,abfahrt,einschlagWagen,konvoiSchritt} from '../swiss-konvoi.js'
 import {move,len,stand} from '../space.js'
 import {talSchritt} from '../swiss-adlerauge-tal.js'
@@ -49,6 +49,12 @@ for(const id of ['swiss06','swiss10','swiss11','swiss13']){
  const s=laden(neu(id)),crew=cast(new THREE.Scene(),bilder,s)
  for(const v of s.sw.konvoi.filter(gepanzert)){
   count++;bild(crew,s,v)
+  if(!vorOrt(v)){
+   for(const i of v.sitze)assert(inDeckung(s,s.enemies[i]))
+   abfahrt(s,v,stumm)
+   assert(vorOrt(v),v.id)
+   bild(crew,s,v)
+  }
   for(const i of v.sitze){
    personen++
    const e=s.enemies[i];beleg(e,v)
@@ -93,7 +99,8 @@ for(const id of ['swiss06','swiss10','swiss11','swiss13']){
   bild(crew,fall,wrack)
   if(id!=='swiss13')laden(fall)
  }
- for(const v of s.sw.konvoi.filter(v=>!gepanzert(v)))for(const i of v.sitze)assert(!inDeckung(s,s.enemies[i]))
+ for(const v of s.sw.konvoi.filter(v=>!gepanzert(v)))for(const i of v.sitze)
+  assert.equal(inDeckung(s,s.enemies[i]),!vorOrt(v),v.id)
 }
 assert.equal(count,9)
 console.log(count,'gepanzert,',personen,'Sitze geprüft')

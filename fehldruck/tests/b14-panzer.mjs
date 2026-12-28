@@ -83,7 +83,7 @@ function messen(vorlage,name,ort){
  if(ort!=='Boden'){
   const basis={pistol:4.44,eagle:8.28,m82:57,'m82 hard':72.96,'m82 explosive':105.75,
    'rotation explosive':65.25,'sg550 explosive':35.25,gl:135,sechser:135,werfer:98,quad:88,rocket:190,
-   Kanone:350,Koax:9.6,PaveAlt:370,Pave:315,Minigun:9.6,Spreng:165,Schwer:465}
+   Kanone:350,Koax:9.6,PaveAlt:370,Pave:315,Minigun:9.6,Spreng:165,Schwer:820}
   gleich(differenz,Math.min(v.maxHP,basis[name]*(ort==='Front'?.9:ort==='Heck'?1.25:1)))
  }
  let n=1
