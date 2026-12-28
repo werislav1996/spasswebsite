@@ -1,0 +1,172 @@
+// Nahaufnahme des Schusses und Handgriffe. Der Raum kommt erst im Mischer
+// hinzu. Pro Modell entstehen die Puffer beim ersten Zugriff, auch offline.
+import {arsenal100} from '../arsenal100-profile.js'
+
+// Körper, Mündung, Gehäuseresonanz (Hz), Ausklang, Rücklauf und
+// Anschlag am Schaft bzw. der Griffschale (ms).
+// Handrepetierer erhalten den Rücklauf ausschliesslich über ihre Zeitmarken.
+const stimmen={
+ w1887:[63,1452,306,505,0,47],hs10:[108,2140,521,317,66,21],benelli:[78,1917,416,406,78,40],
+ w1897:[71,1590,331,463,0,33],striker:[68,1376,278,383,0,19],shockwave:[98,2421,481,329,0,27],
+ six12:[82,1728,387,369,0,50],
+ p08:[139,3372,987,214,0,26],saa:[101,1977,634,408,0,24],m1911:[112,2358,596,283,67,25],
+ vp9:[183,1190,708,153,0,20],m92:[151,3154,856,199,51,51],rhino:[93,2153,685,373,0,36],
+ p210:[157,2879,794,239,56,28],
+ ppsh:[147,3458,835,149,39,30],thompson:[104,1825,394,236,58,18],mp40:[122,2485,560,245,79,28],
+ mac10:[160,3597,946,145,30,24],vz61:[188,4044,1168,158,46,51],
+ garand:[75,1807,434,472,85,19],fal:[83,1895,406,418,74,48],an94:[121,2663,657,234,31,47],
+ stg44:[92,1717,398,353,67,22],wa2000:[76,1494,379,541,114,42],mosin:[65,1626,348,631,0,50],
+ g3:[80,2012,494,384,82,40],sg553:[118,2769,691,279,52,42],
+ mg34:[96,2416,587,211,45,16],m1919:[69,1533,316,392,81,18],lewis:[87,1962,369,354,74,32],
+ chauchat:[72,1296,302,487,159,43],m95:[48,1228,209,982,0,28],bren:[85,1880,381,337,62,44],
+ dp27:[77,1655,334,335,77,36],m1918:[79,1845,359,369,84,22],mag58:[74,1731,368,311,59,31],
+ rpd:[94,2253,462,285,63,47]
+}
+const hz=32000
+// Abklingende Schwingungen per Differenzengleichung. Kein Sinus im Sample-Loop.
+function schwingung(x,ab,f,pegel,dauer){
+ const r=Math.exp(-1/(hz*dauer)),a=2*r*Math.cos(2*Math.PI*f/hz),b=-r*r
+ let y=0,z=-pegel*Math.sin(2*Math.PI*f/hz)/r
+ const ende=Math.min(x.length,Math.ceil((ab+6*dauer)*hz))
+ for(let j=Math.round(ab*hz);j<ende;j++){
+  const v=a*y+b*z
+  x[j]+=v;z=y;y=v
+ }
+}
+function stoss(x,ab,seed,pegel,dauer,tiefpass,anstieg=0){
+ const r=Math.exp(-1/(hz*dauer)),ende=Math.min(x.length,Math.ceil((ab+6*dauer)*hz))
+ const start=Math.round(ab*hz),attack=anstieg?1/(hz*anstieg):0
+ let tief=0
+ for(let j=start;j<ende;j++){
+  seed=Math.imul(seed,1664525)+1013904223>>>0
+  tief+=tiefpass*(seed/2147483648-1-tief)
+  x[j]+=tief*pegel*(attack?Math.min(1,(j-start)*attack):1)
+  pegel*=r
+ }
+}
+function puffer(ctx,clips,key,dauer,render){
+ const b=ctx.createBuffer(1,Math.round(hz*dauer),hz),x=b.getChannelData(0)
+ render(x)
+ for(let j=0;j<x.length;j++)x[j]=.88*Math.tanh(x[j])*Math.min(1,j/5,(x.length-1-j)/160)
+ clips.set(key,b)
+}
+function schuss(x,id,nummer,leise){
+ const [bass,hell,f,ms,ruecklauf,anschlag]=stimmen[id]
+ // Der tiefe Gehäuseanteil bleibt konstant. Abbrand und Austritt
+ // variieren bei jedem Anschlag, auch bei kurzen Feuerstössen.
+ const kern=hell*1789+(leise?77:0),seed=kern+nummer*113,v=[1,.982,1.019,.993][nummer]
+ const flinte=arsenal100[id].gun.pellets>1
+ const kraft=leise?.37:1,t=ms*.000159*(leise?.76:1)
+ // Sehr kurze Druckspitze, tiefer werdender Impuls und turbulenter Ausklang.
+ stoss(x,0,seed,leise?.48:1.36,.006,leise?.42:.97)
+ stoss(x,.001,seed+410,2.4*kraft,t*.74,.36)
+ stoss(x,.002,kern+307,3.3*kraft,t*1.22,.068)
+ schwingung(x,0,hell*v,.44*kraft,.008)
+ schwingung(x,.001,2.65*bass*v,.65*kraft,.008)
+ schwingung(x,.004,bass,.91*kraft,t*.94)
+ schwingung(x,.007,bass*1.59*v,.29*kraft,t*.72)
+ if(flinte){
+  stoss(x,.008,kern+803,1.25,.024,.68)
+  schwingung(x,.028,bass*1.26,.56,.027)
+ }
+ if(id==='hs10'){
+  // Kurzes, hohles Gehäuse mit deutlich hörbarer Verschlussfeder.
+  schwingung(x,.036,702,.46,.022)
+  stoss(x,.071,kern+12,.85,.013,.67)
+ }
+ if(id==='fal')schwingung(x,.059,262,.47,.021)
+ if(id==='m95'){
+  stoss(x,.049,seed+82,3.9*kraft,.121,.045,.011)
+  schwingung(x,.052,92*v,.51*kraft,.071)
+ }
+ // Bei beweglichem System folgt ein kurzer zweiter Impuls. Eigene Marken
+ // (z. B. das Kniegelenk der P08) dürfen hier nicht noch einmal erklingen.
+ schwingung(x,.012,f,.33,.018)
+ schwingung(x,.019,f*.41,.29,.036)
+ stoss(x,anschlag*.001,kern+291,.97*kraft,.017,.3)
+ if(ruecklauf){
+  const ab=.001*ruecklauf*v
+  stoss(x,ab,kern+63,.85,.007,.6)
+  schwingung(x,ab,f*.86,.32,.017)
+  schwingung(x,ab+.007,f*2.19,.18,.011)
+ }
+}
+
+// Kontakte mit zwei Auflagepunkten. Tonhöhen relativ zum Gehäuse,
+// Abstand der Anschläge in ms und Pegel im Mischer.
+const kontakt={
+ grip:[.66,.42,26,.35],tick:[2.5,1.9,13,.37],unlatch:[1.64,.87,22,.53],
+ lock:[.79,1.4,19,.66],out:[1.06,.57,53,.49],insert:[.74,1.22,45,.54],
+ boltBack:[.92,1.36,38,.63],boltForward:[1.16,.78,26,.69],
+ boltLift:[1.63,1.21,18,.48],boltClose:[1.27,.81,24,.56],
+ shell:[2.35,1.09,38,.59],eject:[2.07,3.13,22,.51],index:[1.51,.82,41,.45],
+ cock:[1.38,2.09,77,.53],lever:[.79,1.32,103,.74],pumpBack:[1.18,.61,91,.67],
+ pumpForward:[.92,1.49,71,.73],lid:[.84,1.14,57,.57],belt:[1.32,.96,52,.56],
+ link:[1.63,1.16,12,.31],mode:[1.84,2.33,19,.38],dry:[1.41,.62,16,.46],
+ suppressor:[1.55,.9,74,.47],ping:[0,0,0,.79]
+}
+const alias={senken:'grip',anlegen:'grip',switch:'grip',open:'unlatch',latch:'lock',
+ click:'tick',spring:'boltBack',slide:'boltForward',pump:'pumpBack'}
+function handgriff(x,id,art){
+ const [,hell,f]=stimmen[id],typ=arsenal100[id].art
+ if(art==='ping'){
+  // Der ausgeworfene Federstahlclip der M1 klingt länger als der Verschluss.
+  stoss(x,0,4721,.82,.004,.92)
+  schwingung(x,0,1120,.32,.039)
+  schwingung(x,.002,2381,.63,.146)
+  schwingung(x,.003,2402,.32,.101)
+  schwingung(x,.005,4107,.39,.085)
+  schwingung(x,.001,6260,.18,.038)
+  return
+ }
+ const [oben,unten,ms]=kontakt[art],ab=ms*.001
+ const weich=art==='grip',rund=art==='insert'&&['pan','cassette','cylinder'].includes(typ)
+ function rastung(start,faktor,kraft){
+  const ton=f*faktor
+  stoss(x,start,hell*ms+Math.round(start*hz),kraft,.006,weich?.18:.79)
+  schwingung(x,start,ton,.53*kraft,weich?.012:.019)
+  schwingung(x,start+.001,ton*2.29,(weich?.12:.33)*kraft,.01)
+ }
+ rastung(0,oben,1)
+ rastung(ab,unten,.76)
+ if(art==='lever'||art==='pumpBack'||art==='pumpForward'){
+  // Luftzug des Bügels bzw. Reiben des Vorderschafts auf dem Magazinrohr.
+  stoss(x,.006,hell*899,1.9,ab*.69,art==='lever'?.13:.41,ab*.45)
+  rastung(ab*.57,1.85,.54)
+ }else if(art==='cock'||art==='index'||art==='belt'){
+  rastung(ab*.43,2.5,.49)
+  if(art==='belt')for(let i=1;i<4;i++)rastung(ab+i*.026,1.77-i*.12,.71-i*.1)
+ }else if(rund||art==='lid'){
+  schwingung(x,ab,f*.54,.67,.039)
+  rastung(ab+.023,.88,.51)
+ }else if(id==='p08'&&(art==='boltBack'||art==='boltForward')){
+  rastung(.011,1.9,.77)
+ }else if(id==='g3'&&art==='boltForward'){
+  stoss(x,0,9241,1.59,.014,.58)
+  schwingung(x,.015,184,.68,.022)
+ }else if(['insert','out','boltBack','boltForward','suppressor'].includes(art)){
+  stoss(x,.003,f*629,1.38,.033,.31,.016)
+ }
+}
+
+export function ladeKlang100(ctx,clips,id){
+ if(!Object.hasOwn(stimmen,id)||clips.has('frame_'+id))return
+ puffer(ctx,clips,'frame_'+id,.145,x=>handgriff(x,id,'grip'))
+ const leise=arsenal100[id].mund.includes('suppressor')
+ for(let k=0;k<4;k++){
+  const dauer=.001*stimmen[id][3]
+  puffer(ctx,clips,id+k,dauer,x=>schuss(x,id,k,false))
+  if(leise)puffer(ctx,clips,id+'Quiet'+k,dauer*.81,x=>schuss(x,id,k,true))
+ }
+}
+export function griff100(ctx,clips,e){
+ const {id,action,inspection,empty}=e
+ if(!Object.hasOwn(stimmen,id))return null
+ const art=action==='belt'&&!inspection&&empty===undefined?'link':alias[action]??action
+ if(!Object.hasOwn(kontakt,art)||art==='ping'&&id!=='garand')return null
+ ladeKlang100(ctx,clips,id)
+ const clip=art==='grip'?'frame_'+id:id+'_'+art
+ if(!clips.has(clip))puffer(ctx,clips,clip,art==='ping'?.746:.151+kontakt[art][2]*.001,x=>handgriff(x,id,art))
+ const pegel=action==='senken'?.17:action==='anlegen'?.24:kontakt[art][3]
+ return {clip,pegel:pegel*(inspection?.78:1)}
+}

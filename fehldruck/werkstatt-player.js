@@ -4,14 +4,14 @@ import {vorfuehrung,hz,wechselwahl} from './werkstatt-probe.js'
 import {werkstattkamera,startwinkel} from './werkstatt-kamera.js'
 import {fenster,werkzeug} from './auswurf.js'
 
-const beimLaden=new Set(['sw500','revolver','flare','gl','sechser','double'])
+const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double'])
 const namen={
  abwurf:'Abwurf',halten:'Behalten',abflug:'Austritt',shot:'Schuss',eject:'Auswurf',grip:'Greifen',ready:'Bereit',insert:'Einsetzen',open:'Öffnen',
  out:'Entnehmen',lock:'Einrasten',latch:'Verriegeln',shell:'Laden',pumpBack:'Zurückziehen',
  pumpForward:'Vorschieben',boltBack:'Verschluss zurück',boltForward:'Verschluss vor',
  boltLift:'Entriegeln',boltClose:'Verriegeln',slide:'Schlitten',belt:'Gurt',index:'Trommel',
  valve:'Ventil',spring:'Feder',lever:'Hebel',string:'Sehne',tick:'Prüfen',grip2:'Umgreifen',
- spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
+ ping:'Laderahmen springt heraus',cock:'Hahn spannen',lid:'Deckel öffnen',unlatch:'Entriegeln',spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
 }
 const sek=t=>t.toFixed(3).replace('.',',')+' s'
 const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':namen[m.art]||'Handgriff')+

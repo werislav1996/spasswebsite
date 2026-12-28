@@ -7,8 +7,9 @@ import {GUNS,hauptSpec as weaponSpec,variantFor,reserveOf} from './weapons.js'
 
 export const reihe=[1,2,3].map(slotIndex)
 export const platznamen=['Seitenwaffe','Hauptwaffe A','Hauptwaffe B']
-export const haupt=Object.keys(GUNS).filter(id=>id!=='dual'&&fitsSlot(id,1))
-export const seite=Object.keys(GUNS).filter(id=>id!=='dual'&&fitsSlot(id,0))
+export const grundmodelle=Object.keys(GUNS).filter(id=>id!=='dual')
+export const haupt=grundmodelle.filter(id=>fitsSlot(id,1))
+export const seite=grundmodelle.filter(id=>fitsSlot(id,0))
 export const klassen=[
  ['Kurzwaffen',['pistol','compact','revolver','dual','eagle','taser','g18','b93']],
  ['Maschinenpistolen',['mp','mp5','uzi','p90','vector','mp7','bizon']],

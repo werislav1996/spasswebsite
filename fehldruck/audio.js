@@ -1,6 +1,7 @@
 import {ersatzklang} from './arsenal63-profile.js'
 import {arsenal42} from './audio/arsenal42.js'
 import {griff42} from './audio/waffen42.js'
+import {ladeKlang100,griff100} from './audio/arsenal100.js'
 import {auftaktTon,swissRoom,swissSound} from './swiss-kulisse-ton.js'
 import {aufnahme} from './audio/swiss-aufnahme.js'
 import {flamePressure} from './weapons.js'
@@ -302,16 +303,18 @@ export function createAudio() {
     if(!queue(()=>shot(id,silent,pos,time,variant,alt,attacker,load,hand,silencer,tube,bugseite,folge)))return false
     const own=!pos,base=id==='shotgun'?'pump':klang(id)
     if(own&&base==='flamer'&&beds.has('furnace'))return true
+    ladeKlang100(ctx,clips,base)
     const courier=base==='mp'&&variant==='kurier',prism=base==='rifle'&&variant==='prisma'
     // Eine gedämpfte Prisma behält ihren Verschluss und ihr Hartkerngeräusch.
-    const quiet=!courier&&(base==='vss'||(silencer??(silent&&load!=='soft')))&&
+    const quiet=!courier&&(base==='vss'||base==='vp9'||(silencer??(silent&&load!=='soft')))&&
       (clips.has(base+'Quiet0')?base+'Quiet':dampedKey(base==='double'&&alt?'both':base))
     // Ein kurzer Einsatz je tatsächlichem Impuls. Erst der letzte Ton
     // der G11-Folge trägt den vollen Ausklang, auch bei einem Restschuss.
     const key=base==='g11'&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const take=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft'
-    const heavy=['s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double'].includes(base),long=['svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever'].includes(base)
+    const heavy=['s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
+      long=['svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
     const roomSend=damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1)
     const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
@@ -347,7 +350,7 @@ export function createAudio() {
         if(tail)tail.trigger=v.start
       }
     }
-    if(own&&base==='m82'){
+    if(own&&(base==='m82'||base==='m95')){
       // Hinter der ersten Reflexion folgt eine dunklere zweite Antwort.
       const echo=sound(take,'space',send*.61,1,v.start+.173+delay*1.62,.81,-.32,1680,.76)
       if(echo)echo.trigger=v.start
@@ -521,6 +524,7 @@ export function createAudio() {
     }
     if(pickups.has(name)){
       const a=spatial(pos,8),hand=name==='lootGun'||name==='lootSwap'
+      if(hand)ladeKlang100(ctx,clips,detail)
       const v=sound(name,'effects',name==='lootFull'?.46:.69,7,0,frameRate(detail),a.pan*.51,a.lp)
       if(v&&hand&&clips.has('frame_'+klang(detail))){
         const part=sound('frame_'+klang(detail),'foley',.45,5,v.start+(name==='lootSwap'?.196:.114),1,.24)
@@ -530,6 +534,7 @@ export function createAudio() {
     }
     if(name==='enemyReload'||name==='scopeWarn'||name==='heavyWarn'){
       const warn=name!=='enemyReload'
+      if(!warn)ladeKlang100(ctx,clips,detail)
       const a=spatial(pos,warn?21:12),level=warn?.84:.61
       const v=sound(name,warn?'effects':'foley',level*(warn?Math.max(.32,a.volume):a.volume),
         warn?11:5,0,frameRate(detail),a.pan,warn?Math.max(4120,a.lp):a.lp)
@@ -667,13 +672,15 @@ export function createAudio() {
     const pan=hand==='L'?-.31:.31
     // Die fünf Buchungen des Schnellladers teilen sich einen Anschlag.
     if(event.schnell&&!event.erster)return true
-    const kontakt=!ersatz&&griff42(event)
+    const kontakt=griff100(ctx,clips,event)||!ersatz&&griff42(event)
     if(kontakt){
       const {clip,pegel}=kontakt
       const seite=event.rohr!==undefined?(event.rohr?.29:-.29):hand==='L'?-.24:.12
-      const zeit=onset('griff/'+id,event.time)
+      // Auch wenn mehrere Weltimpulse im selben Bild ankommen, folgt der
+      // Clip der Garand erst nach dem Knall der letzten Patrone.
+      const zeit=action==='ping'?onset('own',event.time):onset('griff/'+id,event.time)
       const rate=event.inspection?.96:action==='senken'?.83:action==='anlegen'?1.13:1
-      const anschlag=sound(clip,'foley',pegel,5,zeit,rate,seite)
+      const anschlag=sound(clip,'foley',pegel,action==='ping'?8:5,zeit,rate,seite)
       if(anschlag&&action==='out'&&empty!==undefined)
         sound(empty?'emptyMag':'magPouch','foley',empty?.36:.22,4,anschlag.start+(empty?.38:.048),1,pan)
       return !!anschlag
@@ -1121,9 +1128,9 @@ export function createAudio() {
   function waffenton(e,t){
     if(e.type==='shot'){
       if(e.lauf!==1||e.serialPair==null)shot(e.id,e.silent,null,e.time??t,e.variant,e.alt||e.serialPair!=null,null,e.load,e.hand,e.silencer,e.tube,e.pave==='bugmg'||e.pave==='rakete'?e.seite:0,e.folge)
-      if(e.last)play('last')
+      if(e.last&&e.id!=='garand')play('last')
     }else if(e.type==='mechanic')mechanic(e)
-    else if(e.type==='dry')play('dry')
+    else if(e.type==='dry')mechanic({...e,action:'dry'})
   }
   return {unlock,set,play,shot,waffenton,paveton,motif,voice,speaking,endSpeech,mechanic,pause,reset,update,stats}
 }

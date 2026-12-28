@@ -1,9 +1,12 @@
+import {einzeln100} from './arsenal100-mechanik.js'
 // Schlüsselbilder der Modelle. Die Uhr der Spielaktion liefert die Eingangszeit
 // in Sekunden, diese Zahlen sind ausschliesslich Ziele im lokalen Bewegungsablauf.
 const magazin={grip:.1,unlatch:.2,out:.32,insert:.619,lock:.69,slide:.84};
 const gurt={grip:.07,lid:.18,out:.34,insert:.53,belt:.63,lock:.76,boltBack:.89,boltForward:.938};
 const kippen={grip:.1,open:.19,eject:.27,insert:.52,lock:.67,latch:.83};
 const bild={
+ g3:{...magazin,boltBack:.18,boltForward:.84},
+ mg34:gurt,m1919:gurt,mag58:gurt,rpd:gurt,
  mp5:{...magazin,boltBack:.18,boltForward:.84},
  m82:{...magazin,boltBack:.817,boltForward:.92},
  pkm:gurt,lmg:gurt,m60:gurt,mg42:gurt,gl:kippen,flare:kippen,
@@ -24,7 +27,7 @@ const eps=1e-7; // wie processReload und unterLaden
 export function ladephase(r,id,sekunden,hand='R',start=0,dauer=r.duration){
  const lokal=Math.min(1,Math.max(0,(sekunden-start)/dauer));
  // Die Werkbank hat keine Tonspur. Bogen und Einzellader arbeiten in Sekunden.
- if(!r.marks?.length||r.fromCase||id==='bow'||['ksg','sw500','c96','sks','k31'].includes(id)||id==='pump'||id==='spas'||id==='lever'||id==='sechser'||id==='repetier')return lokal;
+ if(id==='mosin'||einzeln100(id)||!r.marks?.length||r.fromCase||id==='bow'||['ksg','sw500','c96','sks','k31'].includes(id)||id==='pump'||id==='spas'||id==='lever'||id==='sechser'||id==='repetier')return lokal;
  const ziele=bild[r.kind==='koppeln'?'koppeln':id==='flamme'?'automatik':id]??magazin;
  let vorher=start,pose=0;
  for(const [zeit,name,seite='R'] of r.marks){

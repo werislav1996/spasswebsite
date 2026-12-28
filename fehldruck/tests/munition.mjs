@@ -1,5 +1,6 @@
 import {teilwahl} from './teilwahl.mjs'
-import {alt47,alle63} from './arsenal63-liste.mjs'
+import {alle100} from './arsenal100-liste.mjs'
+import {alt47} from './arsenal63-liste.mjs'
 // Reale Schuss-, Montage- und Speichermarken ohne Renderer.
 import assert from 'node:assert/strict'
 import {makeGun,current,createWeapons,planConfig,cartridge,commitConfig,cancelReload,updateWeapons,select,weaponSpec,
@@ -45,9 +46,9 @@ function total(g){
  for(const k of g.chamberLoads??[...roundsOf(g),...roundsOf(g,true)])if(k)counts[k]++
  return counts
 }
-assert.equal(Object.keys(GUNS).length,64);assert.equal(Object.keys(VARIANTS).length,6)
-assert.deepEqual(new Set(Object.keys(GUNS)),new Set([...alle63,'dual']))
-assert.equal(uebung.length,64)
+assert.equal(Object.keys(GUNS).length,101);assert.equal(Object.keys(VARIANTS).length,6)
+assert.deepEqual(new Set(Object.keys(GUNS)),new Set([...alle100,'dual']))
+assert.equal(uebung.length,101)
 for(const names of [uebung,klassen.flatMap(q=>q[1]),Object.keys(tests)])assert.deepEqual(new Set(names),new Set(Object.keys(GUNS)))
 for(const id of ['paint','air','baton'])assert(!uebung.includes(id)&&!fitsSlot(id,1))
 assert.equal(uebungstasten[13],'nail');assert.equal(uebungstasten[16],'rivet')

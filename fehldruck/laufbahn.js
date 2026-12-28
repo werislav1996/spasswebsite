@@ -1,4 +1,4 @@
-import {book,drills,format,flushBook,masters,mastered,jobs,terms,tests,unlock,requirements,prepareTrial,limits} from './bilanz.js'
+import {book,drills,format,flushBook,masters,mastered,fortschritt,jobs,terms,tests,unlock,requirements,prepareTrial,limits} from './bilanz.js'
 import {uebersicht} from './trageplan.js'
 import {backupPanel} from './sicherung.js'
 import {commands,setDuel} from './dienst-einsatz.js'
@@ -42,7 +42,7 @@ export function career(dialog,begin,menu){
  }
  function dashboard(){
   const t=book.totals,clock=node('div',undefined,'ticker')
-  cells(clock,[[format(t.ticks/120),'Spielzeit'],[t.clears,'Abschlüsse'],[masters(book).length+'/'+Object.keys(GUNS).length,'Meisterstücke']])
+  cells(clock,[[format(t.ticks/120),'Spielzeit'],[t.clears,'Abschlüsse'],[masters(book).length+'/'+Object.keys(tests).length,'Meisterstücke']])
   sheet.append(clock)
   const d=preferred().difficulty,carry=resumePlus(d)
   if(plusReady()){
@@ -91,18 +91,29 @@ export function career(dialog,begin,menu){
  function mastery(){
   sheet.append(node('p','Erfülle die Aufgabe in der Kampagne oder einem Einsatz. Du erhältst die Goldprägung für diese Waffe und einen Freischaltpunkt. Schau mit I oder «Prüfen» nach.'))
   for(const id of ['prisma','kurier'])pair(VARIANTS[id].name,book.found[id]?'Im Archiv verfügbar':'Im Druckhaus versteckt')
-  for(const [id,[field,goal]] of Object.entries(tests)){
-   if(!book.guns[id])continue
-   const data=book.guns[id],ready=mastered(book,id),card=node('article',undefined,'docket'+(ready?' done':''))
-   const meter=node('progress');meter.max=goal;meter.value=Math.min(data[field],goal)
+  function aufgabe(card,id,art=''){
+   const [field,goal]=tests[id],data=book.guns[id]
+   const meter=node('progress');meter.max=goal;meter.value=Math.min(fortschritt(book,id),goal)
+   const stand=field==='paar'?'links '+data.links+' / '+goal+' · rechts '+data.rechts+' / '+goal:data[field]+' / '+goal
    meter.setAttribute('aria-label',GUNS[id].name+' · '+terms[field])
-   card.append(node('strong',(ready?'★  ':'')+GUNS[id].name),node('p',terms[field]+' · '+data[field]+' / '+goal),meter,
+   const titel=art?(mastered(book,id)?'★  ':'')+art+' · ':''
+   card.append(node('p',titel+terms[field]+' · '+stand),meter,
     node('small',data.shots+(id==='bar'?' Hiebe':' Schüsse')+'  /  '+data.hits+' Treffer  /  '+data.kills+' Abschüsse'))
    const records=Object.entries(levels).map(([k,name])=>{
     const v=book.records[id+'.'+k]
     return v?name+' '+v.hits+' T / '+v.kills+' A / '+v.heads+' K':null
    }).filter(Boolean)
    if(records.length)card.append(node('small','Rekorde pro Durchgang · Treffer / Abschüsse / Kopf · '+records.join(' · ')))
+  }
+  for(const id of Object.keys(tests)){
+   if(id==='dual'||!book.guns[id])continue
+   // Die P226 hat im alten Dienstbuch zwei Aufgaben, aber nur eine Modellkarte.
+   const doppelt=id==='pistol'&&book.guns.dual
+   const fertig=mastered(book,id)&&(!doppelt||mastered(book,'dual'))
+   const card=node('article',undefined,'docket'+(fertig?' done':''))
+   card.append(node('strong',(fertig?'★  ':'')+GUNS[id].name))
+   aufgabe(card,id,doppelt?'Einzeln':'')
+   if(doppelt)aufgabe(card,'dual','Akimbo')
    sheet.append(card)
   }
  }

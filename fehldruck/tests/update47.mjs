@@ -38,7 +38,7 @@ for(const n of folge){
  const [a,b]=m.auslagen.map(f=>f.id)
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const geladen=lesen(JSON.stringify(alt))
- assert.equal(geladen?.sw.auslagen,3,op)
+ assert.equal(geladen?.sw.auslagen,4,op)
  assert.deepEqual(geladen.w.slots,start.w.slots)
  for(const f of m.auslagen)assert.deepEqual(geladen.items[f.id],f.traeger==='arsenal'?start.items[f.id]:alt.items[f.id])
  assert.deepEqual(lesen(JSON.stringify(geladen)).items,geladen.items)
@@ -78,7 +78,7 @@ for(const n of folge){
   if(sammeln.has(f.waffe))assert.equal(ergebnis,null)
   else{
    sammeln.add(f.waffe)
-   assert.deepEqual(ergebnis,{anzahl:sammeln.size,gesamt:63,gespeichert:true})
+   assert.deepEqual(ergebnis,{anzahl:sammeln.size,gesamt:100,gespeichert:true})
   }
   assert.equal(vermerkeFund(f.waffe),null)
   s.items[f.id]=makeGun(f.waffe==='g28'?'svd':'g28')
@@ -87,10 +87,10 @@ for(const n of folge){
   orte++
  }
 }
-assert.equal(orte,75)
-assert.equal(neu,23)
+assert.equal(orte,112)
+assert.equal(neu,60)
 assert.deepEqual(waffenfunde(),new Set(modelle))
-assert.equal(speicher.size,63)
+assert.equal(speicher.size,100)
 assert.deepEqual(treffer('','gefunden',waffenfunde()),modelle)
 assert.deepEqual(treffer('','offen',waffenfunde()),[])
 assert.deepEqual(treffer('Schichtbuero').sort(),['g18','nail'])
@@ -109,7 +109,7 @@ for(const [id,wert] of [['dual','1'],['unbekannt','1'],['xm25','2']]){
 }
 speicher.clear()
 globalThis.localStorage.setItem=()=>{throw Error('Speicher gesperrt')}
-assert.deepEqual(vermerkeFund('xm25'),{anzahl:1,gesamt:63,gespeichert:false})
+assert.deepEqual(vermerkeFund('xm25'),{anzahl:1,gesamt:100,gespeichert:false})
 assert.deepEqual(waffenfunde(),new Set(['xm25']))
 const w={mods:{},variant:null,load:'normal'}
 for(const id of modelle){
@@ -122,4 +122,4 @@ for(const id of modelle){
 assert.deepEqual(w,{mods:{},variant:null,load:'normal'})
 assert.equal(vergleichsdaten('g28',w).werte.Kapazität,'10')
 assert.notEqual(vergleichsdaten('g28',{...w,mods:{g28:{grip:'rubber'}}}).werte.Rückstoss,vergleichsdaten('g28',w).werte.Rückstoss)
-console.log('75 Fundorte, 23 Arsenalkisten, 13 Altstände, 63 Modelle, Sammlung und Vergleich geprüft.')
+console.log('112 Fundorte, 60 Arsenalkisten, 13 Altstände, 100 Modelle, Sammlung und Vergleich geprüft.')

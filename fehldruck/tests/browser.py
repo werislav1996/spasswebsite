@@ -408,16 +408,22 @@ class Run:
         swap=self.center('[data-key="swap"]')
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
-        pages=[
-            ['pistol','compact','revolver','dual','eagle','taser','g18','b93'],
-            ['mp','mp5','uzi','p90','vector','mp7','bizon'],
-            ['carbine','sg550','akm','lever','lmg','gatling'],
-            ['scar','aug','famas','g36c','m60','mg42'],
-            ['rifle','fern','m82','bow','vss'],
-            ['pump','double','gl','rocket','flare'],
-            ['sechser','rotation','quad','spas','aa12'],
-            ['nail','rivet','flamer','bar','shield','harpoon'],
-        ]
+        pages=[ids.split() for ids in [
+            'pistol compact revolver eagle taser g18 b93 sw500',
+            'c96 p08 saa m1911 vp9 m92 rhino p210',
+            'mp mp5 uzi p90 vector mp7 bizon',
+            'fmg9 mp9 ppsh thompson mp40 mac10 vz61',
+            'carbine sg550 akm lever lmg gatling scar aug',
+            'famas g36c m60 mg42 stgw57 g11 pkm',
+            'garand fal an94 stg44 g3 sg553 mg34 m1919',
+            'lewis chauchat bren dp27 m1918 mag58 rpd',
+            'rifle fern m82 bow vss s18 svd m14ebr',
+            'g28 sg550sn sks k31 wa2000 mosin m95',
+            'pump double gl rocket flare sechser rotation',
+            'quad spas aa12 xm25 ksg w1887',
+            'hs10 benelli w1897 striker shockwave six12',
+            'nail rivet flamer bar shield harpoon',
+        ]]
         def sector(name):
             return self.center(f'#sectors [data-weapon="{name}"] text:first-of-type')
         def group(number):
@@ -444,7 +450,7 @@ class Run:
         self.fingers("End")
         group(0)
         for n in range(1,len(pages)):turn(1,n)
-        for n in range(len(pages)-2,3,-1):turn(-1,n)
+        for n in range(len(pages)-2,7,-1):turn(-1,n)
         self.fingers("Start",self.center('#dial'))
         self.fingers("Move",sector("rifle"))
         self.wait("document.querySelector('#selection').textContent==='Remington 700'")
@@ -452,9 +458,11 @@ class Run:
         self.fingers("End")
         self.wait("document.querySelector('#weaponWheel').hidden && magazine()===5")
         self.wait("document.querySelector('#ammo small').textContent.includes('Remington 700')")
-        open_wheel(4)
-        for n in [5,6,7,0]:turn(1,n)
-        choose('dual')
+        open_wheel(8)
+        for n in [9,10,11,12,13,0]:turn(1,n)
+        choose('pistol')
+        self.wait("document.querySelector('#ammo small').textContent.includes('SIG Sauer P226')")
+        p.keyboard.press('8')
         # Beim ersten Griff zum Paar wird das linke Magazin erst während
         # des Anbringens geladen. Vorher bleibt der Waffenwechsel gesperrt.
         self.wait("document.querySelector('#ammo small').textContent.includes('SIG Sauer P226 Akimbo') && document.querySelectorAll('#ammo em').length===2")
@@ -462,30 +470,33 @@ class Run:
         p.wait_for_timeout(450)
         self.fingers("Start",swap)
         self.visible("#weaponWheel")
+        assert p.locator('#sectors .equipped').get_attribute('data-weapon')=='pistol'
         self.fingers("Move",sector("taser"))
         self.fingers("Cancel")
         self.wait("document.querySelector('#weaponWheel').hidden && !probe.active.size")
         self.frames(2)
         assert "SIG Sauer P226 Akimbo" in p.locator("#ammo small").first.text_content()
         self.click('[data-key="swap"]')
-        self.wait("document.querySelector('#ammo small').textContent.includes('Baikal MP-43') && magazine()===2")
-        open_wheel(5);turn(1,6);turn(1,7)
+        self.wait("document.querySelector('#ammo small').textContent.includes('HK UMP45') && magazine()===30")
+        open_wheel(2);turn(-1,1);turn(-1,0);turn(-1,13)
         choose('flamer')
         self.wait("document.querySelector('#ammo small').textContent.includes('Flammenwerfer')")
         self.click('[data-key="swap"]')
         self.wait("document.querySelector('#ammo small').textContent.startsWith('HK MP5A3') && magazine()===30")
-        open_wheel(1);turn(-1,0)
+        open_wheel(2);turn(-1,1);turn(-1,0)
         choose('taser')
         self.wait("document.querySelector('#ammo small').textContent.includes('TASER X26') && magazine()===1")
         for label,loaded in [('Desert Eagle .50 AE',7),('Milkor MGL',6),('USAS-12',12),('M202 FLASH',4),('M134 Minigun',120),
                              ('Glock 18',17),('Beretta 93R',15),('FN P90',50),('KRISS Vector',19),('HK MP7A1',20),('PP-19 Bizon',48),
                              ('FN SCAR-H',20),('Steyr AUG A1',30),('FAMAS F1',25),('HK G36C',30),('VSS Vintorez',10),('Franchi SPAS-12',6),
-                             ('AA-12',8),('M60',60),('MG 42',50),('Pneumatisches Harpunengewehr',1),('SIG Sauer P226',12)]:
+                             ('AA-12',8),('M60',60),('MG 42',50),('Pneumatisches Harpunengewehr',1),('Solothurn S18-1000',5)]:
             self.click('[data-key="swap"]')
             self.wait(f"document.querySelector('#ammo small').textContent.startsWith('{label}') && magazine()==={loaded}")
+        p.keyboard.press('1')
+        self.wait("document.querySelector('#ammo small').textContent.startsWith('SIG Sauer P226')")
         assert not p.locator('#ammo em').count()
         self.check()
-        print(f"{self.width}×{self.height} · 6 Klassen, 8 Seiten, 48 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
+        print(f"{self.width}×{self.height} · 6 Klassen, 14 Seiten, 100 Einträge, ziehen, wählen, abbrechen und kurz wechseln",flush=True)
 
     def run(self):
         p=self.page

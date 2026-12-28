@@ -1,3 +1,5 @@
+import {hauptgriff100} from './arms-100-pose.js'
+import {handlich} from './arms-100-daten.js'
 import {vorderbau} from './arms-vorderschaft.js'
 import {rahmenWahl} from './arms-gehaeuse.js'
 import {pumpVersatz} from './arms-rahmen.js'
@@ -61,6 +63,7 @@ export function recoil(id,t){
 // Hub in mm, Ende der Rückführung in Sekunden, Verschlussfang.
 // Sonderantriebe (Hebel, Rollen, Rücklauf und Kipplauf) behalten ihre Achsen.
 const schloss={
+  p08:[30,.094,true],m1911:[35,.084,true],m92:[38,.077,true],p210:[36,.092,true],hs10:[64,.148,false],benelli:[68,.136,true],garand:[71,.175,true],
   s18:[80,.217,false],sw500:[0,0,false],fmg9:[29,.062,true],mp9:[31,.051,true],svd:[71,.127,false],
   m14ebr:[63,.093,false],g28:[58,.11,true],sg550sn:[61,.114,true],c96:[41,.097,false],pkm:[76,.083,false],
   pistol:[37,.079,true],compact:[29,.067,true],g18:[32,.058,true],b93:[35,.049,true],shield:[31,.09,true],
@@ -160,7 +163,7 @@ function examine(a,g,w,t,view){
     rx=mix(from[3],to[3],second);ry=mix(from[4],to[4],second);rz=mix(from[5],to[5],second);
     if(g.silencer){x+=47;z-=99;}
   }
-  const short=id==='g18'||id==='b93'||id==='pistol'||id==='revolver'||id==='dual'||id==='compact'||id==='flare'||id==='shield';
+  const short=handlich(id)||id==='g18'||id==='b93'||id==='pistol'||id==='revolver'||id==='dual'||id==='compact'||id==='flare'||id==='shield';
   const portrait=1-fit;
   x*=1-.39*portrait;
   z-=(short?440:id==='mp'?771:1170)*portrait;
@@ -429,7 +432,7 @@ function mount(rig,s,a,view){
   const {t,w,p}=s,g=current(w),spec=weaponSpec(w,g),id=g.id;
   const {side,body}=a,hand=side<0?'L':'R',main=rig[hand],off=rig[side<0?'R':'L'];
   const {fit,free,amount,aim,shake,run,bob,nod,lag,step,drop,raise,reach}=view;
-  const dual=g.akimbo||id==='dual',short=['pistol','dual','eagle','revolver','compact','flare','shield','taser','uzi','g18','b93','mp7'].includes(id),scope=['scope','prism','thermal','variable'].includes(g.optic)&&!dual;
+  const dual=g.akimbo||id==='dual',short=handlich(id)||['pistol','dual','eagle','revolver','compact','flare','shield','taser','uzi','g18','b93','mp7'].includes(id),scope=['scope','prism','thermal','variable'].includes(g.optic)&&!dual;
   const lade=ladespur(w,g,t,hand),reload=lade.r,elapsed=lade.elapsed??0;
   const progress=lade.prog,rp=lade.u;
   const holster=dual&&lade.hand&&lade.hand!==hand?pulse(lade.part??progress,0,.12,.882,1):0;
@@ -535,6 +538,7 @@ function mount(rig,s,a,view){
     body.rotation.x-=holster*.53;
     if(holster>.92)body.visible=false;
   }
+  if(id==='bren')body.position.x+=41*aim;
   if(id==='bar'){
     body.rotation.x+=.495*free;body.rotation.y-=.183*free;body.rotation.z-=.51*free;
   }
@@ -751,7 +755,7 @@ function mount(rig,s,a,view){
       }
     }
   }
-  const anim={t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
+  const anim={rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
   if(a.limbs)anim.drawTime=drawTime;
   const work=workPose(a,g,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
@@ -827,6 +831,7 @@ function mount(rig,s,a,view){
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   body.updateMatrixWorld(true);
   track(main.g,body,side*3,-66,8,-.13,0,0);
+  if(anim.wirbel)hauptgriff100(a,anim,main,track);
   if(!dual||partner){
     if(!dual){
       if(!unterGriff(anim,off,track)&&!stuetzhand(a,g,off,track))track(off.g,body,...a.off,short?-.17:.065,short?.06:.27,short?.17:1.33);
@@ -991,14 +996,21 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   if(cased){base.scale.setScalar(.001);base.rotation.z=-PI/2;}
   return base;
 }
-export function createArms(){
+export function createArms({vorladen=true}={}){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,16/9,4,6000),root=group(scene);
   const rig={articles:props(root),guns:{},flash:0};
   const before=[-1,1].map(()=>({at:V(),turn:new T.Quaternion()}));
-  for(const id of Object.keys(GUNS)){
-    if(id==='dual')continue;
-    const models=rig.guns[id]=[firearm(root,id)];
-    if(canPair(id))models.push(firearm(root,id,-1));
+  // Beim Spielstart nur die tatsächlich gezogenen Modelle bauen. Die
+  // Geometriepuffer entstehen pro Hand, bevor das nächste Modell folgt.
+  function bereitstellen(id){
+    if(rig.guns[id])return;
+    const models=rig.guns[id]=[];
+    for(const side of canPair(id)?[1,-1]:[1]){
+      const a=firearm(root,id,side);
+      bake(a.body);
+      spareClip(a);
+      models.push(a);
+    }
   }
   const zieheGlas=fernblick(scene),points={};
   const shade=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
@@ -1023,7 +1035,7 @@ export function createArms(){
   }
   bake(root);
   // Geometrie und Material teilen, den Ladestand getrennt darstellen.
-  for(const list of Object.values(rig.guns))for(const a of list)spareClip(a);
+  if(vorladen)for(const id of Object.keys(GUNS))if(id!=='dual')bereitstellen(id);
   let phase=0,yaw=0,pitch=0,prev=-1,prevMove=-1,ground=true,landed=-1,air=0,warmed=false;
   // Die Simulation beendet den Wechsel sofort. Der sichtbare Griff läuft
   // beim Absenken auf derselben Bahn zurück oder schliesst nach dem Lock
@@ -1069,6 +1081,7 @@ export function createArms(){
     }
     if(rest)s={...s,w:{...s.w,reload:rest}};
     const {w,t,p}=s,g=current(w),id=g.id;
+    bereitstellen(id);
     shade.visible=!!menu;
     if(menu)shade.material.opacity=.35*ramp(menu.time,0,.21);
     rig.seal.visible=mastered(book,id);
@@ -1135,7 +1148,9 @@ export function createArms(){
     for(const h of [rig.L,rig.R]){h.thumb.rotation.set(0,0,0);h.finger.rotation.set(0,0,0);}
     // Beim Repetieren löst sich das Auge kurz vom Glas. Nur das sichtbare
     // Modell sinkt, die Weltkamera und ihre Zielrichtung bleiben unverändert.
-    const kammer=id==='fern'?pulse(t-(w.pulses.at(-1)?.time??-9),.134,.288,.977,1.148):0;
+    const schuss=w.pulses.at(-1),alter=t-(schuss?.time??-9);
+    const kammer=id==='fern'?pulse(alter,.134,.288,.977,1.148):
+      id==='m95'||id==='mosin'?pulse(alter/(schuss?.rate||1),.07,.18,.86,.982):0;
     // Den Klapp- oder Kippweg vor dem Übergang zur Vollbildoptik zeigen.
     const einschwenken=g.optic==='hybrid'||g.optic==='side'?ramp(t-(w.optikAb??-1),.08,.21):1;
     root.visible=!zieheGlas(g,variantFor(w,g),aspect,aim*(1-kammer)*einschwenken,w.optic);

@@ -2,7 +2,25 @@
 const paar=(kurz,kurztext,lang,langtext)=>({
  kurzrahmen:[kurz,kurztext],langrahmen:[lang,langtext]
 })
+const holz=paar('Kurzer Vorderschaft','Das Holz endet früher unter dem Lauf.','Langer Vorderschaft','Lange Holzauflage mit durchgehender Unterseite.')
+const metall=paar('Kurzer Handschutz','Mehr vom Lauf liegt frei.','Lochmantel','Die Hülse reicht weiter nach vorn und hat seitliche Öffnungen.')
+const gerippt=paar('Kurzer Handschutz','Der Handschutz endet nahe am Gehäuse.','Rippenhandschutz','Ein längerer Vorderschaft mit seitlicher Rippung.')
+const rahmen=paar('Schmaler Rahmen','Schlanke seitliche Flächen am Griffstück.','Breiter Rahmen','Breite Seiten mit eingefrästen Linien.')
+const trommel=paar('Glatter Mantel','Glatte Seitenflächen am Lauf.','Kannelierter Mantel','Vertiefungen entlang der Laufachse.')
+const bullpup=paar('Schmaler Rahmen','Schmale Verkleidung der vorderen Baugruppe.','Massivrahmen','Breitere Einfassung um das vordere Gehäuse.')
 export const weitereRahmen={
+ w1887:paar('Kurzholz','Kurzer hölzerner Vorderschaft.','Grosser Bügel','Weiter geschwungener Unterhebel und langer Holzvorderschaft.'),
+ hs10:paar('Flaches Oberteil','Flacher Rücken ohne Tragebügel.','Tragebügel','Erhöhter Bügel über dem Gehäuse.'),
+ benelli:paar('Kurzer Handschutz','Kurze vordere Grifffläche.','Schienenhandschutz','Längere Auflage mit seitlichen Schienen.'),
+ w1897:paar('Kurzes Rillenholz','Kurze Holzauflage mit Griffrillen.','Hitzeschutz','Gelochte Metallabdeckung über dem Lauf.'),
+ shockwave:paar('Kurzgriff','Kompakte Grifffläche am Vorderschaft.','Rillengriff','Gerippte Auflage der Stützhand.'),
+ striker:metall,six12:metall,
+ p08:rahmen,saa:trommel,m1911:rahmen,m92:rahmen,rhino:trommel,p210:rahmen,
+ vp9:paar('Schmale Hülse','Schmale glatte Aussenfläche.','Riffelhülse','Deutliche Rillen an der Mantelfläche.'),
+ ppsh:metall,thompson:holz,mp40:gerippt,mac10:gerippt,vz61:gerippt,
+ garand:holz,fal:gerippt,an94:gerippt,stg44:metall,wa2000:bullpup,mosin:holz,g3:gerippt,sg553:gerippt,
+ mg34:metall,m1919:metall,lewis:metall,chauchat:metall,m95:bullpup,
+ bren:metall,dp27:metall,m1918:holz,mag58:metall,rpd:metall,
  b93:paar('Freie Front','Kurzer Rahmen mit freier Oberseite.','Keilrahmen','Langes keilförmiges Vorderteil.'),
  pistol:paar('Flachrahmen','Schmale Form ohne Hecküberstand.','Blockrahmen','Eckiger Rahmen mit freiem Griff.'),
  compact:paar('Kurzrahmen','Kurzer bündiger Rahmen.','Tiefrahmen','Breiter Rahmen mit tiefem Vorderteil.'),

@@ -1,8 +1,10 @@
+import {modell100} from './arms-100-daten.js'
 import {aufnahmen} from './vorderschaft.js';
 import {festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ benelli:[-34,-15,193],shockwave:[0,-43,334],six12:[-39,-6,144],rhino:[0,-32,68],an94:[-37,-8,239],sg553:[-36,-8,154],
  fmg9:[-35,-8,81],m14ebr:[-42,-8,166],g28:[-42,-8,156],mp9:[-35,-6,68],ksg:[-43,5,102],
  eagle:[0,-45,38],rotation:[-41,-12,128],nail:[-34,-11,78],
  pistol:[0,-45,31],compact:[0,-45,23],revolver:[0,-41,38],
@@ -21,6 +23,7 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ benelli:[180,52],m1911:[141,37],m92:[144,37],mac10:[187,47],fal:[218,46],an94:[211,46],g3:[210,46],sg553:[184,44],
  fmg9:[127,38],svd:[218,47],m14ebr:[212,46],g28:[230,48],sg550sn:[218,46],mp9:[126,36],
  sks:[179,45],stgw57:[190,48],ksg:[179,54],sw500:[232,58,17,41],pkm:[235,56],
  pistol:[147,42],compact:[114,36],g18:[132,36],b93:[116,34],shield:[108,34],
@@ -43,6 +46,7 @@ export function suppressorSize(id){
 // Kürzung, Verlängerung, Rohrradius und Länge der freien Laufpartie (mm).
 // Diese Tabelle gehört auch zur Schussberechnung und braucht kein Three.js.
 export const laufMass={
+ ...Object.fromEntries(Object.entries(modell100).map(([id,m])=>[id,[m.kurz,m.lang,m.r,m.kurz+24]])),
  s18:[0,0,24,168],svd:[0,114,14,149],m14ebr:[0,96,15,134],g28:[0,0,16,135],sg550sn:[0,105,15,154],
  sks:[0,96,13,134],k31:[0,0,14,105],stgw57:[0,0,17,88],mp9:[25,57,12,48],sw500:[42,68,15,128],
  pkm:[0,0,17,125],c96:[0,55,10,83],

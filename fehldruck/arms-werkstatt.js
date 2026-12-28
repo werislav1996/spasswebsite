@@ -7,16 +7,16 @@ import {bullpupEnde} from './arms-rahmen.js';
 import {schaefte,klappbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
-const abstand={m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
+const abstand={hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:78,m82:76};
-const anschlag={fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
+const anschlag={mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
  const schmal=['c96','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
- const gehtBis=fest&&(['ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
+ const gehtBis=fest&&(['hs10','six12','wa2000','m95','ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
@@ -46,7 +46,7 @@ function schaft(a,k){
   for(let i=0;i<7;i++)box(p,i===1?steel:iron,0,-6-i*11,l+14,45,4,4);
   return p;
  }
- const c=k==='wood'||k==='thumb'?wood:id==='scar'?0xb29569:id==='m60'?0x6a7452:dunkel;
+ const c=k==='wood'||k==='thumb'?wood:id==='g3'?0x425441:id==='fal'?0x342e2a:id==='scar'?0xb29569:id==='m60'?0x6a7452:dunkel;
  const l=k==='light'?Math.round((ende-z)*.77):ende-z;
  if(!gehtBis){
   const knick=k==='fold'||k==='wire';
@@ -65,6 +65,30 @@ function schaft(a,k){
  }
  function innen(q){
   const kurz=k==='light'||k==='wire',w=kurz?32:49,h=kurz?66:99;
+  if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918'].includes(id)){
+   // Durchlaufender Hals und Schaftbacke, der Schaft reicht unter den Handballen.
+   const material=k==='pad'?0x754027:wood
+   rod(q,material,[0,-27,-10],[0,-46,93],24)
+   bevel(q,material,0,-41,l*.7,52,78,l*.65,12)
+   box(q,material,0,-33,l*.5,47,51,l*.61,.29)
+   bevel(q,material,0,-49,l*.91,55,104,l*.24,11)
+   for(const i of s){
+    for(let j=0;j<7;j++)box(q,leather,26*i,-17-j*6,l*.66,2,1.7,l*.47,.054*j)
+    screw(q,27*i,-34,l*.83,4)
+   }
+   bevel(q,coal,0,-47,l,58,112,16,7)
+   return
+  }
+  if(id==='m1919'){
+   bevel(q,iron,0,-5,3,59,70,37)
+   for(const i of s){
+    rod(q,iron,[i*18,11,1],[i*23,-11,l],8)
+    rod(q,iron,[i*18,-28,1],[i*23,-94,l],8)
+    rod(q,iron,[i*18,-26,25],[i*23,-11,l-22],6)
+   }
+   bevel(q,coal,0,-53,l,59,117,25,7)
+   return
+  }
   if(['fold','wire','skeleton','light','telescopic','thumb'].includes(k)){
    for(const i of s){
     const x=i*(w/2-4);
@@ -173,7 +197,7 @@ export function auflegen(a,g,w,v){
  waehleGriff(a,griff);
  const ende=id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
   k==='telescopic'?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
- a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:0;
+ a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:a.neu?.heck||0;
  const arm=a.schulter[k];
  if(a.schaftlager?.visible){
   a.points.schaft.position.set(-arm.position.x,-28,l-23).applyQuaternion(arm.quaternion).add(arm.position);

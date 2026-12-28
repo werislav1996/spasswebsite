@@ -1,3 +1,4 @@
+import {bewegungen100,pose100,hand100,wechsel100} from './arms-100-pose.js'
 // Rein darstellend. Die Marken der aktiven Hand werden in ladespur
 // umgerechnet, Einzelpatronen folgen direkt ihren Buchungszeiten.
 import {gesten63,pruefgriff63} from './arms-gesten63.js'
@@ -15,6 +16,7 @@ const profil={
  g11:[525,-.52,1.12,-.54],sw500:[355,.56,1.13,-.38],pkm:[756,-.55,1.02,-.38],c96:[319,.38,1.05,.43]
 }
 export function bewegungen63(carry,poses,strikes){
+ bewegungen100(carry,poses,strikes)
  for(const [id,[l,r,w,k]] of Object.entries(profil)){
   carry[id]=[l*.19,.16+l*.00046,r]
   const tief=l+(id==='fmg9'||id==='mp9'?122:id==='c96'?56:id==='xm25'?67:0)
@@ -33,6 +35,7 @@ function bahn(a,p,weg,senken){
  else p.position.set(x-side*(id==='pkm'?-97:126)*senken,y-(id==='pkm'?154:126)*weg-221*senken,z+42*senken+102*haken)
 }
 export function wechsel63(a,g,r,p,zeigen){
+ if(a.neu.hundert)return wechsel100(a,g,r,p,zeigen)
  const {side,id,mag,spare}=a,left=side<0,n=left?g.left:g.mag
  const {out,lock,insert}=wechselMarken(id),alt=left?r.initialLeft:r.initial,fest=alt&&!r.fast
  const start=out-.126,ab=fest?out+.085:out,holen=id==='pkm'?.41:out+.103
@@ -109,6 +112,7 @@ function fuenf(a,g,v){
  })
 }
 export function pose63(a,g,v){
+ if(a.neu.hundert)return pose100(a,g,v)
  const {neu:f,id,body,side}=a,{age,rp:p,reload:r,view,pruefen,elapsed}=v
  if(id==='s18'){
   const weg=62*hub(age,0,.078,.101,.391)*view.amount
@@ -174,6 +178,7 @@ export function pose63(a,g,v){
  gesten63(a,g,v)
 }
 export function hand63(a,g,v,main,off,track){
+ if(a.neu.hundert)return hand100(a,g,v,main,off,track)
  const {id,neu:f}=a,{age,rp:p,reload:r,elapsed:t}=v
  const greifen=(teil,x,y,z,wert)=>{track(off.g,teil,x,y,z,.05,.26,.67,wert);off.finger.rotation.x+=.14*hub(wert,.1,.46,.65,.99)}
  if(id==='mp9'&&!g.akimbo)track(off.g,f.griff,-12,-8,0,-.07,.12,.08)

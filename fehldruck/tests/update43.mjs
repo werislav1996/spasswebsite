@@ -6,7 +6,7 @@ import {current,applyDefault,makeGun} from '../weapons.js'
 import {config,canPair} from '../ausruestung.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {vorlage,papierStart,auswertung,papierSchuss,blattwechsel} from '../zielbild.js'
-import {alle63} from './arsenal63-liste.mjs'
+import {alle100} from './arsenal100-liste.mjs'
 
 let anzahl=0
 function probe(g,profil,art){
@@ -45,13 +45,13 @@ function probe(g,profil,art){
  assert.deepEqual(g,vor)
  anzahl++
 }
-for(const id of alle63){
+for(const id of alle100){
  const g=current(schiessstand(id).w)
  for(const art of ['shot','inspect','reload'])if(id!=='bar'||art!=='reload')probe(g,{},art)
 }
 const teile=[['g11',{fireMode:'burst'}],['g28',{magazine:'long',muzzle:'suppressor'}],
  ['sw500',{extra:'speedloader'}],['g36c',{magazine:'coupled'}],['pkm',{magazine:'long'}]]
-for(const id of alle63)if(canPair(id))teile.push([id,{akimbo:true}])
+for(const id of alle100)if(canPair(id))teile.push([id,{akimbo:true}])
 for(const [id,wahl] of teile){
  const profil={config:{...config(makeGun(id)),...wahl}}
  const g=applyDefault({mods:{[id]:profil}},makeGun(id))
@@ -88,7 +88,7 @@ for(let i=0;i<91;i++)papierSchuss(c,{id:'g28',hand:'R',yaw:i?c.p.yaw:.6,pitch:c.
 assert.equal(c.papier.serie.length,90)
 assert.equal(c.papier.werte.kern,90)
 assert.deepEqual(vorlage(c),ref)
-console.log(anzahl,'Vorschauen mit Spulen, Wiederholung und Tonmarken, 63 Modelle, Papier A/B und 90-Schuss-Grenze geprüft.')
+console.log(anzahl,'Vorschauen mit Spulen, Wiederholung und Tonmarken, 100 Modelle, Papier A/B und 90-Schuss-Grenze geprüft.')
 
 // Nur die Werkstatt ist offen. Der Regler darf weder verdeckte Ereignisse
 // auslösen noch bei jeder Bewegung den Audiokontext neu starten.

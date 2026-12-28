@@ -1,3 +1,4 @@
+import {schale100} from './arms-arsenal100.js'
 // Bewegliche Teile bleiben an den Gelenken des Grundmodells. Die starre
 // Schale und die zu ihr gehörigen Gravuren wechseln als eine Baugruppe.
 import {K,coal,iron,steel,nickel,box,barrel,bevel,rod,screw,group,bake} from './arms-mesh.js'
@@ -103,7 +104,7 @@ export function serienRahmen(a){
  // Bei einigen Modellen gehört der Visiersockel zur abgenommenen Schale.
  // Der Ersatz folgt dem Gelenk des jeweiligen Korns, auch beim Kurzlauf.
  a.sockel=[]
- if(!formen[id]&&!['pistol','compact','b93','eagle','flare','double','revolver','sw500','s18'].includes(id))
+ if(!a.neu?.hundert&&!formen[id]&&!['pistol','compact','b93','eagle','flare','double','revolver','sw500','s18'].includes(id))
   for(const name of ['Kimme','Korn']){
    const anker=body.getObjectByName(name)
    if(!anker||anker.position.y<=a.height+18||id==='gl'&&name==='Korn')continue
@@ -128,7 +129,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body),kurz=key==='kurzrahmen'
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(formen[id])formen[id](gruppe,kurz)
+  if(a.neu?.hundert)schale100(gruppe,a,key)
+  else if(formen[id])formen[id](gruppe,kurz)
   else rahmenBauen(gruppe,a,kurz)
   if(a.mitnehmer)bake(a.mitnehmer)
   rahmen[key]=bake(gruppe)

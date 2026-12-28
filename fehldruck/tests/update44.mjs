@@ -41,6 +41,6 @@ for(const n of folge){
  assert.equal(JSON.stringify(s)===initial,true,op+' verändert den Spielstand')
  console.log(kapitel(m),m.auslagen.length)
 }
-assert.equal(orte,75)
+assert.equal(orte,112)
 assert.equal(reserven,16)
 console.log(orte,'Ablagen, davon',reserven,'Reserven')

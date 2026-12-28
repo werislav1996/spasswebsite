@@ -157,7 +157,7 @@ for(const id of alle63){
 assert.deepEqual(anzahl,{steep:36,funnel:10,skeleton:34,target:24,bridge:15,variable:22,panorama:42,thermal:13})
 assert.equal(modelle,54)
 assert.equal(treffer('brueckengriff').length,15)
-assert.equal(treffer('Wärmebild').length,13)
+assert.equal(treffer('Wärmebild').length,14)
 assert.equal(treffer('Wechselglas').length,22)
 assert.equal(treffer('Panoramavisier').length,42)
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])

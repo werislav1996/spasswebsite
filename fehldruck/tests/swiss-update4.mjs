@@ -17,7 +17,7 @@ for(const n of folge){
  s.difficulty='normal'
  const neu=m.auslagen.filter(f=>f.traeger==='reserve')
  assert.equal(neu.map(f=>f.waffe).sort().join(' '),modelle[rangVon(n)-1])
- assert.equal(s.sw.auslagen,3)
+ assert.equal(s.sw.auslagen,4)
  assert.deepEqual(laden(s)?.items,s.items)
  const urstand=structuredClone(s)
  delete urstand.sw.auslagen
@@ -58,7 +58,7 @@ for(const n of folge){
  delete ohne.items[k]
  assert.equal(laden(ohne),null,id+' unvollständige alte Auslagen')
  const kaputt=structuredClone(s)
- kaputt.sw.auslagen=4
+ kaputt.sw.auslagen=5
  assert.equal(laden(kaputt),null)
 }
 assert.deepEqual(liste,new Set(neu16))

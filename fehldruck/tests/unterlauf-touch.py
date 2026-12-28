@@ -162,7 +162,7 @@ def prüfen(browser,url,dest):
             assert set(keys)=={'grenade','fire','aim','swap','reload','jump','crouch','alt'},keys
             shot(f'kompakt-{w}')
             wheel()
-            assert page.locator('#sectors [data-weapon]').count()==6
+            assert page.locator('#sectors [data-weapon]').count()==8
             assert set(page.locator('[data-rad]').evaluate_all('els=>els.map(x=>x.dataset.rad)'))=={'alt','under','load','underLoad','laser','silencer','melee'}
             bad=page.locator('#radleiste button,#inspect,#umbauen,#waffengruppen button').evaluate_all("""arr=>arr.filter(b=>{
              const r=b.getBoundingClientRect()
@@ -173,12 +173,12 @@ def prüfen(browser,url,dest):
             shot(f'rad-{w}')
             if w==390:
                 sichtbar=[]
-                for blatt in range(8):
+                for blatt in range(14):
                     sektoren=page.locator('#sectors [data-weapon]').evaluate_all('els=>els.map(x=>x.dataset.weapon)')
                     assert 4<=len(sektoren)<=8 and not set(sichtbar).intersection(sektoren)
                     sichtbar.extend(sektoren)
                     page.tap('#waffengruppen [data-page="1"]')
-                assert len(sichtbar)==48 and 'dual' in sichtbar and 'mg42' in sichtbar
+                assert len(sichtbar)==100 and 'dual' not in sichtbar and {'mg42','hs10','w1887','rpd'} <= set(sichtbar)
                 assert page.locator('#sectors [data-weapon=sg550]').count()==1
             fingers('Start',hit('#dial'));fingers('End')
             assert page.is_hidden('#weaponWheel') and tick()['shots']==0

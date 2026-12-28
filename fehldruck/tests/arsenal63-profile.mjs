@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {neu16,alle63,alt47} from './arsenal63-liste.mjs'
 import {neu63,arsenal63} from '../arsenal63-profile.js'
-assert.deepEqual(neu63,neu16)
+import {alle100,neu37} from './arsenal100-liste.mjs'
+assert.deepEqual(neu63,[...neu16,...neu37])
 assert.equal(new Set(alle63).size,63)
 assert.equal(alt47.length,47)
 const preise=[3200,2400,950,1450,1550,1700,1600,1000,1150,1350,900,1500,1750,1000,1850,650]
@@ -23,9 +24,9 @@ import {werkhofStart} from '../werkhof.js'
 import {angebot,buchen} from '../werkhof-handel.js'
 import {newGame} from '../mission.js'
 
-assert.deepEqual(new Set(Object.keys(W.GUNS)),new Set([...alle63,'dual']))
+assert.deepEqual(new Set(Object.keys(W.GUNS)),new Set([...alle100,'dual']))
 assert(neu47.every(id=>alt47.includes(id)))
-assert.equal(new Set(uebung).size,64)
+assert.equal(new Set(uebung).size,101)
 assert.deepEqual(new Set(klassen.flatMap(k=>k[1])),new Set(uebung))
 const automatik=['fmg9','m14ebr','stgw57','mp9'],kurz=['sw500','c96'],paar=['mp9','fmg9']
 const lauf=['SH','S','S','SVPM','SVHPM','SHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']

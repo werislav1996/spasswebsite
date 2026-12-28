@@ -1,18 +1,18 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
-[Neue Filme und Trefferbilder](previews/arsenal/index.html) · [16 neue Fundorte](UPDATE-4.md) · [Bisherige 47 Modelle und Bedienung](ARSENAL47.md) · [Bisherige Fundorte](ARSENAL.md) · [Messwerte aller Modelle](STREUUNG.md)
+[Alle 37 Neuzugänge, Fundorte und Akimbo-Steuerung](ARSENAL100.md) · [Neue Filme und Trefferbilder](previews/arsenal/index.html) · [16 neue Fundorte](UPDATE-4.md) · [Bisherige 47 Modelle und Bedienung](ARSENAL47.md) · [Bisherige Fundorte](ARSENAL.md) · [Messwerte aller Modelle](STREUUNG.md)
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
 ## Waffenschrank im Werkhof
 
-In **Überleben** beginnst du mit der Korrex 9. Am Schrank im HQ kaufst du mit **F** aus 63 Grundmodellen. Wähle Modell und Platz, bevor du den Preis bestätigst. Bei einer Waffe im Gepäck füllst du die gerade gewählte Munitionssorte auf. Die Einsatzcredits und die Umbauten im laufenden Spiel bleiben auf diesen Durchgang beschränkt. [Preise, Steuerung und FAMAS-Vergleich](WERKHOF.md)
+In **Überleben** beginnst du mit der SIG Sauer P226. Am Schrank im HQ kaufst du mit **F** aus 100 Grundmodellen. Wähle Modell und Platz, bevor du den Preis bestätigst. Bei einer Waffe im Gepäck füllst du die gerade gewählte Munitionssorte auf. Die Einsatzcredits und die Umbauten im laufenden Spiel bleiben auf diesen Durchgang beschränkt. [Preise, Steuerung und FAMAS-Vergleich](WERKHOF.md)
 
 ## Materialausgabe vor dem Einsatz
 
 Bei SWISSMAN, den fünf Sondereinsätzen und den sechs Einsätzen der Zweiten Schicht kannst du deine Waffen vor dem Start ändern. Ein Modell belegt einen Platz. Das Feld **Waffenpaar** zeigt bei geeigneten Waffen getrennte Magazine an. Die zweite Hand bezieht ihre Munition aus der Reserve. **Zurück** verwirft die Auswahl. Bei einem Neustart vom Kontrollpunkt gilt der gespeicherte Bestand.
 
-Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 63 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 54 zur Wahl, für die Seitenwaffe 18. Neun Maschinenpistolen passen auf beide Platztypen. Die Doppel-Korrex wählst du als Korrex 9 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
+Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 100 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 84 zur Wahl, für die Seitenwaffe 30. Vierzehn Maschinenpistolen passen auf beide Platztypen. Die SIG Sauer P226 Akimbo wählst du als SIG Sauer P226 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
 
 In Zürich öffnet sich der Zugriff erst am Koffer im Schlafzimmer. In Adlerauge sind SG 550 und M82 mit Zielfernrohr vorausgewählt. Bei einem Start ohne M82 kannst du sie im Leitstand links am mittleren Fenster eintauschen. Zwischen Kapiteln werden die mitgeführten Modelle und die Paarwahl vorgemerkt. Die Ausgabe füllt die Startmunition auf und berücksichtigt die Werkstatt. Die Leihwaffe M82 aus Adlerauge bleibt dort. An den [16 blauen Reservespinden](UPDATE-4.md) und den [13 bisherigen Spezialspinden](SWISSMAN-V6-TRUPP.md) findest du weitere Waffen, die du mitnehmen oder am selben Platz zurücktauschen kannst.
 
@@ -47,7 +47,7 @@ Der **Fernsatz** repetiert nach jedem Schuss. Beim Wechsel schliesst die Hand zu
 
 **Zwei Serien auf Papier.** Öffne im freien Schiessstand mit **O**, **LT + oben** oder einem Tipp auf den Auftrag den Vergleich. Schiesse, öffne die zweite Seite mit derselben Taste und wechsle mit U den Griff oder die Führung. Beide Blätter zeigen die letzten 90 Schüsse ihrer Serie, denselben Massstab und dieselbe Bezugsebene bei 12 m. Ein weiterer Druck schliesst den Vergleich. **N** behält die letzte Serie als neue Referenz. Das Blatt misst Abgangsrichtungen ohne Fall oder Mündungsversatz. Die echten Ziele im Stand prüfen den Flug. Keine der beiden Übungen verändert die Laufbahn.
 
-**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Bei Akimbo zeigt ein einziges weisses Fadenkreuz die Streuung der nächsten schussbereiten Hand. Ist eine Seite blockiert oder leer, übernimmt die andere. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
+**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Beim automatischen Handwechsel zeigt ein weisses Fadenkreuz die Streuung der nächsten schussbereiten Hand. Ist eine Seite blockiert oder leer, übernimmt die andere. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
 
 ## Von der Korrex zur MP5
 
@@ -106,7 +106,7 @@ Die [Werkstatt 2.2](WAFFENWERKSTATT-2.2.md) ergänzt Vorderschäfte, Mantelläuf
 
 Die [Werkstatt 2.1](WAFFENWERKSTATT-2.1.md) ergänzt sieben Doppeltrommeln, zwei Nagelrollen, drei lange Kästen und die Bolzenkassette der Armbrust.
 
-Bei 34 Modellen gibt es in der Materialausgabe ein Trommelmagazin oder eine Gurttrommel. Zu den [bisherigen 26 Modellen](ARSENAL47.md#trommelmagazine) kommen [acht weitere mit ihren Kapazitäten](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt). Die Trommeln aus 2.0 verlangsamen den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
+Bei 37 Modellen gibt es in der Materialausgabe ein Trommelmagazin, eine Gurttrommel oder ein Tellermagazin zur Auswahl. Zu den [ersten 26 Modellen](ARSENAL47.md#trommelmagazine) und [acht weiteren aus der Werkstatt 2.0](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt) kommen die PPSh-41 mit 71, die Thompson M1928 mit 50 und die Lewis Gun mit 97 Patronen. Die Trommeln aus 2.0 verlangsamen den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
 
 Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im HUD links die linke und rechts die rechte Waffe. Ein leeres oder geholstertes zweites Magazin wird beim Verkleinern mitgerechnet. Die Zeit bei **R** ist die Dauer des möglichen nächsten Wechsels mit dem angezeigten Vorrat. Ein Strich bedeutet, dass dieser Wechsel zurzeit entfällt.
 

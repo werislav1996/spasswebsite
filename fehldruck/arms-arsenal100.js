@@ -1,0 +1,525 @@
+// Gemeinsame Griffachse und Baugruppen für die Handkamera und die Werkbank.
+// Nur bewegliche Teile bleiben nach dem Backen getrennte Objekte.
+import {PI,K,coal,iron,steel,nickel,wood,leather,brass,red,box,cyl,barrel,ring,rod,bevel,screw,streak,wear,legend,facette} from './arms-mesh.js'
+import {teil} from './arms-serie.js'
+import {modell100} from './arms-100-daten.js'
+import {arsenal100} from './arsenal100-profile.js'
+const blau=0x384655,gruen=0x526048,nuss=0x884323,sand=0xab936b
+const seiten=[-1,1]
+function patrone(q,r=6,d=48,schrot=false){
+ barrel(q,schrot?red:brass,0,0,r,d)
+ barrel(q,schrot?brass:nickel,0,d/2-1,r+1,schrot?10:3)
+ barrel(q,schrot?coal:leather,0,-d/2,r*.7,6)
+}
+function reihe(n,fn){return Array.from({length:n},(_,i)=>fn(i))}
+function rippen(q,c,y,z,w,h,l,n,winkel=.08){
+ for(const s of seiten)for(let j=0;j<n;j++)
+  box(q,c,s*w/2,y,z+(j+.5-n*.5)*l/n,4,h,Math.min(l/n*.5,9),winkel)
+}
+function holz(q,y,z,w,l){
+ for(const s of seiten)for(let j=0;j<6;j++)
+  streak(q,j%2?leather:0xde9a58,s*(w*.5+.35),y+3*j-8,z+5*j-14,l*(.69-.031*j),1.3,.02*j)
+}
+function schiene(q,y,z,l){
+ const n=Math.floor(l/14)
+ bevel(q,coal,0,y,z,32,8,l,3)
+ for(let i=0;i<n;i++)box(q,iron,0,y+6,z+(i+.5-n*.5)*14,37,5,8)
+}
+function lochung(q,y,z,r,l,n){
+ for(const s of seiten)for(let j=0;j<n;j++)for(const h of [-1,1])
+  cyl(q,K,s*(r-2),y+h*9,z+(j+.5-n*.5)*l/n,6.5,5,0,0,PI/2)
+}
+function trommel(q,r,d,n,shell=false){
+ barrel(q,coal,0,0,r,d)
+ for(const s of seiten)barrel(q,iron,0,s*(d/2-3),r+2,5)
+ barrel(q,steel,0,d/2,6,7)
+ for(let j=0;j<n;j++){
+  const u=2*PI*j/n,x=Math.sin(u),y=Math.cos(u)
+  box(q,iron,x*r,y*r,0,9,3,d-16,0,0,-u)
+  barrel(q,K,(r*.69)*y,d/2,shell?12:7,4,(r*.69)*x)
+ }
+}
+// Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
+// Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
+export function magazin100(p,a,n,witness,k){
+ const {id}=a,{art}=arsenal100[id],kurz=modell100[id].hand<30
+ const f=teil(p,'Magazinkörper'),top=teil(f,'Zubringerpatrone')
+ const anzeige=(x,y,z,h,d,felder=n)=>{
+  const stand=witness(f,felder,x,y,z,h,d)
+  if(felder!==n)stand.userData.felder=felder
+ }
+ if(art==='pan'){
+  const r=id==='lewis'?119:143,h=n>50?51:31
+  cyl(f,coal,0,h/2,0,r,h);cyl(f,iron,0,h-2,0,r+2,5)
+  cyl(f,coal,0,h,0,r-8,7);cyl(f,steel,0,h+4,0,15,8)
+  for(let i=0;i<22;i++){
+   const u=i*PI/11
+   box(f,iron,.57*r*Math.sin(u),h+5,.57*r*Math.cos(u),5,4,.72*r,0,u)
+  }
+  top.position.y=-4;patrone(top)
+  anzeige(-r-1,h,0,h,22,7)
+  return [-r+9,h*.5,0]
+ }
+ if(art==='cassette'){
+  trommel(f,51,81,6,true)
+  top.position.set(0,35,3);patrone(top,10,78,true)
+  for(let i=1;i<n;i++){
+   const u=i*PI/3,q=teil(p,'Kontrollloch-'+i,35*Math.sin(u),35*Math.cos(u),3)
+   patrone(q,10,78,true)
+  }
+  anzeige(-51,17,0,34,22)
+  return [-51,-16,12]
+ }
+ if(k==='drum'||id==='rpd'||id==='mg34'&&k==='standard'){
+  const r=id==='rpd'?82:id==='ppsh'?73:63
+  f.position.y=-r-14
+  bevel(f,iron,0,r,0,41,52,50,5)
+  trommel(f,r,62,12)
+  top.position.y=r+25;patrone(top,5,30)
+  anzeige(-r-1,28,0,56,26,9)
+  return [-r,-r-17,15]
+ }
+ if(art==='belt'){
+  const h=95+Math.min(80,n*.49),w=id==='m1919'?122:107
+  bevel(f,id==='mg34'?iron:gruen,0,-h/2,0,w,h,147,7)
+  for(const s of seiten){
+   for(const z of [-54,54])box(f,coal,s*w/2,-h/2,z,5,h-4,9)
+   for(const y of [-9,9-h])box(f,K,s*w/2,y,0,7,6,151)
+  }
+  top.position.y=6;patrone(top)
+  anzeige(-w/2,0,0,h-10,35,14)
+  return [-w/2,-h*.5,0]
+ }
+ if(art==='curved'){
+  // Der bogenförmige Chauchat-Kasten hat eine offene Seitenwand.
+  for(let j=0;j<15;j++){
+   const u=j*.158
+   const y=-108*Math.sin(u),z=-108*(1-Math.cos(u))
+   box(f,iron,0,y,z,39,22,83,u)
+   box(f,coal,0,y,z,41,19,62,u)
+   box(f,brass,-21,y,z,2,8,52,u)
+  }
+  patrone(top);anzeige(21,-2,0,64,18,8)
+  return [-20,-90,-46]
+ }
+ const clip=id==='garand',mp=arsenal100[id].klasse==='Maschinenpistolen'
+ const w=kurz?26:mp?32:id==='m95'?58:43,d=kurz?33:mp?43:id==='m95'?119:77
+ const h=clip?49:kurz?17+Math.max(0,n-8)*2.45:mp?26+4.3*n:51+4.5*n
+ const krumm=['an94','stg44','vz61','ppsh','sg553','bren'].includes(id)
+ const c=clip?steel:k==='clear'?0x4e8778:id==='sg553'?0x595a43:id==='g3'?iron:coal
+ if(art==='top')f.rotation.z=PI
+ if(id==='an94')f.rotation.z=.11
+ if(clip)for(let i=0;i<n;i++){
+  const patronen=teil(f,'Clipplatz '+i,(i%2?1:-1)*6,-5-i*6,0)
+  patrone(patronen,5,67)
+ }
+ if(krumm){
+  // Durchlaufende Wände und Längssicken statt einer Treppe aus Kästen.
+  let vorher
+  for(let j=0;j<=8;j++){
+   const y=-h*j/8,z=-.22*h*(j/8)**2
+   const ecken=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,u])=>[i*w/2,y,z+u*d/2])
+   if(vorher)for(let i=0;i<4;i++){
+    const n=(i+1)%4
+    facette(f,c,vorher[i],ecken[i],ecken[n],vorher[n])
+   }
+   vorher=ecken
+  }
+  for(const s of seiten)for(let i=0;i<3;i++)for(let j=0;j<6;j++){
+   const u=(j+.5)/6,z=d*(i-1)/4-.22*h*u*u
+   box(f,iron,s*w/2,-h*u,z,4,h*.186,4,.44*u)
+  }
+ }else if(!clip)bevel(f,c,0,-h/2,0,w,h,d,5)
+ bevel(f,iron,0,-h,krumm?-.22*h:0,w+4,7,d+4,3)
+ for(const s of seiten){
+  if(clip)box(f,c,s*13,-h*.5,0,3,h,39)
+  else if(!krumm)for(let i=0;i<3;i++)box(f,iron,s*w/2,-h*.5,d*(i-1)/4,4,h*.85,4)
+ }
+ top.position.y=clip?-4:4
+ patrone(top,mp||kurz?4.5:6,d*.81)
+ anzeige(clip?-16:-w/2-1,-3,krumm?-.07*h:0,krumm?h*.81:h-5,d*(k==='clear'?.83:.38))
+ return [-w/2,(art==='top'?1:-1)*h*.63,krumm?-.08*h:0]
+}
+function hahn(a,z=33){
+ const h=a.neu.hahn=teil(a.body,'Hahn',0,8,z)
+ rod(h,iron,[0,0,0],[0,21,8],6)
+ box(h,steel,0,19,13,12,7,17,.24)
+ for(let i=0;i<4;i++)box(h,K,0,23,6+i*4,11,2,2)
+}
+function kurzesSystem(a){
+ const {body:b,id,slide:s,neu:f}=a,{y,front,w}=modell100[id]
+ if(id==='p08'){
+  bevel(b,coal,0,5,-29,w,21,133,5)
+  bevel(s,iron,0,17,-49,32,21,66,3)
+  // Zwei Gelenke mit gemeinsamem Knie. Die vordere Achse folgt dem Verschluss.
+  f.knie=teil(b,'Kniegelenk',0,17,26)
+  f.gelenk=teil(f.knie,'Vorderes Gelenk',0,0,-34)
+  for(const p of [f.knie,f.gelenk]){
+   bevel(p,iron,0,0,-17,27,15,35,3)
+   for(const i of seiten){
+    cyl(p,coal,17*i,0,0,10,9,0,0,PI/2)
+    screw(p,22*i,0,0,4)
+   }
+  }
+  for(const i of seiten)for(let j=0;j<10;j++)
+   box(f.gelenk,steel,21*i,9*Math.cos(j*PI/5),9*Math.sin(j*PI/5),3,2,2)
+ }else if(id==='vp9'){
+  barrel(b,coal,y,-114,19,274)
+  barrel(s,iron,y,35,21,41)
+  for(let j=0;j<12;j++){
+   const u=j*PI/6
+   box(s,coal,21*Math.cos(u),y+21*Math.sin(u),36,3,4,34,0,0,u)
+  }
+  for(const z of [-251,-234,-127,-110])barrel(b,steel,y,z,20,4)
+ }else{
+  const offen=id==='m92',tief=id==='p210',c=tief?blau:id==='m1911'?iron:coal
+  if(offen){
+   bevel(s,c,0,y,-6,w,29,86)
+   for(const i of seiten)bevel(s,c,(w/2-4)*i,y,-107,8,23,122,3)
+   bevel(s,c,0,y,-163,w,27,16)
+   barrel(b,steel,y,-114,11,121)
+  }else bevel(s,c,0,y-(tief?3:0),-60,w-(tief?5:0),tief?22:29,front+20,6)
+  for(const i of seiten){
+   for(let j=0;j<7;j++)box(s,K,i*(w/2-(tief?2:0)),y,22-j*5,3,tief?12:19,2,.16)
+   screw(b,i*w/2,-6,-9)
+  }
+  hahn(a,40)
+ }
+}
+function walze(a){
+ const {id,body:b,neu:f}=a,n=arsenal100[id].gun.cap,gross=id==='striker',r=gross?69:27
+ const z=gross?-126:-65,d=gross?97:59
+ f.walze=teil(b,'Trommel',0,0,z)
+ trommel(f.walze,r,d,n,gross)
+ f.kammern=reihe(n,j=>{
+  const u=j*2*PI/n,platz=teil(f.walze,'Kammer '+j,Math.sin(u)*r*.69,Math.cos(u)*r*.69,d*.5+2)
+  barrel(platz,brass,0,0,gross?11:6,4)
+  barrel(platz,nickel,0,2,gross?5:3,2)
+  return platz
+ })
+ const y=gross?71:29
+ bevel(b,iron,0,y,-(gross?122:51),gross?55:31,12,gross?231:151)
+ bevel(b,coal,0,-7,4,gross?55:38,52,gross?159:65)
+ if(gross){
+  bevel(b,coal,0,-27,-209,59,108,64,8)
+  bevel(b,iron,0,-77,-267,39,114,47,9)
+  rippen(b,K,-77,-266,40,89,40,5,0)
+ }else{
+  hahn(a)
+  bevel(b,iron,0,-21,-76,26,16,107,6)
+  if(id==='saa')barrel(b,iron,-4,-160,7,106,9)
+ }
+ f.klappe=teil(b,'Ladeklappe',-r*.59,0,z+d/2+3)
+ bevel(f.klappe,iron,0,4,0,gross?23:13,gross?44:26,7,2)
+}
+function röhre(a){
+ const {body:b,id,neu:f}=a,{front,hand}=modell100[id],pumpe=id==='w1897'||id==='shockwave'
+ const von=id==='hs10'?-111:97,bis=front-(id==='w1887'?127:id==='benelli'?153:id==='hs10'?103:59)
+ barrel(b,iron,-17,-(von+bis)*.5,14,bis-von)
+ barrel(b,coal,-17,-bis,16,11)
+ f.verlaengert=teil(b,'Rohrverlängerung')
+ barrel(f.verlaengert,iron,-17,-bis-37,15,77);barrel(f.verlaengert,K,-17,-bis-77,16,9)
+ f.klappe=teil(b,'Ladeklappe',0,-36,id==='hs10'?46:-132)
+ bevel(f.klappe,steel,0,0,31,26,7,68,3)
+ if(id==='w1887'){
+  f.hebel=teil(b,'Unterhebel',0,-13,-69)
+  for(const [v,z,y,h] of [[0,0,-31,26],[-31,26,-72,35],[-72,35,-116,75],[-116,75,-111,146],[-111,146,-66,155],[-66,155,-39,126],[-39,126,-31,26]]){
+   rod(f.hebel,iron,[0,v,z],[0,y,h],6)
+  }
+  hahn(a)
+ }
+ if(pumpe){
+  const holzgriff=id==='w1897',p=f.pumpe=teil(b,'Pumpenschlitten',0,-21,-hand)
+  bevel(p,holzgriff?wood:coal,0,0,0,55,47,153,15)
+  for(let j=0;j<8;j++)bevel(p,holzgriff?nuss:iron,0,0,-55+j*16,59,51,5,12)
+  if(holzgriff)hahn(a)
+  else{
+   rod(p,coal,[0,-18,-59],[0,-71,-43],6)
+   rod(p,coal,[0,-18,59],[0,-71,43],6)
+   bevel(p,K,0,-71,0,28,8,91,3)
+   f.heck=159
+  }
+ }
+}
+function schwer(a){
+ const {body:b,id,neu:f}=a,{mz,w}=modell100[id]
+ f.deckel=teil(b,'Gehäusedeckel',0,39,-256)
+ bevel(f.deckel,id==='mag58'?gruen:iron,0,9,133,w+5,22,267,7)
+ for(let i=0;i<6;i++)box(f.deckel,coal,0,21,43+i*34,w,6,8)
+ f.gurt=teil(b,'Gurtzuführung',0,28,mz)
+ f.glieder=reihe(11,j=>{
+  const q=teil(f.gurt,'Gurtglied '+j,-12-Math.min(4,j)*15,-Math.max(0,j-4)*16,0)
+  patrone(q,6,61);barrel(q,iron,0,0,8,17)
+  return q
+ })
+}
+// Führungskragen schliessen den Abstand zwischen dem tieferen Boden
+// der einzelnen Gehäuse und den festen Sitzen der austauschbaren Magazine.
+function schacht(a){
+ const {id,body:b}=a,{my,mz,w}=modell100[id],{art}=arsenal100[id]
+ if(my==null||my<-85||art==='clip'||art==='cassette')return
+ const oben=my>0,gurt=art==='belt',mp=arsenal100[id].klasse==='Maschinenpistolen'
+ const breite=gurt?w+7:Math.min(w,id==='m95'?70:mp?45:53)
+ const tiefe=id==='m95'?131:gurt?147:mp?57:87
+ const y=oben?my-10:my+6
+ bevel(b,iron,0,y,mz,breite,29,tiefe,5)
+ bevel(b,coal,0,my,mz,breite+6,8,tiefe+5,3)
+ for(const s of seiten)screw(b,s*breite/2,y,mz+tiefe*.3,3.5)
+}
+function system(a){
+ const {body:b,id,neu:f,slide:s}=a,{w,hand,y}=modell100[id],{art}=arsenal100[id]
+ schacht(a)
+ if(art==='cylinder')walze(a)
+ else if(art==='manual'||art==='pistol')return kurzesSystem(a)
+ if(['lever','tube','pump'].includes(art))röhre(a)
+ if(art==='belt')schwer(a)
+ if(art==='strip'||art==='clip'){
+  bevel(b,wood,0,-12,-105,51,35,233,9)
+  barrel(b,iron,12,-87,21,253)
+  if(id==='mosin'){
+   bevel(b,iron,0,-29,-119,42,58,64)
+   f.streifen=teil(b,'Ladestreifen',0,44,-111)
+   box(f.streifen,iron,0,26,31,19,65,5)
+   f.serie=reihe(5,j=>{
+    const q=teil(f.streifen,'Streifenplatz '+(j+1),0,j*12,0)
+    patrone(q,5,57)
+    return q
+   })
+  }else{
+   f.clip=teil(b,'Leerer Garand-Clip')
+   for(const i of seiten)box(f.clip,steel,14*i,0,0,3,49,37)
+   box(f.clip,iron,0,-24,0,30,3,37)
+  }
+ }
+ if(id==='m95'||id==='wa2000'||id==='six12'||id==='hs10'){
+  const rear=id==='m95'?256:id==='wa2000'?228:212
+  bevel(b,coal,0,-2,rear-16,w+6,113,41,9)
+  bevel(b,id==='wa2000'?wood:iron,0,36,109,w,26,188,7)
+  f.heck=rear
+  if(id==='six12'){
+   for(const dz of [61,164])bevel(b,iron,0,-12,dz,87,91,18,12)
+  }
+  if(id==='wa2000')for(const i of seiten)rod(b,wood,[i*24,-83,17],[i*24,-45,72],10)
+ }
+ if(art==='clip'||art==='strip'||art==='bolt'){
+  barrel(s,steel,y,id==='m95'?133:-17,13,126)
+ }
+ if(art==='cylinder'||art==='cassette')return
+ const links=['g3','mp40','fal'].includes(id),oben=['mac10','thompson'].includes(id)
+ const z=id==='g3'?-281:id==='mosin'?-16:id==='m95'?81:id==='hs10'?63:-71
+ const x=(links?-1:1)*(w/2+22)
+ f.zug=teil(s,'Ladegriff',oben?0:x,oben?43:y,z)
+ if(oben){
+  cyl(f.zug,iron,0,-8,0,6,31)
+  cyl(f.zug,coal,0,5,0,13,9)
+ }else{
+  rod(f.zug,steel,[0,0,0],[x>0?-29:29,0,0],6)
+  cyl(f.zug,coal,0,0,0,10,23,PI/2)
+ }
+ if(id==='mp40'||id==='g3')barrel(b,coal,17,-89,29,269)
+ if(id==='g3')barrel(b,iron,32,-282,10,434)
+ if(id==='garand'||id==='mosin'){
+  const lang=id==='garand'?574:708
+  bevel(b,wood,0,-9,-lang/2-12,49,35,lang,11)
+  holz(b,-12,-lang*.52,49,lang)
+  for(const z of [-lang,-lang*.74])bevel(b,coal,0,6,z,55,59,17,10)
+  if(id==='garand')barrel(b,iron,-8,-612,12,152)
+ }
+ if(id==='fal'){
+  barrel(b,iron,37,-379,9,422)
+  bevel(b,iron,0,29,-572,38,74,26)
+  for(let i=0;i<5;i++)barrel(b,iron,15,-651+i*9,19,6)
+  rod(b,iron,[-27,31,-166],[-39,50,-234],6)
+  rod(b,nuss,[-39,50,-234],[-41,49,-324],11)
+ }
+ if(id==='g3'){
+  for(const i of seiten)bevel(b,iron,i*29,11,-119,6,25,197,3)
+  ring(b,coal,0,72,-567,17,5)
+  bevel(b,iron,0,37,-567,23,38,18)
+ }
+ if(id==='mp40'){
+  bevel(b,leather,0,-11,-55,49,26,157,9)
+  rippen(b,K,-12,-65,49,12,96,10,0)
+ }
+ if(id==='thompson'||id==='mg34'||id==='bren'){
+  for(let j=0;j<5;j++)barrel(a.lauf,j%2?iron:coal,y,-a.front+17+j*9,modell100[id].r+4,7)
+ }
+ if(id==='m1919')for(const i of seiten){
+  box(b,iron,i*41,2,-141,4,31,198)
+  for(let j=0;j<8;j++)screw(b,i*43,2,-59-j*24,3)
+ }
+ if(id==='vz61')for(const i of seiten)cyl(s,steel,i*26,10,-17,10,12,0,0,PI/2)
+ if(id==='sg553'||id==='benelli'||id==='six12'||id==='m95')schiene(b,id==='m95'?51:40,-72,177)
+ if(id==='m95'){
+  const q=f.bremse=teil(b,'Doppelkammerbremse',0,y,-a.front)
+  for(const z of [5,38,71])bevel(q,iron,0,0,z,114,66,12)
+  for(const i of seiten)box(q,coal,0,i*31,38,80,6,77)
+  barrel(q,K,0,-2,14,6)
+ }
+ if(id==='an94'){
+  const q=f.rolle=teil(b,'Rücklaufgruppe')
+  for(const z of [-211,-131,-51])bevel(q,iron,0,1,z,68,58,61)
+  for(const z of [-a.front+25,-a.front+57])barrel(a.lauf,coal,y,z,23,24)
+ }
+ if(id==='lewis'||id==='dp27')barrel(b,iron,-19,-hand-111,13,485)
+}
+// Die Serienteile, Kurzrahmen und längeren Varianten teilen die echten
+// Anschlussstellen. Magazin, Schlitten und Griff bleiben eigenständig.
+export function schale100(q,a,wahl){
+ const {id}=a,{front,y,hand,w,kurz}=modell100[id],{art}=arsenal100[id]
+ const k=wahl==='kurzrahmen',l=wahl==='langrahmen',d=k?-1:l?1:0
+ if(hand<30){
+  if(art==='cylinder'){
+   const lang=front-119+(id==='saa'?-kurz:0)+d*7
+   bevel(q,id==='saa'?iron:blau,0,id==='saa'?16:3,-101-lang/2,id==='saa'?25:38,id==='saa'?28:53,lang,6)
+   if(l)rippen(q,K,y+3,-101-lang/2,id==='saa'?25:39,14,lang-6,7,.28)
+   if(id==='rhino')for(let i=0;i<5;i++)box(q,coal,0,31,-110-i*19,37,7,11)
+   return
+  }
+  const bis=(id==='p08'?91:id==='vp9'?122:135)+d*22,breite=w+d*4
+  bevel(q,id==='p210'?iron:coal,0,-9,(34-bis)/2,breite,24,34+bis,6)
+  if(l)rippen(q,steel,-10,-bis*.57,breite,11,bis*.66,7,.29)
+  if(id==='vp9')for(let j=0;j<(l?9:k?0:6);j++)barrel(q,iron,y,-120-13*j,21,6)
+  else for(const s of seiten)screw(q,s*breite/2,-9,13)
+  return
+ }
+ const bull=['hs10','six12','wa2000','m95'].includes(id)
+ const hinten=bull?id==='m95'?256:id==='wa2000'?228:212:48
+ const vorn=bull?104:id==='mac10'?137:id==='vz61'?141:Math.min(hand-32,art==='belt'?280:199)
+ const c=({m1919:iron,sg553:gruen,an94:blau,hs10:0x353539,stg44:iron,benelli:blau,g3:gruen,six12:sand,w1887:iron,w1897:iron,wa2000:nuss,mag58:gruen,ppsh:iron})[id]??coal
+ const h=bull?79:art==='belt'?74:id==='mp40'||id==='vz61'?48:62
+ if(id!=='striker'){
+  bevel(q,c,0,3,(hinten-vorn)/2,w+d*3,h+d*5,vorn+hinten,8)
+  for(const s of seiten){
+   const x=s*(w+3*d)/2
+   box(q,iron,x,-12,5,3,5,53)
+   for(const z of [hinten-15,14,33-vorn])screw(q,x,-12,z,3.6)
+   wear(q,x,-15,-vorn*.51,vorn*.58,front)
+  }
+ }
+ if(art==='lever'||art==='tube'){
+  const holzgriff=id==='w1887'
+  const bis=Math.min(front-kurz-31,hand+112+d*62)
+  const mitte=-(bis+vorn)/2
+  bevel(q,holzgriff?wood:coal,0,-15,mitte,54,54,bis-vorn+18,12)
+  if(holzgriff)holz(q,-11,mitte,54,bis-vorn)
+  else rippen(q,iron,-15,mitte,55,37,bis-vorn,10,.18)
+  if(id==='hs10'&&!k){
+   for(const z of [51,-153])bevel(q,iron,0,57,z,20,47,19)
+   bevel(q,coal,0,77,-51,l?36:26,14,233)
+   if(l)rippen(q,steel,77,-51,36,7,183,8)
+  }
+  if(id==='benelli'&&l){
+   schiene(q,-42,mitte,bis-vorn)
+   for(const s of seiten)bevel(q,iron,31*s,1,mitte,9,16,bis-vorn,4)
+  }
+  return
+ }
+ if(art==='pump'){
+  if(l){
+   const span=front-247
+   barrel(q,iron,y,-vorn-span/2,21,span)
+   lochung(q,y,-vorn-span/2,21,span-13,14)
+  }else if(!k)bevel(q,iron,0,-3,-vorn,56,64,23,9)
+  return
+ }
+ const perforiert=['striker','six12','ppsh','mg34','m1919','stg44','dp27'].includes(id)||
+  l&&['lewis','chauchat','bren','mag58','rpd'].includes(id)
+ const langholz=['garand','mosin','thompson','m1918','rpd','bren','chauchat'].includes(id)
+ const kurzlauf=arsenal100[id].lauf.includes('K')?kurz:0
+ const max=front-kurzlauf-26
+ const extra=['lewis','mg34','m1919','rpd','mag58','dp27'].includes(id)
+ const bis=Math.min(max,hand+(k?36:l?extra?435:238:extra?343:perforiert?175:109))
+ const span=bis-vorn+11,mitte=(11-vorn-bis)/2
+ if(id==='wa2000'||id==='m95'){
+  for(const dy of [-32,43])bevel(q,c,0,dy,mitte,w-8,l?27:16,span)
+  for(const z of [vorn+16,bis-12])bevel(q,iron,0,7,-z,w-4,85,19)
+  if(!k)for(const s of seiten)bevel(q,c,s*w*.5,1,mitte,9,l?58:24,span*.89,4)
+ }else if(perforiert||id==='lewis'){
+  const r=id==='lewis'?41:id==='striker'?29:id==='six12'||id==='m1919'?33:id==='mg34'?22:26
+  barrel(q,id==='lewis'?iron:c,y,mitte,r,span)
+  if(perforiert&&!k)lochung(q,y,mitte,r,span-13,Math.ceil(span/27))
+  for(const z of [-vorn,22-bis,8-bis])barrel(q,coal,y,z,r+3,8)
+ }else if(id==='mp40'||id==='mac10'||id==='vz61'){
+  barrel(q,iron,y,mitte,k?15:l?23:19,span)
+  for(let j=0;j<(k?2:l?7:4);j++)barrel(q,coal,y,mitte+span*.47-j*8,24,5)
+  if(id==='mac10')for(const s of seiten)rod(q,leather,[0,-12,-134],[s*9,-88,-147],5)
+ }else{
+  const mat=langholz?id==='mosin'||id==='thompson'?nuss:wood:id==='fal'?0x352f2a:c
+  const w2=langholz?51:id==='fal'?49:60
+  bevel(q,mat,0,3,mitte,w2,56,span,12)
+  if(langholz)holz(q,0,mitte,w2,span)
+  else rippen(q,K,9,mitte,w2,18,span-24,Math.ceil(span/25),.18)
+  if(l)rippen(q,iron,-13,mitte,w2,15,span*.78,10)
+  for(const z of [vorn+11,bis-19])bevel(q,coal,0,4,-z,w2+3,59,12,9)
+  if(['bren','rpd','mag58','m1918','chauchat'].includes(id))barrel(q,iron,-21,-front*.59,12,front*.51)
+  if(id==='thompson')for(let j=0;j<13;j++)barrel(q,iron,y,-front+23+j*7,18,4)
+ }
+ if(['fal','m1918','an94','sg553','stg44','m1919','mag58'].includes(id)){
+  const gas=id==='fal'||id==='stg44'?1:-1
+  bevel(q,iron,0,y+gas*18,24-bis,39,57,20,7)
+  for(let j=0;j<3;j++)barrel(q,iron,y,9-bis-7*j,18,5)
+ }
+ if(id==='bren'||id==='mag58'){
+  const x=id==='bren'?48:55
+  rod(q,iron,[x*.46,0,-267],[x,91,-301],6)
+  rod(q,wood,[x,91,-301],[x,91,-422],15)
+ }
+}
+export function bau100(a,{ironSights,witness,scope}){
+ const {id,body:b}=a,p=arsenal100[id],{front,y,vis,hand,w,r,my,mz}=modell100[id]
+ const f=a.neu={hundert:true,ironY:vis}
+ a.front=front;a.height=y;a.sight=vis;a.off=hand<30?[-22,-71,-17]:[-23,-39,-hand]
+ a.slide=teil(b,'Verschluss')
+ a.lauf=teil(b,'Laufgruppe')
+ const start=hand<30?67:75
+ barrel(a.lauf,iron,y,-(front+start)/2,r,front-start)
+ barrel(a.lauf,coal,y,-front+11,r+1,24)
+ barrel(a.lauf,K,y,-front,r*.78,5)
+ ring(a.lauf,steel,0,y,-front,r*.8,1.3)
+ a.serienRahmen=teil(b,'Seriengehäuse')
+ schale100(a.serienRahmen,a,'none')
+ system(a)
+ if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'].includes(id))
+  rod(b,coal,[0,-57,-22],[0,-26,9],4)
+ if(['lever','tube','pump','cylinder'].includes(p.art)){
+  f.patrone=teil(b,'Ladepatrone')
+  patrone(f.patrone,hand<30?6:11,hand<30?36:59,hand>30)
+  f.patrone.visible=false
+ }
+ if(p.visier.includes('iron')){
+  const vorn=25-front,gleitet=['m92','p210','m1911'].includes(id)
+  const rahmen=gleitet?a.slide:b
+  a.korn=ironSights(rahmen,18,vorn,vis,gleitet?rahmen:a.lauf)
+  const kimme=rahmen.getObjectByName('Offene Visierung')
+  for(const [teil,z,unten] of [[a.korn,vorn,y],[kimme,18,hand<30?12:25]]){
+   const l=vis-12-unten
+   bevel(teil,iron,0,unten+l/2,z,teil===kimme?25:11,l,16,3)
+  }
+  if(id==='bren'){
+   for(const q of [a.korn,kimme]){
+    q.position.x=-41
+    const z=q===kimme?18:vorn
+    rod(q,iron,[41,21,z],[0,vis-17,z],6)
+   }
+  }
+ }
+ if(p.visier.includes('scope')){
+  a.scope=teil(b,'Fernrohr')
+  a.sight=id==='m95'?121:105
+  const z=id==='mosin'?19:-62
+  scope(a.scope,a.sight,z,id==='m95'?259:182)
+  bevel(a.scope,iron,0,id==='m95'?65:51,z,36,48,153,6)
+  if(id==='mosin'||id==='garand'){
+   bevel(a.scope,iron,-31,37,z,11,64,115)
+   box(a.scope,coal,-21,56,z,39,17,91)
+  }
+ }
+ if(my!=null){
+  a.magHome=[0,my,mz]
+  a.mag=teil(b,'Magazin',...a.magHome)
+  a.magHold=magazin100(a.mag,a,p.gun.cap,witness,'standard')
+ }
+ if(!['cylinder','manual'].includes(p.art))
+  legend(b,p.gun.name,-w/2-2,hand<30?-8:-4,-47,hand<30?55:79,hand<30?8:12,-PI/2)
+}

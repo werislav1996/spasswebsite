@@ -5,6 +5,7 @@ import {vec} from './space.js'
 import {naechste,richtungen,schussbild} from './streuung.js'
 import {current,weaponSpec,messweite,cartridge} from './weapons.js'
 import {groups} from './ausruestung.js'
+import {aktiveHand} from './handwahl.js'
 
 // Perspektivische Projektion von Richtungen, ohne Mündungsparallaxe. Die
 // Kamera enthält den aktuellen Zoom, ihre Drehung auch die Blickberuhigung.
@@ -27,6 +28,21 @@ export function schirmkreis(a,yaw,pitch,fov,h){
 function linie(c){
  c.strokeStyle='#0a0c11df';c.lineWidth=3.7;c.stroke()
  c.strokeStyle='#fff9e7';c.lineWidth=1.8;c.stroke()
+}
+export function zielhand(s,kandidaten=naechste(s)){
+ const g=current(s.w)
+ const aktiv=g.akimbo&&g.handwahl&&aktiveHand(s.w,s.t)
+ return aktiv&&kandidaten.find(q=>q.hand===aktiv)||kandidaten[0]
+}
+function gesperrteHaende(c,g,kandidaten,r){
+ for(const h of ['L','R']){
+  if(kandidaten.some(q=>q.hand===h))continue
+  const geladen=h==='L'?g.left:g.mag
+  c.fillStyle=geladen?'#ff926c':'#ffdf8a'
+  c.font='bold 12px monospace';c.textAlign='center';c.textBaseline='middle'
+  c.shadowColor='#0a0c11';c.shadowBlur=2
+  c.fillText(h+(geladen?' ×':' 0'),(h==='L'?-1:1)*(r+21),0)
+ }
 }
 export function fadenkreuz(c,s,camera,h,aim){
  const g=current(s.w),modul=g.under?.active,id=modul?g.support:g.id
@@ -59,7 +75,8 @@ export function fadenkreuz(c,s,camera,h,aim){
  if(aim>=.77&&!g.akimbo&&!modul&&!scheibe)return
  // Auch im Paar zeichnet nur die nächste Hand. Sind beide gerade leer
  // oder verdeckt, bleibt das normale Kreuz wie bei der Einzelwaffe stehen.
- const a=naechste(s)[0]??(g.akimbo?schussbild(s,g,weaponSpec(s.w,g,g.turn),g.turn):null)
+ const kandidaten=naechste(s)
+ const a=zielhand(s,kandidaten)??(g.akimbo?schussbild(s,g,weaponSpec(s.w,g,g.turn),g.turn):null)
  if(!a)return
  const {x,y,A,B,winkel}=schirmkreis(a,-camera.rotation.y,camera.rotation.x,camera.fov,h)
  c.save();c.translate(x,y)
@@ -77,7 +94,7 @@ export function fadenkreuz(c,s,camera,h,aim){
  }else if(modul&&!flinte){
   c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
   c.moveTo(0,3);c.lineTo(0,9)
- }else if(flinte){
+ }else if(flinte&&!g.akimbo){
   // Kompakte Anzeige. Die volle Streuellipse bleibt im Schussbild erhalten.
   const auto=id==='automatik'||(id==='rotation'||id==='aa12')&&g.fireMode==='auto'
   const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)
@@ -105,6 +122,9 @@ export function fadenkreuz(c,s,camera,h,aim){
   if(werfer)for(let i=1;i<=3;i++){c.moveTo(-5+i,r+6+i*7);c.lineTo(5-i,r+6+i*7)}
  }
  linie(c)
+ // Auch bei Schrot gibt es im Paar ein einziges Kreuz. Sein Innenabstand
+ // enthält Ladungsversatz und Kornstreuung. Die Seite bleibt erkennbar.
+ if(g.akimbo&&g.handwahl)gesperrteHaende(c,g,kandidaten,r)
  c.restore()
 }
 // Normiertes Auswerteblatt für den freien Stand. Es vergleicht die

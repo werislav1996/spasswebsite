@@ -5,6 +5,9 @@ const form=(laenge,durchmesser,typ='messing')=>({laenge,durchmesser,typ})
 const klein=form(23,11),kurz=form(32,13),lang=form(52,14,'schulter'),gross=form(72,19,'schulter')
 const schrot=form(58,23,'rot'),wurf=form(67,46,'wurf')
 const sorten={
+ w1887:schrot,hs10:schrot,benelli:schrot,w1897:schrot,striker:schrot,shockwave:schrot,six12:schrot,
+ p08:klein,saa:form(36,13),m1911:kurz,vp9:klein,m92:klein,rhino:form(33,12),p210:klein,
+ ppsh:klein,thompson:kurz,mp40:klein,mac10:kurz,vz61:klein,m95:gross,
  pistol:klein,compact:klein,shield:klein,g18:klein,b93:klein,mp9:klein,fmg9:klein,c96:klein,mp5:klein,
  uzi:klein,mp:kurz,p90:kurz,vector:klein,mp7:kurz,bizon:klein,eagle:kurz,lever:kurz,revolver:form(37,14),
  sw500:form(49,16),m82:gross,fern:gross,s18:form(116,32,'schulter'),
@@ -16,6 +19,13 @@ export const huelse=id=>sorten[id]||lang
 // Auswurffenster an den jeweiligen Gehäusen, nicht am austauschbaren Lauf.
 // Angegeben sind seitlicher Abstand, Höhe und Längsposition.
 export const fenster={
+ w1887:[0,36,-99],hs10:[41,14,96],benelli:[32,13,-99],w1897:[30,13,-97],shockwave:[31,12,-94],
+ p08:[0,26,-57],m1911:[19,14,-64],vp9:[19,13,-40],m92:[0,26,-81],p210:[19,14,-54],
+ ppsh:[0,36,-99],thompson:[29,12,-118],mp40:[28,16,-115],mac10:[26,11,-27],vz61:[0,34,-84],
+ garand:[0,34,-111],fal:[33,15,-106],an94:[35,12,-117],stg44:[32,16,-107],wa2000:[39,11,109],
+ mosin:[27,16,-99],g3:[33,13,-115],sg553:[32,14,-113],mg34:[0,-34,-99],m1919:[0,-34,-123],
+ lewis:[41,14,-129],chauchat:[36,14,-107],m95:[45,19,131],bren:[0,-34,-127],dp27:[0,-34,-124],
+ m1918:[36,11,-133],mag58:[0,-37,-127],rpd:[38,14,-117],
  pistol:[23,12,-62],compact:[22,11,-54],g18:[22,11,-56],b93:[23,12,-64],shield:[23,12,-60],
  mp:[32,13,-96],mp5:[30,13,-93],uzi:[30,14,-32],carbine:[35,12,-101],sg550:[32,13,-106],
  akm:[32,13,-108],mp7:[30,16,-50],p90:[0,-33,99],vector:[33,10,-90],bizon:[31,14,-95],
@@ -35,6 +45,9 @@ export function auswurfpose(a,e){
  if(rohr){
   teil=rohr.g
   p.set(-32,rohr.axis,-46)
+ }else if(a.neu?.kammern){
+  teil=a.neu.kammern[i%a.neu.kammern.length]
+  p.z=-huelse(id).laenge/2
  }else if(id==='sw500'){
   teil=a.neu.plaetze[i].h
   // Nach dem Leeren ist das fest montierte Modell schon ausgeblendet.
@@ -58,10 +71,10 @@ export function auswurfpose(a,e){
  const gruppe=e.index!=null
  const n=Math.sin((e.time??0)*91.7+(i+1)*27.1+id.length)
  if(gruppe){
-  const winkel=(i+.5)*2*Math.PI/(id==='sw500'?5:6)
+  const winkel=(i+.5)*2*Math.PI/(a.neu?.kammern?.length??(id==='sw500'?5:6))
   v.set(.48*Math.sin(winkel)-.22*seite,.55*Math.cos(winkel)+.22,1.56+.32*n)
- }else if(id==='ksg'||id==='p90')v.set(.13*seite,-2.26,.35+n*.17)
- else if(id==='c96')v.set(.62*seite,2.66,.32)
+ }else if(!p.x&&p.y<0)v.set(.13*seite,-2.26,.35+n*.17)
+ else if(!p.x&&p.y>0)v.set(.62*seite,2.66,.32)
  else v.set(Math.sign(p.x)*(2.28+.48*n),1.67+n*.33,.61+n*.25)
  teil.localToWorld(p)
  teil.getWorldQuaternion(lage)

@@ -109,7 +109,7 @@ async function boot(){
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
  let west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,flotte=null
- const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene),arms=createArms(),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(scene),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
@@ -227,7 +227,7 @@ async function boot(){
    last=performance.now()
   }
   else if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'U Umbauen   /   Mausrad · Waffen',duration:3.2})
-  else if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:'U Umbauen · Mausrad oder ⇄ halten für die Waffenauswahl'})
+  else if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':'U Umbauen · Mausrad für die Waffenauswahl'})
  }
  function bugAbbruch(){
   const v=eigeneFahrt(s)

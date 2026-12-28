@@ -16,7 +16,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const {p,w}=s,under=g.under?.active,id=under?g.support:g.id,a=w.aim||0,pair=!!g.akimbo
  const stock=!pair&&g.support!=='none'?g.support:wirksamerSchaft(g)
  const braced=(w.brace||0)>.65&&p.ground!==false&&!p.motion&&p.speed<.36&&!pair
- const knee=['lmg','m60','mg42'].includes(id)&&p.crouch&&p.ground!==false&&p.speed<.36&&!p.motion
+ const knee=['lmg','m60','mg42','mg34','m1919','lewis','chauchat','bren','dp27','m1918','mag58','rpd'].includes(id)&&p.crouch&&p.ground!==false&&p.speed<.36&&!p.motion
  const packets=w.pulses||[]
  const settle=spec.settle*(stock==='angled'?.77:stock==='pad'?.82:1)
  const pause=settle*1.25+spec.rate*.47
@@ -42,7 +42,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
    (stock==='vertical'?.62:stock==='angled'?.9:1)*(braced||knee?.39:1)
  const sustained=sequence*chain
  const plume=sequence*(.73*shock+1.91*chain)
- const cocked=id==='revolver'&&g.alt,precision=['s18','g28','sg550sn','svd','m14ebr','k31','sks'].includes(id)||id==='rifle'||id==='fern'||id==='m82'||id==='vss'
+ const cocked=id==='revolver'&&g.alt,precision=['wa2000','mosin','m95','s18','g28','sg550sn','svd','m14ebr','k31','sks'].includes(id)||id==='rifle'||id==='fern'||id==='m82'||id==='vss'
  const aim=(1-(pair?.32:id==='gatling'?.42:id==='lmg'?.61:.93)*a)*(precision?1-.78*smooth(w.focus||0):1)
  const charge=spec.pellets>1
  const base=spec.spread*.515*(id==='gatling'?1+1.45*smooth(((g.temp||0)-.35)/.65):1)
