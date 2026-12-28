@@ -1,5 +1,5 @@
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
-import {modernisiert} from './werkstatt-vorschlag.js'
+import {modernisiert,frei29a} from './werkstatt-vorschlag.js'
 import {klassen} from './trageplan.js'
 import {config,groups,canLaser,canPair,festeMündung} from './ausruestung.js'
 import {loadTypes,loadName,takesLoad} from './munition.js'
@@ -25,10 +25,15 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  if(modernisiert[id])namen.push('Modernisiert')
+ if(frei29a[id])namen.push('2.9a','Freier Umbau')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
  if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
- const optionen=groups({id,...config({id})}).filter(r=>baugruppen.has(r.key)).flatMap(r=>r.options)
- const zubehoer=optionen.map(o=>o.label)
+ const reihen=groups({id,...config({id})}).filter(r=>baugruppen.has(r.key)||r.key==='extra')
+ const zubehoer=reihen.flatMap(r=>[r.label,...r.options.map(o=>o.label)])
+ const hat=(key,wert)=>reihen.some(r=>r.key===key&&r.options.some(o=>o.value===wert))
+ if(hat('optic','dot'))zubehoer.push('Rotpunktvisier','Red Dot')
+ if(hat('optic','reflex'))zubehoer.push('Reflexvisier')
+ if(hat('barrel','precision'))zubehoer.push('Präzisionslauf')
  if(canLaser(id))zubehoer.push('Laserpointer','Taschenlampe','Leuchte','Licht','Kombimodul')
  if(festeMündung(id)==='suppressor')zubehoer.push('Integrierter Schalldämpfer')
  if(takesLoad(id))for(const k of loadTypes(id))zubehoer.push(loadName(id,k))
@@ -57,7 +62,7 @@ export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const worte=suchworte(suche)
  return modelle.filter(id=>{
-  if(filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false
+  if(filter==='29a'&&!frei29a[id]||filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false
   if(status==='gefunden'&&!funde.has(id)||status==='offen'&&funde.has(id))return false
   return passend(id,worte)
  })

@@ -2,7 +2,7 @@
 
 ## Acht Klassiker modernisieren
 
-Öffne **Archiv → 3D-Werkstatt → Modern · 8**. Wähle ein Modell und klicke auf **Modernisieren**. Die Vorschau zeigt den kompletten Umbau samt Munition. Du kannst jedes Teil ändern und mit **Am Schiessstand testen** sofort ausprobieren. **Übernehmen** speichert den Entwurf für dieses Modell. **Verwerfen** stellt dein bisheriges Profil wieder her.
+Öffne **Archiv → 3D-Werkstatt → Modern · 36**. Wähle einen der acht Klassiker und klicke auf **Modernisieren**. Die Vorschau zeigt den kompletten Umbau samt Munition. Du kannst jedes Teil ändern und mit **Am Schiessstand testen** sofort ausprobieren. **Übernehmen** speichert den Entwurf für dieses Modell. **Verwerfen** stellt dein bisheriges Profil wieder her.
 
 | Modell | Das kannst du ausprobieren |
 | --- | --- |

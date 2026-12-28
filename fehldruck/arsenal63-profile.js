@@ -51,7 +51,7 @@ export const arsenal63={
   {stock:'wood skeleton pad none',griff:'wood rubber',lauf:'SH',mund:bremse,stuetze:'none bipod',visier:'iron dot prism',modus:'auto'}),
  c96:profil('Mauser C96',650,'Kurzwaffen',{standard:10,long:20},
   [.19,.135,4.04,.177,1.92,2.25,37,.014,.642,85],'Ladestreifen vor dem Abzug. Der Holzschaft stabilisiert den Anschlag.',
-  {stock:'none wood',griff:'wood leather',lauf:'SV',visier:'iron ladder'}),
+  {stock:'none wood',griff:'wood leather',lauf:'SV',visier:'iron ladder dot reflex',laser:true,mund:'standard suppressor'}),
  ...arsenal100
 }
 export const neu63=Object.keys(arsenal63)

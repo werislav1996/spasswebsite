@@ -49,7 +49,8 @@ for(const id of ['m1911','m92','p210']){
   hub=Math.max(hub,lokal(glas,p.b).distanceTo(start))
   if(laser)nah(lokal(laser,p.b).distanceTo(ort),0)
  }
- assert(hub>50,id)
+ // Die Aufnahme darf den Hub des Schlittens nur einmal mitmachen.
+ nah(hub,({m1911:35,m92:38,p210:36})[id])
  nah(lokal(glas,p.b).distanceTo(start),0)
 }
 for(const id of neu100.filter(id=>groups({id}).some(r=>r.key==='muzzle'&&r.options.some(o=>o.value==='suppressor')))){

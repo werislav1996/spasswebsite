@@ -4,6 +4,8 @@ import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ p08:[0,-37,79],saa:[-31,-6,99],c96:[-35,-4,149],p210:[0,-40,52],
+ ppsh:[-46,-7,154],thompson:[-46,-8,119],mac10:[-38,-5,68],vz61:[-35,-6,78],
  double:[-53,-14,216],w1887:[-49,-13,206],hs10:[-48,0,176],
  mp40:[-40,-6,201],stg44:[-46,-5,275],garand:[-41,-11,372],mg34:[-46,-7,442],
  m1911:[0,-42,41],m92:[0,-43,48],fal:[-40,-10,287],g3:[-40,-10,264],mag58:[-44,-9,396],
@@ -27,6 +29,7 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ p08:[136,32],p210:[144,35],c96:[155,36],ppsh:[183,49],thompson:[179,51,19,26],
  w1887:[176,57,19,24],hs10:[148,72,23,27],mp40:[160,42],stg44:[188,47],
  garand:[214,46,20,24],mg34:[228,58,24,30],
  vz61:[149,36],

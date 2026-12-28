@@ -1,6 +1,6 @@
 # FEHLDRUCK · Waffenwerkstatt 2.9
 
-Unter **Archiv → 3D-Werkstatt → Gehäuse** stehen bei 98 Waffen die Serienform und mindestens drei Umbauten bereit. Die MP 40 und das StG 44 haben je fünf Alternativen. Zusammen sind es 298 Wechselgehäuse. In der Suche findet auch der Name des Gehäuses die passende Waffe. Brechstange und Schild behalten ihre bisherigen Teile.
+Unter **Archiv → 3D-Werkstatt → Gehäuse** stehen bei 98 Waffen die Serienform und mindestens drei Umbauten bereit. Die MP 40 und das StG 44 haben je fünf Alternativen. In Version 2.9 waren es 298 Wechselgehäuse. [Version 2.9a](WAFFENWERKSTATT-2.9a.md) ergänzt 56 weitere. In der Suche findet auch der Name des Gehäuses die passende Waffe. Brechstange und Schild behalten ihre bisherigen Teile.
 
 ## Sieben neue Gehäuse
 

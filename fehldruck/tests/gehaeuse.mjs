@@ -1,3 +1,4 @@
+import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // Die benutzten Waffen, die Kopie in der Werkstatt und die abgelegte
 // Waffe müssen denselben Rahmen zeigen. Das Original bleibt umkehrbar.
 import assert from 'node:assert/strict'
@@ -24,7 +25,7 @@ for(const id of alle100){
  if(id==='shield'||id==='bar'){assert(!wahl);continue}
  assert.equal(wahl.label,'Gehäuse')
  assert.equal(wahl.options.length,1+Object.keys(gehaeuse[id]).length)
- assert.equal(wahl.options.length,['mp40','stg44'].includes(id)?6:4,id)
+ assert.equal(wahl.options.length,1+anzahlRahmen(id),id)
  const alt=benchModel(id),vorn='Anker · Mündungsaufsatz'
  const name=k=>k==='none'?'Seriengehäuse':'Gehäuse · '+gehaeuse[id][k][0]
  const formen=Object.keys(gehaeuse[id])
@@ -115,5 +116,5 @@ for(const id of alle100){
   if(sitz26.includes(id))assert.equal(schacht.position.z,0,id+' Schacht zurück')
  }
 }
-assert.equal(rahmen,298)
+assert.equal(rahmen,354)
 console.log({rahmen,wechsel,bilder,stuetzen})

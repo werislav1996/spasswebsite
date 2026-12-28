@@ -70,7 +70,10 @@ for(const id of ids){
     if(row.key==='schaft'&&klappbar(value)){
      const n=sichtbar(b,'Schaft · '+value)
      assert(n,id+' '+value)
-     assert.equal(Math.abs(n.rotation.y)>1||n.position.z<n.userData.z-10,geklappt)
+     // Bei Schubschäften bleibt die Führung am Gehäuse und die Kappe fährt ein.
+     const kappe=value==='draht'?'Drahtkappe':value==='telescopic'?'Schubkappe':null
+     if(kappe)assert.equal(sichtbar(n,kappe).position.z < -10,geklappt,id+' '+value)
+     else assert.equal(Math.abs(n.rotation.y)>1,geklappt,id+' '+value)
     }
     if(row.key==='magazine'&&b.getObjectByName('Magazin · standard')){
      const m=sichtbar(b,'Magazin · '+value);assert(m,id+' '+value)
@@ -99,13 +102,15 @@ function pruefeSitz(b,name){
  assert(visier?.parent===b,b.name+' · '+name+' muss am festen Gehäuse sitzen')
  const start=anker.localToWorld(new V(.37,0,.61))
  const ray=new THREE.Raycaster(start,new V(0,-1,0).transformDirection(b.matrixWorld))
- const teile=[...visier.children,...b.children].filter(o=>o.isMesh&&o.geometry.attributes.paint)
+ // Die abnehmbare Schale trägt seit 2.0 die festen Modellflächen.
+ const schale=sichtbar(b,'Seriengehäuse')
+ const teile=[...visier.children,...b.children,...schale.children].filter(o=>o.isMesh&&o.geometry.attributes.paint)
  // Die Oberkante der Kimmenbasis liegt sechs Einheiten unter der Zielachse.
  let innen=0,ende=anker.position.y-6
  for(const hit of ray.intersectObjects(teile,false)){
   const y=b.worldToLocal(hit.point).y
   if(!innen)assert(y>=ende-.01,b.name+' · '+name+' schwebt um '+(ende-y))
-  if(hit.object.parent===b)return
+  if(hit.object.parent===b||hit.object.parent===schale)return
   innen+=Math.sign(hit.face.normal.y)
   ende=y
  }

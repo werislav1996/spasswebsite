@@ -1,9 +1,12 @@
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
 import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
+import {ist29a} from './werkstatt-29a.js'
+import {baueZubehoer29,zeigeZubehoer29} from './arms-zubehoer29.js'
 import {mitLaser,mitLicht} from './werkstatt-teile.js';
 import {groups,capacity} from './ausruestung.js';
 const T=globalThis.THREE;
 const rails={
+ p08:[-75,37],vp9:[-94,33],ppsh:[-86,46],thompson:[-155,50],mac10:[-45,48],vz61:[-63,37],
  w1887:[-68,37],hs10:[-48,87],mp40:[-39,40],stg44:[-75,45],garand:[-239,37],mg34:[-99,64],
  m1911:[-9,31],m92:[-6,34],p210:[-12,26],wa2000:[-64,54],benelli:[-60,50],shockwave:[-65,36],six12:[-47,48],rhino:[-85,43],fal:[-86,39],an94:[-87,39],sg553:[-75,50],mag58:[-99,61],g3:[-81,40],m95:[-73,61],
  s18:[-59,59],xm25:[-34,91],fmg9:[-84,60],svd:[-75,41],m14ebr:[-87,51],g28:[-82,51],
@@ -55,7 +58,7 @@ function glas(g,w,h,ringpunkt){
 }
 // Die Visierachse bleibt für alle Gehäuse auf derselben Höhe. Unter
 // niedrigeren Umbauten reicht der Montagesockel bis in die Schiene.
-const sockelTiefe={garand:23,mp40:22,stg44:21,w1887:16,wa2000:20,m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
+const sockelTiefe={p08:22,ppsh:20,thompson:23,mac10:23,vz61:16,rhino:23,c96:17,garand:23,mp40:22,stg44:21,w1887:16,wa2000:20,m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
  lmg:19,akm:19,sg550:19,scar:18,rivet:18,stgw57:18,ksg:18,mp5:16,uzi:16,
  vector:16,bizon:15,mp7:15,nail:14,mp9:14,spas:13,sw500:12}
 function sockel(g,a,hoehe,laenge){
@@ -381,7 +384,7 @@ function sonderoptik(a,k,y,z){
   const kurz=k==='ring'||k==='reflex',sitz=y+(kurz?28:38),radius=kurz?21:28;
   const g=group(a.optik,0,sitz,z);
   g.name=({thermal:'Wärmebild',carry:'Tragegriffoptik',scope:'Zielglas',reflex:'Reflexrahmen',ring:'Ringvisier'})[k];
-  if(k==='thermal'||['w1887','hs10'].includes(a.id))sockel(g,a,sitz-y,kurz?30:76);
+  if(k==='thermal'||['w1887','hs10','p90','p08','vp9','ppsh','thompson','mac10','vz61','c96','m92','rhino'].includes(a.id))sockel(g,a,sitz-y,kurz?30:76);
   const dicke=kurz?19:k==='carry'?121:98;
   if(k==='carry')tragrohr(g,radius,dicke);
   for(const t of [-1,1]){
@@ -457,11 +460,22 @@ export function railsOn(a){
   }
   a.sights={};
   for(const {value:k} of optics)if(k!=='iron'){
-   if(k==='panorama'||k==='variable'){
+   if(id==='p210'&&k==='reflex'){
+    // Der Rotpunkt fährt auf dem Schlitten. Die Sportbrücke steht am Rahmen.
+    const fix=a.sport29=group(b);fix.name='Visieraufnahme';
+    const steg=group(fix);steg.name='Feste Visierbrücke';
+    const o=sonderoptik({id,optik:steg},k,y,z);
+    for(const seite of [-1,1]){
+     bevel(o.g,iron,seite*23,-43,0,8,48,29,3);
+     bevel(o.g,steel,seite*18,-27,0,13,7,28,2);
+     screw(o.g,seite*27,-58,0,4);
+    }
+    a.sights[k]=o;
+   }else if(k==='panorama'||k==='variable'){
     a.sights[k]={bauen:()=>k==='panorama'?panorama(a,y,z):wechselglas(a,y,z)};
    }else if(k==='scope'&&a.scope){
     a.optik.add(a.scope);a.sights[k]={g:a.scope,y:a.scopeY};
-   }else a.sights[k]=sonderoptik(a,k,y,z)??(k==='ladder'?leiter(a,z):k==='prism'?prisma(a,y,z):reflex(a,k,y,z,gleitet||['mp9','sw500','fmg9','pistol','compact','revolver','eagle','taser','shield','g18','b93'].includes(id)));
+   }else a.sights[k]=sonderoptik(a,k,y,z)??(k==='ladder'?leiter(a,z):k==='prism'?prisma(a,y,z):reflex(a,k,y,z,gleitet||['p08','c96','rhino','vz61','mac10','mp9','sw500','fmg9','pistol','compact','revolver','eagle','taser','shield','g18','b93'].includes(id)));
   }
  }
  if(suppressorLength(id)){
@@ -486,7 +500,7 @@ export function railsOn(a){
   laser.position.set(v.right*1000,a.height+v.up*1000,-a.front+v.back*1000);
   bevel(laser,coal,0,0,29,23,21,52,4);
   if(v.right){
-   const breite=['double','w1887','hs10','mp40','stg44','garand','mg34'].includes(id)?34:16;
+   const breite=['ppsh','thompson','mac10','vz61','saa','c96','double','w1887','hs10','mp40','stg44','garand','mg34'].includes(id)?34:16;
    box(laser,iron,(2+breite/2)*a.side,1,32,breite,22,32);
   }
   else box(laser,iron,0,13,25,20,14,39);
@@ -510,6 +524,7 @@ export function railsOn(a){
   for(const i of [-1,1])box(bruecke,brass,i*12,-13,27,2,6,12);
  }
  a.points={};
+ baueZubehoer29(a);
  for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau',gehaeuse:'Gehäuse',vorderschaft:'Vorderschaft'})){
   const punkt=a.points[name]=group(b);punkt.name='Anker · '+key;punkt.userData.teil=name;
  }
@@ -517,14 +532,29 @@ export function railsOn(a){
   const punkt=a.points[name]=group(name==='carrier'&&a.guard?a.guard:b);punkt.name='Anker · '+key;punkt.userData.teil=name;
  }
 }
+// Beim Ein- und Ausbau wechselt die sichtbare Aufnahme bereits während
+// der Übergabe. Die feste Brücke bleibt vom Schlitten unabhängig.
+export function visierSitz(a,teil){
+ if(a.sport29){
+  a.sport29.visible=!!teil&&teil===a.sights.reflex;
+  a.optik.visible=!a.sport29.visible;
+  if(a.sport29.visible)return a.sport29;
+ }
+ return a.optik;
+}
 export function einrichten(a,g,variant,view){
- const {id}=a,active=g.akimbo?null:visierTeil(a,g.optic),sight=active?.y||a.ironY;
+ // Die MP9 behält im Paar beide Visierhauben. Zielbild und Anschlag
+ // bleiben beim Handwechsel im normalen Akimbo-Modus.
+ const {id}=a,haube=id==='mp9'&&ist29a(g.gehaeuse)&&g.optic==='dot';
+ const active=g.akimbo&&!haube?null:visierTeil(a,g.optic);
+ const sight=!g.akimbo&&active?.y||a.ironY;
  a.sight=sight;
  if(a.visierSteg)a.visierSteg.visible=!!active&&['kurzrahmen','kurzheck'].includes(g.gehaeuse);
  if(a.mechanik)a.mechanik.visible=!active;
  if(a.korn)a.korn.visible=!active;
  if(a.messing)a.messing.visible=variant==='prisma';
  if(a.optik){
+  visierSitz(a,active);
   for(const optic of Object.values(a.sights))if(optic.g)optic.g.visible=optic===active;
   if(active?.lens){
    const u=active.lens.material.uniforms;
@@ -541,6 +571,7 @@ export function einrichten(a,g,variant,view){
   a.laser.name=a.led.visible?'Laser':'Lichtmodul';
   if(a.laser.visible)a.laser.position.x=laserOffset(g,a.side<0?'L':'R',variant).right*1000;
  }
+ zeigeZubehoer29(a,g);
  const z=rails[id]?.[0]??-68;
  a.points.optic.position.set(-3,sight,g.optic==='scope'?z+53:g.optic==='frame'?z-87:z);
  if(active?.zoomring)a.points.zoom.position.set(0,sight+32,z+71);

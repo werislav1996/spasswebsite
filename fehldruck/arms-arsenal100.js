@@ -565,7 +565,7 @@ export function schale100(q,a,wahl){
  }else if(id==='mp40'||id==='mac10'||id==='vz61'){
   barrel(q,iron,y,mitte,k?15:l?23:19,span)
   for(let j=0;j<(k?2:l?7:4);j++)barrel(q,coal,y,mitte+span*.47-j*8,24,5)
-  if(id==='mac10')for(const s of seiten)rod(q,leather,[0,-12,-134],[s*9,-88,-147],5)
+  if(id==='mac10'&&wahl!=='modern29'&&wahl!=='frei29')for(const s of seiten)rod(q,leather,[0,-12,-134],[s*9,-88,-147],5)
  }else{
   const mat=langholz?id==='mosin'||id==='thompson'?nuss:wood:id==='fal'?0x352f2a:c
   const w2=langholz?51:id==='fal'?49:60

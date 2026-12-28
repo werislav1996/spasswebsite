@@ -1,5 +1,6 @@
 // Jede Auswahl beginnt mit der Serienausstattung des jeweiligen Modells.
 // Sie ist kein weiterer Inventargegenstand und setzt keine Freischaltung voraus.
+import {auswahl29a} from './werkstatt-29a.js'
 import {config,groups,validConfig} from './ausruestung.js'
 import {loadTypes} from './munition.js'
 
@@ -114,7 +115,7 @@ export const vorschlaege={
  rpd:v('Die Holzauflage liegt vor der runden Gurttrommel. Der hintere Schaft bleibt in Serienform.',{vorderschaft:'holz'})
 }
 
-// Separate, frei veränderbare Werkstattvorschläge. Diese acht Entwürfe
+// Die acht Klassiker werden um die Vorschläge aus 2.9a ergänzt. Alle
 // verwenden die bestehenden Kennungen, Fundorte und Meisterschaften.
 const umbau=(load,text,teile)=>({...v(text,teile),load})
 export const modernisiert={
@@ -136,10 +137,16 @@ export const modernisiert={
   {optic:'dot',slide:'tactical',laser:'combo',barrel:'long',magazine:'long',muzzle:'suppressor'})
 }
 
+export const frei29a={}
+for(const [id,[modern,frei]] of Object.entries(auswahl29a)){
+ modernisiert[id]={...modern,teile:{...modern.teile,gehaeuse:'modern29'}}
+ frei29a[id]={...frei,teile:{...frei.teile,gehaeuse:'frei29'}}
+}
+
 // Das Profil startet stets auf der Grundwaffe. Die Munitionswahl bleibt
 // erhalten, sofern sie zur Grundwaffe gehört. Ein Sonderumbau wird nie freigeschaltet.
 export function entwurf(id,profil,modern=false){
- const liste=modern?modernisiert:vorschlaege
+ const liste=modern==='frei'?frei29a:modern?modernisiert:vorschlaege
  const vorschlag=liste[id]
  if(!Object.hasOwn(liste,id))throw new RangeError('Unbekanntes Modell')
  const c={...config({id}),...vorschlag.teile}

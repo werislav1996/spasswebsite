@@ -142,6 +142,6 @@ for(const id of alle100){
   }
  }
 }
-assert.equal(umbauten,97)
+assert.equal(umbauten,104) // 97 bisherige Varianten und 7 Magazinformen der UMP45 mit Sichtboden
 assert.equal(fest,18)
 console.log(umbauten,'Heckumbauten,',fest,'fest eingebaute Varianten,',posen,'Armhaltungen geprüft')

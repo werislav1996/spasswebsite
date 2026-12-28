@@ -52,9 +52,9 @@ function migrieren(s){
 }
 const sorten={}
 assert.equal(new Set(modelle).size,100)
-assert.deepEqual(treffer('Laser Unterschall','neu'),['m1911','m92'])
-assert.deepEqual(treffer('Laser Leuchtspur','neu'),['mp40','garand','fal','an94','stg44','g3','sg553','mg34','mag58'])
-assert.equal(treffer('Schalldaempfer','neu').length,17)
+assert.deepEqual(treffer('Laser Unterschall','neu'),['m1911','m92','thompson','mac10','vz61'])
+assert.deepEqual(treffer('Laser Leuchtspur','neu'),['ppsh','mp40','garand','fal','an94','stg44','g3','sg553','mg34','mag58'])
+assert.equal(treffer('Schalldaempfer','neu').length,21)
 for(const id of neu100){
  const g=makeGun(id),c=config(g),optionen=groups(g)
  assert(neu(id).length,id)

@@ -1,5 +1,5 @@
 import {neu100} from './arsenal100-profile.js'
-import {modernisiert,vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
+import {modernisiert,frei29a,vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
 import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
@@ -30,7 +30,7 @@ const html=`
    <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Munition, Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
   <div role="group" aria-label="Modellfilter">
-   <button data-katalog="alle">Alle</button><button data-katalog="modern">Modern · ${Object.keys(modernisiert).length}</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
+   <button data-katalog="alle">Alle</button><button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button><button data-katalog="modern">Modern · ${Object.keys(modernisiert).length}</button><button data-katalog="neu">Neu · ${neu100.length}</button><button data-katalog="akimbo">Akimbo</button><button data-katalog="dmr">DMR</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
  </div>
@@ -104,6 +104,7 @@ const html=`
     <div class="musterwahl">
      <button id="benchVorschau" aria-pressed="false">Vorschau</button>
      <button id="benchModern" hidden>Modernisieren</button>
+     <button id="benchFrei" hidden>Freier Umbau</button>
      <button id="benchUebernehmen" hidden>Übernehmen</button>
     </div>
    </section>
@@ -266,7 +267,7 @@ export function attachBench(onclose,testen,vorschau){
  }
  // Während der Vorschau bearbeiten alle bestehenden Auswahllisten eine
  // eigene Kopie. Nur Übernehmen darf daraus ein Werkstattprofil machen.
- let mods={},ansicht=null,original=null,bearbeitet=false,modern=false
+ let mods={},ansicht=null,original=null,bearbeitet=false,modern=false,rueckkehr=null
  function verwerfen(){
   if(original)mods=original
   original=null;bearbeitet=false;modern=false;status.textContent=''
@@ -277,27 +278,35 @@ export function attachBench(onclose,testen,vorschau){
   for(const k of ['hell','dunkel','flaeche'])probe.style.setProperty('--'+k,'#'+b[k].toString(16).padStart(6,'0'))
   const aktuell=config(g,variant)
   const passt=ziel=>!variant&&Object.keys(ziel).every(k=>ziel[k]===aktuell[k])
-  const neu=modernisiert[id]&&entwurf(id,null,true)
-  const modernMontiert=!aktiv&&neu&&neu.load===g.selected&&passt(neu.config)
-  const zeigeModern=modern||modernMontiert
-  const vorschlag=zeigeModern?modernisiert[id]:vorschlaege[id]
-  const ziel=zeigeModern?neu.config:entwurf(id).config
+  const montiertAls=art=>{
+   const p=entwurf(id,null,art)
+   return (!p.load||p.load===g.selected)&&passt(p.config)
+  }
+  const art=aktiv?modern:frei29a[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
+  const vorschlag=(art==='frei'?frei29a:art?modernisiert:vorschlaege)[id]
+  const ziel=entwurf(id,null,art).config
   const montiert=passt(ziel)
+  const titel=art==='frei'?'Freier Umbau':'Modernisiert'
+  const detail=vorschlag.name||(vorschlag.load?loadName(id,vorschlag.load):b.name)
   const eigen=aktiv&&bearbeitet
-  const teile=eigen?geaendert(id,aktuell,variant):geaendert(id,ziel).filter(t=>t.key!=='grip')
+  const muster=(eigen?aktuell:ziel).grip==='struktur'
+  const teile=eigen?geaendert(id,aktuell,variant):geaendert(id,ziel).filter(t=>t.key!=='grip'||!muster)
   el('Vorschlag').classList.toggle('aktiv',aktiv)
   el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':montiert?'Werkstattvorschlag · montiert':'Werkstattvorschlag'
-  el('Belag').textContent=eigen?'Eigener Entwurf':zeigeModern?'Modernisiert · '+loadName(id,vorschlag.load):b.name
+  el('Belag').textContent=eigen?'Eigener Entwurf':art?titel+' · '+detail:b.name
   el('Grund').textContent=eigen?'Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.':vorschlag.text
   el('Liste').textContent=teile.map(t=>t.teil).join('  /  ')
   el('Liste').hidden=!teile.length
-  probe.hidden=eigen&&g.grip!=='struktur'
-  el('Vorschau').textContent=aktiv?'Verwerfen':modernMontiert?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
+  probe.hidden=!muster
+  el('Vorschau').textContent=aktiv?'Verwerfen':frei29a[id]?'Klassisch':art?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
   el('Vorschau').setAttribute('aria-pressed',String(aktiv))
-  el('Modern').hidden=aktiv||!neu
-  el('Modern').textContent=modernMontiert?'Als Entwurf öffnen':'Modernisieren'
+  el('Modern').hidden=aktiv||!modernisiert[id]
+  el('Modern').textContent=frei29a[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
+  el('Frei').hidden=aktiv||!frei29a[id]
+  el('Vorschlag').classList.toggle('drei',!!frei29a[id]&&!aktiv)
   el('Uebernehmen').hidden=!aktiv
  }
+ el('Frei').onclick=()=>vorschauOeffnen('frei')
  el('Modern').onclick=()=>vorschauOeffnen(true)
  el('Vorschau').onclick=()=>vorschauOeffnen(false)
  function vorschauOeffnen(neu){
@@ -515,6 +524,9 @@ export function attachBench(onclose,testen,vorschau){
  function start(papier){
   if(!gun.value)return
   const probe=original?mods:null
+  // Nur für den direkten Rückweg aus diesem Probelauf. Änderungen am
+  // Schiessstand gelten dort lokal und gelangen nicht ins Archivprofil.
+  rueckkehr=probe?{id:gun.value,mods:probe,modern,bearbeitet,ansicht}:null
   table.stop()
   box.close('probe')
   testen(gun.value,papier,probe)
@@ -529,6 +541,13 @@ export function attachBench(onclose,testen,vorschau){
  open.onclick=()=>{
   funde=waffenfunde()
   mods=profiles(freigegeben);status.textContent=''
-  vorbereiten();box.returnValue='';box.showModal();box.scrollTop=0;refresh(true)
+  vorbereiten()
+  if(vorschau?.vonProbe&&rueckkehr?.id===gun.value){
+   original=mods
+   ;({mods,modern,bearbeitet,ansicht}=rueckkehr)
+   status.textContent='Vorschau · nicht gespeichert'
+  }
+  rueckkehr=null
+  box.returnValue='';box.showModal();box.scrollTop=0;refresh(true)
  }
 }

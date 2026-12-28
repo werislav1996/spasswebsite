@@ -1,3 +1,6 @@
+import {bauKurz29} from './arms-kurz29.js'
+import {bauMP29} from './arms-mp29.js'
+import {kurz29a,mp29a} from './werkstatt-29a.js'
 import {bau100} from './arms-arsenal100.js'
 import {modell100} from './arms-100-daten.js'
 import {fenster,huelse} from './auswurf.js';
@@ -711,5 +714,7 @@ export function firearm(parent,id,side=1){
     }
   }
   kennfarben(a);
+  if(kurz29a.includes(id))bauKurz29(a);
+  if(mp29a.includes(id))bauMP29(a);
   return a;
 }
