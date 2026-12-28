@@ -4,13 +4,13 @@ import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,facette,b
 const T=globalThis.THREE;
 const huelle=new T.BoxGeometry();
 const kunststoff=new T.MeshBasicMaterial({color:0x8af2cf,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
-function klarsicht(g,x,y,z,w,h,d){
+export function klarsicht(g,x,y,z,w,h,d){
  const q=new T.Mesh(huelle,kunststoff);q.name='Klarsichthülle';
  q.position.set(x,y,z);q.scale.set(w,h,d);q.renderOrder=2;g.add(q);
 }
 // Die gesamte Reihe teilt einen Zeichenbereich. Beide Sichtseiten
 // zeigen denselben tatsächlichen Bestand, einschliesslich leerer Hülsen.
-function sichtreihe(g,n,h,d,b,oben=false){
+export function sichtreihe(g,n,h,d,b,oben=false){
  const q=teil(g,'Sichtpatronen');
  for(let i=0;i<n;i++){
   const pos=(i+.5)*h/n,r=.405*h/n;

@@ -325,11 +325,12 @@ function use(s,target,emit){
   p.hp=Math.min(100,p.hp+(limited?28:hard?52:100));p.armor=Math.min(30,p.armor+(limited?6:hard?14:30));f[k]=true;sound(emit,'pickup');return
  }
  if(k.startsWith('ammo')){
-  const count=()=>w.slots.reduce((n,g)=>n+(g?.reserve||0),0),before=count()
+  const count=()=>w.slots.reduce((n,g)=>n+(g?patronen(g):0),0),before=count()
   const factor=(s.difficulty==='hard'?.74:1)*(s.rules?.includes('spar')?.33:1)*(s.rules?.includes('ueberleben')?.5:1)
   supplies(w,false,factor)
-  if(count()===before){hint(emit,'Reserve voll · Kiste bleibt hier');sound(emit,'lootFull',pos);return}
-  s.reachAt=t;sound(emit,'ammoBox',pos);hint(emit,'Reserve +'+(count()-before));f[k]=true;return
+  const plus=count()-before
+  if(!plus){hint(emit,'Reserve voll · Kiste bleibt hier');sound(emit,'lootFull',pos);return}
+  s.reachAt=t;sound(emit,'ammoBox',pos);hint(emit,'Reserve +'+plus);f[k]=true;return
  }
  if(k.startsWith('extinguisher')){
   f[k]=true;s.clouds.push({...pos,until:t+6});sound(emit,'hiss',pos);notice(s,pos,10);return

@@ -191,7 +191,14 @@ function repetieren(a,g,v,art){
  if(id==='an94'){
   const weg=21*hub(age,0,.037,.046,.122)
   f.rolle.position.z=weg;a.lauf.position.z+=weg;a.flash.position.z+=weg
+  // laufBild setzt die Aufnahmen vor jedem Bild wieder auf das Gewinde.
+  // Auch während der Salve müssen Aufsatz und Effekt am Lauf bleiben.
+  if(a.aufsatz?.visible)a.aufsatz.position.z+=weg
+  a.points.barrel.position.z+=weg
+  a.points.muzzle.position.z+=weg
+  a.points.silencer.position.z+=weg
   if(a.hot.visible)a.hot.position.z+=weg
+  if(a.plume.visible)a.plume.position.z+=weg
  }
 }
 function streifen(a,v){

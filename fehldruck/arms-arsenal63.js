@@ -2,7 +2,7 @@
 // Bewegliche Gehäuseteile haben ihre eigenen Anschläge und Kontaktpunkte.
 import {PI,K,coal,iron,steel,nickel,red,brass,wood,leather,box,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js'
 import {beschlaege63} from './arms-beschlaege.js'
-import {teil} from './arms-serie.js'
+import {teil,klarsicht,sichtreihe} from './arms-serie.js'
 import {arsenal63,streifen} from './arsenal63-profile.js'
 const sand=0xb49b71,oliv=0x66724b,blau=0x394b58,mint=0x75e6c8
 // Front, Laufhöhe, Visierhöhe, Handsitz, Aussenradius, Magazinsitz
@@ -29,9 +29,11 @@ export function magazin63(p,a,n,witness,k){
  const f=teil(p,belt?'Gurtkasten':oben?'Obermagazin':seite?'Seitenmagazin':'Magazinkörper')
  if(seite)f.rotation.z=-PI/2
  if(oben)f.rotation.x=PI/2
- const c=belt?oliv:id==='g28'?sand:k==='clear'?0x498481:id==='stgw57'?steel:coal
+ const glas=oben&&k==='clear'
+ const c=belt?oliv:id==='g28'?sand:id==='stgw57'?steel:coal
  const kurve=id==='svd'||id==='stgw57'
- if(kurve){
+ if(glas)klarsicht(f,0,-h/2,0,w,h,d)
+ else if(kurve){
   for(let i=0;i<5;i++)bevel(f,c,0,-h*(i+.5)/5,-i*i*1.35,w,h/5+9,d,5)
  }else bevel(f,c,0,-h/2,0,w,h,d,5)
  bevel(f,iron,0,-h,kurve?-23:0,w+5,11,d+4,4)
@@ -55,8 +57,14 @@ export function magazin63(p,a,n,witness,k){
  }
  const obenauf=teil(f,'Zubringerpatrone')
  patrone(obenauf,4,0,mp||oben?4:7,d*.78)
+ if(glas){
+  // Die Kassette läuft längs über dem Gehäuse. Ihre lokale -Y-Achse
+  // zeigt zur Mündung, auch während des Herausziehens.
+  sichtreihe(f,n,h-13,d,w)
+  return [-16,9,-181]
+ }
  const sichtbar=belt?12:n
- const stand=witness(f,sichtbar,-w/2-2,-6,kurve?-12:0,h-13,k==='clear'?d*.85:d*.46,oben,id==='xm25'?w+4:0)
+ const stand=witness(f,sichtbar,-w/2-2,-6,kurve?-12:0,h-13,d*.46,oben,id==='xm25'?w+4:0)
  if(belt)stand.userData.felder=sichtbar
  if(kurve)stand.rotation.x=.21
  if(id==='xm25')return [-3,-h+6,18]

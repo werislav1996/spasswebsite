@@ -1,5 +1,6 @@
 // Reale Interaktionspunkte, Munitionsbilanzen und Wiederaufnahme.
 import assert from 'node:assert/strict'
+import {stockFor} from '../munition.js'
 import {targetSlot} from '../ausruestung.js'
 import {newGame,step,focus} from '../mission.js'
 import {current,pickup,GUNS,maxReserve,makeGun} from '../weapons.js'
@@ -107,10 +108,29 @@ for(const [key,x,y,z] of [['bow',31.9,0,28],['swap',52.5,0,34.75]]){
  gather(s,silent);assert.equal(m.reserve,90)
 }
 {
+ // Eine einzige fehlende Sorte genügt. Die volle Standardreserve darf
+ // keine weitere Ausgabe aus der bereits benutzten Kiste ermöglichen.
+ const s=start(),g=s.w.slots[s.w.slot]=makeGun('m92')
+ for(const gun of s.w.slots)if(gun){
+  gun.reserve=maxReserve(gun.id)
+  gun.stock=stockFor(gun.id,true,gun.baseLoad)
+ }
+ g.stock.subsonic=0
+ Object.assign(s.p,{x:16.9,z:29.52})
+ aim(s,point(spots.ammo1))
+ const events=[]
+ step(s,{use:true},dt,e=>events.push(e))
+ assert(s.flags.ammo1)
+ assert(events.some(e=>e.text==='Reserve +6'))
+ for(let i=0;i<3;i++)step(s,{use:true},dt)
+ assert.deepEqual([g.reserve,g.stock.subsonic],[75,6])
+}
+{
  const s=start();Object.assign(s.p,{x:16.9,z:29.52})
  aim(s,point(spots.ammo1));assert.equal(focus(s)?.key,'ammo1')
  step(s,{use:true},dt);assert(s.flags.ammo1);assert.equal(current(s.w).reserve,60)
  delete s.flags.ammo1
+ for(const g of s.w.slots)if(g)g.stock=stockFor(g.id,true,g.baseLoad)
  step(s,{use:true},dt);assert(!s.flags.ammo1)
  current(s.w).reserve=4;step(s,{use:true},dt)
  assert(s.flags.ammo1);assert.equal(current(s.w).reserve,60)

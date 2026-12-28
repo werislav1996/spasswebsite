@@ -40,7 +40,7 @@ export function ladeblick(a,p,view){
  const ziel=body.position
  // Die lange Kassette bleibt auch auf schmalen Displays samt Griff im Bild.
  const z=tiefe+eng*(id==='g11'?384:id==='xm25'?168:126)
- ziel.x+=halten*((id==='g11'?x+98*eng:x*(1-.49*eng))-ziel.x)
+ ziel.x+=halten*((id==='g11'?x+139*eng:x*(1-.49*eng))-ziel.x)
  ziel.y+=halten*(y+6*impuls-ziel.y)
  ziel.z-=halten*(z+9*impuls+ziel.z)
  const r=body.rotation

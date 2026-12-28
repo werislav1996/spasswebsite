@@ -8,7 +8,7 @@ import {pumpVersatz,imHeck} from './arms-rahmen.js'
 import {laufspitze} from './muendungsbild.js';
 import {magazinpose} from './magazin-abwurf.js';
 import {auswurfpose} from './auswurf.js';
-import {handarbeit,aermel} from './arms-haende.js';
+import {handarbeit,aermel,heckhaltung} from './arms-haende.js';
 import {arsenal63} from './arsenal63-profile.js';
 import {rueckstoss63,schulter63} from './arms-gesten63.js';
 import {ladeblick} from './arms-ladeblick.js';
@@ -1200,14 +1200,6 @@ export function createArms({vorladen=true}={}){
         // Bei senkrechtem Abgang läge er über der zweiten Trommel.
         const k=ramp(menu.time,.018,.238);
         elbow.lerp(tmp.set(wrist.x+h.side*384,wrist.y-256,wrist.z+311),k);
-      }else if(menu&&h.side>0&&(id==='aug'||id==='famas'||imHeck(id,g.gehaeuse))){
-        // Unter dem Abzug führt der rechte Unterarm steiler nach unten.
-        // So bleibt das hinter dem Griff sitzende Magazin frei.
-        elbow.x=wrist.x+22;elbow.y-=79;elbow.z=wrist.z+206;
-        if(istTrommel(g.magazine)){
-          wrist.x+=(view.left?1:-1)*19;
-          elbow.x=wrist.x+(view.left?1:-1)*151;
-        }
       }
       // Beim Prüfen den Ellenbogen unter den Handballen nehmen.
       // Dadurch führt der Ärmel aus dem Bild, ohne den Griff zu lösen.
@@ -1218,6 +1210,7 @@ export function createArms({vorladen=true}={}){
         const laenge=Math.max(1,(wrist.y-rand*wrist.z+86)/(335+rand*246));
         elbow.lerp(tmp.set(h.side*128,-335,246).multiplyScalar(laenge).add(wrist),view.pruefgriff);
       }
+      if(h.side>0)heckhaltung(right,g,view,elbow,wrist);
       aermel(h,elbow,wrist);
     }
     return w;

@@ -7,6 +7,7 @@ import {wechselMarken} from './arms-zeit.js'
 const klar={
  ppsh:[167,46,17],thompson:[149,43,16],mp40:[170,44,16],mac10:[142,41,15],vz61:[100,37,15],
  fal:[144,76,21],an94:[174,55,18],stg44:[182,58,18],g3:[145,74,21],
+ sg553:[141,61,18],sg550sn:[95,75,21],
  wa2000:[86,75,21],m95:[91,115,28],m1918:[150,78,21],
  mp:[162,48,17],mp5:[166,41,17],vector:[115,44,17],
  carbine:[131,56,18],akm:[168,65,18],scar:[128,63,20],g36c:[150,56,17],
@@ -114,10 +115,12 @@ export function ladebogen(a,g,r,t){
  const halten=!a.neu&&!doppel&&alt&&!r.fast
  function fuehren(p,weg,phase){
   const bogen=Math.sin(Math.PI*phase),vor=weg?1:-1
-  const breite=doppel?76:kurve?42:lang?26:17
+  // Am Heck wird das Magazin unterhalb des Schachts seitlich gefasst.
+  // Vorziehen in Richtung Griff würde es durch das Handgelenk schieben.
+  const breite=hinten?(doppel?112:76):doppel?76:kurve?42:lang?26:17
   p.position.x-=side*breite*bogen
   p.position.y-=(lang?108:doppel?45:28)*bogen
-  p.position.z+=((hinten?-86:0)+(kurve?67:lang?-26:0)*vor)*bogen
+  p.position.z+=(hinten?(doppel?24:halten?32:12):(kurve?67:lang?-26:0)*vor)*bogen
   p.rotation.x+=(kurve?-.48:lang?.19:-.09)*bogen
   p.rotation.y+=side*vor*(doppel?.51:kurve?.28:.14)*bogen
   p.rotation.z+=side*(lang?.33:doppel?-.26:.09)*bogen

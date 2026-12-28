@@ -159,8 +159,11 @@ export function ausgabePose(a,g,w,t,v){
   const seat=drum?.24*pulse(rp,.409,.54,.612,.69):pulse(rp,.43,.54,.612,.69);
   const aussen=reload?.initial&&!reload.fast;
   const old=a.mag,next=a.spare;
-  old.rotation.x+=.55*lift;old.position.z-=53*lift;
-  next.rotation.x+=.66*seat;next.position.z-=37*seat;
+  // Am Heck sitzt der Haken nah am Handgelenk. Die Drehung beginnt
+  // dort mit kürzerem Hebel, besonders mit zwei Kästen in der Hand.
+  const hebel=imHeck(id,g.gehaeuse)?.31:1;
+  old.rotation.x+=.55*lift*hebel;old.position.z-=53*lift*hebel;
+  next.rotation.x+=.66*seat*hebel;next.position.z-=37*seat*hebel;
   if(aussen)next.rotation.z+=.08*seat;
   body.rotation.y+=.197*loading;body.rotation.z-=.16*loading;body.position.z-=59*loading;
   if(empty)a.slide.position.z=67*pulse(rp,.748,.823,.85,.934);

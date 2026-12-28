@@ -207,7 +207,9 @@ export function hand63(a,g,v,main,off,track){
   if(id==='k31')track(main.g,a.slide,48,12,-16,.02,.16,-.07,r?Math.max(hub(p,.012,.083,.189,.276),hub(p,.721,.799,.89,.987)):hub(age,.093,.213,.631,.778))
  }else if(id==='ksg'){
   if(!a.supports[g.support])track(off.g,f.pumpe,-23,-32,0,.036,.15,1.24)
-  if(r)track(off.g,f.patrone,-10,-27,22,.063,.16,-.27,hub(t,.06,.33,r.duration-.29,r.duration))
+  // Seitlich am Patronenboden greifen, damit die aktive Ladeklappe
+  // und die Mitte der Patrone bei beiden Röhren sichtbar bleiben.
+  if(r)track(off.g,f.patrone,-19,-27,22,.063,.16,-.27,hub(t,.06,.33,r.duration-.29,r.duration))
  }else if(id==='sw500'&&r){
   greifen(f.trommel,-24,-22,9,hub(t,.02,.18,r.duration-.2,r.duration))
   const h=r.marks?.filter(m=>m[1]==='shell').reduce((w,[bis])=>Math.max(w,hub(t,bis-.45,bis-.26,bis-.03,bis+.138)),0)

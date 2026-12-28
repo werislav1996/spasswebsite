@@ -30,6 +30,19 @@ function lochung(q,y,z,r,l,n){
  for(const s of seiten)for(let j=0;j<n;j++)for(const h of [-1,1])
   cyl(q,K,s*(r-2),y+h*9,z+(j+.5-n*.5)*l/n,6.5,5,0,0,PI/2)
 }
+// Offener Hitzeschutz. Die vordere Kante bleibt hinter dem kürzesten
+// wählbaren Lauf, auch wenn das Seriengehäuse im Archiv geklont wird.
+function hitzeschutz(q,y,von,bis){
+ const punkt=(i,r,z)=>[Math.cos(i*PI/12)*r,y+Math.sin(i*PI/12)*r,-z]
+ for(let i=0;i<24;i++){
+  const a=punkt(i,21,von),b=punkt(i+1,21,von),c=punkt(i+1,21,bis),d=punkt(i,21,bis)
+  const e=punkt(i,18,bis),f=punkt(i+1,18,bis)
+  facette(q,iron,a,d,c,b)
+  facette(q,steel,d,e,f,c)
+  facette(q,coal,e,punkt(i,18,von),punkt(i+1,18,von),f)
+ }
+ lochung(q,y,-(von+bis)/2,21,bis-von-13,14)
+}
 function trommel(q,r,d,n,shell=false){
  barrel(q,coal,0,0,r,d)
  for(const s of seiten)barrel(q,iron,0,s*(d/2-3),r+2,5)
@@ -107,7 +120,7 @@ export function magazin100(p,a,n,witness,k){
  const w=kurz?26:mp?32:id==='m95'?58:43,d=kurz?33:mp?43:id==='m95'?119:77
  const h=clip?49:kurz?17+(id==='m1911'&&k==='long'?9:Math.max(0,n-8)*2.45):mp?26+4.3*n:51+4.5*n
  const krumm=['an94','stg44','vz61','ppsh','sg553','bren'].includes(id)
- const c=clip?steel:k==='clear'?0x4e8778:id==='sg553'?0x595a43:id==='g3'?iron:coal
+ const c=clip?steel:id==='sg553'?0x595a43:id==='g3'?iron:coal
  if(art==='top')f.rotation.z=PI
  if(id==='an94')f.rotation.z=.11
  if(clip)for(let i=0;i<n;i++){
@@ -138,7 +151,7 @@ export function magazin100(p,a,n,witness,k){
  }
  top.position.y=clip?-4:4
  patrone(top,mp||kurz?4.5:6,d*.81)
- anzeige(clip?-16:-w/2-1,-3,krumm?-.07*h:0,krumm?h*.81:h-5,d*(k==='clear'?.83:.38))
+ anzeige(clip?-16:-w/2-1,-3,krumm?-.07*h:0,krumm?h*.81:h-5,d*.38)
  return [-w/2,(art==='top'?1:-1)*h*.63,krumm?-.08*h:0]
 }
 function hahn(a,z=33){
@@ -354,9 +367,9 @@ function system(a){
  if(id==='sg553'||id==='benelli'||id==='six12'||id==='m95')schiene(b,id==='m95'?51:40,-72,177)
  if(id==='m95'){
   const q=f.bremse=teil(b,'Doppelkammerbremse',0,y,-a.front)
-  for(const z of [5,38,71])bevel(q,iron,0,0,z,114,66,12)
+  for(const z of [7,38,71])bevel(q,iron,0,0,z,114,66,12)
   for(const i of seiten)box(q,coal,0,i*31,38,80,6,77)
-  barrel(q,K,0,-2,14,6)
+  barrel(q,K,0,2,14,6)
  }
  if(id==='an94'){
   const q=f.rolle=teil(b,'Rücklaufgruppe')
@@ -419,9 +432,8 @@ export function schale100(q,a,wahl){
  }
  if(art==='pump'){
   if(l){
-   const span=front-247
-   barrel(q,iron,y,-vorn-span/2,21,span)
-   lochung(q,y,-vorn-span/2,21,span-13,14)
+   const kuerzung=arsenal100[id].lauf.includes('K')?kurz:0
+   hitzeschutz(q,y,vorn,front-Math.max(48,kuerzung+24))
   }else if(!k)bevel(q,iron,0,-3,-vorn,56,64,23,9)
   return
  }
@@ -476,9 +488,12 @@ export function bau100(a,{ironSights,witness,scope}){
  a.lauf=teil(b,'Laufgruppe')
  const start=hand<30?67:75
  barrel(a.lauf,iron,y,-(front+start)/2,r,front-start)
- barrel(a.lauf,coal,y,-front+11,r+1,24)
- barrel(a.lauf,K,y,-front,r*.78,5)
- ring(a.lauf,steel,0,y,-front,r*.8,1.3)
+ // Beim M95 bildet die feste Doppelkammerbremse selbst die Mündung.
+ if(id!=='m95'){
+  barrel(a.lauf,coal,y,-front+11,r+1,24)
+  barrel(a.lauf,K,y,-front,r*.78,5)
+  ring(a.lauf,steel,0,y,-front,r*.8,1.3)
+ }
  a.serienRahmen=teil(b,'Seriengehäuse')
  schale100(a.serienRahmen,a,'none')
  system(a)

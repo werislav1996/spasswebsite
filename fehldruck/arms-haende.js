@@ -1,4 +1,6 @@
 import {join} from './arms-mesh.js'
+import {imHeck} from './arms-rahmen.js'
+import {istTrommel} from './ausruestung.js'
 import {wechselMarken} from './arms-zeit.js'
 
 const ramp=(t,a,b)=>{
@@ -74,6 +76,38 @@ export function handarbeit(a,v,main,off,freieHand){
 }
 
 const ende=new globalThis.THREE.Vector3()
+// Hintere Schächte beginnen hinter der Griffhand (z = 8). Auch die
+// fest eingebauten Schächte von AUG, FAMAS, XM25 und SIX12 nutzen die
+// lokale Waffenachse, damit die Drehung beim Laden den Arm mitführt.
+export function heckhaltung(a,g,view,ellenbogen,gelenk){
+ const umbau=view.install
+ const {id,body,magHome}=a
+ let anteil=magHome?.[2]>80?1:0
+ if(umbau&&a.magHinten){
+  const von=imHeck(id,umbau.before.gehaeuse),nach=imHeck(id,umbau.after.gehaeuse)
+  // Vor dem Einführen Platz schaffen. Erst nach dem Ausheben zurück.
+  if(von!==nach)anteil=nach?ramp(umbau.phase,.08,.28):1-ramp(umbau.phase,.62,.92)
+ }
+ if(!anteil)return
+ const breit=istTrommel(g.magazine)||id==='rotation'&&g.magazine!=='box'||id==='six12'
+ const eng=id==='wa2000'||id==='m95'
+ // Der Handballen bleibt am Abzug. Das Gelenk knickt bei breiten oder
+ // sehr nahen Magazinen nach aussen, der Ellenbogen geht nach vorn.
+ const vorzeigen=view.menu?ramp(view.menu.time,.018,.238):0
+ const x=eng?33:breit?23:17
+ const z=(eng?-38:breit||id==='xm25'?-30:-22)-vorzeigen*21
+ gelenk.add(ende.set(x,0,z).applyQuaternion(body.quaternion).multiplyScalar(anteil))
+ ende.set(breit?275:222,-267,breit?-38:49).applyQuaternion(body.quaternion)
+ // Das Ärmelende soll auch in der seitlichen Werkstattansicht
+ // ausserhalb der Handkamera liegen. Nur den Stoff verlängern.
+ if(view.pruefgriff||vorzeigen){
+  const rand=Math.tan(view.fov*Math.PI/360)
+  const tiefe=Math.max(1,ende.z*rand-ende.y)
+  const streckung=Math.max(1,(gelenk.y-rand*gelenk.z+83)/tiefe)
+  ende.multiplyScalar(1+(Math.min(4,streckung)-1)*Math.max(view.pruefgriff||0,vorzeigen))
+ }
+ ellenbogen.lerp(ende.add(gelenk),anteil)
+}
 export function aermel(h,ellenbogen,handgelenk){
  const {stoff,bund}=h.sleeve
  // Die Stoffbahn endet innerhalb der festen Manschette, unabhängig
