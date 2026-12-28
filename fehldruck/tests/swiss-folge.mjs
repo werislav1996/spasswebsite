@@ -16,13 +16,13 @@ assert.equal(l.frei(),1);assert.equal(l.start(2),null)
 assert.equal(Object.keys(editions).length,5)
 assert(!Object.keys(allEditions).some(k=>k.startsWith('swiss')))
 assert.equal(atlas.slice(0,12).flatMap(m=>m.jobs).reduce((n,[k])=>n+k,0),373+30+60)
-for(const [n,alt,mehr] of [[6,38,30],[10,40,60]]){
+// Der Atlas zählt die ursprünglichen Gruppen. Zusätzliche Fahrzeuge,
+// Werfer und ihre Besatzungen haben eigene, angehängte Platznummern.
+for(const [n,alt,mehr] of [[3,35,6],[6,68,6],[9,38,5],[10,100,9],[11,42,25]]){
  const m=atlas[n-1],sum=liste=>liste.reduce((n,[k])=>n+k,0)
- assert.equal(sum(m.jobs)+sum(m.reserve),alt+mehr)
+ assert.equal(sum(m.jobs)+sum(m.reserve),alt)
  assert.equal(newGame(false,m.id).enemies.length,alt+mehr)
 }
-// Drei zusätzliche Werfer auf dem Anflug ab dem Helideck.
-assert.equal(newGame(false,'swiss09').enemies.length,41)
 assert.equal(atlas.slice(0,12).flatMap(m=>m.reserve).reduce((n,[k])=>n+k,0),96)
 assert.equal(atlas.flatMap(m=>m.jobs).reduce((n,[k])=>n+k,0),397+30+60)
 assert.equal(atlas.flatMap(m=>m.reserve).reduce((n,[k])=>n+k,0),108)

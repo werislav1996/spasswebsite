@@ -2,7 +2,7 @@ import {eyes,face,angle,len,clamp,wall,vec,add,clear} from './space.js'
 import {muzzle,current,weaponSpec} from './weapons.js'
 import {aimHit} from './combat.js'
 import {drohnenBlick,drohnenOrt,kamerarauch,pultGriff,predatorRest,ladezeit,flugtempo,fussgegner,zivilpunkt} from './swiss-adlerauge-drohnen.js'
-import {bilanz} from './swiss-adlerauge-zug.js'
+import {bilanz,wagen} from './swiss-adlerauge-zug.js'
 import {talKoerper} from './swiss-adlerauge-fahrzeuge.js'
 import {treffervisier} from './swiss-trefferbild.js'
 
@@ -202,6 +202,38 @@ function kamera(c,s,w,h,project,mobile,pad,klein,opt){
   c.fillRect(0,0,w,h)
  }
 }
+// Blickrichtung der aktiven Kamera. Innenkreis am bedrohten Techniker,
+// dreieckige Kerbe auf der Seite des Schützen, auch ausserhalb des Bilds.
+function zugwarnung(c,s,w,h,project,klein,opt){
+ const q=s.sw.adlerauge.zug,a=q.angriff
+ if(!a)return
+ const b=drohnenBlick(s)||{...eyes(s.p),yaw:s.p.yaw}
+ const quelle=typeof a.quelle==='string'?s.sw.konvoi.find(v=>v.id===a.quelle):eyes(s.enemies[a.quelle])
+ if(!quelle)return
+ const ziel=a.art==='perron'?zivilpunkt(q,a.ziel):wagen(q,a.ziel)
+ const rest=a.bis-q.zeit
+ const farbe=rest<=3?'#ff7258':gold
+ const delta=angle(face(b,quelle)-b.yaw)
+ c.save()
+ c.translate(w/2,h/2);c.rotate(delta)
+ const r=Math.min(h*.283,w*.31)
+ c.fillStyle=farbe;c.strokeStyle=grund;c.lineWidth=2
+ c.beginPath();c.moveTo(0,-r-12);c.lineTo(-8,-r+3);c.lineTo(8,-r+3);c.closePath();c.fill();c.stroke()
+ c.restore()
+ if(!ziel)return
+ const p=project(ziel)
+ if(!p.visible||p.y<h*.12||p.y>h*.84||kamerarauch(s,b,ziel))return
+ if(a.art==='perron'&&!clear(s,b,ziel,.05))return
+ if(a.art!=='perron'){
+  const d=len(b,ziel),dir={x:(ziel.x-b.x)/d,y:(ziel.y-b.y)/d,z:(ziel.z-b.z)/d}
+  const hit=wall(s,b,dir,d).body
+  if(hit?.kind!=='werksbahn'||hit.x!==ziel.x)return
+ }
+ const radius=(klein?10:14)+(opt.flash?0:Math.sin(s.t*5)*2)
+ c.beginPath();c.arc(p.x,p.y,radius,0,Math.PI*2)
+ c.strokeStyle=grund;c.lineWidth=5;c.stroke();c.strokeStyle=farbe;c.lineWidth=2;c.stroke()
+ zeile(c,Math.max(0,rest).toFixed(1)+' s',p.x,p.y-radius-12,farbe,klein?11:13,67)
+}
 export function adlerAnzeige(c,s,w,h,project,mobile,pad,opt){
  const {drohnen:d,warnung}=s.sw.adlerauge,klein=mobile||w<900||h<500
  c.save();c.textAlign='center';c.textBaseline='middle'
@@ -217,6 +249,7 @@ export function adlerAnzeige(c,s,w,h,project,mobile,pad,opt){
   if(warnung)reflex(c,s,w,h,project,warnung,klein,opt)
   if(verdeckt(s))zeile(c,'MÜNDUNG VERDECKT',w/2,h*.76,gold,klein?12:16,w*.28)
  }
+ if(!d.angriff)zugwarnung(c,s,w,h,project,klein,opt)
  const rest=predatorRest(s)
  if(rest&&(!d.aktiv||d.angriff?.ende!=null))zeile(c,'PREDATOR · '+Math.ceil(rest)+' s',w/2,h*.34,gold,klein?12:16,w*.44)
  strecke(c,s,w,h,!!d.aktiv,klein)

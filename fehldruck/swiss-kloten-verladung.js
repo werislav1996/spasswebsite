@@ -65,6 +65,7 @@ export function klotenBeleg(s,m,emit){
   sw.verladefunk=!sicht
   emit({type:'hint',text:verladeHinweis(s),duration:3.4,kloten:'kulisse'})
   sound(emit,sicht?'camera':'radio',sicht?undefined:ort)
+  if(sw.verkehr)sound(emit,'gateOpen',{x:215,y:1.4,z:230})
   return
  }
  if(sw.abfahrt!=null||s.t-(sw.kulisseAb??-3)<lesedauer||dist(p,N.Fahrzeughalle)>=17.75)return

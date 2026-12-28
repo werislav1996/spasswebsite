@@ -68,7 +68,9 @@ export function verloren(v){
 }
 export function bordziel(s,v,src,dt,emit,log){
  const ziel=eigeneFahrt(s),profil=daten(v),auto=profil===begleitung
- if(!ziel||!profil||!(auto?s.sw.n===3&&ziel.id===(v.id==='swiss03/vorhut'?'car2':'car1'):['heli','tank'].includes(ziel.kind))||ziel.state!=='fahrt'||!ziel.hp){
+ const land=v.anlass==='landjagd'||v.id==='swiss03/vorhut'
+ const passend=auto||land?s.sw.n===3&&ziel?.id===(land?'car2':'car1'):['heli','tank'].includes(ziel?.kind)
+ if(!profil||!passend||ziel.state!=='fahrt'||!ziel.hp){
   verloren(v);return false
  }
  const [reichweite,tempo,,dauer,intervall,drehen]=profil

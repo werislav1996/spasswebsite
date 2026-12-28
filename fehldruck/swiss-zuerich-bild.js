@@ -122,6 +122,7 @@ export function hausTeil(k,b){
   if(!b.fenster)B(x,y,z,w,h,d,0x789db6,8)
   const leiste=(v,H,l,t,col)=>B(x+(breit?v:0),H,z+(breit?0:v),breit?l:w+.061,t,breit?d+.061:l,col)
   const L=breit?w:d,n=Math.ceil(L/1.21)
+  if(b.schaufenster)leiste(0,y-h/2+.32,L,.64,blech)
   if(q==='hoffenster'){
    // Ein breites mittleres Feld gibt die Sicht auf den Hofdurchgang frei.
    for(const v of [-2.02,-1.21,1.21,2.02])leiste(v,y,.066,h,blech)

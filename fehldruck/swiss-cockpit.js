@@ -6,6 +6,7 @@ import {schutzbild} from './swiss-flugschutz-bild.js'
 import {treffervisier,trefferbild} from './swiss-trefferbild.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {modell} from './swiss-cockpit-modelle.js'
+import {werkverkehr} from './swiss-werktross.js'
 import {eigeneFahrt,zivil,achse,vorOrt} from './swiss-fuhrpark.js'
 import {clear,clamp,face,angle,vec as richtung} from './space.js'
 import {aimHit} from './combat.js'
@@ -219,6 +220,19 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  if(s.t-v.hit<.39){
   ctx.strokeStyle='rgba(255,94,43,'+(.64*(1-(s.t-v.hit)/.39))+')'
   ctx.lineWidth=klein?11:18;ctx.strokeRect(0,0,w,h)
+ }
+ if(v.pave&&!um){
+  for(const q of s.sw.konvoi){
+   if(!werkverkehr(q.id)||!vorOrt(q)||!q.hp||q.defekt)continue
+   const p={x:q.x,y:q.y+(q.kind==='truck'?3.3:2.3),z:q.z}
+   vec.set(p.x,p.y,p.z).project(camera)
+   if(vec.z<0||vec.z>1||Math.abs(vec.x)>.92||Math.abs(vec.y)>.76||!clear(s,camera.position,p,.03,false,q.id))continue
+   const x=cx*(1+vec.x),y=cy*(1-vec.y)-basis*1.4
+   ctx.save();ctx.font='bold '+basis+'px monospace'
+   ctx.fillStyle='#141514df';ctx.fillRect(x-basis*2.8,y-basis*.7,basis*5.6,basis*1.4)
+   ctx.fillStyle='#ffc15e';ctx.fillText(q.kind==='truck'?'PASS LKW':'PASS PKW',x,y)
+   ctx.restore()
+  }
  }
  if(v.kind==='tank')feindzeichen(ctx,s,camera,vec,klein)
  if(str)miniatur(ctx,karte,v,klein?w*.228:Math.max(70,w*.096),klein?h*.315:h*.707,klein?9.3:basis)

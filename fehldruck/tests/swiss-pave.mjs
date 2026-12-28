@@ -23,7 +23,8 @@ function beginn(){
    if(eigeneFahrt(s)?.state==='fahrt')throw eingestiegen
   }})
  }catch(e){if(e!==eingestiegen)throw e}
- assert.equal(s.sw.konvoi.length,14)
+ assert.equal(s.sw.konvoi.length,16)
+ assert.deepEqual(s.sw.konvoi.slice(-2).map(v=>v.id),['swiss06/boot6','swiss06/boot7'])
  assert.equal(eigeneFahrt(s)?.pave?.zeit,0)
  return JSON.stringify(s)
 }

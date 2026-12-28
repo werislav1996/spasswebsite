@@ -1,3 +1,5 @@
+import {aufziehen,klingeln,uhrGriff} from './swiss-villa-wache.js'
+import {notice} from './combat.js'
 import {lieferzeichen,r17Lesen} from './swiss-zuerich-r17.js'
 import {nachtspur} from './swiss-nachtspur.js'
 import {oberalpLaden,oberalpSchritt} from './swiss-oberalp-lage.js'
@@ -6,9 +8,9 @@ import {pultAktion,uebernehmen} from './swiss-adlerauge-drohnen.js'
 import {karte,untergrund} from './swiss-karte.js'
 import {len,dist,eyes,clear,sound,angle,face,wall} from './space.js'
 import {türziel} from './swiss-wege.js'
-import {filmgeraet,nachtschicht} from './swiss-reduit-einsatz.js'
+import {filmgeraet,nachtschicht,stromgriff,umlegen} from './swiss-reduit-einsatz.js'
 import {reduitDienstwaffen} from './swiss-reduit-funddienst.js'
-import {startDienst,gefahr} from './swiss-dienst.js'
+import {startDienst,gefahr,zuweisen,pumpenruf} from './swiss-dienst.js'
 import {senderSchritt} from './swiss-sender.js'
 import {einspeisen,nachbau,sendekontrolle,projektorpult} from './swiss-bildbeweis.js'
 import {buchse,ankuppeln,nachziehen} from './swiss-abschleppdienst.js'
@@ -30,6 +32,8 @@ export function vorbereiten(s,id,carry=[]){
  s.sw={v:1,orientierung:0,bau:2,glasplan:1,ortsplan:m.ortsplan??1,ausbau:1,n:m.n,phase:1,reached:1,seat:null,passed:{},doors:m.doors.map(()=>({open:0,ziel:0,used:false,art:'normal'})),
   tram:0,rollweg:0,evidence:false,signal:0,connected:false,breach:0,done:false,carry,route:0,hand:0,meters:0,active:0,repeat:0,bildzeit:0,nochmals:0,
   rows:m.sections.map(name=>({name,m:0,t:0,bildzeit:0,first:null,from:null,end:'',ready:[],arrived:[],acts:0,wait:0}))}
+ if(m.n===1)s.sw.verkehr={nacht:0}
+ if(m.n===2)s.sw.verkehr={gepaeck:0,r17:0}
  if(m.n===1){
   s.items=zuercherWaffen()
   s.sw.quartier=1
@@ -60,6 +64,10 @@ function schaltpunkt(m){
 export function handgriff(s){
  if(unbewaffnet(s))return kofferGriff(s)||türziel(s)
  const sw=s.sw,m=karte(s.op)
+ if(m.n===4||m.n===8){
+  const griff=m.n===4?uhrGriff(s,m):stromgriff(s)
+  if(griff)return griff
+ }
  if(m.n===13)return pultAktion(s)||notziel(s)||türziel(s)
  const ziel=Object.keys(m.routes).length&&fahrt.fahrtZiel(s,m)
  if(ziel)return {...ziel,key:'fahrt',text:ziel.text||ziel.label}
@@ -76,6 +84,8 @@ export function bediene(s,k,emit){
  if(k==='drohne'&&s.sw.n===13)return uebernehmen(s,emit)
  if(k==='waffenkoffer')return ausruesten(s,emit)
  const m=karte(s.op)
+ if(k==='wecker'&&m.n===4)return aufziehen(s,m,emit)
+ if(k==='strom'&&m.n===8)return umlegen(s,m,emit,pumpenruf)
  if(k==='fahrt'){fahrt.einsteigen(s,m,emit);return true}
  if(k!=='sendung')return false
  if(m.n===12)return handgriff(s)?.key==='sendung'&&einspeisen(s,m,emit)
@@ -208,9 +218,19 @@ export function verlauf(s,vor,i,dt,emit){
  }
  if(unbewaffnet(s))return
  if(m.n===13)return bahnhof(s,m,emit,abschnitt)
+ if(m.n===4)klingeln(s,m,emit,notice)
  if(m.n<=4)nachtspur(s,m,emit)
  if(m.n===9)oberalpSchritt(s,emit)
- if(m.n===8)nachtschicht(s,dt,emit)
+ if(m.n===8){
+  nachtschicht(s,dt,emit)
+  if(!sw.umleitung&&!sw.evidence&&len(p,m.nodes.Kabelgang)<9){
+   if(sw.gerettet===8)umlegen(s,m,emit,pumpenruf,true)
+   else if(!sw.stromhinweis){
+    sw.stromhinweis=true
+    emit({type:'hint',text:'Kabelgang · am Schaltschrank den Pumpendienst ablenken oder durch die Maschinenhalle',duration:5})
+   }
+  }
+ }
  if(m.n===1&&sw.tram>.86&&Math.hypot(p.x-20.5,p.z-167)<36)sw.ansageAb??=s.t
  const zone=untergrund(m,p.x,p.z,p.y,true)
  if(!sw.seat&&zone&&Math.abs(zone.y-p.y)<1.25){
@@ -226,7 +246,7 @@ export function verlauf(s,vor,i,dt,emit){
  if(m.n===1&&r17Lesen(s))return
  if(m.n===12&&sw.connected&&sw.signal<1){
   abschnitt(s,5,emit,'Original eingespeist')
-  sendekontrolle(s,m,emit)
+  sendekontrolle(s,m,emit,zuweisen)
  }
  if(sw.connected&&sw.signal<1&&m.n===5){
   if(sw.bergung?.offen)return nachziehen(s,dt,emit)
@@ -235,8 +255,13 @@ export function verlauf(s,vor,i,dt,emit){
   senderSchritt(s,pos,emit)
   ankuppeln(s,emit)
   if(sw.bergung?.offen)return
+  const teil=Math.floor(sw.signal*3)
   if(!sw.unterbruch&&!gefahr(s,pos))sw.signal=1
   else if(!sw.unterbruch)sw.signal=Math.min(1,sw.signal+dt/65)
+  if(sw.signal<1&&teil<Math.floor(sw.signal*3)){
+   sound(emit,'radio',pos)
+   emit({type:'hint',text:teil?'Letzter Bildteil · Ufertreppe und Kai sichern':'Zweiter Bildteil · Zugang vom Kehrplatz sichern',duration:3})
+  }
   if(sw.signal===1){sw.sendestart=s.t;sound(emit,'camera');emit({type:'hint',text:'Die Spur wird vom Pass überlagert. Zum Seehangar!',duration:4})}
  }
  if(m.n===12&&sw.signal===1&&sw.abzug==null&&p.x>119&&p.y>=19.55)sw.abzug=s.t

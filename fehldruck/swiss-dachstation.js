@@ -8,7 +8,7 @@ export const dachDaten={
  car2:['m82',.19,670,104,0]
 }
 export const dachWaffe=v=>v?.kind==='car'&&!!v.dach&&Object.hasOwn(dachDaten,v.id)
-export const geleitWaffe=v=>v.kind==='car'&&['swiss03/verfolger','swiss03/R1','swiss03/vorhut'].includes(v.id)
+export const geleitWaffe=v=>v.kind==='car'&&['swiss03/verfolger','swiss03/R1','swiss03/vorhut','swiss03/dorf','swiss03/hof'].includes(v.id)
 export function dachEinbau(v){
  if(v.kind!=='car'||!Object.hasOwn(dachDaten,v.id)||v.dach!==undefined)return
  v.dach={seite:0,hoehe:0,sperre:false,blockiert:false,bekannt:false}

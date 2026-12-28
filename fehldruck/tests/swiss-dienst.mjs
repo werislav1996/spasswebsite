@@ -10,7 +10,8 @@ import {stand,len,eyes,dist} from '../space.js'
 import {sitz,ausstieg} from '../swiss-fuhrpark.js'
 import {debugDienst,dienstSchritt,validSwissDienst} from '../swiss-dienst.js'
 import {transportTreffer} from '../swiss-konvoi.js'
-import {posten,luftbesetzung} from '../swiss-dienstplan.js'
+import {posten,luftbesetzung,verstaerkungen} from '../swiss-dienstplan.js'
+import {werkposten} from '../swiss-thun-dienst.js'
 const stumm=()=>{},dt=1/120
 const punkt=({x,y,z})=>({x,y,z})
 const eingabe={x:0,z:0,dx:0,dy:0}
@@ -148,7 +149,8 @@ for(let n=1;n<=bis;n++){
   ['Sprungschanze','heavy'],['Schneefeld','heavy'],['Waldweg Ost','heavy']])
  if(n===10)assert.deepEqual(luft.filter(p=>p.fahrzeug?.kind==='heli').map(p=>[p.fahrzeug.id,...p.rollen]),[
   ['begleitheli','watch','heavy'],['transportheli','watch','escort','hunter','patrol'],['westheli','watch','heavy']])
- const regulär=[...posten[n].flat(),...luft].reduce((sum,q)=>sum+q.rollen.length,0)
+ const neu=n===11?werkposten:verstaerkungen[n]||[]
+ const regulär=[...posten[n].flat(),...luft,...neu].reduce((sum,q)=>sum+q.rollen.length,0)
  if(n===10)assert.deepEqual([regulär,s.enemies.length-regulär],[101,8])
  assert.equal(s.enemies.length,regulär+m.reserve.reduce((sum,[k])=>sum+k,0))
  assert.equal(s.sw.reserve.length,3)
@@ -164,6 +166,5 @@ for(let n=1;n<=bis;n++){
  personen+=regulär;reservisten+=s.enemies.length-regulär
  console.log(s.op,regulär+' Dienstposten, '+(s.enemies.length-regulär)+' Reservisten, '+s.sw.konvoi.length+' Fahrzeuge')
 }
-// Die Verstärkung in Schattenried stellt neun weitere Dienstposten.
-// Die acht Reservisten dort bleiben eine eigene Gruppe.
-if(bis===12){assert.equal(personen,475);assert.equal(reservisten,96)}
+// Werkdienst Thun und die Zusatzbesatzungen in Mittelland, am See und am Pass.
+if(bis===12){assert.equal(personen,475+25+6+6+2);assert.equal(reservisten,96)}

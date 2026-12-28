@@ -106,12 +106,19 @@ export function swissMenue({begin,menu,dialog,state}){
    kopf('SWISSMAN   /   '+m.time+'   ·   '+m.zone,kapitel(m),()=>{menu('swissman');öffnen()})
    const freigabe=startwaffenFreigeben()
    if(freigabe)add('strong',freigabe)
-   if(q.n===13)add('strong',q.gerettet+' von 8 gerettet')
+   if(q.n===13){
+    add('strong',q.gerettet+' von 8 gerettet')
+    if(q.gerettet===8)add('p','Alle Techniker sind durch. Sie schalten im Réduit den Wartungsweg für dich frei.')
+   }
    if(q.n===4&&sw.belegort){
     const quelle={Schnitt:'Vorschau im Schnitt',Regie:'Kontrollbild in der Regie',Aufnahmeraum:'Klappe vor der Kulisse'}
     add('p','Original gesichert · '+quelle[sw.belegort])
    }
-   add('p',q.n===10?flugbericht(s,q.carry)+' '+m.result:m.result)
+   if(q.n===6){
+    add('strong','Nachschub gestoppt · '+(2-q.carry.length)+' von 2')
+    add('p',q.carry.length?'Martin folgt der Spur der Werftfahrzeuge in die Schlucht. An der Steinbrücke ist mit Verstärkung zu rechnen.':
+     'Die Passstrasse bleibt ohne Nachschub. Die Kennfarbe am Kai führt Martin zur Schlucht.')
+   }else add('p',q.n===10?flugbericht(s,q.carry)+' '+m.result:m.result)
    add('small',Math.round(sw.meters)+' m   /   '+clock(sw.bildzeit||sw.active)+' aktiv   /   '+clock(sw.nochmals||sw.repeat)+' erneut gespielt   /   '+s.stats.kills+' Abschüsse')
    if(nachfolger(q.n)&&!q.probe){
     const next=atlas[nachfolger(q.n)-1]

@@ -115,6 +115,11 @@ export function mittellandKurse(m,{P,W,N,L}){
  m.konvoi.kolonne=hofkurven([...spur(teil(m.routes.car1,'Viadukt','Leuchttafel'),2.5),{x:2676,y:0,z:1.4},
   {x:2711.9,y:0,z:-3.52},{x:2716,y:0,z:-5.82},{x:2719,y:0,z:-15},N.Aussenring,N.Nordtor,
   {x:3001,y:0,z:-27},{name:'Ringausfahrt',x:3005,y:0,z:4},...spur(teil(m.routes.car2,'Hofausfahrt','Kuppe'),2.5)])
+ // Die Seitenpatrouillen biegen über die vorhandenen Nebenstrassen ein.
+ // Die Sperre endet rechts der Mitte, links bleibt Platz für das ganze Auto.
+ m.konvoi.dorf=spur(folge(teil(spange,'Dorfstrasse','Dorfende'),teil(land,'Dorfende','Feldkurve')),-1.8)
+ m.konvoi.hof=spur(folge(teil(hof,'Mostweg','Hofausfahrt Ost'),teil(obst,'Hofausfahrt Ost','Feldkurve')),-1.8)
+ m.konvoi.forst=[N.Forstzufahrt,{x:4556,y:4,z:92},{x:4552,y:4,z:85.8}]
  m.konvoi.vorhut=spur(teil(m.routes.car2,'Hofausfahrt','Forstweg'),0)
  m.konvoi.obst=spur(folge(teil(m.routes.obst,'Hofausfahrt','Obstweide'),hof,teil(m.routes.obst,'Hofausfahrt Ost','Forstweg')),0)
 }

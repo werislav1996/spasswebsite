@@ -63,13 +63,23 @@ export function einspeisen(s,m,emit){
  if(q.sendeschritt===2)emit({type:'swissSave',beleg:true})
  return true
 }
-export function sendekontrolle(s,m,emit){
+export function sendekontrolle(s,m,emit,zuweisen){
  const q=s.sw
  senderSchritt(s,m.nodes.Bildtechnik,emit)
  if(q.sendeschritt!==2||q.unterbruch||!fernbild(s))return
  q.sendeschritt=3;q.signal=1;q.sendestart=s.t
  sound(emit,'camera')
- emit({type:'hint',text:'Der Platz sieht die Gegenüberstellung. Zur Dachterrasse!',duration:4})
+ // Der öffentliche Vergleich ist bestätigt. Der letzte Trupp verlässt
+ // die Sendetechnik und versucht, beide Terrassenzugänge abzuriegeln.
+ let angriff=false
+ for(const e of s.enemies){
+  if(!e.hp||e.board||e.ko||e.disarmed||e.escaped||e.resigned||e.amKabel)continue
+  const steg=e.sw.herkunft==='Seitensteg'
+  if(!steg&&e.sw.reserve!=='R3'&&!(e.sw.herkunft==='Dachterrasse'&&e.kind==='radio'))continue
+  zuweisen(s,e,steg?['Seitenausgang']:['Publikumsfoyer','Terrassentreppe'])
+  angriff=true
+ }
+ emit({type:'hint',text:angriff?'Vergleich auf Sendung · Gegenangriff am Terrassenaufgang!':'Der Platz sieht die Gegenüberstellung. Zur Dachterrasse!',duration:4})
  emit({type:'swissSave',beleg:true})
 }
 export function belegstand(q){

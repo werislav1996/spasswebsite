@@ -1235,6 +1235,13 @@ function confirm(s,e){
  if(s.op==='tower'&&s.flags.lift&&e.group===3&&e.home.z<16&&e.home.y===10)return
  e.spotted=true;s.stats.detections=(s.stats.detections||0)+1
 }
+// Freie Sicht über die Schlucht. Sämtliche Sicht-, Deckungs- und
+// Geschossproben behalten denselben Grenzwert für den jeweiligen Posten.
+function passweite(s,e){
+ if(s.sw?.n!==7)return 0
+ if(e.kind==='sniper')return 102
+ return e.sw?.rolle==='heavy'&&['Strassengalerie','Steinbrücke'].includes(e.sw.herkunft)?62:0
+}
 function sense(s,e,dt,emit){
  const p=s.p,f=s.flags,t=s.t,d=dist(e,p),boss=e.kind==='boss'
  const unlit=!boss&&(s.op?editions[s.op]?.lamps||[]:lamps).some(b=>s.damage?.[b.damageId]&&dist(b,p)<b.radius&&b.y>p.y&&b.y-p.y<9)
@@ -1245,7 +1252,7 @@ function sense(s,e,dt,emit){
  const lit=glint||torch||s.beacon?.until>t&&len(p,s.beacon)<9.4&&clear(s,eyes(p),s.beacon,.11)||beam&&!beam.blocked&&((p.x-beam.x)/3.6)**2+((p.z-beam.z)/2.65)**2<1
  const dark=!boss&&!lit&&(f.power&&e.group===3||unlit&&p.speed<3.8||darkAt(s,p)||s.armory===5&&emergency(s,p)),alerted=e.state==='combat'||t<e.heardUntil
  const villa=s.op==='swiss04'&&!alerted
- const limit=(dark?10:e.kind==='sniper'?46:e.sw?.rolle==='ausguck'?44:alerted?39:33)*(p.crouch&&!alerted?.60:1)*(villa?.49:1)
+ const limit=(dark?10:passweite(s,e)||(e.kind==='sniper'?46:e.sw?.rolle==='ausguck'?44:alerted?39:33))*(p.crouch&&!alerted?.60:1)*(villa?.49:1)
  // Die Träger schauen ihren Gehweg entlang. Beim Lesen bleibt der Blick
  // auf den Händen. Ein Reiz oder der Nahbereich hebt die Einschränkung auf.
  const schicht=e.sw?.dienst
@@ -1355,7 +1362,7 @@ export function fireBack(s,e,src,aim,boss,emit,job){
  const pellet=id==='double'||id==='pump',rays=pellet?(id==='double'?7:5):1
  const scatter=(job?.spread||0)*(angeschlagen(e,'arm')?1.86:1),side=vec(e.yaw+Math.PI/2)
  const visible=smokeFree(s,src,p)&&clear(s,src,p,.03,!!s.sw)
- const limit=job?Math.min(job.range,Math.max(d+6,12)):Math.max(d+6,12)
+ const limit=job?Math.min(passweite(s,e)||job.range,Math.max(d+6,12)):Math.max(d+6,12)
  const ends=[],raysInFlight=focusTick(s),damage=job?.damage??(boss?22:e.kind==='sniper'?13:7)
  let strikes=0,whiz
  for(let i=0;i<rays;i++){
@@ -1631,7 +1638,7 @@ function entscheidungen(s,dt,emit,auftrag){
     if(q){e.flank=q;e.peekAt=t+.81;e.think=0;e.route=[]}
    }
    if(!melee&&!boss&&count<(s.difficulty==='easy'?2:4)&&suppress(s,e,job,emit)){count++;continue}
-   const inRange=melee?d<(boss?2.95:unarmed?1.51:1.84)&&Math.abs(e.y-p.y)<1.3:d<(job?.range||42)
+   const inRange=melee?d<(boss?2.95:unarmed?1.51:1.84)&&Math.abs(e.y-p.y)<1.3:d<(passweite(s,e)||job?.range||42)
    if(e.wind){
     if(t>=e.wind){
      const aim=e.aim,src=eyes(e)
@@ -1688,7 +1695,7 @@ function entscheidungen(s,dt,emit,auftrag){
    }else if(e.visible&&inRange&&t>=e.shot&&count<(s.difficulty==='easy'?2:4)&&Math.abs(angle(face(e,p)-e.yaw))<.21){
     if(!melee&&!boss&&!clearLane(s,e))continue
     const brace=e.shoulderUntil>t?.24:angeschlagen(e,'arm')?.21:e.armUntil>t?.13:0
-    e.raise=t;e.wind=t+((boss?melee?.78:.89:melee?.52:job?job.ready:e.kind==='sniper'?.66:.35)+brace)*reaction(s)
+    e.raise=t;e.wind=t+(passweite(s,e)&&d>45?.47:0)+((boss?melee?.78:.89:melee?.52:job?job.ready:e.kind==='sniper'?.66:.35)+brace)*reaction(s)
     // Nur der erste Abzug einer Salve belegt ein Fenster. Die Kadenz der
     // Waffe selbst und der Zeitpunkt des bereits angekündigten Ziels bleiben fest.
     if(!melee&&!boss){

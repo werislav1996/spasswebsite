@@ -471,5 +471,20 @@ const verstaerkt=[...schutzdienst,
  einsatz(4,'Vorfeld','westtrupp','van',18,'Die Westzufahrt besetzen','watch hunter escort'),
  einsatz(6,'Nordhalle','nordtrupp','van',78,'Den Nordzugang verstärken','watch escort hunter')
 ]
+// Erweiterungen immer hinter den bisherigen Sitznummern anfügen.
+// Kontrollpunkte ohne Erweiterung behalten ihre ursprüngliche Besatzung.
+export const verstaerkungen={
+ 3:[
+  {...auto('Hintergasse','Über die Dorfstrasse einscheren','watch heavy','dorf','car',[],'landjagd',{bleiben:true,tempo:21}),phase:6},
+  {...auto('Lagerplatz','Über den Obsthof einscheren','watch heavy','hof','car',[],'landjagd',{bleiben:true,tempo:23}),phase:6},
+  {...auto('Forstzufahrt','Den Waldweg sperren','watch heavy','forst','apc',[],'landjagd',{bleiben:true,tempo:8}),phase:6}
+ ],
+ 6:[
+  einsatz(2,'Seearm','boot6','boat',15,'In der Seemitte abfangen',boot,{bleiben:true,tempo:16}),
+  einsatz(3,'Steilufer','boot7','boat',126,'Aus der Nordbucht queren',boot,{bleiben:true,tempo:17})
+ ],
+ 9:[{...auto('Flugplatzrand','Die Landebahn sichern','watch heavy','piste','snow',[],'piste',
+  {bleiben:true,tempo:9,passkurs:[{x:2869,y:0,z:7},{x:2891,y:0,z:7}]}),phase:5}]
+}
 export const luftbesetzung=sw=>sw.schutzflug===1&&sw.n===9?talwache:
  sw.schutzflug===1&&sw.n===10?(sw.verstaerkung?verstaerkt:schutzdienst):sw.dienstVersion===3?luftposten[sw.n]:[]

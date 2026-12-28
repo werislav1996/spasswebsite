@@ -48,12 +48,18 @@ export function verglasen(m){
    const f=feld(u,v,l,H,Math.min(w,d)+.021)
    if(!villa&&!haus)f.zeichnen=true
   }
+  // Der feste Sockel bleibt auch nach Glasbruch sichtbar und fängt tiefe Schüsse ab.
+  if(b.schaufenster){
+   leiste(0,-h/2+.32,L,.64)
+   ys[0]+=.64
+  }
   for(const a of xs)leiste(a,0,pfosten,h)
   for(const a of ys)leiste(0,a,L,.074)
   for(let i=1;i<xs.length;i++)for(let j=1;j<ys.length;j++){
    const l=xs[i]-xs[i-1]-pfosten,H=ys[j]-ys[j-1]-.074
    if(l<=0||H<=0)continue
-   feld((xs[i-1]+xs[i])/2,(ys[j-1]+ys[j])/2,l,H,Math.min(.041,w,d),id+i+'-'+j)
+   const scheibe=feld((xs[i-1]+xs[i])/2,(ys[j-1]+ys[j])/2,l,H,Math.min(.041,w,d),id+i+'-'+j)
+   if(b.schaufenster)scheibe.schaufenster=b.schaufenster
   }
  }
  for(const [i,{a,x,z,L,s,von,bis}] of (m.stegScheiben||[]).entries()){
@@ -80,6 +86,15 @@ export function glasbruch(s,hit,emit){
  emit({type:'damage',id:b.damageId,kind:'pane',level:1,pos,normal})
  emit({type:'impact',mat:'glass',kind:'sglass',pos,normal,force:5,damageId:b.damageId})
  emit({type:'sound',name:'glass',pos,detail:{scheibe:true}})
+ if(b.schaufenster){
+  // Das Sicherheitsglas zerfällt bis zur unteren Leiste des getroffenen Felds.
+  // Die benachbarten Scheiben und die Zarge bleiben als Deckung erhalten.
+  for(let i=0;i<4;i++){
+   const u=(i-1.5)*.21
+   emit({type:'impact',mat:'glass',kind:'sglass',normal,force:3,
+    pos:{x:b.x+u*b.w,y:b.y+(i%2?.32:-.31)*b.h,z:b.z+u*b.d}})
+  }
+ }
  return true
 }
 export function glasbild(k,m,bewegt){

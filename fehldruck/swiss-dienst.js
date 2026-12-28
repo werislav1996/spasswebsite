@@ -3,7 +3,7 @@ import {werkposten,werkGueltig,werkSchritt,einruecken} from './swiss-thun-dienst
 import {passauftrag,passliste,passplan,passkurs,passstand,torwarnung} from './swiss-werktross.js'
 import {talSchritt} from './swiss-adlerauge-tal.js'
 import {buchse} from './swiss-abschleppdienst.js'
-import {beobachteWeg,kabelarbeit} from './swiss-sender.js'
+import {beobachteWeg,kabelarbeit,zugriff} from './swiss-sender.js'
 export {gefahr,stoert} from './swiss-sender.js'
 import {planeDienst,postOrt,schicht,pruefeSchicht,unterbreche} from './swiss-schicht.js'
 export {dienstPunkte} from './swiss-schicht.js'
@@ -11,7 +11,7 @@ import {einsatzbereit as mobil} from './impact-pose.js'
 // Standorte werden nur hier, vor der ersten Eingabe, besetzt. Im Spiel und
 // beim Wiederantritt bleiben Instanz, Array-Index und Personenkennung stabil.
 import {enemies,injure,fireBack} from './combat.js'
-import {posten,ersatz,alteBesetzung,fussrolle,aussenposten,platzposten,luftposten,luftbesetzung} from './swiss-dienstplan.js'
+import {posten,ersatz,alteBesetzung,fussrolle,aussenposten,platzposten,luftposten,luftbesetzung,verstaerkungen} from './swiss-dienstplan.js'
 import {luftzeit,luftplanGueltig,alarmstart,ausP2} from './swiss-luftdienst.js'
 import {stellen,streifen} from './swiss-postenorte.js'
 import {fahrdienst,abfahrt,abflug,konvoiSchritt,protokoll,konvoiGrenzen} from './swiss-konvoi.js'
@@ -140,13 +140,14 @@ function aufstellen(s,m,d,phase,reserve){
  }
  return gruppe
 }
-const zusatzdienst=sw=>sw?.werk?werkposten:luftbesetzung(sw)
+const zusatzdienst=sw=>sw?.werk?werkposten:sw.erweiterung?[...luftbesetzung(sw),...verstaerkungen[sw.n]]:luftbesetzung(sw)
 export function startDienst(s,map,carry=[]){
  const {sw}=s,n=sw.n
  if(!posten[n]||!ersatz[n])throw Error('Dienstplan '+s.op)
  s.enemies=[];s.schutzplan=2
  if(sw.bau!=null)sw.besetzung=2
  if(luftposten[n])sw.dienstVersion=3
+ if(verstaerkungen[n])sw.erweiterung=1
  if([6,9,10].includes(n))sw.schutzflug=1
  if(n===10&&sw.bau===2)sw.verstaerkung=1
  Object.assign(sw,{reserve:[],konvoi:[],meldungen:[],protokoll:[],funk:{}})
@@ -166,6 +167,16 @@ export function zuweisen(s,e,ziele){
  e.einsatz=ziele.slice();e.befehl=0;e.think=0;e.route=[]
  delete e.wartet;delete e.dispatch
 }
+// Die Pumpenaufsicht kann beim Umlegen schon auf eine frühere
+// Funkmeldung reagiert haben. Auch dann gilt der neue Weg zum Kabelgang.
+export function pumpenruf(s,emit){
+ const r=s.sw.reserve[1]
+ if(r.status==='bereit')auftrag(s,r,'Stromausfall im Kabelgang',emit)
+ for(const i of r.ids){
+  const e=s.enemies[i]
+  if(aktiv(e)&&mobil(e)&&!e.disarmed)zuweisen(s,e,['Kabelgang','Montageweg','Maschinensaal'])
+ }
+}
 function auftrag(s,r,quelle,emit){
  if(r.status!=='bereit')return
  const leute=r.ids.map(id=>s.enemies[id]).filter(aktiv)
@@ -174,6 +185,7 @@ function auftrag(s,r,quelle,emit){
  const v=s.sw.konvoi.find(q=>q.id===r.wagen)
  if(v&&!v.hp&&v.bleiben){r.status='ausgefallen';return}
  if(s.sw.n===8&&r.nr===3){
+  if(s.sw.evidence)emit({type:'hint',text:'Nachtschicht rückt über die Nottreppe vor · Lastenlift oder Archiv nutzen',duration:4})
   // Ein vorhandener Türposten hört denselben Liftmotor am Bergportal.
   const oben=s.enemies.find(e=>aktiv(e)&&e.sw.herkunft==='Bergportal'&&e.sw.wache===0&&mobil(e))
   if(oben){
@@ -271,11 +283,13 @@ function ausgeloest(s,r,map){
     clear(s,eyes(funk),eyes(s.p)))return 'Sichtmeldung · '+funk.posten
  }
  if(r.geräusch)return r.durchsage?'Durchsage aus der Servicehalle':'Lärm am Dienstort'
+ if(sw.n===7&&r.nr===2&&sw.brueckenalarm)return 'Hinterhalt an der Steinbrücke'
  if(a==='signal'&&sw.connected)return 'Kamera angeschlossen'
  if(a==='start'&&sw.belegt==='heli'&&sw.seat==='heli')return 'Abheben'
  if(a==='landung'&&sw.passed.heli)return 'Landung'
  if(sw.n===6&&r.nr===2&&sw.seat==='heli'&&s.p.x>2320&&sw.ride.flotte.some(v=>v.tief))return 'Hafeneinfahrt'
  if(a==='fahrt'&&sw.seat==='tank')return 'Motorentest'
+ if(sw.n===8&&sw.evidence&&r.nr===3)return 'Kopie entnommen'
  if(a==='lift'&&(sw.belegt==='lift'||sw.ride?.flotte.some(v=>v.id==='lift'&&v.state==='ruf')))return 'Liftmotor'
  if(a==='abzug'&&abflug(s))return 'Bildwagen fährt ab'
  if(a==='sicht'){
@@ -381,10 +395,18 @@ function dienstMeldungen(s,map,emit){
   }
   if(map.n===12&&s.sw.signal===1)fernsehbild(s,map,e,emit)
   if(gesendet(s,e))melden(s,e,emit)
-  if(s.sw.connected&&!e.kabelruf&&(s.sw.n===5||s.sw.n===12)&&e.sw.phase>=4&&e.sw.phase<=5&&!e.sw.reserve){
-   e.kabelruf=true
-   const ziel=s.sw.n===5?'Bildwagen':'Bildtechnik'
-   if(!e.sw.rang&&(e.sw.wache===0||e.board)&&len(e,map.nodes[ziel])<82)zuweisen(s,e,[ziel])
+  if(s.sw.connected&&!e.kabelruf&&!e.sw.reserve){
+   if(map.n===5&&s.sw.signal<1){
+    const gruppe=zugriff(e)
+    if(gruppe&&s.sw.signal>=gruppe.ab&&!e.disarmed){
+     e.kabelruf=true
+     zuweisen(s,e,gruppe.weg)
+     protokoll(s,e.posten,'Zugriff · '+e.sw.herkunft,e,e.id)
+    }
+   }else if(map.n===12&&e.sw.phase>=4&&e.sw.phase<=5){
+    e.kabelruf=true
+    if(!e.sw.rang&&!e.sw.wache&&len(e,map.nodes.Bildtechnik)<82)zuweisen(s,e,['Bildtechnik'])
+   }
   }
   if(e.sw.rang&&e.state==='combat'&&!e.rueckzug&&(e.hit>0||e.shotAt!=null||len(e,s.p)<7)){
    e.rueckzug=true;e.wind=0;e.burstLeft=0;e.cover=null
@@ -405,13 +427,46 @@ function dienstMeldungen(s,map,emit){
   if(grund)auftrag(s,r,grund,emit)
  }
 }
+function brueckendienst(s,emit){
+ const sw=s.sw
+ if(sw.brueckenalarm||s.p.y<34||s.p.x<54||s.p.x>134)return
+ sw.brueckenalarm=true
+ // Die Kehre schickt ihre Sicherung über die Passstrasse. Bereits
+ // gefallene oder entwaffnete Posten werden nicht ersetzt.
+ for(const e of s.enemies){
+  if(!aktiv(e)||!mobil(e)||e.board||e.disarmed||e.sw.reserve)continue
+  if(e.sw.herkunft==='Kehre')zuweisen(s,e,['Steinbrücke'])
+  if(e.sw.herkunft==='Obere Galerie'&&sw.carry.length)zuweisen(s,e,['Kehre','Steinbrücke'])
+ }
+ const anzahl=sw.carry.length
+ const text=['Steinbrücke · Sicherung an der Kehre beachten',
+  'Hinterhalt · Ein Fahrzeug von der Werft ist auf der Passstrasse',
+  'Hinterhalt · Beide Fahrzeuge von der Werft sind auf der Passstrasse'][anzahl]
+ emit({type:'hint',text,duration:4})
+}
 export function dienstSchritt(s,map,dt,emit){
+ if(map.n===7)brueckendienst(s,emit)
  if(map.n===10)platzSchritt(s,dt,emit,zuweisen)
  dienstMeldungen(s,map,emit)
  if(map.n===13){talSchritt(s,dt,emit);return}
  if(s.sw.werk)werkSchritt(s,dt,emit)
  for(const v of s.sw.konvoi){
   if(v.zustand!=='bereit'||v.anlass==='reserve')continue
+  if(v.anlass==='landjagd'){
+   if(s.sw.seat!=='car2')continue
+   const {x,z}=s.p
+   const sperre=v.id==='swiss03/forst'
+   if(sperre?x>=4140:x<4010&&(v.id==='swiss03/hof'?x>=3510&&z>35:x>=3790&&z< -35)){
+    abfahrt(s,v,emit)
+    emit({type:'hint',text:sperre?'Radpanzer am Forstweg · links vorbeifahren':
+     z>0?'Schütze am Obsthof · Ausweichroute durch die Mosterei':'Schütze in der Hintergasse · über den Postplatz ausweichen',duration:4})
+   }
+   continue
+  }
+  if(v.anlass==='piste'){
+   if(s.sw.seat==='heli'&&s.p.x>=2590)abfahrt(s,v,emit)
+   continue
+  }
   if(v.anlass==='werk'){
    if(einruecken(s,v))abfahrt(s,v,emit)
    continue
@@ -782,9 +837,10 @@ export function validSwissDienst(s,map){
  if(sw?.schutzflug!==undefined&&(sw.schutzflug!==1||![6,9,10].includes(sw.n)||sw.n!==9&&sw.dienstVersion!==3))return false
  if(sw?.verstaerkung!==undefined&&(sw.verstaerkung!==1||sw.n!==10||sw.schutzflug!==1))return false
  if(sw?.werk!==undefined&&!werkGueltig(s))return false
+ if(sw?.erweiterung!==undefined&&(sw.erweiterung!==1||!neu||!verstaerkungen[sw.n]||sw.n!==3&&sw.schutzflug!==1))return false
  const zusatz=zusatzdienst(sw)
  if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!wundstand(s)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
-   !Array.isArray(sw.konvoi)||sw.konvoi.length>(sw.verstaerkung?22:zusatz.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
+   !Array.isArray(sw.konvoi)||sw.konvoi.length>(sw.verstaerkung?22:sw.n===6&&sw.erweiterung?16:zusatz.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
  const mengen=posten[sw.n].map(gr=>gr.reduce((n,q)=>n+q.rollen.length,0))
  const reg=mengen.reduce((sum,n)=>sum+n,0),max=reg+map.reserve.reduce((sum,r)=>sum+r[0],0)+zusatz.reduce((sum,d)=>sum+d.rollen.length,0)

@@ -37,13 +37,13 @@ function falsch(s,f){
  assert.equal(lesen(JSON.stringify(q)),null,'Ungültiger Stand akzeptiert · '+String(f))
 }
 function bestand(n){
- const op=n===6?'swiss06':'swiss10',basis=n===6?38:40,plus=n===6?30:60
- const s=newGame(false,op),crew=s.enemies.slice(basis),anzahl=n===6?14:20
+ const op=n===6?'swiss06':'swiss10',basis=n===6?38:40,plus=n===6?36:69
+ const s=newGame(false,op),crew=s.enemies.slice(basis),anzahl=n===6?16:22
  s.difficulty='normal'
  assert.equal(s.sw.dienstVersion,3)
  assert.equal(s.sw.konvoi.length,anzahl)
  assert.equal(s.enemies.length,basis+plus)
- assert.equal(crew.filter(e=>e.board).length,n===6?20:46)
+ assert.equal(crew.filter(e=>e.board).length,n===6?26:52)
  assert.equal(new Set(s.enemies.map(e=>e.posten)).size,s.enemies.length)
  assert.equal(new Set(s.sw.konvoi.map(w=>w.id)).size,anzahl)
  assert.equal(s.sw.reserve.length,3)
@@ -57,7 +57,7 @@ function bestand(n){
  }
  for(const e of crew.filter(e=>!e.board))for(const p of [e,e.sw.runde])assert(stand(s,p.x,p.y,p.z,.34),e.posten+' Stand')
  if(n===6){
-  assert.equal(s.sw.konvoi.filter(w=>w.kind==='boat').length,6)
+  assert.equal(s.sw.konvoi.filter(w=>w.kind==='boat').length,8)
   assert.equal(s.sw.konvoi.filter(w=>w.kind==='ferry').length,1)
   assert.deepEqual(v(s,'boot3').sitze,[9,10])
  }else{

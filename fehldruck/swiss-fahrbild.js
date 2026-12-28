@@ -1,7 +1,7 @@
 // Ein kaltes, abgestelltes Auto hat weder die Silhouette noch die Scheiben
 // des Vorfeldbusses. Sämtliche Masse beziehen sich auf die Fahrzeugmitte.
 import {black,charcoal,steel,light,paper,red,ox} from './world-ink.js'
-import {bewegteBauten} from './swiss-requisiten.js'
+import {bewegteBauten,dienstort} from './swiss-requisiten.js'
 import {kennfarbe,torwarnung} from './swiss-werktross.js'
 const R=Math.PI/2,honig=0xffb74d
 export function personenkraftwagen(k,x,y,z,a,i,fahrer=false){
@@ -76,7 +76,51 @@ export function transporter(k,x,y,z,panne,bewegt){
  k.end()
  bewegt.push((s,o)=>l.visible=o.motion||s.t%1.35<.64)
 }
+function fahrendeLadung(k,id,bewegt){
+ const {x,y,z}=dienstort(id,0),g=k.begin(x,y,z)
+ const B=(u,v,w,...a)=>k.box(x+u,y+v,z+w,...a)
+ if(id==='nacht'){
+  personenkraftwagen(k,x,y,z,R,5,true)
+  for(const seite of [-1,1])B(2.33,.76,seite*.66,.06,.14,.38,0xffebc3,12)
+ }else{
+  const r17=id==='r17'
+  for(const a of r17?[0]:[0,-3.2,-6.4]){
+   const l=r17?5.4:2.8
+   B(a,.44,0,l,.32,1.79,steel,6)
+   B(a,.63,0,l,.1,1.84,honig,11)
+   for(const j of [-1,1])for(const i of [-1,1]){
+    k.cyl(x+a+j*l*.31,.33,z+i*.8,.65,.23,.65,black,0,R)
+    k.cyl(x+a+j*l*.31,.33,z+i*.8,.32,.25,.32,light,6,R)
+   }
+   if(!a){
+    const cab=r17?1.92:.66
+    B(cab,1.08,0,1.45,.83,1.72,honig,6)
+    B(cab,1.58,0,1.31,.45,1.6,charcoal,8)
+    B(cab,1.83,0,1.48,.08,1.73,paper)
+    B(cab,1.94,0,.17,.18,.18,honig,12)
+    if(r17){
+     B(-.77,1.86,0,3.7,2.34,1.97,paper)
+     for(const i of [-1,1]){
+      B(-.77,1.91,i,3.66,.9,.03,ox)
+      k.sign('R 17',x-.77,1.91,z+i*1.021,2.55,.64,i>0?0:Math.PI,paper,ox)
+     }
+    }else B(-.72,.84,0,1.1,.4,1.68,honig)
+   }else{
+    B(a+1.59,.39,0,.5,.14,.12,steel)
+    for(let j=0;j<3;j++)for(let i=0;i<2;i++)
+     B(a-.84+j*.84,.85+i*.43,0,.8,.4,1.58,[0x934633,0x4c667a,0x394341][(j+i)%3],6)
+   }
+  }
+ }
+ k.end()
+ bewegt.push(s=>{
+  g.visible=!!s.sw.verkehr
+  if(g.visible)g.position.x=dienstort(id,s.sw.verkehr[id]).x
+ })
+}
 export function kontrolleBild(k,m,bewegt){
+ if(m.n===1)fahrendeLadung(k,'nacht',bewegt)
+ if(m.n===2)for(const id of ['gepaeck','r17'])fahrendeLadung(k,id,bewegt)
  if(m.n===7){
   transporter(k,-259,1,-21,true,bewegt)
   const kontrolle=k.begin()

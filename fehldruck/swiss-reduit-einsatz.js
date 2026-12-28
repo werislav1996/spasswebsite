@@ -1,3 +1,21 @@
+import {clear,eyes,len,sound} from './space.js'
+import {oeffnen} from './swiss-wege.js'
+
+// Der Trennschalter sitzt an der Südseite des Schaltschranks im Kabelgang.
+export const schalter={x:6.57,y:1.37,z:25.11}
+export function stromgriff(s){
+ if(!s.sw.umleitung&&!s.sw.evidence&&len(eyes(s.p),schalter)<3.2&&clear(s,eyes(s.p),schalter,.03))
+  return {key:'strom',pos:schalter,text:'Notstrom umlegen · Wartungsbrücke öffnen'}
+}
+export function umlegen(s,m,emit,pumpenruf,fern=false){
+ if(s.sw.umleitung||!fern&&!stromgriff(s))return false
+ s.sw.umleitung=true
+ pumpenruf(s,emit)
+ for(const d of m.doors)if(['Pumpenraum','Wasserwerk','Schaltnische'].includes(d.to))oeffnen(s,d.id,emit)
+ sound(emit,'shortCircuit',schalter)
+ emit({type:'hint',text:(fern?'Techniker schalten die Pumpen ab':'Notstrom aktiv')+' · Wartungsbrücke frei',duration:4})
+ return true
+}
 // Die ersten Sekunden in der Prüfspur liegen ausserhalb der Sicht der
 // Hallenwache. Die Dienstuhr läuft auch beim Laden eines Stands weiter.
 export function nachtschicht(s,dt,emit){

@@ -206,6 +206,20 @@ function terrasse(k,m,bewegt){
  for(const x of [157.04,172.96])B(x,18.49,-14.6,.38,24.18,.43,schiefer,6)
  B(165,25.76,-14.58,16.23,.34,.54,schiefer,6)
  signaltafel(k,bewegt,165,30.5,-14.4,0,17.18)
+ // Der öffentliche Bildschirm spiegelt sich nach der Sendung in den
+ // Fenstern der beiden Brückenhäuser. Das Licht wandert von Haus zu Haus.
+ for(const seite of [-1,1])for(let j=0;j<4;j++){
+  const x=178.39+j*3.1,z=18+seite*49.38
+  const reihe=k.begin(x,24,z)
+  for(let i=0;i<3;i++){
+   const y=20.67+i*3.88
+   B(x,y,z,1.54,2.16,.045,(i+j)%3?warm:0x9ddad8,12)
+   B(x,y,z-seite*.032,.084,2.19,.045,schiefer,6)
+   B(x,y+.23,z-seite*.032,1.56,.082,.046,schiefer,6)
+  }
+  k.end()
+  bewegt.push(s=>{reihe.visible=s.sw.abzug!=null&&s.t-s.sw.abzug>j*.54+(seite+1)*.52})
+ }
 }
 
 function morgenrot(k,bewegt){

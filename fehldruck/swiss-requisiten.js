@@ -119,6 +119,40 @@ const haltepunkt=k=>10*k*(2-k)+11.5
 function begrenzung(kind,x,y,z,w,h,d){
  return {kind,x,y,z,w,h,d,mat:'metal',left:x-w/2,right:x+w/2,low:y-h/2,high:y+h/2,back:z-d/2,front:z+d/2}
 }
+// Die Front, Ladung und Achsen benutzen dieselbe Verschiebung wie die
+// Trefferkörper. Das Ende jeder Strecke ist ein freier Abstellplatz.
+const dienste={
+ nacht:{start:-40,ende:87,z:172.5,y:4,zeit:13.5,teile:[[0,4.7,1.59,2]]},
+ gepaeck:{start:125,ende:236,z:105,y:0,zeit:24,teile:[[0,2.9,1.86,1.8],[-3.2,2.8,1.57,1.84],[-6.4,2.8,1.57,1.84]]},
+ r17:{start:215,ende:249,z:230,y:0,zeit:10,teile:[[0,5.4,3.06,2.06]]}
+}
+export function verkehrGueltig(q){
+ if(q.verkehr===undefined)return true
+ const ids=q.n===1?['nacht']:q.n===2?['gepaeck','r17']:[]
+ return ids.length>0&&q.verkehr&&Object.keys(q.verkehr).length===ids.length&&
+  ids.every(k=>Number.isFinite(q.verkehr[k])&&q.verkehr[k]>=0&&q.verkehr[k]<=1)&&(!q.verkehr.r17||q.evidence)
+}
+export function dienstort(id,u){
+ const {start,ende,y,z}=dienste[id]
+ return {x:start+(ende-start)*u*u*(3-2*u),y,z}
+}
+function ladung(id,u){
+ const {x,y,z}=dienstort(id,u)
+ return dienste[id].teile.map(([dx,w,h,d])=>begrenzung(id,x+dx,y+h/2,z,w,h,d))
+}
+function verlegen(s,dt){
+ const q=s.sw,f=q.verkehr
+ if(!f)return
+ for(const id in f){
+  if(f[id]>=1||id==='nacht'&&q.phase<4||id==='gepaeck'&&s.p.z<55||id==='r17'&&!q.evidence)continue
+  const u=Math.min(1,f[id]+dt/dienste[id].zeit)
+  const teile=ladung(id,u)
+  const block=p=>teile.some(b=>p.y<b.high&&p.y+1.8>b.low&&Math.abs(p.x-b.x)<b.w/2+.48&&Math.abs(p.z-b.z)<b.d/2+.48)
+  if(block(s.p)||s.enemies.some(e=>e.hp>0&&!e.board&&!e.escaped&&block(e)))continue
+  f[id]=u
+  cache.delete(q)
+ }
+}
 // Die Durchfahrt öffnet erst nach der Sichtkontrolle am Seitenfenster.
 // Arm, Bremsweg und Fahrzeug bleiben auch ausserhalb der Sicht simuliert.
 function kontrolle(q,u){
@@ -145,6 +179,7 @@ export function bewegteBauten(s){
   if(s.sw.n===2){
    const f=s.sw.fluchtweg||0,h=3.96*(1-zollHub(f))
    if(h>.001)boxen.push(begrenzung('szoll',206,3.96-h/2,362,8.08,h,.18))
+   if(s.sw.verkehr)boxen.push(...ladung('gepaeck',s.sw.verkehr.gepaeck),...ladung('r17',s.sw.verkehr.r17))
    boxen.push(limousine(f))
   }
   cache.set(s.sw,{u,ab:s.sw.fluchtweg,boxen})
@@ -154,10 +189,11 @@ export function bewegteBauten(s){
  const f=zeit((s.sw.tram||0)),o=zeit((s.sw.rows?.[2]?.t||0)/1.81),h=6.71*(1-o)
  const wagen=begrenzung('stram',haltepunkt(f),5.65,176.52,12,3.3,2.6)
  const arm=begrenzung('sschranke',-66,1.026,123.04+h*.5,.19,.163,Math.max(.015,h))
- return [wagen,arm]
+ return s.sw.verkehr?[wagen,arm,...ladung('nacht',s.sw.verkehr.nacht)]:[wagen,arm]
 }
 export function verkehr(s,dt){
  const q=s.sw
+ if(q?.verkehr)verlegen(s,dt)
  if(q?.n===2||q?.n===8){
   // Auch nach dem Laden alter Abfahrten ist der originale Zeitpunkt
   // massgeblich. Ein Halt des Wagens unterbricht den Torantrieb nicht.

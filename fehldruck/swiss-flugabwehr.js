@@ -12,8 +12,9 @@ const plan={
  10:[[90,16,29],[96,48,59],[99,76,85],[87,29,34,true],[89,58,63,true]]
 }
 const verstaerkt=[...plan[10],[100,32,40],[101,62,69],[102,81,94,true]]
-const fenster=sw=>sw.verstaerkung?verstaerkt:plan[sw.n]
-const vorrat=sw=>sw.n===10?fenster(sw).length:4
+const seenord=[...plan[6],[62,97,109],[64,163,175]]
+const fenster=sw=>sw.verstaerkung?verstaerkt:sw.n===6&&sw.erweiterung?seenord:plan[sw.n]
+const vorrat=sw=>sw.n===10||sw.n===6&&sw.erweiterung?fenster(sw).length:4
 const erfassen=3.4,flugzeit=3.1,laden=5.5
 const punkt=({x,y,z})=>({x,y,z})
 const rohr=e=>({x:e.x,y:e.y+1.37-(e.duck||0),z:e.z})

@@ -14,6 +14,8 @@ const see={
  boot1:[[685,-382],[574,-135],[516,20],[585,26],[720,122],[880,119],[984,143],[1132,152]],
  boot2:[[482,30],[433,99],[455,55],[626,41],[785,50],[940,78],[1085,115]],
  boot4:[[1220,171.3],[1240,143],[1280,36],[1341,-27],[1390,-55],[1450,-83],[1497,-34],[1575,-14],[1744,96],[1950,209],[2200,252],[2260,275]],
+ boot6:[[704,145],[598,106],[506,64],[411,92],[340,72]],
+ boot7:[[1865,-86],[1792,-33],[1681,64],[1665,125],[1790,195],[1960,230]],
  boot5:[[1802,-222],[1703,-123],[1634,-45],[1604,12],[1607,90],[1767,140],[1973,207],[2085,262],[2090,275]],
  begleitheli:[mole,[...mole,17],[1175,104,21],[1048,75,24],[1062,24,26],[1199,75,25],[1266,137,28],[1290,252,24],[1194,271,18],[1064,235,17],[1005,122,21],[1048,62,16],[1170,75,17],[...mole,18],mole],
  transportheli:[werft,[...werft,17],[2256,230,21],[2167,231,19],[2110,258,14],[...slip,11],slip]
@@ -73,7 +75,7 @@ export function alarmstart(s,v){
  v.alarmflug=true;v.kurs=alarmbogen()
  return true
 }
-const seeSchutz=new Set(['R1','R2','boot1','boot2','boot3','boot4','boot5','begleitheli','streife','radpanzer'])
+const seeSchutz=new Set(['R1','R2','boot1','boot2','boot3','boot4','boot5','boot6','boot7','begleitheli','streife','radpanzer'])
 const abwehr=new Set(['panzer1','panzer2','schuetze1','schuetze2','begleitheli','streife1','streife2'])
 export function luftauftrag(n,id,plan,sitze,schutz=false){
  const neu=n===10&&schutz&&schutzkurse[id]

@@ -67,6 +67,16 @@ function zugFaehig(s,e){
  const fahrer=s.enemies[v.sitze[0]]
  return fahrer?.hp>0&&fahrer.board===v.id&&v.fahrt<v.kurs.length
 }
+// Der Brückenkopf, die Seitengassen und die Treppe vom Kai haben
+// getrennte Zugänge. Der Vorlauf reicht für den Weg vom Ufer nach oben.
+export function zugriff(e){
+ switch(e.sw.herkunft){
+  case 'Zollhalle':case 'Kehrplatz':return {ab:.23,weg:['Kehrplatz','Bildwagen']}
+  case 'Schiffskai':return {ab:.46,weg:['Kaiweg','Brückenkopf','Bildwagen']}
+  case 'Perrondach':return {ab:.56,weg:['Zollhalle','Kehrplatz','Bildwagen']}
+  case 'Brückenkopf':case 'Geländer':return {ab:0,weg:['Bildwagen']}
+ }
+}
 export function gefahr(s,p){
  for(const e of s.enemies){
   if(!wirksam(e,s.t))continue
@@ -77,6 +87,11 @@ export function gefahr(s,p){
    continue
   }
   if(e.stall>.91||e.queueAt!=null&&s.t-e.queueAt>1.6)continue
+  if(s.sw.n===5&&s.sw.connected&&s.sw.signal<1){
+   const gruppe=zugriff(e)
+   // Bereits ausgeschaltete Gruppen erzwingen keine Wartezeit.
+   if(gruppe&&(s.sw.signal<gruppe.ab||e.einsatz&&s.sw.signal<gruppe.ab+.27))return true
+  }
   if(len(p,e)<=27&&Math.abs(e.y-p.y)<1.7&&zugang(s,e,p))return true
   // R3 kann auch über den Vorplatz oder den Projektorgang unterwegs sein.
   // Nur ein weiterhin vorankommender Trupp mit echtem Auftrag zählt.

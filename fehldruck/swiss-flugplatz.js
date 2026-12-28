@@ -244,7 +244,28 @@ export function platzSchritt(s,dt,emit,erteile){
  }
  aufbieten(s,f,erteile,emit)
 }
+// Auftragstext, Zielraute und die H-Taste teilen dieselbe Entscheidung.
+// Die Schutzaufgabe endet auch bei einem Teilerfolg oder einem Ausfall.
 export function flugauftrag(s){
+ const info=fluglage(s),f=von(s)
+ if(f?.alt||info.ergebnis==='offen')return info
+ const bilanz=f.trupp?info.gerettet+' von 3 im Westhangar':info.ergebnis==='sicher'?'Crew in Sicherheit':'Crew ausgefallen'
+ const weiter=(abschnitt,text,ziel)=>({...info,abschnitt,text,ziel,
+  auftrag:bilanz+' · '+text})
+ if(info.fertig)return weiter('aufstehen','Fernstation verlassen',null)
+ const geleit=info.marker.find(m=>m.art==='geleit')
+ if(geleit)return weiter('geleit','Geleit nach Thun stoppen',geleit)
+ const gruppe=info.gegenangriff?.gruppen||[]
+ const feind=s.sw.konvoi.find(v=>gruppe.includes(v.id)&&vorOrt(v))
+ if(feind){
+  const heli=feind.kind==='heli'
+  const punkt=marke(feind.id,heli?'HELI':'ANGRIFF','angriff',feind,heli?3.8:3.1)
+  if(!info.marker.some(m=>m.id===punkt.id))info.marker.push(punkt)
+  return weiter('abwehr',heli?'Anflug abfangen':'Gegenangriff abwehren',punkt)
+ }
+ return weiter('talstrasse','Talstrasse überwachen',p(151,118,1))
+}
+function fluglage(s){
  const f=von(s),marker=[]
  const plan=zeitleiste(f),umlaufzeit=plan.dauer,neu=f?.version===3
  const sekunden=f?.sekunden||0,rest=Math.max(0,umlaufzeit-sekunden)

@@ -147,7 +147,8 @@ for(const i of [1,7]){
  s.p={x:start.x-10,y:start.low,z:start.z}
  for(let j=0;j<125;j++)verkehr(s,.05)
  assert.equal(s.sw.rollweg,1)
- assert.equal(bewegteBauten(s).filter(b=>b.kind!=='sleitung').length,1)
+ assert.deepEqual(bewegteBauten(s).map(b=>b.kind),i===1?
+  ['spkw','gepaeck','gepaeck','gepaeck','r17','sleitung']:['spruefung'])
  if(i===1){
   assert.equal(bewegteBauten(s).at(-1).kind,'sleitung')
   s.sw.fluchtweg=0
@@ -160,7 +161,9 @@ for(const i of [1,7]){
   const ausfahrt=bewegteBauten(s).at(-1)
   assert(Math.abs(ausfahrt.z-373)<.01&&Math.abs(ausfahrt.x-233)<.01)
   assert.equal(ausfahrt.winkel,Math.PI/2)
-  assert.equal(bewegteBauten(s).at(-2).kind,'szoll')
+  const tor=bewegteBauten(s).filter(b=>b.kind==='szoll')
+  assert.equal(tor.length,1)
+  assert.deepEqual([tor[0].x,tor[0].z,tor[0].h],[206,362,3.96])
  }
  assert(Math.abs(bewegteBauten(s)[0].x-start.x-(i===1?8.2:6))<.001)
 }

@@ -1,6 +1,6 @@
 // Leitwege werden vom bestehenden Testspieler in Bewegungs-, Blick- und
 // Aktionsbefehle umgesetzt. Kein Versetzen und keine Eingriffe in die KI.
-// Ohne Argument alle sechs normalen Läufe, sonst z.B. A,B oder F.
+// Ohne Argument alle sechs normalen Läufe, sonst z.B. A,B hard oder F easy.
 import assert from 'node:assert/strict'
 import {spielen} from './swiss-weg.mjs'
 import {sichtfenster} from './swiss-fahrer.mjs'
@@ -36,16 +36,18 @@ function imBlick(b,ziel){
  const a=Math.cos(b.roll),e=Math.sin(b.roll),h=d*Math.tan(b.fov*Math.PI/360)
  return d>0&&d<b.far&&Math.abs(a*u+e*v)<h*16/9&&Math.abs(a*v-e*u)<h
 }
-function pruefe(n){
+export function pruefeOberalp(n,stufe='normal'){
  assert(Object.hasOwn(routen,n),n)
  const db=new Map([['nassfutter.fehldruck.swissman.v1.kapitel','9']])
  const storage={getItem:k=>db.get(k),setItem:(k,v)=>db.set(k,v)}
  const spiel=lauf(storage),pause=Symbol('Wiederaufnahme'),warten=Symbol('Dachpause')
- let s=spiel.start(9,false,'normal')
+ let s=spiel.start(9,false,stufe)
+ assert.equal(s.difficulty,stufe)
  assert.equal(s.op,m.id)
  const besetzung=s.enemies.map(e=>e.posten)
- assert.equal(new Set(besetzung).size,41)
- assert.equal(s.enemies.filter(e=>!e.sw.reserve).length,34)
+ assert.equal(new Set(besetzung).size,43)
+ assert.equal(s.enemies.filter(e=>!e.sw.reserve).length,36)
+ assert.deepEqual(s.sw.konvoi.find(v=>v.id==='swiss09/piste').sitze,[41,42])
  assert.deepEqual(s.sw.reserve.map(v=>[v.id,v.ids.length]),[['R1',3],['R2',2],['R3',2]])
  const leitweg=['Dorfplatz',...routen[n].split('|'),'Helideck','Kameraplatz','Flugplatzrand']
  const phasen=[ausgabe(s)],sitze=[],sicht={},schussAuf={},abschnitt=[],besucht=[],reserve={}
@@ -104,6 +106,8 @@ function pruefe(n){
     if(status.at(-1)?.[1]!==a.status)status.push([r(jetzt),a.status])
    }
    if(sw.seat!=='heli'||eigeneFahrt(g).state!=='fahrt')return
+   const id=aufgabe(g)[3],leitung=sw.konvoi.find(v=>v.id==='swiss09/leitung')
+   if(!leitung.hp)assert(!['transport','talflug','grat','tal'].includes(id.split('/')[1]))
    const b=fahrtBlick(g,m)
    for(const w of sw.konvoi){
     const key=w.id.split('/')[1]
@@ -171,4 +175,6 @@ function pruefe(n){
  if(n==='D')assert(sicht.raupe2!=null&&sicht.Landepiste)
  assert.deepEqual(besucht,fussweg,'Zwischenhalt fehlt oder Abfolge falsch')
 }
-for(const n of process.argv[2]?.split(',')??Object.keys(routen))pruefe(n)
+if(process.argv[1]?.endsWith('oberalp-wege.mjs')){
+ for(const n of process.argv[2]?.split(',')??Object.keys(routen))pruefeOberalp(n,process.argv[3])
+}

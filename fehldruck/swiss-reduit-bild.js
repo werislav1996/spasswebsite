@@ -1,6 +1,6 @@
 import {black,charcoal,slate,steel,light,paper,ox} from './world-ink.js'
 import {sendung} from './swiss-requisiten-bild.js'
-import {filmgeraet} from './swiss-reduit-einsatz.js'
+import {filmgeraet,schalter} from './swiss-reduit-einsatz.js'
 import {felsen} from './swiss-kulisse-fels.js'
 const P=Math.PI,R=P/2,gruen=0x23564f,zink=0x8d9999,orange=0xd58b2c,eis=0xd9f6ff
 
@@ -185,6 +185,15 @@ function fernsehwerk(k,m){
 }
 
 export function maschinenbild(k,m,bewegt){
+ const {x,y,z}=schalter
+ tafel(k,'NOTSTROM   /   STEG',x,y+.41,z,.78,.13,0,charcoal)
+ for(const an of [false,true]){
+  const gruppe=k.begin(x,y,z)
+  k.box(x,y+.19,z,.45,.068,.03,an?0x65ffaf:orange,12)
+  k.box(x,y+(an?.06:-.1),z+.04,.27,.074,.09,paper,6)
+  k.end()
+  bewegt.push(s=>{gruppe.visible=!!s.sw.umleitung===an})
+ }
  stollen(k,m)
  maschinen(k,m,bewegt)
  fernsehwerk(k,m)

@@ -1,4 +1,4 @@
-// Nur die vier bereits besetzten Wagen der Mittelland-Etappe.
+// Die besetzten Wagen der Mittelland-Etappe fahren auf dem echten Strassennetz.
 import {angle,clamp,clear,dist,face,len} from './space.js'
 import {achse,lokal,eigeneFahrt,vorOrt} from './swiss-fuhrpark.js'
 import {floorAt} from './layout.js'
@@ -7,7 +7,7 @@ import {geleitWaffe} from './swiss-dachstation.js'
 
 const kennung={
  'swiss03/verfolger':'verfolger','swiss03/kolonne':'kolonne',
- 'swiss03/R1':'R1','swiss03/vorhut':'vorhut'
+ 'swiss03/R1':'R1','swiss03/vorhut':'vorhut','swiss03/dorf':'dorf','swiss03/hof':'hof'
 }
 export const bewaffnet=v=>!!v.geleit&&geleitWaffe(v)
 const punkt=({x,y,z})=>({x,y,z})
@@ -129,7 +129,7 @@ function abzweig(s,v,map,linie,auto,sicht,log){
 export function eskortieren(s,v,dt,emit,frei,besetzt,halt,log){
  const map=karte(s.op),g=v.geleit,auto=eigeneFahrt(s)
  const defekt=v.defekt||!(s.enemies[v.sitze[0]]?.hp>0)
- const jagd=g.ast==='verfolger',vorhut=g.ast==='vorhut'||g.ast==='obst'
+ const jagd=g.ast==='verfolger',vorhut=g.ast==='vorhut'||g.ast==='obst'||v.anlass==='landjagd'
  const passend=auto?.id===(vorhut?'car2':'car1')&&auto.state==='fahrt'
  const d=passend?dist(v,auto):Infinity
  const sicht=d<156&&sichtbar(s,v,auto)
@@ -177,7 +177,7 @@ export function eskortieren(s,v,dt,emit,frei,besetzt,halt,log){
  }else if(vorhut){
   if(sicht&&rel.z>6&&rel.z<68)tempo=clamp(auto.speed+(30-rel.z)*.39,15,v.tempo)
   if(sicht&&rel.z<13)spur=-3.35
-  if(rest<36){
+  if(rest<36&&v.anlass!=='landjagd'){
    if(!g.sperre){g.sperre=true;log(s,v.id,'Sperre am Forstweg',v)}
    spur=Math.max(0,4.8-rest*.48)
   }

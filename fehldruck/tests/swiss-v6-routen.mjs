@@ -6,6 +6,7 @@ import {focus} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {fresh} from '../progress.js'
 import {aufgabe} from '../swiss-auftrag.js'
+import {flugauftrag} from '../swiss-flugplatz.js'
 import {folge,kennung,rangVon} from '../swiss-reihenfolge.js'
 import {lesen} from '../swiss-lauf.js'
 import {writeFileSync} from 'node:fs'
@@ -39,11 +40,25 @@ for(const n of process.argv[2]?.split(',').map(Number)??folge)for(const modus of
  function messen(q,i){
   const [text,ziel,,id]=aufgabe(q)
   if(ziel)assert(ziel.every(Number.isFinite),id)
-  if(orte.has(id)&&id!==letzter&&!id.includes('/einstieg-'))assert.fail('Rücksprung '+id)
+  const key=id.split('/')[1]
+  // Das Ziel am Kabel kehrt nach einer Unterbrechung zur gleichen Sendung zurück.
+  const fortsetzung=n===5&&(key==='kabel'&&q.sw.unterbruch||
+   letzter==='swiss05/kabel'&&key==='signal-'+Math.floor(q.sw.signal*3))
+  if(orte.has(id)&&id!==letzter&&!id.includes('/einstieg-')&&!fortsetzung)assert.fail('Rücksprung '+id)
   if(id!==letzter){
    log.push([id,+q.t.toFixed(2),ziel?.map(x=>+x.toFixed(2))]);letzter=id
   }
-  if(!id.includes('/einstieg-')&&!id.endsWith('/trupp')){
+  const fahrzeug=n===9&&({transport:'leitung',talflug:'leitung',tal:'leitung',alarmstart:'R3',begleitung:'R3',
+   raupe1:'raupe1',raupe2:'raupe2',piste:'piste'})[key]
+  if(fahrzeug){
+   const v=q.sw.konvoi.find(v=>v.id===q.op+'/'+fahrzeug)
+   assert(v?.hp>0&&!v.defekt)
+   assert.deepEqual(ziel,[v.x,v.y+(v.kind==='heli'?2:1.6),v.z])
+  }else if(n===10&&['trupp','geleit','abwehr'].includes(key)){
+   const f=flugauftrag(q)
+   assert.equal(f.abschnitt||'trupp',key)
+   assert.deepEqual(ziel,[f.ziel.x,f.ziel.y,f.ziel.z])
+  }else if(!id.includes('/einstieg-')){
    if(orte.has(id))assert.deepEqual(ziel,orte.get(id),text)
    orte.set(id,ziel)
   }

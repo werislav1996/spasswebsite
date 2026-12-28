@@ -216,7 +216,7 @@ export function strassenzug(m,{solid,W,P,L}){
    bauteil('parzelle',x,y+(h+3.76)/2,z,w,h-3.76,d,'concrete',{seite,stil,index})
    const s=seite==='S'
    bauteil('laden',x+(s?0:1.25),y+1.88,z-(s?1.25:0),w-(s?0:2.5),3.76,d-(s?2.5:0),'wood',{seite,laden,index})
-   glas(x-(s?0:w/2),y+1.88,z+(s?d/2:0),s?w:.1,3.76,s?.1:d)
+   bauteil('glas',x-(s?0:w/2),y+1.88,z+(s?d/2:0),s?w:.1,3.76,s?.1:d,'glass',{schaufenster:laden})
   }
  }
  // Gebäudekanten über den offenen Betriebs- und Einkaufsflächen.

@@ -1,3 +1,4 @@
+import {villaHinweis} from './swiss-villa-wache.js'
 import {fundHinweis} from './swiss-planmarke.js'
 import {r17Lesen,r17Text} from './swiss-zuerich-r17.js'
 import {auftragszeile,raute} from './swiss-auftrag-bild.js'
@@ -454,6 +455,16 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(s.sw?.adlerauge?.warnung?.id===e.id||!e.wind&&e.state!=='report')continue
    const b=eyes(e),q=project({...b,y:e.y+2.23})
    if(q.visible&&clear(s,a,b)){
+    if(s.sw?.n===7&&e.kind==='sniper'&&e.wind&&smokeFree(s,a,b)){
+     const glas=project(b),r=opt.flash?4:5+7*Math.sin(Math.PI*clamp((t-e.raise)/.46))
+     c.save();c.translate(glas.x,glas.y)
+     c.fillStyle='#ffe2a3';c.beginPath()
+     for(let j=0;j<8;j++){
+      const a=j*Math.PI/4,l=j%2?r*.21:r
+      c.lineTo(l*Math.cos(a),l*Math.sin(a))
+     }
+     c.fill();c.restore()
+    }
     text(e.state==='report'?'FUNK !':e.kind==='boss'?e.shield?'ZIELLINIE':'AUSWEICHEN':'!',q.x,q.y,23,'#ff534b',-.05)
     if(e.wind){
      const width=e.kind==='boss'?66:23
@@ -504,6 +515,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
+  if(s.sw?.n===4)villaHinweis(c,s,w,h,text)
   if(s.sw?.n===13)adlerAnzeige(c,s,w,h,project,mobile,pad,opt)
   if(s.w.inspect){
    const u=(s.t-s.w.inspect.start)/s.w.inspect.duration

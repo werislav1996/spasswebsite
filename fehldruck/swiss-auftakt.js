@@ -44,6 +44,7 @@ export function ausruesten(s,emit){
  if(!kofferGriff(s))return false
  s.sw.auftakt.ausgeruestet=true
  sound(emit,'pickup',koffer)
+ emit({type:'hint',text:'Kurz zielen, dann feuern · in Deckung nachladen. Die gelbe Raute zeigt den Weg.',duration:5})
  emit({type:'swissSave',auftakt:'waffen'})
  return true
 }

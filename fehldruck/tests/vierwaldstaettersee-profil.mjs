@@ -1,6 +1,6 @@
 // Drei Kurse, ein Fahrtintegrator. Mit --pruefen bleiben die historischen SVGs unverändert.
 import {lesen} from '../swiss-lauf.js'
-import {luftbesetzung} from '../swiss-dienstplan.js'
+import {luftbesetzung,verstaerkungen} from '../swiss-dienstplan.js'
 import {newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {fahren,einsteigen,fahrtBlick} from '../swiss-fahrt.js'
@@ -17,7 +17,10 @@ export function vorPave(s,alt=false){
  const sw=s.sw,v=sw.ride.flotte.find(q=>q.id==='heli')
  const extra=luftbesetzung(sw).reduce((k,q)=>k+q.rollen.length,0)
  assert.equal(extra,30)
- s.enemies.length-=extra
+ const neu=sw.erweiterung?verstaerkungen[6].reduce((k,q)=>k+q.rollen.length,0):0
+ assert.equal(s.enemies.length,38+extra+neu)
+ s.enemies.length-=extra+neu
+ delete sw.erweiterung
  sw.konvoi=sw.konvoi.filter(w=>w.sitze.every(i=>i<s.enemies.length))
  for(const w of sw.konvoi){delete w.los;delete w.schuetze}
  delete sw.ride.paveVersion;delete sw.dienstVersion;delete sw.schutzflug
@@ -36,7 +39,9 @@ export function flug(alt=false){
  const p=achse(v,-fahrzeugMasse(pave?'pave':'heli').w/2-.94,.25)
  Object.assign(s.p,p,{yaw:face(p,v),pitch:-.154})
  einsteigen(s,m)
- const tick=()=>{s.t+=dt;fahren(s,m,{},dt,dt,()=>{})}
+ // Der aktuelle Flug hat sechs Werfer. Dieselbe Gegenmassnahme wie beim
+ // Eingabelauf hält die gesamte Messstrecke bis zum Aufsetzen offen.
+ const tick=()=>{s.t+=dt;fahren(s,m,{flare:!!v.flugschutz?.flug.length},dt,dt,()=>{})}
  while(v.state==='ein')tick()
  assert.equal(v.state,'fahrt')
  const reihe=[]
@@ -58,6 +63,10 @@ export function flug(alt=false){
   tick()
  }
  assert.equal(v.state,'halt')
+ if(pave){
+  assert.equal(v.flugschutz.abgefeuert.length,6)
+  assert.equal(v.hp,v.maxHP)
+ }
  // Messwerte aus dem unveränderten Fahrtintegrator in a550161.
  const [meter,sekunden]=pave?[4529.39,252]:alt?[4600.49,224.5167]:[2900.80,142.8]
  assert(Math.abs(v.meter-meter)<.02,'Distanz '+v.meter)

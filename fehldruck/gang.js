@@ -1,6 +1,7 @@
 // Das Skelett folgt dem Kollisionskörper einmal pro Welttakt. Nur hier
 // wechseln die Stützpunkte, auch wenn kein Bild gezeichnet wird.
 import {clamp,angle,dist,ground,sound,clear,eyes} from './space.js'
+import {trittMerken} from './swiss-villa-wache.js'
 import {tritt,versatz} from './gang-boden.js'
 import {gelenk,tragend} from './gang-gelenke.js'
 import {karte} from './swiss-karte.js'
@@ -91,6 +92,7 @@ function aufsetzen(s,e,g,f,q,emit){
  schrittTon(s,e,{x:f.x,y:f.sohle,z:f.z},emit)
 }
 function schrittTon(s,e,punkt,emit){
+ if(s.sw?.n===4&&dist(e,s.p)<10&&Math.abs(s.p.y-e.y)<2.2)trittMerken(s,punkt)
  sound(emit,'step',punkt,ground(punkt,s))
  if(dist(e,s.p)<9&&!clear(s,eyes(s.p),eyes(e)))emit({type:'word',pos:eyes(e),word:'TAPP'})
 }

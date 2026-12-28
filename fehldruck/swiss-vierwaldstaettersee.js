@@ -1,3 +1,4 @@
+import {posten,ersatz,luftposten,verstaerkungen} from './swiss-dienstplan.js'
 import {vorOrt} from './swiss-fahrzeugrahmen.js'
 // Vierwaldstättersee, 05.10 Uhr. +x folgt dem verdichteten Seeweg,
 // +z ist auf den geraden Stücken Steuerbord. Alle Grate sind ortsfest.
@@ -334,7 +335,10 @@ function wasser(root,k,c,bewegt,m){
  const damm=m.uferachsen.map(({a,b})=>new T.Vector4(a.x,a.z,b.x-a.x,b.z-a.z))
  const kurve=new T.DataTexture(daten,1024,1)
  kurve.minFilter=kurve.magFilter=T.LinearFilter;kurve.needsUpdate=true
- const wind=new T.Vector4(),spuren=Array.from({length:7},()=>new T.Vector4())
+ // Auch die Fähre und die Reserveboote belegen je eine eigene Spur.
+ const anzahl=[...posten[6].flat(),...ersatz[6],...luftposten[6],...verstaerkungen[6]]
+  .filter(p=>['boat','ferry'].includes(p.fahrzeug?.kind)).length
+ const wind=new T.Vector4(),spuren=Array.from({length:anzahl},()=>new T.Vector4())
  const mat=new T.ShaderMaterial({
   uniforms:{zeit:k.uniforms.tick,detail:k.uniforms.details,wind:{value:wind},spuren:{value:spuren},damm:{value:damm},
    horizont:{value:new T.Vector3(...rgb(c.fog))},kurve:{value:kurve}},
@@ -346,7 +350,7 @@ function wasser(root,k,c,bewegt,m){
    }`,
   fragmentShader:`
    varying vec3 ort;
-   uniform vec4 wind,spuren[7],damm[${damm.length}];
+   uniform vec4 wind,spuren[${anzahl}],damm[${damm.length}];
    uniform vec3 horizont;
    uniform float zeit,detail;
    uniform sampler2D kurve;
@@ -441,7 +445,7 @@ function wasser(root,k,c,bewegt,m){
      gischt+=wind.w*smoothstep(1.,4.,r)*(1.-smoothstep(5.,11.,r))
       *smoothstep(.29,1.1,sin(r*4.-zeit*9.+1.5*klein)+rand*.52);
     }
-    for(int i=0;i<7;i++){
+    for(int i=0;i<${anzahl};i++){
      vec4 v=spuren[i];
      vec2 ortBoot=p-v.xy;
      float laenge=dot(ortBoot,vec2(-sin(v.z),cos(v.z)));

@@ -28,8 +28,10 @@ for(const [name,x,z] of orte){
  assert(stand(s,x,0,z))
  etappe(s,m)
  const ziel=filmziel(s,m,name,false),{x:u,z:w}=ziel
- assert.equal(aufgabe(s)[0],'Aufnahme sichern')
- assert.deepEqual(aufgabe(s)[1],[109,1.14,-16])
+ assert.equal(aufgabe(s)[0],'Aufnahme in Regie, Schnitt oder Archiv sichern')
+ assert.equal(aufgabe(s)[3],'swiss08/beleg-'+name)
+ const raum=m.nodes[name]
+ assert.deepEqual(aufgabe(s)[1],[raum.x,raum.y+1.14,raum.z])
  assert(m.props.some(b=>b.room===name&&filmgeraet(b)&&b.x===u&&b.z===w))
  tick(blick(s,ziel,true));tick({})
  assert(!s.sw.evidence)
@@ -56,7 +58,7 @@ const s=probe(150.481413,0,-16.855025)
 const b=m.props.find(o=>o.room==='Filmarchiv'&&filmgeraet(o))
 step(s,blick(s,{...b,y:b.y+.31*b.h}),1/120)
 assert(!s.sw.evidence)
-assert.deepEqual(aufgabe(s)[1],[109,1.14,-16])
+assert.deepEqual(aufgabe(s)[1],[m.nodes.Filmarchiv.x,1.14,m.nodes.Filmarchiv.z])
 for(const d of m.doors){
  const a={x:d.x-(d.w<d.d?.55:0),y:d.y,z:d.z-(d.w>d.d?.55:0)}
  assert(!clear(s,a,{x:d.x*2-a.x,y:a.y,z:d.z*2-a.z},.02,true))

@@ -5,6 +5,7 @@ import {newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {stellen} from '../swiss-postenorte.js'
 import {luftbesetzung} from '../swiss-dienstplan.js'
+import {werkposten} from '../swiss-thun-dienst.js'
 import {dienstPunkte,validSwissDienst} from '../swiss-dienst.js'
 import {lesen} from '../swiss-lauf.js'
 import {floorAt} from '../layout.js'
@@ -48,7 +49,7 @@ for(let n=1;n<=12;n++){
    assert(n===4&&m.props.some(b=>b.type==='bett'&&Math.abs(b.x-e.x)<.1&&Math.abs(b.back-e.z-.395)<.01&&frei(e)),k)
    continue
   }
-  const feld=luftbesetzung(s.sw).find(d=>d.arbeit===e.sw.arbeit&&d.stelle&&d.ort===e.sw.herkunft)
+  const feld=(s.sw.werk?werkposten:luftbesetzung(s.sw)).find(d=>d.arbeit===e.sw.arbeit&&d.stelle&&(d.ort===e.sw.herkunft||m.nodes[d.ort]?.name===e.sw.herkunft))
   assert((feld?len(feld.stelle,e)<.01:stellen[n][e.id])&&frei(e,.355),k+' · Stand')
   assert(!boden.some(o=>e!==o&&len(e,o)<1),k+' · Abstand')
   assert(!m.doors.some(q=>Math.abs(q.y-e.y)<2.35&&Math.abs(q.x-e.x)<q.w/2+.4&&Math.abs(q.z-e.z)<q.d/2+.4),k+' · Tür')
@@ -107,11 +108,11 @@ for(let n=1;n<=12;n++){
  console.log(s.op,[reg.length,fahr.length,reserve.length,paare.size,patrouillen.length,flanke,deckung,blick].join(' / '))
 }
 if(!auswahl){
- assert.deepEqual([posten,insassen,reserven],[337+10+14+3,36+20+46,96])
+ assert.deepEqual([posten,insassen,reserven],[376,138,96])
  assert(runden>=130&&starts.size>=7&&ecken>130&&ausblicke>=20)
  assert.deepEqual(Object.keys(zahlen).sort(),Object.keys(posts).sort())
 }else{
  assert(posten>0&&auswahl.every(n=>Number.isInteger(n)&&n>=1&&n<=12))
- if(auswahl.join(',')==='6,10')assert.deepEqual([posten,insassen,reserven],[32+38,28+54,16])
+ if(auswahl.join(',')==='6,10')assert.deepEqual([posten,insassen,reserven],[32+41,34+60,16])
 }
 console.log('Alle Posten ·',posten,insassen,reserven,'Rundgänge',runden,'Eröffnungen',starts.size,'Ecken',ecken,'Ausblicke',ausblicke,zahlen)

@@ -15,6 +15,8 @@ import {pruefeAdlerauge,sicher,angekommen} from './swiss-adlerauge.js'
 import {atlas} from './swiss-atlas.js'
 import {karte,swissID,untergrund} from './swiss-karte.js'
 import {schadenGueltig} from './einrichtung.js'
+import {uhrGueltig} from './swiss-villa-wache.js'
+import {verkehrGueltig} from './swiss-requisiten.js'
 import {glasAlt} from './swiss-glas-alt.js'
 import {pruefeSwissBestand} from './save.js'
 import {fresh,preferred} from './progress.js'
@@ -59,7 +61,7 @@ export function lesen(raw){
     q.landung!==undefined&&!Object.hasOwn(q.passed,q.landung)||!number(q.repeat,0,1e7)||!number(q.breach,0,1.5)||q.breach>0&&q.n!==4||
     typeof q.evidence!=='boolean'||typeof q.connected!=='boolean'||!q.connected&&q.signal!==0||
     ![2,5,12].includes(q.n)&&q.connected||!Array.isArray(q.carry)||![7,11].includes(q.n)&&q.carry.length||!validGeleit(q.carry,q.n))return null
-  if(!spurGueltig(s)||!belegstand(q)||!bergungGueltig(s)||q.belegort!==undefined&&(q.n!==4||!q.evidence||!['Schnitt','Regie','Aufnahmeraum'].includes(q.belegort)))return null
+  if(!verkehrGueltig(q)||!spurGueltig(s)||!belegstand(q)||!bergungGueltig(s)||q.belegort!==undefined&&(q.n!==4||!q.evidence||!['Schnitt','Regie','Aufnahmeraum'].includes(q.belegort)))return null
   if(q.bau===2&&(!number(q.rollweg,0,1)||q.rollweg>0&&(![2,8].includes(q.n)||!number(q.freigabe,0,s.t)||
      q.rollweg>(s.t-q.freigabe+.02)/(q.n===2?5.7:4.6))))return null
   if((q.abfahrt!==undefined||q.fluchtweg!==undefined)&&(q.n!==2||q.bau!==2||
@@ -74,6 +76,7 @@ export function lesen(raw){
   if(q.n===6&&(q.dienstVersion===3)!==(q.ride?.paveVersion===3)||
     q.n===10&&(q.dienstVersion===3)!==(q.ride?.flotte?.find(v=>v.id==='ac')?.platzVersion===3))return null
   const m=karte(s.op),alt=q.bau===undefined
+  if(!uhrGueltig(s,m))return null
   // Vor der Umbenennung speicherten auch Bus und Werkdienst hier den
   // Frachthangar. Die Messwerte und der erreichte Ort bleiben erhalten.
   if(q.n===2&&q.rows?.[4]?.name==='Frachthangar')q.rows[4].name=m.sections[4]
@@ -88,6 +91,8 @@ export function lesen(raw){
   // Nur vollständige alte AC-Spielstände dürfen den Flugauftrag nachtragen.
   if(q.n===10&&q.ride?.bordVersion===1&&!q.flugplatz||q.n!==10&&q.flugplatz!==undefined)return null
   const xyz=p=>p&&['x','y','z'].every((k,j)=>number(p[k],m.bounds[j][0]-6,m.bounds[j][1]+(j===1?310:6)))
+  if(q.brueckenalarm!==undefined&&(q.n!==7||q.brueckenalarm!==true))return null
+  if([q.stromhinweis,q.umleitung].some(v=>v!==undefined&&(q.n!==8||v!==true)))return null
   if(q.gerettet!==undefined&&(q.n!==8||!index(q.gerettet,8)))return null
   if(q.n===13){
    alteBahn(q.adlerauge)
