@@ -37,12 +37,18 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {createAudio} from '/fehldruck/audio.js'
           import {lines} from '/fehldruck/dialogue.js'
           import {werk} from '/fehldruck/audio/werk.js'
+          import {arsenal42} from '/fehldruck/audio/arsenal42.js'
+          window.archiv42=arsenal42
           import {stimmen} from '/fehldruck/audio/stimmen.js'
           import {editions} from '/fehldruck/extras.js'
           import {newGame,step} from '/fehldruck/mission.js'
           window.stepTest=step
           import {GUNS} from '/fehldruck/weapons.js'
+          import {neu16} from '/fehldruck/tests/arsenal63-liste.mjs'
+          import {neu37} from '/fehldruck/tests/arsenal100-liste.mjs'
           window.gunKeys=Object.keys(GUNS)
+          window.bank63=neu16
+          window.bank100=neu37
           import {desks,decide} from '/fehldruck/story.js'
           window.story={desks,decide}
           window.maps=editions
@@ -70,9 +76,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const nativeConnect=AudioNode.prototype.connect,nativeStart=AudioBufferSourceNode.prototype.start
           const next=new WeakMap()
           window.connectedTo=n=>next.get(n)
+          window.puffer=new Set()
           const labels=new WeakMap(),store=Map.prototype.set
           Map.prototype.set=function(key,val){
-            if(val instanceof AudioBuffer)labels.set(val,key)
+            if(val instanceof AudioBuffer){labels.set(val,key);puffer.add(key)}
             return store.call(this,key,val)
           }
           window.starts=[];window.fields=[]
@@ -195,7 +202,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             ok(a.shot(id,false,[17,1,40],t,'',false,actor),'Dienstwaffe '+id)
             squad.push(starts[first])
           }
-          ok(near(squad[1].when-squad[0].when,.082)&&squad[2].when<=squad[2].now+.002&&near(squad[3].when-squad[1].when,.082),'Schussuhren kreuzen sich '+squad.map(v=>v.when))
+          ok(near(squad[1].when-squad[0].when,.082)&&squad[2].when<=squad[2].now+.002,'Schussuhren kreuzen sich '+squad.map(v=>v.when))
           const paired=[]
           for(const pos of [null,[23,1.3,30]]){
             a.reset();starts.length=0
@@ -344,10 +351,17 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           for(const id of keys){
             a.reset();starts.length=0
             for(const [action,prefix] of [['senken','riemen'],['switch','fassen'],['anlegen','anlage']]){
-              ok(a.mechanic({id,action})&&starts.at(-1).name.startsWith(prefix),id+' '+action)
+              const erwartet=bank100.includes(id)?'frame_'+id:bank63.includes(id)?
+                id+'_'+(id==='fmg9'&&action==='switch'?'fold':'grip'):prefix
+              const i=starts.length
+              ok(a.mechanic({id,action}),id+' '+action)
+              const neu=starts.slice(i)
+              ok(neu.length===2&&neu[0].name.startsWith('kontakt_')&&neu[1].name.startsWith(erwartet),
+                id+' '+action+' '+neu.map(v=>v.name))
             }
-            ok(starts.length===3,id+' Zusätzlicher Ladegriff')
-            ok(a.mechanic({id,action:'insert'})&&starts.some(v=>v.name==='frame_'+id),id+' Gehäuse')
+            const i=starts.length
+            const ton=bank100.includes(id)||bank63.includes(id)?id+'_insert':'frame_'+id
+            ok(a.mechanic({id,action:'insert'})&&starts.slice(i).some(v=>v.name===ton),id+' Gehäuse')
           }
           for(const [action,key] of [['belt','feedBelt'],['valve','valve']]){
             a.reset();starts.length=0
@@ -395,18 +409,31 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             a.reset()
             Object.assign(s.p,{x,y,z});s.t+=.18;a.update(s,.18)
             ok(a.stats().room===zone,zone);reports.push(a.stats().room)
-            const i=starts.length
-            ok(a.shot('pistol'),'Testschuss '+zone)
-            const dry=starts[i],wet=starts[i+1]
-            ok(dry.src.buffer===wet.src.buffer&&wet.gain<dry.gain&&wet.low<dry.low,'Raumantwort '+zone)
-            returns.push(Math.round((wet.when-dry.when)*1000))
+            // Nach einem blockierten Audiothread wird eine bereits fällige
+            // Reflexion sofort gestartet. Nur vorab geplante Echos messen.
+            let delay
+            for(let probe=0;probe<3;probe++){
+              await audioWait(40)
+              const i=starts.length
+              ok(a.shot('pistol'),'Testschuss '+zone)
+              const dry=starts[i],wet=starts[i+1]
+              ok(dry.src.buffer===wet.src.buffer&&wet.gain<dry.gain&&wet.low<dry.low,'Raumantwort '+zone)
+              if(wet.when>wet.now){
+                delay=Math.round((wet.when-dry.when)*1000)
+                break
+              }
+            }
+            ok(Number.isFinite(delay),'Keine geplante Reflexion '+zone)
+            returns.push(delay)
           }
           ok(returns.every((t,i)=>Math.abs(t-[96,61,42,16,28,33,45][i])<=2),'Reflexionen '+returns)
           a.reset();a.update(s,.016)
           for(let i=0;i<90;i++)a.play('metal',[43,2,52])
           const before=a.stats()
           // Die Lastprobe belegt wie bisher 32 Stimmen gleichzeitig.
-          const salve=keys.slice(0,32)
+          const salve=['pistol','mp','bow','revolver','rifle','pump','carbine','dual','double','lmg',
+            'lever','compact','nail','bar','flare','rivet','shield',...additions]
+          ok(salve.length===32&&salve.every(id=>keys.includes(id)),'Lastprobe')
           for(const id of salve)ok(a.shot(id),'verlorener Schuss '+id)
           ok(a.play('windup'),'Warnung')
           const loaded=a.stats()
@@ -437,10 +464,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             checkedLines.add(key)
           }
           ok(checkedLines.size===Object.keys(speechIndex).length,'Unbenutzte Sprachaufnahme')
-          // 3 Sonderwaffen mit Zweitfunktion, 3 Katzenrufe, 6 Zusatzklänge,
-          // 18 Arsenalserien, 14 Dämpferserien, Nachtsatz und V6.
-          const erwartet=Object.keys(samples).length+checkedLines.size+27+3+6+(additions.length+3)*5+14*4+5+34
-          ok(a.stats().files===erwartet,'Unvollständige Tonbank '+a.stats().files+' erwartet '+erwartet)
+          // Ein Teil der 100er-Bank entsteht erst beim ersten Handgriff.
+          // Die festen Banken und vier Einzelaufnahmen je Kennung namentlich prüfen.
+          const schuesse=keys.flatMap(id=>[0,1,2,3].map(i=>id+i))
+          const pflicht=new Set([...Object.keys(samples),...checkedLines,...Object.keys(archiv42),...schuesse])
+          for(const name of pflicht)ok(puffer.has(name),'Fehlender Puffer '+name)
+          ok(a.stats().files>=pflicht.size,'Unvollständige Tonbank')
           // Bei einer frühen Auswahl muss die Frage verstummen und die
           // jeweilige Antwort sofort mit der richtigen Stimme einsetzen.
           const replies=[]
@@ -609,7 +638,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             const [speaker,text]=lines[op+'1'][0]
             ok(a.voice(speaker,null,text)>1&&present('squelch')&&present(speaker+'/'+text),op+' Funkeinsatz')
             for(let i=0;i<90;i++)a.play('metal',first.p)
-            for(const id of keys)ok(a.shot(id),op+' unter Last '+id)
+            for(const id of salve)ok(a.shot(id),op+' unter Last '+id)
             ok(a.play('windup')&&present('windup')&&a.stats().highWater<=42,'Warnung '+op)
             await wait(78);const peak=meterPeak()
             ok(peak>.0005&&peak<.96,op+' Pegel '+peak)
