@@ -7,7 +7,9 @@ import {step,newGame} from '../mission.js'
 import {karte} from '../swiss-karte.js'
 import {fahrtBlick,fahrtZiel} from '../swiss-fahrt.js'
 import {flugauftrag,sperrposten} from '../swiss-flugplatz.js'
-import {eigeneFahrt,zivil} from '../swiss-fuhrpark.js'
+import {eigeneFahrt,vorOrt} from '../swiss-fuhrpark.js'
+import {einschlagWagen} from '../swiss-konvoi.js'
+import {zeitleiste} from '../swiss-orbit.js'
 import {fernstand} from '../swiss-fernstand.js'
 import {lesen} from '../swiss-lauf.js'
 import {clear,dist,len,face} from '../space.js'
@@ -39,7 +41,8 @@ function monitor(){
   const wagen=[s.sw.flugplatz.wagen,...['hofbus','ausladen','escort'].map(id=>s.sw.konvoi.find(w=>w.id==='swiss10/'+id))]
   return punkte.map(({position,visible},i)=>{
    const w=wagen[i]
-   const sichtbar=!s.sw.seat&&w.hp>0&&!w.escaped
+   const sichtbar=!s.sw.seat&&vorOrt(w)&&w.hp>0&&Math.abs(s.p.x+3.88)<18&&
+    Math.abs(w.x+15)<1.23/.011&&Math.abs(w.z-68)<.41/.0045
    assert.equal(visible,sichtbar,w.id+' auf dem Monitor')
    if(!visible)return null
    const p=position.clone().project(blick)
@@ -51,6 +54,7 @@ function monitor(){
  }
 }
 const prüfen=monitor(),davor=prüfen(),einstieg={...s.p}
+assert(davor[0]&&davor.slice(1).every(p=>!p),'Nur der Dienstwagen ist vor dem Start vor Ort')
 assert.equal(fahrtZiel(s,m)?.aktion,'ein')
 tick(s,{use:true})
 assert.equal(s.sw.seat,'ac')
@@ -60,16 +64,21 @@ assert.equal(v.state,'fahrt')
 assert(prüfen().every(p=>!p))
 function messplatz(width,height,basis){
  const camera=new PerspectiveCamera(53,width/height,.05,3100)
- const texte=new Set(),vec=new Vector3(),zaehler={}
+ const kreise=[],texte=new Set(),vec=new Vector3(),zaehler={}
  const ctx={canvas:{width,height},measureText:t=>({width:t.length*basis*.6}),
-  save:leer,restore:leer,fillRect:leer,beginPath:leer,moveTo:leer,lineTo:leer,fill:leer,strokeText:leer,
+  translate:leer,stroke:leer,rotate:leer,closePath:leer,arc(x,y){kreise.push([x,y])},save:leer,restore:leer,fillRect:leer,beginPath:leer,moveTo:leer,lineTo:leer,fill:leer,strokeText:leer,
   fillText(text,x,y){assert(Number.isFinite(x+y));texte.add(text)}}
  function ansicht(b){
   camera.position.copy(b)
   camera.rotation.set(b.pitch,-b.yaw,b.roll||0,'YXZ')
   camera.fov=b.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  texte.clear()
+  texte.clear();kreise.length=0
   fernstand(ctx,s,v,camera,vec,basis,width<900)
+ }
+ function markiert(p){
+  if(p.art!=='freund')return texte.has(p.text)
+  vec.set(p.x,p.y,p.z).project(camera)
+  return kreise.some(([x,y])=>Math.abs(x-(vec.x+1)*width/2)<.01&&Math.abs(y-((1-vec.y)*height/2+.02*basis))<.01)
  }
  function messen(){
   const lage=fahrtBlick(s,m),info=flugauftrag(s)
@@ -81,22 +90,23 @@ function messplatz(width,height,basis){
    vec.set(p.x,p.y,p.z).project(camera)
    const rahmen=Math.abs(vec.x)<=.94&&Math.abs(vec.y)<=.72&&vec.z>=0&&vec.z<=1
    const frei=clear(s,lage,p,.25)
-   assert.equal(texte.has(p.text),rahmen&&frei,p.text+' im Bild bei '+info.sekunden)
+   assert.equal(markiert(p),rahmen&&frei,p.text+' im Bild bei '+info.sekunden)
    if(!rahmen)q.ausserhalb++
    else if(frei)q.sichtbar++
   }
   for(const p of info.marker){
    const q=zaehler[p.id],frei=clear(s,lage,p,.25)
    ansicht({...lage,yaw:face(lage,p),pitch:Math.atan2(p.y-lage.y,dist(lage,p))})
-   assert.equal(texte.has(p.text),frei,p.text+' zentriert bei '+info.sekunden)
+   assert.equal(markiert(p),frei,p.text+' zentriert bei '+info.sekunden)
    if(!frei)q.verdeckt++
    else if(q.verdeckt)q.wieder++
   }
  }
  return {messen,bericht(){
   console.log(width+'×'+height,JSON.stringify(zaehler))
-  assert(zaehler.dienst.sichtbar&&zaehler.dienst.verdeckt&&zaehler.dienst.wieder)
-  for(const k of ['escort','R3'])assert(zaehler[k].verdeckt&&zaehler[k].wieder)
+  for(const id of ['dienst','B1','B2','B3'])assert(zaehler[id].sichtbar,id)
+  for(const id of ['B2','B3','escort','R3'])assert(zaehler[id].verdeckt&&zaehler[id].wieder,id)
+  for(const id of ['begleitheli','transportheli','westheli'])assert(zaehler['swiss10/'+id].ausserhalb,id)
  }}
 }
 const displays=[messplatz(1366,768,16),messplatz(844,390,11)]
@@ -105,34 +115,32 @@ function alterStand(){
  delete alt.sw.ride.bordVersion
  delete alt.sw.flugplatz
  for(const k of ['waffe','bord','stufe','bildwinkel','abzug','stoss','sperre','zielen','platzVersion'])delete ac[k]
- const weiter=laden(alt),f=weiter.sw.flugplatz
- assert(f.alt)
- for(let i=0;i<600;i++)tick(weiter)
- assert(!zivil(weiter).some(v=>v.id==='swiss10/dienst'))
- assert.deepEqual(f.funk,{})
- assert.equal(f.wagen.strecke,0)
- assert.equal(fahrtZiel(weiter,m),null)
- assert(laden(weiter).sw.flugplatz.alt)
+ // Eine laufende Rettung darf nicht durch Weglassen der Crew zum Altflug werden.
+ assert.equal(lesen(JSON.stringify(alt)),null)
+ assert.equal(zeitleiste({alt:true}).dauer,112)
+ const weiter=laden(s)
+ assert.deepEqual(weiter.sw.flugplatz,s.sw.flugplatz)
 }
 function grenzfall(){
  const kopie=laden(s),f=kopie.sw.flugplatz
  assert(f.blockiert&&sperrposten(kopie).length)
  for(const e of sperrposten(kopie))e.stun=kopie.t+1
+ for(const id of ['panzer1','panzer2'])einschlagWagen(kopie,'swiss10/'+id,600,leer)
  tick(kopie)
  assert.equal(f.kurs,'rollweg')
- assert(f.funk.weiter>=62.95&&f.funk.weiter<63)
- console.log('Isolierte Freigabe bei',f.funk.weiter.toFixed(3),'s')
+ assert(!f.blockiert&&f.trupp.abstieg-f.trupp.abfahrt<16)
+ console.log('Isolierte Freigabe bei',f.trupp.abstieg.toFixed(3),'s')
 }
 const f=s.sw.flugplatz,anflug={...s.p}
 let alt=false,grenze=false
 for(let j=0;v.state==='fahrt';j++){
- assert(j<114*120&&s.mode==='play'&&len(s.p,anflug)<.001)
+ assert(j<242*120&&s.mode==='play'&&len(s.p,anflug)<.001)
  if(!alt&&f.sekunden>=43){alterStand();alt=true}
- if(!grenze&&f.sekunden>=62.95){grenzfall();grenze=true}
+ if(!grenze&&f.blockiert&&f.sekunden-f.trupp.abfahrt>=15.95){grenzfall();grenze=true}
  if(j%24===0)for(const display of displays)display.messen()
- tick(s)
+ tick(s,{flare:!!v.flugschutz.flug.length})
 }
-assert(alt&&grenze&&f.funk.umweg>=63&&f.ende===112)
+assert(alt&&grenze&&f.funk.umweg>=f.trupp.abfahrt+16&&f.ende===240)
 assert.equal(v.state,'halt')
 assert.equal(s.sw.passed.ac,true)
 for(const display of displays)display.bericht()
@@ -142,11 +150,11 @@ assert(!s.sw.seat&&len(s.p,einstieg)<.001)
 assert.equal(s.p.yaw,einstieg.yaw)
 assert.equal(s.p.pitch,einstieg.pitch)
 const danach=prüfen()
-assert(danach[0].y<davor[0].y&&danach[0].x>davor[0].x,'Dienstwagen am Tor')
+assert(danach[0].y<davor[0].y&&Math.abs(danach[0].x-davor[0].x)<1e-6,'Dienstwagen am Tor')
 assert.equal(danach[3],null,'Abgefahrenes Geleit')
 console.log('Konsolenlage und Blickrichtung nach dem Aufstehen geprüft')
 const frisch=newGame(false,'swiss11')
 assert.deepEqual(frisch.sw.carry,[])
 assert(!frisch.enemies.some(e=>e.sw.übernahme))
 assert(!frisch.sw.konvoi.some(w=>w.id.startsWith('swiss10/')))
-console.log('Alt-Orbit ohne Crew und frischer Einzelstart in Thun geprüft')
+console.log('Abgrenzung zum Alt-Orbit und frischer Einzelstart in Thun geprüft')

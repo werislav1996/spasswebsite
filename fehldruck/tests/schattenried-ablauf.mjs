@@ -9,13 +9,17 @@ import {eigeneFahrt} from '../swiss-fuhrpark.js'
 import {bodencrew,flugauftrag,flugbericht,platzAbfahrt} from '../swiss-flugplatz.js'
 import {angle,dist,face,len,stand} from '../space.js'
 import {spielen} from './swiss-weg.mjs'
-import {bordEingabe} from './swiss-fahrer.mjs'
-import {fahrprobe,zeichnen} from './schattenried-kurven.mjs'
+import {steuerung} from './swiss-orbit-lauf.mjs'
+import {zeitleiste} from '../swiss-orbit.js'
+import {fahrprobe} from './schattenried-kurven.mjs'
 
 const m=karte('swiss10'),dt=1/120,r=x=>+x.toFixed(2)
 assert.equal(m.name,'Schwarzer Himmel')
-assert.equal(m.routes.ac.length,25)
-assert(len(m.routes.ac[0],m.routes.ac.at(-1))<1e-6)
+assert.equal(m.altorbit.length,25)
+assert(len(m.altorbit[0],m.altorbit.at(-1))<1e-6)
+assert.equal(m.routes.ac.length,47)
+assert.equal(m.schutzkurs.length,45)
+assert.deepEqual(m.schutzkurs.at(-1),{x:90,y:237,z:-149,phase:5})
 const anfahrt={
  A:'Werkstiege|Podest West|Leiterhaus|Verbindung',
  B:'Rollweg|Südhof|Vorfeldtreppe|Hoftreppe',
@@ -40,8 +44,11 @@ function laufprobe(name){
  let s=newGame(false,m.id)
  s.difficulty='normal'
  assert.deepEqual(['A','B','C','D','E','F','R1','R2','R3'].map(id=>
-  s.enemies.filter(e=>e.posten.startsWith('swiss10/'+id+'/')).length),[5,7,4,6,6,4,3,3,2])
- assert.equal(s.enemies.length,40)
+  s.enemies.filter(e=>e.posten.startsWith('swiss10/'+id+'/')).length),[5,7,4,36,12,28,3,3,2])
+ assert.equal(s.enemies.length,100)
+ const plan=zeitleiste(s.sw.flugplatz),pilot=steuerung('schnell')
+ assert.equal(plan.dauer,240)
+ assert(s.sw.ride.flotte.find(v=>v.id==='ac').flugschutz)
  assert.deepEqual(['hofbus','escort','ausladen','R1','R2','R3'].map(k=>wagen(s,k).sitze),
   [[16,17],[22,23,24],[25,26,27],[32,33,34],[35,36,37],[38,39]])
  const zugang='ACE'.includes(name)?'Wehrsteg|Entwässerung|Rolltor West':'Zaunweg'
@@ -83,15 +90,20 @@ function laufprobe(name){
  const probe=fahrprobe(m),optik=new Set(),waffen=new Set(),ausstieg=[]
  let sitz,wechsel=0,phase5,stau=0,abflug=false,halt=false
  for(let j=0;s.sw.seat;j++){
-  assert(j<116*120&&s.mode==='play',name+' Sitzwechsel '+s.mode)
+  assert(j<(plan.dauer+2)*120&&s.mode==='play',name+' Sitzwechsel '+s.mode)
   const v=eigeneFahrt(s),f=s.sw.flugplatz,t=f.sekunden
   if(v.state!=='fahrt'){tick({use:v.state==='halt'});continue}
   sitz??={...s.p}
   assert(len(s.p,sitz)<.001)
   if(s.sw.phase===5)phase5??=r(t)
-  assert.equal(platzAbfahrt(s),t>=56)
-  if(t>=56)abflug=true
-  if(t<15)assert.equal(f.wagen.strecke,0)
+  const ab=f.trupp.abfahrt
+  if(ab===null)assert.equal(f.wagen.strecke,0)
+  else assert(ab>=72&&ab<=110)
+  for(const id of ['escort','R3']){
+   const start=ab===null?plan[id]:ab+75+(id==='R3'?8:0)
+   assert.equal(platzAbfahrt(s,wagen(s,id)),t>=start)
+  }
+  if(platzAbfahrt(s))abflug=true
   if(f.blockiert){
    assert(Math.abs(f.wagen.z-75)<.001&&f.wagen.speed===0&&f.wagen.bremslicht)
    halt=true
@@ -110,7 +122,7 @@ function laufprobe(name){
   }
   let i={}
   if(name==='A'||name==='C'&&t>=30){
-   i=bordEingabe(s,m,{ziele:['crew','escort','R3']})
+   i=pilot(s,v,m)
    if(flugauftrag(s).fertig)i.use=true
   }
   if(name==='D'){
@@ -127,10 +139,11 @@ function laufprobe(name){
    optik.add(r(v.bildwinkel));waffen.add(v.waffe)
    if(t>2+wechsel&&wechsel<3){i.zoomCycle=true;i.alt=true;wechsel++}
   }
-  if(t>=55&&t<=65&&name==='F'){
+  if(name==='F'&&t>=plan.R3+1&&t<plan.R3+2){
    const ids=flugauftrag(s).marker.map(k=>k.id)
-   for(const id of ['escort','R3'])if(!wagen(s,id).escaped)assert(ids.includes(id))
+   for(const id of ['escort','R3'])assert(ids.includes(id))
   }
+  i.flare=!!v.flugschutz.flug.length
   tick(i)
  }
  const rueckkehr=zeit()
@@ -146,14 +159,16 @@ function laufprobe(name){
  assert.equal(vorher.ergebnis,({A:'sicher',B:'ausfall',C:'sicher',D:'abbruch',E:'ausfall',F:'ausfall'})[name])
  if('ABCF'.includes(name)){
   assert.equal(ausstieg.length,3)
-  ausstieg.forEach((u,k)=>assert(Math.abs(u-1.92-1.15*k)<.009))
+  ausstieg.forEach((u,k)=>assert(Math.abs(u-1.61-.83*k)<.009))
   assert.equal(vorher.kurs,'AC'.includes(name)?'rollweg':'schutz')
  }
- if('BEF'.includes(name))assert.equal(vorher.ende,112)
- if(name==='C')assert(mitte&&halt&&vorher.funk.weiter<63)
+ if('BEF'.includes(name))assert.equal(vorher.ende,plan.dauer)
+ if('AC'.includes(name))assert(vorher.trupp.sicher.every(t=>t!==null&&t<=vorher.ende))
+ if('BF'.includes(name))assert.deepEqual(vorher.trupp.schaden,[100,100,100])
+ if(name==='C')assert(mitte&&!halt&&vorher.funk.sicher<plan.dauer)
  if(name==='D')assert(vorher.abbruch>=42&&vorher.abbruch<42.02)
  if(name==='E')assert(!vorher.wagen.hp&&abflug)
- if(name==='B')assert(halt&&vorher.funk.umweg>=63)
+ if(name==='B')assert(halt&&vorher.funk.umweg>=vorher.trupp.abfahrt+16)
  const abbruch=vorher.abbruch,ende=vorher.ende
  const ergebnis=spielen(s,0,ereignis,{leitweg:heim,zuFuss:fuss})
  assert(s.sw.done&&s.mode==='report')
@@ -183,8 +198,27 @@ function laufprobe(name){
  console.log(JSON.stringify({name,ersteAktion,erste,bedienung,sitz:r(rueckkehr-bedienung),rueckweg:r(ergebnis.sekunden-rueckkehr),
   gesamt:ergebnis.sekunden,meter:ergebnis.meter,phase5,halt:r(warten),stau,ende:r(f.ende),kurs:f.kurs,ergebnis:f.ergebnis,
   ausstieg:ausstieg.map(r),geleit,bericht:flugbericht(s,geleit.length)}))
+ if('AB'.includes(name)){
+  // Die Fahrprobe setzt etwa alle 16 cm einen Punkt. Der letzte kurze
+  // Rest bis zur Stopplinie muss keinen weiteren Messpunkt erzeugen.
+  assert.equal(probe.spur[0].z,108)
+  for(const [i,p] of probe.spur.entries()){
+   assert.equal(p.x,-31)
+   if(i)assert(p.z<probe.spur[i-1].z&&probe.spur[i-1].z-p.z<.2)
+  }
+  assert(Math.abs(probe.spur.at(-1).z-75)<.17)
+  assert(Math.abs(vorher.wagen.z-75)<.001)
+ }
  return probe
 }
 const auswahl=process.argv[2]||'ABCDEF',proben={}
 for(const k of auswahl){assert(anfahrt[k]);proben[k]=laufprobe(k)}
-if(process.argv.includes('--svg'))zeichnen(m,proben.A,proben.B)
+if(process.argv.includes('--svg')){
+ // Der Wagen hält an der Stopplinie. Ab hier unterscheiden sich die Fusswege.
+ const {writeFileSync,mkdirSync}=await import('node:fs')
+ const ziel=new URL('../previews/schattenried-11/',import.meta.url)
+ mkdirSync(ziel,{recursive:true})
+ const spuren=['A','B'].map((id,i)=>'<polyline fill="none" stroke="'+(i?'teal':'orange')+'" stroke-width="'+(i?.45:2.18)+'" points="'+
+  proben[id].spur.map(p=>p.x+','+p.z).join(' ')+'"/>')
+ writeFileSync(new URL('dienstwagen.svg',ziel),'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 70 18 46"><text x="-39" y="73" font-size="1.3">Dienstwagen A / B</text><path stroke="black" stroke-width=".2" d="M-35 75h8 M-35 108h8"/>'+spuren.join('')+'</svg>')
+}

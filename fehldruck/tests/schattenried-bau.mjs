@@ -139,15 +139,17 @@ assert.deepEqual(ton('Westhangar',9.8).effekte,['roller'])
 const raum=ton('Fernstation').quellen.get('vaultVent')
 const funk=ton('Fernstation',0,'ac').quellen.get('vaultVent')
 assert(funk>0&&funk<raum)
-function motor(hp,speed){
+function motor(hp,speed,zustand='unterwegs'){
  const s=structuredClone(basis),v=s.sw.konvoi.find(v=>v.id==='swiss10/escort')
- s.sw.konvoi=[{...v,hp,speed}]
+ assert.equal(v.zustand,'bereit')
+ s.sw.konvoi=[{...v,hp,speed,zustand}]
  let pegel
  swissSound(s,new Map(),()=>{},()=>{},(key,wert,...args)=>{
   if(args.at(-1)==='fahrDiesel')pegel=wert
  },false)
  return pegel
 }
+assert.equal(motor(90,4,'bereit'),0,'Wartende Eskorte bleibt stumm')
 assert(motor(90,4)>0)
 assert.equal(motor(90,0),0)
 assert.equal(motor(0,4),0)

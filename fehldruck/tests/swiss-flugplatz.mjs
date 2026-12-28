@@ -11,13 +11,14 @@ import {uebergabe,validGeleit} from '../swiss-dienst.js'
 import {eigeneFahrt,achse,fahrzeugMasse} from '../swiss-fuhrpark.js'
 import {fahrtBlick,fahrtZiel} from '../swiss-fahrt.js'
 import {bodencrew,flugauftrag,flugbericht,sperrposten} from '../swiss-flugplatz.js'
-import {orbit,zeitleiste} from '../swiss-orbit.js'
+import {steuerung} from './swiss-orbit-lauf.mjs'
+import {zeitleiste} from '../swiss-orbit.js'
 import {platzfunk} from '../audio/platzfunk.js'
 import {aufnahme} from '../audio/swiss-aufnahme.js'
 import {atlas} from '../swiss-atlas.js'
 import {dist,len,vec,stand} from '../space.js'
 import {spielen} from './swiss-weg.mjs'
-import {bordEingabe,sichtfenster} from './swiss-fahrer.mjs'
+import {sichtfenster} from './swiss-fahrer.mjs'
 import {vorEinstieg} from './swiss-fernstation.mjs'
 
 const dt=1/120,kurz=x=>Math.round(x*100)/100
@@ -91,6 +92,7 @@ function uebernehmen(s,name,erwartet){
 function durchlauf(name,ziele,erwartet,verlassen=false){
  const s=newGame(false,'swiss10'),m=karte(s.op),f=s.sw.flugplatz
  s.difficulty='normal'
+ const pilot=steuerung('schnell')
  const funk=[],breite={},sicht={}
  let start,platz,anzahl=0,hof=0,rueckweg=0,zuFuss=0,aus=0,stichprobe=0
  const messung=spielen(s,0,(event,g)=>{
@@ -109,9 +111,10 @@ function durchlauf(name,ziele,erwartet,verlassen=false){
    assert(g.sw.passed.ac);laden(g)
   }
   if(v.state!=='fahrt')return
-  // Für den einzelnen R3-Übergang den anderen Wagen auf der Talstrasse
-  // abfangen. A1 prüft den Einschlag direkt an der Garagenausfahrt.
-  if(name==='R3'&&f.sekunden<211)i.fire=false
+  i.flare=!!v.flugschutz.flug.length
+  if(verlassen)Object.assign(i,pilot(g,v,m))
+  // Erst auf der Talstrasse eingreifen, damit R3 die Kreuzung passieren kann.
+  if(name==='R3'&&wagen(g,'escort').x<355)i.fire=false
   platz??=standort(g.p)
   assert(len(g.p,platz)<.001)
   assert.equal(g.sw.passed.ac,undefined)
@@ -121,18 +124,19 @@ function durchlauf(name,ziele,erwartet,verlassen=false){
   }
   if(stichprobe++%12)return
   const b=fahrtBlick(g,m)
+  function messen(w){
+   const fenster=sichtfenster(g,m,w)
+   if(!fenster)return false
+   const {yaw,pitch}=fenster
+   breite[w.id]??=[53,15,5].map(fov=>bild({...b,yaw,pitch,fov},w))
+   return true
+  }
   if(!anzahl++){
-   for(const w of [f.wagen,wagen(g,'hofbus'),wagen(g,'ausladen')]){
-    assert(sichtfenster(g,m,w)&&bild(b,w)>0&&bild(b,w,844/390)>0,'Eröffnungsbild '+w.id)
-    breite[w.id]=[53,15,5].map(fov=>{
-     const {yaw,pitch}=sichtfenster(g,m,w)
-     return bild({...b,yaw,pitch,fov},w)
-    })
-   }
+   assert(messen(f.wagen)&&bild(b,f.wagen)>0&&bild(b,f.wagen,844/390)>0,'Dienstwagen im Eröffnungsbild')
+   assert(!messen(wagen(g,'ausladen')),'Der Transporter wartet noch auf den Einsatz')
   }
   for(const id of ['ausladen','hofbus','escort','R3']){
-   const w=wagen(g,id)
-   if(!sichtfenster(g,m,w))continue
+   if(!messen(wagen(g,id)))continue
    const a=sicht[id]??=[],t=kurz(f.sekunden)
    if(!a.length||t-a.at(-1)[1]>.16)a.push([t,t])
    else a.at(-1)[1]=t
@@ -150,21 +154,29 @@ function durchlauf(name,ziele,erwartet,verlassen=false){
   assert(!fahrtZiel(g,m));start=null
  }})
  assert(s.sw.done&&s.mode==='report'&&start===null)
+ for(const id of ['dienst','ausladen','hofbus','escort','R3']){
+  const [weit,mittel,nah]=breite['swiss10/'+id]
+  assert(weit>0&&mittel>weit&&nah>mittel,'Zoom '+id)
+ }
  assert.equal(new Set(funk).size,funk.length)
  assert(funk.includes(platzfunk.auftrag)&&funk.includes(platzfunk.geleit))
  assert(f.ende!==null&&f.abbruch===null)
  for(const n of [0,1,2]){
+  if(f.trupp.sicher[n]==null){
+   assert.equal(f.trupp.schaden[n],100)
+   continue
+  }
   const p=bodencrew(f,n),h=m.nodes.Westhangar
   assert(Math.abs(p.x-h.x)<h.w/2&&Math.abs(p.z-h.z)<h.d/2)
  }
  if(!ziele.length){
   assert.equal(s.sw.ride.schuss,0)
-  assert(funk.includes(platzfunk.sperre)&&funk.includes(platzfunk.umweg)&&funk.includes(platzfunk.ende))
-  assert(f.kurs==='schutz'&&hof>0&&f.ende===orbit.dauer)
+  assert(funk.includes(platzfunk.sperre)&&funk.includes(platzfunk.umweg)&&f.ergebnis==='ausfall')
+  assert(f.kurs==='schutz'&&hof>0&&f.ende===zeitleiste(f).dauer)
   for(const id of ['hofbus','ausladen'])for(const i of wagen(s,id).sitze)assert(s.enemies[i].ausstieg)
-  assert(sicht.ausladen[0][1]>15)
+  assert(sicht.ausladen.length&&sicht.hofbus.length)
  }
- if(verlassen)assert(funk.includes(platzfunk.sicher)&&f.ende>=orbit.R3&&f.ergebnis==='sicher')
+ if(verlassen)assert(funk.includes(platzfunk.sicher)&&f.ende>=f.abmarsch+8&&f.ergebnis==='sicher')
  const bericht=flugbericht(s,erwartet.length)
  uebernehmen(s,name,erwartet)
  const daten={name,gesamt:messung.sekunden,aus:kurz(aus),schuesse:s.sw.ride.schuss,rueckweg,zuFuss,
@@ -202,34 +214,38 @@ function teilbesatzung(s){
 function dienstwagen(s){
  const f=s.sw.flugplatz,vor=f.fuss[0],meldungen=[]
  assert(vor>0&&f.fuss[1]===0)
- const event=e=>{if(e.type==='say')meldungen.push(e.text)}
+ const event=e=>{if(e.type==='hint')meldungen.push(e.text)}
  einschlagWagen(s,f.wagen.id,200,event)
  for(let i=0;i<120;i++)step(s,{},dt,event)
- assert.equal(f.wagen.hp,0);assert.equal(f.ergebnis,'ausfall')
- assert.equal(meldungen.filter(t=>t===platzfunk.schaden).length,1)
- assert(f.fuss[0]>vor+3&&f.fuss[1]===0&&f.fuss[2]===0)
- assert.match(flugbericht(laden(s),0),/Dienstwagen fiel/)
+ assert.equal(f.wagen.hp,0)
+ assert.equal(f.ergebnis,'offen')
+ assert.equal(meldungen.filter(t=>t.includes('Trupp wechselt zu Fuss')).length,1)
+ assert(f.fuss[0]>vor+2.4&&f.fuss[1]>0&&f.fuss[2]===0)
+ assert.deepEqual(laden(s).sw.flugplatz.fuss,f.fuss)
 }
 function fortsetzung(){
  let s=vorEinstieg(),m=karte(s.op)
  let ticks=0
  const funk=[],tick=(i={})=>{
   assert(++ticks<600*120&&['play','paused'].includes(s.mode),'Stillstand '+s.mode)
+  if(eigeneFahrt(s)?.flugschutz?.flug.length)i.flare=true
   step(s,i,dt,e=>{if(e.speaker==='Flugplatz')funk.push(e.text)})
  }
  tick({use:true})
  while(s.sw.flugplatz.sekunden<30)tick()
  const f=s.sw.flugplatz
- assert(f.blockiert&&sperrposten(s).length>0&&!fahrtZiel(s,m))
+ assert.equal(f.trupp.abfahrt,null)
+ assert(!f.blockiert&&sperrposten(s).length>0&&!fahrtZiel(s,m))
+ assert.equal(f.wagen.strecke,0)
  assert.equal(s.sw.konvoi.length,20)
  assert.equal(new Set(s.sw.konvoi.map(w=>w.id)).size,20)
  assert(!s.sw.konvoi.includes(f.wagen)&&f.wagen.id==='swiss10/dienst')
- for(const edit of [p=>p.version=2,p=>p.abmarsch=1,p=>p.ansage=true,p=>p.funk.sicher=1,
+ for(const edit of [p=>p.version=2,p=>p.abmarsch=1,p=>p.ansage=true,p=>p.funk.sicher=p.sekunden+1,
   (_,sw)=>sw.konvoi.push({...sw.konvoi[0],id:'swiss10/falsch'}),
   (_,sw)=>sw.konvoi.at(-1).id=sw.konvoi[1].id])negativ(s,edit)
  for(const edit of [p=>p.kurs='himmel',p=>p.wagen.x++,p=>p.wagen.speed=7,p=>p.wagen.strecke+=4,
-  p=>p.sekunden+=5,p=>p.abbruch=21,p=>p.ende=22,p=>p.ergebnis='sicher',p=>p.fuss[1]=20,
-  p=>p.funk.frei=1,p=>p.funk=1,p=>p.alt=true,(_,sw)=>sw.passed.ac=true,(_,sw)=>delete sw.flugplatz,
+  p=>p.sekunden+=5,p=>p.abbruch=21,p=>p.ende=22,p=>p.trupp.sicher[0]=20,p=>p.fuss[1]=20,
+  p=>p.blockiert=true,p=>p.funk=1,p=>p.alt=true,(_,sw)=>sw.passed.ac=true,(_,sw)=>delete sw.flugplatz,
   (_,sw)=>{delete sw.flugplatz;delete sw.ride.flotte[0].platzVersion}])negativ(s,edit)
  s.mode='paused'
  const vorher=JSON.stringify(f)
@@ -256,25 +272,30 @@ function fortsetzung(){
  assert(lesen(JSON.stringify(s)))
  console.log('Abbruch',kurz(entscheidung),'s · weiterlaufende Abfahrt und einmalige Meldung')
  s=laden(sicherung)
- while(s.sw.flugplatz.sekunden<orbit.escort+5)tick()
+ while(s.sw.flugplatz.sekunden<120)tick()
+ assert(s.sw.flugplatz.blockiert&&sperrposten(s).length>0)
+ assert.equal(s.sw.flugplatz.wagen.speed,0)
+ assert(Math.abs(s.sw.flugplatz.wagen.z-75)<.001)
+ while(s.sw.flugplatz.sekunden<s.sw.flugplatz.abmarsch+5)tick()
  teilbesatzung(s)
  s=laden(sicherung)
  let gewechselt=false
- while(!flugauftrag(s).fertig&&s.sw.flugplatz.sekunden<orbit.dauer&&s.mode==='play'){
-  tick(bordEingabe(s,m,{ziele:['crew','escort','R3']}))
+ const pilot=steuerung('schnell')
+ while(!flugauftrag(s).fertig&&s.sw.flugplatz.sekunden<zeitleiste(s.sw.flugplatz).dauer&&s.mode==='play'){
+  tick(pilot(s,eigeneFahrt(s),m))
   if(!gewechselt&&s.sw.flugplatz.ausladen>2.2){
    s=laden(s);dienstwagen(structuredClone(s));gewechselt=true
   }
  }
  const nach=s.sw.flugplatz
- assert(gewechselt&&nach.ergebnis==='sicher'&&nach.funk.weiter>nach.funk.sperre&&nach.funk.sicher<95)
+ assert(gewechselt&&nach.ergebnis==='sicher'&&nach.funk.sicher>nach.trupp.abstieg&&nach.trupp.sicher.every(t=>t!=null))
  if(nach.ende==null){
   assert.equal(fahrtZiel(s,m)?.text,'Fernstation verlassen')
   tick({use:true})
  }
  s=laden(s)
  assert.equal(s.sw.flugplatz.abbruch,null)
- console.log('Freigekämpft nach',kurz(nach.funk.weiter),'s · Laden im Ausstieg und gerettet nach',kurz(nach.funk.sicher),'s')
+ console.log('Freigekämpft nach',kurz(nach.trupp.abfahrt),'s · Laden im Ausstieg und gerettet nach',kurz(nach.funk.sicher),'s')
 }
 assert(!/fiktiv|fiktional|frei erfunden|freie interpretation/i.test(JSON.stringify([atlas,platzfunk])))
 assert.equal(atlas[1].zone,'Kloten · Terminal Nord')
