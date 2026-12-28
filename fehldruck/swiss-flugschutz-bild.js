@@ -7,7 +7,7 @@ export function schutzbild(k,s){
  const liste=werfer(s),rohre=[],spuren=[],lichter=[]
  if(!liste.length)return ()=>{}
  const {cyl,box,ell}=k,R=Math.PI/2
- for(const e of liste){
+ function ausruesten(e){
   const r=k.begin()
   r.name='Schulterrohr · '+e.posten
   cyl(0,0,0,.174,1.37,.174,0x4b5440,7,R)
@@ -26,6 +26,7 @@ export function schutzbild(k,s){
   cyl(0,0,4.2,.106,5.4,.106,0xeab891,12,R)
   k.end();spuren.push(q)
  }
+ for(const e of liste)ausruesten(e)
  for(let j=0;j<10;j++){
   const r=k.begin()
   r.name='Täuschkörper '+j
@@ -40,7 +41,14 @@ export function schutzbild(k,s){
    for(const gruppe of [rohre,spuren,lichter])for(const o of gruppe)o.visible=false
    return
   }
-  for(const [j,e] of werfer(s).entries()){
+  // Ein geladener Altstand und ein Neustart können dieselbe Szene nutzen.
+  const posten=werfer(s)
+  if(posten.length>rohre.length){
+   for(const e of posten.slice(rohre.length))ausruesten(e)
+   k.finish()
+  }
+  for(let j=posten.length;j<rohre.length;j++)rohre[j].visible=spuren[j].visible=false
+  for(const [j,e] of posten.entries()){
    const r=rohre[j],q=spuren[j],aktiv=a?.ziel.some(p=>p.id===e.id)
    r.visible=e.hp>0&&!e.disarmed&&!e.ko&&!e.escaped&&!e.resigned&&!a?.abgefeuert.includes(e.id)
    if(r.visible){

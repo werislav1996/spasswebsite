@@ -28,6 +28,8 @@ const suedhof=[[48,72],[42,72]]
 // Verschiedene Anflugachsen. Die erste Maschine greift den Rollweg an,
 // die zweite kommt über H2, die dritte deckt die Einfahrt zur Werkbucht.
 const schutzkurse={
+ westtrupp:[[-190,183],[-143,183],[-95,163],[-61,145]],
+ nordtrupp:[[77,-123],[77,-76],[133,-60],[180,-56],[180,28]],
  panzer1:[[-115,110],[-112,104]],
  // Geschützte Ausfahrt P2. Die Ketten laufen westlich an H2 vorbei,
  // dann über den bestehenden Zubringer zur Stellung neben dem Südhof.
@@ -77,7 +79,7 @@ export function luftauftrag(n,id,plan,sitze,schutz=false){
  const neu=n===10&&schutz&&schutzkurse[id]
  const weg=neu||(n===6?see:feld)[id]
  return {los:plan.los??(n===6?beginn[id]:null),
-  schuetze:neu||(n===6?seeSchutz:abwehr).has(id)?sitze[1]:null,kurs:weg?.map(grund)}
+  schuetze:neu&&plan.kind!=='van'||(n===6?seeSchutz:abwehr).has(id)?sitze[1]:null,kurs:weg?.map(grund)}
 }
 export function luftzeit(s){
  const sw=s.sw
@@ -123,6 +125,8 @@ export function umfahrt(){
 export function absitzen(v,e){
  const nr=e.seat-1
  const wege={
+  westtrupp:['Tankhof','Frachtwest','Tankdeckung'],
+  nordtrupp:['Hofgasse','Nordhalle','Hallengasse'],
   trupp1:['Rollweg','Tankdeckung','Stopplinie','Luftbild West'],
   trupp2:['Süddeckung','Stopplinie','Südhof','Vorfeldtreppe'],
   trupp3:['Hofgasse','Nordhalle','Vorfeldtreppe','Hofgasse'],

@@ -11,13 +11,16 @@ const plan={
  9:[[38,55,70],[39,89,93],[40,115,117]],
  10:[[90,16,29],[96,48,59],[99,76,85],[87,29,34,true],[89,58,63,true]]
 }
+const verstaerkt=[...plan[10],[100,32,40],[101,62,69],[102,81,94,true]]
+const fenster=sw=>sw.verstaerkung?verstaerkt:plan[sw.n]
+const vorrat=sw=>sw.n===10?fenster(sw).length:4
 const erfassen=3.4,flugzeit=3.1,laden=5.5
 const punkt=({x,y,z})=>({x,y,z})
 const rohr=e=>({x:e.x,y:e.y+1.37-(e.duck||0),z:e.z})
 const imSitz=(s,v)=>v&&v.state==='fahrt'&&v.hp>0&&v.id===s.sw.seat&&s.sw.schutzflug===1&&!!v.flugschutz
 export function flugschutzStart(sw,v){
  if(sw.schutzflug===1&&['ac','heli'].includes(v.kind))v.flugschutz={
-  zeit:0,ziel:[],flug:[],abgefeuert:[],vorrat:sw.n===10?5:4,kuehlung:0
+  zeit:0,ziel:[],flug:[],abgefeuert:[],vorrat:vorrat(sw),kuehlung:0
  }
 }
 export function flugschutzEnde(v){
@@ -25,7 +28,7 @@ export function flugschutzEnde(v){
  if(a){a.ziel=[];a.flug=[];delete a.taeuschung}
 }
 export function werfer(s){
- return s.sw?.schutzflug===1?plan[s.sw.n].map(([id])=>s.enemies[id]):[]
+ return s.sw?.schutzflug===1?fenster(s.sw).map(([id])=>s.enemies[id]):[]
 }
 export function flugwarnung(s){
  if(!s?.sw)return null
@@ -69,7 +72,7 @@ export function flugschutzSchritt(s,v,b,i,dt,emit){
  a.kuehlung=Math.max(0,a.kuehlung-dt)
  const ort=v.kind==='ac'?v.optik:{...v,y:v.y+1.4}
  const gang=s.sw.flugplatz?.trupp?.abfahrt
- for(const [id,von,bis,zweit] of plan[s.sw.n]){
+ for(const [id,von,bis,zweit] of fenster(s.sw)){
   const t=zweit?(gang==null?-1:a.zeit-gang):a.zeit
   if(t<von||a.abgefeuert.includes(id))continue
   const e=s.enemies[id],j=a.ziel.findIndex(q=>q.id===id)
@@ -107,9 +110,9 @@ export function flugschutzGueltig(s,v){
  if(!s.sw.schutzflug||!['ac','heli'].includes(v.kind))return a===undefined
  const zahlen=(n,max)=>Number.isFinite(n)&&n>=0&&n<=max
  const ort=q=>q&&['x','y','z'].every(k=>zahlen(Math.abs(q[k]),5000))
- const ids=plan[s.sw.n].map(([i])=>i)
+ const ids=fenster(s.sw).map(([i])=>i)
  if(!a||!zahlen(a.zeit,s.t+.03)||!zahlen(a.kuehlung,laden)||
-  !Number.isInteger(a.vorrat)||!zahlen(a.vorrat,v.kind==='ac'?5:4)||
+  !Number.isInteger(a.vorrat)||!zahlen(a.vorrat,vorrat(s.sw))||
   ![a.ziel,a.flug,a.abgefeuert].every(q=>Array.isArray(q)&&q.length<=ids.length))return false
  if(a.abgefeuert.some(id=>!ids.includes(id))||new Set(a.abgefeuert).size!==a.abgefeuert.length)return false
  if(a.ziel.some(q=>!ids.includes(q.id)||a.abgefeuert.includes(q.id)||!zahlen(q.rest,erfassen)||!q.rest)||

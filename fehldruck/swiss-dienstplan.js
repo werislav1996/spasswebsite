@@ -463,5 +463,13 @@ const schutzdienst=luftposten[10].map(q=>{
  if(neu[f.id])return neu[f.id]
  return {...q,fahrzeug:{...f,los:versetzt[f.id]??f.los}}
 })
+// Nur neue Einsätze erhalten Verstärkung. Die alten Postennummern bleiben stabil.
+const verstaerkt=[...schutzdienst,
+ sicherung(4,'Vorfeld','Westzufahrt mit Raketen sichern','heavy',-74,129,5,-4,12),
+ sicherung(6,'Nordhalle','Anflug vom Nordtor abfangen','heavy',148,-10,-5,-2,45),
+ sicherung(5,'Südhof','Luftraum über der Ausfahrt sichern','heavy',54,54,-4,3,91),
+ einsatz(4,'Vorfeld','westtrupp','van',18,'Die Westzufahrt besetzen','watch hunter escort'),
+ einsatz(6,'Nordhalle','nordtrupp','van',78,'Den Nordzugang verstärken','watch escort hunter')
+]
 export const luftbesetzung=sw=>sw.schutzflug===1&&sw.n===9?talwache:
- sw.schutzflug===1&&sw.n===10?schutzdienst:sw.dienstVersion===3?luftposten[sw.n]:[]
+ sw.schutzflug===1&&sw.n===10?(sw.verstaerkung?verstaerkt:schutzdienst):sw.dienstVersion===3?luftposten[sw.n]:[]

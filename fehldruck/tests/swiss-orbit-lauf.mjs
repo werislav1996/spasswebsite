@@ -168,7 +168,7 @@ export function orbitLauf(art,ordner){
   assert.equal(f.funk.abbruch,f.abbruch)
   ausloeser='abbruch'
  }else assert.equal(f.abbruch,null)
- assert.equal(s.sw.konvoi.length,20)
+ assert.equal(s.sw.konvoi.length,22)
  if(art==='trupp'){
   console.log(JSON.stringify(trupps))
   assert.equal(aktiv,3)

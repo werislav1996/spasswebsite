@@ -516,7 +516,7 @@ function einschlag(s,q,hit,emit){
  }
  emit({type:'boom',klasse:radius<3||q.waffe==='spreng'?2:3,ball:radius*.47,pos:p,mat:hit.body?.mat,
   ...(q.pave?{pave:q.pave,schuss:q.nr}:{}),...spur})
- sound(emit,'explode',q.art==='ac'?null:p,{klasse:3,ball:radius*.47})
+ sound(emit,'explode',q.art==='ac'?null:p,{klasse:q.waffe==='minigun'?1:3,ball:radius*.47})
  for(const e of s.enemies){
   if(e===hit.victim||!active(s,e))continue
   const ziel={x:e.x,y:e.y+1-(e.duck||0),z:e.z},d=len(ziel,a)

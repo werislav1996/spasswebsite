@@ -146,6 +146,7 @@ export function startDienst(s,map,carry=[]){
  if(sw.bau!=null)sw.besetzung=2
  if(luftposten[n])sw.dienstVersion=3
  if([6,9,10].includes(n))sw.schutzflug=1
+ if(n===10&&sw.bau===2)sw.verstaerkung=1
  Object.assign(sw,{reserve:[],konvoi:[],meldungen:[],protokoll:[],funk:{}})
  for(const [i,plan] of posten[n].entries())for(const gruppe of plan)aufstellen(s,map,gruppe,i+1)
  for(const [i,plan] of ersatz[n].entries()){
@@ -771,9 +772,10 @@ export function validSwissDienst(s,map){
  if(!neu&&sw?.besetzung!==undefined||sw?.fussplan!==undefined&&sw.fussplan!==1)return false
  if(sw?.dienstVersion!==undefined&&(!neu||sw.dienstVersion!==3||!luftposten[sw.n]))return false
  if(sw?.schutzflug!==undefined&&(sw.schutzflug!==1||![6,9,10].includes(sw.n)||sw.n!==9&&sw.dienstVersion!==3))return false
+ if(sw?.verstaerkung!==undefined&&(sw.verstaerkung!==1||sw.n!==10||sw.schutzflug!==1))return false
  const luft=luftbesetzung(sw)
  if(!sw||sw.freigabe!=null&&(![2,8].includes(map.n)||!Number.isFinite(sw.freigabe)||sw.freigabe<0||sw.freigabe>t+.01)||sw.n!==map.n||!Array.isArray(alle)||!wundstand(s)||!Array.isArray(sw.reserve)||sw.reserve.length!==3||
-   !Array.isArray(sw.konvoi)||sw.konvoi.length>(luft.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
+   !Array.isArray(sw.konvoi)||sw.konvoi.length>(sw.verstaerkung?22:luft.length&&sw.n===10?20:14)||!Array.isArray(sw.protokoll)||sw.protokoll.length>224||
    !Array.isArray(sw.meldungen)||sw.meldungen.length>60||!sw.funk||typeof sw.funk!=='object')return false
  const mengen=posten[sw.n].map(gr=>gr.reduce((n,q)=>n+q.rollen.length,0))
  const reg=mengen.reduce((sum,n)=>sum+n,0),max=reg+map.reserve.reduce((sum,r)=>sum+r[0],0)+luft.reduce((sum,d)=>sum+d.rollen.length,0)

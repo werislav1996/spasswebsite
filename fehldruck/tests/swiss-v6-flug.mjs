@@ -81,8 +81,8 @@ function flugabwehr(n){
     for(let j=0;j<120&&r.flug.length;j++)takt(fall,{},false,still,1/120)
     assert.equal(r.flug.length,0)
     // W1 und P2 schützen die dort noch abgestellten Fahrzeuge.
-    assert.equal(ziel.hp,gedeckt?ziel.maxHP:25)
-    assert.equal(trefferbild(fall)?.art,gedeckt?undefined:'geschuetz')
+    assert.equal(ziel.hp,gedeckt?ziel.maxHP:0)
+    assert.equal(trefferbild(fall)?.art,gedeckt?undefined:'zerstoert')
     assert.equal(flugwarnung(fall).anflug,1)
     takt(fall,{flare:true})
     assert.equal(flugwarnung(fall).anflug,0)
@@ -137,7 +137,7 @@ function flugabwehr(n){
  assert.equal(v.hp,v.maxHP)
  assert.equal(flugwarnung(s),null)
  assert.deepEqual(starts.length,v.flugschutz.abgefeuert.length)
- assert(starts.length>=(n===6?4:n===9?3:4))
+ assert(starts.length>=(n===6?4:n===9?3:8))
  assert(new Set(v.flugschutz.abgefeuert).size===starts.length)
  assert(s.sw.passed[v.id])
  console.log('Luftabwehr',n,JSON.stringify({erfassung,starts,hp:v.hp}))
@@ -250,26 +250,33 @@ function wirkung(){
  schuss(s,'minigun',t.x,t.z)
  assert.equal(art(s),'abpraller')
  assert.equal(t.hp,490);assert(!t.waffenausfall)
- schuss(s,'schwer',t.x,t.z)
- assert.equal(art(s),'geschuetz')
- assert.equal(t.hp,25);assert(t.waffenausfall)
- const audio=schuss(s,'spreng',t.x,t.z)
+ const turm=lesen(basis)
+ schuss(turm,'spreng',t.x,t.z)
+ assert.equal(art(turm),'geschuetz')
+ assert(wagen(turm,'panzer1').waffenausfall)
+ const audio=schuss(s,'schwer',t.x,t.z)
  assert.equal(t.hp,0);assert.equal(art(s),'zerstoert')
  assert.equal(audio.filter(e=>e.name==='bord_zerstoert').length,1)
  assert.equal(schuss(s,'schwer',t.x,t.z).filter(e=>e.name?.startsWith('bord_')).length,0)
  const motor=lesen(basis),h=wagen(motor,'panzer1')
- schuss(motor,'schwer',h.x+Math.sin(h.yaw)*2.8,h.z-Math.cos(h.yaw)*2.8)
+ // Die schwere Ladung zerstört den Panzer sofort. Für den Antriebstest
+ // trifft eine kleinere Sprenggranate auf ein vorgeschädigtes Fahrzeug.
+ einschlagWagen(motor,h.id,300,still)
+ schuss(motor,'spreng',h.x+Math.sin(h.yaw)*2.8,h.z-Math.cos(h.yaw)*2.8)
  assert.equal(h.hp,25);assert.equal(art(motor),'antrieb')
  assert(h.antriebAus&&!h.waffenausfall)
  abfahrt(motor,wagen(motor,'panzer2'),still)
  assert(einschlagWagen(motor,'swiss10/panzer2',500,still))
  assert(bedroht(motor),'Ein bewegungsunfähiger Panzer deckt den Weg weiter')
  const druck=lesen(basis),w=wagen(druck,'panzer1')
- schuss(druck,'schwer',w.x+6.3,w.z)
+ schuss(druck,'schwer',w.x+11.8,w.z)
  assert(w.hp>25&&w.hp<490);assert.equal(art(druck),'treffer')
+ const nah=lesen(basis),posten=nah.enemies[86],hp=posten.hp
+ const splitter=schuss(nah,'minigun',posten.x+1.3,posten.z)
+ assert(splitter.some(e=>e.type==='boom')&&posten.hp<hp,'Explosivgeschoss neben dem Posten')
  const daneben=lesen(basis)
  schuss(daneben,'minigun',-51,108);assert.equal(art(daneben),undefined)
- console.log('Direkt 465 von 490, Flächentreffer',rund(490-w.hp),'Abpraller, Motor, Turm, Wrack und Fehlschuss')
+ console.log('Direkt 820 von 490, Flächentreffer',rund(490-w.hp),'Abpraller, Motor, Turm, Wrack und Fehlschuss')
 }
 {
  const s=newGame(false,'swiss10'),f=s.sw.flugplatz
@@ -300,6 +307,12 @@ for(const [art,aus] of [['umweg',[]],['teilweise',['R3']],['nothalt',['escort']]
  folge.difficulty='normal'
  assert.deepEqual(speichern(folge,'thun-'+art).sw.carry,uebergabe(s))
  if(art==='umweg'){
+  for(const id of ['westtrupp','nordtrupp']){
+   const bus=wagen(s,id)
+   assert.equal(bus.zustand,'abgesetzt')
+   assert.equal(bus.sitze.length,3)
+   assert(bus.sitze.every(i=>!s.enemies[i].board))
+  }
   assert.equal(f.kurs,'schutz')
   assert.equal(f.ergebnis,'ausfall')
   assert(helis.every((t,j)=>t>f.trupp.abfahrt&&(!j||t>helis[j-1]+15)))

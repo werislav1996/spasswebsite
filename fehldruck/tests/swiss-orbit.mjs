@@ -42,7 +42,7 @@ if(!anschluss){
  tick(s,{use:true})
  while(eigeneFahrt(s)?.state!=='fahrt')tick(s)
 }
-assert.equal(s.sw.konvoi.length,20)
+assert.equal(s.sw.konvoi.length,22)
 assert.equal(rolltore(s).length,tore.length)
 for(const b of tore){
  const {h,w:breite,d}=fahrzeugMasse(w(s,b.id).kind)

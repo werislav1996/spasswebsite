@@ -12,7 +12,7 @@ import {einschlagWagen} from '../swiss-konvoi.js'
 import {zeitleiste} from '../swiss-orbit.js'
 import {fernstand} from '../swiss-fernstand.js'
 import {lesen} from '../swiss-lauf.js'
-import {clear,dist,len,face} from '../space.js'
+import {clear,dist,len,face,eyes} from '../space.js'
 import {vorEinstieg} from './swiss-fernstation.mjs'
 import {schattenriedBild} from '../swiss-schattenried-bild.js'
 
@@ -64,17 +64,23 @@ assert.equal(v.state,'fahrt')
 assert(prüfen().every(p=>!p))
 function messplatz(width,height,basis){
  const camera=new PerspectiveCamera(53,width/height,.05,3100)
+ const winkel=[]
+ let spitze
  const kreise=[],texte=new Set(),vec=new Vector3(),zaehler={}
  const ctx={canvas:{width,height},measureText:t=>({width:t.length*basis*.6}),
-  translate:leer,stroke:leer,rotate:leer,closePath:leer,arc(x,y){kreise.push([x,y])},save:leer,restore:leer,fillRect:leer,beginPath:leer,moveTo:leer,lineTo:leer,fill:leer,strokeText:leer,
+  translate:leer,stroke(){if(this.strokeStyle==='#ff8068')winkel.push(spitze)},rotate:leer,closePath:leer,arc(x,y){kreise.push([x,y])},save:leer,restore:leer,fillRect:leer,beginPath:leer,moveTo(x,y){spitze=[x,y]},lineTo:leer,fill:leer,strokeText:leer,
   fillText(text,x,y){assert(Number.isFinite(x+y));texte.add(text)}}
  function ansicht(b){
   camera.position.copy(b)
   camera.rotation.set(b.pitch,-b.yaw,b.roll||0,'YXZ')
   camera.fov=b.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
-  texte.clear();kreise.length=0
+  texte.clear();kreise.length=winkel.length=0
   fernstand(ctx,s,v,camera,vec,basis,width<900)
  }
+ // Über dem Kopf des sichtbaren Schützen sitzt der rote Winkel.
+ const blick=fahrtBlick(s,m),kopf=eyes(s.enemies[100]),r=width<900?4:5
+ ansicht({...blick,yaw:face(blick,kopf),pitch:Math.atan2(kopf.y-blick.y,dist(blick,kopf)),roll:0})
+ assert(winkel.some(([x,y])=>Math.abs(x+r-width/2)<.01&&Math.abs(y+10+r*.7-height/2)<.01),'Roter Gegnerhinweis')
  function markiert(p){
   if(p.art!=='freund')return texte.has(p.text)
   vec.set(p.x,p.y,p.z).project(camera)

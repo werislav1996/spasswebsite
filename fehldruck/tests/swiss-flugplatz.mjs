@@ -237,8 +237,8 @@ function fortsetzung(){
  assert.equal(f.trupp.abfahrt,null)
  assert(!f.blockiert&&sperrposten(s).length>0&&!fahrtZiel(s,m))
  assert.equal(f.wagen.strecke,0)
- assert.equal(s.sw.konvoi.length,20)
- assert.equal(new Set(s.sw.konvoi.map(w=>w.id)).size,20)
+ assert.equal(s.sw.konvoi.length,22)
+ assert.equal(new Set(s.sw.konvoi.map(w=>w.id)).size,22)
  assert(!s.sw.konvoi.includes(f.wagen)&&f.wagen.id==='swiss10/dienst')
  for(const edit of [p=>p.version=2,p=>p.abmarsch=1,p=>p.ansage=true,p=>p.funk.sicher=p.sekunden+1,
   (_,sw)=>sw.konvoi.push({...sw.konvoi[0],id:'swiss10/falsch'}),

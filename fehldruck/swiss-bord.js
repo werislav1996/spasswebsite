@@ -3,9 +3,9 @@ import {clamp,sound} from './space.js'
 export const kaliber=['minigun','spreng','schwer']
 export const optiken=[53,15,5]
 export const bordDaten={
- minigun:['gatling',.045,840,48,0],
+ minigun:['gatling',.045,840,48,2.6],
  spreng:['gl',.18,560,165,5.6],
- schwer:['rocket',4,390,465,10],
+ schwer:['rocket',4,390,820,15],
  // Nur für bereits abgefeuerte Ladungen in einem alten Kontrollpunkt.
  'alt-m82':['m82',.21,630,126,2.6],
  'alt-rocket':['rocket',2.17,400,355,8]

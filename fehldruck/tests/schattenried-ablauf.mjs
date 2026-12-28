@@ -44,8 +44,8 @@ function laufprobe(name){
  let s=newGame(false,m.id)
  s.difficulty='normal'
  assert.deepEqual(['A','B','C','D','E','F','R1','R2','R3'].map(id=>
-  s.enemies.filter(e=>e.posten.startsWith('swiss10/'+id+'/')).length),[5,7,4,36,12,28,3,3,2])
- assert.equal(s.enemies.length,100)
+  s.enemies.filter(e=>e.posten.startsWith('swiss10/'+id+'/')).length),[5,7,4,40,13,32,3,3,2])
+ assert.equal(s.enemies.length,109)
  const plan=zeitleiste(s.sw.flugplatz),pilot=steuerung('schnell')
  assert.equal(plan.dauer,240)
  assert(s.sw.ride.flotte.find(v=>v.id==='ac').flugschutz)

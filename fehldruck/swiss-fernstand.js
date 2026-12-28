@@ -1,7 +1,8 @@
 import {kaliber,ladezeit} from './swiss-bord.js'
-import {clear} from './space.js'
+import {vorOrt,fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
+import {clear,eyes,smokeFree} from './space.js'
 import {flugauftrag as auftrag} from './swiss-flugplatz.js'
-const namen={minigun:'MINIGUN',spreng:'SPRENG',schwer:'SCHWER'}
+const namen={minigun:'MINIGUN HE',spreng:'SPRENG',schwer:'SCHWER'}
 const sek=t=>(Math.ceil(t*10)/10).toFixed(1)
 function zielpunkt(ctx,p,camera,vec,u,gefahr=false){
  if(!p)return
@@ -30,12 +31,33 @@ function zielpunkt(ctx,p,camera,vec,u,gefahr=false){
  }
  ctx.restore()
 }
+// Derselbe rote Winkel wie im Predator-Bild. Erst nach der Projektion
+// die Sichtlinie prüfen. Pro Fahrzeug genügt eine Markierung.
+function feindzeichen(ctx,s,camera,vec,klein){
+ const {width:w,height:h}=ctx.canvas
+ function winkel(p,id){
+  vec.set(p.x,p.y,p.z).project(camera)
+  if(vec.z<0||vec.z>1||Math.abs(vec.x)>.96||Math.abs(vec.y)>.72)return
+  if(!clear(s,camera.position,p,.015,false,id)||!smokeFree(s,camera.position,p))return
+  const x=(1+vec.x)*w/2,y=(1-vec.y)*h/2-10,r=klein?4:5
+  ctx.beginPath();ctx.moveTo(x-r,y-r*.7);ctx.lineTo(x,y+r*.55);ctx.lineTo(x+r,y-r*.7)
+  ctx.strokeStyle='#091416eb';ctx.lineWidth=4;ctx.stroke()
+  ctx.strokeStyle='#ff8068';ctx.lineWidth=2;ctx.stroke()
+ }
+ const aktiv=e=>!e.protected&&!e.friendly&&!e.civilian&&e.hp>0&&!e.escaped&&!e.resigned&&!e.ko&&!e.disarmed
+ for(const e of s.enemies)if(!e.board&&aktiv(e))winkel(eyes(e))
+ for(const w of s.sw.konvoi){
+  if(!vorOrt(w)||w.hp<=0||!w.sitze.some(i=>s.enemies[i].board===w.id&&aktiv(s.enemies[i])))continue
+  winkel({x:w.x,y:w.y+fahrzeugMasse(w.kind).h,z:w.z},w.id)
+ }
+}
 export function fernstand(ctx,s,v,camera,vec,basis,klein){
  const {width:w,height:h}=ctx.canvas,mitte=w/2
  const info=auftrag(s)
  ctx.save()
  ctx.textAlign='center';ctx.textBaseline='middle'
  ctx.font='bold '+basis+'px monospace'
+ if(v.state==='fahrt')feindzeichen(ctx,s,camera,vec,klein)
  zielpunkt(ctx,info.ziel,camera,vec,basis)
  // Die Kennung sitzt über dem Wagen. Die Fahrzeugkontur bleibt frei.
  for(const p of info?.marker||[]){
@@ -66,7 +88,7 @@ export function fernstand(ctx,s,v,camera,vec,basis,klein){
  for(const [j,id] of kaliber.entries()){
   const g=v.bord[id],aktiv=v.waffe===id,x=mitte+(j-1)*(b+3),links=x-b/2
   const warn=g.hot||g.reload>0||v.altsperre
-  const name=b<90?['MG','SP','SW'][j]:namen[id]
+  const name=b<90?['MG HE','SP','SW'][j]:namen[id]
   const zustand=v.altsperre?'LADEN '+sek(v.altsperre)+'s':id==='minigun'?(g.hot?'KÜHLEN ':g.spin>.1?'LAUF ':'')+Math.round(g.heat*100)+'%':
    g.mag+'/'+(id==='spreng'?4:1)+(g.reload?'  '+sek(g.reload)+'s':'')
   ctx.fillStyle=aktiv?'#d9ffef':'#081516eb';ctx.fillRect(links,y,b,2.59*basis)

@@ -28,7 +28,7 @@ function szene(n,difficulty,sitz=true){
  assert(s.enemies.every(e=>!e.akustik))
  return {s,ereignisse,emit,tick}
 }
-function reize(s,art,quelle,schuetze){
+function reize(s,art,quelle,schuetze,getroffen=null){
  const alle=s.enemies.filter(e=>e.akustik?.art===art)
  for(const e of alle){
   const a=e.akustik
@@ -37,7 +37,7 @@ function reize(s,art,quelle,schuetze){
   // Die Druckwelle beginnt 35 mm vor der getroffenen Fläche.
   assert(len(a,quelle)<(art==='explosion'?.03501:1e-7),s.op+' '+art+' '+e.id)
   assert.notEqual(a,quelle);assert.equal(a.t,s.t);assert(a.bis>s.t&&e.heardUntil>s.t)
-  assert.equal(e.evidence,'sound');assert.equal(e.state,'inspect');assert.equal(e.lastSeen,-10)
+  assert.equal(e.evidence,'sound');assert.equal(e.state,e.id===getroffen?'combat':'inspect');assert.equal(e.lastSeen,-10)
   assert.equal(e.spur.hinweis.art,art)
   assert(dist(e.goal,a)<1e-7&&dist(e.spur.hinweis,a)<1e-7)
   assert(dist(e.goal,s.p)>.1,'Verdeckte Spielerposition als Suchziel')
@@ -64,19 +64,30 @@ function eingabe(n,alt,id,explosiv,stufe){
   if(n===11)assert(!s.enemies[21].akustik,'Westtor hört den Abschuss in der Halle')
  }
  assert(!ereignisse.some(a=>a.type==='boom'))
- for(let k=0;k<400&&s.sw.ride.flug.length;k++)tick()
+ // Die beiden HE-Einschläge des kurzen Feuerstosses liegen sechs Takte
+ // auseinander. Den ersten Hörreiz im Takt des Einschlags prüfen.
+ const schwer=n===10&&id==='rocket',vorher=schwer&&s.enemies[11].hp
+ let knall
+ for(let k=0;k<400&&s.sw.ride.flug.length;k++){
+  tick()
+  const boom=ereignisse.find(a=>a.type==='boom')
+  if(boom&&!knall)knall=reize(s,'explosion',boom.pos,-2,schwer?11:null)
+ }
  assert.equal(s.sw.ride.flug.length,0)
  assert.equal(ereignisse.filter(a=>a.type==='shot').length,n===10&&id==='gatling'?2:1)
  const explosionen=ereignisse.filter(a=>a.type==='boom')
- assert.equal(explosionen.length,Number(explosiv))
+ assert.equal(explosionen.length,explosiv?s.sw.ride.schuss:0)
  if(!explosiv){
   assert(!s.enemies.some(e=>e.akustik?.art==='explosion'))
   return [gehört.length,0]
  }
  const ort=explosionen[0].pos
  assert(len(ort,quelle)>6&&s.t>schuss.time)
- const knall=reize(s,'explosion',ort,-2)
- assert(knall.includes(({6:4,9:23,10:13,11:9})[n]))
+ // Posten 11 steht knapp 15 m neben dem Einschlag, Posten 13 hört
+ // nur die grösseren Ladungen. Der Werfer im Westen hört auch die HE-MG.
+ if(schwer)assert(s.enemies[11].hp<vorher&&knall.includes(11))
+ if(n===10&&id==='gatling')assert(knall.includes(100)&&!knall.includes(13))
+ else assert(knall.includes(({6:4,9:23,10:13,11:9})[n]))
  if(n===10)assert(dist(ort,s.p)>80&&len(ort,quelle)>300)
  return [gehört.length,knall.length]
 }
@@ -131,7 +142,7 @@ const protokoll=[]
 for(const stufe of stufen){
  const proben={}
  for(const [n,alt,id,explosiv] of [[6,false,'gatling',false],[6,true,'gl',true],[9,false,'gatling',false],
-  [9,true,'gl',true],[10,0,'gatling',false],[10,1,'gl',true],[10,2,'rocket',true],[11,false,'rocket',true],[11,true,'lmg',false]])
+  [9,true,'gl',true],[10,0,'gatling',true],[10,1,'gl',true],[10,2,'rocket',true],[11,false,'rocket',true],[11,true,'lmg',false]])
   proben[n+'-'+id]=eingabe(n,alt,id,explosiv,stufe)
  proben['9-Begleitheli']=gegenwehr(9,true,stufe)
  proben['11-gegenFuss']=gegenwehr(11,false,stufe)
@@ -140,4 +151,4 @@ for(const stufe of stufen){
  protokoll.push(proben)
  console.log(stufe,'· Wachen mit Schuss- bzw. Explosionshinweis',JSON.stringify(proben))
 }
-console.log('39 Abschüsse · 30 eigene und 9 gegnerische · 18 Explosionen räumlich und zeitlich getrennt geprüft.')
+console.log('39 Abschüsse · 30 eigene und 9 gegnerische · 24 Explosionen räumlich und zeitlich getrennt geprüft.')

@@ -165,7 +165,7 @@ function sichtprobe(){
  }
  assert(abfahrt===110&&proben>=1100&&halle+rolltor===16*proben)
  assert(torstand&&offen>abfahrt&&offen<abfahrt+10&&ankunft>offen)
- assert.deepEqual(feuer(laden(s)),[490,25,0])
+ assert.deepEqual(feuer(laden(s)),[490,0])
  console.log({proben,halle,rolltor,abfahrt,offen:rund(offen),ankunft:rund(ankunft)})
 }
 // Optionaler Referenzordner mit einer unveränderten Spielversion vor dem Umbau.
@@ -176,7 +176,7 @@ async function alt(ordner){
  assert(sichtfenster(q,karte(q.op),wagen(q,'panzer2')))
  kursfehler(q)
  assert.deepEqual(feuer(s,a.step),[490,25,0])
- assert.deepEqual(feuer(q),[490,25,0])
+ assert.deepEqual(feuer(q),[490,0])
  console.log('Alte Stellung, beide Treffer und Wrack geladen. Fortsetzung ab Einstieg stimmt überein.')
 }
 const argumente=process.argv.slice(2)
