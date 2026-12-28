@@ -1,3 +1,4 @@
+import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // node tests/werkstatt26-teile.mjs
 import assert from 'node:assert/strict'
 import {pruefeSerie} from './werkstatt-serie.mjs'
@@ -9,7 +10,7 @@ import {probe,rig,hand,V} from './animationsprobe.mjs'
 const rest=[...neu37,...'revolver taser p90 bizon gatling double gl rocket flare quad bar shield ksg g11 sw500 c96'.split(' ')]
 const ids=Object.keys(rahmen26)
 assert.deepEqual([...ids,'bar','shield'].sort(),rest.slice().sort())
-for(const id of ids)assert.equal(Object.keys(gehaeuse[id]).length,['mp40','stg44'].includes(id)?5:3,id)
+for(const id of ids)assert.equal(Object.keys(gehaeuse[id]).length,anzahlRahmen(id),id)
 for(const id of ids)assert.equal(Object.keys(gehaeuse[id])[2],rahmen26[id][0])
 for(const [q,n] of Object.entries({Drahtschubschaft:30,Stummelschaft:47,Zweihandgriff:1,Kipprahmen:3}))
  assert.equal(treffer(q).length,n,q)

@@ -3,6 +3,9 @@ import {hauptgriff100} from './arms-100-pose.js'
 import {handlich} from './arms-100-daten.js'
 import {ladebogen} from './arms-magazine.js'
 import {vorderbau} from './arms-vorderschaft.js'
+import {poseKurz29} from './arms-kurz29.js'
+import {poseMP29,handMP29} from './arms-mp29.js'
+import {ist29a,kurz29a,mp29a} from './werkstatt-29a.js'
 import {rahmenWahl} from './arms-gehaeuse.js'
 import {pumpVersatz,imHeck} from './arms-rahmen.js'
 import {laufspitze} from './muendungsbild.js';
@@ -324,6 +327,7 @@ function loadedRounds(types,n,g){
   const key=g.magazine||'standard',parts=types[key],cap=capacity(g);
   for(const k in types)types[k].mag.visible=k===key;
   n=Math.min(n,cap);
+  parts.mag.userData.rest=n;
   const felder=parts.rounds.userData.felder;
   witnessCount(parts.rounds,felder&&n?Math.max(1,Math.floor(felder*n/cap)):n);
   parts.round.visible=n>0;
@@ -457,6 +461,7 @@ function mount(rig,s,a,view){
   const suppressor=w.mode?.id==='pistol'?clamp((t-w.mode.start)/w.mode.duration):0;
   const thread=pulse(suppressor,0,.18,.77,1);
   if(a.optik){a.optik.position.x=a.optik.position.y=0;a.optik.rotation.z=0;}
+  if(a.sport29){a.sport29.position.set(0,0,0);a.sport29.rotation.z=0;}
   if(a.laser)a.laser.rotation.x=0;
   let mostRecent=null,impulse=0,compression=0,feder=0;
   const masse=clamp((carry[id][0]-55)/102);
@@ -830,10 +835,12 @@ function mount(rig,s,a,view){
   if(a.optik){
     const gleitet=a.slide&&a.mechanik?.parent===a.slide&&id!=='eagle';
     const versatz=gleitet?a.slide.position.z:a.schieneZ||0;
-    a.optik.position.z=versatz;
-    a.points.optic.position.z+=versatz;
+    a.optik.position.z=a.optik.parent===a.slide?0:versatz;
+    if(!a.sport29?.visible)a.points.optic.position.z+=versatz;
   }
   vorderbau(a,g,view.install,ramp);
+  if(kurz29a.includes(id))poseKurz29(a,g,anim,w);
+  else if(mp29a.includes(id))poseMP29(a,g,anim,w);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   body.updateMatrixWorld(true);
   track(main.g,body,side*3,-66,8,-.13,0,0);
@@ -939,6 +946,7 @@ function mount(rig,s,a,view){
   if(!dual||partner)serienHand(a,g,anim,off,track);
   if(a.neu&&(!dual||partner)&&!reload?.fromCase)hand63(a,g,anim,main,off,track);
   unterHand(a,g,anim,main,off,track);
+  if(a.mp29&&ist29a(g.gehaeuse))handMP29(a,g,anim,main,off,track);
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
   if(reload){
     // Vor dem Entriegeln aus dem Bügel, erst nach dem Verschliessen zurück.

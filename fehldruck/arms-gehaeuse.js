@@ -1,3 +1,6 @@
+import {ist29a,kurz29a} from './werkstatt-29a.js'
+import {rahmenKurz29} from './arms-kurz29.js'
+import {rahmenMP29} from './arms-mp29.js'
 import {schale100} from './arms-arsenal100.js'
 // Bewegliche Teile bleiben an den Gelenken des Grundmodells. Die starre
 // Schale und die zu ihr gehörigen Gravuren wechseln als eine Baugruppe.
@@ -124,6 +127,19 @@ export function serienRahmen(a){
  }
 }
 
+// Die Serienform bleibt austauschbar. Alle Zusatzteile der neuen
+// Gehäuse werden gemeinsam mit ihrer jeweiligen Grundschale gebacken.
+function zusatz29a(q,a,key){
+ const {id}=a,kurz=kurz29a.includes(id),frei=key==='frei29'
+ if(id==='mp'&&frei)dritterBau(q,a,'bullpup')
+ else if(frei&&(id==='pistol'||id==='g18'))dritterBau(q,a,'karabinerrahmen')
+ else if(a.neu?.hundert)schale100(q,a,kurz?'kurzrahmen':key)
+ else if(formen[id])formen[id](q,true)
+ else if(id!=='taser'||!frei)rahmenBauen(q,a,kurz||id==='fmg9')
+ if(kurz)rahmenKurz29(q,a,key)
+ else rahmenMP29(q,a,key)
+}
+
 // Teure Meshes entstehen erst bei der ersten Auswahl, dann höchstens
 // einmal pro Hand und Form. Auch die Werkbank benutzt denselben Pfad.
 export function rahmenWahl(a,key='none'){
@@ -133,7 +149,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body),kurz=key==='kurzrahmen'
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(key===rahmen29[id]?.[0])bau29(gruppe,a)
+  if(ist29a(key))zusatz29a(gruppe,a,key)
+  else if(key===rahmen29[id]?.[0])bau29(gruppe,a)
   else if(key===rahmen26[id]?.[0])bau26(gruppe,a,key)
   else if(a.neu?.hundert)schale100(gruppe,a,key)
   else if(dritteRahmen[key])dritterBau(gruppe,a,key)

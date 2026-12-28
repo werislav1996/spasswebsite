@@ -5,6 +5,7 @@ import {pruefung63} from './arsenal63-profile.js'
 
 import {modell100} from './arms-100-daten.js'
 import {arsenal100} from './arsenal100-profile.js'
+import {ist29a} from './werkstatt-29a.js'
 export function bewegungen100(carry,poses,strikes){
  for(const [id,{front,hand}] of Object.entries(modell100)){
   const {gun:{kick,reach},art}=arsenal100[id]
@@ -47,6 +48,9 @@ export function wechsel100(a,g,r,p,zeigen){
  const kassette=art==='cassette',teller=art==='pan',griff=magHome[1]<-85
  const heck=magHome===a.magHinten||art==='bolt'||art==='bullpup'
  const schwer=gurt||teller||g.magazine==='drum'||g.magazine==='twin'||art==='curved'
+ // Die breite Trommel der Thompson bleibt mit der Hand hinter dem
+ // Vordergriff. Das gerade Magazin kann dicht am Gehäuse vorbeigleiten.
+ const vorgriff=id==='thompson'&&g.support==='vertical'&&g.magazine==='drum'&&ist29a(g.gehaeuse)
  // Erst in Schachtrichtung lösen. Die Hand schwenkt erst nach dem
  // Freikommen seitlich aus und richtet den Ersatz vor dem Sitz gerade aus.
  const bewegen=(q,weg,tasche)=>{
@@ -55,11 +59,11 @@ export function wechsel100(a,g,r,p,zeigen){
   const hak=(kippwinkel[id]||0)*(heck?.44:1)
   const zurueck=q===spare
   const bogen=hub(weg,.14,.64,.7,1)*(zurueck?1:.72)
-  const quer=heck?8:kassette?16:schwer?51:griff?12:24
+  const quer=heck?8:kassette?16:vorgriff?85:schwer?51:griff?12:24
   const neigung=oben?1:-1
   q.position.set(x-(kassette?134:0)*weg-side*(132*tasche+quer*bogen),
    y+(kassette?0:neigung*h)*weg+(oben?156:heck?-128:-225)*tasche+(kassette?-21:neigung*8)*bogen,
-   z+54*tasche+(art==='bolt'||art==='bullpup'?43:hak*124)*weg+(zurueck?-1:1)*(heck?4:griff?11:24)*bogen)
+   z+54*tasche+(art==='bolt'||art==='bullpup'?43:hak*124)*weg+(vorgriff?27:(zurueck?-1:1)*(heck?4:griff?11:24))*bogen)
   q.rotation.set(hak*neigung*weg+(griff?.13:teller?-.05:0)*bogen,
    (oben?.44*tasche:0)+side*(kassette?0:schwer?.18:.09)*bogen,
    side*(.22*tasche+(heck?.026:oben?-.11:griff?.07:.15)*bogen))

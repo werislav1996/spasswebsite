@@ -1,3 +1,4 @@
+import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // Unabhängige Modellliste und verschiedene Schreibweisen desselben Modells.
 import assert from 'node:assert/strict'
 import {alle100,neu37} from './arsenal100-liste.mjs'
@@ -62,7 +63,7 @@ for(const id of neu37){
  const g=makeGun(id),c=config(g),teile=groups(g)
  assert.equal(g.mag,arsenal100[id].magazine.standard)
  assert(validConfig(g,null,c)&&validAmmo(g))
- assert.equal(teile.find(r=>r.key==='gehaeuse').options.length,['mp40','stg44'].includes(id)?6:4,id)
+ assert.equal(teile.find(r=>r.key==='gehaeuse').options.length,1+anzahlRahmen(id),id)
  assert.equal(teile.some(r=>r.key==='akimbo'),canPair(id))
  const vorher=GUNS[id].pellets>1?['normal','slug']:id==='vp9'?['normal']:['normal','hard']
  assert.deepEqual(loadTypes(id).slice(0,vorher.length),vorher)

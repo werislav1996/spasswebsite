@@ -1,3 +1,4 @@
+import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // node tests/werkstatt29.mjs
 import assert from 'node:assert/strict'
 import {W,V,probe,hand,lokal,nah,recoil} from './animationsprobe.mjs'
@@ -13,7 +14,7 @@ const ids=['lever','aug','famas','pump','sechser','spas','fmg9']
 assert.deepEqual(Object.keys(rahmen29).sort(),ids.slice().sort())
 for(const id of alle100){
  const n=Object.keys(gehaeuse[id]??{}).length
- assert.equal(n,['bar','shield'].includes(id)?0:['mp40','stg44'].includes(id)?5:3,id)
+ assert.equal(n,anzahlRahmen(id),id)
 }
 
 for(const id of ids){
@@ -62,7 +63,7 @@ for(const id of ids){
 }
 const {staende,modelle}=pruefeSerie(ids,{},[])
 assert.equal(modelle,7)
-console.log('298 Wechselgehäuse, 7 bewegliche Beschläge und',staende,'Zwischenstände geprüft')
+console.log('354 Wechselgehäuse, 7 bewegliche Beschläge und',staende,'Zwischenstände geprüft')
 
 const kurven=new Set()
 for(const id of [...ids,...neu37]){

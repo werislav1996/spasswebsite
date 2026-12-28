@@ -112,7 +112,7 @@
  #bench #benchTry{flex:1}
  #bench .benchSearch{flex-wrap:wrap;gap:6px;margin-bottom:10px}
  #bench .benchSearch label{flex-basis:100%}
- #bench .benchSearch [role=group]{display:grid;grid-template-columns:auto 1.45fr 1.25fr 1fr auto;gap:4px;flex:1}
+ #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:1}
  #bench .benchSearch button{font-size:clamp(15px,4.3vw,18px);white-space:nowrap;padding:6px 2px}
  #benchCount{font-size:12px}
  #bench .benchSearch [role=group]{flex-basis:100%}
@@ -224,6 +224,16 @@
 #benchVorschlag .musterwahl{display:flex;gap:6px}
 #bench #benchVorschlag button{flex:1;padding:6px;font-size:19px;text-align:center}
 #bench #benchModern{background:#293b39}
+#bench #benchFrei{background:#94311f}
+#bench #benchVorschlag.drei .musterwahl{display:grid;grid-template-columns:1fr .85fr 1.3fr;gap:4px}
+#bench #benchVorschlag.drei button{padding-inline:2px;font-size:clamp(16px,4.2vw,18px)}
+#bench .benchSearch label{min-width:min(170px,100%)}
+#bench .benchSearch{flex-wrap:wrap}
+#bench .benchSearch button{padding-inline:9px}
+@media(max-width:660px){
+ #bench .benchSearch button{padding-inline:2px}
+ #bench .benchSearch [role=group]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 #bench #benchVorschlag button:last-child,#bench #benchVorschau[aria-pressed=false]{background:#10513c}
 #bench #benchVorschlag button:is(:hover,:focus-visible){background:var(--red)}
 @media(max-width:660px){

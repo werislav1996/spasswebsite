@@ -14,6 +14,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **Archiv → 3D-Werkstatt → Akimbo** nach „Flinten“ suchen. **Führung → Akimbo** wählen und am Schiessstand ausprobieren. **M** oder bei den acht neuen Paaren auch **B** wechselt auf getrennte Abzüge. Dann feuern linke und rechte Maustaste unabhängig voneinander.
 
+[**Waffenwerkstatt 2.9a · 56 Umbauten, Animationen und Sounds für 15 Kurzwaffen und 13 Maschinenpistolen**](WAFFENWERKSTATT-2.9a.md)
+
 [**Waffenwerkstatt 2.9 · Sieben Gehäuse, Magazinwechsel und individuelle Rücklaufbewegungen**](WAFFENWERKSTATT-2.9.md)
 
 [**Waffenwerkstatt 2.8 · Acht Klassiker modernisieren, Licht und Laser, Nachladen und Klarsichtmagazine**](WAFFENWERKSTATT-2.8.md)
@@ -56,7 +58,7 @@ Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **A
 
 [**Arsenal und Waffenwerkstatt · 100 Grundmodelle**](ARSENAL100.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin der HK G36C und **T** schaltet den Lauf um.
 
-**U → Vorderschaft** wechselt das Profil am vorderen Griff. **U → Lauf** ändert Länge und Bauform. **U → Mündung** bietet bei 39 Grundmodellen einen Schalldämpfer, bei 42 eine Bremse und bei 41 einen Mündungsfeuerdämpfer oder Linearkompensator. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
+**U → Vorderschaft** wechselt das Profil am vorderen Griff. **U → Lauf** ändert Länge und Bauform. **U → Mündung** bietet bei 60 Grundmodellen einen Schalldämpfer, bei 49 eine Bremse und bei 45 einen Mündungsfeuerdämpfer oder Linearkompensator. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
 
 Mit Wagen und Panzer kannst du Gegner vorwärts und rückwärts anfahren. Erst nach einer Trennung zählt ein neuer Kontakt. Geschlossene Panzer und Schützenpanzer decken ihre Besatzung bis zum Ausstieg. Bei gegnerischen Panzern ist das Heck verwundbarer. Ein schwerer Hecktreffer kann den Antrieb lahmlegen. Das Geschütz bleibt dann gefährlich. Treffer am Turm können es separat ausschalten.
 

@@ -1,3 +1,4 @@
+import {auswahl29a} from './werkstatt-29a.js'
 import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 export {neu63}
@@ -66,7 +67,8 @@ export function muendungen(id,variant){
 }
 const ganz=['standard','match','light','tactical','stainless','extended']
 const kurz=['standard','light','tactical','stainless']
-const schlittenwahl={m1911:['standard','match','light','tactical','stainless'],pistol:ganz,compact:kurz,g18:ganz,shield:kurz,
+const offen=['standard','match','tactical','stainless']
+const schlittenwahl={m92:offen,p210:offen,m1911:['standard','match','light','tactical','stainless'],pistol:ganz,compact:kurz,g18:ganz,shield:kurz,
  b93:['standard','match','light','stainless'],eagle:['standard','heavy','tactical','stainless']}
 export const schlitten=id=>schlittenwahl[id]??serie
 // rate ist die Zeit je Schuss. Werkstatt und Spiel lesen dieselben Faktoren.
@@ -112,6 +114,10 @@ gehaeuse.stg44.modern=['Schienengehäuse','Olivfarbene Schale mit offenem Handsc
 gehaeuse.stg44.experimental=['Versuchsrahmen','Silberne Doppelstreben und roter Vorderabschluss um den freiliegenden Lauf.']
 gehaeuse.mp40.phosphat=['Phosphatiert','Mattgraue Hülse und abgesetzte, gerippte Schalen. Die Drahtstütze bleibt klappbar.']
 gehaeuse.mp40.bronze=['Bronzefinish','Dunkle Bronzeflächen mit hellen Kanten und schwarzer Auflage.']
+// Jedes Gehäuse ist auch ohne die übrigen Teile des Entwurfs verfügbar.
+for(const [id,[modern,frei]] of Object.entries(auswahl29a)){
+ gehaeuse[id]={...gehaeuse[id],modern29:[modern.name,modern.text],frei29:[frei.name,frei.text]}
+}
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],
  lever:['lever','holder'],gatling:['cooling','frame'],bow:['quiver'],double:['holder'],gl:['holder'],

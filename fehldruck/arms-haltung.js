@@ -1,5 +1,5 @@
 import {imHeck} from './arms-rahmen.js'
-import {visierTeil} from './arms-optik.js';
+import {visierTeil,visierSitz} from './arms-optik.js';
 import {istTrommel} from './ausruestung.js'
 import {ladephase} from './arms-zeit.js';
 import {schwerePose,schwereHand} from './arms-schwer.js';
@@ -269,12 +269,12 @@ export function ausgabePose(a,g,w,t,v){
      if(werk.lens)werk.lens.material.uniforms.lit.value=0;
     }
     if(pfad===1)werk.g.visible=false;
-    const seitlich=pfad*pfad;
-    a.optik.position.x=-143*seitlich;
-    a.optik.position.y=94*pfad;
-    a.optik.rotation.z=.48*seitlich;
-    a.points.optic.position.x=a.optik.position.x;
-    a.points.optic.position.y=werk.y+a.optik.position.y;
+    const seitlich=pfad*pfad,sitz=visierSitz(a,werk);
+    sitz.position.x=-143*seitlich;
+    sitz.position.y=94*pfad;
+    sitz.rotation.z=.48*seitlich;
+    a.points.optic.position.x=sitz.position.x;
+    a.points.optic.position.y=werk.y+sitz.position.y;
    }
   }
   if(a.laser&&before.laser!==after.laser){

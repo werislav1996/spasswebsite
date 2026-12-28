@@ -6,11 +6,42 @@ import {laufDelta} from './arms-punkte.js';
 
 // Halbbreite, Achshöhe, Vorderkante und Hinterkante in mm.
 const masse={
- m1911:[18,15,157,37],
+ m1911:[18,15,157,37],m92:[19.5,17,171,37],p210:[15,10,155,35],
  pistol:[22,9,179,35],compact:[20,9,135,31],g18:[21,10,148,28],
  b93:[21,10,191,28],shield:[22.5,12,152,34],eagle:[27,14,122,40]
 };
 const seiten=[-1,1];
+// Die Beretta hat eine echte Öffnung über dem festen Lauf. Bei der
+// P210 sitzt der flache Schlitten innerhalb der beiden Rahmenwangen.
+function sport(p,id,k,w,y){
+ const offen=id==='m92',matt=k==='stainless',match=k==='match';
+ const c=matt?0xc5cdd0:match?0x526475:coal;
+ const rand=matt?nickel:match?steel:iron;
+ if(offen){
+  bevel(p,c,0,y,-6,w*2,30,86,6);
+  for(const s of seiten)bevel(p,c,s*16,y-1,-104,7,24,117,3);
+  bevel(p,c,0,y,-163,w*2,27,16,4);
+  box(p,rand,0,y+14,-8,21,3,72);
+ }else{
+  bevel(p,c,0,y,-60,w*2,22,191,4);
+  bevel(p,rand,0,y+11,-59,match?19:22,5,181,2);
+  box(p,coal,0,y+14,-40,17,2,43);
+  box(p,steel,0,y+15,-47,14,2,23);
+  if(match)for(const s of seiten)box(p,nickel,s*8,y+14,-100,2,2,86);
+ }
+ for(const s of seiten){
+  bevel(p,rand,s*w,y-6,-72,3,4,132,1);
+  const n=match?13:matt?8:5;
+  for(const z of [26,-99])for(let j=0;j<n;j++){
+   const ort=z-j*43/n;
+   box(p,K,s*w,y+3,ort,2,offen?15:12,match?1.5:matt?2:5,match?-.36:.17);
+   if(!matt)box(p,rand,s*(w+1),y+4,ort+1,1,10,1,.17);
+  }
+  if(matt)for(let j=0;j<6;j++)streak(p,nickel,s*(w+.13),y+j*1.3,-58+j,81,1.1);
+ }
+ bevel(p,iron,0,y,36,2*w-9,16,4,3);
+ barrel(p,K,y,38,6,2);barrel(p,rand,y,39,3,3);
+}
 function leicht(p,id,w,y,v,h){
  const offen=id==='b93',kantig=id==='g18',farbe=kantig?coal:0x586573;
  const von=52,bis=v-17,teilung=(bis-von)/3;
@@ -79,7 +110,8 @@ export function schlittenBau(a){
   if(k==='standard')continue;
   const p=teile[k]=group(a.slide);
   p.name='Schlitten · '+k;p.visible=false;
-  if(k==='light'){
+  if(id==='m92'||id==='p210')sport(p,id,k,w,y);
+  else if(k==='light'){
    leicht(p,id,w,y,v,h);
    if(id==='g18'||id==='shield'||id==='m1911'){
     const innen=a.schlittenInnenlauf=group(a.body);
@@ -100,7 +132,7 @@ export function schlittenBau(a){
 export function schlittenBild(a,g){
  if(!a.schlittenTeile)return;
  const k=g.slide??'standard';
- a.schlittenSerie.visible=k!=='light';
+ a.schlittenSerie.visible=k!=='light'&&(k==='standard'||a.id!=='m92'&&a.id!=='p210');
  // Die aufgedruckte Werkskennung würde eine breitere Seitenwange schneiden.
  for(const platte of a.schlittenGravur)platte.visible=k==='standard'||k==='extended';
  if(a.schlittenInnenlauf)a.schlittenInnenlauf.visible=k==='light';

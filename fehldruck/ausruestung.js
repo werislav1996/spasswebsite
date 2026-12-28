@@ -378,7 +378,7 @@ export function groups(g,variant=g.variant??null){
   if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
  }
  if(sights.length>1)add('optic','Visier',sights.map(v=>
-  o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':v==='reflex'&&['w1887','hs10'].includes(id)?'Reflexvisier':visor[v][0],
+  o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':v==='reflex'&&id==='p210'?'Reflexvisier · feste Brücke':v==='reflex'&&['w1887','hs10','c96','p08','vp9','m92','rhino','ppsh','thompson','mac10','vz61'].includes(id)?'Reflexvisier':visor[v][0],
    g.akimbo?'Für die Einzelwaffe gespeichert. Bei Akimbo inaktiv.':v==='reflex'&&id==='gatling'?'Der Ring zeigt die Laufhitze an.':visor[v][1])))
  if(zusatzZoom(g.optic)){
   const texte=g.optic==='variable'?['Leuchtring 1×','Feinabsehen 6×']:g.optic==='side'?['Hauptoptik','Mikrovisier']:g.optic==='thermal'?['Übersicht 2×','Vergrössert 5×']:['Rotpunkt','Vergrösserung']

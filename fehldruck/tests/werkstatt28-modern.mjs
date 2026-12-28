@@ -21,13 +21,13 @@ const neu={
  subsonic:['pistol','compact','mp5'],
  tracer:['lmg','m60','mg42','pkm']
 }
-const acht=['double','w1887','hs10','mp40','stg44','garand','mg34','m1911']
-assert.deepEqual(Object.keys(modernisiert),acht)
-assert.deepEqual(treffer('','modern').sort(),acht.slice().sort())
+import {acht,neu29a} from './werkstatt29a-liste.mjs'
+assert.deepEqual(Object.keys(modernisiert),[...acht,...neu29a])
+assert.deepEqual(treffer('','modern').sort(),[...acht,...neu29a].sort())
 assert.deepEqual(treffer('Modernisiert'),treffer('','modern'))
 assert.equal(new Set(modelle).size,100)
 assert.equal(modelle.filter(canPair).length,20)
-assert.equal(modelle.filter(canLaser).length,52)
+assert.equal(modelle.filter(canLaser).length,60)
 for(const name of ['Taschenlampe','Kombimodul','Laser'])assert.deepEqual(treffer(name),modelle.filter(canLaser))
 function start(id,profil){
  const s=newGame(false,'tower'),w=s.w
@@ -169,4 +169,4 @@ for(const id of modelle){
  tick(2);lesen()
  assert(!g.silencer)
 }
-console.log('8 Modernisierungen, 18 Munitionsfächer, 52 Lichtmodule, Rückbau, Akimbo und Clip-Ping geprüft.')
+console.log('8 Modernisierungen, 18 Munitionsfächer, 60 Lichtmodule, Rückbau, Akimbo und Clip-Ping geprüft.')

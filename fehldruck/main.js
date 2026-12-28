@@ -324,7 +324,8 @@ async function boot(){
   werkstatt.blatt=vorlage(s)??werkstatt.blatt
   menu('archiveButton')
   $('archiveButton').click()
-  $('benchOpen').click()
+  werkstatt.vonProbe=true
+  try{$('benchOpen').click()}finally{werkstatt.vonProbe=false}
  })
  on('combatMode',()=>trainingStart(true))
  function trainingLabel(){

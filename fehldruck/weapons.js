@@ -1122,7 +1122,7 @@ function processReload(w,g,t,emit){
     }
     if(action==='ready')w.reload=null;
     const empty=!(hand==='L'?r.initialLeft:r.initial);
-    const schnell=g.id==='sw500'&&action==='shell'&&g.extra==='speedloader';
+    const schnell=(g.id==='sw500'||g.id==='rhino')&&action==='shell'&&g.extra==='speedloader';
     emit({...event(g.id,time,action,hand),empty,variant:variantFor(w,g),
       ...(schnell?{schnell:true,erster:r.marks[r.at-2]?.[1]!=='shell'}:{}),...(kammern(g.id)&&action==='shell'?{chamber:r.marks[r.at-1][3]}:{})});
   }
@@ -1519,7 +1519,11 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   w.held=!!input.fire;
   if(!w.held){
     w.dry=false;
-    if(heldBefore&&['mp','mp5','uzi'].includes(id)&&w.chain>0&&!w.burst)emit(event(id,t,'spring'));
+    if(heldBefore&&['mp','mp5','uzi'].includes(id)&&w.chain>0&&!w.burst){
+      const ende=w.pulses.at(-1),paar=w.pulses.at(-2);
+      emit(event(id,t,'spring',ende?.hand??'R'));
+      if(g.akimbo&&ende&&paar&&paar.time===ende.time&&paar.hand!==ende.hand)emit(event(id,t,'spring',paar.hand));
+    }
   }
   if(w.reload){
     const r=w.reload;

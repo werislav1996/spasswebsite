@@ -346,9 +346,12 @@ for(const id of Object.keys(GUNS).filter(id=>id!=='dual')){
  const g=makeGun(id),w=createWeapons(),s={t:0,w,p:{x:0,y:0,z:0,eye:1.65,yaw:0,pitch:0,ground:true,speed:0}}
  w.slots[0]=g
  const offen=groups(g,null).find(k=>k.key==='optic')?.options.some(q=>q.value==='iron')
- if(['bar','s18','xm25','g28','g11'].includes(id)){assert(!offen);continue}
- if(id==='flamer'||id==='quad')assert.deepEqual(g.optic,'iron');else
- assert(offen,id)
+ if(['bar','s18','xm25','g28','g11','wa2000','m95'].includes(id)){assert(!offen);continue}
+ // Bei fester Kimme gibt es keine eigene Auswahlliste.
+ if(['w1897','striker','saa','m1919','lewis','chauchat','bren','dp27','m1918','rpd'].includes(id)){
+  assert(!groups(g,null).some(k=>k.key==='optic'),id)
+  assert.equal(g.optic,'iron',id)
+ }else assert(offen,id)
  setConfig(g,{...config(g),optic:'iron'})
  const schuesse=[]
  for(let j=0;j<135;j++){
