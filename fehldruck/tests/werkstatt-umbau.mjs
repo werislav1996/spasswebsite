@@ -14,7 +14,7 @@ const {benchModel}=await import('../arms.js')
 const neu=['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','pkm']
 const modelle=Object.keys(schaefte)
 assert.equal(modelle.filter(id=>capacity({id,magazine:'drum'})).length,34)
-assert.deepEqual(Object.keys(gehaeuse).sort(),['fern','g18','xm25'])
+assert.deepEqual(Object.keys(gehaeuse).sort(),modelle.filter(id=>!['shield','bar'].includes(id)).sort())
 function start(id){
  const s=newGame(false,'tower'),w=s.w
  w.slot=fitsSlot(id,1)?1:0
@@ -31,6 +31,21 @@ function speichern(s){
  assert.deepEqual(q.w.install,s.w.install)
  return q
 }
+// Altstand vor Einführung des eigenen Platzes, einschliesslich einer
+// angefangenen Montage. Waffenteile und Reserven nach der Migration prüfen.
+{
+ const s=start('fern'),g=current(s.w)
+ assert(commitConfig(s.w,{...config(g),magazine:'drum'},s.t))
+ const alt=JSON.parse(JSON.stringify(s,(k,v)=>k==='gehaeuse'?undefined:v))
+ const geladen=restore(JSON.stringify(alt),alt.op)
+ assert(geladen)
+ assert.deepEqual(geladen.w.install,s.w.install)
+ assert.deepEqual(current(geladen.w),g)
+ const c={...config(g),extra:'sportchassis'}
+ delete c.gehaeuse
+ const mods=decodeProfiles({version:8,mods:{fern:{config:c}}})
+ assert.deepEqual(mods.fern.config,{...config(g),gehaeuse:'sportchassis'})
+}
 let anzahl=0
 for(const id of [...neu,'mp9','g18']){
  const serie=makeGun(id),teile=groups(serie),wahl=teile.find(k=>k.label==='Gehäuse')
@@ -41,7 +56,7 @@ for(const id of [...neu,'mp9','g18']){
  }else assert(!wahl)
  assert(!validConfig(serie,null,{...config(serie),extra:'unbekannt'}))
  for(const extra of [...formen,'none']){
-  const c={...config(serie),extra,schaft:'none',magazine:id==='pkm'?'standard':'drum'}
+  const c={...config(serie),gehaeuse:extra,schaft:'none',magazine:id==='pkm'?'standard':'drum'}
   assert(validConfig(serie,null,c),id+' '+extra)
   const mods={[id]:{config:c}}
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)

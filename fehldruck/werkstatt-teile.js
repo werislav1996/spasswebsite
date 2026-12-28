@@ -70,9 +70,11 @@ export const griffExtras={...feld63('griff'),
  scar:['rubber'],aug:['tape'],famas:['tape'],g36c:['rubber'],vss:['contour'],spas:['rubber'],
  aa12:['wide'],m60:['wide'],mg42:['wood'],harpoon:['wet']
 }
-// Diese Modelle hatten keinen Ausbau. Derselbe gespeicherte Platz bleibt
-// unabhängig von Schaft, Lauflänge, Optik, Griff und Magazin.
+// Das Gehäuse hat einen eigenen Steckplatz. Ein vorhandener Ausbau
+// bleibt beim Wechsel des Rahmens erhalten.
+import {weitereRahmen} from './werkstatt-rahmen.js'
 export const gehaeuse={
+ ...weitereRahmen,
  fern:{
   kurzrahmen:['Kurzes Chassis','Schlanker Vorderschaft mit freiliegendem Lauf. Mit oder ohne Schulterstütze.'],
   sportchassis:['Präzisionsrahmen','Langes, offenes Chassis mit durchgehender Unterkante.']

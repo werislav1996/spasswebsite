@@ -116,7 +116,7 @@ export function supports(id){
 }
 function extras(id,variant){
  if(variant==='prisma')return ['none','fine']
- return ['none',...(gehaeuse[id]?Object.keys(gehaeuse[id]):extras47[id]??[])]
+ return ['none',...(extras47[id]??[])]
 }
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 export function sperrgrund(id,c){
@@ -143,7 +143,7 @@ export function sperrgrund(id,c){
 const altKeys=['optic','silencer','laser','fireMode','zoom','akimbo']
 const alteTeile=[...altKeys,'magazine','grip','support','extra']
 const bisAcht=[...alteTeile,'schaft','geklappt']
-const keys=[...bisAcht.filter(k=>k!=='silencer'),'muzzle','barrel','slide','carrier']
+const keys=[...bisAcht.filter(k=>k!=='silencer'),'muzzle','barrel','slide','carrier','gehaeuse']
 // Das Einzelfeld muzzle ist die gespeicherte Auswahl. An Waffen bleibt
 // silencer als abgeleitetes Signal für bisherige Bild- und Klangpfade.
 export function config(g,variant=g.variant??null){
@@ -154,7 +154,7 @@ export function config(g,variant=g.variant??null){
   magazine:g.magazine??'standard',grip:g.grip??'factory',support:g.support??arsenal63[id]?.stuetze[0]??'none',extra:g.extra??'none',
   schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false,
   muzzle:fest??g.muzzle??(g.silencer?'suppressor':'standard'),barrel,slide:g.slide??'standard',
-  carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
+  gehaeuse:g.gehaeuse??'none',carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
 }
 export function waehleTeil(g,key,value,variant=g.variant??null){
  const c={...config(g,variant),[key]:value}
@@ -167,7 +167,8 @@ const genau=(c,felder)=>c&&typeof c==='object'&&!Array.isArray(c)&&
 export function validConfig(g,variant,c){
  if(!g||!modelle.includes(g.id)||!genau(c,keys)||
     (variant!=null&&(typeof variant!=='string'||!Object.hasOwn(varianten,variant)||varianten[variant]!==g.id)))return false
- return optics(g.id).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
+ return (c.gehaeuse==='none'||typeof c.gehaeuse==='string'&&Object.hasOwn(gehaeuse[g.id]??{},c.gehaeuse))&&
+  optics(g.id).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
   (c.laser==='none'||canLaser(g.id)&&c.laser==='on')&&
   laeufe(g.id,variant).includes(c.barrel)&&muendungen(g.id,variant).includes(c.muzzle)&&schlitten(g.id).includes(c.slide)&&
   (c.carrier==='factory'||g.id==='shield'&&c.carrier==='strap')&&
@@ -233,6 +234,16 @@ export function migrateConfig(id,variant,c,grip='factory'){
  const oldSight=fern.includes(id)?c.optic==='scope':lang.includes(id)||mp.includes(id)||
   ['pistol','compact','revolver','pump'].includes(id)||c.optic==='iron'
  return oldSight&&!(id==='nail'&&c.laser==='on')?uebernehmen(id,variant,{...c,grip}):null
+}
+// Profile vor der Werkstatt 2.0 sowie die ersten drei Prototypen.
+// Nur auf der geladenen Kopie ergänzen. Alle anderen Teile bleiben prüfbar.
+export function rahmenNachtragen(id,c){
+ if(!c||typeof c!=='object'||Object.hasOwn(c,'gehaeuse'))return
+ c.gehaeuse='none'
+ if(['fern','g18','xm25'].includes(id)&&typeof c.extra==='string'&&Object.hasOwn(gehaeuse[id],c.extra)){
+  c.gehaeuse=c.extra
+  c.extra='none'
+ }
 }
 // alt bleibt nur die Anzeige der alten Zweitfunktion. So können Archiv,
 // alte Bedienelemente und die bisherigen Animationspfade dieselbe Waffe lesen.
@@ -326,6 +337,9 @@ export function groups(g,variant=g.variant??null){
    o(0,values[0],'Weiteres Sichtfeld für den Überblick.'),
    o(1,values[1],id==='bow'?'Stärkere Vergrösserung.':'Ruhiger bei festem Stand im Visier.')])
  }
+ if(gehaeuse[id])beschlag('gehaeuse','Gehäuse',['none',...Object.keys(gehaeuse[id])],{
+  none:['Seriengehäuse','Ursprüngliche Gehäuseform.'],...gehaeuse[id]
+ })
  beschlag('barrel','Lauf',laeufe(id,variant),laufText)
  beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
  beschlag('slide','Schlitten',schlitten(id),schlittenText)
@@ -396,10 +410,7 @@ export function groups(g,variant=g.variant??null){
   angled:['Handstopp',g.akimbo?ruht:'Schnellere Rückkehr nach kurzen Folgen.'],
   bipod:['Zweibein','Ruhiger bei echter Auflage. Keine Wirkung in Bewegung.']
  })
- if(gehaeuse[id])beschlag('extra','Gehäuse',extras(id,variant),{
-  none:['Seriengehäuse','Ursprüngliche Gehäuseform.'],...gehaeuse[id]
- })
- else if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra','Ausbau',extras(id,variant),{
+ if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra','Ausbau',extras(id,variant),{
   ...ausbauText,
   none:['Standard','Bisherige Funktion.'],
   holder:[id==='taser'?'Kartuschenhalter':'Patronenhalter','Schnellerer Wechsel aus vorhandener Reserve.'],

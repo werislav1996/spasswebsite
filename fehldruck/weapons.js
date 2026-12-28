@@ -750,6 +750,7 @@ export function installDuration(id,before,after,loadLeft){
   if(before.magazine!==after.magazine&&[before.magazine,after.magazine].includes('drum'))return after.akimbo?1.46:1.03;
   if(loadLeft)return id==='revolver'?1.18:.84;
   if(before.magazine!==after.magazine)return ['rotation','lmg'].includes(id)?.94:.74;
+  if(before.gehaeuse!==after.gehaeuse)return .93;
   return before.akimbo!==after.akimbo?.49:.425;
 }
 function install(w,g,t,emit,before,after){

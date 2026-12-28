@@ -1,6 +1,6 @@
 # FEHLDRUCK · Waffenwerkstatt 2.0
 
-Der Plan umfasst alle 63 Grundmodelle der 3D-Werkstatt. Die Modelltabellen weiter unten beschreiben auch künftige Varianten. Der folgende Abschnitt zeigt, was sich bereits ausprobieren lässt.
+Von den 63 Grundmodellen der Werkstatt haben 61 je zwei alternative Gehäuse. Das ergibt **122 Umbauten**. Ballistikschild und Brechstange behalten ihre ursprüngliche Form.
 
 ## Bereits umgesetzt
 
@@ -29,126 +29,116 @@ Bei der **AWM** und der **PKM** lässt sich der Schaft ebenfalls erstmals abnehm
 
 **Wärmebild** ist für AWM, Barrett M82A1, Solothurn S18-1000, HK G28 und M202 FLASH verfügbar. Beim Anlegen erscheint die Szene in Graustufen wie in der AC-130. Personen und warme Fahrzeugteile heben sich hell ab. Deckung verdeckt die entsprechenden Körperteile. Mit **M** wechselt die Vergrösserung zwischen 2× und 5×.
 
-**Als Nächstes** folgen die Gehäuse der vier Präzisionsgewehre SVD, M14 EBR, G28 und SG 550-1. Die hier schon verfügbaren Trommeln müssen bei beiden Gehäuseformen erreichbar bleiben. Die übrigen Gehäuse in den Modelltabellen sind Entwürfe.
+## Gehäuse im Spiel
 
-## Richtung
+- **Die Form wechseln.** Die kompakte Variante verkürzt den Rahmen oder den Vorderschaft. Die zweite Form hat je nach Modell offene Bögen, einen längeren Mantel oder ein integriertes Heck. Das Gehäuse lässt sich unabhängig von vorhandenen Extras wählen.
+- **Ein Bullpup ausprobieren.** Bei Colt M4A1, SIG SG 550, AKM, SIG SG 550-1 Sniper und USAS-12 sitzt das Magazin hinter dem Griff. Bei der Remington 870 wandert die Ladeöffnung nach hinten. Die Stützhand folgt beim Nachladen der neuen Position. Beim Wechsel auf die Serie kehrt die Zuführung wieder nach vorn zurück.
+- **Die übrigen Teile behalten.** Ein Gehäusewechsel allein ändert weder Munitionsbestand noch Kapazität. Wer die Schulterstütze abnehmen möchte, wählt bei einem Modell mit abnehmbarem Schaft zusätzlich **Schaft → Ohne Schaft**. Ein fest ins Gehäuse integriertes Heck bleibt erhalten.
+- **Ein altes Profil laden.** Fehlt die Gehäusewahl, verwendet das Spiel die Serienform. Früher unter Extras gespeicherte Gehäuse für AWM, Glock 18 und XM25 übernimmt es ins neue Feld.
 
-Ein Gehäuse verändert die Silhouette der ganzen Waffe. Die Serienform bleibt für jedes Modell erhalten. Eine kompakte Variante nimmt möglichst viel Volumen weg. Die zweite Variante darf deutlich überzeichnet sein. Die Unterschiede sollen schon im schwarzen Umriss erkennbar sein.
+Die Werkstatt konzentriert sich auf Waffenteile. Farben, Skins und neue seitliche Module, Schutz- oder Versorgungsteile sind ausgenommen. Das gilt auch für Hydraulik, rotierende Zusatzmodule, mechanische Klappen, Displays, separate Verschlussgehäuse und wählbare Ladehebel. Bereits vorhandene Ausrüstung bleibt erhalten.
 
-- **Gehäuse** bestimmt die Form von Vorderteil, Rahmen und Heck. Bei einem Bullpup liegt das Magazin im Spielmodell hinter dem Griff. Die Handbewegung beim Nachladen muss dazu passen.
-- **Schaft** bleibt eine eigene Wahl. Wo das Heck mit dem Grundkörper verbunden ist, bekommt die kurze Form einen geschlossenen Abschluss. Die Auswahl «Ohne Schaft» entfernt die Schulterstütze vollständig. «Eingeklappt» bleibt eine eigene Stellung.
-- **Magazin** bleibt unabhängig vom Gehäuse wählbar, solange genug Platz für die Hand und den Wechsel bleibt. Einzel- und Doppeltrommeln sollen modellabhängig ausfallen. Die Originalkapazität eines vorhandenen Magazins bleibt beim Gehäusewechsel erhalten.
-- **Lauf, Mündung, Griff, Handschutz und Optik** ergänzen die Form. Das Wärmebildvisier übernimmt die Graustufen der AC-130 und helle Wärmesignaturen auf den sichtbaren 3D-Modellen. Die bestehende Zoomwahl bleibt erhalten.
-- Ausgenommen sind Farben, Skins, seitliche Zusatzmodule, Schutz- und Versorgungsteile, Hydraulik, rotierende Zusatzmodule, mechanische Klappen, Displays, separate Verschlussgehäuse und wählbare Ladehebel. Bereits vorhandene Ausrüstung bleibt erhalten.
+## Gehäuse nach Modell
 
-## Reihenfolge
-
-1. **Wärmebild und AWM**. Gemeinsame Wärmebilddarstellung beim Zielen, korrekte Verdeckung und Rückkehr zum Normalbild. Die AWM-Trommel um 90 Grad berichtigen, beide Handseiten und den Magazinwechsel prüfen.
-2. **Erste Gehäuse**. Die AWM als Referenz für eine kurze Form ohne Schulterstütze, die Glock 18 für ein grösseres Gehäuse und die XM25 für ein kompaktes integriertes Heck. Die Werkstatt muss die Serienform wiederherstellen und die Wahl im Spiel übernehmen können.
-3. **Magazine und Schäfte**. Zuerst die 16 zuletzt hinzugekommenen Waffen prüfen. Bei jeder Trommel auf Griff, Abwurf, Nachladen und verdeckte Sicht achten. Eine besondere Bauform erhält nur passende Optionen.
-4. **Restliches Arsenal**. Modellfamilien nacheinander ausarbeiten. Ein Umbau mit versetztem Magazin braucht eine eigene Nachladebewegung. Erst nach dieser Prüfung freischalten.
-
-## Vorschläge nach Modell
-
-Die letzte Spalte umfasst vorhandene und mögliche Magazinformen. Doppeltrommeln sind eigenständige 3D-Formen. Ein Revolver behält seine Kammern, ein Einzellader seine einzelne Ladung. Beim Schild und der Brechstange bleibt der bestehende Umfang erhalten.
+Die beiden mittleren Spalten nennen die auswählbaren Gehäuse so, wie sie im Menü stehen. Die letzte Spalte enthält auch Ideen für spätere Magazine. Welche Magazine schon verfügbar sind, zeigt die Werkstatt beim jeweiligen Modell.
 
 ### Kurzwaffen
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| Glock 18 | Offener Rahmen | Durchgehendes Karabinergehäuse | Einzel- oder Doppeltrommel |
-| Beretta 93R | Kurzer Rahmen mit freier Oberseite | Langes keilförmiges Vorderteil | Flache Trommel |
-| SIG Sauer P226 | Schmale Form ohne Hecküberstand | Eckiger Rahmen mit freiem Griff | Kompakte Trommel |
-| SIG Sauer P229 | Kurzer bündiger Rahmen | Breiter Rahmen mit tiefem Vorderteil | Kleine Trommel |
-| Desert Eagle .50 AE | Kastenförmige Kurzversion | Massiver Rahmen mit langem Laufmantel | Breite Einzeltrommel |
-| Mauser C96 | Kurzer Vorderbau mit freiem Magazin | Karabinerform mit durchgehendem Holzvorderschaft | Langer Kasten vor dem Griff |
-| S&W Model 29 | Kurzer Rahmen und runder Griff | Langes Oberteil mit tiefer Laufverkleidung | Originaltrommel |
-| S&W Model 500 | Kompakte Front mit breitem Griff | Überdimensionierter kantiger Laufmantel | Originaltrommel |
+| Glock 18 | **Offener Rahmen** · Kurzer, abgestufter Vorderbau mit freier Laufpartie. | **Karabinergehäuse** · Durchgehender Rahmen mit breiter Front und Ausschnitten am Griff. | Einzel- oder Doppeltrommel |
+| Beretta 93R | **Freie Front** · Kurzer Rahmen mit freier Oberseite. | **Keilrahmen** · Langes keilförmiges Vorderteil. | Flache Trommel |
+| SIG Sauer P226 | **Flachrahmen** · Schmale Form ohne Hecküberstand. | **Blockrahmen** · Eckiger Rahmen mit freiem Griff. | Kompakte Trommel |
+| SIG Sauer P229 | **Kurzrahmen** · Kurzer bündiger Rahmen. | **Tiefrahmen** · Breiter Rahmen mit tiefem Vorderteil. | Kleine Trommel |
+| Desert Eagle .50 AE | **Kastenrahmen** · Kastenförmige Kurzversion. | **Massivmantel** · Massiver Rahmen mit langem Laufmantel. | Breite Einzeltrommel |
+| Mauser C96 | **Kurzrahmen** · Kurzer Vorderbau mit freiem Magazin. | **Holzkarabiner** · Karabinerform mit durchgehendem Holzvorderschaft. | Langer Kasten vor dem Griff |
+| S&W Model 29 | **Rundrahmen** · Kurzer Rahmen mit abgerundeten Kanten. | **Langrahmen** · Langes Oberteil mit tiefer Laufverkleidung. | Originaltrommel |
+| S&W Model 500 | **Blockrahmen** · Kompakte Front mit breitem Griff. | **Schwerer Mantel** · Überdimensionierter kantiger Laufmantel. | Originaltrommel |
 
 ### Maschinenpistolen
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| HK UMP45 | Flaches Heck, kurzer Handschutz | Offener Rahmen mit hoher Oberkante | Doppeltrommel |
-| HK MP5A3 | Sehr kurzer runder Vorderbau | Durchgehender zylindrischer Mantel | Trommel |
-| IMI Mini Uzi | Bündige Kastenform | Breiter Rahmen um den Griff | Kurze Trommel |
-| B&T MP9 | Freies Heck mit kurzer Front | Langes Gehäuse mit durchbrochener Oberseite | Trommel |
-| HK MP7A1 | Kurze, flache Schale | Karabinerform mit tiefem Vorderschaft | Breite Trommel |
-| Magpul FMG-9 | Schmaler Block ohne Schulterstütze | Offener Rahmen mit langem Obersteg | Langmagazin oder 42er-Trommel |
-| KRISS Vector | Sehr kurzes Heck | Überzeichneter, tief ausgeschnittener Unterbau | Doppeltrommel |
-| PP-19 Bizon | Kurze Front über dem Magazin | Langes Röhrengehäuse | Zwei Längen des Schneckenmagazins |
-| FN P90 | Verkürztes Heck am Griffbogen | Langer Körper mit doppeltem Griffbogen | Flaches Magazin auf der Oberseite |
+| HK UMP45 | **Flachrahmen** · Flaches Heck, kurzer Handschutz. | **Brückenrahmen** · Offener Rahmen mit hoher Oberkante. | Doppeltrommel |
+| HK MP5A3 | **Kurzhülse** · Sehr kurzer runder Vorderbau. | **Rohrmantel** · Durchgehender zylindrischer Mantel. | Trommel |
+| IMI Mini Uzi | **Kurzblock** · Bündige Kastenform. | **Breitrahmen** · Breiter Rahmen um den Griff. | Kurze Trommel |
+| B&T MP9 | **Kurzfront** · Freies Heck mit kurzer Front. | **Fensterrahmen** · Langes Gehäuse mit durchbrochener Oberseite. | Trommel |
+| HK MP7A1 | **Flachschale** · Kurze, flache Schale. | **Karabiner** · Karabinerform mit tiefem Vorderschaft. | Breite Trommel |
+| Magpul FMG-9 | **Schmalrahmen** · Schmaler Block mit flacher Front. | **Offener Obersteg** · Offener Rahmen mit langem Obersteg. | Langmagazin oder 42er-Trommel |
+| KRISS Vector | **Kurzheck** · Sehr kurzes Heck. | **Tiefrahmen** · Überzeichneter, tief ausgeschnittener Unterbau. | Doppeltrommel |
+| PP-19 Bizon | **Kurzhülse** · Kurze Front über dem Magazin. | **Langhülse** · Langes Röhrengehäuse. | Zwei Längen des Schneckenmagazins |
+| FN P90 | **Kurzheck** · Verkürztes Heck am Griffbogen. | **Doppelbogen** · Langer Körper mit doppeltem Griffbogen. | Flaches Magazin auf der Oberseite |
 
 ### Gewehre
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| Colt M4A1 | Kurzer Rahmen mit flachem Heck | Bullpup mit freier Schulterpartie | Doppeltrommel |
-| SIG SG 550 | Offener kurzer Vorderschaft | Bullpup mit langem Visiersteg | Sichtmagazin oder Trommel |
-| AKM | Stummelform mit freiem Griff | Bullpup mit kräftigem Holzvorderteil | Einzel- oder Doppeltrommel |
-| FN SCAR-H | Verkürzter Kastenrahmen | Breiter, stark ausgesparter Präzisionsrahmen | Doppeltrommel |
-| HK G36C | Niedrige Oberkante | Hoher durchgehender Tragebogen | Gekoppelte Magazine oder Doppeltrommel |
-| Steyr AUG A1 | Kurzes integriertes Heck | Langes Gehäuse mit ovalen Grifföffnungen | Trommel am Heck |
-| FAMAS F1 | Verkürzte Schulterpartie | Durchgehender, hochgezogener Oberbügel | Trommel am Heck |
-| HK G11 | Flacher, kurzer Block | Extrem schmale lange Keilform | Oberes Stangenmagazin |
-| SIG Stgw 57 | Freies Heck mit kurzem Rundmantel | Breites Gehäuse mit offenen Rippen | Trommel |
+| Colt M4A1 | **Offener Rahmen** · Kurzer Rahmen mit flachem Heck. | **Bullpup** · Magazin hinter dem Griff und flache Oberseite. | Doppeltrommel |
+| SIG SG 550 | **Kurzrahmen** · Offener kurzer Vorderschaft. | **Bullpup** · Bullpup mit langem Visiersteg. | Sichtmagazin oder Trommel |
+| AKM | **Holzrahmen** · Stummelform mit freiem Griff. | **Holz-Bullpup** · Bullpup mit kräftigem Holzvorderteil. | Einzel- oder Doppeltrommel |
+| FN SCAR-H | **Kurzblock** · Verkürzter Kastenrahmen. | **Präzisionsrahmen** · Breiter, stark ausgesparter Präzisionsrahmen. | Doppeltrommel |
+| HK G36C | **Flachrahmen** · Niedrige Oberkante. | **Tragebogen** · Hoher durchgehender Tragebogen. | Gekoppelte Magazine oder Doppeltrommel |
+| Steyr AUG A1 | **Kurzheck** · Kurzes integriertes Heck. | **Ovalrahmen** · Langes Gehäuse mit ovalen Grifföffnungen. | Trommel am Heck |
+| FAMAS F1 | **Kurzheck** · Verkürzte Schulterpartie. | **Hochbügel** · Durchgehender, hochgezogener Oberbügel. | Trommel am Heck |
+| HK G11 | **Flachgehäuse** · Flacher, kurzer Block. | **Keilgehäuse** · Extrem schmale lange Keilform. | Oberes Stangenmagazin |
+| SIG Stgw 57 | **Kurzmantel** · Freies Heck mit kurzem Rundmantel. | **Rippenrahmen** · Breites Gehäuse mit offenen Rippen. | Trommel |
 
 ### Präzisions- und Repetiergewehre
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| Dragunov SVD | Freier Pistolengriff und kurzes Heck | Durchgehender Lochrahmen | Flache Trommel |
-| M14 EBR | Kurzer Rahmen ohne Schulterstütze | Tiefer, eckiger Präzisionsrahmen | Trommel |
-| HK G28 | Verkürzte Front und Abschluss am Griff | Langgezogener, offener Unterbau | 30er-Trommel, später Doppeltrommel |
-| SIG SG 550-1 Sniper | Kurzes Heck mit flacher Oberseite | Bullpup mit geradem Visierträger | Sichtmagazin oder Trommel |
-| SKS | Kurzer Holzrumpf | Moderner Rahmen mit getrenntem Griff | Modellabhängiges Kastenmagazin |
-| Karabiner 31 | Kurzer Jagdschaft | Freier, kantiger Sportgewehrrahmen | Längerer Kasten |
-| Winchester 1894 | Kurzer Griff ohne Schulterstütze | Langes Gehäuse mit grossem Griffbogen | Röhrenmagazin |
-| VSS Vintorez | Kurzes Heck ohne Daumenloch | Langgezogener, offener Rahmen | Einzeltrommel |
-| Remington 700 | Getrennter Griff und kurzer Vorderschaft | Breites Chassis mit grossem Ausschnitt | Flache Trommel |
-| Accuracy International AWM | Kompakter Rahmen mit freiem Griff | Breiter, langer Präzisionsrahmen | 12er-Trommel längs |
-| Barrett M82A1 | Massiver kurzer Block | Langer Rahmen mit freiem Mittelteil | Grosse Einzeltrommel |
-| Solothurn S18-1000 | Kurzer kantiger Unterbau | Langgezogenes offenes Chassis | Seitlicher Kasten bleibt zugänglich |
+| Dragunov SVD | **Kurzrahmen** · Freier Pistolengriff und kurzes Heck. | **Lochrahmen** · Durchgehender Lochrahmen. | Flache Trommel |
+| M14 EBR | **Kurzchassis** · Kurzer Rahmen mit freiem Vorderteil. | **Tiefchassis** · Tiefer, eckiger Präzisionsrahmen. | Trommel |
+| HK G28 | **Kurzfront** · Verkürzte Front und Abschluss am Griff. | **Offener Unterbau** · Langgezogener, offener Unterbau. | 30er-Trommel, später Doppeltrommel |
+| SIG SG 550-1 Sniper | **Flachrahmen** · Kurzes Heck mit flacher Oberseite. | **Bullpup** · Bullpup mit geradem Visierträger. | Sichtmagazin oder Trommel |
+| SKS | **Kurzholz** · Kurzer Holzrumpf. | **Sportchassis** · Moderner Rahmen mit getrenntem Griff. | Modellabhängiges Kastenmagazin |
+| Karabiner 31 | **Jagdrahmen** · Kurzer Vorderschaft aus Holz. | **Freies Chassis** · Freier, kantiger Sportgewehrrahmen. | Längerer Kasten |
+| Winchester 1894 | **Kurzrahmen** · Kurzer Rahmen über dem Griff. | **Grossbügel** · Langes Gehäuse mit grossem Griffbogen. | Röhrenmagazin |
+| VSS Vintorez | **Kurzheck** · Kurzes Heck ohne Daumenloch. | **Offener Rahmen** · Langgezogener, offener Rahmen. | Einzeltrommel |
+| Remington 700 | **Kurzes Chassis** · Getrennter Griff und kurzer Vorderschaft. | **Sportchassis** · Breites Chassis mit grossem Ausschnitt. | Flache Trommel |
+| Accuracy International AWM | **Kurzes Chassis** · Schlanker Vorderschaft mit freiliegendem Lauf. Mit oder ohne Schulterstütze. | **Präzisionsrahmen** · Langes, offenes Chassis mit durchgehender Unterkante. | 12er-Trommel längs |
+| Barrett M82A1 | **Kurzblock** · Massiver kurzer Block. | **Brückenchassis** · Langer Rahmen mit freiem Mittelteil. | Grosse Einzeltrommel |
+| Solothurn S18-1000 | **Kantiger Rahmen** · Kurzer kantiger Unterbau. | **Offenes Chassis** · Langgezogenes offenes Chassis. | Seitlicher Kasten bleibt zugänglich |
 
 ### Flinten
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| Remington 870 | Pistolengriff mit kurzer Front | Bullpup mit weit vorn liegendem Griff | Röhrenmagazin |
-| Baikal MP-43 | Kurzer Holzgriff | Langer einteiliger Sportvorderschaft | Zwei Patronen |
-| Franchi SPAS-12 | Kurzer, gerippter Vorderbau | Breiter gelochter Laufmantel | Röhrenmagazin |
-| USAS-12 | Kurzes Heck und offener Magazinschacht | Bullpup mit breitem Unterbau | Serien- oder Grosstrommel |
-| AA-12 | Kurzer rechteckiger Rumpf | Durchgehendes Gehäuse mit grosser Grifföffnung | Doppeltrommel |
-| Kel-Tec KSG | Kurzes integriertes Heck | Geometrischer Vorderbau mit freiem Mittelsteg | Doppelröhre |
+| Remington 870 | **Kurzrahmen** · Pistolengriff mit kurzer Front. | **Bullpup** · Die Ladeöffnung liegt hinter dem Griff. | Röhrenmagazin |
+| Baikal MP-43 | **Kurzes Holz** · Kurzer Holzrahmen. | **Sportvorderschaft** · Langer einteiliger Sportvorderschaft. | Zwei Patronen |
+| Franchi SPAS-12 | **Kurzrippen** · Kurzer, gerippter Vorderbau. | **Lochmantel** · Breiter gelochter Laufmantel. | Röhrenmagazin |
+| USAS-12 | **Kurzblock** · Kurzes Heck und offener Magazinschacht. | **Bullpup** · Bullpup mit breitem Unterbau. | Serien- oder Grosstrommel |
+| AA-12 | **Kurzgehäuse** · Kurzer rechteckiger Rumpf. | **Griffbogen** · Durchgehendes Gehäuse mit grosser Grifföffnung. | Doppeltrommel |
+| Kel-Tec KSG | **Kurzheck** · Kurzes integriertes Heck. | **Mittelsteg** · Geometrischer Vorderbau mit freiem Mittelsteg. | Doppelröhre |
 
 ### Maschinengewehre und Werfer
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| FN Minimi | Kurze Front ohne Schaft | Breiter Rahmen mit langem Untergriff | Vorhandene Gurttrommel |
-| M60 | Griffabschluss ohne Schulterteil | Massiver gerippter Vorderbau | Vorhandene Gurttrommel |
-| MG 42 | Kurzes Heck mit freiem Griff | Langer Mantel mit breiten ovalen Ausschnitten | Vorhandene Gurttrommel |
-| PKM | Kurzer Rahmen ohne Holzheck | Schmaler, durchbrochener Mittelteil | Bestehende Zuführung |
-| M134 Minigun | Kurze Frontverkleidung | Breiter Tragerahmen mit tiefen Griffen | Bestand |
-| M79 Thumper | Griffstück ohne Schaft | Gehäuse mit grossem ovalem Griffbogen | Einzellader |
-| Milkor MGL | Kurzes Heck mit freiem Griff | Breiter Rahmen um die bestehende Trommel | Originaltrommel |
-| XM25 CDTE | Gedrungener Rumpf mit offenem Heckabschluss | Langer Rahmen mit tiefem Griffbogen | Kurzes Magazin oder 8er-Trommel |
-| RPG-7 | Schmaler Griffkörper | Durchgehender, facettierter Rohrmantel | Einzelne Ladung |
-| M202 FLASH | Kurzer, bündiger Rahmen | Breiter rechteckiger Vierfachkörper | Originalblock |
+| FN Minimi | **Kurzfront** · Kurzer, kantiger Vorderschaft. | **Tiefgriff** · Breiter Rahmen mit langem Untergriff. | Vorhandene Gurttrommel |
+| M60 | **Kurzrahmen** · Kurzer Vorderschaft mit abgesetztem Heck. | **Rippenmantel** · Massiver gerippter Vorderbau. | Vorhandene Gurttrommel |
+| MG 42 | **Kurzheck** · Kurzes Heck mit freiem Griff. | **Ovalmantel** · Langer Mantel mit breiten ovalen Ausschnitten. | Vorhandene Gurttrommel |
+| PKM | **Kurzrahmen** · Kurzer, breiter Rahmen. | **Durchbrochener Rahmen** · Schmaler, durchbrochener Mittelteil. | Bestehende Zuführung |
+| M134 Minigun | **Kurzmantel** · Kurze Frontverkleidung. | **Tragerahmen** · Breiter Tragerahmen mit tiefen Griffen. | Bestand |
+| M79 Thumper | **Kurzgriff** · Kurzes, kantiges Griffstück. | **Ovalbügel** · Gehäuse mit grossem ovalem Griffbogen. | Einzellader |
+| Milkor MGL | **Kurzheck** · Kurzes Heck mit freiem Griff. | **Trommelrahmen** · Breiter Rahmen um die bestehende Trommel. | Originaltrommel |
+| XM25 CDTE | **Kompaktgehäuse** · Kurze, abgerundete Front und eine ausgesparte Unterseite. | **Langrahmen** · Langer Vorderbau mit tiefem, offenem Griffbogen. | Kurzes Magazin oder 8er-Trommel |
+| RPG-7 | **Schmalrahmen** · Schmaler Griffkörper. | **Facettenmantel** · Durchgehender, facettierter Rohrmantel. | Einzelne Ladung |
+| M202 FLASH | **Bündiger Rahmen** · Kurzer, bündiger Rahmen. | **Vierfachrahmen** · Breiter rechteckiger Vierfachkörper. | Originalblock |
 
 ### Sonderausrüstung
 
 | Modell | Kompakte Form | Auffällige Form | Magazinidee |
 | --- | --- | --- | --- |
-| Compoundarmbrust | Kurzer Schienenkörper | Offener Rahmen mit weit ausgeschnittenem Griff | Bolzenkassette prüfen |
-| Pneumatisches Harpunengewehr | Kurzer Griffkörper | Langer, geteilter Schienenrahmen | Einzelharpune |
-| Druckluft-Nagelpistole | Kurzer Werkzeugkörper | Bügelgehäuse wie bei einer Druckereimaschine | Runde Nagelrolle |
-| Schweres Nagelgewehr | Kurzes offenes Heck | Durchgehender Rahmen mit tiefem Vorderschaft | Breite Nagelrolle |
-| Flammenwerfer | Verkürzte Front | Langes geripptes Handteil | Bestand |
-| TASER X26 | Flacher Griffkörper | Breite Form mit tiefem Griffbogen | Originalkartusche |
-| Signalpistole | Abgerundeter Griffkörper | Breite trichterförmige Front | Einzellader |
-| Ballistikschild | Bestand | Kein Ausbau | Bestand |
-| Brechstange | Bestand | Kein Ausbau | Entfällt |
+| Compoundarmbrust | **Kurzschiene** · Kurzer Schienenkörper. | **Offener Rahmen** · Offener Rahmen mit weit ausgeschnittenem Griff. | Bolzenkassette prüfen |
+| Pneumatisches Harpunengewehr | **Kurzgriff** · Kurzer Griffkörper. | **Doppelsteg** · Langer, geteilter Schienenrahmen. | Einzelharpune |
+| Druckluft-Nagelpistole | **Kompaktgehäuse** · Kurzer Werkzeugkörper. | **Pressbügel** · Bügelgehäuse wie bei einer Druckereimaschine. | Runde Nagelrolle |
+| Schweres Nagelgewehr | **Kurzheck** · Kurzes offenes Heck. | **Tiefrahmen** · Durchgehender Rahmen mit tiefem Vorderschaft. | Breite Nagelrolle |
+| Flammenwerfer | **Kurzfront** · Verkürzte Front. | **Rippenrahmen** · Langes geripptes Handteil. | Bestand |
+| TASER X26 | **Flachgehäuse** · Flacher Griffkörper. | **Tiefbügel** · Breite Form mit tiefem Griffbogen. | Originalkartusche |
+| Signalpistole | **Rundrahmen** · Abgerundeter Griffkörper. | **Trichtergehäuse** · Breite trichterförmige Front. | Einzellader |
+| Ballistikschild | – | – | Bestand |
+| Brechstange | – | – | Entfällt |
 
 ## Prüfkriterien
 

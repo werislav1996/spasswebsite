@@ -2,6 +2,7 @@ import {fenster,huelse} from './auswurf.js';
 import {bau63} from './arms-arsenal63.js';
 import {arsenal63} from './arsenal63-profile.js';
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+import {serienRahmen} from './arms-gehaeuse.js';
 import {schlittenBau} from './arms-schlitten.js';
 import {laufBau} from './arms-lauf.js';
 import {serie} from './arms-serie.js';
@@ -611,7 +612,6 @@ function auswurffenster(a){
 export function firearm(parent,id,side=1){
   const body=group(parent),a={body,id,side};
   body.name=id+(side<0?'-L':'-R');
-  if(id!=='bar')abzug(a);
   if(arsenal63[id])bau63(a,{ironSights,witness,scope});
   else if(serie[id])serie[id](a,{ironSights,witness,scope});
   else if(posten[id])posten[id](a,{ironSights,scope,witness});
@@ -624,6 +624,8 @@ export function firearm(parent,id,side=1){
   else if(id==='bow')crossbow(a);
   else repeater(a,id);
   if(id==='mp'||id==='rifle')signature(a);
+  serienRahmen(a);
+  if(id!=='bar')abzug(a);
   auswurffenster(a);
   a.serieSchaft??=a.holzschaft||a.stock||body.getObjectByName('Serienschaft');
   schlittenBau(a);

@@ -77,6 +77,7 @@ export function frontBild(a,d){
   kontur(a.matchSight,...schlitten,weg);
   // Die vordere Rahmenkante darf beim Kürzen nicht über den Schlitten stehen.
   kontur(a.body,Math.max(81,schlitten[0]),Math.max(119,schlitten[1]),weg*.78);
+  kontur(a.rahmenAktiv,Math.max(81,schlitten[0]),Math.max(119,schlitten[1]),weg*.78);
   if(a.schlittenInnenlauf)kontur(a.schlittenInnenlauf,...schlitten,weg);
   if(id!=='eagle')visier(a.mechanik,d);
   return;
@@ -107,6 +108,7 @@ export function frontBild(a,d){
  }
  const schale=id==='spas'?a.lochmantel:id==='pump'?a.pump:a.body;
  kontur(schale,...zone,weg);
+ kontur(a.rahmenAktiv,...zone,weg);
  if(id==='spas')kontur(a.pump,...zone,weg);
  if(a.gummipumpe)kontur(a.gummipumpe,...zone,weg);
  if(id==='mp5')kontur(a.charger,...zone,weg);

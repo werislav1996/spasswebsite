@@ -1,0 +1,414 @@
+// Starre Wechselgehäuse im lokalen Koordinatensystem der Spielmodelle.
+// z wächst zur Schulter hin. Alle Formen enden vor der kürzesten Mündung.
+import {laufMass} from './arms-punkte.js'
+import {K,coal,iron,steel,wood,leather,brass,orange,box,bevel,rod,barrel,screw,group,facette} from './arms-mesh.js'
+
+const seiten=[-1,1],blau=0x384854,oliv=0x62704a,sand=0xb49b71,gruen=0x365a4f,rot=0xa63832
+export const heckschacht={carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156}
+export const pumpVersatz=262
+export const bullpupEnde=id=>heckschacht[id]?213:id==='pump'?207:0
+
+// Die schrägen Kanten sind Teil des Profils. Die grossen Fenster zwischen
+// den Holmen bleiben in beiden Blickrichtungen tatsächlich durchsichtig.
+function keil(g,c,z1,z2,w,y1,y2,h1,h2){
+ const e=[]
+ for(const [z,y,h] of [[z1,y1,h1],[z2,y2,h2]])
+  for(const [x,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])e.push([x*w/2,y+v*h/2,z])
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4
+  facette(g,c,e[i],e[j],e[j+4],e[i+4])
+ }
+ facette(g,c,e[0],e[3],e[2],e[1])
+ facette(g,c,e[4],e[5],e[6],e[7])
+}
+function huelse(g,c,v,h,y,w,d,r=6){
+ bevel(g,c,0,y,(h+v)/2,w,d,h-v,Math.min(r,d*.4,w*.4))
+}
+function rippen(g,v,h,w,y,hoehe,n,c=K,neigung=.23){
+ for(const s of seiten)for(let i=0;i<n;i++){
+  box(g,c,s*w/2,y,v+(h-v)*(i+.5)/n,4,hoehe,Math.min(9,(h-v)/n*.51),neigung)
+ }
+}
+function bogen(g,c,v,h,y,tief,w,schraeg=21){
+ const z1=v+schraeg,z2=h-schraeg
+ huelse(g,c,z1-6,z2+6,y-tief,w,14)
+ for(const s of seiten){
+  const x=s*(w/2-6)
+  rod(g,c,[x,y,v],[x,y-tief,z1],7)
+  rod(g,c,[x,y,h],[x,y-tief,z2],7)
+  screw(g,s*w/2,y-tief,z1,3)
+ }
+}
+function bruecke(g,c,v,h,y,oben,w,n){
+ const l=(h-v)/n
+ for(const s of seiten){
+  const x=s*(w/2-5)
+  bevel(g,c,x,oben,(v+h)/2,12,13,h-v+9,4)
+  for(let i=0;i<=n;i++){
+   const z=v+l*i
+   rod(g,c,[x,y,z],[x,oben,z+(i===n?-1:1)*l*.28],5.5)
+   if(!(i%2))screw(g,s*(w/2+1),y,z,3)
+  }
+ }
+}
+function schiene(g,v,h,y,w){
+ huelse(g,coal,v,h,y,w,7,3)
+ for(let z=v+6;z<h-3;z+=14)box(g,iron,0,y+5,z,w+4,5,8)
+}
+function rumpf(g,c,v,h,w,oben,unten,kurz){
+ const mitte=(oben+unten)/2
+ huelse(g,c,v,h,mitte,w,oben-unten,kurz?10:7)
+ huelse(g,coal,v+4,h-3,unten+1,w-8,10,4)
+ const l=Math.min((h-v)*.44,102)
+ for(const s of seiten){
+  const x=s*(w/2+1)
+  bevel(g,iron,x,mitte+6,h-l*.5-13,4,13,l,2)
+  box(g,K,x+s*2.3,mitte+6,h-l*.5-13,2,7,l-8)
+  box(g,steel,x+s*3,mitte+6,h-24,3,6,9)
+  for(const z of [h-11,v+11])screw(g,x,unten+13,z,3.6)
+  box(g,kurz?steel:brass,x,unten+13,v+31,3,4,12)
+ }
+}
+function rohr(g,y,v,h,r){
+ barrel(g,iron,y,(v+h)*.5,r,h-v)
+ for(const z of [v+6,v+18])barrel(g,coal,y,z,r+2,6)
+}
+
+// Hintere Gehäusekante, Ende des kompakten und des langen Vorderschafts,
+// Breite, Material und Querschnitt der langen Variante.
+const langwaffen={
+ mp:[45,209,242,55,steel,'steg'],mp5:[53,225,290,53,blau,'rund'],
+ uzi:[51,127,174,55,blau,'block'],mp9:[53,151,206,57,blau,'steg'],
+ mp7:[45,146,221,54,blau,'tief'],fmg9:[52,136,206,57,iron,'steg'],
+ vector:[49,197,265,62,sand,'keil'],bizon:[47,231,384,59,wood,'rund'],
+ carbine:[45,267,383,63,blau,'bullpup'],sg550:[62,302,463,61,gruen,'bullpup'],
+ akm:[62,248,373,56,wood,'bullpup'],scar:[58,299,461,66,sand,'gitter'],
+ g36c:[58,252,401,59,coal,'bogen'],stgw57:[56,304,527,68,steel,'rippen'],
+ svd:[56,252,531,58,wood,'loch'],m14ebr:[56,247,455,67,blau,'tief'],
+ g28:[56,272,478,70,sand,'gitter'],sg550sn:[56,294,493,61,gruen,'bullpup'],
+ sks:[48,298,489,60,wood,'keil'],k31:[52,298,532,58,wood,'gitter'],
+ lever:[47,290,441,52,wood,'bogen'],vss:[53,210,282,59,wood,'steg'],
+ rifle:[58,249,440,57,wood,'loch'],m82:[56,309,606,77,sand,'gitter'],
+ s18:[65,308,544,85,blau,'steg'],aa12:[55,249,454,68,oliv,'bogen'],
+ rotation:[38,240,430,73,blau,'bullpup'],lmg:[53,270,458,78,oliv,'tief'],
+ pkm:[58,285,536,79,oliv,'gitter'],m60:[96,352,560,85,oliv,'rippen'],
+ mg42:[54,331,604,72,steel,'loch']
+}
+function langwaffe(g,a,kurz){
+ const {id,height:y,ironY}=a
+ const [heck,k,l,w,c,stil]=langwaffen[id],form=kurz?'kurz':stil
+ const bull=form==='bullpup',ende=bull?bullpupEnde(id):heck
+ if(kurz&&a.off[2]<-k&&!['bizon','s18','mp9'].includes(id)){
+  a.grundgriff=a.offSerie??a.off[2]
+  a.kurzgriff=-k+22
+ }
+ const v=kurz?k:l,teilung=Math.min(k-42,Math.max(96,Math.abs(a.magHome?.[2]??-123)+59))
+ const farbe=kurz||!['sks','k31','rifle'].includes(id)?c:blau
+ const oben=Math.min(ironY-14,y+(w>73?32:24)),unten=id==='bizon'?-22:w>69?-39:-31
+ const kern=c===wood?(kurz?leather:blau):c
+ rumpf(g,kern,-teilung,ende,w,oben,unten,kurz)
+ // Die Aussparung für das Magazin liegt beim Bullpup im hinteren Block.
+ if(bull){
+  const z=heckschacht[id]
+  huelse(g,coal,z-49,z+48,unten,w+5,24)
+  huelse(g,kern,42,ende,oben-3,w+4,21)
+  rippen(g,67,ende-10,w,unten+19,22,6)
+  bogen(g,iron,-teilung+9,-50,unten+4,43,w-17)
+  schiene(g,-teilung-53,51,oben+4,38)
+ }else if(a.magHome&&a.magHome[2]<-61&&!['bizon','s18','pkm'].includes(id)){
+  const z=a.magHome[2]
+  huelse(g,coal,z-41,z+39,unten+1,w-1,19)
+ }
+ const h=-teilung+9,breite=w+6,lang=v-teilung
+ const y0=id==='bizon'?y+8:y
+ // Einige Serienmodelle haben das Innenrohr gemeinsam mit dem Mantel.
+ // Die bewegliche Laufgruppe und ihr Mündungsanker bleiben unverändert.
+ const bis=id==='m60'||id==='mg42'?a.front:a.front-(laufMass[id]?.[0]||0)-(id==='mp'?63:34)
+ rohr(g,y,-Math.max(bis,v+2),h,w>70?17:12)
+ if(id==='m60'||id==='mg42'){
+  barrel(g,K,y,-a.front+17,23,34)
+  for(let j=0;j<4;j++)barrel(g,steel,y,-a.front+16+j*13,21,4)
+ }
+ if(id==='lever')barrel(g,coal,-16,-298,12,366)
+ if(id==='vector'){
+  huelse(g,sand,-151,-71,-56,57,65)
+  rippen(g,-143,-78,57,-60,24,4,iron,-.26)
+ }
+ if(id==='bizon')for(const z of [-376,-101])box(g,iron,0,-26,z,42,53,26)
+ if(id==='vss')huelse(g,iron,-126,35,39,40,23)
+ if(['m14ebr','sg550sn','g28'].includes(id))huelse(g,iron,-131,16,41,42,23)
+ if(form==='kurz'){
+  const rund=['mp5','bizon','stgw57','vss'].includes(id)
+  if(rund)barrel(g,farbe,y0,(-v+h)/2,w*.48,v+h)
+  else keil(g,farbe,-v,h,w-3,y0,y0-7,33,Math.min(60,w))
+  huelse(g,coal,-v-6,-v+11,y0,w,43)
+  rippen(g,-v+14,h,w-4,y0-3,17,Math.max(2,Math.round(lang/19)),iron)
+  if(['mp9','mp7','fmg9','uzi'].includes(id))huelse(g,coal,-v+9,-64,-25,36,12)
+ }else if(form==='gitter'||form==='steg'){
+  const unten=y0-(form==='gitter'?48:33)
+  huelse(g,farbe,-v,h,unten,breite,16)
+  bruecke(g,farbe,-v+8,h-12,unten,y0+19,breite,Math.max(2,Math.floor(lang/55)))
+  huelse(g,iron,-v-6,-v+13,y0-9,breite,68)
+  if(form==='gitter')schiene(g,-v+8,h,y0+25,31)
+ }else if(form==='loch'||form==='bogen'){
+  huelse(g,farbe,-v,h,y0+2,w,39)
+  rippen(g,-v+12,h,w,y0+4,19,Math.ceil(lang/27),K,form==='loch'?.31:0)
+  if(id==='g36c'){
+   bruecke(g,iron,-332,-24,oben-7,ironY-15,46,2)
+  }else bogen(g,farbe,-v+8,h+7,y0-7,form==='loch'?56:76,w-8,Math.min(42,lang*.25))
+ }else if(form==='rund'){
+  barrel(g,farbe,y0,(-v+h)/2,id==='bizon'?24:33,v+h)
+  for(let j=0;j<=4;j++)barrel(g,coal,y0,-v+5+(lang-4)*j/4,id==='bizon'?26:35,6)
+ }else{
+  const tiefe=form==='tief'?87:form==='keil'?91:68
+  if(form==='keil'){
+   keil(g,farbe,-v,h,breite,y0,y0-21,36,tiefe)
+   bogen(g,iron,-v+5,h+30,y0-9,93,w-12,29)
+  }else huelse(g,farbe,-v,h,y0+21-tiefe/2,breite,tiefe,11)
+  const n=Math.max(3,Math.floor(lang/(form==='rippen'?16:23)))
+  rippen(g,-v+6,h,breite,y0-7,form==='keil'?26:38,n,form==='rippen'?iron:K)
+  if(form==='tief')huelse(g,coal,-v+10,h-9,y0-65,w,17)
+  if(form==='rippen')for(let j=0;j<n;j++)huelse(g,iron,-v+j*16,-v+j*16+5,y0-12,breite+5,73)
+  if(form==='bullpup')schiene(g,-v+12,h,y0+24,34)
+ }
+ // Die langen, integrierten Rücken tragen Optik und Wangenauflage.
+ if(id==='m60')huelse(g,oliv,68,291,-16,60,74)
+ if(id==='vss'&&!kurz)bogen(g,wood,-15,168,-9,67,44)
+ if(id==='s18')huelse(g,coal,-196,-60,-31,95,24)
+}
+export function rahmenBauen(g,a,kurz){
+ if(langwaffen[a.id])return langwaffe(g,a,kurz)
+ sonderform(g,a,kurz)
+}
+
+// Bei Pistolen bleiben Schlitten, Trommel und Kipplauf frei beweglich.
+const pistolen={
+ pistol:[119,149,40,blau],compact:[85,117,38,blau],
+ b93:[134,171,42,blau],eagle:[151,194,51,steel]
+}
+function kurzwahl(g,a,kurz){
+ const [k,l,w,c]=pistolen[a.id],v=kurz?k:l,b=kurz?w:w+8
+ huelse(g,c,-v,kurz?20:29,-14,b,27)
+ if(kurz){
+  keil(g,iron,-v-17,-v+4,b-5,-10,-14,11,24)
+  for(const i of seiten)screw(g,i*b/2,-13,-v+15)
+  rippen(g,-v+23,-62,b,-13,12,3)
+ }else{
+  const tiefe=a.id==='eagle'?55:45
+  keil(g,coal,-v,-72,b+3,-18,-tiefe/2,25,tiefe)
+  rippen(g,-v+5,-76,b+3,-20,18,a.id==='compact'?3:6,steel,-.31)
+  schiene(g,-v,-78,-tiefe+3,b-10)
+  for(const s of seiten){
+   bevel(g,c,s*(b/2-2),-9,8,9,37,24,3)
+   screw(g,s*(b/2+4),-9,8)
+  }
+ }
+}
+function handwaffe(g,a,kurz){
+ const {id}=a
+ if(id==='sw500'||id==='revolver'){
+  const gross=id==='sw500',w=gross?61:53
+  rumpf(g,gross?iron:steel,-47,31,w,29,-28,kurz)
+  huelse(g,iron,-132,-25,-29,w-12,14)
+  huelse(g,steel,-135,-31,29,w-17,9)
+  if(!kurz){
+   const v=gross?-245:-203
+   huelse(g,coal,v,-122,-23,w-6,29)
+   for(const s of seiten){
+    bevel(g,iron,s*w/2,2,(v-122)/2,8,48,-122-v,4)
+    screw(g,s*(w/2+4),-12,v+10,3)
+   }
+   rippen(g,v+19,-126,w+9,6,24,5,K,-.36)
+  }
+ }else if(id==='c96'){
+  rumpf(g,kurz?iron:wood,-146,29,44,13,-34,kurz)
+  huelse(g,coal,-128,-68,-51,43,54)
+  rippen(g,-127,-71,43,-54,26,4,iron,0)
+  if(!kurz){
+   huelse(g,wood,-218,-117,-8,49,43,10)
+   rippen(g,-215,-143,49,-11,21,4,leather)
+  }
+ }else if(id==='flare'){
+  rumpf(g,rot,-68,44,49,19,-25,kurz)
+  if(kurz)barrel(g,coal,-15,-36,21,48)
+  else{
+   huelse(g,rot,-112,-39,-24,55,19)
+   for(const z of [-105,-89,-73])barrel(g,iron,-17,z,21+(z+71)*-.25,10)
+  }
+ }else{
+  rumpf(g,0xe4ad31,-113,35,57,28,-28,kurz)
+  rippen(g,-97,-53,57,9,22,3)
+  if(!kurz){
+   huelse(g,coal,-135,-51,-27,68,32)
+   bogen(g,0xe4ad31,-128,-2,-31,64,49,12)
+  }
+ }
+}
+
+// Obermagazin und hintere Zuführung benötigen jeweils einen freien Kanal.
+function integriert(g,a,kurz){
+ const {id}=a
+ if(id==='p90'){
+  const h=kurz?172:228
+  rumpf(g,oliv,-245,h,62,35,-25,kurz)
+  bogen(g,oliv,-222,-12,-18,89,57,kurz?49:27)
+  if(!kurz)bogen(g,oliv,36,205,-15,69,55,34)
+  huelse(g,coal,h-13,h+10,-10,65,104)
+  huelse(g,iron,-251,-207,38,49,64)
+  rippen(g,-203,-86,62,2,19,6)
+ }else if(id==='g11'){
+  const h=kurz?138:197
+  keil(g,oliv,-389,h,kurz?70:65,kurz?1:6,-15,kurz?61:43,kurz?82:113)
+  huelse(g,coal,h-7,h+22,-14,80,kurz?83:117)
+  huelse(g,iron,-342,-151,-28,62,31)
+  rippen(g,-330,-159,67,-24,24,8)
+  huelse(g,oliv,-12,137,29,54,43)
+  for(const z of [8,116])huelse(g,iron,z-12,z+12,56,42,23)
+  if(!kurz)bogen(g,coal,-344,-69,-25,49,50)
+ }else if(id==='ksg'){
+  rumpf(g,blau,-220,kurz?124:193,76,46,-45,kurz)
+  huelse(g,coal,kurz?109:181,kurz?141:214,-17,87,127)
+  for(const x of [-19,19])barrel(g,iron,-15,-300,19,292,x)
+  if(!kurz){
+   huelse(g,blau,-387,-198,20,83,41)
+   bruecke(g,iron,-391,-179,-9,43,87,4)
+   huelse(g,blau,-397,-376,2,85,71)
+  }
+  rippen(g,-149,-35,76,10,23,5)
+ }else{
+  const aug=id==='aug',farbe=aug?oliv:blau,h=kurz?206:265
+  rumpf(g,farbe,aug?-194:-218,h,67,38,-31,kurz)
+  huelse(g,coal,h-8,h+11,-16,73,103)
+  huelse(g,farbe,71,182,-31,63,22)
+  rippen(g,-173,-60,67,5,18,6)
+  if(aug){
+   rohr(g,8,-262,-182,15)
+   bruecke(g,oliv,-114,23,30,73,43,2)
+   huelse(g,oliv,-123,38,73,39,15)
+   bogen(g,oliv,-168,5,-20,kurz?53:82,57,37)
+   if(!kurz)bogen(g,oliv,42,202,18,-43,52,34)
+  }else{
+   rohr(g,8,-289,-203,13)
+   huelse(g,coal,-252,64,kurz?56:74,48,15)
+   if(kurz)for(const z of [-237,56])huelse(g,iron,z-10,z+10,69,25,24)
+   for(const z of [-237,42])huelse(g,blau,z-9,z+9,50,41,kurz?28:55)
+   if(!kurz)bogen(g,coal,-197,3,-21,62,58,16)
+  }
+ }
+}
+function flinte(g,a,kurz){
+ const {id}=a
+ if(id==='double'||id==='gl'){
+  const holz=id==='double'
+  rumpf(g,holz?wood:blau,holz?-114:-152,53,holz?66:68,27,-35,kurz)
+  if(!kurz)bogen(g,holz?wood:oliv,holz?-102:-148,-7,-22,61,55,23)
+  if(holz&&!kurz){
+   // Mit dem Kipplauf bewegter Vorderschaft, am Gelenk ausgerichtet.
+   const p=beilage(a,a.lauf,'Sportvorderschaft')
+   huelse(p,wood,-304,-22,-26,72,29,9)
+   rippen(p,-268,-36,72,-24,17,11,leather)
+  }
+  return
+ }
+ const pump=id==='pump',bull=pump&&!kurz
+ rumpf(g,pump?blau:iron,-184,bull?bullpupEnde(id):49,62,32,-31,kurz)
+ barrel(g,coal,-28,-318,16,373)
+ if(bull){
+  huelse(g,coal,94,178,-29,60,17)
+  huelse(g,blau,34,bullpupEnde(id),27,67,19)
+  rippen(g,62,190,62,0,24,7)
+  bogen(g,blau,-163,-14,-23,54,48)
+ }
+ if(!pump){
+  rohr(g,9,-441,-151,18)
+  huelse(g,iron,kurz?-291:-505,-154,16,66,42)
+  rippen(g,kurz?-283:-493,-177,66,14,22,kurz?5:14,K,-.21)
+ }
+}
+// Die auf einem Scharnier sitzenden Teile werden separat gebacken.
+function beilage(a,parent,name){
+ const p=group(parent)
+ p.name=name
+ a.mitnehmer=p
+ return p
+}
+function werfer(g,a,kurz){
+ const {id}=a
+ if(id==='sechser'){
+  rumpf(g,oliv,-91,51,65,39,-31,kurz)
+  rohr(g,8,-488,-274,32)
+  huelse(g,oliv,-345,-72,49,63,22)
+  huelse(g,coal,-337,-290,3,78,107)
+  if(!kurz){
+   huelse(g,oliv,-443,-321,7,91,92)
+   rippen(g,-436,-341,91,8,47,5)
+   bogen(g,iron,-425,-290,-29,60,60)
+  }
+ }else if(id==='rocket'){
+  rohr(g,25,-558,284,51)
+  const v=kurz?-218:-425
+  huelse(g,oliv,v,51,25,kurz?99:125,kurz?106:135,32)
+  for(const z of [v,38,-527])barrel(g,iron,25,z,66,14)
+  huelse(g,coal,-62,21,-14,53,61)
+  if(!kurz)rippen(g,v+8,-107,125,26,67,12,coal,-.23)
+ }else if(id==='quad'){
+  const w=kurz?185:215
+  for(const x of [-47,47])for(const y of [27,119])barrel(g,oliv,y,-140,46,671,x)
+  huelse(g,oliv,kurz?-319:-452,159,73,w,kurz?173:191,17)
+  for(const z of [-308,46,135])huelse(g,iron,z-7,z+7,73,w+9,190,16)
+  huelse(g,coal,-310,-261,-48,53,105)
+  if(!kurz)rippen(g,-439,-47,w,73,109,11)
+ }else{
+  // Die Trommel der Minigun dreht sich vor dem starren Träger.
+  huelse(g,blau,-265,117,22,151,165,24)
+  barrel(g,iron,43,-304,103,141)
+  for(const z of [-371,-279])barrel(g,coal,43,z,109,23)
+  huelse(g,coal,-107,31,97,129,44)
+  if(!kurz){
+   bruecke(g,steel,-349,79,78,133,147,3)
+   bogen(g,blau,-358,15,-36,99,103,58)
+  }
+  rippen(g,-232,-65,151,49,55,6)
+ }
+}
+function werkzeug(g,a,kurz){
+ const {id}=a
+ if(id==='bow'||id==='harpoon'){
+  const bogenwaffe=id==='bow',v=bogenwaffe?-428:-527,c=bogenwaffe?wood:blau
+  huelse(g,iron,v,49,1,56,36)
+  huelse(g,c,kurz?-189:-293,55,-16,61,37)
+  if(!kurz){
+   bogen(g,c,v+12,-39,-9,bogenwaffe?71:62,51,50)
+   if(!bogenwaffe)bruecke(g,steel,v+18,-133,-48,-1,59,5)
+  }
+  rippen(g,-179,-58,61,-16,19,6)
+ }else if(id==='flamer'){
+  rumpf(g,orange,-214,68,73,39,-35,kurz)
+  rohr(g,4,-421,-127,24)
+  huelse(g,coal,-153,-99,-29,63,39)
+  if(!kurz){
+   barrel(g,orange,4,-304,39,212)
+   for(let j=0;j<9;j++)barrel(g,iron,4,-228-j*20,42,6)
+  }
+ }else{
+  const gross=id==='rivet',c=gross?orange:0xe7b538
+  const v=gross?-238:-193
+  rumpf(g,c,v,56,73,38,-32,kurz)
+  rohr(g,a.height,gross?-392:-273,v+4,20)
+  rippen(g,-112,-21,73,13,22,5)
+  if(!kurz){
+   huelse(g,iron,gross?-352:-248,v+9,2,81,79)
+   if(gross)rippen(g,-342,-235,81,5,43,6)
+   else bogen(g,c,-227,13,-29,101,51,13)
+  }
+ }
+}
+function sonderform(g,a,kurz){
+ const {id}=a
+ if(pistolen[id])kurzwahl(g,a,kurz)
+ else if(['revolver','sw500','c96','taser','flare'].includes(id))handwaffe(g,a,kurz)
+ else if(['aug','famas','p90','g11','ksg'].includes(id))integriert(g,a,kurz)
+ else if(['pump','double','spas','gl'].includes(id))flinte(g,a,kurz)
+ else if(['sechser','rocket','quad','gatling'].includes(id))werfer(g,a,kurz)
+ else werkzeug(g,a,kurz)
+}

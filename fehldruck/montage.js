@@ -18,6 +18,7 @@ const symbole={
  magazine:'M7 3H16L18 19L10 21Z M8 7L16 6M9 12L17 11M11 16H14',
  grip:'M3 4H19V8H13L15 20H9L6 8H3Z M8 12H13M9 16H14',
  support:'M2 5H22V9H2Z M8 9L4 20H8L12 9L17 20H21L16 9',
+ gehaeuse:'M2 8H7L10 5H20L22 8V15H13L10 18H6V15H2ZM6 11H10M13 11H18',
  extra:'M3 5H20V19H3Z M7 9H16 M7 12H17 M7 15H13',
  optic:'M2 12H7M17 12H22M12 2V7M12 17V22M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M11 12H13',
  muzzle:'M1 10H6V14H1M6 8H21V16H6ZM10 8V16M14 8V16M18 8V16',
@@ -84,7 +85,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   const row=rows[index],c=selected(row),folge=rows.map(r=>r.key).join('|')
   if(folge!==teilefolge){
    teilefolge=folge
-   const vorne=['barrel','muzzle','laser','support','extra','underLoad','carrier'],oben=['optic','zoom','slide','ansicht']
+   const vorne=['barrel','muzzle','laser','support','extra','underLoad','carrier'],oben=['optic','zoom','slide','gehaeuse','ansicht']
    if(model.ansicht)vorne.push('load')
    else oben.push('load')
    const dock=k=>oben.includes(k)?'oben':vorne.includes(k)?'vorn':'hinten'

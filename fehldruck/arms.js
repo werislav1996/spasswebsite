@@ -1,3 +1,5 @@
+import {rahmenWahl} from './arms-gehaeuse.js'
+import {pumpVersatz} from './arms-rahmen.js'
 import {laufspitze} from './muendungsbild.js';
 import {magazinpose} from './magazin-abwurf.js';
 import {auswurfpose} from './auswurf.js';
@@ -557,6 +559,7 @@ function mount(rig,s,a,view){
     rig.flash=Math.max(rig.flash,view.reduced?.025:.7);
   }
   if(mostRecent)a.seen=mostRecent.serial;
+  rahmenWahl(a,g.gehaeuse);
   const front=laufBild(a,g,variant,view.install,suppressor,ramp);
   ausstatten(a,g,w);
   a.rush.visible=tuning==='rush';a.weight.visible=tuning==='weight';
@@ -612,6 +615,8 @@ function mount(rig,s,a,view){
     // tatsächlich eingelegten Patrone, auch beim vorzeitigen Schliessen.
     if(!manuell&&reload?.empty)a.slide.position.z=weg*(hub.erste?1:hub.zweite?1-ramp(hub.seit,0,.079):0);
     witnessCount(a.tubeRounds,g.mag);
+    const versatz=g.gehaeuse==='langrahmen'?pumpVersatz:0;
+    a.gate.position.z=-163+versatz;
     a.gate.rotation.x=-.29*weight*pulse(u,.358,.43,.548,.606);
     const insert=hub.erste?ramp(hub.u,.09,1):1-holweg+ramp(hub.u,.31,1);
     a.shell.visible=hub.aktiv;
@@ -625,6 +630,8 @@ function mount(rig,s,a,view){
       a.shell.position.set(-39*(1-insert),-152+115*insert+44*fenster,-31-118*insert+60*fenster);
       a.shell.rotation.z=0;
     }
+    a.shell.position.z+=versatz;
+    a.points.load.position.z+=versatz;
   }
   if(a.bolt)a.bolt.rotation.z=1.12*Math.max(id==='fern'?pulse(age,.203,.391,.951,1.094):pulse(age,.19,.319,.747,.87),
     reload?.empty?pulse(rp,.695,.755,.909,.953):0);
@@ -634,6 +641,17 @@ function mount(rig,s,a,view){
   if(a.mag){
     exchange(a,g,reload,rp,weight,u);
     const change=view.install;
+    const versetzen=change&&a.magHinten&&
+      (change.before.gehaeuse==='langrahmen')!==(change.after.gehaeuse==='langrahmen');
+    const ziel=versetzen?(change.after.gehaeuse==='langrahmen'?a.magHinten:a.magVorn):a.magHome;
+    if(versetzen&&change.before.magazine===change.after.magazine&&!reload){
+      // Das gleiche Magazin unter dem Griff herumführen. Beim Einrasten
+      // wechselt magHome, daher den Start aus der alten Konfiguration lesen.
+      const [x,y,z]=change.before.gehaeuse==='langrahmen'?a.magHinten:a.magVorn;
+      const k=change.phase,heben=pulse(k,.13,.32,.55,.79);
+      a.mag.position.set(x-side*97*heben,y-164*heben,z+(ziel[2]-z)*ramp(k,.29,.6));
+      a.mag.rotation.z=side*.35*heben;
+    }
     if(change&&change.before.magazine!==change.after.magazine){
       const k=change.phase,nach={id,magazine:change.after.magazine};
       const soll=Math.min(capacity(nach),side<0?(change.loadLeft?change.initialReserve:change.initialLeft):change.initial);
@@ -648,7 +666,7 @@ function mount(rig,s,a,view){
         a.mag.position.set(x-side*117*aus,y-aus*abstand,z+aus*66);
         a.mag.rotation.z=side*.47*aus;a.mag.visible=weg<.36;
         a.spare.visible=weg>(change.before.magazine==='drum'||change.after.magazine==='drum'?.369:.275);
-        a.spare.position.set(x-side*131*ein,y-abstand*ein,z+(change.magPhase!=null?52:-68)*ein);
+        a.spare.position.set(x-side*131*ein,y-abstand*ein,ziel[2]+(change.magPhase!=null?52:-68)*ein);
         a.spare.rotation.set(-.26*ein,-side*ein*(id==='rotation'?.96:.31),-.32*ein);
         loadedRounds(a.spareFeeder,soll,nach);
       }

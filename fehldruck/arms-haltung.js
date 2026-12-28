@@ -376,11 +376,14 @@ export function ausgabeHands(a,g,v,main,off,track){
    }else track(off.g,a.body,-25,-49,-Math.min(312,(a.front+(a.frontDelta||0))*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const teile=['load','magazine','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const teile=['load','magazine','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','gehaeuse','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
     const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);
     track(off.g,a.points[end],-20,2,-4,.12,.19,.55,snap);
+    if(a.magHinten&&before.magazine===after.magazine&&
+       (before.gehaeuse==='langrahmen')!==(after.gehaeuse==='langrahmen'))
+     track(off.g,a.mag,...a.magHold,.18,.21,.67,pulse(seq,.03,.13,.79,.91));
     if(before.magazine!==after.magazine&&a.gurtrolle)kastenHand(a,off,track,seq);
     if(before.magazine!==after.magazine&&a.spare&&!a.gurtDeckel){
      const hold=a.holds[after.magazine],phase=now.magPhase??seq;

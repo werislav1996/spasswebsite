@@ -1,7 +1,8 @@
-// Austauschbare, starre Rahmen. Magazin, Visier, Lauf und beide Hände
-// bleiben am Grundmodell und behalten ihre lokalen Bezugspunkte.
-import {K,coal,iron,steel,nickel,box,barrel,bevel,rod,screw,group} from './arms-mesh.js'
+// Bewegliche Teile bleiben an den Gelenken des Grundmodells. Die starre
+// Schale und die zu ihr gehörigen Gravuren wechseln als eine Baugruppe.
+import {K,coal,iron,steel,nickel,box,barrel,bevel,rod,screw,group,bake} from './arms-mesh.js'
 import {gehaeuse} from './werkstatt-teile.js'
+import {rahmenBauen,heckschacht} from './arms-rahmen.js'
 const seiten=[-1,1]
 
 function awm(g,kurz){
@@ -84,9 +85,68 @@ function xm25(g,kurz){
 }
 
 const formen={fern:awm,g18:glock,xm25}
-export function gehaeuseBild(a,key){
- const g=group(a.body)
- g.name='Gehäuse · '+gehaeuse[a.id][key][0]
- formen[a.id](g,key==='kurzrahmen')
- return g
+
+// Wie beim Schlitten folgt nur die direkt am Grundkörper gezeichnete
+// Geometrie der Serienform. Die Kindgruppen bleiben separat animierbar.
+export function serienRahmen(a){
+ const {body,id}=a
+ if(!gehaeuse[id])return
+ if(!a.serienRahmen){
+  const serie=a.serienRahmen=group(body)
+  serie.name='Seriengehäuse'
+  serie.userData.build=body.userData.build
+  delete body.userData.build
+  for(const schild of body.children.filter(o=>o.isMesh))serie.add(schild)
+ }
+ a.rahmen={none:a.serienRahmen}
+ a.rahmenAktiv=a.serienRahmen
+ // Bei einigen Modellen gehört der Visiersockel zur abgenommenen Schale.
+ // Der Ersatz folgt dem Gelenk des jeweiligen Korns, auch beim Kurzlauf.
+ a.sockel=[]
+ if(!formen[id]&&!['pistol','compact','b93','eagle','flare','double','revolver','sw500','s18'].includes(id))
+  for(const name of ['Kimme','Korn']){
+   const anker=body.getObjectByName(name)
+   if(!anker||anker.position.y<=a.height+18||id==='gl'&&name==='Korn')continue
+   const p=group(anker.parent,0,0,anker.position.z)
+   const oben=anker.position.y-12,unten=a.height+4
+   p.name='Visiersockel · '+name
+   bevel(p,iron,0,(oben+unten)/2,0,name==='Korn'?12:23,oben-unten,16,3)
+   a.sockel.push(p)
+  }
+ if(heckschacht[id]){
+  a.magVorn=a.magHome
+  a.magHinten=[a.magHome[0],a.magHome[1],heckschacht[id]]
+ }
+}
+
+// Teure Meshes entstehen erst bei der ersten Auswahl, dann höchstens
+// einmal pro Hand und Form. Auch die Werkbank benutzt denselben Pfad.
+export function rahmenWahl(a,key='none'){
+ const {id,rahmen}=a
+ if(!rahmen)return
+ if(key!=='none'&&!Object.hasOwn(gehaeuse[id],key))key='none'
+ if(!rahmen[key]){
+  const gruppe=group(a.body),kurz=key==='kurzrahmen'
+  gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
+  if(formen[id])formen[id](gruppe,kurz)
+  else rahmenBauen(gruppe,a,kurz)
+  if(a.mitnehmer)bake(a.mitnehmer)
+  rahmen[key]=bake(gruppe)
+ }
+ if(a.rahmenAktiv!==rahmen[key]){
+  // Auch bei unveränderter Lauflänge muss die neue Schale zum Lauf passen.
+  a.frontDelta=undefined
+  if(a.kurzgriff!=null){
+   a.offSerie=key==='kurzrahmen'?a.kurzgriff:a.grundgriff
+   a.off[2]=a.offSerie
+  }
+ }
+ if(a.lochmantel)a.lochmantel.visible=key==='none'
+ if(a.mitnehmer)a.mitnehmer.visible=key==='langrahmen'
+ for(const p of a.sockel)p.visible=key!=='none'
+ a.rahmenAktiv.visible=false
+ a.rahmenAktiv=rahmen[key]
+ a.rahmenAktiv.visible=true
+ if(a.magHinten)a.magHome=key==='langrahmen'?a.magHinten:a.magVorn
+ a.points.gehaeuse.position.set(-24,-6,-Math.min(137,a.front*.49))
 }

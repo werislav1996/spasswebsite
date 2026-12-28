@@ -2,7 +2,7 @@ import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
 import {groups,validConfig,waehleTeil,config,festeMündung,muendungsText} from './ausruestung.js'
-import {festerLauf,gehaeuse} from './werkstatt-teile.js'
+import {festerLauf} from './werkstatt-teile.js'
 import {ansichten,sichtbareTeile,trenneSchild} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
 import {modelle as ids,modellsuche,fundTreffer} from './werkstatt-suche.js'
@@ -264,7 +264,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide'].includes(row.key)||row.key==='extra'&&gehaeuse[id]){
+   }else if(['barrel','muzzle','carrier','slide','gehaeuse'].includes(row.key)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }

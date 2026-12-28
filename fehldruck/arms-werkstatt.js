@@ -2,6 +2,7 @@
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
 import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,ring,bevel,screw} from './arms-mesh.js';
 import {teil} from './arms-serie.js';
+import {bullpupEnde} from './arms-rahmen.js';
 import {schaefte,klappbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
@@ -114,10 +115,32 @@ export function anlegen(a){
   for(const i of s)barrel(p,steel,0,8,3.2,2,i*11);
  }
 }
+// Der Schacht im Heck braucht Platz für das Magazin und die Stützhand.
+// Die verkürzte Stütze beginnt am neuen Gehäuseende. Die Gelenke und
+// die Handanker benutzen denselben Abstand wie der gewählte Schaft.
+function schaftsitz(a,heck,faktor,basis){
+ for(const p of [a.serieSchaft,a.sturmschaft,a.schaftlager,a.abschluss]){
+  if(!p)continue;
+  p.userData.ursprung??=p.position.z;
+  const z=p.userData.ursprung;
+  if(p===a.abschluss||p===a.schaftlager)p.position.z=heck||z;
+  else{
+   p.scale.z=faktor;
+   p.position.z=heck?heck+(z-basis)*faktor:z;
+  }
+ }
+}
 export function auflegen(a,g,w,v){
  const {install}=v.view,id=a.id,ph=install?.phase??0;
  const k=g.schaft??schaefte[id]?.[0]??'none';
  const klappt=klappbar(k);
+ const sitz=bullpupEnde(id),heck=g.gehaeuse==='langrahmen'?sitz:0;
+ const faktor=heck ? .36 : 1;
+ const basis=abstand[id]??43,z=heck||basis,l=((anschlag[id]??266)-basis)*faktor;
+ if(sitz&&a.heck!==heck){
+  schaftsitz(a,heck,faktor,basis);
+  a.heck=heck;
+ }
  if(a.trager){
   a.trager.visible=g.carrier==='strap';
   a.points.carrier.position.set(0,-102,a.trager.visible?166:67);
@@ -142,11 +165,11 @@ export function auflegen(a,g,w,v){
   p.rotation.y=schub?0:klappt?a.side*hub*PI*.985:0;
   // Der Puffer behält seine Dicke. Beide Führungsstangen gleiten
   // als starre Körper in ihre Aufnahme.
-  p.position.z=p.userData.z-(schub?hub*((anschlag[id]||266)-p.userData.z-30):0);
+  p.scale.z=faktor;
+  p.position.z=z+(p.userData.z-basis)*faktor-(schub?hub*(l-30):0);
  }
  const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
  for(const key in a.schalen)a.schalen[key].visible=key===griff;
- const z=abstand[id]??43,l=(anschlag[id]??266)-z;
  const ende=id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
   k==='telescopic'?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
  a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:0;

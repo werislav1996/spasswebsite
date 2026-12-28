@@ -3,7 +3,7 @@
 import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
 import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes} from './munition.js'
 import {GUNS,preference,makeGun,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
-import {canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
+import {rahmenNachtragen,canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods,alteProfile,bisherigeProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
 import {teileBisSechs,teileAusWaffe,teileBisAchtAusWaffe,migrateParts} from './ausruestung.js'
 import {neu47,neu63} from './werkstatt-teile.js'
@@ -385,7 +385,15 @@ export function neunteAusgabe(s,quelle){
  if(quelle!==9&&(s.w?.slots?.some?.(g=>neu63.includes(g?.id))||Object.keys(s.w?.mods||{}).some(id=>neu63.includes(id))||
     Object.values(s.items||{}).some(g=>neu63.includes(g?.id))||neu63.includes(s.w?.outgoing?.gun?.id)||
     Array.isArray(s.projectiles)&&s.projectiles.some(q=>neu63.includes(q?.item))))return false
- if(s.waffenstand===9)return true
+ if(s.waffenstand===9){
+  if(!Array.isArray(s.w?.slots)||!obj(s.items)||!Array.isArray(s.enemies)||!Array.isArray(s.projectiles))return false
+  for(const g of exemplare(s))rahmenNachtragen(g?.id,g)
+  const a=s.w.install
+  for(const c of [a?.before,a?.after])rahmenNachtragen(a?.id,c)
+  for(const [id,q] of Object.entries(s.w.mods??{}))rahmenNachtragen(id,q?.config)
+  for(const p of s.projectiles)rahmenNachtragen(p?.carrier??p?.item,p?.setup)
+  return true
+ }
  const w=s.w
  if(![6,7,8].includes(s.waffenstand)||!obj(w)||!Array.isArray(w.slots)||!obj(s.items)||!Array.isArray(s.enemies)||!Array.isArray(s.projectiles))return false
  if(s.waffenstand===7){

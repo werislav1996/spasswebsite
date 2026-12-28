@@ -2,7 +2,7 @@
 // eingebauten Teile eines laufenden Einsatzes gehören dem Exemplar.
 import {unterTypen} from './unterlauf.js'
 import {neu47,neu63} from './werkstatt-teile.js'
-import {validConfig,config,migrateParts,migrateConfig,teileBisSechs,teileAusWaffe,trommelBisSechs} from './ausruestung.js'
+import {rahmenNachtragen,validConfig,config,migrateParts,migrateConfig,teileBisSechs,teileAusWaffe,trommelBisSechs} from './ausruestung.js'
 import {retired,validLoad} from './munition.js'
 import {GUNS,VARIANTS,takesLoad} from './weapons.js'
 const key='nassfutter.fehldruck.werkstatt.v1'
@@ -134,6 +134,8 @@ export function decodeProfiles(data){
   if(mods.rifle?.variant==='prisma'&&['normal','soft'].includes(mods.rifle.load))delete mods.rifle.load
  }
  if(data.version===6&&!profilOhneForm(mods))return null
+ if(data.version===8||data.version===9)
+  for(const [id,q] of Object.entries(mods))rahmenNachtragen(id,q?.config)
  if(data.version===9)return validMods(mods)?mods:null
  if(Object.keys(mods).some(id=>neu63.includes(id)))return null
  if(data.version===8)return validMods(mods)?mods:null

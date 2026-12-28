@@ -83,9 +83,9 @@ for(const id of uebung.filter(q=>alt47.includes(q)))for(const variant of [null,.
   if(sperrgrund(id,c)||c.geklappt&&!klappbar(c.schaft)){assert(!validConfig(g,variant,c));continue}
   const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
   // Historische Kombinationen bleiben separat mit den damaligen Profilfeldern geprüft.
-  if(c.barrel==='standard'&&c.slide==='standard'&&c.carrier==='factory'&&c.schaft===makeGun(id).schaft&&!c.geklappt&&
+  if(c.gehaeuse==='none'&&c.barrel==='standard'&&c.slide==='standard'&&c.carrier==='factory'&&c.schaft===makeGun(id).schaft&&!c.geklappt&&
      (c.muzzle!=='brake'||variant==='sturm')){
-   const {barrel,slide,carrier,muzzle,schaft,geklappt,...alt}=c
+   const {barrel,slide,carrier,muzzle,schaft,geklappt,gehaeuse,...alt}=c
    alt.silencer=muzzle==='suppressor'&&variant!=='kurier'
    const altMods={[id]:{...mods[id],config:alt}}
    const neu=decodeProfiles({version:5,mods:altMods})

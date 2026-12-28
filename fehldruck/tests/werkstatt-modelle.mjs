@@ -205,7 +205,7 @@ for(const id of ['pistol','compact','shield','g18','b93','eagle','carbine','sg55
  for(const slide of pistole?schlitten(id).filter(k=>k!=='extended'):['standard']){
   const modell=barrel=>benchModel(id,{barrel,slide,akimbo:canPair(id)}).children
   const [normal,kurz,lang,zurueck]=['standard','short','long','standard'].map(modell)
-  const schale=b=>pistole?b.getObjectByName(slide==='light'?'Schlitten · light':'Serienschlitten'):b
+  const schale=b=>pistole?b.getObjectByName(slide==='light'?'Schlitten · light':'Serienschlitten'):b.getObjectByName('Seriengehäuse')
   for(const [i,b] of normal.entries()){
    const wo=id+' '+slide+' '+i
    const [vorn,hinten]=kanten(schale(b))
