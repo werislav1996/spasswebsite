@@ -47,7 +47,7 @@ Der **Fernsatz** repetiert nach jedem Schuss. Beim Wechsel schliesst die Hand zu
 
 **Zwei Serien auf Papier.** Öffne im freien Schiessstand mit **O**, **LT + oben** oder einem Tipp auf den Auftrag den Vergleich. Schiesse, öffne die zweite Seite mit derselben Taste und wechsle mit U den Griff oder die Führung. Beide Blätter zeigen die letzten 90 Schüsse ihrer Serie, denselben Massstab und dieselbe Bezugsebene bei 12 m. Ein weiterer Druck schliesst den Vergleich. **N** behält die letzte Serie als neue Referenz. Das Blatt misst Abgangsrichtungen ohne Fall oder Mündungsversatz. Die echten Ziele im Stand prüfen den Flug. Keine der beiden Übungen verändert die Laufbahn.
 
-**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Bei Akimbo zeigt ein einziges weisses Fadenkreuz die Streuung der nächsten schussbereiten Hand. Ist eine Seite blockiert oder leer, übernimmt die andere. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
+**Trefferbereich.** Der freie Abstand entspricht ungefähr neun von zehn Schussrichtungen. Beim automatischen Handwechsel zeigt ein weisses Fadenkreuz die Streuung der nächsten schussbereiten Hand. Ist eine Seite blockiert oder leer, übernimmt die andere. Bei Schrot umfasst der Ring sowohl den Versatz der Ladung als auch die Streuung der einzelnen Körner. Das Trefferkreuz ist davon unabhängig. Für die offene Visierung das Glas im U-Menü abnehmen. Die Zoomgruppe verschwindet und die letzte Stufe kehrt beim Wiederanbau zurück.
 
 ## Von der Korrex zur MP5
 
@@ -102,7 +102,7 @@ Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzelopti
 
 Die [Werkstatt 2.1](WAFFENWERKSTATT-2.1.md) ergänzt sieben Doppeltrommeln, zwei Nagelrollen, drei lange Kästen und die Bolzenkassette der Armbrust.
 
-Bei 34 Modellen gibt es in der Materialausgabe ein Trommelmagazin oder eine Gurttrommel. Zu den [bisherigen 26 Modellen](ARSENAL47.md#trommelmagazine) kommen [acht weitere mit ihren Kapazitäten](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt). Die Trommeln aus 2.0 verlangsamen den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
+Bei 37 Modellen gibt es in der Materialausgabe ein Trommelmagazin, eine Gurttrommel oder ein Tellermagazin zur Auswahl. Zu den [ersten 26 Modellen](ARSENAL47.md#trommelmagazine) und [acht weiteren aus der Werkstatt 2.0](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt) kommen die PPSh-41 mit 71, die Thompson M1928 mit 50 und die Lewis Gun mit 97 Patronen. Die Trommeln aus 2.0 verlangsamen den Anschlag je nach Modell um 12 bis 16 Prozent und das Nachladen um 25 bis 30 Prozent. Der Rotationsdruck hat von Haus aus eine eigene Trommel. Bei der Minigun **Dauerfeuer** zeigen die Leuchtfelder hinten am Gehäuse die Temperatur.
 
 Die Materialausgabe trennt Kapazität, Ladung und Reserve. Im Paar steht wie im HUD links die linke und rechts die rechte Waffe. Ein leeres oder geholstertes zweites Magazin wird beim Verkleinern mitgerechnet. Die Zeit bei **R** ist die Dauer des möglichen nächsten Wechsels mit dem angezeigten Vorrat. Ein Strich bedeutet, dass dieser Wechsel zurzeit entfällt.
 

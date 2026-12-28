@@ -4,6 +4,8 @@ Unter **Archiv → 3D-Werkstatt → Neu** findest du die 37 Ergänzungen. Wähle
 
 In Zürich liegen die **High Standard Model 10B im Versand** und die **Winchester Model 1887 im Papierlager**. Die Fundorttaste in der Werkstatt zeigt die jeweilige Kiste im Einsatzplan. Alle 13 Kapitel zusammen haben 112 Fundorte. Mehrere Fundorte eines älteren Modells zählen in der Sammlung einmal.
 
+[**Alle 37 neuen Modelle im Bild**](previews/arsenal100/modelle.png) · Der orange Punkt kennzeichnet die acht neuen Akimbo-Optionen.
+
 ## Akimbo spielen
 
 | Eingabe | Handwechsel umschalten | Links und rechts getrennt schiessen |
