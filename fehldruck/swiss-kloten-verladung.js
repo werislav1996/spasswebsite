@@ -1,4 +1,6 @@
 import {dist,eyes,angle,face,wall,clear,sound} from './space.js'
+import {funk} from './swiss-kloten-einbauorte.js'
+export {stellwand,sperrgut,bandfunk,funk} from './swiss-kloten-einbauorte.js'
 
 // Der Browser ergänzt die Sichtprobe um sein aktuelles Sichtfeld samt
 // Waffenzoom. Im Spielstand bleibt nur die bereits erfolgte Entdeckung.
@@ -9,12 +11,6 @@ export function klotenBlick(s,projektion,format,fov,bildtakt=true){
  else q.bildtakt=bildtakt
 }
 
-// Beide Seiten derselben Stellwand. Die Funkgeräte sind an den Stürzen
-// der zwei Einfahrten montiert. Das dritte steht am Dispositionspult.
-export const stellwand={x:201.6,z:233.5,y:2.09,w:.26,h:3.14,d:5.72}
-export const sperrgut={x:-120.98,y:7.86,z:-55.92,w:3.08,h:1.6,d:.38}
-export const bandfunk={x:15.3,y:1.98,z:-2.61}
-export const funk=[{x:185.77,y:3.46,z:245.6},{x:207.5,y:3.46,z:239.77},{x:211,y:2.045,z:254.86}]
 
 export function erkenntKulisse(s,m){
  const a=eyes(s.p),b=m.studiowand

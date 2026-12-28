@@ -55,8 +55,10 @@ import {fahrpause} from './swiss-mittelland-stand.js'
 import * as fahrt from './swiss-fahrt.js'
 import {hofEingabe,hofAuftrag,hofSchritt} from './werkhof.js'
 import {station} from './werkhof-handel.js'
-export function newGame(practice=false,op=null,plan=2,carry=[]){
- const w=createWeapons(),foes=swissID(op)?[]:enemies(editions[op]?.patrols),items={}
+export function newGame(practice=false,op=null,plan,carry=[],difficulty){
+ const map=editions[op]
+ plan??=op==='zug'||op==='sturm'?3:2
+ const w=createWeapons(),foes=swissID(op)?[]:enemies(plan<3&&map?.altePosten||map?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
  const s={version:2,armory:5,waffenstand:9,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
@@ -79,6 +81,7 @@ export function newGame(practice=false,op=null,plan=2,carry=[]){
  if(!op&&!practice)Object.assign(foes.at(-1),{x:54.24,y:5,z:34.26,yaw:Math.PI})
  if(op==='hotel')s.seefluegel=1
  if(op==='zug')s.wagenplan=1
+ if(difficulty)s.difficulty=difficulty
  schutzplan(s,plan)
  if(practice){
   w.underStock=unterAusgabe(true);w.rack={}

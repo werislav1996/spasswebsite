@@ -419,8 +419,9 @@ function restoreCopy(raw,op){
   // bleibt erhalten, einschliesslich Partnern, Funk, Beute und Gruppen.
   const alt=!Object.hasOwn(s,'schutzplan')
   if(alt)s.schutzplan=1
-  if(![1,2].includes(s.schutzplan))return null
-  const initial=op||s.armory===4||s.schutzplan===1?newGame(false,op,s.schutzplan):defaultState,n=initial.enemies.length
+  if(s.difficulty!=null&&!['easy','normal','hard'].includes(s.difficulty))return null
+  if(![1,2].includes(s.schutzplan)&&!(s.schutzplan===3&&(op==='zug'||op==='sturm')))return null
+  const initial=op||s.armory===4||s.schutzplan===1?newGame(false,op,s.schutzplan,[],s.difficulty):defaultState,n=initial.enemies.length
   if(alt){
    if(!Array.isArray(s.enemies)||s.enemies.length!==n)return null
    for(const [i,e] of s.enemies.entries()){
@@ -465,7 +466,7 @@ function restoreCopy(raw,op){
     !(op?assignmentProgress(s,editions[op]):progress(s))||!surroundings(s))return null
   if(!['kills','ko','alarms','shots','hits','heads'].every(k=>integer(s.stats[k],1e9)))return null
   if(s.stats.detections!=null&&!integer(s.stats.detections,1e9))return null
-  if(s.difficulty!=null&&!['easy','normal','hard'].includes(s.difficulty)||s.replay!=null&&!bool(s.replay)||
+  if(s.replay!=null&&!bool(s.replay)||
      s.retries!=null&&!integer(s.retries,1e6)||s.penalty!=null&&!between(s.penalty,0,1e9))return null
   if(s.placements!=null&&(!record(s.placements)||!Object.entries(s.placements).every(([k,q])=>
     ['bottle','bottle2','chair','ashtray'].includes(k)&&!s.flags[k]&&xyz(q)&&integer(q.durability,4))))return null

@@ -41,12 +41,18 @@ assert.equal(m.solids.filter(q=>q.id==='Studiowand R17').length,1)
 for(const q of [b,...m.solids.filter(o=>['Kulissenanhänger','Luftfrachtpalette','Schlepper Annahme','Pult Waage 03'].includes(o.id))]){
  assert(!stand(s,q.x,0,q.z),q.id)
 }
-// Auf beiden Wegen führt der Blick zum Druck auf der echten Wand. Das
-// Gerüst bleibt als Deckung stehen und ist selbst der erste Treffer.
-for(const [x,z] of [[173.9,239.2],[180.8,241.2],[216,232],[224,228]]){
+// Der R17-Wagen verdeckt die Wand am alten Blickpunkt. Vier Meter
+// weiter ist die Wand auch auf diesem Anmarsch vollständig zu sehen.
+for(const [x,z] of [[173.9,239.2],[180.8,241.2],[216,232],[224,228],[224,232]]){
  const s=probe(x,z),a=eyes(s.p),d=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)
  const v={x:(b.x-a.x)/d,y:(b.y-a.y)/d,z:(b.z-a.z)/d}
- assert.equal(wall(s,a,v,d+.03,undefined,true).body?.id,b.id)
+ const treffer=wall(s,a,v,d+.03,undefined,true).body
+ if(x===224&&z===228){
+  assert.equal(treffer?.kind,'r17')
+  assert(!erkenntKulisse(s,m))
+  continue
+ }
+ assert.equal(treffer?.id,b.id)
  assert(erkenntKulisse(s,m))
  s.p.pitch=1.27
  assert(!erkenntKulisse(s,m))

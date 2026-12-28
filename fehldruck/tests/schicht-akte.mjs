@@ -137,7 +137,9 @@ const melodies=new Set()
 let tasks=0
 for(const id of folge){
  const m=editions[id],s=fresh(id,false,[]),events=[],history=new Map(),score=scores[id]
- assert.equal(m.steps.length,4);assert.equal(m.lamps.length,6);assert.equal(s.enemies.length,({bahnhof:12,hotel:13,server:12,zug:9,sturm:12,villa:14})[id])
+ const stufe=['easy','normal','hard'].indexOf(s.difficulty)
+ assert.equal(m.steps.length,4);assert.equal(m.lamps.length,6)
+ assert.equal(s.enemies.length,({bahnhof:12,hotel:13,server:12,zug:12+stufe,sturm:13+stufe,villa:14})[id])
  assert.equal(new Set(s.enemies.map(e=>e.posten)).size,s.enemies.length)
  const slots=m.patrols.flat()
  for(const [i,e] of s.enemies.entries()){

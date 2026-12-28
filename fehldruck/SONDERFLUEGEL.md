@@ -19,7 +19,13 @@ Die beschädigten Treppen enden vor 20. Die Fahrt beginnt mit einem Tastendruck 
 
 Die Kabinenprobe in `tests/sondereinsaetze.mjs` prüft den bereits besetzten Empfang, beide Warnschüsse und mindestens 0,9 Sekunden zwischen passierbarer Tür und erstem Schaden. `checkExit` läuft mit leerem Magazin zu beiden Kopierern, jeweils ohne und mit Fokus. Für den Glassprung startet `glassExit` aus der gesicherten Kabine.
 
+## Güterhafen
+
+Die drei Gangways haben an beiden Seiten ein Geländer. Schüsse gehen zwischen den Holmen hindurch. Pfosten und Holme fangen Treffer ab. Am nördlichen Aufgang schützt die Ladung vor dem Blick vom Schiff. Zwischen Ladung und Reling bleibt der Kai begehbar. Der Zielpfeil führt auf der jeweiligen Seite des Wassers zur Kranbrücke.
+
 ## 05 · Tramdepot
+
+Die Anzeige der Linie 9 zählt die verbleibende Fahrt bis Hardturm herunter. Wer den Wagen verpasst, kann am Endhalt einsteigen oder am Stellwerk das Signal sperren. Der letzte Kontrollpunkt wird erst am stehenden Wagen ausgelöst, an Bord oder direkt daneben.
 
 Vom [Werkzeugraum](previews/grundrisse/depot-0-desktop-nachher.jpg) geht es auf Hallenniveau unter dem Prüfgleis hindurch. Die zweite Werkstatt liegt fünf Meter höher, mit einer 3 × 11 m grossen Grube im Werkstattboden. Wer zur Pause abbiegt, kann dort die Treppe nehmen und auf dem [Oststeg](previews/grundrisse/depot-1-desktop-nachher.jpg) ins Stellwerk gehen. Eine klare Scheibe lässt den Blick auf den Halt der Neun zu und fängt den ersten Schuss ab.
 
@@ -27,11 +33,15 @@ Vom [Werkzeugraum](previews/grundrisse/depot-0-desktop-nachher.jpg) geht es auf 
 
 ## 06 · Posttunnel
 
+Die Anzeige nennt den Abschnitt des Wagens R 17 und die verbleibende Fahrzeit. Wer über das Pumpenpodest vorausläuft, bekommt die Meldung zur Kapsel an der Endstation erst dann, wenn der Wagen tatsächlich da ist oder die Kapsel bereits mitgeführt wird.
+
 Die [drei Anliefertore](previews/grundrisse/tunnel-0-desktop-nachher.jpg) führen zur Sortierung. Neben den Rollbehältern beginnt der abgetrennte Weg an den Pumpen entlang. Die Treppe führt über die Trennwand auf die Galerie. An deren Ostende ist das Gleis R 17 von oben sichtbar. Der Querstollen mündet vor der Druckkammer wieder auf Hallenniveau. Auch der Weg entlang der Bahn und durch die Wartungsbuchten bleibt offen.
 
 Die Pumpenstation löst den Kontrollpunkt an der Druckkammer noch nicht aus. Das Ziel zeigt am Fuss der Treppe je nach Position der Sendung zur Galerie oder zum Querstollen. Der Test kontrolliert die freie Sicht vom Oststeg auf die Gleisachse bei x = 105 m und z = 38 m. Anschliessend bleibt Martin dort stehen. Bei der Vorbeifahrt zwischen z = 37 und 39 m muss der bewegte Wagen selbst in mindestens 60 Simulationsschritten als erstes Objekt auf der Blicklinie liegen.
 
 ## 07 · Banktresor
+
+Sobald Martin den Kundensaal erreicht, fährt der Transport schneller. Auf den letzten sechs Metern zur Übergabe am Nordtor rollt er in normalem Tempo. Das Buch lässt sich dort aus dem Wagen nehmen. Wer die Übergabe verpasst, findet es am Schalter. Bei Alarm laufen je nach Schwierigkeitsgrad bis zu drei freie Wachen zum Saal.
 
 Fünf [Beratungszimmer](previews/grundrisse/vault-0-desktop-nachher.jpg) haben je einen Eingang vom Kundensaal und einen rückwärtigen Zugang zum Personalgang. Dort führt der Weg hinter der Schliessfachreihe zur [Kapselstelle](previews/grundrisse/vault-1-desktop-nachher.jpg). In `assignments.js` unterscheidet `bankSeitenraum` beide Abschnitte des Personalgangs und die Beratung. Erst an der vorderen Tür löst der Eintritt in den Saal den Kontrollpunkt aus. Die zweite Eingabefahrt prüft den Wechsel beidseits der Tür von Beratung 4. Im Norden biegt der Transport innerhalb der Wertschleuse ab. Die Öffnung zur Seite hält die Kurve frei. Zählraum und Übergabe liegen im verlängerten, vom Publikum abgetrennten Trakt auf derselben Höhe. Die Aktenfächer in `world-below.js` folgen der neuen Aussenwand. Der Einsatz erlaubt weiterhin das Abfangen auf der Strecke und das Abwarten am Ziel.
 
@@ -47,6 +57,7 @@ Die folgenden Befehle laufen aus `fehldruck/`.
 
 ```sh
 node tests/sonderwege.mjs
+node tests/sondermissionen.mjs
 node tests/sonderblick.mjs
 node tests/strahlen.mjs
 node tests/vermessung.mjs nachher tower depot tunnel vault

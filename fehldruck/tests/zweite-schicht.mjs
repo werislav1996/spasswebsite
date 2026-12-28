@@ -19,9 +19,9 @@ const anbau=process.argv.includes('--anbau')
 const dt=1/120,friedlich=process.argv.includes('--friedlich')
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function run(id,reverse=false){
- const s=newGame(false,id),frames=[],cuts=[],blicke=[]
+ const s=newGame(false,id,undefined,[],difficulty),frames=[],cuts=[],blicke=[]
  if(friedlich)s.rules=['friedlich']
- s.difficulty=difficulty
+ assert.equal(s.difficulty,difficulty)
  if(id==='villa')s.flags.presseWeg=reverse||process.argv.includes('--offen')
  if(id==='hotel')s.flags.laraWeg=reverse
  if(id==='bahnhof')s.flags.emilWeg=reverse
@@ -67,7 +67,9 @@ function run(id,reverse=false){
   assert.ok(tick<120*800)
  }
  function fight(dest){
-  if(restricted)return advance(drive.input(s,dest))
+  // Bei laufender Presse auch hinter die Walze schauen. Drehtempo,
+  // Sichtfeld und Reaktionszeit bleiben die des normalen Sichtprofils.
+  if(restricted)return advance(drive.input(s,dest,!dest&&s.flags.druckLaeuft&&s.flags.druckAlarm))
   const p=s.p,a=eyes(p),g=current(s.w)
   let aim=null,enemy=null,score=40
   for(const e of s.enemies){
@@ -247,7 +249,14 @@ function run(id,reverse=false){
     via(42,0,38)
     while(!s.flags.probeBereit)fight()
     use('probe',false)
-   }else while(s.mode==='play')fight()
+   }else{
+    // Auf dem längeren Weg bei Alarm die Deckung der Maschine nutzen.
+    if(anbau&&s.flags.druckAlarm)via(35,0,32)
+    while(s.mode==='play')fight()
+    const zusatz=!s.flags.druckAlarm?0:difficulty==='easy'?1.5:difficulty==='hard'?4.5:3
+    assert(s.finalAt-s.druckStart>=8.4+zusatz,'Vollständigen Druck abwarten')
+    assert(!s.flags.probe,'Kein vorzeitiger Abzug auf dem direkten Weg')
+   }
    break
  }
  assert(checks.length>=2)

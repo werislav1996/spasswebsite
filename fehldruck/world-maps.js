@@ -107,12 +107,20 @@ export function vault(plan){
  transport(m,'duplicate','Doppelbuch abfangen','Doppelbuch an dich nehmen','BUCH 17',1.49,[
   [25.5,51],[25.5,20.8],[80,20.8],[80,32],[77,32],[77,57],[65,57],[65,64],[77,64],[77,66.58]
  ])
+ // Sobald der Saal erreicht ist, beschleunigt der Transport. Hinter dem
+ // Nordtor bleibt die Übergabe auf den letzten sechs Metern im Schritttempo.
+ const tor=m.delivery.route.find(r=>r.X===80&&r.Z===32)
+ m.uebergabe={von:(tor.start+tor.distance-6)/m.delivery.speed,bis:(tor.start+tor.distance)/m.delivery.speed}
+ sign('BUCH 17   /   ÜBERGABE',80,3.42,24.54,6,.59,0)
  sign('←   TRESOR     /     SAAL   →',34,3.15,59.62,9,.76,P)
  supply('ammo2',7,0,55);supply('med2',34,0,29)
  for(const x of [13,42,64,88])block('deposit',x,0,12,3.5,4.3,11.6)
  for(const [x,z] of [[25,9],[51,15],[68,6],[79,11],[97,19]])block('strongbox',x,0,z,4.1,1.18,2.6)
  supply('ammo3',54,0,7);supply('med3',57,0,7)
  for(const z of [43,53,66])for(const x of [66,88])block('banquette',x,0,z,9,1.28,1.68,'wood')
+ // Der Sichtschutz der ersten Sitzgruppe unterbricht das Kreuzfeuer
+ // zwischen Seitengang und Nordtor. Die Transportspur bleibt frei.
+ block('diskret',66,1.28,43,6.81,.86,.128,'wood')
  for(const x of [72,82])block('teller',x,0,72,8,1.58,3,'wood')
  for(const [x,z] of [[95,48],[59,56]]){
   desk(x,0,z,7,1.8,'beratung')

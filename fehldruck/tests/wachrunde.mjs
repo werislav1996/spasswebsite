@@ -18,14 +18,18 @@ for(const op of [null,...Object.keys(allEditions)]){
  for(const e of s.enemies){
   assert(deployed(s,e)&&e.hp>0&&stand(s,e.x,e.y,e.z,.29),e.posten)
   const vorher=alt.enemies[e.slot]
-  assert.deepEqual([e.kind,e.home,duty(e,s),role(e,s),rank(e,s)],[vorher.kind,vorher.home,duty(vorher,alt),role(vorher,alt),rank(vorher,alt)],e.posten)
+  if(op==='sturm'&&[11,15].includes(e.slot)){
+   assert.deepEqual([e.home.x,e.home.y,e.home.z,e.kind],e.slot===11?[50,10,58,'melee']:[56,10,62,'guard'])
+   assert.deepEqual([vorher.home.x,vorher.home.y,vorher.home.z,vorher.kind],e.slot===11?[63,5,37,'melee']:[48,5,57,'melee'])
+  }else assert.deepEqual([e.kind,e.home,duty(e,s),role(e,s),rank(e,s)],[vorher.kind,vorher.home,duty(vorher,alt),role(vorher,alt),rank(vorher,alt)],e.posten)
   const weg=auftrag(s,e)[4]
   if(weg)wege.push([e,weg,new Set()])
  }
  for(const st of [s,alt]){
   st.rosterSeed=32767;st.rules=['wechsel']
  }
- for(const e of s.enemies)assert.equal(duty(e,s),duty(alt.enemies[e.slot],alt),e.posten+' nach Diensttausch')
+ for(const e of s.enemies)if(e.kind===alt.enemies[e.slot].kind)
+  assert.equal(duty(e,s),duty(alt.enemies[e.slot],alt),e.posten+' nach Diensttausch')
  delete alt.schutzplan
  for(const e of alt.enemies){delete e.slot;delete e.posten}
  const geladen=restore(JSON.stringify(alt),op)

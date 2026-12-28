@@ -1,4 +1,4 @@
-import {stellwand,funk} from './swiss-kloten-verladung.js'
+import {stellwand,funk} from './swiss-kloten-einbauorte.js'
 
 const blau=0x174762,rot=0xa72c2c,cyan=0x90dce8,stahl=0x34424d,alu=0x99a9ad,gelb=0xf4b747,
  weiss=0xe4ede2,gruen=0x15665a,gummi=0x212831,licht=0xe8fbff,P=Math.PI,R=P/2

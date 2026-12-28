@@ -47,6 +47,11 @@ export function hitPanel(s,start,v,range,emit){
  emit({type:'impact',mat:'metal',pos:p,force:7})
  return stopCommand(s,emit)?p:false
 }
+export const villaPosten={
+ 'villa/Bibliotheksflügel West':{x:43,y:0,z:33},
+ 'villa/Bibliotheksflügel Ost':{x:46,y:0,z:36},
+ 'villa/Seiteneingang':{x:51,y:0,z:32}
+}
 const validPoint=q=>q&&['x','y','z'].every(k=>Number.isFinite(q[k])&&Math.abs(q[k])<256)
 const available=e=>e.hp>0&&mobil(e)&&!e.burn&&!e.resigned&&!e.escaped&&!e.drillAbsent
 export function validDuty(s){
@@ -72,8 +77,9 @@ export function validDuty(s){
   if(e.edge&&(!Number.isInteger(e.edge.mover)||s.enemies[e.edge.mover]?.wing?.partner!==e.id||
     !Number.isFinite(e.edge.callAt)||!Number.isFinite(e.edge.until)||e.edge.until>s.t+7))return false
   if(e.dispatch&&s.op==='villa'){
-   const post=e.posten==='villa/Bibliotheksflügel West'?[43,33]:e.posten==='villa/Bibliotheksflügel Ost'?[46,36]:null
-   if(!post||!s.flags?.villaReserve||e.dispatch.x!==post[0]||e.dispatch.y!==0||e.dispatch.z!==post[1])return false
+   const post=villaPosten[e.posten]
+   if(!post||!s.flags?.villaReserve||e.dispatch.x!==post.x||e.dispatch.y!==post.y||e.dispatch.z!==post.z||
+    e.posten==='villa/Seiteneingang'&&s.difficulty!=='hard')return false
   }else if(e.dispatch&&(s.op!=='tower'||!s.flags?.roofCall||e.posten!=='tower/Studioreserve'||
     e.dispatch.x!==54||e.dispatch.y!==10||e.dispatch.z!==26.5))return false
   if(e.tactic&&(!['breach','advance','grenade','relocate'].includes(e.tactic.kind)||!validPoint(e.tactic.target)||

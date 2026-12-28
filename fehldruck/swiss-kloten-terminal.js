@@ -1,5 +1,5 @@
 import {passagenBau,passagenBild} from './swiss-kloten-passagen.js'
-import {sperrgut} from './swiss-kloten-verladung.js'
+import {sperrgut} from './swiss-kloten-einbauorte.js'
 
 // P3 liegt zwölf Meter über der Ankunft. Die ebenen Zwischenstücke sind
 // richtige Flächen. Die Kartenfunktion schneidet jeden Lauf an deren Rand ab.

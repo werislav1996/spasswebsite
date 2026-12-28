@@ -125,11 +125,17 @@ const frei={
  bahnhof:[2,5,9,15],hotel:[11,13,15],server:[3,10,12,15],
  zug:[2,5,7,9,11,13,15],sturm:[2,6,11,15],villa:[13,15]
 }
+// Die alten Plätze bleiben nummerngleich. Beide Dachluken werden schon
+// auf Leicht bewacht. Auf höheren Stufen kommen Innenposten dazu.
+const freierDienst={
+ zug:{easy:[2,11,13,15],normal:[11,13,15],hard:[13,15]},
+ sturm:{easy:[2,6,11],normal:[2,6],hard:[2]}
+}
 export function auftrag(s,e){return s.hof?null:trainingsplatz(s)?streifen[e.id]:dienst[s.op||'story']?.[e.slot??e.id]}
 export function schutzplan(s,version=2){
  s.schutzplan=version
- const liste=frei[s.op]
- if(version===2&&liste)s.enemies=s.enemies.filter(e=>!liste.includes(e.id))
+ const liste=version===3?freierDienst[s.op]?.[s.difficulty??'normal']:version===2?frei[s.op]:null
+ if(liste)s.enemies=s.enemies.filter(e=>!liste.includes(e.id))
  for(const [id,e] of s.enemies.entries()){
   e.slot=e.id;e.id=id
   const [name,x,z]=auftrag(s,e)

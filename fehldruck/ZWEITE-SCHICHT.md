@@ -32,7 +32,9 @@ Nach dem Rechenzentrum lässt sich das Band versiegeln oder an die Redaktion geb
 
 ## Räume und Dienstwege
 
-Der neue Dienstplan besetzt die sechs Orte mit 12, 13, 12, 9, 12 und 14 Personen. Die frühere Schicht behält in einem alten Spielstand ihre 16 Stellen pro Kapitel. Auch die Reserve der Villa gehört von Anfang an zur Besetzung. Die fünf Reisenden am HB zählen separat.
+Am HB stehen 12 Wachen, im Seehotel 13, im Rechenzentrum 12 und in der Villa 14 einschliesslich der Reserve. Die fünf Reisenden am HB zählen separat. Im Güterzug sind es auf Leicht, Normal und Schwer 12, 13 und 14 Wachen, im Industriehafen 13, 14 und 15. Frühere Spielstände behalten ihre damalige Besetzung und die Positionen der Posten.
+
+Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltreppen und den Nordaufgang aus der Unterführung. Im Hotel weist er nach der Liftfahrt zur Ostgalerie oder zu Laras Westtür. Im Rechenzentrum zeigt er bei geschlossenem Schott den näheren Durchgang und im Maschinenraum den Aufstieg zur Wartungsgalerie.
 
 ### 07 · Zürich HB
 
@@ -63,7 +65,7 @@ Der neue Dienstplan besetzt die sechs Orte mit 12, 13, 12, 9, 12 und 14 Personen
 
 - Im **Postwagen** halten Netze und Gurte die Sendungen. Neben den beiden Ventilen weisen gelbe Übergänge zu den Gepäckregalen. Das Warnsignal kündigt die Trennung an.
 - Im **Güterwagen** treffen Sortierdienst und Ladungskontrolle an der Wagentür aufeinander. Zwischen den verzurrten Kisten und den Seitenfenstern bleibt der Durchgang frei.
-- Vom **Dach** sieht man im Tunnel die Lampen und die quer liegenden Träger vorbeiziehen. Die zweite Rampe mündet im Vorderwagen wieder in den Innenweg.
+- Auf dem **Dach** sichern drei Wachen die Strecke zwischen den Luken. Im Tunnel ziehen die Lampen und die quer liegenden Träger vorbei. Die zweite Rampe mündet im Vorderwagen wieder in den Innenweg.
 - Hinter der letzten Tür bedient die Besatzung den **Frachtfunk**. Am Fenster liegen die Instrumente neben dem Empfänger. Mit der Durchsage des Schiffsnamens endet die Fahrt.
 
 ### 11 · Industriehafen
@@ -91,7 +93,9 @@ Der neue Dienstplan besetzt die sechs Orte mit 12, 13, 12, 9, 12 und 14 Personen
 
 **Umstieg.** Zwischen Warnung und Trennung liegen mindestens 3,8 Sekunden. Solange Martin oder eine lebende Wache auf dem Postwagen oder dem Übergang steht, bleibt die Kupplung zu. Danach fahren Sicherungsgitter hoch und der Wagen fällt sichtbar zurück. Der Boden zwischen den Wagen ist dann unpassierbar. Der Postwagen ist für den weiteren Weg entbehrlich.
 
-**Möwe und Privatdruck.** Die Brücke trägt ihre Fahrgäste seitwärts mit. Die Böen versetzen einen geduckten Martin deutlich weniger. In der Villa haben die beiden Wachen feste Ausgangsposten und müssen bis zum Drucksaal laufen. Ein bestätigter Alarm kann die erste Wache schon vorher in Bewegung setzen. Wer unentdeckt bleibt oder beide Wachen früh ausschaltet, kann ohne weiteren Angriff drucken. Das Brett gibt nach 2,25 Sekunden den ersten Bogen frei. Die ganze Auflage braucht 8,4 Sekunden.
+**Möwe.** Die Brücke trägt ihre Fahrgäste seitwärts mit. Die Böen versetzen einen geduckten Martin deutlich weniger. Oben im Steuerhaus steht auf Leicht eine Wache, ab Normal sind es zwei. Auf dem Deck rücken bei Alarm bis zu drei freie Wachen zu den Zugängen vor.
+
+**Privatdruck.** Ohne Alarm liegt nach 2,25 Sekunden der erste Abzug bereit. Nach 8,4 Sekunden ist die gesamte Auflage fertig. Bei Alarm zum Druckstart verlängern sich beide Zeiten auf Leicht um 1,5 Sekunden, auf Normal um 3 und auf Schwer um 4,5. Die Anzeige zählt die Zeit bis zum Abzug und danach bis zum Abschluss herunter. Auf Leicht kann eine Wache aus der Bibliothek anrücken, auf Normal können es zwei sein. Auf Schwer kommt der Seiteneingang als dritter Posten hinzu. Ein späterer Alarm verzögert den laufenden Druck nicht mehr.
 
 ## Im Druckhaus der ersten Kampagne
 
@@ -133,6 +137,7 @@ Befehle im Verzeichnis `fehldruck` ausführen.
 node tests/schicht-akte.mjs
 node tests/schicht-ereignisse.mjs
 node tests/schicht-raeume.mjs
+node tests/sondermissionen.mjs
 node tests/zweite-schicht.mjs
 node tests/zweite-schicht.mjs --sicht
 node tests/zweite-schicht.mjs --friedlich

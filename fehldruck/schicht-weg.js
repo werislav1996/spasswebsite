@@ -3,12 +3,12 @@ import {bahn} from './gueterzug.js'
 import {see} from './seefluegel.js'
 import {alterGrundriss} from './schicht-bestand.js'
 import {editions} from './extras.js'
-import {gepaeckZ} from './schicht-orte.js'
+import {gepaeckZ,druckVerzug} from './schicht-orte.js'
 import {angle,move,sound} from './space.js'
 import {resetTrigger} from './weapons.js'
 import {nachschub} from './assignments.js'
 import {spreche} from './funk-schicht.js'
-import {villaReserve} from './dienst-wege.js'
+import {alarmStreife,villaReserve} from './dienst-wege.js'
 import {kuehlung,zuruf,bahnsteig,glasfront,trennung,boee} from './schicht-lage.js'
 
 const ziel={bahnhof:'gepaeck',hotel:'antenne',server:'bankrot',zug:'brief',sturm:'praege',villa:'ausgabe'}
@@ -23,7 +23,7 @@ export function schichtPending(s){
  if(s.mode==='finale'||s.mode==='report')return []
  if(op==='server'&&f.bankrot)return []
  if(op==='hotel'&&!f.cabinRide&&!f.hotelLift)return ['hotelLift']
- if(op==='villa'&&f.druckLaeuft)return s.t-s.druckStart>=2.25?['probe']:[]
+ if(op==='villa'&&f.druckLaeuft)return s.t-s.druckStart>=2.25+druckVerzug(s)?['probe']:[]
  if(op==='villa'&&!f.buchwand)return ['buchwand',ziel.villa]
  if(op==='sturm')return ['praege','seefunk']
  return [ziel[op]]
@@ -33,23 +33,56 @@ export function schichtZiel(s){
  if(s.transit?.kind==='lift')return ['Etage 1 · Der roten Leitung folgen',null]
  if(op==='bahnhof'){
   const q=schichtOrt(s,'gepaeck')
+  // Im Westen liegt der Wagen auf derselben Ebene. Vom Perron und
+  // hinter dem geschlossenen Diensttor zunächst den Übergang zeigen.
+  if(p.x>54&&p.y<4.9){
+   if(p.x>=62&&p.x<=66&&p.z<=18&&p.z>=4)return ['Nordaufgang · Hinauf zum Perron',[64,6.2,19]]
+   return p.z>17?['Unterführung · Durch die Gepäckannahme',[60,1.2,16]]:['Zum Nordaufgang',[64,1.2,4]]
+  }
+  if(p.y>4.9&&p.x>50)return ['Perron · Richtung Gleis 2',[48,6.2,24]]
+  if(p.y<.1&&p.z>=60&&f.emilWeg&&p.x<32)return ['Emils Dienstweg · Hinter den Schaltern',[16,1.2,p.x>19&&p.z>65?67:59]]
+  if(p.y<.1&&p.z>65&&p.x<33)return ['Rechts am Schalter zur Rolltreppe',[35,1.2,67]]
+  if(p.y<.1&&p.z>=60&&p.x<21)return ['Dienstweg zu · Zur öffentlichen Halle',[23,1.2,62]]
+  const x=p.x<25?18.75:36
+  if(p.y>4.9&&x===36){
+   if(p.z>26.8&&p.x<39.7)return ['Gleis 2 · Rechts an den Fächern vorbei',[40.5,6.2,28.5]]
+   if(p.z>24.8&&p.x>39.6)return ['Gleis 2 · An der Stirnseite vorbei',[40.5,6.2,24]]
+   if(p.x>37.5)return ['Gleis 2 · Zum Abgang',[36,6.2,24]]
+  }
+  if(p.y>4.9||p.y>0&&p.z<24)return ['Gleis 2 · Rolltreppe hinunter',[x,1.2,10]]
+  if(p.x>=21&&p.z>=47)return ['Über Gleis 1 · Zur Rolltreppe',[36,1.2,46]]
+  if(p.z>33&&(p.y>.1||p.x>=21||p.x>=16&&p.x<=20&&p.z<48))return ['Rolltreppe · Hinauf zum Steg',[x,6.2,32]]
   return [q[2]<=6?'Gleis 2 · Emils Koffer abholen':'Roten Gepäckwagen abfangen',q]
  }
  if(op==='hotel'){
+  if(f.hotelLift&&p.x>8&&p.x<11&&p.z>15&&p.z<27)return ['Gästetreppe · Hinauf zur Etage 1',[9.5,6.2,28]]
   if(f.hotelLift&&p.y<4.95)return ['Gästetreppe · Zurück zur Etage 1',[9.5,1.2,16]]
   if(!f.hotelLift&&p.z<23)return ['Glaslift · Einstieg auf der Seeseite',[29,1.2,29]]
   if(p.y>=4.95&&p.y<9.95){
-   if(p.y>5.02)return p.x<20?['Westtreppe · Zum Dachgarten',[see.west,11.2,27]]:['Osttreppe · Zum Dachgarten',[see.ost,11.2,27]]
-   if(p.z>=see.balkon&&p.x<25||p.x<12&&p.z>=31&&f.laraWeg||p.x>17&&p.x<22&&p.z>32)
-    return ['Kamerakabel · Westbalkon zum Dach',[see.west,6.2,41]]
+   if(p.y>5||p.z>39.8&&Math.abs(p.x-see.west)<.7||p.z>40.3&&Math.abs(p.x-see.ost)<.55)
+    return p.x<20?['Westtreppe · Zum Dachgarten',[see.west,11.2,27]]:['Osttreppe · Zum Dachgarten',[see.ost,11.2,30]]
+   if(p.z<29.9&&p.x>=21&&p.x<=27)return ['Glaslift · In den Etagenflur',[24,6.2,30.5]]
+   if(f.laraWeg&&p.z<32&&p.x<26)return ['Laras Kontakt · Durch die Westtür',[see.tuer,6.2,Math.abs(p.x-see.tuer)>1?30:33]]
+   if(f.laraWeg&&p.x<12&&p.z>=32&&p.z<40.7)return ['Westtür · Zum Balkon',[see.tuer,6.2,41.45]]
+   if(p.x>17&&p.x<22&&p.z>32&&p.z<40.7)return ['Zimmer 107 · Durch die Glasfront',[see.glas,6.2,41.45]]
+   if(p.z>=see.balkon&&p.x<25)return ['Kamerakabel · Westbalkon zum Dach',[see.west,6.2,41.45]]
+   if(p.x>40&&p.z<40.7)return ['Ostgalerie · Zum Balkon',[42,6.2,41.45]]
    if(p.z<32)return ['Rote Leitung · Ostgalerie zum Dach',[42,6.2,see.gang]]
-   return ['Osttreppe · Über den Balkon',[see.ost,6.2,41]]
+   return ['Osttreppe · Über den Balkon',[see.ost,6.2,41.45]]
   }
  }
  if(op==='server'&&f.bankrot){
-  if(p.x>64&&p.y>1)return p.z>16?['Wartungsgalerie · Zum Verlad',[72,6.22,15]]:['Servicegang · Zum Lastenlift',[59,6.22,7]]
-  if(p.x>64&&p.z>45)return ['Leitstand · Auf die Galerie',[72,1.22,58]]
-  if(s.klappe>.24&&p.z>31.5)return ['Seitengang · Rechts am Schott vorbei',[62,1.22,30]]
+  if(p.x>64){
+   if(p.x>70&&p.x<74&&p.z>44&&p.z<59)return ['Leitstand · Hinauf zur Galerie',[72,6.22,43]]
+   if(p.x>65&&p.x<69&&p.z>18&&p.z<34)return ['Pumpen · Hinauf zur Galerie',[67,6.22,17]]
+   if(p.y>4.6){
+    if(p.z>16)return ['Wartungsgalerie · Zum Verlad',[72,6.22,15]]
+    if(p.x>68||p.z>10)return ['Servicegang · Zum Steg',[67,6.22,8]]
+    return ['Servicegang · Zum Lastenlift',[59,6.22,7]]
+   }
+   return p.z>43?['Leitstand · Auf die Galerie',[72,1.22,58]]:['Pumpen · Auf die Galerie',[67,1.22,33]]
+  }
+  if(s.klappe>.24&&p.z>31.5)return p.x<57.5?['Links am Schott vorbei',[52.5,1.22,29]]:['Rechts am Schott vorbei',[62,1.22,29]]
   if(p.y>4.65)return ['Im gelben Tor · Zum Lastenlift',[57.5,6.23,4.13]]
   if(p.y>.2||p.z<27.8&&p.x>54)return ['Die Rampe hoch · Verlad',[57.5,6.23,10]]
   return ['Notlicht · Zur Laderampe',[57.5,1.2,26.5]]
@@ -66,7 +99,10 @@ export function schichtZiel(s){
  if(op==='sturm'&&p.x<42)return p.y<.1&&p.z>=30?['Zur Möwe · Über den Steg',[30.5,1.24,30]]:['Die Möwe entern',[43,6.25,12]]
  if(op==='sturm'&&p.y>5.1)return p.y<9.96?['Aussentreppe · Steuerhaus',[p.x<54?44:65,11.2,55]]:['Steuerhaus · Einzug umkehren',m.spots.seefunk]
  if(op==='sturm'&&p.z>40)return ['Aussentreppe zum Steuerhaus',[44,6.21,40]]
- if(op==='villa'&&f.druckLaeuft)return [s.t-s.druckStart<2.25?'Presse läuft · Hinter der Walze in Deckung':'Druck läuft · Ersten Bogen rechts abfangen',m.spots.probe]
+ if(op==='villa'&&f.druckLaeuft){
+  const zeit=s.t-s.druckStart-druckVerzug(s)
+  return [zeit<2.25?'In Deckung · Erster Bogen in '+Math.ceil(2.25-zeit)+' s':'Abzug nehmen oder '+Math.ceil(8.4-zeit)+' s durchhalten',m.spots.probe]
+ }
  if(op==='villa'&&p.x>30&&p.z<48)return [m.tasks.ausgabe.title,m.spots.ausgabe]
  if(op==='villa'&&!f.presseWeg&&!f.buchwand&&p.z>35)return ['Musikzimmer · Zur Bücherwand',[16,1.2,35]]
  if(op==='villa'&&f.presseWeg&&p.z>48)return ['Offenes Archiv · Privatdruckerei',[47,1.23,48]]
@@ -98,6 +134,7 @@ export function schichtAktion(s,key,emit){
   return
  }
  if(key==='ausgabe'){
+  s.flags.druckAlarm=!!(s.stats.alarms||s.alert>=2)
   s.druckStart=t;s.flags.druckLaeuft=s.flags.satz=true
   s.pose={id:'use',start:t,duration:.36}
   emit({type:'hint',text:'Die Auflage läuft · Ersten Bogen rechts am Brett abfangen'})
@@ -134,7 +171,7 @@ export function schichtEvents(s,emit){
   }
  }
  if(op==='villa'&&f.druckLaeuft){
-  const age=t-s.druckStart
+  const age=t-s.druckStart-druckVerzug(s)
   // Eine vergangene, abgebrochene Sichtmeldung ruft keinen Trupp herbei.
   if(!f.villaReserve&&(s.stats.alarms||s.alert>=2)){
    villaReserve(s,emit)
@@ -149,7 +186,13 @@ export function schichtEvents(s,emit){
   if(age>=8.4){schichtEnde(s,emit);return}
  }
  if(op==='zug')trennung(s,emit)
- if(op==='sturm')boee(s,emit)
+ if(op==='sturm'){
+  boee(s,emit)
+  if(!f.deckAlarm&&s.stats.alarms&&p.x>33){
+   f.deckAlarm=true
+   alarmStreife(s,emit,[[44,5,25],[49.5,5,35.7],[64,5,36]],e=>e.home.y===5)
+  }
+ }
  if(s.transit&&op!=='bahnhof')return
  if(op==='hotel')glasfront(s,emit)
  if(op==='hotel'&&f.cabinRide&&!f.hotelLift){
@@ -218,8 +261,8 @@ export function schichtFortschritt(s,m){
  if(s.schichtWeg!==1||op!=='server'&&op!=='villa'&&f[ziel[op]]||f.seefunk||f.probe)return false
  if(f.druckLaeuft){
   if(op!=='villa'||!f.ausgabe||!f.satz||!within(s.druckStart,s.t)||s.druckStart!==s.actionAt?.ausgabe||
-     s.t-s.druckStart>=8.401||f.probeBereit&&s.t-s.druckStart<2.249)return false
- }else if(f.ausgabe||s.druckStart!=null||f.probeBereit||f.villaReserve)return false
+     s.t-s.druckStart>=8.401+druckVerzug(s)||f.probeBereit&&s.t-s.druckStart<2.249+druckVerzug(s))return false
+ }else if(f.ausgabe||s.druckStart!=null||f.probeBereit||f.villaReserve||f.druckAlarm)return false
  if(s.leckAt!=null&&(op!=='server'||!within(s.leckAt,s.t))||
     s.dampfAb!=null&&(op!=='server'||!within(s.dampfAb,s.t+9.601)))return false
  if(s.klappe!=null&&(!f.bankrot||!within(s.klappe,1)))return false

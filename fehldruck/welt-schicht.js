@@ -2,7 +2,7 @@
 // ausschliesslich an der Spieluhr und laufen nach dem Laden im selben Takt.
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {lens,ease,progress} from './world-night.js'
-import {gepaeckZ,pendelZ,fluchtwegeHB} from './schicht-orte.js'
+import {gepaeckZ,pendelZ,fluchtwegeHB,druckVerzug} from './schicht-orte.js'
 import {moebel,ortsbild} from './schicht-bild.js'
 import {ausruestung,neueRaeume,klavier} from './welt-anbauten.js'
 import {brandbild} from './welt-brand.js'
@@ -39,7 +39,7 @@ export function shiftPiece(k,b,moving,m){
   for(let j=0;j<5;j++)box(x,hi+.062,z-.084+j*.076,1.16,.014,.023,black)
   end()
   moving.push(s=>{
-   const q=ease((s.t-(s.druckStart??s.t)-.84)/1.41)
+   const q=ease((s.t-(s.druckStart??s.t)-druckVerzug(s)-.84)/1.41)
    probe.visible=!!s.flags.druckLaeuft&&!s.flags.probe&&q>0
    probe.position.set(39.9+(x-39.9)*q,hi+.032+1.04*(1-q),33.8+(z-33.8)*q)
    probe.rotation.z=-.21*(1-q)

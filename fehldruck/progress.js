@@ -83,7 +83,7 @@ function ausgabe(s,pair,choice){
  }
 }
 export function fresh(op=null,practice=false,rules,carry=[]){
- const s=newGame(practice,op,2,carry),p=preferred()
+ const p=preferred(),s=newGame(practice,op,undefined,carry,p.difficulty)
  s.difficulty=p.difficulty
  s.w.load=book.load
  if(p.variant)s.w.variant=p.variant

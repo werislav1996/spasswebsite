@@ -250,6 +250,8 @@ function depot(){
  ramps.push([56.6,59.05,42,61,'z',5,0])
  rails.push([22,38,38,38,5],[22,42,38,42,5],[56,38,72,38,5],[59.05,42,72,42,5])
  sign('↑   STEG   /   09',57.84,4.18,46,3.91,.62,0)
+ sign('↑   STELLWERK   /   HALT',57.84,3.45,46,3.91,.51,0)
+ sign('HARDTURM   /   09',54,4.12,5.93,6.8,.88,0)
  for(const z of [32,47])glazing(m,'depot-z'+z,true,z,38,56,5,4.6,5)
  for(const x of [38,56]){wall(x,5,35,.3,6);wall(x,5,44.5,.3,5)}
  for(const x of [42,52]){
@@ -294,9 +296,15 @@ function port(){
  sign('ZOLL  /  04',29.25,5,62,7,1.2,R)
  for(const [x,z,w,d,h] of [[8,23,4,18,6],[17,38,4,15],[22,12,17,4],[31,27,14,4,6],[32,46,18,4],[42,36,4,12],[40,12,4,14],[37,66,4,15,6],[39,82,14,4],[69,15,4,16],[78,25,4,14],[90,20,4,17],[81,43,15,4],[69,53,4,16],[88,57,4,19,6],[79,68,4,13],[74,86.6,10,3.4]])block('container',x,0,z,w,h||3.1,d)
  for(const [x,z,w,d] of [[20,82,4,3],[22,50,4,3],[9,45,5,3],[47,62.12,5,3],[26,35,3,3],[56,10,4,4],[72,29,3,3],[79,56,4,3],[86,81,3,3]])cover(x,0,z,w,d)
- // Drei Gangways verbinden Kai und Schiff. Kaimauern verhindern Sprünge ins Wasser.
+ // Gestapelte Fracht deckt den Anmarsch zur Nordrampe vor dem
+ // Brückenposten. Der Durchgang an der Kaikante bleibt frei.
+ cover(56.4,0,30,2.4,7,2.25)
+ // Die Wasserfläche hält nur Körper zurück. Für Schüsse und Sicht zählen
+ // die gleichen Pfosten und Holme, die stairwork an Kai und Stegen zeichnet.
  for(const [a,b] of [[0,14],[20,38],[44,69],[75,90]]){
-  block('water',62,0,(a+b)/2,6,1.6,b-a)
+  block('water',62,0,(a+b)/2,6,1.6,b-a,'metal',{nurKoerper:true})
+  for(const x of [59,65])rails.push([x,a,x,b,0])
+  for(const z of [a,b])if(z>0&&z<90)rails.push([59,z,65,z,0])
  }
  ramps.push([46,50,8,25,'z',0,5],[53,57,56,73,'z',5,0])
  decks.push([46,50,25,36,5],[46,76,36,46,5],[53,57,46,56,5])
@@ -313,6 +321,7 @@ function port(){
  for(const x of [39.6,59])for(const z of [69,79])block('gantry',x,0,z,.78,14,.77)
  task('crane',48,5,56.15,'Glasausleger · Last ausklinken','Last ausklinken','K 04',P)
  m.spots.crane[1]=6.5 // Kontrolllampe über dem Taster, im Blick zur Ladung
+ m.tasks.crane.boden=5
  Object.assign(m.solids.at(-1),{y:5.42,h:.84,d:.78})
  for(const b of m.solids)if(b.x>65&&b.y<4&&['container','crate'].includes(b.kind)){
   b.dynamic='frachter';b.sweepZ=2.2

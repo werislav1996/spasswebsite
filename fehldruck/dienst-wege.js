@@ -3,7 +3,7 @@ import {erreicht} from './swiss-verfolgung.js'
 import {gefecht} from './trainingsart.js'
 import {add,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
 import {floorAt} from './layout.js'
-import {callGuard} from './dienst-einsatz.js'
+import {callGuard,villaPosten} from './dienst-einsatz.js'
 
 // Pro Schutzauftrag stehen die geschützte Kante, der Zugang durch den
 // Nebenraum, der Austritt und der Rückzugsort in dieser Reihenfolge.
@@ -134,8 +134,10 @@ export const stations={
    post('Zollcontainer',0,[8,21],[7,26],[9,30],[13,23])],
   [post('Drehkran',0,[28,40],[28,35],[26,30],[27,44]),
    post('Kranaufstieg',0,[24,15],[23,10],[28,8],[24,20])],
-  [post('Oberdeck',5,[54,27],[54,22],[56,18],[54,34])],
-  [post('Steuerhaus',5,[54,53],[57,56],[61,56],[51,58])]
+  [post('Oberdeck',5,[54,27],[54,22],[56,18],[54,34]),
+   post('Brückentür',10,[50,58],[52,58],[54,55],[51,61])],
+  [post('Kartenraum',5,[54,53],[57,56],[61,56],[51,58]),
+   post('Steuerhaus',10,[57,58],[56,60],[54,57],[59,63])]
  ],
  villa:[
   [post('Gartenloge',0,[19,50],[17,47],[14,44],[22,49]),
@@ -252,6 +254,26 @@ export function coordinate(s,e,dt,emit,order){
  return true
 }
 
+// Bei Funkalarm freie Posten über die normale Wegsuche heranholen.
+// Bereits gebundene Wachen behalten ihren Auftrag.
+export function alarmStreife(s,emit,ziele,passend){
+ const frei=s.enemies.filter(e=>passend(e)&&e.hp>0&&!e.ko&&!e.resigned&&!e.escaped&&!e.visible&&
+  !e.dispatch&&!e.wing&&!e.edge&&e.assisting==null&&e.rescuedBy==null&&
+  (e.state==='patrol'||e.state==='return'||e.state==='inspect'&&!e.evidence))
+ const anzahl=s.difficulty==='hard'?3:s.difficulty==='easy'?1:2
+ for(const [x,y,z] of ziele.slice(0,anzahl)){
+  const ziel={x,y,z}
+  if(!stand(s,x,y,z,.34))continue
+  frei.sort((a,b)=>dist(a,ziel)-dist(b,ziel))
+  const i=frei.findIndex(e=>dist(e,ziel)>3)
+  if(i===-1)continue
+  const [e]=frei.splice(i,1)
+  e.state='inspect';e.goal=ziel;e.evidence='radio'
+  e.think=0;e.route=[];e.signalAt=s.t;e.until=s.t+26;e.heardUntil=s.t+15
+  emit({type:'watch',action:'reserve',attacker:e.id,pos:{...ziel}})
+ }
+}
+
 export function deployReserve(s,radio,emit){
  if(s.op!=='tower'||s.duel||!s.flags.lift||radio.group!==3||s.flags.roofCall)return
  const guard=s.enemies.find(q=>q.posten==='tower/Studioreserve')
@@ -324,14 +346,14 @@ export function prepareVilla(s,emit){
  e.think=0;e.route=[];e.signalAt=s.t;e.until=s.t+42;e.heardUntil=s.t+15
  callGuard(e,'Zweite Gruppe, halten!',emit)
 }
-const villaPosts={'villa/Bibliotheksflügel West':{x:43,y:0,z:33},'villa/Bibliotheksflügel Ost':{x:46,y:0,z:36}}
 export function villaReserve(s,emit){
  if(s.op!=='villa'||s.flags.villaReserve)return
  s.flags.villaReserve=true
  let called=false
- for(const [posten,post] of Object.entries(villaPosts)){
+ for(const [posten,post] of Object.entries(villaPosten)){
+  if(called&&s.difficulty==='easy'||posten==='villa/Seiteneingang'&&s.difficulty!=='hard')break
   const e=s.enemies.find(q=>q.posten===posten)
-  if(!e?.hp||e.resigned||e.escaped||e.assisting!=null||e.rescuedBy!=null)continue
+  if(!e?.hp||e.ko||e.resigned||e.escaped||e.assisting!=null||e.rescuedBy!=null)continue
   detach(s,e)
   e.dispatch={...post};e.route=[];e.think=0;e.signalAt=s.t
   if(!e.visible){

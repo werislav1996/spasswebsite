@@ -74,7 +74,7 @@ for(const x of bahn.bruecken){
  f.enemies[0].z=189;f.p.z=k+48
  assert(!laden(f),'Kein Spieler im abgetrennten Wagen')
 }
-const alt=newGame(false,'zug')
+const alt=newGame(false,'zug',2)
 delete alt.wagenplan
 Object.assign(alt.p,{x:6,z:87})
 const heim=[[3,0,77],[9,0,72],[5,0,66],[3,0,58],[9,0,54],[10,5,36],[4,5,32],[8,5,28],[4,0,19],[7,0,12],[2,0,15],[10,0,13],[10,0,5],[2,0,6],[5,0,5],[8,0,7]]

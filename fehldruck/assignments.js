@@ -2,11 +2,40 @@ import {einsatzbereit as mobil} from './impact-pose.js'
 import {mitfuehren} from './impact-gelenke.js'
 import {ausklinken} from './kran-szene.js'
 import {fahrbetrieb} from './fahrbetrieb.js'
+import {alarmStreife} from './dienst-wege.js'
 import {deliveryPose} from './world-maps.js'
 import {editions,tramPose} from './extras.js'
 import {face,sound,angle,clamp,obstacle,overlaps,move,eyes,clear,smokeFree} from './space.js'
 import {specialSupply,maxReserve,resetTrigger,cancelReload,nachtrag} from './weapons.js'
 import {schichtPending,schichtZiel,schichtAktion,schichtEvents,schichtOrt} from './schicht-weg.js'
+
+const endhalt=46/.78,langsam=.65
+function bankFahrt(m,s){
+ const t=s.lineTime,{von,bis}=m.uebergabe
+ const rest=m.delivery.duration-t
+ if(s.stage<4)return {tempo:1,rest}
+ const langsam=Math.max(0,bis-Math.max(t,von))
+ return {tempo:t>=von&&t<bis?1:3,rest:langsam+(rest-langsam)/3}
+}
+// Die Positionsuhr hält auch bei besetzter Lichtschranke. Die Schätzung
+// enthält nur den noch ausstehenden Teil der Langsamfahrt.
+export function fahrAnzeige(s){
+ const t=s.lineTime??0
+ if(s.op==='depot'){
+  if(t>=endhalt)return 'Linie 9 · Halt Hardturm'
+  const rest=endhalt-t+Math.max(0,28-Math.max(10,t))*(1/langsam-1)
+  return 'Linie 9 · '+(s.flags.weiterfahrt?'Hardturm':'Endhalt')+' in ca. '+Math.ceil(rest)+' s'
+ }
+ const m=editions[s.op]
+ if(m?.delivery&&!s.flags[m.delivery.key]){
+  const {x,z,stopped}=deliveryPose(m,s)
+  const ort=s.op==='tunnel'?(x<47?(z>42?'Nachtverlad':'Postbahn'):z>40?'Endstation':'Druckkammer'):
+   z<24?'Tresor':x<51?'Archiv':z<=32?'Nordtor':'Kundensaal'
+  if(stopped)return s.op==='tunnel'?'R 17 · An der Endstation':'Buch 17 · Am Schalter'
+  const rest=m.uebergabe?bankFahrt(m,s).rest:m.delivery.duration-t
+  return m.tasks[m.delivery.key].tag+' · '+ort+' · Ziel in ca. '+Math.ceil(rest)+' s'
+ }
+}
 
 export function assignmentPoint(s,k){
  const m=editions[s.op]
@@ -50,24 +79,33 @@ export function assignment(s){
  const near=([x,y,z])=>Math.hypot(x-p.x,z-p.z)
  const keys=pending(s)
  if(!keys.length)return [m.title,null]
- const k=s.op==='depot'&&(p.y>.5||s.lineTime>47&&Math.abs(p.x-54)>2)?'signal':keys[0]
- const target=assignmentPoint(s,k),y=target[1]-1.24
+ const k=s.op==='depot'&&(p.y>.5||s.lineTime>47&&Math.abs(p.x-54)>6)?'signal':keys[0]
+ const target=assignmentPoint(s,k),y=m.tasks[k].boden??target[1]-1.24
  if(k==='tram'){
   const car=tramPose(s,54)
   if(Math.abs(p.x-54)>1.52||p.z<car.z-10||p.z>car.z+21.68){
    const door=car.z+(p.z>car.z+10.7?16.65:p.z>car.z?4.75:-4.75)
-   return ['Linie 9 · Einsteigen oder Signal sperren',[54,1.36,door]]
+   return [s.lineTime>=endhalt?'Hardturm · Einsteigen oder zum Stellwerk':'Linie 9 · Einsteigen oder Signal sperren',[54,1.36,door]]
   }
  }
  if(s.op==='tunnel'){
+  // Über das Pumpenpodest weiter zur Galerie. An der Schwelle wäre die
+  // nächste Treppe sonst genau die, auf der man gerade heraufgekommen ist.
+  if(p.y>4.8&&p.x<54&&p.z>=33.1&&p.z<=43)return ['Pumpen · Zur Galerie',[50.5,6.24,32]]
+  if(p.x>=96&&p.x<=100&&p.z>=34&&p.z<53&&p.y>.1)return ['Galerie · Zur Endstation hinunter',[98,1.24,54]]
+  if(p.x>=54&&p.x<=58&&p.z>=9&&p.z<28)return ['Postbahn · Zur Galerie hinauf',[56,6.24,29]]
+  // Zwischen den versetzten Kisten auf der Galerie mittig bleiben.
+  if(p.y>4.8&&p.x>47&&p.z<40){
+   if(p.x<93)return ['Galerie · Zum Abgang',[p.x<69?70:94,6.24,32]]
+   return ['Galerie · Zum Abgang',[98,6.24,p.x>100?32:35]]
+  }
   if(p.x>47&&p.x<54&&p.z>42){
    if(target[0]>47&&target[2]>40&&p.y<.2)return ['Querstollen zur Endstation',[54,1.24,76]]
-   return ['Pumpen · Durchgang zur Galerie',p.z>62?[50.5,1.24,62]:[50.5,6.24,40]]
+   return ['Pumpen · Durchgang zur Galerie',p.z>62.75?[50.5,1.24,62]:[50.5,6.24,40]]
   }
-  if(p.x<47&&p.z>42&&target[2]<42)return ['Postbahn · Dem roten Gleis folgen',[20.5,1.24,42]]
+  if(p.x<47&&p.z>42&&(target[2]<42||target[0]>47))return ['Postbahn · Dem roten Gleis folgen',[20.5,1.24,42]]
   if(p.x<47&&target[0]>47)return ['Durch die Postbahn zur Galerie',[47,1.24,19]]
   if(p.x>47&&p.z<40&&target[2]>40){
-   if(p.y>1)return ['Galerie · Zum Abgang',[98,6.24,35]]
    if(p.x<63&&p.z<29)return ['Über die Galerie oder am Gleis entlang',[56,1.24,10]]
    return ['R 17 · Unterführung zur Endstation',[105,1.24,40]]
   }
@@ -78,6 +116,9 @@ export function assignment(s){
  if(seite){
   const tuer=[32,44,55,66,77].sort((a,b)=>Math.abs(a-p.z)-Math.abs(b-p.z))[0]
   return seite==='ostgang'?['Durch die Beratung zum Saal',[112,1.24,tuer]]:['Beratung · Zum Saal',[101,1.24,tuer]]
+ }
+ if(k==='duplicate'&&p.x>51&&p.z>24&&s.lineTime<m.uebergabe.von){
+  return ['Express · Am Nordtor abfangen',[80,1.24,32]]
  }
  if(s.op==='vault'&&p.x<51&&p.z>60)return ['Durchs Portal zum Transport',[25,1.24,60]]
  if(s.op==='vault'&&p.x<51&&p.z>24&&target[0]>51&&target[2]>27){
@@ -95,10 +136,12 @@ export function assignment(s){
    const at=[x,(up?Math.min(lo,hi):Math.max(lo,hi))+1.2,dir>0?c-1:d+1]
    const end=[x,y+1.2,dir>0?d+.8:c-.8]
    const on=p.x>a&&p.x<b&&p.z>c-.1&&p.z<d+.1
+   if(s.op==='port'&&up&&!on&&(p.x>=65)!==(x>=65))continue
    const score=on?-1:near(at)
    if(score<best){route=on||score<1.7?end:at;best=score}
   }
   if(route&&s.op==='tower')return [k==='lift'?'Seitentreppe · 19 Archiv':'Zum Mast · Dachtreppe 21',route]
+  if(route&&k==='signal')return ['Zum Stellwerk · Signal auf Halt',route]
   if(route)return [(s.op==='port'?'Rampe ':'Treppe ')+(up?'hinauf · ':'hinunter · ')+m.tasks[k].tag,route]
  }
  if(k==='lift')return ['Treppe defekt · Lift nehmen',m.spots[k]]
@@ -107,6 +150,10 @@ export function assignment(s){
 
 const hint=(emit,text)=>emit({type:'hint',text})
 function funk(s,emit,end=false){
+ if(!end&&s.op==='tunnel'&&s.stage===4){
+  if(s.flags.kapselGemeldet||!s.flags.carriage&&!deliveryPose(editions.tunnel,s).stopped)return
+  s.flags.kapselGemeldet=true
+ }
  emit({type:'say',key:end&&s.op==='depot'&&s.flags.weiterfahrt?'depotWeiter':s.op+(end?'Final':s.stage),interrupt:end})
 }
 // Normale und schwere Einsätze greifen nur bei knappen Vorräten ein.
@@ -208,8 +255,8 @@ const vehicles=editions.depot.solids.filter(b=>b.track===10||b.track===84)
 export function shunt(s,dt){
  // Bei den beiden Werkzeugquerungen gilt Langsamfahrt. lineTime bleibt
  // dieselbe Positionsuhr wie in bestehenden Kontrollpunkten.
- const tempo=s.lineTime>10&&s.lineTime<28?.65:1
- if(!s.duel)roll(s,dt*tempo,line,46/.78)
+ const tempo=s.lineTime>10&&s.lineTime<28?langsam:1
+ if(!s.duel)roll(s,dt*tempo,line,endhalt)
  const prev=s.shuntTime??s.t-dt
  s.shuntTime=prev+dt;s.shuntHeld=false
  for(const p of [s.p,...s.enemies]){
@@ -247,7 +294,7 @@ export function extraEvents(s,emit){
   // Der Begleitschutz fährt am Heck mit und kann dem Spieler bis in den
   // vorderen Wagen folgen. Alarm oder Sicht haben Vorrang vor der Begleitung.
   const e=s.enemies[23]
-  if(e?.hp>0&&(e.state==='patrol'||e.state==='inspect'&&!e.evidence)&&!e.visible&&s.lineTime<46/.78){
+  if(e?.hp>0&&(e.state==='patrol'||e.state==='inspect'&&!e.evidence)&&!e.visible&&s.lineTime<endhalt){
    const inside=Math.abs(e.x-54)<1.25&&e.z<cab.z+21.2
    e.state='inspect';e.until=s.t+3;e.heardUntil=s.t+.1
    e.goal={x:inside?54:e.x<51.16&&Math.abs(e.z-cab.z-16.65)>.32?51.3:54,y:0,z:cab.z+(inside?8.77:16.65)}
@@ -260,7 +307,8 @@ export function extraEvents(s,emit){
    f.nachfahrt=true;emit({type:'say',key:'depotSpaet'})
    hint(emit,'Hardturm · Am Halt einsteigen oder Stellwerk benutzen')
   }
-  if(s.lineTime>=46/.78)reached(s,4,emit)
+  // Die Ankunft allein darf weder speichern noch Nachschub vergeben.
+  if(s.lineTime>=endhalt&&p.y<.25&&Math.abs(p.x-54)<4.5&&p.z>cab.z-12&&p.z<cab.z+23)reached(s,4,emit)
   else if(p.y===5&&p.x<=94)reached(s,3,emit)
   else if(p.x>94||p.z<72||Math.abs(p.x-54)<1.3&&Math.abs(p.z-cab.z)<10)reached(s,2,emit)
  }else if(op==='port'){
@@ -273,13 +321,18 @@ export function extraEvents(s,emit){
   // Ein auf der Kreuzung geleerter Wagen räumt zuerst das Profil
   // der Postbahn. Früher abgefangene Wagen bleiben an Ort und Stelle.
   const raeumt=op==='tunnel'&&f.carriage&&s.lineTime<10&&Math.abs(deliveryPose(m,s).z-35.54)<2.15
-  if(!f[m.delivery.key]||raeumt)roll(s,dt,traffic[op],m.delivery.duration)
+  if(!f[m.delivery.key]||raeumt)roll(s,dt*(op==='vault'?bankFahrt(m,s).tempo:1),traffic[op],m.delivery.duration)
+  if(op==='vault'&&s.stats.alarms&&!f.saalStreife){
+   f.saalStreife=true
+   alarmStreife(s,emit,[[85,0,48],[70,0,51],[94,0,62]],e=>e.group===3||e.group===4)
+  }
   // Personalgang und Pumpen liegen hinter den früheren Abschlüssen.
   // Der nächste Funkspruch gehört erst an die wirkliche Saal- oder Galerieöffnung.
   const pumpen=p.z>40&&p.x>47&&p.x<54
   const step=op==='vault'?(bankSeitenraum(p)?1:p.x>51&&p.z>24?4:p.z<24?3:p.z<60?2:1):
    pumpen?2:p.x>47?(p.z>40?4:3):p.z<42?2:1
   reached(s,step,emit)
+  if(op==='tunnel'&&s.stage===4&&!f.kapselGemeldet)funk(s,emit)
  }
 }
 

@@ -1,5 +1,5 @@
 import {umschlagBild} from './swiss-kloten-gepaeck.js'
-import {bandfunk} from './swiss-kloten-verladung.js'
+import {bandfunk} from './swiss-kloten-einbauorte.js'
 
 // Übergänge zwischen den Geschossen und Gepäcktransport auf Ebene 0.
 // Die Wände enden am tatsächlichen Wanddurchbruch des jeweils nächsten Raums.

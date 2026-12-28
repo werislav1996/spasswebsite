@@ -25,7 +25,9 @@ void main() {
 // Die sechs Lichtkreise überschneiden sich nicht. Die Trennlinien verlaufen
 // durch die Zwischenräume. Pro Fragment genügt der Abstand zu einer Leuchte.
 const source=id=>'fixture['+lamps.findIndex(b=>b.damageId===id)+']';
-const FRAG=`
+// Die Kartendaten verwenden auch die Farbpalette. Erst beim Szenenbau
+// ist die vollständige Leuchtenliste für das Shaderprogramm erforderlich.
+const fragmentShader=()=>`
 uniform sampler2D sheet;
 uniform float infrarot,lampe;
 uniform float tick,blackout,halt,details;
@@ -256,7 +258,7 @@ export function pressKit(scene) {
   sheet.anisotropy=4;
   const uniforms={lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
-  const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:FRAG,uniforms});
+  const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:fragmentShader(),uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;
   const cube=new T.BoxGeometry(), tube=new T.CylinderGeometry(.5,.5,1,16),
     orb=new T.SphereGeometry(.5,10,7), plane=new T.PlaneGeometry(),

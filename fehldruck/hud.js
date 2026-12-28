@@ -27,7 +27,7 @@ import {spielorte as editions} from './extras.js'
 import {deployed} from './dienst.js'
 import {trainingsplatz} from './trainingsart.js'
 import {FOKUS,focusLeft,focusAllowed,focusReady,focusGain} from './fokus.js'
-import {pending,assignmentPoint} from './assignments.js'
+import {pending,assignmentPoint,fahrAnzeige} from './assignments.js'
 import {documents} from './spuren.js'
 import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
@@ -237,7 +237,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const clock=f.started?'05:00':f.bossDead?'04:59':['','04:47','04:49','04:51','04:54','04:57'][s.stage]
   const map=editions[s.op]
   $('game').classList.toggle('einsatz',!!s.sw)
-  if(!s.sw)label($('goal').firstElementChild,map?map.sections[s.stage-1]:trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)
+  if(!s.sw)label($('goal').firstElementChild,map?fahrAnzeige(s)??map.sections[s.stage-1]:trainingsplatz(s)?s.papier?'PAPIERPROBE':'FREIES GEFECHT':s.practice?'ÜBEN':(s.plus?'NG+  ':'')+'0'+s.stage+'   /   '+clock)
   const papier=s.practice&&!s.drill
   $('game').classList.toggle('papierProbe',!!s.papier)
   $('game').classList.toggle('zeitpruefung',!!s.drill)

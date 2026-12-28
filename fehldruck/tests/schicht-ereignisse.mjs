@@ -187,6 +187,10 @@ for(const alarm of [false,true]){
  assert.equal(!!s.flags.villaLeise,!alarm)
  assert.deepEqual(s.enemies.map(({x,y,z})=>[x,y,z]),start)
  if(alarm)assert.deepEqual(s.enemies.filter(e=>e.dispatch).map(e=>e.posten),['villa/Bibliotheksflügel West','villa/Bibliotheksflügel Ost'])
+ if(alarm){
+  assert.deepEqual(schichtPending(s),[],'Bei Alarm läuft die Presse drei Sekunden länger')
+  tick(s,schichtEvents,360)
+ }
  tick(s,schichtEvents,11)
  assert.deepEqual(schichtPending(s),['probe'])
  assert(reload(s)?.flags.druckLaeuft)

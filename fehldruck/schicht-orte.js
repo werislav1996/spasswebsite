@@ -28,6 +28,11 @@ export const fluchtwegeHB=[
  [15.34,15.28,13.5,17.64],[14.67,70.27,11.9,69.04]
 ]
 export const folge=['bahnhof','hotel','server','zug','sturm','villa']
+// Die Druckfreigabe hält den Alarmzustand fest. Ein späterer Schuss
+// zieht einen bereits ausgeworfenen Bogen nicht wieder in die Maschine.
+export function druckVerzug(s){
+ return !s.flags.druckAlarm?0:s.difficulty==='easy'?1.5:s.difficulty==='hard'?4.5:3
+}
 function ort(plan,id,name,title,zone,width,depth,spawn,guns,sections,lead,result,patrols,jobs){
  const steps=jobs.map(part=>part.map(group=>group.map(([key])=>key)))
  const m=plan({id,chronik:true,name,title,zone,width,depth,spawn,guns,sections,lead,result,patrols,steps})
@@ -138,6 +143,11 @@ function sturm(plan){
  m.boundary(0,1.22,'rim')
  m.wall(8,0,62,10,.58,3)
  for(const [x,z,w,d] of [[6,51,7,10],[20,58,5,11],[20,38,8,11],[8,16,7,7],[33,42,5,9],[17,17,6,12]])m.block('container',x,0,z,w,3.51,d)
+ // Die frühere Besatzung wird bei der Wiederaufnahme unverändert aufgebaut.
+ m.altePosten=m.patrols
+ m.patrols=m.patrols.map(gruppe=>gruppe.slice())
+ m.patrols[2][3]=[50,10,58,'melee']
+ m.patrols[3][3]=[56,10,62,'guard']
  m.block('water',55,0,36,28,1.15,72)
  m.ramps.push([28,33,14,30,'z',5,0]);m.decks.push([28,33,10,14,5],[42,67,6,68,5])
  m.block('laufsteg',37.5,4.76,12,9,.24,4,'metal',{dynamic:'schicht',planke:1,floor:true})

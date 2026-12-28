@@ -6,10 +6,10 @@ export function wegHinweis({op,flags:f,p,stage,transit}){
   if(!f.lift)return p.y<4.9?'Geh über die Loge oder an den Säulen vorbei zu einer der beiden Seitentreppen.':'Durchs Regal oder quer durch den Lesesaal. In der Kabine auf 20 drücken.'
   if(p.y<14.9)return p.z<8?'Hinter den Kopierern kommst du in beide Seitengänge.':'Folge der Bürofront. Beide Treppen führen aufs Dach.'
   return 'An den Lüftern vorbei zum Mast. Stell dort von Studio auf Reserve.'
- case 'depot':return p.y>4?'Im Stellwerk das Ausfahrsignal auf Halt stellen.':'Über die Grube zum vorderen Führerstand. Verpasst du die Neun, nimm den Steg zum Stellwerk.'
+ case 'depot':return p.y>4?'Im Stellwerk das Ausfahrsignal auf Halt stellen.':f.weiterfahrt?'Die Neun hält in Hardturm. Steig dort ein oder nimm den Steg 09 zum Stellwerk.':'Über die Grube zum vorderen Führerstand. Verpasst du die Neun, nimm den Steg zum Stellwerk.'
  case 'port':return f.crane?'Zurück an den Kai. Diana wartet mit dem Beiboot am äusseren Pier.':'In der Glaskanzel die Last mit einem Druck ausklinken.'
  case 'tunnel':return f.carriage?'Bring die Kapsel zur Rohrpost an der Endstation.':'Am roten Gleis bleiben oder über die Galerie abkürzen. R 17 hält am Ende der Strecke.'
- case 'vault':return f.duplicate?'Das Doppelbuch unter die Dokumentenkamera im Kundensaal legen.':'Fang den Transport im Gang ab oder warte im Kundensaal auf das Doppelbuch.'
+ case 'vault':return f.duplicate?'Das Doppelbuch unter die Dokumentenkamera im Kundensaal legen.':stage===4?'Am Nordtor fährt der Wagen langsam. Du kannst das Buch auch am Schalter abholen.':'Fang den Transport im Gang ab oder nimm im Kundensaal die Übergabe am Nordtor.'
  case 'bahnhof':return f.emilWeg?'Links durch den Dienstweg. Der Wagen fährt westlich der Rolltreppen.':'Der Steg führt über den Pendelzug. Emils Koffer bleibt an Gleis 2 liegen.'
  case 'hotel':
   if(!f.hotelLift)return 'Zum Glaslift hinter der Réception. Der Einstieg liegt auf der Seeseite.'

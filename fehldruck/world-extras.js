@@ -52,7 +52,7 @@ export function buildEdition(scene,id,images){
  }
  function structure(b){
   const {x,y,z,w,h,d,kind,key}=b,lo=y-h/2,hi=y+h/2,wide=w>d,L=Math.max(w,d)
-  if(kind==='courier')return
+  if(kind==='courier'||b.nurKoerper)return
   if(b.track||key==='tram'||kind==='freight'||kind==='gantry')return
   if(m.chronik&&shiftPiece(k,b,moving,m))return
   if(!m.chronik&&sonderbauteil(k,b,id))return
