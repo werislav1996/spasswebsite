@@ -28,7 +28,7 @@ const ziel={
  lmg:['FN Minimi','KSH','DB',false],
  gatling:['M134 Minigun','–','–',false],
  rifle:['Remington 700','SVHP','DB',false],
- fern:['Accuracy International AWM','SVHP','DB',false],
+ fern:['Accuracy International AWM','SVHP','DB',true],
  m82:['Barrett M82A1','SHP','DB',false],
  bow:['Compoundarmbrust','–','–',false],
  pump:['Remington 870','KSV','DB',true],

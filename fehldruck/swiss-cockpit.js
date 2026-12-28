@@ -1,6 +1,6 @@
 import {bugTafel,bugZiel,bugHitze} from './swiss-buginstrumente.js'
 import {bugAchse,raketenAchse,imWechsel} from './swiss-pave-waffen.js'
-import {waermeWagen} from './swiss-waerme.js'
+import {waermeWagen,waermeSicht} from './swiss-waerme.js'
 import {fernstand} from './swiss-fernstand.js'
 import {schutzbild} from './swiss-flugschutz-bild.js'
 import {treffervisier,trefferbild} from './swiss-trefferbild.js'
@@ -283,7 +283,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
    if(!fahrzeuge.has(v.id)){
     const q=modell(k,v,map)
     q.bau=!!v.pave
-    if(map.n===10&&v.kind!=='ac')q.ir=waermeWagen(q.root,fahrzeugMasse(v.kind))
+    if(v.kind!=='ac')q.ir=waermeWagen(q.root,fahrzeugMasse(v.kind))
     fahrzeuge.set(v.id,q);update=true
    }
   }
@@ -296,10 +296,11 @@ export function fuhrpark(scene,camera,map,k,renderer){
  return {
   update(s,dt,options={}){
    fertig(s)
+   const infrarot=waermeSicht(s,camera)
    for(const q of fahrzeuge.values())q.root.visible=false
    for(const flotte of [s.sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
     const bild=fahrzeuge.get(v.id)
-    bild.update(v,s,options,camera);bild.ir?.zeige(v,s,bild.root.visible&&s.sw.seat==='ac'&&camera.fov<=53)
+    bild.update(v,s,options,camera);bild.ir?.zeige(v,s,bild.root.visible&&infrarot)
    }
    const v=eigeneFahrt(s),aktiv=v&&['halt','fahrt'].includes(v.state)&&s.mode==='play'&&
     (v.kind!=='tank'||Math.hypot(camera.position.x-v.x,camera.position.z-v.z)<=4.1)

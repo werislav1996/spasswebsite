@@ -11,17 +11,18 @@ function fern(a,{scope,ironSights,witness}){
  const g=a.body;
  // Durchbrochener Schaft mit verstellbarer Wangenauflage und Kappe.
  bevel(g,nacht,0,-9,47,59,62,67,8);
- bevel(g,nacht,0,-28,273,61,111,33,8);
- bevel(g,coal,0,-29,297,67,124,21,7);
- for(let i=0;i<9;i++)box(g,iron,0,19-i*12,308,62,5,4);
+ const hinten=a.serieSchaft=teil(g,'Serienschaft');
+ bevel(hinten,nacht,0,-28,273,61,111,33,8);
+ bevel(hinten,coal,0,-29,297,67,124,21,7);
+ for(let i=0;i<9;i++)box(hinten,iron,0,19-i*12,308,62,5,4);
  for(const side of seiten){
-  rod(g,steel,[side*19,3,62],[side*19,4,272],9);
-  rod(g,petrol,[side*21,1,60],[side*21,-59,262],12);
-  bevel(g,petrol,side*24,-38,239,11,58,44,5);
-  for(const z of [65,235,263])screw(g,side*30,-10,z,6);
+  rod(hinten,steel,[side*19,3,62],[side*19,4,272],9);
+  rod(hinten,petrol,[side*21,1,60],[side*21,-59,262],12);
+  bevel(hinten,petrol,side*24,-38,239,11,58,44,5);
+  for(const z of [65,235,263])screw(hinten,side*30,-10,z,6);
  }
- bevel(g,iron,0,12,177,51,14,122,4);
- bevel(g,leather,0,22,177,55,12,113,5);
+ bevel(hinten,iron,0,12,177,51,14,122,4);
+ bevel(hinten,leather,0,22,177,55,12,113,5);
  // Träger, Patronenfenster und der aus dem Gehäuse laufende Verschluss.
  bevel(g,nacht,0,-5,-102,69,79,304,12);
  bevel(g,petrol,0,-17,-139,72,58,121,9);
@@ -42,17 +43,18 @@ function fern(a,{scope,ironSights,witness}){
   wear(g,36.2*side,-33,-128,97,240+side);
   legend(g,'AWM',37*side,-14,-124,74,14,side*PI/2,0,'#fbe3a4');
  }
- bevel(g,petrol,0,3,-371,68,68,266,13);
+ const vorn=a.serienRahmen=teil(g,'Seriengehäuse');
+ bevel(vorn,petrol,0,3,-371,68,68,266,13);
  for(const side of seiten){
-  bevel(g,nacht,32*side,0,-375,9,40,238,5);
+  bevel(vorn,nacht,32*side,0,-375,9,40,238,5);
   for(let i=0;i<10;i++){
-   box(g,K,37*side,6,-282-21*i,4,15,14,-.23);
-   box(g,hell,37*side,-12,-282-21*i,3,3,10);
+   box(vorn,K,37*side,6,-282-21*i,4,15,14,-.23);
+   box(vorn,hell,37*side,-12,-282-21*i,3,3,10);
   }
-  for(const z of [-266,-485])screw(g,38*side,0,z,5);
+  for(const z of [-266,-485])screw(vorn,38*side,0,z,5);
  }
- bevel(g,coal,0,-32,-332,53,13,127,5);
- for(let j=0;j<9;j++)box(g,iron,0,-40,-280-j*13,47,6,6);
+ bevel(vorn,coal,0,-32,-332,53,13,127,5);
+ for(let j=0;j<9;j++)box(vorn,iron,0,-40,-280-j*13,47,6,6);
  a.lauf=group(g);
  barrel(a.lauf,steel,10,-632,15,272);
  for(let k=0;k<8;k++)barrel(a.lauf,k===1?sand:coal,10,-506-k*6,20,4);

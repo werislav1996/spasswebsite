@@ -7,7 +7,7 @@ import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
 const abstand={ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:290,m82:289};
-const anschlag={shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
+const anschlag={fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
@@ -105,11 +105,12 @@ export function anlegen(a){
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){
   // Kappe und versenkte Verriegelung bleiben am Ende des Gehäuses.
-  const z=({mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
+  const z=({fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
    scar:58,g36c:58,spas:55,aa12:55,vector:49,mp7:45,bizon:47,rivet:39})[id]??43;
   const p=a.abschluss=teil(a.body,'Abschlusskappe',0,-6,z);
-  bevel(p,coal,0,0,0,44,44,11,7);
-  bevel(p,iron,0,0,6,34,33,4,5);
+  const [breite,hoehe]=id==='xm25'?[89,94]:id==='fern'?[59,58]:id==='pkm'?[81,76]:a.neu?[57,58]:[44,44];
+  bevel(p,coal,0,0,0,breite,hoehe,11,7);
+  bevel(p,iron,0,0,6,breite-10,hoehe-10,4,5);
   for(const i of s)barrel(p,steel,0,8,3.2,2,i*11);
  }
 }
@@ -122,6 +123,7 @@ export function auflegen(a,g,w,v){
   a.points.carrier.position.set(0,-102,a.trager.visible?166:67);
  }
  if(a.abschluss)a.abschluss.visible=k==='none';
+ if(a.schulterstueck)a.schulterstueck.visible=k!=='none';
  if(a.schaftlager)a.schaftlager.visible=k==='fold'||k==='wire';
  if(a.kurzschaft)a.kurzschaft.visible=a.compact.visible&&k==='factory';
  if(a.sdSchaft)a.sdSchaft.visible=a.print.visible&&k==='factory';
@@ -145,7 +147,7 @@ export function auflegen(a,g,w,v){
  const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
  for(const key in a.schalen)a.schalen[key].visible=key===griff;
  const z=abstand[id]??43,l=(anschlag[id]??266)-z;
- const ende=id==='rocket'?136:id==='flamer'?146:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
+ const ende=id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
   k==='telescopic'?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
  a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:0;
  const arm=a.schulter[k];

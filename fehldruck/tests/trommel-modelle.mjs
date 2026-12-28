@@ -9,7 +9,8 @@ import {setRounds} from '../munition.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
 const {createArms,benchModel}=await import('../arms.js')
 const rig=createArms(),gl={domElement:{width:1366,height:768},compile(){},clearDepth(){},render(){}}
-const neu={g18:50,b93:40,mp7:60,scar:50,aug:60,famas:60,g36c:60,vss:30,shield:25,rifle:15,fern:12,m82:15,lmg:120,m60:150,mg42:125}
+const neu={g18:50,b93:40,mp7:60,scar:50,aug:60,famas:60,g36c:60,vss:30,shield:25,rifle:15,fern:12,m82:15,lmg:120,m60:150,mg42:125,
+ xm25:8,fmg9:42,svd:24,m14ebr:40,g28:30,sg550sn:30,stgw57:36,mp9:45}
 const paar=['g18','b93','mp7'],gurt=['lmg','m60','mg42']
 const anzahl={modelle:0,einbau:0,ausbau:0,nachladen:0,paare:0,deckel:0}
 const hand=k=>rig.scene.getObjectByName('Hand-'+k)
@@ -59,20 +60,21 @@ function deckel(id,b,offen){
 for(const [id,cap] of Object.entries(neu)){
  const {g,s,w,rechts:b,weiter,draw,zeit}=probe(id,{magazine:'drum'})
  assert.equal(capacity(g),cap)
- for(const [n,k] of [[0,0],[1,1],[cap-1,9],[cap,10]]){
+ const felder=Math.min(10,cap)
+ for(const [n,k] of [[0,0],[1,1],[cap-1,felder-1],[cap,felder]]){
   laden(g,n);draw()
   const m=rolle(b)
   assert.equal(stand(m),k,id+' Füllstand')
   if(id!=='lmg')assert.equal(m.getObjectByName('Zubringerpatrone').visible,!!n)
  }
  const kopie=benchModel(id,g)
- assert.equal(stand(rolle(kopie)),10)
+ assert.equal(stand(rolle(kopie)),felder)
  if(id==='g36c'){
   for(const k of ['links','rechts'])assert(rolle(kopie).getObjectByName('Doppeltrommel · '+k))
  }else assert(rolle(kopie).getObjectByName((gurt.includes(id)?'Gurttrommel · ':'Trommel · ')+id))
  laden(g,1)
  assert.equal(stand(rolle(benchModel(id,g))),1)
- assert.equal(stand(rolle(kopie)),10,id+' unabhängiger Koffer')
+ assert.equal(stand(rolle(kopie)),felder,id+' unabhängiger Koffer')
  draw();deckel(id,b,false)
  const start=rolle(b).parent.position.clone()
  weiter(1/60,{reload:true})
@@ -88,7 +90,7 @@ for(const [id,cap] of Object.entries(neu)){
  assert(rolle(b).parent.position.distanceTo(start)<.001,id+' Sitz')
  zeit(r,1.01)
  assert(!w.reload&&g.mag>1,id+' eingerastet')
- assert.equal(stand(rolle(b)),Math.max(1,Math.floor(10*g.mag/cap)),id+' Sichtpatronen nach Wechsel')
+ assert.equal(stand(rolle(b)),Math.max(1,Math.floor(felder*g.mag/cap)),id+' Sichtpatronen nach Wechsel')
  anzahl.nachladen++
  anzahl.modelle++
 }

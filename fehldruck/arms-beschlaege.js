@@ -19,7 +19,7 @@ function kappe(b,z,w,h,y=0){
 }
 function entfernung(a){
  const {body:b,neu:f}=a
- kappe(b,251,96,116,-24)
+ kappe(a.schulterstueck,251,96,116,-24)
  // Belüftung am Objektiv, Rippen auf dem Batterieeinschub.
  for(const i of seiten){
   bevel(f.display,blau,i*44,0,-50,9,41,72,4)
@@ -27,7 +27,7 @@ function entfernung(a){
   bevel(b,coal,i*45,-21,132,7,27,83,3)
   for(let j=0;j<5;j++)box(b,iron,i*49,-20,107+j*12,3,16,5,-.14)
   for(const y of [-12,12])screw(f.display,i*50,y,-44,3)
-  for(const z of [185,220])screw(b,i*48,-52,z,4)
+  for(const z of [185,220])screw(a.schulterstueck,i*48,-52,z,4)
   wear(b,i*45,34,-121,192,335)
  }
  bevel(f.display,K,0,0,100,81,42,8)

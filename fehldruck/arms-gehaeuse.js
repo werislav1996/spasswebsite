@@ -1,0 +1,92 @@
+// Austauschbare, starre Rahmen. Magazin, Visier, Lauf und beide Hände
+// bleiben am Grundmodell und behalten ihre lokalen Bezugspunkte.
+import {K,coal,iron,steel,nickel,box,barrel,bevel,rod,screw,group} from './arms-mesh.js'
+import {gehaeuse} from './werkstatt-teile.js'
+const seiten=[-1,1]
+
+function awm(g,kurz){
+ const rumpf=0x276265,steg=0x22333a
+ // Zwischen dem kurzen Handschutz und der Laufgruppe bleibt das Rohr frei.
+ barrel(g,steel,10,-371,15,268)
+ if(kurz){
+  bevel(g,rumpf,0,1,-308,63,63,150,12)
+  bevel(g,coal,0,-32,-319,47,12,111,4)
+  for(const i of seiten){
+   bevel(g,steg,i*30,-3,-309,8,32,125,4)
+   for(let j=0;j<5;j++)box(g,K,i*34,1,-270-j*20,4,12,13,-.27)
+   for(const z of [-254,-361])screw(g,35*i,-10,z,4)
+  }
+  for(const z of [-383,-399])barrel(g,iron,10,z,20,9)
+  return
+ }
+ bevel(g,rumpf,0,1,-266,77,75,75,11)
+ bevel(g,steg,0,-37,-395,65,19,315,6)
+ bevel(g,coal,0,-47,-364,45,8,164,3)
+ bevel(g,rumpf,0,0,-533,73,74,37,8)
+ for(const i of seiten){
+  bevel(g,rumpf,32*i,24,-411,12,16,251,4)
+  for(let j=0;j<5;j++){
+   const z=-298-44*j
+   rod(g,steg,[31*i,-32,z-29],[31*i,25,z],6)
+   screw(g,38*i,25,z,3.5)
+  }
+  for(const z of [-261,-533])screw(g,39*i,-6,z,6)
+ }
+ for(let j=0;j<10;j++)box(g,iron,0,-51,-296-15*j,48,5,7)
+}
+
+function glock(g,kurz){
+ if(kurz){
+  bevel(g,K,0,-12,-25,39,25,114,6)
+  bevel(g,iron,0,-8,-104,31,15,61,5)
+  for(const i of seiten){
+   screw(g,20*i,-11,14,4)
+   for(let j=0;j<3;j++)box(g,coal,16*i,-10,-87-14*j,4,9,7,-.24)
+  }
+  return
+ }
+ bevel(g,coal,0,-15,-57,52,34,180,8)
+ bevel(g,iron,0,-29,-111,52,24,94,7)
+ for(const i of seiten){
+  const x=i*29
+  bevel(g,iron,x,0,15,11,54,37,5)
+  bevel(g,coal,x,3,-127,11,50,52,5)
+  bevel(g,iron,x,24,-61,10,9,172,4)
+  bevel(g,K,x,-14,-59,11,16,145,4)
+  for(let j=0;j<5;j++)box(g,steel,x,-16,-19-17*j,13,6,8,-.23)
+  for(const z of [18,-132])screw(g,i*35,6,z,4)
+ }
+ for(let i=0;i<5;i++)box(g,coal,0,-42,-82-15*i,44,7,9)
+}
+
+function xm25(g,kurz){
+ const sand=0xd6b97d
+ bevel(g,sand,0,0,23,89,96,330,13)
+ bevel(g,coal,0,5,-184,83,74,124,12)
+ barrel(g,iron,14,-276,37,119)
+ if(kurz){
+  bevel(g,iron,0,-26,-192,78,41,135,12)
+  for(const z of [-263,-280,-307])barrel(g,coal,14,z,41,9)
+ }else{
+  bevel(g,sand,0,25,-246,85,47,177,10)
+  bevel(g,iron,0,-80,-236,63,23,177,9)
+  for(const i of seiten){
+   rod(g,coal,[i*28,-79,-165],[i*28,-31,-133],12)
+   rod(g,coal,[i*28,-79,-302],[i*28,12,-322],12)
+   for(let j=0;j<6;j++)box(g,K,i*43,25,-174-26*j,4,18,14,-.19)
+  }
+ }
+ for(const i of seiten){
+  box(g,coal,i*45,14,29,5,11,247)
+  for(const z of [156,63,-96])screw(g,i*45,-16,z,6)
+  for(let j=0;j<4;j++)box(g,iron,i*44,-9,-152-17*j,5,38,8,.15)
+ }
+}
+
+const formen={fern:awm,g18:glock,xm25}
+export function gehaeuseBild(a,key){
+ const g=group(a.body)
+ g.name='Gehäuse · '+gehaeuse[a.id][key][0]
+ formen[a.id](g,key==='kurzrahmen')
+ return g
+}

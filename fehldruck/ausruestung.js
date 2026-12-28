@@ -5,7 +5,7 @@ const plätze=[1,2,0]
 export const slotIndex=n=>Number.isInteger(n)&&n>=1&&n<=3?plätze[n-1]:-1
 export const slotNumber=index=>plätze.indexOf(index)+1
 import {schaefte,laeufe,schlitten,muendungen,festeMündung,festerLauf,griffExtras,extras47,klappbar,neu47,
- schaftText,griffText,ausbauText} from './werkstatt-teile.js'
+ schaftText,griffText,ausbauText,gehaeuse} from './werkstatt-teile.js'
 export {klappbar,wirksamerSchaft,festeMündung} from './werkstatt-teile.js'
 const nurSeite=['sw500','c96','pistol','compact','revolver','eagle','taser','g18','b93']
 const mp=['mp9','fmg9','mp','mp5','uzi','p90','vector','mp7','bizon']
@@ -116,7 +116,7 @@ export function supports(id){
 }
 function extras(id,variant){
  if(variant==='prisma')return ['none','fine']
- return ['none',...(extras47[id]??[])]
+ return ['none',...(gehaeuse[id]?Object.keys(gehaeuse[id]):extras47[id]??[])]
 }
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 export function sperrgrund(id,c){
@@ -274,7 +274,7 @@ const visor={
  prism:['Prisma 4×','Vierfache Vergrösserung, engeres Sichtfeld.'],
  hybrid:['Hybrid','Rotpunkt und wegklappbare Vergrösserung.'],
  side:['Seitliches Mikrovisier','Zwischen Hauptoptik und seitlichem Rotpunkt kippen.'],
- thermal:['Wärmebild','Thermisches Bild mit zwei Vergrösserungen.'],
+ thermal:['Wärmebild','AC-130-Wärmebild mit hellen Konturen auf grauem Grund. 2× oder 5×.'],
  ring:['Leuchtring','Beleuchteter Ring für einzelne Harpunen.'],
  frame:['Zielrahmen','Rahmen für die vier Rohre. Die Zielsuche bleibt separat schaltbar.'],
  screen:['Schutzscheibe mit Füllstand','Die Anzeige folgt der verbleibenden Tankfüllung.'],
@@ -318,7 +318,7 @@ export function groups(g,variant=g.variant??null){
   o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':visor[v][0],
    g.akimbo?'Für die Einzelwaffe gespeichert. Bei Akimbo inaktiv.':v==='reflex'&&id==='gatling'?'Der Ring zeigt die Laufhitze an.':visor[v][1])))
  if(zusatzZoom(g.optic)){
-  const texte=g.optic==='side'?['Hauptoptik','Mikrovisier']:g.optic==='thermal'?['Übersicht','Vergrössert']:['Rotpunkt','Vergrösserung']
+  const texte=g.optic==='side'?['Hauptoptik','Mikrovisier']:g.optic==='thermal'?['Übersicht 2×','Vergrössert 5×']:['Rotpunkt','Vergrösserung']
   add('zoom',g.optic==='side'?'Anschlag':'Zoom',texte.map((k,j)=>o(j,k,g.akimbo?'Bei Akimbo inaktiv.':visor[g.optic][1])))
  }else if((fern.includes(id)||arsenal63[id])&&(g.optic??grundOptik(id))==='scope'){
   const values=arsenal63[id]?arsenal63[id].zoom.map(n=>n+'×'):id==='vss'?['2×','5×']:id==='fern'?['5×','10×']:id==='m82'?['4×','8×']:id==='bow'?['1,85×','3,3×']:variant==='prisma'?['3×','6×']:['2,4×','4,8×']
@@ -396,7 +396,10 @@ export function groups(g,variant=g.variant??null){
   angled:['Handstopp',g.akimbo?ruht:'Schnellere Rückkehr nach kurzen Folgen.'],
   bipod:['Zweibein','Ruhiger bei echter Auflage. Keine Wirkung in Bewegung.']
  })
- if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra','Ausbau',extras(id,variant),{
+ if(gehaeuse[id])beschlag('extra','Gehäuse',extras(id,variant),{
+  none:['Seriengehäuse','Ursprüngliche Gehäuseform.'],...gehaeuse[id]
+ })
+ else if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra','Ausbau',extras(id,variant),{
   ...ausbauText,
   none:['Standard','Bisherige Funktion.'],
   holder:[id==='taser'?'Kartuschenhalter':'Patronenhalter','Schnellerer Wechsel aus vorhandener Reserve.'],

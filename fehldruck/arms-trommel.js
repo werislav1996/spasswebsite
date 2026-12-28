@@ -7,6 +7,10 @@ import {behalten,menge} from './arms-ladung.js';
 const beidseits=[-1,1];
 // Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
 const form={
+ xm25:[-123,75,93,0xb49b71,0xd8b26d],fmg9:[-105,45,54,0x353d47,0x849099],
+ svd:[-113,55,75,0x493729,0xbc8951],m14ebr:[-118,63,76,0x394b58,0x88bfc2],
+ g28:[-110,58,75,0x76634b,0xd8b26d],sg550sn:[-111,56,74,0x365a4f,0x75bf93],
+ stgw57:[-114,62,79,0x4b4f52,0xb4bfc1],mp9:[-106,48,53,0x394b58,0x75bf93],
  g18:[-154,45,51,0x343d46,0x71dfcb],b93:[-149,41,48,0x52565b,0xce9257],
  mp7:[-166,52,56,0x344450,0xe49a47],shield:[-53,36,43,0x27515b,0x67e5c6],
  scar:[-109,62,72,0x81674d,0xf0be70],aug:[-114,65,62,0x566646,0xd4df80],
@@ -22,10 +26,12 @@ const form={
  carbine:[-91,49,75,0x373b41,0xdf7458],sg550:[-119,69,77,0x464f4a,0x85cfd0],
  akm:[-121,75,81,0x575550,0xcb9c64]
 };
-// Querlage der neuen Einzel- und Gurttrommeln. Der runde Deckel zeigt
-// zur freien Hand, die Öffnung des Gurtbehälters liegt unter dem letzten
-// gezeichneten Gurtglied. Die Halteposition gehört zum jeweiligen Modell.
+// Nur die quer eingebauten Rollen zeigen den Deckel zur freien Hand.
+// Alle anderen nutzen die Laufachse und ihren eigenen Greifpunkt am Rand.
+const laengsachse=new Set(['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
 const schacht={
+ xm25:[62,93],fmg9:[30,42],svd:[42,75],m14ebr:[42,75],
+ g28:[42,75],sg550sn:[42,75],stgw57:[42,75],mp9:[30,42],
  g18:[25,35],b93:[26,37],mp7:[29,40],shield:[25,34,94],
  scar:[37,58],aug:[34,54],famas:[33,54],vss:[32,47],
  rifle:[31,54],fern:[38,67],m82:[37,97],
@@ -49,7 +55,8 @@ export function querrolle(g,a,n){
  const gurt=!breite,leicht=id==='lmg',hand=['g18','b93','mp7','shield'].includes(id);
  const x=gurt&&!leicht?-58:0;
  const f=group(g,x,y,0);f.name=(gurt?'Gurttrommel · ':'Trommel · ')+id;
- f.rotation.y=-side*PI/2;
+ const laengs=laengsachse.has(id);
+ if(!laengs)f.rotation.y=-side*PI/2;
  barrel(f,c,0,0,r,d);
  grundplatte(f,r,b,c,gurt?steel:akzent);
  const noppen=gurt?12:id==='m82'?10:hand?6:8;
@@ -67,11 +74,11 @@ export function querrolle(g,a,n){
   legend(f,String(n),0,0,z,r*.57,r*.31,s<0?PI:0,0,'#ffdfaa');
   for(const i of beidseits)box(f,akzent,i*r*.44,-r*.52,z-s*3,6,12,3,0,0,i*.49);
  }
- const panel=group(f);panel.name='Sichtpatronen';panel.userData.felder=10;
+ const panel=group(f),felder=Math.min(10,n);panel.name='Sichtpatronen';panel.userData.felder=felder;
  // Ein gemeinsamer Zeichenbereich bedient die Schauöffnungen auf beiden
  // Seiten. Der erste Eintrag bleibt bis zur letzten Patrone sichtbar.
- for(let j=0;j<10;j++){
-  const t=(j/9-.5)*PI*1.08,xx=r*.629*Math.sin(t),yy=r*.629*Math.cos(t),fach=r*.071;
+ for(let j=0;j<felder;j++){
+  const t=(j/(felder-1)-.5)*PI*1.08,xx=r*.629*Math.sin(t),yy=r*.629*Math.cos(t),fach=r*.071;
   for(const s of beidseits){
    barrel(f,K,yy,(b+7.2)*s,fach*1.4,4,xx);
    barrel(panel,brass,yy,(b+9.4)*s,fach,2.2,xx);
@@ -108,8 +115,14 @@ export function querrolle(g,a,n){
  if(!leicht){
   const mund=group(g,gurt?-95:0,gurt?y+r+10:anschluss+1,0);mund.name='Zubringerpatrone';
   const l=gurt?54:tiefe-7;
-  barrel(mund,brass,0,0,5.1,l);barrel(mund,nickel,0,l/2,5.9,2);
-  oval(mund,akzent,0,0,-l/2,5,5,8);
+  const kaliber=id==='xm25'?10:5.1;
+  barrel(mund,brass,0,0,kaliber,l);barrel(mund,nickel,0,l/2,kaliber+.8,2);
+  oval(mund,akzent,0,0,-l/2,kaliber,kaliber,8);
+ }
+ if(laengs){
+  g.userData.plakette=[0,y-.48*r,b+9,0];
+  g.userData.unten=[0,y-r-7,0];
+  return [-side*(r+4),y-8,b*.42];
  }
  g.userData.plakette=[x-side*(b+8),y-.477*r,0,-side*PI/2];
  g.userData.unten=[x,y-r-7,0];

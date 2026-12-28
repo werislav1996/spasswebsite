@@ -362,14 +362,6 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(s.hof.luft)return
   }
   if(amPult(s)){adlerAnzeige(c,s,w,h,project,mobile,pad,opt);return}
-  const waerme=gun.optic==='thermal'&&!gun.akimbo&&s.w.aim>.72&&!s.w.outgoing&&!gun.under?.active&&!s.sw?.seat
-  if(waerme){
-   c.save()
-   c.fillStyle='#101f37a6';c.fillRect(0,0,w,h)
-   c.strokeStyle='#91fff1a3';c.lineWidth=1.1;c.beginPath();c.arc(mid,cy,Math.min(w,h)*.34,0,Math.PI*2);c.stroke()
-   text('WÄRMEBILD   '+(gun.zoom?'5×':'2×'),mid,cy-Math.min(w,h)*.25,12,mint)
-   c.restore()
-  }
   if(currentFocus?.key==='call'||f.call)paperDown=true
   if(!s.hof&&!s.op&&!s.practice&&!paperDown&&t<2.72){
    const n=clamp((t-2.25)/.47),height=Math.min(.8*h,w*1.02),width=height*800/1024
@@ -445,22 +437,6 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   for(const e of s.enemies){
    if(f.bossDead&&t-s.victoryAt>=5||!e.hp||e.drillAbsent||e.onCall||e.resigned||e.escaped||!deployed(s,e))continue
-   if(waerme){
-    const b=eyes(e),q=project(b)
-    if(q.visible&&clear(s,a,b,.02)&&smokeFree(s,a,b)&&gasClear(s,a,b)){
-     const brust={...b,y:b.y-.48},k=project(brust)
-     const d=clamp(Math.abs(k.y-q.y),4,h*.125)
-     c.save()
-     c.globalCompositeOperation='lighter'
-     for(const [ziel,faktor] of [[q,.53],[k,1.06]]){
-      if(!ziel.visible||ziel===k&&!clear(s,a,brust,.02))continue
-      const r=d*faktor,f=c.createRadialGradient(ziel.x,ziel.y,0,ziel.x,ziel.y,r)
-      f.addColorStop(0,'#ffeb8df0');f.addColorStop(.45,'#ff7035bd');f.addColorStop(1,'#d8371000')
-      c.fillStyle=f;c.fillRect(ziel.x-r,ziel.y-r,2*r,2*r)
-     }
-     c.restore()
-    }
-   }
    if((s.drill?.id==='folge'&&s.drill.target===e.id||e.markUntil>t)&&clear(s,a,eyes(e))&&smokeFree(s,a,eyes(e))&&gasClear(s,a,eyes(e))){
     const q=project({...e,y:e.y+2.04})
     if(q.visible)text(s.drill?'▼  '+(e.id+1):'◆  '+Math.ceil(e.markUntil-t),q.x,q.y,21,mint)

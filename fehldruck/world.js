@@ -1,3 +1,4 @@
+import {waermeVisier} from './swiss-waerme.js'
 import {einrichtungBild} from './world-einrichtung.js';
 import {annahme} from './world-annahme.js'
 import {staffWing} from './world-personal.js'
@@ -163,7 +164,7 @@ export function buildWorld(scene){
   return {surveillance,update(s,dt=0,options={}) {
     const f=s.flags||{};
     const phase=machineClock(s);
-    uniforms.tick.value=phase;
+    uniforms.infrarot.value=+waermeVisier(s);uniforms.tick.value=phase;
     uniforms.blackout.value=+!!f.power;
     uniforms.staff.value.set(+!!f.staffDark,+!!f.staffLamp);
     // Gleiches Nachlassen an den Figuren im direkten Umfeld der Leuchte.

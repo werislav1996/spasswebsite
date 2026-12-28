@@ -1,0 +1,119 @@
+// node tests/werkstatt-umbau.mjs
+import assert from 'node:assert/strict'
+import './swiss-three.mjs'
+import {newGame} from '../mission.js'
+import {restore} from '../save.js'
+import {makeGun,current,commitConfig,updateWeapons} from '../weapons.js'
+import {capacity,config,fitsSlot,groups,validConfig} from '../ausruestung.js'
+import {gehaeuse,schaefte} from '../werkstatt-teile.js'
+import {decodeProfiles} from '../werkstatt-profil.js'
+import {waermeVisier,waermeSicht,waermePerson} from '../swiss-waerme.js'
+
+globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
+const {benchModel}=await import('../arms.js')
+const neu=['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','pkm']
+const modelle=Object.keys(schaefte)
+assert.equal(modelle.filter(id=>capacity({id,magazine:'drum'})).length,34)
+assert.deepEqual(Object.keys(gehaeuse).sort(),['fern','g18','xm25'])
+function start(id){
+ const s=newGame(false,'tower'),w=s.w
+ w.slot=fitsSlot(id,1)?1:0
+ s.startSide=w.slot?'pistol':id
+ s.startGuns=[w.slot?id:'mp','lever']
+ w.slots=[s.startSide,...s.startGuns].map(makeGun)
+ s.t=2
+ return s
+}
+function speichern(s){
+ const q=restore(JSON.stringify(s),s.op)
+ assert(q,current(s.w).id+' Spielstand')
+ assert.deepEqual(current(q.w),current(s.w))
+ assert.deepEqual(q.w.install,s.w.install)
+ return q
+}
+let anzahl=0
+for(const id of [...neu,'mp9','g18']){
+ const serie=makeGun(id),teile=groups(serie),wahl=teile.find(k=>k.label==='Gehäuse')
+ const formen=Object.keys(gehaeuse[id]||{})
+ if(formen.length){
+  assert.equal(formen.length,2)
+  assert.deepEqual(wahl.options.map(o=>o.value),['none',...formen])
+ }else assert(!wahl)
+ assert(!validConfig(serie,null,{...config(serie),extra:'unbekannt'}))
+ for(const extra of [...formen,'none']){
+  const c={...config(serie),extra,schaft:'none',magazine:id==='pkm'?'standard':'drum'}
+  assert(validConfig(serie,null,c),id+' '+extra)
+  const mods={[id]:{config:c}}
+  assert.deepEqual(decodeProfiles({version:9,mods}),mods)
+  const b=benchModel(id,c),find=k=>b.getObjectByName(k)
+  if(formen.length){
+   assert.equal(!!find('Seriengehäuse'),extra==='none')
+   for(const k of formen)assert.equal(!!find('Gehäuse · '+gehaeuse[id][k][0]),extra===k)
+   const serie=benchModel(id),anker='Anker · Mündungsaufsatz'
+   assert(find(anker).position.equals(serie.getObjectByName(anker).position),id+' Mündung')
+  }
+  assert(!find('Serienschaft')&&!find('Schulterstütze'),id)
+  if(neu.includes(id))assert(find('Abschlusskappe'),id)
+  if(c.magazine==='drum'){
+   const trommel=find('Magazin · drum').getObjectByName('Trommel · '+id)
+   assert(trommel,id)
+   if(id!=='g18')assert.equal(trommel.rotation.y,0,id+' Längsachse')
+  }
+  const s=start(id),w=s.w,g=current(w),bestand=g.mag+g.reserve
+  assert(commitConfig(w,c,s.t),id)
+  const dauer=w.install.duration
+  for(const zeit of [.21,.45,.39]){
+   s.t+=zeit*dauer
+   updateWeapons(s,{},zeit*dauer)
+   speichern(s)
+  }
+  assert(!w.install)
+  assert.deepEqual(config(current(w)),c)
+  assert.equal(current(w).mag+current(w).reserve,bestand,id)
+  anzahl++
+ }
+}
+const optiken=modelle.filter(id=>groups(makeGun(id)).some(k=>k.key==='optic'&&k.options.some(o=>o.value==='thermal')))
+assert.deepEqual(optiken.sort(),['fern','g28','m82','quad','s18'])
+for(const id of optiken){
+ const s=start(id),w=s.w,g=current(w)
+ g.optic='thermal'
+ for(const zoom of [0,1]){
+  g.zoom=zoom
+  assert(validConfig(g,null,config(g)))
+  w.aim=.7
+  assert(!waermeVisier(s))
+  w.aim=1
+  assert(waermeVisier(s))
+  const label=groups(g).find(k=>k.key==='zoom').options[zoom].label
+  assert(label.includes(zoom?'5×':'2×'))
+  assert(waermeSicht(s,{fov:63}))
+  for(const key of ['outgoing','inspect','install']){
+   w[key]={}
+   assert(!waermeVisier(s),key)
+   w[key]=null
+  }
+  for(const seat of ['tank','ac']){
+   s.sw={seat}
+   assert(!waermeVisier(s))
+   assert.equal(waermeSicht(s,{fov:53}),seat==='ac')
+   assert(!waermeSicht(s,{fov:54}))
+  }
+  delete s.sw
+ }
+ g.optic='scope'
+ assert(!waermeVisier(s))
+}
+// Der gleiche Körper bleibt tiefengeprüft und erhält nach dem Absetzen
+// sein bisheriges Material zurück, auch wenn er inzwischen abgekühlt ist.
+const figur=new THREE.Group(),mesh=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial())
+const stoff=mesh.material
+mesh.geometry.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1],3))
+figur.add(mesh)
+waermePerson(figur,true,{hp:10},1)
+assert(mesh.material.depthTest&&mesh.material.uniforms.warm.value===1)
+waermePerson(figur,true,{hp:0,dead:1},3)
+assert(mesh.material.uniforms.warm.value<.1)
+waermePerson(figur,false)
+assert.equal(mesh.material,stoff)
+console.log(anzahl+' Umbauten mit Zwischenständen und '+optiken.length+' Wärmebildvisiere geprüft')

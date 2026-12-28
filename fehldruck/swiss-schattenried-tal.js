@@ -28,8 +28,7 @@ function relief(k,c){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(punkte,3))
   g.setAttribute('ton',new T.Float32BufferAttribute(farben,3))
-  // haut() ergänzt bei swiss10 die Deklaration für infrarot. Das Uniform
-  // gehört wie bei allen Instanzen zum Kit und wechselt beim Aufstehen zurück.
+  // Wie die Gebäude nutzt auch der Hang den Wärmebildschalter der Karte.
   const mat=new T.ShaderMaterial({
    side:T.DoubleSide,uniforms:k.uniforms,
    vertexShader:`
@@ -40,6 +39,7 @@ function relief(k,c){
      gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
     }`,
    fragmentShader:`
+    uniform float infrarot;
     varying vec3 farbe,ort;
     void main(){
      float d=distance(cameraPosition,ort);

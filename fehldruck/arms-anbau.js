@@ -1,3 +1,4 @@
+import {gehaeuseBild} from './arms-gehaeuse.js';
 import {magazin63} from './arms-arsenal63.js';
 // Beschläge montierter Exemplare. Das Grundmodell und seine Varianten
 // teilen die Aufnahme. Die zweite Hand besitzt eigene bewegliche Teile.
@@ -119,6 +120,7 @@ function stuetze(a,k){
 }
 function ausbau(a,k){
  const {id,body}=a;
+ if(a.serienRahmen)return gehaeuseBild(a,k);
  const neu=spezialteil(a,k);if(neu)return neu;
  if(k==='fine'){
   const p=teil(a.scope,'Feinabsehen',0,75,-97);ring(p,mint,0,0,0,36,3);ring(p,mint,0,0,8,36,2);
@@ -196,6 +198,7 @@ export function ausstatten(a,g,w){
  if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
  if(a.quick)a.quick.visible=extra==='speedloader';
  for(const k in a.supports)a.supports[k].visible=support===k&&(!g.akimbo||k==='fold');
+ if(a.serienRahmen)a.serienRahmen.visible=!a.extras[extra];
  for(const k in a.extras)a.extras[k].visible=extra===k;
  if(id==='famas')a.supports.bipod.visible=true;
  if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');

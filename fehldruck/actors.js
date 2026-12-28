@@ -10,7 +10,8 @@ import {auftrag} from './dienstplan.js'
 import {benchModel} from './arms.js'
 import {variantFor} from './weapons.js'
 import {ankleiden} from './dienst-bekleidung.js'
-import {waermePerson} from './swiss-waerme.js'
+import {gasClear} from './wirkung.js'
+import {waermePerson,waermeSicht} from './swiss-waerme.js'
 import {faceRig,appearance,expression,profileFor,detailFor} from './dienst-gesichter.js'
 import {uniforms,fatigues,seams,wear,hardware} from './dienst-modelle.js'
 import {duty,posts,sweep,rank,role,gunProfile,emptyHanded,deployed} from './dienst.js'
@@ -1351,6 +1352,8 @@ export function cast(scene,images,s,stage=scene){
  select(s)
  function update(s,dt,options={}){
   const {t,flags:f,p}=s
+  const infrarot=waermeSicht(s,options.camera)
+  const auge=infrarot&&s.sw?.seat!=='ac'?eyes(p):null
   const kamera=options.spielansicht&&(s.sw||s.hof)&&options.camera
   if(kamera)bildfeld.setFromProjectionMatrix(projektion.multiplyMatrices(kamera.projectionMatrix,kamera.matrixWorldInverse))
   for(const e of s.enemies){
@@ -1382,7 +1385,12 @@ export function cast(scene,images,s,stage=scene){
    if(r.root.visible){
     setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
     pose(r,e,t,e.fetch&&s.enemies[e.fetch.from]?.drop,s.enemies[e.assisting],f.bossDead?s.victoryAt+5:null,e.gang?.schulter??followTurn(e,t),s,options);aimLight(r,s)
-    if(s.sw?.seat==='ac'&&options.camera?.fov<=53)waermePerson(r.root,true,e,t)
+    if(infrarot){
+     // Wände und teilweise Deckung schneidet der Tiefenpuffer pro Pixel.
+     // Rauch und Gas besitzen keine geschlossene Oberfläche.
+     const ziel=auge&&eyes(e)
+     if(!auge||smokeFree(s,auge,ziel)&&gasClear(s,auge,ziel))waermePerson(r.root,true,e,t)
+    }
     if(e.verschüttet){
      const u=clamp((s.kranZeit-e.quetschZeit)/.114)
      r.root.scale.y=1-u*.96;r.root.position.y=e.y-.08*u

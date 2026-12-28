@@ -110,7 +110,7 @@ export function pose63(a,g,v){
   f.led.visible=!!g.mag;f.led.scale.y=Math.max(.001,g.mag/v.cap)
   f.display.rotation.x=.092*pruefen+.052*Math.sin(Math.PI*(v.optic||0))
  }else if(id==='fmg9'){
-  const frei=g.muzzle==='standard'&&g.magazine==='standard'&&g.optic==='iron'
+  const frei=g.schaft!=='none'&&g.muzzle==='standard'&&g.magazine==='standard'&&g.optic==='iron'
   const hub=ramp(view.drop,side<0?.09:.015,side<0?.92:.81)
   if(!g.geklappt&&!view.install)a.schulter.fold.rotation.y=side*hub*(frei?2.85:1.18)
   f.buegel.rotation.x=(frei?-.66:-.16)*hub

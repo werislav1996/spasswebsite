@@ -397,7 +397,7 @@ export function fernblick(scene){
     float gloss=.065+.071*q.x-.047*q.y;
     float band=step(1.014,r)*(1.-step(1.051,r));
     float shine=step(1.043,r)*(1.-step(1.052,r));
-    vec3 rim=kind==2.?vec3(.96,.69,.32):kind==3.?vec3(.85,.68,.43):vec3(.46,.49,.47);
+    vec3 rim=kind==2.?vec3(.74):kind==3.?vec3(.85,.68,.43):vec3(.46,.49,.47);
     gl_FragColor=vec4(ink+vec3(band*gloss)+shine*rim,blend*.98);return;
    }
    vec2 a=abs(q);
@@ -433,7 +433,7 @@ export function fernblick(scene){
    if(kind==4.)mark=max(mark,(1.-smoothstep(.002,.003+f,abs(r-.155)))*step(-.14,q.y));
    float tint=.041+.55*smoothstep(.78,1.,r)+.053*zoom;
    vec3 rgb=mix(vec3(.12,.22,.24),ink,mark);
-   rgb=mix(rgb,kind==2.?vec3(.19,1.,.84):vec3(1.,.163,.047),led);
+   rgb=mix(rgb,kind==2.?vec3(1.):vec3(1.,.163,.047),led);
    gl_FragColor=vec4(rgb,max(tint,max(led,mark))*blend);
   }`});
  const lens=new T.Mesh(new T.PlaneGeometry(2,2),material);

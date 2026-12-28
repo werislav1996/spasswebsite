@@ -8,7 +8,7 @@ export const schaefte={...feld63('stock'),
  mp:['factory','telescopic','none'],mp5:['factory','telescopic','none'],uzi:['wire','none'],
  carbine:['factory','telescopic','skeleton','none'],sg550:['factory','fold','brace','none'],akm:['factory','fold','skeleton','none'],
  lever:['factory','light','pad','none'],lmg:['factory','pad'],gatling:['body'],
- rifle:['factory','light','precision','brace'],fern:['factory','precision','pad','brace'],
+ rifle:['factory','light','precision','brace'],fern:['factory','precision','pad','brace','none'],
  m82:['factory','heavy','brace','pad'],bow:['factory','light','brace'],
  pump:['factory','telescopic','none'],double:['factory','light','none'],rotation:['factory','fold','pad','none'],
  gl:['factory','fold','none','pad'],sechser:['factory','skeleton','pad'],rocket:['factory','pad','heavy'],
@@ -69,6 +69,22 @@ export const griffExtras={...feld63('griff'),
  g18:['tape'],b93:['wood'],p90:['recess'],vector:['rubber'],mp7:['rubber'],bizon:['contour'],
  scar:['rubber'],aug:['tape'],famas:['tape'],g36c:['rubber'],vss:['contour'],spas:['rubber'],
  aa12:['wide'],m60:['wide'],mg42:['wood'],harpoon:['wet']
+}
+// Diese Modelle hatten keinen Ausbau. Derselbe gespeicherte Platz bleibt
+// unabhängig von Schaft, Lauflänge, Optik, Griff und Magazin.
+export const gehaeuse={
+ fern:{
+  kurzrahmen:['Kurzes Chassis','Schlanker Vorderschaft mit freiliegendem Lauf. Mit oder ohne Schulterstütze.'],
+  sportchassis:['Präzisionsrahmen','Langes, offenes Chassis mit durchgehender Unterkante.']
+ },
+ g18:{
+  kurzrahmen:['Offener Rahmen','Kurzer, abgestufter Vorderbau mit freier Laufpartie.'],
+  karabiner:['Karabinergehäuse','Durchgehender Rahmen mit breiter Front und Ausschnitten am Griff.']
+ },
+ xm25:{
+  kurzrahmen:['Kompaktgehäuse','Kurze, abgerundete Front und eine ausgesparte Unterseite.'],
+  langrahmen:['Langrahmen','Langer Vorderbau mit tiefem, offenem Griffbogen.']
+ }
 }
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],

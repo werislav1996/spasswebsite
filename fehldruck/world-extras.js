@@ -1,3 +1,4 @@
+import {waermeVisier} from './swiss-waerme.js'
 import {sonderbauteil,sonderfluegel} from './world-sonderbau.js'
 import {einbau,auslage,betrieb} from './world-betrieb.js'
 import {regalBild} from './world-damage.js'
@@ -419,7 +420,7 @@ export function buildEdition(scene,id,images){
  printLight(root,k,id)
  weather(root,k,id,moving)
  function animate(s,u=0,options={}){
-  k.uniforms.tick.value=s.t+u*6
+  k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t+u*6
   k.uniforms.details.value=options.low||options.mobile?.32:1
   const active=s.stage>=1&&s.stage<=4?pending(s):[]
   for(const fn of moving)fn(s,active,u,options)

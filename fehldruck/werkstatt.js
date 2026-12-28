@@ -2,7 +2,7 @@ import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
 // einer Waffe wird getrennt von der Munition laufender Spielstände gehalten.
 import {groups,validConfig,waehleTeil,config,festeMündung,muendungsText} from './ausruestung.js'
-import {festerLauf} from './werkstatt-teile.js'
+import {festerLauf,gehaeuse} from './werkstatt-teile.js'
 import {ansichten,sichtbareTeile,trenneSchild} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
 import {modelle as ids,modellsuche,fundTreffer} from './werkstatt-suche.js'
@@ -264,7 +264,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide'].includes(row.key)){
+   }else if(['barrel','muzzle','carrier','slide'].includes(row.key)||row.key==='extra'&&gehaeuse[id]){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }
@@ -347,6 +347,7 @@ export function attachBench(onclose,testen,vorschau){
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   const integriert=muendungsText(id,active)
   el('Action').textContent=ansicht?ansichten.find(v=>v.value===ansicht).hint:
+   g.optic==='thermal'?'AC-130-Wärmebild · M wechselt zwischen 2× und 5×.':
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
@@ -358,7 +359,7 @@ export function attachBench(onclose,testen,vorschau){
     k31:'Die Verschlusshand zieht gerade zurück. Von oben mit Ladehilfe nachfüllen.',
     pkm:'Rechts zuführen. Gurt abheben, Kasten wechseln und den Deckel schliessen.',
     flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
-    fern:'Nach dem Auswurf schliesst die Hand den Verschluss. B wechselt zwischen 5× und 10×.',
+    fern:'Nach dem Auswurf schliesst die Hand den Verschluss. Mit Zielfernrohr wechselt M zwischen 5× und 10×.',
     flamer:spec.cap+' Einheiten. B verbreitert die Front bei doppeltem Verbrauch.',
     bar:'Der schwere Schlag reicht weiter und braucht mehr Zeit zum Ausholen.',
     bow:'Nach jedem Schuss spannt die Stützhand die Sehne.',

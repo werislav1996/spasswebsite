@@ -154,7 +154,8 @@ function standard(a,witness,n,y,z){
 }
 function pistole(a,{ironSights,witness}){
  const g=a.body,italien=a.id==='b93',front=italien?217:174,p=a.slide=teil(g,'Schlitten');
- bevel(g,italien?schiefer:K,0,-14,30-front*.5,39,28,front+3,6);
+ const rahmen=italien?g:(a.serienRahmen=teil(g,'Seriengehäuse'));
+ bevel(rahmen,italien?schiefer:K,0,-14,30-front*.5,39,28,front+3,6);
  bevel(p,italien?iron:coal,0,10,27-front*.5,42,35,front+3,italien?10:4);
  if(italien){
   for(const i of linksRechts){
@@ -166,7 +167,7 @@ function pistole(a,{ironSights,witness}){
  }else{
   box(p,steel,0,28,-52,29,2,48);box(p,K,0,29,-45,23,2,35);
   for(let j=0;j<4;j++)box(p,K,0,28,-95-12*j,15,3,7);
-  for(let i=0;i<6;i++)box(g,iron,0,-28,-84-12*i,32,4,8);
+  for(let i=0;i<6;i++)box(rahmen,iron,0,-28,-84-12*i,32,4,8);
   box(g,red,-22,-13,-33,3,5,15);
  }
  rippen(p,K,21,10,21,italien?10:7,5,24,2,italien?-.26:.05);

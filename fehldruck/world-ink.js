@@ -26,6 +26,7 @@ void main() {
 const source=id=>'fixture['+lamps.findIndex(b=>b.damageId===id)+']';
 const FRAG=`
 uniform sampler2D sheet;
+uniform float infrarot;
 uniform float tick,blackout,halt,details;
 uniform vec3 weather;
 uniform vec2 circuits,staff;
@@ -213,6 +214,13 @@ void main(){
       if(abend)light*=.73;
     }
   }
+   if(infrarot>.5){
+    float t=.084+.46*dot(c,vec3(.27,.59,.14))+.058*n.y+.033*n.x;
+    t+=.025*(hash(floor(world.xz*3.))-.5);
+    if(mode==12.)t=.92;
+    if(mode==24.)t=.71+.15*dot(n,normalize(cameraPosition-world))+.075*n.y+.055*n.x+.14*sqrt(dot(dye.rgb,vec3(.25,.62,.13)));
+    gl_FragColor=vec4(vec3(t),alpha);return;
+   }
   c*=light;
   float fog=weather.x==4.?smoothstep(42.,149.,d):smoothstep(10.,82.,d);
   if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(59.,115.,d));
@@ -228,7 +236,7 @@ export function pressKit(scene) {
   const tiles=new Map(),zusatz=new WeakMap();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+  const uniforms={infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:FRAG,uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;

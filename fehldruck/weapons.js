@@ -257,7 +257,7 @@ export function hauptSpec(w,g=current(w),hand){
   if(g.extra==='frame')a={...a,ads:a.ads*.89};
   const gross=['long','extra','pack','coupled'].includes(g.magazine),leicht=g.magazine==='light'||g.magazine==='box';
   if(g.magazine==='drum'){
-    const kurz=['compact','eagle','pistol','g18','b93','shield'].includes(g.id),mp=['mp','mp5','uzi','mp7'].includes(g.id);
+    const kurz=['compact','eagle','pistol','g18','b93','shield'].includes(g.id),mp=['mp','mp5','uzi','mp7','mp9','fmg9'].includes(g.id);
     const faktor=kurz?1.25:mp?1.27:1.30;
     a={...a,ads:a.ads*(kurz?1.12:mp?1.14:1.16),empty:a.empty*faktor,tactical:a.tactical*faktor};
   }

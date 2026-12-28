@@ -2,7 +2,7 @@
 :root{--paper:#f4f0df;--ink:#121315;--red:#c32523;--mint:#84f2e4;--safe:max(14px,env(safe-area-inset-left));color:var(--paper);font:16px Text,Arial,sans-serif;background:var(--ink)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{width:100%;height:100%;margin:0;overscroll-behavior:none;overflow:hidden}body{user-select:none;touch-action:none;-webkit-user-select:none}
 [hidden]{display:none!important}#view,#overlay,#game,.veil,#menu,#credits,#touch,#puzzle{position:absolute;inset:0;width:100%;height:100%}
-#game,#overlay,#touch{pointer-events:none}#view{display:block}#game{cursor:crosshair}
+#game,#overlay,#touch{pointer-events:none}#view{display:block}#view.waermevisier{filter:grayscale(1)}#game{cursor:crosshair}
 button,a{display:block;font:clamp(19px,3.1vh,30px)/1.12 Block,Impact,sans-serif;text-transform:uppercase;text-decoration:none;text-align:left;color:inherit;background:transparent;border:0;padding:.41em .7em;cursor:pointer;letter-spacing:.018em}
 button:focus-visible,a:focus-visible{outline:3px solid #14978e;outline-offset:2px}button>b{float:right;font-family:monospace}.red{background:var(--red)!important;color:white!important}
 button:hover,a:hover{background:#ded9cc!important;color:var(--ink)!important}button:active,a:active{transform:translateY(2px)}

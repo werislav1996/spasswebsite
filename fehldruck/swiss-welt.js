@@ -1,3 +1,4 @@
+import {waermeSicht} from './swiss-waerme.js'
 import {wegzeichen} from './swiss-wegzeichen.js'
 import {deckhaut} from './swiss-belaege.js'
 import {standPruefung} from './swiss-marktstand.js'
@@ -342,7 +343,7 @@ export function buildSwiss(scene,map,images,camera){
   update(s,dt,options={},blick){
    sichtbar(s,blick)
    k.uniforms.tick.value=options.motion?0:s.t
-   if(k.uniforms.infrarot)k.uniforms.infrarot.value=+(s.sw?.seat==='ac'&&camera?.fov<=53)
+   k.uniforms.infrarot.value=+waermeSicht(s,camera)
    k.uniforms.details.value=options.low||options.mobile?.32:1
    for(const f of bewegt)f(s,options)
   },

@@ -1,3 +1,13 @@
+// Die Fernstation schaltet über das Kamerafeld, das Gewehr über den
+// Anschlag. Auch bei schmalen Bildschirmen bleibt die Zoomstufe unabhängig.
+export function waermeVisier(s){
+ const w=s.w,g=w?.slots?.[w.slot]
+ return !!(s.mode==='play'&&g?.optic==='thermal'&&w.aim>.74&&!g.akimbo&&
+  !g.under?.active&&!w.outgoing&&!w.inspect&&!w.install&&!s.montage&&!s.sw?.seat&&
+  !s.sw?.adlerauge?.drohnen?.aktiv&&!s.hof?.luft)
+}
+export const waermeSicht=(s,kamera)=>s.sw?.seat==='ac'?kamera?.fov<=53:waermeVisier(s)
+
 // Dieselbe Geometrie, Projektion und Tiefenprüfung wie in der normalen Szene.
 // Der Grauwert wird vor der Rasterung je Fläche berechnet. Kein zweiter Bildpass.
 // Unveränderliche Helligkeitsstufen teilen nur ihr Shaderprogramm. Weder

@@ -5,7 +5,7 @@ assert.deepEqual(neu63,neu16)
 assert.equal(new Set(alle63).size,63)
 assert.equal(alt47.length,47)
 const preise=[3200,2400,950,1450,1550,1700,1600,1000,1150,1350,900,1500,1750,1000,1850,650]
-const groessen=[[5,10],[4,6],[20,30],[10,15],[20,25],[10,20],[10,20,10],[10],[6],[24,12],[15,30],[7],[45,45],[5],[100,50,150],[10]]
+const groessen=[[5,10],[4,6,8],[20,30,42],[10,15,24],[20,25,40],[10,20,30],[10,20,10,30],[10],[6],[24,12,36],[15,30,45],[7],[45,45],[5],[100,50,150],[10]]
 for(const [i,id] of neu16.entries()){
  const p=arsenal63[id]
  assert.equal(p.preis,preise[i]);assert.deepEqual(Object.values(p.magazine),groessen[i])

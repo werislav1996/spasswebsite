@@ -1,6 +1,6 @@
 # FEHLDRUCK · Modelle, Ausbauten und Fundorte
 
-[Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
+[Neue Gehäuse, Schäfte und Trommeln](WAFFENWERKSTATT-2.0.md#bereits-umgesetzt) · [Bedienung und Nachladen](WAFFEN.md) · [Bewegungen und Handgriffe](BEWEGUNGEN.md) · [Fokus](FOKUS.md)
 
 Die 3D-Werkstatt führt **63 Grundmodelle**. Der Schiessstand hat **64 Einträge**, weil sich die Doppel-Korrex dort direkt ziehen lässt. Dazu kommen sechs freischaltbare Varianten. Im Einsatz öffnet **U** die Materialausgabe für das gezogene Exemplar. **B** bedient dessen Feuerart oder Sonderfunktion.
 
