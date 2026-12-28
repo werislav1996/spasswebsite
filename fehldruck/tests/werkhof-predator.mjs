@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {werkhofStart,hofEingabe,hofSchritt,starten} from '../werkhof.js'
-import {startLuft,fussgegner,prognose} from '../werkhof-luft.js'
+import {startLuft,fussgegner,prognose,blick} from '../werkhof-luft.js'
 import {verzeichnis} from '../werkhof-wellen.js'
 import {fahrzeug,fahrdienst} from '../werkhof-fahrzeuge.js'
 
@@ -42,23 +42,26 @@ for(const fps of [15,30,60,144]){
   }
   bisEinschlag({fire:true});zeiten.push(h.zeit)
   assert.equal(h.quittung.text,'Treffer');assert.equal(e.hp,0)
-  assert.equal(a.vorrat,2);assert.equal(a.grund,'Lädt')
+  assert.equal(a.frei,0);assert.equal(a.grund,'Lädt')
   assert.equal(ereignisse.filter(e=>e.type==='shot').length,1)
   assert.equal(ereignisse.filter(e=>e.type==='boom'&&e.id==='rocket').length,1)
   hofSchritt(s,dt,still);hofSchritt(s,dt,still)
   assert.equal(h.verdient,50);assert.equal(s.stats.kills,1)
-  nah(a.schuss,6+dt)
-  tick(klick,a.schuss-h.zeit);assert.equal(a.vorrat,2)
-  tick();tick(klick);assert.equal(a.vorrat,1)
+  nah(a.schuss,10+dt)
+  tick(klick,a.schuss-h.zeit);assert(!a.flug)
+  tick();tick(klick);assert(a.flug)
   assert.equal(a.flug.speed,21);assert(!a.flug.boost)
   const vor=prognose(s)
   tick({dx:.08,dy:-.09});tick(klick)
   const nach=prognose(s)
   assert(nach.x>vor.x+1&&nach.z>vor.z+1)
   bisEinschlag();tick({},a.schuss-h.zeit);tick(klick)
-  bisEinschlag();assert.equal(a.grund,'Keine Ladung')
-  tick(klick,7);assert.equal(a.vorrat,0);assert(!a.flug)
-  tick({},30-h.zeit);assert(!h.luft);nah(h.bereit.predator,60)
+  bisEinschlag();assert.equal(a.grund,'Lädt')
+  tick(klick,a.schuss-h.zeit-.001);assert(!a.flug)
+  tick({},.001);assert.equal(a.frei,1);tick(klick)
+  assert(a.flug&&h.zeit>30)
+  assert.equal(ereignisse.filter(e=>e.type==='shot').length,4)
+  tick({cancel:true});assert(!h.luft);nah(h.bereit.predator,h.zeit+30)
  }
  assert(zeiten[1]<zeiten[0]*.65)
  console.log(fps+' Hz · normal / Boost in s',zeiten.map(n=>+n.toFixed(3)))
@@ -74,7 +77,7 @@ for(const fps of [15,30,60,144]){
   e[feld]=true;assert(!fussgegner(s,e));delete e[feld]
  }
  e.faction='ally';tick(klick);assert.equal(a.grund,'Person geschützt')
- assert.equal(a.vorrat,3);delete e.faction
+ assert(!a.flug);assert.equal(a.schuss,0);delete e.faction
  s.clouds.push({x:0,y:0,z:-10,until:4,rauch:true})
  tick();assert.equal(a.schluessel,null);assert.equal(a.frei,1)
  s.clouds.length=0;tick();assert.equal(a.schluessel,'person/0')
@@ -124,3 +127,29 @@ for(const fps of [15,30,60,144]){
  assert(ereignisse.find(e=>e.type==='boom').pos.y>4)
 }
 console.log('OK · Werkhof West · Erkennung, freie Einschläge, Steuerung, Boost, Deckung, Credits und Einsatzzeit')
+
+{
+ const {s,a,tick}=probe()
+ tick({aim:true});assert.equal(blick(s.hof).fov,16)
+ tick();assert.equal(blick(s.hof).fov,48)
+ tick({...klick,aim:true});assert(a.flug);assert.equal(blick(s.hof).fov,16)
+}
+
+// Der Countdown bleibt während Flug und Boost sichtbar.
+{
+ const {hofZeichen}=await import('../werkhof-anzeige.js')
+ const {s,h,tick}=probe(),texte=[],farben=[]
+ const c=new Proxy({measureText:t=>({width:t.length*7}),fillText:t=>texte.push(t),
+  stroke(){farben.push(this.strokeStyle)}},{get:(obj,key)=>obj[key]??still})
+ function bild(){
+  texte.length=farben.length=0
+  hofZeichen(s,c,844,390,()=>({x:422,y:195,visible:true}),still,still,true)
+ }
+ bild();assert(farben.includes('#ff8068'));assert(texte.includes('BEREIT · ∞'))
+ tick(klick);bild();assert(texte.includes('LÄDT · 10 s'))
+ tick();tick(klick);bild();assert(texte.includes('BOOST')&&texte.includes('LÄDT · 10 s'))
+ tick({cancel:true});assert(startLuft(s,'ac'));bild()
+ assert(farben.includes('#ff8068')&&texte.includes('▶ MINIGUN HE'))
+ assert(texte.includes('SPRENG')&&texte.includes('SCHWER'))
+ h.stoerung=h.zeit+1;bild();assert(!farben.includes('#ff8068'))
+}

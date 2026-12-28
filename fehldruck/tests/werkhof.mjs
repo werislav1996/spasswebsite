@@ -43,11 +43,11 @@ for(const erste of ['ac','predator'])for(const fps of [30,144]){
   while(h.zeit+1/fps<t-1e-8)tick(s,1/fps,{slowPress:true})
   tick(s,t-h.zeit);nah(h.zeit,t)
  }
- bis(29.99);assert.equal(h.luft.art,erste);bis(30);assert(!h.luft);nah(h.bereit[erste],60)
+ bis(31);assert.equal(h.luft.art,erste);assert(endeLuft(s));nah(h.bereit[erste],61)
  assert(!startLuft(s,erste));assert(startLuft(s,zweite))
- bis(59.99);assert.equal(h.luft.art,zweite);assert(!startLuft(s,erste))
- bis(60);assert(!h.luft);nah(h.bereit[zweite],90);assert(startLuft(s,erste))
- assert(endeLuft(s));assert(!endeLuft(s));bis(89.99);assert(!startLuft(s,zweite));bis(90);assert(startLuft(s,zweite))
+ bis(62);assert.equal(h.luft.art,zweite);assert(!startLuft(s,erste))
+ assert(endeLuft(s));nah(h.bereit[zweite],92);assert(startLuft(s,erste))
+ assert(endeLuft(s));assert(!endeLuft(s));bis(91.99);assert(!startLuft(s,zweite));bis(92);assert(startLuft(s,zweite))
 }
 {
  const s=neu(),h=s.hof;starten(s);pult(s);startLuft(s,'ac')
@@ -64,23 +64,23 @@ for(const erste of ['ac','predator'])for(const fps of [30,144]){
  for(let k=0;k<16;k++)step(s,{x:1,z:1,slowPress:true,fire:true,pressed:k===0},dt)
  assert.deepEqual([s.p.x,s.p.z,s.w.slots[0].mag],pos)
  const a=h.luft,q=a.flug,alt=prognose(s)
- assert(q&&a.vorrat===2);assert.equal(blick(h).y,q.pos.y)
+ assert(q&&a.schuss>10);assert.equal(blick(h).y,q.pos.y)
  tick(s,dt,{dx:.1,dy:-.12});const ziel=prognose(s)
  assert(ziel.x>alt.x+1&&ziel.z>alt.z+1)
  for(let j=0;j<400;j++)tick(s,dt)
  assert(!a.flug);assert.equal(h.luft,a)
- tick(s,dt,{pressed:true});assert.equal(a.vorrat,2)
+ tick(s,dt,{pressed:true});assert(!a.flug)
  for(let n=1;n>=0;n--){
   a.x=0;a.z=8;tick(s,a.schuss-h.zeit-.001)
-  tick(s,.001,{pressed:true});assert.equal(a.vorrat,n);assert(prognose(s).y>4)
+  tick(s,.001,{pressed:true});assert(a.flug);assert(prognose(s).y>4)
   for(let j=0;j<350;j++)tick(s,dt)
   assert.equal(h.hp,1000)
  }
- tick(s,4,{pressed:true});assert(!a.flug);assert.equal(a.vorrat,0)
+ tick(s,4,{pressed:true});assert(!a.flug);assert.equal(a.grund,'Lädt')
 }
 {
  const s=neu(),h=s.hof;pult(s);starten(s);startLuft(s,'predator')
- tick(s,29.91);tick(s,.01,{pressed:true});tick(s,.08)
+ tick(s,29.91);tick(s,.01,{pressed:true});tick(s,.08,{cancel:true})
  assert(!h.luft);assert.equal(h.ladungen.length,1)
  for(let k=0;k<370;k++)tick(s,dt)
  assert(!h.ladungen.length)
@@ -274,3 +274,26 @@ assert.equal(bestwelle(),30)
 assert.deepEqual([...speicher.keys()],['nassfutter.fehldruck.v2','nassfutter.fehldruck.werkhof.v1'])
 assert.equal(speicher.get('nassfutter.fehldruck.v2'),'unberührt')
 console.log('OK · 3 × 30 Wellen, Rotation bis Welle 15 ·',typen.length,'Typen')
+// Minigun neben der Figur, schwerer Direkttreffer auf eine volle Panzerung.
+for(const schwer of [false,true]){
+ const s=neu(),h=s.hof
+ pult(s);starten(s);hofSchritt(s,dt,stumm)
+ const e=s.enemies[0],hp=e.hp,panzer=fahrzeug('tank',72)
+ Object.assign(e,{x:schwer?20:1.1,y:0,z:-10})
+ assert(startLuft(s,'ac'))
+ if(schwer){
+  h.wagen.push(panzer);Object.assign(panzer,{x:0,z:-10})
+  fahrdienst(s,panzer,.001,stumm,stumm,stumm)
+  tick(s,dt,{alt:true});tick(s,dt,{alt:true})
+  assert.equal(h.luft.waffe,'schwer')
+ }
+ const ereignisse=[]
+ for(let i=0;i<60;i++)hofEingabe(s,{pressed:!i,fire:!i},dt,q=>ereignisse.push(q))
+ if(schwer){
+  assert.equal(panzer.hp,0)
+  assert.equal(e.hp,hp)
+ }else{
+  assert(0<e.hp&&e.hp<hp)
+  assert.equal(ereignisse.filter(q=>q.type==='boom'&&q.id==='gatling').length,2)
+ }
+}

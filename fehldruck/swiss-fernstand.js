@@ -82,6 +82,26 @@ export function fernstand(ctx,s,v,camera,vec,basis,klein){
   ctx.fillStyle=farbe;ctx.fillText(p.text,x,y-.66*basis,l-6)
   ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.fill()
  }
+ bordanzeige(ctx,v,w,h,basis,klein)
+ ctx.textAlign='left'
+ const fov=Math.round(camera.fov),anflug=s.sw.ride.flug.length
+ const zeile='IR  '+fov+'°  /  '+(Math.tan(53*Math.PI/360)/Math.tan(camera.fov*Math.PI/360)).toFixed(1)+'×'
+ const x=w*.232
+ ctx.lineWidth=3;ctx.strokeStyle='#06110dad';ctx.fillStyle='#f6fff9'
+ for(const [wort,yy] of [[zeile,h*.269],[anflug?'IM FLUG  × '+anflug:'AC-130',h*.725]]){
+  ctx.strokeText(wort,x,yy);ctx.fillText(wort,x,yy)
+ }
+ if(info?.auftrag){
+  const text=info.auftrag,breite=Math.min(w*.53,ctx.measureText(text).width+23)
+  ctx.textAlign='center';ctx.fillStyle='#081516df';ctx.fillRect(mitte-breite/2,h*.161,breite,1.7*basis)
+  ctx.fillStyle='#dbffea';ctx.fillText(text,mitte,h*.161+.88*basis,breite-12)
+ }
+ ctx.restore()
+}
+
+export function bordanzeige(ctx,v,w,h,basis,klein){
+ const mitte=w/2
+ ctx.textAlign='center';ctx.textBaseline='middle'
  const b=Math.min(w*(klein?.142:.17),basis*11.3),y=h-(klein?2.97:3.57)*basis
  const t=klein?basis*.94:basis
  ctx.font='700 '+t+'px monospace'
@@ -98,18 +118,4 @@ export function fernstand(ctx,s,v,camera,vec,basis,klein){
   ctx.fillText(zustand,x,y+1.79*basis,b-7)
   ctx.fillRect(links,y+2.34*basis,b*(id==='minigun'?g.heat:1-g.reload/ladezeit[id]),basis*.21)
  }
- ctx.textAlign='left'
- const fov=Math.round(camera.fov),anflug=s.sw.ride.flug.length
- const zeile='IR  '+fov+'°  /  '+(Math.tan(53*Math.PI/360)/Math.tan(camera.fov*Math.PI/360)).toFixed(1)+'×'
- const x=w*.232
- ctx.lineWidth=3;ctx.strokeStyle='#06110dad';ctx.fillStyle='#f6fff9'
- for(const [wort,yy] of [[zeile,h*.269],[anflug?'IM FLUG  × '+anflug:'AC-130',h*.725]]){
-  ctx.strokeText(wort,x,yy);ctx.fillText(wort,x,yy)
- }
- if(info?.auftrag){
-  const text=info.auftrag,breite=Math.min(w*.53,ctx.measureText(text).width+23)
-  ctx.textAlign='center';ctx.fillStyle='#081516df';ctx.fillRect(mitte-breite/2,h*.161,breite,1.7*basis)
-  ctx.fillStyle='#dbffea';ctx.fillText(text,mitte,h*.161+.88*basis,breite-12)
- }
- ctx.restore()
 }

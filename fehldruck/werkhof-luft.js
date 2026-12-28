@@ -1,3 +1,4 @@
+import {ladezeit} from './swiss-adlerauge-drohnen.js'
 import {anlegen,bordDaten,bordUhren,bordAbzug} from './swiss-bord.js'
 import {clamp,face,dist,len,clear,sound,add,vec,eyes,smokeFree,flightObstacles} from './space.js'
 import {active,injure,aimHit,rememberGuards} from './combat.js'
@@ -11,7 +12,7 @@ export function startLuft(s,art){
  const h=s.hof
  if(!h||s.mode!=='play'||h.phase!=='welle'||h.luft||h.hp<=0||s.p.hp<=0||s.pose||s.w.reload||
     !Object.hasOwn(h.bereit,art)||h.zeit+1e-8<h.bereit[art]||station(s)?.key!=='pult')return false
- const a=h.luft={art,kind:art,ab:h.zeit,bis:h.zeit+30,x:0,z:-10,schuss:0,vorrat:3,state:'fahrt'}
+ const a=h.luft={art,kind:art,ab:h.zeit,x:0,z:-10,schuss:0,zoom:false,state:'fahrt'}
  if(art==='ac')anlegen(a)
  else erfassen(s,a)
  h.shop=null;s.p.sprinting=false;s.p.speed=s.w.aim=s.w.sprint=0
@@ -35,9 +36,12 @@ export function blick(h){
  const ac=a.art==='ac',u=ac?(h.zeit-a.ab)*.215:0
  const pos=ac?{x:Math.sin(u)*32,y:49,z:Math.cos(u)*34}:{x:a.x,y:55,z:a.z+12}
  // Feste Nordrichtung auch beim Lenken über die Senkrechte hinaus.
- if(a.flug)return {...a.flug.pos,yaw:0,pitch:-1.36,fov:69}
+ if(a.flug){
+  const {pos,v}=a.flug,yaw=Math.atan2(v.x,-v.z)
+  return {...pos,yaw,roll:yaw,pitch:Math.atan2(v.y,Math.hypot(v.x,v.z)),fov:a.zoom?16:48}
+ }
  const b={x:a.x,y:0,z:a.z},p=pos
- return {...p,yaw:face(p,b),pitch:Math.atan2(b.y-p.y,dist(p,b)),fov:ac?a.bildwinkel:67}
+ return {...p,yaw:face(p,b),pitch:Math.atan2(b.y-p.y,dist(p,b)),fov:ac?a.bildwinkel:a.zoom?16:48}
 }
 export function prognose(s){
  const q=s.hof.luft?.flug
@@ -55,7 +59,7 @@ export function werkhofZiel(s){
  const hit=aimHit(s,b,richtung(b,{x:a.x,y:0,z:a.z}),160)
  const e=hit.victim,id=hit.body?.fahrzeug
  const ziel={art:null,id:null,artZiel:'Gelände',entfernung:hit.d,
-  grund:!a.vorrat?'Keine Ladung':h.zeit+1e-8<a.schuss?'Lädt':''}
+  grund:h.zeit+1e-8<a.schuss?'Lädt':''}
  if(e&&!fussgegner(s,e))return {...ziel,grund:'Person geschützt'}
  if(h.stoerung>h.zeit||!smokeFree(s,b,hit.at))return ziel
  if(e)return {...ziel,art:'person',id:e.id,artZiel:'Infanterie'}
@@ -83,11 +87,13 @@ function einschlag(s,hit,q,emit){
  }
  const src=add(at,q.v,-.13)
  if(q.radius){
-  sound(emit,'explode',at);emit({type:'boom',pos:at,klasse:3,ball:Math.min(4,q.radius*.46),id:q.id})
+  const klein=q.id==='gatling',ball=q.radius*.47
+  sound(emit,'explode',at,{klasse:klein?1:3,ball})
+  emit({type:'boom',pos:at,klasse:klein||q.id==='gl'?2:3,ball,id:q.id})
  }else emit({type:'impact',pos:at,mat:body?.mat||'metal',force:2})
- let getroffen=false
+ let getroffen=false,abpraller=false
  for(const e of s.enemies){
-  if(!(q.predator?fussgegner(s,e):active(s,e)))continue
+  if(!fussgegner(s,e))continue
   const direkt=e===victim,b=eyes(e),d=len(src,b)
   if(!direkt&&(d>=q.radius||!clear(s,src,b)))continue
   const wert=direkt?q.kraft:q.kraft*(1-d/q.radius)
@@ -98,10 +104,13 @@ function einschlag(s,hit,q,emit){
   if(!v.hp)continue
   const direkt=body?.fahrzeug===v.id,b={x:v.x,y:v.box.y,z:v.z},d=len(src,b)
   if(!direkt&&(d>=q.radius||!clear(s,src,b,.02,false,v.id)))continue
+  if(direkt&&q.id==='gatling'&&v.kind==='tank'){
+   abpraller=true;continue
+  }
   wagenTreffer(s,v.id,direkt?q.kraft:q.kraft*(1-d/q.radius),q.id,at,emit,null,true)
   getroffen=true
  }
- h.quittung={text:getroffen?'Treffer':'Einschlag',bis:h.zeit+.65}
+ h.quittung={text:getroffen?'Treffer':abpraller?'Abpraller':'Einschlag',bis:h.zeit+.65}
 }
 // Flug, Steuerung und Uhren verwenden aktive Sekunden. Die Kamera besitzt
 // nur einen Verweis, die Ladung selbst fliegt nach der Rückkehr weiter.
@@ -110,16 +119,16 @@ export function luftSchritt(s,i,dt,emit){
  if(a){
   const ac=a.art==='ac',q=a.flug
   const impuls=i.pressed&&!a.gehalten
-  if(!ac)a.gehalten=!!i.fire
-  if(i.cancel||i.use||h.zeit>=a.bis-1e-8)endeLuft(s,Math.min(a.bis,h.zeit))
+  if(!ac){a.gehalten=!!i.fire;a.zoom=!!i.aim}
+  if(i.cancel||i.use)endeLuft(s)
   else if(q){
    if(impuls&&q.losgelassen&&!q.boost){q.speed*=1.8;q.boost=true}
    if(!i.fire)q.losgelassen=true
-   const dx=(i.dx||0)*1.55,dz=-(i.dy||0)*1.55,f=-1/q.v.y
+   const faktor=a.zoom?.5:1.55,dx=(i.dx||0)*faktor,dz=-(i.dy||0)*faktor,f=-1/q.v.y
    const breite=Math.min(.68,(h.format||1)*.51)
    q.v=richtung({x:0,y:0,z:0},{x:clamp(q.v.x*f+dx,-breite,breite),y:-1,z:clamp(q.v.z*f+dz,-.79,.32)})
   }else{
-   const b=blick(h),k=ac?Math.tan(b.fov*Math.PI/360)*102:56
+   const b=blick(h),k=ac?Math.tan(b.fov*Math.PI/360)*102:a.zoom?18:56
    const rechts=vec(b.yaw+Math.PI/2),vor=vec(b.yaw),dx=(i.dx||0)*k,dz=(i.dy||0)*k
    a.x=clamp(a.x+rechts.x*dx+vor.x*dz,-44,44);a.z=clamp(a.z+rechts.z*dx+vor.z*dz,-38,49)
    if(ac)bordUhren(a,dt)
@@ -133,7 +142,7 @@ export function luftSchritt(s,i,dt,emit){
     h.ladungen.push(flug)
     if(!ac){
      flug.predator=true;flug.boost=false;flug.losgelassen=!i.fire
-     a.flug=flug;a.schuss=h.zeit+6;a.vorrat--
+     a.flug=flug;a.schuss=h.zeit+ladezeit
     }
     emit({type:'shot',id,time:s.t,origin:pos,air:true})
    }

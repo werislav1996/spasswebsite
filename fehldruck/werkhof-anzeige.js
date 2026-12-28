@@ -1,3 +1,5 @@
+import {ladezeit} from './swiss-adlerauge-drohnen.js'
+import {bordanzeige} from './swiss-fernstand.js'
 import {GUNS,resetTrigger} from './weapons.js'
 import {platznamen} from './trageplan.js'
 import {fitsSlot,targetSlot} from './ausruestung.js'
@@ -14,7 +16,7 @@ const sek=t=>Math.max(0,Math.ceil(t-1e-8))+' s'
 const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
 function status(h,id){
  const a=h.luft
- return name[id]+' · '+(a?.art===id?sek(a.bis-h.zeit):h.zeit<h.bereit[id]-1e-8?'in '+sek(h.bereit[id]-h.zeit):'bereit')
+ return name[id]+' · '+(a?.art===id?'aktiv':h.zeit<h.bereit[id]-1e-8?'in '+sek(h.bereit[id]-h.zeit):'bereit')
 }
 function meldung(h){
  const alarm=h.hp<350?'HQ KRITISCH':''
@@ -100,7 +102,7 @@ export function werkhofAnzeige(state,controls,pad,emit){
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
    b.disabled=!kampf||h.zeit+1e-8<h.bereit[art]
-   text(b.id,status(h,art)+(kampf?' · 30 s':' · ab Angriff'))
+   text(b.id,status(h,art)+(kampf?' · bis Wellenende':' · ab Angriff'))
   }
   if(h.shop==='reparatur'){
    $('hofReparatur').disabled=kampf||h.geld<300||h.hp===1000||h.zeit<h.kasse
@@ -145,21 +147,37 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile){
  const q=project({...aggregat,y:4.6})
  const naheMitte=Math.abs(q.x-x)<37&&Math.abs(q.y-y)<43
  text('HQ',clamp(q.x,27,w-27),naheMitte?y-50:clamp(q.y,98,h*.88-33),20,hell)
- if(!(u.stoerung>u.zeit))for(const e of [...s.enemies,...u.wagen]){
-  if(e.abgerechnet||e.hp<=0||e.resigned||e.escaped)continue
-  const b=e.box?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(b)
-  if(v.visible&&clear(s,blick(u),b,.05,false,e.box?e.id:null)&&smokeFree(s,blick(u),b))text('⌄',v.x,v.y-5,20,gelb)
- }
- const g=a.bord[a.waffe]
- const bereit=g.hot?'Kühlpause':g.reload||g.takt?sek(g.reload||g.takt):'bereit'
+ const klein=w<780||h<480,basis=clamp(h*.024,11,19)
+ gegnerzeichen(s,c,h,project,klein)
  const hilfe=eingabeart==='pad'?'RB Kaliber · Y Zoom':mobile?'Kaliber · Zoom':'B Kaliber · M Zoom'
- const info=({minigun:'25 mm',spreng:'40 mm',schwer:'105 mm'})[a.waffe]+' · '+(a.waffe==='minigun'?'∞':g.mag)+'  /  '+hilfe
- text(info+' · '+bereit+' · '+sek(a.bis-u.zeit),x,h*.88,Math.min(22,w*.041),hell,0,w*.88)
+ c.save();bordanzeige(c,a,w,h,basis,klein);c.restore()
+ text('AC-130 · '+Math.round(a.bildwinkel)+'° · '+hilfe,x,h-4.2*basis,basis*1.15,hell,0,w*.58)
  c.save();c.translate(x,y);c.strokeStyle=hell;c.lineWidth=2;c.shadowColor='black';c.shadowBlur=3
  c.beginPath();c.arc(0,0,16,0,2*Math.PI)
  for(let j=0;j<4;j++){c.rotate(Math.PI/2);c.moveTo(5,0);c.lineTo(31,0)}
  c.stroke();c.restore()
  if(u.quittung?.bis>u.zeit)text(u.quittung.text,x,y-46,19,gelb)
+}
+
+function gegnerzeichen(s,c,h,project,klein){
+ const u=s.hof,b=blick(u),r=klein?4:5
+ if(u.stoerung>u.zeit)return
+ c.save()
+ for(const e of [...s.enemies,...u.wagen]){
+  const wagen=!!e.box
+  if(wagen?e.hp<=0||e.abgerechnet:!fussgegner(s,e))continue
+  const p=wagen?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(p)
+  if(!v.visible||v.y<h*.16||v.y>h*.82||!smokeFree(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
+  c.save();c.translate(v.x,v.y-(wagen?0:10));c.beginPath()
+  if(wagen){
+   for(let j=0;j<4;j++){
+    c.moveTo(-2*r,-r);c.lineTo(-2*r,-2*r);c.lineTo(-r,-2*r);c.rotate(Math.PI/2)
+   }
+  }else{c.moveTo(-r,-r*.7);c.lineTo(0,r*.55);c.lineTo(r,-r*.7)}
+  c.strokeStyle='#091416eb';c.lineWidth=4;c.stroke()
+  c.strokeStyle='#ff8068';c.lineWidth=2;c.stroke();c.restore()
+ }
+ c.restore()
 }
 
 // Im Werkhof kann der erste sichtbare Bodenpunkt sofort beschossen werden.
@@ -169,7 +187,7 @@ function predatorBild(s,c,w,h,project,mobile){
  const x=w/2,y=h/2,klein=w<780||h<480,px=klein?12:15,rand=klein?9:18
  const papier='#fffbed',mint='#9cf8df',gold='#ffd472',rot='#ff9877',tinte='#081316ed'
  const fov=b.fov,hoehe=wall(s,b,{x:0,y:-1,z:0},Math.max(1,b.y+3)).d
- const frei=a.frei===1&&a.vorrat>0&&u.zeit+1e-8>=a.schuss
+ const frei=a.frei===1&&u.zeit+1e-8>=a.schuss
  const sperre=a.grund==='Lädt'?'Lädt · '+sek(a.schuss-u.zeit):a.grund||'Ziel wählen'
  const ausloeser=pad?'RT':mobile?'Tippen':'Linksklick'
  const lenken=pad?'R-Stick':mobile?'Wischen':'Maus'
@@ -211,19 +229,7 @@ function predatorBild(s,c,w,h,project,mobile){
  const nah=project({...aggregat,y:4.6})
  const hqX=clamp(nah.x,26,w-26),hqY=clamp(nah.y,h*.28,h*.77)
  feld('HQ',hqX,Math.hypot(hqX-x,hqY-y)<46?y-52:hqY,mint,45,px-1)
- if(!q&&!(u.stoerung>u.zeit)){
-  for(const e of [...s.enemies,...u.wagen]){
-   const wagen=!!e.box
-   if(wagen?!e.hp||e.abgerechnet:!fussgegner(s,e))continue
-   const p=wagen?{x:e.x,y:e.box.high+.1,z:e.z}:eyes(e),v=project(p)
-   if(!v.visible||v.y<h*.2||v.y>h*.82||!smokeFree(s,b,p)||!clear(s,b,p,.05,false,wagen?e.id:null))continue
-   if(wagen)klammern(v.x,v.y,klein?7:10,gold)
-   else{
-    c.beginPath();c.moveTo(v.x-5,v.y-11);c.lineTo(v.x,v.y-6);c.lineTo(v.x+5,v.y-11)
-    strich(gold,2)
-   }
-  }
- }
+ if(!q)gegnerzeichen(s,c,h,project,klein)
  const r=q?11:klein?17:22
  c.save();c.translate(x,y);c.beginPath()
  for(let j=0;j<4;j++){
@@ -232,13 +238,12 @@ function predatorBild(s,c,w,h,project,mobile){
  strich(papier);c.restore()
  if(!q){
   klammern(x,y,r+4,frei?mint:rot)
-  const f=clamp(1-(a.schuss-u.zeit)/6)
-  if(!frei&&a.vorrat&&f>0&&f<1){
+  const f=clamp(1-(a.schuss-u.zeit)/ladezeit)
+  if(!frei&&f>0&&f<1){
    c.beginPath();c.arc(x,y,r+10,-Math.PI/2,Math.PI*2*f-Math.PI/2);strich(gold,2)
   }
  }else{
-  // Die Richtung ist der aktuell geflogene Vektor. Das Kreuz markiert den
-  // ersten realen Kontakt in dieser Richtung, auch nach einem Lenkmanöver.
+  // Die Flugkamera folgt der Rakete. Der Ring bleibt auch im Zoom zentriert.
   const flug=project(add(q.pos,q.v,8)),treffer=project(prognose(s))
   const achse=Math.atan2(q.v.y,Math.hypot(q.v.x,q.v.z))
   const fokus=h/2/Math.tan(fov*Math.PI/360)
@@ -263,8 +268,9 @@ function predatorBild(s,c,w,h,project,mobile){
  const links=rand+limit/2,rechts=w-(klein?43:58)-links
  feld(q?'PREDATOR · ANFLUG':'PREDATOR · WEST',links,basis)
  feld(q?q.boost?'BOOST':'NORMAL':'Werkhof · '+Math.round(fov)+'°',links,basis+px+8,q?.boost?gold:mint)
- feld(q?Number(q.speed.toFixed(1))+' m/s · '+Math.round(hoehe)+' m AGL':a.vorrat+'/3 LADUNGEN',rechts,basis)
- feld(sek(a.bis-u.zeit)+' · '+(q?'ANFLUG':frei?'FREIGABE':sperre),rechts,basis+px+8,q||frei?mint:rot)
+ const laedt=u.zeit+1e-8<a.schuss
+ feld(laedt?'LÄDT · '+sek(a.schuss-u.zeit):'BEREIT · ∞',rechts,basis,laedt?gold:mint)
+ feld(q?Number(q.speed.toFixed(1))+' m/s · '+Math.round(hoehe)+' m AGL':a.zoom?'3× ZOOM':'1× ZOOM',rechts,basis+px+8)
  const rest=Math.max(100,Math.min(w*(mobile?.45:.85),460)),unten=h-(klein?20:32)
  const info=q?lenken+' · Lenken':(a.artZiel||'Gelände')+' · '+Math.round(a.entfernung??len(b,{x:a.x,y:0,z:a.z}))+' m'
  const aktion=q?q.boost?'BOOST AKTIV':q.losgelassen?ausloeser+' · Beschleunigen':'Feuer loslassen':

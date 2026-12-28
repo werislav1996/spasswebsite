@@ -522,7 +522,7 @@ async function boot(){
   if(s.hof){
    const q=hofBlick(s.hof)
    if(q){
-    camera.position.set(q.x,q.y,q.z);camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
+    camera.position.set(q.x,q.y,q.z);camera.rotation.set(q.pitch,-q.yaw,q.roll||0,'YXZ')
     s.hof.format=ratio;camera.fov=q.fov;controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
    west.update(s,options)
