@@ -67,7 +67,9 @@ for(const id of griffe){
  const [alt,neu]=['factory','contour'].map(grip=>{
   const b=bild(id,{...grund,grip})
   const form=b.children[0].children.find(q=>q.userData.griff===grip)
-  return kontur(geometrie(form))
+  // Am Kit liegt der sichtbare Seriengriff bei Holzschäften in einer
+  // eigenen Gruppe. Der Schafthals der Grundform ist dort ausgeblendet.
+  return kontur(geometrie(form.getObjectByName('Griff für Wechselschaft')??form))
  })
  prozent.push([id+' Griff',unterschied(alt,neu)])
 }

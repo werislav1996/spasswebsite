@@ -15,9 +15,11 @@ export const neu29h='bow taser gatling rocket flare quad xm25 nail rivet flamer 
 // Spant-, Stufen- und Muldenformen aus 3.5 betreffen ältere Baureihen.
 const dritteForm='mp mp5 mp7 vector bizon g36c carbine sg550 akm scar aa12 rotation m14ebr g28 sg550sn svd rifle m82'.split(' ')
 const spaet=new Set(alle138.slice(100))
+const zusaetze46={striker:2,xm25:1,fern:1,intervention:1,g28:1,billard:1,m14ebr:1,svd:1}
 export function anzahlRahmen(id){
- if(spaet.has(id))return 5
+ const plus=zusaetze46[id]??0
+ if(spaet.has(id))return 5+plus
  if(id==='bar'||id==='shield')return 4
  if(acht.includes(id))return id==='mp40'||id==='stg44'?8:6
- return dritteForm.includes(id)?8:7
+ return (dritteForm.includes(id)?8:7)+plus
 }

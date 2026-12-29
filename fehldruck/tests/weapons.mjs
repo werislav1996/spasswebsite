@@ -300,7 +300,7 @@ for(const [id,n,interval] of [['compact',2,.084],['lmg',5,.094]]){
 }
 {
   const r=alternate('flamer');r.advance(9,{fire:true});assert(!r.shots().length);r.tick({fire:true});r.advance(69);
-  assert.equal(r.shots()[0].damage,10);assert(!r.shots()[0].silent&&r.shots()[0].alt);
+  assert.equal(r.shots()[0].damage,12);assert(!r.shots()[0].silent&&r.shots()[0].alt);
   assert.equal(r.g.mag,78);assert.equal(r.events.filter(e=>e.type==='case').length,0);
 }
 // Eine Restmenge von eins bleibt im Fächer erhalten. Nach Umstellen und

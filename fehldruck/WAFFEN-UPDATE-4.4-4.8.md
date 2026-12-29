@@ -36,6 +36,8 @@ Die neun zusätzlichen Gehäuse sind einzeln im Feld **Gehäuse** wählbar. Du k
 
 ## 4.8 · Gesamtprüfung
 
+Im Sparmodus berechnet der Drehteller die lokale Lage der festen Modellteile einmal beim Aufbau. Beim Drehen bewegt sich die gesamte Gruppe. Für die Animationen bleiben die einzelnen Gelenke beweglich.
+
 Der Test der 828 Vorlagen umfasst Serie, Klassisch, Modern, Freier Umbau, Kit I und Kit II. Dazu kommen zusammengebaute Varianten pro Gehäuse, Lichtstrahlen, Visierachsen, Mündungen während des Rückstosses und Waffenwechsel mit normaler und reduzierter Bewegung. Der separate Kontakttest rotiert die Anbauteile zwischen den Gehäusen. Damit werden die angebotenen Formen abgedeckt, ohne jedes mögliche Teileprodukt durchzuspielen.
 
 Aus dem Verzeichnis `fehldruck` ausführen. Für die Browserprüfung werden Python, Playwright und Chromium benötigt.
