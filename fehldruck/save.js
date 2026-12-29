@@ -267,6 +267,9 @@ function enemy(e,i,initial,s){
   if(e.kaiRuf!=null&&(s.op!=='port'||![2,23].includes(i)||e.kaiRuf!==true))return false
   if(e.kaiZiel!=null&&(!e.kaiRuf||!xyz(e.kaiZiel)||e.kaiZiel.x!==45||e.kaiZiel.y!==0||e.kaiZiel.z!==(i===2?72.1:75.3)))return false
   const weg=auftrag(initial,spawn)[4]
+  // Frühere Umkehrmanöver setzten auch bei einem festen Posten den
+  // Haltepunkt auf null, obwohl er keine Folge von Haltestellen hat.
+  if(!weg&&e.halt===0&&finite(e.kehre))delete e.halt
   if(e.halt!=null&&(!weg||!integer(e.halt,weg.length))||
     e.wartet!=null&&!finite(e.wartet)||e.kehre!=null&&!finite(e.kehre))return false
   // Historische Hafenposten bleiben am überlieferten Dienstort.
@@ -361,6 +364,9 @@ const formerSteps={
 }
 function assignmentProgress(s,m){
   const {stage,checkpoint,flags:f,op}=s
+  if(f?.funkGetrennt&&!['tower','depot','port','tunnel','vault'].includes(op)||
+     f?.torGeprueft&&!['vault','tunnel'].includes(op)||
+     (f?.funkBruch||f?.funkGeprueft||f?.torGeprueft)&&!f?.funkGetrennt)return false
   if(!integer(stage,m.sections.length)||!stage||stage!==checkpoint||!record(f)||!Object.values(f).every(bool))return false
   if(['list','listDecided','foto','fotoDecided','tour','tourDecided','tedSent','postTed','caseClosed'].some(k=>Object.hasOwn(f,k))||
      ['listAt','fotoAt','tourAt'].some(k=>Object.hasOwn(s,k)))return false
@@ -484,6 +490,10 @@ function restoreCopy(raw,op){
        !fruehereModule(s)||!alteGarben(s))return null
   }
   if(!neunteAusgabe(s,versionVorUpgrade))return null
+  if(op==='depot'&&s.flags&&s.items&&s.flags.pruefstandBestueckt===undefined){
+   if(!Object.hasOwn(s.items,'taser'))s.items.taser=structuredClone(initial.items.taser)
+   s.flags.pruefstandBestueckt=true
+  }
   // Die MP5 im Hochhaus ist ein regulärer Ausgabepunkt, auch im alten Dienstplan.
   if(s.armory===4)for(const key of op?['bonus5']:additions)delete initial.items[key]
   // Stände vom alten Dienstplan behalten ihr altes Inventar. Beim ersten

@@ -7,20 +7,13 @@ import {len,move,stand} from '../space.js'
 import {bildSee54} from '../swiss-see54.js'
 import {zulauf} from '../swiss-werktross.js'
 import {spielen} from './swiss-weg.mjs'
+import {nebenpfad} from './swiss-nebenpfad.mjs'
 
 const id=n=>'swiss'+String(n).padStart(2,'0')
-const routen={
- 5:['Schiffskai',['Seeterrasse','Werftquai'],[]],
- 6:['Aussentor',[],['Fahrweg','Hoftor','Werkzeugraum','Segelmacherei','Packerei','Transporthof']],
- 7:['Obere Galerie',[],['Wendeplatz','Festungstor']],
- 13:['Prüfgalerie',[],[]]
-}
 function rundgang(n){
  const s=newGame(false,id(n)),m=karte(s.op)
  s.difficulty='normal'
- const [ab,davor,danach]=routen[n],modell=m.guides[n===13?0:1].map(p=>p.name)
- assert(modell.includes(ab))
- const leitweg=[...modell.slice(0,modell.indexOf(ab)+1),...davor,...m.see54.wege[0].map(p=>p.name),...danach]
+ const {leitweg}=nebenpfad(m)
  const q=spielen(s,0,()=>{},{leitweg})
  assert(s.sw.done&&s.mode==='report')
  console.log(q.id,'· Umweg bis Einsatzbericht',q.sekunden,'s',q.meter,'m')

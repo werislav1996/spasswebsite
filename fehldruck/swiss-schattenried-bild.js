@@ -1,4 +1,5 @@
 import {vorOrt} from './swiss-fahrzeugrahmen.js'
+import {frachtFrei54} from './swiss-schattenried-feld.js'
 import {charcoal,slate,steel,light,paper,white,petrol} from './world-ink.js'
 
 const ocker=0xf0b744,blau=0x234861,eis=0xc4f1ff
@@ -383,4 +384,99 @@ export function schattenriedBild(k,m,bewegt){
  hangar(k,m)
  station(k,m,bewegt)
  hof(k)
+}
+
+// Videofenster der Bodencrew. Die Einweiser stehen in der Disposition,
+// nicht als zusätzliche Figuren auf der Schusslinie am Rollweg.
+export function wartung(k,bewegt){
+ const {box:B,sign:S,cyl:C,wire:W,ell:E,flat:F}=k
+ const orange=0xf27633,gruen=0x58e3ba
+ function monitor(x,z,a){
+  // Die flachen Bildebenen zum Betrachter hin staffeln. Sicht auf den
+  // Bildschirm aus beiden Laufrichtungen, ohne die grosse Öffnung zu belegen.
+  const d=a===0?1:-1
+  const feld=(u,y,t,w,h,c,modus=0)=>B(x+d*u,y,z+d*t,w,h,.014,c,modus)
+  const titel=(wort,u,y,w,h,fg,bg)=>S(wort,x+d*u,y,z+d*.153,w,h,a,fg,bg)
+  feld(0,2.13,0,4.96,2.64,charcoal)
+  feld(0,2.13,.016,4.73,2.41,0x24404d)
+  for(const i of [-1,1])feld(i*1.21,2.26,.033,2.25,1.44,0x507484)
+  for(let j=0;j<6;j++)feld(-2.14+j*.82,2.36,.048,.051,1.17,slate)
+  feld(0,1.782,.061,4.72,.082,steel)
+  titel('LIVE    /    DISPOSITION    04',0,3.12,4.48,.304,white,blau)
+  for(const [u,weste] of [[-1.01,orange],[.66,ocker]]){
+   feld(u,1.804,.075,.68,.737,weste)
+   feld(u,2.057,.083,.82,.202,weste)
+   feld(u,2.206,.081,.205,.266,0x533a37)
+   E(x+d*u,2.412,z+d*.096,.426,.531,.035,0xd29b75)
+   feld(u,2.493,.121,.405,.113,0x182834)
+   feld(u,2.631,.121,.482,.182,white)
+   feld(u,2.569,.137,.581,.056,weste,12)
+   feld(u,1.802,.093,.121,.742,blau)
+   for(const i of [-1,1]){
+    feld(u+.234*i,2.445,.116,.092,.244,charcoal)
+    feld(u+.202*i,1.803,.094,.068,.688,white,12)
+   }
+   feld(u,1.676,.104,.658,.069,white,12)
+  }
+  feld(0,1.418,.113,4.73,.17,blau)
+  const arm=k.begin(x+d*1.035,2.067,z+d*.115)
+  feld(1.364,2.067,.115,.704,.174,blau)
+  feld(1.708,2.067,.126,.167,.176,ocker)
+  feld(1.721,2.389,.125,.094,.513,orange,12)
+  k.end()
+  const anzeige=frei=>{
+   const g=k.begin()
+   titel(frei?'P2   /   NORD FREI':'P2   /   NUR SÜD',0,1.161,4.49,.401,white,frei?petrol:0x9e4128)
+   feld(1.721,2.868,.134,.134,.134,frei?gruen:orange,12)
+   k.end()
+   return g
+  }
+  const offen=anzeige(true),gesperrt=anzeige(false)
+  bewegt.push((s,o)=>{
+   const frei=frachtFrei54(s)
+   offen.visible=frei;gesperrt.visible=!frei
+   arm.rotation.z=d*(frei?.07:-.37)+(o.motion?0:d*.162*Math.sin(2.3*s.t))
+  })
+ }
+ monitor(144.95,110.879,P)
+ monitor(132.02,71.12,0)
+ // Am Prüftisch liegt der zerlegte Verdichter. Die einzelne intakte
+ // Laufscheibe dreht langsam im Auswuchtbock zwischen den Arbeitslampen.
+ const x=-144.5,z=-46.63
+ for(const [i,c] of [ocker,steel,orange].entries()){
+  const X=x-2.45+i*.51
+  C(X,1.286,z,.318,.26,.318,c,6)
+  C(X,1.451,z,.168,.09,.168,charcoal)
+ }
+ for(const t of [-.26,.26])B(x,1.393,z+t,.156,.486,.127,blau,6)
+ const rad=k.begin(x,1.623,z)
+ for(let j=0;j<12;j++){
+  const a=P*j/6
+  B(x+.252*Math.cos(a),1.623+.252*Math.sin(a),z,.351,.078,.19,j%3?steel:light,6,0,.26,a)
+ }
+ C(x,1.623,z,.214,.779,.214,charcoal,6,R)
+ C(x,1.623,z+.398,.17,.05,.17,ocker,6,R)
+ k.end()
+ bewegt.push((s,o)=>{rad.rotation.z=o.motion?0:-s.t*1.88})
+ k.halo(x,1.623,z,.986,.986,1.26,steel,6)
+ for(const i of [-1,1]){
+  const X=x+i*2.8
+  B(X,2.369,z,.172,.095,.652,0xffe5a4,12)
+  F(X,.034,z+1.07,4.66,4.32,ocker,13)
+ }
+ B(x+1.82,1.567,z,.966,.767,.52,slate,6)
+ B(x+1.82,1.608,z+.269,.865,.482,.037,charcoal,6)
+ for(let j=0;j<24;j++)B(x+1.435+j*.033,1.61+.112*Math.sin(j*.72),z+.294,.032,.053,.014,gruen,12)
+ B(x,3.468,-50.228,5.94,.817,.281,blau,6)
+ S('H1   /   LAUFRAD   04',x,3.468,-50.074,5.75,.68,0,white,blau)
+ // Dieselbe Chargennummer am Förderband und am Südtor.
+ for(const [X,Z] of [[132.86,103],[144.23,97.8]]){
+  for(const i of [-1,1]){
+   S('H1   /   04',X,.683,Z+i*1.631,1.39,.411,i<0?P:0,charcoal,ocker)
+   W(X+i*1.149,.18,Z-1.638,X+i*1.149,1.157,Z-1.638,.072,orange,'beam')
+   W(X+i*1.149,1.177,Z-1.637,X+i*1.149,1.177,Z+1.637,.072,orange,'beam')
+  }
+ }
+ for(const z of [86,89.2,95.8])S('04',130.518,1.254,z,.396,.233,R,charcoal,ocker)
+ S('H1   /   ERSATZTEILE',129.113,2.34,93,4.622,.54,R,white,blau)
 }

@@ -114,6 +114,94 @@ export function glasdach(k,m,bewegt){
  nachbau(k,m)
  nebenraeume(k,m)
  abfahrt(k,bewegt)
+ buehnendienst(k,m,bewegt)
+}
+
+export function buehnendienst(k,m,bewegt){
+ const {box:B,cyl:C,wire:W,flat:F,sign:S}=k
+ const sand=0xc89d6c,ocker=0xe9a544,dunkel=0x302b29
+ // A 17 ist die gleiche Musterwand wie unter dem Glasdach. Eine Hälfte
+ // zeigt die bemalte Ansicht, die zweite den Rahmen und die Sägezeichen.
+ const x=1251.4
+ for(const z of [-9.69,-4.94]){
+  const roh=z>-8
+  B(x,8.717,z,.04,5.34,4.6,roh?0x644b3a:sand,19)
+  for(const i of [-1,1]){
+   B(x-.081,8.677,z+2.111*i,.119,5.267,.174,roh?holz:papier,19)
+   for(const y of [6.38,10.964])B(x-.099,y,z,.136,.164,4.451,roh?holz:papier,19)
+   B(x-.079,7.77,z+i*1.324,.11,2.61,.24,roh?holz:papier,19)
+   if(!roh)continue
+   W(x-.169,6.51,z+2*i,x-.169,10.85,z-2*i,.138,sand,'beam')
+  }
+  if(roh){
+   S('A 17    /    BERN',x-.26,8.41,z,2.617,.557,-R,papier,rost)
+   continue
+  }
+  B(x-.033,7.74,z,.036,2.59,2.39,0x1d3947,6)
+  for(let j=0;j<15;j++){
+   const a=(j+.5)*Math.PI/15,U=Math.cos(a),V=Math.sin(a)
+   B(x-.082,9.015+1.314*V,z+1.314*U,.11,j===7?.463:.29,.269,j%2?papier:0xead6ae,17,-a-R)
+   B(x-.036,9.012+.55*V,z+1.161*U,.027,1.208*V,.263,0x1d3947,6)
+  }
+  for(let j=-1;j<=1;j++)B(x-.064,8.17,z+j*.608,.046,3.42,.07,0xa97645)
+  B(x-.097,8.83,z,.084,.081,2.39,0xa97645)
+ }
+ // Schablonen und abgeklebte Referenzfarben folgen den bereits
+ // vorhandenen Stapeln. Der freie Rasenkorridor bleibt bis zum Tor offen.
+ for(const b of m.solids.filter(q=>q.id==='Stapel Bühnenböden')){
+  const {x,z}=b,y=b.y+b.h/2
+  B(x-.641,y+.019,z,.937,.031,.674,papier,14,0,.124)
+  for(let j=0;j<6;j++)B(x-.98+.11*j,y+.039,z,.053,.019,.37,j%2?holz:stahl)
+  for(const [i,c] of [rost,sand,blau].entries()){
+   const u=x+.275+i*.324
+   C(u,y+.097,z,.269,.187,.269,stahl,6)
+   C(u,y+.193,z,.239,.023,.239,c)
+  }
+  for(const i of [-1,1])F(x,6.037,z+i*1.123,5.102,.055,ocker)
+  F(x-2.28,6.042,z,.093,2.286,ocker)
+ }
+ for(const z of [-6.7,4.78]){
+  W(1251.42,11.82,z,1250.74,11.82,z,.082,graphit)
+  B(1250.74,11.72,z,.54,.312,1.054,graphit,6,0,0,-.41)
+  B(1250.664,11.55,z,.419,.063,.962,licht,12,0,0,-.41)
+  F(1249.81,6.036,z,5.7,6.16,licht,13)
+ }
+ // Hinter den Kulissen hängen Verleihwerkzeug und zwei Kabelrollen an
+ // der geschlossenen Lackierwand. Die Vorlage selbst bleibt unberührt.
+ const wand=m.solids.find(q=>q.id==='Lackierwand')
+ const X=wand.x+wand.w/2+.041
+ B(X,7.34,-4.62,.071,2.35,5.981,blau,7)
+ S('LICHT    /    BÜHNE   2',X+.046,8.277,-4.62,3.2,.341,R,papier,blau)
+ for(const z of [-5.149,-6.541]){
+  for(let i=0;i<4;i++)k.halo(X+.061+i*.026,7.364,z,.998,.998,.57,i===2?ocker:graphit,6,0,R)
+  B(X+.116,7.839,z,.223,.119,.177,stahl,6)
+  B(X+.167,6.931,z-.4,.037,.815,.046,dunkel)
+  B(X+.168,6.492,z-.4,.074,.153,.1,ocker)
+ }
+ for(let i=0;i<6;i++){
+  const z=-2.172-i*.346,h=.49+.147*(i%3)
+  B(X+.089,7.685-h*.5,z,.081,h,.088,i%2?holz:ocker,19)
+  B(X+.086,7.727,z,.076,.181,.193,stahl,6)
+  B(X+.084,7.857,z,.086,.096,.194,[rost,licht,sand][i%3])
+ }
+ // Vom Seiteneingang führt die Leitung zum Aufnahmeplatz. Nach dem
+ // Bildvergleich schaltet die Regie auf den Weg zur Laderampe um.
+ for(const [a,b] of [[1253,1256],[1264,1282]])for(const i of [0,1])
+  B((a+b)/2,6.044,1.391+i*.117,b-a,.034,.064,i?ocker:graphit,6)
+ for(const [x,z] of [[1258.51,-.04],[1278.83,-5.75]]){
+  for(const i of [-1,1])for(const j of [-1,1]){
+   F(x+i*.552,6.047,z+j*.482,.372,.064,ocker)
+   F(x+i*.704,6.047,z+j*.362,.067,.263,ocker)
+  }
+ }
+ for(const z of [-1.78,1.78])W(1284.274,9.81,z,1284.274,11.99,z,.047,graphit)
+ B(1284.28,9.529,0,.134,.821,4.354,graphit,6)
+ for(const fertig of [false,true]){
+  const g=k.begin()
+  S(fertig?'AUSFALLTOR   ↑':'VORLAGE   +   BÜHNE',1284.201,9.529,0,4.197,.639,-R,papier,fertig?0x226459:rost)
+  k.end()
+  bewegt.push(s=>{g.visible=!!s.sw.evidence===fertig})
+ }
 }
 
 function anlieferung(k,m){

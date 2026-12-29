@@ -42,7 +42,7 @@ import {creditKill,focusTick,FOKUS} from './fokus.js'
 import {richtungen} from './streuung.js'
 import {LIFT} from './assignments.js'
 import {ausblick} from './swiss-deckung.js'
-import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla} from './dienst-wege.js'
+import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla,kontrollgang} from './dienst-wege.js'
 import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
 import {ausweichen53,vorbeiflug53,ladestopp53} from './dienst-reflex53.js'
 import {notruf52,schreck,versorgung,releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
@@ -60,6 +60,7 @@ import {darkAt} from './revier.js'
 import {spur,erreicht,verfolgen} from './swiss-verfolgung.js'
 import {hoeren,schussweite} from './swiss-schall.js'
 import {noiseAt} from './soundscape.js'
+import {anschluss,kontakt} from './nachtleitung.js'
 import {takesLoad,loadedSpec} from './weapons.js'
 import {erstfund} from './beute.js'
 import {spielorte as editions} from './extras.js'
@@ -1444,6 +1445,12 @@ function handoff(s,e,radio=false,team=0){
  if(candidates.length&&!radio)e.signalAt=s.t
 }
 function broadcast(s,e,emit){
+ // Nach dem Ausfall bleibt nur der Zuruf zu Kollegen in Hörweite.
+ if(s.flags.funkGetrennt){
+  e.state='combat';handoff(s,e)
+  sound(emit,'squelch',e)
+  return
+ }
  e.state='combat';if(!s.sw)s.stats.alarms++;announceRoute(s,e,emit);handoff(s,e,true);deployReserve(s,e,emit);sound(emit,'alarm',e)
 }
 function investigate(s,e,at){
@@ -1458,6 +1465,28 @@ const gates=new Map([[null,solids],...Object.entries(editions).map(([id,m])=>[id
 function rounds(s,e,a,emit){
  const {t,flags:f}=s
  e.checkBody=t+.85+(e.id%5)*.093
+ // Nach Sichtkontakt mit der leeren Fassung kontrolliert eine Streife
+ // den Schalter. Die Wache bekommt keine Information über Martins Ort.
+ if(f.funkGetrennt&&!f.funkGeprueft&&anschluss(s)){
+  const q=anschluss(s),pos=kontakt(q),anfahrt=kontakt(q,1.25)
+  anfahrt.y=0
+  if(e.y<.3&&dist(e,pos)<10&&Math.abs(angle(face(e,pos)-e.yaw))<1.28&&
+     clear(s,a,pos,.03)&&smokeFree(s,a,pos)&&stand(s,anfahrt.x,0,anfahrt.z,.34)){
+   f.funkGeprueft=true
+   investigate(s,e,anfahrt)
+   checkFixture(s,e,emit,'relais')
+   return
+  }
+ }
+ if(f.funkGetrennt&&!f.torGeprueft){
+  const ziel=kontrollgang(s,e)
+  if(ziel){
+   f.torGeprueft=true
+   investigate(s,e,ziel)
+   checkFixture(s,e,emit,'gate')
+   return
+  }
+ }
  const body=s.enemies.find(q=>q.dead>=0&&!q.found&&Math.abs(q.y-e.y)<1.4&&dist(e,q)<8&&
   clear(s,a,{...q,y:q.y+.3})&&smokeFree(s,a,q))
  if(body){
@@ -1569,7 +1598,7 @@ function sense(s,e,dt,emit){
   if(e.state==='report'){
    if(t>=e.until)broadcast(s,e,emit)
   }else if(e.suspicion>=.995&&e.state!=='combat'){
-   e.state=e.kind==='radio'&&!dark&&!(s.sw&&e.gemeldet)?'report':'combat'
+   e.state=e.kind==='radio'&&!dark&&!f.funkGetrennt&&!(s.sw&&e.gemeldet)?'report':'combat'
    if(e.state==='report'){
     // Der Funker sucht während des Anrufs Deckung. Der Ruf bleibt bis
     // zum Ende unterbrechbar, auch wenn der direkte Sichtkontakt abreisst.

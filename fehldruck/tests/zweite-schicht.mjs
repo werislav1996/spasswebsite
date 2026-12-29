@@ -1,3 +1,5 @@
+import {stil,leise,rundgang} from './einsatzweisen.mjs'
+import {angebot} from '../schicht-umwege.js'
 import {wiederantritt} from './wiederantritt.mjs'
 // Start im Stammverzeichnis: node fehldruck/tests/zweite-schicht.mjs
 import {blickfahrt,restricted} from './blickfahrt.mjs'
@@ -15,7 +17,7 @@ import {stand,path,point,dist,eyes,face,angle,clear,clamp} from '../space.js'
 import {current} from '../weapons.js'
 import {save,load} from '../save.js'
 
-const anbau=process.argv.includes('--anbau')
+const anbau=stil==='nebenweg'||process.argv.includes('--anbau')
 const dt=1/120,friedlich=process.argv.includes('--friedlich')
 const trace=(...args)=>{if(process.env.TRACE)console.log(...args)}
 function run(id,reverse=false){
@@ -35,6 +37,7 @@ function run(id,reverse=false){
  assert.equal(start.p.hp+start.p.armor,130,'Zeit zur Orientierung am Start')
  assert.equal(save(s),false)
  assert.equal(available(s,m.steps.at(-1).at(-1)[0]),false)
+ const art=rundgang(s)
  const drive=blickfahrt(id,reverse)
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
@@ -63,6 +66,7 @@ function run(id,reverse=false){
  function advance(i={}){
   if(process.argv[3]==='--out')frames.push(i)
   drive.start(s);step(s,i,dt,emit);drive.end(s);tick++
+  if(stil)art.takt()
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
  }
@@ -75,7 +79,7 @@ function run(id,reverse=false){
   for(const e of s.enemies){
    if(!active(s,e))continue
    const d=dist(p,e)
-   if(d>35||d<.2||Math.abs(p.y-e.y)>8)continue
+   if(art.meiden(e,d)||d>35||d<.2||Math.abs(p.y-e.y)>8)continue
    const threat=d-(e.wind?8:0)-(lastEnemy===e?4:0)
    if(score<threat)continue
    const b={x:e.x,y:e.y+1.66,z:e.z}
@@ -103,6 +107,7 @@ function run(id,reverse=false){
    const ang=face(p,dest)-p.yaw-(i.dx||0)
    i.z=Math.cos(ang);i.x=Math.sin(ang)
   }
+  art.eingabe(i,dest,aim)
   advance(i)
  }
  function go(dest){
@@ -111,7 +116,7 @@ function run(id,reverse=false){
    throw Error('Kein Weg '+JSON.stringify([id,s.p,dest,route.slice(-2)]))
   }
   for(const q of route){
-   let limit=200
+   let limit=leise?500:200
    while(dist(s.p,q)>.08){
     if(!--limit)throw Error('Festgefahren '+JSON.stringify([id,s.p,q,dest]))
     fight(q)
@@ -125,6 +130,7 @@ function run(id,reverse=false){
    const q=point(assignmentPoint(s,key))
    go({x:q.x,y:Math.round(q.y-1.2),z:q.z})
   }
+  art.aufstehen(advance)
   while(s.pose)fight()
   const b=point(assignmentPoint(s,key))
   if(restricted)drive.ausrichten(s,advance,()=>point(assignmentPoint(s,key)))
@@ -138,6 +144,15 @@ function run(id,reverse=false){
    assert.ok(Math.cos(s.p.yaw)<-.98)
   }
   assert.ok(s.flags[key],key)
+ }
+ const neben=stil==='nebenweg'
+ function extra(key,x,y,z){
+  via(x,y,z)
+  const q={x,y,z}
+  for(let n=0;n<240&&dist(s.p,q)>.1;n++)fight(q)
+  assert.equal(angebot(s),key)
+  use(key,false)
+  console.log('Nebenauftrag',key,s.t.toFixed(1))
  }
  switch(id){
   case 'bahnhof':{
@@ -196,6 +211,13 @@ function run(id,reverse=false){
     via(21,5,41)
     via(6,5,41);via(6,7.5,34);via(6,10,27)
    }else {via(42,5,30);via(42,5,41);via(39,5,41);via(39,7.5,36);via(39,10,27)}
+   if(neben){
+    if(s.energy===200)advance({slowPress:true})
+    via(36,10,20);via(40,10,13)
+    const vorher=s.energy
+    extra('espresso',45.94,10,13)
+    assert(s.energy>vorher)
+   }
    use('antenne');break
   case 'server':
    via(16,0,51);use('strom',false)
@@ -240,13 +262,26 @@ function run(id,reverse=false){
    use('brief');break
   }
   case 'sturm':
-   use('stromkai');use('ketteA')
+   use('stromkai')
+   if(neben){
+    via(26.8,0,48.5);extra('kaiRelais',34.6,0,48.65);via(26.8,0,48.5)
+   }
+   use('ketteA')
    via(30.5,5,12);via(44,5,12)
    via(44,5,25);via(47,5,25);via(47,5,27);via(50,5,27);via(50,5,34);via(50,5,36)
    if(!reverse)via(59,5,36)
    else if(anbau){via(65,5,37);via(65,7.69,46);via(65,10,55)}
    else{via(44,5,40);via(44,7.69,48);via(44,10,55)}
    use(reverse?'seefunk':'praege')
+   if(neben){
+    via(52,10,61.3)
+    if(s.p.armor<30){
+     const vorher=s.p.armor
+     extra('bordweste',49.8,10,61.62)
+     assert(s.p.armor>vorher)
+    }
+    via(54,10,58.35)
+   }
    if(reverse){via(54,10,55);via(65,10,54);via(65,5,38);via(64,5,36)}
    use('original');break
   case 'villa':
@@ -255,6 +290,7 @@ function run(id,reverse=false){
     via(22,0,70);via(12,0,74);via(12,3.5,60);via(4,3.5,54);via(4,0,42)
     if(!reverse){via(16,0,38);via(16,0,28);via(12,0,20);via(11,0,10)}
    }
+   if(neben)extra('korrektur',25.14,0,14.27)
    if(!s.flags.presseWeg){
     use('buchwand')
     for(let n=0;n<74;n++)fight()
@@ -287,6 +323,7 @@ function run(id,reverse=false){
  else for(let k=0;k<722;k++)advance()
  assert.equal(s.mode,'report');assert.ok(s.stats.hits>0,'Die Fahrt muss echte Gefechte enthalten')
  if(friedlich){assert.equal(s.stats.kills,0);assert(s.stats.ko>0);assert.equal(s.energy,200);assert(!s.focusUsed)}
+ art.bericht()
  measure(s,id+(reverse?' Alternative':' direkt'))
  console.log(m.name,reverse?'Alternative':'direkt',difficulty,restricted?'Sichtprofil':unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s Spielzeit',s.stats.kills+' Gegner',drive.report(s),s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
@@ -294,6 +331,7 @@ const campaign=newGame()
 campaign.p.hp=67
 save(campaign)
 for(const id of folge)if(!process.argv[2]||process.argv[2].startsWith('--')||process.argv[2]===id){
+ if(stil){run(id,stil==='nebenweg');continue}
  run(id,process.argv[3]==='--out'&&process.argv.includes('--alternative'))
  if(process.argv[3]!=='--out')run(id,true)
 }

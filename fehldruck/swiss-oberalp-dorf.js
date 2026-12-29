@@ -99,6 +99,82 @@ export function oberalpDorf(k,m,c,bewegt,stadt){
  werkstatt(k,bewegt)
  gasthaus(k,m)
  talbahn(k)
+ winterdienst(k,m,bewegt)
+}
+
+// Fräse durch den Hinterhof, Skischuhe zur kurzen Gasse am Unterstand.
+// Alle Spuren liegen im Schnee. Aufgeschobene Reste folgen den vorhandenen
+// Kanten, die Leuchtstangen sitzen über den Enden der festen Deckung.
+export function winterdienst(k,m,bewegt){
+ const {box:B,ell:E,cyl:C,flat:F,sign:S,wire:W}=k
+ const eis=0x96abb5,orange=0xe55f24
+ function spur(x,z,X,Z,sohlen=false){
+  const dx=X-x,dz=Z-z,l=Math.hypot(dx,dz),a=Math.atan2(dx,dz)
+  const pos=(u,t)=>[x+(dz*u+dx*t)/l,z+(dz*t-dx*u)/l]
+  if(!sohlen)for(const s of [-1,1]){
+   const [A,D]=pos(s*.93,l/2)
+   F(A,.024,D,.54,l,0xa8bbc2,21,a)
+   const [U,V]=pos(s*1.74,l/2)
+   F(U,.025,V,.144,l,0xf5ffff,21,a)
+   for(let i=0;i<l;i+=1.84){
+    const [X,Z]=pos(s*1.91,i)
+    E(X,-.063,Z,.54,.32+.06*Math.sin(i),2.45,schnee,21,0,a)
+   }
+  }
+  for(let i=.29,j=0;i<l;i+=sohlen?.59:.48,j++){
+   const s=j%2?1:-1
+   if(sohlen){
+    const [u,v]=pos(.16*s+.05*Math.sin(j),i)
+    F(u,.036,v,.151,.327,eis,21,a+s*.16)
+   }else for(const r of [-1,1]){
+    const [u,v]=pos(.93*r,i)
+    F(u,.03,v,.493,.117,eis,21,a+.193*s)
+   }
+  }
+ }
+ spur(-164,64,-164,-4)
+ spur(-164,-4,-120,8.65)
+ spur(-164,60,-154,50.5,true)
+ spur(-154,50.5,-119.5,23.1,true)
+ const rand=m.solids.find(q=>q.taktik==='Räumkante vor dem Brunnen')
+ for(const i of [-1,1]){
+  const x=rand.x+i*(rand.w/2-.22),z=rand.z
+  for(let j=0;j<6;j++)C(x,1.11+j*.202,z,.098,.212,.098,j%2?orange:white,12)
+  C(x,2.298,z,.146,.221,.146,licht,12)
+  E(x,2.425,z,.2,.123,.21,schnee,21)
+  F(x,.029,z+1.6,3.2,4.1,licht,13)
+ }
+ // Auf dem Dach eingesetzte Lichtleiste und Vereisung an der Wetterseite.
+ B(-152.4,3.389,55.2,6.31,.11,4.58,schnee,21)
+ B(-152.4,3.097,57.36,6.23,.45,.185,blau,6)
+ S('SKIVERLEIH   /   TALSTATION   →',-152.4,3.103,57.462,5.85,.381,0,paper,blau)
+ for(let i=0;i<19;i++){
+  const h=.11+.171*(1+Math.sin(7.14*i))
+  k.shaft(-155.35+i*.319,2.883-h/2,57.37,.082,h,.081,0xb6d8de,9,P)
+ }
+ for(const x of [-154.47,-150.21]){
+  B(x,2.969,56.51,1.77,.106,.29,licht,12)
+  F(x,.039,56.53,5.74,6.45,licht,13)
+ }
+ // Die Wimpelkette gibt vom Hof aus die Windrichtung preis.
+ for(const x of [-155.18,-149.62])W(x,3.411,53.22,x,4.65,53.22,.069,holz)
+ W(-155.18,4.59,53.22,-149.62,4.59,53.22,.022,holz)
+ const fahnen=k.begin(-152.4,4.59,53.22)
+ for(let i=0;i<8;i++)for(let j=0;j<4;j++)
+  B(-154.831+.695*i,4.53-j*.12,53.22,.456-j*.11,.128,.019,i%3?ox:paper,14)
+ k.end()
+ // Der gedeckte Rettungsweg beginnt hinter der Bergstation. Verwehungen
+ // liegen ausserhalb des Laufstegs, Schuhabdrücke führen zur Materialtür.
+ S('BERGRETTUNG   ↑',431.89,138.121,-8.892,2.59,.473,0,white,ox)
+ for(let i=0;i<16;i++){
+  const z=-9.41-i*.658,x=435.31+(i%2?.15:-.15)+(i-8)*.061
+  F(x,136.036,z,.15,.323,0x8d9fa7,21,.068*(i%3))
+  if(i%3||i===0||i===15)continue
+  E(433.07,135.87,z,.976,.68,2.6,schnee,21)
+  E(436.54,135.89,z,.643,.58,2.57,schnee,21)
+ }
+ S('TROCKENRAUM    /    MATERIAL   →',431.06,138.57,-20.101,4.29,.461,P,white,ox)
+ bewegt.push((s,o)=>{fahnen.rotation.x=o.motion?0:.35+.22*Math.sin(s.t*2.42)+.12*Math.sin(s.t*4.86)})
 }
 
 function wintergrund(k,m){

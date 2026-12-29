@@ -272,12 +272,11 @@ function wegweiser(k,m,c){
   k.box(x,y+hoch+.02,z,w,.085,.079,slate,0,0,yaw)
  }
  for(const q of m.doors){
-  const wide=q.w>q.d
+  // Das Schild nennt den Raum hinter der Tür. Auf dem Weg zum
+  // Trockenraum hat der Zwischenflur keinen eigenen Ortsnamen.
+  const wide=q.w>q.d,achse=wide?'z':'x'
+  const von=Math.sign(m.nodes[q.from]?.[achse]-q[achse])||-Math.sign(m.nodes[q.to]?.[achse]-q[achse])
   for(const s of [-1,1]){
-   // In Kloten liegt das Büro nördlich der Halle. Die Schilder zeigen
-   // jeweils zu dem Raum auf der gegenüberliegenden Seite des Blatts.
-   const achse=wide?'z':'x'
-   const von=m.n===2?Math.sign(m.nodes[q.from][achse]-q[achse]):-1
    const naam=(s===von?q.to:q.from).replace(/ [1-6]$/,'')
    if(!naam)continue
    const Y=q.y+q.h*.5+.337,angle=s*(wide?0:R)+(wide&&s<0?P:0)

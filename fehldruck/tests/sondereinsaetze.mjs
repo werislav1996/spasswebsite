@@ -1,3 +1,5 @@
+import {stil,leise,rundgang} from './einsatzweisen.mjs'
+import {anschluss,kontakt} from '../nachtleitung.js'
 import {wiederantritt} from './wiederantritt.mjs'
 // Start im Stammverzeichnis: node fehldruck/tests/sondereinsaetze.mjs
 import {blickfahrt,restricted} from './blickfahrt.mjs'
@@ -21,7 +23,7 @@ import {save,load,restore} from '../save.js'
 
 // --fokus lädt den echten Kabinenstand für beide vollständigen Fahrten.
 const missed=process.argv.includes('--verpasst'),late=missed||process.argv.includes('--spaet')
-const through=process.argv.includes('--durchbruch'),fluegel=process.argv.includes('--fluegel')
+const through=process.argv.includes('--durchbruch'),fluegel=stil==='nebenweg'||process.argv.includes('--fluegel')
 const mehrfach=process.argv.includes('--sechser')
 const glassRoute=process.argv.includes('--glas')
 const focused=process.argv.includes('--fokus'),peace=process.argv.includes('--friedlich')
@@ -302,6 +304,7 @@ function run(id,reverse=false){
  assert.equal(start.p.hp+start.p.armor,130,'Zeit zur Orientierung am Start')
  assert.equal(save(s),false)
  if(id==='tower')assert.ok(!available(s,'air'))
+ const art=rundgang(s)
  const drive=blickfahrt(id,reverse)
  let tick=0,shots=0,lastEnemy=null,react=0
  const emit=e=>{
@@ -336,6 +339,7 @@ function run(id,reverse=false){
   if(focused&&id==='tower'&&s.mode==='play'&&s.t>s.openAt&&!focusLeft(s)&&s.t>lastEnd+.18&&
      activations<3&&s.energy>=100&&!i.use)i.slowPress=true
   drive.start(s);step(s,i,dt,emit);drive.end(s);tick++
+  if(stil)art.takt()
   if(process.env.TRACE&&id==='port'&&tick%120===0&&!s.flags.crane){
    trace('Kai',s.t.toFixed(2),[s.p.x,s.p.y,s.p.z].map(x=>+x.toFixed(1)).join('/'),...[2,23].map(k=>{const e=s.enemies[k];return [e.x.toFixed(1),e.z.toFixed(1),e.hp,e.state,e.evidence,e.kaiZiel?.x].join('/')}))
   }
@@ -343,7 +347,7 @@ function run(id,reverse=false){
   assert.ok(s.mode!=='dead',id+' gestorben bei '+s.t+' '+objective(s)[0])
   assert.ok(tick<120*800)
  }
- function fight(dest){
+ function fight(dest,eilig=false){
   if(restricted){
    if(process.env.TRACE&&tick%240===0)trace('Sicht',s.t.toFixed(1),s.p.x.toFixed(1),s.p.z.toFixed(1),s.p.hp,s.p.armor,current(s.w).id,current(s.w).mag,s.stats.kills)
    return advance(drive.input(s,dest,id==='vault'&&reverse&&!dest))
@@ -356,7 +360,7 @@ function run(id,reverse=false){
    // Die Gegenprobe über den Nordaufgang bekämpft auch diese Wachen.
    if(id==='port'&&!reverse&&!s.flags.crane&&p.y>3.8&&e.y<2&&e.z>68&&e.x>42&&e.x<55)continue
    const d=dist(p,e)
-   if(d>35||d<.2||Math.abs(p.y-e.y)>8)continue
+   if(art.meiden(e,d)||d>35||d<.2||Math.abs(p.y-e.y)>8)continue
    const threat=d-(e.wind?8:0)-(lastEnemy===e?4:0)
    if(score<threat)continue
    const b={x:e.x,y:e.y+1.66,z:e.z}
@@ -388,6 +392,7 @@ function run(id,reverse=false){
    const ang=face(p,dest)-p.yaw-i.dx
    i.z=Math.cos(ang);i.x=Math.sin(ang)
   }
+  art.eingabe(i,dest,aim,eilig)
   advance(i)
  }
  function go(dest){
@@ -399,7 +404,7 @@ function run(id,reverse=false){
    }
    let blocked=false
    for(const q of route){
-    let limit=focused?450:180
+    let limit=focused||leise?450:180
     while(dist(s.p,q)>.08&&limit-->0)fight(q)
     if(limit<0){blocked=true;break}
    }
@@ -437,11 +442,11 @@ function run(id,reverse=false){
    }
    for(let i=0;i<3100&&s.p.x<53.8;i++){
     const z=car()+(late?16.65:4.75)
-    fight({x:Math.abs(s.p.z-z)<.39||s.p.x>52.2?54:51.36,y:0,z})
+    fight({x:Math.abs(s.p.z-z)<.39||s.p.x>52.2?54:51.36,y:0,z},true)
    }
    assert(s.p.x>53.7)
    if(late)assert(s.p.z-car()>14.5)
-   for(let n=0;n<3600&&s.p.z>car()-7.45;n++)fight({x:54,y:0,z:car()-9})
+   for(let n=0;n<3600&&s.p.z>car()-7.45;n++)fight({x:54,y:0,z:car()-9},true)
    assert(s.p.z<car()-7.35)
    return
   }
@@ -499,17 +504,51 @@ function run(id,reverse=false){
    assert(dist(s.p,{x,z})<1.1&&Math.abs(s.p.y-y)<.39,'Nebenweg '+id+' '+[x,y,z])
   }
  }
+ const neben=stil==='nebenweg'
+ function handgriff(key,standort,griff){
+  go(standort())
+  for(let n=0;n<240&&dist(s.p,standort())>.13;n++)fight(standort())
+  while(s.pose)fight()
+  const b=griff()
+  advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
+  assert.equal(focus(s)?.key,key,JSON.stringify([s.p,b,focus(s)]))
+  advance({use:true,aktion:key})
+ }
+ function trennhebel(){
+  handgriff('trennhebel',()=>({...kontakt(anschluss(s),1.6),y:0}),()=>kontakt(anschluss(s)))
+  assert(s.flags.funkGetrennt&&!s.flags.funkBruch)
+  console.log('Funk getrennt',id,s.t.toFixed(1))
+ }
  if(fluegel){
-  if(id==='tower')fluegelweg(0,[20,51],[16,54],[10,54],[8,46])
+  if(id==='tower'){
+   fluegelweg(0,[20,51],[16,54],[10,54])
+   if(neben)trennhebel()
+   fluegelweg(0,[8,46])
+  }
   if(id==='depot'&&reverse){
-   fluegelweg(0,[91,74],[98,74],[98,67],[108,67],[106,59],[101,59])
-   fluegelweg(5,[101,41],[108,63],[108,75],[99,75],[99,61],[107,40],[78,40])
+   fluegelweg(0,[91,74],[98,74],[98,67])
+   if(neben)trennhebel()
+   fluegelweg(0,[108,67],[106,59],[101,59])
+   fluegelweg(5,[101,41],[108,63],[108,75])
+   if(neben){
+    handgriff('taser',()=>({x:108.76,y:5,z:71.45}),()=>({x:108.76,y:5.906,z:70.21}))
+    assert(s.w.slots.some(g=>g?.id==='taser'))
+    advance({slot:1})
+   }
+   fluegelweg(5,[99,75],[99,61],[107,40],[78,40])
   }
   if(id==='tunnel'&&reverse){
-   fluegelweg(0,[31,81],[38,86],[51,86],[51,62]);fluegelweg(5,[51,41],[52,32])
+   fluegelweg(0,[31,81],[38,86],[51,86])
+   if(neben){
+    trennhebel()
+    fluegelweg(0,[50,64],[44,64],[51,64])
+   }
+   fluegelweg(0,[51,62]);fluegelweg(5,[51,41],[52,32])
   }
   if(id==='vault'&&reverse){
-   fluegelweg(0,[29,90],[113,90],[114,66],[106,66])
+   fluegelweg(0,[29,90],[113,90])
+   if(neben)trennhebel()
+   fluegelweg(0,[114,66],[106,66])
    assert.equal(s.stage,1,'Personalgang und Beratung liegen vor dem Saal')
    fluegelweg(0,[97,66])
    assert.equal(s.stage,4,'Kundensaal an der vorderen Tür')
@@ -541,8 +580,10 @@ function run(id,reverse=false){
    if(key==='tram'||m.delivery?.key===key||key==='konto'&&through&&!reverse)intercept(key)
    if(key==='kranCode'){
     if(reverse)go({x:48,y:0,z:7})
+    if(neben)trennhebel()
     go(reverse?{x:48,y:5,z:28}:{x:33,y:5,z:49})
    }
+   if(neben&&key==='publish')fluegelweg(0,[114,21],[114,26],[114,68])
    if(key==='boat')go(reverse?{x:74.5,y:0,z:62}:{x:55,y:0,z:74})
    const b=point(assignmentPoint(s,key)),to={x:b.x,y:Math.round(b.y-1.2),z:b.z}
    trace(id,key,s.t.toFixed(2),s.p.hp,s.p.armor)
@@ -551,6 +592,7 @@ function run(id,reverse=false){
    if(key==='crane')to.z=55
    if(key!=='tram'&&m.delivery?.key!==key)go(to)
    if(key==='signal'&&late)for(let n=0;n<9500&&s.lineTime<(missed?46/.78:31.3);n++)fight()
+   art.aufstehen(advance)
    while(s.pose)fight()
    const aim=()=>advance({dx:angle(face(s.p,b)-s.p.yaw),dy:Math.atan2(b.y-eyes(s.p).y,dist(s.p,b))-s.p.pitch})
    if(restricted)drive.ausrichten(s,advance,()=>point(assignmentPoint(s,key)))
@@ -561,7 +603,7 @@ function run(id,reverse=false){
     const vorher=s.enemies.filter(e=>[2,23].includes(e.slot))
     const pos=()=>vorher.map(e=>[e.slot,e.x.toFixed(2),e.z.toFixed(2),e.hp,e.state,e.kaiZiel?.x])
     trace('Kanzel',s.t,s.p.x,s.p.y,s.p.z,s.p.yaw,s.p.pitch,pos())
-    const referenz=!reverse&&!restricted&&!unsteady&&!peace&&difficulty==='normal'
+    const referenz=!leise&&!reverse&&!restricted&&!unsteady&&!peace&&difficulty==='normal'
     if(referenz){
      assert.equal(vorher.length,2)
      for(const e of vorher){
@@ -615,11 +657,13 @@ function run(id,reverse=false){
   console.log('Ab Liftkontrollpunkt',activations,'Aktivierungen · Rest',s.energy)
  }
  assert(checks.length>1&&checks.every((v,i)=>i===0||v>=checks[i-1]))
+ if(neben)assert(s.flags.funkGetrennt)
  assert.equal(s.mode,'finale')
  if(process.argv[3]==='--out'&&!reverse)writeFileSync(process.argv[4],JSON.stringify({frames,cuts,stages:checks.slice(1),difficulty,unsteady}))
  if(reverse)advance({cancel:true})
  else for(let k=0;k<722;k++)advance()
  assert.equal(s.mode,'report');assert.ok(shots>0||s.stats.shots>0)
+ art.bericht()
  measure(s,id+(reverse?' rückwärts':' direkt'))
  console.log(m.name,reverse?'umgekehrt, im Visier':'direkt',difficulty,restricted?'Sichtprofil':unsteady?'ungenau':'präzise',s.elapsed.toFixed(2)+' s',s.stats.kills+' Gegner',drive.report(s),s.p.hp+' HP',s.stats.shots+' Schüsse',(s.stats.detections||0)+' Entdeckungen',s.stats.alarms+' Alarme')
 }
@@ -632,6 +676,7 @@ const campaign=newGame()
 campaign.p.hp=67
 save(campaign)
 for(const id of Object.keys(editions))if(!process.argv[2]||process.argv[2].startsWith('--')||process.argv[2]===id){
+ if(stil){run(id,stil==='nebenweg');continue}
  run(id)
  if(process.argv[3]!=='--out')run(id,true)
 }

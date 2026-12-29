@@ -13,7 +13,7 @@ const {boee}=await import('../schicht-lage.js')
 const {wagenKlang,luken}=await import('../gueterzug.js')
 const {nebengleis,tunnelVorlauf,imTunnel}=await import('../soundscape.js')
 const {soundscape}=await import('../audio/einsatzklang.js')
-const {druckStand,schichtDetail,windanzeige}=await import('../welt-schichtdetails.js')
+const {druckStand,schichtDetail,windanzeige,sonnensegel,bordweste,abzug}=await import('../welt-schichtdetails.js')
 const {pressKit}=await import('../world-ink.js')
 const {buildEdition}=await import('../world-extras.js')
 const {werkhofStart}=await import('../werkhof.js')
@@ -72,6 +72,19 @@ function hinUndZurueck(s,x,y,z,X,Z){
  assert(clear(s,a,b)&&stand(s,43.5,10,13),'Durchschuss und Durchgang')
  assert(smokeFree(s,{...a,z:18},{...b,z:18}),'freie Sicht neben dem Segel')
  assert(smokeFree(s,{x:41,y:11,z:9.9},{x:46,y:11,z:9.9}),'freie Sicht unter dem gerafften Saum')
+ const vorhang=new THREE.Group(),bewegung=[]
+ sonnensegel(pressKit(vorhang),editions.hotel,bewegung)
+ assert(schriften.has('DURCHGANG   /   CAFÉ DU LAC'))
+ for(const x of [40,41.6,43.5,45.4,46.4]){
+  Object.assign(s.p,{x,y:10,z:13})
+  bewegung.forEach(fn=>fn(s))
+  const stoff=editions.hotel.sichtstoffBei(s)
+  for(const [i,b] of stoff.entries()){
+   const gruppe=vorhang.children[i<6?0:1],rand=gruppe.position.z
+   const z=rand+(editions.hotel.sichtstoff[i].z-rand)*gruppe.scale.z
+   assert(Math.abs(z-b.z)<1e-6,'Stoff und Sichtprobe folgen derselben Schiene')
+  }
+ }
  assert(!stand(s,10,5,32));s.flags.laraWeg=true
  hinUndZurueck(s,21,5,30.5,10,30.5)
  hinUndZurueck(s,10,5,30.5,10,34)
@@ -81,6 +94,12 @@ function hinUndZurueck(s,x,y,z,X,Z){
 }
 {
  const s=newGame(false,'villa')
+ const marke=new THREE.Group(),bewegung=[]
+ abzug(pressKit(marke),bewegung)
+ for(const korrektur of [false,true,false]){
+  bewegung.forEach(fn=>fn({flags:{korrektur}}))
+  assert.equal(marke.children[0].visible,korrektur)
+ }
  assert(!stand(s,30,0,12),'Bücherwand ist anfangs zu')
  s.flags.buchwand=true;s.t=10;s.actionAt={buchwand:0}
  hinUndZurueck(s,29.17,0,12,47,12)
@@ -128,6 +147,18 @@ for(const [a,b,hin] of luken){
   }
  }
  assert(gemeldet)
+}
+{
+ const schalter=new THREE.Group(),bewegung=[]
+ schichtDetail(pressKit(schalter),editions.sturm.solids.find(b=>b.detail==='decklast'),bewegung)
+ bordweste(pressKit(schalter),bewegung)
+ for(const [status,flags] of [[0,{}],[1,{stromkai:true}],[2,{kaiRelais:true}],[3,{ketteA:true,bordweste:true}]]){
+  bewegung.forEach(fn=>fn({flags,t:4},true,0,{}))
+  const lampen=schalter.children.slice(1,5)
+  assert.equal(lampen.filter(q=>q.visible).length,1)
+  assert(lampen[status].visible)
+  assert.equal(schalter.children.at(-1).visible,!flags.bordweste)
+ }
 }
 {
  const s=newGame(false,'sturm'),geschichte=new Map(),ton=[]

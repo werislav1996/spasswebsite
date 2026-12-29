@@ -489,7 +489,8 @@ export function clear(s,a,b,tol=.03,durchGlas=false,skipVehicle=null){
 }
 export function smokeFree(s,a,b){
  // Dünner Stoff zählt nur für die Sichtprobe, nie für Schüsse oder Bewegung.
- const stoff=s.op&&(s.sw?karte(s.op):editions[s.op])?.sichtstoff
+ const map=s.op&&(s.sw?karte(s.op):editions[s.op])
+ const stoff=map?.sichtstoffBei?.(s)??map?.sichtstoff
  if(stoff?.length){
   const v={x:1/(b.x-a.x||1e-10),y:1/(b.y-a.y||1e-10),z:1/(b.z-a.z||1e-10)}
   for(const q of stoff)if(slab(a,v,box(q.x,q.y,q.z,q.w,q.h,q.d),1)<1)return false

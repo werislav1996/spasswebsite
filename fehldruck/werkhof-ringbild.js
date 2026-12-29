@@ -66,7 +66,10 @@ export function ringboden({flat,box,sign}){
  }
  for(const a of [-1,1]){
   box(-98,4.48,-37+13.3*a,23.75,.52,1.72,blau,6)
-  schild('08   BUSDEPOT',-98,3.4,-37+13.25*a,9,1.1,a<0?P:0,blau)
+  // Die mittlere Stütze verdeckte den Depotnamen. Das Schild sitzt
+  // vollständig vor dem Holm, die beiden Fahrspuren liegen seitlich.
+  box(-98,3.785,-37+13.47*a,9.22,1.14,.19,blau,6)
+  schild('08   BUSDEPOT',-98,3.785,-37+13.585*a,8.91,.92,a<0?P:0,blau)
   for(const z of [-44,-30]){
    box(-98+12*a,4.67,z,.42,.66,10,blau,6)
    schild('08   BUSDEPOT',-98+12.23*a,4.67,z,6.8,.56,a*R,blau)
@@ -95,7 +98,133 @@ export function ringboden({flat,box,sign}){
   sign(t,x,.035,z,5.4,1,yaw,white,c,0,-R)
 }
 
-export function ringteil({box,cyl,sign,flat,wire},b){
+// Lagerplatz, Depot und Verladekai tragen unterschiedliche Wegzeichen.
+// Die Aufbauten sitzen an festen Wänden oder oberhalb der Zugänge.
+export function aussenring(k){
+ const {box:B,cyl:C,wire:W,sign:S,flat:F,ell:E}=k
+ const kupfer=0xc47f4c,laub=0x5e7545
+ // Bahnhof. Am Mittelübergang hängt das Fahrleitungsjoch hoch über
+ // den Nachschubwagen. Der schmale Fussweg quert zwischen den Zügen.
+ const masten=[-109,-52,20,78]
+ for(const x of masten){
+  W(x,5.843,-68,x,7.165,-71.32,.11,slate,'beam')
+  B(x,7.163,-69.914,.134,.146,4.2,slate,6)
+  for(let j=0;j<3;j++)C(x,7.05-j*.122,-71.821,.261,.092,.261,white,6)
+ }
+ for(let i=1;i<masten.length;i++){
+  const x=masten[i-1],X=masten[i],l=X-x
+  for(let j=0;j<8;j++){
+   const y=u=>7.108-.423*Math.sin(P*u/8)
+   W(x+j*l/8,y(j),-71.821,x+(j+1)*l/8,y(j+1),-71.821,.049,black)
+   W(x+j*l/8,6.374,-71.821,x+(j+1)*l/8,6.374,-71.821,.052,kupfer)
+   W(x+j*l/8,6.374,-71.821,x+j*l/8,y(j),-71.821,.037,steel)
+  }
+ }
+ for(const [x,z,a] of [[-4,-81,P],[114.8,19,R],[-114.8,-16,-R],[-45,80,0]]){
+  S('HQ   ↑',x,.045,z,3.27,.968,a,white,red,0,-R)
+  for(const j of [-1,1])for(let i=1;i<=4;i++){
+   const u=j*1.645,v=.892+i*1.421
+   F(x+u*Math.cos(a)-v*Math.sin(a),.038,z-u*Math.sin(a)-v*Math.cos(a),.128,.862,white,12,a)
+  }
+ }
+ // Depot mit zwei voneinander unterscheidbaren Streckenplänen.
+ for(const s of [-1,1]){
+  const a=s<0?P:0,z=-37+s*13.25
+  for(const j of [-1,1]){
+   const x=-98+j*5.88,c=j<0?petrol:rost
+   B(x,1.647,z,7.6,2.261,.079,slate,6)
+   S(j<0?'31    ALTSTETTEN':'33    TIEFENBRUNNEN',x,2.326,z+s*.055,7.16,.664,a,white,c)
+   for(let i=0;i<8;i++){
+    const X=x+s*(i-3.5)*.851,h=i<3?1.089:i===3?1.344:1.6
+    if(i<7)W(X,h,z+s*.08,X+s*.851,i===2||i===3?h+.255:h,z+s*.08,.075,white)
+    C(X,h,z+s*.133,.21,.076,.21,i===3?gelb:white,12,R)
+    if(i%3===0)C(X,h,z+s*.187,.102,.041,.102,charcoal,6,R)
+   }
+   B(x,2.891,z+s*.073,6.94,.107,.214,0xffe7bf,12)
+   F(x,.029,z+s*1.365,8.02,4.6,0xffda97,13)
+  }
+ }
+ // Kraftwerk. Isolatoren und gekröpfte Kupferleitungen folgen den
+ // vorhandenen Trafos. Die Querstrasse unter dem Wartungssteg bleibt frei.
+ const luefter=k.begin(120.021,1.64,34)
+ for(let i=0;i<6;i++){
+  const a=i*P/3
+  B(120.021,1.64+.581*Math.sin(a),34+.581*Math.cos(a),.061,.294,1.021,steel,6,-a)
+ }
+ k.end()
+ for(const z of [34,42]){
+  B(120.147,1.59,z,.08,3.01,3.591,slate,6)
+  if(z===34){
+   C(120.082,1.64,z,2.311,.049,2.311,black,6,0,0,R)
+   C(119.956,1.64,z,.317,.139,.317,gelb,6,0,0,R)
+   for(let i=-4;i<=4;i++){
+    const d=i*.231
+    B(119.958,1.64,z+d,.038,2*Math.sqrt(1.311-d*d),.033,charcoal,7)
+   }
+  }else{
+   S('KÜHLUNG   2',120.081,2.516,z,2.972,.549,-R,black,gelb)
+   for(let i=-1;i<=1;i++){
+    C(120.033,1.558,z+i*.809,.665,.22,.665,white,6,0,0,R)
+    W(119.905,1.558,z+i*.809,119.905,1.81,z+i*.809+.072*i,.051,red)
+    B(120.042,.848,z+i*.809,.118,.097,.373,petrol,12)
+   }
+  }
+ }
+ for(const z of [-47,-31,-3,9,52]){
+  for(const j of [-1,1]){
+   W(89+1.32*j,3.54,z-1.5,89+1.32*j,3.54,z+1.5,.082,kupfer)
+   for(let i=-1;i<=1;i++)C(89+j*1.32,3.56,z+i*1.5,.216,.104,.216,kupfer,6)
+  }
+ }
+ // Am westlichen Ende erzählt der Pegel von den Hochwassern. Bögen
+ // und Messlatten sind flach auf die geschlossene Kanalmauer gesetzt.
+ B(-88.3,2.44,95.14,62.94,4.26,.052,blau)
+ for(let i=0;i<62;i++){
+  const x=-118.74+i,h=1.51+.254*Math.sin(i*.79)
+  B(x,h/2+.33,95.077,1.004,h,.048,petrol)
+  B(x,h+.32,95.043,1.003,.141,.041,paper)
+ }
+ for(const [x,jahr,h] of [[-112,'1910',3.19],[-94,'1999',3.97],[-76,'2005',3.37],[-61,'2021',3.71]]){
+  B(x,2.56,95.011,.524,4.42,.052,white)
+  for(let i=0;i<14;i++)B(x,1+.254*i,94.976,i%4?.23:.433,.057,.043,charcoal)
+  B(x,h,94.923,1.73,.12,.061,gelb,12)
+  S(jahr,x-1.89,h,94.958,1.944,.538,P,white,blau)
+  B(x,4.988,95.04,2.957,.177,.377,0xffda97,12)
+  F(x,.028,93.675,7.2,5.3,0xffda97,13)
+ }
+ S('KANALWACHE   /   PEGEL',-85,3.153,95.057,10.72,1.068,P,paper,blau)
+ // Die Schilder und das Grün am anderen Uferabschnitt stehen über dem
+ // Betonsockel. Der Uferweg und die dahinterliegende Fährspur bleiben frei.
+ for(const x of [-34,21,66,111]){
+  k.halo(x,.789,95.092,.951,.951,1.021,0xf45b34,12,0,P)
+  for(let i=0;i<4;i++){
+   const a=(i+.5)*R
+   B(x+.409*Math.cos(a),.789+.409*Math.sin(a),95.067,.193,.156,.124,white,12,0,0,a)
+  }
+  for(let j=-1;j<=1;j++){
+   B(x+j*3.6,.79,95.114,.13,1.115,.067,gelb,12)
+   F(x+j*3.6,.031,94.443,.133,.952,gelb,12)
+  }
+ }
+ const kaesten=[-22,8,39,79,100]
+ for(const x of kaesten)B(x,1.224,95.433,5.803,.597,.402,slate,6)
+ const pflanzen=k.begin(39,1.41,95.4)
+ for(const x of kaesten){
+  for(let i=0;i<24;i++){
+   const X=x+(i-11.5)*.224,h=.231+.292*Math.abs(Math.sin(x+i))
+   E(X,1.46,95.4,.392,.48,.336,i%3?laub:gruen,23)
+   W(X,1.47,95.36,X+.11,1.47+h,95.36,.037,laub)
+   if(i%3===0)E(X+.11,1.47+h,95.36,.168,.154,.167,i%2?gelb:white)
+  }
+ }
+ k.end()
+ return (s,o)=>{
+  luefter.rotation.x=o.motion?0:-s.t*1.55
+  pflanzen.rotation.x=o.motion?0:.084*Math.sin(s.t*2.35)+.041*Math.sin(s.t*3.94)
+ }
+}
+
+export function ringteil({box,cyl,sign,flat,wire,halo},b){
  const {x,y,z,w,h,d,art}=b
  if(art==='gueterwagen'||art==='ladung'){
   const zug=art==='gueterwagen',sockel=zug?.83:.06,mitte=(h+sockel)*.5
@@ -106,6 +235,18 @@ export function ringteil({box,cyl,sign,flat,wire},b){
    for(let j=-4;j<=4;j++)box(x+j*w*.112,mitte,z+a*d/2,.13,h-sockel-.05,.08,steel,6)
    box(x,mitte+.27,z+a*(d/2+.05),4.6,.97,.11,c,6)
    sign(zug?'SBB   /   CARGO':'ZÜRICH   /   KAI',x,mitte+.27,z+a*(d/2+.12),4,.72,a<0?P:0,paper,zug?petrol:rost,0,0,54)
+   if(zug){
+    // Handrad und Einsteckzettel anstelle eines weiteren identischen Schilds.
+    const U=x+a*5.782,Z=z+a*(d/2+.125)
+    box(U,1.443,Z,.653,.413,.061,paper)
+    for(let i=0;i<3;i++)box(U,1.56-i*.103,Z+a*.048,.507-.039*i,.044,.039,charcoal)
+    for(let i=0;i<4;i++){
+     const b=i*P/4
+     wire(U+.391*Math.cos(b),2.446+.391*Math.sin(b),Z,U-.391*Math.cos(b),2.446-.391*Math.sin(b),Z,.05,gelb)
+    }
+    cyl(U,2.446,Z,.16,.122,.16,red,6,R)
+    halo(U,2.446,Z,.818,.818,.557,gelb,6)
+   }
    box(x+a*w*.5,mitte,z,.09,h-sockel,.09,slate,6)
    if(zug)for(const u of [-5.95,-4.7,4.7,5.95])
     cyl(x+u,.47,z+a*.89,.94,.35,.94,charcoal,7,R)

@@ -1,3 +1,4 @@
+import {bestuecken} from './schicht-umwege.js'
 import {gueterzug} from './gueterzug.js'
 import {seitenbau} from './schicht-anbauten.js'
 import {seefluegel} from './seefluegel.js'
@@ -32,7 +33,7 @@ export const archivRollen={tore:[34,51],z:22.7}
 // Die Druckfreigabe hält den Alarmzustand fest. Ein späterer Schuss
 // zieht einen bereits ausgeworfenen Bogen nicht wieder in die Maschine.
 export function druckVerzug(s){
- return !s.flags.druckAlarm?0:s.difficulty==='easy'?1.5:s.difficulty==='hard'?4.5:3
+ return !s.flags.druckAlarm||s.flags.korrektur?0:s.difficulty==='easy'?1.5:s.difficulty==='hard'?4.5:3
 }
 // Auf dem Kai spannt sich die Plane 1,2 s vor dem ersten Schub. Erst
 // stoss bewegt den Spieler. Dieses Zeitfenster gilt auch auf dem Steg.
@@ -53,6 +54,15 @@ function ort(plan,id,name,title,zone,width,depth,spawn,guns,sections,lead,result
   else m.task(key,x,y,z,title,label,tag,angle)
  return m
 }
+// Beide Stoffbahnen werden auf der Stange nach aussen geschoben.
+// Die Öffnung hängt allein vom Abstand zum Durchgang ab. Beim Laden
+// und bei einer Richtungsänderung bleibt die Sichtprobe deckungsgleich.
+export function vorhangBreite(s){
+ const p=s.p
+ if(p.y<9.5)return 1
+ const k=Math.min(1,Math.max(0,(2.8-Math.hypot(p.x-43.5,p.z-13))/1.55))
+ return 1-.34*k*k*(3-2*k)
+}
 function werk(m,wiring,valve,cart,lights,paper,resources,display){
  m.wiring=wiring;m.valve=valve;m.cartStart=cart
  m.cover(cart[0],0,cart[1],2.9,1.57)
@@ -64,6 +74,7 @@ function werk(m,wiring,valve,cart,lights,paper,resources,display){
  m.desk(display[0],display[1],display[2],3.8,1.62)
  ausbau(m)
  seitenbau(m)
+ bestuecken(m)
  // Bewegte Kleinteile stehen auf diesen festen Möbeln. Die Markierung
  // erlaubt ein einmaliges Ausweichen beim Laden eines alten Spielstands.
  const neu=(detail,x,y,z,w,h,d,mat='metal')=>m.block('detail',x,y,z,w,h,d,mat,{detail,mobiliar:true})
@@ -77,10 +88,18 @@ function werk(m,wiring,valve,cart,lights,paper,resources,display){
   for(const z of [9.5,16.5])neu('mast',43.5,10,z,.13,2.76,.13)
   // Die gefalteten Bahnen teilen sich die obere Kante. An beiden
   // Enden ist der Saum hochgerafft. Nur der Stoff nimmt die Sicht.
-  m.sichtstoff=Array.from({length:11},(_,i)=>{
-   const h=2.04-[.92,.53,.22,.06,0,0,0,.08,.16,.42,.74][i]
-   return {x:43.5,y:12.54-h/2,z:13+(i-5)*7/11,w:.05,h,d:7/11}
+  m.sichtstoff=Array.from({length:12},(_,i)=>{
+   const h=2.04-[.92,.53,.22,.06,0,0,0,0,.08,.16,.42,.74][i]
+   return {x:43.5,y:12.54-h/2,z:13+(i-5.5)*7/12,w:.05,h,d:7/12}
   })
+  m.sichtstoffBei=s=>{
+   const breite=vorhangBreite(s)
+   if(breite===1)return m.sichtstoff
+   return m.sichtstoff.map(b=>{
+    const rand=b.z<13?9.5:16.5
+    return {...b,z:rand+(b.z-rand)*breite,d:b.d*breite}
+   })
+  }
  }
  if(m.id==='server')neu('druckstand',52.8,0,11.6,2.46,2.36,.62)
  if(m.id==='sturm'){

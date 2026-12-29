@@ -128,6 +128,12 @@ export function assignment(s){
   }
  }
  if(s.op==='tunnel'){
+  if(s.flags.funkGetrennt&&p.y<.1&&p.z>61.5&&p.z<80&&p.x>34&&p.x<54){
+   // Der Querstollen führt geradewegs zurück zur Sortierung.
+   const west=target[0]<47
+   if(west?p.x>46.3:p.x<47.7)
+    return ['Wartung · Durchs Pumpentor',[Math.abs(p.z-64)>.6?(west?50.5:43):(west?45:50.5),1.21,64]]
+  }
   // Die Galerie ist in beiden Richtungen begehbar. Beim Zurücklaufen
   // weder den frühen Querstollen noch die Dachtreppe als Endziel anzeigen.
   if(target[0]<47){
@@ -182,6 +188,8 @@ export function assignment(s){
   }
  }
  const seite=s.op==='vault'&&bankSeitenraum(p)
+ if(s.op==='vault'&&s.flags.funkGetrennt&&p.x>112&&p.z>23.4&&p.z<50&&target[2]<24)
+  return ['Personalgang · Zum Zählraum',[114.5,1.24,p.z>25.5?25.2:22.2]]
  // Den Wegpunkt hinter die Tür setzen, damit die Raute auch bei einem
  // schrägen Anlauf erst nach dem letzten Türpfosten zum Nordtor springt.
  if(s.op==='vault'&&p.x>103.5&&p.z>14&&p.z<24&&target[0]<104)

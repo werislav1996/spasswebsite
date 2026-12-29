@@ -40,6 +40,7 @@ export function wegHinweis({op,flags:f,p,stage,transit}){
   if(!f.hotelLift)return 'Zum Glaslift hinter der Réception. Der Einstieg liegt auf der Seeseite.'
   if(p.y<4.95)return 'Nimm die Gästetreppe neben der Réception zurück zur Etage 1.'
   if(!f.linse)return 'Zimmer 107 liegt am Etagenflur. Die Kamera steht auf dem Schreibtisch beim Balkon.'
+  if(p.y>=9.95&&p.x>34&&!f.espresso)return 'Die rote Leitung führt zum Empfänger. Hinter dem Vorhang rechts am Dachgarten steht ein Espresso für den Fokus.'
   if(p.y>=9.95)return 'Die rote Kameraleitung führt zum Empfänger am Rand des Dachgartens.'
   if(p.x>17&&p.x<22&&p.z>32)return 'Durch die offene Balkontür neben dem Schreibtisch geht es zur Westtreppe.'
   return f.laraWeg?'Die Personaltür bei 106 ist offen. Dahinter führt die Westtreppe zum Dach.':'Durch die Ostgalerie geht es zur Dachtreppe. In 107 führt eine Balkontür nach Westen.'
@@ -55,13 +56,16 @@ export function wegHinweis({op,flags:f,p,stage,transit}){
   return p.z>191?'Die gelben Brücken führen links und rechts in den nächsten Wagen. Die Kupplung wartet, bis der Übergang frei ist.':'Arbeite dich zur Zugleitung vor. Über das Dach kannst du den Innenraum umgehen.'
  case 'sturm':
   if(!f.stromkai)return 'Schalte zwischen den Containern am Kai den Strom ein.'
+  if(!f.ketteA&&!f.kaiRelais&&!f.deckAlarm)return 'Der Kran steht links am Aufgang. An der Fracht östlich vom Hauptschalter lässt sich vorher der Deckruf trennen.'
   if(!f.ketteA)return 'Links vom Aufgang zum Steg lässt sich der Kran auf die Möwe schwenken.'
+  if(p.y>9.8&&!f.praege&&!f.bordweste)return f.seefunk?'Auf dem Kartentisch liegt eine Weste. Die Osttreppe führt zum Einzug.':'Beim Ruder liegt der Rücklauf. Auf dem Kartentisch links liegt eine Weste.'
   if(f.praege||f.seefunk)return 'Vom Steuerhaus führt die Osttreppe zurück. Überwältige eine Deckwache und rette das Original aus dem Einzug.'
   if(p.x<42)return 'In Böen geduckt über den bewegten Steg. Hinter dem ersten Container liegt der Windfang.'
   if(p.y>5.15)return 'Durch die Tür zum Steuerhaus. Am Ruder schaltest du den Rücklauf ein.'
   return 'Von der Messe geht es durch den gedeckten Gang zum Notgriff oder über die Aussentreppe zum Steuerhaus.'
  case 'villa':
   if(!f.loge)return 'Das Lieferbuch liegt in der Gartenloge links hinter der Mauer.'
+  if(!f.satzkasten&&!f.korrektur&&p.x<30&&p.z<22)return 'Vor der Bücherwand liegt Dianas Korrektur. Wer sie abzeichnet, spart bei Alarm die Zusatzprüfung an der Presse.'
   if(f.satzkasten&&!f.druckLaeuft)return 'Überwältige die Wachen der Privatdruckerei. Dann kannst du die Auflage starten.'
   return f.druckLaeuft?'Bleib bis zur Auslieferung in Deckung oder nimm den ersten Bogen vom Auslagebrett rechts der Presse.':f.presseWeg||f.buchwand?'Im Privatarchiv liegt der Drucksatz östlich der Bücherwand.':'Im Musikzimmer die Bücherwand öffnen. Dahinter führt das grüne Band zur Presse.'
  }

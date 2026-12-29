@@ -159,13 +159,14 @@ export function runCommand(s,dt,emit,hurt,handoff){
  if(!e||!deployed(s,e))return
  const t=s.t,p=s.p
  if(!s.command){
+  if(s.flags.funkGetrennt)return
   if(!e.hp||!s.duel&&e.stun>t||!s.duel&&(!e.visible&&e.hit<t-1||e.state!=='combat'||dist(e,p)>24))return
   s.command={owner:e.id,kind,at:t,shift:0,done:false,live:false,aborted:false,...point(a.zone)}
   callGuard(e,a.call,emit);sound(emit,'radio',point(a.panel))
   emit({type:'hint',text:a.hint+' · Rote Taste drücken oder treffen'})
  }
  const c=s.command,age=t-c.at,delay=kind==='tower'?4:2.65
- if(!c.live&&!e.hp){stopCommand(s,emit);return}
+ if(!c.live&&(!e.hp||s.flags.funkGetrennt)){stopCommand(s,emit);return}
  if(c.aborted||age>13){
   if(c.shift>0)mobileCover(s,c,dt,true)
   if(!c.shift)c.done=true
@@ -205,7 +206,7 @@ export function runCommand(s,dt,emit,hurt,handoff){
  }else if(kind==='vault'&&!(c.pulse>t)&&p.y<1.4&&p.x>75&&p.x<97&&Math.abs(p.z-58)<.32&&!p.crouch){
   c.pulse=t+2.5
   e.goal={x:p.x,y:p.y,z:p.z}
-  if(e.hp)handoff(s,e,true)
+  if(e.hp)handoff(s,e,!s.flags.funkGetrennt)
   sound(emit,'alarm',p);s.stats.alarms++;emit({type:'hint',text:'Lichtschranke ausgelöst · geduckt passieren'})
  }
 }

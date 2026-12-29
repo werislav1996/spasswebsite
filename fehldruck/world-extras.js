@@ -1,3 +1,4 @@
+import {schaltkasten} from './world-nachtleitung.js'
 import {arbeitsinsel,dachspur,saalschwellen} from './world-einsatzorte.js'
 import {waermeVisier} from './swiss-waerme.js'
 import {sonderbauteil,sonderfluegel} from './world-sonderbau.js'
@@ -249,6 +250,7 @@ export function buildEdition(scene,id,images){
  for(const [a,b,c,d,y] of m.decks)if(!(id==='hotel'&&a===21&&c===23))box((a+b)/2,y-.12,(c+d)/2,b-a,.24,d-c,tower?y===15?slate:light:steel,tower?3:7)
  for(const b of m.solids)if(b.kind!=='steamPipe'&&b!==m.cart&&b.dynamic!=='frachter')structure(b)
  industry(k,id,m,moving,structure)
+ schaltkasten(k,id,moving)
  lighting(k,id,m,moving);if(m.secret)secretRoom(k,id,m)
  for(const a of m.signs)sign(...a)
  stairwork(k,id==='bahnhof'?[]:m.ramps,m.rails)
@@ -360,6 +362,7 @@ export function buildEdition(scene,id,images){
   const schiff=begin()
   schiff.name='MS Morgenrot · Containerdeck'
   for(const b of m.solids)if(b.dynamic==='frachter')structure(b)
+  sign('NORDSTEG  →',69,2.67,6.948,3.35,.53,P,paper,0x14534e)
   box(80.5,-1.21,45,31,2.42,90,slate,6)
   flat(80,.013,45,30,90,0x7d6652,14)
   for(let z=4;z<89;z+=7.7){

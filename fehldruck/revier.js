@@ -1,6 +1,7 @@
 // Handgesetzte Anschlüsse. Tragwände und Rollwagen sind Teil der jeweiligen Karte.
 // Koordinaten der Bedienfelder beziehen sich auf die Vorderseite der Verkleidung.
 import {karte} from './swiss-karte.js'
+import {anschluss,kontakt,trennen} from './nachtleitung.js'
 const R=Math.PI/2
 const wiring={
  tower:[[14.24,26,R,1,'LOGE'],[51.81,12,-R,2,'TECHNIK']],
@@ -45,6 +46,12 @@ export function cartAt(s,b){
 }
 export function fittings(s,m){
  const list=zones[s.op].map(({pos,name},i)=>['circuit'+i,pos,name+' · Licht '+(s.flags['circuit'+i]?'ein':'aus')])
+ const leitung=anschluss(s)
+ if(leitung&&!s.duel&&!s.practice&&!s.flags.funkGetrennt){
+  const {x,y,z}=kontakt(leitung)
+  if((s.p.x-x)*Math.sin(leitung.a)+(s.p.z-z)*Math.cos(leitung.a)>0)
+   list.push(['trennhebel',[x,y,z],'Sicherung ziehen · Funk und '+zones[s.op][1].name+'-Licht aus'])
+ }
  if(s.t>=(s.ventReady??0))list.push(['steam',valves[s.op],'Dampf ablassen · 6 s'])
  const b=m.cart,{dx,dz}=cartAt(s,b),x=b.x+dx,z=b.z+dz
  const back=s.cartTarget===1||s.cartProgress===1
@@ -60,7 +67,8 @@ export function vent(s,emit){
 }
 export function interact(s,target,emit){
  const {key,pos}=target
- if(key==='steam')vent(s,emit)
+ if(key==='trennhebel')trennen(s,emit)
+ else if(key==='steam')vent(s,emit)
  else if(key==='cart'){
   s.cartTarget=s.cartTarget===1?0:1
   emit({type:'sound',name:'cart',pos})

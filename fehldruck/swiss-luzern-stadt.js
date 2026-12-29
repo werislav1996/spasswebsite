@@ -68,6 +68,112 @@ export function altstadt(k,m,bewegt){
  backhaus(k,m)
  halle(k,m)
  schifffahrt(k,m,bewegt)
+ seecafe(k,bewegt)
+}
+
+// Der Gastgarten liegt auf einem vertäuten Ponton neben der Seeterrasse.
+// Das durchgehende Geländer bleibt die Grenze der begehbaren Kaifläche.
+export function seecafe(k,bewegt){
+ const {box:B,cyl:C,wire:W,sign:S,flat:F,ell:E}=k
+ const tuch=0xc7563c,leinen=0xf8e5b8
+ function laterne(x,z,h){
+  C(x,h/2,z,.094,h,.094,eisen)
+  C(x,h,z,.33,.49,.33,licht,12)
+  for(const s of [-1,1])C(x,h+s*.256,z,.435,.082,.435,patina,6)
+  k.shaft(x,h+.397,z,.52,.218,.52,patina,6)
+  E(x,h,z,.42,.53,.42,licht,13)
+  F(x,.037,z,5.8,5.8,licht,13)
+ }
+ function rettung(x,z,a){
+  k.halo(x,.71,z,.79,.79,.84,tuch,12,0,a)
+  for(let i=0;i<4;i++){
+   const t=(i+.5)*R,u=.341*Math.cos(t)
+   B(x+u*Math.cos(a),.71+.341*Math.sin(t),z-u*Math.sin(a),.133,.145,.101,leinen,12,0,a,t)
+  }
+ }
+ for(const z of [73,92,111,121,132])laterne(35.92,z,3.25)
+ for(const x of [47,64,81,98])laterne(x,135.08,3.25)
+ for(const x of [-229.4,-223.2])laterne(x,-104.94,2.67)
+ rettung(-227,-105.13,P)
+ rettung(36.094,121,R)
+ S('STEG   1    /    ALTSTADT   →',-227.45,1.56,-104.97,3.75,.51,P,hell,patina)
+ B(-227.45,1.56,-104.91,3.81,.58,.094,eisen)
+ for(const x of [-229,-226])B(x,.96,-104.91,.061,1.68,.061,eisen)
+ // An der Rampe und an der Werkseite sieht man, wo der Kai weiterführt.
+ for(const [x,z,w,a] of [[41,63,'WERFT   ↑',P],[41,130,'←   HANGAR',P],[83,131,'WERFT   ↑',-R]])
+  S(w,x,.043,z,3.04,.7,a,hell,patina,0,-R)
+ for(const z of [113,123,131]){
+  B(35.92,.792,z,.32,.36,2.42,nuss,19)
+  for(let i=0;i<13;i++){
+   const Z=z+.17*(i-6)
+   E(35.92,1.003,Z,.34,.29,.28,0x405b42,23)
+   E(36.01,1.138+.052*Math.sin(i*13),Z,.158,.14,.169,i%3?tuch:leinen)
+  }
+ }
+ const deck=k.begin(32.23,0,124)
+ B(32.23,-.245,124,6.58,1.07,18,nacht,6)
+ B(32.23,.117,124,6.67,.183,18.08,patina)
+ for(let i=0;i<48;i++)B(32.23,.301,115.19+.375*i,6.58,.09,.367,0xb8875f,19)
+ for(const z of [115.12,119.56,124,128.44,132.88]){
+  B(29.12,.856,z,.095,1.1,.095,hell)
+  C(35.64,-.065,z,.314,1.02,.314,eisen)
+ }
+ for(const y of [.8,1.31])B(29.12,y,124,.051,.051,17.88,hell)
+ // Die Kaffeeklappe ist noch geschlossen, die Tische sind für die Morgenschicht gedeckt.
+ B(30.69,1.71,118.22,3.25,2.77,5.62,patina,6)
+ B(32.323,1.94,118.22,.101,1.454,4.93,nuss,19)
+ for(let i=0;i<8;i++)B(32.409,1.305+i*.171,118.22,.122,.145,4.84,0x805136,19)
+ B(32.756,1.228,118.22,.88,.129,5.01,sand,19)
+ for(let i=0;i<11;i++){
+  const z=115.67+i*.512,c=i%2?leinen:tuch
+  B(31.22,3.326,z,4.77,.112,.516,c,14,0,0,-.089)
+  B(33.56,2.998,z,.103,.252,.513,c,14)
+ }
+ S('CAFÉ   AM   SEE',32.391,2.899,118.22,4.63,.533,R,leinen,patina)
+ S('AB   06.00',30.74,2.013,115.381,2.21,.496,P,leinen,patina)
+ for(const z of [116.32,120.12]){
+  B(32.887,2.76,z,.96,.041,.084,licht,12)
+  C(32.872,1.394,z,.154,.202,.154,leinen)
+ }
+ for(const [x,z,offen] of [[34.51,117,false],[34.51,120,false],[32.37,123.38,true],[33.65,126.8,false],[31.14,129.86,true],[34.27,131,false]]){
+  const ton=offen?tuch:patina
+  C(x,.741,z,.085,.786,.085,eisen)
+  C(x,1.132,z,1.027,.077,1.027,leinen)
+  C(x+.208,1.23,z,.142,.123,.142,patina)
+  C(x-.169,1.182,z+.144,.249,.029,.249,hell)
+  for(const s of [-1,1]){
+   B(x,.802,z+s*.777,.507,.087,.495,ton,19)
+   for(const j of [-1,1])W(x+j*.207,.362,z+s*.972,x+j*.207,1.316,z+s*1.022,.044,eisen)
+   for(const j of [-1,1])W(x+j*.207,.362,z+s*.577,x+j*.207,.761,z+s*.571,.044,eisen)
+   for(const y of [1.076,1.248])B(x,y,z+s*1.018,.502,.124,.068,ton,19)
+  }
+  if(!offen)continue
+  C(x,2.169,z,.062,2.058,.062,nuss)
+  k.shaft(x,3.047,z,3.68,.652,3.68,tuch,14)
+  for(let j=0;j<8;j++){
+   const a=j*P/4
+   W(x,3.388,z,x+1.769*Math.cos(a),2.737,z+1.769*Math.sin(a),.045,leinen)
+  }
+ }
+ k.end()
+ for(const z of [116,130])W(35.47,.311,z,35.995,.063,z+1.54,.055,sand)
+ // Kleine Barkasse am Ende des Stegs. Die Festmacher liegen unter der Reling.
+ const boot=k.begin(46,0,138.6)
+ E(46,-.303,138.6,8.3,1.34,2.69,nacht,6)
+ C(46,.103,138.6,7.44,.21,2.38,leinen)
+ B(45.24,.637,138.6,3.32,.896,1.73,patina)
+ B(45.24,.817,138.6,3.39,.42,1.78,schiefer)
+ B(45.24,1.14,138.6,3.7,.124,2.06,leinen)
+ for(const x of [43.69,44.72,45.75,46.78])B(x,.817,137.69,.07,.443,.052,hell)
+ S('LU   403',45.24,.339,137.726,1.44,.242,P,leinen,patina)
+ for(const x of [47.48,48.35])B(x,.297,138.6,.297,.159,1.54,nuss,19)
+ k.end()
+ for(const x of [43.2,48.8])W(x,.211,138.05,x-.88,.092,135.09,.048,sand)
+ bewegt.push((s,o)=>{
+  deck.position.y=o.motion?0:.025*Math.sin(s.t*.91)
+  boot.position.y=o.motion?0:.066*Math.sin(s.t*1.55)
+  boot.rotation.x=o.motion?0:.034*Math.sin(s.t*1.28)
+ })
 }
 
 // Die gleichen Zifferblätter zeigen den Zeitpunkt der Ankunft, 04.05 Uhr.

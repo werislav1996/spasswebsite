@@ -14,7 +14,7 @@ import {dist,clear,eyes,sound} from './space.js'
 // Höhen zeigen auf die Oberseite der Einlage, nicht auf den Tischfuss.
 export const ausgaben={
  tower:{mp5:[47.45,.91,52.18]},
- depot:{uzi:[10.74,1.018,72.34],gl:[60.84,1.26,80.82],gatling:[47,1.26,59.8]},
+ depot:{uzi:[10.74,1.018,72.34],gl:[60.84,1.26,80.82],gatling:[47,1.26,59.8],taser:[108.76,5.906,70.21]},
  server:{sg550:[10.71,1.26,46.26]},
  vault:{eagle:[38.52,1.018,79.37]},
  port:{sechser:[22.64,1.26,50.78],akm:[24.35,1.018,72.694],m82:[54,6.39,41.72],quad:[47,1.26,62.93]},

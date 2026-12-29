@@ -387,6 +387,7 @@ export function extraPose(s,b,u=0){
  switch(b.dynamic){
  case 'postzug':return {dx:postBahnX(s)-b.x}
  case 'banktor':return {dy:b.h*(1-bankTor(s,b.index))}
+ case 'diensttor':return {gone:!!s.flags.funkGetrennt,dy:0}
  case 'frachter':return {dz:-(s.frachter??0)}
  case 'courier':{
   const pose=deliveryPose(editions[s.op],s)

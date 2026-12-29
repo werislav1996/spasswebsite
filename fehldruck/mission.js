@@ -79,6 +79,7 @@ export function newGame(practice=false,op=null,plan,carry=[],difficulty){
   if(m.chronik)s.schichtWeg=4
   else {s.einsatzWeg=1;s.auftragsplan=1;s.lineTime=0}
   s.op=op;s.items={bonus5:makeGun(specials[op][0])};s.flags.shot=true
+  if(op==='depot')s.flags.pruefstandBestueckt=true
   Object.assign(s.p,{x,y,z,yaw})
   for(const id of Object.keys(ausgaben[op]||{}))s.items[id]=makeGun(id)
   w.slots=[w.slots[0],...vorschlag(m.guns).map(makeGun)];w.slot=1;w.grenades=2

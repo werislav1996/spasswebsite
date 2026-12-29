@@ -39,6 +39,7 @@ export const contacts={
  verdichter:['airValve'],freigabe:['latch'],eingang:['paper1'],konto:['paper2'],schliessfach:['latch'],ausgang:['lever'],
  billet:['paper1'],fach:['latch'],perron:['paper3'],buch:['paper2'],linse:['latch'],strom:['breakerOff'],
  kaltA:['lever'],kaltB:['lever'],post:['paper1'],luke:['latch'],bremse:['airValve'],
+ kaiRelais:['breakerOff','latch'],bordweste:['latch'],espresso:['latch'],korrektur:['paper1'],
  stromkai:['breakerOff'],ketteA:['lever'],original:['paper2'],loge:['latch'],satzkasten:['paper1'],
  gepaeck:['latch','paper3'],hotelLift:['shutter'],antenne:['squelch','verified'],
  bankrot:['tapeStart','latch'],brief:['paper3','radio'],praege:['lever','latch'],seefunk:['breakerOff','roller'],
@@ -164,6 +165,7 @@ export function soundscape(s,history,at,bed){
   let pane=null
   for(const b of m.breakables)if(b.kind==='pane'&&s.damage?.[b.damageId]?.level&&(!pane||gap(p,b)<gap(p,pane)))pane=b
   const gust=final?0:pulse(s,'gust').amount
+  bed('rain',null,.015+roof*(.119+.098*gust),1,.91+gust*.14,.18,'dachregen')
   bed('roofWind',null,.022+roof*(.247+.52*gust),1,.89+.32*gust,.092)
   bed('roofWind',pane,pane&&!roof?.349:0,8,1.127,.132,'window')
   const speed=final?0:liftLevel(s),y=Math.min(10,Math.max(5,p.y))
@@ -201,6 +203,10 @@ export function soundscape(s,history,at,bed){
  }
  if(op==='port'){
   const boat=boatPose(s,u),quay=[62,1.85,p.z]
+  const dach=p.x<29.1&&p.z>55.8&&p.y<7.1||p.x<7.4&&p.z>50.5&&p.y<4.8
+  const schauer=.5+.34*Math.sin(t*.37)+.16*Math.sin(t*1.17)
+  bed('rain',null,(dach?.042:.172)*(1+schauer*.53),1,dach?.72:.91+schauer*.17,.21,'kairegen')
+  bed('roofWind',null,(dach?.019:.081)*schauer,1,.79+.22*schauer,.19,'kaiwind')
   bed('quayWater',quay,.399,33,1,.32)
   bed('diesel',[75,2,47],.213,47,.76,.265)
   const app=cut((boat.z-68)/18)

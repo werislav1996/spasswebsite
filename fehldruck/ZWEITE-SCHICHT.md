@@ -49,7 +49,9 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 ### 08 · Seehotel
 
-- Im **Dachgarten** führt die rote Leitung direkt zur Antenne. Wer sich beim verlassenen Frühstückstisch im Nordosten hinter das grüne Sonnensegel zurückzieht, entgeht dort den Blicken der Wachen. Der Stoff lässt Personen und Schüsse durch.
+- Im **Dachgarten** führt die rote Leitung direkt zur Antenne. Am Café du Lac schieben sich die beiden Vorhänge zur Seite, sobald Martin den Durchgang betritt. Hinter ihm schliessen sie sich wieder. Nur die Stoffbahnen verdecken die Sicht. Schüsse und Personen können den Stoff jederzeit durchqueren.
+- Am eingedeckten Tisch steht Dianas **Espresso**. Nach Sicherung der Aufnahme füllt er einmal bis zu 100 Fokuspunkte auf. Bei voller Reserve bleibt die Tasse stehen. Bei gesperrtem Fokus entfällt die Aktion.
+
 [Die drei Spielfahrten in der Egoansicht](previews/grundrisse/hotel-wege/index.html) zeigen den Weg über die Ostgalerie, Laras Personalweg und den Durchgang durch Zimmer 107.
 
 - Der **Windfang** führt zur Réception. Hinter dem Tresen liegen das Dépôt und das Büro. Die Sitzgruppe blickt über die Fensterfront zur Uferpromenade. Neben dem Frühstücksraum geht es auf die Terrasse. Das Personal gelangt von der Anlieferung über Küche und Spülküche zum Glaslift.
@@ -62,7 +64,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 - Am **Druckstand** links neben der Rampe zeigen zwei Manometer den gewählten Ring an. A läuft mit sechs Bar, B mit drei. Die Steigleitung führt den Blick zur Servicebrücke auf fünf Metern Höhe.
 - Am **Netzersatz** zeigt der Anschlussplan die Verzweigung der Kühlringe. Am Nordtank kontrolliert eine Streife das Manometer und geht anschliessend zur undichten Südleitung.
-- Im **Bandarchiv** steht der Posten bei den Laufwerken. Die älteren Bänder liegen in den Fächern 01 bis 03. Die rote Markierung führt zu 04 und anschliessend zum Schott.
+- Im **Bandarchiv** steht der Posten bei den Laufwerken. Die älteren Bänder liegen in den Fächern 01 bis 03. Die rote Markierung führt zu 04 und anschliessend zum Schott. Wenn das Schott bereits geschlossen ist, weist die Raute um das Laufwerk und die Rackkante herum in einen der beiden Seitengänge.
 - Östlich der **Schleuse** liegen die Pumpen und die alten Rohre unter der Wartungsgalerie. Vom verglasten Leitstand sieht man in die Halle. Die beiden Aufgänge des Pumpenhauses führen über eine Servicebrücke auf die Ladeseite.
 - Vor der **Verladerampe** geht es im Sprint geradeaus oder links und rechts an der geschlossenen Klappe vorbei. Das Notlicht führt über die Steigung zum Lastenlift.
 
@@ -78,13 +80,15 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 - Die **Windanzeige** am Kran und oben an der Rampe warnt 1,2 Sekunden vor der nächsten Böe. Dann strafft sich die Leine am Poller und die lose Persenning hebt sich. Wer die Windpause abpasst und geduckt zur Möwe geht, wird weniger versetzt.
 - Am **Kai** hängen Fahrplan und Rettungsring unter dem Windschutz. Hinter den Containern führt die gelbe Linie zur Runde des Hafenpostens und zum Kran.
+- Vor dem Schwenken lässt sich der **Deckruf** an der Fracht östlich des Hauptschalters trennen. Nach dem Einschalten des Stroms leuchten dort zwei gelbe Lampen. Bei getrennter Leitung erhalten die Deckwachen weder den Befehl zum Kran noch den zum Landesteg. Sie können Martin weiterhin selbst entdecken und Alarm auslösen.
 - Vom **Kranaufgang** sieht man die nasse Gangway im Wind auslenken. Das feste Geländer endet am Anleger. Auf der anderen Seite führt der Weg aufs Deck der Möwe.
 - Auf der **Möwe** geht es hinter dem vorderen Container versetzt durch den Windfang und an der Kombüse vorbei in die Messe. Der gedeckte Quergang führt zum Notgriff am Einzug.
 - Wer den **Rücklauf** einschalten will, nimmt eine der beiden Aussentreppen. Fünf Meter über dem Arbeitsdeck führt der Weg durchs Steuerhaus an Karte und Instrumenten vorbei zum Ruder. Die Deckwache patrouilliert weiter durch das Schott im unteren Kartenraum.
+- Auf dem Kartentisch im Steuerhaus liegt eine **Bordweste**. Solange der Notgriff unberührt ist, liefern die Platten auf Leicht und Normal bis zu 18 Rüstungspunkte, auf Schwer 12 und unter Überleben 6. Die Obergrenze bleibt 30.
 
 ### 12 · Villa am Zürichberg
 
-- Auf der **Korrekturfahne** und dem Handabzug am Satzkasten ist derselbe Name eingetragen. Während der Ausgabestapel wächst, verraten die Bodenrollen, aus welchem Archivgang eine Wache zur Druckerei läuft.
+- Auf der **Korrekturfahne** und dem Handabzug am Satzkasten ist derselbe Name eingetragen. Nach dem Eintrag an der Loge und vor der Abholung des Drucksatzes kann Martin die Fahne in der Bibliothek abzeichnen. Dadurch entfällt bei Alarm die Zusatzprüfung der Druckerei. Während der Ausgabestapel wächst, verraten die Bodenrollen, aus welchem Archivgang eine Wache zur Druckerei läuft.
 - An der **Gartenloge** führt das Lieferbuch zu den Trittplatten und zur Küche unter der Dunsthaube. Die Gartenwache prüft die Loge. Ein zweiter Posten kontrolliert den Personalzugang.
 - Die **Speisekammer** liegt 3,5 m über dem Lieferhof. Ein Lauf führt von der Küche hinauf, der zweite zum Lastwagen und zu den Papierballen hinunter. Vom Hof aus bleibt der Drucksaal hinter der Archivmauer geschützt.
 - Hinter dem Eingang liegen **Salon, Essplatz, Garderobe und Gäste-WC**. Im Musikzimmer steht vor den hohen Fenstern ein 1,50 × 2,30 m grosser Flügel. Auf dem Schreibtisch neben der Bibliothek liegen Korrekturfahnen. Zwischen Lesesessel und Flügel bleibt Platz für den Weg zur Bücherwand. Unter dem Resonanzboden können Geschosse zwischen den Beinen hindurchfliegen.
@@ -103,7 +107,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 **Möwe.** Die Brücke trägt ihre Fahrgäste seitwärts mit. Die Böen versetzen einen geduckten Martin deutlich weniger. Oben im Steuerhaus steht auf Leicht eine Wache, ab Normal sind es zwei. Auf dem Deck rücken bei Alarm bis zu drei freie Wachen zu den Zugängen vor.
 
-**Privatdruck.** Ohne Alarm liegt nach 2,25 Sekunden der erste Abzug bereit. Nach 8,4 Sekunden ist die gesamte Auflage fertig. Bei Alarm zum Druckstart verlängern sich beide Zeiten auf Leicht um 1,5 Sekunden, auf Normal um 3 und auf Schwer um 4,5. Die Anzeige zählt die Zeit bis zum Abzug und danach bis zum Abschluss herunter. Auf Leicht kann eine Wache aus der Bibliothek anrücken, auf Normal können es zwei sein. Auf Schwer kommt der Seiteneingang als dritter Posten hinzu. Ein späterer Alarm verzögert den laufenden Druck nicht mehr.
+**Privatdruck.** Ohne Alarm liegt nach 2,25 Sekunden der erste Abzug bereit. Nach 8,4 Sekunden ist die gesamte Auflage fertig. Bei Alarm zum Druckstart ohne abgezeichnete Korrektur verlängern sich beide Zeiten auf Leicht um 1,5 Sekunden, auf Normal um 3 und auf Schwer um 4,5. Die Anzeige zählt die Zeit bis zum Abzug und danach bis zum Abschluss herunter. Auf Leicht kann eine Wache aus der Bibliothek anrücken, auf Normal können es zwei sein. Auf Schwer kommt der Seiteneingang als dritter Posten hinzu. Ein späterer Alarm verzögert den laufenden Druck nicht mehr.
 
 ## Im Druckhaus der ersten Kampagne
 
@@ -127,7 +131,8 @@ Für alle fünf Sondereinsätze und alle sechs neuen Kapitel gelten beim Abschni
 
 ## Module und Speicherung
 
-- `schicht-orte.js` definiert die gemeinsame Reihenfolge, zehn Handgriffe, Zugänge, Patrouillen, Versorgung und Kollisionskörper. `extras.js` führt die elf Schauplätze in `allEditions` zusammen. Die fünf Einzeleinsätze bleiben separat über `Object.keys(editions)` aufzählbar.
+- `schicht-umwege.js` prüft Ort, Reihenfolge und Verfügbarkeit der vier freiwilligen Aktionen. Eine Aktion löst keinen eigenen Sicherungspunkt aus. Die nächste Sicherung enthält ihre Wirkung.
+- `schicht-orte.js` definiert die gemeinsame Reihenfolge, Handgriffe, Zugänge, Patrouillen, Versorgung und Kollisionskörper. `extras.js` führt die elf Schauplätze in `allEditions` zusammen. Die fünf Einzeleinsätze bleiben separat über `Object.keys(editions)` aufzählbar.
 - `zweite-schicht.js` steuert Einstieg, Zwischenberichte, Entscheidungen und Schlussbilanz. Es speichert den Verlauf unter `nassfutter.fehldruck.archiv.v1.zweite.<difficulty>`. `validShift` prüft beim Laden die Reihenfolge, die Spielkennungen, die Regeln, die Entscheidungen und die Zahlenfelder. Der vollständige Kontrollpunkt wird wie bei den Sondereinsätzen von `progress.js` verwaltet und nur mit passender Spielkennung wiederaufgenommen.
 - `assignments.js` bindet Hinweise, Benutzung und Versorgung in die gemeinsame Simulation ein. `schicht-weg.js` trennt Wege und Ziele von den Kontrollpunkten, bewegt Gepäckwagen und Rolltreppen und löst die Liftfahrt aus. `schicht-lage.js` steuert Zug, Kühlmittel, Schott, Balkonangriff, Kupplung und Sturmsteg. `dienst-wege.js` führt die Wachen zur Druckerei. `druck-ereignisse.js` verbindet in der ersten Kampagne die Presse mit dem Korrektor und den Zurufen vor Ort. `schichtFortschritt` prüft alte Aufgabenstände vor der Umstellung. Etage, Bücherwand und die durch frühere Entscheidungen geöffneten Zugänge bleiben erhalten. Wurde Band 04 im alten Spiel bereits ausgeworfen, liegt es auf der ausgefahrenen Ablage zur Mitnahme bereit. `save.js` lädt die gespeicherte Fokusenergie auch bei null. Die Kapitelbilanz merkt sich jede Benutzung von Fokus für die getrennte Wertung der Schicht. `funk-schicht.js` enthält die Kapiteltexte von Diana und Lara. Die situationsabhängigen Zurufe stehen in `dialogue.js`.
 - `welt-schicht.js` baut die Kulissen als 3D-Geometrie und führt die Kamerafahrten aus. `world-extras.js`, `world-revier.js` und `world-night.js` ergänzen Schalter, Licht, Wetter, Deckung und Beschädigungen.
@@ -144,6 +149,7 @@ Befehle im Verzeichnis `fehldruck` ausführen.
 ```powershell
 node tests/schicht-akte.mjs
 node tests/schicht-rauten.mjs
+node tests/schicht-umwege.mjs
 node tests/schicht-ereignisse.mjs
 node tests/schicht-raeume.mjs
 node tests/schicht-details.mjs

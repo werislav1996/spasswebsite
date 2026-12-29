@@ -23,6 +23,26 @@ export function seeMoebel(k,b){
   }else{
    box(x,hi-.01,z+.24,w-.021,.096,1.477,nr===108?paper:ox,17)
    box(x,hi+.044,z+.68,1.763,.056,.301,nr===108?green:gold,17)
+   if(nr===107){
+    // Das Bett ist noch gemacht. Im Morgenmantel steckt Dianas
+    // Tischkarte für das Frühstück oben hinter dem Sonnensegel.
+    box(x-.272,hi+.108,z+.105,.642,.126,.803,white,17,0,-.083)
+    for(const j of [-1,1]){
+     box(x-.266+j*.194,hi+.197,z+.039,.161,.089,.693,paper,17,0,.28*j)
+     wire(x-.276,hi+.245,z+.142,x-.272+j*.282,hi+.245,z-.251,.022,brass)
+    }
+    box(x-.27,hi+.233,z+.236,.646,.044,.089,green,17,0,-.074)
+    box(x-.27,hi+.257,z+.236,.107,.038,.111,green,17,0,.347)
+    sign('CAFÉ   DU   LAC',x-.257,hi+.267,z+.051,.333,.142,P,gold,green,.079,-R)
+    for(const j of [-1,1]){
+     const X=x+.453+j*.117
+     box(X,hi+.065,z+.118,.188,.049,.443,creme,17,0,.104*j)
+     ell(X,hi+.119,z+.015,.208,.088,.215,white,17)
+     box(X,hi+.161,z+.035,.145,.019,.032,gold)
+    }
+    box(x+.401,hi+.153,z-.702,.256,.052,.166,green,17,0,.227)
+    box(x+.401,hi+.181,z-.702,.04,.017,.178,gold,0,0,.227)
+   }
    if(nr===109)for(let i=0;i<4;i++)box(x-.234+i*.138,hi+.099+i*.011,z+.102,.322,.016,.447,paper,0,0,.25*i)
   }
  }else if(haus==='bank'){
@@ -67,7 +87,19 @@ export function seeMoebel(k,b){
    const Z=z-d*.367
    box(x,hi+.192,Z,.039,.399,.044,steel)
    box(x,hi+.386,Z+.11,.042,.038,.22,steel)
-   if(haus==='bad')box(x,hi+.914,32.185,.813,.928,.037,0x749493,9)
+   if(haus==='bad'){
+    box(x,hi+.914,32.185,.813,.928,.037,0x749493,9)
+    for(const j of [-1,1])box(x+j*.418,hi+.914,32.21,.033,.984,.039,brass)
+    box(x,hi+.484,32.298,.914,.054,.225,brass)
+    // Auf der Spiegelkonsole stehen einzeln beschriftete Flakons.
+    for(const [j,label,c] of [[-1,'BAIN',green],[0,'LAIT',creme],[1,'SEL',ox]]){
+     const X=x+.17*j,H=.174-.036*j
+     cyl(X,hi+.514+H/2,32.31,.112,H,.112,c)
+     cyl(X,hi+.544+H,32.31,.074,.058,.074,gold)
+     sign(label,X,hi+.514+H/2,32.369,.101,.059,0,black,paper)
+    }
+    for(const j of [-1,1])cyl(x+j*.33,hi+.587,32.293,.135,.131,.135,white,17,R)
+   }
   }else if(haus==='pult'){
    for(let i=0;i<3;i++)box(x-.163+i*.133,hi+.011+i*.014,z,.27,.014,.353,paper,0,0,.176*i)
    cyl(x+.45,hi+.049,z,.168,.092,.168,green)

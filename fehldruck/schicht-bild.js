@@ -240,9 +240,24 @@ export function moebel(k,b,moving,m){
   box(x,y,z,w-.14,h-.25,d-.14,slate)
   for(const u of [-1,1])for(const v of [-1,1])cyl(x+u*.64,unten+.1,z+v*(d/2-.092),.21,.112,.21,black,0,R)
   for(const H of [unten+.24,oben-.12])box(x,H,z,w,.11,d,steel)
-  for(let i=0;i<4;i++)box(x-.32,oben-.021+i*.077,z,.78,.075,d-.087,white)
-  for(const j of [0,1])cyl(x+.26+j*.31,oben+.13,z,.23,.38,.23,j?petrol:gold)
-  sign('107',x,y,z-d/2-.02,.8,.37,P,paper,ox)
+  for(let i=0;i<4;i++){
+   const Y=oben-.021+i*.077
+   box(x-.32,Y,z,.78,.075,d-.087,white,17)
+   box(x-.32,Y,z-d/2+.038,.484,.023,.015,i%2?gold:green)
+  }
+  for(const j of [0,1]){
+   const X=x+.26+j*.31
+   cyl(X,oben+.105,z,.217,.332,.217,j?petrol:cream)
+   cyl(X,oben+.311,z,.12,.112,.12,gold)
+   box(X+.04,oben+.389,z,.183,.044,.061,gold)
+   sign(j?'BAIN':'LAIT',X,oben+.122,z-.111,.171,.103,P,green,paper)
+  }
+  for(const j of [-1,1]){
+   const X=x+j*(w/2-.024)
+   for(const a of [-1,1])cyl(X,y+.171,z+a*(d/2-.041),.045,h-.149,.045,gold)
+   cyl(X,oben+.096,z,.057,d,.057,gold,0,R)
+  }
+  sign('107   /   DU LAC',x,y,z-d/2-.02,1.26,.29,P,gold,green)
   break
  case 'lavabo':
   bord(k,x,unten,z,w,h,d,cream)

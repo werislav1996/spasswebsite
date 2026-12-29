@@ -153,7 +153,8 @@ export function banktrakt(m){
  }
  // Die Schleuse fasst den Wagen an der Nordseite ein. Der Kontrollraum
  // und die Zählerei haben je einen geschützten Rückweg zum Übergabefenster.
- quer(0,24,104,117,[],12)
+ quer(0,24,104,117,[[114.5,'PERSONAL',2.05]],12)
+ block('shutter',114.5,0,24,2.05,2.43,.265,'metal',{dynamic:'diensttor'})
  lang(0,104,0,24,[[8,'ÜBERGABE',2.18],[20.8,'ZÄHLRAUM',2.51]],12)
  quer(0,14,104,117,[[113,'KASSE',1.34]],12)
  for(const z of [6,17]){

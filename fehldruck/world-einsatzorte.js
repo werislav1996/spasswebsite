@@ -76,7 +76,6 @@ export function arbeitsinsel(k,b,m,moving){
   }
   flat(62,.059,17,8.1,.105,gold,11)
   sign('←  ZOLL',55.5,.64,7.953,2.18,.42,P,paper,gruen)
-  sign('NORDSTEG  →',69,1.72,6.948,3.35,.58,P,paper,gruen)
   sign('ZOLL  ↑',66,.073,14.8,1.44,.44,0,paper,gruen,0,-R)
   sign('K 04  ↑',58,.073,14.8,1.44,.44,0,paper,gruen,0,-R)
   sign('ZOLL   /   NORDKAI',x,h*.344,z+.584,1.71,.258,0,white,gruen)

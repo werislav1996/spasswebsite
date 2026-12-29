@@ -12,7 +12,7 @@ import {gast} from './publikum.js'
 import {gateLift} from './layout.js'
 import {bahnfahrt,nebengleis} from './soundscape.js'
 import {zugBild,zugTeil} from './welt-gueterzug.js'
-import {schichtDetail,hallenweg,sonnensegel,abzug,druckStand,windanzeige} from './welt-schichtdetails.js'
+import {schichtDetail,hallenweg,sonnensegel,bordweste,abzug,druckStand,windanzeige} from './welt-schichtdetails.js'
 const P=Math.PI,R=P/2,gold=0xe1ad52,blue=0x124573,brass=0xbc8242,sea=0x205769,green=0x234b42,walnut=0x75412e
 const palette={bahnhof:[0xb6afa0,blue],hotel:[0xdfcb9e,0x5f292a],server:[0x485763,0x1696a1],zug:[0x455054,0xe2ab43],sturm:[0x516065,gold],villa:[0xb6a383,green]}
 const cap=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -384,7 +384,7 @@ function bahnhof(k,m,moving){
  }
 }
 function hotel(k,m,moving){
- sonnensegel(k,m)
+ sonnensegel(k,m,moving)
  see(k,95,.2)
  seehotel(k,m,moving,licht,progress)
  return (camera,s,u,o)=>lauf(k,camera,[16,14,6],[11,12.4,1.7],[6,11.6,8],u,o)
@@ -479,6 +479,7 @@ function server(k,m,moving){
 function zug(k,m,moving){return zugBild(k,moving,lauf)}
 function sturm(k,m,moving){
  windanzeige(k,moving)
+ bordweste(k,moving)
  const {box,cyl,wire,flat,sign,begin,end}=k
  box(20.5,-.27,36,41,.54,72,0x485763,3)
  box(50,-.9,45,260,.54,220,sea,4)
@@ -553,7 +554,7 @@ function sturm(k,m,moving){
   lauf(k,camera,[59.36,7.63,36.75],[60.53,7.45,36.56],[61,6.31,35],u,o)
 }
 function villa(k,m,moving){
- abzug(k)
+ abzug(k,moving)
  const {box,wire,cyl,flat,sign,begin,end,ell,halo}=k
  box(32,-.18,39.5,64,.36,79,0xac9777,3)
  for(const [x,z,w,d] of [[15,17,30,34],[47,24,34,48]]){

@@ -156,7 +156,8 @@ export function postenDienst(s,e,dt,emit,order){
   if(e.stall>1.55){
    // Falls ein Möbel oder ein Fahrzeug den Weg absperrt, nicht gegen
    // die Kante laufen. Nach dem Warten umkehren und neu suchen.
-   e.kehre=t+1.2;e.route=[];e.think=0;e.stall=0;e.halt=0
+   e.kehre=t+1.2;e.route=[];e.think=0;e.stall=0
+   if(weg)e.halt=0
   }
   return
  }

@@ -78,6 +78,7 @@ function steckbolzen(s,b,pos,normal){
 import {glasbruch} from './swiss-glas.js'
 import {durchbruch} from './swiss-thun-sperren.js'
 import {bruch142} from './trennwand142.js'
+import {relaisTreffer} from './nachtleitung.js'
 export function impact(s,hit,a,emit,cosmetic=true){
  if(hit.body?.kind==='planke142'){
   if(a.id!=='saw'||a.staerke>=2)bruch142(s,hit.body,hit.at,a,emit)
@@ -90,6 +91,13 @@ export function impact(s,hit,a,emit,cosmetic=true){
   if(haeltHolz(s,b,a)){
    sound(emit,'wood',pos)
    emit({type:'impact',id:a.id,kind,pos,mat,force:3,normal,damageId:id})
+   return
+  }
+ }
+ if(kind==='bauWand'||kind==='container'){
+  if(relaisTreffer(s,pos,normal,emit)){
+   notice(s,{...pos,y:0},14)
+   emit({type:'impact',id:a.id,kind,pos,mat:'metal',force:6,normal})
    return
   }
  }

@@ -5,7 +5,7 @@ import {gasClear} from './wirkung.js'
 import {fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
 import {waermeVisier,waermeWagen} from './swiss-waerme.js'
 import {werkhof,kanalZ,galerietreppe} from './werkhof-plan.js'
-import {ringboden,ringteil,umgebung} from './werkhof-ringbild.js'
+import {ringboden,ringteil,umgebung,aussenring} from './werkhof-ringbild.js'
 import {schutzbild} from './swiss-flugschutz-bild.js'
 import {torbild} from './swiss-hallentore.js'
 import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
@@ -125,6 +125,7 @@ export function baueWerkhof(scene){
  flat(55,-.18,kanalZ,190,16,0x315466,4)
  flat(0,-.23,kanalZ+24,305,32,0x736e64,5)
  ringboden(k)
+ const randbild=aussenring(k)
  // Anlieferung, Verschiebegleis und nummerierte Containerbuchten.
  for(const z of [-16,19])for(const a of [-1,1]){
   for(let j=0;j<8;j++)flat((42+4.2*j)*a,.016,z,2.2,.12,paper,12)
@@ -459,6 +460,7 @@ export function baueWerkhof(scene){
   for(;n<spuren.length;n++)spuren[n].visible=false
  }
  return {root,update(s,opt,auge){
+  randbild(s,opt)
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
   luftbild(s)

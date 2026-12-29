@@ -1,7 +1,7 @@
 import {deckung} from './swiss-deckung.js'
 import {erreicht} from './swiss-verfolgung.js'
 import {gefecht} from './trainingsart.js'
-import {add,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
+import {add,angle,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
 import {floorAt} from './layout.js'
 import {callGuard,villaPosten} from './dienst-einsatz.js'
 
@@ -160,8 +160,35 @@ const hofPosten=[
  post('Ostgang',0,[30,59.8],[28,59],[27.3,64],[29.2,59]),
  post('Mitte',0,[16,53.7],[18,54],[18,59],[15,53])
 ]
+// Der offene Dienstweg bietet beiden Seiten eine Abkürzung. Als Deckung
+// gelten weiterhin nur erreichbare Punkte ausserhalb der Schusslinie.
+const dienstweg={
+ vault:[post('Zählraum',0,[115.7,25],[114.5,25.8],[114.5,21.6],[113,27]),
+        post('Personalgang',0,[112.9,22.8],[114.5,21.6],[114.5,25.8],[110,21])],
+ tunnel:[post('Pumpentor',0,[46,62.4],[45.5,64],[50.5,64],[43.5,61]),
+         post('Postbahn',0,[48.4,65.7],[50.5,64],[45.5,64],[50.5,66])]
+}
+function amDiensttor(s,e){
+ if(s.flags?.funkGetrennt&&dienstweg[s.op]&&e.y<.3&&!s.duel){
+  const seite=s.op==='vault'?e.z<24:e.x>47
+  const plan=dienstweg[s.op][Number(seite)]
+  if(dist(e,plan.entry)<8)return plan
+ }
+}
+// Eine offene Tür ist nur von der eigenen Seite aus zu erkennen. Der
+// Kontrollgang endet an der Schwelle, falls der Gegenposten belegt ist.
+export function kontrollgang(s,e){
+ const plan=amDiensttor(s,e)
+ if(!plan||s.flags.torGeprueft||e.assisting!=null||e.rescuedBy!=null||e.dispatch)return
+ const mitte=s.op==='vault'?{x:114.5,y:1.48,z:24}:{x:47,y:1.48,z:64}
+ const a=eyes(e)
+ if(Math.abs(angle(face(e,mitte)-e.yaw))>1.24||!clear(s,a,mitte)||!smokeFree(s,a,mitte))return
+ for(const ziel of [plan.exit,plan.entry])if(reachable(s,e,ziel,11))return ziel
+}
 export function station(s,e){
  if(s.sw&&e.sw)return deckung(s,e,reserved)
+ const tor=amDiensttor(s,e)
+ if(tor)return tor
  const options=gefecht(s)?hofPosten:stations[s.op||'story']?.[e.group-1]
  if(!options||s.duel||s.practice&&!gefecht(s))return
  let nearest,best=23
@@ -257,6 +284,7 @@ export function coordinate(s,e,dt,emit,order){
 // Bei Funkalarm freie Posten über die normale Wegsuche heranholen.
 // Bereits gebundene Wachen behalten ihren Auftrag.
 export function alarmStreife(s,emit,ziele,passend){
+ if(s.flags.funkGetrennt)return
  const frei=s.enemies.filter(e=>passend(e)&&e.hp>0&&!e.ko&&!e.resigned&&!e.escaped&&!e.visible&&
   !e.dispatch&&!e.wing&&!e.edge&&e.assisting==null&&e.rescuedBy==null&&
   (e.state==='patrol'||e.state==='return'||e.state==='inspect'&&!e.evidence))
@@ -275,6 +303,7 @@ export function alarmStreife(s,emit,ziele,passend){
 }
 
 export function deployReserve(s,radio,emit){
+ if(s.flags.funkGetrennt)return
  if(s.op!=='tower'||s.duel||!s.flags.lift||radio.group!==3||s.flags.roofCall)return
  const guard=s.enemies.find(q=>q.posten==='tower/Studioreserve')
  if(!guard?.hp||guard.resigned||guard.escaped||guard.assisting!=null||guard.rescuedBy!=null)return

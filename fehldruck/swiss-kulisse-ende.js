@@ -1,5 +1,5 @@
 import {oberalpBild} from './swiss-oberalp.js'
-import {schattenriedBild} from './swiss-schattenried-bild.js'
+import {schattenriedBild,wartung} from './swiss-schattenried-bild.js'
 import {betriebsbild} from './swiss-schattenried-betrieb.js'
 import {haslital} from './swiss-schattenried-tal.js'
 import {uferbild} from './swiss-thun-ufer.js'
@@ -33,8 +33,9 @@ function oberland(k,m,c,bewegt,stadt){
 
 function bodendienst(k,bewegt){
  const {box:B,ell:E}=k
+ wartung(k,bewegt)
  for(let i=0;i<3;i++){
-  const koerper=k.begin(),haube=i===0?white:honig
+  const koerper=k.begin(),haube=[white,honig,0xf37631][i]
   koerper.name='Bodencrew B'+(i+1)
   B(0,1.13,0,.48,.62,.31,honig,24)
   B(0,.87,0,.49,.11,.327,charcoal,24)
@@ -44,6 +45,27 @@ function bodendienst(k,bewegt){
   E(0,1.691,-.021,.352,.203,.363,haube,24)
   B(0,1.65,-.098,.369,.049,.342,haube,24)
   B(0,1.568,-.173,.294,.076,.035,blau,24)
+  // Die drei Wartungsleute behalten ihre individuelle Ausrüstung
+  // beim Aussteigen und auf dem Weg zur Werkbucht.
+  for(const d of [-1,1]){
+   B(d*.166,1.566,-.044,.074,.173,.137,charcoal,24)
+   B(d*.193,1.566,-.044,.032,.113,.106,haube,24)
+   B(d*.162,1.301,.162,.064,.277,.027,white,12)
+  }
+  k.sign('B'+(i+1),0,1.327,.166,.213,.138,0,blau,white)
+  if(i===0){
+   B(-.123,1.29,-.183,.127,.2,.072,charcoal,24)
+   B(-.163,1.436,-.183,.016,.11,.017,black)
+   B(-.117,1.34,-.227,.078,.021,.01,petrol,12)
+  }else if(i===1){
+   B(0,.892,.204,.413,.27,.109,blau,24)
+   for(let j=0;j<3;j++)B((j-1)*.126,.964,.259,.055,.206,.034,steel,24)
+   B(0,.894,.286,.407,.059,.027,charcoal,24)
+  }else{
+   B(0,1.052,.219,.392,.371,.147,petrol,24)
+   B(0,1.047,.302,.232,.073,.022,white,12)
+   B(0,1.047,.302,.073,.232,.022,white,12)
+  }
   k.end()
   const beine=[],arme=[]
   for(const r of [-1,1]){
