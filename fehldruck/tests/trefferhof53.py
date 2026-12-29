@@ -42,6 +42,11 @@ def durchgang(chrome, url, touch, ziel):
         assert p.locator('#waffe53 option').count() == 4
         p.select_option('#klasse53', 'alle')
         p.select_option('#waffe53', 'pistol')
+        assert p.locator('#zweite53 option').count() == 147
+        assert p.locator('#haltung53 option').count() == 7
+        p.select_option('#zweite53', 'm1911')
+        p.select_option('#munition53', 'normal')
+        p.select_option('#ziel53', 'chest')
         p.select_option('#anzahl53', '3' if touch else '9')
         p.select_option('#tempo53','0.75')
         assert p.locator('#labor53').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
@@ -70,12 +75,33 @@ def durchgang(chrome, url, touch, ziel):
             p.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
         bild('film')
         p.fill('#zeit53', '0')
+        tip('#nachher53')
+        p.wait_for_function("document.querySelector('#zeit53').value==='1'")
+        tip('#vorher53')
+        p.wait_for_function("document.querySelector('#zeit53').value==='0'")
+        p.select_option('#filmTempo53', '0.1')
         tip('#filmNeu53')
         tip('#filmEnde53')
         tip('#resume')
         p.wait_for_selector('#befund53:visible')
         assert p.inner_text('#befund53') == text
         pause()
+        tip('#wechsel53')
+        p.wait_for_selector('#befund53')
+        p.wait_for_timeout(750)
+        if touch:
+            tip('[data-key="fire"]')
+        else:
+            p.mouse.click(w/2, h/2)
+        p.wait_for_function("document.querySelector('#befund53').textContent.startsWith('B ·')")
+        pause()
+        tip('#filmStart53')
+        p.wait_for_function("document.querySelector('#werte53').textContent.includes('▸ B')")
+        tip('#paar53')
+        p.wait_for_function("document.querySelector('#werte53').textContent.includes('▸ A')")
+        assert p.locator('.filmLeiste').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        bild('vergleich')
+        tip('#filmEnde53')
         tip('#checkpoint')
         p.wait_for_function("document.querySelector('#befund53').textContent.includes('75 %')")
         assert not fehler, fehler

@@ -124,6 +124,7 @@ export function anstossen52(s,e,teil,v,gewichtung){
 // Loses Zubehör ist kein Inventarslot. Das Magazin zeigt eine leere Öffnung,
 // die Fundwaffe bleibt die einzige Quelle ihrer tatsächlichen Restmunition.
 const zubehoer={
+ fetzen:{r:.018,masse:.35,glut:[1.35,2.4]},
  tasche:{r:.047,masse:.67,glut:[3.6,4.8]},magazin:{r:.025,masse:.54,glut:[1.2,1.7]},
  platte:{r:.024,masse:.92,glut:[1.8,2.5]},splitter:{r:.015,masse:.41}
 }
@@ -150,7 +151,9 @@ export function verlust51(s,e,pose,info,pressure=0){
  const heiss=(info.thermal||info.brand)&&(!e.hp||
   e.burn&&e.burn.stark!==false&&s.t-e.burn.since>=.25)
  const druck=info.explosive||pressure>=32
- if(!heiss&&!druck&&!info.visorBroken&&!info.lader53)return
+ const stoff=!info.abgefangen&&!info.ko&&!info.thermal&&(info.sever||info.lethal&&
+  (info.load==='slug'||info.weight>.83)&&['chest','abdomen'].includes(info.bodyZone))
+ if(!heiss&&!druck&&!info.visorBroken&&!info.lader53&&!stoff)return
  const teile=e.zeug51||[]
  if(teile.length>=5)return
  let freiPlaetze=restPlaetze(s)
@@ -159,7 +162,7 @@ export function verlust51(s,e,pose,info,pressure=0){
  const schub=druck?clamp(1+pressure*.032+(info.weight||0)*.5,2,6):.48
  const start=drift(e)
  function loesen(art,anker,seite,nummer=0){
-  if(freiPlaetze<=0||teile.filter(q=>q.art===art).length>nummer)return
+  if(freiPlaetze<=0||teile.length>=5||teile.filter(q=>q.art===art).length>nummer)return
   const v=vec(e.yaw+seite*(1.23+nummer*.76))
   const pos=frei(s,pose.chest,add(anker,v,.15),zubehoer[art].r)
   const m=schwung(s,richtung,schub,zubehoer[art].masse,start,seite)
@@ -181,6 +184,7 @@ export function verlust51(s,e,pose,info,pressure=0){
   loesen('splitter',anker,1)
   loesen('splitter',anker,-1,1)
  }
+ if((stoff||druck)&&teile.length<5)loesen('fetzen',pose[info.bodyZone]||pose.chest,e.direction||1)
  if(teile.length)e.zeug51=teile
 }
 
@@ -197,7 +201,12 @@ function gegenstand(s,q,key,dt,emit,e){
  const m=q.motion
  if(!m)return
  const alt=ort(q)
- m.vy=Math.max(-24,m.vy-17.6*dt)
+ if(q.art==='fetzen'){
+  const widerstand=Math.exp(-2.9*dt)
+  m.vx=m.vx*widerstand+.73*Math.sin(14*s.t)*dt
+  m.vz=m.vz*widerstand+.69*Math.cos(11*s.t)*dt
+  m.vy=Math.max(-2.7,m.vy-8.8*dt)
+ }else m.vy=Math.max(-24,m.vy-17.6*dt)
  q.x+=dt*m.vx;q.y+=dt*m.vy;q.z+=dt*m.vz
  const land=kontakt(s,ort(alt),q,r)
  m.time=s.t
@@ -290,7 +299,8 @@ export function pruefeTeile(s,e){
  if(e.parts==null)return true
  if(e.kind==='boss'||Array.isArray(e.parts)||typeof e.parts!=='object')return false
  for(const [k,q] of Object.entries(e.parts)){
-  if(!q||q.glutBis52!=null||q.verkohlt52!=null)return false
+  if(!q||q.glutBis52!=null||q.verkohlt52!=null||
+     q.kohle54!==undefined&&(q.kohle54!==true||k==='helmet'))return false
   if(k==='helmet'){
    if(!e.helmetOff)return false
   }else{

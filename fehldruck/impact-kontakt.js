@@ -134,6 +134,23 @@ export function hang(s,p,h,dt){
 // Weiche Kontakte zwischen zwei Gefallenen. Unabhängig vom Grafikbudget
 // tragen immer Fussende, Hüfte und Brust das Gewicht. Ruhende Körper sind
 // feste Hindernisse, aktive lösen ihren Gegenimpuls im eigenen Schritt.
+// Auf den oberen Holm auflegen, solange sich der Schwerpunkt über
+// seiner tatsächlichen Breite befindet. Ein seitlicher Impuls löst ihn.
+export function aufHolm54(s,p,vorher,r){
+ if(p.vy>0||vorher.y<p.y)return false
+ for(const [x,z,u,v,y] of gelaender(s)){
+  const hoch=y+1.022+r
+  if(vorher.y<hoch-.012||p.y>hoch+.003)continue
+  const dx=u-x,dz=v-z
+  const f=Math.min(1,Math.max(0,((p.x-x)*dx+(p.z-z)*dz)/(dx*dx+dz*dz||1)))
+  const a=p.x-x-f*dx,b=p.z-z-f*dz
+  if(a*a+b*b>(.04+.41*r)**2)continue
+  p.y=hoch
+  return true
+ }
+ return false
+}
+
 export function koerperKontakt53(s,e,n,dt,masse){
  let frei=4
  for(const ziel of s.enemies){
@@ -143,9 +160,9 @@ export function koerperKontakt53(s,e,n,dt,masse){
   const beweglich=b.nodes||b.simple
   if(!beweglich&&!b.rest)continue
   let beruehrt=false
-  for(let j=1;j<=2;j++){
+  for(let j=1;j<=(n.length>3&&beweglich?.length>3?3:2);j++){
    const q=beweglich?beweglich[j]:ruhepunkt(ziel,b.rest,j)
-   for(let i=0;i<=2;i++){
+   for(let i=0;i<=(n.length>3?3:2);i++){
     const p=n[i],dx=p.x-q.x,dz=p.z-q.z,dy=p.y-q.y,r=(radien[i]+radien[j])*.96
     const abstand=dx*dx+dy*dy+dz*dz
     if(abstand>=r*r)continue
@@ -159,6 +176,13 @@ export function koerperKontakt53(s,e,n,dt,masse){
     const druck=Math.min(75,(r-d)*154-15*schliessen)
     const k=dt*druck*(beweglich?.54:1)/masse
     p.vx+=k*x;p.vy+=k*y;p.vz+=k*z
+    // Die zweite Figur erhält den Gegenimpuls nur bei Annäherung.
+    // Ruhende Körper bleiben stabil. Die Höhenkorrektur wirkt einseitig.
+    if(beweglich&&schliessen<0){
+     const gegen=Math.min(.94,-schliessen*.17,k*masse)
+     q.vx=Math.max(-17,Math.min(17,q.vx-gegen*x))
+     q.vz=Math.max(-17,Math.min(17,q.vz-gegen*z))
+    }
     beruehrt=true
    }
   }

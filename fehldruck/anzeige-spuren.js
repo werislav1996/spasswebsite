@@ -62,7 +62,7 @@ export function druckbogen51(cell){
 // Breite, Länge, Zeit bis zum Antrocknen und die Länge einer Tropfbahn.
 // Filz zieht die Kontur auseinander, auf Glas bleibt ein schmaler Lauf.
 const formen53={
- beton:[1,1,1,.67],wood:[.89,1.13,.81,.47],metal:[.87,.94,1.22,.91],
+ snow:[1.28,1.19,.42,.08],beton:[1,1,1,.67],wood:[.89,1.13,.81,.47],metal:[.87,.94,1.22,.91],
  glass:[.73,1.05,1.38,1.2],filz:[1.09,1.04,.56,.11],wet:[1.15,.96,.68,.98]
 }
 export function grundform53(belag){

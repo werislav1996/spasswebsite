@@ -169,7 +169,7 @@ export function guarding(s,e){
 // gezielter Griff und der offene Kopf bleiben besonders wirkungsvoll.
 export function plate(s,e,amount,at,emit,hard){
  const r=rank(e,s)
- if(!r||e.vest===0)return amount
+ if(!(s.probe53?e.vest>0:r&&e.vest!==0))return amount
  const remaining=e.vest??armor(r,s)
  const saved=Math.min(remaining,amount*(hard?.25:.69))
  e.vest=Math.max(0,remaining-saved)
@@ -178,7 +178,7 @@ export function plate(s,e,amount,at,emit,hard){
 }
 export function rally(s,e,emit,position){
  const r=rank(e,s)
- if(!r||e.rallyAt!=null||e.vest!==0&&e.hp>43)return
+ if(s.probe53||!r||e.rallyAt!=null||e.vest!==0&&e.hp>43)return
  e.rallyAt=s.t;e.vest=0
  e.shot=Math.max(e.shot,s.t+.61)
  if(!emptyHanded(e)&&!e.cover){

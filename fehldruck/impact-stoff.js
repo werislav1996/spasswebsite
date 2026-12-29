@@ -40,7 +40,8 @@ for(int i=0;i<${wundenLimit53};i++){
  vec2 uv=vec2(dot(quer,seite),dot(cross(n,quer),seite))/r;
  float art=floor(strahl[i].w);
  float frisch=fract(strahl[i].w);
- float ort=floor(merkmal52[i]*.1);
+ float form=floor(merkmal52[i]/100.);
+ float ort=floor(mod(merkmal52[i],100.)*.1);
  float wiederholt=mod(merkmal52[i],10.)*.25;
  if(art==6.){
   // Kinn und Schläfe folgen verschiedenen Schraffurrichtungen.
@@ -58,7 +59,16 @@ for(int i=0;i<${wundenLimit53};i++){
  float zack=.07*unruhe+.11*sin(11.*uv.x+9.*muster);
  float riss=min(abs(uv.y-(1.86*muster-.93)*uv.x+zack),abs(uv.x+(.87-muster)*uv.y-.65*zack));
  float kern=d-.22*(1.-smoothstep(.0,.111,riss))-.22*wiederholt;
- // Der Eintritt bleibt kreisförmig. Der Ausriss folgt fächerförmig
+ // Eine längliche Kerbe, ein schmaler Kern oder radial gerissene Fasern.
+ if(form==1.)kern=length(uv*vec2(1.95,.68))+.12*fasern;
+ if(form==2.)kern=1.31*d-.06*wiederholt;
+ if(form==3.||form==4.){
+  float speichen=abs(sin(atan(uv.y,uv.x+.0001)*(form==3.?4.:6.)+muster*6.));
+  kern-=.29*speichen+.14*unruhe;
+  if(d<1.52&&speichen>.962)diffuseColor.rgb*=.28+.48*fasern;
+ }
+ if(form==5.)diffuseColor.rgb*=.17+.83*smoothstep(.7,1.57,d+.16*unruhe);
+ // Der Ausriss folgt fächerförmig
  // den offenen Fasern, beim Auftreffen wird die Kante noch aufgehellt.
  if(art==1.){
   float faser=abs(uv.x*uv.y)*6.+1.6*muster;
@@ -140,6 +150,9 @@ if(russ>0.){
  float k=raster(stoffpunkt*39.);
  float lokal=rumpf52.x<0.?russ:mix(rumpf52.x,rumpf52.y,smoothstep(.138,.258,stoffpunkt.y+.04*k));
  float asche=lokal*(.81+.18*k);
+ // Geröstete Fasern, russige Falten und helle, trockene Asche.
+ if(lokal>.23)diffuseColor.rgb*=mix(vec3(1.),vec3(.58,.35,.19),lokal);
+ if(lokal>.82&&k>.77)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.38,.33,.29),.61);
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.068,.038,.032)+vec3(.009,.006,.004)*k,asche);
 }
 `
@@ -212,7 +225,8 @@ function spuren(r,e,t,farbe,voll,extrem){
    d.anzahlSpuren.value++
    const stufe=(a.stufe52||1)-1,ort=kopfstellen52.indexOf(a.kopf52)+1
    const plus=art==='metall'?0:farbe*(.23+.038*stufe)
-   d.merkmal52.value[i]=ort*10+stufe
+   const form=art==='metall'||art==='gesicht'||art==='verband'?0:({schlitz:1,hart:2,ausriss:3,stern:4,brand:5})[a.form54]||0
+   d.merkmal52.value[i]=form*100+ort*10+stufe
    const ortswert=d.stelle.value[i]
    ortswert.set(a.x-(offset?.x||0),a.y-(offset?.y||0),a.z-(offset?.z||0),radius*(1+plus*(.96-frisch)))
    // Das Visier klappt um sein seitliches Gelenk. Den Einschlag in
@@ -266,7 +280,8 @@ function spuren(r,e,t,farbe,voll,extrem){
 export function trefferStoff(r,e,t,options){
  if(!r.extras||r.root.userData.ir)return
  const b=e.russ,w=e.impact,neu=w?.spuren?.at(-1)
- if(e.ko||!b&&!neu){
+ const kohle=e.parts&&Object.keys(e.parts).filter(k=>e.parts[k]?.kohle54)
+ if(e.ko||!b&&!neu&&!kohle?.length){
   if(r.druckbild||r.aufdruck?.length)stoffFrei(r)
   return
  }
@@ -280,7 +295,7 @@ export function trefferStoff(r,e,t,options){
  // Die Schwärzung kann sich auf derselben Russinstanz ausbreiten.
  const brandcode=z?(z.head||0)+4*(z.chest||0)+16*(z.abdomen||0)+64*(z.armL||0)+256*(z.armR||0)+1024*(z.legL||0)+4096*(z.legR||0):0
  const alt=r.druckbild
- if(alt&&alt.brandcode===brandcode&&alt.e===e&&alt.neu===neu&&alt.b===b&&alt.farbe===farbe&&alt.last===w?.last&&
+ if(alt&&alt.kohle===kohle?.length&&alt.brandcode===brandcode&&alt.e===e&&alt.neu===neu&&alt.b===b&&alt.farbe===farbe&&alt.last===w?.last&&
     alt.extrem===extrem&&alt.stufe===stufe&&alt.teile===r.teilstempel&&alt.lod===r.lod&&alt.helm===e.helmetOff&&alt.weste===e.rallyAt&&t>=alt.ab){
   for(const a of alt.uhr){
    const frisch=frische53(t-a.zeit)
@@ -291,8 +306,15 @@ export function trefferStoff(r,e,t,options){
  }
  stoffFrei(r)
  const ab=Math.max(neu?.zeit??0,b?b.seit+.71:0)
- if(t>=ab)r.druckbild={e,neu,b,brandcode,farbe,stufe,extrem,teile:r.teilstempel,last:w?.last,lod:r.lod,helm:e.helmetOff,weste:e.rallyAt,ab,uhr:[]}
+ if(t>=ab)r.druckbild={e,neu,b,brandcode,kohle:kohle?.length,farbe,stufe,extrem,teile:r.teilstempel,last:w?.last,lod:r.lod,helm:e.helmetOff,weste:e.rallyAt,ab,uhr:[]}
  if(neu)spuren(r,e,t,farbe,voll,extrem)
+ if(kohle?.length&&voll)for(const k of kohle){
+  const g=r.extras.get('Lose Teile · '+k)
+  if(g?.visible)for(const node of [g.base,g.bend,g.ende]){
+   const m=node&&gewebe(node)
+   if(m)ebene(r,m).russ.value=.96
+  }
+ }
  if(!b||!stufe||b.seit>t)return
  if(brandcode){
   const fortschritt=stufe*(.48+.52*clamp((t-b.seit)/.71))

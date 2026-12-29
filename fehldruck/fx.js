@@ -1,3 +1,4 @@
+import {quelle54} from './wundort54.js'
 import {ablageBild142} from './ablage142.js'
 import {welt142,stellung142} from './anzeige142.js'
 import {anlagenBild142} from './installation142.js'
@@ -589,6 +590,23 @@ export function createFX(scene,flugmodelle){
   // Bei einer lebenden Wache nur einen Abdruck an der berührten Seite.
   // Die Kontaktprobe kostet maximal zwei kurze Strahlen pro Intervall.
   const kontakt53=new Map()
+  function abtropfen54(s,e,o){
+    const anteil=(o.tropfen54??1)*farbe51(o)
+    if(!anteil||!e.blut51.stellen54?.length||e.ko||e.board||e.escaped||e.drillAbsent||
+       o.gore==='reduced'||o.motion||dist(s.p,e)>(o.low?8:17))return
+    const p=koerper(e,s.t)
+    for(const q of e.blut51.stellen54){
+      const n=quelle54(p,e,q),h=n.y-e.y
+      if(h<.1||s.t>q.bis||s.t<q.ab)continue
+      const dauer=Math.sqrt(h/4.905)
+      const t=(s.t-q.ab)%(dauer+(q.stark?.21:.56))
+      if(t>=dauer)continue
+      const r=(q.stark?.022:.014)*Math.sqrt(anteil)
+      const y=n.y-4.905*t*t
+      put(bits,n.x,y,n.z,r,Math.min(.083,r*(1.35+6*t)),r,q.stark?0x851321:0x63101a)
+      if(o.low||o.gore!=='extreme')break
+    }
+  }
   function anlehnen53(s,e,o){
     if(!e.hp||!e.blut51||e.ko||s.t>e.blut51.bis||o.gore!=='extreme'||!farbe51(o)||o.wand52===0||
        dist(s.p,e)>(o.low?8:15)||kontakt53.get(e.id)>s.t)return
@@ -1645,7 +1663,7 @@ export function createFX(scene,flugmodelle){
     // Gewaltdarstellung bleibt ein dunkler Druckfarbenfleck als Hinweis.
     const lachen53=[]
     for(const e of s.enemies){
-      if(e.blut51)anlehnen53(s,e,options)
+      if(e.blut51){anlehnen53(s,e,options);abtropfen54(s,e,options)}
       const b=e.impact?.lache
       if(b&&!e.verschüttet&&!e.escaped&&!e.drillAbsent&&
          dist(s.p,b)<(options.low?15:28)&&Math.abs(floorAt(b.x,b.z,b.y+.04,s)-b.y)<.06){

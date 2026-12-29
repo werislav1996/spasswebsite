@@ -7,7 +7,8 @@ import {neuesModul} from './unterlauf.js'
 import {injure} from './combat.js'
 import {koerper} from './impact-pose.js'
 import {stand53,laden53} from './spritzer-bestand53.js'
-import {face} from './space.js'
+import {eyes,face} from './space.js'
+import {duty} from './dienst.js'
 
 export function ausgabe53(w,id,ladung){
  const modul=Object.hasOwn(MODULE,id),basis=modul?'sg550':id
@@ -31,14 +32,19 @@ export function aufstellung53(s,plan){
  ausgabe53(s.w,id,ladung)
  // Jede Aufstellung hält auch die äusseren Laufbahnen frei von den
  // Kisten und der festen Scheibe bei 15,65 / 64.
- const [mitte,start]=({3:[18,69.1],6:[17.2,68.6],12:[18,65.5],20:[18,67.5]})[distanz]
+ const [mitte,start]=anzahl>9?({3:[18.8,72.6],6:[18,74.2],12:[9.6,60.6],20:[27.6,64.2]})[distanz]:({3:[18,69.1],6:[17.2,68.6],12:[18,65.5],20:[18,67.5]})[distanz]
  Object.assign(s.p,{x:mitte,z:start,yaw:0,pitch:Math.atan2((haltung==='knie'?.946:1.28)-s.p.eye,distanz)})
  const posten=s.enemies
  s.enemies=Array.from({length:anzahl},(_,i)=>{
   const reihe=Math.floor(i/3),x=mitte+[0,-1.42,1.42][i%3]+(reihe%2?.59:0),z=start-distanz-reihe*1.4
   const e=structuredClone(posten[i%3])
   Object.assign(e,{x,z,id:i,home:{x,y:0,z},yaw:face({x,z},s.p),duck:haltung==='knie'?.335:0,
-   visor:schutz?2:0,vest:schutz?46:0,helmetOff:!schutz,raise:.25})
+   visor:(plan.visier??schutz)?2:0,vest:(plan.weste??schutz)?46:0,helmetOff:!(plan.helm??schutz),raise:.25})
+  const job=duty(e,s)
+  if(job){e.ammo=job.ammo;e.reserve=job.reserve}
+  if(haltung==='laden')e.reload=s.t+job.reload
+  if(haltung==='deckung'){e.cover={x,y:0,z};e.duck=.21;e.lean=.15}
+  if(haltung==='sprint')e.walk=4.7
   return e
  })
  if(haltung==='verletzt'){
@@ -49,17 +55,34 @@ export function aufstellung53(s,plan){
   }
   s.stats.hits=0;s.hit=-10
  }
+ for(const e of s.enemies)e.startLp54=e.hp
+ // Die Ausgangsrichtung wird einmal gesetzt. Danach gibt es keine Zielhilfe.
+ if(plan.ziel){
+  const p=koerper(s.enemies[0],s.t),q=p[plan.ziel]
+  if(q){
+   const a=eyes(s.p)
+   s.p.pitch=Math.atan2(q.y-a.y,Math.hypot(q.x-a.x,q.z-a.z))
+   s.p.yaw=face(a,q)
+  }
+ }
  return s
 }
 export function ziel53(s,e){
  if(e.burn||e.hit>(e.probeVorher53??-1)||e.impact?.posture&&e.impact.posture!=='stand')return false
- const lauf=s.probe53.haltung==='lauf'
- if(lauf){
+ if(e.stun>s.t||e.schreckBis>s.t||e.assisting!=null||e.hilftBrand!=null||e.hazardGoal){
+  e.walk=0
+  return false
+ }
+ const {haltung}=s.probe53
+ if(haltung==='laden'&&e.reload<=s.t)e.reload=s.t+duty(e,s).reload
+ if(haltung==='lauf'||haltung==='sprint'){
   // Der Mittelgang lässt im Pulk weniger Platz für den Querweg.
   const r=s.enemies.length===1?1.72:.59
-  e.x=e.home.x+r*Math.sin(s.t*2.15)
-  e.yaw=Math.cos(s.t*2.15)>0?Math.PI/2:-Math.PI/2
-  e.walk=Math.abs(r*2.15*Math.cos(s.t*2.15))
+  const tempo=haltung==='sprint'?4.95/r:2.15
+  const x=e.home.x+r*Math.sin(s.t*tempo)
+  e.x+=Math.min(.05,Math.max(-.05,x-e.x))
+  e.yaw=Math.cos(s.t*tempo)>0?Math.PI/2:-Math.PI/2
+  e.walk=Math.abs(r*tempo*Math.cos(s.t*tempo))
  }else e.walk=0
  e.aim=null;e.wind=0;e.burstLeft=0
  return true
@@ -84,32 +107,46 @@ export function treffertext53(s,a){
 
 const filmEreignisse=new Set(['blood','nachstoss','kill','shot','sound','mechanic','impact','boom','kopf',
  'flameContact','brandfront','hostile','say','gas','flash','embers','trace','ladung','damage','contacts','raupenschuss'])
-// Maximal fünf Sekunden gepufferte Zustände plus die letzte Trefferserie.
+// Maximal fünfzehn Sekunden gepufferte Zustände plus die letzte Trefferserie.
 // Beim Abspielen werden keine Eingaben, KI- oder Schadensschritte wiederholt.
 export function aufnahme53(){
- let lauf=[],serie=[],bis=-1,ereignisse=[],text='',fokus=0,letzter=-1
+ let lauf=[],serie=[],bis=-1,ereignisse=[],text='',fokus=0,letzter=-1,lp=-1
+ const salven=new WeakMap()
  function bild(s){
-  if(!s.probe53||s.mode!=='play'||s.t-letzter<1/30-1e-6)return
+  if(!s.probe53||s.mode!=='play')return
+  const e=s.enemies[fokus]
+  if(text&&e&&lp!==e.hp){
+   lp=e.hp
+   text=text.replace(/[0-9]+ LP$/,Math.ceil(lp)+' LP')
+   bis=s.t+3
+  }
+  if(s.t-letzter<1/30-1e-6)return
   letzter=s.t
   // Ausrüstung, Pose und Treffer an der Figur gehören zum Bild. Die
   // gespeicherte Werkstatt aller anderen Modelle gehört nicht dazu.
   const daten=stand53({...s,w:{...s.w,mods:{},rack:{}},items:{}})
-  const punkt={t:s.t,daten,text,fokus,ereignisse}
+  const punkt={t:s.t,daten,text,fokus,ereignisse,lp:e.hp,schaden:schaden54(s),treffer:s.stats.hits}
   ereignisse=[]
   lauf.push(punkt)
-  while(lauf.length>150)lauf.shift()
+  while(lauf.length>450||lauf[0].t<s.t-15)lauf.shift()
   if(s.t<=bis)serie=lauf.slice()
  }
  function event(s,a){
   if(!s.probe53)return
-  if(filmEreignisse.has(a.type)&&ereignisse.length<128)
-   ereignisse.push(structuredClone(a))
+  if(filmEreignisse.has(a.type)&&ereignisse.length<128){
+   const kopie=structuredClone(a),key=a.detail?.token
+   if(key&&typeof key==='object'){
+    if(!salven.has(key))salven.set(key,{})
+    kopie.detail.token=salven.get(key)
+   }
+   ereignisse.push(kopie)
+  }
   if(a.type==='sound'&&a.name==='igniteBody'&&s.enemies[a.detail?.target]?.burn){
    const e=s.enemies[a.detail.target]
    a={type:'blood',target:e.id,thermal:true,bodyZone:e.burn.anchor}
   }
   if(a.type==='blood'||a.type==='nachstoss'){
-   text=treffertext53(s,a);fokus=a.target
+   text=treffertext53(s,a);fokus=a.target;lp=s.enemies[fokus]?.hp
    bis=s.t+3
    // Immer die neue Serie sichern, selbst bei sofortiger Pause.
    serie=lauf.slice()
@@ -117,6 +154,9 @@ export function aufnahme53(){
   }
  }
  return {bild,event,get text(){return text},get serie(){return serie.length?serie:lauf}}
+}
+export function schaden54(s){
+ return Math.round(s.enemies.reduce((n,e)=>n+Math.max(0,(e.startLp54??85)-e.hp),0)*10)/10
 }
 export function standbild53(frame){
  const s=JSON.parse(frame.daten)

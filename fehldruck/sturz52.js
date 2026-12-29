@@ -21,7 +21,11 @@ export function gewicht52(s,e){
   const art=e.impact.schnitt52?.[key]
   abzug+=art==='hand'?.007:art==='foot'?.015:art==='forearm'?.024:art==='shin'?.05:key.startsWith('arm')?.045:.098
  }
- return clamp(1+ausruestung-abzug,.78,1.17)
+ // Derselbe Dienstposten behält seine Statur beim Laden und im Film.
+ const dienst=duty(e,s)?.id
+ const statur=dienst==='pump'||dienst==='double'?.057:dienst==='compact'||e.kind==='melee'?-.056:
+  dienst==='rifle'||dienst==='carbine'?.032:0
+ return clamp(1+statur+ausruestung-abzug,.78,1.23)
 }
 
 export function vorbereiten52(s,e,b,p,info){

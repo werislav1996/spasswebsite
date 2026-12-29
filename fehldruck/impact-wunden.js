@@ -123,6 +123,10 @@ export function wunde(s,e,h,o,p){
  const liste=w.spuren??=[]
  const rest=h.sever?null:w.schnitt52?.[zone]
  const spur={...lokal(p,zone,point,ein,rest),art,r,zeit:s.t,garbe:schrot?h.serie:''}
+ // Das Gewebe behält den Einschlagstyp auch nach dem nächsten Treffer.
+ if(!metall&&!schrot)spur.form54=o.explosive?'stern':gross?'ausriss':
+  ['bow','compound','nail','rivet','harpoon','luchs'].includes(h.id)?'schlitz':
+  load==='fire'||load==='dragon'?'brand':o.hard||load==='armor'?'hart':'rund'
  if(detail)spur.detail=detail
  if(zone==='head'&&h.kopf52)spur.kopf52=h.kopf52
  merken(liste,spur)
@@ -195,6 +199,7 @@ export function gueltigeWunden(s,e){
   typeof a.unten==='boolean'&&(!a.unten||glied(a.zone))&&
   ok(a.x,.224)&&ok(a.y,.52)&&ok(a.z,.224)&&ok(a.nx,1)&&ok(a.ny,1)&&ok(a.nz,1)&&Math.abs(Math.hypot(a.nx,a.ny,a.nz)-1)<.001&&
   (a.stufe52===undefined||Number.isInteger(a.stufe52)&&a.stufe52>=1&&a.stufe52<=5)&&
+  (a.form54===undefined||['stern','ausriss','schlitz','brand','hart','rund'].includes(a.form54))&&
   gueltigesDetail(a)&&gueltigeKoerner(a)&&['loch','metall','spreng','garbe','aus','gross'].includes(a.art)&&ok(a.r,.146)&&a.r>=.04&&
   ok(a.zeit,s.t+.001)&&a.zeit>=0&&typeof a.garbe==='string'&&a.garbe.length<=96)
 }

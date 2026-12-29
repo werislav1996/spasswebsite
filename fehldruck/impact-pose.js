@@ -56,7 +56,7 @@ export function koerper(e,t=e.impact?.clock??0){
  const gezogen=e.rescuedBy!=null&&w?.posture==='ground',zug=gezogen?sat(1-(t-e.wasDragged)/.17)||0:0
  const tief=e.bodengriff||0
  const antwort=ausgleich53(e,t),reflex=reflex53(e,t)
- const {welle=0,knie:kippen=0,schulter=0,hand:los=0,deckung=0,bauch:falten=0,seite:seite53=1}=antwort||{}
+ const {luft=0,benommen=0,hang=0,hinken=0,welle=0,knie:kippen=0,schulter=0,hand:los=0,deckung=0,bauch:falten=0,seite:seite53=1}=antwort||{}
  const duck=.236*reflex+.105*deckung+.052*Math.abs(welle)+(e.duck||0)+Math.max(.479*tief,e.rescuedBy!=null&&!gezogen?.335*.88:e.behandlung!=null?.335*.58:0)
  const rollen=w?.posture==='roll'&&gehfaehig(e),end=w?.rollUntil-t
  const fall=rollen?sat(Math.min(.85-end,end)/.245):w?.posture==='fall'?sat((t-w.fallAt)/.51):unten(e)?1:0
@@ -83,10 +83,10 @@ export function koerper(e,t=e.impact?.clock??0){
  const bein=h?.zone?.startsWith('leg'),fuss=z==='foot'?druck:0,knie=z==='knee'?druck:0
  const winkel=(e.impactYaw||0)-e.yaw
  const recoil=(antwort?.hub||0)+flinch*(z==='helmet'||z==='head'||z==='face'?.161:.125)
- const dx=-.116*reflex*(e.vorbei53?.seite||1)+.087*welle+.123*seite53*kippen+recoil*Math.sin(winkel)-betroffen*(.093*fuss+.043*knie)
- const dz=.073*reflex-.086*deckung+.056*falten+recoil*Math.cos(winkel)+.14*bauch+.136*ruecken-.073*brust+.082*anlauf-.064*ducken
+ const dx=.049*benommen*Math.sin(13*t)-hinken*.059*betroffen-.116*reflex*(e.vorbei53?.seite||1)+.087*welle+.123*seite53*kippen+recoil*Math.sin(winkel)-betroffen*(.093*fuss+.043*knie)
+ const dz=.056*luft+.073*reflex-.086*deckung+.056*falten+recoil*Math.cos(winkel)+.14*bauch+.136*ruecken-.073*brust+.082*anlauf-.064*ducken
  const knick=Math.max(bein?flinch*.32:0,.21*knie+.094*ruecken+.078*fuss)+.13*ducken
- const down=.067*falten+.176*tief+.172*bauch+.064*ruecken+.033*brust+.038*anlauf,reach=w?.space??1
+ const down=luft*(.051+.019*Math.sin(10*t))+.042*benommen+.039*hinken+.067*falten+.176*tief+.172*bauch+.064*ruecken+.033*brust+.038*anlauf,reach=w?.space??1
  function at(x,y,z,b,h,f){
   const u=mix(x,b,low),v=mix(z,f*reach,low)
   return {x:e.x+u*side+v*front,y:e.y+mix(y-Math.min(1,y)*knick,h,low)-sink,z:e.z+u*front-v*side}
@@ -154,6 +154,12 @@ export function koerper(e,t=e.impact?.clock??0){
     const atem=Math.sin(t*6.7)*.012
     ziel=at(zielseite*(arm?.239:.126)+i*.037,hoch-duck+atem,arm?.134:.198+atem,0,0,0)
     gewicht=halten
+   }else if(!draw&&!low&&!reload&&(luft||benommen)&&support&&druck<.3){
+    ziel=at(i*.081+dx,benommen?1.56-duck:1.298-duck-down,.228+dz,0,0,0)
+    gewicht=Math.max(benommen,luft)
+   }else if(getroffen&&hang&&!draw&&!low&&!reload&&druck<.3){
+    ziel=at(i*.238,.90-duck,.19,0,0,0)
+    gewicht=hang*(support?1:.68)
    }else if(druck&&!draw&&!low){
     if(getroffen&&z==='hand'){
      ziel=at(i*.37,1.075-duck+.328*los,.255,0,0,0)
@@ -198,14 +204,15 @@ export function koerper(e,t=e.impact?.clock??0){
   // Das getroffene Bein entlasten. Bei einem Rückentreffer fängt nur
   // ein Fuss den Oberkörper ab, der andere bleibt am Boden verankert.
   const heben=z==='thigh'?.101*treffer:0,stolpern=z==='shin'?.138*treffer:0
-  const schritt=-.129*treffer-stolpern+(i===(e.direction||1)?.15*ruecken:0)+i*.09*anlauf
+  const schonen=i===betroffen?hinken:0
+  const schritt=-.129*treffer-.133*schonen*stride-stolpern+(i===(e.direction||1)?.15*ruecken:0)+i*.09*anlauf
   p['leg'+k]=at(.142*i+.136*kippen*seite53,.49-.43*duck+heben-.102*kippen*(i===seite53?1:0),.042+.147*i*welle+.134*i*stride+duck+.094*treffer+.14*knick,.203*i,limp?.12:.19,-.445+i*crawl)
-  p['foot'+k]=at(.148*i+.065*welle,.106+Math.max(0,.123*welle*i)+Math.max(0,.082*i*stride)+treffer*(fuss?.193:.044)+heben,.259*i*stride+schritt+.231*welle*i,.235*i,.1,-.827+i*crawl)
+  p['foot'+k]=at(.148*i+.065*welle,.106+.071*schonen+.039*schonen*Math.sin(11*t)+Math.max(0,.123*welle*i)+Math.max(0,.082*i*stride)+treffer*(fuss?.193:.044)+heben,.259*i*stride+schritt+.231*welle*i,.235*i,.1,-.827+i*crawl)
  }
  const gang=gangPose(e)
  if(gang)gangTreffer(p,e,gang)
  const palm=p[hand===1?'handR':'handL'],offset=w?.pistol?.238:.46
- const pitch=(w?.pitch||0)+.56*los*(hand===seite53?1:0)-.51*schulter-.41*reflex-senken*1.7-halten*(frei===hand?1.1:.25)
+ const pitch=(w?.pitch||0)+.56*los*(hand===seite53?1:0)-.51*schulter-.22*hang-.15*luft-.41*reflex-senken*1.7-halten*(frei===hand?1.1:.25)
  p.muzzle={x:palm.x+offset*front*Math.cos(pitch),y:palm.y+.042+offset*Math.sin(pitch),z:palm.z-offset*side*Math.cos(pitch)}
  if(e.nachlauf53)uebergang53(e,p,t)
  if(w?.posture==='roll')brandrolle53(e,p,t)

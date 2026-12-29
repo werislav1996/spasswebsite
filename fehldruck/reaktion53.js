@@ -42,7 +42,7 @@ export function ausgleich53(e,t){
  if(!h?.zone||!Number.isFinite(h.at)||brandPanik(e,t)||e.resigned||e.assisting!=null||e.rescuedBy!=null||e.versorgungSeit!=null||
     h.load==='soft'||h.material==='shield')return
  const zeit=t-h.at
- if(zeit<0||zeit>=.72)return
+ if(zeit<0||zeit>=2.65)return
  const links=h.zone.endsWith('L'),seite=links?-1:1
  const kraft=Math.min(1,(e.impactWeight||0)*1.94)
  const art=profil53(h.id,h.load,h.spreng53)
@@ -59,7 +59,14 @@ export function ausgleich53(e,t){
  const schulter=h.detail==='shoulder'?puls(zeit,.147,.59)*kraft:0
  const hand=h.detail==='hand'?puls(zeit,.082,.38)*kraft:0
  const bauch=h.detail==='abdomen'?puls(zeit,.295,.72)*kraft:0
- return {seite,welle,knie,deckung,schulter,hand,bauch,hub}
+ // Eine zweite, langsamere Phase nach dem kurzen Rückstoss. Bei der
+ // Versorgung oder einem Sturz übernehmen die eigenen Bewegungen.
+ const ruhe=e.hp&&e.impact.posture==='stand'&&!(e.verbandAt>=h.at)?kraft*puls(zeit-.18,.58,2.4):0
+ const luft=ruhe*(h.detail==='vest'?.79:h.detail==='chest'||h.detail==='back'?1:0)
+ const benommen=h.zone==='head'?ruhe:0
+ const hang=h.zone.startsWith('arm')?ruhe:0
+ const hinken=h.zone.startsWith('leg')?ruhe:0
+ return {seite,welle,knie,deckung,schulter,hand,bauch,hub,luft,benommen,hang,hinken}
 }
 
 export function reflex53(e,t){

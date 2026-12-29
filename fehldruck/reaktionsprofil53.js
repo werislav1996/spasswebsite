@@ -1,3 +1,4 @@
+import {abstimmen54} from './anschlag54.js'
 import {klasseVon} from './werkstatt-klassen.js'
 import {profile} from './impact-profile.js'
 
@@ -23,7 +24,7 @@ const kurven={
 }
 const neutral=new Set(['soft','smoke','flash','emp','marker','gas','signal','reel','buoy','decoy'])
 const still=new Set(['gaemse','alpenblick','gletscher','taser'])
-export function profil53(id,load,explosiv=false){
+function basis(id,load,explosiv){
  if(still.has(id)||neutral.has(load))return kurven.neutral
  if(explosiv||load==='explosive'||id==='hornisse'||id==='werfer'&&load!=='fire')return kurven.werfer
  if(id==='flamer'||id==='flamme'||id==='flare'||load==='fire'||load==='dragon')return kurven.brand
@@ -31,4 +32,8 @@ export function profil53(id,load,explosiv=false){
  if(profile[id]?.schrot||load==='buck'||load==='bird')return kurven.flinten
  if(id==='murmeltier')return kurven.gewehre
  return kurven[klasseVon.get(id)?.key]||kurven.spezial
+}
+
+export function profil53(id,load,explosiv=false){
+ return abstimmen54(id,load,basis(id,load,explosiv))
 }

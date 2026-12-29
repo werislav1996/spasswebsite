@@ -310,6 +310,15 @@ export function expression(r,e,t,awake,hit,swing){
  pupils.position.x=awake*Math.sin(t*1.72+e.id)*(e.state==='combat'?.0007:.0031)
  pupils.visible=awake>.01
  jaw.position.y=-.004*awake*Math.max(hit,swing)-(kopf==='kinn'?.013:.003)*schutz
- jaw.rotation.x=kopf==='kinn'?.072*schutz:0
+ // Kurzes Blinzeln auf der betroffenen Seite und Luft holen nach einem Brustkontakt.
+ const stoss=kontakt&&t>=kontakt.at?Math.min(1,(t-kontakt.at)*9)*Math.max(0,1-(t-kontakt.at)/1.45)*awake:0
+ const seite=e.direction||1
+ const asym=kopf&&kopf!=='scheitel'?stoss*seite:0
+ lids.rotation.z=asym*.127
+ pupils.rotation.z=asym*.058
+ pupils.position.x-=asym*.012
+ const atem=stoss*(kontakt?.zone==='chest'||kontakt?.zone==='abdomen'?1:0)
+ jaw.position.y-=atem*(.007+.005*Math.sin(t*13))
+ jaw.rotation.x=kopf==='kinn'?.072*schutz:.076*atem
  jaw.rotation.z=(kopf==='wange'||kopf==='schlaefe')?(e.direction||1)*.074*schutz:0
 }

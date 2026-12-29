@@ -77,7 +77,7 @@ const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,aimSensitivity:1,fov:67,dive:'sprint',impulse:.5,assist:.5,
  phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',
- blutmenge:1,kamera52:.62,ausruestung52:1,wand52:1,rufe52:1,spurdauer:.5,physik:'auto',koerper:'auto',schmerz:1,blutverlust:false,strip:'full'
+ tropfen54:1,nachfedern54:1,blutmenge:1,kamera52:.62,ausruestung52:1,wand52:1,rufe52:1,spurdauer:.5,physik:'auto',koerper:'auto',schmerz:1,blutverlust:false,strip:'full'
 }
 const wahl51={
  gore:[['off','Aus'],['reduced','Reduziert'],['full','Voll'],['extreme','Extrem']],
@@ -85,7 +85,7 @@ const wahl51={
  koerper:[['auto','Automatisch'],['6','6'],['12','12'],['alle','Alle']]
 }
 const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',autoCare:'Swissman · Verbände und Schutzplatten automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',
- blutmenge:'Blutmenge',kamera52:'Extrem · Kameraspritzer',ausruestung52:'Extrem · Hände und Ausrüstung',wand52:'Wandspuren',rufe52:'Gesprochene Hilferufe',
+ tropfen54:'Tropfen an Verletzungen',nachfedern54:'Nachfedern beim Aufprall',blutmenge:'Blutmenge',kamera52:'Extrem · Kameraspritzer',ausruestung52:'Extrem · Hände und Ausrüstung',wand52:'Wandspuren',rufe52:'Gesprochene Hilferufe',
  spurdauer:'Spurdauer',physik:'Körperphysik',koerper:'Sichtbare Gefallene',
  schmerz:'Schmerzlaute',blutverlust:'Blutverlust bei Gegnern (bis 1 LP)',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
@@ -367,7 +367,7 @@ async function boot(){
    hof.update(b,o)
    o.film53=true
    o.versteckt51=sicht51(b,o)
-   if(ton)audio.update(b,dt)
+   if(ton)audio.update(b,dt,k)
    for(const e of ereignisse){
     if(ton){
      if(e.type==='sound')audio.play(e.name,e.pos,e.detail)

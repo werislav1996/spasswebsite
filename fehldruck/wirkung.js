@@ -146,6 +146,27 @@ function stoffbrand(s,e,b){
   if(!e.impact?.missing[glied])schwaerzen(s,e,glied,1)
  }
 }
+// Ein einzelner Kontakt pro Brand. Kein Überspringen über Wände, aus
+// einem abgeschirmten Sitz oder beim gezielten Löschen eines Kameraden.
+function uebergriff54(s,e,b,emit,active){
+ if(!b.stark||b.kontakt54||e.board||!active(s,e)||!regulaer(s,e)||
+    s.t-b.since<.42||s.t-b.since>1.56||b.until<=s.t||unten(e))return
+ const p=koerper(e,s.t),quelle=p[b.anchor]||p.chest
+ for(const q of s.enemies){
+  if(q===e||!q.hp||q.burn||q.board||q.ko||q.schlaf||q.resigned||q.escaped||
+     q.hilftBrand!=null||q.assisting!=null||q.rescuedBy!=null||q.glow?.until>s.t||
+     dist(e,q)>1.13||Math.abs(q.y-e.y)>.75||!active(s,q)||!regulaer(s,q)||unten(q))continue
+  const ziel=koerper(q,s.t)
+  if(len(quelle,ziel.chest)>.94||loeschquelle52(s,q)||!clear(s,quelle,ziel.chest,.025))continue
+  // Indirekter Kontakt benutzt die kurze Bodenfeuer-Dauer und denselben
+  // Schadenspfad. Der Empfänger löst keine weitere Brandkette aus.
+  igniteTarget(s,q,{...b,kind:'fire'},quelle,emit,ziel.chest,'chest')
+  if(!q.burn)continue
+  b.kontakt54=q.burn.kontakt54=true
+  notruf52(s,e,'Weg von den Flammen!',emit)
+  break
+ }
+}
 export function igniteTarget(s,e,a,src,emit,at,zone){
  if(!(e.hp>0)||shielded(e,src)||e.ko||e.resigned||e.escaped||e.drillAbsent)return
  const old=e.burn?.until>=s.t-1e-7?e.burn:null
@@ -154,6 +175,7 @@ export function igniteTarget(s,e,a,src,emit,at,zone){
  const neu={anchor,since:old?.since??s.t,id:a.id,...(a.carrier?{carrier:a.carrier}:{}),
   load:a.load||'normal',variant:a.variant??null,hand:a.hand||'R',serial:a.serial??0,
   owner:'player',direkt:normal&&a.kind!=='fire'&&!a.altbrand,next:old?.next??s.t+.3,source:copy(src)}
+ if(old?.kontakt54)neu.kontakt54=true
  neu.stark=starkerBrand(neu)
  // Offener Niederschlag mindert den Nachbrand. Der laufende
  // Schadenstakt bleibt bei jedem Auffrischen erhalten.
@@ -171,7 +193,7 @@ export function igniteTarget(s,e,a,src,emit,at,zone){
   schwaerzen(s,e,anchor,1)
   if(!old){
    w.flinchUntil=s.t+.35;releasePair(s,e)
-   if(b.stark)notruf52(s,e,'Feuer!',emit)
+   if(b.stark)notruf52(s,e,e.id%3===1?'Ich brenne!':'Feuer!',emit)
    if(b.stark&&a.kind!=='fire'&&a.id!=='flamer'&&a.id!=='flamme'&&!unten(e))flee(s,e,src,s.t+.94)
   }
   if(brandPanik(e,s.t)){unterbrechen(e);interrupt(s,e)}
@@ -417,6 +439,15 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
  for(const e of s.enemies){
   const b=e.burn
   if(kontakt&&(b||e.glow?.bisFlamme>s.t||e.zeug51))brandkontakt52(s,e,emit)
+  if(kontakt&&e.parts&&(s.fireZones?.length||e.glow?.bisFlamme>s.t||b?.stark)){
+   for(const [k,q] of Object.entries(e.parts)){
+    if(k==='helmet'||q.kohle54)continue
+    const hitze=s.fireZones?.find(z=>z.kind==='fire'&&len(z,q)<zonenRadius(z)&&clear(s,z,q,.008))
+    const ort=hitze||((b?.stark||e.glow?.bisFlamme>s.t)&&dist(e,q)<.75?
+     (e.hp?koerper(e,s.t):ruhePose(e))?.[b?.anchor||e.glow?.anchor]:null)
+    if(ort&&(hitze||len(ort,q)<.56&&clear(s,ort,q,.01))&&!loeschquelle52(s,q))q.kohle54=true
+   }
+  }
   if(!b){
    const g=e.glow
    if(kontakt&&g?.stark&&g.bisFlamme>s.t&&g.bisFlamme-s.t<2.25){
@@ -429,14 +460,21 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
    sound(emit,'hilfe51',copy(e),{action:'doused',target:e.id})
    continue
   }
+  if(kontakt)uebergriff54(s,e,b,emit,active)
   if(active(s,e)&&b.next<=s.t+1e-7&&b.next<=b.until+1e-7){
    b.next+=.3
-   if(e.russ&&b.stark)stoffbrand(s,e,b)
+   if(e.russ&&b.stark){
+    stoffbrand(s,e,b)
+    if(s.t-b.since>=.58&&s.t-b.since<.88)sound(emit,'stoff54',copy(e),{target:e.id})
+   }
    injure(s,e,brandstärke(b),e.impact&&b.anchor?koerper(e,s.t)[b.anchor]:body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand,carrier:b.carrier})
   }
   if(e.hp>0&&b.until<=s.t+1e-7&&b.tail?.until>s.t)e.burn={...b.tail,next:b.next}
   else if(e.hp<=0||b.until<=s.t+1e-7){
-   if(e.hp>0)e.glow={anchor:brandOrt(e,b.anchor),until:s.t+.76}
+   if(e.hp>0){
+    e.glow={anchor:brandOrt(e,b.anchor),until:s.t+.76}
+    if(b.stark)sound(emit,'stoff54',copy(e),{target:e.id,rauch:true})
+   }
    delete e.burn;abbruchBrandhilfe(s,e)
   }
  }
@@ -453,7 +491,7 @@ export function validEffects(s,inMap,validLoad){
  const source=q=>owned(q)&&(modul(q.id)?traeger(q.carrier):q.carrier===undefined)&&(q.variant==null||typeof q.variant==='string'&&VARIANTS[q.variant]?.id===q.id)&&['R','L'].includes(q.hand)&&
   (q.hand==='R'||canPair(q.id))&&validLoad(q.id,q.variant,q.load)
  const fiery=q=>q.load==='fire'||q.load==='dragon'||(q.id==='flamer'||q.id==='flamme')&&q.load==='normal'
- const branddaten=b=>(b.anchor==null||zonen.includes(b.anchor))&&(b.since==null||between(b.since,0,s.t+.001))&&
+ const branddaten=b=>(b.kontakt54===undefined||b.kontakt54===true)&&(b.anchor==null||zonen.includes(b.anchor))&&(b.since==null||between(b.since,0,s.t+.001))&&
   (b.direkt===undefined?b.stark===undefined:typeof b.direkt==='boolean'&&b.stark===starkerBrand(b)&&
    zonen.includes(b.anchor)&&between(b.since,0,s.t+.001))&&
   (b.strahlBis===undefined||between(b.strahlBis,0,s.t+.121))&&

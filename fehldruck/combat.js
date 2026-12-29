@@ -393,7 +393,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
   weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:options.velocity||vec(e.impactYaw),
   distance,lethal:!e.hp&&!ko,neutral,pellets,sever,visorBroken:wasProtected&&e.visor===0}
  if(e.hp&&pose&&(info.explosive||info.thermal||info.brand||info.visorBroken))verlust51(s,e,pose,info,options.druck||0)
- blutbeginn(s,e,info,amount)
+ blutbeginn(s,e,info,amount,pose)
  schreck(s,e,info,options,emit,active)
  trefferKlang(emit,e,options,info,raw,amount,material,broken)
  // Nur die Grafik und der Trefferton werden gebündelt. Die Simulation

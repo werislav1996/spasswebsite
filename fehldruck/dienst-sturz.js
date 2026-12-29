@@ -8,7 +8,7 @@ import {nachwunde52,druckwunde53} from './impact-wunden.js'
 import {nachbrand53} from './wirkung.js'
 import {profile} from './impact-profile.js'
 import {ruhePose,gelenke,radien,mitte,ort,ruhepunkt,ruheWerte,ergaenzen} from './impact-gelenke.js'
-import {auflage,kontakt,hang,tischkontakt52,koerperKontakt53} from './impact-kontakt.js'
+import {auflage,kontakt,hang,tischkontakt52,koerperKontakt53,aufHolm54} from './impact-kontakt.js'
 import {verlust51,abtrennen,teileStoss,pruefeTeile,losesTeil52,anstossen52} from './impact-teile.js'
 export {verlust51,abtrennen,dropGun,weaponStep} from './impact-teile.js'
 export {ruhePose} from './impact-gelenke.js'
@@ -16,8 +16,9 @@ export {ruhePose} from './impact-gelenke.js'
 export const fallBudget=6
 // Nur die Auflösung bereits gefallener Körper ändern. Der Spielstand
 // bleibt unabhängig vom lokalen Grafikprofil und auf jedem Gerät lesbar.
-const fallGrenze=new WeakMap()
+const fallGrenze=new WeakMap(),feder54=new WeakMap()
 export function fallProfil(s,o){
+ feder54.set(s,o.motion?0:clamp(o.nachfedern54??1))
  fallGrenze.set(s,o.physik==='einfach'?1:o.physik!=='voll'&&(o.low||o.mobile)?3:fallBudget)
 }
 const knoten=(p,vx=0,vy=0,vz=0)=>({...ort(p),vx,vy,vz})
@@ -60,6 +61,8 @@ export function fallUebergabe(s,e,pose=koerper(e,s.t),info={}){
  const b=e.bodyFall={art:sturzart(s,e,pose,info,push),arc:0,yaw:e.fall??e.yaw,roll:0,fold:0,still:0,time:s.t,
   start:s.t,strength:push,air:false}
  vorbereiten52(s,e,b,pose,info)
+ // Beim langsamen Zusammensinken fangen die Hände die Restenergie ab.
+ if(b.stuetz52?.art==='sinken')b.abgefedert54=true
  const gewicht=gewicht52(s,e)
  // Die Höhe des Treffers bestimmt das Kippen, der seitliche Hebel die
  // entgegengesetzte Drehung der Schultern. Ein liegendes Ziel rutscht.
@@ -295,9 +298,10 @@ export function druckstoss(s,src,reach,power){
    }
   }
   const n=wecken(s,e,b)
+  delete b.abgefedert54
   b.strength=clamp(power,0,11)
   for(const {q,d,i} of ziele){
-   const force=clamp(power*(1-d/reach),0,11),norm=dist(src,q)||1
+   const force=clamp(power*(1-d/reach)/gewicht52(s,e),0,11),norm=dist(src,q)||1
    const dx=(q.x-src.x)/norm,dz=(q.z-src.z)/norm
    const lift=clamp((q.y-src.y)/(d||1)*.48+.49,.14,1)
    for(let j=0;j<n.length;j++){
@@ -310,6 +314,7 @@ export function druckstoss(s,src,reach,power){
  }
 }
 
+const gelenkzug54=[[2,3],[4,10],[5,11],[10,6],[11,7],[1,12],[1,13],[12,8],[13,9]]
 export function bodyStep(s,e,dt,emit,allow=true){
  if(dt<=0)return !!e.bodyFall
  if(!e.bodyFall)fallUebergabe(s,e)
@@ -341,7 +346,18 @@ export function bodyStep(s,e,dt,emit,allow=true){
  bewegung51(e,b,n,s.t-e.dead-pause,dt)
  const knick=bewegen52(s,e,b,n,age,dt)
  const [feet,hip,top]=n,was=n.map(ort)
- if(age<1.8)koerperKontakt53(s,e,n,dt,gewicht52(s,e))
+ const masse=gewicht52(s,e)
+ if(age<2.2)koerperKontakt53(s,e,n,dt,masse)
+ // Geschwindigkeiten längs der Gelenke dämpfen, freie Drehung erhalten.
+ // Die vorhandenen Längengrenzen sichern auch den vereinfachten Sturz.
+ if(n.length===14&&!b.abgefedert54&&age<1.7)for(const [a,c] of gelenkzug54){
+  if(e.impact?.missing?.[koerperteil[a]]||e.impact?.missing?.[koerperteil[c]])continue
+  const u=n[a],v=n[c],x=v.x-u.x,y=v.y-u.y,z=v.z-u.z
+  const rel=(v.vx-u.vx)*x+(v.vy-u.vy)*y+(v.vz-u.vz)*z
+  const f=clamp(rel*Math.min(.29,dt*6.4)/(x*x+y*y+z*z+.001),-2,2)
+  u.vx+=x*f;u.vy+=y*f;u.vz+=z*f
+  v.vx-=x*f;v.vy-=y*f;v.vz-=z*f
+ }
  for(const p of n){
   p.vy=Math.max(-17,p.vy-17.6*dt)
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
@@ -362,6 +378,7 @@ export function bodyStep(s,e,dt,emit,allow=true){
   }
   const vorherVy=p.vy
   let land=kontakt(s,ort(old),p,r,i<=2,i<=5?emit:null,i<=5?prall:null)
+  if(!land&&i<8&&(b.art==='holm'||b.art==='ueberwurf')&&aufHolm54(s,p,old,r))land=true
   if(b.stuetz52?.art==='moebel')
    land=tischkontakt52(s,b.stuetz52,p,r,land,i<=2?prall:null)
   if(land&&i<3){
@@ -382,6 +399,17 @@ export function bodyStep(s,e,dt,emit,allow=true){
   // Beim Freistellen der Tischkante korrigiert der Radius den Ort.
   // Diese Korrektur darf keinen zweiten Sprungimpuls erzeugen.
   if(land&&b.stuetz52?.art==='moebel')p.vy=Math.min(p.vy,Math.max(0,vorherVy))
+  if(land&&!b.abgefedert54&&age<1.7&&vorherVy<-2.25&&!handkontakt&&b.stuetz52?.art!=='moebel'){
+   const belag=ground(p,s)
+   const haerte=['paper','filz','snow','earth'].includes(belag)?.34:belag==='metal'?1:.75
+   const rueckgabe=(i<3?.085:i===3?.11:.18)*haerte*(feder54.get(s)??1)
+   p.vy=Math.max(p.vy,Math.min(i<3?.67:1.36,-vorherVy*rueckgabe/masse))
+   if(i<3&&(b.art==='stufe'||b.art==='treppe')){
+    // Ein harter Absatz überträgt einen Teil des Drehimpulses zum Oberkörper.
+    const d=vec(b.yaw),stoss=Math.min(.46,-vorherVy*.064)*haerte
+    top.vx=clamp(top.vx+d.x*stoss,-17,17);top.vz=clamp(top.vz+d.z*stoss,-17,17)
+   }
+  }
   if(handkontakt)stuetzen52(s,e,b,n,i,age,land,tempo,emit)
   if(land&&i<3)hang(s,p,p.y-r,dt)
   if(i<3)speed=Math.max(speed,Math.hypot(p.vx,p.vy,p.vz))
@@ -427,6 +455,7 @@ export function validateFalls(s,e){
  if(b.nach!=null&&(!b.simple||b.nachAt==null||!b.strength||!values(b.nach,achsen,1.001)||
     ![3,10,11,12,13].includes(b.nach.i)))return false
  if(b.support!=null&&(!b.rest||b.nodes||b.simple||!Number.isInteger(b.support)||b.support<1||b.support>7))return false
+ if(b.abgefedert54!==undefined&&b.abgefedert54!==true)return false
  if(b.rest!=null&&(b.nodes||!Array.isArray(b.rest)||b.rest.length!==gelenke.length*3||
     b.rest.some(v=>!Number.isInteger(v)||Math.abs(v)>40000)))return false
  if(b.simple!=null&&(b.nodes||!Array.isArray(b.simple)||b.simple.length!==3))return false

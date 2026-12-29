@@ -51,6 +51,11 @@ const rufe=read('rufe52',16000,rufe52)
 const ruftexte=Object.keys(rufe).filter(k=>k.startsWith('ruf52/Wache/')).map(k=>k.split('/')[2])
 assert.equal(ruftexte.length,15)
 assert.deepEqual(new Set(Object.keys(rufe)),new Set(['Wache','Streife','Wachleiter'].flatMap(rolle=>ruftexte.map(text=>'ruf52/'+rolle+'/'+text))))
+import {rufe54} from '../audio/rufe54.js'
+const neu54=read('rufe54',16000,rufe54)
+assert.equal(Object.keys(neu54).length,60)
+for(const k of Object.keys(neu54))for(const rolle of ['Wache','Streife','Wachleiter'])
+ for(const bank of ['ruf54','ruf54b'])assert(neu54[bank+'/'+rolle+'/'+k.split('/')[2]])
 const neu53=read('rufe53',16000,rufe53)
 const zusatz=Object.keys(neu53).filter(k=>k.startsWith('ruf53/Wache/')).map(k=>k.split('/')[2])
 assert.equal(zusatz.length,10)
@@ -59,7 +64,7 @@ for(const rolle of ['Wache','Streife','Wachleiter']){
   for(const text of [...ruftexte,...zusatz])assert(neu53['ruf53b/'+rolle+'/'+text])
 }
 assert.equal(Object.keys(neu53).length,105)
-for(const [key,pcm] of Object.entries({...spoken,...rufe,...neu53})){
+for(const [key,pcm] of Object.entries({...spoken,...rufe,...neu53,...neu54})){
   const rate=16000
   assert(pcm.length>.18*rate&&pcm.length<14*rate,key+' · Dauer')
   assert.equal(pcm[0],0,key+' · Einschwingung')

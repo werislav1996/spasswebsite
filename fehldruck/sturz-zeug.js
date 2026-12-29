@@ -44,7 +44,12 @@ export function auswurf51(root){
     teil.rotation.set(q.pitch,q.yaw,q.roll,'YXZ')
     teil.updateMatrix()
     const dunkel=q.verkohlt52,glut=q.glutBis52>s.t
-    if(q.art==='tasche'){
+    if(q.art==='fetzen'){
+     const ton=dunkel?0x2c211b:0x665e46
+     stueck(ton,.165,.014,.113)
+     if(!einfach)for(let i=0;i<5;i++)
+      stueck(glut&&i===2?0xdd701e:i%2?0x37312c:ton,.019,.011,.042+.011*(i%3),i*.031-.061,.007,.068)
+    }else if(q.art==='tasche'){
      stueck(dunkel?0x2e231d:0x56513d,.16,.084,.19)
      if(einfach)continue
      stueck(dunkel?0x443325:0x71674f,.164,.016,.106,0,.046,-.047)

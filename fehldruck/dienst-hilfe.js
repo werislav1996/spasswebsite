@@ -70,7 +70,7 @@ function refuge(s,b,quelle){
  return p
 }
 export function startAid(s,b,emit){
- if(s.armory!==5||s.practice||s.duel||b.versorgungSeit!=null||b.verbandAt>=b.hit||!patient(b)||
+ if(s.armory!==5||s.practice&&!s.probe53||s.duel||b.versorgungSeit!=null||b.verbandAt>=b.hit||!patient(b)||
    b.kind!=='guard'||b.hp<=0||b.hp>28||b.aidAt!=null||b.shield||dist(b,s.p)<4.2)return
  // Im Nahkampf ist der Weg zum Verwundeten unsicher. Eine Wache bleibt
  // nach Möglichkeit im Feuerschutz, während eine zweite zu ihm läuft.
@@ -151,8 +151,9 @@ export function rescue(s,a,dt,emit,order){
 // Torwache, die Führung und alle Einsatzträger bleiben am Posten.
 export function morale(s,e,emit,disarm){
  const erschuettert=e.schreckBis>s.t-4
+ const allein=erschuettert&&e.panikBis54>s.t
  if(s.sw||s.armory!==5||s.practice||!e.id||e.kind!=='guard'||veteran(s,e)||e.resigned||
-   e.hp>(erschuettert?28:21)||e.hp<=0||e.wind||e.fetch||e.burn||e.versorgungSeit!=null||
+   e.hp>(allein?36:erschuettert?28:21)||e.hp<=0||e.wind||e.fetch||e.burn||e.versorgungSeit!=null||
    e.assisting!=null||e.rescuedBy!=null||e.hit<0||s.t-e.hit<.66||!e.visible||e.fleeUntil!=null||s.duel)return false
  if(s.enemies.some(q=>q!==e&&q.group===e.group&&bereit(q)&&mobil(q)&&q.stun<=s.t&&!(q.schreckBis>s.t)&&dist(e,q)<8&&connect(s,e,q)))return false
  const d=dist(e,s.p)
@@ -310,6 +311,8 @@ export function schreck(s,e,info,options,emit,active){
    letzter.aktion==='cover'||letzter.detail==='knee'?'abfangen':null
   if(art)sound(emit,'hilfe51',copy(e),{action:art,target:e.id})
  }
+ if(e.hp&&e.kind==='guard'&&(info.visorBroken||letzter?.material==='plate'&&e.vest===0))
+  notruf52(s,e,info.visorBroken?'Mein Visier!':'Die Platte ist durch!',emit)
  const verlust=info.sever||letzter?.sever
  if(e.burn&&!e.hp||verlust||options.exposure)abbruchBrandhilfe(s,e)
  if(!regulaer(s,e)||info.ko||info.load==='soft'||info.thermal&&!info.lethal)return
@@ -321,7 +324,7 @@ export function schreck(s,e,info,options,emit,active){
    e.haltenZone52=z;e.haltenBis52=s.t+(e.hp<=28?2.48:1.79)
    if(neu){
     const stelle=letzter.detail
-    notruf52(s,e,stelle==='hand'?'Meine Hand!':stelle==='shoulder'?'Schulter getroffen!':z.startsWith('leg')?'Mein Bein!':z.startsWith('arm')?'Mein Arm!':'Bin getroffen!',emit)
+    notruf52(s,e,stelle==='knee'?'Mein Knie!':stelle==='chest'&&e.hp<36?'Ich krieg keine Luft!':stelle==='hand'?'Meine Hand!':stelle==='shoulder'?'Schulter getroffen!':z.startsWith('leg')?'Mein Bein!':z.startsWith('arm')?'Mein Arm!':'Bin getroffen!',emit)
     event(emit,e,'hold')
    }
   }
@@ -340,17 +343,21 @@ export function schreck(s,e,info,options,emit,active){
  const halt=zeugen.some(q=>rank(q,s)?.leader)
  const schlimm=info.headBreak||verlust||info.explosive||info.thermal
  for(const q of zeugen){
-  if(rank(q,s)?.leader)continue
+  if(rank(q,s)?.leader){if(schlimm&&!q.burn)notruf52(s,q,'Bleib unten!',emit);continue}
   const ruhig=veteran(s,q),zeit=ruhig?.24:(schlimm?1.21:.73)*(halt?.49:zeugen.length>1?.71:1)
   erschrecken(s,q,emit,zeit,e)
   if(q.state==='patrol'&&!s.sw){
    q.state='inspect';q.until=s.t+4.5;q.goal=copy(e);q.route=[];q.think=0
   }
+  if(schlimm&&!ruhig&&!halt){
+   if(q.panikBis54>s.t)q.panikBis54=s.t+6
+   else q.panikBis54=s.t+3.5
+  }
   if(zeit>.8&&!s.sw&&mobil(q)){
    const ziel=refuge(s,q,e)
    if(ziel){q.schreckZiel=ziel;q.route=[];q.think=0}
   }
-  if(ruhig)callGuard(q,'Stellung halten!',emit)
+  if(ruhig)callGuard(q,schlimm?'Ich sichere dich!':'Stellung halten!',emit)
   else q.panik53={at:s.t,schwer:!!schlimm}
  }
 }
@@ -439,7 +446,7 @@ function brennt(s,e,dt,emit,order){
   if(a){
    detach(s,a)
    a.hilftBrand=e.id;a.think=0;a.route=[];a.burstLeft=0;a.aim=null;a.yaw=face(a,e)
-   callGuard(a,'Bleib stehen, ich lösch das!',emit);event(emit,a,'quench',e)
+   callGuard(a,a.id%2?'Lösch die Jacke!':'Bleib stehen, ich lösch das!',emit);event(emit,a,'quench',e)
   }
  }
  if(!a)return false
@@ -474,7 +481,7 @@ export function versorgung(s,e,dt,emit,order){
  if(e.hp>28||e.hit<0||e.verbandAt>=e.hit||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
  if(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4){
   e.hilferuf=s.t
-  notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')
+  notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.impact?.last?.zone.startsWith('leg')?'Ich kann kaum stehen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')
  }
  if(e.impact?.posture==='ground'&&!e.visible&&e.aidAt==null){
   // Kameraden können noch mit einer anderen Aufgabe beschäftigt sein.

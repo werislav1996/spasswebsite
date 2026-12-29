@@ -18,6 +18,7 @@ export function wundstand(s){
  return s.enemies.every(e=>{
   if(!e||!gueltigeReaktion53(s,e)||e.verbandAt!=null&&!zeit(e.verbandAt)||
     e.deckCheck!=null&&(!Number.isFinite(e.deckCheck)||e.deckCheck<0||e.deckCheck>s.t+.6))return false
+  if(e.panikBis54!==undefined&&(!Number.isFinite(e.panikBis54)||e.panikBis54<0||e.panikBis54>s.t+6.001))return false
   if(e.rufZeit52!=null&&!zeit(e.rufZeit52)||
     e.wundSeit52!=null&&(!zeit(e.wundSeit52)||e.hp<=0||e.kind!=='guard')||
     (e.haltenBis52!=null)!==(e.haltenZone52!=null)||

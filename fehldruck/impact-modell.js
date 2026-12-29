@@ -72,6 +72,20 @@ function clothModel(name,shape,bake){
    }
    if(garbe)for(let i=-1;i<=1;i++)shape(g,ink,i*.043,.081,.027*Math.abs(i),.026,.014,.022,5)
    if(gross)shape(g,ink,0,.081,0,.13,.01,.076,5,0,-.59)
+  }else if(name==='Gehörschutz'){
+   shape(g,ink,0,.014,0,.043,.148,.093,5)
+   shape(g,gray,0,-.045,.017,.052,.063,.102,5,0,.23)
+   shape(g,stitch,0,-.079,.044,.013,.109,.012,0,.37)
+  }else if(name==='Glasrand'){
+   shape(g,ink,0,.008,0,.132,.013,.014,0,0,0,.17)
+   for(let i=0;i<3;i++)shape(g,0x919c9b,(i-1)*.033,-.016,.005,.019,.039+i*.007,.009,4,.04,.2,.2-i*.47)
+  }else if(name==='Naht'){
+   shape(g,ink,0,0,0,.087,.073,.014,5)
+   for(let j=0;j<5;j++){
+    const a=j*1.257
+    shape(g,j%2?cloth:dark,.047*Math.sin(a),.041*Math.cos(a),.018,.036,.065,.014,4,.68,.31,-a)
+    shape(g,stitch,.062*Math.sin(a),.055*Math.cos(a),.027,.005,.031,.005,0,.16,.32,-a)
+   }
   }else if(name==='Visierrest'){
    // Der linke Bügel und einige matte Splitter bleiben am Scharnier.
    shape(g,ink,0,0,0,.369,.016,.018,0,-.18)
@@ -287,16 +301,52 @@ function visierschaden53(r,e,t,ruhig){
   r.visor.rotation.z=Math.sign(spur.x||1)*(.1+.05*schwingung)
   return
  }
- const traeger=e.helmetOff?r.extras.get('Lose Teile · helmet')?.shell.parent:r.helm
+ const traeger=r.grade==='laborVisier'?r.head:e.helmetOff?r.extras.get('Lose Teile · helmet')?.shell.parent:r.helm
  if(!traeger)return
  const g=r.extra('Gebrochenes Visier',traeger,'Visierrest')
  if(g.parent!==traeger)traeger.add(g)
  g.position.set(0,.116,.235)
  g.rotation.z=Math.sign(spur.x||1)*.073
 }
+// Nur die stärkste Naht pro Seite erhält räumliche Stoffkanten. Die
+// übrigen Einschläge bleiben im Material, auch bei Wechsel der Stufe.
+function stoffkanten54(r,e,t,o){
+ const w=e.impact
+ if(!w?.spuren||e.ko||o.low||o.gore!=='extreme')return
+ const naht=[null,null]
+ for(const q of w.spuren){
+  if(q.zone!=='chest'&&q.zone!=='abdomen'||q.art==='metall'||Math.abs(q.nz)<.45)continue
+  const i=q.nz>0?0:1
+  if(!naht[i]||naht[i].r<=q.r)naht[i]=q
+ }
+ for(let i=0;i<2;i++){
+  const q=naht[i]
+  if(!q||q.r<.085&&!(q.stufe52>=2)||!i&&e.vest>0)continue
+  const g=r.extra('Geöffnete Naht '+i,r.body,'Naht')
+  const stufe=q.stufe52||1,seit=Math.max(0,t-q.zeit)
+  const a=o.motion?0:.25*Math.exp(-3.8*seit)*Math.sin(23*seit)
+  g.position.set(clamp(q.x,-.186,.186),clamp(q.y,.057,.456),i?-.19:.215)
+  g.rotation.set(a,i?Math.PI:0,.32*q.nx+q.x*4)
+  g.scale.setScalar(clamp(q.r*10+.11*(stufe-1),.69,1.55))
+ }
+}
 function schaden(r,e,full){
  const h=e.impact,cut=e.sever
  r.head.visible=!(full&&h?.missing?.head)
+ if(full&&r.head.visible&&h?.spuren){
+  const treffer=h.spuren.findLast(q=>q.zone==='head'&&q.kopf52)
+  if(treffer){
+   const seite=Math.sign(treffer.x)||1
+   if(treffer.kopf52==='schlaefe'&&!e.helmetOff){
+    const g=r.extra('Gelöster Ohrbügel',r.head,'Gehörschutz')
+    g.position.set(.198*seite,-.041,.009);g.rotation.z=seite*.45
+   }
+   if(treffer.kopf52==='visier'&&e.visor===1){
+    const g=r.extra('Gesprungene Sichtscheibe',r.head,'Glasrand')
+    g.position.set(.083*seite,.105,.211);g.rotation.z=seite*.26
+   }
+  }
+ }
  const torso=h?.last?.zone
  if(!h?.spuren&&(torso==='chest'||torso==='abdomen')&&h.last.material==='body'){
   const scar=r.extra('Riss an der Weste',r.body,'Riss')
@@ -312,7 +362,10 @@ function schaden(r,e,full){
    const bruch=r.extra('Kopfbruch',r.body,typ)
    const seitlich=k==='schlaefe'||k==='wange'
    bruch.position.set(seitlich?.029*(e.direction||1):0,.601,k==='hinten'?.043:k==='kinn'?-.041:0)
-   bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:.08,0,seitlich?.29*(e.direction||1):0)
+   // Der Ausriss folgt dem letzten Impuls. Ein schräger Treffer
+   // hinterlässt die höhere Stoffkante auf der Gegenseite.
+   const winkel=(e.impactYaw??e.yaw)-e.yaw
+   bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:.08,winkel*.61,(seitlich?.29*(e.direction||1):0)+.17*Math.sin(winkel))
    bruch.scale.set(k==='kinn'?.78:1,(k==='scheitel'?1.32:1)*(stufe===3?.56:1),k==='hinten'?.66:.96)
   }
  }
@@ -484,6 +537,7 @@ export function trefferPose(r,e,s,t,options,fall){
  }
  ausruestung(r,e,s,t,p,fall)
  schaden(r,e,full)
+ stoffkanten54(r,e,t,options)
  loseTeile(r,e,full,s,options)
  visierschaden53(r,e,t,options.motion)
  trefferStoff(r,e,t,options)

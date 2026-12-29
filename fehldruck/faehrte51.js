@@ -1,5 +1,7 @@
 // Spuren entstehen in Weltzeit. Gehbewegung, Wetter und Sicht sind auch
 // bei ausgeschalteter Druckfarbe dieselben. Der Renderer hat keinen Schreibzugriff.
+import {hinzufuegen54,quelle54,quellenGueltig54} from './wundort54.js'
+import {koerper} from './impact-pose.js'
 import {ablauf53,auswaschen53} from './spritzer-bestand53.js'
 import {loeschquelle52} from './brandorte52.js'
 import {dist,ground,clear} from './space.js'
@@ -74,7 +76,7 @@ function druck(s,e,art,x,z,d,w){
  if(a.length===grenze)a.shift()
  a.push(q)
 }
-export function blutbeginn(s,e,info,wert){
+export function blutbeginn(s,e,info,wert,pose){
  if(info.lethal||info.ko||!e.hp){delete e.blut51;delete e.sohle51;return}
  if(!e.impact||e.impact.last?.at!==s.t||info.thermal||info.abgefangen||info.neutral||info.boss||
     e.impact.last?.material!=='body'||info.load==='soft'||e.resigned)return
@@ -85,6 +87,7 @@ export function blutbeginn(s,e,info,wert){
   alt.bis=Math.max(alt.bis,s.t+(stark?9:4));alt.stark||=stark
   alt.links=info.bodyZone?.endsWith('L')??false
  }else e.blut51={...ort(e),seit:s.t,bis:s.t+(stark?9:4),takt:s.t+1,stark,links:info.bodyZone?.endsWith('L')??false,ab:s.t+.18}
+ hinzufuegen54(e,pose||koerper(e,s.t),s.t,info,stark)
 }
 function tropfen(s,e,b){
  const t=s.t
@@ -97,6 +100,7 @@ function tropfen(s,e,b){
   b.takt+=1
  }
  if(t>b.bis){delete e.blut51;return}
+ if(b.stellen54?.length)b.stellen54=b.stellen54.filter(q=>t<=q.bis)
  if(t<b.ab)return
  const zieht=e.rescuedBy!=null||e.impact?.posture==='crawl'
  const d=dist(b,e)
@@ -104,6 +108,15 @@ function tropfen(s,e,b){
  const w=Math.atan2(e.x-b.x,b.z-e.z),breite=b.links?-.125:.125
  if(zieht&&d<=.84&&Math.abs(b.y-e.y)<.16&&clear(s,{...b,y:b.y+.12},{x:e.x,y:e.y+.12,z:e.z})){
   druck(s,e,'zug',(b.x+e.x)*.5,(b.z+e.z)*.5,Math.min(.86,d+.13),w)
+ }else if(!e.vy&&b.stellen54?.length){
+  const p=koerper(e,t)
+  for(const q of b.stellen54){
+   if(t-q.ab<.18||q.naechste>t)continue
+   const a=quelle54(p,e,q),breite=(q.stark?.193:.114)*(.76+.24*Math.min(1,q.bis-t))
+   const ok=clear(s,{x:e.x,y:a.y,z:e.z},a,.01)
+   druck(s,e,'tropfen',ok?a.x:e.x,ok?a.z:e.z,breite,e.yaw+t)
+   q.naechste=t+(q.stark?.21:.49)
+  }
  }else if(!e.vy){
   const x=e.x+breite*Math.cos(e.yaw),z=e.z+breite*Math.sin(e.yaw)
   druck(s,e,'tropfen',x,z,(b.stark?.205:.125)*(1+.2*Math.sin(17*t)),e.yaw+t)
@@ -248,7 +261,7 @@ export function gueltigeSpuren(s){
   const b=e?.blut51,l=e?.impact?.lache
   if(l?.abgelaufen53!==undefined&&l.abgelaufen53!==true||e?.stain?.abgelaufen53!==undefined&&e.stain.abgelaufen53!==true)return false
   return !!e&&schuh(s,e.sohle51)&&(l?.nass==null||feuchte(l.nass))&&(l?.found==null||typeof l.found==='boolean')&&
-   (b==null||punkt(b)&&zeit(b.seit,s.t)&&zeit(b.takt,s.t+1)&&zeit(b.ab,s.t+.38)&&zeit(b.bis,s.t+9)&&b.bis>=b.seit&&
+   (b==null||punkt(b)&&quellenGueltig54(b,s.t)&&zeit(b.seit,s.t)&&zeit(b.takt,s.t+1)&&zeit(b.ab,s.t+.38)&&zeit(b.bis,s.t+9)&&b.bis>=b.seit&&
     typeof b.stark==='boolean'&&typeof b.links==='boolean')
  })
 }

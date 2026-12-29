@@ -60,7 +60,7 @@ export function flash(s,a,hit,emit,active){
 // Beide Kontakte gehören zu einer Kartusche. Eine Weste blockiert den Stromstoss.
 export function tase(s,e,at,origin,emit,injure,anschluss){
  const guard=e&&rank(e,s)
- const protectedGuard=guard&&e.vest!==0
+ const protectedGuard=s.probe53?e?.vest>0:guard&&e.vest!==0
  const shield=e?.shield&&Math.abs(angle(face(e,origin)-e.yaw))<1.23
  const blocked=!e||shield||protectedGuard||e.kind==='boss'||s.duel&&guard?.leader
  sound(emit,blocked?'metal':'shortCircuit',at)

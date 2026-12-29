@@ -242,7 +242,7 @@ function person(root,kind,images,job=null,grade=null,task=null){
  }
  // Hochgeklappter Augenschutz, mit seitlichem Drehpunkt. Nach einem
  // Treffer steht die verbliebene Kante schräg über der freien Stirn.
- const visor=grade==='leader'?joint(helm,0,.078,.034):null
+ const visor=grade==='leader'||grade==='laborVisier'?joint(grade==='laborVisier'?head:helm,0,.078,.034):null
  if(visor){
   shape(visor,0x343e3d,0,.09,.186,.376,.104,.015,0,-.29)
   shape(visor,0x687777,0,.096,.196,.356,.082,.01,0,-.29)
@@ -623,7 +623,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   const u=e.rallyAt==null?0:clamp((t-e.rallyAt)/.46)
   for(let j=0;j<2;j++){
    const panel=r.plates[j],side=j?1:-1
-   panel.visible=u<1
+   panel.visible=u<1&&(!r.grade?.startsWith("labor")||e.vest>0)
    panel.rotation.set(u*3.4,side*u*1.79,side*.084+side*u*.55)
    panel.position.set(side*(.123+u*.43),.322+.16*u-1.17*u*u,.299+u*.21)
   }
@@ -1362,7 +1362,7 @@ export function cast(scene,images,s,stage=scene){
   }
   rigs.length=0
   for(const e of s.enemies){
-   const job=duty(e,s),lead=rank(e,s),task=role(e,s)||null,grade=lead?lead.leader?'leader':'elite':null
+   const job=duty(e,s),lead=rank(e,s),task=role(e,s)||null,grade=s.probe53?e.visor>0?'laborVisier':e.vest>0?'laborWeste':null:lead?lead.leader?'leader':'elite':null
    let rig=pool.find(r=>!r.assigned&&r.role===e.kind&&r.job===job&&r.grade===grade&&r.task===task)
    if(!rig){
     rig=person(joint(stage),e.kind,images,job,grade,task);rig.role=e.kind;rig.loot=joint(stage);rig.loot.name='Beutewaffe';shadow(rig)

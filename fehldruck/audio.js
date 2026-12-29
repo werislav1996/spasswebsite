@@ -1,6 +1,8 @@
 import {rank} from './dienst.js'
 import {profil53} from './reaktionsprofil53.js'
 import {bank53,kontakt53,fall53,ruf53} from './audio/reaktion53.js'
+import {bank54} from './audio/reaktion54.js'
+import {rufe54} from './audio/rufe54.js'
 import {rufe53} from './audio/rufe53.js'
 import {gewicht52} from './sturz52.js'
 import {rufe52} from './audio/rufe52.js'
@@ -117,6 +119,7 @@ export function createAudio() {
   const mix={master:.82,music:.62,effects:.91,dialog:1},bus={},pending=[]
   let damped=false,EQ,hall,phoneMix=false,pulse=createPulse(),passes=0
   let studioton=null,ruf=null
+  let filmOhr=false
   let ctx,ready=false,paused=false,setup,failed=false,state,place='street',listener
   let beat=0,next=0,lastTime=-1,release=0,warningUntil=0,announced=false,oldCombat=false
   let nextTick=0,nextCollar=0,lastStamp=0,scoreTime=0,onlyRain=false,engine=false
@@ -145,6 +148,7 @@ export function createAudio() {
   const klang=id=>ersatz?ersatzklang(id):id
   const warm=Ctx?Promise.all([
     loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips),
+    loadBank('rufe54',rufe54,16000,clips).catch(err=>console.warn('FEHLDRUCK · Verletzungsrufe nur als Text',err.message)),
     loadBank('rufe53',rufe53,16000,clips).catch(err=>console.warn('FEHLDRUCK · Ersatzbesetzung fehlt',err.message)),
     loadBank('rufe52',rufe52,16000,clips).catch(err=>console.warn('FEHLDRUCK · Hilferufe nur als Text',err.message)),
     loadBank('arsenal42',arsenal42,32000,clips).catch(err=>{
@@ -187,7 +191,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips);trefferBank(ctx,clips);reaktionsbank(ctx,clips);kontaktbank52(ctx,clips);bank53(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips);trefferBank(ctx,clips);reaktionsbank(ctx,clips);kontaktbank52(ctx,clips);bank53(ctx,clips);bank54(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
@@ -240,7 +244,7 @@ export function createAudio() {
     beds.clear();bugstimmen.clear();pending.length=0;eigen.clear()
     if(!variantenBehalten)counters.clear()
     hall?.clear();pulse=createPulse();passes=0
-    state=listener=speech=sprecher52=null
+    filmOhr=false;state=listener=speech=sprecher52=null
     next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
     oldZone='';place='street';lastTime=-1;onlyRain=engine=announced=oldCombat=false
     ownShots=dropped=stolen=voiceCount=stepCount=highWater=0;lastShot=null
@@ -372,13 +376,13 @@ export function createAudio() {
       ausbau29bc(teile)?schuss29bc(ctx,clips,quelle,teile,damped):schuss29a(ctx,clips,quelle,teile,damped)
     const take=own?schuss32(ctx,clips,basis,teile,damped):basis
     const roomSend=raumAnteil(base)*(damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1))
-    const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
+    const a=spatial(own&&filmOhr?teile?.origin||state?.p:pos,15),level=own?a.volume*((damped?(heavy?.715:long?.606:.54):light?.58:.91)):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
     // folgenden Schüsse der anderen Wache zeitlich nicht verschieben.
     // Beide Läufe teilen die Zeitachse. Die 25 ms zwischen L und R
     // bleiben auch bei zwei abgearbeiteten Abschüssen im selben Bild.
     const lane=bugseite?'bug/'+base:own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
-    const pan=bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&teile?.akimbo?(hand==='L'?-.32:.32):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
+    const pan=filmOhr?a.pan:bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&teile?.akimbo?(hand==='L'?-.32:.32):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
     const sd=own&&daempfer?sdProfile[teile?.barrel]:null
     const akustik=own&&base==='rivet'&&teile?.zubehoer==='mantel'
     const pitch=(akustik?.88:own&&base==='bar'&&teile?.zubehoer==='kappe'?.92:1)*(sd?.pitch??1)*(unterschall?.93:load==='bird'?1.07:1)*(base==='quad'&&tube>=2?.94:light?.942:1)*tonlage(teile)
@@ -431,6 +435,11 @@ export function createAudio() {
     }
     return true
   }
+  function variante54(name){
+    const prefix='r54'+name,n=counters.get(prefix)||0
+    counters.set(prefix,n+1)
+    return prefix+n%3
+  }
   function variante53(name,bank='r53'){
     const prefix=bank+name,n=counters.get(prefix)||0
     counters.set(prefix,n+1)
@@ -471,7 +480,7 @@ export function createAudio() {
       if(e.kind!=='guard'||!e.hp||e.ko||e.board||e.escaped||e.drillAbsent||e.schlaf||e.resigned)continue
       const zug=e.rescuedBy!=null,gang=zug||e.impact?.posture==='crawl'
       if(!gang&&!e.burn&&!e.blut51&&e.wundSeit52==null)continue
-      const d=(s.p.x-e.x)**2+(s.p.z-e.z)**2+(s.p.y-e.y)**2
+      const d=(listener.x-e.x)**2+(listener.z-e.z)**2+(listener.y-e.y)**2
       if(d>121)continue
       let w=gang51.get(e)
       if(!w||s.t-w.t>.5){
@@ -480,7 +489,7 @@ export function createAudio() {
       }
       w.t=s.t
       const schritt=gang&&s.t>=w.schritt&&Math.hypot(e.x-w.x,e.z-w.z)>.105
-      const atem=e.burn?'husten':e.hp<=16?'flach':e.wundSeit52!=null&&s.t-e.wundSeit52>=4?'keuchen':
+      const atem=e.burn?'husten':e.hp<=12?'zittern':e.impact?.last?.zone==='chest'&&e.wundSeit52!=null?'ausatmen':e.hp<=16?'flach':e.wundSeit52!=null&&s.t-e.wundSeit52>=4?'keuchen':
         e.hp<=32?'atem':e.wundSeit52!=null&&e.impact?.last?.detail==='abdomen'?'stoss':null
       const key=schritt?(zug?'ziehen':'knie'):schmerz&&w.atmen<=s.t?atem:null
       if(!key||d>=nah)continue
@@ -503,7 +512,7 @@ export function createAudio() {
        d.lethal||a.volume<.105||speaking()||when<warningUntil||when<rufAb||when<letzterRuf.get(e))return
     const rate=[.921,1.031,1.116,.978][e.id%4]
     const neuerAtem=['stoss','flach','keuchen'].includes(art)
-    const key=art?variante53(art,neuerAtem?'r53':'r51'):panik?'abwehrRuf':'atemStoss'
+    const key=art==='ausatmen'||art==='zittern'?variante54(art):art?variante53(art,neuerAtem?'r53':'r51'):panik?'abwehrRuf':'atemStoss'
     const v=sound(key,'foley',schmerz*a.volume*(panik?.41:neuerAtem||art==='atem'?.17:.29),
       3,when+.065,rate,a.pan,Math.min(a.lp,6700))
     if(v){
@@ -580,12 +589,22 @@ export function createAudio() {
           sound('r51'+key,'foley',a.volume*(key==='riemen'?.205:.147),2,when+.012,rate,a.pan,a.lp)
       }
     }
+    if(hit&&name!=='hitWeight'&&a.volume>.2&&live.size<23&&d.id&&d.ort){
+      const k=d.material==='visor'?'visier':d.helm?'schale':d.material==='plate'?'gurt':
+       d.material||d.ladung==='soft'?null:d.explosive||d.weight>.67?'naht':d.weight>.35?'faser':null
+      if(k)sound(variante54(k),'foley',a.volume*(d.broken?.26:.135),2,when+.026,rate,a.pan,a.lp)
+    }
     if(hit&&d.schmerz)reaktion(a,d,when,false)
     if(d.token)volleys.set(d.token,{hit,body:under,volume:a.volume,akzent})
     return !!hit
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='stoff54'){
+      const a=spatial(pos,7)
+      if(a.volume>.09&&live.size<22)return !!sound(variante54(detail?.rauch?'glimmen':'flackern'),'foley',.21*a.volume,2,0,1,a.pan,a.lp)
+      return false
+    }
     if(['hilfe51','teilFall','nachstoss','anprall51','stuetze52'].includes(name))return lageklang(name,pos,detail||{})
     if(name==='magazinFall'){
       const a=spatial(pos,9),mat=detail.surface,rest=detail.remaining
@@ -642,6 +661,7 @@ export function createAudio() {
       const level=a.volume*(.34+.3*last)*Math.sqrt(gewicht)
       const v=sound('koerperFall','foley',level,4,when,(1.07-last*.16)/gewicht,a.pan,Math.min(a.lp,weich?1180:3900))
       if(v&&figur)sound(variante53(fall53(mat)),'foley',level*.47,2,when+.019,1/gewicht,a.pan,a.lp)
+      if(v&&figur&&gewicht>1&&last>.6&&live.size<24)sound(variante54('last'),'foley',level*.35,2,when+.032,1/gewicht,a.pan,a.lp)
       const art=mat==='filz'?'paper':clips.has(mat+'Step0')?mat:'concrete'
       if(v)sound(choose(counters,art+'Step'),'foley',level*(weich?.38:.61),3,
         when+.017,.74,a.pan,Math.min(a.lp,weich?2150:7700),.83)
@@ -965,8 +985,9 @@ export function createAudio() {
   function voice(role,pos,text='',figur=null){
     if(figur&&role==='Wache'){
       const rolle=state&&rank(figur,state)?.leader?'Wachleiter':figur.id%3===1?'Streife':'Wache'
-      const ruf=ruf53(rolle,figur,text,clips)
-      const eintrag=rufe52[ruf]||rufe53[ruf]||rufe52['ruf52/'+rolle+'/'+text]
+      const neu=((figur.slot??figur.id)%5>=2?'ruf54b/':'ruf54/')+rolle+'/'+text
+      const ruf=rufe54[neu]?neu:ruf53(rolle,figur,text,clips)
+      const eintrag=rufe54[ruf]||rufe52[ruf]||rufe53[ruf]||rufe52['ruf52/'+rolle+'/'+text]
       if(eintrag){
         // Der Untertitel bleibt auch ohne Tonbank, hinter Wänden und bei
         // deaktivierten Hilferufen erhalten. Keine zweite Funkansage.
@@ -1296,16 +1317,19 @@ export function createAudio() {
     if(warnton&&live.has(warnton))free(warnton,true)
     warnton=null;piepsAb=0
   }
-  function update(s,dt){
-    state=s;listener=s.p
+  function update(s,dt,kamera=null){
+    state=s
+    filmOhr=!!kamera
+    listener=kamera?{x:kamera.x,y:kamera.y-1,z:kamera.z,yaw:kamera.winkel,eye:1}:s.p
     if(sprecher52&&!live.has(speech))sprecher52=null
-    if(sprecher52&&(!sprecher52.hp||sprecher52.ko||sprecher52.escaped||
+    if(kamera&&sprecher52)sprecher52=s.enemies[sprecher52.id]
+    if(sprecher52&&(!sprecher52?.hp||sprecher52.ko||sprecher52.escaped||
        s.enemies[sprecher52.id]!==sprecher52||!hilferufe))endSpeech()
     if(s.sw&&Ctx&&!studioton)studioton=loadBank('swiss-aufnahme',aufnahme,16000,clips)
       .catch(err=>console.warn('SWISSMAN · Aufzeichnung nicht lesbar',err.message))
     if(s.op==='swiss01'&&Ctx&&!ruf)ruf=loadBank('swiss-nei',{swissNei:[0,28800]},32000,clips)
       .catch(err=>console.warn('Zürich · NEI nur mit Untertitel',err.message))
-    place=s.sw?swissRoom(s):s.op?soundRoom(s):room(s.p)
+    place=s.sw?swissRoom(s):s.op?soundRoom(s):room(listener)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
     const lock=s.mode==='play'&&flugwarnung(s)?.lock

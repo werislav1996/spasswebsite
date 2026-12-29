@@ -12,13 +12,18 @@ const liste=(id,werte,v)=>{
  el.replaceChildren(...werte.map(([k,n])=>new Option(n,k)))
  if(werte.some(([k])=>String(k)===String(v)))el.value=v
 }
-const tempo=[1,.75,.5,.25].map(k=>[k,k*100+' %'])
+const tempo=[1,.75,.5,.25,.1].map(k=>[k,k*100+' %'])
 export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeichnen,schliessen}){
  let band,film,aufnahme,plan,ab=0,bis=0,index=-1,zeit=0,spielt=false
  const tasten=new Set()
- let kamera,ziehen
+ let kamera,ziehen,plaene=[],aufnahmen=[],wahl=0,ansicht=0
+ const titel=i=>(i?'B':'A')+' · '+(GUNS[plaene[i].id]||MODULE[plaene[i].id]).name+' · '+loadName(plaene[i].id,plaene[i].ladung)
  const zurueck=()=>{dialog('escape');$('laborStart').focus()}
- const starte=()=>begin(aufstellung53(newGame('combat'),plan))
+ const starte=()=>{
+  plan=plaene[wahl]
+  begin(aufstellung53(newGame('combat'),plan))
+ }
+ $('wechsel').onclick=()=>{wahl=1-wahl;starte()}
  const play=v=>{spielt=v;$('filmPlay').textContent=v?'Pause':'Start';ton.pause(!v)}
  function ladungen(){
   const id=wert('waffe')
@@ -33,13 +38,24 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
  liste('tempo',tempo,1);liste('filmTempo',tempo,.5)
  liste('filmGore',stufen,optionen.gore)
  auswahl()
+ const alle=[...modelle,...Object.keys(MODULE)].map(k=>[k,(GUNS[k]||MODULE[k]).name])
+ liste('zweite',[['','Ohne Vergleich'],...alle.sort((a,b)=>a[1].localeCompare(b[1],'de'))])
+ function zweite(){
+  const id=wert('zweite')
+  $('munition').disabled=!id
+  liste('munition',id?loadTypes(id).map(k=>[k,loadName(id,k)]):[['','–']],wert('munition'))
+ }
+ zweite();$('zweite').onchange=zweite
  $('klasse').onchange=auswahl
  $('waffe').onchange=ladungen
  $('laborStart').onclick=()=>{dialog('labor53');$('klasse').focus()}
  $('laborAbbruch').onclick=zurueck
  $('laborLos').onclick=()=>{
   plan={id:wert('waffe'),ladung:wert('ladung'),haltung:wert('haltung'),anzahl:+wert('anzahl'),
-   schutz:wert('schutz')==='1',distanz:+wert('distanz'),tempo:+wert('tempo')}
+   helm:$('helm').checked,weste:$('weste').checked,visier:$('visier').checked,rolle:wert('rolle'),
+   rang:wert('rang'),ziel:wert('ziel'),distanz:+wert('distanz'),tempo:+wert('tempo')}
+  plaene=[plan];aufnahmen=[];wahl=0
+  if(wert('zweite'))plaene.push({...plan,id:wert('zweite'),ladung:wert('munition')})
   starte()
  }
  function setzen(t){
@@ -56,9 +72,11 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   kamera.frei=frei
   $('kamera').textContent=frei?'Ziel folgen':'Freie Kamera'
  }
- $('filmStart').onclick=()=>{
-  if(!band?.serie.length)return
-  film=band.serie
+ function oeffnen(i){
+  if(!aufnahmen[i]?.serie.length)return
+  ansicht=i;film=aufnahmen[i].serie
+  $('paar').hidden=!aufnahmen[1-i]?.serie.length
+  $('paar').textContent=i?'Film A':'Film B'
   ab=film[0].t;bis=film.at(-1).t
   $('zeit').max=film.length-1
   $('filmGore').value=optionen.gore
@@ -67,6 +85,14 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   dialog(null);$('film').hidden=false;$('filmPlay').focus()
   play(true)
  }
+ $('filmStart').onclick=()=>oeffnen(wahl)
+ $('paar').onclick=()=>oeffnen(1-ansicht)
+ function einzelbild(d){
+  play(false)
+  setzen(film[clamp(+(wert('zeit')||0)+d,0,film.length-1)].t)
+ }
+ $('vorher').onclick=()=>einzelbild(-1)
+ $('nachher').onclick=()=>einzelbild(1)
  $('filmPlay').onclick=()=>{if(zeit>=bis)setzen(ab);play(!spielt)}
  $('filmEnde').onclick=schluss
  $('filmNeu').onclick=()=>{setzen(ab);play(true)}
@@ -130,7 +156,13 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    index=i
    $('zeit').value=i
    $('uhr').textContent=(zeit-ab).toFixed(2)+' / '+(bis-ab).toFixed(2)+' s'
-   $('treffer').textContent=film[i].text||'Übungshof'
+   const f=film[i]
+   $('treffer').textContent=(f.text?'Ziel '+(f.fokus+1)+' · '+f.text:'Übungshof')
+   const zeilen=plaene.map((_,j)=>{
+    const ende=aufnahmen[j]?.serie.at(-1)
+    return (ansicht===j?'▸ ':'')+titel(j)+'   '+(ende?(j===ansicht?f.schaden+' / ':'')+ende.schaden+' Schaden':'ausstehend')
+   })
+   $('werte').textContent=zeilen.join('\n')
   }
   flug(dt)
   zeichnen(aufnahme,zeit-alt,kamera,o,ereignisse,spielt)
@@ -140,10 +172,14 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   get aktiv(){return !!film},frame,
   start(s){
    band=s.probe53?aufnahme53():null
+   if(band)aufnahmen[wahl]=band
+   else{aufnahmen=[];plaene=[]}
    $('befund').hidden=!band
    if(band){band.bild(s);$('befund').textContent=s.probe53.anzahl+(s.probe53.anzahl===1?' Ziel':' Ziele')+' · '+s.probe53.distanz+' m · '+s.probe53.tempo*100+' %'}
   },
   pause(){
+   $('wechsel').hidden=!band||plaene.length<2
+   if(!$('wechsel').hidden)$('wechsel').textContent='Vergleich starten · '+titel(1-wahl)
    $('filmStart').hidden=!band||band.serie.length<2
    if(band){band.bild(status());$('befund').hidden=true}
   },
@@ -155,7 +191,10 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    band.bild(s)
    const el=$('befund')
    el.hidden=s.mode!=='play'
-   if(band.text&&el.textContent!==band.text)el.textContent=band.text
+   if(band.text){
+    const zeile=(plaene.length>1?(wahl?'B':'A')+' · ':'')+band.text
+    if(el.textContent!==zeile)el.textContent=zeile
+   }
   }
  }
 }
