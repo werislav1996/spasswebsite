@@ -138,7 +138,7 @@ function weaponWheel(getState){
   for(const b of document.querySelectorAll('#touch > button[data-aus="1"]')){
    const key=b.dataset.key
    if(['reload','grenade','jump','crouch'].includes(key))
-    aktionen.push({key,icon:key,text:{reload:'Nachladen',grenade:'Granate',jump:'Springen',crouch:'Ducken'}[key]})
+    aktionen.push({key,icon:key,text:{reload:s.boden138?.heim?'Manuell':s.boden138||s.drohne136?.spion?'Rückruf':s.drohne136?'Abbruch':'Nachladen',grenade:'Granate',jump:'Springen',crouch:'Ducken'}[key]})
   }
   for(const a of aktionen){
    const b=document.createElement('button')

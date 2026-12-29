@@ -17,7 +17,7 @@ const anzahl={modelle:0,teile:0,kombinationen:0,paare:0,schuesse:0,abbruch:0,sta
 assert.deepEqual(Object.keys(teile33).sort(),modelle.slice().sort())
 assert.equal(Object.keys(zufuhr).length,32)
 for(const [text,n] of Object.entries({'SD-Lauf':78,SD:78,Schalldämpfer:102,'Dämpfer abnehmbar':100,
- 'fest gedämpft':2,'benötigt Kit':8,Trommelmagazin:52,Gurttrommel:8,Koppelmagazin:2,Nachtvorsatz:3}))
+ 'fest gedämpft':2,'benötigt Kit':8,Trommelmagazin:53,Gurttrommel:8,Koppelmagazin:2,Nachtvorsatz:3}))
  assert.equal(treffer(text).length,n,text)
 for(const [id,min] of Object.entries(daempferStufe)){
  for(const [j,gehaeuse] of ['none','kitmodern','kittaktik'].entries()){
@@ -153,5 +153,5 @@ for(const id of modelle){
   if(canPair(id))pruefen(id,waehleTeil({id,...c,barrel:sdModelle[id]?.[0]??'standard'},'akimbo',true),true)
  }
 }
-assert.equal(anzahl.modelle,136)
+assert.equal(anzahl.modelle,138)
 console.log(anzahl)

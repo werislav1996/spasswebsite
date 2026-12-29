@@ -1,3 +1,4 @@
+import {zubehoerFlug,elektromagnet} from './technik138.js'
 import {abflug136,seitenwind136} from './spezial136.js'
 import {mp43Abstand} from './arms-punkte.js'
 import {gyroTempo,gyroWeg,zentralProfil} from './arsenal112-mechanik.js'
@@ -98,6 +99,7 @@ export function launchBolt(s,a,origin,target){
  // Neue Schüsse und geladene Projektile müssen dasselbe Flugprofil verwenden.
  // Nur alte Spielstände enthalten Harpunen ohne Versionsfeld.
  const start={item:a.id,load:a.load??'normal'}
+ zubehoerFlug(s,a,start)
  if(['intervention','billard','javelin'].includes(a.id))target=abflug136(s,a,origin,target,start)
  if(a.id==='harpoon')start.harpunenflug=2
  if(a.id==='compound')start.zug=a.zug??1
@@ -282,6 +284,7 @@ export function salve(s,a,vectors,guard){
  const rays=vectors.map((v,index)=>({...laufStart(origin,reihe,index,a.zweiterUrsprung,a.pellets),direction:position(v),damage:a.damage,index}))
  const q={flight:2,item:a.id,origin,born:s.t,age:0,range:a.range,damage:a.damage,
   owner:guard?'guard':'player',hand:a.hand||'R',rays}
+ if(a.id==='gotthard')q.energie138=a.energie138??0
  if(reihe)q.reihe=reihe
  if(a.id==='cop357')q.fromChamber=a.fromChamber
  if(!guard&&['nitro','snake','af2011'].includes(a.id))q.lauf=a.lauf
@@ -327,7 +330,7 @@ function garbenstand(s,q,n){
 }
 const schaden4={normal:248,hard:248,fire:164,explosive:79}
 function validSalvo(s,q){
- const grenze=q.item==='s18'?175:152*1.1
+ const grenze=q.item==='gotthard'?174*1.1:q.item==='s18'?175:152*1.1
  if(!point(q.origin)||!inMap(s,q.origin)||!finite(q.born)||!validClock(s,q,grenze/bulletSpeed)||
     !inside(q.range,.001,grenze)||q.age*bulletSpeed>=q.range+.001||
     !Array.isArray(q.rays)||!q.rays.length||!instant.has(q.item))return false
@@ -365,11 +368,11 @@ function validSalvo(s,q){
   if(q.altkorn&&(!s.schrotBis||q.born>s.schrotBis.t||!Number.isSafeInteger(q.serial)||q.serial>s.schrotBis.serial||
     !schrot(id)||modul(id)||q.load!=='explosive'))return false
   const damage=q.legacy4&&id==='m82'?schaden4[q.load]:q.altkorn?Math.round(spec.damage*spec.pellets):spec.damage
-  if(q.damage!==damage)return false
+  if(id==='gotthard'?(!inside(q.energie138,0,1)||q.damage!==elektromagnet(damage,q.energie138)):q.damage!==damage)return false
   count=(q.altkorn?1:spec.pellets)*(id==='double'&&q.alt?2:1)
   if(q.load==='explosive'&&schrot(id)&&!q.altkorn&&!garbenstand(s,q,count))return false
  }
- const penetrates=q.load==='hard'||q.load==='normal'&&['rifle','fern','lever','m82','nitro'].includes(id)||q.load==='heavy'&&id==='nitro'
+ const penetrates=id==='gotthard'&&q.energie138>=.42||q.load==='hard'||q.load==='normal'&&['rifle','fern','lever','m82','nitro'].includes(id)||q.load==='heavy'&&id==='nitro'
  let prior=-1
  return q.rays.length<=count&&q.rays.every(r=>{
   if(!point(r)||!inMap(s,r)||!point(r.direction)||Math.abs(size(r.direction)-1)>1e-6||
@@ -380,7 +383,7 @@ function validSalvo(s,q){
   if(r.sheet!=null){
    const a=r.sheet
    if(guard||r.through||!penetrates||!point(a.exit)||!axis(a.normal)||!bool(a.mark)||
-      !['paper','wood'].includes(a.mat)||!inside(a.left,.000001,1.125)||
+      !(id==='gotthard'?['paper','wood','metal']:['paper','wood']).includes(a.mat)||!inside(a.left,.000001,id==='gotthard'?2.145:1.125)||
       !inside(a.damage,1,r.damage)||!inside(a.range,0,q.range))return false
    for(const k of ['x','y','z'])if(Math.abs(a.exit[k]-r[k]-r.direction[k]*(a.left-.004))>.001)return false
   }
@@ -398,7 +401,7 @@ export function validProjectiles(s,xyz){
    !s.betaubt128.every(q=>q&&Number.isInteger(q.index)&&s.enemies[q.index]&&s.enemies[q.index].kind!=='boss'&&
     Number.isSafeInteger(q.generation)&&q.generation>=0&&Number.isSafeInteger(q.serial)&&q.serial>=0&&inside(q.bis,0,s.t+.681))))return false
  if(s.haft120!==undefined&&(!Array.isArray(s.haft120)||s.haft120.length>6||!s.haft120.every(q=>
-  point(q)&&inMap(s,q)&&validLoad('sticky',null,q.load)&&Number.isSafeInteger(q.serial)&&q.serial>=0&&
+  (q.scharf138===undefined||inside(q.scharf138,0,s.t+.801))&&point(q)&&inMap(s,q)&&validLoad('sticky',null,q.load)&&Number.isSafeInteger(q.serial)&&q.serial>=0&&
   (q.wagen===undefined||typeof q.wagen==='string'&&point(q.delta)&&size(q.delta)<20))))return false
  if(s.bergung120!==undefined&&(!Array.isArray(s.bergung120)||s.bergung120.length>18||!s.bergung120.every(q=>
   point(q)&&inMap(s,q)&&['throwing','compound','luchs'].includes(q.id)&&inside(q.bis,0,s.t+45.01))))return false
@@ -433,6 +436,10 @@ export function validProjectiles(s,xyz){
   if(!point(q)||![q.vx,q.vy,q.vz,q.born].every(finite)||q.born>s.t+.001)return false
   if(q.item==='quad')return ++own<=playerLimit&&inMap(s,q)&&intactQuad(s,q)
   if(flightItem(q.item)){
+   if(q.koppel138!==undefined&&(q.item!=='harpoon'||q.koppel138!==true)||
+      q.nah138!==undefined&&(q.item!=='sticky'||q.nah138!==true)||
+      q.bolzen138!==undefined&&(q.item!=='luchs'||q.load!=='normal'||![1,2].includes(q.bolzen138))||
+      q.start138!==undefined&&(q.bolzen138!==2||!point(q.start138)||distance(q.start138,q.origin)>3))return false
    const p=profilImFlug(q)
    const maximum=q.item==='intervention'?p.speed+(p.gravity+1.2)*(q.age+.018):q.item==='gyrojet'?gyroTempo(q.age):q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120
    return ++own<=playerLimit&&size({x:q.vx,y:q.vy,z:q.vz})<=maximum+.001&&inMap(s,q)&&intact(s,q)

@@ -38,7 +38,7 @@ function pruefen(id,c,variant=null,handwahl=false){
  for(let i=0;i<160&&schuesse.length<(paar?2:1);i++){
   s.t+=dt
   const pressed=!i||i===nachdruecken
-  const fire=id==='compound'?i<60:wechsel&&!salve&&!automatisch?pressed:true
+  const fire=id==='compound'||id==='gotthard'?i<60:wechsel&&!salve&&!automatisch?pressed:true
   updateWeapons(s,{pressed,fire,rechts:handwahl,rechtsDruck:handwahl&&pressed},dt,a=>{
    if(a.type!=='shot'&&a.action!=='swing')return
    // Doppelspiel erzeugt je Lauf einen Treffer im selben Abzug.
@@ -81,5 +81,5 @@ for(const id of modelle)for(const fireMode of fireModes(id))for(const akimbo of 
  }
 }
 assert.deepEqual([geändert-neu,[...abweichungen].filter(id=>!neu128.includes(id)).length],[37,23])
-assert.deepEqual([modelle.length,grund,geändert,abweichungen.size],[136,230,42,28])
+assert.deepEqual([modelle.length,grund,geändert,abweichungen.size],[138,232,42,28])
 console.log({modelle:modelle.length,grund,geändert,betroffen:abweichungen.size,proben,folgen})

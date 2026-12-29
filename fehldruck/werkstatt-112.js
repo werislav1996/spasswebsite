@@ -2,6 +2,14 @@
 // Im Spiel bleiben Schaft, Front, Optik, Griff und Munition einzeln wählbar.
 const entwurf=(name,text,teile,load)=>({name,text,teile:{grip:'struktur',...teile},...(load?{load}:{})})
 const formen={
+ murmeltier:[
+  entwurf('Talwache','Griffiges Handgerät mit offener Visierung und MG-Modul.',{grip:'wet'}),
+  entwurf('Nachtfahrt','Rumpfpanzerung, Rotpunkt und ein EMP-Störmodul.',{grip:'contour',optic:'dot',zubehoer:'panzer',laser:'light'},'emp'),
+  entwurf('Geröllfeld','Reflexvisier und Zusatzakku am Steuergerät für die Granatdrohne.',{grip:'tape',optic:'reflex',beschlag:'akku',laser:'on'},'explosive')],
+ gotthard:[
+  entwurf('Alpentunnel','Offene Visierung und kurzes Kernmagazin für vier Schuss.',{grip:'rubber',magazine:'light'}),
+  entwurf('Gletscher','Langer Lauf, Schnellspule und Skelettschaft mit Prismenvisier.',{barrel:'long',grip:'contour',optic:'prism',schaft:'skeleton',zubehoer:'spule'},'tracer'),
+  entwurf('Hochspannung','Schwerer Lauf auf Zweibein. Das Wärmebildvisier ergänzt den Kühlkörper.',{grip:'target',barrel:'heavy',optic:'thermal',support:'bipod',beschlag:'kuehler',laser:'on',magazine:'long'},'hard')],
  chronos:[
   entwurf('Sekundenzeiger','Kurzer Lauf und feine Griffrauten für schnelle Zielwechsel.',{barrel:'short',grip:'target'}),
   entwurf('Rundenzeit','Fokuszelle, Rotpunkt und Blick auf die letzte Patrone.',{optic:'dot',grip:'rubber',zubehoer:'fokus',magazine:'clear'},'match'),

@@ -32,7 +32,7 @@ export function einzelPlan(g,spec,bedarf,haende,marks){
 // nachdem die andere Hand schon wieder schiessen kann.
 export function zyklus100(id,rate,last,plan){
  const art=art100(id)
- if(['gaemse','billard','hornisse','javelin','sticky','saw','tvrocket','mortar','blade','throwing','compound'].includes(id))return
+ if(['murmeltier','gotthard','gaemse','billard','hornisse','javelin','sticky','saw','tvrocket','mortar','blade','throwing','compound'].includes(id))return
  if(id==='piat'||id==='gyrojet'||id==='martini'||id==='cop357')return
  if(id==='luchs'){plan(.17*rate,'lever');plan(.79*rate,'lock');return}
  if(id==='tkb059'){

@@ -5,6 +5,7 @@ function gruppe(ids,fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub
  const profil={fläche,radius,impuls,laut,ball,brand,takte,vorrat,nachschub}
  for(const id of ids.split(' '))klasse[id]=profil
 }
+gruppe('murmeltier',78,2.7,.55,24,.86,0,0,[0,2],[0,1])
 gruppe('chronos tomahawk',6,.78,.19,9,.22,2,5,[12,9],[5,3])
 gruppe('intervention',58,1.95,.68,26,.75,4,6,[7,4],[3,2])
 gruppe('m2',25,1.19,.38,17,.34,2,5,[65,40],[24,12])

@@ -4,7 +4,7 @@ import {eyes,vec,add,face,angle,len,dist,clear,sound} from './space.js'
 
 function covered(s){
  const w=s.w,g=w.slots[w.slot]
- return g?.id==='shield'&&g.alt&&g.fireAt<=s.t+(g.extra==='guard'?.09:0)&&
+ return g?.id==='shield'&&!g.abgestellt138&&g.alt&&g.fireAt<=s.t+(g.extra==='guard'?.09:0)&&
    !w.reload&&!w.inspect&&!w.outgoing&&!w.mode&&!w.install&&!s.held
 }
 export function shieldImpact(s,pos,emit){

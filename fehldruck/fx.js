@@ -1,3 +1,4 @@
+import {welt138} from './anzeige138.js'
 import {magazinbild} from './magazin-abwurf.js'
 import {huelse,huelsenbild,stiftbild} from './auswurf.js'
 import {flugbild} from './muendungsbild.js'
@@ -645,7 +646,7 @@ export function createFX(scene,flugmodelle){
       if(e.wasser&&(e.type==='boom'||e.type==='impact'))return
     }
     if(!options.flash&&!options.low&&(e.type==='hostile'||e.type==='shot'&&(!e.silencer||e.load==='dragon')&&
-      !['hornisse','gaemse','luchs','compound','throwing','blade','saw','bow','nail','rivet','harpoon','bar','taser','flamme'].includes(e.id))){
+      !['murmeltier','hornisse','gaemse','luchs','compound','throwing','blade','saw','bow','nail','rivet','harpoon','bar','taser','flamme'].includes(e.id))){
       const q=e.type==='hostile'?e.pos:e.origin
       if(q&&dist(s.p,q)<18){flashAt=s.t;light.position.set(q.x,q.y,q.z)}
     }
@@ -674,7 +675,7 @@ export function createFX(scene,flugmodelle){
     if(e.type==='damage'){fracture(s,e,options);return;}
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
-      if(e.version===4&&e.pave==='rakete'||['hornisse','gaemse','luchs','compound','throwing','blade','saw','bow','bar','taser','flamer','flamme','harpoon'].includes(e.id))return;
+      if(e.version===4&&e.pave==='rakete'||['murmeltier','hornisse','gaemse','luchs','compound','throwing','blade','saw','bow','bar','taser','flamer','flamme','harpoon'].includes(e.id))return;
       const schuss={item:e.id,hand:e.hand,origin:e.origin,carrier:e.carrier,serial:e.serial,tube:e.tube,fromChamber:e.fromChamber,alt:e.alt,lauf:e.lauf};
       const links=e.zweiterUrsprung?{...schuss,origin:e.zweiterUrsprung,lauf:1}:null;
       if(e.load==='dragon'||e.load==='fire'){
@@ -791,6 +792,11 @@ export function createFX(scene,flugmodelle){
       return;
     }
     if(e.type==='trace'){
+      if(e.id==='gotthard'){
+        trace(e.start,e.end,0x58dfff,.033,.15)
+        trace(e.start,e.end,0xd8ffff,.013,.11)
+        return
+      }
       const spur=e.load==='tracer',hot=e.load==='dragon'||e.load==='fire'||spur
       trace(e.start,e.end,spur?0xff4029:hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier,lauf:e.lauf,fromChamber:e.fromChamber,alt:e.alt}:null)
       return
@@ -1102,7 +1108,7 @@ export function createFX(scene,flugmodelle){
         const shade=incoming?0xff8b2a:q.load==='tracer'?0xff4029:hot?0xff6216:q.load==='explosive'?red:0x85eeff;
         const links=q.item==='double'&&q.alt&&r.index>=loadedSpec('double',q.variant,q.load).pellets;
         const origin=links&&q.zweiterUrsprung||q.origin;
-        const d=Math.min(len(origin,r),pellet?.32:incoming?.87:q.load==='tracer'?2.4:.65);
+        const d=Math.min(len(origin,r),q.item==='gotthard'?1.2+2*q.energie138:pellet?.32:incoming?.87:q.load==='tracer'?2.4:.65);
         const von=mund&&q.item==='tkb059'?austritt(q,r.index):mund&&links?austritt(q,true):mund;
         const weg=flugbild(q,r,von,origin),tail=weg(d),mid=weg(d*.31),tip=weg();
         if(!r.through)start(tail,size*.29,shade,von);
@@ -1571,6 +1577,7 @@ export function createFX(scene,flugmodelle){
     for(const q of s.projectiles)missile(s,q,options,austritt);
     bolzen.ende();
     flug136?.update(s,line,austritt,leuchtmarke)
+    welt138(s,{line,put,bits,glows,blob})
     for(const q of s.harpunen??[]){
       if(t>=q.bis)continue
       const end={x:q.x+.37,y:q.y+.18,z:q.z+.28}

@@ -36,7 +36,8 @@ const html=`
   <div role="group" aria-label="Waffenklassen">
    <button data-katalog="alle">Alle</button>
    ${waffenklassen.map(k=>'<button data-katalog="'+k.key+'" title="'+k.name+' · '+k.ids.length+'">'+k.label+'</button>').join('')}
-   <button data-katalog="136" title="Die acht neuen Modelle 129–136">Einsatz 8</button>
+   <button data-katalog="138" title="Bodendrohne und Magnetgewehr">Prototypen</button>
+   <button data-katalog="136" title="Modelle 129–136">Einsatz 8</button>
    <button data-katalog="128" title="Modelle 121–128">Doppelspiel</button>
    <button data-katalog="akimbo" title="Als Waffenpaar nutzbar">Akimbo</button>
   </div>
@@ -552,21 +553,27 @@ export function attachBench(onclose,testen,vorschau){
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.akimbo?'M schaltet auf getrennte Abzüge. Die linke und rechte Maustaste steuern dann je eine Hand. Am Controller LT und RT, auf Touch Links und Rechts.':
+   id==='murmeltier'?'Unter Munition wählst du MG, EMP oder Granaten. B wechselt zwischen Tageslicht, Nachtsicht und Wärmebild. R ruft die Drohne zurück.':
+   id==='gotthard'?'Feuer halten und zum Schiessen loslassen. Voll aufgeladen steigt der Durchschlag, danach kühlt das Gewehr ab.':
    id==='chronos'?'Ohne Bullet Time feuert die Chronos Einzelschüsse. Die Fokuszelle spart beim Markieren Bullet Time.':
-   id==='gaemse'?'An festen Kanten hochziehen, Schilde abreissen oder Gegner und Beute zu dir ziehen.':
-   id==='javelin'?'Der Sucher benötigt kein festes Ziel zum Schiessen. Der Zusatzsensor verkürzt die Erfassung.':
+   id==='gaemse'?'Zielen und T drücken, um ein Seil zu spannen. Am Seilende ohne Zielen mit T einsteigen, mit B absteigen.':
+   id==='javelin'?'Fahrzeuge können Raketen ablenken. Warte auf die zweite Erfassungsstufe oder feuere frei. Der Zusatzsensor beschleunigt die Erfassung.':
    id==='intervention'?'M wechselt die Vergrösserung des Zielfernrohrs. B stellt die Schussentfernung ein.':
-   id==='tomahawk'?'Feuern bedient die Pistole. Magazin, Laufaufsatz und Hauptmunition gelten nur für sie. Die linke Hand führt das Beil.':
+   id==='tomahawk'?'Magazin, Lauf und Munition gehören zur Pistole. Die linke Hand zieht das Beil wieder aus dem Holz, sobald du nahe genug bist.':
    id==='billard'?'Gummi für Abpraller, Rauch für Deckung und EMP für elektronische Ziele.':
-   id==='hornisse'?'Vor dem Start Deckung suchen. Springen und Ducken regeln die Flughöhe. Sprinten erhöht das Tempo.':
-   id==='m2'?'Der Gurtkasten fasst '+spec.cap+' Patronen. Für den Schildschutz zuerst aufstellen.':
+   id==='hornisse'?'Springen und Ducken regeln die Höhe. Sprinten erhöht das Tempo. In der Aufklärung ruft R die Drohne zurück.':
+   id==='m2'?'Gurtkasten mit '+spec.cap+' Patronen. Für den Schildschutz zuerst aufstellen. Ab 45 % Hitze wechselt T den Lauf.':
+   id==='mg42'||id==='pkm'?'Der Gurt fasst '+spec.cap+' Patronen. Ab 45 % Hitze wechselt T den Lauf.':
+   id==='sticky'?'T wählt alle Ladungen, eine einzelne oder den Näherungszünder für neue Ladungen. B zündet die Auswahl.':
+   id==='harpoon'?'T schaltet die Verbindung zwischen zwei Treffern ein oder aus. Einholbare Harpunen kannst du bergen.':
+   id==='saw'?'Halte die laufende Kette an eine Holztür oder ein dünnes Holzhindernis, bis sie es durchtrennt.':
    id==='snake'?'Zwei Magazine mit je '+spec.cap/2+' Plätzen. Beim Wechsel wird jede Seite getrennt abgerechnet.':
    id==='rsh12'?'Mit Stützgriff wird der Karabinerrahmen montiert. Akimbo nimmt Schaft und Stützgriff ab.':
    id==='judge'?'Fünf Kammern. B dreht zur nächsten geladenen Patrone. Mit Schnelllader werden freie Plätze gemeinsam bestückt.':
    id==='af2011'?'Zwei Läufe mit je '+spec.cap/2+' Patronen. M trennt die Abzüge im Akimbo-Modus.':
    id==='nitro'?'Nach einem Einzelschuss ersetzt die Stützhand nur die verbrauchte Patrone.':
    id==='axe'?'Der grosse Drehbügel ermöglicht das Repetieren mit einer Hand. Akimbo nimmt den Schaft ab.':
-   id==='luchs'?'Mit dem Handhebel folgen die Bolzen schneller aufeinander. Die Magazinwahl bestimmt die Anzahl der Bolzen.':
+   id==='luchs'?'Bei Normalbolzen wählt T Kamera, Seil oder Standard. B öffnet das Kamerabild. Am Seilende ohne Zielen mit T einsteigen, mit B absteigen.':
    g.magazine==='coil'?'Nagelrolle mit '+spec.cap+' Plätzen. '+(id==='nail'?'Hochdruck verbraucht zwei Nägel pro Schuss.':'Der Durchschlag verbraucht zwei Bolzen pro Schuss.'):
    g.magazine==='cassette'?'Vier Bolzen. Nach dem Schuss spannt die Stützhand die Sehne. R füllt die Kassette nach.':
    g.magazine==='drum'&&!usesMagazine(id)?'Der Gurt fasst '+spec.cap+' Patronen. Beim Nachladen wird der Deckel geöffnet und der Gurt eingelegt.':
@@ -576,10 +583,9 @@ export function attachBench(onclose,testen,vorschau){
     sks:'Das feste Magazin nimmt einen Streifen oder einzelne Restpatronen auf.',
     c96:'Der Ladestreifen sitzt vor dem Abzug. Der Holzschaft rastet am Griff ein.',
     k31:'Die Verschlusshand zieht gerade zurück. Von oben mit Ladehilfe nachfüllen.',
-    pkm:'Rechts zuführen. Gurt abheben, Kasten wechseln und den Deckel schliessen.',
     flare:'Eine Signalpatrone. Erst beim Öffnen des Kipplaufs springt die Hülse heraus.',
     fern:'Nach dem Auswurf schliesst die Hand den Verschluss. Mit Zielfernrohr wechselt M zwischen 5× und 10×.',
-    flamer:spec.cap+' Einheiten. B verbreitert die Front bei doppeltem Verbrauch.',
+    flamer:spec.cap+' Einheiten. B verbreitert die Front bei doppeltem Verbrauch. Flammen am Boden brennen nach.',
     bar:'Der schwere Schlag reicht weiter und braucht mehr Zeit zum Ausholen.',
     bow:'Nach jedem Schuss spannt die Stützhand die Sehne.',
     nail:'Ein verstärkter Schuss verbraucht zwei Nägel.',
@@ -591,7 +597,6 @@ export function attachBench(onclose,testen,vorschau){
     sechser:'Sechs Kammern. Jede Ladung rastet einzeln ein. Schiessen unterbricht den Wechsel.',
     quad:'Vier Rohre pro Kassette. Rauch und Signal sind nur im freien Modus verfügbar.',gatling:'B startet den Motor. Nach 60 Schüssen muss das Bündel abkühlen.',
     spas:g.fireMode==='pump'?'Nach jedem Schuss bewegt sich die Stützhand zurück und nach vorn.':'Die Stützhand bleibt am Vorderschaft.',
-    harpoon:'Mit der einholbaren Ladung lässt sich eine freie Harpune bergen.',
     lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]||''
   el('Stats').innerHTML=printStats(id,spec,{...g,variant:active})
   el('Stats').hidden=schutz

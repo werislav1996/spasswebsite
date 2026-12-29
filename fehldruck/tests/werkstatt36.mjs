@@ -12,7 +12,7 @@ import {config,validConfig,groups,waehleTeil} from '../ausruestung.js'
 import {schiessstand} from '../progress.js'
 import {setRounds} from '../munition.js'
 
-assert.equal(modelle.length,136)
+assert.equal(modelle.length,138)
 assert.deepEqual(treffer('Sonderprobe'),modelle)
 assert.equal(ids32d.length,24)
 assert(!ids32d.some(id=>proben36[id]))

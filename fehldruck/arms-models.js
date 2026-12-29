@@ -1,3 +1,4 @@
+import {feldbau138} from './arms-feld138.js'
 import {doppel128} from './arms-128-daten.js'
 import {kitTraeger} from './werkstatt-kits.js'
 import {gewehre29b,ids29c} from './werkstatt-29bc.js'
@@ -667,6 +668,7 @@ export function firearm(parent,id,side=1){
   railsOn(a);
   laufBau(a);
   beschlaege(a,witness);
+  feldbau138(a);
   if(id==='billard'){
     for(const teil of [a.laser,...Object.values(a.supports||{}),...Object.values(a.laeufe)])if(teil)a.neu.kippblock.add(teil)
   }
@@ -702,7 +704,7 @@ export function firearm(parent,id,side=1){
       if(k===0)star.moveTo(x,y);else star.lineTo(x,y);
     }
     star.closePath();
-    const flare=new T.Mesh(new T.ShapeGeometry(star),new T.MeshBasicMaterial({color:j?0xfff7dd:0xfc3919,side:T.DoubleSide}));
+    const flare=new T.Mesh(new T.ShapeGeometry(star),new T.MeshBasicMaterial({color:id==='gotthard'?(j?0xdafff9:0x5ddfed):j?0xfff7dd:0xfc3919,side:T.DoubleSide}));
     flare.scale.setScalar(j?.66:1);flare.position.z=j*1.2;a.flash.add(flare);
   }
   if(id==='tkb059'){

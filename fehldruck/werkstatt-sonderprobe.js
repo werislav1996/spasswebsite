@@ -41,6 +41,8 @@ const kit={
 }
 // Bei der Dreiersalve verlangsamt der Player nur die Wiedergabe.
 const nachwuchs={
+ murmeltier:{...nah('Steuergerät und Start','shot',-.84,.55,294,[0,58,-166],'raupe'),tempo:.5},
+ gotthard:{...nah('Spule voll aufladen','shot',-1.14,.29,334,[-26,25,-396],'vollladung'),tempo:.75},
  chronos:{...nah('Drei schnelle Einzelschüsse','shot',-1.33,.26,155,[-19,17,-85],'schnellfolge'),tempo:.5},
  gaemse:{name:'Greifhaken abschiessen',art:'shot',kamera:'hand',wechsel:'greifhaken',tempo:.5},
  javelin:nah('Startrohr wechseln','reload',-1.18,.32,512,[-93,52,-144],'startrohr'),

@@ -17,8 +17,8 @@ import {lesen} from '../swiss-lauf.js'
 import {werkhofStart,starten} from '../werkhof.js'
 const hof=newGame(),dt=1/120,nop=()=>{}
 let ladungen=0,spreng=0
-assert.equal(modelle.length,136)
-assert.equal(new Set(modelle).size,136)
+assert.equal(modelle.length,138)
+assert.equal(new Set(modelle).size,138)
 for(const id of [...modelle,'repetier','automatik']){
  for(const load of loadTypes(id)){
   const spec=loadedSpec(id,null,load)
@@ -31,8 +31,20 @@ for(const id of [...modelle,'repetier','automatik']){
   Object.assign(s.p,{x:17,y:0,z:63,eye:1.18,yaw:0,pitch:0})
   Object.assign(e,{x:17,y:0,z:58,hp:10000,vest:0,yaw:0})
   s.enemies=[e]
+  if(id==='murmeltier'){
+   s.p.ground=true
+   s.w.slot=1;s.w.slots[1]=makeGun(id)
+  }
   shot(s,{...spec,id,load,carrier:MODULE[id]?'carbine':undefined,hand:'R',serial:1,
    owner:'player',type:'shot',origin:eyes(s.p),yaw:0,pitch:0,spread:0,seed:135,alt:false,zug:1},emit)
+  if(id==='murmeltier'){
+   // Wie im Einsatz feuert das Modul erst nach dem Absetzen.
+   const d=s.boden138
+   assert(d&&d.load==='explosive')
+   d.zeit=.22;d.bereit=d.feuer=true;d.pitch=.19
+   fly(s,dt,emit)
+   assert.equal(d.vorrat,7)
+  }
   for(let k=0;k<120&&s.projectiles.length;k++){s.t+=dt;s.uiTime=s.t;fly(s,dt,emit)}
   assert(e.hp<10000&&e.impact?.spuren?.some(a=>a.art==='spreng'),id)
   assert(validImpact(s,e)&&validEffects(s,inMap,validLoad),id+' Druckstand')
@@ -40,10 +52,10 @@ for(const id of [...modelle,'repetier','automatik']){
   spreng++
  }
 }
-assert.equal(ladungen,599)
-assert.equal(spreng,70)
+assert.equal(ladungen,605)
+assert.equal(spreng,71)
 assert(gueltigerDruck(73)&&!gueltigerDruck(999))
-console.log('136 Grundmodelle und zwei Schrotmodule,',ladungen,'Ladungen,',spreng,'Sprengladungen im Schussversuch.')
+console.log('138 Grundmodelle und zwei Schrotmodule,',ladungen,'Ladungen,',spreng,'Sprengladungen im Schussversuch.')
 
 function szene(op='tower'){
  const s=newGame(false,op),e=s.enemies[0],log=[],emit=a=>log.push(a)

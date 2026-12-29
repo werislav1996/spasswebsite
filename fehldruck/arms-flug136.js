@@ -92,7 +92,12 @@ export function flugmodelle136(root){
   const {q}=beil(b.extra+'|'+b.support,b)
   q.position.copy(b)
   if(b.ruht){
-   q.rotation.set(-.32,0,Math.PI/2,'YXZ')
+   if(b.holz138){
+    // Die Schneide zeigt entlang des Wurfes, der Stiel bleibt vor der Fläche.
+    const v=b.holz138
+    q.rotation.set(Math.asin(Math.max(-1,Math.min(1,v.y))),Math.atan2(-v.x,-v.z),0,'YXZ')
+    q.position.addScaledVector(v,-.044)
+   }else q.rotation.set(-.32,0,Math.PI/2,'YXZ')
    leuchten(b)
   }else q.rotation.set(-(s.t-b.start)*19,Math.atan2(-b.vx,-b.vz),0,'YXZ')
  }

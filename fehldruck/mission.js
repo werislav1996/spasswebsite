@@ -1,3 +1,4 @@
+import {bewegung138} from './technik138.js'
 import {bewegung136} from './mechanik136.js'
 import {steuern136,erfassen136} from './spezial136.js'
 import {lenke} from './spezial120.js'
@@ -732,7 +733,7 @@ function tick(s,i,dt,emit){
   s.p[k]=Math.max(s.t+takt.world,s.p[k]+takt.world-takt.move)
  if(!i){
   if(amPult(s)){fly(s,0,emit,takt.flight);return}
-  if(!s.sw||!fahrt.fahren(s,karte(s.op),bewegung,0,takt.flight,emit,takt.move))locomotion(s,bewegung,takt.move,emit)
+  if(!s.sw||!fahrt.fahren(s,karte(s.op),bewegung,0,takt.flight,emit,takt.move)){if(s.fahrt138)bewegung138(s,bewegung,takt.move,emit);else locomotion(s,bewegung,takt.move,emit)}
   zielSchritt(s,bewegung,takt.aim)
   fly(s,0,emit,takt.flight)
   return
@@ -777,7 +778,8 @@ function tick(s,i,dt,emit){
   if(!w.install)tuerGriff(s,i,focus,dt,emit,notice)
  }
  i=bewegung136(s,i,takt.move,emit)
- locomotion(s,i,takt.move,emit)
+ if(s.fahrt138)i=bewegung138(s,i,takt.move,emit)
+ else locomotion(s,i,takt.move,emit)
  if(!s.hof&&!s.practice&&!s.sw)advanceGate(s,dt,emit)
  if(!s.papier)events(s,emit)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}

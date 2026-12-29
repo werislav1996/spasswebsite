@@ -22,6 +22,7 @@ export const drills={
  folge:['Setzkasten',35,7,'Sieben markierte Ziele in der angezeigten Reihenfolge treffen.','carbine']
 }
 export const tests={
+ murmeltier:['hits',12],gotthard:['hits',8],
  chronos:['hits',16],gaemse:['hits',3],javelin:['kills',5],intervention:['heads',6],
  tomahawk:['kills',8],billard:['hits',9],hornisse:['kills',4],m2:['hits',35],
  luchs:['hits',12],nitro:['kills',7],rsh12:['hits',12],judge:['kills',8],

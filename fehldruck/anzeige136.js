@@ -1,4 +1,5 @@
 import {add,angle,clear,clamp,eyes,len,smokeFree,vec,wall} from './space.js'
+import {absetzen138} from './bodendrohne138.js'
 import {aimHit} from './combat.js'
 import {normalAt} from './environment.js'
 import {flightProfiles} from './flugbahn.js'
@@ -6,7 +7,7 @@ import {koerper} from './impact-pose.js'
 import {focusLeft} from './fokus.js'
 import {anker} from './mechanik136.js'
 import {neu136,zug136} from './arsenal136.js'
-import {abprall136,kamera136,seitenwind136} from './spezial136.js'
+import {abwehrBereit138,abprall136,kamera136,seitenwind136} from './spezial136.js'
 
 const gruen='#86ffd6',gelb='#ffd475',rot='#ff805a',tinte='#111820'
 const zugart={zug:'Anker',leer:'Kein Halt',schild:'Schild',gegner:'Gegner',fund:'Waffe'}
@@ -39,7 +40,8 @@ export function vorschau136(s,g,von){
 
 export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause){
  const {p,w,t}=s,{id}=g
- if(!neu136.includes(id)&&!w.seil136)return
+ if(s.boden138?.zeit<absetzen138)return
+ if(!neu136.includes(id)&&!w.seil136&&id!=='murmeltier')return
  const mitte=breite*.5,y=h*.5,auge=eyes(p),v=vec(p.yaw,p.pitch)
  const remote=kamera136(s),klein=mobil||h<460
  const hoehe=y+Math.min(86,h*.145)
@@ -70,9 +72,27 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
   const d=s.drohne136
   rahmen({x:mitte,y,visible:true},klein?18:27,gruen)
   punkt({x:mitte,y,visible:true},gruen,2)
-  if(d){
+  if(s.boden138){
+   const b=s.boden138,akku=b.limit-b.zeit,distanz=len(b,b.start)
+   const farbe=b.hp<b.panzer*.33||akku<8?rot:distanz>b.radius*.88?gelb:gruen
+   const optik=['NORMAL','NACHT','WÄRME'][b.modus],modul={normal:'MG',emp:'EMP',explosive:'SPRENG'}[b.load]
+   const label=(b.heim?'RÜCKFAHRT':optik)+' · '+modul+' '+b.vorrat+' · '+Math.ceil(akku)+' s'
+   zeile(label,farbe)
+   balken(akku/b.limit,farbe)
+   text('Hülle '+b.hp+' · Antrieb '+b.antrieb+' % · Optik '+b.kamera+' %',mitte,hoehe+25,klein?11:13,farbe,0,breite*.58)
+   text(Math.round(distanz)+' / '+b.radius+' m'+(klein?'':' · B Sicht · R '+(b.heim?'manuell':'Rückruf')),mitte,2*y-hoehe,klein?11:13,farbe,0,breite*.46)
+   if(b.kamera<100){
+    c.fillStyle='#0b1117';c.globalAlpha=.3
+    for(let i=0;i<(100-b.kamera)*.16;i++){
+     const zeile=(.13+(i*73%101)/130)*h
+     c.fillRect(0,zeile,breite,klein?1:2)
+    }
+    c.globalAlpha=1
+   }
+   if(b.treffer>0&&b.zeit-b.treffer<.23)rahmen({x:mitte,y,visible:true},klein?25:36,rot)
+  }else if(d){
    const rest=d.limit-d.zeit,farbe=rest<4||len(d,d.start)>.87*d.radius?rot:gruen
-   zeile((d.spion?'AUFKLÄRUNG':d.load==='emp'?'EMP':'ANGRIFF')+' · '+Math.ceil(rest)+' s · '+Math.round(len(d,d.start))+'/'+d.radius+' m',farbe)
+   zeile((d.heim?'RÜCKFLUG':d.spion?'AUFKLÄRUNG':d.load==='emp'?'EMP':'ANGRIFF')+' · '+Math.ceil(rest)+' s · '+Math.round(len(d,d.start))+'/'+d.radius+' m',farbe)
    balken(rest/d.limit,farbe)
    for(const e of s.enemies)if(e.hp>0&&e.markUntil>t){
     const a={x:e.x,y:e.y+1.25,z:e.z}
@@ -98,13 +118,15 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
   zeile((w.folge136?'FOLGE':'FOKUS')+' · '+liste.length+'/'+Math.min(g.mag,5))
  }else if(id==='javelin'){
   const z=w.sucher136,flug=s.projectiles.some(q=>q.item==='javelin')
-  const bereit=z?.fortschritt===1,farbe=bereit?gruen:gelb
+  const bereit=z?.fortschritt===1,gesichert=z?.stabil===1
+  const warnung=bereit&&!gesichert&&abwehrBereit138(s,z?.wagen)
+  const farbe=warnung?rot:bereit?gruen:gelb
   if(flug)zeile(klein?'Flugkamera':'B · Flugkamera')
   else if(w.aim>.47&&g.mag){
-   zeile((w.flach136?'DIREKT':'HOCH')+' · '+(bereit?'ERFASST':z?'ERFASSE':'FREI'),farbe)
+   zeile((w.flach136?'DIREKT':'HOCH')+' · '+(warnung?'ABWEHR · HALTEN':gesichert?'STABIL':bereit?'ERFASST':z?'ERFASSE':'FREI'),farbe)
    if(z){
     if(t-z.sicht<.08)rahmen(project(z.p),30-z.fortschritt*14,farbe)
-    balken(z.fortschritt,farbe)
+    balken(warnung?z.stabil:z.fortschritt,farbe)
    }
   }
  }else if(id==='hornisse'&&!w.reload){

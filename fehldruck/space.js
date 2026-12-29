@@ -265,6 +265,11 @@ const empty=[]
 export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r
 export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  const {grid}=geometry(s),f=floorAt(x,z,y,s)
+ const deckung=s.schild138
+ if(deckung&&y<deckung.y+1.32&&y+h>deckung.y){
+  const dx=x-deckung.x,dz=z-deckung.z,c=Math.cos(deckung.yaw),sn=Math.sin(deckung.yaw)
+  if(Math.abs(dx*c+dz*sn)<.58+r&&Math.abs(dx*sn-dz*c)<.045+r)return false
+ }
  if(f<0||f>y+.39)return false
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*1048576)||empty){
   const b=obstacle(s,base)
@@ -388,6 +393,18 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
   for(const teil of b.innen){
    const t=slab(p,q,teil,limit)
    if(t<limit){body=teil;limit=t}
+  }
+ }
+ // Derselbe gedrehte Schild blockiert Geschosse, Sicht und Laufwege.
+ const deckung=s.schild138
+ if(deckung){
+  const dx=p.x-deckung.x,dz=p.z-deckung.z,c=Math.cos(deckung.yaw),sn=Math.sin(deckung.yaw)
+  const a={x:dx*c+dz*sn,y:p.y-deckung.y,z:dx*sn-dz*c}
+  const r={x:1/(v.x*c+v.z*sn||1e-10),y:q.y,z:1/(v.x*sn-v.z*c||1e-10)}
+  const t=slab(a,r,{left:-.58,right:.58,low:0,high:1.32,back:-.045,front:.045},limit)
+  if(t<limit){
+   limit=t
+   body={...deckung,kind:'deckschirm',mat:'metal',dynamic:true,w:1.16,h:1.32,d:.09}
   }
  }
  const parts=range<=1.5?shortRays.get(Math.floor(p.x/4)+1048576*Math.floor(p.z/4))||empty:auswahl?auswahl(p,q,range):all

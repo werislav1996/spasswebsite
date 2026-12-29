@@ -36,6 +36,7 @@ function pistole(a,g,v){
  const wurf=w.wurf136==null?0:hub(t-w.wurf136,0,.053,.086,.29)
  const schlag=w.hieb136==null?0:hub(t-w.hieb136,0,.14,.19,.419)
  const weg=Math.max(hub(p,.01,.13,.84,1),v.view.install?1:0)
+ const bergen=w.ziehen138==null?0:hub(t-w.ziehen138,0,.08,.144,.42)
  const fast=wurf+schlag
  const fit=v.view.fit||1
  // Erst den Stiel unten fassen, dann zur Schulter hochziehen. Ein neuer
@@ -48,6 +49,12 @@ function pistole(a,g,v){
   -85-151*fast-52*parade-121*tief-65*klinge)
  b.rotation.set(-.48-.27*parade-1.17*fast-.54*tief+.21*heben,.31-.57*test+1.75*klinge,
   -.29-1.11*parade-.54*schlag+.73*tief-.28*klinge)
+ if(bergen&&ab>.49){
+  b.position.y-=143*bergen
+  b.position.z-=302*bergen
+  b.rotation.x-=.82*bergen
+  b.rotation.z+=.42*bergen
+ }
  const werfen=w.wurf136==null?1:t-w.wurf136
  b.visible=g.beil136!==false?ab>=.09:werfen>=0&&werfen<.06
  v.beilGriff=(g.beil136!==false?ramp(ab,0,.092):1-ramp(werfen,.085,.29))*(1-weg)

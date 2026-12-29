@@ -131,8 +131,8 @@ function langwaffe(g,a,kurz,umbau){
  // Einige Serienmodelle haben das Innenrohr gemeinsam mit dem Mantel.
  // Die bewegliche Laufgruppe und ihr Mündungsanker bleiben unverändert.
  const bis=id==='m60'||id==='mg42'?a.front:a.front-(laufMass[id]?.[0]||0)-(id==='mp'?63:34)
- rohr(g,y,-Math.max(bis,v+2),h,w>70?17:12)
- if(id==='m60'||id==='mg42'){
+ if(id!=='mg42')rohr(g,y,-Math.max(bis,v+2),h,w>70?17:12)
+ if(id==='m60'){
   barrel(g,K,y,-a.front+17,23,34)
   for(let j=0;j<4;j++)barrel(g,steel,y,-a.front+16+j*13,21,4)
  }
@@ -540,7 +540,7 @@ function skelett(g,a,schwer){
   if(id==='vss')huelse(g,iron,-108,18,36,36,21)
  }
  const vorn=-front+(laufMass[id]?.[0]??0)+10
- rohr(g,y,vorn,-h+15,dick)
+ if(id!=='mg42')rohr(g,y,vorn,-h+15,dick)
  const tief=y-(schwer?56:48),seite=w/2+2
  const n=schwer?6:id==='s18'?5:3
  huelse(g,iron,-v,-h+5,tief,w+7,12)
@@ -549,7 +549,7 @@ function skelett(g,a,schwer){
  if(schwer){
   bruecke(g,c,-v,-h,tief,y+22,w+10,n)
   for(let j=1;j<n;j++)barrel(g,steel,y,-v+(v-h)*j/n,dick+5,8)
-  if(id==='m60'||id==='mg42')barrel(g,K,y,-front+13,23,26)
+  if(id==='m60')barrel(g,K,y,-front+13,23,26)
  }else{
   // Ganze Dreiecke statt aufgemalter Löcher. Die Oberkante bleibt
   // zwischen den zwei Knoten offen, auch bei der langen AWM.

@@ -2,9 +2,9 @@
 // Sichtbarkeit des im Spiel getragenen Schilds gehören weiter dem Spiel.
 const T=globalThis.THREE
 export const ansichten=[
- {value:'all',label:'Gesamtansicht',hint:'Pistole oder Schild zum Bearbeiten wählen.'},
+ {value:'all',label:'Gesamtansicht',hint:'T stellt den Schild auf freier Fläche ab und nimmt ihn in der Nähe wieder auf. Pistole oder Schild zum Bearbeiten wählen.'},
  {value:'pistol',label:'Pistole',hint:'Lauf, Schlitten und Schaft gehören zur Pistole.'},
- {value:'shield',label:'Schild',hint:'Träger und Schildausbau bleiben an der Schutzplatte.'}
+ {value:'shield',label:'Schild',hint:'Träger und Ausbau bleiben an der Schutzplatte. T stellt den Schild ab und nimmt ihn wieder auf.'}
 ]
 export function sichtbareTeile(rows,ansicht){
  if(!ansicht)return rows

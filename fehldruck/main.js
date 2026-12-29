@@ -469,6 +469,7 @@ async function boot(){
    hud.event(s,{type:'hint',text:'Sonderdruck '+v+'/5'+(bonus||'')+(ok?'':' · Nur Sitzung')})
   }
   else if(e.type==='shot'||e.type==='mechanic'||e.type==='dry')audio.waffenton(e,s.t)
+  else if(e.type==='raupenschuss')audio.shot(e.id,false,e.pos,s.t)
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='motif')audio.motif(e.name)
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)

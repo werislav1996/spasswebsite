@@ -1,3 +1,4 @@
+import {leistung138} from './technik138.js'
 import {trefferBank,trefferArt} from './audio/treffer50.js'
 import {brandMischer} from './audio/brand50.js'
 import {sdProfile} from './werkstatt-sd.js'
@@ -344,7 +345,7 @@ export function createAudio() {
     const key=base==='g11'&&!daempfer&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||modell)
     const quelle=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft',unterschall=own&&load==='subsonic'
-    const heavy=['javelin','m2','intervention','nitro','rsh12','ash12','piat','martini','gm94','tkb059','s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
+    const heavy=['gotthard','javelin','m2','intervention','nitro','rsh12','ash12','piat','martini','gm94','tkb059','s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
       long=['snake','axe','fg42','neostead','svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
     // Beide Ausbauten teilen sich Direktweg und Zeitstempel mit der Serie.
     // Der kurze Eigenklang wird vor dem Abspielen ins PCM eingemischt.
@@ -1097,6 +1098,14 @@ export function createAudio() {
     for(const id of weiter)if(beds.has(id))bugstimmen.add(id)
   }
   function antrieb(s){
+    for(const id of ['murmeltier','gotthard']){
+      const motor=id==='murmeltier',key='motor_'+id,g=s.w?.slots?.[s.w.slot]
+      if(g?.id===id&&s.mode==='play'&&s.p.hp>0&&(motor?s.boden138:s.w.ladung138!=null)){
+        ladeKlang100(ctx,clips,id)
+        const u=motor?(s.boden138.tempo||0)/6:leistung138(g,s.w,s.t)
+        loop(key,.14+.21*u,0,.033,1800+u*3710,motor?.76+.71*u:.65+1.94*u,key,'foley')
+      }else if(beds.has(key)){stopLoop(beds.get(key));beds.delete(key)}
+    }
     if(s.drohne136&&s.mode==='play'&&s.p.hp>0){
       ladeKlang100(ctx,clips,'hornisse')
       const v=s.drohne136.schub,tempo=v?Math.hypot(v.x,v.y,v.z):0

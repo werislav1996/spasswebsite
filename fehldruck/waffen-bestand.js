@@ -177,6 +177,8 @@ export function pruefeWaffe(g,s,platz=-1){
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
  if(Object.hasOwn(g,'detail')!==hatDetail(g.id))return false
  if(g.baureihe!==baureihe(g.id))return false
+ if(g.pause138!==undefined&&(g.id!=='gotthard'||!zeit(g.pause138,s.t+2.301)))return false
+ if(g.abgestellt138!==undefined&&(g.id!=='shield'||g.abgestellt138!==true))return false
  if(g.id==='tomahawk'?!bool(g.beil136):g.beil136!==undefined)return false
  if(g.id==='lemat'?!zahl(g.schrot,1)||!zahl(g.schrotReserve,8):g.schrot!==undefined||g.schrotReserve!==undefined)return false
  if(g.id==='f2000'?!zahl(g.kanal,Math.min(3,g.count)):g.kanal!==undefined)return false

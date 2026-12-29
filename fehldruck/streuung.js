@@ -6,7 +6,7 @@ import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
 const q90=Math.sqrt(2*Math.log(10))
 const paar={rsh12:2.54,axe:2.06,judge:1.88,alien:1.44,af2011:2.1,g18:1.65,b93:1.59,mp7:1.73,pistol:1.5,compact:1.53,revolver:1.59,eagle:1.9,mp:1.69,mp5:1.65,uzi:1.8}
-const folge={m2:1.1,chronos:.28,tomahawk:.44,intervention:1.1,alien:.16,snake:.54,rsh12:1.58,af2011:1.06,judge:.64,nitro:1.67,m14ebr:1.09,pkm:.86,stgw57:.81,g11:.47,fmg9:.52,mp9:.59,sw500:1.47,
+const folge={gotthard:.93,murmeltier:.12,m2:1.1,chronos:.28,tomahawk:.44,intervention:1.1,alien:.16,snake:.54,rsh12:1.58,af2011:1.06,judge:.64,nitro:1.67,m14ebr:1.09,pkm:.86,stgw57:.81,g11:.47,fmg9:.52,mp9:.59,sw500:1.47,
  g18:.69,b93:.42,p90:.41,vector:.37,mp7:.51,bizon:.49,scar:.77,aug:.43,famas:.61,g36c:.48,vss:.41,spas:.67,aa12:.89,m60:.79,mg42:1.13,automatik:1.08,repetier:.48,pistol:.25,compact:.38,eagle:1.42,revolver:.39,mp:.47,mp5:.32,uzi:.77,sg550:.34,akm:.85,carbine:.56,lmg:.65,gatling:.55,quad:0,rotation:1.16}
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))

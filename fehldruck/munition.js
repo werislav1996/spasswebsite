@@ -1,3 +1,4 @@
+import {sorten138,namen138} from './arsenal138.js'
 import {sorten136,namen136} from './arsenal136.js'
 import {sorten128,namen128} from './arsenal128.js'
 import {sorten120,namen120} from './arsenal120.js'
@@ -62,7 +63,7 @@ for(const [sorte,liste] of Object.entries(sorten100))
  for(const id of liste.split(' '))table[id].push(sorte)
 // Sorten der neuen Modelle. Das TKB gibt drei Patronen in einem
 // Impuls ab, seine Geschosse bilden keine Schrotgarbe.
-Object.assign(table,sorten136,sorten128,sorten120,{
+Object.assign(table,sorten138,sorten136,sorten128,sorten120,{
  cop357:['normal','hard','match','soft'],
  martini:['normal','hard','match','fire'],
  tkb059:['normal','hard','tracer','match'],
@@ -122,6 +123,10 @@ export const gueltigerDruck=n=>druckwerte.has(n)
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){
+ if(type==='normal'&&namen138[id])return namen138[id]
+ if(id==='murmeltier'&&type==='emp')return 'EMP-Störmodul'
+ if(id==='murmeltier'&&type==='explosive')return 'Granatmodul'
+ if(id==='gotthard'&&type==='hard')return 'Panzerbrechender Kern'
  if(type==='normal'&&namen136[id])return namen136[id]
  if(type==='normal'&&namen128[id])return namen128[id]
  if(id==='luchs')return {fire:'Brandbolzen',explosive:'Sprengbolzen',soft:'Betäubungsbolzen',decoy:'Lockbolzen'}[type]??loads[type][0]
@@ -144,7 +149,11 @@ export function loadName(id,type){
  if(id==='bow')return type==='fire'?'Brandbolzen':'Explosivbolzen'
  return loads[type][0]
 }
-export const effectOf=(id,k)=>id==='luchs'&&k==='soft'?'Betäubt ungeschützte Wachen nach knapp 0,7 Sekunden. Schild und Boss widerstehen.':
+export const effectOf=(id,k)=>id==='murmeltier'&&k==='normal'?'Das Maschinengewehr der Drohne feuert in kurzen und langen Stössen.':
+ id==='murmeltier'&&k==='emp'?'Das Störmodul setzt gegnerische Bordwaffen vorübergehend ausser Gefecht.':
+ id==='murmeltier'&&k==='explosive'?'Granaten mit kleiner Druckwelle. Der verfügbare Vorrat steht am Handgerät.':
+ id==='gotthard'&&k==='normal'?'Beim Halten lädt die Spule auf. Längeres Laden erhöht die Trefferwirkung.':
+ id==='luchs'&&k==='soft'?'Betäubt ungeschützte Wachen nach knapp 0,7 Sekunden. Schild und Boss widerstehen.':
  id==='luchs'&&k==='normal'?'Liegt der Bolzen frei, nimmst du ihn im Vorbeigehen wieder auf.':
  id==='luchs'&&k==='marker'?'Markiert ein getroffenes Ziel sechs Sekunden lang. Geringe Trefferwirkung.':
  id==='nitro'&&k==='heavy'?'Mehr Wirkung und Rückstoss. Längere Erholung nach dem Schuss.':
@@ -159,6 +168,7 @@ export const effectOf=(id,k)=>id==='luchs'&&k==='soft'?'Betäubt ungeschützte W
 // bodyDamage gilt nur für den direkten Personenkontakt. Druck, Nachbrand
 // und die Panzerregeln werden unabhängig davon berechnet.
 export function loadSpec(b,k,id){
+ if(id==='murmeltier'&&k==='explosive')return {...b,damage:92}
  if(id==='judge'&&['buck','bird','slug','dragon','explosive'].includes(k))
   b={...b,pellets:7,damage:12,spread:.077,range:31}
  switch(k){
@@ -187,6 +197,7 @@ export function loadSpec(b,k,id){
 }
 const neueLadung=new Set(['match','subsonic','tracer','bird'])
 export function limit(id,k){
+ if(id==='murmeltier')return 2
  if(id==='m2'&&k==='hard')return 400
  if(id==='billard'&&k==='explosive')return 11
  if(id==='judge'&&k==='buck')return 25

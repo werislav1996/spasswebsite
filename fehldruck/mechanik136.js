@@ -282,9 +282,11 @@ function beilSchritt(s,dt,emit,{injure,aimHit}){
    else emit({type:'impact',pos:ort(q),mat:hit.body?.mat||'metal',force:5})
    Object.assign(q,add(q,v,-.04),{ruht:true,vx:0,vy:0,vz:0})
    if(hit.victim)q.y=hit.victim.y+.08
+   else if(hit.body?.mat==='wood'){q.holz138=ort(v);schritt(s,'tomahawk','lock',emit,'L')}
   }
  }
  if(t>=q.bis||q.ruht&&dist(p,q)<(traeger.zubehoer==='schlaufe'?3:1.65)&&Math.abs(p.y-q.y)<2.4&&clear(s,eyes(p),q,.09)){
+  if(q.holz138&&t<q.bis){w.ziehen138=t;w.ready=Math.max(w.ready,t+.42);schritt(s,'tomahawk','unlatch',emit,'L')}
   traeger.beil136=true;delete s.beil136
   if(g===traeger)w.bergen136=t
   schritt(s,'tomahawk','bergen',emit,'L');hinweis(emit,'Beil wieder bereit')

@@ -1,4 +1,5 @@
 import {zug136} from './arsenal136.js'
+import {ladeDauer138} from './arsenal138.js'
 import {bestuecken128} from './mechanik128.js'
 import {belegung128} from './arsenal128.js'
 // Eigenes Exemplar, dieselben Simulationsschritte wie im Spiel. Die Zeitachse
@@ -116,6 +117,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   setConfig(probe,{...config(probe),magazine:'standard',optic:'iron',zoom:0})
  // Modus und Zuführung der Nahaufnahme gehören ausschliesslich zum
  // Vorführstück. Das gespeicherte Profil bleibt auch beim Spulen intakt.
+ const spulenZeit=id==='gotthard'&&art==='shot'?Math.ceil(ladeDauer138(probe)*hz*(wechsel==='vollladung'?1.04:.57)):0
  const schnellfolge=wechsel==='schnellfolge'&&id==='chronos'
  const abbau=wechsel==='abbau'&&id==='m2'
  const lafette=abbau||wechsel==='lafette'&&id==='m2'
@@ -190,6 +192,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
+   spulenZeit?{pressed:schritt===18,fire:schritt>=18&&schritt<18+spulenZeit}:
    schnellfolge?{pressed:impuls136,fire:impuls136}:
    lafette?{alt:schritt===16||abbau&&schritt===167,pressed:schritt===101,fire:schritt>=101&&current(s.w).mag>nachStoss}:
    stoss?{pressed:schritt===18,fire:schritt>=18&&current(s.w).mag>nachStoss}:
@@ -236,7 +239,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   abzug=schritt+Math.ceil(w.reload.duration*hz)+20
  }
  const kurz=['salve','strahl','kanal','zeitlupe','doppelstoss','drehkammer'].includes(wechsel)
- const schusszeit=lafette?1.85:kurz?.61:stoss?.85:id==='gatling'?1.65:1.5
+ const schusszeit=spulenZeit?spulenZeit/hz+1:lafette?1.85:kurz?.61:stoss?.85:id==='gatling'?1.65:1.5
  const dauer=wirbel?1.72:vierfach?.83:art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
   (w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){

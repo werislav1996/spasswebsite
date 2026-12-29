@@ -132,7 +132,7 @@ for(const id of kitIds){
   assert(liste[0].startsWith(basis+'ansetzen')&&liste[1]===basis+'auflage'&&liste[2].startsWith(basis+'einrasten'),liste.join(' '))
  }
 }
-assert.equal(takes.size,136*2*4)
+assert.equal(takes.size,138*2*4)
 assert.equal(gedaempft,102*2*4)
 
 for(const id of kitIds.filter(traeger))for(const gehaeuse of ['kitmodern','kittaktik'])for(const support of Object.keys(moduleNamen)){
@@ -218,4 +218,4 @@ for(const [key,b] of clips)if(key.startsWith('29d_')){
  assert(x.every(v=>Number.isFinite(v)&&Math.abs(v)<=1),key)
  assert(Math.abs(x.at(-1))<.004,key)
 }
-console.log('272 Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')
+console.log('276 Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')

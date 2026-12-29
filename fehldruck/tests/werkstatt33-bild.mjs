@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {probe,rig} from './animationsprobe.mjs'
 import {getrennt} from './werkstatt-kontakt.mjs'
+import {neu138} from '../arsenal138.js'
 import {neu136} from '../arsenal136.js'
 import {neu128} from '../arsenal128.js'
 import {neu120} from '../arsenal120.js'
@@ -19,10 +20,10 @@ const sichtbar=(b,test)=>{
  b.traverseVisible(p=>{if(test(p))teile.push(p)})
  return teile
 }
-function pose(p){
+function pose(p,soll=2){
  p.b.updateWorldMatrix(true,true)
  const teile=sichtbar(p.b,o=>o.name.startsWith('Zubehör · '))
- assert.equal(teile.length,2,p.id)
+ assert.equal(teile.length,soll,p.id)
  for(const o of teile)assert(o.matrixWorld.elements.every(Number.isFinite),p.id+' '+o.name)
  phasen++
 }
@@ -52,7 +53,7 @@ function sicht(p){
  if(hit!==glas)fehler.push([p.id,p.g.barrel,p.g.optic,'Sicht',hit?.parent.name])
  achsen++
 }
-for(const id of [...alle112,...neu120,...neu128,...neu136]){
+for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138]){
  const basis=zusammen(id)
  for(const gehaeuse of ['none','kittaktik']){
   const c={...basis,gehaeuse}
@@ -94,13 +95,17 @@ for(const id of [...alle112,...neu120,...neu128,...neu136]){
    p.fill(0);p.step({reload:true})
    const r=p.w.reload
    assert(r,id+' Nachladen')
-   for(const u of [.08,.21,.38,.5,.66,.79,.94,1.1]){p.phase(r,u);pose(p)}
+   for(const u of [.08,.21,.38,.5,.66,.79,.94,1.1]){
+    p.phase(r,u)
+    // Beide Anbauten kommen mit der neuen Bodendrohne ins Bild.
+    pose(p,id==='murmeltier'&&u===.08?0:2)
+   }
   }
  }
  const serie=benchModel(id)
  assert(!sichtbar(serie,m=>m.name.startsWith('Zubehör · ')).length,id+' Rückbau')
 }
 console.log({kombis,phasen,achsen,lichtwege,magazine,fehler:fehler.length})
-assert.equal(kombis,816)
+assert.equal(kombis,828)
 assert.equal(magazine,64)
 assert.deepEqual(fehler,[])

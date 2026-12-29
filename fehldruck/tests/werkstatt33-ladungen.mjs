@@ -1,6 +1,7 @@
 // Jede zugelassene Hauptladung mit dem neuen Zubehör, der neuen Zuführung
 // und jeder freigegebenen Laufgruppe. Auch Vorlagen mit festem Aufsatz.
 import assert from 'node:assert/strict'
+import {neu138} from '../arsenal138.js'
 import {neu136} from '../arsenal136.js'
 import {neu128} from '../arsenal128.js'
 import {neu120} from '../arsenal120.js'
@@ -19,7 +20,7 @@ function vorrat(g){
  return Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)+patronen.filter(art=>art===k).length]))
 }
 let sorten=0,varianten=0,modelle=0,sd=0
-for(const id of [...alle112,...neu120,...neu128,...neu136]){
+for(const id of [...alle112,...neu120,...neu128,...neu136,...neu138]){
  modelle++
  for(const variant of [null,...Object.keys(VARIANTS).filter(k=>VARIANTS[k].id===id)]){
   if(variant)varianten++
@@ -51,5 +52,5 @@ for(const id of [...alle112,...neu120,...neu128,...neu136]){
   }
  }
 }
-assert.deepEqual([modelle,varianten,sd],[136,6,166])
+assert.deepEqual([modelle,varianten,sd],[138,6,166])
 console.log({modelle,varianten,sd,sorten})

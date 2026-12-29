@@ -4,7 +4,7 @@ import {eyes,len,wall,add} from './space.js'
 import {noiseAt} from './soundscape.js'
 import {spur} from './swiss-verfolgung.js'
 
-const offen={chronos:49,gaemse:8,javelin:113,intervention:143,tomahawk:46,billard:38,hornisse:13,m2:167,luchs:4,nitro:147,rsh12:89,judge:62,alien:42,axe:74,af2011:70,snake:101,
+const offen={gotthard:118,murmeltier:9,chronos:49,gaemse:8,javelin:113,intervention:143,tomahawk:46,billard:38,hornisse:13,m2:167,luchs:4,nitro:147,rsh12:89,judge:62,alien:42,axe:74,af2011:70,snake:101,
  cop357:53,martini:117,tkb059:98,lemat:58,gyrojet:34,gm94:72,fg42:88,ash12:95,piat:80,calico:51,f2000:78,neostead:82,
  pistol:47,compact:44,dual:47,shield:47,eagle:55,revolver:54,mp:59,mp5:55,uzi:63,sg550:84,carbine:77,akm:91,
  lever:77,rifle:110,pump:77,double:86,rotation:82,lmg:111,gatling:119,fern:125,m82:148,

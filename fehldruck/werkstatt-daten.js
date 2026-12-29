@@ -1,3 +1,5 @@
+import {elektromagnet} from './technik138.js'
+import {ladeDauer138,kuehlDauer138,raupe138} from './arsenal138.js'
 import {funk136,zug136} from './arsenal136.js'
 import {laufDelta,aufsatzLaenge,festerVorsprung} from './arms-punkte.js'
 import {shotNoise,knallFaktor} from './schussknall.js'
@@ -27,6 +29,7 @@ function ladungen(g){
  return [hauptPatrone({variant:g.variant},g)]
 }
 function direktschaden(g,spec,sorten){
+ if(g.id==='gotthard')return elektromagnet(spec.damage,0)+'–'+elektromagnet(spec.damage,1)
  const wert=a=>a.bodyDamage??a.damage
  const text=(n,d)=>(n>1?n+' × ':'')+zahl(d)
  const n=spec.pellets,d=wert(spec)
@@ -37,14 +40,29 @@ function direktschaden(g,spec,sorten){
 }
 function daten(g,spec){
  const werte={},sorten=ladungen(g)
+ if(g.id==='murmeltier'){
+  const {limit,radius,panzer,vorrat}=raupe138(g,g.selected)
+  werte.Takt=ms(werkstattTakt(g,spec))
+  werte.Funkradius=radius+' m'
+  werte.Einsatzzeit=limit+' s'
+  werte.Rumpf=panzer+' TP'
+  werte.Modulvorrat=vorrat+' Schuss'
+  return werte
+ }
+ if(g.id==='gotthard'){
+  werte.Vollladung=ms(ladeDauer138(g))
+  werte.Abkühlpause=ms(kuehlDauer138(g))
+ }
  if(g.id==='gaemse'){
   const {weite,tempo}=zug136(g)
+  werte.Takt=ms(werkstattTakt(g,spec))
   werte.Seillänge=weite+' m'
   werte.Seilzug=tempo+' m/s'
   return werte
  }
  if(g.id==='hornisse'){
   const {limit,radius}=funk136(g)
+  werte.Takt=ms(werkstattTakt(g,spec))
   werte.Flugradius=radius+' m'
   werte.Flugzeit=limit+' s'
   return werte

@@ -1,9 +1,11 @@
 import {PI,K,coal,iron,steel,brass,cyl,rod,bevel,box,ring,screw} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
+import {details138} from './werkstatt-138.js'
 import {details136} from './werkstatt-136.js'
 
 // Gehäusebreite am Aufnahmepunkt, Höhe, Tiefe und Teilung der Anzeige.
 const lager={
+ murmeltier:[150,0,-39,6],gotthard:[40,6,-97,8],
  chronos:[21,10,-59,5],gaemse:[34,11,-54,6],javelin:[114,66,-92,8],
  intervention:[32,6,-153,7],tomahawk:[19,-8,-53,1],billard:[34,19,-95,5],
  hornisse:[128,-1,-39,5],m2:[56,8,-239,8]
@@ -13,7 +15,7 @@ export function kit136(f,{riegel}){
  const {a,q,t}=f,{id}=a,[x,y,z,n]=lager[id],l=Math.max(48,n*8+10)
  const c=f.c=t?0x263842:0x816c47,ak=f.akzent=t?0x67f4df:0xffc055
  for(const s of [-1,1]){
-  const rand=s>0?(id==='hornisse'?41:id==='javelin'?67:x):x
+  const rand=s>0?(id==='murmeltier'?48:id==='hornisse'?41:id==='javelin'?67:x):x
   bevel(q,c,s*rand,y-5,z,12,32,l+18,6)
   for(const d of [-1,1])screw(q,s*(rand+6),y,z+d*(l/2+3),3.1)
   for(let i=0;i<(t?6:3);i++)box(q,t?iron:steel,s*(rand+6),y-12,z+(i-(t?2.5:1))*7,3,9,4,.33)
@@ -24,7 +26,7 @@ export function kit136(f,{riegel}){
  riegel(f,x+7,y-(rund?26:13),z)
  if(!t)return
  f.detailBau=(_,neu)=>{
-  const p=neu(q,details136[id].options[1].label,-x-8,y+1,z)
+  const p=neu(q,(details136[id]??details138[id]).options[1].label,-x-8,y+1,z)
   if(rund){
    bevel(p,K,0,0,0,9,34,35,6)
    ring(p,iron,-5,0,0,14,2,0,PI/2)
@@ -44,6 +46,8 @@ export function kit136(f,{riegel}){
    const w=v.waffe
    let anzahl=n
    switch(id){
+   case 'murmeltier':anzahl=n*v.akku138;break
+   case 'gotthard':anzahl=n*v.ladung138;break
    case 'chronos':anzahl=w.marken136?.length||n*g.mag/v.cap;break
    case 'gaemse':if(w.seil136)anzahl=1+Math.floor((v.t-w.seil136.start)*9)%n;break
    case 'javelin':anzahl=w.sucher136?n*w.sucher136.fortschritt:g.mag?n:0;break
@@ -69,6 +73,16 @@ function achse(p,y,z,r,name){
  return rad
 }
 const mechanik={
+ murmeltier(p){
+  const q=achse(p,3,-30,8,'Murmeltier · Akkustand')
+  rod(q,brass,[0,0,0],[0,0,10],2)
+  return (g,v)=>{q.rotation.x=2.45*(1-v.akku138)}
+ },
+ gotthard(p){
+  const q=teil(p,'Gotthard · Ladekontakt',-9,-7,-28)
+  box(q,brass,0,0,0,5,5,7)
+  return (g,v)=>{q.position.z=-28+56*v.ladung138}
+ },
  chronos(p,a){
   // Die Klinke läuft in einer Nut über den fünf Fokusmarken.
   bevel(p,iron,0,9,0,9,6,44,2)

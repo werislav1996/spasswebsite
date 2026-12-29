@@ -1,3 +1,4 @@
+import {arsenal138} from './arsenal138.js'
 import {arsenal136} from './arsenal136.js'
 import {arsenal128} from './arsenal128.js'
 import {arsenal120} from './arsenal120.js'
@@ -112,5 +113,5 @@ export const arsenal100={
 }
 // Die Ausgabe 100 bleibt als eigener Filter und für alte Munitionsprofile erhalten.
 export const neu100=Object.keys(arsenal100)
-Object.assign(arsenal100,arsenal112,arsenal120,arsenal128,arsenal136)
+Object.assign(arsenal100,arsenal112,arsenal120,arsenal128,arsenal136,arsenal138)
 export const modelleAb64=Object.keys(arsenal100)

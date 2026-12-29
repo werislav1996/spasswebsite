@@ -158,7 +158,7 @@ export function fireZone(s,a,src,emit){
  const gas=a.load==='gas',kind=gas?'gas':'fire',radius=zonenRadius({kind,id:a.id})
  const zones=s.fireZones??=[]
  const old=zones.find(z=>z.kind===kind&&zonenRadius(z)===radius&&len(z,src)<radius*.73&&clear(s,z,src,.001))
- const until=s.t+(gas?5.1:a.id==='werfer'?3:1.55)
+ const until=s.t+(gas?5.1:a.id==='werfer'?3:a.id==='flamer'&&a.boden138?4:1.55)
  const origin={owner:'player',id:a.id,...(a.carrier?{carrier:a.carrier}:{}),load:a.load||'normal',variant:a.variant??null,
   serial:a.serial??0,hand:a.hand||'R',until}
  if(!gas&&a.id==='werfer'){
@@ -241,7 +241,7 @@ function moveFront(s,q,dt,emit,active,injure,beam=q){
   if(beam!==q)continue
   const src=add(beam.origin,v,beam.stops[j])
   if(h.body.brand)impact(s,h,quelle,emit,false)
-  if(h.body.floor||['wood','paper','concrete'].includes(h.body.mat))fireZone(s,quelle,src,emit)
+  if(h.body.floor||['wood','paper','concrete'].includes(h.body.mat))fireZone(s,h.body.floor?{...quelle,boden138:true}:quelle,src,emit)
   if(j===(beam.stops.length-1)/2||j%4===0)emit({type:'flameContact',pos:src,dir:v})
  }
  if(from<end)for(const e of s.enemies){
@@ -320,7 +320,7 @@ export function validEffects(s,inMap,validLoad){
   if(b.tail===undefined)return true
   const q=b.tail
   return !!q&&!q.tail&&source(q)&&fiery(q)&&brandstärke(q)<brandstärke(b)&&
-   between(q.until,b.until,s.t+(zone?1.551:2.401))&&
+   between(q.until,b.until,s.t+(zone?q.id==='flamer'?4.001:1.551:2.401))&&
    (zone?q.kind==='fire'&&point(q)&&q.x===b.x&&q.y===b.y&&q.z===b.z:point(q.source)&&branddaten(q))
  }
  const beam=(q,b)=>b&&point(b.origin)&&Number.isFinite(b.yaw)&&between(b.pitch,-1.7,1.7)&&b.alt===q.alt&&
@@ -354,7 +354,7 @@ export function validEffects(s,inMap,validLoad){
   const count={fire:0,gas:0}
   for(const z of s.fireZones){
    if(!point(z)||!source(z)||!validTail(z,true)||!Object.hasOwn(limits,z.kind)||++count[z.kind]>limits[z.kind]||
-      (z.kind==='gas'?z.load!=='gas':!fiery(z))||!between(z.until,0,s.t+(z.kind==='gas'?5.101:z.id==='werfer'?3.001:1.551))||
+      (z.kind==='gas'?z.load!=='gas':!fiery(z))||!between(z.until,0,s.t+(z.kind==='gas'?5.101:z.id==='werfer'?3.001:z.id==='flamer'?4.001:1.551))||
       !between(z.next,0,s.t+.101))return false
   }
  }

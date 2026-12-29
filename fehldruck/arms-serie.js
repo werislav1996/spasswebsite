@@ -456,7 +456,11 @@ function gurtwaffe(a,{ironSights,witness}){
   box(a.temperatur,0xff6229,0,0,-110,5,11,221);
  }
  ironSights(g,9,-front+94,84);box(g,iron,0,40,-front+94,19,69,22);
- rohr(g,13,m60?497:646,front,m60?17:21);
+ if(m60)rohr(g,13,497,front,17);
+ else{
+  a.lauf=teil(g,'Laufgruppe');
+  rohr(a.lauf,13,286,front,21);
+ }
  schloss(a,42,3,-74,83);
  standard(a,witness,m60?60:50,-45,-174);
  a.patronen=[];

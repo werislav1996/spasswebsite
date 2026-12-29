@@ -1,3 +1,4 @@
+import {feldpose138,feldhand138} from './arms-feld138.js'
 import {doppel128} from './arms-128-daten.js'
 import {zubehoerBild} from './arms-zubehoer33.js'
 import {kitSchale,kitPose,kitHand} from './arms-kitpose29d.js'
@@ -521,14 +522,14 @@ function mount(rig,s,a,view){
   const loadRoll=id==='pump'||id==='spas'?-1.18:id==='revolver'?.58:id==='lever'?.94:id==='double'?.29:id==='lmg'||id==='gatling'?-.24:id==='quad'?-.28:id==='nail'?.53:a.mag?(short?-.48:-.53):.76;
   const present=a.mag?loading:0;
   const seat=loading*pulse(rp,.63,.685,.69,.76);
-  const flash=!['hornisse','gaemse','luchs','compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
+  const flash=!['murmeltier','hornisse','gaemse','luchs','compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
     (age<.028||mostRecent.serial!==a.seen&&age<.068);
   const rest=free*(short?-.049:-.023);
   body.visible=reach<.96;
   const hipX=dual?(['mp','mp5','mp7'].includes(id)?226:191):short?139:id==='bow'?123:151;
-  const hipY=id==='javelin'?-223:id==='m2'?-187:id==='hornisse'?-182:id==='quad'?-251:id==='gatling'?-187:short?-113:scope||id==='lmg'||id==='rocket'?-166:id==='bar'?-62:-149;
-  const hipZ=id==='javelin'?-576:id==='intervention'?-475:id==='m2'?-487:id==='quad'?-582:id==='gatling'?-426:id==='sechser'?-434:id==='rotation'?-458:id==='eagle'?-398:id==='compact'?-310:id==='bar'?-335:short?-369:id==='fern'?-463:id==='flamer'?-427:id==='m82'?-482:id==='sg550'||id==='akm'?-416:-373;
-  const adsZ=id==='javelin'?-394:id==='m2'?-334:id==='quad'?-521:id==='gatling'?-352:dual?(short?-336:-406):scope?-212:short?-325:id==='mp5'?-261:id==='fern'?-367:id==='m82'?-389:id==='sechser'||id==='rotation'?-346:-284;
+  const hipY=id==='murmeltier'?-212:id==='gotthard'?-167:id==='javelin'?-223:id==='m2'?-187:id==='hornisse'?-182:id==='quad'?-251:id==='gatling'?-187:short?-113:scope||id==='lmg'||id==='rocket'?-166:id==='bar'?-62:-149;
+  const hipZ=id==='murmeltier'?-443:id==='gotthard'?-462:id==='javelin'?-576:id==='intervention'?-475:id==='m2'?-487:id==='quad'?-582:id==='gatling'?-426:id==='sechser'?-434:id==='rotation'?-458:id==='eagle'?-398:id==='compact'?-310:id==='bar'?-335:short?-369:id==='fern'?-463:id==='flamer'?-427:id==='m82'?-482:id==='sg550'||id==='akm'?-416:-373;
+  const adsZ=id==='murmeltier'?-334:id==='gotthard'?-319:id==='javelin'?-394:id==='m2'?-334:id==='quad'?-521:id==='gatling'?-352:dual?(short?-336:-406):scope?-212:short?-325:id==='mp5'?-261:id==='fern'?-367:id==='m82'?-389:id==='sechser'||id==='rotation'?-346:-284;
   const fitting=(1-fit)*free;
   const pushed=(1-.5*(w.brace||0))*(short?14:20)*compression*amount*(.76+.057*spec.kick)+rock*spec.kick*1.34;
   const handGuard=clamp(w.near)*(1-loading);
@@ -826,7 +827,7 @@ function mount(rig,s,a,view){
       }
     }
   }
-  const anim={drohne136:s.drohne136,waffe:w,rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
+  const anim={fahrzeug138:s.boden138,drohne136:s.drohne136,waffe:w,rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
   // Die letzte Hülse der Vierergruppe kann erst nach dem nächsten
   // Schuss austreten. Die Klappe bleibt bis zu ihrem Auswurf offen.
   if(id==='f2000'){
@@ -925,6 +926,7 @@ function mount(rig,s,a,view){
     a.laser.position.z=z+((g.gehaeuse==='modern29c'||g.gehaeuse==='frei29c'||kitStufe(g))?teil.position.z-start:0);
     a.points.laser.position.z=a.laser.position.z;
   }
+  feldpose138(a,g,anim);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   body.updateMatrixWorld(true);
   track(main.g,body,side*3,-66,8,-.13,0,0);
@@ -1038,6 +1040,7 @@ function mount(rig,s,a,view){
   if(a.mp29&&(ist29a(g.gehaeuse)||(a.id==='mp7'||a.id==='fmg9')&&a.rahmenAktiv?.userData.kit))handMP29(a,g,anim,main,off,track);
   kitHand(a,g,anim,main,off,track);
   if(anim.freiKontakt)handFrei32(a,anim,main,off,track);
+  feldhand138(a,g,anim,off,track);
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
   if(reload){
     // Vor dem Entriegeln aus dem Bügel, erst nach dem Verschliessen zurück.
@@ -1107,7 +1110,7 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
     if(pair)copy.position.set(37*a.side,68*a.side,-65*a.side);
     if(id==='shield'){
       const guard=copy.getObjectByName('Schutzplatte');
-      guard.position.set(cased?44:159,-12,-248);guard.rotation.set(0,PI*.5,0);
+      if(guard){guard.position.set(cased?44:159,-12,-248);guard.rotation.set(0,PI*.5,0);}
       copy.position.z=75;
     }
     base.add(copy);

@@ -1,3 +1,4 @@
+import {kits138,details138} from './werkstatt-138.js'
 import {kits136,details136} from './werkstatt-136.js'
 import {kits128,details128} from './werkstatt-128.js'
 import {details35} from './werkstatt-35.js'
@@ -14,9 +15,9 @@ import {details32d} from './werkstatt-32d.js'
 export {ids29d,ids29e,ids29f,ids29g,ids29h}
 export {kitStufe} from './werkstatt-29d.js'
 const nachruestteile={...details32c,...details35,...details32d}
-export const kitDetails={...details32,...details32b,...nachruestteile,...details120,...details128,...details136}
+export const kitDetails={...details32,...details32b,...nachruestteile,...details120,...details128,...details136,...details138}
 export const hatDetail=id=>Object.hasOwn(kitDetails,id)
-export const kits={...kits29d,...kits29e,...kits29fgh,...kits32b,...kits120,...kits128,...kits136}
+export const kits={...kits29d,...kits29e,...kits29fgh,...kits32b,...kits120,...kits128,...kits136,...kits138}
 // Nur die Vorlage legt die neuen Beschläge automatisch an. Beim
 // manuellen Umbau und beim Laden alter Entwürfe bleibt die Serienform.
 for(const [id,detail] of Object.entries(nachruestteile)){
@@ -24,8 +25,8 @@ for(const [id,detail] of Object.entries(nachruestteile)){
  kits[id]={...kits[id],kittaktik:{...k,text:k.text+' '+detail.options.at(-1).hint,teile:{...k.teile,detail:'plus'}}}
 }
 export const kitIds=Object.keys(kits)
-export const kitRunden={'136':Object.keys(kits136),'128':Object.keys(kits128),'120':Object.keys(kits120),'32b':ids32b,'29h':ids29h,'29g':ids29g,'29f':ids29f,'29e':ids29e,'29d':ids29d}
-const versionen=new Map(Object.entries(kitRunden).flatMap(([k,ids])=>ids.map(id=>[id,k==='136'?'Arsenal 136':k==='128'?'Arsenal 128':k==='120'?'Arsenal 120':k[0]+'.'+k.slice(1)])))
+export const kitRunden={'138':Object.keys(kits138),'136':Object.keys(kits136),'128':Object.keys(kits128),'120':Object.keys(kits120),'32b':ids32b,'29h':ids29h,'29g':ids29g,'29f':ids29f,'29e':ids29e,'29d':ids29d}
+const versionen=new Map(Object.entries(kitRunden).flatMap(([k,ids])=>ids.map(id=>[id,k==='138'?'Arsenal 138':k==='136'?'Arsenal 136':k==='128'?'Arsenal 128':k==='120'?'Arsenal 120':k[0]+'.'+k.slice(1)])))
 export const kitVersion=id=>versionen.get(id)
 export const kitTraeger=id=>traeger29d(id)||traeger29e(id)||Object.hasOwn(modul33,id)
 const bisher=(id,...args)=>(Object.hasOwn(kits29fgh,id)?teile29fgh:Object.hasOwn(kits29e,id)?teile29e:teile29d)(id,...args)

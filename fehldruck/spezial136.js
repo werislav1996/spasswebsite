@@ -1,4 +1,5 @@
 // Der Zustand gehört zum laufenden Einsatz. Die Werkstatt speichert nur Teile.
+import {andocken138,bodenBlick138,bodenGueltig138,heimweg138,route138,rueckruf138,spur138,steuerung138} from './bodendrohne138.js'
 import {add,angle,clamp,eyes,face,len,vec,wall,smokeFree} from './space.js'
 import {fahrzeugMasse,vorOrt} from './swiss-fahrzeugrahmen.js'
 import {funk136} from './arsenal136.js'
@@ -59,13 +60,17 @@ export function erfassen136(s,dt,emit){
  }
  const vorher=gleich(z,alt)?alt.fortschritt:0
  const fortschritt=clamp(vorher+dt/(g.zubehoer==='sensor'?.35:.65))
- w.sucher136={...z,sicht:t,fortschritt}
+ const stabil=fortschritt===1&&z.wagen!=null?
+  clamp((vorher===1?alt.stabil??0:0)+dt/(g.zubehoer==='sensor'?.5:.8)):0
+ w.sucher136={...z,sicht:t,fortschritt,stabil}
+ if(stabil===1&&alt?.stabil!==1)griff(s,emit,g.id,'erfasst')
  if(fortschritt===1&&vorher<1)griff(s,emit,g.id,'erfasst')
 }
 const inLuft=s=>s.projectiles?.find(q=>q.item==='javelin'&&q.serial===s.kamera136)
 const letzteRakete=s=>s.projectiles?.findLast(q=>q.item==='javelin')
 export function kamera136(s){
  if(!s.p?.hp||s.sw?.seat||s.w?.outgoing)return null
+ if(s.boden138)return bodenBlick138(s)
  const d=s.drohne136
  if(d&&waffe(s)?.id==='hornisse')return {...d,art:'fpv',fov:78}
  if(s.kamera136==null||waffe(s)?.id!=='javelin')return null
@@ -74,7 +79,7 @@ export function kamera136(s){
  return {...kopie(q),yaw:Math.atan2(q.vx,-q.vz),pitch:Math.atan2(q.vy,Math.hypot(q.vx,q.vz)),art:'lenk',fov:79}
 }
 export function schussbereit136(s,g,emit){
- return !(s.drohne136||s.kamera136!=null&&inLuft(s))
+ return !(s.boden138||s.drohne136||s.kamera136!=null&&inLuft(s))
 }
 export function zusatz136(s,g,emit){
  const {id}=g,{w,p,t}=s
@@ -102,8 +107,9 @@ export function startDrohne(s,a,emit){
  const g=waffe(s),p=s.p
  s.drohne136={...kopie(a.origin),start:kopie(a.origin),yaw:p.yaw,pitch:p.pitch,zeit:0,serial:a.serial,
   ...funk136(g),
-  spion:!!s.w.spion136,load:a.load,bereit:false}
- hinweis(emit,'FPV · Bewegen und blicken · B markieren · Nachladen beendet')
+  spion:!!s.w.spion136,load:a.load,bereit:false,
+  ...(s.w.spion136?{route:[kopie(a.origin)],heim:false,strecke:0}:{})}
+ hinweis(emit,s.w.spion136?'Aufklärung · B markieren · R Rückruf':'Angriff · B markieren · Feuer zündet')
 }
 function trennen(s,emit,text){
  delete s.drohne136;delete s.kamera136
@@ -111,13 +117,16 @@ function trennen(s,emit,text){
  if(text)hinweis(emit,text)
 }
 export function steuern136(s,i,dt,emit){
+ if(s.boden138)return steuerung138(s,i,emit)
  if(!s.drohne136&&s.kamera136==null)return i
  const d=s.drohne136,wechsel=i.slot!=null||i.wheel
- if(!kamera136(s)||i.cancel||wechsel||!d&&i.alt||i.reload){
+ if(!kamera136(s)||i.cancel||wechsel||!d&&i.alt||i.reload&&!d?.spion){
   trennen(s,emit)
   return {slot:i.slot,wheel:i.wheel,inputLocked:true}
  }
  if(!d)return {inputLocked:true}
+ if(d.spion&&i.reload)rueckruf138(d,emit)
+ if(d.heim)return {inputLocked:true}
  d.yaw=angle(d.yaw+(i.dx||0)*.83);d.pitch=clamp(d.pitch+(i.dy||0)*.83,-1.48,1.48)
  if(!i.fire&&!i.pressed)d.bereit=true
  const ausloesen=d.bereit&&i.pressed&&d.zeit>.22
@@ -142,6 +151,29 @@ export function flugDrohne(s,dt,emit,aimHit,contactHit,inMap){
  if(!kamera136(s)){trennen(s,emit);return}
  d.zeit+=dt
  if(d.zeit>=d.limit){trennen(s,emit,'Hornisse · Akku leer');return}
+ // Alte Kontrollpunkte haben nur den Startpunkt. Auf dem direkten Heimweg
+ // schützen dieselben Hindernisse wie beim manuellen Flug vor Wandsprüngen.
+ if(d.spion&&!d.route){
+  d.strecke=len(d.start,d);d.heim??=false
+  const delta=differenz(d.start,d),n=Math.ceil(d.strecke)+1
+  d.route=Array.from({length:n},(_,j)=>add(d.start,delta,j/n))
+ }
+ if(d.spion&&!d.heim&&(d.zeit+(d.strecke||len(d,d.start))/14+.24>d.limit||d.route.length>=500))rueckruf138(d,emit)
+ if(d.heim){
+  const ziel=heimweg138(d),abstand=len(d,ziel)
+  if(d.route.length===1&&abstand<.064){
+   andocken138(s,d,'hornisse',emit);trennen(s,emit);return
+  }
+  const dir=einheit(differenz(d,ziel)),weg=Math.min(15*dt,abstand)
+  d.yaw=angle(d.yaw+clamp(angle(face(d,ziel)-d.yaw),-dt*6,dt*6))
+  d.pitch+=clamp(Math.asin(dir.y)-d.pitch,-dt*4,dt*4)
+  d.pitch=clamp(d.pitch,-1.48,1.48)
+  if(wall(s,d,dir,weg).body){
+   d.heim=false;delete d.schub
+   hinweis(emit,'Rückweg blockiert · manuell fliegen')
+  }else Object.assign(d,add(d,dir,weg))
+  return
+ }
  const v=d.schub??{x:0,y:0,z:0},weg=norm(v)*dt
  const dir=weg?einheit(v):vec(d.yaw,d.pitch)
  const hit=aimHit(s,d,dir,weg+.13)
@@ -153,8 +185,13 @@ export function flugDrohne(s,dt,emit,aimHit,contactHit,inMap){
  }
  if(weg&&!hit.body&&!hit.victim){
   const p=add(d,v,dt)
-  if(len(d.start,p)>d.radius||!inMap(s,p)){trennen(s,emit,'Hornisse · Funkkontakt verloren');return}
+  if(len(d.start,p)>d.radius||!inMap(s,p)){
+   if(d.spion)rueckruf138(d,emit)
+   else trennen(s,emit,'Hornisse · Funkkontakt verloren')
+   return
+  }
   Object.assign(d,p)
+  if(d.spion)spur138(d)
  }
 }
 export const seitenwind136=s=>s.sw?.n===9?1.1:s.sw?.n===13?-.79:0
@@ -176,6 +213,7 @@ export function abflug136(s,a,origin,target,start){
   const z=w.sucher136
   const ziel=z?.fortschritt===1&&zielpunkt(s,z)
   if(ziel)start.ziel136=z.wagen!=null?{wagen:z.wagen}:{id:z.id,generation:z.generation}
+  if(ziel&&z.wagen!=null&&z.stabil===1)start.stabil138=true
   const ende=ziel||target
   start.ende136=kopie(ende)
   const d=len(origin,ende)
@@ -186,11 +224,38 @@ export function abflug136(s,a,origin,target,start){
  }
  return target
 }
-export function kurs136(s,q,dt){
+// Ein sichtbarer Täuschwurf pro Abwehrzyklus. Die zweite Erfassungsstufe,
+// ein freier Schuss und ein gestörtes Bordgerät lassen ihn wirkungslos.
+export function abwehrBereit138(s,id){
+ if(id==null)return false
+ const v=fahrzeuge(s).find(v=>v.id===id)
+ return lebt(s,v)&&['heli','apc','tank'].includes(v.kind)&&!(v.empBis>s.t)&&!v.waffenausfall&&
+  !s.abwehr138?.some(a=>a.id===id&&a.bis>s.t)
+}
+function taeuschen(s,q,emit){
+ const id=q.ziel136?.wagen
+ if(q.stabil138||q.load==='emp'||id==null||q.weite136<19||q.age<.10||!abwehrBereit138(s,id))return
+ const distanz=len(q,q.ende136)
+ if(distanz>36||distanz<10)return
+ s.abwehr138=(s.abwehr138||[]).filter(a=>a.bis>s.t)
+ s.abwehr138.push({id,bis:s.t+12})
+ const von=kopie(q.ende136),seite=vec(face(q,von)+Math.PI/2),ziel=add(von,seite,q.serial%2?7:-7)
+ ziel.y+=4.3
+ delete q.ziel136
+ q.ende136=ziel
+ for(const i of [.18,.47,.78,1]){
+  const pos=add(von,differenz(von,ziel),i)
+  emit({type:'impact',mat:'metal',pos,force:8})
+  emit({type:'trace',load:'tracer',id:'javelin',start:von,end:pos})
+ }
+ emit({type:'sound',name:'hiss',pos:von})
+ hinweis(emit,'Täuschkörper · Abwehr lädt 12 s')
+}
+export function kurs136(s,q,dt,emit=()=>{}){
  if(q.item==='intervention')q.vx+=q.wind136*dt
  if(q.item!=='javelin')return
  const aktuell=q.ziel136&&zielpunkt(s,q.ziel136)
- if(aktuell)q.ende136=aktuell
+ if(aktuell){q.ende136=aktuell;taeuschen(s,q,emit)}
  const d=differenz(q,q.ende136),rest=Math.hypot(d.x,d.z)
  // Der Bogen fällt auf den letzten Metern zum Ziel zurück. Die Kollision
  // wird weiterhin auf jedem Teilstück gegen Decken und Wände geprüft.
@@ -214,8 +279,13 @@ export function abprall136(q,hit,v,n){
 
 export function flugstand136(s,xyz){
  const {w,t,drohne136:d}=s
+ if(!bodenGueltig138(s,xyz))return false
  const liegt=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b
  const punkt=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k]))
+ if(s.abwehr138!==undefined&&(!Array.isArray(s.abwehr138)||s.abwehr138.length>64||
+  !s.abwehr138.every(a=>a&&liegt(a.bis,0,t+12.01)&&fahrzeuge(s).some(v=>v.id===a.id))))return false
+ if(s.projectiles?.some(q=>q.item==='javelin'&&q.stabil138!=null&&q.stabil138!==true))return false
+ if(w.sucher136?.stabil!=null&&!liegt(w.sucher136.stabil,0,1))return false
  if([w.flach136,w.direkt136,w.spion136].some(k=>k!==undefined&&typeof k!=='boolean'))return false
  if(w.null136!==undefined&&(!Number.isInteger(w.null136)||!liegt(w.null136,1,188)))return false
  if(w.einschlag136!==undefined&&(!punkt(w.einschlag136)||!liegt(w.einschlag136.bis,0,t+2.26)))return false
@@ -226,6 +296,7 @@ export function flugstand136(s,xyz){
  if(d===undefined)return true
  const g=waffe(s)
  return !!(g?.id==='hornisse'&&d&&punkt(d)&&punkt(d.start)&&xyz(d.start)&&
+  (d.route===undefined?d.heim===undefined:d.spion&&route138(d,xyz))&&
   d.radius===funk136(g).radius&&d.limit===funk136(g).limit&&
   liegt(d.zeit,0,d.limit)&&liegt(len(d,d.start),0,d.radius+.001)&&liegt(d.yaw,-Math.PI,Math.PI)&&liegt(d.pitch,-1.49,1.49)&&
   ['normal','emp'].includes(d.load)&&typeof d.spion==='boolean'&&typeof d.bereit==='boolean'&&

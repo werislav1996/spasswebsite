@@ -1,4 +1,6 @@
 // Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
+import {linsenbild,linsensteuerung} from './technik138.js'
+import {absetzen138} from './bodendrohne138.js'
 import {kamera136} from './spezial136.js'
 import {vec,add,eyes,wall,clear,clamp} from './space.js'
 import {schnitt120,masse120,arsenal120} from './arsenal120.js'
@@ -32,6 +34,8 @@ export function rakete(s){
   s.projectiles?.find(q=>q.item==='tvrocket'&&!q.frei):null
 }
 export function sensor(s){
+ if(s.monitor138)return linsenbild(s)
+ if(s.boden138?.zeit<absetzen138)return null
  const neu=kamera136(s)
  if(neu)return neu
  const q=rakete(s)
@@ -43,6 +47,7 @@ export function sensor(s){
  return null
 }
 export function lenke(s,i){
+ if(s.monitor138)return linsensteuerung(s,i)
  const q=rakete(s)
  if(!q)return i
  if(i.alt||i.cancel||i.slot!=null||i.wheel){
@@ -67,7 +72,7 @@ export function zusatz(s,g,emit){
   w.hoch120=!w.hoch120;text=w.hoch120?'Hoher Bogen':'Flacher Bogen'
  }else if(id==='sticky'){
   if(s.haft120?.length)w.zuenden120=true
-  text=w.zuenden120?'Haftladungen gezündet':'Keine Haftladung gesetzt'
+  text=w.zuenden120?(w.wahl138>0?'Einzelzündung':'Haftladungen gezündet'):'Keine Haftladung gesetzt'
  }else if(id==='saw'){
   w.motor120=!w.motor120&&g.mag>0
   text=w.motor120?'Motor läuft':'Motor aus'
@@ -103,7 +108,8 @@ export function bogenlinie(s,von){
 export function anzeige120(s,g,c,w,h,project,text,muzzle){
  const {id}=g,m=w/2,y=h/2,farbe='#76e4d0'
  const fern=sensor(s)
- if(fern?.art==='fpv'||fern?.art==='lenk')return
+ if(fern?.art==='bolzen')return
+ if(fern?.art==='fpv'||fern?.art==='lenk'||fern?.art==='kette')return
  c.save()
  if(fern){
   const tv=fern.art==='tv',r=Math.min(m,y)*.63

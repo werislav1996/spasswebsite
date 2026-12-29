@@ -1,3 +1,4 @@
+import {zusatzText138,zuender138} from './technik138.js'
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
 import {mitLaser,mitLicht,gedaempft} from './werkstatt-teile.js'
 import {handtaste} from './arsenal100-mechanik.js'
@@ -37,7 +38,11 @@ export function waffenAktion(s){
  if(s.held||s.transit)return null
  const wait=!!(s.pose||w.mode||w.install||w.reload||w.outgoing||w.switchUnder||w.swing||w.contact||t<w.ready)
  const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
+ if(s.fahrt138)return eintrag('alt','hook','Loslassen')
+ if(s.monitor138)return eintrag('alt','lock','Kamera aus')
+ if(g.abgestellt138)return alt('shield','Einpacken')
  if(w.seil136)return eintrag('alt','hook','Seil lösen')
+ if(s.boden138)return eintrag('alt','lock',['Nachtsicht','Wärmebild','Normalbild'][s.boden138.modus]||'Sicht')
  if(s.drohne136)return eintrag('alt','lock','Markieren')
  if(s.kamera136!=null)return eintrag('alt','rocket','Kamera aus')
  if(id==='chronos')return alt('lock','Fokus')
@@ -54,7 +59,7 @@ export function waffenAktion(s){
  if(g.akimbo&&handtaste(id))return alt('both',g.handwahl?'Wechsel':'Getrennt')
  if(id==='corner')return alt('swap',['Links','Rechts','Gerade'][w.winkel120||0])
  if(id==='tvrocket')return s.projectiles?.some(q=>q.item==='tvrocket'&&!q.frei)?eintrag('alt','rocket','Kamera aus',false):null
- if(id==='sticky')return alt('grenade','Zünden · '+(s.haft120?.length||0),!s.haft120?.length)
+ if(id==='sticky')return alt('grenade',w.wahl138>0?zuender138(s):'Zünden · '+(s.haft120?.length||0),!s.haft120?.length)
  if(id==='saw')return alt('rotor',w.motor120?'Motor aus':'Anlassen')
  if(id==='blade'||id==='throwing')return alt('swap','Hieb')
  if(id==='mortar')return alt('swap',w.hoch120?'Flach':'Hoch')
@@ -64,6 +69,7 @@ export function waffenAktion(s){
  if(id==='ksg')return eintrag('alt','swap',g.ksg.wechsel!=null?'Abbrechen':g.ksg.aktiv?'Röhre A':'Röhre B',s.pose||w.install||w.outgoing||t<w.ready)
  if(id==='quad')return alt('lock',!suchbar(g)?'Nur frei':g.seek?'Frei':'Erfassen',!suchbar(g))
  if(id==='judge')return alt('swap','Kammer',g.mag<2&&(!g.akimbo||g.left<2))
+ if(id==='luchs'&&s.linse138&&w.bolzen138===1)return alt('lock','Livebild')
  if(id==='luchs')return alt('swap',g.fireMode==='pump'?'Halbauto':'Handhebel')
  if(id==='sechser')return alt('swap','Kammer',g.mag<2)
  if(id==='harpoon')return alt('hook','Einholen',!s.harpunen?.some(q=>q.bis>t))
@@ -90,7 +96,13 @@ export function waffenAktion(s){
 export function laufAktion(s){
  if(s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv)return null
  const g=current(s.w)
- if(!g.under||s.sw?.seat||s.held||s.transit)return null
+ if(s.sw?.seat||s.held||s.transit)return null
+ if(!g.under){
+  const text=zusatzText138(s,g)
+  if(!text)return null
+  const icon={shield:'shield',luchs:'swap',gaemse:'hook',harpoon:'hook',sticky:'grenade'}[g.id]||'swap'
+  return eintrag('under',icon,text,s.pose||s.w.reload||s.w.lauf138||s.w.install||s.w.inspect||s.w.outgoing)
+ }
  const werfer=g.support==='werfer',an=g.under.active
  return eintrag('under',an?'upper':werfer?'lower':'scatter',an?'Gewehr':werfer?'Werfer':g.support==='flamme'?'Flamme':'Schrot',s.pose||!unterWechsel(s.w,s.t))
 }
