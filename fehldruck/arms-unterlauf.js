@@ -1,3 +1,4 @@
+import {kitStufe} from './werkstatt-29d.js';
 import {ladephase} from './arms-zeit.js';
 // Alle Wege werden in der lokalen Schienenbasis ausgewertet, auch beim
 // Wiederaufnehmen mitten in der Aktion. Es gibt keine zweite Animationsuhr.
@@ -240,15 +241,18 @@ function autoLaden(m,r,u,age,state){
 // Die frühere Konfiguration gilt in der Simulation bis zur Verriegelung.
 function montagemodell(a,g,view){
  const {install}=view;
- if(!a.module)return;
+ const kit=install&&(kitStufe(install.before)||kitStufe(install.after));
+ if(!a.module&&!kit&&!a.kitMontage)return;
+ a.kitMontage=!!kit;
  // Eine abgebrochene Bewegung hinterlässt nie einen versetzten Aufsatz.
  for(const teil of Object.values(a.supports)){
   teil.position.fromArray(teil.userData.sitz);teil.rotation.set(0,0,0);
  }
- if(a.selector){a.selector.rotation.z=0;a.selector.position.y=-18}
+ if(a.module&&a.selector){a.selector.rotation.z=0;a.selector.position.y=-18}
  if(!install||install.before.support===install.after.support)return;
  const {phase,before,after}=install,alt=a.supports[before.support],neu=a.supports[after.support];
- const start=install.magPhase!=null?.34:0;
+ const neueSchiene=kitStufe(after)&&before.gehaeuse!==after.gehaeuse&&!alt;
+ const start=neueSchiene?.43:install.magPhase!=null?.34:0;
  const u=phase>.69?phase:.69*clamp((phase-start)/(.69-start));
  if(alt)alt.visible=neu?u<.35:u<.59;
  if(neu)neu.visible=u>(alt?.35:.03);
@@ -261,7 +265,7 @@ function montagemodell(a,g,view){
  teil.position.y-=346*weg;
  teil.position.z-=42*kurve;
  teil.rotation.set(-.215*kurve,.29*kurve,-.12*kurve);
- return {teil,m:a.module[key],u};
+ return {teil,m:a.module?.[key],u};
 }
 export function unterPose(a,g,w,t,v){
  const {body}=a;
@@ -329,7 +333,8 @@ export function unterHand(a,g,v,main,off,track){
  if(g.akimbo)return;
  if(view.install&&v.anbau){
   const {teil,m,u}=v.anbau;
-  track(off.g,teil,m?-29:-8,m?-51:-34,m?-124:0,.11,.39,m?1.22:.19,welle(u,.012,.091,.69,.879));
+  const z=m?-124:teil===a.supports.bipod?a.bipod[0].position.z:0;
+  track(off.g,teil,m?-29:-8,m?-51:-34,z,.11,.39,m?1.22:.19,welle(u,.012,.091,.69,.879));
   return;
  }
  if(!n)return;

@@ -1,0 +1,97 @@
+// Der sichtbare Wechsel der Gehäuseschale ändert die Waffe noch nicht.
+// Erst die Verriegelung der Spielaktion bucht die Teile.
+import {kitStufe} from './werkstatt-29d.js'
+const ramp=(t,a,b)=>{const n=Math.max(0,Math.min(1,(t-a)/(b-a)));return n*n*(3-2*n)}
+const hub=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
+
+// Erst den alten Riegel lösen, dann die neue Schale ins Bild führen.
+// Magazin und Unterlauf behalten bei einem kombinierten Wechsel je einen
+// eigenen Abschnitt. Die Uhr kann auch direkt in eine Phase springen.
+const uebergabe=m=>kitStufe(m.before)?.38:m.magPhase!=null?.31:.19
+export function kitSchale(g,m){
+ if(!m||!kitStufe(m.after)||m.before.gehaeuse===m.after.gehaeuse)return g.gehaeuse
+ return m.phase<uebergabe(m)?m.before.gehaeuse:m.after.gehaeuse
+}
+
+// Prüfseite und Ladebewegung je nach Schacht, Bügel oder Gurtdeckel.
+// Die Werte geben die Drehung zum Riegel und zur Ladeöffnung an.
+const fuehrung={
+ stg44:[.24,.11],garand:[-.23,.17],stgw57:[.28,.13],sks:[-.19,.15],
+ k31:[-.24,.12],mosin:[-.27,.14],fal:[.22,.10],g3:[.18,.13],lever:[-.29,-.15],
+ mp40:[.26,.10],ppsh:[.31,.14],thompson:[.28,.16],mac10:[.14,.08],vz61:[.21,.11],
+ double:[-.22,.14],w1887:[-.27,-.18],w1897:[.32,-.17],hs10:[.29,-.13],pump:[.34,-.15],
+ mg34:[-.31,.18],mg42:[-.35,.19],m1919:[-.33,.16],m1918:[.24,.15],
+ dp27:[-.34,.21],bren:[-.38,.23],lewis:[-.36,.19],rpd:[-.28,.17],pkm:[-.30,.15],chauchat:[.27,.14],
+ m1911:[.18,.09],p08:[-.26,.12],c96:[-.23,.18],saa:[.21,-.16],p210:[.16,.11],revolver:[.23,-.14]
+}
+export function kitPose(a,g,v){
+ const {body,rahmenAktiv:q,side,id}=a
+ if(!q?.userData.kit)return
+ const {view,u,rp,unten,weight}=v,{install:m}=view
+ const [rolle,lade]=fuehrung[id]
+ const taktisch=q.userData.kit==='kittaktik'
+ const umbau=m&&m.before.gehaeuse!==m.after.gehaeuse
+ const pruefung=g.akimbo?(side<0?.62:.27):.73
+ const druck=weight*hub(u,pruefung-.08,pruefung,pruefung+.012,pruefung+.086)
+ const vorzeigen=weight*hub(u,pruefung-.145,pruefung-.037,pruefung+.023,pruefung+.142)
+ const last=unten?.r?hub(unten.u,.02,.19,.74,.96):v.reload?hub(rp,.02,.19,.74,.96):0
+ const schwenk=unten?.schwenk||0
+ const impuls=unten?.r?hub(unten.u,.69,.77,.79,.92):Math.abs(v.handdruck||0)*last
+ if(!view.menu&&!view.strike&&!v.wirbel){
+  const kraft=view.amount*(taktisch?1:.78)
+  const senken=kraft*(last-.29*impuls)
+  const blick=kraft*vorzeigen
+  body.rotation.z+=side*(rolle*blick+lade*senken-.27*rolle*schwenk*kraft)
+  body.rotation.x-=.048*blick+.021*senken
+  body.position.y+=15*blick-6*senken+9*schwenk*kraft
+  body.position.z-=a.front*(.045*blick+.029*senken)
+ }
+ // Die Beschriftung der Stütze folgt auch dem Schlitten oder Kipplauf.
+ const griff=a.supports[g.support]
+ v.kitGriff=!!a.hands[g.support]
+ if(v.kitGriff&&griff.parent!==body){
+  const gelenk=griff.parent
+  a.points.support.position.multiply(gelenk.scale).applyQuaternion(gelenk.quaternion).add(gelenk.position)
+ }
+ if(a.break){
+  const p=a.points.laser.position
+  p.sub(a.break.position).applyQuaternion(a.break.quaternion).add(a.break.position)
+ }
+ // Der Riegel sitzt an seinem eigenen Schieber. In Ruhe immer absolut
+ // auf Null stellen, auch nach abgebrochener Montage oder Zeitlupe.
+ const riegel=q.kitRiegel??=q.getObjectByName('Kit-Riegel')
+ let loesen=0,heben=0
+ if(umbau){
+  const p=m.phase,ab=q.userData.kit===m.before.gehaeuse
+  const start=uebergabe(m)
+  const ende=m.before.support!==m.after.support?.53:.655
+  heben=ab?ramp(p,.18,kitStufe(m.after)?.38:.69):1-ramp(p,start,ende)
+  loesen=ab?ramp(p,.08,.18):1-ramp(p,ende-.023,.69)
+  if(!v.anbau&&!m.loadLeft&&m.before.magazine===m.after.magazine)
+   v.kitKontakt=m.before.support!==m.after.support?hub(p,.01,.15,.34,.43):hub(p,.01,.15,.695,.91)
+ }else if(weight&&!g.akimbo)v.kitKontakt=vorzeigen
+ q.position.set(-side*21*heben,11*heben,28*heben)
+ q.rotation.z=-side*.094*heben
+ // Kurzer Nachlauf des Schiebers beim Schuss. Der Hauptverschluss bleibt
+ // dabei vom unabhängig bewegten Unterlauf getrennt.
+ const feder=v.mostRecent?hub(v.age,0,.016,.025,taktisch?.085:.116):0
+ const pruefen=Math.max(druck,loesen,schwenk*.57,impuls*.27,feder*(v.mostRecent?.under ? .25 : .16))
+ riegel.position.set(-side*2*pruefen,0,pruefen*(taktisch?12:9))
+ a.points.gehaeuse.position.copy(riegel.parent.position).add(riegel.position).applyQuaternion(q.quaternion).add(q.position)
+ v.kitRiegel=riegel
+ v.kitDruck=pruefen
+}
+
+export function kitHand(a,g,v,main,off,track){
+ if(!v.kitRiegel)return
+ const k=v.kitKontakt
+ if(g.akimbo){
+  main.thumb.rotation.z+=a.side*.31*v.kitDruck
+  return
+ }
+ if(!k)return
+ track(off.g,v.kitRiegel,-23,-24,3,.16,.31,.92,k)
+ off.thumb.rotation.x-=.44*v.kitDruck
+ main.finger.rotation.y-=.23*k
+ v.umgriff=Math.max(v.umgriff||0,k-.57*v.kitDruck)
+}

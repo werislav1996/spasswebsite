@@ -78,6 +78,9 @@ export function materialausgabe(state,controls,emit,wechsel){
   return [{key:'ansicht',label:'Ansicht',options:ansichten},...sichtbareTeile(rows,model.ansicht)]
  }
  const selected=row=>row.options.find(o=>o.value===(row.key==='ansicht'?model.ansicht:model.gun[row.key]))
+ function platzFuerWahl(){
+  if(model.narrow)root.style.setProperty('--wahlrand',Math.ceil(innerHeight-wahl.parentElement.getBoundingClientRect().top+7)+'px')
+ }
  function draw(){
   befehle()
   const g=model.gun,key=rows[index]?.key
@@ -121,7 +124,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   const unter=row.key==='underLoad',stock=plan.stock?{underStock:plan.stock}:state().w
   root.classList.toggle('schiene',row.options.length>5)
   root.classList.toggle('mehrzeilig',row.options.length>4)
-  root.style.setProperty('--spalten',row.options.length===7||row.options.length===8?4:3)
+  root.style.setProperty('--spalten',Math.ceil(row.options.length/4)<Math.ceil(row.options.length/3)?4:3)
   const problem=plan.reason||(g.load!==original.load&&changeReason(ziel,serie,g.load))
   freigabe=!problem
   const stand=x=>(x.akimbo||x.left?'L '+x.left+' | R ':'')+x.mag+(x.zweitMag!=null?' + '+x.zweitMag:'')+' / '+reserveOf(x,x.selected??'normal')
@@ -135,7 +138,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    const mounted=o.value===original[row.key],on=o===c
    const info=row.key==='ansicht'?on?'Aktiv':'Anzeigen':unter?unterVorrat(stock,g,o.value)+' frei'+(on?' · Wahl':''):row.key==='load'?reserveOf(aktiv,o.value)+' frei'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
    return '<button data-option="'+k+'" data-value="'+o.value+'" aria-pressed="'+on+'"'+(o.disabled?' disabled':'')+'>'+
-    (istTrommel(o.value)?icon(doppeltrommel(g.id,o.value)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace('Automatikschrot','Automatik<wbr>schrot').replace('Repetierschrot','Repetier<wbr>schrot').replace('Mündungsfeuerdämpfer','Mündungs<wbr>feuerdämpfer').replace('Linearkompensator','Linear<wbr>kompensator')+'</span><small>'+(o.disabled?'Gesperrt':info)+'</small></button>'
+    (istTrommel(o.value)?icon(doppeltrommel(g.id,o.value)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace(/(Automatik|Repetier)schrot/,'$1<wbr>schrot').replace(/(Granat|Flammen)werfer/,'$1<wbr>werfer').replace('Mündungsfeuerdämpfer','Mündungs<wbr>feuerdämpfer').replace('Linearkompensator','Linear<wbr>kompensator')+'</span><small>'+(o.disabled?'Gesperrt':info)+'</small></button>'
   }).join('')
   let hinweis=c.hint
   if(g.akimbo&&row.key==='optic')hinweis='Einzeloptik gespeichert · bei Akimbo inaktiv'
@@ -158,6 +161,8 @@ export function materialausgabe(state,controls,emit,wechsel){
   else text(info,tip)
   if(gesperrt.length)info.append(' · '+gesperrt.join(' / '))
   root.classList.toggle('munition',unter||row.key==='load')
+  // Die untere Tastenreihe schon vor dem nächsten 3D-Bild freihalten.
+  platzFuerWahl()
   layout=null
  }
  function open(group){
@@ -256,7 +261,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   // Die Hand kann sich weiter bewegen. Nur eine Grössenänderung erfordert
   // ein neues Auslesen der festen Papierfähnchen am Bildschirmrand.
   if(!layout||layout.w!==w||layout.h!==h||layout.left!==model.left){
-   if(model.narrow)root.style.setProperty('--wahlrand',Math.ceil(h-wahl.parentElement.getBoundingClientRect().top+7)+'px')
+   platzFuerWahl()
    layout={w,h,left:model.left,rects:[...teile.children].map(el=>el.getBoundingClientRect())}
    if(model.ansicht){
     let x0=.04*w,x1=.96*w,y0=q('header').getBoundingClientRect().bottom,y1=wahl.parentElement.getBoundingClientRect().top

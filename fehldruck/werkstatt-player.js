@@ -1,3 +1,4 @@
+import {kitStufe} from './werkstatt-29d.js'
 import {istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
 import {vorfuehrung,hz,wechselwahl} from './werkstatt-probe.js'
@@ -6,6 +7,8 @@ import {fenster,werkzeug} from './auswurf.js'
 
 const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double'])
 const namen={
+ suppressor:'Montage',underSwitch:'Unterlauf wählen',underOpen:'Modul öffnen',underInsert:'Patrone einsetzen',
+ underMag:'Modul laden',underClose:'Modul schliessen',underPump:'Repetieren',
  abwurf:'Abwurf',halten:'Behalten',abflug:'Austritt',shot:'Schuss',eject:'Auswurf',grip:'Greifen',ready:'Bereit',insert:'Einsetzen',open:'Öffnen',
  out:'Entnehmen',lock:'Einrasten',latch:'Verriegeln',shell:'Laden',pumpBack:'Zurückziehen',
  pumpForward:'Vorschieben',boltBack:'Verschluss zurück',boltForward:'Verschluss vor',
@@ -174,6 +177,10 @@ export function player(el,{arms,audio,options},repaint){
    g=exemplar;profil=p
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
    knoepfe[2].disabled=g.id==='bar'
+   for(const b of knoepfe){
+    if(b.dataset.clip==='install')b.hidden=!kitStufe(g)
+    if(b.dataset.clip==='under')b.hidden=!g.under
+   }
    el('Clips').hidden=!!ansicht&&ansicht!=='all'
    auswahl('model')
   },
@@ -182,7 +189,7 @@ export function player(el,{arms,audio,options},repaint){
    const dt=laeuft&&letztes!==null?Math.min(.1,(jetzt-letztes)*.001)*rate:0
    letztes=jetzt
    t=Math.min(t+dt,film.dauer)
-   const s=film.zeige(t,laeuft&&!stumm?e=>audio.waffenton(e,undefined,g):undefined)
+   const s=film.zeige(t,laeuft&&!stumm?e=>audio.waffenton(e,undefined,art==='under'?{...g,under:{...g.under,active:true}}:g):undefined)
    audio.probeton?.(laeuft&&!stumm&&t<film.dauer?s:null)
    s.w.patina=Number(el('Patina').value)/100
    renderer.clear()

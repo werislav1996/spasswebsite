@@ -3,7 +3,7 @@ import {neu63,arsenal63} from './arsenal63-profile.js'
 // Flugtempo, Fall, Auftrieb am Austritt und sichere Grenzen für Spielstände.
 import {solids} from './layout.js'
 import {allEditions,spielorte} from './extras.js'
-import {config,validConfig,migrateConfig} from './ausruestung.js'
+import {config,validConfig,migrateConfig,traeger as modultraeger} from './ausruestung.js'
 import {FOKUS} from './fokus.js'
 import {validLoad,loadedSpec,reichweite} from './weapons.js'
 import {modul,schrot} from './munition.js'
@@ -38,7 +38,7 @@ function traeger(a){
 }
 function schussAusruestung(q){
  if(!modul(q.item))return q.carrier===undefined&&q.carrierVariant===undefined&&validConfig({id:q.item},q.variant,q.setup)
- return ['carbine','akm','sg550','scar','g36c','sg553'].includes(q.carrier)&&q.variant===null&&q.alt===false&&q.hand==='R'&&
+ return modultraeger(q.carrier)&&q.variant===null&&q.alt===false&&q.hand==='R'&&
   q.setup?.support===q.item&&!q.silent&&validConfig({id:q.carrier},q.carrierVariant,q.setup)
 }
 const envelopes=new Map()

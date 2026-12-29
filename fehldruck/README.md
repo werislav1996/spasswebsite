@@ -16,6 +16,8 @@ Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **A
 
 [**Waffen-Update 3.0 · Trefferwirkung, Schutzwesten, Schrot und Dauerfeuer für 87 Grundmodelle**](WAFFEN-UPDATE-3.0.md)
 
+[**Waffenwerkstatt 2.9d · 35 Modernisierungskits, 70 Entwürfe und sechs neue Unterlaufträger**](WAFFENWERKSTATT-2.9d.md)
+
 [**Waffenwerkstatt 2.9b und 2.9c · 128 Umbauten für die übrigen 64 Modelle**](WAFFENWERKSTATT-2.9bc.md)
 
 [**Waffenwerkstatt 2.9a · 56 Umbauten, Animationen und Sounds für 15 Kurzwaffen und 13 Maschinenpistolen**](WAFFENWERKSTATT-2.9a.md)

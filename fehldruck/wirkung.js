@@ -7,7 +7,7 @@ import {releasePair} from './dienst-hilfe.js'
 import {impact} from './environment.js'
 import {modul} from './munition.js'
 import {pulver} from './ladungsprofile.js'
-import {canPair} from './ausruestung.js'
+import {canPair,traeger} from './ausruestung.js'
 import {GUNS,MODULE,VARIANTS,muzzle} from './weapons.js'
 import {floorAt} from './layout.js'
 import {add,angle,clamp,clear,dist,eyes,face,len,sound,stand,vec,wall} from './space.js'
@@ -267,7 +267,6 @@ export function validEffects(s,inMap,validLoad){
  const owned=q=>q&&q.owner==='player'&&Number.isSafeInteger(q.serial)&&q.serial>=0
  const flash=s.muzzleFlash
  if(flash!==undefined&&(!point(flash)||!between(flash.until,0,s.t+.11)||!between(flash.radius,0,22)))return false
- const traeger=id=>['sg550','carbine','akm','scar','g36c','sg553'].includes(id)
  const source=q=>owned(q)&&(modul(q.id)?traeger(q.carrier):q.carrier===undefined)&&(q.variant==null||typeof q.variant==='string'&&VARIANTS[q.variant]?.id===q.id)&&['R','L'].includes(q.hand)&&
   (q.hand==='R'||canPair(q.id))&&validLoad(q.id,q.variant,q.load)
  const fiery=q=>q.load==='fire'||q.load==='dragon'||(q.id==='flamer'||q.id==='flamme')&&q.load==='normal'

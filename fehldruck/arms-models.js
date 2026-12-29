@@ -1,3 +1,4 @@
+import {traeger29d} from './werkstatt-29d.js'
 import {gewehre29b,ids29c} from './werkstatt-29bc.js'
 import {bau29b} from './arms-29b.js'
 import {bau29c} from './arms-29c.js'
@@ -665,10 +666,12 @@ export function firearm(parent,id,side=1){
   if(a.limbs)a.limbs.forEach((limb,i)=>{limb.name=i?'Bogen-R':'Bogen-L';});
   body.visible=false;
   if(a.neu||serie[id]&&id!=='harpoon'||['mp','carbine','dual','pistol','lmg','compact','double','lever','pump','rifle','revolver','flare','shield','rivet','mp5','uzi','sg550','akm','m82','gl','rocket','quad','gatling','rotation','sechser','eagle','fern'].includes(id))a.plume=powderTrail(a);
-  if((!a.neu?.hundert||arsenal63[id].modus.length>1)&&!['pump','dual','bow','bar'].includes(id)){
+  const serienHebel=!a.neu?.hundert||arsenal63[id].modus.length>1;
+  if((serienHebel||traeger29d(id))&&!['pump','dual','bow','bar'].includes(id)){
     const edge=id==='quad'?103:id==='gatling'?77:id==='double'?37:id==='lmg'?41:id==='flamer'?41:id==='nail'?40:id==='revolver'?25:id==='pistol'||id==='compact'?24:31;
     const rocker=a.selector=group(body,-edge,-18,-20);
     rocker.name='Wahlhebel';
+    if(!serienHebel){a.kitHebel=rocker;rocker.visible=false;}
     cyl(rocker,coal,0,0,0,6,6,0,0,PI/2);
     box(rocker,steel,-3,0,7,5,7,18);
     box(rocker,red,-6,0,13,3,6,6);

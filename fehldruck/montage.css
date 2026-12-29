@@ -193,3 +193,15 @@
  #montage.schiene .optionen{grid-template-columns:repeat(5,minmax(0,1fr))}
  #montage.schiene .optionen button{font-size:clamp(12px,1.55vw,16px)}
 }
+/* Die lange Modulauswahl bleibt zwischen den beiden Spalten bedienbar. */
+@media(min-height:561px) and (max-width:1100px){
+ #montage.schiene:not(.hoch) .wahl{width:calc(100% - 2*(var(--schild) + var(--rand) + 8px))}
+ #montage.schiene:not(.hoch) .optionen button{min-height:42px}
+}
+@media(max-height:630px) and (orientation:portrait){
+ #montage.hoch{--hoch:max(9px,env(safe-area-inset-top));--fuss:max(8px,env(safe-area-inset-bottom));--zeile:38px}
+ #montage.hoch .teile button[data-band]{min-height:35px;height:35px;padding-block:1px}
+ #montage.hoch .teile [data-band=top]{top:calc(var(--hoch) + 46px + var(--reihe)*var(--zeile))}
+ #montage.hoch .wahl{bottom:calc(var(--fuss) + 55px)}
+ #montage.mehrzeilig.hoch .optionen button{min-height:36px}
+}

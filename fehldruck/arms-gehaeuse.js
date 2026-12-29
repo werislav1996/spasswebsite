@@ -1,3 +1,4 @@
+import {baueKit,kitBasis,wechselKit} from './arms-kit29d.js'
 import {ist29bc,mg29b} from './werkstatt-29bc.js'
 import {rahmen29b} from './arms-29b.js'
 import {rahmen29c} from './arms-29c.js'
@@ -186,7 +187,10 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(ist29a(key))zusatz29a(gruppe,a,key)
+  if(key==='kitmodern'||key==='kittaktik'){
+   grundform(gruppe,a,kitBasis(id))
+   baueKit(gruppe,a,key)
+  }else if(ist29a(key))zusatz29a(gruppe,a,key)
   else if(ist29bc(key)){
    grundform(gruppe,a,basis29bc(id,key))
    if(key.endsWith('c'))rahmen29c(gruppe,a,key)
@@ -199,6 +203,7 @@ export function rahmenWahl(a,key='none'){
  if(a.rahmenAktiv!==rahmen[key]){
   // Auch bei unveränderter Lauflänge muss die neue Schale zum Lauf passen.
   a.frontDelta=undefined
+  if(a.kit29d)wechselKit(a,key)
   if(a.kurzgriff!=null||a.blockgriff!=null){
    a.grundgriff??=a.offSerie??a.off[2]
    a.offSerie=key==='ultrakurz'?a.blockgriff:key==='kurzrahmen'?a.kurzgriff??a.grundgriff:a.grundgriff

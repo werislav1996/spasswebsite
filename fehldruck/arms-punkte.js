@@ -1,9 +1,13 @@
+import {kitStufe,traeger29d} from './werkstatt-29d.js'
 import {modell100} from './arms-100-daten.js'
 import {aufnahmen} from './vorderschaft.js';
 import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ stgw57:[-50,-11,226],sks:[-46,-9,239],k31:[-46,-10,245],mosin:[-43,-10,388],
+ m1919:[-56,-6,391],m1918:[-47,-9,331],dp27:[-52,-7,370],bren:[-50,-9,345],
+ lewis:[-54,-8,357],rpd:[-54,-8,271],pkm:[-56,-10,336],chauchat:[-51,-8,372],
  p08:[0,-37,79],saa:[-31,-6,99],c96:[-35,-4,149],p210:[0,-40,52],
  ppsh:[-46,-7,154],thompson:[-46,-8,119],mac10:[-38,-5,68],vz61:[-35,-6,78],
  double:[-53,-14,216],w1887:[-49,-13,206],hs10:[-48,0,176],
@@ -93,19 +97,34 @@ export function laserOffset(g,hand='R',variant=g.variant){
  const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
  // Bei breiterer Griffschale liegt die Diode ausserhalb des neuen Profils.
  const schale=g.vorderschaft&&g.vorderschaft!=='standard'&&aufnahmen[g.id];
- const seite=x&&schale?Math.sign(x)*Math.max(Math.abs(x),schale[2]+11):x;
- return {right:seite*(hand==='L'?-1:1)/1000,up:y/1000,back:(z+end)/1000};
+ const kit=kitStufe(g);
+ const seite=Math.sign(x)*Math.max(Math.abs(x)+(kit?8:0),schale?schale[2]+11:0);
+ const unten=kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
+ return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(z+end)/1000};
 }
 
 // Zentren der Unterlaufschienen liegen relativ zum Gewehrgriff. Alle beweglichen
 // Teile folgen derselben lokalen Z-Achse. Ballistik und Modell teilen die Lippe.
 export const schienenSitz={
+ stg44:{y:-43,z:-231,front:589,axis:15},garand:{y:-43,z:-242,front:729,axis:15},
+ fal:{y:-45,z:-246,front:665,axis:15},g3:{y:-45,z:-237,front:643,axis:16},
+ stgw57:{y:-50,z:-255,front:630,axis:14},sks:{y:-49,z:-231,front:635,axis:14},
  sg553:{y:-38,z:-186,front:464,axis:15},
  carbine:{y:-26,z:-211,front:524,axis:6},
  sg550:{y:-32,z:-232,front:623,axis:7},
  akm:{y:-35,z:-224,front:567,axis:7},
  scar:{y:-36,z:-238,front:574,axis:8},g36c:{y:-35,z:-218,front:502,axis:8}
 };
+// Montagepunkte in Körperkoordinaten. Die sechs Unterlaufträger benutzen
+// dieselbe Schiene für Handgriffe und Waffenmodule.
+export const kitSitz={
+ k31:[-48,-334],mosin:[-42,-338],lever:[-51,-281],
+ mp40:[-36,-244],ppsh:[-36,-277],thompson:[-40,-257],mac10:[-37,-129],vz61:[-36,-166],
+ double:[-43,-248],w1887:[-54,-283],hs10:[-53,-181],w1897:[-54,-349],pump:[-63,-314],
+ mg34:[-45,-372],mg42:[-45,-397],m1919:[-45,-371],m1918:[-45,-348],dp27:[-45,-391],
+ bren:[-45,-353],lewis:[-45,-361],rpd:[-45,-333],pkm:[-54,-344],chauchat:[-45,-370]
+};
+for(const [id,{y,z}] of Object.entries(schienenSitz))if(traeger29d(id))kitSitz[id]=[y,z-90];
 export const modulForm={
  werfer:{axis:-46,length:251},
  repetier:{axis:-36,length:268},

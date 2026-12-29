@@ -2,7 +2,8 @@
 // kann rückwärts laufen, ohne Munition zu buchen oder Töne erneut auszugeben.
 import {huelsen100} from './arsenal100-mechanik.js'
 import {config} from './ausruestung.js'
-import {createWeapons,current,updateWeapons,supplies,capacity,planConfig,usesMagazine} from './weapons.js'
+import {ausgabe} from './unterlauf.js'
+import {makeGun,commitConfig,createWeapons,current,updateWeapons,supplies,capacity,planConfig,usesMagazine} from './weapons.js'
 import {setRounds,addReserve,reserveOf} from './munition.js'
 
 export const hz=120
@@ -43,12 +44,20 @@ function ladeprobe(w,art){
 export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const {id}=exemplar
  const w=createWeapons()
- w.slots[0]=structuredClone(exemplar)
+ const einbau=art==='install',modul=art==='under'
+ w.slots[0]=einbau?makeGun(id):structuredClone(exemplar)
+ // Für das Vorführstück gilt der Übungsbestand. Auch ein im Einsatz
+ // teilgeladenes Modul beginnt hier mit der gewählten Patronensorte.
+ if(modul){
+  const u=current(w).under
+  u.active=false;u.rounds=[];u.spent=false;u.pump=null;u.ready=0
+  w.underStock=ausgabe(true)
+ }
  w.mods={[id]:structuredClone(profil)}
- w.optic=exemplar.zoom
+ w.optic=current(w).zoom
  // Im Spiel lädt die zweite Hand erst beim Ziehen. Die Vorschau beginnt
  // nach dieser Montage, sonst würde sie den ersten Tastendruck abfangen.
- if(exemplar.akimbo&&!exemplar.leftLoaded){
+ if(!einbau&&exemplar.akimbo&&!exemplar.leftLoaded){
   supplies(w,true)
   const paar=planConfig(w,config(exemplar,profil.variant))
   if(paar.ok)w.slots[0]=paar.gun
@@ -58,21 +67,31 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const s={t:start,practice:true,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
  const anfang=structuredClone(w)
  const dt=1/hz
- let schritt=0
+ let schritt=0,abzug=Infinity
  // Vor dem Schuss kurz in Ruhe zeigen. Der Motor der Gatling und die
  // Zündflamme laufen über ihre regulären Tasten und Vorlaufzeiten an.
  function tick(emit){
   schritt++
   s.t=start+schritt/hz
-  const input=art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
+  const ausgabeTon=einbau&&emit?e=>emit({...e,montage:true}):emit
+  if(einbau&&schritt===1){
+   commitConfig(s.w,config(exemplar),s.t,ausgabeTon,undefined,exemplar.under?.selected)
+  }
+  const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
+   pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
+   art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
-  updateWeapons(s,input,dt,emit)
+  updateWeapons(s,input,dt,ausgabeTon)
  }
  // Dauer aus dem echten Ladeplan, einschliesslich Paar und Schnelllader.
  // Der zweite echte Tastendruck verkürzt nur den verbleibenden Weg.
  do tick();while(schnell&&schritt<8)
- const dauer=art==='shot'?(id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
+ if(modul){
+  while(schritt<54)tick()
+  abzug=schritt+Math.ceil(w.reload.duration*hz)+20
+ }
+ const dauer=modul?abzug/hz+1.25:art==='shot'?(id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
   if(ziel<schritt){
@@ -105,7 +124,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    const e=huelsen[0]||events.find(e=>e.type==='shot')||events.find(e=>e.type==='mechanic')
    if(e){
     const m={zeit,art:e.type==='shot'?'shot':e.action,hand:e.hand,anzahl:huelsen.length}
-    if(e.action==='out'&&wechselwahl(current(s.w))&&s.w.reload?.kind!=='koppeln'){
+    if(!modul&&e.action==='out'&&wechselwahl(current(s.w))&&s.w.reload?.kind!=='koppeln'){
      m.rest=e.hand==='L'?s.w.reload.initialLeft:s.w.reload.initial
      m.art='halten'
     }

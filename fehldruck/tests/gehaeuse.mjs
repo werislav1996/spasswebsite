@@ -62,7 +62,12 @@ for(const id of alle100){
     if(u===.6)assert(m.position.x<-50&&m.position.y<-145,id+' am Griff vorbei')
     if(u>=.6)assert.equal(m.position.z>0,key===heck,id+' neuer Magazinsitz')
    }
-   const erwartet=u<.69?r.before.gehaeuse:key
+   // Die Kit-Schale ist zum Einsetzen schon vor der Buchung sichtbar.
+   // Beim Tausch zweier Kits löst die Hand zuerst den bisherigen Riegel.
+   const kit=['kitmodern','kittaktik']
+   const uebergabe=kit.includes(key)?kit.includes(r.before.gehaeuse)?.38:.19:.69
+   const erwartet=u<uebergabe?r.before.gehaeuse:key
+   if(kit.includes(key))assert.equal(p.g.gehaeuse,u<.69?r.before.gehaeuse:key,id+' Buchung bei '+u)
    assert.equal(sichtbar(p.b,name(erwartet)).length,1,id+' bei '+u)
   }
   assert.deepEqual(config(p.g),c)
@@ -124,5 +129,5 @@ for(const id of alle100){
   if(sitz26.includes(id))assert.equal(schacht.position.z,0,id+' Schacht zurück')
  }
 }
-assert.equal(rahmen,482)
+assert.equal(rahmen,552)
 console.log({rahmen,wechsel,bilder,stuetzen})

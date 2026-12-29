@@ -171,7 +171,7 @@ export function workHands(a,main,off,v,track){
   }
   switch(a.id){
   case 'double':{
-    track(off.g,a.break,-23,-19,-108,.05,.18,1.29);
+    if(!v.kitGriff)track(off.g,a.break,-23,-19,-108,.05,.18,1.29);
     main.thumb.rotation.z-=.74*v.open;
     const insert=pulse(rp,.265,.412,.68,.816);
     track(off.g,a.incoming[behalten(reload)?1:0],-61,-39,18,.48,-.58,-.29,insert);

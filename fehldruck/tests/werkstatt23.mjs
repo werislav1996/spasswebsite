@@ -157,13 +157,13 @@ for(const id of alle100){
 }
 assert.deepEqual(anzahl,{steep:41,funnel:12,skeleton:34,target:31,bridge:16,variable:29,panorama:49,thermal:16})
 assert.equal(modelle,66)
-assert.equal(treffer('brueckengriff').length,16)
-assert.equal(treffer('Wärmebild').length,16)
-assert.equal(treffer('Wechselglas').length,29)
-assert.equal(treffer('Panoramavisier').length,49)
+assert.equal(treffer('brueckengriff').length,22)
+assert.equal(treffer('Wärmebild').length,20)
+assert.equal(treffer('Wechselglas').length,39)
+assert.equal(treffer('Panoramavisier').length,59)
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-assert.equal(sichtlinien,49*4+48*2) // 48 Modelle haben zusätzlich zwei Formen aus 2.9a bis 2.9c
+assert.equal(sichtlinien,49*4+48*2+10*2) // Zehn der bisherigen Panoramamodelle erhalten zwei Kit-Schalen.
 // Die neuen Modelle haben auch eigene Leitern, Zielrahmen und Tragebügel.
 for(const [id,[form]] of Object.entries(rahmen26)){
  const optik=groups(W.makeGun(id)).find(r=>r.key==='optic')

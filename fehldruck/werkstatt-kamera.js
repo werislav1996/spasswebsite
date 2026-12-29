@@ -20,6 +20,11 @@ function rahmen(a){
 }
 function nahpunkt(a,art,p){
  const id=a.id
+ if(art==='install'&&a.rahmenAktiv?.kitRiegel)return a.rahmenAktiv.kitRiegel.getWorldPosition(p)
+ if(art==='under'){
+  const modul=Object.keys(a.module??{}).find(k=>a.supports[k]?.visible)
+  if(modul)return a.supports[modul].getWorldPosition(p)
+ }
  if(werkzeug(id)&&art==='shot'){
   p.copy(laufspitze(a));p.z-=63
   return a.body.localToWorld(p)

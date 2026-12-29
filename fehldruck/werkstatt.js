@@ -1,6 +1,7 @@
+import {ids29d,kitStufe,kits29d,traeger29d} from './werkstatt-29d.js'
 import {ids29b,ids29c} from './werkstatt-29bc.js'
 import {neu100} from './arsenal100-profile.js'
-import {modernisiert,freieUmbauten,runde28,frei29a,vorschlaege,entwurf,geaendert} from './werkstatt-vorschlag.js'
+import {modernisiert,freieUmbauten,runde28,frei29a,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
 import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
@@ -32,6 +33,7 @@ const html=`
   </label>
   <div role="group" aria-label="Modellfilter">
    <button data-katalog="alle">Alle</button>
+   <button data-katalog="29d">2.9d · ${ids29d.length}</button>
    <button data-katalog="28">2.8 · ${runde28.length}</button>
    <button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button>
    <button data-katalog="29b">2.9b · ${ids29b.length}</button>
@@ -60,6 +62,8 @@ const html=`
    <div id="benchClips" role="group" aria-label="Modell und Animationen">
     <button data-clip="model">Modell</button><button data-clip="shot">Schuss</button>
     <button data-clip="reload">Nachladen</button><button data-clip="inspect">Prüfen</button>
+    <button data-clip="install" hidden>Einbau ansehen</button>
+    <button data-clip="under" hidden>Unterlauf testen</button>
    </div>
    <div id="benchWechsel" role="group" aria-label="Art des Magazinwechsels" hidden>
     <button id="benchLeer" title="Leeres Magazin wechseln">Leer</button>
@@ -103,6 +107,15 @@ const html=`
    <label>Modell<select id="benchGun"></select></label>
    <small id="benchFund" class="teilHinweis"></small>
    <section id="benchVorschlag" aria-labelledby="benchAuswahl">
+    <div id="benchKit" hidden>
+     <small id="benchKitName"></small>
+     <div role="group" aria-labelledby="benchKitName">
+      <button data-kit="serie">Original</button>
+      <button data-kit="kitmodern">Modernisiert</button>
+      <button data-kit="kittaktik">Taktisch</button>
+     </div>
+     <p id="benchKitInfo"></p>
+    </div>
     <div class="musterkopf">
      <i id="benchMuster" aria-hidden="true"></i>
      <div><small id="benchAuswahl">Werkstattvorschlag</small><strong id="benchBelag"></strong></div>
@@ -290,29 +303,46 @@ export function attachBench(onclose,testen,vorschau){
    const p=entwurf(id,null,art)
    return (!p.load||p.load===g.selected)&&passt(p.config)
   }
-  const art=aktiv?modern:freieUmbauten[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
-  const vorschlag=(art==='frei'?freieUmbauten:art?modernisiert:vorschlaege)[id]
+  const kit=kits29d[id],stufe=kitStufe(g)
+  const art=aktiv?modern:stufe?g.gehaeuse:freieUmbauten[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
+  const vorschlag=vorlage(id,art)
+  el('Kit').hidden=!kit
+  if(kit){
+   el('KitName').textContent='2.9d · Modernisierungskit · '+kit.kitmodern.name
+   for(const b of el('Kit').querySelectorAll('button')){
+    b.setAttribute('aria-pressed',String(aktiv&&!bearbeitet?art===b.dataset.kit:montiertAls(b.dataset.kit)))
+    b.disabled=aktiv&&bearbeitet
+   }
+   el('KitInfo').textContent=aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
+    traeger29d(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':
+     'Taktisch schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben separat.':
+     'Vollständige Entwürfe zur Vorschau. Für einzelne Teile nur das Gehäuse wechseln.'
+  }
   const ziel=entwurf(id,null,art).config
   const montiert=passt(ziel)
-  const titel=art==='frei'?'Freier Umbau':'Modernisiert'
+  const titel=art==='serie'?'Serie':art==='kitmodern'?'Kit I':art==='kittaktik'?'Kit II':art==='frei'?'Freier Umbau':'Modernisiert'
   const detail=vorschlag.name||(vorschlag.load?loadName(id,vorschlag.load):b.name)
-  const eigen=aktiv&&bearbeitet
+  const eigen=aktiv?bearbeitet:!!stufe&&!montiert
   const muster=(eigen?aktuell:ziel).grip==='struktur'
   const teile=eigen?geaendert(id,aktuell,variant):geaendert(id,ziel).filter(t=>t.key!=='grip'||!muster)
   el('Vorschlag').classList.toggle('aktiv',aktiv)
-  el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':montiert?'Werkstattvorschlag · montiert':'Werkstattvorschlag'
+  el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':eigen?'Montierte Teile':montiert?'Werkstattvorschlag · montiert':'Werkstattvorschlag'
   el('Belag').textContent=eigen?'Eigener Entwurf':art?titel+' · '+detail:b.name
   el('Grund').textContent=eigen?'Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.':vorschlag.text
   el('Liste').textContent=teile.map(t=>t.teil).join('  /  ')
   el('Liste').hidden=!teile.length
   probe.hidden=!muster
-  el('Vorschau').textContent=aktiv?'Verwerfen':freieUmbauten[id]?'Klassisch':art?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
+  el('Vorschau').textContent=aktiv?'Verwerfen':kit||freieUmbauten[id]?'Klassisch':art?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
   el('Vorschau').setAttribute('aria-pressed',String(aktiv))
   el('Modern').hidden=aktiv||!modernisiert[id]
-  el('Modern').textContent=freieUmbauten[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
+  el('Modern').textContent=kit?(runde28.includes(id)?'Modern · 2.8':'Modern · 2.9'):freieUmbauten[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
   el('Frei').hidden=aktiv||!freieUmbauten[id]
   el('Vorschlag').classList.toggle('drei',!!freieUmbauten[id]&&!aktiv)
   el('Uebernehmen').hidden=!aktiv
+ }
+ for(const b of el('Kit').querySelectorAll('button'))b.onclick=()=>{
+  if(original)verwerfen()
+  vorschauOeffnen(b.dataset.kit)
  }
  el('Frei').onclick=()=>vorschauOeffnen('frei')
  el('Modern').onclick=()=>vorschauOeffnen(true)
