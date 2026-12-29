@@ -16,7 +16,7 @@ import {zufuhr,zusammen} from './werkstatt33-faelle.mjs'
 const anzahl={modelle:0,teile:0,kombinationen:0,paare:0,schuesse:0,abbruch:0,staende:0}
 assert.deepEqual(Object.keys(teile33).sort(),modelle.slice().sort())
 assert.equal(Object.keys(zufuhr).length,32)
-for(const [text,n] of Object.entries({'SD-Lauf':78,SD:78,Schalldämpfer:92,'Dämpfer abnehmbar':90,
+for(const [text,n] of Object.entries({'SD-Lauf':78,SD:78,Schalldämpfer:93,'Dämpfer abnehmbar':91,
  'fest gedämpft':2,'benötigt Kit':8,Trommelmagazin:50,Gurttrommel:8,Koppelmagazin:2,Nachtvorsatz:3}))
  assert.equal(treffer(text).length,n,text)
 for(const [id,min] of Object.entries(daempferStufe)){
@@ -77,8 +77,8 @@ function pruefen(id,c,paar=false){
   anzahl.paare++
  }
  tick({pressed:true,fire:true})
- if(id==='gatling'||id==='flamer')tick({fire:true},36)
- tick({},id==='bow'?25:140)
+ if(id==='gatling'||id==='flamer'||id==='saw')tick({fire:true},36)
+ tick({},id==='bow'||id==='compound'?25:140)
  const a=ereignisse.find(e=>e.type==='shot'&&e.id===id)
  assert(a,name+' Schuss')
  for(const k of faecher33)assert.equal(a[k],g[k],name)
@@ -153,5 +153,5 @@ for(const id of modelle){
   if(canPair(id))pruefen(id,waehleTeil({id,...c,barrel:sdModelle[id]?.[0]??'standard'},'akimbo',true),true)
  }
 }
-assert.equal(anzahl.modelle,112)
+assert.equal(anzahl.modelle,120)
 console.log(anzahl)

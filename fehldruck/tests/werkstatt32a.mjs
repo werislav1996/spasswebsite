@@ -1,6 +1,7 @@
 // node tests/werkstatt32a.mjs
 import {waffenklassen} from '../werkstatt-klassen.js'
 import assert from 'node:assert/strict'
+import {neu120} from '../arsenal120.js'
 import {neu12} from './arsenal112-liste.mjs'
 import {acht} from './werkstatt29a-liste.mjs'
 import {modelle,treffer} from '../werkstatt-suche.js'
@@ -17,7 +18,7 @@ import {patronen} from '../beute.js'
 
 const kit='carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon'.split(' ')
 const ids=[...acht,...kit]
-assert.equal(new Set(modelle).size,112)
+assert.equal(new Set(modelle).size,120)
 assert.equal(new Set(ids).size,24)
 assert.deepEqual(treffer('Best of 12'),neu12)
 assert.deepEqual(treffer('Arsenal 112'),neu12)
@@ -44,14 +45,14 @@ for(const id of modelle){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
-  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||kit.includes(id)&&art==='kittaktik'||neu12.includes(id)&&['kitmodern','kittaktik'].includes(art))
+  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||kit.includes(id)&&art==='kittaktik'||(neu12.includes(id)||neu120.includes(id))&&['kitmodern','kittaktik'].includes(art))
   varianten.add(JSON.stringify(p))
   vorlagen++
  }
  assert.equal(varianten.size,6,id)
 }
-assert.equal(vorlagen,672)
-for(const id of [...ids,...neu12]){
+assert.equal(vorlagen,720)
+for(const id of [...ids,...neu12,...neu120]){
  const frei=acht.includes(id),p=entwurf(id,null,frei?'frei':'kittaktik')
  const s=newGame(false,'tower'),w=s.w
  s.t=5;w.slot=fitsSlot(id,1)?1:0
@@ -158,5 +159,5 @@ for(const id of [...ids,...neu12]){
  assert(!groups(g).some(r=>r.key==='detail'))
  wechsel(config({id}))
 }
-assert.equal(proben,44)
+assert.equal(proben,52)
 console.log({modelle:modelle.length,vorlagen,proben,teile,staende})

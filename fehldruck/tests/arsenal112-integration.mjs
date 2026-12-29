@@ -19,12 +19,12 @@ for(const n of folge){
  assert.equal(neue.length,n===3?0:1,op)
  alt.sw.auslagen=4
  if(neue.length)assert.equal(lesen(JSON.stringify(alt)),null,op+' neues Fach in Ausgabe 4')
- for(const f of neue)delete alt.items[f.id]
+ for(const f of m.auslagen.filter(f=>f.ausgabe>4))delete alt.items[f.id]
  const [a,b]=m.auslagen.filter(f=>f.ausgabe===4).map(f=>f.id)
  alt.items[a].mag=0
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,5,op)
+ assert.equal(jetzt?.sw.auslagen,6,op)
  for(const [k,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[k],g,op+' '+k)
  for(const f of neue){
   const id=jetzt.items[f.id].id

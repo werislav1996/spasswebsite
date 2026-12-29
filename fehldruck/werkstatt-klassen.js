@@ -10,9 +10,9 @@ export const waffenklassen=[
  ['flinten','Flinten','Schrotflinten','pump double rotation spas aa12 ksg w1887 hs10 benelli w1897 striker shockwave six12 neostead'],
  ['lmg','LMGs','Leichte Maschinengewehre','lmg lewis chauchat bren dp27 m1918 rpd'],
  ['mg','MGs','Weitere Maschinengewehre','gatling m60 mg42 pkm mg34 m1919 mag58'],
- ['werfer','Werfer','Granat- und Raketenwerfer','gl rocket sechser quad xm25 gm94 piat'],
- ['spezial','Spezial','Spezialwaffen','taser bow flare flamer harpoon'],
- ['werkzeuge','Werkzeuge','Werkzeuge und Schild','nail rivet bar shield']
+ ['werfer','Werfer','Granat- und Raketenwerfer','gl rocket sechser quad xm25 gm94 piat tvrocket sticky mortar'],
+ ['spezial','Spezial','Spezialwaffen','taser bow flare flamer harpoon corner compound throwing blade'],
+ ['werkzeuge','Werkzeuge','Werkzeuge und Schild','nail rivet bar shield saw']
 ].map(([key,label,name,liste])=>({key,label,name,ids:liste.split(' ')}))
 export const klasseVon=new Map(waffenklassen.flatMap(k=>k.ids.map(id=>[id,k])))
 const nachKey=new Map(waffenklassen.map(k=>[k.key,k]))

@@ -23,7 +23,7 @@ const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
 const serienLaser=id=>arsenal63[id]?arsenal63[id].laser:paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','double','rotation','nail','spas','aa12'].includes(id)
-export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&kitIds.includes(id)&&!ids29h.includes(id)
+export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&kitIds.includes(id)&&!ids29h.includes(id)&&!['saw','compound','throwing'].includes(id)
 export const canLight=(id,key)=>canLaser(id,key)||!!kitStufe({gehaeuse:key})&&arbeitslicht(id)
 const passtLicht=(id,c)=>c.laser==='none'||(c.laser==='light'?canLight(id,c.gehaeuse):mitLaser(c.laser)&&canLaser(id,c.gehaeuse))
 export const muendungsText=(id,variant)=>({
@@ -510,13 +510,15 @@ export function groups(g,variant=g.variant??null){
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':v==='pump'?'Nach jedem Schuss von Hand repetieren.':'Ein Schuss pro Impuls.')))
  const typen=Object.keys(magazin[id]).filter(k=>!kitKasten(id,k)||kitStufe(g))
  if(typen.length>1){
-  const ort={gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
+  const ort={saw:'Tank',throwing:'Messersatz',gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
    if(id==='dp27')return o(key,(gross?'Grosser Teller':'Tellermagazin')+' · '+n,'Der Teller sitzt oben und dreht sich beim Schuss.')
    if(id==='rpd')return o(key,(serie?'Gurttrommel':'Leichte Gurttrommel')+' · '+n,'Der Gurt bleibt beim Öffnen mit der Trommel verbunden.')
    if(id==='rotation'&&serie)return o(key,'Serientrommel · '+n,'12 Plätze im abnehmbaren Rundmagazin.')
+   if(id==='saw')return o(key,(serie?'Standardtank':'Grosser Tank')+' · '+n,serie?'Leichter Tank für kurze Einsätze.':'Mehr Treibstoff, längerer Tankwechsel.')
+   if(id==='throwing')return o(key,(serie?'Dreiersatz':'Fünfersatz')+' · '+n,serie?'Drei Messer am Griff.':'Zwei zusätzliche Halter am Griff.')
    if(id==='tkb059')return o(key,(serie?'Serie':gross?'Lang':'Kurz')+' · '+n,'Drei Reihen mit je '+n/3+' Patronen. Eine volle Salve verbraucht drei Stück.')
    if(id==='neostead')return o(key,(serie?'Serie':'Lang')+' · 2 × '+n/2,'Zwei Röhren für je '+n/2+' Patronen. Die Röhren öffnen gemeinsam.')
    if(id==='gm94')return o(key,(serie?'Kurze Röhre':'Lange Röhre')+' · '+n,'Röhre über dem Lauf. Granaten einzeln nachlegen.')

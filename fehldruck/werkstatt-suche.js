@@ -1,5 +1,6 @@
 import {daempferStufe} from './werkstatt-33.js'
 import {sdModelle} from './werkstatt-sd.js'
+import {neu120} from './arsenal120.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
@@ -38,12 +39,13 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
+ if(neu120.includes(id))namen.push('Arsenal 120','Spezial 8','Neu')
  if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu')
  if(kit)namen.push(kitVersion(id),'Modernisierungskit',kits[id].kitmodern.name)
  if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
  if(freieUmbauten[id])namen.push('Freier Umbau')
- if(!frei32[id]&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
+ if(!frei32[id]&&!neu120.includes(id)&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
  if(ids32a.includes(id))namen.push('3.2a')
  if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
@@ -79,8 +81,8 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  index.set(id,orte)
 }
 // Neue Nummern folgen auf den vorhandenen Bestand. Die Auswahl bleibt nach Klasse gruppiert.
-const bisher=[...index.keys()].filter(id=>!neu100.includes(id)&&!neu112.includes(id))
-export const modelle=[...bisher,...neu100,...neu112]
+const bisher=[...index.keys()].filter(id=>!neu120.includes(id)&&!neu100.includes(id)&&!neu112.includes(id))
+export const modelle=[...bisher,...neu100,...neu112,...neu120]
 function suchworte(suche){
  return suche.replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .split(/\s+/).map(norm).filter(Boolean)
@@ -96,6 +98,7 @@ export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const klasse=klassenwort.get(norm(suche))
  const worte=klasse?[]:suchworte(norm(suche)==='sd'?'SD-Lauf':suche)
  return modelle.filter(id=>{
+  if(filter==='120'&&!neu120.includes(id))return false
   if(filter==='112'&&!neu112.includes(id))return false
   if(Object.hasOwn(kitRunden,filter)&&!kitRunden[filter].includes(id))return false
   if(!passtKlasse(id,filter)||klasse&&!passtKlasse(id,klasse))return false

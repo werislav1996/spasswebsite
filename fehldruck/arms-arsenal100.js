@@ -1,3 +1,5 @@
+import {bau120,schale120,magazin120} from './arms-120.js'
+import {arsenal120} from './arsenal120.js'
 import {arsenal112} from './arsenal112-profile.js'
 import {bau112,schale112,magazin112} from './arms-112.js'
 import {form,bullpup} from './arms-form31.js'
@@ -60,6 +62,7 @@ function trommel(q,r,d,n,shell=false){
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
 // Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
 export function magazin100(p,a,n,witness,k){
+ if(arsenal120[a.id])return magazin120(p,a,n,witness)
  if(arsenal112[a.id])return magazin112(p,a,n,witness,k,patrone)
  const {id}=a,{art}=arsenal100[id],kurz=modell100[id].hand<30
  const f=teil(p,'Magazinkörper'),top=teil(f,'Zubringerpatrone')
@@ -549,6 +552,7 @@ function system(a){
 // Anschlussstellen. Magazin, Schlitten und Griff bleiben eigenständig.
 export function schale100(q,a,wahl){
  const {id}=a,{front,y,hand,w,kurz}=modell100[id],{art}=arsenal100[id]
+ if(arsenal120[id])return schale120(q,a,wahl)
  if(arsenal112[id])return schale112(q,a)
  if(id==='striker')return strikerSchale(q,wahl)
  const k=wahl==='kurzrahmen',l=wahl==='langrahmen',d=k?-1:l?1:0
@@ -756,7 +760,8 @@ export function bau100(a,{ironSights,witness,scope}){
  a.front=front;a.height=y;a.sight=vis;a.off=hand<30?[-22,-71,-17]:[-23,-39,-hand]
  a.slide=teil(b,'Verschluss')
  a.lauf=teil(b,'Laufgruppe')
- if(arsenal112[id])bau112(a,patrone)
+ if(arsenal120[id])bau120(a)
+ else if(arsenal112[id])bau112(a,patrone)
  else{
   const start=hand<30?67:75
   barrel(a.lauf,iron,y,-(front+start)/2,r,front-start)
@@ -769,15 +774,15 @@ export function bau100(a,{ironSights,witness,scope}){
  }
  a.serienRahmen=teil(b,'Seriengehäuse')
  schale100(a.serienRahmen,a,'none')
- if(!f.neu112)system(a)
+ if(!f.spezial&&!f.neu112)system(a)
  if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'].includes(id))
   rod(b,coal,[0,-57,-22],[0,-26,9],4)
- if(!f.neu112&&['lever','tube','pump','cylinder'].includes(p.art)){
+ if(!f.spezial&&!f.neu112&&['lever','tube','pump','cylinder'].includes(p.art)){
   f.patrone=teil(b,'Ladepatrone')
   patrone(f.patrone,hand<30?6:11,hand<30?36:59,hand>30)
   f.patrone.visible=false
  }
- if(p.visier.includes('iron')){
+ if(p.visier.includes('iron')&&!['saw','blade','throwing'].includes(id)){
   const vorn=25-front,gleitet=['m92','p210','m1911'].includes(id)
   const rahmen=gleitet?a.slide:id==='neostead'?f.rohrlager:b
   const hinten=id==='calico'?-167:18

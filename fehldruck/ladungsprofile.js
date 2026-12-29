@@ -24,11 +24,13 @@ export function mengeFür(id,k,art){
 }
 export function sprengprofil(a){
  if(a.load==='explosive'){
-  if(a.id==='bow')return {fläche:61,radius:2.5,impuls:.55,laut:29,ball:.75}
+  if(a.id==='bow'||a.id==='compound')return {fläche:61,radius:2.5,impuls:.55,laut:29,ball:.75}
   if(a.legacy4)return {fläche:73,radius:2.13,impuls:.76,laut:29,ball:.85}
   if(!a.altkorn&&['neostead','ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(a.id))return {...klasse[a.id],radius:.42,ball:.15}
   return klasse[a.id]
  }
+ if(a.id==='sticky')return {fläche:a.damage,radius:3,impuls:.52,laut:32,ball:.83}
+ if(a.id==='tvrocket')return {fläche:a.damage,radius:a.load==='armor'?2.8:5.2,impuls:1.1,laut:41,ball:1.67}
  if(a.id==='gm94')return {fläche:a.damage,radius:3.3,impuls:.59,laut:31,ball:1.03}
  if(a.id==='piat')return a.load==='armor'?
   {fläche:195,radius:2.3,impuls:.63,laut:33,ball:.93}:

@@ -2,6 +2,38 @@
 // Im Spiel bleiben Schaft, Front, Optik, Griff und Munition einzeln wählbar.
 const entwurf=(name,text,teile,load)=>({name,text,teile:{grip:'struktur',...teile},...(load?{load}:{})})
 const formen={
+ corner:[
+  entwurf('Streifenholz','Holzwangen am Träger, freies Kameragelenk.',{grip:'wood'}),
+  entwurf('Nachtwache','Gedämpfte Front, Punktvisier und Lampe.',{grip:'rubber',optic:'dot',muzzle:'suppressor',laser:'light'},'subsonic'),
+  entwurf('Korridor','Seitenschutz, langes Magazin und Stützgriff.',{grip:'rubber',optic:'holo',magazine:'long',support:'vertical'},'hard')],
+ compound:[
+  entwurf('Alpweide','Holzauflage und offene Peilkante.',{grip:'wood'}),
+  entwurf('Fährte','Dunkle Aluminiumwangen mit Punktvisier.',{grip:'rubber',optic:'dot'},'marker'),
+  entwurf('Lockruf','Durchbrochener Träger mit Reflexvisier.',{optic:'reflex',grip:'tape'},'decoy')],
+ tvrocket:[
+  entwurf('Feldglas','Holzwangen am Bediengriff.',{grip:'wood'}),
+  entwurf('Fernblick','Seitenschutz und Prismenglas.',{grip:'rubber',optic:'prism',schaft:'pad'},'armor'),
+  entwurf('Funkloch','Offener Rahmen und senkrechter Vordergriff.',{grip:'tape',support:'vertical',optic:'holo',laser:'on'},'emp')],
+ sticky:[
+  entwurf('Gussrahmen','Zwei kräftige Wangen und Holzgriff.',{grip:'wood'}),
+  entwurf('Kompakt','Kurze Front mit Lampe und Punktvisier.',{grip:'tape',barrel:'short',optic:'dot',laser:'light'},'flash'),
+  entwurf('Nebelbank','Verlängertes Gehäuse mit sechs Plätzen.',{grip:'tape',barrel:'long',magazine:'long',optic:'prism',support:'angled'},'smoke')],
+ throwing:[
+  entwurf('Nussbaum','Glatte Wangen am Wurfgriff.',{grip:'wood'}),
+  entwurf('Gummiert','Matte Griffe und fünf Plätze im Wurfsatz.',{grip:'rubber',magazine:'long'}),
+  entwurf('Wicklung','Kontrastbügel und gewickelter Griff.',{grip:'tape',magazine:'long'})],
+ blade:[
+  entwurf('Holzheft','Zwei Holzbacken und runder Knauf.',{grip:'wood'}),
+  entwurf('Punkt','Seitenschutz mit Lasermodul.',{grip:'rubber',laser:'on'}),
+  entwurf('Nachtpfad','Offener Griffkorb mit Arbeitslicht.',{grip:'tape',laser:'light'})],
+ saw:[
+  entwurf('Forst','Wangen aus Holz am Motorgehäuse.',{grip:'wood'}),
+  entwurf('Dauereinsatz','Schutzrippen und grosser Tank.',{grip:'rubber',magazine:'long'}),
+  entwurf('Rennsäge','Offener Motorschutz und gewickelter Griff.',{grip:'tape',magazine:'long'})],
+ mortar:[
+  entwurf('Passhöhe','Holzgriff und Leitervisier.',{grip:'wood',optic:'ladder'}),
+  entwurf('Höhenzug','Zweibein und Rotpunkt.',{grip:'tape',support:'bipod',optic:'dot',laser:'on'},'smoke'),
+  entwurf('Blitzlicht','Leichter Schaft und gekreuzte Seitenstreben.',{grip:'rubber',schaft:'skeleton',optic:'dot',laser:'light'},'flash')],
  cop357:[
   entwurf('Kurze Wangen','Abgesetzte Griffwangen unter dem kompakten Kippblock. Die obere Kante bleibt offen.',{barrel:'short',grip:'wood'}),
   entwurf('Stegrahmen','Schmale Längsstege mit durchbrochenem Querjoch. Der Punkt folgt dem angekippten Laufblock.',{optic:'dot',laser:'on',grip:'target'},'match'),

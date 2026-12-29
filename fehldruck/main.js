@@ -1,4 +1,5 @@
 import {waermeVisier,nachtVisier} from './swiss-waerme.js'
+import {sensor} from './spezial120.js'
 import {werkhofStart} from './werkhof.js'
 import {blick as hofBlick} from './werkhof-luft.js'
 import {baueWerkhof} from './world-werkhof.js'
@@ -521,6 +522,13 @@ async function boot(){
    controls.frame(kick,drift,camera.rotation.x)
    camera.fov=blickfeld(umbau?{...s.w,aim:s.w.aim*Math.max(0,1-umbau.time/.14)}:s.w,ratio,options.fov)
   }
+  const frei=!s.hof?.luft&&!s.sw?.seat&&!amPult(s)
+  const fernbild=!title&&frei&&!end&&!final&&!crane&&!umbau&&!s.pose&&sensor(s)
+  if(fernbild){
+   camera.position.set(fernbild.x,fernbild.y,fernbild.z)
+   camera.rotation.set(fernbild.pitch,-fernbild.yaw,0,'YXZ')
+   camera.fov=fernbild.fov
+  }
   if(s.hof){
    const q=hofBlick(s.hof)
    if(q){
@@ -549,7 +557,6 @@ async function boot(){
   else if(!west&&!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
-  const frei=!s.hof?.luft&&!s.sw?.seat&&!amPult(s)
   const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera,fx.auswurfOffen()):null
   fx.update(s,delta,options,outlet,clamp(lag/dt),arms.austritt,arms.auswurf)
   if(story.visible)world.surveillance(renderer,scene,s,options)
@@ -567,7 +574,7 @@ async function boot(){
   }
   if(frei&&!end&&!final&&!crane)strip.render(s,options)
   if(hand)arms.render(renderer,{...s,pose:{id:'use',start:s.sw.adlerauge.drohnen.aktiv.ab,duration:.21}},delta,options)
-  if(!unbewaffnet(s)&&frei&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
+  if(!fernbild&&!unbewaffnet(s)&&frei&&!end&&!final&&!crane&&s.mode!=='dead')arms.render(renderer,s,delta,options)
   if(s.sw?.n===2)torbild(renderer,scene,camera,s)
   hud.draw(s,options,controls.mobile())
   if(s.hof)hofUI.anzeigen(s)

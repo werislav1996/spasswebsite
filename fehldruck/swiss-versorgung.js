@@ -18,7 +18,7 @@ const plan=s=>fundplan(karte(s.op),s.difficulty)
 // für einen älteren Stand bestückt. Eine leere Ablage ist ein gültiger
 // Tauschzustand, eine fehlende bei aktuellem Kennzeichen ein Lesefehler.
 export function auslagenFuellen(s,m,faecher=m.auslagen){
- s.sw.auslagen=5
+ s.sw.auslagen=6
  for(const f of faecher){
   const g=makeGun(f.waffe)
   g.reserve=f.selten?({bow:3,flare:1,rocket:1,gl:1,taser:2}[g.id]??0):0
@@ -29,10 +29,10 @@ export function auslagenFuellen(s,m,faecher=m.auslagen){
 export function ladeAuslagen(s,m){
  if(!objekt(s.items))return false
  const version=s.sw.auslagen
- if(version===5)return true
- if(version!==undefined&&![1,2,3,4].includes(version))return false
+ if(version===6)return true
+ if(version!==undefined&&![1,2,3,4,5].includes(version))return false
  // Pro Generation nur die neu dazugekommenen Ablagen ergänzen.
- // Bereits geleerte Fächer bleiben leer, auch bei einem Sprung von 1 auf 5.
+ // Bereits geleerte Fächer bleiben leer, auch bei einem Sprung von 1 auf 6.
  const neu=m.auslagen.filter(f=>f.ausgabe>(version??0))
  if(neu.some(f=>Object.hasOwn(s.items,f.id)))return false
  // Im alten Raum konnte ein Kontrollpunkt exakt auf einer heutigen

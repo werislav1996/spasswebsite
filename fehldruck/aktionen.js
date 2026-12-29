@@ -39,6 +39,12 @@ export function waffenAktion(s){
  const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
  if(g.under?.active)return g.support==='flamme'?null:eintrag('wahl','ammo','Munition',wait)
  if(g.akimbo&&art100(id))return alt('both',g.handwahl?'Wechsel':'Getrennt')
+ if(id==='corner')return alt('swap',['Links','Rechts','Gerade'][w.winkel120||0])
+ if(id==='tvrocket')return s.projectiles?.some(q=>q.item==='tvrocket'&&!q.frei)?eintrag('alt','rocket','Kamera aus',false):null
+ if(id==='sticky')return alt('grenade','Zünden · '+(s.haft120?.length||0),!s.haft120?.length)
+ if(id==='saw')return alt('rotor',w.motor120?'Motor aus':'Anlassen')
+ if(id==='blade'||id==='throwing')return alt('swap','Hieb')
+ if(id==='mortar')return alt('swap',w.hoch120?'Flach':'Hoch')
  if(id==='xm25')return alt('swap',g.luft?'Aufschlag':'Luftzündung')
  if(id==='lemat')return alt('swap',g.alt?'Trommel':'Schrotlauf')
  if(id==='neostead')return alt('swap',g.alt?'Eine Sorte':'Sortenwechsel')

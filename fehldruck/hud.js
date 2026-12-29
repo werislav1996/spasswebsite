@@ -1,3 +1,4 @@
+import {anzeige120} from './spezial120.js'
 import {villaHinweis} from './swiss-villa-wache.js'
 import {fundHinweis} from './swiss-planmarke.js'
 import {r17Lesen,r17Text} from './swiss-zuerich-r17.js'
@@ -33,7 +34,7 @@ import {focus,objective,available,names,itemPosition} from './mission.js'
 import {spots} from './layout.js'
 import {gasClear} from './wirkung.js'
 import {point,eyes,dist,angle,face,clear,clamp,smokeFree} from './space.js'
-import {GUNS,heatAt,reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
+import {GUNS,muzzle,heatAt,reserveOf,loadName,current,weaponView,weaponSpec,loads,cartridge,takesLoad} from './weapons.js'
 import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
@@ -531,6 +532,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   if(s.w.reload){c.strokeStyle=mint;c.lineWidth=3;c.beginPath();c.arc(0,0,24,-1.57,-1.57+6.28*clamp((t-s.w.reload.start)/s.w.reload.duration));c.stroke()}
   c.restore()
+  if(reticle&&!s.sw?.seat&&!unbewaffnet(s))anzeige120(s,gun,c,w,h,project,text,muzzle)
   if(s.sw?.n===4)villaHinweis(c,s,w,h,text)
   if(s.sw?.n===13)adlerAnzeige(c,s,w,h,project,mobile,pad,opt)
   if(s.w.inspect){
@@ -538,7 +540,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
     const count=gun.id==='lemat'?gun.mag+' / '+cap+' · Schrot '+gun.schrot:gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    const stamp=mastered(book,gun.id),title=gun.id==='bar'?GUNS.bar.name.toUpperCase():(istTrommel(gun.magazine)?trommelName(gun.id,gun.magazine).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':['revolver','sechser','lemat'].includes(gun.id)?'TROMMEL':gun.id==='cop357'?'KAMMERN':gun.id==='neostead'?'RÖHREN':cap===1?'KAMMER':'MAGAZIN')+'  '+count
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?GUNS.bar.name.toUpperCase():(istTrommel(gun.magazine)?trommelName(gun.id,gun.magazine).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='compound'?'PFEIL':gun.id==='saw'?'TANK':['throwing','blade'].includes(gun.id)?'KLINGE':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':['revolver','sechser','lemat'].includes(gun.id)?'TROMMEL':gun.id==='cop357'?'KAMMERN':gun.id==='neostead'?'RÖHREN':cap===1?'KAMMER':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){

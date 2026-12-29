@@ -1,0 +1,128 @@
+// Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
+import {vec,add,eyes,wall,clear,clamp} from './space.js'
+import {schnitt120} from './arsenal120.js'
+
+export function ecke(s){
+ const {p,w}=s,index=w.winkel120||0
+ if(w.slots[w.slot]?.id!=='corner'||!index||w.outgoing||w.install||s.sw?.seat)return null
+ const von=eyes(p),achse=vec(p.yaw,p.pitch),dreh=add(von,achse,.48)
+ const yaw=p.yaw+(index===1?-1:1)*1.13
+ const ende=add(dreh,vec(yaw,p.pitch),.24)
+ const frei=!s.flags||clear(s,von,dreh,0)&&clear(s,dreh,ende,0)
+ return {...ende,yaw,pitch:p.pitch,frei}
+}
+export const spannung=(w,t)=>w.zug120==null?0:clamp((t-w.zug120)/.8)
+export function rakete(s){
+ return s.w.slots[s.w.slot]?.id==='tvrocket'&&!s.sw?.seat&&!s.w.outgoing&&s.p.hp>0?
+  s.projectiles?.find(q=>q.item==='tvrocket'&&!q.frei):null
+}
+export function sensor(s){
+ const q=rakete(s)
+ if(q)return {...q,yaw:Math.atan2(q.vx,-q.vz),pitch:Math.asin(clamp(q.vy/36,-1,1)),art:'tv',fov:72}
+ if(s.w.aim>.52&&!s.w.reload){
+  const k=ecke(s)
+  if(k?.frei)return {...k,art:'ecke',fov:62}
+ }
+ return null
+}
+export function lenke(s,i){
+ const q=rakete(s)
+ if(!q)return i
+ if(i.alt||i.cancel||i.slot!=null||i.wheel){
+  q.frei=true
+  return {...i,alt:false,dx:0,dy:0,fire:false,pressed:false}
+ }
+ const yaw=Math.atan2(q.vx,-q.vz)+(i.dx||0)*.75
+ const pitch=clamp(Math.asin(clamp(q.vy/36,-1,1))+(i.dy||0)*.75,-1.49,1.49)
+ const d=vec(yaw,pitch)
+ q.vx=d.x*36;q.vy=d.y*36;q.vz=d.z*36
+ // Der Körper bleibt in der Welt und kann weiterhin getroffen werden.
+ return {inputLocked:true,crouch:i.crouch}
+}
+export function zusatz(s,g,emit){
+ const {w,t}=s,id=g.id
+ let text
+ if(id==='corner'){
+  w.schwenk120=t
+  w.winkel120=((w.winkel120||0)+1)%3
+  text=['Gerade','Links · zum Monitor zielen','Rechts · zum Monitor zielen'][w.winkel120]
+ }else if(id==='mortar'){
+  w.hoch120=!w.hoch120;text=w.hoch120?'Hoher Bogen':'Flacher Bogen'
+ }else if(id==='sticky'){
+  if(s.haft120?.length)w.zuenden120=true
+  text=w.zuenden120?'Haftladungen gezündet':'Keine Haftladung gesetzt'
+ }else if(id==='saw'){
+  w.motor120=!w.motor120&&g.mag>0
+  text=w.motor120?'Motor läuft':'Motor aus'
+  w.anlauf120=w.motor120?t:null
+ }else if(schnitt120(id)){
+  w.hieb120=t
+  w.ready=t+.44
+  emit({type:'mechanic',id,action:'swing',time:t,hand:'R'})
+  return true
+ }else return false
+ w.ready=t+.18
+ emit({type:'mechanic',id,action:'mode',time:t,hand:'R'})
+ emit({type:'hint',text,duration:1.12})
+ return true
+}
+// Die Vorschau und das Geschoss erhalten denselben Abflugwinkel.
+export const wurf=(pitch,hoch)=>clamp(pitch+(hoch?.82:.24),-.86,1.41)
+export function bogenlinie(s,von){
+ const v=vec(s.p.yaw,wurf(s.p.pitch,s.w.hoch120)),punkte=[von]
+ let rest=91
+ for(let j=1;j<=80&&rest>0;j++){
+  const t=j*.05,ziel=add(von,v,27*t),p=punkte.at(-1)
+  ziel.y-=7*t*t
+  const d=Math.hypot(ziel.x-p.x,ziel.y-p.y,ziel.z-p.z)
+  const hit=wall(s,p,{x:(ziel.x-p.x)/d,y:(ziel.y-p.y)/d,z:(ziel.z-p.z)/d},Math.min(rest,d))
+  punkte.push(hit.at)
+  if(hit.body)break
+  rest-=d
+ }
+ return punkte
+}
+
+export function anzeige120(s,g,c,w,h,project,text,muzzle){
+ const {id}=g,m=w/2,y=h/2,farbe='#76e4d0'
+ const fern=sensor(s)
+ c.save()
+ if(fern){
+  const tv=fern.art==='tv',r=Math.min(m,y)*.63
+  c.strokeStyle=farbe;c.lineWidth=2
+  c.strokeRect(9,9,w-18,h-18)
+  for(const x of [-1,1])for(const d of [-1,1]){
+   c.beginPath();c.moveTo(m+x*r,y+d*(r*.68-17));c.lineTo(m+x*r,y+d*r*.68)
+   c.lineTo(m+x*(r-17),y+d*r*.68);c.stroke()
+  }
+  text(tv?'FALKE   /   KAMERA    '+Math.ceil(fern.range)+' m':'C1   /   '+(s.w.winkel120===1?'LINKS':'RECHTS'),m,y-r*.68-10,15,farbe)
+  c.fillStyle=farbe;c.fillRect(m-2,y-2,4,4)
+ }else if(id==='corner'&&s.w.winkel120){
+  text(ecke(s)?.frei?'Zum Monitor zielen':'Kamera verdeckt',m,y+62,14,farbe)
+ }else if(id==='compound'&&s.w.zug120!=null){
+  const t=spannung(s.w,s.t)
+  c.fillStyle='#101519';c.fillRect(m-46,y+35,92,7)
+  c.fillStyle=t===1?'#ffbe57':farbe;c.fillRect(m-44,y+37,88*t,3)
+ }else if(id==='sticky'){
+  const n=s.haft120?.length||0
+  for(let j=0;j<6;j++){
+   c.fillStyle=j<n?'#ffad48':'#43505b'
+   c.fillRect(m-29+j*10,y+34,8,4)
+  }
+ }else if(id==='mortar'&&s.w.aim>.4&&!s.w.reload){
+  const von=muzzle(s),punkte=bogenlinie(s,von)
+  let ende
+  c.fillStyle=farbe
+  for(const p of punkte){
+   const b=project(p)
+   if(b.visible)c.fillRect(b.x-1,b.y-1,3,3)
+   ende=b
+  }
+  const punkt=punkte.at(-1),d=Math.hypot(punkt.x-von.x,punkt.z-von.z)
+  if(ende.visible){
+   c.strokeStyle=farbe;c.lineWidth=2;c.beginPath();c.ellipse(ende.x,ende.y,12,6,0,0,Math.PI*2);c.stroke()
+  }
+  text((s.w.hoch120?'HOCH':'FLACH')+'   '+Math.round(d)+' m',m,y+58,14,farbe)
+ }
+ c.restore()
+}

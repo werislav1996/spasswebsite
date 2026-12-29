@@ -1,4 +1,7 @@
 import {knallFaktor,shotNoise} from './schussknall.js'
+import {werfer120,schnitt120} from './arsenal120.js'
+import {maxReserve as bergLimit} from './weapons.js'
+import {addReserve as bergen} from './munition.js'
 import {gyroWeg,gyroTempo,gyroFaktor} from './arsenal112-mechanik.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {schonung} from './dienst-wunden.js'
@@ -535,6 +538,32 @@ function körpertreffer(a){
 function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
  const {at,victim:e}=hit
  if(e&&e.antritt>flight?.born)return
+ if(a.id==='sticky'&&!a.fern){
+  const ort=hit.side??at
+  if(!inMap(s,ort))return
+  const f=s.haft120??=[]
+  if(f.length>=6)return
+  const ladung={...copy(ort),load:a.load??'normal',serial:a.serial??0}
+  const wagen=s.sw?.konvoi?.find(v=>v.id===hit.body?.fahrzeug)
+  if(wagen&&Number.isFinite(wagen.y)){
+   ladung.wagen=wagen.id
+   ladung.delta={x:ort.x-wagen.x,y:ort.y-wagen.y,z:ort.z-wagen.z}
+  }
+  f.push(ladung)
+  sound(emit,'latch',ort)
+  return
+ }
+ if(a.id==='compound'&&a.load==='decoy'){
+  const ort=hit.side??at
+  notice(s,ort,21,false,'impact')
+  sound(emit,'metal',ort)
+  return
+ }
+ if(flight&&!e&&hit.body&&!hit.body.fahrzeug&&['compound','throwing'].includes(a.id)&&a.load==='normal'&&inMap(s,hit.side||at)){
+  const f=s.bergung120??=[]
+  if(f.length>=18)f.shift()
+  f.push({...copy(hit.side||at),id:a.id,bis:s.t+45})
+ }
  if(spezialKontakt(s,hit,a,emit)){
   notice(s,hit.side||at,a.load==='emp'?14:7,true)
   return
@@ -564,7 +593,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   else flashRound(s,a,at,src,emit,active)
   return
  }
- if(a.load==='explosive'||a.id==='gm94'||a.id==='piat'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='xm25'||a.id==='werfer'||a.id==='sechser'){
+ if(werfer120(a.id)||a.load==='explosive'||a.id==='gm94'||a.id==='piat'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='xm25'||a.id==='werfer'||a.id==='sechser'){
   explode(s,a,at,src,emit,e,velocity,flight,hit.body,hit.contact)
   return
  }
@@ -831,11 +860,13 @@ function flyBolt(s,q,dt,emit,previous){
   }
   const hit=flightContact(s,q,v,remaining,previous),b=hit.body
   const a={id:q.item,carrier:q.carrier,tube:q.tube,damage:q.damage,alt:q.alt,hand:q.hand,range:q.range,load:q.load,variant:q.variant,serial:q.serial}
+  if(q.item==='compound'&&a.load==='normal')a.damage=Math.max(1,Math.round(a.damage*(.37+.63*q.zug)))
   if(schub)a.damage=Math.max(1,Math.round(a.damage*gyroFaktor(len(q.origin,hit.at))))
   if(panelHit(s,q,v,hit.d,a,emit,q))return false
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
   if(!hit.victim&&!b){
-   if(q.zuendweg!=null&&arsenal63.xm25.gun.range-q.range>=q.zuendweg-1e-7){
+   const amEnde=(q.item==='tvrocket'||q.item==='mortar')&&(q.range<=.000001||q.age>=4)&&inMap(s,hit.at)
+   if(amEnde||q.zuendweg!=null&&arsenal63.xm25.gun.range-q.range>=q.zuendweg-1e-7){
     contactHit(s,hit,a,emit,true,v,null,q)
     return false
    }
@@ -862,7 +893,7 @@ function flyBolt(s,q,dt,emit,previous){
 }
 export {shotNoise}
 export function shot(s,a,emit){
- const p=s.p,start=eyes(p),origin=a.origin
+ const p=s.p,start=a.winkel?a.origin:eyes(p),origin=a.origin
  const streuladung=schrot(a.id)&&a.load==='explosive'
  emit(a);s.stats.shots++
  if(s.practice&&s.papier)return
@@ -880,7 +911,7 @@ export function shot(s,a,emit){
   if(!clear(s,start,origin,0)||ziel.d>8&&!clear(s,origin,ziel.at,.06))
    emit({type:'hint',text:'Mündung verdeckt · näher ans Fenster',duration:1.45})
  }
- const kinetisch=s.sw&&instant.has(a.id)&&a.load!=='explosive'
+ const kinetisch=s.sw&&a.id!=='saw'&&instant.has(a.id)&&a.load!=='explosive'
  let muendung=1
  if(!clear(s,start,origin,0)){
   const d=len(start,origin),dir={x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d}
@@ -905,7 +936,7 @@ export function shot(s,a,emit){
  if(a.id==='flamer'||a.id==='flamme'){flameWave(s,a);return}
  const directions=richtungen(a)
  const reihe=a.id==='tkb059'?{x:Math.cos(a.yaw),z:Math.sin(a.yaw)}:null
- if(streuladung||focusTick(s)&&instant.has(a.id)){
+ if(streuladung||focusTick(s)&&a.id!=='saw'&&instant.has(a.id)){
   // Genau eine Peilung von der tatsächlichen Mündung. Ziel und Hindernis
   // können sich im Flug bewegen, die gespeicherte Richtung bleibt gleich.
   const vektoren=directions.map((dir,i)=>{
@@ -927,6 +958,7 @@ export function shot(s,a,emit){
   const origin=laufStart(a.origin,reihe,i)
   let hit=aimHit(s,start,dir,a.range),target=hit.at
   if(flightItem(a.id)){
+   if(a.id==='mortar')target=add(origin,vec(a.yaw,a.pitch),a.range)
    if(!launchBolt(s,a,origin,a.id==='quad'&&a.target&&s.w.lockOn?.p||target)&&(hit.body||hit.victim))contactHit(s,hit,a,emit,true,dir)
    continue
   }
@@ -945,7 +977,7 @@ export function shot(s,a,emit){
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
   if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf:i,fromChamber:a.fromChamber,alt:a.alt})
   if(hit.victim||hit.body){
-   if((!i||reihe)&&a.id!=='bar'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,lauf:i,fromChamber:a.fromChamber,alt:a.alt,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
+   if((!i||reihe)&&a.id!=='bar'&&a.id!=='saw'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,lauf:i,fromChamber:a.fromChamber,alt:a.alt,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
    contactHit(s,hit,ladung,emit,i<4,dir,group)
    if(hit.body?.penetrable)perforate(s,hit,dir,ladung,emit,group)
   }
@@ -1040,7 +1072,44 @@ function flySalvo(s,q,dt,previous,emit){
  return !!q.rays.length&&q.age*bulletSpeed<q.range-1e-7
 }
 const warnedAfterLoad=new WeakSet()
+function spezialSchritt(s,emit){
+ const w=s.w,g=w.slots[w.slot]
+ if(w.hieb120!=null){
+  const alter=s.t-w.hieb120
+  if(!g||!schnitt120(g.id)||w.outgoing||s.p.hp<=0)delete w.hieb120
+  else if(alter>=.44)delete w.hieb120
+  else if(alter>=.14&&w.kontakt120!==w.hieb120){
+   w.kontakt120=w.hieb120
+   const v=vec(s.p.yaw,s.p.pitch),origin=eyes(s.p),hit=aimHit(s,origin,v,1.94)
+   if(hit.victim||hit.body)contactHit(s,hit,{id:g.id,origin,damage:74,range:1.94,load:'normal',hand:'R',silent:true},emit,true,v)
+  }
+ }
+ if(s.bergung120?.length)s.bergung120=s.bergung120.filter(q=>{
+  if(q.bis<=s.t)return false
+  const fach=w.slots.find(b=>b?.id===q.id)
+  if(!fach||fach.reserve>=bergLimit(q.id)||w.reload||w.install||len(eyes(s.p),q)>2.14||!clear(s,eyes(s.p),q,.04))return true
+  bergen(fach,'normal',1)
+  emit({type:'hint',text:q.id==='compound'?'Pfeil geborgen':'Wurfmesser geborgen',duration:.85})
+  return false
+ })
+ const ausloesen=w.zuenden120&&g?.id==='sticky'
+ delete w.zuenden120
+ if(s.haft120?.length){
+  for(const q of s.haft120){
+   const wagen=q.wagen&&s.sw?.konvoi?.find(v=>v.id===q.wagen)
+   if(wagen){
+    const p=add(wagen,q.delta)
+    if(inMap(s,p))Object.assign(q,copy(p))
+   }
+   if(!ausloesen)continue
+   const at=copy(q),body=wagen?{fahrzeug:wagen.id}:null
+   contactHit(s,{at,side:at,body},{id:'sticky',origin:at,fern:true,damage:116,serial:q.serial,load:q.load,hand:'R'},emit,true,{x:0,y:1,z:0})
+  }
+  if(ausloesen)s.haft120=[]
+ }
+}
 export function fly(s,dt,emit,own=dt){
+ if(s.w?.slots)spezialSchritt(s,emit)
  if(!(own>0||dt>0))return
  if(dt>0)folgebrand(s,emit,(pos,src)=>explode(s,{id:'wrack',damage:74},pos,src,emit))
  // zeitanteile liefert Martins Flugschritt bereits fertig skaliert.

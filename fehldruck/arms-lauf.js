@@ -254,6 +254,8 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   }else if(a.id==='revolver'){
    a.lauf.scale.z=1+kurz/(a.front-128);
    a.lauf.position.z=(a.lauf.scale.z-1)*128;
+  }else if(a.id==='corner'){
+   a.lauf.position.z=227
   }else if(a.neu?.neu112){
    // Um die Anschlussebene kürzen. Eine blosse Verschiebung würde beim
    // Öffnen der COP überstehende Rohre hinter den Patronenböden zeigen.

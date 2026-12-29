@@ -67,7 +67,37 @@ function bau(a,key,k){
  const {id,body}=a
  const p=group(id==='shield'?a.guard:body)
  p.name='Zubehör · '+(k==='hoch'?'Erhöhte Wange':teile33[id][key].label)
- if(visiere.has(k)){
+ if(k==='schirm'){
+  // Die Blende sitzt direkt am drehbaren Kamerakopf.
+  a.neu.gelenk.add(p)
+  for(const s of seiten)bevel(p,coal,s*18,0,0,5,34,42,2)
+  bevel(p,iron,0,17,0,41,6,46,2)
+ }else if(k==='stab'){
+  barrel(p,iron,0,0,9,138)
+  barrel(p,coal,0,-61,16,31)
+  for(const z of [-67,-61,-55])ring(p,brass,0,0,z,16,2)
+ }else if(k==='ringe'){
+  for(const s of seiten){
+   ring(p,steel,0,s*304,-61,36,4,0,PI/2)
+   for(const i of seiten)rod(p,coal,[0,s*270,-61],[i*12,s*247,-82],4)
+  }
+ }else if(k==='schutz'){
+  const r=modell100[id].r
+  barrel(p,iron,0,0,r+4,28)
+  for(const j of [-11,11])ring(p,orange,0,0,j,r+5,3)
+ }else if(k==='band'){
+  bevel(p,iron,0,0,0,18,27,13,3)
+  ring(p,leather,0,-21,0,15,3,0,PI/2)
+ }else if(k==='scheide'){
+  bevel(p,stoff,0,0,0,18,38,86,5)
+  for(const z of [-32,30])box(p,leather,0,0,z,23,42,8)
+ }else if(k==='manschette'){
+  barrel(p,coal,0,0,22,28)
+  ring(p,steel,0,0,-14,22,3)
+ }else if(k==='bremse'){
+  for(const x of seiten)rod(p,coal,[35*x,0,0],[45*x,67,-24],6)
+  bevel(p,orange,0,63,-24,112,26,17,5)
+ }else if(visiere.has(k)){
   optik(p,k)
   // Tiefe Visierfüsse für hohe Tragebügel und seitlich versetzte Punkte.
   if(k==='punkt'||['piat','bren','lewis','chauchat','calico'].includes(id)){
@@ -207,6 +237,19 @@ export function zubehoerBild(a,g,w,v){
    p.position.set((rechts?1:-1)*(radius+5),y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
   }else if(k==='schlaufe')p.position.set(0,y-32,-front*.54)
   else p.position.set(0,id==='bar'?-43:k==='griff'?-63:-102,id==='bar'?-135:14)
+  if(a.neu?.spezial){
+   if(anzeigen.has(k)){
+    p.rotation.y=PI
+    p.position.set(radius+2,id==='saw'?-19:0,id==='saw'?-124:-69)
+   }else if(k==='schirm')p.position.set(0,-8,-268)
+   else if(k==='ringe')p.position.set(0,0,0)
+   else if(k==='stab')p.position.set(0,-22,-272)
+   else if(k==='band')p.position.set(0,-58,14)
+   else if(k==='scheide')p.position.set(-60,-40,-52)
+   else if(k==='manschette')p.position.set(0,y,-52)
+   else if(k==='bremse')p.position.set(0,26,-196)
+   else if(k==='schutz')p.position.set(0,y,-front+75)
+  }
   if(p.stuetzen)for(const q of p.stuetzen)q.rotation.x=-1.28*(1-(w.brace||inspektion))
   if(m&&m.before[key]!==m.after[key]){
    const weg=Math.max(0,1-Math.abs(m.phase-.69)*4)

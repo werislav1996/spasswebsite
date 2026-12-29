@@ -1,3 +1,4 @@
+import {sorten120,namen120} from './arsenal120.js'
 import {arsenal100,neu100} from './arsenal100-profile.js'
 import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Reihenfolge in der Waffe ist Schussfolge. Der Sechser speichert die
@@ -6,6 +7,7 @@ import {mengeFür,pulver} from './ladungsprofile.js'
 import {capacity,canPair,fitsSlot} from './ausruestung.js'
 export const retired=['paint','air','baton']
 export const loads={
+ decoy:['Lockpfeil','Ein Geräusch an der Einschlagstelle lenkt Wachen ab.'],
  match:['Matchpatrone','Engere Streuung und etwas mehr Zeit bis zum nächsten Schuss.'],
  subsonic:['Unterschall','Leiserer Schussknall, weniger Reichweite und Trefferwirkung. Der Verschluss bleibt hörbar.'],
  tracer:['Leuchtspur','Rote Flugspur zur Beobachtung der Schussfolge. Etwas grössere Streuung.'],
@@ -57,7 +59,7 @@ for(const [sorte,liste] of Object.entries(sorten100))
  for(const id of liste.split(' '))table[id].push(sorte)
 // Sorten der neuen Modelle. Das TKB gibt drei Patronen in einem
 // Impuls ab, seine Geschosse bilden keine Schrotgarbe.
-Object.assign(table,{
+Object.assign(table,sorten120,{
  cop357:['normal','hard','match','soft'],
  martini:['normal','hard','match','fire'],
  tkb059:['normal','hard','tracer','match'],
@@ -102,6 +104,8 @@ export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','f
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){
+ if(type==='normal'&&namen120[id])return namen120[id]
+ if(id==='compound'&&type!=='decoy')return {marker:'Ortungspfeil',fire:'Brandpfeil',explosive:'Sprengpfeil'}[type]
  if(type==='normal'){
   if(id==='gyrojet')return 'Mikrorakete'
   if(id==='bow')return 'Standardbolzen'

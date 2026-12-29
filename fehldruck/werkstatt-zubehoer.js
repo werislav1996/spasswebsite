@@ -1,6 +1,14 @@
 // Die zwei Fächer werden unabhängig vom Gehäuse und vom alten Ausbau
 // gespeichert. Jedes Modell führt nur die zu seinen Bewegungen passenden Teile.
 const teile={
+ corner:['fenster Magazinmonitor','schirm Kamerablende'],
+ compound:['stab Stabilisator','ringe Rollenschutz'],
+ tvrocket:['warner Startwarnung','schutz Rohrschutz'],
+ sticky:['fenster Restladungsfenster','schutz Laufschutz'],
+ throwing:['band Griffschlaufe','scheide Klingenhalter'],
+ blade:['band Fangschlaufe','manschette Federmanschette'],
+ saw:['warner Tankwarnung','bremse Handschutz'],
+ mortar:['fenster Ladeanzeige','schutz Mündungsring'],
  pistol:['trichter Magazintrichter','bruecke Flacher Visieradapter'],
  compact:['boden Bündiger Magazinboden','oese Fangriemenöse'],
  eagle:['bruecke Seitlicher Visierbügel','kappe Griffkappe'],

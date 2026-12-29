@@ -6,6 +6,7 @@ import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ corner:[-49,-8,145],tvrocket:[-69,-6,226],sticky:[-56,6,118],mortar:[-62,-4,124],blade:[0,-41,205],
  // Die Lichtaustritte bleiben vor dem Hubbereich bzw. seitlich ausserhalb
  // der Vorwärtspumpen. Die Höhen beziehen sich jeweils auf die Laufachse.
  cop357:[-44,-7,28],lemat:[-40,-12,71],gyrojet:[0,-52,67],calico:[-49,-10,78],
@@ -46,6 +47,7 @@ export function shieldWindow(g,aim=0){
 const muendungen={
  g11:[144,39],rhino:[154,42,19,23],saa:[155,36,15,21],bren:[198,48],dp27:[196,48],
  m1919:[199,52],lewis:[179,54],chauchat:[183,42],cop357:[84,52,25,27],tkb059:[135,85,18,22],
+ corner:[133,35],
  martini:[212,46],fg42:[205,48],ash12:[218,63],calico:[154,41],f2000:[187,52],neostead:[176,57],
  k31:[192,44],wa2000:[189,54,16,38],mosin:[229,45],m1918:[214,48],rpd:[210,54,20,30],
  w1897:[198,50],striker:[162,59],shockwave:[128,57],six12:[154,58],

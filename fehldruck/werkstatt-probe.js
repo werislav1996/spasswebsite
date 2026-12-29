@@ -107,10 +107,10 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   }
   const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
-   art==='aim'?{aim:schritt>=20&&schritt<159,alt:id==='shield'&&(schritt===15||schritt===175)}:
+   art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
    zentral?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
-   (id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
+   (id==='compound'?schritt<110:id==='saw'?schritt<124:id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
   updateWeapons(s,input,dt,ausgabeTon)
  }

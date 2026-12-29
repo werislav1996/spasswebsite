@@ -39,6 +39,14 @@ const kit={
 // Die beiden neuen Kitstufen nutzen dieselben Kameras. Die Spielzeit
 // bleibt auch bei der Dreiersalve unverändert, nur der Player läuft langsamer.
 const nachwuchs={
+ corner:nah('Kamerakopf schwenken','aim',-1.1,.84,440,[0,0,-243]),
+ compound:nah('Sehne ausziehen','shot',-1.55,.06,743,[0,0,0]),
+ tvrocket:nah('Rakete einsetzen','reload',-1.41,.25,407,[0,0,150]),
+ sticky:nah('Haftmagazin einsetzen','reload',-1.18,.03,315,[-39,-103,-83]),
+ throwing:nah('Reserveklinge ziehen','shot',-1.28,-.07,248,[-32,-21,-86]),
+ blade:nah('Feder spannen','reload',-1.34,.14,248,[-15,5,-96]),
+ saw:nah('Motor anlassen','shot',-1.29,.32,335,[-56,4,-137]),
+ mortar:nah('Ladeklappe öffnen','reload',-1.2,.48,238,[0,46,-162]),
  cop357:nah('Vier Kammern prüfen','inspect',-.39,.99,74,[0,36,-56],'vier'),
  martini:nah('Fallblock öffnen','reload',-1.19,.73,111,[-15,2,-77]),
  tkb059:{...nah('Dreiersalve in Zeitlupe','shot',1.07,-.22,140,[108,57,117],'salve'),tempo:.125},

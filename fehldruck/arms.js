@@ -519,7 +519,7 @@ function mount(rig,s,a,view){
   const loadRoll=id==='pump'||id==='spas'?-1.18:id==='revolver'?.58:id==='lever'?.94:id==='double'?.29:id==='lmg'||id==='gatling'?-.24:id==='quad'?-.28:id==='nail'?.53:a.mag?(short?-.48:-.53):.76;
   const present=a.mag?loading:0;
   const seat=loading*pulse(rp,.63,.685,.69,.76);
-  const flash=mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon')&&a.flash.children.length>0&&age>=0&&
+  const flash=!['compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon')&&a.flash.children.length>0&&age>=0&&
     (age<.028||mostRecent.serial!==a.seen&&age<.068);
   const rest=free*(short?-.049:-.023);
   body.visible=reach<.96;
@@ -801,7 +801,7 @@ function mount(rig,s,a,view){
       }
     }
   }
-  const anim={rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
+  const anim={waffe:w,rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
   // Die letzte Hülse der Vierergruppe kann erst nach dem nächsten
   // Schuss austreten. Die Klappe bleibt bis zu ihrem Auswurf offen.
   if(id==='f2000'){

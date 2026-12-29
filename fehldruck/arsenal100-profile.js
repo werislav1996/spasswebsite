@@ -1,3 +1,4 @@
+import {arsenal120} from './arsenal120.js'
 import {arsenal112} from './arsenal112-profile.js'
 // Eine Kennung pro Grundmodell. art steuert die Mechanik, klasse die Suche und den Platz.
 // Zahlen sind Spielwerte in der Reihenfolge von waffenprofil.js.
@@ -109,5 +110,5 @@ export const arsenal100={
 }
 // Die Ausgabe 100 bleibt als eigener Filter und für alte Munitionsprofile erhalten.
 export const neu100=Object.keys(arsenal100)
-Object.assign(arsenal100,arsenal112)
+Object.assign(arsenal100,arsenal112,arsenal120)
 export const modelleAb64=Object.keys(arsenal100)

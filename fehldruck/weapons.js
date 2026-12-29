@@ -1,5 +1,7 @@
 import {lupe33} from './werkstatt-zubehoer.js';
 import {sdProfile,sdLauf,sdHinweis} from './werkstatt-sd.js';
+import {ecke,spannung,zusatz,wurf,rakete} from './spezial120.js'
+import {lautlos120,werfer120} from './arsenal120.js'
 import {zentral,zentralProfil,zentralPlan,wechselrohre,rohrfolge,salvoLeer,laufversatz} from './arsenal112-mechanik.js';
 import {arsenal63,feld63,pruefung63,streifen,wechsel63} from './arsenal63-profile.js';
 import {doppelrohr,kopie,naechste,umstellen,rohrSchuss,pumpEnde,streifenPlan,trommelPlan} from './arsenal63-mechanik.js';
@@ -437,6 +439,7 @@ export function zoom(w){
   return 1+(factor-1)*smooth(v.aim);
 }
 export function resetTrigger(w){
+  delete w.zug120;delete w.anlauf120;delete w.motor120;delete w.hieb120;delete w.abgabe120;
   resetHaende(w);
   delete w.lockOn;delete w.lostAt;delete w.motorAt;
   for(const gun of w.slots||[])if(gun?.id==='gatling'){
@@ -712,9 +715,9 @@ export function pickup(w,item,t=0,preferred=w.slot){
   return old===g?null:old;
 }
 export function maxReserve(id){
-  return ({ash12:70,cop357:32,martini:24,gm94:12,piat:6,s18:10,xm25:8,harpoon:12,bow:15,double:24,bar:0,dual:0,fern:20,flamer:240,m82:18,gl:4,rocket:3,quad:8,gatling:360,sechser:12,taser:8})[id]??GUNS[id].cap*5;
+  return ({corner:102,compound:18,blade:12,mortar:12,tvrocket:7,sticky:24,ash12:70,cop357:32,martini:24,gm94:12,piat:6,s18:10,xm25:8,harpoon:12,bow:15,double:24,bar:0,dual:0,fern:20,flamer:240,m82:18,gl:4,rocket:3,quad:8,gatling:360,sechser:12,taser:8})[id]??GUNS[id].cap*5;
 }
-export const launcher=id=>id==='gm94'||id==='piat'||id==='xm25'||id==='quad'||id==='gl'||id==='rocket'||id==='sechser';
+export const launcher=id=>werfer120(id)||id==='gm94'||id==='piat'||id==='xm25'||id==='quad'||id==='gl'||id==='rocket'||id==='sechser';
 export function specialSupply(w,g,practice=false,factor=1){
   if(!g.stock||current(w)===g&&(w.reload||w.install))return;
   if(g.id==='lemat')g.schrotReserve=practice?8:Math.min(8,g.schrotReserve+Math.ceil(2*factor));
@@ -1298,6 +1301,7 @@ export function muzzleBlocked(s,hand){
 }
 function availableHand(s,t){
   const g=current(s.w);
+  if(g.id==='corner'&&s.w.winkel120)return ecke(s)?.frei?'R':null;
   if(!g.akimbo){
     const v=variantFor(s.w,g);
     return (laufDelta(g,v)||aufsatzLaenge(g,v))&&muzzleBlocked(s,'R')?null:'R';
@@ -1349,7 +1353,8 @@ function shoot(s,g,time,emit,hand='R'){
   const list=hand==='L'?g.leftRounds:g.rounds;
   const getrennt=id==='double'&&paired&&(load==='explosive'||list&&list[0]!==list[1]);
   // Die Mündung der COP hängt von der noch gefüllten Kammer ab.
-  const origin=muzzle(s,hand);
+  const blick=id==='corner'&&ecke(s);
+  const origin=blick?{x:blick.x,y:blick.y,z:blick.z}:muzzle(s,hand);
   if(schrot)g.schrot=0;
   else if(g.ksg)rohrSchuss(g,time);
   else if(list)setRounds(g,list.slice(cost),hand==='L');
@@ -1387,7 +1392,17 @@ function shoot(s,g,time,emit,hand='R'){
   const shot={...event(id,time,action,hand,'shot'),...teilewahl,...(id==='shield'?{shieldCarrier:carrier}:{}),silencer,owner:'player',serial,origin,alt,load,tuning:variant,
     ...bild,...teile,seed,damage,
     pellets:spec.pellets*(id==='double'&&paired?2:1),range:id==='bar'&&alt?spec.range+.32:spec.range,
-    silent:suppress||load==='soft'||id==='taser'||id==='bow'||id==='bar'||id==='nail'&&(!alt||g.extra==='cover')||id==='harpoon',last,variant};
+    silent:lautlos120(id)||suppress||load==='soft'||id==='taser'||id==='bow'||id==='bar'||id==='nail'&&(!alt||g.extra==='cover')||id==='harpoon',last,variant};
+  if(blick){
+    shot.yaw+=blick.yaw-s.p.yaw
+    shot.winkel=true
+  }
+  if(id==='compound'){
+    shot.zug=w.abgabe120??1
+    delete w.abgabe120
+    if(last)w.queuedReload=true
+  }
+  if(id==='mortar')shot.pitch=wurf(shot.pitch,w.hoch120)
   shot.direction=vec(shot.yaw,shot.pitch);
   if(id==='xm25'&&g.luft)shot.zuendweg=messweite(s);
   if((id==='g11'||id==='an94')&&w.burst)shot.folge=w.burst;
@@ -1564,6 +1579,8 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     pumpEnde(g,t);
     if(vorher!==g.ksg.aktiv)emit({...event(id,t,'mode'),rohr:g.ksg.aktiv});
   }
+  if(id!=='compound'||blocked||run||input.cancel||input.inputLocked||input.reload||input.inspect||w.reload||w.install||w.outgoing||s.p.hp<=0)delete w.zug120
+  if(id!=='saw'||blocked||run||w.reload||input.reload||!g.mag||s.p.hp<=0){delete w.anlauf120;delete w.motor120}
   if(blocked){unterPause(g,t);delete w.install;cancelReload(w);return;}
   if(g.akimbo&&!g.leftLoaded&&!w.install&&!w.outgoing&&!w.reload&&t+eps>=w.ready){
     install(w,g,t,emit,config(g),config(g));
@@ -1595,6 +1612,18 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
   }
   if(input.reload)fastReload(w,g,t,emit);
   processReload(w,g,t,emit);
+  if(id==='compound'&&g.mag&&!w.reload&&!run&&!input.reload&&!input.cancel&&!input.inputLocked&&!w.inspect&&!w.outgoing&&t>=Math.max(g.fireAt,w.ready)){
+    if(input.fire||input.pressed){
+      if(w.zug120==null){w.zug120=t;emit(event(id,t,'string'))}
+      w.buffer=-1;w.held=false
+      return
+    }
+    if(w.zug120!=null){
+      w.abgabe120=spannung(w,t)
+      delete w.zug120
+      input={...input,pressed:true}
+    }
+  }
   const press=!!input.pressed||(input.fire&&!w.held), heldBefore=w.held;
   w.held=!!input.fire;
   if(!w.held){
@@ -1640,6 +1669,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     if(input.koppeln&&g.magazine==='coupled'){beginReload(w,g,t,true);return;}
     if(input.alt){
       w.buffer=-1;
+      if(zusatz(s,g,emit))return;
       if(id==='harpoon')einholen(s,emit);else activate(w,g,t,emit);
       return;
     }
@@ -1691,6 +1721,24 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     if(trocken&&!g.left&&!g.mag&&reserveOf(g,g.selected??'normal'))w.queuedReload=true;
     return;
   }
+  if(id==='saw'&&g.mag){
+    if(!input.fire&&!w.motor120)delete w.anlauf120
+    else if(w.anlauf120==null){w.anlauf120=t;emit(event(id,t,'lever'))}
+    if(w.motor120&&!input.fire&&t>=(w.leerlauf120??0)){
+      emit(event(id,t,'idle'))
+      w.leerlauf120=t+.24
+    }
+    if(!input.fire||t-w.anlauf120<.29){w.buffer=-1;return}
+  }
+  if(id==='corner'&&w.winkel120&&(input.fire||press||w.buffer>=t)&&(!ecke(s)?.frei||w.aim<=.52)){
+    if(press)emit({type:'hint',text:w.aim<=.52?'Zum Monitor zielen':'Kamera verdeckt',duration:1})
+    w.buffer=-1;return
+  }
+  if(id==='sticky'&&(s.haft120?.length||0)+(s.projectiles?.filter(q=>q.item==='sticky').length||0)>=6){
+    if(press)emit({type:'hint',text:'Sechs Ladungen · B zum Zünden'})
+    w.buffer=-1;return
+  }
+  if(id==='tvrocket'&&rakete(s))return
   const automatic=id==='flamer'||g.fireMode==='auto'||id==='nail'&&!g.alt||id==='bar'||id==='lever'&&g.alt;
   const chamber=g.akimbo&&id==='b93'&&w.burst?(g.turn==='L'?g.leftFireAt:g.fireAt):!g.akimbo||!g.left?g.fireAt:g.mag?Math.min(g.fireAt,g.leftFireAt):g.leftFireAt;
   const allowed=Math.max(chamber,g.akimbo?g.nextAt:0,w.ready,w.lowerUntil??0);

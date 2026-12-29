@@ -16,6 +16,9 @@ import {sorte4} from './waffen-bestand.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
+ compound:profile(53,6,.32,88,148),throwing:profile(22,8,.62,34,98),
+ blade:profile(37,5,.19,42,128),tvrocket:profile(36,0,0,110,204),
+ sticky:profile(29,8,.75,67,116),mortar:profile(27,14,0,91,162),
  gm94:profile(30,9,1.39,arsenal63.gm94.gun.range,arsenal63.gm94.gun.damage),
  piat:profile(24,10.7,1.87,arsenal63.piat.gun.range,arsenal63.piat.gun.damage),
  gyrojet:profile(gyroTempo(0),0,0,arsenal63.gyrojet.gun.range,arsenal63.gyrojet.gun.damage),
@@ -35,7 +38,7 @@ const heavyBolt=profile(35,8.5,.59,90,140),kurzerWerfer=profile(24,12,1.43,65,98
 export const flightProfile=(id,load)=>id==='werfer'?kurzerWerfer:id==='bow'&&load==='explosive'?heavyBolt:flightProfiles[id]
 // Ein bereits abgeschossener Bolzen behält beim Laden seine Flugbahn.
 const alteHarpune=profile(28,8.2,.61,55,117)
-export const profilImFlug=q=>q.item==='harpoon'&&q.harpunenflug===undefined?alteHarpune:flightProfile(q.item,q.load)
+export const profilImFlug=q=>q.item==='compound'?{...flightProfiles.compound,speed:23+30*(q.zug??1)}:q.item==='harpoon'&&q.harpunenflug===undefined?alteHarpune:flightProfile(q.item,q.load)
 export const flightItem=id=>id==='werfer'||typeof id==='string'&&Object.hasOwn(flightProfiles,id)
 function traeger(a){
  return modul(a.id)?{carrier:a.carrier,carrierVariant:a.carrierVariant??null}:{}
@@ -83,7 +86,7 @@ const bool=x=>typeof x==='boolean'
 const axis=n=>point(n)&&[n.x,n.y,n.z].every(a=>[0,1,-1].includes(a))&&size(n)===1
 
 export function launchBolt(s,a,origin,target){
- const {speed,lift}=flightProfile(a.id,a.load)
+ const {speed,lift}=profilImFlug({item:a.id,load:a.load,zug:a.zug})
  const len=distance(origin,target)
  if(!(len>1e-7))return false
  const v={x:(target.x-origin.x)/len,y:(target.y-origin.y)/len,z:(target.z-origin.z)/len}
@@ -91,6 +94,7 @@ export function launchBolt(s,a,origin,target){
  s.projectiles.push({item:a.id,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
    flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,...traeger(a),setup:config(a),variant:a.variant??null,load:a.load??'normal',
+   ...(a.id==='compound'?{zug:a.zug??1}:{}),
    ...(a.id==='xm25'&&a.zuendweg!=null?{zuendweg:a.zuendweg}:{}),
    ...(a.id==='harpoon'?{harpunenflug:2}:{}),
    ...(quad?{tube:a.tube??0,guided:!!a.target,target:a.target?{id:a.target.id,generation:a.target.generation??0}:null,lost:0}:{})})
@@ -150,6 +154,13 @@ function intact(s,q){
  // Ein Schuss darf im selben Schritt wie sein Entstehen schon bewegt
  // worden sein. Die Positionsprobe schliesst eine frei versetzte Bahn aus.
  const span=age+1/60
+ if(id==='compound'&&!inside(q.zug,0,1))return false
+ if(id==='tvrocket'){
+  const path=age*p.speed
+  return !q.alt&&(!('frei' in q)||bool(q.frei))&&q.damage===loadedSpec(id,q.variant,q.load).damage&&
+   Math.abs(size({x:q.vx,y:q.vy,z:q.vz})-p.speed)<.001&&
+   Math.abs(path+q.range-p.maxRange)<.002&&distance(q.origin,q)<=path+.01
+ }
  if(id==='gyrojet'){
   // Nur die bereits seit dem Abschuss erreichte Strecke und
   // Geschwindigkeit sind zulässig, auch mitten im Schub.
@@ -334,6 +345,12 @@ function validSalvo(s,q){
 // Die Grenzen betreffen Sicherungen, niemals den Effektspeicher.
 const playerLimit=2*Math.ceil(152*1.1/bulletSpeed/.045)
 export function validProjectiles(s,xyz){
+ if(s.haft120!==undefined&&(!Array.isArray(s.haft120)||s.haft120.length>6||!s.haft120.every(q=>
+  point(q)&&inMap(s,q)&&validLoad('sticky',null,q.load)&&Number.isSafeInteger(q.serial)&&q.serial>=0&&
+  (q.wagen===undefined||typeof q.wagen==='string'&&point(q.delta)&&size(q.delta)<20))))return false
+ if(s.bergung120!==undefined&&(!Array.isArray(s.bergung120)||s.bergung120.length>18||!s.bergung120.every(q=>
+  point(q)&&inMap(s,q)&&['throwing','compound'].includes(q.id)&&inside(q.bis,0,s.t+45.01))))return false
+ if(s.w?.winkel120!==undefined&&![0,1,2].includes(s.w.winkel120))return false
  if(!Array.isArray(s.enemies)||!pruefeSpezial(s,inMap)||!validEffects(s,inMap,validLoad)||!Array.isArray(s.projectiles)||s.projectiles.length>24+playerLimit+6*s.enemies.length)return false
  if(s.flug4Bis!==undefined&&(!inside(s.flug4Bis?.t,0,s.t)||!Number.isSafeInteger(s.flug4Bis.serial)||
     s.flug4Bis.serial<0||s.flug4Bis.serial>s.w.serial))return false

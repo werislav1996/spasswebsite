@@ -7,6 +7,10 @@ import {arsenal100} from '../arsenal100-profile.js'
 // Anschlag am Schaft bzw. der Griffschale (ms).
 // Handrepetierer erhalten den Rücklauf ausschliesslich über ihre Zeitmarken.
 const stimmen={
+ corner:[132,2843,1142,244,48,28],compound:[164,1912,812,395,0,34],
+ tvrocket:[48,1413,291,922,0,58],sticky:[72,952,487,328,0,41],
+ throwing:[288,2782,1091,228,0,12],blade:[178,3077,1853,272,0,20],
+ saw:[87,1091,307,176,0,14],mortar:[54,872,211,764,0,65],
  cop357:[148,3686,1252,287,0,13],martini:[56,1529,328,821,0,59],
  tkb059:[89,2097,533,462,64,31],lemat:[84,1824,469,531,0,36],
  gyrojet:[181,4152,1171,544,0,14],gm94:[59,947,243,531,0,54],
@@ -63,6 +67,39 @@ function schuss(x,id,nummer,leise,schrotlauf=false){
  // variieren bei jedem Anschlag, auch bei kurzen Feuerstössen.
  const kern=hell*1789+(leise?77:0),seed=kern+nummer*113,v=[1,.982,1.019,.993][nummer]
  // Federgerät und Raketenpistole haben keinen konventionellen Mündungsknall.
+ // Eigene Geräusche für Sehne, Klingen, Zweitaktmotor und Raketenstrahl.
+ if(id==='compound'){
+  stoss(x,0,seed,.64,.021,.62)
+  for(const h of [1,2,3,5])schwingung(x,.003,h*bass*v,.81/h,.084)
+  stoss(x,.018,seed+8,.83,.045,.34,.018)
+  return
+ }
+ if(id==='throwing'||id==='blade'){
+  stoss(x,0,seed,1.28,.045,.17,.022)
+  schwingung(x,.021,f*v,.24,.027)
+  if(id==='blade'){
+   stoss(x,.001,seed+5,.87,.017,.85)
+   for(let j=0;j<5;j++)schwingung(x,.011+j*.008,(623-51*j)*v,.21,.047)
+  }
+  return
+ }
+ if(id==='saw'){
+  for(let j=0;j<9;j++){
+   const t=j*.0105
+   stoss(x,t,seed+j,.73,.007,.32)
+   schwingung(x,t,bass*v,.5,.009)
+   schwingung(x,t,4*bass*v,.26,.008)
+  }
+  stoss(x,.005,seed,.27,.062,.93)
+  return
+ }
+ if(id==='tvrocket'||id==='mortar'){
+  schwingung(x,0,bass*v,1.4,.17)
+  stoss(x,.001,seed,2.75,.085,.21)
+  if(id==='tvrocket')stoss(x,.01,seed+3,2.63,.25,.58,.059)
+  else schwingung(x,.034,f*v,.49,.133)
+  return
+ }
  if(id==='piat'){
   stoss(x,0,seed,1.8,.022,.62)
   schwingung(x,.003,132*v,1.23,.083)
@@ -193,6 +230,14 @@ function handgriff(x,id,art){
 export function ladeKlang100(ctx,clips,id){
  if(!Object.hasOwn(stimmen,id)||clips.has('frame_'+id))return
  puffer(ctx,clips,'frame_'+id,.145,x=>handgriff(x,id,'grip'))
+ if(id==='saw')puffer(ctx,clips,'sawIdle',.265,x=>{
+  for(let j=0;j<13;j++){
+   const t=j*.019
+   schwingung(x,t,53+2*Math.sin(j),.57,.016)
+   schwingung(x,t,159,.18,.009)
+   stoss(x,t,1789+j,.29,.011,.26)
+  }
+ })
  const leise=arsenal100[id].mund.includes('suppressor')||Object.hasOwn(daempferStufe,id)
  for(let k=0;k<4;k++){
   const dauer=.001*stimmen[id][3]

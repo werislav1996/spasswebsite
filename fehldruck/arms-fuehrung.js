@@ -6,6 +6,11 @@ const lager={}
 function lage(ids,...werte){
  for(const id of ids.split(' '))lager[id]=werte
 }
+lage('corner sticky',.32,-.18,.34,.26,1,6,-5)
+lage('compound',-.23,.13,.11,-.19,0,1,-3)
+lage('tvrocket mortar',.38,-.11,.43,.29,0,-6,-10)
+lage('throwing blade',-.38,.21,.29,-.24,1,4,-3)
+lage('saw',.27,.12,.45,.19,-2,5,-7)
 lage('cop357',.32,-.13,.23,.21, 2,4,-3)
 lage('martini',-.48,-.11,-.54,.22, 0,-8,-7)
 lage('tkb059 ash12 f2000',.33,-.17,.41,.81, 12,8,-2)

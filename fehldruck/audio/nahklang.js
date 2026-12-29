@@ -35,7 +35,11 @@ gruppe('mg','gummi',{lmg:188,m60:141,mag58:149})
 gruppe('werfer','holz',{gl:142,rocket:118})
 gruppe('werfer','kunststoff',{quad:127,xm25:206,sechser:175})
 gruppe('druck','gummi',{nail:466,rivet:243,harpoon:233,flamer:165})
-gruppe('sehne','gummi',{bow:372})
+gruppe('sehne','gummi',{bow:372,compound:327})
+gruppe('kurz','kunststoff',{corner:452})
+gruppe('werfer','metall',{tvrocket:127,sticky:218,mortar:118})
+gruppe('platte','metall',{throwing:674,blade:519})
+gruppe('druck','gummi',{saw:106})
 gruppe('strom','kunststoff',{taser:737})
 gruppe('platte','metall',{bar:584,shield:194})
 profile.dual=profile.pistol
@@ -118,7 +122,7 @@ function stoff(p,e,g){
  if(k==='anlegen'&&schaefte[g.schaft])return schaefte[g.schaft]
  if(k==='lever'||k.startsWith('pump')||k==='grip2')return vorne[g.vorderschaft]??p.griff
  if(hand.has(k))return g.grip==='struktur'?belagArt(id)??p.griff:griffe[g.grip]??p.griff
- if(k==='string')return id==='bow'?'sehne':'druck'
+ if(k==='string')return id==='bow'||id==='compound'?'sehne':'druck'
  if(k==='valve'||p.art==='druck'&&!schacht.has(k))return 'druck'
  if(k==='shell'||k==='eject')return 'messing'
  if(schacht.has(k)){

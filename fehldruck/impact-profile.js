@@ -13,6 +13,7 @@ const gross={...lang,schub:1.55}
 const garbe={bis:6,abfall:32,schwer:true,schrot:true}
 
 const zeilen=[
+ [kurz,'corner',55,.13],[standard,'compound',88,.27],[kurz,'throwing blade',81,.17],[{...kurz,serie:4},'saw',35,.08],
  [revolver,'cop357',97,.41],[revolver,'lemat',91,.39],
  [{...standard,bis:29},'gyrojet',82,.31],[schnell,'calico',44,.14],
  [lang,'martini',145,.55],[{...gewehr,serie:5.1},'tkb059',53,.21],

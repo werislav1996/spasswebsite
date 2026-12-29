@@ -659,13 +659,17 @@ export function firearm(parent,id,side=1){
   else repeater(a,id);
   if(id==='mp'||id==='rifle')signature(a);
   serienRahmen(a);
-  if(id!=='bar')abzug(a);
+  if(!['bar','compound','throwing'].includes(id))abzug(a);
   auswurffenster(a);
   a.serieSchaft??=a.holzschaft||a.stock||body.getObjectByName('Serienschaft');
   schlittenBau(a);
   railsOn(a);
   laufBau(a);
   beschlaege(a,witness);
+  if(id==='corner'){
+    const front=group(a.neu.gelenk,0,0,227)
+    for(const teil of [a.can,a.bremse,a.laser,...Object.values(a.supports||{})])if(teil)front.add(teil)
+  }
   for(const name of ['mag','slide','rotor','knob','fold','gate','pump','arrow','bolt']){
     if(a[name])a[name].name=name;
   }

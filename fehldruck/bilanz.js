@@ -22,6 +22,7 @@ export const drills={
  folge:['Setzkasten',35,7,'Sieben markierte Ziele in der angezeigten Reihenfolge treffen.','carbine']
 }
 export const tests={
+ corner:['hits',18],compound:['hits',10],tvrocket:['kills',4],sticky:['kills',6],throwing:['hits',8],blade:['hits',8],saw:['kills',10],mortar:['kills',5],
  cop357:['hits',12],martini:['heads',4],tkb059:['hits',24],lemat:['kills',8],gyrojet:['hits',9],gm94:['kills',5],
  fg42:['heads',6],ash12:['kills',12],piat:['kills',4],calico:['hits',32],f2000:['hits',30],neostead:['kills',9],
  s18:['hits',6],xm25:['hits',8],fmg9:['hits',24],svd:['heads',5],m14ebr:['hits',16],g28:['heads',5],

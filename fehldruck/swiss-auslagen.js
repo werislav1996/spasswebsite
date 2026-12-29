@@ -74,7 +74,18 @@ const grau=0x44505a,band=0x28353f,stahl=0x91a3ae,holz=0xab7a4d,messing=0xe7b457
 // Die Ausgabe gehört zum Fundort, auch falls dieselbe Waffe mehrfach vorkommt.
 const kisten=(n,liste,ausgabe)=>liste.filter(([karte])=>karte===n)
  .map(([,raum,id,x,z,r])=>[raum,id,x,z,r,'arsenal',ausgabe])
-export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5)]
+// Ausgabe 6 hängt die Fächer an, damit frühere Fundnummern bleiben.
+const spezial=[
+ [2,'Gepäckzüge','corner',19.61,32.8,1],
+ [4,'Keller','throwing',6.61,2.5,1],
+ [5,'Kiosk','blade',107.61,72,1],
+ [6,'Schichtbüro','sticky',2880,109.11,0],
+ [13,'Verteiler West','mortar',-53,56.61,0],
+ [8,'Maschinensaal','saw',10.61,17.15,1],
+ [9,'Talstation','compound',-41.2,2.61,0],
+ [11,'Vorführpanzer','tvrocket',36,15.61,0]
+]
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5),...kisten(n,spezial,6)]
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]

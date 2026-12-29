@@ -1,8 +1,10 @@
+import {masse120} from './arsenal120.js'
 // Gemeinsame Bezugspunkte der Handkamera und der Werkbank in lokalen
 // Modellmillimetern. Null ist das Griffgelenk, die Kamera schaut nach -Z.
 // Front, Achse, Kimme, Hand, Rohrradius, Gehäusebreite, Magazin Y/Z,
 // Kurz- und Langlaufdelta. Diese Datei benötigt keine Grafikbibliothek.
 const formen={
+ ...masse120,
  w1887:    [532,14,59,276,16,52,null,null,97,122],
  hs10:     [373,17,99,178,17,77,null,null,32,64],
  benelli:  [571,15,72,316,17,58,null,null,75,81],

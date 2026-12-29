@@ -699,6 +699,10 @@ export function createAudio() {
     if(!event||event.action==='ready'||reading(state)||!queue(()=>mechanic(event,probe)))return false
     const {action,hand,variant,empty}=event,id=klang(event.id)
     const pan=hand==='L'?-.31:.31
+    if(id==='saw'&&action==='idle'){
+      ladeKlang100(ctx,clips,id)
+      return sound('sawIdle','effects',.33,2,onset('griff/saw',event.time),1,.1)
+    }
     // Die fünf Buchungen des Schnellladers teilen sich einen Anschlag.
     if(event.schnell&&!event.erster)return true
     // Die Werkstatt übergibt das unveränderte Muster, im Spiel kann der
