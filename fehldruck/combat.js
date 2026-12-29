@@ -1787,6 +1787,18 @@ export function ai(s,dt,emit,imWelttakt=false,auftrag=null){
 }
 function entscheidungen(s,dt,emit,auftrag){
  const {p,t}=s
+ // Nur wer wirklich auf dieselbe Sichtung oder Meldung zuläuft,
+ // beansprucht die Spitze. Bleibt die Vorhut stehen, kann die nächste
+ // Wache sofort aufschliessen. Deckung, Bergung und Flucht bleiben frei.
+ const spitzen=[]
+ function vorstoss(s,e,ziel,tempo,dt,emit){
+  if(tempo<=1.65||e.kind==='boss'||s.duel||s.probe53||e.einsatz)
+   return order(s,e,ziel,tempo,dt,emit)
+  const folgt=spitzen.some(q=>Math.abs(q.e.y-e.y)<1.2&&Math.abs(q.ziel.y-ziel.y)<1.2&&
+   dist(q.e,e)<11&&dist(q.ziel,ziel)<5)
+  order(s,e,ziel,folgt?1.45+.09*(e.id%3):tempo,dt,emit)
+  if(!folgt&&e.walk>1.65)spitzen.push({e,ziel})
+ }
  startDuty(s)
  prepareVilla(s,emit)
  if(s.op==='tower'&&s.flags.lift&&!s.duel&&s.stats.alarms>0&&!s.flags.roofCall&&t>=liftSafeUntil(s)){
@@ -1918,7 +1930,7 @@ function entscheidungen(s,dt,emit,auftrag){
    s.reporting=e;s.alert=Math.max(1,s.alert);continue
   }
   e.walk=0
-  if(s.sw&&verfolgen(s,e,dt,emit,order)){
+  if(s.sw&&verfolgen(s,e,dt,emit,vorstoss)){
    s.alert=Math.max(s.alert,e.state==='combat'?2:1);continue
   }
   if((e.tactic||['combat','inspect','search'].includes(e.state))&&manoeuvre(s,e,dt,emit,order,position)){
@@ -2081,7 +2093,7 @@ function entscheidungen(s,dt,emit,auftrag){
    }else if(e.peekAt>t&&(e.flank||e.cover)&&(e.shot>t||s.sw&&!e.visible)){
     order(s,e,e.flank||e.cover,2.72,dt,emit)
    }else if(!e.visible||melee&&!inRange||!boss&&d>(job===posts.heavy?28:job===posts.hunter?23:job===posts.breach?5.2:job===posts.pump?7.5:job===feldposten.nahschutz?4.6:job===feldposten.riegel?18:job===feldposten.ausguck?33:13)&&e.kind!=='sniper'){
-    order(s,e,e.goal||e.home,melee?boss?4.47:3.59:job===posts.breach?3.26:job===feldposten.nahschutz?3.02:job===posts.heavy||job===feldposten.riegel?1.52:2.16,dt,emit)
+    vorstoss(s,e,e.goal||e.home,melee?boss?4.47:3.59:job===posts.breach?3.26:job===feldposten.nahschutz?3.02:job===posts.heavy||job===feldposten.riegel?1.52:2.16,dt,emit)
    }
   }else if(e.state==='inspect'||e.state==='search'){
    s.alert=Math.max(s.alert,1)
@@ -2097,7 +2109,7 @@ function entscheidungen(s,dt,emit,auftrag){
    }
    if(e.goal&&(s.sw?!erreicht(s,e,e.goal,.8):dist(e,e.goal)>.8)){
     if(e.heardUntil>t)e.yaw+=clamp(angle(face(e,e.goal)-e.yaw),-dt*5.2,dt*5.2)
-    order(s,e,e.goal,e.heardUntil>t?2.72:1.63,dt,emit)
+    vorstoss(s,e,e.goal,e.heardUntil>t?2.72:1.63,dt,emit)
    }
    else e.yaw+=Math.sin(t*2.4)*dt*1.55
   }else if(e.state==='return'){

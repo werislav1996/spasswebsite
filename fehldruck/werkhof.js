@@ -162,6 +162,35 @@ function eintritt(s,emit){
  emit({type:'werkhofEintritt',id})
  h.naechste=h.zeit+(h.modus.tempo ? .68 : 1)*(h.lauf%2?.68:Math.max(.85,3.65-h.welle*.18))
 }
+// Über die Zufahrten führt ein Läufer den Trupp. Die Sicherung folgt
+// mit eigener Last und eigenem Antritt. Die Generation bleibt auch beim
+// Wiederverwenden eines Gegnerslots eindeutig.
+const sturm=new Set(['melee','nahschutz','advance','breach'])
+const leicht=new Set(['watch','patrol','escort','pump','hunter'])
+function anmarsch(s,e,eng){
+ const innen=e.kind==='melee'?4.3:e.shield?1.95:e.typ==='nahschutz'?3.65:2.55+Math.min(.54,s.hof.welle*.035)
+ const d=dist(e,aggregat),dachwache=e.dach&&fern(e.typ)
+ if(eng||d<=46||dist(e,s.p)<=35)return dachwache?3.1:innen
+ const staffel=(e.generation-1)%3
+ const spitze=sturm.has(e.typ)||leicht.has(e.typ)&&staffel===0
+ const voraus=spitze&&s.enemies.some(q=>q.front===e.front&&q.generation<e.generation&&
+  q.walk>4.45&&active(s,q)&&dist(q,e)<15)
+ let tempo
+ if(spitze&&!voraus)tempo=d>64?(sturm.has(e.typ)?7.65:6.1):5.1
+ else if(e.shield)tempo=2.35
+ // Erst hinter dem Tor darf ein abgesetzter Fernschütze die lange
+ // freie Strecke zum Aufstieg aufholen. In der Gruppe bleibt er hinten.
+ else if(dachwache){
+  const allein=e.etappe>0&&!s.enemies.some(q=>q!==e&&q.front===e.front&&active(s,q)&&dist(q,e)<15)
+  tempo=allein?6.1:4.4
+ }
+ else if(fern(e.typ)||e.profil==='heavy'||e.profil==='riegel')tempo=2.8
+ else tempo=3.35-.22*staffel
+ // Aus dem Schritt beschleunigen. Weder ein künstlicher Stillstand am Tor
+ // noch eine durch das Warten ausgelöste Umleitung zum Aggregat.
+ const anlauf=clamp((s.t-e.antritt-.32*staffel)/1.15)
+ return 1.55+(tempo-1.55)*anlauf
+}
 function angriff(s,e,dt,emit){
  const h=s.hof,p=s.p
  if(e.escapeGoal||e.tactic||e.stun>s.t||e.burn||e.resigned||e.escaped||!gehfaehig(e)||!haende(e)){
@@ -296,17 +325,13 @@ function angriff(s,e,dt,emit){
  while(e.route.length&&dist(e,e.route[0])<.25)e.route.shift()
  const a=face(e,e.route[0]||ziel),d=angle(a-e.yaw)
  e.yaw+=clamp(d,-dt*5,dt*5)
- // Auf den langen, äusseren Zufahrten rückt der Trupp im Laufschritt
- // an. In Schussweite bleiben die unterschiedlichen Rollentempi erhalten.
  // Die äusseren Treppen beginnen bereits in der Sprintzone. Vor der
  // ersten Stufe abbremsen, bis auch der zweite Fuss das Podest erreicht.
  const stiege=Math.abs(ziel.y-e.y)>.05||e.gang?.stiege>0
- const zumHof=dist(e,aggregat),anmarsch=!stiege&&zumHof>46&&dist(e,p)>35
- const eilgang=zumHof>64?7.65:5.1
- const gang=anmarsch?eilgang:e.kind==='melee'?4.3:e.shield?1.95:e.typ==='nahschutz'?3.65:2.55+Math.min(.54,h.welle*.035)
  // Auf den schmalen Podesten und Stegen den Richtungswechsel auslaufen,
  // damit der Stützfuss beim Drehen mit dem Körper Schritt hält.
  const eng=e.haus||stiege||e.dach&&e.y>0
+ const gang=anmarsch(s,e,eng)
  let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)
  // Beim Abbiegen kann der freie Fuss noch in der Luft sein. Während
  // dieser wenigen Takte den verbliebenen Standfuss nicht überstrecken.

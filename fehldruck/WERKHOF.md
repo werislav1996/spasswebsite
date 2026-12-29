@@ -87,7 +87,7 @@ Beim Laden beginnt eine volle Pause am HQ. Erhalten bleiben Ausrüstung, Munitio
 
 ## Die erste Welle
 
-Wähle **Überleben → Einsatz starten**. Auf dem HQ-Dach steht das Funkaggregat. Es hat 1’000 Punkte. Du hast eine SIG Sauer P226, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
+Wähle **Überleben → Einsatz starten**. Auf dem HQ-Dach steht das Funkaggregat. Es hat 1’000 Punkte. Du hast eine SIG Sauer P226, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Einzelne Angreifer sprinten voraus. Ihre Sicherung folgt mit Abstand. Schildträger und schwere Schützen rücken langsamer nach. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
 
 - **Westseite** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung beider Hauptplätze, der Seitenwaffe und des taktischen Geräteplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
 - **Ostseite** · Am Leitstand wählst du jederzeit mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.

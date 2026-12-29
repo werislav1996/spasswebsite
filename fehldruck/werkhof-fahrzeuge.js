@@ -59,7 +59,11 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  const transport=v.typ==='transportheli'
  const tempo=luft?(transport&&[3,4].includes(v.index)?4.5:15):v.front==='Kanal'?(Math.abs(v.x)>45?12:7):(v.kind==='tank'?4.5:6)*(fern?1.55:1)
  // Wer über den Dachsteg läuft, blockiert die Fahrbahn darunter nicht.
- const halten=(e,abstand)=>e.y<v.box.high&&dist(v,e)<abstand&&dist(ziel,e)<dist(ziel,v)
+ // In der Torkurve liegen die Wegmarken teils näher als eine halbe
+ // Fahrzeuglänge. Auch wer die nächste Marke schon passiert hat, kann
+ // noch direkt vor der Front stehen und braucht Platz zum Vorrücken.
+ const halten=(e,abstand)=>e.y<v.box.high&&dist(v,e)<abstand&&
+  (land?(e.x-v.x)*(x-v.x)+(e.z-v.z)*(z-v.z)>0:dist(ziel,e)<dist(ziel,v))
  if(v.haltezeit>0)v.haltezeit-=dt
  v.speed=v.antriebsausfall||v.halt||v.haltezeit>0||(!luft&&s.enemies.some(e=>e.hp>0&&!e.escaped&&!e.resigned&&halten(e,5.65)))?0:tempo
  if(!luft&&halten(s.p,5.9))v.speed=0
