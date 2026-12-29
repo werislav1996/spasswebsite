@@ -122,15 +122,28 @@ function einzeln(a,g,v){
   f.walze.position.x=-aus*offen
   const drehen=rampe(v.age,.019,.18),halb=2*pi/cap
   const hubwinkel=hub(v.u,.32,.48,.51,.67)*v.weight
-  f.walze.rotation.z=halb*((cap-rest)-(v.mostRecent&&!v.mostRecent.last?1-drehen:0)-u+hubwinkel*1.7)
-  f.klappe.rotation.y=-1.29*offen
+  if(breit){
+   // Die offene Kammer liegt links hinter der Klappe. Erst nach dem
+   // Einsetzen weiterdrehen, damit die Hülse nicht seitlich wegrutscht.
+   const rast=erste!=null&&t>=erste?1-rampe(t-von,0,.109):0
+   const schuss=v.mostRecent?1-drehen:0
+   f.walze.rotation.z=halb*(rest-cap+3+schuss-rast+hubwinkel)
+   const spannen=r?hub(t,.06,.26,.32,.47):hubwinkel
+   f.schluessel.rotation.z=-.57*spannen+.09*schuss
+   f.klappe.rotation.y=-1.56*offen
+   a.body.rotation.z+=side*(.21*v.loading-.24*hubwinkel)*v.view.amount
+   a.body.rotation.y+=side*.26*hubwinkel*v.view.amount
+  }else{
+   f.walze.rotation.z=halb*((cap-rest)-(v.mostRecent&&!v.mostRecent.last?1-drehen:0)-u+hubwinkel*1.7)
+   f.klappe.rotation.y=-1.29*offen
+  }
   for(const [j,k] of f.kammern.entries()){
    k.visible=j<rest+leer
    k.position.z=(breit?50.5:31.5)+(j<rest?0:11*hub(t,.198,.31,.31,.43))
   }
   if(f.hahn)f.hahn.rotation.x=-.71*hub(v.age,0,.043,.067,.18)-.39*offen
-  x=f.walze.position.x-(breit?46:17)
-  y=3;z=breit?-45:-12
+  x=f.walze.position.x-(breit?47:17)
+  y=breit?0:3;z=breit?-104:-12
  }else{
   f.klappe.rotation.x=.49*offen+.19*hub(u,.65,.91,.93,1)
   f.verlaengert.visible=g.magazine==='long'
@@ -143,8 +156,12 @@ function einzeln(a,g,v){
   }
  }
  f.patrone.visible=bis!=null&&u>=.25
- f.patrone.position.set(x-side*82*weg,y-155*weg,z+94*weg)
- f.patrone.rotation.x=.28*weg
+ // Vor dem Mund der Striker-Kammer führt die Hand das letzte
+ // Stück entlang der Achse. Der Patronenboden schliesst bündig ab.
+ const achse=id==='striker'
+ const seitlich=achse?rampe(weg,.43,1):weg
+ f.patrone.position.set(x-side*82*seitlich,y-155*seitlich,z+(achse?164:94)*weg)
+ f.patrone.rotation.x=.28*seitlich
  v.einsatz=aktiv
  v.druck=hub(u,.65,.92,.946,1)
  a.body.rotation.z+=side*(id==='hs10'?-.66:id==='w1887'?-.94:.23)*v.loading
@@ -184,6 +201,11 @@ function repetieren(a,g,v,art){
   const hubweg=99*Math.max(hub(u,.28,.49,.51,.78),leer,test*.325)
   f.pumpe.position.z=-modell100[id].hand+hubweg
   f.pumpe.scale.z=g.gehaeuse==='kurzrahmen'?.73:g.gehaeuse==='langrahmen'?1.12:1
+  if(f.schlaufe){
+   const zug=hubweg/99
+   f.schlaufe.scale.y=1-.09*zug
+   f.schlaufe.rotation.x=.086*zug*(1-2*rampe(u,.46,.58))
+  }
   slide.position.z=hubweg
   if(f.hahn)f.hahn.rotation.x=-hubweg*.007
   body.rotation.x-=.13*view.amount*hubweg/99
@@ -379,7 +401,8 @@ export function hand100(a,g,v,main,off,track){
  if(f.patrone){
   if(r)folgen(f.patrone,-13*side,-24,13,v.einsatz,-.19)
   if(v.fassen&&!f.pumpe){
-   if(f.walze)folgen(a.body,f.walze.position.x-21,-15,f.walze.position.z+11,v.fassen)
+   if(id==='striker')folgen(f.klappe,-9,-22,12,v.fassen,.24)
+   else if(f.walze)folgen(a.body,f.walze.position.x-21,-15,f.walze.position.z+11,v.fassen)
    else folgen(f.klappe,-21,-15,11,v.fassen)
   }
  }

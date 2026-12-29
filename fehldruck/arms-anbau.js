@@ -101,6 +101,13 @@ function stuetze(a,k){
   for(const i of seiten){
    const f=teil(pos,'Stützfuss',26*i,-17,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
    rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
+   if(id==='m95'||id==='wa2000'||id==='mag58'){
+    // Lager und Manschette folgen demselben Stützfuss beim Auflegen.
+    cyl(f,iron,0,0,0,14,21,0,0,PI/2)
+    for(const z of [-26,-114,-145])barrel(f,iron,0,z,11,12,4*i)
+    if(id==='m95')for(let j=0;j<8;j++)barrel(f,steel,0,-41-j*7,9,3,3*i)
+    bevel(f,K,8*i,-3,-218,26,22,31,6)
+   }
    box(f,coal,8*i,0,-220,23,16,24);screw(f,8*i,0,-3,7);a.bipod.push(f);
   }
   return pos;
@@ -230,7 +237,7 @@ export function ausstatten(a,g,w){
  if(id==='striker')a.neu.serienStuetze.visible=support==='none';
  if(id==='shockwave'){
   a.serienBand??=a.neu.pumpe.getObjectByName('Handschlaufe')
-  a.serienBand.visible=!kitStufe(g)
+  a.serienBand.visible=support==='none'
  }
  if(id==='famas')a.supports.bipod.visible=!kitStufe(g)||support==='bipod';
  if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');

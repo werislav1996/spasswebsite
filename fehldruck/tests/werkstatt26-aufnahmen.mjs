@@ -8,7 +8,7 @@ import {modell100} from '../arms-100-daten.js'
 import {vorderteile} from '../vorderschaft.js'
 const {benchModel}=await import('../arms.js')
 const formen={
- w1887:['holz'],hs10:['rippen'],benelli:['rippen','sport'],w1897:['holz'],
+ m95:['loch','rippen','steg'],w1887:['holz'],hs10:['rippen'],benelli:['rippen','sport'],w1897:['holz'],
  shockwave:['rippen','holz'],six12:['rippen'],thompson:['holz'],garand:['holz'],
  fal:['holz','loch'],an94:['rippen'],stg44:['loch'],wa2000:['holz'],mosin:['holz'],
  g3:['holz','rippen'],sg553:['steg','rippen','sport'],m1918:['holz'],rpd:['holz']

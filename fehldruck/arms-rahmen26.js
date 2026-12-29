@@ -95,7 +95,6 @@ function flinten(g,id,m,c,key){
  if(key==='radbogen'){
   huelse(g,coal,-62,48,-4,59,65)
   huelse(g,iron,-220,-186,30,60,83)
-  huelse(g,coal,-291,-245,-67,41,130)
   huelse(g,iron,-285,-8,73,52,13)
   huelse(g,coal,-17,13,47,44,59)
   bruecke(g,iron,-296,18,46,71,56,5)

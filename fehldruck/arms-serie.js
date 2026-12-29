@@ -372,7 +372,16 @@ function schrot(a,{ironSights,witness}){
   for(const y of [5,21])rippen(mantel,K,30,y,-193,14,20,10,12);
   for(let j=0;j<13;j++)box(mantel,K,0,37,-193-21*j,25,3,11);
   barrel(g,iron,-27,-323,16,386);
+  // Der Pumpgriff trägt die beiden Führungsstangen. Die Kimme bekommt
+  // denselben festen Sitz wie der hintere Steg der Gehäusevarianten.
+  bevel(g,coal,0,44,18,37,24,35,7);
+  for(const z of [-466,-216])bevel(mantel,iron,0,4,z,67,70,13,11);
   a.pump=teil(g,'Handschlitten');
+  for(const i of linksRechts){
+   rod(a.pump,steel,[i*24,-21,-338],[i*24,-21,-168],5);
+   bevel(a.pump,coal,i*34,-42,-348,9,26,171,4);
+   screw(a.pump,i*38,-44,-412,4);
+  }
   bevel(a.pump,K,0,-36,-352,66,56,204,13);
   for(let j=0;j<14;j++)bevel(a.pump,j===1?steel:coal,0,-36,-263-j*14,70,61,7,10);
   a.gate=teil(g,'Ladefenster',0,-36,-132);
@@ -387,6 +396,15 @@ function schrot(a,{ironSights,witness}){
   rippen(g,coal,35,0,-212,15,15,38,7,-.21);
   laufschiene(g,43,28,26);
   bevel(g,coal,0,-39,-131,61,28,99,7);
+  // Hoher Rücken der AA-12, der Tragebügel bleibt bei offener Visierung frei.
+  for(const z of [-242,-41])bevel(g,coal,0,46,z,43,19,24,6);
+  bevel(g,schiefer,0,55,-141,41,9,228,4);
+  for(const i of linksRechts){
+   bevel(g,schiefer,i*35,-23,-319,10,20,207,4);
+   for(const z of [-406,-237,-174,-89])screw(g,i*37,-23,z,4);
+   rod(g,coal,[i*27,-32,-195],[i*27,-60,-168],6);
+  }
+  bevel(g,coal,0,6,-441,79,76,19,13);
   standard(a,witness,8,-43,-132);
  }
  rohr(a.lauf=group(g),9,433,front,18);ironSights(g,18,48-front,67);

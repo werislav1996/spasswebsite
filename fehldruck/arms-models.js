@@ -622,7 +622,7 @@ function auswurffenster(a){
   const sitz=fenster[a.id];
   if(!sitz)return;
   const [x,y,z]=sitz,{laenge,durchmesser}=huelse(a.id);
-  const b=a.fenster=group(a.returning||a.body,x*a.side,y,z);
+  const b=a.fenster=group(a.returning||a.neu?.rolle||a.body,x*a.side,y,z);
   b.name='Auswurffenster';
   b.rotation.z=Math.atan2(x?0:y,x*a.side);
   const d=laenge+10,h=durchmesser+4;
