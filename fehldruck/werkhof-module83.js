@@ -1,3 +1,4 @@
+import {posten88,klang88} from './werkhof-posten88.js'
 import {posten87,klang87} from './werkhof-posten87.js'
 import {abwehr87} from './werkhof-abwehr87.js'
 import {ausbau86} from './werkhof-felder85.js'
@@ -183,7 +184,7 @@ function fliegen(s,dt,emit){
 // Ein leeres Zielgebiet kostet weder Stromladungen noch Munition.
 export function modulAktion(s,b,emit){
  b.zeit=.23
- if(Object.hasOwn(posten87,b.art))return abwehr87(s,b,emit)
+ if(Object.hasOwn(posten87,b.art)||Object.hasOwn(posten88,b.art))return abwehr87(s,b,emit)
  if(Object.hasOwn(posten86,b.art))return abwehr86(s,b,emit)
  if(Object.hasOwn(posten85,b.art))return abwehr85(s,b,emit)
  switch(b.art){
@@ -205,6 +206,7 @@ export function netzSchritt(s,dt,emit){
  if(h.montage83&&!h.montage83.gespielt){
   const b=h.montage83.teil
   sound(emit,'hofAufbau')
+  if(b&&posten88[b.art]?.höhe)sound(emit,klang88(b.art),b)
   if(b&&posten87[b.art]?.höhe)sound(emit,klang87(b.art),b)
   if(b&&posten86[b.art]?.höhe)sound(emit,'hof'+b.art[0].toUpperCase()+b.art.slice(1)+'86',b)
   h.montage83.gespielt=true

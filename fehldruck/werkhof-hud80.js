@@ -1,3 +1,4 @@
+import {flugliste88,ruf88} from './werkhof-flug88.js'
 import {flotte87} from './werkhof-flotte87.js'
 import {eingabeart} from './eingabeart.js'
 import {bezirke84,imBesitz,ausbau86,restzeit86} from './werkhof-felder85.js'
@@ -30,11 +31,12 @@ function buchung(g){
 }
 function optik(a,mobil,schwarz){
  const art=a.fach?flotte87[a.art].ruf:a.art==='predator'?'Predator':'AC-130'
- return art+' · '+(a.waerme?(schwarz?'IR−':'IR+'):'Tag')+(mobil?'':eingabeart==='pad'?' [X]':' [R]')
+ return art+(a.zelle88<100?' '+a.zelle88+'%':'')+(a.auto88?' · AUTO':'')+' · '+(a.waerme?(schwarz?'IR−':'IR+'):'Tag')+(mobil?'':eingabeart==='pad'?' [X]':' [R]')
 }
-function licht(h,art){
- const d=(h.systeme[art]?.schuss??0)-h.zeit
- return (art==='ac'?'AC-130':'Predator')+' · '+(d>1e-8?'lädt '+Math.ceil(d)+' s':'bereit')
+function licht(h,id){
+ const a=h.systeme[id],d=(a?.schuss??0)-h.zeit
+ const t=d>1e-8?Math.ceil(d)+'s':a?.zelle88<100?a.zelle88+'%':''
+ return '<span>'+ruf88(id)+(t?' <b>'+t+'</b>':'')+'</span>'
 }
 function abschluss(a){
  return 'Welle '+a.welle+' geschafft · +'+credits(a.verdient)+(a.ausgaben?' / −'+credits(a.ausgaben):'')
@@ -70,11 +72,14 @@ export function hofAnzeige80(state,controls,emit,wechsel){
  function zeile(id,v){
   if(element[id].textContent!==v)element[id].textContent=v
  }
- let alarm=0,tonBis=0,nr,ablauf,geld,kontowelle,sparziel,treffer,treffertext,letzteHp,maxHp
+ let flotte,alarm=0,tonBis=0,nr,ablauf,geld,kontowelle,sparziel,treffer,treffertext,letzteHp,maxHp
  function konto(h){
   if(h.geld!==geld||kontowelle!==h.welle){
    const saldo=h.beginn?h.verdient-h.beginn.verdient-(h.konto.ausgaben-h.beginn.ausgaben):0
-   zeile('hofSaldo84',saldo?'Welle '+(saldo>0?'+':'')+credits(saldo):'Guthaben')
+   const bilanz=saldo?'Welle '+(saldo>0?'+':'')+credits(saldo):'Guthaben'
+   const knapp=Math.abs(saldo)>=10000
+   zeile('hofSaldo84',knapp?'Welle '+(saldo>0?'+':'−')+Math.abs(saldo).toLocaleString('de-CH',{notation:'compact',maximumFractionDigits:1}):bilanz)
+   element.hofSaldo84.title=bilanz
    kontowelle=h.welle;geld=h.geld;zeile('hofGuthaben',credits(geld))
   }
   if(nr===h.konto?.nr&&h.zeit<ablauf)return
@@ -112,7 +117,11 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    if(element[id].className!==farbe)element[id].className=farbe
   }
   const seiten=a&&h.phase!=='welle'?'  /  '+angriffsseiten(h.plan,true):''
-  zeile('hofSystem',a?optik(a,controls.mobile(),h.schwarz)+seiten:licht(h,'predator')+'   /   '+licht(h,'ac'))
+  if(a){flotte=null;zeile('hofSystem',optik(a,controls.mobile(),h.schwarz)+seiten)}
+  else{
+   const liste=flugliste88.map(id=>licht(h,id)).join('')
+   if(liste!==flotte)element.hofSystem.innerHTML=flotte=liste
+  }
   zeile('hofBoss',b?b.name+' · '+Math.ceil(b.hp)+' / '+b.max:'')
   const haus=etagenlage(l.aktiv)
   if(haus.alarm>alarm&&h.zeit>=tonBis){

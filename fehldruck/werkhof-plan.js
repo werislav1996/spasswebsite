@@ -1,3 +1,4 @@
+import {stadtbau88} from './werkhof-stadt88.js'
 import {feldbau86} from './werkhof-felder85.js'
 import {stadtbau87,unterstadt87} from './werkhof-stadt87.js'
 import {stadtbau86,unterstadt86} from './werkhof-stadt86.js'
@@ -296,6 +297,7 @@ fabrikbau84({teil,dach,ramps})
 trassenbau85({teil,ramps})
 stadtbau86({teil,dach,ramps})
 stadtbau87({teil,ramps})
+stadtbau88({teil,ramps})
 // An der Anlegestelle jedes neuen Stegs auch das vorhandene Geländer
 // öffnen. Die Lücke bleibt bei einem Einsturz als Absprung erhalten.
 for(const [l,r,z] of [[-90.5,-87.5,-51],[-102.5,-99.5,-73.7],[4.6,7.6,72.75]]){

@@ -1,4 +1,4 @@
-import {etagen87,express87,pult87,kern87,dach87} from './werkhof-hqbau84.js'
+import {etagen87,express87,pult87,kern87,dach87,sani88,karte88,halle88,pult88} from './werkhof-hqbau84.js'
 import {gueltig87,letzterStand87,kreisAn87,festung87} from './werkhof-festung87.js'
 import {schaechte85} from './werkhof-trassen85.js'
 import {gueltigeZiele86} from './werkhof-anflug86.js'
@@ -78,6 +78,13 @@ export function hqFokus84(s){
   }
   if(h.maxHp>=75000&&p.y< -2&&dist(p,kern87)<1.3)
    return stelle('kern87',h.quartier84?.kern87?'Tiefenkern erneuern · 4’500 Cr':'Tiefenkern · Bereit',kern87)
+  if(h.maxHp>=100000){
+   if(pult88.some(q=>q.hp<=h.maxHp&&nah(p,q,q.y)))return
+   if(nah(p,sani88,sani88.y))return stelle('hilfe',h.quartier84?.hilfe85===h.welle?'Sanität · Nachschub nächste Welle':'Lazarett · +75 Gesundheit und +25 Panzerung',sani88)
+   if(Math.abs(p.y-karte88.y)<.3&&Math.abs(p.x-karte88.x)<2.36&&Math.abs(p.z-karte88.z)<1.77)
+    return stelle('leitstelle','Einsatzkarte · Leitstelle',karte88)
+   if(nah(p,halle88,0))return stelle('leitstelle','Fahrzeughalle · Leitstelle',halle88)
+  }
   const pult=pult87.find(q=>!(q.hp>h.maxHp)&&nah(p,q,q.y))
   if(pult)return stelle('leitstelle','Militärkommando · Leitstelle',pult)
  }
@@ -294,7 +301,8 @@ export function hqBedienen84(s,i,emit=still){
   p.hp+=hp;p.armor+=panzer
   zustand(h).hilfe85=h.welle
   nachricht(h,'Sanität · +'+hp+' Gesundheit · +'+panzer+' Panzerung')
-  sound(emit,'hofSani85',f.pos)
+  if(f.pos===sani88)h.behandlung88=h.zeit
+  sound(emit,f.pos===sani88?'hofSanitaet88':'hofSani85',f.pos)
  }else if(f.key==='hq84-diesel')leitstelle85(s,'netz',emit)
  else if(f.key==='hq84-sperre')bedieneTor(s,f.pos,emit)
  else if(f.key==='hq84-seil')abfahrt(s,f.rampe,emit)

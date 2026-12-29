@@ -1,8 +1,10 @@
+import {ort87} from './werkhof-abwehr87.js'
+import {feuer,bewegung86} from './werkhof-abwehr86.js'
 // Die Karte und die Egoansicht lösen denselben Bauauftrag aus. Die Vorschau
 // ist eine reine Projektion und besitzt weder einen Kontoeintrag noch Deckung.
 import {aktiv85} from './werkhof-posten85.js'
 import {torFokus84,schalten84} from './werkhof-abwehr84.js'
-import {hqEtagen} from './werkhof-plan.js'
+import {bauEtagen88} from './werkhof-hqbau84.js'
 import {bauPause,richtung,bauen,bauplan,module82} from './werkhof-basis82.js'
 import {aimHit} from './combat.js'
 import {posten86,tor86,vorrat86,strom86} from './werkhof-posten86.js'
@@ -28,12 +30,21 @@ function verlassen(s){
 }
 // Das optische Ziel folgt dem Geschütz, der Körper bleibt am Ausgangsort.
 // Nach einem Strom- oder Signalverlust wird der vorherige Blick hergestellt.
+const fernbedienbar=b=>b?.art==='fern'||!!module82[b?.art]?.optik
+const dachbatterie=h=>h.phase==='welle'&&h.dachwelle87===h.welle&&h.batterie87?.[0]?.art==='oerlikon'?h.batterie87:null
+const vorhanden=(h,b)=>h.versorgung.bauten?.includes(b)||dachbatterie(h)?.includes(b)
+const getrennt=(h,b)=>module82[b.art].strom&&!strom86(h,b)||ort87(b).hp===0
+export function visier88(b){
+ const q=ort87(b)
+ return {x:q.x,y:q.y+(module82[b.art].achse||1.56),z:q.z}
+}
 export function fern86(s,b){
  const h=s.hof,p=s.p
- if(!h||!b||b.art!=='fern'||!b.rest||!h.versorgung.bauten?.includes(b)||h.phase!=='welle'||
+ if(!h||!fernbedienbar(b)||!b.rest||!vorhanden(h,b)||h.phase!=='welle'||
   !['paused','play'].includes(s.mode)||s.pose||!p.ground||p.hp<=0||h.hp<=0||s.w.reload||s.w.install||
-  h.ego83||h.shop||h.luft||h.fahrt84||h.mg83||!aktiv85(h,b)||b.ausBis83>h.zeit||!strom86(h,b))return false
+  h.ego83||h.shop||h.luft||h.fahrt84||h.mg83||!aktiv85(h,b)||b.ausBis83>h.zeit||getrennt(h,b))return false
  h.fernblick86={pitch:p.pitch,yaw:p.yaw}
+ if(module82[b.art].optik)Object.assign(h.fernblick86,{optik:true,waerme:0,zoom:false})
  h.mg83=b
  resetTrigger(s.w)
  p.yaw=b.yaw;p.pitch=b.pitch
@@ -48,7 +59,7 @@ export function startEgo83(s,art,yaw=0){
 }
 function vorschau(s,e){
  const p=s.p,a=eyes(p),h=s.hof
- const y=hqEtagen.find(y=>Math.abs(y-p.y)<.1)
+ const y=bauEtagen88.find(y=>Math.abs(y-p.y)<.1)
  const d=clamp((a.y-p.y)/Math.tan(Math.max(.15,-p.pitch)),1.8,6)
  const ort=add(a,vec(p.yaw),d)
  const x=Math.round(ort.x),z=Math.round(ort.z)
@@ -63,13 +74,15 @@ function vorschau(s,e){
 }
 function erreichbar(s){
  const h=s.hof,p=s.p
- if(!h.versorgung?.bauten?.length||!p.ground||s.pose||s.w.reload||s.w.install||h.shop||h.luft||h.fahrt84||station(s))return
+ if(!h.versorgung?.bauten?.length&&!dachbatterie(h)||!p.ground||s.pose||s.w.reload||s.w.install||h.shop||h.luft||h.fahrt84||station(s))return
+ const dach=dachbatterie(h),liste=h.versorgung.bauten||[]
+ const nahe=dach&&Math.abs(dach[0].y-p.y)<.3?[...dach,...liste]:liste
  let ziel,abstand=Infinity
- for(const b of h.versorgung.bauten){
-  if(b.art!=='mg'&&b.art!=='fern'&&!tor86(b)||!aktiv85(h,b))continue
-  const d=dist(p,b),tor=tor86(b)
+ for(const b of nahe){
+  if(b.art!=='mg'&&!fernbedienbar(b)&&!tor86(b)||!aktiv85(h,b))continue
+  const d=dist(p,ort87(b)),tor=tor86(b)
   if(d>=abstand)continue
-  if(tor?!torFokus84(s,b):Math.abs(b.y-p.y)>=.3||d>=1.75||!clear(s,eyes(p),{...b,y:b.y+1.56}))continue
+  if(tor?!torFokus84(s,b):Math.abs(b.y-p.y)>=.3||d>=1.75||!clear(s,eyes(p),visier88(b)))continue
   ziel=b;abstand=d
  }
  return ziel
@@ -81,9 +94,9 @@ export function bauFokus83(s){
  if(!h||h.shop||h.luft)return
  const ziel=(key,text)=>({key,text,count:1,index:1})
  if(h.ego83)return ziel('bauEnde','Ego-Bau beenden')
- if(h.mg83)return ziel('mgEnde',h.fernblick86?'Fernturm verlassen':'M2 verlassen')
+ if(h.mg83)return ziel('mgEnde',h.fernblick86?.optik?'Geschütz verlassen':h.fernblick86?'Fernturm verlassen':'M2 verlassen')
  const mg=erreichbar(s)
- if(mg?.art==='fern')return ziel('mgStart','Fernturm · '+(h.phase!=='welle'?'Im Angriff verfügbar':!strom86(h,mg)?'Kein Strom':mg.ausBis83>h.zeit?'Gestört':mg.rest?mg.rest+' Schuss':'Leer'))
+ if(fernbedienbar(mg))return ziel('mgStart',(module82[mg.art].kurz||module82[mg.art].name)+' · '+(h.phase!=='welle'?'Im Angriff verfügbar':getrennt(h,mg)?'Ausser Betrieb':mg.ausBis83>h.zeit?'Gestört':mg.rest?mg.rest+' Schuss':'Leer'))
  if(tor86(mg))return ziel('bauTor84',(mg.art==='schiebetor'?'Schiebetor':module82[mg.art].kurz)+' '+(mg.offen84?'schliessen':'öffnen'))
  if(mg&&mg.rest&&!(mg.ausBis83>h.zeit))return ziel('mgStart','M2 bedienen · '+mg.rest+' Schuss')
 }
@@ -92,6 +105,11 @@ export function bauHinweis83(s){
  if(e){
   const a=module82[e.art],drehen=eingabeart==='touch'?'Nachladen':eingabeart==='pad'?'X':'R'
   return a.name+' · '+(e.sperre||credits(e.preis)+' · Feuer zum Bauen')+' · '+drehen+' drehen'
+ }
+ if(b&&h.fernblick86?.optik){
+  const a=bewegung86(b),m=module82[b.art]
+  const bereit=b.zeit&&(a?.heiss||b.zeit>.5)?' · Lädt '+b.zeit.toFixed(1)+' s':a?.anlauf&&b.zeit?' · Anlauf':''
+  return m.name+' · '+b.rest+' / '+vorrat86(b)+bereit
  }
  if(b)return (h.fernblick86?'Fernsteuerung':'M2')+' · '+b.rest+' / '+vorrat86(b)
  if(!h?.versorgung.bauten?.some(b=>b.art==='mg'))return ''
@@ -125,16 +143,27 @@ export function bauEingabe83(s,i,dt,emit){
   return {...sperre,x:i.x,z:i.z,dx:i.dx,dy:i.dy}
  }
  if(b){
-  if(i.use||i.cancel||!aktiv85(h,b)||b.ausBis83>h.zeit||!h.versorgung.bauten.includes(b)||
-   (b.art==='fern'?!strom86(h,b)||h.phase!=='welle'||!b.rest:dist(p,b)>2))return verlassen(s)
-  const dx=i.dx||0,dy=clamp(p.pitch+(i.dy||0),-1.1,1.17)-p.pitch
+  if(i.use||i.cancel||!aktiv85(h,b)||b.ausBis83>h.zeit||!vorhanden(h,b)||
+   (fernbedienbar(b)?getrennt(h,b)||h.phase!=='welle'||!b.rest:dist(p,b)>2))return verlassen(s)
+  const sitz=h.fernblick86,zoom=sitz?.optik&&i.aim ? .4 : 1
+  const dx=(i.dx||0)*zoom,dy=clamp(p.pitch+(i.dy||0)*zoom,-1.1,1.17)-p.pitch
   b.yaw=angle(p.yaw+dx);b.pitch=p.pitch+dy
-  if(h.phase==='welle'&&b.rest&&!b.zeit&&(i.fire||i.pressed))schuss(s,b,emit)
+  if(sitz?.optik){
+   sitz.zoom=!!i.aim
+   if(i.reload&&!i.inputLocked){sitz.waerme=(sitz.waerme+1)%3;sound(emit,'camera')}
+   const abzug=!i.inputLocked&&!b.zeit&&(i.pressed||i.fire)
+   if(abzug||!(sitz.messung>h.zeit)){
+    const pos=visier88(b),hit=aimHit(s,pos,vec(b.yaw,b.pitch),module82[b.art].radius)
+    sitz.messung=h.zeit+.08;sitz.meter=Math.round(hit.d)
+    sitz.nah=!!module82[b.art].spreng&&hit.d<8
+    if(abzug)feuer(s,b,pos,emit,hit)
+   }
+  }else if(h.phase==='welle'&&b.rest&&!b.zeit&&(i.fire||i.pressed))schuss(s,b,emit)
   return {...sperre,dx,dy}
  }
- if(!i.use||i.inputLocked||!h.versorgung.bauten?.length)return
+ if(!i.use||i.inputLocked)return
  const mg=erreichbar(s)
- if(mg?.art==='fern'){
+ if(fernbedienbar(mg)){
   if(fern86(s,mg))sound(emit,'latch',p)
   return {...sperre}
  }

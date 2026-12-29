@@ -1,3 +1,5 @@
+import {orte88,trassen88,stege88,verteiler88,schacht88} from './werkhof-stadt88.js'
+import {flugsymbole88} from './werkhof-flugkarte88.js'
 import {vec,wall} from './space.js'
 import {module82} from './werkhof-basis82.js'
 import {ort87,hoehe87} from './werkhof-abwehr87.js'
@@ -22,7 +24,9 @@ export function sektor87(s,b){
 }
 export function symbole87(c,s,{gross,nah,y,wort,marke}){
  const h=s.hof,b=h.auswahl87
+ if(gross&&!nah)flugsymbole88(c,h,wort)
  c.save()
+ if(gross&&!nah)stadtkarte88(c,s,wort,marke)
  if(gross&&b&&h.versorgung.bauten?.includes(b)&&(!nah||y===b.y)){
   const p=ort87(b),m=module82[b.art],an=aktiv85(h,b)&&b.rest&&!(b.ausBis83>h.zeit)&&!ausserBetrieb(h,b)
   const ton=an?'#84ffe6':'#ff9976'
@@ -41,7 +45,12 @@ export function symbole87(c,s,{gross,nah,y,wort,marke}){
  }
  for(const e of h.soldaten87||[]){
   if(nah&&Math.abs(e.y-y)>2)continue
-  const ton=e.hp?'#50d4ff':'#ffac63'
+  const ton=e.hp?['#50d4ff','#83ffd5','#baacff','#fff58a'][e.gruppe88]||'#50d4ff':'#ffac63'
+  if(gross&&e.route88?.length){
+   c.strokeStyle=ton;c.lineWidth=nah?.14:.5;c.beginPath();c.moveTo(e.x,e.z)
+   for(const q of e.route88)c.lineTo(q.x,q.z)
+   c.stroke()
+  }
   if(gross&&e.befehl==='patrouille'){
    c.strokeStyle='#77ddfebb';c.lineWidth=nah?.11:.46;c.setLineDash([1,.7]);c.beginPath()
    c.moveTo(e.basis.x,e.basis.z);c.lineTo(e.marke.x,e.marke.z);c.stroke();c.setLineDash([])
@@ -51,4 +60,22 @@ export function symbole87(c,s,{gross,nah,y,wort,marke}){
    wort(c,!e.hp?'+':String(e.id+1),e.x,e.z-(nah?.96:2.7),nah?1.14:3.55,ton)
  }
  c.restore()
+}
+
+const namen88=['Spital','Polizei','Feuerwehr','Parkhaus','Zentrum','Hotel','Flugplatz','Haft','U3','Silo','Block C','Marine']
+function stadtkarte88(c,s,wort,marke){
+ const alarm='#ff9069',licht='#e5ece6'
+ for(const [i,q] of orte88.entries())wort(c,namen88[i],q.x,q.z,4.75,s.hof.netzAus88&1<<q.r?alarm:licht)
+ marke(c,schacht88.x,schacht88.z,1.65,'#94ccff')
+ for(const t of trassen88){
+  const gesperrt=s.damage[t.damageId]?.level
+  c.strokeStyle=gesperrt?alarm:'#9fbaac';c.lineWidth=.65;c.strokeRect(t.x-t.w/2,t.z-t.d/2,t.w,t.d)
+  if(gesperrt)wort(c,'×',t.x,t.z,6.8,alarm)
+ }
+ for(const [l,r,a,b,,name] of stege88){
+  if(s.damage['hof-88-steg-'+name]?.level)wort(c,'×',(l+r)/2,(a+b)/2,6.5,alarm)
+  else {c.fillStyle='#76beaf';c.fillRect(l,a,r-l,b-a)}
+ }
+ for(const q of verteiler88)if(s.damage[q.damageId]?.level)wort(c,'⚡',q.x,q.z,5.5,alarm)
+ if(s.hof.flut88)wort(c,'Wasser',-22,105,4.3,'#92caff')
 }

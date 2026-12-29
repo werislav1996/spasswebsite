@@ -33,7 +33,7 @@ export function lieferung86(h,id){
 function patrouille(s,r,st,emit,panzer=false){
  const h=s.hof,zug=r.id===0
  const w=(h.wache86??=[])[panzer?4:r.id]??={yaw:zug?Math.PI:0}
- const p=panzer?{x:-38,y:4.92,z:-112}:zug?{x:h.mobil84[0].x+4.45,y:4.24,z:h.mobil84[0].z}:{x:-23+12*Math.sin(h.zeit*.24),y:2.65,z:randZ+3.35}
+ const p=panzer?(h.mobil84[2]?{x:h.mobil84[2].x,y:4.92,z:-94.5}:{x:-38,y:4.92,z:-112}):zug?{x:h.mobil84[0].x+4.45,y:4.24,z:h.mobil84[0].z}:{x:-23+12*Math.sin(h.zeit*.24),y:2.65,z:randZ+3.35}
  w.pos=p
  if(h.phase!=='welle'||w.bis>h.zeit)return
  w.bis=h.zeit+.37
@@ -48,7 +48,7 @@ function patrouille(s,r,st,emit,panzer=false){
  for(const v of h.wagen)if(v.hp>0&&v.box&&Math.abs(v.x)<randX)pruefen(v,{x:v.x,y:v.box.y,z:v.z})
  if(!ziel)return
  w.yaw=face(p,ende);w.ziel=ende;w.schuss=h.zeit
- w.bis=h.zeit+(panzer?1.3:st>=4?.38:.6)
+ w.bis=h.zeit+(panzer?st>=8?.88:1.3:st>=8?.24:st>=4?.38:.6)
  const id=panzer?'panzerzug87':zug?'zug86':'boot86'
  ziel.ort87=r.id
  if(ziel.box)wagenTreffer(s,ziel.id,panzer?340:72,'m2',ende,emit,null,false,id)

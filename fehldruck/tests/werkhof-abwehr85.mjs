@@ -242,7 +242,7 @@ for(const art of ['beton','hesco']){
    assert(platz&&bauen(s,art,platz),art)
   }
  }
- reihe(Object.keys(module82).filter(a=>!Object.hasOwn(posten87,a)&&!Object.hasOwn(posten86,a)),-23,-17,48,39)
+ reihe(Object.keys(module82).filter(a=>!(module82[a].ab>=16)&&!Object.hasOwn(posten87,a)&&!Object.hasOwn(posten86,a)),-23,-17,48,39)
  h.reviere84=h.versorgung.erweitert85=15
  for(const r of bezirke84)reihe(['abfang','minigun','moerser','bunker','werkstatt','schrot','beton','hesco'],r.x-15,r.z-12,30,24)
  const liste=h.versorgung.bauten

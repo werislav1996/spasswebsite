@@ -1,3 +1,5 @@
+import {posten88} from './werkhof-posten88.js'
+import {postenbild88} from './werkhof-postenbild88.js'
 // Ein Pool je Bautyp wächst erst bei der Platzierung. Dieselben Formen
 // dienen als transparentes Bauhologramm, ohne Kollision oder Zielerfassung.
 import {black,charcoal,slate,steel,petrol,white,paper,red,light} from './world-ink.js'
@@ -190,6 +192,7 @@ function modell(k,art,farbe){
   const g=k.begin();fn();k.end();teile.push(g)
   return g
  }
+ if(posten88[art])return {zeigen:postenbild88(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten87[art])return {zeigen:postenbild87(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten86[art])return {zeigen:postenbild86(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten85[art])return {zeigen:postenbild85(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}

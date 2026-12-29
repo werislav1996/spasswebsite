@@ -19,7 +19,7 @@ import {clear} from '../space.js'
 const arten=Object.keys(posten87)
 assert.equal(arten.length,20)
 assert.deepEqual(Object.values(sparten87).flat().sort(),Object.keys(module82).sort())
-assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,72)
+assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,96)
 function aufbau(art,zusatz){
  const s=bau(75000),h=s.hof,ereignisse=[],emit=q=>ereignisse.push(q)
  assert(bauen(s,art,nord),art)
@@ -115,7 +115,7 @@ for(const art of ['lazarett','depot','garage']){
    if(nachfuehren86.has(art))b.prio86='spezial'
   }
  }
- fuellen([...Object.keys(module82),...arten.slice(0,8)],-23,-17,48,39)
+ fuellen([...Object.keys(module82).filter(a=>!(module82[a].ab>=16)),...arten.slice(0,8)],-23,-17,48,39)
  h.reviere84=h.versorgung.erweitert85=15
  h.versorgung.fest86=[7,7,7,7];h.versorgung.verteilung86=4
  for(const r of bezirke84)fuellen([...arten,...Object.keys(posten86).slice(0,12)],r.x-15,r.z-12,30,24)
@@ -123,7 +123,7 @@ for(const art of ['lazarett','depot','garage']){
  const liste=h.versorgung.bauten
  assert.equal(liste.length,208);assert.equal(new Set(liste.map(b=>b.art)).size,72)
  assert(gueltigeBasis(h.versorgung,h.maxHp))
- assert(!gueltigeBasis({...h.versorgung,fest86:[8,7,7,7]},h.maxHp))
+ assert(!gueltigeBasis({...h.versorgung,fest86:[11,7,7,7]},h.maxHp))
  assert(!gueltigeBasis({...h.versorgung,bauten:[...liste,liste[0]]},h.maxHp))
  delete h.netzDefekt84
  const bild=modell(true)

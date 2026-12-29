@@ -1,3 +1,4 @@
+import {posten88} from './werkhof-posten88.js'
 // Kauf, Lager, Bauprüfung und Simulation greifen auf dieselben Daten zu.
 import {etagen87} from './werkhof-hqbau84.js'
 import {posten87} from './werkhof-posten87.js'
@@ -40,8 +41,8 @@ export const posten86={
   info:'Gepanzerter Beobachtungsstand mit eigener Stromversorgung. Markiert Ziele und beschleunigt die Abwehr im Umkreis um 20 %.'}
 }
 
-const alle={...posten82,...posten84,...posten85,...posten86,...posten87}
-export const tor86=b=>b?.art==='schiebetor'||b?.art==='poller'||b?.art==='festungstor'||b?.art==='schleuse'
+const alle={...posten82,...posten84,...posten85,...posten86,...posten87,...posten88}
+export const tor86=b=>b?.art==='schiebetor'||b?.art==='poller'||b?.art==='festungstor'||b?.art==='schleuse'||b?.art==='drehbruecke'||b?.art==='schutzwand'
 export const grad86=b=>(b.stufe86||1)-1
 export function vorrat86(b){
  const m=alle[b.art],n=grad86(b)
@@ -51,7 +52,7 @@ export function upgradePreis86(b){
  const n=grad86(b)
  return n>=2?0:Math.ceil(alle[b.art].preis*(n?.8:.5))
 }
-export const geschuetz86=new Set([...Object.keys(posten87).filter(k=>posten87[k].schaden),'wache','mg','flak','granat','turm','rakete','flamme','schrot','praezision','minigun','moerser','abfang','zwilling','kanone','salve','panzerabwehr','ciws','fern'])
+export const geschuetz86=new Set([...Object.keys(alle).filter(k=>alle[k].schaden),'wache','mg','flak','granat','turm','rakete','flamme','schrot','praezision','minigun','moerser','abfang','zwilling','kanone','salve','panzerabwehr','ciws','fern'])
 export const nachfuehren86=new Set([...geschuetz86,'nest','bunker','licht','beobachter','kamera','koeder','rauch']
  .filter(art=>art!=='mg'&&art!=='fern'))
 const spezial=new Set(['operator','sprenger','elektroniker','kommandeur','mechaniker','rueckeroberer','beobachter','techniker','stoersender','flak','drohne','pionier','ausguck','sniper'])
@@ -67,11 +68,14 @@ export function rang86(b,e,d,normal=d){
  }
 }
 
+const notstrom88=new WeakMap()
+export function puffern88(h,b){notstrom88.set(b,h.zeit+2.5)}
 export function strom86(h,b){
  if(h.maxHp>=55000&&h.quartier84?.strom87&&b?.revier85==null&&Number.isFinite(b?.y)){
   const stock=etagen87.findLastIndex(f=>b.y>=f.y-.03)
   if(stock>=0&&h.quartier84.strom87&1<<stock)return false
  }
- if(!h.dunkel83)return true
- return !!(h.umspann84&&h.versorgung.fest86?.[2]>=4&&(h.versorgung.fest86[2]===7||h.versorgung.verteilung86===(b?.revier85??4)))
+ if(h.phase==='welle'&&notstrom88.get(b)>h.zeit)return true
+ if(!h.dunkel83&&!(h.netzAus88&1<<(b?.revier85??4)))return true
+ return !!(h.umspann84&&h.versorgung.fest86?.[2]>=4&&(h.versorgung.fest86[2]>=7||h.versorgung.verteilung86===(b?.revier85??4)))
 }

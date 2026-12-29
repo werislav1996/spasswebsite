@@ -1,3 +1,4 @@
+import {visier88} from './werkhof-ego83.js'
 import {standbild53} from './trefferhof53.js'
 import {labor53} from './trefferfilm53.js'
 import {kopie53} from './spritzer-bestand53.js'
@@ -640,17 +641,16 @@ async function boot(){
    const q=hofBlick(s.hof)
    // Der gegenüberliegende Kartenrand muss auch vom äusseren Orbit
    // sichtbar bleiben. Beim Ausstieg stellt sichtbereich die Nähe zurück.
-   camera.far=q?Math.max(540,q.far||0):350
+   camera.far=q?Math.max(540,q.far||0):s.hof.systeme.ac?630:350
    if(q){
     camera.near=q.y<2 ? .048 : .45
     camera.position.set(q.x,q.y,q.z);camera.rotation.set(q.pitch,-q.yaw,q.roll||0,'YXZ')
     s.hof.format=ratio;camera.fov=q.fov;controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
    if(s.hof.mg83&&!q){
-    const b=s.hof.mg83
-    camera.position.set(b.x,b.y+1.56,b.z)
+    camera.position.copy(visier88(s.hof.mg83))
     camera.rotation.set(p.pitch,-p.yaw,0,'YXZ')
-    camera.fov=64
+    camera.fov=s.hof.fernblick86?.zoom?24:64
    }
    west.update(s,options,camera.position)
    const profil=s.hof.profil83
@@ -689,7 +689,7 @@ async function boot(){
   regen(s,options)
   // Partikel, Himmel und der separate Waffenpass teilen dieselbe Palette.
   // HUD und Menüs liegen auf einer eigenen Zeichenfläche.
-  renderer.domElement.classList.toggle('hofSchwarz',!!(s.hof?.luft?.waerme&&s.hof.schwarz))
+  renderer.domElement.classList.toggle('hofSchwarz',!!(s.hof?.luft?.waerme&&s.hof.schwarz||s.hof?.fernblick86?.waerme===2))
   renderer.domElement.classList.toggle('waermevisier',waermeVisier(s))
   renderer.domElement.classList.toggle('nachtvisier',nachtVisier(s))
   const wetter=wetterSicht142(s),nebel=scene.fog

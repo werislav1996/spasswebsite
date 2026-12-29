@@ -1,15 +1,17 @@
+import {preisAlle,serviceKosten87,alleAuffüllen} from './werkhof-basis82.js'
+import {buche} from './werkhof-kasse.js'
 import {installVerwaltung86} from './werkhof-verwaltung86.js'
 import {installFest87} from './werkhof-festpult87.js'
 import {konvoiText87} from './werkhof-nachschub87.js'
 import {installHQ86} from './werkhof-pult86.js'
-import {nutzen86,status86,namen86,ausbau86,kosten86,ertrag86,bezirke84,zentrum85,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
+import {nutzen86,status86,namen86,ausbau86,kosten86,ertrag86,bezirke84,zentrum85,anzahl85,kapazitaet85,plaetze86,imBesitz} from './werkhof-felder85.js'
 import {erweitern85,bauzeit85,budgets85,entwurf85,vorlage85,moment85} from './werkhof-logistik85.js'
 import {leitstelle85,reparatur85} from './werkhof-zitadelle84.js'
 import {platzLimit,hqStufe,bauPause,stufen83} from './werkhof-basis82.js'
 import {sperren84} from './werkhof-hqbau84.js'
 import {credits} from './werkhof-kasse.js'
 
-export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
+export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt){
  const p=document.createElement('section')
  p.id='hofPult85';p.setAttribute('aria-label','Leitstelle')
  const felder=[zentrum85,...bezirke84]
@@ -17,11 +19,12 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
  const el=id=>p.querySelector('#'+id)
  p.innerHTML=`
   <div class="status85"><strong id="hofSaldo85"></strong><output id="hofAntwort85" aria-live="polite"></output></div>
+  <div class="konto88" id="hofKonto88"></div>
   <div class="pulte85">
    <div>
     <small>01 / Hauptquartier</small>
     <h3 id="hofBasis85"></h3><meter id="hofHalt85" aria-label="Halt des HQ"></meter>
-    <p id="hofDaten85"></p>
+    <p id="hofDaten85"></p><button id="hofAlles88"></button>
     <fieldset id="hofFunk85">
      <button data-befehl="zu">Alle verriegeln</button><button data-befehl="auf">Alle öffnen</button>
      <select id="hofTor85" aria-label="Tor wählen">${sperren84.map(t=>'<option value="'+t.id+'">'+t.name+'</option>').join('')}</select>
@@ -84,10 +87,25 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
   ausgabe.textContent=text
   aktualisieren()
  }
- const verwaltung=installVerwaltung86(p,state,emit,antwort,schliessen,()=>{zeigen(false);aktualisieren()})
+ function gesamtpreis(s){
+  const h=s.hof
+  return (hqStufe(h)>=9?reparatur85(s):(h.maxHp-h.hp)*2)+preisAlle(h.versorgung,h)
+ }
+ el('hofAlles88').onclick=()=>{
+  const s=state(),h=s.hof,preis=gesamtpreis(s)
+  if(!bauPause(s)||!preis||preis>h.geld)return
+  if(hqStufe(h)>=9&&reparatur85(s)){
+   const q=leitstelle85(s,'reparatur',emit)
+   if(!q.ok)return antwort(q.text)
+  }else if(h.hp<h.maxHp&&buche(h,-2*(h.maxHp-h.hp),'HQ instand setzen','reparatur'))h.hp=h.maxHp
+  const kosten=preisAlle(h.versorgung,h)
+  if(kosten&&buche(h,-kosten,'Alle Posten versorgen','abwehr',null,serviceKosten87(h.versorgung,h)))alleAuffüllen(h)
+  h.bauNr=(h.bauNr||0)+1;antwort('HQ und Posten versorgt · −'+credits(preis))
+ }
+ const verwaltung=installVerwaltung86(p,state,emit,antwort,schliessen,()=>{gesamt();zeigen(false);aktualisieren()})
  const refreshFest=installFest87(p,state,emit,antwort)
  const refreshHQ=installHQ86(p,state,emit,antwort)
- taste.onclick=()=>{zeigen(!dialog.classList.contains('leitung85'));aktualisieren()}
+ taste.onclick=()=>{delete state().hof.kartenwahl88;zeigen(!dialog.classList.contains('leitung85'));aktualisieren()}
  budget.onchange=()=>{
   state().hof.budget85=Number(budget.value)
   antwort('Nachschub · '+budget.selectedOptions[0].textContent)
@@ -132,7 +150,21 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
   const h=s.hof,v=h.versorgung,n=hqStufe(h),q=h.quartier84
   refreshHQ(s);refreshFest(s);verwaltung.refresh(s)
   const saldo=h.verdient-h.beginn.verdient-(h.konto.ausgaben-h.beginn.ausgaben)
-  el('hofSaldo85').textContent=credits(h.geld)+' · Welle '+h.welle+' · Bilanz '+(saldo>0?'+':'')+credits(saldo)
+  const geld=document.createElement('span'),welle=document.createElement('span')
+  geld.textContent=credits(h.geld);welle.textContent='Welle '+h.welle+' · Bilanz '+(saldo>0?'+':'')+credits(saldo)
+  el('hofSaldo85').replaceChildren(geld,welle)
+  const alles=el('hofAlles88'),preis=gesamtpreis(s)
+  alles.textContent=preis?'HQ und alle Posten versorgen · '+credits(preis):'HQ und Posten versorgt'
+  alles.disabled=!bauPause(s)||!preis||preis>h.geld
+  const konto=el('hofKonto88'),letzte=h.abschluss
+  const felder=[['Einnahmen',h.verdient-h.beginn.verdient],['Ausgaben',h.konto.ausgaben-h.beginn.ausgaben],
+   ['Davon Reparatur',(h.konto.summen.reparatur||0)-(h.beginn.reparatur||0)],['Baureserve',h.baureserve88||0],
+   ['Letzter Nachschub',letzte?.service86||0],['Netto W'+(letzte?.welle||h.welle),letzte?letzte.verdient-letzte.ausgaben:saldo]]
+  konto.replaceChildren(...felder.map(([name,n])=>{
+   const box=document.createElement('div'),wert=document.createElement('b')
+   if(n<0)box.className='negativ'
+   wert.textContent=credits(n);box.append(name,wert);return box
+  }))
   el('hofBasis85').textContent='HQ '+n+' · '+stufen83[n-1].name
   el('hofHalt85').max=h.maxHp;el('hofHalt85').value=h.hp
   el('hofDaten85').textContent=h.hp+' / '+h.maxHp+' Halt · '+anzahl85(v)+' / '+platzLimit(h)+' Plätze'
@@ -153,7 +185,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen){
    block.querySelector('p').append(document.createElement('br'),nutzen86(h,r)+konvoiText87(h,r.id))
    b.disabled=!besitz||!bauPause(s);k.disabled=!besitz&&h.dachblick84!==5+r.id
    k.textContent=h.dachblick84===5+r.id&&h.monitor83?'Bild aus':'Kamera'
-   a.textContent=preis?(st===6?'+8 · ':'+4 · ')+credits(preis):'Ausgebaut'
+   a.textContent=preis?('+'+(plaetze86[st+1]-max)+' · ')+credits(preis):'Ausgebaut'
    a.disabled=b.disabled||!preis||h.geld<preis
   }
   el('hofPraemie85').textContent='Wellenprämie · '+credits(200+25*h.welle)

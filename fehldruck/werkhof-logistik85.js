@@ -11,6 +11,9 @@ export const budgets85=[0,250,500,1000,2000,5000]
 export const moment85=h=>h.phase==='pause'||h.phase==='vorbereitung'
 export const lokal86=h=>h.lokal86??=Array.from({length:5},()=>({limit:-1,rang:'leer'}))
 export function gueltigeLogistik85(q){
+ if(q.lager88!==undefined&&(!Array.isArray(q.lager88)||q.lager88.length!==5||
+  q.lager88.some(l=>['munition','material'].some(k=>!Number.isInteger(l?.[k])||l[k]<0||l[k]>60))))return false
+ if(q.baureserve88!==undefined&&![0,1000,5000,10000,25000,50000,100000].includes(q.baureserve88))return false
  const a=q.lokal86
  if(a!==undefined&&(!Array.isArray(a)||a.length!==5||a.some(o=>!o||
    o.limit!==-1&&!budgets85.includes(o.limit)||!['leer','munition','halt'].includes(o.rang))))return false
@@ -45,11 +48,11 @@ export function bauzeit85(s,emit){
 // Angebot berechnen, dann einmal abbuchen und alle Bestände aktualisieren.
 function angebot(h,id,automatisch){
  const v=h.versorgung,regeln=lokal86(h),liste=[],auftrag=[],summen=Array(5).fill(0)
- let rest=automatisch?Math.min(h.budget85||0,h.geld):Infinity,summe=0
+ let rest=automatisch?Math.min(h.budget85||0,Math.max(0,h.geld-(h.baureserve88||0))):Infinity,summe=0
  function hinzufuegen(ort,b,key,max,preis,typ,einheit){
   if(!preis||!automatisch&&ort!==id)return
   const prio=regeln[ort].rang
-  const rang=b[key]/max+(prio==='leer'||prio===typ?0:1)
+  const rang=automatisch&&h.ersatz88&&!b[key]?-1:b[key]/max+(prio==='leer'||prio===typ?0:1)
   liste.push({ort,b,key,max,preis,rang,einheit})
  }
  for(const b of v.bauten||[])if(aktiv85(h,b)){
@@ -70,7 +73,7 @@ function angebot(h,id,automatisch){
  }
  return {summe,summen,ausfuehren(){for(const f of auftrag)f();deckungNeu(h)}}
 }
-export const vorschau87=h=>angebot(h,null,true).summen
+export const vorschau87=h=>h.plan?.blockade88?[0,0,0,0,0]:angebot(h,null,true).summen
 export function ortService86(s,id,emit){
  const h=s.hof,q=angebot(h,id??4,false)
  if(emit&&bauPause(s)&&q.summe&&buche(h,-q.summe,(bezirke84[id]?.name||'HQ')+' · Wartung','abwehr',null,id)){
@@ -80,7 +83,7 @@ export function ortService86(s,id,emit){
  return {ok:false,preis:q.summe}
 }
 export function nachschub85(h,emit){
- if(!h.budget85)return 0
+ if(!h.budget85||h.plan?.blockade88)return 0
  const q=angebot(h,null,true)
  if(!q.summe||!buche(h,-q.summe,'Automatischer Nachschub','abwehr',null,q.summen))return 0
  q.ausfuehren();sound(emit,'hofDepot85')
@@ -94,7 +97,7 @@ export function entwurf85(s,id,daten,anwenden=false,emit=()=>{}){
  const h=s.hof,v=h.versorgung,liste=(v.bauten||[]).map(b=>({...b}))
  const sperre=text=>({ok:false,text})
  if(!bauPause(s))return sperre('In der Baupause am Boden verfügbar')
- if(!Array.isArray(daten)||!daten.length||daten.length>(id===undefined?80:32))return sperre('Kein Bauplan')
+ if(!Array.isArray(daten)||!daten.length||daten.length>(id===undefined?128:64))return sperre('Kein Bauplan')
  if(id!==undefined&&(!bezirke84[id]||!imBesitz(h,bezirke84[id])))return sperre('Zuerst das Relais sichern')
  const probe={...s,hof:{...h,versorgung:{...v,bauten:liste}}}
  let preis=0,n=0
@@ -125,6 +128,12 @@ export function entwurf85(s,id,daten,anwenden=false,emit=()=>{}){
  if(!n)return sperre('Bauplan steht bereits')
  if(anwenden){
   if(preis&&!buche(h,-preis,'Bauplan · '+n+' Posten','abwehr',null,id))return sperre('Guthaben reicht nicht')
+  // Erst nach erfolgreicher Prüfung die Werte zurückschreiben. Fahrzeugbesatzungen,
+  // Gruppen und die Geschützansicht verweisen direkt auf vorhandene Posten.
+  for(const [i,b] of (v.bauten||[]).entries()){
+   if(liste[i].prio86===undefined)delete b.prio86
+   liste[i]=Object.assign(b,liste[i])
+  }
   v.bauten=liste;deckungNeu(h);h.bauNr=(h.bauNr||0)+1
   h.montage83={ab:h.zeit};sound(emit,'hofFeld85')
  }

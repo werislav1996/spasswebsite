@@ -19,7 +19,7 @@ import {clear,smokeFree} from '../space.js'
 
 const arten=Object.keys(posten86),klänge=new Set()
 assert.equal(arten.length,16)
-assert.equal(Object.keys(module82).length,72)
+assert.equal(Object.keys(module82).length,96)
 function aufbau(art,zusatz){
  const s=bau(30000),h=s.hof,ereignisse=[],emit=q=>ereignisse.push(q)
  assert(bauen(s,art,nord),art)
@@ -45,9 +45,9 @@ function aufbau(art,zusatz){
  }
  return {s,h,b,a,e,tick,emit,prüfen}
 }
-// Kauf, Upgrade und Reparatur mit exakter Abbuchung bei allen 72 Modulen.
+// Kauf, Upgrade und Reparatur mit exakter Abbuchung bei allen 96 Modulen.
 for(const [art,m] of Object.entries(module82)){
- const s=bau(75000),h=s.hof
+ const s=bau(180000),h=s.hof
  h.netzDefekt84=true
  assert(bauen(s,art,nord),art)
  const b=h.versorgung.bauten[0]

@@ -1,3 +1,4 @@
+import {posten88,klang88} from './werkhof-posten88.js'
 // Auftrag, Schussablauf und Dienste arbeiten unabhängig von der sichtbaren
 // Detailstufe. Für den Spielstand zählen Vorrat, Ausrichtung und Wartezeit.
 import {posten87,klang87} from './werkhof-posten87.js'
@@ -28,11 +29,11 @@ function einsatz(h,b,p,z,emit,n=1){
  b.rest=Math.max(0,b.rest-n)
  b.zeit=module82[b.art].takt
  if(module82[b.art].höhe&&!b.rest)deckungNeu(h)
- sound(emit,posten87[b.art]?klang87(b.art):klang(b.art),p)
+ sound(emit,posten88[b.art]?klang88(b.art):posten87[b.art]?klang87(b.art):klang(b.art),p)
  return a
 }
 const zieltyp=new Set(['pionier','techniker','sprenger','rueckeroberer','mechaniker','kommandeur'])
-export function feuer(s,b,p,emit){
+export function feuer(s,b,p,emit,treffer){
  const h=s.hof,m=module82[b.art],art=b.art
  const nest=art==='nest',kanone=art==='kanone',rakete=art==='panzerabwehr',salve=art==='salve',luft=art==='ciws'||!!m.luft
  // Nur die schwenkbaren Kanonen können im Modus Luft zusätzlich den
@@ -48,11 +49,16 @@ export function feuer(s,b,p,emit){
   if(rang>=wert||m.lenkung&&h.flug85?.some(g=>g.obj===(obj||e))||!sichtbar(s,p,z,typ==='wagen'?e.id:null))return
   ziel={e,z,typ,obj,d};wert=rang
  }
- if(!nest&&!salve)for(const v of h.wagen){
+ if(treffer){
+  const z=treffer.at,d=len(p,z),id=treffer.body?.fahrzeug
+  if(m.spreng&&d<8)return
+  ziel={z,d,typ:id?'wagen':treffer.victim?'soldat':'wand',e:id?{id}:treffer.victim}
+ }
+ if(!treffer&&!nest&&!salve)for(const v of h.wagen){
   if(v.hp<=0||!gemischt&&luft!==(v.front==='Luft')||rakete&&h.flug85?.some(g=>g.obj===v))continue
   pruefe(v,oben(v,1.1),'wagen')
  }
- if(!rakete)for(const e of s.enemies){
+ if(!treffer&&!rakete)for(const e of s.enemies){
   if(!active(s,e))continue
   if(luft||gemischt){
    if(e.typ==='drohne'&&e.salven83)pruefe(e,e.salven83.pos,'drohne',e.salven83)
@@ -95,18 +101,33 @@ export function feuer(s,b,p,emit){
   return
  }
  const alt=ablauf.get(b),reihe=m.serie||(luft?30:kanone?7:nest?0:20)
- if((art==='ciws'||art==='m134paar')&&(!alt||alt.ab+.53<h.zeit)){
+ if((art==='ciws'||art==='m134paar'||m.rotor)&&(!alt||alt.ab+.53<h.zeit)){
   schwenken(b,p,z)
   ablauf.set(b,{ab:h.zeit,anlauf:true,folge:0})
   b.zeit=.31
   return
  }
  const a=einsatz(h,b,p,z,emit)
- a.folge=(alt&&h.zeit-alt.ab<.6?alt.folge||0:0)+1
- if(reihe&&a.folge>=reihe){b.zeit=kanone||m.spreng?1.68:1.05;a.heiss=true}
+ a.folge=(alt&&(m.optik||h.zeit-alt.ab<.6)&&!alt.heiss?alt.folge||0:0)+1
+ if(reihe&&a.folge>=reihe){b.zeit=Math.max(b.zeit,kanone||m.spreng?1.68:1.05);a.heiss=true}
+ if(treffer){
+  s.stats.shots++
+  if(a.heiss&&b.rest)sound(emit,'hofLaden88',p)
+ }
+ if(m.bogen){
+  // Zielpunkt und Flugzeit bleiben beim Wechsel in die Optik identisch.
+  // Die Parabel nutzt die fortlaufende Kollisionsprüfung der Mörser.
+  const t=d/m.bogen
+  const v={x:(z.x-p.x)/t,y:(z.y-p.y)/t+4.905*t,z:(z.z-p.z)/t}
+  a.erhoehung=Math.atan2(v.y,Math.hypot(v.x,v.z))
+  ;(h.flug85??=[]).push({art,typ:'bogen',pos:p,v,b,rest:t})
+  return
+ }
  emit({type:'hostile',id:'steinwaechter',pos:p,end:z,time:s.t})
  const quelle='posten_'+art
- if(typ==='wagen')wagen86(b,s,e.id,m.schaden||(kanone?173:luft?55:34),kanone||m.spreng?'rocket':'m2',z,emit,null,false,quelle)
+ if(typ==='wand'){
+  if(treffer.body)emit({type:'impact',pos:z,mat:treffer.body.mat||'concrete',force:6})
+ }else if(typ==='wagen')wagen86(b,s,e.id,m.schaden||(kanone?173:luft?55:34),kanone||m.spreng?'rocket':'m2',z,emit,null,false,quelle)
  else if(typ==='drohne'||typ==='schwarm'){
   if(typ==='drohne'){delete e.salven83;e.pause83=s.t+10}
   else obj.hp=0

@@ -1,3 +1,4 @@
+import {posten88} from './werkhof-posten88.js'
 import {GUNS} from './weapons.js'
 import {posten87} from './werkhof-posten87.js'
 import {flotte87} from './werkhof-flotte87.js'
@@ -6,11 +7,11 @@ import {posten85} from './werkhof-posten85.js'
 import {posten84} from './werkhof-posten84.js'
 import {buche} from './werkhof-kasse.js'
 
-const extras={soldat87:'Eigener Trupp',panzerzug87:'Panzerzug',zug86:'Versorgungszug',boot86:'Patrouillenboot',predator:'Predator',ac_minigun:'AC-130 · 25 mm',ac_spreng:'AC-130 · 40 mm',ac_schwer:'AC-130 · 105 mm',grenade:'Sprengmittel',sonstige:'Sonstige',aufgabe:'Ergeben',ko:'K. o.',trupp:'Gegner ausgeschaltet'}
+const extras={drohne88:'Luftwache',soldat87:'Eigener Trupp',panzerzug87:'Panzerzug',zug86:'Versorgungszug',boot86:'Patrouillenboot',predator:'Predator',ac_minigun:'AC-130 · 25 mm',ac_spreng:'AC-130 · 40 mm',ac_schwer:'AC-130 · 105 mm',grenade:'Sprengmittel',sonstige:'Sonstige',aufgabe:'Ergeben',ko:'K. o.',trupp:'Gegner ausgeschaltet'}
 for(const art of ['turm','flamme','rakete','claymore'])extras['posten_'+art]=posten84[art].name
 for(const art of ['schrot','praezision','minigun','moerser','abfang','bunker'])extras['posten_'+art]=posten85[art].name
 for(const art of ['nest','zwilling','kanone','salve','panzerabwehr','ciws','fern'])extras['posten_'+art]=posten86[art].name
-for(const [art,m] of Object.entries(posten87))if(m.schaden)extras['posten_'+art]=m.name
+for(const [art,m] of Object.entries({...posten87,...posten88}))if(m.schaden)extras['posten_'+art]=m.name
 for(const [art,m] of Object.entries(flotte87))extras[art]=m.name
 export const waffenname=id=>Object.hasOwn(extras,id)?extras[id]:Object.hasOwn(GUNS,id)?GUNS[id].name:extras.sonstige
 export const stufen={easy:'Leicht',normal:'Normal',hard:'Schwer'}
@@ -25,7 +26,7 @@ export function wellenziel(h){
   ['schutz','Saboteure stoppen',Math.min(1+Math.floor(n/5),5)]
  ][n%5]
  h.aufgabe={art,text,ziel,wert:0,bonus:75+25*Math.min(n,10),fertig:false,ids:[]}
- h.beginn={verdient:h.verdient,ausgaben:h.konto.ausgaben,abschuss:h.konto.summen.abschuss||0,
+ h.beginn={verdient:h.verdient,ausgaben:h.konto.ausgaben,reparatur:h.konto.summen.reparatur||0,abschuss:h.konto.summen.abschuss||0,
   aufgabe:h.konto.summen.aufgabe||0,verkauf:h.konto.summen.verkauf||0,schaden:0}
 }
 export function abrechnen(h,e,betrag){
@@ -40,7 +41,7 @@ export function abrechnen(h,e,betrag){
  b.waffen[quelle]=(b.waffen[quelle]||0)+1
  const a=h.aufgabe
  if(!a||a.fertig||!e.hofWaffe)return
- const luft=Object.hasOwn(flotte87,quelle)||quelle==='predator'||quelle.startsWith('ac_')
+ const luft=quelle==='drohne88'||Object.hasOwn(flotte87,quelle)||quelle==='predator'||quelle.startsWith('ac_')
  if(a.art==='wechsel'){
   if(a.ids.includes(quelle))return
   a.ids.push(quelle)
@@ -55,6 +56,6 @@ export function ergebnis(h){
  buche(h,bonus,'Welle '+h.welle,'welle')
  const anteil=art=>(h.konto.summen[art]||0)-(h.beginn[art]||0)
  h.abschluss={t:h.zeit,welle:h.welle,verdient:h.verdient-h.beginn.verdient,
-  abschuss:anteil('abschuss'),extras:anteil('aufgabe'),verkauf:anteil('verkauf'),schaden:h.beginn.schaden||0,
+  reparatur:anteil('reparatur'),abschuss:anteil('abschuss'),extras:anteil('aufgabe'),verkauf:anteil('verkauf'),schaden:h.beginn.schaden||0,
   ausgaben:h.konto.ausgaben-h.beginn.ausgaben,bonus,aufgabe:h.aufgabe.fertig?h.aufgabe.bonus:0}
 }

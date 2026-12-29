@@ -1,5 +1,5 @@
 """WebGL-Sichtprobe der sieben Pulttasten und der fünf Fluggeräte.
-python3 tests/werkhof-flug87.py /tmp/flug87
+python3 tests/werkhof-flug87.py /tmp/flug87 [--flug88]
 """
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -32,16 +32,55 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
     for mobil in [False,True]:
         p=browser.new_page(device_scale_factor=.5,viewport={'width':760 if mobil else 1280,'height':390 if mobil else 768},is_mobile=mobil,has_touch=mobil)
         p.route('**/fehldruck/main.js',probe)
-        p.on('pageerror',lambda e:errors.append(e.stack or str(e)))
-        p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+        p.on('pageerror',lambda e:(errors.append(e.stack or str(e)),print(e.stack or str(e))))
+        p.on('console',lambda m:(errors.append(m.text), print(m.text)) if m.type=='error' else None)
         p.set_default_timeout(45000)
         p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=180000)
-        p.locator('#menu').wait_for(timeout=90000)
+        p.wait_for_function('''()=>!document.getElementById('menu').hidden||!document.getElementById('fail').hidden''',timeout=90000)
+        assert not errors, errors[:2]
         p.evaluate("document.getElementById('dragPref').click()")
         (p.tap if mobil else p.click)('#survival')
         p.evaluate('''async()=>{const {hqHoehe}=await import('./werkhof-plan.js')
           Object.assign(zustand().p,{x:5.35,y:hqHoehe,z:4,ground:true,yaw:1.57,pitch:-.08})
         }''')
+        if '--flug88' in argv:
+            p.evaluate('bild();bild({use:true})')
+            (p.tap if mobil else p.click)('#apacheTaste')
+            p.evaluate('bild()')
+            assert p.evaluate("zustand().hof?.luft?.art==='apache'"),errors
+            bild('kanzel'+('-mobil' if mobil else ''))
+            if not mobil:
+                for j,id in enumerate(['predator','ac','apache','a10','reaper','littlebird','blackhawk']):
+                    p.keyboard.press(str(j+1))
+                    p.evaluate('befehl();bild()')
+                    assert p.evaluate("zustand().hof.luft.art")==id
+                    p.keyboard.press('Space')
+                    p.evaluate('befehl();bild()')
+                    assert p.evaluate('zustand().hof.luft.aussen88'),errors
+                    bild(id+'-flug')
+                    p.keyboard.press('Space')
+                    p.evaluate('befehl()')
+                p.keyboard.press('k')
+                p.evaluate('befehl()')
+                assert p.evaluate('zustand().hof.luft.auto88')
+                p.keyboard.press('v')
+                p.evaluate('befehl()')
+                assert p.evaluate('zustand().hof.luft.waerme&&zustand().hof.schwarz')
+            click=p.tap if mobil else p.click
+            click('#hofKarteTaste')
+            assert p.locator('#hofFlugkarte88').is_visible()
+            click('[data-flug="reaper"]')
+            click('#hofKreisen88')
+            click('#hofKartenziel88')
+            p.locator('#hofKarte80 canvas').click(position={'x':136,'y':115})
+            assert p.evaluate("zustand().hof.luft.auto88&&!zustand().hof.flugwahl88")
+            assert p.evaluate("zustand().hof.luft.art==='reaper'&&zustand().hof.luft.kreis88")
+            bild('zielkarte'+('-mobil' if mobil else ''))
+            click('#hofKarteZu')
+            p.evaluate("bild();bild({use:true})")
+            assert not p.evaluate("zustand().hof.luft")
+            p.close()
+            continue
         for art in (['blackhawk'] if mobil else ['apache','a10','reaper','blackhawk','littlebird']):
             p.evaluate('bild();bild({use:true})')
             assert p.locator('#hofShop[open] .flotte87 button').count()==7,errors

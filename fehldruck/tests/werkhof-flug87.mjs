@@ -53,10 +53,10 @@ for(const [art,f] of Object.entries(flotte87)){
  }
  assert.equal(events.filter(e=>e.name===f.funk).length,2)
  assert(events.filter(e=>e.name===f.ton).length>2)
- if(art==='blackhawk')continue
  for(const [wahl,m] of f.modi.entries()){
+  if(m.dienst)continue
   const {s,h,a,tick,events,emit}=probe(art)
-  if(wahl)tick({alt:true})
+  for(let n=0;n<wahl;n++)tick({alt:true})
   starten(s);hofSchritt(s,.01,emit)
   const e=s.enemies[0]
   Object.assign(e,{x:0,y:0,z:-21})
@@ -156,4 +156,4 @@ for(const art of ['apache','a10','littlebird'])for(const hz of [15,30,60,144]){
   assert.equal(auspacken(JSON.stringify(obj)),null)
  }
 }
-console.log('Werkhof 8.7 · fünf Fluggeräte, 8 Waffen, Winde, Alarmfolge, 15–144 Hz, Pausen und Spielstände geprüft')
+console.log('Werkhof 8.7 · fünf Fluggeräte, 11 Waffen, Winde und Schnellabsetzen, Alarmfolge, 15–144 Hz, Pausen und Spielstände geprüft')

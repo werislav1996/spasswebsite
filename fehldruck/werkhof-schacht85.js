@@ -1,11 +1,13 @@
+import {stadtFokus88,stadtBenutzen88} from './werkhof-ereignisse88.js'
+import {schacht88,leitern88} from './werkhof-stadt88.js'
 import {schaechte87,aufzug87,leitern87} from './werkhof-stadt87.js'
 import {leitern86,bahnhof86} from './werkhof-stadt86.js'
 import {schaechte85} from './werkhof-trassen85.js'
 import {dist,stand,sound} from './space.js'
 import {resetTrigger} from './weapons.js'
 
-const schaechte=[...schaechte85,bahnhof86,...schaechte87]
-const aufstiege=[...leitern86,...aufzug87,...leitern87]
+const schaechte=[...schaechte85,bahnhof86,...schaechte87,schacht88]
+const aufstiege=[...leitern86,...aufzug87,...leitern87,...leitern88]
 export function schachtFokus85(s){
  const p=s.p,h=s.hof
  if(!h||!p.ground||s.pose||h.shop||h.mg83||h.ego83||h.fahrt84)return
@@ -17,6 +19,8 @@ export function schachtFokus85(s){
    lift:q.lift,text:(q.lift?(oben?'Aufzug EG · ':'Aufzug Dach · '):oben?'Abseilen · ':'Dachleiter · ')+q.name,count:1,index:1,
    mitte:q.x,ziel:{x:oben?q.x:q.oben,y:oben?q.unten:q.y,z:q.z}}
  }
+ const stadt=stadtFokus88(s)
+ if(stadt)return stadt
  if(Math.min(Math.abs(p.y),Math.abs(p.y+3.2))>.12)return
  const pos=schaechte.find(q=>dist(q,p)<1.23)
  if(pos)return {key:'schacht85',pos,text:(p.y< -1?'Aufstieg · ':'Versorgungsgang · ')+pos.name,count:1,index:1}
@@ -25,6 +29,7 @@ export function schacht85(s,i,emit){
  if(!i.use||i.inputLocked||s.w.reload||s.w.install)return false
  const f=schachtFokus85(s)
  if(!f)return false
+ if(f.key!=='schacht85')return stadtBenutzen88(s,f,emit)
  const p=s.p,h=s.hof,{x,z}=f.ziel||f.pos,bis=f.ziel?.y??(p.y< -1?0:-3.2)
  if(!stand(s,x,bis,z)||s.enemies.some(e=>e.hp>0&&dist(e,{x,z})<.78&&Math.abs(e.y-bis)<1.75)){
   h.meldung='Ausstieg blockiert';h.warnBis=h.zeit+2

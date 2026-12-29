@@ -12,13 +12,19 @@ import {wagenTreffer,kreuzung,wagenLimit} from '../werkhof-fahrzeuge.js'
 // Bodenangreifer frühestens nach 16 s treffen. Luftlandetrupps ab 6 s.
 // --lang prüft Wellen 50 und 100 separat bei 30 Hz.
 // Die Lücke misst die längste Pause zwischen zwei Infanterietreffern.
+// --bastion prüft die acht Sonderlagen bis zur Letzten Bastion.
+// Einzelfall mit --bastion --welle=250 ausführen.
 // --endsturm prüft Schachtangriff und spätes Zusammenspiel bis Welle 150.
+const bastion=process.argv.includes('--bastion')
 const endsturm=process.argv.includes('--endsturm')
-const lang=endsturm||process.argv.includes('--lang')
+const lang=bastion||endsturm||process.argv.includes('--lang')
 const vergleich=process.argv.includes('--vergleich')||lang,hz=vergleich?30:120
 const dt=1/hz,intervall=vergleich?6:23,still=()=>{}
-const wellen=endsturm?[42,90,125,150]:lang?[50,100]:vergleich?Array.from({length:30},(_,i)=>i+1):[1,4,7,10,11,12,13,14,15,20,30]
-for(const n of wellen){
+const wellen=bastion?[160,170,175,180,190,200,225,250]:endsturm?[42,90,125,150]:lang?[50,100]:vergleich?Array.from({length:30},(_,i)=>i+1):[1,4,7,10,11,12,13,14,15,20,30]
+const nur=process.argv.find(a=>a.startsWith('--welle='))
+const auswahl=nur?[Number(nur.slice(8))]:wellen
+assert(auswahl.every(n=>wellen.includes(n)),'Welle gehört nicht zu dieser Testreihe')
+for(const n of auswahl){
  const s=werkhofStart(newGame(),31),h=s.hof
  h.welle=n;const p=h.plan=plan(h.seed,n)
  Object.assign(s.p,{x:28,y:4,z:-7,ground:true})
@@ -32,7 +38,7 @@ for(const n of wellen){
  }
  // Die 320 × 260 m grosse Karte verlängert bei gleichbleibender
  // Besetzungsgrenze besonders die späteren Nachschubfolgen.
- const zeitlimit=210+n*(lang?3:2)
+ const zeitlimit=210+n*(bastion?4:lang?3:2)
  for(;anzahl<hz*zeitlimit&&h.phase!=='pause'&&s.mode==='play';anzahl++){
   step(s,{guide:anzahl===0},dt,emit)
   const aktiv=s.enemies.filter(e=>active(s,e)),wagen=h.wagen.filter(v=>v.hp)

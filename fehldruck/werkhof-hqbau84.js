@@ -199,9 +199,18 @@ function militaer86(teil){
 export const etagen87=[
  {name:'Kommandobunker',y:-3.2},{name:'EG',y:0},{name:'1. OG',y:4.26},{name:'2. OG',y:8.26},
  {name:'Kerndeck',y:12.26},{name:'Drohnendeck',y:15.46},
- {name:'Mannschaft',y:20.26,hp:40000},{name:'Flugdeck',y:24.26,hp:55000},{name:'Rundumstand',y:28.26,hp:75000}
+ {name:'Mannschaft',y:20.26,hp:40000},{name:'Flugdeck',y:24.26,hp:55000},{name:'Rundumstand',y:28.26,hp:75000},
+ {name:'Kommandozentrale',y:32.26,hp:100000},{name:'Heliport',y:36.26,hp:135000},{name:'Panoramadeck',y:40.26,hp:180000}
 ]
-export const dach87=h=>h.maxHp>=75000?28.26:h.maxHp>=55000?24.26:h.maxHp>=40000?20.26:hqHoehe
+for(const f of etagen87)f.rand=f.hp===135000?12.96:f.hp>=75000?1:10
+export const aufbau88=etagen87.slice(6)
+export const bauEtagen88=[...hqEtagen,...aufbau88.map(p=>p.y)]
+export const helipad88={x:7,y:36.26,z:7}
+export const sani88={x:-6,y:32.26,z:4}
+export const karte88={x:-4.1,y:32.26,z:7}
+export const pult88=[{x:-5.8,y:32.26,z:9.81,hp:100000},{x:-4.8,y:36.26,z:6.2,hp:135000}]
+export const halle88={x:6,y:0,z:16.4}
+export const dach87=h=>h.maxHp>=180000?40.26:h.maxHp>=135000?36.26:h.maxHp>=100000?32.26:h.maxHp>=75000?28.26:h.maxHp>=55000?24.26:h.maxHp>=40000?20.26:hqHoehe
 export const express87={x:-1.37,z:11.95}
 export const kern87={x:0,z:7,y:-3.2}
 export const flugdeck87={x:6,z:9,y:24.26}
@@ -213,7 +222,7 @@ export function turmorte87(h){
 function militaer87(teil){
  const neu=(hp,art,x,z,w,d,h,y)=>Object.assign(teil(x,z,w,d,h,y,art),{abAusbau:hp,fest87:true})
  for(const {hp,y} of etagen87.slice(6)){
-  const l=-10,r=hp===75000?1:10
+  const l=-10,r=etagen87.find(f=>f.hp===hp).rand
   // Freier Startkorridor über dem Radar auf dem unteren Drohnendeck.
   const platte=(a,b,c,d)=>neu(hp,'platte87',(a+b)/2,(c+d)/2,b-a,d-c,.29,y-.29).floor=true
   platte(l,r,-1,11.22)
@@ -259,4 +268,29 @@ function militaer87(teil){
  bunker('pult87',pult87[1].x,7,.73,1.93,1.09,-3.2)
  neu(75000,'pult87',-5,7,1.92,.82,1.09,28.26)
  neu(75000,'kern87',0,7,1.17,1.17,2.12,-3.2)
+ // Die Garage bleibt über der Fahrbahn offen. Somit steht kein früher
+ // errichteter Posten nach dem Ausbau in einer Wand oder unter dem Tor.
+ neu(100000,'halle88',6.02,16.5,6.8,6.1,.24,3.72)
+ for(const p of pult88)neu(p.hp,'pult87',p.x,p.z,1.96,.83,1.04,p.y)
+ const raum=(art,x,z,w,d,h,y=0)=>neu(100000,art,x,z,w,d,h,32.26+y)
+ raum('tisch88',karte88.x,karte88.z,2.8,1.76,.99)
+ raum('bett88',-7.08,3.78,1.13,2.52,.72)
+ for(const z of [1.76,10.84]){
+  raum('brust87',-4.65,z,7,.2,1.03)
+  raum('sturz87',-4.65,z,7,.2,1.41,2.12)
+  raum('laden88',-4.65,z,7,.18,1.09,1.03).tor84='nord'
+  for(const x of [-8.04,-4.65,-1.26])raum('pfosten87',x,z,.22,.19,1.09,1.03)
+ }
+ for(const x of [-8.04,-1.26]){
+  for(const z of [3.45,9.16]){
+   raum('brust87',x,z,.21,3.22,1.03)
+   raum('sturz87',x,z,.21,3.22,1.41,2.12)
+   raum('laden88',x,z,.18,3.22,1.09,1.03).tor84=x< -5?'west':'ost'
+   for(const v of [-1.51,1.51])raum('pfosten87',x,z+v,.21,.18,1.09,1.03)
+  }
+ }
+ raum('dach87',-4.65,6.3,7.2,9.28,.18,3.53)
+ // Zwei Schutzschilde auf dem Aussichtsdeck lassen die Schussachsen
+ // aller vier Geschütze und den freien umlaufenden Wehrgang offen.
+ for(const z of [3,9])neu(180000,'wehr87',-4.51,z,3.6,.36,.91,40.26)
 }

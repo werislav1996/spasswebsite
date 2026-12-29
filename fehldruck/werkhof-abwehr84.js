@@ -1,3 +1,4 @@
+import {posten88,klang88} from './werkhof-posten88.js'
 import {rang86,vorrat86,grad86} from './werkhof-posten86.js'
 import {schaden86,wagen86} from './werkhof-treffer86.js'
 // Gefecht und Logistik der mobilen Posten. Nur der Posten selbst ist Teil
@@ -231,5 +232,5 @@ export function schalten84(s,b,emit){
  ablauf.set(b,{ab:h.zeit})
  h.bauNr=(h.bauNr||0)+1
  deckungNeu(h)
- sound(emit,b.art==='schleuse'?'hofSchleuse87':b.art==='poller'?'hofPoller86':b.art==='festungstor'?'hofFestungstor86':'hofSchiebetor',oben(b,1))
+ sound(emit,posten88[b.art]?klang88(b.art):b.art==='schleuse'?'hofSchleuse87':b.art==='poller'?'hofPoller86':b.art==='festungstor'?'hofFestungstor86':'hofSchiebetor',oben(b,1))
 }

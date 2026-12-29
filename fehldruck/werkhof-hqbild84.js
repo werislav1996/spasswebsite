@@ -126,7 +126,7 @@ function torbild(k){
  return haustore86.map(t=>{
   const oben=t.treppe?t.y:t.y+(t.ug?2.91:2.59)
   const g=k.begin(t.x,oben,t.z)
-  for(const b of teile)if(b.tor84===t.id&&b.laden86===undefined){
+  for(const b of teile)if(b.tor84===t.id&&b.laden86===undefined&&b.art!=='laden88'){
    const {x,y,z,h,w,d}=b,quer=w>d,n=Math.ceil(h/.305)
    for(let i=0;i<n;i++){
     const v=y+h*((i+.5)/n-.5),farbe=i===0||i===n-1?gelb:i%2?slate:steel

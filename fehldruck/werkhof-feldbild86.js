@@ -36,7 +36,7 @@ export function feldbild86(k){
    }
   }
   sign(['WAFFEN   /   02','BERGUNG','NOTSTROM','FRACHT'][id],x-2.765,2.17,z,2.18,.41,P/2,white,black,0,0,22)
-  const stufen=[2,3,4,5,6,7].map(n=>gruppe(()=>{
+  const stufen=[2,3,4,5,6,7,8,9,10].map(n=>gruppe(()=>{
    for(const j of [-1,1]){
     for(const u of [-1,1]){
      if(n===2)box(j*2.16,-3.46,u*2.06,1.24,.82,.13,slate,6)
@@ -53,6 +53,31 @@ export function feldbild86(k){
     box(j*1.14,.59,1.59,1.87,.12,.89,petrol,6,.25)
     for(let i=-2;i<=2;i++)box(j*1.14+i*.39,.66,1.59,.04,.03,.88,steel,6,.25)
    }
+   if(n===8){
+    // Freie Durchfahrt unter der eingefahrenen Rolltür.
+    for(const j of [-1,1]){
+     box(0,-.52,2.1*j,4.8,.73,.3,slate,6)
+     for(let a=0;a<6;a++)box(0,-.4-a*.08,2.28*j,3.1,.054,.05,steel,6)
+     box(j*1.48,-2.32,2.06,.09,3.18,.16,gold,12)
+     for(let i=0;i<3;i++)box(j*1.48,-3.65+.31*i,2.16,.1,.14,.08,black,6)
+    }
+   }
+   if(n===9){
+    box(0,.12,0,3.64,.16,1.86,slate,6)
+    for(const j of [-1,1]){
+     box(j*.48,.22,0,.13,.035,1.45,paper,12)
+     box(j*1.64,.23,0,.11,.09,.86,mint,12)
+    }
+    box(0,.22,0,.92,.04,.15,paper,12)
+   }
+   if(n===10){
+    for(const j of [-1,1]){
+     box(j*2.37,1.2,-1.41,.13,2.6,.13,steel,6)
+     box(j*2.37,2.61,-1.41,.18,.21,.18,mint,12)
+    }
+    box(0,2.08,-1.41,4.73,.72,.13,ton,6)
+    for(let i=-1;i<=1;i++)for(const j of [-1,1])box(i*.9+.16*j,2.08,-1.32,.47,.115,.08,paper,12,0,0,-j*.64)
+   }
    if(n===7){
     box(.65,1.46,-1.43,.12,3.12,.12,steel,6)
     box(.65,3.08,-1.43,.17,.18,.17,gold,12)
@@ -65,6 +90,15 @@ export function feldbild86(k){
    if(n===3)box(-2.22,.31,0,.18,.68,.18,steel,6)
    if(n===4)for(const j of [-1,1])box(j*2.92,.21,0,.19,.47,3.97,slate,6)
   }))
+  const luftwache=gruppe(()=>{
+   box(0,0,0,.71,.31,1.07,ton,6)
+   box(0,-.17,-.37,.36,.22,.38,black,6)
+   for(const j of [-1,1])for(const v of [-1,1]){
+    box(j*.49,.02,v*.43,1.15,.08,.08,slate,6,0,-j*v*.79)
+    cyl(j*.87,.13,v*.83,.83,.057,.83,steel,6)
+    box(j*.87,.22,v*.83,.1,.068,.1,mint,12)
+   }
+  })
   const scanner=gruppe(()=>{
    box(0,0,0,.17,.88,1.46,steel,6,0,0,-.21)
    for(let i=-2;i<=2;i++)box(.12,0,i*.29,.078,.63,.12,mint,12,0,0,-.21)
@@ -88,6 +122,13 @@ export function feldbild86(k){
     g.visible=st>=i+2
     if(g.visible)g.position.set(x,4-(i+2===st?.95*(1-a)**2:0),z)
    })
+   luftwache.visible=an&&st>=9
+   if(luftwache.visible){
+    const q=h.luftwache88?.[id],t=q?(h.zeit-q.ab)/8:1
+    const flug=t>=0&&t<1&&!ruhig,k=flug?Math.sin(t*P):0
+    luftwache.position.set(x+k*5*Math.sin(t*P*2),4.58+k*14.42,z+k*5*Math.cos(t*P*2))
+    luftwache.rotation.y=flug?-t*P*2:0
+   }
    scanner.visible=st>=3
    if(scanner.visible){
     scanner.position.set(x-2.22,4.96,z)

@@ -104,3 +104,25 @@
  #hofPult85 .tabs86 button{flex:1 1 42%}
  #hofPult85 .zusammen87 button{flex-basis:116px}
 }
+/* Eingaben auf der Einsatzkarte bleiben auch im Hochformat erreichbar. */
+#hofKarte80.wahl88 .hofPlan section>:not(#hofRoute88),#hofKarte80.wahl88 :is(#hofZoom81,footer){display:none}
+#hofKarte80.wahl88 canvas{cursor:crosshair;outline:2px solid var(--gold)}
+#hofKarte80 #hofRoute88 button,#hofPult85 .weitere88{width:100%;margin:3px 0}
+#hofKarte80 #hofRoute88 button:first-of-type:enabled,#hofKarte80 #hofPult85 .filter86 [aria-pressed=true]{background:var(--mint);color:var(--ink)}
+#hofPult85 .soldat87 select{display:block;margin-top:4px}
+#hofPult85 .posten86 div button{margin:4px 3px 0 0;max-width:100%}
+#hofPult85 .konto88{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:4px;margin-block:7px 11px}
+#hofPult85 .konto88 div{font-variant-numeric:tabular-nums;background:#1b3236;padding:8px;color:#b7d1cc}
+#hofPult85 .konto88 b{display:block;font-size:1.04em;color:var(--paper);overflow-wrap:anywhere}
+#hofPult85 .konto88 div:first-child b,#hofPult85 .konto88 div:last-child b{color:var(--mint)}
+#hofPult85 .konto88 div.negativ b{color:var(--warn)}
+#hofPult85 #hofAlles88{width:100%;margin-bottom:.45em;color:var(--mint);border-color:#679892}
+#hofSchnell88{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+#hofKarte80 #hofSchnell88 button{flex:1 1 70px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+#hofSaldo85{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .9rem}
+#hofSaldo85 span{white-space:nowrap}
+#hofSaldo85 span+span{font-size:.88em;color:var(--paper)}
+@media(max-width:650px){
+ #hofPult85 .konto88{grid-template-columns:repeat(3,minmax(0,1fr));font-size:11px}
+ #hofPult85 .konto88 div{padding:5px 4px}
+}

@@ -120,6 +120,14 @@ const sonderlagen={
  110:['Gegenoffensive der Eliteverbände','Kommandeure lenken den Vorstoss unter und über der Erde.',['sturmtrupp','sprenger','pionier','sturmtrupp','kommandeur','elite','kommandeur','elite','luftjaeger']],
  125:['Operation Festungsfall','Kellerangriff, Luftlandung und schwere Panzer in drei Etappen.',['sprenger','pionier','techniker','sturmtrupp','tank','transportheli','luftjaeger','mechaniker','apc','elektroniker','kommandeur']],
  150:['Operation Endsturm','Alle Zugänge bedroht. Pioniere im Keller, Luft- und Panzerangriff.',['sprenger','techniker','pionier','sturmtrupp','tank','luftjaeger','apc','sprenger','transportheli','operator','elektroniker','kommandeur','schwimmer','rueckeroberer','mechaniker','bastionsschild']],
+ 160:['Mechanisierter Grossangriff','Zwei Panzerkolonnen mit Werkstatt und Begleitschutz.',['tank','apc','mechaniker','tank','apc','mechaniker','bastionsschild','sprenger','tank','mechaniker']],
+ 170:['Gleichzeitige Luftlandungen','Mehrere Landungen am Dach und im Hof.',['luftjaeger','fallschirm','luftjaeger','fallschirm','transportheli','transportheli','heli','operator','luftjaeger','fallschirm']],
+ 175:['Belagerung der Aussenposten','Drei Trupps pro Relais. Garnisonen und Nachschub schützen.',[...Array(12).fill('rueckeroberer'),'elektroniker','apc','techniker','kommandeur']],
+ 180:['Vollständiger Ausfall der Versorgung','Keine Konvois, Lieferungen oder automatische Wartung. Lokale Vorräte nutzen.',['elektroniker','techniker','stoersender','elektroniker','sprenger','pionier','apc','kommandeur']],
+ 190:['Nachtangriff unter schwerem Gewitter','Nachtsicht und Ersatzstrom bereithalten.',['nachtsicht','nachtsicht','stoersender','nachtsicht','beobachter','sniper','nachtsicht','operator','luftjaeger','nachtsicht']],
+ 200:['Operation Festungssturm','Keller, Wassertor, Dächer und Panzer in drei Etappen.',['sprenger','pionier','sturmtrupp','techniker','schwimmer','tank','transportheli','luftjaeger','apc','bastionsschild','sprenger','kommandeur','tank','mechaniker','rueckeroberer']],
+ 225:['Angriff auf alle Versorgungslinien','Kürzere Wege sichern, gefährdete Lastwagen eskortieren.',['rueckeroberer','rueckeroberer','rueckeroberer','rueckeroberer','mechaniker','apc','operator','luftjaeger','elektroniker','techniker','rueckeroberer','rueckeroberer','rueckeroberer','rueckeroberer']],
+ 250:['Operation Letzte Bastion','Alle Fronten. Letzte Reserven bereitstellen und Kellerzugänge sichern.',['sprenger','pionier','sturmtrupp','techniker','tank','apc','mechaniker','schwimmer','luftjaeger','transportheli','heli','rueckeroberer','rueckeroberer','rueckeroberer','rueckeroberer','kommandeur','elektroniker','bastionsschild','sprenger','operator','tank','mechaniker']],
  35:['Nächtliche Luftlandung','Schwere Fallschirmjäger im Nachtanflug. Hof ausleuchten.',['luftjaeger','nachtsicht','luftjaeger','nachtsicht','transportheli','luftjaeger']],
  40:['Grossangriff vom Hafen','Fähre und Patrouille decken die Kampfschwimmer.',['schwimmer','schwimmer','ferry','schwimmer','boat','schwimmer']],
  45:['Vollständiger Stromausfall','HQ-Netz ausgefallen. Ersatzstrom oder manuellen Notbetrieb sichern.',['elektroniker','nachtsicht','stoersender','nachtsicht','elektroniker']],
@@ -171,7 +179,7 @@ export function plan(seed,n){
  if(bastion)pflicht.splice(pflicht.indexOf('boss'),1)
  const etappen=bastion?3:n>=15&&n%5===0?2:1
  const menge=6+2*(n-1),fronten=angriff(seed,n)
- const schacht86=[42,90,110,125,150].includes(n)
+ const schacht86=[42,90,110,125,150,200,250].includes(n)
  if(n===27||n===29||n===38||schacht86||pflicht.includes('schwimmer')||[spezial,zweite].some(q=>['Untergrund','Dachsturm'].includes(q))){
   for(const f of richtungen)if(!fronten.includes(f))fronten.push(f)
  }
@@ -183,12 +191,12 @@ export function plan(seed,n){
   fronten.splice(taucher,0,'Süd')
  }
  if(n===38)fronten.splice(0,4,'West','Ost','Nord','Süd')
- if(n===30||n===55)fronten.splice(0,4,'Nord','Süd',...fronten.filter(f=>f==='Ost'||f==='West'))
+ if(n===30||n===55||n===160)fronten.splice(0,4,'Nord','Süd',...fronten.filter(f=>f==='Ost'||f==='West'))
  const haupt=richtungen.indexOf(fronten[0])
  const normal=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]<=75&&!fern(id)&&id!=='radio')
  const schwer=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]===150&&verzeichnis[id][1]&&!fern(id)&&(id!=='schwimmer'||fronten.includes('Süd')))
  const budget=Math.max(0,Math.floor(menge/5)-pflicht.filter(id=>verzeichnis[id][2]>=150).length-(bastion?1:0))
- return {seed,n,bastion,kanal85:n===27,nacht85:n===35||n===80,schacht86,totalausfall85:n===45,spezial,zweite,hinweis,boss,etappen,menge,pflicht,normal,schwer,budget,haupt,fronten,limit:Math.min(18,5+n),richtung:fronten[0],
+ return {seed,n,bastion,kanal85:n===27,nacht85:n===35||n===80||n===190,blockade88:n===180,schacht86,totalausfall85:n===45||n===250,spezial,zweite,hinweis,boss,etappen,menge,pflicht,normal,schwer,budget,haupt,fronten,limit:Math.min(18,5+n),richtung:fronten[0],
   titel:boss?'Boss · '+boss:pflicht.includes('tank')?'Panzer':pflicht.includes('apc')?'Schützenpanzer':''}
 }
 // Direkter Zugriff auf einen einzelnen Platz. Der Plan bleibt auch bei Welle 100 000 klein.

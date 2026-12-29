@@ -21,13 +21,50 @@ export function orbit(t){
  return {x:Math.sin(u)*(randX+86),y:340-20*Math.cos(u),z:Math.cos(u)*(kanalZ+40)}
 }
 const winkel=(b,p)=>({yaw:face(b,p),pitch:Math.atan2(p.y-b.y,dist(b,p))})
+const abstand88=a=>a.art==='ac'?49:a.art==='littlebird'?12:a.art==='predator'?18:22
+const achse88=(a,t,hoch=0)=>vec(flugkurs88(a,t)+(a.schau88??.82),-Math.min(1.45,(a.neigung88??(a.art==='ac'?.83:.43))+hoch))
+// Bei Tiefflug im Häuserblock weicht die Aussenkamera über ein Hindernis
+// aus. Die Schussachse des Sensors bleibt davon getrennt.
+export function kameraabstand88(s){
+ const h=s.hof,a=h.luft,b=a.optik,d=abstand88(a)
+ a.hoch88=0;a.abstand88=d
+ if(b.y>48)return
+ for(const hoch of [0,.31,.72,1.29]){
+  const v=achse88(a,h.zeit,hoch),q=wall(s,b,{x:-v.x,y:-v.y,z:-v.z},d)
+  a.hoch88=hoch;a.abstand88=q.body?Math.max(3,q.d-.6):d
+  if(a.abstand88>d*.76)return
+ }
+}
 export function blick(h){
  const a=h.luft
  if(!a)return null
+ if(a.aussen88){
+  const b=a.optik,d=a.abstand88??abstand88(a),v=achse88(a,h.zeit,a.hoch88)
+  const p={x:b.x-v.x*d,y:b.y-v.y*d,z:b.z-v.z*d}
+  return {...p,...winkel(p,b),fov:52,roll:0,far:700}
+ }
+ return sensorblick88(h)
+}
+export function flugkurs88(a,t){
+ if(a.art==='ac')return face(orbit(t),orbit(t+.03))
+ if(a.art==='predator')return face(sensor(a.wahl,t),sensor(a.wahl,t+.03))
+ return a.kurs
+}
+export function sensorblick88(h){
+ const a=h.luft
  if(a.fach)return blick87(a)
  if(a.art==='ac')return {...a.optik,...winkel(a.optik,a),roll:0,fov:a.bildwinkel,far:630}
  const q=a.flug,optik={fov:a.zoom?16:48,far:480,roll:0}
- if(q)return {...q.ort,yaw:q.yaw,pitch:q.pitch,id:'sinkflug',...optik}
+ if(q){
+  if(q.ende!=null){
+   // Beim Einschlag bleibt die Kamera hinter der Spitze. Dadurch liegt
+   // die Wand vor dem Sensor und die Wiederholung zeigt die Druckfront.
+   const r=4+clamp((h.zeit-q.ende)*2)*12
+   return {x:q.ort.x-q.v.x*r,y:q.ort.y-q.v.y*r,z:q.ort.z-q.v.z*r,
+    yaw:q.yaw,pitch:q.pitch,id:'sinkflug',...optik,fov:67}
+  }
+  return {...q.ort,yaw:q.yaw,pitch:q.pitch,id:'sinkflug',...optik}
+ }
  return {...sensor(a.wahl,h.zeit),yaw:a.yaw,pitch:a.pitch,...optik}
 }
 export function ausrichten(a,t){

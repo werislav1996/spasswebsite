@@ -1,5 +1,9 @@
 # FEHLDRUCK · Klang der beiden Kampagnen und der fünf Sondereinsätze
 
+## Werkhof West 8.8
+
+Die [zwölf neuen Funksprüche](audio/hofruf88.wav) melden Zielwahl, Beförderungen, Verstärkung, Umwege, Rückzug, Versorgungsausfall, Verwundetenbergung, Munitionsmangel, LKW-Bergung, Fahrzeugbesatzung, Abwurf und Nachladen. `python audio/stimmen.py de_DE-thorsten-high.onnx de_DE-kerstin-low.onnx --hofruf88` erzeugt die Sprachbank und den [Index](audio/hofruf88.js). Zu den 53 neuen Geräuschmischungen zählen die Geschütze, der Bahnverkehr und der Anflug auf das HQ. `node tests/werkhof-ton83.mjs` prüft 58 Sprachsegmente und 215 verschiedene Effektsignale.
+
 ## Werkhof West 8.7
 
 Die zwölf neuen Funksprüche begleiten die Truppbefehle, Verwundetenhilfe, LKW, Panzerabwehr und die fünf Fluggeräte. `python audio/stimmen.py de_DE-thorsten-high.onnx de_DE-kerstin-low.onnx --hofruf87` erzeugt [Sprachbank](audio/hofruf87.wav) und [Index](audio/hofruf87.js). Die Effekte für Festung, Fahrzeuge, Fluggeräte und Soldaten mischt der Werkhof aus den vorhandenen Quellen. `node tests/werkhof-ton83.mjs` prüft 46 Sprachsegmente und 162 Effektsignale.

@@ -1,3 +1,4 @@
+import {tunnel88} from './werkhof-stadt88.js'
 // Alle Masse in Metern. Aussenachsen bei ±155/127, die beiden alten
 // Ringstrassen, Tore, Fahrzeugspuren und die HQ-Sichtachsen bleiben frei.
 const rot=0xb13d31,rost=0xa35b39,blau=0x325c78,gruen=0x337468,ocker=0xcc872a
@@ -57,7 +58,7 @@ export const schaechte87=[
 ]
 // Innenseiten der Wände. Die Rechtecke berühren sich nur an den Kanten.
 // Der alte Nord-, Süd-, Ost- und Westast wird jeweils am Kopf geöffnet.
-export const tunnel87=[
+export const tunnel87=[tunnel88,
  [-42,-38,-104,-67],[-60,-24,-118,-104], // U-Bahn
  [-138,-60,-113,-109],[-138,-134,-109,-59],
  [-150,-124,-59,-33],[-138,-134,-33,-17],[-134,-84,-21,-17], // Tiefgarage
@@ -101,8 +102,9 @@ export function stadtbau87({teil,ramps}){
   t.treppe84='treppe87-'+id;ramps.push(t)
   for(let i=0;i<20;i++){
    const u=(i+.5)/20
-   const q=b(x-4+8*u,z,.4,2.5,.17,t[5]-4*a*u-.17,i%5?stahl:ocker)
+   const q=b(x-4+8*u,z,.4,2.5,.35,t[5]-4*a*u-.35,i%5?stahl:ocker)
    q.stufe84=q.floor=true
+   Object.assign(q,{hofBruch:true,neu84:true,fabrik84:true,feste:290,damageId:t.treppe84,folge84:i>0})
   }
  }
  for(const {name,x,z,w,d,n=1,c,deck=0,leiter} of haeuser87){

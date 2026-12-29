@@ -7,7 +7,7 @@ function imAnschlag(s){
   !g.under?.active&&!w.outgoing&&!w.inspect&&!w.install&&!s.montage&&!s.sw?.seat&&
   !s.sw?.adlerauge?.drohnen?.aktiv&&!s.hof?.luft)
 }
-export const waermeVisier=s=>s.hof?.luft?!!s.hof.luft.waerme:s.boden138?.dienst==='hand'?s.boden138.modus===2:imAnschlag(s)&&!s.kamera136&&!seitlich53(s.w.slots[s.w.slot])&&(s.w.slots[s.w.slot].optic==='thermal'||s.w.slots[s.w.slot].id==='javelin'&&s.w.slots[s.w.slot].optic==='prism')
+export const waermeVisier=s=>s.hof?.mg83?!!s.hof.fernblick86?.waerme:s.hof?.luft?!!s.hof.luft.waerme:s.boden138?.dienst==='hand'?s.boden138.modus===2:imAnschlag(s)&&!s.kamera136&&!seitlich53(s.w.slots[s.w.slot])&&(s.w.slots[s.w.slot].optic==='thermal'||s.w.slots[s.w.slot].id==='javelin'&&s.w.slots[s.w.slot].optic==='prism')
 export const kombi53=s=>imAnschlag(s)&&!s.kamera136&&hybrid53(s.w.slots[s.w.slot])
 export function nachtVisier(s){
  if(s.boden138?.dienst==='hand')return s.boden138.modus===1

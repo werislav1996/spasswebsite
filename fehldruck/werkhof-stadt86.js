@@ -68,8 +68,9 @@ export function stadtbau86({teil,dach,ramps}){
    ramps.push(t)
    for(let i=0;i<22;i++){
     const u=(i+.5)/22
-    const stufe=b(-4+8*u,3.49*a,8/22,2.5,.17,t[5]-4*a*u-.17,i%7?fels:gelb)
+    const stufe=b(-4+8*u,3.49*a,8/22,2.5,.35,t[5]-4*a*u-.35,i%7?fels:gelb)
     stufe.stufe84=true;stufe.floor=true
+    Object.assign(stufe,{hofBruch:true,neu84:true,fabrik84:true,feste:290,damageId:t.treppe84,folge84:i>0})
    }
    if(art==='buero'||art==='polizei'){
     b(2.2,-1.12*a,2.95,.64,.92,y,0x936240)

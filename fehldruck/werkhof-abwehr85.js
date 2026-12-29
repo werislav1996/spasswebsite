@@ -184,7 +184,8 @@ function abfang(s,b,emit){
  flug.push({b,art:b.art,...ziel,pos:p,v:vec(b.yaw,b.pitch),rest:2.5})
 }
 function einschlag(s,g,emit){
- const p=g.pos,ladung=g.art==='abfangrampe',moerser=g.art==='moerser',panzer=g.art==='panzerabwehr',quelle='posten_'+g.art,r=moerser?6.2:panzer?4.3:ladung?5:g.art==='stinger'?3.3:2.4
+ const p=g.pos,m=module82[g.art],ladung=g.art==='abfangrampe',moerser=g.art==='moerser'||!!m.bogen,panzer=g.art==='panzerabwehr',quelle='posten_'+g.art
+ const r=m.spreng||m.splitter||(moerser?6.2:panzer?4.3:ladung?5:g.art==='stinger'?3.3:2.4)
  sound(emit,'explode',p)
  emit({type:'boom',pos:p,klasse:3,id:moerser?'grenade':'rocket',ball:r*.7})
  if(!moerser&&len(g.end,p)<r&&clear(s,p,g.end)){
@@ -200,7 +201,7 @@ function einschlag(s,g,emit){
   if(!active(s,e))continue
   const at=brust(e),d=len(p,at)
   if(d>=r||!clear(s,p,at))continue
-  const druck=Math.ceil((moerser?245:220)*(1-d/r))
+  const druck=Math.ceil((m.bogen?m.schaden:moerser?245:220)*(1-d/r))
   schaden86(g.b,s,e,druck,at,'grenade',emit,{owner:'player',source:p,explosive:true,
    environment:true,druck,impuls:druck/220,hofWaffe:quelle})
  }
@@ -208,7 +209,7 @@ function einschlag(s,g,emit){
   if(!v.hp)continue
   const at=oben(v,1.1),d=len(p,at)
   if(v.id!==g.treffer&&(d>=r||!clear(s,p,at,.03,false,v.id)))continue
-  wagen86(g.b,s,v.id,moerser?185:panzer?710:g.schaden||425,'rocket',p,emit,null,false,quelle)
+  wagen86(g.b,s,v.id,m.bogen?m.schaden:moerser?185:panzer?710:g.schaden||425,'rocket',p,emit,null,false,quelle)
  }
  blastDamage(s,p,emit,r)
 }
@@ -219,7 +220,7 @@ export function flug85(s,dt,emit){
  for(let i=flug.length-1;i>=0;i--){
   const g=flug[i],t=Math.min(dt,g.rest)
   let dir,weg,ankunft=false
-  if(g.art==='moerser'){
+  if(g.art==='moerser'||g.typ==='bogen'){
    const v=g.v,y=v.y-4.905*t,l=Math.hypot(v.x,y,v.z)
    dir={x:v.x/l,y:y/l,z:v.z/l};weg=l*t;v.y-=9.81*t
   }else{

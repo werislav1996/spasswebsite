@@ -1,3 +1,6 @@
+import {express87,pult87,pult88,helipad88,flugdeck87,sani88,karte88,turmorte87,dach87} from './werkhof-hqbau84.js'
+import {kartenwahl88} from './werkhof-kartenwahl88.js'
+import {marschweg88} from './werkhof-marsch88.js'
 import {current} from './weapons.js'
 // Norden liegt bei −Z. Routen, Hindernisse und Stationspunkte kommen aus
 // demselben Grundriss wie die Physik. Nur die bewegten Symbole neu zeichnen.
@@ -11,10 +14,11 @@ import {trassen85,schaechte85} from './werkhof-trassen85.js'
 import {gang84} from './werkhof-fabrik84.js'
 import {bezirke84,imBesitz} from './werkhof-bezirke84.js'
 import {blick84,wechsel84} from './werkhof-monitor83.js'
-import {clear,eyes,smokeFree,path} from './space.js'
+import {clear,eyes,smokeFree} from './space.js'
 import {bauMenü,baukarte,etagen,stock,zoom} from './werkhof-baukarte82.js'
 import {pollerHalt,uebergaenge83} from './werkhof-bruecken83.js'
 import {aussenZiel} from './werkhof-aussen83.js'
+import {flugkarte88} from './werkhof-flugkarte88.js'
 import {details83,kartenAktionen} from './werkhof-lage83.js'
 import {module82} from './werkhof-basis82.js'
 import {wetterlage} from './werkhof-wetter82.js'
@@ -188,7 +192,13 @@ function legende(c,s,nah,eng,{y,punkt}){
     wort(c,t,x,74+z,px+1,farbe.gelb)
    }
   }
-  for(const a of [-1,1])wort(c,y===hqHoehe?'Abstieg':'Aufstieg',a*3.25*zoom(y),63,px,farbe.weiss)
+  if(y>hqHoehe){
+   const f=zoom(y),h=s.hof
+   wort(c,'Lift',express87.x*f,express87.z*f,px,farbe.gelb)
+   for(const p of [...pult87,...pult88])if(p.y===y)wort(c,pult88.includes(p)?'Flugpult':'Leitstelle',p.x*f,p.z*f,px,farbe.gelb)
+   for(const [p,t] of [[helipad88,'Heliport'],[flugdeck87,'Flugdeck'],[sani88,'+'],[karte88,'Karte']])if(p.y===y)wort(c,t,p.x*f,p.z*f,px,farbe.gelb)
+   if(y===dach87(h))for(const p of turmorte87(h))wort(c,'◎',p.x*f,p.z*f,px+2,farbe.mint)
+  }else for(const a of [-1,1])wort(c,y===hqHoehe?'Abstieg':'Aufstieg',a*3.25*zoom(y),63,px,farbe.weiss)
   wort(c,'5 m',-81,157,px,farbe.weiss)
   linie(c,-116,149,-71,149,farbe.weiss,.75)
  }else if(nah){
@@ -297,16 +307,16 @@ function reviere(c,h,gross,ug){
 // Die Karte pausiert die Simulation. Nur beim Setzen der Marke und
 // erneuten Öffnen eine begrenzte Wegsuche, nie im Minikarten-Takt.
 export function laufweg87(s,ziel){
- const p=s.p,g=path(s,p,ziel,1100),an=g.at(-1)||p
+ const p=s.p,g=marschweg88(s,p,ziel,true),an=g.at(-1)||p
  const tempo=3.45*({gatling:.78,quad:.85}[current(s.w).id]??1)
  const erreichbar=abstand(an,ziel)<1&&Math.abs(an.y-ziel.y)<.6
  if(!erreichbar){
   const direkt=abstand(p,ziel)
   return {weg:[],text:Math.round(direkt)+' m Luftlinie · mind. '+Math.floor(direkt/tempo)+' s zu Fuss'}
  }
- let d=0,von=p
- for(const q of g){d+=abstand(von,q);von=q}
- return {weg:g,text:Math.round(d)+' m · ca. '+Math.ceil(d/tempo)+' s zu Fuss'}
+ let d=0,von=p,zeit=0
+ for(const q of g){d+=abstand(von,q);zeit+=q.fahrt88||0;von=q}
+ return {weg:g,text:Math.round(d)+' m · ca. '+Math.ceil(d/tempo+zeit)+' s '+(zeit?'mit Aufzug / Leiter':'zu Fuss')}
 }
 function wege87(c,s,bau){
  for(const q of aufzug87)wort(c,'↕',q.x,q.z,6.6,farbe.mint)
@@ -340,7 +350,7 @@ function symbole(canvas,grund,s,gegner,gross,nah=false,eng=false,seiten=null,bau
   const r=bau.zentrum
   if(nah&&r?.id!=null){
    const col=imBesitz(s.hof,r)?farbe.mint:farbe.gelb
-   c.save();c.strokeStyle=col;c.lineWidth=.24;c.setLineDash([1,.6]);c.strokeRect(r.x-15,r.z-12,30,24);c.restore()
+   c.save();c.strokeStyle=col;c.lineWidth=.24;c.setLineDash([1,.6]);c.strokeRect(r.x-18,r.z-15,36,30);c.restore()
    wort(c,r.k+' · '+r.name,r.x,r.z-14.5,1.9,col)
    marke(c,r.x,r.z,1.2,col)
    const a=schaechte85[r.id]
@@ -480,7 +490,8 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   grundNah={};grundKlein=grundGross=null
  }
  const bau=baukarte(dialog,state,breite,hoehe,v=>{nah=v;aktualisieren()},schliessen,emit)
- const pult=install85(dialog,state,emit,aktualisieren,bau,schliessen)
+ const wahl88=kartenwahl88(dialog,state,breite,hoehe,aktualisieren,emit)
+ const pult=install85(dialog,state,emit,aktualisieren,bau,schliessen,()=>{nah=false;bau.zurück()})
  function zeichnen(s,ziele){
   const h=s.hof
   const zeigen=prefs.mini&&!h.luft
@@ -518,11 +529,13 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   el('#hofStandort').textContent='Eigene Höhe '+s.p.y.toFixed(1).replace('.',',')+' m'+(s.p.y< -1?' · UG':Math.abs(s.p.x)<=13&&Math.abs(s.p.z-7)<=11?' · '+etagen[stock(s.p.y)]:'')
   gross.setAttribute('aria-label', (nah?'HQ-Detail · '+etagen[stock(y)]:'Werkhof West, 320 × 260 Meter')+' · Norden oben · Angriff aus '+angriffsseiten(h.plan))
   ausbau(h)
+  luftkarte(s,nah)
   pult.refresh(s)
   const ort=auftrag.zentrum
   if(nah&&ort.id!=null)gross.setAttribute('aria-label',ort.name+' · Baufeld · Norden oben')
   const grund=nah?(grundNah[y+'-'+ort.k]??=hintergrund(true,stufe,true,y,ort)):(grundGross??=hintergrund(true,stufe))
   symbole(gross,grund,s,kontakte84(s,l.aktiv,prefs),true,nah,eng,seiten,auftrag,prefs.ug)
+  wahl88(h)
   zeit=-1;zeichnen(s,l.aktiv)
   el('#hofEinsatz80').textContent=[stufen[h.stufe],h.modus.tempo?'Schnell':'',h.modus.ohneHeilung?'Ohne Autoheilung':''].filter(Boolean).join(' · ')
   el('#hofBudget80').textContent='Guthaben · '+credits(h.geld)
@@ -541,6 +554,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   el('#hofZiel80').hidden=!h.aufgabe
   if(h.aufgabe)el('#hofZiel80 p').textContent=aufgabe80(h.aufgabe)
  }
+ const luftkarte=flugkarte88(dialog,state,emit,breite,hoehe,()=>{nah=false},aktualisieren)
  kartenAktionen(dialog,state,breite,hoehe,()=>nah,()=>{nah=false;aktualisieren()},aktualisieren)
  window.addEventListener('resize',()=>{if(dialog.open)aktualisieren()})
  taste.onclick=()=>{
@@ -570,7 +584,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  el('#hofZoom81').onclick=()=>{nah=!nah;aktualisieren()}
  function schliessen(){
   if(!dialog.open)return
-  state().hof.zielwahl83=false
+  state().hof.zielwahl83=false;delete state().hof.kartenwahl88;delete state().hof.feldwahl88
   dialog.close();wechsel.resume()
  }
  dialog.onkeydown=e=>{

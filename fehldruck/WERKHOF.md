@@ -2,7 +2,11 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 8.7 · Stadtverteidigung
+## Werkhof 8.8 · Zentralfestung
+
+**Deine ersten Schritte** · Öffne mit **L** die Karte und wähle **Leitstelle**. Unter **Truppen** stellst du deine erste Gruppe zusammen. Unter **Posten** kannst du Geschütze gemeinsam auffüllen, bis Stufe 3 ausbauen und mit zwei Eckpunkten auf der Karte auswählen. Unter **Versorgung** legst du einen Betrag fest, den die Automatik für den nächsten Kauf freilässt. Die Bilanz trennt Einnahmen, Ausgaben und Reparaturkosten.
+
+In der Bauansicht legst du mit **☆** bis zu sechs Schnellzugriffe an. Weitere Favoriten findest du im Filter. Aktiviere **Mit jedem Kartenklick bauen**, um mehrere gleiche Posten hintereinander zu setzen. Die Pfeiltasten bewegen nur die Vorschau. Beim Schliessen der Karte endet der Serienbau.
 
 ### Schnellkauf und Leitstelle
 
@@ -16,11 +20,17 @@ Unter **Sichtfeld** siehst du die horizontale Sichtlinie des ausgewählten Gesch
 
 Der begehbare Bereich liegt innerhalb von **320 × 260 m**. Im Norden führen die Gleise zum Panzerzug. Im Westen liegen Wohnhöfe und Garagen, im Osten das Kraftwerk, im Süden der Hafen mit Schiff und Leuchtturm. Dachübergänge und unterirdische Wege verbinden die Bezirke. Setze auf der Einsatzkarte eine Marke für die Wegvorschau. Wird kein kompletter Weg gefunden, zeigt sie die Luftlinie.
 
-Ab Bezirksstufe 5 fährt während der Welle ein Nachschub-LKW vom HQ zum Bezirk und zurück. An beiden Enden versorgt er nahe Soldaten und die bedürftigsten Posten. Feinde können den LKW ausschalten. Die nächste Welle bringt einen Ersatz. Eine Garnison aus bis zu drei Soldaten bewacht das Relais. Der erste ist Kommandant und verkürzt in 16 m Umkreis die Feuerpause der anderen Soldaten um 15 %. Bei Verlust des Bezirks geht sie verloren. Die gekauften Posten bleiben stehen und werden nach der Rückeroberung wieder aktiv.
+Ab Bezirksstufe 5 fährt während der Welle ein Nachschub-LKW vom HQ zum Bezirk und zurück. An beiden Enden versorgt er nahe Soldaten und die bedürftigsten Posten. Feinde können den LKW ausschalten. Beim LKW kann eine Eskorte nach zwei Sekunden den halben Halt wiederherstellen. Alternativ bezahlst du einmal pro Fahrt 450 Cr für die Bergung. Bei einer zerstörten Strassenbrücke nimmt der LKW einen Umweg. Eine Garnison aus bis zu sechs Soldaten bewacht das Relais. Der erste ist Kommandant und verkürzt in 16 m Umkreis die Feuerpause der anderen Soldaten um 15 %. Bei Verlust des Bezirks geht sie verloren. Die gekauften Posten bleiben stehen und werden nach der Rückeroberung wieder aktiv.
+
+### Neue Wege in der Stadt
+
+Zwölf weitere Orte öffnen Nebenwege durch das Stadtspital mit OP, die Polizeikaserne, die Feuerwache Süd, das Parkhaus Ost, das Einkaufszentrum, das Hotel Bellevue, den Militärflugplatz, das Gefängnis, die U3 am Westbahnhof, das Silowerk, den Wohnblock C und die Marineversorgung. Elf weitere Leitern, fünf Dachübergänge und ein Schacht verbinden die Ebenen. Achte am Gleis auf den fahrenden Panzerzug.
+
+Mit **F** reparierst du vor Ort Stromverteiler oder Pumpen für 90 Cr, Treppen für 105 Cr, Dächer und Stege für 140 Cr sowie Strassenbrücken für 180 Cr. Ein Pumpenausfall oder Gewitter überflutet den Hafentunnel. Krater bremsen am Boden, die letzten 16 bleiben gespeichert. Am OP-Tisch im Spital erhältst du während des Angriffs einmal je Welle bis zu 60 Gesundheit.
 
 ### Eigene Soldaten
 
-Unter **L → Leitstelle → Truppen** kannst du in der Baupause Soldaten am HQ oder einem eigenen Relais anwerben. Du beginnst mit vier Stammplätzen. Ab HQ 12 kommen je Stufe zwei dazu. Ein aktiver Mannschaftsbunker stellt zwei weitere Plätze bereit, bis zu 16 insgesamt.
+Unter **L → Leitstelle → Truppen** kannst du in der Baupause Soldaten am HQ oder einem eigenen Relais anwerben. Du beginnst mit vier Stammplätzen. Ab HQ 12 kommen je Stufe zwei dazu, ab HQ 16 je vier. Ein aktiver Mannschaftsbunker stellt zwei weitere Plätze bereit. Ab HQ 16 steigt die Obergrenze von 16 auf 24. Dazu kommen die örtlichen Garnisonen und bis zu sechs abgesetzte Soldaten.
 
 | Rolle | Sold | Aufgabe |
 | --- | ---: | --- |
@@ -32,23 +42,36 @@ Unter **L → Leitstelle → Truppen** kannst du in der Baupause Soldaten am HQ 
 | Panzerabwehr | 3’250 Cr | Priorisiert Fahrzeuge |
 | Drohnenpilot | 2’500 Cr | Markiert Gegner für den Trupp |
 | Fahrer | 1’600 Cr | Hält Fahrzeuge einsatzbereit und beschleunigt ihr Feuer |
+| Gruppenführer | 3’200 Cr | Verkürzt die Feuerpause im Umkreis von 22 m |
+| Grenadier | 3’450 Cr | Bekämpft Gruppen mit Splitterwirkung |
+| Schwere Infanterie | 3’650 Cr | Trägt schwere Platten und geht langsamer vor |
+| Aufklärer | 2’300 Cr | Markiert sichtbare Ziele bis 80 m |
+| Funker | 2’850 Cr | Ortet in 28 m Umkreis und ruft im Notfall Verstärkung |
+| Fahrzeugbesatzung | 2’100 Cr | Besetzt ein freies Fahrzeug |
+| Flugabwehrsoldat | 3’700 Cr | Bevorzugt Luftziele |
+| Versorgungssoldat | 1’750 Cr | Verteilt Reservemagazine in 8 m Umkreis |
+
+Mit den Gruppen **Alpha**, **Bravo**, **Charlie** und **Delta** steuerst du mehrere Soldaten gleichzeitig. **Wegpunkte auf Karte** nimmt bis zu acht Ziele an. Wähle für eine Innenverteidigung **HQ-Etage halten**. Weitere Befehle sind **Konvoi eskortieren**, **Fahrzeug besetzen** und **Geordnet zurückziehen**. Nach 3, 10 und 25 Abschüssen steigt der Rang um je eine Stufe. Jede Beförderung gibt 6 % mehr Schaden.
+
+**Begrenzte Magazine** ist anfangs aus. Im Feldmodus erhalten Soldaten ein geladenes Magazin und vier Reserven. Verwundete bleiben am Wellenende liegen. Nutze einen Sanitäter, die Bergung oder die gemeinsame Versorgung in der Baupause.
 
 Wähle **Stellung halten**, **HQ verteidigen**, **Bezirk sichern**, **Begleiten**, **Verwundete bergen**, **Posten reparieren** oder **Patrouille zur Marke**. Sende den Befehl einzeln oder an alle. Eine Patrouille pendelt zwischen dem Standort bei der Befehlsausgabe und der gesetzten Marke. Beim Sichern muss der Trupp fünf Sekunden am feindfreien Relais bleiben. Blaue Punkte stehen für Verbündete, orange Kreuze für Verwundete.
 
-### Fünf weitere Fluggeräte
+### Sieben Fluggeräte
 
-Alle sieben Systeme bleiben über die Wellen hinweg verfügbar. Am Pult wählst du das Fluggerät. Mit **WASD** steuerst du die neuen Maschinen, mit der Maus richtest du die Optik aus. **R** schaltet das Wärmebild, **B** wechselt Waffe oder Windenauftrag, die rechte Maustaste zoomt. **F** bringt dich zurück.
+Am Flugpult steuerst du die Maschinen über mehrere Wellen. Mit **1–7** wechselst du das System. **L** öffnet die Zielkarte mit Schaltflächen für die Flugfunktionen. **K** aktiviert die automatische Beobachtung, **I** wechselt den Sichtkontakt. Schüsse und Windenaufträge löst du selbst aus. **R** schaltet das Wärmebild und **V** kehrt hell und dunkel um. Mit **B** wechselst du den Modus. Die rechte Maustaste zoomt. **Leertaste** öffnet die Aussenansicht mit gesicherter Waffe. **F** bringt dich zum Pult zurück.
 
-| System | Einsatz |
-| --- | --- |
-| AH-64 Apache | M230 und Hydra 70 |
-| A-10 Thunderbolt II | GAU-8 und Maverick im Vorwärtsflug |
-| MQ-9 Reaper | Hellfire und GBU-12 |
-| UH-60 Black Hawk | Trupp absetzen, Verwundete bergen oder Fracht liefern |
-| AH-6 Little Bird | M134 und Hydra 70 |
+| Taste | System | Einsatz |
+| --- | --- | --- |
+| 1 | Predator | Lenkrakete mit zwei Sekunden Nachladezeit |
+| 2 | AC-130 | 25 mm, 40 mm und 105 mm |
+| 3 | AH-64 Apache | M230, Hydra 70 und Hellfire |
+| 4 | A-10 Thunderbolt II | GAU-8, Maverick und Mk 82 |
+| 5 | MQ-9 Reaper | Hellfire, GBU-12 und bis zu vier Zielkontakte |
+| 6 | AH-6 Little Bird | M134, Hydra 70 und Schnellabsetzen |
+| 7 | UH-60 Black Hawk | M134-Türgeschütz und Winde für Trupp, Bergung oder Fracht |
 
-Der Black Hawk setzt bis zu sechs zusätzliche Soldaten für die aktuelle Welle ab. Die Bergung holt Verwundete zum HQ zurück. Die drei Aufträge nutzen dieselbe Winde mit sechs Sekunden Wartezeit. Bei mehreren Relaisalarmen wird zuerst der Bezirk mit der kürzesten verbleibenden Zeit angezeigt.
-
+Beide Transporthelikopter teilen sich sechs zusätzliche Soldaten. Beim Absetzen in der Pause bleiben sie bis zum Ende der nächsten Welle. Die Black-Hawk-Winde braucht sechs Sekunden, das Schnellabsetzen 3,8 Sekunden. Schäden verlangsamen die Maschinen. Die Wartung kostet 4 Cr pro Prozentpunkt. Ab HQ 17 landen die drei Hubschrauber mit **U** zur kostenlosen Reparatur auf dem Heliport. Mit **U** startest du wieder.
 
 ### Wellenpause
 
@@ -95,6 +118,11 @@ Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m gross
 | 13 · Militärkommando | 70’000 Cr | 40’000 | 56 | 9 | Nach Welle 80. Quartier, Expresslift, Panzerscharten und vier steuerbare Geschütze |
 | 14 · Strategische Festung | 95’000 Cr | 55’000 | 64 | 9 | Nach Welle 100. Bunker, Flugdeck, Schleusen und schaltbare Stromkreise |
 | 15 · Hochsicherheitskommando | 135’000 Cr | 75’000 | 80 | 10 | Nach Welle 125. Rundumplattform, Reservekern und ein Eingreiftrupp bei höchstens 20 % Halt |
+| 16 · Militärhauptquartier | 180’000 Cr | 100’000 | 96 | 10 | Nach Welle 150. Fahrzeughalle im Süden, Kommandozentrale, Flugpult und Lazarett auf 32,26 m |
+| 17 · Strategisches Oberkommando | 245’000 Cr | 135’000 | 112 | 11 | Nach Welle 175. Heliport auf 36,26 m, zweites Pult und Munitionslift |
+| 18 · Zentralfestung | 320’000 Cr | 180’000 | 128 | 11 | Nach Welle 200. Panoramadeck auf 40,26 m mit vier Oerlikon-Geschützen |
+
+Der Expresslift erreicht im Vollausbau zwölf Haltestellen. Über **Weitere Etagen** wählst du die sechs oberen Bauebenen. Die Fahrzeughalle versorgt beschädigte HQ-Fahrzeuge. Der Munitionslift beliefert bis zu acht Geschütze gleichzeitig. Mit HQ 18 verkürzt sich das Intervall von sieben auf drei Sekunden. An jedem der vier Dachgeschütze kannst du während der Welle mit **F** selbst zielen und feuern.
 
 Ab **HQ 11** findest du unter **L → Leitstelle → Hausschutz** zwei Kellertore mit je 320 Halt und zehn Panzerläden. Kopple die Läden an die Tore oder steuere sie einzeln. Der Suchscheinwerfer kann suchen, eine Richtung halten oder ausgeschaltet werden. Die vier Plattformen lassen sich einzeln einfahren. Im Keller gibt es einen Munitionsraum für bis zu zwei Reservemagazine der aktiven Waffe pro Welle. Ein Lastenaufzug ergänzt die bestehenden Zugänge.
 
@@ -184,7 +212,20 @@ Zehn weitere Posten stehen in der Bauauswahl. Die Preise in der Tabelle gelten v
 | Infrastruktur | Feldlazarett, Munitionslager, Fahrzeugwerkstatt, Mannschaftsbunker |
 | Fahrzeuge | Bewaffneter Geländewagen, Schützenpanzer, mobile Flugabwehr, Kommandowagen |
 
-**L → Leitstelle → Posten** filtert alle 72 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
+#### 24 neue Verteidigungen in 8.8
+
+| Bauart | Ab HQ 16 | Ab HQ 17 | Ab HQ 18 |
+| --- | --- | --- | --- |
+| Geschütze | Mk 19, AGS-30 | M61 Vulcan, Oerlikon 35 mm | – |
+| Artillerie | L118 | M777 | M109, CAESAR |
+| Flugabwehr | Phalanx C-RAM | NASAMS | Patriot, IRIS-T SLM |
+| Fahrzeuge | Stryker | M2 Bradley | M1A2 Abrams, Leopard 2A7 |
+| Versorgung | Fahrzeugdepot, Reparaturkran | Drohnenhangar, Umspannstation | – |
+| Schutz und Beobachtung | Panzerdrehbrücke, versenkbare Schutzwand | Beobachtungsturm | Gepanzerter Mannschaftsunterstand |
+
+Die zwölf neuen Geschütze, Artillerie- und Fahrzeugtypen für Bodenziele lassen sich im Angriff mit **F** oder über die Leitstelle übernehmen. In der Optik wechselt **R** zwischen Tagbild und den beiden Wärmebildern. Mit der rechten Maustaste zoomst du, mit **F** steigst du aus.
+
+**L → Leitstelle → Posten** filtert alle 96 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
 
 Drehe, versetze oder versorge gebaute Posten auf der Karte. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
 
@@ -202,20 +243,28 @@ Drücke am Relais einmal **F** und bleibe drei Sekunden in der Markierung. Sicht
 
 Bei Verlust bleiben die bezahlten Posten und Erweiterungen erhalten. Die Verteidigung ruht, es fallen keine Nachschubkosten an. Der Gegner errichtet Deckungen und schickt pro Standort und Welle einmal zwei Verstärkungen. Die erste Rückeroberung je Standort und Welle bringt 400 Cr.
 
-Jedes Relais startet mit vier Plätzen. Erweiterungen kosten nacheinander 1’950, 4’500, 8’000, 12’000, 19’000 und 28’000 Cr. Die sieben Stufen bieten 4, 8, 12, 16, 20, 24 und 32 Plätze. Mit vier vollständig ausgebauten Bezirken und HQ 15 sind 208 Posten möglich.
+Jedes Relais startet mit vier Plätzen. Erweiterungen kosten nacheinander 1’950, 4’500, 8’000, 12’000, 19’000 und 28’000 Cr. Damit erreichst du Stufe 7 und 32 Plätze. Mit vier vollständig ausgebauten Bezirken und HQ 18 sind **384 Posten** möglich.
+
+| Stufe | Ausbaukosten | Plätze | Wachen | Funktion |
+| --- | ---: | ---: | ---: | --- |
+| 8 · Fahrzeugstützpunkt | 42’000 Cr | 40 | 4 | Fahrzeuge unter **Leitstelle → Versorgung** bestellen |
+| 9 · Luftstützpunkt | 64’000 Cr | 48 | 5 | Lokale Vorräte automatisch verteilen und Luftwache starten |
+| 10 · Selbständige Militärbasis | 96’000 Cr | 64 | 6 | Bei Verlust einmal je Welle drei Soldaten zur Rückeroberung schicken |
+
+Jedes Gebiet und das HQ lagern bis zu 60 Einheiten Munition und 60 Einheiten Material aus den Konvois. Bei einer Blockade kannst du diese Bestände von Hand verteilen.
 
 | Bezirk | Ausbau und Nutzen |
 | --- | --- |
 | **N** · Rangierbahnhof | Ein Reservemagazin je Welle. Ab Stufe 2 öffnet die Waffenwerkbank in der Zugwache. Ab Stufe 3 gibt es zwei Magazine und das Zuggeschütz. Ab Stufe 5 kommen ein drittes Magazin und die Kanone am Panzerzug hinzu. |
 | **W** · Busdepot | 15 % Rabatt auf neue Posten. Ab Stufe 3 übernimmt der Bergetrupp Fahrzeugwracks und der Rabatt steigt auf 20 %, auf Stufe 4 auf 25 %. Ab Stufe 5 versorgt die mobile Werkstatt die Fahrzeuge. |
-| **O** · Umspannwerk | 30 bis 120 s Ersatzstrom. Ab Stufe 7 gilt der Ersatzstrom für alle Gebiete. Auf Stufe 4 bis 6 kannst du unter **Versorgung** bei Stromausfall ein Gebiet bevorzugen. |
-| **S** · Hafen | Je nach Stufe 350, 500, 700, 1’000, 1’400, 1’800 oder 2’400 Cr pro Welle. Ab Stufe 3 fährt ein bewaffnetes Patrouillenboot. |
+| **O** · Umspannwerk | 30 bis 165 s Ersatzstrom. Ab Stufe 7 gilt der Ersatzstrom für alle Gebiete. Auf Stufe 4 bis 6 kannst du unter **Versorgung** bei Stromausfall ein Gebiet bevorzugen. |
+| **S** · Hafen | Je nach Stufe 350, 500, 700, 1’000, 1’400, 1’800, 2’400, 3’200, 4’200 oder 5’600 Cr pro Welle. Ab Stufe 3 fährt ein bewaffnetes Patrouillenboot. |
 
 Ab Stufe 2 erhältst du im Norden und Süden automatisch Munition für Feldposten und im Westen Reparaturen für Deckungen. Unter **Versorgung** stellst du den bezahlten Nachschub ein. Ein Gesamtlimit von 250 bis 5’000 Cr gilt für alle Standorte zusammen. Die Automatik ist anfangs aus. Lokale Limits und die Wahl zwischen niedrigen Beständen, Munition und Reparatur bestimmen die Reihenfolge. Das verfügbare Budget kann auch für Teilfüllungen reichen. Die Sofortwartung kostet extra.
 
 Unter **Übersicht** kannst du pro Gebiet drei benannte Baupläne im Browser speichern. **Ergänzen** prüft die Kosten und Standorte aller fehlenden Teile und Stufen vor der Abbuchung. Vorhandene Teile behalten ihre Vorräte. Alte Baupläne stehen im ersten Fach. Gesicherte Pausen übernehmen die früheren Acht-Platz-Erweiterungen als Stufe 2. Durch neue Bauten versperrte Altpositionen weichen nach Möglichkeit innerhalb desselben Baufelds aus.
 
-Neben den vier Versorgungsschächten führt ein fünfter Schacht vom Bahnhof ins Kanalnetz. Mit **F** steigst du auf oder ab. Im Westen des HQ-Kellers liegen die Zugänge zu Depot und Hafen, im Osten zum Kabelkanal. Die neue Kanalisation hat zwei Abzweige und einen Bunker. Neun Leitern führen auf die Dächer. Zum erweiterten Stadtgebiet gehören Feuerwache mit Schlauchturm, Polizeiwache mit Zelle, Direktion, Parkhaus, Lager, Bahnhof, Umspannwerk, Terminal und Tankstelle mit Kiosk.
+Neben den vier Versorgungsschächten führt ein Schacht vom Bahnhof ins Kanalnetz. Mit **F** steigst du auf oder ab. Im Westen des HQ-Kellers liegen die Zugänge zu Depot und Hafen, im Osten zum Kabelkanal. Die neue Kanalisation hat zwei Abzweige und einen Bunker. Insgesamt 20 Leitern führen auf die Dächer. Zum erweiterten Stadtgebiet gehören Feuerwache mit Schlauchturm, Polizeiwache mit Zelle, Direktion, Parkhaus, Lager, Bahnhof, Umspannwerk, Terminal und Tankstelle mit Kiosk.
 
 | Richtung | Neue Wege und Deckung |
 | --- | --- |
@@ -274,6 +323,14 @@ Ab Welle 9 stimmen sich Angreifer per Funk ab, bergen Verletzte und ziehen sich 
 | 110 | Gegenoffensive der Eliteverbände | Kommandeure lenken den Vorstoss unter und über der Erde. |
 | 125 | Operation Festungsfall | Kellerangriff, Luftlandung und schwere Panzer in drei Etappen. |
 | 150 | Operation Endsturm | Alle Zugänge bedroht. Pioniere im Keller, Luft- und Panzerangriff. |
+| 160 | Mechanisierter Grossangriff | Zwei Panzerkolonnen mit Begleitschutz. |
+| 170 | Gleichzeitige Luftlandungen | Landungen am Dach und im Hof. |
+| 175 | Belagerung der Aussenposten | Drei Trupps greifen jedes Relais an. |
+| 180 | Vollständiger Ausfall der Versorgung | Lager vorab füllen und von Hand verteilen. |
+| 190 | Nachtangriff unter schwerem Gewitter | Ersatzstrom und Nachtsicht vorbereiten. |
+| 200 | Operation Festungssturm | Keller, Wassertor, Dächer und Panzer in drei Etappen. |
+| 225 | Angriff auf alle Versorgungslinien | Nachschubwege sichern und Lastwagen eskortieren. |
+| 250 | Operation Letzte Bastion | Alle Fronten und die Kellerzugänge verteidigen. Danach geht es weiter. |
 
 Zwischen diesen festen Wellen variiert die Reihenfolge je Partie. Ab Welle 50 können zwei Lagen zusammenfallen. Auf der Einsatzkarte stehen Uhrzeit und Wetter. Ein Tag dauert 16 Minuten Spielzeit. Regen, Schnee, Dunst und Gewitter wechseln mit der Welle.
 
@@ -559,6 +616,21 @@ Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` 
 Die Prüfung `werkhof-bau81.mjs` misst den freien Streifen um das HQ im 25-cm-Raster. `werkhof-wege81.mjs` durchläuft alle 16 Bodenwege mit Sabotage am Ziel und prüft die zusätzlichen Flanken, Tordurchbrüche und gesperrten Zugänge. `werkhof-bruch81.mjs` prüft einzelne Treffer, Explosionen, alte Pausenstände und die Wiederherstellung der Deckung.
 
 Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von sechs Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
+
+### Prüfungen für 8.8
+
+| Teil | Schwerpunkt | Prüfung |
+| --- | --- | --- |
+| 8.8a | Routen, Transporttrupps beim Laden, abgeschlossene Konvois | `werkhof-einsatz88.mjs` |
+| 8.8b | Stadt, Einstürze, Verkehr, Brände und Überflutung | `werkhof-stadt88.mjs`, `werkhof-dach.mjs` |
+| 8.8c | HQ 16–18, Lift, Halle, Lazarett und Dachgeschütze | `werkhof-zentrale88.mjs` |
+| 8.8d | Bezirke, zehn Ausbaustufen, Lager und LKW-Bergung | `werkhof-einsatz88.mjs` |
+| 8.8e | 24 Posten, Geschützoptik und 384 belegte Plätze | `werkhof-abwehr88.mjs`, `werkhof-abwehr83.py` |
+| 8.8f | 16 Rollen, Befehle, Gruppen und Bergung | `werkhof-einsatz88.mjs`, `werkhof-browser.py` mit `--bilder --trupp87` |
+| 8.8g | Sieben Fluggeräte, Zielkarte, Reparatur und Landeanflug | `werkhof-flug88.mjs`, `werkhof-flug87.py` |
+| 8.8h | Bedienung, Kasse, Spielstände, Ton und Wellen 160–250 | `werkhof-browser.py` mit `--bilder --leitstand`, `werkhof-ton83.mjs`, `werkhof-gefecht.mjs --bastion` |
+
+Für eine einzelne Spezialwelle läuft beispielsweise `node tests/werkhof-gefecht.mjs --bastion --welle=250`. Der Test steuert die Verteidigertreffer und prüft die Gegner bis zum Beginn der Baupause. Die separate Lastprobe in `werkhof-abwehr88.mjs` prüft 720 Simulationsschritte mit voller Bebauung, 48 Verbündeten und den ersten Gegnern von Welle 250.
 
 ### Prüfungen für 8.7
 

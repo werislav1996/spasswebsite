@@ -10,7 +10,7 @@ export function sammel87(s,liste,upgrade,emit){
  const alle=new Set(h.versorgung.bauten)
  for(const b of new Set(liste)){
   if(!alle.has(b)||!aktiv85(h,b))continue
-  const n=upgrade?upgradePreis86(b):preisService(b)
+  const n=upgrade?upgradePreis86(b)+(upgrade===3&&(b.stufe86||1)===1?upgradePreis86({...b,stufe86:2}):0):preisService(b)
   if(!n)continue
   kosten[b.revier85??4]+=n;auftrag.push(b)
  }
@@ -21,7 +21,7 @@ export function sammel87(s,liste,upgrade,emit){
  if(!buche(h,-preis,text,'abwehr',null,kosten))return {ok:false}
  for(const b of auftrag){
   const fehlt=upgrade?vorrat86(b)-b.rest:0
-  if(upgrade)b.stufe86=(b.stufe86||1)+1
+  if(upgrade)b.stufe86=upgrade===3?3:(b.stufe86||1)+1
   b.rest=vorrat86(b)-fehlt
  }
  h.bauNr=(h.bauNr||0)+1;h.montage83={ab:h.zeit}

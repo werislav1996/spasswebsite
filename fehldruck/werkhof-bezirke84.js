@@ -1,3 +1,4 @@
+import {fahrzeuge88,verkehr88} from './werkhof-verkehr88.js'
 // Besitz bleibt in der Wellenpause erhalten. Eine Patrouille kann ein
 // unverteidigtes Relais nur vor Ort erobern. Der Spieler kann den Vorgang
 // im Umkreis von zwölf Metern bei freier Sicht unterbrechen.
@@ -22,6 +23,7 @@ export function vorteile84(h){
 export function bezirkspraemie84(s,emit){
  const h=s.hof
  if(h.reviere84&8)buche(h,ertrag86(h),'Verladekai · Ertrag','aufgabe','hafen',3)
+ if(h.plan?.blockade88)return
  let geliefert=0
  for(const id of [0,1,3])geliefert+=lieferung86(h,id)
  if(geliefert)sound(emit,'hofFracht86')
@@ -128,10 +130,12 @@ function last(x,z,w,d,low,hoehe){
 }
 export function verkehrStart84(h){
  h.mobil84=[last(-43,-80,18,3.42,0,3.42),last(-93,74,2.4,5.7,0,2.54)]
+ fahrzeuge88(h,last)
 }
 export function verkehr84(s,dt,emit){
  const h=s.hof
  if(!h.mobil84)verkehrStart84(h)
+ verkehr88(s,dt,emit)
  for(let i=0;i<2;i++){
   const m=h.mobil84[i],dauer=i?18:38
   const t=((m.t||0)+dt)%(dauer*2),f=Math.min(1,Math.max(0,(t%dauer-2)/(dauer-4)))

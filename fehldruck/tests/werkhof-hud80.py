@@ -66,7 +66,8 @@ def prüfen(p, mobil, grössen):
         for w,h in grössen:
             formatwechsel(w,h)
             bild(titel)
-            platz(p,ids)
+            # Im Querformat unter 511 px Höhe entfällt die Sparzielzeile.
+            platz(p,ids+(['hofSparziel'] if titel=='ausbau88' and h>510 else []))
         formatwechsel(*grössen[0])
     klick('#survival')
     warte('zustand().hof?.zeit>0')
@@ -164,6 +165,15 @@ def prüfen(p, mobil, grössen):
         klick(sel)
     p.keyboard.press('Escape')
     warte("!hofKarte80.open&&zustand().mode==='play'")
+    # Kontostand und HQ-Leiste müssen auch im Vollausbau neben Pause passen.
+    p.evaluate('''async()=>{
+      const {buche}=await import('./werkhof-kasse.js')
+      const h=zustand().hof
+      buche(h,2911900,'Ausbauprobe','welle')
+      h.hp=h.maxHp=180000
+    }''')
+    warte("hofGuthaben.textContent.includes('2’912’285')")
+    formate('ausbau88',sichtbar+['hofSaldo84','armament'])
     for art in ['ac','predator']:
         assert p.evaluate('''async art=>{
           const {startLuft}=await import('./werkhof-luft.js')

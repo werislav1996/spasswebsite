@@ -22,7 +22,7 @@ const daten=new Map(),nord={x:0,y:0,z:-5},dt=1/120,still=()=>{}
 globalThis.localStorage={getItem:k=>daten.get(k)??null,setItem:(k,v)=>daten.set(k,v)}
 const neu=()=>{
  const s=werkhofStart(newGame(),31)
- buche(s.hof,600000,'Prüfgeld','welle')
+ buche(s.hof,1600000,'Prüfgeld','welle')
  return s
 }
 // Echte Transformationsgruppen, ohne GPU und Texturatlas. Zu jedem Signal
@@ -80,25 +80,25 @@ function aufbauen(art,zweit){
  return {s,h,b,a,e,tick,ev,emit,ton}
 }
 assert.equal(Object.keys(posten84).length,10)
-assert.equal(Object.keys(module82).length,72)
-assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,72)
+assert.equal(Object.keys(module82).length,96)
+assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,96)
 
 {
  const s=neu(),h=s.hof
  h.shop='schrank'
- const stufen=[1000,1300,1700,2200,3000,4000,5500,7500,10000,15000,20000,30000,40000,55000,75000]
+ const stufen=[1000,1300,1700,2200,3000,4000,5500,7500,10000,15000,20000,30000,40000,55000,75000,100000,135000,180000]
  assert.deepEqual(stufen83.map(q=>q.hp),stufen)
  for(let i=1;i<stufen.length;i++){
   h.zeit++
   const vor=h.geld
   if(i>=5){
-   h.fertig=[10,15,20,30,40,50,65,80,100,125][i-5]-1
+   h.fertig=[10,15,20,30,40,50,65,80,100,125,150,175,200][i-5]-1
    assert(!bedarfKaufen(s,'ausbau','stufe'))
    h.fertig++
   }
   assert(bedarfKaufen(s,'ausbau','stufe'))
   assert.equal(h.hp,stufen[i]);assert.equal(hqStufe(h),i+1)
-  assert.equal(platzLimit(h),i>=12?[56,64,80][i-12]:i>=9?36+6*(i-9):i===8?30:12+2*i)
+  assert.equal(platzLimit(h),i>=12?[56,64,80,96,112,128][i-12]:i>=9?36+6*(i-9):i===8?30:12+2*i)
   assert.equal(vor-h.geld,stufen83[i].preis)
  }
  h.zeit++
@@ -137,7 +137,7 @@ assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,72)
  starten(s);h.lauf=h.plan.menge;hofSchritt(s,dt,still)
  s.mode='paused'
  h.netzDefekt84=true;h.rabatt84=true
- for(const art of [...Object.keys(module82).filter(a=>!Object.hasOwn(posten87,a)&&!Object.hasOwn(posten85,a)&&!Object.hasOwn(posten86,a)),'sani','sack']){
+ for(const art of [...Object.keys(module82).filter(a=>!(module82[a].ab>=16)&&!Object.hasOwn(posten87,a)&&!Object.hasOwn(posten85,a)&&!Object.hasOwn(posten86,a)),'sani','sack']){
   let platz
   for(let z=-17;!platz&&z<=22;z+=3)for(let x=-23;x<25;x+=3){
    const q={x,y:0,z}
@@ -335,4 +335,4 @@ assert.equal(new Set(Object.values(module82).map(m=>m.zeichen)).size,72)
  assert(Math.abs(b.rest-140)<.1)
 }
 assert.equal(sounds.size,10)
-console.log('Werkhof 8.4c · 15 HQ-Stufen, 26 Posten, 10 neue Funktionen und Töne, Sperren, Netz, Rabatt und Stand geprüft')
+console.log('Werkhof 8.4c · 18 HQ-Stufen, 26 Posten, 10 neue Funktionen und Töne, Sperren, Netz, Rabatt und Stand geprüft')

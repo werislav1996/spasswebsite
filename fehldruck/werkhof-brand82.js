@@ -1,3 +1,4 @@
+import {lage88} from './werkhof-ereignisse88.js'
 // Das brennende Fahrzeug wird abgeräumt. Bis zu sechs flache, übersteigbare
 // Motorblöcke bleiben in der Fahrspur als Deckung gegen tiefe Treffer.
 import {clear,len,eyes,sound,wall} from './space.js'
@@ -7,6 +8,7 @@ import {ausserhalbHof,werkhof} from './werkhof-plan.js'
 
 const trafos=werkhof.bruch.filter(b=>b.hofBruch&&b.art==='trafo')
 const lager=werkhof.bruch.filter(b=>b.art==='kiste'||b.leitung84)
+const daecher88=new Map(werkhof.bruch.filter(b=>b.typ88==='dach').map(b=>[b.ort88,b]))
 const erfasst=new WeakSet()
 export function blechNeu(h){
  const reste=h.schrott83??[]
@@ -57,11 +59,15 @@ function hitze(s,b,knall,emit){
 function ausbreiten(s,b,emit){
  b.geprueft84=true
  const a={x:b.x,y:b.y+1.21,z:b.z}
- let ziel,abstand=5.8
+ let ziel,abstand=b.ort88?8.2:5.8
  for(const q of lager){
-  if(s.damage[q.damageId]?.level)continue
+  if(s.damage[q.damageId]?.level||b.ort88&&q.ort88!==b.ort88)continue
   const d=len(a,q)
-  if(d<abstand&&clear(s,a,q,q.leitung84?.21:1.26)){ziel=q;abstand=d}
+  if(d>=abstand)continue
+  // Bei der breiten Fassade liegt die nächstgelegene sichtbare Kante
+  // deutlich vor der Mitte. Massive Zwischenwände halten das Feuer auf.
+  const kante=q.typ88==='feld'?{...q,x:q.x+Math.sign(a.x-q.x)*(q.w/2-.04)}:q
+  if(clear(s,a,kante,q.leitung84?.21:1.26)){ziel=q;abstand=d}
  }
  if(!ziel)return
  const {x,y,z,damageId}=ziel
@@ -70,7 +76,7 @@ function ausbreiten(s,b,emit){
 }
 function lagerbrand(s,b,folge){
  brand(s.hof,b,0,'lager')
- Object.assign(s.hof.wracks.at(-1),{impuls:null,geprueft84:folge})
+ Object.assign(s.hof.wracks.at(-1),{impuls:null,geprueft84:folge,ort88:b.ort88})
  rauch(s,b)
 }
 // Welle 28 entzündet intakte Kisten und Leitungen. Falls nach 27 Wellen
@@ -95,6 +101,7 @@ export function grossbrand85(s,emit){
  }
 }
 export function nachbrand(s,emit){
+ lage88(s)
  const h=s.hof
  for(const v of h.wagen)if(!v.hp&&v.hofWaffe&&!erfasst.has(v)){
   erfasst.add(v)
@@ -123,6 +130,16 @@ export function nachbrand(s,emit){
   if(h.zeit>=b.bis){w.splice(i,1);continue}
   if(b.wasser||h.zeit-b.ab>=9)continue
   if(!b.geprueft84&&h.zeit>=b.ab+2.65)ausbreiten(s,b,emit)
+  // Zwei gleichzeitig brennende Leitungsfelder schwächen den Träger.
+  // Bis zum Einsturz kann die Löschanlage beide Feuer unterbrechen.
+  if(b.ort88&&h.zeit-b.ab>=6.4&&!b.geprueft88){
+   b.geprueft88=true
+   const dach=daecher88.get(b.ort88)
+   if(dach&&!s.damage[dach.damageId]?.level&&w.some(q=>q!==b&&q.ort88===b.ort88&&h.zeit-q.ab<9)){
+    const {x,y,z}=dach
+    impact(s,{body:dach,at:{x,y,z}},{id:'flamer',damage:dach.feste},emit)
+   }
+  }
   const knall=b.impuls!=null&&h.zeit>=b.impuls
   if(!knall&&h.zeit<b.naechster)continue
   if(knall){b.impuls=null;rauch(s,b)}

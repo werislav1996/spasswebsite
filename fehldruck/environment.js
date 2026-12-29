@@ -1,3 +1,4 @@
+import {stadtbruch88,trichter88} from './werkhof-ereignisse88.js'
 import {werkhof} from './werkhof-plan.js'
 import {haeltBauteil} from './werkhof-bruch81.js'
 import {kleinteil,kleinkoerper,anbruch,kippt,scharnier,bedienbar,klappKoerper,klappZeit,auswurf} from './einrichtung.js'
@@ -135,6 +136,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(tear){
   const from=roll?damageScale(s,b):1
   const h=s.damage[id]={level,at:s.t,from}
+  if(s.hof&&(b.typ88||b.steg86||b.stufe84))stadtbruch88(s,b,emit)
   if(s.hof&&(b.art==='kiste'||b.leitung84)&&(a.staerke>=2||a.id==='flamer'||a.id==='grenade'||['brand','fire','dragon'].includes(a.load)))h.brand83=true
   if(kind==='chair')h.slide=gleitweg(s,b)
   if(kind==='can')anrollen(s,b,a.src||{x:b.x+normal.x,z:b.z+normal.z},heavy?5.2:3.8)
@@ -188,6 +190,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  s.marks.push(mark)
 }
 export function blastDamage(s,src,emit,reach=5.3,staerke=3,teile){
+ if(s.hof)trichter88(s.hof,src,reach,staerke)
  // Die vorderste Scheibe hält die Druckwelle dieses Wurfs noch zurück.
  const hits=[]
  for(const base of s.hof?werkhof.bruch:s.op?editions[s.op].breakables:breakables){

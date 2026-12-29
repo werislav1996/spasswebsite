@@ -1,3 +1,4 @@
+import {bodenTempo88} from './werkhof-stadt88.js'
 import {schutz86} from './werkhof-hqbau84.js'
 import {schachtOffen} from './werkhof-haus82.js'
 import {installation142} from './installation142.js'
@@ -330,6 +331,7 @@ export function sicherung(s,x,y,z,r=.32){
  return false
 }
 export function move(s,p,dx,dz,r=.33,canFall=false){
+ if(s.hof){const tempo=bodenTempo88(s.hof,p);dx*=tempo;dz*=tempo}
  const h=p.crouch?1.1:1.76
  // Auch ein langer Frame darf weder einen Holm noch die nächste Stufe
  // überspringen. Der normale Spieltakt benötigt nur einen Durchgang.

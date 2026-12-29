@@ -4,6 +4,7 @@ import {truppSchritt87,truppPause87,abwehrTrupp87} from './werkhof-trupp87.js'
 import {konvoiSchritt87} from './werkhof-nachschub87.js'
 import {felddienst86} from './werkhof-felddienst86.js'
 import {schacht85} from './werkhof-schacht85.js'
+import {standort88} from './werkhof-lager88.js'
 import {nachschub85,wellenpause86} from './werkhof-logistik85.js'
 import {einnehmen84,verkehrStart84,verkehr84,revierSchritt84,bezirkspraemie84} from './werkhof-bezirke84.js'
 import {hqBedienen84,hqSchritt84,hqRettung84,hqSperre84} from './werkhof-zitadelle84.js'
@@ -516,7 +517,7 @@ export function hofSchritt(s,dt,emit){
  verkehr84(s,dt,emit)
  revierSchritt84(s,dt,emit)
  felddienst86(s,emit)
- konvoiSchritt87(h,dt,emit);truppSchritt87(s,dt,emit)
+ konvoiSchritt87(h,dt,emit,s);standort88(s,emit);truppSchritt87(s,dt,emit)
  kranSchritt(s,emit)
  nachbrand(s,emit)
  aussenSchritt(s,emit)

@@ -3,7 +3,7 @@
 import {etagen87,dach87,flugdeck87,turmorte87,kern87} from './werkhof-hqbau84.js'
 import {strom86,vorrat86,geschuetz86} from './werkhof-posten86.js'
 import {aktiv85} from './werkhof-posten85.js'
-import {posten87} from './werkhof-posten87.js'
+import {haustechnik88} from './werkhof-festung88.js'
 import {abwehr87} from './werkhof-abwehr87.js'
 import {module82} from './werkhof-basis82.js'
 import {loeschen85} from './werkhof-abwehr85.js'
@@ -11,13 +11,13 @@ import {sound,dist} from './space.js'
 
 export const zielarten87={auto:'Automatik',nah:'Nächstes Ziel',stark:'Panzerung',spezial:'Spezialisten',luft:'Luftziele',aus:'Sichern'}
 export const richtungen87=['Nordwest','Nordost','Südost','Südwest']
-export const geschuetz87=h=>h.maxHp>=75000?'bofors':'mk30'
+export const geschuetz87=h=>h.maxHp>=180000?'oerlikon':h.maxHp>=75000?'bofors':'mk30'
 export const schalter87=h=>h.quartier84??={tore:{}}
 export const kreisAn87=(h,n)=>!(h.quartier84?.strom87&1<<n)
 export function gueltig87(h,q){
  if(q.turm87!==undefined&&(h.maxHp<40000||!Array.isArray(q.turm87)||q.turm87.length!==4||
     q.turm87.some(a=>typeof a!=='string'||!Object.hasOwn(zielarten87,a))))return false
- if(q.strom87!==undefined&&(h.maxHp<55000||!Number.isSafeInteger(q.strom87)||q.strom87<0||q.strom87>=1<<(h.maxHp>=75000?9:8)))return false
+ if(q.strom87!==undefined&&(h.maxHp<55000||!Number.isSafeInteger(q.strom87)||q.strom87<0||q.strom87>=1<<(etagen87.findLastIndex(f=>f.y<=dach87(h))+1)))return false
  if(q.kern87!==undefined&&(h.maxHp<75000||typeof q.kern87!=='boolean'))return false
  return true
 }
@@ -52,14 +52,14 @@ function dachwehr(s,dt,emit){
   h.dachwelle87=h.welle
   h.batterie87=turmorte87(h).map(p=>{
    const yaw=Math.atan2(p.x<0?-1:1,p.z<1?1:-1)
-   return {...p,art,rest:posten87[art].vorrat,zeit:0,grundwinkel:yaw,yaw,pitch:0}
+   return {...p,art,rest:module82[art].vorrat,zeit:0,grundwinkel:yaw,yaw,pitch:0}
   })
  }
  for(const b of h.batterie87){
   const prio=h.quartier84?.turm87?.[b.id]||'auto'
-  if(!b.rest||prio==='aus'||!strom86(h,b))continue
+  if(!b.rest||!strom86(h,b)||prio==='aus'&&b!==h.mg83)continue
   b.zeit=Math.max(0,b.zeit-dt*(h.stand87===h.welle&&h.letzteWehr87>h.zeit?1.65:1))
-  if(b.zeit)continue
+  if(b===h.mg83||b.zeit)continue
   b.prio86=prio==='auto'?undefined:prio
   b.zeit=.22
   abwehr87(s,b,emit)
@@ -97,7 +97,7 @@ function hausdienst(s,emit){
    sound(emit,'hofFlicken87',b)
   }
  }
- if(h.maxHp<75000||!kreisAn87(h,6)||h.nachschub87>h.zeit)return
+ if(h.plan?.blockade88||h.maxHp<75000||!kreisAn87(h,6)||h.nachschub87>h.zeit)return
  h.nachschub87=h.zeit+9
  const liste=[...h.batterie87,...h.kanonen86||[],...h.versorgung.bauten||[]]
  let n=0
@@ -112,7 +112,8 @@ export function festung87(s,dt,emit){
  if(h.maxHp<40000||h.phase!=='welle'||h.hp<=0)return
  letzterStand87(h,emit)
  dachwehr(s,dt,emit)
- if(h.maxHp<55000||!strom86(h,{})||h.hausdienst87>h.zeit)return
+ if(h.maxHp<55000||h.hausdienst87>h.zeit)return
  h.hausdienst87=h.zeit+1
- hausdienst(s,emit)
+ haustechnik88(s,emit)
+ if(strom86(h,{}))hausdienst(s,emit)
 }

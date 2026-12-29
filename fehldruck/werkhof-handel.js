@@ -10,7 +10,7 @@ import {fitsSlot,targetSlot,validConfig,config} from './ausruestung.js'
 import {GUNS,makeGun,planGun,select,maxReserve,pickup,resetTrigger} from './weapons.js'
 import {ausgabe,fach,summeUnterlauf} from './unterlauf.js'
 import {reserveOf,addReserve} from './munition.js'
-import {schrank85} from './werkhof-hqbau84.js'
+import {schrank85,pult88} from './werkhof-hqbau84.js'
 import {stationen,hqHoehe} from './werkhof-plan.js'
 import {dist,clear,eyes} from './space.js'
 
@@ -24,6 +24,8 @@ export function grundpreis(id){return Object.hasOwn(preise,id)?preise[id]:null}
 export const katalog=klassen.map(([name,ids])=>[name,ids.filter(id=>id!=='dual'&&GUNS[id])])
 export function station(s){
  if(!s.hof||s.hof.luft||!s.p.ground||s.p.motion)return null
+ for(const pos of pult88)if(s.hof.maxHp>=pos.hp&&Math.abs(s.p.y-pos.y)<.32&&dist(s.p,pos)<1.58&&clear(s,eyes(s.p),{...pos,y:pos.y+1.28},.16))
+  return {key:'pult',text:'Luftunterstützung · Flugpult',pos,count:1,index:1}
  const feld=feldstation86(s)
  if(feld)return feld
  if(s.hof.maxHp>=10000&&Math.abs(s.p.y)<.35&&dist(s.p,schrank85)<2.25&&clear(s,eyes(s.p),schrank85,.45))

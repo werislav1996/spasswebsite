@@ -82,7 +82,7 @@ function ton(events,name){assert(events.some(e=>e.type==='sound'&&e.name===name)
  assert(starten(s))
  h.lauf=h.plan.menge;hofSchritt(s,dt,still)
  s.mode='paused'
- const namen=Object.keys(module82).filter(art=>!Object.hasOwn(posten87,art)&&!Object.hasOwn(posten84,art)&&!Object.hasOwn(posten85,art)&&!Object.hasOwn(posten86,art))
+ const namen=Object.keys(module82).filter(art=>!(module82[art].ab>=16)&&!Object.hasOwn(posten87,art)&&!Object.hasOwn(posten84,art)&&!Object.hasOwn(posten85,art)&&!Object.hasOwn(posten86,art))
  assert.equal(namen.length,14)
  const v=h.versorgung
  for(const [k,art] of [...namen,'wache','wache','wache','wache','flak','granat'].entries()){

@@ -1461,6 +1461,7 @@ export function cast(scene,images,s,stage=scene){
  function verbuendete(s,kamera,ir,options){
   for(const r of truppPool){r.root.visible=r.drohne.visible=false;r.vergeben=false}
   for(const e of s.hof?.soldaten87||[]){
+   if(e.fahrzeug88&&s.t-e.einstieg88>.64)continue
    if(kamera){
     umkreis.center.set(e.x,e.y+1.3,e.z)
     if(!bildfeld.intersectsSphere(umkreis))continue
@@ -1471,7 +1472,24 @@ export function cast(scene,images,s,stage=scene){
     r=person(joint(stage),'guard',images,job)
     r.rolle=e.rolle;r.leitung=e.dienst==='wache'&&!e.slot;r.loot=joint(stage);shadow(r);montiere(r,shape,bake)
     const kennung=joint(r.root,0,2.19),farbe=e.rolle==='sanitaet'?0xffffff:0x39ffd4
-    const med=e.rolle==='sanitaet',schwer=e.rolle==='panzer'
+    const med=e.rolle==='sanitaet',schwer=e.rolle==='panzer'||e.rolle==='flugabwehr'
+    const funk=['fuehrung','funker','aufklaerer'].includes(e.rolle)
+    if(funk){
+     shape(r.body,0x263530,-.18,.77,-.33,.02,.9,.02)
+     shape(r.body,0xe4ad46,-.18,1.21,-.33,.033,.055,.033)
+     shape(r.helm,e.rolle==='fuehrung'?0xffc460:0x263036,0,.025,.015,.44,.082,.26)
+    }
+    if(e.rolle==='schwer'||e.rolle==='besatzung'){
+     shape(r.helm,0x243640,0,.013,.16,.37,.147,.073)
+     for(const j of r.limbs)shape(j.arm,0x1b5352,0,.006,0,.21,.24,.27)
+    }
+    if(e.rolle==='grenadier'||e.rolle==='versorgung')for(let a=0;a<4;a++)
+     shape(r.body,e.rolle==='grenadier'?0xae8b4e:0x78815c,-.156+.102*a,.26,.15,.079,.21,.098)
+    r.schluessel=joint(r.limbs[0].elbow,0,-.24,.09)
+    shape(r.schluessel,0xa7b6b8,0,0,.1,.047,.036,.33)
+    for(const j of [-1,1])shape(r.schluessel,0xdbe3da,j*.038,0,.27,.036,.047,.095)
+    r.seil=joint(r.root,0,1.82,-.15)
+    shape(r.seil,0x283334,0,6,0,.027,12,.027)
     for(const j of r.limbs)shape(j.arm,0x04e0bf,0,-.135,0,.184,.095,.217)
     shape(r.body,0x08665f,0,.34,-.236,.42,.49,.21)
     shape(r.body,farbe,0,.4,-.351,.34,.069,.038)
@@ -1500,7 +1518,40 @@ export function cast(scene,images,s,stage=scene){
    if(e!==r.actor)assign(r,e,s)
    setAppearance(r,r.profile,detailFor(r,e,options.camera,options.viewHeight))
    pose(r,e,s.t,null,null,null,e.gang?.schulter||0,s,options)
+   const unten=e.hp?e.deckung88||0:0
+   const einstieg=e.fahrzeug88?clamp((s.t-e.einstieg88)/.64):e.aus88!=null?1-clamp((s.t-e.aus88)/.64):0
+   const abseilen=e.seil88!=null?1-clamp((s.t-e.seil88)/1.1):0
+   r.seil.visible=abseilen>0
+   r.schluessel.visible=!!e.hp&&e.werkzeug88>s.t
+   if(r.schluessel.visible){
+    r.weapon.visible=false
+    r.limbs[0].arm.rotation.x=1.17+.36*Math.sin(14*s.t)
+    r.schluessel.rotation.y=Math.sin(14*s.t)*.6
+   }
+   if(e.trage88){
+    r.weapon.visible=false;r.body.rotation.x+=.31
+    for(const {arm,elbow} of r.limbs){arm.rotation.x=1.13;elbow.rotation.x=.95}
+   }
+   if(e.getragen88>s.t&&!e.hp){
+    r.root.rotation.set(0,Math.PI-e.yaw,Math.PI*.48,'YXZ')
+    r.root.position.y+=1.21;r.root.translateY(-.85);r.shadow.visible=false
+   }
+   if(unten||einstieg||abseilen){
+    const kriechen=e.rolle==='schuetze'&&e.state==='combat'&&!e.walk?unten:0
+    const knien=unten-kriechen
+    r.body.position.y-=.3*knien
+    r.body.rotation.x+=.23*knien
+    for(const {leg,knee,arm} of r.limbs){
+     leg.position.y-=.3*knien;leg.rotation.x-=.92*knien+.69*abseilen;knee.rotation.x+=1.8*knien+.94*abseilen
+     if(abseilen)arm.rotation.x=2.47
+    }
+    r.root.position.y+=abseilen*8+Math.sin(Math.PI*einstieg)*.62+.2*kriechen
+    if(kriechen){r.root.rotateX(kriechen*1.4);r.root.translateY(-.82*kriechen);r.head.rotation.x-=1.05*kriechen}
+    if(einstieg)r.root.translateZ(1.68*(1-einstieg))
+    if(abseilen||kriechen||einstieg)r.shadow.visible=false
+   }
    r.kennung.position.y=e.hp?2.18:.8
+   r.kennung.scale.setScalar(e.befordert88!=null&&s.t-e.befordert88<1?1.6:1)
    r.kennung.rotation.y=options.camera?Math.atan2(options.camera.position.x-e.x,options.camera.position.z-e.z)-r.root.rotation.y:0
    if(e.rolle==='drohne'&&e.hp){
     r.drohne.visible=true;r.drohne.position.set(e.x,e.y+4.96+(options.motion?0:.08*Math.sin(s.t*3)),e.z)

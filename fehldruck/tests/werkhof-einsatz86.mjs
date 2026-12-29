@@ -92,7 +92,7 @@ function vier(s){
  const stand86=laden(s),t=auspacken(stand86)
  assert.deepEqual(t.hof.lokal86,h.lokal86)
  assert(t.hof.feldAus86&&t.hof.versorgung.verteilung86===1)
- for(const fehler of [a=>a.versorgung.fest86[2]=8,a=>a.versorgung.verteilung86=7,a=>a.lokal86[0].limit=42,
+ for(const fehler of [a=>a.versorgung.fest86[2]=11,a=>a.versorgung.verteilung86=7,a=>a.lokal86[0].limit=42,
   a=>a.besetzt86=1,a=>a.feldAus86='ja',a=>a.versorgung.bauten[0].stufe86=4]){
   const a=JSON.parse(stand86);fehler(a.hof)
   assert.equal(auspacken(JSON.stringify(a)),null)

@@ -1,3 +1,5 @@
+import {festungsbild88,deck88} from './werkhof-festungsbild88.js'
+import {postenbild88} from './werkhof-postenbild88.js'
 // Scharten und Schotten übernehmen ihre exakten Öffnungen aus dem Bauplan.
 // Nur die Schaltanzeigen, Geschütze und der Lift bewegen sich separat.
 import {werkhof} from './werkhof-plan.js'
@@ -52,7 +54,7 @@ function haus(k,hp){
   }
   sign('EXPRESS   /   F',x,q.y+.06,z,1.36,.26,0,white,black,0,-R)
  }
- for(const x of [-8.91,hp===75000?.04:8.91])for(const z of [.06,hp===75000&&x>0?10.27:12.83]){
+ for(const x of [-8.91,hp>=75000?.04:8.91])for(const z of [.06,hp>=75000&&x>0?10.27:12.83]){
   if(hp===40000)wire(x,16.81,z,x,y-.22,z,.21,slate,'beam',6)
   else wire(x,y-3.96,z,x,y-.22,z,.194,steel,'beam',6)
  }
@@ -76,7 +78,8 @@ function haus(k,hp){
   for(const a of seiten)for(const b of seiten)cyl(x+3.17*a,y+.105,z+3.17*b,.174,.21,.174,messing,12)
   sign('H  /  01',6,y+.04,4.97,2.53,.52,0,white,marine,0,-R)
   sign('BUNKER',0,-.53,9.54,1.93,.353,0,white,marine)
- }else{
+ }else if(hp>75000)deck88(k,hp,y)
+ else{
   for(const a of seiten){
    flat(-4.5+a*3.21,y+.033,6.41,.073,12.41,messing,12)
    flat(-4.5,y+.033,6.41+a*6.22,6.52,.073,messing,12)
@@ -92,7 +95,8 @@ function tuerme(k,art){
  function gruppe(fn){
   const g=k.begin();fn();k.end();teile.push(g);return g
  }
- const posten=Array.from({length:4},()=>postenbild87(k,k,art,0,gruppe))
+ const zeichnen=art==='oerlikon'?postenbild88:postenbild87
+ const posten=Array.from({length:4},()=>zeichnen(k,k,art,0,gruppe))
  let y,liste
  return (s,h)=>{
   if(h.maxHp<40000||geschuetz87(h)!==art){
@@ -108,7 +112,7 @@ function tuerme(k,art){
  }
 }
 export function festungsbild87(k){
- const hauser=[40000,55000,75000].map(hp=>haus(k,hp))
+ const hauser=etagen87.slice(6).map(q=>haus(k,q.hp)),extra=festungsbild88(k),tuerme35=tuerme(k,'oerlikon')
  const tuerme30=tuerme(k,'mk30'),tuerme40=tuerme(k,'bofors')
  const {box,cyl,flat}=k,{x,z}=express87
  const lift=k.begin()
@@ -136,17 +140,18 @@ export function festungsbild87(k){
  k.end()
  return (s,opt,stufe,v)=>{
   const h=s.hof
-  for(let i=0;i<3;i++){
+  for(let i=0;i<hauser.length;i++){
    hauser[i].visible=stufe>=13+i
    hauser[i].position.y=stufe===13+i?(v-1)*.86:0
   }
   tafel.forEach((g,i)=>{g.visible=stufe>=13&&etagen87[i].y<=dach87(h)&&kreisAn87(h,i)})
   lift.visible=h.fahrt84?.art==='express'
   if(lift.visible)lift.position.y=s.p.y
-  kern.visible=stufe===15&&!h.quartier84?.kern87
-  alarm.visible=stufe===15&&h.phase==='welle'&&h.stand87===h.welle&&h.letzteWehr87>h.zeit&&(opt.flash||opt.motion||Math.cos(h.zeit*4)>-.35)
+  kern.visible=stufe>=15&&!h.quartier84?.kern87
+  alarm.visible=stufe>=15&&h.phase==='welle'&&h.stand87===h.welle&&h.letzteWehr87>h.zeit&&(opt.flash||opt.motion||Math.cos(h.zeit*4)>-.35)
   radar.visible=stufe>=14&&kreisAn87(h,7)
   if(radar.visible){radar.position.set(3.4,25.24,-.79);radar.rotation.y=opt.motion?0:h.zeit*1.88}
-  tuerme30(s,h);tuerme40(s,h)
+  tuerme30(s,h);tuerme40(s,h);tuerme35(s,h)
+  extra(s,opt,stufe)
  }
 }

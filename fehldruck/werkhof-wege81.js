@@ -1,3 +1,4 @@
+import {trassen88} from './werkhof-stadt88.js'
 import {hqAufstieg,hqHoehe,unterquerung} from './werkhof-haus82.js'
 // Werkhof West, Bodengruppen. Der Treffpunkt vor jeder Tür liegt
 // ausserhalb der Sperre. Die letzte Etappe liegt bereits im Gebäude.
@@ -46,7 +47,23 @@ const links=durchfahrt(-59.5),rechts=durchfahrt(-56.5)
 // Während des Stromausfalls weicht die zweite östliche Angriffsgruppe
 // an der Trafogasse in den tiefliegenden Kabelkanal aus.
 const kabelgang=[[71,-16],[71,-43.5],...unterquerung,[53,15],[32,20],[12,18],...ost]
+// An der letzten freien Kreuzung um ein eingebrochenes Deck herum.
+// Die alte Route wird nicht verändert, damit Reparaturen sofort wirken.
+function umleitung88(s,e){
+ const i=['Nord','West','Ost','Süd'].indexOf(e.front),t=trassen88[i]
+ if(!t||!s.damage[t.damageId]?.level)return
+ const rest=routen[e.front][e.weg]
+ const x=t.x+t.dx,z=t.z+t.dz
+ if(i===0&&!e.weg&&e.etappe===1)return [[x,z-5],[x,z+5],...rest.slice(3)]
+ if(i===1&&e.weg<2&&e.etappe===2)return [[x-5,z],[x+5,z],...rest.slice(4)]
+ if(i===2&&!e.weg&&e.etappe===3)return [[x+5,z],[x-5,z],[x-10,t.z],...rest.slice(5)]
+ if(i===3&&e.weg<3&&e.etappe===1)return [[x,z+5],[x,z-5],...rest.slice(2)]
+}
 export function durchbruch(s,e){
+ if(s.hof.strassenAus88){
+  const neu=umleitung88(s,e)
+  if(neu)return neu
+ }
  if(e.front==='Ost'&&e.weg===2&&e.etappe===2&&(s.hof.plan.kanal85||s.hof.plan.spezial==='Stromausfall'||s.hof.plan.spezial==='Untergrund'||s.hof.plan.zweite==='Untergrund'))return kabelgang
  if(e.front==='Ost'&&e.weg===1&&e.etappe===3&&s.damage['hof-lager']?.level===1)return lager
  if(e.front==='Süd'&&e.weg===0&&e.etappe===1){

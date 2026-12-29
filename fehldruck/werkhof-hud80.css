@@ -104,12 +104,18 @@
  #game.hofLuft #anflug{top:150px}
  #game.werkhof.touch #armament,.touch #game.werkhof #armament{top:calc(var(--safe) + 150px)}
 }
-@media(max-width:357px){
- #game.werkhof #hofHud{--mini:51px;--wert:16px}
- #game.werkhof.touch #health{font-size:15px;max-width:51px}
+@media(max-width:420px),(max-height:350px){
  #game.werkhof #hofGuthaben{font-size:17px}
  .hofStand>div{padding-inline:3px}
  .hofStand small{letter-spacing:0}
+ .hofStand .hofBasis b{font-size:11px}
+}
+@media(max-width:530px) and (min-height:670px){
+ #game.werkhof.touch #armament,.touch #game.werkhof #armament{top:calc(var(--safe) + 206px)}
+}
+@media(max-width:357px){
+ #game.werkhof #hofHud{--mini:51px;--wert:16px}
+ #game.werkhof.touch #health{font-size:15px;max-width:51px}
 }
 
 /* Pausierte Karte mit getrennt schaltbaren Symbolen. */

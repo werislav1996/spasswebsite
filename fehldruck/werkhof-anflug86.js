@@ -2,7 +2,7 @@ import {dach87} from './werkhof-hqbau84.js'
 // Ziele liegen in Weltkoordinaten. Das Wechseln der Kamera bewegt weder
 // ein Geschoss im Flug noch setzt es die Nachladeuhr zurück.
 import {bezirke84,zentrum85,imBesitz} from './werkhof-felder85.js'
-import {sensor,blick} from './werkhof-luftbahn.js'
+import {sensor,sensorblick88} from './werkhof-luftbahn.js'
 import {dist,face,sound,vec,wall} from './space.js'
 import {randX,randZ,kanalZ,hqHoehe} from './werkhof-plan.js'
 import {strom86} from './werkhof-posten86.js'
@@ -16,7 +16,7 @@ const zugriff=h=>!h.radarDefekt84&&!(h.stoerung>h.zeit)
 export function merken86(s,id){
  const h=s.hof,a=h.luft
  if(![0,1,2].includes(id)||!a||a.flug||!zugriff(h))return 'Ruhendes Luftbild benötigt'
- const b=blick(h)
+ const b=sensorblick88(h)
  const {x,y,z}=a.art==='ac'?a:wall(s,b,vec(b.yaw,b.pitch),b.far).at
  if(!gueltig({x,y,z}))return 'Ziel ausserhalb des Einsatzgebiets'
  const q=h.quartier84??={tore:{}}
@@ -39,6 +39,7 @@ export function schnell86(h,id,emit){
   h.dachblick84=id===4?0:5+id;h.monitor83=true;h.kamera83=0
  }
  if(a){
+  a.kontakte88=[];a.kreis88=null;a.suche88=h.zeit+1
   if(a.art==='ac'||a.fach)Object.assign(a,{x:p.x,y:p.y,z:p.z})
   else{
    const b=sensor(a.wahl,h.zeit)

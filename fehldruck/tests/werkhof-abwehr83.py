@@ -1,4 +1,4 @@
-"""Werkhof 8.7 · Stufenkauf, Baukarte, Ego-Bau und schweres MG.
+"""Werkhof 8.8 · Stufenkauf, Baukarte, Ego-Bau und schweres MG.
 Optional mit --bilder <Ordner> die Modelle in WebGL darstellen.
 """
 from functools import partial
@@ -49,9 +49,9 @@ def spiel(p):
     p.evaluate('''async ()=>{
       const {buche}=await import('./werkhof-kasse.js')
       const h=zustand().hof
-      buche(h,2800000,'Probe','welle')
+      buche(h,9800000,'Probe','welle')
       const {plan}=await import('./werkhof-wellen.js')
-      h.fertig=125;h.welle=126;h.plan=plan(h.seed,126)
+      h.fertig=200;h.welle=201;h.plan=plan(h.seed,201)
       h.bis=1000
     }''')
 
@@ -74,7 +74,7 @@ def spiel(p):
           const {bedarfKaufen}=await import('./werkhof-bedarf.js')
           const {bauen,module82,bauplan}=await import('./werkhof-basis82.js')
           h.shop='schrank'
-          for(let i=0;i<14;i++){h.zeit++;if(!bedarfKaufen(s,'ausbau','stufe'))throw Error('Ausbau')}
+          for(let i=0;i<17;i++){h.zeit++;if(!bedarfKaufen(s,'ausbau','stufe'))throw Error('Ausbau')}
           h.shop=null
           s.mode='paused'
           const arten=['wache','mg','flak','granat','licht','kamera','stahl','sack','sani','generator','munition','melder','draht','sensor']
@@ -102,21 +102,22 @@ def spiel(p):
           }
           const {bezirke84}=await import('./werkhof-felder85.js')
           h.reviere84=h.versorgung.erweitert85=15
-          h.versorgung.fest86=[7,7,7,7]
+          h.versorgung.fest86=[10,10,10,10]
           const {posten87}=await import('./werkhof-posten87.js')
-          const extra=[...Object.keys(posten87),...Object.keys(posten86).slice(0,12)]
+          const {posten88}=await import('./werkhof-posten88.js')
+          const extra=[...Object.keys(posten87),...Object.keys(posten86).slice(0,12),...Object.keys(posten88),...Object.keys(posten88)]
           for(let z=-17;extra.length&&z<=30;z+=3)for(let x=-26;extra.length&&x<=26;x+=3){
             if(bauen(s,extra[0],{x,y:0,z}))extra.shift()
           }
           if(extra.length)throw Error('HQ Zusatzmodule '+extra.join())
           for(const r of bezirke84){
-            const liste=[...Object.keys(posten86),...Object.keys(posten87).slice(4)]
-            for(let z=r.z-12;liste.length&&z<=r.z+12;z+=3)for(let x=r.x-15;liste.length&&x<=r.x+15;x+=3){
+            const liste=[...Object.keys(posten86),...Object.keys(posten87),...Object.keys(posten88),...Object.keys(posten88).slice(0,4)]
+            for(let z=r.z-15;liste.length&&z<=r.z+15;z+=3)for(let x=r.x-18;liste.length&&x<=r.x+18;x+=3){
               if(bauen(s,liste[0],{x,y:0,z}))liste.shift()
             }
             if(liste.length)throw Error('Aussenposten '+r.name)
           }
-          if(h.versorgung.bauten.length!==208)throw Error('Vollausbau')
+          if(h.versorgung.bauten.length!==384)throw Error('Vollausbau')
           delete h.netzDefekt84
           if(new Set(h.versorgung.bauten.map(b=>b.art)).size!==Object.keys(module82).length)throw Error('Modulliste')
           s.mode='play';h.zeit+=6;h.bis=30
@@ -124,6 +125,19 @@ def spiel(p):
           schritt()
         }''')
         bild('Lafetten')
+        for name,x,y,z,yaw,pitch in [
+            ('Kommandozentrale',-2.2,32.26,9.46,-.71,-.21),
+            ('Heliport',1.21,36.26,9.86,1.12,-.21),
+            ('Zentralfestung',-7.6,40.26,10.65,.51,-.15),
+            ('Fahrzeughalle',3.86,0,25,.29,.15),
+            ('Lazarett',-4.87,32.26,5.22,-.98,-.28),
+            ('Luftwache',-4.14,36.26,3.47,-2.93,-.19)]:
+            p.evaluate('''a=>{
+              Object.assign(zustand().p,{x:a[0],y:a[1],z:a[2],yaw:a[3],pitch:a[4]})
+              schritt()
+            }''',[x,y,z,yaw,pitch])
+            bild(name)
+        p.evaluate('Object.assign(zustand().p,{y:12.26})')
         p.evaluate('''()=>{
           const s=zustand()
           Object.assign(s.p,{x:-4,z:2,yaw:-2.47,pitch:-.12})
@@ -154,7 +168,10 @@ def spiel(p):
           schritt()
         }''')
         bild('Aussenposten')
-        for art in ['poller','zwilling','ciws','kurier','fern','kommando','m134paar','gepard','abfangrampe','lazarett','schuetzenpanzer','funkbus']:
+        for art in ['poller','zwilling','ciws','kurier','fern','kommando','m134paar','gepard','abfangrampe','lazarett','schuetzenpanzer','funkbus',
+                    'mk19','ags30','vulcan','oerlikon','l118','m777','m109','caesar','phalanx','nasams','patriot','iris',
+                    'abrams','leopard','bradley','stryker','fahrzeugdepot','drohnenhangar','kran','umspann','drehbruecke',
+                    'schutzwand','wachtturm','unterstand']:
             p.evaluate('''async art=>{
               const {face,vec,wall}=await import('./space.js')
               const s=zustand(),b=s.hof.versorgung.bauten.find(q=>q.art===art&&q.revier85===1)
@@ -204,7 +221,7 @@ def spiel(p):
     taste('f','use')
     wahl('#hofMehr')
     wahl('[data-bereich=ausbau]')
-    for hp in (1300, 1700, 2200, 3000, 4000, 5500, 7500, 10000, 15000, 20000, 30000, 40000, 55000, 75000):
+    for hp in (1300, 1700, 2200, 3000, 4000, 5500, 7500, 10000, 15000, 20000, 30000, 40000, 55000, 75000, 100000, 135000, 180000):
         wahl('[data-bedarf=stufe]')
         wahl('#bedarfKauf')
         warte(f'zustand().hof.maxHp==={hp}&&zustand().hof.zeit>=zustand().hof.kasse')
@@ -229,8 +246,11 @@ def spiel(p):
     wahl('#hofTor87')
     wahl('#hofKommando85')
     wahl('#hofBauen')
-    assert '0/80' in p.locator('#hofBauen').inner_text()
-    assert p.locator('#hofWerkzeug select option').count()==77
+    assert '0/128' in p.locator('#hofBauen').inner_text()
+    p.select_option('#hofAufbau88','9')
+    assert 'Panoramadeck' in p.locator('#hofAufbau88 option:checked').inner_text()
+    p.select_option('#hofAufbau88','0')
+    assert p.locator('#hofWerkzeug select option').count()==101
     p.select_option('#hofBausparte87', 'Geschütze')
     p.select_option('#hofWerkzeug select', 'm134paar')
     wahl('#hofStern87')
@@ -245,7 +265,10 @@ def spiel(p):
                 'poller','nest','mauer','festungstor','zwilling','kanone','salve','panzerabwehr','ciws','flickdrohne',
                 'kurier','stoerer','rauch','mobil','fern','kommando','graben','panzerigel','schuetzengraben','schleuse',
                 'm2paar','m134paar','mk30','bofors','gepard','stinger','luftradar','abfangrampe',
-                'lazarett','depot','garage','kaserne','jeep','schuetzenpanzer','flakmobil','funkbus'):
+                'lazarett','depot','garage','kaserne','jeep','schuetzenpanzer','flakmobil','funkbus',
+                'mk19','ags30','vulcan','oerlikon','l118','m777','m109','caesar','phalanx','nasams','patriot','iris',
+                'abrams','leopard','bradley','stryker','fahrzeugdepot','drohnenhangar','kran','umspann','drehbruecke',
+                'schutzwand','wachtturm','unterstand'):
         p.select_option('#hofWerkzeug select', art)
         assert p.locator('#hofWerkzeug p').inner_text()
         assert p.locator('#hofEgo83').is_enabled()
@@ -304,7 +327,7 @@ def spiel(p):
     warte('!zustand().hof.mg83&&!zustand().hof.fernblick86')
     assert p.evaluate('Math.abs(zustand().p.yaw-.62)<.001&&Math.abs(zustand().p.pitch+.15)<.001')
     assert not fehler, fehler
-    print('Werkhof 8.7 · HQ-Ausbau, Ego-Bau, Drehung, M2-Dauerfeuer, Fernturm und Wiederherstellung der Blickrichtung bestanden')
+    print('Werkhof 8.8 · HQ-Ausbau, Ego-Bau, Drehung, M2-Dauerfeuer, Fernturm und Wiederherstellung der Blickrichtung bestanden')
 
 
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as server, sync_playwright() as pw:

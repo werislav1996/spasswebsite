@@ -24,7 +24,7 @@ for(const [l,r,a,b,achse,von,bis] of werkhof.ramps){
   assert(dist(p,ziel)<.13&&p.ground&&Math.abs(p.y-ziel.y)<.01,JSON.stringify([start,ziel,p.x,p.y,p.z]))
   for(const r of [.34,.46]){
    const route=path(probe,start,ziel,1250,r)
-   assert(route.length&&dist(route.at(-1),ziel)<.8)
+   assert(route.length&&dist(route.at(-1),ziel)<.8,JSON.stringify({start,ziel,r,ende:route.at(-1)}))
    const e={...start},n=Math.round(dist(start,ziel)*10)
    for(let i=0;i<n;i++)move(probe,e,(ziel.x-start.x)/n,(ziel.z-start.z)/n,r)
    assert(dist(e,ziel)<.001&&Math.abs(e.y-ziel.y)<.01,JSON.stringify([e,ziel]))

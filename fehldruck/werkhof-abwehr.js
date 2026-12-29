@@ -1,5 +1,6 @@
 // Im Werkhof bestimmt die Welle die Flugabwehrposten. Die Aufschaltung
 // gehört zum Schützen, eine gestartete Rakete dagegen zum angegriffenen Flug.
+import {flakTreffer88} from './werkhof-flug88.js'
 import {angle,clamp,clear,eyes,face,sound} from './space.js'
 import {ausserhalbHof} from './werkhof-plan.js'
 
@@ -32,13 +33,14 @@ export function flak(s,e,dt,emit){
    emit({type:'impact',pos,force:4,mat:'metal',normal:{x:0,y:1,z:0}})
   }else{
    emit({type:'hostile',id:'rocket',pos,end:a.optik,time:s.t})
-   stoeren(h,a)
+   stoeren(h,a,emit)
   }
   e.erfasst=0;e.laden=s.t+laden
  }
  return true
 }
-function stoeren(h,a){
+function stoeren(h,a,emit){
+ flakTreffer88(h,a,emit)
  a.stoerung=h.zeit+1.7
  if(h.luft===a){h.meldung='Datenlink gestört';h.stoerung=h.warnBis=a.stoerung}
 }
@@ -60,6 +62,6 @@ export function schutzSchritt(h,ac,i,dt,emit){
   if((q.rest-=dt)>1e-8)continue
   a.flug.splice(j,1)
   sound(emit,'flugtreffer')
-  stoeren(h,ac)
+  stoeren(h,ac,emit)
  }
 }

@@ -10,7 +10,7 @@ import {bezirke84,anzahl85,imBesitz} from './werkhof-felder85.js'
 import {credits} from './werkhof-kasse.js'
 
 export function etagenlage(aktiv){
- const n=[0,0,0,0],deck87=[0,0,0]
+ const n=[0,0,0,0],deck87=Array(etagen87.length-6).fill(0)
  let treppen=0,keller=0,drohnen=0,wehr=0,turm=0,seile=0
  for(const e of aktiv){
   if(e.box||e.hang83)continue
@@ -20,7 +20,7 @@ export function etagenlage(aktiv){
   }
   if(e.y>19){
    const i=Math.round((e.y-20.26)/4)
-   if(i>=0&&i<3&&Math.abs(e.y-etagen87[i+6].y)<.5&&e.x>=-10&&e.x<=(i===2?1:10)&&e.z>=-1&&e.z<=14)deck87[i]++
+   if(i>=0&&i<deck87.length&&Math.abs(e.y-etagen87[i+6].y)<.5&&e.x>=-10&&e.x<=etagen87[i+6].rand&&e.z>=-1&&e.z<=14)deck87[i]++
    continue
   }
   if(e.y>14){
@@ -43,7 +43,7 @@ export function etagenlage(aktiv){
 }
 function ebenen(h,l){
  const oben=[]
- for(let i=2;i>=0;i--){
+ for(let i=etagen87.length-7;i>=0;i--){
   const q=etagen87[i+6],anzahl=l.deck87?.[i]||0
   if(q.hp<=h.maxHp||anzahl)oben.push([q.name,anzahl])
  }

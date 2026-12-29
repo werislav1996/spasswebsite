@@ -2,7 +2,23 @@
 // Zeitpunkt, Tonhöhe, Pegel und Länge jedes mechanischen Teils fest.
 import {flugton87} from '../werkhof-flugton87.js'
 import {festton87} from '../werkhof-festton87.js'
+import {flugton88} from '../werkhof-flugton88.js'
+import {festton88} from '../werkhof-festton88.js'
+import {stadtton88} from '../werkhof-stadtton88.js'
 export const werkhofKlang={
+  ...festton88,...flugton88,...stadtton88,
+  hofZiel88:[['click',0,.95,.32],['erfassung',.07,1.29,.31,.2]],
+  hofTragen88:[['airValve',0,1.13,.34,.25],['latch',.19,.91,.4]],
+  hofRang88:[['erfassung',0,1.22,.33,.18],['erfassung',.14,1.62,.34,.18]],
+  hofMangel88:[['click',0,.91,.39],['click',.16,.87,.4]],
+  hofVerstaerkung88:[['erfassung',0,1.48,.36,.19],['latch',.26,.86,.3]],
+  hofRettung88:[['van',0,.91,.44,.48],['metal1',.23,.89,.4]],
+  hofUmleitung88:[['airValve',0,.92,.29,.19],['van',.17,.87,.36,.37]],
+  hofBesatzung88:[['metal1',0,.85,.29],['gateStop',.24,1.3,.38,.64]],
+  hofRueckzug88:[['erfassung',0,1.11,.33,.26],['erfassung',.21,.76,.36,.25]],
+  hofAbwurf88:[['gatlingMotor',0,.74,.27,.27],['airValve',.29,1.02,.3,.23]],
+  hofBlockade88:[['shortCircuit',0,.89,.35,.51],['erfassung',.27,.87,.43,.25]],
+  hofNachladen88:[['latch',0,1.21,.25],['chainLoad',.17,1.18,.23,.52]],
   ...festton87,...flugton87,
   hofZug87:[['explode',0,.88,.62,.54],['stamp',.12,.74,.42],['chainLoad',.24,1.12,.23]],
   hofBereit87:[['latch',0,1.41,.37],['erfassung',.12,1.08,.3,.17]],

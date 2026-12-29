@@ -26,7 +26,7 @@ function ort(s,{x,y,z}){
  exakt(floorAt(x,z,y,s),y)
  Object.assign(s.p,{x,y,z,ground:true})
 }
-for(const hp of [30000,40000,55000,75000]){
+for(const hp of [30000,40000,55000,75000,100000,135000,180000]){
  const s=neu(hp),h=s.hof
  const deck=etagen87.filter(q=>q.y<=dach87(h))
  if(hp===30000){
@@ -129,4 +129,4 @@ for(const id of ['Flicken','Vorrat','Wasser','Express','Richten','Panzertor','Ti
  assert(ton.includes('hof'+id+'87'),id)
  assert(werkhofKlang['hof'+id+'87']?.length,id)
 }
-console.log('HQ 8.7c · neun Liftstationen, Mannschaftsquartier, Bunker, Scharten, Luftdeck, Geschützsteuerung, Tiefenkern und Speicherprobe bestanden')
+console.log('HQ 8.7c · zwölf Liftstationen, Mannschaftsquartier, Bunker, Scharten, Luftdeck, Geschützsteuerung, Tiefenkern und Speicherprobe bestanden')

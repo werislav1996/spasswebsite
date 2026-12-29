@@ -1,3 +1,4 @@
+import {posten88} from './werkhof-posten88.js'
 // Kosten, Grundriss und Sicherheitsabstände für die Einsatzkarte, das
 // Hologramm und den geladenen Pausenstand kommen aus derselben Prüfung.
 import {hqEtagen,hqHoehe,hofBoden,stationen} from './werkhof-plan.js'
@@ -7,7 +8,7 @@ import {posten82} from './werkhof-posten82.js'
 import {posten86,tor86,vorrat86,upgradePreis86,nachfuehren86} from './werkhof-posten86.js'
 import {posten84,neupreis} from './werkhof-posten84.js'
 import {posten85,aktiv85} from './werkhof-posten85.js'
-import {express87,sperren84,ausstieg86,hoch85,schrank85,pult85} from './werkhof-hqbau84.js'
+import {aufbau88,helipad88,flugdeck87,karte88,pult87,pult88,sani88,turmorte87,express87,sperren84,ausstieg86,hoch85,schrank85,pult85} from './werkhof-hqbau84.js'
 import {bezirke84,revier85,raster85,rabatt86,imHaus86,kapazitaet85,anzahl85} from './werkhof-felder85.js'
 import {stand,dist,angle} from './space.js'
 
@@ -26,17 +27,20 @@ export const stufen83=[
  {name:'Kommandofestung',hp:30000,preis:50000,info:'Kommandobunker, verstärkte Verteidigung und 48 Bauplätze am HQ.'},
  {name:'Militärkommando',hp:40000,preis:70000,info:'Mannschaftsquartier, Expresslift, gepanzerte Scharten und vier steuerbare Dachgeschütze.'},
  {name:'Strategische Festung',hp:55000,preis:95000,info:'Kommandobunker, Flugdeck, Schleusen, Etagenstrom, Lösch- und Reparaturautomatik.'},
- {name:'Hochsicherheitskommando',hp:75000,preis:135000,info:'Rundumplattform, schwere Geschütze, Reservekern, Eingreiftrupp und automatische Versorgung.'}
+ {name:'Hochsicherheitskommando',hp:75000,preis:135000,info:'Rundumplattform, schwere Geschütze, Reservekern, Eingreiftrupp und automatische Versorgung.'},
+ {name:'Militärhauptquartier',hp:100000,preis:180000,info:'Kommandozentrale mit Einsatzkarte, Flugpult, Lazarett und Fahrzeughalle am Südausgang.'},
+ {name:'Strategisches Oberkommando',hp:135000,preis:245000,info:'Helikopterlandeplatz, zweites Flugpult, Munitionslift und automatische Verteilung.'},
+ {name:'Zentralfestung',hp:180000,preis:320000,info:'Offene Rundumplattform, vier Oerlikon-Zwillingsgeschütze, Notlicht und verstärkte Reparaturteams.'}
 ]
 export const hqStufe=h=>Math.max(1,stufen83.filter(q=>q.hp<=h.maxHp).length)
 export const bauLimit=12
-export const platzLimit=h=>h.maxHp>=75000?80:h.maxHp>=55000?64:h.maxHp>=40000?56:h.maxHp>=30000?48:h.maxHp>=20000?42:h.maxHp>=15000?36:h.maxHp>=10000?30:bauLimit+2*(hqStufe(h)-1)
+export const platzLimit=h=>h.maxHp>=180000?128:h.maxHp>=135000?112:h.maxHp>=100000?96:h.maxHp>=75000?80:h.maxHp>=55000?64:h.maxHp>=40000?56:h.maxHp>=30000?48:h.maxHp>=20000?42:h.maxHp>=15000?36:h.maxHp>=10000?30:bauLimit+2*(hqStufe(h)-1)
 const maximal=(h,art)=>art==='wache'?3+Math.floor((hqStufe(h)-1)/2):module82[art].limit??platzLimit(h)
-export const module82={...posten82,...posten84,...posten85,...posten86,...posten87}
+export const module82={...posten82,...posten84,...posten85,...posten86,...posten87,...posten88}
 export const ziele86=['nah','stark','spezial','luft']
 const zaehler=n=>n===undefined||Number.isSafeInteger(n)&&n>=0&&n<1e9
 const grundriss={hof:{wagen:[]},damage:{}}
-const eben=(x,y,z)=>Math.abs(hofBoden(x,z,y)-y)<.01
+const eben=(x,y,z,s)=>Math.abs(hofBoden(x,z,y,s.damage,s.hof)-y)<.01
 const winkel=(a,max)=>Number.isFinite(a)&&Math.abs(a)<=max
 const ort=(x,y,z)=>hqEtagen.includes(y)&&Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<=30&&
  Math.abs(z-7)<=25&&(!y||(y===hqHoehe?Math.abs(x)<=12&&z>=-3&&z<=17:Math.abs(x)<=8&&z>=1&&z<=13))
@@ -47,21 +51,31 @@ function schliessweg(p){
     p.y===0&&dist(p,schrank85)<1.9||pult85.some(q=>q.y===p.y&&dist(q,p)<1.45)))return true
  return sperren84.some(t=>p.y===t.y&&Math.abs(t.x-p.x)<r+t.w/2&&Math.abs(t.z-p.z)<r+t.d/2)
 }
-function grund(p,bauten){
+// Für die sechs Aufbauebenen gilt die physische Grundplatte der
+// jeweiligen Stufe. Die feste Batterie zieht bei jedem Ausbau höher.
+const frei88=[...pult87,...pult88,sani88,karte88]
+function grund(p,bauten,h){
  const {x,y,z,art}=p
  const id=revier85(p)
- if(!ort(x,y,z)&&id===undefined)return 'Ausserhalb des Baufelds'
+ const oben=y>hqHoehe&&aufbau88.find(f=>f.y===y)
+ if(oben){
+  if(!(h?.maxHp>=oben.hp))return 'Etage noch nicht ausgebaut'
+  if(!Number.isInteger(x)||!Number.isInteger(z)||x< -9||x>oben.rand-1||z<0||z>13)return 'Ausserhalb des Baufelds'
+  if(frei88.some(t=>t.y===y&&dist(t,p)<2.2)||dist(express87,p)<1.96||turmorte87({maxHp:oben.hp}).some(t=>dist(t,p)<1.91))return 'Zugang und Dachgeschütze freihalten'
+  if(y===flugdeck87.y&&dist(flugdeck87,p)<4.23||y===helipad88.y&&dist(helipad88,p)<6.11)return 'Landefläche freihalten'
+ }else if(!ort(x,y,z)&&id===undefined)return 'Ausserhalb des Baufelds'
  if(id!==p.revier85)return 'Falscher Bezirk'
  if(id!==undefined&&!raster85(p,bezirke84[id]))return 'Relais und Fahrwege freihalten'
  if(schliessweg(p))return 'Schliessbereich freihalten'
  if(y===hqHoehe&&Object.values(stationen).some(q=>dist(q,p)<2.35))return 'Station freihalten'
  if(y===0&&[[0,1],[-8,7],[8,7],[0,-1.6],[-10.6,7],[10.6,7]].some(([u,v])=>Math.hypot(x-u,z-v)<1.3))return 'Türschutz freihalten'
- if(y&&(posten87[art]?.mobil||art==='graben'))return 'Nur am Boden einsetzbar'
+ if(y&&(module82[art]?.mobil||art==='graben'||art==='wachtturm'))return 'Nur am Boden einsetzbar'
  const deckung=module82[art].höhe
  if(deckung&&y===hqHoehe&&Math.hypot(x+5.18,z-2.32)<1.7)return 'Startposition freihalten'
- const r=art==='draht'||art==='zaun'||deckung?1.02:posten87[art]?.mobil?1:posten87[art]?.schaden?.76:['generator','flak','mg','turm','flamme','rakete','foerderer','flutlicht','abfang','moerser','minigun','schrot','praezision','werkstatt','radar','loescher','zwilling','kanone','salve','panzerabwehr','ciws','flickdrohne','kurier','fern','mobil'].includes(art)?.67:.46
- if(!stand(grundriss,x,y,z,r,deckung||1.5))return 'Kein freier Platz'
- for(const dx of [-r,r])for(const dz of [-r,r])if(!eben(x+dx,y,z+dz))return 'Treppen und Kanten freihalten'
+ const r=art==='draht'||art==='zaun'||deckung?1.02:posten88[art]&&!module82[art].schaden?.82:module82[art]?.mobil?1:module82[art]?.schaden?.76:['generator','flak','mg','turm','flamme','rakete','foerderer','flutlicht','abfang','moerser','minigun','schrot','praezision','werkstatt','radar','loescher','zwilling','kanone','salve','panzerabwehr','ciws','flickdrohne','kurier','fern','mobil'].includes(art)?.67:.46
+ const kollision=oben?{hof:{wagen:[],maxHp:oben.hp},damage:{}}:grundriss
+ if(!stand(kollision,x,y,z,r,deckung||1.5))return 'Kein freier Platz'
+ for(const dx of [-r,r])for(const dz of [-r,r])if(!eben(x+dx,y,z+dz,kollision))return 'Treppen und Kanten freihalten'
  if(bauten.some(q=>q!==p&&q.y===y&&dist(q,p)<2.3))return 'Zu nahe am Nachbarposten'
  return ''
 }
@@ -119,9 +133,9 @@ export function gueltigeBasis(v,maxHp=1000){
  if(wartung!==undefined&&(!Number.isSafeInteger(wartung)||wartung<0))return false
  if(v.erweitert85!==undefined&&(!Number.isInteger(v.erweitert85)||v.erweitert85<0||v.erweitert85>15))return false
  if(v.fest86!==undefined&&(!Array.isArray(v.fest86)||v.fest86.length!==4||
-   v.fest86.some((n,i)=>![1,2,3,4,5,6,7].includes(n)||(n>1)!==!!(v.erweitert85&1<<i))))return false
+   v.fest86.some((n,i)=>![1,2,3,4,5,6,7,8,9,10].includes(n)||(n>1)!==!!(v.erweitert85&1<<i))))return false
  if(v.verteilung86!==undefined&&(![0,1,2,3,4].includes(v.verteilung86)||!(v.fest86?.[2]>=4)))return false
- if(!Array.isArray(bauten)||bauten.length>platzLimit(h)+128||bauten.some(p=>!p||typeof p.art!=='string'))return false
+ if(!Array.isArray(bauten)||bauten.length>platzLimit(h)+256||bauten.some(p=>!p||typeof p.art!=='string'))return false
  if(anzahl85(v)>platzLimit(h)||bezirke84.some(r=>anzahl85(v,r.id)>kapazitaet85(v,r.id)))return false
  return bauten.every(p=>{
   if(!Object.hasOwn(module82,p.art)||bauten.filter(q=>q.revier85===p.revier85&&q.art===p.art).length>maximal(h,p.art))return false
@@ -135,7 +149,7 @@ export function gueltigeBasis(v,maxHp=1000){
    (p.art==='draht'||p.art==='generator'||m.höhe||Number.isInteger(p.rest))&&
    Number.isFinite(p.zeit)&&p.zeit>=0&&p.zeit<=5&&winkel(p.yaw,Math.PI)&&winkel(p.pitch,Math.PI/2)&&
    (p.ausBis83===undefined||winkel(p.ausBis83,1e10)&&p.ausBis83>=0)&&
-   (p.grundwinkel===undefined||[0,Math.PI/2,Math.PI,-Math.PI/2].includes(p.grundwinkel))&&!grund(p,bauten)
+   (p.grundwinkel===undefined||[0,Math.PI/2,Math.PI,-Math.PI/2].includes(p.grundwinkel))&&!grund(p,bauten,h)
  })
 }
 
@@ -228,7 +242,7 @@ export function bauplan(s,art,p,ursprung=null){
    if((teil.y===0||teil.y===hqHoehe)&&Math.hypot(Math.abs(teil.x)-2.7,teil.z-14.75)<1.55)return {teil,sperre:'Aufzug und Leiter freihalten'}
    if(teil.y===hqHoehe&&(Math.hypot(teil.x-4.4,teil.z-12)<1||Math.hypot(teil.x+4.65,teil.z-2)<1.35))return {teil,sperre:'Zugang zum Dachdeck freihalten'}
   }
-  const sperre=grund(teil,alt?bauten.filter(b=>b!==alt):bauten)
+  const sperre=grund(teil,alt?bauten.filter(b=>b!==alt):bauten,h)
   if(sperre)return {teil,sperre}
  }
  if(module82[teil.art].höhe&&!['verkauf','abbau'].includes(art)&&Math.abs(s.p.y-teil.y)<1.8&&dist(s.p,teil)<1.65)return {teil,sperre:'Eigenen Standort freihalten'}

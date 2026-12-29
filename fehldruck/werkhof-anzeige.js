@@ -1,4 +1,6 @@
+import {flugrahmen88,luftzeichen88,wolken88} from './werkhof-flugbild88.js'
 import {dach87} from './werkhof-hqbau84.js'
+import {flugliste88,wartung88,repariere88,zielkarte88} from './werkhof-flug88.js'
 import {flotte87} from './werkhof-flotte87.js'
 import {flugbild87} from './werkhof-flugbild87.js'
 import {restzeit86} from './werkhof-felder85.js'
@@ -33,7 +35,8 @@ const text=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v}
 function status(h,id){
  const a=h.luft
  const wieder=h.systeme[id]?.schuss??0
- return name[id]+' · '+(a?.art===id?'aktiv':wieder>h.zeit+1e-8?'lädt '+sek(wieder-h.zeit):'bereit')
+ const z=h.systeme[id]?.zelle88??100
+ return (flugliste88.indexOf(id)+1)+' · '+name[id]+' · '+(z<100?z+' % · ':'')+(a?.art===id?'aktiv':wieder>h.zeit+1e-8?'lädt '+sek(wieder-h.zeit):'bereit')
 }
 function meldung(h){
  const a=h.erobern84
@@ -109,6 +112,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   $('sortiment').hidden=key!=='schrank';$('luftwahl').hidden=key!=='pult'
   if(key==='pult'){
    $('hofKurs86').value=''
+   $('hofKurs86').querySelector('[value="-1"]').disabled=!h.marke83
    for(const o of $('hofKurs86').options)if(Number(o.value)>=5)o.disabled=!h.quartier84?.preset86?.[Number(o.value)-5]
    $('hofSchwarz').checked=!!h.schwarz
    $('hofRadius').checked=!h.radiusAus
@@ -142,6 +146,10 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  $('hofWieder83').onchange=e=>{state().hof.wieder83=e.target.checked}
  $('hofSchwarz').onchange=e=>{state().hof.schwarz=e.target.checked}
  $('hofRadius').onchange=e=>{state().hof.radiusAus=!e.target.checked}
+ $('hofWartung88').onclick=()=>{
+  const s=state()
+  if(shop.open&&s.hof.shop==='pult'&&repariere88(s.hof,null,emit))anzeigen(s)
+ }
  $('hofReparatur').onclick=()=>kauf('reparatur')
  $('hofZu').onclick=()=>{if(nachschub||state().hof?.shop!=='schrank'||!schrank.zurück())schliessen()}
  shop.oncancel=e=>{if(!e.defaultPrevented){e.preventDefault();schliessen()}}
@@ -150,7 +158,8 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const s=state()
   if(shop.open&&startLuft(s,art,emit)){
    const id=$('hofKurs86').value
-   if(id!=='')schnell86(s.hof,Number(id),emit)
+   if(id==='-1')zielkarte88(s,s.hof.luft,s.hof.marke83)
+   else if(id!=='')schnell86(s.hof,Number(id),emit)
    schliessen();anzeigen(s)
   }
  }
@@ -182,12 +191,16 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
   text('hofZeit',[zeile,kampf?angriffsseiten(h.plan,eng):richtung+' · Countdown pausiert',h.shop==='pult'&&warnung===h.luftalarm85?'':warnung].filter(Boolean).join(' · '))
   if(h.shop==='pult'){
+   const kosten=wartung88(h)
+   $('hofWartung88').hidden=!kosten
+   $('hofWartung88').disabled=kosten>h.geld
+   text('hofWartung88','Alle Fluggeräte reparieren · '+credits(kosten))
    $('hofAlarm85').hidden=!(kampf&&h.luftalarm85)
    text('hofAlarm85',kampf?h.luftalarm85||'':'')
   }
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
-   b.disabled=false
+   b.disabled=false;b.classList.toggle('angeschlagen88',h.systeme[art]?.zelle88<100)
    if(!b.firstElementChild){
     const info=document.createElement('small')
     info.textContent=beladung[art]
@@ -223,6 +236,26 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  if(!a){
   const bau=bauHinweis83(s)
   if(bau&&!u.shop)text(bau,x,h*.69,mobile?13:17,u.ego83?.sperre?'#ffac86':gelb,0,w*.78)
+  if(u.fernblick86?.optik){
+   const f=u.fernblick86,farb=f.nah?'#ff916e':hell,r=Math.min(w,h)*.13
+   c.save()
+   c.translate(x,y);c.strokeStyle='#101c20b3';c.lineWidth=3.5
+   c.beginPath()
+   for(const i of [-1,1]){
+    c.moveTo(i*7,0);c.lineTo(i*r,0)
+    c.moveTo(0,i*7);c.lineTo(0,i*r*.74)
+    for(let j=1;j<=5;j++){
+     const u=i*r*j/6,l=j%2===0?6:3
+     c.moveTo(u,-l);c.lineTo(u,l)
+    }
+   }
+   c.moveTo(-4,4);c.lineTo(0,-1);c.lineTo(4,4)
+   c.stroke();c.strokeStyle=farb;c.lineWidth=1.6;c.stroke();c.restore()
+   const taste=eingabeart==='touch'?'Nachladen':eingabeart==='pad'?'X':'R'
+   text(['TAG','IR +','IR −'][f.waerme]+'  /  '+(f.zoom?'2.7×':'1×')+'  /  '+(f.nah?'Unter 8 m · Gesperrt':(f.meter??'–')+' m'),x,y-r,mobile?13:16,farb)
+   text(taste+' · Wärmebild    /    Zielen · Zoom',x,h*.74,mobile?12:14,hell)
+   return
+  }
   if(u.mg83||u.ego83){
    c.save();c.strokeStyle=hell;c.lineWidth=2
    c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.moveTo(x-3,y);c.lineTo(x+3,y);c.moveTo(x,y-3);c.lineTo(x,y+3);c.stroke();c.restore()
@@ -254,6 +287,11 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  const b=blick(u)
  c.save()
  c.textAlign='center';c.textBaseline='middle'
+ if(a.aussen88){
+  flugrahmen88(c,u,w,h,klein,text,opt)
+  c.restore();return
+ }
+ wolken88(c,u,w,h,opt)
  // Nur die Predator-Übersicht zeigt die optionale Bodenprojektion.
  if(a.art==='predator'&&!a.flug&&!u.radiusAus&&u.stoerung<=u.zeit){
   const {radius}=hofLadung.predator
@@ -267,6 +305,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  }
  const zielmarken=()=>{
   gegnerzeichen(s,c,h,project,klein)
+  luftzeichen88(c,u,w,h,project,text,klein)
   if(!(u.stoerung>u.zeit)&&!u.radarDefekt84)for(let id=0;id<4;id++){
    const r=orte86[id],alarm=alarm86(u,id)
    if(!alarm&&!(u.reviere84&1<<id))continue
@@ -299,6 +338,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
   },basis,w,h)
   if(!mobile)text(pad?'RB Kaliber · Y Zoom':'B Kaliber · M Zoom',x,h-basis*4.25,basis,hell,0,w*.5)
  }
+ flugrahmen88(c,u,w,h,klein,text,opt)
  if(u.serie?.bis>u.zeit)text(u.serie.anzahl+' × Abschuss',x,h*.365,klein?14:19,gelb)
  c.restore()
 }

@@ -193,26 +193,44 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                   const s=zustand(),h=s.hof
                   const {buche}=await import('./werkhof-kasse.js')
                   const {vorteile84}=await import('./werkhof-bezirke84.js')
-                  Object.assign(h,{maxHp:75000,hp:75000,reviere84:15,phase:'pause',bis:h.zeit+90,fertig:125,welle:126})
-                  buche(h,720000,'Bauprobe','welle')
+                  Object.assign(h,{maxHp:180000,hp:179000,reviere84:15,phase:'pause',bis:h.zeit+90,fertig:200,welle:201})
+                  buche(h,2200000,'Bauprobe','welle')
                   vorteile84(h)
                   probe.step(s,{},1/120,probe.emit);probe.render(0)
                 }""")
                 press('l');click('hofKommando85')
                 for i in range(4):
                     b=p.locator('[data-ausbau="'+str(i)+'"]')
-                    for _ in range(6):
+                    for _ in range(9):
                         b.click()
                     assert b.is_disabled()
                 shot('Ausbau')
                 click('hofTab386')
-                for rolle in ['infanterie','schuetze','mg','sanitaet','technik','panzer','drohne','fahrer']:
+                for rolle in ['infanterie','schuetze','mg','sanitaet','technik','panzer','drohne','fahrer','fuehrung','aufklaerer','schwer','grenadier','besatzung','versorgung','flugabwehr','funker']:
                     p.select_option('#hofRolle87',rolle)
                     click('hofRekrut87')
                 p.select_option('#hofBefehl87','folgen')
                 click('hofAlle87')
-                assert p.evaluate("zustand().hof.soldaten87.length===8&&zustand().hof.soldaten87.every(q=>q.befehl==='folgen')")
+                assert p.evaluate("zustand().hof.soldaten87.length===16&&zustand().hof.soldaten87.every(q=>q.befehl==='folgen')")
                 shot('Truppen')
+                p.select_option('#hofGruppe88','1')
+                p.select_option('#hofBefehl87','weg')
+                click('hofAlle87')
+                canvas=p.locator('.hofPlan canvas')
+                box=canvas.bounding_box()
+                def punkt88(x,z):
+                    f=min(box['width']/338,box['height']/290)
+                    canvas.click(position={'x':box['width']/2+x*f,'y':box['height']/2+z*f})
+                punkt88(-4,-25);punkt88(-4,-53)
+                shot('Marschweg')
+                p.locator('#hofRoute88 button').first.click()
+                assert p.evaluate("zustand().hof.soldaten87.filter(q=>q.gruppe88===1&&q.route88?.length===2).length===4")
+                click('hofFeldmodus88')
+                assert p.evaluate("zustand().hof.feldmodus88")
+                click('hofTab286')
+                p.select_option('#hofReserve88','10000')
+                assert p.evaluate("zustand().hof.baureserve88===10000")
+                shot('Versorgung')
                 p.evaluate("""async()=>{
                   const s=zustand(),{bauen}=await import('./werkhof-basis82.js')
                   for(const art of ['zwilling','m2paar','bofors','gepard','garage','panzerigel']){
@@ -227,6 +245,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 assert p.locator('#hofListe86 .posten86').count()==3
                 click('hofAuffuellen87');click('hofUpgrade87')
                 assert p.evaluate("zustand().hof.versorgung.bauten.filter(b=>b.rest&&b.stufe86===2).length===3")
+                click('hofMax88')
+                assert p.evaluate("zustand().hof.versorgung.bauten.filter(b=>b.stufe86===3).length===3")
+                click('hofRahmen88')
+                punkt88(-18,-18);punkt88(18,23)
+                p.locator('#hofRoute88 button').first.click()
+                p.select_option('#hofZuweisen88','2')
+                assert p.evaluate("zustand().hof.versorgung.bauten.filter(b=>b.gruppe88===2).length===3")
+                click('hofTab086');click('hofAlles88')
+                assert p.evaluate("zustand().hof.hp===180000&&zustand().hof.versorgung.bauten.every(b=>b.rest>0)")
+                click('hofTab186')
                 p.locator('#hofListe86 input').first.fill('Nordzugang')
                 p.locator('#hofListe86 input').first.press('Tab')
                 shot('Geschuetze')
@@ -250,7 +278,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                   probe.render(0)
                 }""")
                 shot('Soldaten')
-                assert p.evaluate("zustand().hof.soldaten87.length===20")
+                assert p.evaluate("zustand().hof.soldaten87.length===40")
                 p.evaluate("""()=>{
                   const s=zustand()
                   s.hof.phase='welle'
@@ -260,7 +288,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 }""")
                 shot('Konvoi')
                 assert not errors,errors[:3]
-                print('8.7 · Soldaten, Garnison, Konvoi, Sammelaktionen und Sichtfeld bestanden',flush=True)
+                print('8.8 · Gruppen, Wegpunkte, 16 Rollen, 24 Wachen, Konvoi, Sammelaktionen und Sichtfeld bestanden',flush=True)
                 raise SystemExit(0)
             if '--verwaltung' in argv:
                 p.evaluate("""async()=>{
@@ -385,13 +413,19 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 p.select_option('#hofWerkzeug select','beobachter')
                 assert p.input_value('#hofGebiet85')=='0'
                 karte=p.locator('#hofKarte80 canvas')
+                click('hofSerie88')
+                vorher=p.evaluate('zustand().hof.geld')
                 for _ in range(5):
                     karte.press('ArrowRight')
                 assert p.is_disabled('#hofAufstellen')  # Zufahrt zum Nordtor
                 karte.press('ArrowLeft')
                 assert p.is_enabled('#hofAufstellen')
-                click('hofAufstellen')
-                assert p.evaluate('zustand().hof.versorgung.bauten[0].revier85===0')
+                assert p.evaluate('zustand().hof.geld')==vorher
+                box=karte.bounding_box()
+                f=karte.evaluate('(c)=>4*Math.min(c.clientWidth/338,c.clientHeight/290)')
+                karte.click(position={'x':box['width']/2+4*f, 'y':box['height']/2})
+                assert p.evaluate('zustand().hof.versorgung.bauten.length===1&&zustand().hof.versorgung.bauten[0].revier85===0')
+                assert p.evaluate('zustand().hof.geld')<vorher
                 shot('Aussenposten')
                 click('hofKommando85')
                 p.select_option('#hofVorlage85','0')

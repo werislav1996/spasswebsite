@@ -1,3 +1,5 @@
+import {flugstand88,ladeFlug88} from './werkhof-flug88.js'
+import {stadtstand88} from './werkhof-ereignisse88.js'
 import {gueltigeLogistik85,wellenpause86} from './werkhof-logistik85.js'
 import {besatzung86} from './werkhof-felddienst86.js'
 import {vorteile84} from './werkhof-bezirke84.js'
@@ -39,10 +41,10 @@ const zahl=(n,max=1e10)=>Number.isFinite(n)&&n>=0&&n<=max
 const auswahl=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]))
 const zahlen=['shots','hits','kills','ko','heads','alarms','detections']
 function luftstand({ac,predator,...rest}){
- return {flotte87:flugstand87(rest),ac:ac&&{...auswahl(ac,['waerme','stufe','waffe','bord']),...auswahl(ac.flugschutz,['vorrat','kuehlung'])},
+ return {flotte88:flugstand88({ac,predator,...rest}),flotte87:flugstand87(rest),ac:ac&&{...auswahl(ac,['waerme','stufe','waffe','bord']),...auswahl(ac.flugschutz,['vorrat','kuehlung'])},
   predator:predator&&auswahl(predator,['waerme','wahl','schuss'])}
 }
-function laden(h,{ac,predator,flotte87}){
+function laden(h,{ac,predator,flotte87,flotte88}){
  if(ac){
   const a=system('ac',h.zeit)
   Object.assign(a,auswahl(ac,['waerme','stufe','waffe','bord']))
@@ -56,7 +58,7 @@ function laden(h,{ac,predator,flotte87}){
   const a=h.systeme.predator=Object.assign(system('predator',h.zeit),auswahl(predator,['waerme','wahl','schuss']))
   ausrichten(a,h.zeit)
  }
- return ladeFlug87(h,flotte87)
+ return ladeFlug87(h,flotte87,flotte88===undefined)&&ladeFlug88(h,flotte88)
 }
 function kasse(h){
  const k=h.konto
@@ -70,7 +72,7 @@ function kasse(h){
  return ein===h.verdient&&aus===k.ausgaben
 }
 const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
- 'bilanz87','feldAus86','besetzt86','lokal86','budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
+ 'landeanflug88','krater88','lager88','feldmodus88','baureserve88','ersatz88','bilanz87','feldAus86','besetzt86','lokal86','budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
  const stand={}
@@ -110,7 +112,7 @@ export function auspacken(text){
   if(!q?.baujahr87||!q?.baujahr86)torplaetze85(q?.versorgung,!q?.baujahr85)
   if(q?.abschluss!==undefined){
    const a=q.abschluss
-   if(a?.welle!==q.fertig||!zahl(a.t,q.zeit)||
+   if(a?.welle!==q.fertig||!zahl(a.t,q.zeit)||a.reparatur!==undefined&&!int(a.reparatur,a.ausgaben)||
     !['verdient','ausgaben','abschuss','extras','verkauf','schaden','bonus','aufgabe'].every(key=>int(a[key])))return null
   }
   if(q?.auftraege83!=null&&!int(q.auftraege83,q.fertig+1)||
@@ -142,7 +144,7 @@ export function auspacken(text){
   const l=q.letzterKauf,z=q.sparziel
   if(l&&(!grundpreis(l.id)||!fitsSlot(l.id,l.platz)||!validConfig(makeGun(l.id),null,l.teile)))return null
   if(z&&(!grundpreis(z.id)||!int(z.preis)||typeof z.name!=='string'||z.name.length>160))return null
-  if([q.feldAus86,q.fund,q.fundMoeglich,q.nacht85,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
+  if([q.ersatz88,q.feldmodus88,q.feldAus86,q.fund,q.fundMoeglich,q.nacht85,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
   const m=h.marke83
@@ -157,11 +159,12 @@ export function auspacken(text){
   // nächsten Welle. Alte Stände haben keinen Vergleichswert.
   if(q.beginn!==undefined){
    for(const [art,wert] of Object.entries(h.beginn)){
+    if(art==='reparatur'&&q.beginn?.reparatur===undefined)continue
     if(!int(q.beginn?.[art],wert))return null
     h.beginn[art]=q.beginn[art]
    }
   }
-  if(!laden(h,q.systeme)||!bauteile(s,q.bauschaden))return null
+  if(!laden(h,q.systeme)||!bauteile(s,q.bauschaden)||!stadtstand88(h,s))return null
   synchronisiereHQ84(s)
   if(!ladeTrupp87(s,q.gruppe87))return null
   s.w.optic=w.slots[w.slot].zoom;resetTrigger(s.w)

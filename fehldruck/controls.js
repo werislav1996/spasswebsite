@@ -291,6 +291,7 @@ export function input(getState,getOptions,pause){
   }
   if(/^Digit[0-9]$/.test(e.code)){
    const s=getState(),d=Number(e.code[5]),shift=s.practice&&e.shiftKey
+   if(s.hof?.luft&&d>0&&d<=7){send(e,'flug88',d);return}
    const n=d>0&&d<=8?d-1+(shift?8:0):16+Number(d===0)+(shift?2:0)
    const slot=s.practice?uebung.indexOf(uebungstasten[n]):n<4?slotIndex(n+1):-1
    if(slot>=0)send(e,'slot',slot)

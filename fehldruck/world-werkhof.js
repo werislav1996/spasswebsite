@@ -1,3 +1,5 @@
+import {flugmodell88} from './werkhof-flugmodell88.js'
+import {stadtbild88} from './werkhof-stadtbild88.js'
 import {stadtbild87} from './werkhof-stadtbild87.js'
 import {quartierbild84} from './werkhof-viertelbild84.js'
 import {festungsbild,festungsteil} from './werkhof-festungsbild83.js'
@@ -131,7 +133,7 @@ export function baueWerkhof(scene){
  flat(77,-.18,kanalZ,234,16,0x315466,4)
  flat(0,-.23,kanalZ+24,390,32,0x736e64,5)
  ringboden(k)
- const randbild=aussenring(k),stadt87=stadtbild87(k)
+ const randbild=aussenring(k),stadt87=stadtbild87(k),stadt88=stadtbild88(k)
  // Anlieferung, Verschiebegleis und nummerierte Containerbuchten.
  for(const z of [-16,19])for(const a of [-1,1]){
   for(let j=0;j<8;j++)flat((42+4.2*j)*a,.016,z,2.2,.12,paper,12)
@@ -208,7 +210,7 @@ export function baueWerkhof(scene){
  }
  for(const b of werkhof.solids){
   const {art,x,y,z,w,h,d}=b,c=farbe[art],lang=w>d
-  if(art==='wange'||b.hofHolz||b.hofBruch)continue
+  if(b.silo88||art==='wange'||b.hofHolz||b.hofBruch)continue
   if(art==='fabrik'){box(x,y,z,w,h,d,b.ton84,6);continue}
   if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
   if(y>=0&&(b.low<.25||y===h/2))shade(x+.28,.015,z+.21,w+.71,d+.59)
@@ -486,6 +488,7 @@ export function baueWerkhof(scene){
  const festung=festungsbild(k),kulisse=umgebung(k),einbauten=stellungsbild(k),bruch=bruchbild(k)
  k.finish()
  const modelle=new Map(),spuren=[],achse=new T.Vector3(0,0,1),richtung=new T.Vector3()
+ const flug88=flugmodell88(k,root)
  let abwehr
  function luftbild(s){
   const h=s.hof,ac=h.systeme.ac
@@ -495,7 +498,7 @@ export function baueWerkhof(scene){
   // wiederverwenden, auch wenn die letzte Salve die Welle überlebt.
   let n=0
   for(const q of h.ladungen){
-   if(!q.waffe||q.waffe==='minigun'&&q.nr%3!==1)continue
+   if(!q.waffe||q.bombe88||q.waffe==='minigun'&&q.nr%3!==1)continue
    const d=(h.zeit-q.ab)*q.speed
    if(d<=.02)continue
    if(n===spuren.length){
@@ -514,10 +517,10 @@ export function baueWerkhof(scene){
   for(;n<spuren.length;n++)spuren[n].visible=false
  }
  return {root,uniforms:k.uniforms,update(s,opt,auge){
-  randbild(s,opt);stadt87(s,opt)
+  randbild(s,opt);stadt87(s,opt);stadt88(s,opt)
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
-  luftbild(s)
+  luftbild(s);flug88(s,opt)
   einbauten(s);bruch(s);festung(s,opt);viertel(s,opt)
   k.uniforms.luftsicht.value=s.hof.luft?.art==='ac' ? .24 : s.hof.luft ? .64 : 1
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1

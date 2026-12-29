@@ -54,8 +54,7 @@ export function flugbild87(c,h,b,w,v,pad,mobil,text,projekt,marken){
    if(m.dienst==='bergung'?e.hp:m.dienst==='fracht'?!e.hp||e.mag===e.magMax&&e.hp===e.maxHp:!e.hp)continue
    const p=projekt({x:e.x,y:e.y+1.8,z:e.z})
    if(!p.visible||p.y<v*.25||p.y>v*.77)continue
-   const marker=e.hp?m.dienst==='fracht'?'↓':'◇':'+'
-   zeile(marker,p.x,p.y-em,em*2,e.hp?'#82ffec':'#ff977f')
+   if(m.dienst==='fracht')zeile('↓',p.x,p.y-em,em*2,'#82ffec')
   }
   if(drohne)for(const q of h.ladungen){
    const e=q.folge87
