@@ -9,6 +9,7 @@ import {kopfreaktion,helmflug} from './dienst-helm.js'
 import {auftrag} from './dienstplan.js'
 import {benchModel} from './arms.js'
 import {variantFor} from './weapons.js'
+import {halterVorrat} from './munition.js'
 import {ankleiden} from './dienst-bekleidung.js'
 import {gasClear} from './wirkung.js'
 import {waermePerson,waermeSicht} from './swiss-waerme.js'
@@ -353,7 +354,7 @@ export function modellnummer(w,g){
  const mod=w.mods?.[g.id]
  return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.muzzle,g.barrel,g.slide,g.schaft,g.geklappt,g.carrier,
   g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,
-  g.extra==='quiver'||g.extra==='holder'?Math.min(3,g.reserve):0,g.chamber,g.chambers?.join(','),
+  g.extra==='quiver'||g.extra==='holder'?Math.min(g.id==='lever'?5:3,halterVorrat(g)):0,g.chamber,g.chambers?.join(','),
   g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot].join('|')
 }
 export function abgelegt(w,g){

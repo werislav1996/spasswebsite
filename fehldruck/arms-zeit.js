@@ -64,6 +64,6 @@ export function einzelhub(r,t,beginn,hub){
   const abbruch=r.duration-(r.id==='lever'?.28:.32);
   u=Math.max(0,Math.min(1,(abbruch-von)/(hub.ziel-von)));
  }
- hub.eingelegt=n;hub.erste=!n;hub.zweite=n===1;hub.u=u;hub.aktiv=aktiv;hub.seit=t-von;
+ hub.erste=!n;hub.zweite=n===1;hub.u=u;hub.aktiv=aktiv;hub.seit=t-von;
  return hub;
 }

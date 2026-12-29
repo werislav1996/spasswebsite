@@ -346,6 +346,7 @@ export function rahmenNachtragen(id,c){
 // alt bleibt nur die Anzeige der alten Zweitfunktion. So können Archiv,
 // alte Bedienelemente und die bisherigen Animationspfade dieselbe Waffe lesen.
 export function setConfig(g,c){
+ if(g.extra!==c.extra)delete g.losePatronen
  for(const k of keys)g[k]=c[k]
  if(hatDetail(g.id))g.detail=c.detail??'standard'
  g.silencer=gedaempft(c.muzzle)

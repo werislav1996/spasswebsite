@@ -26,7 +26,25 @@ Die Vorführung läuft mit einer Kopie. Sie verbraucht keine Munition aus dem Ei
 | 111 | FN F2000 | Kanalschutz | Kontrollfenster | Der vierte Schuss löst den gemeinsamen Vorderauswurf aus. |
 | 112 | Neostead 2000 | Doppelanzeige | Einzelmarken | Fünf Patronen füllen abwechselnd die beiden Röhren. |
 
+## Befestigungen und Patronenhalter
+
+- Bei der **FN SCAR-H** mit taktischem Gehäuse und Drahtschubschaft verbinden zwei Sättel das Profilpolster mit den Holmen. Beim Zielen, Prüfen und Einschieben folgen die Stifte dem Polster.
+- Die **Baikal MP-43** zeigt bis zu zwei Patronen am Halter, die **Winchester 1894** bis zu fünf. Die Hand nimmt die Patronen aus den belegten Schlaufen. Nach der letzten sichtbaren Patrone kommt der Rest aus der Tasche. Beim Schliessen der Waffe bleiben die leeren Schlaufen leer.
+- Ein Abbruch vor dem Einsetzen lässt die Patrone im Halter. Bereits eingesetzte Patronen bleiben auch nach dem Speichern, Ablegen oder Wechseln des Schafts aus den Schlaufen entfernt. Nachschub füllt zuerst freie Plätze. Bei einem neuen Halter oder einer anderen Munitionssorte richtet sich die Belegung nach der verfügbaren Reserve. Munitionsmenge und Nachladezeit bleiben gleich.
+
 ## Prüfungen
+
+Die Kontaktprüfung misst während der Animationen die Oberflächen von Haltern, Vordergriffen und Schaftteilen. Der Munitionstest prüft eine Stichprobe von Teilekombinationen sowie Abbruch, Nachschub und Wiederaufnahme am Kontrollpunkt.
+
+```sh
+node tests/werkstatt32.mjs
+node tests/werkstatt32-modelle.mjs
+node tests/handwege.mjs
+node tests/munition.mjs --teil=1/100003
+node tests/waffenablage.mjs
+node tests/bestand-waffen.mjs
+node tests/save.mjs
+```
 
 Im Verzeichnis `fehldruck` prüfen die folgenden Tests die 672 Vorlagen, 44 Sonderproben, beweglichen Teile, Lichtachsen und Klänge. Die beiden Browsertests verwenden Playwright und Chromium.
 

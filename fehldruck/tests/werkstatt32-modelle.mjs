@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import {alle112} from './arsenal112-liste.mjs'
-import {config,groups,validConfig,waehleTeil} from '../ausruestung.js'
+import {config,groups,klappbar,validConfig,waehleTeil} from '../ausruestung.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
 const {benchModel}=await import('../arms.js')
 const {Vector3,Box3}=THREE
@@ -87,6 +87,12 @@ for(const id of alle112){
   const basis=waehleTeil(g,'gehaeuse',value)??config(g)
   assert(validConfig(g,null,basis)&&basis.gehaeuse===value,id+' '+value)
   const faelle=[basis,...(zubehoer[id]??[]).map(teile=>({...basis,...teile}))]
+  if(id==='scar'&&value==='kittaktik'){
+   for(const {value:modell} of groups(g).find(f=>f.key==='schaft').options){
+    for(const geklappt of klappbar(modell)?[false,true]:[false])
+     faelle.push({...basis,detail:'plus',schaft:modell,geklappt})
+   }
+  }
   if(id==='double'||id==='lever')for(const schaft of ['none','light','stumpf'])faelle.push({...basis,extra:'holder',schaft})
   if(id==='quad')faelle.push({...basis,extra:'gauge',schaft:'pad'})
   if(id==='flamer')faelle.push({...basis,schaft:'factory'})

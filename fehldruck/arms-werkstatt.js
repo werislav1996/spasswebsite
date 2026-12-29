@@ -7,7 +7,7 @@ import {waehleGriff} from './arms-griffe.js';
 import {teil} from './arms-serie.js';
 import {bullpupEnde,imHeck} from './arms-rahmen.js';
 import {schaefte,klappbar,einschiebbar} from './werkstatt-teile.js';
-import {reserveOf} from './munition.js';
+import {halterVorrat} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
 const fest112=['tkb059','ash12','piat','f2000','neostead']
 const abstand={cop357:35,martini:47,tkb059:229,lemat:35,gyrojet:35,gm94:47,fg42:47,ash12:235,piat:173,calico:35,f2000:242,neostead:204,
@@ -334,7 +334,7 @@ export function auflegen(a,g,w,v){
   a.ladestand.scale.y=Math.max(.01,n/v.cap);
  }
  if(a.ruecklauf)a.ruecklauf.position.z=-(v.age<.34?Math.sin(Math.min(1,v.age/.34)*PI)*61:0);
- if(a.tragvorrat)a.tragvorrat.visible=reserveOf(g,g.selected??'normal')>0;
+ if(a.tragvorrat)a.tragvorrat.visible=halterVorrat(g)>0;
  if(a.paket)a.paket.visible=g.magazine==='pack';
  if(a.seilrad){
   const einholen=w.einholZeit===undefined?0:Math.max(0,Math.min(1,1-(v.t-w.einholZeit)/.35));

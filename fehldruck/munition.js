@@ -176,7 +176,18 @@ export function stockFor(id,full=false,base='normal'){
  return stock
 }
 export const reserveOf=(g,k)=>bank(g,k)==='reserve'?g.reserve:g.stock?.[k]??0
+const schlaufen=g=>g.extra==='holder'?(g.id==='double'?2:g.id==='lever'?5:0):0
+// Die losen Patronen sind Teil der Reserve. Neu gefundene Munition füllt
+// zuerst freie Schlaufen. Ältere Exemplare starten mit belegtem Halter.
+export function halterVorrat(g){
+ const n=reserveOf(g,g.selected??'normal'),platz=schlaufen(g)
+ return platz?Math.min(platz,Math.max(0,n-(g.losePatronen??0))):n
+}
 export function addReserve(g,k,n){
+ if(n<0&&k===g.selected&&schlaufen(g)){
+  const vorher=reserveOf(g,k)
+  g.losePatronen=Math.min(vorher-halterVorrat(g),vorher+n)
+ }
  if(bank(g,k)==='reserve')g.reserve+=n
  else (g.stock??={})[k]=(g.stock[k]||0)+n
 }
@@ -198,6 +209,7 @@ export function storeAmmo(g){
 }
 export function initialAmmo(g,k,legacy=false){
  if(!takesLoad(g.id))return
+ delete g.losePatronen
  if(['hard','soft'].includes(k))g.baseLoad=k
  else delete g.baseLoad
  g.stock=stockFor(g.id,false,g.baseLoad)
@@ -222,6 +234,7 @@ export function initialAmmo(g,k,legacy=false){
  }
 }
 export function validAmmo(g,v){
+ if(g.losePatronen!==undefined&&(!schlaufen(g)||!Number.isInteger(g.losePatronen)||g.losePatronen<0||g.losePatronen>reserveOf(g,g.selected)))return false
  if(g.id!=='ksg'&&g.ksg!==undefined)return false
  if(!takesLoad(g.id))return ['selected','baseLoad','stock','rounds','leftRounds','chamberLoads'].every(k=>g[k]===undefined)
  if(!validLoad(g.id,v,g.selected)||!g.stock||typeof g.stock!=='object'||Array.isArray(g.stock))return false

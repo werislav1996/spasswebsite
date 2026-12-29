@@ -8,7 +8,7 @@ import {serienMagazin,serie} from './arms-serie.js';
 import {anlegen,markanteTeile,sonderGriff,spezialteil} from './arms-werkstatt.js';
 import {griffreihe,vordergriff} from './arms-griffe.js';
 import {tank} from './arms-posten.js';
-import {reserveOf} from './munition.js';
+import {halterVorrat} from './munition.js';
 import {baueUnterlauf} from './arms-unterlauf.js';
 import {kitIds,kitStufe} from './werkstatt-kits.js';
 import {modulForm,kitSitz} from './arms-punkte.js';
@@ -305,7 +305,10 @@ export function ausstatten(a,g,w){
   a.serienBand.visible=support==='none'
  }
  if(id==='famas')a.supports.bipod.visible=!kitStufe(g)||support==='bipod';
- if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');
+ if(a.rack){
+  const n=halterVorrat(g);
+  for(const [i,c] of a.rack.entries())c.visible=i<n;
+ }
  if(a.zweibeinLager)a.zweibeinLager.position.z=a.bipod[0].position.z;
  if(a.bipod)for(const [i,f] of a.bipod.entries()){
   const f1=id==='famas',amount=f1&&support!=='bipod'?0:w.brace||0;

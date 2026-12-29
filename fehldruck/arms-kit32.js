@@ -216,6 +216,15 @@ function scar({a,polster,mit},neu){
  if(a.abschluss)polster.none=mit(a.abschluss,'Endpolster',0,11,0)
  const oberteile=Object.entries(polster).map(([k,p])=>{
   const kissen=neu(p,'Profilpolster',0,9,0)
+  // Die Sättel fahren mit beiden Holmen ein. Die Stifte bleiben auch
+  // beim Anheben und Neigen des Polsters in den Führungen.
+  if(k==='draht')for(const z of [-40,40]){
+   bevel(p,iron,0,-9,z,58,11,14,3)
+   for(const s of seiten){
+    bevel(p,coal,s*24,-3,z,12,14,14,3)
+    bevel(kissen,steel,s*24,-15,z,8,16,9,2)
+   }
+  }
   if(k==='stumpf')kissen.scale.z=.46
   if(k==='none')kissen.scale.set(.74,.59,.21)
   bevel(kissen,coal,0,-1,0,76,20,138,8)

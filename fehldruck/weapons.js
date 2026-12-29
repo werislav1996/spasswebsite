@@ -810,6 +810,14 @@ function install(w,g,t,emit,before,after){
   w.ready=Math.max(w.ready,t+duration);
   emit(event(g.id,t,before.muzzle!==after.muzzle?'suppressor':'grip'));
 }
+function sorteWechseln(w,g,load,t){
+  delete g.losePatronen;
+  g.selected=load;
+  if(g.id==='lemat')g.alt=false;
+  if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=load;
+  if(g.id==='quad')sicherung(w,g);
+  if(!g.under?.active)beginReload(w,g,t);
+}
 export function commitConfig(w,c,t,emit=()=>{},load,underLoad){
   const g=current(w);
   if(!g||w.switchUnder||g.under?.pump!=null||w.install||w.reload||w.outgoing||w.mode||w.contact||w.swing||w.burst||
@@ -822,7 +830,7 @@ export function commitConfig(w,c,t,emit=()=>{},load,underLoad){
   const before=config(g);
   if(!Object.keys(before).some(k=>before[k]!==c[k])){
     if(underLoad!==undefined)g.under.selected=underLoad;
-    if(swap){g.selected=load;if(g.id==='lemat')g.alt=false;if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=load;if(g.id==='quad')sicherung(w,g);if(!g.under?.active)beginReload(w,g,t);}
+    if(swap)sorteWechseln(w,g,load,t);
     return true;
   }
   install(w,g,t,emit,before,config(plan.gun));
@@ -843,6 +851,7 @@ function processInstall(w,g,t,emit){
     }
     a.initialReserve=g.reserve;
     delete a.bonus;
+    if(a.before.extra!==a.after.extra)delete g.losePatronen;
     delete g.rounds;delete g.leftRounds;delete g.under;
     ohneZweit(g);Object.assign(g,plan.gun);
     if(plan.stock){w.underStock=plan.stock;w.pulses.length=0;}
@@ -854,7 +863,7 @@ function processInstall(w,g,t,emit){
   }
   if(t+eps>=a.start+a.duration){
     delete w.install;
-    if(a.load){g.selected=a.load;if(g.id==='lemat')g.alt=false;if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=a.load;if(g.id==='quad')sicherung(w,g);if(!g.under?.active)beginReload(w,g,t);}
+    if(a.load)sorteWechseln(w,g,a.load,t);
   }
 }
 function activate(w,g,t,emit){
@@ -1174,6 +1183,9 @@ export function pruefeWechsel(w,g,t){
   if(!ganze(spent,huelsen100(g.id)||['revolver','double','gl','flare','sw500'].includes(g.id)?cap-r.initial:0)||
      !ganze(leftSpent,(g.id==='revolver'||g.id==='saa')&&g.leftLoaded?cap-r.initialLeft:0))return false;
   const gun={...g,mag:r.initial,left:r.initialLeft,reserve:r.initialReserve,spent,leftSpent};
+  // Die aktuelle Belegung kann bereits Nachschub enthalten, der im
+  // rekonstruierten Anfangsbestand erst später verbucht wird.
+  delete gun.losePatronen;
   if(r.kind==='zentral'){
     if(!zentral(g)||!ganze(r.initialSchrot,8)||!r.initialSchrot)return false;
     gun.schrot=0;gun.schrotReserve=r.initialSchrot;

@@ -1,5 +1,6 @@
 import {einzelhub} from './arms-zeit.js';
 import {behalten,menge} from './arms-ladung.js';
+import {halterVorrat} from './munition.js';
 import {capacity} from './ausruestung.js';
 // Von denselben Zeitmarken wie Nachladen, Hülsenauswurf und Schlag abgeleitet.
 // Keine Delta-Akkumulatoren an den Teilen. Pause und Wiederaufnahme sind verlustfrei.
@@ -115,7 +116,7 @@ export function workPose(a,g,w,t,v){
     if(g.extra==='holder'){
       // Bis zur Übergabe bleibt genau eine Patrone in ihrer Schlaufe.
       // Auch beim Überspringen von Bildern zählen die tatsächlichen Lademarken.
-      const n=Math.min(a.schleifen.length,menge(g)+hub.eingelegt)-hub.eingelegt;
+      const n=halterVorrat(g);
       for(const [j,p] of a.schleifen.entries())p.visible=j<n-Number(hub.aktiv);
       if(n>0&&reload&&!reload.closing){
         const z=a.schleifen[n-1].position.z;

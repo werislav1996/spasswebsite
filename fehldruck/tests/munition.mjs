@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {makeGun,current,createWeapons,planConfig,cartridge,commitConfig,cancelReload,updateWeapons,select,weaponSpec,
  GUNS,VARIANTS,fitVariant,loadTypes,validLoad,applyDefault,transfer,supplies,capacity,maxReserve} from '../weapons.js'
 import {sperrgrund,klappbar,config,groups,validConfig,fitsSlot} from '../ausruestung.js'
-import {takesLoad,reserveOf,roundsOf,loadName,loads,validAmmo,initialAmmo,limit} from '../munition.js'
+import {takesLoad,reserveOf,halterVorrat,roundsOf,loadName,loads,validAmmo,initialAmmo,limit} from '../munition.js'
 import {patronen,rounds} from '../beute.js'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
@@ -20,7 +20,7 @@ const dt=1/120
 function test(id,side=false){
  const s=newGame(false,'tower'),w=s.w
  const j=side?0:1
- s.startGuns=[side?'mp':id,'lever'];s.startSide=side?id:'pistol'
+ s.startGuns=[side?'mp':id,id==='lever'?'pump':'lever'];s.startSide=side?id:'pistol'
  w.slots=[s.startSide,...s.startGuns].map(makeGun);w.slot=j
  s.t=2
  const g=current(w),shots=[]
@@ -134,6 +134,61 @@ for(const after of [false,true]){
  assert.equal(cartridge(w),after?'dragon':'normal')
  assert.deepEqual(start,total(g));read()
  select(w,0,5);select(w,1,5.1);assert.deepEqual(total(g),start)
+}
+// Der Halter gehört zum Exemplar. Abbruch, Laden eines Spielstands und
+// ein Wechsel des Schafts dürfen die Belegung nicht zurücksetzen.
+for(const id of ['double','lever']){
+ const {s,w,g,tick,change,read}=test(id)
+ const n=id==='double'?2:5
+ assert(change('normal',{extra:'holder'}))
+ tick(300)
+ assert.equal(halterVorrat(g),n)
+ g.mag--
+ const vorher=total(g)
+ tick(1,{reload:true})
+ const mark=w.reload.marks.find(m=>m[1]===(id==='double'?'lock':'shell'))[0]
+ tick(Math.floor(mark/dt)-1)
+ read()
+ cancelReload(w)
+ assert.equal(halterVorrat(g),n)
+ tick(1,{reload:true})
+ tick(Math.ceil(mark/dt)+1)
+ assert.equal(halterVorrat(current(read().w)),n-1)
+ cancelReload(w)
+ assert.deepEqual(total(g),vorher)
+ assert(change('normal',{schaft:'none'}))
+ tick(300)
+ assert.equal(halterVorrat(current(read().w)),n-1)
+ for(const wert of [-1,1.5,g.reserve+1]){
+  const q=structuredClone(s)
+  current(q.w).losePatronen=wert
+  assert(!restore(JSON.stringify(q),q.op))
+ }
+ assert(change(id==='double'?'slug':'hard'))
+ assert.equal(halterVorrat(g),n)
+ tick(300)
+ assert.equal(halterVorrat(current(read().w)),id==='double'?0:4)
+ assert.deepEqual(total(g),vorher)
+ assert(change(g.selected,{extra:'none'}))
+ tick(300)
+ assert.equal(current(read().w).losePatronen,undefined)
+}
+// Beim Sortenwechsel kann der Nachschub zwischen Griff und Einrasten
+// eintreffen. Der Kontrollpunkt spielt die Buchungen in derselben Folge ab.
+{
+ const {w,g,tick,change,read}=test('double')
+ assert(change('slug',{extra:'holder'}))
+ tick(500)
+ g.reserve=2
+ assert(change('normal'))
+ tick(12)
+ supplies(w)
+ const vorher=total(g)
+ while(w.reload&&g.selected!==cartridge(w))tick()
+ assert(w.reload)
+ assert(g.losePatronen>w.reload.initialReserve)
+ assert.equal(halterVorrat(current(read().w)),0)
+ assert.deepEqual(total(g),vorher)
 }
 for(const both of [1,2]){
  const {s,w,g,tick,change,shots,read}=test('double')

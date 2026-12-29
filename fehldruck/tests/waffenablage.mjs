@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {makeGun,capacity} from '../weapons.js'
+import {addReserve} from '../munition.js'
 import {ausgaben,ausgabeort,displayPoint,take} from '../beute.js'
 import {config,setConfig} from '../ausruestung.js'
 import {spots} from '../layout.js'
@@ -11,7 +12,7 @@ import {eyes} from '../space.js'
 globalThis.window=globalThis
 globalThis.document={createElement:()=>({getContext:()=>({drawImage(){},fillText(){}})})}
 await import('../../assets/cast/three.min.js')
-const {abgelegt,cast}=await import('../actors.js')
+const {abgelegt,cast,modellnummer}=await import('../actors.js')
 const {createPickups}=await import('../pickups.js')
 
 const geschichte=new THREE.Group(),welt=new THREE.Scene()
@@ -58,6 +59,18 @@ for(const [op,karte] of Object.entries(ausgaben))for(const id of Object.keys(kar
   nahe(boden.min.y,displayPoint(s).y-.06)
   assert(!grenzen(sichtbar(welt,'sg550')).intersectsBox(boden))
  }
+}
+// Die Darstellung muss auch bei fünf statt vier Patronen wechseln,
+// selbst wenn beide Exemplare noch reichlich lose Reserve haben.
+for(const id of ['double','lever']){
+ const g=makeGun(id)
+ setConfig(g,{...config(g),extra:'holder'})
+ const h=modellnummer({},g),voll=abgelegt({},g)
+ addReserve(g,'normal',-1)
+ const leer=abgelegt({},g),letzte=id==='double'?'Reserve 2':'Vorrat 5'
+ assert.notEqual(modellnummer({},g),h)
+ assert(voll.getObjectByName(letzte))
+ assert(!leer.getObjectByName(letzte))
 }
 // Beide Waffen liegen mit 24 mm Zwischenraum auf derselben Einlage.
 // Zwei Patronenzähler dürfen sich beim Klonen kein Zeichenintervall teilen.

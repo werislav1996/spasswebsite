@@ -1,11 +1,12 @@
 import {imHeck} from './arms-rahmen.js'
 import {visierTeil,visierSitz} from './arms-optik.js';
 import {usasTrommel,istTrommel} from './ausruestung.js'
-import {ladephase} from './arms-zeit.js';
+import {ladephase,wechselMarken} from './arms-zeit.js';
 import {schwerePose,schwereHand} from './arms-schwer.js';
 import {flamePressure} from './weapons.js';
 import {kastenHand} from './arms-work.js';
 import {behalten,menge} from './arms-ladung.js';
+import {halterVorrat} from './munition.js';
 // Die Rahmenbewegung wird vor dem Festlegen der Hände ausgewertet.
 // Weltzeit bewegt die Mechanik. Nur die Präsentation benutzt die Menüuhr.
 const T=globalThis.THREE;
@@ -290,7 +291,9 @@ function entnehmen(a,g,v){
  const {rp,reload}=v,[start,ende,mitte]=griffweg[a.id],u=v.drawTime??rp;
  // Das Magazin wird erst an der Lademarke geändert. Im Bild wandert
  // dieselbe Patrone bereits vorher vom Halter in die Hand.
- const startCount=behalten(reload),anfang=menge(g)+Math.max(0,g.mag-reload.initial);
+ const doppelt=a.id==='double';
+ if(doppelt&&rp>=wechselMarken(a.id).lock)return; // Ab hier zählt schon die neue Belegung.
+ const startCount=behalten(reload),anfang=doppelt?halterVorrat(g):menge(g)+Math.max(0,g.mag-reload.initial);
  const n=Math.min(anfang,a.rack.length),take=Math.min(n,v.cap-startCount);
  if(!take||rp>=.93)return;
  const bei=n-take;
