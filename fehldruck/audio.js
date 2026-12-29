@@ -647,6 +647,13 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='hofPlus'||name==='hofMinus'||name==='hofBonus'){
+      const minus=name==='hofMinus',bonus=name==='hofBonus',t=ctx.currentTime
+      sound(minus?'latch':'click','ui',bonus?.42:.24,7,t,minus?.8:1.25)
+      if(bonus||minus)sound(bonus?'latch':'paper','ui',.32,7,t+.065,bonus?1.45:.91)
+      if(bonus)sound('click','ui',.3,7,t+.148,1.62)
+      return true
+    }
     if(name==='stoff54'){
       const a=spatial(pos,7)
       if(a.volume>.09&&live.size<22)return !!sound(variante54(detail?.rauch?'glimmen':'flackern'),'foley',.21*a.volume,2,0,1,a.pan,a.lp)

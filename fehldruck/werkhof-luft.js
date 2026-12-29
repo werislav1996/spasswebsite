@@ -15,7 +15,7 @@ export {blick}
 export {hofFlugwarnung} from './werkhof-abwehr.js'
 export const ladezeit=2
 
-function system(art,t){
+export function system(art,t){
  const ac=art==='ac'
  const a={art,kind:art,x:0,y:0,z:-10,waerme:ac,schuss:0,zoom:false,state:'fahrt',wahl:0,stoerung:0}
  if(ac){
@@ -91,7 +91,7 @@ function vormerken(s,q){
  rememberGuards(s,p);flightObstacles(s,p)
 }
 function einschlag(s,hit,q,emit){
- const {at,body,victim}=hit,h=s.hof
+ const {at,body,victim}=hit,h=s.hof,hofWaffe=q.predator?'predator':'ac_'+q.waffe
  if(q.predator&&victim&&!fussgegner(s,victim))return 'Person geschützt'
  const src=add(at,q.v,-.13)
  if(q.radius){
@@ -108,7 +108,7 @@ function einschlag(s,hit,q,emit){
   const direkt=e===victim,b=eyes(e),d=len(src,b)
   if(!direkt&&(d>=q.radius||!clear(s,src,b)))continue
   const wert=direkt?q.kraft:q.kraft*(1-d/q.radius)
-  injure(s,e,wert,direkt?at:b,q.id,emit,{owner:'player',source:src,environment:true,explosive:!!q.radius,druck:wert,velocity:q.v})
+  injure(s,e,wert,direkt?at:b,q.id,emit,{owner:'player',hofWaffe,source:src,environment:true,explosive:!!q.radius,druck:wert,velocity:q.v})
   bilanz('treffer')
  }
  for(const v of h.wagen){
@@ -119,7 +119,7 @@ function einschlag(s,hit,q,emit){
    bilanz('abpraller');continue
   }
   const vorher={hp:v.hp,motor:v.antriebsausfall,turm:v.waffenausfall}
-  wagenTreffer(s,v.id,direkt?q.kraft:q.kraft*(1-d/q.radius),q.id,at,emit,null,true)
+  wagenTreffer(s,v.id,direkt?q.kraft:q.kraft*(1-d/q.radius),q.id,at,emit,null,true,hofWaffe)
   bilanz(bordwirkung(v,vorher))
  }
  if(!meldung)return 'Einschlag'

@@ -1,6 +1,19 @@
-import {GUNS} from './weapons.js'
+import {studio} from './werkstatt-bank-studio.js'
+import {grundpreis} from './werkhof-handel.js'
+import {credits} from './werkhof-kasse.js'
+import {bankSortieren,kaliber,schaden} from './werkstatt-bank-werte.js'
+import {freigegeben} from './progress.js'
+import {profiles} from './werkstatt-profil.js'
+import {GUNS,makeGun,applyDefault,variantFor} from './weapons.js'
 import {werkbankKlassen,werkbankKlasse} from './werkstatt-klassen.js'
 import {modelle,treffer} from './werkstatt-suche.js'
+
+const speicher='nassfutter.fehldruck.favoriten.v1'
+const sterne=new Set()
+try{
+ const werte=JSON.parse(localStorage.getItem(speicher))
+ if(Array.isArray(werte))for(const k of werte)if(modelle.includes(k))sterne.add(k)
+}catch{}
 
 const nummer=id=>String(modelle.indexOf(id)+1).padStart(3,'0')
 const bild=id=>new URL('./werkstatt-bilder/'+id+'.png',import.meta.url).href
@@ -45,6 +58,12 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
   <div class="bankFilter">
    <input type="search" placeholder="Modell, Teil oder Fundort" aria-label="In allen Klassen suchen" spellcheck="false" autocomplete="off">
    ${schrank?'<button class="bankGeld" aria-pressed="false">Bezahlbar</button>':archivFilter}
+   <select class="bankSort" aria-label="Sortierung">
+    <option value="klasse">Reihenfolge</option><option value="kategorie">Kategorie</option>
+    <option value="preis">Preis ↑</option><option value="name">Name A–Z</option>
+    <option value="kaliber">Kaliber</option><option value="schaden">Schaden ↓</option>
+   </select>
+   <button class="bankFavoriten" aria-pressed="false" aria-label="Favoriten anzeigen">★ <span>Favoriten</span></button>
    <button class="bankReset">Zurücksetzen</button><output aria-live="polite"></output>
   </div>
   <div class="bankGruppen" role="group" aria-label="Waffenarten"></div>
@@ -53,15 +72,30 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
     <p class="bankLeer" hidden>Keine passenden Modelle. Wähle eine andere Klasse oder setze die Filter zurück.</p>
    </div>
    <section class="bankWahl" aria-label="Gewähltes Modell">
-    <div class="bankInfo" aria-live="polite"><small></small><h3></h3></div>
+    <div class="bankInfo" aria-live="polite"><button class="bankMerken" aria-label="Favorit">☆</button><small></small><h3></h3></div>
     <div class="bankBild"><img alt=""></div>
     ${schrank?schrank.html:archivAktionen}
+    <button class="bankStudioStart">${schrank?'Umbau & Vergleich · 3D':'Waffenvergleich · 3D'}</button>
    </section>
   </div>`
  const el=sel=>box.querySelector(sel)
  const suche=el('input'),fächer=el('.bankGruppen'),liste=el('.bankListe'),matte=el('.bankMatte')
  const auswahl=el('.bankWahl'),umbau=el('.bankUmbau'),sammlung=el('.bankSammlung'),geld=el('.bankGeld')
  let art='pistolen',id='pistol',funde=new Set(),bezahlbar=false
+ const sort=el('.bankSort'),fav=el('.bankFavoriten'),stern=el('.bankMerken')
+ let profil,favoriten=false
+ function modell(k){
+  if(schrank)return schrank.zustand().w.slots.find(g=>g?.id===k)??makeGun(k)
+  const g=applyDefault(profil,makeGun(k))
+  g.variant=variantFor(profil,g)
+  return g
+ }
+ const werk=studio(box,schrank,modell,ansehen)
+ dialog.querySelector('#hofMehr')?.addEventListener('click',()=>werk.ende(false))
+ dialog.querySelector('#arsenalZu')?.addEventListener('click',e=>{
+  if(werk.ende())e.stopImmediatePropagation()
+ },true)
+ el('.bankStudioStart').onclick=()=>werk.öffnen(id)
  const aktiv=()=>liste.querySelector('[aria-pressed=true]')
  function markiere(neu){
   if(id!==neu)schrank?.wechsel()
@@ -72,17 +106,21 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
   }
   auswahl.hidden=!id
   if(!id)return
-  el('.bankInfo small').textContent=werkbankKlasse.get(id).label+'  /  Nr. '+nummer(id)
+  stern.textContent=sterne.has(id)?'★':'☆';druck(stern,sterne.has(id))
+  stern.title=sterne.has(id)?'Aus Favoriten entfernen':'Als Favorit merken'
+  el('.bankInfo small').textContent=werkbankKlasse.get(id).label+'  /  Nr. '+nummer(id)+' · '+kaliber(id)
   el('.bankInfo h3').textContent=GUNS[id].name
   el('.bankBild img').src=bild(id)
   auswahl.scrollTop=0
   if(schrank)schrank.detail(id)
-  else el('.bankFund').textContent=(funde.has(id)?'Gefunden':'Offen')+' · Grundmodell'
+  else el('.bankFund').textContent=(funde.has(id)?'Gefunden':'Offen')+(profil.mods[id]?' · Werkstattprofil':' · Grundmodell')
  }
  function zeige(){
   const wort=suche.value
   let treffer=bankTreffer(wort,art,umbau?.value,sammlung?.value,funde)
+  if(favoriten)treffer=treffer.filter(k=>sterne.has(k))
   if(bezahlbar)treffer=treffer.filter(k=>schrank.bezahlbar(k))
+  treffer=bankSortieren(treffer,sort.value,modell,schrank?.preis)
   const exakt=treffer.find(k=>k===wort.trim().toLowerCase())
   for(const b of fächer.children)druck(b,!wort.trim()&&b.dataset.art===art)
   fächer.dataset.anzahl=treffer.length+' / '+modelle.length
@@ -91,6 +129,10 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
   liste.replaceChildren(...treffer.map(k=>{
    const b=document.createElement('button')
    b.dataset.modell=k
+   if(sterne.has(k))b.classList.add('bankStern')
+   if(sort.value==='kaliber')b.dataset.wert=kaliber(k)
+   if(sort.value==='preis'&&!schrank)b.dataset.wert=credits(grundpreis(k))
+   if(sort.value==='schaden')b.dataset.wert=Math.round(schaden(modell(k))*100)/100+' TP'
    const img=document.createElement('img'),name=document.createElement('span')
    img.alt='';img.src=bild(k);name.textContent=GUNS[k].name
    if(schrank)schrank.etikett(k,name)
@@ -113,20 +155,33 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
  function zurücksetzen(){
   if(schrank){bezahlbar=false;druck(geld,false)}
   else{umbau.value='alle';sammlung.value=''}
+  favoriten=false;druck(fav,false);sort.value='klasse'
   fach(art)
+ }
+ sort.onchange=()=>{if(sort.value==='kategorie')art='alle';zeige();matte.scrollTop=0}
+ fav.onclick=()=>{favoriten=!favoriten;druck(fav,favoriten);fach('alle')}
+ stern.onclick=()=>{
+  if(sterne.has(id))sterne.delete(id)
+  else sterne.add(id)
+  try{localStorage.setItem(speicher,JSON.stringify([...sterne]))}catch{}
+  zeige()
+  if(!id)fokus(fav)
  }
  el('.bankReset').onclick=zurücksetzen
  suche.oninput=()=>{zeige();matte.scrollTop=0}
  if(schrank){
   geld.onclick=()=>{bezahlbar=!bezahlbar;druck(geld,bezahlbar);zeige()}
-  schrank.init(()=>fokus(aktiv()??suche))
+  schrank.init(()=>fokus(aktiv()??suche),k=>{
+   if(!werkbankKlasse.has(k))return
+   schrank.wechsel();id=k;art=werkbankKlasse.get(k).key;zurücksetzen();schrank.prüfen()
+  })
  }else{
   for(const sel of [umbau,sammlung])sel.onchange=()=>{art='alle';zeige();matte.scrollTop=0}
   el('#arsenalDetail').onclick=()=>ansehen(id)
   el('#arsenalProbe').onclick=()=>probe(id)
  }
  function zurück(){
-  if(schrank?.zurück())return
+  if(werk.ende()||schrank?.zurück())return
   if(document.activeElement===suche&&suche.value){suche.value='';zeige();return}
   schliessen()
  }
@@ -152,7 +207,9 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
   }
   if(!pad)return
   if(hier.tagName==='SELECT'&&Math.abs(dir)===1){
-   if(hier.options[hier.selectedIndex+dir]){hier.selectedIndex+=dir;hier.onchange()}
+   let index=hier.selectedIndex+dir
+   while(hier.options[index]?.disabled)index+=dir
+   if(hier.options[index]){hier.selectedIndex=index;hier.onchange?.()}
    return
   }
   if(fächer.contains(hier)&&Math.abs(dir)===2){
@@ -164,9 +221,10 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
   fokus(alle[(alle.indexOf(hier)+Math.sign(dir)+alle.length)%alle.length])
  }
  dialog.addEventListener('werkbank',e=>{
+  if(!dialog.classList.contains('waffenbank'))return
   const {dir,fach,ok,zurueck}=e.detail
   if(zurueck)zurück()
-  else if(fach&&!schrank?.prüft())wechsel(fach)
+  else if(fach&&!werk.aktiv()&&!schrank?.prüft())wechsel(fach)
   else if(ok)liste.contains(document.activeElement)?detail():document.activeElement.click()
   else if(dir)schritt(dir,true)
  })
@@ -176,7 +234,7 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
   if(e.isComposing)return
   const dir={ArrowUp:-2,ArrowDown:2,ArrowLeft:-1,ArrowRight:1}[e.key]
   if(dir&&liste.contains(e.target)){e.preventDefault();schritt(dir)}
-  else if(['PageUp','PageDown'].includes(e.key)&&!schrank?.prüft()){
+  else if(['PageUp','PageDown'].includes(e.key)&&!werk.aktiv()&&!schrank?.prüft()){
    e.preventDefault();wechsel(e.key==='PageDown'?1:-1)
   }else if(e.key==='Enter'&&(liste.contains(e.target)||e.target===suche)){
    e.preventDefault()
@@ -189,6 +247,8 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
  })
  return {
   öffnen(neu,sammlung){
+   werk.ende(false)
+   if(!schrank)profil={mods:profiles(freigegeben)}
    funde=sammlung??new Set()
    schrank?.wechsel()
    if(neu){art=werkbankKlasse.get(neu).key;id=neu;zurücksetzen()}
@@ -196,10 +256,12 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
    fokus(aktiv()??suche)
   },
   aktualisieren(){
+   if(werk.aktiv()){werk.summe();return}
+   if(schrank?.prüft()){schrank.detail(id);return}
    const pos=matte.scrollTop,hatFokus=liste.contains(document.activeElement)
    zeige();matte.scrollTop=pos
    if(hatFokus)fokus(aktiv()??suche)
   },
-  id:()=>id
+  zurück:()=>werk.ende(),id:()=>id
  }
 }

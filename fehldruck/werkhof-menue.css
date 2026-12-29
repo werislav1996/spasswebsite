@@ -1,0 +1,29 @@
+#actions .hofLinks{gap:5px}
+#actions .hofLinks button{font-size:clamp(15px,2.4vh,21px);padding:.36em .65em;background:#253336;color:#fff}
+#actions #hofFortsetzen{color:#ffd070}
+#hofPlan80:not([open]){display:none}
+#hofPlan80,#hofEnde{width:min(560px,94vw);border:0;gap:10px;overscroll-behavior:contain}
+#hofPlan80::backdrop{background:#081118dc}
+#hofPlan80 .row h2{font-size:clamp(26px,5vh,38px)}
+#hofPlan80 .row button{flex:0 0 auto;width:auto}
+#hofPlan80 label,#hofDetails summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:7px 0;font-weight:bold}
+#hofDetails summary{display:list-item}
+#hofPlan80 input{width:20px;height:20px;margin:0;accent-color:#047269}
+#hofPlan80 .pair button{font-size:clamp(17px,3vh,22px);text-align:center}
+#hofPlan80 .pair button[aria-pressed=true]{background:#126458;box-shadow:inset 0 -4px #75dac6}
+#hofPlan80 p{margin:0 0 3px}
+#hofPlan80 .best80,#hofDetails>div{padding:12px 14px;background:#192527;color:#f7f2df;border-left:4px solid #68d6c8}
+#hofBest80,#hofDetails>div{display:grid;gap:5px;font-variant-numeric:tabular-nums}
+#hofPlan80 .best80 small{color:#97e9de;display:block;margin-bottom:6px}
+#hofBest80>div,#hofDetails>div>div{display:flex;justify-content:space-between;gap:12px;font-size:clamp(13px,2vh,16px)}
+#hofDetails b,#hofBest80 b{white-space:nowrap;color:#ffda8e}
+#hofDetails{border-block:1px solid}
+#hofDetails>div{margin-bottom:10px}
+#hofEnde p{margin:0;font-variant-numeric:tabular-nums;line-height:1.55}
+#hofShop.kampf80 #hofZeit{color:#ffdbba;background:#802820;border-left:4px solid #ffab80;padding:5px 8px}
+#hofShop .row #hofMehr{width:auto;margin-left:auto}
+@media(max-height:550px){
+ #hofPlan80,#hofEnde{gap:6px;padding:14px}
+ #hofPlan80 label{font-size:14px;padding:2px 0}
+ #hofPlan80 .best80{padding:8px}
+}

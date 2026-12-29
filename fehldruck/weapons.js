@@ -1,3 +1,5 @@
+import {umbauPreis} from './werkstatt-bank-preise.js'
+import {buche} from './werkhof-kasse.js'
 import {ziehzeit} from './wechsel77.js'
 import {aktion142,erfassen142} from './feld142.js'
 import {werte41} from './teile41.js';
@@ -902,7 +904,7 @@ export function commitConfig(w,c,t,emit=()=>{},load,underLoad,feldprobe){
   if(swap)w.install.load=load;
   return true;
 }
-function processInstall(w,g,t,emit){
+function processInstall(w,g,t,emit,hof){
   const a=w.install;
   const time=a.start+a.duration*.69;
   if(t+eps>=time&&!a.locked){
@@ -912,6 +914,15 @@ function processInstall(w,g,t,emit){
       delete w.install;
       emit({type:'hint',text:plan.reason});
       return;
+    }
+    // Ein abgebrochener Handgriff darf den Kontostand nicht ändern.
+    if(hof){
+      const preis=umbauPreis(a.before,a.after,config(makeGun(g.id)));
+      if(preis&&!buche(hof,-preis,GUNS[g.id].name,'umbau',g.id)){
+        delete w.install;
+        emit({type:'hint',text:'Zu wenig Guthaben für den Umbau.'});
+        return;
+      }
     }
     a.initialReserve=g.reserve;
     delete a.bonus;
@@ -1813,7 +1824,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     install(w,g,t,emit,config(g),config(g));
   }
   if(w.install){
-    processInstall(w,g,t,emit);
+    processInstall(w,g,t,emit,s.hof);
     if(w.install){w.held=!!input.fire;return;}
   }
   if(aktion142(s,g,input,emit)||handgriff138(s,g,input,emit))return;

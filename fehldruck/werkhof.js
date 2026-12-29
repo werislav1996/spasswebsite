@@ -1,3 +1,6 @@
+import {versorgungStart,versorgungSchritt,barriere,sabotageSchaden} from './werkhof-versorgung.js'
+import {neuesKonto} from './werkhof-kasse.js'
+import {statistik,stufen,wellenziel,abrechnen,ergebnis} from './werkhof-erfolg.js'
 import {feldposten} from './dienst.js'
 import {active,enemies,hurt} from './combat.js'
 import {observe} from './dienst-trupp.js'
@@ -22,11 +25,14 @@ function merken(n){
  lokal=n
  try{localStorage.setItem(rekord,String(n))}catch{}
 }
-export function werkhofStart(s,seed=Math.floor(Math.random()*4294967296)){
+export function werkhofStart(s,seed=Math.floor(Math.random()*4294967296),optionen={}){
  Object.assign(s.p,{x:-4.98,y:0,z:4.1,yaw:-1.57,pitch:-.06,armor:30})
  Object.assign(s,{enemies:[],items:{},difficulty:'normal',flags:{},rules:[]})
- s.hof={seed,zeit:0,phase:'vorbereitung',bis:30,hp:1000,geld:1000,verdient:0,kasse:0,
+ s.difficulty=Object.hasOwn(stufen,optionen.stufe)?optionen.stufe:'normal'
+ s.hof={seed,maxHp:1000,stufe:s.difficulty,modus:{tempo:!!optionen.tempo,ohneHeilung:!!optionen.ohneHeilung},
+  konto:neuesKonto(),statistik:statistik(),zeit:0,phase:'vorbereitung',bis:30,hp:1000,geld:1000,verdient:0,kasse:0,
   fertig:0,welle:1,plan:plan(seed,1),lauf:0,version:0,nach:[],wagen:[],ladungen:[],systeme:{},bereit:{predator:0,ac:0}}
+ versorgungStart(s);wellenziel(s.hof)
  return s
 }
 export function rest(s){
@@ -36,10 +42,10 @@ export function rest(s){
 export function starten(s){
  const h=s.hof
  if(s.mode!=='play'||!['vorbereitung','pause'].includes(h.phase)||s.p.hp<=0||h.hp<=0)return false
+ if(h.welle!==h.plan.n)return false
  h.phase='welle';h.naechste=h.zeit;h.rufe=0
  return true
 }
-function bonus(h,n){h.geld+=n;h.verdient+=n}
 function nachruf(s,front,emit,wagen=null){
  const h=s.hof
  if(h.rufe>=2)return
@@ -91,6 +97,11 @@ function figur(s,auftrag,q,front,etappe=0){
   yaw:face(q,punkt(folge[etappe])),state:'combat',goal:punkt(folge[etappe]),letzterOrt:q,probe:s.t+3,
   ammo:job?.ammo||0,visor:id==='leader'?2:0,vest:rang?.leader?46:rang?23:0})
  if(id==='watch')e.hp=65
+ if(id==='boss'&&h.welle%10===0){
+  // Einmalige Eskorte beim Verlust der ersten Hälfte der Lebenspunkte.
+  e.hp+=Math.min(200,h.welle*5)
+  h.boss={name:h.plan.titel,hp:e.hp,max:e.hp,verstärkt:false}
+ }
  if(alt)for(const a of s.enemies)for(const feld of ['watch','wing','edge','support','fetch'])if(a[feld]?.id===index)delete a[feld]
  s.enemies[index]=e
 }
@@ -139,7 +150,7 @@ function eintritt(s,emit){
  if(reserve)h.nach.splice(index,1)
  else h.lauf++
  emit({type:'werkhofEintritt',id})
- h.naechste=h.zeit+(h.lauf%2?.68:Math.max(.85,3.65-h.welle*.18))
+ h.naechste=h.zeit+(h.modus.tempo ? .68 : 1)*(h.lauf%2?.68:Math.max(.85,3.65-h.welle*.18))
 }
 function angriff(s,e,dt,emit){
  const h=s.hof,p=s.p
@@ -151,6 +162,7 @@ function angriff(s,e,dt,emit){
   if(s.t>=e.ruft){e.gerufen=true;nachruf(s,e.front,emit)}
   else {e.walk=0;h.warnBis=h.zeit+.3;h.meldung='Funkruf · '+e.front;return true}
  }
+ if(barriere(s,e,dt,emit))return true
  // Das Gehäuse selbst ist das erste Hindernis. Bereits der Tresen zwischen
  // Blick und Ziel unterbricht den gesamten Sabotagevorgang.
  if(e.auftrag&&dist(e,aggregat)<=2.33&&e.y<.35&&clear(s,eyes(e),aggregat,1.27)){
@@ -161,7 +173,7 @@ function angriff(s,e,dt,emit){
   e.sabotage=(e.sabotage||0)+dt
   h.drohung=e.front;h.gefahr=h.zeit+.22;e.raise=s.t
   if(e.sabotage>=2.5){
-   h.hp=Math.max(0,h.hp-85);e.sabotage=0;h.schaden=h.zeit+1.5
+   h.schadenWert=Math.min(h.hp,sabotageSchaden(h));h.hp-=h.schadenWert;e.sabotage=0;h.schaden=h.zeit+1.5
    sound(emit,'metal',aggregat);emit({type:'impact',pos:aggregat,mat:'metal',force:9})
   }
   return true
@@ -273,23 +285,33 @@ export function hofSchritt(s,dt,emit){
   h.ursache=h.hp<=0?'Funkaggregat zerstört':'Im Einsatz gefallen'
   h.phase='niederlage';endeLuft(s);h.systeme={};h.ladungen=[];h.shop=null;s.mode='report';return
  }
+ versorgungSchritt(s,dt,emit)
  if(h.phase!=='welle')return
  for(const e of [...s.enemies,...h.wagen]){
   if(e.abgerechnet)continue
+  if(e.typ==='boss'&&h.boss){
+   h.boss.hp=e.hp
+   if(!e.hp||e.resigned||e.escaped)delete h.boss
+   else if(!h.boss.verstärkt&&e.hp<=h.boss.max/2){
+    h.boss.verstärkt=true
+    nachruf(s,e.front,emit)
+   }
+  }
   if(e.hp>0&&!e.resigned&&!e.escaped){
    if(e.box)fahrdienst(s,e,dt,emit,hurt,nachruf)
    continue
   }
   e.abgerechnet=true;e.aus=s.t
-  if(!e.ersetzt&&!e.escaped)bonus(h,verzeichnis[e.typ][2])
+  if(!e.ersetzt&&!e.escaped)abrechnen(h,e,verzeichnis[e.typ][2])
  }
  if(s.p.hp<=0)return hofSchritt(s,0,emit)
  h.wagen=h.wagen.filter(v=>!v.abgerechnet||s.t-v.aus<2.5)
  eintritt(s,emit)
  if(rest(s))return
- h.fertig=h.welle;merken(h.fertig);bonus(h,200+25*h.welle)
- h.phase='pause';h.bis=h.zeit+20;h.lauf=0;h.plan=plan(h.seed,++h.welle)
+ h.fertig=h.welle;merken(h.fertig);ergebnis(h)
+ h.phase='pause';h.bis=h.zeit+(h.modus.tempo?10:20);h.lauf=0;h.plan=plan(h.seed,++h.welle);wellenziel(h)
  if(h.welle===11)h.fundMoeglich=true
- s.p.hp=Math.min(100,s.p.hp+25)
+ if(!h.modus.ohneHeilung)s.p.hp=Math.min(100,s.p.hp+25)
+ emit({type:'hofPause'})
  sound(emit,'latch')
 }

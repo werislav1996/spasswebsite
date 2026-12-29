@@ -168,3 +168,131 @@
  .bankFilter .bankSammlung,.bankFilter .bankUmbau{max-width:22%}
  .bankFilter input{font-size:12px}
 }
+
+/* Auswahl, Kaufvorschau und Vergleich teilen sich dieselben Steuerelemente. */
+#hofShop.waffenbank .row h2{margin-right:auto}
+#hofShop.waffenbank #quittung{max-width:36%;right:270px;pointer-events:none}
+.waffenbank .bankInfo small,#hofShop.waffenbank .bankInfo small{font-size:12px;line-height:1.2;letter-spacing:0}
+.bankInfo{position:relative;padding-right:40px}
+.bankInfo .bankMerken{
+ position:absolute;right:0;top:0;width:36px;height:36px;min-height:36px;
+ font:23px/1 sans-serif;padding:1px;color:var(--gold)
+}
+.bankInfo .bankMerken[aria-pressed=true]{background:#594626;color:var(--gold);border-color:var(--gold)}
+.bankBefehle,.bankVorlagen{display:flex;gap:4px}
+.bankBefehle button{font-size:17px;padding:4px}
+.bankBefehle .bankVerkauf{color:#ffcfb1}
+.bankListe .bankBesitz{box-shadow:inset 3px 0 var(--mint)}
+.bankListe button{position:relative}
+.bankListe .bankStern::before,.bankListe [data-wert]::after{
+ position:absolute;top:2px;padding:2px 4px;background:#102122eb;z-index:1;color:var(--gold)
+}
+.bankListe .bankStern::before{content:'★';right:2px;font:16px sans-serif}
+.bankListe [data-wert]::after{content:attr(data-wert);left:2px;font:600 11px Text;text-transform:none}
+.waffenbank .bankFilter button{width:auto}
+.bankFilter .bankFavoriten:not([aria-pressed=true]){color:var(--gold)}
+.bankFilter select{max-width:19%}
+.bankOffen :is(.bankAuslage,.bankFilter,.bankGruppen){display:none}
+.bankStudio,.bankSpalten,.bankLinks,.bankRechts{display:flex;flex-direction:column;min-height:0;gap:10px;flex:1;min-width:0}
+.bankStudio{font:600 14px/1.35 Text,sans-serif;color:var(--paper)}
+.bankStudioKopf{display:flex;align-items:center;gap:12px}
+.bankStudioKopf h3{font-size:clamp(20px,3.5vh,36px);margin-right:auto;overflow-wrap:anywhere}
+.bankStudioKopf button{width:auto;flex:none}
+.bankStudioKopf .bankAktion{color:var(--tinte);background:var(--gold)}
+.bankSpalten{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);gap:16px}
+.bankTisch{
+ flex:1;min-height:140px;position:relative;
+ background:linear-gradient(90deg,#dcf4e920 1px,transparent 1px),linear-gradient(#dcf4e920 1px,transparent 1px),#759084;
+ background-size:24px 24px;box-shadow:inset 0 0 30px #10272166
+}
+.bankTisch canvas{width:100%;height:calc(100% - 44px);display:block;touch-action:none;cursor:grab}
+.bankTisch canvas:active{cursor:grabbing}
+.bankRegler{display:flex;justify-content:center;gap:4px}
+.bankRegler button{width:auto;padding:4px 10px;min-width:40px;background:#152928}
+.bankRegler .bankZentrum{width:120px}
+.bankVergleich,.bankTeile label,#sortiment .bankStudio label{
+ display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;gap:4px
+}
+.bankVergleich,#sortiment .bankStudio .bankVergleich{color:var(--mint);grid-template-columns:1fr 60%}
+.waffenbank .bankStudio select,#hofShop.waffenbank .bankStudio select{
+ width:100%;max-width:100%;min-height:34px;font:600 14px/1.2 Text,sans-serif;
+ text-align:left;padding:4px 6px;overflow:hidden;text-overflow:ellipsis
+}
+.bankStudio table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.bankStudio td{padding:3px 6px;text-align:right;overflow-wrap:anywhere}
+.bankStudio tr:nth-child(odd){background:#1b2c30}
+.bankStudio td:first-child{text-align:left;color:#a4c4c2}
+.bankStudio tr:first-child td{vertical-align:bottom}
+.bankStudio td:nth-child(2){color:var(--gold)}
+.bankStudio tr:first-child{color:var(--mint);border-bottom:1px solid var(--linie)}
+.bankTeile{min-height:0;overflow-y:auto;scrollbar-width:thin;flex:1;padding-right:3px}
+.bankTeile label{border-bottom:1px solid var(--linie);padding-block:5px;overflow-wrap:anywhere}
+.bankTeile label span{color:#b8d6d2}
+.bankTeile label.bankGeändert span{color:var(--gold)}
+.bankRechts{background:#182a2d;padding:10px}
+.bankHinweis{color:#abcac5}
+.bankSumme:not(:empty){border-top:1px solid var(--linie);padding-top:8px;color:var(--gold)}
+@media(min-width:1121px){
+ #hofShop .bank:not(.bankPrüfung) .bankBild img{height:clamp(42px,calc(36dvh - 207px),130px)}
+ #hofShop .bank:not(.bankPrüfung) .bankPlätze button{min-height:0;padding:4px}
+ #hofShop .bank:not(.bankPrüfung) .bankWahl h3{font-size:clamp(21px,2vw,30px)}
+}
+@media(max-width:1120px){
+ .bankFilter .bankFavoriten span{display:none}
+ .bankFilter output{display:none}
+ .bankFilter button{padding-inline:8px}
+ #hofShop.waffenbank #quittung{max-width:none;right:auto}
+}
+@media(max-width:940px){
+ .bankFilter select{max-width:20%}
+ .bankStudio{font-size:12px}
+ .bankSpalten{gap:8px}
+ .bankStudio td{padding:2px}
+}
+@media(max-width:760px){
+ .bankFilter{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.32fr) 38px}
+ .bankFilter input{grid-column:1/3}
+ .bankFilter .bankReset{grid-column:3/5}
+ .bankFilter:has(.bankSchnell[hidden]) .bankGeld{grid-column:1/3}
+ .bankFilter :is(.bankGeld,.bankSchnell){font-size:14px;padding-inline:2px}
+ .bankFilter .bankFavoriten{font-family:sans-serif}
+ .bankFilter select,#hofShop.waffenbank .bankFilter select{max-width:100%;width:100%;min-height:32px;padding:3px}
+ .bankFilter .bankSort,.bankFilter .bankUmbau,.bankFilter .bankSammlung{font-size:12px}
+ #hofShop .bankFilter output{display:none}
+ #hofShop.waffenbank .row{gap:4px}
+ .bank:not(.bankPrüfung) .bankBefehle{grid-column:1/-1;grid-row:4}
+ .bank:not(.bankPrüfung) .bankWahl .bankMerken{height:31px;min-height:31px;font:20px sans-serif;padding:2px}
+ .bank:not(.bankPrüfung) .bankInfo{min-height:31px;display:flex;align-items:center}
+ .bank:not(.bankPrüfung) .bankStudioStart{grid-column:1/-1}
+ #hofShop .bank:not(.bankPrüfung) .bankStudioStart{grid-column:auto}
+ .bankStudio{overflow:auto}
+ .bankStudioKopf{position:sticky;top:0;background:var(--tinte);z-index:1;gap:6px}
+ .bankStudioKopf button,.bankVorlagen button{padding:4px;font-size:16px}
+ .bankSpalten{display:flex;flex:none}
+ .bankRechts,.bankLinks{flex:none}
+ .bankTisch{flex:none;height:230px}
+ .bankTeile{overflow:visible}
+}
+@media(max-height:550px){
+ .bank:not(.bankPrüfung) .bankPreis{display:flex}
+ .bank:not(.bankPrüfung) .bankPreis strong{font-size:17px}
+ .bank:not(.bankPrüfung) #hofPreis{display:none}
+ .bank:not(.bankPrüfung) .bankInfo{min-height:31px}
+ .bank:not(.bankPrüfung) .bankMerken{min-height:30px;height:30px;font-size:19px}
+ .bank:not(.bankPrüfung) .bankWahl button{min-height:32px;height:32px;padding:3px;font-size:15px}
+ .bankFilter button,.bankFilter select,#hofShop.waffenbank .bankFilter select{width:auto;max-width:20%;font-size:13px;min-height:31px}
+ .bankFilter .bankFavoriten span,.bankFilter output{display:none}
+ .bankStudio{overflow:auto}
+ .bankSpalten{display:grid;flex:none;grid-template-columns:1fr 1fr}
+ .bankTisch{flex:none;height:200px}
+ .bankTeile{overflow:visible}
+ .bankStudioKopf{position:sticky;top:0;background:var(--tinte);z-index:1}
+}
+@media(max-height:550px) and (max-width:760px){
+ .bank:not(.bankPrüfung) .bankWahl{grid-template-columns:1.3fr 1fr 1fr}
+ .bank:not(.bankPrüfung) .bankBefehle{grid-row:auto;grid-column:1/3}
+ .bank:not(.bankPrüfung) .bankPreis{display:none}
+ .bank:not(.bankPrüfung) .bankStudioStart{grid-column:auto}
+ .bankFilter select{width:auto;max-width:20%}
+ .bankFilter .bankReset{flex:none}
+}

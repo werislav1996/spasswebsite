@@ -9,6 +9,7 @@ import {sicht51,dauer51} from './anzeige-spuren.js'
 import {waermeVisier,nachtVisier} from './swiss-waerme.js'
 import {sensor} from './spezial120.js'
 import {werkhofStart} from './werkhof.js'
+import {hofMenue} from './werkhof-menue.js'
 import {blick as hofBlick} from './werkhof-luft.js'
 import {baueWerkhof} from './world-werkhof.js'
 import {werkhofAnzeige} from './werkhof-anzeige.js'
@@ -155,7 +156,7 @@ async function boot(){
  function unlock(){controls.unlock()}
  function clear(probe=false){
   labor.ende(probe)
-  if(s.hof)hofUI.schliessen(false)
+  if(s.hof){einsatz.sichern(s);hofUI.ende()}
   flushBook();controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
   $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending','fernstation','predator');dialog(null)
  }
@@ -185,7 +186,7 @@ async function boot(){
  }
  function retry(){
   if(s.probe53){labor.neu();return}
-  if(s.hof){überleben();return}
+  if(s.hof){nochmal();return}
   if(s.duel){logbook.rematch(s);return}
   if(s.drill){begin(prepareTrial(fresh(null,true),s.drill.id));return}
   if(s.practice){trainingStart(s.schwer142?'schwer':trainingsplatz(s));return}
@@ -224,7 +225,7 @@ async function boot(){
  function report(){
   if(s.hof){
    controls.flush();unlock();audio.pause(true);strip.reset();$('game').hidden=true
-   dialog('hofEnde');hofUI.bilanz(s);return
+   dialog('hofEnde');hofUI.bilanz(s);einsatz.bilanz(s);return
   }
   if(s.sw){controls.flush();unlock();audio.pause(true);strip.reset();$('game').hidden=true;swiss.bericht(s);return}
   if(shift.report(s)){controls.flush();unlock();audio.pause(true);strip.reset();$('game').hidden=$('skip').hidden=true;return}
@@ -235,11 +236,12 @@ async function boot(){
   $('report').querySelector('p').textContent=s.op==='depot'&&s.flags.weiterfahrt?'Die Neun hält am Hardturm. Die falschen Zeitungen bleiben im Wagen.':m.result
   $('score').textContent=score(s)+'\n'+fileRun(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
  }
- function überleben(){begin(werkhofStart(newGame()))}
+ function überleben(optionen){begin(werkhofStart(newGame(),undefined,optionen))}
+ function nochmal(){überleben({stufe:s.hof.stufe,...s.hof.modus})}
  function menu(fokus){
   const quelle=s.hof?'survival':s.sw?'swissman':s.practice?'practice':s.op||s.mode==='paused'?'sonder':null
   clear();s=newGame();s.mode='title';selectMap();checkpoint=null;unlock();audio.pause(true)
-  $('menu').hidden=false;$('game').hidden=true;sonder.aktuell()
+  $('menu').hidden=false;$('game').hidden=true;sonder.aktuell();einsatz.aktuell()
   const ziel=typeof fokus==='string'?fokus:quelle
   if(ziel==='secondShift')sonder.gruppen(ziel)
   else if(ziel)$(ziel)?.focus()
@@ -334,6 +336,7 @@ async function boot(){
   $('reloadGraphics').hidden=false
  }
  addEventListener('pagehide',e=>{
+  if(s.hof)einsatz.sichern(s)
   flushBook()
   if(e.persisted)return
   exiting=true
@@ -347,7 +350,8 @@ async function boot(){
  const swiss=swissMenue({begin,menu,dialog,state:()=>s})
  const sonder=sondermenue(dialog,begin,swiss)
  const shift=secondShift({begin,menu,dialog})
- const hofUI=werkhofAnzeige(()=>s,controls,pad,emit)
+ const einsatz=hofMenue(begin,überleben)
+ const hofUI=werkhofAnzeige(()=>s,controls,pad,emit,{pause:()=>{pause();dialog(null)},resume})
  touchLayout(controls,dialog)
  // Die Wiedergabe hat eine eigene Effektgruppe. Die Originalwelt
  // bleibt pausiert und behält auch ihre flüchtigen Partikel und Spuren.
@@ -398,7 +402,7 @@ async function boot(){
   }
  })
  const on=(id,fn)=>$(id).addEventListener('click',fn)
- on('survival',überleben);on('hofNeu',überleben);on('hofHeim',menu)
+ on('survival',()=>überleben());on('hofNeu',nochmal);on('hofHeim',menu)
  on('archiveClose',sonder.aktuell)
  on('new',()=>launch(null,!!load()))
  on('no',keepProgress);on('yes',()=>launch(replaceOp))
@@ -447,7 +451,7 @@ async function boot(){
    e.preventDefault();skip();return
   }
   if(e.code!=='Escape')return
-  if($('hofShop').open)return
+  if($('hofShop').open||$('hofKarte80')?.open||$('hofPlan80').open)return
   if(swiss.escape()||shift.escape()){e.preventDefault();return}
   if(!$('gruppen').hidden){$('gruppenZurueck').click();return}
   if(!$('erstausgabe').hidden){$('erstZurueck').click();return}
@@ -491,6 +495,7 @@ async function boot(){
  function emit(e){
   if(s.probe53)labor.event(s,e)
   if(s.hof){
+   if(e.type==='hofPause'){einsatz.abschluss(s);return}
    if(e.type==='hofShop'){hofUI.öffnen();return}
    if(e.air){audio.waffenton(e,s.t);return}
    if(['say','save','extraSave','swissSave','storySave','collect','cutting','discovery','motif','werkhofEintritt'].includes(e.type))return
@@ -719,7 +724,7 @@ async function boot(){
   }
   if(!s.hof)playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
-  if(s.mode==='title'){if(!$('bench')?.open&&!$('arsenal').open&&!$('einsatzplan').open){s.t+=delta;render(delta)}return}
+  if(s.mode==='title'){if(!$('hofPlan80').open&&!$('bench')?.open&&!$('arsenal').open&&!$('einsatzplan').open){s.t+=delta;render(delta)}return}
   options.mobile=controls.mobile()
   spurProfil52(s,options)
   fallProfil(s,options)
@@ -733,7 +738,7 @@ async function boot(){
    if(aktionsmenü(input))return
    if(!s.hof){playtest?.sample(s);if(!s.sw)countTime(s)}
    if(s.sw?.n===2&&!s.sw.evidence)klotenBlick(s,projektion,innerWidth/innerHeight,options.fov,lag-dt<dt-1e-8)
-   if(s.hof)input.hofDt=hofDt
+   if(s.hof){input.hofDt=hofDt;einsatz.sichern(s)}
    const luft=s.hof?.luft
    if(options.blutverlust)s.blutverlust51=true
    else if(s.blutverlust51)delete s.blutverlust51

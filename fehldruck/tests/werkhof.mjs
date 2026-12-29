@@ -9,6 +9,7 @@ import {GUNS,maxReserve} from '../weapons.js'
 import {config,fitsSlot,validConfig} from '../ausruestung.js'
 import {move,path,dist,eyes,clear,stand,face} from '../space.js'
 import {werkhofStart,hofEingabe,hofSchritt,hofAuftrag,starten,rest,bestwelle} from '../werkhof.js'
+import {wellenziel} from '../werkhof-erfolg.js'
 import {plan,platz,typen,verzeichnis,fern} from '../werkhof-wellen.js'
 import {punkt,tore,routen,plaetze,aggregat} from '../werkhof-plan.js'
 import {katalog,angebot,buchen,station} from '../werkhof-handel.js'
@@ -19,6 +20,7 @@ import {checkpoint} from '../progress.js'
 const dt=1/120,stumm=()=>{},neu=(n=1,seed=31)=>{
  const s=werkhofStart(newGame(),seed)
  Object.assign(s.hof,{welle:n,plan:plan(seed,n)})
+ wellenziel(s.hof)
  return s
 }
 const ort=(s,x,z,y=0)=>Object.assign(s.p,{x,y,z,ground:true,vy:0,yaw:0})
@@ -138,7 +140,7 @@ for(const id of modelle){
  h.zeit++;ort(s,1.9,8);assert.equal(station(s).key,'reparatur');h.shop='reparatur'
  h.geld=600;assert(!buchen(s,'reparatur'));h.hp=802
  assert(buchen(s,'reparatur'));assert.equal(h.hp,952);assert(!buchen(s,'reparatur'))
- h.zeit++;assert(buchen(s,'reparatur'));assert.equal(h.hp,1000);assert.equal(h.geld,0)
+ h.zeit++;assert(buchen(s,'reparatur'));assert.equal(h.hp,1000);assert.equal(h.geld,204)
  h.zeit++;h.geld=900;h.hp=100;starten(s);assert(!buchen(s,'reparatur'));assert.equal(h.geld,900)
 }
 {

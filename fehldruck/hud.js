@@ -272,7 +272,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   $('game').classList.toggle('paveFlug',s.sw?.seat==='heli'&&s.sw.ride.paveVersion===3)
   $('game').classList.toggle('dachstation',s.sw?.n===3&&!!s.sw.seat)
   $('game').classList.toggle('predator',amPult(s))
-  update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+'</span>')
+  update('health','<b>+</b> '+p.hp+' <span>⬡ '+p.armor+(s.hof?.versorgung.helm?' · Helm '+s.hof.versorgung.helm:'')+'</span>')
   $('salvage').hidden=ammoUntil<=t||s.mode!=='play'||!!s.w.inspect
   const info=karte(s.w,s.w.slot)
   const nummer=s.practice?'':reihe.map(j=>'<i class="'+(j===s.w.slot?'aktiv':s.w.slots[j]?'':'leer')+'">'+slotNumber(j)+'</i>').join('')+' '

@@ -338,7 +338,7 @@ export function input(getState,getOptions,pause){
   if(e.target.closest('#reserve')){e.preventDefault();send(e,'slowPress');return}
   if(e.target.closest('#goal')){e.preventDefault();send(e,'guide');return}
   if(e.target.closest('#cyclePrompt')){e.preventDefault();send(e,'cycleFocus');return}
-  if(e.target.closest('#pause,#radio7,#sofort,#hofWelle'))return
+  if(e.target.closest('#pause,#radio7,#sofort,#hofWelle,#hofKarteTaste'))return
   if(wheel.open()&&e.target.closest('#radleiste'))return
   let button=e.target.closest('[data-key]')
   if(!mobile&&e.pointerType==='touch'&&e.target===canvas&&amBug(getState())&&!wheel.open()){

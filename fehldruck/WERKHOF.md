@@ -2,13 +2,38 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
+## Werkhof 8.0
+
+| Teil | Bedienung und Regeln |
+| --- | --- |
+| 8.0a · Abrechnung | Jeder Kauf und jede Gutschrift erzeugt einen Posten. Die Bilanz trennt Gegner, Wellen, Aufträge, Verkäufe und Ausgaben. |
+| 8.0b · Anzeigen | Neben der Minikarte stehen HQ-Zustand, Gegnerzahl und Guthaben. Gleichartige Trefferprämien erscheinen kurz als Summe. Die Wellenbilanz zeigt Prämien und Ausgaben. |
+| 8.0c · Werkbank | Suche in allen 142 Modellen, wähle eine der 14 Klassen oder sortiere nach Preis, Name, Kaliber oder Schaden. Ein Stern merkt das Modell auch für das Arsenal. |
+| 8.0d · Einkauf | Vergleiche zwei Modelle, drehe und vergrössere die 3D-Ansicht, stelle die Teile zusammen und prüfe das Restguthaben. Du kannst ein Sparziel setzen und den letzten Kauf erneut aufrufen. |
+| 8.0e · Versorgung | Wechsle am Schrank mit **Versorgung** zu Munitionspaketen, Sanitätsmaterial, Helm, Platten, Weste und Sprengmitteln. Munition richtet sich nach der aktiven Waffe. |
+| 8.0f · Taktik | **L**, die Ansichtstaste am Controller oder die Minikarte öffnen die grosse Karte und pausieren den Einsatz. Minikarte und Gegnerpunkte lassen sich einzeln umschalten. Die Vorschau nennt die nächste Angriffsrichtung. |
+| 8.0g · Verteidigung | In der Pause wählst du am Schrank den HQ-Eingang für Barrikade, Mine oder Steinwächter. Zwei Zusatzrahmen erhöhen das Maximum auf 1’300. Das verstärkte Gehäuse senkt Sabotageschaden auf 55. Kühlung und Datenlink helfen gegen die Flugabwehr. |
+| 8.0h · Einsatzplan | Wähle Leicht, Normal oder Schwer. Optional verkürzt du die Pausen auf zehn Sekunden und erhöhst das Angriffstempo oder streichst die automatische Heilung. **Weiter** lädt die letzte gesicherte Pause am HQ. |
+
+### Aufträge und Abrechnung
+
+In fünf Wellen wechseln sich Bodenabschüsse, eine Serie ohne erlittenen Schaden, Luftunterstützung, Saboteure und unterschiedliche Waffen ab. Jeder erfüllte Auftrag gibt einmalig 100 bis 325 Cr. Ab Welle 10 erscheint der Korrektor alle fünf Wellen. In jeder zehnten Welle hat er zusätzliche Lebenspunkte und fordert bei halber Gesundheit einmal Verstärkung aus dem gemeinsamen Kontingent an.
+
+Die ersten 1’000 Cr zählen zum Startguthaben. Abschüsse, Prämien und Verkäufe erhöhen die Einnahmen. Der Saldo ist Startguthaben plus Einnahmen abzüglich Ausgaben. Mit der Feldmontage **U** gelten dieselben Teilepreise wie im Schrank. Die Abbuchung erfolgt beim Einbau. Standardteile und Bediengriffe wie Zoom oder Feuerwahl kosten nichts. Beim Verkauf erhältst du einmalig die Hälfte des bezahlten Grundpreises, abgerundet auf ganze Credits. Dienstpistole, Gratisfund und Umbauten haben keinen Rückkaufswert.
+
+### Fortsetzen
+
+Der direkte Start bleibt auf Normal. Im **Einsatzplan** lassen sich beide Zusatzregeln kombinieren. Ein neuer Lauf ersetzt die vorige Sicherung mit seiner ersten abgeschlossenen Welle. Während der Pause aktualisieren Einkäufe und das Sparziel die Sicherung. Nach einer Niederlage kannst du zur Sicherung zurückkehren oder mit den gewählten Regeln neu starten.
+
+Beim Laden beginnt eine volle Pause am HQ. Erhalten bleiben Ausrüstung, Munitionsvorräte, Guthaben, Schutz, HQ-Ausbau, Stellungen, Flare-Bestand, Sensorwahl und die Waffenuhren der Fluggeräte. Flugkameras schliessen, mobile Geräte sind wieder im Gepäck, laufende Geschosse und Gegner der letzten Welle entfallen. Der Einsatzbericht nennt die Abschüsse pro Waffe und schlüsselt die Kasse auf. Bestleistungen gelten pro Schwierigkeitsgrad über alle Zusatzregeln.
+
 ## Die erste Welle
 
 Wähle **Überleben → Einsatz starten**. Im Erdgeschoss der Disposition steht das beschädigte Funkaggregat hinter dem Tresen. Es hat 1’000 Punkte. Du hast eine SIG Sauer P226, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
 
 - **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung beider Hauptplätze, der Seitenwaffe und des taktischen Geräteplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
 - **Ostwand** · Am Leitstand wählst du jederzeit mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
-- **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Nach 2,5 Sekunden ungestörter Arbeit in Reichweite mit freier Sicht verliert das HQ 85 Punkte. Nach einer Welle hast du 20 Sekunden Zeit. Für 300 Credits reparierst du bis zu 150 Punkte. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
+- **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Nach 2,5 Sekunden ungestörter Arbeit in Reichweite mit freier Sicht verliert das HQ 85 Punkte. Nach einer Welle hast du 20 Sekunden Zeit. Die Reparatur kostet 2 Credits pro fehlendem Punkt, höchstens 300 Credits für 150 Punkte pro Vorgang. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
 
 Für besiegte Gegner erhältst du je nach Rolle 50, 75, 150 oder 350 Credits. Für jede abgeschlossene Welle gibt es zusätzlich 200 plus 25 mal die Wellennummer. Vor dem ersten Schützenpanzer liegt bei Geldmangel und fehlender geeigneter Bewaffnung einmalig ein kostenloser Werfer am Schrank bereit.
 
@@ -28,7 +53,7 @@ AC-130 und Predator stehen schon vor der ersten Welle zur Verfügung. Du kannst 
 
 Öffne im Archiv **Arsenal** oder am Waffenschrank **F**. Die Werkbank zeigt die Seitenansichten der 142 Grundmodelle. Wähle zwischen 14 Klassen, etwa Pistolen, Revolvern, MPs, Gewehren, DMRs, Snipern, Schrotflinten, LMGs und MGs. Granatwerfer und Raketenwerfer haben eigene Gruppen. Zu den Sonderwerfern gehören PIAT, Haftwerfer und Handmörser. Akimbo und Umbauten bleiben beim jeweiligen Grundmodell.
 
-Im Arsenal führen die Aktionen direkt zur 3D-Werkstatt und zum Schiessstand. Im Schrank siehst du den Preis, die passenden Plätze und die vorhandene Ausrüstung. Wenn du einen belegten Platz ersetzen möchtest, bestätigst du den Tausch gesondert. Auffüllen erhält alle Anbauten. Ein neues Modell wird in der Serienausstattung ausgegeben.
+Im Arsenal führen die Aktionen direkt zur 3D-Werkstatt und zum Schiessstand. Im Schrank siehst du den Preis, die passenden Plätze und die vorhandene Ausrüstung. Wenn du einen belegten Platz ersetzen möchtest, bestätigst du den Tausch gesondert. Auffüllen erhält alle Anbauten. Neue Modelle erhältst du in der Serienausstattung oder mit deinem bestätigten Umbau.
 
 ## Wege durch den erweiterten Hof
 
@@ -46,7 +71,7 @@ Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im
 ## Navigation und Zustand
 
 - `index.html` bei `#actions`, `main.js` bei `dialog`, `launch`, `keepProgress` und `menu`. SWISSMAN liest die Reihenfolge aus `swiss-reihenfolge.js`, einschliesslich 7 → 13 → 8. `sondermenue.js` zeigt Erstausgabe, Zweite Schicht und Einzeleinsätze. Die entsprechenden Quellen sind `names`, `folge` in `schicht-orte.js` und `editions` in `extras.js`. Die Einzelmissionen bleiben Hochhaus, Tramdepot, Güterhafen, Posttunnel und Banktresor.
-- `werkhof.js` bei `werkhofStart`, `hofEingabe`, `hofAuftrag`, `hofSchritt` und `rest`. Der Zustand liegt in `s.hof` innerhalb der vorhandenen Schleife in `main.js` und `mission.js`. Aktive Sekunden kommen aus der Bildzeit, die Bewegungsphysik aus den Simulationsschritten. Der Lauf hat weder Kampagnen-ID noch Missionskontrollpunkt. Nur die beste **vollständig überstandene** Welle wird unter `nassfutter.fehldruck.werkhof.v1` gespeichert. Bei blockiertem Speicher bleibt sie in der Sitzung.
+- `werkhof.js` bei `werkhofStart`, `hofEingabe`, `hofAuftrag`, `hofSchritt` und `rest`. Der Zustand liegt in `s.hof` innerhalb der vorhandenen Schleife in `main.js` und `mission.js`. Aktive Sekunden kommen aus der Bildzeit, die Bewegungsphysik aus den Simulationsschritten. Der Lauf hat weder Kampagnen-ID noch Missionskontrollpunkt. Die beste **vollständig überstandene** Welle bleibt unter `nassfutter.fehldruck.werkhof.v1`. `werkhof-stand.js` verwendet daneben die Schlüssel `nassfutter.fehldruck.werkhof.stand.v1` und `nassfutter.fehldruck.werkhof.best.v1`. Bei blockiertem Speicher gelten Stand und Rekorde nur in der Sitzung. Defekte Daten werden verworfen.
 - `werkhof-plan.js` definiert die 240 × 190 m grosse Spielfläche, vier Angriffsrichtungen mit je zwei Bodenwegen, vier Dachrouten, die Kanalwache und sechs Lichtschranken. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen.
 - `werkhof-handel.js` bei `angebot` und `buchen`, `werkhof-luft.js` bei `startLuft`, `blick`, `luftSchritt` und `endeLuft`. Die Bordsteuerung verwendet `swiss-bord.js`. `werkhof-anzeige.js` und `werkhof.css` stellen Einkauf, Warnungen, Zeit und Ergebnis dar.
 

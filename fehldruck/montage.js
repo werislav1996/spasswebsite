@@ -1,3 +1,5 @@
+import {umbauPreis} from './werkstatt-bank-preise.js'
+import {credits} from './werkhof-kasse.js'
 import {belegung128} from './arsenal128.js'
 import {kammern128,seiten128} from './mechanik128.js'
 import {handVorrat,zentral} from './arsenal112-mechanik.js'
@@ -6,7 +8,7 @@ import {rolle} from './waffenrollen.js'
 import {modulVorrat138} from './arsenal138.js'
 import {loadTypes,loadName,effectOf,reserveOf} from './munition.js'
 import {unterTypen,unterVorrat,unterName} from './unterlauf.js'
-import {hauptPatrone as cartridge,changeReason,current,hauptSpec as weaponSpec,variantFor,commitConfig,resetTrigger,planGun,planConfig,capacity,ladezeit} from './weapons.js'
+import {hauptPatrone as cartridge,changeReason,current,makeGun,hauptSpec as weaponSpec,variantFor,commitConfig,resetTrigger,planGun,planConfig,capacity,ladezeit} from './weapons.js'
 import {istTrommel,config,doppeltrommel,groups,setConfig,slotNumber,validConfig,waehleTeil,muendungsText} from './ausruestung.js'
 import {ansichten,sichtbareTeile} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
@@ -139,7 +141,10 @@ export function materialausgabe(state,controls,emit,wechsel){
   root.classList.toggle('schiene',row.options.length>5)
   root.classList.toggle('mehrzeilig',row.options.length>4)
   root.style.setProperty('--spalten',Math.ceil(row.options.length/4)<Math.ceil(row.options.length/3)?4:3)
-  const problem=plan.reason||(g.load!==original.load&&changeReason(ziel,serie,g.load))
+  const hof=state().hof
+  const preis=hof&&ziel?umbauPreis(config(aktiv),config(ziel),config(makeGun(g.id))):0
+  q('[data-action=ok]').firstChild.data=preis?'Umbau · '+credits(preis)+' ':'Übernehmen '
+  const problem=plan.reason||(preis&&preis>hof.geld?'Es fehlen '+credits(preis-hof.geld):'')||(g.load!==original.load&&changeReason(ziel,serie,g.load))
   freigabe=!problem
   const stand=x=>(x.akimbo||handVorrat(x,'L')?'L '+handVorrat(x,'L')+' | R ':'')+handVorrat(x,'R')+
    (x.zweitMag!=null?' + '+x.zweitMag:'')+' / '+reserveOf(x)

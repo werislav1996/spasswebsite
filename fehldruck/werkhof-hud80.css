@@ -1,0 +1,140 @@
+/* Feste Bereiche halten die Schaltflächen beim Eintreffen von Buchungen ruhig. */
+#game.werkhof #hofHud,#hofKarte80{--gold:#ffcf76;--grund:#101e23f5;--linie:#405559;--warn:#ff987c}
+#game.werkhof #hofHud{
+ --mini:clamp(110px,16vh,170px);--wert:clamp(22px,3.4vh,36px);--legende:clamp(11px,1.48vh,15px);
+ grid-template-columns:auto minmax(0,1fr);gap:3px 5px;align-items:start;width:max-content;
+ font:700 var(--legende)/1.25 Text,sans-serif;font-variant-numeric:tabular-nums;color:var(--paper)
+}
+#hofInstrumente{display:contents}
+#hofKarteTaste{
+ grid-column:1;grid-row:1/5;position:relative;padding:0;width:var(--mini);background:var(--grund);
+ border:1px solid var(--linie);color:var(--mint);font-size:calc(1.3 * var(--legende));
+ text-align:center;pointer-events:auto;touch-action:manipulation
+}
+#hofKarteTaste span{display:block;padding:3px}
+#hofKarteTaste canvas{width:100%;display:block}
+#hofKarteTaste:has(canvas[hidden]){width:auto;min-height:30px;padding:0 5px}
+#hofKarteTaste:hover{border-color:var(--mint)}
+#game.touch:not(.hofLuft) #hofKarteTaste{min-width:min(68px,var(--mini))}
+.hofStand,#hofSystem,#hofHud .hofBefehle,#hofHud #hqAlarm,#hofBerichte{grid-column:2}
+.hofStand{grid-row:1;display:flex;border:1px solid var(--linie);background:var(--grund);max-width:100%;white-space:nowrap}
+.hofStand>div{padding:5px clamp(7px,1.2vw,15px);display:grid;align-content:center;gap:1px;text-align:center}
+.hofStand>div+div{border-left:1px solid var(--linie)}
+.hofStand small{font-size:var(--legende);color:#bfd2d1;letter-spacing:.04em}
+.hofStand b{font:var(--wert)/1 Block}
+.hofStand .hofBasis{color:var(--mint)}
+.hofStand .hofBasis b{font-size:calc(.74 * var(--wert))}
+.hofBasis i{display:block;height:5px;background:#536265}
+.hofBasis i i{background:currentColor}
+.hofStand .hofBasis.kritisch,#hofBerichte #hofGefahr,#hofBerichte #hofBoss,#hofBuchungen .ausgabe{color:var(--warn)}
+.hofStand .hofGeld{border-left:3px solid var(--gold);background:#1a292c;color:var(--gold);text-align:left}
+.hofGeld small,#hofBerichte #hofSparziel,#hofBerichte #hofWellenende{color:var(--gold)}
+#hofGuthaben{font-size:calc(var(--wert) * 1.22);text-transform:uppercase}
+#hofSystem{grid-row:2;white-space:pre;background:var(--grund);color:var(--mint);padding:2px 7px}
+#hofHud .hofBefehle{grid-row:3}
+#hofHud #hqAlarm{grid-row:4}
+#hofBerichte{grid-row:5;display:grid;justify-items:start;gap:2px;max-width:min(100%,36vw)}
+#hofBerichte>div:not(#hofBuchungen),#hofBuchungen div{padding:3px 8px;background:var(--grund);border-left:2px solid currentColor}
+#hofBerichte div:empty{display:none}
+#hofBerichte #hofLetzte,#hofBuchungen,#hofTreffer{color:var(--mint)}
+#hofBuchungen{display:grid;justify-items:start;gap:2px;font-size:1.17em}
+@keyframes hofEinblendenA{from{transform:translateY(4px);background:#36504f}}
+@keyframes hofEinblendenB{from{transform:translateY(4px);background:#36504f}}
+@media(prefers-reduced-motion:no-preference){
+ #hofBuchungen .buchungA{animation:hofEinblendenA .26s ease-out}
+ #hofBuchungen .buchungB{animation:hofEinblendenB .26s ease-out}
+}
+
+/* Freier Mittelstreifen zwischen den Instrumenten von Predator und AC-130. */
+#game.werkhof.hofLuft #hofHud{grid-template-columns:auto auto;max-width:42vw}
+.hofLuft :is(.hofStand,#hofSystem,#hqAlarm,#hofBerichte){grid-column:1/-1!important}
+.hofLuft #hofKarteTaste{grid-row:3;justify-self:end}
+.hofLuft #hofSystem{padding:1px 6px}
+.hofLuft #hofBerichte{justify-items:center;text-align:center;max-width:100%}
+.hofLuft :is(#hofAuftrag,#hofSparziel){display:none}
+#game.hofLuft #anflug{top:calc(var(--safe) + 124px)}
+#game.werkhof.touch #health,.touch #game.werkhof #health{top:calc(var(--safe) + var(--abstand80,170px))}
+@media(max-height:650px),(max-width:900px),(pointer:coarse){
+ #game.werkhof #hofHud{--wert:19px;--legende:11px;--mini:86px}
+ .hofStand>div{padding:3px 7px}
+ #game.werkhof #hofHud :is(#sofort,#hofWelle,#hqAlarm){font-size:14px;padding:4px 7px}
+ #game.werkhof #hofHud button{min-height:30px}
+ #game.werkhof{--abstand80:106px}
+ #game.hofLuft #anflug{top:110px}
+}
+@media(max-height:510px),(max-width:620px){
+ #game.werkhof #hofHud{--mini:68px;--legende:10px;--wert:17px;gap:2px 3px;left:7px;top:6px;max-width:calc(100% - 64px)}
+ #game.werkhof.hofLuft #hofHud{left:50%;max-width:47vw}
+ .hofStand>div{padding:2px 5px}
+ .hofStand .hofGeld{border-width:2px}
+ .hofStand .hofBasis b{font-size:12px}
+ .hofBasis i{height:3px}
+ #hofHud #hofKarteTaste{font-size:12px}
+ #hofHud #hofKarteTaste span{padding:2px}
+ #game.werkhof #hofHud :is(#sofort,#hofWelle,#hqAlarm){font-size:12px;padding:3px 5px}
+ #game.werkhof #hofHud #hqAlarm{max-width:100%}
+ #hofBerichte{max-width:100%}
+ #hofBerichte>div:not(#hofBuchungen),#hofBuchungen div{padding:1px 4px}
+ #hofBuchungen{font-size:11px}
+ #game.werkhof{--abstand80:72px}
+ #game.werkhof.touch #health,.touch #game.werkhof #health{padding:3px 2px;font-size:18px;left:7px;max-width:68px}
+ #game.hofLuft #anflug{top:95px}
+ #game.werkhof.hofLuft.hofPredator #hofHud{top:58px;max-width:79vw}
+}
+@media(max-height:510px){
+ #hofBerichte #hofAuftrag,#hofBerichte #hofSparziel,#hofBuchungen>div+div{display:none}
+ #game.werkhof.hofLuft.hofPredator #hofHud{top:5px;max-width:46vw}
+}
+@media(max-width:620px) and (max-height:510px){
+ #game.werkhof.hofLuft.hofPredator #hofHud{top:50px}
+}
+@media(max-height:350px){
+ #game.werkhof #hofHud{--mini:63px}
+ #game.werkhof.touch #health{top:78px;font-size:16px;max-width:63px;padding:1px 2px}
+}
+@media(max-width:530px){
+ #game.werkhof.hofLuft:not(.hofPredator) #hofHud{top:45px;max-width:90vw}
+ #game.hofLuft #anflug{top:140px}
+ #game.werkhof.touch #armament,.touch #game.werkhof #armament{top:calc(var(--safe) + 150px)}
+}
+@media(max-width:357px){
+ #game.werkhof #hofHud{--mini:51px;--wert:16px}
+ #game.werkhof.touch #health{font-size:15px;max-width:51px}
+ #game.werkhof #hofGuthaben{font-size:17px}
+ .hofStand>div{padding-inline:3px}
+ .hofStand small{letter-spacing:0}
+}
+
+/* Pausierte Karte mit getrennt schaltbaren Symbolen. */
+#hofKarte80{
+ color:var(--paper);background:#101e23;border:1px solid var(--linie);padding:clamp(7px,2vh,20px);
+ width:min(1000px,96vw);height:min(740px,94dvh);margin:auto;overflow:hidden
+}
+#hofKarte80[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(6px,1.6vh,15px)}
+#hofKarte80::backdrop{background:#070b0dc9}
+#hofKarte80 :is(header,footer){display:flex;gap:8px;align-items:center;justify-content:space-between}
+#hofKarte80 h2{font-size:clamp(22px,5vh,38px)}
+#hofKarte80 small{font-size:clamp(11px,1.7vh,15px);color:var(--gold)}
+#hofKarte80 button{background:var(--paper);color:var(--ink);padding:6px 12px;min-height:37px;font-size:clamp(15px,2.75vh,21px)}
+#hofKarte80 button[aria-pressed]{background:#35484b;color:var(--paper)}
+#hofKarte80 button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+#hofKarte80 footer{justify-content:center}
+.hofPlan{display:grid;grid-template-columns:minmax(0,1fr) clamp(190px,28%,280px);min-height:0;gap:12px}
+.hofPlan canvas{width:100%;height:100%;min-height:0;object-fit:contain;background:#101c20;border:1px solid var(--linie)}
+.hofPlan section{overflow-y:auto;touch-action:pan-y;font:600 clamp(13px,2vh,17px)/1.4 Text,sans-serif}
+.hofPlan section>div{padding:7px 0;border-bottom:1px solid var(--linie)}
+.hofPlan section small{display:block;margin-bottom:3px}
+.hofLegende b{display:inline-block;width:2.4em;text-align:center;color:var(--gold)}
+.hofLegende p:first-of-type b,.hofLegende .hofSchutz b,#hofStand80{color:var(--mint)}
+.hofLegende p:nth-last-child(-n+2) b,#hofMeldung80.alarm{color:var(--warn)}
+@media(max-width:585px) and (orientation:portrait){
+ .hofPlan{grid-template-columns:1fr;grid-template-rows:minmax(0,min(77vw,43dvh)) minmax(0,1fr)}
+}
+@media(max-height:530px),(max-width:530px){
+ #hofKarte80 button{padding:4px 6px;font-size:16px}
+ #hofKarte80 h2{font-size:24px}
+ #hofKarte80 section{font-size:14px}
+ #hofKarte80{padding:7px}
+ .hofPlan{gap:6px}
+ .hofPlan section>div{padding:4px}
+}

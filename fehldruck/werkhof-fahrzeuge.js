@@ -26,7 +26,7 @@ export function fahrzeug(id,n,tor='Nord'){
  const [x,z,y=0]=kurs(v)[0];Object.assign(v,{x,y,z});kontur(v)
  return v
 }
-export function wagenTreffer(s,id,schaden,waffe,at,emit,load,bord=false){
+export function wagenTreffer(s,id,schaden,waffe,at,emit,load,bord=false,quelle=waffe){
  const v=s.hof.wagen.find(q=>q.id===id&&q.hp>0)
  if(!v||!(schaden>0))return
  const turm=at.y>v.y+1.92
@@ -38,7 +38,7 @@ export function wagenTreffer(s,id,schaden,waffe,at,emit,load,bord=false){
  }
  v.hp=Math.max(0,v.hp-schaden);v.hit=s.hit=s.t
  if(!v.hp){
-  v.speed=0;v.zielt=false;s.stats.kills++
+  v.hofWaffe=quelle;v.speed=0;v.zielt=false;s.stats.kills++
   sound(emit,'explode',at);emit({type:'boom',pos:at,klasse:3,id:'wrack',ball:3})
  }
 }

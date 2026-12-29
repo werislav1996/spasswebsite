@@ -59,7 +59,7 @@ export function plan(seed,n){
  const schwer=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]===150&&!fern(id))
  const budget=Math.max(0,Math.floor(menge/5)-pflicht.filter(id=>verzeichnis[id][2]>=150).length)
  return {seed,n,menge,pflicht,normal,schwer,budget,haupt,limit:Math.min(18,5+n),richtung:richtungen[haupt],
-  titel:n%10===0?'Grossangriff':n%5===0?'Schwerer Vorstoss':pflicht.includes('tank')?'Panzer':pflicht.includes('apc')?'Schützenpanzer':''}
+  titel:n%10===0?'Boss · Korrektor':n%5===0?'Schwerer Vorstoss':pflicht.includes('tank')?'Panzer':pflicht.includes('apc')?'Schützenpanzer':''}
 }
 // Direkter Zugriff auf einen einzelnen Platz. Der Plan bleibt auch bei Welle 100 000 klein.
 export function platz(p,k){

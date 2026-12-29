@@ -1,3 +1,4 @@
+import {helmschutz} from './werkhof-schutz.js'
 import {impuls53} from './impuls53.js'
 import {installation142,anlagentreffer142,wasserlauf142,lichtverlust142} from './installation142.js'
 import {wurfwind142,wetterSicht142} from './wetter142.js'
@@ -190,6 +191,11 @@ export function hurt(s,amount,src,emit){
  }
  amount=Math.round(amount*(s.difficulty==='easy'?.65:s.difficulty==='hard'?1.28:1))
  if(!verwundbar(s))amount=0
+ if(s.hof&&amount>0){
+  amount=helmschutz(s,amount,src)
+  const a=s.hof.aufgabe
+  if(amount>0&&a?.art==='serie'&&!a.fertig)a.wert=0
+ }
  const armor=Math.min(amount,p.armor)
  p.armor-=armor;p.hp=Math.max(0,p.hp-amount+armor);p.hurt=s.t;p.from=face(p,src)
  sound(emit,'hurt')
@@ -274,7 +280,11 @@ export function injure(s,e,amount,at,id,emit,options={}){
   emit({type:'kopf',at:copy(at),target:e.id,helm:löst,brand:!!options.brand,
     explosiv:!!options.explosive,dir:e.impactYaw})
  }
- if(s.hof){e.sabotage=0;delete e.ruft}
+ if(s.hof){
+  e.sabotage=0;delete e.ruft
+  if(options.hofWaffe)e.hofWaffe=options.hofWaffe
+  else if(player&&!options.thermal&&id!=='fall')e.hofWaffe=id
+ }
  e.hit=s.t;markiereImpuls(e,{...options,kopf:speziell});e.zone=kopf?'head':grob(zone,at,e,pose)
  e.direction=seite(zone)||Math.sign(Math.abs(side)>.11?side:Math.sin(face(e,options.source||p)-e.yaw))||1
  if(e.assisting!=null||e.rescuedBy!=null)releasePair(s,e)

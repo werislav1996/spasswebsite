@@ -1,0 +1,77 @@
+#hofShop.versorgung80{
+ --gold:#ffcf77;--feld:#24363b;--linie:#456166;
+ background:#0f1b1f;color:var(--paper);border:1px solid var(--linie);
+ width:min(1020px,97vw);height:min(630px,94dvh);max-width:none;max-height:none;
+ padding:clamp(12px,1.6vw,24px);grid-template-rows:auto auto minmax(0,1fr);
+ gap:12px;overscroll-behavior:contain;touch-action:pan-x pan-y
+}
+#hofShop.versorgung80::backdrop{background:#061016bd}
+#hofShop.versorgung80 .row{border-bottom:2px solid #70b29f;gap:8px;padding-bottom:8px}
+#hofShop.versorgung80 .row button{min-height:38px}
+#hofShop.versorgung80 h2{font:clamp(26px,4.8vh,42px)/1 Block;margin-right:auto}
+#hofShop.versorgung80 #hofZeit{background:none;padding:0;color:var(--gold);font:700 13px/1.2 monospace;border:0;position:static;text-transform:none}
+#hofShop.versorgung80 #quittung{display:none}
+#hofShop.versorgung80 :is(button,select){
+ font:19px/1.1 Block;border:1px solid var(--linie);color:var(--paper);background:var(--feld);min-width:0;padding:8px 12px
+}
+#hofShop.versorgung80 button:hover:enabled{color:white!important;background:#426061!important}
+#hofShop.versorgung80 :is(button,select):focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#hofShop.versorgung80 button[aria-pressed=true]{background:var(--mint);color:#112222}
+#hofBedarf{display:grid;grid-template-columns:minmax(180px,23%) 1fr;gap:14px;min-height:0;font:600 15px/1.3 Text,sans-serif}
+#hofBedarf nav,#hofBedarf section{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+#hofBedarf nav,.bedarfListe{overflow:auto;overscroll-behavior:contain;scrollbar-color:#759c97 #15262a;scrollbar-width:thin}
+#hofBedarf nav button{display:flex;align-items:center;gap:10px;min-height:46px}
+#hofBedarf svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;flex:none}
+#hofBedarf header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--gold);padding:4px 0 10px}
+#hofBedarf label{white-space:nowrap}
+#hofBedarf .bedarfListe{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start}
+#hofBedarf .bedarfListe button{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-height:100px;overflow-wrap:anywhere}
+#hofBedarf .bedarfListe small,#hofBedarf #bedarfKauf small{font:600 13px/1.25 Text,sans-serif;color:inherit;text-transform:none}
+#hofBedarf .bedarfListe strong{padding-top:5px;color:var(--gold);font:700 14px/1.1 monospace;text-transform:none}
+#hofBedarf .bedarfListe .bedarfFehlt strong{color:#ffbeab}
+#hofBedarf .bedarfListe button[aria-pressed=true] strong{color:#413b16}
+#hofBedarf .bedarfListe button:hover strong{color:white}
+#hofBedarf footer{display:grid;grid-template-columns:1fr minmax(180px,29%);gap:10px;align-items:center;border-top:1px solid var(--linie);padding-top:10px}
+#hofBedarf footer b{display:block;color:var(--mint);font:21px/1.2 Block}
+#hofBedarf footer p{margin:4px 0;font:14px/1.25 Text,sans-serif;text-transform:none}
+#hofBedarf output{color:var(--gold);font-size:14px}
+#hofBedarf #bedarfKauf{min-height:62px;background:var(--gold);color:#142328;text-align:center}
+#hofBedarf #bedarfKauf:disabled{background:var(--feld);opacity:1;color:#ffc3ae;pointer-events:none}
+#hofBedarf #bedarfKauf:focus-visible{outline:2px solid white;outline-offset:1px}
+#hofBedarf #bedarfKauf small{display:block;margin-top:4px}
+@media(max-width:850px),(max-height:600px){
+ #hofShop.versorgung80{width:100vw;height:100dvh;padding:10px;gap:6px}
+ #hofShop.versorgung80 h2{font-size:23px}
+ #hofShop.versorgung80 button,#hofShop.versorgung80 select{font-size:16px;padding:6px 8px}
+ #hofBedarf{gap:8px;font-size:13px;grid-template-columns:165px minmax(0,1fr)}
+ #hofBedarf nav button{min-height:38px;gap:6px}
+ #hofBedarf .bedarfListe{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hofBedarf .bedarfListe button{min-height:74px;gap:3px}
+ #hofBedarf .bedarfListe strong{font-size:13px;padding:0}
+ #hofBedarf header,#hofBedarf footer{padding:3px 0}
+ #hofBedarf footer{grid-template-columns:1fr minmax(138px,30%)}
+ #hofBedarf footer b{font-size:17px}
+ #hofBedarf footer p,#hofBedarf output{font-size:12px}
+}
+@media(max-width:620px){
+ #hofBedarf{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ #hofBedarf nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #hofBedarf nav button{justify-content:center;overflow-wrap:anywhere;min-height:34px;padding:5px 3px;font-size:15px}
+ #hofBedarf nav button:last-child{grid-column:span 3}
+ #hofBedarf svg{display:none}
+ #hofShop.versorgung80 #hofZeit{font-size:11px}
+ #hofBedarf label{font-size:0}
+ #hofBedarf select{max-width:100%}
+ #hofBedarf footer{grid-template-columns:1fr;gap:4px}
+ #hofBedarf #bedarfKauf{min-height:40px}
+ #hofBedarf #bedarfKauf small{display:inline;margin-left:10px}
+}
+@media(max-height:400px),(max-width:620px) and (max-height:540px){
+ #hofShop.versorgung80{grid-template-rows:auto auto minmax(215px,1fr);padding:6px;gap:4px}
+ #hofShop.versorgung80 .row{padding-bottom:3px}
+ #hofShop.versorgung80 #hofZeit{font-size:11px}
+ #hofBedarf{grid-template-rows:1fr;grid-template-columns:minmax(90px,22%) minmax(0,1fr)}
+ #hofBedarf nav{display:flex}
+ #hofBedarf nav button{overflow-wrap:anywhere;justify-content:center;text-align:center;padding:4px}
+ #hofBedarf svg{display:none}
+}

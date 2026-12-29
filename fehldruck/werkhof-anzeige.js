@@ -3,8 +3,11 @@ import {bordRahmen,bordRadius,bordVisier,bordInfo} from './swiss-fernstand.js'
 import {treffersignal} from './swiss-trefferbild.js'
 import {resetTrigger} from './weapons.js'
 import {waffenschrank} from './werkstatt-schrank.js'
-import {buchen} from './werkhof-handel.js'
-import {rest,bestwelle,starten} from './werkhof.js'
+import {hofAnzeige80} from './werkhof-hud80.js'
+import {versorgung} from './werkhof-versorgung.js'
+import {credits} from './werkhof-kasse.js'
+import {buchen,reparaturPreis} from './werkhof-handel.js'
+import {rest,starten} from './werkhof.js'
 import {startLuft,endeLuft,ladezeit,blick,fussgegner} from './werkhof-luft.js'
 import {aggregat,stationen} from './werkhof-plan.js'
 import {dist,face,angle,clear,eyes,clamp,smokeFree} from './space.js'
@@ -21,18 +24,48 @@ function status(h,id){
  return name[id]+' · '+(a?.art===id?'aktiv':wieder>h.zeit+1e-8?'lädt '+sek(wieder-h.zeit):'bereit')
 }
 function meldung(h){
- const alarm=h.hp<350?'HQ KRITISCH':''
- const gefahr=h.schaden>h.zeit?'HQ −85 · '+h.drohung:h.gefahr>h.zeit?'Sabotage · '+h.drohung:
-  h.warnBis>h.zeit?h.meldung:h.wagen.some(v=>v.zielt)?'Beschuss · Fahrzeug':h.fund?'Werfer im HQ · kostenlos':''
+ const alarm=h.hp<h.maxHp*.35?'HQ KRITISCH':''
+ const gefahr=h.schaden>h.zeit?'HQ −'+h.schadenWert+' · '+h.drohung:h.gefahr>h.zeit?'Sabotage · '+h.drohung:
+  h.warnBis>h.zeit?h.meldung:h.phase==='pause'&&h.standHinweis?h.standHinweis:h.wagen.some(v=>v.zielt)?'Beschuss · Fahrzeug':h.fund?'Werfer im HQ · kostenlos':''
  return alarm&&gefahr?alarm+' · '+gefahr:alarm||gefahr
 }
-export function werkhofAnzeige(state,controls,pad,emit){
+export function werkhofAnzeige(state,controls,pad,emit,karte){
  const shop=$('hofShop')
  const schrank=waffenschrank($('sortiment'),state,kauf,schliessen)
- function start(s){schrank.start();anzeigen(s)}
+ const instrumente=hofAnzeige80(state,controls,emit,karte)
+ const bedarf=versorgung($('hofBedarf'),state,emit)
+ let nachschub=false,nr=0,ton=0
+ function start(s){
+  nr=s.hof.konto.nr;ton=0
+  schrank.start();instrumente.start(s);anzeigen(s)
+ }
+ function ende(){schliessen(false);instrumente.ende()}
+ function umschalten(an){
+  nachschub=an
+  shop.classList.toggle('versorgung80',an)
+  shop.classList.toggle('waffenbank',!an)
+  $('sortiment').hidden=an
+  text('hofMehr',an?'Waffen':'Versorgung')
+  text('hofTitel',an?'Versorgung':stationen.schrank.text)
+  text('quittung','');shop.scrollTop=0
+  if(an)bedarf.öffnen()
+  else{bedarf.schliessen();schrank.öffnen()}
+ }
+ $('hofMehr').onclick=()=>{if(shop.open&&state().hof?.shop==='schrank')umschalten(!nachschub)}
+ function kassenton(h){
+  if(nr===h.konto.nr)return
+  const bon=h.konto.posten.findLast(p=>p.nr>nr&&['welle','aufgabe'].includes(p.art))
+  const p=bon||h.konto.posten.at(-1)
+  nr=h.konto.nr
+  if(!p||!bon&&ton>h.zeit)return
+  ton=h.zeit+.11
+  emit({type:'sound',name:bon?'hofBonus':p.betrag<0?'hofMinus':'hofPlus'})
+ }
  function schliessen(lock=true){
   const s=state()
   if(shop.open)shop.close()
+  if(nachschub)bedarf.schliessen()
+  nachschub=false;shop.classList.remove('versorgung80','kampf80','waffenbank')
   if(!s.hof)return
   s.hof.shop=null;s.hof.sperre=true
   controls.flush();pad.freeze();resetTrigger(s.w)
@@ -43,25 +76,26 @@ export function werkhofAnzeige(state,controls,pad,emit){
   if(shop.open||!key)return
   controls.flush();controls.unlock();pad.freeze()
   text('hofTitel',stationen[key].text)
+  $('hofMehr').hidden=key!=='schrank'
   $('sortiment').hidden=key!=='schrank';$('luftwahl').hidden=key!=='pult'
   $('hofReparatur').hidden=key!=='reparatur'
   shop.classList.toggle('waffenbank',key==='schrank')
   text('quittung','');shop.showModal();shop.scrollTop=0
-  if(key==='schrank')schrank.öffnen()
+  if(key==='schrank')umschalten(false)
   anzeigen(s)
   if(key==='schrank')return
   const fokus=key==='pult'?$('predatorTaste'):$('hofReparatur')
   ;(fokus.disabled?$('hofZu'):fokus).focus()
  }
- function kauf(k,platz){
+ function kauf(k,platz,teile){
   const s=state()
-  if(!shop.open||!buchen(s,k,platz))return false
-  emit({type:'sound',name:'latch'})
+  if(!shop.open||!buchen(s,k,platz,teile))return false
+  kassenton(s.hof)
   if(k==='reparatur'){text('quittung','Aggregat instand gesetzt');anzeigen(s)}
   return true
  }
  $('hofReparatur').onclick=()=>kauf('reparatur')
- $('hofZu').onclick=()=>{if(state().hof?.shop!=='schrank'||!schrank.zurück())schliessen()}
+ $('hofZu').onclick=()=>{if(nachschub||state().hof?.shop!=='schrank'||!schrank.zurück())schliessen()}
  shop.oncancel=e=>{if(!e.defaultPrevented){e.preventDefault();schliessen()}}
  shop.onkeydown=e=>{if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()}
  for(const art of Object.keys(name))$(art+'Taste').onclick=()=>{
@@ -73,15 +107,12 @@ export function werkhofAnzeige(state,controls,pad,emit){
  function anzeigen(s){
   const h=s.hof,a=h.luft,kampf=h.phase==='welle'
   if(shop.open&&!h.shop)schliessen()
+  instrumente.anzeigen(s);kassenton(h)
   $('game').classList.toggle('hofLuft',!!a)
   const sensor=a?.art==='predator'
   $('game').classList.toggle('hofPredator',sensor)
   const richtung=kampf?'':(h.plan.titel?h.plan.titel+' · ':'')+h.plan.richtung+' · '+sek(h.bis-h.zeit)
-  const zeile='Welle '+h.welle+' · '+rest(s)+' Gegner  /  HQ '+h.hp+' / 1000  ·  '+h.geld+' Cr'
   const pad=eingabeart==='pad',mobil=controls.mobile()
-  const optik=a?(a.waerme?'IR':'Tag')+(mobil?'':pad?' [X]':' [R]'):''
-  text('wellenText',a?'Welle '+h.welle+' · HQ '+h.hp+' · '+optik:zeile)
-  text('versorgung',status(h,'predator')+'   /   '+status(h,'ac'))
   const warnung=meldung(h)
   text('hqAlarm',warnung);$('hqAlarm').hidden=!warnung
   $('sofort').hidden=kampf&&!a
@@ -90,35 +121,36 @@ export function werkhofAnzeige(state,controls,pad,emit){
   const taste=mobil?'':pad?a?'A · ':'LT + ↑ · ':a?'F · ':'H · '
   text('sofort',a?taste+'Verlassen':richtung+'  /  '+taste+'Welle starten')
   if(!shop.open)return
-  text('hofZeit',zeile+' · '+(richtung||'Angriff')+(warnung?' · '+warnung:''))
+  shop.classList.toggle('kampf80',kampf)
+  const zeile=(kampf?'Angriff läuft · ':'')+'Welle '+h.welle+' · '+rest(s)+' Gegner · HQ '+h.hp+'/'+h.maxHp+' · '+credits(h.geld)
+  text('hofZeit',[zeile,richtung||h.plan.richtung,warnung].filter(Boolean).join(' · '))
   if(h.shop==='pult')for(const art of Object.keys(name)){
    const b=$(art+'Taste')
    b.disabled=false
    text(b.id,status(h,art)+(art==='ac'?' · 25 / 40 / 105 mm':' · Nachladen 2 s'))
   }
   if(h.shop==='reparatur'){
-   $('hofReparatur').disabled=kampf||h.geld<300||h.hp===1000||h.zeit<h.kasse
-   text('hofReparatur',kampf?'Nur in Pausen':h.hp===1000?'HQ intakt':'+'+Math.min(150,1000-h.hp)+' HQ · 300 Cr')
+   const kosten=reparaturPreis(h)
+   $('hofReparatur').disabled=kampf||h.geld<kosten||!kosten||h.zeit<h.kasse
+   text('hofReparatur',kampf?'Nur in Pausen':!kosten?'HQ intakt':'+'+kosten/2+' HQ · '+credits(kosten))
   }
-  if(h.shop==='schrank')schrank.aktualisieren()
+  if(h.shop==='schrank')(nachschub?bedarf:schrank).aktualisieren()
  }
  function bilanz(s){
   const h=s.hof
-  schliessen(false)
+  ende()
   $('game').classList.remove('hofPredator','hofLuft')
   $('hofEnde').querySelector('h2').textContent=h.ursache
-  $('hofEnde').querySelector('p').textContent='Überstanden · '+h.fertig+'   /   Erreicht · '+h.welle+
-   '\nAbschüsse · '+s.stats.kills+'   /   Verdient · '+h.verdient+' Cr\nHQ · '+h.hp+' / 1000   /   Bestwelle · '+bestwelle()
   $('hofNeu').focus()
  }
- return {start,öffnen,schliessen,anzeigen,bilanz}
+ return {start,öffnen,schliessen,anzeigen,bilanz,ende}
 }
 export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  const u=s.hof,a=u.luft,x=w/2,y=h/2,hell='#a9ffed',gelb='#ffd070'
  if(!a){
   if(dist(s.p,aggregat)>10)marker({...aggregat,y:4.55},true,'HQ')
   if(!u.shop&&s.w.aim<.35&&dist(s.p,aggregat)<10)for(const [k,q] of Object.entries(stationen)){
-   if(k==='reparatur'&&u.hp===1000||dist(s.p,q)<2.6)continue
+   if(k==='reparatur'&&u.hp>=u.maxHp||dist(s.p,q)<2.6)continue
    const b=project({...q,y:2.35})
    if(b.visible&&clear(s,eyes(s.p),{...q,y:2.35},.18)&&Math.hypot(b.x-x,b.y-y)>48)text(q.text,b.x,b.y,16,hell)
   }

@@ -1,3 +1,4 @@
+import {stellungsbild} from './werkhof-stellungsbild.js'
 import {smokeFree} from './space.js'
 import {gasClear} from './wirkung.js'
 import {fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
@@ -391,7 +392,7 @@ export function baueWerkhof(scene){
   }
  }
  box(59,20,-119,12,40,10,blau,6)
- const kulisse=umgebung(k)
+ const kulisse=umgebung(k),einbauten=stellungsbild(k)
  k.finish()
  const modelle=new Map(),spuren=[],achse=new T.Vector3(0,0,1),richtung=new T.Vector3()
  let abwehr
@@ -425,6 +426,7 @@ export function baueWerkhof(scene){
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
   luftbild(s)
+  einbauten(s)
   k.uniforms.luftsicht.value=s.hof.luft?.art==='ac' ? .24 : s.hof.luft ? .64 : 1
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
   for(const q of modelle.values())q.root.visible=false

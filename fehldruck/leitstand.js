@@ -62,6 +62,7 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
  }
  function open(){
   const s=state()
+  if(s.hof&&s.mode==='play'&&!s.hof.shop&&!document.querySelector('dialog[open]')){$('hofKarteTaste')?.click();return}
   if(s.hof||s.mode!=='play'||s.practice||s.duel||s.sw||radio.open||document.querySelector('dialog[open]'))return
   pause();dialog(null)
   choices.forEach((el,j)=>el.classList.toggle('gesperrt',!!blocked(s,commands[j][0])))
@@ -145,7 +146,10 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   if(!dir&&now>menuAt)dir=Math.abs(axes[1])>.55?Math.sign(axes[1])*2:Math.abs(axes[0])>.55?Math.sign(axes[0]):0
   if(dir)menuAt=now+204
   const bank=document.querySelector('dialog.waffenbank[open]')
-  if(bank?.open){
+  if($('hofKarte80')?.open){
+   if(edge(8)||edge(9)||edge(1))$('hofKarteZu').click()
+   else if(dir||edge(0))navigate(dir,edge(0),false)
+  }else if(bank?.open){
    const fach=edge(5)?1:edge(4)?-1:0
    if(dir||fach||edge(0)||edge(1))bank.dispatchEvent(new CustomEvent('werkbank',{
     detail:{dir,fach,ok:edge(0),zurueck:edge(1)}
