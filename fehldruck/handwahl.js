@@ -1,5 +1,6 @@
 // Nur die Wahl der Bedienart gehört zum Exemplar. Ein gehaltener Abzug
 // oder eine ausstehende Salve gehört zur aktuellen Eingabe, nie zum Save.
+import {handVorrat} from './arsenal112-mechanik.js'
 const zustaende=new WeakMap()
 const neu=()=>({gehalten:false,leer:false,folge:0,bis:-1})
 export function resetHaende(w){zustaende.delete(w)}
@@ -39,7 +40,7 @@ export function abzug(w,g,i,t,dt,laeuft,anzahl,blockiert,schuss,leer){
    a.bis=Math.max(t+.082,frei+.012)
   if(laeuft||t+1e-7<frei||!(a.bis+1e-7>=t||auto||a.folge))continue
   a.bis=-1
-  const n=links?g.left:g.mag
+  const n=handVorrat(g,h)
   if(!n||blockiert(h)){
    if(!a.leer)leer(h,!!n)
    a.leer=true;a.folge=0

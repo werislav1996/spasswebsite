@@ -106,7 +106,12 @@ for(const id of modelle){
   schuesse++
   speichern();warten()
   if(canPair(id)&&barrel===sdModelle[id][0]){
-   montiere({...c,akimbo:true})
+   const paar=waehleTeil(g,'akimbo',true)
+   if(id==='double'){
+    assert(!validConfig(g,null,{...c,akimbo:true}))
+    assert.deepEqual(paar,{...c,akimbo:true,barrel:'short',schaft:'none'})
+   }else assert.deepEqual(paar,{...c,akimbo:true})
+   montiere(paar)
    assert(g.left>0,id)
    paare++
   }
@@ -116,5 +121,5 @@ for(const id of modelle){
 }
 for(const [id,v] of [['mp','kurz'],['mp','kurier'],['pistol','match'],['carbine','sturm']])
  for(const barrel of Object.keys(sdProfile))assert(!validConfig({id},v,{...config({id},v),barrel}))
-assert.deepEqual([ids.length,profile,gesperrt,paare],[78,166,142*4-166,18])
+assert.deepEqual([ids.length,profile,gesperrt,paare],[78,166,142*4-166,29])
 console.log({modelle:ids.length,profile,gesperrt,staende,schuesse,paare})

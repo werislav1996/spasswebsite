@@ -3,8 +3,8 @@
 import {arsenal63} from './arsenal63-profile.js'
 
 export const art100=id=>arsenal63[id]?.art
-// Bei den neuen Trommeln bleibt B zum Vorspannen bzw. Weiterdrehen frei.
-export const handtaste=id=>art100(id)&&id!=='rsh12'&&id!=='judge'
+// B bleibt für Fokus, Laufwahl, Feuerwahl und Trommelaktionen frei.
+export const handtaste=id=>art100(id)&&!['rsh12','judge','chronos','lemat','ppsh','thompson'].includes(id)
 export const einzeln100=id=>['lever','tube','pump','cylinder'].includes(art100(id))
 export const huelsen100=id=>id==='billard'||id==='martini'||['cylinder','cassette'].includes(art100(id))
 export const handgriff100=id=>id==='luchs'||id==='martini'||['lever','pump','bolt','manual','strip','cylinder','cassette'].includes(art100(id))

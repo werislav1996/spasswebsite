@@ -4,7 +4,7 @@ import {alt47} from './arsenal63-liste.mjs'
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import * as W from '../weapons.js'
-import {groups,canPair,capacity,config,validConfig,setConfig} from '../ausruestung.js'
+import {groups,canPair,capacity,config,validConfig,setConfig,paarConfig} from '../ausruestung.js'
 import {klappbar,schalldaempfer} from '../werkstatt-teile.js'
 import {suppressorLength,suppressorSize,laserOffset} from '../arms-punkte.js'
 import {setRounds} from '../munition.js'
@@ -141,7 +141,7 @@ for(const id of ['p90','vector','mp7','bizon','uzi','mp5','mp']){
 }
 for(const id of ids.filter(canPair)){
  assert(schalldaempfer.includes(id))
- const {s,g,b,draw}=neu(id,{akimbo:true,muzzle:'suppressor',silencer:true})
+ const {s,g,b,draw}=neu(id,{...paarConfig(id,{...config({id}),akimbo:true,muzzle:'suppressor'}),silencer:true})
  const links=rig.scene.getObjectByName(id+'-L')
  let abstand=Infinity
  for(let i=0;i<124;i++){

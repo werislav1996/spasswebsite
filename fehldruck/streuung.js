@@ -2,10 +2,17 @@
 // addieren sich die Varianzen von Ladungsmitte und einzelnem Korn.
 import {mitLaser,schlittenFaktoren,wirksamerSchaft} from './werkstatt-teile.js'
 import {vec} from './space.js'
+import {handVorrat} from './arsenal112-mechanik.js'
 import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
 const q90=Math.sqrt(2*Math.log(10))
-const paar={rsh12:2.54,axe:2.06,judge:1.88,alien:1.44,af2011:2.1,g18:1.65,b93:1.59,mp7:1.73,pistol:1.5,compact:1.53,revolver:1.59,eagle:1.9,mp:1.69,mp5:1.65,uzi:1.8}
+// Gegenüber dem Einzelmodell steigt die Abweichung je Hand. Der enge
+// Grundkegel der P210 bleibt erhalten, schwere Paare verlangen mehr Ruhe.
+const paar={
+ p210:1.42,c96:1.63,vp9:1.46,cop357:1.85,gyrojet:1.64,calico:1.72,chronos:1.51,
+ p90:1.81,vector:1.88,bizon:1.85,ppsh:2.02,thompson:2.08,mp40:1.76,
+ sw500:2.48,rhino:1.62,lemat:1.97,shockwave:2.14,double:2.25,
+ rsh12:2.54,axe:2.06,judge:1.88,alien:1.44,af2011:2.1,g18:1.65,b93:1.59,mp7:1.73,pistol:1.5,compact:1.53,revolver:1.59,eagle:1.9,mp:1.69,mp5:1.65,uzi:1.8}
 const folge={steinwaechter:.5,gletscher:.1,metalstorm:.37,alpenblick:.01,gotthard:.93,murmeltier:.12,m2:1.1,chronos:.28,tomahawk:.44,intervention:1.1,alien:.16,snake:.54,rsh12:1.58,af2011:1.06,judge:.64,nitro:1.67,m14ebr:1.09,pkm:.86,stgw57:.81,g11:.47,fmg9:.52,mp9:.59,sw500:1.47,
  g18:.69,b93:.42,p90:.41,vector:.37,mp7:.51,bizon:.49,scar:.77,aug:.43,famas:.61,g36c:.48,vss:.41,spas:.67,aa12:.89,m60:.79,mg42:1.13,automatik:1.08,repetier:.48,pistol:.25,compact:.38,eagle:1.42,revolver:.39,mp:.47,mp5:.32,uzi:.77,sg550:.34,akm:.85,carbine:.56,lmg:.65,gatling:.55,quad:0,rotation:1.16}
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -46,7 +53,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const aim=(1-(pair?.32:id==='gatling'?.42:id==='lmg'?.61:.93)*a)*(precision?1-.78*smooth(w.focus||0):1)
  const charge=spec.pellets>1
  const base=spec.spread*.515*(id==='gatling'?1+1.45*smooth(((g.temp||0)-.35)/.65):1)
- const cone=charge?base*(id==='pump'?.86:id==='double'&&g.fireMode==='both'&&g.mag>=2?1.13:1)*(1-.16*a):0
+ const cone=charge?base*(id==='pump'?.86:id==='double'&&g.fireMode==='both'&&handVorrat(g,hand)>=2?1.13:1)*(1-.16*a):0
  const center=charge?base*(.20+plume*.8)*factor*(1-.46*a):
    cocked?0:base*aim*factor*(1+plume)*(precision?1+2.65*(1-a):1)*(id==='lever'&&g.alt?2.15:1)
  const sigma=Math.hypot(cone,center)
@@ -61,7 +68,7 @@ export function naechste(s){
  const set=[]
  for(const hand of g.akimbo?[g.turn,g.turn==='L'?'R':'L']:['R']){
   const l=hand==='L'
-  if(g.akimbo&&(!(l?g.left:g.mag)||muzzleBlocked(s,hand)))continue
+  if(g.akimbo&&(!handVorrat(g,hand)||muzzleBlocked(s,hand)))continue
   const frei=Math.max(s.t,w.ready||0,w.lowerUntil||0,g.akimbo?g.nextAt||0:0,(g.under?.active?g.under.ready:l?g.leftFireAt:g.fireAt)||0)
   // Eine bereits laufende Salve löst an der Verschlussgrenze aus.
   // Ohne vorgemerkten Abzug bleibt der Erholungsverlauf direkt ablesbar.

@@ -23,7 +23,11 @@ function entladen(w){
   g.chamberLoads.fill(null)
  }
  if(huelsen100(g.id)||['double','revolver','gl','flare','sechser','sw500','rsh12','judge','nitro'].includes(g.id))g.spent=n
- if(g.akimbo&&(['revolver','rsh12','judge'].includes(g.id)||huelsen100(g.id)))g.leftSpent=n
+ if(g.akimbo&&g.id==='sw500'){
+  g.leftChambers.fill('spent')
+  g.leftChamberLoads.fill(null)
+ }
+ if(g.akimbo&&(['revolver','rsh12','judge','double','sw500'].includes(g.id)||huelsen100(g.id)))g.leftSpent=n
  supplies(w,true)
 }
 

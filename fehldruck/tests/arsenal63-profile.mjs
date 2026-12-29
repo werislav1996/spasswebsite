@@ -58,14 +58,14 @@ for(const [i,id] of neu16.entries()){
  assert.equal(a.preis,preise[i]);assert(buchen(hof,id));assert.equal(hof.hof.geld,0)
  assert.deepEqual(hof.w.slots[a.slot],g)
  assert.deepEqual([0,1,2].map(j=>fitsSlot(id,j)),[paar.includes(id)||kurz.includes(id),!kurz.includes(id),!kurz.includes(id)])
- assert.equal(canPair(id),paar.includes(id))
+ assert.equal(canPair(id),paar.includes(id)||kurz.includes(id))
  assert.equal(canLaser(id),[...paar,'svd','c96','ksg','g28','m14ebr'].includes(id))
  assert.deepEqual(fireModes(id),id==='pkm'?['auto']:id==='ksg'?['pump']:id==='g11'?['single','burst','auto']:automatik.includes(id)?['single','auto']:['single'])
  assert.equal(g.fireMode,fireModes(id)[0])
  assert.equal(g.support,id==='s18'?'bipod':'none')
  assert.equal(c.optic,optiken[i].split(' ')[0])
  assert.deepEqual(werte('optic'),optiken[i].split(' '))
- const zusaetze={fmg9:[36],svd:[10],m14ebr:[60,20],g28:[10],stgw57:[50],mp9:[40,64],g11:[30],pkm:[75]}
+ const zusaetze={s18:[5],fmg9:[36,60,20],svd:[10],m14ebr:[60,20],g28:[10],sg550sn:[50],stgw57:[50,24],mp9:[40,64,15],g11:[30],pkm:[75]}
  assert.deepEqual(werte('magazine').map(magazine=>W.capacity({id,magazine})),[...groessen[i],...zusaetze[id]??[]])
  assert.equal(laeufe(id).map(q=>kennung[q]).join(''),lauf[i])
  assert.equal(muendungen(id).map(q=>q==='suppressor'?'d':q[0]).join(''),mund[i]+(['g11','sw500'].includes(id)?'d':''))

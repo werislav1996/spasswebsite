@@ -8,7 +8,7 @@ import {normalAt} from './environment.js'
 import {flightProfiles} from './flugbahn.js'
 import {koerper} from './impact-pose.js'
 import {focusLeft} from './fokus.js'
-import {anker} from './mechanik136.js'
+import {anker,markenLimit136} from './mechanik136.js'
 import {neu136,zug136} from './arsenal136.js'
 import {abwehrBereit138,abprall136,kamera136,seitenwind136,peilziel142,moerser142} from './spezial136.js'
 
@@ -130,9 +130,9 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
    const e=s.enemies[m.id]
    if(!e||e.hp<=0||(e.generation??0)!==m.generation)return
    const a=koerper(e,t)[m.zone]
-   if(a&&clear(s,auge,a)&&smokeFree(s,auge,a))rahmen(project(a),10,gruen,String(j+1))
+   if(a&&clear(s,auge,a)&&smokeFree(s,auge,a))rahmen(project(a),10,gruen,(m.hand||'')+(j+1))
   })
-  zeile((w.folge136?'FOLGE':'FOKUS')+' · '+liste.length+'/'+Math.min(g.mag,5))
+  zeile((w.folge136?'FOLGE':'FOKUS')+' · '+liste.length+'/'+markenLimit136(g))
  }else if(id==='murmeltier'&&g.geraet142&&!auto){
   const a=g.geraet142,u=raupe138(g)
   zeile('Hülle '+Math.max(0,u.panzer-a.schaden)+' · '+a.rest[g.rounds?.[0]||'normal']+' · '+Math.max(0,Math.ceil(u.limit-a.verbraucht))+' s')

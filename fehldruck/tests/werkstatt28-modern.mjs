@@ -1,4 +1,9 @@
 import {neu12} from './arsenal112-liste.mjs'
+import {neu120} from '../arsenal120.js'
+import {neu128} from '../arsenal128.js'
+import {neu136} from '../arsenal136.js'
+import {neu138} from '../arsenal138.js'
+import {neu142} from '../arsenal142.js'
 // Werkstatt, Schiessstand, bestehende Partien und laufende Wechsel.
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
@@ -23,12 +28,13 @@ const neu={
  tracer:['lmg','m60','mg42','pkm']
 }
 import {acht,neu29a,neu29b,neu29c} from './werkstatt29a-liste.mjs'
-assert.deepEqual(Object.keys(modernisiert),[...acht,...neu12,...neu29a,...neu29b,...neu29c])
-assert.deepEqual(treffer('','modern').sort(),[...acht,...neu12,...neu29a,...neu29b,...neu29c].sort())
+const alleVorlagen=[...acht,...neu142,...neu138,...neu136,...neu128,...neu120,...neu12,...neu29a,...neu29b,...neu29c]
+assert.deepEqual(Object.keys(modernisiert),alleVorlagen)
+assert.deepEqual(treffer('','modern').sort(),alleVorlagen.slice().sort())
 assert.deepEqual(treffer('Modernisiert'),treffer('','modern'))
-assert.equal(new Set(modelle).size,112)
-assert.equal(modelle.filter(canPair).length,20)
-assert.equal(modelle.filter(canLaser).length,74)
+assert.equal(new Set(modelle).size,142)
+assert.equal(modelle.filter(canPair).length,43)
+assert.equal(modelle.filter(canLaser).length,101)
 for(const name of ['Taschenlampe','Licht'])assert.deepEqual(treffer(name),modelle.filter(id=>canLight(id,'kittaktik')))
 for(const name of ['Kombimodul','Laser'])assert.deepEqual(treffer(name),modelle.filter(id=>canLaser(id,'kittaktik')))
 function start(id,profil){
@@ -174,4 +180,4 @@ for(const id of modelle){
  tick(2);lesen()
  assert(!g.silencer)
 }
-console.log('8 Modernisierungen, 18 Munitionsfächer, 74 Lichtmodule, Rückbau, Akimbo und Clip-Ping geprüft.')
+console.log('8 Modernisierungen, 18 Munitionsfächer, 101 Lichtmodule, Rückbau, Akimbo und Clip-Ping geprüft.')

@@ -1,4 +1,4 @@
-"""Die beiden Akimbo-Flinten in der echten WebGL-Werkstatt und am Schiessstand."""
+"""Die fünf Akimbo-Flinten in der echten WebGL-Werkstatt und am Schiessstand."""
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -25,11 +25,13 @@ def pruefen(browser, url, mobil, pfad):
         assert not fehler,fehler
     try:
         p.goto(url,wait_until="domcontentloaded")
+        # Vor dem ersten Klick werden die 3D-Modelle und Shader geladen.
+        p.locator('#menu').wait_for(state='visible',timeout=300000)
         klick('#careerOpen')
         klick('#careerNav [data-page="meister"]')
         karten=p.locator('#careerSheet article')
         namen=karten.locator('strong').all_text_contents()
-        assert len(namen)==len(set(namen))==112
+        assert len(namen)==len(set(namen))==142
         p226=karten.filter(has_text='SIG Sauer P226')
         assert p226.count()==1 and p226.locator('progress').count()==2
         assert 'Akimbo' in p226.inner_text()
@@ -40,9 +42,31 @@ def pruefen(browser, url, mobil, pfad):
         assert p.locator('#benchGun option').count()==37
         p.fill('#benchSearch','')
         klick('[data-katalog="akimbo"]')
-        assert p.locator('#benchGun option').count()==20
+        assert p.locator('#benchGun option').count()==43
+        p.fill('#benchSearch','Akimbo Pistolen')
+        assert p.locator('#benchGun option').count()==17
         p.fill('#benchSearch','Flinten')
-        assert p.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)')==['w1887','hs10']
+        assert p.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)')==['double','w1887','hs10','shockwave','axe']
+        kurz='shockwave' if mobil else 'double'
+        p.select_option('#benchGun',kurz)
+        def teil(key):
+            return p.locator(f'#benchParts [data-part="{key}"]')
+        if mobil:
+            teil('schaft').select_option('draht')
+            teil('zubehoer').select_option('schaft')
+        else:
+            teil('barrel').select_option('long')
+        teil('akimbo').select_option('true')
+        assert teil('schaft').input_value()=='none'
+        assert teil('zubehoer').input_value()=='none' if mobil else teil('barrel').input_value()=='short'
+        assert p.locator('#benchUebernehmen').is_visible()
+        klick('#benchVorschau')
+        assert teil('akimbo').input_value()=='false'
+        assert teil('schaft').input_value()=='draht' if mobil else teil('barrel').input_value()=='long'
+        teil('akimbo').select_option('true')
+        klick('#benchUebernehmen')
+        assert p.locator('#benchSaved').text_content()=='Gespeichert'
+        bild(kurz)
         ident='hs10' if mobil else 'w1887'
         p.select_option('#benchGun',ident)
         p.select_option('#benchParts [data-part="gehaeuse"]','langrahmen')

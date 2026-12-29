@@ -2,6 +2,8 @@
 
 **[SWISSMAN 5.4 · Alle 13 Kapitel und ihre Nebenwege](SWISSMAN-5.4.md)** · Im Einsatzplan zeigt **Nebenwege** den neuen Zugang und eine passende Ausrüstung.
 
+**[Akimbo · 43 Waffenpaare](WAFFEN.md#akimbo)** · Alle Pistolen, Revolver und MPs sowie fünf Flinten lassen sich paarweise führen. Wähle **U → Führung → Akimbo**. **M** wechselt zwischen automatischem Handwechsel und getrennten Abzügen.
+
 **[Feldausrüstung und Drohnen](WAFFEN.md#feldausrüstung-und-schwere-waffen)** · Steinwächter, Gletscher, Metal Storm und Alpenblick findest du in der 3D-Werkstatt unter **Feldausrüstung**. Unter **Üben → Pause → Schwere Waffen** stehen dir zwei Übungshäuser, fahrende Panzer und Helikopter zur Verfügung.
 
 Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermissionen** findest du die **Erstausgabe**, die **Zweite Schicht** und die fünf **Einzeleinsätze**. Jede Gruppe zeigt ihren eigenen Fortschritt. Die Stufe stellst du oben in der Auswahl ein.
@@ -42,7 +44,6 @@ Die **goldene SWISSMAN-Raute** zeigt auch in den Sondermissionen die Richtung, E
 
 [**Arsenal 100 · Die vorherigen 37 Neuzugänge, Fundorte und Meisterschaften**](ARSENAL100.md)
 
-Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **Archiv → 3D-Werkstatt → Akimbo** nach „Flinten“ suchen. **Führung → Akimbo** wählen und am Schiessstand ausprobieren. **M** oder bei den acht neuen Paaren auch **B** wechselt auf getrennte Abzüge. Dann feuern linke und rechte Maustaste unabhängig voneinander.
 
 [**Waffenwerkstatt 3.4–3.7 · Spezialwaffen, Mechanik, Sonderproben und Modellprüfung**](WAFFEN-UPDATE-3.4-3.7.md)
 

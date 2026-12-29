@@ -27,22 +27,22 @@ export function workPose(a,g,w,t,v){
   v.probe=weight*pulse(u,.17,.34,.63,.777);
   switch(id){
   case 'double':{
-    const open=v.open=Math.max(pulse(rp,.14,.292,.731,.839),weight*pulse(u,.24,.359,.641,.735));
+    const open=v.open=Math.max(pulse(rp,.14,.292,.731,.839),g.akimbo?v.pruefen:weight*pulse(u,.24,.359,.641,.735));
     body.rotation.x+=(.051-.163*loading)*open;
-    body.rotation.y+=.462*loading;
-    body.rotation.z-=.18*loading;
+    body.rotation.y+=a.side*.462*loading;
+    body.rotation.z-=a.side*.18*loading;
     body.position.y+=22*open;
     body.position.z-=43*open;
     a.break.rotation.x=-.81*open;
-    a.release.rotation.y=.63*Math.max(pulse(rp,.07,.153,.785,.896),weight*pulse(u,.193,.302,.618,.75));
-    const load=pulse(rp,.368,.68,.68,.844),start=behalten(reload);
+    a.release.rotation.y=.63*Math.max(pulse(rp,.07,.153,.785,.896),g.akimbo?v.pruefen:weight*pulse(u,.193,.302,.618,.75));
+    const load=pulse(rp,.368,.68,.68,.844),start=behalten(reload,a.side<0);
     for(let i=0;i<2;i++){
       const {shell,primer}=a.shells[i],fresh=a.incoming[i];
-      shell.visible=i<g.mag+g.spent&&!(reload&&start<reload.initial&&rp>=.32&&rp<.68);
+      shell.visible=i<g.mag+g.spent&&!(reload&&start<(a.side<0?reload.initialLeft:reload.initial)&&rp>=.32&&rp<.68);
       primer.visible=i>=g.mag;
       shell.position.z=35+(i>=g.mag?21:4)*open;
       fresh.visible=!!reload&&rp>.36&&rp<.68&&i>=start&&i<start+menge(g);
-      fresh.position.set((i?16:-16)-76*(1-load),31+42*(1-load),-21+151*(1-load));
+      fresh.position.set((i?16:-16)-a.side*76*(1-load),31+42*(1-load),-21+151*(1-load));
       fresh.rotation.x=.24*(1-load);
     }
     // Der Rauch steigt auch am aufgeklappten Lauf von der Lippe auf.
@@ -53,7 +53,7 @@ export function workPose(a,g,w,t,v){
       if(a.hot.visible){a.hot.position.z+=ort.z-z;a.hot.position.y+=ort.y-a.height;}
     }
     const x=mp43Abstand(g.barrel);
-    a.flash.position.x=mostRecent?.last&&!mostRecent.alt?-x:x;
+    a.flash.position.x=mostRecent?.lauf===1||mostRecent?.last&&!mostRecent.alt?-x:x;
     if(a.plume.visible)a.plume.position.x=mostRecent?.alt?0:a.flash.position.x;
     if(a.hot.visible)a.hot.position.x=a.flash.position.x;
     a.secondFlash.visible=!!mostRecent?.alt&&a.flash.visible&&
@@ -196,10 +196,10 @@ export function workHands(a,main,off,v,track){
   }
   switch(a.id){
   case 'double':{
-    if(!v.kitGriff)track(off.g,a.break,-23,-19,-108,.05,.18,1.29);
+    if(!v.kitGriff)track(off.g,a.break,-a.side*23,-19,-108,.05,.18,1.29,v.view.pair?loading:1);
     main.thumb.rotation.z-=.74*v.open;
     const insert=pulse(rp,.265,.412,.68,.816);
-    track(off.g,a.incoming[behalten(reload)?1:0],-61,-39,18,.48,-.58,-.29,insert);
+    track(off.g,a.incoming[behalten(reload,a.side<0)?1:0],-a.side*61,-39,18,.48,-.58,-.29,insert);
     track(off.g,a.break,-23,-25,-11,-.09,.38,1.12,weight*pulse(u,.35,.47,.56,.68));
     break;
   }

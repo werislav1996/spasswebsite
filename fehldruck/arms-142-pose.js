@@ -188,7 +188,7 @@ export function hand142(a,g,v,folgen,main,off,track){
   }
   const deckel=Math.max(fassen,hub(p,.009,.062,.178,.254),hub(p,.618,.674,.765,.816))
   const gurt=f.gurt.visible&&v.glied?Math.max(fassen*hub(u,.343,.414,.49,.541),
-   hub(p,.166,.212,.272,.309),hub(p,.525,.563,.627,.69)):0
+   hub(p,.166,.212,.272,.309),hub(p,wechselMarken(id).insert,.563,.627,.69)):0
   if(deckel)folgen(f.deckel,-31,14,216,deckel,.91)
   if(gurt)folgen(v.glied,-12,7,0,gurt,.21)
   const ziehen=v.leer?hub(p,.798,.86,.937,.994):0

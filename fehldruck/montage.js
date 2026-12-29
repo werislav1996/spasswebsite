@@ -1,5 +1,6 @@
 import {belegung128} from './arsenal128.js'
 import {kammern128,seiten128} from './mechanik128.js'
+import {handVorrat,zentral} from './arsenal112-mechanik.js'
 import {naechste} from './streuung.js'
 import {rolle} from './waffenrollen.js'
 import {loadTypes,loadName,effectOf,reserveOf} from './munition.js'
@@ -138,7 +139,8 @@ export function materialausgabe(state,controls,emit,wechsel){
   root.style.setProperty('--spalten',Math.ceil(row.options.length/4)<Math.ceil(row.options.length/3)?4:3)
   const problem=plan.reason||(g.load!==original.load&&changeReason(ziel,serie,g.load))
   freigabe=!problem
-  const stand=x=>(x.akimbo||x.left?'L '+x.left+' | R ':'')+x.mag+(x.zweitMag!=null?' + '+x.zweitMag:'')+' / '+reserveOf(x,x.selected??'normal')
+  const stand=x=>(x.akimbo||handVorrat(x,'L')?'L '+handVorrat(x,'L')+' | R ':'')+handVorrat(x,'R')+
+   (x.zweitMag!=null?' + '+x.zweitMag:'')+' / '+(zentral(x)?x.schrotReserve:reserveOf(x,x.selected??'normal'))
   const stammt=stand(aktiv),neuer=ziel?stand(ziel):stammt
   const status=q('output')
   status.innerHTML=(stammt===neuer?'<small>Geladen / Reserve</small>':'<small>'+stammt+' → </small>')+neuer
@@ -157,7 +159,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    if(aktiv.slide==='extended')hinweis='Serienschlitten ersetzt Extended. '+hinweis
   }
   if(g.akimbo&&row.key==='optic')hinweis='Einzeloptik gespeichert · bei Akimbo inaktiv'
-  if(g.akimbo&&!g.leftLoaded&&row.key==='akimbo')hinweis='Links aus Reserve laden · '+(ziel?.left??0)+' beim Einrasten. Beide Hände teilen einen Platz.'
+  if(g.akimbo&&!g.leftLoaded&&row.key==='akimbo')hinweis='Links aus Reserve laden · '+(ziel?handVorrat(ziel,'L'):0)+' beim Einrasten. '+(g.id==='double'||g.id==='shockwave'?c.hint:'Beide Hände teilen einen Platz.')
   if(row.key==='magazine'){
    const w=state().w,a=weaponSpec(w,aktiv),b=weaponSpec(w,g)
    const ms=x=>Math.round(x*1000)
@@ -165,7 +167,7 @@ export function materialausgabe(state,controls,emit,wechsel){
    hinweis=(aktiv.akimbo?'2 × ':'')+capacity(aktiv,serie)+' → '+(g.akimbo?'2 × ':'')+capacity(g,serie)+' Plätze · Anschlag '+ms(a.ads)+' → '+ms(b.ads)+' ms · Laden '+takt(aktiv)+' → '+takt(ziel||g)+' ms'
   }
   const k=cartridge(state().w,aktiv,aktiv.akimbo?naechste(state())[0]?.hand:undefined)
-  const aktuell=aktiv.mag||aktiv.akimbo&&aktiv.left?loadName(g.id,k):'leer'
+  const aktuell=handVorrat(aktiv,'R')||aktiv.akimbo&&handVorrat(aktiv,'L')?zentral(aktiv)?'Schrot':loadName(g.id,k):'leer'
   const details=['magazine','support','detail','zubehoer','beschlag','ansicht','slide','barrel','vorderschaft','muzzle','carrier'].includes(row.key)
   let platz
   if(fach>=0){

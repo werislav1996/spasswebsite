@@ -28,7 +28,7 @@ import {gueltig136} from './mechanik136.js'
 import {bestand138} from './technik138.js'
 import {flugstand136} from './spezial136.js'
 import {validProjectiles,migrateFlights,alteGarben} from './flugbahn.js'
-import {fitsSlot,fireModes} from './ausruestung.js'
+import {fitsSlot,fireModes,capacity} from './ausruestung.js'
 import {additions,fundreserve} from './beute.js'
 import {newGame} from './mission.js'
 import {editions} from './extras.js'
@@ -234,14 +234,16 @@ function inventory(s,initial,xyz=raum(s)){
   if(a!=null&&(!record(a)||!pruefeWaffe(a.gun,s,-2)||!['start','lower','aim','optic','focus','draw','drop'].every(k=>finite(a[k]))))return false
   if(w.swing!=null&&(!record(w.swing)||w.slots[w.slot].id!=='bar'||!between(w.swing.start,0,s.t)||
     !between(w.swing.duration,.1,1)||!bool(w.swing.alt)||!bool(w.swing.hit)))return false
-  // Die beiden einzeln geladenen Revolver haben bis zu zwölf getrennte
-  // Patronenmarken samt je einer Öffnungs- und Auswurffolge.
+  // C96, LeMat und Model 500 können pro Hand einen ganzen Satz
+  // Patronenmarken zuzüglich Griff, Auswurf und Verschluss enthalten.
   const r=w.reload,waffe=w.slots[w.slot],einzeln=einzeln100(waffe.id)
   // Die leere M1919 mit Gurttrommel braucht bis zu 6,08 s. Den exakten
   // Ablauf validiert pruefeWechsel einschliesslich aller Zeitmarken.
-  const dauer=einzeln||waffe.id==='axe'?10:waffe.id==='m1919'&&waffe.magazine==='beltDrum'?7:6
+  const langesPaar=waffe.akimbo&&['c96','sw500','lemat'].includes(waffe.id)
+  const marken=langesPaar?2*capacity(waffe)+11:waffe.id==='axe'?26:einzeln?22:20
+  const dauer=einzeln||langesPaar||waffe.id==='axe'?10:waffe.id==='m1919'&&waffe.magazine==='beltDrum'?7:6
   if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,dauer)||
-    !list(r.marks,waffe.id==='axe'?26:einzeln?22:20,m=>Array.isArray(m)&&between(m[0],0,dauer)&&typeof m[1]==='string'&&
+    !list(r.marks,marken,m=>Array.isArray(m)&&between(m[0],0,dauer)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
   return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&

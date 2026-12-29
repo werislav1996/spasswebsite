@@ -6,7 +6,7 @@ import {alt47} from './arsenal63-liste.mjs'
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import {GUNS,VARIANTS,makeGun,createWeapons,updateWeapons,select,laserRay} from '../weapons.js'
-import {config,validConfig,setConfig,canPair,canLaser,capacity} from '../ausruestung.js'
+import {config,waehleTeil,validConfig,setConfig,canPair,canLaser,capacity} from '../ausruestung.js'
 import {schaefte,klappbar,laeufe,muendungen,schlitten,festeMündung} from '../werkstatt-teile.js'
 import {aufsatzLaenge,laufDelta,laserOffset,festerVorsprung} from '../arms-punkte.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
@@ -115,7 +115,7 @@ for(const id of ids){
       for(const muzzle of muendungen(id,variant))
        for(const carrier of id==='shield'?['factory','strap']:['factory']){
         const c={...config(g,variant),barrel,muzzle,carrier,akimbo,schaft,geklappt,laser:canLaser(id)?'on':'none'}
-        if(sdLauf(barrel)&&muzzle!=='standard'){
+        if(sdLauf(barrel)&&muzzle!=='standard'||id==='double'&&akimbo&&(barrel!=='short'||schaft!=='none')){
          assert(!validConfig(g,variant,c))
          continue
         }
@@ -167,8 +167,11 @@ for(const id of ids.filter(id=>schlitten(id).length>1)){
 // beidseitig montiert. Die linke Waffe hat einen eigenen beweglichen Satz.
 for(const id of ids.filter(canPair)){
  const {s,w,g,b,links,draw}=zustand(id)
- const schaft=schaefte[id].find(k=>k!=='none'&&k!=='factory')??'none'
- setConfig(g,{...config(g),akimbo:true,laser:'on',schaft,barrel:'long',muzzle:'suppressor'})
+ const wahl=schaefte[id].find(k=>!['none','factory','body'].includes(k))??'none'
+ const paar=waehleTeil({...g,laser:canLaser(id)?'on':'none',schaft:wahl,barrel:'long',muzzle:'suppressor'},'akimbo',true)
+ const schaft=paar.schaft
+ assert(validConfig(g,null,paar),id)
+ setConfig(g,paar)
  g.leftLoaded=true;g.left=capacity(g)
  w.slots[1]=makeGun(id==='pistol'?'mp':'pistol')
  let geladen=false
@@ -186,7 +189,7 @@ for(const id of ids.filter(canPair)){
   for(const teil of [b,links]){
    if(!teil.visible)continue
    const p=teil.getObjectByName(name)
-   assert(p.visible,id+' '+name)
+   assert(p?.visible,id+' '+name)
    const box=new THREE.Box3().setFromObject(p)
    assert(box.max.z<0,id+' Schaft hinter der Kamera '+box.max.z)
   }
@@ -195,7 +198,7 @@ for(const id of ids.filter(canPair)){
  assert(geladen&&b.visible&&links.visible,id+' Nachladen und Wechsel')
  paare++
 }
-assert.equal(paare,10)
+assert.equal(paare,14)
 console.log({bilder,lippen,ablagen,paare})
 
 // Sichtbare Geometrie prüfen, unabhängig vom Montagepunkt an der Mündung.

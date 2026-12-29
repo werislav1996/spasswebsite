@@ -171,21 +171,24 @@ function stalled(periods){
   assert.equal(queue.sample(50).fire,true);queue.put(105,'pressed');queue.flush();
   const after=queue.sample(133);assert.ok(!after.fire&&!after.pressed);
 }
-// Die Kampagne zeigt drei Tragplätze. Die Direktwahl im Stand verwendet
+// Die Kampagne zeigt auch den vierten Platz für taktische Geräte. Die Direktwahl im Stand verwendet
 // eine explizite Tabelle, damit ein neuer Katalogeintrag nie eine Taste verschiebt.
 for(const practice of [false,true]){
   const s=newGame(practice);
   if(!practice){
     const key=q=>[q.slot,q.id];
-    assert.deepEqual(weaponChoices(s).map(key),[[1,null],[2,null],[0,'pistol']]);
+    assert.deepEqual(weaponChoices(s).map(key),[[1,null],[2,null],[0,'pistol'],[3,null]]);
     for(const id of ['dual','carbine','rifle'])s.items[id]=pickup(s.w,s.items[id],s.t);
-    assert.deepEqual(weaponChoices(s).map(key),[[1,'carbine'],[2,'rifle'],[0,'pistol']]);
+    assert.deepEqual(weaponChoices(s).map(key),[[1,'carbine'],[2,'rifle'],[0,'pistol'],[3,null]]);
   }else{
     assert.deepEqual(weaponChoices(s).map(q=>q.slot),uebung.map((_,i)=>i));
     assert.deepEqual(new Set(uebung),new Set(Object.keys(GUNS)));
   }
   for(const {id,slot} of weaponChoices(s)){
-    step(s,{slot},dt);assert.equal(current(s.w).id,id==='dual'?'pistol':id);
+    const vorher=current(s.w)
+    step(s,{slot},dt)
+    if(!id){assert.equal(current(s.w),vorher);continue}
+    assert.equal(current(s.w).id,id==='dual'?'pistol':id);
     if(id==='dual')assert(current(s.w).akimbo);
   }
 }

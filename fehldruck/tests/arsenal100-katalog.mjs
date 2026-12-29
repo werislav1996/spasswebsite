@@ -47,14 +47,16 @@ for(const liste of [grundmodelle,modelle,treffer(),katalog.flatMap(g=>g[1]),klas
 assert.equal(haupt.length,114)
 assert.equal(seite.length,42)
 assert.deepEqual(new Set([...haupt,...seite]),new Set(alle142))
+// Zusätzliche Auslagen an den Nebenwegen von SWISSMAN 5.4.
+const funde54={sticky:2,saw:2,luchs:2,gaemse:2,hornisse:4,murmeltier:2,steinwaechter:3,gletscher:2}
 for(const [index,id] of alle142.entries()){
  merken(id,GUNS[id].name)
  assert(treffer(GUNS[id].name).includes(id))
- if(index>=63)assert.equal(fundplaetze(id).length,1,id)
+ if(index>=63)assert.equal(fundplaetze(id).length,funde54[id]??1,id)
 }
 assert.equal(namen.size,142)
 assert.equal(norm(GUNS.dual.name),norm(GUNS.pistol.name))
-assert.equal(grundmodelle.filter(canPair).length,25)
+assert.equal(grundmodelle.filter(canPair).length,43)
 assert.deepEqual(treffer('','akimbo'),modelle.filter(canPair))
 assert.deepEqual(treffer('Akimbo','neu'),neu37.filter(canPair))
 for(const [id,begriff] of Object.entries({hs10:'HS-10',benelli:'M1014',w1887:'M1887',w1897:'M1897',p08:'Parabellum',p210:'Pistole 49',
@@ -63,7 +65,7 @@ for(const [id,begriff] of Object.entries({hs10:'HS-10',benelli:'M1014',w1887:'M1
  assert.deepEqual(treffer(begriff),[id],begriff)
 }
 assert.deepEqual(treffer('Winchester').sort(),['lever','w1887','w1897'])
-assert.deepEqual(treffer('Akimbo Flinten'),['w1887','hs10','axe'])
+assert.deepEqual(treffer('Akimbo Flinten'),['double','w1887','hs10','shockwave','axe'])
 const s=newGame(false,'swiss02')
 for(const id of seite.filter(id=>haupt.includes(id))){
  assert.equal(ausgabeplan(s,[id,id,'pump'],[],true),null)
@@ -84,6 +86,9 @@ for(const id of neu37){
   const t={...c,[a]:x,[b]:y}
   // Die erwarteten Sperren unabhängig von der Prüfung im Spiel festhalten.
   const gesperrt=id==='sg553'&&t.support==='flamme'&&['twin','compactDrum'].includes(t.magazine)||
+   t.schaft==='none'&&(['garand','dp27'].includes(id)&&['hoch','wange'].includes(t.beschlag)||
+    id==='mosin'&&t.beschlag==='etui'||['chauchat','m1919'].includes(id)&&t.beschlag==='platte')||
+   id==='shockwave'&&t.akimbo&&(t.schaft!=='none'||t.zubehoer==='schaft')||
    t.geklappt&&!['fold','wire','telescopic','draht'].includes(t.schaft)||
    t.zoom&&!['scope','thermal','variable','hybrid'].includes(t.optic)||
    ['sdShort','sd','sdLong','sdHeavy'].includes(t.barrel)&&t.muzzle!=='standard'
@@ -116,7 +121,7 @@ for(const n of folge){
  alt.items[eins].mag=0
  ;[alt.items[zwei],alt.items[drei]]=[alt.items[drei],alt.items[zwei]]
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,10,op)
+ assert.equal(jetzt?.sw.auslagen,11,op)
  for(const [key,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[key],g)
  for(const f of neue)assert.equal(jetzt.items[f.id].id,f.waffe)
  jetzt.items[neue[0].id].mag=0
@@ -124,4 +129,4 @@ for(const n of folge){
  jetzt.sw.auslagen=3
  assert.equal(lesen(JSON.stringify(jetzt)),null)
 }
-console.log('142 verschiedene Grundmodelle, 25 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')
+console.log('142 verschiedene Grundmodelle, 43 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')

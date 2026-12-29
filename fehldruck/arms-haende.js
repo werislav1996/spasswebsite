@@ -50,6 +50,11 @@ export function handarbeit(a,v,main,off,freieHand){
   main.daumen.rotation.y-=.23*v.prueflast
   main.glieder[2].mitte.rotation.y+=.13*v.prueflast
  }
+ if(v.pumpgriff){
+  main.finger.rotation.y-=.52*v.pumpgriff
+  main.daumen.rotation.y-=.22*v.pumpgriff
+  main.glieder[2].ende.rotation.y+=.18*v.pumpgriff
+ }
  if(a.id==='axe'){
   const buegel=a.neu.unterhebel.rotation.x
   main.finger.rotation.y-=.44*buegel

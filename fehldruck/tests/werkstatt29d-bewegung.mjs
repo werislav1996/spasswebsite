@@ -4,7 +4,7 @@ import {modul33} from '../werkstatt-33.js'
 import assert from 'node:assert/strict'
 import {W,probe,rig,nah,lokal,matrix,nearMatrix,hand} from './animationsprobe.mjs'
 import {kitIds,kitTraeger} from '../werkstatt-kits.js'
-import {config,canPair,groups,traeger,canLight,canLaser} from '../ausruestung.js'
+import {config,canPair,waehleTeil,groups,traeger,canLight,canLaser} from '../ausruestung.js'
 import {laserOffset,unterlaufPunkt,schienenSitz} from '../arms-punkte.js'
 import {moduleNamen} from '../unterlauf.js'
 
@@ -92,7 +92,7 @@ for(const id of kitIds){
   angebote++
  }
  if(canPair(id)){
-  const p=probe(id,60,{gehaeuse:'kittaktik',support:'none',akimbo:true,laser:'combo',optic:'dot'})
+  const p=probe(id,60,waehleTeil({id,gehaeuse:'kittaktik',support:'none',laser:'combo',optic:'dot'},'akimbo',true))
   const links=rig.scene.getObjectByName(id+'-L')
   p.draw()
   schiene(p)
@@ -167,5 +167,5 @@ for(const id of ['pump','w1897']){
 }
 assert.equal(angebote,284)
 assert.equal(wechsel,84)
-assert.equal(paare,25)
+assert.equal(paare,43)
 console.log(angebote,'Kitwechsel, Inspektionen und Ladungen,',paare,'Paare,',wechsel,'Unterlaufabläufe')

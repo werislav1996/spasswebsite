@@ -2,7 +2,7 @@ import {alle142} from './arsenal142-liste.mjs'
 import assert from 'node:assert/strict'
 import {neu100} from '../arsenal100-profile.js'
 import {einzeln100,huelsen100} from '../arsenal100-mechanik.js'
-import {config,setConfig,canPair,fitsSlot} from '../ausruestung.js'
+import {config,setConfig,canPair,fitsSlot,waehleTeil} from '../ausruestung.js'
 import {cartridge,commitConfig,current,makeGun,updateWeapons,capacity,resetTrigger} from '../weapons.js'
 import {pruefeMontage,pruefeWaffe} from '../waffen-bestand.js'
 import {validAmmo,loadTypes} from '../munition.js'
@@ -10,7 +10,8 @@ import {waffenAktion,radAktionen} from '../aktionen.js'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {timeline,radSeiten,nextWeapon} from '../controls.js'
-import {uebung} from '../trageplan.js'
+import {uebung,karte,magazinstand} from '../trageplan.js'
+import {naechste} from '../streuung.js'
 import {worldInput} from '../fokus.js'
 
 const dt=1/120
@@ -44,7 +45,7 @@ function probe(id,paar=false){
   assert(!w.reload)
  }
  if(paar){
-  assert(commitConfig(w,{...config(g),akimbo:true},s.t))
+  assert(commitConfig(w,waehleTeil(g,'akimbo',true),s.t))
   tick({},2)
   assert.equal(g.left,g.mag);assert(g.akimbo&&g.leftLoaded)
  }
@@ -89,10 +90,18 @@ for(const id of neu100){
 }
 for(const id of neu100.filter(canPair)){
  const {s,g,w,tick,typ,laden,lesen}=probe(id,true)
- assert.equal(waffenAktion(s).text,'Getrennt')
+ const feuerwahl=['ppsh','thompson'].includes(id),handschalter=feuerwahl?{optik:true}:{alt:true}
+ assert.equal(waffenAktion(s).text,feuerwahl?'Einzel':'Getrennt')
+ if(feuerwahl){
+  assert(radAktionen(s).some(a=>a.key==='optik'&&a.text==='Hände getrennt'))
+  tick({alt:true});tick({},.14)
+  assert.equal(g.fireMode,'single');assert(!g.handwahl)
+  tick({alt:true});tick({},.14)
+  assert.equal(g.fireMode,'auto')
+ }
  tick({pressed:true});tick({},1.3);tick({pressed:true});tick({},1.3)
  assert.deepEqual(typ('shot').map(e=>e.hand),['R','L'])
- tick({alt:true});tick({},.14)
+ tick(handschalter);tick({},.14)
  assert(g.handwahl);lesen()
  const beide={pressed:true,linksDruck:true,rechtsDruck:true}
  tick(beide);tick({},1.3)
@@ -102,7 +111,7 @@ for(const id of neu100.filter(canPair)){
  assert.equal(g.mag,g.left)
  laden();assert.equal(g.mag,capacity(g));assert.equal(g.mag,g.left)
  g.mag=g.left=0;g.reserve=2*capacity(g)
- if(id==='saa')g.spent=g.leftSpent=capacity(g)
+ if(huelsen100(id))g.spent=g.leftSpent=capacity(g)
  laden()
  assert.equal(g.mag,capacity(g));assert.equal(g.mag,g.left);assert.equal(g.reserve,0)
  g.left=0
@@ -111,7 +120,37 @@ for(const id of neu100.filter(canPair)){
  tick({pressed:true,rechtsDruck:true})
  assert.equal(g.mag,capacity(g)-1)
  assert(validAmmo(g))
- tick({},1.3);tick({alt:true});assert(!g.handwahl)
+ tick({},1.3);tick(handschalter);assert(!g.handwahl)
+}
+// B belegt weiter die Feuerwahl. M oder die eigene Radaktion trennt die Abzüge.
+for(const [id,modus] of Object.entries({p90:'auto',bizon:'auto',vector:'burst',double:'both'})){
+ const {s,g,tick}=probe(id,true)
+ assert(radAktionen(s).some(a=>a.key==='optik'&&a.text==='Hände getrennt'))
+ tick({alt:true});tick({},.15)
+ assert.equal(g.fireMode,modus,id);assert(!g.handwahl)
+ tick({optik:true});tick({},.15)
+ assert.equal(g.fireMode,modus,id);assert(g.handwahl)
+ if(id==='double'){
+  g.left=1
+  const [r,l]=naechste(s)
+  assert.equal(r.hand,'R');assert.equal(l.hand,'L')
+  assert(Math.abs(r.kreis.korn/l.kreis.korn-1.13)<1e-6)
+ }
+}
+{
+ const {s,w,g,tick,typ}=probe('lemat',true)
+ assert.equal(waffenAktion(s).text,'Schrotlauf')
+ tick({alt:true});tick({},.15)
+ assert(g.alt&&!g.handwahl)
+ tick({optik:true});tick({},.15)
+ tick({pressed:true,linksDruck:true})
+ assert.equal(typ('shot').at(-1).hand,'L')
+ assert.equal(magazinstand(g,true),'0 | 1 + '+g.schrotReserve)
+ assert.equal(karte(w,w.slot).stand,'9 | 9 + '+g.reserve+' · Schrot 0 | 1 + '+g.schrotReserve)
+ assert.deepEqual(naechste(s).map(q=>q.hand),['R'])
+ tick({},1);tick({alt:true})
+ assert(!g.alt&&g.handwahl)
+ assert.equal(naechste(s).length,2)
 }
 for(const id of neu100.filter(einzeln100)){
  const {g,s,w,tick,lesen,typ}=probe(id,canPair(id))

@@ -2,7 +2,7 @@
 // ihre eigene Startmunition, Werkstattvorgaben und Seriennummern der Beute.
 import {GUNS,makeGun,applyDefault,planGun,variantFor,weaponSpec} from './weapons.js'
 import {book,initialReserve} from './bilanz.js'
-import {taktisch53,fitsSlot,canPair,config} from './ausruestung.js'
+import {taktisch53,fitsSlot,canPair,waehleTeil} from './ausruestung.js'
 import {reihe,karte,platznamen,klassen} from './trageplan.js'
 import {leitstandBestuecken} from './swiss-adlerauge-funde.js'
 import {kapitel} from './swiss-reihenfolge.js'
@@ -59,7 +59,8 @@ export function ausgabeplan(s,ids,paare=[],alle=book.startwaffen){
   const paar=paare[j]??(canPair(id)&&bisher>=0?s.sw.paarwahl?.[bisher]:undefined)
   if(paar!=null&&paar!==g.akimbo){
    if(!canPair(id))return null
-   const umbau=planGun(g,variantFor(w,g),{...config(g),akimbo:paar},true,w)
+   const variante=variantFor(w,g)
+   const umbau=planGun(g,variante,waehleTeil(g,'akimbo',paar,variante),true,w)
    if(!umbau.ok)return null
    g=umbau.gun
   }
@@ -105,7 +106,8 @@ export function startauswahl(s,begin,alle=book.startwaffen){
    knopf.checked=g.akimbo
    stand.textContent=k.stand?(g.akimbo?'L | R  ':'')+k.stand:'Ohne Magazin'
    const tipp=weaponSpec(w,g).hint
-   details.textContent=[tipp?.startsWith(k.info)?'':k.info,tipp].filter(Boolean).join(' · ')
+   const kurz=g.akimbo&&(g.id==='double'?'Kurze Läufe ohne Schaft':g.id==='shockwave'?'Ohne Schulterstütze':'')
+   details.textContent=[kurz,tipp?.startsWith(k.info)?'':k.info,tipp].filter(Boolean).join(' · ')
   }
  }
  for(const j of reihe){

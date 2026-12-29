@@ -1,22 +1,23 @@
+import {sammeltHuelsen} from '../paar-mechanik.js'
 import {setRounds} from '../munition.js'
 // Die Vorschau und jede wiederaufgenommene Ladephase benutzen den Ablauf
 // des Spiels. Die Modellprobe benötigt keine Karte und keine Schussziele.
 import assert from 'node:assert/strict'
 import {GUNS,createWeapons,updateWeapons,ladezeit,makeGun,capacity,supplies,planConfig} from '../weapons.js'
-import {groups,config,canPair,validConfig,fitsSlot} from '../ausruestung.js'
+import {groups,config,canPair,paarConfig,validConfig,fitsSlot} from '../ausruestung.js'
 import {pruefeMontage,pruefeWaffe} from '../waffen-bestand.js'
 const dt=1/120
 // Lange Rohre im Paar. Reserve nach der Montage und separater Nachschub
 // während des ersten Ladevorgangs, bevor die erste Patrone eingesetzt ist.
-const knapp={w1887:[8,7],axe:[13,8]}
+const knapp={shockwave:[8,7],w1887:[8,7],axe:[13,8]}
 const nachgeladen=new Set()
 let folgen=0,phasen=0
 function probe(id,teile,leer,unterbrechen=false){
  const w=createWeapons(),s={waffenstand:9,items:{},enemies:[],t:2,w,p:{x:0,y:0,z:0,pitch:0,yaw:0,speed:0,ground:true}}
  w.slot=fitsSlot(id,0)?0:1
  const basis=w.slots[w.slot]=makeGun(id)
- const c={...config(basis),...teile}
- assert(validConfig(basis,null,c))
+ const c=paarConfig(id,{...config(basis),...teile})
+ assert(validConfig(basis,null,c),id+' '+JSON.stringify(teile))
  const plan=planConfig(w,c)
  assert(plan.ok,id+' Montage '+plan.reason)
  const g=w.slots[w.slot]=plan.gun
@@ -37,7 +38,11 @@ function probe(id,teile,leer,unterbrechen=false){
   if(g.reserve<=(leer?cap:2))supplies(w)
   assert(g.leftLoaded)
   setRounds(g,Array(leer?0:cap-1).fill('normal'),true)
-  if(id==='revolver'||id==='saa')g.leftSpent=cap-g.left
+  if(sammeltHuelsen(id))g.leftSpent=cap-g.left
+  if(id==='sw500'){
+   g.leftChambers=g.leftChambers.map((_,j)=>j<g.left?'live':'spent')
+   g.leftChamberLoads=g.leftChambers.map(k=>k==='live'?'normal':null)
+  }
  }
  if(id==='sechser'||id==='sw500'){g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent');g.chamberLoads=g.chambers.map(k=>k==='live'?'normal':null)}
  const zweitVorher=g.mag

@@ -10,6 +10,34 @@
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
+## Akimbo
+
+**Archiv → 3D-Werkstatt → Akimbo** zeigt 43 der 142 Grundmodelle. Im Einsatz öffnest du mit **U** die Materialausgabe und wählst **Führung → Akimbo**. In der Startauswahl heisst die Option **Waffenpaar**. Ein Paar braucht einen Platz und teilt sich die Reserve. Beim Holstern behält die linke Waffe ihre Ladung. Im Werkhof kaufst du am Schrank das Serienmodell und wählst danach im Einsatz die Führung.
+
+| Klasse | Paare | Neu als Paar verfügbar |
+| --- | ---: | --- |
+| Pistolen | 17 von 17 | Mauser C96, B&T VP9, SIG P210, COP .357 Derringer, Gyrojet Mk I, Calico M950, Fokuspistole Chronos |
+| Maschinenpistolen | 14 von 14 | FN P90, KRISS Vector, PP-19 Bizon, PPSh-41, Thompson M1928, MP 40 |
+| Revolver | 7 von 7 | Smith & Wesson Model 500, Chiappa Rhino 60DS, LeMat-Revolver |
+| Flinten | 5 von 15 | Mossberg 590 Shockwave, Baikal MP-43 |
+
+**Akimbo Pistolen** findet genau die 17 Pistolen. **Akimbo Flinten** zeigt auch die bisherigen Winchester Model 1887, High Standard Model 10B und Henry Axe. Gib für die Baikal **MP-43** ein. **MP 44** ist der historische Suchname des StG 44.
+
+### Beide Hände steuern
+
+| Eingabe | Handwechsel oder getrennte Abzüge | Getrennt feuern |
+| --- | --- | --- |
+| Tastatur und Maus | M | Linke und rechte Maustaste |
+| Controller | Steuerkreuz oben halten und RB drücken | LT und RT |
+| Touch | Im Waffenrad «Hände getrennt» bzw. «Getrennt» wählen | Links und Rechts |
+
+Beim automatischen Wechsel übernimmt die freie Hand, wenn die andere leer oder verdeckt ist. Bei getrennten Abzügen kannst du beide gleichzeitig drücken. Die Anzeige liest sich **links | rechts**. Die Einzeloptik bleibt gespeichert. Der Wechsel zur Einzelwaffe macht sie wieder verfügbar.
+
+- **Baikal und Shockwave** tragen im Paar keine Schulterstütze. Die Baikal bekommt dabei automatisch den kurzen Lauf. Mit **B** wählst du bei der Baikal einen oder beide Läufe je Hand. Die Shockwave repetiert für jede Seite getrennt.
+- **LeMat** wechselt mit **B** zwischen Trommeln und Schrotläufen. Jede Seite hat eine eigene Schrotpatrone. Die Reserve für die Schrotläufe ist getrennt von der Trommelmunition.
+- **Chronos** aktiviert mit **B** den Fokus. Halte zum Markieren den Abzug und lass ihn zum Schiessen los. Die Grenze von fünf Markierungen gilt gemeinsam für beide Hände.
+- **Vector** gibt eine Zweiersalve aus derselben Hand ab. Ist dort nur eine Patrone übrig, endet die Salve nach einem Schuss.
+
 ## Feldbefehle 5.3
 
 Wähle vor dem Einsatz bei Bedarf **Hornisse**, **Murmeltier** oder **Alpenblick** für Platz **4**. So kannst du zum Beispiel ein Gewehr, den Handmörser, deine Pistole und eine Aufklärungsdrohne gleichzeitig mitnehmen. Mit **4** ziehst du das Gerät. In der Übung bleibt die bisherige Schnellwahl erhalten.
@@ -177,7 +205,7 @@ Die [Übersicht](ARSENAL47.md) führt die bisherigen 47 Modelle mit Kapazitäten
 
 Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzeloptik. Beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Bei 91 Grundmodellen entscheidet **Mündung** über das Anbringen und Abnehmen des passenden Aufsatzes. Bei 78 Modellen kannst du unter **Lauf** einen [SD-Lauf](WAFFEN-UPDATE-3.3.md) wählen. Er belegt die Mündung. Die Plätze **Zubehör** und **Beschlag** gibt es bei allen 120 Modellen. Kurier 17, VSS und B&T VP9 haben einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
 
-In der [3D-Werkstatt](WAFFEN-UPDATE-3.2a.md) findest du 120 Grundmodelle in zwölf Waffenklassen. Kombiniere die Klasse mit einem Suchbegriff und **Gefunden** oder **Offen**. Unter **Akimbo** siehst du alle paarweise nutzbaren Modelle. Für jede Waffe gibt es einen **Freien Umbau**. Beide Kit-Stufen gibt es für alle 120 Modelle. Suche nach **3.2b** für die [zwölf Modelle aus Arsenal 112](WAFFEN-UPDATE-3.2b.md) oder nach **Spezial 8** für die [acht neuesten Modelle](ARSENAL120.md). In [Werkstatt 3.2c](WAFFEN-UPDATE-3.2c.md) kommen 27 bewegliche Teile für Pistolen, Revolver und MPs hinzu. Suche nach **3.2c** und wähle unter **Modernisierungskit** die Vorlage **Taktisch**.
+In der [3D-Werkstatt](WAFFEN-UPDATE-3.2a.md) findest du 142 Grundmodelle in zwölf Waffenklassen. Kombiniere die Klasse mit einem Suchbegriff und **Gefunden** oder **Offen**. Unter **Akimbo** siehst du alle paarweise nutzbaren Modelle. Für jede Waffe gibt es einen **Freien Umbau**. Beide Kit-Stufen gibt es für alle 142 Modelle. Suche nach **3.2b** für die [zwölf Modelle aus Arsenal 112](WAFFEN-UPDATE-3.2b.md) oder nach **Spezial 8** für die [acht Modelle aus Arsenal 120](ARSENAL120.md). In [Werkstatt 3.2c](WAFFEN-UPDATE-3.2c.md) kommen 27 bewegliche Teile für Pistolen, Revolver und MPs hinzu. Suche nach **3.2c** und wähle unter **Modernisierungskit** die Vorlage **Taktisch**.
 
 [Werkstatt 3.2d](WAFFEN-UPDATE-3.2d.md) ergänzt zwölf Gewehre, drei DMRs und neun Sniper um jeweils ein bewegliches Kit-II-Teil mit eigener Sonderprobe und Ton. Suche nach **3.2d** und wähle **Taktisch**. Über **Sonderprobe** findest du alle 95 Modelle mit besonderen Vorführungen. Bei **Sonderprobe Drehkammer** kommst du direkt zum HK G11.
 

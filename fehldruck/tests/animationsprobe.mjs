@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import * as W from '../weapons.js'
-import {config,validConfig,setConfig} from '../ausruestung.js'
+import {linkeTrommel} from '../paar-mechanik.js'
+import {config,validConfig,setConfig,paarConfig} from '../ausruestung.js'
 import {neuesModul,unterVorrat} from '../unterlauf.js'
 import {reserveOf,setRounds} from '../munition.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
@@ -21,7 +22,8 @@ function probe(key,hz=60,extra={}){
  const dt=1/hz,w=W.createWeapons(),g=w.slots[0]=W.makeGun(id),events=[]
  const s={t:5,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100},w}
  const b=rig.scene.getObjectByName(id+'-R')
- const c={...config(g,variant),...extra}
+ const basis=config(g,variant)
+ const c={...(extra.akimbo?paarConfig(id,{...basis,akimbo:true}):basis),...extra}
  if(key==='dual')c.akimbo=true
  if(mod)c.support=key
  assert(validConfig(g,variant,c),key+' Konfiguration')
@@ -32,11 +34,15 @@ function probe(key,hz=60,extra={}){
  }
  if(mod)g.under={...neuesModul(),active:true,rounds:Array(W.MODULE[key].cap).fill('normal')}
  const cap=mod?W.MODULE[key].cap:W.capacity(g)
- function fill(n){
+ function fill(n,links=n){
   if(mod)g.under.rounds=Array(n).fill('normal')
   else{
    setRounds(g,Array(n).fill(g.selected??'normal'))
-   if(g.akimbo){setRounds(g,Array(n).fill('normal'),true);g.leftLoaded=true}
+   if(g.akimbo){
+    setRounds(g,Array(links).fill('normal'),true);g.leftLoaded=true
+    if(id==='sw500')linkeTrommel(g,links,'normal')
+    if(id==='lemat')g.leftSchrot=1
+   }
    if(g.tubes)g.tubes=g.tubes.map((_,j)=>j<n)
    if(g.chambers){
     g.chambers=g.chambers.map((_,j)=>j<n?'live':'empty')

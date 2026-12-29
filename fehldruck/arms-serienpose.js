@@ -35,7 +35,8 @@ export function sonderWechsel(a,g,r,p,zeigen){
  if(!r||id!=='p90'&&id!=='bizon'&&id!=='m60'&&id!=='mg42')return false;
  const oben=id==='p90',schnecke=id==='bizon',gurt=!oben&&!schnecke;
  const verriegelt=gurt?.76:.69,vorher=p<verriegelt;
- const abwurf=!gurt&&(!r.initial||r.fast);
+ const side=a.side,initial=side<0?r.initialLeft:r.initial;
+ const abwurf=!gurt&&(!initial||r.fast);
  const raus=ramp(p,gurt?.232:.145,abwurf?.32:.359),rein=1-ramp(p,gurt?.399:.389,gurt?.56:verriegelt);
  mag.visible=p<(abwurf?.32:.36)||!vorher;spare.visible=p>.386&&vorher;
  for(const [teil,q] of [[mag,vorher?raus:0],[spare,rein]]){
@@ -43,18 +44,18 @@ export function sonderWechsel(a,g,r,p,zeigen){
   const frei=gurt?q:ramp(q,.18,.84)*(los?(oben?.39:.21):1),bogen=Math.sin(PI*frei),quer=teil===spare?-1:1;
   if(oben){
    // Über die feste Führung heben, dann links am Gehäuse vorbeiführen.
-   teil.position.set(x-298*frei,y+77*ramp(q,0,.225)+42*bogen-386*ramp(q,.51,1),z+42*frei);
-   teil.rotation.set(.07*bogen,-.27*frei,.36*quer*bogen);
+   teil.position.set(x-side*298*frei,y+77*ramp(q,0,.225)+42*bogen-386*ramp(q,.51,1),z+42*frei);
+   teil.rotation.set(.07*bogen,-side*.27*frei,side*.36*quer*bogen);
   }else if(schnecke){
-   teil.position.set(x-186*frei,y-65*q-211*frei,z+35*frei-42*bogen);
-   teil.rotation.set(.31*bogen,.24*frei,.47*quer*bogen);
+   teil.position.set(x-side*186*frei,y-65*q-211*frei,z+35*frei-42*bogen);
+   teil.rotation.set(.31*bogen,side*.24*frei,side*.47*quer*bogen);
   }else{
    teil.position.set(x-167*frei,y-102*q-353*frei,z+67*frei);
    teil.rotation.set(.19*frei,-.28*bogen,.23*quer*bogen);
   }
  }
- zeigen(a.feeder,vorher?r.initial:g.mag,g);
- if(spare.visible)zeigen(a.spareFeeder,Math.min(capacity(g),(r.fast?0:behalten(r))+menge(g)),g);
+ zeigen(a.feeder,vorher?initial:side<0?g.left:g.mag,g);
+ if(spare.visible)zeigen(a.spareFeeder,Math.min(capacity(g),(r.fast?0:behalten(r,side<0))+menge(g)),g);
  return true;
 }
 export function bewegteSerie(a,g,v,hitze){
@@ -95,7 +96,7 @@ export function bewegteSerie(a,g,v,hitze){
   body.position.z-=83*loading+58*view.run;body.rotation.y+=.22*loading;
  }
  if(id==='p90'){
-  body.rotation.z+=.78*loading;body.position.y-=83*loading;
+  body.rotation.z+=a.side*.78*loading;body.position.y-=83*loading;
   body.position.z-=57*loading;
   if(!reload)a.mag.position.y+=24*pruefen;
  }
@@ -145,7 +146,7 @@ export function serienHand(a,g,v,off,track){
  }
  if(a.id==='p90'||a.id==='bizon'){
   const oben=a.id==='p90',bereit=ramp(t,.316,.41);
-  const fassen=(teil,gewicht)=>track(off.g,teil,-22,oben?16:-21,25,.06,.241,oben?-1.39:1.26,gewicht);
+  const fassen=(teil,gewicht)=>track(off.g,teil,-a.side*22,oben?16:-21,25,.06,.241,oben?-1.39:1.26,gewicht);
   fassen(a.mag,wechsel);
   if(t<.69&&bereit)fassen(a.spare,wechsel*bereit);
   const halten=pulse(t,.113,.17,.319,.365)+pulse(t,.381,.412,.69,.753);

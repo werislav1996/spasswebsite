@@ -78,7 +78,7 @@ export function wechsel100(a,g,r,p,zeigen){
    y+(kassette?0:neigung*h)*weg+(oben?156:heck?-128:-225)*tasche+(kassette?-21:neigung*8)*bogen,
    z+54*tasche+(art==='bolt'||art==='bullpup'?43:hak*124)*weg+(vorgriff?27:(zurueck?-1:1)*(heck?4:griff?11:24))*bogen)
   q.rotation.set(hak*neigung*weg+(griff?.13:teller?-.05:0)*bogen,
-   (oben?.44*tasche:0)+side*(kassette?0:schwer?.18:.09)*bogen,
+   side*((oben?.44*tasche:0)+(kassette?0:schwer?.18:.09)*bogen),
    side*(.22*tasche+(heck?.026:oben?-.11:griff?.07:.15)*bogen))
  }
  const nehmen=rampe(p,out-.085,out)
@@ -220,7 +220,18 @@ function repetieren(a,g,v,art){
   }
   slide.position.z=hubweg
   if(f.hahn)f.hahn.rotation.x=-hubweg*.007
-  body.rotation.x-=.13*view.amount*hubweg/99
+  if(id==='shockwave'&&g.akimbo){
+   // Einhändiger Schwung um den Pistolengriff. Das Gehäuse führt den
+   // Pumpgriff in zwei Takten, die andere Hand bleibt an ihrem Exemplar.
+   const aus=hub(u,.19,.45,.51,.81)*view.amount
+   const ein=hub(u,.49,.72,.78,.96)*view.amount
+   body.position.z+=-74*aus+24*ein
+   body.position.y+=41*aus-11*ein
+   body.position.x+=a.side*16*aus
+   body.rotation.x+=.19*aus-.11*ein
+   body.rotation.z+=a.side*(.36*aus-.095*ein)
+   v.pumpgriff=aus
+  }else body.rotation.x-=.13*view.amount*hubweg/99
  }else if(art==='manual'||art==='strip'||art==='bolt'){
   const drehen=hub(u,.08,.18,.68,.9)
   const weg=hub(u,.18,.38,.46,.68)
@@ -228,7 +239,11 @@ function repetieren(a,g,v,art){
   slide.position.z=(art==='bolt'?122:art==='manual'?43:98)*Math.max(weg,laden,test*.48)
   slide.rotation.z=.92*Math.max(drehen,laden,test)
   v.repetier=Math.max(hub(u,.024,.126,.855,.98),hub(p,.702,.773,.92,.99)*+!!v.leer,test)
-  body.rotation.z+=.12*drehen*view.amount
+  if(id==='vp9'&&g.akimbo){
+   // Die aktive Hand kippt nach aussen, während der Verschluss läuft.
+   body.position.z-=36*weg*view.amount
+   body.rotation.z+=a.side*.29*drehen*view.amount
+  }else body.rotation.z+=.12*drehen*view.amount
   body.rotation.x-=.18*drehen*view.amount
  }else if(id==='g3'){
   if(v.leer){
@@ -433,7 +448,7 @@ export function hand100(a,g,v,main,off,track){
   // fällt das Griffgelenk wieder auf die normale Griffachse.
   track(main.g,f.hebel,3,-53,77/f.hebel.scale.z,-.13,0,0)
  }
- if(f.pumpe&&g.support==='none')folgen(f.pumpe,-21,-24,0,1,1.26)
+ if(f.pumpe&&g.support==='none')folgen(f.pumpe,-side*21,-24,0,g.akimbo?v.loading:1,1.26)
  if(id==='striker'&&g.support==='none')folgen(a.body,-17,-83,-267,1,.18)
  if(f.patrone){
   if(r)folgen(f.patrone,-13*side,-24,13,v.einsatz,-.19)
@@ -445,14 +460,16 @@ export function hand100(a,g,v,main,off,track){
  }
  if(f.streifen&&r)folgen(f.streifen,-26,17+(v.stapel||0),3,v.einsatz)
  if(v.repetier){
-  if(id==='vp9')folgen(a.slide,-14,19,34,v.repetier,1.31)
+  if(id==='vp9')folgen(a.slide,-side*14,19,34,v.repetier,1.31)
   else folgen(f.zug,4,0,0,v.repetier,-.17,main)
  }
  if(mag){
   if(r&&!r.fromCase){
    const winkel=aufwärts(art)?.13:art==='cassette'?.32:.69
-   folgen(f.ziel===mag&&f.rand?f.rand:f.ziel,...a.magHold,f.greifen,winkel)
-   if(f.holen)folgen(a.spare,...a.magHold,f.holen,winkel)
+   // Am linken Exemplar fasst die rechte Hand den nahen Trommelrand.
+   const [x,y,z]=a.magHold,rand=side<0?Math.abs(x):x
+   folgen(f.ziel===mag&&f.rand?f.rand:f.ziel,rand,y,z,f.greifen,winkel)
+   if(f.holen)folgen(a.spare,rand,y,z,f.holen,winkel)
    if(v.leer&&id==='g3'){
     const schlag=hub(p,.704,.823,.84,.95)
     folgen(f.zug,-11,31*(1-rampe(p,.76,.839)),0,Math.max(schlag,hub(p,.012,.091,.18,.243)),1.04)

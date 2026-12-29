@@ -1,12 +1,12 @@
 // node tests/werkstatt26.mjs
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
-import {alle112} from './arsenal112-liste.mjs'
+import {alle142} from './arsenal142-liste.mjs'
 import {alle100} from './arsenal100-liste.mjs'
 import {modelle,treffer} from '../werkstatt-suche.js'
 import {vorschlaege,entwurf,geaendert} from '../werkstatt-vorschlag.js'
 import {belag} from '../werkstatt-belag.js'
-import {canPair,config,groups,validConfig} from '../ausruestung.js'
+import {canPair,waehleTeil,config,groups,validConfig} from '../ausruestung.js'
 import {GUNS,current,makeGun,weaponSpec,commitConfig,updateWeapons,planGun} from '../weapons.js'
 import {schiessstand} from '../progress.js'
 import {saveProfiles,profiles} from '../werkstatt-profil.js'
@@ -14,10 +14,10 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {benchModel}=await import('../arms.js')
 const storage=new Map()
 globalThis.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}
-assert.deepEqual([...modelle].sort(),[...alle112].sort())
-assert.equal(new Set(modelle.map(id=>GUNS[id].name)).size,112)
-assert.deepEqual(Object.keys(vorschlaege).sort(),[...alle112].sort())
-assert.equal(new Set(Object.values(vorschlaege).map(v=>v.text)).size,112)
+assert.deepEqual([...modelle].sort(),[...alle142].sort())
+assert.equal(new Set(modelle.map(id=>GUNS[id].name)).size,142)
+assert.deepEqual(Object.keys(vorschlaege).sort(),[...alle142].sort())
+assert.equal(new Set(Object.values(vorschlaege).map(v=>v.text)).size,142)
 const muster=Object.fromEntries(alle100.map(id=>[id,entwurf(id)]))
 const bestand={pistol:{config:{...config({id:'pistol'}),grip:'rush'}}}
 assert(saveProfiles(bestand))
@@ -94,17 +94,17 @@ for(const id of alle100){
  }
  griffprobe(id,p,1)
  if(canPair(id)){
-  const paar={config:{...serie,grip:'struktur',akimbo:true}}
+  const paar={config:waehleTeil({id,...serie,grip:'struktur'},'akimbo',true)}
   assert(validConfig({id},null,paar.config))
   griffprobe(id,paar,2)
   paare++
  }
 }
-assert.equal(paare,20)
+assert.equal(paare,33)
 assert(saveProfiles(muster))
 assert.deepEqual(profiles(),muster)
 assert.deepEqual(entwurf('pistol',{load:'normal',variant:'match'}),{...muster.pistol,load:'normal'})
 assert.equal(teile,240)
 assert.throws(()=>entwurf('constructor'),RangeError)
 assert.throws(()=>entwurf('unbekannt'),RangeError)
-console.log('112 Vorschläge, '+teile+' Einstellungen, 112 eindeutige Modellnamen, '+paare+' Paare, Griffgeometrie, Vorschau, Profile, Rückbau und Munitionsbilanz bestanden.')
+console.log('142 Vorschläge, '+teile+' Einstellungen, 142 eindeutige Modellnamen, '+paare+' Paare, Griffgeometrie, Vorschau, Profile, Rückbau und Munitionsbilanz bestanden.')

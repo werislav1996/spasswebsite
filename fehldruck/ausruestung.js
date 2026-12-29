@@ -8,6 +8,7 @@ import {arbeitslicht,ids29h} from './werkstatt-29fgh.js'
 import {hatDetail,kitDetails,kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
 import {magazine26} from './werkstatt-26.js'
 import {magazine56,brauchtSchaft56} from './werkstatt-56.js'
+import {klasseVon} from './werkstatt-klassen.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
@@ -22,19 +23,21 @@ import {gedaempft,mitLicht,mitLaser,schaefte,laeufe,schlitten,muendungen,festeM�
 export {klappbar,wirksamerSchaft,festeMündung} from './werkstatt-teile.js'
 const nurSeite=[...neu63.filter(id=>arsenal63[id].klasse==='Kurzwaffen'),'pistol','compact','revolver','eagle','taser','g18','b93']
 const mp=[...neu63.filter(id=>arsenal63[id].klasse==='Maschinenpistolen'),'mp','mp5','uzi','p90','vector','mp7','bizon']
-const paar=[...neu63.filter(id=>arsenal63[id].paar),'pistol','compact','revolver','eagle','mp','mp5','uzi','g18','b93','mp7']
+// Die bisherigen Griff- und Laserserien bleiben von der Führung unabhängig.
+const bisherigePaare=[...neu63.filter(id=>arsenal63[id].paar),'pistol','compact','revolver','eagle','mp','mp5','uzi','g18','b93','mp7']
 const lang=['carbine','sg550','akm','lmg','lever','scar','aug','famas','g36c','m60','mg42']
 const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
-const serienLaser=id=>arsenal63[id]?arsenal63[id].laser:paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','double','rotation','nail','spas','aa12'].includes(id)
+const serienLaser=id=>arsenal63[id]?arsenal63[id].laser:bisherigePaare.includes(id)||lang.includes(id)||mp.includes(id)||['pump','double','rotation','nail','spas','aa12'].includes(id)
 export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&kitIds.includes(id)&&!ids29h.includes(id)&&!['saw','compound','throwing'].includes(id)
 export const canLight=(id,key)=>canLaser(id,key)||!!kitStufe({gehaeuse:key})&&arbeitslicht(id)
 const passtLicht=(id,c)=>c.laser==='none'||(c.laser==='light'?canLight(id,c.gehaeuse):mitLaser(c.laser)&&canLaser(id,c.gehaeuse))
 export const muendungsText=(id,variant)=>({
  suppressor:'Schalldämpfer integriert',compensator:'Kompensator integriert',brake:'Mündungsbremse integriert'
 })[festeMündung(id,variant)]??''
-export const canPair=id=>paar.includes(id)
+const paarModelle=new Set(['revolver','sw500','saa','rhino','lemat','rsh12','judge','double','w1887','hs10','shockwave','axe'])
+export const canPair=id=>['pistolen','mp'].includes(klasseVon.get(id)?.key)||paarModelle.has(id)
 export function fitsSlot(id,index){
  return modelle.includes(id)&&!!slotNumber(index)&&(index===3?taktisch53.includes(id):index===0?nurSeite.includes(id)||mp.includes(id):!nurSeite.includes(id))
 }
@@ -146,7 +149,7 @@ export function capacity(g,variant=null){
 function serienGriffe(id){
  const struktur=belag(id)?['struktur']:[]
  if(arsenal63[id])return ['factory',...arsenal63[id].griff,...struktur]
- return [...new Set(['factory','rush','weight',...(paar.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[]),...struktur])]
+ return [...new Set(['factory','rush','weight',...(bisherigePaare.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[]),...struktur])]
 }
 const serienTraeger=id=>['sg550','carbine','akm','scar','g36c','sg553'].includes(id)
 export const traeger=id=>serienTraeger(id)||kitTraeger(id)
@@ -205,20 +208,32 @@ function extras(id,variant,form){
  if(variant==='prisma')return ['none','fine']
  return ['none',...(extras47[id]??[])]
 }
-const paarOhneSchaft=['rsh12','judge','alien','axe','af2011']
+const paarOhneSchaft=['rsh12','judge','alien','axe','af2011','double','shockwave']
+// Auch die direkte Ausgabe eines Paars erfolgt in der passenden Kurzform.
+// Gespeicherte Konfigurationen werden unverändert von validConfig geprüft.
+export function paarConfig(id,c){
+ if(c.akimbo!==true||!['double','shockwave'].includes(id))return c
+ if(!validConfig({id},null,{...c,akimbo:false}))return c
+ const kurz={...c,schaft:'none',geklappt:false}
+ if(id==='double')kurz.barrel='short'
+ if(id==='shockwave'&&kurz.zubehoer==='schaft')kurz.zubehoer='none'
+ for(const k of faecher33)if(brauchtSchaft56(id,k,kurz[k]))kurz[k]='none'
+ return kurz
+}
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 const polsterHinweis='Das Schulterpolster benötigt einen Schaft.'
 const schaftHinweis='Dieses Teil braucht einen montierten Schaft.'
 export function sperrgrund(id,c){
  if(id==='billard'&&c.schaft==='none'&&c.beschlag==='polster')return polsterHinweis
  if(c.schaft==='none'&&faecher33.some(k=>brauchtSchaft56(id,k,c[k])))return schaftHinweis
- if(c.akimbo&&paarOhneSchaft.includes(id)&&c.schaft!=='none')return 'Akimbo benötigt zwei Waffen ohne Schulterstütze.'
+ if(id==='double'&&c.akimbo&&c.barrel!=='short')return 'Akimbo benötigt den kurzen Lauf.'
+ if(c.akimbo&&paarOhneSchaft.includes(id)&&(c.schaft!=='none'||id==='shockwave'&&c.zubehoer==='schaft'))return 'Akimbo benötigt zwei Waffen ohne Schulterstütze.'
  if(id==='rsh12'&&c.schaft==='none'&&c.support!=='none')return 'Der Stützgriff benötigt den Karabinerrahmen.'
  if(c.akimbo&&faecher33.some(k=>einzeln33(id,c[k])))return 'Dieses Teil benötigt die freie Stützhand.'
  if(c.muzzle==='suppressor'&&kitStufe(c)<daempferStufe[id])return kitSperre(id)
  if(sdLauf(c.barrel)&&c.muzzle!=='standard')return sdHinweis
  if(kitStufe(c)&&c.extra==='light'&&(id==='shield'||id==='nail'))return 'Das Arbeitslicht hat im Kit ein eigenes Fach.'
- if(kitStufe(c)&&c.akimbo&&c.support!=='none')return 'Stützgriffe sind für die Einzelwaffe vorgesehen.'
+ if(kitStufe(c)&&c.akimbo&&bisherigePaare.includes(id)&&c.support!=='none')return 'Stützgriffe sind für die Einzelwaffe vorgesehen.'
  if(arsenal63[id]){
   if(c.akimbo&&!canPair(id))return 'Diese Waffe ist nur einzeln verfügbar.'
   if(!passtLicht(id,c))return 'Keine Schiene für Licht oder Laser an diesem Modell.'
@@ -262,7 +277,9 @@ export function config(g,variant=g.variant??null){
   gehaeuse:g.gehaeuse??'none',vorderschaft:g.vorderschaft??'standard',carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
 }
 export function waehleTeil(g,key,value,variant=g.variant??null){
- const c={...config(g,variant),[key]:value}
+ let c={...config(g,variant),[key]:value}
+ if(key==='akimbo'&&value)c=paarConfig(g.id,c)
+ if(g.id==='double'&&key==='barrel'&&value!=='short'||g.id==='shockwave'&&key==='zubehoer'&&value==='schaft')c.akimbo=false
  if(key==='barrel'&&sdLauf(value)){
   c.muzzle='standard'
   if(c.slide==='extended')c.slide='standard'
@@ -283,7 +300,7 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
   if(!extras(g.id,variant,value).includes(c.extra))c.extra='none'
   if(!kitStufe(c)&&kitKasten(g.id,c.magazine))c.magazine=g.id==='rotation'?'box':'standard'
  }
- if((key==='akimbo'||key==='gehaeuse')&&c.akimbo&&kitStufe(c))c.support='none'
+ if((key==='akimbo'||key==='gehaeuse')&&c.akimbo&&kitStufe(c)&&bisherigePaare.includes(g.id))c.support='none'
  // Schild und Nagler führen das bisherige Arbeitslicht im Kit separat.
  if(key==='gehaeuse'&&(g.id==='shield'||g.id==='nail')){
   if(kitStufe(c)&&c.extra==='light'){
@@ -293,7 +310,7 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
   if(!kitStufe(c)&&g.id==='shield'&&g.laser==='light'&&c.extra==='none')c.extra='light'
  }
  if(paarOhneSchaft.includes(g.id)){
-  if(key==='akimbo'&&value){
+  if(key==='akimbo'&&value&&bisherigePaare.includes(g.id)){
    c.schaft='none';c.geklappt=false;c.support='none'
   }
   if(key==='schaft'&&value!=='none')c.akimbo=false
@@ -338,7 +355,7 @@ export const trommelBisSechs=id=>['pistol','compact','eagle','mp','mp5','uzi','c
 const altSchaft={rifle:['brace','light'],m82:['pad'],fern:['brace'],bow:['brace'],gl:['pad'],sechser:['pad'],rocket:['pad']}
 export function teileBisSechs(id,c,variant=null){
  if(arsenal63[id]||neu47.includes(id)||!genau(c,alteTeile)||!['factory','rush','weight','rubber'].includes(c.grip)||
-    c.grip==='rubber'&&!paar.includes(id)&&id!=='taser'||!['standard','long','light','drum','box'].includes(c.magazine)||
+    c.grip==='rubber'&&!bisherigePaare.includes(id)&&id!=='taser'||!['standard','long','light','drum','box'].includes(c.magazine)||
     !['none','fine','holder','speedloader','quiver','lever','guard','window'].includes(c.extra)||
     !['none','vertical','angled','schraeg','kurz','werfer','repetier','automatik','bipod','light','pad','brace'].includes(c.support)||
     !['iron','dot','holo','ladder','twin','scope','prism'].includes(c.optic))return null
@@ -359,7 +376,7 @@ export const teileBisAchtAusWaffe=g=>auslesen(g,bisAcht)
 // Nur die historischen Leser verstehen «aus». Fehlende oder zusätzliche
 // Felder in einem neuen Profil werden nicht als alte Version erraten.
 function uebernehmen(id,variant,c){
- if(typeof c.silencer!=='boolean')return null
+ if(typeof c.silencer!=='boolean'||c.akimbo&&!bisherigePaare.includes(id))return null
  const {silencer,laser,...teile}=c
  const neu={...config({id,silencer},variant),...teile,laser:laser==='off'?'none':laser}
  if(id==='dual'){
@@ -648,7 +665,7 @@ export function groups(g,variant=g.variant??null){
   guard:['Handschutz','Bügel vor dem Griff der Stützhand.'],
   fold:['Klappgriff',g.akimbo?ruht:'Bei der Einzelwaffe als Stütze ausgeklappt.'],
   carrier:['Tragebügel','Tragegriff über dem Gehäuse.'],
-  loop:id==='shockwave'?['Handschlaufe','Die Schlaufe bewegt sich mit dem Pumpgriff.']:['Vorderbügel','Schutzbügel vor der Stützhand.'],
+  loop:id==='shockwave'?['Handschlaufe',g.akimbo?ruht:'Die Schlaufe bewegt sich mit dem Pumpgriff.']:['Vorderbügel','Schutzbügel vor der Stützhand.'],
   reel:['Seilrolle','Sichtbare Rolle an der Harpune.'],
   flamme:['Flammenwerfer','Kleiner Wechselbehälter mit 24 Einheiten. Nur gebündelter Strahl.'],
   werfer:['Granatwerfer','Einzelschuss im Bogen. Spreng-, Blend-, Gas- oder Brandgranate.'],
@@ -698,7 +715,7 @@ export function groups(g,variant=g.variant??null){
  }
  if(canPair(id))add('akimbo','Führung',[
   o(false,'Einzelwaffe','Volle Visierfunktion. Die linke Ladung bleibt erhalten.'),
-  o(true,'Akimbo','Abwechselnd feuern, grössere Streuung. Beide teilen die Reserve.')])
+  o(true,'Akimbo',id==='double'?'Kurze Läufe ohne Schaft. Beide teilen die Reserve.':id==='shockwave'?'Ohne Schulterstütze. Beide teilen die Reserve.':'Abwechselnd feuern, grössere Streuung. Beide teilen die Reserve.')])
  for(const row of list)if(['support','magazine','slide','barrel'].includes(row.key)){
   for(const teil of row.options){
    const grund=sperrgrund(id,(row.key==='barrel'||id==='rsh12'&&row.key==='support')?waehleTeil(g,row.key,teil.value,variant):{...g,[row.key]:teil.value})

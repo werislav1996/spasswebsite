@@ -1,3 +1,4 @@
+import {handVorrat} from './arsenal112-mechanik.js'
 import {feld63} from './arsenal63-profile.js'
 import {speicher50,rohre50,duesen50} from './teile50.js'
 import {schaftText,griffText} from './werkstatt-teile.js'
@@ -43,7 +44,8 @@ export function angebot(s,id,wahl){
   id==='alpenblick'?griffText[g.grip]?.[0]:null,
   speicher50[id][g.magazine]].filter(Boolean).join(' · '):'Magazin'
  return {id,slot,waffe:GUNS[id].name,platz:platznamen[slot],alt:alt?GUNS[alt.id].name:'frei',
-  besitz,fund,preis,teile,mag:schrot?g.schrot:g.mag,reserve,max,sorte,schrot,munition:schrot?'Schrotreserve':basis?'Reserve':loadName(id,sorte),kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
+  ...(g.akimbo?{links:handVorrat(g,'L')}:{}),
+  besitz,fund,preis,teile,mag:handVorrat(g,'R'),reserve,max,sorte,schrot,munition:schrot?'Schrotreserve':basis?'Reserve':loadName(id,sorte),kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
 }
 export function buchen(s,id,wahl){
  const h=s.hof

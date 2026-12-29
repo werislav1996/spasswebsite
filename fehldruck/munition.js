@@ -1,3 +1,4 @@
+import {linkeTrommel} from './paar-mechanik.js'
 import {sorten142,namen142} from './arsenal142.js'
 import {sorten138,namen138} from './arsenal138.js'
 import {sorten136,namen136} from './arsenal136.js'
@@ -246,6 +247,10 @@ export function addReserve(g,k,n){
  else (g.stock??={})[k]=(g.stock[k]||0)+n
 }
 export function roundsOf(g,left=false){
+ if(g.id==='sw500'){
+  const ladung=left?g.leftChamberLoads:g.chamberLoads,j=left?g.leftChamber:g.chamber
+  return ladung?[...ladung.slice(j),...ladung.slice(0,j)].filter(Boolean):[]
+ }
  if(g.ksg&&!left)return g.ksg.rohre[g.ksg.aktiv].slice(0,g.mag)
  const n=left?g.left:g.mag
  return (left?g.leftRounds:g.rounds)?.slice(0,n)??Array(n).fill('normal')
@@ -266,10 +271,10 @@ export function setRounds(g,list,left=false){
 }
 const plätze128=['live128','liveLeft128','chamber128','chamberLeft128','links128','next128']
 export function storeAmmo(g){
- const {selected,stock,rounds,leftRounds,chamberLoads}=g
+ const {selected,stock,rounds,leftRounds,chamberLoads,leftChamberLoads}=g
  const plätze={}
  for(const k of plätze128)if(g[k]!==undefined)plätze[k]=g[k]
- return {selected,...plätze,...(g.ksg?{ksg:kopie(g.ksg)}:{}),stock:{...stock},...(rounds?{rounds:[...rounds]}:{}),...(leftRounds?{leftRounds:[...leftRounds]}:{}),...(chamberLoads?{chamberLoads:[...chamberLoads]}:{})}
+ return {selected,...plätze,...(g.ksg?{ksg:kopie(g.ksg)}:{}),stock:{...stock},...(rounds?{rounds:[...rounds]}:{}),...(leftRounds?{leftRounds:[...leftRounds]}:{}),...(chamberLoads?{chamberLoads:[...chamberLoads]}:{}),...(leftChamberLoads?{leftChamberLoads:[...leftChamberLoads]}:{})}
 }
 export function initialAmmo(g,k,legacy=false){
  if(!takesLoad(g.id))return
@@ -282,7 +287,7 @@ export function initialAmmo(g,k,legacy=false){
  if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=k
  if(!legacy&&bank(g,k)!=='reserve'){
   // Auch eine Werkstattvorgabe bekommt nur den vorhandenen Spezialvorrat.
-  const hand=sorten128[g.id]&&g.akimbo&&!g.leftLoaded
+  const hand=g.akimbo&&!g.leftLoaded
   const n=Math.min(g.mag,hand?Math.ceil(g.stock[k]/2):g.stock[k])
   g.reserve+=g.mag;g.mag=n;g.stock[k]-=n
   if(g.chambers)g.chambers=g.chambers.map((_,i)=>i<n?'live':'empty')
@@ -292,13 +297,20 @@ export function initialAmmo(g,k,legacy=false){
   g.tube=0
   if(['signal','smoke'].includes(k))g.seek=false
  }
- if(g.id==='sechser'||g.id==='sw500')g.chamberLoads=g.chambers.map(c=>c==='live'?k:null)
+ if(g.id==='sechser'||g.id==='sw500'){
+  g.chamberLoads=g.chambers.map(c=>c==='live'?k:null)
+  if(g.id==='sw500'&&g.leftLoaded)linkeTrommel(g,g.left,k)
+ }
  else {
   setRounds(g,Array(g.mag).fill(k))
   if(g.left)setRounds(g,Array(g.left).fill(k),true)
  }
 }
 export function validAmmo(g,v){
+ if(g.id==='sw500'&&g.leftLoaded){
+  if(!Array.isArray(g.leftChamberLoads)||g.leftChamberLoads.length!==capacity(g)||
+     !g.leftChamberLoads.every((q,j)=>g.leftChambers?.[j]==='live'?validLoad(g.id,v,q):q===null))return false
+ }else if(g.leftChamberLoads!==undefined)return false
  for(const key of plätze128)if(g[key]!==undefined&&g.id!==(['links128','next128'].includes(key)?'snake':'judge'))return false
  if(g.id==='snake'){
   const n=g.links128,cap=capacity(g)/2

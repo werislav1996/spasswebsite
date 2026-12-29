@@ -483,7 +483,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(speicher50[id]&&['magazine','schaft'].includes(row.key)||['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft','detail','zubehoer','beschlag'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
+   }else if(row.key==='akimbo'&&g.akimbo||speicher50[id]&&['magazine','schaft'].includes(row.key)||['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft','detail','zubehoer','beschlag'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }
@@ -502,7 +502,9 @@ export function attachBench(onclose,testen,vorschau){
     const sdWechsel=row.key==='barrel'&&sdLauf(value.value)
     const kitWechsel=row.key==='gehaeuse'&&kitStufe(g)>kitStufe(c)&&
      Object.keys(c).some(k=>k!=='gehaeuse'&&c[k]!==g[k])
-    const paarWechsel=['rsh12','judge','axe'].includes(id)&&['schaft','support','akimbo'].some(k=>row.key!==k&&g[k]!==c[k])
+    const paarWechsel=row.key==='akimbo'
+     ?['schaft','support','barrel','zubehoer','beschlag'].some(k=>g[k]!==c[k])
+     :g.akimbo!==c.akimbo||id==='rsh12'&&['schaft','support'].some(k=>row.key!==k&&g[k]!==c[k])
     if(!original&&(kitWechsel||paarWechsel||sdWechsel&&(g.muzzle!=='standard'||g.slide==='extended'))){
      original=mods;mods=structuredClone(original);modern=false
      status.textContent='Vorschau · nicht gespeichert'
@@ -584,8 +586,9 @@ export function attachBench(onclose,testen,vorschau){
   el('Number').textContent='NR. '+String(ids.indexOf(id)+1).padStart(2,'0')+'  /  '+ids.length
   const integriert=sdLauf(g.barrel)?sdHinweis:muendungsText(id,active)
   el('Action').textContent=ansicht?ansichten.find(v=>v.value===ansicht).hint:
-   g.optic==='variable'?'Wechselglas · M wechselt zwischen Leuchtring 1× und Feinabsehen 6×.':
-   g.optic==='thermal'?'AC-130-Wärmebild · M wechselt zwischen 2× und 5×.':
+   g.akimbo&&id==='chronos'?'B aktiviert den Fokus. Beide Hände teilen sich fünf Markierungen.':
+   !g.akimbo&&g.optic==='variable'?'Wechselglas · M wechselt zwischen Leuchtring 1× und Feinabsehen 6×.':
+   !g.akimbo&&g.optic==='thermal'?'AC-130-Wärmebild · M wechselt zwischen 2× und 5×.':
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.akimbo?'M schaltet auf getrennte Abzüge. Die linke und rechte Maustaste steuern dann je eine Hand. Am Controller LT und RT, auf Touch Links und Rechts.':

@@ -39,10 +39,10 @@ function einzeln(a,g,v){
   const j=g.mag,vorher=Math.max(0,j-1)
   const x=(j%2?10:-10)*(1-2*rueckweg)
   const y=j<2?4:vorher<2?24-20*rueckweg:24
-  teil.position.set(x-109*heben,y,-61+108*weg)
+  teil.position.set(x-a.side*109*heben,y,-61+108*weg)
   teil.position.sub(f.scharnier.position).applyQuaternion(f.scharnier.quaternion).add(f.scharnier.position)
   teil.rotation.x=f.scharnier.rotation.x
-  b.rotation.z-=.48*loading
+  b.rotation.z-=a.side*.48*loading
  }else if(id==='lemat'){
   const schuss=v.mostRecent&&!v.mostRecent.alt?1-ramp(age,.03,.21):0
   const rast=r&&!zentral&&von>.41?1-ramp(t-von,0,.12):0
@@ -53,7 +53,7 @@ function einzeln(a,g,v){
   const wechsel=v.umschalten??1
   f.umsteller.rotation.x=-.79*(g.alt?wechsel:1-wechsel)
   f.schrot.visible=!!g.schrot
-  teil.position.set((zentral?0:-32)-117*heben,-3-91*heben,(zentral?-57:-64)+124*weg)
+  teil.position.set((zentral?0:-32)-a.side*117*heben,-3-91*heben,(zentral?-57:-64)+124*weg)
   teil.rotation.x=.34*heben
  }else if(id==='martini'){
   f.hebel.rotation.x=.75*offen
@@ -142,7 +142,7 @@ export function hand112(a,g,v,folgen,main){
  if(v.reload){
   const p=v.reload.kind==='zentral'?f.zentral:f.patrone
   const gross=id==='piat'||id==='gm94'
-  folgen(p,gross?-28:-16,gross?-21:-18,13,v.einsatz,gross?.28:-.24)
+  folgen(p,a.side*(gross?-28:-16),gross?-21:-18,13,v.einsatz,gross?.28:-.24)
   if(v.spannen)folgen(a.slide,-34,-11,-326,v.spannen,.75)
  }else if(v.fassen){
   if(id==='cop357')folgen(f.block,-23,9,-92,v.fassen)

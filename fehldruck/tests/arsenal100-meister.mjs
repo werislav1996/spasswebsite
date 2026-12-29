@@ -23,7 +23,8 @@ assert.deepEqual(book.guns.pistol,alt)
 assert.equal(book.totals.ticks,900)
 assert.deepEqual(book.chosen,['visier'])
 const s={}
-const einzeln={rsh12:'hits',judge:'kills',alien:'heads',axe:'kills',af2011:'hits'}
+const einzeln={shockwave:'kills',vp9:'heads',rhino:'kills',p210:'heads',ppsh:'hits',thompson:'kills',mp40:'hits',
+ cop357:'hits',lemat:'kills',gyrojet:'hits',calico:'hits',chronos:'hits',rsh12:'hits',judge:'kills',alien:'heads',axe:'kills',af2011:'hits'}
 for(const id of modelleAb64){
  const [feld,ziel]=tests[id],vorher=unlock(book)
  // Neuere Paare werden nach der vorgesehenen Einzelleistung gewertet.

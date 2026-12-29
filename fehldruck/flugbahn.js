@@ -167,7 +167,8 @@ function intact(s,q){
  // Alte Pfeile konnten ausserdem ohne Besitzer, Startpunkt und Restweg
  // unterwegs sein. Keine nachträgliche Gutschrift für unbekannte Herkunft.
  if(q.flight===undefined)return old.has(id)&&q.setup==null&&q.direction==null&&(q.load==null||q.load==='normal')&&(q.age==null||inside(q.age,0,4))
- if(q.flight!==1||q.owner!=='player'||!q.origin||!q.range||!bool(q.alt)||q.hand!=='R'||
+ if(q.flight!==1||q.owner!=='player'||!q.origin||!q.range||!bool(q.alt)||
+    !(q.hand==='R'||id==='gyrojet'&&q.hand==='L'&&q.setup?.akimbo===true)||
     !schussAusruestung(q)||!validLoad(id,q.variant,q.load)||!point(q.direction)||
     Math.abs(size(q.direction)-1)>1e-6||!validClock(s,q,4))return false
  const d=q.direction,age=q.age

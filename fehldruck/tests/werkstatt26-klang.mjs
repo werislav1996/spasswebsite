@@ -7,7 +7,7 @@ import {vorfuehrung} from '../werkstatt-probe.js'
 import {belagArt} from '../werkstatt-belag.js'
 import {nahgriff,raumAnteil,resonanz,tonlage} from '../audio/nahklang.js'
 import {hallMix} from '../audio/raum.js'
-import {canPair} from '../ausruestung.js'
+import {canPair,waehleTeil} from '../ausruestung.js'
 
 const ctx={createBuffer(c,n,hz){
  assert.equal(c,1);assert.equal(hz,32000)
@@ -30,7 +30,7 @@ for(const id of alle112){
  assert.notEqual(nah.name,nahgriff(ctx,clips,griff,g,1).name)
  assert.equal(nahgriff(ctx,clips,{id,action:'ready'},g),null)
  const prüfe=(paar=false)=>{
-  const film=vorfuehrung({...g,akimbo:paar},{},'inspect')
+  const film=vorfuehrung({...g,...waehleTeil(g,'akimbo',paar)},{},'inspect')
   const seiten=new Set()
   film.zeige(film.dauer,e=>{
    if(e.type!=='mechanic')return
@@ -46,7 +46,7 @@ for(const id of alle112){
  if(canPair(id)){prüfe(true);paare++}
 }
 assert.equal(profile.size,112)
-assert.equal(paare,20)
+assert.equal(paare,37)
 assert.deepEqual(material,new Set(['holz','leder','textil','gummi','kunststoff']))
 for(const [id,k,g,art] of [
  ['pump','pumpBack',{vorderschaft:'holz'},'holz'],['pump','pumpForward',{vorderschaft:'rippen'},'kunststoff'],

@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict'
 import {probe,rig,hand,nah,lokal,matrix,nearMatrix} from './animationsprobe.mjs'
 import {alle100} from './arsenal100-liste.mjs'
-import {canPair} from '../ausruestung.js'
+import {canPair,waehleTeil} from '../ausruestung.js'
 const {plateLight}=await import('../arms-mesh.js')
 const materialien=new Set()
 const werkstoffe=new Set()
 let paare=0,bewegungen=0
 for(const id of alle100){
  for(const akimbo of canPair(id)?[false,true]:[false]){
-  const p=probe(id,60,{akimbo})
+  const p=probe(id,60,waehleTeil({id},'akimbo',akimbo))
   if(akimbo)paare++
   p.draw()
   const rechts=p.b,links=akimbo?rig.scene.getObjectByName(id+'-L'):null
@@ -49,7 +49,7 @@ for(const id of alle100){
   }
  }
 }
-assert.equal(paare,20)
+assert.equal(paare,33)
 assert.equal(materialien.size,2,'Farbpass und Kontur')
 for(const kennung of [0,1,2,3,4,5])assert(werkstoffe.has(kennung))
 assert([...werkstoffe].some(x=>x>16),'keine Schrammen')

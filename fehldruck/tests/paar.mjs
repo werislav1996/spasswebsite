@@ -76,6 +76,8 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    else r.weiter(1,{pressed:true})
    r.weiter(40)
    const a=r.schuesse()[0]
+   // Das Fernglas markiert erst nach 650 ms mit freiem Sichtfeld ein Ziel.
+   if(id==='alpenblick'){assert(!a);assert.equal(r.g.mag,laden.mag);continue}
    assert(a,id+' fehlender Schuss')
    assert.equal(a.owner,'player')
    for(const key of Object.keys(c))assert.equal(key==='carrier'?a.shieldCarrier??'factory':a[key],c[key],id+' '+key)
@@ -115,7 +117,8 @@ assert(!validConfig({id:'mp'},'prisma',config({id:'mp'})))
 assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
 assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
 assert(!validConfig({id:'dual'},null,config({id:'dual'})))
-const neuePaare=['w1887','hs10','p08','saa','m1911','m92','mac10','vz61','rsh12','judge','alien','axe','af2011']
+const neuePaare=['p210','p90','vector','bizon','ppsh','thompson','mp40','c96','vp9','cop357','gyrojet','calico','chronos','shockwave','sw500','rhino','lemat','double','w1887','hs10','p08','saa','m1911','m92','mac10','vz61','rsh12','judge','alien','axe','af2011']
+const taktisch=['hornisse','murmeltier','alpenblick']
 const nurSeite=['chronos','tomahawk','pistol','compact','taser','revolver','eagle','g18','b93','c96','sw500','p08','saa','m1911','vp9','m92','rhino','p210','cop357','lemat','gyrojet','calico','throwing','blade','rsh12','judge','alien','af2011']
 const mp=['mp','mp5','uzi','mp7','fmg9','mp9','p90','vector','bizon','ppsh','thompson','mp40','mac10','vz61']
 for(const id of Object.keys(GUNS)){
@@ -123,7 +126,7 @@ for(const id of Object.keys(GUNS)){
  assert.equal(fitsSlot(id,0),nurSeite.includes(id)||mp.includes(id))
  assert.equal(fitsSlot(id,2),id!=='dual'&&!nurSeite.includes(id))
  assert.equal(fitsSlot(id,1),fitsSlot(id,2))
- assert(!fitsSlot(id,3))
+ assert.equal(fitsSlot(id,3),taktisch.includes(id))
 }
 for(const i of [1,2,3])assert.equal(slotNumber(slotIndex(i)),i)
 assert(!fitsSlot('unknown',1))
@@ -313,7 +316,7 @@ for(const id of ['pistol','mp','mp5','uzi','compact','revolver','eagle']){
 // Identische Impulse pro Weltschritt, einschliesslich 144 Bildern und leerer
 // Reserve. Schuss, Auswurf, Streuung und Kontaktpunkte sind bildratenunabhängig.
 let folgen=0
-for(const id of ['pistol','compact','revolver','mp','mp5','uzi','eagle',...neuePaare])for(const mode of groups(makeGun(id),null).find(a=>a.key==='fireMode')?.options.map(q=>q.value)||['single']){
+for(const id of ['pistol','compact','revolver','mp','mp5','uzi','eagle',...neuePaare])for(const mode of groups(makeGun(id),null).find(a=>a.key==='fireMode')?.options.map(q=>q.value)||[makeGun(id).fireMode]){
  function folge(fps){
   const r=pruefstand(id)
   r.montieren({akimbo:true,fireMode:mode})
@@ -332,7 +335,8 @@ for(const id of ['pistol','compact','revolver','mp','mp5','uzi','eagle',...neueP
  // Die AF2011 zählt einen Abzug pro Hand, verschiesst aber zwei Patronen.
  assert.equal(normal.g.count*(id==='af2011'?2:1),abgaben.length,id)
  const ausgeworfen=normal.ereignisse.filter(e=>e.type==='case').length
- if(['rsh12','judge'].includes(id))assert.equal(ausgeworfen+normal.g.spent+normal.g.leftSpent,abgaben.length,id)
+ if(['rsh12','judge','sw500','rhino','lemat','cop357','double'].includes(id))assert.equal(ausgeworfen+normal.g.spent+normal.g.leftSpent,abgaben.reduce((n,q)=>n+(q.id==='double'&&q.alt?2:1),0),id)
+ else if(id==='gyrojet')assert.equal(ausgeworfen,0)
  else if(!['revolver','saa'].includes(id))assert.equal(ausgeworfen,abgaben.length,id)
  folgen++
 }

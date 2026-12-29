@@ -15,12 +15,12 @@ function pistole(a,g,v){
   // Der Daumen rastet den Ring zweimal weiter und dann zurück.
   const n=w.marken136?.length||0
   const rast=n&&!w.folge136&&w.markeAb136!=null?1-ramp(t-w.markeAb136,-.036,0):0
-  const drehen=weight*(hub(u,.523,.569,.71,.79)+hub(u,.599,.65,.685,.75))
+  const drehen=(g.akimbo?test:weight)*(hub(u,.523,.569,.71,.79)+hub(u,.599,.65,.685,.75))
   f.energie.rotation.z=(n-rast)*.46+.62*hub(age,0,.025,.048,.199)+.7854*drehen
   for(let i=0;i<f.marken.length;i++)f.marken[i].visible=n?i<n:i<g.mag*5/v.cap
   // Die Hand darf erst zum Ring, wenn das Magazin wieder sitzt.
-  v.test*=1-ramp(u,.382,.445)
-  v.ringgriff=weight*hub(u,.447,.535,.78,.88)
+  if(!g.akimbo)v.test*=1-ramp(u,.382,.445)
+  v.ringgriff=g.akimbo?0:weight*hub(u,.447,.535,.78,.88)
   a.body.rotation.y-=.38*v.ringgriff*v.view.amount
   a.body.rotation.z-=.23*drehen*v.view.amount
   a.body.position.y+=17*v.ringgriff*v.view.amount

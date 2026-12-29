@@ -1,5 +1,6 @@
 import {getrennt} from './handwahl.js'
-import {uebung,uebungstasten,reihe,klassen,karte} from './trageplan.js'
+import {uebung,uebungstasten,reihe,klassen,karte,magazinstand} from './trageplan.js'
+import {zentral} from './arsenal112-mechanik.js'
 import {stufe53} from './umbau53.js'
 import {slotIndex,slotNumber} from './ausruestung.js'
 import {amBug,haltMs,radAktionen,waffenAktion,laufAktion} from './aktionen.js'
@@ -123,7 +124,7 @@ function weaponWheel(getState){
    // andernfalls die Werkstattvorgabe.
    const key=id
    const muster=gun||id&&(s.w.slots.find(q=>q?.id===key)||s.w.rack?.[key]||applyDefault(s.w,makeGun(key)))
-   const count=!id?'—':id==='bar'?'∞':gun?(gun.akimbo?gun.left+' | ':'')+gun.mag+(gun.zweitMag!=null?' | '+gun.zweitMag:'')+' + '+gun.reserve:
+   const count=!id?'—':id==='bar'?'∞':gun?(zentral(gun)?'Schrot ':'')+magazinstand(gun,zentral(gun)):
     (id!=='pistol'&&muster.akimbo?'2 × ':'')+capacity(muster)
    const rotate='',scale='',fit=name.length>9?' textLength="24" lengthAdjust="spacingAndGlyphs"':''
    const html='<g data-weapon="'+id+'" class="'+(id===active?'equipped':'')+'"><path d="'+path+'"/>'+

@@ -1,3 +1,4 @@
+import {handVorrat} from './arsenal112-mechanik.js'
 import {speicher50} from './teile50.js'
 import {objektiv52} from './spritzer52.js'
 import {seiten128,kammern128} from './mechanik128.js'
@@ -26,8 +27,8 @@ import {eingabeart} from './eingabeart.js'
 import {unterName,unterVorrat,unterStatus} from './unterlauf.js'
 import {zielhand,fadenkreuz,vergleich} from './zielbild.js'
 import {book,mastered} from './bilanz.js'
-import {istTrommel,slotNumber,trommelName} from './ausruestung.js'
-import {karte,reihe} from './trageplan.js'
+import {fireModes,istTrommel,slotNumber,trommelName} from './ausruestung.js'
+import {karte,reihe,ladestand} from './trageplan.js'
 import {ausgaben,ausgabeort,displayPoint,rounds,compatible,receipt} from './beute.js'
 import {desks,optionsAt,offered} from './story.js'
 import {noiseCue,floorGain} from './soundscape.js'
@@ -46,6 +47,7 @@ import {GUNS,muzzle,heatAt,reserveOf,loadName,current,weaponView,weaponSpec,load
 import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
+const handstand=(gun,schrot=false)=>(gun.akimbo?'<em>L</em> '+handVorrat(gun,'L',schrot)+' | <em>R</em> ':'')+handVorrat(gun,'R',schrot)
 import {hofZeichen} from './werkhof-anzeige.js'
 export function createHUD(camera,audio,images,pages,photo,papers){
  const canvas=$('overlay'),c=canvas.getContext('2d'),puzzle=document.createElement('canvas')
@@ -272,6 +274,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const art=gun.id==='xm25'?' · '+(gun.luft?'Luft':'Aufschlag')+' · '+loadName(gun.id,nextLoad):gun.id==='quad'?' · '+loadName(gun.id,nextLoad)+(gun.seek?' · Zielsuche':' · Frei'):
    ['mg42','pkm'].includes(gun.id)?' · Hitze '+Math.round(heatAt(gun,t)*100)+' % · '+loadName(gun.id,nextLoad):
    gun.id==='spas'?' · '+(gun.fireMode==='pump'?'Pumpe':'Halbauto')+' · '+loadName(gun.id,nextLoad):gun.id==='gatling'?(gun.hot?' · Kühlpause':gun.motor?' · Vorlauf':' · '+loadName(gun.id,nextLoad)):gun.id==='flamer'?(gun.alt?' · Fächer':' · Strahl'):takesLoad(gun.id)?' · '+loadName(gun.id,nextLoad):''
+  const feuerwahl=gun.akimbo&&fireModes(gun.id).length>1
   const kammer=gun.id==='nitro'?' · '+(gun.fireMode==='both'?'Beide':'Ein Lauf')+' '+(gun.mag>1?'●':'○')+(gun.mag?'●':'○'):
    gun.id==='luchs'?' · '+(gun.fireMode==='pump'?'Hebel':'Selbstspanner'):gun.id==='rsh12'&&gun.alt?' · Gespannt':
    gun.id==='tkb059'?' · '+Math.floor(gun.mag/3)+' Salven':gun.id==='neostead'?(gun.alt?' · R im Wechsel':' · R sortenrein'):gun.akimbo?(gun.handwahl?' · L/R':' · Wechsel'):['sechser','sw500'].includes(gun.id)?' · K'+(gun.chamber+1):''
@@ -290,13 +293,13 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     return kammern128(gun,left).map((k,j)=>j===i?'<b>['+(kuerzel[k]||'–')+']</b>':kuerzel[k]||'·').join(' ')
    }
    update('ammo','<small>'+nummer+'Judge'+art+kammer+'</small>'+
-    (gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+' <span>/ '+reserveOf(gun,nextLoad)+'</span>'+
+    handstand(gun)+' <span>/ '+reserveOf(gun,nextLoad)+'</span>'+
     '<small>'+(gun.akimbo?'L '+reihe(true)+'　 R ':'')+reihe(false)+'</small>')
   }else if(gun.id==='lemat'){
    const mitte=gun.alt
-   const aktiv=mitte?gun.schrot:gun.mag,reserve=mitte?gun.schrotReserve:remaining
-   const andere=mitte?'Trommel '+gun.mag+' / '+remaining:'Schrotlauf '+gun.schrot+' / '+gun.schrotReserve
-   update('ammo','<small>'+nummer+'LeMat · '+(mitte?'Schrotlauf':'Trommel'+art)+'</small>'+
+   const aktiv=handstand(gun,mitte),reserve=mitte?gun.schrotReserve:remaining
+   const andere=mitte?'Trommel '+ladestand(gun)+' / '+remaining:'Schrotlauf '+ladestand(gun,true)+' / '+gun.schrotReserve
+   update('ammo','<small>'+nummer+'LeMat · '+(mitte?'Schrotlauf':'Trommel'+art)+kammer+'</small>'+
     aktiv+' <span>/ '+reserve+'</span><small>'+andere+'</small>')
   }else if(gun.ksg){
    const {aktiv,rohre,zu,wechsel}=gun.ksg
@@ -310,8 +313,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     leere?unterVorrat(s.w,gun)?'Leer · Nachladen':'Kein Vorrat':
     vorgemerkt?'Nächste · '+unterName(gun,u.selected)+' · '+unterVorrat(s.w,gun):''
    update('ammo','<b>'+unterStatus(s.w,gun).replace(/ (\d+) \/ (\d+)$/,' <strong>$1 / $2</strong>')+'</b>'+(status?'<small>'+status+'</small>':''))
-  }else update('ammo','<small>'+nummer+info.name+(u?' · '+modus[gun.fireMode]:'')+(s.w.brace>.65?' · AUFGELEGT':'')+art+kammer+(mobile?'':'　 '+(eingabeart==='pad'?'↓':'G')+' '+s.w.grenades)+'</small>'+
-   (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):(gun.akimbo?'<em>L</em> '+gun.left+' | <em>R</em> ':'')+gun.mag+(gun.zweitMag!=null?' <em>↔</em> '+gun.zweitMag:'')+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
+  }else update('ammo','<small>'+nummer+info.name+(u||feuerwahl?' · '+modus[gun.fireMode]:'')+(s.w.brace>.65?' · AUFGELEGT':'')+art+kammer+(mobile?'':'　 '+(eingabeart==='pad'?'↓':'G')+' '+s.w.grenades)+'</small>'+
+   (gun.id==='bar'?(gun.alt?'Wucht':'Griff'):handstand(gun)+(gun.zweitMag!=null?' <em>↔</em> '+gun.zweitMag:'')+(gun.id==='flamer'?' T':'')+' <span>/ '+remaining+'</span>')+
    (info.info?'<small class="zubehoer">'+info.info+'</small>':''))
   label($('alarm'),s.reporting?'FUNK '+Math.max(0,s.reporting.until-t).toFixed(1):s.alert===2?'ALARM':s.alert?'VERDACHT':p.crouch?'GEDUCKT':'VERDECKT')
   $('alarm').classList.toggle('danger',!!s.reporting||s.alert===2)
@@ -582,8 +585,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    const u=(s.t-s.w.inspect.start)/s.w.inspect.duration
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
-    const count=gun.id==='lemat'?gun.mag+' / '+cap+' · Schrot '+gun.schrot:gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    const stamp=mastered(book,gun.id),title=gun.id==='bar'?GUNS.bar.name.toUpperCase():(speicher50[gun.id]?speicher50[gun.id][gun.magazine].toUpperCase():istTrommel(gun.magazine)?trommelName(gun.id,gun.magazine).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='compound'?'PFEIL':gun.id==='saw'?'TANK':['throwing','blade'].includes(gun.id)?'KLINGE':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':['revolver','sechser','lemat'].includes(gun.id)?'TROMMEL':gun.id==='cop357'?'KAMMERN':gun.id==='neostead'?'RÖHREN':cap===1?'KAMMER':'MAGAZIN')+'  '+count
+    const count=ladestand(gun)+(gun.akimbo?'':' / '+cap)+(gun.id==='lemat'?' · Schrot '+ladestand(gun,true):'')
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?GUNS.bar.name.toUpperCase():(speicher50[gun.id]?speicher50[gun.id][gun.magazine].toUpperCase():istTrommel(gun.magazine)?trommelName(gun.id,gun.magazine).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='compound'?'PFEIL':gun.id==='saw'?'TANK':['throwing','blade'].includes(gun.id)?'KLINGE':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':['revolver','sechser','lemat','sw500','rhino'].includes(gun.id)?'TROMMEL':gun.id==='cop357'?'KAMMERN':gun.id==='neostead'?'RÖHREN':cap===1?'KAMMER':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){
@@ -593,12 +596,15 @@ export function createHUD(camera,audio,images,pages,photo,papers){
      const bw=cells*pitch,by=h*.272+8
      c.fillStyle=ink;c.fillRect(mid-bw/2-6,by-3,bw+12,bands*rows.length*9+5)
      rows.forEach((used,i)=>{
+      const links=gun.akimbo&&!i,kammern=links?gun.leftChambers:gun.chambers
+      const magazin=links?gun.leftRounds:i&&gun.zweitMag!=null?gun.zweitRounds:gun.rounds
+      const ladungen=links?gun.leftChamberLoads:gun.chamberLoads
       for(let j=0;j<cap;j++){
        const x=mid-bw/2+(j%cells)*pitch,y=by+9*(Math.floor(j/cells)+i*bands)
-       const sorte=gun.id==='quad'?nextLoad:gun.chamberLoads?.[j]??(gun.akimbo&&!i?gun.leftRounds:i&&gun.zweitMag!=null?gun.zweitRounds:gun.rounds)?.[j]??'normal'
-       c.fillStyle=(gun.id==='quad'?gun.tubes[j]:gun.id==='sechser'?gun.chambers[j]==='live':j<used)?(farben[sorte]??'#ffce71'):'#504f4e'
+       const sorte=gun.id==='quad'?nextLoad:ladungen?.[j]??magazin?.[j]??'normal'
+       c.fillStyle=(gun.id==='quad'?gun.tubes[j]:kammern?kammern[j]==='live':j<used)?(farben[sorte]??'#ffce71'):'#504f4e'
        c.fillRect(x,y,pitch-2,6)
-       if(gun.id==='sechser'&&gun.chamber===j){c.fillStyle=white;c.fillRect(x,y-3,pitch-2,2)}
+       if(kammern&&(links?gun.leftChamber:gun.chamber)===j){c.fillStyle=white;c.fillRect(x,y-3,pitch-2,2)}
       }
      })
      if(takesLoad(gun.id))text(loadName(gun.id,load).toUpperCase(),mid,by+bands*rows.length*9+16,15,white)

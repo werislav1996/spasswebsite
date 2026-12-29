@@ -1,9 +1,8 @@
 // node tests/handwege.mjs [--spur] aus fehldruck/
 import assert from 'node:assert/strict'
 import {W,rig,V,hand,lokal,matrix,nearMatrix,nah,probe} from './animationsprobe.mjs'
-import {canPair,config,setConfig,groups,validConfig} from '../ausruestung.js'
+import {canPair,config,setConfig,groups,validConfig,paarConfig} from '../ausruestung.js'
 import {einzeln100} from '../arsenal100-mechanik.js'
-import {setRounds} from '../munition.js'
 import {laeufe,schaefte} from '../werkstatt-teile.js'
 import {laufDelta} from '../arms-punkte.js'
 import {sdLauf} from '../werkstatt-sd.js'
@@ -96,12 +95,11 @@ for(const id of ['p90','bizon','mp5','akm','m82','g18','rotation','carbine','aug
 }
 // Beide Seiten, jede erlaubte Schaftform, volle Gegenseite und letzter Schuss.
 for(const id of ids.filter(canPair))for(const schaft of schaefte[id]){
- const c={...config({id}),akimbo:true,schaft}
+ const c={...paarConfig(id,{...config({id}),akimbo:true}),schaft}
  if(!validConfig({id},null,c))continue
  for(const [rechts,links,vorrat] of [[1,0,2],[0,1,2],[0,0,2],[0,0,1]]){
   const p=probe(id,60,c),{w,g,cap}=p
-  setRounds(g,Array(rechts*cap).fill('normal'))
-  setRounds(g,Array(links*cap).fill('normal'),true)
+  p.fill(rechts*cap,links*cap)
   g.reserve=vorrat===1?1:2*cap
   const sum=p.count()
   p.step({reload:true})
@@ -113,15 +111,16 @@ for(const id of ids.filter(canPair))for(const schaft of schaefte[id]){
    p.phase(r,(j+.52)/r.hands.length)
    assert(!andere.getObjectByName('Ersatzmagazin')?.visible)
    assert(!andere.visible&&aktiv.visible)
-   const einzeln=einzeln100(id)
+   const einzeln=einzeln100(id)||id==='sw500'||id==='c96'
    if(einzeln){
     assert(!aktiv.getObjectByName('Ersatzmagazin')?.visible)
     assert.equal(r.marks.filter(m=>m[1]==='shell'&&m[2]===h).length,vorrat===1?1:cap)
-   }else if(id!=='revolver')assert(aktiv.getObjectByName('Ersatzmagazin').visible)
+   }else if(id==='double')assert(aktiv.getObjectByName('Kipplauf').rotation.x<-.7)
+   else if(id!=='revolver')assert(aktiv.getObjectByName('Ersatzmagazin').visible)
    const voll=r.marks.findLast(m=>m[1]===(einzeln?'shell':'lock')&&m[2]===h)
    p.phase(r,voll[0]/r.duration)
    if(einzeln){
-    const eingerastet=r.marks.find(m=>m[1]==='latch'&&m[2]===h)
+    const eingerastet=r.marks.find(m=>m[1]===(id==='c96'?'boltForward':'latch')&&m[2]===h)
     assert.equal(h==='R'?g.mag:g.left,vorrat===1?1:cap)
     p.phase(r,eingerastet[0]/r.duration)
    }

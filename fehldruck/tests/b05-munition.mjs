@@ -4,27 +4,38 @@ import {newGame} from '../mission.js'
 import {shot,fly} from '../combat.js'
 import {gyroFaktor} from '../arsenal112-mechanik.js'
 import {eyes} from '../space.js'
-import {GUNS,VARIANTS,MODULE,makeGun,weaponSpec,cartridge,loadedSpec} from '../weapons.js'
-import {canPair,supports} from '../ausruestung.js'
+import {GUNS,VARIANTS,MODULE,makeGun,planGun,weaponSpec,cartridge,loadedSpec} from '../weapons.js'
+import {canPair,supports,waehleTeil} from '../ausruestung.js'
 import {loadTypes,loadName,effectOf,validLoad,setRounds} from '../munition.js'
 import {neuesModul} from '../unterlauf.js'
 
 const dt=1/120,hp=10000
 // Zeit zwischen Kontakten nach Profil, mit Leerwechsel am Magazinende.
 function ausstattung(q,load){
- const {id,variant,carrier,hand,pair}=q,g=makeGun(carrier||id)
+ const {id,variant,carrier,hand,pair}=q
+ let g=makeGun(carrier||id)
+ if(pair){
+  const plan=planGun(g,variant,waehleTeil(g,'akimbo',true,variant))
+  assert(plan.ok,id+' Paar')
+  g=plan.gun
+  g.turn=hand
+ }
  if(carrier){
   g.support=id
   g.under={...neuesModul(),active:true,selected:load,rounds:[load]}
- }else if(['sechser','sw500'].includes(id))g.chamberLoads[0]=load
- else{
-  if(pair){g.akimbo=true;g.leftLoaded=true;g.turn=hand}
-  setRounds(g,[load],hand==='L')
- }
+ }else if(['sechser','sw500'].includes(id)){
+  if(hand==='L')g.leftChamberLoads[g.leftChamber]=load
+  else g.chamberLoads[g.chamber]=load
+ }else setRounds(g,[load],hand==='L')
  const w={slots:[g],slot:0,variant}
  assert.equal(cartridge(w,g,hand),load)
  const b=weaponSpec(w,g,hand)
- for(const key of ['damage','range','pellets'])assert.equal(b[key],loadedSpec(id,carrier?null:variant,load)[key])
+ const profil=loadedSpec(id,carrier?null:variant,load)
+ // Die paarweise geführte Baikal hat stets zwei kurze Läufe.
+ const kurz=id==='double'&&pair
+ if(kurz)assert.equal(g.barrel,'short')
+ assert.equal(b.range,profil.range*(kurz?.92:1))
+ for(const key of ['damage','pellets'])assert.equal(b[key],profil[key])
  return b
 }
 function messen(q,load,n,frueh=false){

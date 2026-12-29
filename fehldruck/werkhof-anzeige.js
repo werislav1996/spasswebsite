@@ -110,7 +110,8 @@ export function werkhofAnzeige(state,controls,pad,emit){
   }
   if(h.shop!=='schrank')return
   const q=angebot(s,id.value,+slot.value)
-  text('hofPreis',q.platz+' · '+(q.besitz?'im Besitz':q.alt==='frei'?'frei':'ersetzt '+q.alt)+' · '+q.teile+' '+q.mag+' · '+q.munition+' '+q.reserve+' / '+q.max)
+  const bestand=q.links==null?q.teile+' '+q.mag:'Akimbo L/R '+q.links+' | '+q.mag
+  text('hofPreis',q.platz+' · '+(q.besitz?'im Besitz':q.alt==='frei'?'frei':'ersetzt '+q.alt)+' · '+bestand+' · '+q.munition+' '+q.reserve+' / '+q.max)
   text('hofKauf',q.fund?'Fund nehmen · gratis':(q.besitz?q.reserve>=q.max?'Vorrat voll':'Reserve auffüllen':'Kaufen')+' · '+q.preis+' Cr')
   $('hofKauf').disabled=!q.kaufbar||h.zeit<h.kasse||!!s.w.reload
  }

@@ -7,6 +7,7 @@ import {naechste,richtungen,schussbild} from './streuung.js'
 import {current,weaponSpec,messweite,cartridge} from './weapons.js'
 import {groups} from './ausruestung.js'
 import {aktiveHand} from './handwahl.js'
+import {handVorrat} from './arsenal112-mechanik.js'
 
 // Perspektivische Projektion von Richtungen, ohne Mündungsparallaxe. Die
 // Kamera enthält den aktuellen Zoom, ihre Drehung auch die Blickberuhigung.
@@ -43,7 +44,7 @@ export function zielhand(s,kandidaten=naechste(s)){
 function gesperrteHaende(c,g,kandidaten,r){
  for(const h of ['L','R']){
   if(kandidaten.some(q=>q.hand===h))continue
-  const geladen=h==='L'?g.left:g.mag
+  const geladen=handVorrat(g,h)
   c.fillStyle=geladen?'#ff926c':'#ffdf8a'
   c.font='bold 12px monospace';c.textAlign='center';c.textBaseline='middle'
   c.shadowColor='#0a0c11';c.shadowBlur=2
@@ -120,7 +121,7 @@ export function fadenkreuz(c,s,camera,h,aim){
  }else if(modul&&!flinte){
   c.moveTo(-8,0);c.lineTo(-2,0);c.moveTo(2,0);c.lineTo(8,0)
   c.moveTo(0,3);c.lineTo(0,9)
- }else if(flinte&&(!g.akimbo||id==='axe'||id==='judge')){
+ }else if(flinte&&(!g.akimbo||['axe','judge','shockwave','double','lemat'].includes(id))){
   // Kompakte Anzeige. Die volle Streuellipse bleibt im Schussbild erhalten.
   const auto=id==='automatik'||(id==='rotation'||id==='aa12')&&g.fireMode==='auto'
   const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)

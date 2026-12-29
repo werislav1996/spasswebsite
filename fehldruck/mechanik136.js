@@ -1,4 +1,5 @@
 import {zug136} from './arsenal136.js'
+import {handVorrat} from './arsenal112-mechanik.js'
 import {schwebt53,hochanker53,eingabe53,zugschritt53,gueltigerZug53} from './pendel53.js'
 import {hakenweg} from './bewegung44.js'
 import {aufnahmen41,stiele41} from './teile41.js'
@@ -38,19 +39,33 @@ function ziel136(s){
  }
  return marke
 }
+export const markenLimit136=g=>Math.min(5,g.mag+(g.akimbo?g.left:0))
+const haende={L:['L','R'],R:['R','L']}
+function markierHand(g,i,liste){
+ // Getrennte Abzüge reservieren je eine Patrone aus der gewählten Hand.
+ // Bei beiden Abzügen dieselbe Körperzone nur einmal markieren.
+ const letzte=liste.at(-1)?.hand
+ const erste=letzte?haende[letzte][1]:g.turn
+ return haende[erste].find(h=>
+  (h==='L'?i.links||i.linksDruck:i.rechts||i.rechtsDruck)&&
+  liste.filter(m=>m.hand===h).length<handVorrat(g,h))
+}
 export function chronos136(s,g,i,emit,schuss){
  const {w,t}=s
- if(!s.flags||!g.mag||i.reload||i.alt||i.cancel||i.inputLocked||w.reload||w.install||w.inspect||w.outgoing){
+ if(!s.flags||!markenLimit136(g)||i.reload||i.alt||g.akimbo&&i.optik||i.cancel||i.inputLocked||w.reload||w.install||w.inspect||w.outgoing){
   if(w.marken136)abbruch136(w)
   return false
  }
  if(!w.folge136&&focusLeft(s)>0&&(i.fire||i.pressed)){
   const liste=w.marken136??=[]
-  if(liste.length<Math.min(5,g.mag)&&t>=(w.markeAb136||0)){
-   const m=ziel136(s)
+  if(liste.length<markenLimit136(g)&&t>=(w.markeAb136||0)){
+   const getrennt=g.akimbo&&g.handwahl
+   const hand=getrennt?markierHand(g,i,liste):g.akimbo?haende[g.turn].find(h=>handVorrat(g,h)):'R'
+   const m=hand&&ziel136(s)
    if(m&&!liste.some(z=>z.id===m.id&&z.zone===m.zone)){
+    if(getrennt)m.hand=hand
     liste.push(m);w.markeAb136=t+.036
-    schritt(s,g.id,'markieren',emit)
+    schritt(s,g.id,'markieren',emit,hand)
    }
   }
   w.buffer=-1
@@ -69,24 +84,32 @@ export function chronos136(s,g,i,emit,schuss){
   if(g.ordnung53===3)a.sort((l,r)=>dist(s.p,s.enemies[l.id])-dist(s.p,s.enemies[r.id]))
   w.folge136=true
  }
- if(t<Math.max(w.ready,g.fireAt)||i.sprint)return true
+ if(t<Math.max(w.ready,g.akimbo?g.nextAt:g.fireAt)||i.sprint)return true
+ // Bei „Gleichzeitig“ zählt die Bereitschaft zu Beginn des Zeitschritts.
+ // Nach jedem Schuss werden Handwechsel, Restladung und Bahn neu geprüft.
+ const bereit={R:t>=g.fireAt,L:t>=g.leftFireAt}
  while(w.marken136.length){
   const m=w.marken136.shift(),e=s.enemies[m.id]
   if(!passt(e,m)||!sicht(s,e)||e.impact?.missing[m.zone])continue
   const punkt=koerper(e,t)[m.zone],a=eyes(s.p)
   if(len(a,punkt)>74||!frei(s,a,punkt))continue
-  if(schuss(punkt,m)){
+  const wahl=m.hand?[m.hand]:g.akimbo?haende[g.turn]:['R']
+  const geladen=wahl.filter(h=>handVorrat(g,h))
+  if(geladen.some(h=>bereit[h]&&schuss(punkt,m,h))){
    markierung136(s,g.zubehoer==='fokus')
-   if(g.intervall53&&w.marken136.length&&g.mag&&focusLeft(s)>0){
-    g.fireAt=t+g.intervall53
+   if(g.intervall53&&w.marken136.length&&markenLimit136(g)&&focusLeft(s)>0){
+    if(g.akimbo)g.nextAt=t+g.intervall53
+    else g.fireAt=t+g.intervall53
     break
    }
+  }else if(geladen.some(h=>!bereit[h])){
+   // Die freie Mündung läuft noch zurück. Markierung bis dahin behalten.
+   w.marken136.unshift(m)
+   break
   }
-  // Eine Freigabe, ein Simulationsschritt. Jede Markierung beansprucht
-  // ihre eigene Patrone und eine erneut geprüfte, freie Schussbahn.
-  if(!g.mag||focusLeft(s)<=0)break
+  if(!markenLimit136(g)||focusLeft(s)<=0)break
  }
- if(!w.marken136.length||!g.mag)abbruch136(w)
+ if(!w.marken136.length||!markenLimit136(g))abbruch136(w)
  return true
 }
 // Die Leine hängt an einer konkreten Waffe. Während des Flugs der
@@ -465,8 +488,13 @@ export function gueltig136(s){
  const ort=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<9000)
  const zeit=n=>Number.isFinite(n)&&n>=0&&n<=t+.01
  const referenz=z=>z&&Number.isInteger(z.id)&&z.id>=0&&s.enemies[z.id]&&Number.isSafeInteger(z.generation)&&z.generation>=0&&z.generation<=(s.enemies[z.id].generation??0)
- if(w.marken136!==undefined&&(g.id!=='chronos'||!Array.isArray(w.marken136)||w.marken136.length>Math.min(g.mag,5)||
-    w.marken136.some(m=>!referenz(m)||!zonen.includes(m.zone))||new Set(w.marken136.map(m=>m.id+'-'+m.zone)).size!==w.marken136.length))return false
+ if(w.marken136!==undefined){
+  const liste=w.marken136,getrennt=g.akimbo&&g.handwahl
+  if(g.id!=='chronos'||!Array.isArray(liste)||liste.length>markenLimit136(g)||
+     liste.some(m=>!referenz(m)||!zonen.includes(m.zone)||(getrennt?!['L','R'].includes(m.hand):m.hand!==undefined))||
+     new Set(liste.map(m=>m.id+'-'+m.zone)).size!==liste.length)return false
+  if(getrennt&&['L','R'].some(h=>liste.filter(m=>m.hand===h).length>handVorrat(g,h)))return false
+ }
  if(w.folge136!==undefined&&(w.folge136!==true||!w.marken136?.length))return false
  if(w.markeAb136!==undefined&&(!w.marken136||!Number.isFinite(w.markeAb136)||w.markeAb136<0||w.markeAb136>t+.04))return false
  if(a!==undefined&&(g.id!=='m2'||!ort(a)||!zeit(a.start)||!Number.isFinite(a.yaw)||len(a,s.p)>.4))return false

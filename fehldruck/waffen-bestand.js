@@ -1,3 +1,4 @@
+import {sammeltHuelsen} from './paar-mechanik.js'
 import {teilGueltig53} from './umbau53.js'
 import {hatDetail} from './werkstatt-kits.js'
 import {art100,huelsen100} from './arsenal100-mechanik.js'
@@ -175,7 +176,7 @@ export function pruefeWaffe(g,s,platz=-1){
  if(!g||!teilGueltig53(g)||!geraetGueltig142(g,s))return false
  if(!s.sw&&(g?.dienst!==undefined||g?.herkunft!==undefined))return false
  if(!basis(g)||Object.hasOwn(g,'daempfer')||!zweitesMagazin(g.id,g.magazine,g.zweitMag,g.zweitAktiv,g.zweitRounds)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
-    !zahl(g.leftSpent,['revolver','saa','rsh12','judge'].includes(g.id)?capacity(g):0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
+    !zahl(g.leftSpent,sammeltHuelsen(g.id)?capacity(g):0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
  if(Object.hasOwn(g,'detail')!==hatDetail(g.id))return false
@@ -187,6 +188,10 @@ export function pruefeWaffe(g,s,platz=-1){
  if(g.abgestellt138!==undefined&&(g.id!=='shield'||g.abgestellt138!==true))return false
  if(g.id==='tomahawk'?!bool(g.beil136):g.beil136!==undefined)return false
  if(g.id==='lemat'?!zahl(g.schrot,1)||!zahl(g.schrotReserve,8):g.schrot!==undefined||g.schrotReserve!==undefined)return false
+ if(g.id==='lemat'&&g.leftLoaded?!zahl(g.leftSchrot,1):g.leftSchrot!==undefined)return false
+ if(g.id==='sw500'&&g.leftLoaded){
+  if(!trommel(g.leftChambers,g.leftChamber,g.left,capacity(g))||g.leftChambers.filter(k=>k==='spent').length!==g.leftSpent)return false
+ }else if(g.leftChamber!==undefined||g.leftChambers!==undefined)return false
  if(g.id==='f2000'?!zahl(g.kanal,Math.min(3,g.count)):g.kanal!==undefined)return false
  if(g.id==='xm25'?!bool(g.luft):g.luft!==undefined)return false
  if(g.ksg?.pumpBis!=null&&(!zeit(g.ksg.pumpBis,s.t+.621)||g.ksg.pumpBis>g.fireAt))return false
@@ -202,7 +207,7 @@ export function pruefeWaffe(g,s,platz=-1){
   !g.akimbo&&Object.entries(config({id:'dual'})).every(([k,v])=>g[k]===v)
  const c=config(g),v=variantFor(s.w,g)
  if(!validConfig(g,v,c)||!Object.keys(c).every(k=>g[k]===c[k])||setConfig({...g},c).alt!==g.alt||!canPair(g.id)&&
-    (g.left||g.leftLoaded||g.leftFireAt||g.leftSpent)||['revolver','saa','rsh12','judge'].includes(g.id)&&g.leftSpent+g.left>capacity(g))return false
+    (g.left||g.leftLoaded||g.leftFireAt||g.leftSpent)||g.leftSpent+g.left>capacity(g))return false
  if(g.altPlatz!==undefined&&(!s.altbestand||!frueher(g.id)||![1,2].includes(g.altPlatz)||platz!==-2&&g.altPlatz!==platz))return false
  return platz<0||fitsSlot(g.id,platz)||g.altPlatz===platz
 }
@@ -247,6 +252,13 @@ export function pruefeMontage(s){
     !zahl(a.bonus??0,maxReserve(g.id))||!bool(a.wasLoaded)||a.loadLeft!==(a.after.akimbo&&!a.wasLoaded))return false
  if(a.load!==undefined&&!validLoad(g.id,v,a.load))return false
  const original={...g,...a.before,mag:a.initial,left:a.initialLeft,reserve:a.initialReserve,leftLoaded:a.wasLoaded}
+ if(g.id==='sw500'&&!a.wasLoaded){
+  delete original.leftChamber;delete original.leftChambers;delete original.leftChamberLoads
+ }
+ if(g.id==='lemat'&&a.loadLeft){
+  if(!zahl(a.initialSchrot,8))return false
+  original.schrotReserve=a.initialSchrot;delete original.leftSchrot
+ }else if(a.initialSchrot!==undefined)return false
  if(!zweitesMagazin(g.id,a.before.magazine,a.initialZweit,a.initialZweitAktiv,a.initialZweitRounds))return false
  delete original.zweitMag;delete original.zweitAktiv;delete original.zweitRounds
  if(a.before.magazine==='coupled'){
@@ -269,6 +281,8 @@ export function pruefeMontage(s){
  const erwartet=a.locked?plan.gun:original
  return g.zweitMag===erwartet.zweitMag&&g.zweitAktiv===erwartet.zweitAktiv&&reihe(g.zweitRounds,erwartet.zweitRounds)&&
   (!a.ammo||JSON.stringify(storeAmmo(erwartet))===JSON.stringify(storeAmmo(g)))&&gleich(config(erwartet),g)&&g.mag===erwartet.mag&&g.left===erwartet.left&&
+  g.leftSchrot===erwartet.leftSchrot&&g.schrotReserve===erwartet.schrotReserve&&
+  g.leftChamber===erwartet.leftChamber&&reihe(g.leftChambers,erwartet.leftChambers)&&
   g.leftLoaded===erwartet.leftLoaded&&g.reserve===erwartet.reserve+(a.bonus??0)
 }
 

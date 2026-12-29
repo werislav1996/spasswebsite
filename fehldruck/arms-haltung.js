@@ -75,16 +75,34 @@ export function ladespur(w,g,t,hand){
  const a=w.install,r=w.reload;
  if(a?.loadLeft){
   const u=clamp((t-a.start)/a.duration);
-  return {hand:'L',u:hand==='L'?u:0,prog:u,r:hand==='L'?{initial:0,initialLeft:0,empty:true,fromCase:true}:null};
+  // Waffen mit festen Kammern kommen bereits bestückt aus dem Koffer.
+  // Bis zur Buchung bleibt das zweite Exemplar unter dem Bildrand.
+  if(['sw500','c96','cop357','lemat','rhino','shockwave','double'].includes(g.id)){
+   return {hand:null,u:0,prog:u,r:null,ziehen:hand==='L'?1-ramp(u,.69,1):0};
+  }
+  return {hand:'L',u:hand==='L'?u:0,prog:u,elapsed:u*a.duration,
+    r:hand==='L'?{initial:0,initialLeft:0,empty:true,fromCase:true,duration:a.duration,marks:[]}:null};
  }
  if(!r||r.kind==='under')return {hand:null,u:0,r:null,prog:0};
  const prog=clamp((t-r.start)/r.duration),n=r.hands?.length||1;
- const k=Math.min(n-1,Math.floor(prog*n));
- const active=r.hands?.[k]||'R';
- const part=prog*n-k,dauer=r.duration/n,sekunden=t-r.start;
+ const sekunden=t-r.start,wechsel=r.dauern?.[0]??r.duration/n;
+ const k=n>1&&sekunden+1e-7>=wechsel?1:0;
+ const active=r.hands?.[k]||'R',start=k*wechsel,dauer=r.dauern?.[k]??r.duration/n;
+ const elapsed=Math.max(0,sekunden-start),part=clamp(elapsed/dauer);
  if(active!==hand)return {hand:active,u:0,prog,part,r:null};
- const u=ladephase(r,g.id,sekunden,hand,k*dauer,dauer);
- return {hand:active,u,prog,part,r,elapsed:sekunden-k*dauer};
+ const u=ladephase(r,g.id,sekunden,hand,start,dauer);
+ // Die Ladestreifen und Kammertrommeln werten die Marken in lokaler
+ // Zeit aus. Die Spielaktion selbst bleibt beim Spulen unangetastet.
+ if(r.hands&&['sw500','c96','lemat','cop357'].includes(g.id)){
+  const marks=r.marks.filter(m=>(m[2]??'R')===hand).map(([zeit,...daten])=>[zeit-start,...daten]);
+  const lokal={...r,duration:dauer,marks,hands:[hand]};
+  if(hand==='L'&&g.id==='sw500'){
+   lokal.order=r.leftOrder;
+   lokal.chamber=r.leftChamber;
+  }
+  return {hand:active,u,prog,part,r:lokal,elapsed};
+ }
+ return {hand:active,u,prog,part,r,elapsed};
 }
 export function ausgabePose(a,g,w,t,v){
  const {id,body}=a,{age,rp,weight,u,loading,reload,view,aim}=v;
@@ -301,7 +319,7 @@ function entnehmen(a,g,v){
  // dieselbe Patrone bereits vorher vom Halter in die Hand.
  const doppelt=a.id==='double';
  if(doppelt&&rp>=wechselMarken(a.id).lock)return; // Ab hier zählt schon die neue Belegung.
- const startCount=behalten(reload),anfang=doppelt?halterVorrat(g):menge(g)+Math.max(0,g.mag-reload.initial);
+ const startCount=behalten(reload,a.side<0),anfang=doppelt?halterVorrat(g):menge(g)+Math.max(0,g.mag-reload.initial);
  const n=Math.min(anfang,a.rack.length),take=Math.min(n,v.cap-startCount);
  if(!take||rp>=.93)return;
  const bei=n-take;

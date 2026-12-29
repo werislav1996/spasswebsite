@@ -10,19 +10,22 @@ from playwright.sync_api import sync_playwright
 from browser import GAME, Handler
 from bedienung7 import PAD
 
+NEU = 'p210 mp40 p90 bizon ppsh thompson vector c96 vp9 cop357 gyrojet calico chronos shockwave double sw500 rhino lemat'.split()
+
 TEST = """
 import {input} from './controls.js'
 import {leitstand} from './leitstand.js'
 import {newGame,step} from './mission.js'
 import {makeGun,current,commitConfig} from './weapons.js'
-import {config} from './ausruestung.js'
+import {config,fitsSlot,waehleTeil} from './ausruestung.js'
 import {touchLayout} from './touch-layout.js'
 import {tastenbild} from './tastenbild.js'
 const $=id=>document.getElementById(id)
 for(const id of ['loading','menu','modal'])$(id).hidden=true
 $('game').hidden=false
 const state=()=>s,noop=()=>{},o={sensitivity:1,assist:0},dt=1/120
-const s=newGame(true),controls=input(state,()=>o,noop)
+let s=newGame(true)
+const controls=input(state,()=>o,noop)
 const pad=leitstand(state,noop,noop,noop,noop,o,null,null)
 touchLayout(controls,noop)
 const g=s.w.slots[1]=makeGun('w1887')
@@ -44,6 +47,15 @@ window.takt=(n=1,tasten=[])=>{
  return [gun.id,!!gun.handwahl,gun.left,gun.mag,s.w.serial]
 }
 window.start=takt(180)
+window.paar=id=>{
+ s=newGame(true)
+ controls.lock()
+ const w=s.w
+ w.slot=fitsSlot(id,0)?0:1
+ const g=w.slots[w.slot]=makeGun(id)
+ if(!commitConfig(w,waehleTeil(g,'akimbo',true),s.t))throw Error(id+' Umbau')
+ return takt(180)
+}
 """
 
 
@@ -86,13 +98,14 @@ def pruefen(browser, url, touch):
         page.wait_for_selector('#weaponWheel:visible')
         tp.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
         ids = []
-        for _ in range(14):
+        for _ in range(20):
             models = page.locator('#sectors [data-weapon]').evaluate_all('list=>list.map(el=>el.dataset.weapon)')
             assert 4 <= len(models) <= 8
             ids.extend(models)
             page.tap('#waffengruppen [data-page="1"]')
-        assert len(set(ids)) == len(ids) == 100 and 'dual' not in ids
+        assert len(set(ids)) == len(ids) == 142 and 'dual' not in ids
         assert page.locator('#sectors .equipped').get_attribute('data-weapon') == 'w1887'
+        page.tap('#radleiste [data-rad="alt"]')
     else:
         # Eine vorher gedrückte Zieltaste darf beim Umschalten nicht feuern.
         page.mouse.move(412,212)
@@ -128,6 +141,41 @@ def pruefen(browser, url, touch):
         page.keyboard.press('8')
         assert tick(260)[:4] == ['pistol', False, 12, 12]
         assert tick(1,12,5)[1]
+    tick(30)
+    for id in NEU:
+        for art in (('touch',) if touch else ('maus','pad')):
+            name, getrennt, links, rechts, serie = page.evaluate('id=>paar(id)', id)
+            assert name == id and not getrennt and links == rechts and links >= 2, (id, art)
+            if touch:
+                if page.locator('#touch [data-key="alt"][aria-label="Getrennt"]').is_visible():
+                    tap('alt')
+                else:
+                    tp.send('Input.dispatchTouchEvent', dict(type='touchStart', touchPoints=[
+                        dict(x=btn['x']+btn['width']/2, y=btn['y']+btn['height']/2, id=1)]))
+                    page.wait_for_selector('#weaponWheel:visible')
+                    tp.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
+                    page.tap('#radleiste [data-rad="optik"]')
+            elif art == 'maus':
+                page.keyboard.press('m')
+            else:
+                tick(1,12,5)
+            assert tick(24)[1], (id, art, 'Getrennt')
+            for seiten in [(0,), (1,), (0,1)]:
+                if touch:
+                    for j in range(len(seiten)):
+                        tp.send('Input.dispatchTouchEvent', dict(type='touchStart', touchPoints=[
+                            points[i] for i in seiten[:j+1]]))
+                    tp.send('Input.dispatchTouchEvent', dict(type='touchEnd', touchPoints=[]))
+                elif art == 'maus':
+                    for i in seiten:
+                        page.mouse.click(412,212,button=('left','right')[i])
+                links -= 0 in seiten
+                rechts -= 1 in seiten
+                serie += len(seiten)
+                tasten = [6+i for i in seiten] if art == 'pad' else []
+                stand = tick(1,*tasten)[2:]
+                assert stand == [links,rechts,serie], (id, art, seiten, stand)
+                tick(150)
     assert not errors, errors
     page.close()
 
@@ -141,7 +189,7 @@ if __name__ == '__main__':
             for touch in (False, True):
                 pruefen(browser, f'http://127.0.0.1:{server.server_port}/fehldruck/', touch)
             browser.close()
-        print('Akimbo mit Maus, Touch und Standardpad sowie 100 Modelle auf 14 Seiten geprüft.')
+        print('Akimbo mit Maus, Touch und Standardpad sowie 142 Modelle auf 20 Seiten geprüft.')
     finally:
         server.shutdown()
         server.server_close()

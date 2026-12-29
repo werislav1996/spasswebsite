@@ -119,7 +119,7 @@ for(const id of neu29a.filter(canPair))for(const gehaeuse of ['modern29','frei29
   assert.deepEqual(ev.filter(e=>e.action==='spring').map(e=>e.hand).sort(),['L','R'],id)
  paartests++
 }
-assert.equal(paartests,34)
+assert.equal(paartests,54)
 for(const [name,b] of clips){
  if(!name.startsWith('29a_')&&!name.startsWith('c96Quiet'))continue
  const x=b.getChannelData(0)

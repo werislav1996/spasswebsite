@@ -66,6 +66,9 @@ const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1'
 // Ein ausgeschriebener Filter liefert auch im Suchfeld genau seine Klasse.
 // In längeren Eingaben bleiben Modellnamen wie «SG 550-1 Sniper» suchbar.
 const klassenwort=new Map(waffenklassen.flatMap(k=>[k.label,k.name].map(w=>[norm(w),k.key])))
+for(const [wort,key] of Object.entries({pistole:'pistolen',mp:'mp',maschinenpistole:'mp',flinte:'flinten',schrotflinte:'flinten'})){
+ klassenwort.set(wort,key)
+}
 for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
@@ -168,7 +171,10 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b4\.(\d)\b/g,'Version4$1').replace(/\b5\.([0-7])\b/g,'Version5$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ // Die Nummer gehört hier zum Modell, auch wenn ein Fundort zufällig
+ // dieselbe Kapitelnummer trägt.
+ return suche.replace(/\b(mp|pistole)[\s-]+(\d+)\b(?!\.\d)/gi,'$1$2')
+  .replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b4\.(\d)\b/g,'Version4$1').replace(/\b5\.([0-7])\b/g,'Version5$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))
@@ -179,7 +185,12 @@ function suchworte(suche){
 // Kurze Modellnummern wie 25 oder 550 sollen keine Magazin- oder Zoomwerte treffen.
 // «Dreiersalve» allein sucht den wählbaren Modus. Erst «Sonderprobe
 // Dreiersalve» bezieht auch die Bezeichnungen der kurzen Filme ein.
-const passend=(id,worte)=>{
+const passend=(id,worte,paarFilter=false)=>{
+ // Beim Kombinieren von Führung und Klasse ist «Pistolen» keine
+ // Teilzeichenfolge von «Maschinenpistolen» und «MPs» kein Zubehör.
+ if(paarFilter||worte.includes('akimbo')||worte.includes('waffenpaar')){
+  if(!canPair(id)||worte.some(w=>!passtKlasse(id,klassenwort.get(w))))return
+ }
  const filme=worte.includes('sonderprobe')&&probentitel.get(id)
  return index.get(id)?.find(q=>worte.every(w=>
   fachbegriffe.has(w)?fachbegriffe.get(w)(id):
@@ -195,9 +206,9 @@ export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
   if(Object.hasOwn(kitRunden,filter)&&!kitRunden[filter].includes(id))return false
   if(!passtKlasse(id,filter)||klasse&&!passtKlasse(id,klasse))return false
   if(filter==='28'&&!runde28.includes(id)||filter==='29b'&&!ids29b.includes(id)||filter==='29c'&&!ids29c.includes(id))return false
-  if(filter==='29a'&&!frei29a[id]||filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='akimbo'&&!canPair(id))return false
+  if(filter==='29a'&&!frei29a[id]||filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id))return false
   if(status==='gefunden'&&!funde.has(id)||status==='offen'&&funde.has(id))return false
-  return passend(id,worte)
+  return passend(id,worte,filter==='akimbo')
  })
 }
 

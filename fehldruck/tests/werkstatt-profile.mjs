@@ -165,6 +165,14 @@ for(const id of ids)for(const v of varianten(id)){
   const c={...basis,barrel,muzzle,schaft,geklappt,akimbo,slide,carrier}
   const stellung=['fold','wire','telescopic','draht'].includes(schaft)
   if(sdLauf(barrel)&&muzzle!=='standard'||geklappt&&!stellung||akimbo&&!canPair(id)||slide==='extended'&&barrel!=='long'){ablehnen(c);continue}
+  if(id==='double'&&akimbo&&(barrel!=='short'||schaft!=='none')){
+   assert(!validConfig(g,v,c))
+   assert.deepEqual(config(planGun(g,v,c).gun),{...c,barrel:'short',schaft:'none'})
+   assert.equal(decodeProfiles({version:8,mods:vorgabe(c)}),null)
+   assert(!saveProfiles(vorgabe(c)))
+   gesperrt++
+   continue
+  }
   assert.equal(wirksamerSchaft(c),geklappt?'folded':wirkung[schaft]??schaft,ort+' '+schaft)
   assert.equal(groups({id,...c},v).some(r=>r.key==='geklappt'),stellung)
   pruefen(c)

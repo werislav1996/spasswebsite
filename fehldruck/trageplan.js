@@ -1,3 +1,4 @@
+import {handVorrat} from './arsenal112-mechanik.js'
 import {neu63,arsenal63} from './arsenal63-profile.js'
 // Die Ziffern sind Bedienung. Intern bleibt die bisherige Reihenfolge
 // [Seite, Hauptwaffe A, Hauptwaffe B] über alle Generationen hinweg erhalten.
@@ -46,11 +47,21 @@ export function ausstattung(w,g){
   return o.label
  })].filter(Boolean).join(' · ')
 }
+// Gleiche Reihenfolge in der Platzkarte, am Waffenrad und bei der Inspektion.
+export function ladestand(g,schrot=false){
+ const links=handVorrat(g,'L',schrot),rechts=handVorrat(g,'R',schrot)
+ return (g.akimbo?links+' | ':'')+rechts
+}
+export function magazinstand(g,schrot=false){
+ const zweit=g.zweitMag!=null?' | '+g.zweitMag:''
+ return ladestand(g,schrot)+zweit+' + '+(schrot?g.schrotReserve:reserveOf(g,g.selected??'normal'))
+}
 export function karte(w,j){
  const g=w.slots[j]
  if(!g)return {nummer:slotNumber(j),art:platznamen[j],name:'Leer',stand:'',info:''}
  const name=weaponSpec(w,g).name
- return {nummer:slotNumber(j),art:platznamen[j],name,stand:g.id==='bar'?'':g.id==='lemat'?g.mag+' + '+reserveOf(g,g.selected)+' · Schrot '+g.schrot+' + '+g.schrotReserve:(g.akimbo?g.left+' | ':'')+g.mag+(g.magazine==='coupled'?' | '+g.zweitMag:'')+' + '+reserveOf(g,g.selected??'normal'),info:ausstattung(w,g)}
+ const stand=g.id==='bar'?'':magazinstand(g)+(g.id==='lemat'?' · Schrot '+magazinstand(g,true):'')
+ return {nummer:slotNumber(j),art:platznamen[j],name,stand,info:ausstattung(w,g)}
 }
 
 export function uebersicht(w,wahl){

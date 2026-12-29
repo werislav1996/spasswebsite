@@ -62,7 +62,7 @@ function oben(a,g,v){
   a.points.magazine.position.set(-23,-116,f.kasten.position.z)
  }
  if(id==='k31')a.slide.position.z=101*hub(age,.214,.331,.495,.628)
- if(!r?.marks)return
+ if(!r?.marks||r.fromCase)return
  const folge=r.marks.filter(m=>m[1]==='insert')
  if(!folge.length)return
  // Nach dem Wegziehen der ersten Ladehilfe kommt die nächste von oben.
@@ -74,9 +74,9 @@ function oben(a,g,v){
  const leer=t>=letzte-1e-7,anzahl=marken.filter(m=>m[0]>t+1e-7).length
  a.slide.position.z=(id==='c96'?48:98)*hub(p,.096,.19,.81,.894)
  const hoch=1-ramp(t,erste-.27,erste),ab=ramp(t,letzte,letzte+.32)
- streifen.position.x=-94*(hoch+ab)
+ streifen.position.x=-a.side*94*(hoch+ab)
  streifen.position.y=(id==='c96'?32:44)+96*(hoch+ab)
- streifen.rotation.z=.47*(hoch-ab)
+ streifen.rotation.z=a.side*.47*(hoch-ab)
  streifen.visible=t>erste-.28&&t<letzte+.32&&(!leer||n>1)
  f.einzeln.visible=n>1
  // Der Daumen drückt den Stapel in einzelnen Schritten nach unten.
@@ -89,7 +89,7 @@ function oben(a,g,v){
 }
 function fuenf(a,g,v){
  const f=a.neu,{reload:r,elapsed:t,age}=v
- const offen=r?hub(t,.074,.25,r.duration-.32,r.duration-.13):0
+ const offen=r?hub(t,.074,.25,r.duration-.32,r.duration-.13):g.akimbo?v.pruefen:0
  f.trommel.position.x=-76*offen
  const von=v.mostRecent?.fromChamber
  const versatz=!r&&von!=null?(g.chamber-von+5)%5*(1-ramp(age,.016,.136)):0
@@ -103,11 +103,12 @@ function fuenf(a,g,v){
  const griff=r?.marks?.reduce((w,[bis,art])=>art==='shell'?Math.max(w,hub(t,bis-.36,bis-.04,bis,bis+.12)):w,0)??0
  a.loader.visible=!!naechste&&rest<.4
  a.loader.rotation.z=f.trommel.rotation.z
- a.loader.position.set(-76-71*(1-griff),-115*(1-griff),-1+134*(1-griff))
+ a.loader.position.set(-76-a.side*71*(1-griff),-115*(1-griff),-1+134*(1-griff))
  f.plaetze.forEach(({h,kopf,neu},j)=>{
-  h.visible=g.chambers[j]!=='empty'
-  h.position.z=16+(g.chambers[j]==='spent'?f.stift.position.z:0)
-  kopf.visible=g.chambers[j]==='live'
+  const zustand=g.chambers?.[j]??(j<g.mag?'live':j<g.mag+g.spent?'spent':'empty')
+  h.visible=zustand!=='empty'
+  h.position.z=16+(zustand==='spent'?f.stift.position.z:0)
+  kopf.visible=zustand==='live'
   neu.visible=schnell?!!r?.order?.includes(j):j===naechste?.[3]
  })
 }
@@ -172,7 +173,11 @@ export function pose63(a,g,v){
   oben(a,g,v)
   if(id==='c96'){
    f.hahn.rotation.x=.6*hub(age,0,.06,.067,.24)
-   if(g.schaft==='wood'){body.position.z-=68*v.free;body.rotation.y-=.28*pruefen}
+   if(g.akimbo){
+    a.slide.position.z+=26*pruefen
+    f.hahn.rotation.x+=.34*pruefen
+   }
+   if(g.schaft==='wood'){body.position.z-=68*v.free;body.rotation.y-=side*.28*pruefen}
   }
  }
  gesten63(a,g,v)
@@ -203,7 +208,7 @@ export function hand63(a,g,v,main,off,track){
   if(v.leer&&id==='stgw57')greifen(a.slide,59,12,-204,hub(p,.702,.755,.913,.993))
   if(v.leer&&id==='g28')greifen(f.fang,-9,-9,1,hub(p,.708,.799,.865,.961))
  }else if(f.streifen){
-  if(r)greifen(f.streifen,-31,21+(f.druck||0),1,f.griff??0)
+  if(r)greifen(f.streifen,-a.side*31,21+(f.druck||0),1,f.griff??0)
   if(id==='k31')track(main.g,a.slide,48,12,-16,.02,.16,-.07,r?Math.max(hub(p,.012,.083,.189,.276),hub(p,.721,.799,.89,.987)):hub(age,.093,.213,.631,.778))
  }else if(id==='ksg'){
   if(!a.supports[g.support])track(off.g,f.pumpe,-23,-32,0,.036,.15,1.24)
@@ -211,9 +216,9 @@ export function hand63(a,g,v,main,off,track){
   // und die Mitte der Patrone bei beiden Röhren sichtbar bleiben.
   if(r)track(off.g,f.patrone,-19,-27,22,.063,.16,-.27,hub(t,.06,.33,r.duration-.29,r.duration))
  }else if(id==='sw500'&&r){
-  greifen(f.trommel,-24,-22,9,hub(t,.02,.18,r.duration-.2,r.duration))
+  greifen(f.trommel,-a.side*24,-22,9,hub(t,.02,.18,r.duration-.2,r.duration))
   const h=r.marks?.filter(m=>m[1]==='shell').reduce((w,[bis])=>Math.max(w,hub(t,bis-.45,bis-.26,bis-.03,bis+.138)),0)
-  if(h)greifen(a.loader,-19,-4,8,h)
+  if(h)greifen(a.loader,-a.side*19,-4,8,h)
  }
  if(v.leer&&!g.akimbo&&a.mag&&['svd','m14ebr','xm25','s18','sg550sn','fmg9','mp9'].includes(id)){
   const druck=hub(p,.706,.781,.862,.978)

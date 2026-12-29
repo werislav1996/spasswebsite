@@ -183,7 +183,7 @@ function examine(a,g,w,t,view){
   let x,y,z,rx,ry,rz;
   if(g.akimbo||id==='dual'){
     x=side*(176-58*raised);y=-97+121*raised;z=-368+81*raised;
-    if(['mp','mp5','uzi','mp7'].includes(id))z-=154;
+    if(['mp','mp5','uzi','mp7','p90','vector','mp40','bizon','ppsh','thompson'].includes(id))z-=154;
     rx=.155+.054*raised;ry=side*(.25+.89*raised);rz=side*(-.24+.67*raised);
   }else{
     const [from,to]=poses[id];
@@ -201,7 +201,7 @@ function examine(a,g,w,t,view){
   body.position.lerp(tmp,hold);
   q.setFromEuler(angles.set(rx+.01*swing,ry,rz+.04*swing,'YXZ'));
   body.quaternion.slerp(q,hold);
-  const pruefen=weight*pulse(u,pruefmarke(g,1),erste,letzte-.043,letzte+.085);
+  const pruefen=weight*(g.akimbo?raised:pulse(u,pruefmarke(g,1),erste,letzte-.043,letzte+.085));
   return {u,hold,weight,raised,paar:g.akimbo,pruefen,erste,letzte};
 }
 function checkGrip(a,main,off,c){
@@ -460,8 +460,8 @@ function interact(rig,s,fit,free){
 }
 const cycleHand=u=>Math.sin(Math.PI*ramp(u,.127,.898));
 function mount(rig,s,a,view){
-  const {t,w,p}=s,g=current(w),spec=weaponSpec(w,g),id=g.id;
   const {side,body}=a,hand=side<0?'L':'R',main=rig[hand],off=rig[side<0?'R':'L'];
+  const {t,w,p}=s,g=current(w),spec=weaponSpec(w,g,hand),id=g.id;
   const {fit,free,amount,aim,shake,run,bob,nod,lag,step,drop,raise,reach}=view;
   const dual=g.akimbo||id==='dual',short=handlich(id)||['pistol','dual','eagle','revolver','compact','flare','shield','taser','uzi','g18','b93','mp7'].includes(id),scope=['scope','prism','thermal','variable'].includes(g.optic)&&!dual;
   const lade=ladespur(w,g,t,hand),reload=lade.r,elapsed=lade.elapsed??0;
@@ -631,7 +631,7 @@ function mount(rig,s,a,view){
     a.chamber.visible=loaded>0;
   }
   const tube=mostRecent?.tube??g.tube??0;
-  const ecke=mostRecent?.fromChamber??Math.max(g.mag-1,0);
+  const ecke=mostRecent?.fromChamber??Math.max(loaded-1,0);
   const zentral=id==='lemat'&&(mostRecent&&age<.2?mostRecent.alt:g.alt);
   const outletX=doppel128[id]?(mostRecent?.lauf===0?-1:1)*doppel128[id]:id==='quad'?(tube%2?46:-46):id==='cop357'?(ecke%2?10:-10):0;
   const unterMund=a.module?.[mostRecent?.under];
@@ -861,11 +861,15 @@ function mount(rig,s,a,view){
   if(a.limbs)anim.drawTime=drawTime;
   if(s.probenStart!=null)anim.zeit32c=t-s.probenStart;
   if((id==='lemat'||id==='g18')&&w.mode)anim.umschalten=ramp(t-w.mode.start,0,w.mode.duration);
-  const work=workPose(a,g,w,t,anim);
+  // Die Einzelmodelle, Sichtfenster und Kit-Anzeigen lesen den lokalen
+  // Magazinstand. Die Mechanik des Paars bleibt im Originalzustand.
+  const bild=side<0&&dual?{...g,mag:g.left,rounds:g.leftRounds,spent:g.leftSpent||0,
+    schrot:g.leftSchrot||0,chamber:g.leftChamber??0,chambers:g.leftChambers,chamberLoads:g.leftChamberLoads}:g;
+  const work=workPose(a,bild,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
   ausgabePose(a,g,w,t,anim);
   auflegen(a,g,w,anim);
-  bewegteSerie(a,g,anim,heatAt(g,t));
+  bewegteSerie(a,bild,anim,heatAt(g,t));
   if(id==='g11'&&mostRecent&&age<.22){
     let erster=mostRecent;
     for(let i=w.pulses.length-2;i>=0;i--){
@@ -880,7 +884,7 @@ function mount(rig,s,a,view){
   if(a.neu){
     anim.optic=w.optic;
     if(!dual)view.pruefgriff=Math.max(check?.hold||0,a.neu.streifen?loading:0);
-    pose63(a,g,anim);
+    pose63(a,bild,anim);
   }
   fuehren(a,g,anim,check);
   ausbalancieren(a,g,anim,check,impulse,compression,feder);
@@ -897,7 +901,7 @@ function mount(rig,s,a,view){
     body.position.y-=8*gewicht;
     body.rotation.x-=.011*gewicht;
   }
-  zeigeLadung(a,g,reload,rp);
+  zeigeLadung(a,bild,reload,rp);
   // Beide Mündungen bleiben auf ihrer Körperseite. Der Korrekturwinkel
   // folgt der tatsächlichen Vorderkante inklusive langem Dämpfer. Hier
   // korrigieren, bevor die Hände ihr lokales Ziel übernehmen.
@@ -926,6 +930,11 @@ function mount(rig,s,a,view){
     a.guard.quaternion.slerp(q,loading);
   }
   seitenlage(a,g,view,front);
+  if(lade.ziehen){
+    body.position.y-=673*lade.ziehen;
+    body.rotation.x-=.46*lade.ziehen;
+    if(lade.ziehen>.94)body.visible=false;
+  }
   // Erst nach dem aktuellen Verschlusshub. Die Eagle trägt das Glas
   // auf dem festen Oberteil, die P90 auf der vorderen Schiene.
   if(a.optik){
@@ -935,14 +944,14 @@ function mount(rig,s,a,view){
     if(!a.sport29?.visible)a.points.optic.position.z+=versatz;
   }
   vorderbau(a,g,view.install,ramp);
-  if(kurz29a.includes(id))poseKurz29(a,g,anim,w);
-  else if(mp29a.includes(id))poseMP29(a,g,anim,w);
-  else if(a.b29)pose29b(a,g,anim,w,s);
-  else if(a.werk29c)pose29c(a,g,anim,w,s);
+  if(kurz29a.includes(id))poseKurz29(a,bild,anim,w);
+  else if(mp29a.includes(id))poseMP29(a,bild,anim,w);
+  else if(a.b29)pose29b(a,bild,anim,w,s);
+  else if(a.werk29c)pose29c(a,bild,anim,w,s);
   else if(a.mg29)poseMG29(a,g,anim,w,s);
-  kitPose(a,g,anim,w.pulses,w.einholZeit);
-  zubehoerBild(a,g,w,anim);
-  if(a.rahmenAktiv?.userData.frei32)poseFrei32(a,g,anim);
+  kitPose(a,bild,anim,w.pulses,w.einholZeit);
+  zubehoerBild(a,bild,w,anim);
+  if(a.rahmenAktiv?.userData.frei32)poseFrei32(a,bild,anim);
   if(a.pumplicht){
     const {teil,start,z}=a.pumplicht;
     a.laser.position.z=z+((g.gehaeuse==='modern29c'||g.gehaeuse==='frei29c'||kitStufe(g))?teil.position.z-start:0);
@@ -1454,7 +1463,7 @@ export function createArms({vorladen=true}={}){
       a.body.worldToLocal(a.neu.laser142.getWorldPosition(V())):laufspitze(a,q.lauf);
     if(doppel128[g.id]&&q.lauf!=null)p.x=(q.lauf===0?-1:1)*doppel128[g.id];
     if(g.id==='double'){
-      const paar=posed.w.pulses.at(-1);
+      const paar=posed.w.pulses.findLast(e=>e.hand===(q.hand??'R'));
       const links=zweiter||(q.lauf!=null?q.lauf===1:paar?.alt&&q.serial===paar.serial+1);
       if(links||q.lauf===0)p.x=(links?-1:1)*mp43Abstand(g.barrel);
     }

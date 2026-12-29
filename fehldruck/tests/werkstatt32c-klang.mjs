@@ -113,11 +113,11 @@ for(const id of ids32c){
   updateWeapons(s,j?{}:{fire:true,pressed:true},1/hz,ton)
   bild(s)
  }
- assert.equal(knall.map(e=>e.hand).join(''),id==='b93'?'RRRLLL':'RL',id)
- if(anschlag[id])assert.deepEqual(bewegungen.map(e=>e.hand),['R','L'],id)
+ assert.equal(knall.map(e=>e.hand).join(''),id==='b93'?'RRRLLL':id==='vector'?'RRLL':'RL',id)
+ if(anschlag[id])assert.deepEqual(bewegungen.map(e=>e.hand),knall.map(e=>e.hand),id)
 }
 assert.equal(schuesse.size,27)
 assert.equal(griffe.size,27)
-assert.equal(paare,17)
+assert.equal(paare,27)
 assert.deepEqual(signal,vorher)
 console.log('3.2c · 27 Schussklänge und 27 Griffe,',kontakte,'Kontakte,',paare,'Akimbo-Proben.')

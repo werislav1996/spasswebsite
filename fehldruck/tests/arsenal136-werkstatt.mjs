@@ -25,7 +25,7 @@ for(const q of ['Arsenal 136','Einsatz 8','Kit I Einsatz 8','Einsatz 8 Kit II','
  for(const id of ids)assert(fundTreffer(id,q))
 }
 assert.deepEqual(treffer('','136'),ids)
-assert.deepEqual(treffer('Akimbo','136'),[])
+assert.deepEqual(treffer('Akimbo','136'),['chronos'])
 assert.deepEqual(treffer('Gämse'),['gaemse'])
 assert.deepEqual(treffer('M200','136'),['intervention'])
 assert.deepEqual(treffer('Aufklärung','136'),['hornisse'])
