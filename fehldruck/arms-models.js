@@ -1,5 +1,8 @@
 import {feldbau138} from './arms-feld138.js'
+import {sigRahmen} from './arms-sig.js'
+import {holzkolben,karabinerschaft,umpSchaft} from './arms-serienschaefte.js'
 import {doppel128} from './arms-128-daten.js'
+import {eigenerGriff,kurzbuegel,modell29,sporn,kurzvisier} from './arms-kurzwaffen.js'
 import {kitTraeger} from './werkstatt-kits.js'
 import {gewehre29b,ids29c} from './werkstatt-29bc.js'
 import {bau29b} from './arms-29b.js'
@@ -48,7 +51,9 @@ function torpedo(g,y,start,end,r=12){
 }
 function stock(parent,id){
   const g=group(parent);g.name='Serienschaft';
-  const walnut=id==='pump'||id==='rifle';
+  if(holzkolben(g,id))return;
+  if(id==='carbine')return karabinerschaft(g);
+  const walnut=id==='bow';
   bevel(g,coal,0,-9,62,42,52,57);
   bevel(g,walnut?wood:iron,0,-23,125,46,65,111,12);
   bevel(g,walnut?leather:coal,0,-35,209,51,79,94,13);
@@ -94,10 +99,16 @@ function abzug(a){
   const g=a.body;
   // Der Bügel folgt von der Unterseite des Rahmens zum Griffansatz.
   // Die Öffnung bleibt auch beim Abknicken des Zeigefingers frei.
-  const ecken=a.id==='famas'?[[-24,-71],[-37,-72],[-54,-65],[-58,-56],[-57,-24],[-47,-16]]:[[-22,-73],[-38,-71],[-54,-65],[-60,-54],[-60,-22],[-55,-12]];
-  for(let j=1;j<ecken.length;j++){
+  // Im Serienkörper ist der abgerundete Bügel bereits ausgeformt.
+  // Der Ersatzbügel erscheint nur zusammen mit einer anderen Schale.
+  const b=a.serienBuegel?(a.wechselBuegel=group(g)):g;
+  if(a.wechselBuegel){b.name='Wechselbügel';b.visible=false;}
+  const ecken=a.id==='b93'?[[-23,-105],[-41,-102],[-56,-94],[-61,-83],[-60,-23],[-54,-12]]
+    :a.id==='famas'?[[-24,-71],[-37,-72],[-54,-65],[-58,-56],[-57,-24],[-47,-16]]:[[-22,-73],[-38,-71],[-54,-65],[-60,-54],[-60,-22],[-55,-12]];
+  if(eigenerGriff(a.id))kurzbuegel(g,a.id);
+  else for(let j=1;j<ecken.length;j++){
     const [y,z]=ecken[j-1],[v,w]=ecken[j];
-    box(g,j===2?iron:coal,0,(y+v)/2,(z+w)/2,13,6.6,Math.hypot(y-v,z-w)+2,Math.atan2(y-v,w-z));
+    box(b,j===2?iron:coal,0,(y+v)/2,(z+w)/2,13,6.6,Math.hypot(y-v,z-w)+2,Math.atan2(y-v,w-z));
   }
   a.trigger=group(g,0,-26,-38);
   rod(a.trigger,nickel,[0,0,0],[0,-16,-5],4);
@@ -167,12 +178,12 @@ function feed(a,pistol=false){
 }
 function pistol(a){
   const g=a.body;
-  bevel(g,coal,0,-12,-65,40,25,183);
+  sigRahmen(a,coal);
   box(g,K,0,-26,-111,28,5,62);
   for(let i=0;i<5;i++)box(g,iron,0,-29,-91-i*12,28,5,6);
   for(const side of [-1,1]){
     box(g,iron,side*21,-16,-33,3,8,102);
-    box(g,rust,side*23,-14,-12,4,9,29,.095);
+    box(g,steel,side*22,-14,-43,3,6,18,.095);
     screw(g,side*22,-14,-69);screw(g,side*22,-14,15);
   }
   const slide=a.slide=group(g);
@@ -194,7 +205,7 @@ function pistol(a){
   barrel(slide,K,10,40,5,2);
   barrel(slide,red,10,41,3,1);
   box(slide,red,0,27.4,-148,6,1,48);
-  legend(slide,'SIG SAUER P226',-22.4,7,-80,90,17,-PI/2);
+  legend(slide,'SIG SAUER P226',-22.4,7,-80,72,12,-PI/2);
   legend(slide,'MK 09    ·    '+(a.side<0?'L / 068':'R / 041'),22.51,6,-78,100,13,PI/2);
   if(a.id==='dual'||a.side<0){
     const c=a.side<0?0x6dd4d4:red;
@@ -237,20 +248,8 @@ function revolver(a){
   const g=a.body,rot=a.rotor=group(g,0,-3,-92);
   a.crane=group(g);
   cyl(a.crane,steel,0,0,0,6,1);
-  bevel(g,nickel,0,-7,1,43,55,84,8);
-  bevel(g,steel,0,25,-53,47,15,153);
-  bevel(g,iron,0,-34,-84,35,10,102);
   a.lauf=group(g);
-  bevel(a.lauf,nickel,0,7,-202,37,43,147,5);
-  torpedo(a.lauf,12,-139,-283,13);
-  barrel(a.lauf,iron,-12,-199,10,127);
-  for(let i=0;i<7;i++){
-    box(a.lauf,iron,0,29,-149-i*18,28,8,14);
-    box(a.lauf,K,0,31,-150-i*18,30,5,9);
-  }
-  cyl(g,brass,-24,5,-6,6,5,0,0,PI/2);
-  screw(g,-24,-13,-6,4);
-  legend(a.lauf,'MODEL 29',-18.8,8,-205,105,18,-PI/2,0,'#241e1a');
+  modell29(g,a.lauf);
   barrel(rot,steel,0,0,32,74);
   barrel(rot,coal,0,37,30,4);
   a.chambers=[];a.primers=[];
@@ -264,8 +263,7 @@ function revolver(a){
     barrel(primer,0xffd887,0,0,3.3,1.3);a.primers.push(primer);
     a.chambers.push(round);
   }
-  wear(a.lauf,-18.68,20,-208,117,41,steel,white);
-  for(let i=0;i<3;i++)streak(g,iron,-21.8,9-i*4,18,12,1.2,.42);
+  wear(a.lauf,-13.85,14,-208,117,41,steel,white);
   box(rot,rust,-32.6,0,20,1.3,4,14);
   const star=a.ejector=group(rot);star.name='Auswerferstern';
   barrel(star,nickel,0,40,7,6);
@@ -276,11 +274,9 @@ function revolver(a){
     box(star,steel,12*Math.sin(angle),12*Math.cos(angle),41,4,20,3,0,0,-angle);
   }
   a.hammer=group(g,0,12,38);
+  a.hammer.name='Hahn';
   cyl(a.hammer,coal,0,0,-4,9,20,0,0,PI/2);
-  box(a.hammer,iron,0,12,7,16,26,12,-.35);
-  box(a.hammer,K,0,23,17,20,9,20,-.27);
-  for(let i=0;i<3;i++)box(a.hammer,nickel,0,27+i,10+i*6,18,2,3);
-  a.korn=ironSights(g,17,-259,47,a.lauf);
+  sporn(a.hammer,iron);
   a.loader=group(g);
   barrel(a.loader,K,0,0,26,22);
   a.loaderRounds=[];
@@ -291,6 +287,7 @@ function revolver(a){
     a.loaderRounds.push(round);
   }
   Object.assign(a,{front:284,height:12,sight:47,off:[-35,-70,-19]});
+  a.korn=kurzvisier(a,17,-259,47);
 }
 function magazine(a,z,depth,curve){
   const mag=a.mag=group(a.body,0,-36,z);
@@ -315,11 +312,7 @@ function repeater(a,id){
   }else if(!mp)stock(g,id);
   else{
     a.stock=group(g);a.stock.name='Schulterstütze';
-    for(const side of [-1,1]){
-      rod(a.stock,steel,[side*21,-6,0],[side*22,-36,156],5);
-      rod(a.stock,K,[side*22,-36,156],[side*22,-89,164],6);
-    }
-    box(a.stock,coal,0,-57,159,47,59,16);
+    umpSchaft(a.stock);
     const gefaltet=a.kurzschaft=group(g),short=a.compact=group(g);short.name='Kurzlauf';
     const dye=0x36d2b9;
     for(const side of [-1,1]){
@@ -410,7 +403,13 @@ function repeater(a,id){
     if(carbine){
       a.mechanik=group(g);a.mechanik.name='Offene Visierung';
       ironSights(a.mechanik,19,-401,57);
-      for(const z of [19,-401])box(a.mechanik,iron,0,35,z,14,24,16);
+      box(a.mechanik,iron,0,35,19,14,24,16);
+      // Das Dreieck liegt unter dem offenen Korn und wird mit ihm abgenommen.
+      for(const s of [-1,1]){
+        rod(a.mechanik,coal,[s*6,17,-420],[s*6,45,-402],4.5);
+        rod(a.mechanik,coal,[s*6,45,-402],[s*6,21,-366],4.5);
+      }
+      barrel(a.mechanik,coal,6,-416,22,15);
       barrel(tube,K,6,-491,18,54);
       for(let i=0;i<4;i++)barrel(tube,iron,6,-474-i*11,20,6);
       a.sturmZierrat=group(g);
@@ -452,8 +451,8 @@ function repeater(a,id){
       rod(a.charger,steel,[-29,6,-124],[-50,11,-123],5);
       oval(a.charger,K,-50,10,-122,7,7,13);
       for(const side of [-1,1]){
-        box(a.stock,rust,side*22,-33,141,11,11,16,.19);
-        box(a.stock,white,side*22,-32,132,10,10,5,.19);
+        box(a.stock,rust,side*17,-36,141,11,11,16,.19);
+        box(a.stock,white,side*17,-34,132,10,10,5,.19);
       }
     }
     magazine(a,-127,mp?169:139,mp?3:16);
@@ -467,7 +466,7 @@ function repeater(a,id){
 }
 function crossbow(a){
   const g=a.body;
-  stock(g,'rifle');
+  stock(g,'bow');
   bevel(g,iron,0,-6,-177,58,50,411);
   bevel(g,coal,0,-7,-443,48,39,185);
   for(const sign of [-1,1]){
@@ -661,7 +660,7 @@ export function firearm(parent,id,side=1){
   else repeater(a,id);
   if(id==='mp'||id==='rifle')signature(a);
   serienRahmen(a);
-  if(!['bar','compound','throwing'].includes(id))abzug(a);
+  if(!a.messer&&!['bar','compound'].includes(id))abzug(a);
   auswurffenster(a);
   a.serieSchaft??=a.holzschaft||a.stock||body.getObjectByName('Serienschaft');
   schlittenBau(a);

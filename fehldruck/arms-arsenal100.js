@@ -7,7 +7,10 @@ import {bau120,schale120,magazin120} from './arms-120.js'
 import {arsenal120} from './arsenal120.js'
 import {arsenal112} from './arsenal112-profile.js'
 import {bau112,schale112,magazin112} from './arms-112.js'
+import {historischeSchale,langesHolz,ladegriff61,kugelgriff} from './arms-historisch.js'
 import {form,bullpup} from './arms-form31.js'
+import {unterhebel} from './arms-schafthals.js'
+import {singleAction,sporn,kurzvisier} from './arms-kurzwaffen.js'
 import {striker,strikerSchale} from './arms-striker.js'
 import {rahmen26} from './werkstatt-26.js'
 // Gemeinsame Griffachse und Baugruppen für die Handkamera und die Werkbank.
@@ -195,15 +198,15 @@ function hahn(a,z=33){
 function kurzesSystem(a){
  const {body:b,id,slide:s,neu:f}=a,{y,front,w}=modell100[id]
  if(id==='p08'){
-  bevel(b,coal,0,5,-29,w,21,133,5)
-  bevel(s,iron,0,17,-49,32,21,66,3)
+  form(b,coal,[[-95,7,13,9],[-81,5,16,10],[-29,3,17,10],[24,3,16,10],[37,6,14,7]])
+  bevel(s,iron,0,17,-49,28,15,66,3)
   // Zwei Gelenke mit gemeinsamem Knie. Die vordere Achse folgt dem Verschluss.
   f.knie=teil(b,'Kniegelenk',0,17,26)
   f.gelenk=teil(f.knie,'Vorderes Gelenk',0,0,-34)
   for(const p of [f.knie,f.gelenk]){
-   bevel(p,iron,0,0,-17,27,15,35,3)
+   bevel(p,iron,0,0,-17,25,11,35,3)
    for(const i of seiten){
-    cyl(p,coal,17*i,0,0,10,9,0,0,PI/2)
+    cyl(p,coal,17*i,0,0,11,9,0,0,PI/2)
     screw(p,22*i,0,0,4)
    }
   }
@@ -281,12 +284,15 @@ function walze(a){
   barrel(platz,nickel,0,2,3,2)
   return platz
  })
- const y=29
- bevel(b,iron,0,y,-51,31,12,151)
- bevel(b,coal,0,-7,4,38,52,65)
- hahn(a)
- bevel(b,iron,0,-21,-76,26,16,107,6)
- if(id==='saa')barrel(b,iron,-4,-160,7,106,9)
+ if(id==='saa'){
+  singleAction(b)
+  sporn(f.hahn=teil(b,'Hahn',0,8,30),iron,6)
+ }else{
+  bevel(b,iron,0,29,-51,31,12,151)
+  bevel(b,coal,0,-7,4,38,52,65)
+  hahn(a)
+  bevel(b,iron,0,-21,-76,26,16,107,6)
+ }
  if(id==='rhino'){
   // Sechs abgeflachte Flanken und die tiefe Laufachse der Rhino.
   for(let j=0;j<6;j++){
@@ -318,12 +324,14 @@ function röhre(a){
  }
  if(id==='w1887'){
   f.hebel=teil(b,'Unterhebel',0,-13,-69)
+  unterhebel(a.holzHebel=teil(f.hebel,'Flacher Unterhebel'),id)
+  const q=a.wechselHebel=teil(f.hebel,'Hoher Unterhebel')
   for(const [v,z,y,h] of [[0,0,-31,26],[-31,26,-72,35],[-72,35,-116,75],[-116,75,-111,146],[-111,146,-66,155],[-66,155,-39,126],[-39,126,-31,26]]){
-   rod(f.hebel,iron,[0,v,z],[0,y,h],6)
+   rod(q,iron,[0,v,z],[0,y,h],6)
   }
   for(const s of seiten){
-   rod(f.hebel,brass,[5*s,-72,35],[5*s,-116,75],2.6)
-   screw(f.hebel,7*s,-31,26,4)
+   rod(q,brass,[5*s,-72,35],[5*s,-116,75],2.6)
+   screw(q,7*s,-31,26,4)
   }
   hahn(a)
  }
@@ -452,8 +460,7 @@ function system(a){
  if(['lever','tube','pump'].includes(art))röhre(a)
  if(art==='belt')schwer(a)
  if(art==='strip'||art==='clip'){
-  bevel(b,wood,0,-12,-105,51,35,233,9)
-  barrel(b,iron,12,-87,21,253)
+  langesHolz(a)
   if(id==='mosin'){
    bevel(b,iron,0,-29,-119,42,58,64)
    f.streifen=teil(b,'Ladestreifen',0,44,-111)
@@ -487,24 +494,19 @@ function system(a){
  const links=['g3','mp40','fal'].includes(id),oben=['mac10','thompson'].includes(id)
  const z=id==='g3'?-281:id==='mosin'?-16:id==='m95'?81:id==='hs10'?63:-71
  const x=(links?-1:1)*(w/2+22)
- f.zug=teil(s,'Ladegriff',oben?0:x,oben?43:y,z)
+ f.zug=id==='vz61'?teil(s,'Ladegriff',30,10,-17):teil(s,'Ladegriff',oben?0:x,oben?43:y,z)
  if(id==='g3')f.ruhelage=z
  if(oben){
   cyl(f.zug,iron,0,-8,0,6,31)
   cyl(f.zug,coal,0,5,0,13,9)
- }else{
+ }else if(id==='vz61')ladegriff61(f.zug)
+ else if(id==='mosin')kugelgriff(f.zug,x)
+ else{
   rod(f.zug,steel,[0,0,0],[x>0?-29:29,0,0],6)
   cyl(f.zug,coal,0,0,0,10,23,PI/2)
  }
  if(id==='mp40'||id==='g3')barrel(b,coal,17,-89,29,269)
  if(id==='g3')barrel(b,iron,32,-282,10,434)
- if(id==='garand'||id==='mosin'){
-  const lang=id==='garand'?574:708
-  bevel(b,wood,0,-9,-lang/2-12,49,35,lang,11)
-  holz(b,-12,-lang*.52,49,lang)
-  for(const z of [-lang,-lang*.74])bevel(b,coal,0,6,z,55,59,17,10)
-  if(id==='garand')barrel(b,iron,-8,-612,12,152)
- }
  if(id==='fal'){
   barrel(b,iron,37,-379,9,422)
   bevel(b,iron,0,29,-572,38,74,26)
@@ -515,10 +517,6 @@ function system(a){
  if(id==='g3'){
   for(const i of seiten)bevel(b,iron,i*29,11,-119,6,25,197,3)
  }
- if(id==='mp40'){
-  bevel(b,leather,0,-11,-55,49,26,157,9)
-  rippen(b,K,-12,-65,49,12,96,10,0)
- }
  if(id==='thompson'||id==='mg34'||id==='bren'){
   for(let j=0;j<5;j++)barrel(a.lauf,j%2?iron:coal,y,-a.front+17+j*9,modell100[id].r+4,7)
  }
@@ -526,7 +524,6 @@ function system(a){
   box(b,iron,i*41,2,-141,4,31,198)
   for(let j=0;j<8;j++)screw(b,i*43,2,-59-j*24,3)
  }
- if(id==='vz61')for(const i of seiten)cyl(s,steel,i*26,10,-17,10,12,0,0,PI/2)
  if(id==='sg553'||id==='benelli'||id==='six12'||id==='m95')schiene(b,id==='m95'?51:40,-72,177)
  if(id==='m95'){
   const q=f.bremse=teil(b,'Doppelkammerbremse',0,y,-a.front)
@@ -569,6 +566,12 @@ export function schale100(q,a,wahl){
  if(arsenal120[id])return schale120(q,a,wahl)
  if(arsenal112[id])return schale112(q,a)
  if(id==='striker')return strikerSchale(q,wahl)
+ if(id==='saa'&&wahl==='none'){
+  barrel(q,iron,y,-120,12,41)
+  barrel(q,steel,y,-111,13,7)
+  return
+ }
+ if(wahl==='none'&&historischeSchale(q,a))return
  const k=wahl==='kurzrahmen',l=wahl==='langrahmen',d=k?-1:l?1:0
  if(hand<30){
   if(art==='cylinder'){
@@ -799,7 +802,8 @@ export function bau100(a,{ironSights,witness,scope}){
   patrone(f.patrone,hand<30?6:11,hand<30?36:59,hand>30)
   f.patrone.visible=false
  }
- if(p.visier.includes('iron')&&!['saw','blade','throwing'].includes(id)){
+ if(id==='saa'||id==='lemat'||id==='p08')a.korn=kurzvisier(a,18,25-front,vis)
+ else if(p.visier.includes('iron')&&!['saw','blade','throwing'].includes(id)){
   const bedienung=id==='hornisse'||id==='murmeltier'
   const vorn=bedienung?-127:25-front,gleitet=['tomahawk','af2011','m92','p210','m1911'].includes(id)
   const rahmen=gleitet?a.slide:id==='neostead'?f.rohrlager:b
@@ -863,6 +867,6 @@ export function bau100(a,{ironSights,witness,scope}){
   a.mag=teil(b,'Magazin',...a.magHome)
   a.magHold=magazin100(a.mag,a,p.gun.cap,witness,'standard')
  }
- if(!['cylinder','manual'].includes(p.art)&&!['piat','martini'].includes(id))
+ if(!a.messer&&!['cylinder','manual'].includes(p.art)&&!['piat','martini'].includes(id))
   legend(f.neu112||f.serie138||f.serie136||f.serie128?a.serienRahmen:b,p.gun.name,-w/2-2,hand<30?-8:-4,-47,hand<30?55:79,hand<30?8:12,-PI/2)
 }

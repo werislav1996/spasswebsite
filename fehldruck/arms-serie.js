@@ -1,6 +1,7 @@
 // Die neue Serie teilt nur Beschläge. Lage, Ladeweg und bewegliche Teile
 // sind im lokalen Koordinatensystem der jeweiligen Waffe beschrieben.
 import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,facette,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+import {p90Schale,mp7Schale,augSchale} from './arms-kunststoff.js'
 const T=globalThis.THREE;
 const huelle=new T.BoxGeometry();
 const kunststoff=new T.MeshBasicMaterial({color:0x8af2cf,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
@@ -176,15 +177,29 @@ function pistole(a,{ironSights,witness}){
  const g=a.body,italien=a.id==='b93',front=italien?217:174,p=a.slide=teil(g,'Schlitten');
  const rahmen=italien?g:(a.serienRahmen=teil(g,'Seriengehäuse'));
  bevel(rahmen,italien?schiefer:K,0,-14,30-front*.5,39,28,front+3,6);
- bevel(p,italien?iron:coal,0,10,27-front*.5,42,35,front+3,italien?10:4);
  if(italien){
+  // Offene Mitte zwischen den beiden Schlittenwangen. Das Rohr
+  // bleibt bei der Rückwärtsbewegung und bei Kit-Umbauten im Rahmen.
+  bevel(p,iron,0,10,-9,42,35,75,8)
+  bevel(p,iron,0,10,-180,42,35,20,8)
   for(const i of linksRechts){
-   box(p,steel,i*18,18,-89,7,17,172);
+   bevel(p,iron,i*17,7,-107,9,28,146,3)
+   box(p,steel,i*17,22,-107,8,4,147)
   }
-  barrel(g,K,23,-115,11,135);barrel(g,steel,23,-125,10,98);
+  barrel(a.body,K,10,-113,12,140)
+  const f=a.serienVordergriff=teil(g,'93R · Eingeklappter Griff',0,-34,-110)
+  f.userData.sitzZ=-110
+  cyl(f,iron,0,0,0,12,39,0,0,PI/2)
+  bevel(f,coal,0,-5,-43,32,19,85,7)
+  for(const i of linksRechts){
+   screw(f,20*i,0,0,6)
+   for(let j=0;j<7;j++)box(f,iron,i*16,-5,-21-j*9,3,14,4,-.21)
+  }
+  bevel(f,iron,0,-8,-82,37,25,12,5)
   const h=a.marteau=teil(g,'Hahn',0,9,35);
   box(h,iron,0,6,2,14,19,18,-.32);cyl(h,steel,0,14,8,6,14,0,0,PI/2);
  }else{
+  bevel(p,coal,0,10,27-front*.5,42,35,front+3,4);
   box(p,steel,0,28,-52,29,2,48);box(p,K,0,29,-45,23,2,35);
   for(let j=0;j<4;j++)box(p,K,0,28,-95-12*j,15,3,7);
   for(let i=0;i<6;i++)box(rahmen,iron,0,-28,-84-12*i,32,4,8);
@@ -210,19 +225,8 @@ function kurz(a,{ironSights,witness}){
  const front=mp7?289:v?336:p90?316:492,y=p90?1:7;
  let schiene;
  if(p90){
-  bevel(g,olive,0,-7,-25,64,65,435,17);
-  bevel(g,olive,0,-36,117,65,82,151,19);
-  bevel(g,K,0,-28,197,68,110,16,8);
-  for(const s of linksRechts){
-   rod(g,olive,[s*22,-24,-224],[s*22,-104,-126],13);
-   rod(g,olive,[s*22,-104,-126],[s*22,-107,17],12);
-   box(g,schiefer,s*33,-48,129,3,39,97);
-   screw(g,s*35,-45,157,5);
-  }
-  // Der Tragegriff liegt vor der Kassette. Der obere Weg bleibt frei.
-  bevel(g,coal,0,36,-230,52,57,65,11);
-  schiene=laufschiene(g,68,-191,7);standard(a,witness,50,42,-13);
-  rippen(g,iron,32,-6,-108,7,14,22,6,-.5);
+  p90Schale(a);
+  schiene=laufschiene(g,68,-171,9);standard(a,witness,50,42,-13);
  }else if(v){
   bevel(g,sand,0,2,-104,61,68,306,11);
   bevel(g,coal,0,-51,-129,58,118,131,8);
@@ -236,9 +240,8 @@ function kurz(a,{ironSights,witness}){
   box(a.schlittengewicht,steel,0,0,0,68,20,47);
   rippen(g,iron,31,11,-168,6,13,24,6,.27);
  }else if(mp7){
-  bevel(g,schiefer,0,0,-102,54,68,294,10);
-  bevel(g,coal,0,-23,-164,57,35,110,9);
-  schiene=laufschiene(g,36,28,22);rippen(g,K,28,2,-112,8,13,27,6);
+  mp7Schale(a);
+  schiene=laufschiene(g,36,28,22);
   standard(a,witness,20,-18,12);
  }else{
   bevel(g,schiefer,0,0,-110,54,67,313,10);
@@ -330,20 +333,9 @@ function lang(a,{ironSights,witness,scope}){
   scar:[574,20,-143,430,70],aug:[472,30,137,312,93],
   g36c:[502,30,-128,395,82],vss:[569,10,-116,272,58]
  }[id];
- bevel(g,vss?schiefer:c,0,0,-73,62,70,262,12);
+ if(!bull)bevel(g,vss?schiefer:c,0,0,-73,62,70,262,12);
  if(bull){
-  bevel(g,c,0,-4,146,66,81,237,14);bevel(g,c,0,-27,224,67,112,109,16);
-  bevel(g,K,0,-28,279,70,117,19,9);
-  bevel(g,coal,0,-38,z,55,19,82,6);
-  for(const s of linksRechts){
-   streak(g,nickel,s*33,9,130,136,2,.04);
-   for(const k of [75,199,254])screw(g,s*34,4,k,4);
-   rod(g,c,[s*19,-25,-105],[s*20,-107,-8],8);
-  }
-  for(const k of [-95,-5])rod(g,olive,[0,29,k+39],[0,79,k],13);
-  bevel(g,olive,0,73,-52,36,18,157,6);
-  bevel(g,olive,0,1,-206,55,58,113,10);
-  rippen(g,K,28,4,-172,6,14,22,5,.22);
+  augSchale(a);
  }else if(vss){
   bevel(g,wood,0,-8,-216,57,50,148,11);
   for(let j=0;j<6;j++)streak(g,leather,-29,-20+j*6,-214,113,3,.18);

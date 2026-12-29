@@ -1,7 +1,10 @@
 // Die Schale ist austauschbar. Bewegte Baugruppen und die festen
 // Aufnahmen bleiben am Griff, auch beim Umbau in der Werkstatt.
-import {PI,K,coal,iron,steel,nickel,leather,brass,box,cyl,barrel,ring,rod,bevel,screw,streak,facette} from './arms-mesh.js'
+import {PI,K,coal,iron,steel,nickel,leather,brass,box,cyl,barrel,ring,rod,bevel,screw,streak} from './arms-mesh.js'
+import {piatBau,piatSchale} from './arms-piat.js'
+import {f2000Schale} from './arms-kunststoff.js'
 import {form} from './arms-form31.js'
+import {sporn} from './arms-kurzwaffen.js'
 import {teil} from './arms-serie.js'
 import {modell100} from './arms-100-daten.js'
 import {dreifachblock,wendel,rohrmagazin} from './arms-33.js'
@@ -91,8 +94,7 @@ function revolver(a){
   return k
  })
  f.hahn=teil(b,'Hahn',0,16,21)
- rod(f.hahn,iron,[0,0,0],[0,26,14],8)
- rod(f.hahn,steel,[0,26,14],[0,30,32],6)
+ sporn(f.hahn,iron,5)
  f.umsteller=teil(f.hahn,'Zündstift',0,18,9)
  bevel(f.umsteller,steel,0,0,-11,14,8,26,3)
  f.klappe=teil(b,'Ladeklappe',-37,-10,-38)
@@ -138,9 +140,9 @@ function pumpe(a){
 function geschoss(p){
  barrel(p,iron,0,44,12,88)
  for(let i=0;i<4;i++)box(p,oliv,0,0,69,3,43,54,0,0,i*PI/4)
- for(const [z,r,d] of [[5,22,19],[-15,32,25],[-46,38,43],[-73,32,16],[-87,22,13],[-99,11,16]])
-  barrel(p,oliv,0,z,r,d)
- for(const z of [-32,-39])barrel(p,brass,0,z,39,3)
+ for(const [z,r,d] of [[5,19,19],[-11,26,18],[-26,33,15],[-49,39,35],[-71,35,12],[-81,28,10],[-90,19,11],[-99,11,16]])
+  barrel(p,0x343b40,0,z,r,d)
+ for(const z of [-37,-58])barrel(p,brass,0,z,40,z===-37?7:3)
  barrel(p,steel,0,-110,8,9)
 }
 function feder(a){
@@ -148,7 +150,7 @@ function feder(a){
  // Wendel aus verbundenen Segmenten. Nur die Längsachse wird gestaucht.
  const q=f.feder=teil(b,'Rückholfeder',0,12,-135)
  const punkt=j=>[32*Math.sin(j*PI/6),32*Math.cos(j*PI/6),-j*1.7]
- for(let j=0;j<120;j++)rod(q,steel,punkt(j),punkt(j+1),4)
+ for(let j=0;j<120;j++)rod(q,iron,punkt(j),punkt(j+1),4)
  barrel(slide,iron,12,-357,29,96)
  barrel(slide,steel,12,-418,11,121)
  barrel(slide,coal,12,-314,35,12)
@@ -198,17 +200,7 @@ export function bau112(a,patrone){
   for(const x of [-10,10])for(const h of [-10,10])rohr(q,x,y+h,r,45,front)
   derringer(a)
  }else if(id==='piat'){
-  // Die offene Schale zeigt oben den eingesetzten Wurfkörper.
-  for(let i=0;i<12;i++){
-   const e=(t,z,r)=>[Math.cos(t*PI/12)*r,y-Math.sin(t*PI/12)*r,-z]
-   facette(q,gruen,e(i,417,42),e(i,front,42),e(i+1,front,42),e(i+1,417,42))
-   facette(q,gruen,e(i,417,47),e(i+1,417,47),e(i+1,front,47),e(i,front,47))
-   for(const z of [417,front])facette(q,iron,e(i,z,42),e(i,z,47),e(i+1,z,47),e(i+1,z,42))
-  }
-  for(const s of seiten){
-   bevel(q,oliv,44*s,11,-564,11,12,293,3)
-   for(const z of [-449,-605,-694])screw(q,50*s,11,z,4)
-  }
+  piatBau(a,y,front)
   feder(a)
  }else{
   if(id==='tkb059')for(const x of [-25,0,25])rohr(q,x,y,r,85,front)
@@ -246,8 +238,8 @@ export function schale112(q,a){
    rille(q,20,14,-4,6,6,12,iron,-.24)
    break
   case 'lemat':
-   form(q,blau,[[-42,2,22,22],[-28,4,25,27],[18,0,21,27],[34,-8,18,16]])
-   bevel(q,iron,0,44,-59,22,9,154,4)
+   form(q,blau,[[-42,2,22,22],[-34,4,26,28],[-17,5,25,31],[6,2,23,28],[21,-1,21,23],[34,-6,17,14]])
+   form(q,iron,[[-136,38,12,6],[-106,43,13,6],[-46,43,13,5],[-21,37,14,11],[11,31,12,7]])
    bevel(q,blau,0,13,-122,35,62,19,7)
    bevel(q,blau,0,29,-174,24,26,92,5)
    for(const s of seiten){
@@ -321,21 +313,9 @@ export function schale112(q,a){
    polster(q,232,70,121)
    break
   case 'f2000':
-   // Breiter, nach aussen gewölbter Vorderteil, freier Daumenbogen und
-   // durchgehender Auswurfkanal an der rechten Flanke.
-   form(q,gruen,[[-407,13,22,23],[-374,9,30,33],[-317,2,38,43],[-221,0,39,44],[-176,6,38,38],[-141,11,33,27],[-29,7,33,32],[63,5,39,44],[160,6,39,47],[216,0,38,50],[240,-3,32,53]])
-   for(const s of seiten){
-    rod(q,gruen,[s*16,-75,-15],[s*26,-35,-161],12)
-    rod(q,gruen,[s*26,-35,-161],[s*29,-17,-199],14)
-    rod(q,gruen,[s*17,-79,13],[s*21,-31,68],10)
-    for(const z of [61,186,-271])screw(q,s*39,23,z,5)
-   }
+   f2000Schale(q,a)
    rille(q,39,9,-225,6,14,22,coal,.42)
-   bevel(q,iron,36,14,-79,14,30,389,6)
-   form(q,coal,[[-278,44,16,6],[-199,58,21,16],[43,58,24,22],[93,45,24,10]])
    schiene(q,77,-85,253)
-   bevel(q,iron,0,-35,122,72,21,93,6)
-   polster(q,238,73,112)
    break
   case 'gm94':
    form(q,coal,[[-173,14,33,43],[-106,10,33,42],[-24,4,35,35],[46,0,33,32]])
@@ -360,16 +340,7 @@ export function schale112(q,a){
    polster(q,201,75,119)
    break
   case 'piat':
-   barrel(q,gruen,12,13,45,309)
-   barrel(q,gruen,12,-368,46,116)
-   for(const z of [-404,-311,-125,-41,84,158])barrel(q,oliv,12,z,49,15)
-   for(const s of seiten){
-    rod(q,gruen,[s*32,39,-344],[s*32,39,-91],13)
-    rod(q,iron,[s*32,-14,-348],[s*32,-14,-94],9)
-    rod(q,gruen,[s*28,-25,-340],[s*19,-49,-294],9)
-   }
-   bevel(q,coal,0,-52,-315,69,32,103,9)
-   polster(q,167,85,119)
+   piatSchale(q)
    break
   case 'calico':
    form(q,blau,[[-193,6,17,20],[-150,-2,26,32],[-44,-1,26,32],[39,0,25,31]])

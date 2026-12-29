@@ -66,7 +66,7 @@ function eagle(a,{ironSights,witness}){
 }
 function sechser(a,{ironSights,stock}){
  const g=a.body;
- stock(g,'gl');bevel(g,lack,0,-5,-21,72,76,137,12);
+ stock(g,a.id);bevel(g,lack,0,-5,-21,72,76,137,12);
  bevel(g,coal,0,46,-158,51,21,333,6);
  for(let j=0;j<19;j++)box(g,iron,0,60,-j*16,39,10,9);
  for(const k of seiten){

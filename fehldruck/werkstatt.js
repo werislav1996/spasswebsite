@@ -1,3 +1,4 @@
+import {modellwinkel,werkstattlage} from './werkstatt-winkel.js'
 import {detailProben} from './werkstatt-sonderprobe.js'
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {modulText} from './werkstatt-33.js'
@@ -167,7 +168,7 @@ const html=`
 function turntable(el,vorschau){
  const canvas=el('Canvas'),zoom=el('Zoom'),home=el('Home'),angle=el('Angle')
  const probe=player(el,vorschau,repaint)
- let renderer,model,width,height,ratio,yaw,pitch,span,drag,griff,nah=false,frame=0
+ let start,renderer,model,width,height,ratio,yaw,pitch,span,drag,griff,nah=false,frame=0
  const blick=el('Griffblick')
  function fokus(an){
   nah=!!(an&&griff)
@@ -199,7 +200,7 @@ function turntable(el,vorschau){
    }
    const aspect=w/h
    if(!span){
-    pivot.rotation.set(.165,1.31,-.045)
+    pivot.rotation.set(start.pitch,start.yaw,-.045)
     bounds.setFromObject(pivot).getSize(size)
     span=Math.max(size.x/aspect,size.y)*.61
    }
@@ -219,7 +220,7 @@ function turntable(el,vorschau){
  }
  function reset(){
   if(probe.aktiv){probe.reset();return}
-  fokus(false);pitch=.165;yaw=1.31;zoom.value='100';repaint()
+  fokus(false);pitch=start.pitch;yaw=start.yaw;zoom.value='100';repaint()
  }
  function rotate(dx,dy){
   if(probe.aktiv){probe.drehen(dx,dy);return}
@@ -268,14 +269,17 @@ function turntable(el,vorschau){
    pivot.clear()
    model=benchModel(id,mods,exemplar.alt,false,exemplar)
    if(ansicht)trenneSchild(model,ansicht,exemplar)
+   werkstattlage(model,id)
    griff=null
    model.traverseVisible(n=>{if(n.userData.griff&&!griff&&n.children.length)griff=n})
    blick.hidden=!griff
    fokus(nah)
    bounds.setFromObject(model).getCenter(size)
    model.position.sub(size);pivot.add(model);span=0
+   start=modellwinkel(id)
+   const neu=canvas.dataset.model!==id
    canvas.dataset.model=id
-   if(fresh)reset();else repaint()
+   if(fresh||neu)reset();else repaint()
   },
   stop:probe.ende,
   hide(){probe.ende();drag=null;pivot.clear();model=null;griff=null;renderer?.renderLists.dispose()}

@@ -662,6 +662,7 @@ function mount(rig,s,a,view){
     a.slide.position.z=manuell?(pump+chamber)*92:id==='fern'?Math.max(charge,loadBolt)*123:id==='rifle'?Math.max(charge,loadBolt)*101:slide*weg;
     if(a.port&&!heldOpen)a.slide.position.z+=12*(check?.pruefen||0);
   }
+  if(a.sigHahn)a.sigHahn.rotation.x=.28+.93*ramp(a.slide.position.z,0,21)-.34*pulse(age,0,.006,.009,.022);
   schlittenBild(a,g);
   if(a.pump){
     a.tubeRounds.parent.scale.y=g.magazine==='long'?1.39:1;
@@ -929,7 +930,8 @@ function mount(rig,s,a,view){
   feldpose138(a,g,anim);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   body.updateMatrixWorld(true);
-  track(main.g,body,side*3,-66,8,-.13,0,0);
+  if(a.messer)track(main.g,body,side*3,a.height,-16,-PI/2,0,0);
+  else track(main.g,body,side*3,-66,8,-.13,0,0);
   if(anim.wirbel)hauptgriff100(a,anim,main,track);
   else if(id==='axe'&&a.neu.unterhebel.rotation.x){
     // Auch bei zwei Unterhebeln folgt jede Griffhand nur dem eigenen Bügel.

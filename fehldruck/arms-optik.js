@@ -390,7 +390,42 @@ function tragrohr(g,radius,laenge){
   facette(g,iron,b,a,e,f);facette(g,iron,d,c,h,k);
  }
 }
+// Die A1-Optik sitzt als schlankes, durchgehendes Rohr auf dem Träger.
+// Beim P90 schliesst die kürzere Fassung am vorderen Magazinsteg ab.
+// Lage der Visierachse und Retikel bleiben auch mit anderen Rahmen gleich.
+function serienoptik(a,k,y,z){
+ const aug=a.id==='aug',sitz=y+(aug?38:28),r=aug?22:19,l=aug?188:98;
+ const g=group(a.optik,0,sitz,z);
+ g.name=aug?'Tragegriffoptik':'Reflexrahmen';
+ tragrohr(g,r,l);
+ for(const i of [-1,1]){
+  ring(g,coal,0,0,i*l/2,r,4);
+  ring(g,iron,0,0,i*(l/2-8),r,2);
+ }
+ if(aug){
+  // Der untere Mantel geht im Bogen bis an den Träger. Der
+  // Durchgriff sitzt wie beim Vorbild zwischen den beiden Pfeilern.
+  bevel(g,coal,0,-26,0,31,21,141,6);
+  bevel(g,iron,0,-37,0,32,9,133,4);
+  for(const i of [-1,1]){
+   ring(g,coal,0,0,i*67,r,2);
+   screw(g,16*i,-29,50,4);
+  }
+  box(g,iron,0,22,0,11,4,158);
+  cyl(g,coal,0,25,-14,10,7);
+ }else{
+  bevel(g,coal,0,-24,0,42,16,l,5);
+  bevel(g,iron,0,-32,0,33,12,72,4);
+  for(const i of [-1,1]){
+   bevel(g,coal,i*19,1,0,7,26,l-8,3);
+   screw(g,22*i,0,21,4);
+  }
+ }
+ const durchmesser=(aug?28:21)*1.46;
+ return {g,y:sitz,lens:glas(g,durchmesser,durchmesser,k!=='carryDot')};
+}
 function sonderoptik(a,k,y,z){
+ if(a.id==='aug'&&(k==='carry'||k==='carryDot')||a.id==='p90'&&k==='reflex')return serienoptik(a,k,y,z);
  if(k==='diopter'||k==='diopterGold'){
   const g=group(a.optik);g.name='Lochkimme';
   bevel(g,iron,0,43,z,31,21,14,4);
@@ -557,7 +592,7 @@ export function railsOn(a){
   if(pumpe)a.pumplicht={teil:pumpe,start:pumpe.position.z,z:laser.position.z};
   bevel(laser,coal,0,0,29,23,21,52,4);
   if(v.right){
-   const breite=({ksg:46,m60:47,cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
+   const breite=({s18:47,ksg:46,m60:47,cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
    box(laser,iron,(2+breite/2)*a.side,1,32,breite,22,32);
   }
   else if(id==='gyrojet'){
@@ -643,7 +678,8 @@ export function einrichten(a,g,variant,view){
  if(active?.zoomring)a.points.zoom.position.set(0,sight+32,z+71);
  else a.points.zoom.position.set(0,sight+44,id==='bow'?-36:variant==='prisma'?-110:id==='fern'?-82:-57);
  a.points.akimbo.position.set(-8,-42,31);
- if(id==='quad'&&g.grip==='carry')a.points.grip.position.set(-74,245,-258);
+ if(a.messer)a.points.grip.position.set(id==='blade'?-18:-11,a.height,-17);
+ else if(id==='quad'&&g.grip==='carry')a.points.grip.position.set(-74,245,-258);
  else a.points.grip.position.set(-18,id==='bar'?-62:-92,id==='bar'?-135:12);
  a.points.fireMode.position.copy(a.selector?.position||{x:-17,y:-17,z:-57});
  a.points.laser.position.copy(a.laser?.position||{x:0,y:0,z:-a.front*.74});

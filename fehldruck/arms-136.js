@@ -65,7 +65,7 @@ export function magazin136(parent,a,n,witness,k){
   barrel(top,brass,1,0,lang?8:5,lang?95:32)
  }
  const felder=Math.min(14,n)
- witness(p,felder,-w/2-1,-6,0,h-11,gross?38:lang?34:14).userData.felder=felder
+ witness(p,felder,-w/2-1,-6,0,h-11,gross?18:lang?34:14).userData.felder=felder
  return [-w*.47,-h*.64,0]
 }
 
@@ -149,16 +149,16 @@ export function schale136(p,a,key='none'){
   for(let i=0;i<6;i++)ring(p,blau,0,16,-483-i*10,27,2)
   break
  case 'billard':
-  bevel(p,c,0,2,-31,67,61,123,11)
+  barrel(p,c,16,-27,35,119)
   bevel(p,iron,0,1,31,49,54,24,6)
   bevel(p,coal,0,-23,-117,61,14,128,5)
   for(const s of seiten){
-   bevel(p,c,38*s,31,-111,10,59,125,4)
-   box(p,farbe,43*s,35,-121,3,5,64)
+   bevel(p,c,38*s,14,-104,10,29,105,4)
+   box(p,farbe,43*s,15,-121,3,5,64)
    screw(p,43*s,16,-68,6)
-   screw(p,34*s,-2,7,5)
+   screw(p,32*s,-2,7,5)
   }
-  bevel(p,c,0,52,-34,70,22,116,7)
+  bevel(p,coal,0,50,-34,36,17,116,6)
   schiene(p,60,-34,116)
   break
  case 'hornisse':
@@ -181,11 +181,30 @@ export function schale136(p,a,key='none'){
    for(let i=0;i<7;i++)screw(p,s*58,1,-38-i*47,6)
    box(p,farbe,54*s,-23,-296,8,5,82)
   }
-  bevel(p,c,0,21,-428,86,86,146,15)
-  for(let i=0;i<6;i++)ring(p,iron,0,21,-476+i*16,44,4)
-  bevel(p,c,-44,-7,25,166,32,45,7)
-  bevel(p,coal,-98,-52,23,32,105,34,6)
-  for(let i=0;i<6;i++)box(p,iron,-98,-33-i*10,23,35,4,36)
+  // Der lange Vorderkasten endet im gelochten Mantel. Die seitlichen
+  // Stifte und die Ladehebel bleiben am jeweils zugehörigen Bauteil.
+  bevel(p,c,0,10,-481,103,102,266,8)
+  bevel(p,coal,0,59,-467,108,16,299,6)
+  for(const s of seiten){
+   box(p,dunkel,52*s,12,-475,5,54,245)
+   for(let j=0;j<5;j++)for(const y of [-18,40])screw(p,s*53,y,-383-51*j,4)
+  }
+  barrel(p,coal,21,-700,39,182)
+  for(const z of [-616,-788])barrel(p,iron,21,z,46,22)
+  for(let i=0;i<10;i++){
+   const phi=i*PI/5
+   box(p,c,40*Math.cos(phi),21+40*Math.sin(phi),-703,6,10,151,0,0,phi)
+  }
+  for(let j=0;j<5;j++)barrel(p,c,21,-637-j*34,43,13)
+  // Linker Spatengriff und der austauschbare rechte Griff am Querjoch.
+  for(const y of [-10,-103]){
+   bevel(p,c,-46,y,19,149,23,40,7)
+   for(const x of [-99,7])cyl(p,iron,x,y,19,23,22)
+  }
+  cyl(p,coal,-99,-57,19,18,89)
+  for(let i=0;i<8;i++)cyl(p,dunkel,-99,-28-i*9,19,19,3)
+  bevel(p,iron,-46,7,39,32,22,26,5)
+  box(p,coal,-46,19,41,53,9,30)
   break
  }
 }
@@ -222,13 +241,18 @@ function pistole(a){
 function seilwerfer(a){
  const {body:b,neu:f}=a
  f.spule=teil(b,'Seilwinde',0,6,-144)
- cyl(f.spule,blau,0,0,0,44,84,0,0,PI/2)
- for(let i=0;i<11;i++)ring(f.spule,brass,i*6-30,0,0,43,2.7,0,PI/2)
+ cyl(f.spule,blau,0,0,0,39,79,0,0,PI/2)
+ for(let i=0;i<11;i++)ring(f.spule,i%3?messing:brass,i*6-30,0,0,41,3.1,0,PI/2)
+ // Speichen statt geschlossener Deckscheiben. Der Seilwickel bleibt
+ // zwischen ihnen auch in der Seitenansicht und beim Drehen zu sehen.
  for(const s of seiten){
-  scheibe(f.spule,s*40,0,0,49,coal,11)
-  for(let i=0;i<6;i++){
-   const u=i*PI/3
-   cyl(f.spule,i?iron:signal,s*46,31*Math.sin(u),31*Math.cos(u),8,5,0,0,PI/2)
+  scheibe(f.spule,s*41,0,0,19,coal,13)
+  ring(f.spule,coal,s*40,0,0,47,5,0,PI/2)
+  for(const r of [23,30,37,42])ring(f.spule,r===30?brass:messing,s*40,0,0,r,2.7,0,PI/2)
+  for(let i=0;i<5;i++){
+   const u=i*PI*2/5
+   rod(f.spule,iron,[s*43,0,0],[s*43,46*Math.sin(u),46*Math.cos(u)],5)
+   cyl(f.spule,i?steel:signal,s*45,40*Math.sin(u),40*Math.cos(u),5,6,0,0,PI/2)
   }
  }
  for(const s of seiten)rod(b,iron,[s*36,-4,-113],[s*35,-7,-271],6)
@@ -236,8 +260,13 @@ function seilwerfer(a){
  barrel(f.haken,steel,0,9,11,114)
  f.krallen=seiten.map(s=>{
   const h=teil(f.haken,'Greifer',0,0,-35)
-  rod(h,coal,[0,0,0],[s*47,0,18],9)
-  rod(h,steel,[s*47,0,18],[s*36,0,54],7)
+  // Diagonal angelegte Greifer lassen den senkrechten Zusatzhaken frei.
+  h.rotation.z=.91
+  rod(h,coal,[0,0,0],[s*42,0,10],9)
+  rod(h,iron,[s*42,0,10],[s*61,0,23],9)
+  rod(h,steel,[s*61,0,23],[s*53,0,49],7)
+  rod(h,nickel,[s*53,0,49],[s*33,0,60],4)
+  cyl(h,steel,s*57,0,22,5,20)
   return h
  })
 }

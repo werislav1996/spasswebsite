@@ -34,7 +34,7 @@ export function kit120(f,{riegel}){
    for(let i=0;i<n;i++)felder[i].visible=
     id==='corner'?i===[1,0,2][w.winkel120||0]:
     id==='mortar'?i===Number(!!w.hoch120):
-    id==='saw'?i<n*g.mag/v.cap:
+    id==='saw'?g.mag>0&&i<Math.max(1,Math.floor(n*g.mag/v.cap)):
     id==='compound'?i<Math.floor(n*spannung(w,v.t)):
     i<g.mag
   }

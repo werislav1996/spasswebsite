@@ -235,8 +235,14 @@ export function zubehoerBild(a,g,w,v){
    }else if(k==='schirm')p.position.set(0,-8,-268)
    else if(k==='ringe')p.position.set(0,0,0)
    else if(k==='stab')p.position.set(0,-22,-272)
-   else if(k==='band')p.position.set(0,-58,14)
-   else if(k==='scheide')p.position.set(-60,-40,-52)
+   else if(k==='band'){
+    if(id==='blade')p.position.set(0,y,63)
+    else p.position.set(-18,y,-55)
+    p.rotation.x=-PI/2
+   }else if(k==='scheide'){
+    p.position.set(-18,y-40,-94)
+    p.rotation.x=-.095
+   }
    else if(k==='manschette')p.position.set(0,y,-52)
    else if(k==='bremse')p.position.set(0,26,-196)
    else if(k==='schutz')p.position.set(0,y,-front+75)

@@ -1,34 +1,22 @@
 // Bewegliche Teile bleiben getrennt von der austauschbaren Schale.
 // Werkbank und Handkamera verwenden denselben Ursprung und dieselbe Mechanik.
-import {PI,K,coal,iron,steel,nickel,brass,wood,box,cyl,barrel,ring,rod,bevel,screw,facette} from './arms-mesh.js'
+import {PI,K,coal,iron,steel,nickel,brass,wood,box,cyl,barrel,ring,rod,bevel,screw} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
 import {modell100} from './arms-100-daten.js'
 import {schnitt120} from './arsenal120.js'
+import {messerKlinge,messerBau,messerBeschlag} from './arms-messer.js'
 import {spannung,schwenk120,drehpunkt120} from './spezial120.js'
 import {saegekette} from './arms-kette34.js'
+import {tankForst,motorForst,griffForst} from './arms-saege.js'
 
 const blau=0x36516b,gruen=0x566444,orange=0xd65c1a,bernstein=0xe7af38,glas=0x599d9e
 const seiten=[-1,1]
-function klinge(p,l){
- for(const s of seiten){
-  const a=[0,0,-l],b=[4*s,0,-l*.65],c=[4*s,0,0]
-  for(const v of seiten){
-   const d=[0,15*v,-l*.65],e=[0,14*v,0]
-   const farbe=s===v?steel:nickel
-   // Vier sauber gefaltete Flächen, eine Schneide je Seite.
-   if(s!==v){facette(p,farbe,a,b,d);facette(p,farbe,b,c,e,d)}
-   else{facette(p,farbe,a,d,b);facette(p,farbe,b,d,e,c)}
-  }
- }
- bevel(p,iron,0,0,0,18,47,12,4)
- for(let i=0;i<6;i++)box(p,coal,0,14,-17-i*9,7,3,5)
-}
 function koerper(p,id){
  if(id==='compound'){
   barrel(p,iron,0,0,3,458)
   barrel(p,nickel,0,-229,6,27)
   for(const x of seiten)box(p,orange,x*6,0,193,9,2,48)
- }else if(schnitt120(id))klinge(p,id==='blade'?190:148)
+ }else if(schnitt120(id))messerKlinge(p,id==='throwing')
  else{
   const gross=id==='tvrocket'
   barrel(p,gruen,0,0,gross?32:24,gross?231:123)
@@ -38,33 +26,32 @@ function koerper(p,id){
  }
 }
 export function magazin120(parent,a,n,witness){
+ if(a.id==='saw')return tankForst(parent,n)
  const p=teil(parent,'Magazinkörper'),top=teil(p,'Zubringerpatrone')
- const motor=a.id==='saw',klein=a.id==='corner'
- const h=motor?n>80?112:n<80?61:83:klein?n>17?164:n<17?89:123:n>4?172:n<4?94:128
- const w=motor?68:klein?29:53,d=motor?106:klein?47:77
- bevel(p,motor?0xafa488:coal,0,-h/2,0,w,h,d,7)
+ const klein=a.id==='corner'
+ const h=klein?n>17?164:n<17?89:123:n>4?172:n<4?94:128
+ const w=klein?29:53,d=klein?47:77
+ bevel(p,coal,0,-h/2,0,w,h,d,7)
  for(let i=1;i<4;i++)bevel(p,iron,0,-i*h/4,0,w+3,4,d+3,2)
- bevel(p,motor?orange:iron,0,-h,0,w+4,11,d+5,4)
- if(motor)cyl(p,K,0,-16,55,18,19,PI/2)
- if(motor)box(top,bernstein,0,-2,0,32,4,21)
- else barrel(top,brass,0,0,w*.29,d*.86)
- const fenster=motor?10:n
- witness(p,fenster,-w/2-1,-6,0,h-14,17).userData.felder=fenster
+ bevel(p,iron,0,-h,0,w+4,11,d+5,4)
+ barrel(top,brass,0,0,w*.29,d*.86)
+ witness(p,n,-w/2-1,-6,0,h-14,17).userData.felder=n
  return [-w*.5,-h*.64,0]
 }
 export function schale120(p,a,key='none'){
  const {id}=a,{w,my,mz}=modell100[id]
+ if(schnitt120(id))return messerBeschlag(p,a,key)
+ if(id==='saw')return motorForst(p,key)
  const alt=key==='klassik112',frei=key==='frei112'
- const c=alt?wood:frei?blau:key==='modern112'?0x242f32:id==='saw'?orange:gruen
- const h=schnitt120(id)?29:id==='saw'?96:id==='compound'?43:64
- const lang=schnitt120(id)?76:id==='compound'?118:id==='corner'?226:id==='saw'?196:213
+ const c=alt?wood:frei?blau:key==='modern112'?0x242f32:gruen
+ const h=id==='compound'?43:64
+ const lang=id==='compound'?118:id==='corner'?226:213
  const z=23-lang/2
  bevel(p,iron,0,1,z,w-6,h-5,lang,6)
  if(my!=null){
-  // Der untere Bund überdeckt die Magazinlippen bei allen Tankgrössen.
-  const breite=id==='saw'?79:id==='corner'?39:64
-  bevel(p,coal,0,(my-15)/2,mz,breite,Math.abs(my)-7,id==='saw'?116:id==='corner'?57:88,6)
-  bevel(p,steel,0,my-4,mz,breite+2,8,id==='saw'?118:id==='corner'?59:90,4)
+  const breite=id==='corner'?39:64
+  bevel(p,coal,0,(my-15)/2,mz,breite,Math.abs(my)-7,id==='corner'?57:88,6)
+  bevel(p,steel,0,my-4,mz,breite+2,8,id==='corner'?59:90,4)
  }
  if(['corner','sticky','mortar','tvrocket'].includes(id))bevel(p,coal,0,0,31,45,48,44,5)
  for(const s of seiten){
@@ -79,11 +66,9 @@ export function schale120(p,a,key='none'){
   }
   for(const e of [12,33-lang])screw(p,x+s*5,0,e,3)
  }
- if(!schnitt120(id)&&id!=='saw'){
-  const y=modell100[id].vis-13
-  for(const z of [-51,3])box(p,coal,0,(y+18)/2,z,24,y-13,18)
-  bevel(p,iron,0,y,-38,36,9,132,3)
- }
+ const y=modell100[id].vis-13
+ for(const z of [-51,3])box(p,coal,0,(y+18)/2,z,24,y-13,18)
+ bevel(p,iron,0,y,-38,36,9,132,3)
 }
 export function bau120(a){
  const {id,neu:f,body:b,lauf:q}=a,{front,y,r}=modell100[id]
@@ -116,12 +101,21 @@ export function bau120(a){
   }
   a.off=[-27,-22,-112]
   for(const s of seiten){
-   rod(b,gruen,[0,s*12,-83],[0,s*138,-142],17)
+   // Durchbrochener Mittelteil mit eigener Biegung an den Wurfarmen.
+   const steg=[[12,-83],[46,-92],[82,-128],[119,-148],[141,-137]]
+   for(let j=1;j<steg.length;j++){
+    const [h,z]=steg[j-1],[hh,zz]=steg[j]
+    rod(b,gruen,[0,s*h,z],[0,s*hh,zz],15)
+   }
+   rod(b,iron,[0,s*48,-97],[0,s*109,-97],7)
+   rod(b,iron,[0,s*109,-97],[0,s*138,-135],8)
    for(const x of seiten)rod(b,iron,[x*12,s*127,-143],[x*12,s*303,-62],8)
    const rolle=teil(b,'Exzenter',0,s*304,-61)
-   cyl(rolle,coal,0,0,0,34,15,0,0,PI/2)
+   cyl(rolle,coal,0,s*5,0,33,15,0,0,PI/2)
+   cyl(rolle,iron,0,0,-16,24,13,0,0,PI/2)
    cyl(rolle,bernstein,0,0,0,9,29,0,0,PI/2)
    for(const x of seiten)box(rolle,steel,x*8,0,0,3,54,5,.6)
+   rod(b,steel,[s*10,s*304,-61],[s*10,-s*304,-89],1.8)
    f.rollen.push(rolle)
    // Die Sehne läuft neben der Visierachse. Die Nocke bekommt denselben Versatz.
    const seil=teil(b,'Sehne',6,y,-26)
@@ -130,52 +124,28 @@ export function bau120(a){
   }
   rod(b,coal,[0,-22,-112],[0,-22,-253],7)
  }else if(schnitt120(id)){
-  bevel(b,coal,0,y,-53,25,31,82,6)
-  bevel(b,brass,0,y,-80,31,49,10,3)
-  if(id==='blade'){
-   box(b,iron,0,-7,-45,24,28,49)
-   barrel(b,iron,y,-59,18,101)
-   for(let j=0;j<7;j++)ring(b,steel,0,y,-13-j*12,19,2.1)
-   f.muffe=teil(b,'Spannhülse',0,y,-95)
-   barrel(f.muffe,coal,0,0,22,24)
-   for(const s of seiten)ring(f.muffe,steel,0,0,s*9,22,2)
-  }else{
-   bevel(b,wood,-33,-39,-31,61,31,82,7)
-   f.reserve=[]
-   for(let j=0;j<4;j++){
-    const k=teil(b,'Reserveklinge',-23-12*j,-41,-76+j*9)
-    klinge(k,138);barrel(k,coal,0,42,9,84)
-    f.reserve.push(k)
-   }
-   f.nachschub=teil(b,'Nachschubklinge')
-   klinge(f.nachschub,138);barrel(f.nachschub,coal,0,42,9,84)
-   f.nachschub.visible=false
-  }
+  messerBau(a)
  }else if(id==='saw'){
   a.off=[-61,6,-182]
+  griffForst(a)
   for(const s of seiten){
    rod(b,K,[s*60,-31,-176],[s*60,62,-176],10)
    rod(b,iron,[s*60,-31,-176],[s*41,-32,-127],9)
   }
   rod(b,K,[-60,62,-176],[60,62,-176],11)
-  bevel(b,orange,0,8,-164,103,87,97,14)
   bevel(q,steel,0,y,-385,13,78,419,5)
   cyl(q,iron,0,y,-591,39,13,0,0,PI/2)
-  for(const s of seiten){
-   box(q,coal,s*7,y,-390,2,14,291)
-   for(let i=0;i<6;i++)box(b,K,52*s,16,-127-i*11,4,37,5,-.25)
-   cyl(b,steel,s*54,7,-65,39,10,0,0,PI/2)
-   for(let j=0;j<6;j++)box(b,K,s*60,7,-65,3,68,5,j*PI/6)
-  }
+  for(const s of seiten)box(q,coal,s*7,y,-390,2,14,291)
   f.kette=teil(q,'Sägekette')
   f.umlaufen=saegekette(f.kette,y)
-  f.starter=teil(b,'Anreissgriff',-54,23,-83)
-  bevel(f.starter,K,-16,0,0,37,13,18,4)
-  f.schnur=teil(b,'Starterseil',-54,23,-83)
+  f.starter=teil(b,'Anreissgriff',-54,22,-47)
+  bevel(f.starter,K,-14,0,0,31,13,16,4)
+  bevel(f.starter,coal,-30,0,0,12,17,34,4)
+  f.schnur=teil(b,'Starterseil',-54,22,-47)
   box(f.schnur,steel,-.5,0,0,1,3,3)
-  f.riegel=teil(b,'Tankriegel',-40,-51,-72)
-  bevel(f.riegel,iron,-2,-9,0,10,26,32,3)
-  box(f.riegel,coal,-4,-20,0,12,7,40)
+  f.riegel=teil(b,'Tankriegel',-48,-49,-115)
+  bevel(f.riegel,iron,-2,-9,0,10,26,19,3)
+  box(f.riegel,coal,-4,-20,0,12,7,28)
  }else{
   const lang=id==='tvrocket',kurz=id==='sticky'
   const hinten=kurz?60:lang?-138:-34
@@ -191,7 +161,11 @@ export function bau120(a){
   }
   if(lang){
    for(let j=0;j<5;j++)barrel(q,iron,y,-539-j*12,44,7)
+   barrel(q,coal,y,-front+24,r+11,31)
    bevel(b,coal,-43,46,-54,49,37,173,7)
+   bevel(b,iron,-45,46,-116,54,53,69,9)
+   barrel(b,coal,46,-156,26,27,-45)
+   barrel(b,glas,46,-170,19,5,-45)
    barrel(b,glas,46,33,14,4,-43)
    f.luke=teil(b,'Ladesattel',-29,y+26,-258)
    bevel(f.luke,iron,-11,-26,0,13,61,268,5)
@@ -276,6 +250,7 @@ function einsetzen(a,g,v){
  }else if(f.reserve){
   const winkel=test*.31
   f.reserve.forEach((m,j)=>{
+   f.halter[j].visible=j<v.cap-1
    m.visible=j<g.mag-1
    m.rotation.y=winkel*(j+1)*.41
   })
@@ -283,7 +258,11 @@ function einsetzen(a,g,v){
   q.rotation.set(0,-winkel,0)
   f.nachschub.visible=!!g.mag&&nehmen
   const ziel=g.mag?f.nachschub:q
-  if(g.mag)ziel.position.copy(f.reserve[g.mag-1]?.position??q.position)
+  if(g.mag){
+   const platz=f.reserve[g.mag-1]??q
+   ziel.position.copy(platz.position)
+   ziel.rotation.x=platz.rotation.x*u
+  }
   ziel.position.x-=116*rest;ziel.position.y-=137*rest
   ziel.position.z+=58*rest;ziel.rotation.z=-.77*rest
   v.teil120=ziel

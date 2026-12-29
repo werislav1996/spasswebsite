@@ -62,6 +62,8 @@ function einzeln(a,g,v){
   teil.rotation.x=-.43*weg
   b.rotation.z-=.44*loading
  }else if(id==='piat'){
+  f.einbein.visible=g.support!=='bipod'
+  f.schulterpolster.visible=g.schaft!=='pad'&&g.schaft!=='heavy'
   const spannen=hub(v.rp,.028,.261,.319,.427)
   const druck=hub(age,0,.043,.28,.89)
   f.feder.scale.z=1+.33*druck-.55*spannen+.1*test

@@ -1,6 +1,7 @@
 // AWM und Flammenwerfer. Masse in Millimetern ab der Abzugshand.
 // Tragende Teile und Kontrollanzeigen bleiben an ihren beweglichen Baugruppen.
-import {PI,K,coal,iron,steel,nickel,white,brass,red,leather,group,box,barrel,bevel,ring,oval,rod,cyl,screw,wear,legend} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,white,brass,red,group,box,barrel,bevel,ring,oval,rod,cyl,screw,wear,legend} from './arms-mesh.js';
+import {awmSchaft} from './arms-lochschaefte.js';
 const nacht=0x22333a,petrol=0x276265,hell=0x7cdacf,sand=0xd6b97d,
  rost=0x942d21,orange=0xee5225,gelb=0xffbf36,keramik=0xded7bb;
 const seiten=[-1,1];
@@ -11,18 +12,7 @@ function fern(a,{scope,ironSights,witness}){
  const g=a.body;
  // Durchbrochener Schaft mit verstellbarer Wangenauflage und Kappe.
  bevel(g,nacht,0,-9,47,59,62,67,8);
- const hinten=a.serieSchaft=teil(g,'Serienschaft');
- bevel(hinten,nacht,0,-28,273,61,111,33,8);
- bevel(hinten,coal,0,-29,297,67,124,21,7);
- for(let i=0;i<9;i++)box(hinten,iron,0,19-i*12,308,62,5,4);
- for(const side of seiten){
-  rod(hinten,steel,[side*19,3,62],[side*19,4,272],9);
-  rod(hinten,petrol,[side*21,1,60],[side*21,-59,262],12);
-  bevel(hinten,petrol,side*24,-38,239,11,58,44,5);
-  for(const z of [65,235,263])screw(hinten,side*30,-10,z,6);
- }
- bevel(hinten,iron,0,12,177,51,14,122,4);
- bevel(hinten,leather,0,22,177,55,12,113,5);
+ awmSchaft(a.serieSchaft=teil(g,'Serienschaft'));
  // Träger, Patronenfenster und der aus dem Gehäuse laufende Verschluss.
  bevel(g,nacht,0,-5,-102,69,79,304,12);
  bevel(g,petrol,0,-17,-139,72,58,121,9);

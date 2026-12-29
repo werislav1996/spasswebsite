@@ -137,13 +137,13 @@ function stuetze(a,k){
   a.bipod=[];
   for(const i of seiten){
    const y=({martini:-32,fg42:-35,piat:-48})[id]??-17;
-   const f=teil(pos,'Stützfuss',26*i,y,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:id==='rivet'?-373:-412);
+   const f=teil(pos,'Stützfuss',26*i,y,id==='m1919'?-563:a.neu?.hundert?a.off[2]-47:a.neu?({s18:-785,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:id==='rivet'?-373:-412);
    rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
    if(y!==-17){
     bevel(f,iron,0,7,0,16,23,32,6)
     cyl(f,steel,0,0,0,12,24,0,0,PI/2)
    }
-   if(id==='m95'||id==='wa2000'||id==='mag58'){
+   if(['m95','wa2000','mag58','s18','m1919'].includes(id)){
     // Lager und Manschette folgen demselben Stützfuss beim Auflegen.
     cyl(f,iron,0,0,0,14,21,0,0,PI/2)
     for(const z of [-26,-114,-145])barrel(f,iron,0,z,11,12,4*i)
@@ -290,6 +290,12 @@ function patronenhalter(a,g){
 export function ausstatten(a,g,w){
  const {id,support='none',extra='none',magazine='standard'}=g;
  if(a.karabinergriff)a.karabinergriff.visible=support!=='fold';
+ if(a.wechselBuegel)a.wechselBuegel.visible=id!=='f2000'&&g.gehaeuse!=='none';
+ if(a.serienVordergriff){
+  const f=a.serienVordergriff;
+  f.visible=support==='none'&&g.gehaeuse==='none'&&g.vorderschaft==='standard';
+  f.position.z=kontakt(a,f.userData.sitzZ);
+ }
  if(a.holds)a.magHold=a.holds[magazine]||a.holds.standard;
  if(a.holzschaft)a.holzschaft.visible=support!=='light';
  if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
@@ -317,14 +323,21 @@ export function ausstatten(a,g,w){
   a.serienBand.visible=support==='none'
  }
  if(id==='famas')a.supports.bipod.visible=!kitStufe(g)||support==='bipod';
+ // Beim Stgw 57 liegen die Beine in der Serienansicht unter dem
+ // Lochmantel. Nur mit gewähltem Zweibein werden sie ausgeklappt.
+ const stgw=id==='stgw57'&&g.gehaeuse==='none';
+ if(stgw&&support==='none')a.supports.bipod.visible=true;
  if(a.rack){
   const n=halterVorrat(g);
   for(const [i,c] of a.rack.entries())c.visible=i<n;
  }
  if(a.zweibeinLager)a.zweibeinLager.position.z=a.bipod[0].position.z;
- if(a.bipod)for(const [i,f] of a.bipod.entries()){
-  const f1=id==='famas',amount=f1&&support!=='bipod'?0:w.brace||0;
-  f.rotation.x=(f1?1.26:-1.21)*amount;f.rotation.y=(i?.35:-.35)*amount;
+ if(a.bipod)for(const f of a.bipod){
+  const f1=id==='famas',amount=(f1||stgw)&&support!=='bipod'?0:w.brace||0;
+  f.rotation.x=(f1?1.26:-1.21)*amount+(stgw?(.11-PI)*(1-amount):0);
+  // Nur die FAMAS klappt aus der positiven Z-Richtung aus.
+  // Beide Füsse schwenken von ihrer Lagerseite nach aussen.
+  f.rotation.y=(f1?1:-1)*Math.sign(f.position.x)*.35*amount;
  }
  const z=schiene[id]?.[1]??-316;
  const p=a.points;
@@ -363,6 +376,11 @@ export function ausstatten(a,g,w){
 export function stuetzhand(a,g,hand,track){
  if(g.gehaeuse==='karabinerrahmen'&&a.karabinergriff?.visible){
   track(hand.g,a.karabinergriff,-4,-28,-2,-.09,.09,.17);
+  hand.thumb.rotation.z-=.27;
+  return true;
+ }
+ if(a.id==='aug'&&a.serienVordergriff.visible){
+  track(hand.g,a.serienVordergriff,-4,-49,1,-.09,.09,.08);
   hand.thumb.rotation.z-=.27;
   return true;
  }

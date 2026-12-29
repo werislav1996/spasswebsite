@@ -12,6 +12,9 @@ import {details128} from './werkstatt-128.js'
 import {mechanik39} from './arms-kit39.js'
 import {halterVorrat} from './munition.js'
 import {seiten128} from './mechanik128.js'
+import {form} from './arms-form31.js'
+import {unterhebel} from './arms-schafthals.js'
+import {schaftfarbe} from './arms-serienschaefte.js'
 
 const seiten=[-1,1],blau=0x384655,mint=0x64efe2,nuss=0x884323
 const reihe=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
@@ -88,13 +91,22 @@ export function schale128(p,a,key='none'){
    for(let i=0;i<4;i++)box(p,ak,s*31,47,-26-13*i,2,11,6,-.37)
   }
  }else if(id==='nitro'){
-  bevel(p,c,0,3,34,61,56,119,12)
-  bevel(p,klassik?steel:iron,0,-12,-44,75,34,116,9)
+  if(klassik){
+   form(p,schaftfarbe(id),[[-8,2,29,27],[13,2,29,27],[25,-5,25,24],[45,-19,21,20],[55,-24,19,18]])
+   form(p,steel,[[-104,-11,30,13],[-94,-11,37,17],[-70,-12,37,18],[-13,-12,37,18],
+    [3,-13,33,17],[19,-14,26,13]])
+   for(const s of seiten){
+    cyl(p,iron,s*37,-12,-91,10,4,0,0,PI/2)
+    screw(p,s*39,-12,-91,5)
+   }
+  }else{
+   bevel(p,c,0,3,34,61,56,119,12)
+   bevel(p,iron,0,-12,-44,75,34,116,9)
+  }
   bevel(p,coal,0,10,2,71,45,29,8)
   bevel(p,iron,0,37,5,31,12,49,4)
-  if(klassik)maserung(p,31,9,49,78)
   for(const s of seiten){
-   for(const z of [-82,-9])screw(p,s*38,-12,z,6)
+   for(const z of [klassik?-74:-82,-9])screw(p,s*38,-12,z,6)
    for(let j=0;j<5;j++){
     const z=-63+j*11
     streak(p,ak,s*38,-14,z,13,1.7,j%2?.63:-.63)
@@ -148,10 +160,10 @@ export function schale128(p,a,key='none'){
   rillen(p,w/2,-10,-99,8,11)
  }else if(id==='axe'){
   bevel(p,klassik?0xb08852:c,0,6,-34,w,55,155,9)
-  bevel(p,c,0,-4,48,43,47,62,9)
+  if(klassik)form(p,nuss,[[20,-2,20,22],[42,-5,22,23],[55,-12,21,21],[71,-26,18,17]])
+  else bevel(p,c,0,-4,48,43,47,62,9)
   rod(p,iron,[0,8,27],[0,29,42],7)
   bevel(p,steel,0,28,42,19,6,16,3)
-  if(klassik)maserung(p,22,-3,52,48)
   bevel(p,c,0,-11,-226,49,48,195,10)
   if(klassik)maserung(p,25,-12,-234,162)
   else rillen(p,25,-8,-157,19)
@@ -285,7 +297,10 @@ function hebel(a){
  f.rohrPlus=teil(b,'Verlängertes Röhrenmagazin')
  barrel(f.rohrPlus,coal,-14,-393,12,58)
  f.unterhebel=teil(b,'Unterhebel',0,-19,-59)
- const q=f.serienHebel=teil(f.unterhebel,'Serienbügel')
+ const lager=f.serienHebel=teil(f.unterhebel,'Serienbügel')
+ unterhebel(a.holzHebel=teil(lager,'Flacher Unterhebel'),a.id)
+ const q=a.wechselHebel=teil(lager,'Hoher Unterhebel')
+ q.visible=false
  rod(q,iron,[0,0,0],[0,-42,8],5)
  rod(q,iron,[0,-42,8],[0,-51,53],5)
  rod(q,iron,[0,-51,53],[0,-70,88],5)

@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict'
 import {probe,hand,lokal,nah,rig} from './animationsprobe.mjs'
 import {arsenal100,neu100,modelleAb64} from '../arsenal100-profile.js'
-import {canPair,groups} from '../ausruestung.js'
+import {neu37} from './arsenal100-liste.mjs'
+import {canPair,config,groups,validConfig} from '../ausruestung.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
 import {modell100} from '../arms-100-daten.js'
 const {benchModel}=await import('../arms.js')
@@ -40,7 +41,10 @@ function laden(p){
  assert(!sichtbar(p.b,'Ersatzmagazin'))
  assert(!sichtbar(p.b,'Ladepatrone'))
 }
-assert.deepEqual(Object.keys(modell100),modelleAb64)
+// Generationen werden in den Masstabellen und Profilen in unterschiedlicher
+// Reihenfolge ergänzt. Jeder Schlüssel und die Prüfreihe selbst müssen stimmen.
+assert.deepEqual(Object.keys(modell100).sort(),[...modelleAb64].sort())
+assert.deepEqual([...neu100].sort(),[...neu37].sort())
 for(const id of neu100){
  const p=probe(id)
  bild(p)
@@ -48,6 +52,19 @@ for(const id of neu100){
  nah(start.z,-modell100[id].front-4)
  for(const row of groups(p.g))for(const o of row.options){
   if(!['barrel','muzzle','gehaeuse','magazine','optic','schaft','support'].includes(row.key))continue
+  if(o.disabled){
+   // Kitgebundene Dämpfer an beiden zugelassenen Gehäusen anbringen.
+   assert.equal(row.key,'muzzle',id)
+   assert.equal(o.value,'suppressor',id)
+   assert(!validConfig(p.g,null,{...config(p.g),muzzle:o.value}),id)
+   for(const gehaeuse of ['kitmodern','kittaktik']){
+    const q=probe(id,60,{gehaeuse,muzzle:o.value})
+    bild(q)
+    nah(ort(q,'Mündungslicht').z,start.z-laufDelta(q.g)-aufsatzLaenge(q.g))
+    teile++
+   }
+   continue
+  }
   const q=probe(id,60,{[row.key]:o.value})
   bild(q)
   const g=q.g

@@ -1,8 +1,13 @@
 import {belag} from './werkstatt-belag.js'
 import {praegung} from './arms-belag.js'
+import {holzgriff,hals} from './arms-schafthals.js'
+import {griffFarbe} from './arms-lochschaefte.js'
+import {eigenerGriff,kurzgriff} from './arms-kurzwaffen.js'
 // Griffachse und Handgelenk bleiben beim Schuss und beim Magazinwechsel
 // am selben Ort. Der Querschnitt dazwischen bestimmt die Silhouette.
 // Alle Facetten eines Griffes werden wie das Gehäuse in einem Zug gebacken.
+import {messerGriff,griffkopien} from './arms-messer.js'
+import {griffPolymere} from './arms-kunststoff.js'
 import {PI,K,coal,iron,steel,brass,white,leather,wood,group,box,barrel,bevel,cyl,rod,screw,facette,bake} from './arms-mesh.js';
 const seiten=[-1,1],mint=0x62dac2,gelb=0xf4b440,schiefer=0x35414b;
 const farbe={
@@ -140,6 +145,7 @@ function schale(p,seite,art,material,zier,b,y0,y1,d,z,muster){
 }
 function farben(id,k){
  const akzent=farbe[id]||0xc79355;
+ if(k==='factory'&&griffPolymere[id])return [griffPolymere[id],0x404941,akzent];
  const holzgriff=['lemat','cop357','fg42','martini','saa','p08','w1887','w1897','p210','garand','mosin','m1918','thompson','ppsh','akm','mg42','double','lever','gl','vss','revolver','b93'].includes(id);
  const basis=holzgriff?0x764128:id==='scar'?0x776449:['aug','sg550','m60'].includes(id)?0x545a43:0x262a30;
  const varianten={
@@ -205,6 +211,7 @@ function formgriff(p,id){
  band(p,brass,h+2,z(h)+13,b+14,d+16,2);
 }
 function handgriff(p,id,k){
+ if(k==='factory'&&eigenerGriff(id))return kurzgriff(p,id,form);
  if(k==='target')return formgriff(p,id);
  if(k==='skeleton')return skelett(p,id);
  const [h,w,d,r,ende]=formen[id]||lang;
@@ -215,8 +222,8 @@ function handgriff(p,id,k){
  const steil=k==='steep',trichter=k==='funnel';
  // MP9 und FMG9 führen das Magazin genau auf der Achse z=0.
  // Unter der Hand läuft die Schale senkrecht bis zum Magazinboden.
- const gerade=id==='mp9'||id==='fmg9';
- const z=gerade?y=>Math.max(0,81-y)*(steil?.045:r):y=>8+(y-66)*(steil?.045:r);
+ const gerade=id==='mp9'||id==='fmg9',x26=id==='taser'&&k==='factory';
+ const z=gerade?y=>Math.max(0,81-y)*(steil?.045:r):y=>8+(y-66)*(steil?.045:r)+(x26?17*(y/h)**2:0);
  const kurz=ende<=2;
  const haken=ende+(breit?1.8:0),nase=kontur?2.5:.1;
  const laden=k==='weight',holzgriff=k==='wood'&&id==='revolver';
@@ -233,6 +240,18 @@ function handgriff(p,id,k){
  const ruecken={gyrojet:36,pistol:39,compact:39,shield:39,eagle:46,b93:36,g18:35,mp7:37,uzi:36}[id];
  if(ruecken)for(const ring of schichten){
   ring[4]=Math.max(ring[4],ruecken-ring[1]);
+ }
+ if(k==='factory'&&(id==='pistol'||id==='dual'||id==='compact'||id==='taser')){
+  for(const ring of schichten){
+   const t=ring[0]/h
+   if(id==='taser'){
+    ring[4]+=7*Math.sin(t*PI)
+    ring[3]-=4*Math.sin(t*PI)
+   }else{
+    ring[4]+=(id==='compact'?5:7)*Math.sin(t*PI)-Math.max(0,5*(1-t*5))
+    if(id==='compact')ring[2]-=1.7*t*t
+   }
+  }
  }
  form(p,c,schichten);
  // Die breite Ferse endet am Magazinschacht. Der bewegliche Magazinboden
@@ -351,10 +370,53 @@ function schafthals(p,id,k){
    box(p,k==='rubber'?iron:0x995534,20*s,-28-i*2,47+i*8,4,29,3,.18)
  }
 }
+// Bei Lochschäften setzt sich die Griffschale in der Unterkante des
+// Kolbens fort. Das PKM hat einen getrennten, steileren Holzgriff.
+function lochgriff(q,id){
+ const c=griffFarbe[id],mg=id==='pkm',awm=id==='fern'
+ const profil=mg?
+  [[15,1,21,23,24],[31,3,22,25,26],[46,5,20,21,22],[68,9,19,21,23],
+   [92,15,20,22,23],[108,19,22,25,27],[115,21,22,25,27],[118,21,18,21,22]]:
+  [[12,1,22,24,33],[26,2,23,25,37],[37,4,21,23,31],[49,5,19,21,25],
+   [65,8,18,22,23],[82,14,19,22,24],[96,20,21,23,30],[108,25,22,24,32],
+   [115,27,19,21,28],[118,27,16,18,24]]
+ form(q,c,profil)
+ if(mg)band(q,iron,113,21,22,26,6)
+ for(const s of seiten){
+  screw(q,s*21,-97,21,3)
+  if(awm){
+   for(let j=0;j<6;j++)box(q,0x22333a,s*(18.5+Math.abs(2-j)*.56),-47-8*j,4+2.5*j,2,3,24,.04)
+  }else{
+   for(let j=-1;j<=1;j++){
+    const x=mg?19:18,z=j*7
+    rod(q,j?0x693320:0xc6814e,[s*(x+1.7),-43,z+4],[s*x,-67,z+7],.7)
+    rod(q,j?0x693320:0xc6814e,[s*x,-67,z+7],[s*(x+1),-86,z+14],.7)
+   }
+  }
+ }
+}
 // Erst beim ersten Anbau erzeugen. Die restlichen Modelle im Arsenal
 // brauchen für diese Varianten noch keine Geometriepuffer.
-export function waehleGriff(a,k){
+export function waehleGriff(a,k,g){
  for(const key in a.schalen)a.schalen[key].visible=key===k;
+ if(a.lochgriff){
+  const serie=a.id==='fern'?a.serieSchaft.visible:a.id==='pkm'?g.schaft==='wood':g.schaft==='thumb';
+  a.lochgriff.visible=serie&&!a.heck;
+  a.wechselgriff.visible=!a.lochgriff.visible;
+ }
+ if(a.schafthals){
+  // Umbauten mit senkrechtem Griff, eigenem Hebelschuh oder abweichendem
+  // Gehäuse behalten ihre bisherigen Teile und die passenden Gelenke.
+  const kurz=a.id==='axe'||a.id==='w1887';
+  const holz=(!g||g.gehaeuse==='none'&&(kurz||['factory','wood','pad','precision','brace','walnut'].includes(g.schaft))
+    &&g.extra!=='lever'&&g.zubehoer!=='spin');
+  a.schafthals.visible=holz;
+  a.wechselgriff.visible=!holz;
+  if(a.holzHebel){
+   a.holzHebel.visible=k==='factory'&&holz;
+   a.wechselHebel.visible=!a.holzHebel.visible;
+  }
+ }
  const p=a.schalen[k];
  if(p?.userData.aufAbruf){
   if(k==='struktur'&&a.id==='bar'){
@@ -365,13 +427,27 @@ export function waehleGriff(a,k){
   bake(p);
   delete p.userData.aufAbruf;
  }
+ if(a.messer&&p)griffkopien(a,p);
 }
 export function griffreihe(a,liste){
  a.schalen={};
  for(const k of liste){
   const name=({factory:'Seriengriff',rush:'Sportgriff',weight:'Ausgleichsgewicht',rubber:'Gummigriff'})[k]||'Griff · '+k;
   const p=a.schalen[k]=teil(a.body,name);p.visible=k==='factory';p.userData.griff=k;
-  if(['skeleton','steep','target','funnel','struktur'].includes(k))p.userData.aufAbruf=true;
+  if(a.messer)messerGriff(p,a,k);
+  else if(k==='factory'&&Object.hasOwn(griffFarbe,a.id)){
+   lochgriff(a.lochgriff=teil(p,'Lochschaftgriff'),a.id);
+   handgriff(a.wechselgriff=teil(p,'Wechselgriff'),a.id,k);
+   a.wechselgriff.visible=false;
+  }
+  else if(k==='factory'&&holzgriff.has(a.id)){
+   hals(a.schafthals=teil(p,'Schafthals'),a);
+   const alt=a.wechselgriff=teil(p,'Wechselgriff');
+   alt.visible=false;
+   if(schafthalsIDs.has(a.id))schafthals(alt,a.id,k);
+   else handgriff(alt,a.id,k);
+  }
+  else if(['skeleton','steep','target','funnel','struktur'].includes(k))p.userData.aufAbruf=true;
   else if(schafthalsIDs.has(a.id))schafthals(p,a.id,k);
   else if(a.id==='bar')hebel(p,k);
   else handgriff(p,a.id,k==='carry'?'factory':k);
@@ -446,6 +522,22 @@ export function vordergriff(a,k,y,z){
  }
  const h=a.hands[k]=teil(f,lang||kurz?'Handauflage':'Stützhand',0,kipp?-8:-7,lang?-44:ang?-33:0);
  h.rotation.x=lang?-1.05:ang?-.92:kurz?.13:kipp?0:-.09;
+ if(id==='thompson'&&k==='vertical'){
+  // Die hintere Schwellung stützt den Handballen, die Finger greifen
+  // in die vordere Kehle. Die Auflage bleibt auf dem alten Handanker.
+  form(h,0x884323,[[-2,0,21,39,35],[7,-2,21,34,32],[17,-7,19,26,28],[27,-10,17,20,25],
+   [45,-7,18,17,23],[67,1,19,18,23],[84,9,21,21,23],[97,16,21,21,22],
+   [106,19,19,19,18],[111,20,14,12,13]]);
+  for(const s of seiten){
+   for(let j=-1;j<=1;j++){
+    const x=s*17.8,z=j*7;
+    rod(h,j?leather:0xc6814e,[x,-25,z-9],[x,-47,z-5],.8);
+    rod(h,j?leather:0xc6814e,[x,-47,z-5],[s*19.5,-74,z+6],.8);
+   }
+   screw(h,s*21,-88,15,3);
+  }
+  return f;
+ }
  const zmitte=t=>(t/len-.5)*2;
  const typ=id==='akm'?'wood':flach||id==='aug'?'contour':massiv?'wide':'rubber';
  form(h,c,[[0,0,b+2,22],[9,0,b+1,22],[len*.27,0,b,19],[len*.65,0,b,19],[len-9,1,b+1,22],[len,2,b+2,23]]);

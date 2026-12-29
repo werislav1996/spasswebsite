@@ -1,7 +1,8 @@
+import {form} from './arms-form31.js'
 // Neue Ausgaben. Der Griffursprung und die Kontaktpunkte benutzen dieselben
 // Millimeter wie die alte Serie. Bewegliche Teile bleiben getrennt beim Backen.
 import {vierdruck,dauerfeuer} from './arms-schwer.js';
-import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,screw,legend,wear,streak} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,white,red,brass,wood,leather,group,box,oval,cyl,barrel,rod,ring,bevel,facette,screw,legend,wear,streak} from './arms-mesh.js';
 const blau=0x354657,lack=0x515f45,see=0x31cfc3,gelb=0xffc22b,rot=0xd44927,haut=0x84725c;
 const signs=[-1,1];
 function schild(a,label,x,y,z,w,h,farbe='#fff2cd'){
@@ -133,11 +134,16 @@ function lang(a,{witness,ironSights}){
    box(g,coal,19*i,3,65,9,44,15);
    cyl(g,nickel,23*i,2,66,9,8,0,0,PI/2);
   }else{
-   for(let n=0;n<4;n++)streak(sch,leather,25.6*i,-18-n*6,168,123-n*11,2,.177);
+   for(let n=0;n<4;n++)streak(sch,leather,26*i,-15-n*6,214,78-n*8,1.6,.14);
    for(let n=0;n<4;n++)streak(g,0xc88641,28.7*i,-8-n*7,-280,112-n*13,2,-.067);
   }
  }
  if(swiss){
+  bevel(sch,lack,0,-6,60,61,59,31,8);
+  for(const i of signs){
+   screw(sch,31*i,-7,61,7);
+   rod(sch,lack,[17*i,4,211],[17*i,-53,225],8);
+  }
   bevel(sch,K,0,-33,260,49,106,29,9);box(sch,iron,0,-35,277,46,84,7);
   bevel(g,lack,0,1,-317,61,62,231,12);
   for(const i of signs)for(let j=0;j<13;j++){
@@ -156,8 +162,9 @@ function lang(a,{witness,ironSights}){
   for(const i of signs)for(const y of [-42,-93])box(a.mag,haut,i*19,y,21,10,18,15);
   schild(a,'SG   550',29.3,1,-84,92,15);
  }else{
-  bevel(sch,wood,0,-16,120,48,65,151,13);
-  bevel(sch,c,0,-32,219,51,93,109,12);
+  form(sch,wood,[[45,-9,24,31],[79,-9,25,32],[116,-15,23,27],[149,-15,25,29],
+   [201,-23,26,37],[252,-30,26,45],[273,-34,26,48]]);
+  barrel(g,iron,20,-72,21,258);
   bevel(sch,leather,0,-34,274,52,95,14,11);
   for(const z of [68,83])bevel(sch,coal,0,-13,z,54,69,9,9);
   bevel(g,c,0,-5,-280,57,52,147,10);barrel(g,0xae6640,29,-279,21,132);
@@ -245,11 +252,19 @@ function schwer(a,{witness,scope,ironSights}){
 }
 function granul(a,{ironSights,stock}){
  const g=a.body;
- stock(g,'gl');bevel(g,blau,0,-5,-38,67,72,171,14);
+ stock(g,'gl');bevel(g,iron,0,-5,-38,67,72,171,14);
  const h=a.hinge=group(g,0,-28,-148);h.name='Kipplauf';
- barrel(h,lack,35,-119,38,328);barrel(h,K,35,38,32,18);
+ barrel(h,coal,35,-119,38,328);barrel(h,K,35,38,32,18);
  barrel(h,blau,35,-277,39,24);barrel(h,K,35,-291,29,4);
- for(let j=0;j<11;j++)barrel(h,coal,35,-80-j*14,46,8);
+ // Die Holzschale und das Korn kippen zusammen mit dem Rohr.
+ form(h,wood,[[-222,12,26,17],[-209,12,39,26],[-181,10,42,29],[-57,10,42,28],[-23,11,39,23],[-17,13,28,18]])
+ for(const i of signs){
+  for(let j=0;j<3;j++)box(h,leather,42*i,6+6*j,-114,2,2,126,.02*j)
+  screw(h,42*i,10,-166,4)
+  // Leiterseiten ausserhalb der offenen Visierlinie.
+  rod(g,coal,[22*i,41,19],[22*i,94,16],3.5)
+  for(let j=0;j<5;j++)box(g,steel,22*i,52+j*9,16,8,2,5)
+ }
  for(const i of signs){screw(g,36*i,-22,-143,12);box(g,steel,32*i,-21,-123,12,34,65);}
  const latch=a.release=group(g,0,24,-48);latch.name='Entriegelung';
  rod(latch,iron,[0,0,0],[-44,9,0],7);
@@ -267,12 +282,33 @@ function granul(a,{ironSights,stock}){
  schild(a,'SATZ   /   40',34.5,3,-44,88,16);
  Object.assign(a,{front:440,height:7,sight:76,off:[-24,-43,-286]});
 }
+// Der hintere Trichter hat auch innen eine eigene Oberfläche.
+// Die Vorderkante schliesst erst hinter der beweglichen Ladeschale an.
+function trichter(g){
+ const rand=[[328,62,lack],[348,62,iron],[395,85,lack],[402,89,coal],
+  [414,89,steel],[414,78,iron],[400,79,coal],[339,50,K]]
+ for(let j=0;j<24;j++){
+  const ecke=(i,k)=>{
+   const [z,r]=rand[k],phi=2*PI*i/24
+   return [r*Math.cos(phi),25+r*Math.sin(phi),z]
+  }
+  for(let k=0;k<rand.length-1;k++)
+   facette(g,rand[k][2],ecke(j,k),ecke(j+1,k),ecke(j+1,k+1),ecke(j,k+1))
+ }
+ barrel(g,K,25,334,59,12)
+}
 function rohr(a,{ironSights}){
  const g=a.body;
  // Der Mittelteil bleibt oben wirklich offen. Auch die Spannringe und der
  // Unterzug dürfen die lichte Ladebahn (x ±58, z 1 … 327) nicht schneiden.
- barrel(g,lack,25,-277,62,553);
- barrel(g,lack,25,359,62,62);
+ barrel(g,lack,25,-448,35,211);
+ form(g,iron,[[-365,25,34,34],[-333,25,43,43],[-141,25,43,43],[-109,25,62,62]]);
+ barrel(g,lack,25,-55,62,111);
+ for(let j=0;j<14;j++){
+  const phi=2*PI*j/14
+  box(g,j%2?wood:0x99512b,45*Math.cos(phi),25+45*Math.sin(phi),-236,9,20,198,0,0,phi)
+ }
+ trichter(g);
  const schale=group(g);schale.name='Ladeschale';
  for(let j=0;j<8;j++){
   const phi=(j+.5)*PI/8;
@@ -297,15 +333,15 @@ function rohr(a,{ironSights}){
   const rail=group(g,0,-32,z);rail.name='Hubführung';
   box(rail,steel,0,.5,0,19,1,8);a.guides.push(rail);
  }
- for(const z of [-548,-512,-408,-171,389]){
-  barrel(g,coal,25,z,68,16);barrel(g,steel,25,z-5,69,3);
+ for(const [z,r] of [[-548,43],[-512,38],[-427,40],[-321,52],[-155,52],[337,65]]){
+  barrel(g,coal,25,z,r,16);barrel(g,steel,25,z-5,r+1,3);
  }
- for(const z of [-491,-459])barrel(g,z<0?gelb:blau,25,z,63,11);
- barrel(g,K,25,-557,53,5);barrel(g,K,25,403,59,21);
+ for(const z of [-491,-473])barrel(g,gelb,25,z,36,7);
+ barrel(g,K,25,-557,32,5);
  bevel(g,coal,0,-32,-234,67,74,64,11);
  bevel(g,iron,0,-68,-236,56,73,49,8);bevel(g,K,0,-64,118,93,51,263,12);
  for(const i of signs){
-  for(let j=0;j<7;j++)box(g,coal,62*i,22,-198-j*22,6,37,11);
+  for(const z of [-321,-155])screw(g,52*i,25,z,4);
   box(g,blau,54*i,61,-93,28,19,127);
   rod(g,iron,[38*i,57,-44],[23*i,102,-44],9);
  }
@@ -314,7 +350,7 @@ function rohr(a,{ironSights}){
  box(g,coal,0,168,-36,84,9,37);box(g,steel,0,170,-38,86,4,42);
  const notch=a.mechanik=group(g);notch.name='Sichtfenster';
  ironSights(notch,-36,-427,134);
- bevel(notch,iron,0,108,-427,14,37,19,4);
+ bevel(notch,iron,0,94,-427,14,67,19,4);
  bevel(notch,iron,0,111,-36,32,20,19,4);
  const rest=a.leerhuelse=group(g);rest.name='Leerer Ladungsträger';rest.visible=false;
  barrel(rest,iron,0,0,48,24);barrel(rest,gelb,0,7,49,5);
@@ -336,23 +372,32 @@ function rohr(a,{ironSights}){
  barrel(hatch,gelb,54,0,10,51,-126);
  for(let i=0;i<5;i++)box(hatch,coal,-71,13,-65+20*i,53,3,8);
  legend(hatch,'R 17   /   AUF',-70,12,80,76,19,0,-PI/2,'#fff0bd');
- schild(a,'R 17   /   FREI',63,29,-60,143,29,'#ffdf76');
+ schild(a,'R 17   /   FREI',64,25,-54,96,23,'#ffdf76');
  Object.assign(a,{front:558,height:25,sight:134,off:[-21,-74,-234]});
 }
 function taser(a,{ironSights}){
  const g=a.body;
- bevel(g,gelb,0,2,-46,55,76,137,12);
- bevel(g,blau,0,12,-24,54,45,96,8);
- bevel(g,K,0,8,-107,61,72,42,9);
+ // Gewölbter Rücken und abgesetzter Kartuschenschuh. Die Front
+ // wird beim Nachladen zusammen mit den Kontakten herausgezogen.
+ form(g,gelb,[[-119,8,28,32],[-96,6,28,34],[-77,5,27,34],
+  [-52,6,26,31],[-29,3,25,35],[-5,1,26,40],[14,3,24,36],[26,7,21,27]]);
+ form(g,blau,[[-94,25,20,13],[-68,30,24,12],[-14,31,23,12],[12,30,21,11],[24,28,17,6]]);
+ bevel(g,K,0,8,-104,61,71,25,11);
  for(const i of signs){
-  box(g,gelb,27*i,-6,-31,6,9,82);
-  for(let j=0;j<4;j++)box(g,iron,i*27,17,-43-j*9,4,18,4,.29);
-  screw(g,i*29,-19,-79);
+  rod(g,coal,[i*24,11,11],[i*27,15,-66],5);
+  for(let j=0;j<4;j++)box(g,iron,i*26,23,-38-j*9,4,15,4,.29);
+  screw(g,i*27,-10,-79);
+  screw(g,i*25,-14,5);
+  cyl(g,coal,25*i,11,8,8,8,0,0,PI/2);
+  box(g,gelb,29*i,14,7,4,5,13,.27);
  }
  const m=a.payload=group(g);m.name='Doppelkartusche';
- bevel(m,coal,0,0,0,59,62,52,8);for(const i of signs){
-  barrel(m,steel,0,-28,11,11,i*14);barrel(m,K,0,-34,7,5,i*14);
-  box(m,gelb,29*i,0,0,6,27,38);
+ form(m,coal,[[-29,0,34,37],[-20,0,36,39],[15,0,34,36],[27,0,29,32]]);
+ bevel(m,K,0,0,-27,71,74,8,12);
+ for(const i of signs){
+  barrel(m,steel,0,-30,11,10,i*14);barrel(m,K,0,-34,7,5,i*14);
+  bevel(m,gelb,34*i,0,-4,6,21,26,3);
+  for(const y of [-23,23])bevel(m,iron,14*i,y,-32,21,12,4,3);
  }
  a.charge=group(g);a.charge.name='Ladeanzeige';
  bevel(g,K,0,6,27,44,28,6,5);
@@ -360,7 +405,7 @@ function taser(a,{ironSights}){
  a.probe=group(m);a.probe.name='Kontakte';
  for(const i of signs)barrel(a.probe,nickel,0,-38,4,12,i*14);
  ironSights(g,14,-110,53);
- schild(a,'K-2',29,7,-11,39,13,'#ffdb51');
+ schild(a,'X26',26,0,-17,33,11,'#262724');
  Object.assign(a,{front:174,height:8,sight:53,off:[-24,-60,-37]});
 }
 export const ausgabe={quad:vierdruck,gatling:dauerfeuer,mp5:darstellung,uzi:darstellung,sg550:lang,akm:lang,m82:schwer,gl:granul,rocket:rohr,taser};

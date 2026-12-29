@@ -12,19 +12,20 @@ function flaeche(q,c,spiegel,...punkte){
 }
 function klinge(b,hinten){
  const fach=hinten?-1:1
- const punkte=[[228,-42],[246,-115],[198,-129],[141,-121],[177,-84],[181,-44]]
+ const punkte=[[224,-43],[229,-68],[241,-97],[246,-115],[224,-121],
+  [198,-124],[167,-121],[141,-113],[163,-100],[176,-86],[182,-69],[182,-44]]
  const ort=z=>hinten?-58-z:z
  for(const s of seiten){
   const x=12*s
-  const v=punkte.map(([y,z],j)=>[j===2?0:x,y,ort(z)])
+  const v=punkte.map(([y,z])=>[x,y,ort(z)])
   const mitte=[x,203,ort(-77)]
   for(let j=0;j<v.length;j++)flaeche(b,iron,s===fach,mitte,v[j],v[(j+1)%v.length])
-  for(const j of [1,2]){
+  for(const j of [3,4,5,6]){
    const [y,z]=v[j].slice(1),[h,d]=v[j+1].slice(1)
    flaeche(b,nickel,s!==fach,v[j],v[j+1],[0,h,d-8*fach],[0,y,z-8*fach])
   }
  }
- for(const j of [0,3,4,5]){
+ for(const j of [0,1,2,7,8,9,10,11]){
   const [y,z]=punkte[j],[h,d]=punkte[(j+1)%punkte.length]
   flaeche(b,steel,hinten,[-12,y,ort(z)],[12,y,ort(z)],[12,h,ort(d)],[-12,h,ort(d)])
  }
@@ -64,6 +65,7 @@ function stiel(b,k){
  }
 }
 export function beil41(b,g={}){
+ for(const [y,r] of [[155,15],[164,18],[174,21]])cyl(b,coal,0,y,-23,r,11,-.11)
  bevel(b,blau,0,202,-29,41,56,72,8)
  for(const s of seiten)screw(b,s*21,203,-21,7)
  klinge(b,false)

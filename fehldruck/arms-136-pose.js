@@ -270,7 +270,9 @@ export function hand136(a,g,v,folgen,main,off,track){
   if(v.drohnenGriff)folgen(f.drohne,-31,-7,2,v.drohnenGriff,.92)
   break
  case 'm2':
-  if(!v.reload&&!v.fassen&&g.support==='none')track(off.g,a.body,-102,-53,24,-.12,.07,.14)
+  // Auch die erste und letzte Pose der Gurtanimation gehen vom
+  // Spatengriff aus. Deckel, Gurt und Spannhebel überblenden ihn.
+  if(g.support==='none')track(off.g,a.body,-102,-53,24,-.12,.07,.14)
   if(v.stativgriff)folgen(f.drehlager,-54,-21,-22,v.stativgriff,1.28)
   break
  }

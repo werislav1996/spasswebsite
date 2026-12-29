@@ -8,7 +8,7 @@ import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
  murmeltier:[-66,-74,117],gotthard:[-56,-20,463],
- chronos:[0,-42,47],gaemse:[-53,-16,128],javelin:[-98,-6,258],intervention:[-48,-4,398],tomahawk:[0,-42,39],billard:[-49,-11,150],hornisse:[-63,-57,146],m2:[-71,-5,572],
+ chronos:[0,-42,47],gaemse:[-53,-16,128],javelin:[-98,-6,258],intervention:[-48,-4,398],tomahawk:[0,-42,39],billard:[-49,-11,150],hornisse:[-63,-57,146],m2:[-71,-5,1133],
  luchs:[-52,-29,236],nitro:[-47,-22,284],rsh12:[-39,-10,69],judge:[0,-42,57],alien:[0,-38,34],axe:[-40,-23,156],af2011:[0,-42,45],snake:[-62,-11,185],
  corner:[-49,-8,145],tvrocket:[-69,-6,226],sticky:[-56,6,118],mortar:[-62,-4,124],blade:[0,-41,205],
  // Die Lichtaustritte bleiben vor dem Hubbereich bzw. seitlich ausserhalb
@@ -19,7 +19,7 @@ const schienen={
  gl:[-49,-4,122],sechser:[-55,1,92],flare:[-35,-8,57],taser:[-36,-4,41],
  rivet:[-45,-9,144],xm25:[-52,-10,135],bow:[-37,-54,167],
  rifle:[-40,-10,283],fern:[-48,-13,351],m82:[-52,-11,456],m95:[-55,-9,383],
- wa2000:[-48,-9,291],sg550sn:[-43,-12,292],s18:[-56,-9,401],g11:[-51,-10,145],
+ wa2000:[-48,-9,291],sg550sn:[-43,-12,292],s18:[-75,-9,1449],g11:[-51,-10,145],
  striker:[-47,-9,112],sw500:[-36,-7,107],vp9:[0,-50,107],
  stgw57:[-50,-11,226],sks:[-46,-9,239],k31:[-46,-10,245],mosin:[-43,-10,388],
  m1919:[-56,-6,391],m1918:[-47,-9,331],dp27:[-52,-7,370],bren:[-50,-9,345],
@@ -121,6 +121,25 @@ export function aufsatzLaenge(g,variant=g.variant){
  if(g.muzzle==='linear')return Math.round(l*.57);
  return g.muzzle==='brake'?Math.round(l*.38):(g.muzzle?gedaempft(g.muzzle):g.silencer)?l:0;
 }
+// Lichte Weite bis zur optischen Achse des Seitenmoduls. Der freie
+// Dämpfermantel der 870 steht über die serienmässige Schiene hinaus.
+function schienenabstand(g){
+ if(g.gehaeuse==='frei29c'&&g.muzzle==='suppressor'){
+  if(g.id==='pump')return 47
+  if(g.id==='benelli')return 40
+ }
+ if(g.id==='mp5'&&(g.gehaeuse==='frei29'||g.gehaeuse==='modern29'))return 43
+ if(g.id==='svd'&&g.gehaeuse==='frei29b')return 42
+ if(g.detail==='plus'){
+  // Die äusseren Kofferverriegelungen und die geschlossene Kühlhaube
+  // reichen weiter seitlich als die Grundschalen der beiden Kits.
+  if(g.id==='fmg9')return 59
+  if(g.id==='vss')return 52
+ }
+ // Der zusammengelegte Stützfuss liegt vor der unteren Kombileuchte.
+ if(g.id==='mag58'&&g.support==='bipod')return 52
+ return 0
+}
 export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
  const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
@@ -134,9 +153,11 @@ export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
  const zusatz=kit?(g.id==='benelli'?17:['m14ebr','p90'].includes(g.id)?14:8):0;
  // Der 93R-Klappgriff belegt unter der Front den gesamten Schwenkweg.
  // Bei Kit II mit Griffauflage sitzt das Modul auf der Seitenlasche.
+ if(g.id==='b93'&&g.gehaeuse==='none'&&g.support==='none'&&g.vorderschaft==='standard')
+  return {right:0,up:-.068,back:(z+end)/1000};
  if(g.id==='b93'&&g.detail==='plus'&&g.support==='fold')
   return {right:hand==='L'?.043:-.043,up:-.021,back:(z+end)/1000};
- const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,schale?schale[2]+11:0);
+ const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,schale?schale[2]+11:0,schienenabstand(g));
  const unten=kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
  return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(z+end)/1000};
 }

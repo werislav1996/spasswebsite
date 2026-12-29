@@ -1,3 +1,4 @@
+import {sigRahmen} from './arms-sig.js'
 // Die Druckerei hinterlässt ihre Spuren auch an den Werkzeugen. Alle Gelenke
 // liegen im lokalen Koordinatensystem des Beschlags, der sie trägt.
 import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,orange,
@@ -5,6 +6,8 @@ import {PI,K,coal,iron,steel,nickel,white,red,rust,brass,wood,leather,orange,
 
 import {querrolle,nagelrolle} from './arms-trommel.js';
 import {capacity} from './ausruestung.js';
+import {form} from './arms-form31.js';
+import {unterhebel} from './arms-schafthals.js';
 
 const teal=0x36d2b9,blue=0x214063,yellow=0xfacb32;
 const sides=[-1,1];
@@ -34,10 +37,16 @@ function walnut(g,y,z,length,w){
 }
 function double(a,{stock,ironSights}){
   const g=a.body;
-  stock(g,'pump');
-  bevel(g,steel,0,-3,-13,69,58,106,10);
-  bevel(g,iron,0,-17,-66,64,32,57,6);
-  bevel(g,coal,0,3,-59,66,43,15,7);
+  stock(g,a.id);
+  // Die schmale Basküle geht hinten in den Hals über. Die beiden
+  // Lagerwangen sitzen fest, die Rohrgruppe kippt um den Querbolzen.
+  form(g,steel,[[-68,-3,31,25],[-55,-2,34,28],[-38,-3,34,29],[-6,-3,32,27],
+    [16,-5,28,23],[28,-9,23,20]]);
+  // Die innenliegende Schaftangel trägt auch die abnehmbare Kappe
+  // und die schmalen Wechselkolben, wenn der Holzhals entfällt.
+  form(g,iron,[[23,-12,18,13],[32,-14,17,12],[46,-15,16,11]]);
+  form(g,iron,[[-97,-16,28,11],[-76,-18,32,15],[-52,-18,32,15],[-40,-17,31,13]]);
+  bevel(g,coal,0,3,-61,66,43,13,7);
   const hingeZ=-147;
   a.break=hinge(g,'Kipplauf',0,-24,hingeZ);
   const tubes=group(a.break,0,0,54);
@@ -61,15 +70,17 @@ function double(a,{stock,ironSights}){
     barrel(fresh,red,0,27,11,56);caseEnd(fresh,0,0,57,12);
     band(fresh,rust,0,15,11.3,2);
     a.shells.push({shell,primer});a.incoming.push(fresh);
-    const x1=side*35;
-    bevel(g,brass,x1,-3,-10,3,29,72,1);
-    box(g,leather,x1+side,-3,-10,3,23,65);
+    const x1=side*33;
+    bevel(g,brass,x1,-3,-26,4,26,55,1);
+    box(g,leather,x1+side*2,-3,-26,2,21,51);
     for(let j=0;j<4;j++){
-      const z=-35+16*j;
-      cyl(g,brass,x1+side*3,-3,z,4.5,1.8,0,0,PI/2);
-      box(g,nickel,x1+side*4,-3,z,1,1.3,13,.54);
+      const z=-45+13*j;
+      cyl(g,brass,x1+side*3.3,-3,z,4,1.8,0,0,PI/2);
+      box(g,nickel,x1+side*4,-3,z,1,1.3,12,.54);
     }
-    wear(g,side*34.8,14,-12,68,232+side);
+    wear(g,side*34.2,14,-39,24,232+side);
+    rod(g,iron,[side*29,-24,-147],[side*29,-24,-84],7);
+    screw(g,side*36,-24,-147,5);
     box(rohre,steel,side*17,46,-195,2,1,365);
   }
   walnut(tubes,7,-159,210,58);
@@ -150,7 +161,7 @@ function lmg(a,{stock,ironSights,witness}){
 }
 function lever(a,{stock,ironSights,witness}){
   const g=a.body;
-  stock(g,'rifle');
+  stock(g,a.id);
   bevel(g,leather,0,-15,-55,51,44,198);
   bevel(g,brass,0,-2,-61,55,59,171,10);
   bevel(g,iron,0,22,-61,41,16,170,5);
@@ -164,7 +175,10 @@ function lever(a,{stock,ironSights,witness}){
   band(a.lauf,brass,14,-535,15,2);band(a.lauf,brass,-15,-539,14,2);
   walnut(g,-11,-273,227,49);
   for(const z of [-172,-370])bevel(g,coal,0,-3,z,54,60,12,12);
-  const latch=a.loop=hinge(g,'Unterhebel',0,-27,-76);
+  const lager=a.loop=hinge(g,'Unterhebel',0,-27,-76);
+  unterhebel(a.holzHebel=hinge(lager,'Flacher Unterhebel'),a.id);
+  const latch=a.wechselHebel=hinge(lager,'Hoher Unterhebel');
+  latch.visible=false;
   const outline=[[-1,0],[-37,14],[-38,46],[-98,53],[-105,75],[-101,117],[-73,123],[-45,106],[-29,81],[-21,65]];
   for(let i=1;i<outline.length;i++)rod(latch,i>4?leather:iron,[0,...outline[i-1]],[0,...outline[i]],7);
   rod(latch,brass,[0,-100,68],[0,-97,109],8);
@@ -186,10 +200,10 @@ function lever(a,{stock,ironSights,witness}){
 }
 function compact(a,{ironSights,feed}){
   const g=a.body,slide=a.slide=group(g);
-  bevel(g,blue,0,-14,-48,38,27,152,6);
+  sigRahmen(a,blue);
   a.lauf=group(g);
   barrel(a.lauf,coal,8,-64,10,164);band(a.lauf,nickel,8,-133,11,2);
-  bevel(slide,steel,0,9,-52,39,33,166,8);
+  form(slide,steel,[[-135,8,15,13],[-129,9,20,17],[13,9,20,17],[29,8,18,15],[33,7,15,11]]);
   bevel(slide,blue,0,9,-33,41,26,124,4);
   box(slide,nickel,0,26,-43,26,3,123);
   box(slide,K,0,28,-54,19,2,51);

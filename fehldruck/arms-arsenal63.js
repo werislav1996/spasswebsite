@@ -1,13 +1,15 @@
 // Lokale Masse in mm. Die Achse des Hauptgriffs ist der Ursprung.
 // Bewegliche Gehäuseteile haben ihre eigenen Anschläge und Kontaktpunkte.
 import {PI,K,coal,iron,steel,nickel,red,brass,wood,leather,box,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js'
+import {ladestreifenGewehr,sturmgewehr57,visier57} from './arms-historisch.js'
 import {beschlaege63} from './arms-beschlaege.js'
+import {mauser,modell500,sporn,kurzvisier} from './arms-kurzwaffen.js'
 import {teil,klarsicht,sichtreihe} from './arms-serie.js'
 import {arsenal63,streifen} from './arsenal63-profile.js'
 const sand=0xb49b71,oliv=0x66724b,blau=0x394b58,mint=0x75e6c8
 // Front, Laufhöhe, Visierhöhe, Handsitz, Aussenradius, Magazinsitz
 const masse={
- s18:[871,17,89,392,24,[-41,11,-125]], xm25:[420,14,90,202,28,[0,-37,132]],
+ s18:[1919,17,89,392,24,[-41,11,-125]], xm25:[420,14,90,202,28,[0,-37,132]],
  fmg9:[247,11,64,147,11,[0,-84,0]],svd:[706,12,67,322,14,[0,-25,-119]],
  m14ebr:[614,15,75,301,15,[0,-35,-108]],g28:[637,16,73,308,16,[0,-38,-121]],
  sg550sn:[708,11,74,325,15,[0,-32,-117]],sks:[635,14,58,301,13],
@@ -87,25 +89,14 @@ function mantel(b,c,y,von,bis,w,h,anzahl,loch=false){
 function streifenBau(a){
  const {id,body:b,neu:f}=a,kurz=id==='c96',k=id==='k31',z=kurz?-82:-118
  if(kurz){
-  bevel(b,coal,0,4,-46,37,40,174,5)
-  bevel(b,iron,0,-28,z,36,84,67,5)
-  for(const i of [-1,1])bevel(b,coal,18*i,-30,z,4,56,44,2)
+  mauser(b,z)
   f.hahn=teil(b,'Hahn',0,6,40)
   ring(f.hahn,iron,0,27,0,9,4,0,PI/2)
   box(f.hahn,iron,0,13,0,10,21,11)
- }else{
-  mantel(b,k?0x99502c:wood,-13,0,k?520:476,52,49,0)
-  mantel(b,k?leather:wood,16,193,k?503:390,44,32,k?0:6)
-  for(const v of [202,367,k?501:449])bevel(b,iron,0,1,-v,57,70,15,9)
-  bevel(b,coal,0,-29,z,43,k?53:81,81,7)
-  barrel(b,iron,11,-67,23,240)
-  if(!k)barrel(b,iron,28,-407,10,212)
- }
- const s=a.slide
- barrel(s,nickel,17,-23,13,kurz?111:147)
- rod(s,steel,[0,16,-16],[48,19,-16],7)
- cyl(s,k?leather:iron,47,16,-16,10,k?49:23,PI/2)
- if(k)ring(s,steel,0,17,66,16,4)
+  barrel(a.slide,nickel,17,-23,13,111)
+  rod(a.slide,steel,[0,16,-16],[48,19,-16],7)
+  cyl(a.slide,iron,47,16,-16,10,23,PI/2)
+ }else ladestreifenGewehr(a)
  const h=kurz?122:k?95:145,w=kurz?39:47,d=kurz?61:79
  const lang=f.kasten=teil(b,'Langer Kasten',0,-26,z)
  bevel(lang,k?iron:coal,0,-h/2,0,w,h,d,6)
@@ -134,18 +125,14 @@ function streifenBau(a){
 }
 function revolver(a){
  const {body:b,neu:f}=a
- bevel(b,iron,0,-14,-43,46,39,166,9)
- bevel(b,steel,0,37,-52,36,13,147,4)
- bevel(b,steel,0,9,16,42,60,48,7)
  f.mantel=teil(b,'Laufmantel')
- bevel(f.mantel,steel,0,9,-205,41,58,178,7)
- for(let j=0;j<8;j++)box(f.mantel,coal,0,39,-135-j*21,24,4,10)
+ modell500(b,f.mantel)
  f.trommel=teil(b,'Fünfertrommel',0,0,-60)
  barrel(f.trommel,iron,0,0,37,78)
  f.stift=teil(f.trommel,'Ausstosser')
  barrel(f.stift,nickel,0,-64,5,82)
  f.hahn=teil(b,'Hahn',0,17,35)
- box(f.hahn,iron,0,11,5,15,31,14,-.43)
+ sporn(f.hahn,iron)
  a.loader=teil(b,'Fünffachlader')
  a.loader.visible=false
  f.plaetze=[]
@@ -192,11 +179,25 @@ export function bau63(a,{ironSights,witness,scope}){
  if(id==='s18'){
   bevel(b,coal,0,-17,-89,87,84,362,13)
   bevel(t,blau,0,23,-159,88,62,420,9)
-  barrel(t,iron,17,-419,38,368)
-  for(let i=0;i<11;i++)barrel(t,coal,17,-283-i*27,43,11)
+  // Mantel und Stütze stehen fest. Die freiliegende Laufgruppe
+  // bewegt sich mit ihrer Bremse und den Abschlussringen im Mantel.
+  bevel(b,blau,0,6,-429,88,85,421,9)
+  bevel(b,coal,0,-27,-534,80,24,471,6)
+  for(const s of [-1,1]){
+   box(b,iron,s*44,17,-431,6,19,390)
+   for(let j=0;j<7;j++)screw(b,s*47,17,-290-46*j,5)
+  }
+  barrel(b,iron,y,-713,39,231)
+  for(let i=0;i<7;i++)barrel(b,coal,y,-630-i*31,43,11)
+  barrel(b,blau,y,-806,46,46)
+  barrel(t,coal,y,-996,30,390)
+  barrel(t,iron,y,-1193,31,21)
+  for(const z of [-838,-874,-1181,-1796])ring(t,steel,0,y,z,z===-1796?25:30,3)
+  barrel(t,coal,y,-1814,33,42)
   f.bremse=teil(t,'Feste Doppelkammerbremse',0,y,-front)
-  for(const z of [8,49,90])bevel(f.bremse,steel,0,0,z,115,82,16,9)
-  for(const dy of [-34,34])box(f.bremse,coal,0,dy,50,107,12,101)
+  for(const z of [8,54,100])bevel(f.bremse,iron,0,0,z,132,96,16,9)
+  for(const dy of [-42,42])box(f.bremse,coal,0,dy,54,124,12,106)
+  barrel(f.bremse,steel,0,0,29,5)
   barrel(f.bremse,K,0,-1,17,4)
   bevel(b,iron,-39,11,-125,41,81,154,7)
  }else if(id==='xm25'){
@@ -289,7 +290,7 @@ export function bau63(a,{ironSights,witness,scope}){
    barrel(b,steel,33,-403,11,342)
    for(const z of [229,492,565])barrel(b,coal,14,-z,36,16)
   }else if(st){
-   barrel(b,iron,14,-94,38,277)
+   sturmgewehr57(b)
    mantel(b,steel,11,221,549,69,70,13,true)
    barrel(b,K,14,-549,39,22)
    for(const j of [0,1,2])barrel(b,iron,14,-583-j*13,24,6)
@@ -314,14 +315,15 @@ export function bau63(a,{ironSights,witness,scope}){
   cyl(a.slide,coal,60,14,z,10,23,PI/2)
  }
  beschlaege63(a)
- if(p.visier.includes('iron')){
+ if(id==='sw500'||id==='c96')a.korn=kurzvisier(a,19,24-front,vis)
+ else if(p.visier.includes('iron')){
   const vorn=-front+(id==='stgw57'?73:24)
   a.korn=ironSights(b,19,vorn,vis,a.lauf)
   box(a.korn,iron,0,(vis+y-12)/2,vorn,13,vis-y-12,15)
   const sockel=b.getObjectByName('Offene Visierung')
   const grund=id==='pkm'?27:id==='stgw57'?42:y+11
   bevel(sockel,iron,0,(vis-12+grund)/2,19,27,vis-12-grund,18,3)
-  if(id==='stgw57')ring(sockel,iron,0,vis,18,14,4)
+  if(id==='stgw57')visier57(a.korn,sockel,vorn,vis)
  }
  if(p.visier.includes('scope')){
   const seitlich=id==='svd'||id==='k31'||id==='sks'
@@ -341,5 +343,6 @@ export function bau63(a,{ironSights,witness,scope}){
   a.mag=teil(b,'Magazin',...sitz)
   a.magHold=magazin63(a.mag,a,p.gun.cap,witness,'standard')
  }
- if(id!=='sw500')legend(b,id.toUpperCase(),id==='s18'?-45:id==='pkm'?-44:id==='xm25'?-46:id==='ksg'||id==='g11'?-41:-33,2,-34,61,12,-PI/2)
+ if(id==='c96')legend(b,'C96',-20,5,-12,38,9,-PI/2)
+ else if(id!=='sw500')legend(b,id.toUpperCase(),id==='s18'?-45:id==='pkm'?-44:id==='xm25'?-46:id==='ksg'||id==='g11'?-41:-33,2,-34,61,12,-PI/2)
 }

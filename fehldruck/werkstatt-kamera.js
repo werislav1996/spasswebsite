@@ -1,4 +1,5 @@
 import {werkstattFlug} from './werkstatt-flug136.js'
+import {rundumwinkel} from './werkstatt-winkel.js'
 import {gyroWeg} from './arsenal112-mechanik.js'
 import {auswurfpose,fenster,huelsenbild,werkzeug,stiftbild} from './auswurf.js'
 import {magazinpose,magazinbild} from './magazin-abwurf.js'
@@ -60,6 +61,10 @@ function nahpunkt(a,art,p){
  return a.body.localToWorld(p.fromArray(punkt[id]||[0,0,-100]))
 }
 export function startwinkel(id,detail,art){
+ if(!detail){
+  const rundum=rundumwinkel(id)
+  if(rundum)return rundum
+ }
  if(detail&&art==='reload'){
   if(id==='s18')return {yaw:-1.06,pitch:.66}
   if(id==='g11')return {yaw:-1.25,pitch:.72}

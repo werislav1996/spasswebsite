@@ -1,4 +1,6 @@
+import {historisch,modernerSchaft,umpAnschlag} from './arms-serienschaefte.js'
 import {form,formSchaft} from './arms-form31.js'
+import {lochschaft} from './arms-lochschaefte.js'
 import {schulter35} from './werkstatt-formen35.js'
 import {bake} from './arms-mesh.js'
 import {kitSchaefte} from './werkstatt-kits.js';
@@ -208,7 +210,8 @@ function schaft(a,k){
   innen(p);
  }
  function innen(q){
-  if(formSchaft(q,id,k,l))return;
+  if(lochschaft(q,id,k,l))return;
+  if(historisch(q,id,k,l,z)||modernerSchaft(q,id,k,l)||formSchaft(q,id,k,l))return;
   if(['cop357','lemat','gyrojet','calico'].includes(id)){
    // Die untere Strebe der kurzen Stützen endet hinter dem schrägen Griff.
    bevel(q,iron,0,-9,-3,46,32,25,6)
@@ -238,9 +241,9 @@ function schaft(a,k){
    return
   }
   const kurz=k==='light'||k==='wire',w=kurz?32:49,h=kurz?66:99;
-  if(['wood','pad'].includes(k)&&['w1887','w1897','garand','mosin','ppsh','dp27','m1918'].includes(id)){
+  if(k==='pad'&&['w1887','w1897','garand','mosin','ppsh','dp27','m1918'].includes(id)){
    // Durchlaufender Hals und Schaftbacke, der Schaft reicht unter den Handballen.
-   const material=k==='pad'?0x754027:wood
+   const material=0x754027
    rod(q,material,[0,-27,-10],[0,-46,93],24)
    bevel(q,material,0,-41,l*.7,52,78,l*.65,12)
    box(q,material,0,-33,l*.5,47,51,l*.61,.29)
@@ -351,7 +354,8 @@ export function auflegen(a,g,w,v){
  const klappt=klappbar(k);
  const sitz=bullpupEnde(id),heck=imHeck(id,g.gehaeuse)?sitz:0;
  const faktor=heck ? .36 : 1;
- const basis=abstand[id]??43,z=heck||basis,l=((anschlag[id]??266)-basis)*faktor;
+ const ziel=id==='mp'&&k==='factory'?umpAnschlag:anschlag[id]??266;
+ const basis=abstand[id]??43,z=heck||basis,l=(ziel-basis)*faktor;
  if(sitz&&a.heck!==heck){
   schaftsitz(a,heck,faktor,basis);
   a.heck=heck;
@@ -400,7 +404,7 @@ export function auflegen(a,g,w,v){
   p.position.z=z+(p.userData.z-basis)*faktor;
  }
  const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
- waehleGriff(a,griff);
+ waehleGriff(a,griff,g);
  if(a.schaftbruecke)a.schaftbruecke.visible=['steep','target','skeleton','funnel'].includes(griff)&&
   (k!=='none'||g.zubehoer==='schaft')
  const ende=fest112.includes(id)?z+(k==='body'||k==='brace'?0:33):id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
@@ -510,6 +514,11 @@ export function spezialteil(a,k){
   if(!hebel)p.position.set(id==='rocket'?-79:id==='sechser'?-98:-48,0,-137);
   const q=a.tragvorrat=teil(p,'Seitenreserve');
   if(id==='sechser'){
+   // Der Halter hängt am festen Steg oberhalb der schwenkenden Trommel.
+   // Die Strebe greift zwischen zwei Plätzen, auch bei leerer Reserve.
+   bevel(p,iron,43,57,-22,89,10,12,3);
+   rod(p,steel,[0,38,-22],[0,57,-22],5);
+   screw(p,-5,57,-22,3);
    ring(p,iron,0,0,0,44,8,0,PI/2);
    for(let i=0;i<6;i++)cyl(q,brass,0,43*Math.cos(i*PI/3),43*Math.sin(i*PI/3),14,25,0,0,PI/2);
   }else if(hebel){
