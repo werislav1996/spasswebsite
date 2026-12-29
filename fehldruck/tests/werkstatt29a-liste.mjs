@@ -1,4 +1,4 @@
-import {alle136} from './arsenal136-liste.mjs'
+import {alle138} from './arsenal138-liste.mjs'
 // Unabhängige Soll-Liste der Werkstatt-Runden.
 export const acht=['double','w1887','hs10','mp40','stg44','garand','mg34','m1911']
 export const kurz=['pistol','compact','revolver','eagle','taser','g18','b93','sw500','c96','p08','saa','vp9','m92','rhino','p210']
@@ -14,7 +14,7 @@ export const neu29h='bow taser gatling rocket flare quad xm25 nail rivet flamer 
 // Ab Nr. 101 gibt es drei Schalen und zwei Kits. Die 18 zusätzlichen
 // Spant-, Stufen- und Muldenformen aus 3.5 betreffen ältere Baureihen.
 const dritteForm='mp mp5 mp7 vector bizon g36c carbine sg550 akm scar aa12 rotation m14ebr g28 sg550sn svd rifle m82'.split(' ')
-const spaet=new Set(alle136.slice(100))
+const spaet=new Set(alle138.slice(100))
 export function anzahlRahmen(id){
  if(spaet.has(id))return 5
  if(id==='bar'||id==='shield')return 4

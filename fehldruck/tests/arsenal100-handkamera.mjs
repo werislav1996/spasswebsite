@@ -1,7 +1,7 @@
 // Den produktiven Pfad mit einzeln aufgebauten Modellen testen.
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
-import {alle136 as modelle} from './arsenal136-liste.mjs'
+import {alle138 as modelle} from './arsenal138-liste.mjs'
 import {schiessstand} from '../progress.js'
 import {canPair} from '../ausruestung.js'
 import {current} from '../weapons.js'
@@ -9,7 +9,7 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {createArms}=await import('../arms.js')
 const hand=createArms({vorladen:false})
 const gl={domElement:{width:844,height:390},compile(){},clearDepth(){},render(){}}
-assert.equal(new Set(modelle).size,136)
+assert.equal(new Set(modelle).size,138)
 let paare=0
 for(const id of modelle){
  const rechts=()=>hand.scene.getObjectByName(id+'-R')

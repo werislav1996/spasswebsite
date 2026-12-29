@@ -6,6 +6,10 @@ import {GUNS,createWeapons,updateWeapons,ladezeit,makeGun,capacity,supplies,plan
 import {groups,config,canPair,validConfig,fitsSlot} from '../ausruestung.js'
 import {pruefeMontage,pruefeWaffe} from '../waffen-bestand.js'
 const dt=1/120
+// Lange Rohre im Paar. Reserve nach der Montage und separater Nachschub
+// während des ersten Ladevorgangs, bevor die erste Patrone eingesetzt ist.
+const knapp={w1887:[8,7],axe:[13,8]}
+const nachgeladen=new Set()
 let folgen=0,phasen=0
 function probe(id,teile,leer,unterbrechen=false){
  const w=createWeapons(),s={waffenstand:9,items:{},enemies:[],t:2,w,p:{x:0,y:0,z:0,pitch:0,yaw:0,speed:0,ground:true}}
@@ -21,8 +25,9 @@ function probe(id,teile,leer,unterbrechen=false){
   assert.equal(g.reserve,basis.reserve-30)
  }
  const cap=capacity(g)
- g.mag=leer?0:Math.max(0,cap-2)
- if(id==='ksg')setRounds(g,Array(g.mag).fill('normal'))
+ // Auch die Kammern der Judge, die beiden Magazine der Snake und das
+ // ausgewählte Rohr der KSG müssen zur simulierten Restmenge passen.
+ setRounds(g,Array(leer?0:Math.max(0,cap-2)).fill('normal'))
  if(id==='quad')g.tubes=g.tubes.map((_,j)=>j<g.mag)
  if(['revolver','double','gl','flare','sechser','sw500','saa','rhino','six12','striker'].includes(id))g.spent=cap-g.mag
  if(g.akimbo){
@@ -31,11 +36,45 @@ function probe(id,teile,leer,unterbrechen=false){
   // sein, auch wenn die rechte Trommel nur zwei Patronen braucht.
   if(g.reserve<=(leer?cap:2))supplies(w)
   assert(g.leftLoaded)
-  g.left=leer?0:cap-1
+  setRounds(g,Array(leer?0:cap-1).fill('normal'),true)
   if(id==='revolver'||id==='saa')g.leftSpent=cap-g.left
  }
  if(id==='sechser'||id==='sw500'){g.chambers=g.chambers.map((_,j)=>j<g.mag?'live':'spent');g.chamberLoads=g.chambers.map(k=>k==='live'?'normal':null)}
  const zweitVorher=g.mag
+ const engpass=knapp[id]&&g.akimbo&&leer&&g.magazine==='long'
+ if(engpass)assert.deepEqual([cap,g.mag,g.left,g.reserve],[7,0,0,knapp[id][0]])
+ const {r,dauer}=laden(s,g,teile,true,unterbrechen)
+ if(g.magazine==='coupled'){
+  assert.equal(r.kind,'koppeln')
+  assert(g.zweitAktiv)
+  assert.equal(g.mag,30)
+  assert.equal(g.zweitMag,zweitVorher)
+  assert.equal(ladezeit(w),0)
+ }else if(unterbrechen){
+  assert(r.closing&&r.duration<dauer)
+ }else{
+  if(engpass){
+   // Der Nachschub darf keine neuen Marken in den laufenden Plan einfügen.
+   const [start,zugang]=knapp[id],fehlend=2*cap-start
+   const haende=plan=>plan.marks.filter(([,k])=>k==='shell').map(([,k,h])=>h)
+   assert.deepEqual(haende(r),[...Array(cap).fill('R'),...Array(start-cap).fill('L')])
+   assert.equal(r.initialReserve,start)
+   assert.deepEqual(r.zugang.map(([,n])=>n),[zugang])
+   assert.deepEqual([g.mag,g.left,g.reserve],[cap,start-cap,zugang])
+   const zweite=laden(s,g,teile,false).r
+   assert.deepEqual(haende(zweite),Array(fehlend).fill('L'))
+   assert.equal(zweite.initialReserve,zugang)
+   assert.deepEqual([g.mag,g.left,g.reserve],[cap,cap,zugang-fehlend])
+   assert.equal(g.mag+g.left+g.reserve,start+zugang)
+   nachgeladen.add(id)
+  }
+  if(g.mag<cap||g.akimbo&&g.left<cap)assert.equal(g.reserve,0,id+' Reserve ausgeschöpft')
+  if(g.reserve)assert.equal(g.mag,cap)
+  assert.equal(ladezeit(w),0)
+ }
+}
+function laden(s,g,teile,nachschub,unterbrechen=false){
+ const {w}=s,{id}=g
  const vorher=structuredClone(w),dauer=ladezeit(w,g)
  assert.deepEqual(w,vorher)
  const tick=i=>{s.t+=dt;updateWeapons(s,i,dt)}
@@ -59,7 +98,7 @@ function probe(id,teile,leer,unterbrechen=false){
  let zugang=false
  assert(dauer<=10,id+' überschreitet das Speicherformat')
  for(let j=0;j<Math.ceil(dauer/dt)+2&&w.reload;j++){
-  if(!zugang&&s.t-r.start>.47){
+  if(nachschub&&!zugang&&s.t-r.start>.47){
    supplies(w,false,.37)
    zugang=true
    lesen()
@@ -69,20 +108,8 @@ function probe(id,teile,leer,unterbrechen=false){
   if((marke!==r.at||schliessen)&&w.reload)lesen()
  }
  assert(!w.reload,id+' Ladefolge nicht fertig')
- if(g.magazine==='coupled'){
-  assert.equal(r.kind,'koppeln')
-  assert(g.zweitAktiv)
-  assert.equal(g.mag,30)
-  assert.equal(g.zweitMag,zweitVorher)
-  assert.equal(ladezeit(w),0)
- }else if(unterbrechen){
-  assert(r.closing&&r.duration<dauer)
- }else{
-  if(g.mag<cap||g.akimbo&&g.left<cap)assert.equal(g.reserve,0,id+' Reserve ausgeschöpft')
-  if(g.reserve)assert.equal(g.mag,cap)
-  assert.equal(ladezeit(w),0)
- }
  folgen++
+ return {r,dauer}
 }
 for(const id of Object.keys(GUNS)){
  if(id==='dual')continue
@@ -96,4 +123,5 @@ for(const id of Object.keys(GUNS)){
   if(id==='pump'||id==='spas'||id==='lever')probe(id,{magazine,extra},true,true)
  }
 }
+assert.deepEqual(nachgeladen,new Set(Object.keys(knapp)))
 console.log(folgen,'Ladefolgen mit',phasen,'gesicherten Phasen, Restmunition, Nachschub und Abbruch vor dem nächsten Einsetzen geprüft.')

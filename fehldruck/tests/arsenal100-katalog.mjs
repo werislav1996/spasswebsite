@@ -1,5 +1,6 @@
 import {neu12} from './arsenal112-liste.mjs'
-import {alle136,neu120,neu128,neu136} from './arsenal136-liste.mjs'
+import {neu120,neu128,neu136} from './arsenal136-liste.mjs'
+import {alle138,neu138} from './arsenal138-liste.mjs'
 import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // Unabhängige Modellliste und verschiedene Schreibweisen desselben Modells.
 import assert from 'node:assert/strict'
@@ -28,30 +29,30 @@ function merken(id,name){
  namen.set(k,id)
 }
 assert.equal(new Set(alle100).size,100)
-assert.equal(new Set(alle136).size,136)
+assert.equal(new Set(alle138).size,138)
 assert.deepEqual(neu100,neu37)
 assert.deepEqual(modelle.slice(63,100),neu37)
 assert.deepEqual(treffer('','neu'),neu37)
 assert.deepEqual(modelle.slice(100,112),neu12)
 assert.deepEqual(treffer('','112'),neu12)
 assert.deepEqual(treffer('Best of 12'),neu12)
-for(const [start,ausgabe,begriff] of [[112,neu120,'Spezial 8'],[120,neu128,'Doppelspiel'],[128,neu136,'Einsatz 8']]){
- assert.deepEqual(modelle.slice(start,start+8),ausgabe)
+for(const [start,ausgabe,begriff] of [[112,neu120,'Spezial 8'],[120,neu128,'Doppelspiel'],[128,neu136,'Einsatz 8'],[136,neu138,'Arsenal 138']]){
+ assert.deepEqual(modelle.slice(start,start+ausgabe.length),ausgabe)
  assert.deepEqual(treffer(begriff),ausgabe)
 }
 for(const liste of [grundmodelle,modelle,treffer(),katalog.flatMap(g=>g[1]),klassen.flatMap(g=>g[1]).filter(k=>k!=='dual'),uebung.filter(k=>k!=='dual')]){
- assert.equal(liste.length,136)
- assert.deepEqual(new Set(liste),new Set(alle136))
+ assert.equal(liste.length,138)
+ assert.deepEqual(new Set(liste),new Set(alle138))
 }
-assert.equal(haupt.length,108)
+assert.equal(haupt.length,110)
 assert.equal(seite.length,42)
-assert.deepEqual(new Set([...haupt,...seite]),new Set(alle136))
-for(const [index,id] of alle136.entries()){
+assert.deepEqual(new Set([...haupt,...seite]),new Set(alle138))
+for(const [index,id] of alle138.entries()){
  merken(id,GUNS[id].name)
  assert(treffer(GUNS[id].name).includes(id))
  if(index>=63)assert.equal(fundplaetze(id).length,1,id)
 }
-assert.equal(namen.size,136)
+assert.equal(namen.size,138)
 assert.equal(norm(GUNS.dual.name),norm(GUNS.pistol.name))
 assert.equal(grundmodelle.filter(canPair).length,25)
 assert.deepEqual(treffer('','akimbo'),modelle.filter(canPair))
@@ -115,7 +116,7 @@ for(const n of folge){
  alt.items[eins].mag=0
  ;[alt.items[zwei],alt.items[drei]]=[alt.items[drei],alt.items[zwei]]
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,8,op)
+ assert.equal(jetzt?.sw.auslagen,9,op)
  for(const [key,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[key],g)
  for(const f of neue)assert.equal(jetzt.items[f.id].id,f.waffe)
  jetzt.items[neue[0].id].mag=0
@@ -123,4 +124,4 @@ for(const n of folge){
  jetzt.sw.auslagen=3
  assert.equal(lesen(JSON.stringify(jetzt)),null)
 }
-console.log('136 verschiedene Grundmodelle, 25 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')
+console.log('138 verschiedene Grundmodelle, 25 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')

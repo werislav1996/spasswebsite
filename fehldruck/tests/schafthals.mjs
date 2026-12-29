@@ -16,7 +16,7 @@ function sichtbar(b,name){
 }
 function kontur(b,id){
  const q=sichtbar(b,'Schafthals')
- assert(q&&!sichtbar(b,'Wechselgriff'),id+' Schafthals')
+ assert(q&&!sichtbar(b,'Griff für Wechselschaft'),id+' Schafthals')
  const hinten=id==='axe'||id==='w1887'?124:98
  const profil=new Map()
  q.traverseVisible(o=>{
@@ -56,7 +56,7 @@ for(const id of modelle){
  }
  const alt=probe(id,120,{grip:'struktur'})
  alt.draw()
- assert(!sichtbar(alt.b,'Schafthals')&&!sichtbar(alt.b,'Wechselgriff'),id)
+ assert(!sichtbar(alt.b,'Schafthals')&&!sichtbar(alt.b,'Griff für Wechselschaft'),id)
  if(unterhebel)assert(sichtbar(alt.b,'Hoher Unterhebel')&&!sichtbar(alt.b,'Flacher Unterhebel'),id)
  assert(pos.distanceTo(lokal(hand('R'),alt.b))<.001,id+' Griffachse')
  const kit=probe(id,120,entwurf(id,null,'kitmodern').config)

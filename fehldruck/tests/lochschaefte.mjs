@@ -54,7 +54,7 @@ for(const id of Object.keys(messpunkte)){
     const original=grip==='factory'&&(schaft===serie.schaft||
       id==='fern'&&['brace','pad','precision'].includes(schaft))
     assert.equal(!!bild.getObjectByName('Lochschaftgriff'),original,name)
-    assert.equal(!!bild.getObjectByName('Wechselgriff'),grip==='factory'&&!original,name)
+    assert.equal(!!bild.getObjectByName('Griff für Wechselschaft'),grip==='factory'&&!original,name)
     faelle++
    }
   }

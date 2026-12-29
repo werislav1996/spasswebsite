@@ -1,4 +1,4 @@
-import {alle136} from './arsenal136-liste.mjs'
+import {alle138} from './arsenal138-liste.mjs'
 import assert from 'node:assert/strict'
 import {modelleAb64} from '../arsenal100-profile.js'
 import {canPair,config} from '../ausruestung.js'
@@ -15,8 +15,8 @@ const storage={
 Object.defineProperty(globalThis,'localStorage',{value:storage,configurable:true})
 const {book,tests,mastered,masters,fortschritt,recordEvent,flushBook,unlock}=await import('../bilanz.js')
 const {snapshot,replaceBackup}=await import('../sicherung.js')
-assert.deepEqual(new Set(Object.keys(tests)),new Set([...alle136,'dual']))
-assert.deepEqual(new Set(modelleAb64),new Set(alle136.slice(63)))
+assert.deepEqual(new Set(Object.keys(tests)),new Set([...alle138,'dual']))
+assert.deepEqual(new Set(modelleAb64),new Set(alle138.slice(63)))
 assert.deepEqual(new Set(Object.keys(tests)),new Set(Object.keys(GUNS)))
 assert.equal(masters(book).length,2)
 assert.deepEqual(book.guns.pistol,alt)
@@ -81,4 +81,4 @@ for(const id of ['w1887','hs10']){
  for(const seite of ['links','rechts'])assert.equal(stat[seite],vor[seite]+1,id+' '+seite)
  assert.equal(a.personal[id].kills,2)
 }
-console.log('73 Meisterstücke, Akimbo-Zähler je Hand, Altdaten, Unterbrechung und Rücksicherung bestanden.')
+console.log('75 Meisterstücke, Akimbo-Zähler je Hand, Altdaten, Unterbrechung und Rücksicherung bestanden.')

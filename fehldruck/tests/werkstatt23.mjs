@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import {W,rig,probe,hand,lokal,nah,V} from './animationsprobe.mjs'
 import {alle100} from './arsenal100-liste.mjs'
+import {neu12} from './arsenal112-liste.mjs'
+import {neu138} from './arsenal138-liste.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {config,groups,waehleTeil,hatZoom,validConfig,fitsSlot,canPair} from '../ausruestung.js'
@@ -13,6 +15,7 @@ import {radAktionen,waffenAktion} from '../aktionen.js'
 const {benchModel}=await import('../arms.js')
 const glas=rig.scene.getObjectByName('Okular')
 const anzahl={steep:0,funnel:0,skeleton:0,target:0,bridge:0,variable:0,panorama:0,thermal:0}
+const sicht35={spant:[],stufe:[],mulde:[]}
 let modelle=0,sitze=0,sichtlinien=0,staende=0
 function speichert(s){
  const neu=restore(JSON.stringify(s),s.op)
@@ -122,6 +125,7 @@ for(const id of alle100){
     strahl.setFromCamera({x:0,y:0},rig.camera)
     p.b.traverseVisible(k=>{if(k.isMesh&&k.geometry.attributes.paint)teile.push(k)})
     assert(strahl.intersectObjects(teile)[0]?.object===glasP,id+' '+h+' Sicht verdeckt')
+    if(Object.hasOwn(sicht35,h))sicht35[h].push(id)
     sichtlinien++
    }
    nah(W.zoom(p.w),1)
@@ -157,19 +161,30 @@ for(const id of alle100){
 }
 assert.deepEqual(anzahl,{steep:41,funnel:12,skeleton:34,target:31,bridge:16,variable:29,panorama:49,thermal:16})
 assert.equal(modelle,66)
-for(const [wort,alt,neu] of [
- ['brueckengriff',22,['tkb059','ash12','f2000']],
- ['Wärmebild',23,['martini','tkb059','fg42','ash12','f2000','neostead']],
- ['Wechselglas',40,['martini','tkb059','fg42','ash12','f2000','neostead']],
- ['Panoramavisier',63,['cop357','martini','tkb059','lemat','gyrojet','gm94','fg42','ash12','piat','calico','f2000','neostead']]
+// Die ersten 100 und der Ausbau auf 112 behalten ihre eigenen
+// Erwartungen. Bei späteren Ausgaben zählen nur die zusätzlichen Treffer.
+const glas112=['martini','tkb059','fg42','ash12','f2000','neostead']
+for(const [wort,alt,bis112,spaeter] of [
+ ['brueckengriff',22,['tkb059','ash12','f2000'],[]],
+ ['Wärmebild',23,glas112,['snake','javelin','intervention','m2',...neu138]],
+ ['Wechselglas',40,glas112,[]],
+ ['Panoramavisier',63,neu12,[]]
 ]){
  const liste=treffer(wort)
  assert.equal(liste.filter(id=>alle100.includes(id)).length,alt,wort)
- assert.deepEqual(liste.filter(id=>!alle100.includes(id)),neu,wort)
+ assert.deepEqual(liste.filter(id=>neu12.includes(id)),bis112,wort)
+ assert.deepEqual(liste.filter(id=>!alle100.includes(id)&&!neu12.includes(id)),spaeter,wort)
 }
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-assert.equal(sichtlinien,49*4+48*2+49*2+1) // Zwei Kit-Schalen pro Modell und die freie MP-43.
+// Zu den bisherigen Sichtlinien (inklusive der beiden Kit-Schalen
+// und der freien MP-43) kommen die drei Gehäuse aus 3.5 hinzu.
+assert.deepEqual(sicht35,{
+ spant:['vector','carbine','sg550','scar','g36c','rotation'],
+ stufe:['mp','mp5','mp7','bizon','akm','aa12'],
+ mulde:['m14ebr','g28']
+})
+assert.equal(sichtlinien-Object.values(sicht35).flat().length,49*4+48*2+49*2+1)
 // Die neuen Modelle haben auch eigene Leitern, Zielrahmen und Tragebügel.
 for(const [id,[form]] of Object.entries(rahmen26)){
  const optik=groups(W.makeGun(id)).find(r=>r.key==='optic')

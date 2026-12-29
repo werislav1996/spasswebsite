@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {Worker,workerData,parentPort} from 'node:worker_threads'
 import {getrennt} from './werkstatt-kontakt.mjs'
 import {modelle} from '../werkstatt-suche.js'
+import {alle138} from './arsenal138-liste.mjs'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {config,groups,validConfig,waehleTeil,capacity,klappbar} from '../ausruestung.js'
 import {applyDefault,createWeapons,makeGun} from '../weapons.js'
@@ -16,8 +17,8 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {benchModel,createArms}=await import('../arms.js')
 
 const auswahl=workerData?.serie??(process.argv.length>2?process.argv.slice(2):modelle)
-assert.equal(modelle.length,136)
-assert.equal(new Set(modelle).size,136)
+assert.deepEqual([...modelle].sort(),[...alle138].sort())
+assert.equal(new Set(modelle).size,138)
 for(const id of auswahl)assert(modelle.includes(id),id+' ist kein Serienmodell')
 const vorlagen={serie:'serie',klassisch:false,modern:true,frei:'frei',kitmodern:'kitmodern',kittaktik:'kittaktik'}
 function faelle(id){

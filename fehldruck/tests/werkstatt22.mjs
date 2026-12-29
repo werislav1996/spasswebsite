@@ -1,5 +1,8 @@
 // node tests/werkstatt22.mjs
 import assert from 'node:assert/strict'
+import {alle100} from './arsenal100-liste.mjs'
+import {neu12} from './arsenal112-liste.mjs'
+import {alle138} from './arsenal138-liste.mjs'
 import {W,probe,hand,lokal,nah,V} from './animationsprobe.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
@@ -10,7 +13,9 @@ import {decodeProfiles} from '../werkstatt-profil.js'
 import {laserOffset,aufsatzLaenge,laufDelta} from '../arms-punkte.js'
 const {benchModel}=await import('../arms.js')
 const namen=k=>'Vorderschaft · '+vorderteile[k][0]
-let formen=0,modelle=0,achsen=0,staende=0,laeufeNeu=0,koepfe=0
+let achsen=0,staende=0
+const anteile={}
+assert.deepEqual(Object.keys(schaefte).sort(),[...alle138].sort())
 function laden(s){
  const neu=restore(JSON.stringify(s),s.op)
  assert(neu,W.current(s.w).id+' laden')
@@ -32,9 +37,8 @@ for(const id of Object.keys(schaefte)){
  const mantel=laeufe(id).includes('sleeve'),varianten=muendungen(id).filter(k=>k==='flash'||k==='linear')
  const aufsatz=varianten.length>0
  assert.deepEqual(varianten,['fal','g3','mag58'].includes(id)?['flash']:aufsatz?['flash','linear']:[],id)
- laeufeNeu+=+mantel;koepfe+=+aufsatz
+ anteile[id]=[+(!!wahl||aufsatz),formenVorn.length,+mantel,+aufsatz]
  if(!wahl&&!aufsatz)continue
- modelle++
  const s=newGame(false,'tower'),w=s.w
  s.t=2;w.slot=fitsSlot(id,1)?1:0
  s.startSide=w.slot?'pistol':id
@@ -46,7 +50,6 @@ for(const id of Object.keys(schaefte)){
  const basis=p.b.getObjectByName('Anker · Mündungsaufsatz').position.clone()
  const serie=W.weaponSpec(p.w)
  for(const k of formenVorn){
-  formen++
   const q={...c,vorderschaft:k}
   assert.deepEqual(decodeProfiles({version:9,mods:{[id]:{config:q}}}),{[id]:{config:q}})
   for(const key of ['none',...Object.keys(gehaeuse[id])]){
@@ -114,7 +117,24 @@ for(const id of Object.keys(schaefte)){
   assert.equal(paar.children.filter(n=>n.getObjectByName(namen(opt.vorderschaft))).length,2)
  }
 }
-assert.deepEqual([modelle,formen,laeufeNeu,koepfe],[64,128,24,45])
+// In 2.2 gab es 64 Modelle mit 128 Formen. Beim M95 kam der
+// Vorderschaft neu hinzu, das MAG 58 hatte bereits die Mündung.
+function summe(ids){
+ return ids.reduce((sum,id)=>sum.map((zahl,i)=>zahl+anteile[id][i]),[0,0,0,0])
+}
+for(const id of ['m95','mag58'])assert.deepEqual(aufnahmen[id][5],['loch','rippen','steg'],id)
+assert.deepEqual(anteile.m95,[1,3,0,0])
+assert.deepEqual(anteile.mag58,[1,3,0,1])
+assert.deepEqual(summe(alle100),[64+1,128+2*3,24,45])
+// Modelle 101–112 in Archivfolge. Die späteren Ausgaben besitzen
+// keine dieser drei Optionen, auch wenn sie andere Läufe anbieten.
+assert.deepEqual(neu12.map(id=>anteile[id][1]),[2,3,3,3,2,3,3,3,5,3,3,3])
+assert.deepEqual(neu12.filter(id=>anteile[id][2]),['martini','fg42','ash12','f2000'])
+assert.deepEqual(neu12.filter(id=>anteile[id][3]),['martini','fg42','ash12','calico','f2000','neostead'])
+assert.deepEqual(summe(neu12),[12,36,4,6])
+for(const id of alle138.slice(112))assert.deepEqual(anteile[id],[0,0,0,0],id)
+const [modelle,formen,laeufeNeu,koepfe]=summe(alle138)
+assert.deepEqual([modelle,formen,laeufeNeu,koepfe],[77,170,28,51])
 for(const id of ['pump','spas','ksg','w1897','shockwave'])for(const vorderschaft of aufnahmen[id][5]){
  const p=probe(id,60,{vorderschaft})
  p.draw()

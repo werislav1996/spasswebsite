@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {probe,hand,lokal,nah,rig} from './animationsprobe.mjs'
 import {arsenal100,neu100,modelleAb64} from '../arsenal100-profile.js'
 import {neu37} from './arsenal100-liste.mjs'
+import {alle138} from './arsenal138-liste.mjs'
 import {canPair,config,groups,validConfig} from '../ausruestung.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
 import {modell100} from '../arms-100-daten.js'
@@ -44,6 +45,7 @@ function laden(p){
 // Generationen werden in den Masstabellen und Profilen in unterschiedlicher
 // Reihenfolge ergänzt. Jeder Schlüssel und die Prüfreihe selbst müssen stimmen.
 assert.deepEqual(Object.keys(modell100).sort(),[...modelleAb64].sort())
+assert.deepEqual([...modelleAb64].sort(),alle138.slice(63).sort())
 assert.deepEqual([...neu100].sort(),[...neu37].sort())
 for(const id of neu100){
  const p=probe(id)

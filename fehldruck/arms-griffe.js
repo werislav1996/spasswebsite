@@ -437,12 +437,12 @@ export function griffreihe(a,liste){
   if(a.messer)messerGriff(p,a,k);
   else if(k==='factory'&&Object.hasOwn(griffFarbe,a.id)){
    lochgriff(a.lochgriff=teil(p,'Lochschaftgriff'),a.id);
-   handgriff(a.wechselgriff=teil(p,'Wechselgriff'),a.id,k);
+   handgriff(a.wechselgriff=teil(p,'Griff für Wechselschaft'),a.id,k);
    a.wechselgriff.visible=false;
   }
   else if(k==='factory'&&holzgriff.has(a.id)){
    hals(a.schafthals=teil(p,'Schafthals'),a);
-   const alt=a.wechselgriff=teil(p,'Wechselgriff');
+   const alt=a.wechselgriff=teil(p,'Griff für Wechselschaft');
    alt.visible=false;
    if(schafthalsIDs.has(a.id))schafthals(alt,a.id,k);
    else handgriff(alt,a.id,k);

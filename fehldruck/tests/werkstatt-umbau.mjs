@@ -95,7 +95,16 @@ for(const id of [...neu,'mp9','g18']){
  }
 }
 const optiken=modelle.filter(id=>groups(makeGun(id)).some(k=>k.key==='optic'&&k.options.some(o=>o.value==='thermal')))
-assert.deepEqual(optiken.sort(),['ash12','carbine','f2000','fern','fg42','g28','intervention','javelin','m14ebr','m2','m82','m95','martini','neostead','quad','rifle','s18','scar','sg550','sg550sn','sg553','snake','svd','tkb059','vss','xm25'])
+assert.deepEqual(optiken.sort(),['ash12','carbine','f2000','fern','fg42','g28','gotthard','intervention','javelin','m14ebr','m2','m82','m95','martini','neostead','quad','rifle','s18','scar','sg550','sg550sn','sg553','snake','svd','tkb059','vss','xm25'])
+// Beim Murmeltier sitzt das Wärmebild in der Drohnenkamera. Der
+// Bediener braucht dafür kein montiertes Wärmebildvisier.
+{
+ const s=start('murmeltier')
+ for(const modus of [0,1,2]){
+  s.boden138={modus}
+  assert.equal(waermeVisier(s),modus===2)
+ }
+}
 for(const id of optiken){
  const s=start(id),w=s.w,g=current(w)
  g.optic='thermal'
