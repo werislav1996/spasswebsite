@@ -75,6 +75,10 @@ for(const [k,ids] of Object.entries({
  table[id]=[...table[id],k]
 }
 export const neueSorte28=id=>zusatz28.get(id)
+// Eigene Kopie je Modell. Das VSS teilt seine Serienliste mit anderen Gewehren.
+const zusatz29e=new Map([['vss','subsonic'],['m82','match']])
+for(const [id,k] of zusatz29e)table[id]=[...table[id],k]
+export const zusatzSorte=id=>zusatz29e.get(id)??neueSorte28(id)
 export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive','match']:Object.hasOwn(table,id)?table[id]:standard
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)

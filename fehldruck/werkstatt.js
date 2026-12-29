@@ -1,4 +1,4 @@
-import {ids29d,kitStufe,kits29d,traeger29d} from './werkstatt-29d.js'
+import {ids29d,ids29e,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {ids29b,ids29c} from './werkstatt-29bc.js'
 import {neu100} from './arsenal100-profile.js'
 import {modernisiert,freieUmbauten,runde28,frei29a,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
@@ -33,6 +33,7 @@ const html=`
   </label>
   <div role="group" aria-label="Modellfilter">
    <button data-katalog="alle">Alle</button>
+   <button data-katalog="29e">2.9e · ${ids29e.length}</button>
    <button data-katalog="29d">2.9d · ${ids29d.length}</button>
    <button data-katalog="28">2.8 · ${runde28.length}</button>
    <button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button>
@@ -303,18 +304,18 @@ export function attachBench(onclose,testen,vorschau){
    const p=entwurf(id,null,art)
    return (!p.load||p.load===g.selected)&&passt(p.config)
   }
-  const kit=kits29d[id],stufe=kitStufe(g)
+  const kit=kits[id],stufe=kitStufe(g)
   const art=aktiv?modern:stufe?g.gehaeuse:freieUmbauten[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
   const vorschlag=vorlage(id,art)
   el('Kit').hidden=!kit
   if(kit){
-   el('KitName').textContent='2.9d · Modernisierungskit · '+kit.kitmodern.name
+   el('KitName').textContent=(ids29e.includes(id)?'2.9e':'2.9d')+' · Modernisierungskit · '+kit.kitmodern.name
    for(const b of el('Kit').querySelectorAll('button')){
     b.setAttribute('aria-pressed',String(aktiv&&!bearbeitet?art===b.dataset.kit:montiertAls(b.dataset.kit)))
     b.disabled=aktiv&&bearbeitet
    }
    el('KitInfo').textContent=aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
-    traeger29d(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':
+    kitTraeger(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':
      'Taktisch schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben separat.':
      'Vollständige Entwürfe zur Vorschau. Für einzelne Teile nur das Gehäuse wechseln.'
   }

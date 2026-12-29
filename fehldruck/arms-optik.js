@@ -1,4 +1,4 @@
-import {ids29d,kitStufe} from './werkstatt-29d.js'
+import {kitIds,kitStufe} from './werkstatt-kits.js'
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
 import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {ist29a} from './werkstatt-29a.js'
@@ -400,7 +400,7 @@ function sonderoptik(a,k,y,z){
   const kurz=k==='ring'||k==='reflex',sitz=y+(kurz?28:38),radius=kurz?21:28;
   const g=group(a.optik,0,sitz,z);
   g.name=({thermal:'Wärmebild',carry:'Tragegriffoptik',scope:'Zielglas',reflex:'Reflexrahmen',ring:'Ringvisier'})[k];
-  if(k==='thermal'||k==='reflex'&&['w1897','double','pump','lever','mp40','saa','m1911','revolver'].includes(a.id)||['m1919','lewis','chauchat','bren','dp27','m1918','rpd','striker','sks','w1887','hs10','p90','p08','vp9','ppsh','thompson','mac10','vz61','c96','m92','rhino'].includes(a.id))sockel(g,a,sitz-y,kurz?30:76);
+  if(k==='thermal'||k==='reflex'&&['rifle','w1897','double','pump','lever','mp40','saa','m1911','revolver'].includes(a.id)||['m1919','lewis','chauchat','bren','dp27','m1918','rpd','striker','sks','w1887','hs10','p90','p08','vp9','ppsh','thompson','mac10','vz61','c96','m92','rhino'].includes(a.id))sockel(g,a,sitz-y,kurz?30:76);
   const dicke=kurz?19:k==='carry'?121:98;
   if(k==='carry')tragrohr(g,radius,dicke);
   for(const t of [-1,1]){
@@ -454,7 +454,7 @@ export function optikWechsel(a,g,w,t,aim){
 }
 export function railsOn(a){
  const {id,body:b}=a;
- const angebot=groups(ids29d.includes(id)?{id,gehaeuse:'kittaktik'}:{id}),optics=angebot.find(f=>f.key==='optic')?.options||(id==='xm25'||a.neu?.hundert&&a.scope?[{value:'scope'}]:[]);
+ const angebot=groups(kitIds.includes(id)?{id,gehaeuse:'kittaktik'}:{id}),optics=angebot.find(f=>f.key==='optic')?.options||(id==='xm25'||a.neu?.hundert&&a.scope?[{value:'scope'}]:[]);
  const [z,y]=rails[id]||[-58,a.sight];
  a.scopeY=a.sight;
  a.mechanik??=a.body.getObjectByName('Offene Visierung');
@@ -518,7 +518,7 @@ export function railsOn(a){
   if(pumpe)a.pumplicht={teil:pumpe,start:pumpe.position.z,z:laser.position.z};
   bevel(laser,coal,0,0,29,23,21,52,4);
   if(v.right){
-   const breite=['svd','w1897','ppsh','thompson','mac10','vz61','saa','c96','double','w1887','hs10','mp40','stg44','garand','mg34','stgw57','sks','k31','mosin','m1919','m1918','dp27','bren','lewis','rpd','pkm','chauchat'].includes(id)?34:16;
+   const breite=kitIds.includes(id)||id==='svd'?34:16;
    box(laser,iron,(2+breite/2)*a.side,1,32,breite,22,32);
   }
   else box(laser,iron,0,13,25,20,14,39);

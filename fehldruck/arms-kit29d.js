@@ -1,23 +1,29 @@
+import {schale29e} from './arms-kit29e.js'
+import {kits29e} from './werkstatt-29e.js'
 // Bewegte Beschläge der austauschbaren Modernisierungskits.
 import {PI,K,coal,iron,steel,nickel,brass,wood,leather,group,box,cyl,bevel,barrel,rod,screw,ring,bake} from './arms-mesh.js'
 import {kitSitz,schienenSitz,suppressorLength,suppressorSize} from './arms-punkte.js'
 import {capacity} from './ausruestung.js'
 
 // Die untere Schale erhält jeweils die richtige Führung für Verschluss und Lauf.
-export const kitBasis=id=>id==='mac10'?'modern29':['hs10','w1897'].includes(id)?'langrahmen':'kurzrahmen'
+export const kitBasis=id=>id==='g11'?'oberkanal':id==='fern'?'sportchassis':id==='mac10'?'modern29':['hs10','w1897'].includes(id)?'langrahmen':'kurzrahmen'
 export function wechselKit(a,key){
  if(a.kitHebel)a.kitHebel.visible=!!a.kit29d[key]
  for(const k in a.kit29d)for(const p of a.kit29d[k])p.visible=k===key
 }
 export function baueKit(q,a,key){
  const teile=(a.kit29d??={})[key]=[]
- const [bauen,modern,taktik,kennfarbe]=profile[a.id]
- const t=key==='kittaktik',c=t?taktik:modern
- const akzent=t&&a.side<0?minze:kennfarbe
+ const t=key==='kittaktik'
  q.userData.kit=key
- const f={a,q,c,t,teile,akzent}
- bauen(f)
- if(a.can&&a.id!=='double')mantel(f)
+ const f={a,q,t,teile}
+ if(Object.hasOwn(kits29e,a.id))schale29e(f,{riegel,schiene,bruestung,stoss,beweglich})
+ else{
+  const [bauen,modern,taktik,kennfarbe]=profile[a.id]
+  f.c=t?taktik:modern
+  f.akzent=t&&a.side<0?minze:kennfarbe
+  bauen(f)
+ }
+ if(a.can&&suppressorLength(a.id)&&a.id!=='double')mantel(f)
  for(const p of teile)bake(p)
 }
 

@@ -1,6 +1,7 @@
 // Der sichtbare Wechsel der Gehäuseschale ändert die Waffe noch nicht.
 // Erst die Verriegelung der Spielaktion bucht die Teile.
-import {kitStufe} from './werkstatt-29d.js'
+import {anzeige29e} from './arms-kit29e.js'
+import {kitStufe} from './werkstatt-kits.js'
 const ramp=(t,a,b)=>{const n=Math.max(0,Math.min(1,(t-a)/(b-a)));return n*n*(3-2*n)}
 const hub=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
 
@@ -16,6 +17,11 @@ export function kitSchale(g,m){
 // Prüfseite und Ladebewegung je nach Schacht, Bügel oder Gurtdeckel.
 // Die Werte geben die Drehung zum Riegel und zur Ladeöffnung an.
 const fuehrung={
+ rifle:[-.29,.12],fern:[-.33,.16],m82:[.28,.19],m95:[.34,-.19],
+ vss:[.22,.13],wa2000:[-.26,-.13],sg550sn:[.37,.12],s18:[-.36,.21],
+ aug:[.23,-.19],famas:[-.28,-.18],an94:[.27,.14],g11:[-.24,-.2],
+ benelli:[.31,-.14],spas:[.36,-.19],striker:[-.33,.16],shockwave:[.29,-.17],
+ sw500:[.33,-.17],vp9:[-.19,.13],
  stg44:[.24,.11],garand:[-.23,.17],stgw57:[.28,.13],sks:[-.19,.15],
  k31:[-.24,.12],mosin:[-.27,.14],fal:[.22,.10],g3:[.18,.13],lever:[-.29,-.15],
  mp40:[.26,.10],ppsh:[.31,.14],thompson:[.28,.16],mac10:[.14,.08],vz61:[.21,.11],
@@ -24,7 +30,7 @@ const fuehrung={
  dp27:[-.34,.21],bren:[-.38,.23],lewis:[-.36,.19],rpd:[-.28,.17],pkm:[-.30,.15],chauchat:[.27,.14],
  m1911:[.18,.09],p08:[-.26,.12],c96:[-.23,.18],saa:[.21,-.16],p210:[.16,.11],revolver:[.23,-.14]
 }
-export function kitPose(a,g,v){
+export function kitPose(a,g,v,impulse){
  const {body,rahmenAktiv:q,side,id}=a
  if(!q?.userData.kit)return
  const {view,u,rp,unten,weight}=v,{install:m}=view
@@ -80,6 +86,7 @@ export function kitPose(a,g,v){
  a.points.gehaeuse.position.copy(riegel.parent.position).add(riegel.position).applyQuaternion(q.quaternion).add(q.position)
  v.kitRiegel=riegel
  v.kitDruck=pruefen
+ anzeige29e(a,g,v,pruefen,vorzeigen,impulse)
 }
 
 export function kitHand(a,g,v,main,off,track){

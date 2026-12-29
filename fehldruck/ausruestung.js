@@ -1,4 +1,4 @@
-import {ids29d,kitStufe,kitTeile,traeger29d} from './werkstatt-29d.js'
+import {kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
 import {magazine26} from './werkstatt-26.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
@@ -19,7 +19,7 @@ const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
 const serienLaser=id=>arsenal63[id]?arsenal63[id].laser:paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','double','rotation','nail','spas','aa12'].includes(id)
-export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&ids29d.includes(id)
+export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&kitIds.includes(id)
 export const muendungsText=(id,variant)=>({
  suppressor:'Schalldämpfer integriert',compensator:'Kompensator integriert',brake:'Mündungsbremse integriert'
 })[festeMündung(id,variant)]??''
@@ -119,7 +119,7 @@ function serienGriffe(id){
  return [...new Set(['factory','rush','weight',...(paar.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[]),...struktur])]
 }
 const serienTraeger=id=>['sg550','carbine','akm','scar','g36c','sg553'].includes(id)
-export const traeger=id=>serienTraeger(id)||traeger29d(id)
+export const traeger=id=>serienTraeger(id)||kitTraeger(id)
 function serienStuetzen(id){
  if(arsenal63[id])return arsenal63[id].stuetze
  if(serienTraeger(id))return ['none','vertical','angled','schraeg','kurz',...id==='scar'?['bipod']:[],'werfer','repetier','automatik','flamme']
@@ -146,7 +146,7 @@ function erweitere(fach,serie,teile){
   for(const id of ids.split(' '))liste[id].push(teil)
  // Vorausberechnen, damit die Validierung auch bei vielen Waffen im Feld
  // dieselben Listen wie die Materialausgabe ohne weitere Kopien benutzt.
- const auswahl=[liste,...[1,2].map(stufe=>Object.fromEntries(ids29d.map(id=>[id,kitTeile(id,fach,liste[id],stufe)])))]
+ const auswahl=[liste,...[1,2].map(stufe=>Object.fromEntries(kitIds.map(id=>[id,kitTeile(id,fach,liste[id],stufe)])))]
  return (id,gehaeuse)=>auswahl[kitStufe({gehaeuse})][id]??liste[id]??serie(id)
 }
 const optics=erweitere('optic',serienOptiken,{
@@ -478,7 +478,7 @@ export function groups(g,variant=g.variant??null){
   rubber:['Gummiert','Fängt den Rückstoss ab. Etwas schwerer im Anschlag.']
  })
  const ruht='Bei Akimbo im Holster. Wirkt wieder an der Einzelwaffe.'
- beschlag('support',serienTraeger(id)||traeger29d(id)&&kitStufe(g)||mp.includes(id)||id==='rotation'?'Unterlauf':'Stützhand',supports(id,g.gehaeuse),{
+ beschlag('support',serienTraeger(id)||kitTraeger(id)&&kitStufe(g)||mp.includes(id)||id==='rotation'?'Unterlauf':'Stützhand',supports(id,g.gehaeuse),{
   none:['Ohne','Unveränderte Haltung.'],
   vertical:[id==='rivet'?'Schwerer Stützgriff':'Senkrecht',g.akimbo?ruht:id==='rivet'?'Ruhigerer Rücklauf, langsameres Anlegen.':'Ruhiger bei langen Folgen, langsamer im Anschlag.'],
   schraeg:['Schräggriff',g.akimbo?ruht:'Schneller im Visier. Weniger Halt bei Dauerfeuer als mit dem senkrechten Griff.'],
@@ -487,7 +487,7 @@ export function groups(g,variant=g.variant??null){
   guard:['Handschutz','Bügel vor dem Griff der Stützhand.'],
   fold:['Klappgriff',g.akimbo?ruht:'Bei der Einzelwaffe als Stütze ausgeklappt.'],
   carrier:['Tragebügel','Tragegriff über dem Gehäuse.'],
-  loop:['Vorderbügel','Schutzbügel vor der Stützhand.'],
+  loop:id==='shockwave'?['Handschlaufe','Die Schlaufe bewegt sich mit dem Pumpgriff.']:['Vorderbügel','Schutzbügel vor der Stützhand.'],
   reel:['Seilrolle','Sichtbare Rolle an der Harpune.'],
   flamme:['Flammenwerfer','Kleiner Wechselbehälter mit 24 Einheiten. Nur gebündelter Strahl.'],
   werfer:['Granatwerfer','Einzelschuss im Bogen. Spreng-, Blend-, Gas- oder Brandgranate.'],

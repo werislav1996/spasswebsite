@@ -78,6 +78,7 @@ function kasten(g,a,n,witness,h,d,w,c,glas=false,zweites=false){
  oval(lippe,0xd46639,0,0,-d/2+5,5,5,9);
  if(glas){
   klarsicht(g,0,-h*.49,0,2*w,h,d);
+  g.userData.plakette=[-a.side*(w+2),-h+16,0,-a.side*PI/2];
   for(const i of linksRechts)box(g,iron,0,-h*.5,i*d*.5,2*w,2+h,3);
  }else bevel(g,c,0,-h*.49,0,2*w,h,d,4);
  for(const s of linksRechts){

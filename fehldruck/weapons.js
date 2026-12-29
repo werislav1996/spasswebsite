@@ -4,7 +4,7 @@ import {art100,einzeln100,huelsen100,handgriff100,einzelPlan,zyklus100} from './
 import {abzug,resetHaende,vorgemerkt} from './handwahl.js';
 const kammern=id=>id==='sw500'||id==='sechser';
 import {gedaempft,schaefte,schlittenFaktoren,festerLauf,festeMündung} from './werkstatt-teile.js';
-import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte28,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
+import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,zusatzSorte,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
 export {loads,takesLoad,validLoad,loadTypes,loadName,reserveOf} from './munition.js';
 import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen} from './arsenal-ladung.js';
 import {suche,bestätigt,rotor,naechstesRohr} from './schwer.js';
@@ -300,7 +300,7 @@ export function kontaktDauer(g,alt=g.alt){
 const clamp=x=>Math.max(0,Math.min(1,x));
 const eps=1e-7;
 export function baureihe(id){
-  return neueSorte28(id)?5:art100(id)?4:arsenal63[id]?3:undefined;
+  return zusatzSorte(id)?5:art100(id)?4:arsenal63[id]?3:undefined;
 }
 export function makeGun(id) {
   const reihe=baureihe(id);

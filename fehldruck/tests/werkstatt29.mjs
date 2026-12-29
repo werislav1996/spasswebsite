@@ -63,7 +63,7 @@ for(const id of ids){
 }
 const {staende,modelle}=pruefeSerie(ids,{},[])
 assert.equal(modelle,7)
-console.log('552 Wechselaufbauten, 7 bewegliche Beschläge und',staende,'Zwischenstände geprüft')
+console.log('588 Wechselaufbauten, 7 bewegliche Beschläge und',staende,'Zwischenstände geprüft')
 
 const kurven=new Set()
 for(const id of [...ids,...neu37]){

@@ -1,4 +1,4 @@
-import {kitStufe} from './werkstatt-29d.js';
+import {kitStufe} from './werkstatt-kits.js';
 import {ladephase} from './arms-zeit.js';
 // Alle Wege werden in der lokalen Schienenbasis ausgewertet, auch beim
 // Wiederaufnehmen mitten in der Aktion. Es gibt keine zweite Animationsuhr.

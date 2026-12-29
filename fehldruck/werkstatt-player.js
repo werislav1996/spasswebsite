@@ -1,4 +1,4 @@
-import {kitStufe} from './werkstatt-29d.js'
+import {kitStufe} from './werkstatt-kits.js'
 import {istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
 import {vorfuehrung,hz,wechselwahl} from './werkstatt-probe.js'

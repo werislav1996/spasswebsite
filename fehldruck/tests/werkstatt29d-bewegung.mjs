@@ -2,7 +2,7 @@
 // node tests/werkstatt29d-bewegung.mjs
 import assert from 'node:assert/strict'
 import {W,probe,rig,nah,lokal,matrix,nearMatrix,hand} from './animationsprobe.mjs'
-import {ids29d,traeger29d} from '../werkstatt-29d.js'
+import {kitIds,kitTraeger} from '../werkstatt-kits.js'
 import {config,canPair,groups} from '../ausruestung.js'
 import {laserOffset,unterlaufPunkt,schienenSitz} from '../arms-punkte.js'
 import {moduleNamen} from '../unterlauf.js'
@@ -40,7 +40,7 @@ function schiene(p,b=p.b,seite='R'){
  }
 }
 let paare=0,angebote=0,wechsel=0
-for(const id of ids29d){
+for(const id of kitIds){
  for(const gehaeuse of ['kitmodern','kittaktik']){
   const p=probe(id)
   const basis=config(p.g)
@@ -101,7 +101,7 @@ for(const id of ids29d){
   p.phase(i,1.1);nah(l.position.z,0)
   paare++
  }
- if(!traeger29d(id))continue
+ if(!kitTraeger(id))continue
  for(const support of Object.keys(moduleNamen)){
   const p=probe(id)
   const c={...config(p.g),gehaeuse:'kittaktik',support,laser:'combo'}
@@ -160,7 +160,7 @@ for(const id of ['pump','w1897']){
  nah(lokal(griff,p.b).z,sichtbar(p.b,'Anker · Stütze').position.z)
  nah(lokal(sichtbar(p.b,'Laserdiode'),p.b).z,sichtbar(p.b,'Anker · Laser').position.z)
 }
-assert.equal(angebote,70)
-assert.equal(wechsel,24)
+assert.equal(angebote,106)
+assert.equal(wechsel,32)
 assert.equal(paare,8)
 console.log(angebote,'Kitwechsel, Inspektionen und Ladungen,',paare,'Paare,',wechsel,'Unterlaufabläufe')

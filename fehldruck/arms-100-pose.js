@@ -1,4 +1,4 @@
-import {kitStufe} from './werkstatt-29d.js'
+import {kitStufe} from './werkstatt-kits.js'
 import {wechselMarken} from './arms-zeit.js'
 import {menge,behalten} from './arms-ladung.js'
 import {capacity} from './ausruestung.js'
@@ -375,7 +375,7 @@ export function hand100(a,g,v,main,off,track){
   track(main.g,f.hebel,3,-53,77/f.hebel.scale.z,-.13,0,0)
  }
  if(f.pumpe&&g.support==='none')folgen(f.pumpe,-21,-24,0,1,1.26)
- if(id==='striker')folgen(a.body,-17,-83,-267,1,.18)
+ if(id==='striker'&&g.support==='none')folgen(a.body,-17,-83,-267,1,.18)
  if(f.patrone){
   if(r)folgen(f.patrone,-13*side,-24,13,v.einsatz,-.19)
   if(v.fassen&&!f.pumpe){

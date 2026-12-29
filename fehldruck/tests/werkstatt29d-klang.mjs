@@ -10,7 +10,7 @@ import {ladeC96} from '../audio/werkstatt29a.js'
 import {ladeLeise29bc} from '../audio/werkstatt29bc.js'
 import {griff29d,schuss29d,bewegung29d} from '../audio/werkstatt29d.js'
 import {mischeEigenklang} from '../audio/nahklang.js'
-import {ids29d,traeger29d,kitStufe} from '../werkstatt-29d.js'
+import {kitIds,kitTraeger,kitStufe} from '../werkstatt-kits.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {schiessstand} from '../progress.js'
@@ -61,7 +61,7 @@ function quelle(g,take,ruhig){
  assert.equal(pcm,lese(schuss29d(ctx,clips,take,g,ruhig)))
  return pcm
 }
-for(const id of ids29d){
+for(const id of kitIds){
  ladeKlang100(ctx,clips,id)
  ladeLeise29bc(ctx,clips,id)
  const original=makeGun(id)
@@ -127,8 +127,8 @@ for(const id of ids29d){
   assert(liste[0].startsWith(basis+'ansetzen')&&liste[1]===basis+'auflage'&&liste[2].startsWith(basis+'einrasten'),liste.join(' '))
  }
 }
-assert.equal(takes.size,35*2*4)
-for(const id of ids29d.filter(traeger29d))for(const support of Object.keys(moduleNamen)){
+assert.equal(takes.size,53*2*4)
+for(const id of kitIds.filter(kitTraeger))for(const support of Object.keys(moduleNamen)){
  const p={config:config({id,gehaeuse:'kittaktik',support})}
  const s=schiessstand(id,{[id]:p}),g=current(s.w),aktionen=[]
  s.t=4
@@ -156,7 +156,7 @@ for(const id of ids29d.filter(traeger29d))for(const support of Object.keys(modul
  assert.equal(aktionen.includes('underPump'),support==='repetier')
  assert(aktionen.includes('underOpen')&&aktionen.includes('underClose'),support)
 }
-assert.equal(module.size,24)
+assert.equal(module.size,32)
 const g={id:'garand',gehaeuse:'kittaktik'},e={id:g.id,action:'ping'}
 assert.equal(griff29d(ctx,clips,e,g),null)
 assert(energie(lese(griff100(ctx,clips,e).clip).slice(6400))>1)
@@ -171,4 +171,4 @@ for(const [key,b] of clips)if(key.startsWith('29d_')){
  assert(x.every(v=>Number.isFinite(v)&&Math.abs(v)<=1),key)
  assert(Math.abs(x.at(-1))<.004,key)
 }
-console.log('70 Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')
+console.log('106 Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')

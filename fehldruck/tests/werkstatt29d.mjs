@@ -6,6 +6,7 @@ import {restore} from '../save.js'
 import {shot} from '../combat.js'
 import {makeGun,current,commitConfig,updateWeapons,supplies} from '../weapons.js'
 import {config,validConfig,groups,waehleTeil,fitsSlot} from '../ausruestung.js'
+import {kitIds,kits,kitTraeger} from '../werkstatt-kits.js'
 import {ids29d,kits29d,traeger29d} from '../werkstatt-29d.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
@@ -14,7 +15,7 @@ import {vorfuehrung} from '../werkstatt-probe.js'
 import {schiessstand} from '../progress.js'
 import {patronen} from '../beute.js'
 import {unterVorrat,moduleNamen} from '../unterlauf.js'
-import {neu29d} from './werkstatt29a-liste.mjs'
+import {neu29d,neu29e} from './werkstatt29a-liste.mjs'
 
 assert.deepEqual(ids29d,neu29d)
 assert.deepEqual(Object.keys(kits29d),neu29d)
@@ -25,9 +26,18 @@ assert.deepEqual(neu29d.filter(traeger29d),traeger)
 for(const k of ['2.9d','Modernisierungskit','Laser','Kombimodul']){
  assert.deepEqual(treffer(k,'29d').sort(),neu29d.slice().sort(),k)
 }
-assert.equal(treffer('Laser').length,74)
-assert.equal(treffer('Automatikschrot').length,12)
+assert.equal(treffer('Laser').length,86)
+assert.equal(treffer('Automatikschrot').length,14)
 assert.deepEqual(treffer('Unterlaufmodul','29d').sort(),traeger.slice().sort())
+const alle=[...neu29d,...neu29e]
+assert.deepEqual(kitIds,alle)
+assert.equal(new Set(alle.map(id=>kits[id].kitmodern.name)).size,53)
+assert.deepEqual(alle.filter(kitTraeger),[...traeger,'aug','famas'])
+for(const k of ['2.9e','Modernisierungskit','Laser','Kombimodul'])
+ assert.deepEqual(treffer(k,'29e').sort(),neu29e.slice().sort(),k)
+assert.deepEqual(treffer('Unterlaufmodul'),treffer('Automatikschrot'))
+assert.equal(treffer('Unterschall').length,10)
+assert.equal(treffer('Matchpatrone').length,19)
 let staende=0,wechsel=0,wahlen=0,paare=0,schuesse=0
 const dt=1/60
 function spiel(id){
@@ -63,7 +73,7 @@ function spiel(id){
 }
 for(const id of modelle){
  const grund=config({id})
- if(!neu29d.includes(id)){
+ if(!alle.includes(id)){
   for(const gehaeuse of ['kitmodern','kittaktik'])assert(!validConfig({id},null,{...grund,gehaeuse}),id)
   continue
  }
@@ -119,7 +129,7 @@ for(const id of modelle){
  }
 }
 assert.equal(paare,8)
-for(const id of traeger)for(const support of Object.keys(moduleNamen)){
+for(const id of alle.filter(kitTraeger))for(const support of Object.keys(moduleNamen)){
  const {s,w,g,tick,lesen,einbau,events}=spiel(id)
  const c={...entwurf(id,null,'kittaktik').config,support}
  for(const gehaeuse of ['none','kitmodern','kittaktik']){
@@ -160,4 +170,21 @@ for(const id of traeger)for(const support of Object.keys(moduleNamen)){
  lesen()
  schuesse++
 }
-console.log({modelle:neu29d.length,wechsel,wahlen,paare,staende,schuesse})
+// Unveränderte 2.9d-Spielstände einschliesslich offener Montage übernehmen.
+for(const [id,k] of [['vss','subsonic'],['m82','match']]){
+ const {s,w,g,tick}=spiel(id)
+ assert.equal(entwurf(id,null,'kittaktik').load,k)
+ assert(g.stock[k]>0)
+ assert(commitConfig(w,entwurf(id,null,'frei').config,s.t))
+ tick({},6)
+ delete g.baureihe
+ delete g.stock[k]
+ if(w.install.ammo)delete w.install.ammo.stock[k]
+ const r=restore(JSON.stringify(s),s.op)
+ assert(r,id+' Übernahme')
+ assert.equal(current(r.w).stock[k],0)
+ assert.equal(patronen(g),patronen(current(r.w)))
+ delete g.stock.hard
+ assert.equal(restore(JSON.stringify(s),s.op),null)
+}
+console.log({modelle:alle.length,wechsel,wahlen,paare,staende,schuesse})

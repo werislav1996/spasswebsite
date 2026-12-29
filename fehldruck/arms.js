@@ -1,5 +1,5 @@
 import {kitSchale,kitPose,kitHand} from './arms-kitpose29d.js'
-import {kitStufe} from './werkstatt-29d.js'
+import {kitStufe} from './werkstatt-kits.js'
 import {fuehren} from './arms-fuehrung.js'
 import {hauptgriff100} from './arms-100-pose.js'
 import {handlich} from './arms-100-daten.js'
@@ -849,7 +849,7 @@ function mount(rig,s,a,view){
   else if(a.b29)pose29b(a,g,anim,w,s);
   else if(a.werk29c)pose29c(a,g,anim,w,s);
   else if(a.mg29)poseMG29(a,g,anim,w,s);
-  kitPose(a,g,anim);
+  kitPose(a,g,anim,w.pulses);
   if(a.pumplicht){
     const {teil,start,z}=a.pumplicht;
     a.laser.position.z=z+((g.gehaeuse==='modern29c'||g.gehaeuse==='frei29c'||kitStufe(g))?teil.position.z-start:0);

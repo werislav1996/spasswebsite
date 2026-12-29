@@ -1,9 +1,9 @@
-import {ids29d,kits29d,traeger29d} from './werkstatt-29d.js'
+import {kitIds,kits,ids29d,ids29e} from './werkstatt-kits.js'
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
 import {ids29b,ids29c} from './werkstatt-29bc.js'
 import {modernisiert,frei29a,freieUmbauten,runde28} from './werkstatt-vorschlag.js'
 import {klassen} from './trageplan.js'
-import {config,groups,canLaser,canPair,festeMündung} from './ausruestung.js'
+import {config,groups,canLaser,canPair,traeger,festeMündung} from './ausruestung.js'
 import {loadTypes,loadName,takesLoad} from './munition.js'
 import {GUNS} from './weapons.js'
 import {neu100} from './arsenal100-profile.js'
@@ -26,9 +26,9 @@ const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1'
 for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
- const kit=ids29d.includes(id)
- if(kit)namen.push('2.9d','Modernisierungskit',kits29d[id].kitmodern.name)
- if(traeger29d(id))namen.push('Unterlaufmodul')
+ const kit=kitIds.includes(id)
+ if(kit)namen.push(ids29e.includes(id)?'2.9e':'2.9d','Modernisierungskit',kits[id].kitmodern.name)
+ if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
  if(freieUmbauten[id])namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c','Freier Umbau')
  if(runde28.includes(id))namen.push('Version28')
@@ -70,6 +70,7 @@ export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const worte=suchworte(suche)
  return modelle.filter(id=>{
+  if(filter==='29e'&&!ids29e.includes(id))return false
   if(filter==='29d'&&!ids29d.includes(id))return false
   if(filter==='28'&&!runde28.includes(id)||filter==='29b'&&!ids29b.includes(id)||filter==='29c'&&!ids29c.includes(id))return false
   if(filter==='29a'&&!frei29a[id]||filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false

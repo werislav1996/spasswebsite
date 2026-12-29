@@ -375,6 +375,18 @@ export function vordergriff(a,k,y,z){
  const id=a.id,oben=k==='carrier',f=teil(a.body,namen[k],0,oben?28:y,z);
  f.userData.vordergriff=k;
  const [c,mat,marke]=farben(id,id==='akm'?'wood':id==='harpoon'?'wet':'factory');
+ if(id==='shockwave'&&k==='loop'){
+  f.name='Gepolsterte Handschlaufe'
+  const band=a.kitBand=teil(f,'Schlaufenpolster',0,11,0)
+  a.hands.loop=teil(band,'Auflage am Bügel',0,-39,0)
+  for(const s of seiten){
+   rod(band,leather,[0,0,s*59],[0,-50,s*43],6)
+   bevel(f,iron,0,8,s*56,33,19,18,4)
+  }
+  bevel(band,leather,0,-50,0,32,12,91,4)
+  for(let j=-2;j<=2;j++)box(band,marke,0,-57,j*16,31,3,5)
+  return f
+ }
  if(oben||k==='loop'){
   const d=oben?64:-64;
   if(!oben)a.hands.loop=teil(f,'Auflage am Bügel',0,d,0);

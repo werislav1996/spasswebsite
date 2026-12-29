@@ -1,4 +1,4 @@
-import {kitSchaefte} from './werkstatt-29d.js';
+import {kitSchaefte} from './werkstatt-kits.js';
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
 import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,ring,bevel,screw} from './arms-mesh.js';

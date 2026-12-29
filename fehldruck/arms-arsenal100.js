@@ -238,8 +238,9 @@ function walze(a){
  bevel(b,coal,0,-7,4,gross?55:38,52,gross?159:65)
  if(gross){
   bevel(b,coal,0,-27,-209,59,108,64,8)
-  bevel(b,iron,0,-77,-267,39,114,47,9)
-  rippen(b,K,-77,-266,40,89,40,5,0)
+  const vorn=f.serienStuetze=teil(b,'Striker · Serienstütze')
+  bevel(vorn,iron,0,-77,-267,39,114,47,9)
+  rippen(vorn,K,-77,-266,40,89,40,5,0)
  }else{
   hahn(a)
   bevel(b,iron,0,-21,-76,26,16,107,6)

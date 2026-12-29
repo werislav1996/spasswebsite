@@ -37,7 +37,7 @@ def pruefen(browser, url, mobil, pfad):
         klick("[data-katalog='29d']")
         assert p.locator("#benchGun option").count()==35
         vorher=stand()
-        if not mobil:
+        def vorlagen(anzahl):
             assert p.evaluate("""async()=>{
               const {entwurf}=await import('./werkstatt-vorschlag.js')
               let n=0
@@ -58,9 +58,38 @@ def pruefen(browser, url, mobil, pfad):
                 benchVorschau.click()
               }
               return n
-            }""")==105
+            }""")==3*anzahl
+        if not mobil:
+            vorlagen(35)
         def teil(k):
             return "#benchParts [data-part="+k+"]"
+        klick("[data-katalog='29e']")
+        assert p.locator("#benchGun option").count()==18
+        if not mobil:
+            vorlagen(18)
+        for id,sorte in [('vss','subsonic'),('m82','match')]:
+            p.select_option('#benchGun',id)
+            klick('[data-kit=kittaktik]')
+            assert p.input_value('#benchLoad')==sorte
+            assert '2.9e' in p.text_content('#benchKitName')
+            klick('#benchVorschau')
+        p.select_option('#benchGun','aug')
+        klick('[data-kit=kitmodern]')
+        assert p.input_value(teil('support'))=='fold'
+        assert not p.locator(teil('support')+' option[value=werfer]').count()
+        klick('[data-kit=kittaktik]')
+        assert p.input_value(teil('support'))=='werfer'
+        bild('Alpenbogen')
+        klick('[data-clip=under]')
+        p.wait_for_function("()=>benchTime.valueAsNumber>0")
+        klick('[data-clip=model]')
+        klick('#benchTry')
+        p.wait_for_function("()=>ammo.textContent.includes('AUG')")
+        p.keyboard.press("p")
+        klick("#backToBench")
+        assert p.input_value(teil('support'))=='werfer' and stand()==vorher
+        klick('#benchVorschau')
+        klick("[data-katalog='29d']")
         p.select_option('#benchGun','stgw57')
         klick('[data-kit=serie]')
         assert not p.locator(teil('laser')).count()
@@ -124,7 +153,7 @@ def unterlauf_layout(browser,url):
     p.evaluate("""async()=>{
       const {materialausgabe}=await import('./montage.js')
       const {createWeapons,makeGun}=await import('./weapons.js')
-      const {traeger29d,ids29d}=await import('./werkstatt-29d.js')
+      const {kitTraeger,kitIds}=await import('./werkstatt-kits.js')
       const s={w:createWeapons(),t:5,mode:'play',p:{hp:100,ground:true}}
       const m=materialausgabe(()=>s,{flush(){},unlock(){},lock(){}},()=>{},()=>{})
       document.getElementById('loading').hidden=true
@@ -136,7 +165,7 @@ def unterlauf_layout(browser,url):
       }).map(b=>b.dataset.part||b.dataset.value||b.dataset.action)
       window.probeKits=()=>{
         const fehler=[]
-        for(const id of ids29d.filter(traeger29d)){
+        for(const id of kitIds.filter(kitTraeger)){
           s.w.slots[1]=makeGun(id);s.w.slot=1
           if(!m.open('gehaeuse'))throw new Error(id)
           m.view(false,true);m.lines({})
@@ -157,7 +186,7 @@ def unterlauf_layout(browser,url):
         p.set_viewport_size(dict(width=w,height=h))
         fehler=p.evaluate('probeKits()')
         assert not fehler,(w,h,fehler)
-    print("Unterlauf bei sechs Kit-Gewehren in zehn Fenstergrössen geprüft",flush=True)
+    print("Unterlauf bei acht Kit-Gewehren in zehn Fenstergrössen geprüft",flush=True)
     p.close()
 
 if __name__=='__main__':

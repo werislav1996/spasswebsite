@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import {probe,rig} from './animationsprobe.mjs'
 import {groups} from '../ausruestung.js'
-import {ids29d} from '../werkstatt-29d.js'
+import {kitIds} from '../werkstatt-kits.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {neuesModul,modul} from '../unterlauf.js'
 const {benchModel}=await import('../arms.js')
@@ -71,7 +71,7 @@ function anker(b,name,ziel){
  while(o&&o.name!==ziel)o=o.parent
  assert(o,b.name+' · '+name+' gehört an '+ziel)
 }
-for(const id of ids29d){
+for(const id of kitIds){
  let vorher
  for(const key of ['kitmodern','kittaktik']){
   const plan=entwurf(id,null,key),c=plan.config
@@ -112,7 +112,7 @@ for(const id of ids29d){
  }
 }
 assert.deepEqual(fehler,[])
-assert.equal(modelle,70)
+assert.equal(modelle,106)
 assert.equal(paare,8)
-assert.equal(linien,201)
+assert.equal(linien,286)
 console.log(modelle,'Kitschalen,',paare,'Akimbo-Entwürfe,',linien,'Sichtlinien mit Kombimodul geprüft')

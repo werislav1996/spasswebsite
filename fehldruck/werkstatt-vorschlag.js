@@ -1,4 +1,4 @@
-import {kits29d} from './werkstatt-29d.js'
+import {kits} from './werkstatt-kits.js'
 // Jede Auswahl beginnt mit der Serienausstattung des jeweiligen Modells.
 // Sie ist kein weiterer Inventargegenstand und setzt keine Freischaltung voraus.
 import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
@@ -158,7 +158,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
 // erhalten, sofern sie zur Grundwaffe gehört. Ein Sonderumbau wird nie freigeschaltet.
 export function vorlage(id,art){
  if(art==='serie')return {name:'Original',text:'Unverändertes Serienmodell. Dein gespeicherter Umbau bleibt bis zur Übernahme erhalten.',teile:{}}
- if(art==='kitmodern'||art==='kittaktik')return kits29d[id]?.[art]
+ if(art==='kitmodern'||art==='kittaktik')return kits[id]?.[art]
  const liste=art==='frei'?freieUmbauten:art?modernisiert:vorschlaege
  return Object.hasOwn(liste,id)?liste[id]:null
 }

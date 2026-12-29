@@ -1,12 +1,17 @@
 // 2.9d · Resonanzen der Wechselgehäuse. Die Bank liefert den ursprünglichen
 // Impuls und die Spieluhr den Kontakt. Zusätzliche Stimmen sind nicht nötig.
-import {kitStufe,traeger29d} from '../werkstatt-29d.js'
+import {kitStufe,kitTraeger} from '../werkstatt-kits.js'
 import {griff100,puffer,schwingung,stoss} from './arsenal100.js'
 import {griff42} from './waffen42.js'
 
 // Grundton und Rand in Hz, Ausklang in ms. Der optionale Holzeinsatz
 // gehört nur zur ersten Stufe. Die Griffschale bleibt separat hörbar.
 const stimmen={
+ rifle:[253,1867,31,1],fern:[194,1682,36],m82:[124,1207,44],m95:[152,1501,32],
+ vss:[211,1143,21,1],wa2000:[294,1967,25,1],sg550sn:[328,2110,17],s18:[137,951,49],
+ aug:[311,1626,15],famas:[370,1980,16],an94:[413,2182,13],g11:[498,2489,12],
+ benelli:[221,1356,26],spas:[236,1721,22,1],striker:[180,1136,33],shockwave:[279,1496,17,1],
+ sw500:[313,2587,39,1],vp9:[459,1663,13],
  stg44:[244,1519,19],garand:[187,2096,32,1],stgw57:[317,2270,18],
  sks:[248,1682,26,1],k31:[341,2047,31,1],mosin:[227,1811,33,1],
  fal:[196,1318,22],g3:[179,1494,24],lever:[377,2386,27,1],
@@ -38,7 +43,7 @@ function farbe(id,stufe){
 export function schuss29d(ctx,clips,take,g,leise){
  const stufe=kitStufe(g)
  if(!stufe||!clips.has(take))return take
- const modul=Object.hasOwn(module,g.id)&&traeger29d(g.carrier),id=modul?g.carrier:g.id
+ const modul=Object.hasOwn(module,g.id)&&kitTraeger(g.carrier),id=modul?g.carrier:g.id
  if(!Object.hasOwn(stimmen,id))return take
  const duplex=id==='double'&&g.muzzle==='duplex'
  const key='29d_'+id+'_'+stufe+'_'+take+(duplex?'_duplex':'')
@@ -97,7 +102,9 @@ function kontakt(x,k,teil,material){
  }else if(k==='einrasten'){
   rast(0,f,1.32,d,.45)
   rast(.021,h,.87,metall?.027:.012)
-  if(teil)schwingung(x,.013,module[teil],.52,.019)
+  if(Object.hasOwn(module,teil))schwingung(x,.013,module[teil],.52,.019)
+  if(teil==='light'||teil==='combo')rast(.042,1180,.64,.006)
+  if(teil==='on'||teil==='combo')rast(.061,2240,.56,.005)
  }else if(teil&&Object.hasOwn(module,teil)){
   const z=module[teil]
   if(k==='underPump'){
@@ -160,7 +167,9 @@ export function griff29d(ctx,clips,e,g,einbau){
  const glied=action==='belt'&&!e.inspection&&e.empty===undefined
  const k=montage?action==='lock'?'einrasten':'ansetzen':glied?'glied':action
  const kasten=['out','insert','lock','unlatch'].includes(k)
- const teil=modul?id:montage&&Object.hasOwn(module,kit.support)?kit.support:
+ const teil=g.id==='shockwave'&&g.support==='loop'&&k.startsWith('pump')?'schlaufe':
+  g.id==='wa2000'&&k==='riegel'&&kit.optic==='thermal'?'sensor':
+  g.id==='g11'&&k==='einrasten'&&kit.laser!=='none'?kit.laser:modul?id:montage&&Object.hasOwn(module,kit.support)?kit.support:
   k==='insert'&&g.extra==='speedloader'?'lader':
   kasten&&teller.has(id)?'teller':kasten&&['drum','twin'].includes(g.magazine)?'trommel':''
  const clip='29d_'+g.id+'_'+stufe+'_'+k+(teil?'_'+teil:'')
@@ -175,6 +184,11 @@ export function griff29d(ctx,clips,e,g,einbau){
   const zeit=k==='underPump'?.359:glied?.08:Math.max(.176,(orig?.length||0)/32000)
   puffer(ctx,clips,clip,zeit,x=>{
    kontakt(x,k,teil,farbe(g.id,stufe))
+   if(teil==='schlaufe'){
+    stoss(x,.028,12657,.89,.035,.21,.014)
+    stoss(x,.092,5934,.42,.022,.14)
+   }
+   if(teil==='sensor')for(let j=0;j<3;j++)schwingung(x,.012+j*.024,1450+j*420,.13,.009)
    if(orig)for(let j=0;j<orig.length;j++)x[j]=x[j]*.55+orig[j]*1.09
   })
  }

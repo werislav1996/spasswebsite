@@ -10,7 +10,7 @@ import {griffreihe,vordergriff} from './arms-griffe.js';
 import {tank} from './arms-posten.js';
 import {reserveOf} from './munition.js';
 import {baueUnterlauf} from './arms-unterlauf.js';
-import {ids29d,kitStufe} from './werkstatt-29d.js';
+import {kitIds,kitStufe} from './werkstatt-kits.js';
 import {modulForm,kitSitz} from './arms-punkte.js';
 import {trommel} from './arms-trommel.js';
 import {drum} from './arms-arsenal.js';
@@ -192,7 +192,7 @@ function ausbau(a,k){
 export function beschlaege(a,witness){
  const {id,body}=a;
  // Alle freischaltbaren Teile nur einmal pro Modell und Hand bauen.
- const choices=groups(ids29d.includes(id)?{id,gehaeuse:'kittaktik'}:{id},id==='rifle'?'prisma':null);
+ const choices=groups(kitIds.includes(id)?{id,gehaeuse:'kittaktik'}:{id},id==='rifle'?'prisma':null);
  const liste=key=>choices.find(g=>g.key===key)?.options.map(o=>o.value)||[];
  magazine(a,witness,liste('magazine'));
  anlegen(a);markanteTeile(a);
@@ -220,14 +220,19 @@ export function ausstatten(a,g,w){
  for(const k in a.supports){
   const teil=a.supports[k];
   teil.visible=support===k&&(!g.akimbo||k==='fold');
-  if(unterkante[id]&&teil.userData.vordergriff){
+  if((unterkante[id]||schiene[id]&&kitSitz[id])&&teil.userData.vordergriff){
    const kit=kitStufe(g)&&kitSitz[id];
-   teil.position.y=teil.userData.sitz[1]=kit?kit[0]:unterkante[id][g.vorderschaft]??schiene[id][0];
+   teil.position.y=teil.userData.sitz[1]=kit?kit[0]:unterkante[id]?.[g.vorderschaft]??schiene[id][0];
    if(kitSitz[id])teil.position.z=teil.userData.sitz[2]=(kit||schiene[id])[1];
   }
  }
  for(const k in a.extras)a.extras[k].visible=extra===k;
- if(id==='famas')a.supports.bipod.visible=true;
+ if(id==='striker')a.neu.serienStuetze.visible=support==='none';
+ if(id==='shockwave'){
+  a.serienBand??=a.neu.pumpe.getObjectByName('Handschlaufe')
+  a.serienBand.visible=!kitStufe(g)
+ }
+ if(id==='famas')a.supports.bipod.visible=!kitStufe(g)||support==='bipod';
  if(a.rack)for(const [i,c] of a.rack.entries())c.visible=i<reserveOf(g,g.selected??'normal');
  if(a.bipod)for(const [i,f] of a.bipod.entries()){
   const f1=id==='famas',amount=f1&&support!=='bipod'?0:w.brace||0;

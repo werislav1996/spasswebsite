@@ -2,7 +2,7 @@
 
 ## So spielst du
 
-Wähle in der Werkstatt Colt M4A1, SIG SG 550, AKM, FN SCAR-H, HK G36C oder SIG SG 553. Mit dem [taktischen Kit aus 2.9d](WAFFENWERKSTATT-2.9d.md) sind auch StG 44, M1 Garand, SIG Stgw 57, SKS, FN FAL und HK G3A3 verfügbar. Unter **Unterlauf** teilen sich Vordergriff und Waffenmodul einen Platz. Der Hauptgriff, die Mündung, der Laser, das Magazin und das Visier bleiben getrennt. Erst **Übernehmen** startet den Einbau. Die nächste Patrone steht bei **Geladen**. Die Auswahl **Nächste** wird beim Nachladen übernommen.
+Wähle in der Werkstatt Colt M4A1, SIG SG 550, AKM, FN SCAR-H, HK G36C oder SIG SG 553. Mit dem [taktischen Kit aus 2.9d](WAFFENWERKSTATT-2.9d.md) sind auch StG 44, M1 Garand, SIG Stgw 57, SKS, FN FAL und HK G3A3 verfügbar. In [2.9e](WAFFENWERKSTATT-2.9e.md) kommen Steyr AUG A1 und FAMAS F1 mit **Kit · Taktisch** dazu. Unter **Unterlauf** teilen sich Vordergriff und Waffenmodul einen Platz. Der Hauptgriff, die Mündung, der Laser, das Magazin und das Visier bleiben getrennt. Erst **Übernehmen** startet den Einbau. Die nächste Patrone steht bei **Geladen**. Die Auswahl **Nächste** wird beim Nachladen übernommen.
 
 | Aktion | Tastatur und Maus | Touch | Standard-Gamepad |
 | --- | --- | --- | --- |

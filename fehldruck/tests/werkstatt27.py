@@ -64,7 +64,7 @@ def pruefen(browser, url, mobil, pfad):
         assert stand()!=vorher
         klick("[data-katalog=neu]")
         assert p.locator("#benchGun option").count()==37
-        for suche,n in [("Laser Leuchtspur",18),("Feinschrot",7),("Schalldämpfer",29),("Laser Unterschall",5)]:
+        for suche,n in [("Laser Leuchtspur",18),("Feinschrot",7),("Schalldämpfer",29),("Laser Unterschall",6)]:
             p.fill("#benchSearch",suche)
             assert p.locator("#benchGun option").count()==n,suche
         p.select_option("#benchGun","m92")

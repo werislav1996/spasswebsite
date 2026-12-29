@@ -267,7 +267,7 @@
 #benchClips [data-clip=install]{grid-column:span 2}
 #benchClips [data-clip=under]{grid-column:span 2}
 #benchClips [data-clip=install]:has(+[hidden]),#benchClips [data-clip=install][hidden]+[data-clip=under]{grid-column:1/-1}
-#bench .benchSearch button[data-katalog="29d"]{border-color:#146049}
+#bench .benchSearch button:is([data-katalog="29d"],[data-katalog="29e"]){border-color:#146049}
 @media(max-width:1050px){
  #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
  #bench .benchSearch label{min-width:0;flex-basis:auto}
