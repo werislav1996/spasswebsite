@@ -6,6 +6,8 @@ import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {gepanzert,panzerwirkung} from './swiss-panzerwirkung.js'
 import {dachrouten,kanalZ,ausserhalbHof,randX,ladehalt} from './werkhof-plan.js'
 import {verzeichnis} from './werkhof-wellen.js'
+import {hofSicht} from './werkhof-sicht.js'
+import {freieSchussbahn} from './dienst-sicht.js'
 
 // Nord- und Südkolonnen schwenken hinter einer Blende ein.
 // Boote bleiben im Industriekanal hinter dem Waschplatz.
@@ -168,13 +170,16 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  }
  if(v.waffenausfall||Math.abs(v.x)>randX||land&&ausserhalbHof(v.x,v.z)||s.t<v.shot)return
  const a={x:v.x,y:v.box.high-.28,z:v.z},b=eyes(s.p)
- if(!clear(s,a,b,.03,true,v.id)){v.zielt=false;return}
+ if(!hofSicht(s,v,a,b,Infinity)){v.zielt=false;return}
  v.turret=face(a,b);v.pitch=Math.atan2(b.y-a.y,dist(a,b))
  if(!v.zielt){
+  if(!freieSchussbahn(s,v,a,b))return
   v.zielt=true;v.aim=b;v.bis=s.t+(v.kind==='tank'?1.75:1)
   sound(emit,'heavyWarn',a,'lmg');return
  }
  if(s.t<v.bis)return
+ // Der Wagen feuert auf den angekündigten Punkt, auch nach einem Ausweichschritt.
+ if(!freieSchussbahn(s,v,a,v.aim)){v.zielt=false;return}
  const schwer=v.kind==='tank'
  v.zielt=false;v.ausgeloest=s.t;v.shot=s.t+(schwer?3.4:v.kind==='apc'?1.05:1.8)
  emit({type:'hostile',id:schwer?'rocket':gepanzert(v)?'lmg':'carbine',pos:a,end:v.aim,time:s.t})

@@ -1,6 +1,7 @@
 // Jede Fahrt führt dieselben Figuren von ihrem ursprünglichen Sitz auf die Strasse.
 // Es gibt keinen Abgleich mit der Kamera und keine Ersatzbesatzung.
 import {abfahrtszeit} from './swiss-werktross.js'
+import {freieSicht,freieSchussbahn} from './dienst-sicht.js'
 import {notice} from './combat.js'
 import {truppBeschuss} from './swiss-bodentrupp.js'
 import {gepanzert,panzerwirkung,panzerstand,panzerDruck} from './swiss-panzerwirkung.js'
@@ -606,7 +607,7 @@ function sperrfeuer(s,v,e,src,dt,emit){
  if(d<8||d>(heli?154:schwer?181:116)||Math.abs(delta)>.13||s.t<(v.laden??0)){delete v.ziel;return}
  if(s.t<(v.suche??0))return
  v.suche=s.t+.1
- if(!clear(s,src,ziel,.03,false,v.id)||heli&&(
+ if(!freieSicht(s,src,ziel,false,v.id)||heli&&(
     Math.atan2(optik.y-src.y,dist(optik,src))<.11||!clear(s,optik,src,.03,false,v.id))){
   delete v.ziel;return
  }
@@ -617,6 +618,7 @@ function sperrfeuer(s,v,e,src,dt,emit){
  // Die eigene Sicherung kennt den Feuerauftrag. Das ist kein
  // Hinweis auf einen Schützen im geschützten Raum der Fernstation.
  const treffer=wall(s,start,vec(v.turret,v.pitch),len(start,v.ziel)+8,undefined,false,null,null,v.id)
+ if(!freieSchussbahn(s,e,start,treffer.at))return
  emit({type:'hostile',pos:start,end:treffer.at,time:s.t,attacker:e.id,id:schwer?'m82':'lmg',suppressing:true})
  if(treffer.body)emit({type:'impact',mat:treffer.body.mat,pos:treffer.at,force:schwer?9:4})
  v.laden=s.t+(schwer?4.98:heli?2.22:3.7);delete v.ziel
@@ -640,7 +642,7 @@ function gegenfeuer(s,v,dt,emit,feuern){
  if(bordziel(s,v,src,dt,emit,protokoll))return
  if(d>116||d<2||s.t<(v.suche??0))return
  v.suche=s.t+.083
- if(!clear(s,src,ziel,.03,false,gepanzert(v)?v.id:null)){delete v.ziel;return}
+ if(!freieSicht(s,src,ziel,false,gepanzert(v)?v.id:null)){delete v.ziel;return}
  const yaw=face(src,ziel),delta=angle(yaw-v.turret)
  v.turret+=clamp(delta,-.092,.092)
  v.pitch=Math.atan2(ziel.y-src.y,dist(src,ziel))
@@ -658,7 +660,9 @@ function gegenfeuer(s,v,dt,emit,feuern){
   start=add(src,vec(face(src,v.ziel),Math.atan2(v.ziel.y-src.y,dist(src,v.ziel))),panzer?4.34:3.93)
   if(!clear(s,src,start,.03,false,v.id)){delete v.ziel;return}
  }
- feuern(s,e,start,v.ziel,false,emit,{id:panzer?'m82':'lmg',damage:panzer?31:7,range:116,burst:1})
+ if(feuern(s,e,start,v.ziel,false,emit,{id:panzer?'m82':'lmg',damage:panzer?31:7,range:116,burst:1})===false){
+  delete v.ziel;return
+ }
  v.laden=s.t+(panzer?3.73:1.28);delete v.ziel
 }
 export function konvoiSchritt(s,dt,emit,injure,feuern){

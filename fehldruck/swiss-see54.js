@@ -69,7 +69,13 @@ export function wegeSee54(m,{P,W,L,N}){
   haus.inventar='telefonN15 werkbankN46 spindN82 regalS13 kabelS85'
   durchgang(haus,'W',haus.z,2.9);durchgang(haus,'E',haus.z,2.9)
   const fuss=P('Kontrollstiege',311,unten.vor.z,57,5),kopf=P('Stollenaustritt',311,oben.vor.z,60,5)
-  W(a,unten.einfahrt,3,'indoor');W(oben.einfahrt,b,3,'indoor')
+  // Beide Längswege liegen auf der Passstrasse. Deren Rampe trägt auch
+  // die Fussgänger. Als Indoor-Anstieg bekämen sie bei empore() eigene
+  // Stufen und Geländer mitten auf der Fahrbahn.
+  for(const [von,bis] of [[a,unten.einfahrt],[oben.einfahrt,b]]){
+   const e=W(von,bis,3,'walk')
+   e.nurWeg=e.aufPlatte=true
+  }
   abzweig([unten.vor,haus,fuss])
   W(fuss,kopf,2.65,'stairs')
   W(kopf,oben.vor,2.8,'indoor')

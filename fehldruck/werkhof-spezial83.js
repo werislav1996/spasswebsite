@@ -1,16 +1,16 @@
 // Rollen teilen die bestehenden Dienstprofile, Deckungs- und Trefferroutinen.
 // Spezialaktionen können durch Betäubung, Deckung oder den Verlust des
 // Bedieners ausfallen. Zeitangaben sind Simulationssekunden.
-import {eyes,dist,len,angle,clamp,face,clear,stand,sound,smokeFree} from './space.js'
 import {klettern84,elektronik84 as elektronik} from './werkhof-vorstoss84.js'
-import {netz83} from './werkhof-aussen83.js'
-import {lage83} from './werkhof-wellen.js'
 import {rolle85,schwimmen85} from './werkhof-verbaende85.js'
 import {aktiv85} from './werkhof-posten85.js'
+import {eyes,dist,len,angle,clamp,face,clear,stand,sound} from './space.js'
+import {hofSicht} from './werkhof-sicht.js'
+import {freieSchussbahn,freieSicht} from './dienst-sicht.js'
+export {sichtweite83} from './werkhof-sicht.js'
 import {ausserhalbHof} from './werkhof-plan.js'
 
 const melden=(h,t,m)=>{h.meldung=m;h.warnBis=h.zeit+t}
-const sichtbar=(s,a,b)=>clear(s,a,b)&&smokeFree(s,a,b)
 const rollen={
  pionier:'Pionier',sanitaeter:'Sanitäter',nachtsicht:'Nachtwache mit Restlichtverstärker',
  stoersender:'Störsender',drohne:'Drohnenoperator',sturmtrupp:'Sturmtrupp',mgtrupp:'MG-Trupp',
@@ -31,13 +31,6 @@ export function rolle83(h,e){
  }
  rolle85(e)
  e.max83=e.hp
-}
-export function sichtweite83(h,e,basis,t=Infinity){
- if(e.marke85>t)return basis+10
- if(e.typ==='nachtsicht'||e.typ==='luftjaeger')return basis
- if(lage83(h.plan,'Nebelwand'))return Math.min(18,basis)
- if(h.plan.nacht85||!netz83(h)&&(h.plan.totalausfall85||['Blackout','Stromausfall'].includes(h.plan.spezial)))return basis*.68
- return basis
 }
 
 // Freie, auch von oben geprüfte Landeplätze. Jeder führt zur nächsten
@@ -70,7 +63,12 @@ export function sinken83(s,e,dt){
  if(a.schwimmen85)return schwimmen85(s,e)
  if(a.einstieg84)return klettern84(s,e,dt)
  const u=clamp((s.t-a.start)/a.dauer)
- if(!e.hp||a.seil&&!s.hof.wagen.some(v=>v.id===a.heli&&v.hp))a.fall=true
+ if(e.hp&&a.seil&&!s.hof.wagen.some(v=>v.id===a.heli&&v.hp)){
+  delete e.hang83;delete e.gang
+  e.vy=0;e.probe=s.t+3
+  return
+ }
+ if(!e.hp)a.fall=true
  if(a.fall){
   a.tempo=(a.tempo||3.5)+9.81*dt
   e.y=Math.max(0,e.y-a.tempo*dt)
@@ -99,9 +97,9 @@ function helfer(s,e,dt,emit){
  const anlage=technik?s.hof.versorgung.bauten:s.enemies
  const gültig=b=>{
   if(technik)return elektronik.has(b.art)&&aktiv85(s.hof,b)&&b.rest&&!(b.ausBis83>s.hof.zeit)&&Math.abs(b.y-e.y)<1.3&&dist(e,b)<4.5&&
-   clear(s,eyes(e),{x:b.x,y:b.y+.86,z:b.z},.42)
+   freieSicht(s,eyes(e),{x:b.x,y:b.y+.86,z:b.z},false,null,.42)
   return b!==e&&b.hp>0&&b.hp<b.max83&&!b.escaped&&!b.resigned&&!b.burn&&!b.ko&&
-   len(e,b)<4.5&&clear(s,eyes(e),eyes(b))
+   len(e,b)<4.5&&freieSicht(s,eyes(e),eyes(b))
  }
  if(!e.hilfe83&&s.t>=(e.suche83||0)){
   e.suche83=s.t+.3
@@ -137,7 +135,7 @@ function stoeren(s,e,emit){
 function feuer(s,e,dt,emit,hurt){
  const typ=e.typ,mg=typ==='mgtrupp',drohne=typ==='drohne'
  const reichweite=mg?36:drohne?32:10
- const t=s.t
+ const t=s.t,b=eyes(s.p)
  if(!e.salven83){
   if(t<(e.pause83||0)||e.reload>t||e.wind||len(e,s.p)>reichweite||ausserhalbHof(e.x,e.z))return false
   e.pause83=t+.17
@@ -147,14 +145,18 @@ function feuer(s,e,dt,emit,hurt){
    if(!clear(s,a,hoch,.02))return false
    a.y=hoch.y
   }
-  if(!sichtbar(s,a,eyes(s.p)))return false
+  // Diese Salven lösen direkten Schaden aus. Eine intakte Scheibe
+  // zwischen Quelle und Ziel bleibt deshalb auf der ganzen Strecke dicht.
+  if(!hofSicht(s,e,a,b,reichweite,false)||!freieSchussbahn(s,e,a,b))return false
+  delete e.geraeusch
   const ab=t+(mg?1.3:drohne?1.65:.86)
   e.salven83={von:t,ab,schuss:ab,rest:mg?9:drohne?2:5,pos:a}
   sound(emit,drohne?'hofDrohne':mg?'heavyWarn':'scopeWarn',a,mg?'lmg':'rifle')
   melden(s.hof,1,drohne?'Drohnenanflug':mg?'MG in Stellung':'Flammenwerfer')
  }
- const q=e.salven83,b=eyes(s.p),a=q.pos
- if(len(e,s.p)>reichweite+1||!sichtbar(s,a,b)){
+ const q=e.salven83,a=q.pos
+ if(len(e,s.p)>reichweite+1||!hofSicht(s,e,a,b,reichweite+1,false)||
+    t>=q.schuss&&!freieSchussbahn(s,e,a,b)){
   delete e.salven83;e.pause83=t+1.1;return false
  }
  e.raise=t

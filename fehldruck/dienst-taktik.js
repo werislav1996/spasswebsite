@@ -3,6 +3,7 @@ import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {haende,gehfaehig} from './impact-pose.js'
 import {detach,reserved} from './dienst-wege.js'
 import {callGuard} from './dienst-einsatz.js'
+import {freieSicht,freieSchussbahn} from './dienst-sicht.js'
 import {armor,duty,emptyHanded,heldDuty,rank,role} from './dienst.js'
 import {add,angle,clamp,clear,dist,eyes,face,path,smokeFree,sound,stand,vec} from './space.js'
 import {breakables,floorAt} from './layout.js'
@@ -143,8 +144,8 @@ export function cover(s,e,emit){
     q.withdrawUntil>s.t||q.support?.until>s.t||!q.visible||!q.goal||q.ammo===0||
     emptyHanded(q)||!heldDuty(q,s)?.id||Math.abs(q.y-e.y)>.9)continue
   const d=dist(q,e)
-  if(d>=best||dist(q,s.p)>=heldDuty(q,s).range||!clear(s,eyes(q),eyes(e))||
-    !clear(s,eyes(q),eyes(s.p))||!smokeFree(s,q,s.p))continue
+  if(d>=best||dist(q,s.p)>=heldDuty(q,s).range||!freieSicht(s,eyes(q),eyes(e))||
+    !freieSicht(s,eyes(q),eyes(s.p))||!freieSchussbahn(s,q,eyes(q),eyes(s.p)))continue
   best=d;pair=q
  }
  if(pair){

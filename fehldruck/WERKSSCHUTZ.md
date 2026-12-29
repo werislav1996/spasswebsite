@@ -42,6 +42,10 @@ Für die beiden früheren Ansichten liest `tests/soldaten.py --vorher <Spielordn
 
 ## Verhalten im Spiel
 
+Wenn mehrere Wachen dasselbe Ziel verfolgen, übernimmt eine bewegliche Wache in der Nähe die Spitze. Die anderen rücken versetzt nach. Schilde gehen am Zugang vor, Funker und schwere Schützen bleiben weiter hinten. Fällt die Spitze aus oder bleibt sie hängen, kann eine andere Wache übernehmen. Getrennte Zugänge und Stockwerke haben jeweils eine eigene Spitze.
+
+Vor dem Schuss und bei jedem weiteren Schuss einer Salve prüft die Wache die Flugbahn. Läuft ein Kamerad vor die Mündung, hält sie das Feuer an und behält die Patrone. Bei Schrot genügt ein einziges gefährliches Korn. Rauch, Gas und eine geschlossene Tür verhindern die weitere Zielverfolgung. Ein bereits angekündigter erster Schuss kann noch die zuletzt anvisierte Stelle treffen.
+
 Eine Wache, die einen Kollegen am Boden findet, ruft Hilfe, geht zum Fundort und beugt sich zur Untersuchung hinunter. Eine zweite Wache kann die Gegenseite des Raums absuchen. Beim Verlust des Sichtkontakts kennen beide nur die letzte gemeldete Position. Auf dem Weg zu einem Geräusch können sie Wartungstüren am Riegel öffnen. Geschlossene Auftragstore behalten ihre Bedingungen.
 
 Kritisch verwundete Wachen können einen Kameraden zum Helfen bewegen. Er läuft zum Verletzten und zieht ihn rückwärts in Richtung Deckung. Ein Treffer, eine Kante oder ein Hindernis kann den Griff lösen. Bereits ausgeschaltete Figuren werden dabei nie wieder aufgerichtet. Ein Schildträger kann sich vor einen nachrückenden Kollegen stellen. Treffer werden direkt an seiner ausgerichteten Schildfläche geprüft.
@@ -90,6 +94,8 @@ In `dienst-wege.js` wählen `deployReserve`, `prepareVilla` und `villaReserve` v
 Bei der Liftfahrt in `assignments.js` prüfen `towerEvents` und `einsatzbereit` die Verfügbarkeit der bereits anwesenden Schützen. Die linke und rechte Warnung werden jeweils einmal verbraucht. Bei Betäubung, Nachladen, Entwaffnung, leerer Waffe, Rauch oder einer versperrten Schussbahn unterbleibt der jeweilige Schuss. `tests/sondereinsaetze.mjs` bei `checkExit` prüft Tod in der Kabine, Rückkehr vor die Türöffnung, erneutes Laden zwischen den beiden Warnungen, beide Kopierer und den Durchbruch mit leerem Magazin. Der erste stationäre Schaden auf Normal trat 1,317 s nach dem passierbaren Türspalt ein. Beide Kopierer waren mit und ohne Fokus unverletzt erreichbar.
 
 ## Sicherung der Räume
+
+Im **Güterhafen** und **Banktresor** durchsucht eine Wache den Raum der letzten Sichtung. Die zweite sichert, wenn erreichbar, den Ausgang oder die eigene Schwelle. Im **Réduit** sichern Nachrücker bevorzugt die Treppe. In **Schwarzer Himmel** teilen sie sich die Zugänge am Flugplatz. An der **Teufelsbrücke** hat der Posten auf der Felsbank bereits auf Patrouille Fernsicht. Sein Warnsignal lässt Zeit, hinter die Brüstung zu gehen.
 
 Auf 18 hält die Streife den Empfang, während der zweite Schütze durch die Loge oder die Technik kommt. Auf 19 kann er im Gang zwischen den Regalen verschwinden. Gegenüber der Kabine auf 20 stehen ein Schild und zwei Schützen bereits hinter der geschlossenen Tür. Die einsatzfähigen Schützen zielen bei freier Bahn auf den Rahmen. Bis 0,9 Sekunden Weltzeit nach dem begehbaren Türspalt bleibt Zeit zum Schritt hinter einen Kopierer. Der Funker auf 18 meldet die tatsächlich beobachtete Route durch Loge, Technik oder über den roten Teppich. Ein bestätigter früher Alarm schickt die vorhandene Reserve zum Ostaufgang, sobald der Weg aus dem Lift frei ist. Ohne früheren Alarm lässt sich die Verlegung durch Unterbrechen des Funkspruchs in der Direktion verhindern. Der Bruch des Westfensters ist für die nahe Streife hörbar. Sie kann den Tisch durch das benachbarte Büro umgehen. Der Dachschütze sucht nach dem ersten Schuss eine zweite erreichbare Stellung. Der Westaufgang bleibt frei von dieser Verstärkung. Die Posten am Lift zählen weiterhin nicht als Entdeckung.
 
@@ -181,6 +187,19 @@ Der Auswurf nutzt getrennte Ringspeicher für 58 Hülsen und 14 Magazine. Nach d
 Der Spiegelpass nutzt ein gemeinsames Ziel mit 384 × 240 Pixeln. Er läuft höchstens alle 120 Millisekunden Spielzeit und nur bei sichtbarer Wasserfläche. Die Spiegelkamera schneidet die Welt unterhalb des Asphalts ab. Während des Zusatzpasses ist die Regengruppe ausgeblendet. Bei Touch-Bedienung mit grobem Zeiger und auf der niedrigen Grafikstufe bleiben Wellen und Glanz ohne weitere Weltdarstellung erhalten. Jede der 18 Scheiben im Druckhaus folgt dem zugehörigen Schadenseintrag.
 
 ## Wiederholbare Prüfungen
+
+### Sicht, Feuer und gemeinsames Vorrücken
+
+Im Verzeichnis `fehldruck` prüft `node tests/gegner-matrix.mjs` den Start und eine Begegnung auf jeder Karte. Mit einer Kennung wie `swiss10` oder `port` als Argument lässt sich eine Karte einzeln prüfen. Nach dem Start folgt eine kontrollierte Begegnung an einem echten Posten mit einem Kameraden in der Schusslinie, Rauch, Gas und erneuter freier Sicht.
+
+Auf Leicht, Normal und Schwer laufen Start und Begegnung mit 15, 20, 24, 30, 45, 50, 60, 75, 90, 100, 120, 144, 165 und 240 simulierten Bildern pro Sekunde. Die Spielschritte bleiben wie im Hauptprogramm bei 120 Hz. Die Begegnung läuft zusätzlich mit 30 und 60 KI-Schritten pro Sekunde. Die Tests messen keine Grafikleistung. Für die vollständigen Wege gibt es eigene Eingabefahrten.
+
+```sh
+node tests/dienst-vorstoss.mjs
+node tests/dienst-feuerpause.mjs
+node tests/dienst-zugaenge.mjs
+node tests/swiss-werktross.mjs
+```
 
 ### Bewegungs- und Sichtprotokoll
 

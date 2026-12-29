@@ -1,8 +1,9 @@
 // Dieselben drei Kennungen vom Vorfeld über den Sitz bis unter das Hallendach.
 // Die erste Fahrt endet an der Stopplinie. Ab da bewegt sich jeder
 // einzeln entlang der Betriebsstrasse, auch nach einem früheren Nothalt.
-import {clamp,clear,angle,dist,face,len,stand} from './space.js'
+import {clamp,angle,dist,face,len,stand} from './space.js'
 import {sitz,vorOrt} from './swiss-fuhrpark.js'
+import {freieSicht,freieSchussbahn} from './dienst-sicht.js'
 import {ausP2} from './swiss-luftdienst.js'
 import {tore} from './swiss-schattenried-feld.js'
 
@@ -153,7 +154,7 @@ export function truppBeschuss(s,v,e,src,dt,emit,log){
  // Erst die wirkliche Sichtstrecke bis zum Trupp prüfen. Der Senderumpf
  // wird übersprungen, der Dienstwagen schützt dagegen ausgestiegene Personen.
  const ziel=wagen?{...p,y:2.68}:p
- if(!clear(s,src,ziel,.09,false,v.id))return
+ if(!freieSicht(s,src,ziel,false,v.id,.09)||!freieSchussbahn(s,e,src,ziel))return
  emit({type:'hostile',pos:src,end:ziel,time:s.t,attacker:e.id,id:'lmg',suppressing:true})
  emit({type:'impact',pos:ziel,mat:wagen?'metal':'stone',force:5})
  log(s,v.id,'Angriff auf B'+(index+1),ziel,e.id)

@@ -117,11 +117,19 @@ for(const cancel of [false,true]){
  assert(e.rescuedBy==null&&q.assisting==null&&e.hp>0)
  if(!cancel)assert(events.some(a=>a.action==='sheltered')&&e.z<53)
 }
-{
+for(const art of ['frei','rauch','gas']){
  const {s,e,q,emit,events,run}=fixture()
  injure(s,e,999,eyes(e),'pistol',emit,{ko:true})
  Object.assign(q,{state:'patrol',checkBody:0,visible:false,yaw:0})
  Object.assign(s.p,{x:2,z:61})
+ if(art!=='frei'){
+  const ort={x:e.x,y:e.y+.6,z:e.z,until:s.t+.4}
+  if(art==='gas')s.fireZones=[{...ort,kind:art}]
+  else s.clouds.push({...ort,rauch:true})
+  run(12)
+  assert(q.checkBody>s.t&&!e.found&&!events.some(a=>a.action==='examine'),art)
+  run(102)
+ }
  run(94)
  assert(e.found&&q.examKneel!=null&&events.some(a=>a.action==='examine'))
  run(169);assert(q.sweptAt&&q.state==='search')
@@ -196,14 +204,21 @@ for(const alt of [false,true])for(const damage of [9,GUNS.flamer.damage]){
 }
 for(const i of [2,8])for(const blocked of [false,true]){
  const {s,e,fire,events,emit}=fixture(i,-1)
+ s.w.slots[0]=makeGun('taser');s.w.slot=0
  s.p.z=56.75;s.p.pitch=-.28;s.enemies[0].x=12
  if(blocked)e.shield=[1,1]
  fire('taser',false,0,11)
  assert.equal(e.hp,85)
  for(let j=0;j<20&&s.projectiles.length;j++){s.t+=dt;fly(s,dt,emit)}
- assert.equal(events.filter(a=>a.type==='contacts').length,1)
- if(i===8||blocked)assert(e.hp>0&&!e.ko)
- else assert(e.ko&&s.stats.kills===0&&s.stats.ko===1)
+ const kontakte=events.filter(a=>a.type==='contacts'),schutz=i===8||blocked
+ assert.equal(kontakte.length,1)
+ assert.equal(kontakte[0].blocked,schutz)
+ assert(!e.ko&&s.stats.ko===0)
+ assert.equal(s.draht53?.length||0,schutz?0:1)
+ // Erst der Folgeimpuls über einen verbundenen Kontakt löst das K.o. aus.
+ step(s,{alt:true},dt,emit)
+ if(schutz)assert(e.hp>0&&!e.ko&&s.stats.ko===0)
+ else assert(e.ko&&s.stats.kills===0&&s.stats.ko===1&&s.draht53.length===0)
 }
 {
  const {s,e,emit}=fixture()

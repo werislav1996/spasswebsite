@@ -139,6 +139,9 @@ export function plan(seed,n){
  const kombi=n>=50?[17,18,20,21,22,23,24].filter(k=>sonderlagen[k][0]!==spezial):[]
  const [zweite='',,weiter=[]]=kombi.length?sonderlagen[kombi[zahl(seed,n,12)%kombi.length]]:[]
  const spitze=[...erster,...weiter]
+ // In Welle fünf sind zwei Schildpaare eingeteilt. Jede Front
+ // schickt ihr eigenes Paar durch denselben Eingang.
+ if(n===5)spitze.push('shield','breach')
  // Die erste Paarung zeigt den Charakter des Angriffs. Im Kreuzfeuer
  // stehen die zwei Beobachter auf verschiedenen Fronten.
  for(const id of spitze){
@@ -180,18 +183,26 @@ export function platz(p,k){
  const id=p.bastion&&k===Math.floor(2*p.menge/3)?'boss':pflicht[k]||pool[r%pool.length]
  const paar=Math.floor(k/2),seite=paar%fronten.length,relais=id==='rueckeroberer'
  const front=id==='schwimmer'?'Süd':relais&&k<4?fronten[k%fronten.length]:fronten[seite]
- // Jedes Paar teilt sich auf. Die nächste Gruppe derselben Seite nimmt
+ // Paare ohne Schild teilen sich auf. Die nächste Gruppe derselben Seite nimmt
  // die beiden weiteren Gassen. Kein Zustand wächst mit der Wellengrösse.
  const gruppe=Math.floor(paar/fronten.length)
+ const schildpaar=p.spezial==='Türsturm'&&pflicht[2*paar]==='shield'&&pflicht[2*paar+1]==='breach'
+  ||pflicht[2*paar]==='bastionsschild'&&pflicht[2*paar+1]==='sprenger'
  const kanal=p.kanal85&&gruppe%3===0&&(front==='Ost'||front==='Süd')
- const weg=relais?0:kanal?2:n<=4?k%2:(zahl(seed,n,seite+5)+2*gruppe+k%2)%routen[front].length
+ const weg=relais?0:kanal?2:n<=4?k%2:(zahl(seed,n,seite+5)+2*gruppe+(schildpaar?0:k%2))%routen[front].length
  const sturm=relais||['pionier','sturmtrupp','sprenger','bastionsschild','luftjaeger','schwimmer'].includes(id)||p.spezial==='Türsturm'&&['shield','breach'].includes(id)
  const tunnel=kanal||lage83(p,'Untergrund')&&(front==='Ost'||front==='Süd')&&weg===2
- const steg=!relais&&!['fallschirm','schwimmer','luftjaeger','mechaniker'].includes(id)&&!fern(id)&&!tunnel&&(p.spezial==='Gewitterfront'&&k%3===0||lage83(p,'Dachsturm')&&k%3!==2)
+ // Bei der zweiten Sonderlage entscheidet der Schild für beide, ob
+ // der Trupp über den Steg oder am Boden vorrückt.
+ const spur=schildpaar?2*paar:k
+ const steg=!relais&&!['fallschirm','schwimmer','luftjaeger','mechaniker'].includes(id)&&!fern(id)&&!tunnel&&(p.spezial==='Gewitterfront'&&spur%3===0||lage83(p,'Dachsturm')&&spur%3!==2)
  const sabotage=!fern(id)&&!['radio','boss','mgtrupp','drohne','flammen','nachtsicht','mechaniker','beobachter','operator','kommandeur','elektroniker'].includes(id)&&(sturm||tunnel||id==='fallschirm'||k%3===0||k===1)
  // Paarnummern erlauben eine gemeinsame Funkfreigabe trotz zeitlich
  // versetzter Eintritte. Die Sicherung hat keine eigene Sturmleiter.
  const trupp84=n>=9?paar:null
- const leiter84=!relais&&n>=15&&sabotage&&!steg&&!tunnel&&(id==='pionier'||id==='breach'||id==='sturmtrupp'||k%7===0&&id!=='shield')
- return {id,front,weg,sabotage,sturm,steg,platz:(r>>>12)%5,trupp84,leiter84}
+ const leiter84=!relais&&n>=15&&sabotage&&!steg&&!tunnel&&!schildpaar&&(id==='pionier'||id==='breach'||id==='sturmtrupp'||k%7===0&&id!=='shield')
+ // Erst hinter dem letzten Podest fächert das Paar auf. Beide Seiten
+ // des Kerns bleiben erreichbar, auch wenn der Schild dort stehen bleibt.
+ const platz=schildpaar?(id==='shield'||id==='bastionsschild'?0:4):(r>>>12)%5
+ return {id,front,weg,sabotage,sturm,steg,platz,trupp84,leiter84,...(schildpaar?{schildpaar:paar+1}:{})}
 }

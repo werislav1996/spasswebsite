@@ -52,6 +52,32 @@ function zurueck(s,e){
  e.heardUntil=s.t+2.3
  delete e.evidence;delete e.klinke;delete e.zugang;delete e.wegGesperrt
 }
+// Im Réduit und am Flugplatz durchsucht eine Wache den letzten
+// Sichtort. Nachrücker besetzen verschiedene zugängliche Abzweige.
+function gemeinsam(s){return s.sw.n===8||s.sw.n===10}
+function belegt(s,e,p){
+ return gemeinsam(s)&&s.enemies.some(o=>o!==e&&o.hp&&!o.drillAbsent&&!o.escaped&&!o.resigned&&
+  o.spur?.suche?.ende>s.t&&len(o.spur.suche.ziel||o,p)<1.32)
+}
+function zugang(s,e,h){
+ const m=karte(s.op),k=naechster(m,e,s)
+ if(!k)return
+ let ziel,best=Infinity
+ for(const [j] of m.links[k.i]){
+  const p=m.points[j],tor=p.door!=null,treppe=Math.abs(k.y-p.y)>.34
+  if(tor&&gesperrt(s,p.door))continue
+  // Die nächste Wegmarke kann am anderen Ende einer Halle liegen.
+  // Nur den Ansatz des Weges belegen, neben der Tür bzw. am Treppenfuss.
+  const a=face(k,p),abstand=treppe?-.65:Math.min(3.6,dist(k,p)-(tor?1.2:0))
+  for(const seite of [1,-1]){
+   const ort=add(add(pos(k),vec(a),abstand),vec(a+Math.PI/2),seite*(treppe?2.1:1.16))
+   const d=len(ort,e),wert=d-(treppe&&s.sw.n===8?7:tor?5:0)
+   if(d>5.2||wert>=best||len(ort,h)<1.95||belegt(s,e,ort)||!gang(s,e,ort))continue
+   best=wert;ziel=ort
+  }
+ }
+ return ziel
+}
 function umsehen(s,e,a){
  const m=karte(s.op),q=a.suche,v=a.richtung??face(e,a.hinweis),k=naechster(m,e,s)
  // Zuerst den letzten Laufsinn und einen angrenzenden realen Durchgang
@@ -60,14 +86,14 @@ function umsehen(s,e,a){
  if(k)for(const [j] of m.links[k.i]){
   const p=m.points[j]
   if(len(e,p)>5.2||len(e,p)<.61||p.door!=null&&gesperrt(s,p.door)||!gang(s,e,p,p.door))continue
-  kandidaten.push(p)
+  if(!belegt(s,e,p))kandidaten.push(p)
  }
  kandidaten.sort((b,c)=>Math.abs(angle(face(e,b)-v))-Math.abs(angle(face(e,c)-v)))
  if(q.runde===0&&kandidaten.length)return pos(kandidaten[0])
  const seite=(e.id+q.runde)%2?-1:1
  for(const turn of [1.23*seite,-1.23*seite,2.4*seite,0]){
   const p=add(pos(q.ort),vec(v+turn),2.91)
-  if(gang(s,e,p)&&len(p,e)>.84)return p
+  if(gang(s,e,p)&&len(p,e)>.84&&!belegt(s,e,p))return p
  }
 }
 function untersuchen(s,e,a,dt,emit,order){
@@ -96,7 +122,8 @@ export function verfolgen(s,e,dt,emit,order){
  const t=s.t
  if(e.visible||e.wind||e.withdrawUntil>t||e.reload>t||!['inspect','search','combat'].includes(e.state)||
     e.state==='combat'&&t-e.lastSeen<.5||e.examining!=null&&e.examUntil>t)return false
- if(e.einsatz&&e.dispatch&&(!e.spur?.sicht||t-e.spur.sicht.t>3)&&!e.spur?.marsch){
+ if(e.einsatz&&e.dispatch&&(!e.spur?.sicht||t-e.spur.sicht.t>3)&&!e.spur?.marsch&&
+    !(gemeinsam(s)&&e.spur?.suche?.sichern&&e.spur.suche.ende>t)){
   e.state='patrol';e.think=0;e.route=[]
   return false
  }
@@ -120,7 +147,21 @@ export function verfolgen(s,e,dt,emit,order){
  if(r.sichern||e.zugang&&erreicht(s,e,e.zugang,.56)||t>r.frist||t-r.fortschritt>5.4){
   ankunft(s,e,a,true);return true
  }
- order(s,e,h,e.shield?2.18:e.sw.rolle==='heavy'?1.84:e.spotted?3.26:2.72,dt,emit)
+ if(gemeinsam(s)&&h.art==='sight'&&len(e,h)>2&&len(e,h)<7&&s.enemies.some(o=>
+    o!==e&&o.hp&&!o.board&&!o.drillAbsent&&!o.resigned&&!o.escaped&&o.stun<=t&&
+    o.spur?.hinweis?.art==='sight'&&Math.abs(o.spur.hinweis.t-h.t)<2&&len(o.spur.hinweis,h)<2&&
+    (o.spur.marsch&&!o.spur.marsch.sichern||o.spur.suche?.ende>t&&!o.spur.suche.sichern)&&len(o,h)<1.95)){
+  ankunft(s,e,a,true)
+  a.suche.ziel=zugang(s,e,h)
+  return true
+ }
+ order(s,e,h,e.shield?2.18:e.sw.rolle==='heavy'?1.84:e.spotted?3.26:2.72,dt,emit,fortschritt)
+ return true
+}
+// Die Route steht erst nach dem gemeinsamen Vorrücken fest.
+function fortschritt(s,e,h){
+ const r=e.spur?.marsch,t=s.t
+ if(!r)return
  if(r.frist==null||len(e,r.von)>.65){
   let dauer=0,vor=e
   for(const p of e.route){
@@ -136,7 +177,6 @@ export function verfolgen(s,e,dt,emit,order){
   r.frist??=t+Math.min(240,Math.max(dauer,len(e,h)/1.1)+8)
   e.until=r.frist
  }
- return true
 }
 
 // Altspeicher ohne Spur bleiben gültig. Eine neu gespeicherte Suche

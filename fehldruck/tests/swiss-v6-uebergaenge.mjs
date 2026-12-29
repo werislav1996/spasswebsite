@@ -57,6 +57,13 @@ for(const n of folge){
   probe('Tür',d.name,a,b,Math.max(0,Math.min(.25,Math.max(d.w,d.d)/2-.4)),d)
  }
  for(const w of m.ways)if(w.kind==='stairs'&&w.a.y!==w.b.y)probe('Treppe',w.a.name+' → '+w.b.name,w.a,w.b,Math.min(.56,w.w*.5-.43))
+ // Die beiden Zugänge zur Passwerkstatt folgen der Fahrbahnrampe.
+ // Mit denselben drei Spuren, Haltungen und Richtungen wie zuvor prüfen.
+ if(n===7)for(const [von,bis] of [['Obere Galerie','Pannenbucht · Strasse'],['Wartungsnische · Strasse','Wendeplatz']]){
+  const w=m.ways.find(e=>e.a.name===von&&e.b.name===bis)
+  assert.equal(w?.kind,'walk',von+' → '+bis)
+  probe('Passstrasse',von+' → '+bis,w.a,w.b,.56)
+ }
  for(const {x,z,r,quer,w,h} of m.portale){
   const a={x,y:r.y,z},b={...a},axis=quer?'z':'x'
   a[axis]-=.56;b[axis]+=.56
@@ -71,5 +78,6 @@ assert.deepEqual(gesperrt,[])
 if(!process.argv[3]){
  assert.equal(ergebnis.filter(q=>q.art==='Tür').length,127)
  // Mit der Kontrollstiege und den neuen Läufen in der Fahrzeughalle.
- assert.equal(ergebnis.filter(q=>q.art==='Treppe').length,154)
+ assert.equal(ergebnis.filter(q=>q.art==='Treppe').length,152)
+ assert.equal(ergebnis.filter(q=>q.art==='Passstrasse').length,2)
 }

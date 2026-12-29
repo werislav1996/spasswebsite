@@ -3,6 +3,11 @@
 import {angle,clamp,dist,face,move,clear,eyes,stand,sound} from './space.js'
 import {floorAt} from './layout.js'
 import {startAid} from './dienst-hilfe.js'
+import {einsatzbereit,gehfaehig} from './impact-pose.js'
+import {feldposten} from './dienst.js'
+import {aktiv} from './schwer.js'
+import {freieSicht} from './dienst-sicht.js'
+import {hofSicht,horchen} from './werkhof-sicht.js'
 import {hqEtagen,aggregat} from './werkhof-plan.js'
 import {aktiv85} from './werkhof-posten85.js'
 import {hausroute} from './werkhof-wege81.js'
@@ -116,12 +121,16 @@ function sammeln(s,e,emit){
  if(s.t<(e.funk84||0)||dist(e,aggregat)>24)return false
  e.funk84=s.t+.25
  const partner=s.enemies.find(q=>q!==e&&lebend(q)&&q.trupp84===e.trupp84&&!q.freigabe84&&q.front===e.front&&
-   !q.haus&&!q.dach&&!q.hang83&&!q.anlauf84&&Math.abs(e.y-q.y)<.25&&dist(e,q)<9)
+   !q.haus&&!q.dach&&!q.hang83&&!q.anlauf84&&!q.burn&&q.stun<=s.t&&einsatzbereit(q)&&
+   q.assisting==null&&q.rescuedBy==null&&Math.abs(e.y-q.y)<.25&&dist(e,q)<9)
  if(!partner)return false
  const h=s.hof
  e.signalAt=s.t;e.sammeln84=s.t+.57
  partner.freigabe84=true
- if(!partner.shield&&partner.kind==='guard'&&!partner.auftrag)partner.deckt84=s.t+2.3
+ if(!partner.shield&&partner.kind==='guard'&&!partner.auftrag){
+  partner.deckt84=s.t+2.3
+  partner.sicherung84={x:e.x,z:e.z}
+ }
  if(!(h.funk84>h.zeit)){
   h.funk84=h.zeit+6
   melden(s,'Zangenangriff · '+e.front,1.55)
@@ -130,12 +139,35 @@ function sammeln(s,e,emit){
  e.walk=e.wind=0
  return true
 }
+export function abstandTempo(s,e,a,tempo){
+ // Auf schmalen Podesten und in Türrahmen hintereinander abbiegen.
+ // Nur die eigene Spur zählt, ein anderer Stock bleibt unabhängig.
+ const dx=Math.sin(a),dz=-Math.cos(a)
+ for(const q of s.enemies){
+  if(q===e||Math.abs(e.y-q.y)>.56||Math.abs(e.x-q.x)>1.55||Math.abs(e.z-q.z)>1.55||
+    !aktiv(s,q)||!gehfaehig(q))continue
+  const x=q.x-e.x,z=q.z-e.z,vor=x*dx+z*dz,quer=Math.abs(x*dz-z*dx)
+  if(vor<=0||vor>1.42||quer>=.80)continue
+  if(Math.cos(a-(q.travelYaw??q.yaw))<.4&&e.generation<q.generation)continue
+  // Ein stehender Posten darf keinen dauerhaften Stau erzeugen.
+  if(q.walk<.1&&e.fest)continue
+  // In einer Kurve die Bremse mit wachsendem Seitenabstand lösen.
+  // Ein einzelner Takt an der Spurgrenze darf keinen Vollhalt auslösen.
+  const frei=Math.max(0,Math.hypot(vor,quer)-.77)
+  const vorbei=clamp((quer-.34)/.46)
+  tempo=Math.min(tempo,frei*(e.haus?4:10)+tempo*vorbei*vorbei)
+ }
+ return tempo
+}
+function siehtSpieler(s,e){
+ return hofSicht(s,e,eyes(e),eyes(s.p),feldposten[e.profil]?.range||29)
+}
 function bewegen(s,e,q,dt,tempo,rueckwaerts=false){
  const a=face(e,q)
- const ziel=rueckwaerts?face(e,s.p):a
+ const ziel=rueckwaerts?face(e,q.blick):a
  e.yaw+=clamp(angle(ziel-e.yaw),-dt*5,dt*5)
  const x=e.x,z=e.z
- const schritt=Math.min(dist(e,q),tempo*dt)
+ const schritt=Math.min(dist(e,q),abstandTempo(s,e,a,tempo)*dt)
  move(s,e,Math.sin(a)*schritt,-Math.cos(a)*schritt,.33)
  e.walk=dt?Math.hypot(e.x-x,e.z-z)/dt:0
  if(e.walk>.1)e.travelYaw=a
@@ -152,7 +184,7 @@ function angriffAufPosten(s,e,dt){
   for(const b of h.versorgung.bauten){
    if(!elektronik84.has(b.art)||!aktiv85(h,b)||b.rest<=0||b.ausBis83>h.zeit||Math.abs(b.y-e.y)>.25)continue
    const r=dist(b,e)
-   if(r>=d||!clear(s,eyes(e),{x:b.x,y:b.y+.8,z:b.z},.36))continue
+   if(r>=d||!freieSicht(s,eyes(e),{x:b.x,y:b.y+.8,z:b.z},false,null,.36))continue
    e.ziel84=b;d=r
   }
   if(e.ziel84)e.zugriff84=s.t+2.6
@@ -175,16 +207,22 @@ function rueckzug(s,e,dt,emit){
   return bewegen(s,e,e.rueck84,dt,1.7,true)
  }
  if(e.zurueck84||e.haus||e.dach||e.anlauf84||e.y!==0||e.kind!=='guard'||e.hp>.37*e.max83||
-    e.impact?.posture==='ground'||e.assisting!=null||e.rescuedBy!=null||dist(e,s.p)<5)return false
+    e.impact?.posture==='ground'||e.assisting!=null||e.rescuedBy!=null)return false
+ // Nur die letzte wahrgenommene Richtung merken. Ein verdeckter
+ // Seitenwechsel darf weder Rückweg noch Blick der Wache verraten.
+ const sicht=siehtSpieler(s,e)
+ if(sicht&&dist(e,s.p)<5)return false
+ const quelle=sicht?s.p:e.geraeusch?.bis>s.t?e.geraeusch:e.lastEdge||aggregat
+ const blick={x:quelle.x,z:quelle.z}
  e.zurueck84=true
  // Rückwärts zu einer nahen Sicherung, sonst aus dem Sichtfeld des
  // Angreifers heraus. Nur ein kurzer Rückzug je Gegner, keine Endlosschleife.
  const partner=s.enemies.find(b=>b!==e&&lebend(b)&&b.front===e.front&&Math.abs(e.y-b.y)<.2&&
-  dist(e,b)<5.4&&dist(e,b)>1.3&&dist(b,s.p)>dist(e,s.p)&&clear(s,eyes(e),eyes(b)))
- const winkel=partner?face(e,partner):face(s.p,e)
+  dist(e,b)<5.4&&dist(e,b)>1.3&&dist(b,blick)>dist(e,blick)&&freieSicht(s,eyes(e),eyes(b)))
+ const winkel=partner?face(e,partner):face(blick,e)
  for(const d of [0,.6,-.6]){
   const r=partner?Math.min(3,dist(partner,e)-.8):3
-  const q={x:e.x+r*Math.sin(winkel+d),z:e.z-r*Math.cos(winkel+d),y:0,bis:s.t+2.1}
+  const q={x:e.x+r*Math.sin(winkel+d),z:e.z-r*Math.cos(winkel+d),y:0,bis:s.t+2.1,blick}
   if(!stand(s,q.x,0,q.z)||floorAt(q.x,q.z,.05,s)!==0||!clear(s,eyes(e),eyes(q)))continue
   e.rueck84=q;sound(emit,'radio',e)
   return bewegen(s,e,q,dt,1.7,true)
@@ -205,10 +243,17 @@ export function trupp84(s,e,dt,emit){
  }
  if(rueckzug(s,e,dt,emit))return true
  if(e.typ==='techniker'&&!e.anlauf84&&!(s.t<e.suche83)&&angriffAufPosten(s,e,dt))return true
- if(e.deckt84>s.t&&!e.auftrag&&!e.sicht&&!clear(s,eyes(e),eyes(s.p),.03,true)){
-  e.wind=e.walk=0;e.yaw+=clamp(angle(face(e,s.p)-e.yaw),-dt*5,dt*5)
-  e.raise=s.t
-  return true
+ if(e.deckt84>s.t&&!e.auftrag){
+  e.sichtung=0
+  if(!siehtSpieler(s,e)){
+   e.sicht=e.visible=false;e.wind=e.walk=0
+   if(horchen(s,e,dt))return true
+   const ort=e.lastEdge||e.sicherung84||aggregat
+   e.yaw+=clamp(angle(face(e,ort)-e.yaw),-dt*5,dt*5)
+   e.raise=s.t
+   return true
+  }
+  delete e.deckt84;delete e.sicherung84
  }
  return sammeln(s,e,emit)
 }

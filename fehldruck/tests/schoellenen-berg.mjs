@@ -1,8 +1,9 @@
 // node tests/schoellenen-berg.mjs [fahrt|wechsel]
 // Durchgehend mit step() ab dem Portal. Der Beobachter prüft den wirklichen
-// Wagen. Ein Funker am Brückenkopf bekommt Zeit für seine reguläre Meldung.
+// Wagen. Nach einem Nothalt ist seine Parkposition in der Kehre begehbar.
 import assert from 'node:assert/strict'
-import {newGame} from '../mission.js'
+import {newGame,focus} from '../mission.js'
+import {GUNS} from '../weapons.js'
 import {karte,untergrund} from '../swiss-karte.js'
 import {wegAchse} from '../swiss-roehren.js'
 import {achse,ausstieg,fahrzeugMasse} from '../swiss-fuhrpark.js'
@@ -43,21 +44,36 @@ function fahrt(not){
  let strecke=0,maximal=0,besuch=false,schritte=0,ausfall=0
  const lauf=spielen(s,1,()=>{},{
   leitweg,
-  zuFuss(s,i,tick){
+  zwischenhalt({z,lauf,tick,nach}){
+   if(not&&z===N.Kehre)assert(dist(s.p,z)<1&&Math.abs(s.p.y-z.y)<.25,'Freie Mitte der Kehre')
+   if(!not||z!==N.Brückenansatz)return
+   // Der Brückenalarm startet R2 schon vor der Felsbank. Für die längere
+   // Schusslinie das FG 42 am Brückenansatz regulär gegen das SG 550 tauschen.
+   const fach=m.auslagen.find(f=>f.raum===z.name&&f.waffe==='fg42')
+   const ziel={...fach,y:fach.y+.106},gewehr=s.items[fach.id]
+   lauf({x:fach.x,z:fach.z-1.36,y:fach.boden},.1)
+   tick({slot:2})
+   for(let j=0;j<130;j++)tick(nach(ziel))
+   assert.equal(focus(s)?.key,fach.id)
+   tick({...nach(ziel),use:true})
+   assert.equal(s.w.slots[2],gewehr)
+   lauf(z,.18)
+  },
+  zuFuss(s,i){
    const p=s.p
-   if(p.x>55&&p.x<133&&!v.start){
-    i.pressed=i.fire=false
-    if(not)i.reload=s.w.slots[s.w.slot].mag<12
-   }
+   if(!v.start&&p.x<133&&(p.x>55||not&&s.w.slots[s.w.slot].id==='fg42'))i.pressed=i.fire=false
    if(!not||v.zustand!=='unterwegs'||!v.hp)return
-   // Mit der MP5 erst in Reichweite sprinten. Fokus verschafft genug
-   // Zeit, damit R2 noch vor der Kehre zum Stehen kommen kann.
-   if(v.x>=196){
+   // Im Fokus heranlaufen, vor Erreichen der Schussweite anlegen und
+   // zwischen den Einzelschüssen den Rückstoss abklingen lassen.
+   assert.equal(s.w.slots[s.w.slot].id,'fg42')
+   const d=dist(p,v),reichweite=GUNS.fg42.range
+   if(d>reichweite+5){
     i.slow=v.x<211
     Object.assign(i,{aim:false,fire:false,pressed:false,sprint:true,dx:angle(Math.PI/2-p.yaw),dy:-p.pitch,x:0,z:1})
    }else{
-    Object.assign(i,{dx:angle(face(p,v)-p.yaw),dy:Math.atan2(v.y+.86-eyes(p).y,dist(p,v))-p.pitch,
-     x:0,z:0,aim:true,fire:true,pressed:tick%10===0})
+    const schuss=d<=reichweite&&s.t-s.w.last>=.26
+    Object.assign(i,{dx:angle(face(p,v)-p.yaw),dy:Math.atan2(v.y+.86-eyes(p).y,d)-p.pitch,
+     x:0,z:0,aim:true,fire:schuss,pressed:schuss})
    }
   },
   nachTakt(s){
@@ -106,9 +122,24 @@ function wechsel(modus){
  if(modus)leitweg.splice(leitweg.indexOf('Obere Galerie')+1,0,'Messkanzel','Steig','Grat')
  else leitweg.splice(leitweg.indexOf('Kanzel')+1,0,'Felsweg','Messkanzel')
  const offen=new Set(leitweg.slice(leitweg.indexOf('Steinbrücke'),-1))
- const lauf=spielen(s,modus,()=>{},{leitweg,nachTakt(s){
-  for(const name of offen)if(dist(s.p,N[name])<1&&Math.abs(s.p.y-N[name].y)<.25)offen.delete(name)
- }})
+ const lauf=spielen(s,modus,()=>{},{leitweg,
+  zwischenhalt({z,lauf}){
+   if(z!==N.Kehre)return
+   // Bei regulärem Halt steht R2 auf dem Mittelpunkt. Vom Brückenkopf
+   // aus bis zum tatsächlichen Ausstieg auf der Beifahrerseite gehen.
+   const v=s.sw.konvoi.find(q=>q.id==='swiss07/R2')
+   assert.equal(v.zustand,'abgesetzt')
+   assert(dist(v,z)<.01&&Math.abs(v.y-z.y)<.01)
+   assert(!stand(s,z.x,z.y,z.z))
+   const tuer=ausstieg(v,1)
+   lauf(tuer,.15)
+   assert(dist(s.p,tuer)<.2&&Math.abs(s.p.y-z.y)<.25)
+   offen.delete(z.name)
+  },
+  nachTakt(s){
+   for(const name of offen)if(dist(s.p,N[name])<1&&Math.abs(s.p.y-N[name].y)<.25)offen.delete(name)
+  }
+ })
  assert(s.sw.done)
  assert.deepEqual([...offen],[])
  console.log(modus?'Kehre → Obere Galerie → Messkanzel → Steig':'Kanzel → Felsweg → Messkanzel → Obere Galerie',{zeit:lauf.sekunden,weg:lauf.meter})

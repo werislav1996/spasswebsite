@@ -43,7 +43,8 @@ import {richtungen} from './streuung.js'
 import {LIFT} from './assignments.js'
 import {ausblick} from './swiss-deckung.js'
 import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla,kontrollgang} from './dienst-wege.js'
-import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
+import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty,staffeln} from './dienst-trupp.js'
+import {freieSicht,freieRichtung} from './dienst-sicht.js'
 import {ausweichen53,vorbeiflug53,ladestopp53} from './dienst-reflex53.js'
 import {notruf52,schreck,versorgung,releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
 import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
@@ -68,7 +69,7 @@ import {aktiv as active,lenken} from './schwer.js'
 import {sprengprofil} from './ladungsprofile.js'
 import {impact,blastDamage,folgebrand,normalAt} from './environment.js'
 import {patrols,spots,floorAt,lamps,solids,gateLift} from './layout.js'
-import {point,dist,len,face,angle,vec,eyes,clear,wall,smokeFree,add,move,clamp,path,ground,flightObstacles,sound,stand,yardLight} from './space.js'
+import {point,dist,len,face,angle,vec,eyes,clear,wall,add,move,clamp,path,ground,flightObstacles,sound,stand,yardLight} from './space.js'
 
 const copy=({x,y,z})=>({x,y,z})
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
@@ -150,9 +151,10 @@ export function pullToCover(s,e){
  }
 }
 import {hoeren53} from './umwelt53.js'
+import {hofGeraeusch} from './werkhof-sicht.js'
 export function notice(s,where,radius,quiet=false,art='sound',schuetze=-2){
  if(s.sensoren53?.length&&where!==s.p)hoeren53(s,where,radius)
- if(s.hof)return
+ if(s.hof)return hofGeraeusch(s,where,radius,quiet,art,schuetze,active)
  if(s.sw){
   laerm(s,where,radius,quiet,art)
   return hoeren(s,where,radius,quiet,art,schuetze,active)
@@ -328,9 +330,9 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(result?.aktion==='reload')ladestopp53(s,e,result,pose,emit,notruf52)
  wunde(s,e,result,options,pose,feld)
  if(!graze||e.state!=='report')e.state='combat'
- const sensed=!options.environment&&!options.thermal&&sightFactor(s,e)>.5&&gasClear(s,eyes(e),eyes(p))&&
+ const sensed=!options.environment&&!options.thermal&&sightFactor(s,e)>.5&&
   (e.visible||Math.abs(angle(face(e,p)-e.yaw))<1.56)&&(!options.source||dist(options.source,p)<.47||e.visible)&&
-  (dist(e,p)<10||!darkAt(s,p)&&!emergency(s,p))&&clear(s,eyes(e),eyes(p))&&smokeFree(s,e,p)
+  (dist(e,p)<10||!darkAt(s,p)&&!emergency(s,p))&&freieSicht(s,eyes(e),eyes(p))
  if(sensed){e.goal=copy(p);e.evidence='sight'}
  else{
   // Ein Durchschuss oder ein Knall hinter der Wand verrät keinen
@@ -345,12 +347,16 @@ export function injure(s,e,amount,at,id,emit,options={}){
   cancelTactic(s,e);detach(s,e);e.wind=0;e.aim=null;e.seekAt=0;e.think=0
   if(e.burstLeft)e.burstLeft=0
   if(e.hp>0){
-   if(options.druck>0){
-    e.push=Math.max(e.push||0,options.impuls*3.1);e.fall=e.impactYaw;e.fallFrom=e.y;e.pushOwner=player?'player':null
+   // Druckschaden, etwa durch Nachbrand, kann ohne Stoss auftreten.
+   // Ein Treffer im freien Fall setzt dessen Ausgangshöhe nicht zurück.
+   if(options.druck>0&&options.impuls>0){
+    e.push=Math.max(e.push||0,options.impuls*3.1);e.fall=e.impactYaw;e.pushOwner=player?'player':null
+    if(!e.vy)e.fallFrom=e.y
    }
    if(!options.environment&&!['punch','chair','grip'].includes(id)){
     e.push=Math.max(e.push||0,.22+1.38*e.impactWeight)
-    e.fall=e.impactYaw;e.fallFrom=e.y;e.pushOwner=player?'player':null
+    e.fall=e.impactYaw;e.pushOwner=player?'player':null
+    if(!e.vy)e.fallFrom=e.y
    }
    if(e.zone==='leg'){e.limpUntil=s.t+2.75;e.limpSide=e.direction}
    if(e.zone==='shoulder'){
@@ -380,7 +386,8 @@ export function injure(s,e,amount,at,id,emit,options={}){
  }
  if(result&&e.hp){
   if(result.impulse>0){
-   e.push=Math.max(e.push||0,result.impulse);e.fall=e.impactYaw;e.fallFrom=e.y;e.pushOwner=player?'player':null
+   e.push=Math.max(e.push||0,result.impulse);e.fall=e.impactYaw;e.pushOwner=player?'player':null
+   if(!e.vy)e.fallFrom=e.y
   }
   if(!gehfaehig(e)||haende(e)<2||options.druck>=35){
    cancelTactic(s,e);detach(s,e)
@@ -1471,7 +1478,7 @@ function rounds(s,e,a,emit){
   const q=anschluss(s),pos=kontakt(q),anfahrt=kontakt(q,1.25)
   anfahrt.y=0
   if(e.y<.3&&dist(e,pos)<10&&Math.abs(angle(face(e,pos)-e.yaw))<1.28&&
-     clear(s,a,pos,.03)&&smokeFree(s,a,pos)&&stand(s,anfahrt.x,0,anfahrt.z,.34)){
+     freieSicht(s,a,pos)&&stand(s,anfahrt.x,0,anfahrt.z,.34)){
    f.funkGeprueft=true
    investigate(s,e,anfahrt)
    checkFixture(s,e,emit,'relais')
@@ -1488,7 +1495,7 @@ function rounds(s,e,a,emit){
   }
  }
  const body=s.enemies.find(q=>q.dead>=0&&!q.found&&Math.abs(q.y-e.y)<1.4&&dist(e,q)<8&&
-  clear(s,a,{...q,y:q.y+.3})&&smokeFree(s,a,q))
+  freieSicht(s,a,{x:q.x,y:q.y+.3,z:q.z}))
  if(body){
   body.found=true;shout(s,'down',e,emit);notice(s,body,13);examine(s,e,body,investigate,emit)
   return
@@ -1499,7 +1506,7 @@ function rounds(s,e,a,emit){
   const geraet=s.drohne136||s.boden138
   if(geraet){
    const flug=!!s.drohne136,ohr=flug?geraet:{...geraet,y:geraet.y+.24}
-   if(len(ohr,a)<(flug?9:5.4)&&clear(s,a,ohr,.05)&&smokeFree(s,a,ohr)){
+   if(len(ohr,a)<(flug?9:5.4)&&freieSicht(s,a,ohr,false,null,.05)){
     const y=floorAt(ohr.x,ohr.z,ohr.y,s)
     if(Math.abs(y-e.y)<1.15&&stand(s,ohr.x,y,ohr.z,.32)){
      investigate(s,e,{x:ohr.x,y,z:ohr.z})
@@ -1520,8 +1527,8 @@ function rounds(s,e,a,emit){
   }
  }else{
   const partner=paired||s.enemies.find(q=>q!==e&&q.group===e.group&&q.hp>0&&q.kind!=='boss'&&
-   Math.abs(q.y-e.y)<1.3&&dist(q,e)<11&&clear(s,a,eyes(q)))
-  if(partner&&partner.hp>0&&(!paired||dist(partner,e)<13&&clear(s,a,eyes(partner)))){
+   Math.abs(q.y-e.y)<1.3&&dist(q,e)<11&&freieSicht(s,a,eyes(q)))
+  if(partner&&partner.hp>0&&(!paired||dist(partner,e)<13&&freieSicht(s,a,eyes(partner)))){
    e.watch={...copy(partner),id:partner.id,at:t}
   }else if(paired&&t-e.watch.at>8)delete e.watch
  }
@@ -1531,7 +1538,7 @@ function rounds(s,e,a,emit){
   const base=b.base??floorAt(b.x,b.z,b.y,s)
   if(Math.abs(base-e.y)>1.4)continue
   const light={x:b.x,y:b.y-.14,z:b.z}
-  if(!clear(s,a,light,.18)||!smokeFree(s,a,light))continue
+  if(!freieSicht(s,a,light,false,null,.18))continue
   f[label]=true;investigate(s,e,{x:b.x,y:base,z:b.z})
   if(s.armory===5)checkFixture(s,e,emit,'lamp')
   return
@@ -1542,7 +1549,7 @@ function rounds(s,e,a,emit){
   if(!f[b.gate]||f[label]||dist(e,b)>12||gateLift(s,b.gate)<.93)continue
   const at={x:b.x,y:b.y-b.h*.5,z:b.z},center=eyes(at)
   if(Math.abs(at.y-e.y)>1.6||Math.abs(angle(face(e,at)-e.yaw))>1.49||
-     !clear(s,a,center,.24)||!smokeFree(s,a,center))continue
+     !freieSicht(s,a,center,false,null,.24))continue
   f[label]=true;investigate(s,e,at)
   if(s.armory===5)checkFixture(s,e,emit,'gate')
   return
@@ -1580,7 +1587,7 @@ function sense(s,e,dt,emit){
  const looking=Math.abs(angle(face(e,p)-e.yaw))<(alerted?1.75:arbeitet?.68:1.14)
  const a=eyes(e),b=eyes(p)
  const sight=sightFactor(s,e)*wetterSicht142(s,e)*(lit?1:1-.48*lichtverlust142(s,b))
- e.visible=!!f.shot&&sight>.08&&(d<(villa&&p.crouch?.64:1.7)||looking&&d<limit*sight)&&gasClear(s,a,b)&&smokeFree(s,a,b)&&clear(s,a,b,.03,!!(s.sw||s.hof))
+ e.visible=!!f.shot&&sight>.08&&(d<(villa&&p.crouch?.64:1.7)||looking&&d<limit*sight)&&freieSicht(s,a,b,!!s.sw)
  if(!boss&&!e.visible&&e.state==='patrol'&&t>e.checkBody)rounds(s,e,a,emit)
  if(e.visible){
   if(e.examining!=null){delete e.examining;delete e.examKneel}
@@ -1628,6 +1635,9 @@ function sense(s,e,dt,emit){
 // Impuls und Schwerkraft gelten auch vor dem K.o. Die Fallhöhe bleibt
 // für die nachlaufende Bilderfolge erhalten, der Aufprall wird nur einmal gewertet.
 function displacement(s,e,dt,emit){
+ // Seil und Fallschirm steuern die Höhe bis zum Aufsetzen. Erst nach
+ // dem Abreissen des Seils beginnt ein freier Fall aus der Resthöhe.
+ if(e.hang83)return true
  if(e.push>.01){
   const v=vec(e.fall),dx=v.x*dt*e.push,dz=v.z*dt*e.push
   move(s,e,dx,dz,.26,true)
@@ -1674,10 +1684,9 @@ function track(e,p,delay){
 }
 export function fireBack(s,e,src,aim,boss,emit,job){
  if(!e.hp||e.stun>s.t||e.resigned||e.escaped||!haende(e)||emptyHanded(e)||e.assisting!=null||e.rescuedBy!=null||brandPanik(e,s.t)||
-   e.impact&&(e.impact.posture==='roll'||e.impact.drawUntil>s.t||e.impact.reloadUntil>s.t||unten(e)&&!e.impact.pistol))return
+   e.impact&&(e.impact.posture==='roll'||e.impact.drawUntil>s.t||e.impact.reloadUntil>s.t||unten(e)&&!e.impact.pistol))return false
  const p=eyes(s.p),d=len(src,aim),id=job?.id||serviceGun(e,s)
  const first={x:(aim.x-src.x)/(d||1),y:(aim.y-src.y)/(d||1),z:(aim.z-src.z)/(d||1)}
- if(s.sw)notice(s,src,schussweite(id),false,'shot',e.id)
  const pellet=id==='double'||id==='pump',rays=pellet?(id==='double'?7:5):1
  const last=belastung55(e,s.t)
  const scatter=(job?.spread||0)*(angeschlagen(e,'arm')?1.86:1)*(1+.37*last),side=vec(e.yaw+Math.PI/2)
@@ -1691,9 +1700,9 @@ export function fireBack(s,e,src,aim,boss,emit,job){
   const laenge=Math.hypot(first.x,first.y,first.z)||1
   first.x/=laenge;first.y/=laenge;first.z/=laenge
  }
- const visible=smokeFree(s,src,p)&&clear(s,src,p,.03,!!(s.sw||s.hof))
+ const visible=freieSicht(s,src,p,!!(s.sw||s.hof))
  const limit=job?Math.min(passweite(s,e)||job.range,Math.max(d+6,12)):Math.max(d+6,12)
- const ends=[],raysInFlight=focusTick(s),damage=job?.damage??(boss?22:e.kind==='sniper'?13:7)
+ const bahnen=[],ends=[],raysInFlight=focusTick(s),damage=job?.damage??(boss?22:e.kind==='sniper'?13:7)
  let strikes=0,whiz
  for(let i=0;i<rays;i++){
   // Fester Schrotfächer und steigende Salve. Folgegeschosse fliegen zur
@@ -1706,7 +1715,18 @@ export function fireBack(s,e,src,aim,boss,emit,job){
    const m=Math.hypot(q.x,q.y,q.z)||1
    v={x:q.x/m,y:q.y/m,z:q.z/m}
   }
-  if(raysInFlight){ends.push(v);continue}
+  // Auch nach der Warnung kann jemand ins Bild treten. Vor dem ersten
+  // Effekt den gesamten Schrotfächer bzw. das aktuelle Folgeschoss prüfen.
+  if(!freieRichtung(s,e,src,v,d))return false
+  bahnen.push(v)
+ }
+ if(s.sw)notice(s,src,schussweite(id),false,'shot',e.id)
+ if(raysInFlight){
+  launchSalvo(s,{id,damage,range:limit,origin:src},bahnen,e)
+  emit({type:'hostile',pos:src,flight:true,id,time:s.t,attacker:e.id,...(e.suppressing?{suppressing:true}:{})})
+  return true
+ }
+ for(const [i,v] of bahnen.entries()){
   const runde={},projektion=(p.x-src.x)*v.x+(p.y-src.y)*v.y+(p.z-src.z)*v.z
   let hit=wall(s,src,v,limit)
   while(hit.body?.kind==='sglass'&&guardPlane(s,src,v,hit.d,p)==null&&
@@ -1731,14 +1751,10 @@ export function fireBack(s,e,src,aim,boss,emit,job){
    if(hit.body){schaden142(s,hit,{id,damage},emit);impact(s,hit,{id,damage},emit,i<2)}
   }
  }
- if(raysInFlight){
-  launchSalvo(s,{id,damage,range:limit,origin:src},ends,e)
-  emit({type:'hostile',pos:src,flight:true,id,time:s.t,attacker:e.id,...(e.suppressing?{suppressing:true}:{})})
-  return
- }
  emit({type:'hostile',pos:src,end:ends[0],...(pellet?{pellets:ends}:{}),id,time:s.t,attacker:e.id,...(e.suppressing?{suppressing:true}:{})})
  if(whiz&&!strikes)sound(emit,'whiz',whiz.at,whiz.detail)
  if(strikes)hurt(s,strikes,{...src,kind:'round',shooter:e.id},emit)
+ return true
 }
 function partnerOf(s,e){
  let nearest=null,best=15
@@ -1787,17 +1803,17 @@ export function ai(s,dt,emit,imWelttakt=false,auftrag=null){
 }
 function entscheidungen(s,dt,emit,auftrag){
  const {p,t}=s
- // Nur wer wirklich auf dieselbe Sichtung oder Meldung zuläuft,
- // beansprucht die Spitze. Bleibt die Vorhut stehen, kann die nächste
- // Wache sofort aufschliessen. Deckung, Bergung und Flucht bleiben frei.
- const spitzen=[]
- function vorstoss(s,e,ziel,tempo,dt,emit){
-  if(tempo<=1.65||e.kind==='boss'||s.duel||s.probe53||e.einsatz)
-   return order(s,e,ziel,tempo,dt,emit)
-  const folgt=spitzen.some(q=>Math.abs(q.e.y-e.y)<1.2&&Math.abs(q.ziel.y-ziel.y)<1.2&&
-   dist(q.e,e)<11&&dist(q.ziel,ziel)<5)
-  order(s,e,ziel,folgt?1.45+.09*(e.id%3):tempo,dt,emit)
-  if(!folgt&&e.walk>1.65)spitzen.push({e,ziel})
+ // Die Reihenfolge im Spielstand bestimmt nicht, wer vorläuft.
+ // Flucht, Deckung und der planmässige Marsch bleiben unabhängig.
+ const befehle=[]
+ function vorstoss(s,e,ziel,tempo,dt,emit,danach){
+  // Ein fest zugeteilter Wachposten (z.B. eigener Villeneingang)
+  // ist kein Verfolgungsziel. Bei echter Sichtung gilt die Staffelung.
+  const zumPosten=!s.sw&&e.state==='inspect'&&e.dispatch&&len(e.dispatch,ziel)<.01
+  if(tempo<=1.65||e.kind==='boss'||s.duel||s.probe53||zumPosten){
+   order(s,e,ziel,tempo,dt,emit)
+   danach?.(s,e,ziel)
+  }else befehle.push({e,ziel,tempo,danach})
  }
  startDuty(s)
  prepareVilla(s,emit)
@@ -1832,7 +1848,7 @@ function entscheidungen(s,dt,emit,auftrag){
    continue
   }
   if(e.state!=='patrol'&&e.wartet!=null)delete e.wartet
-  if(e.onCall&&s.duel&&dist(e,p)<14&&clear(s,eyes(e),eyes(p))&&smokeFree(s,e,p))delete e.onCall
+  if(e.onCall&&s.duel&&dist(e,p)<14&&freieSicht(s,eyes(e),eyes(p)))delete e.onCall
   if(!active(s,e)||displacement(s,e,dt,emit)||e.hp<=0)continue
   if(!wachbetrieb(s)){if(e.id===1)e.x=22+3*Math.sin(t);if(e.id===2)e.x=20+2.8*Math.sin(t*.6);continue}
   if(!s.hof&&e.kind==='boss'&&!s.flags.swap&&!s.duel)continue
@@ -1857,7 +1873,7 @@ function entscheidungen(s,dt,emit,auftrag){
   }
   // Auch hinter der Reichweite der längsten Waffe läuft der reale Weg.
   // Eine Sichtprobe kann dort noch keinen Kontakt liefern.
-  if(dist(e,p)>46&&e.state==='patrol'&&e.stun<=t&&!e.dispatch&&!s.duel){
+  if(dist(e,p)>(passweite(s,e)||46)&&e.state==='patrol'&&e.stun<=t&&!e.dispatch&&!s.duel){
    if(s.sw)patrouille(s,e,dt,emit,order);else postenDienst(s,e,dt,emit,order)
    continue
   }
@@ -1877,9 +1893,9 @@ function entscheidungen(s,dt,emit,auftrag){
   if(e.fetch&&e.state!=='combat')delete e.fetch
   // Zwischen Wahrnehmungsproben darf eine gerade geschlossene Tür weder
   // eine neue Zielaufnahme noch einen Schwenk auf den verdeckten Spieler zulassen.
-  if(s.sw&&e.visible&&t<e.check){
+  if(!s.hof&&e.visible&&t<e.check){
    const a=eyes(e),b=eyes(p)
-   if(!clear(s,a,b,.03,true)||!smokeFree(s,a,b)||!gasClear(s,a,b)){
+   if(!freieSicht(s,a,b,!!s.sw)){
     e.visible=false;e.leadX=e.leadZ=0
    }
   }
@@ -2011,7 +2027,7 @@ function entscheidungen(s,dt,emit,auftrag){
     if(t>=e.wind){
      const aim=e.aim,src=eyes(e)
      e.wind=0;e.shot=t+(boss?1.02:melee?1.2:job?job.delay:e.kind==='sniper'?1.95:1.13)
-     const line=clear(s,src,eyes(p),.03,!!(s.sw||s.hof)&&!melee)&&smokeFree(s,src,eyes(p))&&Math.abs(angle(face(e,p)-e.yaw))<(melee?.94:.43)
+     const line=freieSicht(s,src,eyes(p),!!(s.sw||s.hof)&&!melee)&&Math.abs(angle(face(e,p)-e.yaw))<(melee?.94:.43)
      if(melee){
       e.slam=t
       if(unarmed){
@@ -2028,8 +2044,9 @@ function entscheidungen(s,dt,emit,auftrag){
       // Ein Partnerwechsel, Betäubung oder Sichtverlust stoppt die Salve.
       if(e.burstLeft&&!line){e.burstLeft=0;continue}
       const held=e.suppressing
-      fireBack(s,e,src,aim,boss,emit,job)
+      const geschossen=fireBack(s,e,src,aim,boss,emit,job)
       delete e.suppressing
+      if(!geschossen){e.shot=t+.22;e.aim=null;e.burstLeft=0;continue}
       if(job){
        e.shotAt=t;e.ammo=Math.max(0,(e.ammo??job.ammo)-1)
        if(e.rearm){
@@ -2118,7 +2135,10 @@ function entscheidungen(s,dt,emit,auftrag){
    else order(s,e,post,1.15,dt,emit)
   }else if(!boss){
    if(e.dispatch){
-    if(s.sw?!erreicht(s,e,e.dispatch,.5):dist(e,e.dispatch)>.5)order(s,e,e.dispatch,s.sw?2.77:1.93,dt,emit)
+    if(s.sw?!erreicht(s,e,e.dispatch,.5):dist(e,e.dispatch)>.5){
+     const marsch=s.sw?.n===10&&e.einsatz&&!e.rueckzug?vorstoss:order
+     marsch(s,e,e.dispatch,s.sw?2.77:1.93,dt,emit)
+    }
     else e.yaw+=clamp(angle(Math.PI-e.yaw),-dt*3,dt*3)
     continue
    }
@@ -2127,4 +2147,5 @@ function entscheidungen(s,dt,emit,auftrag){
    else e.yaw+=Math.cos(t*.91+e.id)*dt*.6
   }
  }
+ staffeln(s,befehle,dt,emit,order)
 }

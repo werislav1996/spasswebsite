@@ -2,19 +2,20 @@ import {restwunde56} from './haltung56.js'
 import {abbinden55,versorgungsziel55} from './wundort54.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {einsatzbereit as mobil,haende,regulaer,unten,zonen} from './impact-pose.js'
-import {reserved,detach} from './dienst-wege.js'
+import {reserved,detach,ausgang} from './dienst-wege.js'
 import {rank,role,emptyHanded,deployed} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
-import {angle,vec,add,clamp,dist,eyes,face,clear,move,stand,wall,smokeFree,sound} from './space.js'
+import {angle,vec,add,clamp,dist,eyes,face,clear,move,stand,wall,sound} from './space.js'
+import {freieSicht} from './dienst-sicht.js'
 import {floorAt} from './layout.js'
 import {erreicht,spur} from './swiss-verfolgung.js'
 import {gang} from './swiss-wege.js'
-import {gasClear,sightFactor,imFeuer,wasserziel,abloeschen} from './wirkung.js'
+import {sightFactor,imFeuer,wasserziel,abloeschen} from './wirkung.js'
 
 const copy=({x,y,z})=>({x,y,z})
 const awake=e=>e&&e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent&&!e.onCall&&e.state!=='flee'
 const free=(s,q)=>stand(s,q.x,q.y,q.z,.34,1.79)&&Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)<.27
-const connect=(s,e,q)=>Math.abs(e.y-q.y)<.6&&clear(s,eyes(e),eyes(q))&&smokeFree(s,e,q)
+const connect=(s,e,q)=>Math.abs(e.y-q.y)<.6&&freieSicht(s,eyes(e),eyes(q))
 const hilfetoene=new Set(['hold','panic','shock','help','selfCare','quench','doused','treat','bandaged'])
 const event=(emit,e,action,q)=>{
  const pos=copy(e)
@@ -268,16 +269,26 @@ export function examine(s,e,body,investigate,emit){
 }
 function sweepRoom(s,e,emit){
  const a=e.yaw
+ const paar=s.op==='port'||s.op==='vault'
  let buddy
  for(const q of s.enemies){
   if(q===e||q.group!==e.group||!awake(q)||!['patrol','inspect','search'].includes(q.state)||q.examining!=null||
     s.sw&&(q.board||q.schlaf||q.einsatz||q.spur?.marsch||q.spur?.suche?.ende>s.t)||
     q.sweptAt>s.t-6||dist(e,q)>9||!connect(s,e,q))continue
+  if(paar&&(q.visible||q.stun>s.t||q.dispatch||q.assisting!=null||q.rescuedBy!=null||!mobil(q)))continue
   buddy=q;break
  }
  for(const [j,q] of [e,buddy].entries()){
   if(!q)continue
   q.sweptAt=s.t
+  if(j&&paar){
+   const tor=ausgang(s,q,e,e.goal)
+   if(tor){
+    q.state='search';q.goal=tor;q.until=s.t+5;q.route=[];q.think=0;q.heardUntil=s.t+1.16
+    delete q.searchAt
+    continue
+   }
+  }
   for(const offset of [1.33,.67,2.22,-1.33,-.67,-2.22]){
    const p=add(e,vec(a+(j?-1:1)*offset),3.12)
    if(!free(s,p)||!clear(s,eyes(e),eyes(p))||s.sw&&!gang(s,q,p))continue
@@ -305,7 +316,8 @@ export function checkRoom(s,e,dt,emit){
  }
  if(s.sw)return false
  const d=dist(e,e.goal)
- if(d<.88&&e.state==='inspect'&&!(e.sweptAt>s.t-7)&&s.t>e.until-2.1&&e.examining==null)sweepRoom(s,e,emit)
+ const verloren=(s.op==='port'||s.op==='vault')&&e.state==='search'&&e.evidence==='sight'&&!e.visible
+ if(d<.88&&!(e.sweptAt>s.t-7)&&e.examining==null&&(verloren||e.state==='inspect'&&s.t>e.until-2.1))sweepRoom(s,e,emit)
  if(d>1&&d<12&&Math.abs(e.goal.y-e.y)<.92&&!(e.doorAt>s.t)){
   e.doorAt=s.t+.26
   const hit=wall(s,{x:e.x,y:e.y+1.13,z:e.z},vec(face(e,e.goal)),Math.min(d,1.7))
@@ -388,7 +400,7 @@ export function schreck(s,e,info,options,emit,active){
  for(const q of s.enemies){
   if(q===e||q.group!==e.group||q.schreckBis>s.t-2.4||q.stun>s.t||q.hilftBrand!=null||
     !active(s,q)||!frei(s,q)||q.hazardGoal||dist(e,q)>8||Math.abs(angle(face(q,e)-q.yaw))>1.42||
-    sightFactor(s,q)<.5||!connect(s,q,e)||!gasClear(s,eyes(q),eyes(e)))continue
+    sightFactor(s,q)<.5||!connect(s,q,e))continue
   zeugen.push(q)
  }
  const halt=zeugen.some(q=>rank(q,s)?.leader)
@@ -450,7 +462,7 @@ function loescher(s,a,b){
  return a!==b&&a.group===b.group&&a.hp>=39&&dist(a,b)<1.94&&!a.wind&&a.reload<=s.t&&
   a.stun<=s.t&&!(a.schreckBis>s.t)&&!(a.vorbei53?.at>s.t-.73)&&a.versorgungSeit==null&&!a.hazardGoal&&
   frei(s,a)&&mobil(a)&&haende(a)===2&&!rank(a,s)?.leader&&
-  sightFactor(s,a)>.5&&!gefahr(s,a)&&!gefahr(s,b)&&connect(s,a,b)&&gasClear(s,eyes(a),eyes(b))&&
+  sightFactor(s,a)>.5&&!gefahr(s,a)&&!gefahr(s,b)&&connect(s,a,b)&&
   clear(s,{...a,y:a.y+.6},{...b,y:b.y+.6})
 }
 // Eine kurze, sichtbare Hilfe direkt neben dem Betroffenen. Wer nicht bis

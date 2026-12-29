@@ -69,25 +69,41 @@ const falsch=structuredClone(pass)
 fahrzeuge(falsch)[0].kurs[2].x+=.1
 assert(!laden(falsch))
 
-for(const alarm of [false,true]){
- const q=start('swiss07',folge),beide=fahrzeuge(q)
- assert.equal(beide.length,2)
- assert.equal(beide[0].hp,209)
- assert.equal(q.enemies[beide[0].sitze[1]].hp,21)
- assert.equal(q.enemies[beide[0].sitze[1]].posten,folge[0].sitze[1].person)
- assert(!stand(q,beide[0].x,36,beide[0].z))
- const abfahrt=alarm?112:137
- if(alarm)Object.assign(q.enemies[1],{spotted:true,state:'combat',lastSeen:q.t,goal:{...q.p},ruf:0,visible:true})
- for(let i=0;i<240*30;i++){
-  q.t+=dt
-  dienstSchritt(q,tal,dt,leer)
-  if(q.t<abfahrt)assert.equal(beide[0].strecke,0)
-  if(i===(abfahrt+1)*30)assert(beide[0].strecke>0)
+for(const hz of [30,60,120])for(const alarm of [false,true])for(const liste of [folge,[folge[0]],ausfall]){
+ const fall=hz+' Hz · '+(alarm?'Alarm':'regulär')+' · '+liste.map(v=>v.kind).join(' + ')
+ let q=start('swiss07',liste),tross=fahrzeuge(q),gesichert=false
+ assert.deepEqual(tross.map(v=>v.id),liste.map(v=>v.id),fall)
+ for(const [i,v] of tross.entries()){
+  assert.equal(v.hp,liste[i].hp)
+  assert.deepEqual(v.sitze.map(id=>[q.enemies[id].posten,q.enemies[id].hp]),liste[i].sitze.map(e=>[e.person,e.hp]))
+  assert(!stand(q,v.x,36,v.z))
  }
+ const los=tross.map(v=>(alarm?112:137)+(v.kind==='car'?2.9:0))
+ if(alarm)Object.assign(q.enemies[1],{spotted:true,state:'combat',lastSeen:q.t,goal:{...q.p},ruf:0,visible:true})
+ for(let i=0;i<240*hz;i++){
+  q.t+=1/hz
+  dienstSchritt(q,tal,1/hz,leer)
+  for(const [j,v] of tross.entries()){
+   if(q.t<los[j])assert.equal(v.strecke,0,fall)
+   if(i===Math.round((los[j]+1)*hz))assert(v.strecke>0,fall)
+   assert(!v.stau,fall)
+  }
+  // Beim früheren Stillstand auf der Rampe sichern. Bei Alarm wird die
+  // Fahrt aus dem Speicherstand, sonst ohne Unterbrechung fortgesetzt.
+  const v=tross[0]
+  if(!gesichert&&v.fahrt===13&&v.x>=(v.kind==='truck'?240.7:247.3)){
+   const weiter=laden(q)
+   assert(weiter,fall)
+   assert.deepEqual(fahrzeuge(weiter),JSON.parse(JSON.stringify(tross)),fall)
+   if(alarm){q=weiter;tross=fahrzeuge(q)}
+   gesichert=true
+  }
+ }
+ assert(gesichert,fall)
  assert.equal(!!q.sw.funk.A,alarm)
  assert.equal(q.sw.protokoll.filter(e=>e.aktion==='Kontrolle am Werkstor').length,alarm?2:0)
- for(const v of beide){
-  assert.equal(v.zustand,'Posten')
+ for(const v of tross){
+  assert.equal(v.zustand,'Posten',fall)
   assert.equal(v.fahrt,v.kurs.length)
   assert.equal(v.y,65)
   assert(dist(v,v.kurs.at(-1))<.02)
@@ -114,4 +130,4 @@ for(const rueck of [false,true]){
   meter+=d
  }
 }
-console.log('Werft und Werkstor · beide Fahrbefehle, Ausfall, Direktwahl, Laden und '+Math.round(meter)+' m Pegelweg geprüft')
+console.log('Werft und Werkstor · Lkw, Streife und Konvoi bei 30/60/120 Hz mit und ohne Alarm, Ausfall, Direktwahl, Laden und '+Math.round(meter)+' m Pegelweg geprüft')

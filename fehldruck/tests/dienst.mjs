@@ -14,6 +14,8 @@ import {impact} from '../environment.js'
 import {GUNS} from '../weapons.js'
 import {editions} from '../extras.js'
 import {duty,posts} from '../dienst.js'
+import {clearLane} from '../dienst-trupp.js'
+import {freieSicht} from '../dienst-sicht.js'
 import {eyes} from '../space.js'
 import {restore} from '../save.js'
 
@@ -59,10 +61,13 @@ function sceneFor(def){
  const s=newGame(),e=s.enemies.find(q=>duty(q,s)===def)
  s.t=8;s.flags.shot=true;s.flags.call=true;s.vanAt=0;s.stage=e.group;s.flags.swap=true
  for(const q of s.enemies)if(q!==e)q.stun=100
- Object.assign(s.p,{x:17,z:63,armor:400})
- Object.assign(e,{x:17,y:0,z:55,yaw:Math.PI,visible:true,state:'combat',lastSeen:s.t,
-   goal:{x:17,y:0,z:63},check:99,seekAt:99,shot:0})
+ // Auf x=17 steht die betäubte Nachtwache. Einen Meter daneben
+ // bleibt der Schiessweg für jede Dienstwaffe acht Meter lang.
+ Object.assign(s.p,{x:18,z:63,armor:400})
+ Object.assign(e,{x:18,y:0,z:55,yaw:Math.PI,visible:true,state:'combat',lastSeen:s.t,
+   goal:{x:18,y:0,z:63},check:99,seekAt:99,shot:0})
  assert(active(s,e))
+ assert(freieSicht(s,eyes(e),eyes(s.p))&&clearLane(s,e),(def?.name||'Korrektor')+' · freie Teststrecke')
  const events=[],emit=x=>events.push(x)
  const run=(n=1)=>{for(let i=0;i<n;i++){s.t+=dt;ai(s,dt,emit)}}
  return {s,e,events,emit,run}
@@ -98,7 +103,8 @@ for(const def of Object.values(posts)){
 {
  const {s,e,events,emit,run}=sceneFor(posts.patrol)
  delete s.flags.swap;s.p.armor=26
- while(!e.burstLeft)run()
+ for(let i=0;i<180&&!e.burstLeft;i++)run()
+ assert.equal(e.burstLeft,2)
  const loaded=restore(JSON.stringify(s))
  assert(loaded);assert.equal(loaded.enemies[e.id].burstLeft,2)
  const remaining=[]

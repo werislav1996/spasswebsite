@@ -3,12 +3,14 @@ import {belastung55} from './nachwirkung55.js'
 import {koerper,gehfaehig,haende,unten,regulaer} from './impact-pose.js'
 import {lage,unterbrechen} from './impact.js'
 import {heldDuty} from './dienst.js'
-import {angle,clamp,face,eyes,clear,dist,len,vec,move,stand,smokeFree,sound} from './space.js'
+import {angle,clamp,face,eyes,clear,dist,len,vec,move,stand,sound} from './space.js'
+import {freieSicht} from './dienst-sicht.js'
+import {hofSicht} from './werkhof-sicht.js'
 import {floorAt} from './layout.js'
 import {notruf52} from './dienst-hilfe.js'
 import {gefahr} from './dienst-schutz.js'
 import {beweglichkeit52} from './dienst-wunden.js'
-import {sightFactor,gasClear,brandPanik,imFeuer,abloeschen} from './wirkung.js'
+import {sightFactor,brandPanik,imFeuer,abloeschen} from './wirkung.js'
 
 function frei(s,e,a,d,r){
  const v=vec(a),x=e.x+d*v.x,z=e.z+d*v.z
@@ -143,8 +145,8 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
  if(unten(e))w.space=lage(s,e)
  if(w.posture==='fall'||e.stun>t||!haende(e)){e.wind=0;e.aim=null;return true}
  const eye=eyes(e),target=eyes(p),d=len(eye,target)
- const visible=d<29&&sightFactor(s,e)>.5&&gasClear(s,eye,target)&&smokeFree(s,eye,target)&&
-  Math.abs(angle(face(e,p)-e.yaw))<1.61&&clear(s,eye,target,0)
+ const visible=d<29&&sightFactor(s,e)>.5&&(s.hof?hofSicht(s,e,eye,target,29,false):
+  Math.abs(angle(face(e,p)-e.yaw))<1.61&&freieSicht(s,eye,target,false,null,0))
  e.visible=visible
  if(visible){
   e.lastSeen=t;e.evidence='sight';e.goal={x:p.x,y:p.y,z:p.z};s.alert=2
@@ -180,8 +182,7 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
   const jitter=Math.sin(2.17*e.attacks+e.id)*d*(haende(e)<2?.039:.024)
   e.aim={x:target.x+jitter*Math.cos(e.yaw),y:target.y-.09,z:target.z+jitter*Math.sin(e.yaw)}
  }else if(e.wind&&e.wind<=t){
-  if(clear(s,m,e.aim,0)){
-   fireBack(s,e,m,e.aim,false,emit,job)
+  if(clear(s,m,e.aim,0)&&fireBack(s,e,m,e.aim,false,emit,job)!==false){
    e.ammo=--w.mag;e.shotAt=t;e.attacks++
   }
   e.wind=0;e.aim=null;e.shot=t+(unten(e)?1.45:1.24)

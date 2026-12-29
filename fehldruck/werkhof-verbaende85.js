@@ -1,7 +1,9 @@
 // Sondermanöver ersetzen den normalen Dienst nur während ihrer Ansage.
 // Nach Abbruch bleibt die bisherige Wegmarke gültig. Pro Gegner höchstens
 // eine Aktion und drei Drohnen, auch bei endlosen Wellen.
-import {angle,clamp,dist,eyes,face,len,clear,smokeFree,sound,stand} from './space.js'
+import {angle,clamp,dist,eyes,face,len,clear,sound,stand} from './space.js'
+import {freieSchussbahn,freieSicht} from './dienst-sicht.js'
+import {hofSicht} from './werkhof-sicht.js'
 import {ausserhalbHof} from './werkhof-plan.js'
 import {bezirke84,imBesitz} from './werkhof-felder85.js'
 import {aktiv85} from './werkhof-posten85.js'
@@ -61,12 +63,13 @@ export function schwimmen85(s,e){
 
 const lebend=q=>q.hp>0&&!q.escaped&&!q.resigned&&!q.ko&&!q.abgerechnet
 const schütze=q=>q.typ==='sniper'||q.typ==='fernwache'
-const sichtbar=(s,a,b)=>clear(s,a,b)&&smokeFree(s,a,b)
-const team=(s,e,q)=>e!==q&&lebend(q)&&!q.hang83&&len(e,q)<14&&clear(s,eyes(e),eyes(q))
+const team=(s,e,q)=>e!==q&&lebend(q)&&!q.hang83&&len(e,q)<14&&freieSicht(s,eyes(e),eyes(q))
 const werkstatt=(s,e,v)=>v.hp>0&&v.hp<v.maxHP&&!v.repariert85&&v.y===0&&
- len(e,v)<7&&clear(s,eyes(e),{x:v.x,y:1,z:v.z},.03,false,v.id)
+ len(e,v)<7&&freieSicht(s,eyes(e),{x:v.x,y:1,z:v.z},false,v.id)
 const einbau=(s,e,b,r)=>b.rest>0&&aktiv85(s.hof,b)&&Math.abs(e.y-b.y)<.5&&dist(e,b)<r&&
- clear(s,eyes(e),{x:b.x,y:b.y+.9,z:b.z},.45)
+ freieSicht(s,eyes(e),{x:b.x,y:b.y+.9,z:b.z},false,null,.45)
+const zielkontakt=(s,e,weite)=>hofSicht(s,e,eyes(e),eyes(s.p),weite,false)
+const drohnensicht=(s,e,pos,b)=>pos.hp>0&&hofSicht(s,e,pos,b,36,false)
 // Zum nächsten Punkt der Deckung prüfen, damit auch die Schmalseite
 // erreichbar ist und benachbarte Wände den Zugriff sperren.
 function deckung(s,e,q){
@@ -112,10 +115,10 @@ function suchen(s,e,emit){
    break
   }
   case 'bastionsschild':
-   if(e.shield&&len(e,p)<2.45&&sichtbar(s,eyes(e),eyes(p)))beginnen(s,e,emit,p,.73,'Schildschlag')
+   if(e.shield&&len(e,p)<2.45&&zielkontakt(s,e,2.45))beginnen(s,e,emit,p,.73,'Schildschlag')
    break
   case 'beobachter':
-   if(len(e,p)<60&&s.enemies.some(q=>lebend(q)&&schütze(q))&&sichtbar(s,eyes(e),eyes(p))){
+   if(len(e,p)<60&&s.enemies.some(q=>lebend(q)&&schütze(q))&&zielkontakt(s,e,60)){
     beginnen(s,e,emit,p,1.35,'Beobachter · Sichtlinie brechen')
    }
    break
@@ -124,7 +127,7 @@ function suchen(s,e,emit){
    const a=eyes(e),b=eyes(p),drohnen=[]
    for(const d of [-1,0,1]){
     const q={x:e.x+d*1.6,y:e.y+(d?3.25:4.2),z:e.z,hp:1}
-    if(clear(s,a,q)&&sichtbar(s,q,b))drohnen.push(q)
+    if(clear(s,a,q)&&drohnensicht(s,e,q,b)&&freieSchussbahn(s,e,q,b))drohnen.push(q)
    }
    if(drohnen.length){
     const a=beginnen(s,e,emit,p,1.75,'Drohnenschwarm · Deckung suchen')
@@ -166,18 +169,18 @@ function ausführen(s,e,q,emit,hurt){
    for(const a of s.enemies)if(team(s,e,a))a.befehl85=s.t+5
    break
   case 'bastionsschild':
-   if(e.shield&&len(e,z)<2.6&&sichtbar(s,eyes(e),eyes(z))){
+   if(e.shield&&len(e,z)<2.6&&zielkontakt(s,e,2.6)){
     hurt(s,16,e,emit);sound(emit,'punch',e)
    }
    break
   case 'beobachter':
-   if(sichtbar(s,eyes(e),eyes(z)))for(const a of s.enemies)if(lebend(a)&&schütze(a)){
+   if(zielkontakt(s,e,60))for(const a of s.enemies)if(lebend(a)&&schütze(a)){
     a.marke85=s.t+5;a.shot=Math.min(a.shot,s.t+.6)
    }
    break
   case 'operator':{
    const b=eyes(z),pos=q.drohnen[q.index++]
-   if(pos.hp>0&&len(e,z)<=36&&sichtbar(s,pos,b)){
+   if(drohnensicht(s,e,pos,b)&&freieSchussbahn(s,e,pos,b)){
     emit({type:'hostile',id:'mp',pos,end:b,time:s.t})
     hurt(s,4,{...pos,kind:'round'},emit)
    }
@@ -198,7 +201,9 @@ export function taktik85(s,e,dt,emit,hurt){
  if(!q)return false
  const z=q.ziel
  if(e.typ==='rueckeroberer'&&(!imBesitz(s.hof,z)||dist(e,z)>=10||dist(s.p,z)<9&&Math.abs(s.p.y)<2)||
-    e.typ==='operator'&&!q.drohnen.some(a=>a.hp>0)||
+    e.typ==='operator'&&!q.drohnen.some((a,i)=>i>=q.index&&drohnensicht(s,e,a,eyes(z)))||
+    e.typ==='beobachter'&&!zielkontakt(s,e,60)||
+    e.typ==='bastionsschild'&&(!e.shield||!zielkontakt(s,e,2.6))||
     e.typ==='mechaniker'&&!z.hp||e.typ==='sprenger'&&!z.rest){
   delete e.aktion85;e.suche85=s.t+3;return false
  }

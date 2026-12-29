@@ -258,6 +258,10 @@ Im Arsenal führen die Aktionen direkt zur 3D-Werkstatt und zum Schiessstand. Im
 
 ## Sprint und Bodenkontakt
 
+Beim Türsturm hält sich der Brecher hinter dem Schildträger. Beide nehmen dieselbe Treppe und verteilen sich am Funkkern auf zwei Seiten. Bei einer gesperrten Tür suchen Angreifer einen weniger stark verteidigten offenen Zugang. Wenn die Vorhut ausfällt, setzt der Brecher seinen Auftrag selbständig fort.
+
+Eine Wache kann sich nach einem Geräusch zur Quelle drehen. Wenn du danach leise abbiegst, behält sie den gehörten Ort im Blick. Bei einem Sabotageversuch kann die Wache auf einen sichtbaren Verteidiger im Nahbereich reagieren und vor Gas oder Feuer fliehen. Anschliessend nimmt sie den Auftrag wieder auf.
+
 Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie Fuss folgt während der Flugphase der Körperbewegung. Nur der belastete Schuh bleibt am Boden verankert. Die Landung wird mit der Geländeprüfung gesetzt. Beim Abbremsen und auf Treppen übernimmt wieder die Schrittplanung für kurze Wege. Läufer an der Spitze erreichen im äusseren Ring bis zu 7,65 m/s und wechseln auf den Zufahrten zu 5,1 m/s. Die Sicherung folgt gestaffelt. Schildträger und schwere Schützen bleiben weiter zurück. `tests/werkhof-sprint.mjs` vergleicht die gezeichneten Sohlen mit den gesetzten Fusspositionen bei 30, 60 und 120 Hz.
 
 ## Wege durch den erweiterten Hof
@@ -372,6 +376,8 @@ Für die Proportionen dienten das [Foto von David Monniaux](https://commons.wiki
 
 ## Nachprüfung
 
+`werkhof-matrix.mjs` spielt die erste Welle auf allen drei Stufen bis zum Start der zweiten. Anmarsch, Erfassung, Beschuss und Sabotage laufen im Spiel. Die Verteidigung setzt ihre Treffer nach der Schussabgabe oder während der Sabotage. Bei festem Spieltakt von 120 Hz prüft der Test 14 simulierte Bildraten von 15 bis 240 Bildern pro Sekunde. Er vergleicht die Dauer, Beschuss, Sabotageversuche, Lebenspunkte und Rüstung. Zwei weitere Läufe je Stufe prüfen grössere Spielschritte bei 30 und 60 Hz.
+
 Die Speicherprobe verwendet eine verkürzte erste Welle und verlängert das Einkaufsfenster im Test. Sie prüft nach einem echten Neuladen den Helm, die verbleibenden Credits, die gewählten Regeln, die nächste Angriffsrichtung und die Durchbrüche an Lagertür und HQ-Fenster. Die separate Browserprobe mit `--runde` spielt die erste Welle per Eingabe durch. Die Bildprobe mit `--bilder` rendert die 3D-Szene sowie Geldanzeige, Einsatzkarte, beide Flugsysteme und Sensoren. Die Eingabeproben mit `--eingaben` überspringen die Ausgabe der 3D-Szene auf dem Software-Renderer.
 
 Im Verzeichnis `fehldruck/` ausführen. Das Spiel wird statisch ausgeliefert. Für die Browserprüfungen sind Python mit Playwright, Chromium und für `--gpu` ein lokales Chrome erforderlich.
@@ -380,6 +386,10 @@ Im Verzeichnis `fehldruck/` ausführen. Das Spiel wird statisch ausgeliefert. F�
 node tests/werkhof.mjs
 node tests/werkhof-sprint.mjs
 node tests/werkhof-anmarsch.mjs
+node tests/werkhof-aufstieg.mjs
+node tests/werkhof-sicht.mjs
+node tests/werkhof-trupp.mjs
+node tests/werkhof-matrix.mjs
 node tests/dienst-vorstoss.mjs
 node tests/werkhof-stand.mjs
 node tests/werkhof-hud80.mjs

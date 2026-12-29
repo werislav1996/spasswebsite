@@ -2,7 +2,8 @@
 // Ein Beobachter speichert nur zwei aufeinander folgende Sichtproben.
 // Das Geschoss kennt nach dem Abfeuern weder den Kurs noch den nächsten Wegpunkt.
 import {notice} from './combat.js'
-import {add,angle,clear,clamp,dist,face,len,smokeFree,sound,vec,wall} from './space.js'
+import {add,angle,clear,clamp,dist,face,len,sound,vec,wall} from './space.js'
+import {freieSicht,freieRichtung} from './dienst-sicht.js'
 import {eigeneFahrt,fahrzeugMasse,panzerTreffer,aufFahrzeug} from './swiss-fuhrpark.js'
 import {bewaffnet} from './swiss-eskorte.js'
 import {dachAchse,dachProbe} from './swiss-dachstation.js'
@@ -104,7 +105,7 @@ export function bordziel(s,v,src,dt,emit,log){
  if(blind||profil===see&&hoch<-.22||d>reichweite||d<5||rueckseite||v.zustand==='abdrehen'||!vorhanden(s,v)){verloren(v);return true}
  const t=s.t
  if(!v.sichtung||t-v.sichtung.t>=.073||werk&&v.zielt||auto&&v.zielt){
-  if(!clear(s,src,p,.03,false,eigen)||werk&&!smokeFree(s,src,p)){verloren(v);return true}
+  if(!freieSicht(s,src,p,false,eigen)){verloren(v);return true}
   const alt=v.sichtung,seit=alt?t-alt.t:0
   const q=punkt(p)
   // Der Schütze führt nur im kurzen Fenster vor. Ein Richtungswechsel
@@ -142,7 +143,8 @@ export function bordziel(s,v,src,dt,emit,log){
  const rohr=auto&&dachAchse(v)
  const richtung=auto?rohr.richtung:vec(v.turret+Math.sin(phase)*streuung,v.pitch+Math.cos(3*phase)*streuung*.78)
  const mündung=auto?rohr.start:add(src,richtung,panzer?4.34:v.kind==='apc'?3.93:.66)
- if((auto?dachProbe(s,v).body:!clear(s,src,mündung,.03,false,eigen))||!clear(s,mündung,p,.03,false,eigen)){verloren(v);return true}
+ if((auto?dachProbe(s,v).body:!clear(s,src,mündung,.03,false,eigen))||!freieSicht(s,mündung,p,false,eigen)||
+   !freieRichtung(s,s.enemies[v.sitze[1]],mündung,richtung,len(mündung,q))){verloren(v);return true}
  const salve=s.sw.ride.beschuss??=[]
  const schuss={id:v.id,t,start:mündung,dir:richtung,weg:0}
  salve.push(schuss)

@@ -1,4 +1,5 @@
 import {zurueckhalten54} from './swiss-folgen54.js'
+import {freieSicht} from './dienst-sicht.js'
 import {wundstand} from './dienst-wunden.js'
 import {werkposten,werkGueltig,werkSchritt,einruecken} from './swiss-thun-dienst.js'
 import {passauftrag,passliste,passplan,passkurs,passstand,torwarnung} from './swiss-werktross.js'
@@ -290,7 +291,7 @@ function ausgeloest(s,r,map){
   const funk=s.enemies[r.nr===2?17:22]
   if(aktiv(funk)&&!funk.disarmed&&funk.stun<=s.t&&funk.state!=='report'&&
     dist(s.p,funk)<(s.difficulty==='hard'?134:s.difficulty==='easy'?76:103)&&
-    clear(s,eyes(funk),eyes(s.p)))return 'Sichtmeldung · '+funk.posten
+    freieSicht(s,eyes(funk),eyes(s.p)))return 'Sichtmeldung · '+funk.posten
  }
  if(map.n===4&&sw.vorlauf54==='vorwarnung'&&r.nr===1&&sw.active>1.6)return 'Vorwarnung aus dem Mittelland'
  if(r.geräusch)return r.durchsage?'Durchsage aus der Servicehalle':'Lärm am Dienstort'
@@ -308,10 +309,10 @@ function ausgeloest(s,r,map){
   if(sw.n===3&&r.nr===1){
    const v=sw.konvoi.find(q=>q.id===r.wagen)
    if(!aktiv(e)||!v.hp||e.board!==v.id||dist(e,s.p)>144)return ''
-   if(clear(s,eyes(e),eyes(s.p),.03,false,v.id))return 'Sicht vom Fahrersitz'
+   if(freieSicht(s,eyes(e),eyes(s.p),false,v.id))return 'Sicht vom Fahrersitz'
    return ''
   }
-  if(aktiv(e)&&dist(e,s.p)<66&&clear(s,eyes(e),eyes(s.p))&&Math.abs(angle(face(e,s.p)-e.yaw))<1.54)return 'Sicht vom Fahrersitz'
+  if(aktiv(e)&&dist(e,s.p)<66&&freieSicht(s,eyes(e),eyes(s.p))&&Math.abs(angle(face(e,s.p)-e.yaw))<1.54)return 'Sicht vom Fahrersitz'
  }
  if(a==='fracht'&&sw.fracht)return 'Fracht gezogen'
  return ''
@@ -499,7 +500,7 @@ export function dienstSchritt(s,map,dt,emit){
   // bleiben auch bei einem Halt oder einer Umkehr des Spielers unterwegs.
   if(v.geleit&&!aufbruch(s,v,map)||v.id==='swiss11/schuetze'&&s.p.x<151)continue
   if(v.anlass==='querung'&&s.sw.phase>=4&&dist(s.p,map.nodes.Glasdach)<(v.kind==='car'?530:225)||
-   s.sw.belegt===v.anlass||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&clear(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),.03,true,v.id)||
+   s.sw.belegt===v.anlass||v.anlass==='sicht'&&len(s.p,v)<(s.sw.n===11&&s.sw.seat==='tank'?202:108)&&freieSicht(s,eyes(s.p),achse(v,0,0,fahrzeugMasse(v.kind).h-.18),true,v.id)||
    v.anlass==='betrieb'&&s.t>0||v.anlass==='signal'&&s.sw.connected)abfahrt(s,v,emit)
  }
  konvoiSchritt(s,dt,emit,injure,fireBack)

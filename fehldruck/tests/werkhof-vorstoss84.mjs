@@ -160,11 +160,46 @@ for(const a of [-1,1])for(const ebene of [0,1]){
 {
  const s=neu(),a=ein(s,'pionier',{trupp84:2}),b=ein(s,'patrol',{trupp84:2,sabotage:false})
  Object.assign(a,{x:-1,z:-11});Object.assign(b,{x:1,z:-12})
+ b.stun=s.t+.2
+ hofAuftrag(s,a,dt,still)
+ assert(!a.sammeln84&&!b.freigabe84)
+ s.t=s.hof.zeit=.3
  hofAuftrag(s,a,dt,still)
  assert(a.signalAt===s.t&&a.sammeln84>s.t&&b.deckt84>s.t)
  s.t=s.hof.zeit=1
  hofAuftrag(s,a,dt,still)
  assert(a.freigabe84)
+}
+// Beim Sichern und Rückwärtsgehen darf der Blick keine verborgene
+// Spielerbewegung nachzeichnen. Beide Wege sind von der gleichen
+// Rauchladung verdeckt, danach kann die Wache regulär wieder zielen.
+for(const rueckzug of [false,true]){
+ const s=neu()
+ Object.assign(s.p,{x:0,y:0,z:-21})
+ const e=ein(s,'patrol',{sabotage:false})
+ assert(!e.dach)
+ Object.assign(e,{x:0,y:0,z:-15,yaw:0})
+ if(rueckzug)e.hp=20
+ else Object.assign(e,{deckt84:s.t+2.3,sicherung84:{x:1,z:-18}})
+ s.clouds.push({x:0,y:1.55,z:-17,until:s.t+3,rauch:true})
+ function spur(vorzeichen){
+  const kopie=structuredClone(s),q=kopie.enemies[e.id],punkte=[]
+  for(let i=0;i<30;i++){
+   kopie.t=kopie.hof.zeit=(i+1)*dt
+   Object.assign(kopie.p,{x:vorzeichen*(i+1)*.1,y:0,z:-21})
+   hofAuftrag(kopie,q,dt,still)
+   assert(!q.visible&&!q.wind)
+   punkte.push([q.x,q.z,q.yaw])
+  }
+  if(rueckzug)assert(q.rueck84&&q.z< -16)
+  else{
+   kopie.clouds=[]
+   hofAuftrag(kopie,q,dt,still)
+   assert(q.visible&&!q.deckt84)
+  }
+  return punkte
+ }
+ assert.deepEqual(spur(1),spur(-1))
 }
 for(const art of ['turm','flamme','rakete','zaun','reparatur','foerderer','koeder','flutlicht']){
  const s=neu(),e=ein(s,'techniker'),b={art,x:0,y:0,z:-11,rest:5,zeit:0}

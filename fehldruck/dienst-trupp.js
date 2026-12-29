@@ -1,11 +1,12 @@
 import {einsatzbereit as mobil} from './impact-pose.js'
 import {wachbetrieb} from './trainingsart.js'
-import {role,emptyHanded} from './dienst.js'
+import {role,emptyHanded,duty,feldposten as posten} from './dienst.js'
+import {freieSchussbahn,freieSicht,wolkenfrei} from './dienst-sicht.js'
 import {callGuard} from './dienst-einsatz.js'
 import {detach,reserved} from './dienst-wege.js'
 import {impact} from './environment.js'
 import {floorAt} from './layout.js'
-import {add,angle,clamp,clear,dist,eyes,face,len,path,smokeFree,sound,stand,vec,wall} from './space.js'
+import {add,angle,clamp,clear,dist,eyes,face,len,path,sound,stand,vec,wall} from './space.js'
 
 const copy=({x,y,z})=>({x,y,z})
 const eye=q=>({x:q.x,y:q.y+1.48,z:q.z})
@@ -15,6 +16,38 @@ const atLoad=new WeakMap()
 export function startDuty(s){
  if(!atLoad.has(s))atLoad.set(s,s.t)
  return atLoad.get(s)
+}
+
+// Nur tatsächliche Marschbefehle vergleichen. Ein Funker, der gerade
+// meldet, oder eine Wache an der Klinke kann die Spitze nicht reservieren.
+export function staffeln(s,befehle,dt,emit,order){
+ if(!befehle.length)return
+ for(const q of befehle){
+  const {e,ziel}=q,art=duty(e,s)
+  const deckt=art===posten.heavy||art===posten.riegel||art===posten.ausguck||e.kind==='sniper'
+  const hinten=deckt||e.kind==='radio'
+  if(hinten)q.tempo=Math.min(q.tempo,deckt?1.62:1.84)
+  if(e.shield)q.tempo=Math.min(q.tempo,1.95)
+  // Kurzer freier Weg zuerst. Im Bereich einer Tür geht der Schild
+  // vor, während schwere Waffen und Funk den Rückraum sichern.
+  q.rang=len(e,ziel)+(e.stall>.2||e.wegGesperrt?12:0)+
+   (hinten?8:e.shield?-3:art===posten.breach||art===posten.nahschutz?-.6:0)
+ }
+ befehle.sort((a,b)=>a.rang-b.rang||a.e.id-b.e.id)
+ const spitzen=[]
+ for(const q of befehle){
+  const {e,ziel}=q
+  if(!available(e)||e.stun>s.t||e.board){
+   e.walk=0;q.danach?.(s,e,ziel)
+   continue
+  }
+  const folgt=spitzen.some(v=>Math.abs(v.e.y-e.y)<1.2&&Math.abs(v.ziel.y-ziel.y)<1.2&&
+   dist(v.e,e)<11&&dist(v.ziel,ziel)<5)
+  const tempo=folgt?Math.min(q.tempo,1.45+.09*(e.id%3)):q.tempo
+  order(s,e,ziel,tempo,dt,emit)
+  if(!folgt&&e.walk>1.65)spitzen.push(q)
+  q.danach?.(s,e,ziel)
+ }
 }
 
 // Das Ziel stammt aus einer bestätigten Sichtprobe. Auch die Dauer eines
@@ -34,6 +67,8 @@ export function announceRoute(s,e,emit){
  s.flags.routeReported=true;callGuard(e,text,emit)
 }
 export function clearLane(s,e){
+ const goal=e.visible?s.p:e.lastEdge||e.goal
+ if(goal&&!freieSchussbahn(s,e,eyes(e),goal===e.lastEdge?goal:eyes(goal)))return false
  // Salven auf nahezu derselben Achse verbrauchen denselben Winkel.
  const bearings=[]
  for(const q of s.enemies){
@@ -41,17 +76,15 @@ export function clearLane(s,e){
   const a=face(q.aim,q)
   if(!bearings.some(b=>Math.abs(angle(b-a))<.72))bearings.push(a)
  }
- const goal=e.visible?s.p:e.lastEdge||e.goal
  return bearings.length<(s.difficulty==='hard'?3:2)||!!goal&&bearings.some(b=>Math.abs(angle(b-face(goal,e)))<.72)
 }
 export function suppress(s,e,job,emit){
  const edge=e.lastEdge,t=s.t
  if(!edge||e.visible||e.wind||t<e.shot||e.reload>t||e.ammo===0||!job?.id||
     !(e.edge||job.id==='lmg'||e.support)||t-edge.at<.24||t-edge.at>1.75||
-    e.heldAt>=edge.at||dist(e,edge)>job.range||!smokeFree(s,eyes(e),edge)||!clearLane(s,e))return false
- const a=eyes(e),d=len(a,edge),v={x:(edge.x-a.x)/d,y:(edge.y-a.y)/d,z:(edge.z-a.z)/d}
+    e.heldAt>=edge.at||dist(e,edge)>job.range||!clearLane(s,e))return false
  // Eine geschlossene Tür quer vor dem Trupp ist keine freie Schusslinie.
- if(wall(s,a,v,Math.max(0,d-1.1)).body)return false
+ if(!freieSicht(s,eyes(e),edge,false,null,1.1))return false
  e.heldAt=t;e.suppressing=true;e.aim=copy(edge);e.burstLeft=0
  e.raise=t;e.wind=Math.max(t+job.ready,s.nextAttack||0);s.nextAttack=e.wind+.21
  callGuard(e,'Sperrfeuer an der Kante!',emit)
@@ -71,7 +104,7 @@ function unsafe(s,e,q){
  return s.transit||s.op==='tower'&&s.flags.lift&&s.t<(s.liftExitAt||0)+4||
   s.op==='tower'&&Math.abs(q.x-29)<3.6&&q.z<7||Math.abs(q.y-e.y)>.55||dist(e,q)<7||dist(e,q)>15||
   s.enemies.some(o=>available(o)&&len(o,q)<5.4)||!ground(s,q)||!roomToDodge(s,q)||
-  !smokeFree(s,eyes(e),eye(q))
+  !wolkenfrei(s,eyes(e),eye(q))
 }
 function launch(s,e,q){
  if(unsafe(s,e,q))return

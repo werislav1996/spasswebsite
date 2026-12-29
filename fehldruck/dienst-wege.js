@@ -1,7 +1,8 @@
 import {deckung} from './swiss-deckung.js'
 import {erreicht} from './swiss-verfolgung.js'
 import {gefecht} from './trainingsart.js'
-import {add,angle,clear,dist,eyes,face,path,smokeFree,stand,vec} from './space.js'
+import {add,angle,clear,dist,eyes,face,path,stand,vec} from './space.js'
+import {freieSicht} from './dienst-sicht.js'
 import {floorAt} from './layout.js'
 import {callGuard,villaPosten} from './dienst-einsatz.js'
 
@@ -182,7 +183,7 @@ export function kontrollgang(s,e){
  if(!plan||s.flags.torGeprueft||e.assisting!=null||e.rescuedBy!=null||e.dispatch)return
  const mitte=s.op==='vault'?{x:114.5,y:1.48,z:24}:{x:47,y:1.48,z:64}
  const a=eyes(e)
- if(Math.abs(angle(face(e,mitte)-e.yaw))>1.24||!clear(s,a,mitte)||!smokeFree(s,a,mitte))return
+ if(Math.abs(angle(face(e,mitte)-e.yaw))>1.24||!freieSicht(s,a,mitte))return
  for(const ziel of [plan.exit,plan.entry])if(reachable(s,e,ziel,11))return ziel
 }
 export function station(s,e){
@@ -203,6 +204,17 @@ function reachable(s,e,q,radius){
  if(!open(s,q)||reserved(s,e,q)||dist(e,q)>radius)return false
  const route=path(s,e,q,96)
  return route.length>0&&route.length<=radius*1.55&&dist(route.at(-1),q)<.8&&route.every(p=>Math.abs(e.y-p.y)<.35)
+}
+// Die zweite Wache nimmt den Ausgang, ersatzweise die eigene Schwelle.
+// Nur freie, ebenerdige Posten im Zeitfenster der Suche kommen in Frage.
+export function ausgang(s,e,raum,ziel){
+ const plan=station(s,raum)
+ if(!plan)return
+ for(const ort of [plan.exit,plan.entry]){
+  if(dist(raum,ort)<1.5||ziel&&dist(ziel,ort)<1.5||!reachable(s,e,ort,8))continue
+  if(!s.enemies.some(q=>q!==e&&q.hp&&!q.drillAbsent&&q.state==='search'&&q.until>s.t&&
+     q.goal&&Math.abs(q.goal.y-ort.y)<1&&dist(q.goal,ort)<1.2))return {...ort}
+ }
 }
 export function shelter(s,e,threat,retreat){
  if(s.sw&&e.sw)return deckung(s,e,reserved,threat,retreat)
@@ -231,7 +243,7 @@ export function split(s,e,partner,alternate,emit){
  if(!partner||partner.edge||partner.stun>s.t||partner.reload>s.t||partner.ammo===0||
     !partner.visible||partner.withdrawUntil>s.t||partner.assisting!=null||partner.rescuedBy!=null||
     s.enemies.some(o=>o.wing&&o.hp>0&&o.wing.until>s.t&&nearby(e,o.wing.start||o))||
-    !clear(s,eyes(e),eyes(partner))||!smokeFree(s,e,partner)||s.enemies.some(o=>o.splitAt>s.t&&nearby(e,o.splitPost||o)))return false
+    !freieSicht(s,eyes(e),eyes(partner))||s.enemies.some(o=>o.splitAt>s.t&&nearby(e,o.splitPost||o)))return false
  const plan=station(s,e)
  // Die westliche Streife kann über das Büro vor der Glasfront aussteigen.
  const office=s.op==='tower'&&e.id===13&&e.group===3&&e.goal?.z<11&&e.goal?.x<26&&

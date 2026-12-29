@@ -9,7 +9,7 @@ import {feldposten} from './dienst.js'
 import {active,enemies,hurt} from './combat.js'
 import {observe} from './dienst-trupp.js'
 import {gehfaehig,haende} from './impact-pose.js'
-import {stand,clear,eyes,dist,angle,face,move,path,clamp,sound,smokeFree} from './space.js'
+import {stand,clear,eyes,dist,angle,face,move,path,clamp,sound} from './space.js'
 import {resetTrigger} from './weapons.js'
 import {hqHoehe,aggregat,plaetze,tore,punkt,routen,dachrouten,dachflanken,aussenposten,ausserhalbHof} from './werkhof-plan.js'
 import {bauEingabe83} from './werkhof-ego83.js'
@@ -17,9 +17,10 @@ import {aufnehmen,aussenSchritt} from './werkhof-aussen83.js'
 import {kranStellen,kranBewegen,kranSchritt} from './werkhof-kran83.js'
 import {tauchplatz85,tauchen85,taktik85} from './werkhof-verbaende85.js'
 import {grossbrand85,nachbrand} from './werkhof-brand82.js'
-import {trupp84,fensterweg84,einstieg84} from './werkhof-vorstoss84.js'
+import {trupp84,fensterweg84,einstieg84,abstandTempo} from './werkhof-vorstoss84.js'
 import {hausroute,durchbruch,umgehen} from './werkhof-wege81.js'
-import {rolle83,sichtweite83,abwurf83,leine83,sinken83,spezial83,unterbrechen83,nachglut83} from './werkhof-spezial83.js'
+import {rolle83,abwurf83,leine83,sinken83,spezial83,unterbrechen83,nachglut83} from './werkhof-spezial83.js'
+import {hofSicht,horchen} from './werkhof-sicht.js'
 import {plan,platz,fern,verzeichnis,lage83} from './werkhof-wellen.js'
 import {fahrdienst,fahrzeug,ausstiege,spuren,kreuzung,kurveBelegt} from './werkhof-fahrzeuge.js'
 import {luftSchritt,endeLuft,blick} from './werkhof-luft.js'
@@ -117,6 +118,13 @@ function figur(s,auftrag,q,front,etappe=0){
   yaw:face(q,ziel),state:'combat',goal:ziel,letzterOrt:q,probe:s.t+3,
   ammo:job?.ammo||0,visor:id==='leader'?2:0,vest:rang?.leader?46:rang?23:0})
  if(id==='watch')e.hp=65
+ if(auftrag.schildpaar){
+  e.schildpaar=auftrag.schildpaar
+  if(id==='breach'||id==='sprenger'){
+   const vor=s.enemies.find(a=>a.schildpaar===e.schildpaar&&a.front===front&&a.shield&&active(s,a))
+   if(vor)e.vorhut=vor.generation
+  }
+ }
  rolle83(h,e)
  if(alt)for(const a of s.enemies)for(const feld of ['watch','wing','edge','support','fetch'])if(a[feld]?.id===index)delete a[feld]
  s.enemies[index]=e
@@ -228,7 +236,7 @@ function eintritt(s,emit){
 const sturm=new Set(['melee','nahschutz','advance','breach'])
 const leicht=new Set(['watch','patrol','escort','pump','hunter'])
 function anmarsch(s,e,eng){
- const innen=e.kind==='melee'?4.3:e.shield?1.95:e.typ==='nahschutz'?3.65:2.55+Math.min(.54,s.hof.welle*.035)
+ const innen=e.kind==='melee'?4.3:e.shield?(e.schildpaar?2.15:1.95):e.typ==='nahschutz'?3.65:2.55+Math.min(.54,s.hof.welle*.035)
  const d=dist(e,aggregat),dachwache=e.dach&&fern(e.typ)
  if(eng||d<=46||dist(e,s.p)<=35)return dachwache?3.1:innen
  const staffel=(e.generation-1)%3
@@ -237,7 +245,7 @@ function anmarsch(s,e,eng){
   q.walk>4.45&&active(s,q)&&dist(q,e)<15)
  let tempo
  if(spitze&&!voraus)tempo=d>64?(sturm.has(e.typ)?7.65:6.1):5.1
- else if(e.shield)tempo=2.35
+ else if(e.shield)tempo=e.schildpaar?2.85:2.35
  // Erst hinter dem Tor darf ein abgesetzter Fernschütze die lange
  // freie Strecke zum Aufstieg aufholen. In der Gruppe bleibt er hinten.
  else if(dachwache){
@@ -258,10 +266,29 @@ function anmarsch(s,e,eng){
  }
  return 1.55+(tempo-1.55)*anlauf
 }
+// Auf derselben Spur den Brecher bis zur Tür hinter dem Schild halten.
+// Generationen verhindern eine Bindung an nachbesetzte Gegnerplätze.
+function truppTempo(s,e,ziel,a,tempo){
+ if(e.vorhut&&!e.haus){
+  const q=s.enemies.find(o=>o.generation===e.vorhut)
+  if(!q||!active(s,q)||!q.shield||q.haus||q.fest||q.weg!==e.weg||!gehfaehig(q))delete e.vorhut
+  else if(e.etappe>=q.etappe){
+   const vorsprung=e.etappe>q.etappe?0:dist(e,ziel)-dist(q,ziel)
+   tempo=Math.min(tempo,Math.max(0,q.walk+1.6*(vorsprung-1.8)))
+  }
+ }
+ return abstandTempo(s,e,a,tempo)
+}
 function angriff(s,e,dt,emit){
  const h=s.hof,p=s.p
  if(e.escapeGoal||e.tactic||e.stun>s.t||e.burn||e.resigned||e.escaped||!gehfaehig(e)||!haende(e)){
   unterbrechen83(e);e.sabotage=0;e.erfasst=0;return false
+ }
+ // Erst aus der Gefahrenzone. Der Auftrag bleibt bestehen und kann
+ // nach der Flucht über die reguläre Wegsuche fortgesetzt werden.
+ if(e.hazardGoal&&e.hazardUntil>s.t){
+  e.sabotage=e.wind=e.burstLeft=0;e.visible=false;e.probe=s.t+3;e.neu=0;unterbrechen83(e)
+  return false
  }
  if(e.antritt+2<s.t&&!e.gerufen&&['radio','kommandant'].includes(e.typ)&&dist(e,aggregat)<32){
   e.ruft??=s.t+2.8
@@ -271,6 +298,17 @@ function angriff(s,e,dt,emit){
  if(e.assisting!=null||e.rescuedBy!=null)return false
  if(e.suche85!=null&&taktik85(s,e,dt,emit,hurt))return true
  if(hqSperre84(s,e,dt,emit)||barriere(s,e,dt,emit))return true
+ // Der Saboteur wehrt sich kurz gegen unmittelbaren Sichtkontakt.
+ // Ohne erneute Annäherung bleibt Zeit, den Funkkern anzugreifen.
+ if(e.auftrag&&(e.abwehrBis>s.t||!(e.auftragBis>s.t))&&dist(e,p)<3.6&&hofSicht(s,e,eyes(e),eyes(p),3.6)){
+  if(!(e.abwehrBis>s.t)){
+   e.abwehrBis=s.t+1.65;e.auftragBis=s.t+9
+   e.route=[];e.think=0;e.neu=0
+  }
+  e.sabotage=0;e.probe=s.t+3
+  observe(s,e);e.visible=true;e.goal={x:p.x,y:p.y,z:p.z};e.lastSeen=s.t;e.state='combat'
+  return false
+ }
  // Der Funkkern ist nur direkt auf der Plattform angreifbar. Sobald
  // der Blick auf das Gehäuse abreisst, beginnt der Versuch von vorn.
  if(e.auftrag&&dist(e,aggregat)<=2.33&&Math.abs(e.y-hqHoehe)<.35&&clear(s,eyes(e),aggregat,1.27)){
@@ -291,11 +329,14 @@ function angriff(s,e,dt,emit){
  if(einstieg84(s,e,emit)||trupp84(s,e,dt,emit)||spezial83(s,e,dt,emit,hurt))return true
  if(e.typ==='flak'&&flak(s,e,dt,emit))return true
  e.erfasst=0
- if(!e.auftrag&&(s.t>=e.sichtung||e.sichtung==null)){
+ // Nur die Suche takten. Bei Sichtverlust darf weder das Ziel noch
+ // ein bereits angesetzter Schuss bis zur nächsten Probe nachlaufen.
+ if(!e.auftrag&&(e.sicht||s.t>=e.sichtung||e.sichtung==null)){
   e.sichtung=s.t+.12
-  e.sicht=dist(e,p)<sichtweite83(h,e,feldposten[e.profil]?.range||29,s.t)&&clear(s,eyes(e),eyes(p),.03,true)&&smokeFree(s,eyes(e),eyes(p))
+  e.sicht=hofSicht(s,e,eyes(e),eyes(p),feldposten[e.profil]?.range||29)
  }
  if(!e.auftrag&&e.sicht&&!ausserhalbHof(e.x,e.z)){
+  delete e.geraeusch
   observe(s,e);e.visible=true;e.goal={x:p.x,y:p.y,z:p.z};e.lastSeen=s.t;e.state='combat';e.check=s.t+.22
   if(e.typ==='fernwache'&&!e.gewarnt){
    e.gewarnt=true;e.shot=s.t+1.5;sound(emit,'scopeWarn',e,'rifle')
@@ -306,6 +347,7 @@ function angriff(s,e,dt,emit){
  if(e.typ==='grenadier'&&e.lastEdge&&s.t-e.lastSeen<2.3){e.visible=false;return false}
  if(e.assisting!=null||e.rescuedBy!=null||e.impact?.posture==='ground')return false
  e.visible=false;e.state='combat';e.wind=0;e.burstLeft=0
+ if(horchen(s,e,dt))return true
  let wege=folge(e)
  let ziel=wege[e.etappe]&&punkt(wege[e.etappe])
  const genau=e.haus||e.anlauf84?.route===wege&&e.etappe===1
@@ -363,10 +405,9 @@ function angriff(s,e,dt,emit){
  // selbst die Sabotage. Kein Warten über dem Spieler im Stock darunter.
  if(!ziel&&e.haus&&!e.auftrag)e.auftrag=true
  if(!ziel)ziel=e.auftrag?plaetze[e.platz]:p
- const abstand=dist(e,ziel)
- // Der Rand eines Sammelplatzes kann noch knapp ausserhalb der
- // Sabotagereichweite liegen. Dort erst am Aggregat selbst anhalten.
- if(!e.auftrag&&abstand<.36&&Math.abs(e.y-ziel.y)<.5){e.walk=0;return true}
+ // Wegpunkte haben nur die Ankunftsgrenze oben. Ein früherer Halt
+ // vor einem Treppenabsatz würde auch die Fortschrittsprobe überspringen.
+ if(ziel===p&&dist(e,ziel)<.36&&Math.abs(e.y-ziel.y)<.5){e.walk=0;return true}
  if(s.t>=e.probe){
   if(dist(e,e.letzterOrt)<.72){
    e.fest=(e.fest||0)+1;e.route=[];e.neu=0
@@ -406,8 +447,9 @@ function angriff(s,e,dt,emit){
  // damit der Stützfuss beim Drehen mit dem Körper Schritt hält.
  const eng=e.haus||stiege||e.dach&&e.y>0
  const basis=anmarsch(s,e,eng)
- const gang=!eng&&e.befehl85>s.t?Math.max(basis,Math.min(4.72,basis*1.18)):basis
+ const gang=!eng&&e.befehl85>s.t?Math.max(basis,Math.min(4.4,basis*1.18)):basis
  let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)
+ tempo=truppTempo(s,e,ziel,a,tempo)
  // Beim Abbiegen kann der freie Fuss noch in der Luft sein. Während
  // dieser wenigen Takte den verbliebenen Standfuss nicht überstrecken.
  if(eng&&e.gang&&dt>0)for(const f of e.gang.fuesse){

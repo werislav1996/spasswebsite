@@ -87,10 +87,11 @@ export function umgehen(s,e,weg){
   return flanken[von][ziel]
  }
  if(!auswahl.length)return // Sind alle Eingänge gesperrt, die eigene Sperre angreifen.
- // Bei zwei offenen Türen die mit weniger scharfen Posten bevorzugen.
- // Bei Gleichstand aufteilen, damit die Sicherung über die Flanke kommt.
- const nach=auswahl.length===2&&gefahr(auswahl[0])!==gefahr(auswahl[1])?
-  auswahl.sort((a,b)=>gefahr(a)-gefahr(b))[0]:auswahl[e.generation%auswahl.length]
+ // An einer blockierten Tür die schwächer verteidigte offene Flanke
+ // wählen. Nur bei Gleichstand teilen sich die Trupps wie bisher auf.
+ const beste=Math.min(...auswahl.map(gefahr))
+ const offen=auswahl.filter(k=>gefahr(k)===beste)
+ const nach=offen[(e.vorhut||e.generation)%offen.length]
  return flanken[von][nach]
 }
 
@@ -111,7 +112,7 @@ export function vorschau(s,front,weg){
 // darunter. Das vermeidet eine Stockwerkssuche in jedem KI-Schritt.
 export function hausroute(e,weg,h){
  const anschluss=[],eingang=weg.at(-1)[0]
- let seite=e.dach?(e.front==='Nord'||e.front==='West'?-1:1):Math.sign(eingang)||(e.generation%2?-1:1)
+ let seite=e.dach?(e.front==='Nord'||e.front==='West'?-1:1):Math.sign(eingang)||((e.schildpaar||e.generation)%2?-1:1)
  // Der Trupp wählt auf der Eingangsseite genau einmal die weniger
  // verteidigte Treppe. Die Seiten wechseln auf jedem Podest.
  const bauten=h?.versorgung?.bauten||[],tore=h?.quartier84?.tore

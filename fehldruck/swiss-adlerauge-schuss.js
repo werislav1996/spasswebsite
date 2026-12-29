@@ -1,6 +1,7 @@
 // Nur diese drei festen Posten haben freie Fernsicht auf den Gegenhang.
 // Der normale Dienst behält seine kurzen Distanzen und seine Rollenidentität.
 import {posts,duty} from './dienst.js'
+import {freieSchussbahn} from './dienst-sicht.js'
 import {eyes,face,len,dist,angle,clear,wall,sound,clamp} from './space.js'
 import {einsatzbereit,haende} from './impact-pose.js'
 const fenster=[
@@ -76,13 +77,13 @@ export function fernwache(s,dt,emit,fireBack,impact,gasClear){
   absetzen(a,e)
   if(warnschuss){
    const hit=beton(s,src,p)
-   if(!hit){e.shot=t+1;continue}
+   if(!hit||!freieSchussbahn(s,e,src,hit.at)){e.shot=t+1;continue}
    a.warnschuss=true
    emit({type:'hostile',pos:src,end:hit.at,id:'rifle',time:t,attacker:id})
    impact(s,hit,{id:'rifle'},emit,true)
    sound(emit,'whiz',hit.at,{id:'rifle',miss:1,side:Math.sign(hit.at.x-p.x)})
   }else{
-   fireBack(s,e,src,aim,false,emit,{...posts.sniper,range:reichweite,damage:18})
+   if(fireBack(s,e,src,aim,false,emit,{...posts.sniper,range:reichweite,damage:18})===false){e.shot=t+.25;continue}
    if(id===17)e.wechsel=true
   }
   e.shotAt=t;e.shot=t+posts.sniper.delay;e.attacks++;a.ruhe=t+1.15
