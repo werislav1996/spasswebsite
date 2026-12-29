@@ -1,11 +1,11 @@
 import {aimHit} from './combat.js'
-import {leiterwaffe} from './streuung.js'
+import {granatwerfer} from './werkstatt-klassen.js'
 import {bolzenTempo,flightProfiles,flightProfile} from './flugbahn.js'
 import {unterName} from './unterlauf.js'
 import {papierRuhe} from './training.js'
 import {loadName} from './munition.js'
 import {vec} from './space.js'
-import {naechste,richtungen,schussbild} from './streuung.js'
+import {leiterwaffe,naechste,richtungen,schussbild} from './streuung.js'
 import {muzzle,muzzleBlocked,current,weaponSpec,messweite,cartridge} from './weapons.js'
 import {groups} from './ausruestung.js'
 import {aktiveHand} from './handwahl.js'
@@ -54,24 +54,30 @@ function gesperrteHaende(c,g,kandidaten,r){
  }
 }
 // Teilstriche für waagerechten Abschuss. Kein Ziel- oder Einschlagmarker.
-export function leiter(c,profil,f,h){
+const teilungen=[10,15,20,25,30,35,40,50,60,70,75,100,125,150]
+export function leiter(c,profil,f,h,id){
  const {gravity,speed,lift,maxRange}=profil
+ const kurz=id==='werfer'||granatwerfer.includes(id)
+ const ende=h*(kurz ? .12 : .4),abstand=kurz?14:12
  c.save()
  c.strokeStyle=c.fillStyle='#f5fff9'
  c.shadowColor='#061414';c.shadowBlur=3
  c.font='bold 11px monospace';c.textAlign='left';c.textBaseline='middle'
  c.lineWidth=1.5;c.beginPath()
- for(const d of [-1,1]){c.moveTo(d*5,0);c.lineTo(d*20,0)}
- c.moveTo(0,-14);c.lineTo(0,-5);c.fillRect(-1,-1,2,2)
- let last=0
- for(const m of [10,15,20,25,30,35,40,50,60,70,75,100,125,150]){
+ for(const d of [-1,1]){c.moveTo(d*5,0);c.lineTo(d*(kurz?13:20),0)}
+ c.moveTo(0,kurz?-10:-14);c.lineTo(0,-5);c.fillRect(-1,-1,2,2)
+ // Nur nahe Teilstriche zeigen. Die Position bleibt auch bei Zoom
+ // die echte Projektion, damit die Meterangaben weiter stimmen.
+ let last=0,anzahl=0
+ for(const m of teilungen){
   const y=f*(gravity*m/(2*speed*speed)-lift/speed)
-  if(m>maxRange||y>h*.4)break
-  if(y-last<(last?12:8))continue
-  const b=m%25===0?10:6
-  c.moveTo(0,last+3);c.lineTo(0,y)
+  if(m>maxRange||y>ende)break
+  if(y-last<(last?abstand:8))continue
+  const b=kurz?(m%10===0?6:4):m%25===0?10:6
+  if(!kurz){c.moveTo(0,last+3);c.lineTo(0,y)}
   c.moveTo(-b,y);c.lineTo(b,y)
-  c.fillText(String(m),14,y);last=y
+  c.fillText(String(m),kurz?10:14,y);last=y
+  if(kurz&&++anzahl===3)break
  }
  c.stroke();c.restore()
 }
@@ -104,7 +110,8 @@ export function fadenkreuz(c,s,camera,h,aim){
   const farbe=gueltig?'#a0ffe1':'#ffca72'
   c.save()
   c.globalAlpha=Math.min(1,(aim-.74)/.15)
-  leiter(c,profil,f,h)
+  // Im Hochformat Platz für die Zündart im unteren Glasrand lassen.
+  leiter(c,profil,f,Math.min(h,radius*3.3),id)
   c.scale(radius/160,radius/160)
   c.fillStyle=farbe
   c.textAlign='center';c.font='bold 14px monospace'
@@ -133,7 +140,7 @@ export function fadenkreuz(c,s,camera,h,aim){
    c.stroke();c.restore();return
   }
  }else c.translate(x,y)
- if(leiterbild){leiter(c,profil,f,h);c.restore();return}
+ if(leiterbild){leiter(c,profil,f,h,id);c.restore();return}
  if(!g.akimbo&&!modul&&!scheibe)c.globalAlpha=Math.min(1,(.77-aim)/.44)
  const r=Math.max(4,A),flinte=a.kreis.korn>0
  c.beginPath()

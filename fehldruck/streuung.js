@@ -1,13 +1,14 @@
 // Winkel in Radiant. Auf der Ebene senkrecht zur mittleren Schussrichtung
 // addieren sich die Varianzen von Ladungsmitte und einzelnem Korn.
 import {mitLaser,schlittenFaktoren,wirksamerSchaft} from './werkstatt-teile.js'
+import {granatwerfer} from './werkstatt-klassen.js'
 import {handlich} from './arms-100-daten.js'
 import {instant} from './flugbahn.js'
 import {vec} from './space.js'
 import {handVorrat} from './arsenal112-mechanik.js'
 import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
-export const leiterwaffe=id=>['gl','sechser','gm94','xm25','werfer','billard','mortar','sticky'].includes(id)
+export const leiterwaffe=id=>id==='werfer'||id==='mortar'||id==='sticky'||granatwerfer.includes(id)
 export function laufblick(s,g,id){
  if(!s.flags||s.papier||g.akimbo)return false
  if(leiterwaffe(id)||['intervention','luchs','piat','rocket','harpoon','rivet','nail'].includes(id))return true

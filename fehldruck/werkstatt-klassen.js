@@ -20,8 +20,9 @@ export const passtKlasse=(id,key)=>!nachKey.has(key)||klasseVon.get(id)===nachKe
 
 // Die Auslage unterscheidet bei den Werfern drei Fächer. Die bestehende
 // Oberklasse bleibt für Trefferlabor, Teile und die Suche nach «Werfer».
+export const granatwerfer=['gl','sechser','xm25','gm94','billard']
 const werfer=[
- {key:'granat',label:'Granatwerfer',ids:['gl','sechser','xm25','gm94','billard']},
+ {key:'granat',label:'Granatwerfer',ids:granatwerfer},
  {key:'rakete',label:'Raketenwerfer',ids:['rocket','quad','tvrocket','javelin']},
  {key:'sonstige',label:'Sonderwerfer',ids:['piat','sticky','mortar']}
 ]

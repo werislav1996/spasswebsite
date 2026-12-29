@@ -7,6 +7,7 @@ import {aimHit} from '../combat.js'
 import {laufziel,zielhand,fadenkreuz} from '../zielbild.js'
 import {feuerlinie,rohrlage,optik,zoomFunk} from '../fernoptik.js'
 import {fernbild} from '../fernbild.js'
+import {flightProfile} from '../flugbahn.js'
 import {neuesModul} from '../unterlauf.js'
 
 const s=newGame(false,'tower'),w=s.w
@@ -33,6 +34,37 @@ for(const id of ['sg550','m82','gl','sechser','gm94','xm25','mortar','sticky','b
  w.aim=1;delete camera.userData.laufziel
  assert(!zielhand(s).laufblick)
  fadenkreuz(c,s,camera,540,1)
+}
+// Die Fallmarken dürfen beim Kürzen weder gestaucht noch vom
+// Zielpunkt weggeschoben werden. Die XM25 hat zwei Zoomstufen.
+for(const id of ['gl','sechser','gm94','xm25','billard','werfer','mortar','sticky']){
+ const g=w.slots[1]=makeGun(id==='werfer'?'sg550':id)
+ if(id==='werfer'){g.support=id;g.under={...neuesModul(),active:true,rounds:['normal']}}
+ const {gravity,speed,lift,maxRange}=flightProfile(id,'normal')
+ for(const [breite,h] of [[640,360],[390,844],[1920,1080]])for(const faktor of id==='xm25'?[1,2,4]:[1,1.29]){
+  w.aim=+(faktor>1)
+  g.zoom=+(faktor===4)
+  const f=h*.5*faktor/Math.tan(67*Math.PI/360)
+  camera.fov=360/Math.PI*Math.atan(h*.5/f)
+  camera.aspect=breite/h
+  camera.updateProjectionMatrix()
+  const werte=[]
+  const ctx=new Proxy({canvas:{clientWidth:breite},fillText(m,x,y){
+   if(Number(m)>0)werte.push([Number(m),y])
+  }},{get:(o,k)=>o[k]??(()=>{})})
+  fadenkreuz(ctx,s,camera,h,w.aim)
+  if(id==='sticky'||id==='mortar'){
+   assert(werte.some(([,y])=>y>h*.12),id)
+   continue
+  }
+  assert(werte.length>=1&&werte.length<=3,id)
+  for(const [i,[m,y]] of werte.entries()){
+   assert(m<=maxRange&&Math.abs(y-f*(gravity*m/(2*speed*speed)-lift/speed))<1e-6,id)
+   assert(y<=h*.12&&y>0,id)
+   if(i)assert(y-werte[i-1][1]>=14,id)
+   if(id==='xm25'&&w.aim)assert(y<Math.min(breite,h)*.418*.4,id)
+  }
+ }
 }
 for(const id of ['murmeltier','steinwaechter','hornisse']){
  const g=w.slots[1]=makeGun(id)

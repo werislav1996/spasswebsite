@@ -1,3 +1,4 @@
+import {granatwerfer} from './werkstatt-klassen.js'
 import {ids98} from './werkstatt-98.js'
 import {doppel128} from './arms-128-daten.js'
 import {detailAnker} from './arms-kit32.js'
@@ -223,20 +224,23 @@ function prisma(a,y,z){
 function leiter(a,z){
  const y=a.ironY+10;
  const stufe=group(a.optik,0,y,z);stufe.name='Klapprahmen';
- const dx=a.id==='flare'?23:33;
+ // Die Unterkante bleibt am Drehpunkt. Nur die Leiter über der
+ // Aufnahme wird kürzer, damit beim Klappen kein Spalt entsteht.
+ const kurz=granatwerfer.includes(a.id),dx=kurz?26:a.id==='flare'?23:33;
+ const oben=kurz?16:33,stufen=kurz?1:2,innen=kurz?16:9;
  for(const side of [-1,1]){
-  box(stufe,coal,dx*side,3,0,5,67,11);
-  box(stufe,steel,dx*side,9,6,2,45,1);
+  box(stufe,coal,dx*side,(oben-27)/2,0,5,oben+34,11);
+  box(stufe,steel,dx*side,(oben-15)/2,6,2,oben+12,1);
   screw(stufe,(dx+2)*side,-23,0,5);
-  for(let k=-2;k<3;k++)box(stufe,k===0?brass:nickel,side*(dx*.5+5),10*k,0,dx-9,2,4);
+  for(let k=-stufen;k<=stufen;k++)box(stufe,k===0?brass:nickel,side*(dx+innen+1)/2,10*k,0,dx-innen,2,4);
  }
  bevel(stufe,iron,0,-29,0,2*dx+11,10,17,4);
  const basis=({rocket:68,sechser:27,gl:22})[a.id];
  if(basis)bevel(stufe,coal,0,(basis-y-30)/2,0,31,y-30-basis,23,4);
  if(a.id==='piat')bevel(stufe,coal,0,-47,0,32,38,27,5);
- box(stufe,coal,0,33,0,2*dx+5,6,12);
+ box(stufe,coal,0,oben,0,2*dx+5,6,12);
  box(stufe,red,0,-6,0,3.5,11,4);
- return {g:stufe,y};
+ return {g:stufe,y,dx,oben,kurz};
 }
 // Die Stirnplatte sitzt knapp hinter der berechneten Austrittsöffnung.
 function rund(g,id,l,r){

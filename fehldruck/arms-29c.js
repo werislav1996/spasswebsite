@@ -109,12 +109,13 @@ function sorten(f,a,p,wert,bauen=zeichen){
  })
 }
 function leiter(f,a){
- const p=mit(f,a.sights.ladder.g,'Kontrastleiter')
+ const {g,dx,oben,kurz}=a.sights.ladder
+ const p=mit(f,g,'Kontrastleiter'),x=dx+3,h=oben+36
  for(const s of seiten){
-  bevel(p,blau,s*36,4,0,5,69,15,2)
-  for(const y of [-16,0,16])box(p,y?white:gelb,s*34,y,9,8,3,2)
+  bevel(p,blau,s*x,h/2-30.5,0,5,h,15,2)
+  for(const y of kurz?[-10,0,10]:[-16,0,16])box(p,y?white:gelb,s*(x-2),y,9,8,3,2)
  }
- box(p,steel,0,37,0,78,5,16)
+ box(p,steel,0,oben+4,0,x*2+6,5,16)
 }
 function m79(q,a,f){
  // Der Scharnierbogen bleibt frei. Beide Visierfüsse enden über der
