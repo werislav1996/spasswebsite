@@ -7,6 +7,8 @@ import {eyes} from '../space.js'
 import {investigateTrace} from '../dienst-taktik.js'
 import {restore} from '../save.js'
 import {lesen} from '../swiss-lauf.js'
+import {bestaetigen} from '../startauswahl.js'
+import {loeschen142} from '../feld142.js'
 import {checkpoint,resumeMission} from '../progress.js'
 import {abgeben53,stand53,kopie53} from '../spritzer-bestand53.js'
 import {fleck52,schichten53,uebertrag52,waschen53} from '../spritzer52.js'
@@ -211,10 +213,26 @@ console.log('5 bis 155 Sekunden, endgültiges Ablaufen, Sohlen, KI-Hinweise, Fli
  const s=newGame(false,'swiss01')
  s.difficulty='normal'
  const a=welt();uebertrag52(a,schuss,o)
+ assert(bestaetigen(s,['pistol','carbine','mortar','hornisse'],[],true))
+ abgeben53(a.p,s.w.slots[3])
  abgeben53(a.p,s.p)
  s.t=s.uiTime=10
  const q=lesen(stand53(s))
  assert(q&&fleck52(q.p,q.t,o))
+ assert.equal(q.w.slots[3].id,'hornisse')
+ assert.deepEqual(fleck52(q.w.slots[3],q.t,o),fleck52(a.p,a.t,o))
+ assert(!fleck52(q.w.slots[2],q.t,o))
+}
+{
+ // Dieselbe Schaumwolke muss den Brennstofffilm und den Auftrag auf der
+ // Ausrüstung erreichen. Ein entfernter Film bleibt bestehen.
+ const s=welt(),fern={...ort,x:29}
+ s.film53=[{...ort},fern]
+ uebertrag52(s,schuss,o)
+ assert(fleck52(arm(s),s.t,o))
+ for(let i=0;i<2;i++)loeschen142(s,{...ort,y:1},2.5,()=>{})
+ assert.deepEqual(s.film53,[fern])
+ assert(!fleck52(arm(s),s.t,o))
 }
 
 {

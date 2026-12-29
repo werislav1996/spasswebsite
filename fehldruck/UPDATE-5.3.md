@@ -2,6 +2,8 @@
 
 Unter **Üben → Pause → Trefferlabor** kannst du dieselbe Szene mit verschiedenen Waffen, Ladungen und Haltungen ausprobieren. Ein guter erster Vergleich ist die SIG Sauer P226 aus sechs Metern, einmal mit und einmal ohne Schutzweste.
 
+Für Geräte mit [Feldbefehlen](FUNK53.md) öffnest du im laufenden Versuch das Menü über **N** oder hältst auf dem Touchscreen die Wechseltaste gedrückt. Die Aufnahme pausiert, solange das Menü offen ist.
+
 ## Eine Probe aufnehmen
 
 1. Wähle eine Waffenklasse, ein Modell und die Ladung. Unter **Unterlaufmodule** stehen Werfer, Flammenwerfer und beide Schrotmodule auf der SG 550 bereit. Jedes Modell startet mit seinen Serienteilen. **U** öffnet wie gewohnt den Umbau.
@@ -41,7 +43,7 @@ Das Labor puffert bis zu 150 Zustände mit rund 30 Bildern je Spielsekunde. Nach
 Im Ordner `fehldruck` ausführen. Die Browserproben benötigen Playwright und Chromium. Die beiden Schrotmodule sind bereits in den älteren 615er-Prüfungen enthalten. Die neue Serienprobe löst zusätzlich alle Ladungen von Werfer und Flammenwerfer über die Waffensteuerung aus.
 
 ```sh
-for test in trefferhof53 serie53 zonen53 brand53 spuren53 reaktion53 training arsenal51 impact50 impact-bestand audio-bank; do
+for test in trefferhof53 serie53 zonen53 brand53 spuren53 reaktion53 einsatz53 funk53 umwelt53 umbau53 feld53-bild umbau53-bild training arsenal51 impact50 impact-bestand audio-bank; do
   node "tests/$test.mjs" || exit 1
 done
 python -B tests/trefferhof53.py --shots /tmp/trefferlabor
