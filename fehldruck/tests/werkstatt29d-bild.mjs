@@ -112,7 +112,7 @@ for(const id of kitIds){
  }
 }
 assert.deepEqual(fehler,[])
-assert.equal(modelle,200)
+assert.equal(modelle,224)
 assert.equal(paare,9)
-assert.equal(linien,582)
+assert.equal(linien,646)
 console.log(modelle,'Kitschalen,',paare,'Akimbo-Entwürfe,',linien,'Sichtlinien mit jeweils verfügbarem Licht geprüft')

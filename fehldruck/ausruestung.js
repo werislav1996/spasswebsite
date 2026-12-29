@@ -1,6 +1,5 @@
-import {hatDetail,details32} from './werkstatt-32a.js'
 import {arbeitslicht,ids29h} from './werkstatt-29fgh.js'
-import {kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
+import {hatDetail,kitDetails,kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
 import {magazine26} from './werkstatt-26.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
@@ -261,7 +260,7 @@ export function validConfig(g,variant,c){
  if(!g||!modelle.includes(g.id)||!genau(c,hatDetail(g.id)?mitDetail:keys)||
     (variant!=null&&(typeof variant!=='string'||!Object.hasOwn(varianten,variant)||varianten[variant]!==g.id)))return false
  if(hatDetail(g.id)&&c.detail!=='standard'&&
-    (kitStufe(c)!==2||!details32[g.id].options.some(o=>o.value===c.detail)))return false
+    (kitStufe(c)!==2||!kitDetails[g.id].options.some(o=>o.value===c.detail)))return false
  return passtVorne(g.id,c.vorderschaft)&&(c.gehaeuse==='none'||typeof c.gehaeuse==='string'&&Object.hasOwn(gehaeuse[g.id]??{},c.gehaeuse))&&
   optics(g.id,c.gehaeuse).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
   passtLicht(g.id,c)&&
@@ -449,7 +448,7 @@ export function groups(g,variant=g.variant??null){
   none:['Seriengehäuse','Ursprüngliche Gehäuseform.'],...gehaeuse[id]
  })
  if(hatDetail(id)&&kitStufe(g)===2){
-  const {label,options}=details32[id]
+  const {label,options}=kitDetails[id]
   add('detail',label,options.map(o=>({...o})))
  }
  if(aufnahmen[id])beschlag('vorderschaft','Vorderschaft',['standard',...aufnahmen[id][5]],vorderteile)

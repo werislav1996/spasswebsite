@@ -45,7 +45,8 @@ function einzeln(a,g,v){
   f.walze.rotation.z=s*(g.mag-1+schuss-rast)+(zentral?0:PI/2+s)*offen
   f.klappe.rotation.y=-1.54*offen
   f.hahn.rotation.x=-.68*hub(age,.004,.041,.083,.23)-.41*offen
-  f.umsteller.rotation.x=g.alt?-.79:0
+  const wechsel=v.umschalten??1
+  f.umsteller.rotation.x=-.79*(g.alt?wechsel:1-wechsel)
   f.schrot.visible=!!g.schrot
   teil.position.set((zentral?0:-32)-117*heben,-3-91*heben,(zentral?-57:-64)+124*weg)
   teil.rotation.x=.34*heben

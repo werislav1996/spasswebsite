@@ -67,8 +67,10 @@ def pruefen(browser, url, mobil, pfad):
             for(const b of benchProben.children){
               b.click()
               if(benchTransport.hidden||b.getAttribute('aria-pressed')!=='true')throw Error(id+' Transport')
-              const t=({garand:.24,w1887:.35,harpoon:.25,quad:.28,rivet:.27,mg34:.28,gatling:.64})[id]
-              benchTime.value=t&&benchCanvas.dataset.clip==='shot'?t:benchTime.max*.37
+              const t=({cop357:.95,martini:.81,tkb059:.237,lemat:.49,gyrojet:.159,gm94:.65,
+                fg42:.55,ash12:.95,piat:.91,calico:.38,f2000:.254,neostead:1.11})[id]??(benchCanvas.dataset.clip==='shot'?
+                ({garand:.24,w1887:.35,harpoon:.25,quad:.28,rivet:.27,mg34:.28,gatling:.64})[id]:null)
+              benchTime.value=t??benchTime.max*.37
               benchTime.dispatchEvent(new Event('input'))
               await new Promise(resolve=>requestAnimationFrame(()=>{
                 bilder.push(benchCanvas.toDataURL('image/png').split(',')[1])
@@ -97,7 +99,8 @@ def pruefen(browser, url, mobil, pfad):
             return bilder
           }
         }""")
-        ids=p.evaluate("async()=>(await import('./werkstatt-32a.js')).ids32a")
+        ids=p.evaluate("""async()=>[...(await import('./werkstatt-32a.js')).ids32a,
+          ...(await import('./werkstatt-32b.js')).ids32b]""")
         anzahl=0
         for id in ids:
             for j,data in enumerate(p.evaluate('id=>aufnahmen(id)',id)):
@@ -106,8 +109,17 @@ def pruefen(browser, url, mobil, pfad):
                 if pfad:
                     (pfad/f"{id}-{j}-{breite}.png").write_bytes(b64decode(data))
             assert stand()==vorher and not fehler,(id,fehler)
-        assert anzahl==32
-        print(breite, "32 Sonderproben und alle Beschläge geprüft",flush=True)
+        assert anzahl==44
+        print(breite, "44 Sonderproben und alle Beschläge geprüft",flush=True)
+        modell('tkb059')
+        klick('[data-kit=kitmodern]')
+        klick('#benchProben button')
+        assert p.get_attribute('#benchExtraLangsam','aria-pressed')=='true'
+        klick('[data-clip=model]')
+        klick('[data-clip=inspect]')
+        assert p.get_attribute('#benchExtraLangsam','aria-pressed')=='false'
+        klick('[data-clip=model]')
+        klick('#benchVorschau')
         modell('garand')
         klick('#benchFrei')
         klick('#benchProben button:first-child')
@@ -159,7 +171,7 @@ def detail_layout(browser,url):
     p.evaluate("""async()=>{
       const {materialausgabe}=await import('./montage.js')
       const {createWeapons,makeGun}=await import('./weapons.js')
-      const {details32}=await import('./werkstatt-32a.js')
+      const {kitDetails:details32}=await import('./werkstatt-kits.js')
       const s={w:createWeapons(),t:5,mode:'play',p:{hp:100,ground:true}}
       const m=materialausgabe(()=>s,{flush(){},unlock(){},lock(){}},()=>{},()=>{})
       document.getElementById('loading').hidden=true
@@ -194,7 +206,7 @@ def detail_layout(browser,url):
         p.set_viewport_size(dict(width=w,height=h))
         fehler=p.evaluate('probeKits()')
         assert not fehler,(w,h,fehler)
-    print("Zusatzteile aller 16 Modelle in zehn Fenstergrössen geprüft",flush=True)
+    print("Zusatzteile aller 28 Modelle in zehn Fenstergrössen geprüft",flush=True)
     p.close()
 
 if __name__=='__main__':

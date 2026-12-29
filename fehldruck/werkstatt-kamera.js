@@ -1,3 +1,4 @@
+import {gyroWeg} from './arsenal112-mechanik.js'
 import {auswurfpose,fenster,huelsenbild,werkzeug,stiftbild} from './auswurf.js'
 import {magazinpose,magazinbild} from './magazin-abwurf.js'
 import {laufspitze} from './muendungsbild.js'
@@ -61,6 +62,42 @@ export function startwinkel(id,detail,art){
  return {yaw:(links?-1:1)*(detail?1.03:1.32),pitch:detail?(unten?-.92:id==='c96'?.89:.32):.18}
 }
 
+// Ein Geschoss für den Vorführraum. Wie im Spiel wächst seine
+// Geschwindigkeit mit dem Flugweg. Der Strahl bleibt hinter der Spitze.
+function rakete(){
+ const q=new T.Group()
+ function kegel(z,r1,r2,l,c){
+  const m=new T.Mesh(new T.CylinderGeometry(r1,r2,l,12),new T.MeshBasicMaterial({color:c}))
+  m.rotation.x=-Math.PI/2
+  m.position.z=z
+  q.add(m)
+  return m
+ }
+ kegel(-33,2,7,16,0xffd891)
+ kegel(-13,7,7,26,0xb47239)
+ kegel(-3,8,8,4,0x463a33)
+ const schweif=kegel(0,7,0,1,0xff8037)
+ schweif.material.transparent=true
+ schweif.material.opacity=.55
+ schweif.material.depthWrite=false
+ const kern=kegel(0,5,0,1,0xfff4bc)
+ const gluehen=kegel(0,11,0,1,0xff8e34)
+ gluehen.material.transparent=true
+ gluehen.material.opacity=.21
+ gluehen.material.depthWrite=false
+ return {q,flug(a,t){
+  const d=gyroWeg(t)*1000,p=laufspitze(a)
+  p.z-=d
+  q.position.copy(a.body.localToWorld(p))
+  a.body.getWorldQuaternion(q.quaternion)
+  schweif.scale.y=Math.min(d,83+12*Math.sin(810*t))
+  kern.scale.y=schweif.scale.y*.52
+  gluehen.scale.y=schweif.scale.y*.76
+  gluehen.position.z=gluehen.scale.y/2
+  schweif.position.z=schweif.scale.y/2
+  kern.position.z=kern.scale.y/2
+ }}
+}
 export function werkstattkamera(arms,options){
  const kamera=new T.OrthographicCamera(-1,1,1,-1,.1,9000)
  const szene=new T.Scene(),huelsen=huelsenbild(szene,34),ziel=V(),punkt=V()
@@ -72,7 +109,7 @@ export function werkstattkamera(arms,options){
   faelle.length=0
   folge=raum=fluege=null
  }
- let stand,folge,raum,fluege,schuss
+ let stand,folge,raum,fluege,schuss,geschoss
  function vorbereiten(renderer,ablauf){
   const {width,height}=renderer.domElement
   if(folge===ablauf&&stand===width/height)return
@@ -117,6 +154,12 @@ export function werkstattkamera(arms,options){
   }
  }
  function ausgabe(t,hand,a){
+  if(geschoss)geschoss.q.visible=false
+  if(a?.id==='gyrojet'&&schuss&&t>=schuss.zeit&&t<schuss.zeit+.06){
+   if(!geschoss){geschoss=rakete();szene.add(geschoss.q)}
+   geschoss.q.visible=true
+   geschoss.flug(a,t-schuss.zeit)
+  }
   bolzen.start()
   if(a&&schuss&&werkzeug(a.id)){
    // Eine Millisekunde ist kürzer als der Waffentakt. Das Geschoss
@@ -161,7 +204,16 @@ export function werkstattkamera(arms,options){
    const {mass,mitte,basis}=b
    const breit=Math.max(mass.x,mass.z)
    const probe=detail&&blick.probe
-   if(probe?.ort)a.body.localToWorld(ziel.fromArray(probe.ort))
+   // Den Start in Nahaufnahme zeigen, dann die beschleunigende
+   // Rakete bis zum Rand des Bildes begleiten. Auch beim Spulen absolut.
+   const flug=probe?.muendung&&schuss?Math.max(0,t-schuss.zeit):0
+   const rueckweg=Math.min(1,Math.max(0,(flug-.06)/.17))
+   const weg=Math.min(450,gyroWeg(flug)*500)*(1-rueckweg*rueckweg*(3-2*rueckweg))
+   if(probe?.muendung){
+    ziel.copy(laufspitze(a))
+    ziel.z-=Math.max(78,weg)
+    a.body.localToWorld(ziel)
+   }else if(probe?.ort)a.body.localToWorld(ziel.fromArray(probe.ort))
    else if(probe&&a.points?.detail)a.points.detail.getWorldPosition(ziel)
    else if(detail)nahpunkt(a,art,ziel)
    else a.body.localToWorld(ziel.copy(mitte))
@@ -170,6 +222,7 @@ export function werkstattkamera(arms,options){
    // Der Ausschnitt reicht vom Magazinschacht bis zur freien Bodenplatte.
    // Auch bei einem direkten Sprung dieselbe Kamerafahrt rekonstruieren.
    let rahmenhoehe=probe?.hoehe?Math.max(probe.hoehe,probe.hoehe*1.45/stand):hoehe
+   if(weg>78)rahmenhoehe=Math.max(rahmenhoehe,(weg+67)/stand)
    if(detail&&!probe)for(const f of faelle){
     if(f.hand!==hand)continue
     const u=t-f.zeit
@@ -192,7 +245,7 @@ export function werkstattkamera(arms,options){
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
    renderer.render(a.body,kamera)
    ausgabe(t,hand,a)
-   if(fluege.length||faelle.length||werkzeug(a.id))renderer.render(szene,kamera)
+   if(fluege.length||faelle.length||werkzeug(a.id)||geschoss?.q.visible)renderer.render(szene,kamera)
   }finally{renderer.autoClear=auto}
  }
  return {bild,leeren}

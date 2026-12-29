@@ -1,4 +1,4 @@
-import {hatDetail} from './werkstatt-32a.js'
+import {hatDetail} from './werkstatt-kits.js'
 import {art100,huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.

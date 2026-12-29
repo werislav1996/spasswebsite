@@ -797,8 +797,15 @@ function mount(rig,s,a,view){
   const anim={rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
   // Die letzte Hülse der Vierergruppe kann erst nach dem nächsten
   // Schuss austreten. Die Klappe bleibt bis zu ihrem Auswurf offen.
-  if(id==='f2000')anim.kanalAlter=t-(w.pulses.at(-1-g.kanal)?.time??-1);
+  if(id==='f2000'){
+    anim.kanalAlter=t-(w.pulses.at(-1-g.kanal)?.time??-1);
+    // Beim letzten Schuss kann der Kanal auch mit weniger als vier
+    // Hülsen öffnen. Die Markierungen folgen den ausstehenden Auswürfen.
+    anim.kanalStand=g.kanal;
+    for(const e of w.events)if(e.id===id&&e.type==='case')anim.kanalStand++;
+  }
   if(a.limbs)anim.drawTime=drawTime;
+  if(id==='lemat'&&w.mode)anim.umschalten=ramp(t-w.mode.start,0,w.mode.duration);
   const work=workPose(a,g,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
   ausgabePose(a,g,w,t,anim);

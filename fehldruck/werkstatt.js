@@ -1,5 +1,4 @@
-import {details32} from './werkstatt-32a.js'
-import {kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
+import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {waffenklassen} from './werkstatt-klassen.js'
 import {modernisiert,freieUmbauten,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
@@ -309,8 +308,8 @@ export function attachBench(onclose,testen,vorschau){
     b.disabled=aktiv&&bearbeitet
    }
    el('KitInfo').textContent=aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
-    details32[id]&&stufe===2&&!g.under?details32[id].label+' separat wählen und in der Vorschau prüfen.':
-    details32[id]&&stufe===1?'Mit Taktisch kannst du «'+details32[id].label+'» separat wählen.':
+    kitDetails[id]&&stufe===2&&!g.under?kitDetails[id].label+' separat wählen und in der Vorschau prüfen.':
+    kitDetails[id]&&stufe===1?'Mit Taktisch kannst du «'+kitDetails[id].label+'» separat wählen.':
     kitTraeger(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':
      'Taktisch schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben separat.':
      stufe?'Original, Modernisiert oder Taktisch wählen und die Teile einzeln anpassen.':kit.kitmodern.text

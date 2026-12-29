@@ -79,7 +79,7 @@ function pruefe(id,c,vorlage=false){
 for(const id of neu112){
  const basis=config({id}),felder=groups({id,...basis})
  const werte=k=>felder.find(f=>f.key===k).options.map(o=>o.value)
- assert.deepEqual(werte('gehaeuse'),['none','klassik112','modern112','frei112'])
+ assert.deepEqual(werte('gehaeuse'),['none','klassik112','modern112','frei112','kitmodern','kittaktik'])
  assert.deepEqual(werte('laser'),['none','on','light','combo'])
  assert(werte('barrel').length>=3)
  assert(werte('grip').includes('struktur'))
@@ -93,7 +93,7 @@ for(const id of neu112){
    teile++
   }
  }
- for(const art of [false,true,'frei']){
+ for(const art of [false,true,'frei','kitmodern','kittaktik']){
   const v=vorlage(id,art),mods=entwurf(id,null,art)
   if(art){
    assert(v.load&&loadTypes(id).includes(v.load),id+' '+v.load)
@@ -102,7 +102,9 @@ for(const id of neu112){
   const profil={[id]:mods}
   assert.deepEqual(decodeProfiles({version:9,mods:structuredClone(profil)}),profil)
   const p=pruefe(id,mods.config,true)
-  sichtbar(p.b,'Gehäuse · '+v.name)
+  const kit=art==='kitmodern'||art==='kittaktik'
+  if(kit)assert.equal(sichtbar(p.b,'Kit-Riegel').parent.name,'Kit-Schieberführung')
+  else sichtbar(p.b,'Gehäuse · '+v.name)
   setConfig(p.g,basis)
   p.draw()
   sichtbar(p.b,'Seriengehäuse')

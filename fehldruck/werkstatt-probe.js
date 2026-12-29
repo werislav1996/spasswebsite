@@ -27,6 +27,12 @@ export const wechselwahl=g=>usesMagazine(g.id)&&capacity(g)>1
 function ladeprobe(w,art){
  const g=current(w),n=capacity(g)
  entladen(w)
+ // Beim GM-94 kann die lange Röhre eine Ladung mehr aufnehmen als
+ // der Vorführvorrat an Sondermunition. Nur die Kopie auffüllen.
+ if(g.id==='gm94'){
+  addReserve(g,g.selected,Math.max(0,n-reserveOf(g,g.selected)))
+  return
+ }
  if(!wechselwahl(g)&&!(g.id==='garand'&&art==='teil'))return
  // Auch zwei grosse Trommeln müssen aus dem reinen Vorführvorrat
  // vollständig bestückt werden können.
@@ -65,6 +71,20 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  if(art==='reload')ladeprobe(w,wechsel)
  // Die Sonderproben verändern nur die Kopie im Vorführraum.
  const probe=current(w)
+ const zentral=wechsel==='zentral'&&id==='lemat'
+ if(zentral){probe.alt=false;probe.schrot=1}
+ if(wechsel==='vier'&&id==='cop357'){
+  setRounds(probe,Array(2).fill(probe.selected??'normal'))
+  probe.spent=0
+ }
+ if(wechsel==='kanal'&&id==='f2000'){
+  probe.kanal=3
+  probe.count=Math.max(probe.count,probe.kanal)
+ }
+ if(wechsel==='roehren'&&id==='neostead'){
+  setRounds(probe,Array(capacity(probe)-5).fill(probe.selected??'normal'))
+  probe.alt=true
+ }
  if(wechsel==='letzte'&&id==='garand')setRounds(probe,[probe.selected??'normal'])
  if(wechsel==='rest'&&id==='flamer')setRounds(probe,Array(3).fill('normal'))
  if(wechsel==='kammer'&&id==='double'){
@@ -88,6 +108,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:id==='shield'&&(schritt===15||schritt===175)}:
+   zentral?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
@@ -100,7 +121,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   while(schritt<54)tick()
   abzug=schritt+Math.ceil(w.reload.duration*hz)+20
  }
- const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?(id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
+ const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?(['salve','strahl','kanal'].includes(wechsel)?.61:id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
   if(ziel<schritt){
