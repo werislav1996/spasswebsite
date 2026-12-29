@@ -66,7 +66,7 @@ for(const id of Object.keys(GUNS).filter(k=>k!=='dual')){
    assert(a,id+' fehlender Schuss')
    assert.equal(a.owner,'player')
    for(const key of Object.keys(c))assert.equal(key==='carrier'?a.shieldCarrier??'factory':a[key],c[key],id+' '+key)
-   assert.equal(a.silencer,c.muzzle==='suppressor')
+   assert.equal(a.silencer,['suppressor','duplex'].includes(c.muzzle)||['sdShort','sd','sdLong','sdHeavy'].includes(c.barrel))
    assert.equal(a.carrier,undefined)
    if(id==='gatling')assert(Number.isInteger(a.rotorIndex)&&a.rotorIndex>=0&&a.rotorIndex<=5)
    assert.equal(a.variant,v)
@@ -103,7 +103,7 @@ assert(!validConfig({id:'mp'},'constructor',config({id:'mp'})))
 assert(!validConfig({id:'mp'},['kurier'],config({id:'mp',silencer:true})))
 assert(!validConfig({id:'dual'},null,config({id:'dual'})))
 const neuePaare=['w1887','hs10','p08','saa','m1911','m92','mac10','vz61']
-const nurSeite=['pistol','compact','taser','revolver','eagle','g18','b93','c96','sw500','p08','saa','m1911','vp9','m92','rhino','p210']
+const nurSeite=['pistol','compact','taser','revolver','eagle','g18','b93','c96','sw500','p08','saa','m1911','vp9','m92','rhino','p210','cop357','lemat','gyrojet','calico']
 const mp=['mp','mp5','uzi','mp7','fmg9','mp9','p90','vector','bizon','ppsh','thompson','mp40','mac10','vz61']
 for(const id of Object.keys(GUNS)){
  assert.equal(canPair(id),['pistol','compact','revolver','mp','mp5','uzi','eagle','g18','b93','mp7','fmg9','mp9',...neuePaare].includes(id))

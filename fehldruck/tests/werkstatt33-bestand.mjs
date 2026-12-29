@@ -16,7 +16,6 @@ let profile=0,staende=0
 for(const id of alle112){
  for(const stufe of ['serie',false,true,'frei','kitmodern','kittaktik']){
   const p=entwurf(id,null,stufe)
-  if(!process.argv[2]&&['kitmodern','kittaktik'].includes(stufe)&&p.config.barrel.startsWith('sd'))continue
   const eingang=alt({version:9,mods:{[id]:p}}),soll=structuredClone(eingang.mods)
   Object.assign(soll[id].config,{zubehoer:'none',beschlag:'none'})
   assert.deepEqual(decodeProfiles(eingang),soll,id+' '+stufe)
@@ -48,6 +47,6 @@ for(const id of alle112){
   staende++
  }
 }
-if(process.argv[2])assert.equal(profile,672)
+assert.equal(profile,672)
 assert.equal(staende,336)
 console.log({profile,staende})

@@ -327,6 +327,15 @@ export function attachBench(onclose,testen,vorschau){
   el('Auswahl').textContent=aktiv?'Vorschau · nicht gespeichert':eigen?'Montierte Teile':montiert?'Werkstattvorschlag · montiert':'Werkstattvorschlag'
   el('Belag').textContent=eigen?'Eigener Entwurf':art?titel+' · '+detail:b.name
   el('Grund').textContent=eigen?'Teste deine Änderungen am Schiessstand oder übernimm sie für dieses Modell.':vorschlag.text
+  // Gegen die gespeicherte Waffe vergleichen, auch nach mehreren
+  // Änderungen innerhalb derselben noch offenen Vorschau.
+  if(aktiv&&original[id]?.config){
+   const alt=makeGun(id),w={mods:original,variant:preferred().variant,load:book.load}
+   applyDefault(w,alt)
+   const v=variantFor(w,alt),vorher=config(alt,v)
+   const weg=geaendert(id,vorher,v).filter(t=>t.key!=='gehaeuse'&&vorher[t.key]!==aktuell[t.key])
+   if(weg.length)el('Grund').textContent+=' Entfällt beim Übernehmen · '+weg.map(t=>t.teil).join(' / ')
+  }
   el('Liste').textContent=teile.map(t=>t.teil).join('  /  ')
   el('Liste').hidden=!teile.length
   probe.hidden=!muster
@@ -428,9 +437,11 @@ export function attachBench(onclose,testen,vorschau){
     const c=waehleTeil(g,row.key,value.value,active)
     if(!validConfig(g,active,c))return
     const sdWechsel=row.key==='barrel'&&sdLauf(value.value)
-    if(sdWechsel&&!original&&(g.muzzle!=='standard'||g.slide==='extended')){
+    const kitWechsel=row.key==='gehaeuse'&&kitStufe(g)>kitStufe(c)&&
+     Object.keys(c).some(k=>k!=='gehaeuse'&&c[k]!==g[k])
+    if(!original&&(kitWechsel||sdWechsel&&(g.muzzle!=='standard'||g.slide==='extended'))){
      original=mods;mods=structuredClone(original);modern=false
-     status.textContent='Vorschau · '+[g.muzzle!=='standard'?'Mündungsaufsatz abgenommen':'',g.slide==='extended'?'Serienschlitten eingesetzt':''].filter(Boolean).join(' · ')
+     status.textContent='Vorschau · nicht gespeichert'
     }
     if(id==='pistol'&&row.key==='grip'&&mods.dual)delete mods.dual.grip
     if(row.key==='barrel'&&sdLauf(g.barrel)&&!sdWechsel&&original?.[id]?.config){

@@ -8,11 +8,31 @@ import {makeGun,commitConfig,updateWeapons,hauptSpec} from '../weapons.js'
 import {config,groups,validConfig,waehleTeil,canPair,fitsSlot} from '../ausruestung.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {shotNoise} from '../combat.js'
-import {radUmbau} from '../aktionen.js'
+import {radAktionen,radUmbau} from '../aktionen.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
 import {muendungen} from '../werkstatt-teile.js'
 import {patronen} from '../beute.js'
 
+// Das Aktionsrad darf eine Bremse tauschen, aber keine Kit-Sperre umgehen.
+{
+ const s=newGame(false,'tower'),w=s.w
+ w.slot=1;s.t=5
+ const g=w.slots[1]=makeGun('mp5')
+ g.muzzle='brake'
+ assert(radAktionen(s).some(a=>a.key==='silencer'&&a.text.includes('wechseln')&&!a.locked))
+ assert(radUmbau(s,'silencer',()=>{}))
+ assert.equal(w.install.before.muzzle,'brake')
+ assert.equal(w.install.after.muzzle,'suppressor')
+ for(let i=0;i<180;i++){s.t+=1/60;updateWeapons(s,{},1/60,()=>{})}
+ assert(g.silencer&&!w.install)
+ w.slot=0;w.slots[0]=makeGun('cop357')
+ const hinweise=[]
+ assert(!radAktionen(s).some(a=>a.icon==='can'))
+ assert(radUmbau(s,'silencer',e=>hinweise.push(e)))
+ assert(hinweise.some(e=>e.text?.includes('Kit II'))&&!w.install)
+ w.slots[0]=makeGun('vss')
+ assert(!radUmbau(s,'silencer',()=>{})&&!w.install)
+}
 const ids=Object.keys(sdModelle)
 assert.deepEqual(treffer('SD-Lauf').sort(),ids.slice().sort())
 let profile=0,gesperrt=0,staende=0,paare=0,schuesse=0
@@ -72,6 +92,7 @@ for(const id of modelle){
   const nachher=hauptSpec(w,g)
   for(const key of ['ads','range','kick','rate','damage'])
    assert(Math.abs(nachher[key]-vorher[key]*(p[key]??1))<.00001,name+key)
+  assert(!radAktionen(s).some(a=>a.icon==='can'),name+barrel)
   const hinweise=[]
   radUmbau(s,'silencer',e=>hinweise.push(e))
   assert(hinweise.some(e=>e.text?.includes('SD-Lauf'))&&!w.install)

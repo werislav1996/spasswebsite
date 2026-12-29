@@ -130,8 +130,8 @@ export function radAktionen(s){
  if(g.under&&!g.under.active&&g.support!=='flamme')liste.push(eintrag('underLoad','scatter','Unterlaufmunition',!frei))
  if(options('laser')&&!canLaser(g.id,g.gehaeuse))liste.push(eintrag('laser','laser',mitLicht(g.laser)?'Leuchte abnehmen':'Leuchte montieren',!frei))
  else if(options('laser'))liste.push(eintrag('laser','laser',mitLaser(g.laser)?'Laser abnehmen':'Laser montieren',!frei))
- if(options('muzzle')?.some(o=>o.value==='suppressor'&&!o.disabled)&&(g.muzzle==='standard'||gedaempft(g.muzzle))&&a?.icon!=='can')
-  liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':'Dämpfen',!frei))
+ if(options('muzzle')?.some(o=>o.value==='suppressor'&&!o.disabled)&&a?.icon!=='can')
+  liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':g.muzzle==='standard'?'Dämpfen':'Auf Dämpfer wechseln',!frei))
  liste.push(eintrag('melee','melee','Nahkampf',s.pose||w.install))
  return liste
 }
@@ -140,7 +140,12 @@ export function radUmbau(s,key,emit){
  if(key==='silencer'&&sdLauf(g.barrel)){emit({type:'hint',text:sdHinweis});return true}
  if(key==='laser'&&!canLaser(g.id,g.gehaeuse))Object.assign(c,waehleTeil(g,key,mitLicht(c.laser)?'none':'light'))
  else if(key==='laser')c.laser=mitLicht(c.laser)?(mitLaser(c.laser)?'light':'combo'):(mitLaser(c.laser)?'none':'on')
- else if(key==='silencer'&&(c.muzzle==='standard'||gedaempft(c.muzzle)))c.muzzle=gedaempft(c.muzzle)?'standard':'suppressor'
+ else if(key==='silencer'){
+  const option=groups(g,variantFor(w,g)).find(r=>r.key==='muzzle')?.options.find(o=>o.value==='suppressor')
+  if(!option)return false
+  if(option.disabled){emit({type:'hint',text:option.disabled});return true}
+  c.muzzle=gedaempft(c.muzzle)?'standard':'suppressor'
+ }
  else return false
  if(grund||!commitConfig(w,c,t,emit))emit({type:'hint',text:grund||'Umbau zurzeit gesperrt'})
  return true

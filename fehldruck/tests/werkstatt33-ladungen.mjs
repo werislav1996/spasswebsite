@@ -1,0 +1,52 @@
+// Jede zugelassene Hauptladung mit dem neuen Zubehör, der neuen Zuführung
+// und jeder freigegebenen Laufgruppe. Auch Vorlagen mit festem Aufsatz.
+import assert from 'node:assert/strict'
+import {alle112} from './arsenal112-liste.mjs'
+import {zusammen} from './werkstatt33-faelle.mjs'
+import {config,validConfig,groups} from '../ausruestung.js'
+import {createWeapons,applyDefault,makeGun,VARIANTS,variantFor,cartridge,planConfig} from '../weapons.js'
+import {loadTypes,takesLoad,roundsOf,reserveOf} from '../munition.js'
+import {decodeProfiles} from '../werkstatt-profil.js'
+import {pruefeWaffe} from '../waffen-bestand.js'
+import {sdModelle} from '../werkstatt-sd.js'
+import {daempferStufe} from '../werkstatt-33.js'
+
+function vorrat(g){
+ const patronen=[...roundsOf(g),...roundsOf(g,true)]
+ return Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)+patronen.filter(art=>art===k).length]))
+}
+let sorten=0,varianten=0,modelle=0,sd=0
+for(const id of alle112){
+ modelle++
+ for(const variant of [null,...Object.keys(VARIANTS).filter(k=>VARIANTS[k].id===id)]){
+  if(variant)varianten++
+  const serie=config({id},variant)
+  const basis={...zusammen(id),gehaeuse:'kittaktik',muzzle:serie.muzzle}
+  const versuche=[basis]
+  if(Object.hasOwn(daempferStufe,id))versuche.push({...basis,muzzle:'suppressor'})
+  for(const barrel of sdModelle[id]??[]){
+   if(variant&&!groups({id,...basis},variant).find(q=>q.key==='barrel')?.options.some(o=>o.value===barrel))continue
+   versuche.push({...basis,barrel})
+   if(!variant)sd++
+  }
+  for(const c of versuche)for(const load of loadTypes(id,variant)){
+   const name=[id,variant,c.muzzle,c.barrel,load].join(' ')
+   assert(validConfig({id},variant,c),name)
+   const w=createWeapons(),g=w.slots[0]=makeGun(id)
+   const mods={[id]:{config:c,variant:variant??'',...(takesLoad(id)?{load}:{})}}
+   w.mods=decodeProfiles({version:9,mods})
+   assert.deepEqual(w.mods,mods,name)
+   applyDefault(w,g)
+   assert.equal(variantFor(w,g),variant,name)
+   assert.deepEqual(config(g,variant),c,name)
+   assert.equal(cartridge(w,g),load,name)
+   assert(pruefeWaffe(JSON.parse(JSON.stringify(g)),{w,t:1}),name)
+   const q=planConfig(w,serie)
+   assert(q.ok,name+' '+q.reason)
+   assert.deepEqual(vorrat(q.gun),vorrat(g),name)
+   sorten++
+  }
+ }
+}
+assert.deepEqual([modelle,varianten,sd],[112,6,166])
+console.log({modelle,varianten,sd,sorten})

@@ -1,6 +1,7 @@
 // Schussabgabe und Geräuschgrenzen mit den Originalkollisionen der Karten.
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
+import {werkhofStart,starten,hofSchritt} from '../werkhof.js'
 import {sdModelle,sdProfile} from '../werkstatt-sd.js'
 import {createWeapons,makeGun,muzzle,muzzleBlocked,updateWeapons} from '../weapons.js'
 import {setRounds} from '../munition.js'
@@ -9,7 +10,12 @@ import {shot,shotNoise} from '../combat.js'
 import {knallFaktor} from '../schussknall.js'
 import {schussweite} from '../swiss-schall.js'
 import {laufDelta} from '../arms-punkte.js'
-let matrix=0,haende=0,laerm=0
+let matrix=0,haende=0,laerm=0,welle=0
+const hof=werkhofStart(newGame(),31)
+assert(starten(hof))
+hofSchritt(hof,1/60,()=>{})
+assert.equal(hof.enemies[0].state,'combat')
+hof.t=8;hof.p.pitch=.65
 const s=newGame()
 const stellungen=[
  // Wand im Süden, Scheibe im Obergeschoss, Absperrung im Hof
@@ -40,6 +46,19 @@ for(const [id,keys] of Object.entries(sdModelle))for(const barrel of keys){
  assert.equal(a.mechanism,b.mechanism)
  assert.equal(knallFaktor(g),p.report)
  assert.equal(knallFaktor({id:'werfer',barrel}),1)
+ // Der erste Angreifer ist bereits im Kampf. Ein Schuss in die Luft
+ // bleibt gedämpft und versetzt ihn nicht in den Suchmodus.
+ hof.w=createWeapons()
+ hof.w.slot=0
+ const imHof=hof.w.slots[0]=makeGun(id)
+ setConfig(imHof,c)
+ let aHof
+ updateWeapons(hof,{pressed:true,fire:true},1/60,e=>{if(e.type==='shot')aHof=e})
+ assert(aHof?.silencer&&aHof.barrel===barrel,id+' '+barrel+' Werkhof')
+ shot(hof,aHof,()=>{})
+ assert.equal(hof.muzzleFlash.radius,1.5)
+ assert.equal(hof.enemies[0].state,'combat')
+ welle++
  if(!canPair(id))continue
  for(const hand of ['L','R']){
   const links=hand==='L'
@@ -81,4 +100,5 @@ for(const [barrel,muzzle] of [['standard','standard'],['standard','suppressor'],
 }
 assert.equal(matrix,166*6)
 assert.equal(haende,74)
-console.log({matrix,haende,laerm})
+assert.equal(welle,166)
+console.log({matrix,haende,laerm,welle})

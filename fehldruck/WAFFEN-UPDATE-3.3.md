@@ -1,0 +1,53 @@
+# FEHLDRUCK · Werkstatt 3.3
+
+## Einen SD-Lauf ausprobieren
+
+Öffne **Archiv → 3D-Werkstatt** und suche nach **SD-Lauf**. Wähle die **MP5A3**, das Reflexvisier und die 50er-Trommel. Unter **Lauf → SD-Läufe** findest du bei diesem Modell Kurz, Universal und Lang. Die M4A1 bietet auch Schwer.
+
+Mit **SD Universal** belegt die Dämpfung die Mündung. War dort schon ein Aufsatz montiert, zeigt die Vorschau den Wechsel. **Verwerfen** holt den bisherigen Entwurf zurück. Nach **Übernehmen** gibt ein anderer Lauf den Platz wieder mit der Serienmündung frei. Unterwegs lässt sich ein separater Dämpfer im Aktionsrad wechseln. Bei aktivem SD-Lauf ist dafür ein Laufwechsel nötig.
+
+Mit **Knall · Serie**, **Knall · Aufsatz** und **Knall · SD Universal** hörst du dieselbe MP5 mit derselben Ladung im Vergleich. Die Werkstatt zeigt die Länge der Front und die Hörweite im Hauptspiel und in der Kampagne. Verschluss und Einschläge bleiben hörbar. Im Werkhof beginnen die Angreifer bereits im Kampf.
+
+## 166 Laufvarianten für 78 Modelle
+
+| Profil | Modelle | Anlegezeit | Reichweite | Rückstoss | Hörweite des Knalls |
+|---|---:|---:|---:|---:|---:|
+| SD Kurz | 40 | −6 % | −12 % | gleich | +10 % |
+| SD Universal | 66 | +3 % | −4 % | gleich | −10 % |
+| SD Lang | 31 | +10 % | +5 % | gleich | gleich |
+| SD Schwer | 29 | +14 % | −4 % | −8 % | gleich |
+
+Anlegezeit, Reichweite und Rückstoss beziehen sich auf den Serienlauf. Die Hörweite bezieht sich auf den abnehmbaren Dämpfer derselben Waffe bei gleicher Munition. Ein Unterlaufmodul behält seinen eigenen Knall.
+
+## Abnehmbare Dämpfer
+
+Die Suche **Dämpfer abnehmbar** findet 90 Modelle. Bei zwölf davon ist die Option neu.
+
+| Verfügbar | Modelle |
+|---|---|
+| Ab Serie | Model 500, Rhino, G11, Martini-Henry |
+| Ab Kit I | Colt SAA, Bren, DP-27, M1919A6, Lewis, Chauchat |
+| Mit Kit II | COP .357, TKB-059 |
+
+**Benötigt Kit** zeigt die acht Modelle mit Voraussetzung. **Fest gedämpft** findet VSS und VP9. Sondervarianten mit fester Mündung behalten ihre Einschränkungen.
+
+## Zubehör, Beschläge und Magazine
+
+Alle 112 Modelle haben zwei einzeln wählbare Plätze. Beim **Karabiner 31** kannst du die Wange in zwei Höhen montieren und die Streifentasche dazunehmen. Beim **StG 44** lässt sich die Klapplupe mit der kompakten Trommel und einem SD-Lauf kombinieren. Bei der **MP 40** bleibt die Flachschiene einzeln abnehmbar.
+
+Die 32 neuen Zuführungen umfassen acht erste Trommeln, neun kompaktere Trommeln, vier Doppeltrommeln und elf weitere Varianten. Suche gezielt nach **Trommelmagazin**, **Gurttrommel** oder **Koppelmagazin**. Beim Verkleinern gehen überschüssige Patronen in die entsprechende Reserve. Reicht der Platz dort nicht, sperrt die Werkstatt den Wechsel.
+
+**Kit II** schaltet bei AN-94 und ASh-12 Repetierschrot frei. M14 EBR und F2000 erhalten einen Einzelschusswerfer. Im Einsatz wechselst du mit **T** zwischen Hauptwaffe und Unterlauf.
+
+Gespeicherte ältere Entwürfe behalten ihre bisherigen Teile. Die beiden neuen Plätze bleiben beim Laden zunächst leer.
+
+## Automatische Prüfungen
+
+Im Verzeichnis `fehldruck` lassen sich die Prüfungen für die neuen Teile wiederholen.
+
+```sh
+node --test tests/werkstatt-sd*.mjs tests/werkstatt33.mjs tests/werkstatt33-{bestand,bild,einsatz,ladungen}.mjs
+python -B tests/werkstatt33.py
+```
+
+Die Browserprüfung benötigt Playwright und Chromium. Für den direkten Vergleich mit früheren Vorlagen nimmt `node tests/werkstatt33-bestand.mjs` als optionales Argument den Pfad zum ausgepackten Verzeichnis `fehldruck` aus 3.2b entgegen.

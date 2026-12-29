@@ -9,6 +9,8 @@ import {decodeProfiles,saveProfiles,profiles} from '../werkstatt-profil.js'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {lesen} from '../swiss-lauf.js'
+import {karte} from '../swiss-karte.js'
+import {fresh} from '../progress.js'
 import {aktuell} from './arsenal47-bestand-vergleich.mjs'
 
 const dt=1/120,neu=['double','lever','m60','mg42','shield']
@@ -93,7 +95,16 @@ if(process.argv[2]){
   assert.equal(v.waffenstand,9)
   assert(!raw(v).includes('"daempfer":'))
   assert.deepEqual(v.w,ohneForm(quelle.w))
-  assert.deepEqual(v.items,ohneForm(quelle.items))
+  const faecher=ohneForm(quelle.items)
+  if(quelle.sw){
+   // Nur die nach diesem Stand neu eingeführten Auslagen kommen hinzu.
+   const serienstand=fresh(s.op)
+   for(const f of karte(s.op).auslagen)if(f.ausgabe>(quelle.sw.auslagen??0)){
+    assert(!Object.hasOwn(faecher,f.id))
+    faecher[f.id]=serienstand.items[f.id]
+   }
+  }
+  assert.deepEqual(v.items,faecher)
   assert.deepEqual(v.projectiles,ohneForm(quelle.projectiles))
   assert.deepEqual(lade(raw(v)),v)
   staende++
