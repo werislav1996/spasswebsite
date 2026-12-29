@@ -276,6 +276,9 @@ export function rahmenMG29(q,a,key){
  for(const satz of [a.feeder,a.spareFeeder]){
   if(!satz)continue
   for(const [k,{mag}] of Object.entries(satz)){
+   // Der flache Speichenkranz und der offene Sichelrücken haben
+   // eine eigene Einfassung. Die alten Deckplatten würden sie verdecken.
+   if(k==='light'&&(id==='lewis'||id==='dp27')||k==='curve'&&id==='bren')continue
    const n=capacity({id,magazine:k})
    if(['m60','pkm','m1919','mag58'].includes(id))kasten(a,f,mag,k,n)
    if(id==='lewis'||id==='dp27')teller(a,f,mag,n)

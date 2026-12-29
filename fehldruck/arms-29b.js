@@ -216,6 +216,11 @@ function doppel(f){
      innen.children[0].geometry.setDrawRange(0,rest*innen.userData.indices)
     })
     for(const s of seiten){
+     // Auch am freiliegenden Kasten halten die Lippen die oberste
+     // Patrone. Beide Magazine wechseln mitsamt ihren Führungen.
+     box(p,coal,10*s,-1,0,14,4,55)
+     bevel(p,iron,8*s,2,6,5,8,40,1.5)
+     box(p,steel,6*s,6,6,2.5,3,34)
      bevel(p,coal,0,-75,27*s,36,151,4,2)
      bevel(p,iron,16*s,-74,21,4,135,6,2)
     }

@@ -1,3 +1,4 @@
+import {leichteTeller} from './werkstatt-71.js'
 import {kit136} from './arms-kit136.js'
 import {kit128} from './arms-128.js'
 import {kit120} from './arms-kit120.js'
@@ -500,9 +501,9 @@ function gurtkasten(f,m,k,n){
   box(p,akzent,x,-h/2+5,0,11,5,d*.42)
  }
 }
-function teller(f,m,n){
+function teller(f,m,k,n){
  const {a,c,akzent,t}=f
- const r=a.id==='lewis'?119:143,h=n>50?51:31
+ const [r,h]=k==='light'?leichteTeller[a.id]:[a.id==='lewis'?119:143,n>50?51:31]
  const p=beweglich(f,m,'Tellerschutz')
  for(let i=0;i<20;i++){
   const u=PI*i/10,x=Math.sin(u),z=Math.cos(u)
@@ -536,7 +537,7 @@ function mg(f){
  if(['mg34','mg42','m1919','rpd','pkm'].includes(a.id)){
   magazine(f,(m,k,n)=>gurtkasten(f,m,k,n))
  }else if(a.id==='lewis'||a.id==='dp27'){
-  magazine(f,(m,k,n)=>teller(f,m,n))
+  magazine(f,(m,k,n)=>teller(f,m,k,n))
   if(a.id==='lewis')for(let j=0;j<4;j++)barrel(q,j===2?akzent:iron,a.height,v+17+j*25,52,9)
  }else if(a.id==='chauchat'){
   // Den offenen Halbmond nur an den äusseren Kanten einfassen.

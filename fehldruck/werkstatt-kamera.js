@@ -122,6 +122,7 @@ function rakete(){
 export function werkstattkamera(arms,options){
  const kamera=new T.OrthographicCamera(-1,1,1,-1,.1,9000)
  const szene=new T.Scene(),huelsen=huelsenbild(szene,34),ziel=V(),punkt=V()
+ const ladehand=arms.scene.getObjectByName('Hand-L')
  const bolzen=stiftbild(szene,1)
  const drehung=new T.Quaternion(),winkel=new T.Euler()
  const wurf=werkstattFlug(szene),feld=feldbild55(szene)
@@ -363,10 +364,8 @@ export function werkstattkamera(arms,options){
    // Die erste Ansicht zeigt die seitliche Montage. Beim tatsächlichen
    // Anlegen entlang der Visierlinie fahren, unabhängig vom Abspieltempo.
    const anschlag=probe?.wechsel==='zielbild'?s.w.aim:0
+   const laden=detail&&art==='reload'&&!s.w.slots[0].akimbo
    if(paar)rahmenhoehe=paarbild(teile,blick,art)
-   const top=rahmenhoehe*(1-.42*anschlag)*100/blick.zoom
-   Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})
-   kamera.updateProjectionMatrix()
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
    if(!paar){
     drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+.13*fahrt,blick.yaw+1.1*anschlag-.27*fahrt,0,'YXZ'))
@@ -374,8 +373,24 @@ export function werkstattkamera(arms,options){
     else kamera.quaternion.copy(basis)
     kamera.quaternion.multiply(drehung)
    }
+   // Bei einer engen Nahaufnahme etwas Platz für den greifenden Ballen
+   // lassen. Schacht und Hand bleiben beim Umschalten deckungsgleich.
+   // Die Führung zum Gürtel und der Abwurf behalten ihre eigene Fahrt.
+   if(laden&&probe&&r&&!probe.schacht60&&!r.fast&&!options?.motion){
+    const u=(s.t-r.start)/r.duration
+    const hub=zwischen(u,.085,.23)*(1-zwischen(u,.74,.93))
+    ladehand.getWorldPosition(punkt).sub(ziel).applyQuaternion(drehung.copy(kamera.quaternion).invert())
+    const rand=Math.max(Math.abs(punkt.y),Math.abs(punkt.x)/stand)
+    const anteil=hub*zwischen(rand,rahmenhoehe*.47,rahmenhoehe*1.04)
+    punkt.z=0
+    ziel.addScaledVector(punkt.clampLength(0,rahmenhoehe*1.4).applyQuaternion(kamera.quaternion),.31*anteil)
+    rahmenhoehe*=1+.34*anteil
+   }
+   const top=rahmenhoehe*(1-.42*anschlag)*100/blick.zoom
+   Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})
+   kamera.updateProjectionMatrix()
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
-   const griff=probe?.haende60&&!s.w.slots[0].akimbo
+   const griff=laden?blick.haende!==false:probe?.haende60&&!s.w.slots[0].akimbo
    if(paar||griff)arms.werkstattaermel(kamera,ziel)
    renderer.render(paar||griff?a.body.parent:a.body,kamera)
    ausgabe(t,paar?null:hand,a)

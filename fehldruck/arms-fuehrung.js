@@ -94,6 +94,7 @@ function kontakt(a,v){
   const d=t-zeit
   if(d<-.076||d>.168)continue
   if(aktion==='shell'||aktion==='insert'||aktion==='belt'||aktion==='string'||aktion==='lock'){
+   if(aktion==='shell')v.patrone69=hub(d,-.076,-.028,.006,.056)-.69*hub(d,.009,.071,.093,.16)
    v.andruck65=Math.max(v.andruck65||0,hub(d,-.076,-.008,.006,.068))
    v.freigabe65=Math.max(v.freigabe65||0,hub(d,.018,.064,.088,.165))
   }

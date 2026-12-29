@@ -27,11 +27,12 @@ export function magazin63(p,a,n,witness,k){
  const id=a.id,belt=id==='pkm',oben=id==='g11',seite=id==='s18',mp=id==='mp9'||id==='fmg9'
  const w=belt?106:seite?56:mp?31:id==='xm25'?63:oben?35:43
  const d=belt?175:seite?137:mp?42:id==='xm25'?93:oben?30:75
- const h=belt?86+n*.55:oben?(k==='light'?259:348):seite?44+n*15:mp?13+n*3:id==='xm25'?37+n*17:53+n*4.2
+ const h=belt?86+n*.55:oben?(k==='light'?259:k==='long'?405:348):seite?44+n*15:mp?13+n*3:id==='xm25'?37+n*17:53+n*4.2
  const f=teil(p,belt?'Gurtkasten':oben?'Obermagazin':seite?'Seitenmagazin':'Magazinkörper')
  if(seite)f.rotation.z=-PI/2
  if(oben)f.rotation.x=PI/2
- const glas=(oben||id==='xm25')&&k==='clear'
+ const lang=oben&&k==='long'
+ const glas=(oben||id==='xm25')&&k==='clear'||lang
  const c=belt?oliv:id==='g28'?sand:id==='stgw57'?steel:coal
  const kurve=id==='svd'||id==='stgw57'
  if(glas)klarsicht(f,0,-h/2,0,w,h,d)
@@ -40,7 +41,7 @@ export function magazin63(p,a,n,witness,k){
  }else bevel(f,c,0,-h/2,0,w,h,d,5)
  bevel(f,iron,0,-h,kurve?-23:0,w+5,11,d+4,4)
  for(const s of [-1,1]){
-  for(let i=1;i<=3;i++)box(f,k==='clear'?mint:iron,s*w/2,-h*.5,d*(i/4-.5)-(kurve?10:0),3,h*.84,4,kurve?.215:0)
+  if(!lang)for(let i=1;i<=3;i++)box(f,k==='clear'?mint:iron,s*w/2,-h*.5,d*(i/4-.5)-(kurve?10:0),3,h*.84,4,kurve?.215:0)
   if(belt)for(const y of [12,h-14])box(f,coal,s*w/2,-y,0,6,9,d)
  }
  if(oben){
@@ -48,7 +49,16 @@ export function magazin63(p,a,n,witness,k){
    box(f,steel,u*13,-h*.5,-15,4,h-9,4)
    for(let j=0;j<5;j++)box(f,coal,u*17,-h+8+j*7,0,4,3,28)
   }
-  for(let j=0;j<9;j++)box(f,j%3?nickel:brass,0,-26-37*j,-16,12,4,3)
+  // Keine Markierungen über das Ende der kurzen Kassette hinaus.
+  for(let j=0;26+37*j<h-10;j++)box(f,j%3?nickel:brass,0,-26-37*j,-16,12,4,3)
+  if(lang){
+   // Die Bodenleiste sitzt in der Nut, beide Fenster liegen über der Schale.
+   f.position.y=8
+   bevel(f,iron,0,-h/2,20,26,h-12,11,2)
+   for(const z of [-14,14])box(f,coal,0,-h/2,z,w+3,h,5)
+   for(const t of [.05,.48,.94])bevel(f,iron,0,-h*t,0,w+7,t===.48?26:40,d+3,4)
+   for(const s of [-1,1])for(const t of [.48,.94])screw(f,s*22,-h*t,0,3)
+  }
  }
  if(id==='xm25'){
   for(const s of [-1,1]){
@@ -71,7 +81,7 @@ export function magazin63(p,a,n,witness,k){
   // Die Kassette läuft längs über dem Gehäuse. Ihre lokale -Y-Achse
   // zeigt zur Mündung, auch während des Herausziehens.
   sichtreihe(f,n,h-13,d,w)
-  return [-16,9,-181]
+  return [-16,9+f.position.y,lang?-217:-181]
  }
  const sichtbar=belt?12:n
  const stand=witness(f,sichtbar,-w/2-2,-6,kurve?-12:0,h-13,d*.46,oben,id==='xm25'?w+4:0)

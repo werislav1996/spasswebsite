@@ -36,6 +36,14 @@ export function player(el,{arms,audio,options},repaint){
  const canvas=el('Canvas'),winkel=el('Angle')
  const zoom=el('Zoom'),zeitlupe=el('ExtraLangsam'),liste=el('Marken'),phase=el('Phase')
  const kameras={hand:el('Hand'),rundum:el('Rundum'),detail:el('Detail'),paar:el('Paar')}
+ const griff=el('Haende')
+ let haende=true
+ griff.onclick=()=>{
+  haende=!haende
+  griff.textContent=haende?'Hände an':'Hände aus'
+  griff.setAttribute('aria-pressed',String(haende))
+  repaint()
+ }
  let g,profil,film,ablauf,art,kamera,laeuft=false,stumm=false,rate=1,t=0,letztes=null
  const varianten={leer:el('Leer'),taktisch:el('Taktisch'),schnell:el('Schnell')}
  let ansicht='hand',blick,modellZoom,sonder,vorherigesTempo
@@ -77,6 +85,7 @@ export function player(el,{arms,audio,options},repaint){
   canvas.dataset.kamera=film?key:'modell'
   canvas.setAttribute('aria-label',film&&hand?'Handkamera · '+el('Gun').selectedOptions[0].textContent:'3D-Modell drehen mit Ziehen oder Pfeiltasten')
   el('Tools').hidden=!!film&&hand
+  griff.hidden=key!=='detail'||art!=='reload'||ablauf.anfang.w.slots[0].akimbo
   el('Rotate').hidden=!!film
   if(!hand)reset()
   repaint()
@@ -254,7 +263,7 @@ export function player(el,{arms,audio,options},repaint){
    renderer.clear()
    if(arms.probe){
     kamera??=werkstattkamera(arms,options)
-    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value},laeuft&&!stumm?aufprall:null)
+    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value,haende},laeuft&&!stumm?aufprall:null)
    }else arms.render(renderer,s,dt,options)
    if(t>=film.dauer)laeuft=false
    status()

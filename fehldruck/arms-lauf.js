@@ -1,3 +1,5 @@
+import {lauf70,wechsel70,huelsenwechsel70} from './werkstatt-70.js'
+import {laufBauen70} from './arms-umbau70.js'
 import {doppel128} from './arms-128-daten.js'
 import {laenge50} from './teile50.js'
 import {sdProfile,sdLauf} from './werkstatt-sd.js';
@@ -180,7 +182,7 @@ export function laufBau(a){
  if(id==='double'||id==='luchs'||id==='gletscher'||id==='alpenblick')return;
  for(const k of laeufe(id)){
   const delta=laufDelta({id,barrel:k});
-  if(delta<=0||k==='sleeve'||sdLauf(k))continue;
+  if(delta<=0||k==='sleeve'||wechsel70(k)||sdLauf(k))continue;
   const p=a.laeufe[k]=group(parent,0,height,-front);
   p.name=k==='heavy'?'Schwerer Lauf':k==='precision'?'Präzisionslauf':'Verlängerter Lauf';
   if(k==='long'&&langesRohr(a,p,delta)){
@@ -345,7 +347,10 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   mantellauf(p,a.id);
   a.laeufe.sleeve=bake(p);
  }
- if(a.laeufe)for(const k in a.laeufe)a.laeufe[k].visible=k===g.barrel&&d>0;
+ const wechselt=install&&huelsenwechsel70(install)&&!sdLauf(install.before.barrel)&&!sdLauf(install.after.barrel);
+ const t=wechselt?install.phase:1;
+ const k=wechselt?(t<.44?install.before:install.after).barrel:g.barrel;
+ if(a.laeufe)for(const schluessel in a.laeufe)a.laeufe[schluessel].visible=schluessel===k&&d>0;
  if(a.tubeEnd){
   // Die Aufnahme der Magazinverlängerung sitzt hinter dem Laufgewinde.
   a.tubeEnd.position.z=a.id==='lever'?54-kurz:Math.max(0,582-basis);
@@ -366,6 +371,19 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  if(a.prismaKopf)a.prismaKopf.position.z=-d;
  if(a.can)befestigen(a,g,variant,gewinde,install,aktion,ramp);
  a.points.barrel.position.set(0,a.height,-(a.compact?.visible?gewinde:basis)+18);
+ // Nur die ausgewählte Hülse aufbauen. Beim Wechsel zieht die Hand
+ // sie zuerst axial und erst danach seitlich von der Rohrgruppe ab.
+ if(wechsel70(k)){
+  const p=a.laeufe[k]??=laufBauen70(a,k);
+  const weg=wechselt?ramp(t,.09,.44)*(1-ramp(t,.44,.76)):0;
+  const seite=ramp(weg,.68,1);
+  const abstand=(lauf70[a.id][k][1]+9)*ramp(weg,0,.68);
+  p.position.set(-65*seite,a.height-103*seite,-a.front-abstand);
+  p.rotation.z=weg*.63;
+  p.visible=weg<.993;
+  a.points.barrel.position.copy(p.position);
+  a.points.barrel.position.z+=42;
+ }
  sdBild(a,g,install);
  a.points.muzzle.position.set(0,a.height,-front);
  a.points.silencer.position.copy(a.points.muzzle.position);

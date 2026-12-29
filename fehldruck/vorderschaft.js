@@ -1,6 +1,7 @@
 // Feste Aufnahmen in Modellkoordinaten ab dem Hauptgriff. Die beiden
 // Längsmasse folgen beim Umbau derselben Kontur wie die Stützhand.
 // Anfang, Ende, halbe Breite, Unterkante, Oberkante und passende Formen.
+import {vorne70,profile70} from './werkstatt-70.js'
 const sport=['steg','rippen','sport'],holz=['holz','steg','sport']
 const kurz=['rippen','steg'],schwer=['loch','rippen','steg'],pumpe=['rippen','holz','sport']
 export const aufnahmen={
@@ -46,7 +47,12 @@ export const aufnahmen={
  mag58:[276,480,42,-46,29,schwer],
  m60:[279,505,47,-51,27,schwer],mg42:[275,556,42,-40,30,schwer]
 }
+for(const [id,masse] of Object.entries(vorne70)){
+ const vorher=aufnahmen[id]?.[5]??[]
+ aufnahmen[id]=[...masse,[...vorher,...Object.keys(profile70)]]
+}
 export const vorderteile={
+ ...profile70,
  standard:['Serie','Der ursprüngliche Vorderschaft des gewählten Gehäuses.'],
  steg:['Gittersteg','Zwei offene Streben mit dreieckigen Ausschnitten.'],
  rippen:['Rippengriff','Breite Griffrippen und ein vorderer Anschlag.'],

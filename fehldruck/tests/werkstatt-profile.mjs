@@ -60,7 +60,7 @@ const ziel={
  aa12:['AA-12','KSVH','DB',true],
  m60:['M60','SHM','DB',true],
  mg42:['MG 42','SHM','DB',true],
- vss:['VSS Vintorez','–','fest',true],
+ vss:['VSS Vintorez','SRF','fest',true],
  harpoon:['Pneumatisches Harpunengewehr','–','–',true]
 }
 const sonder={
@@ -72,7 +72,7 @@ const schlitten={
  g18:['match','light','tactical','stainless','extended'],b93:['match','light','stainless'],
  eagle:['heavy','tactical','stainless'],shield:['light','tactical','stainless']
 }
-const lauf={C:'compact61',K:'short',S:'standard',V:'long',H:'heavy',P:'precision',M:'sleeve'}
+const lauf={C:'compact61',K:'short',S:'standard',V:'long',H:'heavy',P:'precision',M:'sleeve',R:'rippe70',F:'band70'}
 const fest={match:'compensator',sturm:'brake',kurier:'suppressor',vss:'suppressor'}
 // Gabel- und Keilschaft werden als eigene Teile gespeichert und verwenden
 // für den Anschlag die Werte von Skelettschaft bzw. Schaftauflage.
@@ -114,7 +114,7 @@ for(const id of ids)for(const v of varianten(id)){
  if(werte('muzzle'))assert(menue.findIndex(r=>r.key==='barrel')<menue.findIndex(r=>r.key==='muzzle'))
  if(ort==='vss'||v==='kurier')assert.equal(muendungsText(id,v),'Schalldämpfer integriert')
  assert.equal(schaefte.length>1&&schaefte.includes('none'),abnehmbar,ort)
- for(const k of Object.keys(wirkung))assert.equal(schaefte.includes(k),neueSchaefte.has(id),ort+' '+k)
+ for(const k of Object.keys(wirkung))assert.equal(schaefte.includes(k),neueSchaefte.has(id)||k==='gabel'&&['nail','rivet'].includes(id),ort+' '+k)
  if(id==='eagle')assert.deepEqual(schaefte,['none','heavy','draht'])
  if(id==='compact')assert.deepEqual(schaefte,['none','draht'])
  if(id==='shield')assert.deepEqual(schaefte,['none','light'])

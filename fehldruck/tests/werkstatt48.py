@@ -69,7 +69,8 @@ def pruefen(browser, url, mobil):
                              ('5.3', 74), ('5.4', 82), ('Sonderprobe 5.5', 142), ('5.6', 71),
                              ('5.7', 142), ('5.8', 71), ('5.9', 68), ('Sonderprobe 6.0', 101),
                              ('6.1', 10), ('6.2', 142), ('6.3', 14), ('6.4', 63), ('6.5', 88),
-                             ('6.6', 5), ('6.7', 43), ('Feldteile', 71), ('Kantenstütze', 56),
+                             ('6.6', 5), ('6.7', 43), ('6.8', 6), ('6.9', 141), ('7.0', 7),
+                             ('7.1', 5), ('7.2', 142), ('Feldteile', 71), ('Kantenstütze', 56),
                              ('Sonderprobe Drucknadel', 1), ('', 142)]:
             p.fill('#benchSearch', wort)
             treffer = p.locator('#benchGun option').count()
@@ -90,7 +91,29 @@ def pruefen(browser, url, mobil):
         p.select_option('#benchParts [data-part=akimbo]', 'false')
         klick('#benchClips [data-clip=reload]')
         assert p.is_hidden('#benchPaar')
+        klick('#benchDetail')
+        p.locator('#benchTime').press('Home')
+        klick('#benchNachher')
+        zeit = p.input_value('#benchTime')
+        assert p.get_attribute('#benchHaende', 'aria-pressed') == 'true'
+        for wert in ('false', 'true'):
+            klick('#benchHaende')
+            assert p.get_attribute('#benchHaende', 'aria-pressed') == wert
+            assert p.input_value('#benchTime') == zeit
+            assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1')
         klick('#benchClips [data-clip=model]')
+        assert p.is_hidden('#benchHaende')
+        p.select_option('#benchGun', 'bren')
+        for feld, wert in [('gehaeuse', 'sattel70'), ('magazine', 'curve'), ('vorderschaft', 'leiter70'), ('barrel', 'band70')]:
+            sel = f'#benchParts [data-part={feld}]'
+            p.select_option(sel, wert)
+            assert p.input_value(sel) == wert
+        klick('#benchProben button:first-child')
+        p.locator('#benchTime').press('Home')
+        assert p.is_hidden('#benchHaende')
+        klick('#benchClips [data-clip=model]')
+        assert p.input_value('#benchParts [data-part=magazine]') == 'curve'
+        print(geraet, 'Hände und Bren OK', flush=True)
         print(geraet, 'Paarkamera OK', flush=True)
         p.select_option('#benchGun', 'sg550')
         klick('#benchFeld summary')

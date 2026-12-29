@@ -1,3 +1,6 @@
+import {schacht68} from './arms-schacht68.js'
+import {rahmen70} from './werkstatt-70.js'
+import {gehaeuse70} from './arms-umbau70.js'
 import {rahmen45} from './arms-rahmen45.js'
 import {rahmen52} from './arms-rahmen52.js'
 import {rahmen54} from './arms-rahmen54.js'
@@ -215,7 +218,11 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(rahmen61[id]?.[0]===key)bau61(gruppe,a,key)
+  if(rahmen70[id]?.[0]===key){
+   if(id!=='striker')grundform(gruppe,a,'kurzrahmen')
+   gehaeuse70(gruppe,a)
+  }
+  else if(rahmen61[id]?.[0]===key)bau61(gruppe,a,key)
   else if(rahmen56[id]?.[0]===key)bau56(gruppe,a,key)
   else if(istRahmen46(id,key))bau46(gruppe,a,key)
   else if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie142||a.neu?.serie138){
@@ -246,6 +253,7 @@ export function rahmenWahl(a,key='none'){
   rahmen54(gruppe,id,key)
   rahmen59(gruppe,id,key)
   rahmen64(gruppe,id,key)
+  schacht68(gruppe,a,key)
   if(a.mitnehmer)bake(a.mitnehmer)
   rahmen[key]=bake(gruppe)
  }

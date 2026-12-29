@@ -1,3 +1,4 @@
+import {magazine71} from './werkstatt-71.js'
 import {aufnahmen41,stiele41} from './teile41.js'
 import {belegung128,sorten128} from './arsenal128.js'
 import {teile33,faecher33,passt33,einzeln33,lupe33,hinweis33} from './werkstatt-zubehoer.js'
@@ -142,6 +143,7 @@ for(const [key,liste] of Object.entries(magazine56))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
 for(const [key,liste] of Object.entries(magazine61))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
+for(const [id,[k,n]] of Object.entries(magazine71))magazin[id]={...magazin[id],[k]:n}
 magazin.xm25={...magazin.xm25,[teile66.xm25.magazine]:7}
 // Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
 magazin.uzi.clear=magazin.uzi.standard
@@ -491,7 +493,8 @@ export function modeLabel(id,mode){
  return mode==='burst'?({2:'Doppelschuss',3:'Dreiersalve',5:'Fünfersalve'})[burstSize(id)]:
   mode==='auto'?'Dauerfeuer':mode==='both'?'Beide Läufe':id==='double'?'Ein Lauf':'Einzelfeuer'
 }
-const laufText={...sdText,
+import {laufText70} from './werkstatt-70.js'
+const laufText={...sdText,...laufText70,
  compact61:['Kompaktlauf','Sehr schnell im Anschlag. Weniger Reichweite und mehr Rückstoss als mit dem Kurzlauf.'],
  short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
  standard:['Standard','Serienlänge und unveränderte Abstimmung.'],
@@ -591,6 +594,7 @@ export function groups(g,variant=g.variant??null){
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(magazine71[id]?.[0]===key)return o(key,magazine71[id][2]+' · '+n,magazine71[id][3])
    if(speicher50[id])return o(key,speicher50[id][key]+' · '+n,
     id==='steinwaechter'?(key==='beltDrum'?'Gerollter Gurt für 100 Schuss. Mehr Vorrat, längerer Wechsel.':
      serie?'Gurtkasten mit Seriengewicht.':gross?'Mehr Vorrat, langsamerer Anschlag und Wechsel.':'Weniger Vorrat, schnellerer Anschlag und Wechsel.'):

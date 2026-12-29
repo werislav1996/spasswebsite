@@ -2,6 +2,7 @@ import {proben36} from './werkstatt-36.js'
 import {proben47} from './werkstatt-47.js'
 import {freieUmbauten,vorlage} from './werkstatt-vorschlag.js'
 import {proben55} from './werkstatt-55.js'
+import {rahmen70,proben70} from './werkstatt-70.js'
 import {proben60} from './werkstatt-60.js'
 import {klappbar} from './werkstatt-teile.js'
 import {proben32c} from './werkstatt-32c.js'
@@ -177,6 +178,7 @@ function entspricht(g,modern){
  return g.gehaeuse!=='none'||Object.keys(teile).every(k=>g[k]===teile[k])
 }
 export function sonderproben(g){
+ if(rahmen70[g.id]&&g.gehaeuse===rahmen70[g.id][0])return [proben70[g.id]]
  const satz=proben55[g.id]
  if(satz){
   const clip=g.gehaeuse==='kitmodern'?satz[2]:entspricht(g,false)?satz[0]:entspricht(g,true)?satz[1]:null

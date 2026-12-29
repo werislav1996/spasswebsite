@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import {modelle} from '../werkstatt-suche.js'
+import {proben70,rahmen70} from '../werkstatt-70.js'
+import {magazine71} from '../werkstatt-71.js'
+import {laufspitze} from '../muendungsbild.js'
 import {proben60} from '../werkstatt-60.js'
 import {config,groups,validConfig,waehleTeil,klappbar} from '../ausruestung.js'
 import {vorfuehrung,wechselwahl,hz} from '../werkstatt-probe.js'
@@ -14,7 +17,8 @@ const rig=createArms({vorladen:false}),renderer={domElement:{width:854,height:48
 const {Vector3,Raycaster}=THREE
 const strahl=new Raycaster(),fehler=new Set(),filme={}
 const auswahl=process.argv.length>2?process.argv.slice(2):modelle
-let bilder=0,achsen=0,sonder=0
+const haende=['Hand-L','Hand-R'].map(k=>rig.scene.getObjectByName(k))
+let bilder=0,achsen=0,sonder=0,marken=0,mund=0
 function teil(g,k,filter){
  return groups(g).find(r=>r.key===k)?.options.find(o=>!o.disabled&&filter(o.value))?.value
 }
@@ -22,9 +26,23 @@ function pruefe(g,p,art,wechsel){
  const film=vorfuehrung(g,p,art,wechsel)
  filme[art]=(filme[art]??0)+1
  let zeit=art==='shot'?[0,.17,.22,.34,film.dauer]:[0,.23*film.dauer,.45*film.dauer,.71*film.dauer,film.dauer,.45*film.dauer]
- // Hier kreuzten Kartusche, Wechselrohr oder Raupe die Lichtachse
+ // Alle tatsächlich erreichten Ereignisse und die Mitte der Intervalle.
+ // Auch zwischen Auswurf und Einsetzen kann die Hand ihre Seite wechseln.
+ const termine=new Set(zeit)
+ let vorher=0
+ for(const {zeit:t} of film.ablauf().marken){
+  termine.add(t)
+  termine.add((vorher+t)/2)
+  marken++
+  vorher=t
+ }
+ termine.add((vorher+film.dauer)/2)
+ zeit=[...termine].sort((a,b)=>a-b)
+ zeit.push(.45*film.dauer)
+ // Hier kreuzten Greifer, Kartusche, Wechselrohr oder Raupe die Lichtachse
  // erst zwischen den Endlagen. Den gesamten Hub in Echtzeit prüfen.
- if(g.id==='taser'&&['reload','inspect'].includes(art)||
+ if(g.id==='gaemse'&&['inspect','reload','shot'].includes(art)||
+    g.id==='taser'&&['reload','inspect'].includes(art)||
     g.id==='javelin'&&art==='reload'||g.id==='murmeltier'&&art==='shot'){
   zeit=Array.from({length:Math.ceil(film.dauer*hz)+1},(_,i)=>Math.min(i/hz,film.dauer))
  }
@@ -32,9 +50,18 @@ function pruefe(g,p,art,wechsel){
  for(const t of zeit){
   const s=film.zeige(t)
   bilder++
-  for(const a of rig.probe(renderer,s,{low:true})){
+  const teile=rig.probe(renderer,s,{low:true})
+  for(const h of haende){
+   if(!h.visible)continue
+   h.updateWorldMatrix(true,false)
+   if(!h.matrixWorld.elements.every(Number.isFinite))fehler.add(name+' '+h.name)
+  }
+  for(const a of teile){
    if(!a.body.visible)continue
    if(!a.body.matrixWorld.elements.every(Number.isFinite))fehler.add(name+' Lage')
+   const vorn=a.body.localToWorld(laufspitze(a,0))
+   if(!vorn.toArray().every(Number.isFinite))fehler.add(name+' Lauf')
+   mund++
    if(!a.laser?.visible)continue
    const blocker=[]
    function sammeln(o){
@@ -79,11 +106,15 @@ for(const id of auswahl){
   const [u,q]=aufbau(g.gehaeuse,'support',modul)
   if(u.under)pruefe(u,q,'under')
  }
+ if(proben70[id])pruefe(...aufbau(rahmen70[id][0],'barrel','band70'),'inspect')
+ if(magazine71[id])for(const art of ['shot','inspect','reload']){
+  pruefe(...aufbau(rahmen70[id]?.[0]??'kittaktik','magazine',magazine71[id][0]),art)
+ }
  for(const [key,o] of Object.entries(proben60[id]??{})){
   pruefe(...aufbau(key),o.art,o.wechsel)
   sonder++
  }
 }
-console.log({modelle:auswahl.length,filme,sonder,bilder,achsen,fehler:[...fehler]})
-if(auswahl===modelle)assert(sonder===325&&filme.under>0&&filme.schaft>0&&achsen>5000)
+console.log({modelle:auswahl.length,filme,sonder,bilder,marken,mund,achsen,fehler:[...fehler]})
+if(auswahl===modelle)assert(sonder===325&&filme.under>0&&filme.schaft>0&&achsen>5000&&marken>1500&&mund>9000)
 assert.equal(fehler.size,0)

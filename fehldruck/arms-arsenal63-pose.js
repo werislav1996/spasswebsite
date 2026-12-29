@@ -50,6 +50,16 @@ export function wechsel63(a,g,r,p,zeigen){
  if(!fest&&p<lock&&id==='g11')mag.position.x-=78*weit
  const zufuhr=1-ramp(p,holen,ein),bogen=1-ramp(p,holen,ein-.058)
  bahn(a,spare,zufuhr,bogen)
+ if(id==='g11'&&g.magazine==='long'){
+  // Die lange Kassette vor dem Schwenk aus der vorderen Nut heben.
+  for(const teil of [mag,spare]){
+   if(!teil.visible)continue
+   const weg=teil===mag?(p<lock?weit:0):zufuhr
+   const winkel=4*weg*(1-weg)
+   teil.position.y+=27*winkel
+   teil.rotation.x+=.115*winkel
+  }
+ }
  if(id==='xm25'){
   if(p<lock)xmBogen(a,g,mag,weit,fest?weg:0)
   if(spare.visible)xmBogen(a,g,spare,zufuhr,bogen)

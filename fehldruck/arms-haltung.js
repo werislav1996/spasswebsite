@@ -1,3 +1,4 @@
+import {huelsenwechsel70} from './werkstatt-70.js'
 import {sdLauf} from './werkstatt-sd.js'
 import {imHeck} from './arms-rahmen.js'
 import {visierTeil,visierSitz} from './arms-optik.js';
@@ -445,7 +446,7 @@ export function ausgabeHands(a,g,v,main,off,track){
      const greifen=pulse(now.griffPhase,.016,.14,.76,.99);
      track(off.g,a.points.vorderschaft,12,-28,0,.08,.16,1.19,greifen);
     }
-    if(before.barrel!==after.barrel&&(sdLauf(before.barrel)||sdLauf(after.barrel))){
+    if(huelsenwechsel70(now)||before.barrel!==after.barrel&&(sdLauf(before.barrel)||sdLauf(after.barrel))){
      track(off.g,a.points.barrel,-13,-14,12,.09,.18,1.13,pulse(seq,.06,.21,.74,.94))
     }else if(before.muzzle!==after.muzzle&&before.magazine===after.magazine&&a.aufsatz){
      const t=now.kopfPhase??seq;

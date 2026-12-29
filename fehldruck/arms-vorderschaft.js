@@ -2,6 +2,7 @@
 // Der Handanschlag bleibt frei für Unterlauf, Zweibein oder Vordergriff.
 import {K,PI,wood,leather,steel,iron,coal,box,cyl,rod,bevel,screw,group,bake,facette} from './arms-mesh.js'
 import {aufnahmen,vorderteile} from './vorderschaft.js'
+import {griff70} from './arms-umbau70.js'
 import {kontakt} from './arms-front.js'
 const seiten=[-1,1],blau=0x3e515a,anthrazit=0x30393f
 function holzform(p,w,h,l){
@@ -36,7 +37,8 @@ function bauen(g,k,m){
   bevel(p,coal,0,0,z,2*w+4,2*h+2,14,7)
   for(const s of seiten)screw(p,s*(w+2),0,z,4)
  }
- if(k==='holz')holzform(p,w,h,l-15)
+ if(k==='bogen70'||k==='leiter70')griff70(p,k,w,h,l)
+ else if(k==='holz')holzform(p,w,h,l-15)
  else if(k==='steg'){
   // Offene Dreiecke, die die Kontur des gewählten Gehäuses zeigen.
   const n=Math.max(3,Math.round(l/37)),d=(l-18)/n

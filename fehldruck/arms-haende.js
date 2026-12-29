@@ -13,6 +13,67 @@ const ramp=(t,a,b)=>{
 }
 const puls=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
 
+// Drehen um den bereits gesetzten Griffpunkt. Der Magazinsitz bleibt
+// dabei auch am Ende des Hubs und beim Rückwärtsspulen unverändert.
+function umgreifen(a,v,off,m){
+ const {rp:p,reload:r,view}=v
+ const kraft=view.amount
+ if(!kraft||view.install||view.menu||view.strike)return
+ const [mittel,ring,klein]=off.glieder
+ if(v.patrone69){
+  // Vor der Rastung eine einzelne Patrone zwischen Daumen und
+  // Zeigefinger führen, dann die Kuppen am Laderand vorbeiziehen.
+  const spitze=v.patrone69*kraft
+  off.g.rotateX(.104*spitze)
+  off.daumen.rotation.y-=.31*spitze
+  off.druck.rotation.y+=.19*spitze
+  mittel.ende.rotation.y+=.11*spitze
+  ring.ende.rotation.y-=.16*spitze
+  klein.mitte.rotation.y-=.24*spitze
+ }
+ if(m.belt){
+  // Vom Kasten zum ersten Gurtglied wechseln. Zum Schliessen des
+  // Deckels den Ballen ausdrehen und die drei Finger flach anlegen.
+  const kante=kraft*puls(p,m.insert-.024,m.belt-.042,m.belt,m.belt+.059)
+  const deckel=kraft*puls(p,m.belt+.019,m.lock-.047,m.lock,m.lock+.064)
+  off.g.rotateZ(.18*kante-.21*deckel)
+  off.daumen.rotation.x-=.23*kante
+  off.druck.rotation.y+=.25*kante-.19*deckel
+  for(const {mitte,ende} of off.glieder){
+   mitte.rotation.y-=.23*kante+.39*deckel
+   ende.rotation.y-=.46*deckel
+  }
+  return
+ }
+ if(!a.mag||!m.out||!m.insert||!m.lock||v.fassen65==null)return
+ const behalten=!r.fast&&(a.side<0?r.initialLeft:r.initial)>0
+ const alt=behalten?kraft*puls(p,m.out-.13,m.out-.05,m.out+.029,m.insert-.046):0
+ const neu=kraft*puls(p,m.insert-.207,m.insert-.071,m.insert,m.lock+.04)
+ const sitz=kraft*puls(p,m.insert-.044,m.insert,m.lock-.012,m.lock+.082)
+ // Das alte Magazin unter Ring- und kleinem Finger behalten, die
+ // Daumenseite für den neuen Boden öffnen. Beim Abwurf entfällt es.
+ klein.ende.rotation.y+=.21*alt
+ ring.mitte.rotation.y+=.14*alt
+ off.daumen.rotation.y+=.23*alt-.105*sitz
+ off.g.rotateX(.085*alt-.046*neu)
+ if(a.magHome?.[2]>80){
+  // Beim Hinterlader kommt der Ballen von der Aussenseite.
+  off.g.rotateY(a.side*(.206*neu-.093*alt))
+  mittel.mitte.rotation.z-=.16*neu
+  off.daumen.rotation.x-=.19*sitz
+ }
+ if(v.weite65>=.58&&r.kind!=='koppeln'){
+  // Breite Trommeln unterfangen und die Last vom kleinen Finger zum
+  // Zeigefinger abrollen, wenn der obere Rand in den Schacht gleitet.
+  const breit=v.weite65
+  off.g.rotateZ(a.side*breit*(.25*neu-.19*sitz))
+  klein.mitte.rotation.z+=.17*breit*neu
+  klein.ende.rotation.y+=.18*breit*(neu-sitz)
+  mittel.mitte.rotation.z-=.12*breit*sitz
+  off.druck.rotation.y+=.18*breit*sitz
+ }
+}
+
 // Der Handballen bleibt auf seinem Anker. Erst auf dem freien Weg
 // strecken sich die Finger. Bei jedem Griff schliesst der kleine zuletzt.
 function greifen(h,offen,druck,daumen,weite=0,fest=0){
@@ -70,8 +131,8 @@ export function handarbeit(a,v,main,off,freieHand,track){
   los=.72*Math.max(puls(phase,.055,.098,.122,.2),puls(phase,.683,.744,.816,.86))
   press=.92*puls(phase,.124,.216,.61,.758)
  }
- if(r&&!r.fromCase){
-  const m=wechselMarken(r.kind==='koppeln'?'koppeln':a.id)
+ const m=r&&!r.fromCase&&wechselMarken(r.kind==='koppeln'?'koppeln':a.id)
+ if(m){
   if(a.id==='ksg'){
    const hub=a.neu.hub
    los=Math.max(puls(v.elapsed,0,.17,.24,.353),puls(p,.723,.81,.889,.992))
@@ -103,6 +164,9 @@ export function handarbeit(a,v,main,off,freieHand,track){
  // Patrone. Daumen und Zeigefinger halten sie bis zur Rastmarke.
  const griff39=v.ladegriff39
  if(griff39){los=griff39.los;press=griff39.druck}
+ // Die letzte Patrone kann schon in die Rückkehr zur Stützhand fallen.
+ // Den Griff erst nach ihrer eigenen Rastmarke öffnen.
+ if(v.patrone69>0)los*=1-v.patrone69
  if(view.strike)los=0
  const schub=Math.max(v.druck||0,druckpunkt,griff39?.druck||0,v.hebelgriff||0,v.schaftgriff||0)
  greifen(off,los,schub,Math.max(press,schub),griff39?.weit??v.griffweite,v.fest)
@@ -153,6 +217,7 @@ export function handarbeit(a,v,main,off,freieHand,track){
  if(a.neu?.serie142)finger142(a,v,main,off)
  if(v.fassen60||v.tasten60)rahmenhand60(a,v,off,track)
  finger65(v,main,off)
+ if(m)umgreifen(a,v,off,m)
 }
 
 const ende=new globalThis.THREE.Vector3()

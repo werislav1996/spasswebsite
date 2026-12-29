@@ -1,3 +1,4 @@
+import {magazin71} from './arms-zufuhr71.js'
 import {nietklaue} from './arms-zufuhr66.js'
 import {anker41,ausstatten41} from './arms-teile41.js'
 import {magazin100} from './arms-arsenal100.js'
@@ -65,7 +66,8 @@ function magazine(a,witness,types){
  for(const k of types)if(k!=='standard'){
   const part=teil(g,'Magazin · '+k);part.userData.magazine=k;
   const n=capacity({id:a.id,magazine:k});
-  const griff=a.neu?.serie128||a.neu?.serie142||a.neu?.serie138?magazin100(part,a,n,witness,k):a.neu?.serie136?null:sonderMagazin(part,a,n,k,witness);
+  const offen=k==='light'&&(a.id==='dp27'||a.id==='lewis')||k==='curve'&&a.id==='bren';
+  const griff=offen?magazin71(part,a,n):a.neu?.serie128||a.neu?.serie142||a.neu?.serie138?magazin100(part,a,n,witness,k):a.neu?.serie136?null:sonderMagazin(part,a,n,k,witness);
   if(griff)a.holds[k]=griff;
   else if(k==='beltDrum'||k==='compactDrum'||k==='drum'&&(magazine56.drum[a.id]||['intervention','m92','m1911','p08','p210','fg42','mac10','vz61','bren'].includes(a.id)))a.holds[k]=trommel(part,a,n);
   else if(a.neu?.hundert&&k!=='twin')a.holds[k]=magazin100(part,a,n,witness,k);

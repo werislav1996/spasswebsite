@@ -68,8 +68,10 @@ export function wechsel100(a,g,r,p,zeigen){
    q.rotation.set(0,-.22*tasche,.39*tasche)
    return
   }
-  const h=art==='top'?113:teller?86:clip?104:gurt?127:griff?102:117
-  const hak=(kippwinkel[id]||0)*(heck?.44:1)
+  const sichel=id==='bren'&&g.magazine==='curve'
+  const spindel=id==='calico'&&g.magazine==='extra'
+  const h=sichel?143:spindel?127:art==='top'?113:teller?(g.magazine==='light'?68:86):clip?104:gurt?127:griff?102:117
+  const hak=(sichel?.42:kippwinkel[id]||0)*(heck?.44:1)
   const zurueck=q===spare
   const bogen=hub(weg,.14,.64,.7,1)*(zurueck?1:.72)
   const quer=heck?8:kassette?16:vorgriff?85:schwer?51:griff?12:24
@@ -79,7 +81,7 @@ export function wechsel100(a,g,r,p,zeigen){
    z+54*tasche+(art==='bolt'||art==='bullpup'?43:hak*124)*weg+(vorgriff?27:(zurueck?-1:1)*(heck?4:griff?11:24))*bogen)
   q.rotation.set(hak*neigung*weg+(griff?.13:teller?-.05:0)*bogen,
    side*((oben?.44*tasche:0)+(kassette?0:schwer?.18:.09)*bogen),
-   side*(.22*tasche+(heck?.026:oben?-.11:griff?.07:.15)*bogen))
+   side*(.22*tasche+(spindel?.32:heck?.026:oben?-.11:griff?.07:.15)*bogen))
  }
  const nehmen=rampe(p,out-.085,out)
  mag.visible=p<frei||p>=sitz
@@ -362,7 +364,7 @@ function pruefbewegung(a,g,v,art,ab,bis){
  }else if(art==='top'){
   mag.position.y+=38*test
   mag.rotation.x+=kipp*test*.55
-  if(id==='calico')mag.rotation.z+=(g.magazine==='clear'?.55:.19)*blick
+  if(id==='calico')mag.rotation.z+=(g.magazine==='extra'?-.64:g.magazine==='clear'?.55:.19)*blick
  }else{
   const schwer=istTrommel(g.magazine)
   const hub=a.neu.neu112&&g.magazine==='stick'?49:griff?26:schwer?29:art==='curved'?21:37

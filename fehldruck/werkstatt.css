@@ -168,6 +168,9 @@
 #bench #benchSchritte button{text-align:center}
 #bench #benchMarken{color:var(--ink);border:2px solid var(--ink);font-size:14px;background:transparent}
 #bench #benchAuswurf{background:#1d4847;color:var(--mint)}
+#bench #benchHaende{min-width:4.7em;text-align:center;white-space:nowrap}
+#bench #benchHaende[aria-pressed=true]{background:#1d4847;color:var(--mint)}
+#bench #benchHaende[aria-pressed=false]{background:#dddaca;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 #bench .benchTools label{min-width:0}
 #bench .benchTools button{font-size:18px;padding-inline:10px}
 @media(max-width:450px),(min-width:661px) and (max-width:810px){

@@ -598,7 +598,7 @@ export function railsOn(a){
   if(pumpe)a.pumplicht={teil:pumpe,start:pumpe.position.z,z:laser.position.z};
   bevel(laser,coal,0,0,29,23,21,52,4);
   if(v.right){
-   const breite=({murmeltier:66,s18:47,ksg:46,m60:47,cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
+   const breite=({gaemse:45,lmg:43,g36c:35,murmeltier:66,s18:47,ksg:46,m60:47,cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
    // Die Kartusche des Tasers wird links entnommen, die Leuchte sitzt
    // rechts. Der Steg reicht jeweils von der Leuchte nach innen.
    box(laser,iron,-(2+breite/2)*Math.sign(v.right),1,32,breite,22,32);
@@ -606,6 +606,9 @@ export function railsOn(a){
   else if(id==='gyrojet'){
    bevel(laser,iron,0,24,25,22,31,42,5)
    for(const x of [-1,1])screw(laser,x*11,28,31,3)
+  }else if(id==='pistol'){
+   // Langer Blockrahmen der P226 mit tieferer Schiene.
+   bevel(laser,iron,0,17,25,20,24,39,3);
   }else box(laser,iron,0,13,25,20,14,39);
   for(const i of [-1,1])screw(laser,i*12,0,36);
   const led=a.led=group(laser);led.name='Laserdiode';

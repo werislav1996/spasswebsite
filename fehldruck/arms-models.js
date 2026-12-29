@@ -1,3 +1,4 @@
+import {bolzenheber68} from './arms-schacht68.js'
 import {pruefbau142} from './arms-pruefung142.js'
 import {feldbau138} from './arms-feld138.js'
 import {sigRahmen} from './arms-sig.js'
@@ -524,15 +525,16 @@ function crossbow(a){
   }
   const kassette=a.kassette=group(g);kassette.name='Bolzenkassette';
   // Eine Schiene, drei sichtbare Bolzen im offenen Kasten darunter.
-  bevel(kassette,coal,0,-110,-314,56,13,451,5);
+  bevel(kassette,coal,0,-111.5,-314,56,9,451,4);
   for(const z of [-127,-288,-491]){
-    bevel(kassette,iron,0,-42,z,52,47,25,6);
+    bevel(kassette,iron,0,-40,z,52,42,25,6);
     for(const i of [-1,1]){
       bevel(kassette,coal,i*24,-81,z,9,64,28,4);
       screw(kassette,i*29,-93,z,4);
     }
   }
   for(let i=0;i<7;i++)box(kassette,iron,0,-117,-226-i*17,52,5,9);
+  a.hubplatte=bolzenheber68(kassette);
   a.bolzen=Array.from({length:3},(_,j)=>{
     const p=group(kassette);p.name='Kassettenbolzen '+(j+1);
     barrel(p,nickel,0,-328,4,462);

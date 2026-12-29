@@ -9,6 +9,7 @@ import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {schalen35,schulter35,umbau35} from './werkstatt-formen35.js'
 import {rahmen46} from './werkstatt-46.js'
 import {rahmen56,schaefte56} from './werkstatt-56.js'
+import {rahmen70,lauf70} from './werkstatt-70.js'
 import {teile66} from './werkstatt-66.js'
 import {rahmen61,schaefte61,kurz61} from './werkstatt-61.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
@@ -69,6 +70,7 @@ for(const [id,{schaft,barrel}] of Object.entries(teile66)){
  if(schaft)schaefte[id]=[...schaefte[id],schaft]
  if(barrel)laufwahl[id].push(barrel)
 }
+for(const [id,profile] of Object.entries(lauf70))laufwahl[id]=[...(laufwahl[id]??serie),...Object.keys(profile)]
 for(const id of Object.keys(kurz61))laufwahl[id].unshift('compact61')
 for(const id of ['carbine','sg550','akm','scar','g36c','aug','famas','stgw57','svd','m14ebr','g28','sg550sn',
  'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42','fal','g3','sg553','martini','fg42','ash12','f2000'])laufwahl[id].push('sleeve')
@@ -150,7 +152,7 @@ for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,t
 for(const [id,key] of Object.entries(umbau35))gehaeuse[id][key]=schalen35[key]
 for(const [id,formen] of Object.entries(rahmen46))Object.assign(gehaeuse[id],formen)
 for(const [id,[k,titel,text]] of Object.entries(rahmen56))gehaeuse[id][k]=[titel,text]
-for(const [id,[k,titel,text]] of Object.entries(rahmen61))gehaeuse[id][k]=[titel,text]
+for(const [id,[k,titel,text]] of [...Object.entries(rahmen61),...Object.entries(rahmen70)])gehaeuse[id][k]=[titel,text]
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']

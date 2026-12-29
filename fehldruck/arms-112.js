@@ -364,8 +364,9 @@ export function schale112(q,a){
 export function magazin112(p,a,n,witness,k,patrone){
  const {id}=a,f=teil(p,'Magazinkörper'),top=teil(f,'Zubringerpatrone')
  if(id==='calico'){
-  const l=n>50?333:n<50?184:248
-  if(k==='clear')wendel(f,n,l)
+  const steg=k==='extra',sicht=k==='clear'||steg
+  const l=steg?298:n>50?333:n<50?184:248
+  if(sicht)wendel(f,n,l)
   else barrel(f,coal,0,0,30,l)
   for(const s of seiten){
    const z=s*l/2
@@ -373,19 +374,26 @@ export function magazin112(p,a,n,witness,k,patrone){
    barrel(f,coal,0,z+8*s,25,9)
    ring(f,steel,0,0,z+11*s,18,2)
   }
-  schneckentrieb(f,n,l,k==='clear')
+  schneckentrieb(f,n,l,sicht)
   // Spiralnut statt gerader Kastensicken.
   const punkt=i=>[29*Math.sin(i*.33),29*Math.cos(i*.33),l*(i/80-.5)]
-  for(let j=0;j<80;j++)rod(f,blau,punkt(j),punkt(j+1),2.8)
+  if(steg){
+   for(let j=0;j<3;j++){
+    const t=PI*(1+2*j/3)
+    box(f,iron,31*Math.sin(t),31*Math.cos(t),0,9,5,l,0,0,-t)
+    for(const z of [-112,-38,38,112])box(f,steel,34*Math.sin(t),34*Math.cos(t),z,6,2,11,0,0,-t)
+   }
+  }else for(let j=0;j<80;j++)rod(f,blau,punkt(j),punkt(j+1),2.8)
   for(let i=-3;i<=3;i++){
-   if(k==='clear')ring(f,iron,0,0,i*l/8,30.5,2.3)
+   if(steg&&i%2)continue
+   if(sicht)ring(f,iron,0,0,i*l/8,30.5,2.3)
    else barrel(f,iron,0,i*l/8,32,6)
   }
   bevel(f,blau,0,-24,-65,27,24,32,6)
   top.position.set(0,-35,-65)
   patrone(top,5,32)
-  if(k!=='clear')witness(f,10,-31,20,0,40,27).userData.felder=10
-  return [-26,9,31]
+  if(!sicht)witness(f,10,-31,20,0,40,27).userData.felder=10
+  return [-26,9,steg?47:31]
  }
  if(k==='drum'&&(id==='ash12'||id==='f2000')){
   const r=id==='ash12'?61:69

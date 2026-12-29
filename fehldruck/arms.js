@@ -1,3 +1,4 @@
+import {vorschub71} from './arms-zufuhr71.js'
 import {nachsetzen66} from './arms-zufuhr66.js'
 import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
 import {spritzBild52} from './spritzer-modell52.js'
@@ -342,7 +343,8 @@ function magParts(mag,spare=false){
   if(spare&&reserve){const buf=reserve.children[0].geometry.clone();for(const mesh of reserve.children)mesh.geometry=buf;}
   const schacht=rounds.parent.getObjectByName('Federführung')
   const antrieb=mag.getObjectByName('Vorschubantrieb')
-  return {mag,rounds,reserve,schacht,antrieb,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
+  const mitnehmer=mag.getObjectByName('Mitnehmer')
+  return {mag,rounds,reserve,schacht,antrieb,mitnehmer,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
 }
 function witnessCount(node,count){
   node.children[0].geometry.setDrawRange(0,count*node.userData.indices);
@@ -356,6 +358,7 @@ function loadedRounds(types,n,g){
   const felder=parts.rounds.userData.felder;
   const zahl=felder&&n?Math.max(1,Math.floor(felder*n/cap)):n;
   witnessCount(parts.rounds,zahl);
+  if(parts.mitnehmer)vorschub71(parts.mitnehmer,n)
   if(parts.schacht)zubringer62(parts.schacht,n)
   if(parts.antrieb)nachsetzen66(parts.antrieb,parts.rounds,n)
   parts.round.visible=n>0;
@@ -831,6 +834,7 @@ function mount(rig,s,a,view){
         b.visible=i<vorrat-1;
         b.position.y=-66-15*i-(spannen?15*(1-ramp(drawTime,.69,.89)):0);
       });
+      a.hubplatte(a.bolzen[0].position.y,Math.max(0,Math.min(3,vorrat-1)));
       a.points.magazine.position.set(-24,-89,-253);
     }
     const tausch=reload?.initial&&!behalten(reload);
@@ -1120,6 +1124,20 @@ function mount(rig,s,a,view){
     main.finger.rotation.x-=.17*frei;
   }
 }
+// Nur die montierte Variante benötigt Weltmatrizen. Der Anker der
+// Stützhand (mag/spare) bleibt aktiv, selbst wenn der Kasten gerade
+// verdeckt ist. Beim Wiedereinblenden erzwingt mount die gesamte Kette.
+function optionaleBaugruppe(force){
+  if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,force);
+}
+function begrenzeAufbau(a){
+  for(const typ of [a.feeder,a.spareFeeder]){
+    if(typ)for(const {mag} of Object.values(typ))mag.updateMatrixWorld=optionaleBaugruppe;
+  }
+  if(a.supports)for(const teil of Object.values(a.supports)){
+    if(teil?.isObject3D)teil.updateMatrixWorld=optionaleBaugruppe;
+  }
+}
 function spareClip(a){
   if(!a.mag)return;
   a.spare=a.mag.clone();a.spare.name='Ersatzmagazin';a.spare.visible=false;
@@ -1238,6 +1256,7 @@ export function createArms({vorladen=true}={}){
       const a=firearm(root,id,side);
       bake(a.body);
       spareClip(a);
+      begrenzeAufbau(a);
       models.push(a);
     }
   }
@@ -1265,7 +1284,7 @@ export function createArms({vorladen=true}={}){
   bake(root);
   // Geometrie und Material teilen, den Ladestand getrennt darstellen.
   if(vorladen)for(const id of Object.keys(GUNS))if(id!=='dual')bereitstellen(id);
-  let phase=0,yaw=0,pitch=0,prev=-1,prevMove=-1,ground=true,landed=-1,air=0,warmed=false;
+  let spieler,phase=0,yaw=0,pitch=0,prev=-1,prevMove=-1,ground=true,landed=-1,air=0,warmed=false;
   // Die Simulation beendet den Wechsel sofort. Der sichtbare Griff läuft
   // beim Absenken auf derselben Bahn zurück oder schliesst nach dem Lock
   // ab. Diese Renderpose löst weder Geräusche noch Buchungen aus.
@@ -1338,7 +1357,11 @@ export function createArms({vorladen=true}={}){
     }
     if(!warmed){renderer.compile(scene,camera);warmed=true;}
     const move=s.moveTime??t;
-    if(prev<0||t<prev||move<prevMove){prevMove=move;yaw=p.yaw;pitch=p.pitch;phase=0;landed=-1;ground=p.ground;air=+!ground;}
+    // Schiessstand und Vorführung nutzen dieselben Modelle. Der erste
+    // Film darf die Blickneigung des vorherigen Spielers nicht übernehmen.
+    if(spieler!==p||prev<0||t<prev||move<prevMove){
+      spieler=p;prevMove=move;yaw=p.yaw;pitch=p.pitch;phase=0;landed=-1;ground=p.ground;air=+!ground;
+    }
     prev=t;
     if(!ground&&p.ground)landed=move;
     ground=p.ground;
