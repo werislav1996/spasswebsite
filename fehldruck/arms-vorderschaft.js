@@ -94,6 +94,7 @@ export function vorderbau(a,g,wechsel,ramp){
   weg=t<.47?ramp(t,.11,.47):1-ramp(t,.47,.73)
  }
  const serie=k==='standard'
+ if(a.rahmenAktiv?.kitWangen)a.rahmenAktiv.kitWangen.visible=serie
  if(schlitten){
   for(const o of schlitten.children)if(o.isMesh)o.visible=serie
   if(a.gummipumpe&&!serie)a.gummipumpe.visible=false

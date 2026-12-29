@@ -140,6 +140,15 @@ function rotation(a,{ironSights,stock}){
  bevel(g,tief,0,43,13,39,35,27,5);
  for(let j=0;j<4;j++)barrel(g,steel,11,-488+j*19,23,6);
  ironSights(g,14,-485,71);
+ for(const k of seiten){
+  // Abgesetzter Magazintrichter und zwei Schultern am langen Handschutz.
+  bevel(g,tief,34*k,-42,-142,11,25,98,5);
+  for(const z of [-188,-97])screw(g,40*k,-41,z,4);
+  bevel(g,rauch,34*k,-27,-316,9,16,178,4);
+  rod(g,iron,[k*18,-29,-405],[k*16,-8,-431],6);
+ }
+ for(const z of [-396,-243])bevel(g,coal,0,-1,z,75,79,12,10);
+ ring(g,coal,0,64,-484,14,4);
  kennung(g,'ROTATION',36.4,0,-138,86,15);
  Object.assign(a,{front:565,height:11,sight:71,off:[-25,-45,-324],magHome:[0,-51,-139],magHold:[-54,-97,4]});
  a.mag=group(g,...a.magHome);

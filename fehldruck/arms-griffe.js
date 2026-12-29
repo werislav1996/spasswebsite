@@ -307,7 +307,9 @@ function schafthals(p,id,k){
  const frei=id==='shockwave',ende=frei?157:id==='w1887'?111:109
  const muster=k==='struktur'?belag(id):null;
  const c=muster?muster.basis:k==='rubber'||frei&&k==='factory'?coal:k==='leather'?leather:k==='wood'?0xb06a3f:wood
- const teile=[[2,-13,23,27],[29,-19,22,28],[55,-30,20,24],[ende-14,-46,22,24],[ende,-46,22,22]]
+ const teile=frei?
+  [[2,-13,23,27],[29,-19,22,28],[55,-30,20,24],[79,-37,21,22],[112,-45,23,24],[138,-48,25,27],[150,-46,24,26],[157,-46,21,22]]:
+  [[2,-13,23,27],[29,-19,22,28],[55,-30,20,24],[ende-14,-46,22,24],[ende,-46,22,22]]
  let alt
  for(const [z,y,b,h] of teile){
   const ring=rand.map(([x,v])=>[x*b,y-v*h,z,x,-v,0])

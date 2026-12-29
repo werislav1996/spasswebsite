@@ -67,29 +67,37 @@ function bruestung(f,v,h,b,o,u,n,form,farbe=f.c){
   bevel(q,farbe,0,y,r,2*b+9,höhe+6,7,9)
  }
  bevel(q,coal,0,u+4,z,2*b-5,11,d,4)
+ // Auf diesen breiten Kits ersetzt der gewählte Vorderschaft die
+ // Seitenwangen. Beide Endkappen und die tragenden Holme bleiben stehen.
+ const wechsel=['hs10','fal','m1918'].includes(f.a.id)
+ const seite=wechsel?group(q):q
+ if(wechsel){
+  seite.name='Kit · Seitenwangen'
+  q.kitWangen=seite
+ }
  for(const s of seiten){
   const x=s*b
   for(const a of [o-4,u+4])bevel(q,farbe,x,a,z,11,12,d-9,4)
-  if(!steg)bevel(q,farbe,x-s*4,y,z,13,höhe-8,d-12,5)
+  if(!steg)bevel(seite,farbe,x-s*4,y,z,13,höhe-8,d-12,5)
   for(let i=0;i<n;i++){
    const breite=(d-32)/n,ort=v+16+(i+.5)*breite
    if(steg){
     const delta=breite*.41*(i%2&&form==='bogen'?-1:1)
-    rod(q,farbe,[x,u+5,ort-delta],[x,o-4,ort+delta],6)
-    if(i%2===0)screw(q,x+5*s,u+5,ort-delta,2.7)
+    rod(seite,farbe,[x,u+5,ort-delta],[x,o-4,ort+delta],6)
+    if(i%2===0)screw(seite,x+5*s,u+5,ort-delta,2.7)
    }else if(form==='loch'){
     for(const dir of seiten){
      const y0=y+dir*höhe*.17
      const r=Math.min(8,breite*.36,höhe*.145)
-     cyl(q,iron,x+2*s,y0,ort,r,3,0,0,PI*.5)
-     cyl(q,K,x+4*s,y0,ort,r-1.7,2,0,0,PI*.5)
+     cyl(seite,iron,x+2*s,y0,ort,r,3,0,0,PI*.5)
+     cyl(seite,K,x+4*s,y0,ort,r-1.7,2,0,0,PI*.5)
     }
    }else if(form==='rippe'){
-    box(q,t?iron:coal,x+3*s,y,ort,7,höhe-13,Math.min(11,breite*.53),.23)
-    box(q,t?K:steel,x+7*s,y+4,ort-1,2,höhe*.32,4,.23)
+    box(seite,t?iron:coal,x+3*s,y,ort,7,höhe-13,Math.min(11,breite*.53),.23)
+    box(seite,t?K:steel,x+7*s,y+4,ort-1,2,höhe*.32,4,.23)
    }else{
-    bevel(q,K,x+2*s,y,ort,5,höhe*.43,breite*.71,2)
-    box(q,form==='holz'&&!t?nuss:iron,x+4*s,y-3,ort,2,5,breite*.53)
+    bevel(seite,K,x+2*s,y,ort,5,höhe*.43,breite*.71,2)
+    box(seite,form==='holz'&&!t?nuss:iron,x+4*s,y-3,ort,2,5,breite*.53)
    }
   }
   for(const k of [v+7,h-7])screw(q,x+5*s,y,k,4)

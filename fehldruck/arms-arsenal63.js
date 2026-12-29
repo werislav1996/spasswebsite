@@ -252,6 +252,15 @@ export function bau63(a,{ironSights,witness,scope}){
   f.pumpe=teil(b,'Pumpenschlitten',0,-33,-273)
   bevel(f.pumpe,coal,0,0,0,88,59,165,15)
   for(let j=0;j<8;j++)bevel(f.pumpe,iron,0,-7,64-j*18,92,50,6,9)
+  for(const s of [-1,1]){
+   for(const z of [-434,-380])barrel(b,coal,-10,z,20,13,s*20)
+   ring(b,steel,s*20,-10,-444,14,1.7)
+   bevel(f.pumpe,coal,s*43,-6,0,9,29,136,4)
+   for(let j=0;j<7;j++)box(f.pumpe,iron,s*48,-5,-53+j*17,3,19,7,.3)
+   rod(b,iron,[36*s,19,86],[36*s,40,189],7)
+  }
+  bevel(b,blau,0,46,131,74,24,142,10)
+  bevel(f.pumpe,coal,0,-35,0,57,11,136,4)
   f.schalter=teil(b,'Röhrenwahl',0,-39,132)
   box(f.schalter,red,0,0,0,23,13,28)
   f.patrone=teil(b,'Ladepatrone')

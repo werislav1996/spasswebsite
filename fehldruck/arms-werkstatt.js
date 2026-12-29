@@ -1,3 +1,4 @@
+import {formSchaft} from './arms-form31.js'
 import {kitSchaefte} from './werkstatt-29d.js';
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
@@ -106,8 +107,9 @@ function schaft(a,k){
   if(knick){
    // Das Scharnier sitzt am äusseren Rand. Der feste Sattel bleibt
    // beim seitlichen Einschwenken auf beiden Händen mit dem Griff verbunden.
-   const x=31*a.side;
+   const x=(id==='striker'?53:31)*a.side;
    const lager=a.schaftlager=teil(body,'Gelenksattel',0,p.position.y,z);
+   if(id==='striker'){bevel(lager,coal,x*.5,-9,0,63,40,22,6);rod(p,iron,[0,-9,0],[-x,-9,0],9)}
    bevel(lager,iron,x*.35,-8,0,52,30,17,4);
    cyl(p,steel,0,-9,0,8,42);
    p.position.x=x;
@@ -117,6 +119,7 @@ function schaft(a,k){
   innen(p);
  }
  function innen(q){
+  if(formSchaft(q,id,k,l))return;
   const kurz=k==='light'||k==='wire',w=kurz?32:49,h=kurz?66:99;
   if(['wood','pad'].includes(k)&&['w1887','w1897','garand','mosin','ppsh','dp27','m1918'].includes(id)){
    // Durchlaufender Hals und Schaftbacke, der Schaft reicht unter den Handballen.
