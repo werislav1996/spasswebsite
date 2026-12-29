@@ -1,3 +1,4 @@
+import {mp43Abstand} from './arms-punkte.js'
 import {gyroTempo,gyroWeg,zentralProfil} from './arsenal112-mechanik.js'
 import {neu63,arsenal63} from './arsenal63-profile.js'
 // Geschosse führen ihre eigene Flugzeit in Sekunden. Diese Spielwerte beschreiben
@@ -237,7 +238,10 @@ export function launchSalvo(s,a,vectors,guard){
 }
 // Beim dreiläufigen TKB teilen die Strahlen die Simulationsuhr,
 // starten aber an verschiedenen Stellen auf der Querachse.
-export function laufStart(origin,reihe,index){
+// Bei der MP-43 gehören gleich viele Körner zum rechten wie zum linken
+// Lauf. Auch nach ersten Treffern zählt der ursprüngliche Kornindex.
+export function laufStart(origin,reihe,index,links,anzahl){
+ if(links&&index>=anzahl/2)return links
  if(!reihe)return origin
  const d=.025*(index-1)
  return {x:origin.x+d*reihe.x,y:origin.y,z:origin.z+d*reihe.z}
@@ -246,11 +250,15 @@ export function salve(s,a,vectors,guard){
  if(!vectors.length)return
  const origin=position(a.origin)
  const reihe=a.id==='tkb059'?{x:Math.cos(a.yaw),z:Math.sin(a.yaw)}:null
- const rays=vectors.map((v,index)=>({...laufStart(origin,reihe,index),direction:position(v),damage:a.damage,index}))
+ const rays=vectors.map((v,index)=>({...laufStart(origin,reihe,index,a.zweiterUrsprung,a.pellets),direction:position(v),damage:a.damage,index}))
  const q={flight:2,item:a.id,origin,born:s.t,age:0,range:a.range,damage:a.damage,
   owner:guard?'guard':'player',hand:a.hand||'R',rays}
  if(reihe)q.reihe=reihe
  if(a.id==='cop357')q.fromChamber=a.fromChamber
+ if(a.id==='double'&&!guard){
+  if(a.lauf!=null)q.lauf=a.lauf
+  if(a.zweiterUrsprung)q.zweiterUrsprung=position(a.zweiterUrsprung)
+ }
  if(guard)Object.assign(q,{shooter:guard.id,boss:guard.kind==='boss',passed:false})
  else Object.assign(q,{...traeger(a),serial:a.serial??0,alt:!!a.alt,setup:config(a),variant:a.variant??null,load:a.load||'normal',
   silent:!!a.silent,ruhig:!!a.ruhig})
@@ -294,6 +302,15 @@ function validSalvo(s,q){
     !inside(q.range,.001,grenze)||q.age*bulletSpeed>=q.range+.001||
     !Array.isArray(q.rays)||!q.rays.length||!instant.has(q.item))return false
  const id=q.item,guard=q.owner==='guard'
+ // Historische Flüge ohne Laufnummer behalten ihren gemeinsamen Ursprung.
+ if(q.lauf!==undefined||q.zweiterUrsprung!==undefined){
+  if(guard||id!=='double'||![0,1].includes(q.lauf)||q.alt!==(q.zweiterUrsprung!==undefined))return false
+  if(q.alt){
+   const a=q.origin,b=q.zweiterUrsprung
+   if(q.lauf!==0||!point(b)||!inMap(s,b)||a.y!==b.y||
+      Math.abs(Math.hypot(a.x-b.x,a.z-b.z)-mp43Abstand(q.setup?.barrel)/500)>1e-6)return false
+  }
+ }
  let count
  if(guard){
   const e=Number.isInteger(q.shooter)&&s.enemies[q.shooter]
@@ -335,7 +352,7 @@ function validSalvo(s,q){
       !inside(a.damage,1,r.damage)||!inside(a.range,0,q.range))return false
    for(const k of ['x','y','z'])if(Math.abs(a.exit[k]-r[k]-r.direction[k]*(a.left-.004))>.001)return false
   }
-  const start=laufStart(q.origin,id==='tkb059'?q.reihe:null,r.index)
+  const start=laufStart(q.origin,id==='tkb059'?q.reihe:null,r.index,q.zweiterUrsprung,count)
   for(const k of ['x','y','z'])if(Math.abs(r[k]-start[k]-r.direction[k]*q.age*bulletSpeed)>.001)return false
   return true
  })

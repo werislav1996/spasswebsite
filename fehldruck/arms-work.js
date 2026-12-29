@@ -1,3 +1,4 @@
+import {mp43Abstand} from './arms-punkte.js';
 import {einzelhub} from './arms-zeit.js';
 import {behalten,menge} from './arms-ladung.js';
 import {halterVorrat} from './munition.js';
@@ -51,11 +52,14 @@ export function workPose(a,g,w,t,v){
       if(a.plume.visible){a.plume.position.z+=ort.z-z;a.plume.position.y+=ort.y-a.height;}
       if(a.hot.visible){a.hot.position.z+=ort.z-z;a.hot.position.y+=ort.y-a.height;}
     }
-    a.flash.position.x=mostRecent?.last?-16:16;
+    const x=mp43Abstand(g.barrel);
+    a.flash.position.x=mostRecent?.last&&!mostRecent.alt?-x:x;
     if(a.plume.visible)a.plume.position.x=mostRecent?.alt?0:a.flash.position.x;
     if(a.hot.visible)a.hot.position.x=a.flash.position.x;
-    a.secondFlash.visible=!!mostRecent?.alt&&a.flash.visible;
-    a.secondFlash.position.copy(a.flash.position);a.secondFlash.position.x=16;
+    a.secondFlash.visible=!!mostRecent?.alt&&a.flash.visible&&
+      (!mostRecent.suppress||(mostRecent.linkeLadung??mostRecent.load)==='dragon');
+    if(mostRecent?.suppress&&mostRecent.load!=='dragon')a.flash.visible=false;
+    a.secondFlash.position.copy(a.flash.position);a.secondFlash.position.x=-x;
     a.secondFlash.rotation.z=a.flash.rotation.z+.78;a.secondFlash.scale.copy(a.flash.scale);
     break;
   }

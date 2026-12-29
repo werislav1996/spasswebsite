@@ -30,6 +30,7 @@ import {auflegen} from './arms-werkstatt.js';
 import {schildVorschau} from './werkstatt-schild.js';
 import {bewegungen,bewegteSerie,serienHand,sonderWechsel} from './arms-serienpose.js';
 import {einrichten,fernblick,optikWechsel} from './arms-optik.js';
+import {mp43Abstand} from './arms-punkte.js';
 import {laufBild} from './arms-lauf.js';
 import {schlittenBild} from './arms-schlitten.js';
 import {seitenlage,anker,ladespur,ausgabePose,ausgabeHands} from './arms-haltung.js';
@@ -519,7 +520,7 @@ function mount(rig,s,a,view){
   const loadRoll=id==='pump'||id==='spas'?-1.18:id==='revolver'?.58:id==='lever'?.94:id==='double'?.29:id==='lmg'||id==='gatling'?-.24:id==='quad'?-.28:id==='nail'?.53:a.mag?(short?-.48:-.53):.76;
   const present=a.mag?loading:0;
   const seat=loading*pulse(rp,.63,.685,.69,.76);
-  const flash=!['compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon')&&a.flash.children.length>0&&age>=0&&
+  const flash=!['compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
     (age<.028||mostRecent.serial!==a.seen&&age<.068);
   const rest=free*(short?-.049:-.023);
   body.visible=reach<.96;
@@ -1300,9 +1301,9 @@ export function createArms({vorladen=true}={}){
     if(!a?.body.visible)return null;
     const p=laufspitze(a);
     if(g.id==='double'){
-      // Unterschiedliche Ladungen erzeugen zwei getrennte Salven.
       const paar=posed.w.pulses.at(-1);
-      if(zweiter||paar?.alt&&q.serial===paar.serial+1)p.x=16;
+      const links=zweiter||(q.lauf!=null?q.lauf===1:paar?.alt&&q.serial===paar.serial+1);
+      if(links||q.lauf===0)p.x=(links?-1:1)*mp43Abstand(g.barrel);
     }
     if(g.id==='tkb059'&&typeof zweiter==='number')p.x=(zweiter-1)*25;
     if(g.id==='cop357'&&q.fromChamber!=null){
@@ -1318,7 +1319,7 @@ export function createArms({vorladen=true}={}){
       p.y=a.height+(q.tube<2?46:-46);
     }
     a.body.localToWorld(p).project(camera);
-    const z=depth.copy(q.origin).project(welt).z;
+    const z=depth.copy(zweiter&&q.zweiterUrsprung||q.origin).project(welt).z;
     if(!Number.isFinite(p.x+p.y+z)||p.z>1||z< -1||z>1)return null;
     p.z=z;
     return p.unproject(welt);

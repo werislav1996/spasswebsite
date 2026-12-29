@@ -68,6 +68,9 @@ const muendungen={
  pump:[198,62,19.5,31.5],double:[182,78,19,27],rotation:[211,66,20.5,34.5],
  spas:[166,60,20,31],aa12:[194,64,21,34]
 };
+// Abstand von der Mittelschiene zu jeder der MP-43-Mündungen in mm.
+// Standardlauf und beide Aufsätze verwenden die gleichen Achsen.
+export const mp43Abstand=barrel=>sdLauf(barrel)?17:16
 export const suppressorLength=id=>muendungen[id]?.[0]??0;
 export function suppressorSize(id){
  if(id==='vss')return {width:52,height:52,offsetY:0,faceted:false};

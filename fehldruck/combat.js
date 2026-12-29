@@ -891,27 +891,10 @@ function flyBolt(s,q,dt,emit,previous){
  // erreichen und darf einen gleichzeitig ausgelösten Spielstand nicht sperren.
  return q.range>.000001&&q.age<4&&inMap(s,q)
 }
-export {shotNoise}
-export function shot(s,a,emit){
- const p=s.p,start=a.winkel?a.origin:eyes(p),origin=a.origin
- const streuladung=schrot(a.id)&&a.load==='explosive'
- emit(a);s.stats.shots++
- if(s.practice&&s.papier)return
- const mask=noiseAt(s,p),noise=shotNoise(a)
- notice(s,p,noise.mechanism*(1-.81*mask),true,'mechanism',-1)
- // Mündung für die Ausbreitung, begehbarer Boden für den anschliessenden Anmarsch.
- if(noise.report){
-  const leise=!modul(a.id)&&!!(a.silencer||a.variant==='kurier'||a.silent)
-  if(s.sw)notice(s,origin,schussweite(a.id,leise)*knallFaktor(a),leise,'shot',-1)
-  else notice(s,p,noise.report*(1-.72*mask),noise.report<9)
- }
- if(noise.flash)s.muzzleFlash={...copy(origin),until:s.t+.109,radius:noise.flash}
- if(s.sw?.n===13&&a.id==='m82'){
-  const ziel=aimHit(s,start,vec(a.yaw,a.pitch),a.range)
-  if(!clear(s,start,origin,0)||ziel.d>8&&!clear(s,origin,ziel.at,.06))
-   emit({type:'hint',text:'Mündung verdeckt · näher ans Fenster',duration:1.45})
- }
- const kinetisch=s.sw&&a.id!=='saw'&&instant.has(a.id)&&a.load!=='explosive'
+// Eine schmale Wandkante oder eine Scheibe kann nur einen der beiden
+// Läufe treffen. Die Dämpfung durch Glas bleibt bei dessen eigener Garbe.
+function freierLauf(s,start,a,kinetisch,streuladung,emit){
+ const origin=a.origin
  let muendung=1
  if(!clear(s,start,origin,0)){
   const d=len(start,origin),dir={x:(origin.x-start.x)/d,y:(origin.y-start.y)/d,z:(origin.z-start.z)/d}
@@ -931,8 +914,37 @@ export function shot(s,a,emit){
     salvoKlang(emit,f)
    }else contactHit(s,q,a,emit,true,dir)
   }
-  if(q.body||!kinetisch)return
+  if(q.body||!kinetisch)return 0
  }
+ return muendung
+}
+export {shotNoise}
+export function shot(s,a,emit){
+ const p=s.p,start=a.winkel?a.origin:eyes(p),origin=a.origin
+ const streuladung=schrot(a.id)&&a.load==='explosive'
+ emit(a);s.stats.shots++
+ if(s.practice&&s.papier)return
+ const mask=noiseAt(s,p),noise=shotNoise(a)
+ notice(s,p,noise.mechanism*(1-.81*mask),true,'mechanism',-1)
+ // Mündung für die Ausbreitung, begehbarer Boden für den anschliessenden Anmarsch.
+ if(noise.report){
+  const leise=!modul(a.id)&&!!(a.silencer||a.variant==='kurier'||a.silent)
+  if(s.sw)notice(s,origin,schussweite(a.id,leise)*knallFaktor(a),leise,'shot',-1)
+  else notice(s,p,noise.report*(1-.72*mask),noise.report<9)
+ }
+ // Bei Mischladung bleibt der hellere der zeitgleichen Blitze sichtbar.
+ if(noise.flash&&!(a.serialPair!=null&&a.lauf===1&&s.muzzleFlash?.radius>noise.flash))
+  s.muzzleFlash={...copy(origin),until:s.t+.109,radius:noise.flash}
+ if(s.sw?.n===13&&a.id==='m82'){
+  const ziel=aimHit(s,start,vec(a.yaw,a.pitch),a.range)
+  if(!clear(s,start,origin,0)||ziel.d>8&&!clear(s,origin,ziel.at,.06))
+   emit({type:'hint',text:'Mündung verdeckt · näher ans Fenster',duration:1.45})
+ }
+ const kinetisch=s.sw&&a.id!=='saw'&&instant.has(a.id)&&a.load!=='explosive'
+ const muendung=freierLauf(s,start,a,kinetisch,streuladung,emit)
+ const links=a.zweiterUrsprung
+ const zweite=links?freierLauf(s,start,{...a,origin:links},kinetisch,false,emit):muendung
+ if(!muendung&&!zweite)return
  if(a.id==='flamer'||a.id==='flamme'){flameWave(s,a);return}
  const directions=richtungen(a)
  const reihe=a.id==='tkb059'?{x:Math.cos(a.yaw),z:Math.sin(a.yaw)}:null
@@ -940,7 +952,7 @@ export function shot(s,a,emit){
   // Genau eine Peilung von der tatsächlichen Mündung. Ziel und Hindernis
   // können sich im Flug bewegen, die gespeicherte Richtung bleibt gleich.
   const vektoren=directions.map((dir,i)=>{
-   const von=laufStart(origin,reihe,i)
+   const von=laufStart(origin,reihe,i,links,a.pellets)
    const end=aimHit(s,start,dir,a.range).at,d=len(von,end)
    return d<.00001?dir:{x:(end.x-von.x)/d,y:(end.y-von.y)/d,z:(end.z-von.z)/d}
   })
@@ -948,14 +960,21 @@ export function shot(s,a,emit){
   // Mündung. Nur die Länge des tatsächlich bearbeiteten Zeitschritts wechselt.
   if(focusTick(s)){
    const salve=launchSalvo(s,a,vektoren)
-   if(muendung<1)for(const r of salve?.rays||[])r.glasFaktor=muendung
+   if(salve&&(muendung<1||zweite<1))salve.rays=salve.rays.filter(r=>{
+    const faktor=r.index<a.pellets/2?muendung:zweite
+    if(faktor&&faktor<1)r.glasFaktor=faktor
+    return faktor>0
+   })
   }
   else flySalvo(s,salve(s,a,vektoren),a.range/bulletSpeed,null,emit)
   return
  }
  const group=a.pellets>1?new Map():null
  for(const [i,dir] of directions.entries()){
-  const origin=laufStart(a.origin,reihe,i)
+  const origin=laufStart(a.origin,reihe,i,links,a.pellets)
+  const faktor=origin===links?zweite:muendung
+  if(!faktor)continue
+  const lauf=a.id==='double'?(origin===links?1:a.lauf):i
   let hit=aimHit(s,start,dir,a.range),target=hit.at
   if(flightItem(a.id)){
    if(a.id==='mortar')target=add(origin,vec(a.yaw,a.pitch),a.range)
@@ -968,16 +987,16 @@ export function shot(s,a,emit){
     if(q.body.penetrable)perforate(s,q,{x:(target.x-origin.x)/delta,y:(target.y-origin.y)/delta,z:(target.z-origin.z)/delta},a,emit,group)
     continue
    }}
-  const korn={glasFaktor:muendung}
+  const korn={glasFaktor:faktor}
   if(kinetisch&&hit.body?.damageId&&hit.body.kind==='sglass'){
    hit=schussbahn(s,start,dir,a.range,emit,korn)
    target=hit.at
   }
   const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
-  if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf:i,fromChamber:a.fromChamber,alt:a.alt})
+  if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf,fromChamber:a.fromChamber,alt:a.alt})
   if(hit.victim||hit.body){
-   if((!i||reihe)&&a.id!=='bar'&&a.id!=='saw'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,lauf:i,fromChamber:a.fromChamber,alt:a.alt,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
+   if((!i||reihe||links&&i===a.pellets/2)&&a.id!=='bar'&&a.id!=='saw'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,lauf,fromChamber:a.fromChamber,alt:a.alt,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
    contactHit(s,hit,ladung,emit,i<4,dir,group)
    if(hit.body?.penetrable)perforate(s,hit,dir,ladung,emit,group)
   }

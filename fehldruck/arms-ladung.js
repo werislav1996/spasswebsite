@@ -151,7 +151,7 @@ export function zeigeLadung(a,g,r,rp){
    case 'lager':ladung=vorn;break;
    case 'mag':ladung=r&&!getauscht?vorher:vorn;break;
    case 'ersatz':ladung=getauscht?vorher:neu;break;
-   case 'lauf':ladung=ix<n?folge?.[ix]??'normal':null;break;
+   case 'lauf':ladung=ix<n?folge?.[a.id==='double'?n-1-ix:ix]??'normal':null;break;
    case 'altkasten':ladung=r&&rp<.80?vorher:vorn;break;
    case 'kasten':ladung=r&&rp>.389&&rp<.76?neu:vorn;break;
    case 'gurt':{

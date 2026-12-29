@@ -631,17 +631,21 @@ export function createFX(scene){
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
       if(e.version===4&&e.pave==='rakete'||['compound','throwing','blade','saw','bow','bar','taser','flamer','flamme','harpoon'].includes(e.id))return;
-      const schuss={item:e.id,hand:e.hand,origin:e.origin,carrier:e.carrier,serial:e.serial,tube:e.tube,fromChamber:e.fromChamber,alt:e.alt};
+      const schuss={item:e.id,hand:e.hand,origin:e.origin,carrier:e.carrier,serial:e.serial,tube:e.tube,fromChamber:e.fromChamber,alt:e.alt,lauf:e.lauf};
+      const links=e.zweiterUrsprung?{...schuss,origin:e.zweiterUrsprung,lauf:1}:null;
       if(e.load==='dragon'||e.load==='fire'){
         const bright=e.load==='dragon',f=vec(e.yaw,e.pitch),side=vec(e.yaw+R);
         const n=bright?(options.low?6:16):3;
         for(let j=0;j<n;j++){
           const d=bright?signed()*2.6:signed()*.3,v=bright?6+random()*9:5;
-          toss('spark',e.origin,f.x*v+side.x*d,f.y*v+signed()*1.7,f.z*v+side.z*d,.112,j%2?0xff7e21:brass,.12+random()*.09).schuss=schuss;
+          const quelle=links&&j%2?links:schuss;
+          toss('spark',quelle.origin,f.x*v+side.x*d,f.y*v+signed()*1.7,f.z*v+side.z*d,.112,j%2?0xff7e21:brass,.12+random()*.09).schuss=quelle;
         }
       }
-      if(e.silencer&&s.t-lastCloud>.081){
-        lastCloud=s.t;toss('smoke',e.origin,signed()*.15,.39,signed()*.16,.075,grey,.33).schuss=schuss
+      if(e.silencer&&(s.t-lastCloud>.081||e.serialPair!=null&&e.lauf===1)){
+        lastCloud=s.t;
+        toss('smoke',e.origin,signed()*.15,.39,signed()*.16,.075,grey,.33).schuss=schuss;
+        if(links)toss('smoke',links.origin,signed()*.15,.39,signed()*.16,.075,grey,.33).schuss=links;
       }
       if(e.id==='s18'&&e.origin&&!options.motion){
         const p={...e.origin,y:floorAt(e.origin.x,e.origin.z,e.origin.y,s)}
@@ -1048,9 +1052,11 @@ export function createFX(scene){
         const size=q.load==='slug'?.065:q.load==='dragon'?.049:pellet?.028:incoming?.051:.043;
         const hot=q.load==='fire'||q.load==='dragon'
         const shade=incoming?0xff8b2a:q.load==='tracer'?0xff4029:hot?0xff6216:q.load==='explosive'?red:0x85eeff;
-        const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:q.load==='tracer'?2.4:.65);
-        const von=mund&&q.item==='tkb059'?austritt(q,r.index):mund&&q.item==='double'&&q.alt&&r.index>=loadedSpec('double',q.variant,q.load).pellets?austritt(q,true):mund;
-        const weg=flugbild(q,r,von),tail=weg(d),mid=weg(d*.31),tip=weg();
+        const links=q.item==='double'&&q.alt&&r.index>=loadedSpec('double',q.variant,q.load).pellets;
+        const origin=links&&q.zweiterUrsprung||q.origin;
+        const d=Math.min(len(origin,r),pellet?.32:incoming?.87:q.load==='tracer'?2.4:.65);
+        const von=mund&&q.item==='tkb059'?austritt(q,r.index):mund&&links?austritt(q,true):mund;
+        const weg=flugbild(q,r,von,origin),tail=weg(d),mid=weg(d*.31),tip=weg();
         if(!r.through)start(tail,size*.29,shade,von);
         line(tail,mid,size*.38,shade);
         line(mid,tip,size*.68,hot?brass:white);

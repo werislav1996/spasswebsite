@@ -226,7 +226,9 @@ function inventory(s,initial){
     !list(r.marks,einzeln?22:20,m=>Array.isArray(m)&&between(m[0],0,dauer)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false
   if(w.mode&&(!record(w.mode)||!finite(w.mode.start)||!between(w.mode.duration,.01,1)))return false
-  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&(e.fireMode===undefined||fireModes(w.outgoing?.gun.id??w.slots[w.slot].id).includes(e.fireMode))&&(e.under===undefined?(e.load===undefined||validLoad(w.outgoing?.gun.id??w.slots[w.slot].id,null,e.load)):
+  return list(w.pulses,8,e=>record(e)&&finite(e.time)&&finite(e.seed)&&
+    (e.linkeLadung===undefined||(w.outgoing?.gun??waffe).id==='double'&&e.alt===true&&validLoad('double',null,e.linkeLadung))&&
+    (e.fireMode===undefined||fireModes(w.outgoing?.gun.id??w.slots[w.slot].id).includes(e.fireMode))&&(e.under===undefined?(e.load===undefined||validLoad(w.outgoing?.gun.id??w.slots[w.slot].id,null,e.load)):
       e.under===(w.outgoing?.gun??w.slots[w.slot]).support&&unterTypen({support:e.under}).includes(e.load))&&['L','R'].includes(e.hand))&&
     list(w.events,40,e=>record(e)&&finite(e.time)&&['case','mechanic'].includes(e.type)&&
       (Object.hasOwn(GUNS,e.id)||modul({support:e.id})&&e.type==='case'&&e.action==='eject')&&typeof e.action==='string')

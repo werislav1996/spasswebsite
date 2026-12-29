@@ -17,7 +17,7 @@ import {mengeFür} from './ladungsprofile.js';
 import {schussbild} from './streuung.js';
 import {wall,eyes,vec,clear} from './space.js';
 import {ausgabe,modul,unterPlan,unterTypen,unterMechanik,unterPause,schalte,übungsVorrat} from './unterlauf.js';
-import {laserOffset,laufDelta,aufsatzLaenge,suppressorSize,unterlaufPunkt} from './arms-punkte.js';
+import {mp43Abstand,laserOffset,laufDelta,aufsatzLaenge,suppressorSize,unterlaufPunkt} from './arms-punkte.js';
 import {hatZoom,usasTrommel,istTrommel,capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft,trommelName} from './ausruestung.js';
 export {capacity} from './ausruestung.js';
 // Zeitbasis ist die Simulationsuhr, auch für Auswurf, Verschluss und Nachladen.
@@ -747,12 +747,16 @@ export function messweite(s){
   const hit=wall(s,eyes(s.p),vec(s.p.yaw,s.p.pitch),GUNS.xm25.range);
   return hit.body&&hit.d>=4&&hit.d<GUNS.xm25.range?hit.d:null;
 }
-export function muzzle(s,hand='R',haupt=false){
+export function muzzle(s,hand='R',haupt=false,lauf){
   const p=s.p,w=weaponView(s.w),g=current(w),sign=hand==='L'?-1:1;
   const unten=!haupt&&g.under?.active;
   const f=(haupt?hauptSpec:weaponSpec)(w,g).reach-w.near*.31-(!haupt&&zentral(g)?.005:0);
   const edge=(w.wallSide||0)*(1-w.aim);
-  const [seitlich,tief]=haupt?[0,0]:laufversatz(g);
+  // Bei zwei Patronen wird zuerst die rechte Kammer abgeschlagen.
+  // Die Laserschiene bleibt unabhängig von der Belegung mittig.
+  const links=lauf===1||lauf==null&&g.mag===1;
+  const [seitlich,tief]=haupt?[0,0]:g.id==='double'?
+    [(links?-1:1)*mp43Abstand(g.barrel)/1000,0]:laufversatz(g);
   // Die Schulterbewegung folgt derselben sanften Kurve wie in arms.js.
   const schulter=g.id==='f2000'?1-2*smooth((-(p.lean||0)-.01)/.22):sign;
   const side=seitlich+(g.id==='quad'?(g.tube%2?.046:-.046):0)+(p.lean||0)+schulter*(g.akimbo?.227-.087*w.aim:.161*(1-w.aim))-edge*.105;
@@ -1287,9 +1291,10 @@ function schliessen(r,id,at,dauer){
 // durch die Tür sieht. Die andere Hand übernimmt nur, wenn sie bereit ist.
 export function muzzleBlocked(s,hand){
   if(!s.flags)return false;
-  const start=muzzle(s,hand);
   const g=current(s.w),eye=eyes(s.p),dir=vec(s.p.yaw,s.p.pitch);
+  const start=muzzle(s,hand,g.id==='double');
   const zu=p=>!clear(s,eye,p,0)||!!wall(s,p,dir,.31).body;
+  if(g.id==='double'&&(zu(muzzle(s,hand))||g.fireMode==='both'&&g.mag>1&&zu(muzzle(s,hand,false,1))))return true;
   if(zu(start))return true;
   if(g.under?.active||!sdLauf(g.barrel)&&!aufsatzLaenge(g,variantFor(s.w,g)))return false;
   const {width,height,offsetY}=suppressorSize(g.id);
@@ -1355,6 +1360,10 @@ function shoot(s,g,time,emit,hand='R'){
   // Die Mündung der COP hängt von der noch gefüllten Kammer ab.
   const blick=id==='corner'&&ecke(s);
   const origin=blick?{x:blick.x,y:blick.y,z:blick.z}:muzzle(s,hand);
+  // Der Doppelabzug bleibt ein Impuls. Bei gleicher Ladung gehen beide
+  // Garben zusammen auf die Reise, mit je einem eigenen Startpunkt.
+  const links=id==='double'&&paired?muzzle(s,hand,false,1):null;
+  if(id==='double')teile.lauf=g.mag===1?1:0;
   if(schrot)g.schrot=0;
   else if(g.ksg)rohrSchuss(g,time);
   else if(list)setRounds(g,list.slice(cost),hand==='L');
@@ -1417,6 +1426,7 @@ function shoot(s,g,time,emit,hand='R'){
     if(g.akimbo)g.nextAt=g.handwahl?time:time+interval*paarTakt(g);
   }
   w.pulses.push({time,hand,seed,serial,fireMode:g.fireMode,...teile,load,last,suppress,cocked,alt,...(kammern(id)?{fromChamber}:{}),...(id==='g11'||id==='an94'?{folge:w.burst}:{}),...(art100(id)?{rate:spec.rate}:{})});
+  if(links&&getrennt)w.pulses.at(-1).linkeLadung=list?.[1]??'normal';
   if(w.pulses.length>8)w.pulses.shift();
   if(id==='f2000'){
     // Der vordere Kanal hält drei Hülsen zurück. Die vierte löst die
@@ -1490,10 +1500,13 @@ function shoot(s,g,time,emit,hand='R'){
       const k=list?.[lauf]??'normal',b=loadedSpec(id,variant,k);
       const nummer=lauf?++w.serial:serial;
       const info=schussbild(s,g,b,hand,time);
-      emit({...shot,...info,serial:nummer,serialPair:serial,lauf,seed:(seed+lauf*16807)>>>0,
+      emit({...shot,...info,serial:nummer,serialPair:serial,lauf,origin:lauf?links:origin,seed:(seed+lauf*16807)>>>0,
         direction:vec(info.yaw,info.pitch),load:k,alt:false,pellets:b.pellets,range:reichweite(b.range,g),damage:b.damage});
     }
-  }else emit(shot);
+  }else{
+    if(links)shot.zweiterUrsprung=links;
+    emit(shot);
+  }
 }
 export const heatAt=(g,t)=>clamp((g.heat||0)-Math.max(0,t-(g.heatedAt??t))*.125);
 export function support(s){

@@ -1,8 +1,7 @@
 // Die Simulation behält Ursprung, Flugzeit und Treffer. Nur im ersten
 // Flugstück wird die Differenz zwischen Hand- und Weltkamera ausgeblendet.
 // Spitze und Schweif werden separat abgetastet, nie hinter der Mündung.
-export function flugbild(q,kopf,mund){
- const {origin}=q
+export function flugbild(q,kopf,mund,origin=q.origin){
  const strecke=origin?Math.hypot(kopf.x-origin.x,kopf.y-origin.y,kopf.z-origin.z):Infinity
  const v=q.flight===2?kopf.direction:{x:q.vx,y:q.vy,z:q.vz}
  const norm=Math.hypot(v.x,v.y,v.z)||1

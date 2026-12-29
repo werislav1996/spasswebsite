@@ -4,7 +4,7 @@ import {sdProfile,sdLauf} from './werkstatt-sd.js';
 // Bauteile sind beweglich. Gehäuse, Handschutz und Magazin bleiben am Griff.
 import {PI,K,coal,iron,steel,nickel,brass,group,bake,box,barrel,ring,bevel,facette} from './arms-mesh.js';
 import {frontBild,langesRohr} from './arms-front.js';
-import {laufMass,laufDelta,aufsatzLaenge,festerVorsprung,suppressorSize} from './arms-punkte.js';
+import {mp43Abstand,laufMass,laufDelta,aufsatzLaenge,festerVorsprung,suppressorSize} from './arms-punkte.js';
 import {laeufe,muendungen,festeMündung} from './werkstatt-teile.js';
 
 function bremse(parent,id){
@@ -202,7 +202,7 @@ function sdBau(a,k){
  const r=Math.min(height*.47,Math.max(11,width*.46))
  const lang=d+Math.min(a.front*.35,r*(k==='sdShort'?2.3:3.4))
  const farbe=k==='sdHeavy'?iron:k==='sdLong'?steel:coal
- const xListe=id==='double'?[-17,17]:[0]
+ const xListe=id==='double'?[-mp43Abstand(k),mp43Abstand(k)]:[0]
  for(const x of xListe){
   const radius=id==='double'?15:r
   const h=group(p,x,offsetY,0)
