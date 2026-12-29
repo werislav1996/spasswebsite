@@ -8,6 +8,20 @@ import {entwurf} from '../werkstatt-vorschlag.js'
 const {feldgeschuetz142}=await import('../arms-142.js')
 const teil=(p,name)=>p.b.getObjectByName(name)
 let bilder=0,inspektionen=0,kammern=0
+{
+ // Bereits beim Start ist der Abzug im Werkhof frei. Die Dienstpistole
+ // muss daher wie im Übungshof im Anschlag sein.
+ const p=probe('pistol')
+ p.s.t=1.2
+ const ort=()=>{p.draw();return p.b.getWorldPosition(new THREE.Vector3())}
+ const kampagne=ort()
+ p.s.hof={}
+ const werkhof=ort()
+ delete p.s.hof
+ p.s.practice=true
+ assert(werkhof.distanceTo(ort())<1e-5)
+ assert(werkhof.y>kampagne.y)
+}
 function bild(p){
  const vorher=structuredClone(p.g)
  p.draw()

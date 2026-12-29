@@ -22,6 +22,8 @@ def platz(page, ids):
     fehler = page.evaluate('''ids=>{
       const fehler=[]
       const knöpfe=ids.map(id=>document.getElementById(id))
+      const ziel=ids.includes('hofWelle')?document.querySelector('#touch button[data-key=alt]'):null
+      if(ziel?.offsetWidth)knöpfe.push(ziel)
       for(const knopf of knöpfe){
         const {x,y,width:w,height:h,right,bottom}=knopf.getBoundingClientRect()
         if(!w||!h||x<0||y<0||right>innerWidth||bottom>innerHeight)
@@ -41,10 +43,10 @@ def platz(page, ids):
 
 def prüfen(p, mobil, grössen):
     p.route('**/fehldruck/main.js',probe)
-    p.set_default_timeout(60000)
+    p.set_default_timeout(90000)
     p.on("console",lambda m: fehler.append(m.text) if m.type=="error" else None)
     p.on('pageerror', lambda e: (fehler.append(str(e)),print(e)))
-    p.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=45000)
+    p.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=90000)
     def warte(expr):
         p.wait_for_function('()=>'+expr)
     def klick(sel):
@@ -54,14 +56,18 @@ def prüfen(p, mobil, grössen):
             ziel=Path(argv[1])
             ziel.mkdir(exist_ok=True,parents=True)
             p.screenshot(path=ziel/f"{titel}-{p.viewport_size['width']}.png",scale='css')
+    def formatwechsel(w,h):
+        p.set_viewport_size(dict(width=w,height=h))
+        # Beim Drehen leert main.js den Eingabepuffer. Erst nach diesem
+        # Ereignis die nächste Taste senden, auch bei langsamer Software-Grafik.
+        p.evaluate('()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))')
     def formate(titel,ids):
         print(titel, grössen, flush=True)
         for w,h in grössen:
-            p.set_viewport_size(dict(width=w,height=h))
-            p.wait_for_timeout(125)
+            formatwechsel(w,h)
             bild(titel)
             platz(p,ids)
-        p.set_viewport_size(dict(width=grössen[0][0],height=grössen[0][1]))
+        formatwechsel(*grössen[0])
     klick('#survival')
     warte('zustand().hof?.zeit>0')
     # Das Erstellen der Bilder kann bei reiner Software-Grafik länger als
@@ -121,7 +127,7 @@ def prüfen(p, mobil, grössen):
         warte("game.classList.contains('hofLuft')&&!hofWelle.hidden")
         assert not p.locator('#hofKarteTaste canvas').is_visible()
         assert p.locator('#hofGuthaben').is_visible()
-        formate(art,sichtbar+['hofWelle'])
+        formate(art,sichtbar+['hofWelle']+(['abwehr'] if art=='ac' else []))
         if mobil:
             klick('#sofort')
         else:

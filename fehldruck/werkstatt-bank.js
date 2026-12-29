@@ -56,7 +56,7 @@ export function waffenbank(box,{schrank,ansehen,probe,schliessen}){
  box.classList.add('bank')
  box.innerHTML=`
   <div class="bankFilter">
-   <input type="search" placeholder="Modell, Teil oder Fundort" aria-label="In allen Klassen suchen" spellcheck="false" autocomplete="off">
+   <input type="search" placeholder="Modell, Teil, Fundort" aria-label="In allen Klassen suchen" spellcheck="false" autocomplete="off">
    ${schrank?'<button class="bankGeld" aria-pressed="false">Bezahlbar</button>':archivFilter}
    <select class="bankSort" aria-label="Sortierung">
     <option value="klasse">Reihenfolge</option><option value="kategorie">Kategorie</option>

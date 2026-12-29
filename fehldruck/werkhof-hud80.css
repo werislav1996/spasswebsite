@@ -86,15 +86,22 @@
  #game.werkhof.hofLuft.hofPredator #hofHud{top:5px;max-width:46vw}
 }
 @media(max-width:620px) and (max-height:510px){
- #game.werkhof.hofLuft.hofPredator #hofHud{top:50px}
+ #game.werkhof.hofLuft.hofPredator #hofHud{left:31%;top:57px;max-width:45vw}
+ #game.werkhof.hofLuft:not(.hofPredator) #hofKarteTaste{position:absolute;grid-area:auto;top:52px;left:calc(50% - 50vw + 9px)}
+ #game.werkhof.hofLuft:not(.hofPredator) #hofSystem{position:absolute;grid-row:auto;top:60px;left:calc(50% - 50vw + 65px)}
+ #game.werkhof.hofLuft:not(.hofPredator) .hofBefehle{grid-column:1/-1;grid-row:2}
+ #game.werkhof.hofLuft.hofPredator .hofBefehle{margin-right:15px}
+ #game.werkhof.hofLuft #hofHud #hqAlarm{max-width:33vw}
+ #game.werkhof.hofLuft #hofBerichte{max-width:31vw;text-align:left;justify-items:start}
+ #game.werkhof.hofLuft:not(.hofPredator) #hofBerichte{position:absolute;grid-row:auto;top:130px;left:calc(50% - 50vw + 9px);width:31vw}
 }
 @media(max-height:350px){
  #game.werkhof #hofHud{--mini:63px}
  #game.werkhof.touch #health{top:78px;font-size:16px;max-width:63px;padding:1px 2px}
 }
 @media(max-width:530px){
- #game.werkhof.hofLuft:not(.hofPredator) #hofHud{top:45px;max-width:90vw}
- #game.hofLuft #anflug{top:140px}
+ #game.werkhof.hofLuft:not(.hofPredator) #hofHud{top:54px;max-width:90vw}
+ #game.hofLuft #anflug{top:150px}
  #game.werkhof.touch #armament,.touch #game.werkhof #armament{top:calc(var(--safe) + 150px)}
 }
 @media(max-width:357px){

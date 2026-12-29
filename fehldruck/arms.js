@@ -1466,7 +1466,7 @@ export function createArms({vorladen=true}={}){
     const view={menu,install,wechsel,laufziel:options.laufziel,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5-.12*dive*(p.motion?.side||0))*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
-      drop:Math.max(wechsel,s.practice||s.op?0:1-ramp(t,1.64,1.93)),
+      drop:Math.max(wechsel,s.hof||s.practice||s.op?0:1-ramp(t,1.64,1.93)),
       reduced:!!options.flash};
     rig.flash=0;
     for(const a of Object.values(rig.articles.items))a.visible=false;

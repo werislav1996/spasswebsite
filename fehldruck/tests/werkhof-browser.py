@@ -170,7 +170,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         p.evaluate("probe.options.quality='ultra'")
         print(p.evaluate("()=>{const g=probe.renderer.getContext();return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)
         if '--bilder' in argv:
+            p.evaluate("document.getElementById('dragPref').click()")
             click('survival')
+            # Erst das reguläre Spielbild mit Minikarte und Guthaben prüfen.
+            p.evaluate("""()=>{
+              const s=zustand()
+              Object.assign(s.p,{x:-1,z:-8,y:0,yaw:0,pitch:-.04,ground:true})
+              for(let n=0;n<140;n++)probe.step(s,{},1/120,probe.emit)
+              probe.render(0)
+            }""")
+            assert '1’000 Cr' in p.text_content('#hofGuthaben')
+            shot('Guthaben')
+            press('l');wait('document.getElementById("hofKarte80").open')
+            shot('Einsatzkarte')
+            click('hofKarteZu')
+            if '--boden' in argv:
+                raise SystemExit(0)
             p.evaluate('''async()=>{
               const {startLuft,endeLuft}=await import('./werkhof-luft.js')
               const s=zustand()
@@ -409,7 +424,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         bericht();click('repeat');ausgabe()
         p.close()
         p=browser.new_page(device_scale_factor=dpi,viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
-        p.set_default_timeout(12000)
+        p.set_default_timeout(45000)
         p.route('**/fehldruck/main.js',probe)
         p.on('pageerror',lambda e:error(e.stack or e))
         p.on('console',lambda m:error(m.text+' '+str(m.location)) if m.type=='error' else None)

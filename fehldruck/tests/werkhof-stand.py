@@ -12,6 +12,7 @@ def probe(route):
     js = (GAME / 'main.js').read_text(encoding='utf8')
     js = js.replace('resize();menu();', 'renderer.render=()=>{};window.zustand=()=>s;resize();menu();')
     js = js.replace('await prepareGraphics()', 'await Promise.resolve()')
+    js = js.replace('function render(delta){','function render(delta){if(s.hof)hofUI.anzeigen(s);return;')
     route.fulfill(content_type='text/javascript', body=js)
 
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as srv, sync_playwright() as pw:
@@ -32,7 +33,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             ziel.mkdir(parents=True,exist_ok=True)
             p.screenshot(path=ziel/(name+'.png'),scale='css')
     def warte(expr):
-        p.wait_for_function('()=>'+expr, polling=60)
+        try:
+            p.wait_for_function('()=>'+expr, polling=60)
+        except Exception:
+            print(expr,p.evaluate('()=>[zustand().mode,zustand().hof?.phase,zustand().hof?.zeit,zustand().hof?.geld,zustand().hof?.standHinweis]'))
+            raise
         assert not errors,errors
     try:
         p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html')
@@ -46,12 +51,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         assert p.evaluate("zustand().difficulty==='hard'&&zustand().hof.modus.tempo&&zustand().hof.modus.ohneHeilung")
         # Nur die Gegner der ersten Welle überspringen. Der Abschluss, Einkauf
         # und das Wiederherstellen laufen über die normalen Spielpfade.
-        p.evaluate("""async()=>{
+        assert p.evaluate("""async()=>{
           const {starten}=await import('./werkhof.js'),s=zustand()
-          s.p.hp=73;starten(s);s.hof.lauf=s.hof.plan.menge
+          s.p.hp=73;s.hof.lauf=s.hof.plan.menge
+          return starten(s)
         }""")
         warte("zustand().hof.phase==='pause'&&zustand().hof.geld===1225")
         assert p.evaluate("zustand().p.hp===73")
+        # Die tatsächliche Dauer nochmals nach dem Laden prüfen. Dem
+        # Software-Browser für den Einkauf zusätzliche Zeit einräumen.
+        p.evaluate("zustand().hof.bis+=120")
         p.keyboard.press('f')
         warte('document.querySelector("#hofShop").open')
         klick('hofMehr')

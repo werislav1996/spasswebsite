@@ -291,8 +291,16 @@
 @media(max-height:550px) and (max-width:760px){
  .bank:not(.bankPrüfung) .bankWahl{grid-template-columns:1.3fr 1fr 1fr}
  .bank:not(.bankPrüfung) .bankBefehle{grid-row:auto;grid-column:1/3}
- .bank:not(.bankPrüfung) .bankPreis{display:none}
+ .bank:not(.bankPrüfung) .bankPreis{display:flex;grid-column:auto}
  .bank:not(.bankPrüfung) .bankStudioStart{grid-column:auto}
  .bankFilter select{width:auto;max-width:20%}
  .bankFilter .bankReset{flex:none}
+}
+@media(max-width:760px) and (min-height:551px) and (max-height:665px){
+ .bankGruppen{display:flex;flex:none;overflow-x:auto;touch-action:pan-x;scrollbar-width:thin}
+ .bankGruppen button{flex:none;padding-inline:9px}
+}
+@media(max-width:350px){
+ .waffenbank .bankFilter .bankSchnell{font-size:12px}
+ .waffenbank .row button{font-size:14px}
 }

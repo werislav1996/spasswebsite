@@ -79,6 +79,14 @@ for(const id of modelle){
  }else if(!q.besitz)assert(buchen(s,id,q.slot),id)
  const g=s.w.slots[q.slot]
  assert(pruefeWaffe(g,s,q.slot),id)
+ // Für alle bezahlten Umbauten bleiben auch der tatsächlich gekaufte
+ // Aufbau und die letzte Auswahl nach der Wellenpause erhalten.
+ h.fertig=1;h.phase='pause'
+ assert(sichern(s),id)
+ const geladen=fortsetzen()
+ assert.deepEqual(config(geladen.w.slots[q.slot]),config(g),id)
+ assert.deepEqual(geladen.hof.letzterKauf,h.letzterKauf,id)
+ assert.equal(geladen.hof.geld,h.geld,id)
  drehteller(g)
  if(q.besitz){
   weiter(s)
