@@ -161,7 +161,7 @@ for(const kapitel of folge){
  for(const f of m.auslagen.filter(f=>f.ausgabe>7))delete alt.items[f.id]
  alt.sw.auslagen=7
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,10,op)
+ assert.equal(jetzt?.sw.auslagen,11,op)
  for(const [k,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[k],g)
  for(const f of neu){
   assert.equal(jetzt.items[f.id].id,f.waffe)

@@ -80,7 +80,8 @@ export function leiter(c,profil,f,h){
 // nicht auf den späteren Einschlag des fallenden Geschosses legen.
 export function laufziel(s,camera){
  const w=s.w,g=current(w),id=g.under?.active?g.support:g.id
- if(w.inspect||w.reload||w.outgoing||w.sprint>.45||s.pose||w.aim>=.77)return
+ if(!leiterwaffe(id)&&w.aim>=.77)return
+ if(w.inspect||w.reload||w.outgoing||w.sprint>.45||s.pose)return
  const a=zielhand(s)
  if(!a?.laufblick)return
  const von=muzzle(s,a.hand),richtung=vec(a.yaw,a.pitch)
@@ -104,7 +105,7 @@ export function fadenkreuz(c,s,camera,h,aim){
   c.globalAlpha=Math.min(1,(aim-.74)/.15)
   leiter(c,profil,f,h)
   c.scale(radius/160,radius/160)
-  c.fillStyle=gueltig?'#a0ffe1':'#ffca72'
+  c.fillStyle=farbe
   c.textAlign='center';c.font='bold 14px monospace'
   const zeile=(y,text)=>{c.fillStyle='#081818e0';c.fillRect(-89,y-14,178,19);c.fillStyle=farbe;c.fillText(text,0,y)}
   zeile(-95,(g.zoom?4:2)+'×  '+(gueltig?d.toFixed(1)+' m  OK':'KEIN MESSPUNKT'))

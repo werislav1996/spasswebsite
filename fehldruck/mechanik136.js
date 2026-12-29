@@ -5,7 +5,8 @@ import {hakenweg} from './bewegung44.js'
 import {aufnahmen41,stiele41} from './teile41.js'
 import {add,angle,clear,clamp,dist,eyes,face,len,move,smokeFree,stand,vec,wall} from './space.js'
 import {floorAt} from './layout.js'
-import {koerper,schnitt,zonen} from './impact-pose.js'
+import {ruhePose} from './impact-gelenke.js'
+import {koerper,schnitt,zonen,volumen,kapsel} from './impact-pose.js'
 import {gasClear} from './wirkung.js'
 import {aktiv} from './schwer.js'
 import {focusLeft,fokus136,markierung136} from './fokus.js'
@@ -144,10 +145,17 @@ export function anker(s,von,richtung,reichweite,zugart=s.zug53){
  let d=wand.d,ziel
  for(const e of s.enemies){
   if(sicht(s,e)||bergbar(e)){
-   const hit=schnitt(e,s.t,von,richtung,d)
+   const boden=bergbar(e)&&ruhePose(e)
+   let hit
+   if(boden){
+    volumen(boden,(zone,a,b,r)=>{
+     const k=kapsel(a,b,r,von,richtung,hit?.d??d)
+     if(k)hit={d:k.d,zone}
+    },e.impact)
+   }else hit=schnitt(e,s.t,von,richtung,d)
    if(hit){
     d=hit.d
-    ziel={...form(e),art:e.shield&&e.kind!=='boss'&&e.hp>0?'schild':'gegner',ziel:add(von,richtung,d)}
+    ziel={...form(e),zone:hit.zone,art:e.shield&&e.kind!=='boss'&&e.hp>0?'schild':'gegner',ziel:add(von,richtung,d)}
    }
   }
   for(const platz of ['drop','sideDrop']){
@@ -249,7 +257,8 @@ function seilzug(s,dt,emit,api){
  if(!passt(e,r)){loesen(s,emit);return}
  const fund=r.art==='fund',obj=fund?e[r.platz]:e
  if(!obj||!fund&&!api.active(s,e)&&!bergbar(e)||dist(obj,p)>44){loesen(s,emit);return}
- r.ziel=fund?ort(obj):koerper(e,t).chest
+ const pose=!fund&&(ruhePose(e)||koerper(e,t))
+ r.ziel=fund?ort(obj):ort(pose[r.zone]||pose.chest)
  if(!clear(s,eyes(p),r.ziel)){
   r.blockiert=(r.blockiert||0)+dt
   if(r.blockiert>.35)loesen(s,emit)
@@ -284,8 +293,19 @@ function seilzug(s,dt,emit,api){
   loesen(s,emit)
  }
  if(d<=ende+.02){fertig();return}
- const k=Math.min(d-ende,dt*tempo)/d
+ const vorher=ort(obj),k=Math.min(d-ende,dt*tempo)/d
  move(s,obj,(p.x-obj.x)*k,(p.z-obj.z)*k,fund?.12:.33)
+ // Ruhende Gelenke sind relativ zum Körper gespeichert, bewegte in
+ // Weltkoordinaten. Nur die absoluten Punkte mit dem Seil verschieben.
+ if(!fund&&e.bodyFall){
+  const b=e.bodyFall
+  for(const a of ['x','y','z']){
+   const delta=e[a]-vorher[a]
+   for(const knoten of b.nodes??b.simple??[])knoten[a]+=delta
+   if(b.stuetz52?.x!=null)b.stuetz52[a]+=delta
+   if(b.stop&&a!=='y')b.stop[a]+=delta
+  }
+ }
  const rest=dist(obj,p)
  if(rest<d-.00001){
   if(!fund)r.gezogen=true
@@ -519,6 +539,10 @@ export function gueltig136(s){
  const ort=p=>p&&['x','y','z'].every(k=>Number.isFinite(p[k])&&Math.abs(p[k])<9000)
  const zeit=n=>Number.isFinite(n)&&n>=0&&n<=t+.01
  const referenz=z=>z&&Number.isInteger(z.id)&&z.id>=0&&s.enemies[z.id]&&Number.isSafeInteger(z.generation)&&z.generation>=0&&z.generation<=(s.enemies[z.id].generation??0)
+ if(w.nahzug!==undefined&&(!referenz(w.nahzug)||!Number.isFinite(w.nahzug.bis)||w.nahzug.bis>t+1.36))return false
+ if(r?.art==='gegner'&&(r.laufzeit!==undefined&&!zeit(r.laufzeit)||
+    r.ziehen!==undefined&&typeof r.ziehen!=='boolean'||r.gezogen!==undefined&&typeof r.gezogen!=='boolean'||
+    r.zone!==undefined&&!zonen.includes(r.zone)))return false
  if(w.marken136!==undefined){
   const liste=w.marken136,getrennt=g.akimbo&&g.handwahl
   if(g.id!=='chronos'||!Array.isArray(liste)||liste.length>markenLimit136(g)||

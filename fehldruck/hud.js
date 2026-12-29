@@ -7,7 +7,8 @@ import {zeigeFeld53} from './anzeige-feld53.js'
 import {anzeige138} from './anzeige138.js'
 import {anzeige136} from './anzeige136.js'
 import {m2Pause} from './weapons.js'
-import {anzeige120} from './spezial120.js'
+import {fernbild} from './fernbild.js'
+import {sensor,anzeige120} from './spezial120.js'
 import {villaHinweis} from './swiss-villa-wache.js'
 import {fundHinweis} from './swiss-planmarke.js'
 import {r17Lesen,r17Text} from './swiss-zuerich-r17.js'
@@ -261,6 +262,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    $('goal').removeAttribute('aria-label')
   }
   $('game').classList.toggle('ohneWaffen',unbewaffnet(s))
+  const kameraFunk=s.mode==='play'&&!s.pose&&!s.sw?.seat&&sensor(s)
+  const funkbild=['turm','kette','fpv'].includes(kameraFunk?.art)
+  $('game').classList.toggle('funkbild',funkbild)
   const fern=s.sw?.seat==='ac'&&s.mode!=='dead'
   $('game').classList.toggle('fernstation',fern)
   $('game').classList.toggle('paveFlug',s.sw?.seat==='heli'&&s.sw.ride.paveVersion===3)
@@ -412,6 +416,10 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const cinema=s.mode==='ending'||s.mode==='finale'||s.mode==='crane'
   $('game').classList.toggle('ending',cinema);$('skip').hidden=!cinema
   if(s.mode!=='play'||fern)return
+  if(funkbild){
+   fernbild(s,gun,kameraFunk,c,w,h,project,text,mobile)
+   return
+  }
   if(s.hof){
    hofZeichen(s,c,w,h,project,text,marker,mobile)
    if(s.hof.luft)return

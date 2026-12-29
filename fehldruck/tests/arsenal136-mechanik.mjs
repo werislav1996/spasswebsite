@@ -9,7 +9,7 @@ import {pruefeWaffe,pruefeMontage} from '../waffen-bestand.js'
 import {focusLeft} from '../fokus.js'
 import {vec,eyes,face,dist} from '../space.js'
 import {koerper} from '../impact-pose.js'
-import {fly} from '../combat.js'
+import {push,fly} from '../combat.js'
 import {waffenAktion} from '../aktionen.js'
 import {radSeiten} from '../controls.js'
 import {neu136} from '../arsenal136.js'
@@ -142,6 +142,10 @@ for(const art of ['gegner','schild','fund']){
   zeit(30);assert.equal(e.z,pause)
   for(let n=0;n<95&&w.seil136;n++)schritt({fire:true})
   assert.equal(w.nahzug.id,e.id)
+  assert(gueltig136(s))
+  push(s,()=>{})
+  assert.equal(e.impact.posture,'roll')
+  assert(!w.nahzug)
  }else zeit(100)
  assert.equal(g.mag,1)
  if(art==='schild')assert.equal(e.shield,null)

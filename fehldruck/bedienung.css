@@ -153,3 +153,12 @@ body:has(#game.predator:not([hidden])) #view{filter:saturate(.62) contrast(1.09)
 #game.predator #touch>button[data-key=fire].gesperrt{opacity:.94;background:#131d24e6!important;color:#fff9e5!important;border-color:#c7cdc5}
 #game.predator #touch>button[data-key=fire]:not(.gesperrt){border-color:var(--mint);box-shadow:0 0 0 3px #071713,0 0 0 5px var(--mint)}
 #game.predator #touch>button[data-key=alt]{--gr:1.22}
+
+/* Sensoren zeigen die Werte des ferngesteuerten Geräts. */
+#game.funkbild :is(#armament,#goal,#alarm,#health,#choices,#salvage,#auftrag),
+#game.funkbild #touch>button:is([data-key=grenade],[data-key=melee],[data-key=umbau],[data-key=slowPress],[data-key=left],[data-key=right],[data-key=use]){display:none!important}
+#game.funkbild #touch>button:is([data-key=aim],[data-key=fire],[data-key=alt],[data-key=reload]){
+ border-color:#c8eec8;color:#e7ffe3;background-color:#11241ec9
+}
+#game.funkbild #touch>button[data-key=aim]::after{content:"ZOOM";font:700 10px monospace}
+#game.funkbild #hint{top:22%;max-width:50vw}

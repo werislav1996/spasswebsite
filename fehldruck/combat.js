@@ -568,7 +568,7 @@ export function push(s,emit,force=1){
    if(w.posture==='stand'){
     unterbrechen(e);e.stun=s.t+.93;e.push=2.6
     w.posture='roll';w.rollYaw=dir;w.rollUntil=s.t+.85;w.space=lage(s,e);w.wurf=true
-    delete e.tactic;delete e.rearm;delete e.assisting
+    cancelTactic(s,e);detach(s,e);releasePair(s,e);delete e.rearm
    }
   }
   if(s.held==='chair'&&--s.durability<=0){s.held=null;sound(emit,'wood',e)}
