@@ -16,7 +16,6 @@ const profile={
  vz61:[iron,[[-171,-14,14,8],[-142,-27,19,13],[-109,-24,20,14],[-87,-17,18,9]]],
  mp40:[coal,[[-286,-2,12,7],[-264,-14,22,14],[-218,-18,23,15],[-173,-16,25,19],[-155,-11,24,12]]],
  stg44:[iron,[[-391,-11,17,6],[-368,-23,23,12],[-312,-22,24,14],[-281,-26,26,19],[-227,-26,27,14],[-207,-12,28,11]]],
- bizon:[blau,[[-387,30,22,8],[-360,42,28,17],[-298,43,27,19],[-219,39,26,16],[-173,29,26,10]]],
  p90:[coal,[[31,-55,27,12],[68,-83,28,22],[105,-88,31,25],[158,-86,27,20],[205,-57,28,16]]],
  g11:[oliv,[[-340,-42,23,12],[-309,-67,31,21],[-257,-76,34,17],[-176,-73,34,27],[-139,-61,31,18],[-119,-51,26,13]]],
  famas:[blau,[[-259,6,14,11],[-228,-15,26,24],[-192,-35,31,23],[-148,-42,31,19],[-121,-32,27,13],[-87,-20,25,10]]],
@@ -130,6 +129,15 @@ function messer(p,a){
  }
  bake(q)
 }
+function bizon(p){
+ // Geteilte Schienen lassen die Visierlinie zwischen den beiden Holmen frei.
+ form(p,blau,[[-387,30,22,8],[-360,36,28,12],[-298,37,27,10],[-219,34,26,12],[-173,29,26,10]])
+ for(const s of seiten){
+  bevel(p,iron,s*18,52,-295,12,21,122,5)
+  rod(p,iron,[s*18,54,-237],[s*18,36,-184],6)
+  for(const z of [-349,-306,-241])screw(p,s*25,52,z,4)
+ }
+}
 function saege(p){
  // Offener Griffsteg über der Motorglocke, hinter der Kettenführung.
  for(const s of seiten){
@@ -138,7 +146,8 @@ function saege(p){
   rod(p,iron,[s*28,87,-36],[s*28,38,-14],8)
   screw(p,s*36,82,-120,5)
  }
- bevel(p,steel,0,91,-105,57,13,14,3)
+ // Die Querverbindung liegt an den vorderen Füssen, unter der Sichtachse.
+ bevel(p,steel,0,60,-136,57,13,14,3)
 }
 function konsole(p,q,offen){
  // Der Schlitten sitzt unter dem Fahrzeug. Die Scharnierplatten am
@@ -177,7 +186,7 @@ function gotthard(p,q,offen){
  }
 }
 
-const einzel={flare,cop357:derringer,throwing:messer,saw:saege}
+const einzel={flare,cop357:derringer,throwing:messer,bizon,saw:saege}
 const doppelt={f2000:kanal,neostead,murmeltier:konsole,gotthard}
 export const formen52={
  frei29:['compact','b93','p90','bizon','m92','thompson','vz61'],

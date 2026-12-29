@@ -83,7 +83,7 @@ for(const id of neu138){
    }
   }
   const extra=sonderproben(g)
-  assert.equal(extra.length,Number(stufe==='frei'||String(stufe).startsWith('kit')))
+  assert.equal(extra.length,Number(stufe!=='serie'))
   for(const {art,wechsel} of ['shot','reload','aim','inspect','install'].map(art=>({art})).concat(extra)){
    const film=vorfuehrung(g,p,art,wechsel),events=[]
    const ende=structuredClone(film.zeige(film.dauer,e=>events.push(e))),q=current(ende.w)

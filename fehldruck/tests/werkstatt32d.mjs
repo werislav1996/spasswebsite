@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {ids32d,details32d,anker32d,proben32d} from '../werkstatt-32d.js'
 import {kitDetails,kitVersion} from '../werkstatt-kits.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
-import {entwurf} from '../werkstatt-vorschlag.js'
+import {entwurf,vorlage} from '../werkstatt-vorschlag.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {sonderproben} from '../werkstatt-sonderprobe.js'
 import {config,groups,validConfig,waehleTeil} from '../ausruestung.js'
@@ -94,7 +94,11 @@ for(const id of ids){
   const aktiv=c.gehaeuse==='kittaktik'&&key!=='detail'
   assert.equal(c.detail,aktiv?'plus':'standard')
   const frei=c.gehaeuse===entwurf(id,null,'frei').config.gehaeuse
-  assert.equal(sonderproben({id,...c}).length,Number(aktiv||frei))
+  const umbau=c.gehaeuse==='kitmodern'||[false,true].some(art=>{
+   const {teile}=vorlage(id,art)
+   return c.gehaeuse===(teile.gehaeuse??'none')&&(c.gehaeuse!=='none'||Object.entries(teile).every(([k,v])=>c[k]===v))
+  })
+  assert.equal(sonderproben({id,...c}).length,Number(aktiv||frei||umbau),id+' '+key+' '+value)
   if(aktiv&&['schaft','fireMode','magazine','support'].includes(key))filmen(id,mods[id])
   n++
  }

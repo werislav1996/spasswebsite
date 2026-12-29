@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 5.3 bis 5.7 · Feldteile, Gehäuse, Schäfte, Magazine und Sonderproben](WAFFEN-UPDATE-5.3-5.7.md)
+
 [Waffenwerkstatt 4.9 bis 5.2 · Umbauten und Sonderproben der vier Feldgeräte](WAFFEN-UPDATE-4.9-5.2.md)
 
 [Doppelspiel und Waffenwerkstatt 3.8 und 3.9](WAFFEN-UPDATE-3.8-3.9.md)

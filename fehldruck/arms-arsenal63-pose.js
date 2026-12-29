@@ -181,7 +181,7 @@ export function hand63(a,g,v,main,off,track){
  if(a.neu.hundert)return hand100(a,g,v,main,off,track)
  const {id,neu:f}=a,{age,rp:p,reload:r,elapsed:t}=v
  const greifen=(teil,x,y,z,wert)=>{track(off.g,teil,x,y,z,.05,.26,.67,wert);off.finger.rotation.x+=.14*hub(wert,.1,.46,.65,.99)}
- if(id==='mp9'&&!g.akimbo&&f.griff.visible)track(off.g,f.griff,-12,-8,0,-.07,.12,.08)
+ if(id==='mp9'&&!g.akimbo&&f.griff.visible&&!v.view.install)track(off.g,f.griff,-12,-8,0,-.07,.12,.08)
  if(a.mag&&r){
   const {lock,out,insert}=wechselMarken(id)
   const alt=a.side<0?r.initialLeft:r.initial

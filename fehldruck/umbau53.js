@@ -74,6 +74,31 @@ function tausche(g,wahl){
  setRounds(g,r)
  return true
 }
+// Ein frisches Übungsexemplar übernimmt die Belegung als einen Tausch.
+// Zwischenstufen beim Durchschalten dürfen keinen Vorrat verbrauchen.
+export function uebertrageFeld53(g,feld){
+ if(!feld)return true
+ if(!teilGueltig53({id:g.id,bau53:feld}))return false
+ const b={...feld}
+ if(b.rohre){
+  b.rohre=b.rohre.slice()
+  if(!tausche(g,b.rohre))return false
+ }
+ if(!glas(g)||!luft(g)){
+  delete b.seite
+  delete b.zoom
+  delete b.waerme
+ }else if(g.optic==='side'&&b.seite!=null){
+  g.zoom=+b.seite
+  delete b.seite
+ }
+ if(!luft(g))delete b.mess
+ if(!luft(g)||!['none','bipod'].includes(g.support))delete b.stativ
+ if(g.optic==='thermal')delete b.waerme
+ if(!['scope','variable','thermal'].includes(g.optic))delete b.zoom
+ if(Object.keys(b).length)g.bau53=b
+ return true
+}
 export function ladeMix53(g){
  const liste=roundsOf(g),plan=g.bau53.rohre
  for(let j=liste.length;j<capacity(g);j++){

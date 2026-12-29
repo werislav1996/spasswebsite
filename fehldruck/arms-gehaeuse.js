@@ -1,7 +1,10 @@
 import {rahmen45} from './arms-rahmen45.js'
 import {rahmen52} from './arms-rahmen52.js'
+import {rahmen54} from './arms-rahmen54.js'
 import {istRahmen46} from './werkstatt-46.js'
 import {bau46} from './arms-rahmen46.js'
+import {rahmen56,heck56} from './werkstatt-56.js'
+import {bau56} from './arms-rahmen56.js'
 import {umbau112} from './arms-rahmen112.js'
 import {baueKit,kitBasis,wechselKit} from './arms-kit29d.js'
 import {baueFrei32} from './arms-frei32.js'
@@ -145,10 +148,11 @@ export function serienRahmen(a){
    a.sockel.push(p)
   }
  if(heckschacht[id]){
-  if(id==='svd'||id==='m14ebr'){
+  if(id==='svd'||id==='m14ebr'||heck56[id]){
    // Der Grundversatz bleibt vom animierten Verschlusshub getrennt.
    a.heckschlitten=group(body)
    a.heckschlitten.add(a.slide)
+   if(id==='vss')a.heckschlitten.add(a.charger)
   }
   if(id==='snake'){
    a.neu.verschlusslager=group(body)
@@ -207,7 +211,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(istRahmen46(id,key))bau46(gruppe,a,key)
+  if(rahmen56[id]?.[0]===key)bau56(gruppe,a,key)
+  else if(istRahmen46(id,key))bau46(gruppe,a,key)
   else if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie142||a.neu?.serie138){
    schale100(gruppe,a,key)
    if(key==='kitmodern'||key==='kittaktik')baueKit(gruppe,a,key)
@@ -233,6 +238,7 @@ export function rahmenWahl(a,key='none'){
   }else grundform(gruppe,a,key)
   rahmen45(gruppe,a,key)
   rahmen52(gruppe,a,key)
+  rahmen54(gruppe,id,key)
   if(a.mitnehmer)bake(a.mitnehmer)
   rahmen[key]=bake(gruppe)
  }
@@ -264,7 +270,7 @@ export function rahmenWahl(a,key='none'){
   const hub=a.magHome[2]-a.magVorn[2]
   if(a.schacht26)a.schacht26.position.z=hub
   if(a.heckschlitten){
-   a.heckschlitten.position.z=hub?a.magHome[2]+24:0
+   a.heckschlitten.position.z=heck56[id]?hub:hub?a.magHome[2]+24:0
    a.fenster.userData.serieZ??=a.fenster.position.z
    a.fenster.position.z=a.fenster.userData.serieZ+hub
   }

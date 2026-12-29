@@ -227,8 +227,10 @@ function corner(p,a){
 function compound(p,a){
  // Laminierte Wurfarme seitlich der Pfeilbahn.
  for(const s of seiten){
-  rod(p,wood,[0,s*16,-59],[0,s*93,-115],13)
-  rod(p,bronze,[0,s*89,-115],[0,s*133,-143],10)
+  const x=s>0?25:0
+  rod(p,wood,[0,s*16,-59],[x,s*46,-81],13)
+  rod(p,wood,[x,s*46,-81],[x,s*93,-115],13)
+  rod(p,bronze,[x,s*89,-115],[0,s*133,-143],10)
   for(const x of seiten){
    rod(p,wood,[x*13,126*s,-143],[x*12,201*s,-112],9)
    screw(p,x*22,146*s,-134,4)

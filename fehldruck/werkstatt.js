@@ -1,6 +1,8 @@
 import {speicher50,breite50,weite50} from './teile50.js'
 import {modellwinkel,werkstattlage} from './werkstatt-winkel.js'
-import {detailProben,sonderproben} from './werkstatt-sonderprobe.js'
+import {detailProben,sonderproben,vorlagenproben} from './werkstatt-sonderprobe.js'
+import {feldprobe} from './werkstatt-feld56.js'
+import {drehgrenzen57} from './werkstatt-grenzen57.js'
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {modulText} from './werkstatt-33.js'
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
@@ -162,6 +164,12 @@ const html=`
    <p id="benchVariantNote" class="teilSperre"></p>
    <label>Hauptmunition<select id="benchLoad" aria-describedby="benchLadung"></select></label>
    <p id="benchLadung"></p>
+   <details id="benchFeld" hidden>
+    <summary>Feldteile testen</summary>
+    <p>Die Auswahl gilt für die Vorschau und den Schiessstand. Sie wird beim Schliessen verworfen.</p>
+    <div id="benchFeldWahl" role="group" aria-label="Feldteile"></div>
+    <small id="benchFeldInfo" role="status"></small>
+   </details>
    <div id="benchParts"></div>
    <p id="benchNote"></p><p id="benchHandling"></p>
    <button id="benchReset">Dieses Modell zurücksetzen</button>
@@ -180,6 +188,7 @@ function turntable(el,vorschau){
  }
  blick.onclick=()=>{fokus(!nah);zoom.value='100';repaint()}
  const scene=new T.Scene(),pivot=new T.Group(),bounds=new T.Box3(),size=new T.Vector3()
+ let grenzen
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,7000)
  camera.position.z=3100;scene.add(pivot)
  function repaint(){
@@ -204,12 +213,11 @@ function turntable(el,vorschau){
    const aspect=w/h
    if(!span){
     pivot.rotation.set(start.pitch,start.yaw,-.045)
-    bounds.setFromObject(pivot).getSize(size)
+    grenzen(bounds).getSize(size)
     span=Math.max(size.x/aspect,size.y)*.61
    }
    pivot.rotation.set(pitch,yaw,-.045)
-   bounds.setFromObject(pivot).getSize(size)
-   if(nah)bounds.setFromObject(griff).getSize(size)
+   grenzen(bounds,nah).getSize(size)
    const top=(nah?Math.max(42,size.x/aspect*.81,size.y*.81):Math.max(span,size.x/aspect*.55,size.y*.55))*100/Number(zoom.value)
    bounds.getCenter(size)
    camera.position.set(size.x,size.y,3100)
@@ -289,11 +297,12 @@ function turntable(el,vorschau){
      if(n.matrixAutoUpdate){n.updateMatrix();n.matrixAutoUpdate=false}
     })
    }
+   grenzen=drehgrenzen57(pivot,model,griff)
    canvas.dataset.model=id
    if(fresh||neu)reset();else repaint()
   },
   stop:probe.ende,
-  hide(){probe.ende();drag=null;pivot.clear();model=null;griff=null;renderer?.renderLists.dispose()}
+  hide(){probe.ende();drag=null;pivot.clear();model=null;griff=null;grenzen=null;renderer?.renderLists.dispose()}
  }
 }
 
@@ -309,6 +318,7 @@ export function attachBench(onclose,testen,vorschau){
  const el=name=>box.querySelector('#bench'+name)
  const gun=el('Gun'),variant=el('Variant'),load=el('Load'),status=el('Saved')
  const table=turntable(el,vorschau),vergleichen=vergleich(el,ids)
+ const feld=feldprobe(el,refresh)
  let funde=new Set()
  function fundZeigen(){
   const id=gun.value,{ort,titel}=fundTreffer(id,el('Search').value)
@@ -340,8 +350,7 @@ export function attachBench(onclose,testen,vorschau){
   const kit=kits[id],stufe=kitStufe(g)
   const frei=freieUmbauten[id]?.teile
   const filme=frei?sonderproben(g.gehaeuse===frei.gehaeuse?g:{id,...frei}).map(o=>o.name).join(' · '):''
-  const filmTitel=gehaeuse=>speicher50[id]&&sonderproben({id,gehaeuse})[0]?.name
-  const klassik=filmTitel('klassik112'),neu=filmTitel('modern112')
+  const klassik=vorlagenproben(id,false)[0]?.name,neu=vorlagenproben(id,true)[0]?.name
   el('Vorschau').title=klassik&&!aktiv?'Sonderprobe · '+klassik:''
   el('Modern').title=neu?'Sonderprobe · '+neu:''
   const art=aktiv?modern:stufe?g.gehaeuse:freieUmbauten[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
@@ -350,11 +359,13 @@ export function attachBench(onclose,testen,vorschau){
   if(kit){
    el('KitName').textContent='Modernisierungskit · '+kit.kitmodern.name
    for(const b of el('Kit').querySelectorAll('button')){
+    const film=b.dataset.kit!=='serie'&&vorlagenproben(id,b.dataset.kit)[0]
+    b.title=film?'Sonderprobe · '+film.name:''
     b.setAttribute('aria-pressed',String(aktiv&&!bearbeitet?art===b.dataset.kit:montiertAls(b.dataset.kit)))
     b.disabled=aktiv&&bearbeitet
    }
    const film=detailProben[id],option=kitDetails[id]?.options[1].label
-   const probeName=g.gehaeuse==='klassik112'?klassik:g.gehaeuse==='modern112'?neu:null
+   const probeName=stufe!==2&&sonderproben(g).map(o=>o.name).join(' · ')
    el('KitInfo').textContent=probeName?'Sonderprobe · '+probeName:
     filme&&g.gehaeuse===frei.gehaeuse?'Sonderprobe · '+filme:
     film&&stufe===2?
@@ -636,7 +647,7 @@ export function attachBench(onclose,testen,vorschau){
   el('Paper').textContent=a?'Mit Blatt A vergleichen':'Papierprobe starten'
   el('Reference').textContent=a?'A · '+a.name+' · '+a.serie.length+' Schüsse · R90 '+a.werte.r90.toFixed(1).replace('.',',')+' cm':
    '12 m · Über die Pause kannst du Blatt A für einen Vergleich mitnehmen.'
-  table.show(id,{...p,grip:griff,variant:active||''},fresh,g,ansicht)
+  table.show(id,{...p,grip:griff,variant:active||''},fresh,feld.zeige(g),ansicht)
  }
  function store(){
   if(original){bearbeitet=true;refresh();return}
@@ -659,7 +670,7 @@ export function attachBench(onclose,testen,vorschau){
   if(!Object.keys(p).length)delete mods[id]
   store()
  }
- el('Reset').onclick=()=>{delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
+ el('Reset').onclick=()=>{feld.loesche(gun.value);delete mods[gun.value];if(gun.value==='pistol')delete mods.dual;store()}
  const vorbereiten=modellsuche(box,()=>{verwerfen();ansicht=null;refresh(true)},table.stop,()=>funde,fundZeigen)
  el('Discard').onclick=()=>{
   vorschau.blatt=null
@@ -676,7 +687,7 @@ export function attachBench(onclose,testen,vorschau){
   rueckkehr=probe?{id:gun.value,mods:probe,modern,bearbeitet,ansicht}:null
   table.stop()
   box.close('probe')
-  testen(gun.value,papier,probe)
+  testen(gun.value,papier,probe,feld.wahl(gun.value))
  }
  box.onkeydown=e=>e.stopPropagation()
  el('Close').onclick=()=>box.close()
@@ -686,6 +697,7 @@ export function attachBench(onclose,testen,vorschau){
   if(box.returnValue!=='probe'){onclose?.();open.focus({preventScroll:true})}
  }
  open.onclick=()=>{
+  if(!vorschau?.vonProbe)feld.leeren()
   funde=waffenfunde()
   mods=profiles(freigegeben);status.textContent=''
   vorbereiten()

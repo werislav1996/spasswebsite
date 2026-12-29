@@ -29,24 +29,24 @@ function entladen(w){
 
 export const wechselwahl=g=>g.id!=='snake'&&usesMagazine(g.id)&&capacity(g)>1
 
+function vorfuehrladung(g,n){
+ const muster=g.id==='metalstorm'&&g.bau53?.rohre
+ return muster?Array.from({length:n},(_,j)=>muster[(g.count+j)%4]):Array(n).fill(g.selected??'normal')
+}
+
 function ladeprobe(w,art){
  const g=current(w),n=capacity(g)
  entladen(w)
- // Lange Röhren und Gurttrommeln können mehr Sondermunition fassen
- // als der Übungsvorrat enthält. Nur die Vorführkopie ergänzen.
- if(g.id==='gm94'||g.id==='steinwaechter'){
-  addReserve(g,g.selected,Math.max(0,n-reserveOf(g,g.selected)))
-  return
- }
+ // Auch Einzelpatronen, Gurte, Röhren und beide Hände brauchen die
+ // volle Menge der gewählten Sorte. Nur die Vorführkopie ergänzen.
+ const bedarf=new Map()
+ for(const k of vorfuehrladung(g,n))bedarf.set(k,(bedarf.get(k)||0)+(g.akimbo?2:1))
+ for(const [k,anzahl] of bedarf)addReserve(g,k,Math.max(0,anzahl-reserveOf(g,k)))
  if(!wechselwahl(g)&&!(g.id==='garand'&&art==='teil'))return
- // Auch zwei grosse Trommeln müssen aus dem reinen Vorführvorrat
- // vollständig bestückt werden können.
- const k=g.selected??'normal'
- addReserve(g,k,Math.max(0,n*(g.akimbo?2:1)-reserveOf(g,k)))
  if(art==='leer')return
  // Eine halbe Füllung aus der gewählten Sorte. Bei gekoppelten Kästen
  // muss der zweite leer sein, sonst dreht das Spiel nur die Kupplung um.
- const rest=Array(Math.floor(n/2)).fill(k)
+ const rest=vorfuehrladung(g,Math.floor(n/2))
  if(g.magazine==='coupled'){g.zweitMag=0;delete g.zweitRounds}
  setRounds(g,rest)
  if(g.akimbo)setRounds(g,rest.slice(),true)
@@ -123,7 +123,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const programm=id==='metalstorm'&&wechsel==='takt142'
  if(programm){
   probe.salven142=1
-  if(probe.mag<10)setRounds(probe,Array(10).fill(probe.selected??'normal'))
+  if(probe.mag<10)setRounds(probe,vorfuehrladung(probe,10))
  }
  if(id==='metalstorm'&&(wechsel==='salve142'||wechsel==='sechs142'))probe.salven142=wechsel==='sechs142'?6:3
  const spulenZeit=art!=='shot'?0:id==='alpenblick'?Math.ceil(1.14*hz):
@@ -154,7 +154,9 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   delete probe.zweitRounds
   if(art==='shot')setRounds(probe,Array(capacity(probe)).fill(probe.selected??'normal'))
  }
- const nachStoss=probe.mag-3
+ // Ein angeschlossener Gurt füllt während des Feuerstosses nach.
+ // Für dessen Länge zählt deshalb der Schusszähler, nicht der Füllstand.
+ const nachStoss=probe.count+3
  if(wechsel==='streifen'&&id==='c96')setConfig(probe,{...config(probe),schaft:'wood',magazine:'standard',optic:'iron',zoom:0})
  if(wechsel==='einschieben'&&id==='mp7')setConfig(probe,{...config(probe),akimbo:false,geklappt:false,schaft:'telescopic'})
  if(wechsel==='koffer'&&id==='fmg9'){
@@ -228,8 +230,8 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
    spulenZeit?{pressed:schritt===18,fire:schritt>=18&&schritt<18+spulenZeit}:
    schnellfolge?{pressed:impuls136,fire:impuls136}:
-   lafette?{alt:schritt===16||abbau&&schritt===167,pressed:schritt===101,fire:schritt>=101&&current(s.w).mag>nachStoss}:
-   stoss?{pressed:schritt===18,fire:schritt>=18&&current(s.w).mag>nachStoss}:
+   lafette?{alt:schritt===16||abbau&&schritt===167,pressed:schritt===101,fire:schritt>=101&&current(s.w).count<nachStoss}:
+   stoss?{pressed:schritt===18,fire:schritt>=18&&current(s.w).count<nachStoss}:
    wahl||salve?{alt:wahl&&schritt===30,pressed:schritt===66,fire:schritt===66||wahl&&schritt>66&&schritt<96}:
    wirbel||vierfach||paar?{fire:links||rechts,pressed:links||rechts,links,linksDruck:links,rechts,rechtsDruck:rechts}:
    zentral||hahn||zusatz?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
@@ -298,6 +300,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   while(schritt<Math.floor(dauer*hz+1e-6)){
    const events=[]
    tick(e=>events.push(e))
+   if(art==='aim'&&(schritt===20||schritt===159))marken.push({zeit:schritt/hz,art:schritt===20?'anlegen':'absetzen'})
    if(!events.length)continue
    const zeit=schritt/hz
    const huelsen=events.filter(e=>e.type==='case')

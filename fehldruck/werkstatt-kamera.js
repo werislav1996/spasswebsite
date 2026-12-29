@@ -1,4 +1,5 @@
 import {werkstattFlug} from './werkstatt-flug136.js'
+import {feldbild55} from './werkstatt-feld55.js'
 import {rundumwinkel} from './werkstatt-winkel.js'
 import {gyroWeg} from './arsenal112-mechanik.js'
 import {auswurfpose,fenster,huelsenbild,werkzeug,stiftbild} from './auswurf.js'
@@ -117,12 +118,13 @@ export function werkstattkamera(arms,options){
  const szene=new T.Scene(),huelsen=huelsenbild(szene,34),ziel=V(),punkt=V()
  const bolzen=stiftbild(szene,1)
  const drehung=new T.Quaternion(),winkel=new T.Euler()
- const wurf=werkstattFlug(szene)
+ const wurf=werkstattFlug(szene),feld=feldbild55(szene)
  const faelle=[]
  let pfeil
  const start=V(),tempo=V()
  function leeren(){
   wurf.leeren()
+  feld.leeren()
   for(const f of faelle)f.teil.freigeben()
   if(pfeil){pfeil.removeFromParent();pfeil=null}
   faelle.length=0
@@ -224,10 +226,12 @@ export function werkstattkamera(arms,options){
   try{
    renderer.autoClear=false
    if(ansicht==='hand'){
-    const a=werkzeug(s.w.slots[0].id)&&schuss?arms.probe(renderer,s,options)[0]:null
+    const id=s.w.slots[0].id
+    const a=(werkzeug(id)||id==='gletscher'||id==='alpenblick')&&schuss?arms.probe(renderer,s,options)[0]:null
     arms.render(renderer,s,dt,options)
     ausgabe(t,null,a)
-    if(wurf.bild(t)||fluege.length||faelle.length||a||pfeil?.visible)renderer.render(szene,arms.camera)
+    const effekt=feld.bild(s,a,true)
+    if(wurf.bild(t)||effekt||fluege.length||faelle.length||a||pfeil?.visible)renderer.render(szene,arms.camera)
     return
    }
    const teile=arms.probe(renderer,s,options)
@@ -253,6 +257,13 @@ export function werkstattkamera(arms,options){
     const stueck=a.schulter[s.w.slots[0].schaft]
     ziel.copy(a.points.schaft.position).lerp(stueck.position,.65)
     a.body.localToWorld(ziel)
+   }else if(probe?.wechsel==='schaum142'){
+    // Die Düse liegt je nach Lauf und Sprühkopf weiter vorn. Ventil
+    // und Austritt gemeinsam rahmen, auch bei einem kurzen Lauf.
+    a.neu.duese.getWorldPosition(ziel)
+    ziel.lerp(a.neu.mund142.getWorldPosition(punkt),.72)
+   }else if(probe?.anker&&a.points?.[probe.anker]){
+    a.points[probe.anker].getWorldPosition(ziel)
    }else if(probe?.ort){
     ziel.fromArray(probe.ort)
     if(probe.austritt)ziel.add(laufspitze(a))
@@ -279,18 +290,22 @@ export function werkstattkamera(arms,options){
     ziel.lerp(punkt,.73*weich)
     rahmenhoehe+=Math.max(0,Math.max(167,f.teil.breite*.68)-rahmenhoehe)*weich
    }
-   const top=rahmenhoehe*100/blick.zoom
+   // Die erste Ansicht zeigt die seitliche Montage. Beim tatsächlichen
+   // Anlegen entlang der Visierlinie fahren, unabhängig vom Abspieltempo.
+   const anschlag=probe?.wechsel==='zielbild'?s.w.aim:0
+   const top=rahmenhoehe*(1-.42*anschlag)*100/blick.zoom
    Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})
    kamera.updateProjectionMatrix()
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
-   drehung.setFromEuler(winkel.set(-blick.pitch,blick.yaw,0,'YXZ'))
+   drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag,blick.yaw+1.1*anschlag,0,'YXZ'))
    if(detail)a.body.getWorldQuaternion(kamera.quaternion)
    else kamera.quaternion.copy(basis)
    kamera.quaternion.multiply(drehung)
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
    renderer.render(a.body,kamera)
    ausgabe(t,hand,a)
-   if(wurf.bild(t)||fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
+   const effekt=feld.bild(s,a,false)
+   if(wurf.bild(t)||effekt||fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
   }finally{renderer.autoClear=auto}
  }
  return {bild,leeren}

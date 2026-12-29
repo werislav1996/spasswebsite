@@ -15,6 +15,7 @@ import {kitIds,kitStufe} from './werkstatt-kits.js';
 import {modulForm,kitSitz} from './arms-punkte.js';
 import {kontakt} from './arms-front.js';
 import {trommel} from './arms-trommel.js';
+import {magazine56} from './werkstatt-56.js';
 import {drum} from './arms-arsenal.js';
 import {istTrommel,groups,capacity} from './ausruestung.js';
 const seiten=[-1,1],mint=0x77d6c7,rot=0xdf4032,gummi=0x323a3d;
@@ -64,7 +65,7 @@ function magazine(a,witness,types){
   const n=capacity({id:a.id,magazine:k});
   const griff=a.neu?.serie128||a.neu?.serie142||a.neu?.serie138?magazin100(part,a,n,witness,k):a.neu?.serie136?null:sonderMagazin(part,a,n,k,witness);
   if(griff)a.holds[k]=griff;
-  else if(k==='beltDrum'||k==='compactDrum'||k==='drum'&&['intervention','m92','m1911','p08','p210','fg42','mac10','vz61','bren'].includes(a.id))a.holds[k]=trommel(part,a,n);
+  else if(k==='beltDrum'||k==='compactDrum'||k==='drum'&&(magazine56.drum[a.id]||['intervention','m92','m1911','p08','p210','fg42','mac10','vz61','bren'].includes(a.id)))a.holds[k]=trommel(part,a,n);
   else if(a.neu?.hundert&&k!=='twin')a.holds[k]=magazin100(part,a,n,witness,k);
   else if(istTrommel(k))a.holds[k]=trommel(part,a,n);
   else if(a.id==='rotation'&&k==='long'){
@@ -99,7 +100,7 @@ function griffSitz(id,key){
  if((key==='frei29b'||key==='modern29b')&&['akm','sg550','carbine'].includes(id))return kurzSitz[id];
  if(key==='modern29b'&&['g36c','g28','m14ebr','lmg','m60','scar'].includes(id))return kurzSitz[id];
  if(id==='rivet'&&(key==='frei29c'||key==='modern29c'))return kurzSitz[id];
- if(key==='ultrakurz'&&['rotation','akm','sg550','uzi'].includes(id))return kurzSitz[id];
+ if(key==='ultrakurz'&&['rotation','akm','sg550','uzi','mp5','scar','g36c','aa12','m14ebr'].includes(id))return kurzSitz[id];
  if(id==='g36c'&&(key==='langrahmen'||key==='frei29b'))return tiefSitz;
 }
 function stuetze(a,k){

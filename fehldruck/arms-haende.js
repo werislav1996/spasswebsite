@@ -101,6 +101,26 @@ export function handarbeit(a,v,main,off,freieHand){
  greifen(off,los,schub,Math.max(press,schub),griff39?.weit??v.griffweite,v.fest)
  off.daumen.rotation.x=-.31*schub
  off.glieder[0].ende.rotation.y+=.17*schub
+ if(!griff39&&!view.strike&&v.fuehlprobe){
+  off.daumen.rotation.x-=.19*v.fuehlprobe
+  off.daumen.rotation.y-=.34*v.abrollen
+  off.druck.rotation.y+=.18*v.fuehlprobe
+  for(let i=0;i<off.glieder.length;i++){
+   const last=.075*v.fuehlprobe+(i-1)*.29*v.abrollen
+   off.glieder[i].mitte.rotation.y+=last
+   off.glieder[i].ende.rotation.y+=1.2*last
+  }
+ }
+ if(!griff39&&!view.strike&&(v.halteboden||v.uebernahme)){
+  const alt=v.halteboden,neu=v.uebernahme
+  off.daumen.rotation.y-=.24*neu-.12*alt
+  off.daumen.rotation.x-=.17*neu
+  off.druck.rotation.y-=.27*alt
+  off.glieder[0].mitte.rotation.y-=.31*neu
+  off.glieder[1].mitte.rotation.z+=.09*(neu-alt)
+  off.glieder[1].ende.rotation.y+=.15*alt
+  off.glieder[2].ende.rotation.y+=.28*alt-.07*neu
+ }
  if(!griff39&&!view.strike&&(v.prueflast||v.ansetzen||v.verriegeln)){
   // Beim Ausrichten berührt die Daumenkuppe zuerst den Magazinrand.
   // Danach schliesst sich der Griff vom Mittel- zum kleinen Finger.

@@ -29,6 +29,14 @@ function steinwaechter(a,g,v){
  f.deckel.rotation.x=-1.31*deckel+.029*rast
  const ausheben=hub(p,m.lid,.304,m.insert,m.belt)
  const anheben=ausheben+.31*test
+ gurtzug142(f,a.slide,age,anheben,test,v.leer)
+ v.glied=f.glieder[2].visible?f.glieder[2]:f.glieder[0].visible?f.glieder[0]:null
+ body.rotation.x-=.071*deckel*view.amount
+ body.rotation.z+=.069*anheben*view.amount
+}
+
+// Auf dem Stativ und in der Hand gelten dieselben Zeitmarken.
+export function gurtzug142(f,slide,age,anheben=0,test=0,leer=false){
  const zug=hub(age,0,.027,.044,.101)
  f.gurt.position.x=9*zug-12*anheben
  f.gurt.position.y=28+13*anheben
@@ -40,10 +48,7 @@ function steinwaechter(a,g,v){
   glied.position.set(x,y,0)
   glied.rotation.z=neigung
  }
- v.glied=f.glieder[2].visible?f.glieder[2]:f.glieder[0].visible?f.glieder[0]:null
- if(!v.leer)a.slide.position.z=66*hub(age,0,.019,.027,.079)+19*test
- body.rotation.x-=.071*deckel*view.amount
- body.rotation.z+=.069*anheben*view.amount
+ if(!leer)slide.position.z=66*hub(age,0,.019,.027,.079)+19*test
 }
 
 // Der Tank sitzt bis nach dem Entriegeln bündig. Erst dann kommt er

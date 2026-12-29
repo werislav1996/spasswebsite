@@ -21,7 +21,7 @@ export function stellung142(root){
    stand=Object.fromEntries(teile.map(k=>[k,g[k]]))
    gurt=aufsetzen142(ding,g)
   }
-  gurt(g.mag)
+  gurt(g.mag,d.schuss>=0?s.t-d.schuss:Infinity)
   ding.visible=true
   ding.position.copy(d)
   ding.turm.rotation.y=-d.yaw

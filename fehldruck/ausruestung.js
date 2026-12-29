@@ -7,6 +7,7 @@ import {sdLauf,sdText,sdHinweis} from './werkstatt-sd.js'
 import {arbeitslicht,ids29h} from './werkstatt-29fgh.js'
 import {hatDetail,kitDetails,kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
 import {magazine26} from './werkstatt-26.js'
+import {magazine56,brauchtSchaft56} from './werkstatt-56.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
@@ -132,6 +133,8 @@ const optionen33={
 }
 for(const [key,liste] of Object.entries(optionen33))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
+for(const [key,liste] of Object.entries(magazine56))
+ for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
 // Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
 magazin.uzi.clear=magazin.uzi.standard
 magazin.rotation.clear=magazin.rotation.box
@@ -205,8 +208,10 @@ function extras(id,variant,form){
 const paarOhneSchaft=['rsh12','judge','alien','axe','af2011']
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 const polsterHinweis='Das Schulterpolster benötigt einen Schaft.'
+const schaftHinweis='Dieses Teil braucht einen montierten Schaft.'
 export function sperrgrund(id,c){
  if(id==='billard'&&c.schaft==='none'&&c.beschlag==='polster')return polsterHinweis
+ if(c.schaft==='none'&&faecher33.some(k=>brauchtSchaft56(id,k,c[k])))return schaftHinweis
  if(c.akimbo&&paarOhneSchaft.includes(id)&&c.schaft!=='none')return 'Akimbo benötigt zwei Waffen ohne Schulterstütze.'
  if(id==='rsh12'&&c.schaft==='none'&&c.support!=='none')return 'Der Stützgriff benötigt den Karabinerrahmen.'
  if(c.akimbo&&faecher33.some(k=>einzeln33(id,c[k])))return 'Dieses Teil benötigt die freie Stützhand.'
@@ -301,6 +306,7 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
   }
  }
  if(g.id==='billard'&&key==='schaft'&&value==='none'&&c.beschlag==='polster')c.beschlag='none'
+ if(key==='schaft'&&value==='none')for(const k of faecher33)if(brauchtSchaft56(g.id,k,c[k]))c[k]='none'
  if(key==='schaft'&&!klappbar(value))c.geklappt=false
  if(key==='akimbo'&&value)for(const k of faecher33)if(einzeln33(g.id,c[k]))c[k]='none'
  if((key==='optic'||faecher33.includes(key)||key==='gehaeuse')&&!fern.includes(g.id)&&!hatZoom({id:g.id,...c}))c.zoom=0
@@ -576,6 +582,7 @@ export function groups(g,variant=g.variant??null){
    if(id==='saw')return o(key,(serie?'Standardtank':gross?'Grosser Tank':'Kompakttank')+' · '+n,serie?'Standardvorrat.':gross?'Mehr Treibstoff, längerer Tankwechsel.':'Kürzerer Tank, schnellerer Wechsel.')
    if(id==='throwing')return o(key,(serie?'Dreiersatz':gross?'Fünfersatz':'Zweiersatz')+' · '+n,serie?'Drei Messer am Griff.':gross?'Zwei zusätzliche Halter am Griff.':'Ein Messer in der Hand, eines in Reserve.')
    if(key==='clear'){
+    if(Object.hasOwn(magazine56.clear,id))return o(key,(id==='s18'?'Klarsicht-Seitenmagazin':id==='bren'?'Klarsicht-Obermagazin':'Klarsichtmagazin')+' · '+n,'Die Patronen bleiben im transparenten Kasten sichtbar. Gleiche Kapazität wie beim Serienmagazin.')
     const art={gm94:'Sichtröhre',neostead:'Sichtröhren',calico:'Klarsichtschnecke',tkb059:'Klarsichtblock'}
     return o(key,(art[id]??'Transparent')+' · '+(id==='neostead'?'2 × '+n/2:n),'Füllstand und Ladeweg bleiben sichtbar.')
    }
@@ -673,6 +680,7 @@ export function groups(g,variant=g.variant??null){
   if(id==='billard'&&value==='polster'&&g.schaft==='none')option.disabled=polsterHinweis
   const opts=[o('none','Ohne','Serienausführung.'),option]
   if(value==='wange')opts.push(o('hoch','Erhöhte Wange','Zusätzliche Höhe für grosse Zielgläser.'))
+  if(g.schaft==='none')for(const opt of opts)if(brauchtSchaft56(id,key,opt.value))opt.disabled=schaftHinweis
   if(id==='gletscher'&&key==='zubehoer'){
    opts[0]=o('none','Runddüse','Seriendüse mit 1,2 m Strahlbreite.')
    for(const [wert,texte] of Object.entries(duesen50))opts.push(o(wert,...texte))

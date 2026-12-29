@@ -1,6 +1,8 @@
 import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
 import {spritzBild52} from './spritzer-modell52.js'
 import {poseFeld53} from './arms-feld53.js'
+import {gurtzug142} from './arms-142-pose.js'
+import {ladebild57} from './arms-ladestand57.js'
 import {feldpose138,feldhand138} from './arms-feld138.js'
 import {doppel128} from './arms-128-daten.js'
 import {zubehoerBild} from './arms-zubehoer33.js'
@@ -348,8 +350,10 @@ function loadedRounds(types,n,g){
   n=Math.min(n,cap);
   parts.mag.userData.rest=n;
   const felder=parts.rounds.userData.felder;
-  witnessCount(parts.rounds,felder&&n?Math.max(1,Math.floor(felder*n/cap)):n);
+  const zahl=felder&&n?Math.max(1,Math.floor(felder*n/cap)):n;
+  witnessCount(parts.rounds,zahl);
   parts.round.visible=n>0;
+  if(g.id==='metalstorm'||g.id==='gletscher')ladebild57(g,parts,n,cap,zahl);
   if(parts.reserve){
     witnessCount(parts.reserve,g.zweitMag||0);
     parts.mag.scale.x=g.zweitAktiv?-1:1;
@@ -1167,8 +1171,13 @@ export function aufsetzen142(ding,g){
   const zufuhr=bild.getObjectByName('Gurtzuführung');
   const glieder=zufuhr.children.filter(k=>k.name.startsWith('Gurtglied '));
   const src=gurt.children[0].geometry;
-  let rest;
-  return n=>{
+  const antrieb={gurt:zufuhr,glieder},slide=bild.getObjectByName('Spannhebel').parent;
+  let rest,bewegt=false;
+  return (n,age=Infinity)=>{
+    if(age<.101||bewegt){
+      gurtzug142(antrieb,slide,age);
+      bewegt=age<.101;
+    }
     if(rest===n)return;
     rest=n;
     const felder=gurt.userData.felder,zahl=felder&&n?Math.max(1,Math.floor(felder*n/kapazitaet)):n;

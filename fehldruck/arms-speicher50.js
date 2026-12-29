@@ -11,6 +11,7 @@ function stand(p,n,bauen){
   bauen(q,i)
   if(!i)q.userData.indices=q.userData.build.i.length
  }
+ return q
 }
 export function gurttrommel50(p,top){
  const g=teil(p,'Gurttrommel · Steinwächter',-12,-96,0)
@@ -62,13 +63,14 @@ export function tank50(p,top,k){
   for(const s of seiten)rod(p,steel,[0,0,0],[s*37,-11,0],9)
  }
  const schritt=(h-36)/fach
- stand(flaschen,fach,(q,i)=>{
+ const fuellung=stand(flaschen,fach,(q,i)=>{
   for(const x of achsen){
    const y=-h+18+(i+.5)*schritt
    if(glas)cyl(q,eis,x,y,0,r-3,schritt+.08)
    else box(q,eis,x+Math.sign(x)*(r+3),y,0,4,.82*schritt,15)
   }
  })
+ if(glas)fuellung.userData.boden=-h+18
  cyl(top,brass,0,4,0,18,15)
  cyl(top,steel,0,16,0,11,13)
  return [paar?-66:-38,-h*.57,20]

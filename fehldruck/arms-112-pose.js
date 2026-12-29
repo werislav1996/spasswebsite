@@ -138,7 +138,7 @@ export function pose112(a,g,v){
 
 export function hand112(a,g,v,folgen,main){
  const {neu:f,id}=a
- if(f.pumpe&&g.support==='none')folgen(f.pumpe,-23,-24,0,1,1.21)
+ if(f.pumpe&&g.support==='none'&&!v.view.install)folgen(f.pumpe,-23,-24,0,1,1.21)
  if(v.reload){
   const p=v.reload.kind==='zentral'?f.zentral:f.patrone
   const gross=id==='piat'||id==='gm94'

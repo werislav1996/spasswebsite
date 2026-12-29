@@ -209,6 +209,16 @@ export function ausbalancieren(a,g,v,pruefung,impuls,druck,nachlauf){
    body.position.y+=hoch*wippen*(3+weite*6)
    v.prueflast=greifen+.59*loslassen
    v.griffweite=weite*kippen
+   // Zwischen den beiden Prüfpunkten tastet der Daumen den Sitz ab.
+   // Ein Sichtfenster dreht zum Auge, eine Trommel rollt im Handballen.
+   // Beim Seitenkasten folgt das Handgelenk dem quer liegenden Einlass.
+   const vorbei=rampe(u,erste,letzte)
+   const gleiten=zeigen*4*vorbei*(1-vorbei)
+   v.fuehlprobe=gleiten
+   v.abrollen=gleiten*(2*vorbei-1)*(vonOben||heck?-1:1)
+   body.rotation.z+=side*gleiten*(quer?-.046:fenster?.077:hoch*(.018+.052*weite))
+   body.rotation.y+=side*v.abrollen*(heck?-.18:.088+.062*weite)
+   body.position.y+=hoch*gleiten*(2+weite*4)
   }
  }
  if(!reload||reload.fromCase||!a.mag)return
@@ -232,6 +242,21 @@ export function ausbalancieren(a,g,v,pruefung,impuls,druck,nachlauf){
   body.position.x+=side*versatz*view.fit*17*seitwaerts
   body.rotation.y-=side*versatz*.065*seitwaerts
   return // Der zweite Kasten bleibt an der Kupplung.
+ }
+ // Beim Teilwechsel halten Ring- und kleiner Finger den alten Boden
+ // noch fest, während der Daumen zum Ersatz greift. Ein abgeworfenes
+ // Magazin erfordert nur die zweite Bewegung. Die Übergabe endet vor
+ // dem Einfädeln, die Einrastmarken bleiben unverändert.
+ if(!reload.hands?.length&&!a.neu?.serie142&&!a.neu?.serie136){
+  const u=rampe(rp,out,insert)
+  const behalten=!reload.fast&&reload.initial>0
+  const tragen=behalten?menge*hub(rp,out-.06,out,out+(insert-out)*.41,insert-.013):0
+  const nehmen=menge*4*u*(1-u)
+  v.halteboden=tragen
+  v.uebernahme=nehmen
+  body.rotation.x+=hoch*(.028*tragen-.018*nehmen)
+  body.rotation.z+=side*(quer?-.055:.041)*(tragen-.73*nehmen)
+  body.position.x+=side*view.fit*(heck?-11:5+weite*5)*(nehmen-1.36*tragen)
  }
  // Auf dem freien Weg das Ersatzstück drehen und den Boden ausschwenken.
  // Die Hand wird erst danach an dessen Greifpunkt gesetzt. Abwurf,

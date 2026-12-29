@@ -10,6 +10,7 @@ import {fenster,werkzeug} from './auswurf.js'
 const austritt=id=>werkzeug(id)||id==='luchs'
 const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double','rsh12','judge','nitro'])
 const namen={
+ anlegen:'Anlegen',absetzen:'Absetzen',
  aufstellen:'Lafette aufstellen',abbauen:'Lafette lösen',wurf:'Beil werfen',bergen:'Beil aufnehmen',markieren:'Markieren',loesen:'Haken lösen',haken:'Haken abschiessen',winde:'Einholen',
  suppressor:'Montage',underSwitch:'Unterlauf wählen',underOpen:'Modul öffnen',underInsert:'Patrone einsetzen',
  underMag:'Modul laden',underClose:'Modul schliessen',underPump:'Repetieren',

@@ -6,7 +6,7 @@ import {ids32c,details32c,anker32c,proben32c} from '../werkstatt-32c.js'
 import {klasseVon} from '../werkstatt-klassen.js'
 import {kitDetails,kitIds,kitVersion} from '../werkstatt-kits.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
-import {entwurf} from '../werkstatt-vorschlag.js'
+import {entwurf,vorlage} from '../werkstatt-vorschlag.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {sonderproben} from '../werkstatt-sonderprobe.js'
 import {current,capacity} from '../weapons.js'
@@ -63,7 +63,8 @@ for(const id of ids){
  const g={id,...entwurf(id,null,'kittaktik').config}
  assert.deepEqual(sonderproben(g),[p])
  assert.deepEqual(sonderproben({...g,detail:'standard'}),[])
- assert.deepEqual(sonderproben({id,...entwurf(id,null,'kitmodern').config}),[])
+ const [kit1]=sonderproben({id,...entwurf(id,null,'kitmodern').config})
+ assert(kit1&&kit1.name!==p.name)
  // Auch der Wechsel einzelner Teile muss den Beschlag mitnehmen.
  // Beim Abbau des Trägers verschwindet die zugehörige Probe wieder.
  for(const {key,options} of groups(g))for(const {value,disabled} of options){
@@ -75,7 +76,11 @@ for(const id of ids){
   const bleibt=c.gehaeuse==='kittaktik'&&key!=='detail'
   assert.equal(c.detail,bleibt?'plus':'standard')
   const frei=c.gehaeuse===entwurf(id,null,'frei').config.gehaeuse
-  assert.equal(sonderproben({id,...c}).length,Number(bleibt||frei))
+  const umbau=c.gehaeuse==='kitmodern'||[false,true].some(art=>{
+   const {teile}=vorlage(id,art)
+   return c.gehaeuse===(teile.gehaeuse??'none')&&(c.gehaeuse!=='none'||Object.entries(teile).every(([k,v])=>c[k]===v))
+  })
+  assert.equal(sonderproben({id,...c}).length,Number(bleibt||frei||umbau),id+' '+key+' '+value)
   wahlen++
  }
  const {start,ende,marken}=probe(id)

@@ -63,13 +63,16 @@ export function schale29fg(f,helfer){
  const [anfang,ende,b,u,o]=aufnahmen[id]
  // Den Auszug des Obermagazins und die Schnecke unten frei lassen.
  const oben=id==='p90'?12:Math.min(o+2,30),unten=id==='bizon'?-13:u-1
+ // Beim G36C verlängert der lange Lauf die vorderen Bogenstreben bis
+ // vor die Lichtaustritte. Auch ihre Schraubenköpfe liegen innen.
+ const breite=id==='g36c'&&t?b-4:b+1
  if(id==='carbine'&&t){
   f.lang=gelenk(q,'M4A1 · Langer Mantel')
   f.kuerzung=kurz
   f.vorne=ende-anfang
   helfer.bruestung({...f,q:f.lang},-ende,-anfang-4,b+1,oben,unten,n,form2)
   f.kurz=p=>helfer.bruestung({...f,q:p},-ende+kurz,-anfang-4,b+1,oben,unten,n-3,'rippe',blau)
- }else helfer.bruestung(f,-ende+(t?0:kurz),-anfang-4,b+1,oben,unten,t?n:Math.max(n-2,3),t?form2:form1)
+ }else helfer.bruestung(f,-ende+(t?0:kurz),-anfang-4,breite,oben,unten,t?n:Math.max(n-2,3),t?form2:form1)
  if(kitSitz[id]&&id!=='bizon')helfer.schiene(f)
  // Das seitliche Fenster folgt dem Verschluss, der Handhebel bleibt frei.
  const v=mit(a.slide,'Verschlussfenster')

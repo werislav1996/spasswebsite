@@ -2,6 +2,7 @@ import {historisch,modernerSchaft,umpAnschlag} from './arms-serienschaefte.js'
 import {form,formSchaft} from './arms-form31.js'
 import {lochschaft} from './arms-lochschaefte.js'
 import {schulter35} from './werkstatt-formen35.js'
+import {schaefte56} from './werkstatt-56.js'
 import {bake} from './arms-mesh.js'
 import {kitSchaefte} from './werkstatt-kits.js';
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
@@ -22,7 +23,7 @@ const anschlag={chronos:206,alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
- const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
+ const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','sw500','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
  const gehtBis=fest&&(fest112.includes(id)||['hs10','six12','wa2000','m95','ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
@@ -56,6 +57,26 @@ function schaft(a,k){
   return p
  }
  if(['chronos','alien','af2011','rsh12'].includes(id))p.position.y=-25;
+ if(k==='skeleton'&&schaefte56.skeleton.includes(id)){
+  // Die kurze MP-Stütze hat einen Diagonalsteg, das Gewehr zwei offene
+  // Dreiecke. Die schwere Ausführung stützt die Ferse separat ab.
+  const l=ende-z,kurz=anschlag[id]<245,schwer=['mag58','dp27','bren','aa12'].includes(id)
+  const x=kurz?17:schwer?24:21,y=kurz?-58:schwer?-85:-72,t=schwer?9:6
+  bevel(p,iron,0,-7,-2,2*x+12,44,33,8)
+  for(const i of s){
+   const u=i*x
+   rod(p,iron,[u,5,1],[u,5,l],t)
+   rod(p,coal,[u,-21,0],[u,y,l],t)
+   rod(p,steel,[u,-21+(y+21)*.29,l*.29],[u,5,l*.56],t-1)
+   if(!kurz)rod(p,iron,[u,5,l*.56],[u,schwer?y:-21+(y+21)*.8,schwer?l:l*.8],t-1)
+   screw(p,u+i*6,-7,1,4)
+  }
+  bevel(p,coal,0,11,l*.67,2*x+10,16,l*(kurz?.36:.52),6)
+  bevel(p,iron,0,y*.43,l,2*x+12,42-y,24,8)
+  bevel(p,K,0,y*.43,l+13,2*x+10,39-y,13,6)
+  for(let j=0;j<8;j++)box(p,coal,0,10+j*(y-12)/7,l+20,2*x+5,4,4)
+  return p
+ }
  if(id==='luchs'&&k==='skeleton'){
   // Die offene Wange lässt den Blick durch zwei Dreiecke frei.
   const l=ende-z
@@ -327,7 +348,7 @@ export function anlegen(a){
   const z=({martini:47,gm94:47,fg42:47,benelli:48,w1897:48,striker:44,ppsh:48,mp40:48,fal:48,an94:48,stg44:48,g3:48,sg553:48,m1918:48,s18:65,harpoon:52,bow:50,sechser:47,m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
    scar:58,g36c:58,spas:55,aa12:55,vector:49,mp7:45,bizon:47,rivet:39})[id]??43;
   const p=a.abschluss=teil(a.body,'Abschlusskappe',0,-6,z);
-  const [breite,hoehe]=id==='s18'?[87,76]:id==='xm25'?[89,94]:id==='fern'?[59,58]:['m60','mg42','lmg','pkm','m82'].includes(id)?[76,74]:a.neu?[57,58]:[44,44];
+  const [breite,hoehe]=id==='s18'?[87,76]:id==='xm25'?[89,94]:id==='fern'?[59,58]:['m60','mg42','lmg','pkm','m82','mg34','mag58','rpd','m1919','gotthard','lewis','dp27','bren'].includes(id)?[76,74]:a.neu?[57,58]:[44,44];
   bevel(p,coal,0,0,0,breite,hoehe,11,7);
   bevel(p,iron,0,0,6,breite-10,hoehe-10,4,5);
   for(const i of s)barrel(p,steel,0,8,3.2,2,i*11);

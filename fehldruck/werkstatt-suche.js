@@ -1,5 +1,8 @@
 import {neu142} from './arsenal142.js'
 import {konturen52} from './werkstatt-52.js'
+import {konturen54} from './werkstatt-54.js'
+import {ids56} from './werkstatt-56.js'
+import {befehle,traeger53} from './umbau53.js'
 import {neu138} from './arsenal138.js'
 import {neu136} from './arsenal136.js'
 import {neu128} from './arsenal128.js'
@@ -13,7 +16,7 @@ import {ids32c} from './werkstatt-32c.js'
 import {ids32d} from './werkstatt-32d.js'
 import {ids35} from './werkstatt-35.js'
 import {umbau35} from './werkstatt-formen35.js'
-import {sonderproben} from './werkstatt-sonderprobe.js'
+import {sonderproben,vorlagenproben} from './werkstatt-sonderprobe.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
@@ -71,6 +74,9 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(neu142.includes(id))namen.push('Feldausrüstung','Arsenal 142','Neu','Version49','Version50','Version51')
  if(id==='neostead'||id==='murmeltier')namen.push('Version50')
  if(konturen52.includes(id))namen.push('Version52')
+ if(konturen54.includes(id))namen.push('Version54')
+ namen.push('Version55','Version57')
+ if(ids56.includes(id))namen.push('Version56')
  if(neu138.includes(id))namen.push('Prototypen','Arsenal 138','Neu')
  if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
@@ -93,7 +99,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(proben47[id])namen.push('Version47')
  namen.push('Version48')
  const proben=[...sonderproben({id,gehaeuse:'kittaktik',detail:'plus'})]
- if(neu136.includes(id)||neu142.includes(id))for(const gehaeuse of ['klassik112','modern112'])proben.push(...sonderproben({id,gehaeuse}))
+ for(const art of [false,true,'kitmodern'])proben.push(...vorlagenproben(id,art))
  if(freieUmbauten[id])proben.push(...sonderproben({id,...freieUmbauten[id].teile}))
  if(proben.length){
   namen.push('Sonderprobe')
@@ -109,6 +115,19 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  const reihen=groups(g).filter(r=>baugruppen.has(r.key)||r.key==='extra')
  const zubehoer=reihen.flatMap(r=>[r.label,...r.options.map(o=>o.label)])
  const hat=(key,wert)=>reihen.some(r=>r.key===key&&r.options.some(o=>o.value===wert))
+ const feld=befehle(null,{id,...config({id}),selected:'normal'})
+ if(feld.length){
+  namen.push('Feldteile','Version53')
+  zubehoer.push(...feld.map(([,name])=>name.split(' · ')[0]))
+  if(traeger53(id)){
+   zubehoer.push('Entfernungsmesser')
+   if(['variable','prism','scope','hybrid','thermal','side'].some(k=>hat('optic',k)))zubehoer.push('45°-Visier','Schrägvisier')
+   if(['variable','prism','scope','hybrid','side'].some(k=>hat('optic',k)))zubehoer.push('Wärmehybrid')
+  }
+  if(feld.some(([k])=>k==='bauForm'))zubehoer.push('Schrotformer')
+  if(id==='metalstorm')zubehoer.push('Mischladung','Laufbelegung')
+ }
+ if(['bizon','gatling','saw'].includes(id))namen.push('Version53')
  if(hat('optic','dot'))zubehoer.push('Rotpunktvisier','Red Dot')
  if(hat('optic','reflex'))zubehoer.push('Reflexvisier')
  if(hat('barrel','precision'))zubehoer.push('Präzisionslauf')
@@ -149,7 +168,7 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b4\.(\d)\b/g,'Version4$1').replace(/\b5\.([0-2])\b/g,'Version5$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b4\.(\d)\b/g,'Version4$1').replace(/\b5\.([0-7])\b/g,'Version5$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))

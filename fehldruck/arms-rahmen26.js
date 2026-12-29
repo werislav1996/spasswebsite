@@ -228,7 +228,9 @@ function schwer(g,id){
   for(const z of [-527,-451,-115,-16,378])barrel(g,iron,25,z,65,17)
  }else{
   barrel(g,iron,43,-304,103,141)
-  barrel(g,coal,43,-279,112,23)
+  // Der obere Rand muss unter der Sichtachse bei y=153 bleiben.
+  barrel(g,coal,43,-279,105,23)
+  for(const s of seiten)rod(g,iron,[s*66,116,-279],[s*87,82,-279],12)
   huelse(g,blau,-276,116,24,117,92)
   bruecke(g,steel,-271,93,-36,96,161,5)
   huelse(g,iron,-272,94,-36,154,16)

@@ -8,6 +8,7 @@ import {auswahl29a} from './werkstatt-29a.js'
 import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {schalen35,schulter35,umbau35} from './werkstatt-formen35.js'
 import {rahmen46} from './werkstatt-46.js'
+import {rahmen56,schaefte56} from './werkstatt-56.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 export {neu63}
 // Profile der 47 spielbaren Modelle. Das erste Teil jedes Schaftprofils
@@ -40,6 +41,8 @@ for(const [teil,ids] of Object.entries({
 for(const [teil,ids] of Object.entries(schaefte26))
  for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
 for(const id of Object.keys(umbau35))schaefte[id]=[...schaefte[id],...Object.keys(schulter35)]
+for(const [teil,ids] of Object.entries(schaefte56))
+ for(const id of ids)schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
 export const schalldaempfer=[...Object.keys(daempferStufe),...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
  'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
@@ -137,6 +140,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
 for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,text]
 for(const [id,key] of Object.entries(umbau35))gehaeuse[id][key]=schalen35[key]
 for(const [id,formen] of Object.entries(rahmen46))Object.assign(gehaeuse[id],formen)
+for(const [id,[k,titel,text]] of Object.entries(rahmen56))gehaeuse[id][k]=[titel,text]
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']

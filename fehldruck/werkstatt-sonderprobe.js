@@ -1,6 +1,8 @@
 import {proben36} from './werkstatt-36.js'
 import {proben47} from './werkstatt-47.js'
-import {freieUmbauten} from './werkstatt-vorschlag.js'
+import {freieUmbauten,vorlage} from './werkstatt-vorschlag.js'
+import {proben55} from './werkstatt-55.js'
+import {klappbar} from './werkstatt-teile.js'
 import {proben32c} from './werkstatt-32c.js'
 import {proben32d} from './werkstatt-32d.js'
 // Position in Modellkoordinaten oder am bewegten Anker des Kit-II-Teils.
@@ -162,7 +164,31 @@ const einsatz={
 }
 export const detailProben={...proben36,...proben32c,...proben32d,
  ...Object.fromEntries(Object.entries(einsatz).map(([id,filme])=>[id,filme[3]]))}
+export function vorlagenproben(id,art){
+ const plan=vorlage(id,art)
+ return plan?sonderproben({id,gehaeuse:'none',...plan.teile}):[]
+}
+function entspricht(g,modern){
+ const teile=vorlage(g.id,modern)?.teile
+ if(!teile||g.gehaeuse!==(teile.gehaeuse??'none'))return false
+ // Klassische Umbauten mit Seriengehäuse sind erst an den weiteren
+ // Teilen zu erkennen. Ein unberührtes Serienmodell bleibt ohne Film.
+ return g.gehaeuse!=='none'||Object.keys(teile).every(k=>g[k]===teile[k])
+}
 export function sonderproben(g){
+ const satz=proben55[g.id]
+ if(satz){
+  const clip=g.gehaeuse==='kitmodern'?satz[2]:entspricht(g,false)?satz[0]:entspricht(g,true)?satz[1]:null
+  if(clip){
+   if(clip.art==='schaft'&&g.schaft&&!klappbar(g.schaft))
+    return [{...clip,name:'Hinteren Anschluss prüfen',art:'inspect',anker:'schaft',pitch:.18}]
+   if(clip.wechsel==='koppeln'&&g.magazine&&g.magazine!=='coupled')
+    return [{...clip,name:'Einzelkasten einsetzen',wechsel:'taktisch'}]
+   if(clip.wechsel==='wechselpaar'&&g.akimbo===false)
+    return [{...clip,name:'Einzelwaffe abziehen',wechsel:'zeitlupe'}]
+   return [clip]
+  }
+ }
  if(feldausruestung[g.id]){
   if(g.gehaeuse==='klassik112')return [feldausruestung[g.id][0]]
   if(g.gehaeuse==='modern112')return [feldausruestung[g.id][1]]

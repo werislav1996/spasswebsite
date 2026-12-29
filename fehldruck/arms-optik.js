@@ -195,6 +195,9 @@ export function visierTeil(a,k){
  if(!o?.bauen)return o;
  const neu=o.bauen();
  bake(neu.g);
+ // Eine Gehäusefassung kann das Glas erst nach der Sichtwahl anlegen.
+ // Sichtbar wird es ausschliesslich durch einrichten oder die Montage.
+ neu.g.visible=false;
  a.sights[k]=neu;
  return neu;
 }

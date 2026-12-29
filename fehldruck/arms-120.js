@@ -102,13 +102,16 @@ export function bau120(a){
   a.off=[-27,-22,-112]
   for(const s of seiten){
    // Durchbrochener Mittelteil mit eigener Biegung an den Wurfarmen.
-   const steg=[[12,-83],[46,-92],[82,-128],[119,-148],[141,-137]]
+   // Das Bogenfenster verläuft rechts der offenen Visierlinie. Pfeil,
+   // Sehne und Exzenter behalten ihre gemeinsame Ausgangsachse.
+   const x=s>0?25:0
+   const steg=[[12,-83,0],[46,-92,x],[82,-128,x],[119,-148,x],[141,-137,0]]
    for(let j=1;j<steg.length;j++){
-    const [h,z]=steg[j-1],[hh,zz]=steg[j]
-    rod(b,gruen,[0,s*h,z],[0,s*hh,zz],15)
+    const [h,z,u]=steg[j-1],[hh,zz,v]=steg[j]
+    rod(b,gruen,[u,s*h,z],[v,s*hh,zz],15)
    }
-   rod(b,iron,[0,s*48,-97],[0,s*109,-97],7)
-   rod(b,iron,[0,s*109,-97],[0,s*138,-135],8)
+   rod(b,iron,[x,s*48,-97],[x,s*109,-97],7)
+   rod(b,iron,[x,s*109,-97],[0,s*138,-135],8)
    for(const x of seiten)rod(b,iron,[x*12,s*127,-143],[x*12,s*303,-62],8)
    const rolle=teil(b,'Exzenter',0,s*304,-61)
    cyl(rolle,coal,0,s*5,0,33,15,0,0,PI/2)

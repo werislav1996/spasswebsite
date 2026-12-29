@@ -53,7 +53,7 @@ for(const id of ids){
    optionen++
   }
   const extra=sonderproben(g)
-  assert.equal(extra.length,Number(stufe==='frei'||String(stufe).startsWith('kit')))
+  assert.equal(extra.length,Number(stufe!=='serie'))
   if(stufe==='frei'){
    assert.deepEqual(treffer('Sonderprobe '+extra[0].name),[id])
    if(id==='snake')assert.equal(extra[0].ort[2],156)

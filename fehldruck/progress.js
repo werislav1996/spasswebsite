@@ -1,3 +1,4 @@
+import {uebertrageFeld53} from './umbau53.js'
 import {stand53} from './spritzer-bestand53.js'
 // Getrennte Schlüssel halten Kampagne, Kapitelwiederholungen und Einsätze unabhängig.
 import {applyWorkshop} from './werkstatt-profil.js'
@@ -100,7 +101,7 @@ export function fresh(op=null,practice=false,rules,carry=[]){
 }
 // Immer ein frisches Exemplar aus dem Werkstattprofil. Die Startausrüstung
 // und die Gegenstände des letzten Kontrollpunkts werden dabei nie angefasst.
-export function schiessstand(id,probe=null){
+export function schiessstand(id,probe=null,feld=null){
  const s=fresh(null,true),w=s.w
  if(!haupt.includes(id)&&!seite.includes(id))throw new RangeError('Unbekanntes Modell')
  if(probe)w.mods=structuredClone(probe)
@@ -108,6 +109,7 @@ export function schiessstand(id,probe=null){
  if(alt&&alt.id!==id)w.rack[alt.id]=alt
  if(probe||alt?.id!==id)w.slots[platz]=applyDefault(w,makeGun(id))
  w.slot=platz
+ if(feld)uebertrageFeld53(w.slots[platz],feld)
  w.optic=w.slots[platz].zoom
  return s
 }

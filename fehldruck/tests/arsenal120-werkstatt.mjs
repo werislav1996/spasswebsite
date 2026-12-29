@@ -41,7 +41,7 @@ for(const id of neu120){
   const g=W.current(schiessstand(id,{[id]:profil}).w)
   assert.equal(g.gehaeuse,profil.config.gehaeuse)
   const vorher=structuredClone(g),extra=sonderproben(g)
-  assert.equal(extra.length,Number(stufe==='frei'||String(stufe).startsWith('kit')))
+  assert.equal(extra.length,1)
   for(const {art,wechsel} of [{art:'shot'},{art:'reload'},{art:'aim'},{art:'inspect'},{art:'install'},...extra]){
    const film=vorfuehrung(g,profil,art,wechsel)
    const {marken}=film.ablauf()

@@ -5,6 +5,12 @@ import {klarsichtMagazin} from './arms-serie.js'
 import {wechselMarken} from './arms-zeit.js'
 
 const klar={
+ // Der vierte Wert ist der Einsteckweg ab Griffboden. Er verlängert
+ // nur den verdeckten Teil des Kastens, nicht den Weg der Stützhand.
+ pistol:[133,38,14,94],compact:[121,36,14,94],eagle:[142,45,17,94],
+ p08:[109,34,13,68],p210:[105,34,13,68],m1911:[107,35,13,68],m92:[128,36,14,68],
+ g18:[145,36,13],b93:[143,38,14],mp7:[151,41,15],mp9:[145,42,15,68],fmg9:[138,42,15,68],
+ stgw57:[154,75,21],bren:[184,78,21],s18:[119,137,28],
  corner:[123,47,14.5],sticky:[128,77,26.5],
  gyrojet:[43,42,13],fg42:[134,82,17.5],ash12:[111,89,20.5],f2000:[179,71,20.5],
  uzi:[164,36,16],rotation:[144,79,21],
@@ -54,9 +60,23 @@ function kasten(g,a,n,k,witness){
  // Der schräge Schacht der AN-94 bleibt bei allen Kastenformen erhalten.
  if(id==='an94'&&['clear','curve'].includes(k))g.rotation.z=.11
  if(k==='clear'&&klar[id]){
-  const [h,d,b]=klar[id]
-  g.userData.plakette=[-(b+3)*side,-h+16,0,-side*Math.PI/2]
-  return klarsichtMagazin(g,a,n,h,d,b)
+  const [h,d,b,oben=0]=klar[id]
+  if(id==='bren'||id==='s18'){
+   // Die Bren wird von oben und die S18 seitlich bestückt. Auch die
+   // Hand und die Sortenmarke drehen um denselben Einsteckpunkt.
+   const f=group(g)
+   f.name=id==='bren'?'Obermagazin':'Seitenzuführung'
+   f.rotation.z=id==='bren'?Math.PI:-Math.PI/2
+   const [x,y,z]=klarsichtMagazin(f,a,n,h,d,b)
+   g.userData.plakette=id==='bren'?[-side*(b+3),h-16,0,-side*Math.PI/2]:[-h-7,0,0,-Math.PI/2]
+   return id==='bren'?[x,-y,z]:[y,-x,z]
+  }
+  if(!oben)return klarsichtMagazin(g,a,n,h,d,b)
+  const f=group(g,0,oben,0)
+  f.name='Einsteckkasten'
+  const [x,,z]=klarsichtMagazin(f,a,n,h,d,b)
+  g.userData.plakette=[-(b+3)*side,oben-h+16,0,-side*Math.PI/2]
+  return [x,(oben-h)*.67,z]
  }
  if(id==='tkb059')return // Der Dreifachblock hat drei eigene Zubringer.
  const rund=k==='curve'

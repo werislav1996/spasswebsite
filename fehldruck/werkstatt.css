@@ -27,6 +27,13 @@
 #bench #benchZoom{width:62%;min-height:38px;margin:0;touch-action:pan-y}
 #bench .benchForm label{display:grid;gap:4px}
 #benchParts{display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#benchFeld{border-block:2px solid var(--ink);padding:6px 0}
+#benchFeld summary{cursor:pointer;font:21px/1.2 Block,sans-serif;padding:5px 0}
+#benchFeld p,#benchFeldInfo{font:14px/1.35 Text,sans-serif;margin:5px 0}
+#benchFeldWahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:5px}
+#benchFeldWahl button{font-size:17px;overflow-wrap:anywhere;padding:6px}
+#benchFeldWahl button[aria-pressed=true]{background:#206054}
+#benchFeldInfo{display:block;color:#973728}
 #bench .integriert select:disabled{color:#37413a;opacity:1;background:#eee9d8}
 #bench .integriert::before{content:"";display:inline-block;width:14px;height:16px;margin-right:5px;vertical-align:-2px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M4 8V6a4 4 0 0 1 8 0v2' fill='none' stroke='%2337413a' stroke-width='2'/%3E%3Crect x='1' y='7' width='14' height='10' rx='2' fill='%2337413a'/%3E%3C/svg%3E")}
 #bench .teilSperre{display:block;border-left:3px solid #a42724;padding:2px 8px;color:#81201d;font:700 13px/1.28 Text,sans-serif}

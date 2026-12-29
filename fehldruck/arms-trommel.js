@@ -7,6 +7,8 @@ import {behalten,menge} from './arms-ladung.js';
 const beidseits=[-1,1];
 // Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
 const form={
+ wa2000:[-96,46,73,0x4f433b,0xc3935c],m95:[-116,57,110,0x434e59,0x8b9da7],
+ gyrojet:[-67,44,48,0x394b58,0xb6996d],
  intervention:[-108,58,112,0x394b58,0xb79969],m2:[-104,88,148,0x526048,brass],
  chronos:[-71,39,47,0x384655,0x6ceefa],
  p08:[-57,40,46],m1911:[-55,38,45],m92:[-62,43,49],p210:[-53,38,43],
@@ -35,8 +37,9 @@ const form={
 };
 // Nur die quer eingebauten Rollen zeigen den Deckel zur freien Hand.
 // Alle anderen nutzen die Laufachse und ihren eigenen Greifpunkt am Rand.
-const laengsachse=new Set(['chronos','fern','intervention','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
+const laengsachse=new Set(['wa2000','m95','gyrojet','chronos','fern','intervention','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
 const schacht={
+ wa2000:[42,75],m95:[56,115],gyrojet:[26,42],
  intervention:[45,116],m2:[0,0],
  chronos:[31,42,4],
  pkm:[0,0],m1919:[0,0],mag58:[0,0],
@@ -144,6 +147,9 @@ export function querrolle(g,a,n){
 // Zwei Rollen mit gemeinsamem Zubringer. Die Grösse berücksichtigt
 // Griff, Magazinsitz und Stützhand des jeweiligen Modells.
 const haelften={
+ fmg9:[-89,37,45],mac10:[-84,41,47],vz61:[-83,37,44],m92:[-75,36,44],
+ vss:[-96,43,54],sg550sn:[-107,48,73],rifle:[-83,39,66],fern:[-91,42,71],
+ m82:[-109,56,103],intervention:[-115,53,112],
  svd:[-109,48,74],
  mp9:[-114,39,48],b93:[-149,37,44],ash12:[-125,56,88],f2000:[-111,49,70],
  ppsh:[-90,43,53],thompson:[-87,44,53],mp40:[-93,43,52],

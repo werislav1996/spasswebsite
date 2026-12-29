@@ -354,7 +354,9 @@ function closeDispatch(r,e,t){
 // Getauschte Waffen behalten Aufsätze, Verschluss und beide Ladestände.
 // Der Katalog von benchModel teilt die Geometrien mit der Werkstatt.
 export function modellnummer(w,g){
- const mod=w.mods?.[g.id]
+ const mod=w.mods?.[g.id],b=g.bau53
+ const feld=b?[+!!b.seite,+!!b.mess,b.form||0,+!!b.stativ,+!!b.waerme,b.zoom,
+   +!!b.gurt,+!!b.impuls,b.rohre?.join(','),b.rohre?g.count%4:''].join('/'):''
  // Auch bei gleicher Füllhöhe kann der nächste Fund eine andere Sorte tragen.
  const sorten=g.ksg&&(g.zubehoer==='rohre'||g.beschlag==='modus')?
    [g.ksg.zu,...g.ksg.rohre.map(r=>r.join(','))].join('/') :
@@ -370,7 +372,7 @@ export function modellnummer(w,g){
   g.zubehoer==='etui'||g.beschlag==='etui'||g.zubehoer==='halter'||g.beschlag==='halter'?Math.min(10,reserveOf(g,g.selected??'normal')):0,
   g.extra==='quiver'||g.extra==='holder'?Math.min(g.id==='lever'?5:3,halterVorrat(g)):0,g.chamber,g.chambers?.join(','),
   g.schrot,g.zweitMag,!!g.reserve,g.ksg?.aktiv,g.ksg?.rohre.map(r=>r.length).join(','),
-  g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot,sorten].join('|')
+  g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot,sorten,feld,g.salven142].join('|')
 }
 export function abgelegt(w,g){
  const mods={...w.mods?.[g.id],variant:variantFor(w,g)}

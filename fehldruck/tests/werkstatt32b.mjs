@@ -21,9 +21,19 @@ for(const id of neu12)for(const stufe of ['kitmodern','kittaktik']){
  const p=entwurf(id,null,stufe),g=W.current(schiessstand(id,{[id]:p}).w)
  assert.equal(kitVersion(id),'3.2b')
  const vorher=structuredClone(g)
- const [probe,...weitere]=sonderproben(g)
+ const [angebot,...weitere]=sonderproben(g)
  assert.equal(weitere.length,0)
- namen.add(probe.name)
+ namen.add(angebot.name)
+ // Ab 5.5 hat Kit I eine eigene Vorführung. Den ursprünglichen
+ // Mechaniktest weiterhin mit beiden Ausstattungen ausführen.
+ const probe=sonderproben({id,gehaeuse:'kittaktik',detail:'plus'})[0]
+ if(stufe==='kitmodern'){
+  assert.notEqual(angebot.name,probe.name)
+  const neu=vorfuehrung(g,p,angebot.art,angebot.wechsel)
+  const ende=structuredClone(neu.zeige(neu.dauer))
+  assert(neu.ablauf().marken.length,id)
+  assert.deepEqual(neu.zeige(neu.dauer),ende,id+' eigener Rücklauf')
+ }
  const film=vorfuehrung(g,p,probe.art,probe.wechsel)
  const {anfang,marken,auswurf}=film.ablauf()
  const start=W.current(anfang.w),ende=W.current(film.zeige(film.dauer).w)
@@ -137,5 +147,5 @@ for(const n of [0,1,2]){
  assert.equal(felder().length,0)
  assert.equal(p.cases().length,n+1)
 }
-assert.equal(namen.size,12)
-console.log('12 Sonderproben in beiden Kitstufen mit Rücklauf und Füllständen geprüft')
+assert.equal(namen.size,24)
+console.log('24 Sonderproben in beiden Kitstufen mit Rücklauf und Füllständen geprüft')

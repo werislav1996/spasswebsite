@@ -9,6 +9,8 @@ import {neu136} from '../arsenal136.js'
 import {neu138} from '../arsenal138.js'
 import {neu142} from '../arsenal142.js'
 import {konturen52} from '../werkstatt-52.js'
+import {konturen54} from '../werkstatt-54.js'
+import {rahmen56} from '../werkstatt-56.js'
 import {rahmen46} from '../werkstatt-46.js'
 import {neu128} from '../arsenal128.js'
 import {umbau35} from '../werkstatt-formen35.js'
@@ -38,8 +40,10 @@ for(const id of auswahl){
  const neu=neu128.includes(id)||neu136.includes(id)||neu138.includes(id)||neu142.includes(id)||konturen52.includes(id)
  const schalen45=Object.keys(formen45).filter(key=>formen45[key][id])
  const rahmen=neu?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id],...schalen45,...Object.keys(rahmen46[id]??{})].filter(Boolean)
+ if(konturen54.includes(id)&&!rahmen.includes('kitmodern'))rahmen.push('kitmodern')
+ if(rahmen56[id]&&!rahmen.includes(rahmen56[id][0]))rahmen.push(rahmen56[id][0])
  for(const gehaeuse of rahmen){
-  const alleStuetzen=neu||schalen45.includes(gehaeuse)||!!rahmen46[id]?.[gehaeuse]
+  const alleStuetzen=neu||gehaeuse===rahmen56[id]?.[0]||schalen45.includes(gehaeuse)||!!rahmen46[id]?.[gehaeuse]
   const grund=wahl(config({id}),'gehaeuse',gehaeuse)
   for(const barrel of optionen(grund,'barrel')){
    const b=wahl(grund,'barrel',barrel)

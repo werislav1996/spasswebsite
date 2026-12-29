@@ -66,11 +66,39 @@ def pruefen(browser, url, mobil):
             p.set_viewport_size(dict(width=1280, height=840))
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
+                             ('5.3', 74), ('5.4', 82), ('Sonderprobe 5.5', 142), ('5.6', 71),
+                             ('5.7', 142), ('Feldteile', 71), ('Kantenstütze', 56),
                              ('Sonderprobe Drucknadel', 1), ('', 142)]:
             p.fill('#benchSearch', wort)
             treffer = p.locator('#benchGun option').count()
             assert treffer == anzahl, (wort, treffer, fehler)
         print(geraet, 'Suche OK', flush=True)
+        p.select_option('#benchGun', 'sg550')
+        klick('#benchFeld summary')
+        for teil in ('bauStativ', 'bauMess'):
+            feld = f'#benchFeldWahl [data-feld={teil}]'
+            klick(feld)
+            assert p.get_attribute(feld, 'aria-pressed') == 'true', (teil, fehler)
+        p.select_option('#benchGun', 'metalstorm')
+        p.select_option('#benchParts [data-part=magazine]', 'clear')
+        vorher = p.evaluate('JSON.stringify(localStorage)')
+        klick('#benchFeldWahl [data-feld=bauRohr0]')
+        assert p.is_visible('#benchFeldWahl [data-feld=bauSerie]'), (p.text_content('#benchFeldInfo'), fehler)
+        assert p.evaluate('JSON.stringify(localStorage)') == vorher
+        assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1')
+        klick('#benchClips [data-clip=shot]')
+        assert p.is_visible('#benchTransport')
+        klick('#benchClips [data-clip=model]')
+        klick('#benchFeldWahl [data-feld=reset]')
+        assert not p.is_visible('#benchFeldWahl [data-feld=bauSerie]')
+        p.select_option('#benchGun', 'sg550')
+        assert p.get_attribute('#benchFeldWahl [data-feld=bauStativ]', 'aria-pressed') == 'true'
+        klick('#benchFeld summary')
+        p.select_option('#benchGun', 'vss')
+        p.select_option('#benchParts [data-part=gehaeuse]', 'heck56')
+        p.select_option('#benchParts [data-part=magazine]', 'twin')
+        assert p.input_value('#benchParts [data-part=gehaeuse]') == 'heck56'
+        print(geraet, 'Feldteile und Bullpup OK', flush=True)
         for id, teil, wert, klassik, modern in [
                 ('steinwaechter', 'magazine', 'beltDrum', 'Gurt', 'Stativ'),
                 ('gletscher', 'zubehoer', 'spalt50', 'Tank', 'Drucknadel'),
