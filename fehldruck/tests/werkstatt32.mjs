@@ -27,7 +27,8 @@ for(const id of ['double','lever']){
   const bild=benchModel(id,auswahl),teil=sichtbar(bild,name)
   // Der Befestigungspunkt muss am Kasten oder auf dem langen Schaft sitzen.
   // Die beiden Baikal-Schlaufen bleiben zusammen, auch bei nur einer Patrone.
-  const kurz=['none','light','stumpf'].includes(schaft)
+  // Draht- und Teleskopschaft laufen beim Einfahren unter dem Halter durch.
+  const kurz=['none','light','stumpf','draht','telescopic'].includes(schaft)
   assert(kurz?teil.position.z<0:teil.position.z>100,id+' '+schaft)
   const label=[id,gehaeuse,schaft].join(' '),schlaufen=doppelt?[[0,-10],[34,-10]]:[[-30,0],[-14,0],[2,0],[18,0],[34,0]]
   kontakt(bild,teil,label,schlaufen)
@@ -76,6 +77,11 @@ for(const id of ['double','lever']){
   for(const t of [.45,.65,.85,.93,.99,1,1.1]){
    p.phase(r,t)
    pruefen()
+   if(doppelt&&t===.45){
+    // Nach der Entnahme berühren die Finger die erste neue Hülse.
+    const huelse=sichtbar(p.b,'Schrotladung--1')
+    assert(lokal(hand('L'),huelse).distanceTo(new V(0,0,28))<35,label+' Hand ohne Patronenkontakt')
+   }
    if(t>=.93)assert.equal(belegung(p.b,id),0,label+' bei '+t)
   }
   assert.equal(p.count(),bestand)
@@ -138,7 +144,7 @@ function kontakt(bild,teil,label,schlaufen){
   const start=new V(x,y,z),richtung=new V()
   start[achse]=400*seite
   richtung[achse]=-seite
-  return oberflaeche(bild,teile,start,richtung)[achse]
+  return oberflaeche(bild,teile,start,richtung,label+' · '+(seite<0?'Grundkörper':'Anbau')+' bei '+start.toArray().join('/'))[achse]
  }
  // Am Griff beidseits der Mittelnaht messen. Direkt auf der Kante
  // kann ein Strahl durch die Rundung der Weltmatrix beide Flächen verfehlen.
@@ -148,10 +154,10 @@ function kontakt(bild,teil,label,schlaufen){
   assert(b>=a-.1,label+' Spalt '+(a-b))
  }
 }
-function oberflaeche(basis,teile,start,richtung){
+function oberflaeche(basis,teile,start,richtung,label=basis.name){
  const strahl=new THREE.Raycaster(basis.localToWorld(start),richtung.transformDirection(basis.matrixWorld))
  const hit=strahl.intersectObjects(teile,false)[0]
- assert(hit,basis.name+' ohne Kontaktfläche')
+ assert(hit,label+' ohne Kontaktfläche')
  return basis.worldToLocal(hit.point)
 }
 // Zwei Sättel, vier Gleitstifte. Nur die unmittelbar am jeweiligen

@@ -279,6 +279,7 @@ export function rahmenMG29(q,a,key){
   for(const [k,{mag}] of Object.entries(satz)){
    // Der flache Speichenkranz und der offene Sichelrücken haben
    // eine eigene Einfassung. Die alten Deckplatten würden sie verdecken.
+   if(k==='spiral85'||k==='sichel85')continue
    if(k==='light'&&(id==='lewis'||id==='dp27')||k==='curve'&&id==='bren')continue
    const n=capacity({id,magazine:k})
    if(['m60','pkm','m1919','mag58'].includes(id))kasten(a,f,mag,k,n)

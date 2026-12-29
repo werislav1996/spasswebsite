@@ -468,6 +468,7 @@ function deckel(f){
 }
 function gurtkasten(f,m,k,n){
  const {a,c,t,akzent}=f
+ if(k==='spiral85')return
  if(a.id==='mg34'&&k==='standard'||a.id==='rpd'){
   trommel(f,m,a.id==='mg34'?63:82)
   return
@@ -541,7 +542,8 @@ function mg(f){
   if(a.id==='lewis')for(let j=0;j<4;j++)barrel(q,j===2?akzent:iron,a.height,v+17+j*25,52,9)
  }else if(a.id==='chauchat'){
   // Den offenen Halbmond nur an den äusseren Kanten einfassen.
-  magazine(f,m=>{
+  magazine(f,(m,k)=>{
+   if(k==='sichel85')return
    const p=beweglich(f,m,'Bogenschutz')
    for(const s of seiten)for(let i=0;i<14;i++){
     const u=i*.158

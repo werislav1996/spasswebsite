@@ -9,6 +9,57 @@ from playwright.sync_api import sync_playwright
 from browser import GAME, Handler
 
 
+def paket87(p, klick, fehler):
+    for wort, n in [('8.3', 8), ('8.4', 5), ('8.5', 12), ('8.6', 98), ('8.7', 142),
+                    ('Sonderprobe Rücklauf über der geschlossenen Vollschale', 1),
+                    ('Sonderprobe Zweite Ladehilfe über dem Rippenkasten', 1),
+                    ('Spiraltrommel', 1), ('', 142)]:
+        p.fill('#benchSearch', wort)
+        assert p.locator('#benchGun option').count() == n, (wort, fehler)
+
+    def teil(k, wert):
+        feld = f'#benchParts [data-part={k}]'
+        p.select_option(feld, wert)
+        assert p.input_value(feld) == wert, (k, wert, fehler)
+
+    p.select_option('#benchGun', 'sw500')
+    teil('gehaeuse', 'frei29')
+    teil('akimbo', 'true')
+    assert not fehler, fehler
+    klick('#benchClips [data-clip=reload]')
+    klick('#benchPaar')
+    p.locator('#benchTime').press('Home')
+    klick('#benchNachher')
+    assert p.get_attribute('#benchCanvas', 'data-kamera') == 'paar'
+    klick('#benchClips [data-clip=model]')
+    teil('akimbo', 'false')
+    print('Kammerbrücke und Paarwechsel OK', flush=True)
+    for id, key, wert in [('m92', 'gehaeuse', 'schale84'), ('m95', 'gehaeuse', 'gitter80'),
+                          ('w1887', 'gehaeuse', 'bogen85'), ('k31', 'magazine', 'rippe85'),
+                          ('rpd', 'magazine', 'spiral85'), ('mp5', 'magazine', 'twin')]:
+        p.select_option('#benchGun', id)
+        teil(key, wert)
+        if id == 'm92':
+            teil('schaft', 'klapp84')
+            teil('geklappt', 'true')
+        if id == 'w1887':
+            teil('vorderschaft', 'tulpe85')
+        klick(f'#benchProben [data-probe86={wert}]')
+        p.locator('#benchTime').press('Home')
+        klick('#benchNachher')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'detail', (id, fehler)
+        assert p.is_visible('#benchHaende')
+        zeit = p.input_value('#benchTime')
+        for _ in range(2):
+            klick('#benchHaende')
+            assert p.input_value('#benchTime') == zeit
+        klick('#benchClips [data-clip=model]')
+        assert p.input_value(f'#benchParts [data-part={key}]') == wert, (id, fehler)
+        assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1'), id
+        assert not fehler, fehler
+        print(id, wert, 'OK', flush=True)
+
+
 def pruefen(browser, url, mobil):
     geraet = 'Touch' if mobil else 'Desktop'
     ctx = browser.new_context(viewport=dict(width=760, height=510),
@@ -68,6 +119,11 @@ def pruefen(browser, url, mobil):
             ctx.new_cdp_session(p).send('Emulation.setCPUThrottlingRate', {'rate': 4})
         else:
             p.set_viewport_size(dict(width=1280, height=840))
+        if '--aktuell' in argv:
+            paket87(p, klick, fehler)
+            assert not fehler, fehler
+            print(geraet, 'Werkstatt 8.3 bis 8.7 OK', flush=True)
+            return
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
                              ('5.3', 74), ('5.4', 82), ('Sonderprobe 5.5', 142), ('5.6', 71),
@@ -259,6 +315,7 @@ def pruefen(browser, url, mobil):
             assert s['frames'] > 10 and s['calls'] > 0 and s['triangles'] > 0, s
             assert 0 < s['pixel'] <= 1024 and s['starr'] > 0, s
             print(geraet, 'WebGL', s, flush=True)
+        paket87(p, klick, fehler)
         assert not fehler, fehler
         print(geraet, 'OK', flush=True)
     finally:
@@ -271,7 +328,7 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),
                                      args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         try:
-            for mode in argv[1:] or ['desktop', 'touch']:
+            for mode in [a for a in argv[1:] if a != '--aktuell'] or ['desktop', 'touch']:
                 assert mode in ('desktop', 'touch')
                 pruefen(browser, f'http://127.0.0.1:{srv.server_port}/fehldruck/', mode == 'touch')
         finally:

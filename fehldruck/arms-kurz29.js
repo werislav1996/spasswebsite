@@ -524,7 +524,9 @@ function zeigen(a,g,f,v,w){
   }
   f.punkte.forEach((p,i)=>p.visible=i<Math.min(punkte,rest))
  }
- if(f.fuenf)f.fuenf.forEach((p,i)=>p.position.y=g.chambers[i]==='live'?0:-5)
+ // Vor dem ersten Ziehen hat die linke Waffe noch keine Kammerfolge.
+ // In der Vorschau sind diese Stifte unten. Danach zählt jede Kammer für sich.
+ if(f.fuenf)f.fuenf.forEach((p,i)=>p.position.y=g.chambers?.[i]==='live'?0:-5)
  if(f.kammern)f.kammern.forEach(({geladen,leer},i)=>{
   geladen.visible=i<rest&&a.neu.kammern[i].visible
   leer.visible=i>=rest&&i<rest+g.spent

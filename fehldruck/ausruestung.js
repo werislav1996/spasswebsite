@@ -1,3 +1,4 @@
+import {magazine85} from './werkstatt-85.js'
 import {magazine80} from './werkstatt-80.js'
 import {magazine75} from './werkstatt-75.js'
 import {magazine71} from './werkstatt-71.js'
@@ -145,13 +146,14 @@ for(const [key,liste] of Object.entries(magazine56))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
 for(const [key,liste] of Object.entries(magazine61))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
-for(const katalog of [magazine71,magazine75,magazine80])for(const [id,[k,n]] of Object.entries(katalog))
+for(const katalog of [magazine71,magazine75,magazine80,magazine85])for(const [id,[k,n]] of Object.entries(katalog))
  magazin[id]={...magazin[id],[k]:n}
 magazin.xm25={...magazin.xm25,[teile66.xm25.magazine]:7}
 // Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
 magazin.uzi.clear=magazin.uzi.standard
 magazin.rotation.clear=magazin.rotation.box
 const kitKasten=(id,k)=>k==='clear'&&(id==='uzi'||id==='rotation')
+export const magazinformen=id=>Object.keys(magazin[id]??{})
 export function capacity(g,variant=null){
  const m=magazin[g.id],key=g.magazine??'standard'
  return m&&Object.hasOwn(m,key)?m[key]:0
@@ -599,6 +601,7 @@ export function groups(g,variant=g.variant??null){
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(magazine85[id]?.[0]===key)return o(key,magazine85[id][2]+' · '+n,magazine85[id][3])
    if(magazine80[id]?.[0]===key)return o(key,magazine80[id][2]+' · '+n,magazine80[id][3])
    if(magazine75[id]?.[0]===key)return o(key,magazine75[id][2]+' · '+n,magazine75[id][3])
    if(magazine71[id]?.[0]===key)return o(key,magazine71[id][2]+' · '+n,magazine71[id][3])

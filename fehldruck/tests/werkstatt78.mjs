@@ -8,72 +8,13 @@ import {modelle} from '../werkstatt-suche.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {schiessstand} from '../progress.js'
 import {current} from '../weapons.js'
-import {laufspitze} from '../muendungsbild.js'
+import {paarpruefung} from './werkstatt-paargeometrie.mjs'
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
 const {createArms,benchModel}=await import('../arms.js')
 const rig=createArms({vorladen:false}),renderer={domElement:{width:854,height:480},compile(){}}
-const {Box3,Ray,Raycaster,Vector3:V}=THREE
-const ray=new Raycaster(),fehler=new Set(),richtung=new V()
+const fehler=new Set(),test=paarpruefung(fehler)
 const ids=process.argv.length>2?process.argv.slice(2):modelle.filter(canPair)
-let aufbauten=0,serien=0,bilder=0,achsen=0
-const dir=new V(),pos=new V(),strahl=new Ray()
-function flaechen(m,box){
- const g=m.geometry,arr=[]
- const {position,paint}=g.attributes
- for(let i=0;i<Math.min(g.index.count,g.drawRange.count);i+=3){
-  if(paint.array[4*g.index.getX(i)+3]>15)continue
-  const q=[0,1,2].map(j=>new V().fromBufferAttribute(position,g.index.getX(i+j)).applyMatrix4(m.matrixWorld))
-  const b=new Box3().setFromPoints(q)
-  if(box.intersectsBox(b))arr.push({q,b})
- }
- return arr
-}
-function seite(q,d){
- for(let j=0;j<3;j++){
-  dir.subVectors(q[(j+1)%3],q[j])
-  const n=dir.length()
-  if(n<.001)continue
-  strahl.set(q[j],dir.normalize())
-  if(strahl.intersectTriangle(...d,false,pos)){
-   const t=pos.distanceTo(q[j])
-   if(t>.001&&t<n-.001)return true
-  }
- }
- return false
-}
-function schnitt(l,r){
- const schnittbox=l.box.clone().intersect(r.box)
- const rechts=flaechen(r.obj,schnittbox)
- for(const a of flaechen(l.obj,schnittbox))for(const b of rechts){
-  if(!a.b.intersectsBox(b.b))continue
-  if(seite(a.q,b.q)||seite(b.q,a.q))return true
- }
- return false
-}
-function flugbahn(a,b,name){
- const teile=[]
- b.body.traverseVisible(o=>{
-  if(o.geometry?.attributes.paint&&!o.material.defines?.INK)teile.push(o)
- })
- ray.set(a.body.localToWorld(laufspitze(a,0)),a.body.getWorldDirection(richtung).negate())
- if(ray.intersectObjects(teile,false).length)fehler.add(name+' Schussachse')
- achsen++
- return teile.map(obj=>{
-  const g=obj.geometry
-  if(!g.boundingBox)g.computeBoundingBox()
-  return {obj,box:g.boundingBox.clone().applyMatrix4(obj.matrixWorld)}
- })
-}
-function abstand(links,rechts,name){
- const rand=Math.max(...links.map(a=>a.box.max.x))
- for(const r of rechts){
-  if(r.box.min.x>=rand)continue
-  for(const l of links)if(l.box.intersectsBox(r.box)&&schnitt(l,r)){
-   fehler.add(name+' '+l.obj.parent.name+' / '+r.obj.parent.name)
-   return
-  }
- }
-}
+let aufbauten=0,serien=0,bilder=0
 const optionen={
  lang:{barrel:['long','sdLong','heavy'],muzzle:['suppressor','linear'],magazine:['twin','drum','compactDrum','long','extra'],schaft:['bogen75','draht','wood'],laser:['combo','on']},
  kurz:{barrel:['short','sdShort'],magazine:['stick','clear','curve','long'],schaft:['none','stumpf'],laser:['combo','on']}
@@ -107,7 +48,7 @@ for(const id of ids){
      if(serie)assert(l.body.visible&&r.body.visible&&s.w.aim>.95,id)
      if(!r.body.visible||!l.body.visible)continue
      const name=[id,mode,art,u,hoch?'hoch':'quer'].join('/')
-     abstand(flugbahn(r,l,name),flugbahn(l,r,name),name)
+     test.inHand(r,l,name)
     }
    }
   }
@@ -116,16 +57,6 @@ for(const id of ids){
 // Auf der Werkbank bleiben beide Exemplare auch mit den breiten
 // Magazinvarianten beim Drehen zusammen in derselben Gruppe.
 let ablagen=0
-function flaeche(obj){
- const t=[]
- obj.traverseVisible(o=>{
-  if(o.geometry?.attributes.paint&&!o.material.defines?.INK){
-   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
-   t.push({obj:o,box:o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)})
-  }
- })
- return t
-}
 for(const id of ids){
  const b={id,...config({id})},p={id,...waehleTeil(b,'akimbo',true)}
  const mags=groups(p).find(h=>h.key==='magazine')?.options??[{value:p.magazine}]
@@ -134,12 +65,10 @@ for(const id of ids){
   const c=p.magazine===value?config(p):waehleTeil(p,'magazine',value)
   if(!c.akimbo||!validConfig(b,null,c)||c.magazine!==value)continue
   const q=benchModel(id,{config:c})
-  q.updateMatrixWorld(true)
-  const [r,l]=q.children
-  abstand(flaeche(l),flaeche(r),id+'/'+value)
+  test.aufBank(q,id+'/'+value)
   ablagen++
  }
 }
-console.log({paare:ids.length,ablagen,serien,aufbauten,bilder,achsen,fehler:[...fehler].slice(0,20),anzahl:fehler.size})
+console.log({paare:ids.length,ablagen,serien,aufbauten,bilder,achsen:test.achsen,fehler:[...fehler].slice(0,20),anzahl:fehler.size})
 if(process.argv.length===2)assert(ids.length===43&&serien>=164&&ablagen>=175&&bilder>10000)
 assert.equal(fehler.size,0)

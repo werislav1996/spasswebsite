@@ -1,3 +1,7 @@
+import {rahmen84} from './werkstatt-84.js'
+import {karabiner84} from './arms-umbau84.js'
+import {rahmen85} from './werkstatt-85.js'
+import {rahmenModell85} from './arms-umbau85.js'
 import {rahmen80,heck80} from './werkstatt-80.js'
 import {bau80} from './arms-umbau80.js'
 import {schacht68} from './arms-schacht68.js'
@@ -220,7 +224,9 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(rahmen80[id]?.[0]===key)bau80(gruppe,a)
+  if(rahmen85[id]?.[0]===key)rahmenModell85(gruppe,a)
+  else if(rahmen84[id]?.[0]===key)karabiner84(gruppe,a)
+  else if(rahmen80[id]?.[0]===key)bau80(gruppe,a)
   else if(rahmen70[id]?.[0]===key){
    if(id!=='striker')grundform(gruppe,a,'kurzrahmen')
    gehaeuse70(gruppe,a)

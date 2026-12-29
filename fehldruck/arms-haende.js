@@ -1,3 +1,4 @@
+import {nachgriff86,druck86} from './arms-nachgriff86.js'
 import {einschiebbar} from './werkstatt-teile.js'
 import {join} from './arms-mesh.js'
 import {imHeck} from './arms-rahmen.js'
@@ -307,8 +308,13 @@ export function handarbeit(a,v,main,off,freieHand,track){
  if(a.neu?.serie142)finger142(a,v,main,off)
  if(v.fassen60||v.tasten60)rahmenhand60(a,v,off,track)
  finger65(v,main,off)
- if(m)umgreifen(a,v,off,m)
- else finger76(a,v,main,off)
+ if(m){
+  umgreifen(a,v,off,m)
+  nachgriff86(a,v,off,m)
+ }else{
+  finger76(a,v,main,off)
+  if(!view.menu&&!view.install&&!view.strike)druck86(a,v,off)
+ }
 }
 
 const ende=new globalThis.THREE.Vector3()

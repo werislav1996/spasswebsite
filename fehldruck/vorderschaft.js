@@ -1,6 +1,7 @@
 // Feste Aufnahmen in Modellkoordinaten ab dem Hauptgriff. Die beiden
 // Längsmasse folgen beim Umbau derselben Kontur wie die Stützhand.
 // Anfang, Ende, halbe Breite, Unterkante, Oberkante und passende Formen.
+import {vorne85,vorderteile85} from './werkstatt-85.js'
 import {vorne79,vorderteile79} from './werkstatt-79.js'
 import {vorne74,vorderteile74} from './werkstatt-74.js'
 import {vorne70,profile70} from './werkstatt-70.js'
@@ -58,11 +59,12 @@ for(const [id,m] of Object.entries(vorne74)){
  aufnahmen[id]=[...m.slice(0,5),[...vorher,...m[5]]]
 }
 aufnahmen.nitro=[154,404,35,-30,5,[]]
-for(const [id,teile] of Object.entries(vorne79)){
+for(const [id,teile] of [...Object.entries(vorne79),...Object.entries(vorne85)]){
  const profil=aufnahmen[id]
  profil[5]=[...profil[5],...teile]
 }
 export const vorderteile={
+ ...vorderteile85,
  ...vorderteile79,
  ...vorderteile74,
  ...profile70,

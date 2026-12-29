@@ -69,6 +69,7 @@ export function player(el,{arms,audio,options},repaint){
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
    if(probe.fahrt76)b.dataset.probe76=g.id
+   if(probe.fahrt86)b.dataset.probe86=probe.teil86
    if(probe.fahrt81)b.dataset.probe81=probe.montage81??g.id
    b.textContent=probe.name
    b.onclick=()=>auswahl(probe.art,false,probe.wechsel,probe)

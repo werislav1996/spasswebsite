@@ -2,7 +2,7 @@
 // des Lichtmoduls und der Laufgruppe in Kamerakoordinaten bestimmen.
 // Der Griff folgt dem versetzten Modell erst danach, auch links.
 const ort=new globalThis.THREE.Vector3()
-export function paarabstand78(a,view,front,loading,hold){
+export function paarabstand78(a,g,view,front,loading,hold){
  if(view.menu||view.install||view.strike||loading>=1||hold>=1)return
  const {body,side,id}=a
  const x=side*body.position.x
@@ -13,7 +13,8 @@ export function paarabstand78(a,view,front,loading,hold){
  let platz=breite-x-side*spitze.x
  if(a.laser?.visible){
   const modul=ort.copy(a.points.laser.position).applyQuaternion(body.quaternion)
-  const radius=id==='hs10'?32:a.leuchte.visible?24:18
+  // Die aufgeklappte Staubkappe ragt über den Reflektorring hinaus.
+  const radius=id==='hs10'?(g.zubehoer==='licht'?51:32):a.leuchte.visible?24:18
   platz=Math.max(platz,radius-x-side*modul.x)
  }
  if(platz<=0)return

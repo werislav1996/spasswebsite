@@ -2,6 +2,8 @@
 // Der Handanschlag bleibt frei für Unterlauf, Zweibein oder Vordergriff.
 import {K,PI,wood,leather,steel,iron,coal,box,cyl,rod,bevel,screw,group,bake,facette} from './arms-mesh.js'
 import {aufnahmen,vorderteile} from './vorderschaft.js'
+import {griff85} from './arms-umbau85.js'
+import {vorderteile85} from './werkstatt-85.js'
 import {griff79} from './arms-umbau79.js'
 import {vorderteile79} from './werkstatt-79.js'
 import {griff74,ruecklauf74} from './arms-umbau74.js'
@@ -41,7 +43,8 @@ function bauen(g,k,m,id){
   bevel(p,coal,0,0,z,2*w+4,2*h+2,14,7)
   for(const s of seiten)screw(p,s*(w+2),0,z,4)
  }
- if(vorderteile79[k])griff79(p,k,w,h,l,id)
+ if(vorderteile85[k])griff85(p,k,w,h,l,id)
+ else if(vorderteile79[k])griff79(p,k,w,h,l,id)
  else if(vorderteile74[k])griff74(p,k,w,h,l,id)
  else if(k==='bogen70'||k==='leiter70')griff70(p,k,w,h,l)
  else if(k==='holz')holzform(p,w,h,l-15)

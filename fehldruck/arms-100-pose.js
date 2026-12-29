@@ -290,6 +290,7 @@ function repetieren(a,g,v,art){
  }
  if(id==='an94'){
   const weg=21*hub(age,0,.037,.046,.122)
+  if(a.rahmenAktiv?.schieber85)a.rahmenAktiv.schieber85.position.z=weg
   f.rolle.position.z=weg;a.lauf.position.z+=weg;a.flash.position.z+=weg
   // laufBild setzt die Aufnahmen vor jedem Bild wieder auf das Gewinde.
   // Auch während der Salve müssen Aufsatz und Effekt am Lauf bleiben.

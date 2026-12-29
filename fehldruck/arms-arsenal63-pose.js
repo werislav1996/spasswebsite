@@ -3,6 +3,7 @@ import {xmBogen} from './arms-zufuhr66.js'
 import {bewegungen100,pose100,hand100,wechsel100} from './arms-100-pose.js'
 // Rein darstellend. Die Marken der aktiven Hand werden in ladespur
 // umgerechnet, Einzelpatronen folgen direkt ihren Buchungszeiten.
+import {kastenstand85} from './arms-magazin85.js'
 import {gesten63,pruefgriff63} from './arms-gesten63.js'
 import {magazinweg,wechselgriff} from './arms-ladeblick.js'
 import {wechselMarken,einzelhub} from './arms-zeit.js'
@@ -72,6 +73,7 @@ function oben(a,g,v){
  const {neu:f,id}=a,{reload:r,elapsed:t,rp:p,age}=v
  const streifen=f.streifen
  streifen.visible=false
+ kastenstand85(a,g)
  f.kasten.visible=g.magazine==='long'
  if(f.kasten.visible){
   f.fenster.visible=g.mag>0

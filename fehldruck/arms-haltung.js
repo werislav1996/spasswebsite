@@ -387,6 +387,13 @@ export function ausgabeHands(a,g,v,main,off,track){
   schwereHand(a,v,off,track);
  }
  if(v.griff)track(off.g,v.halter,-24,-11,3,.19,.26,.61,v.griff);
+ if(id==='double'&&reload&&!reload.fromCase&&!g.akimbo){
+  // Nach der Übergabe bleiben Daumen und Zeigefinger am ersten
+  // Hülsenrand. Vor dem Schliessen Platz für die Laufbrille lassen.
+  const erste=a.incoming[behalten(reload)?1:0];
+  const zug=pulse(rp,v.halter?.36:.31,v.halter?.39:.36,.558,.666);
+  if(zug)track(off.g,erste,-24,-17,28,.48,-.58,-.29,zug);
+ }
  if(view.menu||view.install){
   const seq=view.install?.phase??0,now=view.install;
   const raised=view.menu?ramp(view.menu.time,.018,.238):1-ramp(seq,.57,.98);

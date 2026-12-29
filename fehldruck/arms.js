@@ -193,7 +193,7 @@ function examine(a,g,w,t,view){
     const drehen=ramp(raised,.47,1);
     // Kipplauf und Repetierbügel schwingen im eigenen Halbraum. Die
     // lange Schnecke der Bizon passiert das Korn oberhalb des Partners.
-    const flinte=id==='double'||id==='w1887',schnecke=id==='bizon';
+    const flinte=id==='double'||id==='w1887'||id==='axe'&&g.zubehoer==='spin',schnecke=id==='bizon';
     const seitlich=flinte||id==='saa',breit=g.magazine==='twin'?34:0;
     x=side*(185+breit-(seitlich?14:67+breit)*drehen);
     y=-127+151*raised-(schnecke?68:0)*(1-raised);
@@ -202,6 +202,13 @@ function examine(a,g,w,t,view){
     rx=-.058+.267*raised;
     ry=side*(.025+(seitlich?.135:schnecke?.87:1.115)*drehen);
     rz=side*(-.19+(seitlich?.35:.62)*drehen);
+    // Der geöffnete Kipplauf braucht mit dem breiten Kit einen geraden
+    // Schwenk. P90 und Calico führen den Dämpfer über dem zweiten Bügel.
+    if(id==='double'&&kitStufe(g)){
+      ry=side*.025;
+      x+=side*34*raised;
+    }
+    if((id==='p90'&&g.beschlag==='buegel')||(id==='calico'&&g.zubehoer==='buegel'))y-=76*(1-raised);
   }else{
     const [from,to]=poses[id];
     x=mix(from[0],to[0],second);y=mix(from[1],to[1],second);z=mix(from[2],to[2],second);
@@ -997,7 +1004,7 @@ function mount(rig,s,a,view){
   feldpose138(a,g,anim);
   poseFeld53(a,g,w,aim,front,t);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
-  if(dual)paarabstand78(a,view,front,loading,check?.hold||0);
+  if(dual)paarabstand78(a,g,view,front,loading,check?.hold||0);
   ablegen77(a,view,loading);
   // Bei einem unmittelbar folgenden Wechsel fängt die Schulter den
   // Rücklauf ab. Verschluss und Magazin behalten ihre eigenen Zeitmarken.
@@ -1019,6 +1026,14 @@ function mount(rig,s,a,view){
     const vorher=V().set(0,0,-1).applyQuaternion(body.quaternion);
     const korrektur=new T.Quaternion().setFromUnitVectors(vorher,v);
     body.quaternion.premultiply(new T.Quaternion().slerp(korrektur,1-ramp(aim,.12,.85)));
+  }
+  // Wechselgehäuse und Vorderschäfte entstehen beim ersten Einbau,
+  // nach dem anfänglichen Aufruf von begrenzeAufbau.
+  if(!view.ablage){
+    if(a.rahmenAktiv&&a.rahmenAktiv.updateMatrixWorld!==optionaleBaugruppe)
+      a.rahmenAktiv.updateMatrixWorld=optionaleBaugruppe;
+    if(a.vorn&&a.vorn.updateMatrixWorld!==optionaleBaugruppe)
+      a.vorn.updateMatrixWorld=optionaleBaugruppe;
   }
   body.updateMatrixWorld(true);
   bildrand77(body,view);
@@ -1168,7 +1183,7 @@ function begrenzeAufbau(a){
   }
   // 8.2 · Unsichtbare Varianten behalten ihre lokalen Gelenke. Die
   // sichtbare Form wird beim nächsten mount mit force neu berechnet.
-  for(const sammlung of [a.supports,a.schulter,a.laeufe,a.koepfe]){
+  for(const sammlung of [a.supports,a.schulter,a.laeufe,a.koepfe,a.schalen,a.extras,a.schlittenTeile]){
     if(!sammlung)continue;
     for(const teil of Object.values(sammlung)){
       if(teil?.isObject3D)teil.updateMatrixWorld=optionaleBaugruppe;
@@ -1177,7 +1192,7 @@ function begrenzeAufbau(a){
   if(a.sights)for(const o of Object.values(a.sights)){
     if(o?.g)o.g.updateMatrixWorld=optionaleBaugruppe;
   }
-  for(const teil of [a.laser,a.can,a.port]){
+  for(const teil of [a.laser,a.can,a.port,a.prueffenster,a.abschluss,a.bremse]){
     if(teil?.isObject3D)teil.updateMatrixWorld=optionaleBaugruppe;
   }
 }

@@ -1,3 +1,4 @@
+import {skelett84,karabinerlager84} from './arms-umbau84.js'
 import {coal,iron,steel,wood,box,barrel,rod,bevel,screw} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
 import {huelse,keil,bruecke,rippen} from './arms-rahmen.js'
@@ -98,18 +99,21 @@ function gitter(p,a){
   rod(p,c,[x,36,11],[x,-24,67],7)
   rod(p,iron,[x,36,117],[x,-21,196],6)
  }
+ skelett84(p,gross,w,v,ende)
 }
 
 function wiege(p,a){
  const keilgriff=a.id==='m1911',bogen=a.id==='p210',c=bogen?steel:keilgriff?nuss:graphit
- const v=bogen?-124:keilgriff?-132:-145,w=keilgriff?53:58
- huelse(p,coal,v,46,-16,w,29)
- huelse(p,iron,11,44,-18,w+6,39)
- huelse(p,c,v,v+22,0,w+6,51)
+ const v=bogen?-124:keilgriff?-132:-145,w=bogen?58:keilgriff?68:62
+ huelse(p,coal,v,46,-18,w,26)
+ huelse(p,iron,11,44,-20,w+6,30)
+ huelse(p,c,v,v+22,-19,w+6,26)
+ karabinerlager84(p,a)
  for(const s of seiten){
   const x=s*w/2
   // Die beiden Wangen stehen neben der Schlittenbahn.
   if(bogen){
+   bevel(p,c,x,0,v+10,10,51,20,4)
    rod(p,steel,[x,-11,v+6],[x,20,v+42],7)
    rod(p,steel,[x,20,v+42],[x,21,-12],6)
    rod(p,steel,[x,21,-12],[x,-11,32],7)

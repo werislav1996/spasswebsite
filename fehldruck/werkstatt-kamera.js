@@ -305,8 +305,8 @@ export function werkstattkamera(arms,options){
    const probe=detail&&blick.probe
    // Dieselbe Fahrt beim Spulen, in Zeitlupe und nach einem Wechsel
    // der Kameraseite. Zeiten stammen aus der laufenden Prüfung.
-   const nah=probe?.fahrt76,hub=probe?.fahrt81
-   const pruefung=(probe?.fahrt60||nah)&&s.w.inspect
+   const nah=probe?.fahrt76,hub=probe?.fahrt81,spur=probe?.fahrt86
+   const pruefung=(probe?.fahrt60||nah||spur)&&s.w.inspect
    const u=pruefung?(s.t-pruefung.start)/pruefung.duration:0
    const fahrt=zwischen(u,.16,.56)*(1-zwischen(u,.71,.98))
    // Für die Magazinfilme den echten Ladehub bzw. den Abstand zwischen
@@ -324,7 +324,47 @@ export function werkstattkamera(arms,options){
    const flug=probe?.muendung&&schuss?Math.max(0,t-schuss.zeit):0
    const rueckweg=Math.min(1,Math.max(0,(flug-.06)/.17))
    const weg=Math.min(450,gyroWeg(flug)*500)*(1-rueckweg*rueckweg*(3-2*rueckweg))
-   if(hub){
+   if(spur){
+    // Ein Vorgriff vor der Zeitmarke und ein ruhiger Auslauf danach.
+    // Die Kamera lässt die Waffe beim Abwurf nicht aus dem Bild gleiten.
+    const p=r?(s.t-r.start)/r.duration:0
+    const stoss=t-(schuss?.zeit??0)
+    const laden=art==='reload',schiessen=art==='shot'
+    const schacht=spur.anker==='schacht',streifen=spur.anker==='streifen'
+    const seite=probe.teil86==='kittaktik'&&!laden&&!schiessen
+    const ausholen=zwischen(p,.045,.36)*(1-zwischen(p,.64,.955))
+    const einsetzen=zwischen(p,.34,.59)*(1-zwischen(p,.72,.94))
+    folgen=options?.motion?.55:laden?ausholen:schiessen?
+     zwischen(stoss,-.144,.22)*(1-zwischen(stoss,.52,1.06)):
+     zwischen(u,.11,.47)*(1-zwischen(u,.71,.99))
+    ziel.fromArray(probe.ort).lerp(punkt.fromArray(spur.ziel),folgen)
+    if(schacht&&a.magHome)ziel.add(punkt.fromArray(a.magHome))
+    a.body.localToWorld(ziel)
+    if(!options?.motion){
+     if(schacht&&r){
+      // Zuerst den alten Kasten, dann das Ersatzmagazin begleiten.
+      // Beide bewegen sich auch im hinteren Schacht am realen Magazin.
+      const k=p<.42?a.mag:a.spare?.visible?a.spare:a.mag
+      if(k?.visible){
+       k.getWorldPosition(punkt).sub(ziel).clampLength(0,199)
+       ziel.addScaledVector(punkt,.37*zwischen(p,.08,.29)*(1-zwischen(p,.36,.42))+.54*einsetzen)
+      }
+     }else if(streifen&&r){
+      // Nach dem ersten Füllen noch einmal zur oberen Ladehilfe.
+      const nachfassen=zwischen(p,.36,.55)*(1-zwischen(p,.57,.72))
+      ziel.lerp(a.body.localToWorld(punkt.fromArray(probe.ort)),nachfassen*.81)
+     }else if(spur.anker==='knick'&&r){
+      const gelenk=a.break??a.hinge
+      if(gelenk)ziel.lerp(gelenk.localToWorld(punkt.set(0,20,42)),.44*folgen)
+     }else if(spur.anker==='griff'&&a.rahmenAktiv?.griff80){
+      const achse=a.rahmenAktiv.griff80
+      ziel.lerp(achse.localToWorld(punkt.set(0,-25,0)),folgen*(schiessen?.31:.65))
+     }else if(seite&&a.rahmenAktiv?.kitRiegel){
+      const zeigen=zwischen(u,.54,.71)*(1-zwischen(u,.75,.93))
+      ziel.lerp(a.rahmenAktiv.kitRiegel.getWorldPosition(punkt),.66*zeigen)
+     }
+    }
+   }else if(hub){
     const m=s.w.install
     // Die Kamera folgt dem tatsächlichen Montagepunkt. Auch nach dem
     // Zurückspulen ergibt sich die Position direkt aus dem aktuellen Hub.
@@ -450,8 +490,9 @@ export function werkstattkamera(arms,options){
    if(paar)rahmenhoehe=paarbild(teile,blick,art)
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
    if(!paar){
-    const schwenk=nah||hub?(options?.motion?0:folgen*(nah??hub).schwenk):-.27*fahrt
-    const neigung=nah||hub?(options?.motion?0:.07*folgen):.13*fahrt
+    const profil=spur||nah||hub
+    const schwenk=profil?(options?.motion?0:folgen*profil.schwenk):-.27*fahrt
+    const neigung=profil?(options?.motion?0:folgen*(spur&&art==='reload'?-.13:.07)):.13*fahrt
     drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+neigung,blick.yaw+1.1*anschlag+schwenk,0,'YXZ'))
     if(detail){
      a.body.getWorldQuaternion(kamera.quaternion)

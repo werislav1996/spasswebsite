@@ -1,5 +1,6 @@
 // Lokale Masse in mm. Die Achse des Hauptgriffs ist der Ursprung.
 // Bewegliche Gehäuseteile haben ihre eigenen Anschläge und Kontaktpunkte.
+import {kasten85} from './arms-magazin85.js'
 import {PI,K,coal,iron,steel,nickel,red,brass,wood,leather,box,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js'
 import {ladestreifenGewehr,sturmgewehr57,visier57} from './arms-historisch.js'
 import {beschlaege63} from './arms-beschlaege.js'
@@ -130,6 +131,7 @@ function streifenBau(a){
   for(const i of [-1,1])box(sicht,brass,i*(w/2+2),-h*(.45+j*.46/max),0,2,h*.29/max,14)
   if(!j)sicht.userData.indices=sicht.userData.build.i.length
  }
+ kasten85(a,z)
  f.streifen=teil(b,k?'Ladehilfe':'Ladestreifen',0,43,z)
  f.einzeln=teil(f.streifen,'Führung')
  const n=arsenal63[id].gun.cap

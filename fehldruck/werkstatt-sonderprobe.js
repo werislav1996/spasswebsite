@@ -1,3 +1,4 @@
+import {zusatzproben86} from './werkstatt-86.js'
 import {zusatzproben81} from './werkstatt-81.js'
 import {zusatzprobe76} from './werkstatt-76.js'
 import {proben36} from './werkstatt-36.js'
@@ -233,5 +234,5 @@ export function sonderproben(g){
 export function vorfuehrproben(g){
  const liste=sonderproben(g)
  const film=zusatzprobe76(g)
- return [...liste,...(film?[film]:[]),...zusatzproben81(g)]
+ return [...liste,...(film?[film]:[]),...zusatzproben81(g),...zusatzproben86(g)]
 }

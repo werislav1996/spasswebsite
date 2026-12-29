@@ -1,3 +1,4 @@
+import {radius85,winkel85} from './werkstatt-85.js'
 import {leichteTeller} from './werkstatt-71.js'
 // Die Hülle, die Darstellung der Patronen und der Mitnehmer sind Geschwister
 // im selben Magazin. Ein ausgelöstes Magazin übernimmt so den letzten Stand.
@@ -79,7 +80,8 @@ export function magazin71(p,a,n){
 }
 export function vorschub71(teil,stand){
  const {art,n}=teil.userData,u=Math.max(0,Math.min(1,stand/n))
- if(art==='halbmond')teil.rotation.x=teil.userData.winkel*u
+ if(art==='spirale85')teil.rotation.z=winkel85(radius85(u))
+ else if(art==='halbmond')teil.rotation.x=teil.userData.winkel*u
  else if(art==='teller')teil.rotation.y=2*PI*u
  else{
   teil.position.set(0,-hoehe*u,-bogen*u*u)

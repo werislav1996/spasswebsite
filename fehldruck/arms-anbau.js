@@ -289,7 +289,10 @@ function patronenhalter(a,g){
  const p=a.extras.holder,k=g.schaft;
  const amKasten=k==='none'||k==='light'||k==='stumpf'||k==='telescopic'||k==='draht';
  if(a.id==='double'){
-  if(amKasten)p.position.set(-48,-3,-78);
+  // Die Kippgabel hat vorn ein offenes Fenster. Beide Schlaufen
+  // liegen an der festen Holzwange hinter dem Gelenk.
+  if(amKasten&&g.gehaeuse==='skelett61')p.position.set(-54,-3,-54);
+  else if(amKasten)p.position.set(-48,-3,-78);
   else p.position.set(-39,-21,145);
  }else if(a.id==='lever'){
   if(amKasten)p.position.set(-40,-4,-22);
@@ -386,7 +389,7 @@ export function ausstatten(a,g,w){
  else p.extra.position.set(-28,id==='rifle'?110:-45,id==='shield'?-224:id==='rifle'?-154:-6);
 }
 export function stuetzhand(a,g,hand,track){
- if(g.gehaeuse==='wiege80'&&a.rahmenAktiv.griff80){
+ if(a.rahmenAktiv?.griff80){
   track(hand.g,a.rahmenAktiv.griff80,-5,-30,0,-.12,.08,.21);
   hand.thumb.rotation.z-=.23;
   return true;

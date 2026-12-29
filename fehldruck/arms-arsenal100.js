@@ -1,3 +1,5 @@
+import {magazine85} from './werkstatt-85.js'
+import {magazin85} from './arms-magazin85.js'
 import {magazine80,heck80} from './werkstatt-80.js'
 import {magazin80} from './arms-magazin80.js'
 import {magazine75} from './werkstatt-75.js'
@@ -75,6 +77,7 @@ function trommel(q,r,d,n,shell=false){
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
 // Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
 export function magazin100(p,a,n,witness,k){
+ if(magazine85[a.id]?.[0]===k)return magazin85(p,a.id,n)
  if(magazine80[a.id]?.[0]===k)return magazin80(p,a.id,n)
  if(magazine75[a.id]?.[0]===k)return magazin75(p,a.id,n)
  if(a.neu?.serie142&&(a.id!=='steinwaechter'||k==='beltDrum'))return magazin142(p,a,n,witness,k)

@@ -1,8 +1,10 @@
+import {lastwechsel86} from './arms-nachgriff86.js'
 // Der Lastwechsel beginnt im Handgelenk. Die übrigen Körperteile werden
 // wie gewohnt nach dem endgültigen Ausrichten der Waffe daran gebunden.
 // Grifföffnung, Rollrichtung, Hebelarm des Magazinbodens (mm).
 const kasten=[.18,.032,24],patrone=[.05,-.087,11]
 const boden={
+ sichel85:[.31,-.136,46],bogen75:[.39,-.18,68],speiche80:[.8,.143,55],faecher80:[.43,.089,51],
  light:[.12,.023,15],long:[.21,.058,39],extra:[.28,.061,46],stick:[.23,.079,62],
  curve:[.34,-.091,54],clear:[.24,-.042,26],clearPair:[.58,-.083,38],
  drum:[.74,.105,43],compactDrum:[.61,.089,34],twin:[1,.126,57],
@@ -36,6 +38,7 @@ export function handlauf65(a,g,v,pruefung,typ,impuls,druck,feder){
  if(g.under?.active||r?.fromCase)return
  const {id,side,body}=a
  if(id==='bar'||id==='blade'||id==='throwing'||id==='saw'||id==='bow'&&!r)return
+ if(!g.akimbo&&r&&r.kind!=='koppeln')lastwechsel86(a,v,typ)
  const [weite,rolle,hebel]=aufnahme(a,typ)
  const hoch=oben.has(id)||streifen.has(id)?-1:1
  const hinten=a.magHome?.[2]>80
