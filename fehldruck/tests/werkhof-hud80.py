@@ -70,6 +70,7 @@ def prüfen(p, mobil, grössen):
             platz(p,ids+(['hofSparziel'] if titel=='ausbau88' and h>510 else []))
         formatwechsel(*grössen[0])
     if not mobil:
+        p.locator('#menu').wait_for()
         p.evaluate("document.getElementById('dragPref').click()")
     klick('#survival')
     warte('zustand().hof?.zeit>0')
@@ -160,7 +161,10 @@ def prüfen(p, mobil, grössen):
     warte('zustand().hof.geld===385')
     assert p.evaluate('zustand().hof.versorgung.bauten.map(b=>[b.art,b.x,b.y,b.z])')==[['wache',0,0,-5]]
     p.evaluate('Object.assign(zustand().p,{x:-5.18,y:12.26,z:2.32,yaw:-1.57,pitch:-.06,ground:true,vy:0})')
-    klick('#hofKarteTaste')
+    if mobil:
+        klick('#hofKarteTaste')
+    else:
+        p.keyboard.press('l')
     for sel in ['[data-karte=gegner]','[data-karte=mini]']:
         klick(sel)
     p.keyboard.press('Escape')
