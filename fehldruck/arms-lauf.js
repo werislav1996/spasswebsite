@@ -1,7 +1,7 @@
 // Modell, Schraubgewinde und Effekte verwenden dieselbe Achse in Millimetern.
 // Der Serienlauf ist Teil des Originalmodells. Nur seine freiliegenden
 // Bauteile sind beweglich. Gehäuse, Handschutz und Magazin bleiben am Griff.
-import {PI,K,coal,iron,steel,nickel,brass,group,bake,box,barrel,ring,bevel} from './arms-mesh.js';
+import {PI,K,coal,iron,steel,nickel,brass,group,bake,box,barrel,ring,bevel,facette} from './arms-mesh.js';
 import {frontBild,langesRohr} from './arms-front.js';
 import {laufMass,laufDelta,aufsatzLaenge,festerVorsprung,suppressorSize} from './arms-punkte.js';
 import {laeufe,muendungen,festeMündung} from './werkstatt-teile.js';
@@ -102,8 +102,45 @@ function mantel(p,id,k){
  ring(p,praezise?brass:nickel,0,0,-l+1,r*.79,1.35);
 }
 
+// Die Wechselrohre übernehmen sämtliche Öffnungen des Serienblocks.
+// Alle Angaben liegen lokal zum vordersten Laufende des Grundmodells.
+function laufbuendel(p,id,k,d){
+ const [,,radius]=laufMass[id]
+ function rohr(x,y,r,z=0){
+  barrel(p,iron,y,z+(7-d)*.5,r,d+7,x)
+  barrel(p,coal,y,z-d+6,r+.75,13,x)
+  barrel(p,K,y,z-d,r*.79,2,x)
+  ring(p,nickel,x,y,z-d-1,r*.81,1.05)
+ }
+ if(id==='tkb059'){
+  for(const x of [-25,0,25])rohr(x,0,radius)
+  if(k==='heavy'){
+   // Ein gemeinsames Joch verbindet die drei Rohre. Die Mündungen
+   // bleiben getrennt und der vordere Rand endet vor den Öffnungen.
+   bevel(p,iron,0,0,21,85,35,58,7)
+   for(const z of [2,17,32,47])bevel(p,coal,0,0,z,89,39,6,7)
+  }else bevel(p,iron,0,0,-d*.48,81,30,14,6)
+ }else if(id==='cop357'){
+  for(const x of [-10,10])for(const y of [-10,10])rohr(x,y,radius)
+  bevel(p,steel,0,0,-d*.46,45,44,d-12,5)
+ }else if(id==='lemat'){
+  rohr(0,0,radius)
+  rohr(0,-32,13,5)
+  bevel(p,iron,0,-16,14-d,31,64,11,5)
+ }else if(id==='piat'){
+  // Die schwere PIAT-Wanne bleibt auf ganzer Länge oben offen.
+  const punkt=(i,z,r)=>[Math.cos(i*PI/12)*r,-Math.sin(i*PI/12)*r,z]
+  for(let i=0;i<12;i++){
+   facette(p,iron,punkt(i,91,42),punkt(i,-d,42),punkt(i+1,-d,42),punkt(i+1,91,42))
+   facette(p,iron,punkt(i,91,51),punkt(i+1,91,51),punkt(i+1,-d,51),punkt(i,-d,51))
+   for(const z of [91,-d])facette(p,steel,punkt(i,z,42),punkt(i,z,51),punkt(i+1,z,51),punkt(i+1,z,42))
+  }
+  for(const x of [-48,48])bevel(p,coal,x,-8,40,13,18,94,3)
+ }else return false
+ return true
+}
 export function laufBau(a){
- const {id,body,returning,front,height}=a,parent=returning||body;
+ const {id,body,returning,front,height}=a,parent=id==='cop357'?a.neu.block:returning||body;
  if(!festeMündung(id)&&muendungen(id).includes('brake'))a.bremse=bremse(parent,id);
  if(muendungen(id).includes('flash'))a.koepfe={};
  if(!laufMass[id])return;
@@ -120,7 +157,7 @@ export function laufBau(a){
    p.position.set(0,0,0);
    a.langrohr=p;
   }else if(id==='s18')barrel(p,iron,0,154,31,164);
-  else mantel(p,id,k);
+  else if(!laufbuendel(p,id,k,delta))mantel(p,id,k);
  }
 }
 
@@ -164,6 +201,12 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   }else if(a.id==='revolver'){
    a.lauf.scale.z=1+kurz/(a.front-128);
    a.lauf.position.z=(a.lauf.scale.z-1)*128;
+  }else if(a.neu?.neu112){
+   // Um die Anschlussebene kürzen. Eine blosse Verschiebung würde beim
+   // Öffnen der COP überstehende Rohre hinter den Patronenböden zeigen.
+   const anfang=a.id==='piat'?417:a.id==='tkb059'?85:['cop357','gyrojet','calico'].includes(a.id)?45:71
+   a.lauf.scale.z=1+kurz/(a.front-anfang)
+   a.lauf.position.z=(a.lauf.scale.z-1)*anfang
   }else a.lauf.position.z=-kurz;
  }
  frontBild(a,d);

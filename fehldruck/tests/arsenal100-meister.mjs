@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {neu100} from '../arsenal100-profile.js'
+import {modelleAb64} from '../arsenal100-profile.js'
 import {canPair,config} from '../ausruestung.js'
 import {GUNS,makeGun,commitConfig} from '../weapons.js'
 
@@ -14,14 +14,14 @@ const storage={
 Object.defineProperty(globalThis,'localStorage',{value:storage,configurable:true})
 const {book,tests,mastered,masters,fortschritt,recordEvent,flushBook,unlock}=await import('../bilanz.js')
 const {snapshot,replaceBackup}=await import('../sicherung.js')
-assert.equal(Object.keys(tests).length,101)
+assert.equal(Object.keys(tests).length,113)
 assert.deepEqual(new Set(Object.keys(tests)),new Set(Object.keys(GUNS)))
 assert.equal(masters(book).length,2)
 assert.deepEqual(book.guns.pistol,alt)
 assert.equal(book.totals.ticks,900)
 assert.deepEqual(book.chosen,['visier'])
 const s={}
-for(const id of neu100){
+for(const id of modelleAb64){
  const [feld,ziel]=tests[id],vorher=unlock(book)
  assert.equal(feld==='paar',canPair(id),id)
  assert.equal(fortschritt(book,id),0)
@@ -47,7 +47,7 @@ for(const id of neu100){
  assert.equal(recordEvent(s,event),undefined)
  assert.equal(unlock(book),vorher+1)
 }
-assert.equal(masters(book).length,39)
+assert.equal(masters(book).length,51)
 assert(flushBook())
 const datei=snapshot(storage)
 daten.clear()
@@ -74,4 +74,4 @@ for(const id of ['w1887','hs10']){
  for(const seite of ['links','rechts'])assert.equal(stat[seite],vor[seite]+1,id+' '+seite)
  assert.equal(a.personal[id].kills,2)
 }
-console.log('37 Meisterstücke, Akimbo-Zähler je Hand, Altdaten, Unterbrechung und Rücksicherung bestanden.')
+console.log('49 Meisterstücke, Akimbo-Zähler je Hand, Altdaten, Unterbrechung und Rücksicherung bestanden.')

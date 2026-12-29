@@ -29,7 +29,7 @@ def pruefen(browser, url, mobil, pfad):
         klick('#careerNav [data-page="meister"]')
         karten=p.locator('#careerSheet article')
         namen=karten.locator('strong').all_text_contents()
-        assert len(namen)==len(set(namen))==100
+        assert len(namen)==len(set(namen))==112
         p226=karten.filter(has_text='SIG Sauer P226')
         assert p226.count()==1 and p226.locator('progress').count()==2
         assert 'Akimbo' in p226.inner_text()

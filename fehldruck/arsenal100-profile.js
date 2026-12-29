@@ -1,3 +1,4 @@
+import {arsenal112} from './arsenal112-profile.js'
 // Eine Kennung pro Grundmodell. art steuert die Mechanik, klasse die Suche und den Platz.
 // Zahlen sind Spielwerte in der Reihenfolge von waffenprofil.js.
 import {profil} from './waffenprofil.js'
@@ -106,4 +107,7 @@ export const arsenal100={
  rpd:modell('belt',gewehr,'RPD',1775,100,
   [.092,.297,4.41,.213,3.49,4.1,42,.022,.97,105],'Der Gurt läuft aus einem runden Behälter unter dem Gehäuse.',{...mg,reserve:200})
 }
+// Die Ausgabe 100 bleibt als eigener Filter und für alte Munitionsprofile erhalten.
 export const neu100=Object.keys(arsenal100)
+Object.assign(arsenal100,arsenal112)
+export const modelleAb64=Object.keys(arsenal100)

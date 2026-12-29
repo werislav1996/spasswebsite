@@ -150,19 +150,20 @@ function erweitere(fach,serie,teile){
  return (id,gehaeuse)=>auswahl[kitStufe({gehaeuse})][id]??liste[id]??serie(id)
 }
 const optics=erweitere('optic',serienOptiken,{
- panorama:'pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96 benelli shockwave six12 fal g3 sg553 mag58',
- variable:'carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
+ panorama:'fg42 ash12 tkb059 f2000 gm94 neostead calico pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96 benelli shockwave six12 fal g3 sg553 mag58',
+ variable:'martini fg42 tkb059 f2000 carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
  thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine sg553'
 })
 const grips=erweitere('grip',serienGriffe,{
  // Geschlossene Schalen um das Magazin, offene Streben nur bei freiem Griff.
  funnel:'pistol compact eagle g18 b93 uzi mp7 fmg9 mp9 shield m1911 m92',
  steep:'pistol compact eagle g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lmg scar aug famas g36c m60 mg42 pump rotation spas aa12 nail rivet harpoon shield xm25 fmg9 mp9 ksg g11 pkm benelli six12 fal g3 sg553',
- skeleton:'revolver mp mp5 vector bizon carbine sg550 akm lmg scar g36c m60 mg42 rifle fern m82 bow vss pump spas aa12 rotation nail rivet harpoon s18 svd m14ebr g28 sg550sn stgw57 sw500 pkm c96',
+ skeleton:'ash12 tkb059 f2000 calico neostead revolver mp mp5 vector bizon carbine sg550 akm lmg scar g36c m60 mg42 rifle fern m82 bow vss pump spas aa12 rotation nail rivet harpoon s18 svd m14ebr g28 sg550sn stgw57 sw500 pkm c96',
  target:'revolver p90 lever aug famas double rifle fern m82 bow vss s18 svd m14ebr g28 sg550sn sks k31 stgw57 ksg g11 sw500 c96 xm25 p08 m1911 m92 rhino p210 wa2000 m95'
 })
 export const supports=erweitere('support',serienStuetzen,{
- bridge:'mp mp5 vector carbine sg550 akm lmg scar g36c m60 rotation aa12 rivet m14ebr g28 sg553'
+ kurz:'ash12 tkb059 f2000',
+ bridge:'ash12 tkb059 f2000 mp mp5 vector carbine sg550 akm lmg scar g36c m60 rotation aa12 rivet m14ebr g28 sg553'
 })
 const schulterteile=erweitere('schaft',id=>schaefte[id],{})
 function extras(id,variant){
@@ -429,10 +430,14 @@ export function groups(g,variant=g.variant??null){
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':v==='pump'?'Nach jedem Schuss von Hand repetieren.':'Ein Schuss pro Impuls.')))
  const typen=Object.keys(magazin[id])
  if(typen.length>1){
-  const ort={mg34:'Gurtkasten',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
+  const ort={gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(id==='tkb059')return o(key,(serie?'Serie':gross?'Lang':'Kurz')+' · '+n,'Drei Reihen mit je '+n/3+' Patronen. Eine volle Salve verbraucht drei Stück.')
+   if(id==='neostead')return o(key,(serie?'Serie':'Lang')+' · 2 × '+n/2,'Zwei Röhren für je '+n/2+' Patronen. Die Röhren öffnen gemeinsam.')
+   if(id==='gm94')return o(key,(serie?'Kurze Röhre':'Lange Röhre')+' · '+n,'Röhre über dem Lauf. Granaten einzeln nachlegen.')
+   if(id==='calico')return o(key,(serie?'Kurze Schnecke':'Lange Schnecke')+' · '+n,serie?'Oben eingesetzter Magazinzylinder.':'Doppelte Kapazität. Ein Wechsel dauert länger.')
    if(id==='mg34')return o(key,(serie?'Gurttrommel':gross?'Grosser Kasten':'Leichter Kasten')+' · '+n,
     serie?'Seitliche Trommel mit Serienkapazität.':gross?'Mehr Platz, langsamer im Anschlag und beim Wechsel.':'Kompakter olivgrüner Kasten. Schneller im Anschlag und beim Wechsel.')
    if(key==='coupled')return o(key,'Doppelmagazin · 2 × 30','Zwei getrennte Bestände. Der Wechsel schwenkt den zweiten Kasten ein.')

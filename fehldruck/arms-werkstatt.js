@@ -1,4 +1,4 @@
-import {formSchaft} from './arms-form31.js'
+import {form,formSchaft} from './arms-form31.js'
 import {kitSchaefte} from './werkstatt-kits.js';
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
@@ -9,16 +9,19 @@ import {bullpupEnde,imHeck} from './arms-rahmen.js';
 import {schaefte,klappbar,einschiebbar} from './werkstatt-teile.js';
 import {reserveOf} from './munition.js';
 const minze=0x61d7c5,gelb=0xffbf38,dunkel=0x334353,s=[-1,1];
-const abstand={shockwave:152,p08:33,m1911:34,m92:34,p210:34,compact:35,mp9:49,fmg9:50,s18:65,hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
+const fest112=['tkb059','ash12','piat','f2000','neostead']
+const abstand={cop357:35,martini:47,tkb059:229,lemat:35,gyrojet:35,gm94:47,fg42:47,ash12:235,piat:173,calico:35,f2000:242,neostead:204,
+ shockwave:152,p08:33,m1911:34,m92:34,p210:34,compact:35,mp9:49,fmg9:50,s18:65,hs10:212,six12:212,wa2000:228,m95:256,m60:75,ksg:224,xm25:221,g11:220,c96:19,shield:29,eagle:35,pistol:40,revolver:51,g18:37,b93:39,mp:38,mp5:46,mp7:42,uzi:47,nail:41,
  p90:196,aug:277,famas:345,quad:313,rocket:181,flamer:138,fern:78,m82:76};
-const anschlag={p08:201,m1911:195,m92:209,p210:194,c96:230,compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
+const anschlag={cop357:161,martini:324,lemat:202,gyrojet:198,gm94:282,fg42:289,calico:230,
+ p08:201,m1911:195,m92:209,p210:194,c96:230,compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
- const schmal=['p08','m1911','m92','p210','c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
+ const schmal=['cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
- const gehtBis=fest&&(['hs10','six12','wa2000','m95','ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
+ const gehtBis=fest&&(fest112.includes(id)||['hs10','six12','wa2000','m95','ksg','g11','xm25','fern','m82','quad','rocket','p90','aug','famas'].includes(id)||alt);
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
@@ -107,9 +110,9 @@ function schaft(a,k){
   if(knick){
    // Das Scharnier sitzt am äusseren Rand. Der feste Sattel bleibt
    // beim seitlichen Einschwenken auf beiden Händen mit dem Griff verbunden.
-   const x=(id==='striker'?53:31)*a.side;
+   const x=(id==='striker'||id==='gm94'?53:id==='calico'?41:31)*a.side;
    const lager=a.schaftlager=teil(body,'Gelenksattel',0,p.position.y,z);
-   if(id==='striker'){bevel(lager,coal,x*.5,-9,0,63,40,22,6);rod(p,iron,[0,-9,0],[-x,-9,0],9)}
+   if(id==='striker'||id==='gm94'||id==='calico'){bevel(lager,coal,x*.5,-9,0,63,40,22,6);rod(p,iron,[0,-9,0],[-x,-9,0],9)}
    bevel(lager,iron,x*.35,-8,0,52,30,17,4);
    cyl(p,steel,0,-9,0,8,42);
    p.position.x=x;
@@ -120,6 +123,34 @@ function schaft(a,k){
  }
  function innen(q){
   if(formSchaft(q,id,k,l))return;
+  if(['cop357','lemat','gyrojet','calico'].includes(id)){
+   // Die untere Strebe der kurzen Stützen endet hinter dem schrägen Griff.
+   bevel(q,iron,0,-9,-3,46,32,25,6)
+   for(const i of s)screw(q,23*i,-9,-3,4)
+  }
+  if(k==='wood'&&(id==='martini'||id==='fg42')){
+   // Die Martini führt den gebogenen Hals bis in die hohe Backe.
+   // Die kompaktere FG hat eine gerade Schulterlinie und eine Fersenplatte.
+   const lang=id==='martini'
+   form(q,lang?wood:0x6b381e,lang?
+    [[-5,-24,22,20],[25,-39,20,19],[58,-45,22,21],[77,-43,23,21],
+     [96,-38,24,29],[124,-31,25,42],[166,-28,26,46],[l-20,-34,27,54],[l,-36,26,55]]:
+    [[-12,0,29,31],[16,0,28,31],[41,5,23,22],[74,6,23,22],[107,-2,24,30],
+     [l-54,-13,27,42],[l-21,-20,29,49],[l,-23,28,53]])
+   const y=lang?-36:-23
+   bevel(q,coal,0,y,l+5,56,lang?112:108,13,5)
+   if(!lang)bevel(q,iron,0,0,7,62,67,16,8)
+   for(const i of s){
+    for(let j=-2;j<=2;j++){
+     const z=lang?191:161
+     box(q,j===1?0xb07142:leather,26*i,y+11+7*j,z,2,1.6,(lang?134:113)-4*j,.045*j)
+    }
+    screw(q,i*28,y-12,l-32,5)
+    if(!lang)rod(q,iron,[i*23,-10,36],[i*26,-26,l-62],4)
+   }
+   for(let j=-4;j<=4;j++)box(q,iron,0,y+11*j,l+12,47,5,4)
+   return
+  }
   const kurz=k==='light'||k==='wire',w=kurz?32:49,h=kurz?66:99;
   if(['wood','pad'].includes(k)&&['w1887','w1897','garand','mosin','ppsh','dp27','m1918'].includes(id)){
    // Durchlaufender Hals und Schaftbacke, der Schaft reicht unter den Handballen.
@@ -189,7 +220,7 @@ export function anlegen(a){
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){
   // Kappe und versenkte Verriegelung bleiben am Ende des Gehäuses.
-  const z=({benelli:48,w1897:48,striker:44,ppsh:48,mp40:48,fal:48,an94:48,stg44:48,g3:48,sg553:48,m1918:48,s18:65,harpoon:52,bow:50,sechser:47,m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
+  const z=({martini:47,gm94:47,fg42:47,benelli:48,w1897:48,striker:44,ppsh:48,mp40:48,fal:48,an94:48,stg44:48,g3:48,sg553:48,m1918:48,s18:65,harpoon:52,bow:50,sechser:47,m82:80,m60:86,mg42:49,vss:52,sks:48,k31:52,fern:79,xm25:186,svd:56,m14ebr:56,g28:56,sg550sn:56,stgw57:56,pkm:58,fmg9:52,mp:46,mp5:53,uzi:51,lever:44,sg550:62,akm:62,gl:47,rotation:38,
    scar:58,g36c:58,spas:55,aa12:55,vector:49,mp7:45,bizon:47,rivet:39})[id]??43;
   const p=a.abschluss=teil(a.body,'Abschlusskappe',0,-6,z);
   const [breite,hoehe]=id==='s18'?[87,76]:id==='xm25'?[89,94]:id==='fern'?[59,58]:['m60','mg42','lmg','pkm','m82'].includes(id)?[76,74]:a.neu?[57,58]:[44,44];
@@ -268,7 +299,7 @@ export function auflegen(a,g,w,v){
  }
  const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
  waehleGriff(a,griff);
- const ende=id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
+ const ende=fest112.includes(id)?z+(k==='body'||k==='brace'?0:33):id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
   k==='stumpf'?z+Math.min(83,Math.round(.42*l/faktor))*faktor:einschiebbar(k)?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
  a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:a.neu?.heck||0;
  const arm=a.schulter[k];

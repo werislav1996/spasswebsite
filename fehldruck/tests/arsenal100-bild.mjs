@@ -2,7 +2,7 @@
 // Ereigniszeitpunkte unabhängig von GPU und Bildwiederholrate.
 import assert from 'node:assert/strict'
 import {probe,hand,lokal,nah,rig} from './animationsprobe.mjs'
-import {arsenal100,neu100} from '../arsenal100-profile.js'
+import {arsenal100,neu100,modelleAb64} from '../arsenal100-profile.js'
 import {canPair,groups} from '../ausruestung.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
 import {modell100} from '../arms-100-daten.js'
@@ -40,7 +40,7 @@ function laden(p){
  assert(!sichtbar(p.b,'Ersatzmagazin'))
  assert(!sichtbar(p.b,'Ladepatrone'))
 }
-assert.deepEqual(Object.keys(modell100),neu100)
+assert.deepEqual(Object.keys(modell100),modelleAb64)
 for(const id of neu100){
  const p=probe(id)
  bild(p)

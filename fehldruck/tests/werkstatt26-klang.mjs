@@ -1,7 +1,7 @@
 // Klangprofile, Materialwahl, Konditionierung und die realen Prüfmarken
 // für den gesamten Spielbestand. Die Web-Audio-Ausgabe prüft das Python-Pendant.
 import assert from 'node:assert/strict'
-import {alle100} from './arsenal100-liste.mjs'
+import {alle112} from './arsenal112-liste.mjs'
 import {makeGun} from '../weapons.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {belagArt} from '../werkstatt-belag.js'
@@ -16,7 +16,7 @@ const ctx={createBuffer(c,n,hz){
 }}
 const clips=new Map(),profile=new Set(),material=new Set()
 let pruefungen=0,paare=0
-for(const id of alle100){
+for(const id of alle112){
  const p=resonanz(id)
  assert(p,id)
  profile.add(p.art+p.hz)
@@ -45,7 +45,7 @@ for(const id of alle100){
  prüfe()
  if(canPair(id)){prüfe(true);paare++}
 }
-assert.equal(profile.size,100)
+assert.equal(profile.size,112)
 assert.equal(paare,20)
 assert.deepEqual(material,new Set(['holz','leder','textil','gummi','kunststoff']))
 for(const [id,k,g,art] of [

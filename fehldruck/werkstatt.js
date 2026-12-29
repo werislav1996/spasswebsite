@@ -1,5 +1,6 @@
 import {ids29d,ids29e,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {ids29b,ids29c} from './werkstatt-29bc.js'
+import {neu112} from './arsenal112-profile.js'
 import {neu100} from './arsenal100-profile.js'
 import {modernisiert,freieUmbauten,runde28,frei29a,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
@@ -33,13 +34,14 @@ const html=`
   </label>
   <div role="group" aria-label="Modellfilter">
    <button data-katalog="alle">Alle</button>
+   <button data-katalog="112">Best of ${neu112.length}</button>
    <button data-katalog="29e">2.9e · ${ids29e.length}</button>
    <button data-katalog="29d">2.9d · ${ids29d.length}</button>
    <button data-katalog="28">2.8 · ${runde28.length}</button>
    <button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button>
    <button data-katalog="29b">2.9b · ${ids29b.length}</button>
    <button data-katalog="29c">2.9c · ${ids29c.length}</button>
-   <button data-katalog="neu">Neu · ${neu100.length}</button>
+   <button data-katalog="neu">Arsenal 100 · ${neu100.length}</button>
    <button data-katalog="akimbo">Akimbo</button>
    <button data-katalog="dmr">DMR</button>
   </div>

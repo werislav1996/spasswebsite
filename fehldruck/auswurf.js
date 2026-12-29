@@ -5,6 +5,8 @@ const form=(laenge,durchmesser,typ='messing')=>({laenge,durchmesser,typ})
 const klein=form(23,11),kurz=form(32,13),lang=form(52,14,'schulter'),gross=form(72,19,'schulter')
 const schrot=form(58,23,'rot'),wurf=form(67,46,'wurf')
 const sorten={
+ cop357:form(32,12),lemat:form(31,12),martini:form(58,17,'schulter'),tkb059:lang,fg42:lang,
+ ash12:form(55,17,'schulter'),calico:klein,f2000:form(45,11,'schulter'),gm94:wurf,neostead:schrot,
  w1887:schrot,hs10:schrot,benelli:schrot,w1897:schrot,striker:schrot,shockwave:schrot,six12:schrot,
  p08:klein,saa:form(36,13),m1911:kurz,vp9:klein,m92:klein,rhino:form(33,12),p210:klein,
  ppsh:klein,thompson:kurz,mp40:klein,mac10:kurz,vz61:klein,m95:gross,
@@ -19,6 +21,8 @@ export const huelse=id=>sorten[id]||lang
 // Auswurffenster an den jeweiligen Gehäusen, nicht am austauschbaren Lauf.
 // Angegeben sind seitlicher Abstand, Höhe und Längsposition.
 export const fenster={
+ fg42:[34,14,-134],tkb059:[46,10,99],ash12:[37,15,108],calico:[0,-34,-76],
+ f2000:[42,13,-307],gm94:[0,-37,-93],neostead:[0,-38,90],
  w1887:[0,36,-99],hs10:[41,14,96],benelli:[32,13,-99],w1897:[30,13,-97],shockwave:[31,12,-94],
  p08:[0,26,-57],m1911:[19,14,-64],vp9:[19,13,-40],m92:[0,26,-81],p210:[19,14,-54],
  ppsh:[0,36,-99],thompson:[29,12,-118],mp40:[28,16,-115],mac10:[26,11,-27],vz61:[0,34,-84],
@@ -70,7 +74,8 @@ export function auswurfpose(a,e){
  // Die leichte Streuung muss beim Rückwärtsspulen reproduzierbar sein.
  const gruppe=e.index!=null
  const n=Math.sin((e.time??0)*91.7+(i+1)*27.1+id.length)
- if(gruppe){
+ if(id==='f2000')v.set(.43*seite,.23+n*.34,-3.27+.36*n)
+ else if(gruppe){
   const winkel=(i+.5)*2*Math.PI/(a.neu?.kammern?.length??(id==='sw500'?5:6))
   v.set(.48*Math.sin(winkel)-.22*seite,.55*Math.cos(winkel)+.22,1.56+.32*n)
  }else if(!p.x&&p.y<0)v.set(.13*seite,-2.26,.35+n*.17)

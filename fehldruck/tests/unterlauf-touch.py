@@ -178,7 +178,7 @@ def prüfen(browser,url,dest):
                     assert 4<=len(sektoren)<=8 and not set(sichtbar).intersection(sektoren)
                     sichtbar.extend(sektoren)
                     page.tap('#waffengruppen [data-page="1"]')
-                assert len(sichtbar)==100 and 'dual' not in sichtbar and {'mg42','hs10','w1887','rpd'} <= set(sichtbar)
+                assert len(sichtbar)==112 and 'dual' not in sichtbar and {'mg42','hs10','w1887','rpd'} <= set(sichtbar)
                 assert page.locator('#sectors [data-weapon=sg550]').count()==1
             fingers('Start',hit('#dial'));fingers('End')
             assert page.is_hidden('#weaponWheel') and tick()['shots']==0

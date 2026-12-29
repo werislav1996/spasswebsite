@@ -4,8 +4,8 @@ import {arsenal63} from './arsenal63-profile.js'
 
 export const art100=id=>arsenal63[id]?.art
 export const einzeln100=id=>['lever','tube','pump','cylinder'].includes(art100(id))
-export const huelsen100=id=>['cylinder','cassette'].includes(art100(id))
-export const handgriff100=id=>['lever','pump','bolt','manual','strip','cylinder','cassette'].includes(art100(id))
+export const huelsen100=id=>id==='martini'||['cylinder','cassette'].includes(art100(id))
+export const handgriff100=id=>id==='martini'||['lever','pump','bolt','manual','strip','cylinder','cassette'].includes(art100(id))
 
 export function einzelPlan(g,spec,bedarf,haende,marks){
  const art=art100(g.id),trommel=art==='cylinder'
@@ -18,7 +18,7 @@ export function einzelPlan(g,spec,bedarf,haende,marks){
  haende.forEach((h,j)=>{
   const start=dauer*j
   marks.push([start+.1,'open',h],[start+.27,'grip',h])
-  if(trommel)marks.push([start+.31,'eject',h])
+  if(huelsen100(g.id))marks.push([start+.31,'eject',h])
   for(let i=1;i<=bedarf[j];i++)marks.push([start+erste+zeit*max*i/bedarf[j],'shell',h])
   marks.push([start+dauer-.14,'latch',h])
  })
@@ -29,7 +29,11 @@ export function einzelPlan(g,spec,bedarf,haende,marks){
 // nachdem die andere Hand schon wieder schiessen kann.
 export function zyklus100(id,rate,last,plan){
  const art=art100(id)
- if(art==='lever'){
+ if(id==='piat'||id==='gyrojet'||id==='martini'||id==='cop357')return
+ if(id==='tkb059'){
+  for(let i=0;i<3;i++)plan(.022+i*.013,'eject')
+  if(last)plan(.068,'slide')
+ }else if(art==='lever'){
   plan(.28*rate,'lever');plan(.481*rate,'eject');plan(.8*rate,'latch')
  }else if(art==='pump'){
   plan(.28*rate,'pumpBack');plan(.49*rate,'eject');plan(.78*rate,'pumpForward')

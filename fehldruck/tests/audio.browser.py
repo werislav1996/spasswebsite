@@ -46,9 +46,10 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {GUNS} from '/fehldruck/weapons.js'
           import {neu16} from '/fehldruck/tests/arsenal63-liste.mjs'
           import {neu37} from '/fehldruck/tests/arsenal100-liste.mjs'
+          import {neu12} from '/fehldruck/tests/arsenal112-liste.mjs'
           window.gunKeys=Object.keys(GUNS)
           window.bank63=neu16
-          window.bank100=neu37
+          window.bank100=[...neu37,...neu12]
           import {desks,decide} from '/fehldruck/story.js'
           window.story={desks,decide}
           window.maps=editions
@@ -164,7 +165,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
           const additions=['quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
-          ok(additions.every(id=>keys.includes(id))&&keys.length===101&&keys.includes('dual'),'Waffenliste')
+          ok(additions.every(id=>keys.includes(id))&&keys.length===113&&keys.includes('dual'),'Waffenliste')
           a.reset();starts.length=0
           ok(a.mechanic({id:'sechser',action:'index'})&&starts.some(v=>v.name==='drumIndex'),'Trommel rastet nicht ein')
           for(const role of ['Lara','Ted','Diana']){

@@ -67,7 +67,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const w=zustand(s,e),t=s.t,grade=o.contact?.grade??1
  const dir=o.explosive&&o.source?vec(e.impactYaw):o.velocity||vec(e.impactYaw)
  const load=o.load||'normal',shielded=o.contact?.zone==='shield'
- const profil=profile[load==='slug'?'slug':id],korn=profil?.schrot
+ const profil=profile[load==='slug'?'slug':id==='lemat'&&o.alt?'neostead':id],korn=profil?.schrot
  const serie=[id,o.serial??t,o.hand||'R',o.tube||0].join('/')
  const direct=o.direct&&!shielded&&load!=='soft'
  const owner=o.owner||'world'

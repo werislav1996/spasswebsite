@@ -8,6 +8,13 @@ const profile=Object.create(null)
 function gruppe(art,griff,frequenzen){
  for(const [id,hz] of Object.entries(frequenzen))profile[id]={art,griff,hz}
 }
+gruppe('kurz','holz',{cop357:498,lemat:303})
+gruppe('kurz','gummi',{gyrojet:586,calico:439})
+gruppe('gewehr','kunststoff',{tkb059:224,ash12:155,f2000:327})
+gruppe('gewehr','holz',{fg42:197})
+gruppe('fern','holz',{martini:159})
+gruppe('flinte','kunststoff',{neostead:219})
+gruppe('werfer','metall',{piat:134,gm94:164})
 gruppe('kurz','kunststoff',{pistol:434,compact:512,g18:552,b93:490,m92:475,flare:367})
 gruppe('kurz','holz',{saa:338,p08:481,c96:417,m1911:376,p210:456,revolver:319})
 gruppe('kurz','gummi',{eagle:264,rhino:350,sw500:248,vp9:542})

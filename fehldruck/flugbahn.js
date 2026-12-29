@@ -1,3 +1,4 @@
+import {gyroTempo,gyroWeg,zentralProfil} from './arsenal112-mechanik.js'
 import {neu63,arsenal63} from './arsenal63-profile.js'
 // Geschosse führen ihre eigene Flugzeit in Sekunden. Diese Spielwerte beschreiben
 // Flugtempo, Fall, Auftrieb am Austritt und sichere Grenzen für Spielstände.
@@ -15,6 +16,9 @@ import {sorte4} from './waffen-bestand.js'
 
 const profile=(speed,gravity,lift,maxRange,maxDamage)=>Object.freeze({speed,gravity,lift,maxRange,maxDamage})
 export const flightProfiles=Object.freeze({
+ gm94:profile(30,9,1.39,arsenal63.gm94.gun.range,arsenal63.gm94.gun.damage),
+ piat:profile(24,10.7,1.87,arsenal63.piat.gun.range,arsenal63.piat.gun.damage),
+ gyrojet:profile(gyroTempo(0),0,0,arsenal63.gyrojet.gun.range,arsenal63.gyrojet.gun.damage),
  xm25:profile(56,3.8,.53,arsenal63.xm25.gun.range,arsenal63.xm25.gun.damage),
  bow:profile(52,5.5,.64,90,140),
  nail:profile(69,6.9,.45,38,145),
@@ -143,6 +147,14 @@ function intact(s,q){
  // Ein Schuss darf im selben Schritt wie sein Entstehen schon bewegt
  // worden sein. Die Positionsprobe schliesst eine frei versetzte Bahn aus.
  const span=age+1/60
+ if(id==='gyrojet'){
+  // Nur die bereits seit dem Abschuss erreichte Strecke und
+  // Geschwindigkeit sind zulässig, auch mitten im Schub.
+  const strecke=gyroWeg(age),tempo=gyroTempo(age)
+  const spec=loadedSpec(id,q.variant,q.load)
+  return !q.alt&&q.damage===spec.damage&&Math.abs(q.range+strecke-reichweite(spec.range,q.setup))<.001&&
+   ['x','y','z'].every(k=>Math.abs(q[k]-q.origin[k]-strecke*d[k])<.001&&Math.abs(q['v'+k]-tempo*d[k])<.001)
+ }
  if(Math.abs(q.vx-d.x*p.speed)>.001||Math.abs(q.vz-d.z*p.speed)>.001||
     Math.abs(q.vy-(d.y*p.speed+p.lift-age*p.gravity))>p.gravity/60+.001||
     distance(q.origin,q)>span*(p.speed+p.lift+p.gravity*span/2)+.08)return false
@@ -155,7 +167,7 @@ function intact(s,q){
   if(q.alt&&id!=='flare'&&id!=='bow')return false
   const spec=loadedSpec(id,q.variant,q.load)
   const schaden=id==='harpoon'&&q.load!=='buoy'?p.maxDamage:spec.damage
-  if(q.damage!==schaden||q.range>spec.range+.001||q.glass)return false
+  if(q.damage!==schaden||q.range>reichweite(spec.range,q.setup)+.001||q.glass)return false
  }
  // Seitlicher Versatz ist auch nach einem Durchschuss unzulässig.
  const dx=q.x-q.origin.x,dz=q.z-q.origin.z
@@ -196,7 +208,7 @@ function validClock(s,q,max){
    q.age<=(q.owner==='guard'?elapsed:elapsed/FOKUS.rate)+.035
 }
 export const bulletSpeed=120
-export const instant=new Set([...neu63.filter(id=>id!=='xm25'),'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
+export const instant=new Set([...neu63.filter(id=>!flightItem(id)),'g18','b93','p90','vector','mp7','bizon','scar','aug','famas','g36c','vss','spas','aa12','m60','mg42','repetier','automatik','pistol','compact','eagle','revolver','mp','mp5','uzi','carbine','sg550','akm',
  'lmg','rifle','fern','m82','lever','double','pump','rotation','shield','gatling'])
 const service=new Set(['pistol','mp','compact','carbine','revolver','lever','lmg','rifle','pump','double'])
 const feldwaffen=new Set(['uzi','sg550','akm'])
@@ -208,12 +220,22 @@ export function launchSalvo(s,a,vectors,guard){
  if(q)s.projectiles.push(q)
  return q
 }
+// Beim dreiläufigen TKB teilen die Strahlen die Simulationsuhr,
+// starten aber an verschiedenen Stellen auf der Querachse.
+export function laufStart(origin,reihe,index){
+ if(!reihe)return origin
+ const d=.025*(index-1)
+ return {x:origin.x+d*reihe.x,y:origin.y,z:origin.z+d*reihe.z}
+}
 export function salve(s,a,vectors,guard){
  if(!vectors.length)return
  const origin=position(a.origin)
- const rays=vectors.map((v,index)=>({...origin,direction:position(v),damage:a.damage,index}))
+ const reihe=a.id==='tkb059'?{x:Math.cos(a.yaw),z:Math.sin(a.yaw)}:null
+ const rays=vectors.map((v,index)=>({...laufStart(origin,reihe,index),direction:position(v),damage:a.damage,index}))
  const q={flight:2,item:a.id,origin,born:s.t,age:0,range:a.range,damage:a.damage,
   owner:guard?'guard':'player',hand:a.hand||'R',rays}
+ if(reihe)q.reihe=reihe
+ if(a.id==='cop357')q.fromChamber=a.fromChamber
  if(guard)Object.assign(q,{shooter:guard.id,boss:guard.kind==='boss',passed:false})
  else Object.assign(q,{...traeger(a),serial:a.serial??0,alt:!!a.alt,setup:config(a),variant:a.variant??null,load:a.load||'normal',
   silent:!!a.silent,ruhig:!!a.ruhig})
@@ -267,7 +289,10 @@ function validSalvo(s,q){
   if(q.owner!=='player'||q.shooter!=null||!schussAusruestung(q)||
      !bool(q.alt)||!bool(q.silent)||!bool(q.ruhig)||!['R','L'].includes(q.hand)||
      q.hand==='L'&&!q.setup.akimbo||!validLoad(id,q.variant,q.load))return false
-  const spec=loadedSpec(id,q.variant,q.load)
+  const spec=id==='lemat'&&q.alt?zentralProfil:loadedSpec(id,q.variant,q.load)
+  if(id==='lemat'&&q.alt&&q.load!=='normal')return false
+  if(id==='cop357'?(!Number.isInteger(q.fromChamber)||q.fromChamber<0||q.fromChamber>3):q.fromChamber!==undefined)return false
+  if(id==='tkb059'?!q.reihe||!finite(q.reihe.x)||!finite(q.reihe.z)||Math.abs(Math.hypot(q.reihe.x,q.reihe.z)-1)>.000001:q.reihe!==undefined)return false
   if(!spec||q.range>(q.altkorn?72:modul(id)?spec.range:reichweite(spec.range,q.setup))+.001)return false
   if(q.legacy4){
    if(!s.flug4Bis||q.born>s.flug4Bis.t||!Number.isSafeInteger(q.serial)||q.serial>s.flug4Bis.serial||
@@ -295,7 +320,8 @@ function validSalvo(s,q){
       !inside(a.damage,1,r.damage)||!inside(a.range,0,q.range))return false
    for(const k of ['x','y','z'])if(Math.abs(a.exit[k]-r[k]-r.direction[k]*(a.left-.004))>.001)return false
   }
-  for(const k of ['x','y','z'])if(Math.abs(r[k]-q.origin[k]-r.direction[k]*q.age*bulletSpeed)>.001)return false
+  const start=laufStart(q.origin,id==='tkb059'?q.reihe:null,r.index)
+  for(const k of ['x','y','z'])if(Math.abs(r[k]-start[k]-r.direction[k]*q.age*bulletSpeed)>.001)return false
   return true
  })
 }
@@ -335,7 +361,7 @@ export function validProjectiles(s,xyz){
   if(q.item==='quad')return ++own<=playerLimit&&inMap(s,q)&&intactQuad(s,q)
   if(flightItem(q.item)){
    const p=profilImFlug(q)
-   const maximum=q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120
+   const maximum=q.item==='gyrojet'?gyroTempo(q.age):q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120
    return ++own<=playerLimit&&size({x:q.vx,y:q.vy,z:q.vz})<=maximum+.001&&inMap(s,q)&&intact(s,q)
   }
   if(++thrownCount>24||Math.hypot(q.vx,q.vy,q.vz)>120||!thrown.has(q.item)||q.flight!=null||q.sheet!=null||q.origin!=null||

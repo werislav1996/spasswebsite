@@ -166,7 +166,7 @@ export function nachschub(s){
  s.p.armor=Math.max(easy?20:hard?0:10,s.p.armor)
  if(rule('spar'))return
  for(const g of s.w.slots)if(g)specialSupply(s.w,g,false,hard?.5:1)
- for(const g of s.w.slots)if(g&&!['bar','gl','rocket','sechser'].includes(g.id)){
+ for(const g of s.w.slots)if(g&&!['bar','gl','rocket','sechser','gm94','piat'].includes(g.id)){
   const alt=g.reserve
   g.reserve=Math.max(alt,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
   nachtrag(s.w,g,g.reserve-alt)

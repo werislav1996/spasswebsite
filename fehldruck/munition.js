@@ -55,7 +55,23 @@ export const bisherigeSorten=id=>arsenal100[id].gun.pellets>1?['normal','slug']:
 for(const id of neu100)table[id]=bisherigeSorten(id)
 for(const [sorte,liste] of Object.entries(sorten100))
  for(const id of liste.split(' '))table[id].push(sorte)
-export const schrot=id=>arsenal100[id]?.gun.pellets>1||['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
+// Sorten der neuen Modelle. Das TKB gibt drei Patronen in einem
+// Impuls ab, seine Geschosse bilden keine Schrotgarbe.
+Object.assign(table,{
+ cop357:['normal','hard','match','soft'],
+ martini:['normal','hard','match','fire'],
+ tkb059:['normal','hard','tracer','match'],
+ lemat:['normal','hard','match','fire'],
+ gyrojet:['normal','tracer','explosive'],
+ gm94:['normal','flash','gas','smoke','signal'],
+ fg42:['normal','hard','match','tracer','fire'],
+ ash12:['normal','hard','subsonic','tracer'],
+ piat:['normal','armor','emp','smoke','signal'],
+ calico:['normal','soft','subsonic','tracer'],
+ f2000:['normal','hard','match','tracer','subsonic'],
+ neostead:['normal','slug','bird','dragon','explosive']
+})
+export const schrot=id=>id!=='tkb059'&&arsenal100[id]?.gun.pellets>1||['ksg','pump','double','rotation','spas','aa12','repetier','automatik'].includes(id)
 export const modul=id=>['werfer','repetier','automatik','flamme'].includes(id)
 table.werfer=['normal','flash','gas','fire']
 for(const id of ['ksg','pump','double','rotation','spas','aa12','repetier','automatik'])table[id]=['normal','slug','dragon','explosive']
@@ -84,13 +100,14 @@ export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){
  if(type==='normal'){
+  if(id==='gyrojet')return 'Mikrorakete'
   if(id==='bow')return 'Standardbolzen'
   if(id==='flamme')return 'Brenngel'
   if(id==='harpoon')return 'Freie Harpune'
   if(id==='nail')return 'Standardnagel'
   if(id==='rivet')return 'Standardbolzen'
   if(schrot(id))return 'Schrot'
-  if(['xm25','gl','sechser','werfer'].includes(id))return 'Spreng'
+  if(['gm94','piat','xm25','gl','sechser','werfer'].includes(id))return 'Spreng'
  }
  if(type==='explosive'&&schrot(id))return 'Explosivschrot'
  if(type==='marker')return id==='nail'?'◇ Markiernagel':'◇ Ortungsbolzen'
@@ -134,6 +151,8 @@ export function loadSpec(b,k,id){
 const neueLadung=new Set(['match','subsonic','tracer','bird'])
 export function limit(id,k){
  if(k==='bird')return 24
+ if(id==='martini'&&k==='hard')return 15
+ if(id==='cop357'&&k==='hard')return 24
  if(neueLadung.has(k))return Math.max(8,capacity({id})*2)
  if(id==='s18'&&k==='hard')return 3
  return mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5

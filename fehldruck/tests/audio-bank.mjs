@@ -1,7 +1,9 @@
 import {arsenal63,ersatzklang} from '../arsenal63-profile.js'
 import {arsenal42} from '../audio/arsenal42.js'
-import {neu100} from '../arsenal100-profile.js'
+import {modelleAb64} from '../arsenal100-profile.js'
 import {mischeEigenklang} from '../audio/nahklang.js'
+import {ladeC96} from '../audio/werkstatt29a.js'
+import {ladeLeise29bc} from '../audio/werkstatt29bc.js'
 import {ladeKlang100} from '../audio/arsenal100.js'
 import {neu16,alt47} from './arsenal63-liste.mjs'
 // PCM-Inventar, Einsätze, Hüllkurven und eine optionale Blindprobe im WAV-Format.
@@ -158,7 +160,7 @@ const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);ret
 installSpecial(fake,temp);assert.equal(temp.size,27)
 installNight(fake,temp);assert.equal(temp.size,32)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
-assert.equal(Object.keys(GUNS).length,101)
+assert.equal(Object.keys(GUNS).length,113)
 for(const id of neu16)assert(alt47.includes(ersatzklang(id)),id)
 const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
 assert.equal(special.length,3)
@@ -168,7 +170,7 @@ for(const id of special){
  for(let i=0;i<8;i++)for(let j=0;j<i;j++)assert.notDeepEqual(series[i],series[j])
 }
 installArsenal(fake,temp);assert.equal(temp.size,32+35*5+34*4+6)
-for(const id of neu100)ladeKlang100(fake,temp,id)
+for(const id of modelleAb64)ladeKlang100(fake,temp,id)
 const neu=read('arsenal42',sr,arsenal42)
 for(const id of neu16){
  for(const k of ['frame_'+id,id+'_grip',id+'_mode',id+'_insert',id+'_lock',id+'_boltForward'])assert(neu[k],k)
@@ -177,10 +179,13 @@ for(const id of neu16){
   const start=x?.findIndex(v=>Math.abs(v)>2000)
   assert(start>=0&&start<sr*.002&&x.at(-1)===0,id)
   if(arsenal63[id].mund.includes('suppressor')){
-   const leise=neu[id+'Quiet'+i]
+   // Später ergänzte Dämpfer lädt der Spielmischer erst auf Abruf.
+   if(id==='c96')ladeC96(fake,temp)
+   else ladeLeise29bc(fake,temp,id)
+   const leise=neu[id+'Quiet'+i]??temp.get(id+'Quiet'+i)?.getChannelData(0)
    assert(leise,id+' gedämpft')
    assert.notDeepEqual(x,leise)
-   for(let j=0;j<i;j++)assert.notDeepEqual(leise,neu[id+'Quiet'+j])
+   for(let j=0;j<i;j++)assert.notDeepEqual(leise,neu[id+'Quiet'+j]??temp.get(id+'Quiet'+j)?.getChannelData(0))
   }
   for(let j=0;j<i;j++)assert.notDeepEqual(x,neu[id+j])
  }
@@ -266,7 +271,7 @@ for(const unknown of takes){
   const candidates=takes.filter(t=>t.index!==unknown.index)
   const distance=t=>t.vector.reduce((a,v,j)=>a+(v-unknown.vector[j])**2,0)
   candidates.sort((a,b)=>distance(a)-distance(b))
-  if(neu16.includes(unknown.id)||neu100.includes(unknown.id))assert.equal(candidates[0].id,unknown.id,unknown.id+unknown.index)
+  if(neu16.includes(unknown.id)||modelleAb64.includes(unknown.id))assert.equal(candidates[0].id,unknown.id,unknown.id+unknown.index)
   if(unknown.id===candidates[0].id)correct++
   else console.log('Verwechslung',unknown.id+unknown.index,'mit',candidates[0].id+candidates[0].index)
 }

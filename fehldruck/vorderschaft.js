@@ -4,6 +4,11 @@
 const sport=['steg','rippen','sport'],holz=['holz','steg','sport']
 const kurz=['rippen','steg'],schwer=['loch','rippen','steg'],pumpe=['rippen','holz','sport']
 export const aufnahmen={
+ // Die beiden Vorwärtspumpen liegen im Koordinatensystem des Schlittens.
+ gm94:[-73,73,38,-31,15,pumpe],neostead:[-71,71,42,-31,16,pumpe],
+ martini:[199,523,29,-28,18,holz],fg42:[216,435,34,-29,24,['holz','rippen','loch']],
+ tkb059:[151,352,47,-32,24,schwer],ash12:[146,331,39,-33,26,sport],
+ piat:[218,408,49,-39,28,schwer],f2000:[159,332,43,-34,23,sport],
  // Die Winchester 1897 und die Mossberg haben einen eigenen bewegten
  // Schlitten. Hier sind sämtliche Masse relativ zu dessen Mitte.
  w1897:[-77,77,29,-25,22,['holz']],shockwave:[-77,77,29,-25,22,['rippen','holz']],

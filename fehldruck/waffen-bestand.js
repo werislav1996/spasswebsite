@@ -22,7 +22,7 @@ export function exemplare(s){
 const frueher=id=>['revolver','compact'].includes(id)
 function basis(g){
  return obj(g)&&typeof g.id==='string'&&Object.hasOwn(GUNS,g.id)&&zahl(g.mag,capacity(g))&&
-  zahl(g.reserve,2048)&&zahl(g.count,1e8)&&zahl(g.spent,g.id==='striker'?12:6)&&bool(g.alt)&&bool(g.silencer)&&
+  zahl(g.reserve,2048)&&zahl(g.count,1e8)&&zahl(g.spent,g.id==='striker'?12:g.id==='lemat'?9:6)&&bool(g.alt)&&bool(g.silencer)&&
   ['L','R'].includes(g.turn)&&Number.isFinite(g.fireAt)
 }
 function ersteAusgabe(s){
@@ -175,6 +175,8 @@ export function pruefeWaffe(g,s,platz=-1){
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
  if(g.baureihe!==baureihe(g.id))return false
+ if(g.id==='lemat'?!zahl(g.schrot,1)||!zahl(g.schrotReserve,8):g.schrot!==undefined||g.schrotReserve!==undefined)return false
+ if(g.id==='f2000'?!zahl(g.kanal,Math.min(3,g.count)):g.kanal!==undefined)return false
  if(g.id==='xm25'?!bool(g.luft):g.luft!==undefined)return false
  if(g.ksg?.pumpBis!=null&&(!zeit(g.ksg.pumpBis,s.t+.621)||g.ksg.pumpBis>g.fireAt))return false
  if(g.id==='sechser'||g.id==='sw500'){

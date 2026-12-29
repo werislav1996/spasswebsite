@@ -6,6 +6,12 @@ import {arsenal100} from '../arsenal100-profile.js'
 // Anschlag am Schaft bzw. der Griffschale (ms).
 // Handrepetierer erhalten den Rücklauf ausschliesslich über ihre Zeitmarken.
 const stimmen={
+ cop357:[148,3686,1252,287,0,13],martini:[56,1529,328,821,0,59],
+ tkb059:[89,2097,533,462,64,31],lemat:[84,1824,469,531,0,36],
+ gyrojet:[181,4152,1171,544,0,14],gm94:[59,947,243,531,0,54],
+ fg42:[86,2301,547,342,59,29],ash12:[54,1385,294,459,78,49],
+ piat:[62,841,376,781,0,54],calico:[163,3527,959,176,42,18],
+ f2000:[129,2892,644,209,54,27],neostead:[91,1816,396,420,0,29],
  w1887:[63,1452,306,505,0,47],hs10:[108,2140,521,317,66,21],benelli:[78,1917,416,406,78,40],
  w1897:[71,1590,331,463,0,33],striker:[68,1376,278,383,0,19],shockwave:[98,2421,481,329,0,27],
  six12:[82,1728,387,369,0,50],
@@ -50,12 +56,28 @@ export function puffer(ctx,clips,key,dauer,render){
  for(let j=0;j<x.length;j++)x[j]=.88*Math.tanh(x[j])*Math.min(1,j/5,(x.length-1-j)/160)
  clips.set(key,b)
 }
-function schuss(x,id,nummer,leise){
+function schuss(x,id,nummer,leise,schrotlauf=false){
  const [bass,hell,f,ms,ruecklauf,anschlag]=stimmen[id]
  // Der tiefe Gehäuseanteil bleibt konstant. Abbrand und Austritt
  // variieren bei jedem Anschlag, auch bei kurzen Feuerstössen.
  const kern=hell*1789+(leise?77:0),seed=kern+nummer*113,v=[1,.982,1.019,.993][nummer]
- const flinte=arsenal100[id].gun.pellets>1
+ // Federgerät und Raketenpistole haben keinen konventionellen Mündungsknall.
+ if(id==='piat'){
+  stoss(x,0,seed,1.8,.022,.62)
+  schwingung(x,.003,132*v,1.23,.083)
+  stoss(x,.024,seed+19,4.3,.085,.076,.009)
+  for(let i=0;i<8;i++)schwingung(x,.006+i*.008,(363-19*i)*v,.29-i*.024,.091)
+  stoss(x,.094,kern,1.04,.032,.39)
+  return
+ }
+ if(id==='gyrojet'){
+  stoss(x,0,seed,.95,.006,.87)
+  schwingung(x,.001,932*v,.47,.017)
+  stoss(x,.004,seed+43,1.81,.088,.58,.032)
+  for(let i=0;i<10;i++)schwingung(x,.009+i*.02,(412+i*101)*v,.19-i*.016,.024)
+  return
+ }
+ const flinte=schrotlauf||arsenal100[id].gun.pellets>1&&id!=='tkb059'
  const kraft=leise?.37:1,t=ms*.000159*(leise?.76:1)
  // Sehr kurze Druckspitze, tiefer werdender Impuls und turbulenter Ausklang.
  stoss(x,0,seed,leise?.48:1.36,.006,leise?.42:.97)
@@ -69,6 +91,16 @@ function schuss(x,id,nummer,leise){
   // Nur der zweite Knall wird mitgedämpft. Die Feder der 10B bleibt hörbar.
   stoss(x,.008,kern+803,1.25*kraft,.024,.68)
   schwingung(x,.028,bass*1.26,.56*kraft,.027)
+ }
+ if(schrotlauf||id==='gm94'){
+  schwingung(x,.008,schrotlauf?62:74,.87,.067)
+  stoss(x,.015,seed+71,3.9,.061,.082)
+ }
+ if(id==='tkb059'){
+  for(const t of [.003,.007]){
+   stoss(x,t,seed+Math.round(1e4*t),1.56,.017,.77)
+   schwingung(x,t,194*v,.42,.046)
+  }
  }
  if(id==='hs10'){
   // Kurzes, hohles Gehäuse mit deutlich hörbarer Verschlussfeder.
@@ -130,7 +162,14 @@ function handgriff(x,id,art){
  }
  rastung(0,oben,1)
  rastung(ab,unten,.76)
- if(art==='lever'||art==='pumpBack'||art==='pumpForward'){
+ if(id==='calico'&&(art==='out'||art==='insert')){
+  for(let j=0;j<5;j++)rastung(.011+j*.011,1+j*.19,.28)
+ }else if(id==='piat'&&art==='unlatch'){
+  for(let j=0;j<5;j++)rastung(.015+j*.024,.78+j*.09,.55)
+ }else if(id==='martini'&&art==='lock'){
+  schwingung(x,.018,218,.83,.023)
+  rastung(.041,1.57,.41)
+ }else if(art==='lever'||art==='pumpBack'||art==='pumpForward'){
   // Luftzug des Bügels bzw. Reiben des Vorderschafts auf dem Magazinrohr.
   stoss(x,.006,hell*899,1.9,ab*.69,art==='lever'?.13:.41,ab*.45)
   rastung(ab*.57,1.85,.54)
@@ -157,6 +196,7 @@ export function ladeKlang100(ctx,clips,id){
  for(let k=0;k<4;k++){
   const dauer=.001*stimmen[id][3]
   puffer(ctx,clips,id+k,dauer,x=>schuss(x,id,k,false))
+  if(id==='lemat')puffer(ctx,clips,'lematSchrot'+k,dauer,x=>schuss(x,id,k,false,true))
   if(leise)puffer(ctx,clips,id+'Quiet'+k,dauer*.81,x=>schuss(x,id,k,true))
  }
 }

@@ -1,3 +1,4 @@
+import {pose112,hand112} from './arms-112-pose.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {wechselMarken} from './arms-zeit.js'
 import {menge,behalten} from './arms-ladung.js'
@@ -56,6 +57,11 @@ export function wechsel100(a,g,r,p,zeigen){
  // Freikommen seitlich aus und richtet den Ersatz vor dem Sitz gerade aus.
  const bewegen=(q,weg,tasche)=>{
   const [x,y,z]=magHome
+  if(id==='fg42'){
+   q.position.set(x-142*weg-61*tasche,y-232*tasche,z+47*tasche)
+   q.rotation.set(0,-.22*tasche,.39*tasche)
+   return
+  }
   const h=art==='top'?113:teller?86:clip?104:gurt?127:griff?102:117
   const hak=(kippwinkel[id]||0)*(heck?.44:1)
   const zurueck=q===spare
@@ -319,7 +325,10 @@ function pruefbewegung(a,g,v,art,ab,bis){
  // Die Teller werden vom Zapfen gehoben, die SIX12 gleitet quer,
  // ein Kippmagazin bleibt beim Vorzeigen an der vorderen Kante.
  const kipp=kippwinkel[id]||0
- if(art==='cassette'){
+ if(id==='fg42'){
+  mag.position.x-=48*test
+  mag.rotation.z+=.16*blick
+ }else if(art==='cassette'){
   mag.position.x-=68*test
   mag.rotation.y+=.13*blick
  }else if(art==='pan'){
@@ -347,9 +356,12 @@ export function pose100(a,g,v){
  v.fassen=r||g.akimbo?0:weight*hub(u,hin,ab-.073,bis+.026,zurueck)
  body.rotation.z+=side*.17*v.test*v.view.amount
  if(f.heck)body.position.z-=Math.max(0,f.heck-150)*(v.free*.48+v.aim*.78)
- if(f.patrone)einzeln(a,g,v)
- if(f.streifen)streifen(a,v)
- repetieren(a,g,v,art)
+ if(f.neu112)pose112(a,g,v)
+ else{
+  if(f.patrone)einzeln(a,g,v)
+  if(f.streifen)streifen(a,v)
+  repetieren(a,g,v,art)
+ }
  // Bei der Paarinspektion jeweils nur die gerade angehobene Hand drehen.
  if(g.akimbo&&weight===1&&!v.view.reduced&&v.view.amount>.5&&!v.wirbel&&(id==='w1887'||id==='saa')){
   const winkel=rampe(u,side<0?.42:.11,side<0?.76:.45)
@@ -391,6 +403,7 @@ const achse=new T.Vector3(1,0,0),anker=new T.Vector3(0,-51,-15)
 export function hand100(a,g,v,main,off,track){
  const {neu:f,side,id,mag}=a,{art}=arsenal100[id],{rp:p,reload:r}=v
  const folgen=(teil,x,y,z,u,roll=.58,h=off)=>track(h.g,teil,x,y,z,.063,.21,roll,u)
+ if(f.neu112&&f.patrone)return hand112(a,g,v,folgen,main)
  if(f.hebel&&!g.akimbo){
   // Der Bügel führt die Finger mit. In der geschlossenen Stellung
   // fällt das Griffgelenk wieder auf die normale Griffachse.

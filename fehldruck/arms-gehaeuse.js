@@ -1,3 +1,4 @@
+import {umbau112} from './arms-rahmen112.js'
 import {baueKit,kitBasis,wechselKit} from './arms-kit29d.js'
 import {ist29bc,mg29b} from './werkstatt-29bc.js'
 import {rahmen29b} from './arms-29b.js'
@@ -187,7 +188,10 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(key==='kitmodern'||key==='kittaktik'){
+  if(a.neu?.neu112){
+   schale100(gruppe,a,'none')
+   umbau112(gruppe,a,key)
+  }else if(key==='kitmodern'||key==='kittaktik'){
    grundform(gruppe,a,kitBasis(id))
    baueKit(gruppe,a,key)
   }else if(ist29a(key))zusatz29a(gruppe,a,key)
@@ -214,9 +218,11 @@ export function rahmenWahl(a,key='none'){
  if(a.beschlag29)a.beschlag29.visible=key===rahmen29[id][0]
  if(a.mitnehmer)a.mitnehmer.visible=key==='langrahmen'
  for(const p of a.sockel)p.visible=key!=='none'
+ if(a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=false
  a.rahmenAktiv.visible=false
  a.rahmenAktiv=rahmen[key]
  a.rahmenAktiv.visible=true
+ if(a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=true
  if(a.magHinten){
   a.magHome=imHeck(id,key)?a.magHinten:a.magVorn
   if(a.schacht26)a.schacht26.position.z=a.magHome[2]-a.magVorn[2]

@@ -6,6 +6,15 @@ const lager={}
 function lage(ids,...werte){
  for(const id of ids.split(' '))lager[id]=werte
 }
+lage('cop357',.32,-.13,.23,.21, 2,4,-3)
+lage('martini',-.48,-.11,-.54,.22, 0,-8,-7)
+lage('tkb059 ash12 f2000',.33,-.17,.41,.81, 12,8,-2)
+lage('lemat',.39,-.24,-.37,.26, 5,0,-6)
+lage('gyrojet',-.29,.24,.13,.18, 0,7,-2)
+lage('gm94 neostead',-.44,.15,-.63,.28, 0,-2,-7)
+lage('fg42',.37,-.19,.11,-.21, 14,0,-3)
+lage('piat',-.49,.22,-.66,.37, 0,-16,-9)
+lage('calico',-.54,-.17,.54,.26, 0,-9,2)
 lage('pistol dual compact eagle g18 b93 m1911 m92 p210 mp9 fmg9 uzi mac10 mp7 mp',-.16,.12,.12,.14, 0,8,-2)
 lage('p08 vp9',-.35,-.23,.15,.22, 0,7,-4)
 lage('shield',.19,.14,-.12,.11, 0,6,0)

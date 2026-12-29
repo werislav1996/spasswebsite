@@ -1,3 +1,4 @@
+import {alle112,neu12} from './arsenal112-liste.mjs'
 import {anzahlRahmen} from './werkstatt29a-liste.mjs'
 // Unabhängige Modellliste und verschiedene Schreibweisen desselben Modells.
 import assert from 'node:assert/strict'
@@ -27,21 +28,24 @@ function merken(id,name){
 }
 assert.equal(new Set(alle100).size,100)
 assert.deepEqual(neu100,neu37)
-assert.deepEqual(modelle.slice(-37),neu37)
+assert.deepEqual(modelle.slice(63,100),neu37)
 assert.deepEqual(treffer('','neu'),neu37)
+assert.deepEqual(modelle.slice(100),neu12)
+assert.deepEqual(treffer('','112'),neu12)
+assert.deepEqual(treffer('Best of 12'),neu12)
 for(const liste of [grundmodelle,modelle,treffer(),katalog.flatMap(g=>g[1]),klassen.flatMap(g=>g[1]).filter(k=>k!=='dual'),uebung.filter(k=>k!=='dual')]){
- assert.equal(liste.length,100)
- assert.deepEqual(new Set(liste),new Set(alle100))
+ assert.equal(liste.length,112)
+ assert.deepEqual(new Set(liste),new Set(alle112))
 }
-assert.equal(haupt.length,84)
-assert.equal(seite.length,30)
-assert.equal(new Set([...haupt,...seite]).size,100)
-for(const id of alle100){
+assert.equal(haupt.length,92)
+assert.equal(seite.length,34)
+assert.equal(new Set([...haupt,...seite]).size,112)
+for(const id of alle112){
  merken(id,GUNS[id].name)
  assert(treffer(GUNS[id].name).includes(id))
- if(neu37.includes(id))assert.equal(fundplaetze(id).length,1,id)
+ if(neu37.includes(id)||neu12.includes(id))assert.equal(fundplaetze(id).length,1,id)
 }
-assert.equal(namen.size,100)
+assert.equal(namen.size,112)
 assert.equal(norm(GUNS.dual.name),norm(GUNS.pistol.name))
 assert.equal(grundmodelle.filter(canPair).length,20)
 assert.deepEqual(treffer('','akimbo'),modelle.filter(canPair))
@@ -93,7 +97,7 @@ for(const id of neu37){
 for(const n of folge){
  const op=kennung(n),m=karte(op),alt=newGame(false,op)
  alt.difficulty='normal'
- const neue=m.auslagen.filter(f=>neu37.includes(f.waffe))
+ const neue=m.auslagen.filter(f=>f.ausgabe>=4)
  assert(neue.length>=2)
  assert.deepEqual(m.auslagen.slice(-neue.length),neue)
  alt.sw.auslagen=3
@@ -102,7 +106,7 @@ for(const n of folge){
  alt.items[eins].mag=0
  ;[alt.items[zwei],alt.items[drei]]=[alt.items[drei],alt.items[zwei]]
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,4,op)
+ assert.equal(jetzt?.sw.auslagen,5,op)
  for(const [key,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[key],g)
  for(const f of neue)assert.equal(jetzt.items[f.id].id,f.waffe)
  jetzt.items[neue[0].id].mag=0
@@ -110,4 +114,4 @@ for(const n of folge){
  jetzt.sw.auslagen=3
  assert.equal(lesen(JSON.stringify(jetzt)),null)
 }
-console.log('100 verschiedene Grundmodelle, 20 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')
+console.log('112 verschiedene Grundmodelle, 20 Paaroptionen,',umbauten,'Teilekombinationen und 13 Übernahmen aus Ausgabe 3 geprüft.')

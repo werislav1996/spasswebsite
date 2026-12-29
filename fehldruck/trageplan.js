@@ -47,7 +47,7 @@ export function karte(w,j){
  const g=w.slots[j]
  if(!g)return {nummer:slotNumber(j),art:platznamen[j],name:'Leer',stand:'',info:''}
  const name=weaponSpec(w,g).name
- return {nummer:slotNumber(j),art:platznamen[j],name,stand:g.id==='bar'?'':(g.akimbo?g.left+' | ':'')+g.mag+(g.magazine==='coupled'?' | '+g.zweitMag:'')+' + '+reserveOf(g,g.selected??'normal'),info:ausstattung(w,g)}
+ return {nummer:slotNumber(j),art:platznamen[j],name,stand:g.id==='bar'?'':g.id==='lemat'?g.mag+' + '+reserveOf(g,g.selected)+' · Schrot '+g.schrot+' + '+g.schrotReserve:(g.akimbo?g.left+' | ':'')+g.mag+(g.magazine==='coupled'?' | '+g.zweitMag:'')+' + '+reserveOf(g,g.selected??'normal'),info:ausstattung(w,g)}
 }
 
 export function uebersicht(w,wahl){

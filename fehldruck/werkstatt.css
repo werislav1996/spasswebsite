@@ -229,11 +229,14 @@
 #bench #benchVorschlag.drei button{padding-inline:2px;font-size:clamp(16px,4.2vw,18px)}
 #bench .benchSearch label{min-width:min(170px,100%)}
 #bench .benchSearch{flex-wrap:wrap}
-#bench .benchSearch button{padding-inline:8px;white-space:nowrap}
+#bench .benchSearch [role=group]{flex-wrap:wrap;order:2;flex-basis:100%;min-width:0}
+#bench .benchSearch button{flex:auto;padding-inline:8px}
+#bench .benchSearch [data-katalog="112"]{border-color:#146049}
+#bench .benchSearch [data-katalog="neu"]{white-space:normal}
 @media(max-width:970px){
  #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-basis:100%}
- #bench .benchSearch label{min-width:0;flex-basis:auto}
- #benchCount{order:2}
+ #bench .benchSearch label{min-width:0;flex-basis:0}
+ #benchCount{order:1}
 }
 @media(max-width:390px){
  #bench .benchSearch button{font-size:clamp(13px,4vw,16px)}
@@ -270,8 +273,8 @@
 #bench .benchSearch button:is([data-katalog="29d"],[data-katalog="29e"]){border-color:#146049}
 @media(max-width:1050px){
  #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
- #bench .benchSearch label{min-width:0;flex-basis:auto}
- #benchCount{order:2}
+ #bench .benchSearch label{min-width:0;flex-basis:0}
+ #benchCount{order:1}
 }
 @media(max-width:660px){
  #benchVorschlag:has(#benchKit:not([hidden])) .musterwahl{grid-row:auto}

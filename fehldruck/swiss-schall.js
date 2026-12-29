@@ -4,10 +4,11 @@ import {eyes,len,wall,add} from './space.js'
 import {noiseAt} from './soundscape.js'
 import {spur} from './swiss-verfolgung.js'
 
-const offen={pistol:47,compact:44,dual:47,shield:47,eagle:55,revolver:54,mp:59,mp5:55,uzi:63,sg550:84,carbine:77,akm:91,
+const offen={cop357:53,martini:117,tkb059:98,lemat:58,gyrojet:34,gm94:72,fg42:88,ash12:95,piat:80,calico:51,f2000:78,neostead:82,
+ pistol:47,compact:44,dual:47,shield:47,eagle:55,revolver:54,mp:59,mp5:55,uzi:63,sg550:84,carbine:77,akm:91,
  lever:77,rifle:110,pump:77,double:86,rotation:82,lmg:111,gatling:119,fern:125,m82:148,
  gl:77,rocket:95,sechser:77,quad:95,flare:47,werfer:80,flamer:24,rivet:42,nail:22}
-const leise={pistol:9,compact:8,dual:9,lever:17,eagle:16,revolver:16,mp:12,mp5:10,uzi:13,carbine:16,sg550:18,akm:21,
+const leise={fg42:19,ash12:21,calico:10,f2000:16,neostead:23,pistol:9,compact:8,dual:9,lever:17,eagle:16,revolver:16,mp:12,mp5:10,uzi:13,carbine:16,sg550:18,akm:21,
  rifle:19,pump:22,rotation:25,fern:23,m82:30}
 export const schussweite=(id,gedaempft=false)=>gedaempft?(leise[id]??10):(offen[id]??77)
 const pos=({x,y,z})=>({x,y,z})

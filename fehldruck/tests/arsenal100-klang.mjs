@@ -1,6 +1,6 @@
 // Alle Zeitmarken aus echten Spielereignissen, ohne Audiogerät.
 import assert from 'node:assert/strict'
-import {neu100,arsenal100} from '../arsenal100-profile.js'
+import {modelleAb64,arsenal100} from '../arsenal100-profile.js'
 import {ladeKlang100,griff100} from '../audio/arsenal100.js'
 import {fallklang} from '../audio/handgriffe.js'
 import {makeGun,updateWeapons} from '../weapons.js'
@@ -17,7 +17,7 @@ const energie=x=>x.reduce((r,v)=>r+v*v,0)
 const lesen=name=>clips.get(name).getChannelData(0)
 const stimmen=new Set()
 let marken=0
-for(const id of neu100){
+for(const id of modelleAb64){
  ladeKlang100(ctx,clips,id)
  assert(clips.has('frame_'+id))
  const frame=clips.get('frame_'+id)
@@ -40,7 +40,7 @@ for(const id of neu100){
  }
  tick({inspect:true});tick({},4)
  assert(events.some(e=>e.inspection),id)
- g.mag=1
+ g.mag=id==='tkb059'?3:1
  tick({pressed:true});tick({},2)
  assert(events.some(e=>e.type==='shot'&&e.last),id+' letzter Schuss')
  tick({reload:true});tick({},9)
@@ -54,7 +54,8 @@ for(const id of neu100){
   marken++
  }
 }
-assert.equal(stimmen.size,4*37)
+assert.equal(stimmen.size,4*49)
+for(let i=0;i<4;i++)assert.notDeepEqual(lesen('lemat'+i),lesen('lematSchrot'+i))
 for(const [id,art] of Object.entries({p08:'kompakt',m95:'schwer',lewis:'trommel',dp27:'trommel',sg553:'kunststoff',mp40:'blech'})){
  assert.equal(fallklang({id}),art)
 }

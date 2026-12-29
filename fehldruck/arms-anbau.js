@@ -73,11 +73,13 @@ function magazine(a,witness,types){
   part.visible=false;
  }
 }
-const schiene={thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
+const schiene={tkb059:[-35,-258],ash12:[-36,-237],f2000:[-37,-243],thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],
  akm:[-30,-303],rotation:[-42,-343],rivet:[-31,-285]};
 // Die Stützhand hängt am bewegten Griff. Dessen Klemmbacken müssen
 // die Unterkante der jeweils montierten Auflage berühren.
-const unterkante={sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38}};
+const unterkante={
+ tkb059:{loch:-39,rippen:-38,steg:-41},ash12:{steg:-43,sport:-48,rippen:-40},f2000:{steg:-44,sport:-49,rippen:-41},
+ sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38}};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
  const {id,body}=a,[y,z]=schiene[id]||kitSitz[id]||[-36,-322];
@@ -99,8 +101,13 @@ function stuetze(a,k){
   if(a.bipod){for(const foot of a.bipod)pos.add(foot);return pos;}
   a.bipod=[];
   for(const i of seiten){
-   const f=teil(pos,'Stützfuss',26*i,-17,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
+   const y=({martini:-32,fg42:-35,piat:-48})[id]??-17;
+   const f=teil(pos,'Stützfuss',26*i,y,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
    rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
+   if(y!==-17){
+    bevel(f,iron,0,7,0,16,23,32,6)
+    cyl(f,steel,0,0,0,12,24,0,0,PI/2)
+   }
    if(id==='m95'||id==='wa2000'||id==='mag58'){
     // Lager und Manschette folgen demselben Stützfuss beim Auflegen.
     cyl(f,iron,0,0,0,14,21,0,0,PI/2)

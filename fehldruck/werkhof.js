@@ -238,7 +238,7 @@ export function hofEingabe(s,i,dt,emit){
 }
 export function hofSchritt(s,dt,emit){
  const h=s.hof
- if(h.fundMoeglich&&!h.fund&&h.geld<1450&&!s.w.slots.some(g=>['rocket','quad','sechser','gl'].includes(g?.id)&&(g.mag||g.reserve)))h.fund=true
+ if(h.fundMoeglich&&!h.fund&&h.geld<1450&&!s.w.slots.some(g=>['rocket','quad','sechser','gl','gm94','piat'].includes(g?.id)&&(g.mag||g.reserve)))h.fund=true
  if(h.shop&&(s.p.hurt>h.eintritt||station(s)?.key!==h.shop))h.shop=null
  if(h.hp<=0||s.p.hp<=0){
   h.ursache=h.hp<=0?'Funkaggregat zerstört':'Im Einsatz gefallen'

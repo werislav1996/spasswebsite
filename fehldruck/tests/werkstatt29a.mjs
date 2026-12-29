@@ -16,12 +16,12 @@ import {kurz,mp,neu29a} from './werkstatt29a-liste.mjs'
 assert.deepEqual(kurz29a,kurz)
 assert.deepEqual(mp29a,mp)
 assert.deepEqual(Object.keys(frei29a),neu29a)
-assert.equal(new Set(modelle).size,100)
+assert.equal(new Set(modelle).size,112)
 const auswahl=modelle.filter(id=>neu29a.includes(id))
 assert.deepEqual(treffer('','29a'),auswahl)
 assert.deepEqual(treffer('2.9a'),auswahl)
 assert.deepEqual(treffer('Freier Umbau','29a'),auswahl)
-for(const [name,n] of [['Rotpunktvisier',83],['Präzisionslauf',18],['Schnelllader',3],['Gurtkasten',4]])assert.equal(treffer(name).length,n,name)
+for(const [name,n] of [['Rotpunktvisier',95],['Präzisionslauf',21],['Schnelllader',3],['Gurtkasten',4]])assert.equal(treffer(name).length,n,name)
 const namen=new Set()
 let schuesse=0,staende=0
 for(const id of neu29a)for(const art of [true,'frei']){

@@ -1,3 +1,4 @@
+import {gyroWeg,gyroTempo,gyroFaktor} from './arsenal112-mechanik.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {schonung} from './dienst-wunden.js'
 import {arsenal63} from './arsenal63-profile.js'
@@ -26,7 +27,7 @@ import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
 import {spezialKontakt,harpunenFund,wirkungOhneSchaden} from './arsenal-wirkung.js'
 import {flameWave,fireZone,flashRound,igniteTarget,advanceEffects,avoidHazard,sightFactor,gasClear} from './wirkung.js'
 import {schrot,modul} from './munition.js'
-import {profilImFlug,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
+import {laufStart,profilImFlug,flightItem,launchBolt,inMap,instant,launchSalvo,salve,bulletSpeed} from './flugbahn.js'
 import {flash,intercept,tase,guardPlane,shieldImpact} from './dienst-technik.js'
 import {duty,posts,feldposten,serviceGun,sweep,rank,emptyHanded,heldDuty,veteran} from './dienst.js'
 import {recover,reloadRecovered,retreat,cover,deckungswechsel,guarding,plate,rally,challenge,investigateTrace,checkFixture} from './dienst-taktik.js'
@@ -172,7 +173,7 @@ function breakShield(s,e,emit){
 }
 // Ausschliesslich ein direkter Schuss bzw. ein Bolzen kann den Kopfbonus
 // auslösen. Ein hoher Aufschlag der Presse oder einer Flasche zählt regulär.
-const ballistic=id=>instant.has(id)||['harpoon','dual','bow','nail','rivet'].includes(id)
+const ballistic=id=>instant.has(id)||['harpoon','dual','bow','nail','rivet','gyrojet'].includes(id)
 function flushHit(emit,info){
  emit({type:'blood',...info})
 }
@@ -183,11 +184,16 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const height=at.y-e.y+(e.duck||0)
  const pose=regulaer(s,e)?koerper(e,s.t):undefined
  const zone=options.contact?.zone&&options.contact.zone!=='shield'?options.contact.zone:ort(e,at)
- const head=!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','xm25','sechser','rocket','werfer'].includes(id)
+ const head=!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','xm25','gm94','piat','sechser','rocket','werfer'].includes(id)
  const peace=s.rules?.includes('friedlich')
- const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||profile[id]?.schwer===true||['werfer','grenade','gl','xm25','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
+ const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||profile[id]?.schwer===true||['werfer','grenade','gl','xm25','gm94','piat','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss',player=options.owner==='player'
  const direct=options.direct===true&&ballistic(id)&&!options.environment
+ const distance=options.distance??len(eyes(p),at)
+ if(direct&&id==='ash12'){
+  const {bis,abfall}=profile[id]
+  amount*=clamp(1-(distance-bis)/abfall,.46,1)
+ }
  const sanft=direct&&options.load==='soft'
  const wasProtected=e.visor>0,raw=amount
  let material,broken=false
@@ -197,10 +203,10 @@ export function injure(s,e,amount,at,id,emit,options={}){
   if(!front||id==='bundle'||id==='roll'||id==='fall'||heavy&&!boss&&!sanft)breakShield(s,e,emit)
   else{
    if(hinge&&!sanft)e.shield[offset<0?0:1]=0
-   if(['grenade','gl','xm25','sechser','rocket','werfer'].includes(id))e.shield=[0,0]
+   if(['grenade','gl','xm25','gm94','piat','sechser','rocket','werfer'].includes(id))e.shield=[0,0]
    if(!e.shield.some(Boolean))breakShield(s,e,emit)
    else{emit({type:'impact',mat:'metal',pos:at,force:4})
-    trefferKlang(emit,e,options,{at:copy(at),distance:options.distance??len(eyes(p),at),
+    trefferKlang(emit,e,options,{at:copy(at),distance,
      weight:clamp(amount/94,.11,1)},raw,0,'shield')
     if(boss&&s.t>(e.helpAt??0)){emit({type:'hint',text:hinge?'Noch ein helles Scharnier.':'Helle Scharniere treffen oder flankieren.'});e.helpAt=s.t+2.4}}
    return
@@ -215,9 +221,8 @@ export function injure(s,e,amount,at,id,emit,options={}){
 
  // Der erste Impuls bestimmt Ausweichschritt und Drehrichtung. Er
  // ist kürzer als ein gezielter Stoss und bewegt nie durch eine Wand.
- const distance=options.distance??len(eyes(p),at)
  const previous=options.group?.get(e.id),pellets=1+(previous?.pellets??0)
- const close=schrot(id)&&distance<=6
+ const close=(schrot(id)||id==='lemat'&&options.alt)&&distance<=6
  e.impactWeight=clamp((amount/94+(heavy?.21:.03)+(close?.18:.08)*(pellets-1))*(boss?.44:1),.11,1)
  e.impactYaw=options.velocity&&!options.explosive?Math.atan2(options.velocity.x,-options.velocity.z):face(options.source||p,e)
  const kopf=head||options.kopfkontakt
@@ -522,7 +527,8 @@ function panelHit(s,start,v,d,a,emit,flight,group){
 // erhalten. Bei der Wache zählt die Variante des Schusses, auch im Fokus.
 function körpertreffer(a){
  if(a.through||a.legacy4||a.altkorn||!['soft','fire','dragon','explosive'].includes(a.load))return a.damage
- const wert=loadedSpec(a.id,a.variant,a.load).bodyDamage
+ const spec=loadedSpec(a.id,a.variant,a.load)
+ const wert=a.id==='gyrojet'&&a.load==='explosive'?Math.round(spec.bodyDamage*a.damage/spec.damage):spec.bodyDamage
  return wert==null?a.damage:nachGlas(wert,a)
 }
 function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
@@ -557,7 +563,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   else flashRound(s,a,at,src,emit,active)
   return
  }
- if(a.load==='explosive'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='xm25'||a.id==='werfer'||a.id==='sechser'){
+ if(a.load==='explosive'||a.id==='gm94'||a.id==='piat'||a.id==='rocket'||a.id==='quad'||a.id==='gl'||a.id==='xm25'||a.id==='werfer'||a.id==='sechser'){
   explode(s,a,at,src,emit,e,velocity,flight,hit.body,hit.contact)
   return
  }
@@ -738,7 +744,7 @@ export function personenTreffer(s,hit,velocity,origin,erlaubt,emit){
 function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact,erlaubt){
  const small=a.load==='explosive',kugel=small&&a.id!=='bow',profil=sprengprofil(a)
  const pos=copy(at),src=copy(source),{radius:reach,fläche:power,impuls,ball,laut}=profil
- const klasse=!small?3:reach<1?1:2
+ const klasse=a.id==='gm94'?2:!small?3:reach<1?1:2
  const effect=d=>Math.max(0,1-d/reach)
  sound(emit,'explode',pos,{klasse,ball});notice(s,src,s.sw?Math.min(220,100+reach*14):laut,false,'explosion')
  druckstoss(s,src,reach,impuls*9)
@@ -775,6 +781,10 @@ function explode(s,a,at,source,emit,direct,velocity,flug,fläche,contact,erlaubt
   if(wagen)einschlagWagen(s,wagen,power+(small?a.damage:0),emit,a.id,!!fläche.station,{at,load:a.load})
   druckAufPanzer(s,src,reach,power,wagen,emit,a.id,a.load)
  }
+ // Am PIAT-Trefferpunkt bricht die direkt getroffene Deckung
+ // zusätzlich zur Druckwelle um eine weitere Stufe ein.
+ if(a.id==='piat'&&fläche?.damageId&&!fläche.requires&&!fläche.gate)
+  impact(s,{at,body:fläche},{id:'grenade',staerke:3,src},emit,false)
  blastDamage(s,src,emit,reach,klasse)
 }
 function flightContact(s,q,v,remaining,previous){
@@ -797,13 +807,18 @@ function flyBolt(s,q,dt,emit,previous){
  // Im Material bleibt ein Teil des Weges gebunden. Bei 120 Hz kann
  // ein Bolzen mehrere Schritte brauchen, bis er auf der Rückseite austritt.
  const gravity=profilImFlug(q).gravity,vy=q.vy-gravity*dt*.5
- const speed=Math.hypot(q.vx,vy,q.vz)||1,v={x:q.vx/speed,y:vy/speed,z:q.vz/speed}
+ const schub=q.item==='gyrojet'
+ const speed=Math.hypot(q.vx,vy,q.vz)||1,v=schub?q.direction:{x:q.vx/speed,y:vy/speed,z:q.vz/speed}
+ if(schub){
+  const tempo=gyroTempo(q.age)
+  q.vx=v.x*tempo;q.vy=v.y*tempo;q.vz=v.z*tempo
+ }
  q.vy-=gravity*dt
  q.range??=76
  // Am programmierten Weg endet das aktuelle Suchsegment. Ein Kontakt
  // im Segment hat stets Vorrang, auch wenn ein Bild beide Marken kreuzt.
  const rest=q.zuendweg==null?Infinity:q.zuendweg-(arsenal63.xm25.gun.range-q.range)
- let remaining=Math.min(q.range,speed*dt,rest)
+ let remaining=Math.min(q.range,schub?gyroWeg(q.age)-gyroWeg(q.age-dt):speed*dt,rest)
  for(let i=0;i<6&&remaining>.000001;i++){
   if(q.sheet){
    const sheet=q.sheet,d=Math.min(remaining,sheet.left)
@@ -815,6 +830,7 @@ function flyBolt(s,q,dt,emit,previous){
   }
   const hit=flightContact(s,q,v,remaining,previous),b=hit.body
   const a={id:q.item,carrier:q.carrier,tube:q.tube,damage:q.damage,alt:q.alt,hand:q.hand,range:q.range,load:q.load,variant:q.variant,serial:q.serial}
+  if(schub)a.damage=Math.max(1,Math.round(a.damage*gyroFaktor(len(q.origin,hit.at))))
   if(panelHit(s,q,v,hit.d,a,emit,q))return false
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
   if(!hit.victim&&!b){
@@ -898,12 +914,14 @@ export function shot(s,a,emit){
  }
  if(a.id==='flamer'||a.id==='flamme'){flameWave(s,a);return}
  const directions=richtungen(a)
+ const reihe=a.id==='tkb059'?{x:Math.cos(a.yaw),z:Math.sin(a.yaw)}:null
  if(streuladung||focusTick(s)&&instant.has(a.id)){
   // Genau eine Peilung von der tatsächlichen Mündung. Ziel und Hindernis
   // können sich im Flug bewegen, die gespeicherte Richtung bleibt gleich.
-  const vektoren=directions.map(dir=>{
-   const end=aimHit(s,start,dir,a.range).at,d=len(origin,end)
-   return d<.00001?dir:{x:(end.x-origin.x)/d,y:(end.y-origin.y)/d,z:(end.z-origin.z)/d}
+  const vektoren=directions.map((dir,i)=>{
+   const von=laufStart(origin,reihe,i)
+   const end=aimHit(s,start,dir,a.range).at,d=len(von,end)
+   return d<.00001?dir:{x:(end.x-von.x)/d,y:(end.y-von.y)/d,z:(end.z-von.z)/d}
   })
   // Garben nutzen bei Normalzeit und Fokus exakt dieselbe Abtastung ab der
   // Mündung. Nur die Länge des tatsächlich bearbeiteten Zeitschritts wechselt.
@@ -916,6 +934,7 @@ export function shot(s,a,emit){
  }
  const group=a.pellets>1?new Map():null
  for(const [i,dir] of directions.entries()){
+  const origin=laufStart(a.origin,reihe,i)
   let hit=aimHit(s,start,dir,a.range),target=hit.at
   if(flightItem(a.id)){
    if(!launchBolt(s,a,origin,a.id==='quad'&&a.target&&s.w.lockOn?.p||target)&&(hit.body||hit.victim))contactHit(s,hit,a,emit,true,dir)
@@ -934,9 +953,9 @@ export function shot(s,a,emit){
   }
   const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
-  if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load})
+  if(a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf:i,fromChamber:a.fromChamber,alt:a.alt})
   if(hit.victim||hit.body){
-   if(!i&&a.id!=='bar'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
+   if((!i||reihe)&&a.id!=='bar'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,lauf:i,fromChamber:a.fromChamber,alt:a.alt,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
    contactHit(s,hit,ladung,emit,i<4,dir,group)
    if(hit.body?.penetrable)perforate(s,hit,dir,ladung,emit,group)
   }

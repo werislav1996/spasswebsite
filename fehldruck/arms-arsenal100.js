@@ -1,3 +1,5 @@
+import {arsenal112} from './arsenal112-profile.js'
+import {bau112,schale112,magazin112} from './arms-112.js'
 import {form,bullpup} from './arms-form31.js'
 import {striker,strikerSchale} from './arms-striker.js'
 import {rahmen26} from './werkstatt-26.js'
@@ -58,6 +60,7 @@ function trommel(q,r,d,n,shell=false){
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
 // Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
 export function magazin100(p,a,n,witness,k){
+ if(arsenal112[a.id])return magazin112(p,a,n,witness,k,patrone)
  const {id}=a,{art}=arsenal100[id],kurz=modell100[id].hand<30
  const f=teil(p,'Magazinkörper'),top=teil(f,'Zubringerpatrone')
  const anzeige=(x,y,z,h,d,felder=n)=>{
@@ -545,6 +548,7 @@ function system(a){
 // Anschlussstellen. Magazin, Schlitten und Griff bleiben eigenständig.
 export function schale100(q,a,wahl){
  const {id}=a,{front,y,hand,w,kurz}=modell100[id],{art}=arsenal100[id]
+ if(arsenal112[id])return schale112(q,a)
  if(id==='striker')return strikerSchale(q,wahl)
  const k=wahl==='kurzrahmen',l=wahl==='langrahmen',d=k?-1:l?1:0
  if(hand<30){
@@ -751,30 +755,34 @@ export function bau100(a,{ironSights,witness,scope}){
  a.front=front;a.height=y;a.sight=vis;a.off=hand<30?[-22,-71,-17]:[-23,-39,-hand]
  a.slide=teil(b,'Verschluss')
  a.lauf=teil(b,'Laufgruppe')
- const start=hand<30?67:75
- barrel(a.lauf,iron,y,-(front+start)/2,r,front-start)
- // Beim M95 bildet die feste Doppelkammerbremse selbst die Mündung.
- if(id!=='m95'){
-  barrel(a.lauf,coal,y,-front+11,r+1,24)
-  barrel(a.lauf,K,y,-front,r*.78,5)
-  ring(a.lauf,steel,0,y,-front,r*.8,1.3)
+ if(arsenal112[id])bau112(a,patrone)
+ else{
+  const start=hand<30?67:75
+  barrel(a.lauf,iron,y,-(front+start)/2,r,front-start)
+  // Beim M95 bildet die feste Doppelkammerbremse selbst die Mündung.
+  if(id!=='m95'){
+   barrel(a.lauf,coal,y,-front+11,r+1,24)
+   barrel(a.lauf,K,y,-front,r*.78,5)
+   ring(a.lauf,steel,0,y,-front,r*.8,1.3)
+  }
  }
  a.serienRahmen=teil(b,'Seriengehäuse')
  schale100(a.serienRahmen,a,'none')
- system(a)
+ if(!f.neu112)system(a)
  if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'].includes(id))
   rod(b,coal,[0,-57,-22],[0,-26,9],4)
- if(['lever','tube','pump','cylinder'].includes(p.art)){
+ if(!f.neu112&&['lever','tube','pump','cylinder'].includes(p.art)){
   f.patrone=teil(b,'Ladepatrone')
   patrone(f.patrone,hand<30?6:11,hand<30?36:59,hand>30)
   f.patrone.visible=false
  }
  if(p.visier.includes('iron')){
   const vorn=25-front,gleitet=['m92','p210','m1911'].includes(id)
-  const rahmen=gleitet?a.slide:b
-  a.korn=ironSights(rahmen,18,vorn,vis,gleitet?rahmen:a.lauf)
+  const rahmen=gleitet?a.slide:id==='neostead'?f.rohrlager:b
+  const hinten=id==='calico'?-167:18
+  a.korn=ironSights(rahmen,hinten,vorn,vis,gleitet?rahmen:a.lauf)
   const kimme=rahmen.getObjectByName('Offene Visierung')
-  for(const [teil,z,unten] of [[a.korn,vorn,y],[kimme,18,hand<30?12:25]]){
+  for(const [teil,z,unten] of [[a.korn,vorn,y],[kimme,hinten,hand<30?12:25]]){
    const l=vis-12-unten
    bevel(teil,iron,0,unten+l/2,z,teil===kimme?25:11,l,16,3)
   }
@@ -811,10 +819,10 @@ export function bau100(a,{ironSights,witness,scope}){
  }
  if(my!=null){
   if(p.art==='pan'||p.art==='cassette')f.rand=teil(b,'Griff am Magazinrand')
-  a.magHome=[0,my,mz]
+  a.magHome=[id==='fg42'?-44:0,my,mz]
   a.mag=teil(b,'Magazin',...a.magHome)
   a.magHold=magazin100(a.mag,a,p.gun.cap,witness,'standard')
  }
- if(!['cylinder','manual'].includes(p.art))
-  legend(b,p.gun.name,-w/2-2,hand<30?-8:-4,-47,hand<30?55:79,hand<30?8:12,-PI/2)
+ if(!['cylinder','manual'].includes(p.art)&&!['piat','martini'].includes(id))
+  legend(f.neu112?a.serienRahmen:b,p.gun.name,-w/2-2,hand<30?-8:-4,-47,hand<30?55:79,hand<30?8:12,-PI/2)
 }

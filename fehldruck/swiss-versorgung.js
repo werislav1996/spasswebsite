@@ -18,7 +18,7 @@ const plan=s=>fundplan(karte(s.op),s.difficulty)
 // für einen älteren Stand bestückt. Eine leere Ablage ist ein gültiger
 // Tauschzustand, eine fehlende bei aktuellem Kennzeichen ein Lesefehler.
 export function auslagenFuellen(s,m,faecher=m.auslagen){
- s.sw.auslagen=4
+ s.sw.auslagen=5
  for(const f of faecher){
   const g=makeGun(f.waffe)
   g.reserve=f.selten?({bow:3,flare:1,rocket:1,gl:1,taser:2}[g.id]??0):0
@@ -29,10 +29,10 @@ export function auslagenFuellen(s,m,faecher=m.auslagen){
 export function ladeAuslagen(s,m){
  if(!objekt(s.items))return false
  const version=s.sw.auslagen
- if(version===4)return true
- if(version!==undefined&&![1,2,3].includes(version))return false
+ if(version===5)return true
+ if(version!==undefined&&![1,2,3,4].includes(version))return false
  // Pro Generation nur die neu dazugekommenen Ablagen ergänzen.
- // Bereits geleerte Fächer bleiben leer, auch bei einem Sprung von 1 auf 4.
+ // Bereits geleerte Fächer bleiben leer, auch bei einem Sprung von 1 auf 5.
  const neu=m.auslagen.filter(f=>f.ausgabe>(version??0))
  if(neu.some(f=>Object.hasOwn(s.items,f.id)))return false
  // Im alten Raum konnte ein Kontrollpunkt exakt auf einer heutigen
@@ -99,7 +99,7 @@ export function erreichbar(s,f){
 // Entnahme genau eine Packung für die geführte Waffe angebrochen. Eine
 // grosse Kiste hat je einen getrennten Bestand für die beiden Hauptplätze.
 // Nach einem Tausch, Umbau oder Laden bleibt die angebrochene Packung gleich.
-const selten={gl:1,rocket:1,quad:1,sechser:2,flare:1,bow:3,m82:3,flamer:30,gatling:40,rivet:2,nail:7,taser:2}
+const selten={gm94:2,piat:1,gl:1,rocket:1,quad:1,sechser:2,flare:1,bow:3,m82:3,flamer:30,gatling:40,rivet:2,nail:7,taser:2}
 function patronenzahl(s,f,g){
  if(f.m82)return g.id==='m82'?f.m82:0
  const p=profil(s),faktor=(regel(s,'spar')?.33:1)*(regel(s,'ueberleben')?.5:1)

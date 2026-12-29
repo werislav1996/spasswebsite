@@ -631,7 +631,7 @@ export function createFX(scene){
     if(e.type==='sound'&&e.name==='gateWarn'){warningAt=s.t;return;}
     if(e.type==='shot'){
       if(e.version===4&&e.pave==='rakete'||['bow','bar','taser','flamer','flamme','harpoon'].includes(e.id))return;
-      const schuss={item:e.id,hand:e.hand,origin:e.origin,carrier:e.carrier,serial:e.serial,tube:e.tube};
+      const schuss={item:e.id,hand:e.hand,origin:e.origin,carrier:e.carrier,serial:e.serial,tube:e.tube,fromChamber:e.fromChamber,alt:e.alt};
       if(e.load==='dragon'||e.load==='fire'){
         const bright=e.load==='dragon',f=vec(e.yaw,e.pitch),side=vec(e.yaw+R);
         const n=bright?(options.low?6:16):3;
@@ -744,7 +744,7 @@ export function createFX(scene){
     }
     if(e.type==='trace'){
       const spur=e.load==='tracer',hot=e.load==='dragon'||e.load==='fire'||spur
-      trace(e.start,e.end,spur?0xff4029:hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier}:null)
+      trace(e.start,e.end,spur?0xff4029:hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier,lauf:e.lauf,fromChamber:e.fromChamber,alt:e.alt}:null)
       return
     }
     if(e.type==='hostile'){
@@ -1049,7 +1049,7 @@ export function createFX(scene){
         const hot=q.load==='fire'||q.load==='dragon'
         const shade=incoming?0xff8b2a:q.load==='tracer'?0xff4029:hot?0xff6216:q.load==='explosive'?red:0x85eeff;
         const d=Math.min(len(q.origin,r),pellet?.32:incoming?.87:q.load==='tracer'?2.4:.65);
-        const von=mund&&q.item==='double'&&q.alt&&r.index>=loadedSpec('double',q.variant,q.load).pellets?austritt(q,true):mund;
+        const von=mund&&q.item==='tkb059'?austritt(q,r.index):mund&&q.item==='double'&&q.alt&&r.index>=loadedSpec('double',q.variant,q.load).pellets?austritt(q,true):mund;
         const weg=flugbild(q,r,von),tail=weg(d),mid=weg(d*.31),tip=weg();
         if(!r.through)start(tail,size*.29,shade,von);
         line(tail,mid,size*.38,shade);
@@ -1078,7 +1078,28 @@ export function createFX(scene){
       return
     }
     if(item==='taser'){wires(austritt?.(q)||q.origin,tip);return}
-    if(item==='xm25'||item==='gl'||item==='werfer'||item==='sechser'||item==='rocket'||item==='quad'||item==='flare'){
+    if(item==='gyrojet'){
+      const warm=Math.min(1,q.age/.45),heat=tail(.084);
+      start(heat,.019,brass);
+      line(tip,heat,.041,steelColor);
+      line(heat,tail(.129+.048*warm),.031,brass);
+      const flare=.063+.056*warm;
+      put(glows,heat.x,heat.y,heat.z,flare,flare,flare,q.load==='tracer'?0xff4120:0xffa023);
+      if(!options.low||q.load==='tracer')
+        line(heat,tail(Math.min(len(q.origin,q),q.load==='tracer'?1.6:.32)),.013,q.load==='tracer'?0xff4029:white);
+      return;
+    }
+    if(item==='piat'){
+      // Das kurze Heck trägt den Stabilisator. Der Federwerfer
+      // hinterlässt keinen Raketenstrahl.
+      start(tail(.49),.018,steelColor);
+      line(tip,tail(.19),.143,0x535a43);
+      line(tail(.047),tail(.083),.152,q.load==='armor'?0xe17f39:brass);
+      line(tail(.18),tail(.48),.039,steelColor);
+      line(tail(.39),tail(.48),.107,charcoal);
+      return;
+    }
+    if(item==='gm94'||item==='xm25'||item==='gl'||item==='werfer'||item==='sechser'||item==='rocket'||item==='quad'||item==='flare'){
       const flare=item==='flare',rocket=item==='rocket'||item==='quad';
       const rear=item==='quad'?.38:rocket?.58:flare?.148:.224;
       start(tail(rear),.027,steelColor);
@@ -1087,7 +1108,7 @@ export function createFX(scene){
       const farbe={smoke:0xb3bdce,signal:0xffcc41,emp:0x58b2ff,armor:0xea632d}[q.load]
       line(tail(rear*.74),tail(rear*.92),rocket?.154:.143,farbe??brass);
       if(farbe)put(glows,x,y,z,.32,.32,.32,farbe);
-      if(item==='xm25'||item==='sechser'||item==='gl'||item==='werfer'){
+      if(item==='gm94'||item==='xm25'||item==='sechser'||item==='gl'||item==='werfer'){
         const tint=q.load==='fire'?0xff5c15:q.load==='gas'?0xbadb39:q.load==='flash'?white:item==='sechser'?0xefa047:teal;
         line(tail(rear*.42),tail(rear*.66),.137,tint);
         if(q.load==='flash'||q.load==='gas'||q.load==='fire')put(glows,x,y,z,.32,.32,.32,tint);
@@ -1430,7 +1451,7 @@ export function createFX(scene){
     }
     for(const a of traces)if(a.life>0){
       if(a.schuss){
-        a.a=austritt?.(a.schuss)||a.a;
+        a.a=austritt?.(a.schuss,a.schuss.item==='tkb059'?a.schuss.lauf:false)||a.a;
         a.schuss=null;
       }
       line(a.a,a.b,a.w*clamp(a.life/a.full),a.c);a.life-=dt;

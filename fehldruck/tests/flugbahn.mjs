@@ -8,11 +8,11 @@ import {laserContact} from '../fx.js'
 import {restore} from '../save.js'
 import {GUNS,current,makeGun,updateWeapons,select} from '../weapons.js'
 import {initialAmmo} from '../munition.js'
-import {setConfig,config} from '../ausruestung.js'
+import {setConfig,config,fitsSlot,canLaser} from '../ausruestung.js'
 import {rank} from '../dienst.js'
 import {eyes,vec} from '../space.js'
 
-const dt=1/120,ids=Object.keys(flightProfiles),explosive=id=>['gl','sechser','rocket','quad'].includes(id)
+const dt=1/120,ids=Object.keys(flightProfiles),explosive=id=>['gl','sechser','rocket','quad','gm94','piat'].includes(id)
 function scene(op=null){
  const s=newGame(false,op),events=[],emit=a=>events.push(a)
  s.t=10;s.energy=0
@@ -20,10 +20,11 @@ function scene(op=null){
  return {s,e:s.enemies[0],events,emit}
 }
 function arm(s,id){
- s.startSide=id==='taser'?id:'pistol'
- s.startGuns=[id==='taser'?'mp':id,'pump']
+ const side=fitsSlot(id,0)
+ s.startSide=side?id:'pistol'
+ s.startGuns=[side?'mp':id,'pump']
  s.w.slots=[s.startSide,...s.startGuns].map(makeGun)
- s.w.slot=id==='taser'?0:1
+ s.w.slot=side?0:1
  s.w.aim=1
 }
 function direct(s,id,emit,settings={}){
@@ -75,7 +76,7 @@ for(const id of ids){
  assert(saved,id+' Speicherpunkt')
  assert.deepEqual(saved.projectiles,s.projectiles)
  for(const change of [{owner:'guard'},{owner:null},{x:q.x+.1},{item:'bad'},{range:999},{hand:'L'},{vx:154},{damage:-1},
-   {vz:10},{origin:{x:130,y:40,z:0}},{direction:null},{setup:{...q.setup,laser:id==='nail'?'kaputt':'on'}},{born:s.t+.1},{age:-1},{age:7},{age:null}]){
+   {vz:10},{origin:{x:130,y:40,z:0}},{direction:null},{setup:{...q.setup,laser:canLaser(id)?'kaputt':'on'}},{born:s.t+.1},{age:-1},{age:7},{age:null}]){
   const spoiled=JSON.parse(raw);Object.assign(spoiled.projectiles[0],change)
   assert(!restore(JSON.stringify(spoiled),s.op),id+' '+JSON.stringify(change))
  }
@@ -115,7 +116,7 @@ const checks=[
  ['Tor',null,[22,0,34,0,0],[22,0,30.8],'metal'],
  ['Glasscheibe','tower',[25.4,10,6,-Math.PI/2,0],[22.2,10,6],'glass']
 ]
-const contactType={flare:'flash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom',quad:'boom'}
+const contactType={gm94:'boom',piat:'boom',flare:'flash',taser:'contacts',gl:'boom',sechser:'boom',rocket:'boom',quad:'boom'}
 for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of ids){
  const {s,e,events,emit}=scene(op)
  Object.assign(s.p,{x,y,z,yaw,pitch})
@@ -143,7 +144,7 @@ for(const [label,op,[x,y,z,yaw,pitch],[ex,ey,ez],mat] of checks)for(const id of 
   if(explosive(id)){
    assert.equal(s.energy,0)
    const abstand=Math.hypot(h.at.x-x,h.at.y-y-s.p.eye*.65,h.at.z-z)
-   if(id==='quad'&&abstand>3.24)assert.equal(s.p.armor,30,'Ausserhalb des 3,2-m-Radius')
+   if(id==='quad'&&abstand>3.24||id==='gm94'&&abstand>3.34||id==='piat'&&abstand>4.24)assert.equal(s.p.armor,30,'Ausserhalb des Wirkradius')
    else assert(s.p.armor<30,id+' / '+label+' · Selbstschutz darf nicht kostenlos sein')
   }
  }

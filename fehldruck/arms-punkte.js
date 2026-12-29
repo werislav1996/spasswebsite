@@ -5,6 +5,11 @@ import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ // Die Lichtaustritte bleiben vor dem Hubbereich bzw. seitlich ausserhalb
+ // der Vorwärtspumpen. Die Höhen beziehen sich jeweils auf die Laufachse.
+ cop357:[-44,-7,28],lemat:[-40,-12,71],gyrojet:[0,-52,67],calico:[-49,-10,78],
+ martini:[-49,-8,318],fg42:[-54,-9,205],tkb059:[-66,-7,157],ash12:[-57,-5,153],
+ gm94:[-63,40,142],neostead:[-63,39,130],piat:[-71,-10,312],f2000:[-62,-7,165],
  rifle:[-40,-10,283],fern:[-48,-13,351],m82:[-52,-11,456],m95:[-55,-9,383],
  wa2000:[-48,-9,291],sg550sn:[-43,-12,292],s18:[-56,-9,401],g11:[-51,-10,145],
  striker:[-47,-9,112],sw500:[-36,-7,107],vp9:[0,-50,107],
@@ -36,6 +41,7 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
+ martini:[212,46],fg42:[205,48],ash12:[218,63],calico:[154,41],f2000:[187,52],neostead:[176,57],
  k31:[192,44],wa2000:[189,54,16,38],mosin:[229,45],m1918:[214,48],rpd:[210,54,20,30],
  w1897:[198,50],striker:[162,59],shockwave:[128,57],six12:[154,58],
  p08:[136,32],p210:[144,35],c96:[155,36],ppsh:[183,49],thompson:[179,51,19,26],

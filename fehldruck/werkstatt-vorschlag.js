@@ -1,3 +1,4 @@
+import {klassisch112,modern112,frei112} from './werkstatt-112.js'
 import {kits} from './werkstatt-kits.js'
 // Jede Auswahl beginnt mit der Serienausstattung des jeweiligen Modells.
 // Sie ist kein weiterer Inventargegenstand und setzt keine Freischaltung voraus.
@@ -8,6 +9,7 @@ import {loadTypes} from './munition.js'
 
 const v=(text,teile={})=>({text,teile:{grip:'struktur',...teile}})
 export const vorschlaege={
+ ...klassisch112,
  // Kurzwaffen
  pistol:v('Die geriffelten Griffschalen begleiten den matten Schlitten. Kimme und Korn bleiben frei.',{slide:'stainless'}),
  compact:v('Die kurze P229 behält ihren flachen Abschluss. Ein leichtes Schlittenprofil betont die kompakte Form.',{slide:'light'}),
@@ -139,7 +141,7 @@ const klassiker={
   {optic:'dot',slide:'tactical',laser:'combo',barrel:'long',magazine:'long',muzzle:'suppressor'})
 }
 
-export const modernisiert={...klassiker}
+export const modernisiert={...klassiker,...modern112}
 export const runde28=Object.keys(klassiker)
 export const frei29a={}
 for(const [id,[modern,frei]] of Object.entries(auswahl29a)){
@@ -147,7 +149,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29a)){
  frei29a[id]={...frei,teile:{...frei.teile,gehaeuse:'frei29'}}
 }
 
-export const freieUmbauten={...frei29a}
+export const freieUmbauten={...frei29a,...frei112}
 for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
  const r=ids29b.includes(id)?'29b':'29c'
  modernisiert[id]={...modern,teile:{...modern.teile,gehaeuse:'modern'+r}}

@@ -6,6 +6,7 @@ import {klassen} from './trageplan.js'
 import {config,groups,canLaser,canPair,traeger,festeMündung} from './ausruestung.js'
 import {loadTypes,loadName,takesLoad} from './munition.js'
 import {GUNS} from './weapons.js'
+import {neu112} from './arsenal112-profile.js'
 import {neu100} from './arsenal100-profile.js'
 import {art,fundplaetze} from './swiss-planmarke.js'
 import {rangVon} from './swiss-reihenfolge.js'
@@ -13,6 +14,10 @@ import {atlas} from './swiss-atlas.js'
 
 // Alternative Bezeichnungen führen alle zum selben Exemplar.
 const suchnamen={
+ cop357:['Derringer','Vierling'],martini:['Martini Henry','Fallblock'],tkb059:['TKB 059','Dreilauf'],
+ lemat:['Le Mat','Schrotlauf'],gyrojet:['MBA Gyrojet','Raketenpistole'],gm94:['GM 94','Pumpwerfer'],
+ fg42:['Fallschirmjägergewehr 42'],ash12:['ShAK 12','ASh 12'],piat:['Federwerfer'],
+ calico:['M950','Schraubenmagazin'],f2000:['Vorderauswurf'],neostead:['NS2000','Vorwärtspumpe'],
  hs10:['HS-10','High Standard Model 10 Series B'],benelli:['M1014'],w1887:['M1887'],w1897:['M1897'],
  p08:['Parabellum','Pistole 08'],p210:['Pistole 49'],saa:['Peacemaker','Colt SAA'],
  mac10:['Ingram M10'],ppsh:['PPsch-41'],m92:['Beretta M9'],stg44:['MP 44'],g3:['G3'],
@@ -27,10 +32,11 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
+ if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu')
  if(kit)namen.push(ids29e.includes(id)?'2.9e':'2.9d','Modernisierungskit',kits[id].kitmodern.name)
  if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
- if(freieUmbauten[id])namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c','Freier Umbau')
+ if(freieUmbauten[id])namen.push(neu112.includes(id)?'Arsenal 112':frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c','Freier Umbau')
  if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
  if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
@@ -54,8 +60,8 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  index.set(id,orte)
 }
 // Neue Nummern folgen auf den vorhandenen Bestand. Die Auswahl bleibt nach Klasse gruppiert.
-const bisher=[...index.keys()].filter(id=>!neu100.includes(id))
-export const modelle=[...bisher,...neu100]
+const bisher=[...index.keys()].filter(id=>!neu100.includes(id)&&!neu112.includes(id))
+export const modelle=[...bisher,...neu100,...neu112]
 function suchworte(suche){
  return suche.replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .split(/\s+/).map(norm).filter(Boolean)
@@ -70,6 +76,7 @@ export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const worte=suchworte(suche)
  return modelle.filter(id=>{
+  if(filter==='112'&&!neu112.includes(id))return false
   if(filter==='29e'&&!ids29e.includes(id))return false
   if(filter==='29d'&&!ids29d.includes(id))return false
   if(filter==='28'&&!runde28.includes(id)||filter==='29b'&&!ids29b.includes(id)||filter==='29c'&&!ids29c.includes(id))return false

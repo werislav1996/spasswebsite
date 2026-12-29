@@ -690,6 +690,13 @@ export function firearm(parent,id,side=1){
     const flare=new T.Mesh(new T.ShapeGeometry(star),new T.MeshBasicMaterial({color:j?0xfff7dd:0xfc3919,side:T.DoubleSide}));
     flare.scale.setScalar(j?.66:1);flare.position.z=j*1.2;a.flash.add(flare);
   }
+  if(id==='tkb059'){
+    a.seitenlicht=[-25,25].map(x=>{
+      const q=a.flash.clone();
+      q.name=x<0?'Mündungslicht links':'Mündungslicht rechts';
+      q.position.x=x;q.visible=false;body.add(q);return q;
+    });
+  }
   if(id==='double'){
     a.secondFlash=a.flash.clone();body.add(a.secondFlash);a.secondFlash.visible=false;
   }

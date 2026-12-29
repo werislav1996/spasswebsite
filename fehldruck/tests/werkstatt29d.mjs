@@ -20,13 +20,13 @@ import {neu29d,neu29e} from './werkstatt29a-liste.mjs'
 assert.deepEqual(ids29d,neu29d)
 assert.deepEqual(Object.keys(kits29d),neu29d)
 assert.equal(new Set(neu29d.map(id=>kits29d[id].kitmodern.name)).size,35)
-assert.equal(new Set(modelle).size,100)
+assert.equal(new Set(modelle).size,112)
 const traeger=['stg44','garand','stgw57','sks','fal','g3']
 assert.deepEqual(neu29d.filter(traeger29d),traeger)
 for(const k of ['2.9d','Modernisierungskit','Laser','Kombimodul']){
  assert.deepEqual(treffer(k,'29d').sort(),neu29d.slice().sort(),k)
 }
-assert.equal(treffer('Laser').length,86)
+assert.equal(treffer('Laser').length,98)
 assert.equal(treffer('Automatikschrot').length,14)
 assert.deepEqual(treffer('Unterlaufmodul','29d').sort(),traeger.slice().sort())
 const alle=[...neu29d,...neu29e]
@@ -36,8 +36,8 @@ assert.deepEqual(alle.filter(kitTraeger),[...traeger,'aug','famas'])
 for(const k of ['2.9e','Modernisierungskit','Laser','Kombimodul'])
  assert.deepEqual(treffer(k,'29e').sort(),neu29e.slice().sort(),k)
 assert.deepEqual(treffer('Unterlaufmodul'),treffer('Automatikschrot'))
-assert.equal(treffer('Unterschall').length,10)
-assert.equal(treffer('Matchpatrone').length,19)
+assert.equal(treffer('Unterschall').length,13)
+assert.equal(treffer('Matchpatrone').length,25)
 let staende=0,wechsel=0,wahlen=0,paare=0,schuesse=0
 const dt=1/60
 function spiel(id){

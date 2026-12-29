@@ -552,6 +552,16 @@ function mount(rig,s,a,view){
     body.rotation.x-=holster*.53;
     if(holster>.92)body.visible=false;
   }
+  if(id==='f2000'){
+    // Die Waffe wechselt beim Hinauslehnen zur freien Schulter.
+    // Im Anschlag bleibt die Sichtlinie genau auf der Bildmitte.
+    const wechsel=ramp(-(p.lean||0),.01,.23)*(1-loading);
+    const neigung=(.068*free+.128*aim)*wechsel;
+    body.position.x+=a.sight*aim*Math.sin(neigung)-2*hipX*fit*wechsel*free;
+    body.position.y+=a.sight*aim*(1-Math.cos(neigung));
+    body.rotation.y-=.34*fit*wechsel*free;
+    body.rotation.z+=neigung;
+  }
   if(id==='bren'&&!a.sichtX)body.position.x+=41*aim;
   if(id==='bar'){
     body.rotation.x+=.495*free;body.rotation.y-=.183*free;body.rotation.z-=.51*free;
@@ -588,11 +598,22 @@ function mount(rig,s,a,view){
     a.chamber.visible=loaded>0;
   }
   const tube=mostRecent?.tube??g.tube??0;
-  const outletX=id==='quad'?(tube%2?46:-46):0;
+  const ecke=mostRecent?.fromChamber??Math.max(g.mag-1,0);
+  const zentral=id==='lemat'&&(mostRecent&&age<.2?mostRecent.alt:g.alt);
+  const outletX=id==='quad'?(tube%2?46:-46):id==='cop357'?(ecke%2?10:-10):0;
   const unterMund=a.module?.[mostRecent?.under];
-  const mund=unterMund?unterMund.g.position.z-unterMund.length:-front;
-  const outletY=unterMund?unterMund.g.position.y+unterMund.axis:a.height+(id==='quad'?(tube<2?46:-46):id==='gatling'?36:0);
+  const mund=unterMund?unterMund.g.position.z-unterMund.length:-front+(zentral?5:0);
+  const outletY=unterMund?unterMund.g.position.y+unterMund.axis:a.height+(id==='quad'?(tube<2?46:-46):id==='gatling'?36:zentral?-32:id==='cop357'?(ecke>1?10:-10):0);
   a.flash.position.set(outletX,outletY,mund-4);
+  if(a.seitenlicht){
+    if(flash)a.flash.scale.multiplyScalar(.59);
+    for(const q of a.seitenlicht){
+      q.visible=a.flash.visible;
+      q.position.z=mund-4;
+      q.rotation.z=a.flash.rotation.z+.031*q.position.x;
+      q.scale.copy(a.flash.scale);
+    }
+  }
   if(a.plume){
     const temp=id==='gatling'?g.temp||0:heatAt(g,t);
     const glüht=temp>.56&&id!=='quad'&&id!=='rocket'&&!view.reduced;
@@ -771,6 +792,9 @@ function mount(rig,s,a,view){
     }
   }
   const anim={rate:spec.rate,t,age,elapsed,rp,trommel:istTrommel(g.magazine),pruefen:check?.pruefen||0,cap:capacity(g),loading,free,aim,weight,u,reload,mostRecent,view};
+  // Die letzte Hülse der Vierergruppe kann erst nach dem nächsten
+  // Schuss austreten. Die Klappe bleibt bis zu ihrem Auswurf offen.
+  if(id==='f2000')anim.kanalAlter=t-(w.pulses.at(-1-g.kanal)?.time??-1);
   if(a.limbs)anim.drawTime=drawTime;
   const work=workPose(a,g,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
@@ -1259,6 +1283,15 @@ export function createArms({vorladen=true}={}){
       // Unterschiedliche Ladungen erzeugen zwei getrennte Salven.
       const paar=posed.w.pulses.at(-1);
       if(zweiter||paar?.alt&&q.serial===paar.serial+1)p.x=16;
+    }
+    if(g.id==='tkb059'&&typeof zweiter==='number')p.x=(zweiter-1)*25;
+    if(g.id==='cop357'&&q.fromChamber!=null){
+      p.x=q.fromChamber%2?10:-10;
+      p.y=a.height+(q.fromChamber>1?10:-10);
+    }
+    if(g.id==='lemat'&&q.alt!=null){
+      p.z+=5*(+!!q.alt-+(p.y<a.height));
+      p.y=a.height-(q.alt?32:0);
     }
     if(g.id==='quad'&&q.tube!=null){
       p.x=q.tube%2?46:-46;

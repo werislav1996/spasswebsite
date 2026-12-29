@@ -18,6 +18,8 @@ const farbe={
 const pistole=[106,20.3,24,.204,1],leicht=[103,19,22,.159,1],lang=[116,18,23,.31,4],
  schwer=[121,19.5,25,.255,5],werkzeug=[112,18,22,.11,2],holz=[117,18,23,.37,7];
 const formen={
+ cop357:[92,18,20,.32,4],lemat:[116,18,22,.38,9],gyrojet:[108,20,25,.185,2],calico:leicht,
+ tkb059:schwer,gm94:schwer,piat:schwer,ash12:schwer,f2000:[115,19,24,.185,2],neostead:werkzeug,fg42:holz,martini:holz,
  p08:[107,18,23,.41,4],saa:[113,17,21,.38,10],m1911:pistole,m92:pistole,p210:leicht,vp9:leicht,rhino:schwer,mac10:leicht,vz61:leicht,
  pistol:pistole,compact:leicht,revolver:[118,18,23,.323,10],eagle:[112,24.4,26,.214,2],
  g18:pistole,b93:[112,20.5,23,.206,2],shield:pistole,taser:leicht,flare:leicht,mp:pistole,
@@ -134,7 +136,7 @@ function schale(p,seite,art,material,zier,b,y0,y1,d,z,muster){
 }
 function farben(id,k){
  const akzent=farbe[id]||0xc79355;
- const holzgriff=['saa','p08','w1887','w1897','p210','garand','mosin','m1918','thompson','ppsh','akm','mg42','double','lever','gl','vss','revolver','b93'].includes(id);
+ const holzgriff=['lemat','cop357','fg42','martini','saa','p08','w1887','w1897','p210','garand','mosin','m1918','thompson','ppsh','akm','mg42','double','lever','gl','vss','revolver','b93'].includes(id);
  const basis=holzgriff?0x764128:id==='scar'?0x776449:['aug','sg550','m60'].includes(id)?0x545a43:0x262a30;
  const varianten={
   factory:[basis,holzgriff?0xa05e36:0x33393c,akzent],wood:[0x6a3821,0xab633a,brass],
@@ -224,7 +226,7 @@ function handgriff(p,id,k){
  schichten.push([h-6,z(h-6),b+(breit?2:0),d+1,d+haken*a],[h,z(h)+haken*.29,b-3,d-2,d+haken*.62]);
  // Ein gerades Magazin benötigt am Rücken mehr Raum als der gewölbte
  // Holzgriff. Oberhalb der Ferse überdecken die Schalen den ganzen Schacht.
- const ruecken={pistol:39,compact:39,shield:39,eagle:46,b93:36,g18:35,mp7:37,uzi:36}[id];
+ const ruecken={gyrojet:36,pistol:39,compact:39,shield:39,eagle:46,b93:36,g18:35,mp7:37,uzi:36}[id];
  if(ruecken)for(const ring of schichten){
   ring[4]=Math.max(ring[4],ruecken-ring[1]);
  }
@@ -302,7 +304,7 @@ function hebel(p,k){
 }
 // Bei Holzschäften ist der Griff ein nach hinten geneigter Hals.
 // Die kurze 590 endet ebenfalls in einem durchgehenden gebogenen Griff.
-const schafthalsIDs=new Set(['w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'])
+const schafthalsIDs=new Set(['martini','w1887','w1897','garand','mosin','ppsh','dp27','m1918','shockwave'])
 function schafthals(p,id,k){
  const frei=id==='shockwave',ende=frei?157:id==='w1887'?111:109
  const muster=k==='struktur'?belag(id):null;

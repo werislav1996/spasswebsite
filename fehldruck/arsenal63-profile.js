@@ -1,5 +1,5 @@
 import {profil} from './waffenprofil.js'
-import {arsenal100,neu100} from './arsenal100-profile.js'
+import {arsenal100,modelleAb64} from './arsenal100-profile.js'
 // Reine Daten. Werkstatt, Kauf, Startausrüstung und Spiel teilen sich
 // dieselben Optionen. Die erste Wahl ist jeweils die Serienausrüstung.
 const frei='standard suppressor brake flash linear',bremse='standard brake flash linear'
@@ -82,7 +82,7 @@ const gesten={
  belt:['lid','lock'],pan:['unlatch','lock'],bolt:['boltBack','boltForward'],cassette:['unlatch','latch']
 }
 export const pruefung63={
- ...Object.fromEntries(neu100.map(id=>{
+ ...Object.fromEntries(modelleAb64.map(id=>{
   const p=arsenal100[id], [auf,zu]=gesten[p.art]??['tick','lock']
   const t=.29+p.gun.ads*.22
   return [id,pruefung(id,t,t+.23+p.gun.settle*.15,auf,zu,['manual','bolt','lever'].includes(p.art)?'R':'L')]

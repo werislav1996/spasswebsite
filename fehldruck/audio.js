@@ -43,7 +43,7 @@ const eventLevels={doorKick:.88,furnitureBreak:.78,waterBurst:.73,steamBurst:.76
 const impacts=new Set(['gunDrop','nailHit','barHit'])
 const pickups=new Set(['lootGun','lootAmmo','lootSwap','lootFull','ammoBox','callSwitch'])
 const softShots={g11Burst:.33,g11:.7,xm25:.58,s18:1.18,mp9:.72,fmg9:.69,pkm:.78,werfer:.79,repetier:.94,automatik:.83,quad:.74,gatling:.58,sechser:.83,eagle:1.12,rotation:.97,gl:.77,rocket:.91,m82:1.18,taser:.13,flare:.56,rivet:.72,shield:.31,kurier:.21,prisma:1.14,quiet:.18,bow:.18,bar:.24,heave:.39,nail:.28,pressure:.82,fern:1.05,flamer:.45}
-const alternate={flare:'flareAlt',rivet:'rivetAlt',shield:'shieldAlt',double:'both',nail:'pressure',bar:'heave'}
+const alternate={lemat:'lematSchrot',flare:'flareAlt',rivet:'rivetAlt',shield:'shieldAlt',double:'both',nail:'pressure',bar:'heave'}
 const frameRates={boltLift:1.19,boltBack:.86,boltForward:.92,boltClose:1.28,valve:.87,index:.92,eject:1.31,switch:1.06,insert:1,lock:1.18,open:.88,string:1.04,lever:.78,shell:1.24,out:.94}
 const unterlaufTon={
  underSwitch:['switch',1.23,.4],underOpen:['open',.82,.56],underInsert:['shellIn',.93,.54],
@@ -326,8 +326,8 @@ export function createAudio() {
     const key=base==='g11'&&folge>1?'g11Burst':courier?variant:quiet||(prism?variant:alt&&alternate[base]||base)
     const quelle=choose(counters,key)
     const damped=!!quiet||courier,light=!damped&&load==='soft',unterschall=own&&load==='subsonic'
-    const heavy=['s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
-      long=['svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
+    const heavy=['ash12','piat','martini','gm94','tkb059','s18','pkm','sw500','m82','rotation','eagle','lmg','mg42','m60','double','m95','mg34','m1919','mag58','rpd'].includes(base),
+      long=['fg42','neostead','svd','g28','m14ebr','sg550sn','k31','stgw57','sks','ksg','fern','rifle','pump','lever','wa2000','fal','g3','sg553'].includes(base)
     // Beide Ausbauten teilen sich Direktweg und Zeitstempel mit der Serie.
     // Der kurze Eigenklang wird vor dem Abspielen ins PCM eingemischt.
     mischeEigenklang(clips.get(quelle),base,damped)

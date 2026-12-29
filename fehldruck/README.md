@@ -8,9 +8,11 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ALPENROT-2412.md#zugschutz-und-predator) schützt du acht Techniker in der letzten Werksbahn von Sonnrain. Der [Bildvergleich](previews/alpenrot-2412/index.html) zeigt die 13 Kapitel mit den aktuellen Grundrissen. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) beschreibt den Stand vor dem [Umbau der 13 Kapitel](LEVELDESIGN.md). Der [lokale Nachtest](ORTSPRUEFUNG.md) dokumentiert die Änderungen in Kloten, Luzern, Schöllenen, Schattenried und Bern. Die [Anleitung für den steuerbaren Anflug in Adlerauge](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) enthält auch die Tasten für Controller und Touch.
 
-**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 100 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
+**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 112 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
-[**100 Grundmodelle · Alle 37 Neuzugänge, Fundorte und Meisterschaften**](ARSENAL100.md)
+[**Arsenal 112 · Best of 12 mit Umbauten, Bedienung und Fundorten**](ARSENAL112.md)
+
+[**Arsenal 100 · Die vorherigen 37 Neuzugänge, Fundorte und Meisterschaften**](ARSENAL100.md)
 
 Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **Archiv → 3D-Werkstatt → Akimbo** nach „Flinten“ suchen. **Führung → Akimbo** wählen und am Schiessstand ausprobieren. **M** oder bei den acht neuen Paaren auch **B** wechselt auf getrennte Abzüge. Dann feuern linke und rechte Maustaste unabhängig voneinander.
 
@@ -66,7 +68,7 @@ Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **A
 
 [**Update 4.0 · alle 16 neuen Waffenfundorte und Änderungen an den 13 Karten**](UPDATE-4.md)
 
-[**Arsenal und Waffenwerkstatt · 100 Grundmodelle**](ARSENAL100.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin beim HK G36C und SIG SG 550 und **T** schaltet den Lauf um.
+[**Arsenal und Waffenwerkstatt · 112 Grundmodelle**](ARSENAL112.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin beim HK G36C und SIG SG 550 und **T** schaltet den Lauf um.
 
 **U → Vorderschaft** wechselt das Profil am vorderen Griff. **U → Lauf** ändert Länge und Bauform. **U → Mündung** bietet bei 73 Grundmodellen einen Schalldämpfer, bei 49 eine Bremse und bei 45 einen Mündungsfeuerdämpfer oder Linearkompensator. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
 
@@ -110,7 +112,7 @@ Unter **Sammlung** kannst du eine JSON-Datei mit den gespeicherten Partien, Ausg
 
 - **Nach dem Abspann** findest du unter **Bilanz → Neue Ausgabe+** die Gegenschicht. Du startest mit zwei Hauptwaffen aus der letzten Ausgabe oder der Werkstatt und einer Seitenwaffe. Dein normaler Kontrollpunkt bleibt erhalten. Zum Weiterspielen wähle dieselbe Stufe im Archiv und gehe zurück zu **Bilanz → Ausgabe+ fortsetzen**.
 - **Aufträge** lassen sich kombinieren. Spiele ohne Funkalarm, unter Zeitdruck oder mit einem Drittel der Startreserve. Jeder Abschluss, jedes Meisterstück und jede erstmals bestandene Zeitprüfung bringen einen Freischaltpunkt. Mit einem, zwei und drei Punkten kommen «Nach Augenmass», «Ohne Sanität» und «Gegenschicht» dazu. Die Auswahl gilt ab der nächsten Partie. Sonderregeln und Ausgabe+ haben keinen Einfluss auf reguläre Bestzeiten.
-- **Waffen** zeigt dir Aufgaben für 100 Grundmodelle und die SIG Sauer P226 Akimbo. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
+- **Waffen** zeigt dir Aufgaben für 112 Grundmodelle und die SIG Sauer P226 Akimbo. Ein Meisterstück bringt eine Goldprägung. Bei der Inspektion siehst du jede verbliebene Patrone. Mit **I** oder über **Prüfen** kannst du den Handgriff jederzeit aufrufen, wenn die Waffe bereit ist.
 - **Duelle** starten sechs Prüfungen von je 90 Sekunden gegen die Wachleitung und ihre Begleitung. Es gilt die im Archiv gewählte Stufe. Bestzeiten zählen je Gegner und Stufe.
 - **Geist**, **Ohne Todesopfer**, **Überleben** und **Diensttausch** ergänzen die Aufträge. «Überleben» halbiert Gesundheit und Startreserve, streicht die Weste und die automatische Versorgung. «Letzte Reserve» gewährt einmal pro Abschnitt drei Notpatronen.
 - **Zeitprüfung** beginnt nach zwei Sekunden Vorlauf. «Blitzlicht» verlangt sechs Abschüsse in 20 Sekunden, «Punktlandung» fünf abschliessende Kopftreffer in 30 Sekunden. Bei «Setzkasten» hast du 35 Sekunden für sieben Ziele in der angezeigten Reihenfolge.
@@ -135,7 +137,7 @@ Diana wartet vor der Einfahrt auf dein Signal. Geh zum türkisfarbenen Knopf an 
 
 Bei einem **neuen Spiel** triffst du in der Nachtschicht und in den fünf Sondereinsätzen auf zwölf verschiedene Posten sowie auf die Werkselite und einen eigenen Zwischengegner pro Schauplatz. Die Nachtwache sucht mit der Lampe. Der Funker meldet dich, die Streife feuert kurze Salven. Beim Deckungsschützen kannst du nach dem fünften Schuss die Stellung wechseln. Der Türbrecher muss nach zwei Schüssen nachladen. Achte auf das gelbe Visier des Scharfschützen. Am Kiosk bleibt die Wahl zwischen vier Ausgaben.
 
-**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 100 Grundmodelle und die SIG Sauer P226 Akimbo ausprobieren, ohne einen laufenden Spielstand anzutasten.
+**Fortsetzen** erhält bei einem älteren Kontrollpunkt die damalige Besetzung, Ausrüstung und Fahrt zur Rampe. Für Stände vor Phase 5 bietet **Pause → Dienstplan wechseln** die Umstellung ab dem letzten Kontrollpunkt an. Die alte Fassung wird vorher gesichert und lässt sich dort wiederherstellen. Der Weg seit dem Kontrollpunkt geht beim Wechsel verloren. Die neuen Handgriffe, die Munitionsaufnahme und die Ruhepositionen gelten auch dort. Über **Üben** kannst du alle 112 Grundmodelle und die SIG Sauer P226 Akimbo ausprobieren, ohne einen laufenden Spielstand anzutasten.
 
 [Signal am Tor](previews/tor-signal.jpg) · [Dianas Einfahrt](previews/tor-einfahrt.jpg) · [Waffen im Hochformat](previews/waffen-3.png) · [Waffenrad](previews/waffenrad-touch.jpg)
 
@@ -248,7 +250,7 @@ Beim Üben wählen **1–8** die sieben Waffen und die SIG Sauer P226 Akimbo in 
 | 6 | Druckluft-Nagelpistole | Papierstapel unter dem Steg | Leiser Einzelnagel oder Hochdruck für zwei Nägel |
 | 7 | Brechstange | Papierstapel im Hof | Querhieb oder schwerer Schlag. Mit F das Archiv laut aufhebeln |
 
-**Umschalt + 8** zieht Signalpistole, **9** das schwere Nagelgewehr, **0** Ballistikschild und **Umschalt + 9** den Flammenwerfer. Mit dem Mausrad oder über die sechs Klassen auf 14 Seiten im Touch-Rad erreichst du zusätzlich HK MP5A3, IMI Mini Uzi, SIG SG 550, AKM, Barrett M82A1, M79 Thumper, RPG-7, TASER X26, Desert Eagle .50 AE, Milkor MGL, USAS-12, M202 FLASH und M134 Minigun sowie die [weiteren Modelle](ARSENAL100.md). Beim **M202 FLASH** wechselt **B** zur Zielsuche. Halte die Wache etwa 0,6 Sekunden im Rahmen und drücke nach dem Bestätigungston ab. Bei der **M134 Minigun** lässt **B** das Laufbündel vorrotieren. Kurze Feuerfolgen verhindern die Kühlpause. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
+**Umschalt + 8** zieht Signalpistole, **9** das schwere Nagelgewehr, **0** Ballistikschild und **Umschalt + 9** den Flammenwerfer. Mit dem Mausrad oder über die sechs Klassen im Touch-Rad erreichst du zusätzlich HK MP5A3, IMI Mini Uzi, SIG SG 550, AKM, Barrett M82A1, M79 Thumper, RPG-7, TASER X26, Desert Eagle .50 AE, Milkor MGL, USAS-12, M202 FLASH und M134 Minigun sowie die [weiteren Modelle](ARSENAL100.md) und das [Best of 12](ARSENAL112.md). Beim **M202 FLASH** wechselt **B** zur Zielsuche. Halte die Wache etwa 0,6 Sekunden im Rahmen und drücke nach dem Bestätigungston ab. Bei der **M134 Minigun** lässt **B** das Laufbündel vorrotieren. Kurze Feuerfolgen verhindern die Kühlpause. Die [Waffenübersicht](WAFFEN.md) erklärt beide Funktionen jeder Spezialwaffe und die individuellen Griffe.
 
 [Baikal MP-43 bis SIG Sauer P229](previews/waffen-1.png) · [Accuracy International AWM im Hof](previews/gefecht/fernsatz-hof.jpg) · [Flammenwerfer im Einsatz](previews/gefecht/wirkung-faecher.jpg)
 

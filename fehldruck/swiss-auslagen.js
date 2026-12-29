@@ -1,3 +1,4 @@
+import {bestOf} from './swiss-arsenal112.js'
 import {nachtrag} from './swiss-arsenal100.js'
 import {reserveschraenke} from './swiss-reserven.js'
 // Interne Kapitelnummer, Raum, Waffe, x/z, Vierteldrehung und Unterlage.
@@ -73,7 +74,7 @@ const grau=0x44505a,band=0x28353f,stahl=0x91a3ae,holz=0xab7a4d,messing=0xe7b457
 // Die Ausgabe gehört zum Fundort, auch falls dieselbe Waffe mehrfach vorkommt.
 const kisten=(n,liste,ausgabe)=>liste.filter(([karte])=>karte===n)
  .map(([,raum,id,x,z,r])=>[raum,id,x,z,r,'arsenal',ausgabe])
-export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4)]
+export const bestueckung=n=>[...plan[n],...reserveschraenke(n),...kisten(n,arsenal,3),...kisten(n,nachtrag,4),...kisten(n,bestOf,5)]
 export function auslagen(m){
  m.waffenorte??={}
  m.auslagen=[]

@@ -39,6 +39,8 @@ export function waffenAktion(s){
  if(g.under?.active)return g.support==='flamme'?null:eintrag('wahl','ammo','Munition',wait)
  if(g.akimbo&&art100(id))return alt('both',g.handwahl?'Wechsel':'Getrennt')
  if(id==='xm25')return alt('swap',g.luft?'Aufschlag':'Luftzündung')
+ if(id==='lemat')return alt('swap',g.alt?'Trommel':'Schrotlauf')
+ if(id==='neostead')return alt('swap',g.alt?'Eine Sorte':'Sortenwechsel')
  if(id==='ksg')return eintrag('alt','swap',g.ksg.wechsel!=null?'Abbrechen':g.ksg.aktiv?'Röhre A':'Röhre B',s.pose||w.install||w.outgoing||t<w.ready)
  if(id==='quad')return alt('lock',!suchbar(g)?'Nur frei':g.seek?'Frei':'Erfassen',!suchbar(g))
  if(id==='sechser')return alt('swap','Kammer',g.mag<2)

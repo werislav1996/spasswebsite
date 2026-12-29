@@ -27,12 +27,14 @@ export function angebot(s,id,wahl){
  const h=s.hof,w=s.w,slot=targetSlot(w,id,wahl??w.slot)
  if(slot<0||!fitsSlot(id,slot))return null
  const alt=w.slots[slot],besitz=alt?.id===id,g=besitz?alt:makeGun(id)
- const sorte=g.selected??'normal',basis=bank(g,sorte)==='reserve',reserve=reserveOf(g,sorte)
- const max=basis?maxReserve(id):limit(id,sorte),fehlt=Math.max(0,max-reserve)
+ // Bei der LeMat legt die aktuell gewählte Kammer fest, was nachgekauft wird.
+ const schrot=id==='lemat'&&g.alt
+ const sorte=g.selected??'normal',basis=bank(g,sorte)==='reserve',reserve=schrot?g.schrotReserve:reserveOf(g,sorte)
+ const max=schrot?8:basis?maxReserve(id):limit(id,sorte),fehlt=Math.max(0,max-reserve)
  const fund=h.fund&&id==='rocket'&&(!besitz||!g.mag&&!g.reserve)
  const preis=fund?0:besitz?Math.ceil(preise[id]*.37*fehlt/(max||1)):preise[id]
  return {id,slot,waffe:GUNS[id].name,platz:platznamen[slot],alt:alt?GUNS[alt.id].name:'frei',
-  besitz,fund,preis,mag:g.mag,reserve,max,sorte,munition:basis?'Reserve':loadName(id,sorte),kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
+  besitz,fund,preis,mag:schrot?g.schrot:g.mag,reserve,max,sorte,schrot,munition:schrot?'Schrotreserve':basis?'Reserve':loadName(id,sorte),kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
 }
 export function buchen(s,id,wahl){
  const h=s.hof
@@ -45,7 +47,8 @@ export function buchen(s,id,wahl){
   const a=angebot(s,id,wahl)
   if(!a?.kaufbar)return false
   const w=structuredClone(s.w)
-  if(a.besitz)addReserve(w.slots[a.slot],a.sorte,a.max-a.reserve)
+  if(a.besitz&&a.schrot)w.slots[a.slot].schrotReserve=a.max
+  else if(a.besitz)addReserve(w.slots[a.slot],a.sorte,a.max-a.reserve)
   else{
    const g=makeGun(id)
    if(!validConfig(g,null,config(g)))return false

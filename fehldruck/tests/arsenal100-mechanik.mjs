@@ -54,11 +54,11 @@ assert(radSeiten.every(([,ids])=>ids.length>1&&ids.length<=8))
 assert.deepEqual(radSeiten.flatMap(([,ids])=>ids).sort(),uebung.filter(id=>id!=='dual').sort())
 {
  const s=newGame(true),g=current(s.w),gesehen=new Set()
- for(let i=0;i<100;i++){
+ for(let i=0;i<112;i++){
   gesehen.add(g.id)
   g.id=uebung[nextWeapon(s,1)]
  }
- assert.equal(gesehen.size,100)
+ assert.equal(gesehen.size,112)
  assert(!gesehen.has('dual'))
  assert.equal(g.id,'pistol')
 }
