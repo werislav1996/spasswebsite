@@ -26,8 +26,9 @@ import {aimHit} from './combat.js';
 // Ein Modul trifft die erste Fläche in seiner eigenen Richtung. Die
 // Kamera darf das Ziel weder durch eine Wand noch durch ein Glas sehen.
 export function laserContact(s,hand='R'){
-  const ray=laserRay(s,hand),eye=eyes(s.p);
-  if(!clear(s,eye,ray.origin,0))return null;
+  const ray=laserRay(s,hand),eye=ray.kopf||eyes(s.p);
+  // Hinter der Ecke prüft die freie Frontkamera die Sicht auf den Punkt.
+  if(ray.kopf?.frei===false||!clear(s,eye,ray.origin,0))return null;
   const hit=aimHit(s,ray.origin,ray.direction,ray.range);
   if(!hit.body&&!hit.victim)return null;
   const pos=add(hit.at,ray.direction,-Math.min(.016,hit.d));

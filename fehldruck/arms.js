@@ -2,7 +2,7 @@ import {zubehoerBild} from './arms-zubehoer33.js'
 import {kitSchale,kitPose,kitHand} from './arms-kitpose29d.js'
 import {poseFrei32,handFrei32} from './arms-frei32.js'
 import {kitStufe} from './werkstatt-kits.js'
-import {fuehren} from './arms-fuehrung.js'
+import {ausbalancieren,fuehren} from './arms-fuehrung.js'
 import {hauptgriff100} from './arms-100-pose.js'
 import {handlich} from './arms-100-daten.js'
 import {ladebogen} from './arms-magazine.js'
@@ -853,6 +853,7 @@ function mount(rig,s,a,view){
     pose63(a,g,anim);
   }
   fuehren(a,g,anim,check);
+  ausbalancieren(a,g,anim,check,impulse,compression,feder);
   if(a.fensterschieber){
     const hub=a.breech?.position.z??a.slide?.position.z??0;
     const takt=id==='gatling'?pulse(age,0,.014,.021,.057):id==='m82'?pulse(age,.076,.111,.13,.22):0;
@@ -1041,14 +1042,22 @@ function spareClip(a){
 // Pro Modell werden nur einmal Geometrien aufgebaut. Die Klone teilen Puffer
 // und Farben, während jedes Exemplar seinen eigenen Beschlag tragen kann.
 const catalogue=new Map(),ladestaende=new WeakMap();
+// Ein ausgeblendeter Ast kann Hunderte inaktive Anbauteile enthalten.
+// Nur die gewählte Bauform kopieren. Die Originale bleiben im Katalog.
+function sichtbareKopie(objekt){
+  const kopie=objekt.clone(false);
+  for(const kind of objekt.children)if(kind.visible)kopie.add(sichtbareKopie(kind));
+  return kopie;
+}
 export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   const pair=id==='dual'||!!(exemplar?.akimbo??mods.config?.akimbo??mods.akimbo);
   if(id==='dual')id='pistol';
-  if(!catalogue.has(id)){
-    const root=group(),parts=[firearm(root,id)];
-    if(canPair(id))parts.push(firearm(root,id,-1));
-    bake(root);for(const a of parts)spareClip(a);
-    catalogue.set(id,parts);
+  if(!catalogue.has(id))catalogue.set(id,[]);
+  const teile=catalogue.get(id);
+  while(teile.length<(pair&&canPair(id)?2:1)){
+    const root=group(),a=firearm(root,id,teile.length?-1:1);
+    bake(root);spareClip(a);
+    teile.push(a);
   }
   const w=createWeapons(),g=makeGun(id),base=group();
   Object.assign(g,mods,mods.config,exemplar);
@@ -1058,13 +1067,11 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   const hand=()=>({g:group(),finger:group(),thumb:group()});
   const rig={L:hand(),R:hand(),flash:0};
   const view={fit:1,free:1,amount:0,aim:0,shake:0,run:0,bob:0,nod:0,lag:0,step:0,drop:0,raise:0,reach:0,reduced:true};
-  for(const a of catalogue.get(id)){
+  for(const a of teile){
     if(a.side<0&&!pair)continue;
     mount(rig,{w,t:9,p:{}},a,view);
-    const copy=a.body.clone();
+    const copy=sichtbareKopie(a.body);
     copy.rotation.set(0,0,0);copy.position.set(0,0,0);
-    const hidden=[];copy.traverse(n=>{if(!n.visible)hidden.push(n);});
-    for(const o of hidden)o.removeFromParent();
     // Die Anzahl sichtbarer Patronen gehört diesem Exemplar. Identische
     // Waffen im selben Raum dürfen ihre Zeichenspannen nicht überschreiben.
     copy.traverse(node=>{
@@ -1093,10 +1100,10 @@ export function createArms({vorladen=true}={}){
   const before=[-1,1].map(()=>({at:V(),turn:new T.Quaternion()}));
   // Beim Spielstart nur die tatsächlich gezogenen Modelle bauen. Die
   // Geometriepuffer entstehen pro Hand, bevor das nächste Modell folgt.
-  function bereitstellen(id){
-    if(rig.guns[id])return;
-    const models=rig.guns[id]=[];
-    for(const side of canPair(id)?[1,-1]:[1]){
+  function bereitstellen(id,paar=vorladen){
+    const models=rig.guns[id]??=[];
+    while(models.length<(paar&&canPair(id)?2:1)){
+      const side=models.length?-1:1;
       const a=firearm(root,id,side);
       bake(a.body);
       spareClip(a);
@@ -1158,6 +1165,10 @@ export function createArms({vorladen=true}={}){
     const phase=mix(p,fest?1:0,smooth(fort));
     return {...alt.r,start:t-phase*alt.r.duration};
   }
+  // Three.js aktualisiert auch unsichtbare Unterbäume. In der laufenden
+  // Partie bleiben nur die gezogenen Modelle am Szenengraphen. Zum
+  // Wiederziehen dieselbe Instanz mitsamt ihren Geometrien verwenden.
+  let aktiv;
   function poseHands(renderer,s,dt,options={}){
     const menu=s.montage,rest=!menu&&restgriff(s.w,s.t);
     if(menu){
@@ -1172,7 +1183,19 @@ export function createArms({vorladen=true}={}){
     }
     if(rest)s={...s,w:{...s.w,reload:rest}};
     const {w,t,p}=s,g=current(w),id=g.id;
-    bereitstellen(id);
+    bereitstellen(id,g.akimbo);
+    const teile=rig.guns[id];
+    if(aktiv!==teile){
+      if(aktiv)for(const a of aktiv){
+        a.body.visible=false;
+        if(!vorladen)a.body.removeFromParent();
+      }
+      aktiv=teile;
+    }
+    if(!vorladen)for(const a of teile){
+      if(a.side<0&&!g.akimbo)a.body.removeFromParent();
+      else if(!a.body.parent)root.add(a.body);
+    }
     shade.visible=!!menu;
     if(menu)shade.material.opacity=.35*ramp(menu.time,0,.21);
     rig.seal.visible=mastered(book,id);
@@ -1245,8 +1268,8 @@ export function createArms({vorladen=true}={}){
     // Den Klapp- oder Kippweg vor dem Übergang zur Vollbildoptik zeigen.
     const einschwenken=g.optic==='hybrid'||g.optic==='side'?ramp(t-(w.optikAb??-1),.08,.21):1;
     root.visible=!zieheGlas(g,variantFor(w,g),aspect,aim*(1-kammer)*einschwenken,w.optic);
-    for(const list of Object.values(rig.guns))for(const gun of list)gun.body.visible=false;
-    const [right,left]=rig.guns[id];
+    const [right,left]=teile;
+    if(left)left.body.visible=false;
     const rightLast=g.akimbo&&ladespur(w,g,t,'R').hand==='R';
     if(rightLast)mount(rig,s,left,view);
     mount(rig,s,right,view);

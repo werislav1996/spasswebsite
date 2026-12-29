@@ -1,3 +1,4 @@
+import {details35} from './werkstatt-35.js'
 import {modul33} from './werkstatt-33.js'
 import {kits120,details120} from './werkstatt-120.js'
 // Eine gemeinsame Auswahl für Werkstatt, Spiel, Validierung und 3D-Modell.
@@ -10,7 +11,7 @@ import {details32c} from './werkstatt-32c.js'
 import {details32d} from './werkstatt-32d.js'
 export {ids29d,ids29e,ids29f,ids29g,ids29h}
 export {kitStufe} from './werkstatt-29d.js'
-const nachruestteile={...details32c,...details32d}
+const nachruestteile={...details32c,...details35,...details32d}
 export const kitDetails={...details32,...details32b,...nachruestteile,...details120}
 export const hatDetail=id=>Object.hasOwn(kitDetails,id)
 export const kits={...kits29d,...kits29e,...kits29fgh,...kits32b,...kits120}

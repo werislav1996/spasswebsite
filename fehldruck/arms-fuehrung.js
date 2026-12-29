@@ -1,3 +1,7 @@
+import {arsenal120} from './arsenal120.js'
+import {doppeltrommel,usasTrommel} from './ausruestung.js'
+import {wechselMarken} from './arms-zeit.js'
+
 // Die Hände führen den Körper vor dem Anlegen an die beweglichen Teile.
 // So bleibt jeder Griff im lokalen Raum fest. Die Kamera bleibt unberührt.
 // Je Zeile: Prüfrollwinkel, Prüfschwenk, Laderollwinkel, Ladeschwenk,
@@ -115,4 +119,90 @@ export function fuehren(a,g,v,pruefung){
   body.position.z+=z*druck-44*schwer*zug-72*anheben
   v.handdruck=Math.abs(last)
  }
+}
+
+// Der Schwerpunkt folgt der tatsächlichen Zuführung. Die erste Zahl gibt
+// die Griffweite an, die zweite den Platz für das Einfädeln (mm), die dritte
+// die Kippbewegung der Hand beim Ausrichten auf den Schacht (rad).
+const form={
+ standard:[0,7,.024],light:[-.2,4,.012],long:[0,22,.065],extra:[.13,27,.082],
+ stick:[.11,35,.118],curve:[.22,29,-.099],clear:[.04,15,-.057],box:[.19,17,.034],
+ coupled:[.65,35,-.088],drum:[.79,33,.081],compactDrum:[.61,25,.06],
+ twin:[1,43,.116],coil:[.68,22,-.07],beltDrum:[.84,36,-.096],pack:[.85,31,.071]
+}
+const freiGefuehrt=new Set(['long','extra','light','clear','compactDrum','coil'])
+const oben=new Set(['bren','lewis','dp27','p90','g11','calico','garand','sks','mosin','k31'])
+const seitlich=new Set(['fg42','s18','six12','pkm','mg42','mg34','mag58','m1919','rpd','m60','lmg','gatling'])
+const anschlagSchaft={none:1,draht:.67,gabel:.55,skeleton:.46,stumpf:.63,pad:.08,wood:.17,walnut:.17,keil:.12}
+
+// Das Handgelenk dreht zuerst um die Griffachse, die Schulter folgt bei
+// vollem Anschlag stärker in Längsrichtung. Impuls und Nachlauf stammen
+// aus derselben Schussfolge wie das Grundmodell, auch bei schnellen Salven.
+export function ausbalancieren(a,g,v,pruefung,impuls,druck,nachlauf){
+ const {id,side,body}=a,{view,reload,rp}=v
+ if(view.menu||view.install||view.strike||arsenal120[id]||(!pruefung&&!reload&&!druck&&!nachlauf&&!impuls))return
+ const lang=Math.min(1,(a.front||0)/780)
+ const lose=g.geklappt?1:anschlagSchaft[g.schaft]??.29
+ const rund=id==='rotation'&&usasTrommel(g.magazine)
+ const typ=doppeltrommel(id,g.magazine)?'twin':rund?'drum':g.magazine
+ const [weite,platz,neigung]=form[typ]??form.standard
+ const heck=a.magHome?.[2]>80,quer=seitlich.has(id),vonOben=oben.has(id)
+ const hoch=vonOben?-1:quer?.35:1
+ const menge=view.amount*(g.akimbo?.7:1)
+ if((druck||nachlauf||impuls)&&id!=='bar'&&id!=='bow'){
+  const kraft=menge*(1-v.aim*.84)*(1-v.loading)*(1-v.weight)*(1-(v.waffe.brace||0)*.7)
+  const heben=kraft*(impuls-.48*nachlauf)
+  const drehen=kraft*(druck-.72*nachlauf)
+  // Breite und Munitionsgewicht bremsen das Wegkippen des Körpers.
+  const voll=Math.min(1,(side<0?g.left:g.mag)/Math.max(1,v.cap))
+  const traege=(1-.34*lang)*(1-.24*weite*voll)
+  body.rotation.x+=heben*traege*(.009+.036*lose)
+  body.rotation.z+=side*drehen*traege*(quer?-.032:heck?.014:.021+.02*lose)
+  body.position.z+=kraft*(druck-.27*nachlauf)*(3+7*(1-lose)+2*lang)
+  v.fest=Math.min(1,kraft*(.92*druck+.43*nachlauf))
+ }
+ if(pruefung){
+  // Erst den Einlass ins Licht kippen, dann der Zuführung folgen.
+  // Bei zwei Waffen bewegt sich nur die jeweils angehobene Hand.
+  const {u,hold,raised,erste,letzte}=pruefung
+  const zeigen=hold*menge*(g.akimbo?raised:1)
+  const kippen=zeigen*hub(u,erste-.15,erste,letzte,letzte+.13)
+  const ablesen=kippen*(rampe(u,erste,letzte)-.5)
+  body.rotation.z+=side*kippen*(quer?-.117:hoch*(.048+weite*.08+(typ==='clear'?.065:0)))
+  body.rotation.x+=kippen*(heck?.058:-.041*lang)+ablesen*(.053+neigung)
+  body.rotation.y+=side*ablesen*(heck?-.175:.09+.081*lang)
+  body.position.x+=side*view.fit*ablesen*(heck?-34:19+platz)
+  body.position.y+=hoch*kippen*(7+platz*.29)
+  body.position.z-=kippen*(5+lang*8+platz*.33)
+ }
+ if(!reload||reload.fromCase||!a.mag)return
+ const koppel=reload.kind==='koppeln'
+ const {out,insert,lock}=wechselMarken(id)
+ if(!out||!insert||!lock)return
+ const greifen=hub(rp,.08,.17,koppel?.66:lock,koppel?.8:lock+.113)
+ v.griffweite=weite*greifen
+ if(koppel)return // Der zweite Kasten bleibt an der Kupplung.
+ // Auf dem freien Weg das Ersatzstück drehen und den Boden ausschwenken.
+ // Die Hand wird erst danach an dessen Greifpunkt gesetzt. Abwurf,
+ // Teilwechsel mit zwei Kästen in der Hand und Einrastpose bleiben fest.
+ if(!quer&&!vonOben&&!a.mag.visible&&a.spare?.visible&&freiGefuehrt.has(typ)){
+  const bogen=menge*hub(rp,out+.107,out+.165,insert-.067,insert-.018)
+  const {position,rotation}=a.spare
+  position.x-=side*platz*bogen
+  position.y-=platz*bogen*.78
+  position.z+=(heck?platz:-platz*.47)*bogen
+  rotation.x+=neigung*bogen
+  rotation.y+=side*(typ==='clear'?-.31:.12+weite*.21)*bogen
+ }
+ // Unter- und Obermagazine laufen gegensinnig. Am Heck macht die
+ // Griffhand vor dem Heben Platz. Ein Gurtkasten wird seitlich abgefangen.
+ const heraus=hub(rp,out-.134,out,out+.018,insert)
+ const hinein=hub(rp,out,insert-.039,insert,lock+.048)
+ const laden=menge*(heraus+hinein*.87)
+ body.rotation.x+=(heck?-1:1)*neigung*(heraus-.66*hinein)*menge
+ body.rotation.y+=side*(quer?-.0033:.0014)*platz*laden
+ body.rotation.z+=side*hoch*platz*.0024*laden
+ body.position.x+=side*view.fit*(heck?-.68:quer?.73:.32)*platz*laden
+ body.position.y+=hoch*platz*laden*.65
+ body.position.z-=(heck?.87:.36)*platz*laden
 }

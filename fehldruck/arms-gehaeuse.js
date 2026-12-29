@@ -1,6 +1,7 @@
 import {umbau112} from './arms-rahmen112.js'
 import {baueKit,kitBasis,wechselKit} from './arms-kit29d.js'
 import {baueFrei32} from './arms-frei32.js'
+import {umbau35} from './werkstatt-formen35.js'
 import {ist29bc,mg29b} from './werkstatt-29bc.js'
 import {rahmen29b} from './arms-29b.js'
 import {rahmen29c} from './arms-29c.js'
@@ -204,6 +205,8 @@ export function rahmenWahl(a,key='none'){
   }else if(key==='kitmodern'||key==='kittaktik'){
    grundform(gruppe,a,kitBasis(id))
    baueKit(gruppe,a,key)
+  }else if(key===umbau35[id]){
+   rahmenBauen(gruppe,a,false,key)
   }else if(key==='frei32'){
    if(a.neu?.hundert)schale100(gruppe,a,'none')
    baueFrei32(gruppe,a)

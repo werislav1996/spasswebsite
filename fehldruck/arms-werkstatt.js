@@ -1,4 +1,6 @@
 import {form,formSchaft} from './arms-form31.js'
+import {schulter35} from './werkstatt-formen35.js'
+import {bake} from './arms-mesh.js'
 import {kitSchaefte} from './werkstatt-kits.js';
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
@@ -25,6 +27,33 @@ function schaft(a,k){
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
+ if(Object.hasOwn(schulter35,k)){
+  const l=ende-z
+  // Die Manschette bleibt beim Wechsel zwischen kurzem und langem Heck
+  // am Gelenk. Die gesamte Baugruppe folgt dem vorhandenen Bullpup-Sitz.
+  form(p,iron,[[-18,-5,20,21],[0,-6,28,31],[14,-5,25,26]])
+  if(k==='gabel'){
+   for(const i of s){
+    rod(p,steel,[i*17,7,5],[i*20,3,l],7)
+    rod(p,iron,[i*17,-24,6],[i*20,-64,l],8)
+    rod(p,iron,[i*20,-60,l-6],[i*17,6,l*.52],5)
+    bevel(p,coal,i*15,11,l*.67,20,17,l*.48,5)
+   }
+  }else{
+   form(p,coal,[[6,-6,22,22],[l*.39,-4,24,30],[l*.74,-11,27,43],[l,-26,29,56]])
+   form(p,K,[[l*.28,18,16,4],[l*.42,23,26,10],[l*.82,27,26,10],[l*.91,21,22,6]])
+   for(const i of s)for(let j=0;j<5;j++)
+    box(p,iron,i*26,-20,l*(.61+j*.066),4,33+j*5,5,-.38)
+  }
+  bevel(p,iron,0,-28,l,59,111,22,8)
+  bevel(p,K,0,-28,l+11,56,108,13,5)
+  for(let j=-4;j<=4;j++)box(p,coal,0,-28+10*j,l+18,48,5,4)
+  for(const i of s){
+   screw(p,i*27,-4,0,5)
+   for(const y of [4,-59])screw(p,i*29,y,l,4)
+  }
+  return p
+ }
  if(k==='strap'){
   for(const i of s)rod(p,leather,[i*43,39,-26],[i*43,-111,123],7);
   bevel(p,dunkel,0,-117,129,112,29,36,9);return p;
@@ -231,8 +260,17 @@ export function anlegen(a){
  const {id}=a;
  if(id==='bow'||id==='harpoon')bevel(a.body,iron,0,-7,36,36,33,32,5);
  a.schulter={};
+ if(id==='shockwave'){
+  // Der steile Pistolengriff ersetzt den gebogenen Griff samt Schaftende.
+  // Bei Bedarf verbindet ein abgewinkelter Träger den Kasten mit der
+  // weiter hinten liegenden Drahtführung oder der Zubehörstütze.
+  const q=a.schaftbruecke=teil(a.body,'Adapter · Schulteraufnahme')
+  form(q,iron,[[24,-6,19,16],[51,-8,22,19],[133,-40,17,13],[157,-43,21,17]])
+  bevel(q,coal,0,-43,150,48,42,18,6)
+  for(const i of s)screw(q,24*i,-43,150,4)
+ }
  const arten=kitSchaefte(id,schaefte[id]||[]);
- for(const k of arten)a.schulter[k]=schaft(a,k);
+ for(const k of arten)if(!Object.hasOwn(schulter35,k))a.schulter[k]=schaft(a,k);
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){
   // Kappe und versenkte Verriegelung bleiben am Ende des Gehäuses.
@@ -290,6 +328,7 @@ export function auflegen(a,g,w,v){
   const alt=+install.before.geklappt,neu=+install.after.geklappt;
   const t=Math.max(0,Math.min(1,(ph-.11)/.58));hub=alt+(neu-alt)*t*t*(3-2*t);
  }
+ if(Object.hasOwn(schulter35,k)&&!a.schulter[k])a.schulter[k]=bake(schaft(a,k))
  for(const key in a.schulter){
   const p=a.schulter[key];if(!p)continue;
   p.visible=key===k;
@@ -315,6 +354,8 @@ export function auflegen(a,g,w,v){
  }
  const griff=a.rush.visible?'rush':a.weight.visible?'weight':g.grip||'factory';
  waehleGriff(a,griff);
+ if(a.schaftbruecke)a.schaftbruecke.visible=['steep','target','skeleton','funnel'].includes(griff)&&
+  (k!=='none'||g.zubehoer==='schaft')
  const ende=fest112.includes(id)?z+(k==='body'||k==='brace'?0:33):id==='rocket'?136:id==='flamer'?146:k==='none'&&a.abschluss?a.abschluss.position.z:k==='none'||a.kurzschaft?.visible?z:k==='light'?z+Math.round(l*.77):
   k==='stumpf'?z+Math.min(83,Math.round(.42*l/faktor))*faktor:einschiebbar(k)?z+l*(1-hub)+30*hub:klappt?z+Math.max(0,l*Math.cos(hub*PI*.985)):z+l;
  a.schaftEnde=a.schulter[k]||a.serieSchaft||a.abschluss?ende+16:a.neu?.heck||0;

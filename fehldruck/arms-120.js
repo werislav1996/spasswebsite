@@ -4,7 +4,8 @@ import {PI,K,coal,iron,steel,nickel,brass,wood,box,cyl,barrel,ring,rod,bevel,scr
 import {teil} from './arms-serie.js'
 import {modell100} from './arms-100-daten.js'
 import {schnitt120} from './arsenal120.js'
-import {spannung} from './spezial120.js'
+import {spannung,schwenk120,drehpunkt120} from './spezial120.js'
+import {saegekette} from './arms-kette34.js'
 
 const blau=0x36516b,gruen=0x566444,orange=0xd65c1a,bernstein=0xe7af38,glas=0x599d9e
 const seiten=[-1,1]
@@ -39,7 +40,7 @@ function koerper(p,id){
 export function magazin120(parent,a,n,witness){
  const p=teil(parent,'Magazinkörper'),top=teil(p,'Zubringerpatrone')
  const motor=a.id==='saw',klein=a.id==='corner'
- const h=motor?n>80?112:83:klein?n>17?164:123:n>4?172:128
+ const h=motor?n>80?112:n<80?61:83:klein?n>17?164:n<17?89:123:n>4?172:n<4?94:128
  const w=motor?68:klein?29:53,d=motor?106:klein?47:77
  bevel(p,motor?0xafa488:coal,0,-h/2,0,w,h,d,7)
  for(let i=1;i<4;i++)bevel(p,iron,0,-i*h/4,0,w+3,4,d+3,2)
@@ -88,11 +89,12 @@ export function bau120(a){
  const {id,neu:f,body:b,lauf:q}=a,{front,y,r}=modell100[id]
  f.spezial=true
  if(id==='corner'){
-  f.gelenk=teil(b,'Kameragelenk',0,0,-227)
+  f.gelenk=teil(b,'Kameragelenk',0,0,-drehpunkt120)
+  f.front=teil(f.gelenk,'Schwenkträger',0,0,drehpunkt120)
   cyl(b,iron,0,0,-224,33,80)
   cyl(b,brass,0,41,-224,24,5)
   const k=f.gelenk
-  k.add(q);q.position.z=227
+  f.front.add(q)
   bevel(k,coal,0,5,-112,49,69,193,8)
   bevel(k,blau,0,17,-158,55,44,157,5)
   barrel(q,iron,y,-413,13,204)
@@ -121,6 +123,7 @@ export function bau120(a){
    cyl(rolle,bernstein,0,0,0,9,29,0,0,PI/2)
    for(const x of seiten)box(rolle,steel,x*8,0,0,3,54,5,.6)
    f.rollen.push(rolle)
+   // Die Sehne läuft neben der Visierachse. Die Nocke bekommt denselben Versatz.
    const seil=teil(b,'Sehne',6,y,-26)
    box(seil,brass,0,s*150,0,2,300,2)
    f.sehnen.push(seil)
@@ -133,6 +136,9 @@ export function bau120(a){
    box(b,iron,0,-7,-45,24,28,49)
    barrel(b,iron,y,-59,18,101)
    for(let j=0;j<7;j++)ring(b,steel,0,y,-13-j*12,19,2.1)
+   f.muffe=teil(b,'Spannhülse',0,y,-95)
+   barrel(f.muffe,coal,0,0,22,24)
+   for(const s of seiten)ring(f.muffe,steel,0,0,s*9,22,2)
   }else{
    bevel(b,wood,-33,-39,-31,61,31,82,7)
    f.reserve=[]
@@ -141,6 +147,9 @@ export function bau120(a){
     klinge(k,138);barrel(k,coal,0,42,9,84)
     f.reserve.push(k)
    }
+   f.nachschub=teil(b,'Nachschubklinge')
+   klinge(f.nachschub,138);barrel(f.nachschub,coal,0,42,9,84)
+   f.nachschub.visible=false
   }
  }else if(id==='saw'){
   a.off=[-61,6,-182]
@@ -159,9 +168,14 @@ export function bau120(a){
    for(let j=0;j<6;j++)box(b,K,s*60,7,-65,3,68,5,j*PI/6)
   }
   f.kette=teil(q,'Sägekette')
-  for(const s of seiten)for(let j=0;j<29;j++)box(f.kette,coal,0,y+40*s,-204-j*14,16,12,10,.36*s)
+  f.umlaufen=saegekette(f.kette,y)
   f.starter=teil(b,'Anreissgriff',-54,23,-83)
   bevel(f.starter,K,-16,0,0,37,13,18,4)
+  f.schnur=teil(b,'Starterseil',-54,23,-83)
+  box(f.schnur,steel,-.5,0,0,1,3,3)
+  f.riegel=teil(b,'Tankriegel',-40,-51,-72)
+  bevel(f.riegel,iron,-2,-9,0,10,26,32,3)
+  box(f.riegel,coal,-4,-20,0,12,7,40)
  }else{
   const lang=id==='tvrocket',kurz=id==='sticky'
   const hinten=kurz?60:lang?-138:-34
@@ -179,12 +193,23 @@ export function bau120(a){
    for(let j=0;j<5;j++)barrel(q,iron,y,-539-j*12,44,7)
    bevel(b,coal,-43,46,-54,49,37,173,7)
    barrel(b,glas,46,33,14,4,-43)
+   f.luke=teil(b,'Ladesattel',-29,y+26,-258)
+   bevel(f.luke,iron,-11,-26,0,13,61,268,5)
+   for(const s of seiten)box(f.luke,coal,-15,-26,s*104,13,65,12)
   }
   // Stützgriff und Gerätebrücke liegen direkt am Rohr.
   bevel(q,iron,0,y-r-6,-315,34,19,112,5)
   if(id==='sticky')bevel(q,coal,0,-20,-317,41,14,82,5)
   if(id==='mortar')barrel(q,iron,y,-512,44,47)
-  if(kurz)for(let j=0;j<4;j++)barrel(q,orange,y,-287-j*15,r+2,5)
+  if(kurz){
+   for(let j=0;j<4;j++)barrel(q,orange,y,-287-j*15,r+2,5)
+   f.backen=seiten.map(s=>{
+    const bak=teil(b,'Rastbacke',s*32,-35,-114)
+    bevel(bak,iron,s*2,-11,0,9,27,65,3)
+    box(bak,steel,s*4,-19,0,10,8,54)
+    return bak
+   })
+  }
   if(id==='mortar'){
    f.klappe=teil(b,'Ladeklappe',0,47,-161)
    bevel(f.klappe,iron,0,0,49,53,12,118,5)
@@ -198,19 +223,103 @@ export function bau120(a){
  }
 }
 const einheit=x=>Math.min(1,Math.max(0,x))
+const rampe=(x,a,b)=>{const u=einheit((x-a)/(b-a));return u*u*(3-2*u)}
+const hub=(t,a,b,c,d)=>rampe(t,a,b)*(1-rampe(t,c,d))
+
+// Form und Weg bestimmen den Handgriff. Beim Wechsel liegen beide
+// Magazine am Übergabepunkt auf demselben Bogen, auch bei Teilfüllung.
+function wechseln(a,g,v){
+ const {neu:f,id,mag,spare}=a,{rp:p,reload:r,test}=v
+ const frei=r&&!r.fromCase?hub(p,.11,.22,.64,.72):test
+ if(f.backen)f.backen.forEach((backe,i)=>backe.rotation.z=seiten[i]*frei*.68)
+ if(f.riegel)f.riegel.rotation.z=-1.06*frei
+ for(const q of [mag,spare]){
+  if(!r&&q!==mag)continue
+  const aus=r&&!r.fromCase?rampe(a.magHome[1]-q.position.y,34,120):test
+  if(!aus)continue
+  if(id==='corner'){
+   // Das lange Stangenmagazin weicht dem beweglichen Kopf nach hinten aus.
+   q.position.z+=aus*(g.magazine==='stick'?67:32)
+   q.rotation.x-=aus*.26
+  }else if(id==='sticky'){
+   q.position.x-=aus*29
+   q.rotation.y-=aus*(g.magazine==='clear'?.77:.49)
+  }else{
+   q.position.z+=aus*48
+   q.rotation.z-=aus*.38
+  }
+ }
+}
+
+// Die wirkliche Buchungsmarke bestimmt den Sitz, auch bei einzelnen
+// nachgelegten Messern und beim Rückwärtsspulen in der Werkstatt.
+function einsetzen(a,g,v){
+ const {id,neu:f,height:y}=a,{elapsed:t,reload:r,test}=v
+ const q=f.ladung
+ let von=.28,bis
+ if(r)for(const [zeit,art] of r.marks){
+  if(art!=='shell')continue
+  if(zeit>t+1e-7){bis=zeit;break}
+  von=zeit
+ }
+ const u=bis==null?1:rampe(t,von,bis),rest=1-u
+ const offen=r?hub(t,0,.28,r.duration-.32,r.duration-.08):test
+ const nehmen=bis!=null&&u>.035
+ v.greif120=hub(u,0,.14,.84,1)
+ v.teil120=q
+ q.visible=g.mag>0||nehmen
+ if(f.sehnen){
+  const nocke=f.sehnen[0].position
+  // Zuerst den Schaft auf die Auflage drehen, zuletzt die Nocke einrasten.
+  q.position.set(nocke.x-124*rest,y-88*rest+28*Math.sin(u*PI),nocke.z-229-47*(1-rampe(u,.65,1)))
+  q.rotation.set(rest*.23,rest*.44,0)
+ }else if(f.reserve){
+  const winkel=test*.31
+  f.reserve.forEach((m,j)=>{
+   m.visible=j<g.mag-1
+   m.rotation.y=winkel*(j+1)*.41
+  })
+  q.position.set(0,y,-76)
+  q.rotation.set(0,-winkel,0)
+  f.nachschub.visible=!!g.mag&&nehmen
+  const ziel=g.mag?f.nachschub:q
+  if(g.mag)ziel.position.copy(f.reserve[g.mag-1]?.position??q.position)
+  ziel.position.x-=116*rest;ziel.position.y-=137*rest
+  ziel.position.z+=58*rest;ziel.rotation.z=-.77*rest
+  v.teil120=ziel
+ }else if(f.muffe){
+  // Die Klinge gleitet in Längsrichtung in den Mantel.
+  f.muffe.position.z=-95+48*(r?hub(t,.11,.32,r.duration-.22,r.duration-.045):test*.72)
+  q.position.set(-96*(1-rampe(u,0,.55)),y-75*rest*rest,-89-191*(1-rampe(u,.39,1)))
+  q.rotation.set(.22*rest,0,.16*test)
+ }else if(f.luke){
+  f.luke.rotation.z=-1.42*offen
+  q.visible=nehmen
+  // Die Rakete gelangt seitlich unter den aufgeklappten Sattel.
+  q.position.set(-182*(1-rampe(u,.21,1)),y-132*rest*rest,-258+103*rest)
+  q.rotation.set(-.32*rest,-.33*rest,0)
+ }else{
+  f.klappe.rotation.x=-1.53*offen
+  q.visible=nehmen
+  // Die Mörsergranate kippt von oben in das geöffnete Lager.
+  q.position.set(-145*rest*rest,y+158*(1-rampe(u,.39,1)),-111+53*rest)
+  q.rotation.set(-.91*(1-rampe(u,.28,1)),0,0)
+ }
+}
 export function pose120(a,g,v){
  const {id,neu:f,body:b}=a,{age,t,rp:p,reload:r,waffe:w}=v
- const d=spannung(w,t),puls=einheit(1-age/.21),weg=r?Math.sin(p*PI):0
+ const d=Math.max(spannung(w,t),g.mag?.37*v.test:0),puls=einheit(1-age/.21)
+ if(a.mag)wechseln(a,g,v)
  if(f.gelenk){
-  const i=w.winkel120||0,lage=[0,1.13,-1.13]
-  const u=einheit((t-(w.schwenk120??-1))/.18),blend=u*u*(3-2*u)
-  f.gelenk.rotation.y=lage[(i+2)%3]*(1-blend)+lage[i]*blend
-  f.bild.rotation.y=-.32-.36*v.test
+  f.gelenk.rotation.y=-schwenk120(w,t)
+  f.bild.rotation.y=-.32-.72*v.test+.25*(r?hub(p,.05,.31,.53,.83):0)
  }
  if(f.starter){
   const start=w.anlauf120!=null?einheit((t-w.anlauf120)/.29):0
-  f.starter.position.x=-54-88*Math.sin(start*PI)
-  f.kette.position.z=start?14*((t*(puls?43:12))%1):0
+  const zug=88*Math.sin(start*PI)+39*v.test
+  f.starter.position.x=-54-zug
+  f.schnur.scale.x=1+zug
+  f.umlaufen(start?t-w.anlauf120:0)
   b.rotation.x+=Math.sin(t*96)*start*.009*v.view.amount
  }
  if(f.sehnen)for(let i=0;i<2;i++){
@@ -219,25 +328,7 @@ export function pose120(a,g,v){
   u.position.z=-26+192*d
   f.rollen[i].rotation.x=(i?1:-1)*d*1.53
  }
- if(f.reserve)f.reserve.forEach((m,j)=>m.visible=j<g.mag-1)
- if(f.klappe)f.klappe.rotation.x=-1.53*weg
- if(f.ladung){
-  const q=f.ladung,kurz=schnitt120(id),pfeil=id==='compound'
-  const z=pfeil?-110+192*d:kurz?id==='blade'?-89:-76:-132
-  const offen=r&&p>.15&&p<.84
-  const u=offen?einheit((p-.15)/.69):1
-  q.visible=offen||g.mag>0&&(pfeil||kurz)
-  if(kurz||pfeil){
-   q.position.set(-95*(1-u),a.height-124*(1-u),z+81*(1-u))
-   q.rotation.x=(1-u)*.54
-  }else{
-   // Der Einsatz kommt von aussen an die Öffnung. Kein Durchziehen durchs Rohr.
-   const hinten=id==='tvrocket'
-   q.position.set(-121*(1-u),a.height+Math.sin(u*PI)*83+(hinten?0:119*(1-u)),hinten?192+178*(1-u):z)
-   q.rotation.x=hinten?-.23*(1-u):-.71*(1-u)
-  }
-  v.greif120=offen?Math.sin(u*PI):0
- }
+ if(f.ladung)einsetzen(a,g,v)
  if(schnitt120(id)){
   const hieb=einheit((t-(w.hieb120??-2))/.44),schwung=Math.sin(PI*hieb)
   b.rotation.y+=schwung*1.08;b.rotation.x-=puls*.51
@@ -246,7 +337,13 @@ export function pose120(a,g,v){
 }
 export function hand120(a,v,folgen){
  const f=a.neu
- if(f.ladung&&v.greif120)folgen(f.ladung,-18,-18,28,v.greif120)
- if(f.sehnen&&!v.reload)folgen(f.sehnen[0],-12,-11,0,spannung(v.waffe,v.t)*.98)
+ if(v.greif120)folgen(v.teil120,-18,-18,f.sehnen?191:f.muffe?-56:28,v.greif120)
+ if(f.sehnen&&!v.reload)folgen(f.sehnen[0],-12,-11,0,Math.max(rampe(spannung(v.waffe,v.t),0,.24),v.fassen))
+ if(v.fassen){
+  if(f.klappe)folgen(f.klappe,-17,5,93,v.fassen)
+  if(f.luke)folgen(f.luke,-26,-43,75,v.fassen)
+  if(f.muffe)folgen(f.muffe,-22,-7,0,v.fassen)
+  if(f.reserve&&f.ladung.visible)folgen(f.ladung,-14,-7,-42,v.fassen)
+ }
  if(f.starter&&f.starter.position.x<-55)folgen(f.starter,-8,0,0,(-54-f.starter.position.x)/88)
 }

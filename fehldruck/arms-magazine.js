@@ -5,6 +5,7 @@ import {klarsichtMagazin} from './arms-serie.js'
 import {wechselMarken} from './arms-zeit.js'
 
 const klar={
+ corner:[123,47,14.5],sticky:[128,77,26.5],
  gyrojet:[43,42,13],fg42:[134,82,17.5],ash12:[111,89,20.5],f2000:[179,71,20.5],
  uzi:[164,36,16],rotation:[144,79,21],
  ppsh:[167,46,17],thompson:[149,43,16],mp40:[170,44,16],mac10:[142,41,15],vz61:[100,37,15],
@@ -29,6 +30,7 @@ const kurve={
 }
 // Bei der P226, P229 und Eagle liegt der Modellursprung am Griffboden.
 const lang={
+ corner:[205,47,14.5,0],
  gyrojet:[80,42,13,0],
  shield:[183,36,14,94],p08:[98,34,13,0],m1911:[103,34,14,0],m92:[129,34,14,0],
  p210:[104,34,13,0],mac10:[160,40,16,0],vz61:[179,37,15,0],mp40:[246,42,16,0],thompson:[249,45,17,0],

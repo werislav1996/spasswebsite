@@ -6,6 +6,7 @@ import {kits,kitIds,kitTraeger} from './werkstatt-kits.js'
 import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
 import {auswahl29a} from './werkstatt-29a.js'
 import {rahmen26,schaefte26} from './werkstatt-26.js'
+import {schalen35,schulter35,umbau35} from './werkstatt-formen35.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 export {neu63}
 // Profile der 47 spielbaren Modelle. Das erste Teil jedes Schaftprofils
@@ -37,6 +38,7 @@ for(const [teil,ids] of Object.entries({
 }))for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
 for(const [teil,ids] of Object.entries(schaefte26))
  for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
+for(const id of Object.keys(umbau35))schaefte[id]=[...schaefte[id],...Object.keys(schulter35)]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
 export const schalldaempfer=[...Object.keys(daempferStufe),...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
  'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
@@ -132,6 +134,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
  gehaeuse[id]={...gehaeuse[id],['modern'+r]:[modern.name,modern.text],['frei'+r]:[frei.name,frei.text]}
 }
 for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,text]
+for(const [id,key] of Object.entries(umbau35))gehaeuse[id][key]=schalen35[key]
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']
@@ -145,8 +148,10 @@ export const extras47={...feld63('extra'),
 }
 export const einschiebbar=k=>k==='telescopic'||k==='draht'
 export const klappbar=k=>k==='fold'||k==='wire'||einschiebbar(k)
-export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':g.schaft??schaefte[g.id]?.[0]??'none'
+export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':
+ g.schaft==='gabel'?'skeleton':g.schaft==='keil'?'brace':g.schaft??schaefte[g.id]?.[0]??'none'
 export const schaftText={
+ ...schulter35,
  walnut:['Dunkles Holz','Geölter Nussbaumschaft mit heller Maserung und Lederkappe.'],
  none:['Ohne Schaft','Der Schaft entfällt vollständig.'],
  factory:['Serienschaft','Die vertraute Schulterstütze und das gewohnte Tempo.'],

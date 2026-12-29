@@ -517,8 +517,8 @@ export function groups(g,variant=g.variant??null){
    if(id==='dp27')return o(key,(gross?'Grosser Teller':'Tellermagazin')+' · '+n,'Der Teller sitzt oben und dreht sich beim Schuss.')
    if(id==='rpd')return o(key,(serie?'Gurttrommel':'Leichte Gurttrommel')+' · '+n,'Der Gurt bleibt beim Öffnen mit der Trommel verbunden.')
    if(id==='rotation'&&serie)return o(key,'Serientrommel · '+n,'12 Plätze im abnehmbaren Rundmagazin.')
-   if(id==='saw')return o(key,(serie?'Standardtank':'Grosser Tank')+' · '+n,serie?'Leichter Tank für kurze Einsätze.':'Mehr Treibstoff, längerer Tankwechsel.')
-   if(id==='throwing')return o(key,(serie?'Dreiersatz':'Fünfersatz')+' · '+n,serie?'Drei Messer am Griff.':'Zwei zusätzliche Halter am Griff.')
+   if(id==='saw')return o(key,(serie?'Standardtank':gross?'Grosser Tank':'Kompakttank')+' · '+n,serie?'Standardvorrat.':gross?'Mehr Treibstoff, längerer Tankwechsel.':'Kürzerer Tank, schnellerer Wechsel.')
+   if(id==='throwing')return o(key,(serie?'Dreiersatz':gross?'Fünfersatz':'Zweiersatz')+' · '+n,serie?'Drei Messer am Griff.':gross?'Zwei zusätzliche Halter am Griff.':'Ein Messer in der Hand, eines in Reserve.')
    if(key==='clear'){
     const art={gm94:'Sichtröhre',neostead:'Sichtröhren',calico:'Klarsichtschnecke',tkb059:'Klarsichtblock'}
     return o(key,(art[id]??'Transparent')+' · '+(id==='neostead'?'2 × '+n/2:n),'Füllstand und Ladeweg bleiben sichtbar.')

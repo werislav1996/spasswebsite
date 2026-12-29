@@ -37,11 +37,15 @@ def pruefen(browser, url, mobil):
 
     try:
         p.goto(url, wait_until='domcontentloaded')
+        p.wait_for_selector('#menu:not([hidden]), #fail:not([hidden])', timeout=300000)
+        assert not p.is_visible('#fail'), p.inner_text('#fail')
         klick('#archiveButton')
         klick('#benchOpen')
         p.set_viewport_size(dict(width=360, height=740) if mobil else dict(width=1280, height=800))
         for text, n in [('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
-                        ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('Spezial 8', 8), ('', 120)]:
+                        ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('Spezial 8', 8),
+                        ('3.4', 8), ('3.5 Gabelschaft', 18), ('Sonderprobe 3.6', 57),
+                        ('Spantgehäuse', 6), ('Sonderprobe', 120), ('', 120)]:
             p.fill('#benchSearch', text)
             assert p.locator('#benchGun option').count() == n, text
             assert p.locator('#benchFund').inner_text(), text

@@ -141,6 +141,18 @@ function minimi(a,f){
 function kasten(a,f,mag,k,n){
  const id=a.id
  if(k==='drum')return
+ // Die Gurttrommel ist seitlich versetzt. Das Sichtfenster folgt
+ // ihrem Deckel und dem Ladestand des jeweiligen Wechselmagazins.
+ if(k==='beltDrum'){
+  if(!f.frei)return
+  const rolle=mag.getObjectByName('Gurttrommel · '+id)
+  const p=mit(f,mag,'Trommelfenster · '+id,0,rolle.position.y,0)
+  const x=mag.userData.plakette[0]
+  bevel(p,iron,x+4,0,25,13,78,25,4)
+  const zeigen=sicht(p,x-2,0,25,10,64)
+  f.bewegt.push(()=>{if(mag.visible)zeigen((mag.userData.rest||0)/n)})
+  return
+ }
  const w=id==='m1919'?122:id==='m60'?108:id==='pkm'?106:107
  const h=id==='m60'?(n===100?152:113):id==='pkm'?86+n*.55:95+Math.min(80,n*.49)
  const d=id==='m60'?94:id==='pkm'?175:147
@@ -223,18 +235,20 @@ function bogen(a,f,mag,n){
   f.bewegt.push(()=>{if(mag.visible)zeige((mag.userData.rest||0)/n)})
  }
 }
-function trommel(f,mag,n){
+function trommel(f,mag,k,n){
  const p=mit(f,mag.getObjectByName('Magazinkörper'),'Trommelbezug')
+ const r=k==='light'?66:82
  if(!f.frei){
   for(let j=0;j<32;j++){
    const t=j*PI/16
-   box(p,j%4?oliv:leather,85*Math.sin(t),85*Math.cos(t),0,18,7,75,0,0,-t)
-   for(const s of seiten)box(p,oliv,78*Math.sin(t),78*Math.cos(t),38*s,17,20,7,0,0,-t)
+   box(p,j%4?oliv:leather,(r+3)*Math.sin(t),(r+3)*Math.cos(t),0,18,7,75,0,0,-t)
+   for(const s of seiten)box(p,oliv,(r-4)*Math.sin(t),(r-4)*Math.cos(t),38*s,17,20,7,0,0,-t)
   }
   return
  }
  for(const s of seiten){
-  const fenster=sicht(p,86*s,0,0,9,67)
+  bevel(p,iron,(r-2)*s,0,0,9,78,29,4)
+  const fenster=sicht(p,(r+4)*s,0,0,9,67)
   f.bewegt.push(()=>{if(mag.visible)fenster((mag.userData.rest||0)/n)})
  }
 }
@@ -266,7 +280,7 @@ export function rahmenMG29(q,a,key){
    if(['m60','pkm','m1919','mag58'].includes(id))kasten(a,f,mag,k,n)
    if(id==='lewis'||id==='dp27')teller(a,f,mag,n)
    if(f.frei&&(id==='bren'||id==='chauchat'))bogen(a,f,mag,n)
-   if(id==='rpd')trommel(f,mag,n)
+   if(id==='rpd')trommel(f,mag,k,n)
   }
  }
  for(const p of f.teile)bake(p)

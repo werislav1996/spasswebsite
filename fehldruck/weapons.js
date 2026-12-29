@@ -749,6 +749,10 @@ export function messweite(s){
 }
 export function muzzle(s,hand='R',haupt=false,lauf){
   const p=s.p,w=weaponView(s.w),g=current(w),sign=hand==='L'?-1:1;
+  if(g.id==='corner'){
+    const punkt=ecke(s)
+    if(punkt)return {x:punkt.x,y:punkt.y,z:punkt.z}
+  }
   const unten=!haupt&&g.under?.active;
   const f=(haupt?hauptSpec:weaponSpec)(w,g).reach-w.near*.31-(!haupt&&zentral(g)?.005:0);
   const edge=(w.wallSide||0)*(1-w.aim);
@@ -771,9 +775,11 @@ export function muzzle(s,hand='R',haupt=false,lauf){
 export function laserRay(s,hand='R'){
   const {p}=s,w=weaponView(s.w),g=current(w);
   const {right,up,back}=laserOffset(g,hand,variantFor(w,g));
-  const origin=muzzle(s,hand,true),axis=vec(p.yaw,p.pitch),eye=eyes(p);
-  const high=vec(p.yaw,p.pitch+Math.PI*.5);
-  const side=vec(p.yaw+Math.PI*.5);
+  const kopf=g.id==='corner'&&ecke(s);
+  const eye=kopf||eyes(p),yaw=kopf?kopf.yaw:p.yaw;
+  const origin=kopf?{x:kopf.x,y:kopf.y,z:kopf.z}:muzzle(s,hand,true),axis=vec(yaw,p.pitch);
+  const high=vec(yaw,p.pitch+Math.PI*.5);
+  const side=vec(yaw+Math.PI*.5);
   const range=hauptSpec(w,g).range;
   const distance=Math.max(1.6,s.flags?wall(s,eye,axis,range).d:range);
   const direction={};
@@ -783,7 +789,7 @@ export function laserRay(s,hand='R'){
   }
   const norm=Math.hypot(direction.x,direction.y,direction.z);
   for(const k of ['x','y','z'])direction[k]/=norm;
-  return {origin,direction,range};
+  return kopf?{origin,direction,range,kopf}:{origin,direction,range};
 }
 function event(id,time,action,hand='R',type='mechanic'){return {type,id,time,action,hand};}
 function schedule(w,id,time,action,hand='R',type){
@@ -1306,7 +1312,10 @@ export function muzzleBlocked(s,hand){
 }
 function availableHand(s,t){
   const g=current(s.w);
-  if(g.id==='corner'&&s.w.winkel120)return ecke(s)?.frei?'R':null;
+  if(g.id==='corner'){
+    const kopf=ecke(s)
+    if(kopf)return kopf.frei?'R':null
+  }
   if(!g.akimbo){
     const v=variantFor(s.w,g);
     return (laufDelta(g,v)||aufsatzLaenge(g,v))&&muzzleBlocked(s,'R')?null:'R';
@@ -1743,7 +1752,8 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
     }
     if(!input.fire||t-w.anlauf120<.29){w.buffer=-1;return}
   }
-  if(id==='corner'&&w.winkel120&&(input.fire||press||w.buffer>=t)&&(!ecke(s)?.frei||w.aim<=.52)){
+  const kopf=id==='corner'&&(input.fire||press||w.buffer>=t)&&ecke(s)
+  if(kopf&&(!kopf.frei||w.aim<=.52)){
     if(press)emit({type:'hint',text:w.aim<=.52?'Zum Monitor zielen':'Kamera verdeckt',duration:1})
     w.buffer=-1;return
   }

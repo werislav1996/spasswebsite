@@ -160,7 +160,9 @@ function arsenal(key,hz){
  const auto=mod?['automatik','flamme'].includes(key):fireModes(id).includes('auto')||['flamer','nail','lever'].includes(id)
  // Die SIX12 behält die Hülsen in der Kassette. Der Auswurfkanal der
  // F2000 speichert die erste Hülse, die TKB verschiesst drei Patronen.
- const huelse=feuer&&key!=='flamme'&&!['six12','g11','gyrojet','piat','f2000','harpoon','flamer','taser','rocket','quad','nail','rivet','bow'].includes(id)
+ // Von den acht Spezialmodellen wirft nur der C1 eine Hülse aus.
+ const huelse=feuer&&key!=='flamme'&&!['six12','g11','gyrojet','piat','f2000','harpoon','flamer','taser','rocket','quad','nail','rivet','bow',
+  'compound','tvrocket','sticky','throwing','blade','saw','mortar'].includes(id)
  // Wegstecken und Ziehen mit echter Wechselphase.
  p.draw()
  w.slots[1]=W.makeGun(id==='pistol'?'mp':'pistol')
@@ -184,7 +186,21 @@ function arsenal(key,hz){
  }
  if(feuer){
   const shot=probe(key,hz)
-  shot.until(()=>shot.shots().length,{fire:true})
+  if(id==='compound'){
+   // Gedrückt halten spannt die Sehne. Erst das Loslassen löst den Pfeil.
+   for(let i=0;i<hz*.8;i++)shot.step({fire:true})
+   assert.equal(shot.shots().length,0)
+   assert.equal(shot.mag(),1)
+   shot.step()
+   assert.equal(shot.shots().length,1)
+   nah(shot.shots()[0].zug,1)
+  }else{
+   shot.until(()=>shot.shots().length,{fire:true})
+   if(id==='saw'){
+    const anlauf=shot.shots()[0].time-shot.w.anlauf120
+    assert(anlauf>=.29&&anlauf<.29+shot.dt,'Anlauf der Säge')
+   }
+  }
   assert.equal(shot.shots()[0].id,mod?key:id)
   const event=shot.shots()[0]
   const frame=shot.b.position.clone()

@@ -103,6 +103,7 @@ function bau(a,key,k){
   bevel(p,orange,0,63,-24,112,26,17,5)
  }else if(visiere.has(k)){
   optik(p,k)
+  if(id==='g36c'&&k==='bruecke')bevel(p,iron,0,-35,0,34,17,39,3)
   // Tiefe Visierfüsse für hohe Tragebügel und seitlich versetzte Punkte.
   if(k==='punkt'||['piat','bren','lewis','chauchat','calico'].includes(id)){
    const versetzt=k==='punkt'
@@ -194,6 +195,7 @@ export function zubehoerBild(a,g,w,v){
    const x=k==='punkt'?-radius-9:0,z=points.optic.position.z||-front*.29
    const versatz=id==='lewis'?-43:k==='lupe'||k==='muschel'?38:k==='kimme'?-25:k==='nacht'?-48:0
    p.position.set(x,(a.sight||y+50)-10,z+versatz)
+   if(id==='lewis'&&k==='punkt')p.position.y-=9
    if(p.scharnier){
     const auf=k==='lupe'?lupe33(g)&&g.zoom:!g.akimbo
     p.scharnier.rotation.z=k==='deckel'?1.85*(1-inspektion):auf?0:1.72
@@ -207,20 +209,34 @@ export function zubehoerBild(a,g,w,v){
   }else if(heck.has(k)){
    const ende=hinten>65?hinten:47
    p.position.set(0,k==='platte'?-15:k==='fuss'?-44:-6,k==='platte'?ende-36:Math.max(9,ende-79))
+   // Beim FAMAS ist das Heck Teil des Wechselgehäuses. Die Kappe
+   // sitzt unmittelbar auf dem Abschluss, auch mit erhöhter Backe.
+   if(id==='famas'&&k==='platte'){
+    const z={kurzrahmen:217,langrahmen:276,modern29b:217,frei29b:217}[g.gehaeuse]??348
+    p.position.z=z-31
+   }
    if(g.geklappt&&a.schaftlager?.visible){
     p.position.copy(points.schaft.position)
     p.quaternion.copy(a.schulter[g.schaft].quaternion)
    }
-  }else if(k==='schaft')p.position.set(0,-16,Math.max(0,hinten-31))
+  }else if(k==='schaft'){
+   // Die Drahtführung sitzt an der C96 unterhalb des Griffkopfs.
+   // Auch während des Einschiebens bleibt der Beschlag am Schaftende.
+   const achse=a.schulter[g.schaft]?.position.y
+   p.position.set(0,achse||-16,Math.max(0,hinten-31))
+   if(id==='c96'&&g.schaft==='wood')p.position.z=260
+  }
   else if(k==='licht'||k==='steg'||k==='mantel'||k==='huelle'){
    const d=k==='huelle'?front-52:Math.min(front-46,Math.max(45,front*.61))
    p.position.set(0,y-(k==='huelle'?15:29),-d)
+   if(id==='m14ebr'&&k==='steg')p.position.z=-205
   }else if(k==='stuetze')p.position.set(0,y-39,-front*.65)
   else if(k==='etui'||k==='tasche'){
    // An der C96 und am SAA sitzt das Licht vor der linken Griffschale.
    const rechts=id==='c96'||id==='saa'
    p.rotation.y=rechts?PI:0
    p.position.set((rechts?1:-1)*(radius+5),y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
+   if(id==='c96'&&hinten>121)p.position.set(29,-79,hinten-84)
   }else if(k==='schlaufe')p.position.set(0,y-32,-front*.54)
   else if(k==='oese')p.position.set(0,-102,36)
   if(a.neu?.spezial){

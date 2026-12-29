@@ -1,13 +1,27 @@
 // Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
 import {vec,add,eyes,wall,clear,clamp} from './space.js'
-import {schnitt120} from './arsenal120.js'
+import {schnitt120,masse120,arsenal120} from './arsenal120.js'
+import {laufDelta,aufsatzLaenge} from './arms-punkte.js'
 
+// Derselbe Schwenkweg für Modell, Mündung, Kamera und Laser. Die
+// Kontur vor dem Gelenk wächst beim Lauf- oder Mündungswechsel mit.
+export const drehpunkt120=227
+const winkel=[0,-1.13,1.13]
+export function schwenk120(w,t){
+ const i=w.winkel120||0
+ const u=Number.isFinite(w.schwenk120)?clamp((t-w.schwenk120)/.18):1
+ const blend=u*u*(3-2*u)
+ return winkel[(i+2)%3]*(1-blend)+winkel[i]*blend
+}
 export function ecke(s){
- const {p,w}=s,index=w.winkel120||0
- if(w.slots[w.slot]?.id!=='corner'||!index||w.outgoing||w.install||s.sw?.seat)return null
- const von=eyes(p),achse=vec(p.yaw,p.pitch),dreh=add(von,achse,.48)
- const yaw=p.yaw+(index===1?-1:1)*1.13
- const ende=add(dreh,vec(yaw,p.pitch),.24)
+ const {p,w}=s,g=w.slots[w.slot]
+ if(g?.id!=='corner'||w.outgoing||w.install||s.sw?.seat)return null
+ const seite=schwenk120(w,s.t)
+ if(!seite&&!w.winkel120)return null
+ const vor=(masse120.corner[0]-drehpunkt120)/1000
+ const von=eyes(p),achse=vec(p.yaw,p.pitch),dreh=add(von,achse,arsenal120.corner.gun.reach-vor)
+ const yaw=p.yaw+seite
+ const ende=add(dreh,vec(yaw,p.pitch),vor+(laufDelta(g)+aufsatzLaenge(g))/1000)
  const frei=!s.flags||clear(s,von,dreh,0)&&clear(s,dreh,ende,0)
  return {...ende,yaw,pitch:p.pitch,frei}
 }
@@ -95,7 +109,7 @@ export function anzeige120(s,g,c,w,h,project,text,muzzle){
    c.beginPath();c.moveTo(m+x*r,y+d*(r*.68-17));c.lineTo(m+x*r,y+d*r*.68)
    c.lineTo(m+x*(r-17),y+d*r*.68);c.stroke()
   }
-  text(tv?'FALKE   /   KAMERA    '+Math.ceil(fern.range)+' m':'C1   /   '+(s.w.winkel120===1?'LINKS':'RECHTS'),m,y-r*.68-10,15,farbe)
+  text(tv?'FALKE   /   KAMERA    '+Math.ceil(fern.range)+' m':'C1   /   '+['GERADE','LINKS','RECHTS'][s.w.winkel120],m,y-r*.68-10,15,farbe)
   c.fillStyle=farbe;c.fillRect(m-2,y-2,4,4)
  }else if(id==='corner'&&s.w.winkel120){
   text(ecke(s)?.frei?'Zum Monitor zielen':'Kamera verdeckt',m,y+62,14,farbe)

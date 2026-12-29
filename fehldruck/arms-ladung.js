@@ -124,7 +124,12 @@ export function kennfarben(a){
   }else{
    // Jede Magazinvariante hat ihr eigenes, nach aussen gerichtetes Fenster.
    const span=fenster.userData.span;
-   if(span)plakette(fenster,'mag',-4,-span+9,0,-Math.PI/2,.91);
+   if(span){
+    // Der Sockel überbrückt den Abstand zum Fenster auch dann, wenn
+    // bei einem langen Magazin die letzten Patronen bereits fehlen.
+    box(fenster,0x111318,-2,-span+9,0,3,15,18);
+    plakette(fenster,'mag',-4,-span+9,0,-Math.PI/2,.91);
+   }
   }
  }
 }

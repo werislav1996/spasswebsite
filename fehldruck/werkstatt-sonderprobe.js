@@ -1,3 +1,4 @@
+import {proben36} from './werkstatt-36.js'
 import {proben32c} from './werkstatt-32c.js'
 import {proben32d} from './werkstatt-32d.js'
 // Position in Modellkoordinaten oder am bewegten Anker des Kit-II-Teils.
@@ -62,7 +63,7 @@ const nachwuchs={
  f2000:{...nah('Vier Hülsen vorn auswerfen','shot',1.45,.21,154,[49,21,-324],'kanal'),tempo:.125},
  neostead:nah('Beide Röhren laden','reload',-.34,.97,133,[0,93,53],'roehren')
 }
-export const detailProben={...proben32c,...proben32d}
+export const detailProben={...proben36,...proben32c,...proben32d}
 export function sonderproben(g){
  if((g.gehaeuse==='kitmodern'||g.gehaeuse==='kittaktik')&&Object.hasOwn(nachwuchs,g.id))return [nachwuchs[g.id]]
  if(g.gehaeuse==='frei32')return frei[g.id]??[]

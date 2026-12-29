@@ -72,7 +72,7 @@ function sichtlinien(id){
 }
 
 const ids=Object.keys(details32)
-assert.equal(ids.length,87)
+assert.equal(ids.length,120)
 for(const id of ids){
  const p=muster(id,{detail:'standard'})
  assert.deepEqual(details(p.b),[])

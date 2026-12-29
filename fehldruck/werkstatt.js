@@ -164,7 +164,7 @@ const html=`
 function turntable(el,vorschau){
  const canvas=el('Canvas'),zoom=el('Zoom'),home=el('Home'),angle=el('Angle')
  const probe=player(el,vorschau,repaint)
- let renderer,model,width,height,yaw,pitch,span,drag,griff,nah=false,frame=0
+ let renderer,model,width,height,ratio,yaw,pitch,span,drag,griff,nah=false,frame=0
  const blick=el('Griffblick')
  function fokus(an){
   nah=!!(an&&griff)
@@ -182,9 +182,11 @@ function turntable(el,vorschau){
    if(!model||!canvas.clientWidth||!canvas.clientHeight)return
    if(!renderer){
     renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-    renderer.setPixelRatio(Math.min(1.75,devicePixelRatio))
    }
    const w=canvas.clientWidth,h=canvas.clientHeight
+   const sparsam=vorschau?.options?.low&&vorschau.options.quality!=='ultra'
+   const aufloesung=Math.min(devicePixelRatio,sparsam?Math.min(1,1024/Math.max(w,h)):1.75)
+   if(aufloesung!==ratio){ratio=aufloesung;renderer.setPixelRatio(ratio)}
    if(w!==width||h!==height){width=w;height=h;renderer.setSize(w,h,false);span=0}
    const game=document.getElementById('view')
    if(probe.aktiv){

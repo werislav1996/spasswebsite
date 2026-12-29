@@ -96,9 +96,9 @@ const langwaffen={
  pkm:[58,285,536,79,oliv,'gitter'],m60:[86,352,560,85,oliv,'rippen'],
  mg42:[54,331,604,72,steel,'loch']
 }
-function langwaffe(g,a,kurz){
+function langwaffe(g,a,kurz,umbau){
  const {id,height:y,ironY}=a,mag=a.magVorn??a.magHome
- const [heck,k,l,w,c,stil]=langwaffen[id],form=kurz?'kurz':stil
+ const [heck,k,l,w,c,stil]=langwaffen[id],form=umbau??(kurz?'kurz':stil)
  const bull=form==='bullpup',ende=bull?bullpupEnde(id):heck
  // Beim ersten Bau kann gerade eine andere Schale montiert sein.
  const seriengriff=a.grundgriff??a.offSerie??a.off[2]
@@ -141,7 +141,34 @@ function langwaffe(g,a,kurz){
  if(id==='bizon')for(const z of [-376,-101])box(g,iron,0,-26,z,42,53,26)
  if(id==='vss')huelse(g,iron,-126,35,39,40,23)
  if(['m14ebr','sg550sn','g28'].includes(id))huelse(g,iron,-131,16,41,42,23)
- if(form==='kurz'){
+ if(umbau){
+  // Spanten und Bünde enden an den beiden tatsächlichen Trennfugen.
+  // Die gemeinsame Aufnahme umfasst den Lauf, ohne das Visier anzuheben.
+  huelse(g,iron,h-9,h+11,y0-4,breite+3,49)
+  huelse(g,coal,-v-3,-v+11,y0,breite-3,44)
+  const n=Math.max(2,Math.round(lang/52))
+  if(form==='spant'){
+   if(id==='g36c')schiene(g,-164,16,oben+4,39)
+   huelse(g,kern,-v,h,y0-32,breite,14)
+   if(id==='rotation')huelse(g,iron,-v+10,h,y0-42,42,16)
+   bruecke(g,farbe,-v+4,h-4,y0-32,y0+14,breite,n)
+   for(const z of [-v+8,h-13])rippen(g,z-5,z+5,breite,y0-8,53,2,steel,0)
+  }else if(form==='stufe'){
+   for(let j=0;j<3;j++){
+    const z=-v+(h+v)*j/3,r=w*.34+j*2
+    barrel(g,farbe,y0,z+(h+v)/6,r,(h+v)/3+2)
+    barrel(g,iron,y0,z+6,r+3,9)
+    barrel(g,coal,y0,z+12,r+2,3)
+   }
+   if(id!=='bizon')huelse(g,coal,-v+12,h,y0-w*.37-6,37,25)
+  }else{
+   keil(g,farbe,-v,h,breite,y0-12,y0-25,42,79)
+   rippen(g,-v+14,h-7,breite,y0-13,26,n*2,coal,-.36)
+   huelse(g,iron,-v+11,h+36,y0-32,w-13,13)
+   huelse(g,coal,h-39,h+28,y0-57,w+4,16)
+  }
+  for(const s of seiten)screw(g,s*(breite+3)/2,y0-6,h,4)
+ }else if(form==='kurz'){
   const rund=['mp5','bizon','stgw57','vss'].includes(id)
   if(rund)barrel(g,farbe,y0,(-v+h)/2,w*.48,v+h)
   else keil(g,farbe,-v,h,w-3,y0,y0-7,33,Math.min(60,w))
@@ -179,8 +206,8 @@ function langwaffe(g,a,kurz){
  if(id==='m82')huelse(g,kern,41,80,-4,68,69)
  if(id==='s18')huelse(g,coal,-196,-60,-31,95,24)
 }
-export function rahmenBauen(g,a,kurz){
- if(langwaffen[a.id])return langwaffe(g,a,kurz)
+export function rahmenBauen(g,a,kurz,umbau){
+ if(langwaffen[a.id])return langwaffe(g,a,kurz,umbau)
  sonderform(g,a,kurz)
 }
 

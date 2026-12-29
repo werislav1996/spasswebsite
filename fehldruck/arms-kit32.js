@@ -1,3 +1,5 @@
+import {anker35} from './werkstatt-35.js'
+import {modelle35} from './arms-kit35.js'
 import {anker120} from './arms-kit120.js'
 import {anker32c} from './werkstatt-32c.js'
 import {anker32d} from './werkstatt-32d.js'
@@ -19,11 +21,11 @@ const anteil=t=>Math.max(0,Math.min(1,t))
 const rampe=(t,a,b)=>{const u=anteil((t-a)/(b-a));return u*u*(3-2*u)}
 const teil=(p,name,...ort)=>{const q=group(p,...ort);q.name=name;return q}
 
-const modelle={...modelleKurz,...modelleMP,...modelleGewehre,...modellePraezision,
+const modelle={...modelle35,...modelleKurz,...modelleMP,...modelleGewehre,...modellePraezision,
  carbine,sg550,scar,g28,bow,taser,gatling,rocket,quad,xm25,nail,rivet,flamer,bar,shield,harpoon}
 
 const sitz={
- ...anker32b,...anker32c,...anker32d,...anker120,
+ ...anker35,...anker32b,...anker32c,...anker32d,...anker120,
  carbine:[-44,0,-273],sg550:[0,72,31],scar:[-40,43,225],g28:[-40,32,180],
  bow:[-42,-83,-185],taser:[0,6,47],gatling:[0,12,149],rocket:[-80,22,150],
  quad:[-130,82,-161],xm25:[-70,72,6],nail:[-36,-139,-167],rivet:[-72,18,-83],

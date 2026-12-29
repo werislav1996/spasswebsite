@@ -11,16 +11,21 @@ const puls=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d))
 
 // Der Handballen bleibt auf seinem Anker. Erst auf dem freien Weg
 // strecken sich die Finger. Bei jedem Griff schliesst der kleine zuletzt.
-function greifen(h,offen,druck,daumen){
+function greifen(h,offen,druck,daumen,weite=0,fest=0){
  for(let i=0;i<h.glieder.length;i++){
   const {mitte,ende}=h.glieder[i]
   const los=ramp(offen,0,1-i*.065)
-  mitte.rotation.y=-(.72+i*.061)*los
-  mitte.rotation.z=(i-1)*.108*los
-  ende.rotation.y=-.94*los
+  // Die Kuppe bleibt beim Öffnen etwas länger am Teil. Breite
+  // Magazine lassen sich mit leicht gespreizten Fingern unterfangen.
+  const kuppe=ramp(los,.075+i*.036,1)
+  const last=(1-los)*fest
+  const spreizen=(1-los)*weite
+  mitte.rotation.y=-(.72+i*.061)*los-.24*spreizen+(.051+i*.012)*last
+  mitte.rotation.z=(i-1)*(.108*los+.13*spreizen)
+  ende.rotation.y=-.94*kuppe-.13*spreizen+.112*last
  }
  h.druck.rotation.y=-.85*offen+.38*druck
- h.daumen.rotation.y=.66*offen-.29*daumen
+ h.daumen.rotation.y=.66*offen-.29*daumen+(.24*weite-.089*fest)*(1-offen)
  h.thumb.rotation.z-=.32*offen
  h.thumb.rotation.x+=.12*daumen
 }
@@ -31,7 +36,7 @@ export function handarbeit(a,v,main,off,freieHand){
  const druck=a.trigger?puls(age,0,.013,.036,.104):0
  const druckpunkt=v.handdruck||0
  const hebel=r?puls(p,.025,.095,.2,.294):0
- greifen(main,0,druck,Math.max(hebel,pruefen*.58,v.schalten||0))
+ greifen(main,0,druck,Math.max(hebel,pruefen*.58,v.schalten||0),0,v.fest)
  main.druck.rotation.y-=.83*griff
  // Die Kuppen schliessen sich beim Einrasten. Das Handgelenk bleibt
  // auf dem Beschlag und der Zeigefinger ausserhalb des Bügels.
@@ -70,7 +75,7 @@ export function handarbeit(a,v,main,off,freieHand){
  }
  if(view.strike)los=0
  const schub=Math.max(v.druck||0,druckpunkt)
- greifen(off,los,schub,Math.max(press,schub))
+ greifen(off,los,schub,Math.max(press,schub),v.griffweite,v.fest)
  off.daumen.rotation.x=-.31*schub
  off.glieder[0].ende.rotation.y+=.17*schub
 }

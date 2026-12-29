@@ -1,8 +1,11 @@
+import {proben36} from './werkstatt-36.js'
 import {daempferStufe} from './werkstatt-33.js'
 import {neu120} from './arsenal120.js'
 import {sdModelle,sdProfile} from './werkstatt-sd.js'
 import {ids32c} from './werkstatt-32c.js'
 import {ids32d} from './werkstatt-32d.js'
+import {ids35} from './werkstatt-35.js'
+import {umbau35} from './werkstatt-formen35.js'
 import {sonderproben} from './werkstatt-sonderprobe.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
@@ -42,7 +45,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
- if(neu120.includes(id))namen.push('Spezial 8','Neu')
+ if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
  if(neu112.includes(id))namen.push('Best of 12','Arsenal 112','Neu','Version33')
  if(kit)namen.push(kitVersion(id),'Modernisierungskit',kits[id].kitmodern.name)
  if(traeger(id))namen.push('Unterlaufmodul')
@@ -52,7 +55,10 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(ids32a.includes(id))namen.push('3.2a')
  if(ids32c.includes(id))namen.push('3.2c')
  if(ids32d.includes(id))namen.push('3.2d')
- const proben=sonderproben({id,gehaeuse:frei32[id]?'frei32':'kittaktik',detail:'plus'})
+ if(ids32d.includes(id)||ids35.includes(id)||umbau35[id])namen.push('Version35')
+ if(ids32d.includes(id)||proben36[id])namen.push('Version36')
+ const proben=[...sonderproben({id,gehaeuse:'kittaktik',detail:'plus'})]
+ if(frei32[id])proben.push(...sonderproben({id,gehaeuse:'frei32'}))
  if(proben.length){
   namen.push('Sonderprobe')
   probentitel.set(id,proben.map(p=>norm(p.name)))
@@ -104,7 +110,7 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b3\.3\b/g,'Version33').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b3\.([3456])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\bsd(?:[\s-]*lauf)?[\s-]+(kurz|universal|lang|schwer)\b/gi,'sd$1')
   .replace(/\bben(?:ö|oe?)tigt[\s-]*kit(?:[\s-]*(ii?|[12]))?\b/gi,(_,n='')=>'benotigtkit'+(n==='1'?'i':n==='2'?'ii':n))
   .split(/\s+/).map(norm).filter(Boolean)

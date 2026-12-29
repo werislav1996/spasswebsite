@@ -23,6 +23,7 @@ export function flugbild(q,kopf,mund,origin=q.origin){
 export function laufspitze(a){
  const p=a.flash.position.clone()
  p.z+=4
+ if(a.id==='corner')return a.body.worldToLocal(a.flash.parent.localToWorld(p))
  if(a.id==='nail')p.z+=a.nose.position.z
  return p
 }
