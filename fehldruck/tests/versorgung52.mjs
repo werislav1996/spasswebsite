@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {alle138} from './arsenal138-liste.mjs'
+import {alle142} from './arsenal142-liste.mjs'
 import {newGame} from '../mission.js'
 import {injure,fly,order} from '../combat.js'
 import {impact} from '../environment.js'
@@ -8,6 +8,7 @@ import {spielorte} from '../extras.js'
 import {zustand} from '../impact.js'
 import {koerper} from '../impact-pose.js'
 import {verletzt} from '../impact-dienst.js'
+import {loeschen142} from '../feld142.js'
 import {entzuendeTeil52} from '../impact-teile.js'
 import {beweglichkeit52} from '../dienst-wunden.js'
 import {russVerlust52} from '../brand.js'
@@ -79,6 +80,21 @@ for(const [id,kontakt] of [['annahmeBallen',true],['annahmePritsche',false],['an
  takt(20)
  assert.equal(s.damage.annahmeBallen.level,1)
  assert(laden(s))
+}
+
+// Gletscher löscht die getroffene Wache und die nahe Tasche, lässt
+// das entfernte Magazin aber unabhängig davon weiter glimmen.
+{
+ const {s,e,brand,emit,anzahl,takt}=szene()
+ brand('armR');takt(17) // Der Strahl ist abgerissen, der Stoff brennt nach.
+ const tasche={art:'tasche',x:e.x,y:.12,z:e.z+.34,yaw:0,pitch:0,roll:0}
+ const magazin={...tasche,art:'magazin',z:e.z+3.2}
+ e.zeug51=[tasche,magazin]
+ for(const q of e.zeug51)entzuendeTeil52(s,q,true)
+ loeschen142(s,{x:e.x,y:1,z:e.z},2.6,emit)
+ assert(!e.burn&&e.glow.until>s.t&&tasche.verkohlt52&&!tasche.glutBis52)
+ assert(magazin.glutBis52>s.t&&laden(s))
+ assert.equal(anzahl('doused'),1)
 }
 
 // Das Kleidungsstück bewegt sich nach dem Abwerfen unabhängig von seinem
@@ -189,8 +205,8 @@ for(const [zone,detail,text] of [['armL','upperarm','Mein Arm!'],['legR','thigh'
 // realen Mündungsleistung und der verfügbaren Munition.
 {
  const {s:basis}=szene()
- assert.equal(new Set(alle138).size,138)
- for(const id of alle138){
+ assert.equal(new Set(alle142).size,142)
+ for(const id of alle142){
   const s=structuredClone(basis),e=s.enemies[0]
   injure(s,e,27,koerper(e,s.t).armL,id,still,{direct:true,owner:'player',distance:8,
    contact:{zone:'armL',detail:'upperarm'}})
@@ -198,4 +214,4 @@ for(const [zone,detail,text] of [['armL','upperarm','Mein Arm!'],['legR','thigh'
   assert(laden(s),id)
  }
 }
-console.log('5.2 · 138 Trefferkennungen, Mehrzonenbrand, Tank- und Ballenkontakt, glühende Ausrüstung, Löschwolken, Erschöpfung, Deckung und Spielstände bestanden.')
+console.log('5.2 · 142 Trefferkennungen, Mehrzonenbrand, Tank- und Ballenkontakt, glühende Ausrüstung, Löschwolken, Erschöpfung, Deckung und Spielstände bestanden.')

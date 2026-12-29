@@ -51,9 +51,10 @@ class Host(http.server.SimpleHTTPRequestHandler):
           import {neu128} from '/fehldruck/arsenal128.js'
           import {neu136} from '/fehldruck/arsenal136.js'
           import {neu138} from '/fehldruck/arsenal138.js'
+          import {neu142} from '/fehldruck/arsenal142.js'
           window.gunKeys=Object.keys(GUNS)
           window.bank63=neu16
-          window.bank100=[...neu37,...neu12,...neu120,...neu136,...neu128,...neu138]
+          window.bank100=[...neu37,...neu12,...neu120,...neu136,...neu128,...neu138,...neu142]
           import {desks,decide} from '/fehldruck/story.js'
           window.story={desks,decide}
           window.maps=editions
@@ -171,7 +172,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           const s={p:{x:15,y:0,z:74,yaw:0},flags:{},t:0,vanAt:1e6,printAt:1e6,stage:1,mode:'play',damage:{}}
           const keys=window.gunKeys
           const additions=['quad','gatling','rotation','eagle','sechser','mp5','uzi','sg550','akm','m82','gl','rocket','taser','fern','flamer']
-          ok(additions.every(id=>keys.includes(id))&&keys.length===139&&keys.includes('dual'),'Waffenliste')
+          ok(additions.every(id=>keys.includes(id))&&keys.length===143&&keys.includes('dual'),'Waffenliste')
           a.reset();starts.length=0
           ok(a.mechanic({id:'sechser',action:'index'})&&starts.some(v=>v.name==='drumIndex'),'Trommel rastet nicht ein')
           for(const role of ['Lara','Ted','Diana']){
@@ -188,7 +189,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           for(let spin=0;meter.context.currentTime<.36&&spin<120;spin++)await wait(25)
           ok(meter.context.currentTime>=.36,'Audiouhr startet nicht')
           // Den gleichzeitigen Abzug vor der langen Messreihe prüfen.
-          // 556 Schüsse würden sonst mitsamt ihren Audioknoten bis hier
+          // 572 Schüsse würden sonst mitsamt ihren Audioknoten bis hier
           // im Protokoll liegen und die Echtzeitprobe verzögern.
           a.reset()
           const near=(a,b)=>Math.abs(a-b)<.002

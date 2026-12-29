@@ -67,7 +67,7 @@ export function anlagentreffer142(s,b,a,emit,loeschen){
  const pos=punkt(b,b.wandabstand+.06)
  emit({type:'impact',pos,mat:b.mat,force:nass?16:23})
  emit({type:'sound',name:nass?'hiss':b.mat,pos})
- if(nass)loeschen(s,pos,wasser?3.6:4.1)
+ if(nass)loeschen(s,pos,wasser?3.6:4.1,emit)
 }
 export function wasserlauf142(s,loeschen){
  const zeit=s.installation142?.wasser

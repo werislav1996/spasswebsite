@@ -6,7 +6,7 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
 
-**[FEHLDRUCK 5.2 · Treffer, Feuer und Stürze](UPDATE-5.2.md)** ergänzt die Reaktionen aller 138 Modelle. Wachen stützen sich an Möbeln ab, rufen hörbar um Hilfe und suchen verwundet Deckung. Unter **Extrem** erreichen Spritzer auch die Hände und die gezogene Waffe. Die Spurdauer begrenzt, wie lange Wachen Hinweise entdecken können.
+**[FEHLDRUCK 5.2 · Treffer, Feuer und Stürze](UPDATE-5.2.md)** ergänzt die Reaktionen aller 142 Modelle. Wachen stützen sich an Möbeln ab, rufen hörbar um Hilfe und suchen verwundet Deckung. Unter **Extrem** erreichen Spritzer auch die Hände und die gezogene Waffe. Die Spurdauer begrenzt, wie lange Wachen Hinweise entdecken können.
 
 **[FEHLDRUCK 5.1 · Treffer und Rettung](UPDATE-5.1.md)** unterscheidet 15 Trefferbereiche und 33 Sturzreaktionen. Spuren auf dem Boden können die Wache auf eine Fährte führen. Verwundete können sich hinter Deckung verbinden oder von einem Kameraden bergen lassen. Unter **Optionen** gibt es die neue Stufe **Extrem**. Zusätzlicher Blutverlust ist standardmässig aus.
 

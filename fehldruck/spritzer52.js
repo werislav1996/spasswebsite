@@ -10,7 +10,7 @@ const ladung={hard:.85,armor:.78,fire:.84,dragon:.77,subsonic:.65,match:.94,trac
  bird:.69,heavy:1.18,explosive:1.32,impulse:.86,buck:1.09}
 export function auswurf52(e){
  const a=profile[e.id],l=e.load
- if(e.ko||e.neutral||e.thermal||e.abgefangen||e.boss||e.id==='taser'||e.id==='flamer'||e.id==='flare'||neutral.has(l))return 0
+ if(e.ko||e.neutral||e.thermal||e.abgefangen||e.boss||e.id==='taser'||e.id==='gletscher'||e.id==='alpenblick'||e.id==='flamer'||e.id==='flare'||neutral.has(l))return 0
  const grund=a?.grosskaliber?1.33:a?.schrot?1.08:a?.schwer?1.12:a?.bis>=24?1:a?.bis>=15?.9:
   werfer.has(e.id)?1.21:e.id==='harpoon'?1.09:e.id==='bar'?.68:.79
  return clamp(grund*(ladung[l]??(e.explosive?1.28:1))*(e.headBreak?1.17:e.segment52||e.abtrennen?1.07:1),.36,1.7)

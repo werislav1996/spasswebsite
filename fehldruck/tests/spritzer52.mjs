@@ -24,7 +24,7 @@ for(const id of [...modelle,'repetier','automatik']){
  }
  if(!modelle.includes(id))continue
  // Jeder Griff und jedes Waffenmodell erhält dieselbe Spritzprobe. Die
- // sechs Sondergeräte behalten dabei ihre tatsächliche eigene Trefferart.
+ // acht Sondergeräte behalten dabei ihre tatsächliche eigene Trefferart.
  const {s,w,g,draw}=probe(id)
  const welt={...vorlage,t:s.t,w,p:s.p,enemies:structuredClone(vorlage.enemies.slice(0,2))}
  szene(welt);s.mode='play'
@@ -43,14 +43,14 @@ for(const id of [...modelle,'repetier','automatik']){
  assert(!fleck52(g,s.t,option),id)
  zahl++
 }
-assert.equal(zahl,138);assert.equal(n,605)
+assert.equal(zahl,142);assert.equal(n,615)
 function kamera(s,o){
  const bilder=[]
  const c=new Proxy({},{get:(_,name)=>(...args)=>{if(name==='ellipse')bilder.push(args)}})
  objektiv52(c,s,o,960,540)
  return bilder
 }
-for(const ev of [{},{ko:true},{thermal:true},{abgefangen:true},{neutral:true},{load:'soft'},{id:'taser'}]){
+for(const ev of [{},{ko:true},{thermal:true},{abgefangen:true},{neutral:true},{load:'soft'},{id:'taser'},{id:'gletscher'},{id:'alpenblick'}]){
  const s=structuredClone(vorlage)
  szene(s)
  uebertrag52(s,{...schuss,...ev},option)

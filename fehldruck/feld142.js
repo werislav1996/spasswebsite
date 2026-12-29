@@ -1,6 +1,7 @@
 // Bewaffnete Geräte verbleiben in Weltkoordinaten. Es gibt genau einen
 // Gurt, denselben für die Schulter, die Automatik und die Funksteuerung.
 import {add,angle,clamp,clear,dist,eyes,face,len,move,smokeFree,sound,stand,vec,wall} from './space.js'
+import {abloeschen} from './wirkung.js'
 import {floorAt} from './layout.js'
 import {roundsOf,setRounds} from './munition.js'
 import {aktiv} from './schwer.js'
@@ -204,15 +205,30 @@ export function feldschritt142(s,dt,emit,api){
 
 // Schaum schichtet sich nur auf einem Boden oder an einer bestehenden
 // Schicht auf. Keine feste Barriere darf eine Figur einschliessen.
-export function loeschen142(s,p,r){
+export function loeschen142(s,p,r,emit){
  if(s.fireZones?.length)s.fireZones=s.fireZones.filter(z=>z.kind!=='fire'||len(z,p)>r||!clear(s,hoch(p,.04),hoch(z,.04),.14))
- for(const e of s.enemies)if(e.burn&&len(e,p)<r&&clear(s,p,hoch(e,.52),.1))delete e.burn
+ // Jeder noch glühende Gegenstand hat eine eigene Position. Die
+ // Löschwolke kann den Besitzer oder nur die abgeworfene Tasche treffen.
+ for(const e of s.enemies){
+  let nass=false
+  if((e.burn||e.glow?.bisFlamme>s.t)&&len(e,p)<r&&clear(s,p,hoch(e,.52),.1)){
+   if(e.burn)nass=abloeschen(s,e)
+   else{e.glow={anchor:e.glow.anchor,until:s.t+.39};nass=true}
+  }
+  if(e.zeug51)for(const q of e.zeug51){
+   if(q.glutBis52>s.t&&len(q,p)<r&&clear(s,p,hoch(q,.04),.08)){
+    delete q.glutBis52
+    if(emit&&!nass)sound(emit,'hilfe51',ort(q),{action:'doused',target:e.id})
+   }
+  }
+  if(emit&&nass)sound(emit,'hilfe51',ort(e),{action:'doused',target:e.id})
+ }
 }
 export function schaum142(s,a,emit,aimHit){
  const g=hand(s),v=vec(a.yaw,a.pitch),start=eyes(s.p),hit=aimHit(s,start,v,g.beschlag==='druck'?23:18)
  const p=hit.side||hit.at
  s.strahl142={von:ort(a.origin),nach:ort(p),bis:s.t+.116}
- loeschen142(s,p,2.6)
+ loeschen142(s,p,2.6,emit)
  if(hit.victim){
   const e=hit.victim
   if(!gegner(s,e))return
@@ -286,6 +302,10 @@ export function reagiere142(s,e,dt,emit){
  const d=s.turm142
  if(e.schaumBis142>s.t){e.walk=0;return true}
  if(e.schaumBis142)delete e.schaumBis142
+ // Die eigene Brandflucht kennt die Strahlrichtung und die erreichbare
+ // Löschstelle. Einer einzelnen Feuerzone auszuweichen kann zurück in
+ // den Strahl führen und die Löschhilfe dauerhaft unterbrechen.
+ if(e.burn||e.hilftBrand!=null)return false
  if(!d?.hp&&!s.haft120?.length&&!s.fireZones?.length)return false
  if(!gegner(s,e)||e.stun>s.t||e.schlaf||e.assisting!=null||e.impact&&e.impact.posture!=='stand'||e.wind||e.burstLeft)return false
  const von=eyes(e),k=s.t
