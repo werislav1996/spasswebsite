@@ -1,3 +1,4 @@
+import {strom86} from './werkhof-posten86.js'
 // Zweitbild im existierenden WebGL-Kontext. Der kleine Ausschnitt wird vor
 // dem Hauptbild gerendert. Das Hauptbild überschreibt ihn im selben Frame.
 import {kameras} from './werkhof-lage83.js'
@@ -71,12 +72,12 @@ export function monitor83(renderer,scene){
   }
   const b=h.kamera83?kameras(h)[h.kamera83-1]:null
   const revier=bezirke84[h.dachblick84-5]
-  const dach=h.monitor83&&(h.luft||revier)
+  const dach=h.monitor83&&(h.luft||revier||h.hqBild86&&h.dachblick84===0)
   if((!h.wieder83||h.luft?.art!=='predator')&&(flug||film.length)){flug=null;film=[];aufnahme=[]}
   if(film.length&&h.zeit-beginn<film.length*.125)return
   if((!b&&!dach)||h.shop){rahmen.hidden=true;signal='';return}
   const status=b?('KAMERA '+h.kamera83):blick84[h.dachblick84||0].toUpperCase()
-  const gestört=h.radarDefekt84||h.stoerung>h.zeit||h.dunkel83||
+  const gestört=h.radarDefekt84||h.stoerung>h.zeit||!strom86(h,b||{revier85:revier?.id})||
    (b?!aktiv85(h,b)||!b.rest||b.ausBis83>h.zeit:revier&&!imBesitz(h,revier))
   const name=gestört?'KEIN SIGNAL':status+(h.nacht85?' · IR':' · LIVE')
   rahmen.hidden=false

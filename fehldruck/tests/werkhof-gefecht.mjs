@@ -12,10 +12,12 @@ import {wagenTreffer,kreuzung,wagenLimit} from '../werkhof-fahrzeuge.js'
 // Bodenangreifer frühestens nach 16 s treffen. Luftlandetrupps ab 6 s.
 // --lang prüft Wellen 50 und 100 separat bei 30 Hz.
 // Die Lücke misst die längste Pause zwischen zwei Infanterietreffern.
-const lang=process.argv.includes('--lang')
+// --endsturm prüft Schachtangriff und spätes Zusammenspiel bis Welle 150.
+const endsturm=process.argv.includes('--endsturm')
+const lang=endsturm||process.argv.includes('--lang')
 const vergleich=process.argv.includes('--vergleich')||lang,hz=vergleich?30:120
 const dt=1/hz,intervall=vergleich?6:23,still=()=>{}
-const wellen=lang?[50,100]:vergleich?Array.from({length:30},(_,i)=>i+1):[1,4,7,10,11,12,13,14,15,20,30]
+const wellen=endsturm?[42,90,125,150]:lang?[50,100]:vergleich?Array.from({length:30},(_,i)=>i+1):[1,4,7,10,11,12,13,14,15,20,30]
 for(const n of wellen){
  const s=werkhofStart(newGame(),31),h=s.hof
  h.welle=n;const p=h.plan=plan(h.seed,n)

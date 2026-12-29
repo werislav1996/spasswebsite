@@ -1,10 +1,11 @@
+import {bahnhof86,kanal86} from './werkhof-stadt86.js'
 import {trassen85,schaechte85,bauwerke85} from './werkhof-trassen85.js'
 import {slate,steel,paper,white,red,black,petrol,charcoal} from './world-ink.js'
 
 const pi=Math.PI,gelb=0xffbd41,blau=0x59c9fd
 export function versorgungsbild85(k){
  const {box,cyl,flat,sign,begin,end}=k
- for(const [l,r,a,b] of trassen85){
+ for(const [l,r,a,b] of [...trassen85,...kanal86]){
   const quer=r-l>b-a,x=(l+r)/2,z=(a+b)/2,breite=quer?b-a:r-l
   for(const j of [-1,1]){
    const e=j*(breite/2-.24)
@@ -36,7 +37,7 @@ export function versorgungsbild85(k){
    [-40,-66.96,0,'BAHNHOF    →'],[-83.96,-19,pi/2,'BUSDEPOT    /    ↑'],[79.96,-19,-pi/2,'UMSPANNWERK    /    ↑']])
    sign(t,x,-1.62,z,2.94,.52,a,white,petrol)
  const deckel=[]
- for(const {x,z,name} of schaechte85){
+ for(const {x,z,name} of [...schaechte85,bahnhof86]){
   box(x,-.006,z,2.1,.046,2.1,slate)
   for(const a of [-1,1]){
    box(x+a*.94,.027,z,.12,.045,2.1,gelb,12)
@@ -78,8 +79,10 @@ export function versorgungsbild85(k){
  }
  return h=>{
   const f=h.fahrt84
-  for(const {g,x,z} of deckel){
-   const u=f?.zielX===x&&f.zielZ===z?Math.max(0,Math.min(1,(h.zeit-f.ab)/f.dauer)):0
+  for(const [i,{g,x,z}] of deckel.entries()){
+   const feind=h.schacht86?.[i]
+   const u=feind&&h.zeit-feind.ab<=feind.dauer?(h.zeit-feind.ab)/feind.dauer:
+    f?.zielX===x&&f.zielZ===z?Math.max(0,Math.min(1,(h.zeit-f.ab)/f.dauer)):0
    g.position.x=x+1.73*Math.min(1,u*5,(1-u)*5)
   }
  }

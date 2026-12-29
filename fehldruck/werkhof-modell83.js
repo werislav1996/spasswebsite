@@ -3,6 +3,8 @@
 import {black,charcoal,slate,steel,petrol,white,paper,red,light} from './world-ink.js'
 import {clamp,wall,vec} from './space.js'
 import {ausserBetrieb} from './werkhof-module83.js'
+import {posten86,grad86} from './werkhof-posten86.js'
+import {postenbild86} from './werkhof-postenbild86.js'
 import {posten85,aktiv85} from './werkhof-posten85.js'
 import {postenbild85,geschossBild85} from './werkhof-postenbild85.js'
 import {posten84} from './werkhof-posten84.js'
@@ -185,6 +187,7 @@ function modell(k,art,farbe){
   const g=k.begin();fn();k.end();teile.push(g)
   return g
  }
+ if(posten86[art])return {zeigen:postenbild86(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten85[art])return {zeigen:postenbild85(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  if(posten84[art])return {zeigen:postenbild84(k,t,art,farbe,gruppe),aus(){for(const g of teile)g.visible=false}}
  const körper=gruppe(()=>{
@@ -290,14 +293,14 @@ function fernbild(k,art){
  },aus(){g.visible=false}}
 }
 export function modellPool83(k){
- const pool=new Map(),flug=[],raketen=[],geschosse=[]
+ const pool=new Map(),flug=[],raketen=[],geschosse=[],ränge=[]
  return s=>{
   const h=s.hof,liste=h.versorgung?.bauten,probe=h.ego83?.teil
   for(const reihe of pool.values())reihe.n=0
-  let neu=false
+  let neu=false,rang=0
   const nacht=wetterlage(h).nacht
   function platz(b,c=0){
-   const auge=h.luft?.flug?.pos||h.luft||s.p
+   const auge=h.mg83||h.luft?.flug?.pos||h.luft||s.p
    const fern=!c&&(!aktiv85(h,b)||auge&&(auge.x-b.x)**2+(auge.z-b.z)**2>58**2)
    const id=b.art+(fern?'fern':c)
    if(!pool.has(id))pool.set(id,{n:0,teile:[]})
@@ -306,8 +309,21 @@ export function modellPool83(k){
     reihe.teile.push(fern?fernbild(k,b.art):modell(k,b.art,c));neu=true
    }
    reihe.teile[reihe.n++].zeigen(s,b,nacht)
+   if(fern||c||!b.rest||b.offen84)return
+   for(let j=0;j<grad86(b);j++){
+    if(!ränge[rang]){
+     ränge.push(k.begin())
+     for(const seite of [-1,1])k.box(0,.104,seite*.5,.039,.108,.032,gold,12,0,0,-.42)
+     k.end();neu=true
+    }
+    const zeichen=ränge[rang++],a=b.grundwinkel||0
+    zeichen.visible=true;zeichen.rotation.y=-a
+    zeichen.position.set(b.x+j*.085*Math.cos(a),b.y,b.z+j*.085*Math.sin(a))
+    zeichen.scale.z=module82[b.art].höhe?.58:1
+   }
   }
   if(liste)for(const b of liste)platz(b)
+  for(let i=rang;i<ränge.length;i++)ränge[i].visible=false
   if(probe)platz(probe,h.ego83.sperre?red:petrol)
   for(const reihe of pool.values())for(let i=reihe.n;i<reihe.teile.length;i++)reihe.teile[i].aus()
   for(let i=0;i<(h.granaten83?.length||0);i++){

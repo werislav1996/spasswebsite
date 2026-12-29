@@ -1,8 +1,9 @@
 // Norden liegt bei −Z. Routen, Hindernisse und Stationspunkte kommen aus
 // demselben Grundriss wie die Physik. Nur die bewegten Symbole neu zeichnen.
+import {status86,haeuser86,ausbau86,zentrum85,nutzen86} from './werkhof-felder85.js'
 import {install85} from './werkhof-leitstand85.js'
-import {zentrum85} from './werkhof-felder85.js'
 import {aktiv85} from './werkhof-posten85.js'
+import {kanal86,bahnhof86} from './werkhof-stadt86.js'
 import {trassen85,schaechte85} from './werkhof-trassen85.js'
 import {gang84} from './werkhof-fabrik84.js'
 import {bezirke84,imBesitz} from './werkhof-bezirke84.js'
@@ -52,7 +53,7 @@ export function lage(s){
  const saboteur=aktiv.filter(e=>e.auftrag&&abstand(aggregat,e)<15)
   .sort((a,b)=>b.y-a.y||abstand(aggregat,a)-abstand(aggregat,b))[0]
  const warn=[]
- for(const r of bezirke84)if(h.druck84?.[r.id]>0)warn.push(r.name+' · Übernahme '+Math.floor(h.druck84[r.id]*100/30)+' %')
+ for(const r of bezirke84)if(h.druck84?.[r.id]>0)warn.push(r.name+' · '+status86(h,r))
  if(saboteur&&!(h.gefahr>h.zeit||h.schaden>h.zeit))warn.push('HQ bedroht · '+(stock(saboteur.y)>0?etagen[stock(saboteur.y)]+' · ':'')+ort(aggregat,saboteur))
  if(gefahr)warn.push(gefahren[gefahr.typ]+' · '+ort(p,gefahr))
  const übrig=rest(s)
@@ -249,7 +250,7 @@ function posten82(c,h,nah,{y,punkt,radius,frei}){
  c.fillStyle=col+'1e';c.fill()
  c.setLineDash([4/f,3/f]);c.lineWidth=1/f;c.strokeStyle=col;c.stroke()
  c.restore()
- if(punkt.grundwinkel!=null&&['claymore','bunker','beobachter'].includes(punkt.art)){
+ if(punkt.grundwinkel!=null&&['claymore','bunker','beobachter','nest'].includes(punkt.art)){
   const a=punkt.grundwinkel-Math.PI/2,winkel=punkt.art==='claymore'?Math.PI/4:Math.PI/3
   c.beginPath();c.moveTo(x,z);c.arc(x,z,radius,a-winkel,a+winkel);c.closePath()
   c.fillStyle=col+'55';c.strokeStyle=col;c.lineWidth=1/f;c.fill();c.stroke()
@@ -272,17 +273,22 @@ export function kontakte84(s,gegner,prefs){
 function reviere(c,h,gross,ug){
  if(ug){
   c.fillStyle='#94ccff88'
-  for(const [x,u,z,v] of [...gang84,...trassen85,[33,65,-21,-17],[65,69,-34,2]])c.fillRect(x,z,u-x,v-z)
-  for(const a of schaechte85)marke(c,a.x,a.z,gross?2:3,'#94ccff')
+  for(const [x,u,z,v] of [...gang84,...trassen85,...kanal86,[33,65,-21,-17],[65,69,-34,2]])c.fillRect(x,z,u-x,v-z)
+  for(const a of [...schaechte85,bahnhof86])marke(c,a.x,a.z,gross?2:3,'#94ccff')
   if(gross)wort(c,'UG',26,13,4.2,farbe.weiss)
  }
  for(const m of h.mobil84||[]){
   c.fillStyle='#dcad73';c.fillRect(m.left,m.back,m.w,m.d)
  }
  for(const r of bezirke84){
-  const col=h.druck84?.[r.id]>0?farbe.rot:imBesitz(h,r)?farbe.mint:farbe.gelb
+  const col=h.druck84?.[r.id]>0||h.besetzt86&1<<r.id?farbe.rot:imBesitz(h,r)?farbe.mint:farbe.gelb
   marke(c,r.x,r.z,gross?4.2:5.4,col)
-  if(gross)wort(c,r.k,r.x,r.z,6,farbe.weiss)
+  if(gross){
+   wort(c,r.k,r.x,r.z,6,farbe.weiss)
+   const q=haeuser86[r.id]
+   c.strokeStyle=col;c.lineWidth=.48;c.strokeRect(q.x-3,q.z-2,6,4)
+   wort(c,String(ausbau86(h.versorgung,r.id)),q.x,q.z,3.5,farbe.weiss)
+  }
  }
 }
 function symbole(canvas,grund,s,gegner,gross,nah=false,eng=false,seiten=null,bau={y:0},ug=false){
@@ -430,9 +436,9 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   el('#hofBlickTaste84').textContent='HQ-Livebild · '+blick84[h.dachblick84||0]
   for(const r of bezirke84){
    const b=relais.querySelector('div').children[r.id],druck=h.druck84?.[r.id]||0
-   const status=druck?'Umkämpft '+Math.floor(druck*100/30)+' %':imBesitz(h,r)?'Gesichert':'Frei'
-   b.textContent=r.k+' · '+r.name+' · '+status+' — '+r.nutzen
-   b.classList.toggle('alarm',druck>0)
+   const status=status86(h,r)+' · Stufe '+ausbau86(h.versorgung,r.id)
+   b.textContent=r.k+' · '+r.name+' · '+status+' · '+nutzen86(h,r)
+   b.classList.toggle('alarm',druck>0||!!(h.besetzt86&1<<r.id))
    b.setAttribute('aria-pressed',h.marke83?.x===r.x&&h.marke83.z===r.z)
   }
  }
@@ -441,8 +447,8 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   stufe=h.maxHp
   grundNah={};grundKlein=grundGross=null
  }
- const bau=baukarte(dialog,state,breite,hoehe,v=>{nah=v;aktualisieren()},schliessen)
- const pult=install85(dialog,state,emit,aktualisieren,bau)
+ const bau=baukarte(dialog,state,breite,hoehe,v=>{nah=v;aktualisieren()},schliessen,emit)
+ const pult=install85(dialog,state,emit,aktualisieren,bau,schliessen)
  function zeichnen(s,ziele){
   const h=s.hof
   const zeigen=prefs.mini&&!h.luft
@@ -528,6 +534,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   dialog.close();wechsel.resume()
  }
  dialog.onkeydown=e=>{
+  if(e.target.tagName==='INPUT'&&e.code!=='Escape'){e.stopPropagation();return}
   if(!['Escape','KeyL','KeyP'].includes(e.code))return
   e.preventDefault();e.stopPropagation()
   if(!e.repeat)schliessen()

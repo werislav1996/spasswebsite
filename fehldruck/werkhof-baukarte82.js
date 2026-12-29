@@ -1,4 +1,5 @@
-import {bezirke84,zentrum85,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
+import {bezirke84,zentrum85,rabatt86,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
+import {sound} from './space.js'
 import {neupreis} from './werkhof-posten84.js'
 import {hqStufe,platzLimit,bauPause,module82,bauplan,bauen,richtung,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
 import {hqEtagen} from './werkhof-plan.js'
@@ -21,6 +22,7 @@ export const bauMenü=`
   <div id="hofWerkzeug" hidden>
    <select aria-label="Posten wählen">
     ${Object.entries(module82).map(([k,q])=>'<option value="'+k+'">'+q.name+' · '+credits(q.preis)+'</option>').join('')}
+    <option value="upgrade">Posten aufrüsten</option>
     <option value="service">Posten auffüllen</option>
     <option value="drehen">Posten drehen</option>
     <option value="versetzen">Posten versetzen</option>
@@ -36,7 +38,7 @@ export const bauMenü=`
   </div>
  </div>`
 
-export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen){
+export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{}){
  const el=sel=>dialog.querySelector(sel)
  const modus=el('#hofBauen'),werkzeug=el('#hofWerkzeug'),aktion=el('#hofAufstellen'),wahl=el('#hofWerkzeug select')
  const karte=el('canvas'),ebenen=el('#hofEtagen')
@@ -86,7 +88,8 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen){
    meldung='Neuen Ort wählen'
   }else{
    if(!bauen(s,art,punkt,ursprung))return
-   meldung=({verkauf:'Verkauft',service:'Versorgt',versetzen:'Versetzt',drehen:'Gedreht'})[art]||'Aufgestellt'
+   if(art==='upgrade')sound(emit,'hofStufe86')
+   meldung=({upgrade:'Aufgerüstet',verkauf:'Verkauft',service:'Versorgt',versetzen:'Versetzt',drehen:'Gedreht'})[art]||'Aufgestellt'
    ursprung=null
   }
   punkt=null;wechsel(true)
@@ -140,16 +143,16 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen){
   }
   const art=wahl.value,plan=bauplan(s,art,punkt,ursprung),b=plan.teil,q=b&&module82[b.art]
   const info={
-   service:'Kosten je nach Verbrauch.',verkauf:'Rückzahlung bis 50 % je nach Restvorrat.',
+   upgrade:'Bis Stufe 3 · erhöht Vorrat oder Halt und verbessert die Wirkung.',service:'Kosten je nach Verbrauch.',verkauf:'Rückzahlung bis 50 % je nach Restvorrat.',
    drehen:'Dreht einen vorhandenen Posten um 90°.',versetzen:ursprung?'Ziel auf der gewünschten Etage wählen.':'Erst Posten markieren, dann neuen Ort wählen.'
   }
   const gesetzt=module82[art]
   const blockiert=gesetzt?.ab>hqStufe(h)?'Verfügbar ab HQ-Stufe '+gesetzt.ab+'. ':
    art==='generator'&&h.maxHp>=3000&&!h.netzDefekt84&&!h.plan?.totalausfall85?'Notstrom aktiv. Ersatz nur bei Defekt. ':''
-  el('#hofWerkzeug p').textContent=gesetzt?(gesetzt.kurz?gesetzt.name+' · '+credits(neupreis(h,gesetzt))+' · ':'')+blockiert+(h.rabatt84?'Depot −15 % · ':'')+gesetzt.info:info[art]
-  const bestand=b&&!module82[art]?q.name+' · '+Math.ceil(b.rest)+' '+q.einheit+' · ':''
+  el('#hofWerkzeug p').textContent=gesetzt?(gesetzt.kurz?gesetzt.name+' · '+credits(neupreis(h,gesetzt))+' · ':'')+blockiert+(h.rabatt84?'Depot −'+rabatt86(h)+' % · ':'')+gesetzt.info:info[art]
+  const bestand=b&&!module82[art]?q.name+' · Stufe '+(b.stufe86||1)+' · '+Math.ceil(b.rest)+' '+q.einheit+' · ':''
   el('#hofWerkzeug output').textContent=bestand+(meldung||plan.sperre||'Danach '+credits(h.geld-plan.preis))
-  const verb=({service:'Auffüllen',verkauf:'Verkaufen',versetzen:ursprung?'Versetzen':'Posten wählen',drehen:'Drehen'})[art]||'Aufstellen'
+  const verb=({upgrade:'Aufrüsten',service:'Auffüllen',verkauf:'Verkaufen',versetzen:ursprung?'Versetzen':'Posten wählen',drehen:'Drehen'})[art]||'Aufstellen'
   aktion.disabled=!!plan.sperre
   aktion.textContent=verb+(plan.preis?' · '+(plan.preis<0?'+':'')+credits(Math.abs(plan.preis)):'')
   drehen.hidden=!(module82[art]||ursprung)

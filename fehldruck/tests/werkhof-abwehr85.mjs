@@ -1,8 +1,7 @@
 // Neue Posten mit echten Bauaufträgen, Zeitschritten und Rückmeldungen.
+import {posten86} from '../werkhof-posten86.js'
 import assert from 'node:assert/strict'
-import {newGame} from '../mission.js'
-import {werkhofStart,starten,hofSchritt} from '../werkhof.js'
-import {buche} from '../werkhof-kasse.js'
+import {starten,hofSchritt} from '../werkhof.js'
 import {waffenname} from '../werkhof-erfolg.js'
 import {werkhofKlang} from '../audio/werkhof83.js'
 import {fahrzeug,fahrdienst} from '../werkhof-fahrzeuge.js'
@@ -16,38 +15,8 @@ import {bauEingabe83,bauFokus83} from '../werkhof-ego83.js'
 import {sichern,fortsetzen} from '../werkhof-stand.js'
 import {clear} from '../space.js'
 
-globalThis.window=globalThis
-await import('../../assets/cast/three.min.js')
-const {modellPool83}=await import('../werkhof-modell83.js')
-const daten=new Map()
-globalThis.localStorage={getItem:k=>daten.get(k)??null,setItem:(k,v)=>daten.set(k,v)}
-const still=()=>{},dt=1/120,nord={x:0,y:0,z:-5},töne=new Set()
-
-function bau(hp=15000){
- const s=werkhofStart(newGame(),31)
- buche(s.hof,320000,'Prüfgeld','welle')
- s.mode='paused'
- s.hof.hp=s.hof.maxHp=hp
- return s
-}
-function modell(streng=false){
- const teile=[]
- let neu=0
- const form=(...werte)=>assert(werte.every(Number.isFinite))
- const zeichnen=modellPool83({
-  box:form,cyl:form,halo:form,ell:form,shaft:form,end:still,
-  begin:()=>{const g=new THREE.Group();teile.push(g);return g},
-  finish:()=>neu++
- })
- return s=>{
-  zeichnen(s)
-  if(streng)for(const g of teile)assert.equal(typeof g.visible,'boolean')
-  const bild=teile.filter(g=>g.visible).map(g=>{
-   g.updateMatrix();assert(g.matrix.elements.every(Number.isFinite));return [...g.matrix.elements]
-  })
-  return {neu,bild}
- }
-}
+import {bau,modell,still,dt,nord} from './werkhof-abwehr-hilfen.mjs'
+const töne=new Set()
 function aufbau(art,zusatz){
  const s=bau(),h=s.hof,ereignisse=[],emit=q=>ereignisse.push(q)
  assert(bauen(s,art,nord),art)
@@ -272,7 +241,7 @@ for(const art of ['beton','hesco']){
    assert(platz&&bauen(s,art,platz),art)
   }
  }
- reihe(Object.keys(module82),-23,-17,48,39)
+ reihe(Object.keys(module82).filter(a=>!Object.hasOwn(posten86,a)),-23,-17,48,39)
  h.reviere84=h.versorgung.erweitert85=15
  for(const r of bezirke84)reihe(['abfang','minigun','moerser','bunker','werkstatt','schrot','beton','hesco'],r.x-15,r.z-12,30,24)
  const liste=h.versorgung.bauten

@@ -39,16 +39,18 @@ export function atmosphaere(scene,west){
     setzen(x+a*1.36,boden-.07,z-a*.8,.57,.18,.57,0x151e26,-yaw,.17)
    }
   }
-  if(t>=9||b.wasser)return
-  const f=Math.min(1,(9-t)*.52)
+  if(t>=17||b.wasser)return
+  const f=Math.min(1,(17-t)*.4),flamme=Math.min(1,Math.max(0,(9-t)*.52))
   for(let j=0;j<(low?3:7);j++){
-   const v=(t*.49+j*.382)%1,r=(.38+v*.69)*f
-   setzen(x+v*v*1.92+Math.cos(j)*.55,y+.54+v*4,z+Math.sin(j)*.44,r,r,r,
-    v>.56?0x706965:v>.26?0x34353a:j%2?0xff6122:0xffbe3e,t+j,v*5)
+   const v=(t*.39+j*.382)%1,r=(.38+v*.89)*f
+   const ton=ir?0x555555+Math.floor(150*(1-v)*flamme)*0x010101:
+    v>.56?0x706965:v>.26||!flamme?0x34353a:j%2?0xff6122:0xffbe3e
+   setzen(x+v*v*2.26+Math.cos(j)*.55,y+.54+v*5.5,z+Math.sin(j)*.44,r,r*1.25,r,ton,t+j,v*5)
   }
+  if(!flamme)return
   for(let j=-1;j<=1;j++){
-   const l=(.89+.43*Math.sin(t*13+j*4))*f
-   setzen(x+j*.43,y+.4+l*.53,z,.46*f,l,.54*f,j===0?0xffc949:0xe64516,j,j*.24)
+   const l=(.89+.43*Math.sin(t*13+j*4))*flamme
+   setzen(x+j*.43,y+.4+l*.53,z,.46*flamme,l,.54*flamme,ir?j===0?0xffffff:0xe8e8e8:j===0?0xffc949:0xe64516,j,j*.24)
   }
  }
  // Die Druckfront läuft zuerst schnell, der nachfolgende Staub verliert

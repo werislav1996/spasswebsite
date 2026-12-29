@@ -148,7 +148,7 @@ for(const id of ['kommandeur','beobachter']){
  else assert(q.shot<3&&sichtweite83(s.hof,q,35,s.t)===45)
 }
 // Ohne Teleport: vier Trupps erreichen vier Relais von den Toren aus.
-// Nach 15 s am Relais müssen sie wieder in Richtung HQ aufbrechen.
+// Nach 30 s am Relais müssen sie wieder in Richtung HQ aufbrechen.
 {
  const s=neu(29),h=s.hof
  h.reviere84=15
@@ -159,7 +159,7 @@ for(const id of ['kommandeur','beobachter']){
  }
  assert.equal(s.enemies.length,4)
  const besetzt=new Set()
- for(let i=0;i<45/dt&&h.reviere84;i++){
+ for(let i=0;i<65/dt&&h.reviere84;i++){
   s.t+=dt;h.zeit=s.t
   hofSchritt(s,dt,emit)
   for(const e of s.enemies){

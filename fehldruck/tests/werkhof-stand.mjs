@@ -58,10 +58,10 @@ for(let n=1;n<=5;n++){
 for(const stufe of ['normal','easy','hard']){
  const s=neu({stufe,tempo:true,ohneHeilung:true}),h=s.hof
  s.p.hp=49
- abschliessen(s);assert.equal(h.bis-h.zeit,10);assert.equal(s.p.hp,49)
+ abschliessen(s);assert.equal(h.bis-h.zeit,90);assert.equal(s.p.hp,49)
  assert.equal(h.abschluss.bonus,225);assert.equal(h.geld,1225)
  assert(sichern(s));const q=fortsetzen()
- assert.equal(q.difficulty,stufe);assert.equal(q.p.hp,49);assert.equal(q.hof.bis-q.hof.zeit,10)
+ assert.equal(q.difficulty,stufe);assert.equal(q.p.hp,49);assert.equal(q.hof.bis-q.hof.zeit,90)
  assert.deepEqual(h.modus,q.hof.modus)
  assert.deepEqual(q.hof.plan,plan(h.seed,2))
  assert(!q.hof.konto.posten.length);assert.equal(q.hof.geld,h.geld)

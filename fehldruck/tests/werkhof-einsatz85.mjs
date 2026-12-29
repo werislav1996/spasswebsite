@@ -95,7 +95,7 @@ function schacht(s,y){
   for(let i=0;i<4;i++)assert(platz())
   assert(!platz()&&kapazitaet85(v,id)===4)
   const vor=h.geld
-  assert(erweitern85(s,id,emit)&&!erweitern85(s,id,emit))
+  assert(erweitern85(s,id,emit))
   assert.equal(h.geld,vor-1950)
   for(let i=0;i<4;i++)assert(platz())
   assert(!platz()&&anzahl85(v,id)===8)
@@ -116,10 +116,10 @@ function schacht(s,y){
  const r=bezirke84[0],b=v.bauten.find(b=>b.revier85===0),c=v.bauten.find(b=>b.revier85===1)
  h.phase='welle'
  s.enemies.push({hp:60,x:r.x,y:0,z:r.z,typ:'patrol'})
- revierSchritt84(s,29.8,emit);assert.equal(h.reviere84,15)
+ revierSchritt84(s,64.2,emit);assert.equal(h.reviere84,15)
  revierSchritt84(s,.25,emit);assert.equal(h.reviere84,14)
  assert.equal(h.deckung83.length,24)
- h.phase='pause';s.enemies.length=0
+ h.phase='pause';s.enemies.length=0;h.nach.length=0
  b.rest=0;c.rest=0;h.budget85=250
  geld=h.geld
  const preis=preisService(c)
@@ -130,7 +130,7 @@ function schacht(s,y){
  b.rest=25;deckungNeu(h)
  const stand=laden(s),t=auspacken(stand)
  assert(t.hof.nacht85&&t.hof.dachblick84===8&&t.hof.budget85===250)
- genau(t.hof.bis-t.hof.zeit,50)
+ genau(t.hof.bis-t.hof.zeit,120)
  assert.equal(t.hof.deckung83.length,24)
  hin(t,r.x,0,r.z)
  for(let n=0;n<96;n++)step(t,{use:!n},1/30,emit)
@@ -142,7 +142,7 @@ function schacht(s,y){
   assert.equal(auspacken(JSON.stringify(alt)),null,k)
  }
  pause(s)
- assert.equal(h.abschluss.hafen85,350)
+ assert.equal(h.abschluss.hafen85,500)
  assert(!h.bauzeit85&&laden(s))
 }
 {
@@ -153,6 +153,7 @@ function schacht(s,y){
  const alt=JSON.parse(laden(s))
  alt.hof.versorgung.bauten[0].z=1
  assert(!auspacken(JSON.stringify(alt)))
+ delete alt.hof.baujahr86
  delete alt.hof.baujahr85
  const t=auspacken(JSON.stringify(alt))
  assert(t&&t.hof.geld===s.hof.geld&&t.hof.versorgung.bauten[0].z!==1)

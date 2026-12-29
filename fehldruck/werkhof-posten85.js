@@ -1,7 +1,7 @@
 // Eindeutige Kartensymbole. Reichweiten in Metern, Takt und Flugzeiten
 // in Spielsekunden. Ausserhalb des eigenen Bezirks ruhen die Systeme.
 export const aktiv85=(h,b)=>b.revier85==null||!!(h.reviere84&(1<<b.revier85))
-export const deckungTon85=art=>art==='sack'?'wood':art==='beton'?'hofBeton85':art==='hesco'?'hofHesco85':'metal'
+export const deckungTon85=art=>art==='sack'?'wood':art==='beton'?'hofBeton85':art==='hesco'?'hofHesco85':art==='mauer'?'hofMauer86':art==='kommando'?'hofKommando86':'metal'
 export const posten85={
  beton:{name:'Betonbarrikade',zeichen:'1',preis:450,radius:1.1,vorrat:310,einheit:'Halt',höhe:1.06,
   info:'Massive niedrige Strassensperre. Im Stehen kannst du darüber feuern.'},

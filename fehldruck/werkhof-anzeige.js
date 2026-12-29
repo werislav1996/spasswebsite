@@ -1,3 +1,5 @@
+import {restzeit86} from './werkhof-felder85.js'
+import {orte86,schnell86,alarm86} from './werkhof-anflug86.js'
 import {blick84,wechsel84} from './werkhof-monitor83.js'
 import {bauHinweis83} from './werkhof-ego83.js'
 import {aussenZiel,inReichweite} from './werkhof-aussen83.js'
@@ -85,6 +87,8 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   $('hofMehr').hidden=key!=='schrank'
   $('sortiment').hidden=key!=='schrank';$('luftwahl').hidden=key!=='pult'
   if(key==='pult'){
+   $('hofKurs86').value=''
+   for(const o of $('hofKurs86').options)if(Number(o.value)>=5)o.disabled=!h.quartier84?.preset86?.[Number(o.value)-5]
    $('hofSchwarz').checked=!!h.schwarz
    $('hofRadius').checked=!h.radiusAus
    text('hofBlick84','Kamera · '+blick84[h.dachblick84||0])
@@ -123,7 +127,11 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  shop.onkeydown=e=>{if(e.repeat&&['Enter','Space'].includes(e.code))e.preventDefault()}
  for(const art of Object.keys(name))$(art+'Taste').onclick=()=>{
   const s=state()
-  if(shop.open&&startLuft(s,art,emit)){schliessen();anzeigen(s)}
+  if(shop.open&&startLuft(s,art,emit)){
+   const id=$('hofKurs86').value
+   if(id!=='')schnell86(s.hof,Number(id),emit)
+   schliessen();anzeigen(s)
+  }
  }
  $('sofort').onclick=()=>{const s=state();if(s.hof&&s.mode==='play')s.hof.luft?endeLuft(s,emit):starten(s)}
  $('hofWelle').onclick=()=>{const s=state();if(s.hof?.luft)starten(s)}
@@ -172,6 +180,7 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const h=s.hof
   ende()
   $('game').classList.remove('hofPredator','hofLuft')
+  $('hofEnde').classList.toggle('zerstoert86',h.hp<=0)
   $('hofEnde').querySelector('h2').textContent=h.ursache
   $('hofNeu').focus()
  }
@@ -230,6 +239,14 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  }
  const zielmarken=()=>{
   gegnerzeichen(s,c,h,project,klein)
+  if(!(u.stoerung>u.zeit)&&!u.radarDefekt84)for(let id=0;id<4;id++){
+   const r=orte86[id],alarm=alarm86(u,id)
+   if(!alarm&&!(u.reviere84&1<<id))continue
+   const v=project({...r,y:r.y+2.8})
+   if(!v.visible||v.y<h*.17||v.y>h*.79||Math.hypot(v.x-x,v.y-y)<56)continue
+   text(alarm?'! '+r.k+' · '+restzeit86(u,id)+' s':r.k+' ◇',
+    v.x,v.y,klein?12:16,alarm?gelb:hell)
+  }
   const q=project({...aggregat,y:hqHoehe+2.65})
   if(q.visible&&Math.hypot(q.x-x,q.y-y)>54&&q.y>h*.17&&q.y<h*.78)text('HQ',q.x,q.y,klein?14:19,hell)
  }

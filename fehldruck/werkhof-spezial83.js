@@ -1,3 +1,4 @@
+import {versatz86} from './werkhof-vorstoss86.js'
 // Rollen teilen die bestehenden Dienstprofile, Deckungs- und Trefferroutinen.
 // Spezialaktionen können durch Betäubung, Deckung oder den Verlust des
 // Bedieners ausfallen. Zeitangaben sind Simulationssekunden.
@@ -60,6 +61,7 @@ export function leine83(s,e,v,emit){
 export function sinken83(s,e,dt){
  const a=e.hang83
  if(!a)return
+ if(a.ortsfest86)return versatz86(s,e,dt)
  if(a.schwimmen85)return schwimmen85(s,e)
  if(a.einstieg84)return klettern84(s,e,dt)
  const u=clamp((s.t-a.start)/a.dauer)

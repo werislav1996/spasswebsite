@@ -8,8 +8,8 @@ export function wetterlage(h){
  const stunde=minuten/60
  const hat=name=>h.plan?.spezial===name||h.plan?.zweite===name
  const dunkel=!!h.plan?.totalausfall85||hat('Stromausfall')||hat('Blackout'),ausfall=(dunkel||!!h.netzDefekt84)&&!netz83(h)
- const himmel=hat('Nebelwand')?'Nebelwand':hat('Gewitterfront')?'Gewitter':h.welle<3?'Klar':folge[(h.welle+(h.seed%folge.length))%folge.length]
- const nacht=dunkel||h.plan?.nacht85?1:Math.max(0,Math.min(1,Math.abs(stunde-12)-5.8))
+ const himmel=h.welle===80?'Gewitter':hat('Nebelwand')?'Nebelwand':hat('Gewitterfront')?'Gewitter':h.welle<3?'Klar':folge[(h.welle+(h.seed%folge.length))%folge.length]
+ const nacht=h.welle===80||dunkel||h.plan?.nacht85?1:Math.max(0,Math.min(1,Math.abs(stunde-12)-5.8))
  const regen=himmel==='Gewitter'?1:himmel==='Regen'?.66:0
  const dunst=himmel==='Nebelwand'?1.9:himmel==='Dunst'?1:himmel==='Schnee'?.56:regen*.44
  const donner=himmel==='Gewitter'?(t+h.seed%9)%13.4:-1

@@ -178,3 +178,9 @@
  #hofKarte80 #hofEtagen button,#hofKarte80 #hofBauplan :is(button,select){font-size:15px;min-height:31px}
  #hofKarte80 #hofWerkzeug{gap:3px;margin-top:3px}
 }
+#hofFeld86:not([hidden]){display:flex;gap:.55em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hofFeld86 span{color:#b3c7c7}
+#hofFeld86 span:first-child{color:var(--gold)}
+#hofFeld86 .aktiv{color:var(--mint)}
+#hofFeld86 .alarm{color:var(--warn)}
+@media(max-width:520px),(max-height:420px){#hofFeld86:not([hidden]){font-size:10px;gap:.35em}}

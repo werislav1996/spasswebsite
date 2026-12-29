@@ -2,6 +2,7 @@ import {black,charcoal,slate,steel,petrol,paper,red,light,ox} from './world-ink.
 import {clamp} from './space.js'
 import {bewegung85} from './werkhof-abwehr85.js'
 import {ausserBetrieb} from './werkhof-module83.js'
+import {vorrat86} from './werkhof-posten86.js'
 import {posten85} from './werkhof-posten85.js'
 
 const R=Math.PI/2,seiten=[-1,1],oliv=0x596544,sand=0xa08b63,beton=0x99998e,gold=0xffbd3b,eis=0xa8eeff
@@ -177,7 +178,7 @@ export function postenbild85(k,t,art,farbe,gruppe){
   fuss.visible=true;fuss.position.set(x,y,z)
   fuss.rotation.y=-(b.grundwinkel||0);fuss.scale.y=flach?.11:hub
   if(signal){
-   signal.visible=!flach&&(!an||!!m.höhe&&b.rest<m.vorrat*.3)&&Math.sin(zeit*6)>0
+   signal.visible=!flach&&(!an||!!m.höhe&&b.rest<vorrat86(b)*.3)&&Math.sin(zeit*6)>0
    signal.position.copy(fuss.position);signal.rotation.y=fuss.rotation.y
   }
   if(!gelenk)return

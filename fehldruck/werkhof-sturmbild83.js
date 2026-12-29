@@ -46,6 +46,19 @@ export function sturmbild(root){
    }
    return
   }
+  if(a.ortsfest86)return
+  if(a.rampe86){
+   const u=ruhig?1:Math.min(1,.03+(t-a.start)/.82),x=a.x+(9.15*a.a-a.x)*u
+   for(const j of [-1,1]){
+    const z=12.17+j*.47
+    stange(a.x,.02,z,x,5.18*u,z,.093,gelb)
+   }
+   for(let i=0;i<=20;i++){
+    const v=u*i/20
+    teil(kasten,a.x+(x-a.x)*i/20,5.18*v,12.17,.29,.084,.98,i%4?schiefer:grau)
+   }
+   return
+  }
   if(a.einstieg84){
    // Die Leiter fährt vor dem ersten Schritt aus. Die Sprossen sind im
    // gleichen Abstand angeordnet wie der Höhenzyklus der Figur.

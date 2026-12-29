@@ -1,5 +1,8 @@
+import {einsatz86,marsch86,stoerimpuls86,umstieg86} from './werkhof-vorstoss86.js'
+import {ertrag86} from './werkhof-felder85.js'
+import {felddienst86} from './werkhof-felddienst86.js'
 import {schacht85} from './werkhof-schacht85.js'
-import {nachschub85} from './werkhof-logistik85.js'
+import {nachschub85,wellenpause86} from './werkhof-logistik85.js'
 import {einnehmen84,verkehrStart84,verkehr84,revierSchritt84,bezirkspraemie84} from './werkhof-bezirke84.js'
 import {hqBedienen84,hqSchritt84,hqRettung84,hqSperre84} from './werkhof-zitadelle84.js'
 import {versorgungStart,versorgungSchritt,barriere,sabotageSchaden} from './werkhof-versorgung.js'
@@ -56,6 +59,7 @@ export function starten(s){
  const h=s.hof
  if(s.mode!=='play'||!['vorbereitung','pause'].includes(h.phase)||s.p.hp<=0||h.hp<=0)return false
  if(h.welle!==h.plan.n)return false
+ einsatz86(h)
  h.phase='welle';h.naechste=h.zeit;h.rufe=0;h.etappe83=1
  return true
 }
@@ -126,6 +130,7 @@ function figur(s,auftrag,q,front,etappe=0){
   }
  }
  rolle83(h,e)
+ marsch86(s,e,auftrag)
  if(alt)for(const a of s.enemies)for(const feld of ['watch','wing','edge','support','fetch'])if(a[feld]?.id===index)delete a[feld]
  s.enemies[index]=e
  return e
@@ -133,6 +138,7 @@ function figur(s,auftrag,q,front,etappe=0){
 function eintritt(s,emit){
  const h=s.hof,p=h.plan
  if(h.zeit<h.naechste)return
+ stoerimpuls86(s,emit)
  grossbrand85(s,emit)
  h.naechste=h.zeit+.24
  const aktiv=s.enemies.filter(e=>active(s,e))
@@ -296,7 +302,7 @@ function angriff(s,e,dt,emit){
   else {e.walk=0;h.warnBis=h.zeit+.3;h.meldung='Funkruf · '+e.front;return true}
  }
  if(e.assisting!=null||e.rescuedBy!=null)return false
- if(e.suche85!=null&&taktik85(s,e,dt,emit,hurt))return true
+ if(!e.route86&&e.suche85!=null&&taktik85(s,e,dt,emit,hurt))return true
  if(hqSperre84(s,e,dt,emit)||barriere(s,e,dt,emit))return true
  // Der Saboteur wehrt sich kurz gegen unmittelbaren Sichtkontakt.
  // Ohne erneute Annäherung bleibt Zeit, den Funkkern anzugreifen.
@@ -326,7 +332,7 @@ function angriff(s,e,dt,emit){
   return true
  }
  e.sabotage=0
- if(einstieg84(s,e,emit)||trupp84(s,e,dt,emit)||spezial83(s,e,dt,emit,hurt))return true
+ if(!e.route86&&(einstieg84(s,e,emit)||trupp84(s,e,dt,emit)||spezial83(s,e,dt,emit,hurt)))return true
  if(e.typ==='flak'&&flak(s,e,dt,emit))return true
  e.erfasst=0
  // Nur die Suche takten. Bei Sichtverlust darf weder das Ziel noch
@@ -350,12 +356,16 @@ function angriff(s,e,dt,emit){
  if(horchen(s,e,dt))return true
  let wege=folge(e)
  let ziel=wege[e.etappe]&&punkt(wege[e.etappe])
- const genau=e.haus||e.anlauf84?.route===wege&&e.etappe===1
+ const genau=e.route86||e.haus||e.anlauf84?.route===wege&&e.etappe===1
  if(ziel&&dist(e,ziel)<(genau?.32:1.1)&&Math.abs(e.y-ziel.y)<.5){
   // Nur am Abzweig entscheiden. Keine neue Wegsuche pro Bild und kein
   // Pendeln zwischen zwei Türsperren, die sich im Kampf laufend ändern.
   let neu
-  if(!e.haus&&!e.dach&&!e.anlauf84){
+  if(e.route86&&e.etappe===wege.length-1){
+   umstieg86(s,e,emit)
+   return true
+  }
+  if(!e.route86&&!e.haus&&!e.dach&&!e.anlauf84){
    if(e.etappe===wege.length-2&&!e.flanke&&fensterweg84(s,e,wege,emit)){
     neu=e.anlauf84.route
    }else if(e.etappe===wege.length-2&&!e.flanke&&!e.sturm){
@@ -411,7 +421,8 @@ function angriff(s,e,dt,emit){
  if(s.t>=e.probe){
   if(dist(e,e.letzterOrt)<.72){
    e.fest=(e.fest||0)+1;e.route=[];e.neu=0
-   if(e.fest>=2&&!e.haus){
+   if(e.fest>=2&&!e.haus&&e.y>=0){
+    delete e.route86
     delete e.anlauf84
     e.dach=e.aussen=e.flankendach=e.flanke=false;delete e.umweg
     e.weg=(e.weg+1)%routen[e.front].length
@@ -501,6 +512,7 @@ export function hofSchritt(s,dt,emit){
  hqSchritt84(s,dt,emit)
  verkehr84(s,dt,emit)
  revierSchritt84(s,dt,emit)
+ felddienst86(s,emit)
  kranSchritt(s,emit)
  nachbrand(s,emit)
  aussenSchritt(s,emit)
@@ -540,10 +552,10 @@ export function hofSchritt(s,dt,emit){
  eintritt(s,emit)
  if(rest(s))return
  h.fertig=h.welle;merken(h.fertig);bezirkspraemie84(s,emit)
- nachschub85(h,emit);ergebnis(h)
- h.abschluss.hafen85=h.reviere84&8?350:0
- delete h.bauzeit85;delete h.gluht83
- h.phase='pause';h.bis=h.zeit+(h.modus.tempo?10:20);h.lauf=0;h.plan=plan(h.seed,++h.welle);wellenziel(h)
+ const kosten86=nachschub85(h,emit);ergebnis(h)
+ h.abschluss.hafen85=ertrag86(h);h.abschluss.service86=kosten86
+ delete h.bauzeit85;delete h.gluht83;delete h.geborgen86
+ h.phase='pause';h.lauf=0;h.plan=plan(h.seed,++h.welle);h.bis=h.zeit+wellenpause86(h);wellenziel(h)
  if(h.welle===11)h.fundMoeglich=true
  if(!h.modus.ohneHeilung)s.p.hp=Math.min(100,s.p.hp+25)
  emit({type:'hofPause'})

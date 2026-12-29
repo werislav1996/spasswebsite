@@ -1,3 +1,4 @@
+import {feldstation86} from './werkhof-felder85.js'
 import {umbauPosten} from './werkstatt-bank-preise.js'
 import {buche} from './werkhof-kasse.js'
 import {handVorrat} from './arsenal112-mechanik.js'
@@ -22,6 +23,8 @@ export function grundpreis(id){return Object.hasOwn(preise,id)?preise[id]:null}
 export const katalog=klassen.map(([name,ids])=>[name,ids.filter(id=>id!=='dual'&&GUNS[id])])
 export function station(s){
  if(!s.hof||s.hof.luft||!s.p.ground||s.p.motion)return null
+ const feld=feldstation86(s)
+ if(feld)return feld
  if(s.hof.maxHp>=10000&&Math.abs(s.p.y)<.35&&dist(s.p,schrank85)<2.25&&clear(s,eyes(s.p),schrank85,.45))
   return {key:'schrank',text:schrank85.text,pos:schrank85,count:1,index:1}
  if(Math.abs(s.p.y-hqHoehe)>.35)return null

@@ -1,7 +1,8 @@
+import {rang86,vorrat86,grad86} from './werkhof-posten86.js'
+import {schaden86,wagen86} from './werkhof-treffer86.js'
 import {deckungNeu,module82} from './werkhof-basis82.js'
 import {aktiv85,posten85} from './werkhof-posten85.js'
-import {active,injure} from './combat.js'
-import {wagenTreffer} from './werkhof-fahrzeuge.js'
+import {active} from './combat.js'
 import {blastDamage} from './environment.js'
 import {clear,dist,len,angle,face,sound,vec,wall,smokeFree} from './space.js'
 
@@ -52,7 +53,8 @@ function ortung(s,b,emit){
   if(!radar&&e.auftrag&&!(e.stopp85>s.t)){
    e.stopp85=s.t+4;e.stun=Math.max(e.stun||0,s.t+.45);e.sabotage=e.wind=0
   }
-  if(d<nah){nah=d;end=at}
+  const rang=rang86(b,e,d)
+  if(rang<nah){nah=rang;end=at}
  }
  for(const e of s.enemies){
   if(!active(s,e))continue
@@ -74,12 +76,12 @@ function werkstatt(s,b,emit){
  let anzahl=0
  for(const a of h.versorgung.bauten){
   if(a===b||!aktiv85(h,a)||a.y!==b.y||dist(a,b)>posten85.werkstatt.radius)continue
-  const m=module82[a.art],schaden=m.höhe&&a.rest>0&&a.rest<m.vorrat
+  const m=module82[a.art],schaden=m.höhe&&a.rest>0&&a.rest<vorrat86(a)
   if(!schaden&&!(a.ausBis83>h.zeit))continue
   const end=oben(a,m.höhe?m.höhe*.7:1.14),d=len(p,end)
   const q=wall(s,p,vec(face(p,end),Math.atan2(end.y-p.y,dist(p,end))),d)
   if(q.body&&q.body.b!==a)continue
-  if(schaden)a.rest=Math.min(m.vorrat,a.rest+75)
+  if(schaden)a.rest=Math.min(vorrat86(a),a.rest+75+15*grad86(b))
   delete a.ausBis83
   if(!anzahl){ausrichten(b,p,end);aktivieren(h,b,emit,p,end)}
   emit({type:'impact',pos:q.at,mat:'metal',force:2})
@@ -96,7 +98,7 @@ function turm(s,b,emit){
   if(!active(s,e)||luft(e)||bunker&&!vorne(b,e))continue
   const at=brust(e),d=len(at,p)
   if(d>radius||weit&&d<12)continue
-  const rang=d-(weit&&fern.has(e.typ)?100:0)-(e.markiert83>h.zeit?(weit?45:0):0)
+  const rang=rang86(b,e,d,d-(weit&&fern.has(e.typ)?100:0)-(e.markiert83>h.zeit?(weit?45:0):0))
   if(rang>=wert||!sichtbar(s,p,at))continue
   ziel=e;wert=rang
  }
@@ -120,7 +122,7 @@ function turm(s,b,emit){
  }
  function schuss(e,at,schaden){
   emit({type:'hostile',id:'steinwaechter',pos:p,end:at,time:s.t})
-  injure(s,e,schaden,at,weit||bunker?'m2':'steinwaechter',emit,
+  schaden86(b,s,e,schaden,at,weit||bunker?'m2':'steinwaechter',emit,
    {owner:'player',direct:true,hofWaffe:'posten_'+art,source:p})
  }
  if(!schrot)return schuss(ziel,end,weit?192:bunker?48:32)
@@ -138,12 +140,12 @@ function turm(s,b,emit){
 // Tor erst nach dem Abschuss schliesst.
 function moerser(s,b,emit){
  const h=s.hof,p=oben(b,1.12)
- let ziel,nah=Infinity
+ let ziel,nah,wert=Infinity
  for(const e of s.enemies){
   if(!active(s,e)||luft(e))continue
-  const end=brust(e),d=dist(p,end)
-  if(d<16||d>posten85.moerser.radius||d>=nah||!(e.markiert83>h.zeit)&&!sichtbar(s,p,end))continue
-  ziel=end;nah=d
+  const end=brust(e),d=dist(p,end),rang=rang86(b,e,d)
+  if(d<16||d>posten85.moerser.radius||rang>=wert||!(e.markiert83>h.zeit)&&!sichtbar(s,p,end))continue
+  ziel=end;nah=d;wert=rang
  }
  if(!ziel)return
  const t=2+nah/32,v={x:(ziel.x-p.x)/t,y:(ziel.y-p.y)/t+4.905*t,z:(ziel.z-p.z)/t}
@@ -157,16 +159,16 @@ function moerser(s,b,emit){
  b.yaw=face(p,ziel);b.pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
  aktivieren(h,b,emit,p,ziel)
  const flug=h.flug85??=[]
- flug.push({art:b.art,pos:p,v,rest:t})
+ flug.push({b,art:b.art,pos:p,v,rest:t})
 }
 function abfang(s,b,emit){
  const h=s.hof,p=oben(b,1.52)
  let ziel,nah=Infinity
  function pruefen(typ,e,obj,end,id=null){
-  const d=len(p,end)
-  if(d>posten85.abfang.radius||d>=nah||!sichtbar(s,p,end,id))return
+  const d=len(p,end),rang=rang86(b,e,d)
+  if(d>posten85.abfang.radius||rang>=nah||!sichtbar(s,p,end,id))return
   if(h.flug85?.some(g=>g.obj===obj))return
-  ziel={typ,e,obj,end};nah=d
+  ziel={typ,e,obj,end};nah=rang
  }
  for(const v of h.wagen)if(v.hp>0&&v.front==='Luft')pruefen('heli',v,v,oben(v,1.1),v.id)
  for(const e of s.enemies){
@@ -179,13 +181,16 @@ function abfang(s,b,emit){
  ausrichten(b,p,ziel.end)
  aktivieren(h,b,emit,p,ziel.end)
  const flug=h.flug85??=[]
- flug.push({art:b.art,...ziel,pos:p,v:vec(b.yaw,b.pitch),rest:2.5})
+ flug.push({b,art:b.art,...ziel,pos:p,v:vec(b.yaw,b.pitch),rest:2.5})
 }
 function einschlag(s,g,emit){
- const p=g.pos,moerser=g.art==='moerser',quelle='posten_'+g.art,r=moerser?6.2:2.4
+ const p=g.pos,moerser=g.art==='moerser',panzer=g.art==='panzerabwehr',quelle='posten_'+g.art,r=moerser?6.2:panzer?4.3:2.4
  sound(emit,'explode',p)
  emit({type:'boom',pos:p,klasse:3,id:moerser?'grenade':'rocket',ball:r*.7})
  if(!moerser&&len(g.end,p)<r&&clear(s,p,g.end)){
+  if(g.b&&(g.typ==='schwarm'&&g.obj.hp>0||g.typ==='drohne'&&g.e.salven83===g.obj)){
+   g.b.treffer86=(g.b.treffer86||0)+1;g.b.abschuss86=(g.b.abschuss86||0)+1
+  }
   if(g.typ==='schwarm')g.obj.hp=0
   if(g.typ==='drohne'&&g.e.salven83===g.obj){
    delete g.e.salven83;g.e.pause83=s.t+10
@@ -196,14 +201,14 @@ function einschlag(s,g,emit){
   const at=brust(e),d=len(p,at)
   if(d>=r||!clear(s,p,at))continue
   const druck=Math.ceil((moerser?245:220)*(1-d/r))
-  injure(s,e,druck,at,'grenade',emit,{owner:'player',source:p,explosive:true,
+  schaden86(g.b,s,e,druck,at,'grenade',emit,{owner:'player',source:p,explosive:true,
    environment:true,druck,impuls:druck/220,hofWaffe:quelle})
  }
  for(const v of s.hof.wagen){
   if(!v.hp)continue
   const at=oben(v,1.1),d=len(p,at)
   if(v.id!==g.treffer&&(d>=r||!clear(s,p,at,.03,false,v.id)))continue
-  wagenTreffer(s,v.id,moerser?185:425,'rocket',p,emit,null,false,quelle)
+  wagen86(g.b,s,v.id,moerser?185:panzer?710:425,'rocket',p,emit,null,false,quelle)
  }
  blastDamage(s,p,emit,r)
 }
@@ -218,7 +223,7 @@ export function flug85(s,dt,emit){
    const v=g.v,y=v.y-4.905*t,l=Math.hypot(v.x,y,v.z)
    dir={x:v.x/l,y:y/l,z:v.z/l};weg=l*t;v.y-=9.81*t
   }else{
-   if(g.typ==='heli'&&g.e.hp>0)g.end=oben(g.e,1.1)
+   if((g.typ==='heli'||g.typ==='panzer')&&g.e.hp>0)g.end=oben(g.e,1.1)
    if(g.typ==='schirm'&&active(s,g.e))g.end=brust(g.e)
    const d=len(g.pos,g.end)
    if(d>.001)g.v={x:(g.end.x-g.pos.x)/d,y:(g.end.y-g.pos.y)/d,z:(g.end.z-g.pos.z)/d}

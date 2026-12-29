@@ -22,9 +22,10 @@ export function hqBau84({teil,solids}){
  // Druckfeste Decke mit Schacht und umlaufendem Rand. Im Osten ist
  // der Kabelkanal bündig zum Fundament offen.
  teil84(0,8,16,16,.24,-3.44).floor=true
- for(const [l,r,a,b] of [[-8,-3.64,0,16],[-1.76,8,0,16],[-3.64,-1.76,0,13.81],[-3.64,-1.76,15.69,16]]){
+ for(const [l,r,a,b] of [[-8,-3.64,0,16],[-1.76,8,0,13.89],[-1.76,-1.03,13.89,16],[1.03,8,13.89,16],[-3.64,-1.76,0,13.81],[-3.64,-1.76,15.69,16]]){
   teil84((l+r)/2,(a+b)/2,r-l,b-a,.24,-.24).floor=true
  }
+ teil84(0,14.945,2.06,2.11,.24,-.24,'lastenluke86').floor=true
  for(const z of [-.09,16.09])teil84(0,z,16.3,.18,3.2,-3.2)
  for(const [a,b] of [[0,.52],[3.48,16]])teil84(-8.09,(a+b)/2,.18,b-a,3.2,-3.2)
  for(const [a,b] of [[0,5],[9,16]])teil84(8.09,(a+b)/2,.18,b-a,3.2,-3.2)
@@ -43,9 +44,11 @@ export function hqBau84({teil,solids}){
   const b=teil84(t.x,t.z,t.w,t.d,t.treppe?1.69:2.59,t.y,'sperre84')
   b.tor84=t.id
  }
+ let fenster=0
  for(const g of solids.filter(q=>q.art==='glas')){
   const quer=g.w>g.d
   const b=teil84(g.x+(quer?0:.236*Math.sign(g.x)),g.z+(quer?.236*Math.sign(g.z-7):0),g.w,g.d,1.98,.78,'laden84')
+  b.laden86=fenster++
   b.tor84=g.z===1?'nord':g.x<0?'west':'ost'
  }
  // Schmale seitliche Schiessscharten ergänzen die Dachbrüstung, die
@@ -70,6 +73,7 @@ export function hqBau84({teil,solids}){
  }
  Object.assign(teil84(1.82,7,.25,2.8,1.24,8.26,'reserve84'),{abAusbau:7500})
  zentrale85(teil84,anschluss)
+ militaer86(teil84)
 }
 
 // Die fünf Podeste haben jeweils eine offene Scharte am Aufstieg. Der umlaufende Wehrgang bleibt frei.
@@ -126,4 +130,52 @@ export function flugort85(h){
  const von=t<=3?d.umleitung||parkposition:parkposition
  const v=Math.min(1,Math.max(0,Math.min(t,7-t)/3)),u=v*v*(3-2*v)
  return {x:von.x+(d.ziel.x-von.x)*u,y:von.y+(d.ziel.y-von.y)*u+Math.sin(u*Math.PI)*7,z:von.z+(d.ziel.z-von.z)*u}
+}
+
+export const lasten86={x:0,z:14.92}
+export const kellertore86=[
+ {id:'ugw',name:'Keller West',x:-8,y:-3.2,z:2,w:.22,d:2.96,ug:true},
+ {id:'ugo',name:'Keller Ost',x:8,y:-3.2,z:7,w:.22,d:4,ug:true}
+]
+export const haustore86=[...sperren84,...kellertore86]
+export const podium86=[
+ {id:0,x:-6,z:-2.64,a:0,b:-1,name:'Nord'},
+ {id:1,x:-11.76,z:6.55,a:-1,b:0,name:'West'},
+ {id:2,x:11.76,z:5.25,a:1,b:0,name:'Ost'},
+ {id:3,x:-6,z:16.68,a:0,b:1,name:'Süd'}
+]
+for(const p of podium86){
+ const {x,z,a,b}=p
+ p.y=16.12
+ p.unten={x:x-a*2.1,z:z-b*2.1,y:hqHoehe}
+ p.oben={x:x-a*.84,z:z-b*.84,y:p.y}
+ p.start={x:x+a*1.02,z:z+b*1.02,y:p.y}
+ p.mg={x:x+a*.76-b*1.23,z:z+b*.76+a*1.23,y:p.y}
+}
+export function ausstieg86(p){
+ if(p.y===hqHoehe&&podium86.some(t=>Math.hypot(p.x-t.unten.x,p.z-t.unten.z)<1.41))return true
+ return (p.y===0||p.y===hqHoehe)&&Math.hypot(p.x-lasten86.x,p.z-lasten86.z)<1.35
+}
+export const aktivDeck86=(h,id)=>h.maxHp>=20000&&!(h.quartier84?.park86&1<<id)
+export function schutz86(h,b){
+ if(b.laden86!==undefined&&h?.maxHp>=20000&&h.quartier84?.laden86?.[b.laden86]!=null)
+  return h.quartier84.laden86[b.laden86]
+ return h?.quartier84?.tore?.[b.tor84]>0
+}
+function militaer86(teil){
+ for(const t of kellertore86)teil(t.x,t.z,t.w,t.d,2.91,t.y,'sperre84').tor84=t.id
+ for(const {x,y,z,a,b,id} of podium86){
+  const bauteil=(u,v,w,d,h,grund)=>Object.assign(
+   teil(x+a*u-b*v,z+b*u+a*v,a?w:d,a?d:w,h,grund,'podium86'),{abAusbau:20000,deck86:id})
+  bauteil(0,0,3.28,3.4,.22,y-.22).floor=true
+  for(const j of [-1,1]){
+   bauteil(0,j*1.62,3.26,.16,.76,y)
+   for(const n of [-1,1])bauteil(j*1.57,n*1.09,.14,1.12,.76,y)
+  }
+ }
+ // Der Zugang zum Munitionsraum führt zwischen zwei Schotten hindurch.
+ // Der Querweg und die beiden Treppenhäuser bleiben unabhängig nutzbar.
+ for(const [x,z,w,d] of [[-.19,2.42,.22,3.24],[5.89,2.21,.18,3.61],[.76,3.97,1.72,.18],[4.96,3.97,2.04,.18]]){
+  teil(x,z,w,d,2.93,-3.2,'kammer86').abAusbau=20000
+ }
 }

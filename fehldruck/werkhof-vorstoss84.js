@@ -33,6 +33,16 @@ function offen(s,a,hoehe){
 function besetzt(s,e,a){
  return s.enemies.some(q=>q!==e&&lebend(q)&&(q.anlauf84?.a===a||q.hang83?.einstieg84&&q.hang83.a===a))
 }
+// Eine faltbare Sturmrampe braucht vor dem Fenster gut sechs Meter.
+// Nur eine lichte Gasse ohne Hindernisse eignet sich zum Ausklappen.
+function frei86(s,a){
+ for(let i=0;i<=12;i++){
+  const u=i/12
+  if(!stand(s,a*(14.8-5.65*u),0,z,.46,1.8)||
+     !stand(s,a*(14.8-5.65*u),5.24*u,z,.46,1.6))return false
+ }
+ return true
+}
 export function fensterweg84(s,e,weg,emit){
  if(!e.leiter84||e.shield||e.anlauf84||e.haus||e.dach||e.kind==='boss'||e.impact?.posture==='ground')return false
  const a=Math.sign(weg.at(-1)[0])
@@ -43,8 +53,9 @@ export function fensterweg84(s,e,weg,emit){
  const y=glas?.level&&offen(s,a,0)?0:hqEtagen[1]
  if(!offen(s,a,y))return false
  e.leiter84=false
- e.anlauf84={a,y,route:[[12*a,z],[9.15*a,z]],ab:s.t}
- const art=y?'Leiter · 1. OG':'Fenster · EG'
+ const rampe86=!!y&&s.hof.welle>=32&&['pionier','breach','sprenger'].includes(e.typ)&&frei86(s,a)
+ e.anlauf84={a,y,rampe86,route:[[12*a,z],[(rampe86?14.8:9.15)*a,z]],ab:s.t}
+ const art=rampe86?'Sturmrampe':y?'Leiter · 1. OG':'Fenster · EG'
  melden(s,art+' · '+(a<0?'West':'Ost'),2.4)
  sound(emit,'hofVormarsch',e)
  return true
@@ -52,8 +63,8 @@ export function fensterweg84(s,e,weg,emit){
 export function einstieg84(s,e,emit){
  const p=e.anlauf84
  if(!p)return false
- const {a,y}=p
- if(e.etappe<1||Math.hypot(e.x-a*9.15,e.z-z)>.46){
+ const {a,y,rampe86}=p
+ if(e.etappe<1||Math.hypot(e.x-a*(rampe86?14.8:9.15),e.z-z)>.46){
   if(s.t-p.ab>13||e.etappe>=p.route.length){
    // Bei einer Umleitung fallen wir auf die nächste echte Tür zurück.
    e.umweg=[[12*a,7],[6*a,7]];e.etappe=0;e.route=[];e.neu=0
@@ -62,15 +73,15 @@ export function einstieg84(s,e,emit){
   return false
  }
  delete e.anlauf84
- if(!offen(s,a,y)||Math.abs(e.y)>.12){
+ if(!offen(s,a,y)||Math.abs(e.y)>.12||rampe86&&!frei86(s,a)){
   e.umweg=[[12*a,7],[6*a,7]];e.etappe=0;e.route=[];e.neu=0
   return false
  }
- e.hang83={einstieg84:true,a,x:e.x,z:e.z,y,start:s.t,dauer:y?4.7:1.55}
+ e.hang83={einstieg84:true,a,rampe86,x:e.x,z:e.z,y,start:s.t,dauer:y?4.7:1.55}
  e.wind=e.walk=e.sabotage=0;e.visible=false
  e.yaw=-Math.PI/2*a
  delete e.gang
- sound(emit,y?'hofLeiter':'metal',e)
+ sound(emit,rampe86?'hofRampe86':y?'hofLeiter':'metal',e)
  return true
 }
 const glatt=u=>clamp(u)**2*(3-2*clamp(u))
@@ -89,12 +100,16 @@ export function klettern84(s,e,dt){
   const ziel=b.innen?y:0
   b.v=(b.v||0)+9.81*dt
   e.y=Math.max(ziel,e.y-b.v*dt)
-  const raus=b.innen?6.5:9.15
+  const raus=b.innen?6.5:b.rampe86?Math.abs(e.x):9.15
   e.x+=clamp(raus*a-e.x,-3*dt,3*dt)
   if(e.y>ziel||Math.abs(e.x-a*raus)>.05)return
  }else{
   const v=clamp((u-anheben)/(stieg-anheben)),ab=glatt((u-stieg)/(1-stieg)*2.6-1.6)
   e.x=b.x+(a*6.5-b.x)*ein;e.z=b.z+(z-b.z)*glatt(u*5)
+  if(b.rampe86){
+   const x=b.x+(9.15*a-b.x)*v
+   e.x=x+(a*6.5-x)*ein
+  }
   e.y=(y?5.24:.86)*v-(y?.98:.86)*ab
   e.vy=e.walk=0
   if(u<1)return
@@ -175,7 +190,8 @@ function bewegen(s,e,q,dt,tempo,rueckwaerts=false){
  return true
 }
 export const elektronik84=new Set(['generator','flak','sensor','kamera','melder','licht','wache','granat',
- 'turm','flamme','rakete','zaun','reparatur','foerderer','koeder','flutlicht','schrot','praezision','minigun','moerser','abfang','radar','werkstatt','bunker'])
+ 'turm','flamme','rakete','zaun','reparatur','foerderer','koeder','flutlicht','schrot','praezision','minigun','moerser','abfang','radar','werkstatt','bunker',
+ 'zwilling','kanone','salve','panzerabwehr','ciws','flickdrohne','kurier','stoerer','rauch','mobil','fern','kommando'])
 function angriffAufPosten(s,e,dt){
  const h=s.hof
  if(!e.ziel84&&s.t>=(e.suche84||0)){
@@ -229,6 +245,42 @@ function rueckzug(s,e,dt,emit){
  }
  return false
 }
+// Nur auf sichtbare, bereits fliegende Geschosse reagieren. Eine kurze
+// Ausweichbewegung, dann denselben Weg fortsetzen. Weder Kamera-Ziel
+// noch die spätere Flugbahn einer gelenkten Rakete sind der KI bekannt.
+function luftdeckung86(s,e,dt){
+ if(e.sprung86){
+  const q=e.sprung86
+  if(s.t>=q.bis||dist(e,q)<.23){
+   delete e.sprung86;e.neu=0;e.route=[];e.probe=s.t+3
+   return false
+  }
+  return bewegen(s,e,q,dt,3.5)
+ }
+ if(!s.hof.ladungen.length||e.luftblick86>s.t||e.haus||e.dach||e.anlauf84||e.y!==0||
+    e.impact?.posture==='ground'||e.shield||e.kind==='boss'||e.assisting!=null||e.rescuedBy!=null)return false
+ e.luftblick86=s.t+.22
+ for(const g of s.hof.ladungen){
+  if(!g.pos||!g.v||g.v.y>=-.21||g.pos.y<=2||g.radius<7)continue
+  const flug=-g.pos.y/g.v.y
+  if(flug>g.rest||flug/g.speed>2.2)continue
+  const ziel={x:g.pos.x+flug*g.v.x,z:g.pos.z+flug*g.v.z}
+  if(dist(ziel,e)>g.radius+2||!clear(s,eyes(e),g.pos,.1))continue
+  const winkel=face(ziel,e)
+  let ausweg
+  // Wird neben der Fluchtrichtung ein Dach erreichbar, hat es Vorrang.
+  for(const d of [0,.85,-.85,1.44,-1.44]){
+   const q={x:e.x+4.2*Math.sin(winkel+d),z:e.z-4.2*Math.cos(winkel+d),y:0,bis:s.t+1.33}
+   if(!stand(s,q.x,0,q.z)||floorAt(q.x,q.z,.05,s)!==0||!clear(s,eyes(e),eyes(q)))continue
+   if(!clear(s,eyes(q),g.pos,.1)){ausweg=q;break}
+   ausweg??=q
+  }
+  if(!ausweg)continue
+  e.luftblick86=s.t+8;e.sprung86=ausweg
+  return bewegen(s,e,ausweg,dt,3.5)
+ }
+ return false
+}
 export function trupp84(s,e,dt,emit){
  if(s.hof.welle<9||e.hilfe83||e.hang83||e.salven83||e.wind||e.vy)return false
  if(e.typ==='sanitaeter'&&s.t>=(e.bergung84||0)){
@@ -241,6 +293,7 @@ export function trupp84(s,e,dt,emit){
    }
   }
  }
+ if(s.hof.welle>=32&&luftdeckung86(s,e,dt))return true
  if(rueckzug(s,e,dt,emit))return true
  if(e.typ==='techniker'&&!e.anlauf84&&!(s.t<e.suche83)&&angriffAufPosten(s,e,dt))return true
  if(e.deckt84>s.t&&!e.auftrag){

@@ -1,3 +1,5 @@
+import {stadtbild86} from './werkhof-stadtbild86.js'
+import {feldbild86} from './werkhof-feldbild86.js'
 import {versorgungsbild85} from './werkhof-bild85.js'
 import {werkhof} from './werkhof-plan.js'
 import {hallen84,gang84} from './werkhof-fabrik84.js'
@@ -35,6 +37,8 @@ export function quartierbild84(k){
  for(const [x,z,text,a] of [[15,7,'←  HQ     /     OST  →',0],[26,1,'↑    KANAL',0],[37,-9,'←  HQ     /     OST  →',0],[48,-12,'↑    WERKHOF',0],[57,-9,'←  HQ     /     OST  →',0]]){
   sign(text,x,-3.16,z,3.48,.68,a,white,petrol,0,-P/2)
  }
+ const stadt=stadtbild86(k)
+ const feld=feldbild86(k)
  const schaechte=versorgungsbild85(k)
  const zeichen=[]
  for(const r of bezirke84){
@@ -62,7 +66,15 @@ export function quartierbild84(k){
   const {x,y,z,w,h,d}=b,von=n
   box(x,y,z,w,h,d,b.ton84||slate,6);n++
   if(b.stufe84){box(x,y+.078,z,.078,.021,2.42,gelb,12);n++}
-  else if(b.floor){
+  else if(b.steg86){
+   const quer=w>=d
+   for(const a of [-1,1]){
+    box(x+(quer?0:a*1.4),y+.3,z+(quer?a*1.4:0),quer?w:.076,.32,quer?.076:d,gelb,6);n++
+   }
+  }else if(b.saeule86){
+   box(x,y+.36,z,.81,.45,.8,black,6);n++
+   box(x,y+.84,z,.86,.08,.86,gelb,12);n++
+  }else if(b.floor){
    for(const a of [-1,1]){
     box(x,y+.31,z+a*1.51,w,.37,.08,red,6);n++
     for(let i=0;i<5;i++){box(x+(i-2)*2,y+.012,z+a*1.09,.86,.31,.19,gelb,12);n++}
@@ -103,7 +115,7 @@ export function quartierbild84(k){
  let vorlage,vorher
  return (s,opt)=>{
   const h=s.hof,m=g.children[0]
-  schaechte(h)
+  schaechte(h);feld(s,opt);stadt(h,opt)
   if(m){
    const daten=m.instanceMatrix.array
    vorlage??=daten.slice()

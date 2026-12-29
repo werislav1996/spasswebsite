@@ -1,5 +1,11 @@
 # FEHLDRUCK · Klang der beiden Kampagnen und der fünf Sondereinsätze
 
+## Werkhof West 8.6
+
+[Zwölf weitere Durchsagen](audio/hofruf86.wav) melden unter anderem eine Rückeroberung, Gegenangriffe, Bergung und Störungen. Die drei Werkhof-Sprachbanken teilen sich eine Sprechpause. Die 40 neuen [Geräuschmischungen](audio/werkhof83.js) nutzen die vorhandenen Aufnahmen für Abwehr, Fahrzeuge, Haustechnik, Versorgung und Feindbewegungen. Die Geräusche am Einsatzort folgen Richtung und Entfernung.
+
+Mit den unten genannten Modellen erzeugt `python audio/stimmen.py de_DE-thorsten-high.onnx de_DE-kerstin-low.onnx --hofruf86` die Sprachbank und [ihre PCM-Bereiche](audio/hofruf86.js). `node tests/werkhof-ton83.mjs` prüft alle 34 Sprachsegmente und 115 Effektsignale.
+
 ## Werkhof West 8.5
 
 Die [zwölf zusätzlichen Funksprüche](audio/hofruf85.wav) melden unter anderem Angriffe auf die Aussenposten, Gegner am Luftleitstand, Störungen und den Start der Aufklärungsdrohne. Die alten und neuen Funkmeldungen teilen sich eine Sprechpause. Die 35 zusätzlichen Geräuschfolgen für Posten, Gegner, Leitstelle und Schächte verwenden die vorhandenen Einzelgeräusche. Insgesamt prüft der Tontest 75 verschiedene Mischungen und 22 Funksprüche.

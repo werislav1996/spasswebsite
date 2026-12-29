@@ -285,6 +285,17 @@
   <div id="missions"></div>
  </div>
  <section id="hofEnde" class="dialog" hidden>
+  <svg class="bruch86" aria-hidden="true" viewBox="0 0 460 58">
+   <path fill="#142428" d="M0 0h460v58H0z"/>
+   <path fill="#294047" d="M0 37h19V26l27 10V25l30 11V21h7v17h48v-5h23v14h134V34h32V20h7v15h45V20h8v19h21V28l36 8V26l23 8v24H0z"/>
+   <path fill="none" stroke="#637170" stroke-width="1.6" d="M36 53h390m-260 0V25h128v28m-124-5h118m-118-9h118"/>
+   <g class="turm86"><path fill="#3a575b" d="M155 24h150v9H155zm7-8h24v8h-24zm112 0h24v8h-24z"/>
+    <path fill="none" stroke="#c5c5a6" stroke-width="2" d="M230 6v17m-6-11 6 11 6-11m-64 6v-6m116 6v-6"/>
+    <path fill="#f2a453" d="M157 26h146v2H157z"/>
+   </g>
+   <path class="einschlag86" fill="#ff9d44" d="m224 31-28-23 31 14 6-18 4 19 26-14-19 21 32 6-29 3 4 8-30-5-21 4 10-9-27-5z"/>
+   <path fill="#0d1c22" d="m0 50 91-5 45 7 24-5 18 2 31-6 8 6 13-5 5 2 32-5 34 9 59-6 100 7v7H0z"/>
+  </svg>
   <small>Werkhof West · Einsatz beendet</small><h2></h2><p></p>
   <details id="hofDetails"><summary>Einsatzbilanz und Waffen</summary><div></div></details>
   <button id="hofWeiter" hidden></button>
@@ -370,7 +381,7 @@
  <button id="creditsHome">Zum Hauptmenü →</button><div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
 </div>
 <dialog class="dialog" id="hofPlan80" aria-labelledby="hofPlanTitel">
- <small>Überleben · Werkhof West &nbsp; / &nbsp; 8.5</small>
+ <small>Überleben · Werkhof West &nbsp; / &nbsp; 8.6</small>
  <div class="row"><h2 id="hofPlanTitel">Einsatzplan</h2><button id="hofPlanZu">Zurück</button></div>
  <div class="pair" id="hofStufen" role="group" aria-label="Schwierigkeitsgrad">
   <button data-stufe="easy" aria-pressed="false">Leicht</button>
@@ -379,7 +390,7 @@
  </div>
  <p id="hofModus"></p>
  <div>
-  <label><input id="hofTempo" type="checkbox">Schnelle Angriffe und nur 10 s Pause</label>
+  <label><input id="hofTempo" type="checkbox">Schnelle Angriffe</label>
   <label><input id="hofOhne" type="checkbox">Keine Heilung beim Wellenwechsel</label>
  </div>
  <div class="best80"><small id="hofBestTitel"></small><div id="hofBest80"></div></div>
@@ -387,7 +398,7 @@
   <label for="hofPlatz83">Spielstand</label>
   <select id="hofPlatz83"></select><button id="hofLaden83" type="button">Laden</button>
  </div>
- <p>Wellen 1 bis 4 kommen aus Nord, West, Ost und Süd. Ab Welle 5 greifen mehrere Seiten an. L zeigt die Wege. Nach der ersten Welle wird auf dem gewählten Platz gespeichert.</p>
+ <p>30 s Vorbereitung · 90 s Wellenpause in beiden Modi. H startet früher. L öffnet Karte und Leitstelle. Die ersten vier Wellen kommen aus Nord, West, Ost und Süd. Nach jeder Welle wird gespeichert.</p>
  <button class="red" id="hofLos">Neuen Einsatz starten →</button>
 </dialog>
 <dialog id="arsenal" class="waffenbank" aria-labelledby="arsenalTitel">
@@ -400,6 +411,14 @@
  <div id="sortiment" hidden></div>
  <div id="hofBedarf" hidden></div>
  <div id="luftwahl"><button id="predatorTaste"></button><button id="acTaste"></button>
+  <label class="anflug86">Startblick
+   <select id="hofKurs86">
+    <option value="">Letztes Ziel</option><option value="4">HQ</option>
+    <option value="0">Rangierbahnhof</option><option value="1">Busdepot</option>
+    <option value="2">Umspannwerk</option><option value="3">Hafen</option>
+    <option value="5">Ziel 1</option><option value="6">Ziel 2</option><option value="7">Ziel 3</option>
+   </select>
+  </label>
   <output id="hofAlarm85" hidden></output>
   <div class="optik82"><label><input type="checkbox" id="hofSchwarz"> Wärmequellen schwarz</label>
   <label><input type="checkbox" id="hofRadius" checked> Predator · Wirkungsradius anzeigen</label>
@@ -407,7 +426,7 @@
   <button type="button" id="hofBlick84">Dachkamera</button>
   <label><input type="checkbox" id="hofNachtsicht85"> IR-Nachtsicht im Livebild</label>
   <label><input type="checkbox" id="hofWieder83"> Predator-Wiederholung</label></div>
-  <small>R wechselt zwischen Tag- und Wärmebild. B wechselt Kaliber oder Drohne.</small>
+  <small>R wechselt die Optik, B das Kaliber oder die Drohne. L öffnet die Karte mit der Leitstelle für Zielwechsel und Alarmkamera.</small>
  </div>
  <button id="hofReparatur"></button><strong id="quittung" role="status"></strong>
 </dialog>

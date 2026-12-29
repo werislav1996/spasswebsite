@@ -93,7 +93,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             clear(s,{x:2,y:1.5,z:12},{x:2,y:1.5,z:14})&&
             !clear(s,{x:-2,y:1.5,z:12},{x:-2,y:1.5,z:14})
         }""")
-        assert p.evaluate("zustand().hof.bis-zustand().hof.zeit<=10&&zustand().difficulty==='hard'")
+        assert p.evaluate("zustand().hof.bis-zustand().hof.zeit>70&&zustand().hof.bis-zustand().hof.zeit<=90&&zustand().difficulty==='hard'")
         p.evaluate("zustand().p.hp=0")
         warte('!document.querySelector("#hofEnde").hidden')
         p.locator('#hofDetails summary').click()

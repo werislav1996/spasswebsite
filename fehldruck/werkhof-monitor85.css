@@ -3,3 +3,38 @@
 #hofMonitor83.signalverlust85 canvas{opacity:.25;background:#081314}
 #hofAlarm85{padding:.42em .76em;border-left:.24em solid var(--warn);color:var(--warn);background:#3a2924;font-weight:700;line-height:1.3}
 #hofMonitor83 span{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+
+#hofPult85 .schaltfeld86{margin:.55rem 0;border-block-start:1px solid #41615f;padding-top:.38rem}
+#hofPult85 .schaltfeld86 summary{cursor:pointer;color:#a7e6db;padding:.45rem .1rem;font-weight:650}
+#hofPult85 .schaltfeld86 .befehle85,#hofPult85 .schaltfeld86 fieldset{display:grid;gap:.35rem;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:0;border:none}
+#hofPult85 .schaltfeld86 :is(select,button){min-width:0;width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+#hofPult85 .schaltfeld86 #hofAnflug86{grid-column:span 2}
+
+#luftwahl .anflug86{display:flex;gap:1em;align-items:center;justify-content:space-between;margin:.3em 0}
+#hofEnde.zerstoert86{border-top:3px solid #e98551;box-shadow:0 0 2.5em #982f0944}
+@keyframes kernbrand86{
+ 0%{box-shadow:0 0 .3em .2em #ffcb72;transform:translateY(-6px)}
+ 23%{box-shadow:0 0 6em 2.3em #f281477a;transform:translateY(3px)}
+ 62%{box-shadow:0 0 12em 4em #d53f1355;transform:translateY(-1px)}
+ 100%{box-shadow:0 0 2.5em #982f0944;transform:none}
+}
+@media(prefers-reduced-motion:no-preference){#hofEnde.zerstoert86:not([hidden]){animation:kernbrand86 1.05s ease-out}}
+
+#hofEnde .bruch86{display:none}
+#hofEnde.zerstoert86 .bruch86{display:block;width:100%}
+.bruch86 .turm86{transform-origin:230px 37px;transform:translateY(16px) rotate(-5deg)}
+.bruch86 .einschlag86{transform-origin:230px 32px;transform:translateY(6px) scale(.47);opacity:.72}
+@media(prefers-reduced-motion:no-preference){
+ #hofEnde.zerstoert86 .turm86{animation:bruchstelle86 1.18s ease-in}
+ #hofEnde.zerstoert86 .einschlag86{animation:glutkern86 1.32s ease-out}
+}
+@keyframes bruchstelle86{
+ 0%,18%{transform:none}
+ 27%{transform:translateY(-4px) rotate(-1deg)}
+ 70%{transform:translateY(19px) rotate(-7deg)}
+}
+@keyframes glutkern86{
+ 0%{transform:scale(.15);opacity:.1}
+ 27%{transform:scale(1.5);opacity:.93}
+ 72%{transform:translateY(7px) scale(.6);opacity:.61}
+}

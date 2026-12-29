@@ -64,3 +64,31 @@
 @media(max-width:840px){.pulte85{grid-template-columns:1fr 1fr}.pulte85>div:last-child{grid-column:1/-1}}
 @media(max-width:600px){.pulte85{grid-template-columns:1fr}#hofKarte80 header h2{font-size:17px}#hofKarte80 header button{font-size:14px;padding:4px}}
 @media(max-width:440px){#hofKarte80:not(.leitung85) header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
+/* Werkhof 8.6 · Sektoren und Posten */
+#hofPult85 [hidden]{display:none!important}
+#hofPult85 .tabs86,#hofPult85 .filter86{display:flex;gap:6px;align-items:center;margin:8px 0 12px;flex-wrap:wrap}
+#hofPult85 .tabs86 button{flex:1 1 0}
+#hofPult85 .tabs86 [aria-pressed=true]{background:var(--mint);color:var(--ink)}
+#hofKarte80 #hofPult85 .filter86 select{flex:1 1 160px;width:auto}
+#hofPult85 .filter86 strong{padding:0 10px}
+#hofPult85 .posten86{display:grid;grid-template-columns:minmax(0,1.55fr) 1.23fr repeat(3,1fr);gap:10px;align-items:center;padding:10px;background:#1b3035;border-top:1px solid var(--linie);font-variant-numeric:tabular-nums}
+#hofPult85 .posten86:nth-child(even){background:#172d31}
+#hofPult85 .posten86 h3{margin:0 0 3px}
+#hofPult85 .posten86>*{min-width:0;overflow-wrap:anywhere}
+#hofPult85 .posten86 meter{display:block}
+#hofPult85 .ort86{grid-template-columns:1.55fr repeat(3,1fr)}
+#hofPult85 #hofPlanname86{background:#112327;color:var(--paper);border:1px solid #5e7579;padding:6px;min-width:0;width:100%;font:inherit}
+@media(max-width:850px){
+ #hofPult85 .posten86{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+ #hofPult85 .posten86>*{grid-column:span 2}
+ #hofPult85 .posten86>:nth-child(-n+2),#hofPult85 .ort86>*{grid-column:span 3}
+}
+@media(max-width:500px){
+ #hofPult85 .tabs86{gap:2px}
+ #hofKarte80 #hofPult85 .tabs86 button{font-size:13px;padding:4px 2px}
+ #hofKarte80 #hofPult85 .filter86 select{flex-basis:110px}
+ #hofPult85 .posten86{padding:7px}
+ #hofPult85 .posten86>*{grid-column:span 3}
+ #hofPult85 .posten86:not(.ort86)>:nth-child(3){grid-column:1/-1}
+}

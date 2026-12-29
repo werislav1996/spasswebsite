@@ -62,8 +62,8 @@ for(const erste of ['ac','predator'])for(const fps of [30,144]){
  tick(s,5,{cancel:true});assert(!h.luft);assert(startLuft(s,'ac'))
  const a=h.luft
  h.lauf=h.plan.menge;hofSchritt(s,dt,stumm)
- assert.equal(h.phase,'pause');assert.equal(h.luft,a);nah(h.bis,25)
- tick(s,19.99);assert.equal(h.phase,'pause');tick(s,.01);assert.equal(h.phase,'welle')
+ assert.equal(h.phase,'pause');assert.equal(h.luft,a);nah(h.bis,95)
+ tick(s,89.99);assert.equal(h.phase,'pause');tick(s,.01);assert.equal(h.phase,'welle')
  assert.equal(h.luft,a);assert(endeLuft(s));assert(startLuft(s,'ac'))
 }
 {

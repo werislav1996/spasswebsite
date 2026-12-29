@@ -63,7 +63,9 @@ const flanken={
  Ost:{Nord:[[11,-2],...nord],West:[[12,17],[-12,17],...west]}
 }
 const risiko={sack:1,stahl:2,wache:4,mg:4,granat:4,draht:2,sensor:2,
- schiebetor:3,turm:5,flamme:5,zaun:2,claymore:3,flutlicht:1}
+ schiebetor:3,turm:5,flamme:5,zaun:2,claymore:3,flutlicht:1,beton:2,hesco:3,beobachter:1,
+ schrot:4,praezision:2,minigun:6,moerser:2,poller:3,nest:4,mauer:3,festungstor:5,zwilling:6,kanone:7,salve:6,
+ panzerabwehr:2,stoerer:2,rauch:1,fern:5,kommando:3}
 export function umgehen(s,e,weg){
  const posten=s.hof.versorgung.posten
  const x=weg.at(-1)[0],von=!x?'Nord':x<0?'West':'Ost'
@@ -86,7 +88,15 @@ export function umgehen(s,e,weg){
   if(gefahr(von)-gefahr(ziel)<2)return
   return flanken[von][ziel]
  }
- if(!auswahl.length)return // Sind alle Eingänge gesperrt, die eigene Sperre angreifen.
+ if(!auswahl.length){
+  // Bei drei gesperrten Zugängen ist ein bereits beschädigtes Tor für
+  // die Eskorte nur dann günstiger, wenn die Flanke weniger kostet.
+  if(s.hof.welle<32)return
+  const kosten=k=>(s.hof.quartier84?.tore?.[k.toLowerCase()]||0)+(posten[k].halt||0)+32*gefahr(k)
+  const ziel=Object.keys(flanken[von]).sort((a,b)=>kosten(a)-kosten(b))[0]
+  if(kosten(von)-kosten(ziel)>100)return flanken[von][ziel]
+  return
+ }
  // An einer blockierten Tür die schwächer verteidigte offene Flanke
  // wählen. Nur bei Gleichstand teilen sich die Trupps wie bisher auf.
  const beste=Math.min(...auswahl.map(gefahr))

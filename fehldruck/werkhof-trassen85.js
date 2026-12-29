@@ -22,10 +22,13 @@ export function trassenbau85({teil,ramps}){
   teil('keller',(l+r)/2,(a+b)/2,r-l||.18,b-a||.18,3.2,-3.2)
  }
  for(const [l,r,a,b] of trassen85.slice(1)){
-  wand(l,r,a-.09,a-.09);wand(l,r,b+.09,b+.09)
+  if(l===-38&&a===.5){
+   wand(l,-16,a-.09,a-.09);wand(-12,r,a-.09,a-.09)
+  }else wand(l,r,a-.09,a-.09)
+  wand(l,r,b+.09,b+.09)
  }
- for(const [a,b] of [[-67,-21],[-17,66]])wand(-42.09,-42.09,a,b)
- for(const [a,b] of [[-63,.5],[3.5,66]])wand(-37.91,-37.91,a,b)
+ for(const [a,b] of [[-63,-21],[-17,66]])wand(-42.09,-42.09,a,b)
+ for(const [a,b] of [[-63,-21],[-17,.5],[3.5,66]])wand(-37.91,-37.91,a,b)
  wand(-42,-38,-67.09,-67.09);wand(-42,-38,66.09,66.09)
  for(const [x,a,b] of [[-7.91,-67,-63],[-84.09,-21,-17],[80.09,-21,-17]])wand(x,x,a,b)
  for(const [i,{x,z,a,c}] of bauwerke85.entries()){

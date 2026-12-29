@@ -6,6 +6,7 @@ import {werkhofStart,starten,hofSchritt} from '../werkhof.js'
 import {luftSchritt} from '../werkhof-luft.js'
 import {aimHit} from '../combat.js'
 import {werkhof,hqHoehe,hqEtagen,hqAufstieg,hofBoden,plaetze,punkt} from '../werkhof-plan.js'
+import {podium86} from '../werkhof-hqbau84.js'
 import {unterquerung} from '../werkhof-haus82.js'
 import {station} from '../werkhof-handel.js'
 import {clear,dist,move,stand,wall} from '../space.js'
@@ -25,7 +26,11 @@ assert.equal(s.p.y,hqHoehe)
 assert(stand(s,s.p.x,s.p.y,s.p.z,.46))
 assert.equal(station(s)?.key,'schrank')
 for(const b of werkhof.solids){
- if(b.y+b.h/2>hqHoehe+.0001)assert(Math.abs(b.x)<13&&Math.abs(b.z-7)<11,JSON.stringify(b))
+ // Nur die vier ausfahrbaren HQ-Decks dürfen über die Dachkante ragen.
+ if(b.art==='podium86'){
+  const p=podium86[b.deck86]
+  assert(b.hq84&&b.abAusbau===20000&&p&&Math.abs(p.x-b.x)+b.w/2<=1.701&&Math.abs(p.z-b.z)+b.d/2<=1.701)
+ }else if(b.y+b.h/2>hqHoehe+.0001)assert(Math.abs(b.x)<13&&Math.abs(b.z-7)<11,JSON.stringify(b))
 }
 for(const p of plaetze)assert(stand(s,p.x,p.y,p.z,.46),JSON.stringify(p))
 for(const [x,z,key] of [[-4.98,4,'schrank'],[5.33,4,'pult'],[0,6.5,'reparatur']]){

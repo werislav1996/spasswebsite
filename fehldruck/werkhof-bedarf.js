@@ -107,7 +107,7 @@ function sortiment(s,art,seite){
   const nächste=stufen83[stufe]
   if(nächste){
    const plus=nächste.hp-h.maxHp,preis=nächste.preis-(h.maxHp===1150?500:0)
-   const ab=[0,0,0,0,0,10,15,20,30,40][stufe]
+   const ab=[0,0,0,0,0,10,15,20,30,40,50,65][stufe]
    artikel('stufe','Stufe '+(stufe+1)+' · '+nächste.name,preis,'+'+plus+' HQ · '+platzLimit({maxHp:nächste.hp})+' Posten',
     nächste.info+' Das Maximum steigt auf '+nächste.hp+' HQ.',h.fertig<ab&&'Nach Welle '+ab+' verfügbar',()=>()=>{h.maxHp=nächste.hp;h.hp+=plus},true)
   }

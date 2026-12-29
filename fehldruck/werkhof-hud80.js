@@ -1,4 +1,5 @@
 import {eingabeart} from './eingabeart.js'
+import {bezirke84,imBesitz,ausbau86,restzeit86} from './werkhof-felder85.js'
 import {hqStufe} from './werkhof-basis82.js'
 import {etagenlage,kurzbericht} from './werkhof-lage83.js'
 import {credits} from './werkhof-kasse.js'
@@ -56,6 +57,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   </div>
   <div id="hofSystem"></div>
   <div id="hofBerichte">
+   <div id="hofFeld86" hidden><span id="hofKern86"></span>${bezirke84.map(r=>'<span id="hofOrtHud'+r.id+'"></span>').join('')}</div>
    <div id="hofInnen83"></div><div id="hofGefahr"></div><div id="hofSpezial"></div><div id="hofBoss"></div><div id="hofLetzte"></div>
    <div id="hofWellenende"></div>
    <div id="hofBuchungen" role="status"><div></div><div></div></div>
@@ -97,6 +99,16 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    zeile('hofHp',Math.ceil(h.hp)+' / '+maxHp)
    element.hofHpBalken.style.width=100*Math.max(0,Math.min(1,h.hp/maxHp))+'%'
    element.hofHpBalken.closest('.hofBasis').classList.toggle('kritisch',h.hp<.35*maxHp)
+  }
+  const streifen=element.hofFeld86
+  streifen.hidden=!!h.feldAus86||!h.reviere84&&!h.besetzt86
+  if(!streifen.hidden)zeile('hofKern86','HQ '+Math.ceil(100*h.hp/h.maxHp)+'%')
+  if(!streifen.hidden)for(const r of bezirke84){
+   const zeit=restzeit86(h,r.id),frei=imBesitz(h,r),id='hofOrtHud'+r.id
+   const text=zeit?zeit+'s':frei?ausbau86(h.versorgung,r.id):h.besetzt86&1<<r.id?'×':'–'
+   zeile(id,r.k+' '+text)
+   const farbe=zeit||text==='×'?'alarm':frei?'aktiv':''
+   if(element[id].className!==farbe)element[id].className=farbe
   }
   const seiten=a&&h.phase!=='welle'?'  /  '+angriffsseiten(h.plan,true):''
   zeile('hofSystem',a?optik(a,controls.mobile(),h.schwarz)+seiten:licht(h,'predator')+'   /   '+licht(h,'ac'))

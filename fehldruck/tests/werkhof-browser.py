@@ -188,6 +188,95 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('l');wait('document.getElementById("hofKarte80").open')
             shot('Einsatzkarte')
             click('hofKarteZu')
+            if '--verwaltung' in argv:
+                p.evaluate("""async()=>{
+                  const s=zustand(),h=s.hof
+                  const {buche}=await import('./werkhof-kasse.js')
+                  const {vorteile84}=await import('./werkhof-bezirke84.js')
+                  const {plan}=await import('./werkhof-wellen.js')
+                  Object.assign(h,{maxHp:30000,hp:29740,reviere84:15,phase:'pause',bis:h.zeit+90,fertig:65,welle:66,plan:plan(h.seed,66)})
+                  buche(h,120000,'Bauprobe','welle')
+                  vorteile84(h)
+                  probe.step(s,{},1/120,probe.emit);probe.render(0)
+                }""")
+                press('l')
+                click('hofKommando85')
+                for i in range(4):
+                    b=p.locator('[data-ausbau="'+str(i)+'"]')
+                    for _ in range(3):
+                        b.click()
+                    assert b.is_disabled()
+                assert p.evaluate('zustand().hof.versorgung.fest86.every(n=>n===4)')
+                shot('Leitstelle')
+                p.evaluate("""async()=>{
+                  const s=zustand(),h=s.hof
+                  const {bauen}=await import('./werkhof-basis82.js')
+                  const {bezirke84}=await import('./werkhof-felder85.js')
+                  for(const [i,art] of ['fern','zwilling','mauer','kurier','wache'].entries()){
+                   const r=bezirke84[i-1]||{x:0,z:7}
+                   let ok=false
+                   for(let z=r.z-10;z<r.z+10&&!ok;z++)for(let x=r.x-12;x<r.x+12&&!ok;x++)
+                    if(bauen(s,art,{x,y:0,z}))ok=true
+                   if(!ok)throw Error(art)
+                  }
+                  for(const b of h.versorgung.bauten)b.rest=Math.ceil(b.rest*.6)
+                }""")
+                click('hofTab186')
+                assert p.locator('#hofListe86 .posten86').count()==5
+                p.select_option('#hofOrt86','0')
+                p.select_option('#hofTyp86','zwilling')
+                assert p.locator('#hofListe86 .posten86').count()==1
+                p.locator('#hofListe86 select').select_option('stark')
+                p.locator('#hofListe86 button').last.click()
+                assert p.evaluate("zustand().hof.versorgung.bauten[1].stufe86===2 && zustand().hof.versorgung.bauten[1].prio86==='stark'")
+                p.select_option('#hofOrt86','')
+                p.select_option('#hofTyp86','')
+                shot('Posten')
+                click('hofTab086')
+                p.select_option('#hofVorlage85','0')
+                p.select_option('#hofPlanfach86','2')
+                p.locator('#hofPlanname86').press_sequentially('Plan Leuchtspur')
+                click('hofSichern85')
+                p.select_option('#hofPlanfach86','0')
+                assert not p.input_value('#hofPlanname86')
+                p.select_option('#hofPlanfach86','2')
+                assert p.input_value('#hofPlanname86')=='Plan Leuchtspur'
+                assert p.is_disabled('#hofAnwenden85')
+                click('hofTab286')
+                p.select_option('#hofGesamt86','2000')
+                p.select_option('#hofStrom86','0')
+                p.locator('.ort86').nth(1).locator('select').first.select_option('500')
+                p.locator('.ort86').nth(1).locator('select').last.select_option('munition')
+                p.locator('.ort86').nth(1).locator('button').click()
+                assert p.evaluate("""()=>{const h=zustand().hof;return h.budget85===2000 &&
+                 h.versorgung.verteilung86===0 && h.lokal86[0].limit===500 &&
+                 h.lokal86[0].rang==='munition' && h.versorgung.bauten[1].rest===475}""")
+                shot('Versorgung')
+                for w,h in [(390,844),(568,320),(1136,660)]:
+                    p.set_viewport_size({'width':w,'height':h})
+                    for i in range(3):
+                        click('hofTab'+str(i)+'86')
+                        assert p.evaluate("""()=>{
+                          const q=document.querySelector('#hofPult85'),b=document.querySelector('#hofKarteZu').getBoundingClientRect()
+                          return b.right<=innerWidth && b.top>=0 && q.scrollWidth<=q.clientWidth+1 && q.clientHeight>90
+                        }"""),[w,h,i]
+                        if w==390 and i==1:
+                            shot('Posten-Mobil')
+                click('hofKarteZu')
+                def ort(x,z,yaw,name):
+                    move(x,z,yaw)
+                    p.evaluate('()=>{probe.step(zustand(),{},1/120,probe.emit);probe.render(0)}')
+                    shot(name)
+                p.evaluate("zustand().hof.zeit+=1.3")
+                ort(-12,-55,-.37,'Zugwache')
+                x=p.evaluate("zustand().hof.wache86[3].pos.x")
+                ort(x,90,3.14,'Patrouillenboot')
+                p.evaluate("zustand().hof.phase='welle'")
+                press('l');click('hofKommando85');click('hofTab186')
+                p.locator('#hofListe86 button',has_text='Übernehmen').click()
+                assert p.evaluate("zustand().mode==='play' && zustand().hof.mg83.art==='fern'")
+                assert not errors
+                raise SystemExit(0)
             if '--leitstand' in argv:
                 p.evaluate("""async()=>{
                   const s=zustand(),h=s.hof
@@ -296,6 +385,75 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 }""")
                 assert p.evaluate('zustand().hof.reviere84===1')
                 shot('Gesichert')
+                raise SystemExit(0)
+            if '--kommando86' in argv:
+                p.evaluate("""async()=>{
+                  const s=zustand(),h=s.hof,{plan}=await import('./werkhof-wellen.js')
+                  Object.assign(h,{maxHp:30000,hp:30000,reviere84:15,fertig:65,welle:66,plan:plan(h.seed,66),bis:h.zeit+280})
+                  window.ort86=([x,y,z,yaw,pitch])=>{
+                   Object.assign(s.p,{x,y,z,yaw,pitch,ground:true})
+                   h.zeit+=1.5
+                   probe.step(s,{},1/120,probe.emit)
+                   probe.render(0)
+                  }
+                  ort86([-6,12.26,1.08,0,.32])
+                }""")
+                shot('Plattform')
+                press('l')
+                click('hofKommando85')
+                p.locator('.schaltfeld86 summary').nth(0).click()
+                for id in ['Licht','Blende','Riegel','Platte']:
+                    click('hof'+id+'86')
+                assert p.evaluate("""()=>{const q=zustand().hof.quartier84
+                    return q.park86===1&&q.laden86[0]&&q.tore.ugw===320&&q.licht86===1}""")
+                shot('Hausschutz')
+                click('hofPlatte86')
+                click('hofKarteZu')
+                for name,pos in [
+                   ('Taktikkarte',[.32,8.26,7,-1.57,.013]),
+                   ('Munitionsraum',[2.8,-3.2,6.42,0,.21]),
+                   ('Dach86',[3,16.5,-1.9,-1.57,-.19]),
+                   ('Abfahrt',[-6,16.12,-3.66,0,-.17])]:
+                    p.evaluate('ort86',pos)
+                    shot(name)
+                p.evaluate("""()=>{
+                  const s=zustand(),h=s.hof
+                  for(let j=0;j<200;j++)probe.step(s,{use:j===0},1/120,probe.emit)
+                  probe.render(0)
+                }""")
+                assert p.evaluate("zustand().hof.fahrt84?.art==='seil'")
+                shot('Seilfahrt')
+                p.evaluate("""()=>{
+                  const s=zustand()
+                  for(let j=0;j<450;j++)probe.step(s,{},1/120,probe.emit)
+                  ort86([5.35,12.26,4,1.57,0])
+                  probe.step(s,{use:true},1/120,probe.emit)
+                  probe.render(0)
+                }""")
+                wait("zustand().hof.shop==='pult'")
+                p.select_option('#hofKurs86','1')
+                click('acTaste')
+                assert p.evaluate("zustand().hof.luft.x===-86")
+                press('l')
+                click('hofKommando85')
+                p.locator('.schaltfeld86 summary').nth(1).click()
+                click('hofMerken86')
+                click('hofZiel486')
+                assert p.evaluate("zustand().hof.luft.x===0")
+                click('hofAnflug86')
+                assert p.evaluate("zustand().hof.luft.x===-86")
+                click('hofAuto86')
+                shot('Luftziele')
+                click('hofKarteZu')
+                p.evaluate("""()=>{const h=zustand().hof;h.hp=2400;h.luft.x=0;h.luft.z=7;probe.render(0)}""")
+                shot('Alarm86')
+                p.evaluate("""()=>{
+                  const s=zustand(),h=s.hof
+                  h.hp=0;h.phase='niederlage';h.ursache='Funkaggregat zerstört'
+                  s.mode='report';probe.report()
+                }""")
+                assert p.locator('#hofEnde.zerstoert86 .bruch86').is_visible()
+                shot('Kernbruch')
                 raise SystemExit(0)
             if '--zentrale' in argv:
                 p.evaluate("""async()=>{
@@ -430,8 +588,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                   const s=zustand(),h=s.hof
                   const {bedarfKaufen}=await import('./werkhof-bedarf.js')
                   const {buche}=await import('./werkhof-kasse.js')
-                  buche(h,120000,'Probekonto','welle')
-                  h.fertig=40;h.bis=h.zeit+120
+                  buche(h,190000,'Probekonto','welle')
+                  h.fertig=65;h.bis=h.zeit+120
                   window.aussicht=(x,z,y,yaw,pitch)=>{
                    Object.assign(s.p,{x,z,y,yaw,pitch,ground:true})
                    probe.render(0)
@@ -448,7 +606,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                    probe.render(0)
                   }
                 }""")
-                for level,hp in enumerate([1000,1300,1700,2200,3000,4000,5500,7500,10000,15000],1):
+                for level,hp in enumerate([1000,1300,1700,2200,3000,4000,5500,7500,10000,15000,20000,30000],1):
                     p.evaluate('i=>ausbau(i)',level)
                     assert p.evaluate('zustand().hof.maxHp')==hp
                     assert p.locator('#hofMonitor83').is_visible()
@@ -725,14 +883,24 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             wait("zustand().hof.shop==='schrank'")
             p.fill('#sortiment input[type=search]','FAMAS');shot('FAMAS-Kauf');click('hofKauf')
             press('Escape');wait('!zustand().hof.shop')
-            p.wait_for_timeout(1300)
-            assert p.evaluate("zustand().w.slots[zustand().w.slot].id==='famas'")
-            press('b');p.wait_for_timeout(700)
-            p.mouse.down();p.wait_for_timeout(320);p.mouse.up();p.wait_for_timeout(380)
-            assert p.evaluate("zustand().w.slots[zustand().w.slot].mag===22")
-            press('r');p.wait_for_timeout(250);shot('FAMAS-Laden')
-            wait("!zustand().w.reload");press('3');p.wait_for_timeout(960);assert p.evaluate("zustand().w.slot===0")
-            press('1');p.wait_for_timeout(980);assert p.evaluate("zustand().w.slots[zustand().w.slot].id==='famas'")
+            # Die Waffenuhr läuft bei langsamen Frames hinter der Wanduhr.
+            # Eingaben erst nach dem tatsächlichen Ziehen und Umschalten senden.
+            bereit="!zustand().w.outgoing&&!zustand().w.mode&&zustand().t>=zustand().w.ready"
+            famas="zustand().w.slots[zustand().w.slot]"
+            wait(bereit+"&&"+famas+".id==='famas'")
+            assert p.evaluate(famas+".mag===25")
+            press('b')
+            wait(bereit+"&&"+famas+".fireMode==='burst'")
+            p.mouse.down()
+            try:
+                wait(famas+".mag<25")
+            finally:
+                p.mouse.up()
+            wait("!zustand().w.burst&&"+famas+".mag<=22")
+            assert p.evaluate(famas+".mag===22")
+            press('r');wait("!!zustand().w.reload");shot('FAMAS-Laden')
+            wait("!zustand().w.reload");press('3');wait(bereit+"&&zustand().w.slot===0")
+            press('1');wait(bereit+"&&"+famas+".id==='famas'")
             press('u');wait("zustand().mode==='montage'");shot('FAMAS-Werkstatt');press('Escape')
             wait("zustand().mode==='play'")
             press('p');click('home')

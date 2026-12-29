@@ -1,3 +1,4 @@
+import {rabatt86} from './werkhof-felder85.js'
 // Die Baukarte, Kaufprüfung, Vorschau und Simulation arbeiten mit demselben
 // Radius. Zeit ist der Abstand zwischen zwei verbrauchten Ladungen.
 export const posten84={
@@ -8,7 +9,7 @@ export const posten84={
  rakete:{name:'Raketenstellung',zeichen:'V',preis:3600,radius:85,vorrat:6,einheit:'Raketen',limit:2,takt:3.8,
   info:'Bekämpft sichtbare Bodenfahrzeuge ab acht Metern. Die Rakete kann auf Deckung treffen. Benötigt Strom.'},
  claymore:{name:'Claymore',zeichen:'C',preis:340,radius:7,vorrat:1,einheit:'Ladung',limit:6,
-  info:'Löst im markierten 90°-Sektor einmal aus. Wirkt nur vor der Mine. Neue Ladung über Auffüllen.'},
+  info:'Löst im markierten 90°-Sektor vor der Mine eine Ladung aus. Jede Stufe bringt eine weitere Ladung.'},
  zaun:{name:'Elektrischer Zaun',zeichen:'Z',preis:880,radius:1.25,vorrat:24,einheit:'Impulse',takt:1.1,
   info:'Bremst und betäubt alle Gegner, die den Draht berühren. Benötigt Strom.'},
  schiebetor:{name:'Gepanzertes Schiebetor',zeichen:'I',preis:1250,radius:1.1,vorrat:360,einheit:'Halt',höhe:2.15,limit:5,
@@ -23,7 +24,7 @@ export const posten84={
   info:'Beleuchtet nachts eine breite Front und markiert dort sichtbare Gegner und Fahrzeuge. Benötigt Strom.'}
 }
 
-export const neupreis=(h,m)=>h.rabatt84?Math.ceil(m.preis*85/100):m.preis
+export const neupreis=(h,m)=>h.rabatt84?Math.ceil(m.preis*(100-(h.kauf86||rabatt86(h)))/100):m.preis
 // Richtungsabhängige Berührung statt eines Kreises um die Mitte des Tors.
 export function sperrbereich(b,p,r=.42){
  if(Math.abs(b.y-p.y)>.6)return false

@@ -90,7 +90,7 @@ function suchen(s,e,emit){
   case 'rueckeroberer':{
    const r=bezirke84.find(r=>r.k===e.front[0])
    if(r&&imBesitz(h,r)&&dist(e,r)<9.7&&Math.abs(e.y)<.4&&clear(s,eyes(e),r,.2)){
-    beginnen(s,e,emit,r,18,'Rückeroberung · '+r.name)
+    beginnen(s,e,emit,r,45,'Rückeroberung · '+r.name)
    }
    break
   }
@@ -200,7 +200,7 @@ export function taktik85(s,e,dt,emit,hurt){
  const q=e.aktion85
  if(!q)return false
  const z=q.ziel
- if(e.typ==='rueckeroberer'&&(!imBesitz(s.hof,z)||dist(e,z)>=10||dist(s.p,z)<9&&Math.abs(s.p.y)<2)||
+ if(e.typ==='rueckeroberer'&&(!imBesitz(s.hof,z)||dist(e,z)>=10||dist(s.p,z)<=12&&Math.abs(s.p.y)<2&&clear(s,eyes(s.p),z,.2))||
     e.typ==='operator'&&!q.drohnen.some((a,i)=>i>=q.index&&drohnensicht(s,e,a,eyes(z)))||
     e.typ==='beobachter'&&!zielkontakt(s,e,60)||
     e.typ==='bastionsschild'&&(!e.shield||!zielkontakt(s,e,2.6))||

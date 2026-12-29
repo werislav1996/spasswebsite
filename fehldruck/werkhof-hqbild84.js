@@ -1,8 +1,9 @@
+import {komplex86} from './werkhof-komplex86.js'
 // Bewegliche Baugruppen benutzen die gleichen Achsen und Schaltkreise
 // wie die Sperren. Alle Einzelteile bleiben instanziert.
 import {kommandobild85} from './werkhof-kommandobild85.js'
 import {werkhof,hqHoehe} from './werkhof-plan.js'
-import {lift84,leiter84,sperren84,schutzdeck84,flugort85} from './werkhof-hqbau84.js'
+import {haustore86,lift84,leiter84,sperren84,schutzdeck84,flugort85} from './werkhof-hqbau84.js'
 import {black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
 
 const P=Math.PI,R=P/2,gelb=0xffb53e,gruen=0x8efcab,blau=0x315b69,oliv=0x47645b
@@ -32,7 +33,7 @@ function untergeschoss(k){
     for(const a of [-1,1])box(u+a*.33,y,z+.66,.101,1.36,.062,steel,6)
     box(u,y+.37,z+.67,.405,.13,.051,gelb,12)
    }
-   sign('MUNITION   /   F',x,y+1.1,z+.57,2.5,.36,0,white,oliv)
+   sign('MUNITION',x,y+1.1,z+.57,2.5,.36,0,white,oliv)
   }else if(art==='werkbank84'){
    box(x,y,z,w,h,d,blau,6);box(x,y+.47,z,w+.08,.145,d+.06,steel,6)
    for(let i=0;i<4;i++)box(x,y+i*.16-.3,z-.65,2.6,.043,.047,light,6)
@@ -121,10 +122,10 @@ function schacht(k){
  }
 }
 function torbild(k){
- return sperren84.map(t=>{
-  const oben=t.treppe?t.y:t.y+2.59
+ return haustore86.map(t=>{
+  const oben=t.treppe?t.y:t.y+(t.ug?2.91:2.59)
   const g=k.begin(t.x,oben,t.z)
-  for(const b of teile)if(b.tor84===t.id){
+  for(const b of teile)if(b.tor84===t.id&&b.laden86===undefined){
    const {x,y,z,h,w,d}=b,quer=w>d,n=Math.ceil(h/.305)
    for(let i=0;i<n;i++){
     const v=y+h*((i+.5)/n-.5),farbe=i===0||i===n-1?gelb:i%2?slate:steel
@@ -234,7 +235,7 @@ function aufklaerer(k){
 export function hqBild84(k){
  untergeschoss(k)
  const defekte=sicherungen(k),fahrt=schacht(k),tore=torbild(k)
- const stufen=[6,7,8].map(n=>ausbau(k,n)),flug=aufklaerer(k),zentrale=kommandobild85(k)
+ const stufen=[6,7,8].map(n=>ausbau(k,n)),flug=aufklaerer(k),zentrale=kommandobild85(k),komplex=komplex86(k)
  const kern=k.begin()
  for(let i=-2;i<=2;i++)k.box(1.64,8.9,7+i*.51,.046,.612,.161,gruen,12)
  k.end()
@@ -245,6 +246,7 @@ export function hqBild84(k){
   const h=s.hof,t=h.zeit
   fahrt(s)
   zentrale(s,opt,stufe,v)
+  komplex(s,opt,stufe,v)
   for(let i=0;i<3;i++){
    const g=stufen[i]
    g.visible=stufe>=i+6
@@ -265,9 +267,9 @@ export function hqBild84(k){
   for(const {t:tor,g,bruch} of tore){
    const halt=h.quartier84?.tore?.[tor.id]||0
    const u=opt.motion?1:clip((t-(h.antrieb84?.[tor.id]??-1))/.47)
-   g.visible=stufe>=6&&halt>=0&&(halt>0||u<1)
+   g.visible=stufe>=(tor.ug?11:6)&&halt>=0&&(halt>0||u<1)
    g.scale.y=Math.max(.007,halt>0?u:1-u)
-   bruch.visible=stufe>=6&&halt<0
+   bruch.visible=stufe>=(tor.ug?11:6)&&halt<0
   }
   flug(h,opt,stufe)
   kern.visible=stufe>=8&&!h.quartier84?.reserve

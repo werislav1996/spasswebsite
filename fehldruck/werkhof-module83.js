@@ -1,3 +1,7 @@
+import {ausbau86} from './werkhof-felder85.js'
+import {posten86,rang86,grad86,strom86} from './werkhof-posten86.js'
+import {abwehr86,dienste86} from './werkhof-abwehr86.js'
+import {schaden86,wagen86} from './werkhof-treffer86.js'
 // Alle stationären Aktionen werden in der Spielsimulation ausgeführt,
 // unabhängig von Sichtweite, Luftkamera und rendernden Bildern.
 import {aktiv85,deckungTon85,posten85} from './werkhof-posten85.js'
@@ -6,8 +10,7 @@ import {abwehr84,raketenSchritt84} from './werkhof-abwehr84.js'
 import {deckungNeu,module82} from './werkhof-basis82.js'
 import {aussenOrt} from './werkhof-aussen83.js'
 import {wetterlage} from './werkhof-wetter82.js'
-import {active,injure} from './combat.js'
-import {wagenTreffer} from './werkhof-fahrzeuge.js'
+import {active} from './combat.js'
 import {blastDamage} from './environment.js'
 import {clear,dist,len,angle,face,eyes,sound,wall,smokeFree} from './space.js'
 import {maxReserve,current,variantFor} from './weapons.js'
@@ -52,7 +55,7 @@ function nachschub(s,b,emit){
  if(b.art==='sani'){
   const n=Math.min(10,100-p.hp,b.rest)
   if(n<=0)return
-  p.hp+=n;b.rest-=n;b.zeit=1
+  p.hp+=n;b.rest-=Math.ceil(n);b.zeit=1
   sound(emit,'hofSanitaet',b)
   melden(s.hof,'Station · +'+n+' Gesundheit')
  }else{
@@ -82,7 +85,8 @@ function aufklären(s,b,emit){
    const end=mitte(e)
    if(Math.abs(angle(face(b,e)-richtung))>(licht?Math.PI/2:Math.PI/3)||!clear(s,pos,end)||!smokeFree(s,pos,end))continue
   }
-  if(d<nah){nah=d;ziel=e}
+  const rang=rang86(b,e,d)
+  if(rang<nah){nah=rang;ziel=e}
   anzahl++
   if(!licht)e.markiert83=h.zeit+3
  }
@@ -106,31 +110,31 @@ function aufklären(s,b,emit){
 
 function flak(s,b,emit){
  const pos=ort(b,1.44)
- let ziel,end,abstand=module82.flak.radius
+ let ziel,end,wert=Infinity
  function prüfe(e,p){
-  const d=len(pos,p)
-  if(d>abstand||!clear(s,pos,p,.03,false,e.box?e.id:null)||!smokeFree(s,pos,p))return
-  ziel=e;end=p;abstand=d
+  const d=len(pos,p),rang=rang86(b,e,d)
+  if(d>module82.flak.radius||rang>=wert||!clear(s,pos,p,.03,false,e.box?e.id:null)||!smokeFree(s,pos,p))return
+  ziel=e;end=p;wert=rang
  }
  for(const v of s.hof.wagen)if(v.hp>0&&v.front==='Luft')prüfe(v,ort(v,1.1))
- if(!ziel)for(const e of s.enemies)if(e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85&&active(s,e))prüfe(e,mitte(e))
+ if(!ziel||b.prio86)for(const e of s.enemies)if(e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85&&active(s,e))prüfe(e,mitte(e))
  if(!ziel)return
  ausrichten(b,pos,end)
  b.rest--;b.zeit=.24
  sound(emit,'hofFlak',pos)
  emit({type:'hostile',id:'steinwaechter',pos,end,time:s.t})
- if(ziel.box)wagenTreffer(s,ziel.id,48,'m2',end,emit)
- else injure(s,ziel,54,end,'m2',emit,{owner:'player',direct:true,source:pos,hofWaffe:'m2'})
+ if(ziel.box)wagen86(b,s,ziel.id,48,'m2',end,emit)
+ else schaden86(b,s,ziel,54,end,'m2',emit,{owner:'player',direct:true,source:pos,hofWaffe:'m2'})
 }
 
 function granate(s,b,emit){
  const pos=ort(b,1.18)
- let ziel,abstand=module82.granat.radius
+ let ziel,abstand,wert=Infinity
  for(const e of s.enemies){
   if(!active(s,e)||e.hang83&&!e.hang83.einstieg84&&!e.hang83.schwimmen85)continue
-  const end=mitte(e),d=len(pos,end)
-  if(d<7||d>abstand||!clear(s,pos,end)||!smokeFree(s,pos,end))continue
-  ziel=e;abstand=d
+  const end=mitte(e),d=len(pos,end),rang=rang86(b,e,d)
+  if(d<7||d>module82.granat.radius||rang>=wert||!clear(s,pos,end)||!smokeFree(s,pos,end))continue
+  ziel=e;abstand=d;wert=rang
  }
  if(!ziel)return
  const end=mitte(ziel),t=abstand/38
@@ -140,11 +144,12 @@ function granate(s,b,emit){
  b.yaw=face(pos,end);b.pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
  b.rest--;b.zeit=2.2
  const flug=s.hof.granaten83??=[]
- flug.push({pos,v,rest:t})
+ flug.push({pos,v,rest:t,b})
  sound(emit,'hofGranate',pos)
 }
 
-function einschlag(s,pos,emit){
+function einschlag(s,pos,emit,b){
+ const quelle=b.art==='salve'?'posten_salve':'grenade'
  emit({type:'boom',pos,klasse:3,id:'grenade',ball:2.7})
  sound(emit,'explode',pos)
  for(const e of s.enemies){
@@ -152,7 +157,7 @@ function einschlag(s,pos,emit){
   const at=mitte(e),d=len(pos,at)
   if(d>=4||!clear(s,pos,at))continue
   const druck=Math.ceil(175*(1-d/4))
-  injure(s,e,druck,at,'grenade',emit,{owner:'player',source:pos,environment:true,explosive:true,druck,impuls:druck/220,hofWaffe:'grenade'})
+  schaden86(b,s,e,druck,at,'grenade',emit,{owner:'player',source:pos,environment:true,explosive:true,druck,impuls:druck/220,hofWaffe:quelle})
  }
  blastDamage(s,pos,emit,4)
 }
@@ -166,8 +171,8 @@ function fliegen(s,dt,emit){
   a.pos=q.at;a.rest-=t;v.y-=9.81*t
   if(a.rest<=0||q.body){
    g.splice(i,1)
-   if(q.body?.fahrzeug)wagenTreffer(s,q.body.fahrzeug,92,'grenade',a.pos,emit)
-   einschlag(s,a.pos,emit)
+   if(q.body?.fahrzeug)wagen86(a.b,s,q.body.fahrzeug,92,'grenade',a.pos,emit,null,false,a.b.art==='salve'?'posten_salve':'grenade')
+   einschlag(s,a.pos,emit,a.b)
   }
  }
 }
@@ -176,6 +181,7 @@ function fliegen(s,dt,emit){
 // Ein leeres Zielgebiet kostet weder Stromladungen noch Munition.
 export function modulAktion(s,b,emit){
  b.zeit=.23
+ if(Object.hasOwn(posten86,b.art))return abwehr86(s,b,emit)
  if(Object.hasOwn(posten85,b.art))return abwehr85(s,b,emit)
  switch(b.art){
   case 'munition':case 'sani':nachschub(s,b,emit);break
@@ -189,12 +195,14 @@ export function modulAktion(s,b,emit){
 const strombedarf=new Set(['kamera','licht','melder','granat','flak','wache','turm','flamme','rakete','reparatur','foerderer','flutlicht','koeder','zaun',
  'schrot','praezision','minigun','moerser','abfang','werkstatt','radar','bunker'])
 export function ausserBetrieb(h,b){
- return !aktiv85(h,b)||b.ausBis83>h.zeit||h.dunkel83&&strombedarf.has(b.art)
+ return !aktiv85(h,b)||b.ausBis83>h.zeit||!strom86(h,b)&&(strombedarf.has(b.art)||!!posten86[b.art]?.strom)
 }
 export function netzSchritt(s,dt,emit){
  const h=s.hof,v=h.versorgung
  if(h.montage83&&!h.montage83.gespielt){
+  const b=h.montage83.teil
   sound(emit,'hofAufbau')
+  if(b&&posten86[b.art]?.höhe)sound(emit,'hof'+b.art[0].toUpperCase()+b.art.slice(1)+'86',b)
   h.montage83.gespielt=true
  }
  if(h.phase!=='welle'){
@@ -205,22 +213,25 @@ export function netzSchritt(s,dt,emit){
  const ausfall=h.plan.totalausfall85||h.netzDefekt84||[h.plan.spezial,h.plan.zweite].some(name=>name==='Stromausfall'||name==='Blackout')
  const zentral=(!h.plan.totalausfall85||h.notbetrieb85)&&h.maxHp>=3000&&!h.netzDefekt84
  const netz=ausfall&&h.gesichert83===h.welle&&aussenOrt(h).typ==='strom'
- if(h.pufferWelle84!==h.welle){h.pufferWelle84=h.welle;h.puffer84=30}
+ if(h.pufferWelle84!==h.welle){h.pufferWelle84=h.welle;h.puffer84=30+15*(ausbau86(v,2)-1)}
  const reserve=ausfall&&!zentral&&!netz&&h.umspann84&&h.puffer84>0
  const generator=ausfall&&!zentral&&!netz&&!reserve&&v.bauten?.find(b=>b.art==='generator'&&aktiv85(h,b)&&b.rest>0&&!(b.ausBis83>h.zeit))
  const vorher=h.generator83
  h.generator83=h.phase==='welle'&&generator||null
  h.strom83=!!(zentral||netz||reserve||generator)
  h.dunkel83=ausfall&&!h.strom83
+ dienste86(s,emit)
  if(h.phase!=='welle')return
  if(reserve)h.puffer84=Math.max(0,h.puffer84-dt)
  if(generator){
   const rest=generator.rest
-  generator.rest=Math.max(0,rest-dt/(h.umspann84?1.5:1))
+  generator.rest=Math.max(0,rest-dt/((h.umspann84?1.5:1)+.1*grad86(generator)))
   if(generator!==vorher||Math.ceil(rest/6)!==Math.ceil(generator.rest/6))sound(emit,'hofGenerator',generator)
  }
- if(zentral&&!h.radarDefekt84&&!(h.radar83>h.zeit)){
+ if((zentral||h.maxHp>=3000&&h.dunkel83&&strom86(h))&&!h.radarDefekt84&&!(h.radar83>h.zeit)){
   h.radar83=h.zeit+4
-  for(const e of s.enemies)if(active(s,e)&&dist(e,{x:0,z:7})<=55*(h.umspann84?1.25:1))e.markiert83=h.zeit+2
+  const verbund=h.umspann84&&v.fest86?.[2]>=3
+  for(const e of s.enemies)if(active(s,e)&&dist(e,{x:0,z:7})<=55*(verbund?1.5:h.umspann84?1.25:1))
+   e.markiert83=Math.max(e.markiert83||0,h.zeit+(verbund?3:2))
  }
 }

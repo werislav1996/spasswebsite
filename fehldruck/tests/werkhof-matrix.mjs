@@ -61,7 +61,7 @@ function abwehr(stufe,hz,dt=1/120){
   [6,6,6,1],fall)
  assert.deepEqual([h.phase,pause,h.fertig,h.welle,rest(s)],['pause',1,1,2,8],fall)
  assert.deepEqual(h.plan,plan(h.seed,2),fall)
- assert(Math.abs(h.bis-h.zeit-20)<1e-7,fall)
+ assert(Math.abs(h.bis-h.zeit-90)<1e-7,fall)
  assert.deepEqual([h.abschluss.abschuss,h.abschluss.aufgabe,h.abschluss.bonus,h.verdient,h.geld],
   [400,100,225,725,1725],fall)
  const ende={schritte,schuesse:feuer.size,sabotage:versuche.size,zeit:h.zeit,hp:s.p.hp,panzer:s.p.armor}

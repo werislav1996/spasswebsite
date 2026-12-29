@@ -1,3 +1,4 @@
+import {zielalarm86} from './werkhof-anflug86.js'
 import {flugspur83,spur83} from './werkhof-effekte83.js'
 import {blastDamage} from './environment.js'
 import {flugtempo,kamerarauch} from './swiss-adlerauge-drohnen.js'
@@ -222,6 +223,7 @@ function weiter(s,q,dt,emit){
 export function luftSchritt(s,i,dt,emit){
  const h=s.hof,a=h.luft,ac=h.systeme.ac
  if(a&&(i.cancel||i.use))endeLuft(s,emit)
+ zielalarm86(h,i,emit)
  if(h.luft&&i.reload&&!i.inputLocked){
   a.waerme=!a.waerme;sound(emit,'camera')
  }

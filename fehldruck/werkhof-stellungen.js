@@ -1,3 +1,6 @@
+import {grad86,rang86,strom86} from './werkhof-posten86.js'
+import {befehl86} from './werkhof-abwehr86.js'
+import {schaden86} from './werkhof-treffer86.js'
 import {getäuscht84} from './werkhof-abwehr84.js'
 import {sperrbereich} from './werkhof-posten84.js'
 import {brueckenAbwehr} from './werkhof-bruecken83.js'
@@ -9,7 +12,7 @@ import {active,injure} from './combat.js'
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
 import {clear,smokeFree,dist,face,sound} from './space.js'
 
-const passiv=new Set(['sack','stahl','generator','mg','draht','schiebetor','beton','hesco'])
+const passiv=new Set(['sack','stahl','generator','mg','draht','schiebetor','beton','hesco','mauer','poller','festungstor','fern'])
 const türen=Object.entries(posten),zufahrten=Object.entries(ladungen)
 const vor=(p,d,y)=>({x:p.x+d*p.dx,y,z:p.z+d*p.dz})
 const mitte=e=>({x:e.x,y:e.y+1.1-(e.duck||0),z:e.z})
@@ -58,11 +61,13 @@ export function barriere(s,e,dt,emit){
 function wache(s,p,q,seite,emit){
  const mobil=q.art==='wache'
  const pos=mobil?{x:q.x,y:q.y+1.18,z:q.z}:vor(p,.45,2.58)
- let ziel,abstand=mobil?module82.wache.radius:22
+ const radius=mobil?module82.wache.radius:22
+ let ziel,abstand,wert=Infinity
  for(const e of s.enemies){
   if(!active(s,e)||!mobil&&(e.x-pos.x)*p.dx+(e.z-pos.z)*p.dz<=0)continue
   const d=dist(pos,e)
-  if(d<abstand&&(!mobil||Math.hypot(d,e.y-q.y)<=module82.wache.radius)&&frei(s,pos,mitte(e))){ziel=e;abstand=d}
+  const rang=rang86(q,e,d)
+  if(d<radius&&rang<wert&&(!mobil||Math.hypot(d,e.y-q.y)<=module82.wache.radius)&&frei(s,pos,mitte(e))){ziel=e;abstand=d;wert=rang}
  }
  // Auch erfolglose Suchen drosseln, besonders bei drei aktiven Türen.
  if(!ziel){q.zeit=.16;return}
@@ -71,7 +76,7 @@ function wache(s,p,q,seite,emit){
  if(mobil)q.rest--
  else q.schuss--
  emit({type:'hostile',id:'steinwaechter',pos,end,time:s.t})
- injure(s,ziel,30,end,'steinwaechter',emit,{owner:'player',source:pos,direct:true,hofWaffe:'steinwaechter'})
+ schaden86(mobil?q:null,s,ziel,30,end,'steinwaechter',emit,{owner:'player',source:pos,direct:true,hofWaffe:'steinwaechter'})
  if(!(mobil?q.rest:q.schuss))meldung(s.hof,mobil?'Dreibein-MG leer':'Steinwächter '+seite+' leer')
 }
 
@@ -142,7 +147,9 @@ export function versorgungSchritt(s,dt,emit){
  }
  if(h.phase!=='welle')return
  if(v.bauten?.length)for(const b of v.bauten){
-  b.zeit=Math.max(0,b.zeit-dt)
+  // Höhere Stufen verkürzen die Zielsuche, Kühlung und Serviceintervalle.
+  // Ein Kommandobunker wirkt nur einmal, auch bei überlappenden Radien.
+  b.zeit=Math.max(0,b.zeit-dt*(1+.1*grad86(b)+(befehl86(h,b)?.2:0)))
   if(!b.rest||b.zeit||ausserBetrieb(h,b))continue
   if(b.art==='sensor')blitz(s,b,emit)
   else if(b.art==='wache')wache(s,b,b,null,emit)
@@ -152,7 +159,7 @@ export function versorgungSchritt(s,dt,emit){
   const q=v.posten[seite]
   if(q.mine)mine(s,p,q,seite,emit)
   q.zeit=Math.max(0,q.zeit-dt)
-  if(q.schuss&&!q.zeit&&!h.dunkel83)wache(s,p,q,seite,emit)
+  if(q.schuss&&!q.zeit&&strom86(h))wache(s,p,q,seite,emit)
  }
  for(const [seite,p] of zufahrten)if(v.ladungen[seite])fahrbahn(s,seite,p,emit)
 }
