@@ -98,6 +98,7 @@ export function gangGueltig(e){
      typeof f.boden!=='boolean'||typeof f.flach!=='boolean'||typeof f.stufe!=='boolean'||Math.abs(f.roll)>2)return false
   const q=f.schwung
   if(f.boden)return q===null
+  if(q?.sprint!==undefined&&(!q.sprint||!zahlen(q.sprint,'x z')||Math.hypot(q.sprint.x,q.sprint.z)>1.5))return false
   return !f.flach&&!!q&&zahlen(q,'vonX vonY vonZ vonWinkel vonRoll x y z yaw hub lauf dauer zeit probe')&&
    nah(q.x,q.y,q.z)&&nah(q.vonX,q.vonY,q.vonZ)&&q.dauer>0&&q.dauer<1&&q.zeit>=0&&q.zeit<=q.dauer&&
    Number.isInteger(q.probe)&&q.probe>=0&&q.probe<=3&&typeof q.eigen==='boolean'&&typeof q.stufe==='boolean'

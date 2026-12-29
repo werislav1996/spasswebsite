@@ -178,8 +178,13 @@ if(!referenz){
   console.log('Zugriffe auf den Bodenindex je Landung, frei / Zarge',flach,abfragen)
  }finally{m.boden=boden}
  const terminal=start(2)
- for(const p of karte(terminal.op).podeste){
-  for(const y of [6,p.y])nahe(tritt(terminal,{...p,y},p.x,p.z).y,y)
+ // Auch die neuen Nebenräume liegen im Bodenindex. Nur die vier
+ // erhöhten Treppenpodeste haben die zweite Gehfläche sechs Meter hoch.
+ const flächen=karte(terminal.op).podeste,podeste=flächen.filter(p=>p.y>6)
+ assert.equal(podeste.length,4)
+ for(const p of flächen)nahe(tritt(terminal,p,p.x,p.z).y,p.y)
+ for(const p of podeste){
+  nahe(tritt(terminal,{...p,y:6},p.x,p.z).y,6)
   const seite=p.x<-113?1:-1,e={...p,x:p.x+seite*1.07}
   const x=e.x+seite*.72
   nahe(floorAt(x,p.z,p.y,terminal),6)

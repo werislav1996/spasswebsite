@@ -140,6 +140,45 @@ function plan(s,e,g,f,q,v,x,z,art){
  q.x=p.x;q.y=p.y;q.z=p.z;q.stufe=p.stufe
  q.yaw=g.becken+dreh-.085*f.side-.21*x
 }
+// Beim Sprint ist die Schwungzeit länger als ein einzelner Schritt.
+// Der belastete Fuss bleibt in Weltkoordinaten. Der freie Schuh folgt
+// dem Becken, damit der Läufer seine Landepunkte nicht überholt.
+function sprint(s,e,g,dt,v,x,z,emit){
+ const takt=clamp(.222-.012*(v-4.5)+g.rhythmus*.007,.172,.224)
+ const [a,b]=g.fuesse
+ for(const f of [g.fuesse[g.naechster],g.fuesse[1-g.naechster]]){
+  const partner=f===a?b:a
+  const hinten=(e.x-f.x)*g.dx+(e.z-f.z)*g.dz
+  if(f.boden&&hinten<.26&&dist(f,e)<.42&&(!partner.boden||f!==g.fuesse[g.naechster])){
+   abrollen(f,dt,hinten>.055,z)
+   continue
+  }
+  if(!f.schwung?.sprint){
+   const q=partner.schwung
+   const rest=q?Math.max(0,q.dauer-q.zeit):0
+   const dauer=q?rest+takt:.62*takt
+   abheben(f,Math.min(dauer,2.55/v),.166,1,true)
+   f.schwung.sprint={x:f.x-e.x+v*dt*g.dx,z:f.z-e.z+v*dt*g.dz}
+   g.naechster=partner===a?0:1
+  }
+  const q=f.schwung
+  q.zeit=Math.min(q.zeit+dt,q.dauer)
+  const u=q.zeit/q.dauer,k=weich(u),bogen=16*u*u*(1-u)*(1-u)
+  const vor=.251-.038*f.side*z
+  const p=grund(e,g,f,{x:g.dx*vor,z:g.dz*vor},x)
+  const schwung=-.096*Math.sin(2*Math.PI*u)
+  f.x=e.x+(1-k)*q.sprint.x+k*(p.x-e.x)+g.dx*schwung
+  f.z=e.z+(1-k)*q.sprint.z+k*(p.z-e.z)+g.dz*schwung
+  f.yaw+=clamp(angle(g.becken-.085*f.side-f.yaw),-dt*12,dt*12)
+  f.roll=q.vonRoll*(1-k)+z*(.91-.65*u)*bogen
+  f.y=e.y+(q.vonY-e.y)*(1-k)+q.hub*bogen+.1575*Math.abs(Math.sin(f.roll))
+  if(u===1){
+   const ziel=tritt(s,e,p.x,p.z,e.y)
+   Object.assign(f,ziel);Object.assign(q,ziel)
+   aufsetzen(s,e,g,f,q,emit)
+  }
+ }
+}
 function flug(s,e,g,f,dt,v,x,z,art,emit){
  const q=f.schwung
  const vorher=q.zeit/q.dauer
@@ -327,6 +366,17 @@ function takt(s,e,g,dt,emit){
   for(const f of g.fuesse)if(f.schwung&&f.schwung.zeit<.84*f.schwung.dauer){
    f.schwung.probe=0
   }
+ }
+ // Die schnelle Flugphase endet vor Treppen und beim Abbremsen.
+ if(v>4.45&&!art.berg){
+  sprint(s,e,g,dt,v,x,z,emit)
+  becken(e,g,dt,art,v,limp)
+  return
+ }
+ for(const f of g.fuesse)if(f.schwung?.sprint){
+  const zeit=clamp(f.schwung.dauer-f.schwung.zeit,.055,.133)
+  abheben(f,zeit,.046,art.lauf,geht)
+  g.warten=0
  }
  let nr=geht?g.naechster:umsetzen(e,g)
  if(nr>=0){

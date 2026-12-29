@@ -245,10 +245,14 @@ if(!referenz){
  const kloten=stopps.filter(q=>q.posten.startsWith('swiss02/')).map(q=>[q.posten,q.k])
  assert.deepEqual(kloten,[['swiss02/A/1',845],['swiss02/D/25',1180],['swiss02/E/31',1206],
   ['swiss02/D/24',1312],['swiss02/D/25',1312],['swiss02/B/6',1326],['swiss02/A/1',1420]])
- assert.deepEqual(bericht.start.map(q=>q.stopps),[9,7,3,3,1,0,9,7,2,2,4,6])
+ // Auf dem Kartenstand 2882f787 halten C/14 und C/15 gleichzeitig.
+ // Zusätzlich zu der Anzahl die vier unveränderten Takte prüfen.
+ assert.deepEqual(stopps.filter(q=>q.posten.startsWith('swiss10/')).map(q=>[q.posten,q.k]),
+  [['swiss10/C/14',820],['swiss10/C/15',820],['swiss10/A/3',1270],['swiss10/C/14',1359]])
+ assert.deepEqual(bericht.start.map(q=>q.stopps),[9,7,3,3,1,0,9,7,2,4,4,6])
 }
-assert.equal(aufrecht.anzahl,referenz?43:52)
-assert.equal(alle.anzahl,referenz?44:53)
+assert.equal(aufrecht.anzahl,referenz?43:54)
+assert.equal(alle.anzahl,referenz?44:55)
 assert(stopps.every(q=>q.bewegung&&Number.isFinite(q.danach)))
 assert(Math.abs(kueche.meter-1.141)<.001)
 const phasen=bericht.kontakte.flatMap(q=>q.phasen)

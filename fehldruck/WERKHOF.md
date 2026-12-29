@@ -55,6 +55,10 @@ AC-130 und Predator stehen schon vor der ersten Welle zur Verfügung. Du kannst 
 
 Im Arsenal führen die Aktionen direkt zur 3D-Werkstatt und zum Schiessstand. Im Schrank siehst du den Preis, die passenden Plätze und die vorhandene Ausrüstung. Wenn du einen belegten Platz ersetzen möchtest, bestätigst du den Tausch gesondert. Auffüllen erhält alle Anbauten. Neue Modelle erhältst du in der Serienausstattung oder mit deinem bestätigten Umbau.
 
+## Sprint und Bodenkontakt
+
+Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie Fuss folgt während der Flugphase der Körperbewegung. Nur der belastete Schuh bleibt am Boden verankert. Die Landung wird mit der Geländeprüfung gesetzt. Beim Abbremsen und auf Treppen übernimmt wieder die Schrittplanung für kurze Wege. Der Anmarsch bleibt bei 7,65 m/s im äusseren Ring und 5,1 m/s auf den Zufahrten. `tests/werkhof-sprint.mjs` vergleicht die gezeichneten Sohlen mit den gesetzten Fusspositionen bei 30, 60 und 120 Hz.
+
 ## Wege durch den erweiterten Hof
 
 **T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
@@ -144,10 +148,20 @@ Für die Proportionen dienten das [Foto von David Monniaux](https://commons.wiki
 
 ## Nachprüfung
 
+Die Speicherprobe verwendet eine verkürzte erste Welle und verlängert das Einkaufsfenster im Test. Sie prüft nach einem echten Neuladen den Helm, die verbleibenden Credits, die gewählten Regeln und die nächste Welle. Die separate Browserprobe mit `--runde` spielt die erste Welle per Eingabe durch. Die Bildprobe mit `--bilder` rendert die 3D-Szene sowie Geldanzeige, Einsatzkarte, beide Flugsysteme und Sensoren. Die Eingabeproben mit `--eingaben` überspringen die Ausgabe der 3D-Szene auf dem Software-Renderer.
+
 Im Verzeichnis `fehldruck/` ausführen. Das Spiel wird statisch ausgeliefert. Für die Browserprüfungen sind Python mit Playwright, Chromium und für `--gpu` ein lokales Chrome erforderlich.
 
 ```powershell
 node tests/werkhof.mjs
+node tests/werkhof-sprint.mjs
+node tests/werkhof-stand.mjs
+node tests/werkhof-hud80.mjs
+node tests/werkhof-versorgung.mjs
+node tests/werkstatt-bank80.mjs
+python -B -X utf8 tests/werkhof-stand.py "$env:TEMP/werkhof-stand"
+python -B -X utf8 tests/werkhof-hud80.py "$env:TEMP/werkhof-hud"
+python -B -X utf8 tests/werkhof-versorgung.py "$env:TEMP/werkhof-versorgung"
 node tests/werkhof-dach.mjs
 node tests/werkhof-tore.mjs
 node tests/werkhof-ring.mjs

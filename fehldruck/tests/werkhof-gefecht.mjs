@@ -19,6 +19,7 @@ for(const n of wellen){
  h.welle=n;h.plan=plan(h.seed,n)
  Object.assign(s.p,{x:28,y:4,z:-7,ground:true})
  let max=0,slots=0,flug=0,anzahl=0,schaden=0,ausserhalb=0
+ let sprint=0
  let ersterTreffer=null,letzterTreffer=null,luecke=0
  const eintritte=[],fahrten=new Set(),start=performance.now()
  const emit=e=>{
@@ -28,6 +29,10 @@ for(const n of wellen){
  for(;anzahl<hz*210&&h.phase!=='pause'&&s.mode==='play';anzahl++){
   step(s,{guide:anzahl===0},dt,emit)
   const aktiv=s.enemies.filter(e=>active(s,e)),wagen=h.wagen.filter(v=>v.hp)
+  for(const e of aktiv)if(e.gang?.fuesse.some(f=>f.schwung?.sprint)){
+   sprint++
+   for(const f of e.gang.fuesse)assert(dist(f,e)<.82,JSON.stringify({n,t:s.t,id:e.id,typ:e.typ,delta:dist(f,e)}))
+  }
   max=Math.max(max,aktiv.length+wagen.length);slots=Math.max(slots,s.enemies.length)
   flug=Math.max(flug,s.projectiles.length+h.ladungen.length)
   if(h.phase==='welle')assert(rest(s)>=aktiv.length+wagen.length)
@@ -54,13 +59,14 @@ for(const n of wellen){
   if(aktiv.some(e=>e.ersetzt))ausserhalb++
  }
  const ms=Math.round(performance.now()-start)
- const daten={n,sekunden:+s.t.toFixed(2),max,slots,flug,schaden,ms,ankunft:eintritte.length,nachschub:h.rufe,fahrten:[...fahrten]}
+ const daten={n,sprint,sekunden:+s.t.toFixed(2),max,slots,flug,schaden,ms,ankunft:eintritte.length,nachschub:h.rufe,fahrten:[...fahrten]}
  if(vergleich){
   assert(ersterTreffer!==null)
   daten.ersterTreffer=+ersterTreffer.toFixed(2)
   daten.groessteLuecke=+luecke.toFixed(2)
  }
  console.log(JSON.stringify(daten))
+ if(n===1)assert(sprint>0)
  assert.equal(h.phase,'pause',JSON.stringify({phase:h.phase,hp:h.hp,rest:rest(s),wagen:h.wagen.map(v=>[v.typ,v.x,v.z]),aktiv:s.enemies.filter(e=>active(s,e)).map(e=>[e.typ,e.x,e.z,e.etappe,e.fest])}))
  assert.equal(h.fertig,n);assert.equal(s.stats.kills,plan(h.seed,n).menge+h.rufe)
  assert(!s.flags.bossDead&&!ausserhalb&&eintritte.every(id=>typen.includes(id)))
