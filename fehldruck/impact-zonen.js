@@ -4,7 +4,8 @@
 const kopf=['helmet','face','head'],arm=['shoulder','upperarm','forearm','hand'],bein=['thigh','knee','shin','foot']
 const lage={head:kopf,chest:['chest','vest','back'],abdomen:['abdomen','vest','back'],armL:arm,armR:arm,legL:bein,legR:bein}
 export function gueltigesDetail(h){
- return (h.detail===undefined||Object.hasOwn(lage,h.zone)&&lage[h.zone].includes(h.detail))&&
+ return (h.kopf52===undefined||h.zone==='head'&&kopfstellen52.includes(h.kopf52))&&
+  (h.detail===undefined||Object.hasOwn(lage,h.zone)&&lage[h.zone].includes(h.detail))&&
   (h.aktion===undefined||['run','cover','kneel','reload','aim'].includes(h.aktion))
 }
 export function aktion(e,t){
@@ -31,14 +32,20 @@ export function gliedkontakt(p,z,q){
  return {unten,detail}
 }
 export function trefferdetail(e,p,z,q,v,material,t){
- if(z.startsWith('arm')||z.startsWith('leg'))return gliedkontakt(p,z,q).detail
+ if(z.startsWith('arm')||z.startsWith('leg')){
+  const detail=gliedkontakt(p,z,q).detail,rest=e.impact?.schnitt52?.[z]
+  if(!rest)return detail
+  if(rest==='forearm'&&teilstueck52(z,detail))return 'upperarm'
+  if(rest==='shin'&&teilstueck52(z,detail))return 'knee'
+  return endstueck52(detail)?z.startsWith('arm')?'forearm':'shin':detail
+ }
  if(z!=='head'&&(material==='plate'||material==='belt'))return 'vest'
  if(z==='head'&&material==='visor')return 'helmet'
  // Die Normale der Brust zeigt auch im Knien und Liegen vom Rücken weg.
  const a=p.shoulderL,b=p.shoulderR,h=p.head,m=p.hip
  const x=a.x-b.x,y=a.y-b.y,l=a.z-b.z,u=h.x-m.x,w=h.y-m.y,d=h.z-m.z
  const X=y*d-l*w,Y=l*u-x*d,Z=x*w-y*u,n=Math.hypot(X,Y,Z)||1
- const qx=q.x-p[z].x,qy=q.y-p[z].y,qz=q.z-p[z].z
+ const ort=p[z]??m,qx=q.x-ort.x,qy=q.y-ort.y,qz=q.z-ort.z
  const vorn=(qx*X+qy*Y+qz*Z)/n
  // Bei Kontakten im Inneren der Kapsel entscheidet die Flugrichtung.
  const seite=Math.abs(vorn)>.025||!v?vorn:
@@ -47,4 +54,36 @@ export function trefferdetail(e,p,z,q,v,material,t){
  const hoehe=(qx*u+qy*w+qz*d)/(Math.hypot(u,w,d)||1)
  if(hoehe>.052&&(!e.helmetOff||e.helmAb===t))return 'helmet'
  return seite>.078?'face':'head'
+}
+
+// 5.2 · Ein fehlendes Glied bleibt für Dienst und Inventar unbrauchbar.
+// Die genauere Trennstelle steuert ausschliesslich Restkörper und Fundteil.
+const distaleTeile={arm:['hand','forearm'],leg:['foot','shin']}
+export const endstueck52=d=>d==='hand'||d==='foot'
+export const teilstueck52=(zone,detail)=>distaleTeile[zone.slice(0,3)]?.includes(detail)===true
+export function schnitt52(w,zone,detail){
+ w.missing[zone]=true
+ w.damage[zone]=Math.max(100,w.damage[zone])
+ if(teilstueck52(zone,detail))(w.schnitt52??={})[zone]=detail
+}
+export const kopfstellen52=['visier','kinn','wange','schlaefe','scheitel','hinten']
+// Die lokale Hochachse und die Ebene durch die Schultern bleiben auch bei
+// einem auf der Seite liegenden Ziel stabil. Bei innen startenden Projektilen
+// dient die Gegenrichtung als Ersatz für den Eintrittspunkt.
+export function kopfkontakt52(p,q,v,material){
+ if(material==='visor')return 'visier'
+ const h=p.head,m=p.hip,a=p.shoulderL,b=p.shoulderR
+ const x=a.x-b.x,y=a.y-b.y,z=a.z-b.z,u=h.x-m.x,w=h.y-m.y,d=h.z-m.z
+ const X=y*d-z*w,Y=z*u-x*d,Z=x*w-y*u
+ let dx=q.x-h.x,dy=q.y-h.y,dz=q.z-h.z
+ if(v&&Math.hypot(dx,dy,dz)<.046){
+  const k=-.18/(Math.hypot(v.x,v.y,v.z)||1)
+  dx=k*v.x;dy=k*v.y;dz=k*v.z
+ }
+ const hoch=(dx*u+dy*w+dz*d)/(Math.hypot(u,w,d)||1)
+ const vor=(dx*X+dy*Y+dz*Z)/(Math.hypot(X,Y,Z)||1)
+ if(hoch>.062)return 'scheitel'
+ if(vor<-.075)return 'hinten'
+ if(hoch<-.066)return 'kinn'
+ return vor>.085?'wange':'schlaefe'
 }

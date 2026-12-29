@@ -1,9 +1,10 @@
 import {koerper,seite,glieder,regulaer,hatReserve,gehfaehig,haende,intakt} from './impact-pose.js'
 import {duty} from './dienst.js'
-import {aktion,trefferdetail,gueltigesDetail} from './impact-zonen.js'
+import {aktion,trefferdetail,gueltigesDetail,kopfkontakt52,schnitt52} from './impact-zonen.js'
 import {clear,vec,clamp,len,wall} from './space.js'
 import * as sturz from './dienst-sturz.js'
 import {profile} from './impact-profile.js'
+import {russVerlust52} from './brand.js'
 export {profile}
 
 // Lokale Belastung und Bewegung des ganzen Körpers sind getrennt.
@@ -127,6 +128,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const last=w.last={at:t,detail,point:{x:at.x,y:at.y,z:at.z},zone,dir:{x:dir.x,y:dir.y,z:dir.z},
   target:e.id,generation:e.generation||0,owner,id,load,serie,posture:o.contact?.posture||w.posture,
   material:material||(shielded?'shield':'body'),damage:amount,stress,impulse:push,lethal:!e.hp}
+ if(zone==='head')last.kopf52=w.kopf52=kopfkontakt52(pose||koerper(e,t),at,dir,material)
  if(zustandBeimTreffer)last.aktion=zustandBeimTreffer
  const direkt=direct&&!material&&!o.still&&!o.explosive&&grade>=.48&&amount>=9&&stress>=17
  if(e.hp&&direkt&&!folgekorn)aussetzen(e,w,last,t)
@@ -143,7 +145,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
    (stress>=100&&(profil.praezision||load==='slug')||
     korn&&distance<=6&&w.shot.zones[k]>=100)
   if(!cut)continue
-  w.missing[k]=true;w.damage[k]=Math.max(100,w.damage[k])
+  schnitt52(w,k,zone===k&&direct&&local<118?detail:undefined)
   // Ein abgelöster Ärmel trägt keine Flamme mehr. Ein noch wirksamer
   // Brand auf dem übrigen Stoff läuft mit demselben Takt weiter.
   if(e.burn?.tail?.anchor===k)delete e.burn.tail
@@ -151,7 +153,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
    if(e.burn.tail)e.burn={...e.burn.tail,next:e.burn.next}
    else delete e.burn
   }
-  if(e.russ?.anchor===k)delete e.russ
+  russVerlust52(e,k)
   if(e.glow?.anchor===k)delete e.glow
   sturz.abtrennen(s,e,k,dir,Math.min(9,2+push),pose)
   if(k===zone)last.sever={limb:k.startsWith('arm')?'arm':'leg',side:seite(k)}
@@ -165,7 +167,8 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const druck=o.exposure?.head>=155
  if(!e.hp&&!e.visor&&!shielded&&material!=='visor'&&material!=='shield'&&
     (druck||voll&&(o.explosive||profil?.praezision||massiv))){
-  w.missing.head=true;last.headBreak=true
+  w.missing.head=true;last.headBreak=true;russVerlust52(e,'head')
+  if(zone!=='head'&&pose)w.kopf52=kopfkontakt52(pose,pose.head,dir)
   last.kopfStufe=voll&&profil?.grosskaliber&&faktor>=.72||druck?3:
     profil?.praezision||massiv||o.druck>=35?2:1
   if(!e.helmetOff)e.helmAb=t
@@ -181,7 +184,7 @@ export function exponiert(s,e,src,reach,power,kurve){
  const p=koerper(e,s.t),exposure={},body=p.abdomen
  let visible=0,anteilig=0
  for(const [zone,anteil] of [['head',.12],['chest',.34],['abdomen',.22],['legL',.09],['legR',.09],['armL',.07],['armR',.07]]){
-  if(e.impact?.missing[zone])continue
+  if(e.impact?.missing[zone]&&!e.impact.schnitt52?.[zone])continue
   const q=p[zone],d=len(q,src)
   if(d>=reach||!clear(s,src,q,.001))continue
   exposure[zone]=Math.max(0,kurve?kurve(d):power*(1-d/reach));visible+=anteil

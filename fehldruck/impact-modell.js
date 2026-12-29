@@ -1,7 +1,8 @@
 // Die Simulation besitzt die Gelenke. Hier werden nur vorhandene Knochen,
 // Stoff und Ausrüstung auf deren Weltpositionen ausgerichtet.
 import {clamp,dist} from './space.js'
-import {koerper,hatReserve,abfangen} from './impact-pose.js'
+import {koerper,hatReserve,abfangen,entlasten52} from './impact-pose.js'
+import {endstueck52} from './impact-zonen.js'
 import {brandPanik} from './brand.js'
 import {stoffFrei,trefferStoff,grundstoff} from './impact-stoff.js'
 import {ruhePose} from './impact-gelenke.js'
@@ -53,6 +54,15 @@ function clothModel(name,shape,bake){
    hardware(shape,g,m,'pistol')
   }else if(ladeteil(name,g,shape)){
    // Bereits auf dem Gelenk aufgebaut.
+  }else if(name==='Kopfbruch'||name==='Kopfbruch trocken'){
+   // Abgestufte, abgeschlossene Bruchfläche in der kantigen Druckgrafik.
+   const farbe=name==='Kopfbruch trocken'?cloth:carmine
+   shape(g,ink,0,.026,0,.239,.08,.204,5)
+   shape(g,farbe,0,.068,0,.195,.029,.173,5)
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI*.25,k=.032+.026*(i%3)
+    shape(g,i===2||i===5?stitch:dark,.093*Math.sin(a),.069,.081*Math.cos(a),.04,k,.029,0,.19,a,.13)
+   }
   }else if(name==='Riss'){
    // Helle Fäden an einer dunklen, ausgefransten Naht. In allen
    // Darstellungsstufen lesbar, auch an einer leeren Uniformhülse.
@@ -86,7 +96,7 @@ export function montiere(r,shape,bake){
   if(type==='Saum'&&r.trocken)type='Trocken'
   let g=r.extras.get(name)
   if(g&&g.userData.vorlage!==type){
-   parent.remove(g)
+   g.parent?.remove(g)
    g=null
   }
   if(!g){
@@ -124,6 +134,48 @@ export function grundpose(r,wechsel=false){
 }
 
 // Die am Arm hängenden Waffen und Arbeitsgeräte gehören nie zum Ärmel.
+function kopie52(source,parent){
+ const bone=new T.Group()
+ parent.add(bone)
+ for(const mesh of source.children)if(mesh.isMesh){
+  const shell=mesh.clone()
+  shell.material=grundstoff(mesh)
+  shell.scale.setScalar(1)
+  bone.add(shell)
+ }
+ return bone
+}
+
+// Die Stammgruppe einer verlorenen Extremität bleibt wie in 5.1 aus.
+// Die verbleibende Uniform erhält nur ihre tatsächlich noch getragenen
+// Segmente. Beide Hälften folgen ihren eigenen Gelenken ohne neue Textur.
+function rest52(r,j,zone,teil){
+ const arm=zone.startsWith('arm'),prox=arm?j.arm:j.leg,distal=arm?j.elbow:j.knee
+ const name='Rest · '+zone,ende=endstueck52(teil)
+ let g=r.extras.get(name)
+ if(!g){
+  g=new T.Group();g.name=name;prox.parent.add(g);r.extras.set(name,g)
+  g.base=kopie52(prox,g)
+  g.bend=kopie52(distal,g.base)
+ }
+ function folgen(ziel,quelle){
+  ziel.position.copy(quelle.position)
+  ziel.quaternion.copy(quelle.quaternion)
+  const m=quelle.children.find(q=>q.isMesh)
+  if(m&&ziel.children[0]){ziel.children[0].scale.copy(m.scale);ziel.children[0].geometry=m.geometry}
+ }
+ g.visible=true
+ folgen(g.base,prox)
+ g.bend.visible=ende
+ if(ende)folgen(g.bend,distal)
+ const endeAm=ende?g.bend:g.base
+ const rand=r.extra('Restnaht · '+zone,endeAm,'Saum')
+ if(rand.parent!==endeAm)endeAm.add(rand)
+ const laenge=ende?(arm?.315:.35):(arm?.322:.39)
+ rand.position.y=-laenge*(endeAm.children[0]?.scale.y??1)+.035
+ rand.rotation.x=Math.PI
+ rand.scale.setScalar((arm?.83:.97)*(ende?.81:1))
+}
 function loseTeile(r,e,full,s,options){
  r.teilstempel=0
  if(!e.parts)return
@@ -141,26 +193,15 @@ function loseTeile(r,e,full,s,options){
   let g=r.extras.get(ident)
   if(!g){
    g=new T.Group();g.name=ident;r.root.add(g);r.extras.set(ident,g)
-   const copy=(source,parent)=>{
-    const bone=new T.Group()
-    parent.add(bone)
-    for(const mesh of source.children)if(mesh.isMesh){
-     const shell=mesh.clone()
-     shell.material=grundstoff(mesh)
-     shell.scale.setScalar(1)
-     bone.add(shell)
-    }
-    return bone
-   }
    if(helm){
-    const shell=copy(r.helm,g)
+    const shell=kopie52(r.helm,g)
     shell.position.y=-.131
-    g.shell=copy(r.mimic.helmet,shell)
+    g.shell=kopie52(r.mimic.helmet,shell)
    }else{
-    const root=copy(arm?j.arm:j.leg,g)
-    const bend=copy(arm?j.elbow:j.knee,root)
+    const root=kopie52(arm?j.arm:j.leg,g)
+    const bend=kopie52(arm?j.elbow:j.knee,root)
     bend.position.y=arm?-.322:-.39
-    g.ende=copy(arm?j.wrist:j.fuss,bend)
+    g.ende=kopie52(arm?j.wrist:j.fuss,bend)
     g.ende.position.y=arm?-.315:-.35
     g.base=root;g.bend=bend
    }
@@ -178,11 +219,16 @@ function loseTeile(r,e,full,s,options){
    }
   }else{
    const fold=(arm?-1:1)*(part.bend||0)*.5
-   g.base.position.y=(arm?.319:.379)*Math.cos(fold)
+   const teil=e.impact?.schnitt52?.[zone],ende=endstueck52(teil)
+   const laenge=arm?.315:.35
+   for(const m of g.base.children)if(m.isMesh)m.visible=!teil
+   for(const m of g.bend.children)if(m.isMesh)m.visible=!ende
+   g.base.position.y=teil?0:(arm?.319:.379)*Math.cos(fold)
+   g.bend.position.y=teil?(ende?laenge:laenge*.5):arm?-.322:-.39
    g.base.rotation.x=-fold;g.bend.rotation.x=2*fold
    const cap=r.extra('Stoffrand · '+zone,g.base,'Saum')
-   cap.position.y=arm?.068:.033
-   cap.scale.setScalar(arm?.85:1)
+   cap.position.y=teil?(ende?.042:laenge*.5-.012):arm?.068:.033
+   cap.scale.setScalar((arm?.85:1)*(ende?.64:1))
   }
  }
 }
@@ -210,6 +256,14 @@ function schaden(r,e,full){
  if(!r.head.visible){
   const g=r.extra('Halsabschluss',r.body,'Saum')
   g.position.set(0,.554,0);g.scale.set(1.21,1,1.1)
+  if(h.kopf52){
+   const k=h.kopf52,stufe=h.last?.kopfStufe||2
+   const bruch=r.extra('Kopfbruch',r.body,r.trocken?'Kopfbruch trocken':'Kopfbruch')
+   const seitlich=k==='schlaefe'||k==='wange'
+   bruch.position.set(seitlich?.029*(e.direction||1):0,.601,k==='hinten'?.043:k==='kinn'?-.041:0)
+   bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:.08,0,seitlich?.29*(e.direction||1):0)
+   bruch.scale.set(k==='kinn'?.78:1,(k==='scheitel'?1.32:1)*(stufe===3?.56:1),k==='hinten'?.66:.96)
+  }
  }
  for(const j of r.limbs){
   for(const limb of ['arm','leg']){
@@ -217,7 +271,8 @@ function schaden(r,e,full){
    const fehlt=h?.missing?.[zone]||cut?.limb===limb&&Math.sign(cut.side)===-j.side
    const verloren=full&&fehlt
    j[limb].visible=!verloren
-   if(verloren)kappe(r,j,arm)
+   if(verloren&&h?.schnitt52?.[zone])rest52(r,j,zone,h.schnitt52[zone])
+   else if(verloren)kappe(r,j,arm)
    else if(fehlt||h?.damage?.[zone]>0&&!h.spuren){
     const g=r.extra('Stoffschaden · '+zone,j[limb],'Riss')
     g.position.set(j.side*.056,arm?-.171:-.21,arm?.108:.128)
@@ -235,7 +290,7 @@ function starkVerletzt(e,t){
  // Brandreaktion aus dienst-helm, ohne die ganze Haltung zu wechseln.
  const stoss=w&&(w.flinchUntil>t||abfangen(w,t)>0)&&
   !(w.last?.zone==='head'&&w.last.damage<9&&e.kopfBis>=w.last.at)
- return abwehr(e,t)||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
+ return abwehr(e,t)||entlasten52(e,t)>0||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
   w.damage?.armL||w.damage?.armR||w.damage?.legL||w.damage?.legR)
 }
 function ausrichten(r,e,p,t,fall){
@@ -260,6 +315,12 @@ function ausrichten(r,e,p,t,fall){
    head.rotation.x+=.53*druck*Math.cos(winkel)
    head.rotation.z+=.46*druck*Math.sin(winkel)
    head.rotation.y+=druck*(.24*Math.sin(winkel)+taumeln)
+   const art=w.last.kopf52,seite=e.direction||1
+   if(art==='kinn')head.rotation.x-=.42*druck
+   else if(art==='wange')head.rotation.y+=.38*seite*druck
+   else if(art==='schlaefe')head.rotation.z+=.46*seite*druck
+   else if(art==='scheitel')head.rotation.x+=.24*druck
+   else if(art==='hinten')head.rotation.x+=.34*druck
   }else if(druck&&w.last.detail==='abdomen')head.rotation.x+=.46*druck
   else if(druck&&w.last.detail==='chest')head.rotation.x-=.23*druck
   if(!guard&&brandPanik(e,t)){
@@ -288,7 +349,7 @@ function ausrichten(r,e,p,t,fall){
   // Kette den jeweiligen Ursprung daher sofort in lokale Koordinaten bringen.
   segment(j.leg,thigh,p[leg],base)
   segment(j.knee,p[leg],p['foot'+k],base)
-  if(w?.missing?.[leg]){
+  if(w?.missing?.[leg]&&!w.schnitt52?.[leg]){
    // Reine Ersatzsilhouette. Sie hat kein zugehöriges Treffervolumen.
    j.leg.quaternion.copy(root.getWorldQuaternion(world).invert().multiply(base))
    j.leg.rotateX(-.077);j.leg.rotateZ(j.side*.068)
@@ -297,7 +358,7 @@ function ausrichten(r,e,p,t,fall){
   segment(j.arm,shoulder,p[arm],base)
   segment(j.elbow,p[arm],p['hand'+k],base)
   local(j.wrist,p['hand'+k])
-  if(w?.missing?.[arm]){
+  if(w?.missing?.[arm]&&!w.schnitt52?.[arm]){
    j.arm.rotation.set(-.13,-j.side*.04,j.side*.08)
    j.elbow.position.set(0,-.322,0);j.elbow.rotation.set(-.39,0,0)
    j.wrist.position.set(0,-.315,0)

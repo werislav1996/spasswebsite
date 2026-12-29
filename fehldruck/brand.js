@@ -18,3 +18,16 @@ export const starkerBrand=a=>a.load==='dragon'||brandstärke(a)>=3
 // Die erste Abwehrbewegung dauert auch bei Folgetreffern nur 420 ms.
 // Alte Spielstände ohne Kennzeichen behalten die bisherige Reaktion.
 export const brandPanik=(e,t)=>!!e.burn&&(e.burn.stark!==false||t-e.burn.since<.42)
+
+// Die älteste Einzelspur bleibt lesbar. Eine abgetrennte Zone nimmt
+// keine Schwärzung eines anderen, noch sichtbaren Körperteils mit.
+export function russVerlust52(e,k){
+ const r=e.russ
+ if(!r)return
+ if(r.zonen52)delete r.zonen52[k]
+ if(r.anchor!==k)return
+ let anchor,stufe=0
+ for(const [z,n] of Object.entries(r.zonen52||{}))if(n>stufe){anchor=z;stufe=n}
+ if(anchor){r.anchor=anchor;r.stufe=stufe}
+ else delete e.russ
+}

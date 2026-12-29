@@ -95,6 +95,26 @@ export function kontakt(s,a,b,r,stabil=false,emit,anprall){
  return grund
 }
 
+// Beim schnellen Überkippen kann ein Kontakt zur Seite über die
+// Tischkante gelangen, solange er noch steigt. Der Mittelpunkt liegt
+// bereits über dem Tisch, der Radius muss noch Platz erhalten.
+export function tischkontakt52(s,h,p,r,land,prall){
+ if(p.y<h.y-.008||p.y>h.y+r+.004)return land
+ if(!land){
+  const q=wall(s,{x:p.x,y:h.y+r+.031,z:p.z},unten,r+.052)
+  if(!q.body||Math.abs(q.at.y-h.y)>.01)return false
+  p.y=h.y+r
+ }
+ if(prall){
+  const v=Math.max(-p.vy,Math.hypot(p.vx,p.vz))
+  if(v>prall.speed){
+   prall.art='kante';prall.surface=h.material;prall.speed=v
+   prall.pos={x:p.x,y:h.y,z:p.z}
+  }
+ }
+ return true
+}
+
 export function hang(s,p,h,dt){
  for(const k of ['x','z']){
   const q={x:p.x,z:p.z};q[k]+=.21

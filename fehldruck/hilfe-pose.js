@@ -1,4 +1,4 @@
-import {koerper,zwischen,seite} from './impact-pose.js'
+import {koerper,zwischen,seite,entlasten52} from './impact-pose.js'
 
 // Ein Verband folgt dem versorgten Gelenk. Bei einer zweiten Versorgung
 // oder einer neuen Besetzung desselben Slots wird das Modell umgehängt.
@@ -11,7 +11,13 @@ function verband(r,e){
   parent=r.head;dy=.055;b=1.54;h=1.49
  }else{
   const j=r.limbs[z.endsWith('L')?1:0],arm=z.startsWith('arm')
-  if(e.impact?.missing[z]){
+  const schnitt=e.impact?.schnitt52?.[z]
+  if(schnitt){
+   const rest=r.extras.get('Rest · '+z),unten=schnitt==='hand'||schnitt==='foot'
+   parent=rest?.visible?(unten?rest.bend:rest.base):arm?unten?j.elbow:j.arm:unten?j.knee:j.leg
+   dy=arm?unten?-.269:-.295:unten?-.315:-.355
+   b=h=(arm?1.1:1.27)*(unten?.86:1)
+  }else if(e.impact?.missing[z]){
    // Der Stoffabschluss sitzt auf dem Rumpf, auch wenn die Beine
    // beim Ziehen oder im Liegen längst nicht mehr senkrecht stehen.
    parent=r.body
@@ -33,6 +39,8 @@ function ziel(e,t){
  const p=koerper(e,t),h=e.impact?.last,z=h?.zone||'chest'
  if(!seite(z))return p[z]
  const arm=z.startsWith('arm'),k=z.at(-1),nah=p[(arm?'shoulder':'thigh')+k],fern=p[(arm?'hand':'foot')+k]
+ const schnitt=e.impact.schnitt52?.[z]
+ if(schnitt)return schnitt==='hand'||schnitt==='foot'?zwischen(p[z],fern,.85):zwischen(nah,p[z],.91)
  if(e.impact.missing[z]||h.detail==='shoulder')return nah
  if(h.detail==='knee')return p[z]
  if(h.detail==='forearm'||h.detail==='shin')return zwischen(p[z],fern,.53)
@@ -44,6 +52,15 @@ export function hilfepose(r,e,s,t,optionen,reach){
  if(r.extra&&e.verbandAt!=null&&t>=e.verbandAt)verband(r,e)
  if(e.hp<=0||e.ko||e.resigned||e.escaped||e.board||e.schlaf)return
  const bewegung=optionen?.motion?.32:1
+ const kraft=entlasten52(e,t)
+ if(kraft){
+  r.head.rotation.x+=kraft*(e.haltenZone52.startsWith('leg')?.28:.14)
+  r.head.rotation.z+=kraft*seite(e.haltenZone52)*.135*bewegung
+ }
+ if(e.impact?.posture==='crawl'&&!e.burn){
+  r.head.rotation.x+=.092*Math.sin(t*8)*bewegung
+  r.head.rotation.y+=.11*Math.cos(t*4)*bewegung
+ }
  if(e.schreckBis>t&&!e.burn){
   const druck=Math.min(1,(e.schreckBis-t)*5)
   r.head.rotation.x+=druck*.21

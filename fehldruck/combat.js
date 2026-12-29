@@ -16,7 +16,7 @@ import {maxReserve as bergLimit} from './weapons.js'
 import {addReserve as bergen} from './munition.js'
 import {gyroWeg,gyroTempo,gyroFaktor} from './arsenal112-mechanik.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
-import {schonung} from './dienst-wunden.js'
+import {schonung,beweglichkeit52} from './dienst-wunden.js'
 import {arsenal63} from './arsenal63-profile.js'
 import {glasbruch} from './swiss-glas.js'
 import {gangStart,gangSchritt,haltepunkt,chefSchritt} from './gang.js'
@@ -374,7 +374,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  // erreichen. Kamera und Effekte verwenden dieselbe bestätigte Stelle.
  const kontaktpunkt=result?.headBreak&&zone!=='head'?pose.head:at
  const info={id,...(options.carrier?{carrier:options.carrier}:{}),...(options.folge?{folge:true}:{}),head:!!kopf,heavy,ko,boss,ruhig:!!options.ruhig,hand:options.hand,akimbo:!!options.akimbo,at:copy(kontaktpunkt),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
-  bodyZone:zone,detail:result?.detail,headBreak:!!result?.headBreak,kopfStufe:result?.kopfStufe||0,load:options.load,generation:e.generation||0,
+  bodyZone:zone,detail:result?.detail,kopf52:result?.kopf52,segment52:e.impact?.schnitt52?.[zone],headBreak:!!result?.headBreak,kopfStufe:result?.kopfStufe||0,load:options.load,generation:e.generation||0,
   explosive:!!options.explosive,thermal:!!options.thermal,brand:!!options.brand,
   abgefangen:sanft||material==='visor'||material==='shield'||material==='plate'&&!broken||options.contact?.zone==='shield',
   weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:options.velocity||vec(e.impactYaw),
@@ -1337,6 +1337,7 @@ export function order(s,e,dest,speed,dt,emit){
  const old=copy(e)
  if(e.limpUntil>s.t||angeschlagen(e,'leg'))speed=Math.min(1.67,speed*.46)
  else speed*=1-.18*schonung(e,s.t)
+ speed*=beweglichkeit52(e,s.t)
  move(s,e,dx*dt*speed,dz*dt*speed,.3)
  const delta=dist(e,old)
  e.walk=delta/dt

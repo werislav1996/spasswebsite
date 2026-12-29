@@ -1,5 +1,5 @@
 import {setAppearance,heldModel} from './actors.js'
-import {trefferStoff} from './impact-stoff.js'
+import {trefferStoff,bindenFarbe52} from './impact-stoff.js'
 import {focusLeft} from './fokus.js'
 import {clear,eyes,add,vec,clamp,dist,wall,len,machineBoxes} from './space.js'
 import {floorAt,machineProgress} from './layout.js'
@@ -174,9 +174,9 @@ export function contactStrip(renderer,scene,cast,main,audio){
    if(Math.abs(projection.x)>1.17||Math.abs(projection.y)>1.24||Math.abs(projection.z)>1)continue
    if(!clear(s,look,chest)&&!clear(s,look,{...chest,y:e.y+1.65}))continue
    // Ein Folgetreffer kann eine bereits vorhandene Stelle vergrössern.
-   // Nur die Liste kopieren, die einzelnen lokalen Einträge bleiben fest.
-   const actor={x:e.x,y:e.y,z:e.z,yaw:e.yaw,russ:e.russ,rallyAt:e.rallyAt,helmetOff:e.helmetOff}
-   if(e.impact?.spuren)actor.impact={spuren:e.impact.spuren.slice(),missing:{...e.impact.missing}}
+   // Die lokalen Wunden und der Bindenstand gehören zur früheren Pose.
+   const actor={x:e.x,y:e.y,z:e.z,yaw:e.yaw,verbandZone:e.verbandZone,verbandAt:e.verbandAt,russ:e.russ&&{...e.russ,zonen52:{...e.russ.zonen52}},rallyAt:e.rallyAt,helmetOff:e.helmetOff}
+   if(e.impact?.spuren)actor.impact={spuren:e.impact.spuren.map(q=>({...q})),missing:{...e.impact.missing},schnitt52:{...e.impact.schnitt52},kopf52:e.impact.kopf52}
    view.set(e.id,{identity:e,profile:r.profile,hand:r.weapon.parent,equipped:r.equipped||r.job?.id,actor,bones:transforms(joints(r))})
   }
   ring.push({time:s.t,view,look,world:room(s),pieces:transforms(pieces)})
@@ -221,6 +221,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
     if(grip&&grip!==r.weapon.parent)grip.add(r.weapon)
     restore(bones,seq.saved)
     trefferStoff(r,seq.before,old?.time??(seq.start-.001),opt)
+    bindenFarbe52(r,seq.before,old?.time??(seq.start-.001),opt)
     heldModel(r,{id:seq.equipped})
    }
    else cast.pose(r,at,i===2?s.t:seq.start+(i===1?.065:0),null,null,null,0,s,opt)
@@ -334,6 +335,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    if(r.weapon.parent!==hand)hand.add(r.weapon)
    restore(joints(r),present);restore(pieces,objects)
    trefferStoff(r,now,s.t,opt)
+   bindenFarbe52(r,now,s.t,opt)
    if(i<2)printMarks?.(s)
    if(effects)effects.visible=visibleFX
    renderer.setRenderTarget(previousTarget)
@@ -360,7 +362,8 @@ export function contactStrip(renderer,scene,cast,main,audio){
   strip.append(canvas)
  }
  function render(s,opt){
-  if(lastGore!==opt.gore){if(lastGore)reset();lastGore=opt.gore}
+  const stufe=opt.gore+'-'+opt.blutmenge
+  if(lastGore!==stufe){if(lastGore)reset();lastGore=stufe}
   if(opt.strip==='off'||focusLeft(s)){if(sequence||ring.length)reset();return}
   // Während des Lesens steht die Spieluhr. Bereits angeforderte GPU-Bilder
   // landen weiter in derselben Folge und erscheinen erst nach der Rückkehr.

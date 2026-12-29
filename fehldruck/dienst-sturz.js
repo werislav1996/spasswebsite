@@ -2,11 +2,13 @@ import {clamp,dist,face,len,vec,add,wall,sound,clear,ground} from './space.js'
 import {floorAt} from './layout.js'
 import {wachbetrieb} from './trainingsart.js'
 import {koerper,kapsel,volumen} from './impact-pose.js'
+import {gewicht52,vorbereiten52,bewegen52,stuetzen52,gleiten52,pruefeHalt52} from './sturz52.js'
 import {sturzart,bewegung51,fallarten51} from './sturz51.js'
+import {nachwunde52} from './impact-wunden.js'
 import {profile} from './impact-profile.js'
 import {ruhePose,gelenke,radien,mitte,ort,ruhepunkt,ruheWerte,ergaenzen} from './impact-gelenke.js'
-import {auflage,kontakt,hang} from './impact-kontakt.js'
-import {verlust51,teileStoss,pruefeTeile} from './impact-teile.js'
+import {auflage,kontakt,hang,tischkontakt52} from './impact-kontakt.js'
+import {verlust51,abtrennen,teileStoss,pruefeTeile,losesTeil52,anstossen52} from './impact-teile.js'
 export {verlust51,abtrennen,dropGun,weaponStep} from './impact-teile.js'
 export {ruhePose} from './impact-gelenke.js'
 
@@ -56,18 +58,23 @@ export function fallUebergabe(s,e,pose=koerper(e,s.t),info={}){
  feet.y=Math.max(feet.y,e.y+radien[0])
  const b=e.bodyFall={art:sturzart(s,e,pose,info,push),arc:0,yaw:e.fall??e.yaw,roll:0,fold:0,still:0,time:s.t,
   start:s.t,strength:push,air:false}
+ vorbereiten52(s,e,b,pose,info)
+ const gewicht=gewicht52(s,e)
  // Die Höhe des Treffers bestimmt das Kippen, der seitliche Hebel die
  // entgegengesetzte Drehung der Schultern. Ein liegendes Ziel rutscht.
  const twist=clamp(((at.z-pose.hip.z)*a.x-(at.x-pose.hip.x)*a.z)*push*2.7,-7,7)
  const hoehe=clamp(at.y-pose.hip.y,-.7,.92)
  const speed=low?[.83,.96,1]:limp?[1.24,.66,.34]:[.21,.73,1]
- const sprunghoehe=push>=5.85&&!low?clamp(6.86+(push-6)*.29,6.7,8.3):push*.13
+ // Sprengdruck und ein äusserer Schub können von unten heben. Der direkte Geschosstreffer
+ // schiebt nach hinten und belastet zuerst die Füsse.
+ const druck=info.explosive||info.pressure>0||!info.id&&!last
+ const sprunghoehe=push>=5.85&&!low&&druck?clamp(6.86+(push-6)*.29,6.7,8.3):push*.13
  const n=gelenke.map((name,i)=>{
   const j=i===0||i===8||i===9?0:i===1||i>=12?1:2
   const p=i===0?feet:i<=2?pose[name]:punktAufWeg(s,j===2?pose.chest:pose.hip,pose[name],radien[i])
-  const k=push*(speed[j]+(low?0:.23*(j-1)*hoehe))+
-   (j!==2||low?0:e.electricAt===e.dead?.44:e.ko?1.5:1.02)
-  const lift=sprunghoehe+(last?.dir?.y||0)*push*.46
+  const k=(push*(speed[j]+(low?0:.23*(j-1)*hoehe))+
+   (j!==2||low?0:e.electricAt===e.dead?.44:e.ko?1.5:1.02))/gewicht
+  const lift=(sprunghoehe+(last?.dir?.y||0)*push*.46)/gewicht
   return knoten(p,a.x*k+step.x*walk+twist*(p.z-pose.hip.z),
    (e.vy||0)+lift,a.z*k+step.z*walk-twist*(p.x-pose.hip.x))
  })
@@ -92,12 +99,12 @@ function distanz(a,b,lo,hi=lo,faktor=.5){
  a.x-=dx*faktor;a.y-=dy*faktor;a.z-=dz*faktor
  b.x+=dx*(1-faktor);b.y+=dy*(1-faktor);b.z+=dz*(1-faktor)
 }
-function begrenzen(n,limp,fehlt){
+function begrenzen(n,limp,fehlt,schnitt,knick=0){
  const [feet,hip,top,head,l,r]=n
  for(let i=0;i<3;i++){
-  distanz(feet,hip,.67,.805)
+  distanz(feet,hip,.67-.235*knick,.805)
   distanz(hip,top,.344,.406)
-  distanz(feet,top,limp?.75:.949,1.19)
+  distanz(feet,top,(limp?.75:.949)-.218*knick,1.19)
   if(!head)continue
   // Die Abstände an beiden Seiten des Dreiecks halten den Kopf oberhalb
   // des Schultergürtels. Die Extremitäten ziehen den Rumpf nur leicht.
@@ -108,19 +115,24 @@ function begrenzen(n,limp,fehlt){
    const shoulder=n[4+side],hand=n[6+side],foot=n[8+side],elbow=n[10+side],knee=n[12+side]
    distanz(top,shoulder,.207,.268,.05);distanz(hip,shoulder,.441,.553,.045)
    distanz(shoulder,head,.33,.451,fehlt?.head?0:.46)
-   if(!fehlt?.[side?'armR':'armL']){
+   const arm=side?'armR':'armL',leg=side?'legR':'legL'
+   if(!fehlt?.[arm]||schnitt?.[arm]==='hand'){
     distanz(shoulder,elbow,.283,.349,.07);distanz(elbow,hand,.238,.35)
     distanz(shoulder,hand,.228,.646,.046);distanz(hip,hand,.233,1.11,.03)
    }else{
     // Die Ersatzsilhouette übt keinen Zug aus und löst keine Kontakte aus.
-    Object.assign(elbow,mitte(shoulder,hip));Object.assign(hand,ort(hip))
+    if(schnitt?.[arm]==='forearm')distanz(shoulder,elbow,.283,.349,.07)
+    else Object.assign(elbow,mitte(shoulder,hip))
+    Object.assign(hand,ort(hip))
    }
-   if(!fehlt?.[side?'legR':'legL']){
+   if(!fehlt?.[leg]||schnitt?.[leg]==='foot'){
     distanz(feet,foot,.11,.295,.06)
     distanz(hip,knee,.366,.479,.05);distanz(knee,foot,.317,.433)
-    distanz(hip,foot,.616,.885,.06)
+    distanz(hip,foot,.616-.23*knick,.885,.06)
    }else{
-    Object.assign(knee,mitte(hip,feet));Object.assign(foot,ort(feet))
+    if(schnitt?.[leg]==='shin')distanz(hip,knee,.366,.479,.05)
+    else Object.assign(knee,mitte(hip,feet))
+    Object.assign(foot,ort(feet))
    }
   }
   if(!fehlt?.legL&&!fehlt?.legR){
@@ -160,7 +172,7 @@ function bodenspur(s,e,p){
 }
 function schlaf(e,b,n){
  b.rest=ruheWerte(e,n.length===3?ergaenzen(e,n):n)
- delete b.nodes;delete b.simple;delete b.stop;delete b.twist
+ delete b.nodes;delete b.simple;delete b.stop;delete b.twist;delete b.stuetz52
  b.air=false
 }
 // Bei einer zerstörten Tischplatte genügt die Prüfung derjenigen Kontakte,
@@ -173,7 +185,7 @@ function unterlage(s,e,b){
 function wecken(s,e,b){
  if(!b.nodes&&!b.simple)b.simple=[0,1,2].map(i=>knoten(ruhepunkt(e,b.rest,i)))
  b.time=b.start=s.t;b.still=0;b.landed=false;b.air=false
- delete b.support;delete b.stop;delete b.nach;delete b.prall
+ delete b.support;delete b.stop;delete b.nach;delete b.prall;delete b.stuetz52
  return b.nodes||b.simple
 }
 function alteLage(e,b){
@@ -195,31 +207,44 @@ function lokal(n,i,v,k){
 }
 export function nachstoss(s,start,v,limit,a,emit,born=s.t){
  const id=a.id,profil=profile[a.load==='slug'?'slug':id]
- if(!(limit>0)||s.duel||!wachbetrieb(s)||s.rules?.includes('friedlich')||
+ if(!(limit>0)||a.thermal||a.explosive||s.duel||!wachbetrieb(s)||s.rules?.includes('friedlich')||
    (!profil&&id!=='harpoon')||id==='javelin'||id==='hornisse'||a.load==='soft'||a.load==='explosive')return
- let ziel,zone,d=limit
+ let ziel,pose,zone,grade,teil,d=limit
  for(const e of s.enemies){
   const b=e.bodyFall
   if(e.hp||!b||e.dead<0||e.dead+.04>=born||b.nachAt>s.t-.075||e.ko||e.board||e.verschüttet||
      e.resigned||e.escaped||e.drillAbsent||e.kind==='boss')continue
+  if(e.parts){
+   const q=losesTeil52(s,e,start,v,d)
+   if(q){d=q.d;ziel=e;zone=q.key;teil=q}
+  }
   const x=e.x-start.x,y=e.y-start.y,z=e.z-start.z,t=clamp(x*v.x+y*v.y+z*v.z,0,d)
   if((x-t*v.x)**2+(y-t*v.y)**2+(z-t*v.z)**2>2.5**2)continue
   const p=ruhePose(e)||ruhePose({...e,bodyFall:{...b,rest:alteLage(e,b)}})
   volumen(p,(name,lo,hi,r)=>{
-   if(e.impact?.missing?.[name])return
    const hit=kapsel(lo,hi,r,start,v,d)
-   if(hit){d=hit.d;ziel=e;zone=name}
-  })
+   if(hit){d=hit.d;ziel=e;pose=p;zone=name;grade=hit.grade;teil=null}
+  },e.impact)
  }
  if(!ziel)return
  const at=add(start,v,d)
  if(!clear(s,start,at,.001))return
+ const weight=clamp(((profil?.stress||68)+(a.damage||0)*.45)/89,.48,3.25)
+ const ereignis={type:'nachstoss',id,target:ziel.id,generation:ziel.generation||0,at,velocity:ort(v),
+  weight,bodyZone:zone,load:a.load,dir:Math.atan2(v.x,-v.z)}
+ if(teil){
+  anstossen52(s,ziel,teil,v,weight)
+  emit({...ereignis,losesTeil52:true,detail:ziel.impact?.schnitt52?.[zone]})
+  return ziel
+ }
  const b=ziel.bodyFall
  if(!b.nodes&&!b.simple&&!b.rest)b.rest=alteLage(ziel,b)
  const n=wecken(s,ziel,b)
  b.nachAt=s.t
  const i=kontaktKnoten[zone],kern=i>=12?0:i===1?1:2
- const weight=clamp(((profil?.stress||68)+(a.damage||0)*.45)/89,.48,3.25)
+ const wunde=nachwunde52(s,ziel,pose,zone,at,v,a,grade)
+ if(wunde?.abtrennen)abtrennen(s,ziel,zone,v,weight+1.6,pose)
+ if(wunde?.helmAb)abtrennen(s,ziel,'helmet',v,weight+1.2,pose)
  b.strength=weight
  lokal(n,kern,v,weight*(kern===i?1:.57))
  lokal(n,kern===1?2:1,v,weight*.26)
@@ -227,8 +252,7 @@ export function nachstoss(s,start,v,limit,a,emit,born=s.t){
   if(n.length>3)lokal(n,i,v,weight*1.33)
   else b.nach={i,...ort(v)}
  }
- emit({type:'nachstoss',id,target:ziel.id,generation:ziel.generation||0,at,velocity:ort(v),
-  weight,bodyZone:zone,dir:Math.atan2(v.x,-v.z)})
+ emit({...ereignis,...wunde})
  return ziel
 }
 
@@ -307,14 +331,16 @@ export function bodyStep(s,e,dt,emit,allow=true){
  if(e.electricAt===e.dead&&s.t-e.dead<.115){
   b.time=s.t;b.air=false;b.arc=.026*Math.abs(Math.sin((s.t-e.dead)*108));return true
  }
- bewegung51(e,b,n,s.t-e.dead,dt)
+ const pause=b.stuetz52?.art==='sinken'?b.stuetz52.dauer:0
+ bewegung51(e,b,n,s.t-e.dead-pause,dt)
+ const knick=bewegen52(s,e,b,n,age,dt)
  const [feet,hip,top]=n,was=n.map(ort)
  for(const p of n){
   p.vy=Math.max(-17,p.vy-17.6*dt)
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt
  }
- const fehlt=e.impact?.missing
- begrenzen(n,e.zone==='leg',fehlt)
+ const fehlt=e.impact?.missing,schnitt=e.impact?.schnitt52
+ begrenzen(n,e.zone==='leg',fehlt,schnitt,knick)
  const prall=!b.prall&&emit&&age<1.65?{art0:b.art,speed:1.5}:null
  let speed=0,contacts=0,support=0
  for(let i=0;i<n.length;i++){
@@ -323,8 +349,14 @@ export function bodyStep(s,e,dt,emit,allow=true){
    const w=b.stop,k=(p.x-w.x)*w.dx+(p.z-w.z)*w.dz
    if(k>0){p.x-=k*w.dx;p.z-=k*w.dz}
   }
-  if(fehlt?.[koerperteil[i]]){p.vx=p.vy=p.vz=0;continue}
-  const land=kontakt(s,ort(old),p,r,i<=2,i<=5?emit:null,i<=5?prall:null)
+  if(fehlt?.[koerperteil[i]]){
+   const rest=schnitt?.[koerperteil[i]]
+   if(!rest||i<10&&(rest==='forearm'||rest==='shin')){p.vx=p.vy=p.vz=0;continue}
+  }
+  const vorherVy=p.vy
+  let land=kontakt(s,ort(old),p,r,i<=2,i<=5?emit:null,i<=5?prall:null)
+  if(b.stuetz52?.art==='moebel')
+   land=tischkontakt52(s,b.stuetz52,p,r,land,i<=2?prall:null)
   if(land&&i<3){
    if(prall&&(b.art==='stufe'||b.art==='treppe')&&-p.vy>prall.speed){
     prall.speed=-p.vy;prall.art='stufe';prall.surface=ground(p,s);prall.pos=ort(p)
@@ -336,16 +368,23 @@ export function bodyStep(s,e,dt,emit,allow=true){
    contacts++
    if(p.y-r>.065)support|=1<<i
   }
-  const damping=Math.exp(-dt*(land?9.3:i<3?.87:2.7))
+  const handkontakt=(i===6||i===7)&&b.stuetz52?.hand&&b.stuetz52.gegriffen==null
+  const tempo=handkontakt?Math.hypot(p.vx,p.vy,p.vz):0
+  const damping=Math.exp(-dt*(land?(b.reibung52??9.3):i<3?.87:2.7))
   for(const k of achsen)p['v'+k]=clamp((p[k]-old[k])/dt,-17,17)*damping
+  // Beim Freistellen der Tischkante korrigiert der Radius den Ort.
+  // Diese Korrektur darf keinen zweiten Sprungimpuls erzeugen.
+  if(land&&b.stuetz52?.art==='moebel')p.vy=Math.min(p.vy,Math.max(0,vorherVy))
+  if(handkontakt)stuetzen52(s,e,b,n,i,age,land,tempo,emit)
   if(land&&i<3)hang(s,p,p.y-r,dt)
   if(i<3)speed=Math.max(speed,Math.hypot(p.vx,p.vy,p.vz))
  }
+ gleiten52(e,b,n,age,prall,emit)
  if(prall?.pos){
   b.prall=true
   sound(emit,'anprall51',prall.pos,{art:prall.art,surface:prall.surface,speed:prall.speed,target:e.id})
  }
- if(contacts&&dist(feet,top)<.76&&top.y-feet.y>.63){
+ if(age>=pause&&contacts&&dist(feet,top)<.76&&top.y-feet.y>.63){
   const a=vec((e.fall??e.yaw)+(age>.37?(e.direction||1)*1.34:0))
   top.vx+=a.x*16*dt;top.vz+=a.z*16*dt
  }
@@ -374,6 +413,7 @@ export function validateFalls(s,e){
   b.start!=null&&(!Number.isFinite(b.start)||b.start<e.dead||b.start>b.time+.002)||
   b.strength!=null&&(!Number.isFinite(b.strength)||b.strength<0||b.strength>11)||
   b.twist!=null&&(!b.simple||!Number.isFinite(b.twist)||Math.abs(b.twist)>7))return false
+ if(!pruefeHalt52(s,b))return false
  if(b.prall!=null&&typeof b.prall!=='boolean')return false
  if(b.art!=null&&!fallarten51.includes(b.art))return false
  if(b.nachAt!=null&&(!Number.isFinite(b.nachAt)||b.nachAt<e.dead||b.nachAt>s.t+.002))return false

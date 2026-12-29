@@ -2,8 +2,9 @@
 // Das eingeklappte Knie, Gurte, Taschen und Naht teilen sich denselben
 // Aufdruck. Keine schwebende Fläche und keine weitere Zeichenoperation.
 import {clamp} from './space.js'
+import {endstueck52,kopfstellen52} from './impact-zonen.js'
 const T=globalThis.THREE
-const typ={loch:0,aus:1,garbe:2,spreng:3,metall:4,gross:5,gesicht:6}
+const typ={loch:0,aus:1,garbe:2,spreng:3,metall:4,gross:5,gesicht:6,binde:7}
 const flecken=new WeakMap()
 export const grundstoff=mesh=>flecken.get(mesh)?.grund??mesh.material
 const felder=`
@@ -12,6 +13,8 @@ uniform int anzahlSpuren;
 uniform vec4 stelle[8];
 uniform vec4 strahl[8];
 uniform float russ;
+uniform vec2 rumpf52;
+uniform float merkmal52[8];
 uniform float druckfarbe;
 uniform float extrem;
 float raster(vec3 p){
@@ -36,6 +39,15 @@ for(int i=0;i<8;i++){
  vec2 uv=vec2(dot(quer,seite),dot(cross(n,quer),seite))/r;
  float art=floor(strahl[i].w);
  float frisch=fract(strahl[i].w);
+ float ort=floor(merkmal52[i]*.1);
+ float wiederholt=mod(merkmal52[i],10.)*.25;
+ if(art==6.){
+  // Kinn und Schläfe folgen verschiedenen Schraffurrichtungen.
+  if(ort==2.)uv*=vec2(.71,1.38);
+  if(ort==4.)uv=vec2(uv.x+.47*uv.y,uv.y*.78);
+  if(ort==5.)uv*=vec2(1.24,.77);
+  if(ort==6.)uv=vec2(uv.x*.81,uv.y-.28*uv.x);
+ }
  float fasern=raster(102.*stoffpunkt);
  float unruhe=raster(44.*stoffpunkt);
  float muster=raster(stelle[i].xyz*87.);
@@ -43,11 +55,19 @@ for(int i=0;i<8;i++){
  float auf=1.-smoothstep(.901,.96,frisch);
  float zack=.07*unruhe+.11*sin(11.*uv.x+9.*muster);
  float riss=min(abs(uv.y-(1.86*muster-.93)*uv.x+zack),abs(uv.x+(.87-muster)*uv.y-.65*zack));
- float kern=d-.22*(1.-smoothstep(.0,.111,riss));
+ float kern=d-.22*(1.-smoothstep(.0,.111,riss))-.22*wiederholt;
+ if(art==7.){
+  // Die Binde saugt sich von innen voll. Das Gewebe bleibt geschlossen.
+  float fleck=1.-smoothstep(.57,1.31,d+.17*abs(sin(uv.y*16.)));
+  vec3 rot=mix(vec3(.085,.019,.012),vec3(.446,.017,.014),frisch);
+  diffuseColor.rgb=mix(diffuseColor.rgb,rot*(.67+.32*fasern),fleck*druckfarbe);
+  continue;
+ }
  if(art==4.){
   // Tiefe Delle, blanke Bruchkante und verzweigte Risse im Schutz.
   float bruch=min(riss,abs(uv.y+.83*uv.x-.81*muster+zack)+.04);
-  if(d<1.4+.41*auf&&bruch<.103)diffuseColor.rgb*=bruch<.056?.12:1.49;
+  if(d<1.4+.41*auf&&bruch<.103+.046*wiederholt)diffuseColor.rgb*=bruch<.056?.12:1.49;
+  if(ort==1.&&abs(uv.x*sin(7.*uv.y)+uv.y*.48)<.044)diffuseColor.rgb=vec3(.77,.84,.79);
   if(kern<.94)diffuseColor.rgb=kern<.49?vec3(.015,.014,.011):mix(vec3(.22,.18,.13),vec3(.69,.65,.48),fasern);
   continue;
  }
@@ -67,7 +87,7 @@ for(int i=0;i<8;i++){
   vec3 rot=mix(vec3(.105,.003,.004),vec3(.49,.009,.006),frisch);
   // Dunkle Färbung wandert entlang der Fasern nach unten. Sie bleibt
   // dabei ebenso im Koordinatensystem des Stoffs wie der Einschlag.
-  float breite=.41-.21*frisch+.13*muster+.22*extrem;
+  float breite=.41-.21*frisch+.13*muster+.22*extrem+.11*wiederholt;
   float lauf=abs(uv.x-.32*muster+.08+.07*uv.y)+.18*fasern;
   float bahn=(1.-smoothstep(breite*.21,breite,lauf))*smoothstep(-1.9+frisch,-.75+frisch,uv.y)*step(uv.y,0.);
   float rand=1.-smoothstep(.78,1.22-.12*frisch+.29*extrem,d);
@@ -76,7 +96,9 @@ for(int i=0;i<8;i++){
  }
  if(art==6.){
   // Harte Comic-Schraffur am Wangenknochen, ohne Stofffasern.
-  float schraffur=step(.58,fract(uv.y*6.+uv.x*3.));
+  float schraffur=step(.58,fract(uv.y*6.+uv.x*(ort==3.?3.:-3.)));
+  float schnitt=abs(uv.y+uv.x*(ort==4.?-.47:.42)+.09*unruhe);
+  if(d<1.27&&schnitt<.066)diffuseColor.rgb*=1.-.79*druckfarbe;
   if(kern<.83+.14*extrem){
    vec3 farbe=kern<.42?vec3(.029,.004,.003):mix(vec3(.24,.026,.018),vec3(.051,.013,.009),schraffur);
    diffuseColor.rgb=mix(diffuseColor.rgb,farbe,druckfarbe);
@@ -91,7 +113,8 @@ for(int i=0;i<8;i++){
 }
 if(russ>0.){
  float k=raster(stoffpunkt*39.);
- float asche=russ*(.81+.18*k);
+ float lokal=rumpf52.x<0.?russ:mix(rumpf52.x,rumpf52.y,smoothstep(.138,.258,stoffpunkt.y+.04*k));
+ float asche=lokal*(.81+.18*k);
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.068,.038,.032)+vec3(.009,.006,.004)*k,asche);
 }
 `
@@ -100,7 +123,8 @@ function ebene(r,mesh){
  if(!q){
   const grund=mesh.material,stoff=grund.clone()
   const punkte=()=>({value:Array.from({length:8},()=>new T.Vector4())})
-  const daten={anzahlSpuren:{value:0},stelle:punkte(),strahl:punkte(),russ:{value:0},druckfarbe:{value:0},extrem:{value:0}}
+  const daten={anzahlSpuren:{value:0},stelle:punkte(),strahl:punkte(),russ:{value:0},druckfarbe:{value:0},extrem:{value:0},
+   merkmal52:{value:new Float32Array(8)},rumpf52:{value:new T.Vector2(-1,-1)}}
   stoff.name='Treffer · Uniform'
   stoff.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,daten)
@@ -127,6 +151,7 @@ export function stoffFrei(r){
   q.mesh.material=q.grund
   q.daten.anzahlSpuren.value=0
   q.daten.russ.value=0
+  q.daten.rumpf52.value.set(-1,-1)
  }
  r.aufdruck.length=0
 }
@@ -143,10 +168,13 @@ function spuren(r,e,t,farbe,voll,extrem){
  // Ein- und Austritte haben Vorrang. Weitere Körner belegen nur freie
  // Felder des bereits gebundenen Shaders, nie einen zweiten Draw Call.
  function markieren(a){
-  const lose=e.impact.missing[a.zone]&&a.detail!=='helmet'
-  const teil=lose&&voll?r.extras.get('Lose Teile · '+a.zone):null
-  if(lose&&!teil?.visible)return
-  const node=lose?a.unten?teil.bend:teil.base:bereich(r,a.zone,a.unten)
+  const schnitt=e.impact.schnitt52?.[a.zone]
+  const ende=a.unten&&(endstueck52(a.detail)||!a.detail&&a.y<-.235)
+  const rest=schnitt&&(!a.unten||endstueck52(schnitt)&&!ende)
+  const fehlt=e.impact.missing[a.zone]&&a.detail!=='helmet'
+  const teil=fehlt&&voll?r.extras.get((rest?'Rest · ':'Lose Teile · ')+a.zone):null
+  if(fehlt&&!teil?.visible&&!(rest&&!voll))return
+  const node=teil?a.unten?teil.bend:teil.base:bereich(r,a.zone,a.unten)
   const radius=voll||a.art==='metall'?a.r:a.r*.72
   const frisch=.96*clamp(1-(t-a.zeit)/6)
   function auftrag(ziel,offset,art=a.art){
@@ -155,28 +183,35 @@ function spuren(r,e,t,farbe,voll,extrem){
    const d=ebene(r,mesh),i=d.anzahlSpuren.value
    if(i>=8)return
    d.anzahlSpuren.value++
-   d.stelle.value[i].set(a.x-(offset?.x||0),a.y-(offset?.y||0),a.z-(offset?.z||0),radius)
+   const stufe=(a.stufe52||1)-1,ort=kopfstellen52.indexOf(a.kopf52)+1
+   const plus=art==='metall'?0:farbe*(.23+.038*stufe)
+   d.merkmal52.value[i]=ort*10+stufe
+   const ortswert=d.stelle.value[i]
+   ortswert.set(a.x-(offset?.x||0),a.y-(offset?.y||0),a.z-(offset?.z||0),radius*(1+plus*(.96-frisch)))
    d.strahl.value[i].set(a.nx,a.ny,a.nz,typ[art]+frisch)
-   r.druckbild?.uhr.push({wert:d.strahl.value[i],art:typ[art],zeit:a.zeit})
+   r.druckbild?.uhr.push({wert:d.strahl.value[i],art:typ[art],zeit:a.zeit,ortswert,radius,plus})
    d.druckfarbe.value=farbe;d.extrem.value=extrem?1:0
   }
   if(a.zone==='head'){
    const helm=a.detail==='helmet'||a.art==='metall'
    if(helm||!a.detail&&a.y>0){
     const loseKappe=r.extras.get('Lose Teile · helmet')
-    if(!e.helmetOff)auftrag(r.mimic.helmet,null,'metall')
+    if(!e.helmetOff){
+     auftrag(r.mimic.helmet,null,'metall')
+     if(a.kopf52==='visier'&&r.visor)auftrag(r.visor,r.visor.position,'metall')
+    }
     else if(loseKappe?.visible)auftrag(loseKappe.shell,null,'metall')
    }
    if(!helm&&farbe){
-    const stoff=a.detail==='face'?'gesicht':a.art
+    const stoff=a.detail==='face'||a.kopf52?'gesicht':a.art
     auftrag(node,null,stoff)
-    if(a.detail==='face')for(const m of [r.mimic.jaw,r.mimic.lids,r.mimic.pupils])auftrag(m,m.position,stoff)
+    if(a.detail==='face'||a.kopf52==='kinn'||a.kopf52==='schlaefe')for(const m of [r.mimic.jaw,r.mimic.lids,r.mimic.pupils])auftrag(m,m.position,stoff)
    }
   }else{
    auftrag(node)
-   if(a.unten&&(a.detail==='foot'||a.detail==='hand'||a.y<-.235)){
-    const j=glied(r,a.zone),ende=lose?teil.ende:a.zone.startsWith('leg')?j.fuss:j.wrist
-    if(ende)auftrag(ende,ende.position)
+   if(ende){
+    const j=glied(r,a.zone),ziel=teil?teil.ende:a.zone.startsWith('leg')?j.fuss:j.wrist
+    if(ziel)auftrag(ziel,ziel.position)
    }
   }
   if(node===r.body&&r.plates&&e.rallyAt==null){
@@ -205,17 +240,47 @@ export function trefferStoff(r,e,t,options){
  // Jede neue Spur ersetzt den letzten Listeneintrag. Dazwischen bleiben
  // die lokalen Koordinaten auch beim Sturz gültig. Nach dem Abdunkeln
  // braucht nur noch die frische Farbe einen neuen Zeitwert.
+ const z=b?.zonen52
+ // Die Schwärzung kann sich auf derselben Russinstanz ausbreiten.
+ const brandcode=z?(z.head||0)+4*(z.chest||0)+16*(z.abdomen||0)+64*(z.armL||0)+256*(z.armR||0)+1024*(z.legL||0)+4096*(z.legR||0):0
  const alt=r.druckbild
- if(alt&&alt.e===e&&alt.neu===neu&&alt.b===b&&alt.farbe===farbe&&alt.last===w?.last&&
+ if(alt&&alt.brandcode===brandcode&&alt.e===e&&alt.neu===neu&&alt.b===b&&alt.farbe===farbe&&alt.last===w?.last&&
     alt.extrem===extrem&&alt.stufe===stufe&&alt.teile===r.teilstempel&&alt.lod===r.lod&&alt.helm===e.helmetOff&&alt.weste===e.rallyAt&&t>=alt.ab){
-  for(const a of alt.uhr)a.wert.w=a.art+.96*clamp(1-(t-a.zeit)/6)
+  for(const a of alt.uhr){
+   const frisch=.96*clamp(1-(t-a.zeit)/6)
+   a.wert.w=a.art+frisch
+   a.ortswert.w=a.radius*(1+a.plus*(.96-frisch))
+  }
   return
  }
  stoffFrei(r)
  const ab=Math.max(neu?.zeit??0,b?b.seit+.71:0)
- if(t>=ab)r.druckbild={e,neu,b,farbe,stufe,extrem,teile:r.teilstempel,last:w?.last,lod:r.lod,helm:e.helmetOff,weste:e.rallyAt,ab,uhr:[]}
+ if(t>=ab)r.druckbild={e,neu,b,brandcode,farbe,stufe,extrem,teile:r.teilstempel,last:w?.last,lod:r.lod,helm:e.helmetOff,weste:e.rallyAt,ab,uhr:[]}
  if(neu)spuren(r,e,t,farbe,voll,extrem)
  if(!b||!stufe||b.seit>t)return
+ if(brandcode){
+  const fortschritt=stufe*(.48+.52*clamp((t-b.seit)/.71))
+  const pigment=n=>fortschritt*(n===1?.43:n===2?.86:n===3?1:0)
+  const setze=(node,wert)=>{
+   const m=gewebe(node)
+   if(m)ebene(r,m).russ.value=wert
+  }
+  if(z.chest||z.abdomen){
+   const d=ebene(r,gewebe(r.body)),oben=pigment(z.chest),unten=pigment(z.abdomen)
+   d.russ.value=Math.max(oben,unten);d.rumpf52.value.set(unten,oben)
+   if(r.plates&&oben)for(const p of r.plates)setze(p,oben*.77)
+  }
+  if(z.head){
+   for(const m of [r.mimic.face,r.mimic.neck,r.mimic.jaw,r.mimic.lids,r.mimic.pupils])setze(m,pigment(z.head))
+   setze(r.mimic.helmet,pigment(z.head)*.73)
+  }
+  for(const k of ['armL','armR','legL','legR'])if(z[k]){
+   const j=glied(r,k),wert=pigment(z[k])
+   setze(bereich(r,k,false),wert);setze(bereich(r,k,true),wert)
+   setze(k.startsWith('arm')?j.wrist:j.fuss,wert*.94)
+  }
+  return
+ }
  // Bräunung, Russ und schliesslich ausgebrannter Stoff. Bei reduzierter
  // Darstellung bleibt nur die lokale, schwächer getönte Stelle übrig.
  const dunkel=stufe*(b.stufe===1?.43:b.stufe===2?.86:1)*(.48+.52*clamp((t-b.seit)/.71))
@@ -239,4 +304,25 @@ export function trefferStoff(r,e,t,options){
   }
  }
  if(r.plates&&(ganz||b.stufe>1||b.anchor==='chest'))for(const p of r.plates)faerbe(p,.85)
+}
+
+// Die Druckbinde wird in hilfepose erst nach der Körperpose angelegt.
+export function bindenFarbe52(r,e,t,options){
+ const g=r.extras?.get('Druckverband')
+ if(!g?.visible||r.root.userData.ir||e.ko||e.verbandAt==null||e.verbandAt>t)return
+ const m=gewebe(g)
+ if(!m)return
+ const farbe=clamp(options.blutmenge??1)*(options.gore==='extreme'?1:options.gore==='full'?.81:options.gore==='reduced'?.32:0)
+ if(farbe===0){
+  const alt=flecken.get(m)
+  if(alt)alt.daten.anzahlSpuren.value=0
+  return
+ }
+ const d=ebene(r,m),alter=t-e.verbandAt
+ const druck=e.impact?.spuren?.findLast(a=>a.zone===e.verbandZone)
+ const wachstum=1-Math.exp(-alter*.56)
+ d.anzahlSpuren.value=1
+ d.stelle.value[0].set(Math.sign(druck?.x||1)*.047,.012,.098,.016+wachstum*(.054+.009*(druck?.stufe52||1)))
+ d.strahl.value[0].set(0,0,1,typ.binde+.96*clamp(1-alter/12))
+ d.druckfarbe.value=farbe;d.extrem.value=options.gore==='extreme'?1:0
 }

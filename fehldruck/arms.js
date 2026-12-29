@@ -1,4 +1,5 @@
 import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
+import {spritzBild52} from './spritzer-modell52.js'
 import {feldpose138,feldhand138} from './arms-feld138.js'
 import {doppel128} from './arms-128-daten.js'
 import {zubehoerBild} from './arms-zubehoer33.js'
@@ -1147,6 +1148,7 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
 }
 export function createArms({vorladen=true}={}){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,16/9,4,6000),root=group(scene);
+  const spritzer=spritzBild52(scene,324,1000);
   const rig={articles:props(root),guns:{},flash:0};
   const before=[-1,1].map(()=>({at:V(),turn:new T.Quaternion()}));
   // Beim Spielstart nur die tatsächlich gezogenen Modelle bauen. Die
@@ -1471,6 +1473,9 @@ export function createArms({vorladen=true}={}){
     const auto=renderer.autoClear,schild=s.montage?.gun.id==='shield',sichtbar=root.visible;
     try{
       if(schild)root.visible=false;
+      spritzer.start();
+      if(root.visible)spritzer.griff(rig,current(w),s,options);
+      spritzer.ende();
       renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,camera);
       if(schild){
         const v=schildVorschau(renderer,s.montage,benchModel);

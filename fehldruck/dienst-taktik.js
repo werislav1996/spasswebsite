@@ -1,4 +1,4 @@
-import {findeSpur} from './faehrte51.js'
+import {findeSpur,spurLesbar52} from './faehrte51.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {haende,gehfaehig} from './impact-pose.js'
 import {detach,reserved} from './dienst-wege.js'
@@ -212,11 +212,11 @@ export function investigateTrace(s,e,a,emit,investigate){
   return true
  }
  for(const q of s.enemies){
-  if(q===e||q.drillAbsent||q.escaped)continue
+  if(q===e||q.drillAbsent||q.escaped||q.verschüttet)continue
   const l=q.impact?.lache
-  if(l&&!l.found&&t-l.at<(tracker?31:21)*(l.nass??1)&&dist(e,l)<(tracker?12:8)&&seen({...l,y:l.y+.04},.06))return melden(l)
+  if(l&&!l.found&&dist(e,l)<(tracker?12:8)&&spurLesbar52(s,l,tracker?31:21)&&seen({...l,y:l.y+.04},.06))return melden(l)
   const b=q.stain
-  if(b&&!b.found&&t-b.at<=(tracker?16:10)&&dist(e,b)<=(tracker?12:8)&&seen(b,.06))return melden(b)
+  if(b&&!b.found&&dist(e,b)<=(tracker?12:8)&&spurLesbar52(s,b,tracker?16:10)&&seen(b,.06))return melden(b)
  }
  const spur=findeSpur(s,e,tracker,seen)
  if(spur)return melden(spur)

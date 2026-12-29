@@ -43,22 +43,23 @@ export function auswurf51(root){
     teil.position.set(q.x,q.y,q.z)
     teil.rotation.set(q.pitch,q.yaw,q.roll,'YXZ')
     teil.updateMatrix()
+    const dunkel=q.verkohlt52,glut=q.glutBis52>s.t
     if(q.art==='tasche'){
-     stueck(e.russ?0x35291f:0x56513d,.16,.084,.19)
+     stueck(dunkel?0x2e231d:0x56513d,.16,.084,.19)
      if(einfach)continue
-     stueck(e.russ?0x443325:0x71674f,.164,.016,.106,0,.046,-.047)
+     stueck(dunkel?0x443325:0x71674f,.164,.016,.106,0,.046,-.047)
      stueck(0x322f27,.036,.013,.131,0,.057,-.021)
-     stueck(0xa19880,.043,.015,.022,0,.063,.015)
+     stueck(glut?0xd87127:dunkel?0x5c4837:0xa19880,.043,.015,.022,0,.063,.015)
     }else if(q.art==='magazin'){
-     stueck(0x44494b,.067,.046,.194)
+     stueck(dunkel?0x242323:0x44494b,.067,.046,.194)
      if(einfach)continue
      stueck(0x181e21,.073,.05,.025,0,0,.09)
      stueck(0x090d0f,.057,.031,.004,0,0,-.098)
-     for(const x of [-.018,.018])stueck(0x707677,.007,.004,.133,x,.024,-.01)
+     for(const x of [-.018,.018])stueck(glut?0xac542d:dunkel?0x413b35:0x707677,.007,.004,.133,x,.024,-.01)
     }else if(q.art==='platte'){
-     stueck(0x41484d,.205,.041,.215)
+     stueck(dunkel?0x252423:0x41484d,.205,.041,.215)
      if(einfach)continue
-     stueck(0x565e62,.136,.039,.066,0,0,-.132)
+     stueck(glut?0x8a462e:dunkel?0x3b312a:0x565e62,.136,.039,.066,0,0,-.132)
      stueck(0x292d2c,.192,.006,.021,0,.023,.067)
     }else stueck(0xa9acaa,.07,.037,.12,0,0,0,splitter)
    }

@@ -3,7 +3,7 @@ import {gangPose,gangTreffer} from './gang-gelenke.js'
 import {duty} from './dienst.js'
 import {wachbetrieb} from './trainingsart.js'
 import {brandPanik} from './brand.js'
-import {trefferdetail,gliedkontakt} from './impact-zonen.js'
+import {trefferdetail,gliedkontakt,endstueck52} from './impact-zonen.js'
 
 export const glieder=['armL','armR','legL','legR']
 export const zonen=['head','chest','abdomen',...glieder]
@@ -40,6 +40,13 @@ export function abfangen(w,t){
  if(!w?.last?.detail||!w.flinchUntil||w.last.load==='soft'||w.last.material==='shield')return 0
  const alter=t+.35-w.flinchUntil
  const u=sat(Math.min(alter/.16,(.61-alter)/.39))
+ return u*u*(3-2*u)
+}
+export function entlasten52(e,t){
+ if(!(e.haltenBis52>t)||!e.haltenZone52||e.burn||e.schreckBis>t||e.resigned||e.ko||
+    e.versorgungSeit!=null||e.hilftBrand!=null||e.assisting!=null||e.rescuedBy!=null||
+    e.reload>t||e.wind||e.aim||e.burstLeft||e.impact?.drawUntil>t||e.impact?.pistol&&haende(e)<2||unten(e))return 0
+ const u=sat(Math.min((t-(e.hit??e.impact?.last?.at??t)-.45)/.25,(e.haltenBis52-t)/.25))
  return u*u*(3-2*u)
 }
 export function koerper(e,t=e.impact?.clock??0){
@@ -88,6 +95,8 @@ export function koerper(e,t=e.impact?.clock??0){
  const p={hip,chest,head,eye,holster,abdomen:zwischen(hip,chest,.30),low}
  const draw=sat(((w?.drawUntil||0)-t)/.56),laden=w?.reloadUntil??e.reload
  const reload=laden>t?Math.max(.28,Math.sin(Math.PI*sat((laden-t)/1.73))):0
+ const halten=entlasten52(e,t),zielseite=halten?seite(e.haltenZone52):0
+ const frei=halten&&haende(e)===1?(intakt(e,'armL')?-1:1):-zielseite||-hand
  const senken=druck*(aktion==='reload'?.215:aktion==='aim'?.183:aktion==='cover'?.102:.056)
  const raise=e.wind>0||e.aim||w?.pistol?1:sat(e.raise||0)
  const grip=zwischen(at(.143*hand,1.12+.19*raise-duck-down-.26*reload-senken,.34+dz,.238*hand,.312-.09*reload,.76),holster,draw)
@@ -131,6 +140,12 @@ export function koerper(e,t=e.impact?.clock??0){
    }else if(e.schreckBis>t){
     ziel=at(.184*i,1.639-duck,.047,.166*i,.45,.51)
     gewicht=sat((e.schreckBis-t)/.15)
+   }else if(halten&&frei===i){
+    const zone=e.haltenZone52,arm=zone.startsWith('arm'),bein=zone.startsWith('leg')
+    const oben=zone==='head',hoch=oben?1.574:arm?1.217:bein?.802:zone==='abdomen'?.982:1.265
+    const atem=Math.sin(t*6.7)*.012
+    ziel=at(zielseite*(arm?.239:.126)+i*.037,hoch-duck+atem,arm?.134:.198+atem,0,0,0)
+    gewicht=halten
    }else if(druck&&!draw&&!low){
     if(getroffen)ziel=z==='forearm'?at(.046*i,1.14-duck,.2,0,0,0):
      at(.246*i,(z==='shoulder'?.858:.967)-duck,.164,0,0,0)
@@ -177,7 +192,7 @@ export function koerper(e,t=e.impact?.clock??0){
  const gang=gangPose(e)
  if(gang)gangTreffer(p,e,gang)
  const palm=p[hand===1?'handR':'handL'],offset=w?.pistol?.238:.46
- const pitch=(w?.pitch||0)-senken*1.7
+ const pitch=(w?.pitch||0)-senken*1.7-halten*(frei===hand?1.1:.25)
  p.muzzle={x:palm.x+offset*front*Math.cos(pitch),y:palm.y+.042+offset*Math.sin(pitch),z:palm.z-offset*side*Math.cos(pitch)}
  return p
 }
@@ -193,7 +208,7 @@ export function grob(zone,at,e,p){
 export function ort(e,at){
  if(unten(e)){
   const p=koerper(e),d=k=>Math.hypot(at.x-p[k].x,at.y-p[k].y,at.z-p[k].z)
-  return zonen.filter(k=>!e.impact.missing[k]).sort((a,b)=>d(a)-d(b))[0]
+  return zonen.filter(k=>!e.impact.missing[k]||e.impact.schnitt52?.[k]).sort((a,b)=>d(a)-d(b))[0]
  }
  const h=at.y-e.y+(e.duck||0),x=(at.x-e.x)*Math.cos(e.yaw)+(at.z-e.z)*Math.sin(e.yaw),k=x<0?'L':'R'
  return h>1.48?'head':h<.77?'leg'+k:Math.abs(x)>(h>=1.28?.191:.235)?'arm'+k:h<1.12?'abdomen':'chest'
@@ -227,12 +242,11 @@ export function schnitt(e,t,start,v,limit,alt){
  const p=koerper(alt?{...e,...alt}:e,alt?.t??t)
  let result=null
  function test(zone,one,two,r){
-  if(e.impact?.missing?.[zone])return
   const hit=kapsel(one,two,r,start,v,limit)
   if(!hit)return
   limit=hit.d;result={...hit,zone,posture:e.impact?.posture||((e.duck||0)>.1?'kneel':e.walk?'run':'stand')}
  }
- volumen(p,test)
+ volumen(p,test,e.impact)
  if(result){
   const d=result.d,q={x:start.x+d*v.x,y:start.y+d*v.y,z:start.z+d*v.z}
   result.detail=trefferdetail(e,p,result.zone,q,v,null,t)
@@ -242,26 +256,32 @@ export function schnitt(e,t,start,v,limit,alt){
 
 // Umgekehrter Strahl durch genau dieselbe Zone in der Pose bei Eintritt.
 // Ein Durchschuss von Glas oder Holz vor dem Treffer zählt hier nicht.
-export function austritt(p,zone,at,v){
+export function austritt(p,zone,at,v,w){
  const start={x:at.x+v.x,y:at.y+v.y,z:at.z+v.z},rück={x:-v.x,y:-v.y,z:-v.z}
  let d=.945
  volumen(p,(k,a,b,r)=>{
   if(k!==zone)return
   const hit=kapsel(a,b,r,start,rück,d)
   if(hit)d=hit.d
- })
+ },w)
  if(d<.945&&d>0)return {x:start.x-v.x*d,y:start.y-v.y*d,z:start.z-v.z*d}
 }
-export function volumen(p,test){
+export function volumen(p,test,w){
  const h=p.head
- test('head',{...h,y:h.y-.012},{...h,y:h.y+.016},.205)
+ if(!w?.missing?.head)test('head',{...h,y:h.y-.012},{...h,y:h.y+.016},.205)
  test('chest',p.chest,zwischen(p.chest,p.head,.08),.192)
  test('abdomen',p.hip,zwischen(p.hip,p.chest,.55),.185)
+ function glied(zone,a,b,r,d){
+  const teil=w?.schnitt52?.[zone]
+  if(w?.missing?.[zone]&&!teil)return
+  test(zone,a,p[zone],r)
+  // Die Endkappe gehört zum verbleibenden Ärmel bzw. Hosenbein.
+  // Ohne Hand/Fuss endet der Zylinder kurz vor dem letzten Gelenk.
+  if(!teil)test(zone,p[zone],b,d)
+  else if(endstueck52(teil))test(zone,p[zone],zwischen(p[zone],b,.63),d)
+ }
  for(const k of ['L','R']){
-  const arm='arm'+k,leg='leg'+k
-  test(arm,p['shoulder'+k],p[arm],.101)
-  test(arm,p[arm],p['hand'+k],.083)
-  test(leg,p['thigh'+k],p[leg],.123)
-  test(leg,p[leg],p['foot'+k],.11)
+  glied('arm'+k,p['shoulder'+k],p['hand'+k],.101,.083)
+  glied('leg'+k,p['thigh'+k],p['foot'+k],.123,.11)
  }
 }

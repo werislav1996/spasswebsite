@@ -229,6 +229,18 @@ function schuss(x,id,nummer,leise,schrotlauf=false,paar=false){
   stoss(x,.018,seed+3007,3.95*kraft,t,.043,.008)
   schwingung(x,.023,bass*.78*v,.62*kraft,t*.8)
  }
+ // Der Anschlag des kurzen Verschlusses, der schwere Trommelrahmen
+ // und der zweite Lauf bekommen jeweils einen eigenen Resonanzverlauf.
+ if(id==='tomahawk'){
+  schwingung(x,.019,862*v,.61,.027)
+  stoss(x,.028,kern+85,.7,.008,.66)
+ }else if(id==='rsh12'){
+  schwingung(x,.014,307*v,1.04,.051)
+  schwingung(x,.038,611*v,.56,.027)
+ }else if(id==='nitro'){
+  schwingung(x,.022,112*v,1.14*kraft,.078)
+  schwingung(x,.039,198*v,.79*kraft,.057)
+ }
  if(id==='tkb059'){
   for(const t of [.003,.007]){
    stoss(x,t,seed+Math.round(1e4*t),1.56,.017,.77)

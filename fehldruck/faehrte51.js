@@ -5,6 +5,18 @@ import {floorAt} from './layout.js'
 import {karte} from './swiss-karte.js'
 import {wetterlage,dachfelder,ueberdacht} from './swiss-wetter.js'
 
+// Nur die Spurdauer beeinflusst die Nutzbarkeit. Qualitäts- und Gewaltstufe
+// ändern die Farbe, niemals die Chance, eine Spur aufzuspüren.
+const einstellungen=new WeakMap(),regenprobe=new WeakMap()
+export const dauer51=o=>Math.round(5+50*(o.spurdauer??.5))
+export function spurProfil52(s,o){einstellungen.set(s,dauer51(o))}
+export function spurRest52(s,q,o=null,max=Infinity){
+ const dauer=o?dauer51(o):einstellungen.get(s)??30
+ return Math.min(max,dauer)*(q.nass??1)-(s.t-q.at)
+}
+export function spurLesbar52(s,q,max){
+ return s.t>=q.at&&spurRest52(s,q,null,max)>0&&Math.abs(floorAt(q.x,q.z,q.y+.055,s)-q.y)<.055
+}
 const daecher=new WeakMap(),grenze=64
 export function feucht51(s,q){
  if(ground(q,s)==='wet')return .37
@@ -68,11 +80,11 @@ function sohle(s,e,lachen){
  if(e.vy||e.board||e.escaped||e.drillAbsent||e.resigned||e!==s.p&&(!e.hp||e.rescuedBy!=null||e.impact&&e.impact.posture!=='stand')||
     e===s.p&&(s.sw?.seat||s.transit||e.ground===false))return
  let b=e.sohle51
- if(b&&(s.t>b.bis||dist(b,e)>2.4||Math.abs(b.y-e.y)>.66)){delete e.sohle51;b=null}
+ if(b&&(s.t>=b.bis||dist(b,e)>2.4||Math.abs(b.y-e.y)>.66)){delete e.sohle51;b=null}
  for(const l of lachen){
   if(Math.abs(e.y-l.y)>.2||Math.abs(e.x-l.x)>1||dist(e,l)>l.d*.39)continue
   if(!b)b=e.sohle51={...ort(e),links:false}
-  b.bis=s.t+4;b.rest=6
+  b.bis=s.t+Math.min(4,spurRest52(s,l,null,24));b.rest=6
   return
  }
  if(!b||dist(b,e)<.465)return
@@ -86,20 +98,29 @@ export function spurTakt(s){
  s.spurUhr51=s.t+.075
  let braucht=!!s.faehrte51?.length||!!s.p.sohle51
  const lachen=[]
+ const regen=s.sw&&!(regenprobe.get(s)>s.t)
+ if(regen)regenprobe.set(s,s.t+.66)
  for(const e of s.enemies){
   if(e.blut51){tropfen(s,e,e.blut51);braucht=true}
   if(e.sohle51)braucht=true
   const l=e.impact?.lache
-  if(!l||e.verschüttet||e.drillAbsent||s.t-l.at>24)continue
+  if(!l||e.verschüttet||e.drillAbsent||s.t-l.at>=24)continue
   if(l.nass==null)l.nass=rund(feucht51(s,l))
-  else if(l.nass>.37&&!s.sw&&ground(l,s)==='wet')l.nass=.37
-  if(s.t-l.at<24*l.nass&&s.t-l.at>.4)lachen.push(l)
+  else if(l.nass>.37&&(regen||!s.sw&&ground(l,s)==='wet'))l.nass=Math.min(l.nass,rund(feucht51(s,l)))
+  if(s.t-l.at>.4&&spurLesbar52(s,l,24))lachen.push(l)
  }
  if(lachen.length||braucht){
   sohle(s,s.p,lachen)
   for(const e of s.enemies)if(e.sohle51||lachen.length)sohle(s,e,lachen)
   const a=s.faehrte51
-  while(a?.length&&s.t-a[0].at>=55)a.shift()
+  if(a?.length){
+   let j=0
+   for(const q of a){
+    if(regen&&q.nass>.37)q.nass=Math.min(q.nass,rund(feucht51(s,q)))
+    if(spurRest52(s,q)>0)a[j++]=q
+   }
+   a.length=j
+  }
  }
 }
 // Die Wache kann nur die sichtbare Fortsetzung der Spur entdecken.
@@ -108,7 +129,7 @@ export function findeSpur(s,e,tracker,sehen){
  const a=s.faehrte51
  for(let i=(a?.length||0)-1;i>=0;i--){
   const q=a[i]
-  if(q.found||q.id===e.id||s.t-q.at>(tracker?19:11)*q.nass||dist(e,q)>(tracker?10:6)||
+  if(q.found||q.id===e.id||dist(e,q)>(tracker?10:6)||!spurLesbar52(s,q,tracker?19:11)||
      !sehen({x:q.x,y:q.y+.04,z:q.z},.06))continue
   for(let j=i;j>=0&&q.at-a[j].at<3;j--)if(a[j].id===q.id&&dist(q,a[j])<2)a[j].found=true
   return q

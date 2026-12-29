@@ -4,7 +4,8 @@ import {floorAt} from './layout.js'
 import {achse,lokal,vorOrt} from './swiss-fahrzeugrahmen.js'
 import {karte} from './swiss-karte.js'
 import {zivil} from './swiss-fuhrpark.js'
-export const dauer51=o=>Math.round(5+50*(o.spurdauer??.5))
+import {spurRest52} from './faehrte51.js'
+export {dauer51} from './faehrte51.js'
 export const farbe51=o=>o.gore==='off'?0:o.blutmenge??1
 export function sicht51(s,o){
  const n=o.koerper==='alle'?Infinity:({6:6,12:12})[o.koerper]??(o.low||o.mobile?8:20)
@@ -15,7 +16,10 @@ export function sicht51(s,o){
  const gefallene=s.enemies.filter(e=>e.hp===0&&!e.ko&&!e.drillAbsent&&!e.escaped&&!e.verschüttet&&e.dead!=null&&
    s.t-e.dead>1.8&&!(e.glow?.until>s.t)&&e.kind!=='boss')
  // Frische Stürze und noch brennende Figuren bis zum Übergang sichtbar lassen.
- const wert=e=>dist(s.p,e)*.45+Math.min(s.t-e.dead,22)
+ // Bei Extrem bleiben jüngere Stürze mit losen Teilen im gleichen Budget
+ // einige Sekunden länger als sonst gleich weit entfernte Figuren.
+ const wert=e=>dist(s.p,e)*.45+Math.min(s.t-e.dead,22)-
+  (o.gore==='extreme'&&e.parts&&s.t-e.dead<dauer51(o)?6:0)
  gefallene.sort((a,b)=>wert(b)-wert(a)||a.id-b.id)
  return new Set(gefallene.slice(0,zahl-n))
 }
@@ -59,17 +63,16 @@ export function bodenspuren(s,o,put,spots){
  const a=s.faehrte51
  if(!a?.length)return
  const stark=o.gore==='extreme',reduziert=o.gore==='reduced',farbe=farbe51(o)
- let anzahl=o.low?15:stark?64:reduziert?12:36
- const dauer=dauer51(o)*(reduziert?.48:1),radius=o.low?14:28
- for(let i=a.length-1;i>=0&&anzahl>0;i--){
-  const q=a[i],alter=s.t-q.at,rest=dauer*q.nass-alter
+ // Der gemeinsame Ring enthält höchstens 64 Einträge. Keine unsichtbaren alten KI-Hinweise.
+ const radius=o.low?14:28
+ for(let i=a.length-1;i>=0;i--){
+  const q=a[i],alter=s.t-q.at,rest=spurRest52(s,q,o)
   if(rest<=0||alter<0||dist(s.p,q)>radius||Math.abs(floorAt(q.x,q.z,q.y+.055,s)-q.y)>.055)continue
   const zieht=q.art==='zug',tritt=q.art==='links'||q.art==='rechts'
   const farbton=!farbe?0x28262a:alter<3*q.nass?0x981422:alter<10*q.nass?0x701322:0x481d22
   const f=(farbe?.25+.75*Math.sqrt(farbe):.6)*(stark?1.12:reduziert?.64:.98)*clamp(rest/1.3)*(.65+.35*q.nass)
   const w=tritt?q.d*.58:zieht?.265:q.d,h=zieht?q.d:q.d*f
   put(spots,q.x,q.y+.016+.0002*(i%6),q.z,w*f,h,1,farbton,-Math.PI/2,0,-q.w,zieht?28:tritt?q.art==='links'?26:27:29)
-  anzahl--
  }
 }
 // Die Schweizer Türen fahren zur festen Kante zusammen. Dieselbe lokale

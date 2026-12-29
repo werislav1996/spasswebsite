@@ -66,6 +66,7 @@ export function mitfuehren(s,achse,delta,anBord){
   e[achse]+=delta
   const b=e.bodyFall
   for(const p of b?.nodes??b?.simple??[])p[achse]+=delta
+  if(b?.stuetz52?.x!=null)b.stuetz52[achse]+=delta
   if(b?.stop&&achse!=='y')b.stop[achse]+=delta
  }
 }

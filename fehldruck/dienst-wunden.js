@@ -16,6 +16,11 @@ export function wundstand(s){
  return s.enemies.every(e=>{
   if(!e||e.verbandAt!=null&&!zeit(e.verbandAt)||
     e.deckCheck!=null&&(!Number.isFinite(e.deckCheck)||e.deckCheck<0||e.deckCheck>s.t+.6))return false
+  if(e.rufZeit52!=null&&!zeit(e.rufZeit52)||
+    e.wundSeit52!=null&&(!zeit(e.wundSeit52)||e.hp<=0||e.kind!=='guard')||
+    (e.haltenBis52!=null)!==(e.haltenZone52!=null)||
+    e.haltenBis52!=null&&(!zonen.includes(e.haltenZone52)||e.wundSeit52==null||
+      !Number.isFinite(e.haltenBis52)||e.haltenBis52<e.wundSeit52||e.haltenBis52>s.t+2.49))return false
   if(e.verbandZone!=null&&(e.verbandAt==null||!zonen.includes(e.verbandZone))||
     e.verbandTeil!=null&&(!e.verbandZone||!gueltigesDetail({zone:e.verbandZone,detail:e.verbandTeil})))return false
   if(e.schreckBis!=null&&(!Number.isFinite(e.schreckBis)||e.schreckBis<0||e.schreckBis>s.t+1.22)||
@@ -41,4 +46,15 @@ export function wundstand(s){
   if(e.behandlung==null)return true
   return e.assisting!=null&&zeit(e.behandlung)&&e.aidUntil>=e.behandlung&&e.aidUntil<=e.behandlung+1.5
  })
+}
+
+// Die Uhr beginnt beim ersten schweren Treffer, Folgetreffer setzen sie
+// nicht zurück. Eine abgeschlossene Versorgung stoppt die Ermüdung, lässt
+// die bleibenden Gelenkschäden aber unabhängig davon bestehen.
+export function beweglichkeit52(e,t){
+ if(e.wundSeit52==null||e.hp<=0||e.verbandAt>=e.wundSeit52||e.ko||e.board||e.einsatz||e.resigned)return 1
+ const zeit=Math.max(0,Math.min(1,(t-e.wundSeit52-.65)/6))
+ const bein=Math.max(e.impact?.damage.legL||0,e.impact?.damage.legR||0)
+ const last=(e.hp<=28?.28:.15)+Math.min(1,bein/100)*.14
+ return 1-zeit*last
 }

@@ -1,3 +1,6 @@
+import {rank} from './dienst.js'
+import {rufe52} from './audio/rufe52.js'
+import {kontaktbank52,kontakt52} from './audio/reaktion52.js'
 import {leistung138} from './technik138.js'
 import {reaktionsbank,schmerzArt,geraeusch} from './audio/reaktion51.js'
 import {trefferBank,trefferArt} from './audio/treffer50.js'
@@ -122,6 +125,7 @@ export function createAudio() {
     if(b){stopLoop(b);beds.delete(id)}
   },spatial,sound)
   const zuendungen=[]
+  let hilferufe=1,sprecher52=null
   let schmerz=1,naechsterAtem=0,gang51=new WeakMap()
   let rufAb=0,letzterRuf=new WeakMap()
   const bewegung=bewegung29bc(),kitBewegung=bewegung29d(),detailBewegung=bewegung32()
@@ -137,6 +141,7 @@ export function createAudio() {
   const klang=id=>ersatz?ersatzklang(id):id
   const warm=Ctx?Promise.all([
     loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips),
+    loadBank('rufe52',rufe52,16000,clips).catch(err=>console.warn('FEHLDRUCK · Hilferufe nur als Text',err.message)),
     loadBank('arsenal42',arsenal42,32000,clips).catch(err=>{
       ersatz=true
       console.warn('FEHLDRUCK · Ersatzton für Arsenal 3.0',err.message)
@@ -147,6 +152,7 @@ export function createAudio() {
     param.setTargetAtTime(val,ctx.currentTime,fade)
   }
   function set(values={}) {
+    if(Number.isFinite(values.rufe52))hilferufe=clamp(values.rufe52)
     if(Number.isFinite(values.schmerz))schmerz=clamp(values.schmerz)
     if(typeof values.phoneMix==='boolean'&&values.phoneMix!==phoneMix){
       phoneMix=values.phoneMix
@@ -176,7 +182,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips);trefferBank(ctx,clips);reaktionsbank(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips);trefferBank(ctx,clips);reaktionsbank(ctx,clips);kontaktbank52(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
@@ -229,7 +235,7 @@ export function createAudio() {
     beds.clear();bugstimmen.clear();pending.length=0;eigen.clear()
     if(!variantenBehalten)counters.clear()
     hall?.clear();pulse=createPulse();passes=0
-    state=listener=speech=null
+    state=listener=speech=sprecher52=null
     next=beat=nextTick=nextCollar=release=lastStamp=scoreTime=lastBed=0
     oldZone='';place='street';lastTime=-1;onlyRain=engine=announced=oldCombat=false
     ownShots=dropped=stolen=voiceCount=stepCount=highWater=0;lastShot=null
@@ -426,6 +432,15 @@ export function createAudio() {
     const when=ctx.currentTime+Math.min(.09,a.d/343)
     if(name==='hilfe51'&&['panic','shock','help'].includes(d.action))
       return reaktion(a,d,when,true,d.action==='shock'?'schreck':'ruf')
+    const kontakt=kontakt52(name,d)
+    if(kontakt){
+      const material={wood:'r51holz',glass:'r52glas',metal:'r52stahl',wet:'r52feucht'}[d.surface]
+      const klein=['hand','foot'].includes(d.segment)
+      const laut=clamp((d.speed??3)*.16,.29,1)*a.volume*(klein?.65:1)
+      if(material)sound(material,'foley',laut*.16,2,when+.016,1,a.pan,a.lp)
+      const ton=(klein?1.18:1)*(.953+.026*((d.target??0)%4))
+      return !!sound('r52'+kontakt,'foley',laut*.54,2,when,ton,a.pan,a.lp)
+    }
     const key=geraeusch(name,d)
     if(!key)return false
     const weich=['snow','earth','filz','paper','wet'].includes(d.surface)
@@ -477,7 +492,7 @@ export function createAudio() {
     const v=sound(key,'foley',schmerz*a.volume*(panik?.41:art==='atem'?.17:.29),
       3,when+.065,rate,a.pan,Math.min(a.lp,6700))
     if(v){
-      v.trigger=v.start
+      v.trigger=v.start;v.figur=e
       rufAb=when+(panik?.64:.33);letzterRuf.set(e,when+1.45)
       return true
     }
@@ -549,7 +564,7 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
-    if(['hilfe51','teilFall','nachstoss','anprall51'].includes(name))return lageklang(name,pos,detail||{})
+    if(['hilfe51','teilFall','nachstoss','anprall51','stuetze52'].includes(name))return lageklang(name,pos,detail||{})
     if(name==='magazinFall'){
       const a=spatial(pos,9),mat=detail.surface,rest=detail.remaining
       const weich=['snow','earth','filz','wet','paper'].includes(mat)
@@ -917,12 +932,38 @@ export function createAudio() {
   function endSpeech(){
     if(!ctx)return
     if(speech&&live.has(speech))free(speech,true)
-    speech=null
+    speech=sprecher52=null
     for(const g of [bus.score,bus.space,bus.foley]){
       g.gain.cancelScheduledValues(ctx.currentTime);target(g.gain,1,.09)
     }
   }
-  function voice(role,pos,text=''){
+  function voice(role,pos,text='',figur=null){
+    if(figur&&role==='Wache'){
+      const rolle=state&&rank(figur,state)?.leader?'Wachleiter':figur.id%3===1?'Streife':'Wache'
+      const ruf='ruf52/'+rolle+'/'+text
+      if(Object.hasOwn(rufe52,ruf)){
+        // Der Untertitel bleibt auch ohne Tonbank, hinter Wänden und bei
+        // deaktivierten Hilferufen erhalten. Keine zweite Funkansage.
+        const laenge=rufe52[ruf][1]/16000+.15
+        if(!hilferufe||!mix.dialog||!figur.hp||figur.ko||!ctx||!clips.has(ruf))return laenge
+        const a=spatial(pos,11),jetzt=ctx.currentTime
+        if(a.volume<.07||speaking()||jetzt<warningUntil)return laenge
+        const verletzt=figur.hp<=32||figur.burn
+        const rate=(verletzt?.923:1)*(.977+.015*(figur.id%4))
+        // Den allgemeinen Laut dieser Figur ablösen, sobald der konkrete
+        // Satz angenommen ist. Andere Stimmen und Kontakte bleiben hörbar.
+        for(const v of live)if(v.figur===figur)free(v,true)
+        const ab=jetzt+.074+Math.min(.085,a.d/343)
+        speech=sound(ruf,'dialog',hilferufe*a.volume*.77,6,ab,rate,a.pan,Math.min(a.lp,verletzt?4100:5800))
+        if(speech){
+          sprecher52=figur;speech.trigger=ab;voiceCount++
+          rufAb=ab+speech.duration+.15
+          return speech.duration+ab-jetzt
+        }
+        return laenge
+      }
+    }
+    sprecher52=null
     const key=role+'/'+text
     const clip=role==='Flugplatz'?aufnahme[key]:stimmen[key]
     const duration=clip?clip[1]/16000+.115:.24
@@ -1231,6 +1272,9 @@ export function createAudio() {
   }
   function update(s,dt){
     state=s;listener=s.p
+    if(sprecher52&&!live.has(speech))sprecher52=null
+    if(sprecher52&&(!sprecher52.hp||sprecher52.ko||sprecher52.escaped||
+       s.enemies[sprecher52.id]!==sprecher52||!hilferufe))endSpeech()
     if(s.sw&&Ctx&&!studioton)studioton=loadBank('swiss-aufnahme',aufnahme,16000,clips)
       .catch(err=>console.warn('SWISSMAN · Aufzeichnung nicht lesbar',err.message))
     if(s.op==='swiss01'&&Ctx&&!ruf)ruf=loadBank('swiss-nei',{swissNei:[0,28800]},32000,clips)

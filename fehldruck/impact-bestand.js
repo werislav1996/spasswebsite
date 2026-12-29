@@ -1,4 +1,4 @@
-import {gueltigesDetail} from './impact-zonen.js'
+import {gueltigesDetail,teilstueck52,kopfstellen52} from './impact-zonen.js'
 import {gueltigeWunden} from './impact-wunden.js'
 import {brandPanik} from './brand.js'
 import {profile} from './impact-profile.js'
@@ -33,6 +33,9 @@ export function validImpact(s,e){
   !tag(w.posture,['stand','fall','ground','roll','crawl'])||typeof w.pistol!=='boolean'||typeof w.sidearm!=='boolean'||
   !zahl(w.clock,s.t+.01)||Object.keys(w.damage).length!==4||!glieder.every(k=>zahl(w.damage[k],180)))return false
  if(!gueltigeWunden(s,e))return false
+ if(w.kopf52!==undefined&&!kopfstellen52.includes(w.kopf52))return false
+ if(w.schnitt52!==undefined&&(!record(w.schnitt52)||!Object.entries(w.schnitt52).every(([k,detail])=>
+   glieder.includes(k)&&teilstueck52(k,detail)&&w.missing[k]===true&&e.parts?.[k])))return false
  for(const [k,v] of Object.entries(w.missing)){
   if(v!==true||!(k==='head'?!e.hp&&!e.ko&&e.helmetOff:glieder.includes(k)&&!intakt(e,k)))return false
  }

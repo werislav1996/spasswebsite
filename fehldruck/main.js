@@ -1,5 +1,6 @@
 import {wetterSicht142} from './wetter142.js'
 import {flugmodelle136} from './arms-flug136.js'
+import {spurProfil52} from './faehrte51.js'
 import {fallProfil} from './dienst-sturz.js'
 import {sicht51,dauer51} from './anzeige-spuren.js'
 import {waermeVisier,nachtVisier} from './swiss-waerme.js'
@@ -73,7 +74,7 @@ const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,aimSensitivity:1,fov:67,dive:'sprint',impulse:.5,assist:.5,
  phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',
- blutmenge:1,spurdauer:.5,physik:'auto',koerper:'auto',schmerz:1,blutverlust:false,strip:'full'
+ blutmenge:1,kamera52:.62,ausruestung52:1,wand52:1,rufe52:1,spurdauer:.5,physik:'auto',koerper:'auto',schmerz:1,blutverlust:false,strip:'full'
 }
 const wahl51={
  gore:[['off','Aus'],['reduced','Reduziert'],['full','Voll'],['extreme','Extrem']],
@@ -81,7 +82,8 @@ const wahl51={
  koerper:[['auto','Automatisch'],['6','6'],['12','12'],['alle','Alle']]
 }
 const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',autoCare:'Swissman · Verbände und Schutzplatten automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',
- blutmenge:'Blutmenge',spurdauer:'Spurdauer',physik:'Körperphysik',koerper:'Sichtbare Gefallene',
+ blutmenge:'Blutmenge',kamera52:'Extrem · Kameraspritzer',ausruestung52:'Extrem · Hände und Ausrüstung',wand52:'Wandspuren',rufe52:'Gesprochene Hilferufe',
+ spurdauer:'Spurdauer',physik:'Körperphysik',koerper:'Sichtbare Gefallene',
  schmerz:'Schmerzlaute',blutverlust:'Blutverlust bei Gegnern (bis 1 LP)',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
  let data={}
@@ -96,12 +98,12 @@ function preferences(audio,qualityChanged){
    el.value=data[key]??v;if(!el.value)el.value=v
   }else if(typeof v==='number'){
    const look=key==='sensitivity'||key==='aimSensitivity'
-   el.type='range';el.min=key==='fov'?54:look?.3:0;el.max=key==='fov'?88:look?2.4:1;el.step=key==='fov'?1:.01
+   el.type='range';el.min=key==='fov'?54:look?.3:0;el.max=key==='fov'?88:look?2.4:key==='spurdauer'?2:1;el.step=key==='fov'?1:.01
    if(key==='aimSensitivity'&&data[key]==null&&Number.isFinite(data.sensitivity))data[key]=data.sensitivity
    el.value=Number.isFinite(data[key])?data[key]:v
   }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
   function read(){if(key==='fov')row.firstChild.textContent='Sichtfeld '+el.value+'°'
-   if(key==='schmerz'||key==='blutmenge')row.firstChild.textContent=captions[key]+' '+Math.round(el.value*100)+' %'
+   if(['schmerz','blutmenge','kamera52','ausruestung52','wand52','rufe52'].includes(key))row.firstChild.textContent=captions[key]+' '+Math.round(el.value*100)+' %'
    if(key==='spurdauer')row.firstChild.textContent=captions[key]+' '+dauer51({spurdauer:+el.value})+' s'
    options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
   read()
@@ -643,6 +645,7 @@ async function boot(){
   const delta=clamp(elapsedMs*.001,0,.1)
   if(s.mode==='title'){if(!$('bench')?.open&&!$('einsatzplan').open){s.t+=delta;render(delta)}return}
   options.mobile=controls.mobile()
+  spurProfil52(s,options)
   fallProfil(s,options)
   const worldBefore=s.t
   const ungedeckelt=lag+Math.max(0,elapsedMs*.001)

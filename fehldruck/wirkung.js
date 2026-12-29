@@ -2,10 +2,11 @@ import {branddauer142} from './wetter142.js'
 import {zonenRadius,gasRadius} from './dienst-schutz.js'
 import {koerper,ort,zonen,unten,regulaer} from './impact-pose.js'
 import {zustand,unterbrechen} from './impact.js'
-import {releasePair,abbruchBrandhilfe} from './dienst-hilfe.js'
+import {releasePair,abbruchBrandhilfe,notruf52} from './dienst-hilfe.js'
 // Die Weltuhr begrenzt Tank, Strahl und Nachbrand gemeinsam. Die Grafik
 // liest nur die aktuelle Front. Kein Funke löst selbst einen Treffer aus.
 import {impact} from './environment.js'
+import {brandkontakt52,loeschquelle52} from './brandorte52.js'
 import {modul,gueltigerDruck} from './munition.js'
 import {brandstärke,brenndauer,starkerBrand,brandPanik} from './brand.js'
 export {brandPanik}
@@ -108,8 +109,24 @@ function brandOrt(e,k){
 }
 function schwaerzen(s,e,anchor,stufe){
  const alt=e.russ
- if(alt&&alt.stufe>=stufe&&!e.impact?.missing[alt.anchor])return
- e.russ={anchor,stufe,seit:s.t}
+ const spuren=alt?.zonen52??(alt?{[alt.anchor]:alt.stufe}:{})
+ spuren[anchor]=Math.max(spuren[anchor]||0,stufe)
+ if(alt&&alt.stufe>=stufe&&!e.impact?.missing[alt.anchor]){
+  alt.zonen52=spuren
+ }else e.russ={anchor,stufe,seit:s.t,zonen52:spuren}
+}
+const nachbar={head:'chest',chest:'abdomen',abdomen:'chest',armR:'chest',armL:'chest',legR:'abdomen',legL:'abdomen'}
+function stoffbrand(s,e,b){
+ const z=brandOrt(e,b.anchor),alter=s.t-b.since
+ if(alter>=.59)schwaerzen(s,e,z,2)
+ // Nur noch vorhandener, angrenzender Stoff schwärzt sich mit. Die
+ // Wärme läuft weiterhin über genau eine Uhr je Person.
+ if(alter>=.89)schwaerzen(s,e,nachbar[z],alter>=1.49?2:1)
+ if(alter>=1.79){
+  const seite=e.direction<0?'L':'R'
+  const glied=(nachbar[z]==='chest'?'arm':'leg')+seite
+  if(!e.impact?.missing[glied])schwaerzen(s,e,glied,1)
+ }
 }
 export function igniteTarget(s,e,a,src,emit,at,zone){
  if(!(e.hp>0)||shielded(e,src)||e.ko||e.resigned||e.escaped||e.drillAbsent)return
@@ -131,9 +148,10 @@ export function igniteTarget(s,e,a,src,emit,at,zone){
  }
  if(normal){
   const w=zustand(s,e)
-  schwaerzen(s,e,b.anchor,1)
+  schwaerzen(s,e,anchor,1)
   if(!old){
    w.flinchUntil=s.t+.35;releasePair(s,e)
+   if(b.stark)notruf52(s,e,'Feuer!',emit)
    if(b.stark&&a.kind!=='fire'&&a.id!=='flamer'&&a.id!=='flamme'&&!unten(e))flee(s,e,src,s.t+.94)
   }
   if(brandPanik(e,s.t)){unterbrechen(e);interrupt(s,e)}
@@ -159,15 +177,8 @@ export function imFeuer(s,e){
 // Nur freigesetztes Wasser löscht. Regen, nasses Blech und die offene
 // Hafenkante sind keine Ziele. Der geradlinige Zugang wird in Schritten
 // von höchstens einer halben Körperbreite bis zum Rand geprüft.
-const leitungen=[
- {id:'wasserWest',x:1.94,y:0,z:59.66,r:1.32},
- {id:'wasserFalz',x:56.1,y:0,z:33.68,r:1.32}
-]
-const ruecklauf={x:51.6,y:0,z:35,r:2}
 export function wasserziel(s,e){
- if(s.sw||s.hof||Math.abs(e.y)>.08)return
- const q=s.op==='server'&&s.flags.rueckleitung?ruecklauf:
-  !s.op&&leitungen.find(p=>s.damage?.[p.id]&&dist(e,p)<4.5)
+ const q=loeschquelle52(s,e,3.05)
  if(!q)return
  const d=dist(e,q)
  if(d<q.r)return e
@@ -347,12 +358,20 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   }
   return true
  })
+ // Zwölfmal pro Weltsekunde reichen für die kurzen Kontaktstrecken.
+ // Es gibt weder eine eigene Renderuhr noch eine zweite Brandliste.
+ const kontakt=Math.floor((s.t+1e-7)*12)!==Math.floor((s.t-dt+1e-7)*12)
  for(const e of s.enemies){
   const b=e.burn
+  if(kontakt&&(b||e.glow?.bisFlamme>s.t||e.zeug51))brandkontakt52(s,e,emit)
   if(!b)continue
+  if(kontakt&&loeschquelle52(s,e)&&abloeschen(s,e)){
+   sound(emit,'hilfe51',copy(e),{action:'doused',target:e.id})
+   continue
+  }
   if(active(s,e)&&b.next<=s.t+1e-7&&b.next<=b.until+1e-7){
    b.next+=.3
-   if(e.russ&&b.stark&&s.t-b.since>=.59)schwaerzen(s,e,brandOrt(e,b.anchor),2)
+   if(e.russ&&b.stark)stoffbrand(s,e,b)
    injure(s,e,brandstärke(b),e.impact&&b.anchor?koerper(e,s.t)[b.anchor]:body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand,carrier:b.carrier})
   }
   if(e.hp>0&&b.until<=s.t+1e-7&&b.tail?.until>s.t)e.burn={...b.tail,next:b.next}
@@ -435,6 +454,12 @@ export function validEffects(s,inMap,validLoad){
   const b=e.burn,g=e.glow,r=e.russ
   if(r!=null&&(e===s.p||!zonen.includes(r.anchor)||![1,2,3].includes(r.stufe)||
     !between(r.seit,0,s.t+.001)||r.stufe===3&&e.hp>0))return false
+  if(r?.zonen52!==undefined){
+   const z=r.zonen52
+   if(!z||typeof z!=='object'||Array.isArray(z)||z[r.anchor]!==r.stufe||
+     Object.entries(z).some(([k,n])=>!zonen.includes(k)||!Number.isInteger(n)||n<1||n>r.stufe||
+      e.impact?.missing[k]))return false
+  }
   if(g!=null){
    if(e===s.p||!zonen.includes(g.anchor))return false
    if(g.bisFlamme===undefined){

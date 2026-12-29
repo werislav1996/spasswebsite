@@ -4,7 +4,10 @@ import {lage,unterbrechen} from './impact.js'
 import {heldDuty} from './dienst.js'
 import {angle,clamp,face,eyes,clear,dist,len,vec,move,stand,smokeFree,sound} from './space.js'
 import {floorAt} from './layout.js'
-import {sightFactor,gasClear,brandPanik,imFeuer} from './wirkung.js'
+import {notruf52} from './dienst-hilfe.js'
+import {gefahr} from './dienst-schutz.js'
+import {beweglichkeit52} from './dienst-wunden.js'
+import {sightFactor,gasClear,brandPanik,imFeuer,abloeschen} from './wirkung.js'
 
 function frei(s,e,a,d,r){
  const v=vec(a),x=e.x+d*v.x,z=e.z+d*v.z
@@ -12,17 +15,14 @@ function frei(s,e,a,d,r){
   !s.enemies.some(q=>q!==e&&q.hp>0&&Math.abs(q.y-e.y)<1&&Math.hypot(q.x-x,q.z-z)<r+.32)&&
   !imFeuer(s,{x,y:e.y,z})
 }
-function loeschen(s,e,w,dt){
+function loeschen(s,e,w,dt,emit){
  const t=s.t
  if(!brandPanik(e,t)&&w.posture!=='roll')return false
  unterbrechen(e);e.walk=0
  if(w.posture==='fall')return true
  if(w.posture==='roll'){
   if(w.rollUntil<=t||!e.burn){
-   if(e.burn&&!imFeuer(s,e)){
-    e.glow={anchor:e.burn.anchor||'chest',until:t+.39}
-    delete e.burn
-   }
+   if(abloeschen(s,e))sound(emit,'hilfe51',{x:e.x,y:e.y,z:e.z},{action:'doused',target:e.id})
    delete w.rollUntil;delete w.rollYaw
    w.posture=gehfaehig(e)?'stand':'ground';e.stun=Math.max(e.stun,t+.24)
   }else if(frei(s,e,w.rollYaw,.29,.39)){
@@ -41,21 +41,60 @@ function loeschen(s,e,w,dt){
  }
  return true
 }
-function ziehen(s,e,w,dt){
+// Eine liegende Wache muss Kopf und Brust hinter ein Hindernis bringen.
+// Sie bewertet nur die letzte bekannte Gefahr und testet den Weg in kleinen
+// Schritten. Eine freie Ziellinie oberhalb einer Kiste genügt am Boden nicht.
+function deckung52(s,e,blick){
+ if(!blick||s.transit)return
+ const vorn=vec(e.yaw),weg=face(blick,e)
+ const sicher=(x,z)=>!clear(s,blick,{x,y:e.y+.34,z},.02,true)&&
+  !clear(s,blick,{x:x+vorn.x*.45,y:e.y+.46,z:z+vorn.z*.45},.02,true)
+ if(sicher(e.x,e.z))return null
+ let ziel
+ for(const offset of [0,.63,-.63,1.1,-1.1,1.57,-1.57,2.06,-2.06]){
+  const a=weg+offset,v=vec(a)
+  for(let j=1;j<=5;j++){
+   const d=j*.29
+   if(ziel&&d>=ziel.d||!frei(s,e,a,d,.36))break
+   const x=e.x+d*v.x,z=e.z+d*v.z
+   if(gefahr(s,{x,y:e.y,z})||!clear(s,{x:e.x,y:e.y+.24,z:e.z},{x,y:e.y+.24,z},.012))break
+   if(sicher(x,z)){ziel={a,d};break}
+  }
+ }
+ return ziel
+}
+function ziehen(s,e,w,dt,emit,ausweichen){
  if(!haende(e)||w.posture==='stand'||e.wind||w.reloadUntil||w.drawUntil>s.t)return
+ const basis=haende(e)===1?.49:.65,tempo=basis*beweglichkeit52(e,s.t)
  if(!w.crawlUntil&&s.t>=(w.searchAt||0)){
-  w.searchAt=s.t+3.8
-  for(const q of [1.52,-1.52,2.92]){
+  const blick=e.visible?eyes(s.p):e.goal?eyes(e.goal):null
+  let ziel=deckung52(s,e,blick)
+  // Ein bereits geschützter Schütze behält seinen Platz.
+  if(ziel===null){w.searchAt=s.t+1.34;return}
+  if(!ziel&&ausweichen)for(const q of [1.52,-1.52,2.92]){
    const a=e.yaw+q
-   if(!frei(s,e,a,.61,.39)||!frei(s,e,a,.31,.39))continue
-   w.crawlUntil=s.t+1.17;w.crawlYaw=a;w.posture='crawl';break
+   if(frei(s,e,a,.61,.39)&&frei(s,e,a,.31,.39)){
+    ziel={a,d:.55};break
+   }
+  }
+  w.searchAt=s.t+(ziel?3.8:1.34)
+  if(ziel){
+   // Der Weg kann mehrere Sekunden dauern. Das mittlere Tempo
+   // berücksichtigt dabei auch die fortschreitende Ermüdung.
+   const mitte=basis*beweglichkeit52(e,s.t+.55*ziel.d/tempo)
+   w.crawlUntil=s.t+Math.min(3.62,ziel.d/mitte);w.crawlYaw=ziel.a;w.posture='crawl'
+   notruf52(s,e,'Ich muss hier weg!',emit)
+   sound(emit,'hilfe51',{x:e.x,y:e.y,z:e.z},{action:'crawl',target:e.id})
   }
  }
  if(w.crawlUntil){
-  if(s.t<w.crawlUntil&&frei(s,e,w.crawlYaw,.19,.34)){
+  if(s.t<w.crawlUntil&&frei(s,e,w.crawlYaw,.16,.34)){
    const v=vec(w.crawlYaw)
-   move(s,e,v.x*dt*.43,v.z*dt*.43,.33);e.walk=.43
-  }else{delete w.crawlUntil;delete w.crawlYaw;w.posture='ground';e.shot=s.t+.25}
+   move(s,e,v.x*dt*tempo,v.z*dt*tempo,.33);e.walk=tempo
+  }else{
+   delete w.crawlUntil;delete w.crawlYaw
+   w.posture='ground';e.shot=s.t+.25;e.walk=0
+  }
  }
 }
 export function verletzt(s,e,dt,emit,fireBack,aufgabe){
@@ -66,7 +105,7 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
   w.posture='ground';sound(emit,'punch',e)
  }
  if(e.rescuedBy!=null)return false
- if(loeschen(s,e,w,dt))return true
+ if(loeschen(s,e,w,dt,emit))return true
  if(w.posture==='stand'&&!w.pistol&&haende(e)===2)return false
  e.walk=0
  if(unten(e))w.space=lage(s,e)
@@ -80,11 +119,11 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
   if(aufgabe())return true
  }
  if(e.goal)e.yaw+=clamp(angle(face(e,e.goal)-e.yaw),-dt*1.33,dt*1.33)
- // Nach einem schweren Schienbeintreffer zieht sich die Wache zuerst
- // seitlich aus der Schusslinie. Ohne freien Weg bleibt sie am Boden.
- if(w.last?.detail==='shin'&&w.posture==='ground'&&w.searchAt==null&&!(w.drawUntil>t)||
-    w.posture==='crawl'&&!w.pistol){
-  ziehen(s,e,w,dt)
+ // Auch ohne Ersatzpistole bleiben Kriechwege möglich. Bei akuter
+ // Bedrohung hat echte Deckung Vorrang vor dem nächsten Schuss.
+ if(w.posture==='crawl'||w.posture==='ground'&&!e.wind&&!w.reloadUntil&&!(w.drawUntil>t)){
+  const zurSeite=w.last?.detail==='shin'&&w.searchAt==null||!visible&&!!w.pistol
+  ziehen(s,e,w,dt,emit,zurSeite)
   if(w.posture==='crawl')return true
  }
  if(!w.pistol||w.drawUntil>t)return true
@@ -96,8 +135,8 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
  if(!w.mag&&w.reserve&&haende(e)===2&&w.posture!=='crawl'){
   w.reloadUntil=e.reload=t+1.73;sound(emit,'enemyReload',e,heldDuty(e,s).id);return true
  }
- if(!visible||!w.mag||w.posture==='crawl'){
-  e.wind=0;e.aim=null;ziehen(s,e,w,dt);return true
+ if(!visible||!w.mag){
+  e.wind=0;e.aim=null;return true
  }
  const q=koerper(e,t),m=q.muzzle,job=heldDuty(e,s)
  w.pitch=Math.atan2(target.y-m.y,Math.max(.15,dist(m,target)))

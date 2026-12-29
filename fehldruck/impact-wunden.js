@@ -2,7 +2,8 @@
 // Kein Renderer, keine Weltpunkte und kein zweiter Schadenspfad.
 import {zonen,austritt} from './impact-pose.js'
 import {profile} from './impact-profile.js'
-import {gliedkontakt,gueltigesDetail} from './impact-zonen.js'
+import {russVerlust52} from './brand.js'
+import {gliedkontakt,gueltigesDetail,trefferdetail,kopfkontakt52,schnitt52} from './impact-zonen.js'
 
 const diff=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z})
 const punkt=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
@@ -20,13 +21,13 @@ const glied=z=>z.startsWith('arm')||z.startsWith('leg')
 
 // Die Bezugsachsen entsprechen ausrichten() und segment() im Modell.
 // Die normierte Länge des Hosenbeins bleibt beim Beugen unverändert.
-function lokal(p,zone,at,n){
+function lokal(p,zone,at,n,rest){
  let y=norm(diff(p.head,p.hip)),z=norm(kreuz(diff(p.shoulderL,p.shoulderR),y)),x=norm(kreuz(y,z))
  let ursprung=zone==='head'?p.head:p.hip,unten=false,streckung=1
  if(glied(zone)){
   const arm=zone.startsWith('arm'),k=zone.at(-1)
   const start=p[(arm?'shoulder':'thigh')+k],mitte=p[zone],ende=p[(arm?'hand':'foot')+k]
-  unten=gliedkontakt(p,zone,at).unten
+  unten=rest!=='forearm'&&rest!=='shin'&&gliedkontakt(p,zone,at).unten
   ursprung=unten?mitte:start
   const achse=diff(ursprung,unten?ende:mitte),u=norm(achse)
   // Kürzeste Drehung vom örtlichen Y-Vektor zur Segmentachse.
@@ -67,7 +68,12 @@ function merken(liste,a){
  if(i>=0){
   const [alt]=liste.splice(i,1)
   const k=a.art==='garbe'&&alt.garbe===a.garbe?koerner(alt,a):null
-  a={...alt,zeit:a.zeit,garbe:a.garbe,r:Math.min(.146,Math.max(alt.r,a.r)+.009)}
+  // Ein zweiter Einschlag reisst die alte Stelle erneut auf. Körner
+  // derselben Garbe teilen ihre Fläche, aber zählen als ein Treffer.
+  const selbe=a.garbe&&a.garbe===alt.garbe
+  const stufe52=Math.min(5,(alt.stufe52||1)+(selbe?0:1))
+  const plus=selbe?.009:.009+.004*stufe52
+  a={...alt,zeit:a.zeit,garbe:a.garbe,stufe52,r:Math.min(.146,Math.max(alt.r,a.r)+plus)}
   if(k)a.koerner=k
   else delete a.koerner
  }
@@ -92,7 +98,7 @@ export function wunde(s,e,h,o,p){
  if(e.impact.missing[zone]&&!e.parts?.[zone]&&!(h.detail==='helmet'&&e.parts?.helmet))return
  const {id,load}=h
  const w=e.impact,profil=profile[load==='slug'?'slug':id]
- const schrot=w.shot?.id===h.serie
+ const schrot=h.garbe52||w.shot?.id===h.serie
  const detail=zone===h.zone?h.detail:undefined
  const metall=h.material==='plate'&&e.vest>0||h.material==='belt'||h.material==='visor'||detail==='helmet'
  const gross=profil?.grosskaliber&&h.stress>=80||load==='slug'&&h.stress>=92
@@ -100,15 +106,51 @@ export function wunde(s,e,h,o,p){
  const r=metall?.058:o.explosive?.119:schrot?.063:gross?.111:grenze(.04+(h.stress||0)*.00039,.044,.112)
  const dir=norm(o.velocity||h.dir),ein={x:-dir.x,y:-dir.y,z:-dir.z}
  const liste=w.spuren??=[]
- const spur={...lokal(p,zone,point,ein),art,r,zeit:s.t,garbe:schrot?h.serie:''}
+ const rest=h.sever?null:w.schnitt52?.[zone]
+ const spur={...lokal(p,zone,point,ein,rest),art,r,zeit:s.t,garbe:schrot?h.serie:''}
  if(detail)spur.detail=detail
+ if(zone==='head'&&h.kopf52)spur.kopf52=h.kopf52
  merken(liste,spur)
  // Nur ein bestätigter hinterer Schnitt bei einem kräftigen, direkten
  // Geschoss. Kein zweiter Schaden, kein Austritt aus einer Deckungsmarke.
  if(metall||o.explosive||schrot||!o.velocity||o.contact?.zone!==zone||!(o.contact.grade>=.62)||
     !(profil?.praezision&&h.stress>=105||gross||o.hard&&h.stress>=78))return
- const aus=austritt(p,zone,point,dir)
- if(aus)merken(liste,{...lokal(p,zone,aus,dir),art:'aus',r:r*1.26,zeit:s.t,garbe:''})
+ const aus=austritt(p,zone,point,dir,h.sever?null:w)
+ if(aus)merken(liste,{...lokal(p,zone,aus,dir,rest),art:'aus',r:r*1.26,zeit:s.t,garbe:''})
+}
+
+// Treffer auf ruhenden Körpern haben keinen zweiten Schadenspfad. Der
+// letzte lebende Kontakt, Kill, Inventar und Fortschritt bleiben unangetastet.
+export function nachwunde52(s,e,p,zone,at,v,a,grade=1){
+ const load=a.load||'normal',profil=profile[load==='slug'?'slug':a.id]
+ if(!p||e.hp||e.ko||e.kind==='boss'||s.duel||s.rules?.includes('friedlich')||!zonen.includes(zone)||
+    a.thermal||a.explosive||load==='soft'||load==='explosive'||!profil&&a.id!=='harpoon')return
+ const w=e.impact??={damage:{armL:0,armR:0,legL:0,legR:0},missing:{},hand:1,posture:'stand',
+  sidearm:false,pistol:false,clock:s.t}
+ if(w.missing[zone]&&!w.schnitt52?.[zone])return
+ const material=zone==='head'&&e.visor>0?'visor':'body'
+ const detail=trefferdetail(e,p,zone,at,v,material,s.t)
+ const stress=(profil?.stress||68)*(a.through?.52:1)*(grade<.48?.26+grade:1)
+ const h={id:a.id,load,detail,stress,zone,point:at,dir:v,material,garbe52:!!profil?.schrot,
+  serie:'nach/'+a.id+'/'+(a.serial??s.t)}
+ const antwort={detail,abtrennen:false,headBreak:false}
+ if(zone==='head')antwort.kopf52=h.kopf52=w.kopf52=kopfkontakt52(p,at,v,material)
+ wunde(s,e,h,{direct:true,velocity:v,hard:a.hard,contact:{zone,grade}},p)
+ if(grade<.48||a.through||w.missing[zone])return antwort
+ const kraeftig=profil?.praezision||load==='slug'
+ if(zone==='head'&&!e.visor&&(kraeftig||profil?.grosskaliber)){
+  if(!e.helmetOff){
+   e.helmetOff=true;e.helmAb=s.t;antwort.helmAb=true
+  }
+  w.missing.head=true;antwort.headBreak=true
+  antwort.kopfStufe=profil?.grosskaliber?3:2
+  russVerlust52(e,zone)
+ }else if(glied(zone)&&kraeftig&&stress>=100){
+  schnitt52(w,zone,detail)
+  russVerlust52(e,zone)
+  antwort.abtrennen=true
+ }
+ return antwort
 }
 
 function gueltigeKoerner(a){
@@ -129,6 +171,7 @@ export function gueltigeWunden(s,e){
  return Array.isArray(spuren)&&spuren.length<=8&&spuren.every(a=>a&&zonen.includes(a.zone)&&
   typeof a.unten==='boolean'&&(!a.unten||glied(a.zone))&&
   ok(a.x,.224)&&ok(a.y,.52)&&ok(a.z,.224)&&ok(a.nx,1)&&ok(a.ny,1)&&ok(a.nz,1)&&Math.abs(Math.hypot(a.nx,a.ny,a.nz)-1)<.001&&
+  (a.stufe52===undefined||Number.isInteger(a.stufe52)&&a.stufe52>=1&&a.stufe52<=5)&&
   gueltigesDetail(a)&&gueltigeKoerner(a)&&['loch','metall','spreng','garbe','aus','gross'].includes(a.art)&&ok(a.r,.146)&&a.r>=.04&&
   ok(a.zeit,s.t+.001)&&a.zeit>=0&&typeof a.garbe==='string'&&a.garbe.length<=96)
 }

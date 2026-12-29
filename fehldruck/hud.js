@@ -1,3 +1,4 @@
+import {objektiv52} from './spritzer52.js'
 import {seiten128,kammern128} from './mechanik128.js'
 import {anzeige142} from './anzeige142.js'
 import {anzeige138} from './anzeige138.js'
@@ -125,7 +126,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   b.classList.toggle('ruf',call)
   b.querySelector('b').textContent=call&&direction?direction.replace(' · ',''):direction+name
   b.querySelector('span').textContent=text;b.hidden=false
-  until=(s.uiTime??s.t)+Math.max(1.4,text.length*.043,name?audio.voice(name,pos,text)+.18:2.1)
+  until=(s.uiTime??s.t)+Math.max(1.4,text.length*.043,name?audio.voice(name,pos,text,turn.ambient?actor:null)+.18:2.1)
  }
  function interview(s){
   const box=$('decision'),key=s.conversation,q=desks[key]
@@ -204,6 +205,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   const w=innerWidth,h=innerHeight,mid=w/2,cy=h/2,dpi=Math.min(2,devicePixelRatio)
   if(canvas.width!==Math.round(w*dpi)||canvas.height!==Math.round(h*dpi)){canvas.width=Math.round(w*dpi);canvas.height=Math.round(h*dpi)}
   c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,w,h)
+  objektiv52(c,s,opt,w,h)
   const {p,t,flags:f}=s,gun=current(s.w),auftrag=objective(s),[goal,target]=auftrag,a=eyes(p)
   // Der Nebel folgt der tatsächlichen Exposition. Bei reduzierten Blitzen
   // dämpft ein dunkler Schleier die Sicht, ohne einen weissen Blitz.

@@ -1,3 +1,5 @@
+import {spritzBild52} from './spritzer-modell52.js'
+import {bindenFarbe52} from './impact-stoff.js'
 import {hilfepose} from './hilfe-pose.js'
 import {karte} from './swiss-karte.js'
 import {ruhestand,aufrichten} from './gang.js'
@@ -1104,6 +1106,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  if(r.helm&&!e.parts?.helmet)helmflug(r,e,t,s,optionen)
  trefferPose(r,e,s,t,optionen,fall)
  hilfepose(r,e,s,t,optionen,reach)
+ bindenFarbe52(r,e,t,optionen)
  if(gang)gehpose(r,e,gang)
 }
 function cat(scene,images){
@@ -1373,8 +1376,10 @@ export function cast(scene,images,s,stage=scene){
   }
  }
  select(s)
+ const spritzer=spritzBild52(stage,384)
  function update(s,dt,options={}){
   eigeneWaffen(s)
+  spritzer.start()
   const {t,flags:f,p}=s
   const infrarot=waermeSicht(s,options.camera)
   const auge=infrarot&&s.sw?.seat!=='ac'?eyes(p):null
@@ -1433,9 +1438,11 @@ export function cast(scene,images,s,stage=scene){
       sh.scale.y*=flash?1.22:1
      }
     }
+    if(!infrarot&&options.gore==='extreme'&&d<18)spritzer.figur(r,e,s,options)
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }
   }
+  spritzer.ende()
   spiegelbild(s)
   if(s.op||s.hof)return
   const car=truck(s)

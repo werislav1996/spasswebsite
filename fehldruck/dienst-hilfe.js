@@ -13,12 +13,19 @@ const copy=({x,y,z})=>({x,y,z})
 const awake=e=>e&&e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent&&!e.onCall&&e.state!=='flee'
 const free=(s,q)=>stand(s,q.x,q.y,q.z,.34,1.79)&&Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)<.27
 const connect=(s,e,q)=>Math.abs(e.y-q.y)<.6&&clear(s,eyes(e),eyes(q))&&smokeFree(s,e,q)
-const hilfetoene=new Set(['panic','shock','help','selfCare','quench','doused','treat','bandaged'])
+const hilfetoene=new Set(['hold','panic','shock','help','selfCare','quench','doused','treat','bandaged'])
 const event=(emit,e,action,q)=>{
  const pos=copy(e)
  emit({type:'watch',action,attacker:e.id,partner:q?.id,pos})
  if(hilfetoene.has(action))
   sound(emit,'hilfe51',pos,{action,target:e.id})
+}
+
+// Verletzung, Flucht und neuer Brand können im selben Schritt eintreten.
+export function notruf52(s,e,text,emit){
+ if(!emit||!awake(e)||e.rufZeit52>s.t-1.12||e.schlaf||e.board)return
+ e.rufZeit52=s.t
+ callGuard(e,text,emit)
 }
 
 // Ein Paar belegt höchstens zwei Plätze. Bei einem Treffer, Absturz oder
@@ -40,6 +47,7 @@ const frei=(s,e)=>bereit(e)&&e.kind==='guard'&&deployed(s,e)&&e.assisting==null&
 function verbinden(e,t){
  const last=e.impact?.last&&e.impact.last.at===e.hit?e.impact.last:null,seite=e.direction>0?'R':'L'
  e.verbandAt=t
+ delete e.wundSeit52;delete e.haltenBis52;delete e.haltenZone52
  e.verbandZone=zonen.includes(last?.zone)?last.zone:e.zone==='arm'||e.zone==='shoulder'?'arm'+seite:
   e.zone==='leg'?'leg'+seite:e.zone==='head'?'head':'chest'
  if(last?.detail)e.verbandTeil=last.detail
@@ -281,6 +289,10 @@ function erschrecken(s,q,emit,zeit,zeuge){
 // Schützen und seine Bewegungen werden dabei nicht weitergegeben.
 export function schreck(s,e,info,options,emit,active){
  delete e.versorgungSeit
+ if(!e.hp||info.thermal||info.brand||info.ko){
+  delete e.haltenBis52;delete e.haltenZone52
+  if(!e.hp)delete e.wundSeit52
+ }
  // Der eigene Treffer beendet die Blickwendung zum Kameraden sofort.
  // Die kurze Nachwirkung auf die Moral bleibt bestehen.
  if(!e.hp||!info.thermal){
@@ -292,6 +304,18 @@ export function schreck(s,e,info,options,emit,active){
  const verlust=info.sever||letzter?.sever
  if(e.burn&&!e.hp||verlust||options.exposure)abbruchBrandhilfe(s,e)
  if(!regulaer(s,e)||info.ko||info.load==='soft'||info.thermal&&!info.lethal)return
+ if(e.hp>0&&e.kind==='guard'&&letzter&&!info.abgefangen&&!info.thermal&&!info.brand&&
+    (letzter.damage>=25||e.hp<=50&&letzter.damage>=13||verlust)){
+  e.wundSeit52??=s.t
+  if(!e.burn&&!e.shield&&e.rescuedBy==null&&haende(e)&&!unten(e)){
+   const neu=!(e.haltenBis52>s.t),z=letzter.zone
+   e.haltenZone52=z;e.haltenBis52=s.t+(e.hp<=28?2.48:1.79)
+   if(neu){
+    notruf52(s,e,z.startsWith('leg')?'Mein Bein!':z.startsWith('arm')?'Mein Arm!':'Bin getroffen!',emit)
+    event(emit,e,'hold')
+   }
+  }
+ }
  if(e.hp>0&&options.druck>=35&&frei(s,e)&&!e.hazardGoal)
   erschrecken(s,e,emit,veteran(s,e)?.32:.76)
  const verwundet=e.hp<=28&&!info.abgefangen&&(info.heavy||letzter?.damage>=35)
@@ -413,6 +437,9 @@ function brennt(s,e,dt,emit,order){
 }
 
 export function versorgung(s,e,dt,emit,order){
+ if(e.haltenBis52!=null&&(e.haltenBis52<=s.t||e.burn||e.rescuedBy!=null)){
+  delete e.haltenBis52;delete e.haltenZone52
+ }
  if(e.impact&&(e.burn||e.hilftBrand!=null||e.versorgungSeit!=null||e.schreckBis>s.t))e.impact.clock=s.t
  if(e.hilftBrand!=null&&brandhilfe(s,e,dt,emit,order))return true
  if(e.burn)return brennt(s,e,dt,emit,order)
@@ -425,7 +452,7 @@ export function versorgung(s,e,dt,emit,order){
  if(e.hp>28||e.hit<0||e.verbandAt>=e.hit||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
  if(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4){
   e.hilferuf=s.t
-  callGuard(e,'Ich brauch Hilfe!',emit);event(emit,e,'help')
+  notruf52(s,e,'Ich brauch Hilfe!',emit);event(emit,e,'help')
  }
  if(e.impact?.posture==='ground'&&!e.visible&&e.aidAt==null){
   // Kameraden können noch mit einer anderen Aufgabe beschäftigt sein.

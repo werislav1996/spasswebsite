@@ -91,6 +91,13 @@ def serie(page, mobile, kind, folder, baseline, check):
                 break
             if i<6:
                 data.pop()
+    elif kind == 'naehe':
+        q=bild('1-kontakt',9)
+        bild('2-spritzer',48)
+        bild('3-trocken',294)
+        aus=bild('4-aus',gore='off')
+        if check and not baseline:
+            assert q['kills']==aus['kills']==1 and q['spritzer']>0 and not aus['spritzer'], (q,aus)
     elif kind == 'spuren':
         bild('1-arm',14)
         page.evaluate('impactCamera.tick(25)')
@@ -213,7 +220,7 @@ def run(chrome, root, folder, touch, kinds, check):
 
 
 def galerie(root):
-    titles = {'boden':'Beintreffer und Pistolenwechsel', 'arm':'M82 am Waffenarm',
+    titles = {'naehe':'Nähe · Übertrag auf Ausrüstung', 'boden':'Beintreffer und Pistolenwechsel', 'arm':'M82 am Waffenarm',
               'kopf':'Schwerer Kopftreffer', 'redaktion':'Druckhaus · Redaktion', 'zimmer':'Hochhaus · Büro 20',
               'brand':'Brandgeschoss im Fokus', 'spuren':'Spuren an Arm und Brust',
               'spreng':'M82A1 mit Explosivmunition', 'strahl':'Flammenwerfer', 'glut':'Brandgeschoss und Ausglühen'}

@@ -61,6 +61,13 @@ window.impactCamera={
    Object.assign(s.p,{x:18.18,z:kind==='strahl'?56.67:55.74})
    e.stun=s.t+.75
   }
+  if(kind==='naehe'){
+   options.gore='extreme'
+   const m=probeGun('m82')
+   s.w.slot=1;s.w.slots[1]=m
+   Object.assign(s.p,{x:18.05,z:54.62})
+   Object.assign(s.enemies[2],{x:18.84,y:0,z:52.74,stun:100,yaw:Math.PI})
+  }
   this.aim()
   render(0)
  },
@@ -75,6 +82,7 @@ window.impactCamera={
    probeAim(q.x,q.y,q.z)
   }
   else if(['glut','strahl'].includes(probeScene))probeAim(e.x,e.y+1.23,e.z)
+  else if(probeScene==='naehe')probeAim(e.x,e.y+1.24,e.z)
   else if(probeScene==='kopf'||probeScene==='spreng')probeAim(e.x,e.y+1.69,e.z)
   else if(probeScene==='brand')probeAim(e.x+.038,e.y+1.23,e.z)
   else probeAim(e.x-.153,e.y+.46,e.z+.035)
@@ -106,6 +114,14 @@ window.impactCamera={
    detail:e.impact?.last?.detail,tropfen:s.faehrte51?.length||0,lache:!!e.impact?.lache,kills:s.stats.kills,
    gore:options.gore,low:options.low,shots:s.stats.shots,events:probeEvents.splice(0),
    marks:Object.keys(s.damage||{}),yaw:e.yaw,gun:s.w.slots[s.w.slot]?.id}
+  if(probeScene==='naehe'){
+   const bild=document.createElement('canvas'),view=renderer.domElement
+   bild.width=view.width;bild.height=view.height
+   const c=bild.getContext('2d')
+   c.drawImage(view,0,0);c.drawImage($('overlay'),0,0,bild.width,bild.height)
+   state.spritzer=scene.getObjectByName('Spritzer · Uniform und Gerät')?.count||0
+   return {state,image:bild.toDataURL('image/jpeg',.94)}
+  }
   return {state,image:renderer.domElement.toDataURL('image/jpeg',.90)}
  }
 }

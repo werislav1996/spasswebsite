@@ -12,7 +12,10 @@ args = argparse.ArgumentParser()
 args.add_argument('thorsten', type=Path, help='de_DE-thorsten-high.onnx')
 args.add_argument('kerstin', type=Path, help='de_DE-kerstin-low.onnx')
 args.add_argument('--ergaenzen', action='store_true', help='Abgenommene Sätze unverändert behalten')
+args.add_argument('--rufe52', action='store_true', help='Nur die räumlichen Rufe in rufe52.wav erzeugen')
 args = args.parse_args()
+if args.rufe52 and args.ergaenzen:
+    raise ValueError('Bitte die Rufbank vollständig erzeugen')
 
 lines = json.loads(subprocess.check_output(
     ['node', '--input-type=module', '-e', "import {lines} from './dialogue.js'; console.log(JSON.stringify(lines))"],
@@ -27,11 +30,19 @@ roles = {
     'Korrektor': (args.thorsten, .954, .868)
 }
 rate = 16000
+if args.rufe52:
+    texte = ['Ich hole ihn hier raus!', 'Halt still, ich verbinde dich!', 'Weg hier!',
+             'Nicht schiessen, ich gebe auf!', 'Stellung halten!', 'In Deckung!', 'Mann getroffen!',
+             'Ich verbinde mich!', 'Bleib stehen, ich lösch das!', 'Ich brauch Hilfe!',
+             'Mein Bein!', 'Mein Arm!', 'Bin getroffen!', 'Ich muss hier weg!', 'Feuer!']
+    lines = {'Hilfe': [('ruf52/' + role, text) for role in ('Wache', 'Streife', 'Wachleiter') for text in texte]}
+    roles = {'ruf52/' + role: (model, pace * .92, tone) for role, (model, pace, tone) in roles.items()}
 
 
 def spoken(text, role, speaker):
     path, pace, tone = roles[role]
     cfg = SynthesisConfig(length_scale=pace * (1.8 if text == "Raus." else 1), noise_scale=.48, noise_w_scale=.43)
+    role = role.removeprefix('ruf52/')
     # Eindeutige Aussprache englischer Namen.
     spoken_text = text.replace(' Ted', ' Tedd').replace(' R siebzehn', ' Er siebzehn')
     chunks = list(speaker.synthesize(spoken_text, cfg))
@@ -93,11 +104,13 @@ def render(model):
 for model in [args.thorsten, args.kerstin]:
     render(model)
 index = {}
-with wave.open(str(HERE / 'satz.wav'), 'wb') as wav:
+bank = 'rufe52' if args.rufe52 else 'satz'
+name = 'rufe52' if args.rufe52 else 'stimmen'
+with wave.open(str(HERE / (bank + '.wav')), 'wb') as wav:
     wav.setparams((1,2,rate,0,'NONE','not compressed'))
     for key, pcm in clips.items():
         index[key] = [wav.tell(), len(pcm)//2]
         wav.writeframes(pcm)
-with (HERE / 'stimmen.js').open('w', encoding='utf-8', newline='\n') as out:
-    out.write('// Wortlaut und PCM-Bereiche in satz.wav, aus stimmen.py\nexport const stimmen = ')
+with (HERE / (name + '.js')).open('w', encoding='utf-8', newline='\n') as out:
+    out.write(f'// Wortlaut und PCM-Bereiche in {bank}.wav, aus stimmen.py\nexport const {name} = ')
     out.write(json.dumps(index, ensure_ascii=False, indent=1) + ';\n')

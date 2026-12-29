@@ -13,6 +13,8 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {newGame} from '../mission.js'
 import {werk} from '../audio/werk.js'
 import {stimmen} from '../audio/stimmen.js'
+import {rufe52} from '../audio/rufe52.js'
+import {modelle} from '../werkstatt-suche.js'
 import {lines} from '../dialogue.js'
 import {orchestrate, measure} from '../audio/partitur.js'
 import {scores,playScore,scoreStep} from '../audio/fahrplan.js'
@@ -44,8 +46,12 @@ const sr=32000,fx=read('werk',sr,werk),spoken=read('satz',16000,stimmen)
 // Kombination aus Rolle und Text braucht genau eine Aufnahme im Index.
 const texts=new Set(Object.values(lines).flat().filter(([role])=>role&&role!=='Ted').map(([role,text])=>role+'/'+text))
 assert.deepEqual(new Set(Object.keys(spoken)),texts)
-for(const key of texts){
-  const pcm=spoken[key],rate=16000
+const rufe=read('rufe52',16000,rufe52)
+const ruftexte=Object.keys(rufe).filter(k=>k.startsWith('ruf52/Wache/')).map(k=>k.split('/')[2])
+assert.equal(ruftexte.length,15)
+assert.deepEqual(new Set(Object.keys(rufe)),new Set(['Wache','Streife','Wachleiter'].flatMap(rolle=>ruftexte.map(text=>'ruf52/'+rolle+'/'+text))))
+for(const [key,pcm] of Object.entries({...spoken,...rufe})){
+  const rate=16000
   assert(pcm.length>.18*rate&&pcm.length<14*rate,key+' · Dauer')
   assert.equal(pcm[0],0,key+' · Einschwingung')
   assert.equal(pcm.at(-1),0,key+' · Ausklang')
@@ -160,7 +166,8 @@ const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);ret
 installSpecial(fake,temp);assert.equal(temp.size,27)
 installNight(fake,temp);assert.equal(temp.size,32)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
-assert.equal(Object.keys(GUNS).length,137)
+assert.equal(modelle.length,138)
+assert.deepEqual(new Set(Object.keys(GUNS)),new Set([...modelle,'dual']))
 for(const id of neu16)assert(alt47.includes(ersatzklang(id)),id)
 const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
 assert.equal(special.length,3)
