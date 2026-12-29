@@ -88,7 +88,7 @@ export const kits29d={
   {optic:'panorama',support:'schraeg',schaft:'telescopic',magazine:'stick',muzzle:'suppressor'}),
  ppsh:paar('Rundmantel','Die Trommel prägt beide Seitenansichten. Beim Laden schwenkt die Stützhand an ihr vorbei.',
   {optic:'holo',support:'angled',magazine:'drum',grip:'wood'},
-  {optic:'panorama',support:'vertical',schaft:'skeleton',magazine:'twin',muzzle:'suppressor'}),
+  {optic:'panorama',support:'vertical',schaft:'skeleton',magazine:'drum',muzzle:'suppressor'}),
  thompson:paar('Chicago','Holzgriff und Trommel treffen auf eine breite Optikbrücke. Das Taktik-Kit nutzt einen kürzeren Vordergriff.',
   {optic:'holo',support:'vertical',magazine:'drum',grip:'wood',vorderschaft:'holz'},
   {optic:'panorama',support:'kurz',magazine:'drum',schaft:'telescopic',muzzle:'suppressor'}),

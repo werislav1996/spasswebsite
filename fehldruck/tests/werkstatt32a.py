@@ -68,7 +68,11 @@ def pruefen(browser, url, mobil, pfad):
               b.click()
               if(benchTransport.hidden||b.getAttribute('aria-pressed')!=='true')throw Error(id+' Transport')
               const t=({cop357:.95,martini:.81,tkb059:.237,lemat:.49,gyrojet:.159,gm94:.65,
-                fg42:.55,ash12:.95,piat:.91,calico:.38,f2000:.254,neostead:1.11})[id]??(benchCanvas.dataset.clip==='shot'?
+                fg42:.55,ash12:.95,piat:.91,calico:.38,f2000:.254,neostead:1.11,
+                pistol:.17,compact:.33,eagle:.20,g18:.57,b93:.70,c96:.88,p08:.18,vp9:.55,
+                m92:.19,p210:.17,revolver:.44,sw500:1.08,saa:.9,rhino:1.08,
+                mp:.9,mp5:1.42,uzi:.17,p90:.42,vector:.225,mp7:1.12,bizon:1.3,
+                fmg9:.91,mp9:.9,ppsh:.55,thompson:.17,mac10:.2,vz61:.22})[id]??(benchCanvas.dataset.clip==='shot'?
                 ({garand:.24,w1887:.35,harpoon:.25,quad:.28,rivet:.27,mg34:.28,gatling:.64})[id]:null)
               benchTime.value=t??benchTime.max*.37
               benchTime.dispatchEvent(new Event('input'))
@@ -100,7 +104,7 @@ def pruefen(browser, url, mobil, pfad):
           }
         }""")
         ids=p.evaluate("""async()=>[...(await import('./werkstatt-32a.js')).ids32a,
-          ...(await import('./werkstatt-32b.js')).ids32b]""")
+          ...(await import('./werkstatt-32b.js')).ids32b,...(await import('./werkstatt-32c.js')).ids32c]""")
         anzahl=0
         for id in ids:
             for j,data in enumerate(p.evaluate('id=>aufnahmen(id)',id)):
@@ -109,8 +113,25 @@ def pruefen(browser, url, mobil, pfad):
                 if pfad:
                     (pfad/f"{id}-{j}-{breite}.png").write_bytes(b64decode(data))
             assert stand()==vorher and not fehler,(id,fehler)
-        assert anzahl==44
-        print(breite, "44 Sonderproben und alle Beschläge geprüft",flush=True)
+        assert anzahl==71
+        print(breite, "71 Sonderproben und alle Beschläge geprüft",flush=True)
+        # Die Suche führt direkt zur Vorführung. Beim Teilewechsel gibt
+        # der Hinweis an, wie man den Film wieder einblendet.
+        p.fill('#benchSearch','3.2c')
+        assert p.locator('#benchGun option').count()==27
+        p.fill('#benchSearch','Sonderprobe Kniegelenk')
+        assert p.locator('#benchGun option').count()==1 and p.input_value('#benchGun')=='p08'
+        klick('[data-kit=kittaktik]')
+        assert 'Kniegelenk' in p.text_content('#benchProben')
+        p.select_option(teil('detail'),'standard')
+        assert p.is_hidden('#benchProben') and 'Gelenkbänder' in p.text_content('#benchKitInfo')
+        p.select_option(teil('detail'),'plus')
+        klick('#benchProben button')
+        assert p.get_attribute('#benchExtraLangsam','aria-pressed')=='true'
+        klick('[data-clip=model]')
+        klick('#benchVorschau')
+        p.fill('#benchSearch','')
+        assert stand()==vorher
         modell('tkb059')
         klick('[data-kit=kitmodern]')
         klick('#benchProben button')
@@ -206,7 +227,7 @@ def detail_layout(browser,url):
         p.set_viewport_size(dict(width=w,height=h))
         fehler=p.evaluate('probeKits()')
         assert not fehler,(w,h,fehler)
-    print("Zusatzteile aller 28 Modelle in zehn Fenstergrössen geprüft",flush=True)
+    print("Zusatzteile aller 55 Modelle in zehn Fenstergrössen geprüft",flush=True)
     p.close()
 
 if __name__=='__main__':

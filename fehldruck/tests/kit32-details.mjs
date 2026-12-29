@@ -72,7 +72,7 @@ function sichtlinien(id){
 }
 
 const ids=Object.keys(details32)
-assert.equal(ids.length,28)
+assert.equal(ids.length,55)
 for(const id of ids){
  const p=muster(id,{detail:'standard'})
  assert.deepEqual(details(p.b),[])
@@ -80,8 +80,12 @@ for(const id of ids){
  umbau(p,'plus')
  const bild=benchModel(id,{},false,false,p.g)
  assert(details(bild).length>0,id)
- assert.deepEqual(details(p.b),details(bild),id)
- assert.equal(eins(bild,'Anker · Detail').userData.teil,'detail')
+ const haende=p.g.akimbo?bild.children:[bild]
+ assert.equal(haende.length,p.g.akimbo?2:1)
+ for(const hand of haende){
+  assert.deepEqual(details(p.b),details(hand),id)
+  assert.equal(eins(hand,'Anker · Detail').userData.teil,'detail')
+ }
  p.step({inspect:true})
  const i=p.w.inspect
  assert(i,id)

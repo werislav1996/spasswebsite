@@ -1,3 +1,4 @@
+import {proben32c} from './werkstatt-32c.js'
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {waffenklassen} from './werkstatt-klassen.js'
 import {modernisiert,freieUmbauten,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
@@ -307,7 +308,11 @@ export function attachBench(onclose,testen,vorschau){
     b.setAttribute('aria-pressed',String(aktiv&&!bearbeitet?art===b.dataset.kit:montiertAls(b.dataset.kit)))
     b.disabled=aktiv&&bearbeitet
    }
-   el('KitInfo').textContent=aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
+   const film=proben32c[id],option=kitDetails[id]?.options[1].label
+   el('KitInfo').textContent=film&&stufe===2?
+    (g.detail==='plus'?'Sonderprobe · '+film.name:'Wähle «'+option+'» für die Sonderprobe «'+film.name+'».'):
+    aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
+    film?'Mit Taktisch siehst du die Sonderprobe «'+film.name+'».':
     kitDetails[id]&&stufe===2&&!g.under?kitDetails[id].label+' separat wählen und in der Vorschau prüfen.':
     kitDetails[id]&&stufe===1?'Mit Taktisch kannst du «'+kitDetails[id].label+'» separat wählen.':
     kitTraeger(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':

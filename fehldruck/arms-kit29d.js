@@ -24,7 +24,7 @@ export function baueKit(q,a,key){
  const teile=(a.kit29d??={})[key]=[]
  const t=key==='kittaktik'
  q.userData.kit=key
- const f={a,q,t,teile}
+ const f={a,q,t,teile,beweglich}
  const teilebau={riegel,schiene,bruestung,stoss,beweglich}
  if(a.neu?.neu112)schale32b(f,teilebau)
  else if(Object.hasOwn(kits29e,a.id))schale29e(f,teilebau)

@@ -1,3 +1,5 @@
+import {ids32c} from './werkstatt-32c.js'
+import {sonderproben} from './werkstatt-sonderprobe.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
@@ -25,7 +27,7 @@ const suchnamen={
  mac10:['Ingram M10'],ppsh:['PPsch-41'],m92:['Beretta M9'],stg44:['MP 44'],g3:['G3'],
  m1918:['Browning Automatic Rifle'],mag58:['MAG 58','M240'],dp27:['Degtjarjow','DP-28'],six12:['Prototyp']
 }
-const index=new Map(),teile=new Map()
+const index=new Map(),teile=new Map(),probentitel=new Map()
 const baugruppen=new Set(['detail','grip','support','optic','magazine','gehaeuse','vorderschaft','barrel','schaft','muzzle','slide','fireMode','laser'])
 const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1')
  .normalize('NFD').replace(/[^a-z0-9]/g,'')
@@ -43,6 +45,12 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(freieUmbauten[id])namen.push('Freier Umbau')
  if(!frei32[id]&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
  if(ids32a.includes(id))namen.push('3.2a')
+ if(ids32c.includes(id))namen.push('3.2c')
+ const proben=sonderproben({id,gehaeuse:frei32[id]?'frei32':'kittaktik',detail:'plus'})
+ if(proben.length){
+  namen.push('Sonderprobe')
+  probentitel.set(id,proben.map(p=>norm(p.name)))
+ }
  if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
  const kategorie=klasseVon.get(id)
@@ -78,9 +86,14 @@ function suchworte(suche){
 // Alle Begriffe müssen auf denselben Fundort passen. Auch die Karte
 // übernimmt diesen Treffer, wenn ein Modell in mehreren Kapiteln liegt.
 // Kurze Modellnummern wie 25 oder 550 sollen keine Magazin- oder Zoomwerte treffen.
-const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>
- q.begriffe.some(name=>name.includes(w))||
- w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
+// «Dreiersalve» allein sucht den wählbaren Modus. Erst «Sonderprobe
+// Dreiersalve» bezieht auch die Bezeichnungen der kurzen Filme ein.
+const passend=(id,worte)=>{
+ const filme=worte.includes('sonderprobe')&&probentitel.get(id)
+ return index.get(id)?.find(q=>worte.every(w=>
+  q.begriffe.some(name=>name.includes(w))||filme&&filme.some(name=>name.includes(w))||
+  w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
+}
 export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const klasse=klassenwort.get(norm(suche))

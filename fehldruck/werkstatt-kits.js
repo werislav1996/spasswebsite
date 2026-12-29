@@ -4,11 +4,18 @@ import {ids29e,kits29e,traeger29e,schaefte29e,teile29e} from './werkstatt-29e.js
 import {ids29f,ids29g,ids29h,kits29fgh,schaefte29fgh,teile29fgh} from './werkstatt-29fgh.js'
 import {details32} from './werkstatt-32a.js'
 import {ids32b,kits32b,details32b} from './werkstatt-32b.js'
+import {details32c} from './werkstatt-32c.js'
 export {ids29d,ids29e,ids29f,ids29g,ids29h}
 export {kitStufe} from './werkstatt-29d.js'
-export const kitDetails={...details32,...details32b}
+export const kitDetails={...details32,...details32b,...details32c}
 export const hatDetail=id=>Object.hasOwn(kitDetails,id)
 export const kits={...kits29d,...kits29e,...kits29fgh,...kits32b}
+// Nur die Vorlage legt die neuen Beschläge automatisch an. Beim
+// manuellen Umbau und beim Laden alter Entwürfe bleibt die Serienform.
+for(const [id,detail] of Object.entries(details32c)){
+ const k=kits[id].kittaktik
+ kits[id]={...kits[id],kittaktik:{...k,text:k.text+' '+detail.options.at(-1).hint,teile:{...k.teile,detail:'plus'}}}
+}
 export const kitIds=Object.keys(kits)
 export const kitRunden={'32b':ids32b,'29h':ids29h,'29g':ids29g,'29f':ids29f,'29e':ids29e,'29d':ids29d}
 const versionen=new Map(Object.entries(kitRunden).flatMap(([k,ids])=>ids.map(id=>[id,k[0]+'.'+k.slice(1)])))
