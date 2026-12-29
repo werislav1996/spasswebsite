@@ -17,7 +17,7 @@ export function auftragszeile(){
   vorher=jetzt
   if(id!==neu){id=neu;zeit=0;hilfe=null}
   const v=eigeneFahrt(s),aktiv=s.mode==='play',kampf=aktiv&&v&&namen[v.id]&&v.maxHP>1
-  const leiste=$('fahrzustand'),alarm=$('anflug'),taste=$('abwehr'),feld=$('auftrag')
+  const leiste=$('fahrzustand'),alarm=$('anflug'),feld=$('auftrag')
   leiste.hidden=!kampf
   if(kampf){
    const lp=Math.max(0,Math.ceil(v.hp))
@@ -26,18 +26,7 @@ export function auftragszeile(){
    leiste.classList.toggle('kritisch',lp<=v.maxHP*.34)
   }
   const w=kampf&&warnung
-  taste.hidden=!w
-  if(w){
-   const knopf=mobile?'':pad?'↓  ':'G  '
-   label(taste,knopf+'Flares × '+w.vorrat+' · '+(w.bereit?'bereit':w.vorrat?Math.ceil(w.kuehlung)+' s':'leer'))
-   taste.setAttribute('aria-disabled',String(!w.bereit))
-  }
-  alarm.hidden=!(w&&(w.anflug||w.lock))
-  if(!alarm.hidden){
-   alarm.classList.toggle('gefahr',!!w.anflug)
-   label(alarm,w.anflug?'▲ '+(w.anflug>1?w.anflug+' RAKETEN':'RAKETE')+' IM ANFLUG · '+Math.max(0,w.rest).toFixed(1)+' s':
-    'ZIELERFASSUNG'+(w.lock>1?' × '+w.lock:''))
-  }
+  flugAlarm(w,mobile,pad)
   const ziel=$('goal')
   label(ziel.firstElementChild,mobile?'Auftrag':pad?'LT + ↑ · Auftrag':v?.pave?.station==='bug'?'⇧ H · Auftrag':'H · Auftrag')
   label(ziel.lastElementChild,status||'')
@@ -55,6 +44,22 @@ export function auftragszeile(){
   return !alarm.hidden
  }
  return {zeige,reset,abrufen(hinweis=null){zeit=0;hilfe=hinweis}}
+}
+
+export function flugAlarm(w,mobile,pad){
+  const taste=$('abwehr'),alarm=$('anflug')
+  taste.hidden=!w
+  if(w){
+   const knopf=mobile?'':pad?'↓  ':'G  '
+   label(taste,knopf+'Flares × '+w.vorrat+' · '+(w.bereit?'bereit':w.vorrat?Math.ceil(w.kuehlung)+' s':'leer'))
+   taste.setAttribute('aria-disabled',String(!w.bereit))
+  }
+  alarm.hidden=!(w&&(w.anflug||w.lock))
+  if(!alarm.hidden){
+   alarm.classList.toggle('gefahr',!!w.anflug)
+   label(alarm,w.anflug?'▲ '+(w.anflug>1?w.anflug+' RAKETEN':'RAKETE')+' IM ANFLUG · '+Math.max(0,w.rest).toFixed(1)+' s':
+    'ZIELERFASSUNG'+(w.lock>1?' × '+w.lock:''))
+  }
 }
 
 // Der Blick der tatsächlich gezeichneten Kamera zählt auch am Fahrzeug.

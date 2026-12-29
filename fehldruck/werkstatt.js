@@ -16,6 +16,7 @@ import {groups,validConfig,waehleTeil,config,festeMündung,muendungsText} from '
 import {festerLauf} from './werkstatt-teile.js'
 import {ansichten,sichtbareTeile,trenneSchild} from './werkstatt-schild.js'
 import {schlittenVergleich} from './werkstatt-vergleich.js'
+import {waffenbank} from './werkstatt-bank.js'
 import {modelle as ids,modellsuche,fundTreffer} from './werkstatt-suche.js'
 import {makeGun,profilwert,applyDefault} from './weapons.js'
 import {printStats,vergleich} from './werkstatt-daten.js'
@@ -113,6 +114,7 @@ const html=`
   </div>
   <div class="benchForm">
    <label>Modell<select id="benchGun"></select></label>
+   <button id="benchWahl" aria-haspopup="dialog">Waffenwahl · Arsenal</button>
    <small id="benchFund" class="teilHinweis"></small>
    <section id="benchVorschlag" aria-labelledby="benchAuswahl">
     <div id="benchKit" hidden>
@@ -685,7 +687,7 @@ export function attachBench(onclose,testen,vorschau){
  }
  el('Try').onclick=()=>start(false)
  el('Paper').onclick=()=>start(true)
- function start(papier){
+ function start(papier,ausArsenal=false){
   if(!gun.value)return
   const probe=original?mods:null
   // Nur für den direkten Rückweg aus diesem Probelauf. Änderungen am
@@ -693,20 +695,49 @@ export function attachBench(onclose,testen,vorschau){
   rueckkehr=probe?{id:gun.value,mods:probe,modern,bearbeitet,ansicht}:null
   table.stop()
   box.close('probe')
-  testen(gun.value,papier,probe,feld.wahl(gun.value))
+  testen(gun.value,papier,probe,feld.wahl(gun.value),ausArsenal)
  }
+ const arsenal=document.getElementById('arsenal'),einstieg=document.getElementById('arsenalOpen')
+ const bank=waffenbank(document.getElementById('waffenwahl'),{
+  ansehen:id=>auswählen(id,false),probe:id=>auswählen(id,true),schliessen:()=>arsenal.close()
+ })
+ let vonBank=false
+ function auslage(id){
+  arsenal.showModal()
+  bank.öffnen(id===bank.id()?null:id,waffenfunde())
+ }
+ function auswählen(id,testen){
+  arsenal.close()
+  vonBank=true
+  if(box.open){
+   if(gun.value!==id)vorbereiten(id)
+   box.scrollTop=0
+  }else werkstatt(id)
+  if(testen)start(false,true)
+ }
+ einstieg.onclick=()=>auslage()
+ document.getElementById('arsenalZu').onclick=()=>arsenal.close()
+ el('Wahl').onclick=()=>{table.stop();auslage(gun.value)}
  box.onkeydown=e=>e.stopPropagation()
  el('Close').onclick=()=>box.close()
  box.onclose=()=>{
   verwerfen()
   table.hide()
-  if(box.returnValue!=='probe'){onclose?.();open.focus({preventScroll:true})}
+  if(box.returnValue==='probe')return
+  onclose?.()
+  if(vonBank)auslage()
+  else open.focus({preventScroll:true})
  }
  open.onclick=()=>{
+  if(!vorschau?.vonProbe)vonBank=false
+  if(vorschau?.vonProbe==='arsenal'){rueckkehr=null;auslage();return}
+  werkstatt()
+ }
+ function werkstatt(id){
   if(!vorschau?.vonProbe)feld.leeren()
   funde=waffenfunde()
   mods=profiles(freigegeben);status.textContent=''
-  vorbereiten()
+  vorbereiten(id)
   if(vorschau?.vonProbe&&rueckkehr?.id===gun.value){
    original=mods
    ;({mods,modern,bearbeitet,ansicht}=rueckkehr)

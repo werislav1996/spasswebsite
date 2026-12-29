@@ -144,7 +144,13 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   let dir=up?-2:down?2:left?-1:right?1:0
   if(!dir&&now>menuAt)dir=Math.abs(axes[1])>.55?Math.sign(axes[1])*2:Math.abs(axes[0])>.55?Math.sign(axes[0]):0
   if(dir)menuAt=now+204
-  if(s.hof?.shop&&$('hofShop').open){
+  const bank=document.querySelector('dialog.waffenbank[open]')
+  if(bank?.open){
+   const fach=edge(5)?1:edge(4)?-1:0
+   if(dir||fach||edge(0)||edge(1))bank.dispatchEvent(new CustomEvent('werkbank',{
+    detail:{dir,fach,ok:edge(0),zurueck:edge(1)}
+   }))
+  }else if(s.hof?.shop&&$('hofShop').open){
    if(dir||edge(0)||edge(1))navigate(dir,edge(0),edge(1))
   }else if(wahl?.aktiv()){
    wahl.pad(dir,edge(0),edge(1)||edge(9))

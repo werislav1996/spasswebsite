@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101112"><meta name="color-scheme" content="dark">
 <title>FEHLDRUCK – Martin stirbt um fünf · Nassfutter Studios</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./einsatz53.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css"><link rel="stylesheet" href="./werkhof.css"><link rel="stylesheet" href="./einsatzplan.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./einsatz53.css"><link rel="stylesheet" href="./nachtdienst.css"><link rel="stylesheet" href="./montage.css"><link rel="stylesheet" href="./bedienung.css"><link rel="stylesheet" href="./werkhof.css"><link rel="stylesheet" href="./werkstatt-bank.css"><link rel="stylesheet" href="./einsatzplan.css">
 <link rel="stylesheet" href="./trefferhof53.css">
 </head><body>
 <canvas id="view" aria-label="Das Druckhaus Morgenrot in Zürich-West"></canvas>
@@ -71,7 +71,10 @@
  <button id="dragMouse" hidden>Maussperre fehlt · Ziehen aktivieren</button>
  <div id="hofHud" hidden>
   <div class="hofLeiste"><b id="wellenText"></b><span id="versorgung"></span></div>
-  <button id="sofort" type="button"></button>
+  <div class="hofBefehle">
+   <button id="sofort" type="button"></button>
+   <button id="hofWelle" type="button" hidden></button>
+  </div>
   <strong id="hqAlarm" role="status"></strong>
  </div>
  <div id="screenDots" hidden></div><canvas id="overlay"></canvas>
@@ -193,6 +196,7 @@
    <div id="backIssues"></div>
   </details>
   <h3>Werkstatt</h3>
+  <button id="arsenalOpen" aria-haspopup="dialog">Arsenal · Waffen auswählen <b>↗</b></button>
   <label>Ladung für neue Partien <select id="startLoad"></select></label>
   <p id="loadHelp"></p>
   <label>Waffenvariante <select id="variant"></select></label>
@@ -357,15 +361,14 @@
  <small id="storyScore"></small><p>Mit Martin, Diana, Lara und General Ted<br>Eine Nachtschicht von Nassfutter Studios</p>
  <button id="creditsHome">Zum Hauptmenü →</button><div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
 </div>
+<dialog id="arsenal" class="waffenbank" aria-labelledby="arsenalTitel">
+ <div class="row"><h2 id="arsenalTitel">Arsenal</h2><button id="arsenalZu">Zurück</button></div>
+ <div id="waffenwahl"></div>
+</dialog>
 <dialog class="dialog" id="hofShop" aria-labelledby="hofTitel">
  <div class="row"><h2 id="hofTitel"></h2><button id="hofZu">Zurück</button></div>
  <small id="hofZeit"></small>
- <div id="sortiment">
-  <label>Modell<select id="hofModell"></select></label>
-  <label>Trageplatz<select id="hofPlatz"></select></label>
-  <p id="hofPreis"></p>
-  <button id="hofKauf" class="red"></button>
- </div>
+ <div id="sortiment" hidden></div>
  <div id="luftwahl"><button id="predatorTaste"></button><button id="acTaste"></button></div>
  <button id="hofReparatur"></button><strong id="quittung" role="status"></strong>
 </dialog>

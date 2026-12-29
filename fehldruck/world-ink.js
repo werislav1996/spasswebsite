@@ -29,7 +29,7 @@ const source=id=>'fixture['+lamps.findIndex(b=>b.damageId===id)+']';
 // ist die vollständige Leuchtenliste für das Shaderprogramm erforderlich.
 const fragmentShader=()=>`
 uniform sampler2D sheet;
-uniform float infrarot,lampe;
+uniform float infrarot,lampe,luftsicht;
 uniform float tick,blackout,halt,details;
 uniform vec3 weather;
 uniform vec2 circuits,staff;
@@ -237,15 +237,16 @@ void main(){
     light+=licht*.72;
   }
   c*=light;
-  float fog=weather.x==4.?smoothstep(42.,149.,d):smoothstep(10.,82.,d);
-  if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(75.,180.,d));
+  // Aus der Luft liegt der Boden jenseits der normalen Nebelgrenze.
+  float fog=smoothstep(10.,82.,d);
+  if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(75.,180.,d*luftsicht));
   else c=mix(c,vec3(.57,.578,.565),fog*.82);
   gl_FragColor=vec4(c,alpha);
 }`;
 
 export function waffenlicht(s){
  const w=s.w,g=w?.slots?.[w.slot]
- return +(mitLicht(g?.laser)&&s.mode==='play'&&!w.inspect&&!w.reload&&!w.install&&!w.outgoing&&
+ return +(!s.hof?.luft&&!g?.stand142&&mitLicht(g?.laser)&&s.mode==='play'&&!w.inspect&&!w.reload&&!w.install&&!w.outgoing&&
   !s.held&&!s.pose&&!s.sw?.seat&&!s.sw?.adlerauge?.drohnen?.aktiv)
 }
 export function pressKit(scene) {
@@ -256,7 +257,7 @@ export function pressKit(scene) {
   const tiles=new Map(),zusatz=new WeakMap();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+  const uniforms={luftsicht:{value:1},lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:fragmentShader(),uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;

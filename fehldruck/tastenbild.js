@@ -68,7 +68,7 @@ export function tastenbild(s,q,mobile){
  touch.classList.toggle('paveBug',bug)
  $('stick').hidden=!!turm||fern||!!v&&!auto&&!bug&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={
-  fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!v&&g.id!=='bar'||v?.kind==='tank'&&fahrt,
+  fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!!luft||!v&&g.id!=='bar'||v?.kind==='tank'&&fahrt,
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
   swap:!v||['ac','tank'].includes(v.kind)&&fahrt,umbau:aufFuss,alt:b||u,use:f,melee:aufFuss&&!f&&!s.papier&&(!kompakt||inReichweite(s)),
   left:aufFuss&&lehnen,right:aufFuss&&lehnen
@@ -76,11 +76,12 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft?.art==='predator'?['fire','aim','use'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const show=funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft?.art==='predator'?['fire','aim','use','alt','reload'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(funk&&key==='aim')a={icon:'zoom',text:funk.zoom?'Weit':'Zoom'}
+  if(luft&&key==='reload')a={icon:'thermal',text:luft.waerme?'Tag':'Wärme'}
+  else if(funk&&key==='aim')a={icon:'zoom',text:funk.zoom?'Weit':'Zoom'}
   else if(funk&&key==='fire')a={icon:'fire',text:s.drohne136?s.drohne136.spion?'Markieren':'Auslösen':'Feuer'}
   else if(funk&&key==='jump')a={icon:'jump',text:'Steigen'}
   else if(funk&&key==='crouch')a={icon:'crouch',text:'Sinken'}
@@ -95,7 +96,8 @@ export function tastenbild(s,q,mobile){
   else if((fern||luft?.art==='predator')&&key==='aim')a={icon:'zoom',text:(luft||drohne.aktiv).zoom?'1×':'3×'}
   else if(luft?.art==='predator'&&key==='use')a={icon:'exit',text:'Zurück'}
   else if(luft?.art==='predator'&&key==='fire'){
-   const q=luft.flug,rest=Math.ceil(luft.schuss-s.hof.zeit-1e-8),frei=q?q.losgelassen&&!q.boost:luft.frei===1&&rest<=0
+   const q=luft.flug?.ende===null?luft.flug:null,rest=Math.ceil(luft.schuss-s.hof.zeit-1e-8)
+   const frei=q?q.losgelassen&&!q.boost:(!!luft.flug||luft.frei===1)&&rest<=0
    a={icon:'fire',text:q?q.boost?'Aktiv':'Boost':frei?'Feuer':rest>0?rest+' s':'Gesperrt',locked:!frei}
   }else if(fern&&key==='fire'){
    const q=drohne.angriff,rest=predatorRest(s),frei=q?q.ende===null&&q.losgelassen&&!q.boost:!rest

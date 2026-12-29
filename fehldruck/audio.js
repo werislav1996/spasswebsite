@@ -36,6 +36,7 @@ import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
 import {installSpecial} from './sonderklang.js'
 import {dampedKey,installArsenal} from './arsenalklang.js'
 import {handgriffe,wechselgruppe,fallklang} from './audio/handgriffe.js'
+import {hofFlugwarnung} from './werkhof-abwehr.js'
 import {flugwarnung} from './swiss-flugabwehr.js'
 import {installUmwelt} from './audio/umwelt.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
@@ -1318,8 +1319,8 @@ export function createAudio() {
       stopLoop(beds.get('flug136'));beds.delete('flug136')
     }
     bugAntrieb(s)
-    if(s.sw?.seat==='ac'||s.sw?.seat==='heli'){
-      const v=s.sw.ride.flotte.find(v=>v.id===s.sw.seat)
+    if(s.hof?.luft?.art==='ac'||s.sw?.seat==='ac'||s.sw?.seat==='heli'){
+      const v=s.hof?.luft??s.sw.ride.flotte.find(v=>v.id===s.sw.seat)
       const spin=v.kind==='ac'?v.bord.minigun.spin:v.lafette?.spin
       if(spin&&s.mode==='play'&&s.p.hp>0)loop('gatlingMotor',.49*spin,.08,.012,1700+5100*spin,.27+.9*spin,'gatlingMotor','foley')
       else stopRotor()
@@ -1397,7 +1398,7 @@ export function createAudio() {
     place=s.sw?swissRoom(s):s.op?soundRoom(s):room(listener)
     if(!ctx||!ready||paused||ctx.state!=='running')return
     const now=ctx.currentTime
-    const lock=s.mode==='play'&&flugwarnung(s)?.lock
+    const lock=s.mode==='play'&&(s.hof?hofFlugwarnung(s):flugwarnung(s))?.lock
     if(!lock)warnungAus()
     else if(now>=piepsAb){
       warnton=sound('erfassung','ui',.55,12)

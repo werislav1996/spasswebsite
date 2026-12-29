@@ -8,7 +8,7 @@ import {plan,platz} from '../werkhof-wellen.js'
 import {move,path,dist,face,clear,stand} from '../space.js'
 
 const neu=()=>werkhofStart(newGame(),31),dt=1/60,still=()=>{}
-assert.deepEqual([2*randX,2*randZ],[150,130])
+assert.deepEqual([2*randX,2*randZ],[240,190])
 const welle=plan(31,5)
 assert.deepEqual(new Set(Array.from({length:welle.menge},(_,i)=>platz(welle,i).front)),new Set(Object.keys(tore)))
 const probe=neu()
@@ -31,8 +31,8 @@ for(const [l,r,a,b,achse,von,bis] of werkhof.ramps){
   }
  }
 }
-// Alle drei Dächer und der Turm schützen einen zweiten, unabhängigen Laufweg.
-for(const [x,z,y] of [[2,9,4.26],[-32,1,6.28],[29,3,8.08],[41,40,6.26]]){
+// Dächer und Aussenposten schützen einen zweiten, unabhängigen Laufweg.
+for(const [x,z,y] of [[2,9,4.26],[-32,1,6.28],[29,3,8.08],[41,40,6.26],[-99,-37,5.26],[96,36,4.26],[42,60,6.26]]){
  assert(stand(probe,x,0,z));assert(stand(probe,x,y,z))
  assert(!clear(probe,{x,z,y:y+1},{x,z,y:1.6}))
 }
@@ -69,4 +69,4 @@ for(const id of ['bus','tank','truck'])for(const tor of ['Nord','Süd']){
  }
  assert(v.halt)
 }
-console.log('Werkhof · 150 × 130 m, Treppen und Stege beidseitig, vier Dachrouten, Deckung und beide Kolonnen geprüft')
+console.log('Werkhof · 240 × 190 m, Treppen und Stege beidseitig, vier Dachrouten, Deckung und beide Kolonnen geprüft')

@@ -36,28 +36,33 @@ const nah=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' / '+b)
  tick(s,29.99);assert.equal(h.phase,'vorbereitung');tick(s,.01);assert.equal(h.phase,'welle')
  assert(!startLuft(s,'ac'));assert(!starten(s))
 }
+function ausrichten(h,x,z,y=0){
+ const b=blick(h),ziel={x,y,z}
+ if(h.luft.art==='ac')Object.assign(h.luft,ziel)
+ else Object.assign(h.luft,{yaw:face(b,ziel),pitch:Math.atan2(y-b.y,dist(b,ziel))})
+}
 for(const erste of ['ac','predator'])for(const fps of [30,144]){
  const s=neu(),h=s.hof,zweite=erste==='ac'?'predator':'ac'
- pult(s);assert(!startLuft(s,erste));starten(s)
- assert(startLuft(s,erste));assert(!startLuft(s,zweite));assert(!startLuft(s,erste))
+ pult(s);assert(startLuft(s,erste));assert(!startLuft(s,zweite));assert(!startLuft(s,erste))
+ const a=h.luft
  function bis(t){
   while(h.zeit+1/fps<t-1e-8)tick(s,1/fps,{slowPress:true})
   tick(s,t-h.zeit);nah(h.zeit,t)
  }
- bis(31);assert.equal(h.luft.art,erste);assert(endeLuft(s));nah(h.bereit[erste],61)
- assert(!startLuft(s,erste));assert(startLuft(s,zweite))
+ bis(31);assert.equal(h.luft,a);assert.equal(h.phase,'welle');assert(endeLuft(s))
+ assert(startLuft(s,erste));assert.equal(h.luft,a);assert(endeLuft(s));assert(startLuft(s,zweite))
  bis(62);assert.equal(h.luft.art,zweite);assert(!startLuft(s,erste))
- assert(endeLuft(s));nah(h.bereit[zweite],92);assert(startLuft(s,erste))
- assert(endeLuft(s));assert(!endeLuft(s));bis(91.99);assert(!startLuft(s,zweite));bis(92);assert(startLuft(s,zweite))
+ assert(endeLuft(s));assert(startLuft(s,erste));assert.equal(h.luft,a)
+ assert(endeLuft(s));assert(!endeLuft(s));assert(startLuft(s,zweite))
 }
 {
  const s=neu(),h=s.hof;starten(s);pult(s);startLuft(s,'ac')
- tick(s,5,{cancel:true});nah(h.bereit.ac,35)
- tick(s,29.99);assert(!startLuft(s,'ac'));tick(s,.01);assert(startLuft(s,'ac'))
+ tick(s,5,{cancel:true});assert(!h.luft);assert(startLuft(s,'ac'))
+ const a=h.luft
  h.lauf=h.plan.menge;hofSchritt(s,dt,stumm)
- assert.equal(h.phase,'pause');assert(!h.luft);nah(h.bis,55);nah(h.bereit.ac,65)
+ assert.equal(h.phase,'pause');assert.equal(h.luft,a);nah(h.bis,25)
  tick(s,19.99);assert.equal(h.phase,'pause');tick(s,.01);assert.equal(h.phase,'welle')
- assert(!startLuft(s,'ac'));tick(s,10);assert(startLuft(s,'ac'))
+ assert.equal(h.luft,a);assert(endeLuft(s));assert(startLuft(s,'ac'))
 }
 {
  const s=neu(),h=s.hof;pult(s);starten(s);startLuft(s,'predator')
@@ -65,25 +70,25 @@ for(const erste of ['ac','predator'])for(const fps of [30,144]){
  for(let k=0;k<16;k++)step(s,{x:1,z:1,slowPress:true,fire:true,pressed:k===0},dt)
  assert.deepEqual([s.p.x,s.p.z,s.w.slots[0].mag],pos)
  const a=h.luft,q=a.flug,alt=prognose(s)
- assert(q&&a.schuss>10);assert.equal(blick(h).y,q.pos.y)
- tick(s,dt,{dx:.1,dy:-.12});const ziel=prognose(s)
- assert(ziel.x>alt.x+1&&ziel.z>alt.z+1)
- for(let j=0;j<400;j++)tick(s,dt)
+ assert(q);nah(a.schuss,q.ab+2);assert.equal(blick(h).y,q.pos.y)
+ tick(s,dt,{dx:.1,dy:-.12})
+ for(let j=0;j<16;j++)tick(s,dt)
+ const ziel=prognose(s)
+ assert(ziel.x<alt.x-1&&ziel.z>alt.z+1)
+ for(let j=0;j<510;j++)tick(s,dt)
  assert(!a.flug);assert.equal(h.luft,a)
- tick(s,dt,{pressed:true});assert(!a.flug)
  for(let n=1;n>=0;n--){
-  a.x=0;a.z=8;tick(s,a.schuss-h.zeit-.001)
-  tick(s,.001,{pressed:true});assert(a.flug);assert(prognose(s).y>4)
-  for(let j=0;j<350;j++)tick(s,dt)
-  assert.equal(h.hp,1000)
+  ausrichten(h,0,8)
+  tick(s,dt,{pressed:true});assert(a.flug);assert(prognose(s).y>4)
+  for(let j=0;j<510;j++)tick(s,dt)
+  assert.equal(h.hp,1000);assert(!a.flug)
  }
- tick(s,4,{pressed:true});assert(!a.flug);assert.equal(a.grund,'Lädt')
 }
 {
  const s=neu(),h=s.hof;pult(s);starten(s);startLuft(s,'predator')
  tick(s,29.91);tick(s,.01,{pressed:true});tick(s,.08,{cancel:true})
  assert(!h.luft);assert.equal(h.ladungen.length,1)
- for(let k=0;k<370;k++)tick(s,dt)
+ for(let k=0;k<440;k++)tick(s,dt)
  assert(!h.ladungen.length)
 }
 for(const system of ['shop','predator','ac'])for(const tod of ['p','hof']){
@@ -221,9 +226,9 @@ console.log('OK · Zeitgrenzen, Abbruch, Treffer, Handel, Niederlagen, Kollision
 for(const art of ['predator','ac'])for(const dach of [false,true]){
  const s=neu();pult(s);starten(s);hofSchritt(s,dt,stumm)
  const e=s.enemies[0],h=s.hof
- Object.assign(e,{x:0,y:0,z:dach?4:-10});assert(startLuft(s,art));h.luft.z=e.z
+ Object.assign(e,{x:0,y:0,z:dach?4:-10});assert(startLuft(s,art));ausrichten(h,e.x,e.z)
  if(art==='ac')tick(s,dt,{alt:true})
- for(let i=0;i<360;i++)tick(s,dt,{pressed:!i,fire:!i})
+ for(let i=0;i<450;i++)tick(s,dt,{pressed:!i,fire:!i})
  assert.equal(e.hp>0,dach)
  hofSchritt(s,dt,stumm);hofSchritt(s,dt,stumm)
  assert.equal(h.verdient,dach?0:50)
@@ -290,7 +295,7 @@ for(const schwer of [false,true]){
   assert.equal(h.luft.waffe,'schwer')
  }
  const ereignisse=[]
- for(let i=0;i<60;i++)hofEingabe(s,{pressed:!i,fire:!i},dt,q=>ereignisse.push(q))
+ for(let i=0;i<110;i++)hofEingabe(s,{pressed:!i,fire:!i},dt,q=>ereignisse.push(q))
  if(schwer){
   assert.equal(panzer.hp,0)
   assert.equal(e.hp,hp)

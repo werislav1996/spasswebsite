@@ -84,6 +84,31 @@ for(const id of neu142){
  feld.updateMatrixWorld()
  assert(Math.abs(feld.rohr.getWorldPosition(new THREE.Vector3()).y-.932)<.0001)
 }
+// Geometrie statt Bildausschnitt prüfen. Nach der Übergabe darf kein
+// einzelnes Mesh der Waffe sichtbar sein, auch ausserhalb der Kamera.
+for(const config of [{},{barrel:'long',muzzle:'brake'}]){
+ const p=probe('steinwaechter',60,config),funk=teil(p,'Steuergerät')
+ const renderer={domElement:{},compile(){},clearDepth(){},render(){}}
+ const meshes=o=>{const a=[];o.traverseVisible(n=>{if(n.isMesh)a.push(n)});return a}
+ for(const [width,height] of [[390,844],[844,390],[1280,720]])for(const leftHanded of [false,true]){
+  renderer.domElement={width,height}
+  for(const sprint of [0,1]){
+   p.w.sprint=sprint;p.g.stand142=true
+   p.s.p.pitch=-1.25;p.s.p.speed=5
+   rig.render(renderer,p.s,.016,{leftHanded})
+   const sichtbar=meshes(funk)
+   assert(sichtbar.length>0&&p.b.visible)
+   assert.deepEqual(meshes(p.b).map(m=>m.uuid),sichtbar.map(m=>m.uuid))
+  }
+  // Erneut ziehen und Einpacken ohne Verlust montierter Teile.
+  const gewehr=probe('carbine')
+  gewehr.draw();assert(!p.b.visible)
+  p.draw();assert(funk.visible&&!teil(p,'Steinwächter · Handwaffe').visible)
+  delete p.g.stand142;p.draw()
+  assert(!funk.visible&&meshes(p.b).length>meshes(funk).length)
+  assert(teil(p,'Steinwächter · Handwaffe').visible)
+ }
+}
 {
  const p=probe('gletscher')
  bild(p)

@@ -56,7 +56,7 @@ export function laserKontakte(s){
   const w=s.w,treffer=[];
   if(s.mode!=='play'||s.sw?.adlerauge?.drohnen.aktiv||s.held||s.pose||w.reload||w.inspect||w.outgoing||w.install)return treffer;
   const g=current(w);
-  if(!mitLaser(g?.laser))return treffer;
+  if(s.hof?.luft||g?.stand142||!mitLaser(g?.laser))return treffer;
   for(const hand of g.akimbo?['L','R']:['R']){
     const haupt=laserContact(s,hand);
     if(haupt)treffer.push(haupt);

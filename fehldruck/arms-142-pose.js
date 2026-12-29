@@ -17,6 +17,9 @@ function steinwaechter(a,g,v){
  }
  const runter=ramp(auf,.16,.81)
  const funk=ramp(auf,.64,1)
+ // Der Sender erscheint erst beim Übergang in die Fernbedienung.
+ // Auch ein weites Hochformat darf danach kein Rohr mehr zeigen.
+ if(f.handwaffe142)f.handwaffe142.visible=funk===0
  f.funk.visible=funk>0
  f.funk.position.set(0,766*funk,0)
  body.position.y-=766*runter

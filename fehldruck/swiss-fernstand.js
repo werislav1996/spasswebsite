@@ -1,6 +1,6 @@
 import {kaliber,ladezeit} from './swiss-bord.js'
 import {vorOrt,fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
-import {clear,eyes,smokeFree} from './space.js'
+import {clear,eyes,smokeFree,clamp} from './space.js'
 import {flugauftrag as auftrag} from './swiss-flugplatz.js'
 const namen={minigun:'MINIGUN HE',spreng:'SPRENG',schwer:'SCHWER'}
 const sek=t=>(Math.ceil(t*10)/10).toFixed(1)
@@ -93,15 +93,7 @@ export function fernstand(ctx,s,v,camera,vec,basis,klein){
   ctx.fillStyle=farbe;ctx.fillText(p.text,x,y-.66*basis,l-6)
   ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.fill()
  }
- bordanzeige(ctx,v,w,h,basis,klein)
- ctx.textAlign='left'
- const fov=Math.round(camera.fov),anflug=s.sw.ride.flug.length
- const zeile='IR  '+fov+'°  /  '+(Math.tan(53*Math.PI/360)/Math.tan(camera.fov*Math.PI/360)).toFixed(1)+'×'
- const x=w*.232
- ctx.lineWidth=3;ctx.strokeStyle='#06110dad';ctx.fillStyle='#f6fff9'
- for(const [wort,yy] of [[zeile,h*.269],[anflug?'IM FLUG  × '+anflug:'AC-130',h*.725]]){
-  ctx.strokeText(wort,x,yy);ctx.fillText(wort,x,yy)
- }
+ bordInfo(ctx,v,w,h,basis,klein,camera.fov,s.sw.ride.flug.length,true)
  if(info?.auftrag){
   const text=info.auftrag,breite=Math.min(w*.53,ctx.measureText(text).width+23)
   ctx.textAlign='center';ctx.fillStyle='#081516df';ctx.fillRect(mitte-breite/2,h*.161,breite,1.7*basis)
@@ -128,5 +120,41 @@ export function bordanzeige(ctx,v,w,h,basis,klein){
   ctx.fillStyle=warn?(aktiv?'#992a11':'#ffc066'):aktiv?'#0d5246':'#85dcc4'
   ctx.fillText(zustand,x,y+1.79*basis,b-7)
   ctx.fillRect(links,y+2.34*basis,b*(id==='minigun'?g.heat:1-g.reload/ladezeit[id]),basis*.21)
+ }
+}
+
+// Derselbe Satz von Instrumenten für Missionskamera und Leitstand.
+export function bordRahmen(ctx,w,h){
+ const cx=w*.5,cy=h*.5
+  ctx.fillStyle='#0000000c'
+  for(let y=0;y<h;y+=5)ctx.fillRect(0,y,w,1)
+  ctx.strokeStyle='#eff9eea1';ctx.lineWidth=1
+  for(const a of [-1,1])for(const b of [-1,1]){
+   const x=cx+a*w*.272,y=cy+b*h*.26
+   ctx.beginPath();ctx.moveTo(x-a*w*.044,y);ctx.lineTo(x,y);ctx.lineTo(x,y-b*h*.045);ctx.stroke()
+  }
+}
+export const bordRadius=(h,basis,pull)=>clamp(h*.052,18,52)+pull*basis*.47
+export function bordVisier(ctx,cx,cy,t,g){
+  ctx.lineWidth=1.6;ctx.strokeStyle=g.hot?'#fd553e':g.reload>.1?'#ffcf73':'#fff'
+  ctx.beginPath()
+  for(const a of [-1,1]){
+   ctx.moveTo(cx+a*t*.39,cy);ctx.lineTo(cx+a*t*1.23,cy)
+   ctx.moveTo(cx,cy+a*t*.38);ctx.lineTo(cx,cy+a*t*.88)
+   ctx.moveTo(cx+a*t*.22,cy+t*.707);ctx.lineTo(cx+a*t*.04,cy+t*.707)
+  }
+  ctx.stroke()
+  ctx.beginPath();ctx.arc(cx,cy,t*.69,0,Math.PI*2);ctx.stroke()
+  ctx.fillStyle='#ff6047';ctx.fillRect(cx-1.25,cy-1.25,2.5,2.5)
+}
+export function bordInfo(ctx,v,w,h,basis,klein,winkel,anflug,ir){
+ bordanzeige(ctx,v,w,h,basis,klein)
+ ctx.textAlign='left'
+ const fov=Math.round(winkel)
+ const zeile=(ir?'IR':'TAG')+'  '+fov+'°  /  '+(Math.tan(53*Math.PI/360)/Math.tan(winkel*Math.PI/360)).toFixed(1)+'×'
+ const x=w*.232
+ ctx.lineWidth=3;ctx.strokeStyle='#06110dad';ctx.fillStyle='#f6fff9'
+ for(const [wort,yy] of [[zeile,h*.269],[anflug?'IM FLUG  × '+anflug:'AC-130',h*.725]]){
+  ctx.strokeText(wort,x,yy);ctx.fillText(wort,x,yy)
  }
 }

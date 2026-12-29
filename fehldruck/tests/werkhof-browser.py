@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from shutil import which
 from sys import argv
 from threading import Thread
 from playwright.sync_api import sync_playwright
@@ -12,8 +13,10 @@ ziel.mkdir(parents=True, exist_ok=True)
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as srv, sync_playwright() as pw:
     Thread(target=srv.serve_forever, daemon=True).start()
     browser = (pw.chromium.launch(channel='chrome', args=['--enable-gpu', '--use-angle=d3d11']) if '--gpu' in argv
-               else pw.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader']))
-    p = browser.new_page(viewport={'width': 1136, 'height': 660})
+               else pw.chromium.launch(executable_path=None if Path(pw.chromium.executable_path).exists() else which('chromium'),args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader']))
+    # Kleinerer 3D-Puffer auf Software-WebGL, unveränderte CSS- und HUD-Masse.
+    dpi = .4 if '--software' in argv else 1
+    p = browser.new_page(device_scale_factor=dpi, viewport={'width': 1136, 'height': 660})
     p.set_default_timeout(45000)
     errors = []
     def error(e):
@@ -21,16 +24,27 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             print('FEHLER',e,flush=True)
         errors.append(str(e))
     p.on('pageerror', lambda e: error(e.stack or e))
-    p.on('console', lambda m: error(m.text) if m.type=='error' else None)
+    p.on('console', lambda m: error(m.text+' '+str(m.location)) if m.type=='error' else None)
     def probe(r):
         body = (GAME/'main.js').read_text(encoding='utf8').replace('resize();menu();', '''window.zustand=()=>s
  window.probe={begin,emit,menu,render,pause,resume,renderer,scene,controls,step,options,report,pad,sonder,swiss,shift}
  resize();menu();''')
+        if '--eingaben' in argv:
+            # Unter SwiftShader können bereits einzelne Frames länger als der
+            # ganze Flug dauern. Für die Eingabeprobe bleibt der DOM/Canvas-HUD
+            # aktiv. Die getrennte Bildprobe rendert dieselben Szenen mit WebGL.
+            body=body.replace('window.zustand=()=>s', '''renderer.render=()=>{}
+ window.zustand=()=>s''').replace('await prepareGraphics()', 'await Promise.resolve()')
+        if '--bilder' in argv:
+            # Step und Renderer separat aufrufen, damit Screenshots auf
+            # langsamen GPUs nicht die Zeit bis zum Einschlag verbrauchen.
+            body=body.replace('requestAnimationFrame(animate)', 'void 0').replace('await prepareGraphics()', 'await Promise.resolve()')
         r.fulfill(content_type='text/javascript', body=body)
     p.route('**/fehldruck/main.js',probe)
     def shot(name):
         p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
-        p.screenshot(path=ziel/(name+'.png'),timeout=12000)
+        if '--eingaben' not in argv:
+            p.screenshot(path=ziel/(name+'.png'),timeout=30000,scale='css')
         print(name, p.evaluate("()=>[zustand().mode,zustand().t.toFixed(1),zustand().hof?.phase,zustand().hof?.luft?.art,probe.renderer.info.memory]"),flush=True)
         assert not errors, errors[:2]
     def wait(expr):
@@ -56,11 +70,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             wait('zustand().hof?.zeit>0')
             move(5.35,4,1.57)
             if touch:
-                p.tap('#sofort')
-                wait("zustand().hof.phase==='welle'")
                 p.locator('#touch [data-key=use]').tap()
             else:
-                press('h')
                 press('f')
             wait("zustand().hof.shop==='pult'")
             if touch:
@@ -71,11 +82,26 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             assert not p.locator('#armament').is_visible()
             assert not p.locator('#health').is_visible()
             assert p.locator('#sofort').is_visible()
-        def boost(vor):
+            assert p.evaluate("zustand().hof.phase==='vorbereitung'")
+            if touch:
+                p.tap('#hofWelle')
+            else:
+                press('h')
+            wait("zustand().hof.phase==='welle'&&zustand().hof.luft?.art==='predator'")
+            for key,erwartung in [('reload','waerme'),('alt','wahl===1'),('alt','wahl===0')]:
+                if touch:
+                    p.locator('#touch [data-key="'+key+'"]').tap()
+                else:
+                    press('r' if key=='reload' else 'b')
+                wait("zustand().hof.luft?."+erwartung)
+            p.locator('#view.waermevisier').wait_for()
+        def boost():
             wait('zustand().hof.luft?.flug?.boost')
-            assert p.evaluate('Math.abs(zustand().hof.luft.flug.speed-37.8)<.001')
-            assert p.evaluate('zustand().hof.luft.vorrat')==vor-1
-            assert p.evaluate('zustand().hof.ladungen.length')==1
+            daten=p.evaluate('''()=>{const h=zustand().hof,q=h.luft.flug
+              return [q.speed/q.tempo,h.luft.schuss-q.ab,h.ladungen.includes(q),q.ende]
+            }''')
+            assert abs(daten[0]-1.8)<.001 and abs(daten[1]-2)<.00001,daten
+            assert daten[2] or daten[3] is not None,daten
         p.set_viewport_size({'width':1280,'height':720})
         pult()
         shot('Werkhof-16zu9')
@@ -87,10 +113,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         wait('zustand().hof.luft?.flug?.losgelassen')
         shot('Werkhof-Normal')
         p.mouse.click(620,348)
-        boost(3)
+        boost()
         shot('Werkhof-Boost')
         wait('!zustand().hof.luft.flug')
-        assert p.evaluate("zustand().hof.luft.grund==='Lädt'")
+        wait('zustand().hof.luft?.frei===1')
         shot('Werkhof-Treffer')
         p.set_viewport_size({'width':960,'height':720})
         p.evaluate("""()=>{window.knopf=-1;Object.defineProperty(navigator,'getGamepads',{configurable:true,
@@ -104,7 +130,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         wait('zustand().hof.luft?.flug?.losgelassen')
         shot('Werkhof-RT')
         p.evaluate('knopf=7')
-        boost(2)
+        boost()
         p.evaluate('knopf=-1')
         shot('Werkhof-Pad-Boost')
         wait('!zustand().hof.luft.flug')
@@ -114,12 +140,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         assert p.locator('#health').is_visible()
         assert not p.locator('#game.hofPredator').count()
         p.close()
-        p=browser.new_page(viewport={'width':568,'height':320},is_mobile=True,has_touch=True)
+        p=browser.new_page(device_scale_factor=dpi,viewport={'width':568,'height':320},is_mobile=True,has_touch=True)
         p.route('**/fehldruck/main.js',probe)
         p.on('pageerror',lambda e:error(e.stack or e))
-        p.on('console',lambda m:error(m.text) if m.type=='error' else None)
+        p.on('console',lambda m:error(m.text+' '+str(m.location)) if m.type=='error' else None)
         p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
-        p.locator('#menu').wait_for(timeout=90000)
+        p.locator('#menu').wait_for(timeout=150000)
         pult(True)
         fire=p.locator('#touch [data-key=fire]')
         assert fire.get_attribute('aria-label')=='Feuer'
@@ -129,8 +155,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         assert fire.get_attribute('aria-label')=='Boost'
         shot('Werkhof-Touch-Anflug')
         fire.tap()
-        boost(3)
-        assert fire.get_attribute('aria-disabled')=='true'
+        boost()
+        p.wait_for_function('''()=>document.querySelector('#touch [data-key=fire]').getAttribute('aria-disabled')==='true' ''')
         shot('Werkhof-Touch-Boost')
         p.locator('#touch [data-key=use]').tap()
         wait('!zustand().hof.luft')
@@ -140,9 +166,43 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         print('OK · Werkhof Predator · Maus, RT, Touch, Rückgabe',flush=True)
     try:
         p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
-        p.locator('#menu').wait_for(timeout=90000)
+        p.locator('#menu').wait_for(timeout=150000)
         p.evaluate("probe.options.quality='ultra'")
         print(p.evaluate("()=>{const g=probe.renderer.getContext();return g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"),flush=True)
+        if '--bilder' in argv:
+            click('survival')
+            p.evaluate('''async()=>{
+              const {startLuft,endeLuft}=await import('./werkhof-luft.js')
+              const s=zustand()
+              Object.assign(s.p,{x:5.35,z:4,y:0,ground:true})
+              window.bild=(art,i={},n=1)=>{
+                if(art!==s.hof.luft?.art){
+                  if(s.hof.luft)endeLuft(s)
+                  if(art&&!startLuft(s,art))throw Error('Einstieg '+art)
+                }
+                for(let j=0;j<n;j++)probe.step(s,j?{}:i,1/120,probe.emit)
+                probe.render(0)
+                // Heller Nebel statt Hof im Tagbild wäre mit einem reinen
+                // HUD-Test unsichtbar. Nur den mittleren Teil der 3D-Szene prüfen.
+                const g=probe.renderer.getContext(),werte=new Uint8Array(64*64*4)
+                g.readPixels((g.drawingBufferWidth-64)>>1,(g.drawingBufferHeight-64)>>1,64,64,g.RGBA,g.UNSIGNED_BYTE,werte)
+                let min=255,max=0
+                for(let j=0;j<werte.length;j+=4){min=Math.min(min,werte[j]);max=Math.max(max,werte[j])}
+                if(max-min<16)throw Error('Kein Kontrast im Kamerabild '+art)
+              }
+            }''')
+            for name,art,keys,n in [
+                ('AC-IR','ac',{},55),('AC-Tag','ac',{'reload':True,'alt':True},30),
+                ('AC-Flares','ac',{'reload':True,'flare':True,'optik':True},38),
+                ('Predator-West','predator',{},48),('Predator-Ost','predator',{'alt':True,'reload':True},45),
+                ('Predator-Flug','predator',{'pressed':True,'fire':True,'guide':True},127)]:
+                p.evaluate('([art,i,n])=>bild(art,i,n)',[art,keys,n])
+                shot(name)
+            assert p.evaluate('zustand().hof.luft.flug.ende===null')
+            p.evaluate("bild('ac',{},1200)")
+            assert p.evaluate('zustand().enemies.length>0')
+            shot('AC-Welle')
+            raise SystemExit(0)
         if '--sensor' in argv:
             sensorprobe()
             raise SystemExit(0)
@@ -218,12 +278,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 print('Eingaben · Schuss',j+1,p.evaluate("()=>[zustand().t.toFixed(1),zustand().stats.kills,zustand().hof.geld,zustand().enemies.filter(e=>e.hp>0).map(e=>[e.typ,Math.round(e.x),Math.round(e.z)])]"),flush=True)
             shot('Erste-Welle')
             assert p.evaluate("zustand().hof.fertig===1&&zustand().stats.kills===6&&zustand().hof.hp===1000")
-            assert p.evaluate("zustand().hof.bereit.ac>zustand().hof.zeit&&!zustand().hof.luft")
+            assert p.evaluate("zustand().hof.luft?.art==='ac'&&zustand().hof.luft.waffe==='schwer'")
+            press('f');wait("!zustand().hof.luft")
             p.keyboard.down('w')
             wait('zustand().p.x< -4.84')
             p.keyboard.up('w');press('f')
             wait("zustand().hof.shop==='schrank'")
-            p.select_option('#hofModell','famas');shot('FAMAS-Kauf');click('hofKauf')
+            p.fill('#sortiment input[type=search]','FAMAS');shot('FAMAS-Kauf');click('hofKauf')
             press('Escape');wait('!zustand().hof.shop')
             p.wait_for_timeout(1300)
             assert p.evaluate("zustand().w.slots[zustand().w.slot].id==='famas'")
@@ -267,7 +328,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         p.mouse.move(571,301,steps=2);shot('Flug')
         wait("!zustand().hof.luft.flug");press('f')
         wait("!zustand().hof.luft");press('f');wait("zustand().hof.shop==='pult'");click('acTaste')
-        shot('AC-130');blickprobe('AC');press('b');p.mouse.down();p.wait_for_timeout(480);p.mouse.up()
+        p.locator('#view.waermevisier').wait_for()
+        shot('AC-130');press('r');wait('!zustand().hof.luft.waerme')
+        shot('AC-Tag');press('r');press('g');wait('zustand().hof.luft.flugschutz.vorrat===7')
+        blickprobe('AC');press('b');p.mouse.down();p.wait_for_timeout(480);p.mouse.up()
         assert p.evaluate('zustand().hof.luft.waffe')=='spreng'
         press('m');wait("zustand().hof.luft.stufe===1")
         press('p');now=p.evaluate('zustand().hof.zeit');p.wait_for_timeout(300)
@@ -344,13 +408,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         wait("zustand().mode==='play'")
         bericht();click('repeat');ausgabe()
         p.close()
-        p=browser.new_page(viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
+        p=browser.new_page(device_scale_factor=dpi,viewport={'width':844,'height':390},is_mobile=True,has_touch=True)
         p.set_default_timeout(12000)
         p.route('**/fehldruck/main.js',probe)
         p.on('pageerror',lambda e:error(e.stack or e))
-        p.on('console',lambda m:error(m.text) if m.type=='error' else None)
+        p.on('console',lambda m:error(m.text+' '+str(m.location)) if m.type=='error' else None)
         p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
-        p.locator('#menu').wait_for(timeout=90000)
+        p.locator('#menu').wait_for(timeout=150000)
         def taste(key):
             p.locator('#touch [data-key="'+key+'"]').tap()
         for key in ['sonder','special','return','gruppenZurueck','survival']:
@@ -362,6 +426,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         wait("zustand().hof.phase==='welle'")
         move(5.35,4,1.57);p.wait_for_timeout(350)
         taste('use');p.tap('#acTaste');wait("zustand().hof.luft?.art==='ac'")
+        taste('reload');wait('!zustand().hof.luft.waerme')
+        p.tap('#abwehr');wait('zustand().hof.luft.flugschutz.vorrat===7')
         taste('alt');wait("zustand().hof.luft.waffe==='spreng'")
         taste('swap');wait("zustand().hof.luft.stufe===1")
         shot('Touch-AC')

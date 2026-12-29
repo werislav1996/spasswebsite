@@ -8,13 +8,15 @@ export const stationen={
 }
 export const punkt=([x,z,y=0])=>({x,y,z})
 // An den Ausfahrten zählt die Lichtschranke, sonst die Innenkante der Mauer.
-export const randX=75,randZ=65,kanalZ=randZ+8
+export const randX=120,randZ=95,kanalZ=randZ+8
+// Haltemarkierungen und der Funkspruch des Nachschubs teilen sich den Zielpunkt.
+export const ladehalt={Nord:[-5,-19],Süd:[-43,22]}
 export const ausserhalbHof=(x,z)=>Math.abs(x)>randX||Math.abs(z)>randZ
 export const tore={
- Nord:[[16,-75],[12,-75],[20,-75]],
- West:[[-82,-9],[-82,-6],[-82,-3]],
- Ost:[[82,5],[82,8],[82,11]],
- Süd:[[-66,75],[-62,75],[-70,75]]
+ Nord:[[16,-105],[12,-105],[20,-105]],
+ West:[[-127,-2],[-127,1],[-127,4]],
+ Ost:[[127,-2],[127,1],[127,4]],
+ Süd:[[-66,105],[-69,105],[-72,105]]
 }
 const sperrlinien=[
  {x:0,z:-randZ,w:20,quer:true,a:1},
@@ -25,14 +27,14 @@ for(const a of [-1,1]){
   {x:a*randX,z:18.75,w:10.5,quer:false,a:-a})
 }
 export const routen={
- Nord:[ [[-4,-67],[-4,-40],[-4,-25],[-4,-10],[0,0],[0,4]],
-        [[-4,-67],[12,-48],[12,-24],[14.8,-7],[13,6],[6,7]] ],
- West:[ [[-79,-16],[-46,-16],[-14,-16],[-13,6],[-6,7]],
-        [[-79,18],[-48,18],[-12,18],[-12,7],[-6,7]] ],
- Ost:[ [[79,-16],[43,-16],[14,-16],[15,-7],[13,7],[6,7]],
-       [[79,20],[44,20],[12,18],[12,7],[6,7]] ],
- Süd:[ [[-46,68],[-45,42],[-45,19],[-12,18],[-12,7],[-6,7]],
-       [[-46,68],[-41,40],[-8,40],[-10,24],[-11,7],[-6,7]] ]
+ Nord:[ [[-4,-97],[-4,-67],[-4,-40],[-4,-25],[-4,-10],[0,0],[0,4]],
+        [[-4,-97],[-4,-67],[12,-48],[12,-24],[14.8,-7],[13,6],[6,7]] ],
+ West:[ [[-124,-16],[-100,-16],[-79,-16],[-46,-16],[-14,-16],[-13,6],[-6,7]],
+        [[-124,18],[-100,18],[-79,18],[-48,18],[-12,18],[-12,7],[-6,7]] ],
+ Ost:[ [[124,-16],[100,-16],[79,-16],[43,-16],[14,-16],[15,-7],[13,7],[6,7]],
+       [[124,20],[100,20],[79,20],[44,20],[12,18],[12,7],[6,7]] ],
+ Süd:[ [[-46,98],[-45,68],[-45,42],[-45,19],[-12,18],[-12,7],[-6,7]],
+       [[-46,98],[-45,68],[-41,40],[-8,40],[-10,24],[-11,7],[-6,7]] ]
 }
 export const plaetze=[[-2,8],[2,8],[0,6.5],[-1.5,9.5],[1.5,9.5]].map(punkt)
 const solids=[],decks=[[20,36,-10,-5,4]],ramps=[
@@ -44,21 +46,66 @@ function teil(art,x,z,w,d,h,boden=0,mat='concrete'){
 }
 const wand=(x,z,w,d,h=4,b=0)=>teil('wand',x,z,w,d,h,b)
 const dach=(art,x,z,w,d,h)=>teil(art,x,z,w,d,.26,h,'metal')
-// Geschützte Kurven mit einer Blickblende hinter jeder Einfahrt.
+// Die sechs Lichtschranken liegen auf den äusseren Zufahrten. Die
+// seitliche Tasche deckt jeden Einstieg auch gegen hohe Blickwinkel.
 for(const a of [-1,1]){
- const x=a*75.4
- wand(x,1,.42,25,5.4);wand(x,-42.7,.42,45.4,4.3);wand(x,44.7,.42,41.4,3.1)
- wand(a*84.4,0,.46,50,5);wand(a*79.9,-24,9,.46,4);wand(a*79.9,24,9,.46,4)
- wand(a*42.7,-65.4,65.4,.42,4.6)
- dach('zufahrt',a*79.9,1,9.3,25.6,5.4)
+ const x=a*(randX+.4)
+ wand(x,1,.42,25,5.4);wand(x,-57.7,.42,75.4,4.3);wand(x,59.7,.42,71.4,3.1)
+ wand(a*129.4,0,.46,50,5);wand(a*124.9,-24,9,.46,4);wand(a*124.9,24,9,.46,4)
+ wand(a*65.2,-95.4,110.4,.42,4.6)
+ dach('zufahrt',a*124.9,1,9.3,25.6,5.4)
+ // Die alten Torhäuser bleiben als Durchgänge mit Querverbindungen.
+ wand(a*75.4,1,.42,25,5.4);wand(a*75.4,-26,.42,12,4.3)
+ wand(a*75.4,-51,.42,12,4.3);wand(a*75.4,36,.42,24,3.1)
+ wand(a*42.7,-65.4,29,.42,4.6)
 }
-dach('zufahrt',16,-74,21,14.4,6)
-wand(26,-74,.45,14,6)
-wand(14.5,-67.5,23,.55,6);wand(5,-81,43,.5,5);wand(-10.5,-72,.5,14,4)
-wand(-65.7,65.4,19.4,.45,6);wand(17.7,65.4,115.4,.48,1.35)
-wand(-57.5,81,36,.45,5);wand(-75.4,73,.45,16,6);wand(-40,73,.45,16,5)
-dach('zufahrt',-65.7,73,19.4,16,6)
-wand(86,66,20,.5,7);dach('zufahrt',86,kanalZ,20,14,7)
+dach('zufahrt',16,-104,21,14.4,6)
+wand(26,-104,.45,14,6)
+wand(14.5,-97.5,23,.55,6);wand(5,-111,43,.5,5);wand(-10.5,-102,.5,14,4)
+wand(-88.2,95.4,64.4,.45,6);wand(40.2,95.4,160.4,.48,1.35)
+wand(-65.25,100.7,20,.45,6);wand(-57.5,111,36,.45,5);wand(-75.4,103,.45,16,6);wand(-40,103,.45,16,5)
+dach('zufahrt',-65.7,103,19.4,16,6)
+// Die ganze Fähre entsteht unter dem Dach, auch beim flachen Blick
+// der westlichen Predator-Kamera. Über der Kabine bleibt ein Meter frei.
+wand(136,96,31,.5,4.65);dach('zufahrt',136,kanalZ,31,15,4.65)
+wand(-65.7,65.4,19.4,.45,6)
+for(const x of [-23,11,68])wand(x,65.4,17,.48,1.35)
+
+// 07 · Zwei Güterzüge mit offenen Übergängen, freie mittlere Fahrzeugspur.
+for(const z of [-89,-72])for(const x of [-97,-76,-41,-24,30,48,92])
+ teil('gueterwagen',x,z,15,3.4,3.68,0,'metal')
+for(const x of [-63,11,68,108])for(const z of [-87,-73])teil('prellbock',x,z,3,1.5,1.17,0,'metal')
+for(const x of [-109,-52,20,78])teil('mast',x,-68,.48,.48,7.25,0,'metal')
+
+// 08 · Werkstatt mit zwei durchgehenden Busspuren. Das Dach trägt
+// einen Beobachtungsposten und bleibt von zwei Seiten zugänglich.
+for(const z of [-44,-30,-5,6,35,48])for(const x of [-106,-94])
+ teil('linienbus',x,z,10.5,3.4,3.26,0,'metal')
+for(const x of [-110,-98,-86])for(const z of [-50,-35,-24])teil('tor',x,z,.68,.68,5.12,0,'metal')
+for(const z of [-50,-24])wand(-98,z,23.8,.38,5)
+dach('depot',-98,-37,26,28,5)
+for(const z of [28,41,57])teil('sperre',-87,z,5,1.2,1.22)
+for(const x of [-106,-94])teil('palette',x,59,3,2,1.45,0,'wood')
+
+// 09 · Transformatorfelder mit zwei offenen Quergassen und Wartungssteg.
+// Die letzte Traforeihe lässt Platz für den südlichen Treppenfuss.
+for(const z of [-47,-31,-3,9,36,52])for(const x of [89,102,110]){
+ if(x===110&&z===52)continue
+ teil('trafo',x,z,4.5,6.5,3.56,0,'metal')
+}
+for(const x of [83,96,111])for(const z of [33,39])teil('tor',x,z,.57,.57,4.26,0,'metal')
+dach('schaltsteg',97,36,30,8,4)
+for(const x of [82,96,110])for(const z of [-57,-23,61])teil('kasten',x,z,4,1.6,1.93,0,'metal')
+
+// 10 · Die Kanalwache ist über eine gedeckte Verladerampe mit dem
+// Kai verbunden. Zwischen den Ladungen bleibt eine freie Uferpromenade.
+for(const x of [-95,-77,-28,-11,34,50,71,93])
+ teil('ladung',x,88,11.4,3.6,3.08,0,'metal')
+for(const x of [-104,-83,-33,16,61,103])teil('poller',x,94.2,1,1,.96,0,'metal')
+for(const x of [-90,-13,85])for(const a of [-1,1])teil('kranbein',x+5*a,74,1.24,1.24,9.2,0,'metal')
+for(const x of [-90,-13,85])teil('kran',x,74,18,1.66,1.1,9.2,'metal')
+for(const x of [40.5,42.5])for(const z of [55,68])teil('tor',x,z,.48,.48,6,0,'metal')
+dach('kaibruecke',41.5,56.5,3,25,6)
 // Nordwestlicher Verlad und östliche Reserve. Die Doppelfahrspur bleibt frei.
 for(const [x,z,w,d,h] of [
  [-58,-51,12,3,3],[-44,-51,12,3,3],[-29,-51,12,3,5.8],
@@ -146,24 +193,37 @@ function dachweg(art,nord,sued,west,ost){
 // Am Kanalufer bleibt das Erdgeschoss für den Weg zu den Booten frei.
 for(const x of [38.5,45.5])for(const z of [36.5,43.5])teil('tor',x,z,.62,.62,6)
 dach('turm',42,40,8,8,6)
-const turm=dachweg('turm',null,null,[38,41])
+const turm=dachweg('turm',null,[40,43],[38,41])
+const depot=dachweg('depot',[-102,-99],null,null,[-39,-36])
+const steg=dachweg('schaltsteg',[83,86],[108,111])
+const bruecke=solids.find(q=>q.art==='kaibruecke')
+bruecke.floor=true
+for(const x of [40,43])rails.push([x,44,x,69,turm])
 const hq=dachweg('hq',[4,7],[-7,-4],[5.5,8.5],[5.5,8.5])
 const halle=dachweg('halle',null,null,[4,7],[5.5,8.5])
 const lager=dachweg('lager',null,null,[5.5,8.5],[-5,-2])
 // Kurze Wegabschnitte halten die Suche lokal. Ein Schütze auf der
 // Gegenseite muss erst den Treppenfuss anlaufen und dann den First.
 export const dachrouten={
- Nord:[[-4,-67],[-4,-37],[-4,-16],[5.5,-11],[5.5,2,hq],[1,2,hq]],
- Süd:[[-46,68],[-41,40],[-8,40],[-5.5,25],[-5.5,12,hq],[-2,12,hq]],
- West:[[-79,18],[-57,18],[-57,5.5],[-38,5.5,halle],[-31,-2,halle],[-22,-2,halle]],
- Ost:[[79,-16],[59,-16],[59,-3.5],[37,-3.5,lager],[26,-2,lager]]
+ Nord:[[-4,-97],[-4,-67],[-4,-37],[-4,-16],[5.5,-11],[5.5,2,hq],[1,2,hq]],
+ Süd:[[-46,98],[-45,68],[-41,40],[-8,40],[-5.5,25],[-5.5,12,hq],[-2,12,hq]],
+ West:[[-124,18],[-100,18],[-79,18],[-56,18],[-56,5.5],[-38,5.5,halle],[-31,-2,halle],[-22,-2,halle]],
+ Ost:[[124,-16],[100,-16],[79,-16],[59,-16],[59,-3.5],[37,-3.5,lager],[26,-2,lager]]
+}
+// Bei einem Spieler auf dem Aussenposten kann die Sicherung die
+// nähere Stellung erreichen, während Saboteure weiter zum Aggregat laufen.
+export const aussenposten={
+ West:[[-124,-16],[-82,-16],[-71,-37.5],[-87,-37.5,depot],[-96,-37.5,depot]],
+ Ost:[[124,20],[98,20],[84.5,21],[84.5,34,steg],[92,35,steg]]
 }
 const dachplatten=solids.filter(q=>q.floor)
-ramps.push([23,38,38,41,'x',0,turm,38],
+ramps.push([-102,-99,-64,-51,'z',0,depot,32],[-85,-72,-39,-36,'x',depot,0,32],
+ [83,86,22,32,'z',0,steg,26],[108,111,40,50,'z',steg,0,26],
+ [40,43,69,84,'z',turm,0,38],[23,38,38,41,'x',0,turm,38],
  [4,7,-9.3,.7,'z',0,hq,26],[-7,-4,13.3,23.3,'z',hq,0,26],
  [-55,-40,4,7,'x',0,halle,38],[38.35,57.35,-5,-2,'x',lager,0,48],
  [-20,-8.3,5.5,8.5,'x',halle,hq,14],[8.3,23.65,5.5,8.5,'x',hq,lager,24])
-for(const [x,z,y,w] of [[43,42,turm,3],[-4,3,hq,3],[4,10.6,hq,3],[-34,-7,halle,4],[-27,3,halle,4],[31,-6,lager,4],[34,6,lager,3]]){
+for(const [x,z,y,w] of [[-104,-31,depot,4],[-92,-43,depot,4],[97,38,steg,4],[44,41,turm,3],[-4,3,hq,3],[4,10.6,hq,3],[-34,-7,halle,4],[-27,3,halle,4],[31,-6,lager,4],[34,6,lager,3]]){
  teil('lüftung',x,z,w,1.44,1.18,y,'metal')
 }
 function stufenhoehe([l,r,a,b,achse,von,bis],x,z){
@@ -213,17 +273,29 @@ for(const a of [-1,1]){
   {x:0,y:0,z:29+3*a,w:7.36,h:0,a,tief:1,quer:true,art:'last'})
 }
 export const werkhof={solids,decks,ramps,rails,hallentore,sperrlinien}
+// Im Aussenring prüfen die KI-Wege sehr viele ebene Bodenpunkte. Nur
+// Treppen im selben 16-m-Feld kommen für eine Höhenänderung infrage.
+const treppenFelder=[]
+const feld=(x,z)=>x+10+(z+8)*20
+for(const t of ramps){
+ const [l,r,a,b]=t
+ for(let x=Math.floor(l/16);x<=Math.floor(r/16);x++)
+  for(let z=Math.floor(a/16);z<=Math.floor(b/16);z++)
+   (treppenFelder[feld(x,z)]??=[]).push(t)
+}
 export function hofBoden(x,z,y){
- if(Math.abs(x)>85||Math.abs(z)>82)return -50
- for(const treppe of ramps){
+ if(Math.abs(x)>randX+10||Math.abs(z)>randZ+17)return -50
+ const treppen=treppenFelder[feld(Math.floor(x/16),Math.floor(z/16))]
+ if(treppen)for(const treppe of treppen){
   const [l,r,a,b,,von,bis]=treppe
   if(x<l||x>r||z<a||z>b)continue
   const h=stufenhoehe(treppe,x,z)
   if(!von||!bis||y>=h-.57)return h
  }
+ if(y<3.43)return 0
  for(const q of dachplatten){
   const h=q.y+q.h/2
   if(y>=h-.57&&Math.abs(x-q.x)<=q.w/2&&Math.abs(z-q.z)<=q.d/2)return h
  }
- return x>=20&&x<=36&&z>=-10&&z<=-5&&y>=3.43?4:0
+ return x>=20&&x<=36&&z>=-10&&z<=-5?4:0
 }

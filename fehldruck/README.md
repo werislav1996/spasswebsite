@@ -12,7 +12,9 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 Die **goldene SWISSMAN-Raute** zeigt auch in den Sondermissionen die Richtung, Entfernung und Höhenlage des nächsten Ziels. Am Bildschirmrand weist ein Pfeil zum Ziel ausserhalb des Blickfelds. Drücke **H** oder **LT + ↑** oder tippe auf **Auftrag**, um dir den Weg erklären zu lassen. An gesperrten Stationen siehst du, was noch fehlt.
 
-**[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Über die Nord- und Südtreppe kommst du auf das HQ-Dach und über zwei Stege weiter zur Fahrzeughalle und zum Lager. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
+**[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Über die Nord- und Südtreppe kommst du auf das HQ-Dach und über zwei Stege weiter zur Fahrzeughalle und zum Lager. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Der Hof misst 240 × 190 m. Die Luftunterstützung bleibt beim Wellenwechsel aktiv. **R** schaltet für AC-130 und Predator zwischen Tag und Wärmebild um. Die Predator lädt im Überlebensmodus ab dem Abschuss zwei Sekunden. Nur die persönliche Bestwelle bleibt erhalten.
+
+**Arsenal und Waffenschrank** zeigen die 142 Modelle auf einer gemeinsamen Werkbank in 14 Klassen. Im Archiv kannst du die gewählte Waffe umbauen oder am Schiessstand testen. Im Überlebensmodus zeigt der Schrank Preise, Reserven und die vier Trageplätze.
 
 **[Trefferfolgen 5.6 · Einzelne Gegner verfolgen](UPDATE-5.6.md)** · Öffne **Üben → Pause → Trefferlabor** und wähle in der Wiederholung eine Zielnummer. So kannst du bei einer Explosion zwischen den getroffenen Wachen wechseln und ihre Bewegungen, Verwundungen und Bergung vergleichen. Die [Klangbank](TON.md) ergänzt 100 Geräuschvarianten und 150 deutsche Sprachaufnahmen.
 

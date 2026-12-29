@@ -1387,7 +1387,7 @@ export function cast(scene,images,s,stage=scene){
   const infrarot=waermeSicht(s,options.camera)||kombi53(s)
   const farbe=!infrarot&&(options.gore==='extreme'||options.gore==='uncut')
   eigeneWaffen(s,farbe&&options)
-  const auge=infrarot&&s.sw?.seat!=='ac'?eyes(p):null
+  const auge=infrarot&&s.sw?.seat!=='ac'?(s.hof?.luft?options.camera?.position:eyes(p)):null
   const viele=s.probe53&&s.enemies.length>=20
   const kamera=options.spielansicht&&(s.sw||s.hof||viele)&&options.camera
   if(kamera)bildfeld.setFromProjectionMatrix(projektion.multiplyMatrices(kamera.projectionMatrix,kamera.matrixWorldInverse))

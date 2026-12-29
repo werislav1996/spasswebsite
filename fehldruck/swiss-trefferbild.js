@@ -11,27 +11,36 @@ export function trefferbild(s){
  const alter=s.t-q.t
  return alter>=0&&alter<q.dauer?{...q,alter}:null
 }
-export function bestaetigen(s,objekt,art,pos,emit){
- const alt=trefferbild(s)
+export function bordmeldung(alt,art){
  // Stärkere Meldungen überleben die nächste Kugel derselben Salve.
  if(alt&&(alt.alter<.145||alt.art!=='treffer'&&alt.art!=='abpraller'&&alt.alter<.65)&&rang[alt.art]>=rang[art])return
- const dauer=rang[art]>1?1.12:.31
+ return {art,text:meldung[art],dauer:rang[art]>1?1.12:.31}
+}
+export function bestaetigen(s,objekt,art,pos,emit){
+ const q=bordmeldung(trefferbild(s),art)
+ if(!q)return
  const {x,y,z}=pos
- signale.set(s,{art,text:meldung[art],dauer,t:s.t,id:objekt.id,pos:{x,y,z},sitz:s.sw.seat})
+ signale.set(s,{...q,t:s.t,id:objekt.id,pos:{x,y,z},sitz:s.sw.seat})
  if(art!=='abpraller')s.sw.ride.treffer=s.t
  emit({type:'sound',name:'bord_'+art})
 }
-export function bordbilanz(s,v,vorher,p,emit){
+export function bordwirkung(v,vorher){
  if(!vorher.hp||!v||v.escaped)return
- if(v.hp<=0)return bestaetigen(s,v,'zerstoert',p,emit)
- if(v.waffenausfall&&!vorher.turm)return bestaetigen(s,v,'geschuetz',p,emit)
- if((v.antriebAus||v.antriebsausfall)&&!vorher.motor)return bestaetigen(s,v,'antrieb',p,emit)
- if(v.hp<vorher.hp)return bestaetigen(s,v,'treffer',p,emit)
+ if(v.hp<=0)return 'zerstoert'
+ if(v.waffenausfall&&!vorher.turm)return 'geschuetz'
+ if((v.antriebAus||v.antriebsausfall)&&!vorher.motor)return 'antrieb'
+ if(v.hp<vorher.hp)return 'treffer'
+}
+export function bordbilanz(s,v,vorher,p,emit){
+ const art=bordwirkung(v,vorher)
+ if(art)return bestaetigen(s,v,art,p,emit)
 }
 export function treffervisier(ctx,s,u){
- const q=trefferbild(s)
+ treffersignal(ctx,trefferbild(s),u,ctx.canvas.width,ctx.canvas.height)
+}
+export function treffersignal(ctx,q,u,w,h){
  if(!q)return
- const {width:w,height:h}=ctx.canvas,x=w/2,y=h/2,kaputt=rang[q.art]>1
+ const x=w/2,y=h/2,kaputt=rang[q.art]>1
  const farbe=q.art==='abpraller'?'#ffd465':kaputt?'#fff8d3':'#74ffda'
  ctx.save()
  ctx.font='700 '+u+'px monospace'

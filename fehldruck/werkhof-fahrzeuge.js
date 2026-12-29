@@ -1,15 +1,17 @@
 import {dist,len,face,angle,clamp,eyes,clear,sound} from './space.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
 import {gepanzert,panzerwirkung} from './swiss-panzerwirkung.js'
-import {kanalZ,ausserhalbHof,randX} from './werkhof-plan.js'
+import {kanalZ,ausserhalbHof,randX,ladehalt} from './werkhof-plan.js'
 import {verzeichnis} from './werkhof-wellen.js'
 
 // Nord- und Südkolonnen schwenken hinter einer Blende ein.
 // Boote bleiben im Industriekanal hinter dem Waschplatz.
-const spur=[[20,-75],[3,-75],[0,-74],[-2.5,-72],[-4,-68],[-4,-22],[-5,-19],[-8,-16],[-12,-13],[-14,-9],[-14,18]]
-const sued=[[-66,75],[-54,75],[-50,74],[-47,71],[-45,66],[-45,27],[-43,22],[-39,20],[-15,20]]
-const wasser=[[88,kanalZ],[-29,kanalZ],[30,kanalZ]]
-const flug=[[-141,-25,19],[-32,-22,18],[22,-22,16],[31,20,19],[-26,22,16]]
+// Die Absetzpunkte liegen am Ende der geraden Zufahrten. Zusätzliche
+// Wegpunkte in den Kurven verändern den Zeitpunkt des Funkspruchs nicht.
+const spur=[[20,-105],[3,-105],[0,-104],[-2.5,-102],[-4,-98],[-4,-22],ladehalt.Nord,[-8,-16],[-12,-13],[-14,-9],[-14,18]]
+const sued=[[-66,105],[-54,105],[-50,104],[-47,101],[-45,96],[-45,27],ladehalt.Süd,[-39,20],[-15,20]]
+const wasser=[[143,kanalZ],[63,kanalZ],[-29,kanalZ],[98,kanalZ]]
+const flug=[[-184,-25,23],[-32,-22,18],[22,-22,16],[31,20,19],[72,-53,23],[83,57,19],[-26,22,16],[-94,32,22]]
 const ps={tank:480,apc:340,heli:210,transportheli:180,car:130,bus:225,boat:140,ferry:220,van:155,snow:195,tow:200,tractor:130,truck:195}
 function kurs(v){return v.front==='Luft'?flug:v.front==='Kanal'?wasser:v.front==='Süd'?sued:spur}
 function kontur(v){
@@ -40,13 +42,21 @@ export function wagenTreffer(s,id,schaden,waffe,at,emit,load,bord=false){
   sound(emit,'explode',at);emit({type:'boom',pos:at,klasse:3,id:'wrack',ball:3})
  }
 }
+// Beim Halt zuerst hinter dem Wagen absetzen. An der abgewinkelten
+// Haltebucht bildet der Kollisionsrahmen den Abstand zur Karosserie ab.
+export function ausstiege(v){
+ const q=v.box,z=v.front==='Nord'?q.back-.7:q.front+.7
+ return [{x:v.x,y:0,z},{x:q.left-.7,y:0,z:v.z},{x:q.right+.7,y:0,z:v.z}]
+}
 export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  const weg=kurs(v),[x,z,y=0]=weg[v.index],ziel={x,y,z},d=len(v,ziel),luft=v.front==='Luft'
  const land=v.front==='Nord'||v.front==='Süd'
- const tempo=luft?12:v.front==='Kanal'?7:v.kind==='tank'?4.5:6
+ const fern=land&&Math.abs(v.z)>46&&dist(v,s.p)>35
+ const tempo=luft?15:v.front==='Kanal'?(Math.abs(v.x)>45?12:7):(v.kind==='tank'?4.5:6)*(fern?1.55:1)
  // Wer über den Dachsteg läuft, blockiert die Fahrbahn darunter nicht.
  const halten=(e,abstand)=>e.y<v.box.high&&dist(v,e)<abstand&&dist(ziel,e)<dist(ziel,v)
- v.speed=v.antriebsausfall||v.halt||(!luft&&s.enemies.some(e=>e.hp>0&&!e.escaped&&!e.resigned&&halten(e,5.65)))?0:tempo
+ if(v.haltezeit>0)v.haltezeit-=dt
+ v.speed=v.antriebsausfall||v.halt||v.haltezeit>0||(!luft&&s.enemies.some(e=>e.hp>0&&!e.escaped&&!e.resigned&&halten(e,5.65)))?0:tempo
  if(!luft&&halten(s.p,5.9))v.speed=0
  if(v.speed&&d>.05){
   const k=Math.min(1,v.speed*dt/d)
@@ -58,8 +68,9 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
   else if(land)v.halt=true
   else v.index=1
  }
- if(!v.gelandet&&['van','bus','ferry','transportheli','tow','truck'].includes(v.typ)&&v.index>=(land?7:2)){
-  v.gelandet=true;nachruf(s,land?v.front:'Süd',emit)
+ if(!v.gelandet&&['van','bus','ferry','transportheli','tow','truck'].includes(v.typ)&&
+    (land?weg[v.index-1]===ladehalt[v.front]:v.index>=2)){
+  v.gelandet=true;nachruf(s,land?v.front:'Süd',emit,land?v:null)
  }
  if(v.waffenausfall||Math.abs(v.x)>randX||land&&ausserhalbHof(v.x,v.z)||s.t<v.shot)return
  const a={x:v.x,y:v.box.high-.28,z:v.z},b=eyes(s.p)

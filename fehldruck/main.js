@@ -281,7 +281,7 @@ async function boot(){
   $('heavyMode').hidden=!!s.schwer142
   $('rangeMode').hidden=!s.schwer142&&!training&&!s.drill
   $('backToBench').hidden=training||!!s.drill
-  $('backToBench').textContent=s.papier?.vorher||s.papier?.serie.length?'Mit Blatt A zur Werkstatt':'Zur 3D-Werkstatt'
+  $('backToBench').textContent=s.ausArsenal?'Zum Arsenal':s.papier?.vorher||s.papier?.serie.length?'Mit Blatt A zur Werkstatt':'Zur 3D-Werkstatt'
   labor.pause()
   $('combatMode').hidden=training&&!s.probe53
   $('trainingDamage').hidden=!training
@@ -405,10 +405,11 @@ async function boot(){
  on('continue',()=>begin(load()||newGame()));on('practice',()=>begin(fresh(null,'combat')))
  on('rangeMode',()=>trainingStart(false))
  on('backToBench',()=>{
+  const ziel=s.ausArsenal?'arsenal':'werkstatt'
   werkstatt.blatt=vorlage(s)??werkstatt.blatt
   menu('archiveButton')
   $('archiveButton').click()
-  werkstatt.vonProbe=true
+  werkstatt.vonProbe=ziel
   try{$('benchOpen').click()}finally{werkstatt.vonProbe=false}
  })
  on('combatMode',()=>trainingStart(true))
@@ -491,7 +492,7 @@ async function boot(){
   if(s.probe53)labor.event(s,e)
   if(s.hof){
    if(e.type==='hofShop'){hofUI.öffnen();return}
-   if(e.air){audio.shot(e.id,false,null,s.t);return}
+   if(e.air){audio.waffenton(e,s.t);return}
    if(['say','save','extraSave','swissSave','storySave','collect','cutting','discovery','motif','werkhofEintritt'].includes(e.type))return
   }else playtest?.event(s,e)
   if(s.drill)trialHit(s,e)
@@ -618,11 +619,15 @@ async function boot(){
   }
   if(s.hof){
    const q=hofBlick(s.hof)
+   // Der gegenüberliegende Kartenrand muss auch vom äusseren Orbit
+   // sichtbar bleiben. Beim Ausstieg stellt sichtbereich die Nähe zurück.
+   camera.far=q?Math.max(540,q.far||0):350
    if(q){
+    camera.near=q.y<2 ? .048 : .45
     camera.position.set(q.x,q.y,q.z);camera.rotation.set(q.pitch,-q.yaw,q.roll||0,'YXZ')
     s.hof.format=ratio;camera.fov=q.fov;controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
-   west.update(s,options)
+   west.update(s,options,camera.position)
    if(besetzung!==s.hof.version){actors.select(s);besetzung=s.hof.version}
   }
   if(s.sw){
@@ -714,7 +719,7 @@ async function boot(){
   }
   if(!s.hof)playtest?.frame(s,elapsedMs,options.phoneMix)
   const delta=clamp(elapsedMs*.001,0,.1)
-  if(s.mode==='title'){if(!$('bench')?.open&&!$('einsatzplan').open){s.t+=delta;render(delta)}return}
+  if(s.mode==='title'){if(!$('bench')?.open&&!$('arsenal').open&&!$('einsatzplan').open){s.t+=delta;render(delta)}return}
   options.mobile=controls.mobile()
   spurProfil52(s,options)
   fallProfil(s,options)

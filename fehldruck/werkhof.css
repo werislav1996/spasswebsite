@@ -48,14 +48,27 @@ dialog#hofShop:not([open]){display:none}
 
 /* Die Kamera behält Platz für Missionslage, Anflugwerte und den echten Feuerknopf. */
 body:has(#game.hofLuft.hofPredator:not([hidden])) #view{filter:saturate(.62) contrast(1.09)}
-#game.hofLuft.hofPredator :is(#health,#versorgung,#ammo){display:none}
-#game.hofLuft.hofPredator #hofHud{left:50%;transform:translateX(-50%);max-width:35vw;justify-items:center}
-#game.hofLuft.hofPredator .hofLeiste,#game.hofLuft.hofPredator #sofort{font-size:clamp(13px,2vh,20px);padding:4px 9px;white-space:nowrap}
-#game.hofLuft.hofPredator #hqAlarm{text-align:center;font-size:clamp(12px,2vh,18px)}
 #game.hofLuft.hofPredator #touch>button[data-key=fire].gesperrt{background:#131d24e6!important;color:#fff9e5!important;border-color:#c7cdc5}
 #game.hofLuft.hofPredator #touch>button[data-key=fire]:not(.gesperrt){border-color:var(--mint);box-shadow:0 0 0 3px #071713,0 0 0 5px var(--mint)}
-@media(max-width:650px){
- #game.hofLuft.hofPredator #hofHud{top:6px;gap:2px}
- #game.hofLuft.hofPredator .hofLeiste,#game.hofLuft.hofPredator #sofort{font-size:12px;padding:3px 5px}
- #game.hofLuft.hofPredator #hqAlarm{min-width:46vw;padding:3px 5px}
+
+/* Welle und Ausstieg bleiben getrennt, auch im laufenden Sensorbild. */
+.hofBefehle{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+#hofWelle{pointer-events:auto;touch-action:manipulation;padding:4px 8px;border:0;background:var(--mint);color:var(--ink);font:clamp(13px,2vh,20px) Block;text-transform:uppercase}
+body:has(#game.hofLuft.hofPredator:not([hidden])) #view.waermevisier{filter:grayscale(1)}
+#game.hofLuft :is(#health,#versorgung,#ammo,#prompt,#cyclePrompt){display:none}
+#game.hofLuft #hofHud{left:50%;transform:translateX(-50%);max-width:37vw;width:max-content;justify-items:center}
+#game.hofLuft .hofLeiste,#game.hofLuft #sofort,#game.hofLuft #hqAlarm{font-size:clamp(13px,2vh,20px);padding:4px 9px;white-space:nowrap}
+#game.hofLuft #hqAlarm{text-align:center;max-width:100%;white-space:normal}
+#game.hofLuft #anflug{top:calc(var(--safe) + 92px);max-width:60vw}
+#game.hofLuft #abwehr{top:var(--safe);left:var(--safe)}
+@media(max-height:520px),(max-width:700px){
+ #game.hofLuft #hofHud{gap:2px;top:5px}
+ #game.hofLuft .hofLeiste,#game.hofLuft #sofort,#game.hofLuft #hofWelle,#game.hofLuft #hqAlarm{font-size:12px;padding:3px 5px}
+ #game.hofLuft #anflug{top:51px;padding:3px 8px;font-size:14px}
+ #game.hofLuft #abwehr{max-width:27vw;font-size:13px;top:5px;left:5px;padding:4px 6px}
+}
+@media(max-width:530px){
+ #game.hofLuft.hofPredator #hofHud{top:65px;max-width:78vw}
+ #game.hofLuft:not(.hofPredator) #hofHud{max-width:50vw}
+ #game.hofLuft #anflug{top:94px}
 }

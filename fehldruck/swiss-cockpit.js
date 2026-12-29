@@ -1,7 +1,7 @@
 import {bugTafel,bugZiel,bugHitze} from './swiss-buginstrumente.js'
 import {bugAchse,raketenAchse,imWechsel} from './swiss-pave-waffen.js'
 import {waermeWagen,waermeSicht,kombi53} from './swiss-waerme.js'
-import {fernstand,feindzeichen} from './swiss-fernstand.js'
+import {fernstand,feindzeichen,bordRahmen,bordVisier,bordRadius} from './swiss-fernstand.js'
 import {schutzbild} from './swiss-flugschutz-bild.js'
 import {treffervisier,trefferbild} from './swiss-trefferbild.js'
 import {fahrzeugMasse} from './swiss-fuhrpark.js'
@@ -184,15 +184,7 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  const {width:w,height:h}=ctx.canvas
  const ac=v.kind==='ac',str=v.kind==='car'||v.kind==='tank',schuss=['ac','tank','heli'].includes(v.kind)
  const klein=options.mobile||h<550,basis=clamp(h*.022,12,22),cx=w*.5,cy=h*.5
- if(ac){
-  ctx.fillStyle='#0000000c'
-  for(let y=0;y<h;y+=5)ctx.fillRect(0,y,w,1)
-  ctx.strokeStyle='#eff9eea1';ctx.lineWidth=1
-  for(const a of [-1,1])for(const b of [-1,1]){
-   const x=cx+a*w*.272,y=cy+b*h*.26
-   ctx.beginPath();ctx.moveTo(x-a*w*.044,y);ctx.lineTo(x,y);ctx.lineTo(x,y-b*h*.045);ctx.stroke()
-  }
- }
+ if(ac)bordRahmen(ctx,w,h)
  ctx.textAlign='center';ctx.textBaseline='middle'
  const anzeige=str?Math.round(v.speed*3.6)+' KM/H':v.kind==='ac'?Math.round(v.optik.y)+' M':Math.round(v.y)+' M'
  const bug=v.pave?.station==='bug',um=imWechsel(v),heiss=bug?v.pave.bug.hot:v.hot
@@ -237,18 +229,9 @@ function instrumente(ctx,s,v,karte,camera,vec,options){
  if(v.kind==='tank')feindzeichen(ctx,s,camera,vec,klein)
  if(str)miniatur(ctx,karte,v,klein?w*.228:Math.max(70,w*.096),klein?h*.315:h*.707,klein?9.3:basis)
  if(schuss&&!um){
-  const t=clamp(h*.052,18,52)+(ac?v.pull*basis*.47:0)
+  const t=bordRadius(h,basis,ac?v.pull:0)
   const g=bug?v.pave.bug:ac?v.bord[v.waffe]:v
-  ctx.lineWidth=1.6;ctx.strokeStyle=g.hot?'#fd553e':g.reload>.1?'#ffcf73':'#fff'
-  ctx.beginPath()
-  for(const a of [-1,1]){
-   ctx.moveTo(cx+a*t*.39,cy);ctx.lineTo(cx+a*t*1.23,cy)
-   ctx.moveTo(cx,cy+a*t*.38);ctx.lineTo(cx,cy+a*t*.88)
-   ctx.moveTo(cx+a*t*.22,cy+t*.707);ctx.lineTo(cx+a*t*.04,cy+t*.707)
-  }
-  ctx.stroke()
-  ctx.beginPath();ctx.arc(cx,cy,t*.69,0,PI*2);ctx.stroke()
-  ctx.fillStyle='#ff6047';ctx.fillRect(cx-1.25,cy-1.25,2.5,2.5)
+  bordVisier(ctx,cx,cy,t,g)
   if(bug)bugvisier(ctx,s,v,camera,vec,t)
   else if(!ac&&v.kind!=='tank'){
    ctx.fillStyle='#0d1419bb';ctx.fillRect(cx-t,cy+t*1.6,t*2,4)

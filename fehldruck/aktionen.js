@@ -23,7 +23,8 @@ const bord={
 }
 export const amBug=s=>eigeneFahrt(s)?.pave?.station==='bug'
 export function waffenAktion(s){
- if(s.hof?.luft)return s.hof.luft.art==='ac'?eintrag('alt',...bord.ac[wechsel(s.hof.luft)]):null
+ if(s.hof?.luft)return s.hof.luft.art==='ac'?eintrag('alt',...bord.ac[wechsel(s.hof.luft)]):
+  eintrag('alt','swap',s.hof.luft.flug?'Übersicht':s.hof.luft.wahl?'West':'Ost')
  if(s.sw?.adlerauge?.drohnen.aktiv)return eintrag('alt','swap','Wechsel',s.sw.adlerauge.drohnen.angriff)
  const {w,t}=s,g=current(w),id=g.id,v=eigeneFahrt(s)
  if(v){

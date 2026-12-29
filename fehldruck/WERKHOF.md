@@ -4,25 +4,39 @@
 
 ## Die erste Welle
 
-Wähle **Überleben → Einsatz starten**. Im Erdgeschoss der Disposition steht das beschädigte Funkaggregat hinter dem Tresen. Es hat 1’000 Punkte. Du hast eine Korrex 9, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
+Wähle **Überleben → Einsatz starten**. Im Erdgeschoss der Disposition steht das beschädigte Funkaggregat hinter dem Tresen. Es hat 1’000 Punkte. Du hast eine SIG Sauer P226, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
 
-- **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung der beiden Hauptplätze und des Seitenplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
-- **Ostwand** · Am Leitstand wählst du während einer Welle mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
+- **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung beider Hauptplätze, der Seitenwaffe und des taktischen Geräteplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
+- **Ostwand** · Am Leitstand wählst du jederzeit mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
 - **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Nach 2,5 Sekunden ungestörter Arbeit in Reichweite mit freier Sicht verliert das HQ 85 Punkte. Nach einer Welle hast du 20 Sekunden Zeit. Für 300 Credits reparierst du bis zu 150 Punkte. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
 
 Für besiegte Gegner erhältst du je nach Rolle 50, 75, 150 oder 350 Credits. Für jede abgeschlossene Welle gibt es zusätzlich 200 plus 25 mal die Wellennummer. Vor dem ersten Schützenpanzer liegt bei Geldmangel und fehlender geeigneter Bewaffnung einmalig ein kostenloser Werfer am Schrank bereit.
 
-**[Predator](previews/werkhof/Predator.png)** · Mit Maus, rechtem Stick oder Wischen die Zielmarke bewegen. Nach dem Feuern folgt die [Flugkamera](previews/werkhof/Flug.png) dem Geschoss. Lenke bis zum Einschlag nach. Das Kreuz zeigt den erwarteten Treffpunkt auf der aktuellen Flugbahn. Der Sensor unterscheidet sichtbare Fussgegner, Fahrzeuge und Gelände. Einen freien Bodenpunkt kannst du direkt anvisieren. Lass die Feuertaste nach dem Start los und drücke sie erneut für einen einmaligen **Boost**. Das geht mit der linken Maustaste, RT oder der Touch-Taste **Boost**. Du kannst alle zehn Sekunden feuern, auch ohne Zielerfassung. Der Countdown läuft ab dem Start. Mit der rechten Maustaste, LT oder der Zoomtaste wechselst du auf dreifache Vergrösserung.
+## Leitstand über mehrere Wellen
 
-**[AC-130](previews/werkhof/AC-130.png)** · Die Maschine kreist über dem Hof. Rote Winkel markieren sichtbare Gegner, rote Klammern Fahrzeuge. Die Minigun verschiesst HE-Munition mit 2,6 m Wirkungsradius. Das schwere Geschütz verursacht bis zu 820 Schaden in einem Radius von 15 m. Mit **B** oder **RB** wechselst du zwischen 25, 40 und 105 mm. **M**, Mausrad oder **Y** wechseln die Vergrösserung. Auf dem [Touchscreen](previews/werkhof/Touch-AC.png) sind die entsprechenden Tasten eingeblendet. Dächer und Wände fangen Geschosse ab.
+AC-130 und Predator stehen schon vor der ersten Welle zur Verfügung. Du kannst am Leitstand bleiben und mit **H**, **LT + ↑** oder **Start** die nächste Welle rufen. Beide Systeme haben unbegrenzte Einsatzzeit. Nach dem Verlassen kannst du sofort wieder einsteigen. Die Bordwaffen behalten ihre Hitze und die verbleibende Ladezeit. Im Pausenmenü steht die Uhr still.
 
-Beide Systeme bleiben bis zum Verlassen oder Wellenende aktiv. Danach muss das verwendete System 30 Sekunden warten. Der andere Einsatz bleibt unabhängig verfügbar. Eine Pause oder ein unterbrochener Tab friert die Zeit ein. Bereits abgefeuerte Geschosse fliegen im laufenden Spiel weiter.
+**Tag und Wärmebild** wechselst du auf beiden Plattformen mit **R**, **X** am Controller oder der Touch-Taste **Wärme / Tag**. Beide Kameras merken sich ihre Einstellung unabhängig vom Zoom. Wände und Rauch verdecken Gegner auch im Wärmebild.
+
+**Predator** startet im Tagbild. **B** oder **RB** wechseln zwischen West und Ost. Mit der rechten Maustaste, **LT** oder der Zoomtaste vergrösserst du das Bild dreifach. Nach dem Abschuss lenkst du mit Maus, rechtem Stick oder Wischen. Lass Feuer los und drücke erneut, um einmal zu beschleunigen.
+
+**Zwei Sekunden ab Abschuss** ist die nächste Rakete bereit. Das gilt auch beim Wechsel der Welle, Kamera oder Plattform. Drücke im Flug **B**, **RB** oder **Übersicht**, um ein weiteres Ziel anzuwählen. Die bisherige Rakete fliegt auf ihrem letzten Kurs weiter. Nach dem Einschlag erscheint die Kontaktmeldung. Die Mission «Adlerauge» behält ihre zehn Sekunden und die Rückkehr zum Gewehr.
+
+**AC-130** startet im Wärmebild und kreist um den Werkhof. Die Zielmarke hält den anvisierten Punkt im Raum. Mit **B** oder **RB** wechselst du zwischen 25, 40 und 105 mm. **M**, das Mausrad oder **Y** wechseln die Sichtwinkel 53°, 15° und 5°. Im Touchlayout gibt es eigene Tasten dafür. Bei einer Raketenwarnung löst du mit **G**, **Steuerkreuz ↓** oder **Flares** die Täuschkörper aus. Pro Partie gibt es acht Ladungen mit je 5,5 Sekunden Abkühlzeit. Das Geschütz bleibt bei gestörtem Datenlink bedienbar.
+
+## Waffen auf der Werkbank
+
+Öffne im Archiv **Arsenal** oder am Waffenschrank **F**. Die Werkbank zeigt die Seitenansichten der 142 Grundmodelle. Wähle zwischen 14 Klassen, etwa Pistolen, Revolvern, MPs, Gewehren, DMRs, Snipern, Schrotflinten, LMGs und MGs. Granatwerfer und Raketenwerfer haben eigene Gruppen. Zu den Sonderwerfern gehören PIAT, Haftwerfer und Handmörser. Akimbo und Umbauten bleiben beim jeweiligen Grundmodell.
+
+Im Arsenal führen die Aktionen direkt zur 3D-Werkstatt und zum Schiessstand. Im Schrank siehst du den Preis, die passenden Plätze und die vorhandene Ausrüstung. Wenn du einen belegten Platz ersetzen möchtest, bestätigst du den Tausch gesondert. Auffüllen erhält alle Anbauten. Ein neues Modell wird in der Serienausstattung ausgegeben.
 
 ## Wege durch den erweiterten Hof
 
 **T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
 
-Der Werkhof misst jetzt 150 × 130 m. Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Auf der Nordseite des HQ führt die Treppe rechts der Eingangstür aufs Dach, wenn du aus dem HQ trittst. Die zweite Treppe liegt hinter der Westhälfte des HQ. Folge den gelben Bodenmarkierungen **DACH**.
+Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’963 m² ebener Boden erreichbar. Die vorherige Karte bot im gleichen Raster 17’181 m². Bei 12,5 cm sind es 39’847 gegenüber 17’119 m². Beide Messungen ergeben das 2,33-Fache. Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
+
+Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Auf der Nordseite des HQ führt die Treppe rechts der Eingangstür aufs Dach, wenn du aus dem HQ trittst. Die zweite Treppe liegt hinter der Westhälfte des HQ. Folge den gelben Bodenmarkierungen **DACH**.
 
 - Vom HQ-Dach führen zwei Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.
 - In der Nordhälfte bieten die Containergassen Deckung. Im Südwesten liegt die Spedition 04. Der überdeckte Versorgungsgang unter dem Verlad führt vom Zufahrtsweg der Spedition zum Waschplatz. An der südöstlichen Kanalwache 06 gelangst du über die Aussentreppe auf die Plattform.
@@ -33,7 +47,7 @@ Der Werkhof misst jetzt 150 × 130 m. Das HQ steht zwischen der Fahrzeughalle 01
 
 - `index.html` bei `#actions`, `main.js` bei `dialog`, `launch`, `keepProgress` und `menu`. SWISSMAN liest die Reihenfolge aus `swiss-reihenfolge.js`, einschliesslich 7 → 13 → 8. `sondermenue.js` zeigt Erstausgabe, Zweite Schicht und Einzeleinsätze. Die entsprechenden Quellen sind `names`, `folge` in `schicht-orte.js` und `editions` in `extras.js`. Die Einzelmissionen bleiben Hochhaus, Tramdepot, Güterhafen, Posttunnel und Banktresor.
 - `werkhof.js` bei `werkhofStart`, `hofEingabe`, `hofAuftrag`, `hofSchritt` und `rest`. Der Zustand liegt in `s.hof` innerhalb der vorhandenen Schleife in `main.js` und `mission.js`. Aktive Sekunden kommen aus der Bildzeit, die Bewegungsphysik aus den Simulationsschritten. Der Lauf hat weder Kampagnen-ID noch Missionskontrollpunkt. Nur die beste **vollständig überstandene** Welle wird unter `nassfutter.fehldruck.werkhof.v1` gespeichert. Bei blockiertem Speicher bleibt sie in der Sitzung.
-- `werkhof-plan.js` definiert die 150 × 130 m grosse Spielfläche, vier Angriffsrichtungen mit je zwei Bodenwegen, vier Dachrouten, die Kanalwache und sechs Lichtschranken. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen.
+- `werkhof-plan.js` definiert die 240 × 190 m grosse Spielfläche, vier Angriffsrichtungen mit je zwei Bodenwegen, vier Dachrouten, die Kanalwache und sechs Lichtschranken. `world-werkhof.js` baut die Szene, `space.js` und `layout.js` verwenden die gleichen Flächen für Navigation, Körper und Sichtstrahlen. Die Galerie liegt vier Meter über dem Hof. Die Treppen und Stege haben durchgehende Kollisionsrampen.
 - `werkhof-handel.js` bei `angebot` und `buchen`, `werkhof-luft.js` bei `startLuft`, `blick`, `luftSchritt` und `endeLuft`. Die Bordsteuerung verwendet `swiss-bord.js`. `werkhof-anzeige.js` und `werkhof.css` stellen Einkauf, Warnungen, Zeit und Ergebnis dar.
 
 ## Gegner und Rotation
@@ -111,8 +125,17 @@ Im Verzeichnis `fehldruck/` ausführen. Das Spiel wird statisch ausgeliefert. F�
 node tests/werkhof.mjs
 node tests/werkhof-dach.mjs
 node tests/werkhof-tore.mjs
+node tests/werkhof-ring.mjs
 node tests/werkhof-predator.mjs
+node tests/werkhof-luft.mjs
+node tests/werkhof-instrumente.mjs
+node tests/arsenal142-bild.mjs
+node tests/werkstatt-bank.mjs
+python -B -X utf8 tests/werkstatt-bank.py "$env:TEMP/waffenbank"
+python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --bilder
+python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --sensor
 node tests/werkhof-gefecht.mjs
+node tests/werkhof-gefecht.mjs --vergleich
 node tests/arsenal47-bild.mjs
 node tests/dienst.mjs
 node tests/swiss-dienst.mjs
@@ -123,7 +146,18 @@ python -B -X utf8 tests/famas-profil.py "$env:TEMP/famas"
 python -B -X utf8 tests/browser.py --gpu --mode both --shots "$env:TEMP/fehldruck"
 ```
 
+`--vergleich` simuliert alle 30 Wellen bei 30 Hz mit demselben Verteidiger und Seed 31. Für den Vergleich der beiden Karten stieg die mittlere Wellenzeit von 60,26 auf 62,94 Sekunden. Der erste gewertete Infanterietreffer fiel im Mittel nach 17,28 statt 16,89 Sekunden. Die längste Pause zwischen zwei solchen Treffern sank von 33,6 auf 23,4 Sekunden. Es waren höchstens 18 Angreifer gleichzeitig aktiv. Alle Zeiten beziehen sich auf die Simulation.
+
+Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` ohne WebGL-Ausgabe starten. `--bilder` prüft getrennt davon den Kontrast der gerenderten 3D-Szene und speichert sieben Ansichten. Die Werkbank unterstützt `--nur-ui` für das Menü und `--handel` für isolierte Käufe. Nach Modelländerungen erzeugt `node tests/werkstatt-bank-bilder.mjs` die transparenten Seitenansichten neu. Einzelne Modell-IDs als Argumente begrenzen den Lauf.
+
 Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von vier Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
+
+### Abnahme der Erweiterung
+
+- **Steinwächter** · Beim Wechsel zum Sender bleiben Lauf, Licht, Laser und Anbauten ausgeblendet. Die Modellprüfung vergleicht die sichtbaren Geometrien für beide Handseiten bei 390 × 844, 844 × 390 und 1280 × 720.
+- **Leitstand** · Beide Stationen bleiben beim Wellenwechsel aktiv. Die Prüfung misst die Predator-Freigabe bei 15, 30, 60 und 144 Hz. Sie testet auch zwei gleichzeitig fliegende Raketen, einen Wechsel zum Bordgeschütz und die sofortige Rückkehr zum Sensor.
+- **Waffenwerkbank** · Alle 142 Modell-IDs kommen je einmal vor. Jede hat ein eigenes Seitenbild und lässt sich am Schiessstand aufrufen. Die Browserprüfung folgt der Auswahl zur 3D-Werkstatt und zum Schiessstand und prüft bei der Rückkehr das ausgewählte Modell und die Scrollposition.
+- **SWISSMAN** · Die aktuellen Prüfungen für Bordwaffen, Schall, Flugabwehr, Treffer und Adlerauge bestehen. Zwei ältere Prüfungen aus `swiss-luftdienst.mjs` scheitern auch mit dem unveränderten Stand `18580a9e`. Bei `--nur-6` stirbt die Figur im unverteidigten Flug. Bei `--nur-10 --bestand` fehlt der Torprüfung ein passender Fahrzeugeintrag. Die Einsatzregeln der Kampagne bleiben erhalten.
 
 ### Archiv der ursprünglichen Karte
 

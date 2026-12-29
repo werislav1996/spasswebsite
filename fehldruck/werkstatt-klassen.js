@@ -17,3 +17,14 @@ export const waffenklassen=[
 export const klasseVon=new Map(waffenklassen.flatMap(k=>k.ids.map(id=>[id,k])))
 const nachKey=new Map(waffenklassen.map(k=>[k.key,k]))
 export const passtKlasse=(id,key)=>!nachKey.has(key)||klasseVon.get(id)===nachKey.get(key)
+
+// Die Auslage unterscheidet bei den Werfern drei Fächer. Die bestehende
+// Oberklasse bleibt für Trefferlabor, Teile und die Suche nach «Werfer».
+const werfer=[
+ {key:'granat',label:'Granatwerfer',ids:['gl','sechser','xm25','gm94','billard']},
+ {key:'rakete',label:'Raketenwerfer',ids:['rocket','quad','tvrocket','javelin']},
+ {key:'sonstige',label:'Sonderwerfer',ids:['piat','sticky','mortar']}
+]
+export const werkbankKlassen=waffenklassen.flatMap(k=>k.key==='werfer'?werfer:
+ [k.key==='flinten'?{...k,label:k.name}:k])
+export const werkbankKlasse=new Map(werkbankKlassen.flatMap(k=>k.ids.map(id=>[id,k])))

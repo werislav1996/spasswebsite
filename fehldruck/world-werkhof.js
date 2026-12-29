@@ -1,5 +1,10 @@
-import {waermeVisier} from './swiss-waerme.js'
+import {smokeFree} from './space.js'
+import {gasClear} from './wirkung.js'
+import {fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
+import {waermeVisier,waermeWagen} from './swiss-waerme.js'
 import {werkhof,kanalZ} from './werkhof-plan.js'
+import {ringboden,ringteil,umgebung} from './werkhof-ringbild.js'
+import {schutzbild} from './swiss-flugschutz-bild.js'
 import {torbild} from './swiss-hallentore.js'
 import {waffenlicht,pressKit,black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
 import {stairwork} from './world.js'
@@ -111,12 +116,13 @@ export function baueWerkhof(scene){
  scene.background=new T.Color(0xe7d5ba)
  const k=pressKit(root),{box,cyl,flat,shade,wire,sign,ell}=k
  k.uniforms.weather.value.set(4,1,0)
- const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol,spedition:rost,kanal:petrol,turm:red}
+ const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol,spedition:rost,kanal:petrol,turm:red,depot:blau,schaltsteg:petrol,kaibruecke:rost}
  const schild=(wort,x,y,z,w,h,a=0,bg=black,fg=paper)=>sign(wort,x,y,z,w,h,a,fg,bg,0,0,54)
- box(0,-.21,-12,205,.4,156,0x525960,4)
- box(-65,-.21,74,54,.4,16,0x525960,4)
- flat(32,-.18,kanalZ,140,16,0x315466,4)
- flat(0,-.23,kanalZ+24,205,32,0x736e64,5)
+ box(0,-.21,-12,295,.4,216,0x525960,4)
+ box(-92,-.21,104,108,.4,16,0x525960,4)
+ flat(55,-.18,kanalZ,190,16,0x315466,4)
+ flat(0,-.23,kanalZ+24,305,32,0x736e64,5)
+ ringboden(k)
  // Anlieferung, Verschiebegleis und nummerierte Containerbuchten.
  for(const z of [-16,19])for(const a of [-1,1]){
   for(let j=0;j<8;j++)flat((42+4.2*j)*a,.016,z,2.2,.12,paper,12)
@@ -178,12 +184,13 @@ export function baueWerkhof(scene){
   if(art==='wange')continue
   if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
   if(b.low<.25||y===h/2)shade(x+.28,.015,z+.21,w+.71,d+.59)
+  if(ringteil(k,b))continue
   if(c){
    box(x,y,z,w,h,d,c,6)
    if(art==='hq')box(x,3.99,z,w-.62,.04,d-.63,0x9e9a8c,5)
    box(x,y+h/2+.03,z,w-.4,.06,d-.4,art==='hq'?0xb04b3e:art==='lager'?0xb99358:0x637b86,7)
-   if(['hq','lager','halle'].includes(art)){
-    sign(({hq:'HQ',halle:'01',lager:'02'})[art],x,y+.21,z,6,4,0,white,c,0,-R)
+   if(['hq','lager','halle','depot','schaltsteg'].includes(art)){
+    sign(({hq:'HQ',halle:'01',lager:'02',depot:'08',schaltsteg:'09'})[art],x,y+.21,z,6,4,0,white,c,0,-R)
     for(const i of [-1,1]){
      flat(x,y+.201,z+i*(d*.5-.35),w-.72,.1,gelb,12)
      flat(x+i*(w*.5-.35),y+.201,z,.1,d-.7,gelb,12)
@@ -297,7 +304,8 @@ export function baueWerkhof(scene){
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
  stairwork(k,werkhof.ramps,werkhof.rails,true)
  // Wegweisung am Treppenfuss, an der HQ-Innenwand und an jedem Steg.
- for(const [x,z,yaw] of [[5.5,-10.4,P],[-5.5,24.4,0],[-56,5.5,-R],[58.4,-3.5,R]]){
+ for(const [x,z,yaw] of [[5.5,-10.4,P],[-5.5,24.4,0],[-56,5.5,-R],[58.4,-3.5,R],
+  [-100.5,-65,P],[-71,-37.5,R],[84.5,21,P],[109.5,51,0],[41.5,85,0]]){
   sign('DACH   ↑',x,.032,z,2.85,.81,yaw,black,gelb,0,-R)
  }
  schild('DACH AUSSEN   →',-5.5,2.06,12.78,3,.6,P,gelb,black)
@@ -362,32 +370,71 @@ export function baueWerkhof(scene){
  for(let j=0;j<7;j++)box(-30+j*.5,1.57,-10.72,.11,.65,.15,j%2?red:steel)
  for(let j=0;j<8;j++)box(1.65,1.28+j*.46,-28,.12,.48,.16,j%2?paper:red)
  // Silhouette jenseits der Werksmauer und des Kanals.
- box(-94,14,-27,6.2,28,19,0x71818b,5)
- for(let i=0;i<21;i++){
-  const x=-92+i*9,y=10+(i*37)%23
+ box(-137,14,-52,6.2,28,19,0x71818b,5)
+ for(let i=0;i<31;i++){
+  const x=-135+i*9,y=10+(i*37)%23
   for(const a of [-1,1]){
-   const z=a*(93+i%3*7)
+   const z=a*(124+i%3*7)
    box(x,y/2,z,9.2,y,14,i%3?0x857e74:0x81939d,5)
    for(let l=3;l<y-1;l+=3.4)box(x,l,z-a*7.05,7.8,1.4,.13,i%4?slate:0xc69e62,6)
   }
   if(i%3)for(const a of [-1,1]){
-   const p=a*(88+i%4),z=x*.57
+   const p=a*(135+i%4),z=x*.64
    cyl(p,2,z,.24,4,.24,0x563d30)
    ell(p,4.9,z,1.8+i%2,2+i%3,2,0x52664e)
   }
  }
- box(59,20,-82,12,40,10,blau,6)
+ box(59,20,-119,12,40,10,blau,6)
+ const kulisse=umgebung(k)
  k.finish()
- const modelle=new Map()
- return {root,update(s,opt){
+ const modelle=new Map(),spuren=[],achse=new T.Vector3(0,0,1),richtung=new T.Vector3()
+ let abwehr
+ function luftbild(s){
+  const h=s.hof,ac=h.systeme.ac
+  if(!abwehr&&ac){abwehr=schutzbild(k,s);k.finish()}
+  abwehr?.(s,ac)
+  // Derselbe kurze Leuchtschweif wie am Bordgeschütz. Den Puffer
+  // wiederverwenden, auch wenn die letzte Salve die Welle überlebt.
+  let n=0
+  for(const q of h.ladungen){
+   if(!q.waffe||q.waffe==='minigun'&&q.nr%3!==1)continue
+   const d=(h.zeit-q.ab)*q.speed
+   if(d<=.02)continue
+   if(n===spuren.length){
+    const spur=k.begin()
+    k.box(0,0,0,.047,.047,2.97,0xffcf72,12)
+    k.end();k.finish();spuren.push(spur)
+   }
+   const spur=spuren[n++],halb=Math.min(2.97,d)*.5
+   const kaliber=q.waffe==='schwer'?4.7:q.waffe==='spreng'?2.4:1
+   const dicke=Math.min(kaliber,d/12)
+   spur.visible=true
+   spur.scale.set(dicke,dicke,halb/1.485)
+   spur.position.copy(q.pos).addScaledVector(q.v,-halb)
+   spur.quaternion.setFromUnitVectors(achse,richtung.copy(q.v))
+  }
+  for(;n<spuren.length;n++)spuren[n].visible=false
+ }
+ return {root,update(s,opt,auge){
   pruefeTore(s)
+  kulisse.visible=!!s.hof.luft
+  luftbild(s)
+  k.uniforms.luftsicht.value=s.hof.luft?.art==='ac' ? .24 : s.hof.luft ? .64 : 1
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
   for(const q of modelle.values())q.root.visible=false
   for(const v of s.hof.wagen){
-   if(!modelle.has(v.typ)){modelle.set(v.typ,modell(k,v,{}));k.finish()}
-   modelle.get(v.typ).update(v,s,opt)
+   if(!modelle.has(v.typ)){
+    const bild=modell(k,v,{})
+    bild.ir=waermeWagen(bild.root,fahrzeugMasse(v.kind))
+    modelle.set(v.typ,bild);k.finish()
+   }
+   const bild=modelle.get(v.typ)
+   bild.update(v,s,opt)
+   const sichtbar=bild.root.visible&&!!k.uniforms.infrarot.value
+   bild.ir.zeige(v,s,sichtbar&&(!auge||smokeFree(s,auge,v.box)&&gasClear(s,auge,v.box)))
   }
  },dispose(){
+  for(const bild of modelle.values())bild.ir.dispose()
   root.removeFromParent();scene.background=himmel
   const mats=new Set()
   root.traverse(o=>{if(o.geometry){o.dispose?.();o.geometry.dispose();mats.add(o.material)}})

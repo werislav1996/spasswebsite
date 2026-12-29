@@ -49,6 +49,8 @@ import {lines,spokenLines} from './dialogue.js'
 const $=id=>document.getElementById(id),T=globalThis.THREE
 const white='#fbf7e7',ink='#101114',red='#cc2927',mint='#86f5e7'
 const handstand=(gun,schrot=false)=>(gun.akimbo?'<em>L</em> '+handVorrat(gun,'L',schrot)+' | <em>R</em> ':'')+handVorrat(gun,'R',schrot)
+import {hofFlugwarnung} from './werkhof-abwehr.js'
+import {flugAlarm} from './swiss-auftrag-bild.js'
 import {hofZeichen} from './werkhof-anzeige.js'
 export function createHUD(camera,audio,images,pages,photo,papers){
  const canvas=$('overlay'),c=canvas.getContext('2d'),puzzle=document.createElement('canvas')
@@ -373,8 +375,13 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }else $('hint').hidden=!!s.papier||!!an&&leere&&['Leer · Nachladen','Kein Vorrat'].includes($('hint').textContent)||(s.uiTime??t)>=hintAt||!!s.w.inspect||s.pose?.id==='plate'
   $('salvage').classList.toggle('klotenFund',s.sw?.n===2&&mobile&&!$('hint').hidden)
   bubble(s,mobile)
+  const warnung=s.hof?hofFlugwarnung(s):s.sw&&flugwarnung(s)
+  let alarm=false
+  if(s.hof){
+   flugAlarm(s.mode==='play'&&warnung,mobile,pad)
+   alarm=s.mode==='play'&&warnung&&(warnung.lock||warnung.anflug)
+  }
   if(einsatz){
-   const warnung=s.sw&&flugwarnung(s)
    const text=$('hint')
    if(!text.hidden&&text.textContent.startsWith('Kontrollpunkt · '))text.hidden=true
    const blockiert=!text.hidden||!$('bubble').hidden||s.w.aim>.35||!!s.w.inspect||amPult(s)||!$('weaponWheel').hidden
@@ -385,8 +392,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     const status=map?fahrAnzeige(s)??map.sections[s.stage-1]:(s.plus?'NG+  ':'')+'0'+s.checkpoint+' / '+clock
     zeilenAuftrag=[goal,target,goal,(s.op||'druckhaus')+'/'+s.checkpoint+'/'+goal,status]
    }
-   const alarm=zeile.zeige(s,zeilenAuftrag,warnung,mobile,pad,blockiert)
-   if(alarm)for(const b of warnung.ziele){
+   alarm=zeile.zeige(s,zeilenAuftrag,warnung,mobile,pad,blockiert)
+  }
+  if(alarm)for(const b of warnung.ziele){
     const q=project(b),rot=b.art==='rakete',farbe=rot?'#ff8461':'#ffdc88'
     const x=b.x-camera.position.x,y=b.y-camera.position.y,z=b.z-camera.position.z,m=camera.matrixWorld.elements
     const richtung=Math.atan2(-(x*m[4]+y*m[5]+z*m[6]),x*m[0]+y*m[1]+z*m[2])
@@ -400,7 +408,6 @@ export function createHUD(camera,audio,images,pages,photo,papers){
      for(let j=0;j<(rot?2:1);j++){c.beginPath();c.moveTo(-7,-7);c.lineTo(1,0);c.lineTo(-7,7);c.stroke();c.translate(-7,0)}
      c.restore()
     }
-   }
   }
   if(mobile){
    const touch=$('touch')
@@ -421,7 +428,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    return
   }
   if(s.hof){
-   hofZeichen(s,c,w,h,project,text,marker,mobile)
+   hofZeichen(s,c,w,h,project,text,marker,mobile,opt)
    if(s.hof.luft)return
   }
   if(amPult(s)){adlerAnzeige(c,s,w,h,project,mobile,pad,opt);return}

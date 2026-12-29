@@ -1,4 +1,7 @@
-#archive #benchOpen{background:var(--red);font-size:22px;min-height:44px}
+#archive #arsenalOpen{background:var(--red);font-size:22px;min-height:44px}
+#archive #benchOpen{min-height:42px}
+#bench #benchWahl{order:0;background:#234940;color:#a0f9e9}
+@media(max-width:740px){#bench #benchWahl{order:-3}}
 #bench{color:var(--ink);background:var(--paper);border:3px solid var(--ink);box-shadow:8px 8px 0 #08090a;
  width:min(990px,94vw);max-width:98vw;max-height:94dvh;margin:auto;padding:clamp(14px,2.5vw,28px);
  touch-action:pan-y;overscroll-behavior:contain;overflow:auto}

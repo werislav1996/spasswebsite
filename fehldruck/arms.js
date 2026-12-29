@@ -1286,6 +1286,14 @@ export function createArms({vorladen=true}={}){
       const a=firearm(root,id,side);
       bake(a.body);
       spareClip(a);
+      if(id==='steinwaechter'){
+        // Alle fertig montierten Geometrien samt Effekten unter einem Schalter.
+        // Die Steuerung bleibt im selben Bezugssystem für beide Handanker.
+        const traeger=a.neu.handwaffe142=group();
+        traeger.name='Steinwächter · Handwaffe';
+        traeger.add(...a.body.children.filter(o=>o!==a.neu.funk));
+        a.body.add(traeger);
+      }
       begrenzeAufbau(a);
       models.push(a);
     }
@@ -1544,7 +1552,7 @@ export function createArms({vorladen=true}={}){
     const g=current(posed.w);
     if((q.carrier||q.item)!==g.id||!q.origin)return null;
     const a=rig.guns[g.id][q.hand==='L'?1:0];
-    if(!a?.body.visible)return null;
+    if(!a?.body.visible||a.neu?.handwaffe142?.visible===false)return null;
     const p=g.id==='alpenblick'&&q.markierung142?
       a.body.worldToLocal(a.neu.laser142.getWorldPosition(V())):laufspitze(a,q.lauf);
     if(doppel128[g.id]&&q.lauf!=null)p.x=(q.lauf===0?-1:1)*doppel128[g.id];
@@ -1579,7 +1587,7 @@ export function createArms({vorladen=true}={}){
     const g=current(posed.w);
     if(e.id!==g.id&&e.id!==g.support)return null;
     const a=rig.guns[g.id][e.hand==='L'?1:0];
-    if(!a?.body.visible)return null;
+    if(!a?.body.visible||a.neu?.handwaffe142?.visible===false)return null;
     const ort=e.type==='spentMag'?magazinpose(a,e):auswurfpose(a,e);
     if(!ort||ort.p.z>=-45){ort?.freigeben?.();return null;}
     if(ort.modell)ort.skala=.001*camera.projectionMatrix.elements[5]/welt.projectionMatrix.elements[5];

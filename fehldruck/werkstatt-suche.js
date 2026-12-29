@@ -326,7 +326,8 @@ export function modellsuche(box,wechsel,stop,sammlung,ortWechsel){
  }
  leer.querySelector('button').onclick=()=>{feld.value='';filter='alle';status='';zeigen();feld.focus()}
  zeigen()
- return ()=>{
+ return id=>{
+  if(id){wahl=id;feld.value='';filter='alle';status=''}
   // Seit dem letzten Öffnen kann der letzte offene Fund hinzugekommen sein.
   zeigen()
   if(!gun.value){feld.value='';filter='alle';status='';zeigen()}

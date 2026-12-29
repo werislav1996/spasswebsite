@@ -1,13 +1,13 @@
 import {werfer} from './swiss-flugabwehr.js'
 import {rohrposten} from './swiss-thun-dienst.js'
 import {face,dist} from './space.js'
-const besatzung=s=>s.sw.werk?rohrposten(s):werfer(s)
+const besatzung=s=>s.hof?s.enemies.filter(e=>e.typ==='flak'):s.sw.werk?rohrposten(s):werfer(s)
 
 // Wesentliche Punkte folgen der Simulation. Trägerrohr und Leuchtkörper
 // bleiben auch ausserhalb des Kamerakegels an ihren Weltkoordinaten.
 export function schutzbild(k,s){
  const liste=besatzung(s),rohre=[],spuren=[],lichter=[]
- if(!liste.length)return ()=>{}
+ if(!liste.length&&!s.hof)return ()=>{}
  const {cyl,box,ell}=k,R=Math.PI/2
  function ausruesten(e){
   const r=k.begin()
@@ -29,7 +29,7 @@ export function schutzbild(k,s){
   k.end();spuren.push(q)
  }
  for(const e of liste)ausruesten(e)
- for(let j=0;!s.sw.werk&&j<10;j++){
+ for(let j=0;!s.sw?.werk&&j<10;j++){
   const r=k.begin()
   r.name='Täuschkörper '+j
   ell(0,0,0,.333,.41,.333,0xffb746,12)
@@ -37,9 +37,9 @@ export function schutzbild(k,s){
   k.end();lichter.push(r)
  }
  return (s,v)=>{
-  const a=v?.flugschutz||s.sw.werk,ort=v?.optik||v
+  const a=v?.flugschutz||s.sw?.werk,ort=v?.optik||v
   const leuchten=a?.taeuschung,u=leuchten?(a.zeit-leuchten.t)/1.23:0
-  if(!s.sw.schutzflug&&!s.sw.werk){
+  if(s.hof?!a:!s.sw.schutzflug&&!s.sw.werk){
    for(const gruppe of [rohre,spuren,lichter])for(const o of gruppe)o.visible=false
    return
   }
@@ -51,8 +51,8 @@ export function schutzbild(k,s){
   }
   for(let j=posten.length;j<rohre.length;j++)rohre[j].visible=spuren[j].visible=false
   for(const [j,e] of posten.entries()){
-   const r=rohre[j],q=spuren[j],aktiv=ort&&a?.ziel.some(p=>p.id===e.id)
-   r.visible=e.hp>0&&!e.disarmed&&!e.ko&&!e.escaped&&!e.resigned&&!e.sw.rohrLeer&&!a?.abgefeuert?.includes(e.id)
+   const r=rohre[j],q=spuren[j],aktiv=ort&&(s.hof?e.erfasst:a?.ziel.some(p=>p.id===e.id))
+   r.visible=e.hp>0&&!e.disarmed&&!e.ko&&!e.escaped&&!e.resigned&&!e.sw?.rohrLeer&&!a?.abgefeuert?.includes(e.id)
    if(r.visible){
     const yaw=aktiv?face(e,ort):e.yaw
     const winkel=aktiv?Math.atan2(ort.y-e.y-1.36,dist(e,ort)):.87
