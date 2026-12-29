@@ -163,7 +163,7 @@ for(const id of ['cop357','martini','gm94','lemat','neostead','piat']){
  g.spent=9
  tick({alt:true});tick({},.16)
  assert(g.alt)
- const start=g.schrotReserve
+ const start=g.reserve
  tick({pressed:true})
  assert.equal(g.mag,0)
  assert.equal(g.spent,9)
@@ -172,15 +172,15 @@ for(const id of ['cop357','martini','gm94','lemat','neostead','piat']){
  tick({},.7);speichern()
  laden()
  assert.equal(g.schrot,1)
- assert.equal(g.schrotReserve,start-1)
+ assert.equal(g.reserve,start-1)
  assert.equal(g.spent,9)
  tick({alt:true});tick({},.16)
  laden()
  assert.equal(g.mag,9)
  const beute=makeGun('lemat')
- const n=transfer(w,g,beute,true),vor=beute.schrotReserve+beute.schrot+g.schrotReserve
+ const n=transfer(w,g,beute,true),vor=beute.reserve+beute.schrot+beute.mag+g.reserve
  assert.equal(transfer(w,g,beute),n)
- assert.equal(beute.schrotReserve+beute.schrot+g.schrotReserve,vor)
+ assert.equal(beute.reserve+beute.schrot+beute.mag+g.reserve,vor)
  speichern()
  assert(!pruefeWaffe({...g,schrot:2},s))
  assert(!pruefeWaffe({...g,schrotReserve:9},s))
@@ -208,12 +208,12 @@ for(const id of ['cop357','martini','gm94','lemat','neostead','piat']){
  laden()
  assert.deepEqual(roundsOf(g),erwartet)
  assert.equal(g.stock.slug,0)
- // Fehlt die zweite Sorte, wird nur vorhandene Munition verbucht.
+ // Die Reihenfolge hängt nur von den freien Plätzen ab.
  tick({pressed:true});tick({},1)
  laden()
- assert.equal(roundsOf(g).filter(k=>k==='slug').length,5)
+ assert.equal(roundsOf(g).filter(k=>k==='slug').length,6)
  assert.equal(g.mag+g.reserve+g.stock.slug,total-5)
- // Auch nur der zweite Vorrat darf in die freien Plätze nachrücken.
+ // Restmunition alter Speicherstände steht jeder Sorte zur Verfügung.
  g.stock.slug=3;g.reserve=0
  tick({pressed:true});tick({},1)
  laden()

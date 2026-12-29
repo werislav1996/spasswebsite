@@ -113,7 +113,8 @@ for(const id of paare){
 {
  const {s,w,g,umbau,tick,druck,lesen,laden}=probe('lemat')
  umbau(true)
- assert.deepEqual([g.schrot,g.leftSchrot,g.schrotReserve],[1,1,3])
+ assert.deepEqual([g.schrot,g.leftSchrot,g.reserve],[1,1,26])
+ g.reserve=3
  tick({alt:true});tick({},.3)
  assert(g.alt)
  const n=patronen(g)
@@ -123,11 +124,11 @@ for(const id of paare){
  assert.deepEqual([g.mag,g.left,g.schrot,g.leftSchrot],[9,9,0,0])
  assert.equal(patronen(g),n-2)
  laden()
- assert.deepEqual([g.schrot,g.leftSchrot,g.schrotReserve],[1,1,1])
+ assert.deepEqual([g.schrot,g.leftSchrot,g.reserve],[1,1,1])
  tick({optik:true});tick({},.3)
  assert.deepEqual(druck(true,true).map(e=>e.hand),['L','R'])
  laden()
- assert.deepEqual([g.schrot,g.leftSchrot,g.schrotReserve],[1,0,0])
+ assert.deepEqual([g.schrot,g.leftSchrot,g.reserve],[1,0,0])
  assert.equal(druck(true).length,0)
  assert.equal(druck(false,true)[0].hand,'R')
  assert.equal(patronen(g),n-5)
@@ -139,7 +140,8 @@ for(const id of paare){
  const gesamt=patronen(q)+patronen(g)
  transfer(w,g,q)
  assert.equal(patronen(q)+patronen(g),gesamt)
- assert.equal(q.leftSchrot,0)
+ assert.equal(q.leftSchrot,1)
+ assert.equal(patronen(q),1)
 }
 // Die kurze Baikal zieht bei Mischladung zwei eigene Schussereignisse je
 // Hand. Mit einer einzelnen Patrone bleibt der zweite Lauf still.
@@ -161,17 +163,17 @@ for(const id of paare){
  assert.equal(g.mag,2)
  lesen()
 }
-// Zwei Slugs füllen genau eine Baikal. Links bleibt die alte Ladung.
+// Der reine Wechsel bei zwei vollen Flinten bucht keine Reserveschüsse ab.
 {
  const {w,g,s,umbau,lesen,laden}=probe('double')
  umbau(true)
- g.stock.slug=2
+ g.reserve=2
  assert(commitConfig(w,config(g),s.t,()=>{},'slug'))
- assert.deepEqual(w.reload.hands,['R'])
+ assert.deepEqual(w.reload.hands,['R','L'])
  laden()
- assert.deepEqual([g.mag,g.left,g.stock.slug],[2,2,0])
+ assert.deepEqual([g.mag,g.left,g.reserve],[2,2,2])
  assert.equal(cartridge(w,g,'R'),'slug')
- assert.equal(cartridge(w,g,'L'),'normal')
+ assert.equal(cartridge(w,g,'L'),'slug')
  lesen()
 }
 {

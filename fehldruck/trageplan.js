@@ -54,13 +54,13 @@ export function ladestand(g,schrot=false){
 }
 export function magazinstand(g,schrot=false){
  const zweit=g.zweitMag!=null?' | '+g.zweitMag:''
- return ladestand(g,schrot)+zweit+' + '+(schrot?g.schrotReserve:reserveOf(g,g.selected??'normal'))
+ return ladestand(g,schrot)+zweit+' + '+reserveOf(g)
 }
 export function karte(w,j){
  const g=w.slots[j]
  if(!g)return {nummer:slotNumber(j),art:platznamen[j],name:'Leer',stand:'',info:''}
  const name=weaponSpec(w,g).name
- const stand=g.id==='bar'?'':magazinstand(g)+(g.id==='lemat'?' · Schrot '+magazinstand(g,true):'')
+ const stand=g.id==='bar'?'':magazinstand(g)+(g.id==='lemat'?' · Schrot '+ladestand(g,true):'')
  return {nummer:slotNumber(j),art:platznamen[j],name,stand,info:ausstattung(w,g)}
 }
 

@@ -38,7 +38,7 @@ import {schutzplan} from './dienstplan.js'
 import {gangStart,gangSchritt} from './gang.js'
 import {enemies,active,notice,ai,injure,hurt,push,shot,fly,beginFlight,toss,pullToCover} from './combat.js'
 import {ausgabe as unterAusgabe} from './unterlauf.js'
-import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,zielSchritt,resetTrigger,capacity,maxReserve,nachtrag,GUNS,weaponSpec} from './weapons.js'
+import {createWeapons,makeGun,current,select,pickup,supplies,updateWeapons,zielSchritt,resetTrigger,capacity,maxReserve,reserveOf,nachtrag,GUNS,weaponSpec} from './weapons.js'
 export const names=['','Der eigene Nachruf','Die Rotation','Der Rand des Bildes','Spätausgabe','Redaktionsschluss','Die echte Ausgabe']
 export const labels={
  call:'Diana das Einfahrtsignal geben',entrance:'Rollenannahme öffnen',newspaper:'Echte Ausgabe nehmen',
@@ -235,7 +235,7 @@ export function focus(s,cycle=false){
   const panel=key==='call'||key==='swap'
   const g=key==='loot'?b.gun:s.items[key]
   const empty=g&&compatible(s.w,g)&&!rounds(s.w,g)
-  if(empty&&(s.sw?!patronen(g):!g.mag&&!g.reserve&&!g.left&&!g.zweitMag)||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar')){
+  if(empty&&(s.sw?!patronen(g):!g.mag&&!reserveOf(g)&&!g.left&&!g.zweitMag)||g?.id==='bar'&&s.w.slots.some(q=>q?.id==='bar')){
    // Auch eine bereits getragene Brechstange oder ein leeres Original
    // lässt sich für die Sammlung am festen Fundort untersuchen.
    const ort=s.sw&&karte(s.op).waffenorte[key]
@@ -290,7 +290,7 @@ export function focus(s,cycle=false){
  s.abgelegt142?.forEach((q,j)=>{
   if(dist(p,q)<2.46)consider('ablage142',q,ablageText142(s,q),j,2.46)
  })
- if(s.w.slots.some(g=>g?.id==='bow'&&g.reserve<maxReserve('bow')))s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
+ if(s.w.slots.some(g=>g?.id==='bow'&&reserveOf(g)<maxReserve('bow')))s.bolts.forEach((b,i)=>consider('bolt',b,labels.bolt,i))
  for(const e of s.enemies)if(active(s,e)&&e.kind!=='boss'&&Math.abs(angle(face(e,p)-e.yaw))>1.87)
   consider('grip',eyes(e),labels.grip,e.id,1.93)
  if(best){
@@ -414,7 +414,7 @@ function use(s,target,emit){
   injure(s,s.enemies.at(-1),999,pos,'press',emit,{environment:true,owner:'player'});sound(emit,'press',pos);return
  case 'start':f.started=true;f.stopped=false;s.printAt=t;emit({type:'say',key:endings[outcome(s)].run,interrupt:true});sound(emit,'press',pos);break
  case 'newspaper':s.mode='ending';s.endAt=t;s.elapsed=s.uiTime??t;speak(emit,'end');sound(emit,'purr',pos);emit({type:'ending'});return
- case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;if(g.reserve<maxReserve(g.id)){g.reserve++;nachtrag(w,g,1)}else if(!s.practice)return;s.bolts.splice(extra,1);break}
+ case 'bolt':{const g=w.slots.find(q=>q?.id==='bow');if(!g)return;if(reserveOf(g)<maxReserve(g.id)){g.reserve++;nachtrag(w,g,1)}else if(!s.practice)return;s.bolts.splice(extra,1);break}
  }
  action(s,'use',.34);sound(emit,'pickup',pos)
 }

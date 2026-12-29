@@ -15,9 +15,13 @@ Stelle das MG mit **T** auf. **B** übernimmt die Turmkamera oder gibt sie wiede
 
 Mit Feuer absetzen. **T** wechselt zwischen Handsteuerung, Wache und Folgen. **R** ruft die Raupe zurück.
 
+Am Handgerät öffnet **U → Drohnenmodul** die Auswahl. Wähle MG, EMP oder Granatmodul und bestätige mit **U** oder Eingabe. Du kannst im selben Schritt auch Panzerung und Zusatzakku ändern. Der Wechsel funktioniert auch bei voller Reserve. Ladezustand, Schäden und restliche Bordmunition bleiben erhalten.
+
+Die Raupe hat 80 Einheiten Bordmunition. Ein MG-Schuss kostet eine Einheit, ein EMP-Impuls acht und eine Granate zehn. Das Menü zeigt für jedes Modul die verbleibenden Schüsse. Nach einem MG-Schuss und sieben Granaten bleiben zum Beispiel noch neun MG-Schüsse. **T** wartet die geborgene Drohne, repariert Schäden und füllt Akku und Bordmunition. Im Einsatz kostet das eine Reserveeinheit.
+
 - **Zum Fadenkreuz** schickt die Raupe auf einen freien Bodenpunkt. Aus der Handsteuerung gilt der Blick der Raupe, aus der Wache Martins Blick.
 - **Patrouille A setzen** speichert den ersten Bodenpunkt. Zurück ins Spiel, den zweiten Punkt anvisieren und **B setzen und starten** wählen. Die Raupe pendelt zwischen den Punkten und hält bei Hindernissen an. Mit **Halten und sichern** oder **T** endet der Auftrag.
-- **Munition sammeln** nimmt bis zu 50 passende Standardpatronen aus einer fallengelassenen Beutewaffe auf. Dazu muss bei Martin Reserveplatz frei sein. Die Munition fehlt anschliessend in der Quelle. **Munition bringen** oder **R** startet die Rückfahrt. Wenn die passende Waffe bei der Rückkehr fehlt oder voll ist, bleibt ein Paket am Übergabeort liegen.
+- **Munition sammeln** nimmt bis zu 50 passende Patronen aus einer fallengelassenen Beutewaffe auf. Dazu muss bei Martin Reserveplatz frei sein. Die Munition fehlt anschliessend in der Quelle. **Munition bringen** oder **R** startet die Rückfahrt. Wenn die passende Waffe bei der Rückkehr fehlt oder voll ist, bleibt ein Paket am Übergabeort liegen.
 
 ## Hornisse
 

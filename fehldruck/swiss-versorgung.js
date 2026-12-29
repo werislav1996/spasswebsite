@@ -7,7 +7,7 @@ import {capacity,freieReserve,nachtrag,GUNS,makeGun} from './weapons.js'
 import {zusatzwaffen} from './swiss-zuerich-fundorte.js'
 import {unbewaffnet} from './swiss-auftakt.js'
 import {fitsSlot} from './ausruestung.js'
-import {validLoad,initialAmmo,limit,addReserve,reserveOf} from './munition.js'
+import {validLoad,initialAmmo,reserveOf} from './munition.js'
 
 const name={verband:'Verband',set:'Erste-Hilfe-Set',koffer:'Sanitätskoffer',station:'Sanitätsstation',
  platte:'Schutzplatte',ersatz:'Ersatzplatten',weste:'Schutzweste',klein:'Munition',mittel:'Munitionspaket',gross:'Grosse Kiste'}
@@ -152,14 +152,8 @@ function zahl(s,f,nehmen=false){
  const list=q.packungen??packungen(s,f)
  let sum=0
  for(const p of list){
-  const g=s.w.slots.find(g=>g?.id===p.id&&(f.m82||(g.baseLoad??'normal')===p.sorte))
+  const g=s.w.slots.find(g=>g?.id===p.id)
   if(!g)continue
-  if(f.m82&&g.baseLoad){
-   const n=Math.min(p.rest,Math.max(0,limit(g.id,'normal')-reserveOf(g,'normal')-(g.rounds||[]).filter(k=>k==='normal').length))
-   if(nehmen&&n){addReserve(g,'normal',n);p.rest-=n}
-   sum+=n
-   continue
-  }
   const n=Math.min(p.rest,freieReserve(s.w,g))
   if(nehmen&&n){buchen(s.w,g,n);p.rest-=n}
   sum+=n
@@ -217,7 +211,7 @@ export function absichern(s,phase,emit){
  s.p.hp+=plus.hp;s.p.armor+=plus.armor
  const g=s.w.slots.slice(1).find(g=>g&&g.id!=='bar'&&!Object.hasOwn(selten,g.id))
  if(g&&!regel(s,'spar')){
-  plus.ammo=Math.max(0,Math.min(freieReserve(s.w,g),Math.round(p.reserve*capacity(g))-g.reserve))
+  plus.ammo=Math.max(0,Math.min(freieReserve(s.w,g),Math.round(p.reserve*capacity(g))-reserveOf(g)))
   buchen(s.w,g,plus.ammo)
  }
  for(const typ of Object.keys(plus))if(plus[typ])emit({type:'auffuellung',typ,amount:plus[typ]})

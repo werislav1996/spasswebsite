@@ -108,9 +108,9 @@ for(const id of ['m60','m2','pkm','mg42','lmg','mg34','m1919','mag58','rpd']){
 }
 {
  const {s,w,g,bau,tick,laden,alle}=p('metalstorm')
- const inventar=()=>loadTypes(g.id).map(k=>reserveOf(g,k)+roundsOf(g).filter(q=>q===k).length+alle.filter(e=>e.type==='shot'&&e.load===k).length)
+ const inventar=()=>reserveOf(g)+g.mag+alle.filter(e=>e.type==='shot').length
  const zuvor=inventar()
- for(const [i,n] of [1,2,3,4].entries())for(let j=0;j<n;j++)bau('bauRohr'+i)
+ for(const [i,n] of [1,3,4,2].entries())for(let j=0;j<n;j++)bau('bauRohr'+i)
  assert.deepEqual(g.bau53.rohre,['hard','fire','explosive','tracer'])
  assert.deepEqual(inventar(),zuvor)
  tick({alt:true});tick(feuer,5);laden();tick({},91)

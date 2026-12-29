@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import {makeGun,current,createWeapons,planConfig,cartridge,commitConfig,cancelReload,updateWeapons,select,weaponSpec,
  GUNS,VARIANTS,fitVariant,loadTypes,validLoad,applyDefault,transfer,supplies,capacity,maxReserve} from '../weapons.js'
 import {sperrgrund,klappbar,config,groups,validConfig,fitsSlot} from '../ausruestung.js'
-import {takesLoad,reserveOf,halterVorrat,roundsOf,loadName,loads,validAmmo,initialAmmo,limit} from '../munition.js'
+import {takesLoad,reserveOf,halterVorrat,roundsOf,loadName,loads,validAmmo,initialAmmo} from '../munition.js'
 import {patronen,rounds} from '../beute.js'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
@@ -46,10 +46,9 @@ function test(id,side=false){
  return {s,w,g,tick,change,read,shots}
 }
 function total(g){
- const counts=Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)]))
- for(const k of g.zweitRounds??Array(g.zweitMag??0).fill('normal'))counts[k]++
- for(const k of g.chamberLoads??[...roundsOf(g),...roundsOf(g,true)])if(k)counts[k]++
- return counts
+ const n=reserveOf(g)
+ for(const sorte of loadTypes(g.id))assert.equal(reserveOf(g,sorte),n,g.id+' / '+sorte)
+ return patronen(g)
 }
 assert.equal(Object.keys(GUNS).length,143);assert.equal(Object.keys(VARIANTS).length,6)
 assert.deepEqual(new Set(Object.keys(GUNS)),new Set([...alle112,...neu120,...neu136,...neu138,...neu142,...neu128,'dual']))
@@ -126,7 +125,7 @@ for(const id of ['bow','pump','rotation','double','gl','sechser','m82','fern','r
   }
   read();assert.equal(cartridge(w),k)
   tick(1,{pressed:true});assert.equal(shots[0].load,k);assert.equal(shots[0].owner,'player')
-  assert.equal(total(g)[k],start[k]-1)
+  assert.equal(total(g),start-1)
   read()
  }
 }
@@ -170,9 +169,9 @@ for(const id of ['double','lever']){
   assert(!restore(JSON.stringify(q),q.op))
  }
  assert(change(id==='double'?'slug':'hard'))
- assert.equal(halterVorrat(g),n)
+ assert.equal(halterVorrat(g),n-1)
  tick(300)
- assert.equal(halterVorrat(current(read().w)),id==='double'?0:4)
+ assert.equal(halterVorrat(current(read().w)),n-1)
  assert.deepEqual(total(g),vorher)
  assert(change(g.selected,{extra:'none'}))
  tick(300)
@@ -184,12 +183,12 @@ for(const id of ['double','lever']){
  const {w,g,tick,change,read}=test('double')
  assert(change('slug',{extra:'holder'}))
  tick(500)
- g.reserve=2
+ g.reserve=2;g.mag=0;delete g.rounds
  assert(change('normal'))
  tick(12)
  supplies(w)
  const vorher=total(g)
- while(w.reload&&g.selected!==cartridge(w))tick()
+ while(w.reload&&!g.mag)tick()
  assert(w.reload)
  assert(g.losePatronen>w.reload.initialReserve)
  assert.equal(halterVorrat(current(read().w)),0)
@@ -236,15 +235,17 @@ for(const both of [1,2]){
 {
  const {w,g,change,tick,read}=test('rotation')
  g.reserve=maxReserve(g.id)
- assert(!change('slug'));assert(!w.reload)
- g.reserve=0;g.stock.slug=0;assert(!change('slug'))
+ assert(change('slug'));assert(w.reload);tick(400)
+ assert.equal(cartridge(w),'slug');assert.equal(g.reserve,maxReserve(g.id));read()
+ g.reserve=0;assert(change('normal'));tick(400)
+ assert.equal(cartridge(w),'normal');assert.equal(g.reserve,0);read()
  supplies(w,true);assert(change('slug'));tick(400)
  const old=total(g)
  assert(change('slug',{magazine:'box'}));tick(80);read();tick(80);read()
  assert.deepEqual(total(g),old)
  const second=makeGun(g.id),stock=total(second)
  transfer(w,second,g)
- for(const k of loadTypes(g.id))assert.equal(total(g)[k]+total(second)[k],old[k]+stock[k],k)
+ assert.equal(total(g)+total(second),old+stock)
 }
 {
  const {w,g,tick,change,read,shots}=test('fern')
@@ -260,13 +261,10 @@ for(const both of [1,2]){
 {
  const {s,w,g,read}=test('rifle')
  g.reserve=maxReserve('rifle')
- const full=structuredClone(w)
- assert(!fitVariant(w,'prisma',s))
- assert.deepEqual(w,full)
- g.reserve-=g.mag
+ const mag=g.mag
  const old=total(g)
  assert(fitVariant(w,'prisma',s))
- assert.equal(g.selected,'hard');assert.equal(g.mag,0)
+ assert.equal(g.selected,'hard');assert.equal(g.mag,mag);assert.equal(cartridge(w),'hard')
  assert.deepEqual(total(g),old);read()
 }
 console.log(count,'Montagen, alle Sorten, Mengenbilanz, Akimbo, Abbruch, Mischkammern, Papier und Umschalten geprüft.')
@@ -274,37 +272,33 @@ console.log(count,'Montagen, alle Sorten, Mengenbilanz, Akimbo, Abbruch, Mischka
  const w=createWeapons(),g=makeGun('mp'),b=makeGun('mp5'),c=makeGun('uzi')
  w.slots=[c,g,b];w.slot=2
  g.mag=9;g.reserve=148;b.reserve=146;c.reserve=159
- g.stock.hard=limit(g.id,'hard')-1;g.stock.fire=limit(g.id,'fire')
  const q=makeGun('mp')
  initialAmmo(q,'normal',true)
  Object.assign(q,{mag:5,reserve:6,rounds:['fire','hard','normal','normal','normal']})
  q.stock.hard=2
- assert.equal(rounds(w,q),3,'Ausserhalb von Swissman nur gleiche Modelle')
+ assert.equal(rounds(w,q),2,'Ausserhalb von Swissman nur gleiche Modelle')
  q.herkunft='2:drop'
  const vor=structuredClone({w,q}),betrag=patronen(q),quittung=[]
- assert.equal(rounds(w,q),8);assert.deepEqual({w,q},vor)
- assert.equal(transfer(w,g,q,false,(ziel,n)=>quittung.push([ziel.id,n])),8)
- assert.deepEqual(quittung,[['mp',3],['uzi',1],['mp5',4]])
- assert.equal(patronen(q),betrag-8);assert.equal(rounds(w,q),0)
+ assert.equal(rounds(w,q),7);assert.deepEqual({w,q},vor)
+ assert.equal(transfer(w,g,q,false,(ziel,n)=>quittung.push([ziel.id,n])),7)
+ assert.deepEqual(quittung,[['mp',2],['uzi',1],['mp5',4]])
+ assert.equal(patronen(q),betrag-7);assert.equal(rounds(w,q),0)
  assert.deepEqual([g.mag,g.reserve,c.reserve,b.reserve,w.slot],[9,150,160,150,2])
- assert.deepEqual(q.rounds,['fire','hard','normal','normal'])
- assert.equal(q.stock.hard,1)
- for(const [i,target] of w.slots.entries()){
-  assert.equal(target.stock.fire,vor.w.slots[i].stock.fire)
-  assert.equal(target.stock.hard,vor.w.slots[i].stock.hard+Number(target===g))
- }
+ assert.deepEqual(q.rounds,['fire','hard','normal','normal','normal'])
+ assert.equal(reserveOf(q),1)
+ for(const [i,target] of w.slots.entries())assert.deepEqual(target.stock,vor.w.slots[i].stock)
  const fremd=makeGun('akm')
- assert.equal(transfer(w,fremd,q),0);assert.equal(patronen(q),betrag-8)
+ assert.equal(transfer(w,fremd,q),0);assert.equal(patronen(q),betrag-7)
 }
 {
  const w=createWeapons(),f=makeGun('pump'),d=makeGun('double'),q=makeGun('pump')
  w.slots=[w.slots[0],f,d]
  initialAmmo(q,'normal',true);q.herkunft='7:drop'
  q.mag=3;q.rounds=['normal','slug','dragon'];q.reserve=0
- f.reserve=maxReserve(f.id);f.stock.slug=limit(f.id,'slug');f.stock.dragon=limit(f.id,'dragon')
+ f.reserve=maxReserve(f.id)
  d.reserve=0
- assert.equal(rounds(w,q),1);assert.equal(transfer(w,f,q),1)
- assert.deepEqual(q.rounds,['slug','dragon']);assert.equal(d.reserve,1)
+ assert.equal(rounds(w,q),3);assert.equal(transfer(w,f,q),3)
+ assert.equal(q.mag,0);assert.equal(d.reserve,3)
  const träger=makeGun('carbine'),unter=makeGun('carbine')
  initialAmmo(unter,'normal',true);unter.support='werfer'
  unter.under={rounds:['gas'],selected:'gas',active:true,spent:false,ready:0,pump:null}
@@ -325,4 +319,4 @@ for(const id of ['quad','sechser']){
  else {assert.equal(q.chamber,2);assert.deepEqual(q.chamberLoads.slice(0,2),[null,null])}
  assert(pruefeWaffe(q,{w,t:1}))
 }
-console.log('Swissman · Familien, Mischladung, volle Fächer, unpassende Modelle, Unterlauf, Rohre und Trommel geprüft.')
+console.log('Swissman · Familien, Mischladung, gemeinsame Reserve, unpassende Modelle, Unterlauf, Rohre und Trommel geprüft.')

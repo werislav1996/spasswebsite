@@ -145,8 +145,8 @@ for(const [id,modus] of Object.entries({p90:'auto',bizon:'auto',vector:'burst',d
  tick({optik:true});tick({},.15)
  tick({pressed:true,linksDruck:true})
  assert.equal(typ('shot').at(-1).hand,'L')
- assert.equal(magazinstand(g,true),'0 | 1 + '+g.schrotReserve)
- assert.equal(karte(w,w.slot).stand,'9 | 9 + '+g.reserve+' · Schrot 0 | 1 + '+g.schrotReserve)
+ assert.equal(magazinstand(g,true),'0 | 1 + '+g.reserve)
+ assert.equal(karte(w,w.slot).stand,'9 | 9 + '+g.reserve+' · Schrot 0 | 1')
  assert.deepEqual(naechste(s).map(q=>q.hand),['R'])
  tick({},1);tick({alt:true})
  assert(!g.alt&&g.handwahl)
@@ -158,21 +158,21 @@ for(const id of neu100.filter(einzeln100)){
  if(g.akimbo)g.left=0
  const zusatz=loadTypes(id)[1]
  g.selected=zusatz
- const anfang=g.stock[zusatz]
+ const anfang=g.reserve
  tick({reload:true})
  const r=w.reload
  assert(r)
  tick({},r.marks.find(m=>m[1]==='shell')[0]+.001)
  assert.equal(g.mag,1)
  assert.equal(cartridge(w,g,'R'),zusatz)
- assert.equal(g.stock[zusatz],anfang-1)
+ assert.equal(g.reserve,anfang-1)
  lesen()
  tick({pressed:true})
  assert(!w.reload)
  tick({},.321)
  assert.equal(typ('shot').at(-1).load,zusatz)
  assert.equal(g.mag,0)
- assert.equal(g.stock[zusatz],anfang-1)
+ assert.equal(g.reserve,anfang-1)
  lesen()
 }
 {

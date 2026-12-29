@@ -94,7 +94,9 @@ export function fresh(op=null,practice=false,rules,carry=[]){
  else applyDefault(s.w,s.w.slots[0])
  // Die Fundwaffen der Kampagne behalten ihr örtliches Munitionsbudget.
  for(const g of Object.values(s.items))if(g&&g.id!=='dual'){
-  if(s.sw)setConfig(g,config(g,variantFor(s.w,g)))
+  // Das Murmeltier übernimmt beim ersten Auslegen sein Werkstattprofil.
+  // Bereits geborgene Geräte behalten beim Laden ihren eigenen Zustand.
+  if(s.sw&&!(g.id==='murmeltier'&&s.w.mods?.murmeltier))setConfig(g,config(g,variantFor(s.w,g)))
   else applyDefault(s.w,g)
  }
  return gear(s,s.sw?[]:rules)

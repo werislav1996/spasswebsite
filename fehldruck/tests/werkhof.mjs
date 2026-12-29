@@ -123,9 +123,9 @@ for(const id of modelle){
  const g=s.w.slots.find(q=>q?.id==='famas'),vorrat=g.reserve
  g.selected='hard';g.stock.hard=0
  const muni=angebot(s,'famas')
- assert(muni.preis>0&&muni.max>0&&muni.reserve===0&&buchen(s,'famas'))
+ assert(muni.preis>0&&muni.max>0&&muni.reserve===vorrat&&buchen(s,'famas'))
  const geladen=s.w.slots[muni.slot]
- assert.equal(geladen.stock.hard,muni.max);assert.equal(geladen.reserve,vorrat);assert(validConfig(geladen,null,config(geladen)))
+ assert.equal(geladen.stock.hard,0);assert.equal(geladen.reserve,muni.max);assert(validConfig(geladen,null,config(geladen)))
  h.zeit++;assert(!buchen(s,'famas'))
  const platz=angebot(s,'rocket',1);assert(platz.alt!=='frei')
  assert(buchen(s,'rocket',1));assert.equal(s.w.slots[platz.slot].id,'rocket')

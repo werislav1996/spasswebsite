@@ -28,16 +28,17 @@ for(const n of folge){
  const op=kennung(n),m=karte(op),s=newGame(false,op),alt=structuredClone(s)
  alt.difficulty='normal'
  alt.sw.auslagen=9
- for(const f of m.auslagen.filter(f=>f.ausgabe===10)){
+ // Ausgabe 11 hat Alpenblick und Gletscher in frühere Schränke versetzt.
+ for(const f of m.auslagen.filter(f=>f.ausgabe>=10))delete alt.items[f.id]
+ for(const f of m.auslagen.filter(f=>f.ausgabe<=10&&neu142.includes(f.waffe))){
   assert(!funde.includes(f.waffe))
   funde.push(f.waffe)
   assert(stand(s,f.x+Math.sin(f.winkel)*1.36,f.boden,f.z+Math.cos(f.winkel)*1.36,.34),f.id)
-  delete alt.items[f.id]
  }
  const [a,b]=m.auslagen.map(f=>f.id)
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const geladen=lesen(JSON.stringify(alt))
- assert.equal(geladen?.sw.auslagen,10,op)
+ assert.equal(geladen?.sw.auslagen,11,op)
  assert.deepEqual(geladen.items,{...s.items,[a]:s.items[b],[b]:s.items[a]},op)
 }
 assert.deepEqual(funde.sort(),[...neu142].sort())

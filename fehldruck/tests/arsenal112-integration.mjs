@@ -24,7 +24,7 @@ for(const n of folge){
  alt.items[a].mag=0
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const jetzt=lesen(JSON.stringify(alt))
- assert.equal(jetzt?.sw.auslagen,10,op)
+ assert.equal(jetzt?.sw.auslagen,11,op)
  for(const [k,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[k],g,op+' '+k)
  for(const f of neue){
   const id=jetzt.items[f.id].id
@@ -38,7 +38,7 @@ assert.deepEqual(funde.sort(),[...neu12].sort())
 assert.equal(neu12.flatMap(id=>loadTypes(id)).length,59)
 for(const id of neu12)assert(treffer('Laser','112').includes(id),id)
 
-// Die zweite Kammer darf weder den Preis noch die Reserve der Trommel übernehmen.
+// Beide Läufe der LeMat teilen sich den Nachkauf.
 const s=werkhofStart(newGame(),31),h=s.hof
 h.shop='schrank';h.geld=10000
 const {slot}=angebot(s,'lemat')
@@ -47,15 +47,15 @@ h.zeit++
 const g=s.w.slots[slot],geld=h.geld
 g.alt=true;g.schrotReserve=0;g.reserve=3
 const kauf=angebot(s,'lemat')
-assert(kauf.schrot&&kauf.preis>0&&kauf.reserve===0)
+assert(kauf.schrot&&kauf.preis>0&&kauf.reserve===3)
 assert(buchen(s,'lemat'))
 assert.equal(h.geld,geld-kauf.preis)
-assert.equal(s.w.slots[slot].schrotReserve,8)
-assert.equal(s.w.slots[slot].reserve,3)
+assert.equal(s.w.slots[slot].schrotReserve,0)
+assert.equal(s.w.slots[slot].reserve,kauf.max)
 h.zeit++
 assert(!buchen(s,'lemat'))
 s.w.slots[slot].alt=false
-assert(buchen(s,'lemat'))
-assert.equal(s.w.slots[slot].schrotReserve,8)
+assert(!buchen(s,'lemat'))
+assert.equal(s.w.slots[slot].schrotReserve,0)
 assert(s.w.slots[slot].reserve>3)
-console.log('13 Übernahmen aus Ausgabe 4, 12 Fundorte, Laserfilter, 59 Ladungen und beide LeMat-Reserven geprüft.')
+console.log('13 Übernahmen aus Ausgabe 4, 12 Fundorte, Laserfilter, 59 Ladungen und gemeinsame LeMat-Reserve geprüft.')

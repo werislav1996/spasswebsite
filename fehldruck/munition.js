@@ -9,7 +9,7 @@ import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Reihenfolge in der Waffe ist Schussfolge. Der Sechser speichert die
 // Sorte dagegen an der physischen Kammer, auch wenn mehrere Plätze frei sind.
 import {mengeFür,pulver,sprengprofil} from './ladungsprofile.js'
-import {capacity,canPair,fitsSlot} from './ausruestung.js'
+import {capacity,fitsSlot} from './ausruestung.js'
 export const retired=['paint','air','baton']
 export const loads={
  buck:['Grobschrot','Sieben Körner auf kurze Distanz.'],
@@ -156,9 +156,9 @@ export const effectOf=(id,k)=>id==='gletscher'?'Schaumstrahl aus einem austausch
  id==='alpenblick'?'Eine Zielkarte pro bestätigtem Einsatz.':
  id==='metalstorm'&&k==='normal'?'Vier Rohre mit gestapelten Geschossen und elektronischer Zündung.':
  id==='steinwaechter'&&k==='normal'?'Ein Gurt für den mobilen und den aufgestellten Einsatz.':
- id==='murmeltier'&&k==='normal'?'Das Maschinengewehr der Drohne feuert in kurzen und langen Stössen.':
- id==='murmeltier'&&k==='emp'?'Das Störmodul setzt gegnerische Bordwaffen vorübergehend ausser Gefecht.':
- id==='murmeltier'&&k==='explosive'?'Granaten mit kleiner Druckwelle. Der verfügbare Vorrat steht am Handgerät.':
+ id==='murmeltier'&&k==='normal'?'MG · 1 Einheit pro Schuss aus dem gemeinsamen Bordvorrat.':
+ id==='murmeltier'&&k==='emp'?'EMP · 8 Einheiten pro Impuls. Legt Bordwaffen vorübergehend lahm.':
+ id==='murmeltier'&&k==='explosive'?'Granatwerfer · 10 Einheiten pro Schuss. Der Umbau verbraucht keine Reserve.':
  id==='gotthard'&&k==='normal'?'Beim Halten lädt die Spule auf. Längeres Laden erhöht die Trefferwirkung.':
  id==='luchs'&&k==='soft'?'Betäubt ungeschützte Wachen nach knapp 0,7 Sekunden. Schild und Boss widerstehen.':
  id==='luchs'&&k==='normal'?'Liegt der Bolzen frei, nimmst du ihn im Vorbeigehen wieder auf.':
@@ -215,22 +215,17 @@ export function limit(id,k){
  if(id==='s18'&&k==='hard')return 3
  return mengeFür(id,k,'vorrat')??({armor:id==='quad'?10:4,emp:id==='quad'?8:4,smoke:id==='quad'?8:5,signal:id==='quad'?8:4,marker:id==='nail'?22:6,impulse:22,heavy:12,reel:6,buoy:4,fire:id==='bow'?4:id==='akm'?24:8,explosive:3,flash:5,gas:4,slug:16,dragon:10})[k]??capacity({id})*5
 }
-export const bank=(g,k)=>k===(g.baseLoad??'normal')?'reserve':k
+// Das Magazin kennt die Wirkung, die Reserve nur die Menge. Alte Spielstände
+// enthalten zusätzlich sortenweise Vorräte. Sie gehören zum selben Pool,
+// auch wenn sie zusammen über dem heutigen Limit liegen.
 export function stockFor(id,full=false,base='normal'){
- const stock={}
- for(const k of loadTypes(id)){
-  if(k===base)continue
-  const max=limit(id,k)
-  if(id==='dual')stock[k]=0
-  else if(full)stock[k]=max
-  // Ein Serienmagazin je möglicher Hand. Die zweite Hand bucht beim
-  // Ziehen aus diesem Vorrat ab, auch bei später gewähltem Akimbo.
-  else if(neueLadung.has(k)||k==='buck')stock[k]=Math.min(capacity({id})*(canPair(id)?2:1),max)
-  else stock[k]=Math.min(mengeFür(id,k,'nachschub')??9,Math.ceil(max*.42))
- }
- return stock
+ return Object.fromEntries(loadTypes(id).filter(k=>k!==base).map(k=>[k,full?limit(id,k):0]))
 }
-export const reserveOf=(g,k)=>bank(g,k)==='reserve'?g.reserve:g.stock?.[k]??0
+export function reserveOf(g){
+ let n=g.reserve+(g.schrotReserve??0)
+ for(const k in g.stock)n+=g.stock[k]
+ return n
+}
 const schlaufen=g=>g.extra==='holder'?(g.id==='double'?2:g.id==='lever'?5:0):0
 // Die losen Patronen sind Teil der Reserve. Neu gefundene Munition füllt
 // zuerst freie Schlaufen. Ältere Exemplare starten mit belegtem Halter.
@@ -239,12 +234,26 @@ export function halterVorrat(g){
  return platz?Math.min(platz,Math.max(0,n-(g.losePatronen??0))):n
 }
 export function addReserve(g,k,n){
- if(n<0&&k===g.selected&&schlaufen(g)){
+ if(n<0&&schlaufen(g)){
   const vorher=reserveOf(g,k)
   g.losePatronen=Math.min(vorher-halterVorrat(g),vorher+n)
  }
- if(bank(g,k)==='reserve')g.reserve+=n
- else (g.stock??={})[k]=(g.stock[k]||0)+n
+ // Bei angebrochenen Montagen aus alten Spielständen muss eine bereits
+ // gebuchte Grundladung beim Nachspielen wieder im selben Feld landen.
+ if(n<0&&k===(g.baseLoad??'normal')){
+  const anteil=Math.min(-n,g.reserve)
+  g.reserve-=anteil;n+=anteil
+ }
+ if(n<0)for(const key in g.stock){
+  const alt=Math.min(g.stock[key],-n)
+  if(alt){g.stock[key]-=alt;n+=alt}
+  if(!n)break
+ }
+ if(n<0&&g.schrotReserve&&-n>g.reserve){
+  const anteil=Math.min(g.schrotReserve,-n-g.reserve)
+  g.schrotReserve-=anteil;n+=anteil
+ }
+ g.reserve+=n
 }
 export function roundsOf(g,left=false){
  if(g.id==='sw500'){
@@ -276,22 +285,14 @@ export function storeAmmo(g){
  for(const k of plätze128)if(g[k]!==undefined)plätze[k]=g[k]
  return {selected,...plätze,...(g.ksg?{ksg:kopie(g.ksg)}:{}),stock:{...stock},...(rounds?{rounds:[...rounds]}:{}),...(leftRounds?{leftRounds:[...leftRounds]}:{}),...(chamberLoads?{chamberLoads:[...chamberLoads]}:{}),...(leftChamberLoads?{leftChamberLoads:[...leftChamberLoads]}:{})}
 }
-export function initialAmmo(g,k,legacy=false){
+export function initialAmmo(g,k){
  if(!takesLoad(g.id))return
  delete g.losePatronen
  if(['hard','soft'].includes(k))g.baseLoad=k
  else delete g.baseLoad
  g.stock=stockFor(g.id,false,g.baseLoad)
- if(legacy)for(const q in g.stock)g.stock[q]=0
  g.selected=k
  if(g.ksg)g.ksg.wahl[g.ksg.aktiv]=k
- if(!legacy&&bank(g,k)!=='reserve'){
-  // Auch eine Werkstattvorgabe bekommt nur den vorhandenen Spezialvorrat.
-  const hand=g.akimbo&&!g.leftLoaded
-  const n=Math.min(g.mag,hand?Math.ceil(g.stock[k]/2):g.stock[k])
-  g.reserve+=g.mag;g.mag=n;g.stock[k]-=n
-  if(g.chambers)g.chambers=g.chambers.map((_,i)=>i<n?'live':'empty')
- }
  if(g.id==='quad'){
   g.tubes=Array.from({length:4},(_,j)=>j<g.mag)
   g.tube=0

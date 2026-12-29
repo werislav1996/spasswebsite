@@ -568,6 +568,7 @@ export function attachBench(onclose,testen,vorschau){
    sperren.add(option.textContent+' · '+option.title)
   }
   el('VariantNote').textContent=[...sperren].join(' ')
+  load.parentElement.firstChild.textContent=id==='murmeltier'?'Drohnenmodul':'Hauptmunition'
   load.parentElement.hidden=!takesLoad(id)||!pistole
   const options=loadTypes(id,active)
   load.replaceChildren()
@@ -596,7 +597,7 @@ export function attachBench(onclose,testen,vorschau){
    id==='gletscher'?'Feuer halten zum Sprühen. Der Strahl ist '+breite50(g).toLocaleString('de-DE')+' m breit und reicht '+weite50(g).toLocaleString('de-DE')+' m weit.':
    id==='metalstorm'?speicher50[id][g.magazine]+' mit vier Reihen zu je '+spec.cap/4+' Plätzen. B wählt einen, drei oder sechs Schüsse pro Abzug.':
    id==='alpenblick'?spec.cap+' Karten für je einen Einsatz. Feuer halten und nach der Zielerfassung loslassen. M wechselt die Vergrösserung der Optik.':
-   id==='murmeltier'?'Unter Munition wählst du MG, EMP oder Granaten. B wechselt zwischen Tageslicht, Nachtsicht und Wärmebild. R ruft die Drohne zurück.':
+   id==='murmeltier'?'MG, EMP und Granatwerfer teilen die Bordmunition. R holt die Drohne zurück. Unter Drohnenmodul wechselst du die Ausrüstung, T füllt bei der Wartung auf.':
    id==='gotthard'?'Feuer halten und zum Schiessen loslassen. Voll aufgeladen steigt der Durchschlag, danach kühlt das Gewehr ab.':
    id==='chronos'?'Ohne Bullet Time feuert die Chronos Einzelschüsse. Die Fokuszelle spart beim Markieren Bullet Time.':
    id==='gaemse'?'Zielen und T drücken, um ein Seil zu spannen. Am Seilende ohne Zielen mit T einsteigen, mit B absteigen.':

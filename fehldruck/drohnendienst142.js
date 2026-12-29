@@ -1,6 +1,6 @@
 // Der zurückgekehrte Träger ist Teil des Geräts. Auch bei einer anderen
-// Modulwahl behalten Ketten, Optik, Akku und die drei Magazine ihren Stand.
-import {raupe138,sorten138} from './arsenal138.js'
+// Modulwahl behalten Ketten, Optik, Akku und Bordmunition ihren Stand.
+import {raupe138,sorten138,bordmunition138,modulVorrat138,modulKosten138,modulKapazitaet138} from './arsenal138.js'
 import {addReserve,reserveOf} from './munition.js'
 import {aktiv} from './schwer.js'
 import {fahrzeugMasse,vorOrt} from './swiss-fahrzeugrahmen.js'
@@ -33,20 +33,25 @@ export function geraetGueltig142(g,s){
  if(id!==undefined&&(!ganz(id,s.w.serial)||id!==s.boden138?.serial||g.mag))return false
  if(a===undefined)return true
  return !!a&&zahl(a.schaden,149)&&ganz(a.kamera,100)&&ganz(a.antrieb,100)&&zahl(a.verbraucht,105)&&
-  !!a.rest&&Object.keys(a.rest).length===module.length&&module.every(k=>ganz(a.rest[k],raupe138(g,k).vorrat))
+  (a.rest===undefined?ganz(a.munition,modulKapazitaet138):
+   a.munition===undefined&&!!a.rest&&Object.keys(a.rest).length===module.length&&module.every(k=>ganz(a.rest[k],raupe138(g,k).vorrat)))
 }
 export function bergen142(g,d){
- const rest=g.geraet142?.rest??Object.fromEntries(module.map(k=>[k,raupe138(g,k).vorrat]))
- rest[d.load]=d.vorrat
- g.geraet142={rest,schaden:d.panzer-d.hp,kamera:d.kamera,antrieb:d.antrieb,
+ const kosten=modulKosten138[d.load]
+ // Im alten Format kann die Raupe bereits unterwegs sein. Nur die
+ // während dieser Fahrt tatsächlich abgefeuerten Schüsse abbuchen.
+ const start=g.geraet142?.rest?.[d.load]??modulVorrat138(g,d.load)
+ const munition=Math.max(0,bordmunition138(g)-(start-d.vorrat)*kosten)
+ g.geraet142={munition,schaden:d.panzer-d.hp,kamera:d.kamera,antrieb:d.antrieb,
   verbraucht:Math.min(d.limit,(d.verbraucht142||0)+d.zeit)}
  delete g.funk142
 }
 export function warten142(s,g,emit){
  if(!g.geraet142||s.boden138)return
- const k=reserveOf(g,'normal')?'normal':module.find(k=>reserveOf(g,k)>0)
- if(!k&&!s.practice){meldung(emit,'Murmeltier · keine Reserve zur Wartung');return}
- if(!s.practice)addReserve(g,k,-1)
+ if(!s.practice){
+  if(!reserveOf(g)){meldung(emit,'Murmeltier · keine Reserve zur Wartung');return}
+  addReserve(g,g.selected,-1)
+ }
  delete g.geraet142
  s.w.ready=s.t+1.4;s.w.buffer=-1
  emit({type:'mechanic',id:g.id,action:'lock',time:s.t,hand:'R'})
@@ -56,7 +61,8 @@ export function start142(g,d,p){
  const a=g.geraet142
  d.dienst='hand';d.faehrte=[ort(p)];d.verbraucht142=a?.verbraucht??0
  if(a){
-  d.vorrat=a.rest[d.load]
+  if(a.rest){a.munition=bordmunition138(g);delete a.rest}
+  d.vorrat=modulVorrat138(g,d.load)
   d.hp-=a.schaden;d.kamera=a.kamera;d.antrieb=a.antrieb
  }
  g.funk142=d.serial
@@ -142,7 +148,7 @@ export function pruefeDienst142(s,d,xyz){
    d.pruefung!=null&&!zahl(d.pruefung,d.zeit+.2))return false
  const g=geraet142(s,d)
  if(!g||!geraetGueltig142(g,s)||g.funk142!==d.serial||g.geraet142&&
-   (g.geraet142.rest[d.load]<d.vorrat||g.geraet142.verbraucht!==d.verbraucht142||
+   ((g.geraet142.rest?.[d.load]??modulVorrat138(g,d.load))<d.vorrat||g.geraet142.verbraucht!==d.verbraucht142||
     g.geraet142.antrieb<d.antrieb||g.geraet142.kamera<d.kamera||g.geraet142.schaden>d.panzer-d.hp))return false
  if(d.dienst==='hand'&&s.w.slots[s.w.slot]!==g)return false
  return true

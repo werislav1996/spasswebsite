@@ -34,7 +34,7 @@ export function trommelPaar(g,t,rest){
   hands:[],marks:[],dauern:[],duration:0}
  for(const h of seitenfolge(g)){
   const {rad,stellung,ladung,mag}=trommelFelder[h],n=g[rad].length,order=[]
-  if(rest&&g[mag]===n&&g[ladung][g[stellung]]!==g.selected)order.push(g[stellung])
+  if(g[mag]&&(!rest||g[mag]===n)&&g[ladung][g[stellung]]!==g.selected)order.push(g[stellung])
   for(let i=0;i<n&&order.length<rest;i++){
    const j=(g[stellung]+i)%n
    if(g[rad][j]!=='live')order.push(j)
@@ -46,7 +46,7 @@ export function trommelPaar(g,t,rest){
    r.marks.push([zeit+r.duration,art,h,...(j==null?[]:[j])])
   }
   r.hands.push(h);r.dauern.push(duration);r.duration+=duration
-  rest-=order.length
+  rest-=Math.min(rest,n-g[mag])
  }
  if(!r.hands.length)return null
  r.marks.push([r.duration,'ready'])
@@ -58,11 +58,9 @@ export function trommelPaar(g,t,rest){
 export function festeLadung(g,spec,dauer,rest,wechsel,marks,plaetze){
  const streifen=g.id==='c96',hands=[],mengen=[]
  for(const h of seitenfolge(g)){
-  // Die Baikal tauscht die ganze Ladung einer Hand. Die C96 ersetzt
-  // bei vollem Kasten nur die vorderste Patrone.
-  const tausch=wechsel(g,h==='L')?(streifen?1:spec.cap):0
-  const n=Math.min(rest,Math.max(tausch,spec.cap-(h==='L'?g.left:g.mag)))
-  if(n){hands.push(h);mengen.push(n);rest-=n}
+  const bedarf=Math.min(rest,spec.cap-(h==='L'?g.left:g.mag))
+  const n=Math.max(bedarf,+wechsel(g,h==='L'))
+  if(n){hands.push(h);mengen.push(n);rest-=bedarf}
  }
  if(streifen&&mengen.some(n=>n>plaetze))dauer*=1.52
  const zeit=dauer*(hands.length===2?.82:1)

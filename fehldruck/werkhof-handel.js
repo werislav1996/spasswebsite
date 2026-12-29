@@ -5,7 +5,7 @@ import {schaftText,griffText} from './werkstatt-teile.js'
 import {klassen,platznamen} from './trageplan.js'
 import {fitsSlot,targetSlot,validConfig,config} from './ausruestung.js'
 import {GUNS,makeGun,maxReserve,pickup,resetTrigger} from './weapons.js'
-import {bank,limit,reserveOf,addReserve,loadName} from './munition.js'
+import {reserveOf,addReserve} from './munition.js'
 import {stationen} from './werkhof-plan.js'
 import {dist,clear,eyes} from './space.js'
 
@@ -30,10 +30,8 @@ export function angebot(s,id,wahl){
  const h=s.hof,w=s.w,slot=targetSlot(w,id,wahl??w.slot)
  if(slot<0||!fitsSlot(id,slot))return null
  const alt=w.slots[slot],besitz=alt?.id===id,g=besitz?alt:makeGun(id)
- // Bei der LeMat legt die aktuell gewählte Kammer fest, was nachgekauft wird.
- const schrot=id==='lemat'&&g.alt
- const sorte=g.selected??'normal',basis=bank(g,sorte)==='reserve',reserve=schrot?g.schrotReserve:reserveOf(g,sorte)
- const max=schrot?8:basis?maxReserve(id):limit(id,sorte),fehlt=Math.max(0,max-reserve)
+ const schrot=id==='lemat'&&g.alt,sorte=g.selected??'normal',reserve=reserveOf(g)
+ const max=maxReserve(id),fehlt=Math.max(0,max-reserve)
  const fund=h.fund&&id==='rocket'&&(!besitz||!g.mag&&!g.reserve)
  const preis=fund?0:besitz?Math.ceil(preise[id]*.37*fehlt/(max||1)):preise[id]
  // Im Schrank liegen Serienmodelle. Beim Auffüllen die tatsächlich
@@ -45,7 +43,7 @@ export function angebot(s,id,wahl){
   speicher50[id][g.magazine]].filter(Boolean).join(' · '):'Magazin'
  return {id,slot,waffe:GUNS[id].name,platz:platznamen[slot],alt:alt?GUNS[alt.id].name:'frei',
   ...(g.akimbo?{links:handVorrat(g,'L')}:{}),
-  besitz,fund,preis,teile,mag:handVorrat(g,'R'),reserve,max,sorte,schrot,munition:schrot?'Schrotreserve':basis?'Reserve':loadName(id,sorte),kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
+  besitz,fund,preis,teile,mag:handVorrat(g,'R'),reserve,max,sorte,schrot,munition:'Reserve',kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
 }
 export function buchen(s,id,wahl){
  const h=s.hof
@@ -58,8 +56,7 @@ export function buchen(s,id,wahl){
   const a=angebot(s,id,wahl)
   if(!a?.kaufbar)return false
   const w=structuredClone(s.w)
-  if(a.besitz&&a.schrot)w.slots[a.slot].schrotReserve=a.max
-  else if(a.besitz)addReserve(w.slots[a.slot],a.sorte,a.max-a.reserve)
+  if(a.besitz)addReserve(w.slots[a.slot],a.sorte,a.max-a.reserve)
   else{
    const g=makeGun(id)
    if(!validConfig(g,null,config(g)))return false

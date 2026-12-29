@@ -52,10 +52,10 @@ for(const id of ['fmg9','mp9'])for(const left of [true,false]){
 }
 for(const id of ['sks','k31','c96']){
  const {g,w,tick}=probe(id)
- setRounds(g,['normal','hard']);g.selected='fire';g.stock.fire=2
+ setRounds(g,['normal','hard']);g.selected='fire';g.reserve=2
  tick({reload:true});assert.equal(w.reload.marks.filter(m=>m[1]==='shell').length,2)
  tick({},400);assert.deepEqual(roundsOf(g),['normal','hard','fire','fire'])
- assert.equal(g.stock.fire,0)
+ assert.equal(g.reserve,0)
 }
 for(const extra of ['none','speedloader']){
  const {w,g,tick,feuer,typ}=probe('sw500')

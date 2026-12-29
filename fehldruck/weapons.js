@@ -20,11 +20,10 @@ import {art100,handtaste,einzeln100,huelsen100,handgriff100,einzelPlan,zyklus100
 import {abzug,resetHaende,vorgemerkt} from './handwahl.js';
 const kammern=id=>id==='sw500'||id==='sechser';
 import {gedaempft,schaefte,schlittenFaktoren,festerLauf,festeMündung,mitLaser} from './werkstatt-teile.js';
-import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte33,neueSorte29fg,zusatzSorte,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
+import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte33,neueSorte29fg,zusatzSorte,reserveOf,addReserve,initialAmmo,roundsOf,setRounds,storeAmmo,validAmmo,loadName} from './munition.js';
 export {loads,takesLoad,validLoad,loadTypes,loadName,reserveOf} from './munition.js';
-import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen} from './arsenal-ladung.js';
+import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen,harpunenReserve} from './arsenal-ladung.js';
 import {suche,bestätigt,rotor,naechstesRohr} from './schwer.js';
-import {mengeFür} from './ladungsprofile.js';
 import {schussbild} from './streuung.js';
 import {wall,eyes,vec,clear,len} from './space.js';
 import {ausgabe,modul,unterPlan,unterTypen,unterMechanik,unterPause,schalte,übungsVorrat} from './unterlauf.js';
@@ -146,12 +145,6 @@ export function fitVariant(w,id,welt){
   const alle=vorhandeneWaffen(w,welt);
   const gewehre=id==='prisma'?[...alle].filter(q=>q?.id==='rifle'&&
       (!validLoad('rifle','prisma',q.selected)||roundsOf(q).some(k=>!validLoad('rifle','prisma',k)))):[];
-  // Erst die gesamte Ausgabe prüfen, dann alle Exemplare gemeinsam umstellen.
-  for(const q of gewehre){
-    const probe={...q,stock:{...q.stock}};
-    for(const k of roundsOf(q))addReserve(probe,k,1);
-    if(overflow(probe,q))return false;
-  }
   w.mods??={};
   if(previous&&previous!==weapon&&w.mods[previous]?.variant===undefined){
     const q=w.mods[previous]={...w.mods[previous],variant:w.variant};
@@ -162,11 +155,9 @@ export function fitVariant(w,id,welt){
   if(id==='prisma'){
     delete w.mods.rifle.load;
     for(const q of gewehre){
-      // Der Variantenkoffer liefert einen eigenen Verschluss. Die alte
-      // Ladung bleibt als Reserve erhalten, die neue wird regulär zugeführt.
-      for(const k of roundsOf(q))addReserve(q,k,1);
-      setRounds(q,[]);q.selected='hard';
-      if(current(w)===q){cancelReload(w);delete w.install;w.queuedReload=true;}
+      // Der Verschluss ändert die Sorte, die Menge bleibt erhalten.
+      setRounds(q,Array(q.mag).fill('hard'));q.selected='hard';
+      if(current(w)===q){cancelReload(w);delete w.install;}
     }
   }
   // Ein Variantenkoffer gilt für das Inventar und die bereits abgelegten
@@ -333,7 +324,7 @@ export function hauptSpec(w,g=current(w),hand,ladung){
      g.id==='nitro'&&g.zubehoer==='halter'||g.id==='axe'&&g.beschlag==='halter')
     a={...a,tactical:a.tactical*.92,empty:a.empty*.92};
   if(g.extra==='lever')a={...a,rate:a.rate*.864};
-  const schneller=g.extra==='speedloader'||g.extra==='quiver'||(g.extra==='holder'&&g.reserve>0);
+  const schneller=g.extra==='speedloader'||g.extra==='quiver'||(g.extra==='holder'&&reserveOf(g)>0);
   if(schneller)a={...a,empty:a.empty*.81,tactical:a.tactical*.81};
   const lauf=laufwerte[g.barrel],schlitten=schlittenFaktoren[g.slide]??{};
   const bremse=g.muzzle==='brake'&&variant!=='sturm';
@@ -359,7 +350,7 @@ export function makeGun(id) {
   const reihe=baureihe(id);
   const cap=GUNS[id].cap,initial={harpoon:7,quad:4,gatling:240,bar:0,fern:10,flamer:120,bow:9,double:16,dual:0,m82:8,gl:3,rocket:2,sechser:6,taser:5};
   const drum=id==='tomahawk'?{beil136:true}:id==='judge'?{live128:31,liveLeft128:0,chamber128:0,chamberLeft128:0}:
-    id==='snake'?{links128:cap/2,next128:0}:id==='lemat'?{schrot:1,schrotReserve:4}:id==='f2000'?{kanal:0}:id==='ksg'?{ksg:doppelrohr()}:id==='xm25'?{luft:false}:id==='quad'?{tubes:Array(4).fill(true),tube:0,seek:false}:
+    id==='snake'?{links128:cap/2,next128:0}:id==='lemat'?{schrot:1,schrotReserve:0}:id==='f2000'?{kanal:0}:id==='ksg'?{ksg:doppelrohr()}:id==='xm25'?{luft:false}:id==='quad'?{tubes:Array(4).fill(true),tube:0,seek:false}:
     id==='gatling'?{spin:0,phase:0,rotorIndex:0,temp:0,hot:false,motor:false,thermalAt:0}:
     kammern(id)?{chamber:0,chambers:Array(cap).fill('live'),chamberLoads:Array(cap).fill('normal')}:{};
   return {id,...(reihe?{baureihe:reihe}:{}),...drum,...(takesLoad(id)?{selected:'normal',stock:stockFor(id)}:{}),mag:id==='dual'?0:cap,left:id==='dual'?12:0,reserve:arsenal63[id]?.reserve??initial[id]??cap*3,
@@ -549,35 +540,17 @@ export function select(w,key,t=0){
 // Vorschau und Einrasten rechnen mit genau derselben Magazinbilanz. Auch
 // ein geholsterter Partner kann beim Wechsel Patronen zurückgeben.
 function overflow(g,old){
-  let n=Math.max(0,g.reserve-Math.max(old.reserve,maxReserve(g.id)));
-  for(const k in g.stock)n+=Math.max(0,g.stock[k]-Math.max(old.stock?.[k]||0,limit(g.id,k)));
-  return n;
+  return Math.max(0,reserveOf(g)-Math.max(reserveOf(old),maxReserve(g.id)));
 }
-const needsChange=(g,left=false,k=g.selected)=>!!k&&!g.ksg&&(kammern(g.id)?
-  (left?g.left>0&&g.leftChamberLoads[g.leftChamber]!==k:g.mag>0&&g.chamberLoads[g.chamber]!==k):wechseln128(g,left,k));
+function needsChange(g,left=false,k=g.selected){
+  if(!k)return false;
+  if(kammern(g.id))return left?g.left>0&&g.leftChamberLoads[g.leftChamber]!==k:g.mag>0&&g.chamberLoads[g.chamber]!==k;
+  if(g.ksg||streifen(g.id))return (left?g.left:g.mag)>0&&roundsOf(g,left)[0]!==k;
+  return wechseln128(g,left,k);
+}
 export function changeReason(g,v,k){
-  if(!takesLoad(g.id)||k===g.selected&&!needsChange(g,false,k)&&(!g.akimbo||!needsChange(g,true,k)))return '';
-  if(!validLoad(g.id,v,k))return 'Diese Sorte passt nicht.';
-  if(!reserveOf(g,k))return 'Reserve leer · andere Sorte wählen.';
-  const copy={...g,stock:{...g.stock}};
-  if(g.ksg)return '';
-  if(g.id==='snake'||g.id==='judge'||g.id==='nitro'){
-    const probe={...copy,selected:k};
-    const plan=ladeplan128(probe,GUNS[g.id],[]);
-    return !plan&&needsChange(g,false,k)?'Reserve voll · erst Platz für die entnommene Ladung schaffen.':'';
-  }
-  if(einzeln100(g.id)||g.akimbo&&(g.id==='c96'||g.id==='sw500')){
-    for(const left of g.akimbo?[false,true]:[false]){
-      const list=roundsOf(g,left);
-      if(list.length===capacity(g)&&list[0]!==k)addReserve(copy,list[0],1);
-    }
-    return overflow(copy,g)?'Reserve voll · erst Platz für die entnommene Ladung schaffen.':'';
-  }
-  const einzel=streifen(g.id)||['pump','spas','lever','sechser','sw500'].includes(g.id);
-  if(einzel&&g.mag===capacity(g))addReserve(copy,kammern(g.id)?g.chamberLoads[g.chamber]:roundsOf(g)[0],1);
-  if(!einzel)for(const left of g.akimbo?[false,true]:[false])
-    for(const q of roundsOf(g,left))if(q!==k)addReserve(copy,q,1);
-  return overflow(copy,g)?'Reserve voll · erst Platz für die entnommene Ladung schaffen.':'';
+  // Für das Umstellen bereits geladener Patronen wird kein Reserveplatz benötigt.
+  return takesLoad(g.id)&&!validLoad(g.id,v,k)?'Diese Sorte passt nicht.':'';
 }
 // Das zweite Magazin ist Teil des jeweiligen Exemplars. Schwenken bucht keine Reserve.
 function zweiteLadung(g){return g.zweitRounds?.slice()??Array(g.zweitMag??0).fill('normal');}
@@ -625,11 +598,12 @@ export function planGun(g,variant,c,ziehen=true,w){
     const k=gun.selected??'normal',n=Math.min(cap-gun.left,reserveOf(gun,k));
     if(gun.id==='sw500')linkeTrommel(gun,n,k);
     else setRounds(gun,[...roundsOf(gun,true),...Array(n).fill(k)],true);
-    if(gun.id==='lemat'){
-      gun.leftSchrot=Math.min(1,gun.schrotReserve);
-      gun.schrotReserve-=gun.leftSchrot;
-    }
     addReserve(gun,k,-n);gun.leftLoaded=true;
+    if(gun.id==='lemat'){
+      gun.leftSchrot=Math.min(1,reserveOf(gun));
+      if(gun.schrotReserve)gun.schrotReserve--;
+      else if(gun.leftSchrot)addReserve(gun,k,-1);
+    }
     if(gun.id==='judge')for(let i=0;i<5;i++)laden128(gun,true,i);
   }
   const fehlt=overflow(gun,g);
@@ -664,7 +638,17 @@ function nextLive(g,from){
 // Nur eine Quelle leert Patronen aus einer wirklichen Trommel. Dabei
 // entstehen weder leere Hülsen noch ein zweiter Schuss.
 export function drain(g,n){
-  return drawRounds(g,n,g.baseLoad??'normal');
+  // Auch bereits geladene Spezialpatronen sind für Beute und Fracht nutzbar.
+  let rest=n;
+  for(const k of loadTypes(g.id)){
+    if(!rest)break;
+    rest-=drawRounds(g,rest,k);
+  }
+  if(g.id==='lemat')for(const key of ['schrot','leftSchrot']){
+    const menge=Math.min(rest,g[key]??0);
+    if(menge){g[key]-=menge;rest-=menge;}
+  }
+  return n-rest;
 }
 function drawRounds(g,n,k){
   let total=Math.min(n,reserveOf(g,k));
@@ -716,14 +700,11 @@ export function nachtrag(w,g,menge){
     else buch.push([a.at,menge]);
   }else a.bonus=(a.bonus??0)+menge;
 }
-// Reserven werden nach Sorte verbucht. Keine fremde Patrone kann beim
-// Bergen in der aktuell ausgewählten Sorte landen.
 export function freieReserve(w,g){
-  const swap=w.reload?.ammo&&current(w)===g&&(bank(g,g.selected)!=='reserve'||g.id==='snake'||g.id==='judge');
-  return Math.max(0,maxReserve(g.id)-g.reserve-(swap?g.mag+g.left:0));
+  return Math.max(0,maxReserve(g.id)-reserveOf(g));
 }
-// Nur in Swissman und nur beim Bergen der Standardpatrone. Diese Gruppen
-// teilen Sorten, Ladungsprofil und Waffenklasse. Unterläufe bleiben separat.
+// Nur in SWISSMAN geht überschüssige Beute an andere Modelle derselben
+// Familie. Unterläufe behalten einen eigenen, nach Kaliber geteilten Pool.
 const familien=[['mp','mp5','uzi','vector','mp7','bizon','p90'],['pump','double','rotation','spas','aa12']];
 export function transfer(w,g,source,preview=false,receipt){
   if(g===source||g.id!==(source.id==='dual'?'pistol':source.id))return 0;
@@ -733,29 +714,12 @@ export function transfer(w,g,source,preview=false,receipt){
   const rest=preview?structuredClone(source):source;
   let total=0;
   for(const target of targets){
-    let credited=0;
-    if(g.id==='lemat'&&!(current(w)===target&&(w.reload||w.install))){
-      const n=Math.min(8-target.schrotReserve,rest.schrotReserve+rest.schrot+(rest.leftSchrot??0));
-      if(n>rest.schrotReserve+rest.schrot)rest.leftSchrot=0;
-      if(n>rest.schrotReserve)rest.schrot=0;
-      rest.schrotReserve=Math.max(0,rest.schrotReserve-n);
-      if(!preview)target.schrotReserve+=n;
-      credited+=n;
+    const credited=drain(rest,freieReserve(w,target));
+    if(credited&&!preview){
+      addReserve(target,target.selected,credited);
+      nachtrag(w,target,credited);
+      receipt?.(target,credited);
     }
-    for(const k of target===g?loadTypes(g.id,variantFor(w,g)):['normal']){
-      const main=bank(target,k)==='reserve';
-      if(!main&&(w.reload||w.install)&&current(w)===target)continue;
-      const room=main?freieReserve(w,target):limit(target.id,k)-reserveOf(target,k);
-      if(room<=0)continue;
-      const n=drawRounds(rest,room,k);
-      if(!n)continue;
-      credited+=n;
-      if(!preview){
-        addReserve(target,k,n);
-        if(main)nachtrag(w,target,n);
-      }
-    }
-    if(credited&&!preview)receipt?.(target,credited);
     total+=credited;
   }
   if(rest.dienst){
@@ -796,27 +760,15 @@ export function pickup(w,item,t=0,preferred=w.slot,exemplar=false){
   return old===g?null:old??null;
 }
 export function maxReserve(id){
-  return reserve128[id]??({alpenblick:6,gotthard:30,murmeltier:3,gaemse:1,javelin:6,hornisse:6,billard:18,corner:102,compound:18,blade:12,mortar:12,tvrocket:7,sticky:24,ash12:70,cop357:32,martini:24,gm94:12,piat:6,s18:10,xm25:8,harpoon:12,bow:15,double:24,bar:0,dual:0,fern:20,flamer:240,m82:18,gl:4,rocket:3,quad:8,gatling:360,sechser:12,taser:8})[id]??GUNS[id].cap*5;
+  return reserve128[id]??({alpenblick:6,gotthard:30,murmeltier:3,gaemse:1,javelin:6,hornisse:6,billard:18,corner:102,compound:18,blade:12,mortar:12,tvrocket:7,sticky:24,ash12:70,cop357:32,martini:24,gm94:12,piat:6,s18:10,xm25:8,harpoon:harpunenReserve,bow:15,double:24,bar:0,dual:0,fern:20,flamer:240,m82:18,gl:4,rocket:3,quad:8,gatling:360,sechser:12,taser:8})[id]??GUNS[id].cap*5;
 }
 export const launcher=id=>['javelin','billard','hornisse','murmeltier'].includes(id)||werfer120(id)||id==='gm94'||id==='piat'||id==='xm25'||id==='quad'||id==='gl'||id==='rocket'||id==='sechser';
-export function specialSupply(w,g,practice=false,factor=1){
-  if(!g.stock||current(w)===g&&(w.reload||w.install))return;
-  if(g.id==='lemat')g.schrotReserve=practice?8:Math.min(8,g.schrotReserve+Math.ceil(2*factor));
-  const loaded=g.chamberLoads?[...g.chamberLoads,...(g.leftChamberLoads??[])]:[...(g.rounds??[]),...(g.leftRounds??[]),...(g.zweitRounds??[])];
-  for(const k in g.stock){
-    const max=limit(g.id,k),used=loaded.filter(v=>v===k).length;
-    const n=practice?Math.min(max-used,Math.ceil(max*.6)):g.stock[k]+Math.ceil((mengeFür(g.id,k,'nachschub')??Math.min(6,max*.3))*factor);
-    g.stock[k]=Math.max(g.stock[k],Math.min(max,n));
-  }
-}
 export function supplies(w,practice=false,factor=1){
   for(const g of w.slots)if(g&&g.id!=='bar'){
-    specialSupply(w,g,practice,factor);
     if(!practice&&launcher(g.id))continue;
     const n=practice?(g.id==='bow'?8:g.id==='double'?16:Math.min(GUNS[g.id].cap*3,maxReserve(g.id))):maxReserve(g.id);
-    const swap=w.reload?.ammo&&g===current(w)&&(bank(g,g.selected)!=='reserve'||g.id==='snake'||g.id==='judge');
-    const ziel=practice||swap?Math.min(n,maxReserve(g.id)-g.mag-g.left):n;
-    const menge=Math.ceil(Math.max(0,ziel-g.reserve)*factor);
+    const ziel=practice?Math.min(n,maxReserve(g.id)-g.mag-g.left):n;
+    const menge=Math.ceil(Math.max(0,ziel-reserveOf(g))*factor);
     g.reserve+=menge;
     nachtrag(w,g,menge);
   }
@@ -919,7 +871,6 @@ function install(w,g,t,emit,before,after){
   emit(event(g.id,t,before.muzzle!==after.muzzle?'suppressor':'grip'));
 }
 function sorteWechseln(w,g,load,t){
-  delete g.losePatronen;
   if(g.id==='metalstorm'&&g.bau53)delete g.bau53.rohre;
   g.selected=load;
   if(g.id==='lemat')g.alt=false;
@@ -934,7 +885,7 @@ export function commitConfig(w,c,t,emit=()=>{},load,underLoad,feldprobe){
   const plan=planConfig(w,c);
   if(!plan.ok)return false;
   if(underLoad!==undefined&&!unterTypen(plan.gun).includes(underLoad))return false;
-  const swap=load!==undefined&&load!==g.selected;
+  const swap=load!==undefined&&(load!==g.selected||g.id==='murmeltier'&&needsChange(g,false,load));
   if(swap&&(!takesLoad(g.id)||changeReason(plan.gun,variantFor(w,g),load)))return false;
   const before=config(g);
   // Eine reine Feldmontage auf der Werkbank ändert keine Profilwerte.
@@ -1050,7 +1001,7 @@ function activate(w,g,t,emit){
 // Eine Patrone oder ein Magazin wechselt den Besitzer erst beim Einrasten.
 export function drumReload(g,t){
   const chambers=[...g.chambers],order=[],amount=reserveOf(g,g.selected??'normal');
-  if(g.mag===chambers.length&&needsChange(g)&&amount)order.push(g.chamber);
+  if(needsChange(g)&&(g.mag===chambers.length||!amount))order.push(g.chamber);
   for(let n=0;n<chambers.length&&order.length<amount;n++){
     const j=(g.chamber+n)%chambers.length;
     if(chambers[j]!=='live')order.push(j);
@@ -1076,13 +1027,17 @@ export function ladezeit(w,g=current(w)){
   beginReload(probe,g,0);
   return probe.reload?.duration??0;
 }
-const specialState=g=>!!(g.bau53?.rohre||g.id==='judge'||g.id==='snake'||zentral(g)||wechselrohre(g)||g.ksg||g.id==='sw500'||g.rounds||g.leftRounds||g.baseLoad||g.selected&&g.selected!=='normal'||g.chamberLoads?.some(k=>k&&k!=='normal'));
-function beginReload(w,g,t,manuell=false){
+const restbestand=g=>g?.stock&&Object.values(g.stock).some(Boolean);
+const specialState=g=>!!(restbestand(g)||g.bau53?.rohre||g.id==='judge'||g.id==='snake'||zentral(g)||wechselrohre(g)||g.ksg||g.id==='sw500'||g.rounds||g.leftRounds||g.baseLoad||g.selected&&g.selected!=='normal'||g.chamberLoads?.some(k=>k&&k!=='normal'));
+// Für einen früher gespeicherten Magazinwechsel gilt genau bis zum
+// Einrasten noch die damals geplante Handfolge und Magazinfüllung.
+const alterWechsel=r=>!r.pool&&restbestand(r.ammo)&&!r.kind&&clips.has(r.id);
+function beginReload(w,g,t,manuell=false,alt=false){
   const {id,mag,left}=g, spec=hauptSpec(w,g);
   // R nimmt das Seil vorzeitig zurück. Die Ersatzkartusche wird beim
   // normalen Einsetzen abgebucht, nie zusätzlich zur automatischen Rückkehr.
   if(id==='gaemse'&&w.seil136){
-    if(!g.reserve)return;
+    if(!reserveOf(g))return;
     delete w.seil136;
   }
   if(zentral(g)){
@@ -1099,16 +1054,16 @@ function beginReload(w,g,t,manuell=false){
     resetTrigger(w);return;
   }
   const mix=g.id==='metalstorm'&&g.bau53?.rohre;
-  const k=g.selected??'normal',change=!mix&&needsChange(g)||g.akimbo&&needsChange(g,true);
+  const k=g.selected??'normal',change=!mix&&!wechselrohre(g)&&(needsChange(g)||g.akimbo&&needsChange(g,true));
   const folge=wechselrohre(g)?rohrfolge(g,spec.cap-mag,reserveOf):null;
-  const amount=folge?folge.length:reserveOf(g,mix?mix[(g.count+mag)%4]:k);
+  const amount=alt?g.stock[k]??g.reserve:folge?folge.length:reserveOf(g);
   if(g.magazine==='coupled'&&(manuell||!change&&g.zweitMag>mag&&zweiteLadung(g)[0]===k)){
     w.reload={kind:'koppeln',id,start:t,duration:.61,marks:[[.06,'grip'],[.16,'unlatch'],[.24,'out'],[.36,'insert'],[.421,'lock'],[.61,'ready']],
       at:0,initial:mag,initialLeft:left,initialReserve:g.reserve,empty:!mag,closing:false,...zweitStand(g),...(specialState(g)?{ammo:storeAmmo(g)}:{})};
     resetTrigger(w);return;
   }
   const holster=!g.akimbo&&!mag&&left&&!kammern(id)&&!streifen(id)&&roundsOf(g,true)[0]===k;
-  if(id==='bar'||!amount&&!holster||!change&&mag>=spec.cap&&(!g.akimbo||left>=spec.cap)||
+  if(id==='bar'||!amount&&!holster&&!change||!change&&mag>=spec.cap&&(!g.akimbo||left>=spec.cap)||
     change&&!folge&&changeReason(g,variantFor(w,g),k))return;
   const empty=!mag||(g.akimbo&&!left);
   let duration=empty?spec.empty:spec.tactical, marks=[],hands;
@@ -1141,8 +1096,8 @@ function beginReload(w,g,t,manuell=false){
     if(rest<0)rest=left;
     for(const hand of reihenfolge){
       const list=roundsOf(g,hand==='L');
-      const n=Math.min(rest,Math.max(+(list[0]!==k),spec.cap-list.length));
-      if(n>0){rest-=n;bedarf.push(n);seiten.push(hand);}
+      const n=Math.max(+(list.length>0&&list[0]!==k),Math.min(rest,spec.cap-list.length));
+      if(n>0){rest-=Math.min(rest,spec.cap-list.length);bedarf.push(n);seiten.push(hand);}
     }
     if(!seiten.length)return;
     duration=einzelPlan(g,spec,bedarf,seiten,marks);
@@ -1153,16 +1108,16 @@ function beginReload(w,g,t,manuell=false){
     const ammo=hand=>hand==='L'?left:mag;
     let rest=amount;
     hands=seitenfolge(g).filter(hand=>{
-      const need=spec.cap-(needsChange(g,hand==='L')?0:ammo(hand));
-      if(need<=0||rest<=0)return false;
-      rest-=Math.min(rest,need);
-      return true;
+      const wechsel=needsChange(g,hand==='L');
+      const n=Math.min(rest,spec.cap-(alt&&wechsel?0:ammo(hand)));
+      rest-=n;
+      return n>0||!alt&&wechsel;
     });
     const len=duration*(hands.length===2?.82:1);
     duration=len*hands.length;
     hands.forEach((hand,i)=>(id==='revolver'?cylinder:magazine)(i*len,len,hand,!ammo(hand)));
   }else if(streifen(id)){
-    const n=Math.min(Math.max(+change,spec.cap-mag),amount),plaetze=GUNS[id].cap;
+    const n=Math.max(+change,Math.min(spec.cap-mag,amount)),plaetze=GUNS[id].cap;
     if(n>plaetze)duration*=1.52;
     streifenPlan(id,n,duration,marks,plaetze);
   }else if(kammern(id)){
@@ -1187,7 +1142,7 @@ function beginReload(w,g,t,manuell=false){
   }else if(id==='double'){
     marks=[[.09,'grip'],[.2,'open'],[.32,'eject'],[.58,'insert'],[.68,'lock'],[.84,'latch']].map(([n,k])=>[n*duration,k]);
   }else if(id==='lever'){
-    const n=Math.min(Math.max(+change,spec.cap-mag),amount),abstand=g.magazine==='long'?.40:.38;
+    const n=Math.max(+change,Math.min(spec.cap-mag,amount)),abstand=g.magazine==='long'?.40:.38;
     duration=.31+n*abstand+.28;
     marks=[[.13,'open'],[.29,'grip']];
     for(let i=1;i<=n;i++)marks.push([.31+abstand*i,'shell']);
@@ -1201,7 +1156,7 @@ function beginReload(w,g,t,manuell=false){
   }else if(id==='nail'){
     marks=[[.08,'grip'],[.19,'open'],[.31,'out'],[.58,'insert'],[.7,'lock'],[.845,'valve']].map(([n,k])=>[n*duration,k]);
   }else if(id==='pump'||id==='spas'||id==='ksg'){
-    const n=Math.min(Math.max(+change,spec.cap-mag),amount);
+    const n=Math.max(+change,Math.min(spec.cap-mag,amount));
     const abstand=g.magazine==='long'?.49:.46;
     duration=.33+n*abstand+.32;
     marks.push([.12,'open'],[.33,'grip']);
@@ -1217,6 +1172,8 @@ function beginReload(w,g,t,manuell=false){
   w.reload={id,start:t,duration,marks,at:0,empty,initial:mag,initialLeft:left,closing:false};
   if(id==='quad')Object.assign(w.reload,{tubes:[...g.tubes],filled:kassette(g)});
   if(specialState(g))w.reload.ammo=storeAmmo(g);
+  if(restbestand(g)&&!alt)w.reload.pool=true;
+  if(g.schrotReserve)w.reload.initialSchrot=g.schrotReserve;
   if(folge)w.reload.folge=folge;
   if(hands)w.reload.hands=hands;
   w.reload.initialReserve=g.reserve;
@@ -1284,28 +1241,32 @@ function processReload(w,g,t,emit){
     if(action==='shell'&&(r.kind==='judge'||r.kind==='nitro')){
       laden128(g,hand==='L',r.marks[r.at-1][3]);
     }else if(action==='shell'&&r.kind==='zentral'){
-      g.schrotReserve--;g[hand==='L'?'leftSchrot':'schrot']=1;
+      if(g.schrotReserve)g.schrotReserve--;else addReserve(g,k,-1);
+      g[hand==='L'?'leftSchrot':'schrot']=1;
     }else if(action==='shell'){
       if(kammern(g.id)){
         const j=r.marks[r.at-1][3],order=hand==='L'?r.leftOrder:r.order;
         const {rad,ladung,mag,stellung}=trommelFelder[hand];
-        if(g[rad][j]==='live')addReserve(g,g[ladung][j],1);
-        else g[mag]++;
+        if(g[rad][j]!=='live'){g[mag]++;addReserve(g,k,-1);}
         if(g[mag]===1||r.ammo&&j===order[0]&&g[ladung][g[stellung]]!==k)g[stellung]=j;
         g[rad][j]='live';g[ladung][j]=k;
       }else{
         const left=hand==='L',list=roundsOf(g,left);
-        if(!reserveOf(g,k)&&!g.akimbo&&einzeln100(g.id)){
+        if(!reserveOf(g)&&!g.akimbo&&einzeln100(g.id)&&list.length<capacity(g)&&g.left){
           const andere=roundsOf(g,true);
-          if(andere[0]!==k)continue;
-          setRounds(g,andere.slice(1),true);
-          addReserve(g,k,1);
+          if(andere[0]===k){
+            setRounds(g,andere.slice(1),true);
+            addReserve(g,k,1);
+          }
         }
-        if(list.length===capacity(g))addReserve(g,list.shift(),1);
-        if(g.ksg||streifen(g.id))list.push(k);else list.unshift(k);
+        if(!list.length&&!reserveOf(g))continue;
+        if(list.length===capacity(g)||!reserveOf(g))list[0]=k;
+        else{
+          addReserve(g,k,-1);
+          if(g.ksg||streifen(g.id))list.push(k);else list.unshift(k);
+        }
         setRounds(g,list,left);
       }
-      addReserve(g,k,-1);
     }
     if(r.kind==='snake'&&action==='lock')laden128(g,false,r.marks[r.at-1][3]);
     else if(g.id==='metalstorm'&&g.bau53?.rohre&&action==='lock')ladeMix53(g);
@@ -1315,12 +1276,19 @@ function processReload(w,g,t,emit){
     }else if(action===(g.id==='bow'?'insert':'lock')&&!['pump','spas','lever','sechser','ksg','sw500'].includes(g.id)){
       if(g.id==='six12')g.spent=0;
       const left=hand==='L',list=roundsOf(g,left);
-      if(list.some(q=>q!==k)){
-        for(const q of list)addReserve(g,q,1);
-        list.length=0;
+      if(alterWechsel(r)){
+        if(list.some(q=>q!==k)){
+          for(const q of list)if(q in g.stock)g.stock[q]++;else g.reserve++;
+          list.length=0;
+        }
+        const n=Math.min(capacity(g)-list.length,g.stock[k]??g.reserve);
+        if(k in g.stock)g.stock[k]-=n;else g.reserve-=n;
+        list.push(...Array(n).fill(k));
+      }else{
+        list.fill(k);
+        const n=Math.min(capacity(g)-list.length,reserveOf(g));
+        list.push(...Array(n).fill(k));addReserve(g,k,-n);
       }
-      const n=Math.min(capacity(g)-list.length,reserveOf(g,k));
-      list.push(...Array(n).fill(k));addReserve(g,k,-n);
       if(!g.akimbo&&!r.initial&&g.left>0&&!left&&canPair(g.id)){
         const other=roundsOf(g,true);
         while(list.length<capacity(g)&&other[0]===k)list.push(other.shift());
@@ -1355,17 +1323,21 @@ export function pruefeWechsel(w,g,t){
   if(!ganze(spent,huelsen100(g.id)||['revolver','double','gl','flare','sw500'].includes(g.id)?cap-r.initial:0)||
      !ganze(leftSpent,sammeltHuelsen(g.id)&&g.leftLoaded?cap-r.initialLeft:0))return false;
   const gun={...g,mag:r.initial,left:r.initialLeft,reserve:r.initialReserve,spent,leftSpent};
+  if(g.stock)gun.stock={...g.stock};
   // Die aktuelle Belegung kann bereits Nachschub enthalten, der im
   // rekonstruierten Anfangsbestand erst später verbucht wird.
   delete gun.losePatronen;
   if(r.kind==='zentral'){
-    if(!zentral(g)||!ganze(r.initialSchrot,8)||!r.initialSchrot)return false;
+    if(!zentral(g)||!ganze(r.initialSchrot,8))return false;
     gun.schrotReserve=r.initialSchrot;
     if(g.akimbo){
       if(!ganze(r.schrotRechts,1)||!ganze(r.schrotLinks,1))return false;
       gun.schrot=r.schrotRechts;gun.leftSchrot=r.schrotLinks;
     }else gun.schrot=0;
-  }else if(r.initialSchrot!==undefined)return false;
+  }else if(r.initialSchrot!==undefined){
+    if(g.id!=='lemat'||!ganze(r.initialSchrot,8))return false;
+    gun.schrotReserve=r.initialSchrot;
+  }
   if(g.id==='quad'){
     if(!Array.isArray(r.tubes)||r.tubes.length!==4||!r.tubes.every(q=>typeof q==='boolean')||
        r.tubes.filter(Boolean).length!==gun.mag)return false;
@@ -1395,10 +1367,10 @@ export function pruefeWechsel(w,g,t){
     delete gun.rounds;delete gun.leftRounds;
     Object.assign(gun,storeAmmo(r.ammo));
     if(!validAmmo(gun,variantFor(w,g))||gun.selected!==g.selected)return false;
-  }else if(specialState(gun)||r.kind==='koppeln'&&!validAmmo(gun,variantFor(w,g)))return false;
+  }else if(specialState({...gun,stock:null})||r.kind==='koppeln'&&!validAmmo(gun,variantFor(w,g)))return false;
   if(g.id==='quad'&&JSON.stringify(r.filled)!==JSON.stringify(kassette(gun)))return false;
   const probe={...w,reload:null};
-  beginReload(probe,gun,r.start,r.kind==='koppeln');
+  beginReload(probe,gun,r.start,r.kind==='koppeln',alterWechsel(r));
   const a=probe.reload,still=()=>{};
   if(!a||a.kind!==r.kind||JSON.stringify(a.seiten128)!==JSON.stringify(r.seiten128)||JSON.stringify(a.folge)!==JSON.stringify(r.folge)||a.empty!==r.empty||JSON.stringify(a.order)!==JSON.stringify(r.order))return false;
   if(JSON.stringify(a.leftOrder)!==JSON.stringify(r.leftOrder)||JSON.stringify(a.dauern)!==JSON.stringify(r.dauern))return false;
@@ -1415,10 +1387,7 @@ export function pruefeWechsel(w,g,t){
   if(!Array.isArray(zugang)||zugang.length>r.at+1)return false;
   if(r.fast){
     if(!clips.has(g.id)||!r.initial||g.akimbo&&!r.initialLeft)return false;
-    // Ein Nachtrag füllt nur die Hauptreserve. Für die zweite Hand zählt
-    // derselbe ausgewählte Vorrat wie beim Schnellwechsel im Spiel.
-    const sorte=gun.selected??'normal';
-    const früh=bank(gun,sorte)==='reserve'?zugang.reduce((n,m)=>m?.[0]<=1?n+m[1]:n,gun.reserve):reserveOf(gun,sorte);
+    const früh=zugang.reduce((n,m)=>m?.[0]<=1?n+m[1]:n,reserveOf(gun));
     if(a.hands?.length===2&&früh<=cap)return false;
     if(a.kind==='snake'&&!schnell128(gun,a.seiten128))return false;
     verkürzen(a);
@@ -1778,10 +1747,10 @@ export function zielSchritt(s,input,dt,spec=weaponSpec(s.w)){
 }
 function leerHinweis(g,emit){
   if(zentral(g)){
-    if(!g.schrotReserve)emit({type:'hint',text:'Schrot leer · B für Trommel'});
+    if(!reserveOf(g))emit({type:'hint',text:'Schrot leer · B für Trommel'});
   }else if(g.selected&&!reserveOf(g,g.selected)){
     const text=g.id==='tkb059'&&g.mag<3?'Drei Patronen pro Salve nötig':loadName(g.id,g.selected)+' leer';
-    emit({type:'hint',text:text+' · U für andere Sorte'});
+    emit({type:'hint',text:text+' · Reserve leer'});
   }
 }
 export function updateWeapons(s,input,dt,emit=()=>{}){
@@ -2014,7 +1983,7 @@ export function updateWeapons(s,input,dt,emit=()=>{}){
         if(blockiert)emit({type:'hint',text:(hand==='L'?'Links':'Rechts')+' · Mündung versperrt'});
         else {emit(event(id,t,'empty',hand,'dry'));trocken=true;}
       });
-    if(trocken&&!handVorrat(g,'L')&&!handVorrat(g,'R')&&(zentral(g)?g.schrotReserve:id==='judge'||reserveOf(g,g.selected??'normal')))w.queuedReload=true;
+    if(trocken&&!handVorrat(g,'L')&&!handVorrat(g,'R')&&(id==='judge'||reserveOf(g)))w.queuedReload=true;
     return;
   }
   if(id==='saw'&&g.mag){

@@ -3,7 +3,7 @@
 // Bei der Judge merkt sich die Bitmaske auch Lücken mitten in der Trommel.
 // Bei der Snake stehen erst die Patronen im linken, dann die im rechten
 // Magazin. "left" bleibt dadurch für die zweite Hand reserviert.
-import {roundsOf,setRounds,addReserve,reserveOf,bank,limit} from './munition.js'
+import {roundsOf,setRounds,addReserve,reserveOf} from './munition.js'
 import {capacity} from './ausruestung.js'
 import {belegung128} from './arsenal128.js'
 
@@ -110,19 +110,13 @@ export function wechseln128(g,left,k){
  if(g.id==='snake')return seiten128(g).some((s,i)=>s.n&&s.load!==wahl(g,i,k))
  return roundsOf(g,left).some(v=>v!==k)
 }
-// Auch die Vorschau rechnet mit den wirklichen Vorräten. Bei leerem Fach
-// oder vollem Rückgabefach bleibt die bisherige Ladung unberührt.
+// Bereits eingesetzte Patronen bleiben gezählt. Die gemeinsame Reserve
+// liefert nur die fehlenden Plätze, auch beim Wechsel zwischen zwei Sorten.
 function umtausch(g,alt,n,neu,cap){
- const behalten=alt===neu?n:0
- const zufuhr=Math.min(cap-behalten,reserveOf(g,neu))
- if(!zufuhr)return 0
- if(n&&!behalten){
-  const max=bank(g,alt)==='reserve'?reserve128[g.id]??capacity({id:g.id})*5:limit(g.id,alt)
-  if(reserveOf(g,alt)+n>max)return 0
-  addReserve(g,alt,n)
- }
- addReserve(g,neu,-zufuhr)
- return behalten+zufuhr
+ const zugang=Math.min(cap-n,reserveOf(g))
+ if(!zugang&&(!n||alt===neu))return 0
+ if(zugang)addReserve(g,neu,-zugang)
+ return n+zugang
 }
 export function laden128(g,left,i){
  const neu=wahl(g,i)

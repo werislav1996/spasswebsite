@@ -7,11 +7,18 @@ export const fach=g=>g.support==='werfer'?'granaten':g.support==='flamme'?'gel':
 export const modul=g=>Object.hasOwn(moduleNamen,g?.support)
 export const unterTypen=g=>modul(g)?loadTypes(g.support):[]
 export const unterName=(g,k)=>k?loadName(g.support,k):'Leer'
-export const unterVorrat=(w,g,k=g.under?.selected)=>w.underStock?.[fach(g)]?.[k]??0
+// Pro Unterlaufkaliber ein gemeinsamer Vorrat. Die alten Felder werden
+// bei der nächsten Buchung zusammengeführt, ohne nachzufüllen.
+export const summeUnterlauf=bestand=>Object.values(bestand??{}).reduce((n,v)=>n+v,0)
+export const unterVorrat=(w,g)=>summeUnterlauf(w.underStock?.[fach(g)])
+function buchen(bestand,delta){
+ const n=summeUnterlauf(bestand)+delta
+ for(const key in bestand)bestand[key]=key==='normal'?n:0
+}
 export const ausgabe=(übung=false)=>({
  gel:{normal:übung?96:48},
- granaten:übung?{normal:3,flash:3,gas:3,fire:3}:{normal:2,flash:1,gas:1,fire:1},
- schrot:übung?{normal:12,slug:6,dragon:6,explosive:6}:{normal:8,slug:2,dragon:2,explosive:2}
+ granaten:{normal:übung?12:5,flash:0,gas:0,fire:0},
+ schrot:{normal:übung?30:14,slug:0,dragon:0,explosive:0}
 })
 export const neuesModul=()=>({active:false,rounds:[],selected:'normal',spent:false,pump:null,ready:0})
 export function unterStatus(w,g=w.slots[w.slot]){
@@ -38,12 +45,12 @@ export function unterPlan(g,gun,w){
   return {}
  }
  const stock=w&&structuredClone(w.underStock)
- if(g.under&&stock)for(const k of g.under.rounds)stock[fach(g)][k]++
+ if(g.under&&stock)buchen(stock[fach(g)],g.under.rounds.length)
  delete gun.under
  if(modul(gun)){
   gun.under=neuesModul()
-  if(gun.support==='werfer'&&stock?.granaten.normal>0){
-   stock.granaten.normal--
+  if(gun.support==='werfer'&&summeUnterlauf(stock?.granaten)){
+   buchen(stock.granaten,-1)
    gun.under.rounds.push('normal')
   }
   if(gun.support==='flamme'&&stock?.gel.normal>0){
@@ -57,11 +64,11 @@ export function unterPlan(g,gun,w){
 export function übungsVorrat(w){
  const g=w.slots[w.slot]
  if(!g.under||w.reload||w.install)return
- const k=g.under.selected,f=fach(g)
- if(unterVorrat(w,g,k)||g.under.rounds.includes(k))return
+ const f=fach(g)
+ if(unterVorrat(w,g)||g.under.rounds.length)return
  const gebunden=[...w.slots,...Object.values(w.rack||{})].reduce((n,q)=>
-  n+(q?.under&&fach(q)===f?q.under.rounds.filter(v=>v===k).length:0),0)
- w.underStock[f][k]=Math.max(0,ausgabe(true)[f][k]-gebunden)
+  n+(q?.under&&fach(q)===f?q.under.rounds.length:0),0)
+ buchen(w.underStock[f],Math.max(0,summeUnterlauf(ausgabe(true)[f])-gebunden))
 }
 // Eine unterbrochene Pumpe wird erst mit der wieder verfügbaren Hand fortgesetzt.
 // Die bereits ausgeworfene Hülse bleibt ausgeworfen.
@@ -100,7 +107,8 @@ export function ladeUnterlauf(w,g,t){
  const swap=!wasEmpty&&(g.support==='repetier'?old[0]!==load:old.some(k=>k!==load))
  const cap=unterKapazität[g.support],einzeln=g.support==='repetier'
  const platz=swap&&!einzeln?cap:Math.max(+swap,cap-old.length)
- const count=Math.min(platz,unterVorrat(w,g,load))
+ const frei=unterVorrat(w,g)
+ const count=einzeln?Math.max(+swap,Math.min(platz,frei)):Math.min(platz,frei+(swap?old.length:0))
  if(!count)return
  const marks=[]
  let duration
@@ -134,9 +142,10 @@ export function unterLaden(w,g,t,emit){
   if(action==='underInsert'||action==='underMag'){
    const n=action==='underMag'?r.count:1
    const list=u.rounds
-   if(r.swap&&g.support!=='repetier')while(list.length)stock[list.shift()]++
-   if(list.length===unterKapazität[g.support])stock[list.shift()]++
-   stock[r.load]-=n
+   const vorher=list.length
+   if(r.swap&&g.support!=='repetier')list.length=0
+   else if(list.length===unterKapazität[g.support]||!summeUnterlauf(stock))list.shift()
+   buchen(stock,vorher-list.length-n)
    list.unshift(...Array(n).fill(r.load))
    r.inserted+=n
   }

@@ -43,9 +43,8 @@ function ladeprobe(w,art){
  entladen(w)
  // Auch Einzelpatronen, Gurte, Röhren und beide Hände brauchen die
  // volle Menge der gewählten Sorte. Nur die Vorführkopie ergänzen.
- const bedarf=new Map()
- for(const k of vorfuehrladung(g,n))bedarf.set(k,(bedarf.get(k)||0)+(g.akimbo?2:1))
- for(const [k,anzahl] of bedarf)addReserve(g,k,Math.max(0,anzahl-reserveOf(g,k)))
+ const bedarf=n*(g.akimbo?2:1)
+ addReserve(g,g.selected,Math.max(0,bedarf-reserveOf(g)))
  if(!wechselwahl(g)&&!(g.id==='garand'&&art==='teil'))return
  if(art==='leer')return
  // Eine halbe Füllung aus der gewählten Sorte. Bei gekoppelten Kästen
