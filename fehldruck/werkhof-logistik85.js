@@ -1,6 +1,7 @@
-import {bezirke84,imBesitz,ausbau86,kosten86,hafen87} from './werkhof-felder85.js'
-import {bauPause,bauplan,deckungNeu,module82,preisService,ziele86} from './werkhof-basis82.js'
-import {vorrat86,nachfuehren86} from './werkhof-posten86.js'
+import {bezirke84,revier85,imBesitz,ausbau86,kosten86,hafen87} from './werkhof-felder85.js'
+import {neupreis} from './werkhof-posten84.js'
+import {bauPause,deckungNeu,module82,preisService} from './werkhof-basis82.js'
+import {vorrat86} from './werkhof-posten86.js'
 import {aktiv85} from './werkhof-posten85.js'
 import {buche,credits} from './werkhof-kasse.js'
 import {sound} from './space.js'
@@ -89,53 +90,23 @@ export function nachschub85(h,emit){
  q.ausfuehren();sound(emit,'hofDepot85')
  return q.summe
 }
-export const vorlage85=(h,id)=>(h.versorgung.bauten||[]).filter(b=>b.revier85===id)
- .map(({x,y,z,art,grundwinkel=0,stufe86,prio86})=>({x,y,z,art,yaw:grundwinkel,stufe86,prio86}))
-// Der Entwurf nutzt Kopien, auch wenn vorhandene Posten aufgerüstet werden.
-// Bereits gekaufte Teile werden weder ersetzt noch kostenlos aufgefüllt.
-export function entwurf85(s,id,daten,anwenden=false,emit=()=>{}){
- const h=s.hof,v=h.versorgung,liste=(v.bauten||[]).map(b=>({...b}))
- const sperre=text=>({ok:false,text})
+// Auch alte Baupläne liefern nur eine Materialliste. Die Stufe kommt aus
+// dem laufenden Einsatz, der Standort aus dem Fadenkreuz vor Ort.
+export const vorlage85=(h,id)=>(h.versorgung.bauten||[]).filter(b=>b.revier85===id).map(({art,x,y,z,grundwinkel=0})=>({art,x,y,z,yaw:grundwinkel}))
+export function entwurf85(s,id,daten){
+ const h=s.hof,sperre=text=>({ok:false,text})
  if(!bauPause(s))return sperre('In der Baupause am Boden verfügbar')
  if(!Array.isArray(daten)||!daten.length||daten.length>(id===undefined?128:64))return sperre('Kein Bauplan')
  if(id!==undefined&&(!bezirke84[id]||!imBesitz(h,bezirke84[id])))return sperre('Zuerst das Relais sichern')
- const probe={...s,hof:{...h,versorgung:{...v,bauten:liste}}}
+ const bestand=vorlage85(h,id),arten=new Set()
  let preis=0,n=0
- function vormerken(plan){preis+=plan.preis;probe.hof.geld-=plan.preis}
  for(const p of daten){
-  if(!p||!Object.hasOwn(module82,p.art)||![0,Math.PI/2,-Math.PI/2,Math.PI].includes(p.yaw)||
-   ![1,2,3].includes(p.stufe86??1)||p.prio86!==undefined&&(!nachfuehren86.has(p.art)||!ziele86.includes(p.prio86)||module82[p.art].dach&&p.prio86==='luft')||
-   !Number.isInteger(p.x)||!Number.isInteger(p.z)||!Number.isFinite(p.y))return sperre('Ungültiger Bauplan')
-  let b=liste.find(b=>b.revier85===id&&b.art===p.art&&b.x===p.x&&b.y===p.y&&b.z===p.z&&(b.grundwinkel||0)===p.yaw)
-  let neu=!b
-  if(!b){
-   const plan=bauplan(probe,p.art,p)
-   if(plan.sperre)return sperre(plan.sperre)
-   if(!plan.teil||plan.teil.revier85!==id)return sperre('Anderes Baufeld')
-   b=plan.teil;liste.push(b);vormerken(plan)
-  }
-  while((b.stufe86||1)<(p.stufe86||1)){
-   const plan=bauplan(probe,'upgrade',b)
-   if(plan.sperre)return sperre(plan.sperre)
-   Object.assign(b,plan.teil);vormerken(plan);neu=true
-  }
-  if(neu||p.prio86!==b.prio86){
-   n++
-   if(p.prio86)b.prio86=p.prio86
-   else delete b.prio86
-  }
+  if(typeof p?.art!=='string'||!Object.hasOwn(module82,p.art)||revier85(p)!==id)return sperre('Ungültiger Bauplan')
+  const i=bestand.findIndex(b=>b.art===p.art)
+  if(i>=0){bestand.splice(i,1);continue}
+  preis+=neupreis(h,module82[p.art]);n++
+  arten.add(p.art)
  }
- if(!n)return sperre('Bauplan steht bereits')
- if(anwenden){
-  if(preis&&!buche(h,-preis,'Bauplan · '+n+' Posten','abwehr',null,id))return sperre('Guthaben reicht nicht')
-  // Erst nach erfolgreicher Prüfung die Werte zurückschreiben. Fahrzeugbesatzungen,
-  // Gruppen und die Geschützansicht verweisen direkt auf vorhandene Posten.
-  for(const [i,b] of (v.bauten||[]).entries()){
-   if(liste[i].prio86===undefined)delete b.prio86
-   liste[i]=Object.assign(b,liste[i])
-  }
-  v.bauten=liste;deckungNeu(h);h.bauNr=(h.bauNr||0)+1
-  h.montage83={ab:h.zeit};sound(emit,'hofFeld85')
- }
- return {ok:true,preis,text:n+' Posten · '+credits(preis)}
+ if(!n)return sperre('Alle Modelle vorhanden')
+ return {ok:true,arten:[...arten],preis,text:n+' fehlen · '+credits(preis)+' · vor Ort platzieren'}
 }

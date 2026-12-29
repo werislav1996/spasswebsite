@@ -6,11 +6,15 @@
 
 **Deine ersten Schritte** · Öffne mit **L** die Karte und wähle **Leitstelle**. Unter **Truppen** stellst du deine erste Gruppe zusammen. Unter **Posten** kannst du Geschütze gemeinsam auffüllen, bis Stufe 3 ausbauen und mit zwei Eckpunkten auf der Karte auswählen. Unter **Versorgung** legst du einen Betrag fest, den die Automatik für den nächsten Kauf freilässt. Die Bilanz trennt Einnahmen, Ausgaben und Reparaturkosten.
 
-In der Bauansicht legst du mit **☆** bis zu sechs Schnellzugriffe an. Weitere Favoriten findest du im Filter. Aktiviere **Mit jedem Kartenklick bauen**, um mehrere gleiche Posten hintereinander zu setzen. Die Pfeiltasten bewegen nur die Vorschau. Beim Schliessen der Karte endet der Serienbau.
+**Bauen aus der Ego-Perspektive** · Drücke **O** oder öffne **L → Bauen**. Die 103 Modelle sind nach Aufgaben gruppiert und innerhalb jeder Kategorie nach HQ-Freigabe und Preis sortiert. Die Suche durchsucht alle Kategorien. Mit **☆** speicherst du Favoriten. Unter **Freigeschaltet** siehst du nur Modelle, für die deine HQ-Stufe ausreicht.
+
+Wähle **Im Spiel platzieren** und ziele vor Ort auf eine freie Stelle. **R** dreht die Vorschau, **Feuer** baut und **F** bricht kostenlos ab. **Mehrfach platzieren** hält die Vorschau für den nächsten Bau offen. Auf dem Controller verwendest du **X**, **RT** und **A**, auf Touch **Nachladen**, **Feuer** und **Aktion**. Die Karte dient weiter der Übersicht und der Befehlsausgabe.
+
+**Modell aufrüsten** · Wähle im Baumenü das Modell und drücke **Alle auf Stufe 2** oder **Alle auf Stufe 3**. Du bezahlst die Stufe einmal im laufenden Einsatz. Sie gilt sofort für alle Exemplare dieses Modells am HQ und in den Bezirken sowie für alle späteren Nachkäufe. Eine erworbene Stufe bleibt auch nach dem Verkauf des letzten Exemplars erhalten. Bei älteren Spielständen übernimmt jedes Modell die höchste bereits gekaufte Stufe.
 
 ### Dachgeschütze
 
-Am Waffenschrank mit **F → Dachgeschütze** oder direkt mit **L → Dachgeschütze** kaufen. Für die erste Welle sind **Tacker → N → Aufstellen** eine gute Wahl. Der Tacker kostet 750 Cr, der Aktenwolf 950 Cr. Mit höherem HQ kommen Durchschlag, Kleisterwerfer, Rotationspresse, Kurzschluss und Feierabend dazu. Vier der sechs Sockel können gleichzeitig feuern.
+Mit **O → Dachgeschütze**, **F → Dachgeschütze** am Waffenschrank oder **L → Dachgeschütze** kommst du direkt zur Auswahl. Für die erste Welle wählst du **Tacker → Im Spiel platzieren**. Gehe auf dem Dach zum markierten Nordplatz, ziele auf **N** und bestätige mit **Feuer**. Der Tacker kostet 750 Cr, der Aktenwolf 950 Cr. Mit höherem HQ kommen Durchschlag, Kleisterwerfer, Rotationspresse, Kurzschluss und Feierabend dazu. Vier der sechs Sockel können gleichzeitig feuern.
 
 Die Automatik verfolgt sichtbare Ziele unten im Hof. Während einer Welle übernimmst du ein Geschütz direkt am Sockel mit **F** oder über **L → Leitstelle → Posten → Übernehmen**. Mit der Maus zielen, links schiessen, mit **F** zurückgeben. Am Controller nutzt du **A**, rechten Stick und **RT**, auf Touch die Aktionstaste, Wischen und Feuer. Die Figur bleibt am Ausgangsort verwundbar. Die übrigen Geschütze feuern selbstständig weiter.
 
@@ -22,7 +26,7 @@ Die Automatik verfolgt sichtbare Ziele unten im Hof. Während einer Welle übern
 
 **F → Munition** am Waffenschrank füllt alle fehlenden Reserven mit einem Kauf auf. Auf der Taste steht der Gesamtpreis. Die Sorten einer Waffe greifen auf dieselbe Reserve zu. Du behältst die gewählte Sorte und alle geladenen Patronen. Die gemeinsame Unterlaufmunition wird je Kaliber einmal berechnet. Handgranaten kaufst du unter **Sprengmittel**. Unter **Versorgung → Verteidigung** kannst du alle aktiven Posten und Türgeschütze auf einmal versorgen.
 
-**L → Leitstelle → Posten** gruppiert die Abwehr nach Dachgeschützen, Geschützen, Flugabwehr, Deckung, Versorgung, Aufklärung, Fahrzeugen und Fallen. Kombiniere Gebiet, Gruppe, Typ und Zustand. Mit **Auffüllen** oder **Aufrüsten** bearbeitest du die gefilterten Posten gemeinsam. Der Knopf zeigt Stückzahl und Gesamtpreis. Aufrüsten erhöht die Stufe um eins und behält den bisherigen Fehlbestand bei. Sind zu wenig Credits verfügbar, bleibt die ganze Auswahl unverändert. Mit **Ziel für die Auswahl** setzt du den Zielvorrang gemeinsam.
+**L → Leitstelle → Posten** filtert nach Gebiet, Gruppe, Typ und Zustand. **Auffüllen** und **Ziel für die Auswahl** betreffen die gewählten Posten. Bei **Aufrüsten** und **Stufe 3** bestimmt der Filter, welche Modelle du verbesserst. Auch Exemplare ausserhalb des Filters erhalten die neue Modellstufe. Der Knopf zeigt Modellanzahl und Gesamtpreis. Der Fehlbestand bleibt erhalten. Reichen die Credits nicht aus, bleibt die gesamte Auswahl unverändert.
 
 Unter **Sichtfeld** siehst du die horizontale Sichtlinie des ausgewählten Geschützes bis zu Hindernissen. Für Versorgungsgeräte zeigt die Karte den Einsatzradius. Die tatsächliche Flugbahn kann bei erhöhten Zielen und indirektem Feuer abweichen. Unter **Versorgung** stehen der bisherige Saldo pro Gebiet und die Kosten, die die Automatik beim aktuellen Bestand abrechnen würde.
 
@@ -89,7 +93,7 @@ Beide Transporthelikopter teilen sich sechs zusätzliche Soldaten. Beim Absetzen
 
 Vor Welle 1 hast du 30 Sekunden. **Zwischen zwei Wellen bleiben 90 Sekunden**, auch bei schnellen Angriffen und nach dem Laden einer gesicherten Pause. Mit **H** startest du früher. Für 250 Cr kannst du die Bauzeit einmal um 30 Sekunden verlängern. Der offene Shop hält den Countdown an.
 
-Unter **L → Leitstelle** siehst du den aktuellen Kontostand, die Bilanz der laufenden Welle und die Lage an allen vier Relais. Wähle nach der Einnahme eines Bezirks **Bauen**, um direkt zu seinem Baufeld zu springen. Die gelben Wege zeigen die möglichen Anmarschrouten. Das blaue **UG** markiert den Ausstieg aus dem Versorgungsgang.
+Unter **L → Leitstelle** siehst du den aktuellen Kontostand, die Bilanz der laufenden Welle und die Lage an allen vier Relais. Mit **Ansehen** öffnest du die Detailkarte eines gesicherten Bezirks. Zum Bauen gehst du selbst dorthin. Die gelben Wege zeigen die möglichen Anmarschrouten. Das blaue **UG** markiert den Ausstieg aus dem Versorgungsgang.
 
 ### Hauptquartier
 
@@ -134,7 +138,7 @@ Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m gross
 | 17 · Strategisches Oberkommando | 245’000 Cr | 135’000 | 112 | 11 | Nach Welle 175. Heliport auf 36,26 m, zweites Pult und Munitionslift |
 | 18 · Zentralfestung | 320’000 Cr | 180’000 | 128 | 11 | Nach Welle 200. Panoramadeck auf 40,26 m mit vier Oerlikon-Geschützen |
 
-Der Expresslift erreicht im Vollausbau zwölf Haltestellen. Über **Weitere Etagen** wählst du die sechs oberen Bauebenen. Die Fahrzeughalle versorgt beschädigte HQ-Fahrzeuge. Der Munitionslift beliefert bis zu acht Geschütze gleichzeitig. Mit HQ 18 verkürzt sich das Intervall von sieben auf drei Sekunden. An jedem der vier Dachgeschütze kannst du während der Welle mit **F** selbst zielen und feuern.
+Der Expresslift erreicht im Vollausbau zwölf Haltestellen. Über **Weitere Etagen** siehst du die sechs oberen Ebenen auf der Karte. Die Fahrzeughalle versorgt beschädigte HQ-Fahrzeuge. Der Munitionslift beliefert bis zu acht Geschütze gleichzeitig. Mit HQ 18 verkürzt sich das Intervall von sieben auf drei Sekunden. An jedem der vier Dachgeschütze kannst du während der Welle mit **F** selbst zielen und feuern.
 
 Ab **HQ 11** findest du unter **L → Leitstelle → Hausschutz** zwei Kellertore mit je 320 Halt und zehn Panzerläden. Kopple die Läden an die Tore oder steuere sie einzeln. Der Suchscheinwerfer kann suchen, eine Richtung halten oder ausgeschaltet werden. Die vier Plattformen lassen sich einzeln einfahren. Im Keller gibt es einen Munitionsraum für bis zu zwei Reservemagazine der aktiven Waffe pro Welle. Ein Lastenaufzug ergänzt die bestehenden Zugänge.
 
@@ -154,7 +158,7 @@ Die Poller fahren zu jeder Welle wieder aus. Pioniere räumen sie dreimal so sch
 
 ### Verteidigungen bauen
 
-Mit **L → Bauen** wählst du in der Vorbereitung oder Wellenpause eine Etage, einen Posten und einen Standort. Die Vorschau zeigt Preis, Reichweite und gesperrte Stellen. Im **Ego-Bau** drehst du mit **R**, setzt mit **Feuer** und verlässt die Vorschau mit **F**. Das schwere M2 bedienst du vor Ort mit **F**. Mit derselben Taste steigst du wieder aus.
+Öffne das Baumenü in der Vorbereitung oder Wellenpause mit **O**. Die Vorschau folgt deinem Blick auf deiner aktuellen Etage. Türkis zeigt einen freien Platz, Rot eine Sperre. Der Hinweis im Bild nennt den Grund. Die Baukosten werden erst beim Setzen mit **Feuer** abgezogen. Das schwere M2 bedienst du vor Ort mit **F**. Mit derselben Taste steigst du wieder aus.
 
 | Aufgabe | Posten und Kaufpreis in Cr |
 | --- | --- |
@@ -239,7 +243,7 @@ Die zwölf neuen Geschütze, Artillerie- und Fahrzeugtypen für Bodenziele lasse
 
 **L → Leitstelle → Posten** filtert alle 103 Typen nach Gebiet und Bauart. Der Bestand zeigt Position, Vorrat, Treffer und Abschüsse. Stufe 2 kostet 50 %, Stufe 3 kostet 80 % des Grundpreises. Pro Aufrüstung wächst die Kapazität um 25 % des Ausgangswerts, der Halt von Deckungen um 32 %. Bei geeigneten Posten wählst du als Zielvorrang automatisch, nah, stark, Spezialisten oder Luftziele. Die Fernsteuerung lässt deinen Körper am Standort zurück.
 
-Drehe, versetze oder versorge gebaute Posten auf der Karte. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
+Für **Drehen**, **Versetzen**, **Auffüllen** und **Verkaufen** öffnest du **O → Werkzeuge**. Ziele auf den Posten und bestätige mit **Feuer**. Zum Versetzen bestätigst du danach ebenfalls mit **Feuer** den neuen Platz im selben Gebiet. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
 
 ### Einsatzkarte und Aussenaufträge
 
@@ -259,7 +263,7 @@ Jedes Relais startet mit vier Plätzen. Erweiterungen kosten nacheinander 1’95
 
 | Stufe | Ausbaukosten | Plätze | Wachen | Funktion |
 | --- | ---: | ---: | ---: | --- |
-| 8 · Fahrzeugstützpunkt | 42’000 Cr | 40 | 4 | Fahrzeuge unter **Leitstelle → Versorgung** bestellen |
+| 8 · Fahrzeugstützpunkt | 42’000 Cr | 40 | 4 | Fahrzeuge vor Ort über **Leitstelle → Versorgung** auswählen und mit **Feuer** platzieren |
 | 9 · Luftstützpunkt | 64’000 Cr | 48 | 5 | Lokale Vorräte automatisch verteilen und Luftwache starten |
 | 10 · Selbständige Militärbasis | 96’000 Cr | 64 | 6 | Bei Verlust einmal je Welle drei Soldaten zur Rückeroberung schicken |
 
@@ -274,7 +278,7 @@ Jedes Gebiet und das HQ lagern bis zu 60 Einheiten Munition und 60 Einheiten Mat
 
 Ab Stufe 2 erhältst du im Norden und Süden automatisch Munition für Feldposten und im Westen Reparaturen für Deckungen. Unter **Versorgung** stellst du den bezahlten Nachschub ein. Ein Gesamtlimit von 250 bis 5’000 Cr gilt für alle Standorte zusammen. Die Automatik ist anfangs aus. Lokale Limits und die Wahl zwischen niedrigen Beständen, Munition und Reparatur bestimmen die Reihenfolge. Das verfügbare Budget kann auch für Teilfüllungen reichen. Die Sofortwartung kostet extra.
 
-Unter **Übersicht** kannst du pro Gebiet drei benannte Baupläne im Browser speichern. **Ergänzen** prüft die Kosten und Standorte aller fehlenden Teile und Stufen vor der Abbuchung. Vorhandene Teile behalten ihre Vorräte. Alte Baupläne stehen im ersten Fach. Gesicherte Pausen übernehmen die früheren Acht-Platz-Erweiterungen als Stufe 2. Durch neue Bauten versperrte Altpositionen weichen nach Möglichkeit innerhalb desselben Baufelds aus.
+Unter **Übersicht** kannst du pro Gebiet drei benannte Baupläne im Browser speichern. **Im Baumenü** zeigt alle Modelle, die im gewählten Gebiet noch fehlen. Die Kosten sind eine Vorschau. Gehe zum gewünschten Standort und setze die Posten selbst. Die Stufen stammen aus dem laufenden Einsatz. Alte Baupläne stehen im ersten Fach. Gesicherte Pausen übernehmen die früheren Acht-Platz-Erweiterungen als Stufe 2. Durch neue Bauten versperrte Altpositionen weichen nach Möglichkeit innerhalb desselben Baufelds aus.
 
 Neben den vier Versorgungsschächten führt ein Schacht vom Bahnhof ins Kanalnetz. Mit **F** steigst du auf oder ab. Im Westen des HQ-Kellers liegen die Zugänge zu Depot und Hafen, im Osten zum Kabelkanal. Die neue Kanalisation hat zwei Abzweige und einen Bunker. Insgesamt 20 Leitern führen auf die Dächer. Zum erweiterten Stadtgebiet gehören Feuerwache mit Schlauchturm, Polizeiwache mit Zelle, Direktion, Parkhaus, Lager, Bahnhof, Umspannwerk, Terminal und Tankstelle mit Kiosk.
 
@@ -648,7 +652,7 @@ Für eine einzelne Spezialwelle läuft beispielsweise `node tests/werkhof-gefech
 
 | Teil | Überprüfung |
 | --- | --- |
-| 8.7a | Baupläne mit unveränderter Stufe und neuem Zielvorrang, Strompuffer, gleichzeitige Alarme |
+| 8.7a | Baupläne ohne automatische Änderung von Stufe oder Zielvorrang, Strompuffer, gleichzeitige Alarme |
 | 8.7b | Stadt, Dachwege, Schächte, Spawn-Sichtlinien und neue Kartengrenzen |
 | 8.7c | HQ 13–15, Stromkreise, Liftstationen, Reserve und Dachgeschütze |
 | 8.7d | Sieben Bezirksstufen, Konvois, Gegenfeuer und Wiederaufnahme |

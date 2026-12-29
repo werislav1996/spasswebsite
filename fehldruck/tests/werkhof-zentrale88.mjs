@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {bau,dt,still} from './werkhof-abwehr-hilfen.mjs'
 import {focus,step} from '../mission.js'
 import {starten,hofSchritt} from '../werkhof.js'
+import {startEgo83,bauEingabe83} from '../werkhof-ego83.js'
 import {ausfahrt88,haustechnik88} from '../werkhof-festung88.js'
 import {etagen87,aufbau88,helipad88,pult88,sani88,karte88,halle88} from '../werkhof-hqbau84.js'
 import {schalte87} from '../werkhof-festung87.js'
@@ -46,9 +47,21 @@ for(const i of [9,10,11])assert(schalte87(s,'strom',i,null,emit))
 assert(gueltigHQ84(h))
 assert.deepEqual(etagenlage([{...sani88},helipad88,{x:-4,y:40.26,z:8}]).deck87,[0,0,0,1,1,1])
 assert(starten(s));h.lauf=h.plan.menge;hofSchritt(s,dt,emit);s.mode='paused'
-assert(!ausfahrt88(s,'leopard',emit).sperre)
-assert(!ausfahrt88(s,'abrams',emit).sperre)
-assert(ausfahrt88(s,'bradley',emit).sperre)
+assert(ausfahrt88(s,'leopard').sperre)
+for(const art of ['leopard','abrams']){
+ platz(halle88)
+ const plan=ausfahrt88(s,art)
+ assert(!plan.sperre,plan.sperre)
+ const vorher=h.geld
+ Object.assign(s.p,{x:plan.teil.x,z:20,yaw:0,pitch:-.5})
+ assert(startEgo83(s,art,Math.PI,false,plan.teil))
+ assert.equal(h.geld,vorher)
+ s.mode='play'
+ bauEingabe83(s,{pressed:true},dt,emit)
+ s.mode='paused'
+ assert.equal(h.geld,vorher-plan.preis)
+}
+assert(ausfahrt88(s,'bradley').sperre)
 assert.equal(h.versorgung.bauten.length,2)
 for(const {y} of aufbau88)assert(bauen(s,'sack',{x:-5,y,z:y===32.26?12:1}),'Platzierung auf '+y)
 assert(!gueltigeBasis(h.versorgung,135000))

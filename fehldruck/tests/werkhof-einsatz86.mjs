@@ -9,6 +9,7 @@ import {vorrat86} from '../werkhof-posten86.js'
 import {station} from '../werkhof-handel.js'
 import {felddienst86} from '../werkhof-felddienst86.js'
 import {ausbau86,kapazitaet85,ertrag86,rabatt86,haeuser86,restzeit86} from '../werkhof-felder85.js'
+import {modellAusbau} from '../werkhof-sammel87.js'
 import {erweitern85,bauzeit85,nachschub85,entwurf85,vorlage85,lokal86,ortService86} from '../werkhof-logistik85.js'
 import {buche} from '../werkhof-kasse.js'
 import {sichern,auspacken} from '../werkhof-stand.js'
@@ -78,14 +79,16 @@ function vier(s){
  const p={x:0,y:0,z:-5}
  assert.equal(bauplan(s,'wache',p).preis,480)
  assert(bauen(s,'wache',p))
- assert(bauen(s,'upgrade',p))
+ assert(modellAusbau(s,['wache'],false,emit).ok)
  v.bauten[0].prio86='stark'
  const plan=vorlage85(h)
  assert(bauen(s,'verkauf',p))
- assert(entwurf85(s,undefined,plan,true,emit).ok)
+ assert(entwurf85(s,undefined,plan).ok)
+ assert.equal(v.bauten.length,0)
+ assert(bauen(s,'wache',p))
  assert.equal(v.bauten[0].stufe86,2)
- assert.equal(v.bauten[0].prio86,'stark')
- assert(!entwurf85(s,undefined,[{...plan[0],prio86:'ungültig'}]).ok)
+ assert.equal(v.bauten[0].prio86,undefined)
+ assert(!entwurf85(s,undefined,[{art:'ungültig'}]).ok)
  assert.equal(v.bauten[0].rest,45)
  lokal86(h)[0]={limit:500,rang:'munition'}
  v.verteilung86=1;h.feldAus86=true
@@ -101,6 +104,7 @@ function vier(s){
  delete alt.baujahr86;delete alt.versorgung.fest86;delete alt.versorgung.verteilung86
  const b=alt.versorgung.bauten[0]
  Object.assign(b,{x:q.x,z:q.z,revier85:0,rest:36})
+ delete alt.versorgung.modellstufen
  delete b.prio86;delete b.stufe86;delete b.kauf86
  const u=auspacken(JSON.stringify({...JSON.parse(stand86),hof:alt}))
  assert(u&&ausbau86(u.hof.versorgung,0)===2)

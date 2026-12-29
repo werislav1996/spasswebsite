@@ -2,11 +2,12 @@ import {etagen87,dach87,schotten87} from './werkhof-hqbau84.js'
 import {leitstelle85} from './werkhof-zitadelle84.js'
 import {schalte87,kreisAn87,geschuetz87,richtungen87,zielarten87} from './werkhof-festung87.js'
 import {module82} from './werkhof-basis82.js'
+import {startEgo83} from './werkhof-ego83.js'
 import {ausfahrt88} from './werkhof-festung88.js'
 import {credits} from './werkhof-kasse.js'
 import {strom86} from './werkhof-posten86.js'
 
-export function installFest87(p,state,emit,antwort){
+export function installFest87(p,state,emit,antwort,schliessen){
  const block=document.createElement('details')
  const opt=(k,v)=>'<option value="'+k+'">'+v+'</option>'
  block.className='schaltfeld86'
@@ -36,8 +37,9 @@ export function installFest87(p,state,emit,antwort){
  el('Tor').onclick=()=>antwort(leitstelle85(state(),schott.value,emit).text)
  el('Typ').onchange=()=>refresh(state())
  el('Start').onclick=()=>{
-  const q=ausfahrt88(state(),el('Typ').value,emit)
-  antwort(q.sperre||q.text+' · Garage Süd · −'+credits(q.preis))
+  const q=ausfahrt88(state(),el('Typ').value)
+  if(!q.sperre&&startEgo83(state(),q.teil.art,Math.PI,false,q.teil))schliessen()
+  else antwort(q.sperre||'Zuerst aussteigen')
  }
  function refresh(s){
   const h=s.hof,q=h.quartier84,id=+turm.value,b=h.batterie87?.[id]
@@ -46,7 +48,7 @@ export function installFest87(p,state,emit,antwort){
   if(h.maxHp>=100000){
    const plan=ausfahrt88(s,el('Typ').value)
    el('Start').disabled=!!plan.sperre
-   el('Start').textContent=plan.sperre||'Garage Süd · '+credits(plan.preis)
+   el('Start').textContent=plan.sperre||'Vor Ort platzieren · '+credits(plan.preis)
   }
   el('Netz').disabled=h.maxHp<55000
   if(etagen87[+ebene.value].y>dach87(h))ebene.value='0'

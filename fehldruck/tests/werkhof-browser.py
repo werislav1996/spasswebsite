@@ -329,7 +329,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 p.select_option('#hofTyp86','zwilling')
                 assert p.locator('#hofListe86 .posten86').count()==1
                 p.locator('#hofListe86 select').select_option('stark')
-                p.locator('#hofListe86 button').last.click()
+                click('hofUpgrade87')
                 assert p.evaluate("zustand().hof.versorgung.bauten[1].stufe86===2 && zustand().hof.versorgung.bauten[1].prio86==='stark'")
                 p.select_option('#hofOrt86','')
                 p.select_option('#hofTyp86','')
@@ -410,22 +410,28 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                     if w==390:
                         shot('Leitstelle-Mobil')
                 p.locator('[data-ort="0"]').click()
-                p.select_option('#hofWerkzeug select','beobachter')
                 assert p.input_value('#hofGebiet85')=='0'
                 karte=p.locator('#hofKarte80 canvas')
-                click('hofSerie88')
                 vorher=p.evaluate('zustand().hof.geld')
-                for _ in range(5):
-                    karte.press('ArrowRight')
-                assert p.is_disabled('#hofAufstellen')  # Zufahrt zum Nordtor
-                karte.press('ArrowLeft')
-                assert p.is_enabled('#hofAufstellen')
+                karte.click()
                 assert p.evaluate('zustand().hof.geld')==vorher
-                box=karte.bounding_box()
-                f=karte.evaluate('(c)=>4*Math.min(c.clientWidth/338,c.clientHeight/290)')
-                karte.click(position={'x':box['width']/2+4*f, 'y':box['height']/2})
+                assert not p.locator('#hofAufstellen').count()
+                click('hofBauen')
+                p.locator('[data-gruppe="Aufklärung"]').click()
+                p.locator('[data-art="beobachter"]').click()
+                click('hofSerie88')
+                click('hofEgo83')
+                move(-6,-67)
+                p.evaluate("""()=>{
+                 const s=zustand()
+                 s.p.pitch=-.51
+                 for(const i of [{},{pressed:true},{use:true},{}])probe.step(s,i,1/120,probe.emit)
+                }""")
                 assert p.evaluate('zustand().hof.versorgung.bauten.length===1&&zustand().hof.versorgung.bauten[0].revier85===0')
                 assert p.evaluate('zustand().hof.geld')<vorher
+                press('l')
+                click('hofZoom81')
+                p.select_option('#hofGebiet85','0')
                 shot('Aussenposten')
                 click('hofKommando85')
                 p.select_option('#hofVorlage85','0')
@@ -673,7 +679,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 assert p.evaluate('!!zustand().hof.marke83 && zustand().hof.aussen83')
                 click('hofZoom81')
                 click('hofBauen')
-                p.select_option('#hofWerkzeug select','kamera')
+                p.locator('#hofSparten [data-gruppe="Aufklärung"]').click()
+                p.locator('#hofModelle [data-art="kamera"]').click()
                 click('hofEgo83')
                 wait('zustand().mode==="play"&&!!zustand().hof.ego83')
                 p.evaluate("""()=>{

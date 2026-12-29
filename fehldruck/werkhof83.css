@@ -118,8 +118,6 @@
 #hofPult85 .konto88 div:first-child b,#hofPult85 .konto88 div:last-child b{color:var(--mint)}
 #hofPult85 .konto88 div.negativ b{color:var(--warn)}
 #hofPult85 #hofAlles88{width:100%;margin-bottom:.45em;color:var(--mint);border-color:#679892}
-#hofSchnell88{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
-#hofKarte80 #hofSchnell88 button{flex:1 1 70px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
 #hofSaldo85{display:flex;align-items:baseline;flex-wrap:wrap;gap:.25rem .9rem}
 #hofSaldo85 span{white-space:nowrap}
 #hofSaldo85 span+span{font-size:.88em;color:var(--paper)}
@@ -133,8 +131,6 @@
 #hofKarte80 #hofDachBauen{margin-top:5px}
 #hofShop.waffenbank:has(#hofDachShop:not([hidden])) #quittung{position:static;max-width:none;text-align:left}
 #hofShop.waffenbank #quittung:empty{display:none}
-#hofSockel>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px}
-#hofKarte80 #hofSockel button[aria-pressed=true]{background:var(--mint);color:#122a2d}
 #hofPult85 .posten86 meter~button{display:block;width:100%;margin-top:5px;background:var(--mint);color:#162420}
 @media(max-width:760px){
  #hofShop .row:has(#hofDachShop:not([hidden])){flex-wrap:wrap;gap:4px}

@@ -7,8 +7,8 @@ import {current} from './weapons.js'
 import {status86,haeuser86,ausbau86,zentrum85,nutzen86} from './werkhof-felder85.js'
 import {install85} from './werkhof-leitstand85.js'
 import {aktiv85} from './werkhof-posten85.js'
-import {sockel,amDach,dachplatz} from './werkhof-dach.js'
-import {symbole87,bodenfeld} from './werkhof-karte87.js'
+import {sockel,amDach} from './werkhof-dach.js'
+import {symbole87} from './werkhof-karte87.js'
 import {aufzug87,bruecken87,tunnel87,schaechte87} from './werkhof-stadt87.js'
 import {kanal86,bahnhof86} from './werkhof-stadt86.js'
 import {trassen85,schaechte85} from './werkhof-trassen85.js'
@@ -168,7 +168,7 @@ function anmarsch(c,s,gross,nah,eng,seiten){
   c.closePath();c.fill();c.stroke();c.restore()
  }
 }
-function legende(c,s,nah,eng,{y,punkt}){
+function legende(c,s,nah,eng,{y}){
  const px=eng?8.8:5
  // Durchbrüche auch im Gesamtplan zeigen. Die niedrigen Brüstungen bleiben.
  for(const b of werkhof.bruch)if(!s.damage[b.damageId]?.level&&(!nah||b.y-b.h/2<y+2&&b.y+b.h/2>y)){
@@ -207,7 +207,7 @@ function legende(c,s,nah,eng,{y,punkt}){
   wort(c,'N ↑',0,-73,px+1,farbe.weiss)
   for(const [seite,{x,z,dx,dz}] of Object.entries(posten)){
    const u=x+5*dx,v=z+5*dz
-   if(!punkt||Math.abs(punkt.x-u)>3||Math.abs(punkt.z-v)>2)wort(c,seite,4*u,4*v,px,farbe.gelb)
+   wort(c,seite,4*u,4*v,px,farbe.gelb)
   }
   wort(c,'↑',-13,28,px+1,farbe.weiss);wort(c,'↑',13,28,px+1,farbe.weiss)
   linie(c,-116,122,-96,122,farbe.weiss,.75);wort(c,'5 m',-82,122,px,farbe.weiss)
@@ -234,7 +234,7 @@ function stellungen(c,v,nah){
   if(v.ladungen[seite])wort(c,'×',x,z,6,farbe.mint)
  }
 }
-function posten82(c,h,nah,{y,punkt,radius,frei}){
+function posten82(c,h,nah,{y}){
  const f=nah?zoom(y):1
  for(const w of h.wracks||[]){
   if(w.geborgen||h.zeit>=w.bis||nah&&stock(w.y)!==stock(y))continue
@@ -257,20 +257,6 @@ function posten82(c,h,nah,{y,punkt,radius,frei}){
   c.textAlign='center';c.textBaseline='middle'
   c.fillText(module82[b.art].zeichen,b.x,b.z)
  }
- if(!punkt||amDach(punkt)&&dachplatz(punkt))return
- const {x,z}=punkt,col=frei?farbe.mint:farbe.rot
- c.save()
- c.beginPath();c.arc(x,z,radius||.75,0,2*Math.PI)
- c.fillStyle=col+'1e';c.fill()
- c.setLineDash([4/f,3/f]);c.lineWidth=1/f;c.strokeStyle=col;c.stroke()
- c.restore()
- if(punkt.grundwinkel!=null&&['claymore','bunker','beobachter','nest'].includes(punkt.art)){
-  const a=punkt.grundwinkel-Math.PI/2,winkel=punkt.art==='claymore'?Math.PI/4:Math.PI/3
-  c.beginPath();c.moveTo(x,z);c.arc(x,z,radius,a-winkel,a+winkel);c.closePath()
-  c.fillStyle=col+'55';c.strokeStyle=col;c.lineWidth=1/f;c.fill();c.stroke()
- }
- marke(c,x,z,3/f,col)
- c.strokeStyle=col;c.lineWidth=1/f;c.strokeRect(x-6/f,z-6/f,12/f,12/f)
 }
 export function kontakte84(s,gegner,prefs){
  if(!prefs.gegner)return []
@@ -367,13 +353,10 @@ function symbole(canvas,grund,s,gegner,gross,nah=false,eng=false,seiten=null,bau
   }
   if(!nah)wort(c,'KRAN',85,70,5,farbe.mint)
   if(!y)for(const b of s.hof.blech83||[])wort(c,'▰',b.x,b.z,nah?2.6:5,'#d3c6aa')
-  if(bau.sockel){
-   if(amDach(bau.punkt)&&dachplatz(bau.punkt))bodenfeld(c,s,bau.punkt,true)
-   for(const q of sockel){
-    const an=dachplatz(bau.punkt)===q
-    marke(c,q.x,q.z,an?1.05:.79,an?farbe.gelb:'#316765')
-    wort(c,q.id,q.x,q.z-1.5,1.08,an?farbe.gelb:farbe.weiss)
-   }
+  if(bau.sockel)for(const q of sockel){
+   const besetzt=s.hof.versorgung.bauten?.some(b=>b.y===q.y&&Math.hypot(b.x-q.x,b.z-q.z)<2.3)
+   if(!besetzt)marke(c,q.x,q.z,.79,'#316765')
+   wort(c,q.id,q.x,q.z-1.5,1.08,besetzt?farbe.gelb:farbe.weiss)
   }
   posten82(c,s.hof,nah,bau)
  }
@@ -498,7 +481,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   stufe=h.maxHp
   grundNah={};grundKlein=grundGross=null
  }
- const bau=baukarte(dialog,state,breite,hoehe,v=>{nah=v;aktualisieren()},schliessen,emit)
+ const bau=baukarte(dialog,state,(v=nah)=>{nah=v;aktualisieren()},schliessen,emit,id=>pult.technik(id))
  const wahl88=kartenwahl88(dialog,state,breite,hoehe,aktualisieren,emit)
  const pult=install85(dialog,state,emit,aktualisieren,bau,schliessen,()=>{nah=false;bau.zurück()})
  function zeichnen(s,ziele){
@@ -570,6 +553,7 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
   const s=state()
   if(!s.hof||s.mode!=='play'||s.hof.shop||document.querySelector('dialog[open]'))return
   wechsel.pause()
+  bau.schliessen()
   weg87=null;nah=false;bau.zurück();pult.reset();seiten.clear()
   const tasten=el('#hofSeiten81')
   tasten.replaceChildren()
@@ -594,13 +578,16 @@ export function karte80(state,controls,wechsel,taste,emit=()=>{}){
  function schliessen(){
   if(!dialog.open)return
   state().hof.zielwahl83=false;delete state().hof.kartenwahl88;delete state().hof.feldwahl88
-  dialog.close();wechsel.resume()
+  bau.schliessen();dialog.close();wechsel.resume()
  }
  dialog.onkeydown=e=>{
   if(e.target.tagName==='INPUT'&&e.code!=='Escape'){e.stopPropagation();return}
   if(!['Escape','KeyL','KeyP'].includes(e.code))return
   e.preventDefault();e.stopPropagation()
-  if(!e.repeat)schliessen()
+  if(!e.repeat){
+   if(e.code==='Escape'&&bau.schliessen())return
+   schliessen()
+  }
  }
  dialog.oncancel=e=>{e.preventDefault();schliessen()}
  el('#hofKarteZu').onclick=schliessen

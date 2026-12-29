@@ -1,0 +1,96 @@
+/* Eigenes Baumenü. Die drei Spalten scrollen unabhängig, die Bestätigung bleibt erreichbar. */
+#hofKarte80.bauOffen[open]{display:block}
+#hofKarte80.bauOffen[open]>:not(#hofKatalog){display:none}
+#hofKatalog:not([hidden]){
+ display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;gap:12px;
+ font:600 15px/1.4 Text,sans-serif;--flaeche:#192f34;--hell:#bdd5d4
+}
+#hofKatalog .bauKopf{display:flex;align-items:center;gap:14px}
+#hofKatalog .bauKopf strong{color:var(--mint);font-size:1.2em}
+#hofKatalog .bauRaster{display:grid;grid-template-columns:18% minmax(0,1fr) 30%;min-height:0;gap:12px}
+#hofKatalog :is(#hofSparten,#hofModelle,#hofBaudetails){
+ overflow-y:auto;min-height:0;min-width:0;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#517572 transparent
+}
+#hofKatalog :is(button,input):focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#hofKatalog #hofSparten button{
+ display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;margin-bottom:4px;
+ padding:7px 10px;min-height:38px;text-align:left;font-size:17px
+}
+#hofSparten span{font:600 13px Text,sans-serif;opacity:.83}
+#hofKatalog #hofSparten button:not([aria-pressed=true]){background:var(--flaeche)}
+#hofKatalog .bauAuswahl,#hofKatalog #hofWerkzeug{display:grid;min-width:0;min-height:0;gap:10px;grid-template-rows:auto minmax(0,1fr)}
+#hofKatalog .bauSuche{min-width:0;display:flex;gap:10px;align-items:center}
+#hofKatalog #hofBausuche{width:0;flex:1 1 0;min-width:0;background:var(--flaeche);border:1px solid #517572;padding:9px;color:var(--paper);font:inherit}
+#hofBausuche::placeholder{color:var(--hell)}
+#hofKatalog label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.94em}
+#hofKatalog input[type=checkbox]{accent-color:var(--mint);width:17px;height:17px;flex:none}
+#hofModelle{display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#hofKatalog #hofModelle button{
+ background:var(--flaeche);color:var(--paper);text-align:left;padding:12px;min-width:0;
+ overflow-wrap:anywhere;white-space:normal;border:1px solid transparent;font:inherit;letter-spacing:0;text-transform:none
+}
+#hofKatalog #hofModelle button[aria-pressed=true]{border-color:var(--mint);background:#204145;box-shadow:inset 3px 0 var(--mint)}
+#hofKatalog #hofModelle strong{display:block;font:19px/1.1 Block;margin:0 0 8px}
+#hofKatalog #hofModelle span{display:block;font-size:.92em;color:var(--gold)}
+#hofKatalog #hofModelle .gesperrt :is(span,strong){color:#acbfc2}
+#hofKatalog #hofModelle p{grid-column:1/-1;color:var(--hell)}
+#hofKatalog #hofWerkzeug{background:var(--flaeche);grid-template-rows:minmax(0,1fr) auto;padding:13px;border-top:3px solid var(--mint)}
+#hofBaudetails>div{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#hofKatalog #hofStern87{font:24px/1 Text,sans-serif;color:var(--gold);background:#102327;padding:4px 8px}
+#hofKatalog #hofBaudetails h3{font:clamp(22px,3.7vh,31px)/1.1 Block;color:var(--mint);margin:5px 0 10px;overflow-wrap:anywhere}
+#hofBaudetails dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);margin:0 0 10px;font-variant-numeric:tabular-nums}
+#hofBaudetails :is(dt,dd){margin:0;padding:4px 0;border-bottom:1px solid #344c50}
+#hofBaudetails dd{text-align:right;color:var(--mint)}
+#hofBaudetails p{margin:.75em 0;color:var(--hell)}
+#hofBaudetails p:last-child{color:var(--paper)}
+#hofKatalog #hofModellAusbau,#hofKatalog #hofEgo83{width:100%;white-space:normal;text-align:center;font-size:18px;padding:8px 4px}
+#hofKatalog #hofModellAusbau{margin-bottom:7px;background:#3b4743;color:var(--gold);border:1px solid #897757}
+#hofKatalog #hofEgo83{background:var(--mint);margin-top:8px}
+#hofKatalog :is(#hofEgo83,#hofModellAusbau):disabled{background:#314349;color:#bbcdcd;border-color:transparent}
+@media(hover:hover){
+ #hofKatalog button:enabled:hover{filter:brightness(1.12)}
+}
+@media(max-height:570px),(max-width:840px){
+ #hofKatalog:not([hidden]){gap:6px;font-size:13px}
+ #hofKatalog .bauRaster{gap:6px;grid-template-columns:minmax(124px,18%) minmax(0,1fr) 31%}
+ #hofKatalog #hofSparten button{font-size:15px;padding:5px 6px;min-height:34px}
+ #hofKatalog #hofModelle button{padding:8px}
+ #hofKatalog #hofModelle strong{font-size:16px;margin-bottom:4px}
+ #hofKatalog #hofBausuche{padding:7px 5px}
+ #hofKatalog #hofWerkzeug{padding:7px;gap:6px}
+ #hofKatalog #hofBaudetails h3{font-size:20px;margin:0 0 4px}
+ #hofKatalog :is(#hofModellAusbau,#hofEgo83){font-size:16px;padding:5px}
+ #hofKatalog #hofEgo83{margin-top:4px}
+ #hofKatalog .bauKopf{gap:7px}
+}
+@media(max-width:700px){
+ #hofKatalog .bauRaster{grid-template-columns:minmax(0,1fr) 43%;grid-template-rows:auto minmax(0,1fr)}
+ #hofKatalog #hofSparten{grid-column:1/-1;display:flex;gap:5px;overflow:auto;touch-action:pan-x}
+ #hofKatalog #hofSparten button{flex:none;width:auto;margin:0}
+ #hofKatalog #hofPlatz{display:none}
+}
+@media(max-width:540px){
+ #hofKatalog .bauRaster{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(110px,1fr) minmax(0,.95fr)}
+ #hofKatalog #hofWerkzeug{grid-template-columns:minmax(0,1fr) minmax(113px,38%);grid-template-rows:minmax(0,1fr)}
+ #hofKatalog .bauAktion{align-self:end;overflow-y:auto;max-height:100%}
+ #hofKatalog .bauKopf h2{font-size:18px}
+ #hofKatalog .bauKopf strong{font-size:13px;margin-left:auto}
+ #hofKatalog .bauKopf button{font-size:14px;min-height:32px}
+}
+#hofKatalog :is(#hofSparten,#hofModelle) button:hover:enabled{background:#33565b!important;color:var(--paper)!important}
+#hofKatalog #hofBaudetails :is(dt,dd,p,h3,small){overflow-wrap:anywhere;min-width:0}
+#hofKatalog .bauAktion{min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px){
+ #hofKatalog .bauKopf h2{display:none}
+ #hofKatalog .bauRaster{grid-template-rows:auto minmax(106px,1fr) minmax(0,1fr)}
+ #hofKatalog #hofWerkzeug{grid-template-columns:minmax(0,1fr) 100px}
+ #hofKatalog #hofModellAusbau{font-size:14px}
+}
+#hofKatalog #hofWaffenAusbau{background:#284447;color:var(--mint);width:100%;font-size:16px;text-align:center}
+#hofPult85 .zusammen87 p{flex-basis:100%;color:var(--gold);font-size:.93em}
+@media(max-height:570px){
+ #hofKatalog #hofBaudetails>div{float:right;margin-left:4px}
+ #hofKatalog #hofBaudetails small{display:none}
+ #hofKatalog #hofBaudetails h3{min-height:37px;display:flex;align-items:center}
+ #hofKatalog #hofModellAusbau{clear:both}
+}

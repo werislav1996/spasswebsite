@@ -111,9 +111,14 @@ for(const hp of [1000,180000]){
  const s=neu(),h=s.hof
  ausbau(s);lauf(s,1)
  for(const r of bezirke84){
-  const angebot=feldgarage88(s,r.id,'bradley',emit)
-  assert.equal(angebot.teil?.revier85,r.id,angebot.sperre)
-  assert.equal(h.versorgung.bauten.at(-1).art,'bradley')
+  const geld=h.geld
+  assert(feldgarage88(s,r.id,'bradley').sperre)
+  const ort={x:s.p.x,y:s.p.y,z:s.p.z}
+  Object.assign(s.p,{x:r.x,y:0,z:r.z})
+  assert(feldgarage88(s,r.id,'bradley').preis>0)
+  assert.equal(h.geld,geld)
+  assert.equal(h.versorgung.bauten.length,0)
+  Object.assign(s.p,ort)
  }
  assert.equal(h.soldaten87.length,24)
  for(let i=0;i<24;i++)assert(rekrut87(s,'schwer',4,emit))
@@ -172,7 +177,9 @@ for(const hp of [1000,180000]){
  assert.equal(e.fahrzeug88,b)
  const bauplan=vorlage85(h)
  bauplan.push({x:4,y:0,z:17,art:'mg',yaw:0})
- assert(entwurf85(s,undefined,bauplan,true,emit).ok)
+ assert(entwurf85(s,undefined,bauplan).ok)
+ assert.equal(h.versorgung.bauten.length,1)
+ assert(bauen(s,'mg',bauplan[1]))
  lauf(s,4)
  assert.equal(e.fahrzeug88,h.versorgung.bauten[0])
  const geladen=speichern(s);lauf(geladen,4)

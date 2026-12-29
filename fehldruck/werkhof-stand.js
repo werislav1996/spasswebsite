@@ -6,6 +6,7 @@ import {vorteile84} from './werkhof-bezirke84.js'
 import {gueltigHQ84,synchronisiereHQ84} from './werkhof-zitadelle84.js'
 import {blechNeu} from './werkhof-brand82.js'
 import {kranStellen} from './werkhof-kran83.js'
+import {übernehmeStufen} from './werkhof-sammel87.js'
 import {deckungNeu,verschiebeAlt,torplaetze85} from './werkhof-basis82.js'
 import {ladeTrupp87,truppStand87} from './werkhof-trupp87.js'
 import {flugstand87,ladeFlug87} from './werkhof-flug87.js'
@@ -148,6 +149,7 @@ export function auspacken(text){
   if([q.ersatz88,q.feldmodus88,q.feldAus86,q.fund,q.fundMoeglich,q.nacht85,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
+  übernehmeStufen(h.versorgung)
   const m=h.marke83
   if(m!==undefined&&(!Number.isFinite(m?.x)||Math.abs(m.x)>randX||!Number.isFinite(m.z)||Math.abs(m.z)>randZ||m.y!==0))return null
   if(h.dachblick84!==undefined&&!int(h.dachblick84,8)||h.profil83!==undefined&&!int(h.profil83,2))return null

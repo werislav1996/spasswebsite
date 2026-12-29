@@ -1,7 +1,6 @@
 import {ort87} from './werkhof-abwehr87.js'
 import {feuer,bewegung86} from './werkhof-abwehr86.js'
-// Die Karte und die Egoansicht lösen denselben Bauauftrag aus. Die Vorschau
-// ist eine reine Projektion und besitzt weder einen Kontoeintrag noch Deckung.
+// Die Vorschau löst weder eine Buchung aus noch erzeugt sie Deckung.
 import {amDach,dachtypen,dachplatz,sockel} from './werkhof-dach.js'
 import {dachHand,dachstand,loslassen} from './werkhof-dachfeuer.js'
 import {aktiv85} from './werkhof-posten85.js'
@@ -12,7 +11,7 @@ import {aimHit} from './combat.js'
 import {posten86,tor86,vorrat86,strom86} from './werkhof-posten86.js'
 import {schaden86,wagen86} from './werkhof-treffer86.js'
 import {credits} from './werkhof-kasse.js'
-import {dist,clear,eyes,angle,clamp,vec,add,sound} from './space.js'
+import {dist,clear,eyes,angle,clamp,vec,add,sound,wall} from './space.js'
 import {resetTrigger} from './weapons.js'
 import {eingabeart} from './eingabeart.js'
 import {station} from './werkhof-handel.js'
@@ -65,31 +64,59 @@ export function fern86(s,b){
  p.yaw=b.yaw;p.pitch=b.pitch
  return true
 }
-export function startEgo83(s,art,yaw=0){
- if(!bauPause(s)||!Object.hasOwn(module82,art))return false
- s.hof.ego83={art,yaw:richtung(yaw)}
+export const werkzeuge={
+ drehen:{name:'Drehen',info:'Einen Posten anvisieren und um 90° drehen.'},
+ versetzen:{name:'Versetzen',info:'Erst den Posten, dann den neuen Platz im selben Gebiet mit Feuer bestätigen.'},
+ verkauf:{name:'Verkaufen',info:'Je nach Restvorrat bekommst du bis zur Hälfte des Kaufpreises zurück.'},
+ service:{name:'Auffüllen',info:'Einen leeren oder beschädigten Posten vor Ort versorgen.'}
+}
+export function startEgo83(s,art,yaw=0,serie=false,bucht=null){
+ if(!bauPause(s)||s.hof.fahrt84||s.pose||!Object.hasOwn(module82,art)&&!Object.hasOwn(werkzeuge,art))return false
+ s.hof.ego83={art,yaw:richtung(yaw),serie:serie&&!!module82[art],bucht}
  vorschau(s,s.hof.ego83)
  resetTrigger(s.w)
  return true
 }
+// Das Werkzeug trifft auch einen Geschützkopf über dem anvisierten Boden.
+// Eine feste Wand vor dem Posten begrenzt die Auswahl.
+function zielposten(s,a,y){
+ const p=s.p,v=vec(p.yaw,p.pitch),strahl=wall(s,a,v,6.5)
+ let ziel=strahl.body?.b,nah=strahl.d
+ const vor=vec(p.yaw)
+ for(const b of s.hof.versorgung.bauten){
+  if(b.y!==y||module82[b.art].höhe)continue
+  const x=b.x-p.x,z=b.z-p.z,d=x*vor.x+z*vor.z
+  if(d<0||d>=nah*Math.cos(p.pitch)||Math.abs(x*vor.z-z*vor.x)>.68)continue
+  const dy=a.y+d*Math.tan(p.pitch)-y
+  if(dy<0||dy>1.95)continue
+  ziel=b;nah=d/Math.cos(p.pitch)
+ }
+ return ziel
+}
 function vorschau(s,e){
  const p=s.p,a=eyes(p),h=s.hof
  const y=bauEtagen88.find(y=>Math.abs(y-p.y)<.1)
- const d=clamp((a.y-p.y)/Math.tan(Math.max(.15,-p.pitch)),1.8,6)
+ const d=clamp((a.y-p.y)/Math.tan(Math.max(.15,-p.pitch)),1.5,6)
  const ort=add(a,vec(p.yaw),d)
- let x=Math.round(ort.x),z=Math.round(ort.z)
- if(amDach(e)&&y===bauEtagen88[3]){
-  const platz=sockel.find(q=>dist(q,ort)<=2.4)
-  if(platz){x=platz.x;z=platz.z}
+ const auswahl=!!werkzeuge[e.art]&&!e.ursprung
+ let x=Math.round(ort.x),z=Math.round(ort.z),yaw=e.yaw
+ if((amDach(e)||amDach(e.ursprung))&&y===bauEtagen88[3]){
+  const platz=sockel.find(q=>dist(q,ort)<=2.4&&dist(q,p)<=6.75)
+  if(platz){x=platz.x;z=platz.z;if(!e.gedreht&&!e.ursprung)yaw=platz.yaw}
  }
- const q={x,z,y:y??p.y,yaw:e.yaw}
+ if(e.bucht&&dist(ort,e.bucht)<=2.4){x=e.bucht.x;z=e.bucht.z}
+ // Bei Deckung trifft das Fadenkreuz die Vorderseite statt den Fuss im Raster.
+ const treffer=auswahl&&zielposten(s,a,y)
+ const q=treffer&&treffer.y===y?{x:treffer.x,z:treffer.z,y,yaw}:{x,z,y:y??p.y,yaw}
  const neu=!e.punkt||['x','y','z','yaw'].some(k=>q[k]!==e.punkt[k])||e.geld!==h.geld||e.nr!==h.bauNr||e.rabatt!==h.rabatt84||e.defekt!==h.netzDefekt84||e.reviere!==h.reviere84||e.ausbau!==h.versorgung.erweitert85
- if(neu){
-  const plan=bauplan(s,e.art,q)
-  Object.assign(e,{punkt:q,teil:plan.teil,preis:plan.preis,grund:plan.sperre,geld:h.geld,nr:h.bauNr,rabatt:h.rabatt84,defekt:h.netzDefekt84,reviere:h.reviere84,ausbau:h.versorgung.erweitert85})
+ if(neu||auswahl){
+  const plan=bauplan(s,e.art,q,e.ursprung)
+  Object.assign(e,{punkt:q,teil:plan.teil,alt:plan.alt,preis:plan.preis,grund:plan.sperre,geld:h.geld,nr:h.bauNr,rabatt:h.rabatt84,defekt:h.netzDefekt84,reviere:h.reviere84,ausbau:h.versorgung.erweitert85})
  }
  e.sperre=y===undefined?'Auf die Etage gehen':e.grund
- if(!e.sperre&&!clear(s,a,{...q,y:y+.46}))e.sperre='Keine Sicht auf die Position'
+ if(e.bucht&&(q.y!==e.bucht.y||dist(e.bucht,q)>.01||dist(p,e.bucht)>6.75))e.sperre='Stellplatz '+(e.bucht.x===4?'West':'Ost')+' anvisieren'
+ const ziel=auswahl?e.teil:q
+ if(!e.sperre&&ziel&&!(auswahl&&treffer&&treffer===e.alt)&&!clear(s,a,{...ziel,y:y+.46}))e.sperre='Keine Sicht auf die Position'
 }
 function erreichbar(s){
  const h=s.hof,p=s.p
@@ -123,7 +150,12 @@ export function bauHinweis83(s){
  const h=s.hof,e=h?.ego83,b=h?.mg83
  if(e){
   const a=module82[e.art],drehen=eingabeart==='touch'?'Nachladen':eingabeart==='pad'?'X':'R'
-  return a.name+' · '+(e.sperre||credits(e.preis)+' · Feuer zum Bauen')+' · '+drehen+' drehen'
+  const name=a?.name||werkzeuge[e.art].name
+  const platz=dachplatz(e.punkt)?.name
+  const ziel=!a&&e.teil?module82[e.teil.art].name:platz
+  const kosten=e.preis?(e.preis<0?'+':'')+credits(Math.abs(e.preis)):''
+  const aktion=e.art==='versetzen'&&!e.ursprung?'Feuer zum Auswählen':a?'Feuer zum Bauen':'Feuer bestätigt'
+  return [name,ziel,e.sperre||kosten,!e.sperre&&aktion,(a||e.ursprung)&&drehen+' drehen'].filter(Boolean).join(' · ')
  }
  if(amDach(b)){
   const a=dachstand(h,b),m=dachtypen[b.art]
@@ -164,9 +196,20 @@ export function bauEingabe83(s,i,dt,emit){
  const h=s.hof,e=h.ego83,b=h.mg83,p=s.p
  if(e){
   if(i.use||i.cancel||!bauPause(s))return verlassen(s,emit)
-  if(i.reload)e.yaw=richtung(e.yaw+Math.PI/2)
+  if(i.reload&&(module82[e.art]||e.ursprung)){
+   e.yaw=richtung((e.punkt?.yaw??e.yaw)+Math.PI/2);e.gedreht=true
+  }
   vorschau(s,e)
-  if(i.pressed&&!e.sperre&&bauen(s,e.art,e.punkt))return verlassen(s,emit)
+  if(i.pressed&&!i.inputLocked&&!e.sperre){
+   if(e.art==='versetzen'&&!e.ursprung){
+    e.ursprung=e.teil;e.yaw=e.teil.grundwinkel??0;e.punkt=null
+    vorschau(s,e)
+   }else if(bauen(s,e.art,e.punkt,e.ursprung)){
+    sound(emit,e.bucht?'hofWagenhalle88':'hofFeld85',e.punkt)
+    if(!e.serie)return verlassen(s,emit)
+    vorschau(s,e)
+   }
+  }
   return {...sperre,x:i.x,z:i.z,dx:i.dx,dy:i.dy}
  }
  if(b){

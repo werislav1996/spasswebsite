@@ -106,13 +106,15 @@ function schacht(s,y){
  assert(!entwurf85(s,0,plan).ok)
  for(const p of plan.slice(0,2))assert(bauen(s,'verkauf',p))
  let geld=h.geld
- assert(!entwurf85(s,0,[...plan.slice(0,1),{...plan[1],x:-4}],true,emit).ok)
+ assert(!entwurf85(s,0,[...plan.slice(0,1),{...plan[1],art:'fehler'}]).ok)
  assert.equal(h.geld,geld);assert.equal(anzahl85(v,0),6)
  const vorschau=entwurf85(s,0,plan)
  assert(vorschau.ok&&vorschau.preis>0&&h.geld===geld)
- assert(entwurf85(s,0,plan,true,emit).ok)
+ assert.deepEqual(vorschau.arten,['beton'])
+ assert.equal(anzahl85(v,0),6)
+ for(const p of plan.slice(0,2))assert(bauen(s,p.art,p))
  assert.equal(geld-h.geld,vorschau.preis)
- assert(!entwurf85(s,1,plan,true,emit).ok)
+ assert(!entwurf85(s,1,plan).ok)
  const r=bezirke84[0],b=v.bauten.find(b=>b.revier85===0),c=v.bauten.find(b=>b.revier85===1)
  h.phase='welle'
  s.enemies.push({hp:60,x:r.x,y:0,z:r.z,typ:'patrol'})

@@ -1,5 +1,6 @@
-import {bezirke84,haeuser86,imBesitz,ausbau86} from './werkhof-felder85.js'
-import {module82,deckungNeu,bauplan,bauen,bauPause} from './werkhof-basis82.js'
+import {bezirke84,haeuser86,revier85,imBesitz,ausbau86} from './werkhof-felder85.js'
+import {module82,deckungNeu,hqStufe,bauPause} from './werkhof-basis82.js'
+import {neupreis} from './werkhof-posten84.js'
 import {vorrat86} from './werkhof-posten86.js'
 import {ort87} from './werkhof-abwehr87.js'
 import {active} from './combat.js'
@@ -48,27 +49,14 @@ export function feldhilfe88(h,id,emit,auto=false){
  if(n){h.bauNr=(h.bauNr||0)+1;sound(emit,'hofLieferung86')}
  return n
 }
-// Die Garage stellt die Fahrzeuge im regionalen Baufeld bereit.
-// Auch Bestellungen aus der Ferne belegen einen regulären Platz.
-export function feldgarage88(s,id,art,emit){
- const h=s.hof,r=bezirke84[id],q=haeuser86[id]
- if(!r||!imBesitz(h,r)||ausbau86(h.versorgung,id)<8||!module82[art]?.mobil||!bauPause(s))
+// Die Garage öffnet nur die Vorschau. Den Stellplatz bestimmt der Spieler.
+export function feldgarage88(s,id,art){
+ const h=s.hof,r=bezirke84[id],m=module82[art]
+ if(!r||!imBesitz(h,r)||ausbau86(h.versorgung,id)<8||!m?.mobil||m.ab>hqStufe(h)||!bauPause(s))
   return {sperre:'Fahrzeuggarage ab Stufe 8 in der Baupause'}
- const punkte=[]
- for(let d=4;d<=10;d+=3)for(const a of [-1,1])for(const x of [0,-3,3,-6,6]){
-  const p={x:q.x+x,y:0,z:q.z+d*a,yaw:a<0?0:Math.PI}
-  if(Math.abs(p.x-r.x)<=18&&Math.abs(p.z-r.z)<=15)punkte.push(p)
- }
- for(const p of punkte){
-  const angebot=bauplan(s,art,p)
-  if(angebot.teil?.revier85!==id||angebot.sperre)continue
-  if(emit){
-   if(!bauen(s,art,p))return {sperre:'Stellplatz belegt'}
-   sound(emit,'hofMotor87',p)
-  }
-  return angebot
- }
- return {sperre:'Stellplätze, Guthaben und Freigabe prüfen'}
+ if(revier85(s.p)!==id)return {sperre:'Vor Ort in '+r.name}
+ const preis=neupreis(h,m)
+ return {preis,sperre:preis>h.geld?'Zu wenig Credits':''}
 }
 export function standort88(s,emit){
  const h=s.hof

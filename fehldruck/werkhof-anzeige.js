@@ -1,6 +1,6 @@
 import {flugrahmen88,luftzeichen88,wolken88} from './werkhof-flugbild88.js'
 import {reichweite,feuerrate} from './werkhof-upgrades.js'
-import {amDach} from './werkhof-dach.js'
+import {amDach,sockel,dachplatz} from './werkhof-dach.js'
 import {dach87} from './werkhof-hqbau84.js'
 import {flugliste88,wartung88,repariere88,zielkarte88} from './werkhof-flug88.js'
 import {flotte87} from './werkhof-flotte87.js'
@@ -246,6 +246,15 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  }
  if(!a){
   const bau=bauHinweis83(s)
+  if((amDach(u.ego83)||amDach(u.ego83?.ursprung))&&Math.abs(s.p.y-hqHoehe)<.3){
+   for(const platz of sockel){
+    const p=project({...platz,y:platz.y+.85})
+    if(!p.visible)continue
+    const gewählt=dachplatz(u.ego83.punkt)===platz
+    const belegt=u.versorgung.bauten.some(b=>b!==u.ego83.ursprung&&b.y===platz.y&&dist(b,platz)<2.3)
+    text(platz.id+' · '+(belegt?'belegt':Math.round(dist(s.p,platz))+' m'),p.x,p.y-16,mobile?13:16,belegt?'#ffac86':gewählt?gelb:hell)
+   }
+  }
   if(bau&&!u.shop&&!amDach(u.mg83))text(bau,x,h*.69,mobile?13:17,u.ego83?.sperre?'#ffac86':gelb,0,w*.78)
   if(u.fernblick86?.optik){
    const f=u.fernblick86,farb=f.nah?'#ff916e':hell,r=Math.min(w,h)*.13

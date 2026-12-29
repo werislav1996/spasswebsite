@@ -69,6 +69,8 @@ def prüfen(p, mobil, grössen):
             # Im Querformat unter 511 px Höhe entfällt die Sparzielzeile.
             platz(p,ids+(['hofSparziel'] if titel=='ausbau88' and h>510 else []))
         formatwechsel(*grössen[0])
+    if not mobil:
+        p.evaluate("document.getElementById('dragPref').click()")
     klick('#survival')
     warte('zustand().hof?.zeit>0')
     # Das Erstellen der Bilder kann bei reiner Software-Grafik länger als
@@ -137,30 +139,28 @@ def prüfen(p, mobil, grössen):
     klick('#hofZoom81')
     assert p.locator('#hofSeiten81 button[aria-pressed=true]').count()==1
     bild('route-hq')
-    # Kauf mit echter Zeigerposition in der eingepassten Karte. Der
-    # Klick allein muss kostenlos sein, erst der zweite bestätigt den Bau.
+    # Ein Kartenklick setzt keinen Posten, erst Feuer in der Egoansicht.
     klick('#hofEtagen button:last-child')
     assert 'Dach' in p.locator('.hofPlan canvas').get_attribute('aria-label')
     bild('dach')
     klick('#hofEtagen button:first-child')
+    klick('.hofPlan canvas')
+    assert not p.locator('#hofAufstellen').count()
     klick('#hofBauen')
-    p.select_option('#hofWerkzeug select','wache')
-    x,y=p.locator('.hofPlan canvas').evaluate('''e=>{
-      const r=e.getBoundingClientRect(),f=4*5*Math.min(e.clientWidth/e.width,e.clientHeight/e.height)
-      return [r.x+r.width/2,r.y+r.height/2-12*f]
-    }''')
-    if mobil:
-        p.touchscreen.tap(x,y)
-    else:
-        p.mouse.click(x,y)
+    klick('#hofModelle [data-art=wache]')
     assert p.evaluate('zustand().hof.geld')==1025
-    assert not p.locator('#hofAufstellen').is_disabled()
     bild('bauplan')
-    klick('#hofAufstellen')
-    assert p.evaluate('zustand().hof.geld')==385
+    klick('#hofEgo83')
+    p.evaluate('Object.assign(zustand().p,{x:0,y:0,z:-2,yaw:0,pitch:-.51,ground:true,vy:0})')
+    warte('zustand().hof.ego83?.punkt.z===-5&&!zustand().hof.ego83.sperre')
+    if mobil:
+        klick('#touch [data-key=fire]')
+    else:
+        p.mouse.click(410,180)
+    warte('zustand().hof.geld===385')
     assert p.evaluate('zustand().hof.versorgung.bauten.map(b=>[b.art,b.x,b.y,b.z])')==[['wache',0,0,-5]]
-    assert p.locator('#hofAufstellen').is_disabled()
-    klick('#hofBauen')
+    p.evaluate('Object.assign(zustand().p,{x:-5.18,y:12.26,z:2.32,yaw:-1.57,pitch:-.06,ground:true,vy:0})')
+    klick('#hofKarteTaste')
     for sel in ['[data-karte=gegner]','[data-karte=mini]']:
         klick(sel)
     p.keyboard.press('Escape')

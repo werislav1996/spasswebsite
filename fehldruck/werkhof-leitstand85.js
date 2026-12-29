@@ -37,7 +37,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
    <div><small>02 / Aussenposten</small>
    ${bezirke84.map(r=>`<div class="sektor85" id="hofSektor${r.id}">
     <h3>${r.k} · ${r.name}</h3><p></p>
-    <div><button data-ort="${r.id}">Bauen</button><button data-kamera="${r.id}">Kamera</button><button data-ausbau="${r.id}">+4 Plätze</button></div>
+    <div><button data-ort="${r.id}">Ansehen</button><button data-kamera="${r.id}">Kamera</button><button data-ausbau="${r.id}">+4 Plätze</button></div>
    </div>`).join('')}
    </div>
    <div><small>03 / Versorgung</small>
@@ -49,7 +49,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
     <select id="hofVorlage85" aria-label="Baugebiet">${felder.map(r=>'<option value="'+(r.id??'')+'">'+r.name+'</option>').join('')}</select>
     <div class="befehle85"><select id="hofPlanfach86" aria-label="Bauplanplatz"></select>
      <input id="hofPlanname86" maxlength="24" placeholder="Name" aria-label="Name des Bauplans" autocomplete="off"></div>
-    <div class="befehle85"><button id="hofSichern85">Speichern</button><button id="hofAnwenden85">Ergänzen</button></div>
+    <div class="befehle85"><button id="hofSichern85">Speichern</button><button id="hofAnwenden85">Im Baumenü</button></div>
     <p id="hofKosten85"></p>
     <div class="befehle85"><button id="hofNacht85" aria-pressed="false"></button><button id="hofStreifen86" aria-pressed="true"></button></div>
    </div>
@@ -103,7 +103,7 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
   h.bauNr=(h.bauNr||0)+1;antwort('HQ und Posten versorgt · −'+credits(preis))
  }
  const verwaltung=installVerwaltung86(p,state,emit,antwort,schliessen,()=>{gesamt();zeigen(false);aktualisieren()})
- const refreshFest=installFest87(p,state,emit,antwort)
+ const refreshFest=installFest87(p,state,emit,antwort,schliessen)
  const refreshHQ=installHQ86(p,state,emit,antwort)
  taste.onclick=()=>{delete state().hof.kartenwahl88;zeigen(!dialog.classList.contains('leitung85'));aktualisieren()}
  budget.onchange=()=>{
@@ -119,7 +119,11 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
   catch{return antwort('Kein Speicherplatz für den Bauplan')}
   antwort('Bauplan gespeichert · '+daten.length+' Posten')
  }
- el('hofAnwenden85').onclick=()=>antwort(entwurf85(state(),id(),lesen().daten,true,emit).text)
+ el('hofAnwenden85').onclick=()=>{
+  const plan=entwurf85(state(),id(),lesen().daten)
+  if(plan.ok)bau.öffnen('Bauplan',plan.arten)
+  else antwort(plan.text)
+ }
  el('hofZeit85').onclick=()=>antwort(bauzeit85(state(),emit)?'Baupause um 30 s verlängert':'Keine Verlängerung verfügbar')
  el('hofStreifen86').onclick=()=>{
   const h=state().hof
@@ -183,10 +187,10 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
    block.classList.toggle('alarm',druck>0||!!(h.besetzt86&1<<r.id))
    block.querySelector('p').textContent=namen86[st]+' · '+status86(h,r)+' · '+anzahl85(v,r.id)+' / '+max+' Plätze'
    block.querySelector('p').append(document.createElement('br'),nutzen86(h,r)+konvoiText87(h,r.id))
-   b.disabled=!besitz||!bauPause(s);k.disabled=!besitz&&h.dachblick84!==5+r.id
+   b.disabled=!besitz;k.disabled=!besitz&&h.dachblick84!==5+r.id
    k.textContent=h.dachblick84===5+r.id&&h.monitor83?'Bild aus':'Kamera'
    a.textContent=preis?('+'+(plaetze86[st+1]-max)+' · ')+credits(preis):'Ausgebaut'
-   a.disabled=b.disabled||!preis||h.geld<preis
+   a.disabled=b.disabled||!bauPause(s)||!preis||h.geld<preis
   }
   el('hofPraemie85').textContent='Wellenprämie · '+credits(200+25*h.welle)
   el('hofExtra85').textContent='Hafen +'+credits(ertrag86(h))+' · Letzter Hafenbonus '+credits(h.abschluss?.hafen85||0)
@@ -201,5 +205,5 @@ export function install85(dialog,state,emit,aktualisieren,bau,schliessen,gesamt)
   el('hofNacht85').setAttribute('aria-pressed',!!h.nacht85)
   el('hofNacht85').textContent='Nachtsicht · '+(h.nacht85?'An':'Aus')
  }
- return {refresh,reset(){zeigen(false);ausgabe.textContent='';feld.value='';fach.value='0';plaene();verwaltung.reset()}}
+ return {refresh,technik(id){zeigen(true);verwaltung.technik(id);aktualisieren()},reset(){zeigen(false);ausgabe.textContent='';feld.value='';fach.value='0';plaene();verwaltung.reset()}}
 }

@@ -39,9 +39,15 @@ export function upgradeKarte(root,state,antwort,emit){
  root.id='hofUpgrades'
  const wahl=document.createElement('select'),info=document.createElement('p'),liste=document.createElement('div')
  wahl.setAttribute('aria-label','System für Upgrades')
- for(const [id,m] of Object.entries(reihen))wahl.add(new Option(m.name,id))
+ for(const dach of [false,true]){
+  const gruppe=document.createElement('optgroup')
+  gruppe.label=dach?'Dachgeschütze · alle Exemplare':'Fluggeräte'
+  for(const [id,m] of Object.entries(reihen))if(!!dachtypen[id]===dach)gruppe.append(new Option(m.name,id))
+  wahl.append(gruppe)
+ }
  root.append(wahl,info,liste)
- function zeigen(){
+ function zeigen(modell){
+  if(modell&&Object.hasOwn(reihen,modell))wahl.value=modell
   const h=state().hof,id=wahl.value,pause=h.phase==='pause'||h.phase==='vorbereitung'
   info.textContent=(id==='ac'?'Für alle drei Kaliber · 25 / 40 / 105 mm':id==='predator'?'Für beide Flugrouten und den Boost':
    flotte87[id]?flotte87[id].modi.filter(m=>!m.dienst).map(m=>m.name.split(' · ')[0]).join(' / '):
@@ -70,6 +76,6 @@ export function upgradeKarte(root,state,antwort,emit){
    liste.append(zeile)
   }
  }
- wahl.onchange=zeigen
+ wahl.onchange=()=>zeigen()
  return zeigen
 }

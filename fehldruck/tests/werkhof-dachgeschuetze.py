@@ -47,7 +47,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             else:
                 p.click(sel)
         def bild(name):
-            if '--bilder' in argv and name in ('visier','stick','dach'):
+            if '--bilder' in argv and name in ('visier','stick','dach','vorschau'):
                 p.evaluate('bild()')
             p.screenshot(path=ziel/(label+'-'+name+'.png'),scale='css')
             p.evaluate('window.bildpause=false')
@@ -77,25 +77,51 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             druck('#close')
         druck('#survival')
         warte('zustand().hof?.zeit>0')
+        p.evaluate('zustand().hof.bis=zustand().hof.zeit+360')
+        p.set_default_timeout(45000)
         aktion()
         warte("document.querySelector('#hofShop').open")
         bild('schrank')
         druck('#hofDachShop')
         warte("document.querySelector('#hofKarte80').open")
-        assert p.locator('#hofWerkzeug select').input_value()=='tacker'
-        assert p.locator('#hofSockel button[aria-pressed=true]').inner_text()=='N'
-        assert p.locator('#hofWerkzeug select option').count()==12
-        p.select_option('#hofWerkzeug select','feierabend')
-        assert p.locator('#hofAufstellen').is_disabled()
-        p.select_option('#hofWerkzeug select','tacker')
-        druck('#hofSockel button:nth-child(1)')
-        assert p.locator('#hofSockel button[aria-pressed=true]').inner_text()=='NW'
-        druck('#hofSockel button:nth-child(2)')
-        assert p.locator('#hofSockel>div').evaluate('e=>getComputedStyle(e).display')=='grid'
+        assert p.locator('#hofModelle button').count()==7
+        assert p.locator('#hofModelle [data-art=tacker]').get_attribute('aria-pressed')=='true'
+        assert not p.locator('#hofAufstellen,#hofSockel').count()
+        druck('#hofModelle [data-art=feierabend]')
+        assert p.locator('#hofEgo83').is_disabled()
+        druck('#hofModelle [data-art=tacker]')
+        druck('#hofStern87')
+        druck('#hofSparten [data-gruppe=Favoriten]')
+        assert p.locator('#hofModelle button').count()==1
+        druck('#hofSparten [data-gruppe=Alle]')
+        assert p.locator('#hofModelle button').count()==103
+        p.fill('#hofBausuche','Tacker')
+        assert p.locator('#hofModelle button').count()==1
+        druck('#hofSparten [data-gruppe=Dachgeschütze]')
         bild('kauf')
-        druck('#hofAufstellen')
-        assert p.evaluate('zustand().hof.geld')==250
-        druck('#hofKarteZu')
+        assert p.evaluate('zustand().hof.geld')==1000
+        druck('#hofEgo83')
+        warte("zustand().hof.ego83?.art==='tacker' && zustand().mode==='play'")
+        assert p.evaluate('zustand().hof.geld')==1000
+        aktion()
+        warte('!zustand().hof.ego83 && !zustand().hof.sperre')
+        assert p.evaluate('!zustand().hof.versorgung.bauten.length')
+        if mobil:
+            druck('#hofKarteTaste')
+            druck('#hofDachBauen')
+        else:
+            p.keyboard.press('o')
+        druck('#hofEgo83')
+        p.evaluate('Object.assign(zustand().p,{x:2,z:2,yaw:0,pitch:-.5,ground:true})')
+        warte('zustand().hof.ego83?.punkt.x===2 && !zustand().hof.ego83.sperre')
+        if '--bilder' in argv:
+            bild('vorschau')
+        if mobil:
+            druck('#touch [data-key=fire]')
+        else:
+            p.mouse.click(620,340)
+        warte('zustand().hof.geld===250 && !zustand().hof.ego83')
+        assert p.evaluate("zustand().hof.versorgung.bauten[0].art==='tacker'")
         if '--ausbau' in argv:
             druck('#pause')
             druck('#pauseOpt')
@@ -108,8 +134,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 druck('#hofKarteTaste')
             else:
                 p.keyboard.press('l')
-            druck('#hofKommando85')
-            druck('#hofTab486')
+            druck('#hofDachBauen')
+            druck('#hofModellAusbau')
+            assert p.evaluate('zustand().hof.geld===99875 && zustand().hof.versorgung.bauten[0].stufe86===2')
+            druck('#hofWaffenAusbau')
+            assert p.locator('#hofUpgrades select').input_value()=='tacker'
             assert p.locator('#hofUpgrades option').count()==14
             assert p.locator('#hofUpgrades>div>div').first.evaluate('e=>getComputedStyle(e).display')=='grid'
             for art in ['ac','predator','apache','a10','reaper','littlebird','blackhawk','tacker']:

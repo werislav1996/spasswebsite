@@ -90,6 +90,10 @@ export function leitstand(state,pause,resume,dialog,emit,options,montage,wahl){
   if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
   if(!radio.open){
    if(e.code==='KeyL'&&!e.repeat&&state().mode==='play'){e.preventDefault();open()}
+   const s=state()
+   if(e.code==='KeyO'&&!e.repeat&&s.mode==='play'&&s.hof&&!s.hof.shop&&!s.hof.luft&&!s.hof.mg83&&s.hof.phase!=='welle'&&!document.querySelector('dialog[open]')){
+    e.preventDefault();open();if($('hofKarte80')?.open)$('hofBauen').click()
+   }
    return
   }
   const n=/^Digit[1-9]$/.test(e.code)?+e.code.slice(-1)-1:null

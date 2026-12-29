@@ -90,9 +90,9 @@ assert.deepEqual(Object.values(sparten87).flat().sort(),Object.keys(module82).so
  const plan=vorlage85(h)
  plan[0].prio86='stark'
  const konto=h.konto.nr
- assert(entwurf85(s,undefined,plan,true,emit).ok);assert.equal(h.konto.nr,konto)
+ assert(!entwurf85(s,undefined,plan).ok);assert.equal(h.konto.nr,konto)
  const alle=h.versorgung.bauten
- assert.equal(alle[0].prio86,'stark')
+ assert.equal(alle[0].prio86,undefined)
  for(const q of alle)q.rest=0
  const vorher=h.geld
  const q=sammel87(s,[...alle,...alle],false,emit)

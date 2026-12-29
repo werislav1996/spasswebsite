@@ -12,7 +12,7 @@ import {budgets85,lokal86,ortService86,vorschau87} from './werkhof-logistik85.js
 import {ausserBetrieb} from './werkhof-module83.js'
 import {nachfuehren86,vorrat86} from './werkhof-posten86.js'
 import {aktiv85} from './werkhof-posten85.js'
-import {fern86} from './werkhof-ego83.js'
+import {fern86,startEgo83} from './werkhof-ego83.js'
 import {credits} from './werkhof-kasse.js'
 import {sound} from './space.js'
 
@@ -132,17 +132,14 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
     werte.append(grund?'':h.mg83===b?' · HAND':' · AUTO',nutzen)
    }else row.append(nutzen)
   }
-  for(const art of ['service','upgrade']){
-   const plan=bauplan(s,art,b),stufe=art==='upgrade'
-   const text=stufe?(b.stufe86===3?'Maximal':'Stufe '+((b.stufe86||1)+1)):(max===b.rest?'Voll':'Auffüllen')
-   const taste=befehl(text+(plan.preis?' · '+credits(plan.preis):''),!plan.sperre,()=>{
-    if(!bauen(s,art,b))return antwort('Vorgang nicht mehr möglich')
-    sound(emit,stufe?'hofStufe86':'hofDepot85')
-    antwort(plan.text+' · −'+credits(plan.preis))
-   })
-   taste.title=plan.sperre||plan.text
-   row.append(taste)
-  }
+  const plan=bauplan(s,'service',b)
+  const taste=befehl(plan.preis?'Auffüllen · '+credits(plan.preis):'Voll',!plan.sperre,()=>{
+   if(!bauen(s,'service',b))return antwort('Vorgang nicht mehr möglich')
+   sound(emit,'hofDepot85')
+   antwort(plan.text+' · −'+credits(plan.preis))
+  })
+  taste.title=plan.sperre||plan.text
+  row.append(taste)
   return row
  }
  function bestand(s){
@@ -164,13 +161,13 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
   sammel.replaceChildren()
   for(const plus of [false,true,3]){
    const q=sammel87(s,treffer,plus)
-   const text=(plus===3?'Auf Stufe 3':plus?'Aufrüsten':'Auffüllen')+' · '+q.anzahl+' · '+credits(q.preis)
+   const text=(plus===3?'Stufe 3':plus?'Aufrüsten':'Auffüllen')+' · '+q.anzahl+(plus?(q.anzahl===1?' Modell':' Modelle'):'')+' · '+credits(q.preis)
    const taste=befehl(text,q.moeglich,()=>{
     const ergebnis=sammel87(s,treffer,plus,emit)
     antwort(ergebnis.ok?text:'Buchung nicht mehr möglich')
    })
    taste.id=plus===3?'hofMax88':plus?'hofUpgrade87':'hofAuffuellen87'
-   taste.title=plus===3?'Alle gefilterten Posten auf Stufe 3 bringen':plus?'Alle gefilterten Posten um eine Stufe verbessern':'Alle gefilterten Posten reparieren und auffüllen'
+   taste.title=plus?'Gilt pro Modell in allen Gebieten und für Neubauten · '+q.posten+' Posten':'Alle gefilterten Posten reparieren und auffüllen'
    sammel.append(taste)
   }
   const ziele=treffer.some(b=>nachfuehren86.has(b.art)&&!amDach(b))?vorrang:vorrang.filter(([k])=>k!=='luft')
@@ -195,6 +192,9 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
    speichern(s.hof,treffer.length+' Posten · '+zuordnen.selectedOptions[0].text)
   }
   sammel.append(prioritaet,zuordnen)
+  const hinweis=document.createElement('p')
+  hinweis.textContent='Aufrüstung gilt pro Modell in allen Gebieten, auch für Neubauten.'
+  sammel.append(hinweis)
   liste.replaceChildren()
   // Sammelaufträge erfassen immer die gesamte Auswahl. Nur sichtbare
   // Detailzeilen aufbauen, auch bei 384 Posten auf kleinen Geräten.
@@ -208,7 +208,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
    }
   }
   mehr()
-  if(!treffer.length)liste.textContent=alle.length?'Keine passenden Posten':'Wähle auf der Karte ein Baufeld und platziere deinen ersten Posten.'
+  if(!treffer.length)liste.textContent=alle.length?'Keine passenden Posten':'Öffne das Baumenü und platziere deinen ersten Posten vor Ort.'
  }
  function nachschub(s){
   const h=s.hof,v=h.versorgung,letzte=h.abschluss
@@ -251,14 +251,15 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
    if(i!==4&&imBesitz(h,r)&&v.fest86?.[i]>=8&&bauPause(s)){
     const arten=Object.entries(module82).filter(([,q])=>q.mobil&&(!q.ab||q.ab<=hqStufe(h)))
     const wahl=auswahl('Garage · '+r.name,arten.map(([k,m])=>[k,m.name]))
-    const start=befehl('Bestellen',false,()=>{
-     const q=feldgarage88(s,i,wahl.value,emit)
-     antwort(q.sperre||r.name+' · '+q.text+' · −'+credits(q.preis))
+    const start=befehl('Im Spiel platzieren',false,()=>{
+     const q=feldgarage88(s,i,wahl.value)
+     if(!q.sperre&&startEgo83(s,wahl.value))schliessen()
+     else antwort(q.sperre||'Zuerst aussteigen')
     })
     wahl.onchange=()=>{
      const q=feldgarage88(s,i,wahl.value)
      start.disabled=!!q.sperre
-     start.textContent=q.sperre||'Bestellen · '+credits(q.preis)
+     start.textContent=q.sperre||'Vor Ort platzieren · '+credits(q.preis)
     }
     if(arten.length){wahl.onchange();titel.append(wahl,start)}
    }
@@ -364,5 +365,5 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
  }
  function reset(){waehlen(0);team.value=gruppe.value=zone.value=typ.value=sparte.value=zustand.value='';truppe.replaceChildren();liste.replaceChildren();versorgung.replaceChildren()}
  reset()
- return {refresh,reset}
+ return {refresh,reset,technik(id){waehlen(4);technik(id)}}
 }

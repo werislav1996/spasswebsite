@@ -22,7 +22,7 @@ Die Stärke ist Absicht. Gut platzierte Geschütze dürfen frühe Wellen allein 
 
 ## Upgrades für Luftunterstützung und Dachgeschütze
 
-Öffne vor oder zwischen den Wellen **L → Leitstelle → Upgrades**. Wähle eines der [sieben Fluggeräte](WERKHOF.md#sieben-fluggeräte) oder ein Dachgeschütz. Vor dem Kauf siehst du den aktuellen Wert, den nächsten Wert und den Preis. Ein Upgrade gilt bis zum Einsatzende für alle Exemplare des Modells, auch für Nachkäufe. Ein Pausenstand enthält alle gekauften Stufen. Die Aufrüstung einzelner Posten bleibt zusätzlich möglich.
+Öffne vor oder zwischen den Wellen **L → Leitstelle → Upgrades**. Wähle eines der [sieben Fluggeräte](WERKHOF.md#sieben-fluggeräte) oder ein Dachgeschütz. Vor dem Kauf siehst du den aktuellen Wert, den nächsten Wert und den Preis. Ein Upgrade gilt bis zum Einsatzende für alle Exemplare des Modells, auch für Nachkäufe. Ein Pausenstand enthält alle gekauften Stufen. Über **O → Dachgeschütze** erreichst du die Waffen-Upgrades des ausgewählten Modells auch mit **Feuerrate, Schaden & Radius**. Die separate Postenstufe gilt ebenfalls für alle Exemplare des Modells.
 
 | Eigenschaft | Pro Stufe | Bei 3/3 |
 | --- | ---: | --- |
@@ -57,7 +57,7 @@ Die Summen umfassen die Geschütze zum Listenpreis. HQ-Ausbau, Upgrades und Nach
 
 ## Kaufen und bedienen
 
-1. **Vorbereiten** · Unter **L → Dachgeschütze** Modell und freien Sockel wählen. Die Taste **Dachgeschütze** am Waffenschrank öffnet dieselbe Ansicht. Die Vorschau zeigt Preis, Restguthaben und tatsächlich sichtbaren Boden. Ein belegter Platz nennt den blockierenden Posten. Mit **Aufstellen** bestätigst du den Kauf. Wenn du **Mit jedem Kartenklick bauen** aktivierst, kaufst du auch direkt per Klick auf den Sockel.
+1. **Vorbereiten** · Öffne mit **O → Dachgeschütze** die Auswahl oder nutze die gleichnamige Taste am Waffenschrank oder auf der Karte. Wähle **Im Spiel platzieren**. Gehe zu einem freien Dachplatz und ziele auf die Markierung. Die Vorschau rastet am Sockel ein. Mit **R** drehst du die Ausrichtung. **Feuer** bestätigt den Kauf, **F** bricht ab. **Mehrfach platzieren** hält die Vorschau nach jedem Kauf aktiv.
 2. **Im Angriff** · Alle einsatzbereiten Geschütze starten auf **AUTO**. Zielwahl je Posten über **L → Leitstelle → Posten**. Zur Wahl stehen Automatik, nächstes Ziel, starkes Ziel und Spezialisten. Im Normalfall gehen aktive Saboteure vor, danach entscheidet die Rolle des Geschützes. Bei Gleichstand zählt die kürzere Entfernung. Zwei Geschütze dürfen dasselbe schwere Ziel angreifen.
 3. **Übernehmen** · Vor Ort in weniger als 1,75 m Entfernung und auf gleicher Ebene **F** drücken. Alternativ beim jeweiligen Posten **Übernehmen** wählen, schon ab HQ 1. Die Kamera wechselt an das Geschütz und blendet die durchschiessbaren Laufroste aus. Massive Deckung bleibt sichtbar. Dein Körper bleibt am Ausgangsort verwundbar. Die anderen drei Geschütze laufen weiter.
 4. **Zurückgeben** · Erneut **F** oder **Verlassen**. Die Kamera kehrt zum vorherigen Blick zurück. Der Turm behält seine Munition, Hitze und laufende Salve. Wenn noch Munition und Strom da sind, sucht der Turm wieder Ziele. Auch bei leerem Magazin, Störung, Stromverlust, Wellenende oder Tod endet die Übernahme. Beim Pausieren friert die Steuerung ein.
@@ -70,7 +70,7 @@ Die Summen umfassen die Geschütze zum Listenpreis. HQ-Ausbau, Upgrades und Nach
 
 **Im Visier** stehen Modell, Platz, Modus, Restmunition und Kühl- oder Ladezeit. Bei einem Treffer auf die eigene Figur blinkt eine Richtungswarnung auf. Ein kurzer Ton bestätigt die Rückgabe. In der Aussenansicht unterscheiden sich die Modelle schon an der Silhouette, etwa durch Laufbündel, Kleistertank, Spulen oder Doppelrohr.
 
-**Versorgung** · Beide Betriebsarten verbrauchen denselben Vorrat. Pro Kauf gibt es eine volle Ladung. In der Wellenpause kannst du die Geschütze kostenlos umsetzen, anteilig auffüllen, zum Restwert verkaufen oder aufrüsten. Stufe 2 kostet 50 % des Grundpreises, Stufe 3 kostet 80 %. Jede Stufe bringt zusätzlich 25 % der ursprünglichen Kapazität und 10 % mehr Tempo. Der Munitionsförderer kann Geschütze auf derselben Etage beliefern. Bestehende Regeln für automatischen Nachschub und Stromausfall gelten weiter. Ein Wechsel des Modus setzt weder Schussintervall noch Hitze zurück. Wer im Moment der Rückgabe feuert, muss die Feuertaste vor dem nächsten Schuss loslassen.
+**Versorgung** · Beide Betriebsarten verbrauchen denselben Vorrat. Pro Kauf gibt es eine volle Ladung. In der Wellenpause kannst du die Geschütze kostenlos umsetzen, anteilig auffüllen, zum Restwert verkaufen oder aufrüsten. Pro Modell kostet Stufe 2 einmalig 50 % des Grundpreises und Stufe 3 einmalig 80 %. Jede Stufe bringt zusätzlich 25 % der ursprünglichen Kapazität und 10 % mehr Tempo. Der Munitionsförderer kann Geschütze auf derselben Etage beliefern. Bestehende Regeln für automatischen Nachschub und Stromausfall gelten weiter. Ein Wechsel des Modus setzt weder Schussintervall noch Hitze zurück. Wer im Moment der Rückgabe feuert, muss die Feuertaste vor dem nächsten Schuss loslassen.
 
 ## Im Spiel geprüft
 
@@ -99,5 +99,6 @@ Im Ordner `fehldruck` ausführen.
 
 - `node tests/werkhof-dachgeschuetze.mjs` prüft die sieben Modelle, alle sechs Bedienplätze, Einkauf, Vorrat, Sicht, Handbetrieb, Nachschub, Strom, Rückgabe und Pausenstände. Die Rotationspresse läuft bei 30, 60 und 120 Hz.
 - `node tests/werkhof-dachplanung.mjs --welle --vergleich` prüft 108 Kombinationen aus 18 HQ-Stufen und sechs Standorten sowie 612 freie Zielstrahlen. Die Wellenläufe protokollieren zusätzlich die Zeit ohne erfasstes Ziel und den ersten Schuss.
+- `node tests/werkhof-baumenue.mjs` prüft den Bau vor Ort, Mehrfachplatzierung, Werkzeuge und Modellstufen. `python tests/werkhof-baumenue.py` prüft den Katalog in fünf Bildschirmgrössen.
 - `node tests/werkhof-upgrades.mjs` prüft alle 126 Stufen, Flugladungen, Windenaufträge, Geschütztreffer, Preise, Kaufgrenzen und Spielstände.
 - `python tests/werkhof-dachgeschuetze.py /tmp/werkhof-bilder --bilder --ausbau` führt mit Playwright und Chromium durch Waffenschrank, Karte und Visier. Die Probe verwendet Maus, Tastatur, ein simuliertes Gamepad und Touch-Emulation. Für die Bildprobe wird die 3D-Szene nur an den festgelegten Kamerapositionen gerendert.

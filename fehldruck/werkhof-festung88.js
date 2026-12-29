@@ -1,4 +1,4 @@
-import {bauplan,bauen,module82} from './werkhof-basis82.js'
+import {bauplan,module82} from './werkhof-basis82.js'
 import {ort87} from './werkhof-abwehr87.js'
 import {halle88,sani88} from './werkhof-hqbau84.js'
 import {strom86,vorrat86} from './werkhof-posten86.js'
@@ -7,13 +7,13 @@ import {sound,len} from './space.js'
 // Die Garagenbuchten sind gewöhnliche Bauplätze. Auch alte Spielstände
 // mit einem Posten im Südteil behalten sämtliche bezahlten Stellungen.
 const buchten=[4,8].map(x=>({x,y:0,z:17,yaw:Math.PI}))
-export function ausfahrt88(s,art,emit){
+export function ausfahrt88(s,art){
  if(s.hof.maxHp<100000||!module82[art]?.mobil)return {sperre:'Fahrzeughalle ab HQ 16'}
+ if(len(s.p,halle88)>6)return {sperre:'Vor Ort in der Südgarage'}
  let plan
  for(const p of buchten){
   plan=bauplan(s,art,p)
   if(plan.sperre)continue
-  if(emit&&bauen(s,art,p))sound(emit,'hofWagenhalle88',halle88)
   return plan
  }
  if(plan.sperre==='Zu nahe am Nachbarposten')plan.sperre='Beide Stellplätze belegt'

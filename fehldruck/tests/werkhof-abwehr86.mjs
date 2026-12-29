@@ -2,6 +2,7 @@
 // Einschlag, eine Lieferung erst nach der tatsächlichen Flugzeit.
 import assert from 'node:assert/strict'
 import {bau,modell,still,dt,nord} from './werkhof-abwehr-hilfen.mjs'
+import {modellAusbau} from '../werkhof-sammel87.js'
 import {sockel} from '../werkhof-dach.js'
 import {starten,hofSchritt} from '../werkhof.js'
 import {buche} from '../werkhof-kasse.js'
@@ -56,14 +57,14 @@ for(const [art,m] of Object.entries(module82)){
  b.rest--
  for(const stufe of [2,3]){
   const geld=h.geld,kosten=upgradePreis86(b)
-  assert(kosten>0&&bauen(s,'upgrade',ort),art)
+  assert(kosten>0&&modellAusbau(s,[art],false,still).ok,art)
   assert.equal(geld-h.geld,kosten)
   assert.equal(b.stufe86,stufe)
   assert(vorrat86(b)>m.vorrat)
   assert.equal(b.rest,vorrat86(b)-1)
  }
  assert.equal(upgradePreis86(b),0)
- assert(!bauen(s,'upgrade',ort))
+ assert(!modellAusbau(s,[art],false,still).ok)
  const geld=h.geld,kosten=preisService(b)
  assert(bauen(s,'service',ort));assert.equal(geld-h.geld,kosten);assert.equal(b.rest,vorrat86(b))
  assert(gueltigeBasis(h.versorgung,h.maxHp),art)
@@ -119,7 +120,7 @@ for(const art of ['nest','zwilling','kanone']){
 for(const [art,ziel] of [['flickdrohne','mauer'],['kurier','fern']]){
  const {h,b,a,tick,prüfen}=aufbau(art,ziel)
  const flick=art==='flickdrohne',rest=flick?135:0
- a.stufe86=3;a.rest=rest
+ h.versorgung.modellstufen[a.art]=a.stufe86=3;a.rest=rest
  if(flick)a.ausBis83=h.zeit+5
  tick();assert.equal(a.rest,rest);assert.equal(h.dienst86.length,1)
  prüfen();tick(66)
@@ -209,7 +210,8 @@ for(const art of ['wache','turm','schrot','zwilling']){
    }
    assert(frei&&bauen(s,art,frei),art)
    if(art==='kanone'||art==='kommando'){
-    assert(bauen(s,'upgrade',frei));assert(bauen(s,'upgrade',frei))
+    if(!h.versorgung.modellstufen[art])assert(modellAusbau(s,[art],true,still).ok)
+    assert.equal(h.versorgung.bauten.at(-1).stufe86,3)
    }
    const b=h.versorgung.bauten.at(-1)
    if(nachfuehren86.has(art))b.prio86='spezial'

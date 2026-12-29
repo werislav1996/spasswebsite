@@ -75,9 +75,6 @@
  #hofBedarf nav button{overflow-wrap:anywhere;justify-content:center;text-align:center;padding:4px}
  #hofBedarf svg{display:none}
 }
-#hofKarte80 .werkzeug83{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#hofKarte80 #hofEgo83{background:var(--mint);color:#162420}
-#hofKarte80 #hofWerkzeug p{margin:0}
 
 #hofShop.waffenbank #hofAmmo87{white-space:nowrap;border-color:var(--mint);color:var(--mint)}
 #hofShop.waffenbank #hofAmmo87:hover:not(:disabled){color:var(--ink);background:var(--mint)}

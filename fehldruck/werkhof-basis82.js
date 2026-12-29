@@ -6,7 +6,7 @@ import {dachtypen,dachplatz,amDach,dachlimit} from './werkhof-dach.js'
 import {buche,credits} from './werkhof-kasse.js'
 import {posten87} from './werkhof-posten87.js'
 import {posten82} from './werkhof-posten82.js'
-import {posten86,tor86,vorrat86,upgradePreis86,nachfuehren86} from './werkhof-posten86.js'
+import {posten86,tor86,vorrat86,nachfuehren86} from './werkhof-posten86.js'
 import {posten84,neupreis} from './werkhof-posten84.js'
 import {posten85,aktiv85} from './werkhof-posten85.js'
 import {aufbau88,helipad88,flugdeck87,karte88,pult87,pult88,sani88,turmorte87,express87,sperren84,ausstieg86,hoch85,schrank85,pult85} from './werkhof-hqbau84.js'
@@ -36,7 +36,7 @@ export const stufen83=[
 export const hqStufe=h=>Math.max(1,stufen83.filter(q=>q.hp<=h.maxHp).length)
 export const bauLimit=12
 export const platzLimit=h=>h.maxHp>=180000?128:h.maxHp>=135000?112:h.maxHp>=100000?96:h.maxHp>=75000?80:h.maxHp>=55000?64:h.maxHp>=40000?56:h.maxHp>=30000?48:h.maxHp>=20000?42:h.maxHp>=15000?36:h.maxHp>=10000?30:bauLimit+2*(hqStufe(h)-1)
-const maximal=(h,art)=>art==='wache'?3+Math.floor((hqStufe(h)-1)/2):module82[art].limit??platzLimit(h)
+export const maximal=(h,art)=>art==='wache'?3+Math.floor((hqStufe(h)-1)/2):module82[art].limit??platzLimit(h)
 export const module82={...posten82,...posten84,...posten85,...posten86,...posten87,...posten88,...dachtypen}
 export const ziele86=['nah','stark','spezial','luft']
 const zaehler=n=>n===undefined||Number.isSafeInteger(n)&&n>=0&&n<1e9
@@ -59,7 +59,7 @@ function grund(p,bauten,h){
  const {x,y,z,art}=p
  const id=revier85(p)
  if(amDach(p)){
-  if(!dachplatz(p))return 'Einen der sechs Sockel am HQ-Dach wählen'
+  if(!dachplatz(p))return 'Einen Sockel auf dem HQ-Dach anvisieren'
   const nachbar=bauten.find(q=>q!==p&&q.y===y&&dist(q,p)<2.3)
   if(nachbar)return 'Blockiert durch '+module82[nachbar.art].name
  }
@@ -142,6 +142,11 @@ export function gueltigeBasis(v,maxHp=1000){
    v.fest86.some((n,i)=>![1,2,3,4,5,6,7,8,9,10].includes(n)||(n>1)!==!!(v.erweitert85&1<<i))))return false
  if(v.verteilung86!==undefined&&(![0,1,2,3,4].includes(v.verteilung86)||!(v.fest86?.[2]>=4)))return false
  if(!Array.isArray(bauten)||bauten.length>platzLimit(h)+256||bauten.some(p=>!p||typeof p.art!=='string'))return false
+ if(v.modellstufen!==undefined){
+  if(!v.modellstufen||typeof v.modellstufen!=='object'||Array.isArray(v.modellstufen)||
+   Object.entries(v.modellstufen).some(([art,n])=>!Object.hasOwn(module82,art)||![2,3].includes(n)||module82[art].ab>hqStufe(h))||
+   bauten.some(b=>(b.stufe86??1)!==(v.modellstufen[b.art]??1)))return false
+ }
  if(bauten.filter(amDach).length>dachlimit)return false
  if(anzahl85(v)>platzLimit(h)||bezirke84.some(r=>anzahl85(v,r.id)>kapazitaet85(v,r.id)))return false
  return bauten.every(p=>{
@@ -195,27 +200,21 @@ export function alleAuffüllen(h){
 export function bauplan(s,art,p,ursprung=null){
  const h=s.hof,bauten=h.versorgung.bauten||[]
  if(!bauPause(s))return {sperre:'Nur in der Baupause am Boden'}
- if(!p)return {sperre:'Punkt auf der Karte wählen'}
+ if(!p)return {sperre:'Platz anvisieren'}
  if(p.yaw!==undefined&&!Number.isFinite(p.yaw))return {sperre:'Ungültige Ausrichtung'}
  let preis=0,text,teil,alt
  const id=revier85(p),lokal=bauten.filter(b=>b.revier85===id)
  const kapazitaet=id===undefined?platzLimit(h):kapazitaet85(h.versorgung,id)
  if(id!==undefined&&!(h.reviere84&1<<id))return {sperre:'Zuerst das Relais sichern'}
  const drehen=art==='drehen',versetzen=art==='versetzen'
- if(['service','abbau','verkauf','drehen','versetzen','upgrade'].includes(art)){
+ if(['service','abbau','verkauf','drehen','versetzen'].includes(art)){
   alt=anPosten(bauten,versetzen&&ursprung?ursprung:p)
   if(!alt)return {sperre:'Vorhandenen Posten wählen'}
   if(alt.revier85!==id)return {sperre:'Nur innerhalb eines Baufelds versetzen'}
   const {name}=module82[alt.art],vorrat=vorrat86(alt)
   const wert=neupreis({rabatt84:alt.depot84,kauf86:alt.kauf86},module82[alt.art])
   teil=alt
-  if(art==='upgrade'){
-   preis=upgradePreis86(alt)
-   if(!preis)return {teil,sperre:'Höchste Stufe erreicht'}
-   teil={...alt,stufe86:(alt.stufe86||1)+1}
-   teil.rest+=vorrat86(teil)-vorrat
-   text=name+' · Stufe '+teil.stufe86
-  }else if(drehen||versetzen){
+  if(drehen||versetzen){
    if(versetzen&&!ursprung)return {teil,alt,text:'Ziel wählen',preis}
    const winkel=drehen?(alt.grundwinkel??0)+Math.PI/2:p.yaw??alt.grundwinkel
    teil={...alt,x:drehen?alt.x:p.x,y:drehen?alt.y:p.y,z:drehen?alt.z:p.z,grundwinkel:richtung(winkel)}
@@ -232,6 +231,10 @@ export function bauplan(s,art,p,ursprung=null){
   const angebot=module82[art]
   const yaw=richtung(p.yaw??(angebot.dach?dachplatz(p)?.yaw:0))
   teil={x:p.x,y:p.y,z:p.z,art,rest:angebot.vorrat,zeit:0,yaw,pitch:angebot.dach?-.57:0,grundwinkel:yaw}
+  if(h.versorgung.modellstufen?.[art]){
+   teil.stufe86=h.versorgung.modellstufen[art]
+   teil.rest=vorrat86(teil)
+  }
   const limit=maximal(h,art)
   if(id!==undefined)teil.revier85=id
   if(h.rabatt84){teil.depot84=true;teil.kauf86=rabatt86(h)}

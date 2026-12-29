@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {bau,modell,still} from './werkhof-abwehr-hilfen.mjs'
 import {bauen,bauplan,gueltigeBasis,preisService} from '../werkhof-basis82.js'
+import {modellAusbau} from '../werkhof-sammel87.js'
 import {bauFokus83,dachEnde,fern86,startEgo83,bauEingabe83} from '../werkhof-ego83.js'
 import {werkhofStart,hofSchritt,hofEingabe,starten} from '../werkhof.js'
 import {newGame,step} from '../mission.js'
@@ -284,9 +285,9 @@ for(const art of Object.keys(dachtypen)){
  assert(!h.mg83&&!h.fernblick86)
  b.prio86='spezial'
  s.mode='paused'
- assert(bauen(s,'upgrade',nord))
- assert(bauen(s,'upgrade',nord))
- assert(!bauen(s,'upgrade',nord))
+ assert(modellAusbau(s,[art],false,still).ok)
+ assert(modellAusbau(s,[art],false,still).ok)
+ assert(!modellAusbau(s,[art],false,still).ok)
  assert.equal(sichern(s),'gespeichert',art)
  const neu=fortsetzen()
  assert(neu&&!neu.hof.mg83)

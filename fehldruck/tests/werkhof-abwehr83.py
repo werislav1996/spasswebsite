@@ -245,20 +245,22 @@ def spiel(p):
     assert p.evaluate('zustand().hof.quartier84.tore.bn===940')
     wahl('#hofTor87')
     wahl('#hofKommando85')
-    wahl('#hofBauen')
-    assert '0/128' in p.locator('#hofBauen').inner_text()
+    wahl('#hofZoom81')
     p.select_option('#hofAufbau88','9')
     assert 'Panoramadeck' in p.locator('#hofAufbau88 option:checked').inner_text()
     p.select_option('#hofAufbau88','0')
-    assert p.locator('#hofWerkzeug select option').count()==101
-    p.select_option('#hofBausparte87', 'Geschütze')
-    p.select_option('#hofWerkzeug select', 'm134paar')
+    wahl('#hofBauen')
+    assert '0 / 128' in p.locator('#hofPlatz').inner_text()
+    wahl('#hofSparten [data-gruppe=Alle]')
+    assert p.locator('#hofModelle button').count()==103
+    wahl('#hofSparten [data-gruppe=Geschütze]')
+    wahl('#hofModelle [data-art=m134paar]')
     wahl('#hofStern87')
-    p.select_option('#hofBausparte87', 'stern')
-    assert p.locator('#hofWerkzeug select option').count()==6
-    assert p.locator('#hofWerkzeug select').input_value()=='m134paar'
+    wahl('#hofSparten [data-gruppe=Favoriten]')
+    assert p.locator('#hofModelle button').count()==1
+    assert p.locator('#hofModelle [aria-pressed=true]').get_attribute('data-art')=='m134paar'
     wahl('#hofStern87')
-    p.select_option('#hofBausparte87', '')
+    wahl('#hofSparten [data-gruppe=Alle]')
     wahl('#hofFrei87')
     for art in ('turm','flamme','rakete','claymore','zaun','schiebetor','reparatur','foerderer','koeder','flutlicht',
                 'beton','hesco','beobachter','schrot','praezision','minigun','moerser','abfang','werkstatt','radar','loescher','bunker',
@@ -269,14 +271,15 @@ def spiel(p):
                 'mk19','ags30','vulcan','oerlikon','l118','m777','m109','caesar','phalanx','nasams','patriot','iris',
                 'abrams','leopard','bradley','stryker','fahrzeugdepot','drohnenhangar','kran','umspann','drehbruecke',
                 'schutzwand','wachtturm','unterstand'):
-        p.select_option('#hofWerkzeug select', art)
-        assert p.locator('#hofWerkzeug p').inner_text()
+        wahl(f'#hofModelle [data-art="{art}"]')
+        assert p.locator('#hofBaudetails h3').inner_text()
         assert p.locator('#hofEgo83').is_enabled()
-    p.select_option('#hofWerkzeug select', 'mg')
-    wahl('#hofDrehen83')
+    wahl('#hofModelle [data-art=mg]')
     wahl('#hofEgo83')
     warte("zustand().hof.ego83?.teil?.art==='mg'&&!zustand().hof.sperre")
     assert p.evaluate('!zustand().hof.ego83.sperre')
+    taste('r','reload')
+    warte('Math.abs(zustand().hof.ego83?.yaw)===Math.PI/2')
     taste('r','reload')
     warte('Math.abs(zustand().hof.ego83?.yaw)===Math.PI')
     if mobil:
