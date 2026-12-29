@@ -1,9 +1,11 @@
 // Der Zustand gehört zum laufenden Einsatz. Die Werkstatt speichert nur Teile.
+import {merken53} from './funk53.js'
 import {andocken138,bodenBlick138,bodenGueltig138,heimweg138,route138,rueckruf138,spur138,steuerung138} from './bodendrohne138.js'
 import {manuell142,warten142} from './drohnendienst142.js'
 import {raupe138} from './arsenal138.js'
 import {add,angle,clamp,dist,eyes,face,len,vec,wall,smokeFree} from './space.js'
 import {fahrzeugMasse,vorOrt} from './swiss-fahrzeugrahmen.js'
+import {speichern53} from './kampf53.js'
 import {funk136} from './arsenal136.js'
 import {aktiv} from './schwer.js'
 
@@ -21,7 +23,7 @@ function wagen(v){
  return {x:v.x,y:(v.y??0)+h*.46,z:v.z}
 }
 const lebt=(s,v)=>!!v&&v.hp>0&&(s.hof||s.schwer142?!!v.box:vorOrt(v))
-function zielpunkt(s,z){
+export function zielpunkt(s,z){
  if(z.wagen!=null){
   const v=fahrzeuge(s).find(v=>v.id===z.wagen)
   return lebt(s,v)?wagen(v):null
@@ -84,6 +86,7 @@ export function erfassen136(s,dt,emit){
  w.sucher136={...z,sicht:t,fortschritt,stabil}
  if(stabil===1&&alt?.stabil!==1)griff(s,emit,g.id,'erfasst')
  if(fortschritt===1&&vorher<1)griff(s,emit,g.id,'erfasst')
+ if(z.wagen!=null&&(fortschritt===1&&vorher<1||stabil===1&&alt?.stabil!==1))speichern53(s,w.sucher136,emit)
 }
 const inLuft=s=>s.projectiles?.find(q=>q.item==='javelin'&&q.serial===s.kamera136)
 const letzteRakete=s=>s.projectiles?.findLast(q=>q.item==='javelin')
@@ -133,7 +136,7 @@ export function startDrohne(s,a,emit){
  s.drohne136={...kopie(a.origin),start:kopie(a.origin),yaw:p.yaw,pitch:p.pitch,zeit:0,serial:a.serial,
   ...funk136(g),
   spion:!!s.w.spion136,load:a.load,bereit:false,
-  ...(s.w.spion136?{route:[kopie(a.origin)],heim:false,strecke:0}:{})}
+  route:[kopie(a.origin)],heim:false,strecke:0}
  hinweis(emit,s.w.spion136?'Aufklärung · B markieren · R Rückruf':'Angriff · B markieren · Feuer zündet')
 }
 function trennen(s,emit,text){
@@ -173,6 +176,7 @@ export function steuern136(s,i,dt,emit){
   const z=suche136(s,d,d.yaw,d.pitch,105)
   if(z){
    s.peil142={...z,bis:s.t+24,system:''}
+   merken53(s,s.peil142)
    if(z.id!=null)s.enemies[z.id].markUntil=s.t+24
    griff(s,emit,'hornisse','erfasst')
   }
@@ -180,6 +184,7 @@ export function steuern136(s,i,dt,emit){
  }
  if(ausloesen&&!d.spion)d.ausloesen=true
  if(i.under&&peilziel142(s)){
+  delete d.stand53
   d.kreisen142=!d.kreisen142
   hinweis(emit,d.kreisen142?'Hornisse · umkreisen und verfolgen':'Hornisse · Freiflug')
  }
@@ -196,6 +201,10 @@ export function steuern136(s,i,dt,emit){
   }
   d.kreisen142=false;hinweis(emit,'Hornisse · Ziel verloren')
  }
+ if(d.stand53){
+  delete d.schub
+  return {inputLocked:true}
+ }
  const vor=vec(d.yaw,d.pitch),seite=vec(d.yaw+Math.PI/2)
  const delta=add({x:0,y:(i.jump?1:0)-(i.crouch?1:0),z:0},vor,i.z||0)
  const v=add(delta,seite,i.x||0)
@@ -210,12 +219,16 @@ export function flugDrohne(s,dt,emit,aimHit,contactHit,inMap){
  if(d.zeit>=d.limit){trennen(s,emit,'Hornisse · Akku leer');return}
  // Alte Kontrollpunkte haben nur den Startpunkt. Auf dem direkten Heimweg
  // schützen dieselben Hindernisse wie beim manuellen Flug vor Wandsprüngen.
- if(d.spion&&!d.route){
+ if(!d.route){
   d.strecke=len(d.start,d);d.heim??=false
   const delta=differenz(d.start,d),n=Math.ceil(d.strecke)+1
   d.route=Array.from({length:n},(_,j)=>add(d.start,delta,j/n))
  }
- if(d.spion&&!d.heim&&(d.zeit+(d.strecke||len(d,d.start))/14+.24>d.limit||d.route.length>=500))rueckruf138(d,emit)
+ // Die Reserve deckt auch enge Kurven und die Bremsung an Wegpunkten.
+ if(!d.ausloesen&&!d.heim&&(d.zeit+(d.strecke||len(d,d.start))/14+d.route.length/120+1.35>d.limit||d.route.length>=500)){
+  rueckruf138(d,emit)
+  hinweis(emit,'Hornisse · Akkureserve erreicht · Rückflug')
+ }
  if(d.heim){
   const ziel=heimweg138(d),abstand=len(d,ziel)
   if(d.route.length===1&&abstand<.064){
@@ -251,7 +264,7 @@ export function flugDrohne(s,dt,emit,aimHit,contactHit,inMap){
    return
   }
   Object.assign(d,p)
-  if(d.spion)spur138(d)
+  spur138(d)
  }
 }
 export const seitenwind136=s=>s.sw?.n===9?1.1:s.sw?.n===13?-.79:0
@@ -271,7 +284,7 @@ export function abflug136(s,a,origin,target,start){
  }
  if(a.id==='javelin'){
   const m=peilziel142(s)
-  const z=m?.system==='javelin'&&len(origin,m.p)<=148?{...m,fortschritt:1,stabil:1}:w.sucher136
+  const z=m?.system==='javelin'&&len(origin,m.p)<=148?{...m,fortschritt:1,stabil:m.lokal53&&!m.stabil?0:1}:w.sucher136
   const ziel=z?.fortschritt===1&&zielpunkt(s,z)
   if(ziel)start.ziel136=z.wagen!=null?{wagen:z.wagen}:{id:z.id,generation:z.generation}
   if(ziel&&z.wagen!=null&&z.stabil===1)start.stabil138=true
@@ -362,7 +375,7 @@ export function flugstand136(s,xyz){
  if(d===undefined)return true
  const g=waffe(s)
  return !!(g?.id==='hornisse'&&d&&punkt(d)&&punkt(d.start)&&xyz(d.start)&&
-  (d.route===undefined?d.heim===undefined:d.spion&&route138(d,xyz))&&
+  (d.route===undefined?d.heim===undefined:route138(d,xyz))&&
   d.radius===funk136(g).radius&&d.limit===funk136(g).limit&&
   liegt(d.zeit,0,d.limit)&&liegt(len(d,d.start),0,d.radius+.001)&&liegt(d.yaw,-Math.PI,Math.PI)&&liegt(d.pitch,-1.49,1.49)&&
   ['normal','emp'].includes(d.load)&&typeof d.spion==='boolean'&&typeof d.bereit==='boolean'&&

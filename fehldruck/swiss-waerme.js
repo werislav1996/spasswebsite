@@ -1,15 +1,17 @@
 // Die Fernstation schaltet über das Kamerafeld, das Gewehr über den
 // Anschlag. Auch bei schmalen Bildschirmen bleibt die Zoomstufe unabhängig.
+import {hybrid53,seitlich53} from './umbau53.js'
 function imAnschlag(s){
  const w=s.w,g=w?.slots?.[w.slot]
  return !!(s.mode==='play'&&g&&w.aim>.74&&!g.akimbo&&
   !g.under?.active&&!w.outgoing&&!w.inspect&&!w.install&&!s.montage&&!s.sw?.seat&&
   !s.sw?.adlerauge?.drohnen?.aktiv&&!s.hof?.luft)
 }
-export const waermeVisier=s=>s.boden138?.dienst==='hand'?s.boden138.modus===2:imAnschlag(s)&&!s.kamera136&&(s.w.slots[s.w.slot].optic==='thermal'||s.w.slots[s.w.slot].id==='javelin'&&s.w.slots[s.w.slot].optic==='prism')
+export const waermeVisier=s=>s.boden138?.dienst==='hand'?s.boden138.modus===2:imAnschlag(s)&&!s.kamera136&&!seitlich53(s.w.slots[s.w.slot])&&(s.w.slots[s.w.slot].optic==='thermal'||s.w.slots[s.w.slot].id==='javelin'&&s.w.slots[s.w.slot].optic==='prism')
+export const kombi53=s=>imAnschlag(s)&&!s.kamera136&&hybrid53(s.w.slots[s.w.slot])
 export function nachtVisier(s){
  if(s.boden138?.dienst==='hand')return s.boden138.modus===1
- if(!imAnschlag(s))return false
+ if(!imAnschlag(s)||kombi53(s))return false
  const g=s.w.slots[s.w.slot]
  return g.zubehoer==='nacht'&&g.optic!=='thermal'
 }

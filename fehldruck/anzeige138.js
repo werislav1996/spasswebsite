@@ -2,9 +2,11 @@ import {add,clear,eyes,len,vec,clamp} from './space.js'
 import {leistung138,zuender138} from './technik138.js'
 import {kuehlDauer138} from './arsenal138.js'
 
+import {umweltbild53,umwelthinweis53} from './umweltbild53.js'
 const mint='#96ffe3',warm='#ffac58',schwarz='#091520'
 const punkt=(p,y)=>({x:p.x,y:p.y+y,z:p.z})
 export function welt138(s,{line,put,bits,glows,blob}){
+ umweltbild53(s,{line,put,bits,glows,blob})
  const d=s.schild138
  if(d){
   const seit=vec(d.yaw+Math.PI/2),v=vec(d.yaw)
@@ -31,7 +33,11 @@ export function welt138(s,{line,put,bits,glows,blob}){
    put(bits,p.x,p.y,p.z,.17,.091,.11,0xf6b04c)
   }
  }
- if(s.band138)line(s.band138.a,s.band138.b,.027,0xc89c50)
+ if(s.band138){
+  const {a,b}=s.band138
+  const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2-(s.kraft53===0?.44:.038),z:(a.z+b.z)/2}
+  line(a,m,.027,0xc89c50);line(m,b,.027,0xc89c50)
+ }
  for(const p of [s.haken138,s.band138?.a,s.band138?.b])if(p)put(blob,p.x,p.y,p.z,.105,.105,.105,0xe27d35)
  if(s.linse138&&!s.monitor138){
   const a=s.linse138
@@ -75,10 +81,12 @@ export function anzeige138(s,g,c,w,h,project,text,mobile){
   if(q.visible&&clear(s,eyes(s.p),p,.12))text(label,q.x,q.y-14,gr,farbe)
  }
  if(s.monitor138){
-  zeile(mobile?'LIVE · LUCHS':'LIVE · LUCHS · B zurück')
+  const rest=s.linse138?.bis!=null?' · '+Math.ceil(s.linse138.bis-t)+' s':''
+  zeile('LUCHS'+rest+(s.kameras53?.length?(mobile?' · Tippen wechselt':' · T wechseln'):'')+(mobile?'':' · B zurück'))
   c.save();c.strokeStyle=mint;c.lineWidth=2;c.strokeRect(12,12,w-24,h-24);c.restore();return
  }
  if(s.fahrt138){zeile('Seilfahrt · '+Math.ceil(len(s.p,s.fahrt138.nach))+' m');return}
+ umwelthinweis53(s,g,zeile,text,w,h,gr)
  if(a.lauf138){
   zeile('Laufwechsel',warm);balken((t-a.lauf138.start)/a.lauf138.dauer,warm)
  }else if(g.id==='gotthard'){
@@ -87,14 +95,14 @@ export function anzeige138(s,g,c,w,h,project,text,mobile){
    balken((g.pause138-t)/kuehlDauer138(g),warm)
   }else if(a.ladung138!=null){
    const u=leistung138(g,a,t),farbe=u>=1?warm:mint
-   zeile(u>=1?'VOLLLADUNG':Math.round(100*u)+' %',farbe)
+   zeile(u>=1?'ÜBERLADUNG · KÜHLPAUSE':Math.round(100*u)+' %',farbe)
    balken(u,farbe)
   }
  }else if(g.id==='sticky'){
   zeile(zuender138(s))
   s.haft120?.forEach((z,i)=>marke(z,(z.scharf138?'◉ ':'')+(i+1),a.wahl138===i+1?warm:mint))
- }else if(g.id==='luchs'&&a.bolzen138)zeile(a.bolzen138===1?'KAMERABOLZEN':'SEILBOLZEN')
- else if(g.id==='harpoon'&&a.koppel138)zeile(s.haken138?'ZWEITER ANKER':'ERSTER ANKER')
+ }else if(g.id==='luchs'&&a.bolzen138)zeile(a.bolzen138===1?'KAMERABOLZEN':a.bolzen138===3?'GERÄUSCHSENSOR':'SEILBOLZEN')
+ else if(g.id==='harpoon'&&a.koppel138&&!s.band138)zeile(s.haken138?'ZWEITER ANKER':'ERSTER ANKER')
  else if(g.id==='saw'&&s.schnitt138&&t-s.schnitt138.zeit<.28)balken(s.schnitt138.n/6,warm)
  if(s.bahn138&&['gaemse','luchs'].includes(g.id))for(const p of [s.bahn138.a,s.bahn138.b])marke(punkt(p,1.7),'◆')
 }

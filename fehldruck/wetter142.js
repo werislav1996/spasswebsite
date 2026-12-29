@@ -34,6 +34,9 @@ export function wetterSicht142(s,p=s.p){
  const w=draussen(s,p.x,p.y+(p.eye||1.56),p.z)
  return w?1-Math.min(.45,staerke[s.sw.n]*(w.nebel+.22*w.menge)):1
 }
+export function wetterfilm53(s,p){
+ return draussen(s,p.x,p.y+.06,p.z)
+}
 export function branddauer142(s,p){
  const w=draussen(s,p.x,p.y+.06,p.z)
  return w?1-w.menge*(w.schnee?.28:.52):1

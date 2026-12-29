@@ -28,6 +28,7 @@ import {eigeneFahrt} from './swiss-fuhrpark.js'
 import {leitstand} from './leitstand.js'
 import {career} from './laufbahn.js'
 import {book,flushBook,recordEvent,countTime,trialHit,finishTrial,prepareTrial,fileRun} from './bilanz.js'
+import {feldmenue53} from './einsatz53.js'
 import {GUNS,VARIANTS,fitVariant,fundKonflikt} from './weapons.js'
 import {spiegelregen} from './spiegelregen.js'
 import {storyScene} from './world-nacht.js'
@@ -248,7 +249,7 @@ async function boot(){
    last=performance.now()
   }
   else if(s.schwer142)hud.event(s,{type:'hint',text:'160 m · Bewegliche Ziele und zerstörbare Wände · '+(controls.mobile()?'⇄ halten':'Waffenrad öffnen'),duration:4})
-  else if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'U Umbauen   /   Mausrad · Waffen',duration:3.2})
+  else if(trainingsplatz(s))hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':(options.bulletTime?'Z Fokus   /   ':'')+'N Feldbefehle   /   U Umbauen   /   Mausrad · Waffen',duration:3.2})
   else if(s.practice&&!s.drill)hud.event(s,{type:'hint',text:controls.mobile()?'⇄ halten · Waffe wählen oder umbauen':'U Umbauen · Mausrad für die Waffenauswahl'})
  }
  function bugAbbruch(){
@@ -256,6 +257,7 @@ async function boot(){
   if(v?.pave){discardInput(s);paveAbbruch(v);pad.freeze()}
  }
  function pause(){
+  if(s.mode==='feld53')feld53.schliessen(false)
   bugAbbruch()
   if(s.mode==='montage')montage.command('back',true)
   if(!['play','table','lock','crane','ending','finale'].includes(s.mode))return
@@ -300,6 +302,7 @@ async function boot(){
  const montage=materialausgabe(()=>s,controls,emit,(offen,blur)=>{
   lag=0;last=performance.now();previous=null;pad.freeze();audio.pause(offen||!!blur)
  })
+ const feld53=feldmenue53(()=>s,controls,audio,emit,()=>{pad.freeze();lag=0;last=performance.now();previous=null})
  const wahl=unterwahl(()=>s,pause,resume,dialog)
  const pad=leitstand(()=>s,pause,resume,dialog,emit,options,montage,wahl)
  // WebKit kann bei raschem Neuladen noch die Grafikspeicher alter Tabs halten.
@@ -620,6 +623,7 @@ async function boot(){
  function aktionsmenü(input){
   if(s.hof?.luft||s.hof?.shop||s.hof?.sperre)return false
   if(unbewaffnet(s)||s.sw?.seat||amPult(s)||s.mode!=='play'||input.inputLocked)return false
+  if(input.einsatz53)return feld53.oeffnen()
   if(input.wahl&&wahl.open())return true
   if((input.umbau||input.load||input.underLoad)&&montage.open(input.underLoad?'underLoad':input.load?'load':undefined)){
    render(0);return true
@@ -630,6 +634,7 @@ async function boot(){
  function animate(now){
   requestAnimationFrame(animate)
   const elapsedMs=now-last;last=now
+  if(s.mode==='feld53')return
   if(!exiting&&!resuming&&!document.hidden)pad.poll(now)
   if(exiting||resuming||document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report'||s.mode==='trial')return
   if(s.mode==='dead'&&$('game').hidden)return

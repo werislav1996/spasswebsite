@@ -1,4 +1,5 @@
 import {installation142} from './installation142.js'
+import {holzreste53} from './schnitt53.js'
 import {trennwaende142} from './trennwand142.js'
 import {sicht} from './impact-pose.js'
 import {werkhof,ausserhalbHof} from './werkhof-plan.js'
@@ -212,7 +213,7 @@ export function machineBoxes(s){
  return boxes
 }
 export function obstacle(s,b){
- if(b.kind==='planke142'&&s.holz142?.[b.planke142]>=120)return null
+ if(b.kind==='planke142')return s.holz142?.[b.planke142]>=120?null:holzreste53(s,b)
  if(b.kind==='installation142'&&s.installation142?.[b.art]!=null)return null
  if(b.werkTeil&&!s.sw?.werk)return null
  if(b.door!=null&&s.sw){
@@ -271,6 +272,9 @@ export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b
 export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  const {grid}=geometry(s),f=floorAt(x,z,y,s)
  if(s.schwer142)for(const b of s.schwer142.boxen)if(overlaps(b,x,y,z,r,h))return false
+ if(s.stege53?.length)for(const a of s.stege53)if(a.bis>s.t)for(const b of a.teile){
+  if(b.high>y+.36&&overlaps(b,x,y,z,r,h))return false
+ }
  if(s.schaum142)for(const b of s.schaum142)if(overlaps(b,x,y,z,r,h))return false
  const deckung=s.schild138
  if(deckung&&y<deckung.y+1.32&&y+h>deckung.y){
@@ -283,6 +287,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   // Die Unterkante einer Decke sperrt den Kopf. Ein Podest auf
   // Schritthöhe darf die letzte Stufe im Radius des Fusses berühren.
   if(!b||b.floor&&(!(s.sw||s.hof)||b.low<=y+.23)||b.nurStrahl||b.high<=y+.23||b.low>=y+h)continue
+  if(b.kind==='planke142'&&b.innen&&!b.innen.some(k=>overlaps(k,x,y,z,r,h)))continue
   if(x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r&&
     (!b.strahl||b.test(x,y,z,r,h))&&(b.kind!=='roll'||(x-b.x)**2+(z-b.z)**2<(b.w/2+r)**2)&&!pass?.(b))return false
  }
@@ -404,6 +409,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  if(s.schwer142)for(const b of s.schwer142.boxen)if(!skipVehicle||skipVehicle!==b.fahrzeug)check(b)
  if(s.schaum142)for(const b of s.schaum142)check(b)
+ if(s.stege53?.length)for(const a of s.stege53)if(a.bis>s.t)for(const b of a.teile)check(b)
  // Derselbe gedrehte Schild blockiert Geschosse, Sicht und Laufwege.
  const deckung=s.schild138
  if(deckung){

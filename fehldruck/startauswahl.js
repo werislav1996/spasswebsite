@@ -2,15 +2,16 @@
 // ihre eigene Startmunition, Werkstattvorgaben und Seriennummern der Beute.
 import {GUNS,makeGun,applyDefault,planGun,variantFor,weaponSpec} from './weapons.js'
 import {book,initialReserve} from './bilanz.js'
-import {fitsSlot,canPair,config} from './ausruestung.js'
+import {taktisch53,fitsSlot,canPair,config} from './ausruestung.js'
 import {reihe,karte,platznamen,klassen} from './trageplan.js'
 import {leitstandBestuecken} from './swiss-adlerauge-funde.js'
 import {kapitel} from './swiss-reihenfolge.js'
 import {spielorte} from './extras.js'
 
 const regulär=['pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever','rifle','pump','double','lmg','rotation']
-const adlerVorgabe=(s,j)=>s.op==='swiss13'&&j>0
+const adlerVorgabe=(s,j)=>s.op==='swiss13'&&j>0&&j<3
 export function sortiment(s,j,alle=book.startwaffen){
+ if(j===3)return taktisch53
  if(alle)return klassen.flatMap(([,modelle])=>modelle.filter(id=>fitsSlot(id,j)))
  if(adlerVorgabe(s,j))return [j===1?'sg550':'m82']
  return [...new Set([...regulär,...(s.sw?.mitgebracht??[]),...(!s.sw?s.w.slots.map(g=>g?.id).filter(Boolean):[])])].filter(id=>fitsSlot(id,j))
@@ -24,6 +25,8 @@ export function vorschlag(s,alle=book.startwaffen){
   const id=[adlerVorgabe(s,j)?standard:s.sw?.mitgebracht?.[j],standard,...frei].find(k=>frei.includes(k)&&!belegt.has(k))
   belegt.add(id);wahl[j]=id
  }
+ const geraet=s.sw?.mitgebracht?.[3]??s.w.slots[3]?.id
+ if(geraet&&!belegt.has(geraet)&&fitsSlot(geraet,3))wahl[3]=geraet
  return wahl
 }
 export function uebergang(s,alt){
@@ -36,15 +39,16 @@ export function uebergang(s,alt){
 export function planGueltig(s){
  const {auswahlOffen,mitgebracht,paarwahl}=s.sw
  if(auswahlOffen===undefined&&mitgebracht===undefined&&paarwahl===undefined)return true
- return auswahlOffen===true&&!s.sw.probe&&s.t===0&&s.stage===1&&Array.isArray(mitgebracht)&&mitgebracht.length===3&&
+ return auswahlOffen===true&&!s.sw.probe&&s.t===0&&s.stage===1&&Array.isArray(mitgebracht)&&[3,4].includes(mitgebracht.length)&&
   mitgebracht.every((k,j)=>k===null||fitsSlot(k,j)&&mitgebracht.indexOf(k)===j)&&
-  (paarwahl===undefined||Array.isArray(paarwahl)&&paarwahl.length===3&&paarwahl.every((p,j)=>p===false||p===true&&canPair(mitgebracht[j])))
+  (paarwahl===undefined||Array.isArray(paarwahl)&&paarwahl.length===mitgebracht.length&&paarwahl.every((p,j)=>p===false||p===true&&canPair(mitgebracht[j])))
 }
 export function ausgabeplan(s,ids,paare=[],alle=book.startwaffen){
- if(s.t!==0||!s.op||ids.length!==3||new Set(ids).size!==3||!reihe.every(j=>sortiment(s,j,alle).includes(ids[j])))return null
+ if(s.t!==0||!s.op||![3,4].includes(ids.length)||new Set(ids).size!==ids.length||!reihe.every(j=>j===3&&ids[j]==null||sortiment(s,j,alle).includes(ids[j])))return null
  const w={...s.w,slots:[]}
  for(const j of reihe){
   const id=ids[j],alt=s.w.slots[j]
+  if(j===3&&!id)continue
   let g
   if(id===alt?.id)g=structuredClone(alt)
   else{
@@ -66,7 +70,8 @@ export function ausgabeplan(s,ids,paare=[],alle=book.startwaffen){
 export function bestaetigen(s,ids,paare,alle=book.startwaffen){
  const w=ausgabeplan(s,ids,paare,alle)
  if(!w)return false
- s.w=w;s.startSide=ids[0];s.startGuns=ids.slice(1)
+ s.w=w;s.startSide=ids[0];s.startGuns=ids.slice(1,3)
+ if(ids[3])s.startGeraet53=ids[3];else delete s.startGeraet53
  if(s.op==='swiss13')leitstandBestuecken(s)
  if(s.sw){delete s.sw.mitgebracht;delete s.sw.auswahlOffen;delete s.sw.paarwahl}
  return true
@@ -82,7 +87,7 @@ export function startauswahl(s,begin,alle=book.startwaffen){
   s.op==='swiss13'&&alle?'Für den Zugschutz empfehlen wir die M82. Wählst du sie ab, liegt sie im Leitstand links am mittleren Fenster.':
   s.op==='swiss13'?'Für den Zugschutz sind SIG SG 550 und Barrett M82A1 mit Zielfernrohr reserviert.':
   s.sw?.mitgebracht?'Mitgeführte Modelle sind vorgemerkt. Die Ausgabe füllt die Startmunition auf.':
-  alle?'Wähle zwei Hauptwaffen und eine Seitenwaffe.':
+  alle?'Zwei Hauptwaffen, eine Seitenwaffe und bei Bedarf ein taktisches Gerät wählen.':
   s.sw?'Weitere Waffen findest du im Einsatz. Achte auf die beleuchteten Spinde.':'Deine Auswahl gilt für diesen Einsatz.'
  if(!alle)info.textContent+=' Schliesse eine Mission ab, um alle Startwaffen freizuschalten.'
  liste.replaceChildren()
@@ -92,10 +97,11 @@ export function startauswahl(s,begin,alle=book.startwaffen){
   for(const j of reihe){
    const {auswahl,führung,knopf,stand,details}=zeilen[j]
    for(const o of auswahl.options)o.disabled=o.value!==ids[j]&&ids.includes(o.value)
-   auswahl.value=ids[j]
+   auswahl.value=ids[j]??''
    führung.hidden=!canPair(ids[j])
    if(!w){stand.textContent='Diese Kombination ist nicht verfügbar.';continue}
    const g=w.slots[j],k=karte(w,j)
+   if(!g){stand.textContent='Frei';details.textContent='Für einen Fund im Einsatz frei halten';continue}
    knopf.checked=g.akimbo
    stand.textContent=k.stand?(g.akimbo?'L | R  ':'')+k.stand:'Ohne Magazin'
    const tipp=weaponSpec(w,g).hint
@@ -110,6 +116,7 @@ export function startauswahl(s,begin,alle=book.startwaffen){
   row.querySelector('b').textContent='0'+(reihe.indexOf(j)+1)
   const fest=!alle&&adlerVorgabe(s,j),frei=sortiment(s,j,alle)
   row.querySelector('small').textContent=platznamen[j]+(fest?' · fest':'')
+  if(j===3)auswahl.add(new Option('Kein Gerät',''))
   if(alle){
    for(const [titel,modelle] of klassen){
     const gruppe=document.createElement('optgroup')
@@ -118,11 +125,11 @@ export function startauswahl(s,begin,alle=book.startwaffen){
     if(gruppe.childElementCount)auswahl.append(gruppe)
    }
   }else for(const id of frei){
-   const zusatz=regulär.includes(id)||fest?'':s.sw?' · mitgeführt':' · Werkstatt'
+   const zusatz=j===3||regulär.includes(id)||fest?'':s.sw?' · mitgeführt':' · Werkstatt'
    auswahl.add(new Option(GUNS[id].name+zusatz,id))
   }
   auswahl.disabled=fest
-  auswahl.onchange=()=>{ids[j]=auswahl.value;paare[j]=undefined;aktualisieren()}
+  auswahl.onchange=()=>{ids[j]=auswahl.value||null;paare[j]=undefined;aktualisieren()}
   knopf.onchange=()=>{paare[j]=knopf.checked;aktualisieren()}
   zeilen[j]={auswahl,knopf,führung:knopf.parentNode,stand:row.querySelector('output'),details:row.querySelector('span')}
   liste.append(row)

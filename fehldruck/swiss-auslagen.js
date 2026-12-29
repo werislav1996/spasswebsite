@@ -80,7 +80,7 @@ const spezial=[
  [4,'Keller','throwing',6.61,2.5,1],
  [5,'Kiosk','blade',107.61,72,1],
  [6,'Schichtbüro','sticky',2880,109.11,0],
- [13,'Verteiler West','mortar',-53,56.61,0],
+ [13,'Verteiler West','mortar',-51.49,59.39,2],
  [8,'Maschinensaal','saw',10.61,17.15,1],
  [9,'Talstation','compound',-41.2,2.61,0],
  [11,'Vorführpanzer','tvrocket',36,15.61,0]
@@ -99,10 +99,10 @@ const doppelspiel=[
 ]
 // Ausgabe 8. Jedes Fach hat einen eigenen, vor dem Tausch stabilen Raumschlüssel.
 const einsatz8=[
- [1,'Ladenpassage','chronos',143,182.61,0],
+ [1,'Ladenpassage','chronos',147.3,182.61,0],
  [7,'Alte Strasse','gaemse',2.98,.61,0],
  [11,'Werkzeug','javelin',10.5,33.61,0],
- [13,'Westfenster','intervention',-14,-1.89,0],
+ [13,'Westfenster','intervention',-15.71,-1.89,0],
  [4,'Haustechnik','tomahawk',12.61,2.5,1],
  [2,'Gepäcktunnel','billard',39.73,87,1],
  [10,'Prüfplatz','hornisse',-7.61,-3,3],

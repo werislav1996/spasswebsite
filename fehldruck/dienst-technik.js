@@ -1,15 +1,16 @@
+import {schild53} from './platte53.js'
 import {shieldWindow} from './arms-punkte.js'
 import {rank} from './dienst.js'
 import {eyes,vec,add,face,angle,len,dist,clear,sound} from './space.js'
 
 function covered(s){
- const w=s.w,g=w.slots[w.slot]
- return g?.id==='shield'&&!g.abgestellt138&&g.alt&&g.fireAt<=s.t+(g.extra==='guard'?.09:0)&&
+ const w=s.w,g=schild53(w)||w.slots[w.slot]
+ return g?.id==='shield'&&!g.abgestellt138&&(g.alt||schild53(w))&&w.slots[w.slot].fireAt<=s.t+(g.extra==='guard'?.09:0)&&
    !w.reload&&!w.inspect&&!w.outgoing&&!w.mode&&!w.install&&!s.held
 }
 export function shieldImpact(s,pos,emit){
  s.w.guardHit=s.t
- const g=s.w.slots[s.w.slot],a=eyes(s.p),r=shieldWindow(g,s.w.aim)
+ const g=schild53(s.w)||s.w.slots[s.w.slot],a=eyes(s.p),r=shieldWindow(g,s.w.aim)
  const rechts=(pos.x-a.x)*Math.cos(s.p.yaw)+(pos.z-a.z)*Math.sin(s.p.yaw)
  if(Math.abs(rechts-r.right)<r.width/2+.006&&Math.abs(pos.y-a.y-.52*Math.tan(s.p.pitch)-r.up)<r.height/2+.006){
   g.glas142=Math.min(3,(g.glas142||0)+1)
@@ -29,8 +30,8 @@ export function guardPlane(s,start,v,d,eye){
  const right=(x+v.x*t)*Math.cos(p.yaw)+(z+v.z*t)*Math.sin(p.yaw)
  const up=start.y+v.y*t-eye.y-.52*Math.tan(p.pitch)
  if(right<-.57||right>.31||up>.22||up< -1.38)return
- const r=shieldWindow(s.w.slots[s.w.slot],s.w.aim)
- if(s.w.slots[s.w.slot].glas142>=3&&Math.abs(right-r.right)<r.width/2&&Math.abs(up-r.up)<r.height/2)return
+ const g=schild53(s.w)||s.w.slots[s.w.slot],r=shieldWindow(g,s.w.aim)
+ if(g.glas142>=3&&Math.abs(right-r.right)<r.width/2&&Math.abs(up-r.up)<r.height/2)return
  return t
 }
 export function intercept(s,src,emit){
@@ -57,7 +58,7 @@ export function flash(s,a,hit,emit,active){
  emit({type:'flash',pos:at,mark});sound(emit,mark?'hiss':'shortCircuit',at)
 }
 // Beide Kontakte gehören zu einer Kartusche. Eine Weste blockiert den Stromstoss.
-export function tase(s,e,at,origin,emit,injure){
+export function tase(s,e,at,origin,emit,injure,anschluss){
  const guard=e&&rank(e,s)
  const protectedGuard=guard&&e.vest!==0
  const shield=e?.shield&&Math.abs(angle(face(e,origin)-e.yaw))<1.23
@@ -69,6 +70,7 @@ export function tase(s,e,at,origin,emit,injure){
   emit({type:'hint',text:shield?'Schild hält die Kontakte ab':protectedGuard?'Weste isoliert':'Kontakte ohne Wirkung'})
   return
  }
+ if(anschluss)return anschluss(s,e,at,emit)
  injure(s,e,0,at,'taser',emit,{owner:'player',ko:true,source:origin})
  if(e.ko){
   e.electricAt=s.t;e.walk=e.push=0

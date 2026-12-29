@@ -1,5 +1,6 @@
 // Die Kamera gehört dem Fahrzeug, Martin verbleibt während der Fernsteuerung
 // in der Spielwelt. Zurück geht es über die wirklich befahrenen Wegstücke.
+import {fracht53,entladen53} from './funk53.js'
 import {add,angle,clamp,clear,dist,eyes,face,len,smokeFree,sound,stand,vec,wall} from './space.js'
 import {akku142,bergen142,folgen142,fussweg142,geraet142,manuell142,modus142,pruefeDienst142,start142,umschalten142,wachen142} from './drohnendienst142.js'
 import {floorAt} from './layout.js'
@@ -53,7 +54,7 @@ export function heimweg138(d){
 export function andocken138(s,d,id,emit){
  const boden=id==='murmeltier',g=boden?geraet142(s,d):hand(s)
  if(!g||g.id!==id||g.mag||!boden&&(s.w.outgoing||s.w.reload)||dist(s.p,d)>2.15||Math.abs(s.p.y-d.y)>2.25)return false
- if(boden)bergen142(g,d)
+ if(boden){entladen53(s,d,emit);bergen142(g,d)}
  setRounds(g,[d.load])
  if(hand(s)===g){
   s.w.queuedReload=false;s.w.buffer=-1
@@ -262,6 +263,27 @@ export function fahrt138(s,dt,emit,api){
    const abstand=dist(d,ziel)
    v=vec(face(d,ziel));weg=Math.min(tempo*dt,abstand)
   }
+ }else if(d.plan53){
+  const plan=d.plan53,ziel=plan.orte[plan.index],abstand=dist(ziel,d)
+  if(abstand<.03){
+   if(plan.orte.length>1){
+    // Abgelaufene Pendelstrecken entfernen. Nur der direkte Rückweg
+    // bis zum letzten real erreichten Endpunkt zählt für die Reserve.
+    if(plan.index===0){
+     plan.basis??=d.route.length
+     if(plan.basis>1){
+      // spur138 darf den letzten Punkt einer Geraden verschieben.
+      // Beim Kürzen deshalb auch das letzte Teilstück neu vermessen.
+      d.route.length=plan.basis-1
+      d.route.push(ort(d))
+      d.strecke=d.route.reduce((n,p,i)=>i?n+len(d.route[i-1],p):0,0)
+     }
+    }
+    plan.index=1-plan.index
+   }else{delete d.plan53;hinweis(emit,'Position erreicht · Wache')}
+  }else{
+   v=vec(face(d,ziel));weg=Math.min(tempo*dt,abstand)
+  }
  }else if(fern){
   const faktor=1/Math.max(1,Math.hypot(d.xAchse,d.zAchse))
   v=add(add({x:0,y:0,z:0},vec(d.yaw),d.zAchse*faktor),vec(d.yaw+Math.PI/2),d.xAchse*faktor)
@@ -272,6 +294,9 @@ export function fahrt138(s,dt,emit,api){
  else if(weg&&!schritt(s,d,x,z)){
   schritt(s,d,x,d.z)
   schritt(s,d,d.x,z)
+  if(d.plan53&&dist(vorher,d)<weg*.1){
+   delete d.plan53;hinweis(emit,'Weg blockiert · Position halten')
+  }
   if((d.heim||folge)&&dist(vorher,d)<.00001){
    modus142(d,'wache',emit)
    hinweis(emit,'Rückweg blockiert · T zur Fernsteuerung')
@@ -285,6 +310,7 @@ export function fahrt138(s,dt,emit,api){
   }else if(!d.heim&&!folge)spur138(d)
   if(d.heim||folge&&!d.ziel142)d.yaw=angle(d.yaw+clamp(angle(d.richtung-d.yaw),-dt*5,dt*5))
  }
+ fracht53(s,d,emit)
  if(d.dienst==='wache'||d.dienst==='folge')wachen142(s,d,dt,api,{...ort(d),y:d.y+.324})
  feuern(s,d,emit,api)
  gegenwehr(s,d,emit)

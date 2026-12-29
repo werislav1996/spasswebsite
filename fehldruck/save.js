@@ -1,3 +1,4 @@
+import {feldGueltig53} from './einsatz53.js'
 import {einzeln100} from './arsenal100-mechanik.js'
 import {gangGueltig} from './gang-gelenke.js'
 import {alteVerletzung,validImpact} from './impact-bestand.js'
@@ -159,9 +160,10 @@ function safeTree(x,depth=0){
 }
 function inventory(s,initial,xyz=raum(s)){
   const w=s.w,gun=g=>pruefeWaffe(g,s)
-  if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||Object.keys(s.items).length!==Object.keys(initial.items).length||!integer(w.slot,2)||
-     !integer(w.grenades,2)||!list(w.slots,3,(g,j)=>g===null||pruefeWaffe(g,s,j))||w.slots.length!==3||
+  if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||Object.keys(s.items).length!==Object.keys(initial.items).length||!integer(w.slot,3)||
+     !integer(w.grenades,2)||!list(w.slots,4,(g,j)=>g===null||pruefeWaffe(g,s,j))||![3,4].includes(w.slots.length)||
      !w.slots[w.slot]||!w.slots[0]||!pruefeMontage(s))return false
+  if(!feldGueltig53(s))return false
   if(!validWorkshop(w))return false
   if(!Object.entries(s.items).every(([k,g])=>g===null||gun(g)&&(g.id!=='dual'||k==='dual')))return false
   // Jeder Tausch verschiebt genau eine Waffe. Erbeutete Pistolen liefern nur Munition.
@@ -174,6 +176,10 @@ function inventory(s,initial,xyz=raum(s)){
   if(w.wallSide!=null&&!between(w.wallSide,-1,1))return false
   const starting=s.startGuns?.map(id=>({id}))??initial.w.slots.slice(1)
   const stock=[side,...[...starting,...Object.values(initial.items)].filter(g=>g&&!(s.logeLeer&&g.id==='dual')).map(g=>g.id)]
+  if(s.startGeraet53!==undefined){
+    if(!s.op||!s.startGuns||!fitsSlot(s.startGeraet53,3)||s.startGuns.includes(s.startGeraet53))return false
+    stock.push(s.startGeraet53)
+  }
   if(s.altFunde!==undefined){
     if(s.altFunde!==true)return false
     for(const id of alteOrte(s.op)){
@@ -185,7 +191,7 @@ function inventory(s,initial,xyz=raum(s)){
   if(carried.length!==new Set(carried).size)return false
   const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
   if(s.abgelegt142!==undefined){
-    if(!list(s.abgelegt142,maxAblagen142,q=>record(q)&&[1,2].includes(q.platz)&&
+    if(!list(s.abgelegt142,maxAblagen142,q=>record(q)&&[1,2,3].includes(q.platz)&&
       between(q.yaw,-Math.PI*2,Math.PI*2)&&(s.op==='zug'?lage(s,{drop:q},q):xyz(q))&&
       pruefeWaffe(q.gun,s,q.platz)&&!q.gun.stand142&&!q.gun.abgestellt138&&q.gun.funk142==null))return false
     for(const q of s.abgelegt142)guns.push(q.gun.id)

@@ -1,5 +1,6 @@
 import {bewegung138} from './technik138.js'
 import {bewegung136} from './mechanik136.js'
+import {schild53} from './platte53.js'
 import {steuern136,erfassen136} from './spezial136.js'
 import {lenke} from './spezial120.js'
 import {ablageText142,ablegen142,aufnehmen142,nah142,uebungswahl142} from './ablage142.js'
@@ -524,7 +525,9 @@ function events(s,emit){
  }
 }
 
+import {schwebt53} from './pendel53.js'
 export function locomotion(s,i,dt,emit){
+ if(schwebt53(s.w?.seil136)&&!s.transit)return
  const {p,t}=s
  if(s.transit){
   const {from,to,start,duration,kind}=s.transit,u=clamp((t-start)/duration),a=u*u*(3-2*u)
@@ -835,7 +838,7 @@ function tick(s,i,dt,emit){
   }
   if(!s.pose&&!i.use&&i.grenade&&w.grenades>0&&!s.held){w.grenades--;action(s,'throw',.49,'grenade');s.pose.high=!i.aim}
   else if(!s.pose&&!i.use&&i.pressed&&s.held&&s.held!=='chair'){action(s,'throw',.46,s.held);s.pose.high=!i.aim;s.held=null}
-  else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:current(w).id==='shield'&&current(w).alt&&!current(w).abgestellt138?2.25:1}
+  else if(!s.pose&&!i.use&&(i.melee||i.pressed&&s.held==='chair')){action(s,'punch',.38);s.pose.force=s.held?1.8:schild53(w)||current(w).id==='shield'&&current(w).alt&&!current(w).abgestellt138?2.25:1}
  }
  if(s.mode!=='play')return
  if(amPult(s)){

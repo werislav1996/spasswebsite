@@ -13,7 +13,7 @@ import {neu136,zug136} from './arsenal136.js'
 import {abwehrBereit138,abprall136,kamera136,seitenwind136,peilziel142,moerser142} from './spezial136.js'
 
 const gruen='#86ffd6',gelb='#ffd475',rot='#ff805a',tinte='#111820'
-const zugart={wagen:'Mitziehen',zug:'Anker',leer:'Kein Halt',schild:'Schild',gegner:'Gegner',fund:'Waffe'}
+const zugart={pendel:'Pendeln',fassade:'Fassade',wagen:'Mitziehen',zug:'Anker',leer:'Kein Halt',schild:'Schild',gegner:'Gegner',fund:'Waffe'}
 // Kurze Teilstücke mit derselben Schwerkraft, Flächennormalen und demselben
 // Energieverlust wie beim Schuss. Streuung ist im Voraus unbekannt.
 export function vorschau136(s,g,von){
@@ -46,7 +46,7 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
  if(s.drohne136?.zeit<startzeitFPV||manuell142(s)&&s.boden138.zeit<absetzen138)return
  const auto=s.boden138&&!manuell142(s)&&s.boden138
  if(auto&&!s.sw?.seat){
-  const modus=({wache:'WACHE',folge:'FOLGT',heim:'RÜCKRUF'})[auto.dienst]
+  const modus=auto.plan53?(auto.plan53.orte.length===2?'PATROUILLE':'UNTERWEGS'):({wache:'WACHE',folge:'FOLGT',heim:'RÜCKRUF'})[auto.dienst]
   const next=auto.dienst==='wache'?'folgen':'manuell'
   const befehl=id==='murmeltier'&&!mobil?' · T '+next+(auto.heim?'':' · R bergen'):''
   text('MURMELTIER · '+modus+' · '+auto.vorrat+' · '+Math.ceil(akku142(auto))+' s'+befehl,breite*.5,h*.735,12,auto.vorrat&&akku142(auto)>8?gruen:gelb,0,breite*.58)
@@ -107,7 +107,7 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
    if(b.treffer>0&&b.zeit-b.treffer<.23)rahmen({x:mitte,y,visible:true},klein?25:36,rot)
   }else if(d){
    const rest=d.limit-d.zeit,farbe=rest<4||len(d,d.start)>.87*d.radius?rot:gruen
-   zeile((d.heim?'RÜCKFLUG':d.kreisen142?'KREISFLUG':d.spion?'AUFKLÄRUNG':d.load==='emp'?'EMP':'ANGRIFF')+' · '+Math.ceil(rest)+' s · '+Math.round(len(d,d.start))+'/'+d.radius+' m',farbe)
+   zeile((d.heim?'RÜCKFLUG':d.stand53?'BEOBACHTUNG':d.kreisen142?'KREISFLUG':d.spion?'AUFKLÄRUNG':d.load==='emp'?'EMP':'ANGRIFF')+' · '+Math.ceil(rest)+' s · '+Math.round(len(d,d.start))+'/'+d.radius+' m',farbe)
    balken(rest/d.limit,farbe)
    if(marke&&marke.wagen!=null)rahmen(project(marke.p),18,gelb)
    if(!d.heim&&!mobil)text('B markieren · T '+(d.kreisen142?'Freiflug':'umkreisen'),mitte,hoehe+24,12,farbe)

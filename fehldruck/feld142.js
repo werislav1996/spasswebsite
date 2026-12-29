@@ -1,6 +1,9 @@
 // Bewaffnete Geräte verbleiben in Weltkoordinaten. Es gibt genau einen
 // Gurt, denselben für die Schulter, die Automatik und die Funksteuerung.
 import {add,angle,clamp,clear,dist,eyes,face,len,move,smokeFree,sound,stand,vec,wall} from './space.js'
+import {feldmarken53,sektor53,rang53} from './funk53.js'
+import {wahl53,sperre53,abwurf53,anmelden53,flug53,nachschub53,steuern53,sensor53} from './flug53.js'
+import {frei142} from './drohnendienst142.js'
 import {abloeschen} from './wirkung.js'
 import {floorAt} from './layout.js'
 import {roundsOf,setRounds} from './munition.js'
@@ -48,7 +51,8 @@ export function aktion142(s,g,i,emit){
  if(g.id==='steinwaechter'){
   if(i.under&&t>=w.ready&&!w.reload){aufbauen142(s,g,emit);return true}
   if(g.stand142){
-   if(i.alt&&t>=w.ready&&s.turm142.hp>0)s.turm142.fern=true
+   if(i.alt&&s.turm142.abwehr53)info(emit,'Abfangmodul aktiv · im Einsatzmenü MG wählen')
+   else if(i.alt&&t>=w.ready&&s.turm142.hp>0)s.turm142.fern=true
    else if(i.reload)info(emit,'Zum Nachladen Geschütz einpacken')
    w.buffer=-1;return true
   }
@@ -79,8 +83,9 @@ export function erfassen142(s,g,i,run,emit){
  if(i.fire||i.pressed){
   const p=lichtziel(s,g)
   w.buffer=-1;w.held=false
-  if(!p){
-   if(i.pressed||w.laser142!=null)info(emit,'Freies Ziel unter offenem Himmel · ab 7 m')
+  const sperre=sperre53(s,wahl53(s))
+  if(!p||sperre||s.luftwahl53==='kiste'&&!abwurf53(s,p)){
+   if(i.pressed||w.laser142!=null)info(emit,sperre||(s.luftwahl53==='kiste'?'Freie Landefläche ab 7 m':'Freies Ziel unter offenem Himmel · ab 7 m'))
    abbrechen();return null
   }
   if(!w.punkt142||w.punkt142.wagen!==p.wagen||!p.wagen&&len(p,w.punkt142)>1.8){
@@ -109,12 +114,12 @@ export function start142(s,a,emit){
  const von=hoch(p,32)
  s.anflug142={...von,von,ziel:ort(p),start:t,dauer:2.15,serial:a.serial,
   wagen:p.wagen,versatz:v?add(p,v,-1):null,live:true,filter:hand(s).beschlag==='filter'}
- info(emit,'Alpenblick · Livebild · B zurück')
+ anmelden53(s,s.anflug142,emit)
 }
 export function kamera142(s){
  if(!s.p?.hp||s.sw?.seat||s.pose||s.w?.outgoing)return
  const q=s.anflug142,d=s.turm142,r=s.durchblick142
- if(q?.live&&hand(s).id==='alpenblick')return {...blick(q,q.ziel),pitch:-1.569,fov:58,art:'anflug'}
+ if(q?.live&&hand(s).id==='alpenblick')return sensor53(q)??{...blick(q,q.ziel),pitch:-1.569,fov:58,art:'anflug'}
  if(d?.fern&&hand(s).id==='steinwaechter'&&d.hp>0)return {...hoch(d,.91),yaw:d.yaw,pitch:d.pitch,art:'turm',fov:d.zoom?32:71}
  if(r?.bis>s.t&&hand(s).id==='gotthard'&&focusTick(s)){
   const p=add(r.start,r.v,Math.min(r.weg,Math.max(0,s.t-r.ab)*r.weg/.22))
@@ -125,12 +130,18 @@ export function lenken142(s,i){
  const d=s.turm142,q=s.anflug142,r=s.durchblick142
  if(!d?.fern&&!q?.live&&!r)return i
  const k=kamera142(s)
+ if(k&&i.inputLocked&&!i.cancel&&!i.wheel&&i.slot==null){
+  if(d)d.feuer=false
+  if(q)q.feuer53=false
+  return i
+ }
  if(!k||i.alt||i.slot!=null||i.wheel||i.cancel||i.reload||i.inputLocked||r&&(i.fire||i.under||i.dx||i.dy)){
   if(d?.fern)d.fern=false
-  if(q)q.live=false
+  if(q){q.live=false;q.feuer53=false}
   delete s.durchblick142
   return k?{...i,alt:false,pressed:false,fire:false}:i
  }
+ if(k.art==='anflug')steuern53(q,i)
  if(k.art==='turm'){
   d.yaw=angle(d.yaw+(i.dx||0)*(d.zoom?.5:1))
   d.pitch=clamp(d.pitch+(i.dy||0)*(d.zoom?.5:1),-.7,.94)
@@ -145,8 +156,9 @@ export function durchblick142(s,q,r,v,blatt){
 }
 function anflug(s,q,dt,emit,api){
  const fahr=fahrzeuge(s).find(v=>v.id===q.wagen&&v.hp>0)
- if(fahr&&q.versatz&&s.t-q.start<q.dauer-.36)q.ziel=add(fahr,q.versatz)
+ if(!['predator','kiste'].includes(q.art53)&&fahr&&q.versatz&&(!q.basis53||dist(q.basis53,fahr)<54)&&s.t-q.start<q.dauer-.36)q.ziel=add(fahr,q.versatz)
  if(!aktiv142(s,hand(s))||hand(s).id!=='alpenblick')q.live=false
+ if(flug53(s,q,dt,emit,api))return
  const u=clamp((s.t-q.start)/q.dauer),v=einheit(q,q.ziel)
  const weg=len(q,q.ziel)
  const hit=api.aimHit(s,q,v,Math.min(weg+.17,weg*dt/Math.max(dt,q.dauer-s.t+q.start)+.07))
@@ -167,23 +179,48 @@ function geschuetz(s,d,dt,emit,api){
  if(!aktiv142(s,g))d.fern=false
  if(!d.hp||s.t<d.ab||!g.mag){if(!d.hp)d.fern=false;return}
  const von=hoch(d,.91),radius=g.zubehoer==='sensor'?45:30
+ if(d.abwehr53){
+  // Ausschliesslich feindliche, noch fliegende Granaten. Eigene Würfe
+  // und Geschosse hinter Hindernissen können nicht abgefangen werden.
+  const i=s.projectiles.findIndex(q=>q.owner==='guard'&&q.item==='guardGrenade'&&
+   len(q,von)<12&&s.t-q.born>.12&&sektor53(d,q)&&sichtbar(s,von,q))
+  if(i<0||g.mag<3)return
+  const q=s.projectiles[i]
+  const delta=angle(face(von,q)-d.yaw)
+  d.yaw=angle(d.yaw+clamp(delta,-dt*9,dt*9))
+  d.pitch=clamp(Math.atan2(q.y-von.y,dist(von,q)),-.7,.94)
+  if(Math.abs(delta)>.13||!frei142(s,von,einheit(von,q),{d:len(von,q)}))return
+  s.projectiles.splice(i,1)
+  setRounds(g,roundsOf(g).slice(3));d.ab=s.t+.58;d.schuss=s.t;s.stats.shots+=3
+  emit({type:'trace',start:von,end:ort(q),id:g.id,load:'tracer',hand:'R'})
+  emit({type:'raupenschuss',id:g.id,pos:von})
+  emit({type:'impact',mat:'metal',pos:ort(q),force:9})
+  sound(emit,'metal',ort(q));api.notice(s,von,29)
+  info(emit,'Steinwächter · Granate abgefangen');return
+ }
  if(!d.fern){
-  let ziel,naechstes=radius
+  if(d.alarm53&&!s.enemies.some(e=>gegner(s,e)&&e.state==='combat'))return
+  let ziel,naechstes=radius,prioritaet=Infinity
   for(const e of s.enemies)if(gegner(s,e)){
    const a=hoch(e,e.impact?.posture==='down'?.32:1.02),weg=len(von,a)
-   if(weg>=naechstes||!sichtbar(s,von,a))continue
-   ziel=a;naechstes=weg
+   if(weg>=radius||!sektor53(d,a))continue
+   const rang=rang53(s,d,e)
+   if(!Number.isFinite(rang)||rang>prioritaet||rang===prioritaet&&weg>=naechstes||!sichtbar(s,von,a))continue
+   ziel=a;naechstes=weg;prioritaet=rang
   }
-  if(!ziel){d.yaw=angle(d.yaw+dt*.36);return}
+  if(!ziel){
+   const zielwinkel=d.bogen53?angle(d.mitte53+Math.sin(s.t*.78)*d.bogen53*Math.PI/360):angle(d.yaw+.36*dt)
+   d.yaw=angle(d.yaw+clamp(angle(zielwinkel-d.yaw),-dt*1.8,dt*1.8));return
+  }
   const k=dt*3.7,delta=angle(face(von,ziel)-d.yaw)
   d.yaw=angle(d.yaw+clamp(delta,-k,k))
   d.pitch=clamp(Math.asin(clamp((ziel.y-von.y)/naechstes,-1,1)),-.7,.94)
   if(Math.abs(delta)>.045)return
  }else if(!d.feuer)return
  const v=vec(d.yaw,d.pitch),hit=api.aimHit(s,von,v,d.fern?118:radius)
- if(!d.fern&&!gegner(s,hit.victim))return
+ if(!d.fern&&(!gegner(s,hit.victim)||!Number.isFinite(rang53(s,d,hit.victim))||!frei142(s,von,v,hit)))return
  const liste=roundsOf(g),load=liste.shift()
- setRounds(g,liste);d.ab=s.t+.097;d.schuss=s.t;d.feuer=false
+ setRounds(g,liste);d.ab=s.t+(d.spar53&&!d.fern?.38:.097);d.schuss=s.t;d.feuer=false
  s.stats.shots++
  const a={id:g.id,damage:42,serial:++s.w.serial,origin:von,load,hand:'R'}
  emit({type:'trace',start:von,end:hit.at,id:g.id,load:'tracer',stand142:true})
@@ -198,6 +235,7 @@ export function feldschritt142(s,dt,emit,api){
  if(!s.haft120?.length)delete s.laserpaar142
  if(s.schaum142?.length&&s.schaum142.some(b=>b.bis<=s.t))s.schaum142=s.schaum142.filter(b=>b.bis>s.t)
  if(s.strahl142?.bis<=s.t)delete s.strahl142
+ feldmarken53(s);nachschub53(s,emit)
  if(s.anflug142)anflug(s,s.anflug142,dt,emit,api)
  if(s.turm142)geschuetz(s,s.turm142,dt,emit,api)
  if(s.durchblick142?.bis<=s.t)delete s.durchblick142
@@ -207,6 +245,7 @@ export function feldschritt142(s,dt,emit,api){
 // Schaum schichtet sich nur auf einem Boden oder an einer bestehenden
 // Schicht auf. Keine feste Barriere darf eine Figur einschliessen.
 export function loeschen142(s,p,r,emit){
+ if(s.film53?.length)s.film53=s.film53.filter(q=>len(q,p)>r||!clear(s,hoch(p,.04),hoch(q,.04),.08))
  if(s.fireZones?.length)s.fireZones=s.fireZones.filter(z=>z.kind!=='fire'||len(z,p)>r||!clear(s,hoch(p,.04),hoch(z,.04),.14))
  // Jeder noch glühende Gegenstand hat eine eigene Position. Die
  // Löschwolke kann den Besitzer oder nur die abgeworfene Tasche treffen.
@@ -225,11 +264,13 @@ export function loeschen142(s,p,r,emit){
   if(emit&&nass)sound(emit,'hilfe51',ort(e),{action:'doused',target:e.id})
  }
 }
+import {bauen53} from './steg53.js'
 export function schaum142(s,a,emit,aimHit){
  const g=hand(s),v=vec(a.yaw,a.pitch),start=eyes(s.p),hit=aimHit(s,start,v,weite50(g))
  const p=hit.side||hit.at
  s.strahl142={von:ort(a.origin),nach:ort(p),bis:s.t+.116}
  loeschen142(s,p,2.6,emit)
+ if(bauen53(s,a,hit,emit))return
  if(hit.victim){
   const e=hit.victim
   if(!gegner(s,e))return
@@ -354,8 +395,8 @@ export function bestand142(s,xyz){
  }
  if(w.aufbau142!==undefined&&(!zeit(w.aufbau142?.start)||!bool(w.aufbau142.weg)))return false
  if(w.laser142!==undefined&&(!zeit(w.laser142)||g.id!=='alpenblick'||!punkt(w.punkt142)))return false
- if(r!==undefined&&(!punkt(r)||!punkt(r.von)||!punkt(r.ziel)||!zeit(r.start)||r.dauer!==2.15||!bool(r.live)||
-  !bool(r.filter)||!Number.isInteger(r.serial)||!wert(r.serial,0,w.serial)||r.versatz&&!punkt(r.versatz)||len(r,r.ziel)>60))return false
+ if(r!==undefined&&(!punkt(r)||!punkt(r.von)||!punkt(r.ziel)||!zeit(r.start)||(r.art53===undefined&&r.dauer!==2.15)||!bool(r.live)||
+  !bool(r.filter)||!Number.isInteger(r.serial)||!wert(r.serial,0,w.serial)||r.versatz&&!punkt(r.versatz)||len(r,r.ziel)>(r.art53?210:60)))return false
  if(s.schaum142!==undefined&&(!Array.isArray(s.schaum142)||s.schaum142.length>16||s.schaum142.some(b=>
   !b||!xyz(b)||![b.left,b.right,b.back,b.front,b.low,b.high].every(Number.isFinite)||
   b.kind!=='schaum142'||b.mat!=='paper'||b.dynamic!==true||!wert(b.bis,0,t+22.01)||!wert(b.hp,1,150)||!wert(b.h,.3,1.96)||

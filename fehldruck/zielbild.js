@@ -22,6 +22,11 @@ export function ebene(yaw,pitch,f){
 export function schirmkreis(a,yaw,pitch,fov,h){
  const f=h*.5/Math.tan(fov*Math.PI/360)
  const m=ebene(yaw,pitch,1)(vec(a.yaw,a.pitch))
+ if(a.kreis.form){
+  const {mitte,korn,form}=a.kreis
+  const r=2.145966026289347*f
+  return {x:f*m.x,y:f*m.y,winkel:0,A:r*Math.hypot(mitte,korn*(form===1?1.47:.39)),B:r*Math.hypot(mitte,korn*(form===1?.39:1.47))}
+ }
  const r=Math.tan(a.kreis.radius),q=m.x*m.x+m.y*m.y,k=1/(1-r*r*q)
  return {x:f*m.x*k*(1+r*r),y:f*m.y*k*(1+r*r),winkel:Math.atan2(m.y,m.x),
   A:f*r*(1+q)*k,B:f*r*Math.sqrt((1+q)*k)}
@@ -121,7 +126,7 @@ export function fadenkreuz(c,s,camera,h,aim){
   const rx=auto?Math.max(4,A*.5):r,ry=Math.max(4,auto?B*.5:B)
   for(let i=0;i<4;i++){
    const t=i*Math.PI/2,anfang=t+.21-winkel
-   if(auto){
+   if(auto||a.kreis.form){
     const u=rx*Math.cos(anfang),v=ry*Math.sin(anfang)
     c.moveTo(u*Math.cos(winkel)-v*Math.sin(winkel),u*Math.sin(winkel)+v*Math.cos(winkel))
    }else c.moveTo(r*Math.cos(t+.21),r*Math.sin(t+.21))

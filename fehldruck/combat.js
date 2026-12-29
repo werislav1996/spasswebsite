@@ -1,3 +1,4 @@
+import {impuls53} from './impuls53.js'
 import {installation142,anlagentreffer142,wasserlauf142,lichtverlust142} from './installation142.js'
 import {wurfwind142,wetterSicht142} from './wetter142.js'
 import {karte} from './swiss-karte.js'
@@ -7,6 +8,7 @@ import {treffer142,druck142 as druckBahn142,tickSchwer142} from './schwer142.js'
 import {bolzentreffer,verbinde138,schritt138,trennen138} from './technik138.js'
 import {startBoden138,fahrt138} from './bodendrohne138.js'
 import {blutbeginn,spurTakt} from './faehrte51.js'
+import {kabelSchritt53,verbindung53} from './kampf53.js'
 import {kampf136,pariere136,schutz136,deckungsfeuer136} from './mechanik136.js'
 import {startDrohne,flugDrohne,kurs136,abprall136} from './spezial136.js'
 import {wunde} from './impact-wunden.js'
@@ -135,7 +137,9 @@ export function pullToCover(s,e){
  }
  if(target){e.dragFrom=start;Object.assign(e,target)}
 }
+import {hoeren53} from './umwelt53.js'
 export function notice(s,where,radius,quiet=false,art='sound',schuetze=-2){
+ if(s.sensoren53?.length&&where!==s.p)hoeren53(s,where,radius)
  if(s.hof)return
  if(s.sw){
   laerm(s,where,radius,quiet,art)
@@ -575,6 +579,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   const f=s.haft120??=[]
   if(f.length>=6)return
   const ladung={...copy(ort),load:a.load??'normal',serial:a.serial??0}
+  if(flight?.gruppe53)ladung.gruppe53=flight.gruppe53
   if(flight?.nah138)ladung.scharf138=s.t+.8
   const wagen=s.sw?.konvoi?.find(v=>v.id===hit.body?.fahrzeug)
   if(wagen&&Number.isFinite(wagen.y)){
@@ -617,7 +622,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
   sound(emit,'latch',at)
   return
  }
- if(a.id==='taser'){tase(s,e,at,flight?.origin||a.origin,emit,injure);return}
+ if(a.id==='taser'){tase(s,e,at,flight?.origin||a.origin,emit,injure,(...args)=>verbindung53(...args,flight?.fach53||1));return}
  const src=hit.side||add(at,velocity||vec(a.yaw,a.pitch),-Math.min(.035,hit.d??0))
  if(flight?.garbe){
   group.kontakte.push({at,src,velocity,hit,index:a.index})
@@ -684,7 +689,7 @@ function contactHit(s,hit,a,emit,cosmetic=true,velocity,group,flight){
 }
 // Tatsächliche Weglänge im Material, einschliesslich schräger Einschläge.
 // Nach einer Lage ist die Energie für einen zweiten Durchschuss verbraucht.
-function passageThrough(s,hit,v,a){
+export function passageThrough(s,hit,v,a){
  const spule=a.id==='gotthard'&&(a.energie138??0)>=.42
  const b=hit.body,p=hit.at,bolt=a.id==='rivet',hard=a.load==='hard'||bolt&&a.alt
  if(a.id==='gotthard'&&!spule||!spule&&!['normal','hard',undefined].includes(a.load)&&!(a.id==='nitro'&&a.load==='heavy')||!b?.penetrable||s.armory!==5||b.gate||b.dynamic||b.floor||b.requires||!bolt&&!takesLoad(a.id)||
@@ -1009,6 +1014,11 @@ export function shot(s,a,emit){
   if(!clear(s,start,origin,0)||ziel.d>8&&!clear(s,origin,ziel.at,.06))
    emit({type:'hint',text:'Mündung verdeckt · näher ans Fenster',duration:1.45})
  }
+ if(a.id==='gotthard'&&a.magnet53){
+  if(clear(s,start,origin,0))impuls53(s,a,emit,aimHit,disarm)
+  else emit({type:'hint',text:'Mündung verdeckt',duration:.88})
+  return
+ }
  const kinetisch=s.sw&&a.id!=='saw'&&instant.has(a.id)&&a.load!=='explosive'
  const muendung=freierLauf(s,start,a,kinetisch,streuladung,emit)
  const links=a.zweiterUrsprung
@@ -1066,7 +1076,7 @@ export function shot(s,a,emit){
    hit=schussbahn(s,start,dir,a.range,emit,korn)
    target=hit.at
   }
-  if(a.id==='m2')deckungsfeuer136(s,start,dir,hit,position)
+  deckungsfeuer136(s,start,dir,hit,position,a.id,a.serial)
   const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
   if(!hit.victim)nachstoss(s,start,dir,hit.d,ladung,emit)
@@ -1135,7 +1145,7 @@ function outgoing(s,q,r,span,previous,group,emit){
    continue
   }
   const hit=q.load==='explosive'?aimHit(s,r,v,left+1e-8,previous):schussbahn(s,r,v,left+1e-8,emit,r,previous)
-  if(q.item==='m2')deckungsfeuer136(s,r,v,hit,position)
+  deckungsfeuer136(s,r,v,hit,position,q.item,q.serial)
   const a={id:q.item,energie138:q.energie138,carrier:q.carrier,index:r.index,through:r.through,altkorn:q.altkorn,legacy4:q.legacy4,glasFaktor:r.glasFaktor,damage:nachGlas(r.damage,r),hand:q.hand,alt:q.alt,load:q.load,silent:q.silent,serial:q.serial,variant:q.variant,
    ruhig:q.ruhig,akimbo:q.setup.akimbo,range:q.range-q.age*bulletSpeed+left}
   if(panelHit(s,r,v,hit.d,a,emit,q,group))return false
@@ -1173,6 +1183,7 @@ function flySalvo(s,q,dt,previous,emit){
 }
 const warnedAfterLoad=new WeakSet()
 function spezialSchritt(s,emit){
+ kabelSchritt53(s,emit,injure)
  const w=s.w,g=w.slots[w.slot]
  if(w.hieb120!=null){
   const alter=s.t-w.hieb120
@@ -1212,7 +1223,7 @@ function spezialSchritt(s,emit){
     if(inMap(s,p))Object.assign(q,copy(p))
    }
    const nah=q.scharf138<=s.t&&s.enemies.some(e=>active(s,e)&&!e.board&&!e.resigned&&len(q,e)<2.75&&clear(s,q,{x:e.x,y:e.y+.94,z:e.z},.05,false,q.wagen))
-   if(!(paar&&(paar.a===q.serial||paar.b===q.serial))&&!nah&&(!ausloesen||wahl&&q!==wahl))return true
+   if(!(q.zuendzeit53<=s.t)&&!(paar&&(paar.a===q.serial||paar.b===q.serial))&&!nah&&(!ausloesen||wahl&&q!==wahl))return true
    const at=copy(q),body=wagen?{fahrzeug:wagen.id}:null
    contactHit(s,{at,side:at,body},{id:'sticky',origin:at,fern:true,damage:116,serial:q.serial,load:q.load,hand:'R'},emit,true,{x:0,y:1,z:0})
    return false
@@ -1227,7 +1238,7 @@ export function fly(s,dt,emit,own=dt){
   if(s.schwer142)tickSchwer142(s,dt,emit)
   if(s.installation142&&dt>0)wasserlauf142(s,loeschen142)
   feldschritt142(s,dt,emit,{aimHit,contactHit,injure,notice})
-  schritt138(s,dt)
+  schritt138(s,dt,emit)
   kampf136(s,dt,emit,{injure,breakShield,active,aimHit})
   if(s.boden138)fahrt138(s,own,emit,{aimHit,contactHit,injure,inMap,hurt,notice})
   if(s.drohne136)flugDrohne(s,own,emit,aimHit,contactHit,inMap)
@@ -1727,7 +1738,7 @@ function entscheidungen(s,dt,emit,auftrag){
   // Knie, Augen und der obere Rand der Trefferfläche sinken gemeinsam.
   if(!boss&&(e.reload>t||e.duck)){
    const sheltered=e.reload>t&&e.cover&&dist(e,e.cover)<.72
-   const target=sheltered?.23*Math.sin(Math.PI*clamp((e.reload-t)/(job?.reload||2.2))):0
+   const target=e.druck53?.bis>t?Math.min(.225,.06+e.druck53.wert*.116):sheltered?.23*Math.sin(Math.PI*clamp((e.reload-t)/(job?.reload||2.2))):0
    e.duck=(e.duck||0)+clamp(target-(e.duck||0),-1.6*dt,1.6*dt)
    e.eye=1.56-e.duck
   }
@@ -1816,6 +1827,23 @@ function entscheidungen(s,dt,emit,auftrag){
    if(!entrance&&!holding&&e.shield&&screen(s,e,dt,emit,order))continue
    if(!holding&&!melee&&(e.reload>t||e.cover&&(e.withdrawUntil>t||e.peekAt>t&&!e.flank)))
     deckungswechsel(s,e,position,emit)
+   const druck=e.druck53
+   if(druck&&t-druck.am>3.4)delete e.druck53
+   if(druck?.richtung&&!holding&&!boss&&!melee&&!e.wind&&e.cover&&dist(e,e.cover)<.9&&e.reload<=t&&e.ammo>0&&job?.id){
+    const z=druck.richtung
+    delete druck.richtung
+    if(e.id%2&&e.kind!=='sniper'){
+     const flank=position(s,e,false)
+     if(flank){e.flank=flank;e.peekAt=t+1.38;e.seekAt=e.peekAt;e.think=0;e.withdrawUntil=t}
+    }else if(e.shot<=t+.26&&t-druck.am<1.8&&dist(e,z)<job.range&&clearLane(s,e)){
+     // Ungerichteter Schuss aus der Deckung. Kein Blick durch Wände,
+     // keine nachträgliche Korrektur bei Bewegung der Spielfigur.
+     const v=vec(e.yaw+Math.PI/2)
+     e.aim=add(z,v,((e.id+e.attacks)%3-1)*1.52);e.aim.y+=.48
+     e.wind=Math.max(t+.26,s.nextAttack||0);s.nextAttack=e.wind+.21
+     e.raise=t;e.suppressing=true;e.burstLeft=0
+    }
+   }
    if(e.withdrawUntil>t&&e.cover&&!e.wind){
     order(s,e,e.cover,3.37,dt,emit);continue
    }

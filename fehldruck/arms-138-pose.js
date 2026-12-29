@@ -13,7 +13,8 @@ function spule(a,g,v){
  const u=v.ladung138=Math.max(energie,rest,v.test*.75)
  f.pegel.scale.y=Math.max(.02,u)
  f.pegel.visible=u>0
- f.heiss.visible=!!kuehlt
+ f.heiss.visible=!!kuehlt||energie>=1&&Math.sin(t*19)>-.36
+ f.pegel.scale.x=1+(energie>=1?.37+.24*Math.sin(t*32):0)
  const umspannen=hub(p,.69,.783,.817,.91)
  const stoss=hub(age,0,.032,.049,.172)
  f.spulen.position.z=-295+10*stoss

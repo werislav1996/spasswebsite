@@ -79,7 +79,7 @@ function metalstorm(a,g,v){
  const {neu:f,body}=a,{waffe:w,t,rp:p,test,view}=v
  // In der Umbauvorschau kann der alte Bestand noch über der neuen
  // Kapazität liegen. Der Rohrindex bleibt auch dann auf dem Viererkreis.
- const aktiv=(v.mostRecent?.lauf??(v.cap-g.mag+3))&3
+ const aktiv=(v.mostRecent?.lauf??((g.bau53?.rohre?g.count:v.cap-g.mag)+3))&3
  let seitlich=0,hoch=0,schub=0
  for(let j=0;j<f.lauefe.length;j++){
   const {p:rohr,licht}=f.lauefe[j]

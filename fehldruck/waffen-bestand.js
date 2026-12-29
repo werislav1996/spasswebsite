@@ -1,3 +1,4 @@
+import {teilGueltig53} from './umbau53.js'
 import {hatDetail} from './werkstatt-kits.js'
 import {art100,huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
@@ -171,7 +172,7 @@ function zweitesMagazin(id,typ,n,aktiv,sorten){
 }
 import {geraetGueltig142} from './drohnendienst142.js'
 export function pruefeWaffe(g,s,platz=-1){
- if(!g||!geraetGueltig142(g,s))return false
+ if(!g||!teilGueltig53(g)||!geraetGueltig142(g,s))return false
  if(!s.sw&&(g?.dienst!==undefined||g?.herkunft!==undefined))return false
  if(!basis(g)||Object.hasOwn(g,'daempfer')||!zweitesMagazin(g.id,g.magazine,g.zweitMag,g.zweitAktiv,g.zweitRounds)||!pruefeUnterlauf(g,s.t)||!schwererBestand(g,s)||!validAmmo(g,variantFor(s.w,g))||!zahl(g.left,capacity(g))||!bool(g.leftLoaded)||
     !zahl(g.leftSpent,['revolver','saa','rsh12','judge'].includes(g.id)?capacity(g):0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||

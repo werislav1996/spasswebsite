@@ -242,7 +242,7 @@ export function score(s){
  const stamps=1+Number(!s.retries)+Number(covert)
  const extra=!!s.plus||!!s.rules?.length
  const prev=extra?null:best(s.op,tier(s),s.focusUsed),valid=!s.practice&&!s.replay
- if(valid&&!s.op&&s.mode==='ending')write('carry',JSON.stringify(s.w.slots.slice(1).map(q=>q?.id||'')))
+ if(valid&&!s.op&&s.mode==='ending')write('carry',JSON.stringify(s.w.slots.slice(1,3).map(q=>q?.id||'')))
  const result={time:Math.min(time,prev?.time??Infinity),stamps:Math.max(stamps,prev?.stamps??0)}
  const ok=!valid||extra||write(results(s.op,tier(s),s.focusUsed),JSON.stringify(result))
  const note=s.replay?' · Kapitelwiederholung':!ok?' · Nur Sitzung':extra?s.plus?' · Neue Ausgabe+':' · Sonderregeln':!prev||prev.time>time?' · Neue Bestzeit':''

@@ -25,7 +25,9 @@ const streams=wide=>wide?11:7
 export function flameVector(wave,i){
  return vec(wave.yaw+flameAngle(wave.alt)*(2*i/(wave.stops.length-1)-1),wave.pitch)
 }
+import {filmSchritt53,spruehen53} from './film53.js'
 export function flameWave(s,a){
+ if(a.id==='flamer'&&s.kalt53){spruehen53(s,a);return}
  const waves=s.fireWaves??=[]
  if(waves.length>=7)waves.shift()
  waves.push({origin:copy(a.origin),yaw:a.yaw,pitch:a.pitch,alt:!!a.alt,born:s.t,serial:a.serial??0,
@@ -336,6 +338,7 @@ function moveFront(s,q,dt,emit,active,injure,beam=q){
  return head<q.range+flameSpeed*.145
 }
 export function advanceEffects(s,dt,emit,active,injure,hurt){
+ if(s.film53?.length&&Math.floor(s.t*20)!==Math.floor((s.t-dt)*20))filmSchritt53(s,emit,fireZone)
  if(s.fireWaves?.length){
   traceFlame(s)
   s.fireWaves=s.fireWaves.filter(q=>moveFront(s,q,dt,emit,active,injure))

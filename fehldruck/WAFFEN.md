@@ -8,6 +8,27 @@
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
+## Feldbefehle 5.3
+
+Wähle vor dem Einsatz bei Bedarf **Hornisse**, **Murmeltier** oder **Alpenblick** für Platz **4**. So kannst du zum Beispiel ein Gewehr, den Handmörser, deine Pistole und eine Aufklärungsdrohne gleichzeitig mitnehmen. Mit **4** ziehst du das Gerät. In der Übung bleibt die bisherige Schnellwahl erhalten.
+
+**N** öffnet die Feldbefehle zur gezogenen Waffe. Auf dem Handy hältst du **⇄** gedrückt und wählst **Feldbefehle** im Waffenrad. Richte für Zielaufträge vorher das Fadenkreuz aus. **Zurück** setzt die angehaltene Spielwelt wieder in Gang. Auf dem Papierstand wechselt **N** weiterhin das Blatt.
+
+- [Steinwächter, Murmeltier, Hornisse und alle sechs Luftaufträge](FUNK53.md)
+- [Gletscher, Gämse, Harpune, Brennstoffspuren, Sägeschnitte und Luchs](UMWELT53.md)
+- [Feldumbauten, Gotthard und Metal Storm](UMBAU53.md)
+
+| Waffe | Bedienung |
+| --- | --- |
+| Ballistikschild | Wähle mit gezogenem Schild **Mit … führen**. Deine einzelne Pistole aus dem Holster behält Umbauten und Munition. Beim Schiessen und Nachladen öffnet sich die Deckung. Mit **Schild zurücknehmen** wechselst du zurück. |
+| TASER | Die zwei Kartuschen können verschiedene Ziele verbinden. **B** gibt einen Folgeimpuls auf die letzte Verbindung. In den Feldbefehlen kannst du das Kabel gezielt auswählen. Reichweite, Hindernisse, sieben Sekunden Wartezeit und Nachladen begrenzen den Kontakt. |
+| Gecko | Wähle vor dem Werfen eine Gruppe. **B** zündet die gewählte Gruppe, die Feldbefehle erlauben auch eine andere. Eine Verzögerung von 0,5 bis 4 Sekunden staffelt die Zündungen. |
+| Chronos | Wähle die Reihenfolge vor dem Markieren in der Bullet Time. Die Schüsse fallen zusammen oder im Abstand von 0,18 bzw. 0,32 Sekunden. |
+| Javelin | Halte das Visier auf einem Fahrzeug, bis der Sucher es erfasst. Bis zu vier Fahrzeuge bleiben 24 Sekunden gespeichert. Wähle einen Eintrag, um das Ziel zu wechseln. |
+| Handmörser | Aktiviere **Doppelschlag** mit zwei verfügbaren Standardgranaten. Visiere einen nahen Bodenpunkt oder eine passende Drohnenmarkierung an. Bleib nach dem ersten Schuss stehen. Der zweite folgt nach dem Nachladen auf einer flacheren Bahn. **B**, Weggehen oder ein Waffenwechsel bricht die Folge ab. |
+
+Bei knapp vorbeifliegenden Kugeln ducken sich Wachen. Hält der Beschuss an, können sie Deckung aufsuchen, ungezielt zurückschiessen oder seitlich ausweichen. Die Wirkung steigt von der MP5 über Sturmgewehre, M60 und PKM bis zur MG42, Gatling und M2. Wände schirmen die Wachen ab.
+
 ## Drohnen und Zielübergabe
 
 - **Murmeltier** setzt du mit Feuer ab. **T** wechselt von Fernsteuerung zu Wache, dann zu Folgen und wieder zur Fernsteuerung. Im Wach- und Folgemodus sucht die Raupe selbständig freie Schussbahnen. Du kannst die Waffe wechseln und weiterkämpfen. Für Befehle wählst du die Steuerung wieder aus. **R** ruft die Drohne zurück. Restmunition, Akkuladung und Schäden bleiben bei der Bergung, im Lager und beim Modulwechsel erhalten. **T** am geborgenen Gerät verbraucht eine Reserve für Reparatur, Ladung und Munition. Beim Üben ist die Wartung kostenlos.

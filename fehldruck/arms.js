@@ -1,5 +1,6 @@
 import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
 import {spritzBild52} from './spritzer-modell52.js'
+import {poseFeld53} from './arms-feld53.js'
 import {feldpose138,feldhand138} from './arms-feld138.js'
 import {doppel128} from './arms-128-daten.js'
 import {zubehoerBild} from './arms-zubehoer33.js'
@@ -944,6 +945,7 @@ function mount(rig,s,a,view){
     a.points.laser.position.z=a.laser.position.z;
   }
   feldpose138(a,g,anim);
+  poseFeld53(a,g,w,aim,front,t);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   body.updateMatrixWorld(true);
   if(a.messer)track(main.g,body,side*3,a.height,-16,-PI/2,0,0);
@@ -1150,6 +1152,7 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   if(cased){base.scale.setScalar(.001);base.rotation.z=-PI/2;}
   return base;
 }
+import {schild53} from './platte53.js'
 // Ein einziges Modell je Aufbau. Die sichtbare Gurtlänge folgt den
 // Schüssen, ohne ein zweites Exemplar im Archiv oder in der Hand zu kürzen.
 export function aufsetzen142(ding,g){
@@ -1175,6 +1178,7 @@ export function aufsetzen142(ding,g){
   };
 }
 export function createArms({vorladen=true}={}){
+  let deckung53
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,16/9,4,6000),root=group(scene);
   const spritzer=spritzBild52(scene,324,1000);
   const rig={articles:props(root),guns:{},flash:0};
@@ -1354,6 +1358,23 @@ export function createArms({vorladen=true}={}){
     const rightLast=g.akimbo&&ladespur(w,g,t,'R').hand==='R';
     if(rightLast)mount(rig,s,left,view);
     mount(rig,s,right,view);
+    const schutz53=!menu&&!install&&!w.outgoing&&schild53(w);
+    if(deckung53)deckung53.visible=false;
+    if(schutz53){
+      if(!deckung53){
+        bereitstellen('shield',false)
+        const platte=rig.guns.shield[0]
+        platte.body.visible=false
+        deckung53=platte.guard.clone()
+        deckung53.name='Schild mit Holsterwaffe'
+        root.add(deckung53)
+      }
+      const offen=w.reload||w.inspect||g.fireAt>t||s.pose
+      deckung53.visible=true
+      deckung53.position.set((-163-125*w.aim-(offen?96:0))*fit,-131+64*w.aim-(offen?150:0),-515)
+      deckung53.rotation.set(offen?.26:0,-.12,offen?.22:0)
+      if(!offen)track(rig.L.g,deckung53,-30,-32,86,0,.15,.32,1)
+    }
     if(g.akimbo&&!rightLast)mount(rig,s,left,view);
     if(g.akimbo&&install&&install.before.muzzle!==install.after.muzzle&&!install.loadLeft){
       // Erst greift links an die rechte Mündung, dann rechts an die linke.

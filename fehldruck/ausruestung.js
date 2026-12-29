@@ -12,8 +12,9 @@ import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 // Platz 1 und 2 sind die Langwaffen, der alte Index 0 bleibt Platz 3.
 // Die Prüfung kennt weder die Oberfläche noch den laufenden Spielstand.
-const plätze=[1,2,0]
-export const slotIndex=n=>Number.isInteger(n)&&n>=1&&n<=3?plätze[n-1]:-1
+export const taktisch53=['hornisse','murmeltier','alpenblick']
+const plätze=[1,2,0,3]
+export const slotIndex=n=>Number.isInteger(n)&&n>=1&&n<=4?plätze[n-1]:-1
 export const slotNumber=index=>plätze.indexOf(index)+1
 import {gedaempft,mitLicht,mitLaser,schaefte,laeufe,schlitten,muendungen,festeMündung,festerLauf,griffExtras,extras47,klappbar,einschiebbar,neu47,
  schaftText,griffText,ausbauText,gehaeuse} from './werkstatt-teile.js'
@@ -34,11 +35,12 @@ export const muendungsText=(id,variant)=>({
 })[festeMündung(id,variant)]??''
 export const canPair=id=>paar.includes(id)
 export function fitsSlot(id,index){
- return modelle.includes(id)&&!!slotNumber(index)&&(index===0?nurSeite.includes(id)||mp.includes(id):!nurSeite.includes(id))
+ return modelle.includes(id)&&!!slotNumber(index)&&(index===3?taktisch53.includes(id):index===0?nurSeite.includes(id)||mp.includes(id):!nurSeite.includes(id))
 }
 export function targetSlot(w,id,preferred=w.slot){
  const owned=w.slots.findIndex(g=>g?.id===id)
  if(owned>=0)return owned
+ if(fitsSlot(id,3)&&!w.slots[3])return 3
  // Erst freie Plätze. Bei voller Belegung hat die gewählte geeignete
  // Position Vorrang, sonst die zweite Hauptwaffe wie im alten Inventar.
  const free=plätze.filter(i=>fitsSlot(id,i)&&!w.slots[i])
@@ -98,7 +100,7 @@ const magazin={...feld63('magazine'),
  flamer:{standard:80,long:120,light:50},
  revolver:{standard:6},double:{standard:2},sechser:{standard:6},bow:{standard:1,cassette:4},
  shield:{standard:10,long:15,drum:25},gl:{standard:1},rocket:{standard:1},quad:{standard:4},gatling:{standard:120,pack:180},bar:{standard:1},
- taser:{standard:1},flare:{standard:1},dual:{standard:12},
+ taser:{standard:2},flare:{standard:1},dual:{standard:12},
  g18:{standard:17,long:24,extra:33,drum:50,twin:64},b93:{standard:15,long:20,drum:40},p90:{standard:50,clear:50},
  vector:{standard:19,long:33,drum:50,twin:70},mp7:{standard:20,long:30,extra:40,drum:60},bizon:{standard:48,long:64},
  scar:{standard:20,long:30,drum:50,twin:80},aug:{standard:30,long:42,clear:30,drum:60},famas:{standard:25,long:30,drum:60},

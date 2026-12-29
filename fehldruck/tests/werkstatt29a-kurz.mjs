@@ -126,7 +126,7 @@ for(const id of ['compact','saa','m92']){
   for(const o of [p.b,b]){
    const alle=[]
    o.traverse(q=>{if(q.name==='92FS · Magazinboden')alle.push(q.parent.userData.magazine)})
-   assert.deepEqual(alle.sort(),['long','long','standard','standard','stick','stick'])
+   assert.deepEqual(alle.sort(),['drum','drum','long','long','standard','standard','stick','stick'])
    assert.equal(teil(o,'92FS · Magazinboden').parent.userData.magazine,'stick')
   }
  }

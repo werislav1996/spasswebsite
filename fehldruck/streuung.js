@@ -35,7 +35,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const rush=g.grip==='rush',weight=g.grip==='weight'
  const hip=under?1:1+((schlittenFaktoren[g.slide]?.hip??1)-1)*(1-a)
  const praezise=!under&&g.barrel==='precision'&&ruhig?1-.145*smooth(a):1
- const factor=hip*praezise*(braced?(stock==='bipod'?.29:stock==='brace'?.37:.48):knee?.50:p.crouch?.73:1)*
+ const factor=hip*praezise*(w.stand53&&braced?.52:1)*(braced?(stock==='bipod'?.29:stock==='brace'?.37:.48):knee?.50:p.crouch?.73:1)*
    (1+Math.min(1,(p.speed||0)*.15))*(p.ground===false||p.motion?1.19:1)*
    (mitLaser(g.laser)?1-.24*(1-a):1)*(pair?paar[id]||1.6:1)*(weight?.83:rush?1.08:1)
  const sequence=(!under&&g.barrel==='heavy'?.79:1)*(folge[id]??.36)*(rush?1.19:1)*(!under&&g.fireMode==='burst'?.89:1)*
@@ -53,7 +53,7 @@ export function schussbild(s,g,spec,hand='R',time=s.t){
  const drift=breath(s,false)
  const recoil=weaponKick(s,.5,false)
  return {yaw:p.yaw+drift.yaw+sustained*.011,pitch:p.pitch+drift.pitch+recoil+sustained*.018+(id==='compact'&&g.fireMode==='burst'&&shock>.12?.012:0),
-  spread:sigma/.515,kreis:{mitte:center,korn:cone,radius:Math.atan(q90*sigma)},ruhig}
+  spread:sigma/.515,kreis:{mitte:center,korn:cone,radius:Math.atan(q90*sigma),...(charge&&!under&&g.bau53?.form?{form:g.bau53.form}:{})},ruhig}
 }
 export function naechste(s){
  const w=s.w,g=current(w)
@@ -91,7 +91,8 @@ export function richtungen(a){
  const co=Math.cos(a.yaw),si=Math.sin(a.yaw),cp=Math.cos(a.pitch),sp=Math.sin(a.pitch)
  return Array.from({length:a.pellets},()=>{
   const k=a.kreis.korn?normal(a.kreis.korn):[0,0]
-  const x=u+k[0],y=v+k[1],n=1/Math.sqrt(1+x*x+y*y)
+  const form=a.kreis.form
+  const x=u+k[0]*(form===1?1.47:form===2?.39:1),y=v+k[1]*(form===1?.39:form===2?1.47:1),n=1/Math.sqrt(1+x*x+y*y)
   return {x:(d.x+co*x-si*sp*y)*n,y:(d.y+cp*y)*n,z:(d.z+si*x+co*sp*y)*n}
  })
 }

@@ -40,4 +40,15 @@ export function installUmwelt(ctx,clips){
   const puls=Math.max(0,Math.cos(t*46+t*t*21))**4
   return (m+.65*h+.19*Math.sin(pi2*437*t))*puls*Math.sin(Math.PI*t/.94)
  })
+ // Luftunterstützung. Der Strahlantrieb zieht einmal über den Hörer,
+ // beim Propeller bleibt ein pulsierendes tiefes Motorgeräusch.
+ klang('ueberflug53',2.76,(t,b,l,m,h)=>{
+  const u=t/2.76,pegel=Math.sin(Math.PI*u)**1.7
+  const lauf=t-.058*Math.log(Math.cosh(5*(t-1.32)))
+  return pegel*(3.2*b+2.1*l+1.03*m+.33*h+.14*Math.sin(pi2*167*lauf)+.053*Math.sin(pi2*842*lauf))
+ })
+ klang('propeller53',3.5,(t,b,l,m)=>{
+  const fase=pi2*37*t+.33*Math.sin(9*t),w=.8+.17*Math.sin(fase)
+  return Math.sin(Math.PI*t/3.5)**.42*w*(3*b+1.7*l+.56*m+.32*Math.sin(fase*2)+.13*Math.sin(fase*3.07))
+ })
 }

@@ -64,7 +64,7 @@ export function start142(g,d,p){
 export function modus142(d,dienst,emit){
  d.dienst=dienst;d.heim=dienst==='heim'
  d.feuer=false;d.bereit=false;d.xAchse=d.zAchse=d.tempo=0;d.schnell=false
- delete d.muster;delete d.ziel142;delete d.pruefung
+ delete d.muster;delete d.ziel142;delete d.pruefung;delete d.plan53
  meldung(emit,'Murmeltier · '+({hand:'Fernsteuerung',wache:'Position halten',folge:'Martin folgen',heim:'Rückruf'})[dienst])
 }
 export function umschalten142(s,emit){

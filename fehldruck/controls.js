@@ -1,5 +1,6 @@
 import {getrennt} from './handwahl.js'
 import {uebung,uebungstasten,reihe,klassen,karte} from './trageplan.js'
+import {stufe53} from './umbau53.js'
 import {slotIndex,slotNumber} from './ausruestung.js'
 import {amBug,haltMs,radAktionen,waffenAktion,laufAktion} from './aktionen.js'
 import {benutzt,zielId} from './eingabeart.js'
@@ -44,7 +45,7 @@ export function timeline(){
     if(row)(i.lookReport??=[]).push(value)
    }
    else if(persistent)held[key]=value
-   else if(['dx','dy','drag','wheel'].includes(key))i[key]=(i[key]||0)+value
+   else if(['dx','dy','drag','wheel','optikRad53'].includes(key))i[key]=(i[key]||0)+value
    else i[key]=value
   }
   if(n)queue.splice(0,n)
@@ -254,7 +255,7 @@ export function input(getState,getOptions,pause){
   const o=getOptions(),n=.0046
   send(e,'dx',x*n);send(e,'dy',y*n*(o.invert?1:-1))
  }
- const bindings={Backspace:'ablegen',KeyM:'optik',KeyK:'koppeln',KeyT:'under',KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyU:'umbau',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
+ const bindings={Backspace:'ablegen',KeyN:'einsatz53',KeyM:'optik',KeyK:'koppeln',KeyT:'under',KeyJ:'diveTap',KeyH:'guide',KeyZ:'slowPress',KeyX:'cycleFocus',KeyF:'use',KeyR:'reload',KeyI:'inspect',KeyU:'umbau',KeyG:'grenade',KeyV:'melee',KeyB:'alt',Space:'jump',KeyC:'crouch',ControlLeft:'crouch',ControlRight:'crouch'}
  addEventListener('keydown',e=>{
   if(!playing()||e.isComposing||e.code==='KeyI'&&(e.altKey||e.metaKey||e.ctrlKey))return
   benutzt('tastatur')
@@ -281,7 +282,7 @@ export function input(getState,getOptions,pause){
   const bug=amBug(getState())
   const action=e.code==='KeyG'&&['ac','heli'].includes(getState().sw?.seat)?'flare':
    bug&&e.code==='KeyH'&&!e.shiftKey?'paveModus':bug&&e.code==='KeyR'?'paveLaden':
-   getState().practice&&e.code==='KeyO'?'guide':getState().practice&&e.code==='KeyN'?'newSheet':e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
+   getState().practice&&e.code==='KeyO'?'guide':getState().papier&&e.code==='KeyN'?'newSheet':e.key?.toLowerCase()==='z'?'slowPress':bindings[e.code]
   if(action){
    e.preventDefault()
    const a=action==='under'?laufAktion(getState()):action==='alt'?waffenAktion(getState()):null
@@ -290,13 +291,21 @@ export function input(getState,getOptions,pause){
   if(/^Digit[0-9]$/.test(e.code)){
    const s=getState(),d=Number(e.code[5]),shift=s.practice&&e.shiftKey
    const n=d>0&&d<=8?d-1+(shift?8:0):16+Number(d===0)+(shift?2:0)
-   const slot=s.practice?uebung.indexOf(uebungstasten[n]):n<3?slotIndex(n+1):-1
+   const slot=s.practice?uebung.indexOf(uebungstasten[n]):n<4?slotIndex(n+1):-1
    if(slot>=0)send(e,'slot',slot)
   }
  })
  addEventListener('keyup',e=>{gedrückt.delete(e.code);if(playing())keep(e,e.code,false)})
  addEventListener('contextmenu',e=>e.preventDefault())
- canvas.addEventListener('wheel',e=>{if(playing()){e.preventDefault();send(e,'wheel',Math.sign(e.deltaY))}},{passive:false})
+ canvas.addEventListener('wheel',e=>{
+  if(!playing())return
+  e.preventDefault()
+  const s=getState()
+  if(!wheel.open()&&!s.sw?.seat&&!s.hof?.luft&&s.w.aim>.7&&stufe53(current(s.w))){
+   const weg=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?100:1)
+   send(e,'optikRad53',Math.max(-.2,Math.min(.2,-weg*.001)))
+  }else send(e,'wheel',Math.sign(e.deltaY))
+ },{passive:false})
  // Die Maus meldet bei Pointer Events nur den ersten und den letzten Knopf.
  addEventListener('mousedown',e=>{
   if(!playing()||puzzle()||getState().mode==='crane'||e.sourceCapabilities?.firesTouchEvents||e.target!==canvas&&!document.pointerLockElement)return

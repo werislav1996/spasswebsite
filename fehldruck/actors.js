@@ -15,7 +15,7 @@ import {variantFor} from './weapons.js'
 import {halterVorrat,reserveOf} from './munition.js'
 import {ankleiden} from './dienst-bekleidung.js'
 import {gasClear} from './wirkung.js'
-import {waermePerson,waermeSicht} from './swiss-waerme.js'
+import {waermePerson,waermeSicht,kombi53} from './swiss-waerme.js'
 import {faceRig,appearance,expression,profileFor,detailFor} from './dienst-gesichter.js'
 import {uniforms,fatigues,seams,wear,hardware} from './dienst-modelle.js'
 import {duty,posts,sweep,rank,role,gunProfile,emptyHanded,deployed} from './dienst.js'
@@ -1381,7 +1381,7 @@ export function cast(scene,images,s,stage=scene){
   eigeneWaffen(s)
   spritzer.start()
   const {t,flags:f,p}=s
-  const infrarot=waermeSicht(s,options.camera)
+  const infrarot=waermeSicht(s,options.camera)||kombi53(s)
   const auge=infrarot&&s.sw?.seat!=='ac'?eyes(p):null
   const kamera=options.spielansicht&&(s.sw||s.hof)&&options.camera
   if(kamera)bildfeld.setFromProjectionMatrix(projektion.multiplyMatrices(kamera.projectionMatrix,kamera.matrixWorldInverse))

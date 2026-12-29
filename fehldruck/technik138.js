@@ -18,7 +18,8 @@ const mg=id=>['mg42','pkm','m2'].includes(id)
 const punkt=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u})
 const nah=(a,b,r=1.6)=>len(a,b)<r
 const ende=(s,seil=s.bahn138)=>seil&&(nah(s.p,seil.a)?seil.a:nah(s.p,seil.b)?seil.b:null)
-const bolzen=['Serie','Kamera','Seil']
+import {koepfe as bolzen,wechseln53,bolzenort53,auswertung53} from './umwelt53.js'
+import {ablauf53} from './steg53.js'
 export const leistung138=(g,w,t)=>w.ladung138==null?0:clamp((t-w.ladung138)/ladeDauer138(g))
 export const elektromagnet=(schaden,u)=>Math.max(1,Math.round(schaden*(.31+.99*u*u)))
 export function aufladen138(s,g,i,run,emit){
@@ -99,7 +100,7 @@ export function zusatzText138(s,g){
  if(mg(id)&&waerme(g,t)>.44)return 'Laufwechsel'
  if(id==='shield')return g.abgestellt138?'Einpacken':'Abstellen'
  if(id==='gaemse')return ende(s)&&w.aim<.45?'Mitfahren':'Seil spannen'
- if(id==='luchs')return ende(s)&&w.bolzen138===2&&w.aim<.45?'Mitfahren':bolzen[((w.bolzen138||0)+1)%3]
+ if(id==='luchs')return ende(s)&&w.bolzen138===2&&w.aim<.45?'Mitfahren':bolzen[((w.bolzen138||0)+1)%4]
  if(id==='harpoon')return w.koppel138?'Einzeln':'Verbinden'
  if(id==='sticky')return 'Zünder wählen'
 }
@@ -108,7 +109,7 @@ export function zuender138(s){
  if(idx===-2)return 'Lichtschranke'
  if(idx===-1)return 'Näherung'
  if(idx>0&&idx<=(s.haft120?.length||0))return 'Ladung '+idx
- return 'Alle'
+ return ['Alle','Gruppe A','Gruppe B','Gruppe C'][w.slots[w.slot]?.gruppe53||0]
 }
 function schild(s,g,emit){
  const {w,p,t}=s
@@ -174,10 +175,10 @@ export function handgriff138(s,g,i,emit){
   const e=ende(s)
   if(e&&w.aim<.45&&(id==='gaemse'||w.bolzen138===2))einsteigen(s,e,emit)
   else if(id==='gaemse'){
-   const a=s.p.ground&&!s.p.motion&&anker(s,eyes(s.p),vec(s.p.yaw,s.p.pitch),zug136(g).weite)
+   const a=s.p.ground&&!s.p.motion&&anker(s,eyes(s.p),vec(s.p.yaw,s.p.pitch),zug136(g).weite,0)
    spannen(s,s.p,a?.nach,emit)
   }else{
-   w.bolzen138=((w.bolzen138||0)+1)%3
+   w.bolzen138=((w.bolzen138||0)+1)%4
    hinweis(emit,'Luchs · '+bolzen[w.bolzen138]+(w.bolzen138?' · Normalbolzen':''))
   }
  }else if(id==='harpoon'){
@@ -207,6 +208,7 @@ export function linsensteuerung(s,i){
  if(!linsenbild(s)||i.cancel||i.alt||i.reload||i.slot!=null||i.wheel){
   delete s.monitor138;return {slot:i.slot,wheel:i.wheel,inputLocked:true}
  }
+ if(i.under||i.pressed)wechseln53(s)
  const q=s.linse138
  q.yaw=angle(q.yaw+(i.dx||0));q.pitch=clamp(q.pitch+(i.dy||0),-1.46,1.46)
  return {inputLocked:true}
@@ -217,14 +219,15 @@ export function zubehoerFlug(s,a,start){
   if(s.w.bolzen138===2&&s.p.ground)start.start138=ort(s.p)
  }
  if(a.id==='harpoon'&&s.w.koppel138)start.koppel138=true
+ if(a.id==='taser')start.fach53=s.w.slots[s.w.slot]?.mag===1?1:2
+ if(a.id==='sticky'&&!s.w.wahl138&&s.w.slots[s.w.slot]?.gruppe53)start.gruppe53=s.w.slots[s.w.slot].gruppe53
  if(a.id==='sticky'&&s.w.wahl138===-1)start.nah138=true
 }
 export function bolzentreffer(s,q,hit,v,emit){
  if(!q?.bolzen138||!hit.body||hit.body.gate||hit.body.fahrzeug||hit.body.dynamic||hit.body.door!=null)return false
- if(q.bolzen138===1){
+ if(q.bolzen138===1||q.bolzen138===3){
   const pos=add(hit.at,v,-Math.min(.11,hit.d*.96))
-  s.linse138={...pos,yaw:Math.atan2(-v.x,v.z),pitch:clamp(-Math.asin(v.y),-1.4,1.4)}
-  hinweis(emit,'Kamerabolzen · B für Livebild')
+  bolzenort53(s,{...pos,yaw:Math.atan2(-v.x,v.z),pitch:clamp(-Math.asin(v.y),-1.4,1.4)},q.bolzen138===3,emit)
  }else{
   const b=add(hit.at,v,-.7)
   b.y=floorAt(b.x,b.z,b.y+.36,s)
@@ -272,19 +275,23 @@ function punktAmZiel(s,a){
  }
  return true
 }
-export function schritt138(s,dt){
+export function schritt138(s,dt,emit=()=>{}){
+ ablauf53(s)
+ auswertung53(s,emit)
  const q=s.band138
  if(s.haken138&&!punktAmZiel(s,s.haken138))delete s.haken138
  if(q){
   const {a,b}=q
   if(q.bis<=s.t||!punktAmZiel(s,a)||!punktAmZiel(s,b)||len(a,b)>56||
    !clear(s,a,b,.12,false,a.wagen??b.wagen)){delete s.band138;return}
+  const kraft=[0,.42,1,1.75][s.kraft53??2]
+  if(!kraft)return
   for(const [von,nach] of [[a,b],[b,a]]){
    const e=s.enemies[von.id],d=dist(von,nach)
-   if(von.fund142&&nach.wand142){
+   if(von.fund142){
     const fund=s.abgelegt142?.find(q=>q.gun.id===von.fund142&&dist(q,von)<.62)
     if(fund&&d>.22&&Math.abs(von.y-nach.y)<2.6){
-     const k=Math.min(dt*7,d-.22)/d
+     const k=Math.min(dt*7*kraft,d-.22)/d
      move(s,fund,(nach.x-von.x)*k,(nach.z-von.z)*k,.13)
     }
     continue
@@ -296,12 +303,13 @@ export function schritt138(s,dt){
     e.stun=Math.max(e.stun||0,s.t+.24)
    }
    if(d<=ab+.01)continue
-   const k=Math.min(dt*4.3,d-ab)/d
+   const k=Math.min(dt*4.3*kraft,d-ab)/d
    move(s,e,(nach.x-von.x)*k,(nach.z-von.z)*k,.33)
    e.route=[];e.stun=Math.max(e.stun||0,s.t+.23);e.wind=e.burstLeft=0;e.aim=null
   }
  }
 }
+import {fuehren53} from './schnitt53.js'
 export function trennen138(s,hit,a,emit,impact){
  const b=hit.body
  if(!b||b.gate||b.requires||b.sicherung||b.fahrzeug||b.auslage||b.floor)return false
@@ -314,7 +322,7 @@ export function trennen138(s,hit,a,emit,impact){
  if(!r||r.key!==key||s.t-r.zeit>.28)r=s.schnitt138={key,zeit:s.t,n:0}
  r.zeit=s.t;r.n++;r.ort=ort(hit.side||hit.at)
  emit({type:'impact',id:'saw',mat:'wood',pos:hit.at,force:3})
- if(r.n<6)return true
+ if(fuehren53(s,r,hit,emit)||r.n<6)return true
  delete s.schnitt138
  if(tuer){
   if(!oeffnen(s,b.door,emit,'normal'))return true
@@ -342,7 +350,7 @@ export function bestand138(s,xyz){
   (q.wagen==null||[...(s.sw?.konvoi||[]),...(s.hof?.wagen||[])].some(v=>v.id===q.wagen))
  if(w.ladung138!==undefined&&(g.id!=='gotthard'||!zeit(w.ladung138))||
   w.abgabe138!==undefined&&!ok(w.abgabe138,0,1)||
-  w.bolzen138!==undefined&&![0,1,2].includes(w.bolzen138)||
+  w.bolzen138!==undefined&&![0,1,2,3].includes(w.bolzen138)||
   w.wahl138!==undefined&&(!Number.isInteger(w.wahl138)||!ok(w.wahl138,-2,6))||
   w.koppel138!==undefined&&typeof w.koppel138!=='boolean'||
   [w.stellen138,w.ziehen138].some(n=>n!==undefined&&!zeit(n)))return false

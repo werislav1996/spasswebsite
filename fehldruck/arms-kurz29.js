@@ -173,7 +173,8 @@ function taser(q,a,f){
  for(const i of [-1,1])box(p,iron,18*i,5,0,3,31,4)
  f.aktiv=teil(p,'Bereit')
  f.leer=teil(p,'Kartusche leer')
- for(let j=0;j<4;j++)box(f.aktiv,mint,0,-6+j*7,1,27,5,3)
+ f.zweite53=teil(f.aktiv,'Kartusche 2')
+ for(let j=0;j<4;j++)box(j<2?f.aktiv:f.zweite53,mint,0,-6+j*7,1,27,5,3)
  for(const i of [-1,1])box(f.leer,red,0,5,1,33,5,3,0,0,i*.79)
  const kontakt=mit(f,a.payload,'Kartuschenbügel')
  for(const i of [-1,1])box(kontakt,f.frei?mint:gelb,i*32,0,-11,4,39,7)
@@ -497,6 +498,7 @@ function zeigen(a,g,f,v,w){
  if(f.stift)f.stift.position.z=(a.id==='compact'?39:42)+(rest?3:0)
  if(f.aktiv){
   f.aktiv.visible=rest>0
+  if(f.zweite53)f.zweite53.visible=rest>1
   f.leer.visible=rest===0
  }
  if(f.wahl){

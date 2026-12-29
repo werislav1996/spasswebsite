@@ -111,6 +111,13 @@ import {bahn} from './gueterzug.js'
 import {karte,untergrund} from './swiss-karte.js'
 import {hofBoden} from './werkhof-plan.js'
 export function floorAt(x,z,y=0,s) {
+  let h=unterbau53(x,z,y,s)
+  if(h>=0&&s?.stege53?.length)for(const a of s.stege53)if(a.bis>s.t)for(const b of a.teile){
+    if(b.high>h&&y>=b.high-.24&&x>=b.left-1e-8&&x<=b.right+1e-8&&z>=b.back-1e-8&&z<=b.front+1e-8)h=b.high
+  }
+  return h
+}
+function unterbau53(x,z,y,s) {
   if(s?.schwer142)return x>=0&&x<=104&&z>=0&&z<=170?0:-50
   if(s?.hof)return hofBoden(x,z,y)
   if(s?.sw)return untergrund(karte(s.op),x,z,y)

@@ -129,5 +129,7 @@ for(const hz of [30,120]){
  assert(teil(p,'Kamerabolzen').visible&&!teil(p,'Seilbolzen').visible)
  p.w.bolzen138=2;pruefen(p)
  assert(!teil(p,'Kamerabolzen').visible&&teil(p,'Seilbolzen').visible)
+ p.w.bolzen138=3;pruefen(p)
+ assert(teil(p,'Geräuschsensor').visible&&!teil(p,'Kamerabolzen').visible&&!teil(p,'Seilbolzen').visible)
 }
 console.log({modelle:neu138.length,nachruestungen:8,bilder})

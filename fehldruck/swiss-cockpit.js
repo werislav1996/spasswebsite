@@ -1,6 +1,6 @@
 import {bugTafel,bugZiel,bugHitze} from './swiss-buginstrumente.js'
 import {bugAchse,raketenAchse,imWechsel} from './swiss-pave-waffen.js'
-import {waermeWagen,waermeSicht} from './swiss-waerme.js'
+import {waermeWagen,waermeSicht,kombi53} from './swiss-waerme.js'
 import {fernstand,feindzeichen} from './swiss-fernstand.js'
 import {schutzbild} from './swiss-flugschutz-bild.js'
 import {treffervisier,trefferbild} from './swiss-trefferbild.js'
@@ -317,7 +317,7 @@ export function fuhrpark(scene,camera,map,k,renderer){
  return {
   update(s,dt,options={}){
    fertig(s)
-   const infrarot=waermeSicht(s,camera)
+   const infrarot=waermeSicht(s,camera)||kombi53(s)
    for(const q of fahrzeuge.values())q.root.visible=false
    for(const flotte of [s.sw.konvoi,zivil(s)])if(flotte)for(const v of flotte){
     const bild=fahrzeuge.get(v.id)

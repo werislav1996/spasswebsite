@@ -5,8 +5,8 @@ import {neu47} from './werkstatt-teile.js'
 import {fitsSlot,slotIndex,slotNumber,groups,config,muendungsText} from './ausruestung.js'
 import {GUNS,hauptSpec as weaponSpec,variantFor,reserveOf} from './weapons.js'
 
-export const reihe=[1,2,3].map(slotIndex)
-export const platznamen=['Seitenwaffe','Hauptwaffe A','Hauptwaffe B']
+export const reihe=[1,2,3,4].map(slotIndex)
+export const platznamen=['Seitenwaffe','Hauptwaffe A','Hauptwaffe B','Taktisches Gerät']
 export const grundmodelle=Object.keys(GUNS).filter(id=>id!=='dual')
 export const haupt=grundmodelle.filter(id=>fitsSlot(id,1))
 export const seite=grundmodelle.filter(id=>fitsSlot(id,0))

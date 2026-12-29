@@ -2,6 +2,7 @@ import {speicher50} from './teile50.js'
 import {objektiv52} from './spritzer52.js'
 import {seiten128,kammern128} from './mechanik128.js'
 import {anzeige142} from './anzeige142.js'
+import {zeigeFeld53} from './anzeige-feld53.js'
 import {anzeige138} from './anzeige138.js'
 import {anzeige136} from './anzeige136.js'
 import {m2Pause} from './weapons.js'
@@ -561,6 +562,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(reticle&&!s.sw?.seat&&!unbewaffnet(s))anzeige136(s,gun,c,w,h,project,text,muzzle,mobile,heatAt(gun,t),m2Pause(gun,t))
   if(reticle&&!s.sw?.seat&&!unbewaffnet(s))anzeige142(s,gun,c,w,h,project,text,mobile)
   if(reticle&&!s.sw?.seat&&!unbewaffnet(s))anzeige138(s,gun,c,w,h,project,text,mobile)
+  if(reticle&&!s.sw?.seat&&!unbewaffnet(s))zeigeFeld53(s,gun,c,w,h,project,text,mobile)
   if(s.sw?.n===4)villaHinweis(c,s,w,h,text)
   if(s.sw?.n===13)adlerAnzeige(c,s,w,h,project,mobile,pad,opt)
   if(s.w.inspect){

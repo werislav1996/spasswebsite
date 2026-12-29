@@ -1,5 +1,8 @@
 import {add,clamp,dist,eyes,len,vec} from './space.js'
+import {schild53} from './platte53.js'
 import {dauer142,kamera142,strahlpaar142,hoch} from './feld142.js'
+import {funkWelt53,funkHud53} from './funkbild53.js'
+import {auftraege53,wahl53} from './flug53.js'
 import {karte} from './swiss-karte.js'
 import {holzBild142} from './trennwand142.js'
 import {aufsetzen142} from './arms.js'
@@ -35,6 +38,7 @@ export function stellung142(root){
  }
 }
 export function welt142(s,{line,put,bits,glows,blob,austritt,geschuetz}){
+ funkWelt53(s,{line,put,bits,glows,blob})
  if(s.sw)holzBild142(s,karte(s.op),{put,bits})
  const t=s.t,q=s.anflug142,d=s.turm142,paar=strahlpaar142(s)
  if(paar)line(...paar,.014,t<s.laserpaar142.ab?0xd79a29:0xff2525)
@@ -47,7 +51,7 @@ export function welt142(s,{line,put,bits,glows,blob,austritt,geschuetz}){
   if(quelle)line(quelle,ziel,.012,0xff313c)
   put(glows,ziel.x,ziel.y,ziel.z,.18,.18,.18,0xff2b1d)
  }
- if(q&&!q.live){
+ if(q&&!q.live&&(!q.art53||q.art53==='punkt')){
   line(q,hoch(q,1.15),.17,0x484d47)
   line(hoch(q,1.1),hoch(q,2.4),.11,0xff9031)
   for(let i=0;i<6;i++)put(blob,q.x,q.y+2.4+i*.5,q.z,.2+i*.078,.45,.2+i*.078,0xcaccc6)
@@ -113,6 +117,7 @@ export function welt142(s,{line,put,bits,glows,blob,austritt,geschuetz}){
 }
 export function anzeige142(s,g,c,w,h,project,text,mobile){
  const t=s.t,k=kamera142(s),m=w/2,n=h/2,f=mobile?12:15
+ funkHud53(s,g,project,text,w,h,f,mint,ocker)
  const titel=(a,b=mint)=>text(a,m,n-h*.176,f,b,0,.64*w)
  if(k){
   const u=k.art==='anflug',d=s.turm142
@@ -123,7 +128,11 @@ export function anzeige142(s,g,c,w,h,project,text,mobile){
    c.fillStyle=mint;c.fillRect(m+10*i,n-1,17*i,2);c.fillRect(m-1,n+10*i,2,17*i)
   }
   c.restore()
-  if(u)liveTitel('ALPENBLICK · LIVE   '+Math.ceil(len(s.anflug142,s.anflug142.ziel))+' m')
+  if(u){
+   const q=s.anflug142,id=q.art53||'punkt'
+   liveTitel(auftraege53[id].name.toUpperCase()+' · '+Math.ceil(q.dauer+q.start-t)+' s'+(id==='ac'?' · '+q.rest53+' Schuss':''))
+   if(id==='ac'||id==='predator')text(id==='ac'?'Blick lenkt · Zielen zoomt · Feuer':'Mit Blick zum Einschlag steuern',m,n+h*.151,f,ocker,0,.63*w)
+  }
   else if(k.art==='turm')liveTitel('STEINWÄCHTER · '+d.hp+' HP · '+g.mag+' Schuss')
   else titel('GOTTHARD · DURCHSCHLAG')
   return
@@ -131,12 +140,20 @@ export function anzeige142(s,g,c,w,h,project,text,mobile){
  function liveTitel(a){titel(a+(mobile?'':' · B zurück'))}
  if(g.id==='alpenblick'){
   const u=clamp((t-(s.w.laser142??t))/dauer142(g))
-  titel(s.anflug142?'LUFTANGRIFF':u>=1?'ERFASST · LOSLASSEN':u?'LASER · '+Math.round(100*u)+' %':'MARKIEREN · FEUER HALTEN',u>=1?mint:ocker)
+  titel(s.anflug142?auftraege53[s.anflug142.art53||'punkt'].name+' · '+Math.ceil(s.anflug142.dauer+s.anflug142.start-t)+' s':u>=1?'ERFASST · LOSLASSEN':u?'LASER · '+Math.round(100*u)+' %':auftraege53[wahl53(s)].name+' · FEUER HALTEN',u>=1?mint:ocker)
  }else if(g.id==='steinwaechter'&&g.stand142&&s.turm142){
   const d=s.turm142
-  titel((d.hp?'WACHE · '+d.hp+' HP':'AUSGEFALLEN')+' · '+Math.round(dist(s.p,d))+' m')
+  const betrieb=d.abwehr53?'ABFANGMODUL':d.wahl53===1?'SCHARFSCHÜTZEN':d.wahl53===2?'SCHWERE':d.wahl53===3?'ZUGEWIESEN':'WACHE'
+  if(d.bogen53||d.spar53||d.alarm53)text([d.bogen53?d.bogen53+'°':'360°',d.spar53?'Sparmodus':'',d.alarm53?'Nur Alarm':''].filter(Boolean).join(' · '),m,n-h*.176+f*1.46,f,ocker)
+  titel((d.hp?betrieb+' · '+d.hp+' HP':'AUSGEFALLEN')+' · '+Math.round(dist(s.p,d))+' m')
  }else if(g.id==='metalstorm')text((g.salven142||3)+' ×',m+39,n+35,f,mint)
- if(g.id==='shield'&&g.glas142&&g.alt&&!g.abgestellt138){
+ if(g.id==='sticky'&&g.gruppe53)text('GECKO · '+'ABC'[g.gruppe53-1]+' · '+(g.zeit53||0)+' s',m,n+51,f,ocker)
+ if(g.id==='taser')text(g.mag+'/2 · '+(s.draht53?.length?'B · Impuls':'Kartuschen'),m,n+48,f,mint)
+ if(g.id==='mortar'&&g.paar53)text(s.w.salvenziel53?'Folgeschuss · '+Math.max(0,s.w.salvenziel53.ab-s.t).toFixed(1)+' s':'Doppelschlag',m,n+54,f,ocker)
+ if(g.id==='javelin'&&s.wagen53?.length)text((mobile?'Rad':'N')+' · '+s.wagen53.length+'/4 Fahrzeuge',m,n+h*.21,f,mint)
+ const deckung=schild53(s.w)
+ if(deckung){text('Schild · '+(g.fireAt>s.t||s.w.reload?'offen':'Pistole'),m,n+59,f,ocker);g=deckung}
+ if(g.id==='shield'&&g.glas142&&(deckung||g.alt)&&!g.abgestellt138){
   c.save();c.strokeStyle='rgba(190,222,238,.66)';c.beginPath()
   for(let i=1;i<=g.glas142*4;i++){
    const x=m-.076*w,y=n-.04*h

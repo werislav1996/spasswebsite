@@ -2,6 +2,7 @@ import {ablageBild142} from './ablage142.js'
 import {welt142,stellung142} from './anzeige142.js'
 import {anlagenBild142} from './installation142.js'
 import {weltSchwer142} from './schwer142.js'
+import {welle53} from './impuls53.js'
 import {welt138} from './anzeige138.js'
 import {auswurf51} from './sturz-zeug.js'
 import {auswurf52,uebertrag52} from './spritzer52.js'
@@ -1547,6 +1548,13 @@ export function createFX(scene,flugmodelle){
     druckbilder(s,options);printMarks(s,true);paperTears(s);
     machinery(s,put,bits,reeds,glows,line,bands);
     sights(s,options);hazards(s,options,outlet,frac);stifte(s,options);
+    if(s.draht53?.length)for(const q of s.draht53){
+      const e=s.enemies[q.id]
+      if(!e||q.bis<=t)continue
+      const a=eyes(s.p),b={x:e.x,y:e.y+q.hoehe,z:e.z}
+      a.y-=.18
+      wires(austritt?.({item:'taser',origin:a})||a,b,q.puls)
+    }
     if(contacts?.until>t)wires(austritt?.({item:'taser',origin:contacts.a})||contacts.a,contacts.b,true);
     const flying=s.projectiles.find(q=>q.item==='flare');
     const flare=flying||(pulse?.until>t?pulse:s.beacon);
@@ -1657,6 +1665,7 @@ export function createFX(scene,flugmodelle){
     bolzen.ende();
     flug136?.update(s,line,austritt,leuchtmarke)
     welt138(s,{line,put,bits,glows,blob})
+    if(s.puls53)welle53(s,{line,glows,put})
     const feld={line,put,bits,glows,blob,austritt,geschuetz}
     welt142(s,feld)
     ablageBild142(s,feld)

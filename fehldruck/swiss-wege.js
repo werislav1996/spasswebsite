@@ -31,7 +31,11 @@ function fussnetz(m){
 // Der Sitz ist Teil des Spielstands. Das Türblatt bleibt ein echter Körper.
 const fernriegel=(s,q)=>s.sw.seat==='ac'&&(q.to==='Fernstation'||q.from==='Fernstation')&&
  !s.damage?.['sturm-'+q.id]?.level
+function versiegelt(s,id){
+ return s.siegel53?.find(q=>q.id===id&&q.bis>s.t)
+}
 export function gesperrt(s,id){
+ if(versiegelt(s,id))return true
  const q=karte(s.op).doors[id],d=s.sw.doors[id]
  if(!q||!d||q.sonnrain&&!s.sw.adlerauge?.zug.gesichert||ausgang(s,q)||fernriegel(s,q)||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires])return true
  if(s.damage?.['sturm-'+id]?.level)return d.open<.997
@@ -149,6 +153,7 @@ function sturmGefahr(s,q){
 }
 export function oeffnen(s,id,emit=()=>{},art='dienst'){
  const d=s.sw.doors[id],q=karte(s.op).doors[id]
+ if(versiegelt(s,id))return false
  if(!q||!d||q.sonnrain&&!s.sw.adlerauge?.zug.gesichert||ausgang(s,q)||fernriegel(s,q)||d.ziel===1||d.locked||d.blocked||q.locked||q.requires&&!s.flags[q.requires]||s.damage?.['sturm-'+id]?.level)return false
  d.ziel=1;d.art=art
  // Öffnet eine Wache während des Haltens, ist Martins Griff bereits erledigt.
@@ -169,9 +174,9 @@ export function türziel(s){
   if(q.sonnrain||fernriegel(s,q)||s.damage?.['sturm-'+q.id]?.level||s.sw.doors[q.id].locked||s.sw.doors[q.id].blocked)continue
   const d=dist(s.p,q),dy=q.y-s.p.y
   if(d>=min||dy<.4||dy>2.3||d>1&&Math.abs(angle(face(s.p,q)-s.p.yaw))>1.12||!clear(s,eyes(s.p),q,.24))continue
-  const aktiv=s.sw.doors[q.id].ziel
+  const aktiv=s.sw.doors[q.id].ziel,siegel=versiegelt(s,q.id)
   min=d
-  best={key:'tuer',pos:q,extra:q.id,text:ausgang(s,q)?'Erst Waffen holen':aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise'}
+  best={key:'tuer',pos:q,extra:q.id,text:siegel?'Versiegelt · '+Math.ceil(siegel.bis-s.t)+' s':ausgang(s,q)?'Erst Waffen holen':aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise'}
  }
  return best
 }
@@ -181,6 +186,7 @@ export function tuerGriff(s,i,focus,dt,emit,noise){
  if(i.use&&!sw.griff){
   const q=focus(s)
   if(q?.key!=='tuer')return
+  if(versiegelt(s,q.extra)){i.use=false;return}
   if(ausgang(s,q.pos)){
    i.use=false
    emit({type:'hint',text:sw.auftakt.nei?zieltext:'Erst die Meldung abwarten.',duration:1.6})

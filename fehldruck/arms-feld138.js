@@ -1,5 +1,6 @@
 // Nachrüstungen in der Handkamera. Alle Hebel beziehen ihre Position
 // direkt aus dem aktuellen Spielschritt oder der Werkstatt-Zeitleiste.
+import {mitGurt53} from './umbau53.js'
 import {PI,K,coal,iron,steel,nickel,brass,leather,box,bevel,barrel,cyl,rod,ring,screw,legend} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
 import {roundsOf} from './munition.js'
@@ -9,7 +10,7 @@ const ramp=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2
 const hub=(x,a,b,c,d)=>ramp(x,a,b)*(1-ramp(x,c,d))
 
 function gurt(a){
- const b=a.body,p=a.rucksack138=teil(b,'Munitionsrucksack')
+ const b=a.gurtGruppe=teil(a.body,'Gurtzuführung'),p=a.rucksack138=teil(b,'Munitionsrucksack')
  bevel(p,oliv,0,0,0,193,298,112,15)
  for(const x of [-77,77]){
   bevel(p,coal,x,0,-18,36,305,106,12)
@@ -22,11 +23,12 @@ function gurt(a){
  for(const y of [-32,-65,-98])box(p,coal,0,y,80,93,14,5)
  for(const x of [-57,57])rod(p,coal,[x,141,0],[x,175,0],9)
  rod(p,iron,[-57,175,0],[57,175,0],10)
- legend(p,'M134',0,72,78,73,26)
+ legend(p,a.id==='gatling'?'M134':'GURT',0,72,78,73,26)
  // Die Führung bleibt am Gehäuse, auch wenn die Stützhand gerade
  // den vorderen Gurtkasten löst und den neuen einsetzt.
  bevel(p,blau,87,81,-37,67,84,63,11)
  bevel(b,coal,-87,31,-9,43,63,48,7)
+ if(a.id!=='gatling')rod(b,iron,[-87,31,-9],[-18,0,-30],15)
  a.gurt138=Array.from({length:16},(_,j)=>{
   const q=teil(b,'Zuführschlauch '+(j+1))
   box(q,coal,0,0,.5,42,28,1.15)
@@ -122,6 +124,10 @@ function bolzen(a){
  barrel(kamera,coal,0,0,10,27)
  barrel(kamera,gruen,0,-14,7,4)
  ring(kamera,brass,0,0,-15,8,2)
+ const sensor=a.sensor53=teil(b,'Geräuschsensor',0,0,-77)
+ barrel(sensor,coal,0,0,9,24)
+ for(let j=0;j<3;j++)ring(sensor,signal,0,0,-10+j*6,10,2)
+ for(const d of [-1,1])rod(sensor,steel,[0,0,-9],[d*13,3,9],1.8)
  const seil=a.seil138=teil(b,'Seilbolzen',0,0,-74)
  barrel(seil,blau,0,0,9,21)
  for(const s of [-1,1]){
@@ -131,6 +137,7 @@ function bolzen(a){
  for(let j=0;j<7;j++)ring(seil,signal,0,0,13+4*j,6,1.5)
 }
 export function feldbau138(a){
+ if(mitGurt53(a.id))gurt(a)
  switch(a.id){
  case 'm2':case 'mg42':case 'pkm':wechsel(a);break
  case 'gatling':gurt(a);break
@@ -140,7 +147,10 @@ export function feldbau138(a){
 }
 export function feldpose138(a,g,v){
  if(a.wechsel138)laufwechsel(a,g,v)
- if(a.gurt138)gurtpose(a,g,v)
+ if(a.gurt138){
+  a.gurtGruppe.visible=a.id==='gatling'||!!g.bau53?.gurt
+  if(a.gurtGruppe.visible)gurtpose(a,g,v)
+ }
  if(a.fuel138){
   const menge=g.mag/v.cap
   a.fuel138.visible=menge>0
@@ -148,6 +158,7 @@ export function feldpose138(a,g,v){
  }
  if(a.kamera138){
   const aktiv=roundsOf(g)[0]==='normal'?v.waffe.bolzen138:0
+  a.sensor53.visible=aktiv===3
   a.kamera138.visible=aktiv===1
   a.seil138.visible=aktiv===2
  }

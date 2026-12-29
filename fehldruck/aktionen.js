@@ -63,10 +63,11 @@ export function waffenAktion(s){
  if(g.akimbo&&handtaste(id))return alt('both',g.handwahl?'Wechsel':'Getrennt')
  if(id==='corner')return alt('swap',['Links','Rechts','Gerade'][w.winkel120||0])
  if(id==='tvrocket')return s.projectiles?.some(q=>q.item==='tvrocket'&&!q.frei)?eintrag('alt','rocket','Kamera aus',false):null
- if(id==='sticky')return alt('grenade',w.wahl138>0?zuender138(s):'Zünden · '+(s.haft120?.length||0),!s.haft120?.length)
+ if(id==='taser'&&s.draht53?.length)return alt('lock','Folgeimpuls')
+ if(id==='sticky')return alt('grenade',w.wahl138>0||!w.wahl138&&g.gruppe53?zuender138(s):'Zünden · '+(s.haft120?.length||0),!s.haft120?.length)
  if(id==='saw')return alt('rotor',w.motor120?'Motor aus':'Anlassen')
  if(id==='blade'||id==='throwing')return alt('swap','Hieb')
- if(id==='mortar')return alt('swap',w.hoch120?'Flach':'Hoch')
+ if(id==='mortar')return alt('swap',w.salvenziel53?'Folgeschuss abbrechen':w.hoch120?'Flach':'Hoch')
  if(id==='xm25')return alt('swap',g.luft?'Aufschlag':'Luftzündung')
  if(id==='lemat')return alt('swap',g.alt?'Trommel':'Schrotlauf')
  if(id==='neostead')return alt('swap',g.alt?'Eine Sorte':'Sortenwechsel')
@@ -98,6 +99,7 @@ export function waffenAktion(s){
  return options?alt(options[0],options[g.alt?2:1]):null
 }
 export function laufAktion(s){
+ if(s.monitor138&&s.kameras53?.length)return eintrag('under','swap','Nächste Kamera')
  if(s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv)return null
  const g=current(s.w)
  if(s.sw?.seat||s.held||s.transit)return null
@@ -162,6 +164,7 @@ export function radAktionen(s){
  const options=k=>rows.find(q=>q.key===k)?.options
  const frei=!sperre(s),liste=[]
  const a=waffenAktion(s),u=laufAktion(s)
+ if(!s.sw?.seat&&!s.hof?.luft)liste.push(eintrag('einsatz53','lock','Feldbefehle'))
  if(a)liste.push(a)
  if(g.akimbo&&!handtaste(g.id)&&!s.sw?.seat&&!s.held&&!s.transit)liste.push(eintrag('optik','both',g.handwahl?'Handwechsel':'Hände getrennt',!frei))
  if(u)liste.push(u)

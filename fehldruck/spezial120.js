@@ -1,9 +1,11 @@
 // Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
+import {zuenden53} from './kampf53.js'
 import {kamera142,lenken142} from './feld142.js'
 import {linsenbild,linsensteuerung} from './technik138.js'
 import {absetzen138} from './bodendrohne138.js'
 import {startzeitFPV} from './bewegung44.js'
-import {kamera136,moerser142} from './spezial136.js'
+import {vorschau53} from './salve53.js'
+import {kamera136,moerser142,peilziel142} from './spezial136.js'
 import {vec,add,eyes,wall,clear,clamp} from './space.js'
 import {schnitt120,masse120,arsenal120} from './arsenal120.js'
 import {laufDelta,aufsatzLaenge} from './arms-punkte.js'
@@ -75,6 +77,7 @@ export function zusatz(s,g,emit){
  }else if(id==='mortar'){
   w.hoch120=!w.hoch120;text=w.hoch120?'Hoher Bogen':'Flacher Bogen'
  }else if(id==='sticky'){
+  if(!w.wahl138&&(g.gruppe53||g.zeit53)){zuenden53(s,g.gruppe53||0,emit);return true}
   if(s.haft120?.length)w.zuenden120=true
   text=w.zuenden120?(w.wahl138>0?'Einzelzündung':'Haftladungen gezündet'):'Keine Haftladung gesetzt'
  }else if(id==='saw'){
@@ -94,8 +97,8 @@ export function zusatz(s,g,emit){
 }
 // Die Vorschau und das Geschoss erhalten denselben Abflugwinkel.
 export const wurf=(pitch,hoch)=>clamp(pitch+(hoch?.82:.24),-.86,1.41)
-export function bogenlinie(s,von){
- const ziel=moerser142(s,von),v=ziel?vec(ziel.yaw,ziel.pitch):vec(s.p.yaw,wurf(s.p.pitch,s.w.hoch120)),punkte=[von]
+export function bogenlinie(s,von,paar=vorschau53(s,von,peilziel142(s))){
+ const ziel=paar??moerser142(s,von),v=ziel?vec(ziel.yaw,ziel.pitch):vec(s.p.yaw,wurf(s.p.pitch,s.w.hoch120)),punkte=[von]
  let rest=91
  for(let j=1;j<=80&&rest>0;j++){
   const t=j*.05,ziel=add(von,v,27*t),p=punkte.at(-1)
@@ -138,7 +141,7 @@ export function anzeige120(s,g,c,w,h,project,text,muzzle){
    c.fillRect(m-29+j*10,y+34,8,4)
   }
  }else if(id==='mortar'&&s.w.aim>.4&&!s.w.reload){
-  const von=muzzle(s),punkte=bogenlinie(s,von)
+  const von=muzzle(s),paar=vorschau53(s,von,peilziel142(s)),punkte=bogenlinie(s,von,paar??null)
   let ende
   c.fillStyle=farbe
   for(const p of punkte){
@@ -150,7 +153,7 @@ export function anzeige120(s,g,c,w,h,project,text,muzzle){
   if(ende.visible){
    c.strokeStyle=farbe;c.lineWidth=2;c.beginPath();c.ellipse(ende.x,ende.y,12,6,0,0,Math.PI*2);c.stroke()
   }
-  text((s.w.hoch120?'HOCH':'FLACH')+'   '+Math.round(d)+' m',m,y+58,14,farbe)
+  text((paar?(s.w.salvenziel53?'2/2 FLACH':'1/2 HOCH'):s.w.hoch120?'HOCH':'FLACH')+'   '+Math.round(d)+' m',m,y+58,14,farbe)
  }
  c.restore()
 }

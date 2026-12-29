@@ -7,6 +7,7 @@ import {ist29a} from './werkstatt-29a.js'
 import {baueZubehoer29,zeigeZubehoer29} from './arms-zubehoer29.js'
 import {mitLaser,mitLicht} from './werkstatt-teile.js';
 import {groups,capacity} from './ausruestung.js';
+import {seitlich53,stufe53} from './umbau53.js'
 const T=globalThis.THREE;
 const rails={
  steinwaechter:[-100,65],gletscher:[-77,56],metalstorm:[-82,70],alpenblick:[-66,58],
@@ -486,7 +487,7 @@ function sonderoptik(a,k,y,z){
  if(k==='side'){
   const o=prisma(a,y,z);o.g.name='Haupt- und Seitenvisier';
   const m=reflex({optik:o.g},'dot',0,0,true);
-  m.g.position.set(57,-26,17);m.g.rotation.z=-Math.atan2(57,o.y-26);
+  m.g.position.set(57,57-o.y,17);m.g.rotation.z=-Math.PI/4;
   box(o.g,iron,31,-34,5,65,8,32,0,0,-.16);
   o.seite=m.g;o.lens=m.lens;return o;
  }
@@ -505,7 +506,7 @@ export function optikWechsel(a,g,w,t,aim){
  }
  const k=Math.max(0,Math.min(1,(t-(w.optikAb??-1))/.19)),phase=k*k*(3-2*k);
  const wechsel=g.zoom?phase:1-phase;
- if(active.zoomring)active.zoomring.rotation.z=-1.31*wechsel;
+ if(active.zoomring)active.zoomring.rotation.z=-1.31*(stufe53(g)?g.bau53?.zoom??wechsel:wechsel);
  if(active.lupe)active.lupe.rotation.z=1.73*(1-wechsel);
  if(active.seite){
   const {x,y}=active.seite.position;
@@ -756,7 +757,7 @@ export function fernblick(scene){
  lens.name='Okular';lens.visible=false;lens.frustumCulled=false;lens.renderOrder=51;scene.add(lens);
  return (g,variant,ratio,aim,stufe=g.zoom)=>{
   const blur=Math.max(0,Math.min(1,(aim-.74)/.23));
-  lens.visible=blur>0&&!g.under?.active&&!g.akimbo&&(g.optic==='scope'||g.optic==='variable'||g.optic==='prism'||g.optic==='thermal'||g.optic==='hybrid'&&g.zoom||g.optic==='side'&&!g.zoom);
+  lens.visible=blur>0&&!seitlich53(g)&&!g.under?.active&&!g.akimbo&&(g.optic==='scope'||g.optic==='variable'||g.optic==='prism'||g.optic==='thermal'||g.optic==='hybrid'&&g.zoom||g.optic==='side'&&!g.zoom);
   if(!lens.visible)return false;
   const u=material.uniforms;
   u.kind.value=g.id==='xm25'&&g.optic==='scope'?7:g.optic==='variable'?8:g.optic==='thermal'?2:g.optic==='prism'||g.optic==='side'||g.optic==='hybrid'?1:variant==='prisma'?(g.extra==='fine'?5:2):g.id==='m82'?3:g.id==='bow'?4:g.id==='fern'?6:0;

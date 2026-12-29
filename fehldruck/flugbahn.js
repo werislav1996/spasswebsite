@@ -458,8 +458,10 @@ export function validProjectiles(s,xyz){
   if(q.item==='quad')return ++own<=playerLimit&&inMap(s,q)&&intactQuad(s,q)
   if(flightItem(q.item)){
    if(q.koppel138!==undefined&&(q.item!=='harpoon'||q.koppel138!==true)||
+      q.fach53!==undefined&&(q.item!=='taser'||![1,2].includes(q.fach53))||
+      q.gruppe53!==undefined&&(q.item!=='sticky'||![1,2,3].includes(q.gruppe53))||
       q.nah138!==undefined&&(q.item!=='sticky'||q.nah138!==true)||
-      q.bolzen138!==undefined&&(q.item!=='luchs'||q.load!=='normal'||![1,2].includes(q.bolzen138))||
+      q.bolzen138!==undefined&&(q.item!=='luchs'||q.load!=='normal'||![1,2,3].includes(q.bolzen138))||
       q.start138!==undefined&&(q.bolzen138!==2||!point(q.start138)||distance(q.start138,q.origin)>3))return false
    const p=profilImFlug(q)
    const maximum=q.item==='intervention'?p.speed+(p.gravity+1.2)*(q.age+.018):q.item==='gyrojet'?gyroTempo(q.age):q.flight?p.speed+p.lift+p.gravity*(q.age+.018):120

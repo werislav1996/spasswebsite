@@ -1,4 +1,5 @@
 import {zug136} from './arsenal136.js'
+import {schwebt53,hochanker53,eingabe53,zugschritt53,gueltigerZug53} from './pendel53.js'
 import {hakenweg} from './bewegung44.js'
 import {aufnahmen41,stiele41} from './teile41.js'
 import {add,angle,clear,clamp,dist,eyes,face,len,move,smokeFree,stand,vec,wall} from './space.js'
@@ -58,14 +59,29 @@ export function chronos136(s,g,i,emit,schuss){
  if(!w.marken136)return false
  if(i.fire&&!w.folge136)return true
  if(!w.marken136.length){abbruch136(w);return true}
- w.folge136=true
+ if(!w.folge136){
+  const a=w.marken136
+  if(g.ordnung53===1)a.reverse()
+  if(g.ordnung53===2){
+   const seite=m=>angle(face(s.p,s.enemies[m.id])-s.p.yaw)
+   a.sort((l,r)=>seite(l)-seite(r))
+  }
+  if(g.ordnung53===3)a.sort((l,r)=>dist(s.p,s.enemies[l.id])-dist(s.p,s.enemies[r.id]))
+  w.folge136=true
+ }
  if(t<Math.max(w.ready,g.fireAt)||i.sprint)return true
  while(w.marken136.length){
   const m=w.marken136.shift(),e=s.enemies[m.id]
   if(!passt(e,m)||!sicht(s,e)||e.impact?.missing[m.zone])continue
   const punkt=koerper(e,t)[m.zone],a=eyes(s.p)
   if(len(a,punkt)>74||!frei(s,a,punkt))continue
-  if(schuss(punkt,m))markierung136(s,g.zubehoer==='fokus')
+  if(schuss(punkt,m)){
+   markierung136(s,g.zubehoer==='fokus')
+   if(g.intervall53&&w.marken136.length&&g.mag&&focusLeft(s)>0){
+    g.fireAt=t+g.intervall53
+    break
+   }
+  }
   // Eine Freigabe, ein Simulationsschritt. Jede Markierung beansprucht
   // ihre eigene Patrone und eine erneut geprüfte, freie Schussbahn.
   if(!g.mag||focusLeft(s)<=0)break
@@ -81,7 +97,7 @@ function loesen(s,emit,zurueck=true){
  if(!r)return
  delete w.seil136
  const g=w.slots[r.slot]
- if(r.art==='zug'&&Math.abs(floorAt(s.p.x,s.p.z,s.p.y,s)-s.p.y)<.05)s.p.ground=true
+ if((r.art==='zug'||schwebt53(r))&&Math.abs(floorAt(s.p.x,s.p.z,s.p.y,s)-s.p.y)<.05)s.p.ground=true
  if(g?.id==='gaemse'){
   g.mag=1
   // Die Leine läuft nach dem Lösen optisch aus. Beim Fehlschuss hat
@@ -92,11 +108,12 @@ function loesen(s,emit,zurueck=true){
    const auszug=hakenweg(s.t-r.start,false,r.art==='leer')
    w.einholen136={start:s.t,ziel:ort(r.ziel),slot:r.slot,phase,auszug}
   }
-  if(zurueck&&r.art==='zug'&&w.slot===0&&!w.reload&&!w.install&&!s.sw?.seat)select(w,r.slot,s.t)
+  if(zurueck&&(r.art==='zug'||schwebt53(r))&&w.slot===0&&!w.reload&&!w.install&&!s.sw?.seat)select(w,r.slot,s.t)
  }
  schritt(s,'gaemse','loesen',emit)
 }
-export function anker(s,von,richtung,reichweite){
+export function anker(s,von,richtung,reichweite,zugart=s.zug53){
+ if(zugart)return hochanker53(s,von,richtung,reichweite)
  const wand=wall(s,von,richtung,reichweite)
  let d=wand.d,ziel
  for(const e of s.enemies){
@@ -165,13 +182,17 @@ export function haken136(s,g,emit){
 function seilzug(s,dt,emit,api){
  const {p,w,t}=s,r=w.seil136
  if(!r)return
- if(!p.hp||w.slots[r.slot]?.id!=='gaemse'||s.sw?.seat||s.transit||p.motion||t-r.start>(r.art==='wagen'?16:5)){
+ if(!p.hp||w.slots[r.slot]?.id!=='gaemse'||s.sw?.seat||s.transit||p.motion||t-r.start>(schwebt53(r)?20:r.art==='wagen'?16:5)){
   loesen(s,emit,false);return
  }
  if(t-r.start<.09)return
  if(!r.rollt){
   r.rollt=true;schritt(s,'gaemse','winde',emit)
-  if(r.art==='zug'&&w.slots[0]&&w.slot!==0)select(w,0,t)
+  if((r.art==='zug'||schwebt53(r))&&w.slots[0]&&w.slot!==0)select(w,0,t)
+ }
+ if(schwebt53(r)){
+  if(!zugschritt53(s,r,dt))loesen(s,emit)
+  return
  }
  if(r.art==='wagen'){
   const a=(s.sw?.konvoi||s.hof?.wagen||s.schwer142?.wagen||[]).find(v=>v.id===r.wagen)
@@ -362,8 +383,11 @@ export function bewegung136(s,i,dt,emit){
  const {p,w,t}=s,g=aktuell(w)
  if(w.seil136){
   const wechsel=i.slot!=null||i.wheel||i.use||s.transit||p.motion
-  if(i.alt||i.cancel||wechsel){
+  if(i.alt||i.cancel||wechsel||i.jump&&schwebt53(w.seil136)){
    loesen(s,emit,!wechsel);i={...i,alt:false}
+  }else if(schwebt53(w.seil136)){
+   eingabe53(s,w.seil136,i)
+   i={...i,x:0,z:0,sprint:false,jump:false,crouch:false,diveTap:false}
   }else if(['zug','wagen'].includes(w.seil136.art))i={...i,x:0,z:0,sprint:false,jump:false,crouch:false,diveTap:false}
  }
  if(w.m2Stand136){
@@ -386,7 +410,16 @@ export function bewegung136(s,i,dt,emit){
 }
 // Die KI reagiert erst beim Vorbeiflug am Gegner. Hinter einer Wand,
 // im Fahrzeug und auf einem geskripteten Weg wird niemand umgeleitet.
-export function deckungsfeuer136(s,r,v,hit,position){
+// Nur der tatsächlich zurückgelegte Strahl zählt, im Fokus abschnittsweise.
+// Ein Geschoss kann dieselbe Wache höchstens einmal beeinflussen.
+const druckwert=Object.assign(Object.create(null),
+ Object.fromEntries('mp5 mp uzi mp7 mac10 mp40 fmg9 mp9 vector bizon p90 thompson ppsh vz61'.split(' ').map(id=>[id,.34])),
+ Object.fromEntries('akm carbine sg550 sg553 aug g36c scar famas g11 an94 stgw57 fal stg44 g3 fg42 ash12 f2000 snake tkb059'.split(' ').map(id=>[id,.61])),
+ Object.fromEntries('m60 pkm lmg mg34 m1919 lewis chauchat bren dp27 m1918 mag58 rpd steinwaechter'.split(' ').map(id=>[id,.82])),
+ {mg42:.98,gatling:1.14,m2:1.32})
+export function deckungsfeuer136(s,r,v,hit,position,id='m2',serial=0){
+ const gewicht=druckwert[id]
+ if(!gewicht)return
  const dauer=s.w.chain>=3
  for(const e of s.enemies){
   if(e===hit.victim||e.state!=='combat'||e.kind==='boss'||e.kind==='melee'||e.shield||e.board||e.tactic||e.wind||
@@ -396,13 +429,24 @@ export function deckungsfeuer136(s,r,v,hit,position){
   const ab=(kopf.x-r.x)*v.x+(kopf.y-r.y)*v.y+(kopf.z-r.z)*v.z
   if(ab<0||ab>hit.d)continue
   const punkt=add(r,v,ab),distanz=len(kopf,punkt)
-  if(distanz>(dauer?2.35:1.3)||!clear(s,punkt,kopf))continue
-  if(!(e.withdrawUntil>s.t))e.cover=position(s,e,true,true)??e.cover
-  e.duck=.22;e.eye=1.56-e.duck
-  e.shot=Math.max(e.shot||0,s.t+.22)
+  const alt=e.druck53,zeit=s.t,folge=alt&&zeit-alt.am<.49
+  if(distanz>gewicht*(dauer||folge?2.05:1.19)||serial&&alt?.serial===serial||!clear(s,punkt,kopf,.04))continue
+  const wert=Math.min(3,(folge?alt.wert:0)+gewicht)
+  const k=e.druck53={am:zeit,wert,serial,bis:zeit+.12+.21*wert,naechste:alt?.naechste||0}
+  e.duck=Math.max(e.duck||0,Math.min(.225,.06+wert*.116));e.eye=1.56-e.duck
+  if(gewicht>=.6||wert>.95)e.shot=Math.max(e.shot||0,zeit+gewicht*.16)
+  if(wert<1.1||zeit<k.naechste)continue
+  k.naechste=zeit+1.46
+  e.cover=position(s,e,true,true)??e.cover
   if(e.cover){
-   e.withdrawUntil=s.t+(dauer?1.24:.78)
+   e.withdrawUntil=zeit+Math.min(1.36,.39+wert*.34)
    e.seekAt=e.withdrawUntil+.22
+   // Ein Teil des Trupps hält die zuletzt beobachtete Kante, der
+   // andere sucht nach dem Rückzug einen neuen erreichbaren Winkel.
+   if(e.visible||zeit-e.lastSeen<1.5)k.richtung=ort(e.visible?eyes(s.p):e.lastEdge||e.goal||s.p)
+  }else if(e.kind!=='sniper'){
+   const flank=position(s,e,false,true)
+   if(flank){e.flank=flank;e.peekAt=zeit+1.45;e.seekAt=e.peekAt;e.think=0}
   }
  }
 }
@@ -434,8 +478,9 @@ export function gueltig136(s){
  if(w.bergen136!==undefined&&!zeit(w.bergen136))return false
  if(r!==undefined){
   if(!r||!ort(r.ziel)||!zeit(r.start)||r.rollt!==undefined&&r.rollt!==true||r.treffer!==undefined&&r.treffer!==true||!Number.isInteger(r.slot)||w.slots[r.slot]?.id!=='gaemse'||w.slots[r.slot].mag||
-     ![11,15].includes(r.tempo)||!['zug','wagen','schild','gegner','fund','leer'].includes(r.art))return false
-  if(r.art==='wagen'){
+     ![11,15].includes(r.tempo)||!['pendel','fassade','zug','wagen','schild','gegner','fund','leer'].includes(r.art))return false
+  if(schwebt53(r)){if(!gueltigerZug53(s,r))return false}
+  else if(r.art==='wagen'){
    if(!ort(r.versatz)||Math.hypot(r.versatz.x,r.versatz.y,r.versatz.z)>15||
      !(s.sw?.konvoi||s.hof?.wagen||s.schwer142?.wagen||[]).some(v=>v.id===r.wagen))return false
   }else if(r.art==='zug'){
