@@ -2,12 +2,13 @@ import {laufDelta,aufsatzLaenge,festerVorsprung} from './arms-punkte.js'
 import {shotNoise,knallFaktor} from './schussknall.js'
 import {schussweite} from './swiss-schall.js'
 import {sdModelle} from './werkstatt-sd.js'
+import {festeMündung,muendungen} from './werkstatt-teile.js'
 import {groups,muendungsText} from './ausruestung.js'
 import {loadName} from './munition.js'
 import {unterName} from './unterlauf.js'
 import {entwurf} from './werkstatt-vorschlag.js'
 // Dieselben Werte und Einheiten für das Datenblatt und beide Vergleichsspalten.
-import {GUNS,makeGun,applyDefault,weaponSpec,variantFor} from './weapons.js'
+import {GUNS,makeGun,applyDefault,weaponSpec,variantFor,werkstattTakt} from './weapons.js'
 import {schussbild} from './streuung.js'
 import {vorfuehrung,hz} from './werkstatt-probe.js'
 
@@ -27,14 +28,15 @@ function daten(g,spec){
   werte['90 % · Hüfte, 12 m']=zahl(radius)+' cm'
   werte.Anschlag=ms(spec.ads)
  }
- if(sdModelle[g.id]){
+ // Auch vor der Freischaltung im Kit braucht der Vergleich die Serienwerte.
+ if(sdModelle[g.id]||!festeMündung(g.id)&&muendungen(g.id).includes('suppressor')){
   const a={...g,load:g.selected,silent:g.silencer||g.selected==='soft'}
   const delta=laufDelta(g)+aufsatzLaenge(g)+festerVorsprung(g.variant)
   werte['Front zur Serie']=(delta>0?'+':'')+zahl(delta/10)+' cm'
   werte['Knall · Hauptspiel']=zahl(shotNoise(a).report)+' m'
   werte['Knall · Kampagne']=zahl(schussweite(g.id,a.silent)*knallFaktor(a))+' m'
  }
- werte.Takt=ms(spec.rate)
+ werte.Takt=ms(werkstattTakt(g,spec))
  return werte
 }
 

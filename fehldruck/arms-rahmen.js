@@ -122,6 +122,9 @@ function langwaffe(g,a,kurz,umbau){
  }else if(mag&&mag[2]<-61&&!['bizon','s18','pkm'].includes(id)){
   const z=mag[2]
   huelse(g,coal,z-41,z+39,unten+1,w-1,19)
+  // Die Führung der AA-12 greift über den Kastenrand, auch wenn keine
+  // Patrone mehr zwischen Magazin und Gehäuse liegt.
+  if(id==='aa12')huelse(g,iron,z-44,z+44,mag[1],w+2,12,4)
  }
  const h=-teilung+9,breite=w+6,lang=v-teilung
  const y0=id==='bizon'?y+8:y

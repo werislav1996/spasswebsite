@@ -149,7 +149,7 @@ const html=`
      <small id="benchDifference" role="status"></small>
     </div>
     <table id="benchTable" aria-label="Spielwerte im Vergleich"></table>
-    <small>2 × bei zwei Händen oder Röhren. Ein Strich steht für Werte, die hier entfallen.</small>
+    <small>Bei Salven zeigt der Takt den Abstand der ersten beiden Schüsse. 2 × gilt für zwei Hände oder Röhren. Ein Strich steht für Werte, die hier entfallen.</small>
    </details>
    <p id="benchAction"></p>
    <label>Umbau<select id="benchVariant"></select></label>

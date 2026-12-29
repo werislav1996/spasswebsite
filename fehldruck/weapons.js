@@ -217,14 +217,21 @@ export function reichweite(serie,c){
 // Bei abwechselnden Händen ist die Folge schneller. Innerhalb einer
 // 93R-Salve bleibt dieselbe Hand am Abzug.
 const paarTakt=g=>g.fireMode==='auto'?.69:.56;
+// Abstand der ersten beiden Schüsse bei voller Ladung. Bei einer Salve
+// zählt der Takt innerhalb der Salve, nicht die Pause vor dem nächsten Abzug.
+export function werkstattTakt(g,spec){
+  if(g.id==='bar')return kontaktDauer(g);
+  const salve=g.fireMode==='burst';
+  const intervall=schussIntervall(g,spec,salve?burstSize(g.id):0);
+  return g.akimbo&&!g.handwahl&&!(g.id==='b93'&&salve)?intervall*paarTakt(g):intervall;
+}
 export function werkstattWerte(w,g=current(w)){
   const a=hauptSpec(w,g);
   const p={yaw:0,pitch:0,speed:0,ground:true};
   const probe={...w,slots:[g],slot:0,aim:0,pulses:[],brace:0,focus:0,impulse:0};
   const hip=schussbild({p,w:probe,t:0},g,a).spread;
   const reload=ladezeit(w,g)||a.tactical*(g.akimbo?1.64:1);
-  return {spread:a.spread,hip,rate:schussIntervall(g,a,g.fireMode==='burst'?burstSize(g.id):0)*
-      (g.akimbo&&!g.handwahl&&!(g.id==='b93'&&g.fireMode==='burst')?paarTakt(g):1),
+  return {spread:a.spread,hip,rate:werkstattTakt(g,a),
     kick:a.kick,reload,range:a.range,ads:a.ads};
 }
 export function hauptSpec(w,g=current(w),hand,ladung){

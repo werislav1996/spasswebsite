@@ -110,6 +110,9 @@ const fachbegriffe=new Map([
  ['sd',id=>!!sdModelle[id]],
  ['sdlauf',id=>!!sdModelle[id]],
  ...Object.entries(sdProfile).map(([key,p])=>[norm(p.name),id=>sdModelle[id]?.includes(key)]),
+ // Die Vorlage ist unabhängig von der Mindeststufe für den Dämpfer.
+ ['kiti',id=>!!kits[id]?.kitmodern],
+ ['kitii',id=>!!kits[id]?.kittaktik],
  ['benotigtkit',id=>daempferStufe[id]>0],
  ['benotigtkiti',id=>daempferStufe[id]===1],
  ['benotigtkitii',id=>daempferStufe[id]===2]
@@ -117,7 +120,8 @@ const fachbegriffe=new Map([
 function suchworte(suche){
  return suche.replace(/\bspezial\s+8\b/gi,'Spezial8').replace(/\b3\.([3456])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\bsd(?:[\s-]*lauf)?[\s-]+(kurz|universal|lang|schwer)\b/gi,'sd$1')
-  .replace(/\bben(?:ö|oe?)tigt[\s-]*kit(?:[\s-]*(ii?|[12]))?\b/gi,(_,n='')=>'benotigtkit'+(n==='1'?'i':n==='2'?'ii':n))
+  .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
+   (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))
   .split(/\s+/).map(norm).filter(Boolean)
 }
 // Alle Begriffe müssen auf denselben Fundort passen. Auch die Karte

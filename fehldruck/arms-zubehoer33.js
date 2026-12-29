@@ -6,35 +6,32 @@ import {faecher33,teile33,lupe33} from './werkstatt-zubehoer.js'
 import {capacity} from './ausruestung.js'
 import {modell100} from './arms-100-daten.js'
 import {etui33} from './arms-etuis.js'
+import {beschlag35,istWange} from './arms-beschlaege35.js'
 import {form33} from './arms-zubehoer-form.js'
 import {sortenanzeige} from './arms-sorten33.js'
+import {anzeige35} from './arms-anzeigen35.js'
 const gruen=0x8ae8be,orange=0xf6ae48,glas=0x447785,stoff=0x526044
-const visiere=new Set(['lupe','punkt','bruecke','haube','glas','nacht','deckel','muschel','kimme','buegel'])
+const visiere=new Set(['lupe','punkt','bruecke','glas','nacht','muschel','kimme'])
 const anzeigen=new Set(['fenster','salve','rohre','kammer','leuchte','warner','modus','marke'])
-const heck=new Set(['wange','hoch','platte','fuss'])
+const heck=new Set(['platte','fuss'])
 const seiten=[-1,1]
 function optik(p,k){
- const breit=k==='buegel'?34:23
+ const breit=23
  // Der Fuss liegt am Gehäuse. Die Mittelachse bleibt auch bei Kimme
  // und Korn durchgängig, die Lupe schwenkt um den rechten Zapfen.
  for(const s of seiten){
-  const hoch=k==='buegel'||k==='haube'
-  bevel(p,iron,s*breit,hoch?-5:-15,0,6,hoch?51:35,33,2)
+  bevel(p,iron,s*breit,-15,0,6,35,33,2)
   screw(p,s*(breit+3),-9,0,2.2)
  }
  bevel(p,coal,0,-25,0,breit*2+6,9,48,3)
- if(k==='bruecke'||k==='buegel'){
+ if(k==='bruecke'){
   for(let j=-2;j<=2;j++)box(p,steel,0,-19,j*10,42,4,6)
-  if(k==='buegel')bevel(p,iron,0,18,0,73,7,53,2)
  }else if(k==='kimme'){
   for(const s of seiten){
    bevel(p,K,11*s,-8,0,12,20,8,3)
    barrel(p,gruen,-3,5,2,2,11*s)
   }
   box(p,steel,0,-16,0,38,8,10)
- }else if(k==='haube'){
-  bevel(p,iron,0,24,0,52,10,42,3)
-  box(p,coal,0,28,-10,55,4,43)
  }else{
   const achse=p.scharnier=group(p,21,-13,0)
   const q=group(achse,-21,13,0)
@@ -49,7 +46,6 @@ function optik(p,k){
    box(q,j%2?coal:iron,r*Math.sin(t),r*Math.cos(t),0,r*.56,4,d,0,0,-t)
   }
   ring(q,k==='nacht'?gruen:glas,0,0,d*.5+1,r-2,1.3)
-  if(k==='deckel')barrel(q,coal,0,0,r-1,4)
   if(k==='nacht')bevel(q,stoff,-21,0,0,11,23,d*.71,4)
   if(k==='muschel')ring(q,K,0,0,14,20,5)
  }
@@ -72,7 +68,7 @@ function bau(a,key,k){
  const p=group(id==='shield'?a.guard:body)
  p.name='Zubehör · '+(k==='hoch'?'Erhöhte Wange':teile33[id][key].label)
  if(a.neu?.serie128){zubehoer128(a,p,k);return bake(p)}
- if(form33(a,p,k))return bake(p)
+ if(beschlag35(a,p,key,k)||form33(a,p,k))return bake(p)
  if(k==='schirm'){
   // Die Blende sitzt direkt am drehbaren Kamerakopf.
   a.neu.gelenk.add(p)
@@ -114,19 +110,11 @@ function bau(a,key,k){
   }
  }
  else if(anzeigen.has(k)){
-  p.pose33=sortenanzeige(a,p,k)
+  p.pose33=anzeige35(a,p,k)??sortenanzeige(a,p,k)
   if(!p.pose33)display(p,k)
   if(id==='gatling')bevel(p,steel,12,0,0,24,27,33,3)
  }
- else if(k==='wange'||k==='hoch'){
-  const h=k==='hoch'?36:21
-  bevel(p,leather,0,h,0,47,16,93,7)
-  for(const s of seiten){
-   bevel(p,iron,0,h/2,s*29,28,h+12,10,3)
-   screw(p,-15,4,s*29,3)
-  }
-  bevel(p,coal,0,-4,0,42,17,80,5)
- }else if(k==='etui'||k==='tasche'){
+ else if(k==='etui'||k==='tasche'){
   p.vorrat33=etui33(p,id,k)
  }else if(k==='stuetze'||k==='fuss'){
   bevel(p,iron,0,0,0,37,16,29,3)
@@ -137,15 +125,10 @@ function bau(a,key,k){
    bevel(q,coal,24*s,-88,0,21,12,25,4)
    p.stuetzen.push(q)
   }
- }else if(k==='licht'||k==='mantel'||k==='steg'||k==='huelle'){
+ }else if(k==='steg'||k==='huelle'){
   const l=k==='steg'?103:73,c=k==='huelle'?stoff:coal
   bevel(p,c,0,0,0,44,22,l,5)
   for(const s of seiten)for(let j=-2;j<=2;j++)box(p,iron,21*s,6,j*l*.18,6,25,7)
-  if(k==='licht'){
-   barrel(p,iron,4,0,14,72,-29)
-   barrel(p,steel,4,-32,16,12,-29)
-   barrel(p,0xfde8c4,4,-39,12,3,-29)
-  }
   if(k==='huelle')for(const i of seiten)ring(p,stoff,0,16,25*i,21,4)
  }else if(k==='blende'){
   bevel(p,coal,0,0,0,261,23,48,5)
@@ -200,7 +183,7 @@ export function zubehoerBild(a,g,w,v){
    if(id==='lewis'&&k==='punkt')p.position.y-=9
    if(p.scharnier){
     const auf=k==='lupe'?lupe33(g)&&g.zoom:!g.akimbo
-    p.scharnier.rotation.z=k==='deckel'?1.85*(1-inspektion):auf?0:1.72
+    p.scharnier.rotation.z=auf?0:1.72
    }
   }else if(anzeigen.has(k)){
    const daneben=key==='beschlag'&&anzeigen.has(g.zubehoer)
@@ -228,7 +211,7 @@ export function zubehoerBild(a,g,w,v){
    p.position.set(0,achse||-16,Math.max(0,hinten-31))
    if(id==='c96'&&g.schaft==='wood')p.position.z=260
   }
-  else if(k==='licht'||k==='steg'||k==='mantel'||k==='huelle'){
+  else if(k==='steg'||k==='huelle'){
    const d=k==='huelle'?front-52:Math.min(front-46,Math.max(45,front*.61))
    p.position.set(0,y-(k==='huelle'?15:29),-d)
    if(id==='m14ebr'&&k==='steg')p.position.z=-205
@@ -256,7 +239,7 @@ export function zubehoerBild(a,g,w,v){
   }
   p.vorrat33?.(g,v,inspektion)
   if(p.stuetzen)for(const q of p.stuetzen)q.rotation.x=-1.28*(1-(w.brace||inspektion))
-  if(m&&m.before[key]!==m.after[key]){
+  if(m&&m.before[key]!==m.after[key]&&!(istWange(m.before[key])&&istWange(m.after[key]))){
    const weg=Math.max(0,1-Math.abs(m.phase-.69)*4)
    p.position.x-=38*weg
    p.position.y-=29*weg

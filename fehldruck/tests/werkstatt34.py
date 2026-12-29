@@ -42,7 +42,8 @@ def pruefen(browser, url, mobil):
         klick('#archiveButton')
         klick('#benchOpen')
         p.set_viewport_size(dict(width=360, height=740) if mobil else dict(width=1280, height=800))
-        for text, n in [('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
+        for text, n in [('Kit II', 128), ('Kit 2', 128), ('Kit II SD Kurz', 40),
+                        ('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
                         ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('Spezial 8', 8),
                         ('3.4', 8), ('3.5 Gabelschaft', 18), ('Sonderprobe 3.6', 57),
                         ('Spantgehäuse', 6), ('Sonderprobe', 128), ('Doppelspiel', 8), ('', 128)]:
@@ -93,8 +94,26 @@ def pruefen(browser, url, mobil):
         assert p.input_value('#benchOther') == 'g28'
         assert profil() == aktualisiert
         breite()
+        # Kein SD-Lauf an der COP. Der Aufsatz verlangt die zweite Kit-Stufe.
+        klick('#benchCompareBuilds')
+        p.select_option('#benchGun', 'cop357')
+        wahl('gehaeuse', 'kittaktik')
+        wahl('muzzle', 'suppressor')
+        daten = zeilen()
+        assert daten['Front zur Serie'] == ['0 cm', '+8,4 cm'], daten
+        assert daten['Knall · Hauptspiel'] == ['38 m', '3,7 m'], daten
+        assert daten['Knall · Kampagne'] == ['53 m', '10 m'], daten
+        assert '+8,4 cm' in p.text_content('#benchStats')
+        breite()
+        p.select_option('#benchGun', 'an94')
+        wahl('fireMode', 'single')
+        klick('#benchPin')
+        wahl('fireMode', 'burst')
+        assert zeilen()['Takt'] == ['100 ms', '33 ms']
+        assert '33 ms' in p.text_content('#benchStats')
+        breite()
         assert not fehler, fehler
-        print(typ, 'Suche, Modellwechsel, Vorlagen, gemerkter Umbau und Vorschau OK', flush=True)
+        print(typ, 'Suche, Modellwechsel, Vorlagen, gemerkter Umbau, Vorschau, Aufsatz und Salventakt OK', flush=True)
     except Exception:
         if fehler:
             print(typ, fehler, flush=True)

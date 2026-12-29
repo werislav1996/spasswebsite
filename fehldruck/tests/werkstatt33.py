@@ -29,7 +29,7 @@ def pruefen(browser, url, mobil):
         klick('#archiveButton')
         klick('#benchOpen')
         p.set_viewport_size(dict(width=360, height=740) if mobil else dict(width=1280, height=800))
-        assert p.locator('#benchGun option').count() == 120
+        assert p.locator('#benchGun option').count() == 128
         p.fill('#benchSearch', 'SD-Lauf')
         assert p.locator('#benchGun option').count() == 78
         p.select_option('#benchGun', 'mp5')
@@ -110,9 +110,9 @@ def pruefen(browser, url, mobil):
           }
           return [ids.length,laeufe]
         }""")
-        assert anzahl == [120, 166], anzahl
+        assert anzahl == [128, 166], anzahl
         assert not fehler, fehler
-        print('Touch' if mobil else 'Desktop', '120 Modelle, 166 SD-Läufe, Hörprobe, Rückbau, Kit-Sperre OK', flush=True)
+        print('Touch' if mobil else 'Desktop', '128 Modelle, 166 SD-Läufe, Hörprobe, Rückbau, Kit-Sperre OK', flush=True)
     except Exception:
         print(fehler, flush=True)
         raise

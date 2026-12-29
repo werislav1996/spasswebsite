@@ -19,6 +19,16 @@ const kit1=['saa','bren','dp27','m1919','lewis','chauchat'],kit2=['cop357','tkb0
 pruefen('Benötigt Kit',[...kit1,...kit2])
 pruefen('Benötigt Kit I',kit1)
 pruefen('Benötigt Kit II',kit2)
+assert.equal(modelle.length,128)
+pruefen('Kit II Doppelspiel',treffer('Doppelspiel'))
+for(const stufe of ['I','II','1','2']){
+ for(const text of ['Kit '+stufe,'kit-'+stufe,'KIT'+stufe])pruefen(text,modelle)
+ pruefen('MP5 Kit '+stufe+' SD Kurz',['mp5'])
+ assert.deepEqual(treffer('Kit '+stufe,'dmr'),treffer('','dmr'))
+}
+pruefen('Kit II Kapitel 7',treffer('Kapitel 7'))
+pruefen('Benötigt Kit-1',kit1)
+pruefen('Benötigt Kit2',kit2)
 pruefen('Schalldämpfer benoetigt KIT 2',kit2)
 pruefen('benötigt kit ii TKB-059',['tkb059'])
 pruefen('MP5 SD Kurz',['mp5'])

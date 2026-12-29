@@ -16,6 +16,10 @@ Mit **Knall · Serie**, **Knall · Aufsatz** und **Knall · SD Universal** hörs
 
 Die Werkstatt merkt sich pro Modell einen eigenen Vergleichsstand bis zum Neuladen der Seite. **A lösen** entfernt diesen Stand. Merken und Lösen lassen das gespeicherte Waffenprofil unverändert.
 
+**Takt** zeigt die Zeit bis zum nächsten möglichen Schuss. Bei einer Salve zählt der Abstand der ersten beiden Schüsse. Bei der AN-94 sind das 33 ms in der Zweiersalve und 100 ms im Einzelfeuer. Zwei gleichzeitig abgefeuerte Läufe zählen als ein Abzug. Bei Akimbo berücksichtigt die Werkstatt den Wechsel zwischen den Händen.
+
+**Front zur Serie** gibt die Längenänderung in Zentimetern an. **Knall · Hauptspiel** und **Knall · Kampagne** zeigen die Hörweite des Schussknalls in Metern vor der Abschirmung durch Hindernisse. Die drei Werte stehen auch bei den 19 Modellen zur Verfügung, die nur einen abnehmbaren Dämpfer anbieten.
+
 ## 166 Laufvarianten für 78 Modelle
 
 | Profil | Modelle | Anlegezeit | Reichweite | Rückstoss | Hörweite des Knalls |
@@ -29,7 +33,7 @@ Anlegezeit, Reichweite und Rückstoss beziehen sich auf den Serienlauf. Die Hör
 
 ## Abnehmbare Dämpfer
 
-Die Suche **Dämpfer abnehmbar** findet mit den [acht Spezialwaffen](ARSENAL120.md) 91 Modelle. Bei den folgenden zwölf kam die Option mit Werkstatt 3.3 hinzu.
+Die Suche **Dämpfer abnehmbar** findet im Arsenal 128 insgesamt 97 Modelle. Aus **Doppelspiel** sind die Nitro Express, RSh-12, Alien, Axe, AF2011 und Snake dabei. Bei den folgenden zwölf kam die Option mit Werkstatt 3.3 hinzu.
 
 | Verfügbar | Modelle |
 |---|---|
@@ -37,11 +41,22 @@ Die Suche **Dämpfer abnehmbar** findet mit den [acht Spezialwaffen](ARSENAL120.
 | Ab Kit I | Colt SAA, Bren, DP-27, M1919A6, Lewis, Chauchat |
 | Mit Kit II | COP .357, TKB-059 |
 
-**Benötigt Kit** zeigt die acht Modelle mit Voraussetzung. Mit **Benötigt Kit I** oder **Benötigt Kit II** findest du nur die Modelle mit der jeweiligen Mindeststufe. **Fest gedämpft** findet VSS und VP9. Sondervarianten mit fester Mündung behalten ihre Einschränkungen.
+**Kit II** und **Kit 2** finden alle 128 Modelle mit taktischer Vorlage. Für die erste Stufe funktionieren **Kit I** und **Kit 1**. Du kannst die Suche kombinieren, etwa mit **Kit II SD Kurz** oder **Kit II Doppelspiel**.
+
+**Benötigt Kit** zeigt die acht Modelle mit Voraussetzung für den Dämpfer. **Benötigt Kit I** findet die sechs Modelle der ersten Stufe, **Benötigt Kit II** die COP .357 und die TKB-059. **Fest gedämpft** findet VSS und VP9. Sondervarianten mit fester Mündung behalten ihre Einschränkungen.
 
 ## Zubehör, Beschläge und Magazine
 
-Alle 120 Modelle haben zwei einzeln wählbare Plätze. Beim **Karabiner 31** kannst du die Wange in zwei Höhen montieren und die Streifentasche dazunehmen. Beim **StG 44** lässt sich die Klapplupe mit der kompakten Trommel und einem SD-Lauf kombinieren. Bei der **MP 40** bleibt die Flachschiene einzeln abnehmbar.
+Alle 128 Modelle haben zwei einzeln wählbare Plätze. Beim **Karabiner 31** kannst du die Wange in zwei Höhen montieren und die Streifentasche dazunehmen. Beim **StG 44** lässt sich die Klapplupe mit der kompakten Trommel und einem SD-Lauf kombinieren. Bei der **MP 40** bleibt die Flachschiene einzeln abnehmbar.
+
+| Modell | Teil | Anzeige |
+|---|---|---|
+| SPAS-12 | Modusschalter | Der Riegel steht beim Doppelpfeil für Pumpe und bei der Patrone für Halbautomatik. |
+| AN-94 | Impulsanzeige | Der Zeiger steht bei einem Strich für Einzelfeuer, bei zwei für die Zweiersalve und bei drei für Dauerfeuer. |
+| AA-12 | Füllmarke | Der Schieber folgt der Füllung des jeweiligen Magazins. Ein rotes Kreuz zeigt ein leeres Magazin an. |
+| AA-12 | Trommelfenster | Der Zeiger zeigt die Füllung im Schacht. Bei entnommenem Magazin steht er auf Rot. |
+
+Die Schaftbacken lassen sich während der Inspektion aus der Nähe betrachten. An den Leuchten öffnet sich die Staubkappe bei eingeschaltetem Licht. Wähle dafür unter **Licht & Laser** die **Taschenlampe** oder das **Kombimodul**. Bei der HS-10 heißt die Taschenlampe **Integrierte Leuchte**.
 
 Die **KSG** zeigt im Doppelfenster beide Röhren. Silber markiert die gewählte Röhre, Messing die bereits zugeführte Patrone. Beim **SIX12** dreht sich der Sortenring mit der Kassette. Beim **GM-94** kennzeichnet Messing die nächste Patrone. Beim **RPG-7** zeigt der Ring die geladene Sorte und das kleine Fenster die gewählte Reserve.
 
@@ -51,7 +66,7 @@ Die 32 neuen Zuführungen umfassen acht erste Trommeln, neun kompaktere Trommeln
 
 Gespeicherte ältere Entwürfe behalten ihre bisherigen Teile. Die beiden neuen Plätze bleiben beim Laden zunächst leer.
 
-## Die zwölf jüngsten Modelle
+## Die zwölf Modelle aus 3.3
 
 Die Suche **3.3** zeigt die Modelle 101 bis 112. Mit **Freier Umbau** siehst du für jedes Modell eine eigene Kombination. Die [Übersicht pro Waffe](ARSENAL112.md#waffenwerkstatt-33) erklärt die zusätzlichen Griffe, Schäfte, Ladungen und 14 weiteren Magazin- und Röhrenvarianten.
 
@@ -62,7 +77,7 @@ Im Verzeichnis `fehldruck` lassen sich die Prüfungen für die neuen Teile wiede
 ```sh
 node --test tests/werkstatt-sd*.mjs tests/werkstatt33.mjs tests/werkstatt33-{arsenal112,bestand,bild,einsatz,ladungen}.mjs
 python -B tests/werkstatt33.py
-node --test tests/werkstatt34-*.mjs
+node --test tests/werkstatt34-*.mjs tests/werkstatt35-*.mjs
 python -B tests/werkstatt34.py
 ```
 
