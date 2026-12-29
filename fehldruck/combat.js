@@ -1,5 +1,6 @@
 import {bolzentreffer,verbinde138,schritt138,trennen138} from './technik138.js'
 import {startBoden138,fahrt138} from './bodendrohne138.js'
+import {blutbeginn,spurTakt} from './faehrte51.js'
 import {kampf136,pariere136,schutz136,deckungsfeuer136} from './mechanik136.js'
 import {startDrohne,flugDrohne,kurs136,abprall136} from './spezial136.js'
 import {wunde} from './impact-wunden.js'
@@ -24,7 +25,7 @@ import {patrouille,schweizerWeg,anKlinke,keinFussdienst,laerm,haendeHoch} from '
 import {fernwache} from './swiss-adlerauge-schuss.js'
 import {einschlagWagen,druckAufPanzer} from './swiss-konvoi.js'
 import {pruefeKabine} from './swiss-fuhrpark.js'
-import {bodyStep,dropGun,fallAuswahl,weaponStep,fallUebergabe,druckstoss} from './dienst-sturz.js'
+import {verlust51,nachstoss,bodyStep,dropGun,fallAuswahl,weaponStep,fallUebergabe,druckstoss} from './dienst-sturz.js'
 import {sperrweg} from './kran-szene.js'
 import {creditKill,focusTick,FOKUS} from './fokus.js'
 import {richtungen} from './streuung.js'
@@ -32,7 +33,7 @@ import {LIFT} from './assignments.js'
 import {ausblick} from './swiss-deckung.js'
 import {reserved,shelter,split,coordinate,detach,deployReserve,passage,prepareVilla} from './dienst-wege.js'
 import {observe,announceRoute,clearLane,suppress,manoeuvre,cancelTactic,retreatSmoke,startDuty} from './dienst-trupp.js'
-import {releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
+import {schreck,versorgung,releasePair,startAid,rescue,morale,escape,screen,divert,examine,checkRoom} from './dienst-hilfe.js'
 import {callGuard,runCommand,hitPanel} from './dienst-einsatz.js'
 import {spezialKontakt,harpunenFund,wirkungOhneSchaden} from './arsenal-wirkung.js'
 import {brandFlucht,brandtod,flameWave,fireZone,flashRound,igniteTarget,advanceEffects,avoidHazard,sightFactor,gasClear} from './wirkung.js'
@@ -190,6 +191,7 @@ function flushHit(emit,info){
 }
 export function injure(s,e,amount,at,id,emit,options={}){
  if(!active(s,e))return
+ const vorher51={wind:e.wind,reload:e.reload,duck:e.duck,walk:e.walk,posture:e.impact?.posture}
  if(s.sw&&e.schlaf)laerm(s,e,20,false)
  const p=s.p,front=Math.abs(angle(face(e,options.source||p)-e.yaw))<1.23
  const height=at.y-e.y+(e.duck||0)
@@ -248,7 +250,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
     explosiv:!!options.explosive,dir:e.impactYaw})
  }
  if(s.hof){e.sabotage=0;delete e.ruft}
- e.hit=s.t;markiereImpuls(e,{...options,kopf:speziell});e.zone=kopf?'head':grob(zone,at,e)
+ e.hit=s.t;markiereImpuls(e,{...options,kopf:speziell});e.zone=kopf?'head':grob(zone,at,e,pose)
  e.direction=seite(zone)||Math.sign(Math.abs(side)>.11?side:Math.sin(face(e,options.source||p)-e.yaw))||1
  if(e.assisting!=null||e.rescuedBy!=null)releasePair(s,e)
  if(s.armory===5&&!s.practice&&!boss){
@@ -366,11 +368,14 @@ export function injure(s,e,amount,at,id,emit,options={}){
  // erreichen. Kamera und Effekte verwenden dieselbe bestätigte Stelle.
  const kontaktpunkt=result?.headBreak&&zone!=='head'?pose.head:at
  const info={id,...(options.carrier?{carrier:options.carrier}:{}),...(options.folge?{folge:true}:{}),head:!!kopf,heavy,ko,boss,ruhig:!!options.ruhig,hand:options.hand,akimbo:!!options.akimbo,at:copy(kontaktpunkt),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
-  bodyZone:zone,headBreak:!!result?.headBreak,kopfStufe:result?.kopfStufe||0,load:options.load,generation:e.generation||0,
+  bodyZone:zone,detail:result?.detail,headBreak:!!result?.headBreak,kopfStufe:result?.kopfStufe||0,load:options.load,generation:e.generation||0,
   explosive:!!options.explosive,thermal:!!options.thermal,brand:!!options.brand,
   abgefangen:sanft||material==='visor'||material==='shield'||material==='plate'&&!broken||options.contact?.zone==='shield',
   weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:options.velocity||vec(e.impactYaw),
   distance,lethal:!e.hp&&!ko,neutral,pellets,sever,visorBroken:wasProtected&&e.visor===0}
+ if(e.hp&&pose&&(info.explosive||info.thermal||info.brand||info.visorBroken))verlust51(s,e,pose,info,options.druck||0)
+ blutbeginn(s,e,info,amount)
+ schreck(s,e,info,options,emit,active)
  trefferKlang(emit,e,options,info,raw,amount,material,broken)
  // Nur die Grafik und der Trefferton werden gebündelt. Die Simulation
  // wertet alle Strahlen in ihrer Reihenfolge bis zum tödlichen Treffer.
@@ -390,7 +395,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  if(s.armory===5&&!boss)e.fallStyle=e.ko?'grip':['roll','bundle','fall','chair','bar'].includes(id)?'slide':
    e.zone==='leg'?'knees':heavy||e.zone==='head'?'back':'side'
  e.sever=sever;e.push=id==='fall'?0:result?.impulse|| (heavy?4.8:1.5);e.fallFrom=Math.max(e.fallFrom??0,e.y);e.braced=false
- if(pose&&e.impact)fallUebergabe(s,e,pose)
+ if(pose&&!boss)fallUebergabe(s,e,pose,{...info,...vorher51,pressure:options.druck||0,exposure:options.exposure})
  if(e.ko)s.stats.ko++
  else{
   s.stats.kills++
@@ -903,6 +908,7 @@ function flyBolt(s,q,dt,emit,previous){
   if(q.item==='compound'&&a.load==='normal')a.damage=Math.max(1,Math.round(a.damage*(.37+.63*q.zug)))
   if(schub)a.damage=Math.max(1,Math.round(a.damage*gyroFaktor(len(q.origin,hit.at))))
   if(panelHit(s,q,v,hit.d,a,emit,q))return false
+  if(!hit.victim)nachstoss(s,q,v,hit.d,a,emit,q.born)
   Object.assign(q,hit.at);q.range-=hit.d;remaining-=hit.d
   if(!hit.victim&&!b){
    const amEnde=(q.item==='tvrocket'||q.item==='mortar')&&(q.range<=.000001||q.age>=4)&&inMap(s,hit.at)
@@ -1044,6 +1050,7 @@ export function shot(s,a,emit){
   if(a.id==='m2')deckungsfeuer136(s,start,dir,hit,position)
   const ladung=korn.glasFaktor<1?{...a,initial:a.initial??a.damage,glasFaktor:korn.glasFaktor,damage:nachGlas(a.damage,korn)}:a
   if(panelHit(s,start,dir,hit.d,ladung,emit))continue
+  if(!hit.victim)nachstoss(s,start,dir,hit.d,ladung,emit)
   if(a.id==='gotthard'||a.load==='dragon'||a.load==='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,load:a.load,lauf,fromChamber:a.fromChamber,alt:a.alt})
   if(hit.victim||hit.body){
    if((!i||reihe||links&&i===a.pellets/2)&&a.id!=='bar'&&a.id!=='saw'&&a.id!=='gotthard'&&hit.victim&&a.load!=='dragon'&&a.load!=='tracer')emit({type:'trace',id:a.id,hand:a.hand,carrier:a.carrier,start:origin,end:target,lauf,fromChamber:a.fromChamber,alt:a.alt,...(a.load&&a.load!=='normal'?{load:a.load}:{})})
@@ -1112,6 +1119,7 @@ function outgoing(s,q,r,span,previous,group,emit){
   const a={id:q.item,energie138:q.energie138,carrier:q.carrier,index:r.index,through:r.through,altkorn:q.altkorn,legacy4:q.legacy4,glasFaktor:r.glasFaktor,damage:nachGlas(r.damage,r),hand:q.hand,alt:q.alt,load:q.load,silent:q.silent,serial:q.serial,variant:q.variant,
    ruhig:q.ruhig,akimbo:q.setup.akimbo,range:q.range-q.age*bulletSpeed+left}
   if(panelHit(s,r,v,hit.d,a,emit,q,group))return false
+  if(!hit.victim)nachstoss(s,r,v,hit.d,a,emit,q.born)
   if(!hit.victim&&!hit.body){Object.assign(r,add(r,v,left));break}
   contactHit(s,hit,a,emit,r.index<4,v,group,q)
   if(hit.victim||r.through||!hit.body.penetrable)return false
@@ -1625,6 +1633,7 @@ function tableUnderStamp(s,e,aim){
 export function ai(s,dt,emit,imWelttakt=false,auftrag=null){
  if(!imWelttakt)gangStart(s,s.t-dt)
  entscheidungen(s,dt,emit,auftrag)
+ if(dt>0)spurTakt(s)
  if(!imWelttakt)gangSchritt(s,dt,emit)
 }
 function entscheidungen(s,dt,emit,auftrag){
@@ -1644,7 +1653,7 @@ function entscheidungen(s,dt,emit,auftrag){
   if(e.wing&&(e.wing.until<=t||e.state!=='combat'||e.stun>t||!e.hp)||
      e.edge&&(e.edge.until<=t||e.state!=='combat'||e.stun>t||!e.hp))detach(s,e)
   if(s.sw&&e.board)continue
-  if(e.drop||e.sideDrop||e.parts)weaponStep(s,e,dt,emit)
+  if(e.drop||e.sideDrop||e.parts||e.zeug51||e.burn)weaponStep(s,e,dt,emit)
   // Talwege und Sitze gehören dem Fahrplan. Kein normales Verfolgen
   // über die Schlucht und kein zusätzlicher Unterdrückungsschuss.
   if(s.sw?.n===13&&e.hp>0&&(e.id>=10||s.sw.adlerauge.zug.gesichert)){
@@ -1669,8 +1678,8 @@ function entscheidungen(s,dt,emit,auftrag){
   if(s.flags.bossDead){if(t-s.victoryAt<5)order(s,e,e.home,3,dt,emit);else e.walk=0;continue}
   if(auftrag&&auftrag(s,e,dt,emit))continue
   if(e.stun>t&&e.impact?.last?.load==='soft'){e.walk=0;continue}
+  if(versorgung(s,e,dt,emit,order))continue
   if(e.hazardGoal&&!unten(e)&&!e.vy&&brandFlucht(s,e)&&avoidHazard(s,e,dt,emit,order))continue
-  if(e.impact?.posture==='ground'&&!e.burn&&!e.impact.pistol&&!e.visible&&e.hp<=28&&e.aidAt==null)startAid(s,e,emit)
   if(e.impact&&verletzt(s,e,dt,emit,fireBack,()=>s.sw&&haendeHoch(s,e,emit,disarm)))continue
   // Der Türtrupp hält den Zugang. In der Fahrt führt towerEvents die
   // beiden Schützen von hier bis zu den echten Rahmenpositionen.
@@ -1770,7 +1779,7 @@ function entscheidungen(s,dt,emit,auftrag){
     if(!e.wegGesperrt&&!e.zugang)continue
    }
    if(unarmed&&s.armory===5&&recover(s,e,dt,emit,order))continue
-   if(!s.sw&&!boss&&e.hp<=21&&morale(s,e,emit,disarm))continue
+   if(!s.sw&&!boss&&e.hp<=28&&morale(s,e,emit,disarm))continue
    const holding=guarding(s,e)
    if(!holding&&coordinate(s,e,dt,emit,order))continue
    const entrance=s.op==='tower'&&s.flags.lift&&e.group===3&&e.home.z<16&&t<(s.liftExitAt||0)+2.57

@@ -1,7 +1,7 @@
 import {zonenRadius,gasRadius} from './dienst-schutz.js'
 import {koerper,ort,zonen,unten,regulaer} from './impact-pose.js'
 import {zustand,unterbrechen} from './impact.js'
-import {releasePair} from './dienst-hilfe.js'
+import {releasePair,abbruchBrandhilfe} from './dienst-hilfe.js'
 // Die Weltuhr begrenzt Tank, Strahl und Nachbrand gemeinsam. Die Grafik
 // liest nur die aktuelle Front. Kein Funke löst selbst einen Treffer aus.
 import {impact} from './environment.js'
@@ -124,13 +124,17 @@ export function igniteTarget(s,e,a,src,emit,at,zone){
  if(a.kind!=='fire'&&(a.id==='flamer'||a.id==='flamme'))b.strahlBis=s.t+.12
  else if(old?.strahlBis>s.t)b.strahlBis=old.strahlBis
  if(!old){
-  delete e.glow
+  delete e.glow;delete e.versorgungSeit;delete e.schreckZiel
+  delete e.hilftBrand;delete e.loeschenSeit
   if(emit)sound(emit,'igniteBody',copy(at??body(e)),{target:e.id,stark:b.stark,lethal:false})
  }
  if(normal){
   const w=zustand(s,e)
   schwaerzen(s,e,b.anchor,1)
-  if(!old){w.flinchUntil=s.t+.35;releasePair(s,e)}
+  if(!old){
+   w.flinchUntil=s.t+.35;releasePair(s,e)
+   if(b.stark&&a.kind!=='fire'&&a.id!=='flamer'&&a.id!=='flamme'&&!unten(e))flee(s,e,src,s.t+.94)
+  }
   if(brandPanik(e,s.t)){unterbrechen(e);interrupt(s,e)}
  }
 }
@@ -151,6 +155,39 @@ export function imFeuer(s,e){
  return e.burn?.strahlBis>s.t||s.fireZones?.some(z=>z.kind==='fire'&&s.t<z.until&&
   !shielded(e,z)&&exposed(s,z,e,zonenRadius(z)))||false
 }
+// Nur freigesetztes Wasser löscht. Regen, nasses Blech und die offene
+// Hafenkante sind keine Ziele. Der geradlinige Zugang wird in Schritten
+// von höchstens einer halben Körperbreite bis zum Rand geprüft.
+const leitungen=[
+ {id:'wasserWest',x:1.94,y:0,z:59.66,r:1.32},
+ {id:'wasserFalz',x:56.1,y:0,z:33.68,r:1.32}
+]
+const ruecklauf={x:51.6,y:0,z:35,r:2}
+export function wasserziel(s,e){
+ if(s.sw||s.hof||Math.abs(e.y)>.08)return
+ const q=s.op==='server'&&s.flags.rueckleitung?ruecklauf:
+  !s.op&&leitungen.find(p=>s.damage?.[p.id]&&dist(e,p)<4.5)
+ if(!q)return
+ const d=dist(e,q)
+ if(d<q.r)return e
+ if(d-q.r>3.05)return
+ const v=vec(face(e,q)),n=Math.ceil((d-q.r+.42)/.3)
+ let ziel
+ for(let i=1;i<=n;i++){
+  ziel=add(e,v,i*.3)
+  if(Math.abs(floorAt(ziel.x,ziel.z,e.y,s)-e.y)>.1||!stand(s,ziel.x,e.y,ziel.z,.33,1.72))return
+ }
+ if(!imFeuer(s,ziel)&&clear(s,body(e),body(ziel),0))return ziel
+}
+export function abloeschen(s,e){
+ if(!e.burn||!e.hp||imFeuer(s,e))return false
+ e.glow={anchor:e.burn.anchor||'chest',until:s.t+.39}
+ delete e.burn;delete e.hazardGoal;delete e.hazardUntil
+ abbruchBrandhilfe(s,e)
+ e.walk=0;e.stun=Math.max(e.stun,s.t+.24);e.route=[];e.think=0
+ return true
+}
+
 export function brandFlucht(s,e){
  return brandPanik(e,s.t)&&(s.t-(e.burn.since??s.t)<.32||imFeuer(s,e))
 }
@@ -296,7 +333,9 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
    injure(s,e,brandstärke(b),e.impact&&b.anchor?koerper(e,s.t)[b.anchor]:body(e),b.id,emit,{owner:b.owner,source:b.source,thermal:true,serial:b.serial,environment:true,hand:b.hand,carrier:b.carrier})
   }
   if(e.hp>0&&b.until<=s.t+1e-7&&b.tail?.until>s.t)e.burn={...b.tail,next:b.next}
-  else if(e.hp<=0||b.until<=s.t+1e-7)delete e.burn
+  else if(e.hp<=0||b.until<=s.t+1e-7){
+   delete e.burn;abbruchBrandhilfe(s,e)
+  }
  }
 }
 

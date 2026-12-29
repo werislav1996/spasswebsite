@@ -56,8 +56,10 @@ export function ruhePose(e){
 // getrennt. Die Waffe auf dem Bahnsteig fährt nicht mit ihrem Besitzer.
 export function mitfuehren(s,achse,delta,anBord){
  if(!delta)return
+ if(s.p?.sohle51&&anBord(s.p.sohle51))s.p.sohle51[achse]+=delta
+ for(const q of s.faehrte51??[])if(anBord(q))q[achse]+=delta
  for(const e of s.enemies){
-  for(const q of [e.drop,e.sideDrop,e.stain,e.impact?.lache,...Object.values(e.parts||{})])
+  for(const q of [e.drop,e.sideDrop,e.stain,e.blut51,e.sohle51,e.impact?.lache,...(e.zeug51||[]),...Object.values(e.parts||{})])
    if(q&&anBord(q))q[achse]+=delta
   if(e.hp>0||!anBord(e))continue
   e[achse]+=delta

@@ -1,0 +1,73 @@
+import {teileLimit} from './impact-teile.js'
+
+// Alle Trümmer teilen sich zwei Instanzpuffer. Deckel, Nähte und Öffnung
+// folgen derselben Drehung wie das jeweilige Teil in der Simulation.
+export function auswurf51(root){
+ const T=globalThis.THREE,teil=new T.Object3D(),dekor=new T.Object3D(),farbe=new T.Color()
+ const material=new T.MeshLambertMaterial({color:0xffffff})
+ function puffer(name,geo,max){
+  const darstellung=new T.InstancedMesh(geo,material,max)
+  darstellung.name=name
+  darstellung.userData.max=max
+  darstellung.frustumCulled=false
+  darstellung.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  darstellung.setColorAt(0,farbe)
+  darstellung.instanceColor.setUsage(T.DynamicDrawUsage)
+  root.add(darstellung)
+  return darstellung
+ }
+ const kisten=puffer('Lose Ausrüstung',new T.BoxGeometry(),5*teileLimit)
+ const splitter=puffer('Panzerungssplitter',new T.TetrahedronGeometry(.66),teileLimit)
+ function stueck(farbton,b,h,t,x=0,y=0,z=0,mesh=kisten){
+  dekor.position.set(x,y,z);dekor.scale.set(b,h,t)
+  dekor.updateMatrix()
+  dekor.matrix.premultiply(teil.matrix)
+  mesh.setMatrixAt(mesh.count,dekor.matrix)
+  mesh.setColorAt(mesh.count++,farbe.setHex(farbton))
+ }
+ function reset(){
+  kisten.count=splitter.count=0
+  kisten.visible=splitter.visible=false
+ }
+ function zeigen(s,options={}){
+  reset()
+  let anzahl=0
+  for(const e of s.enemies){
+   if(!e.zeug51||options.versteckt51?.has(e))continue
+   for(const q of e.zeug51){
+    if(anzahl>=teileLimit)break
+    const d=(s.p.x-q.x)**2+(s.p.y-q.y)**2+(s.p.z-q.z)**2
+    const einfach=options.physik==='einfach'||options.physik!=='voll'&&(options.low||d>15**2)
+    if(einfach&&q.art==='splitter'&&d>12**2||d>45**2)continue
+    anzahl++
+    teil.position.set(q.x,q.y,q.z)
+    teil.rotation.set(q.pitch,q.yaw,q.roll,'YXZ')
+    teil.updateMatrix()
+    if(q.art==='tasche'){
+     stueck(e.russ?0x35291f:0x56513d,.16,.084,.19)
+     if(einfach)continue
+     stueck(e.russ?0x443325:0x71674f,.164,.016,.106,0,.046,-.047)
+     stueck(0x322f27,.036,.013,.131,0,.057,-.021)
+     stueck(0xa19880,.043,.015,.022,0,.063,.015)
+    }else if(q.art==='magazin'){
+     stueck(0x44494b,.067,.046,.194)
+     if(einfach)continue
+     stueck(0x181e21,.073,.05,.025,0,0,.09)
+     stueck(0x090d0f,.057,.031,.004,0,0,-.098)
+     for(const x of [-.018,.018])stueck(0x707677,.007,.004,.133,x,.024,-.01)
+    }else if(q.art==='platte'){
+     stueck(0x41484d,.205,.041,.215)
+     if(einfach)continue
+     stueck(0x565e62,.136,.039,.066,0,0,-.132)
+     stueck(0x292d2c,.192,.006,.021,0,.023,.067)
+    }else stueck(0xa9acaa,.07,.037,.12,0,0,0,splitter)
+   }
+  }
+  for(const m of [kisten,splitter])if(m.count){
+   m.visible=true
+   m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+  }
+ }
+ reset()
+ return {zeigen,reset}
+}

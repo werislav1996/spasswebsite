@@ -26,6 +26,8 @@ export function trefferKlang(emit,e,options,info,raw,through,material,broken=fal
   targets?.set(e,hit)
  }
  const d=hit.detail
+ if(info.detail&&(!d.ort||info.weight>d.weight))d.ort=info.detail
+ if(info.lethal)d.lethal=true
  // Auch ein erst später getroffener Plattenrand knackt am Kontaktort.
  if(hit.played&&!hit.pending||broken){hit.pos=info.at;d.distance=info.distance}
  hit.raw+=raw;hit.through+=through

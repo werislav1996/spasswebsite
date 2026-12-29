@@ -1,3 +1,4 @@
+import {gueltigesDetail} from './impact-zonen.js'
 import {gueltigeWunden} from './impact-wunden.js'
 import {brandPanik} from './brand.js'
 import {profile} from './impact-profile.js'
@@ -63,7 +64,7 @@ export function validImpact(s,e){
   if(e.wind&&(!haende(e)||brandPanik(e,s.t)||w.reloadUntil>s.t||w.drawUntil>s.t||!['stand','ground'].includes(w.posture)))return false
  }
  const h=w.last
- if(h!=null&&(!record(h)||!zahl(h.at,s.t+.001)||h.target!==e.id||h.generation!==(e.generation||0)||
+ if(h!=null&&(!record(h)||!gueltigesDetail(h)||!zahl(h.at,s.t+.001)||h.target!==e.id||h.generation!==(e.generation||0)||
     !tag(h.zone,zonen)||!punkt(h.point,s.sw?8010:256)||!punkt(h.dir,1.01)||
     !zahl(h.impulse,20)||!zahl(h.damage,1e6)||!zahl(h.stress,Math.max(180,profile[h.id]?.stress??0))||
     h.headBreak&&!w.missing.head||h.kopfStufe!=null&&(!h.headBreak||!anzahl(h.kopfStufe,3)||!h.kopfStufe)))return false

@@ -1,4 +1,7 @@
 import {welt138} from './anzeige138.js'
+import {auswurf51} from './sturz-zeug.js'
+import {feucht51} from './faehrte51.js'
+import {druckbogen51,dauer51,farbe51,bodenspuren,tuerAbdruck,wagenAbdruck,nachfuehren} from './anzeige-spuren.js'
 import {magazinbild} from './magazin-abwurf.js'
 import {huelse,huelsenbild,stiftbild} from './auswurf.js'
 import {flugbild} from './muendungsbild.js'
@@ -196,6 +199,7 @@ function stencil(){
       }
     }
   })
+  druckbogen51(cell)
   const texture=new T.CanvasTexture(cv);texture.colorSpace=T.SRGBColorSpace;
   return texture;
 }
@@ -204,6 +208,7 @@ export function createFX(scene,flugmodelle){
   const sprites=stencil(),tr=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(),color=new T.Color();
   const root=new T.Group();root.name='Druckfarbe und Hülsen';scene.add(root);
   const flug136=flugmodelle?.(root)
+  const teile51=auswurf51(root)
   const pools=[];
   const beaconLight=new T.PointLight(0xffbe5c,0,10,1.7);
   beaconLight.name='Licht des Leuchtsatzes';beaconLight.visible=false;root.add(beaconLight);
@@ -231,7 +236,7 @@ export function createFX(scene,flugmodelle){
   }
   const bits=pool(new T.BoxGeometry(),480),reeds=pool(new T.CylinderGeometry(.5,.5,1,7),364);
   const dust=pool(new T.IcosahedronGeometry(.5,0),124,.46);
-  const spots=pool(new T.PlaneGeometry(),156,1,true);
+  const spots=pool(new T.PlaneGeometry(),220,1,true);
   const scars=pool(new T.PlaneGeometry(),40,1,true);scars.name='Einschüsse';
   // Dauerhafte Einschüsse gehören auch ins Vorherbild der Fotokamera,
   // während die aktuelle Wolke aus Staub und Hülsen ausgeblendet bleibt.
@@ -357,7 +362,7 @@ export function createFX(scene,flugmodelle){
   }
   function mark(p,c,scale,st,rx,ry,life=6,roll=random()*P) {
     const a=decals[clip++%decals.length];
-    Object.assign(a,{x:p.x,y:p.y,z:p.z,c,scale,st,rx,ry,life,roll,age:0,bloody:false,damageId:null});
+    Object.assign(a,{x:p.x,y:p.y,z:p.z,c,scale,st,rx,ry,life,roll,age:0,bloody:false,damageId:null,tuer:null,wagen:null});
     return a;
   }
   function lay(s,p,c,scale,st,life=5) {
@@ -502,11 +507,17 @@ export function createFX(scene,flugmodelle){
   }
   // Nur an der ersten tatsächlich getroffenen Fläche drucken. Aufzüge,
   // dünne Geländer und bewegte Lasten tragen keine schwebenden Abziehbilder.
-  function transfer(s,hit,level,size,life,spritzer=false){
+  function transfer(s,hit,level,size,life,spritzer=false,v=null){
     const {body:b,at:p}=hit;
     if(!b||b.dynamic||b.gate||b.track||b.kind==='roll'||b.requires)return;
     let spot;
-    if(b.floor){
+    const wagen=v&&(b.fahrzeug!=null||s.hof)&&wagenAbdruck(s,b,p,v)
+    if(b.fahrzeug!=null&&!wagen)return
+    if(wagen){
+      const d=Math.min(size,.18,wagen.ort.y*1.35)
+      spot=mark(p,ox,d,wagen.dach?0:25,wagen.dach?-R:0,0,life,0)
+      spot.wagen=wagen
+    }else if(b.floor){
       const y=floorAt(p.x,p.z,p.y+.07,s);
       if(y<0||Math.abs(y-level)>.32||Math.abs(y-p.y)>.08)return;
       // Auch der Rand der Lache muss auf derselben Ebene aufliegen.
@@ -527,7 +538,11 @@ export function createFX(scene,flugmodelle){
         break;
       }
     }
-    if(spot){spot.bloody=true;spot.damageId=b.damageId}
+    if(spot){
+      spot.bloody=true;spot.damageId=b.damageId
+      if(b.door!=null&&s.sw)spot.tuer=tuerAbdruck(s,b,spot)
+      if(s.sw||b.floor)spot.life*=feucht51(s,p)
+    }
   }
   // Anhaftende Projektile bleiben in einem Ring. Die Identität gilt für
   // genau eine Besetzung, selbst bei gleicher Nummer im nächsten Durchgang.
@@ -554,14 +569,14 @@ export function createFX(scene,flugmodelle){
     q.dir.copy(v).normalize().applyQuaternion(turn)
     q.actor=actor;q.key=key;q.id=e.id;q.until=s.t+4.7
   }
-  function stifte(s){
+  function stifte(s,options){
     for(const q of stuck){
       const e=q.actor
       if(!e)continue
       if(q.until<=s.t||s.enemies[e.id]!==e||e.impact?.missing[q.key]||e.drillAbsent||e.escaped){
         q.actor=null;continue
       }
-      if(dist(s.p,e)>24)continue
+      if(options.versteckt51?.has(e)||dist(s.p,e)>24)continue
       const pose=ruhePose(e)||koerper(e,s.t)
       const at=gelenk(pose,q.key),bow=q.id==='bow'||q.id==='harpoon',rivet=q.id==='rivet'
       const anchor=point.copy(at).add(tail.copy(q.delta).applyQuaternion(turn))
@@ -572,13 +587,14 @@ export function createFX(scene,flugmodelle){
     }
   }
   function spray(s,e,options){
-    const full=options.gore==='full',low=options.low,hit=e.at;
+    const extrem=options.gore==='extreme',farbe=farbe51(options)
+    const full=options.gore==='full'||extrem,low=options.low,hit=e.at;
     const head=full&&e.lethal&&e.headBreak,burst=e.pellets>1&&e.distance<=6;
     const stufe=head?(e.kopfStufe||1):0
     const weight=clamp(e.weight??(e.heavy?.9:.3))
     const impact=full?1+.43*weight+(burst?.28:0)+stufe*.18+(e.explosive?.12:0):.63
     const v=e.velocity||vec(e.dir),level=s.enemies[e.target]?.y??floorAt(hit.x,hit.z,hit.y,s);
-    if(e.visorBroken)for(let j=0;j<(low?2:5);j++)toss('shard',hit,signed()*2,1+random()*2,signed()*2,.091,grey,.58);
+    if(e.visorBroken&&options.physik!=='einfach')for(let j=0;j<(low?1:2);j++)toss('shard',hit,signed()*2,1+random()*2,signed()*2,.091,grey,.58);
     if(e.ko||e.neutral||e.abgefangen||e.thermal)return
     const actor=s.enemies[e.target]
     if(actor&&['bow','nail','rivet','harpoon'].includes(e.id)&&e.load!=='explosive')anheften(s,actor,e,v)
@@ -591,8 +607,8 @@ export function createFX(scene,flugmodelle){
           .052+weight*.083,i%2?0x615f4f:0xc7bfa1,.19+random()*.18)
       }
     }
-    if(options.gore==='off')return
-    if(head){
+    if(!farbe)return
+    if(head&&farbe>.25){
       // Der Druckfarbenstern gehört nur zur endgültig bestätigten Reaktion.
       // Keine erneute Auswertung des frühen Visier- oder Helmgeräuschs.
       const force=.31+.31*stufe
@@ -606,7 +622,7 @@ export function createFX(scene,flugmodelle){
     }
     // Der erste kurze, dichte Kern bleibt auch im Fokus räumlich am
     // Kontaktpunkt. Die schnellen Tropfen prüfen weiter jede Flugstrecke.
-    if(head||full&&e.explosive&&e.lethal){
+    if(farbe>.35&&(head||full&&e.explosive&&e.lethal)){
       const n=low?2:3+stufe
       for(let i=0;i<n;i++){
         const a=i*2.4,speed=.45+random()*.96
@@ -615,7 +631,7 @@ export function createFX(scene,flugmodelle){
         q.bloody=true;q.level=level;q.print=false
       }
     }
-    const lots=full?Math.round((6+weight*6+stufe*5+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3;
+    const lots=Math.round(farbe*(extrem?1.48:1)*(full?((6+weight*6+stufe*5+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3));
     const angle=Math.atan2(v.x,-v.z),width=full?(head?.53+.17*stufe:e.explosive?1.23:burst?.71:.39):.28;
     for(let i=0;i<lots;i++){
       const a=angle+(i?width*signed():0),speed=(1.27+random()*2.13)*impact;
@@ -625,9 +641,9 @@ export function createFX(scene,flugmodelle){
         (low?.34:.52)*(full?1.16:.58)+random()*.17,dark?2:1);
       q.level=level;q.bloody=true;q.print=full&&(i===0||i%4===2)&&!dark;
     }
-    if(!full)return;
+    if(!full||!lots)return;
     const reach=head||burst||e.heavy?4.4:2.1
-    transfer(s,wall(s,hit,v,reach),level,impact*(head?.78:.62),low?4:10,head||burst||e.explosive)
+    transfer(s,wall(s,hit,v,reach),level,impact*(head?.78:.62)*Math.sqrt(farbe)*(extrem?1.24:1),dauer51(options)*(low?.4:extrem?1:.66),head||burst||e.explosive||extrem,v)
 
   }
   function changeInk(gore){
@@ -638,7 +654,7 @@ export function createFX(scene,flugmodelle){
   }
   function event(s,e,options={},emit=()=>{}) {
     if(options.mobile&&!options.low)options={...options,low:true};
-    report=emit;changeInk(options.gore);
+    report=emit;changeInk(farbe51(options)?options.gore:'off');
     if(e.version===4&&e.pave){
       pave??=paveBild(pool,put)
       pave.event(s,e)
@@ -889,6 +905,16 @@ export function createFX(scene,flugmodelle){
       if(!normal&&!e.damageId&&e.kind!=='plate'&&!(e.version===4&&e.fahrzeug))scar(s,p,black,glass?.45:.16,glass?0:4,9);
       return;
     }
+    if(e.type==='nachstoss'){
+      if(options.gore==='extreme'&&farbe51(options)&&!options.versteckt51?.has(s.enemies[e.target])){
+        const v=e.velocity
+        for(let j=0;j<Math.round((options.low?2:5)*farbe51(options));j++){
+          const q=toss('drop',e.at,v.x+signed(),v.y+.55+random()*1.24,v.z+signed(),.047,ox,.41,1)
+          q.level=e.at.y;q.bloody=true;q.print=j===0
+        }
+      }
+      return
+    }
     if(e.type==='blood'&&!e.ko){spray(s,e,options);return;}
     if(e.type!=='kill'||e.ko)return;
     if(s.enemies[e.target]?.kind==='radio'){
@@ -923,7 +949,7 @@ export function createFX(scene,flugmodelle){
     // Punkt. Bei 60 Hz genügt eine Strecke pro Bild. Im niedrigen Profil
     // weicht der Bogen bei 30 Hz höchstens rund 2 mm von der Sehne ab.
     // Hülsen, Magazine und andere abprallende Teile behalten ihren Takt.
-    const takt=a.bloody?(options.low?30:54):66
+    const takt=a.bloody?(options.physik==='einfach'||options.physik!=='voll'&&options.low?30:54):66
     const steps=Math.min(6,Math.max(1,Math.ceil(dt*takt))),h=dt/steps;
     const hard=kind==='case'||kind==='magazine';
     for(let i=0;i<steps&&(!hard||a.bounces<4);i++){
@@ -1413,7 +1439,7 @@ export function createFX(scene,flugmodelle){
     for(const e of s.enemies){
       const q=e.burn||e.glow
       if(!q||q.until<=s.t||e.drillAbsent||e.escaped||e.verschüttet||e.ko)continue
-      if(!e.hp&&options.gore==='off')continue
+      if(!e.hp&&options.gore==='off'||options.versteckt51?.has(e))continue
       const key=q.anchor||'chest',pose=ruhePose(e)||koerper(e,s.t)
       const brandende=q.bisFlamme??(e.burn?q.until:0)
       const rest=brandende-s.t,fade=clamp((q.until-s.t)*2.1)
@@ -1472,11 +1498,12 @@ export function createFX(scene,flugmodelle){
   function update(s,dt=0,options={},outlet=null,frac=1,austritt=null,auswurf=null) {
     if(options.mobile&&!options.low)options={...options,low:true};
     if(s.t<t-.02)reset();
-    changeInk(options.gore);
+    changeInk(farbe51(options)?options.gore:'off');
     if(s.mode==='table'||s.mode==='lock'||s.mode==='crane')return;
     light.visible=!options.low&&!options.flash
     light.intensity=light.visible?2.7*clamp(1-(s.t-flashAt)/.087)**2:0
-    t=s.t;optionsGore=options.gore!=='off';
+    t=s.t;optionsGore=!!farbe51(options);
+    teile51.zeigen(s,options)
     loosePaper(s);
     for(const pool of pools)pool.count=0;
     if(s.sw?.n===6&&s.sw.ride?.paveVersion===3){
@@ -1485,7 +1512,7 @@ export function createFX(scene,flugmodelle){
     }
     druckbilder(s,options);printMarks(s,true);paperTears(s);
     machinery(s,put,bits,reeds,glows,line,bands);
-    sights(s,options);hazards(s,options,outlet,frac);stifte(s);
+    sights(s,options);hazards(s,options,outlet,frac);stifte(s,options);
     if(contacts?.until>t)wires(austritt?.({item:'taser',origin:contacts.a})||contacts.a,contacts.b,true);
     const flying=s.projectiles.find(q=>q.item==='flare');
     const flare=flying||(pulse?.until>t?pulse:s.beacon);
@@ -1502,20 +1529,25 @@ export function createFX(scene,flugmodelle){
     // Gewaltdarstellung bleibt ein dunkler Druckfarbenfleck als Hinweis.
     for(const e of s.enemies){
       const b=e.impact?.lache
-      if(b&&options.gore==='full'&&!e.verschüttet&&!e.escaped&&!e.drillAbsent&&
+      if(b&&optionsGore&&(options.gore==='full'||options.gore==='extreme')&&!e.verschüttet&&!e.escaped&&!e.drillAbsent&&
          dist(s.p,b)<(options.low?15:28)&&Math.abs(floorAt(b.x,b.z,b.y+.04,s)-b.y)<.06){
-        const age=s.t-b.at,d=b.d*(.18+.82*clamp(age/1.56))
-        const roll=e.id*2.39
-        put(spots,b.x,b.y+.013,b.z,d,d,1,age<4?0x941023:0x630c19,-R,0,roll,24)
-        if(!options.low)put(spots,b.x,b.y+.014,b.z,d*.69,d*.63,1,0x530718,-R,0,roll,24)
+        const age=s.t-b.at,nass=b.nass??1,extrem=options.gore==='extreme',rest=dauer51(options)*nass-age
+        if(rest>0&&age>=0){
+          const d=b.d*(.18+.82*clamp(age/(extrem?1.15:1.56)))*Math.sqrt(farbe51(options))*clamp(rest/2.1)
+          const roll=e.id*2.39
+          put(spots,b.x,b.y+.013,b.z,d,d,1,age<4*nass?0x941023:age>15?0x421820:0x630c19,-R,0,roll,24)
+          if(!options.low)put(spots,b.x,b.y+.014,b.z,d*.69,d*.63,1,0x530718,-R,0,roll,24)
+          if(extrem&&!options.low)put(spots,b.x,b.y+.015,b.z,d,d,1,0x78121c,-R,0,roll+1.8,29)
+        }
       }
       const q=e.stain;
       if(!q||s.t-q.at>=10||s.t<q.at||dist(s.p,q)>23)continue;
-      const scale=(options.gore==='reduced'?.23:.45)*clamp((10-s.t+q.at)/.91);
+      const scale=(options.gore==='reduced'?.23:.45)*(optionsGore?Math.sqrt(farbe51(options)):1)*clamp((Math.min(10,dauer51(options))-s.t+q.at)/.91);
       const ground=floorAt(q.x,q.z,q.y,s);
       if(ground<0||Math.abs(ground-q.y)>.12)continue;
       put(spots,q.x,ground+.023,q.z,scale,scale*.74,1,optionsGore?ox:charcoal,-R,0,e.id*.937,0);
     }
+    bodenspuren(s,options,put,spots)
     for(const a of inkDrops)animate(s,a,dt,options);
     // Erst nachdem die Handpose für dieses Bild feststeht, Funken und
     // Rauch einmalig ansetzen. Danach bewegen sie sich frei in der Welt.
@@ -1555,8 +1587,10 @@ export function createFX(scene,flugmodelle){
     for(const a of decals)if(a.life>0){
       a.life-=dt;a.age+=dt;
       if(a.life<=0||a.damageId&&s.damage?.[a.damageId]?.level)continue;
+      const f=a.tuer||a.wagen?nachfuehren(s,a):1
+      if(!f)continue
       const size=a.scale*clamp(a.life/.42);
-      put(spots,a.x,a.y,a.z,size,size,1,a.bloody&&a.age>3?0x790e1d:a.c,a.rx,a.ry,a.roll,a.st);
+      put(spots,a.x,a.y,a.z,size*f,size,1,a.bloody&&a.age>3?0x790e1d:a.c,a.rx,a.ry,a.roll,a.st);
     }
     for(const a of traces)if(a.life>0){
       if(a.schuss){
@@ -1620,6 +1654,7 @@ export function createFX(scene,flugmodelle){
   function leuchtmarke(b){put(glows,b.x,b.y,b.z,.21,.16,.21,0xf49746)}
   function reset() {
     flug136?.reset()
+    teile51.reset()
     ausgabe.start();ausgabe.ende();bolzen.start();bolzen.ende();wartend=false;
     jet.visible=false;wellen.length=0;pin=0;pave?.reset()
     for(const q of stuck)q.actor=null;

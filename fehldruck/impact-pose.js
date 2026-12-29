@@ -3,6 +3,7 @@ import {gangPose,gangTreffer} from './gang-gelenke.js'
 import {duty} from './dienst.js'
 import {wachbetrieb} from './trainingsart.js'
 import {brandPanik} from './brand.js'
+import {trefferdetail,gliedkontakt} from './impact-zonen.js'
 
 export const glieder=['armL','armR','legL','legR']
 export const zonen=['head','chest','abdomen',...glieder]
@@ -11,12 +12,12 @@ export const langwaffe=id=>['mp','pump','double','carbine','lmg','lever','rifle'
 export const regulaer=(s,e)=>s.armory===5&&wachbetrieb(s)&&!s.duel&&!s.rules?.includes('friedlich')&&
  e.kind!=='boss'&&!e.verschüttet&&!e.board&&!e.drillAbsent&&!!duty(e,s)
 export const hatReserve=(e,s)=>e.impact?.sidearm??(regulaer(s,e)&&langwaffe(duty(e,s)?.id)&&!e.disarmed)
-export const intakt=(e,z)=>(e.impact?.damage[z]||0)<100
+export const intakt=(e,z)=>(e.impact?.damage?.[z]||0)<100
 export const haende=e=>Number(intakt(e,'armL'))+Number(intakt(e,'armR'))
 export const gehfaehig=e=>intakt(e,'legR')&&intakt(e,'legL')
 export const einsatzbereit=e=>gehfaehig(e)&&haende(e)>0
 export const unten=e=>!!e.impact&&e.impact.posture!=='stand'
-export const angeschlagen=(e,k)=>Math.max(e.impact?.damage[k+'L']||0,e.impact?.damage[k+'R']||0)>=40
+export const angeschlagen=(e,k)=>Math.max(e.impact?.damage?.[k+'L']||0,e.impact?.damage?.[k+'R']||0)>=40
 const sat=n=>Math.min(1,Math.max(0,n))
 const mix=(a,b,q)=>a+(b-a)*q
 export const zwischen=(a,b,q)=>({x:mix(a.x,b.x,q),y:mix(a.y,b.y,q),z:mix(a.z,b.z,q)})
@@ -33,10 +34,19 @@ function abwehren(s,b,ziel){
  const f=Math.sqrt(Math.max(0,.322*.322-a*a))/Math.max(.001,Math.hypot(px,py,pz))
  return [{x:s.x+x*a+px*f,y:s.y+y*a+py*f,z:s.z+z*a+pz*f},{x:s.x+x*d,y:s.y+y*d,z:s.z+z*d}]
 }
+// Das Abfangen ist länger als der erste 350-ms-Stoss. Auch eine Garbe
+// verwendet genau eine Uhr. Die Kurve läuft im Fokus in Simulationszeit.
+export function abfangen(w,t){
+ if(!w?.last?.detail||!w.flinchUntil||w.last.load==='soft'||w.last.material==='shield')return 0
+ const alter=t+.35-w.flinchUntil
+ const u=sat(Math.min(alter/.16,(.61-alter)/.39))
+ return u*u*(3-2*u)
+}
 export function koerper(e,t=e.impact?.clock??0){
  const w=e.impact,hand=w?.hand||1,side=Math.cos(e.yaw),front=Math.sin(e.yaw)
  // Beim Verbinden und Ziehen sinkt die gleiche Körpermitte wie im Modell.
- const duck=(e.duck||0)+(e.rescuedBy!=null?.335*.88:e.behandlung!=null?.335*.58:0)
+ const gezogen=e.rescuedBy!=null&&w?.posture==='ground',zug=gezogen?sat(1-(t-e.wasDragged)/.17)||0:0
+ const duck=(e.duck||0)+(e.rescuedBy!=null&&!gezogen?.335*.88:e.behandlung!=null?.335*.58:0)
  const rollen=w?.posture==='roll'&&gehfaehig(e),end=w?.rollUntil-t
  const fall=rollen?sat(Math.min(.85-end,end)/.245):w?.posture==='fall'?sat((t-w.fallAt)/.51):unten(e)?1:0
  const low=fall*fall*(3-2*fall),sink=Math.sin(fall*Math.PI)*.14,roll=w?.posture==='roll'?Math.sin(Math.PI*sat((w.rollUntil-t)/.85)):0
@@ -54,27 +64,37 @@ export function koerper(e,t=e.impact?.clock??0){
  const spitze=w?.last?.zone?.startsWith('leg')?.105:.059
  const stoss=sat(alter<spitze?alter/spitze:(.35-alter)/(.35-spitze))
  const flinch=stoss*stoss*(3-2*stoss)*(e.impactWeight||0)
- const recoil=flinch*.125,dx=recoil*Math.sin((e.impactYaw||0)-e.yaw),dz=recoil*Math.cos((e.impactYaw||0)-e.yaw)
- const knick=w?.last?.zone?.startsWith('leg')?flinch*.36:0
- const down=w?.last?.zone==='abdomen'?flinch*.21:0,reach=w?.space??1
+ const h=w?.last,z=h?.detail,aktion=h?.aktion,betroffen=seite(h?.zone)
+ const druck=abfangen(w,t)*Math.min(1,(e.impactWeight||0)*1.72)*(1-abwehr)
+ const anlauf=aktion==='run'?druck:0,ducken=aktion==='cover'||aktion==='kneel'?druck:0
+ const bauch=z==='abdomen'?druck:0,brust=z==='chest'||z==='vest'?druck:0,ruecken=z==='back'?druck:0
+ const bein=h?.zone?.startsWith('leg'),fuss=z==='foot'?druck:0,knie=z==='knee'?druck:0
+ const winkel=(e.impactYaw||0)-e.yaw
+ const recoil=flinch*(z==='helmet'||z==='head'||z==='face'?.161:.125)
+ const dx=recoil*Math.sin(winkel)-betroffen*(.093*fuss+.043*knie)
+ const dz=recoil*Math.cos(winkel)+.14*bauch+.136*ruecken-.073*brust+.082*anlauf-.064*ducken
+ const knick=Math.max(bein?flinch*.32:0,.21*knie+.094*ruecken+.078*fuss)+.13*ducken
+ const down=.172*bauch+.064*ruecken+.033*brust+.038*anlauf,reach=w?.space??1
  function at(x,y,z,b,h,f){
   const u=mix(x,b,low),v=mix(z,f*reach,low)
   return {x:e.x+u*side+v*front,y:e.y+mix(y-Math.min(1,y)*knick,h,low)-sink,z:e.z+u*front-v*side}
  }
  const hip=at(0,.91-duck,0,0,.18,-.05)
  const chest=at(dx,1.265-duck-down,.018+dz,.09*roll,.316,.29)
- const head=at(dx+.041*abwehr*Math.sin(11*alterBrand),1.7-duck-down-.049*abwehr,.021+dz+.059*schlag,.13*roll,.419,.60+crawl)
- const eye=at(dx,1.56-duck-down,.035+dz,.13*roll,.421,.72+crawl)
+ const head=at(dx+.041*abwehr*Math.sin(11*alterBrand),1.7-duck-down-.049*abwehr,.021+dz+.059*schlag+.086*bauch,.13*roll,.419+.072*zug,.60+crawl)
+ const eye=at(dx,1.56-duck-down,.035+dz+.086*bauch,.13*roll,.421+.072*zug,.72+crawl)
  const holster=at(.23,.87-duck,.02,.23,.20,-.08)
  const p={hip,chest,head,eye,holster,abdomen:zwischen(hip,chest,.30),low}
- const draw=sat(((w?.drawUntil||0)-t)/.56),reload=w?.reloadUntil>t?Math.sin(Math.PI*sat((w.reloadUntil-t)/1.73)):0
+ const draw=sat(((w?.drawUntil||0)-t)/.56),laden=w?.reloadUntil??e.reload
+ const reload=laden>t?Math.max(.28,Math.sin(Math.PI*sat((laden-t)/1.73))):0
+ const senken=druck*(aktion==='reload'?.215:aktion==='aim'?.183:aktion==='cover'?.102:.056)
  const raise=e.wind>0||e.aim||w?.pistol?1:sat(e.raise||0)
- const grip=zwischen(at(.143*hand,1.12+.19*raise-duck-down-.26*reload,.34+dz,.238*hand,.312-.09*reload,.76),holster,draw)
+ const grip=zwischen(at(.143*hand,1.12+.19*raise-duck-down-.26*reload-senken,.34+dz,.238*hand,.312-.09*reload,.76),holster,draw)
  for(const i of [-1,1]){
   const k=i<0?'L':'R',support=i!==hand,disabled=!intakt(e,'arm'+k),limp=!intakt(e,'leg'+k)
   const getroffen=w?.last?.zone==='arm'+k
-  const reaktion=getroffen?flinch:0
-  const last=(w?.damage['arm'+k]||0)>=40
+  const reaktion=getroffen?Math.max(flinch,druck*(z==='shoulder'?1.45:.66)):0
+  const last=(w?.damage?.['arm'+k]||0)>=40
   const fassen=last&&!disabled?Math.max(reaktion,.09+.063*Math.sin(11*t)):0
   const shoulder=at(.222*i+dx,1.373-duck-down-.1*reaktion,.022+dz-.09*reaktion,.229*i,.325+i*.125*roll,.345)
   let elbow=disabled?at(.246*i,1.047-duck,.038,.253*i,.139,.134):
@@ -84,6 +104,43 @@ export function koerper(e,t=e.impact?.clock??0){
   if(support&&reload)palm=zwischen(palm,{...grip,y:grip.y-.108},reload)
   if(disabled||w?.posture==='roll'||w?.posture==='crawl'||e.rescuedBy!=null||support&&(w?.pistol&&!reload||w?.drawUntil>t))
    palm=at(.272*i,.835-duck,.083,.262*i,.108,disabled?-.087:.5-i*crawl)
+  if(!disabled&&!abwehr){
+   let ziel,gewicht=druck
+   // Vorrang haben eine laufende Hilfeleistung und die Reflexe der KI.
+   if(gezogen){
+    ziel=at(.23*i,1,.08,.286*i,.183+.144*zug,.375-.54*zug)
+    gewicht=1
+   }else if(e.hilftBrand!=null){
+    const schlag=Math.sin(16*t+i*1.52)
+    ziel=at(.135*i,1.14+.204*schlag-duck,.57+.095*schlag,.232*i,.37,.66)
+    gewicht=1
+   }else if(e.versorgungSeit!=null){
+    const zone=h?.zone||'chest',seiteZiel=seite(zone)
+    const arm=zone.startsWith('arm'),tief=zone.startsWith('leg')
+    if(haende(e)===1||i===(arm?-seiteZiel:seiteZiel||-hand)){
+     const wickeln=(t-e.versorgungSeit)*11
+     ziel=at(.044*Math.sin(wickeln)+(arm?.255:.139)*seiteZiel,
+      (arm?1.18:tief?.766:zone==='abdomen'?1.004:zone==='head'?1.62:1.276)-duck+.039*Math.cos(wickeln),
+      arm?.13:.22,.19*seiteZiel,.36,tief?.12:.45)
+     gewicht=sat((t-e.versorgungSeit)/.125)
+    }
+   }else if(e.schreckBis>t){
+    ziel=at(.184*i,1.639-duck,.047,.166*i,.45,.51)
+    gewicht=sat((e.schreckBis-t)/.15)
+   }else if(druck&&!draw&&!low){
+    if(getroffen)ziel=z==='forearm'?at(.046*i,1.14-duck,.2,0,0,0):
+     at(.246*i,(z==='shoulder'?.858:.967)-duck,.164,0,0,0)
+    else if(support&&(bauch||brust))ziel=at(.029*i,(bauch?1:1.27)-duck-down,.183+dz,0,0,0)
+    else if(aktion==='reload'&&support)ziel=at(.31*i,1.076-duck,.28,0,0,0)
+    else if(bein||ruecken)ziel=at(.495*i,1.155-duck-knick,.261+.165*anlauf,0,0,0)
+    else if(senken)ziel=at(.167*i,1.12-duck-down,.332,0,0,0)
+   }
+   if(ziel&&gewicht){
+    const [bogen,zielhand]=abwehren(shoulder,elbow,zwischen(palm,ziel,gewicht))
+    palm=zielhand
+    elbow=zwischen(elbow,bogen,gewicht)
+   }
+  }
   if(abwehr&&!disabled){
    const ziel=e.burn.anchor||'chest',heiss=ziel==='head',tief=ziel.startsWith('leg')||ziel==='abdomen'
    // Der freie Arm schlägt zur brennenden Stelle. Die Waffenhand
@@ -91,27 +148,41 @@ export function koerper(e,t=e.impact?.clock??0){
    const aus=at(i*.374,1.08-duck+.073*Math.sin(13*alterBrand),.281,.318*i,.21,.46)
    const klopfen=at(.13*seite(ziel)+i*.143*schlag,
     (heiss?1.51:tief?.937:1.21)+.20*schlag-duck,.272+.17*schlag,.205*i,.26,.48)
-   const [bogen,zielhand]=abwehren(shoulder,elbow,zwischen(palm,support||haende(e)===1?klopfen:aus,abwehr))
+   let zielpunkt=support||haende(e)===1?klopfen:aus
+   // Die Tasche sitzt links am Gurt. Bei einem starken Brand greift die
+   // intakte Hand zuerst dorthin und schleudert sie bei 250 ms zur Seite.
+   if(e.burn.stark&&e.burn.id&&alterBrand<.46&&i===(intakt(e,'armL')?-1:1)){
+    const wurf=sat((alterBrand-.25)/.105)
+    const griff=at(-.142-.394*wurf,.91-duck+.376*wurf,.05+.181*wurf,-.173,.187,.014)
+    zielpunkt=zwischen(zielpunkt,griff,sat((.46-alterBrand)/.105))
+   }
+   const [bogen,zielhand]=abwehren(shoulder,elbow,zwischen(palm,zielpunkt,abwehr))
    palm=zielhand
    elbow=zwischen(elbow,bogen,abwehr)
   }
   p['shoulder'+k]=shoulder;p['hand'+k]=palm;p['arm'+k]=elbow
   p['thigh'+k]=at(.131*i,.868-duck,0,.137*i,.174,-.08)
-  p['leg'+k]=at(.142*i,.49-.43*duck,.042+.134*i*stride+duck,.203*i,limp?.12:.19,-.445+i*crawl)
-  p['foot'+k]=at(.148*i,.106+Math.max(0,.082*i*stride),.259*i*stride,.235*i,.1,-.827+i*crawl)
+  const treffer=bein&&i===betroffen?druck:0
+  // Das getroffene Bein entlasten. Bei einem Rückentreffer fängt nur
+  // ein Fuss den Oberkörper ab, der andere bleibt am Boden verankert.
+  const heben=z==='thigh'?.101*treffer:0,stolpern=z==='shin'?.138*treffer:0
+  const schritt=-.129*treffer-stolpern+(i===(e.direction||1)?.15*ruecken:0)+i*.09*anlauf
+  p['leg'+k]=at(.142*i,.49-.43*duck+heben,.042+.134*i*stride+duck+.094*treffer+.14*knick,.203*i,limp?.12:.19,-.445+i*crawl)
+  p['foot'+k]=at(.148*i,.106+Math.max(0,.082*i*stride)+treffer*(fuss?.193:.044)+heben,.259*i*stride+schritt,.235*i,.1,-.827+i*crawl)
  }
  const gang=gangPose(e)
  if(gang)gangTreffer(p,e,gang)
  const palm=p[hand===1?'handR':'handL'],offset=w?.pistol?.238:.46
- const pitch=w?.pitch||0
+ const pitch=(w?.pitch||0)-senken*1.7
  p.muzzle={x:palm.x+offset*front*Math.cos(pitch),y:palm.y+.042+offset*Math.sin(pitch),z:palm.z-offset*side*Math.cos(pitch)}
  return p
 }
 export function sicht(e){
  return koerper(e).eye
 }
-export function grob(zone,at,e){
+export function grob(zone,at,e,p){
  if(zone==='head')return 'head'
+ if(p&&zone?.startsWith('arm'))return gliedkontakt(p,zone,at).detail==='shoulder'?'shoulder':'arm'
  if(zone?.startsWith('arm'))return !unten(e)&&at.y-e.y+(e.duck||0)>=1.28?'shoulder':'arm'
  return zone?.startsWith('leg')?'leg':'torso'
 }
@@ -126,7 +197,7 @@ export function ort(e,at){
 
 // Eintritt in eine Kapsel, auch wenn der relative Strahl durch die Bewegung
 // des Ziels keine Einheitslänge mehr hat. Endkappen einzeln testen.
-function kapsel(a,b,r,start,v,limit){
+export function kapsel(a,b,r,start,v,limit){
  const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,k=x*x+y*y+z*z
  const X=start.x-a.x,Y=start.y-a.y,Z=start.z-a.z
  const vv=v.x*v.x+v.y*v.y+v.z*v.z,uv=x*v.x+y*v.y+z*v.z,ux=x*X+y*Y+z*Z
@@ -152,12 +223,16 @@ export function schnitt(e,t,start,v,limit,alt){
  const p=koerper(alt?{...e,...alt}:e,alt?.t??t)
  let result=null
  function test(zone,one,two,r){
-  if(e.impact?.missing[zone])return
+  if(e.impact?.missing?.[zone])return
   const hit=kapsel(one,two,r,start,v,limit)
   if(!hit)return
   limit=hit.d;result={...hit,zone,posture:e.impact?.posture||((e.duck||0)>.1?'kneel':e.walk?'run':'stand')}
  }
  volumen(p,test)
+ if(result){
+  const d=result.d,q={x:start.x+d*v.x,y:start.y+d*v.y,z:start.z+d*v.z}
+  result.detail=trefferdetail(e,p,result.zone,q,v,null,t)
+ }
  return result
 }
 
@@ -173,7 +248,7 @@ export function austritt(p,zone,at,v){
  })
  if(d<.945&&d>0)return {x:start.x-v.x*d,y:start.y-v.y*d,z:start.z-v.z*d}
 }
-function volumen(p,test){
+export function volumen(p,test){
  const h=p.head
  test('head',{...h,y:h.y-.012},{...h,y:h.y+.016},.205)
  test('chest',p.chest,zwischen(p.chest,p.head,.08),.192)

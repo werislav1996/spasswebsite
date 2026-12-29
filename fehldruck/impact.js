@@ -1,5 +1,6 @@
 import {koerper,seite,glieder,regulaer,hatReserve,gehfaehig,haende,intakt} from './impact-pose.js'
 import {duty} from './dienst.js'
+import {aktion,trefferdetail,gueltigesDetail} from './impact-zonen.js'
 import {clear,vec,clamp,len,wall} from './space.js'
 import * as sturz from './dienst-sturz.js'
 import {profile} from './impact-profile.js'
@@ -62,6 +63,26 @@ export function reaktion(s,e,disarm,emit,pose,forceDrop){
  e.ammo=w.mag;e.shot=Math.max(e.shot,w.drawUntil)
  unterbrechen(e)
 }
+// Ein abgefangener Schuss und leichte Streifer stören keine laufende Salve.
+// Die Waffe wird ausschliesslich durch reaktion() einmalig abgelegt.
+function aussetzen(e,w,h,t){
+ const {detail,aktion}=h
+ const pause=detail==='helmet'?.56:detail==='face'||detail==='head'?.38:detail==='foot'?.44:
+  detail==='knee'?.37:detail==='thigh'?.32:detail==='shin'?.27:
+  detail==='back'?.36:detail==='abdomen'?.35:detail==='chest'?.29:.21
+ const zeit=pause+(aktion==='run'?.095:aktion==='cover'?.05:0)
+ e.stun=Math.max(e.stun||0,t+zeit)
+ e.shot=Math.max(e.shot||0,t+zeit+(aktion==='aim'?.22:.12))
+ if(aktion==='reload'){
+  // Nur die noch laufende Ladebewegung stockt. Keine neue Patrone,
+  // kein zweiter Ladebeginn, auch bei der Ersatzpistole.
+  const bis=Math.min(e.reload+.21,t+3.95)
+  e.reload=Math.max(e.reload,bis)
+  if(w.reloadUntil>t)w.reloadUntil=e.reload
+ }
+ if(detail==='foot'||detail==='knee'||aktion==='run')e.walk=0
+}
+
 export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  if(!regulaer(s,e)||o.ko||!(amount>0)||o.thermal||(!o.direct&&!o.druck&&!o.explosive))return
  const w=zustand(s,e),t=s.t,grade=o.contact?.grade??1
@@ -99,14 +120,25 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  w.clock=t
  // Späte Körner verstärken die laufende Bewegung, ohne ihre Uhr neu zu starten.
  if(!folgekorn||!(w.flinchUntil>t))w.flinchUntil=t+.35
- const last=w.last={at:t,point:{x:at.x,y:at.y,z:at.z},zone,dir:{x:dir.x,y:dir.y,z:dir.z},
+ // Bei einem bewegten Ziel gehört der Kontakt zur Pose vor dem Schritt.
+ const detail=o.contact?.detail&&o.contact.zone===zone&&gueltigesDetail(o.contact)&&!material?
+  o.contact.detail:trefferdetail(e,pose||koerper(e,t),zone,at,dir,material,t)
+ const zustandBeimTreffer=folgekorn?w.last.aktion:aktion(e,t)
+ const last=w.last={at:t,detail,point:{x:at.x,y:at.y,z:at.z},zone,dir:{x:dir.x,y:dir.y,z:dir.z},
   target:e.id,generation:e.generation||0,owner,id,load,serie,posture:o.contact?.posture||w.posture,
   material:material||(shielded?'shield':'body'),damage:amount,stress,impulse:push,lethal:!e.hp}
+ if(zustandBeimTreffer)last.aktion=zustandBeimTreffer
+ const direkt=direct&&!material&&!o.still&&!o.explosive&&grade>=.48&&amount>=9&&stress>=17
+ if(e.hp&&direkt&&!folgekorn)aussetzen(e,w,last,t)
  for(const k of glieder){
   if(w.missing[k])continue
   const local=shielded?0:o.exposure?.[k]||0,value=(zone===k?stress:0)+local
   if(!value)continue
   w.damage[k]=Math.min(180,w.damage[k]+value)
+  // Ein voller Treffer auf die aktive Schusshand löst den Griff. Am
+  // Stützarm oder nach Durchschuss bleibt die reguläre Belastung gültig.
+  if(zone===k&&detail==='hand'&&seite(k)===w.hand&&direkt&&!korn&&
+     !o.through&&stress>=45&&faktor>=.72&&amount>=14)w.damage[k]=Math.max(100,w.damage[k])
   const cut=local>=118||zone===k&&direct&&faktor>=.78&&
    (stress>=100&&(profil.praezision||load==='slug')||
     korn&&distance<=6&&w.shot.zones[k]>=100)

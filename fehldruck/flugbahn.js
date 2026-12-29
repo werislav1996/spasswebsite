@@ -1,4 +1,5 @@
 import {zubehoerFlug,elektromagnet} from './technik138.js'
+import {gueltigeSpuren} from './faehrte51.js'
 import {abflug136,seitenwind136} from './spezial136.js'
 import {mp43Abstand} from './arms-punkte.js'
 import {gyroTempo,gyroWeg,zentralProfil} from './arsenal112-mechanik.js'
@@ -177,10 +178,23 @@ function intact(s,q){
    const z=q.ziel136
    if(z!=null&&(!z||!(z.wagen!=null?(s.sw?.konvoi??s.hof?.wagen??[]).some(v=>v.id===z.wagen):
      Number.isInteger(z.id)&&s.enemies[z.id]&&Number.isInteger(z.generation)&&z.generation>=0)))return false
+   // Ohne erfasstes Ziel variiert nur die Höhe. Der horizontale
+   // Abstand von der Abschussgeraden muss auch nach dem Laden null sein.
+   if(z==null&&Math.abs((q.x-q.origin.x)*d.z-(q.z-q.origin.z)*d.x)>.002*Math.hypot(d.x,d.z)+1e-8)return false
    return point(q.ende136)&&inside(q.hoehe136,0,18)&&inside(q.weite136,0,200)&&
     Math.abs(Math.hypot(q.vx,q.vy,q.vz)-p.speed)<.01&&Math.abs(start-q.range-age*p.speed)<.15
   }
-  if(id==='billard')return bool(q.prall136)&&q.range>=start-(p.speed+age*p.gravity)*span-.02
+  if(id==='billard'){
+   if(!bool(q.prall136)||q.range<start-(p.speed+age*p.gravity)*span-.02)return false
+   // Ein abgepralltes Geschoss ist langsamer und hat bereits eine neue
+   // Richtung. Solange der Abprall noch aussteht, gilt die freie Flugbahn.
+   if(!q.prall136)return true
+   return ['x','y','z'].every(k=>{
+    const g=k==='y'?p.gravity:0
+    return Math.abs(q['v'+k]-d[k]*p.speed+g*age)<.002&&
+      Math.abs(q[k]-q.origin[k]-(p.speed*d[k]-.5*g*age)*age)<.005
+   })
+  }
   if(q.wind136!==seitenwind136(s)||!inside(q.korrektur136,0,188))return false
   const acc={x:q.wind136,y:-p.gravity,z:0}
   return ['x','y','z'].every(k=>Math.abs(q['v'+k]-d[k]*p.speed-acc[k]*age)<.002&&
@@ -397,6 +411,7 @@ function validSalvo(s,q){
 // Die Grenzen betreffen Sicherungen, niemals den Effektspeicher.
 const playerLimit=2*Math.ceil(152*1.1/bulletSpeed/.045)
 export function validProjectiles(s,xyz){
+ if(!Array.isArray(s.enemies)||!gueltigeSpuren(s))return false
  if(s.betaubt128!==undefined&&(!Array.isArray(s.betaubt128)||s.betaubt128.length>s.enemies.length||
    !s.betaubt128.every(q=>q&&Number.isInteger(q.index)&&s.enemies[q.index]&&s.enemies[q.index].kind!=='boss'&&
     Number.isSafeInteger(q.generation)&&q.generation>=0&&Number.isSafeInteger(q.serial)&&q.serial>=0&&inside(q.bis,0,s.t+.681))))return false

@@ -9,6 +9,22 @@ const unten={x:0,y:-1,z:0}
 const achsen={x:[{x:-1,y:0,z:0},{x:1,y:0,z:0}],y:[unten,{x:0,y:1,z:0}],z:[{x:0,y:0,z:-1},{x:0,y:0,z:1}]}
 const gelaender=s=>s.sw?karte(s.op).rails:s.op?spielorte[s.op].rails:trainingsplatz(s)?[]:rails
 
+// Einmal bei der Übergabe prüfen, ob der Hüftkontakt auf ein Geländer
+// zuläuft. Die eigentliche Überquerung hängt weiter von der Flughöhe ab.
+export function amHolm(s,p,dir,weg){
+ for(const [x,z,u,v,y] of gelaender(s)){
+  if(p.y<y||p.y>y+1.36)continue
+  const quer=x===u
+  const achse=quer?dir.x:dir.z
+  if(Math.abs(achse)<.001)continue
+  const t=(quer?x-p.x:z-p.z)/achse
+  if(t<=0||t>weg)continue
+  const q=quer?p.z+t*dir.z:p.x+t*dir.x,l=quer?z:x,h=quer?v:u
+  if(q>=Math.min(l,h)-.15&&q<=Math.max(l,h)+.15)return true
+ }
+ return false
+}
+
 // Der Strahl eines Geschosses geht zwischen zwei Holmen hindurch.
 // Für einen Körper ist die durchgehende Fläche dazwischen gesperrt.
 function holm(s,a,b,r,k,richtung){
@@ -40,20 +56,36 @@ function fenster(s,h,v,r,emit){
 
 // Die drei gerichteten Sweeps lassen nur den geblockten Geschwindigkeits-
 // anteil weg. Die Abfrage hat immer mindestens den Kontaktradius Länge.
-export function kontakt(s,a,b,r,stabil=false,emit){
+export function kontakt(s,a,b,r,stabil=false,emit,anprall){
  let grund=false
  for(const k of ['x','z','y']){
   const delta=b[k]-a[k]
   if(Math.abs(delta)<1e-7){b[k]=a[k];continue}
   const richtung=Math.sign(delta),v=achsen[k][Number(richtung>0)],weg=Math.abs(delta)+r
   let h=wall(s,a,v,weg)
+  const seitlich=anprall&&k!=='y'&&Math.abs(b['v'+k])
+  if(h.body&&seitlich>anprall?.speed){
+   const {kind,mat}=h.body
+   anprall.speed=seitlich
+   anprall.art=kind==='pane'?'scheibe':kind==='guardBar'?'holm':
+    anprall.art0==='kante'?'kante':anprall.art0==='stufe'?'stufe':'wand'
+   anprall.surface=['wood','glass','metal'].includes(mat)?mat:'concrete'
+   anprall.pos=h.at
+  }
   if(h.body&&emit&&k!=='y'&&Math.abs(b['v'+k])>4.8&&fenster(s,h,v,r,emit))h=wall(s,a,v,weg)
   if(h.body){
    b[k]=a[k]+richtung*Math.max(0,h.d-r)
    if(k==='y'&&richtung<0)grund=true
   }
   if(k!=='y'){
-   if(stabil)holm(s,a,b,r,k,richtung)
+   if(stabil){
+    const vor=b[k]
+    holm(s,a,b,r,k,richtung)
+    if(vor!==b[k]&&seitlich>anprall?.speed){
+     anprall.speed=seitlich;anprall.art='holm';anprall.surface='metal'
+     anprall.pos={x:b.x,y:b.y,z:b.z}
+    }
+   }
    if(floorAt(b.x,b.z,a.y,s)<-1)b[k]=a[k]
   }
   a[k]=b[k]

@@ -80,6 +80,13 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
   if(aufgabe())return true
  }
  if(e.goal)e.yaw+=clamp(angle(face(e,e.goal)-e.yaw),-dt*1.33,dt*1.33)
+ // Nach einem schweren Schienbeintreffer zieht sich die Wache zuerst
+ // seitlich aus der Schusslinie. Ohne freien Weg bleibt sie am Boden.
+ if(w.last?.detail==='shin'&&w.posture==='ground'&&w.searchAt==null&&!(w.drawUntil>t)||
+    w.posture==='crawl'&&!w.pistol){
+  ziehen(s,e,w,dt)
+  if(w.posture==='crawl')return true
+ }
  if(!w.pistol||w.drawUntil>t)return true
  if(w.reloadUntil){
   if(t<w.reloadUntil)return true

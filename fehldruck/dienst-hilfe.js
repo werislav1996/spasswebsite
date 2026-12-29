@@ -1,18 +1,25 @@
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
-import {einsatzbereit as mobil,haende} from './impact-pose.js'
+import {einsatzbereit as mobil,haende,regulaer,unten,zonen} from './impact-pose.js'
 import {reserved,detach} from './dienst-wege.js'
-import {rank,emptyHanded} from './dienst.js'
+import {rank,role,emptyHanded,deployed} from './dienst.js'
 import {callGuard} from './dienst-einsatz.js'
 import {angle,vec,add,clamp,dist,eyes,face,clear,move,stand,wall,smokeFree,sound} from './space.js'
 import {floorAt} from './layout.js'
 import {erreicht,spur} from './swiss-verfolgung.js'
 import {gang} from './swiss-wege.js'
+import {gasClear,sightFactor,imFeuer,wasserziel,abloeschen} from './wirkung.js'
 
 const copy=({x,y,z})=>({x,y,z})
 const awake=e=>e&&e.hp>0&&!e.resigned&&!e.escaped&&!e.drillAbsent&&!e.onCall&&e.state!=='flee'
 const free=(s,q)=>stand(s,q.x,q.y,q.z,.34,1.79)&&Math.abs(floorAt(q.x,q.z,q.y,s)-q.y)<.27
 const connect=(s,e,q)=>Math.abs(e.y-q.y)<.6&&clear(s,eyes(e),eyes(q))&&smokeFree(s,e,q)
-const event=(emit,e,action,q)=>emit({type:'watch',action,attacker:e.id,partner:q?.id,pos:copy(e)})
+const hilfetoene=new Set(['panic','shock','help','selfCare','quench','doused','treat','bandaged'])
+const event=(emit,e,action,q)=>{
+ const pos=copy(e)
+ emit({type:'watch',action,attacker:e.id,partner:q?.id,pos})
+ if(hilfetoene.has(action))
+  sound(emit,'hilfe51',pos,{action,target:e.id})
+}
 
 // Ein Paar belegt höchstens zwei Plätze. Bei einem Treffer, Absturz oder
 // an einer zu engen Ecke lösen beide ihren Griff noch im selben Schritt.
@@ -23,10 +30,25 @@ export function releasePair(s,e){
  delete b.rescuedBy;delete a.assisting;delete a.aidGoal;delete a.aidUntil;delete a.behandlung
  a.think=b.think=0;a.route=[];b.route=[]
 }
-const bereit=e=>awake(e)&&!e.schlaf&&!e.wecken&&!e.board&&!e.einsatz&&!e.burn&&!e.ko&&!e.verschüttet&&!e.impact?.pistol&&(!e.impact||e.impact.posture==='stand')
-function refuge(s,b){
+const dienst=e=>awake(e)&&!e.schlaf&&!e.wecken&&!e.board&&!e.einsatz&&!e.burn&&!e.ko&&!e.verschüttet
+const bereit=e=>dienst(e)&&!e.impact?.pistol&&!unten(e)
+const patient=e=>bereit(e)||dienst(e)&&e.impact?.posture==='ground'&&!e.visible&&!e.wind
+const veteran=(s,e)=>!!rank(e,s)||role(e,s)==='elite'
+const frei=(s,e)=>bereit(e)&&e.kind==='guard'&&deployed(s,e)&&e.assisting==null&&e.rescuedBy==null&&
+ !e.tactic&&!e.fetch&&!e.shield&&!e.vy&&e.state!=='report'&&e.state!=='command'
+
+function verbinden(e,t){
+ const last=e.impact?.last&&e.impact.last.at===e.hit?e.impact.last:null,seite=e.direction>0?'R':'L'
+ e.verbandAt=t
+ e.verbandZone=zonen.includes(last?.zone)?last.zone:e.zone==='arm'||e.zone==='shoulder'?'arm'+seite:
+  e.zone==='leg'?'leg'+seite:e.zone==='head'?'head':'chest'
+ if(last?.detail)e.verbandTeil=last.detail
+ else delete e.verbandTeil
+ for(const k of ['limpUntil','shoulderUntil','armUntil'])if(e[k]>t)e[k]=t
+}
+function refuge(s,b,quelle){
  let best=-Infinity,p=null
- const blick=gefahrBlick(s,b),threat=blick||s.p
+ const blick=gefahrBlick(s,b),threat=blick||quelle||s.p
  for(const turn of [0,.61,-.61,1.28,-1.28,1.53,-1.53])for(const d of [3.25,2.14]){
   const q=add(b,vec(face(threat,b)+turn),d)
   if(!free(s,q)||reserved(s,b,q)||!clear(s,{...b,y:b.y+.4},{...q,y:q.y+.4}))continue
@@ -40,13 +62,15 @@ function refuge(s,b){
  return p
 }
 export function startAid(s,b,emit){
- if(s.armory!==5||s.practice||!bereit(b)||b.kind!=='guard'||b.hp<=0||b.hp>28||b.aidAt!=null||b.shield||dist(b,s.p)<4.2)return
+ if(s.armory!==5||s.practice||s.duel||b.versorgungSeit!=null||b.verbandAt>=b.hit||!patient(b)||
+   b.kind!=='guard'||b.hp<=0||b.hp>28||b.aidAt!=null||b.shield||dist(b,s.p)<4.2)return
  // Im Nahkampf ist der Weg zum Verwundeten unsicher. Eine Wache bleibt
  // nach Möglichkeit im Feuerschutz, während eine zweite zu ihm läuft.
  let a=null,best=4.75
  for(const q of s.enemies){
-  if(q===b||!mobil(q)||haende(q)<2||q.burn||q.group!==b.group||!bereit(q)||q.hp<49||q.assisting!=null||q.rescuedBy!=null||q.kind!=='guard'||
-    q.wind||q.shield||q.stun>s.t||q.reload>s.t||q.fetch||emptyHanded(q)||rank(q,s)?.leader||!connect(s,q,b))continue
+  if(q===b||q.group!==b.group||q.hp<49||q.wind||q.hilftBrand!=null||q.versorgungSeit!=null||q.schreckBis>s.t||
+    q.stun>s.t||q.reload>s.t||!frei(s,q)||!mobil(q)||haende(q)<2||emptyHanded(q)||
+    rank(q,s)?.leader||!connect(s,q,b))continue
   const score=dist(q,b)+(q.support?.until>s.t?.5:0)
   if(score<best){best=score;a=q}
  }
@@ -69,7 +93,7 @@ export function rescue(s,a,dt,emit,order){
  if(a.rescuedBy!=null){a.walk=0;return true}
  if(a.assisting==null)return false
  const b=s.enemies[a.assisting],d=dist(a,b),t=s.t
- if(!bereit(b)||!bereit(a)||!mobil(a)||haende(a)<2||b.vy||a.vy||a.aidUntil<t||dist(a,s.p)<2.2||
+ if(!patient(b)||!bereit(a)||!mobil(a)||haende(a)<2||b.vy||a.vy||a.aidUntil<t||dist(a,s.p)<2.2||
     d>5.5||!connect(s,a,b)||gefahr(s,a)||gefahr(s,b)||gefahr(s,a.aidGoal)){
   releasePair(s,a);return false
  }
@@ -82,10 +106,9 @@ export function rescue(s,a,dt,emit,order){
   if(t-a.behandlung<1.15)return true
   // Wundversorgung beendet die Schonhaltung, ersetzt aber weder
   // Lebenspunkte noch verlorene Glieder oder Munition.
-  b.verbandAt=t
+  verbinden(b,t)
   // Erst den Patienten aufstehen lassen, bevor der Helfer nachrückt.
   a.stun=Math.max(a.stun,t+.74)
-  for(const k of ['limpUntil','shoulderUntil'])if(b[k]>t)b[k]=t
   event(emit,a,'bandaged',b)
  }else if(d>.88&&(b.wasDragged==null||d>1.09)){
   order(s,a,b,3.28,dt,emit);return true
@@ -116,11 +139,13 @@ export function rescue(s,a,dt,emit,order){
 // Eine verletzte Wache ohne Rückhalt kann die Waffe ablegen. Die erste
 // Torwache, die Führung und alle Einsatzträger bleiben am Posten.
 export function morale(s,e,emit,disarm){
- if(s.sw||s.armory!==5||!e.id||e.kind!=='guard'||rank(e,s)||e.resigned||e.hp>21||e.hp<=0||e.wind||e.fetch||
+ const erschuettert=e.schreckBis>s.t-4
+ if(s.sw||s.armory!==5||s.practice||!e.id||e.kind!=='guard'||veteran(s,e)||e.resigned||
+   e.hp>(erschuettert?28:21)||e.hp<=0||e.wind||e.fetch||e.burn||e.versorgungSeit!=null||
    e.assisting!=null||e.rescuedBy!=null||e.hit<0||s.t-e.hit<.66||!e.visible||e.fleeUntil!=null||s.duel)return false
- if(s.enemies.some(q=>q!==e&&q.group===e.group&&awake(q)&&q.stun<=s.t&&dist(e,q)<8&&connect(s,e,q)))return false
+ if(s.enemies.some(q=>q!==e&&q.group===e.group&&bereit(q)&&mobil(q)&&q.stun<=s.t&&!(q.schreckBis>s.t)&&dist(e,q)<8&&connect(s,e,q)))return false
  const d=dist(e,s.p)
- if(d>12||!emptyHanded(e)&&d>5.8)return false
+ if(d>12||!emptyHanded(e)&&d>(erschuettert?8:5.8))return false
  const route=refuge(s,e)
  disarm(s,e,emit);e.wind=0;e.reload=0;e.walk=0;e.aim=null;e.route=[];e.think=0;e.burstLeft=0
  if(route&&e.id%2===0&&d>2.85){
@@ -239,4 +264,173 @@ export function checkRoom(s,e,dt,emit){
   }
  }
  return false
+}
+
+function erschrecken(s,q,emit,zeit,zeuge){
+ q.schreckBis=s.t+zeit
+ q.stun=Math.max(q.stun,s.t+Math.min(zeuge?.16:.34,zeit))
+ q.wind=0;q.burstLeft=0;q.aim=null;q.walk=0
+ delete q.schreckZiel
+ delete q.versorgungSeit
+ event(emit,q,zeuge?'panic':'shock',zeuge)
+}
+
+// Ein sichtbarer Treffer zieht den Blick zum Kameraden. Der Standort des
+// Schützen und seine Bewegungen werden dabei nicht weitergegeben.
+export function schreck(s,e,info,options,emit,active){
+ delete e.versorgungSeit
+ // Der eigene Treffer beendet die Blickwendung zum Kameraden sofort.
+ // Die kurze Nachwirkung auf die Moral bleibt bestehen.
+ if(!e.hp||!info.thermal){
+  if(e.schreckBis>s.t)e.schreckBis=s.t
+  delete e.schreckZiel
+ }
+ endeBrandhilfe(e)
+ const letzter=e.impact?.last?.at===s.t?e.impact.last:null
+ const verlust=info.sever||letzter?.sever
+ if(e.burn&&!e.hp||verlust||options.exposure)abbruchBrandhilfe(s,e)
+ if(!regulaer(s,e)||info.ko||info.load==='soft'||info.thermal&&!info.lethal)return
+ if(e.hp>0&&options.druck>=35&&frei(s,e)&&!e.hazardGoal)
+  erschrecken(s,e,emit,veteran(s,e)?.32:.76)
+ const verwundet=e.hp<=28&&!info.abgefangen&&(info.heavy||letzter?.damage>=35)
+ if(!info.lethal&&!verlust&&!info.headBreak&&!verwundet)return
+ const zeugen=[]
+ for(const q of s.enemies){
+  if(q===e||q.group!==e.group||q.schreckBis>s.t-2.4||q.stun>s.t||q.hilftBrand!=null||
+    !active(s,q)||!frei(s,q)||q.hazardGoal||dist(e,q)>8||Math.abs(angle(face(q,e)-q.yaw))>1.42||
+    sightFactor(s,q)<.5||!connect(s,q,e)||!gasClear(s,eyes(q),eyes(e)))continue
+  zeugen.push(q)
+ }
+ const halt=zeugen.some(q=>rank(q,s)?.leader)
+ const schlimm=info.headBreak||verlust||info.explosive||info.thermal
+ for(const q of zeugen){
+  if(rank(q,s)?.leader)continue
+  const ruhig=veteran(s,q),zeit=ruhig?.24:(schlimm?1.21:.73)*(halt?.49:zeugen.length>1?.71:1)
+  erschrecken(s,q,emit,zeit,e)
+  if(q.state==='patrol'&&!s.sw){
+   q.state='inspect';q.until=s.t+4.5;q.goal=copy(e);q.route=[];q.think=0
+  }
+  if(zeit>.8&&!s.sw&&mobil(q)){
+   const ziel=refuge(s,q,e)
+   if(ziel){q.schreckZiel=ziel;q.route=[];q.think=0}
+  }
+  callGuard(q,ruhig?'Stellung halten!':schlimm?'In Deckung!':'Mann getroffen!',emit)
+ }
+}
+
+// Die Versorgung ist jederzeit abbrechbar. Bei einer unmittelbaren Bedrohung
+// hat der normale Kampf Vorrang. Der Verband heilt keinen Strukturverlust.
+function selbsthilfe(s,e,emit){
+ const t=s.t,blick=gefahrBlick(s,e)
+ if(!frei(s,e)||!blick||e.wind||e.reload>t||e.stun>t||e.shotAt>t-.83||!haende(e)||
+   e.hazardGoal||dist(s.p,e)<4.2||gefahr(s,e)||!geschuetzt(s,blick,e,true)||
+   !geschuetzt(s,eyes(s.p),e,true)){
+  delete e.versorgungSeit
+  return false
+ }
+ if(e.versorgungSeit==null){
+  e.versorgungSeit=t;e.route=[];e.think=0;e.burstLeft=0;e.aim=null
+  detach(s,e)
+  callGuard(e,'Ich verbinde mich!',emit);event(emit,e,'selfCare')
+ }
+ e.walk=0
+ if(t-e.versorgungSeit>=1.37){
+  verbinden(e,t)
+  delete e.versorgungSeit
+  event(emit,e,'bandaged');e.shot=Math.max(e.shot,t+.25)
+ }
+ return true
+}
+
+export function abbruchBrandhilfe(s,b){
+ for(const a of s.enemies)if(a.hilftBrand===b.id)endeBrandhilfe(a)
+}
+function endeBrandhilfe(a){
+ if(a.hilftBrand==null)return
+ delete a.hilftBrand;delete a.loeschenSeit
+ a.think=0;a.route=[]
+}
+function loescher(s,a,b){
+ return a!==b&&a.group===b.group&&a.hp>=39&&dist(a,b)<1.94&&!a.wind&&a.reload<=s.t&&
+  a.stun<=s.t&&!(a.schreckBis>s.t)&&a.versorgungSeit==null&&!a.hazardGoal&&
+  frei(s,a)&&mobil(a)&&haende(a)===2&&!rank(a,s)?.leader&&
+  sightFactor(s,a)>.5&&!gefahr(s,a)&&!gefahr(s,b)&&connect(s,a,b)&&gasClear(s,eyes(a),eyes(b))&&
+  clear(s,{...a,y:a.y+.6},{...b,y:b.y+.6})
+}
+// Eine kurze, sichtbare Hilfe direkt neben dem Betroffenen. Wer nicht bis
+// zu ihm durchkommt, blockiert weder die Flucht noch die Löschrolle.
+function brandhilfe(s,a,dt,emit,order){
+ const b=s.enemies[a.hilftBrand]
+ if(!b?.burn||!awake(b)||b.board||b.burn.stark===false||b.impact?.posture==='roll'||
+   !loescher(s,a,b)||imFeuer(s,b)||s.t-b.burn.since>1.26){
+  endeBrandhilfe(a);return false
+ }
+ a.yaw=face(a,b)
+ if(dist(a,b)>.92){
+  delete a.loeschenSeit
+  order(s,a,b,3.3,dt,emit);return true
+ }
+ a.walk=0
+ a.loeschenSeit??=s.t
+ if(s.t-a.loeschenSeit>=.41){
+  if(abloeschen(s,b))event(emit,b,'doused',a)
+  endeBrandhilfe(a);a.shot=Math.max(a.shot,s.t+.31)
+ }
+ return true
+}
+function brennt(s,e,dt,emit,order){
+ const t=s.t,b=e.burn,alter=t-b.since
+ if(!e.impact||b.stark===false||!regulaer(s,e)||e.vy||e.impact.posture==='fall'||e.impact.posture==='roll')return false
+ // Kein Löschen gegen den aktiven Strahl. Aus der Brandfläche läuft die
+ // normale Gefahrenflucht heraus, bei freiem Weg direkt zum Wasser.
+ if(b.strahlBis>t)return false
+ const ziel=alter<1.05&&wasserziel(s,e)
+ if(ziel===e&&abloeschen(s,e)){
+  event(emit,e,'doused');return true
+ }
+ if(ziel&&ziel!==e&&!unten(e)&&mobil(e)){
+  e.yaw=face(e,ziel)
+  if(e.route.length){e.think=0;e.route=[]}
+  order(s,e,ziel,3.82,dt,emit)
+  return true
+ }
+ if(imFeuer(s,e)||alter<.13||dist(s.p,e)<3||alter>1.26)return false
+ let a=s.enemies.find(q=>q.hilftBrand===e.id)
+ if(a&&!loescher(s,a,e)){endeBrandhilfe(a);a=null}
+ if(!a&&alter<=.33&&b.until-t>.58){
+  for(const q of s.enemies)if(q.hilftBrand==null&&(!a||dist(q,e)<dist(a,e))&&loescher(s,q,e))a=q
+  if(a){
+   detach(s,a)
+   a.hilftBrand=e.id;a.think=0;a.route=[];a.burstLeft=0;a.aim=null;a.yaw=face(a,e)
+   callGuard(a,'Bleib stehen, ich lösch das!',emit);event(emit,a,'quench',e)
+  }
+ }
+ if(!a)return false
+ e.walk=0
+ return true
+}
+
+export function versorgung(s,e,dt,emit,order){
+ if(e.impact&&(e.burn||e.hilftBrand!=null||e.versorgungSeit!=null||e.schreckBis>s.t))e.impact.clock=s.t
+ if(e.hilftBrand!=null&&brandhilfe(s,e,dt,emit,order))return true
+ if(e.burn)return brennt(s,e,dt,emit,order)
+ if(e.schreckBis>s.t&&frei(s,e)&&!e.hazardGoal){
+  if(e.schreckZiel&&e.stun<=s.t&&!gefahr(s,e.schreckZiel))order(s,e,e.schreckZiel,3.67,dt,emit)
+  else e.walk=0
+  return true
+ }
+ if(e.schreckZiel){delete e.schreckZiel;e.think=0;e.route=[]}
+ if(e.hp>28||e.hit<0||e.verbandAt>=e.hit||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
+ if(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4){
+  e.hilferuf=s.t
+  callGuard(e,'Ich brauch Hilfe!',emit);event(emit,e,'help')
+ }
+ if(e.impact?.posture==='ground'&&!e.visible&&e.aidAt==null){
+  // Kameraden können noch mit einer anderen Aufgabe beschäftigt sein.
+  // Deshalb erneut prüfen, aber nicht die ganze Gruppe je Bild absuchen.
+  if(!(e.bergungAb>s.t)){e.bergungAb=s.t+.32;startAid(s,e,emit)}
+  return false
+ }
+ if(s.t-e.hit<1.18||e.aidAt>s.t-4.8)return false
+ return selbsthilfe(s,e,emit)
 }

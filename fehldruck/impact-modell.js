@@ -1,9 +1,9 @@
 // Die Simulation besitzt die Gelenke. Hier werden nur vorhandene Knochen,
 // Stoff und Ausrüstung auf deren Weltpositionen ausgerichtet.
 import {clamp,dist} from './space.js'
-import {koerper,hatReserve} from './impact-pose.js'
+import {koerper,hatReserve,abfangen} from './impact-pose.js'
 import {brandPanik} from './brand.js'
-import {stoffFrei,trefferStoff} from './impact-stoff.js'
+import {stoffFrei,trefferStoff,grundstoff} from './impact-stoff.js'
 import {ruhePose} from './impact-gelenke.js'
 import {ladeteil} from './dienst-ladebild.js'
 import {hardware} from './dienst-modelle.js'
@@ -66,7 +66,7 @@ function clothModel(name,shape,bake){
    // Druckfarbenspiegel, sowohl am Körper als auch am gelösten Ende.
    shape(g,dark,0,0,0,.221,.087,.249,5)
    shape(g,ink,0,.032,0,.218,.058,.247,5)
-   shape(g,carmine,0,.059,0,.174,.024,.201,5)
+   shape(g,name==='Trocken'?ink:carmine,0,.059,0,.174,.024,.201,5)
    for(let i=0;i<7;i++){
     const u=i*.8976
     shape(g,i%3?cloth:stitch,Math.sin(u)*.099,.043,Math.cos(u)*.11,
@@ -83,10 +83,15 @@ function clothModel(name,shape,bake){
 export function montiere(r,shape,bake){
  r.extras=new Map()
  r.extra=(name,parent,type)=>{
+  if(type==='Saum'&&r.trocken)type='Trocken'
   let g=r.extras.get(name)
+  if(g&&g.userData.vorlage!==type){
+   parent.remove(g)
+   g=null
+  }
   if(!g){
    g=clothModel(type,shape,bake)
-   parent.add(g);g.name=name;r.extras.set(name,g)
+   parent.add(g);g.name=name;g.userData.vorlage=type;r.extras.set(name,g)
   }
   g.visible=true
   return g
@@ -120,6 +125,7 @@ export function grundpose(r,wechsel=false){
 
 // Die am Arm hängenden Waffen und Arbeitsgeräte gehören nie zum Ärmel.
 function loseTeile(r,e,full,s,options){
+ r.teilstempel=0
  if(!e.parts)return
  for(const [zone,part] of Object.entries(e.parts)){
   if(!part)continue
@@ -130,6 +136,7 @@ function loseTeile(r,e,full,s,options){
   const arm=zone.startsWith('arm')
   const j=r.limbs.find(j=>key(j)===zone.at(-1))
   if(!j&&!helm)continue
+  r.teilstempel|=helm?16:(arm?1:4)*(zone.endsWith('L')?1:2)
   const ident='Lose Teile · '+zone
   let g=r.extras.get(ident)
   if(!g){
@@ -139,6 +146,7 @@ function loseTeile(r,e,full,s,options){
     parent.add(bone)
     for(const mesh of source.children)if(mesh.isMesh){
      const shell=mesh.clone()
+     shell.material=grundstoff(mesh)
      shell.scale.setScalar(1)
      bone.add(shell)
     }
@@ -152,8 +160,8 @@ function loseTeile(r,e,full,s,options){
     const root=copy(arm?j.arm:j.leg,g)
     const bend=copy(arm?j.elbow:j.knee,root)
     bend.position.y=arm?-.322:-.39
-    if(arm)copy(j.wrist,bend).position.y=-.315
-    else copy(j.fuss,bend).position.y=-.35
+    g.ende=copy(arm?j.wrist:j.fuss,bend)
+    g.ende.position.y=arm?-.315:-.35
     g.base=root;g.bend=bend
    }
   }
@@ -192,7 +200,7 @@ function kappe(r,part,arm){
 }
 function schaden(r,e,full){
  const h=e.impact,cut=e.sever
- r.head.visible=!(full&&h?.missing.head)
+ r.head.visible=!(full&&h?.missing?.head)
  const torso=h?.last?.zone
  if(!h?.spuren&&(torso==='chest'||torso==='abdomen')&&h.last.material==='body'){
   const scar=r.extra('Riss an der Weste',r.body,'Riss')
@@ -206,27 +214,32 @@ function schaden(r,e,full){
  for(const j of r.limbs){
   for(const limb of ['arm','leg']){
    const zone=limb+key(j),arm=limb==='arm'
-   const fehlt=h?.missing[zone]||cut?.limb===limb&&Math.sign(cut.side)===-j.side
+   const fehlt=h?.missing?.[zone]||cut?.limb===limb&&Math.sign(cut.side)===-j.side
    const verloren=full&&fehlt
    j[limb].visible=!verloren
    if(verloren)kappe(r,j,arm)
-   else if(fehlt||h?.damage[zone]>0&&!h.spuren){
+   else if(fehlt||h?.damage?.[zone]>0&&!h.spuren){
     const g=r.extra('Stoffschaden · '+zone,j[limb],'Riss')
     g.position.set(j.side*.056,arm?-.171:-.21,arm?.108:.128)
     g.rotation.y=j.side*.45
-    g.scale.setScalar((h?.damage[zone]||100)>=40?1.18:.81)
+    g.scale.setScalar((h?.damage?.[zone]||100)>=40?1.18:.81)
    }
   }
  }
 }
 
+const abwehr=(e,t)=>e.versorgungSeit!=null||e.hilftBrand!=null||e.schreckBis>t
 function starkVerletzt(e,t){
  const w=e.impact
- return w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||w.flinchUntil>t&&w.last?.zone!=='head'||
-  w.damage.armL||w.damage.armR||w.damage.legL||w.damage.legR)
+ // Ein leichter Sonderkontakt behält die kurze Helm-, Druck- oder
+ // Brandreaktion aus dienst-helm, ohne die ganze Haltung zu wechseln.
+ const stoss=w&&(w.flinchUntil>t||abfangen(w,t)>0)&&
+  !(w.last?.zone==='head'&&w.last.damage<9&&e.kopfBis>=w.last.at)
+ return abwehr(e,t)||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
+  w.damage?.armL||w.damage?.armR||w.damage?.legL||w.damage?.legR)
 }
 function ausrichten(r,e,p,t,fall){
- const {body,head,root}=r,w=e.impact
+ const {body,head,root}=r,w=e.impact||{}
  r.verbogen=true
  x.subVectors(p.shoulderL,p.shoulderR).normalize()
  y.subVectors(fall?p.chest:p.head,p.hip).normalize()
@@ -240,6 +253,15 @@ function ausrichten(r,e,p,t,fall){
   head.rotation.x+=-low*(guard?.67:1.14)
   if(w.posture==='roll')head.rotation.z+=.37*Math.sin((w.rollUntil-t)*7.39)
   if(!guard)head.rotation.x-=w.pitch||0
+  const druck=abfangen(w,t)*(e.impactWeight||0)
+  if(druck&&w.last.zone==='head'){
+   const winkel=(e.impactYaw||0)-e.yaw
+   const taumeln=w.last.detail==='helmet'?Math.sin((t-w.last.at)*19)*.49:0
+   head.rotation.x+=.53*druck*Math.cos(winkel)
+   head.rotation.z+=.46*druck*Math.sin(winkel)
+   head.rotation.y+=druck*(.24*Math.sin(winkel)+taumeln)
+  }else if(druck&&w.last.detail==='abdomen')head.rotation.x+=.46*druck
+  else if(druck&&w.last.detail==='chest')head.rotation.x-=.23*druck
   if(!guard&&brandPanik(e,t)){
    const alter=Math.max(0,t-(e.burn.since??t)),druck=clamp(alter/.12)*(e.burn.stark===false?clamp((.42-alter)/.14):1)
    head.rotation.x+=druck*(.37+.105*Math.sin(alter*17))
@@ -266,7 +288,7 @@ function ausrichten(r,e,p,t,fall){
   // Kette den jeweiligen Ursprung daher sofort in lokale Koordinaten bringen.
   segment(j.leg,thigh,p[leg],base)
   segment(j.knee,p[leg],p['foot'+k],base)
-  if(w?.missing[leg]){
+  if(w?.missing?.[leg]){
    // Reine Ersatzsilhouette. Sie hat kein zugehöriges Treffervolumen.
    j.leg.quaternion.copy(root.getWorldQuaternion(world).invert().multiply(base))
    j.leg.rotateX(-.077);j.leg.rotateZ(j.side*.068)
@@ -275,7 +297,7 @@ function ausrichten(r,e,p,t,fall){
   segment(j.arm,shoulder,p[arm],base)
   segment(j.elbow,p[arm],p['hand'+k],base)
   local(j.wrist,p['hand'+k])
-  if(w?.missing[arm]){
+  if(w?.missing?.[arm]){
    j.arm.rotation.set(-.13,-j.side*.04,j.side*.08)
    j.elbow.position.set(0,-.322,0);j.elbow.rotation.set(-.39,0,0)
    j.wrist.position.set(0,-.315,0)
@@ -298,7 +320,7 @@ function ausruestung(r,e,s,t,p,fall){
  }
  const {weapon}=r
  if(!p)return
- if(fall||e.resigned||e.assisting!=null||e.rescuedBy!=null){
+ if(fall||e.resigned||e.assisting!=null||e.rescuedBy!=null||abwehr(e,t)){
   weapon.visible=false
   return
  }
@@ -336,9 +358,10 @@ function ausruestung(r,e,s,t,p,fall){
 
 export function trefferPose(r,e,s,t,options,fall){
  if(!r.extras)return
- const full=options.gore==='full'&&!e.ko
+ const full=(options.gore==='full'||options.gore==='extreme')&&!e.ko
+ r.trocken=(options.blutmenge??1)<=0
  const p=fall?ruhePose(e):e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&
-  e.assisting==null&&e.rescuedBy==null&&starkVerletzt(e,t)?koerper(e,t):null
+  e.assisting==null&&(e.rescuedBy==null||e.impact?.posture==='ground')&&starkVerletzt(e,t)?koerper(e,t):null
  if(p){
   ausrichten(r,e,p,t,fall)
   if(r.lamp)r.lamp.visible=false

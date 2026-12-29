@@ -103,7 +103,7 @@ window.impactCamera={
    loose:visible('Lose Teile · armR'),drop:!!e.drop,burn:e.burn?.anchor||!!e.burn,
    spuren:e.impact?.spuren?.map(a=>a.zone)||[],stufe:e.impact?.last?.kopfStufe,
    russ:e.russ?.stufe,glut:e.glow?.until>s.t,flamme:e.glow?.bisFlamme>s.t,
-   lache:!!e.impact?.lache,kills:s.stats.kills,
+   detail:e.impact?.last?.detail,tropfen:s.faehrte51?.length||0,lache:!!e.impact?.lache,kills:s.stats.kills,
    gore:options.gore,low:options.low,shots:s.stats.shots,events:probeEvents.splice(0),
    marks:Object.keys(s.damage||{}),yaw:e.yaw,gun:s.w.slots[s.w.slot]?.id}
   return {state,image:renderer.domElement.toDataURL('image/jpeg',.90)}

@@ -96,11 +96,15 @@ def serie(page, mobile, kind, folder, baseline, check):
         page.evaluate('impactCamera.tick(25)')
         feuer()
         q=bild('2-brust',6)
-        for name,mode in [('3-reduziert','reduced'),('4-aus','off'),('5-voll','full')]:
+        for name,mode in [('3-reduziert','reduced'),('4-aus','off'),('5-voll','full'),('5b-extrem','extreme')]:
             other=bild(name,gore=mode)
             assert all(q[k]==other[k] for k in ('hp','t','spuren','shots','kills'))
         if check and not baseline:
             assert len(set(q['spuren']))>=2, q
+            assert other['detail'] and other['gore']=='extreme'
+            assert other['spuren']==q['spuren']
+            q=bild('6-tropfen',47)
+            assert q['tropfen']>0,q
     elif kind in ('strahl','glut'):
         if kind=='strahl':
             page.evaluate('impactCamera.halten(38)')
@@ -121,7 +125,7 @@ def serie(page, mobile, kind, folder, baseline, check):
         bild('1-eintritt', 5)
         bild('2-impuls', 13)
         if kind == 'arm' and not baseline:
-            for name, mode in [('3-reduziert','reduced'),('4-aus','off'),('5-voll','full')]:
+            for name, mode in [('3-reduziert','reduced'),('4-aus','off'),('5-voll','full'),('5b-extrem','extreme')]:
                 bild(name, gore=mode)
         bild('6-lage', 95)
         if kind in ('kopf','spreng'):
@@ -206,7 +210,7 @@ def galerie(root):
               'brand':'Brandgeschoss im Fokus', 'spuren':'Spuren an Arm und Brust',
               'spreng':'M82A1 mit Explosivmunition', 'strahl':'Flammenwerfer', 'glut':'Brandgeschoss und Ausglühen'}
     modes = {'desktop':'Desktop · 1152 × 648', 'touch':'Touch-Emulation · 844 × 390 · niedrige Grafikstufe'}
-    labels = {'full':'Voll','reduced':'Reduziert','off':'Aus'}
+    labels = {'extreme':'Extrem','full':'Voll','reduced':'Reduziert','off':'Aus'}
     html = ['<!doctype html><html lang="de"><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             '<title>FEHLDRUCK · Spielkameraproben</title>',

@@ -1,3 +1,4 @@
+import {hilfepose} from './hilfe-pose.js'
 import {karte} from './swiss-karte.js'
 import {ruhestand,aufrichten} from './gang.js'
 import {gangPose,bein} from './gang-gelenke.js'
@@ -937,18 +938,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   }
   if(pull){
    const dx=Math.cos(patient.yaw)*.247,dz=Math.sin(patient.yaw)*.247
-   const pflege=e.behandlung!=null
-   for(const limb of limbs){
-    if(pflege){
-     // Der linke Oberarm liegt in der zurückgelehnten Haltung hinter
-     // der Körpermitte. Eine Hand stützt, die andere wickelt den Verband.
-     const winkel=(t-e.behandlung)*11,wickeln=limb.side>0
-     const seit=.306+(wickeln?.073*Math.cos(winkel):0),vor=wickeln?-.16:-.235
-     reach(r,limb,patient.x-seit*Math.cos(patient.yaw)+vor*Math.sin(patient.yaw),
-      patient.y+(wickeln?.936+.063*Math.sin(winkel):.87),
-      patient.z-seit*Math.sin(patient.yaw)-vor*Math.cos(patient.yaw),pull)
-    }else reach(r,limb,patient.x+limb.side*dx,patient.y+1.04,patient.z+limb.side*dz,pull)
-   }
+   for(const limb of limbs)reach(r,limb,patient.x+limb.side*dx,patient.y+1.04,patient.z+limb.side*dz,pull)
   }
   if(e.flashUntil>t&&!e.shield){
    const guard=smooth((e.flashUntil-t)/.31)
@@ -1112,10 +1102,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  }
  if(r.helm&&!e.parts?.helmet)helmflug(r,e,t,s,optionen)
  trefferPose(r,e,s,t,optionen,fall)
- if(r.extra&&e.verbandAt!=null&&t>=e.verbandAt){
-  const verband=r.extra('Druckverband',r.limbs[1].arm,'Verband')
-  verband.position.set(0,-.166,0)
- }
+ hilfepose(r,e,s,t,optionen,reach)
  if(gang)gehpose(r,e,gang)
 }
 function cat(scene,images){
@@ -1391,7 +1378,7 @@ export function cast(scene,images,s,stage=scene){
     r.second.loot.name='Abgelegte Seitenwaffe'
     floorWeapon(r.second,e,p,t,s.w,e.sideDrop)
    }else if(r.second)r.second.loot.visible=false
-   r.root.visible=!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
+   r.root.visible=!options.versteckt51?.has(e)&&!e.drillAbsent&&!e.escaped&&deployed(s,e)&&(!e.verschüttet||s.mode==='crane'&&s.kranZeit-e.quetschZeit<.114)
    // Im einzelnen Kampagnenbild ausserhalb des Sichtkegels keine
    // Uniformen und Arme nachführen. Der Welttakt berechnet dort weiter
    // beide Stützpunkte. Lampenkegel und lose Teile können ins Bild ragen.

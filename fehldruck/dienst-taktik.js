@@ -1,3 +1,4 @@
+import {findeSpur} from './faehrte51.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {haende,gehfaehig} from './impact-pose.js'
 import {detach,reserved} from './dienst-wege.js'
@@ -204,14 +205,21 @@ export function investigateTrace(s,e,a,emit,investigate){
  function seen(at,tol){
   return Math.abs(at.y-e.y)<2.65&&Math.abs(angle(face(e,at)-e.yaw))<1.47&&clear(s,a,at,tol)&&smokeFree(s,a,at)
  }
- for(const q of s.enemies){
-  const b=q.stain
-  if(!b||b.found||q===e||t-b.at>(tracker?16:10)||dist(e,b)>(tracker?12:8)||!seen(b,.06))continue
+ function melden(b){
   b.found=true;investigate(s,e,b)
   if(tracker){e.heardUntil=t+3.1;callGuard(e,'Spur am Boden!',emit)}
   report(s,e,emit,'evidence',tracker?null:'evidence',{evidence:'stain'})
   return true
  }
+ for(const q of s.enemies){
+  if(q===e||q.drillAbsent||q.escaped)continue
+  const l=q.impact?.lache
+  if(l&&!l.found&&t-l.at<(tracker?31:21)*(l.nass??1)&&dist(e,l)<(tracker?12:8)&&seen({...l,y:l.y+.04},.06))return melden(l)
+  const b=q.stain
+  if(b&&!b.found&&t-b.at<=(tracker?16:10)&&dist(e,b)<=(tracker?12:8)&&seen(b,.06))return melden(b)
+ }
+ const spur=findeSpur(s,e,tracker,seen)
+ if(spur)return melden(spur)
  const sample=recentDamage(s,e)
  if(sample&&seen(sample,.22)){
   s.flags['seen_'+sample.id]=true

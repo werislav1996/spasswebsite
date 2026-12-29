@@ -1,4 +1,6 @@
 import {flugmodelle136} from './arms-flug136.js'
+import {fallProfil} from './dienst-sturz.js'
+import {sicht51,dauer51} from './anzeige-spuren.js'
 import {waermeVisier,nachtVisier} from './swiss-waerme.js'
 import {sensor} from './spezial120.js'
 import {werkhofStart} from './werkhof.js'
@@ -68,9 +70,17 @@ const $=id=>document.getElementById(id),T=globalThis.THREE
 const optionKey='nassfutter.fehldruck.options.v1'
 const options={
  bulletTime:true,quality:'auto',master:.82,music:.62,effects:.91,dialog:1,sensitivity:1,aimSensitivity:1,fov:67,dive:'sprint',impulse:.5,assist:.5,
- phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',strip:'full'
+ phoneMix:matchMedia('(pointer:coarse)').matches,autoAmmo:true,autoCare:true,invert:false,motion:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:false,gore:'full',
+ blutmenge:1,spurdauer:.5,physik:'auto',koerper:'auto',schmerz:1,blutverlust:false,strip:'full'
 }
-const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',autoCare:'Swissman · Verbände und Schutzplatten automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',strip:'Kontaktstreifen'}
+const wahl51={
+ gore:[['off','Aus'],['reduced','Reduziert'],['full','Voll'],['extreme','Extrem']],
+ physik:[['auto','Automatisch'],['voll','Voll'],['einfach','Einfach']],
+ koerper:[['auto','Automatisch'],['6','6'],['12','12'],['alle','Alle']]
+}
+const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',autoCare:'Swissman · Verbände und Schutzplatten automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',
+ blutmenge:'Blutmenge',spurdauer:'Spurdauer',physik:'Körperphysik',koerper:'Sichtbare Gefallene',
+ schmerz:'Schmerzlaute',blutverlust:'Blutverlust bei Gegnern (bis 1 LP)',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
  let data={}
  try{data=JSON.parse(localStorage.getItem(optionKey))||{}}catch{}
@@ -78,8 +88,8 @@ function preferences(audio,qualityChanged){
   const row=document.createElement('label'),el=document.createElement(typeof v==='string'?'select':'input')
   row.textContent=captions[key];row.append(el);el.id=key==='strip'?'pref-strip':key;$('prefs').append(row)
   if(typeof v==='string'){
-   const entries=key==='dive'?[['sprint','Sprint + Sprung'],['taste','Auch seitlich + J'],['off','Aus']]:key==='quality'?[['auto','Automatisch'],['ultra','Ultra']]:
-    [['full','Voll'],key==='strip'?['compact','Kompakt']:['reduced','Reduziert'],['off','Aus']]
+   const entries=wahl51[key]??(key==='dive'?[['sprint','Sprint + Sprung'],['taste','Auch seitlich + J'],['off','Aus']]:key==='quality'?[['auto','Automatisch'],['ultra','Ultra']]:
+    [['full','Voll'],key==='strip'?['compact','Kompakt']:['reduced','Reduziert'],['off','Aus']])
    for(const [id,name] of entries)el.add(new Option(name,id))
    el.value=data[key]??v;if(!el.value)el.value=v
   }else if(typeof v==='number'){
@@ -89,6 +99,8 @@ function preferences(audio,qualityChanged){
    el.value=Number.isFinite(data[key])?data[key]:v
   }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
   function read(){if(key==='fov')row.firstChild.textContent='Sichtfeld '+el.value+'°'
+   if(key==='schmerz'||key==='blutmenge')row.firstChild.textContent=captions[key]+' '+Math.round(el.value*100)+' %'
+   if(key==='spurdauer')row.firstChild.textContent=captions[key]+' '+dauer51({spurdauer:+el.value})+' s'
    options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
   read()
   el.oninput=()=>{read();if(key==='quality')qualityChanged();else audio.set(options);try{localStorage.setItem(optionKey,JSON.stringify(options,Object.keys(captions)))}catch{}}
@@ -472,6 +484,7 @@ async function boot(){
   else if(e.type==='raupenschuss')audio.shot(e.id,false,e.pos,s.t)
   else if(e.type==='hostile')audio.shot(e.id,false,e.pos,e.time??s.t,null,e.alt,e.attacker)
   else if(e.type==='motif')audio.motif(e.name)
+  else if(e.type==='nachstoss')audio.play('nachstoss',e.at,e)
   else if(e.type==='sound')audio.play(e.name,e.pos,e.detail)
   else if(e.type==='focusStart'){strip.reset();audio.play('focusStart')}
   else if(e.type==='kill'&&!s.hof&&!s.sw?.seat&&!amPult(s))strip.start(s,e,options)
@@ -558,6 +571,7 @@ async function boot(){
   if(hof?.root.visible)hof.update(s,options)
   else if(!west&&!edition){world.update(s,delta,options);papers(s);night(s,options)}
   pickups.update(s,delta)
+  options.versteckt51=sicht51(s,options)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
   const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera,fx.auswurfOffen()):null
   fx.update(s,delta,options,outlet,clamp(lag/dt),arms.austritt,arms.auswurf)
@@ -614,6 +628,7 @@ async function boot(){
   const delta=clamp(elapsedMs*.001,0,.1)
   if(s.mode==='title'){if(!$('bench')?.open&&!$('einsatzplan').open){s.t+=delta;render(delta)}return}
   options.mobile=controls.mobile()
+  fallProfil(s,options)
   const worldBefore=s.t
   const ungedeckelt=lag+Math.max(0,elapsedMs*.001)
   lag=Math.min(lag+delta,.1)
@@ -626,6 +641,8 @@ async function boot(){
    if(s.sw?.n===2&&!s.sw.evidence)klotenBlick(s,projektion,innerWidth/innerHeight,options.fov,lag-dt<dt-1e-8)
    if(s.hof)input.hofDt=hofDt
    const luft=s.hof?.luft
+   if(options.blutverlust)s.blutverlust51=true
+   else if(s.blutverlust51)delete s.blutverlust51
    step(s,input,dt,emit);controls.applied(s,input);lag-=dt
    if(luft&&!s.hof.luft){controls.flush();pad.freeze();resetTrigger(s.w);previous=null}
    if(mode==='play'||s.t!==time)previous=before
