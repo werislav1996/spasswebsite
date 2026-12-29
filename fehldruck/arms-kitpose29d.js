@@ -110,6 +110,7 @@ export function kitPose(a,g,v,impulse,einholZeit){
  else if(q.kitAnzeige)anzeige29h(a,g,v,pruefen,vorzeigen,impulse)
  else anzeige29e(a,g,v,pruefen,vorzeigen,impulse)
  q.anzeige32b?.(g,v)
+ v.impulse=impulse
  q.detail32?.(g,v,pruefen,vorzeigen,einholZeit)
 }
 

@@ -18,6 +18,8 @@ Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **A
 
 [**Werkstatt 3.3 · SD-Läufe, 32 neue Zuführungen und Zubehör für alle 112 Modelle**](WAFFEN-UPDATE-3.3.md)
 
+[**Waffen-Update 3.2c · 27 bewegliche Kit-II-Teile und Sonderproben für Pistolen, Revolver und MPs**](WAFFEN-UPDATE-3.2c.md)
+
 [**Waffen-Update 3.2b · Zwei Kits und eine Sonderprobe für jedes der zwölf neuen Modelle**](WAFFEN-UPDATE-3.2b.md)
 
 [**Waffen-Update 3.2a · Waffenklassen für alle 112 Modelle, acht freie Umbauten und 16 Kit-II-Erweiterungen**](WAFFEN-UPDATE-3.2a.md)

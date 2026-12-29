@@ -1,4 +1,4 @@
-"""Stereo-Hörprobe der Kits. Optional --29e, --29fgh, --32a oder --32b, WAV-Datei und --zeiten DATEI angeben."""
+"""Stereo-Hörprobe der Kits. Optional --29e, --29fgh, --32a, --32b oder --32c, WAV-Datei und --zeiten DATEI angeben."""
 import argparse
 import base64
 import json
@@ -13,8 +13,8 @@ from playwright.sync_api import sync_playwright
 from browser import GAME, Handler
 
 
-def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
-    return page.evaluate("""async ({ausgabe,neu,fgh,details,b:serieB})=>{
+def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False, c=False, einzeln=False):
+    return page.evaluate("""async ({ausgabe,neu,fgh,details,b:serieB,c:serieC,einzeln})=>{
       const {createAudio}=await import('./audio.js')
       const {current,updateWeapons}=await import('./weapons.js')
       const {setRounds}=await import('./munition.js')
@@ -24,6 +24,7 @@ def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
       const {ids29d,ids29e,ids29f,ids29g,ids29h,kitStufe}=await import('./werkstatt-kits.js')
       const {ids32a,frei32,hatDetail}=await import('./werkstatt-32a.js')
       const {ids32b}=await import('./werkstatt-32b.js')
+      const {ids32c}=await import('./werkstatt-32c.js')
       const {sonderproben}=await import('./werkstatt-sonderprobe.js')
       const ok=(test,grund)=>{if(!test)throw Error(grund)}
       const hz=32000,plan=new Map(),namen=new WeakMap(),quellen=[],schuesse=[],modelle=new Set()
@@ -42,11 +43,11 @@ def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
         if(!plan.has(n))plan.set(n,[])
         plan.get(n).push(fn)
       }
-      function film(id,ab,art='shot',stufe='kittaktik',wechsel='leer'){
+      function film(id,ab,art='shot',stufe='kittaktik',wechsel='leer',tempo=1,vorschuss=false){
         const p=entwurf(id,null,stufe)
-        if(!details&&stufe==='kittaktik'&&hatDetail(id))p.config.detail='standard'
+        if(stufe==='kittaktik'&&(!details&&hatDetail(id)||!serieC&&ids32c.includes(id)))p.config.detail='standard'
         const g=current(schiessstand(id,{[id]:p}).w)
-        if(art==='shot')modelle.add(id)
+        if(art==='shot'||einzeln)modelle.add(id)
         if(!details&&id==='garand')setRounds(g,['normal'])
         const f=vorfuehrung(g,p,art,details&&id==='garand'&&art==='shot'?'letzte':wechsel)
         const muster=art==='under'?{...g,under:{...g.under,active:true}}:g
@@ -56,7 +57,7 @@ def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
           audio.waffenton(e,undefined,muster)
           if(e.type!=='shot'||id==='flamer'&&audio.stats().ownShots===vorher)return
           const q=audio.stats().lastShot
-          const prefix=details?'32a_'+id+'_':'29d_'+id+'_'+kitStufe(g)+'_'
+          const prefix=serieC?'32c_'+id+'_plus_':details?'32a_'+id+'_':'29d_'+id+'_'+kitStufe(g)+'_'
           ok(q.name.startsWith(prefix),id+' ohne Wunschklang: '+q.name)
           if(art==='under')ok(!e.silencer&&q.name.includes(e.id),id+' falsches Modul')
           schuesse.push({...q,id,hand:e.hand})
@@ -71,15 +72,15 @@ def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
             else ok(audio.stats().flame===Number.isFinite(s.w.ignite),'Brenner')
           })
           bei(ab+f.dauer,()=>audio.probeton(null))
-        }else if(art==='inspect'||art==='install'||details&&['rivet','harpoon'].includes(id)){
+        }else if(serieC&&art==='shot'&&!vorschuss||art==='inspect'||art==='install'||details&&['rivet','harpoon'].includes(id)){
           // Der Riegel und der erste Gehäusekontakt folgen wie im Player den Posen.
-          for(let dt=0;dt<f.dauer;dt+=details?.01:.04)bei(ab+dt,()=>{
+          for(let dt=0;dt<f.dauer;dt+=serieC?1/120:details?.01:.04)bei(ab+dt/tempo,()=>{
             const s=f.zeige(dt,ton)
             audio.probeton(s)
           })
-          bei(ab+f.dauer,()=>audio.probeton(null))
+          bei(ab+f.dauer/tempo,()=>audio.probeton(null))
         }else{
-          const marke=e=>{if(e.type==='shot'||e.type==='mechanic')bei(ab+e.time-4,()=>ton(e))}
+          const marke=e=>{if(e.type==='shot'||e.type==='mechanic')bei(ab+(e.time-4)/tempo,()=>ton(e))}
           const s=f.zeige(f.dauer,marke)
           if(g.akimbo&&id==='w1887'&&art==='shot'){
             for(let j=0;j<122;j++){
@@ -88,11 +89,26 @@ def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
             }
           }
         }
-        return f.dauer
+        return f.dauer/tempo
       }
-      const zeiten={}
+      const zeiten={},spuren={}
       let t
-      if(serieB){
+      if(serieC){
+        t=.06
+        for(const id of ids32c){
+          zeiten[id]=Math.round((t-.06)*1000)/1000
+          const [probe]=sonderproben({id,...entwurf(id,null,'kittaktik').config})
+          if(!einzeln&&probe.art!=='shot'){
+            film(id,t,'shot','kittaktik','leer',1,true)
+            t+=1.05
+          }
+          // Die Einzelspuren beginnen mit Bild null. Die Ereignisse folgen
+          // der Zeitlupe, die einzelnen Aufnahmen behalten ihre Tonhöhe.
+          const dauer=film(id,t,probe.art,'kittaktik',probe.wechsel,einzeln?probe.tempo:1)
+          spuren[id]=[Math.round(hz*t),Math.round(hz*dauer)]
+          t+=dauer+(einzeln?.6:.21)
+        }
+      }else if(serieB){
         t=.06
         for(const id of ids32b){
           zeiten[id]=Math.round((t-.06)*1000)/1000
@@ -184,13 +200,37 @@ def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
       }
       const b=await fertig,stats=audio.stats()
       ok(stats.room==='werkstatt'&&!stats.dropped&&!stats.loops,'Raum und Stimmen')
-      ok(modelle.size===(serieB?12:details?24:fgh?47:neu?18:35)&&stats.ownShots===schuesse.length,'Modell- oder Schusszahl')
+      ok(modelle.size===(serieC?27:serieB?12:details?24:fgh?47:neu?18:35)&&stats.ownShots===schuesse.length,'Modell- oder Schusszahl')
       const einmal=key=>{
         const treffer=quellen.filter(a=>a.key===key)
         ok(treffer.length===1,key+' × '+treffer.length)
         return treffer[0].t
       }
-      if(serieB){
+      if(serieC){
+        for(const id of ids32c){
+          if(!einzeln)ok(schuesse.some(q=>q.id===id),id+' fehlt')
+          const prefix='32c_'+id+'_plus_'
+          ok(quellen.some(q=>q.key?.startsWith(prefix)&&!q.key.startsWith(prefix+'29d_')),id+' ohne Handgriff')
+        }
+        const schlitten={pistol:.079,eagle:.172,m92:.077,p210:.092,thompson:.079,mac10:.045}
+        for(const [id,dauer] of Object.entries(schlitten)){
+          const [probe]=sonderproben({id,...entwurf(id,null,'kittaktik').config})
+          const tempo=einzeln?(probe.tempo??1):1
+          const ab=schuesse.find(q=>q.id===id).at
+          const nach=einmal('32c_'+id+'_plus_anschlag')
+          ok(Math.abs((nach-ab)*tempo-dauer)<.015,id+' Anschlag ausser Takt')
+        }
+        for(const id of ['mp9','b93'])
+          ok(einmal('32c_'+id+'_plus_vor')<einmal('32c_'+id+'_plus_zurueck'),id+' Reihenfolge')
+        einmal('32c_mp_plus_vor')
+        einmal('32c_mp7_plus_vor')
+        einmal('32c_fmg9_plus_zurueck')
+        ok(quellen.filter(q=>q.key==='32c_vector_plus_anschlag').length===2,'Vector-Schlitten')
+        ok(schuesse.filter(q=>q.id==='vector').length===2,'Vector-Doppelstoss')
+        ok(schuesse.filter(q=>q.id==='b93').length===3,'93R-Salve')
+        ok(schuesse.filter(q=>q.id==='g18').length===4,'G18-Feuerstoss')
+        ok(quellen.filter(q=>q.key?.startsWith('32c_sw500_plus_shell_')).length===1,'Schnelllader')
+      }else if(serieB){
         for(const id of ids32b)for(const stufe of [1,2]){
           const prefix='29d_'+id+'_'+stufe+'_'
           ok(schuesse.filter(q=>q.name.startsWith(prefix)).length===1,prefix)
@@ -264,8 +304,15 @@ def probe(page, ausgabe, neu=False, fgh=False, details=False, b=False):
         const raw=new Uint8Array(pcm.buffer)
         for(let i=0;i<raw.length;i+=16384)bytes+=String.fromCharCode(...raw.subarray(i,i+16384))
       }
-      return {hz,peak,zeiten,sek:b.duration,schuesse:stats.ownShots,pcm:btoa(bytes)}
-    }""", dict(ausgabe=bool(ausgabe),neu=neu,fgh=fgh,details=details,b=b))
+      if(serieC)for(const [id,[ab,n]] of Object.entries(spuren)){
+        let l=0,r=0,d=0
+        for(let j=ab;j<ab+n;j++){
+          l+=links[j]**2;r+=rechts[j]**2;d+=(links[j]-rechts[j])**2
+        }
+        ok(l>.02&&r>.02&&d>.001,id+' Spur stumm oder mono')
+      }
+      return {hz,peak,zeiten,spuren,sek:b.duration,schuesse:stats.ownShots,pcm:btoa(bytes)}
+    }""", dict(ausgabe=bool(ausgabe),neu=neu,fgh=fgh,details=details,b=b,c=c,einzeln=einzeln))
 
 
 if __name__ == '__main__':
@@ -275,21 +322,32 @@ if __name__ == '__main__':
     auswahl.add_argument('--29fgh', action='store_true', dest='fgh')
     auswahl.add_argument('--32a', action='store_true', dest='details')
     auswahl.add_argument('--32b', action='store_true', dest='serieB')
+    auswahl.add_argument('--32c', action='store_true', dest='serieC')
+    parser.add_argument('--clips', type=Path, help='Sonderproben als einzelne WAVs in Werkstattgeschwindigkeit')
     parser.add_argument('ausgabe', nargs='?')
     parser.add_argument('--zeiten', type=Path)
     args = parser.parse_args()
-    if args.zeiten and not (args.fgh or args.details or args.serieB):
-        parser.error('--zeiten braucht --29fgh, --32a oder --32b')
+    if args.clips and (not args.serieC or args.ausgabe or args.zeiten):
+        parser.error('--clips erfordert --32c ohne Gesamtdatei oder --zeiten')
+    if args.zeiten and not (args.fgh or args.details or args.serieB or args.serieC):
+        parser.error('--zeiten braucht --29fgh, --32a, --32b oder --32c')
     ausgabe = args.ausgabe
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'))
         page = browser.new_page()
         page.goto(f'http://127.0.0.1:{host.server_port}/fehldruck/WAFFENWERKSTATT-2.9.md')
-        data = probe(page, ausgabe, args.neu, args.fgh, args.details, args.serieB)
+        data = probe(page, ausgabe or args.clips, args.neu, args.fgh, args.details, args.serieB, args.serieC, bool(args.clips))
+        if args.clips:
+            args.clips.mkdir(parents=True, exist_ok=True)
+            pcm = base64.b64decode(data['pcm'])
+            for name, (ab, n) in data['spuren'].items():
+                with wave.open(str(args.clips / (name + '.wav')), 'wb') as datei:
+                    datei.setparams((2, 2, data['hz'], 0, 'NONE', ''))
+                    datei.writeframes(pcm[4 * ab:4 * (ab + n)])
         if args.zeiten:
             args.zeiten.write_text(json.dumps(data['zeiten'], indent=2) + '\n', encoding='utf-8')
-        gruppe = '12 Modelle, 3.2b' if args.serieB else '24 Modelle, 3.2a' if args.details else '47 Kits, 2.9f–h' if args.fgh else '18 Kits, 2.9e' if args.neu else '35 Kits, 2.9d'
+        gruppe = '27 Modelle, 3.2c' if args.serieC else '12 Modelle, 3.2b' if args.serieB else '24 Modelle, 3.2a' if args.details else '47 Kits, 2.9f–h' if args.fgh else '18 Kits, 2.9e' if args.neu else '35 Kits, 2.9d'
         print(data['schuesse'], 'Impulse,', gruppe, 'Stereo,',
               round(data['sek'], 2), 's, Spitze', round(data['peak'], 3))
         if ausgabe:

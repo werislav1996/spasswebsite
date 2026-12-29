@@ -61,7 +61,7 @@ const f={
   {optic:'hybrid',schaft:'fold',support:'angled',magazine:'twin',vorderschaft:'steg',muzzle:'suppressor',load:'slug'})
 }
 const g={
- pistol:licht('Sportbrücke','Die P226 erhält Matchmunition und einen eigenen Rahmen für die Optik. Der Schlitten bewegt sich darunter.',
+ pistol:licht('Sportbrücke','Kit I kombiniert die Sportbrücke mit Matchmunition, Kit II mit Unterschallmunition und Dämpfer.',
   {optic:'reflex',slide:'match',load:'match'},
   {optic:'holo',slide:'tactical',magazine:'long',muzzle:'suppressor',load:'subsonic'}),
  compact:licht('Flachfenster','Ein flacher Visierrahmen und eine kompakte Leuchtenfassung halten die Oberseite der P229 frei.',
@@ -96,7 +96,7 @@ const g={
   {optic:'hybrid',support:'kurz',magazine:'extra',muzzle:'suppressor',vorderschaft:'steg'}),
  fmg9:licht('Faltfenster','Das Visierfenster der Faltschale bewegt sich beim Prüfen mit dem Gehäuse.',
   {optic:'reflex',schaft:'fold',magazine:'long'},
-  {optic:'holo',schaft:'fold',muzzle:'suppressor',magazine:'stick'}),
+  {optic:'holo',schaft:'fold',muzzle:'standard',magazine:'standard'}),
  mp9:licht('MP9-N','Ein schmaler Bügel und zwei unterschiedliche Frontgriffe ergänzen die kompakte Klappstütze.',
   {optic:'reflex',support:'angled',magazine:'long'},
   {optic:'hybrid',support:'kurz',vorderschaft:'steg',muzzle:'suppressor',magazine:'stick'}),

@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {decodeProfiles} from '../werkstatt-profil.js'
 import {restore} from '../save.js'
+import {ids32c} from '../werkstatt-32c.js'
 import {neueSorte33} from '../munition.js'
 import {alle112} from './arsenal112-liste.mjs'
 const quelle=process.argv[2]?pathToFileURL(resolve(process.argv[2])+'/'):new URL('../',import.meta.url)
@@ -13,11 +14,17 @@ const {fitsSlot}=await import(new URL('ausruestung.js',quelle))
 const {entwurf}=await import(new URL('werkstatt-vorschlag.js',quelle))
 const {makeGun,commitConfig,updateWeapons}=await import(new URL('weapons.js',quelle))
 const alt=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='zubehoer'||k==='beschlag'?undefined:v))
+// Vor 3.2c hatten diese Modelle kein Detailfeld. Alte Entwürfe
+// behalten die Standardausführung auch mitten im Kit-Wechsel.
+function erwarteDetail(id,c){
+ if(c&&ids32c.includes(id)&&!Object.hasOwn(c,'detail'))c.detail='standard'
+}
 let profile=0,staende=0
 for(const id of alle112){
  for(const stufe of ['serie',false,true,'frei','kitmodern','kittaktik']){
   const p=entwurf(id,null,stufe)
   const eingang=alt({version:9,mods:{[id]:p}}),soll=structuredClone(eingang.mods)
+  erwarteDetail(id,soll[id].config)
   Object.assign(soll[id].config,{zubehoer:'none',beschlag:'none'})
   assert.deepEqual(decodeProfiles(eingang),soll,id+' '+stufe)
   assert.deepEqual(eingang,alt(eingang))
@@ -40,6 +47,9 @@ for(const id of alle112){
   }
   const vorher=alt(s),nachher=restore(JSON.stringify(vorher),s.op)
   assert(nachher,id+' '+phase)
+  for(const g of vorher.w.slots)erwarteDetail(g.id,g)
+  erwarteDetail(id,vorher.w.mods[id].config)
+  for(const c of [vorher.w.install?.before,vorher.w.install?.after])erwarteDetail(id,c)
   // Von 3.2b kommt bei sieben Modellen genau ein leeres Reservefach
   // hinzu. Auch der Munitionsstand vor dem Einrasten muss dazu passen.
   const sorte=neueSorte33(id),g=vorher.w.slots[w.slot]

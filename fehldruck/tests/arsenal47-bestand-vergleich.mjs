@@ -16,7 +16,9 @@ export function aktuell(id,g,variant){
   silencer?'suppressor':'standard'
  const carrier=id==='shield'&&g.schaft==='strap'?'strap':'factory'
  if(id==='shield')alt.schaft='none'
- if('carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon'.split(' ').includes(id))alt.detail='standard'
+ if(('carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon '+
+  'pistol compact eagle g18 b93 c96 p08 vp9 m92 p210 revolver sw500 saa rhino '+
+  'mp mp5 uzi p90 vector mp7 bizon fmg9 mp9 ppsh thompson mac10 vz61').split(' ').includes(id))alt.detail='standard'
  if(g.id)alt.silencer=muzzle==='suppressor'
  if(id==='gatling'&&typeof g.barrel==='number')alt.rotorIndex=g.barrel
  const neu={...alt,zubehoer:'none',beschlag:'none',laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}

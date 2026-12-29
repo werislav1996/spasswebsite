@@ -59,6 +59,22 @@ def pruefen(browser, url, mobil):
         p.select_option(teil('barrel'), 'standard')
         assert p.is_enabled(teil('muzzle')) and profil()['muzzle'] == 'standard'
         p.fill('#benchSearch', '')
+        # Die 3.2c-Nahaufnahme und die drei 3.3-Hörproben teilen sich die Leiste.
+        p.fill('#benchSearch', '3.2c SD')
+        p.select_option('#benchGun', 'mp5')
+        klick('[data-kit=kittaktik]')
+        assert p.input_value(teil('detail')) == 'plus'
+        p.select_option(teil('barrel'), 'sd')
+        assert p.locator('#benchProben button').count() == 4
+        assert 'HK-Slap' in p.text_content('#benchProben')
+        klick('#benchProben button:first-child')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'detail'
+        klick('#benchProben button:last-child')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'hand'
+        klick('[data-clip=model]')
+        klick('#benchVorschau')
+        assert profil() == {**vorher, 'barrel': 'standard', 'muzzle': 'standard'}
+        p.fill('#benchSearch', '')
         p.select_option('#benchGun', 'cop357')
         option = p.locator(teil('muzzle')+' option[value=suppressor]')
         assert option.evaluate('o=>o.disabled'), option.evaluate('o=>o.parentElement.outerHTML')

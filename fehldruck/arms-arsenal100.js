@@ -105,6 +105,9 @@ export function magazin100(p,a,n,witness,k){
   bevel(f,iron,0,r,0,41,52,50,5)
   trommel(f,r,62,12)
   top.position.y=r+25;patrone(top,5,30)
+  // Am gewölbten Rand der PPSh trägt eine flache Lasche die
+  // Sortenmarke am unteren Ende des Fensters, auch am Ersatzmagazin.
+  if(id==='ppsh')box(f,iron,-r,-19,0,10,18,23)
   anzeige(-r-1,28,0,56,26,9)
   return [-r,-r-17,15]
  }

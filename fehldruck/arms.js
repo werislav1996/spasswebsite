@@ -828,7 +828,8 @@ function mount(rig,s,a,view){
     for(const e of w.events)if(e.id===id&&e.type==='case')anim.kanalStand++;
   }
   if(a.limbs)anim.drawTime=drawTime;
-  if(id==='lemat'&&w.mode)anim.umschalten=ramp(t-w.mode.start,0,w.mode.duration);
+  if(s.probenStart!=null)anim.zeit32c=t-s.probenStart;
+  if((id==='lemat'||id==='g18')&&w.mode)anim.umschalten=ramp(t-w.mode.start,0,w.mode.duration);
   const work=workPose(a,g,w,t,anim);
   if(work)toolPose(a,g,w,t,work);
   ausgabePose(a,g,w,t,anim);
@@ -1019,7 +1020,7 @@ function mount(rig,s,a,view){
   if(!dual||partner)serienHand(a,g,anim,off,track);
   if(a.neu&&(!dual||partner)&&!reload?.fromCase)hand63(a,g,anim,main,off,track);
   unterHand(a,g,anim,main,off,track);
-  if(a.mp29&&(ist29a(g.gehaeuse)||a.id==='mp7'&&a.rahmenAktiv?.userData.kit))handMP29(a,g,anim,main,off,track);
+  if(a.mp29&&(ist29a(g.gehaeuse)||(a.id==='mp7'||a.id==='fmg9')&&a.rahmenAktiv?.userData.kit))handMP29(a,g,anim,main,off,track);
   kitHand(a,g,anim,main,off,track);
   if(anim.freiKontakt)handFrei32(a,anim,main,off,track);
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);

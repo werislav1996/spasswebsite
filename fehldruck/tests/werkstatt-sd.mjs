@@ -116,5 +116,5 @@ for(const id of modelle){
 }
 for(const [id,v] of [['mp','kurz'],['mp','kurier'],['pistol','match'],['carbine','sturm']])
  for(const barrel of Object.keys(sdProfile))assert(!validConfig({id},v,{...config({id},v),barrel}))
-assert.deepEqual([ids.length,profile,gesperrt,paare],[78,166,282,18])
+assert.deepEqual([ids.length,profile,gesperrt,paare],[78,166,120*4-166,18])
 console.log({modelle:ids.length,profile,gesperrt,staende,schuesse,paare})
