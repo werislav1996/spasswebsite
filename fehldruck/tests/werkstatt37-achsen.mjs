@@ -18,7 +18,9 @@ const rig=createArms({vorladen:false}),okular=rig.scene.getObjectByName('Okular'
 const renderer={domElement:{width:1280,height:720},compile(){},clearDepth(){},render(){}}
 const fehler=[]
 let lauf=0,glas=0,zoom=0,licht=0
-for(const id of modelle){
+const auswahl=process.argv.length>2?process.argv.slice(2):modelle
+for(const id of auswahl){
+ assert(modelle.includes(id),id)
  const w=createWeapons(),g=w.slots[0]=makeGun(id)
  const s={practice:true,t:5,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100},w}
  const optionen=(c,k)=>groups({id,...c}).find(r=>r.key===k)?.options.map(o=>o.value)??[c[k]]
@@ -94,7 +96,10 @@ for(const id of modelle){
   }
  }
 }
-console.log({modelle:modelle.length,lauf,glas,zoom,licht,fehler:fehler.length})
-assert(licht>2000)
-assert(lauf>=240&&glas>100&&zoom>0)
+console.log({modelle:auswahl.length,lauf,glas,zoom,licht,fehler:fehler.length})
+if(auswahl===modelle){
+ assert(licht>4500)
+ assert(lauf>=4000&&glas>900&&zoom>400)
+}
+for(const gruppe of new Set(fehler.map(r=>[r[0],r[1],...r.slice(-3)].join(' / '))))console.error(gruppe)
 assert.deepEqual(fehler.slice(0,20),[])

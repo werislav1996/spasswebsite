@@ -23,7 +23,7 @@ Die neun zusätzlichen Gehäuse sind einzeln im Feld **Gehäuse** wählbar. Du k
 | XM25 CDTE | Gitterbrücke, kurzer oder langer Lauf, transparentes Vierermagazin |
 | AWM | Freischwinger mit offenen Spangen |
 | CheyTac M200 Intervention | Leiterchassis, Stummelschaft und 14er-Trommel |
-| G28 und GL06 Billard | Blockchassis bzw. Kurzblock mit zurückgesetztem Lauf |
+| G28 und GL06 Billard | Blockchassis bzw. Kurzblock mit zurückgesetztem Lauf. Beim G28 sitzt das Licht an der verkürzten Schiene. |
 | M14 EBR und Dragunov SVD | Bullpup mit Brückenschaft bzw. Lochschaft, Magazin und Auswurf hinter dem Griff. Bei der SVD passt die 36er-Doppeltrommel dazu. |
 | Tomahawk und Pistole | Gabel- oder Keilkopf mit Kurzholm oder Langstiel |
 | Browning M2 | Tellerlafette und 75er-Gurttrommel |

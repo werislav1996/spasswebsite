@@ -30,6 +30,8 @@ const faelle=[
  ['fern',{gehaeuse:'freisteg46',magazine:'drum',support:'bipod'}],
  ['svd',{gehaeuse:'heck46',barrel:'short',magazine:'twin',schaft:'none',grip:'steep'},36],
  ['m14ebr',{gehaeuse:'heck46',barrel:'short',magazine:'twin',grip:'steep',support:'vertical'}],
+ ['m14ebr',{gehaeuse:'heck46',barrel:'short',support:'bipod',laser:'combo'}],
+ ['g28',{gehaeuse:'block46',barrel:'short',support:'bipod',laser:'combo'}],
  ['g28',{gehaeuse:'block46',barrel:'short',support:'bridge',magazine:'twin',grip:'steep',laser:'combo'}],
  ['billard',{gehaeuse:'block46',barrel:'short',grip:'skeleton',extra:'speichen'}],
  ['billard',{gehaeuse:'block46',barrel:'standard',support:'vertical',extra:'block'}],

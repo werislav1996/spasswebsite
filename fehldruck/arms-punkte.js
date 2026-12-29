@@ -139,6 +139,7 @@ function schienenabstand({id,gehaeuse,muzzle,detail,support}){
  if(id==='vss'&&detail==='plus')return gehaeuse==='kittaktik'?55:52
  // Der zusammengelegte Stützfuss liegt vor der unteren Kombileuchte.
  if(id==='mag58'&&support==='bipod')return 52
+ if(support==='bipod'&&(id==='m14ebr'&&gehaeuse==='heck46'||id==='g28'&&gehaeuse==='block46'))return 55
  return 0
 }
 // Am kurzen G28 endet die Modulschiene vor der normalen Aufnahme.
