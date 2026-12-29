@@ -1,5 +1,7 @@
 # FEHLDRUCK · Treffer, Verletzungen und Zerstörung
 
+**[5.1 · Treffer und Rettung](UPDATE-5.1.md)** beschreibt die aktuelle Fassung für das Arsenal mit 138 Modellen. Sie ergänzt die sieben Schadenszonen um 15 genauere Kontaktstellen, die Bergung am Boden und eine eigene Mischung für Schmerzlaute. Die nachfolgenden Messwerte und Aufnahmen dokumentieren frühere Entwicklungsstände.
+
 [Waffen-Update 3.0](WAFFEN-UPDATE-3.0.md) ergänzt 67 Trefferprofile. Die aktuelle Abstimmung für alle 87 Grundmodelle mit direkter Schussbahn steht in [impact-profile.js](impact-profile.js).
 
 Stand der lokalen Abnahme vom 22. Dezember 2026 auf `codex/fehldruck-werksschutz-2112`. Grundlage ist `f87d249` mit allen zwölf SWISSMAN-Missionen. Die vorhandenen Profile für Schaden, Feuerrate, Magazin und Sprengradius bleiben massgebend.

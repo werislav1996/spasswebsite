@@ -178,9 +178,10 @@ function intact(s,q){
    const z=q.ziel136
    if(z!=null&&(!z||!(z.wagen!=null?(s.sw?.konvoi??s.hof?.wagen??[]).some(v=>v.id===z.wagen):
      Number.isInteger(z.id)&&s.enemies[z.id]&&Number.isInteger(z.generation)&&z.generation>=0)))return false
-   // Ohne erfasstes Ziel variiert nur die Höhe. Der horizontale
-   // Abstand von der Abschussgeraden muss auch nach dem Laden null sein.
-   if(z==null&&Math.abs((q.x-q.origin.x)*d.z-(q.z-q.origin.z)*d.x)>.002*Math.hypot(d.x,d.z)+1e-8)return false
+   // Ohne Lenkung variiert nur die Höhe. Ein Täuschkörper kann die
+   // Zielbindung lösen und den Endpunkt seitlich versetzen.
+   const seitlich=a=>Math.abs((a.x-q.origin.x)*d.z-(a.z-q.origin.z)*d.x)>.002*Math.hypot(d.x,d.z)+1e-8
+   if(z==null&&point(q.ende136)&&!seitlich(q.ende136)&&seitlich(q))return false
    return point(q.ende136)&&inside(q.hoehe136,0,18)&&inside(q.weite136,0,200)&&
     Math.abs(Math.hypot(q.vx,q.vy,q.vz)-p.speed)<.01&&Math.abs(start-q.range-age*p.speed)<.15
   }

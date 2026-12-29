@@ -27,7 +27,7 @@ export function releasePair(s,e){
  const a=e.rescuedBy==null?e:s.enemies[e.rescuedBy]
  if(a.assisting==null)return
  const b=s.enemies[a.assisting]
- delete b.rescuedBy;delete a.assisting;delete a.aidGoal;delete a.aidUntil;delete a.behandlung
+ delete b.rescuedBy;delete a.assisting;delete a.aidGoal;delete a.aidUntil;delete a.behandlung;delete a.bodengriff
  a.think=b.think=0;a.route=[];b.route=[]
 }
 const dienst=e=>awake(e)&&!e.schlaf&&!e.wecken&&!e.board&&!e.einsatz&&!e.burn&&!e.ko&&!e.verschüttet
@@ -98,6 +98,8 @@ export function rescue(s,a,dt,emit,order){
   releasePair(s,a);return false
  }
  a.yaw=face(a,b);a.walk=0
+ if(b.impact?.posture==='ground')a.bodengriff=clamp((1.12-d)/.41)
+ else delete a.bodengriff
  if(a.behandlung!=null){
   const blick=gefahrBlick(s,b)
   if(d>1.09||!blick||!geschuetzt(s,blick,a,true)||!geschuetzt(s,blick,b,true)){

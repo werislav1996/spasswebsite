@@ -271,7 +271,24 @@ for(const id of Object.keys(GUNS).filter(id=>!['bar','flamer','dual'].includes(i
   continue
  }
  step(s,{},dt)
- assert.equal(s.stats.shots,1,id)
+ // Im freien Blick hat Chronos keine Zielmarke. Seil und Drohnen
+ // erhalten eigene Zustände, die Doppelpistole feuert beide Läufe.
+ if(id==='chronos'){
+  assert.equal(s.stats.shots,0)
+  assert.equal(g.mag,GUNS[id].cap)
+  assert(!s.projectiles.length&&restore(JSON.stringify(s),s.op))
+  continue
+ }
+ assert.equal(s.stats.shots,id==='af2011'?2:1,id)
+ if(['gaemse','hornisse','murmeltier'].includes(id)){
+  const copy=restore(JSON.stringify(s),s.op)
+  assert(copy&&!s.projectiles.length,id)
+  if(id==='gaemse')assert(copy.w.seil136||g.mag===0)
+  if(id==='hornisse')assert.deepEqual(copy.drohne136,s.drohne136)
+  if(id==='murmeltier')assert.deepEqual(copy.boden138,s.boden138)
+  continue
+ }
+ if(id==='af2011')assert.equal(s.projectiles.length,2)
  const q=s.projectiles[0]
  assert(q&&q.age>0&&q.item===id,id)
  assert.deepEqual(q.setup,config(g))

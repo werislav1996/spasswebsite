@@ -34,6 +34,9 @@ function messen(q,load,n,frueh=false){
  Object.assign(s.p,{x:17,y:0,z:63,eye:1.18,yaw:0,pitch:0})
  Object.assign(e,{x:17,y:0,z:58,hp,vest:0,yaw:0})
  s.enemies=[e]
+ if(id==='murmeltier'){
+  s.p.ground=true;s.w.slot=1;s.w.slots[1]=makeGun(id)
+ }
  let schub=0,welle=0,nachbrand=0,booms=0,zuletzt,treffer=0,takte=0
  const emit=a=>{
   if(a.type==='boom')booms++
@@ -66,14 +69,24 @@ function messen(q,load,n,frueh=false){
  }
  let ab=10
  for(let j=0;j<n;j++){
-  if(j)ab+=j%b.cap===0?b.empty:b.rate
+  if(j)ab+=id==='murmeltier'?(load==='normal'?.11:.85):j%b.cap===0?b.empty:b.rate
   while(s.t+1e-6<ab)tick()
-  // Bei S18, Billard und Sprengwerfer kann das Prüfziel nach zwei Treffern
+  // Bei schweren Direkt- und Sprengtreffern kann das Prüfziel nach zwei Treffern
   // umkippen. Nur die Pose für die identische dritte Trefferzone aufrichten.
-  if(['werfer','s18','billard'].includes(id)&&e.impact?.posture==='fall')delete e.impact
+  if(['werfer','s18','billard','murmeltier'].includes(id)&&e.impact?.posture==='fall')delete e.impact
   const vorher=e.hp
-  shot(s,{...b,id,load,variant:carrier?null:variant,carrier,hand,akimbo:pair,serial:j+1,owner:'player',
+  if(id!=='murmeltier'||!j)shot(s,{...b,id,load,variant:carrier?null:variant,carrier,hand,akimbo:pair,serial:j+1,owner:'player',
    type:'shot',origin:eyes(s.p),yaw:0,pitch:0,spread:0,seed:135,alt:false,zug:1},emit)
+  if(id==='murmeltier'){
+   // Der erste Abzug stellt das Gerät ab. Erst das montierte Modul
+   // erzeugt nach der Absetzzeit den eigentlichen Treffer.
+   const d=s.boden138
+   assert(d&&d.load===load)
+   if(!j){d.zeit=.22;d.bereit=true;d.pitch=.19}
+   const munition=d.vorrat
+   d.feuer=true;tick();d.feuer=false
+   assert.equal(d.vorrat,munition-1)
+  }
   for(let k=0;k<120&&s.projectiles.length;k++)tick()
   assert.equal(s.projectiles.length,0)
   if(e.burn&&!zuletzt)zuletzt=s.t

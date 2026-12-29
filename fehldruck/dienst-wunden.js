@@ -31,6 +31,7 @@ export function wundstand(s){
     e.burn||e.assisting!=null||e.rescuedBy!=null||
     s.enemies.some(q=>q!==e&&q?.hilftBrand===b.id))return false
   }
+  if(e.bodengriff!=null&&(!Number.isFinite(e.bodengriff)||e.bodengriff<0||e.bodengriff>1||e.assisting==null))return false
   if(e.assisting!=null){
    const b=s.enemies[e.assisting],p=e.aidGoal
    if(!Number.isInteger(e.assisting)||!b||b===e||b.rescuedBy!==e.id||e.rescuedBy!=null||

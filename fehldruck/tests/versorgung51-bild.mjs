@@ -55,3 +55,17 @@ assert(!patient.limbs[0].leg.visible)
 assert(patient.extras.get('Druckverband').parent===patient.body)
 assert(!patient.weapon.visible)
 console.log('5.1 · Positionswechsel der Binde, Wickelbewegung, Handkontakte und reduzierte Darstellung im echten Wachenmodell geprüft.')
+// Bei einer Bergung aus der Bauchlage reichen beide Hände bis an den
+// Beckengurt des Patienten. Der Helfer blickt in dessen Liegerichtung.
+delete a.behandlung;delete b.verbandAt
+delete w.missing.legR
+a.bodengriff=1;a.yaw=b.yaw=Math.PI
+Object.assign(a,{x:b.x,z:b.z-.62})
+b.wasDragged=s.t
+const helfer=bild(a,'full'),koerperB=koerper(b,s.t)
+for(const j of helfer.limbs){
+ const k=j.side>0?'R':'L'
+ const griff=punkt(j.wrist),gurt=koerperB['thigh'+k]
+ const abstand=griff.distanceTo(gurt)
+ assert(abstand<.24,'Handabstand am Beckengurt '+abstand)
+}

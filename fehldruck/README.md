@@ -4,6 +4,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
 
+**[FEHLDRUCK 5.1 · Treffer und Rettung](UPDATE-5.1.md)** unterscheidet 15 Trefferbereiche und 33 Sturzreaktionen. Spuren auf dem Boden können die Wache auf eine Fährte führen. Verwundete können sich hinter Deckung verbinden oder von einem Kameraden bergen lassen. Unter **Optionen** gibt es die neue Stufe **Extrem**. Zusätzlicher Blutverlust ist standardmässig aus.
+
 **[FEHLDRUCK 5.0 · Treffer und Feuer](UPDATE-5.0.md)** bringt sichtbare Wunden, abgestufte Kopftreffer und länger brennende Kleidung. Eine Wache kann das Feuer ausschlagen oder sich auf freiem Boden abrollen. Unter **Comicgewalt** wählst du, wie viel davon sichtbar ist.
 
 [Impact und Zerstörung](IMPACT.md) · [Spielkamerabilder vor und nach dem Umbau](previews/impact/index.html) · [Körperphysik](IMPACT-PHYSIK.md) · [Bruch und Deckung](IMPACT-UMGEBUNG.md)
@@ -276,7 +278,7 @@ Beim Üben wählen **1–8** die sieben Waffen und die SIG Sauer P226 Akimbo in 
 
 [Baikal MP-43 bis SIG Sauer P229](previews/waffen-1.png) · [Accuracy International AWM im Hof](previews/gefecht/fernsatz-hof.jpg) · [Flammenwerfer im Einsatz](previews/gefecht/wirkung-faecher.jpg)
 
-Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen vier Lautstärkeregler, getrennte Empfindlichkeit für freien Blick und Visier, Sichtfeld, Hechtsprung, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, manueller Fokus, Comicgewalt und Kontaktstreifen zur Verfügung.
+Die Übung verändert den Kampagnenspielstand nicht. Unter «Optionen» stehen Regler für Gesamtlautstärke, Musik, Effekte, Dialog und Schmerzlaute, getrennte Empfindlichkeit für freien Blick und Visier, Sichtfeld, Hechtsprung, Y-Umkehr, Touch-Zielhilfe, Kameraimpuls, Bewegungs- und Blitzreduktion, manueller Fokus, Comicgewalt, Blutmenge, Spurdauer, Körperphysik, Anzahl sichtbarer Gefallener, Blutverlust und Kontaktstreifen zur Verfügung.
 
 Das **Sichtfeld** reicht von 54 bis 88 Grad in der Höhe, im Hochformat kommen 17 Grad hinzu. Der Standard bleibt 67 Grad. Auf unterstützten Geräten erscheint im sicheren Browserkontext «Gyroskop im Visier aktivieren». Erst der Tastendruck fragt die Freigabe an. Sie gilt im Spiel bis zum Abschalten oder Neuladen. Du kannst jederzeit mit dem Daumen zielen.
 

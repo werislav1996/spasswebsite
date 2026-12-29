@@ -17,9 +17,13 @@ def pruefen(chrome, url, touch, folder):
     page.set_default_timeout(120000)
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: print(msg.text[:180], flush=True) if msg.type=="error" else None)
+    page.on("requestfailed", lambda resp: print(resp.failure,resp.url,flush=True))
 
     def oeffnen():
         page.goto(url)
+        page.wait_for_function("!document.getElementById('menu').hidden || !document.getElementById('fail').hidden")
+        assert page.is_hidden("#fail"), errors
         button = page.locator('#options')
         button.tap() if touch else button.click()
         page.wait_for_selector('#settings:visible')

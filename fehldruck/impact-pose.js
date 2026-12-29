@@ -46,7 +46,8 @@ export function koerper(e,t=e.impact?.clock??0){
  const w=e.impact,hand=w?.hand||1,side=Math.cos(e.yaw),front=Math.sin(e.yaw)
  // Beim Verbinden und Ziehen sinkt die gleiche Körpermitte wie im Modell.
  const gezogen=e.rescuedBy!=null&&w?.posture==='ground',zug=gezogen?sat(1-(t-e.wasDragged)/.17)||0:0
- const duck=(e.duck||0)+(e.rescuedBy!=null&&!gezogen?.335*.88:e.behandlung!=null?.335*.58:0)
+ const tief=e.bodengriff||0
+ const duck=(e.duck||0)+Math.max(.479*tief,e.rescuedBy!=null&&!gezogen?.335*.88:e.behandlung!=null?.335*.58:0)
  const rollen=w?.posture==='roll'&&gehfaehig(e),end=w?.rollUntil-t
  const fall=rollen?sat(Math.min(.85-end,end)/.245):w?.posture==='fall'?sat((t-w.fallAt)/.51):unten(e)?1:0
  const low=fall*fall*(3-2*fall),sink=Math.sin(fall*Math.PI)*.14,roll=w?.posture==='roll'?Math.sin(Math.PI*sat((w.rollUntil-t)/.85)):0
@@ -74,15 +75,15 @@ export function koerper(e,t=e.impact?.clock??0){
  const dx=recoil*Math.sin(winkel)-betroffen*(.093*fuss+.043*knie)
  const dz=recoil*Math.cos(winkel)+.14*bauch+.136*ruecken-.073*brust+.082*anlauf-.064*ducken
  const knick=Math.max(bein?flinch*.32:0,.21*knie+.094*ruecken+.078*fuss)+.13*ducken
- const down=.172*bauch+.064*ruecken+.033*brust+.038*anlauf,reach=w?.space??1
+ const down=.176*tief+.172*bauch+.064*ruecken+.033*brust+.038*anlauf,reach=w?.space??1
  function at(x,y,z,b,h,f){
   const u=mix(x,b,low),v=mix(z,f*reach,low)
   return {x:e.x+u*side+v*front,y:e.y+mix(y-Math.min(1,y)*knick,h,low)-sink,z:e.z+u*front-v*side}
  }
  const hip=at(0,.91-duck,0,0,.18,-.05)
- const chest=at(dx,1.265-duck-down,.018+dz,.09*roll,.316,.29)
- const head=at(dx+.041*abwehr*Math.sin(11*alterBrand),1.7-duck-down-.049*abwehr,.021+dz+.059*schlag+.086*bauch,.13*roll,.419+.072*zug,.60+crawl)
- const eye=at(dx,1.56-duck-down,.035+dz+.086*bauch,.13*roll,.421+.072*zug,.72+crawl)
+ const chest=at(dx,1.265-duck-down,.018+dz+.291*tief,.09*roll,.316,.29)
+ const head=at(dx+.041*abwehr*Math.sin(11*alterBrand),1.7-duck-down-.049*abwehr-.152*tief,.021+dz+.634*tief+.059*schlag+.086*bauch,.13*roll,.419+.072*zug,.60+crawl)
+ const eye=at(dx,1.56-duck-down-.12*tief,.035+dz+.592*tief+.086*bauch,.13*roll,.421+.072*zug,.72+crawl)
  const holster=at(.23,.87-duck,.02,.23,.20,-.08)
  const p={hip,chest,head,eye,holster,abdomen:zwischen(hip,chest,.30),low}
  const draw=sat(((w?.drawUntil||0)-t)/.56),laden=w?.reloadUntil??e.reload
@@ -96,7 +97,7 @@ export function koerper(e,t=e.impact?.clock??0){
   const reaktion=getroffen?Math.max(flinch,druck*(z==='shoulder'?1.45:.66)):0
   const last=(w?.damage?.['arm'+k]||0)>=40
   const fassen=last&&!disabled?Math.max(reaktion,.09+.063*Math.sin(11*t)):0
-  const shoulder=at(.222*i+dx,1.373-duck-down-.1*reaktion,.022+dz-.09*reaktion,.229*i,.325+i*.125*roll,.345)
+  const shoulder=at(.222*i+dx,1.373-duck-down-.1*reaktion,.022+dz-.09*reaktion+.364*tief,.229*i,.325+i*.125*roll,.345)
   let elbow=disabled?at(.246*i,1.047-duck,.038,.253*i,.139,.134):
    at((.322+.12*reaktion)*i+dx,1.094-duck-down-.14*fassen,.146+dz-.17*fassen,.365*i,.142,.45+i*crawl)
   let palm=support?at(.052*i,1.15+.136*raise-duck-down,.51,.133*i,.283,.747):grip
@@ -107,7 +108,10 @@ export function koerper(e,t=e.impact?.clock??0){
   if(!disabled&&!abwehr){
    let ziel,gewicht=druck
    // Vorrang haben eine laufende Hilfeleistung und die Reflexe der KI.
-   if(gezogen){
+   if(tief){
+    ziel=at(.152*i,.245,.397,.152*i,.161,.251)
+    gewicht=tief
+   }else if(gezogen){
     ziel=at(.23*i,1,.08,.286*i,.183+.144*zug,.375-.54*zug)
     gewicht=1
    }else if(e.hilftBrand!=null){

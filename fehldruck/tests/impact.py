@@ -191,6 +191,14 @@ def run(chrome, root, folder, touch, kinds, check):
         page.set_default_timeout(100000)
         try:
             page.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/')
+            # Pro Szene wechselt der Spielzustand. Eine ausstehende
+            # Maussperre des vorherigen Zustands würde den ersten Abzug
+            # verbrauchen. Den eingebauten Ziehmodus vor dem Start wählen.
+            if not touch and page.locator('#dragPref').count():
+                page.click('#options')
+                if page.locator('#dragPref').get_attribute('aria-pressed') != 'true':
+                    page.click('#dragPref')
+                page.click('#close')
             page.locator('#practice').tap() if touch else page.click('#practice')
             page.wait_for_selector('#game:visible')
             for kind in kinds:

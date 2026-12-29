@@ -50,7 +50,19 @@ export function hilfepose(r,e,s,t,optionen,reach){
   r.head.rotation.y+=druck*.29*Math.sin(t*12)*bewegung
  }
  if(e.versorgungSeit!=null||e.hilftBrand!=null)r.head.rotation.x+=.26
- if(e.behandlung==null||e.assisting==null)return
+ if(e.assisting==null)return
+ if(e.behandlung==null){
+  if(!e.bodengriff)return
+  // Bei Bauchlage liegen die Gurte am Becken vor dem Helfer. Die
+  // Schultern des Patienten sind von hier aus ausser Reichweite.
+  const b=s.enemies[e.assisting],p=koerper(b,t)
+  for(const j of r.limbs){
+   const z=j.side>0?'R':'L'
+   const q=b.impact?.missing?.['leg'+z]?p.hip:zwischen(p['thigh'+z],p['leg'+z],.18)
+   reach(r,j,q.x,q.y+.085,q.z,e.bodengriff)
+  }
+  return
+ }
  const p=ziel(s.enemies[e.assisting],t),winkel=(t-e.behandlung)*11
  const tief=p.y-e.y<.87
  r.head.rotation.x+=tief?.48:.23

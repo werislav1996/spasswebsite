@@ -913,11 +913,12 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   if(aufgabe){weapon.visible=shield.visible=stamp.visible=false;if(r.lamp)r.lamp.visible=false}
   const check=e.examKneel!=null&&e.examining!=null?smooth((t-e.examKneel)/.31)*smooth((1.29-t+e.examKneel)/.29):0
   const pull=e.behandlung!=null?1:patient?1-smooth((dist(e,patient)-.68)/.52):0,injured=e.rescuedBy!=null?1:0
-  const crouch=Math.max(check,.58*pull,.88*injured,.46*down)
+  const tief=e.bodengriff||0
+  const crouch=Math.max(check,.58*pull,1.43*tief,.88*injured,.46*down)
   if(crouch){
    if(!gang||!aufgabe)body.position.y-=.335*crouch
-   body.rotation.x+=.64*check+.29*pull-.27*injured
-   head.rotation.x+=.42*check+.15*down+.25*injured
+   body.rotation.x+=.64*check+.29*pull-.27*injured+.74*tief
+   head.rotation.x+=.42*check+.15*down+.25*injured-.71*tief
    if(pull||injured||check>.16)weapon.visible=false
    for(const {side,arm,elbow,leg,knee,wrist} of limbs){
     leg.position.y-=.335*crouch
@@ -936,7 +937,7 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
   if(schutz&&!e.wind&&!e.shield&&!signal&&!stamp.visible&&!e.fetch&&!e.resigned&&e.stun>t){
    reach(r,limbs[1],-.045,.216,.286,schutz,false)
   }
-  if(pull){
+  if(pull&&!tief){
    const dx=Math.cos(patient.yaw)*.247,dz=Math.sin(patient.yaw)*.247
    for(const limb of limbs)reach(r,limb,patient.x+limb.side*dx,patient.y+1.04,patient.z+limb.side*dz,pull)
   }
