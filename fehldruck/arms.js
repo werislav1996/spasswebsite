@@ -1,3 +1,4 @@
+import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
 import {feldpose138,feldhand138} from './arms-feld138.js'
 import {doppel128} from './arms-128-daten.js'
 import {zubehoerBild} from './arms-zubehoer33.js'
@@ -522,13 +523,13 @@ function mount(rig,s,a,view){
   const loadRoll=id==='pump'||id==='spas'?-1.18:id==='revolver'?.58:id==='lever'?.94:id==='double'?.29:id==='lmg'||id==='gatling'?-.24:id==='quad'?-.28:id==='nail'?.53:a.mag?(short?-.48:-.53):.76;
   const present=a.mag?loading:0;
   const seat=loading*pulse(rp,.63,.685,.69,.76);
-  const flash=!['murmeltier','hornisse','gaemse','luchs','compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
+  const flash=!['alpenblick','gletscher','murmeltier','hornisse','gaemse','luchs','compound','throwing','blade','saw'].includes(id)&&mostRecent&&(!mostRecent.suppress||mostRecent.load==='dragon'||mostRecent.linkeLadung==='dragon')&&a.flash.children.length>0&&age>=0&&
     (age<.028||mostRecent.serial!==a.seen&&age<.068);
   const rest=free*(short?-.049:-.023);
   body.visible=reach<.96;
   const hipX=dual?(['mp','mp5','mp7'].includes(id)?226:191):short?139:id==='bow'?123:151;
-  const hipY=id==='murmeltier'?-212:id==='gotthard'?-167:id==='javelin'?-223:id==='m2'?-187:id==='hornisse'?-182:id==='quad'?-251:id==='gatling'?-187:short?-113:scope||id==='lmg'||id==='rocket'?-166:id==='bar'?-62:-149;
-  const hipZ=id==='murmeltier'?-443:id==='gotthard'?-462:id==='javelin'?-576:id==='intervention'?-475:id==='m2'?-487:id==='quad'?-582:id==='gatling'?-426:id==='sechser'?-434:id==='rotation'?-458:id==='eagle'?-398:id==='compact'?-310:id==='bar'?-335:short?-369:id==='fern'?-463:id==='flamer'?-427:id==='m82'?-482:id==='sg550'||id==='akm'?-416:-373;
+  const hipY=id==='alpenblick'?-160:id==='steinwaechter'?-173:id==='metalstorm'?-171:id==='murmeltier'?-212:id==='gotthard'?-167:id==='javelin'?-223:id==='m2'?-187:id==='hornisse'?-182:id==='quad'?-251:id==='gatling'?-187:short?-113:scope||id==='lmg'||id==='rocket'?-166:id==='bar'?-62:-149;
+  const hipZ=id==='alpenblick'?-395:id==='steinwaechter'?-465:id==='metalstorm'?-423:id==='gletscher'?-398:id==='murmeltier'?-443:id==='gotthard'?-462:id==='javelin'?-576:id==='intervention'?-475:id==='m2'?-487:id==='quad'?-582:id==='gatling'?-426:id==='sechser'?-434:id==='rotation'?-458:id==='eagle'?-398:id==='compact'?-310:id==='bar'?-335:short?-369:id==='fern'?-463:id==='flamer'?-427:id==='m82'?-482:id==='sg550'||id==='akm'?-416:-373;
   const adsZ=id==='murmeltier'?-334:id==='gotthard'?-319:id==='javelin'?-394:id==='m2'?-334:id==='quad'?-521:id==='gatling'?-352:dual?(short?-336:-406):scope?-212:short?-325:id==='mp5'?-261:id==='fern'?-367:id==='m82'?-389:id==='sechser'||id==='rotation'?-346:-284;
   const fitting=(1-fit)*free;
   const pushed=(1-.5*(w.brace||0))*(short?14:20)*compression*amount*(.76+.057*spec.kick)+rock*spec.kick*1.34;
@@ -877,10 +878,11 @@ function mount(rig,s,a,view){
   }
   fuehren(a,g,anim,check);
   ausbalancieren(a,g,anim,check,impulse,compression,feder);
+  pruefpose142(a,g,anim,check);
   if(a.fensterschieber){
     const hub=a.breech?.position.z??a.slide?.position.z??0;
     const takt=id==='gatling'?pulse(age,0,.014,.021,.057):id==='m82'?pulse(age,.076,.111,.13,.22):0;
-    a.fensterschieber.scale.z=1-.98*Math.max(takt,clamp(hub/32));
+    a.fensterschieber.scale.z=1-.98*Math.max(anim.verschluss142||0,takt,clamp(hub/32));
   }
   optikWechsel(a,g,w,t,aim);
   unterPose(a,g,w,t,anim);
@@ -1056,6 +1058,11 @@ function mount(rig,s,a,view){
   kitHand(a,g,anim,main,off,track);
   if(anim.freiKontakt)handFrei32(a,anim,main,off,track);
   feldhand138(a,g,anim,off,track);
+  pruefhand142(a,anim,off,track);
+  if(anim.umstieg142){
+    track(main.g,a.neu.funk,5,-61,14,-.13,0,0,anim.umstieg142)
+    track(off.g,a.neu.funk,-36,-72,7,.12,.19,.21,anim.umstieg142)
+  }
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
   if(drop>0&&!reload){
     const absetzen=ramp(drop,.04,.57)*view.amount;

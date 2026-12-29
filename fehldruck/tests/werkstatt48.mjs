@@ -182,8 +182,8 @@ for(const id of auswahl){
 console.log(zahl,fehler.length,'Fehler')
 assert.deepEqual(fehler,[])
 if(auswahl===modelle){
- assert.equal(zahl.vorlagen,138*6)
- assert.equal(zahl.wechsel,138*2)
- assert(zahl.haende>=zahl.vorlagen+zahl.zubehoer&&zahl.zubehoer>=1024)
+ assert.equal(zahl.vorlagen,142*6)
+ assert.equal(zahl.wechsel,142*2)
+ assert(zahl.haende>=zahl.vorlagen+zahl.zubehoer&&zahl.zubehoer>=1045)
  assert(zahl.bewegung>600&&zahl.projektionen>500&&zahl.licht>2300)
 }

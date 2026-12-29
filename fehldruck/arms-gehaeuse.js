@@ -207,7 +207,7 @@ export function rahmenWahl(a,key='none'){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
   if(istRahmen46(id,key))bau46(gruppe,a,key)
-  else if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie138){
+  else if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie142||a.neu?.serie138){
    schale100(gruppe,a,key)
    if(key==='kitmodern'||key==='kittaktik')baueKit(gruppe,a,key)
   }

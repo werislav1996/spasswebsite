@@ -551,7 +551,7 @@ export function groups(g,variant=g.variant??null){
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':v==='pump'?'Nach jedem Schuss von Hand repetieren.':'Ein Schuss pro Impuls.')))
  const typen=Object.keys(magazin[id]).filter(k=>!kitKasten(id,k)||kitStufe(g))
  if(typen.length>1){
-  const ort={gotthard:'Kernmagazin',m2:'Gurtkasten',tomahawk:'Pistolenmagazin',luchs:'Bolzenmagazin',snake:'Magazinpaar',af2011:'Doppelmagazin',axe:'Magazinrohr',saw:'Tank',throwing:'Messersatz',gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
+  const ort={steinwaechter:'Gurtkasten',gletscher:'Drucktank',metalstorm:'Kassette',alpenblick:'Kartensatz',gotthard:'Kernmagazin',m2:'Gurtkasten',tomahawk:'Pistolenmagazin',luchs:'Bolzenmagazin',snake:'Magazinpaar',af2011:'Doppelmagazin',axe:'Magazinrohr',saw:'Tank',throwing:'Messersatz',gm94:'Röhrenmagazin',neostead:'Doppelröhre',fg42:'Seitenmagazin',tkb059:'Dreifachmagazin',calico:'Schneckenmagazin',mg34:'Gurtkasten',w1897:'Rohr',shockwave:'Rohr',g11:'Obermagazin',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'

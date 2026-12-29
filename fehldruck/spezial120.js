@@ -1,8 +1,9 @@
 // Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
+import {kamera142,lenken142} from './feld142.js'
 import {linsenbild,linsensteuerung} from './technik138.js'
 import {absetzen138} from './bodendrohne138.js'
 import {startzeitFPV} from './bewegung44.js'
-import {kamera136} from './spezial136.js'
+import {kamera136,moerser142} from './spezial136.js'
 import {vec,add,eyes,wall,clear,clamp} from './space.js'
 import {schnitt120,masse120,arsenal120} from './arsenal120.js'
 import {laufDelta,aufsatzLaenge} from './arms-punkte.js'
@@ -35,8 +36,9 @@ export function rakete(s){
   s.projectiles?.find(q=>q.item==='tvrocket'&&!q.frei):null
 }
 export function sensor(s){
+ const bild=kamera142(s);if(bild)return bild
  if(s.monitor138)return linsenbild(s)
- if(s.boden138?.zeit<absetzen138||s.drohne136?.zeit<startzeitFPV)return null
+ if(s.drohne136?.zeit<startzeitFPV||s.boden138?.dienst==='hand'&&s.boden138.zeit<absetzen138)return null
  const neu=kamera136(s)
  if(neu)return neu
  const q=rakete(s)
@@ -48,6 +50,7 @@ export function sensor(s){
  return null
 }
 export function lenke(s,i){
+ i=lenken142(s,i);if(i.inputLocked)return i
  if(s.monitor138)return linsensteuerung(s,i)
  const q=rakete(s)
  if(!q)return i
@@ -92,7 +95,7 @@ export function zusatz(s,g,emit){
 // Die Vorschau und das Geschoss erhalten denselben Abflugwinkel.
 export const wurf=(pitch,hoch)=>clamp(pitch+(hoch?.82:.24),-.86,1.41)
 export function bogenlinie(s,von){
- const v=vec(s.p.yaw,wurf(s.p.pitch,s.w.hoch120)),punkte=[von]
+ const ziel=moerser142(s,von),v=ziel?vec(ziel.yaw,ziel.pitch):vec(s.p.yaw,wurf(s.p.pitch,s.w.hoch120)),punkte=[von]
  let rest=91
  for(let j=1;j<=80&&rest>0;j++){
   const t=j*.05,ziel=add(von,v,27*t),p=punkte.at(-1)
@@ -109,7 +112,7 @@ export function bogenlinie(s,von){
 export function anzeige120(s,g,c,w,h,project,text,muzzle){
  const {id}=g,m=w/2,y=h/2,farbe='#76e4d0'
  const fern=sensor(s)
- if(fern?.art==='bolzen')return
+ if(['anflug','turm','durchblick','bolzen'].includes(fern?.art))return
  if(fern?.art==='fpv'||fern?.art==='lenk'||fern?.art==='kette')return
  c.save()
  if(fern){

@@ -44,13 +44,13 @@ def pruefen(browser, url, mobil):
         klick('#archiveButton')
         klick('#benchOpen')
         p.set_viewport_size(dict(width=360, height=740) if mobil else dict(width=1280, height=800))
-        for text, n in [('Kit II', 138), ('Kit 2', 138), ('Kit II SD Kurz', 40),
+        for text, n in [('Kit II', 142), ('Kit 2', 142), ('Kit II SD Kurz', 40),
                         ('Schalldämpferlauf kurz', 40), ('Schalldämpferlauf lang', 31), ('SD-Kurzlauf', 40),
                         ('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
                         ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('Spezial 8', 8),
                         ('3.4', 8), ('3.5 Gabelschaft', 18), ('Sonderprobe 3.6', 57),
-                        ('Spantgehäuse', 6), ('Sonderprobe', 138), ('Prototypen', 2), ('Einsatz 8', 8), ('Doppelspiel', 8),
-                        ('3.8', 8), ('Sonderprobe 3.9', 8), ('', 138)]:
+                        ('Spantgehäuse', 6), ('Sonderprobe', 142), ('Feldausrüstung', 4), ('Prototypen', 2), ('Einsatz 8', 8), ('Doppelspiel', 8),
+                        ('3.8', 8), ('Sonderprobe 3.9', 8), ('', 142)]:
             p.fill('#benchSearch', text)
             assert p.locator('#benchGun option').count() == n, text
             assert p.locator('#benchFund').inner_text(), text

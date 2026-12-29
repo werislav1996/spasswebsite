@@ -1,4 +1,4 @@
-import {alle138} from './arsenal138-liste.mjs'
+import {alle142} from './arsenal142-liste.mjs'
 import assert from 'node:assert/strict'
 import {neu100} from '../arsenal100-profile.js'
 import {einzeln100,huelsen100} from '../arsenal100-mechanik.js'
@@ -55,11 +55,11 @@ assert(radSeiten.every(([,ids])=>ids.length>1&&ids.length<=8))
 assert.deepEqual(radSeiten.flatMap(([,ids])=>ids).sort(),uebung.filter(id=>id!=='dual').sort())
 {
  const s=newGame(true),g=current(s.w),gesehen=new Set()
- for(let i=0;i<alle138.length;i++){
+ for(let i=0;i<alle142.length;i++){
   gesehen.add(g.id)
   g.id=uebung[nextWeapon(s,1)]
  }
- assert.deepEqual(gesehen,new Set(alle138))
+ assert.deepEqual(gesehen,new Set(alle142))
  assert(!gesehen.has('dual'))
  assert.equal(g.id,'pistol')
 }

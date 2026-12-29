@@ -1,6 +1,7 @@
 // Die Kamera gehört dem Fahrzeug, Martin verbleibt während der Fernsteuerung
 // in der Spielwelt. Zurück geht es über die wirklich befahrenen Wegstücke.
 import {add,angle,clamp,clear,dist,eyes,face,len,smokeFree,sound,stand,vec,wall} from './space.js'
+import {akku142,bergen142,folgen142,fussweg142,geraet142,manuell142,modus142,pruefeDienst142,start142,umschalten142,wachen142} from './drohnendienst142.js'
 import {floorAt} from './layout.js'
 import {aktiv} from './schwer.js'
 import {heldDuty,emptyHanded} from './dienst.js'
@@ -50,11 +51,14 @@ export function heimweg138(d){
 // Nur die tatsächlich zurückgekehrte Einheit geht wieder an den Halter.
 // Ein Nachladevorgang oder Waffenwechsel kann keine zweite Einheit erzeugen.
 export function andocken138(s,d,id,emit){
- const g=hand(s)
- if(g?.id!==id||g.mag||s.w.outgoing||s.w.reload||dist(s.p,d)>2.15||Math.abs(s.p.y-d.y)>2.25)return false
+ const boden=id==='murmeltier',g=boden?geraet142(s,d):hand(s)
+ if(!g||g.id!==id||g.mag||!boden&&(s.w.outgoing||s.w.reload)||dist(s.p,d)>2.15||Math.abs(s.p.y-d.y)>2.25)return false
+ if(boden)bergen142(g,d)
  setRounds(g,[d.load])
- s.w.queuedReload=false;s.w.buffer=-1
- s.w.ready=Math.max(s.w.ready,s.t+(id==='murmeltier'?1.2:.58))
+ if(hand(s)===g){
+  s.w.queuedReload=false;s.w.buffer=-1
+  s.w.ready=Math.max(s.w.ready,s.t+(boden?1.2:.58))
+ }
  sound(emit,'latch',ort(d))
  hinweis(emit,(id==='murmeltier'?'Murmeltier':'Hornisse')+' · geborgen')
  return true
@@ -103,23 +107,40 @@ export function startBoden138(s,a,emit){
   serial:a.serial,load:a.load,hp:werte.panzer,kamera:100,antrieb:100,
   xAchse:0,zAchse:0,schnell:false,bereit:false,feuer:false,schuss:-1,
   abwehr:1.1,treffer:-1,trefferzahl:0}
- hinweis(emit,'Murmeltier · B Sicht · Feuer Modul · R Rückruf')
+ start142(g,s.boden138,p)
+ hinweis(emit,'Murmeltier · B Sicht · T Wache · R Rückruf')
 }
 function aus(s,emit,text){
+ const g=geraet142(s)
+ if(g&&g.funk142===s.boden138?.serial){
+  delete g.funk142
+  if(s.boden138.hp<=0||akku142(s.boden138)<=0)delete g.geraet142
+ }
+ if(g===hand(s))s.w.ready=Math.max(s.w.ready,s.t+.28)
  delete s.boden138
- s.w.ready=Math.max(s.w.ready,s.t+.28)
  if(text)hinweis(emit,text)
 }
 export function steuerung138(s,i,emit){
- const d=s.boden138
- if(!lebendig(s)||i.slot!=null||i.wheel||i.cancel){
-  aus(s,emit,'Fernverbindung getrennt')
-  return {inputLocked:true,slot:i.slot,wheel:i.wheel}
+ const d=s.boden138,g=geraet142(s,d)
+ if(!lebendig(s)){aus(s,emit,'Fernverbindung getrennt');return i}
+ if(!d.dienst){
+  const heim=d.heim
+  start142(g,d,s.p);if(heim)modus142(d,'heim',emit)
+ }
+ if(i.slot!=null||i.wheel||i.cancel){
+  if(manuell142(s))modus142(d,'wache',emit)
+  return i
+ }
+ if(hand(s)!==g)return i
+ if(i.under&&!s.w.outgoing&&!s.w.reload){
+  umschalten142(s,emit)
+  return {inputLocked:true}
  }
  if(i.reload){
-  if(d.heim){d.heim=false;hinweis(emit,'Manuelle Steuerung')}
-  else rueckruf138(d,emit)
+  modus142(d,d.heim?'hand':'heim',emit)
+  return {inputLocked:true}
  }
+ if(!manuell142(s))return {...i,pressed:false,fire:false,reload:false,alt:false}
  if(i.alt){
   if(d.kamera>=34)d.modus=(d.modus+1)%sicht.length
   else d.modus=0
@@ -137,17 +158,17 @@ export function steuerung138(s,i,emit){
  return {inputLocked:true}
 }
 function lebendig(s){
- return s.p.hp>0&&hand(s)?.id==='murmeltier'&&!s.sw?.seat&&!s.w.outgoing&&!s.w.reload
+ return s.p.hp>0&&!!geraet142(s)&&!s.sw?.seat
 }
 export function bodenBlick138(s){
  const d=s.boden138
- if(!d||!lebendig(s))return null
+ if(!d||!manuell142(s)||!lebendig(s))return null
  return {x:d.x,y:d.y+.324,z:d.z,yaw:d.yaw,pitch:d.pitch,art:'kette',fov:d.kamera<34?61:82}
 }
 function feuern(s,d,emit,{aimHit,contactHit,notice}){
  const mg=d.load==='normal',spreng=d.load==='explosive'
  if(!d.feuer||!d.vorrat||d.heim||d.zeit-d.schuss<(mg?.098:spreng?.84:.59))return
- const von=ort(bodenBlick138(s)),v=vec(d.yaw,d.pitch)
+ const von={...ort(d),y:d.y+.324},v=vec(d.yaw,d.pitch)
  const hit=aimHit(s,von,v,mg?73:56)
  // Waffe und Kamera haben dieselbe hindernisgeprüfte Blickachse. Kein
  // Treffer hinter dem Fahrgestell und keine Sprengwirkung im Nahbereich.
@@ -172,7 +193,7 @@ function feuern(s,d,emit,{aimHit,contactHit,notice}){
 function gegenwehr(s,d,emit){
  if(d.zeit<d.abwehr||!wachbetrieb(s))return
  d.abwehr=d.zeit+.19
- const mitte=ort(bodenBlick138(s))
+ const mitte={...ort(d),y:d.y+.324}
  let schuetze,job,beste=27
  for(const e of s.enemies){
   if(!aktiv(s,e)||e.ko||e.wind||e.board||e.schlaf||e.assisting!=null||e.stun>s.t||e.burn||
@@ -211,42 +232,60 @@ export function fahrt138(s,dt,emit,api){
  const d=s.boden138
  if(!d||!dt)return
  if(!lebendig(s)){aus(s,emit);return}
+ if(!d.dienst){
+  const heim=d.heim
+  start142(hand(s),d,s.p);if(heim)modus142(d,'heim',emit)
+ }
+ if(manuell142(s)&&hand(s)!==geraet142(s))modus142(d,'wache',emit)
+ fussweg142(s,d)
  d.zeit+=dt
  if(d.zeit<absetzen138)return
- if(d.zeit>=d.limit){aus(s,emit,'Murmeltier · Akku leer');return}
- if(!d.heim&&(d.route.length>=500||d.zeit+d.strecke/5+1>=d.limit))rueckruf138(d,emit)
- const vorher=ort(d),tempo=(d.schnell||d.heim?6:3.8)*(.34+.66*d.antrieb/100)
- let v,weg
- if(d.heim){
-  const ziel=heimweg138(d)
+ if(akku142(d)<=0){aus(s,emit,'Murmeltier · Akku leer');return}
+ const antrieb=.34+.66*d.antrieb/100
+ const fern=manuell142(s),folge=d.dienst==='folge'
+ const reserve=(d.strecke+dist(s.p,d.start))/(6*antrieb)+.8
+ if(!d.heim&&(d.route.length>=500||akku142(d)<reserve||dist(d,s.p)>d.radius))modus142(d,'heim',emit)
+ const vorher=ort(d),tempo=(d.schnell||d.heim||folge?6:3.8)*antrieb
+ let v=vec(0),weg=0
+ if(d.heim||folge){
+  // Zuerst den eigenen Hinweg, dann Martins Weg seit dem Absetzen.
+  // Sobald die Drohne im Nahbereich ist, muss sie keine Schleife mehr drehen.
+  const abholen=d.heim&&len(d,s.p)<1.2&&clear(s,{...d,y:d.y+.31},eyes(s.p),.05)
+  if(abholen&&andocken138(s,d,'murmeltier',emit)){aus(s,emit);return}
+  let ziel=heimweg138(d)
   if(d.route.length===1&&len(d,ziel)<.09){
-   andocken138(s,d,'murmeltier',emit);aus(s,emit);return
+   ziel=folgen142(s,d)
+   if(!ziel&&d.heim&&andocken138(s,d,'murmeltier',emit)){aus(s,emit);return}
+   d.muster=true
   }
-  const abstand=dist(d,ziel)
-  if(abstand<.0001){aus(s,emit,'Rückweg unterbrochen');return}
-  v=vec(face(d,ziel));weg=Math.min(tempo*dt,abstand)
- }else{
+  if(ziel){
+   const abstand=dist(d,ziel)
+   v=vec(face(d,ziel));weg=Math.min(tempo*dt,abstand)
+  }
+ }else if(fern){
   const faktor=1/Math.max(1,Math.hypot(d.xAchse,d.zAchse))
   v=add(add({x:0,y:0,z:0},vec(d.yaw),d.zAchse*faktor),vec(d.yaw+Math.PI/2),d.xAchse*faktor)
   weg=tempo*dt
  }
  const x=d.x+v.x*weg,z=d.z+v.z*weg
- if(!d.heim&&Math.hypot(x-d.start.x,z-d.start.z)>d.radius)rueckruf138(d,emit)
- else if(!schritt(s,d,x,z)){
-  if(d.heim){
-   d.heim=false;d.xAchse=d.zAchse=0
-   hinweis(emit,'Rückweg blockiert · manuell fahren')
-  }else{
-   schritt(s,d,x,d.z)
-   schritt(s,d,d.x,z)
+ if(fern&&!d.heim&&Math.hypot(x-d.start.x,z-d.start.z)>d.radius)modus142(d,'heim',emit)
+ else if(weg&&!schritt(s,d,x,z)){
+  schritt(s,d,x,d.z)
+  schritt(s,d,d.x,z)
+  if((d.heim||folge)&&dist(vorher,d)<.00001){
+   modus142(d,'wache',emit)
+   hinweis(emit,'Rückweg blockiert · T zur Fernsteuerung')
   }
  }
  d.tempo=dist(vorher,d)/dt
  if(d.tempo>.01){
   d.richtung=angle(d.richtung+clamp(angle(face(vorher,d)-d.richtung),-dt*6,dt*6))
-  if(d.heim)d.yaw=angle(d.yaw+clamp(angle(d.richtung-d.yaw),-dt*5,dt*5))
-  else spur138(d)
+  if(d.muster){
+   d.start=ort(d);d.route=[ort(d)];d.strecke=0
+  }else if(!d.heim&&!folge)spur138(d)
+  if(d.heim||folge&&!d.ziel142)d.yaw=angle(d.yaw+clamp(angle(d.richtung-d.yaw),-dt*5,dt*5))
  }
+ if(d.dienst==='wache'||d.dienst==='folge')wachen142(s,d,dt,api,{...ort(d),y:d.y+.324})
  feuern(s,d,emit,api)
  gegenwehr(s,d,emit)
  if(d.hp<=0){
@@ -258,9 +297,9 @@ export function fahrt138(s,dt,emit,api){
 export function bodenGueltig138(s,xyz){
  const d=s.boden138
  if(d===undefined)return true
- if(!d||!lebendig(s)||s.drohne136||s.kamera136!=null||!punkt(d)||!xyz(d)||!route138(d,xyz)||
+ if(!d||!lebendig(s)||manuell142(s)&&(s.drohne136||s.kamera136!=null)||!punkt(d)||!xyz(d)||!route138(d,xyz)||
     !sorten138.murmeltier.includes(d.load))return false
- const g=hand(s),werte=raupe138(g,d.load)
+ const g=geraet142(s),werte=raupe138(g,d.load)
  return !g.mag&&d.limit===werte.limit&&d.panzer===werte.panzer&&d.radius===werte.radius&&
   Number.isInteger(d.serial)&&zwischen(d.serial,0,s.w.serial)&&
   Number.isInteger(d.vorrat)&&zwischen(d.vorrat,0,werte.vorrat)&&
@@ -270,5 +309,5 @@ export function bodenGueltig138(s,xyz){
   zwischen(d.yaw,-Math.PI,Math.PI)&&zwischen(d.richtung,-Math.PI,Math.PI)&&zwischen(d.pitch,-.95,1.27)&&
   zwischen(d.tempo,0,6.01)&&zwischen(d.xAchse,-1,1)&&zwischen(d.zAchse,-1,1)&&
   Number.isInteger(d.modus)&&zwischen(d.modus,0,2)&&bool(d.feuer)&&bool(d.schnell)&&bool(d.bereit)&&
-  len(d.start,s.p)<2.6&&Math.abs(d.y-floorAt(d.x,d.z,d.y,s))<.39
+  pruefeDienst142(s,d,xyz)&&Math.abs(d.y-floorAt(d.x,d.z,d.y,s))<.39
 }

@@ -64,8 +64,8 @@ def pruefen(browser, url, mobil):
             ctx.new_cdp_session(p).send('Emulation.setCPUThrottlingRate', {'rate': 4})
         else:
             p.set_viewport_size(dict(width=1280, height=840))
-        for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 114),
-                             ('4.8', 138), ('', 138)]:
+        for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
+                             ('4.8', 142), ('', 142)]:
             p.fill('#benchSearch', wort)
             treffer = p.locator('#benchGun option').count()
             assert treffer == anzahl, (wort, treffer, fehler)

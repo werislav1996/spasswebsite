@@ -10,7 +10,7 @@ const ab113=[
  'corner','compound','tvrocket','sticky','throwing','blade','saw','mortar',
  'luchs','nitro','rsh12','judge','alien','axe','af2011','snake',
  'chronos','gaemse','javelin','intervention','tomahawk','billard','hornisse','m2',
- 'murmeltier','gotthard'
+ 'murmeltier','gotthard','steinwaechter','gletscher','metalstorm','alpenblick'
 ]
 assert.deepEqual(neu63,[...neu16,...neu37,...neu12,...ab113])
 assert.equal(new Set(alle63).size,63)
@@ -36,7 +36,7 @@ import {newGame} from '../mission.js'
 
 assert.deepEqual(new Set(Object.keys(W.GUNS)),new Set([...alle100,...neu12,...ab113,'dual']))
 assert(neu47.every(id=>alt47.includes(id)))
-assert.equal(new Set(uebung).size,139)
+assert.equal(new Set(uebung).size,143)
 assert.deepEqual(new Set(klassen.flatMap(k=>k[1])),new Set(uebung))
 const automatik=['fmg9','m14ebr','stgw57','mp9'],kurz=['sw500','c96'],paar=['mp9','fmg9']
 const lauf=['SH','KSV','S','KSVPM','KSVHPM','KSHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']

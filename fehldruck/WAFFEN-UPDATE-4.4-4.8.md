@@ -1,6 +1,6 @@
 # Waffenwerkstatt 4.4 bis 4.8
 
-Öffne **Archiv → 3D-Werkstatt**. Die Suchbegriffe `4.4`, `4.5`, `4.6` und `Sonderprobe 4.7` zeigen dir die jeweiligen Modelle. Mit `4.8` erreichst du alle 138. Über **Freier Umbau** kannst du die neuen Vorführungen ansehen, ohne die Ausrüstung deiner Kampagne zu wechseln.
+Öffne **Archiv → 3D-Werkstatt**. Die Suchbegriffe `4.4`, `4.5`, `4.6` und `Sonderprobe 4.7` zeigen dir die jeweiligen Modelle. Mit `4.8` erreichst du alle 142. Über **Freier Umbau** kannst du die neuen Vorführungen ansehen, ohne die Ausrüstung deiner Kampagne zu wechseln.
 
 ## 4.4 · Mechanik und Passform
 
@@ -30,7 +30,7 @@ Die neun zusätzlichen Gehäuse sind einzeln im Feld **Gehäuse** wählbar. Du k
 
 ## 4.7 · Bewegung und Nahaufnahmen
 
-114 neue Sonderproben ergänzen die 24 vorhandenen für freie Umbauten. Probiere die **MP5** beim Magazinabwurf, die Bodenplattform des **Murmeltiers** und das Magazin unter der Ladespule des **Gotthards** aus. In der Zeitleiste kannst du pausieren und einzelne Schritte vor- und zurückgehen.
+118 neue Sonderproben ergänzen die 24 vorhandenen für freie Umbauten. Probiere die **MP5** beim Magazinabwurf, die Bodenplattform des **Murmeltiers** und das Magazin unter der Ladespule des **Gotthards** aus. In der Zeitleiste kannst du pausieren und einzelne Schritte vor- und zurückgehen.
 
 **Einbau ansehen** steht für alle freien Umbauten bereit. Wähle einen beweglichen Schaft für **Schaft klappen** oder **Schaft schieben**. Die Vorschau spielt die Bewegung an einer Kopie vor. Beim Nachladen und Prüfen richten sich Hände und Finger nach Lage und Breite des Magazins. Beim Ziehen und Wegstecken ändern Schaft, Trommel, Lauflänge und Lage des Magazins den Bewegungsbogen.
 
@@ -38,7 +38,7 @@ Die neun zusätzlichen Gehäuse sind einzeln im Feld **Gehäuse** wählbar. Du k
 
 Im Sparmodus berechnet der Drehteller die lokale Lage der festen Modellteile einmal beim Aufbau. Beim Drehen bewegt sich die gesamte Gruppe. Für die Animationen bleiben die einzelnen Gelenke beweglich.
 
-Der Test der 828 Vorlagen umfasst Serie, Klassisch, Modern, Freier Umbau, Kit I und Kit II. Dazu kommen zusammengebaute Varianten pro Gehäuse, Lichtstrahlen, Visierachsen, Mündungen während des Rückstosses und Waffenwechsel mit normaler und reduzierter Bewegung. Der separate Kontakttest rotiert die Anbauteile zwischen den Gehäusen. Damit werden die angebotenen Formen abgedeckt, ohne jedes mögliche Teileprodukt durchzuspielen.
+Der Test der 852 Vorlagen umfasst Serie, Klassisch, Modern, Freier Umbau, Kit I und Kit II. Dazu kommen zusammengebaute Varianten pro Gehäuse, Lichtstrahlen, Visierachsen, Mündungen während des Rückstosses und Waffenwechsel mit normaler und reduzierter Bewegung. Der separate Kontakttest rotiert die Anbauteile zwischen den Gehäusen. Damit werden die angebotenen Formen abgedeckt, ohne jedes mögliche Teileprodukt durchzuspielen.
 
 Aus dem Verzeichnis `fehldruck` ausführen. Für die Browserprüfung werden Python, Playwright und Chromium benötigt.
 

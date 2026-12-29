@@ -15,7 +15,7 @@ import {vorfuehrung} from '../werkstatt-probe.js'
 import {pruefeWaffe} from '../waffen-bestand.js'
 
 assert.deepEqual(neu138,['murmeltier','gotthard'])
-assert.deepEqual(modelle.slice(136),neu138)
+assert.deepEqual(modelle.slice(136,138),neu138)
 assert.deepEqual(treffer('','138'),neu138)
 for(const q of ['Prototypen','Arsenal 138','Prototypen Kit II','Sonderprobe Prototypen']){
  assert.deepEqual(treffer(q),neu138,q)

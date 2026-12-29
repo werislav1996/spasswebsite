@@ -141,6 +141,11 @@ export function take(s,key,index,pos,emit){
   if(fund)emit({type:'waffenfund',id:g.id})
   return
  }
+ const bisher=w.slots[targetSlot(w,g.id)]
+ if(bisher?.stand142||bisher?.funk142!=null||bisher?.abgestellt138){
+  emit({type:'hint',text:'Vor dem Tausch Gerät zurückholen'})
+  return
+ }
  const neu=s.sw&&e&&!e[slot].exchanged,old=pickup(w,g,s.t)
  if(old)delete old.altPlatz
  if(!e)s.items[key]=old

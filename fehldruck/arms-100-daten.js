@@ -6,6 +6,10 @@ import {masse120} from './arsenal120.js'
 // Front, Achse, Kimme, Hand, Rohrradius, Gehäusebreite, Magazin Y/Z,
 // Kurz- und Langlaufdelta. Diese Datei benötigt keine Grafikbibliothek.
 const formen={
+ steinwaechter:[794,18,102,362,21,84,-42,-148,73,102],
+ gletscher:[528,16,91,273,23,82,-40,-131,0,0],
+ metalstorm:[598,16,102,308,39,94,-38,-145,0,0],
+ alpenblick:[248,13,93,149,31,82,-30,-118,0,0],
  murmeltier:[367,75,186,197,12,109,null,null,0,0],
  gotthard:[782,17,98,301,21,77,-42,-147,64,119],
  ...masse136,...masse128,...masse120,

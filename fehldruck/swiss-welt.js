@@ -1,3 +1,4 @@
+import {stromlos142} from './installation142.js'
 import {waermeSicht} from './swiss-waerme.js'
 import {sperrenBild} from './swiss-thun-sperren.js'
 import {wegzeichen} from './swiss-wegzeichen.js'
@@ -344,6 +345,7 @@ export function buildSwiss(scene,map,images,camera){
  return {id:map.id,root,kit:k,
   update(s,dt,options={},blick){
    sichtbar(s,blick)
+   if(k.uniforms.strom142)k.uniforms.strom142.value=+stromlos142(s)
    k.uniforms.tick.value=options.motion?0:s.t
    k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeSicht(s,camera)
    k.uniforms.details.value=options.low||options.mobile?.32:1

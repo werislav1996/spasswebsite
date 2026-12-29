@@ -32,9 +32,11 @@ const renderer={
  }
 }
 const namen=new Set(Object.values(proben47).map(p=>p.name))
-assert.equal(namen.size,114)
+assert.equal(namen.size,118)
 assert.deepEqual(treffer('Sonderprobe 4.7').sort(),Object.keys(proben47).sort())
-for(const id of modelle){
+const filter=process.argv.slice(2)
+for(const id of filter.length?filter:modelle){
+ assert(modelle.includes(id),id)
  const exemplar=p=>current(schiessstand(id,{[id]:p}).w)
  const p=entwurf(id,null,'frei'),g=exemplar(p),vorher=structuredClone(g)
  const [o]=sonderproben(g)
@@ -54,6 +56,28 @@ for(const id of modelle){
  if(o.art==='shot')assert(schuss.length,kennung)
  if(o.wechsel==='wechselpaar')assert.deepEqual(schuss.map(e=>e.hand),['R','L'])
  if(o.wechsel==='dreifach')assert.equal(schuss.length,3)
+ if(o.wechsel==='sechs142'){
+  assert.equal(schuss.length,6)
+  const folge=schuss.map(m=>{
+   const [a]=rig.probe(renderer,film.zeige(m.zeit+.018),{low:true})
+   return a.neu.lauefe.findIndex(q=>q.licht.visible)
+  })
+  assert.deepEqual(folge,[0,1,2,3,0,1])
+ }
+ if(o.wechsel==='schaum142'){
+  assert(schuss.length>=4,kennung)
+  const [a]=rig.probe(renderer,film.zeige(schuss[0].zeit+.025),{low:true})
+  assert(a.neu.duese.rotation.z>.2,kennung)
+ }
+ if(id==='steinwaechter'||id==='alpenblick'){
+  const drehung=t=>{
+   const [a]=rig.probe(renderer,film.zeige(t),{low:true})
+   return id==='steinwaechter'?a.neu.stuetzen.map(o=>o.q.rotation.x):a.neu.ringe.map(o=>o.rotation.z)
+  }
+  const ruhe=drehung(0)
+  assert(drehung(film.dauer*.48).every((x,i)=>Math.abs(x-ruhe[i])>.1),kennung)
+  assert.deepEqual(drehung(film.dauer),ruhe)
+ }
  if(o.wechsel==='schnell')assert(a.magazine.length,kennung)
  if(id==='martini')assert.equal(a.auswurf.length,1)
  const t=a.magazine[0]?.zeit??schuss[0]?.zeit??film.dauer*.48

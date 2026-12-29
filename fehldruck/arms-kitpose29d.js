@@ -19,6 +19,7 @@ export function kitSchale(g,m){
 // Prüfseite und Ladebewegung je nach Schacht, Bügel oder Gurtdeckel.
 // Die Werte geben die Drehung zum Riegel und zur Ladeöffnung an.
 const fuehrung={
+ steinwaechter:[-.35,.19],gletscher:[.27,-.13],metalstorm:[.26,-.19],alpenblick:[.22,.17],
  murmeltier:[.26,.14],gotthard:[.26,-.16],
  chronos:[.19,-.1],gaemse:[.23,-.14],javelin:[.28,-.18],intervention:[.16,.11],tomahawk:[.17,.12],billard:[.32,-.13],hornisse:[.13,.12],m2:[.31,-.17],
  luchs:[.26,-.12],nitro:[.19,-.2],rsh12:[.23,-.17],judge:[.21,.14],alien:[.17,.09],axe:[.33,-.08],af2011:[.18,.12],snake:[.27,-.15],

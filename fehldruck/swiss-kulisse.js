@@ -1,5 +1,6 @@
 // Stadtsilhouetten, Felsbänder und Wetter folgen den gebauten Wegen.
 // Alle Farbwerte benutzen wie der Satzspiegel die bereits gedruckten sRGB-Werte.
+import {installation142} from './installation142.js'
 import {sonnrainBild} from './swiss-adlerauge-kartebild.js'
 import {talBild} from './swiss-adlerauge-talbild.js'
 import {strassenbild} from './swiss-strassenbild.js'
@@ -38,6 +39,8 @@ export function haut(root,k,c,m){
  // Alle Batches der Kulisse nutzen die zwei bewährten instanzierten Materialien.
  // Die alten Leuchten des Druckhauses liegen auf anderen Weltkoordinaten.
  for(const a of k.uniforms.fixture.value)a.w=.01
+ const lampe=installation142(m)[1],raum=lampe?.raum
+ if(raum)k.uniforms.strom142={value:0}
  const mats=new Set()
  root.traverse(o=>{if(o.material)mats.add(o.material)})
  const nacht=[1,2,3,4,10].includes(m.n)
@@ -45,6 +48,15 @@ export function haut(root,k,c,m){
  k.uniforms.daemmerung={value:0}
  k.uniforms.witterung={value:new T.Vector4()}
  for(const material of mats){
+  if(raum){
+   const v=(x,y,z)=>'vec3('+[x,y,z].map(q=>q.toFixed(4)).join(',')+')'
+   material.fragmentShader='uniform float strom142;\n'+material.fragmentShader.replace('c*=light;',`
+    if(all(lessThanEqual(abs(world-${v(raum.x,raum.y+raum.h/2,raum.z)}),${v(raum.w/2+.04,raum.h/2+.04,raum.d/2+.04)}))){
+      float falloff=1.-smoothstep(2.5,9.,distance(world,${v(lampe.x,lampe.y,lampe.z)}));
+      light*=1.+mix(.24,-.61,strom142)*falloff;
+    }
+    c*=light;`)
+  }
   if(m.n===1)wohnlicht(material)
   if(m.n===4)villenlicht(material)
   if(m.n===11)material.fragmentShader=material.fragmentShader.replace('c*=light;',`

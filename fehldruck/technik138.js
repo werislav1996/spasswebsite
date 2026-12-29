@@ -1,5 +1,6 @@
 // Zusätzliche Handgriffe benutzen die gleiche T-Taste und den gleichen
 // kurzen Touch wie ein Unterlauf. B bleibt für den normalen Bediengriff.
+import {bestandAnlagen142} from './installation142.js'
 import {add,angle,clamp,clear,dist,eyes,len,move,smokeFree,stand,vec,wall} from './space.js'
 import {floorAt} from './layout.js'
 import {anker} from './mechanik136.js'
@@ -93,7 +94,8 @@ export function bewegung138(s,i,dt,emit){
 
 export function zusatzText138(s,g){
  const {w,t}=s,id=g.id
- if(s.fahrt138||w.seil136||s.boden138||s.drohne136||s.monitor138||s.kamera136!=null)return
+ if(s.fahrt138||w.seil136||s.boden138?.dienst==='hand'||s.drohne136||s.monitor138||s.kamera136!=null)return
+ if(id==='steinwaechter')return g.stand142?'Einpacken':'Aufstellen'
  if(mg(id)&&waerme(g,t)>.44)return 'Laufwechsel'
  if(id==='shield')return g.abgestellt138?'Einpacken':'Abstellen'
  if(id==='gaemse')return ende(s)&&w.aim<.45?'Mitfahren':'Seil spannen'
@@ -103,6 +105,7 @@ export function zusatzText138(s,g){
 }
 export function zuender138(s){
  const w=s.w,idx=w.wahl138||0
+ if(idx===-2)return 'Lichtschranke'
  if(idx===-1)return 'Näherung'
  if(idx>0&&idx<=(s.haft120?.length||0))return 'Ladung '+idx
  return 'Alle'
@@ -121,7 +124,7 @@ function schild(s,g,emit){
    hinweis(emit,'Schild · freie Standfläche suchen');return
   }
   g.abgestellt138=true;g.alt=false
-  s.schild138={...a,yaw:p.yaw}
+  s.schild138={...a,yaw:p.yaw,glas142:g.glas142||0}
  }
  w.stellen138=t;w.ready=t+.45
  klack(s,g.id,'lock',emit)
@@ -147,7 +150,18 @@ export function handgriff138(s,g,i,emit){
  if(id==='luchs'&&i.alt&&s.linse138&&w.bolzen138===1){
   s.monitor138=true;w.buffer=-1;return true
  }
- if(id==='shield'&&g.abgestellt138&&i.alt){schild(s,g,emit);return true}
+ if(id==='shield'&&g.abgestellt138&&i.alt){
+  const a=s.schild138
+  if(!nah(s.p,a,2.22)){hinweis(emit,'Zum Schild gehen');return true}
+  if(!a.breit142)for(const i of [-1,1]){
+   const b=add(a,vec(a.yaw+Math.PI/2),i*.83)
+   if(!stand(s,b.x,b.y,b.z,.19,1.32)||[s.p,...s.enemies].some(e=>e.hp&&dist(e,b)<.57&&Math.abs(e.y-b.y)<1.4)){
+    hinweis(emit,'Seitenteil blockiert');return true
+   }
+  }
+  a.breit142=!a.breit142;klack(s,id,'lock',emit);hinweis(emit,a.breit142?'Flanken geschützt':'Flanken eingeklappt')
+  return true
+ }
  if(!i.under||g.under||!zusatzText138(s,g))return false
  if(t<w.ready&&!mg(id))return true
  w.buffer=-1
@@ -172,7 +186,13 @@ export function handgriff138(s,g,i,emit){
   hinweis(emit,w.koppel138?'Harpune · zwei Ziele verbinden':'Harpune · einzeln')
  }else if(id==='sticky'){
   const n=s.haft120?.length||0,alt=w.wahl138||0
-  w.wahl138=alt>=n?-1:alt+1
+  w.wahl138=alt>=n?-1:alt===-1&&n>=2?-2:alt===-2?0:alt+1
+  if(w.wahl138===-2){
+   const [a,b]=s.haft120.slice(-2)
+   if(len(a,b)>.42&&len(a,b)<=24&&clear(s,a,b,.09)){
+    s.laserpaar142={a:a.serial,b:b.serial,ab:s.t+.8}
+   }else{w.wahl138=0;hinweis(emit,'Sichtlinie zwischen zwei Ladungen fehlt');return true}
+  }
   hinweis(emit,'Gecko · '+zuender138(s))
  }
  return true
@@ -217,6 +237,13 @@ export function verbinde138(s,q,hit,emit){
  const e=hit.victim
  const a={...ort(hit.side??hit.at),...(e?{id:e.id,generation:e.generation??0}:{}),
    ...(hit.body?.fahrzeug?{wagen:hit.body.fahrzeug}:{})}
+ // Lose Gegenstände bleiben identifizierbar, auch wenn zuvor eine
+ // andere Waffe aus dem Bodeninventar genommen wurde.
+ if(!e&&!a.wagen){
+  const obj=s.abgelegt142?.find(q=>dist(q,a)<.51&&Math.abs(a.y-q.y)<.38)
+  if(obj)a.fund142=obj.gun.id
+  else if(!hit.body?.floor&&!hit.body?.dynamic&&hit.body?.door==null)a.wand142=true
+ }
  if(!s.haken138){
   s.haken138=a;hinweis(emit,'Erster Anker · zweites Ziel treffen')
  }else{
@@ -230,7 +257,11 @@ export function verbinde138(s,q,hit,emit){
  return true
 }
 function punktAmZiel(s,a){
- if(a.id!=null){
+ if(a.fund142){
+  const q=s.abgelegt142?.find(q=>q.gun.id===a.fund142&&dist(q,a)<.62)
+  if(!q)return false
+  Object.assign(a,ort(q));a.y+=.12
+ }else if(a.id!=null){
   const e=s.enemies[a.id]
   if(!e||(e.generation??0)!==a.generation)return false
   Object.assign(a,{x:e.x,y:e.y+(e.hp?1.04:.22),z:e.z})
@@ -250,8 +281,22 @@ export function schritt138(s,dt){
    !clear(s,a,b,.12,false,a.wagen??b.wagen)){delete s.band138;return}
   for(const [von,nach] of [[a,b],[b,a]]){
    const e=s.enemies[von.id],d=dist(von,nach)
-   if(!e||!aktiv(s,e)||e.kind==='boss'||d<1.38||Math.abs(von.y-nach.y)>3)continue
-   const k=Math.min(dt*4.3,d-1.36)/d
+   if(von.fund142&&nach.wand142){
+    const fund=s.abgelegt142?.find(q=>q.gun.id===von.fund142&&dist(q,von)<.62)
+    if(fund&&d>.22&&Math.abs(von.y-nach.y)<2.6){
+     const k=Math.min(dt*7,d-.22)/d
+     move(s,fund,(nach.x-von.x)*k,(nach.z-von.z)*k,.13)
+    }
+    continue
+   }
+   if(!e||!aktiv(s,e)||e.kind==='boss'||Math.abs(von.y-nach.y)>3)continue
+   const ab=nach.wand142?.37:1.36
+   if(nach.wand142&&d<.82){
+    e.route=[];e.wind=e.burstLeft=0;e.aim=null
+    e.stun=Math.max(e.stun||0,s.t+.24)
+   }
+   if(d<=ab+.01)continue
+   const k=Math.min(dt*4.3,d-ab)/d
    move(s,e,(nach.x-von.x)*k,(nach.z-von.z)*k,.33)
    e.route=[];e.stun=Math.max(e.stun||0,s.t+.23);e.wind=e.burstLeft=0;e.aim=null
   }
@@ -267,7 +312,7 @@ export function trennen138(s,hit,a,emit,impact){
  const key=tuer?'t'+b.door:'d'+b.damageId
  let r=s.schnitt138
  if(!r||r.key!==key||s.t-r.zeit>.28)r=s.schnitt138={key,zeit:s.t,n:0}
- r.zeit=s.t;r.n++
+ r.zeit=s.t;r.n++;r.ort=ort(hit.side||hit.at)
  emit({type:'impact',id:'saw',mat:'wood',pos:hit.at,force:3})
  if(r.n<6)return true
  delete s.schnitt138
@@ -275,13 +320,19 @@ export function trennen138(s,hit,a,emit,impact){
   if(!oeffnen(s,b.door,emit,'normal'))return true
   if(b.damageId&&!b.protectedBy)impact(s,hit,{...a,staerke:2},emit,true)
  }else impact(s,hit,{...a,staerke:2},emit,true)
+ const teile=s.spaene142??=[]
+ if(teile.length>=4)teile.shift()
+ teile.push({...r.ort,start:s.t,boden:s.p.y})
  hinweis(emit,'Durchtrennt')
  return true
 }
 
 // Nur Koordinaten und Referenzen speichern, niemals eine zweite Gegner-
 // oder Inventarkopie. Kein altes Save muss eines der Zusatzfelder haben.
+import {bestand142} from './feld142.js'
 export function bestand138(s,xyz){
+ if(!bestand142(s,xyz))return false
+ if(!bestandAnlagen142(s))return false
  const {w,t}=s,g=waffe(s),r=w.lauf138,b=s.bahn138,f=s.fahrt138
  const ok=(n,lo,hi)=>Number.isFinite(n)&&n>=lo&&n<=hi
  const zeit=n=>ok(n,0,t+.01)
@@ -292,7 +343,7 @@ export function bestand138(s,xyz){
  if(w.ladung138!==undefined&&(g.id!=='gotthard'||!zeit(w.ladung138))||
   w.abgabe138!==undefined&&!ok(w.abgabe138,0,1)||
   w.bolzen138!==undefined&&![0,1,2].includes(w.bolzen138)||
-  w.wahl138!==undefined&&(!Number.isInteger(w.wahl138)||!ok(w.wahl138,-1,6))||
+  w.wahl138!==undefined&&(!Number.isInteger(w.wahl138)||!ok(w.wahl138,-2,6))||
   w.koppel138!==undefined&&typeof w.koppel138!=='boolean'||
   [w.stellen138,w.ziehen138].some(n=>n!==undefined&&!zeit(n)))return false
  if(r!==undefined&&(!r||r.id!==g.id||!mg(r.id)||!zeit(r.start)||

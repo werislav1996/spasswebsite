@@ -29,7 +29,7 @@ export const arsenal120={
   [.085,.155,.85,.1,1.79,2.21,24,.026,.85,2.12],'Feuer halten zum Anlassen und Sägen. B lässt den Motor im Stand laufen.',
   {modus:'auto',griff:'rubber wood tape wide wet',reserve:240}),
  mortar:modell('tube',werfer,'Handmörser Steinadler',2600,{standard:1},
-  [.77,.33,10,.41,1.67,1.84,162,.006,.89,91],'Zielen zeigt den berechneten Einschlag. B wechselt den Bogen. Auf Decken achten.',
+  [.77,.33,10,.41,1.67,1.84,162,.006,.89,91],'Zielen zeigt den berechneten Einschlag. B wechselt den Bogen. T übernimmt oder löst die Hornisse-Markierung. Auf Decken achten.',
   {...traeger,lauf:'SVH',visier:'iron dot ladder',stuetze:'none bipod',griff:'rubber wood tape wide target',reserve:9})
 }
 export const neu120=Object.keys(arsenal120)

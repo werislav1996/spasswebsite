@@ -6,23 +6,52 @@
 
 [Frühere Abnahme im Tramdepot ansehen](previews/umbau/index.html) · [Acht Fundorte im Bild](previews/umbau/index.html#funde) · [Handgriffe und fünf weitere Filme](BEWEGUNGEN.md)
 
+## Drohnen und Zielübergabe
+
+- **Murmeltier** setzt du mit Feuer ab. **T** wechselt von Fernsteuerung zu Wache, dann zu Folgen und wieder zur Fernsteuerung. Im Wach- und Folgemodus sucht die Raupe selbständig freie Schussbahnen. Du kannst die Waffe wechseln und weiterkämpfen. Für Befehle wählst du die Steuerung wieder aus. **R** ruft die Drohne zurück. Restmunition, Akkuladung und Schäden bleiben bei der Bergung, im Lager und beim Modulwechsel erhalten. **T** am geborgenen Gerät verbraucht eine Reserve für Reparatur, Ladung und Munition. Beim Üben ist die Wartung kostenlos.
+- **Hornisse** startet nach **B** im Aufklärungsmodus. Im Flug markiert **B** Personen oder Fahrzeuge. **T** lässt die Drohne das Ziel verfolgen und umkreisen. Ein zweiter Druck schaltet zurück auf Freiflug. Rufe den Aufklärer mit **R** zurück und warte auf die Bergung. Die Markierung gilt nach Ende der Verfolgung noch 24 Sekunden. Mit **T** übernehmen Javelin und Handmörser das Ziel oder lösen die Verbindung. Beim Mörser beeinflusst **B** weiterhin den Flugwinkel. Gebäude und Decken können den Schuss abfangen.
+
+## Hauptwaffen ablegen
+
+Die **Rücktaste** oder **Ablegen** im Waffenrad legt die gewählte Hauptwaffe vor Martin auf den Boden. Die Seitenwaffe bleibt im Holster. **F** nimmt das konkrete Exemplar mit seinen Aufsätzen, seiner Ladung und seinem Magazin wieder auf. Bei voller Belegung bleibt die getauschte Waffe am selben Ort. **X** wechselt bei mehreren Gegenständen das Ziel. Ein Kontrollpunkt speichert die Ablagen im aktuellen Level.
+
+## Feldausrüstung und schwere Waffen
+
+Im Archiv führt der Filter **Feldausrüstung** zu vier Modellen mit je sechs Vorlagen. Alte Kampagnenstände erhalten nur die zusätzlichen Fächer. Bereits ausgetauschte oder mitgenommene Waffen bleiben erhalten.
+
+| Modell | Fundort in SWISSMAN | Bedienung und Ausrüstung |
+| --- | --- | --- |
+| 139 · Steinwächter | Kapitel 7, Bauhof | Als MG tragen oder mit T aufstellen. B öffnet die Turmkamera. Weitsensor und verstärktes Stativ ergänzen die Gurtkästen mit 50, 80 oder 120 Patronen. |
+| 140 · Gletscher | Kapitel 2, Motorenprüfung | Feuer halten und Schaum verteilen. Die Fächerdüse verbreitert den Strahl auf 1,6 m. Die Druckstufe erhöht die Reichweite auf 23 m. |
+| 141 · Metal Storm | Kapitel 12, Kulissenbau | B wählt einen, drei oder sechs Schüsse pro Auslösung. Impulsgeber und Kühlung verkürzen Schussabstände und Salvenpause. |
+| 142 · Alpenblick | Kapitel 8, Werkstattfenster | Unter freiem Himmel ein Ziel ab 7 m Entfernung erfassen. Feuer bis zur Bestätigung halten und loslassen. B verlässt das Livebild. Drei Einsätze je Kartensatz. |
+
+Unter **Üben → Pause → Schwere Waffen** liegt die 160 m lange Bahn. Zwei Panzer und zwei Helikopter bewegen sich quer zur Schussrichtung. Zielschilder reichen von 25 bis 150 m. Die Holz- und Betonwände an der Feuerlinie lassen sich Stück für Stück zerstören. Links und rechts stehen ausserdem zwei begehbare Übungshäuser mit offenen Türen und Fenstern. Wenn zwei tragende Wände ausfallen, stürzt das Dach ein. Die Anzeige meldet Entfernung, Treffer und verbleibende Haltbarkeit. Ersatzfahrzeuge erscheinen nach sechs Sekunden. Die Wände kehren frühestens nach 14 Sekunden zurück, sobald Martin Abstand hält. Über die Pause kommst du zur Werkstatt oder zurück in die anderen Übungsarten.
+
+### Reaktionen im Einsatz
+
+- Wachen meiden sichtbare Haftladungen und Bodenfeuer und können den Steinwächter unter Beschuss nehmen. Gletscher löscht Brandflächen und bildet vorübergehend Deckung, die unter Beschuss nachgibt.
+- In ausgewählten Räumen von SWISSMAN reagieren Verteiler, Lampen, Wasserrohre, Feuerlöscher und Holztrennwände auf Beschuss. Flammen können sich am Boden und über Stufen ausbreiten.
+- In den Kapiteln 2, 4, 5, 7, 9 und 13 beeinflusst die Wetterlage im Freien die Erkennung, die Brenndauer und den Flug leichter Geschosse. Unter einem Dach fällt der Wettereinfluss weg.
+
 ## Prototypen und zusätzliche Handgriffe
 
 Wähle im Archiv die **3D-Werkstatt** und den Filter **Prototypen**. Beide Modelle haben sechs Vorlagen. Auf dem Schiessstand kannst du die Ausstattung direkt ausprobieren.
 
 - **Murmeltier** liegt in der Prüfhalle in Kapitel 12. Wähle MG, EMP oder Sprengmodul, setze die Raupe mit Feuer ab und lass den Abzug los. Bewegung und Blick steuern Fahrzeug und Turm. B wechselt Normalbild, Nachtsicht und Wärmebild. R startet die Rückfahrt auf dem Hinweg. Erneut R drücken, um wieder selbst zu fahren. Ein Treffer auf eine Kette macht die Fahrt schwieriger, ein Kameraschaden schränkt die Sicht ein. Martin bleibt verwundbar.
-- **Gotthard** liegt im Lieferhof in Kapitel 8. Feuer halten und loslassen. Die Ladezeit beträgt 1,25 Sekunden, mit Spule 0,85 Sekunden. Ab 42 Prozent ist Durchschlag durch geeignete dünne Deckungen möglich. Eine volle Ladung löst 2,3 Sekunden Kühlpause aus, mit Kühler nur 1,45 Sekunden.
+- **Gotthard** liegt im Lieferhof in Kapitel 8. Feuer halten und loslassen. Die Ladezeit beträgt 1,25 Sekunden, mit Spule 0,85 Sekunden. Ab 42 Prozent ist Durchschlag durch geeignete dünne Deckungen möglich. Eine volle Ladung löst 2,3 Sekunden Kühlpause aus, mit Kühler nur 1,45 Sekunden. Bei einem Durchschlag in Bullet Time folgt die Kamera kurz dem Geschoss. B oder eine Blickbewegung beendet die Ansicht.
 
 | Modell | Bedienung im Einsatz |
 | --- | --- |
 | MG 42, M2, PKM | T wechselt ab 45 % Hitze den Lauf. Ein Waffenwechsel unterbricht den Griff. |
-| Ballistikschild | T stellt den Schild auf freien Boden. Er schützt auch nach dem Waffenwechsel. Mit angelegtem Set in seiner Nähe wieder T drücken. |
-| Gämse und Luchs | Gämse auf einen erreichbaren Punkt richten und T drücken. Bei Luchs mit T den Seilkopf für einen Normalbolzen wählen und feuern. Ohne Zielen am Ende der Bahn mit T fahren. B löst die Verbindung während der Fahrt. |
+| Ballistikschild | T stellt den Schild auf freien Boden. Er schützt auch nach dem Waffenwechsel. B klappt die Seiten aus oder ein. Mit angelegtem Set in seiner Nähe wieder T drücken. Mit erhobenem Schild und V rammen. Nach drei Fenstertreffern ist die Öffnung ungeschützt. |
+| Gämse und Luchs | Gämse auf einen erreichbaren Punkt richten und T drücken. Bei Luchs mit T den Seilkopf für einen Normalbolzen wählen und feuern. Ohne Zielen am Ende der Bahn mit T fahren. B löst die Verbindung während der Fahrt. Ein direkter Schuss mit der Gämse auf ein fahrendes Fahrzeug zieht Martin mit. |
 | Luchs | Kamerakopf mit T wählen, einen Normalbolzen in eine feste Fläche schiessen. B öffnet und schliesst die schwenkbare Kamera. |
-| Gecko | Mit T die Zündgruppe wählen. B zündet die Auswahl. Im Näherungsmodus werden neue Ladungen nach 0,8 Sekunden scharf. |
-| Harpunengewehr | T aktiviert die Verbindung der nächsten beiden Treffer. Bewegliche Gegner werden zusammengezogen, feste Anker bleiben stehen. |
+| Gecko | Mit T die Zündgruppe wählen. B zündet die Auswahl. Im Näherungsmodus werden neue Ladungen nach 0,8 Sekunden scharf. Die nächste Wahl verbindet die letzten zwei Ladungen zur Lichtschranke. Beide benötigen freie Sicht zueinander. |
+| Harpunengewehr | T aktiviert die Verbindung der nächsten beiden Treffer. Bewegliche Gegner werden zusammengezogen, feste Anker bleiben stehen. Einen Gegner oder eine bewegliche Waffe zuerst treffen und danach eine nahe Wand als Anker wählen. |
 | Gatling und Flammenwerfer | Die Gatling trägt Rucksack und beweglichen Zuführschlauch. Der Tank zeigt den Füllstand. Bodenfeuer hält bis zu vier Sekunden. |
-| Kettensäge | Feuer auf einem zerstörbaren Holzteil oder einer freigegebenen Holztür halten. Missionssperren bleiben bestehen. |
+| Kettensäge | Feuer auf einem zerstörbaren Holzteil oder einer freigegebenen Holztür halten. Schnittspuren und Bruchstücke zeigen den Fortschritt. Missionssperren bleiben bestehen. |
+| Chronos | Mit B den Fokus starten, Feuer halten und bis zu fünf verschiedene Körperzonen markieren. Loslassen löst die sichtbaren Trefferpunkte gleichzeitig aus. Jede Markierung benötigt eine Patrone. |
 | Hornisse | Im Aufklärungsflug mit R zurückrufen und nach der Bergung wieder starten. Ein Abbruch oder Waffenwechsel trennt die Verbindung. |
 | Javelin | Bei Fahrzeugen mit Abwehr die Erfassung bis STABIL halten. |
 | Tomahawk | Das Beil bleibt in Holz stecken. Beim Annähern zieht Martin es wieder heraus. |
@@ -31,13 +60,13 @@ T und B teilen sich auf Touch eine Kontexttaste. Wenn zwei Aktionen angeboten we
 
 ## Waffenschrank im Werkhof
 
-In **Überleben** beginnst du mit der SIG Sauer P226. Am Schrank im HQ kaufst du mit **F** aus 138 Grundmodellen. Wähle Modell und Platz, bevor du den Preis bestätigst. Bei einer Waffe im Gepäck füllst du die gerade gewählte Munitionssorte auf. Die Einsatzcredits und die Umbauten im laufenden Spiel bleiben auf diesen Durchgang beschränkt. [Preise, Steuerung und FAMAS-Vergleich](WERKHOF.md)
+In **Überleben** beginnst du mit der SIG Sauer P226. Am Schrank im HQ kaufst du mit **F** aus 142 Grundmodellen. Wähle Modell und Platz, bevor du den Preis bestätigst. Bei einer Waffe im Gepäck füllst du die gerade gewählte Munitionssorte auf. Die Einsatzcredits und die Umbauten im laufenden Spiel bleiben auf diesen Durchgang beschränkt. [Preise, Steuerung und FAMAS-Vergleich](WERKHOF.md)
 
 ## Materialausgabe vor dem Einsatz
 
 Bei SWISSMAN, den fünf Sondereinsätzen und den sechs Einsätzen der Zweiten Schicht kannst du deine Waffen vor dem Start ändern. Ein Modell belegt einen Platz. Das Feld **Waffenpaar** zeigt bei geeigneten Waffen getrennte Magazine an. Die zweite Hand bezieht ihre Munition aus der Reserve. **Zurück** verwirft die Auswahl. Bei einem Neustart vom Kontrollpunkt gilt der gespeicherte Bestand.
 
-Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 138 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 108 zur Wahl, für die Seitenwaffe 42. Vierzehn Maschinenpistolen passen auf beide Platztypen. Die SIG Sauer P226 Akimbo wählst du als SIG Sauer P226 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
+Sobald du eine Mission erfolgreich beendest, meldet der Bericht **Alle Startwaffen freigeschaltet**. In jedem Menü für die Materialausgabe findest du nun 142 Modelle nach Waffenart geordnet. Pro Hauptplatz stehen 108 zur Wahl, für die Seitenwaffe 42. Vierzehn Maschinenpistolen passen auf beide Platztypen. Die SIG Sauer P226 Akimbo wählst du als SIG Sauer P226 mit **Waffenpaar**. Übung und Duell zählen nicht. Die Freigabe bleibt im Browserprofil und in der Laufbahnsicherung erhalten.
 
 In Zürich öffnet sich der Zugriff erst am Koffer im Schlafzimmer. In Adlerauge sind SG 550 und M82 mit Zielfernrohr vorausgewählt. Bei einem Start ohne M82 kannst du sie im Leitstand links am mittleren Fenster eintauschen. Zwischen Kapiteln werden die mitgeführten Modelle und die Paarwahl vorgemerkt. Die Ausgabe füllt die Startmunition auf und berücksichtigt die Werkstatt. Die Leihwaffe M82 aus Adlerauge bleibt dort. An den [16 blauen Reservespinden](UPDATE-4.md) und den [13 bisherigen Spezialspinden](SWISSMAN-V6-TRUPP.md) findest du weitere Waffen, die du mitnehmen oder am selben Platz zurücktauschen kannst.
 

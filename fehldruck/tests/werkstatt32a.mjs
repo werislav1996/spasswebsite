@@ -4,6 +4,7 @@ import {ids32d} from '../werkstatt-32d.js'
 import {belag} from '../werkstatt-belag.js'
 import {waffenklassen} from '../werkstatt-klassen.js'
 import assert from 'node:assert/strict'
+import {neu142} from '../arsenal142.js'
 import {neu138} from '../arsenal138.js'
 import {neu136} from '../arsenal136.js'
 import {neu128} from '../arsenal128.js'
@@ -24,7 +25,7 @@ import {patronen} from '../beute.js'
 
 const kit='carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon'.split(' ')
 const ids=[...acht,...kit]
-assert.equal(new Set(modelle).size,138)
+assert.equal(new Set(modelle).size,142)
 assert.equal(new Set(ids).size,24)
 assert.deepEqual(treffer('Best of 12'),neu12)
 assert.deepEqual(treffer('Arsenal 112'),neu12)
@@ -53,14 +54,14 @@ for(const id of modelle){
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
   const aktiv=art==='frei'||art==='kittaktik'||neu136.includes(id)&&typeof art==='boolean'
-  assert.equal(!!sonderproben(g).length,aktiv||(neu12.includes(id)||neu120.includes(id)||neu128.includes(id)||neu136.includes(id)||neu138.includes(id))&&art==='kitmodern',id+' '+art)
+  assert.equal(!!sonderproben(g).length,aktiv||(neu12.includes(id)||neu120.includes(id)||neu128.includes(id)||neu136.includes(id)||neu138.includes(id)||neu142.includes(id))&&art==='kitmodern',id+' '+art)
   varianten.add(JSON.stringify(p))
   vorlagen++
  }
  assert.equal(varianten.size,6,id)
 }
-assert.equal(vorlagen,828)
-for(const id of [...ids,...neu12,...neu120,...neu128,...neu136,...neu138,...ids32c,...ids32d]){
+assert.equal(vorlagen,852)
+for(const id of [...ids,...neu12,...neu120,...neu128,...neu136,...neu138,...neu142,...ids32c,...ids32d]){
  const frei=acht.includes(id),p=entwurf(id,null,frei?'frei':'kittaktik')
  const s=newGame(false,'tower'),w=s.w
  s.t=5;w.slot=fitsSlot(id,1)?1:0
@@ -175,6 +176,5 @@ for(const id of [...ids,...neu12,...neu120,...neu128,...neu136,...neu138,...ids3
  assert(!groups(g).some(r=>r.key==='detail'))
  wechsel(config({id}))
 }
-// Die acht Waffen des Arsenals 136 haben je zwei Kit-II-Vorführungen.
-assert.equal(proben,121+neu136.length)
+assert.equal(proben,133)
 console.log({modelle:modelle.length,vorlagen,proben,teile,staende})

@@ -1,3 +1,4 @@
+import {branddauer142} from './wetter142.js'
 import {zonenRadius,gasRadius} from './dienst-schutz.js'
 import {koerper,ort,zonen,unten,regulaer} from './impact-pose.js'
 import {zustand,unterbrechen} from './impact.js'
@@ -195,7 +196,7 @@ export function fireZone(s,a,src,emit){
  const gas=a.load==='gas',kind=gas?'gas':'fire',radius=zonenRadius({kind,id:a.id})
  const zones=s.fireZones??=[]
  const old=zones.find(z=>z.kind===kind&&zonenRadius(z)===radius&&len(z,src)<radius*.73&&clear(s,z,src,.001))
- const until=s.t+(gas?5.1:a.id==='werfer'?3:a.id==='flamer'&&a.boden138?4:1.55)
+ const until=s.t+(gas?5.1:branddauer142(s,src)*(a.id==='werfer'?3:a.id==='flamer'&&a.boden138?4:1.55))
  const origin={owner:'player',id:a.id,...(a.carrier?{carrier:a.carrier}:{}),load:a.load||'normal',variant:a.variant??null,
   serial:a.serial??0,hand:a.hand||'R',until}
  if(!gas&&a.id==='werfer'){
@@ -213,6 +214,28 @@ export function fireZone(s,a,src,emit){
  }
  if(zones.filter(z=>z.kind===kind).length>=limits[kind])zones.splice(zones.findIndex(z=>z.kind===kind),1)
  zones.push({...copy(src),kind,...origin,next:s.t})
+ // Ein zusammenhängender Brennstofffilm. Nach unten abfliessen, nie
+ // durch eine Wand, einen Deckendurchbruch oder eine geschlossene Tür.
+ if(a.id==='flamer'&&a.boden138&&!a.film142){
+  let p=src
+  for(let schritt=0;schritt<3;schritt++){
+   let tropfen,gefaelle=-Infinity
+   for(let j=0;j<8;j++){
+    const ziel=add(p,vec((a.yaw??s.p.yaw)+Math.PI*j/4),.94)
+    ziel.y=floorAt(ziel.x,ziel.z,p.y+.1,s)+.048
+    const delta=p.y-ziel.y
+    if(delta<-.095||delta>1.04||ziel.y<0||zones.some(z=>z.kind==='fire'&&len(z,ziel)<.79))continue
+    const wert=delta+.07*Math.cos(Math.PI*j/4)
+    if(wert<=gefaelle||schritt>0&&delta<.035)continue
+    const oben={...p,y:p.y+.32}
+    if(!clear(s,oben,{...ziel,y:oben.y},.02)||!clear(s,{...ziel,y:oben.y},ziel,.035))continue
+    tropfen=ziel;gefaelle=wert
+   }
+   if(!tropfen)break
+   fireZone(s,{...a,film142:true},tropfen,emit)
+   p=tropfen
+  }
+ }
  emit({type:gas?'gas':'embers',pos:copy(src)})
  if(gas||a.id!=='flamer'&&a.id!=='flamme')sound(emit,'hiss',src)
 }

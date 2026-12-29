@@ -13,6 +13,8 @@ const gross={...lang,schub:1.55,grosskaliber:true}
 const garbe={bis:6,abfall:32,schwer:true,schrot:true}
 
 const zeilen=[
+ [mg,'steinwaechter',42,.25],[gewehr,'metalstorm',36,.21],
+ [kurz,'gletscher',6,.035],[standard,'alpenblick',1,0],
  [gross,'gotthard',176,.88],[standard,'murmeltier',36,.13],
  [kurz,'chronos',37,.13],[standard,'gaemse',23,.18],[gross,'javelin',216,.96],
  [gross,'intervention',183,.89],[kurz,'tomahawk',42,.17],[standard,'billard',49,.29],

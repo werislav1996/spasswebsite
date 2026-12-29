@@ -1,5 +1,5 @@
 import {sdLauf,sdModelle} from '../werkstatt-sd.js'
-import {alle138} from './arsenal138-liste.mjs'
+import {alle142} from './arsenal142-liste.mjs'
 import {alt47} from './arsenal63-liste.mjs'
 // node tests/werkstatt-profile.mjs [unveränderte Ausgabe 0ac730a1/fehldruck]
 // Sollwerte aus der Abnahmetabelle, unabhängig von den Menüprofilen.
@@ -81,8 +81,8 @@ const wirkung={gabel:'skeleton',keil:'brace'}
 const ids=Object.keys(ziel)
 assert.equal(ids.length,47)
 assert.deepEqual([...ids].sort(),[...alt47].sort())
-assert.equal(alle138.length,138)
-assert.deepEqual(Object.keys(GUNS).sort(),[...alle138,'dual'].sort())
+assert.equal(alle142.length,142)
+assert.deepEqual(Object.keys(GUNS).sort(),[...alle142,'dual'].sort())
 assert.deepEqual(Object.keys(sonder).sort(),[...Object.keys(VARIANTS),'dual'].sort())
 for(const [k,name] of Object.entries(sonder))assert.equal((VARIANTS[k]??GUNS[k]).name,name)
 const dual=upgradeGun({id:'dual',silencer:false,alt:false,fireAt:1})

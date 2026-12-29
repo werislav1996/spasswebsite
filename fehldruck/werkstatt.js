@@ -37,6 +37,7 @@ const html=`
   <div role="group" aria-label="Waffenklassen">
    <button data-katalog="alle">Alle</button>
    ${waffenklassen.map(k=>'<button data-katalog="'+k.key+'" title="'+k.name+' · '+k.ids.length+'">'+k.label+'</button>').join('')}
+   <button data-katalog="142" title="Modelle 139–142">Feldausrüstung</button>
    <button data-katalog="138" title="Bodendrohne und Magnetgewehr">Prototypen</button>
    <button data-katalog="136" title="Modelle 129–136">Einsatz 8</button>
    <button data-katalog="128" title="Modelle 121–128">Doppelspiel</button>
@@ -570,6 +571,10 @@ export function attachBench(onclose,testen,vorschau){
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.akimbo?'M schaltet auf getrennte Abzüge. Die linke und rechte Maustaste steuern dann je eine Hand. Am Controller LT und RT, auf Touch Links und Rechts.':
+   id==='steinwaechter'?'T stellt das Geschütz auf oder nimmt es wieder auf. B öffnet die Turmkamera.':
+   id==='gletscher'?'Feuer halten für einen durchgehenden Schaumstrahl. Mit Fächerdüse und Druckstufe erreichst du eine grössere Fläche.':
+   id==='metalstorm'?'B wählt einen, drei oder sechs Schüsse pro Abzug. Jede Patrone verbraucht einen Platz in der Kassette.':
+   id==='alpenblick'?'Feuer halten und nach der Zielerfassung loslassen. M wechselt die Vergrösserung der Optik.':
    id==='murmeltier'?'Unter Munition wählst du MG, EMP oder Granaten. B wechselt zwischen Tageslicht, Nachtsicht und Wärmebild. R ruft die Drohne zurück.':
    id==='gotthard'?'Feuer halten und zum Schiessen loslassen. Voll aufgeladen steigt der Durchschlag, danach kühlt das Gewehr ab.':
    id==='chronos'?'Ohne Bullet Time feuert die Chronos Einzelschüsse. Die Fokuszelle spart beim Markieren Bullet Time.':

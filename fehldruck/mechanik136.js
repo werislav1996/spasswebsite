@@ -47,7 +47,7 @@ export function chronos136(s,g,i,emit,schuss){
   const liste=w.marken136??=[]
   if(liste.length<Math.min(5,g.mag)&&t>=(w.markeAb136||0)){
    const m=ziel136(s)
-   if(m&&!liste.some(z=>z.id===m.id)){
+   if(m&&!liste.some(z=>z.id===m.id&&z.zone===m.zone)){
     liste.push(m);w.markeAb136=t+.036
     schritt(s,g.id,'markieren',emit)
    }
@@ -66,7 +66,9 @@ export function chronos136(s,g,i,emit,schuss){
   const punkt=koerper(e,t)[m.zone],a=eyes(s.p)
   if(len(a,punkt)>74||!frei(s,a,punkt))continue
   if(schuss(punkt,m))markierung136(s,g.zubehoer==='fokus')
-  break
+  // Eine Freigabe, ein Simulationsschritt. Jede Markierung beansprucht
+  // ihre eigene Patrone und eine erneut geprüfte, freie Schussbahn.
+  if(!g.mag||focusLeft(s)<=0)break
  }
  if(!w.marken136.length||!g.mag)abbruch136(w)
  return true
@@ -115,6 +117,10 @@ export function anker(s,von,richtung,reichweite){
  }
  if(ziel)return ziel
  const b=wand.body
+ const fahrzeug=(s.sw?.konvoi||s.hof?.wagen||s.schwer142?.wagen||[]).find(q=>q.id===b?.fahrzeug)
+ if(fahrzeug?.hp>0&&fahrzeug.kind!=='heli'&&wand.d>2.35){
+  return {art:'wagen',wagen:fahrzeug.id,ziel:ort(wand.at),versatz:add(wand.at,fahrzeug,-1)}
+ }
  if(!b||b.gate||b.dynamic||b.sicherung||b.fahrzeug||b.mat==='glass'||wand.d<2.35)return
  // Nur Standorte mit Boden, Kopffreiheit und einem freien Weg dorthin
  // werden als Ziel akzeptiert. Ein Fenster oder Tor ist nie ein Anker.
@@ -159,13 +165,26 @@ export function haken136(s,g,emit){
 function seilzug(s,dt,emit,api){
  const {p,w,t}=s,r=w.seil136
  if(!r)return
- if(!p.hp||w.slots[r.slot]?.id!=='gaemse'||s.sw?.seat||s.transit||p.motion||t-r.start>5){
+ if(!p.hp||w.slots[r.slot]?.id!=='gaemse'||s.sw?.seat||s.transit||p.motion||t-r.start>(r.art==='wagen'?16:5)){
   loesen(s,emit,false);return
  }
  if(t-r.start<.09)return
  if(!r.rollt){
   r.rollt=true;schritt(s,'gaemse','winde',emit)
   if(r.art==='zug'&&w.slots[0]&&w.slot!==0)select(w,0,t)
+ }
+ if(r.art==='wagen'){
+  const a=(s.sw?.konvoi||s.hof?.wagen||s.schwer142?.wagen||[]).find(v=>v.id===r.wagen)
+  if(!a?.hp||!p.ground){loesen(s,emit);return}
+  r.ziel=add(a,r.versatz)
+  const d=dist(p,r.ziel),f=dist(p,a)
+  if(d>46||Math.abs(p.y-r.ziel.y)>4.5||!clear(s,eyes(p),r.ziel,.24,false,r.wagen)){loesen(s,emit);return}
+  if(d>1.5&&f>2.6){
+   const k=Math.min(dt*r.tempo,d-1.48)/d,vorher=ort(p)
+   move(s,p,k*(r.ziel.x-p.x),k*(r.ziel.z-p.z),.33)
+   if(d>2&&dist(vorher,p)<dt*.15)loesen(s,emit)
+  }
+  return
  }
  if(r.art==='leer'){
   if(t-r.start>.42)loesen(s,emit)
@@ -345,7 +364,7 @@ export function bewegung136(s,i,dt,emit){
   const wechsel=i.slot!=null||i.wheel||i.use||s.transit||p.motion
   if(i.alt||i.cancel||wechsel){
    loesen(s,emit,!wechsel);i={...i,alt:false}
-  }else if(w.seil136.art==='zug')i={...i,x:0,z:0,sprint:false,jump:false,crouch:false,diveTap:false}
+  }else if(['zug','wagen'].includes(w.seil136.art))i={...i,x:0,z:0,sprint:false,jump:false,crouch:false,diveTap:false}
  }
  if(w.m2Stand136){
   const a=w.m2Stand136
@@ -403,7 +422,7 @@ export function gueltig136(s){
  const zeit=n=>Number.isFinite(n)&&n>=0&&n<=t+.01
  const referenz=z=>z&&Number.isInteger(z.id)&&z.id>=0&&s.enemies[z.id]&&Number.isSafeInteger(z.generation)&&z.generation>=0&&z.generation<=(s.enemies[z.id].generation??0)
  if(w.marken136!==undefined&&(g.id!=='chronos'||!Array.isArray(w.marken136)||w.marken136.length>Math.min(g.mag,5)||
-    w.marken136.some(m=>!referenz(m)||!zonen.includes(m.zone))||new Set(w.marken136.map(m=>m.id)).size!==w.marken136.length))return false
+    w.marken136.some(m=>!referenz(m)||!zonen.includes(m.zone))||new Set(w.marken136.map(m=>m.id+'-'+m.zone)).size!==w.marken136.length))return false
  if(w.folge136!==undefined&&(w.folge136!==true||!w.marken136?.length))return false
  if(w.markeAb136!==undefined&&(!w.marken136||!Number.isFinite(w.markeAb136)||w.markeAb136<0||w.markeAb136>t+.04))return false
  if(a!==undefined&&(g.id!=='m2'||!ort(a)||!zeit(a.start)||!Number.isFinite(a.yaw)||len(a,s.p)>.4))return false
@@ -415,8 +434,11 @@ export function gueltig136(s){
  if(w.bergen136!==undefined&&!zeit(w.bergen136))return false
  if(r!==undefined){
   if(!r||!ort(r.ziel)||!zeit(r.start)||r.rollt!==undefined&&r.rollt!==true||r.treffer!==undefined&&r.treffer!==true||!Number.isInteger(r.slot)||w.slots[r.slot]?.id!=='gaemse'||w.slots[r.slot].mag||
-     ![11,15].includes(r.tempo)||!['zug','schild','gegner','fund','leer'].includes(r.art))return false
-  if(r.art==='zug'){
+     ![11,15].includes(r.tempo)||!['zug','wagen','schild','gegner','fund','leer'].includes(r.art))return false
+  if(r.art==='wagen'){
+   if(!ort(r.versatz)||Math.hypot(r.versatz.x,r.versatz.y,r.versatz.z)>15||
+     !(s.sw?.konvoi||s.hof?.wagen||s.schwer142?.wagen||[]).some(v=>v.id===r.wagen))return false
+  }else if(r.art==='zug'){
    if(!ort(r.von)||!ort(r.nach)||len(r.von,r.nach)>45||len(r.von,r.nach)<1)return false
   }else if(r.art!=='leer'&&!referenz(r)||r.art==='fund'&&!['drop','sideDrop'].includes(r.platz))return false
  }

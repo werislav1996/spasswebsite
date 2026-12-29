@@ -1,9 +1,10 @@
+import {zubehoer142} from './werkstatt-142.js'
 import {zubehoer138} from './werkstatt-138.js'
 import {zubehoer136} from './werkstatt-136.js'
 // Die zwei Fächer werden unabhängig vom Gehäuse und vom alten Ausbau
 // gespeichert. Jedes Modell führt nur die zu seinen Bewegungen passenden Teile.
 const teile={
- ...Object.fromEntries(Object.entries({...zubehoer136,...zubehoer138}).map(([id,wahl])=>[id,wahl.map(([k,name])=>k+' '+name)])),
+ ...Object.fromEntries(Object.entries({...zubehoer136,...zubehoer138,...zubehoer142}).map(([id,wahl])=>[id,wahl.map(([k,name])=>k+' '+name)])),
  luchs:['sehne Verstärkte Sehne','dampfer Sehnendämpfer'],
  nitro:['halter Patronenhalter','mantel Laufmantel'],
  rsh12:['speedloader Schnelllader','etui Patronenetui'],
@@ -144,7 +145,7 @@ export const einzeln33=(id,k)=>k==='schlaufe'&&['uzi','mp9'].includes(id)||k==='
 export const lupe33=g=>(g.zubehoer==='lupe'||g.beschlag==='lupe')&&['iron','holo','reflex','dot','panorama'].includes(g.optic)
 export function hinweis33(k,id){
  if(id==='snake'&&k==='fenster')return 'Jedes Fenster zeigt die Füllung seines Magazins. Ein rotes Kreuz markiert einen leeren Schacht.'
- const teil=(zubehoer138[id]??zubehoer136[id])?.find(([key])=>key===k)
+ const teil=(zubehoer142[id]??zubehoer138[id]??zubehoer136[id])?.find(([key])=>key===k)
  if(teil)return teil[2]
  if(id==='spas'&&k==='modus')return 'Der Riegel wechselt mit B zwischen Doppelpfeil für Pumpe und Patrone für Halbautomatik.'
  if(id==='an94'&&k==='modus')return 'Ein Strich für Einzel, zwei für Zweiersalve, drei für Automatik. Der Bolzen folgt den Schüssen des Hauptlaufs.'

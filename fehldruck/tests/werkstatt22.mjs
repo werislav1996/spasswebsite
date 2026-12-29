@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {alle100} from './arsenal100-liste.mjs'
 import {neu12} from './arsenal112-liste.mjs'
-import {alle138} from './arsenal138-liste.mjs'
+import {alle142} from './arsenal142-liste.mjs'
 import {W,probe,hand,lokal,nah,V} from './animationsprobe.mjs'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
@@ -15,7 +15,7 @@ const {benchModel}=await import('../arms.js')
 const namen=k=>'Vorderschaft · '+vorderteile[k][0]
 let achsen=0,staende=0
 const anteile={}
-assert.deepEqual(Object.keys(schaefte).sort(),[...alle138].sort())
+assert.deepEqual(Object.keys(schaefte).sort(),[...alle142].sort())
 function laden(s){
  const neu=restore(JSON.stringify(s),s.op)
  assert(neu,W.current(s.w).id+' laden')
@@ -132,8 +132,8 @@ assert.deepEqual(neu12.map(id=>anteile[id][1]),[2,3,3,3,2,3,3,3,5,3,3,3])
 assert.deepEqual(neu12.filter(id=>anteile[id][2]),['martini','fg42','ash12','f2000'])
 assert.deepEqual(neu12.filter(id=>anteile[id][3]),['martini','fg42','ash12','calico','f2000','neostead'])
 assert.deepEqual(summe(neu12),[12,36,4,6])
-for(const id of alle138.slice(112))assert.deepEqual(anteile[id],[0,0,0,0],id)
-const [modelle,formen,laeufeNeu,koepfe]=summe(alle138)
+for(const id of alle142.slice(112))assert.deepEqual(anteile[id],[0,0,0,0],id)
+const [modelle,formen,laeufeNeu,koepfe]=summe(alle142)
 assert.deepEqual([modelle,formen,laeufeNeu,koepfe],[77,170,28,51])
 for(const id of ['pump','spas','ksg','w1897','shockwave'])for(const vorderschaft of aufnahmen[id][5]){
  const p=probe(id,60,{vorderschaft})

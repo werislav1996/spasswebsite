@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+**[Feldausrüstung und Drohnen](WAFFEN.md#feldausrüstung-und-schwere-waffen)** · Steinwächter, Gletscher, Metal Storm und Alpenblick findest du in der 3D-Werkstatt unter **Feldausrüstung**. Unter **Üben → Pause → Schwere Waffen** stehen dir zwei Übungshäuser, fahrende Panzer und Helikopter zur Verfügung.
+
 Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermissionen** findest du die **Erstausgabe**, die **Zweite Schicht** und die fünf **Einzeleinsätze**. Jede Gruppe zeigt ihren eigenen Fortschritt. Die Stufe stellst du oben in der Auswahl ein.
 
 **[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
@@ -12,9 +14,9 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ALPENROT-2412.md#zugschutz-und-predator) schützt du acht Techniker in der letzten Werksbahn von Sonnrain. Der [Bildvergleich](previews/alpenrot-2412/index.html) zeigt die 13 Kapitel mit den aktuellen Grundrissen. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) beschreibt den Stand vor dem [Umbau der 13 Kapitel](LEVELDESIGN.md). Der [lokale Nachtest](ORTSPRUEFUNG.md) dokumentiert die Änderungen in Kloten, Luzern, Schöllenen, Schattenried und Bern. Die [Anleitung für den steuerbaren Anflug in Adlerauge](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) enthält auch die Tasten für Controller und Touch.
 
-**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 138 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
+**Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 142 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
-[**Waffenwerkstatt 4.4 bis 4.8 · 21 überarbeitete Gehäuse, neun weitere Umbauten und Vorführungen für alle 138 Modelle**](WAFFEN-UPDATE-4.4-4.8.md)
+[**Waffenwerkstatt 4.4 bis 4.8 · 21 überarbeitete Gehäuse, neun weitere Umbauten und Vorführungen für alle 142 Modelle**](WAFFEN-UPDATE-4.4-4.8.md)
 
 [**Waffenwerkstatt 4.0 bis 4.3 · Einsatz 8, Gehäuse, Teile und Animationen**](WAFFEN-UPDATE-4.0-4.3.md)
 
@@ -94,7 +96,7 @@ Für die **Winchester Model 1887** und die **High Standard Model 10B** unter **A
 
 [**Update 4.0 · alle 16 neuen Waffenfundorte und Änderungen an den 13 Karten**](UPDATE-4.md)
 
-[**Arsenal und Waffenwerkstatt · 138 Grundmodelle**](WAFFEN.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin beim HK G36C und SIG SG 550 und **T** schaltet den Lauf um oder führt den angezeigten Handgriff aus. [Murmeltier, Gotthard und die neuen Handgriffe](WAFFEN.md#prototypen-und-zusätzliche-handgriffe) findest du auch auf dem Schiessstand.
+[**Arsenal und Waffenwerkstatt · 142 Grundmodelle**](WAFFEN.md) · Direkt ausprobieren unter **Archiv → Werkstatt** oder **Üben**. Im Spiel öffnet **U** den Umbau. **B** wählt die Waffenfunktion, **M** wechselt den Zoom, **K** schwenkt das Doppelmagazin beim HK G36C und SIG SG 550 und **T** schaltet den Lauf um oder führt den angezeigten Handgriff aus. [Murmeltier, Gotthard und die neuen Handgriffe](WAFFEN.md#prototypen-und-zusätzliche-handgriffe) findest du auch auf dem Schiessstand.
 
 **U → Vorderschaft** wechselt das Profil am vorderen Griff. **U → Lauf** bietet bei 78 Modellen einen [integrierten SD-Lauf](WAFFEN-UPDATE-3.3.md). **U → Mündung** bietet bei 91 Grundmodellen einen abnehmbaren Dämpfer, davon bei acht ab dem passenden Kit. Ein SD-Lauf belegt die Mündung. Die [Werkstattanleitung](ARSENAL47.md#ballistikschild-und-schlitten) erklärt auch die Schlittenwerte, die getrennten Schildansichten und den Laser. Die [Griffe und Gehäuse](ARSENAL47-MODELLE.md) sind direkt am Modell sichtbar. Die [Harpune](ARSENAL47-LADUNGEN.md#flug-und-treffer-der-harpune) fliegt schneller und fällt auf 30 Spielmeter noch rund 20 Zentimeter.
 

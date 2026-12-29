@@ -17,8 +17,8 @@ import {lesen} from '../swiss-lauf.js'
 import {werkhofStart,starten} from '../werkhof.js'
 const hof=newGame(),dt=1/120,nop=()=>{}
 let ladungen=0,spreng=0
-assert.equal(modelle.length,138)
-assert.equal(new Set(modelle).size,138)
+assert.equal(modelle.length,142)
+assert.equal(new Set(modelle).size,142)
 for(const id of [...modelle,'repetier','automatik']){
  for(const load of loadTypes(id)){
   const spec=loadedSpec(id,null,load)
@@ -52,10 +52,10 @@ for(const id of [...modelle,'repetier','automatik']){
   spreng++
  }
 }
-assert.equal(ladungen,605)
-assert.equal(spreng,71)
+assert.equal(ladungen,615)
+assert.equal(spreng,72)
 assert(gueltigerDruck(73)&&!gueltigerDruck(999))
-console.log('138 Grundmodelle und zwei Schrotmodule,',ladungen,'Ladungen,',spreng,'Sprengladungen im Schussversuch.')
+console.log('142 Grundmodelle und zwei Schrotmodule,',ladungen,'Ladungen,',spreng,'Sprengladungen im Schussversuch.')
 
 function szene(op='tower'){
  const s=newGame(false,op),e=s.enemies[0],log=[],emit=a=>log.push(a)

@@ -134,5 +134,10 @@ export const proben47={
  saw:schuss('Kette an der Schienenspitze',-1.45,.12,193,[0,5,-553],.5,'kette'),
  mortar:pruefen('Mörser am Zweibein prüfen',-1.3,.22,296,[-17,22,-218]),
  murmeltier:laden('Bodenplattform in die Aufnahme setzen',-1.23,.36,334,[-35,46,-203]),
- gotthard:mag('Magazin unter der Ladespule',-1.2,-.38,257,[-14,-97,-4],'taktisch')
+ gotthard:mag('Magazin unter der Ladespule',-1.2,-.38,257,[-14,-97,-4],'taktisch'),
+
+ steinwaechter:pruefen('Stativbeine am Gelenkteller prüfen',-1.13,-.38,244,[0,-91,-351]),
+ gletscher:schuss('Schaumventil beim Sprühstoss',-1.92,.31,106,[0,16,-465],.5,'schaum142'),
+ metalstorm:schuss('Sechs Zündimpulse an den vier Rohren',-2.84,.24,118,[0,16,-592],.125,'sechs142'),
+ alpenblick:pruefen('Beide Fokusringe einstellen',-.47,.47,128,[-50,16,9])
 }

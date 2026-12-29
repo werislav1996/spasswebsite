@@ -2,7 +2,7 @@
 // und die Kontrollpunkte beider Spiele. Kein Browser oder Audiogerät nötig.
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
-import {makeGun,current,muzzle,applyDefault,updateWeapons} from '../weapons.js'
+import {makeGun,current,muzzle,applyDefault,updateWeapons,commitConfig} from '../weapons.js'
 import {config} from '../ausruestung.js'
 import {restore} from '../save.js'
 import {lesen} from '../swiss-lauf.js'
@@ -80,11 +80,34 @@ for(const load of ['normal','emp','explosive']){
  assert.equal(g.rounds?.[0]??'normal',load)
  pruefen();taste({},150);taste(feuer)
  assert.equal(s.boden138?.load,load)
+ assert.equal(s.boden138.vorrat,anzahl-1)
+ assert(s.boden138.verbraucht142>.5)
+ pruefen()
+}
+{
+ // Ein einziges Gerät, drei Module und ein gemeinsamer Akku. Keine stille
+ // Auffüllung, wenn ein anderes Modul dazwischen eingebaut wird.
+ const {s,w,g,schussbahn,pruefen}=probe()
+ for(const load of ['normal','emp','explosive']){
+  if(load!==g.selected){
+   assert(commitConfig(w,config(g),s.t,()=>{},load))
+   schussbahn({},330)
+  }
+  schussbahn(feuer);schussbahn({},36);assert.equal(s.boden138.load,load)
+  schussbahn(feuer);schussbahn({reload:true});schussbahn({},180)
+  pruefen()
+ }
+ assert.deepEqual(g.geraet142.rest,{normal:79,emp:9,explosive:7})
+ assert(g.geraet142.verbraucht>.9)
+ assert(commitConfig(w,config(g),s.t,()=>{},'normal'))
+ schussbahn({},330);schussbahn(feuer)
+ assert.equal(s.boden138.vorrat,79)
+ pruefen()
 }
 for(const i of [{cancel:true},{wheel:1},{slot:0}]){
  const {s,taste,g,w}=probe()
  taste(feuer);taste(i);taste({},75)
- assert(!s.boden138);assert.equal(g.mag,0);assert.equal(kamera136(s),null)
+ assert.equal(s.boden138.dienst,'wache');assert.equal(g.mag,0);assert.equal(kamera136(s),null)
  assert.equal(w.slot,i.cancel?1:i.wheel?2:0)
  assert(restore(JSON.stringify(s),s.op))
 }
@@ -133,6 +156,75 @@ for(const i of [{cancel:true},{wheel:1},{slot:0}]){
  taste({reload:true});taste({},9);assert(d.x<x);assert(Math.abs(z-d.z)<.25)
  assert.match(anzeige(),/RÜCKFLUG/);pruefen()
  taste({},65);assert(!s.drohne136);assert.equal(g.mag,1);pruefen()
+}
+{
+ // Direkt von der Wache zur Pistole, ohne vorher auf Folgen zu schalten.
+ const {s,taste,w}=probe()
+ taste(feuer);taste({},35);taste({under:true});taste({slot:0});taste({},90)
+ assert.equal(s.boden138.dienst,'wache');assert.equal(kamera136(s),null)
+ const vorher=w.slots[0].mag,z=s.boden138.z
+ taste(feuer);taste({z:-1},44)
+ assert.equal(w.slots[0].mag,vorher-1)
+ assert.equal(s.boden138.z,z);assert(restore(JSON.stringify(s),s.op))
+}
+{
+ // Auch wenn Martin selbst schiesst, bleiben die Drohne und ihr Magazin aktiv.
+ const {s,w,g,taste,schussbahn,pruefen}=probe(),e=s.enemies[0]
+ Object.assign(e,{x:29,z:37,yaw:Math.PI})
+ taste(feuer);schussbahn({},28);schussbahn({under:true});schussbahn({},90)
+ assert.equal(s.boden138.dienst,'wache');assert.equal(e.hp,0)
+ assert(s.boden138.vorrat<80);pruefen()
+ schussbahn({under:true});taste({slot:0});taste({z:-1},155)
+ assert.equal(s.boden138.dienst,'folge');assert.equal(w.slot,0)
+ assert(Math.abs(s.boden138.z-s.p.z)<2.2)
+ const vorher=w.slots[0].mag
+ taste(feuer);assert.equal(w.slots[0].mag,vorher-1)
+ taste({slot:1});taste({},115);taste({under:true});pruefen()
+ assert.equal(s.boden138.dienst,'hand')
+ const antrieb=s.boden138.antrieb=45,kamera=s.boden138.kamera=64
+ taste({reload:true});taste({},200);pruefen()
+ assert.equal(g.geraet142.antrieb,antrieb);assert.equal(g.geraet142.kamera,kamera)
+ assert(g.geraet142.verbraucht>3)
+ const kopie=structuredClone(s)
+ kopie.w.slots[1].geraet142.rest.normal=81
+ assert.equal(restore(JSON.stringify(kopie),s.op),null)
+ taste(feuer);pruefen()
+ assert.equal(s.boden138.kamera,kamera);assert.equal(s.boden138.antrieb,antrieb)
+ taste({reload:true});taste({},215)
+ const reserve=g.reserve
+ taste({under:true});pruefen()
+ assert.equal(g.reserve,reserve-1);assert(!g.geraet142)
+ taste({},190);taste(feuer);assert.equal(s.boden138.vorrat,80);assert.equal(s.boden138.antrieb,100)
+}
+{
+ const {s,schussbahn,pruefen}=probe('hornisse')
+ const e=s.enemies[0]
+ Object.assign(e,{x:29,z:37,yaw:Math.PI})
+ schussbahn({alt:true});schussbahn({},25);schussbahn(feuer);schussbahn({},40)
+ s.drohne136.pitch=-.065
+ schussbahn({alt:true});assert.equal(s.peil142.id,e.id)
+ schussbahn({under:true});schussbahn({},40)
+ assert(s.drohne136.kreisen142);pruefen()
+ e.generation=(e.generation??0)+1
+ schussbahn({});assert(!s.drohne136.kreisen142)
+ erfassen136(s,dt,()=>{});assert(!s.peil142)
+}
+for(const id of ['javelin','mortar']){
+ const {s,w,schussbahn}=probe('javelin','normal','swiss11')
+ const v=s.sw.konvoi.find(q=>q.id==='swiss11/gegenpanzer'),vorher=v.hp
+ Object.assign(s.p,{x:782,y:6,z:198,yaw:0,pitch:-.01})
+ const g=w.slots[1]=makeGun('hornisse')
+ schussbahn({alt:true});schussbahn({},25);schussbahn(feuer);schussbahn({},40);schussbahn({alt:true})
+ assert.equal(s.peil142.wagen,v.id)
+ schussbahn({under:true});schussbahn({},75)
+ assert(s.drohne136.kreisen142&&s.drohne136.x>783)
+ schussbahn({reload:true});schussbahn({},160);assert(!s.drohne136);assert.equal(g.mag,1)
+ w.slots[1]=makeGun(id)
+ s.p.yaw=.35
+ schussbahn({under:true});schussbahn({},70);schussbahn(feuer)
+ assert.equal(s.peil142.system,id)
+ if(id==='javelin')assert.equal(s.projectiles.at(-1).ziel136.wagen,v.id)
+ schussbahn({},230);assert(v.hp<vorher)
 }
 const schaden=[]
 for(const modus of ['normal','emp','kurz','stabil']){

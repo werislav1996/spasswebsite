@@ -6,7 +6,7 @@ import {fireBack,shot,fly,beginFlight} from '../combat.js'
 import {bulletSpeed,validProjectiles,flightProfiles,migrateFlights} from '../flugbahn.js'
 import {focusTick,focusLeft} from '../fokus.js'
 import {eyes,vec,wall,flightObstacles} from '../space.js'
-import {guardPlane} from '../dienst-technik.js'
+import {guardPlane,shieldImpact} from '../dienst-technik.js'
 import {GUNS,makeGun,current,updateWeapons} from '../weapons.js'
 import {config,fitsSlot} from '../ausruestung.js'
 import {restore} from '../save.js'
@@ -273,14 +273,14 @@ for(const id of Object.keys(GUNS).filter(id=>!['bar','flamer','dual'].includes(i
  step(s,{},dt)
  // Im freien Blick hat Chronos keine Zielmarke. Seil und Drohnen
  // erhalten eigene Zustände, die Doppelpistole feuert beide Läufe.
- if(id==='chronos'){
+ if(id==='chronos'||id==='alpenblick'){
   assert.equal(s.stats.shots,0)
   assert.equal(g.mag,GUNS[id].cap)
   assert(!s.projectiles.length&&restore(JSON.stringify(s),s.op))
   continue
  }
  assert.equal(s.stats.shots,id==='af2011'?2:1,id)
- if(['gaemse','hornisse','murmeltier'].includes(id)){
+ if(['gaemse','hornisse','murmeltier','gletscher'].includes(id)){
   const copy=restore(JSON.stringify(s),s.op)
   assert(copy&&!s.projectiles.length,id)
   if(id==='gaemse')assert(copy.w.seil136||g.mag===0)
@@ -382,7 +382,14 @@ for(const load of ['hard','soft']){
  g.alt=true;s.p.pitch=s.p.yaw=s.w.aim=0
  const p=eyes(s.p),src={x:p.x-.143,y:p.y+.038,z:p.z-4},dir=vec(Math.PI)
  assert.equal(guardPlane(s,src,dir,9,p),3.48)
- g.extra='window';assert.equal(guardPlane(s,src,dir,9,p),undefined)
+ g.extra='window'
+ for(let i=1;i<=3;i++){
+  const t=guardPlane(s,src,dir,9,p)
+  assert.equal(t,3.48)
+  shieldImpact(s,{x:src.x,y:src.y,z:src.z+t},noop)
+  assert.equal(g.glas142,i)
+ }
+ assert.equal(guardPlane(s,src,dir,9,p),undefined)
  g.extra='none';g.fireAt=s.t+.08
  assert.equal(guardPlane(s,src,dir,9,p),undefined)
  g.extra='guard';assert.equal(guardPlane(s,src,dir,9,p),3.48)

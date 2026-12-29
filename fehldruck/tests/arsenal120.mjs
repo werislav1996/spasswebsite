@@ -151,7 +151,7 @@ for(const id of ['throwing','blade']){
   for(const f of m.auslagen.filter(f=>f.ausgabe>5))delete alt.items[f.id]
   alt.sw.auslagen=5
   const jetzt=lesen(JSON.stringify(alt))
-  assert.equal(jetzt?.sw.auslagen,9,op)
+  assert.equal(jetzt?.sw.auslagen,10,op)
   for(const [k,g] of Object.entries(alt.items))assert.deepEqual(jetzt.items[k],g)
   for(const f of neu){
    assert.equal(jetzt.items[f.id].id,f.waffe)

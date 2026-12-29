@@ -7,6 +7,8 @@ import {arsenal100} from '../arsenal100-profile.js'
 // Anschlag am Schaft bzw. der Griffschale (ms).
 // Handrepetierer erhalten den Rücklauf ausschliesslich über ihre Zeitmarken.
 const stimmen={
+ steinwaechter:[98,1834,497,308,28,46],gletscher:[145,2409,749,276,0,25],
+ metalstorm:[129,3491,884,205,33,22],alpenblick:[476,1643,475,361,0,19],
  gotthard:[54,3934,537,744,0,41],murmeltier:[172,2567,816,542,0,25],
  chronos:[141,3375,1103,233,41,22],gaemse:[131,1759,709,409,0,33],
  javelin:[51,1261,235,1055,0,57],intervention:[47,1944,301,1041,0,43],
@@ -77,6 +79,26 @@ function schuss(x,id,nummer,leise,schrotlauf=false,paar=false){
  const kern=hell*1789+(leise?77:0),seed=kern+nummer*113,v=[1,.982,1.019,.993][nummer]
  // Federgerät und Raketenpistole haben keinen konventionellen Mündungsknall.
  // Eigene Geräusche für Sehne, Klingen, Zweitaktmotor und Raketenstrahl.
+ if(id==='alpenblick'){
+  for(const t of [0,.088]){
+   schwingung(x,t,1180*v,.48,.046);schwingung(x,t+.01,1770*v,.28,.03)
+   stoss(x,t,seed,.3,.017,.63)
+  }
+  return
+ }
+ if(id==='gletscher'){
+  stoss(x,0,seed,2.6,.083,.55,.008)
+  stoss(x,.023,seed+3,2.3,.052,.072)
+  schwingung(x,.01,bass*v,.73,.039)
+  return
+ }
+ if(id==='metalstorm'){
+  stoss(x,0,seed,3.1,.026,.92)
+  schwingung(x,0,bass*v,1.54,.045)
+  schwingung(x,.003,hell*v,.43,.024)
+  stoss(x,.016,seed+1,1.56,.056,.15)
+  return
+ }
  if(id==='gotthard'){
   stoss(x,0,seed,3.64,.036,.84)
   stoss(x,.023,seed+11,3.75,.157,.079,.011)

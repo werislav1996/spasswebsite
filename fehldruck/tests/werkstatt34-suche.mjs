@@ -22,7 +22,7 @@ const kit1=['saa','bren','dp27','m1919','lewis','chauchat'],kit2=['cop357','tkb0
 pruefen('Benötigt Kit',[...kit1,...kit2])
 pruefen('Benötigt Kit I',kit1)
 pruefen('Benötigt Kit II',kit2)
-assert.equal(modelle.length,138)
+assert.equal(modelle.length,142)
 pruefen('Kit II Doppelspiel',treffer('Doppelspiel'))
 for(const stufe of ['I','II','1','2']){
  for(const text of ['Kit '+stufe,'kit-'+stufe,'KIT'+stufe])pruefen(text,modelle)

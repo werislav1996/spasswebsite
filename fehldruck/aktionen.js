@@ -1,3 +1,4 @@
+import {ablegenFrei142} from './ablage142.js'
 import {zusatzText138,zuender138} from './technik138.js'
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
 import {mitLaser,mitLicht,gedaempft} from './werkstatt-teile.js'
@@ -40,11 +41,14 @@ export function waffenAktion(s){
  const alt=(icon,text,extra=false)=>eintrag('alt',icon,text,wait||extra)
  if(s.fahrt138)return eintrag('alt','hook','Loslassen')
  if(s.monitor138)return eintrag('alt','lock','Kamera aus')
- if(g.abgestellt138)return alt('shield','Einpacken')
+ if(g.abgestellt138)return alt('shield',s.schild138?.breit142?'Einklappen':'Ausklappen')
  if(w.seil136)return eintrag('alt','hook','Seil lösen')
- if(s.boden138)return eintrag('alt','lock',['Nachtsicht','Wärmebild','Normalbild'][s.boden138.modus]||'Sicht')
+ if(s.boden138?.dienst==='hand')return eintrag('alt','lock',['Nachtsicht','Wärmebild','Normalbild'][s.boden138.modus]||'Sicht')
  if(s.drohne136)return eintrag('alt','lock','Markieren')
  if(s.kamera136!=null)return eintrag('alt','rocket','Kamera aus')
+ if(s.anflug142?.live||s.durchblick142)return eintrag('alt','rocket','Kamera aus')
+ if(id==='steinwaechter'&&g.stand142)return eintrag('alt','lock',s.turm142?.fern?'Zurück':'Turm',!s.turm142?.hp)
+ if(id==='metalstorm')return alt('burst',(g.salven142===6?1:g.salven142===1?3:6)+' Schuss')
  if(id==='chronos')return alt('lock','Fokus')
  if(id==='gaemse')return alt('hook','Seil lösen',true)
  if(id==='tomahawk')return alt('shove',g.beil136?'Wurf / Parade':'Beil bergen',!g.beil136)
@@ -97,6 +101,10 @@ export function laufAktion(s){
  if(s.hof?.luft||s.sw?.adlerauge?.drohnen.aktiv)return null
  const g=current(s.w)
  if(s.sw?.seat||s.held||s.transit)return null
+ if(g.id==='murmeltier'&&s.boden138)return eintrag('under','swap',({hand:'Wache',wache:'Folgen',folge:'Manuell',heim:'Manuell'})[s.boden138.dienst]||'Wache',s.w.outgoing)
+ if(g.id==='murmeltier'&&g.geraet142)return eintrag('under','reload','Wartung',s.t<s.w.ready||s.w.reload||s.w.install||s.w.outgoing)
+ if(g.id==='hornisse'&&s.drohne136&&!s.drohne136.heim)return eintrag('under','lock',s.drohne136.kreisen142?'Freiflug':'Kreisen')
+ if((g.id==='javelin'||g.id==='mortar')&&s.peil142?.bis>s.t&&s.kamera136==null)return eintrag('under','lock',s.peil142.system===g.id?'Lösen':'Übernehmen',s.w.reload||s.w.outgoing)
  if(!g.under){
   const text=zusatzText138(s,g)
   if(!text)return null
@@ -137,7 +145,7 @@ export function objektAktion(s,q){
  }
  if(key==='sendung')return s.sw.n===2?use('enter','Übernehmen'):use('plug',s.sw.n===12?(s.sw.connected?'Zuschalten':'Einspeisen'):'Anschliessen')
  if(key==='vorrat')return q.pos.typ==='hp'?use('med','Heilen'):q.pos.typ==='armor'?use('shield','Anlegen'):use('ammo','Nehmen')
- if(key==='loot'||s.items?.[key])return use('pickup',/tausch|abgeben|ersetzen/i.test(text)?'Tauschen':'Nehmen')
+ if(key==='ablage142'||key==='loot'||s.items?.[key])return use('pickup',/tausch|abgeben|ersetzen/i.test(text)?'Tauschen':'Nehmen')
  if(objekt[key])return use(...objekt[key])
  if(/^med/.test(key))return use('med','Heilen')
  if(/^ammo/.test(key)||key==='grenades')return use('ammo','Nehmen')
@@ -166,6 +174,8 @@ export function radAktionen(s){
  else if(options('laser'))liste.push(eintrag('laser','laser',mitLaser(g.laser)?'Laser abnehmen':'Laser montieren',!frei))
  if(options('muzzle')?.some(o=>o.value==='suppressor'&&!o.disabled)&&a?.icon!=='can')
   liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':g.muzzle==='standard'?'Dämpfen':'Auf Dämpfer wechseln',!frei))
+ if(w.slot>0&&!s.sw?.seat&&!s.held&&!s.transit&&!s.duel&&!s.drill)
+  liste.push(eintrag('ablegen','hand','Ablegen',!ablegenFrei142(s)))
  liste.push(eintrag('melee','melee','Nahkampf',s.pose||w.install))
  return liste
 }

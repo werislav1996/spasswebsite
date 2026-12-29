@@ -7,6 +7,10 @@ const suppressedRadius={chronos:3.6,intervention:12,tomahawk:4.1,nitro:16,rsh12:
  rifle:7.8,fern:8.7,m82:15.5,pump:10.1,rotation:12.4}
 export const knallFaktor=a=>(a.load==='subsonic'?.74:1)*(modul(a.id)?1:schallFaktor(a))
 export function shotNoise(a){
+ if(a.id==='alpenblick')return {mechanism:1,report:0,flash:0}
+ if(a.id==='gletscher')return {mechanism:2,report:6,flash:0}
+ if(a.id==='alpenblick')return {mechanism:2,report:0,flash:0}
+ if(a.id==='gletscher')return {mechanism:3,report:6,flash:0}
  if(a.id==='murmeltier')return {mechanism:4,report:6,flash:0}
  if(a.id==='gotthard')return {mechanism:2.2,report:33,flash:11}
  if(a.id==='hornisse'||a.id==='gaemse')return {mechanism:5,report:a.id==='hornisse'?9:4,flash:0}

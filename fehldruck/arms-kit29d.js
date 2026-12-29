@@ -29,7 +29,7 @@ export function baueKit(q,a,key){
  q.userData.kit=key
  const f={a,q,t,teile,beweglich}
  const teilebau={riegel,schiene,bruestung,stoss,beweglich}
- if(a.neu?.serie136||a.neu?.serie138)kit136(f,teilebau)
+ if(a.neu?.serie136||a.neu?.serie142||a.neu?.serie138)kit136(f,teilebau)
  else if(a.neu?.serie128)kit128(f,teilebau)
  else if(a.neu?.spezial)kit120(f,teilebau)
  else if(a.neu?.neu112)schale32b(f,teilebau)

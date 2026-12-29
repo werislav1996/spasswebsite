@@ -44,7 +44,7 @@ export function welt138(s,{line,put,bits,glows,blob}){
  if(q){
   const v=vec(q.richtung),seite=vec(q.richtung+Math.PI/2)
   const rohr=vec(q.yaw,q.pitch),turm=punkt(q,.257),spitze=add(turm,rohr,.43)
-  if(!s.p.hp||s.w.slots[s.w.slot]?.id!=='murmeltier'||s.w.outgoing||s.montage||s.pose){
+  if(q.dienst&&q.dienst!=='hand'||!s.p.hp||s.w.slots[s.w.slot]?.id!=='murmeltier'||s.w.outgoing||s.montage||s.pose){
    put(bits,q.x,q.y+.134,q.z,.34,.134,.53,0x596145,0,-q.richtung)
    for(const i of [-1,1]){
     const r=add(q,seite,i*.184)

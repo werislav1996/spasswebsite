@@ -1,3 +1,4 @@
+import {pruefbau142} from './arms-pruefung142.js'
 import {feldbau138} from './arms-feld138.js'
 import {sigRahmen} from './arms-sig.js'
 import {holzkolben,karabinerschaft,umpSchaft} from './arms-serienschaefte.js'
@@ -753,6 +754,7 @@ export function firearm(parent,id,side=1){
       if(teil)a.neu.front.add(teil)
     }
   }
+  pruefbau142(a);
   kennfarben(a);
   if(kurz29a.includes(id))bauKurz29(a);
   if(mp29a.includes(id))bauMP29(a);

@@ -38,7 +38,7 @@ for(const n of folge){
  const [a,b]=m.auslagen.map(f=>f.id)
  ;[alt.items[a],alt.items[b]]=[alt.items[b],alt.items[a]]
  const geladen=lesen(JSON.stringify(alt))
- assert.equal(geladen?.sw.auslagen,9,op)
+ assert.equal(geladen?.sw.auslagen,10,op)
  assert.deepEqual(geladen.w.slots,start.w.slots)
  for(const f of m.auslagen)assert.deepEqual(geladen.items[f.id],f.traeger==='arsenal'?start.items[f.id]:alt.items[f.id])
  assert.deepEqual(lesen(JSON.stringify(geladen)).items,geladen.items)
@@ -78,7 +78,7 @@ for(const n of folge){
   if(sammeln.has(f.waffe))assert.equal(ergebnis,null)
   else{
    sammeln.add(f.waffe)
-   assert.deepEqual(ergebnis,{anzahl:sammeln.size,gesamt:138,gespeichert:true})
+   assert.deepEqual(ergebnis,{anzahl:sammeln.size,gesamt:142,gespeichert:true})
   }
   assert.equal(vermerkeFund(f.waffe),null)
   s.items[f.id]=makeGun(f.waffe==='g28'?'svd':'g28')
@@ -87,10 +87,10 @@ for(const n of folge){
   orte++
  }
 }
-assert.equal(orte,150)
-assert.equal(neu,98)
+assert.equal(orte,154)
+assert.equal(neu,102)
 assert.deepEqual(waffenfunde(),new Set(modelle))
-assert.equal(speicher.size,138)
+assert.equal(speicher.size,142)
 assert.deepEqual(treffer('','gefunden',waffenfunde()),modelle)
 assert.deepEqual(treffer('','offen',waffenfunde()),[])
 assert.deepEqual(treffer('Schichtbuero').sort(),['g18','nail','sticky'])
@@ -109,7 +109,7 @@ for(const [id,wert] of [['dual','1'],['unbekannt','1'],['xm25','2']]){
 }
 speicher.clear()
 globalThis.localStorage.setItem=()=>{throw Error('Speicher gesperrt')}
-assert.deepEqual(vermerkeFund('xm25'),{anzahl:1,gesamt:138,gespeichert:false})
+assert.deepEqual(vermerkeFund('xm25'),{anzahl:1,gesamt:142,gespeichert:false})
 assert.deepEqual(waffenfunde(),new Set(['xm25']))
 const w={mods:{},variant:null,load:'normal'}
 for(const id of modelle){
@@ -122,6 +122,12 @@ for(const id of modelle){
   assert.equal(werte.Rumpf,'100 TP')
   assert.equal(werte.Funkradius,'112 m')
   assert.equal(werte.Einsatzzeit,'70 s')
+  assert(!werte.Direktschaden)
+  continue
+ }
+ if(id==='alpenblick'){
+  assert.equal(werte.Einsätze,'3')
+  assert.equal(werte.Erfassung,'1000 ms')
   assert(!werte.Direktschaden)
   continue
  }
@@ -138,4 +144,4 @@ for(const id of modelle){
 assert.deepEqual(w,{mods:{},variant:null,load:'normal'})
 assert.equal(vergleichsdaten('g28',w).werte.Kapazität,'10')
 assert.notEqual(vergleichsdaten('g28',{...w,mods:{g28:{grip:'rubber'}}}).werte.Rückstoss,vergleichsdaten('g28',w).werte.Rückstoss)
-console.log('150 Fundorte, 98 Arsenalkisten, 13 Altstände, 138 Modelle, Sammlung und Vergleich geprüft.')
+console.log('154 Fundorte, 102 Arsenalkisten, 13 Altstände, 142 Modelle, Sammlung und Vergleich geprüft.')

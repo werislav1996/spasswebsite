@@ -32,6 +32,7 @@ import {newGame} from './mission.js'
 import {editions} from './extras.js'
 import {LIFT} from './assignments.js'
 import {alterZug} from './zug-bestand.js'
+import {maxAblagen142} from './ablage142.js'
 import {bahn} from './gueterzug.js'
 import {alterSeefluegel} from './schicht-bestand.js'
 import {schichtFortschritt} from './schicht-weg.js'
@@ -64,7 +65,7 @@ export function pruefeSwissBestand(s,xyz){
   for(const f of m.auslagen)items[f.id]={id:f.waffe}
   if(m.n===13&&Array.isArray(s.startGuns)&&!s.startGuns.includes('m82'))items[leitstandId]={id:'m82'}
   return safeTree(s)&&s.enemies.every(e=>gangGueltig(e)&&validImpact(s,e)&&validateFalls(s,e))&&shape(s,defaultState)&&shape(s.p,defaultState.p)&&shape(s.stats,defaultState.stats)&&
-    swissBeute(s,xyz)&&inventory(s,{items,w:{slots:start}})&&list(s.bolts,12,b=>bolt(b,xyz))&&
+    swissBeute(s,xyz)&&inventory(s,{items,w:{slots:start}},xyz)&&list(s.bolts,12,b=>bolt(b,xyz))&&
     list(s.clouds,8,c=>xyz(c)&&finite(c.until))&&validProjectiles(s,xyz)&&gueltig136(s)&&flugstand136(s,xyz)&&bestand138(s,xyz)
 }
 // Vor dem ersten Beutestand gingen Dienstwaffen ohne Kennzeichnung durch
@@ -99,6 +100,7 @@ function swissBeute(s,xyz){
   return true
  }
  if(!s.w.slots.every(g=>g===null||pruefen(g)))return false
+ if(s.abgelegt142!==undefined&&!list(s.abgelegt142,maxAblagen142,q=>record(q)&&pruefen(q.gun)))return false
  if(!record(s.items)||!Object.values(s.items).every(g=>g===null||pruefen(g)))return false
  for(const e of s.enemies){
   if(e.disarmed!==undefined&&!bool(e.disarmed)||e.disarmedAt!==undefined&&!between(e.disarmedAt,0,s.t+.001)||
@@ -155,7 +157,7 @@ function safeTree(x,depth=0){
   if(Array.isArray(x))return x.length<=512&&x.every(item=>safeTree(item,depth+1))
   return record(x)&&Object.keys(x).every(k=>!['constructor','__proto__','prototype'].includes(k)&&safeTree(x[k],depth+1))
 }
-function inventory(s,initial){
+function inventory(s,initial,xyz=raum(s)){
   const w=s.w,gun=g=>pruefeWaffe(g,s)
   if(!shape(w,defaultState.w)||!shape(s.items,initial.items)||Object.keys(s.items).length!==Object.keys(initial.items).length||!integer(w.slot,2)||
      !integer(w.grenades,2)||!list(w.slots,3,(g,j)=>g===null||pruefeWaffe(g,s,j))||w.slots.length!==3||
@@ -182,6 +184,12 @@ function inventory(s,initial){
   const carried=w.slots.filter(Boolean).map(g=>g.id)
   if(carried.length!==new Set(carried).size)return false
   const guns=[...carried,...Object.values(s.items).filter(Boolean).map(g=>g.id)]
+  if(s.abgelegt142!==undefined){
+    if(!list(s.abgelegt142,maxAblagen142,q=>record(q)&&[1,2].includes(q.platz)&&
+      between(q.yaw,-Math.PI*2,Math.PI*2)&&(s.op==='zug'?lage(s,{drop:q},q):xyz(q))&&
+      pruefeWaffe(q.gun,s,q.platz)&&!q.gun.stand142&&!q.gun.abgestellt138&&q.gun.funk142==null))return false
+    for(const q of s.abgelegt142)guns.push(q.gun.id)
+  }
   const taken=new Set()
   for(const e of s.enemies)if(e.rearm){
     const q=e.rearm
@@ -522,7 +530,14 @@ function restoreCopy(raw,op){
   // nach dem Laden. Der physische Füllstand und die Restwärme bleiben.
   for(const g of exemplare(s))if(g?.id==='gatling'){g.motor=false;g.spin=0}
   if(s.flug4Bis&&!s.projectiles.some(q=>q.legacy4))delete s.flug4Bis
+  // Bereits gezündete Salven der Metal-Storm-Kassette laufen nach dem Laden aus.
+  const kassette=s.w.slots[s.w.slot],rest=s.w.burst,gehalten=s.w.held
   resetTrigger(s.w)
+  if(kassette.id==='metalstorm'){
+    if(!integer(rest,Math.min(kassette.mag,(kassette.salven142||3)-1)))return null
+    s.w.burst=rest
+    s.w.held=gehalten===true
+  }
   if(s.w.slots[s.w.slot].id==='bow'&&s.w.slots[s.w.slot].mag===0&&!s.w.reload)s.w.queuedReload=true
   return s
 }
