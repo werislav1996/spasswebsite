@@ -37,13 +37,15 @@ def pruefen(chrome, url, touch, folder):
     for name, value in [('gore','extreme'), ('koerper','12'), ('physik','einfach')]:
         page.select_option('#'+name, value)
     for name, value in [('schmerz', '0'), ('spurdauer','1'), ('blutmenge','0.71'),
-                        ('rufe52','0.68'), ('ausruestung52','0.4'), ('kamera52','0'), ('wand52','0.25')]:
+                        ('rufe52','0.68'), ('tropfen54','0.42'), ('nachfedern54','0.71'),
+                        ('ausruestung52','0.4'), ('kamera52','0'), ('wand52','0.25')]:
         page.fill('#'+name, value)
     page.check('#blutverlust')
     oeffnen()
     for name, value in [('gore','extreme'), ('koerper','12'), ('physik','einfach'),
                         ('schmerz','0'), ('spurdauer','1'), ('blutmenge','0.71'),
-                        ('rufe52','0.68'), ('ausruestung52','0.4'), ('kamera52','0'), ('wand52','0.25')]:
+                        ('rufe52','0.68'), ('tropfen54','0.42'), ('nachfedern54','0.71'),
+                        ('ausruestung52','0.4'), ('kamera52','0'), ('wand52','0.25')]:
         assert page.input_value('#'+name) == value
     assert page.is_checked('#blutverlust')
     assert 'Spurdauer 55 s' in page.inner_text('#prefs')

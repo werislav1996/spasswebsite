@@ -72,7 +72,32 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   kamera.frei=frei
   $('kamera').textContent=frei?'Ziel folgen':'Freie Kamera'
  }
- function oeffnen(i){
+ // Beide Kurven laufen ab Aufnahmestart auf derselben Zeit- und LP-Skala.
+ const kurven=$('kurven'),stift=kurven.getContext('2d')
+ const laenge=reihe=>reihe.at(-1).t-reihe[0].t
+ let dauer=0,maximum=0
+ function verlauf(){
+  const {width:w,height:h}=kurven
+  stift.clearRect(0,0,w,h)
+  stift.lineWidth=4
+  const x=t=>t*w/dauer
+  for(const j of [1-ansicht,ansicht]){
+   const reihe=aufnahmen[j]?.serie
+   if(!reihe?.length)continue
+   stift.strokeStyle=j?'#ffd583':'#8deac3'
+   stift.setLineDash(j===ansicht?[]:[10,7])
+   stift.beginPath()
+   for(const f of reihe)stift.lineTo(x(f.t-reihe[0].t),h-4-(h-8)*f.schaden/maximum)
+   stift.stroke()
+  }
+  stift.fillStyle='#fff'
+  stift.fillRect(clamp(x(zeit-ab)-2,0,w-4),0,4,h)
+ }
+ kurven.onclick=e=>{
+  play(false)
+  setzen(ab+dauer*e.offsetX/kurven.clientWidth)
+ }
+ function oeffnen(i,position=0){
   if(!aufnahmen[i]?.serie.length)return
   ansicht=i;film=aufnahmen[i].serie
   $('paar').hidden=!aufnahmen[1-i]?.serie.length
@@ -80,13 +105,16 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   ab=film[0].t;bis=film.at(-1).t
   $('zeit').max=film.length-1
   $('filmGore').value=optionen.gore
-  kamera={winkel:.42,neigung:.12,abstand:3.3}
-  wechseln(false);setzen(ab)
+  const reihen=aufnahmen.map(a=>a.serie).filter(r=>r.length)
+  dauer=Math.max(.001,...reihen.map(laenge))
+  maximum=Math.max(1,...reihen.flatMap(r=>r.map(f=>f.schaden)))
+  kamera={winkel:-.24,neigung:.12,abstand:3.3}
+  wechseln(false);setzen(ab+position)
   dialog(null);$('film').hidden=false;$('filmPlay').focus()
-  play(true)
+  play(position?spielt:true)
  }
  $('filmStart').onclick=()=>oeffnen(wahl)
- $('paar').onclick=()=>oeffnen(1-ansicht)
+ $('paar').onclick=()=>oeffnen(1-ansicht,zeit-ab)
  function einzelbild(d){
   play(false)
   setzen(film[clamp(+(wert('zeit')||0)+d,0,film.length-1)].t)
@@ -159,10 +187,13 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    const f=film[i]
    $('treffer').textContent=(f.text?'Ziel '+(f.fokus+1)+' · '+f.text:'Übungshof')
    const zeilen=plaene.map((_,j)=>{
-    const ende=aufnahmen[j]?.serie.at(-1)
-    return (ansicht===j?'▸ ':'')+titel(j)+'   '+(ende?(j===ansicht?f.schaden+' / ':'')+ende.schaden+' Schaden':'ausstehend')
+    const reihe=aufnahmen[j]?.serie,ende=reihe?.at(-1),el=document.createElement('span')
+    const wert=ende&&reihe.findLast(q=>q.t-reihe[0].t<=zeit-ab+.00001)
+    el.textContent=(ansicht===j?'▸ ':'')+titel(j)+' · '+(wert?wert.schaden+' / '+ende.schaden+' LP verloren':'ausstehend')
+    return el
    })
-   $('werte').textContent=zeilen.join('\n')
+   $('werte').replaceChildren(...zeilen)
+   verlauf()
   }
   flug(dt)
   zeichnen(aufnahme,zeit-alt,kamera,o,ereignisse,spielt)

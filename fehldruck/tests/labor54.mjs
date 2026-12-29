@@ -24,6 +24,7 @@ for(const [p,d] of [[{ladung:'fire'},1],[{id:'flamer'},20]]){
  assert(band.text.endsWith(Math.ceil(e.hp)+' LP'),[band.text,e.hp].join(' / '))
  for(const q of band.serie)if(q.text){
   const f=standbild53(q)
+  assert.equal(q.schaden,Math.round((f.enemies[0].startLp54-f.enemies[0].hp)*10)/10)
   assert(q.text.endsWith(Math.ceil(f.enemies[q.fokus].hp)+' LP'))
  }
 }

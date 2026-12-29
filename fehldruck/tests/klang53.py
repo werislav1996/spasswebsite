@@ -16,7 +16,7 @@ def probe(page):
     return page.evaluate("""async()=>{
  const {createAudio}=await import('./audio.js')
  const {newGame}=await import('./mission.js')
- const hz=32000,dauer=16,namen=new WeakMap(),starts=[]
+ const hz=32000,dauer=28,namen=new WeakMap(),starts=[]
  const ok=(x,m)=>{if(!x)throw Error(m+' · '+starts)}
  let ctx,hallBeimStart
  window.AudioContext=class extends OfflineAudioContext{
@@ -32,7 +32,7 @@ def probe(page):
  AudioBufferSourceNode.prototype.start=function(...args){
    if(hallBeimStart===null)hallBeimStart=a.stats().hall.fields
    const name=namen.get(this.buffer)
-   if(/^(ruf53|r53|r51|flesh|armHit|helmKontakt|plateHit|visorHit|koerperFall|metalStep|wetStep)/.test(name))starts.push(name)
+   if(/^(ruf54|r54|ruf53|r53|r51|flesh|armHit|helmKontakt|plateHit|visorHit|koerperFall|metalStep|wetStep)/.test(name))starts.push(name)
    else this.disconnect()
    return start.apply(this,args)
  }
@@ -82,7 +82,17 @@ def probe(page):
    [249,()=>ruf(14,'Wir müssen hier weg!')],
    [284,()=>{a.set({rufe52:0});ruf(3,'Meine Hand!')}],
    [292,()=>contact2()],
-   [300,()=>contact2()]
+   [300,()=>contact2()],
+   [322,()=>a.play('stoff54',links,{})],
+   [340,()=>a.play('stoff54',links,{rauch:true})],
+   [356,()=>{a.set({rufe52:1});ruf(0,'Mein Knie!')}],
+   [384,()=>kontakt('mg42','chest',rechts)],
+   [390,()=>ruf(4,'Ich krieg keine Luft!')],
+   [425,()=>ruf(3,'Mein Visier!')],
+   [447,()=>kontakt('garand','helmet',links,'visor')],
+   [454,()=>ruf(1,'Die Platte ist durch!')],
+   [491,()=>ruf(16,'Bleib unten!')],
+   [524,()=>ruf(14,'Ich sichere dich!')]
  ])
  function contact2(){kontakt('bow','chest',rechts)}
  const frames=Array.from({length:dauer*20-2},(_,i)=>i+1)
@@ -90,7 +100,10 @@ def probe(page):
  const output=ctx.startRendering()
  for(const [i,n] of frames.entries()){
    await stops[i]
-   s.t=8+n/20;a.update(s,.05)
+   s.t=8+n/20
+   // Gleiche Quelle, andere Blickrichtung, Spieler unverändert.
+   const kamera=n===322||n===340?{x:17,y:1.56,z:62,winkel:n===322?0:Math.PI}:null
+   a.update(s,.05,kamera)
    plan.get(n)?.()
    await OfflineAudioContext.prototype.resume.call(ctx)
  }
@@ -108,9 +121,17 @@ def probe(page):
   const n=Math.round(v*32767)
   pcm+=String.fromCharCode(n&255,n>>8&255)
  }
- const energie=(spur,t)=>spur.subarray(t*hz,(t+.29)*hz).reduce((a,v)=>a+v*v,0)
+ const energie=(spur,t,fenster=.29)=>spur.subarray(t*hz,(t+fenster)*hz).reduce((a,v)=>a+v*v,0)
+ ok(energie(L,16.1)>energie(R,16.1)&&energie(R,17)>energie(L,17),'Räumlicher Ton der Filmkamera')
+ ok(starts.filter(k=>k.startsWith('ruf54')).length===6,'Verletzungsrufe')
+ for(const k of ['visier','naht','schale','gurt','flackern','glimmen'])ok(starts.includes('r54'+k+'0'),k)
  ok(energie(L,.18)>energie(R,.18)&&energie(L,3.35)<energie(R,3.35),'Panorama')
- for(const n of plan.keys())if(n!==284)ok(energie(L,n/20)+energie(R,n/20)>.004,'Lücke bei '+n)
+ // Der letzte Ruf beginnt mit einem leisen „Ich“. Bis in den betonten Vokal
+ // messen, ohne den Einsatz eines anderen Geräuschs mitzuzählen.
+ for(const n of plan.keys())if(n!==284){
+  const fenster=n===524?.62:.29
+  ok(energie(L,n/20,fenster)+energie(R,n/20,fenster)>.004,'Lücke bei '+n)
+ }
  ok(peak>.05&&peak<.9,'Spitze '+peak)
  a.reset()
  ok(a.stats().loops===0&&a.stats().active===0,'Reset')
@@ -134,4 +155,4 @@ if __name__ == '__main__':
         with wave.open(str(args.wav), 'wb') as out:
             out.setparams((2, 2, data['hz'], 0, 'NONE', ''))
             out.writeframes(b64decode(data['pcm']))
-    print(f"{len(data['starts'])} Quellen, 16 Sekunden Stereo, Spitze {data['peak']:.3f}")
+    print(f"{len(data['starts'])} Quellen, 28 Sekunden Stereo, Spitze {data['peak']:.3f}")

@@ -45,6 +45,10 @@
 .teile54 legend{padding:0 5px;font:15px Block,sans-serif;letter-spacing:.04em;text-transform:uppercase}
 .teile54 label{display:flex;gap:6px;align-items:center;cursor:pointer;font:15px Text,sans-serif}
 .teile54 input{accent-color:var(--red);margin:0;width:18px;height:18px}
+#kurven53{display:block;width:100%;height:28px;cursor:crosshair;background:#ffffff0a}
+#werte53 span{display:block}
+#werte53 span+span{color:#ffd583}
+@media(max-height:510px),(max-width:460px){#kurven53{height:16px}}
 #werte53{white-space:pre-line;font:14px/1.4 Text,sans-serif;color:var(--mint);overflow-wrap:anywhere}
 #wechsel53{color:var(--mint)}
 #labor53 select:disabled{opacity:.55}

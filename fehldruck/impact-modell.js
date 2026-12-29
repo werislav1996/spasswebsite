@@ -58,7 +58,8 @@ function clothModel(name,shape,bake){
   }else if(name.startsWith('Kopfbruch')){
    // Eigene Silhouetten für Garbe, Druck und einzelne Geschosse.
    // Trockene Varianten verwenden dieselben geschlossenen Geometrien.
-   const farbe=name.endsWith('trocken')?cloth:carmine
+   const schraeg=name.includes('seitlich'),russ=name.includes('versengt')
+   const farbe=russ?0x332926:name.endsWith('trocken')?cloth:carmine
    const druck=name.includes('druck'),garbe=name.includes('garbe'),gross=name.includes('gross')
    const zahl=druck?12:garbe?10:gross?6:8
    shape(g,ink,0,.026,0,.239,.08,.204,5)
@@ -66,12 +67,17 @@ function clothModel(name,shape,bake){
    for(let i=0;i<zahl;i++){
     const a=i*Math.PI*2/zahl,k=.032+.026*(i%3)
     const radius=druck?.108:garbe?.093+.011*(i%2):.093
-    const hoehe=garbe?k*(.94+.42*Math.cos(a)):gross?k*.7:k
+    const hoehe=(garbe?k*(.94+.42*Math.cos(a)):gross?k*.7:k)*(schraeg?1+.61*Math.sin(a):1)
     shape(g,i===2||i===5?stitch:dark,radius*Math.sin(a),.069,.88*radius*Math.cos(a),
      druck?.028:.04,hoehe,.029,druck?4:0,druck?.81:.19,a,.13)
    }
    if(garbe)for(let i=-1;i<=1;i++)shape(g,ink,i*.043,.081,.027*Math.abs(i),.026,.014,.022,5)
    if(gross)shape(g,ink,0,.081,0,.13,.01,.076,5,0,-.59)
+   if(schraeg)shape(g,dark,.075,.097,0,.054,.091,.113,4,-.22,.11,-.49)
+   if(russ)for(let j=0;j<5;j++){
+    const a=1.257*j
+    shape(g,j%2?0x59514a:ink,.07*Math.cos(a),.081,.065*Math.sin(a),.041,.023,.035,4,.35,a,.12)
+   }
   }else if(name==='Gehörschutz'){
    shape(g,ink,0,.014,0,.043,.148,.093,5)
    shape(g,gray,0,-.045,.017,.052,.063,.102,5,0,.23)
@@ -358,14 +364,16 @@ function schaden(r,e,full){
   g.position.set(0,.554,0);g.scale.set(1.21,1,1.1)
   if(h.kopf52){
    const k=h.kopf52,stufe=h.last?.kopfStufe||(h.bruch53==='gross'?3:2)
-   const typ='Kopfbruch '+(h.bruch53||'punkt')+(r.trocken?' trocken':'')
-   const bruch=r.extra('Kopfbruch',r.body,typ)
    const seitlich=k==='schlaefe'||k==='wange'
+   const russ=e.russ?.zonen52
+   const brand=russ?.head>=2||russ?.chest===3
+   const typ='Kopfbruch '+(h.bruch53||'punkt')+(seitlich?' seitlich':'')+(brand?' versengt':'')+(r.trocken?' trocken':'')
+   const bruch=r.extra('Kopfbruch',r.body,typ)
    bruch.position.set(seitlich?.029*(e.direction||1):0,.601,k==='hinten'?.043:k==='kinn'?-.041:0)
    // Der Ausriss folgt dem letzten Impuls. Ein schräger Treffer
    // hinterlässt die höhere Stoffkante auf der Gegenseite.
-   const winkel=(e.impactYaw??e.yaw)-e.yaw
-   bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:.08,winkel*.61,(seitlich?.29*(e.direction||1):0)+.17*Math.sin(winkel))
+   const delta=(e.impactYaw??e.yaw)-e.yaw,winkel=Math.atan2(Math.sin(delta),Math.cos(delta))
+   bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:.08,winkel*.61+(seitlich&&e.direction<0?Math.PI:0),(seitlich?.29*(e.direction||1):0)+.17*Math.sin(winkel))
    bruch.scale.set(k==='kinn'?.78:1,(k==='scheitel'?1.32:1)*(stufe===3?.56:1),k==='hinten'?.66:.96)
   }
  }
@@ -392,8 +400,10 @@ function starkVerletzt(e,t){
  const w=e.impact
  // Ein leichter Sonderkontakt behält die kurze Helm-, Druck- oder
  // Brandreaktion aus dienst-helm, ohne die ganze Haltung zu wechseln.
- const ausklang=w?.last&&(w.last.aktion==='cover'||w.last.detail==='abdomen')&&
-  t>=w.last.at&&t<w.last.at+.72&&w.last.load!=='soft'&&w.last.material!=='shield'
+ const h=w?.last
+ const ruhe=h&&(h.zone==='head'||h.detail==='chest'||h.detail==='vest'||h.detail==='back')
+ const ausklang=h&&(ruhe||h.aktion==='cover'||h.detail==='abdomen')&&
+  t>=h.at&&t<h.at+(ruhe?2.58:.72)&&h.load!=='soft'&&h.material!=='shield'
  const stoss=w&&(w.flinchUntil>t||abfangen(w,t)>0||ausklang)&&
   !(w.last?.zone==='head'&&w.last.damage<9&&e.kopfBis>=w.last.at)
  return abwehr(e,t)||reflex53(e,t)>0||entlasten52(e,t)>0||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||

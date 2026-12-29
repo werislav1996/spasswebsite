@@ -307,7 +307,7 @@ export function schreck(s,e,info,options,emit,active){
  const letzter=e.impact?.last?.at===s.t?e.impact.last:null
  if(e.hp&&letzter&&!options.group?.has(e.id)&&!info.abgefangen&&!info.thermal&&!info.brand&&
    letzter.at+.35===e.impact.flinchUntil&&letzter.damage>=9&&letzter.stress>=17){
-  const art=letzter.aktion==='run'&&letzter.zone.startsWith('leg')?'taumeln':
+  const art=letzter.aktion==='run'&&letzter.zone?.startsWith('leg')?'taumeln':
    letzter.aktion==='cover'||letzter.detail==='knee'?'abfangen':null
   if(art)sound(emit,'hilfe51',copy(e),{action:art,target:e.id})
  }
@@ -481,7 +481,7 @@ export function versorgung(s,e,dt,emit,order){
  if(e.hp>28||e.hit<0||e.verbandAt>=e.hit||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
  if(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4){
   e.hilferuf=s.t
-  notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.impact?.last?.zone.startsWith('leg')?'Ich kann kaum stehen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')
+  notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.impact?.last?.zone?.startsWith('leg')?'Ich kann kaum stehen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')
  }
  if(e.impact?.posture==='ground'&&!e.visible&&e.aidAt==null){
   // Kameraden können noch mit einer anderen Aufgabe beschäftigt sein.

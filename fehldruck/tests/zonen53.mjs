@@ -127,6 +127,17 @@ console.log('Hand oder Fuss, mittleres und oberes Segment auf allen vier Seiten.
   assert(r.head.visible&&!r.extras.get('Kopfbruch').visible)
  }
  assert.equal(geometrien.size,4)
+ const extra=()=>r.extras.get('Kopfbruch').children[0].geometry.attributes.position.count
+ e.impact.kopf52='kinn';bild()
+ const normal=extra()
+ e.impact.kopf52='wange';bild()
+ const seite=extra()
+ assert(seite>normal)
+ e.russ={anchor:'chest',stufe:3,seit:s.t,zonen52:{chest:3}}
+ bild()
+ assert(extra()>seite)
+ bild('off')
+ assert(r.head.visible&&!r.extras.get('Kopfbruch').visible)
  e.impact.bruch53='falsch';assert(!validImpact(s,e))
 }
 {

@@ -39,6 +39,11 @@ for(const id of modelle){
  assert(events.some(a=>a.type==='shot'&&a.id===id),id)
  assert(gueltigeSpuren(s)&&validImpact(s,e),id+' ungültiger Zustand')
  assert(events.filter(a=>a.type==='kill').length<=1,id)
+ // Seit 5.3 verbindet der erste Druck die Kontakte. Der Puls folgt separat.
+ if(id==='taser'){
+  assert.equal(s.draht53?.length,1)
+  assert(e.stun>s.t&&!e.ko&&!blood)
+ }
  if(blood)treffer++
  else ohne.push(id)
  if(e.impact?.last){
@@ -50,7 +55,7 @@ for(const id of modelle){
  }else if(blood)sonstige.push(id)
  if(kontakt)ton++
 }
-assert.deepEqual(sonstige,["taser"])
-assert.deepEqual(ohne,["flare","flamer","sticky","gaemse","hornisse","gletscher","alpenblick"])
-assert.equal(direkt,134);assert.equal(ton,134);assert.equal(treffer,135)
+assert.deepEqual(sonstige,[])
+assert.deepEqual(ohne,["taser","flare","flamer","sticky","gaemse","hornisse","gletscher","alpenblick"])
+assert.equal(direkt,134);assert.equal(ton,134);assert.equal(treffer,134)
 console.log({direkt,ton,treffer,ohne,sonstige})

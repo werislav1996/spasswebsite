@@ -60,7 +60,7 @@ export function koerper(e,t=e.impact?.clock??0){
  const duck=.236*reflex+.105*deckung+.052*Math.abs(welle)+(e.duck||0)+Math.max(.479*tief,e.rescuedBy!=null&&!gezogen?.335*.88:e.behandlung!=null?.335*.58:0)
  const rollen=w?.posture==='roll'&&gehfaehig(e),end=w?.rollUntil-t
  const fall=rollen?sat(Math.min(.85-end,end)/.245):w?.posture==='fall'?sat((t-w.fallAt)/.51):unten(e)?1:0
- const lage=w?.posture==='fall'&&w.last?.aktion==='run'&&w.last.zone.startsWith('leg')?fall**2:fall
+ const lage=w?.posture==='fall'&&w.last?.aktion==='run'&&w.last.zone?.startsWith('leg')?fall**2:fall
  const low=lage*lage*(3-2*lage),sink=Math.sin(fall*Math.PI)*.14,roll=w?.posture==='roll'?Math.sin(Math.PI*sat((w.rollUntil-t)/.85)):0
  // Armabwehr und Blick arbeiten in der gleichen Simulation wie die
  // Kapseln. Nach dem Aufflammen bleibt der Lauf bei leichten Bränden frei.

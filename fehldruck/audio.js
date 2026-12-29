@@ -334,7 +334,7 @@ export function createAudio() {
   // Die nähere Seitenwand bestimmt die Seite des ersten Rückwurfs. Weiche
   // Materialien tragen weniger bei als Metall, Glas oder Stein.
   function sideWalls(s) {
-    const a=eyes(s.p),x=Math.cos(s.p.yaw),z=Math.sin(s.p.yaw)
+    const p=listener||s.p,a=eyes(p),x=Math.cos(p.yaw),z=Math.sin(p.yaw)
     const side=dir=>{
       const h=wall(s,a,{x:x*dir,y:0,z:z*dir},7)
       return h.body?(1-h.d/7)*(h.body.mat==='paper'?.23:h.body.mat==='wood'?.54:1):0

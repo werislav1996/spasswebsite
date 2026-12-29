@@ -100,6 +100,9 @@ def durchgang(chrome, url, touch, ziel):
         tip('#paar53')
         p.wait_for_function("document.querySelector('#werte53').textContent.includes('▸ A')")
         assert p.locator('.filmLeiste').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+        assert p.locator('#werte53 span').count() == 2
+        tip('#kurven53')
+        p.wait_for_function("document.querySelector('#filmPlay53').textContent!=='Pause' && +document.querySelector('#zeit53').value>0")
         bild('vergleich')
         tip('#filmEnde53')
         tip('#checkpoint')
