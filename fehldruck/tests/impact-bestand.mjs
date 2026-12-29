@@ -58,6 +58,8 @@ function brand(s,e){
  assert(!e.hp&&e.glow&&!e.burn)
  const kills=s.stats.kills
  const q=load(s);assert(q);zeit(q,230)
+ assert(q.enemies[1].glow.bisFlamme>q.t)
+ zeit(q,615)
  assert.equal(q.stats.kills,kills);assert(q.enemies[1].glow.until<q.t)
 }
 console.log('A08 · Pausierter Brand, Laden in der Löschrolle, bleibendes Hinken und einmaliges Ausglimmen bestanden.')

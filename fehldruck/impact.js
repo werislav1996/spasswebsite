@@ -112,14 +112,30 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
     korn&&distance<=6&&w.shot.zones[k]>=100)
   if(!cut)continue
   w.missing[k]=true;w.damage[k]=Math.max(100,w.damage[k])
-  if(e.burn?.anchor===k)delete e.burn
+  // Ein abgelöster Ärmel trägt keine Flamme mehr. Ein noch wirksamer
+  // Brand auf dem übrigen Stoff läuft mit demselben Takt weiter.
+  if(e.burn?.tail?.anchor===k)delete e.burn.tail
+  if(e.burn?.anchor===k){
+   if(e.burn.tail)e.burn={...e.burn.tail,next:e.burn.next}
+   else delete e.burn
+  }
+  if(e.russ?.anchor===k)delete e.russ
+  if(e.glow?.anchor===k)delete e.glow
   sturz.abtrennen(s,e,k,dir,Math.min(9,2+push),pose)
   if(k===zone)last.sever={limb:k.startsWith('arm')?'arm':'leg',side:seite(k)}
  }
- if(!e.hp&&!e.visor&&!shielded&&material!=='visor'&&
-   (zone==='head'&&direct&&grade>=.43&&(o.explosive||profil?.praezision)||
-    o.exposure?.head>=155)){
+ // Erst der tödliche Kontakt entscheidet. Bei Schrot zählt nur der
+ // Kopfanteil derselben Patrone. Der Drucktest stammt von vor dem Bruch.
+ const voll=zone==='head'&&direct&&grade>=.43
+ const massiv=voll&&faktor>=.72&&(
+   load==='slug'||profil?.grosskaliber||profil?.schwer&&stress>=102&&distance<=12||
+   korn&&distance<=6&&load!=='bird'&&w.shot.zones.head>=36)
+ const druck=o.exposure?.head>=155
+ if(!e.hp&&!e.visor&&!shielded&&material!=='visor'&&material!=='shield'&&
+    (druck||voll&&(o.explosive||profil?.praezision||massiv))){
   w.missing.head=true;last.headBreak=true
+  last.kopfStufe=voll&&profil?.grosskaliber&&faktor>=.72||druck?3:
+    profil?.praezision||massiv||o.druck>=35?2:1
   if(!e.helmetOff)e.helmAb=t
   e.helmetOff=true
  }

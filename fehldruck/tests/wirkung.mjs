@@ -126,14 +126,14 @@ for(const [op,at,target] of [[null,[22,0,34,0,0],[22,0,30.8]],
  run(s,32,emit)
  const q=s.fireWaves[0]
  assert(q.stops[0]===5.9&&q.stops.at(-1)<1.7)
- assert.equal(e.hp,75);assert.equal(other.hp,85)
+ assert.equal(e.hp,73);assert.equal(other.hp,85)
  const saved=structuredClone(s),old=saved.fireWaves[0]
- old.damage=9;delete old.version
+ old.damage=9;delete old.version;delete old.profil
  const resumed=roundTrip(saved)
  run(resumed,5,noop)
  assert.deepEqual(resumed.fireWaves[0].stops,old.stops)
  assert.deepEqual(resumed.fireWaves[0].hit,[e.id])
- assert.equal(resumed.enemies[0].hp,75);assert.equal(resumed.enemies[1].hp,85)
+ assert.equal(resumed.enemies[0].hp,73);assert.equal(resumed.enemies[1].hp,85)
 }
 // Horizontal blockieren die Metallstufen, parallel zur Treppe trifft die Front.
 for(const pitch of [0,Math.atan(5/12)]){
@@ -142,7 +142,7 @@ for(const pitch of [0,Math.atan(5/12)]){
  Object.assign(e,{x:19,y:35/12,z:8})
  fire(s,'flamer','normal',emit)
  run(s,39,emit)
- assert.equal(e.hp,pitch?75:85)
+ assert.equal(e.hp,pitch?73:85)
  assert.equal(s.fireWaves[0].stops.every(d=>d<4.2),!pitch)
 }
 // Die reale Not-Aus-Fläche muss vor dem dahinter liegenden Schiffsboden
@@ -194,6 +194,8 @@ function burner(alt){
 }
 function flameRun(fps,alt,slow){
  const {s,e,g,events,emit}=burner(alt)
+ // Nach sieben Kontakten bleiben noch genau zwei Wärmetakte bis zum Fall.
+ e.hp=104
  if(slow)s.energy=100
  let peak=0,zones=0,tick=0,real=0
  const hits=[],shots=[]
@@ -212,7 +214,7 @@ function flameRun(fps,alt,slow){
   if(s.stats.hits>before)hits.push(tick)
   peak=Math.max(peak,s.fireWaves?.length||0)
   zones=Math.max(zones,s.fireZones?.length||0)
-  if(tick===31)assert.equal(e.hp,85)
+  if(tick===31)assert.equal(e.hp,104)
   if(tick===52){
    const copy=roundTrip(s)
    assert.equal(flameTrail(copy.fireWaves[0]),undefined)
@@ -232,10 +234,10 @@ function flameRun(fps,alt,slow){
  assert.equal(g.mag,80-7*(alt?2:1));assert.equal(s.stats.hits,7)
  // Die erste Front trifft nach 23 Flugtakten. Auffrischen verschiebt
  // die beiden ersten Wärmetakte 32+36=68 und 32+72=104 nicht.
- assert.equal(e.hp,85-7*10-2*4);assert(e.hazardGoal)
+ assert.equal(e.hp,104-7*12-2*5);assert(e.hazardGoal)
  assert.equal(events.filter(a=>a.name==='igniteBody'&&a.detail.target===0).length,1)
- run(s,21,emit);assert.equal(e.hp,3)
- run(s,35,emit);assert.equal(e.hp,3)
+ run(s,21,emit);assert.equal(e.hp,5)
+ run(s,35,emit);assert.equal(e.hp,5)
  run(s,1,emit);assert.equal(e.hp,0)
  run(s,350,emit)
  assert.equal(s.stats.heads,0);assert.equal(s.stats.kills,1);assert.equal(s.energy,25)
@@ -261,14 +263,14 @@ for(const alt of [false,true]){
    assert.equal(wave.sweep.length,3)
    assert.equal(flameTrail(wave).length,11)
    const copy=roundTrip(s)
-   run(copy,41,noop);assert.equal(copy.enemies[0].hp,75)
+   run(copy,41,noop);assert.equal(copy.enemies[0].hp,73)
    const saved=copy.fireWaves[0].sweep
    const backup=saved[0].born
    saved[0].born+=.001;assert(!validProjectiles(copy))
    saved[0].born=backup;saved.push(wave.sweep[0]);assert(!validProjectiles(copy))
   }
  }
- assert.equal(s.stats.hits,1);assert.equal(e.hp,75);assert.equal(g.mag,80-2*(alt?2:1))
+ assert.equal(s.stats.hits,1);assert.equal(e.hp,73);assert.equal(g.mag,80-2*(alt?2:1))
  assert.deepEqual(s.fireWaves[0].hit,[0]);assert.deepEqual(s.fireWaves[1].hit,[])
 }
 // Leerer Tank beendet die Zündung und liefert beim Halten kein Feuer nach.

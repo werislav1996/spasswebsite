@@ -9,13 +9,13 @@ const gewehr={...standard,serie:4.3}
 const mg={bis:28,abfall:104,serie:4.9}
 const dmr={bis:36,abfall:120}
 const lang={bis:44,abfall:140,schwer:true,praezision:true}
-const gross={...lang,schub:1.55}
+const gross={...lang,schub:1.55,grosskaliber:true}
 const garbe={bis:6,abfall:32,schwer:true,schrot:true}
 
 const zeilen=[
  [kurz,'chronos',37,.13],[standard,'gaemse',23,.18],[gross,'javelin',216,.96],
  [gross,'intervention',183,.89],[kurz,'tomahawk',42,.17],[standard,'billard',49,.29],
- [standard,'hornisse',126,.6],[{...mg,schwer:true},'m2',87,.55],
+ [standard,'hornisse',126,.6],[{...mg,schwer:true,grosskaliber:true},'m2',87,.55],
  [standard,'luchs',98,.24],[{...gross,bis:25,abfall:88,schub:1.68},'nitro',204,.84],
  [revolver,'rsh12',142,.63],[revolver,'judge',81,.39],[kurz,'alien',45,.085],
  [garbe,'axe',17,.48],[kurz,'af2011',53,.15],[{...gewehr,serie:5.5},'snake',57,.22],

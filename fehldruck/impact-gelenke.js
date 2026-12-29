@@ -57,7 +57,7 @@ export function ruhePose(e){
 export function mitfuehren(s,achse,delta,anBord){
  if(!delta)return
  for(const e of s.enemies){
-  for(const q of [e.drop,e.sideDrop,e.stain,...Object.values(e.parts||{})])
+  for(const q of [e.drop,e.sideDrop,e.stain,e.impact?.lache,...Object.values(e.parts||{})])
    if(q&&anBord(q))q[achse]+=delta
   if(e.hp>0||!anBord(e))continue
   e[achse]+=delta

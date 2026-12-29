@@ -87,7 +87,7 @@ export function papierRuhe(s){
  s.alert=0;s.reporting=null;s.pose=null;delete s.nextAttack
  s.p.hurt=-10;s.hit=-10
  for(const q of [s.p,...s.enemies]){
-  for(const k of ['flashUntil','flashAt','gasUntil','burn','hazardGoal','hazardUntil','hazardAt','scorchedUntil','wellen','druckBis','kopfBis','kopfArt','entwaffnetBis'])delete q[k]
+  for(const k of ['flashUntil','flashAt','gasUntil','burn','russ','glow','hazardGoal','hazardUntil','hazardAt','scorchedUntil','wellen','druckBis','kopfBis','kopfArt','entwaffnetBis'])delete q[k]
  }
  if(!trainingsplatz(s))return
  for(const e of s.enemies){

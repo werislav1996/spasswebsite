@@ -5,7 +5,7 @@ import {arsenal100,neu100} from './arsenal100-profile.js'
 import {gueltigKSG,rohrLaden,kopie} from './arsenal63-mechanik.js'
 // Reihenfolge in der Waffe ist Schussfolge. Der Sechser speichert die
 // Sorte dagegen an der physischen Kammer, auch wenn mehrere Plätze frei sind.
-import {mengeFür,pulver} from './ladungsprofile.js'
+import {mengeFür,pulver,sprengprofil} from './ladungsprofile.js'
 import {capacity,canPair,fitsSlot} from './ausruestung.js'
 export const retired=['paint','air','baton']
 export const loads={
@@ -112,6 +112,13 @@ for(const [id,k] of zusatz33)table[id]=[...table[id],k]
 export const neueSorte33=id=>zusatz33.get(id)
 export const zusatzSorte=id=>neueSorte33(id)??neueSorte29fg(id)??zusatz29e.get(id)??neueSorte28(id)
 export const loadTypes=(id,variant)=>variant==='prisma'&&id==='rifle'?['hard','fire','explosive','match']:Object.hasOwn(table,id)?table[id]:standard
+// Gespeicherte Mini-Explosionen verwenden das Budget der tatsächlich
+// verfügbaren Ladung. Auch das frühere Profil bleibt beim Laden gültig.
+const druckwerte=new Set([sprengprofil({load:'explosive',legacy4:true}).fläche])
+for(const [id,sorten] of Object.entries(table))
+ if(sorten.includes('explosive')&&id!=='bow'&&id!=='luchs')
+  druckwerte.add(sprengprofil({id,load:'explosive'}).fläche)
+export const gueltigerDruck=n=>druckwerte.has(n)
 export const takesLoad=id=>Object.hasOwn(table,id)
 export const validLoad=(id,variant,type)=>(modul(id)?variant==null:id==='dual'||fitsSlot(id,1)||fitsSlot(id,0))&&loadTypes(id,variant).includes(type)
 export function loadName(id,type){

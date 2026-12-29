@@ -2,6 +2,7 @@
 import {gangPose,gangTreffer} from './gang-gelenke.js'
 import {duty} from './dienst.js'
 import {wachbetrieb} from './trainingsart.js'
+import {brandPanik} from './brand.js'
 
 export const glieder=['armL','armR','legL','legR']
 export const zonen=['head','chest','abdomen',...glieder]
@@ -19,6 +20,19 @@ export const angeschlagen=(e,k)=>Math.max(e.impact?.damage[k+'L']||0,e.impact?.d
 const sat=n=>Math.min(1,Math.max(0,n))
 const mix=(a,b,q)=>a+(b-a)*q
 export const zwischen=(a,b,q)=>({x:mix(a.x,b.x,q),y:mix(a.y,b.y,q),z:mix(a.z,b.z,q)})
+// Die Abwehr hebt den Ellbogen mit der Hand. Der bisherige Ellbogen
+// legt die Beugeseite fest, damit die Hand beim Griff zum Kragen nicht
+// vom Ärmel abhebt und der Arm bei wechselndem Ziel nicht umklappt.
+function abwehren(s,b,ziel){
+ const dx=ziel.x-s.x,dy=ziel.y-s.y,dz=ziel.z-s.z,n=Math.hypot(dx,dy,dz)
+ if(n<.001)return [b,ziel]
+ const x=dx/n,y=dy/n,z=dz/n,d=Math.min(n,.632)
+ const a=(d*d+.322*.322-.315*.315)/(2*d)
+ const abb=(b.x-s.x)*x+(b.y-s.y)*y+(b.z-s.z)*z
+ const px=b.x-s.x-x*abb,py=b.y-s.y-y*abb,pz=b.z-s.z-z*abb
+ const f=Math.sqrt(Math.max(0,.322*.322-a*a))/Math.max(.001,Math.hypot(px,py,pz))
+ return [{x:s.x+x*a+px*f,y:s.y+y*a+py*f,z:s.z+z*a+pz*f},{x:s.x+x*d,y:s.y+y*d,z:s.z+z*d}]
+}
 export function koerper(e,t=e.impact?.clock??0){
  const w=e.impact,hand=w?.hand||1,side=Math.cos(e.yaw),front=Math.sin(e.yaw)
  // Beim Verbinden und Ziehen sinkt die gleiche Körpermitte wie im Modell.
@@ -26,6 +40,12 @@ export function koerper(e,t=e.impact?.clock??0){
  const rollen=w?.posture==='roll'&&gehfaehig(e),end=w?.rollUntil-t
  const fall=rollen?sat(Math.min(.85-end,end)/.245):w?.posture==='fall'?sat((t-w.fallAt)/.51):unten(e)?1:0
  const low=fall*fall*(3-2*fall),sink=Math.sin(fall*Math.PI)*.14,roll=w?.posture==='roll'?Math.sin(Math.PI*sat((w.rollUntil-t)/.85)):0
+ // Armabwehr und Blick arbeiten in der gleichen Simulation wie die
+ // Kapseln. Nach dem Aufflammen bleibt der Lauf bei leichten Bränden frei.
+ const panik=brandPanik(e,t)&&w?.posture!=='crawl'&&w?.posture!=='roll'
+ const alterBrand=panik?Math.max(0,t-(e.burn.since??t)):0
+ const abwehr=panik?sat(alterBrand/.11)*(e.burn.stark===false?sat((.42-alterBrand)/.14):1):0
+ const schlag=abwehr*(.5+.5*Math.sin(alterBrand*17))
  const run=Math.min(1,(e.walk||0)*.43),stride=Math.sin(e.phase||0)*run*(angeschlagen(e,'leg')?.53:1)
  const crawl=w?.posture==='crawl'?Math.sin(t*8)*.086:0
  // Schneller Impuls, langsames Abfangen. Die sichtbare Pose und die
@@ -43,7 +63,7 @@ export function koerper(e,t=e.impact?.clock??0){
  }
  const hip=at(0,.91-duck,0,0,.18,-.05)
  const chest=at(dx,1.265-duck-down,.018+dz,.09*roll,.316,.29)
- const head=at(dx,1.7-duck-down,.021+dz,.13*roll,.419,.60+crawl)
+ const head=at(dx+.041*abwehr*Math.sin(11*alterBrand),1.7-duck-down-.049*abwehr,.021+dz+.059*schlag,.13*roll,.419,.60+crawl)
  const eye=at(dx,1.56-duck-down,.035+dz,.13*roll,.421,.72+crawl)
  const holster=at(.23,.87-duck,.02,.23,.20,-.08)
  const p={hip,chest,head,eye,holster,abdomen:zwischen(hip,chest,.30),low}
@@ -57,16 +77,23 @@ export function koerper(e,t=e.impact?.clock??0){
   const last=(w?.damage['arm'+k]||0)>=40
   const fassen=last&&!disabled?Math.max(reaktion,.09+.063*Math.sin(11*t)):0
   const shoulder=at(.222*i+dx,1.373-duck-down-.1*reaktion,.022+dz-.09*reaktion,.229*i,.325+i*.125*roll,.345)
-  const elbow=disabled?at(.246*i,1.047-duck,.038,.253*i,.139,.134):
+  let elbow=disabled?at(.246*i,1.047-duck,.038,.253*i,.139,.134):
    at((.322+.12*reaktion)*i+dx,1.094-duck-down-.14*fassen,.146+dz-.17*fassen,.365*i,.142,.45+i*crawl)
   let palm=support?at(.052*i,1.15+.136*raise-duck-down,.51,.133*i,.283,.747):grip
   if(fassen)palm=zwischen(palm,at(.21*i,1.015-duck,.23,.286*i,.14,.45),Math.min(1,fassen*1.7))
   if(support&&reload)palm=zwischen(palm,{...grip,y:grip.y-.108},reload)
   if(disabled||w?.posture==='roll'||w?.posture==='crawl'||e.rescuedBy!=null||support&&(w?.pistol&&!reload||w?.drawUntil>t))
    palm=at(.272*i,.835-duck,.083,.262*i,.108,disabled?-.087:.5-i*crawl)
-  if(e.burn&&!disabled&&(support||haende(e)===1)&&w?.posture!=='crawl'){
-   const abwehr=.5+.5*Math.sin((t-(e.burn.since||0))*17)
-   palm=at(.156*i,1.24+.23*abwehr-duck,.242,.188*i,.34,.55)
+  if(abwehr&&!disabled){
+   const ziel=e.burn.anchor||'chest',heiss=ziel==='head',tief=ziel.startsWith('leg')||ziel==='abdomen'
+   // Der freie Arm schlägt zur brennenden Stelle. Die Waffenhand
+   // weicht seitlich aus, damit der Lauf die Bewegung nicht kreuzt.
+   const aus=at(i*.374,1.08-duck+.073*Math.sin(13*alterBrand),.281,.318*i,.21,.46)
+   const klopfen=at(.13*seite(ziel)+i*.143*schlag,
+    (heiss?1.51:tief?.937:1.21)+.20*schlag-duck,.272+.17*schlag,.205*i,.26,.48)
+   const [bogen,zielhand]=abwehren(shoulder,elbow,zwischen(palm,support||haende(e)===1?klopfen:aus,abwehr))
+   palm=zielhand
+   elbow=zwischen(elbow,bogen,abwehr)
   }
   p['shoulder'+k]=shoulder;p['hand'+k]=palm;p['arm'+k]=elbow
   p['thigh'+k]=at(.131*i,.868-duck,0,.137*i,.174,-.08)
@@ -130,6 +157,23 @@ export function schnitt(e,t,start,v,limit,alt){
   if(!hit)return
   limit=hit.d;result={...hit,zone,posture:e.impact?.posture||((e.duck||0)>.1?'kneel':e.walk?'run':'stand')}
  }
+ volumen(p,test)
+ return result
+}
+
+// Umgekehrter Strahl durch genau dieselbe Zone in der Pose bei Eintritt.
+// Ein Durchschuss von Glas oder Holz vor dem Treffer zählt hier nicht.
+export function austritt(p,zone,at,v){
+ const start={x:at.x+v.x,y:at.y+v.y,z:at.z+v.z},rück={x:-v.x,y:-v.y,z:-v.z}
+ let d=.945
+ volumen(p,(k,a,b,r)=>{
+  if(k!==zone)return
+  const hit=kapsel(a,b,r,start,rück,d)
+  if(hit)d=hit.d
+ })
+ if(d<.945&&d>0)return {x:start.x-v.x*d,y:start.y-v.y*d,z:start.z-v.z*d}
+}
+function volumen(p,test){
  const h=p.head
  test('head',{...h,y:h.y-.012},{...h,y:h.y+.016},.205)
  test('chest',p.chest,zwischen(p.chest,p.head,.08),.192)
@@ -141,5 +185,4 @@ export function schnitt(e,t,start,v,limit,alt){
   test(leg,p['thigh'+k],p[leg],.123)
   test(leg,p[leg],p['foot'+k],.11)
  }
- return result
 }

@@ -1,4 +1,5 @@
 import {setAppearance,heldModel} from './actors.js'
+import {trefferStoff} from './impact-stoff.js'
 import {focusLeft} from './fokus.js'
 import {clear,eyes,add,vec,clamp,dist,wall,len,machineBoxes} from './space.js'
 import {floorAt,machineProgress} from './layout.js'
@@ -172,7 +173,11 @@ export function contactStrip(renderer,scene,cast,main,audio){
    projection.copy(chest).project(main)
    if(Math.abs(projection.x)>1.17||Math.abs(projection.y)>1.24||Math.abs(projection.z)>1)continue
    if(!clear(s,look,chest)&&!clear(s,look,{...chest,y:e.y+1.65}))continue
-   view.set(e.id,{identity:e,profile:r.profile,hand:r.weapon.parent,equipped:r.equipped||r.job?.id,actor:{x:e.x,y:e.y,z:e.z,yaw:e.yaw},bones:transforms(joints(r))})
+   // Ein Folgetreffer kann eine bereits vorhandene Stelle vergrössern.
+   // Nur die Liste kopieren, die einzelnen lokalen Einträge bleiben fest.
+   const actor={x:e.x,y:e.y,z:e.z,yaw:e.yaw,russ:e.russ,rallyAt:e.rallyAt,helmetOff:e.helmetOff}
+   if(e.impact?.spuren)actor.impact={spuren:e.impact.spuren.slice(),missing:{...e.impact.missing}}
+   view.set(e.id,{identity:e,profile:r.profile,hand:r.weapon.parent,equipped:r.equipped||r.job?.id,actor,bones:transforms(joints(r))})
   }
   ring.push({time:s.t,view,look,world:room(s),pieces:transforms(pieces)})
   while(ring.length&&ring[0].time<s.t-.31)ring.shift()
@@ -215,6 +220,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
     const grip=old?.view.get(e.target)?.hand
     if(grip&&grip!==r.weapon.parent)grip.add(r.weapon)
     restore(bones,seq.saved)
+    trefferStoff(r,seq.before,old?.time??(seq.start-.001),opt)
     heldModel(r,{id:seq.equipped})
    }
    else cast.pose(r,at,i===2?s.t:seq.start+(i===1?.065:0),null,null,null,0,s,opt)
@@ -327,6 +333,7 @@ export function contactStrip(renderer,scene,cast,main,audio){
    if(r.mimic)setAppearance(r,profile,lod)
    if(r.weapon.parent!==hand)hand.add(r.weapon)
    restore(joints(r),present);restore(pieces,objects)
+   trefferStoff(r,now,s.t,opt)
    if(i<2)printMarks?.(s)
    if(effects)effects.visible=visibleFX
    renderer.setRenderTarget(previousTarget)

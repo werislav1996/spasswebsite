@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {shot,fly} from '../combat.js'
+import {gyroFaktor} from '../arsenal112-mechanik.js'
 import {eyes} from '../space.js'
 import {GUNS,VARIANTS,MODULE,makeGun,weaponSpec,cartridge,loadedSpec} from '../weapons.js'
 import {canPair,supports} from '../ausruestung.js'
@@ -33,12 +34,19 @@ function messen(q,load,n,frueh=false){
  Object.assign(s.p,{x:17,y:0,z:63,eye:1.18,yaw:0,pitch:0})
  Object.assign(e,{x:17,y:0,z:58,hp,vest:0,yaw:0})
  s.enemies=[e]
- let welle=0,nachbrand=0,booms=0,zuletzt,treffer=0,takte=0
+ let schub=0,welle=0,nachbrand=0,booms=0,zuletzt,treffer=0,takte=0
  const emit=a=>{
   if(a.type==='boom')booms++
   if(a.type==='blood'){
    assert.equal(a.target,0)
    assert(['chest','abdomen'].includes(a.bodyZone),id+' '+load+' '+a.bodyZone)
+   // Die Mikrorakete beschleunigt bis zur Endgeschwindigkeit. Jede
+   // Kontaktposition einzeln auswerten, auch wenn die Wache zurückweicht.
+   if(id==='gyrojet'){
+    const p=eyes(s.p),t=a.at
+    const nah=Math.round(b.damage*gyroFaktor(Math.hypot(t.x-p.x,t.y-p.y,t.z-p.z)))
+    schub+=b.bodyDamage==null?nah:Math.round(b.bodyDamage*nah/b.damage)
+   }
    treffer++
   }
  }
@@ -60,20 +68,20 @@ function messen(q,load,n,frueh=false){
  for(let j=0;j<n;j++){
   if(j)ab+=j%b.cap===0?b.empty:b.rate
   while(s.t+1e-6<ab)tick()
-  // Bei S18 und Sprengwerfer kann der Hoch-HP-Prüfkörper nach zwei Treffern
+  // Bei S18, Billard und Sprengwerfer kann das Prüfziel nach zwei Treffern
   // umkippen. Nur die Pose für die identische dritte Trefferzone aufrichten.
-  if(['werfer','s18'].includes(id)&&e.impact?.posture==='fall')delete e.impact
+  if(['werfer','s18','billard'].includes(id)&&e.impact?.posture==='fall')delete e.impact
   const vorher=e.hp
   shot(s,{...b,id,load,variant:carrier?null:variant,carrier,hand,akimbo:pair,serial:j+1,owner:'player',
-   type:'shot',origin:eyes(s.p),yaw:0,pitch:0,spread:0,seed:135,alt:false},emit)
+   type:'shot',origin:eyes(s.p),yaw:0,pitch:0,spread:0,seed:135,alt:false,zug:1},emit)
   for(let k=0;k<120&&s.projectiles.length;k++)tick()
   assert.equal(s.projectiles.length,0)
   if(e.burn&&!zuletzt)zuletzt=s.t
-  if(load==='explosive'&&id!=='bow'){
+  if(load==='explosive'&&!['bow','luchs'].includes(id)){
    const aktuell=e.wellen||[]
    welle+=aktuell.reduce((total,x)=>total+(x[0]>=s.t-1e-6?x[1]:0),0)
   }else if(id==='werfer'&&load==='normal')welle+=vorher-e.hp
-  else if(id==='bow'&&load==='explosive')welle+=vorher-e.hp-(b.bodyDamage??b.damage)
+  else if(['bow','luchs'].includes(id)&&load==='explosive')welle+=vorher-e.hp-(b.bodyDamage??b.damage)
  }
  for(let k=0;k<630&&(e.burn||s.fireZones?.length);k++)tick()
  assert(!e.burn&&!s.fireZones?.length)
@@ -81,7 +89,8 @@ function messen(q,load,n,frueh=false){
  assert(total>0&&total<hp,id+' '+load+' '+total)
  assert.equal(booms,load==='explosive'?n*(id==='ksg'?1:b.pellets):id==='werfer'&&load==='normal'?n:0)
  if(id!=='werfer'||load!=='fire')assert.equal(treffer,n,id+' '+load)
- if(id!=='werfer'&&b.bodyDamage!=null)assert.equal(total-welle-nachbrand,b.bodyDamage*b.pellets*n)
+ if(id==='gyrojet')assert.equal(total-welle-nachbrand,schub)
+ else if(id!=='werfer'&&b.bodyDamage!=null)assert.equal(total-welle-nachbrand,b.bodyDamage*b.pellets*n,[id,load,n,total,welle,nachbrand].join(' '))
  if(load==='fire'||load==='dragon')assert(takte>0&&nachbrand>0)
  return {direkt:total-welle-nachbrand,welle,nachbrand,total,takte}
 }
@@ -114,7 +123,7 @@ for(const q of faelle){
   }
   for(const n of [1,3]){
    const normal=messen(q,basis,n).total
-   if(id!=='werfer')assert.equal(normal,ausstattung(q,basis).damage*ausstattung(q,basis).pellets*n)
+   if(!['werfer','gyrojet'].includes(id))assert.equal(normal,ausstattung(q,basis).damage*ausstattung(q,basis).pellets*n)
    for(const frueh of id==='werfer'&&n===1?[false,true]:[false]){
     const {direkt,welle,nachbrand,total,takte}=messen(q,load,n,frueh)
     const ok=frueh?total>0&&total<normal:total>normal

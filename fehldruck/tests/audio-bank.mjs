@@ -160,7 +160,7 @@ const temp=new Map(),fake={createBuffer(ch,n,sr){const a=new Float32Array(n);ret
 installSpecial(fake,temp);assert.equal(temp.size,27)
 installNight(fake,temp);assert.equal(temp.size,32)
 for(const [id,b] of temp){const a=b.getChannelData(0);assert(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)&&a.some(v=>Math.abs(v)>.07),id)}
-assert.equal(Object.keys(GUNS).length,113)
+assert.equal(Object.keys(GUNS).length,137)
 for(const id of neu16)assert(alt47.includes(ersatzklang(id)),id)
 const special=Object.keys(GUNS).filter(id=>temp.has('frame_'+id))
 assert.equal(special.length,3)

@@ -73,7 +73,7 @@ export const GUNS=Object.freeze({
   sg550:weapon('SIG SG 550',capacity({id:'sg550'}),.097,.242,3.3,.172,1.59,1.97,42,.008,.93,'Dauerfeuer, Dreiersalve oder Einzelfeuer'),
   akm:weapon('AKM',capacity({id:'akm'}),.112,.235,5.3,.245,1.71,2.04,53,.013,.907,'Dauerfeuer oder Einzelfeuer'),
   fern:{...weapon('Accuracy International AWM',5,1.46,.43,10,.59,2.21,2.65,168,.0015,1.045,'Glas 5–10× · langer Verschlusshub'),range:152},
-  flamer:{...weapon('Flammenwerfer',80,.1,.29,.56,.119,2.39,2.71,10,0,.735,'Bündel oder breiter Fächer · doppelter Verbrauch'),range:7.8},
+  flamer:{...weapon('Flammenwerfer',80,.1,.29,.56,.119,2.39,2.71,12,0,.735,'2,4 s Nachbrand · Fächer mit doppeltem Verbrauch'),range:7.8},
   m82:{...weapon('Barrett M82A1',capacity({id:'m82'}),.74,.48,16,.62,2.48,2.92,228,.008,1.12,'Optik 4–8× · ruhig auflegen'),range:145},
   gl:{...weapon('M79 Thumper',capacity({id:'gl'}),.68,.26,8,.33,1.97,1.97,135,.009,.81,'Einzellader · Flugbahn mit Bogen'),range:65},
   rocket:{...weapon('RPG-7',capacity({id:'rocket'}),.97,.38,9,.42,2.72,2.72,190,.006,.945,'Schulterwerfer · Sicherheitsabstand halten'),range:110},
@@ -87,7 +87,7 @@ export const GUNS=Object.freeze({
 });
 // Keine eigenen Trageplätze, Weltwaffen oder zusätzlichen Meisterschaften.
 export const MODULE=Object.freeze({
-  flamme:{...weapon('Unterlauf-Flammenwerfer',24,.102,.236,.46,.111,1.69,1.91,7,.006,.75,'Gebündelter Strahl · 24 Einheiten'),range:8},
+  flamme:{...weapon('Unterlauf-Flammenwerfer',24,.102,.236,.46,.111,1.69,1.91,8,.006,.75,'Gebündelter Strahl · 1,5 s Nachbrand · 24 Einheiten'),range:8},
   werfer:{...weapon('Werfer',1,.34,.29,8,.34,1.78,1.78,98,.009,.76,'Einzellader · Bogenmarke'),range:65},
   repetier:weapon('Repetierer',3,.52,.23,9,.33,1.98,2.13,15,.065,.77,'Ein Impuls je Patrone · einzeln laden',7),
   automatik:weapon('Automatikschrot',4,.25,.26,7,.29,1.46,1.65,13,.082,.75,'Für mehrere Garben halten',6)

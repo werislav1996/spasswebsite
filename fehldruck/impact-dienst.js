@@ -4,30 +4,34 @@ import {lage,unterbrechen} from './impact.js'
 import {heldDuty} from './dienst.js'
 import {angle,clamp,face,eyes,clear,dist,len,vec,move,stand,smokeFree,sound} from './space.js'
 import {floorAt} from './layout.js'
-import {sightFactor,gasClear} from './wirkung.js'
+import {sightFactor,gasClear,brandPanik,imFeuer} from './wirkung.js'
 
 function frei(s,e,a,d,r){
  const v=vec(a),x=e.x+d*v.x,z=e.z+d*v.z
  return !s.transit&&Math.abs(floorAt(x,z,e.y,s)-e.y)<.11&&stand(s,x,e.y,z,r,1.64)&&
   !s.enemies.some(q=>q!==e&&q.hp>0&&Math.abs(q.y-e.y)<1&&Math.hypot(q.x-x,q.z-z)<r+.32)&&
-  !s.fireZones?.some(q=>q.kind==='fire'&&Math.hypot(q.x-x,q.z-z)<1.13)
+  !imFeuer(s,{x,y:e.y,z})
 }
 function loeschen(s,e,w,dt){
  const t=s.t
- if(!e.burn&&w.posture!=='roll')return false
+ if(!brandPanik(e,t)&&w.posture!=='roll')return false
  unterbrechen(e);e.walk=0
  if(w.posture==='fall')return true
  if(w.posture==='roll'){
   if(w.rollUntil<=t||!e.burn){
-   if(e.burn)e.glow={anchor:e.burn.anchor,until:t+.39}
-   delete e.burn;delete w.rollUntil;delete w.rollYaw
+   if(e.burn&&!imFeuer(s,e)){
+    e.glow={anchor:e.burn.anchor||'chest',until:t+.39}
+    delete e.burn
+   }
+   delete w.rollUntil;delete w.rollYaw
    w.posture=gehfaehig(e)?'stand':'ground';e.stun=Math.max(e.stun,t+.24)
   }else if(frei(s,e,w.rollYaw,.29,.39)){
    const v=vec(w.rollYaw);move(s,e,dt*v.x*.62,dt*v.z*.62,.38)
   }
   return true
  }
- if(t-(e.burn.since??t)<.32||e.burn.until-t<.82||!haende(e)||e.vy)return true
+ if(e.burn.stark===false||t-(e.burn.since??t)<.32||e.burn.until-t<.85||
+    !haende(e)||e.vy||imFeuer(s,e))return true
  for(const sign of [1,-1]){
   const a=e.yaw+sign*Math.PI/2
   if(![0,.32,.69].every(d=>frei(s,e,a,d,.48))||lage(s,e)<.75)continue

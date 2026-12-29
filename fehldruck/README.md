@@ -4,6 +4,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
 
+**[FEHLDRUCK 5.0 · Treffer und Feuer](UPDATE-5.0.md)** bringt sichtbare Wunden, abgestufte Kopftreffer und länger brennende Kleidung. Eine Wache kann das Feuer ausschlagen oder sich auf freiem Boden abrollen. Unter **Comicgewalt** wählst du, wie viel davon sichtbar ist.
+
 [Impact und Zerstörung](IMPACT.md) · [Spielkamerabilder vor und nach dem Umbau](previews/impact/index.html) · [Körperphysik](IMPACT-PHYSIK.md) · [Bruch und Deckung](IMPACT-UMGEBUNG.md)
 
 [SWISSMAN · Operation Alpenrot](SWISSMAN.md) führt in 13 Missionen von Zürich nach Bern. In [08 Adlerauge](SWISSMAN-ALPENROT-2412.md#zugschutz-und-predator) schützt du acht Techniker in der letzten Werksbahn von Sonnrain. Der [Bildvergleich](previews/alpenrot-2412/index.html) zeigt die 13 Kapitel mit den aktuellen Grundrissen. Im Hauptmenü **SWISSMAN → Neue Kampagne** wählen. Die Kampagne speichert ihren Fortschritt getrennt. [V6 mit Waffenwahl, neuen Fundorten, Navigation und Flugabwehr](SWISSMAN-V6.md) beschreibt den Stand vor dem [Umbau der 13 Kapitel](LEVELDESIGN.md). Der [lokale Nachtest](ORTSPRUEFUNG.md) dokumentiert die Änderungen in Kloten, Luzern, Schöllenen, Schattenried und Bern. Die [Anleitung für den steuerbaren Anflug in Adlerauge](SWISSMAN-ADLERAUGE-LEVELDESIGN.md) enthält auch die Tasten für Controller und Touch.

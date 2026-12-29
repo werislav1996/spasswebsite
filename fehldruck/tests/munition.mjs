@@ -1,3 +1,6 @@
+import {neu120} from '../arsenal120.js'
+import {neu128} from '../arsenal128.js'
+import {neu136} from '../arsenal136.js'
 import {teilwahl} from './teilwahl.mjs'
 import {alle112} from './arsenal112-liste.mjs'
 import {alt47} from './arsenal63-liste.mjs'
@@ -46,9 +49,9 @@ function total(g){
  for(const k of g.chamberLoads??[...roundsOf(g),...roundsOf(g,true)])if(k)counts[k]++
  return counts
 }
-assert.equal(Object.keys(GUNS).length,113);assert.equal(Object.keys(VARIANTS).length,6)
-assert.deepEqual(new Set(Object.keys(GUNS)),new Set([...alle112,'dual']))
-assert.equal(uebung.length,113)
+assert.equal(Object.keys(GUNS).length,137);assert.equal(Object.keys(VARIANTS).length,6)
+assert.deepEqual(new Set(Object.keys(GUNS)),new Set([...alle112,...neu120,...neu136,...neu128,'dual']))
+assert.equal(uebung.length,137)
 for(const names of [uebung,klassen.flatMap(q=>q[1]),Object.keys(tests)])assert.deepEqual(new Set(names),new Set(Object.keys(GUNS)))
 for(const id of ['paint','air','baton'])assert(!uebung.includes(id)&&!fitsSlot(id,1))
 assert.equal(uebungstasten[13],'nail');assert.equal(uebungstasten[16],'rivet')

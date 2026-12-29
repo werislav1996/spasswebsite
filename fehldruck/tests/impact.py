@@ -9,6 +9,7 @@ from html import escape
 from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
+from shutil import which
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -27,6 +28,7 @@ class Site(browser.Handler):
         source = source.replace('requestAnimationFrame(animate)', 'void 0')
         source = source.replace('resize();menu()', SCRIPT + '\n resize();menu()')
         source = ("import {makeGun as probeGun} from './weapons.js'\n"
+                  "import {koerper as probePose} from './impact-pose.js'\n"
                   "import {setRounds as probeRounds} from './munition.js'\n" + source)
         data = source.encode('utf8')
         self.send_response(200)
@@ -89,13 +91,43 @@ def serie(page, mobile, kind, folder, baseline, check):
                 break
             if i<6:
                 data.pop()
-    elif kind in ('arm','kopf'):
+    elif kind == 'spuren':
+        bild('1-arm',14)
+        page.evaluate('impactCamera.tick(25)')
+        feuer()
+        q=bild('2-brust',6)
+        for name,mode in [('3-reduziert','reduced'),('4-aus','off'),('5-voll','full')]:
+            other=bild(name,gore=mode)
+            assert all(q[k]==other[k] for k in ('hp','t','spuren','shots','kills'))
+        if check and not baseline:
+            assert len(set(q['spuren']))>=2, q
+    elif kind in ('strahl','glut'):
+        if kind=='strahl':
+            page.evaluate('impactCamera.halten(38)')
+            bild('1-strahl')
+            page.evaluate('impactCamera.halten(118)')
+        q=bild('2-treffer', 32)
+        if check and not baseline:
+            assert q['hp']==0 and q['flamme'] and q['russ']==3, q
+        q=bild('3-feuer', 148)
+        bild('4-aus',gore='off')
+        bild('5-voll',gore='full')
+        g=bild('6-glut', 248)
+        k=bild('7-russ', 430)
+        if check and not baseline:
+            assert q['flamme'] and g['glut'] and not g['flamme']
+            assert not k['glut'] and k['russ']==3 and q['kills']==g['kills']==k['kills']==1
+    elif kind in ('arm','kopf','spreng'):
         bild('1-eintritt', 5)
         bild('2-impuls', 13)
         if kind == 'arm' and not baseline:
             for name, mode in [('3-reduziert','reduced'),('4-aus','off'),('5-voll','full')]:
                 bild(name, gore=mode)
         bild('6-lage', 95)
+        if kind in ('kopf','spreng'):
+            q=bild('7-boden', 386)
+            if check and not baseline:
+                assert q['stufe']==3 and q['lache'] and not q['head'], q
     elif kind == 'brand':
         bild('1-funken', 26)
         bild('2-flamme', 92)
@@ -151,7 +183,8 @@ def run(chrome, root, folder, touch, kinds, check):
         page = chrome.new_page(viewport=dict(width=844,height=390) if touch else dict(width=1152,height=648),
                                has_touch=touch, is_mobile=touch)
         page.on('pageerror', lambda e: errors.append(str(e)))
-        page.set_default_timeout(45000)
+        page.on('console', lambda m: errors.append(m.text) if 'Shader Error' in m.text else None)
+        page.set_default_timeout(100000)
         try:
             page.goto(f'http://127.0.0.1:{server.server_port}/fehldruck/')
             page.locator('#practice').tap() if touch else page.click('#practice')
@@ -170,7 +203,8 @@ def run(chrome, root, folder, touch, kinds, check):
 def galerie(root):
     titles = {'boden':'Beintreffer und Pistolenwechsel', 'arm':'M82 am Waffenarm',
               'kopf':'Schwerer Kopftreffer', 'redaktion':'Druckhaus · Redaktion', 'zimmer':'Hochhaus · Büro 20',
-              'brand':'Brandgeschoss im Fokus'}
+              'brand':'Brandgeschoss im Fokus', 'spuren':'Spuren an Arm und Brust',
+              'spreng':'M82A1 mit Explosivmunition', 'strahl':'Flammenwerfer', 'glut':'Brandgeschoss und Ausglühen'}
     modes = {'desktop':'Desktop · 1152 × 648', 'touch':'Touch-Emulation · 844 × 390 · niedrige Grafikstufe'}
     labels = {'full':'Voll','reduced':'Reduziert','off':'Aus'}
     html = ['<!doctype html><html lang="de"><meta charset="utf-8">',
@@ -221,12 +255,12 @@ if __name__ == '__main__':
     ap.add_argument('--vorher', type=Path)
     ap.add_argument('--gpu', action='store_true')
     ap.add_argument('--mode', choices=['desktop','touch','beide'], default='beide')
-    ap.add_argument('--szene', nargs='+', default=['boden','arm','kopf','redaktion','zimmer','brand'])
+    ap.add_argument('--szene', nargs='+', default=['boden','arm','kopf','redaktion','zimmer','brand','spuren','spreng','strahl','glut'])
     ap.add_argument('--diagnose', action='store_true')
     args=ap.parse_args()
     with sync_playwright() as pw:
         engine = ['--enable-gpu','--use-angle=d3d11'] if args.gpu else ['--use-angle=swiftshader','--enable-unsafe-swiftshader']
-        chrome=pw.chromium.launch(channel='chrome',args=engine)
+        chrome=pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),args=engine)
         try:
             for touch in [False,True]:
                 mode='touch' if touch else 'desktop'
