@@ -61,6 +61,9 @@ import {optikFaktor} from './swiss-bord.js'
 import {amPult,schwenken,drohnenSchritt,drohneZurueck} from './swiss-adlerauge-drohnen.js'
 import {fahrpause} from './swiss-mittelland-stand.js'
 import * as fahrt from './swiss-fahrt.js'
+import {bauFokus83} from './werkhof-ego83.js'
+import {kranFokus} from './werkhof-kran83.js'
+import {aussenFokus83} from './werkhof-aussen83.js'
 import {hofEingabe,hofAuftrag,hofSchritt} from './werkhof.js'
 import {station} from './werkhof-handel.js'
 export function newGame(practice=false,op=null,plan,carry=[],difficulty){
@@ -209,7 +212,7 @@ function putDown(s){
 }
 const selection=new WeakMap(),waiting=new WeakMap()
 export function focus(s,cycle=false){
- if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:station(s)||nah142(s)
+ if(s.hof)return s.hof.luft?{key:'ausstieg',text:'Luftansicht verlassen',count:1,index:1}:bauFokus83(s)||aussenFokus83(s)||kranFokus(s)||station(s)||nah142(s)
  if(s.p.motion||s.transit?.kind==='lift')return null
  const griff=s.sw&&handgriff(s)
  if(unbewaffnet(s)||s.sw?.seat||s.sw?.griff||amPult(s))return griff?{...griff,count:1,index:1}:null

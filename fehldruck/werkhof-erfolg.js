@@ -15,7 +15,8 @@ export function wellenziel(h){
   ['schutz','Saboteure stoppen',Math.min(1+Math.floor(n/5),5)]
  ][n%5]
  h.aufgabe={art,text,ziel,wert:0,bonus:75+25*Math.min(n,10),fertig:false,ids:[]}
- h.beginn={verdient:h.verdient,ausgaben:h.konto.ausgaben}
+ h.beginn={verdient:h.verdient,ausgaben:h.konto.ausgaben,abschuss:h.konto.summen.abschuss||0,
+  aufgabe:h.konto.summen.aufgabe||0,verkauf:h.konto.summen.verkauf||0,schaden:0}
 }
 export function abrechnen(h,e,betrag){
  const kill=!e.resigned&&!e.ko&&!e.hp
@@ -42,6 +43,8 @@ export function abrechnen(h,e,betrag){
 export function ergebnis(h){
  const bonus=200+25*h.welle
  buche(h,bonus,'Welle '+h.welle,'welle')
+ const anteil=art=>(h.konto.summen[art]||0)-(h.beginn[art]||0)
  h.abschluss={t:h.zeit,welle:h.welle,verdient:h.verdient-h.beginn.verdient,
+  abschuss:anteil('abschuss'),extras:anteil('aufgabe'),verkauf:anteil('verkauf'),schaden:h.beginn.schaden||0,
   ausgaben:h.konto.ausgaben-h.beginn.ausgaben,bonus,aufgabe:h.aufgabe.fertig?h.aufgabe.bonus:0}
 }

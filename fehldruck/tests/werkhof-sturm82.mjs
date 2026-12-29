@@ -52,7 +52,8 @@ for(const [nummer,typ] of Object.entries(schwerpunkte)){
  const n=Number(nummer),p=plan(31,n)
  assert(p.spezial&&p.hinweis)
  assert.equal(platz(p,0).id,typ)
- assert.equal(plan(31,n+10).spezial,p.spezial)
+ assert.equal(p.spezial,({5:'Türsturm',7:'Kreuzfeuer',8:'Stromausfall',10:'Belagerung',12:'Panzerkeil',14:'Luftlandung',16:'Gewitterfront'})[n])
+ if(n===5)assert.equal(plan(31,15).spezial,p.spezial)
  assert(p.pflicht.length<=p.menge)
  if(n===7){
   assert.equal(platz(p,2).id,'sniper')

@@ -61,7 +61,9 @@ export function ringboden({flat,box,sign}){
   }
  }
  // Stellplätze, Wartungsstreifen und Leuchten unter dem Depotdach.
- flat(-98,.002,-37,26,28,light,5)
+ // Einfassung der offenen Grube. Kein alter Betondekor über den Stufen.
+ for(const [l,r,a,b] of [[-111,-109,-51,-23],[-109,-100,-51,-38.5],[-109,-100,-35.5,-23],[-100,-85,-51,-23]])
+  flat((l+r)/2,.002,(a+b)/2,r-l,b-a,light,5)
  for(const z of [-44,-30,-5,6,35,48]){
   for(const a of [-1,1])flat(-100,.014,z+a*2.4,24,.13,paper,12)
   for(const x of [-112,-100,-88])flat(x,.014,z,.13,4.8,paper,12)

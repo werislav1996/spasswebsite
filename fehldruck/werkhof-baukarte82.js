@@ -1,6 +1,7 @@
-import {bauLimit,bauPause,module82,bauplan,bauen} from './werkhof-basis82.js'
+import {platzLimit,bauPause,module82,bauplan,bauen,richtung,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
 import {hqEtagen} from './werkhof-plan.js'
-import {credits} from './werkhof-kasse.js'
+import {startEgo83} from './werkhof-ego83.js'
+import {buche,credits} from './werkhof-kasse.js'
 
 export const etagen=['EG','1. OG','2. OG','Dach']
 export const stock=y=>hqEtagen.findLastIndex(h=>y>=h-1.9)
@@ -15,35 +16,68 @@ export const bauMenü=`
    <select aria-label="Posten wählen">
     ${Object.entries(module82).map(([k,q])=>'<option value="'+k+'">'+q.name+' · '+credits(q.preis)+'</option>').join('')}
     <option value="service">Posten auffüllen</option>
-    <option value="abbau">Posten abbauen</option>
+    <option value="drehen">Posten drehen</option>
+    <option value="versetzen">Posten versetzen</option>
+    <option value="verkauf">Posten verkaufen</option>
    </select>
    <p></p><output aria-live="polite"></output>
    <button id="hofAufstellen">Aufstellen</button>
+   <div class="werkzeug83">
+    <button id="hofDrehen83">Drehen</button>
+    <button id="hofEgo83">Vor Ort</button>
+   </div>
+   <button id="hofService83">Alle versorgen</button>
   </div>
  </div>`
 
-export function baukarte(dialog,state,breite,hoehe,wechsel){
+export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen){
  const el=sel=>dialog.querySelector(sel)
  const modus=el('#hofBauen'),werkzeug=el('#hofWerkzeug'),aktion=el('#hofAufstellen'),wahl=el('#hofWerkzeug select')
  const karte=el('canvas'),ebenen=el('#hofEtagen')
- let aktiv=false,punkt=null,ebene=0,meldung=''
+ const drehen=el('#hofDrehen83'),ego=el('#hofEgo83'),service=el('#hofService83')
+ let aktiv=false,punkt=null,ebene=0,meldung='',ursprung=null,yaw=0
  function zurück(){
-  aktiv=false;punkt=null;ebene=0;meldung=''
+  aktiv=false;punkt=null;ebene=0;meldung='';ursprung=null;yaw=0
  }
  for(const [i,b] of [...ebenen.children].entries()){
   b.onclick=()=>{ebene=i;punkt=null;meldung='';wechsel(true)}
  }
  modus.onclick=()=>{
-  aktiv=!aktiv;punkt=null;meldung='';wechsel(true)
+  aktiv=!aktiv;punkt=null;meldung='';ursprung=null;wechsel(true)
  }
- wahl.onchange=()=>{meldung='';wechsel(true)}
+ wahl.onchange=()=>{meldung='';ursprung=null;wechsel(true)}
+ drehen.onclick=()=>{
+  yaw=richtung(yaw+Math.PI/2)
+  if(punkt)punkt.yaw=yaw
+  meldung='';wechsel(true)
+ }
+ ego.onclick=()=>{
+  if(aktiv&&schliessen&&startEgo83(state(),wahl.value,yaw))schliessen()
+ }
+ service.onclick=()=>{
+  const s=state(),h=s.hof,n=preisAlle(h.versorgung)
+  if(!aktiv||!bauPause(s)||!n||!buche(h,-n,'Alle Posten versorgen','abwehr'))return
+  alleAuffüllen(h);h.montage83={ab:h.zeit}
+  meldung='Alle versorgt · −'+credits(n);wechsel(true)
+ }
  aktion.onclick=()=>{
-  if(!aktiv||!bauen(state(),wahl.value,punkt))return
-  meldung=wahl.value==='abbau'?'Abgebaut':wahl.value==='service'?'Aufgefüllt':'Aufgestellt'
+  if(!aktiv)return
+  const s=state(),art=wahl.value
+  if(art==='versetzen'&&!ursprung){
+   const plan=bauplan(s,art,punkt)
+   if(!plan.alt)return
+   ursprung=plan.alt
+   yaw=ursprung.grundwinkel??0
+   meldung='Neuen Ort wählen'
+  }else{
+   if(!bauen(s,art,punkt,ursprung))return
+   meldung=({verkauf:'Verkauft',service:'Versorgt',versetzen:'Versetzt',drehen:'Gedreht'})[art]||'Aufgestellt'
+   ursprung=null
+  }
   punkt=null;wechsel(true)
  }
  function markiere(x,z){
-  punkt={x:Math.round(x),z:Math.round(z),y:hqEtagen[ebene]}
+  punkt={x:Math.round(x),z:Math.round(z),y:hqEtagen[ebene],yaw}
   meldung='';wechsel(true)
  }
  karte.onclick=e=>{
@@ -69,18 +103,30 @@ export function baukarte(dialog,state,breite,hoehe,wechsel){
   ebenen.hidden=!nah
   for(const [i,b] of [...ebenen.children].entries())b.setAttribute('aria-pressed',ebene===i)
   modus.disabled=!erlaubt
-  modus.textContent=erlaubt?(aktiv?'Bau beenden':'Bauen')+' · '+anzahl+'/'+bauLimit:h.luft?'Zum Bauen Luftbild verlassen':'Bauen in der Wellenpause'
+  modus.textContent=erlaubt?(aktiv?'Bau beenden':'Bauen')+' · '+anzahl+'/'+platzLimit(h):h.luft?'Zum Bauen Luftbild verlassen':'Bauen in der Wellenpause'
   modus.setAttribute('aria-pressed',aktiv)
   werkzeug.hidden=!aktiv
   karte.tabIndex=aktiv?0:-1
   karte.classList.toggle('bauen',aktiv)
   if(!aktiv)return {y:hqEtagen[ebene]}
-  const art=wahl.value,plan=bauplan(s,art,punkt),b=plan.teil,q=b&&module82[b.art]
-  el('#hofWerkzeug p').textContent=module82[art]?.info||(art==='service'?'Kosten je nach Verbrauch.':'Bauplatz freigeben. Keine Rückzahlung.')
+  const art=wahl.value,plan=bauplan(s,art,punkt,ursprung),b=plan.teil,q=b&&module82[b.art]
+  const info={
+   service:'Kosten je nach Verbrauch.',verkauf:'Rückzahlung bis 50 % je nach Restvorrat.',
+   drehen:'Dreht einen vorhandenen Posten um 90°.',versetzen:ursprung?'Ziel auf der gewünschten Etage wählen.':'Erst Posten markieren, dann neuen Ort wählen.'
+  }
+  el('#hofWerkzeug p').textContent=module82[art]?.info||info[art]
   const bestand=b&&!module82[art]?q.name+' · '+Math.ceil(b.rest)+' '+q.einheit+' · ':''
   el('#hofWerkzeug output').textContent=bestand+(meldung||plan.sperre||'Danach '+credits(h.geld-plan.preis))
+  const verb=({service:'Auffüllen',verkauf:'Verkaufen',versetzen:ursprung?'Versetzen':'Posten wählen',drehen:'Drehen'})[art]||'Aufstellen'
   aktion.disabled=!!plan.sperre
-  aktion.textContent=(art==='abbau'?'Abbauen':art==='service'?'Auffüllen':'Aufstellen')+(plan.preis?' · '+credits(plan.preis):'')
+  aktion.textContent=verb+(plan.preis?' · '+(plan.preis<0?'+':'')+credits(Math.abs(plan.preis)):'')
+  drehen.hidden=!(module82[art]||ursprung)
+  drehen.textContent='↻ '+(yaw===0?'Nord':yaw===Math.PI?'Süd':yaw>0?'Ost':'West')
+  ego.hidden=!module82[art]
+  ego.textContent='Ego-Bau'
+  const n=preisAlle(h.versorgung)
+  service.disabled=!n||h.geld<n
+  service.textContent=n?'Alle versorgen · '+credits(n):'Alle versorgt'
   return {y:hqEtagen[ebene],punkt:b||punkt,radius:q?.radius||0,frei:!plan.sperre}
  }
  return {zeichnen,zurück}

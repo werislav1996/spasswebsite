@@ -47,7 +47,7 @@ const links=durchfahrt(-59.5),rechts=durchfahrt(-56.5)
 // an der Trafogasse in den tiefliegenden Kabelkanal aus.
 const kabelgang=[[71,-16],[71,-43.5],...unterquerung,[53,15],[32,20],[12,18],...ost]
 export function durchbruch(s,e){
- if(e.front==='Ost'&&e.weg===2&&e.etappe===2&&s.hof.plan.spezial==='Stromausfall')return kabelgang
+ if(e.front==='Ost'&&e.weg===2&&e.etappe===2&&(s.hof.plan.spezial==='Stromausfall'||s.hof.plan.spezial==='Untergrund'||s.hof.plan.zweite==='Untergrund'))return kabelgang
  if(e.front==='Ost'&&e.weg===1&&e.etappe===3&&s.damage['hof-lager']?.level===1)return lager
  if(e.front==='Süd'&&e.weg===0&&e.etappe===1){
   if(s.damage['hof-spedition-links']?.level===1)return links
@@ -62,11 +62,28 @@ const flanken={
  West:{Nord:[[-11,-2],...nord],Ost:[[-12,17],[12,17],...ost]},
  Ost:{Nord:[[11,-2],...nord],West:[[12,17],[-12,17],...west]}
 }
+const risiko={sack:1,stahl:2,wache:4,mg:4,granat:4,draht:2,sensor:2}
 export function umgehen(s,e,weg){
  const posten=s.hof.versorgung.posten
  const x=weg.at(-1)[0],von=!x?'Nord':x<0?'West':'Ost'
- if(!posten[von].halt)return
+ const anflug={Nord:[0,1],Ost:[8,7],West:[-8,7]}
+ const gefahr=k=>{
+  const [x,z]=anflug[k]
+  let wert=posten[k].schuss?3:0
+  if(posten[k].mine)wert+=2
+  for(const b of s.hof.versorgung.bauten||[])if(b.y===0&&b.rest&&!(b.ausBis83>s.hof.zeit)&&
+    (x-b.x)**2+(z-b.z)**2<22)wert+=risiko[b.art]||0
+  return wert
+ }
  const auswahl=Object.keys(flanken[von]).filter(k=>!posten[k].halt)
+ if(!posten[von].halt){
+  // Ein Teil der Eskorte hält die Front. Erst bei einem deutlichen
+  // Vorteil weicht der Rest vor Geschützen und Draht aus.
+  if(e.generation%3===0||!auswahl.length)return
+  const ziel=auswahl.sort((a,b)=>gefahr(a)-gefahr(b))[0]
+  if(gefahr(von)-gefahr(ziel)<2)return
+  return flanken[von][ziel]
+ }
  if(!auswahl.length)return // Sind alle Eingänge gesperrt, die eigene Sperre angreifen.
  const nach=auswahl[e.generation%auswahl.length]
  return flanken[von][nach]
@@ -87,13 +104,30 @@ export function vorschau(s,front,weg){
 // Im Haus teilen sich die Gruppen auf die beiden Treppen auf. Der
 // Weg zum Kern beginnt erst auf dem letzten Podest, nie senkrecht
 // darunter. Das vermeidet eine Stockwerkssuche in jedem KI-Schritt.
-export function hausroute(e,weg){
+export function hausroute(e,weg,h){
  const anschluss=[],eingang=weg.at(-1)[0]
- const seite=e.dach?(e.front==='Nord'||e.front==='West'?-1:1):Math.sign(eingang)||(e.generation%2?-1:1)
+ let seite=e.dach?(e.front==='Nord'||e.front==='West'?-1:1):Math.sign(eingang)||(e.generation%2?-1:1)
+ // Der Trupp wählt auf der Eingangsseite genau einmal die weniger
+ // verteidigte Treppe. Die Seiten wechseln auf jedem Podest.
+ const bauten=h?.versorgung?.bauten
+ if(!e.dach&&!e.sturm&&bauten?.length){
+  const risikoWeg=a=>{
+   let summe=0
+   for(const [x,z,y] of hqAufstieg(a))for(const b of bauten){
+    if(!b.rest||b.y!==y||b.ausBis83>h.zeit)continue
+    if((x-b.x)**2+(z-b.z)**2<=12)summe+=risiko[b.art]||0
+   }
+   return summe
+  }
+  if(risikoWeg(seite)-risikoWeg(-seite)>=2){
+   if(eingang)anschluss.push([eingang,7+seite*4.7,0],[0,7+seite*4.7,0],[0,7-seite*4.7,0])
+   seite=-seite
+  }
+ }
  const treppe=hqAufstieg(e.dach?-seite:seite).slice(e.dach?2:0)
  const [,podest,y]=treppe[0]
- if(!e.dach)anschluss.push([eingang,podest,y])
- else if(e.front==='West'||e.front==='Ost'){
+ if(!e.dach&&!anschluss.length)anschluss.push([eingang,podest,y])
+ else if(e.dach&&(e.front==='West'||e.front==='Ost')){
   // Die äusseren Laufstege der Halle und des Lagers münden an
   // gegenüberliegenden Seiten im 1. Stock.
   anschluss.push([eingang,7,weg.at(-1)[2]],[seite*6,7,y],[seite*6,podest,y])
@@ -102,5 +136,5 @@ export function hausroute(e,weg){
  // Verteilt die Saboteure auf der Breite des Mittelgangs vor dem Kern.
  const x=((e.platz??0)-2)*.56
  const route=[...anschluss,...treppe,[x,z,hqHoehe],[x,vonNord?6.32:9.68,hqHoehe]]
- return {route,treppe:anschluss.length}
+ return {route,treppe:anschluss.length,aufgang:treppe.at(-1)[0]<0?'Westtreppe':'Osttreppe'}
 }

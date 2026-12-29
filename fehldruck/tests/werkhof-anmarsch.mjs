@@ -7,11 +7,12 @@ import {wellenziel} from '../werkhof-erfolg.js'
 import {dist,overlaps} from '../space.js'
 import {fahrzeug,fahrdienst} from '../werkhof-fahrzeuge.js'
 
-const sicherung=new Set(['shield','heavy','riegel','sniper','ausguck','fernwache'])
+const sicherung=new Set(['shield','heavy','riegel','sniper','ausguck','fernwache',
+ 'pionier','techniker','sturmtrupp','nachtsicht','sanitaeter','flammen','stoersender'])
 function anmarsch(n,hz){
  const s=werkhofStart(newGame(),31,{tempo:n===8}),h=s.hof
  h.welle=n;h.plan=plan(h.seed,n);wellenziel(h)
- // Erste Welle vollständig, später die ersten vier Paare auf vier Fronten.
+ // Erste Welle vollständig, später die ersten vier Paare auf den angekündigten Fronten.
  const zahl=n===1?6:8,gruppe=[],fall=n+' / '+hz+' Hz'
  let gemischt=0
  for(let tick=0;tick<16*hz;tick++){
@@ -21,7 +22,10 @@ function anmarsch(n,hz){
    let q=gruppe[e.id]
    if(!q){
     const a=platz(h.plan,e.id)
-    assert.deepEqual([e.typ,e.front,e.auftrag,e.dach],[a.id,a.front,a.sabotage,fern(a.id)],fall)
+    // Bei Blackout und Nebelwand verfolgt auch die erste Sicherung
+    // den Verteidiger auf dem HQ über das Dach.
+    const dach=fern(a.id)||e.id===0&&['nachtsicht','flammen'].includes(a.id)
+    assert.deepEqual([e.typ,e.front,e.auftrag,e.dach],[a.id,a.front,a.sabotage,dach],fall)
     gruppe[e.id]={typ:e.typ,x:e.x,z:e.z,auftrag:e.auftrag,v:[],weg:0}
     continue
    }
@@ -63,7 +67,8 @@ function anmarsch(n,hz){
  return gruppe
 }
 
-for(const n of [1,6,7,8]){
+const wellen=[1,6,7,8,18,19,23,24]
+for(const n of wellen){
  const basis=anmarsch(n,120)
  for(const hz of [30,60])for(const [i,q] of anmarsch(n,hz).entries()){
   const a=basis[i],name=n+' / '+hz+' Hz · '+q.typ
@@ -71,7 +76,7 @@ for(const n of [1,6,7,8]){
   assert(Math.abs(q.weg-a.weg)<.4,name+' · Weg über 4 s')
  }
 }
-console.log('Werkhof · Anmarsch, Staffelung und Aufträge in Wellen 1, 6, 7, 8 bei 30/60/120 Hz geprüft')
+console.log('Werkhof · Anmarsch, Staffelung und Aufträge in Wellen '+wellen.join(', ')+' bei 30/60/120 Hz geprüft')
 
 // Eine langsame Wache hat die letzte Kurvenmarke am Nordtor bereits
 // passiert. Der Panzer hält davor an und fährt weiter, sobald sie abbiegt.

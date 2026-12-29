@@ -23,7 +23,8 @@ for(const seed of [0,31,342718,4294967295])for(let n=1;n<=30;n++){
  if(n<=4)assert.deepEqual(fronten,[richtungen[n-1]])
  else if(n===5)assert.equal(fronten.length,2)
  else if(n<10)assert([2,3].includes(fronten.length))
- else assert.equal(fronten.length,4)
+ else if(n%5===0)assert.equal(fronten.length,4)
+ else assert([3,4].includes(fronten.length))
  const gruppe=Array.from({length:p.menge},(_,k)=>platz(p,k))
  assert.deepEqual([...new Set(gruppe.map(a=>a.front))],fronten)
  for(const front of fronten){
@@ -87,6 +88,7 @@ function laufen(front,weg,sperre,tuer){
  assert.equal(h.hp,915,[front,weg,sperre,tuer,e.etappe,e.x,e.z])
  assert.deepEqual([...etagen],hqEtagen)
  assert(Math.abs(e.y-hqHoehe)<1e-6)
+ assert.equal(h.drohung,e.z>8?'Westtreppe':'Osttreppe')
  if(sperre==='alle')assert(Object.values(posten).some(q=>q.halt===0))
  else if(sperre)assert(e.flanke&&posten[sperre].halt===100)
  if(tuer)assert(passiert,tuer)

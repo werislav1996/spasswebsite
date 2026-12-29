@@ -1,0 +1,30 @@
+#hofDatei83{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#hofDatei83 select{min-width:120px;flex:1;width:50%;padding:9px;background:#172a30;color:var(--paper);font:700 15px Text,sans-serif}
+#hofDatei83 button{width:auto;padding:8px 13px;font-size:18px}
+#hofPlan80{max-height:93dvh;overflow-y:auto}
+#hofStock83>div{display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
+#hofStock83 b{color:var(--mint)}
+#hofHaus83 .alarm,#hofHaus83 .alarm b{color:var(--warn)}
+#hofHaus83 summary{cursor:pointer;color:var(--mint);padding:5px 0}
+#hofWache83{border-top:1px solid #405559;margin:5px 0 0;padding-top:4px}
+#hofKarte80 #hofAufgaben83 button{margin-top:5px;width:100%;font-size:17px}
+#hofKarte80 canvas.zielen83{cursor:crosshair;outline:2px solid var(--gold)}
+#hofKarte80 footer{flex-wrap:wrap;gap:5px}
+#hofKarte80 footer button{font-size:clamp(13px,2.3vh,19px)}
+#hofInnen83{color:#ffbf91}
+@media(prefers-reduced-motion:no-preference){
+ #hofInnen83:not(:empty){animation:hof83Warnung 1.25s ease-in-out infinite alternate}
+}
+@keyframes hof83Warnung{to{background-color:#7b2c17}}
+#game.werkhof.hofBaut83 #armament{display:none}
+#hofMonitor83,#hofFps83{pointer-events:none;position:absolute;z-index:5;background:#102327;color:#9affe6;font:700 12px/1.4 Text,sans-serif}
+#hofMonitor83{right:2vw;top:22%;width:clamp(128px,18vw,256px);border:2px solid #9af7e2;box-shadow:0 3px 14px #0008}
+#hofMonitor83 canvas{display:block;width:100%}
+#hofMonitor83 span{display:block;text-align:center;letter-spacing:.04em;font-size:clamp(9px,1vw,13px)}
+#hofFps83{bottom:4px;left:50%;transform:translateX(-50%);padding:2px 7px;white-space:nowrap}
+@media(max-height:550px),(max-width:660px){
+ #hofMonitor83{width:22vw;right:1vw;top:29%}
+ #hofKarte80 footer button{min-height:28px;padding:3px 5px}
+ #hofMonitor83 span{font-size:8px}
+}
+#hofShop .optik82{flex-wrap:wrap}

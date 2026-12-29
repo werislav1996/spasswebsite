@@ -9,8 +9,10 @@ import {sicht51,dauer51} from './anzeige-spuren.js'
 import {waermeVisier,nachtVisier} from './swiss-waerme.js'
 import {sensor} from './spezial120.js'
 import {werkhofStart} from './werkhof.js'
+import {spielplatz} from './werkhof-stand.js'
 import {hofMenue} from './werkhof-menue.js'
 import {blick as hofBlick} from './werkhof-luft.js'
+import {monitor83} from './werkhof-monitor83.js'
 import {atmosphaere} from './werkhof-atmosphaere82.js'
 import {baueWerkhof} from './world-werkhof.js'
 import {werkhofAnzeige} from './werkhof-anzeige.js'
@@ -137,6 +139,7 @@ async function boot(){
  const effektWelt=new T.Group(),effektFilm=new T.Group()
  scene.add(effektWelt,effektFilm);effektFilm.visible=false
  const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(effektWelt,flugmodelle136),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
+ const zweitbild=monitor83(renderer,scene)
  const hud=createHUD(camera,audio,images,pages,photo,files(story,photo)),controls=input(()=>s,()=>options,pause)
  const dt=1/120
  const playtest=new URLSearchParams(location.search).get('spieltest')==='1'?observe(names):null
@@ -163,7 +166,7 @@ async function boot(){
  }
  function selectMap(){
   const training=trainingsplatz(s)
-  if(west&&!s.hof){west.dispose();west=hofWetter=null}
+  if(west&&!s.hof){zweitbild.reset();west.dispose();west=hofWetter=null}
   if(s.hof&&!west){west=baueWerkhof(scene);hofWetter=atmosphaere(scene,west)}
   besetzung=-1;$('game').classList.toggle('werkhof',!!s.hof);$('game').classList.remove('hofLuft','hofPredator');$('hofHud').hidden=!s.hof
   if(training&&!hof)hof=baueHof(scene)
@@ -237,7 +240,11 @@ async function boot(){
   $('report').querySelector('p').textContent=s.op==='depot'&&s.flags.weiterfahrt?'Die Neun hält am Hardturm. Die falschen Zeitungen bleiben im Wagen.':m.result
   $('score').textContent=score(s)+'\n'+fileRun(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
  }
- function überleben(optionen){begin(werkhofStart(newGame(),undefined,optionen))}
+ function überleben(optionen){
+  const neu=werkhofStart(newGame(),undefined,optionen)
+  neu.hof.platz83=spielplatz()
+  begin(neu)
+ }
  function nochmal(){überleben({stufe:s.hof.stufe,...s.hof.modus})}
  function menu(fokus){
   const quelle=s.hof?'survival':s.sw?'swissman':s.practice?'practice':s.op||s.mode==='paused'?'sonder':null
@@ -617,7 +624,7 @@ async function boot(){
    controls.frame(kick,drift,camera.rotation.x)
    camera.fov=blickfeld(umbau?{...s.w,aim:s.w.aim*Math.max(0,1-umbau.time/.14)}:s.w,ratio,options.fov)
   }
-  const frei=!s.hof?.luft&&!s.sw?.seat&&!amPult(s)
+  const frei=!s.hof?.mg83&&!s.hof?.ego83&&!s.hof?.luft&&!s.sw?.seat&&!amPult(s)
   const fernbild=!title&&frei&&!end&&!final&&!crane&&!umbau&&!s.pose&&sensor(s)
   if(fernbild){
    camera.position.set(fernbild.x,fernbild.y,fernbild.z)
@@ -634,8 +641,15 @@ async function boot(){
     camera.position.set(q.x,q.y,q.z);camera.rotation.set(q.pitch,-q.yaw,q.roll||0,'YXZ')
     s.hof.format=ratio;camera.fov=q.fov;controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
+   if(s.hof.mg83&&!q){
+    const b=s.hof.mg83
+    camera.position.set(b.x,b.y+1.56,b.z)
+    camera.rotation.set(p.pitch,-p.yaw,0,'YXZ')
+    camera.fov=64
+   }
    west.update(s,options,camera.position)
-   hofWetter(s,camera.position,options)
+   const profil=s.hof.profil83
+   hofWetter(s,camera.position,profil?{...options,low:profil===1}:options)
    // Kurzer optischer Rückstoss ohne Verstellung der Zielachse.
    if(q&&!options.motion&&s.hof.luft.pull)camera.fov+=q.fov*.045*s.hof.luft.pull**2*options.impulse
    if(besetzung!==s.hof.version){actors.select(s);besetzung=s.hof.version}
@@ -678,7 +692,9 @@ async function boot(){
    const f=1-wetter
    wetterNebel142.density=.045*f;scene.fog=wetterNebel142
   }
+  if(s.hof)zweitbild.live(s)
   renderer.render(scene,camera)
+  if(s.hof)zweitbild.wiederholung(s.hof)
   if(wetter<1)scene.fog=nebel
   if(title)return
   if(umbau){
@@ -698,7 +714,7 @@ async function boot(){
   $('game').hidden=true;logbook.result(s)
  }
  function aktionsmenü(input){
-  if(s.hof?.luft||s.hof?.shop||s.hof?.sperre)return false
+  if(s.hof?.mg83||s.hof?.ego83||s.hof?.luft||s.hof?.shop||s.hof?.sperre)return false
   if(unbewaffnet(s)||s.sw?.seat||amPult(s)||s.mode!=='play'||input.inputLocked)return false
   if(input.einsatz53)return feld53.oeffnen()
   if(input.wahl&&wahl.open())return true

@@ -46,6 +46,7 @@ export function versorgung(box,state,emit){
   const a=bedarfAngebote(s,art,ort.value).liste.find(a=>a.key===wahl)
   const ok=a&&!a.sperre&&bedarfKaufen(s,art,wahl,ort.value)
   if(!ok)emit?.({type:'sound',name:'click'})
+  else if(['ausbau','abwehr','sprengmittel'].includes(art)&&!['stufe','ausbau'].includes(wahl))emit?.({type:'sound',name:'hofAufbau'})
   ausgabe.textContent=ok?a.name+' · −'+credits(a.preis)+' · Bestand '+credits(h.geld):'Kauf nicht möglich'
   anzeigeBis=h.zeit+2.4;stand=''
   aktualisieren()
@@ -85,7 +86,7 @@ export function versorgung(box,state,emit){
    b.children[1].textContent=q.wert
    b.children[2].textContent=q.preis?credits(q.preis):q.sperre
   })
-  $('footer b').textContent=a?a.name+(art==='abwehr'?' · '+ort.value:'')+'   /   '+a.wert:''
+  $('footer b').textContent=a?a.name+(art==='abwehr'&&a.key!=='alle'?' · '+ort.value:'')+'   /   '+a.wert:''
   $('footer p').textContent=a?.info??'Wechsle zur gewünschten Waffe und öffne den Schrank erneut.'
   taste.disabled=!a||!!a.sperre
   taste.textContent=!a?'Keine Munition':a.sperre||'Kaufen · '+credits(a.preis)

@@ -42,6 +42,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
     try:
         p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html')
         klick('hofOptionen')
+        assert p.locator('#hofPlatz83 option').count()==3
+        p.select_option('#hofPlatz83','2')
+        assert p.locator('#hofLaden83').is_disabled()
         p.locator('[data-stufe="hard"]').click()
         klick('hofTempo')
         klick('hofOhne')
@@ -71,11 +74,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         p.locator('[data-bedarf="helm"]').click()
         klick('bedarfKauf')
         warte("zustand().hof.versorgung.helm===25&&zustand().hof.geld===1075")
-        warte("JSON.parse(localStorage.getItem('nassfutter.fehldruck.werkhof.stand.v1'))?.hof.geld===1075")
+        warte("JSON.parse(localStorage.getItem('nassfutter.fehldruck.werkhof.stand.v1.2'))?.hof.geld===1075")
         p.reload(timeout=90000)
         warte('!document.querySelector("#hofFortsetzen").hidden')
         bild('Fortsetzen')
-        klick('hofFortsetzen')
+        assert p.evaluate("localStorage.getItem('nassfutter.fehldruck.werkhof.stand.v1')===null")
+        klick('hofOptionen')
+        assert p.input_value('#hofPlatz83')=='2'
+        p.select_option('#hofPlatz83','1')
+        assert p.locator('#hofLaden83').is_disabled()
+        p.select_option('#hofPlatz83','2')
+        klick('hofLaden83')
         warte("zustand().hof?.welle===2&&zustand().hof.phase==='pause'")
         assert p.evaluate("zustand().p.hp===73&&zustand().hof.geld===1075&&zustand().hof.versorgung.helm===25")
         assert p.evaluate("""async()=>{

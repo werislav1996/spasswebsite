@@ -24,7 +24,7 @@ export function helmschutz(s,amount,src){
 }
 function inBereich(n,max){return Number.isInteger(n)&&n>=0&&n<=max}
 export function gültigeVersorgung(v,maxHp){
- if(!v||!gueltigeBasis(v)||![1000,1150,1300].includes(maxHp)||!inBereich(v.helm,25))return false
+ if(!v||!gueltigeBasis(v,maxHp)||![1000,1150,1300,1700,2200,3000].includes(maxHp)||!inBereich(v.helm,25))return false
  if(!['weste','panzer','funk','kühler'].every(k=>typeof v[k]==='boolean'))return false
  if(!Object.keys(ladungen).every(k=>typeof v.ladungen?.[k]==='boolean'))return false
  return Object.keys(posten).every(k=>{

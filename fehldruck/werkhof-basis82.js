@@ -1,78 +1,195 @@
-// HQ-Bauplan. Die Karte zeigt denselben Auftrag an, der beim Bestätigen
-// erneut geprüft wird. Ein Rasterpunkt gehört immer zu genau einer Etage.
+// Kosten, Grundriss und Sicherheitsabstände für die Einsatzkarte, das
+// Hologramm und den geladenen Pausenstand kommen aus derselben Prüfung.
 import {hqEtagen,hqHoehe,hofBoden,stationen} from './werkhof-plan.js'
 import {buche,credits} from './werkhof-kasse.js'
-import {stand,dist} from './space.js'
+import {stand,dist,angle} from './space.js'
 
-export const bauLimit=8
+export const stufen83=[
+ {name:'Werkhof',hp:1000},
+ {name:'Gesicherter Stützpunkt',hp:1300,preis:1000,info:'Panzerplatten und Sandsäcke schützen die Fassade.'},
+ {name:'Befestigtes HQ',hp:1700,preis:1650,info:'Verstärkte Fenster und Platz für ein viertes Dreibein-MG.'},
+ {name:'Festung',hp:2200,preis:2450,info:'Panzerschutz und vier Brückenpoller mit je 60 Halt.'},
+ {name:'Kommandozentrum',hp:3000,preis:3600,info:'Radar, Notstrom, Poller mit 96 Halt und ein fünfter MG-Platz.'}
+]
+export const hqStufe=h=>Math.max(1,stufen83.filter(q=>q.hp<=h.maxHp).length)
+export const bauLimit=12
+export const platzLimit=h=>bauLimit+2*(hqStufe(h)-1)
+const maximal=(h,art)=>art==='wache'?3+Math.floor((hqStufe(h)-1)/2):module82[art].limit??platzLimit(h)
 export const module82={
  draht:{name:'Stacheldraht',zeichen:'S',preis:165,radius:1.7,vorrat:24,einheit:'s',
   info:'Bremst Fusstrupps um 60 % für insgesamt 24 Sekunden Kontakt.'},
  sensor:{name:'Blitzsensor',zeichen:'B',preis:310,radius:5,vorrat:6,einheit:'Blitze',
   info:'Blendet sichtbare Eindringlinge auf der Etage. Meldet die Position.'},
  wache:{name:'Dreibein-MG',zeichen:'M',preis:640,radius:17,vorrat:36,einheit:'Schuss',
-  info:'Automatische Rundumverteidigung mit freier Schusslinie. Maximal drei MG.'}
+  info:'Automatische Rundumverteidigung mit freier Schusslinie.'},
+ sack:{name:'Sandsackwand',zeichen:'D',preis:150,radius:1.1,vorrat:85,einheit:'Halt',höhe:.92,
+  info:'Niedrige Deckung, über die du im Stehen feuern kannst. Angreifer tragen die Säcke ab.'},
+ stahl:{name:'Stahlbarriere',zeichen:'P',preis:250,radius:1.1,vorrat:180,einheit:'Halt',höhe:1.65,
+  info:'Hoher ballistischer Schutz. Hält Gegner bis zum Durchbruch auf.'},
+ kamera:{name:'Überwachungskamera',zeichen:'K',preis:350,radius:38,vorrat:90,einheit:'Scans',
+  info:'Markiert sichtbare Ziele im 120°-Sektor auf der Karte. Verbraucht nur bei Sichtkontakt Energie.'},
+ licht:{name:'Suchscheinwerfer',zeichen:'L',preis:400,radius:30,vorrat:75,einheit:'Impulse',
+  info:'Verfolgt und blendet nachts sichtbare Gegner im vorderen Halbkreis.'},
+ munition:{name:'Munitionskiste',zeichen:'A',preis:450,radius:2,vorrat:6,einheit:'Pakete',
+  info:'Gibt in der Welle alle drei Sekunden bis zu ein Magazin der gewählten Sorte aus.'},
+ melder:{name:'Bewegungsmelder',zeichen:'R',preis:500,radius:14,vorrat:40,einheit:'Signale',
+  info:'Meldet Bewegungen auf der eigenen Etage auch hinter Wänden.'},
+ sani:{name:'Sanitätsstation',zeichen:'+',preis:750,radius:2.6,vorrat:100,einheit:'HP',
+  info:'Heilt in der Welle je 10 Gesundheit pro Sekunde in Reichweite.'},
+ mg:{name:'Schweres MG',zeichen:'H',preis:1200,radius:130,vorrat:150,einheit:'Schuss',limit:3,
+  info:'Manuell bedienen. Mit F einsteigen, zielen und schiessen. Erneut F zum Verlassen.'},
+ granat:{name:'Automatischer Granatwerfer',zeichen:'G',preis:1800,radius:34,vorrat:12,einheit:'Granaten',limit:2,
+  info:'Bekämpft sichtbare Bodentrupps ab sieben Metern. Vier Meter Explosionsradius.'},
+ generator:{name:'Feldgenerator',zeichen:'E',preis:2000,radius:1,vorrat:150,einheit:'s',limit:2,
+  info:'Speist die Beleuchtung und elektrische Posten bei Stromausfall. Zwei Generatoren laufen nacheinander.'},
+ flak:{name:'Flugabwehrgeschütz',zeichen:'F',preis:2500,radius:90,vorrat:40,einheit:'Schuss',limit:2,
+  info:'Sichert den Luftraum gegen Helikopter und abspringende Trupps. Auf dem Dach besonders wirksam.'}
 }
 const grundriss={hof:{wagen:[]},damage:{}}
 const eben=(x,y,z)=>Math.abs(hofBoden(x,z,y)-y)<.01
+const winkel=(a,max)=>Number.isFinite(a)&&Math.abs(a)<=max
+const ort=(x,y,z)=>hqEtagen.includes(y)&&Number.isInteger(x)&&Number.isInteger(z)&&Math.abs(x)<=30&&
+ Math.abs(z-7)<=25&&(!y||(y===hqHoehe?Math.abs(x)<=12&&z>=-3&&z<=17:Math.abs(x)<=8&&z>=1&&z<=13))
 function grund(p,bauten){
  const {x,y,z,art}=p
- if(!hqEtagen.includes(y)||!Number.isInteger(x)||!Number.isInteger(z)||
-    Math.abs(x)>30||Math.abs(z-7)>25||
-    y>0&&(y===hqHoehe?Math.abs(x)>10||z<0||z>14:Math.abs(x)>8||z<1||z>13))return 'Ausserhalb des Baufelds'
+ if(!ort(x,y,z))return 'Ausserhalb des Baufelds'
  if(y===hqHoehe&&Object.values(stationen).some(q=>dist(q,p)<2.35))return 'Station freihalten'
  if(y===0&&[[0,1],[-8,7],[8,7],[0,-1.6],[-10.6,7],[10.6,7]].some(([u,v])=>Math.hypot(x-u,z-v)<1.3))return 'Türschutz freihalten'
- const r=art==='draht'?1.02:.46
- if(!stand(grundriss,x,y,z,r,1.5))return 'Kein freier Platz'
+ const deckung=module82[art].höhe
+ if(deckung&&y===hqHoehe&&Math.hypot(x+5.18,z-2.32)<1.7)return 'Startposition freihalten'
+ const r=art==='draht'||deckung?1.02:['generator','flak','mg'].includes(art)?.67:.46
+ if(!stand(grundriss,x,y,z,r,deckung||1.5))return 'Kein freier Platz'
  for(const dx of [-r,r])for(const dz of [-r,r])if(!eben(x+dx,y,z+dz))return 'Treppen und Kanten freihalten'
  if(bauten.some(q=>q!==p&&q.y===y&&dist(q,p)<2.3))return 'Zu nahe am Nachbarposten'
  return ''
 }
-const winkel=(a,max)=>Number.isFinite(a)&&Math.abs(a)<=max
-export function gueltigeBasis(v){
- const {bauten=[],wartung}=v
+
+// Ein Möbelstück des Umbaus kann auf dem alten Raster stehen. Nur diese
+// in 8.2 nachweislich gültigen Punkte dürfen beim Laden ausweichen.
+function altRaster({x,y,z,art}){
+ if(!ort(x,y,z))return false
+ const draht=art==='draht'
+ if(y===0)return draht?x>=24&&z<=-16:x>=25&&z<=-17
+ if(y!==hqEtagen[1])return false
+ if(!draht)return Math.abs(x)===5&&(z===5||z===9)
+ return x===6&&(z===4||z===5)||x===-6&&(z===9||z===10)
+}
+export function verschiebeAlt(v){
+ const liste=v.bauten
+ if(!Array.isArray(liste)||liste.length>8||liste.some(b=>!b||!['draht','wache','sensor'].includes(b.art)))return
+ if(liste.some((p,i)=>liste.some((q,j)=>i!==j&&p.y===q.y&&dist(p,q)<2.3)))return
+ for(const b of liste){
+  if(!altRaster(b)||!grund(b,liste))continue
+  for(let d=1;d<=18;d++){
+   let beste
+   for(let x=b.x-d;x<=b.x+d;x++)for(let z=b.z-d;z<=b.z+d;z++){
+    if(Math.max(Math.abs(b.x-x),Math.abs(b.z-z))!==d)continue
+    const p={...b,x,z}
+    if((!beste||dist(p,b)<dist(beste,b))&&!grund(p,liste.filter(q=>q!==b)))beste=p
+   }
+   if(beste){Object.assign(b,beste);break}
+  }
+ }
+}
+export function gueltigeBasis(v,maxHp=1000){
+ const {bauten=[],wartung}=v,h={maxHp}
  if(wartung!==undefined&&(!Number.isSafeInteger(wartung)||wartung<0))return false
- if(!Array.isArray(bauten)||bauten.length>bauLimit||bauten.some(p=>!p||typeof p.art!=='string')||bauten.filter(p=>p.art==='wache').length>3)return false
+ if(!Array.isArray(bauten)||bauten.length>platzLimit(h)||bauten.some(p=>!p||typeof p.art!=='string'))return false
  return bauten.every(p=>{
-  if(!Object.hasOwn(module82,p.art))return false
-  const max=module82[p.art].vorrat
-  return Number.isFinite(p.rest)&&p.rest>=0&&p.rest<=max&&(p.art==='draht'||Number.isInteger(p.rest))&&
-   Number.isFinite(p.zeit)&&p.zeit>=0&&p.zeit<=5&&winkel(p.yaw,Math.PI)&&winkel(p.pitch,Math.PI/2)&&!grund(p,bauten)
+  if(!Object.hasOwn(module82,p.art)||bauten.filter(q=>q.art===p.art).length>maximal(h,p.art))return false
+  const m=module82[p.art]
+  return Number.isFinite(p.rest)&&p.rest>=0&&p.rest<=m.vorrat&&
+   (p.art==='draht'||p.art==='generator'||m.höhe||Number.isInteger(p.rest))&&
+   Number.isFinite(p.zeit)&&p.zeit>=0&&p.zeit<=5&&winkel(p.yaw,Math.PI)&&winkel(p.pitch,Math.PI/2)&&
+   (p.ausBis83===undefined||winkel(p.ausBis83,1e10)&&p.ausBis83>=0)&&
+   (p.grundwinkel===undefined||[0,Math.PI/2,Math.PI,-Math.PI/2].includes(p.grundwinkel))&&!grund(p,bauten)
  })
 }
 
-export const bauPause=s=>s.mode==='paused'&&s.p.hp>0&&s.hof?.hp>0&&!s.hof.shop&&!s.hof.luft&&
- ['vorbereitung','pause'].includes(s.hof.phase)
-export function bauplan(s,art,p){
+export function deckungNeu(h){
+ h.deckung83=[]
+ for(const b of h.versorgung.bauten||[]){
+  const höhe=module82[b.art].höhe
+  if(!höhe||!b.rest)continue
+  const quer=Math.abs(b.grundwinkel)===Math.PI/2
+  const w=quer?.27:1,d=quer?1:.27
+  h.deckung83.push({kind:'hof',mat:b.art==='sack'?'concrete':'metal',b,
+   left:b.x-w,right:b.x+w,back:b.z-d,front:b.z+d,low:b.y,high:b.y+höhe})
+ }
+}
+export const bauPause=s=>(s.mode==='paused'||s.mode==='play'&&!!s.hof?.ego83)&&s.p.hp>0&&s.hof?.hp>0&&
+ !s.hof.shop&&!s.hof.luft&&!s.hof.mg83&&['vorbereitung','pause'].includes(s.hof.phase)
+export const anPosten=(bauten,p)=>p&&bauten.find(q=>q.y===p.y&&dist(q,p)<1.15)
+const preisService=b=>{
+ const m=module82[b.art]
+ return Math.ceil(m.preis*.45*(1-b.rest/m.vorrat))
+}
+export function preisAlle(v){
+ const gurt=Object.values(v.posten).reduce((n,q)=>n+(q.geschütz?4*(60-q.schuss):0),0)
+ return (v.bauten||[]).reduce((n,b)=>n+preisService(b),gurt)
+}
+export function alleAuffüllen(h){
+ for(const q of Object.values(h.versorgung.posten))if(q.geschütz)q.schuss=60
+ for(const b of h.versorgung.bauten||[])b.rest=module82[b.art].vorrat
+ deckungNeu(h)
+}
+export function bauplan(s,art,p,ursprung=null){
  const h=s.hof,bauten=h.versorgung.bauten||[]
  if(!bauPause(s))return {sperre:'Nur in der Baupause am Boden'}
  if(!p)return {sperre:'Punkt auf der Karte wählen'}
- let preis,text,teil
- if(art==='service'||art==='abbau'){
-  teil=bauten.find(q=>q.y===p.y&&dist(q,p)<1.15)
-  if(!teil)return {sperre:'Vorhandenen Posten wählen'}
-  const {name,vorrat,preis:wert}=module82[teil.art]
-  if(art==='service'&&teil.rest===vorrat)return {sperre:'Posten vollständig versorgt',teil}
-  preis=art==='service'?Math.ceil(wert*.45*(1-teil.rest/vorrat)):0
-  text=name+(art==='service'?' auffüllen':' abbauen')
+ if(p.yaw!==undefined&&!Number.isFinite(p.yaw))return {sperre:'Ungültige Ausrichtung'}
+ let preis=0,text,teil,alt
+ const drehen=art==='drehen',versetzen=art==='versetzen'
+ if(['service','abbau','verkauf','drehen','versetzen'].includes(art)){
+  alt=anPosten(bauten,versetzen&&ursprung?ursprung:p)
+  if(!alt)return {sperre:'Vorhandenen Posten wählen'}
+  const {name,vorrat,preis:wert}=module82[alt.art]
+  teil=alt
+  if(drehen||versetzen){
+   if(versetzen&&!ursprung)return {teil,alt,text:'Ziel wählen',preis}
+   const winkel=drehen?(alt.grundwinkel??0)+Math.PI/2:p.yaw??alt.grundwinkel
+   teil={...alt,x:drehen?alt.x:p.x,y:drehen?alt.y:p.y,z:drehen?alt.z:p.z,grundwinkel:richtung(winkel)}
+   teil.yaw=teil.grundwinkel
+   text=name+(drehen?' drehen':' versetzen')
+  }else{
+   if(art==='service'&&teil.rest===vorrat)return {sperre:'Posten vollständig versorgt',teil}
+   if(art==='service')preis=preisService(teil)
+   if(art==='verkauf')preis=-Math.floor(wert*.5*teil.rest/vorrat)
+   text=name+({service:' auffüllen',abbau:' abbauen',verkauf:' verkaufen'})[art]
+  }
  }else{
   if(!Object.hasOwn(module82,art))return {sperre:'Unbekannter Posten'}
   const angebot=module82[art]
-  teil={x:p.x,y:p.y,z:p.z,art,rest:angebot.vorrat,zeit:0,yaw:0,pitch:0}
-  const sperre=bauten.length>=bauLimit?'Alle Bauplätze belegt':
-   art==='wache'&&bauten.filter(q=>q.art===art).length>=3?'Bereits drei MG im Einsatz':grund(teil,bauten)
+  const yaw=richtung(p.yaw)
+  teil={x:p.x,y:p.y,z:p.z,art,rest:angebot.vorrat,zeit:0,yaw,pitch:0,grundwinkel:yaw}
+  const limit=maximal(h,art)
+  const sperre=bauten.length>=platzLimit(h)?'Alle Bauplätze belegt':
+   bauten.filter(q=>q.art===art).length>=limit?'Limit erreicht · '+limit+' × '+angebot.name:''
   if(sperre)return {sperre,teil}
   preis=angebot.preis;text=angebot.name
  }
- return {teil,text,preis,sperre:preis>h.geld?'Es fehlen '+credits(preis-h.geld):''}
+ if(!alt||versetzen||drehen){
+  const sperre=grund(teil,alt?bauten.filter(b=>b!==alt):bauten)
+  if(sperre)return {teil,sperre}
+ }
+ if(module82[teil.art].höhe&&!['verkauf','abbau'].includes(art)&&Math.abs(s.p.y-teil.y)<1.8&&dist(s.p,teil)<1.65)return {teil,sperre:'Eigenen Standort freihalten'}
+ return {teil,alt,text,preis,sperre:preis>h.geld?'Es fehlen '+credits(preis-h.geld):''}
 }
-export function bauen(s,art,p){
- const {teil,text,preis,sperre}=bauplan(s,art,p)
- if(sperre)return false
+export function richtung(a=0){
+ const r=Math.round(angle(a)*2/Math.PI)
+ return (Math.abs(r)===2?2:r)*Math.PI/2
+}
+export function bauen(s,art,p,ursprung=null){
+ const {teil,alt,text,preis,sperre}=bauplan(s,art,p,ursprung)
+ if(sperre||art==='versetzen'&&!ursprung)return false
  const h=s.hof,v=h.versorgung
- if(preis&&!buche(h,-preis,text,'abwehr'))return false
- if(art==='abbau')v.bauten.splice(v.bauten.indexOf(teil),1)
+ if(preis&&!buche(h,-preis,text,preis<0?'verkauf':'abwehr'))return false
+ if(art==='abbau'||art==='verkauf')v.bauten.splice(v.bauten.indexOf(teil),1)
  else if(art==='service')teil.rest=module82[teil.art].vorrat
+ else if(alt)Object.assign(alt,teil)
  else (v.bauten??=[]).push(teil)
+ h.bauNr=(h.bauNr||0)+1
+ h.montage83={teil:alt||teil,ab:h.zeit}
+ deckungNeu(h)
  return true
 }

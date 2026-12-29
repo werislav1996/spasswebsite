@@ -1,5 +1,7 @@
 // Ein gemeinsamer Puffer für Wetter, Wracks und die Druckfronten. Im
 // Sparmodus sinkt nur die Dichte, nicht der Radius eines Treffers.
+import {sturmbild} from './werkhof-sturmbild83.js'
+import {effektbild83} from './werkhof-effekte83.js'
 import {wetterlage} from './werkhof-wetter82.js'
 import {wall} from './space.js'
 import {wrackLimit} from './werkhof-brand82.js'
@@ -7,6 +9,7 @@ import {werkhof} from './werkhof-plan.js'
 
 const masten=werkhof.bruch.filter(b=>b.art==='mast')
 export function atmosphaere(scene,west){
+ const sturm=sturmbild(west.root),wirkung=effektbild83(west.root)
  const T=globalThis.THREE,u=west.uniforms
  const farbe=new T.Color(),obj=new T.Object3D()
  const material=new T.MeshBasicMaterial({depthWrite:false,transparent:true,opacity:.86})
@@ -24,7 +27,7 @@ export function atmosphaere(scene,west){
  }
  function rauch(b,t,low){
   const {x,y,z,yaw}=b
-  if(b.art!=='trafo'&&t>2.45){
+  if(!b.geborgen&&b.art!=='trafo'&&b.art!=='lager'&&t>2.45){
    const breit=['tank','apc','bus','truck'].includes(b.art)?2.6:1.85
    const boden=y+.18-(b.wasser?t*.12:0)
    setzen(x,boden,z,breit,.36,breit*1.84,0x272730,-yaw)
@@ -58,6 +61,7 @@ export function atmosphaere(scene,west){
  const teilchen=Array.from({length:400},(_,i)=>({
   x:((i*.7548777)%1-.5)*36,z:((i*.5698403)%1-.5)*36,y:(i*.89797)%1*15}))
  return (s,auge,opt)=>{
+  sturm(s,auge,opt);wirkung(s,auge,opt)
   const h=s.hof,t=h.zeit,l=wetterlage(h)
   const blitz=opt.flash||l.donner<0?0:Math.max(0,1-l.donner*3.6)*.55
   const n=l.nacht

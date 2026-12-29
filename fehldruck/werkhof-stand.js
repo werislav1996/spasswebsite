@@ -1,3 +1,6 @@
+import {blechNeu} from './werkhof-brand82.js'
+import {kranStellen} from './werkhof-kran83.js'
+import {deckungNeu,verschiebeAlt} from './werkhof-basis82.js'
 import {werkhof} from './werkhof-plan.js'
 // Nur gesicherte Pausen werden geladen. Die neue Szene beginnt im HQ,
 // ohne alte Projektile, Kameras, Tastendrücke oder bereits bezahlte Gegner.
@@ -61,7 +64,7 @@ function kasse(h){
  return ein===h.verdient&&aus===k.ausgaben
 }
 const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
- 'schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
+ 'abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
  const stand={}
@@ -91,12 +94,21 @@ function packen(s){
  })
  return JSON.stringify({version:1,t:s.t,stats:auswahl(s.stats,zahlen),p:auswahl(s.p,['hp','armor']),
   w:{...auswahl(w,['slot','grenades','serial','underStock']),slots},
-  hof:{...auswahl(h,felder),bauschaden:bauschaden(s),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
+  hof:{...auswahl(h,felder),baujahr83:true,bauschaden:bauschaden(s),systeme:luftstand(h.systeme),konto:auswahl(h.konto,['nr','ausgaben','summen'])}})
 }
 export function auspacken(text){
  try{
   if(!text||text.length>1e6)return null
   const {version,t,stats,p,w,hof:q}=JSON.parse(text)
+  if(!q?.baujahr83&&q?.versorgung)verschiebeAlt(q.versorgung)
+  if(q?.abschluss!==undefined){
+   const a=q.abschluss
+   if(a?.welle!==q.fertig||!zahl(a.t,q.zeit)||
+    !['verdient','ausgaben','abschuss','extras','verkauf','schaden','bonus','aufgabe'].every(key=>int(a[key])))return null
+  }
+  if(q?.auftraege83!=null&&!int(q.auftraege83,q.fertig+1)||
+    q?.gesichert83!=null&&!int(q.gesichert83,q.fertig+1)||
+    q?.signal83!=null&&!zahl(q.signal83,q.zeit+120))return null
   if(version!==1||!zahl(t)||!zahl(q.zeit)||!int(q.fertig,1e6)||q.fertig<1||!int(q.seed,4294967295)||
     !Object.hasOwn(stufen,q.stufe)||typeof q.modus.tempo!=='boolean'||typeof q.modus.ohneHeilung!=='boolean'||
     !kasse(q)||!gültigeVersorgung(q.versorgung,q.maxHp)||!int(q.hp,q.maxHp)||!q.hp||
@@ -123,27 +135,57 @@ export function auspacken(text){
   const l=q.letzterKauf,z=q.sparziel
   if(l&&(!grundpreis(l.id)||!fitsSlot(l.id,l.platz)||!validConfig(makeGun(l.id),null,l.teile)))return null
   if(z&&(!grundpreis(z.id)||!int(z.preis)||typeof z.name!=='string'||z.name.length>160))return null
-  if([q.fund,q.fundMoeglich,q.schwarz,q.radiusAus].some(v=>v!==undefined&&typeof v!=='boolean'))return null
+  if([q.fund,q.fundMoeglich,q.schwarz,q.radiusAus,q.kranOst83,q.monitor83,q.wieder83,q.aussen83].some(v=>v!==undefined&&typeof v!=='boolean'))return null
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
+  if(!blechNeu(h))return null
+  deckungNeu(h);kranStellen(h)
   h.konto={...auswahl(q.konto,['nr','ausgaben','summen']),posten:[]}
   h.welle=h.fertig+1;h.plan=plan(h.seed,h.welle);h.phase='pause'
   h.bis=h.zeit+(h.modus.tempo?10:20);wellenziel(h)
+  // Ausgaben in der Vorbereitung gehören auch nach einem Neustart zur
+  // nächsten Welle. Alte Stände haben keinen Vergleichswert.
+  if(q.beginn!==undefined){
+   for(const [art,wert] of Object.entries(h.beginn)){
+    if(!int(q.beginn?.[art],wert))return null
+    h.beginn[art]=q.beginn[art]
+   }
+  }
   if(!laden(h,q.systeme)||!bauteile(s,q.bauschaden))return null
   s.w.optic=w.slots[w.slot].zoom;resetTrigger(s.w)
   return s
  }catch{return null}
 }
 
-const stand='stand.v1',best='best.v1'
-export const fortsetzen=()=>auspacken(lesen(stand))
+// Platz 1 behält den 8.2-Schlüssel. Ein Wechsel wirkt sich erst auf den
+// nächsten Einsatz aus, nie auf die Sicherung einer laufenden Partie.
+const best='best.v1'
+const platzKey=n=>n===1?'stand.v1':'stand.v1.'+n
+const gueltig=n=>n===1||n===2||n===3
+export function spielplatz(){
+ const n=Number(lesen('platz83'))
+ return gueltig(n)?n:1
+}
+export function platzWaehlen(n){
+ if(!gueltig(n))return false
+ if(spielplatz()!==n)schreiben('platz83',String(n))
+ return true
+}
+export function fortsetzen(n=spielplatz()){
+ if(!gueltig(n))return null
+ const s=auspacken(lesen(platzKey(n)))
+ if(s)s.hof.platz83=n
+ return s
+}
 export function sichern(s){
  const h=s.hof
  if(h?.phase!=='pause'||!h.fertig)return false
  const text=packen(s)
  // Einen intakten Spielstand nie mit einem unladbaren Zwischenzustand überschreiben.
  if(!auspacken(text))return false
- return schreiben(stand,text)?'gespeichert':'nur Sitzung'
+ const n=h.platz83??1
+ if(!gueltig(n))return false
+ return schreiben(platzKey(n),text)?'gespeichert':'nur Sitzung'
 }
 export function rekorde(){
  const r={}

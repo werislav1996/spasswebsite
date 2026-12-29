@@ -1,0 +1,137 @@
+// Gemeinsame Instanzen für Spezialausrüstung, Schirme, Seile, Rotoren
+// und Feuerstösse. Keine zusätzlichen Szenenknoten beim Truppwechsel.
+const schiefer=0x35424c,grau=0x89969b,hell=0xf8eed3,schwarz=0x131c25
+const rot=0xe43c24,orange=0xff9e30,gruen=0x6cffe5,gelb=0xffcd58
+const farben={
+ sanitaeter:hell,techniker:gelb,pionier:orange,flammen:rot,stoersender:gruen,sturmtrupp:0x629db5,
+ mgtrupp:0x919e6f,drohne:0x48a8ed,nachtsicht:0x8eff50,fallschirm:0xb7c167,abseiler:0x7392aa
+}
+export function sturmbild(root){
+ const T=globalThis.THREE,obj=new T.Object3D(),farbe=new T.Color(),achse=new T.Vector3(0,1,0),delta=new T.Vector3()
+ const stoff=new T.MeshBasicMaterial()
+ function gruppe(geometrie,anzahl,name){
+  const m=new T.InstancedMesh(geometrie,stoff,anzahl)
+  m.name='Werkhof · '+name;m.frustumCulled=false;m.count=0
+  m.setColorAt(0,farbe);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor.setUsage(T.DynamicDrawUsage)
+  root.add(m)
+  return m
+ }
+ const kasten=gruppe(new T.BoxGeometry(),18*44,'Spezialtrupps')
+ const rund=gruppe(new T.SphereGeometry(.5,10,6),18*15,'Schirme und Einsatzmittel')
+ let ir=false,dunkel=false
+ function speichern(m,c){
+  obj.updateMatrix()
+  m.setMatrixAt(m.count,obj.matrix)
+  m.setColorAt(m.count++,farbe.setHex(ir?dunkel?0x363636:0xcacaca:c))
+ }
+ function teil(m,x,y,z,w,h,d,c,ry=0,rz=0){
+  obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(0,ry,rz,'YXZ');speichern(m,c)
+ }
+ function stange(x,y,z,u,v,w,r,c){
+  delta.set(u-x,v-y,w-z)
+  obj.position.set((x+u)/2,(y+v)/2,(z+w)/2)
+  obj.scale.set(r,delta.length(),r)
+  obj.quaternion.setFromUnitVectors(achse,delta.normalize())
+  speichern(kasten,c)
+ }
+ function absprung(e,t,ruhig){
+  const a=e.hang83
+  if(a.fall)return
+  const {x,y,z}=e
+  if(a.seil){
+   stange(a.x,a.oben+.15,a.z,x+.14,y+1,z,.042,schwarz)
+   stange(x+.14,y+1,z,x+.26,0,z+.18,.033,grau)
+   teil(kasten,x+.15,y+1.1,z,.11,.15,.16,orange)
+   return
+  }
+  // Gewölbte Zellen und vier Leinenpaare, deren Enden den pendelnden
+  // Aufhängepunkten folgen. Kurz vor der Landung sackt die Kappe ein.
+  const f=Math.min(1,.18+(t-a.start)*2.5,.06+Math.max(0,y)*.58)
+  const winkel=ruhig?0:Math.cos((t-a.start)*2)*.12
+  const cy=y+1.78+3.2*f,cx=x+winkel*3.1
+  for(let j=-4;j<=4;j++){
+   const u=cx+j*.54*f,v=cy+(.42-j*j*.068+winkel*j*.5)*f
+   teil(rund,u,v,z,.85*f,.71*f,2.65*f,j%3===0?orange:j%2?0x414c38:0x7a8251,0,winkel-j*.16)
+   if(!(j%2))continue
+   for(const k of [-1,1])stange(x+Math.sign(j)*.18,y+1.36,z+k*.12,u,v-.14*f,z+k*.78*f,.023,hell)
+  }
+ }
+ function ausruestung(e,t,ruhig){
+  const typ=e.typ,q=e.salven83,farbe=farben[typ]||(e.boss83?rot:0)
+  if(!farbe)return
+  const {x,z,yaw}=e,y=e.y-(e.duck||0)
+  const dx=Math.sin(yaw),dz=-Math.cos(yaw),w=x-dx*.226,l=z-dz*.226
+  if(e.boss83){
+   const c={Funkmeister:gruen,Panzerwart:orange,Bastionschef:rot,Korrektor:hell}[e.boss83]
+   for(const a of [-1,1]){
+    teil(kasten,x+dz*.35*a,y+1.45,z-dx*.35*a,.24,.13,.36,c,-yaw)
+    if(e.boss83==='Funkmeister')teil(kasten,w+dz*.24*a,y+1.66,l-dx*.24*a,.036,.63,.036,schwarz,-yaw)
+   }
+   return
+  }
+  teil(kasten,w,y+1.15,l,.44,.52,.23,schiefer,-yaw)
+  teil(kasten,w-dx*.12,y+1.24,l-dz*.12,.4,.092,.025,farbe,-yaw)
+  if(typ==='sanitaeter'){
+   teil(kasten,w-dx*.12,y+1.24,l-dz*.12,.087,.34,.032,hell,-yaw)
+  }else if(typ==='techniker'||typ==='stoersender'){
+   for(const a of [-1,1]){
+    const i=w+dz*a*.15,k=l-dx*a*.15
+    teil(kasten,i,y+1.54,k,.031,.64,.031,schwarz)
+    teil(rund,i,y+1.88,k,.07,.08,.07,ruhig||Math.sin(t*7)>0?rot:farbe)
+   }
+  }else if(typ==='flammen'){
+   for(const a of [-1,1])teil(rund,w-dx*.09+dz*a*.113,y+1.2,l-dz*.09-dx*a*.113,.23,.67,.23,rot,-yaw)
+  }else if(typ==='nachtsicht'){
+   for(const a of [-1,1])teil(rund,x+dx*.19+dz*a*.076,y+1.6,z+dz*.19-dx*a*.076,.12,.11,.21,farbe,-yaw)
+  }else if(typ==='pionier')stange(w+dz*.22,y+.86,l-dx*.22,w-dz*.29,y+1.61,l+dx*.29,.065,orange)
+  if(e.hilfe83){
+   const b=e.hilfe83.ziel
+   const u=ruhig?.5:Math.min(1,1-(e.hilfe83.bis-t)/1.1)
+   teil(kasten,w,y+1.51,l,.44*u,.053,.26,farbe,-yaw)
+   teil(rund,b.x,b.y+.51,b.z,.21,.21,.21,farbe)
+  }
+  if(!q)return
+  const entfalt=Math.min(1,(t-q.von)/(q.ab-q.von))
+  if(typ==='mgtrupp'){
+   for(const a of [-1,1]){
+    const d=.46*entfalt
+    stange(x+dx*.82,y+1.28,z+dz*.82,x+dx*.78+dz*a*d,y+1.28*(1-entfalt),z+dz*.78-dx*a*d,.045,schwarz)
+   }
+  }
+  if(typ==='drohne'){
+   const a=q.pos,u=a.x,v=a.y-1.86*(1-entfalt)+(ruhig?0:.049*Math.sin(t*8)),w=a.z
+   teil(kasten,u,v,w,.37,.13,.29,schiefer)
+   teil(rund,u,v-.096,w,.16,.15,.16,rot)
+   for(const i of [-1,1])for(const j of [-1,1]){
+    stange(u,v,w,u+i*.35,v,w+j*.28,.05,schwarz)
+    teil(kasten,u+i*.35,v+.06,w+j*.28,.47,.017,.063,grau,ruhig?0:t*36*i*j)
+   }
+  }
+ }
+ function feuer(e,t,low){
+  const q=e.flamm83
+  if(!q||t>=q.bis)return
+  const a=q.pos,b=q.ziel,n=low?5:10
+  for(let i=0;i<n;i++){
+   const f=.14+.86*(i+(t-q.ab)*4.5)/n,r=.16+.56*f
+   teil(rund,a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f-.2+.17*Math.sin(i+t*15),a.z+(b.z-a.z)*f,
+    r*1.28,r,r*1.28,i%2?orange:gelb)
+  }
+ }
+ return (s,auge,opt={})=>{
+  kasten.count=rund.count=0
+  ir=s.hof.luft?.waerme;dunkel=s.hof.schwarz
+  for(const e of s.enemies){
+   if(!e.hp||e.escaped||e.resigned||e.ko)continue
+   if(e.hang83)absprung(e,s.t,opt.motion)
+   if(e.impact&&e.impact.posture!=='stand')continue
+   if(!e.hang83&&auge&&Math.hypot(e.x-auge.x,e.y-auge.y,e.z-auge.z)>(opt.low?40:74))continue
+   ausruestung(e,s.t,opt.motion)
+   feuer(e,s.t,opt.low)
+  }
+  for(const m of [kasten,rund]){
+   m.visible=m.count>0
+   if(m.visible)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+  }
+ }
+}

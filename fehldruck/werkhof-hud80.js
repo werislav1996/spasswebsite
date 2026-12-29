@@ -1,4 +1,6 @@
 import {eingabeart} from './eingabeart.js'
+import {hqStufe} from './werkhof-basis82.js'
+import {etagenlage,kurzbericht} from './werkhof-lage83.js'
 import {credits} from './werkhof-kasse.js'
 import {waffenname} from './werkhof-erfolg.js'
 import {karte80,lage,aufgabe80,angriffsseiten} from './werkhof-karte80.js'
@@ -49,12 +51,12 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   <div class="hofStand">
    <div><small>Welle</small><b id="hofNummer"></b></div>
    <div><small>Gegner</small><b id="hofGegner"></b></div>
-   <div class="hofBasis"><small>HQ</small><b id="hofHp"></b><i><i id="hofHpBalken"></i></i></div>
+   <div class="hofBasis"><small id="hofLevel83">HQ</small><b id="hofHp"></b><i><i id="hofHpBalken"></i></i></div>
    <div class="hofGeld"><small>Guthaben</small><b id="hofGuthaben"></b></div>
   </div>
   <div id="hofSystem"></div>
   <div id="hofBerichte">
-   <div id="hofGefahr"></div><div id="hofSpezial"></div><div id="hofBoss"></div><div id="hofLetzte"></div>
+   <div id="hofInnen83"></div><div id="hofGefahr"></div><div id="hofSpezial"></div><div id="hofBoss"></div><div id="hofLetzte"></div>
    <div id="hofWellenende"></div>
    <div id="hofBuchungen" role="status"><div></div><div></div></div>
    <div id="hofTreffer"></div>
@@ -65,7 +67,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
  function zeile(id,v){
   if(element[id].textContent!==v)element[id].textContent=v
  }
- let nr,ablauf,geld,sparziel,treffer,treffertext,letzteHp,maxHp
+ let alarm=0,tonBis=0,nr,ablauf,geld,sparziel,treffer,treffertext,letzteHp,maxHp
  function konto(h){
   if(h.geld!==geld){
    geld=h.geld;zeile('hofGuthaben',credits(geld))
@@ -88,6 +90,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   zeile('hofNummer',String(h.welle))
   zeile('hofGegner',String(l.übrig))
   if(letzteHp!==h.hp||maxHp!==(h.maxHp??1000)){
+   zeile('hofLevel83','HQ · '+hqStufe(h))
    letzteHp=h.hp;maxHp=h.maxHp??1000
    zeile('hofHp',Math.ceil(h.hp)+' / '+maxHp)
    element.hofHpBalken.style.width=100*Math.max(0,Math.min(1,h.hp/maxHp))+'%'
@@ -96,8 +99,15 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   const seiten=a&&h.phase!=='welle'?'  /  '+angriffsseiten(h.plan,true):''
   zeile('hofSystem',a?optik(a,controls.mobile(),h.schwarz)+seiten:licht(h,'predator')+'   /   '+licht(h,'ac'))
   zeile('hofBoss',b?b.name+' · '+Math.ceil(b.hp)+' / '+b.max:'')
-  zeile('hofGefahr',l.warnung)
-  zeile('hofSpezial',!a&&h.phase!=='welle'?h.plan.spezial||'':'')
+  const haus=etagenlage(l.aktiv)
+  if(haus.alarm>alarm&&h.zeit>=tonBis){
+   emit({type:'sound',name:'hofAlarm'+haus.alarm});tonBis=h.zeit+1.25
+  }
+  alarm=haus.alarm
+  zeile('hofInnen83',kurzbericht(h,haus))
+  zeile('hofGefahr',alarm&&l.warnung.startsWith('HQ bedroht')?l.warnung.split(' / ').slice(1).join(' / '):l.warnung)
+  const etappe=h.plan.etappen>1?' · '+(h.etappe83||1)+'/'+h.plan.etappen:''
+  zeile('hofSpezial',!a&&(h.phase!=='welle'||etappe)?[h.plan.spezial,h.plan.zweite].filter(Boolean).join(' + ')+etappe:'')
   zeile('hofLetzte',l.letzte?'Ziel'+(l.aktiv.length>1?'e':'')+' · '+l.letzte:'')
   zeile('hofAuftrag',h.aufgabe?aufgabe80(h.aufgabe):'')
   if(geld!==h.geld||sparziel!==h.sparziel){
@@ -116,7 +126,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   karte.zeichnen(s,l.aktiv)
  }
  function start(s){
-  nr=geld=letzteHp=undefined;ablauf=-1;treffer=s.hit;treffertext=''
+  alarm=tonBis=0;nr=geld=letzteHp=undefined;ablauf=-1;treffer=s.hit;treffertext=''
   anzeigen(s)
  }
  return {start,anzeigen,ende:karte.ende}

@@ -51,7 +51,7 @@ assert.deepEqual(bordDaten.spreng,['gl',.18,560,165,5.6])
 assert.deepEqual(bordDaten.schwer,['rocket',4,390,820,15])
 {
  const s=neu(),h=s.hof,events=[],emit=e=>events.push(e)
- const teile=werkhof.bruch.filter(b=>b.hofBruch)
+ const teile=werkhof.bruch.filter(b=>b.hofBruch&&!b.neu83)
  assert.deepEqual([...new Set(teile.map(b=>b.art))].sort(),['mast','sperre','trafo'])
  for(const b of teile){
   assert(!stand(s,b.x,0,b.z),b.damageId+' '+JSON.stringify(s.damage[b.damageId]))
@@ -118,6 +118,6 @@ assert.deepEqual(bordDaten.schwer,['rocket',4,390,820,15])
   if(h.welle===16)assert(l.regen===1&&l.donner>=0)
   arten.add(l.himmel)
  }
- assert.equal(arten.size,6)
+ assert.deepEqual(arten,new Set(['Klar','Wolken','Regen','Dunst','Schnee','Gewitter','Nebelwand']))
 }
 console.log('OK · vier Luftwaffen, Minigun +50 % ('+meldungen.join(', ')+'), Bauteile, Brand, Nachladen und Wetter')

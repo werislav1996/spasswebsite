@@ -2,18 +2,60 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 8.2
+## Werkhof 8.3 · Festung
 
-Auf der **20,8 × 16,8 m grossen Plattform** des höchsten begehbaren Hauses liegen alle drei Stationen. Du startest beim Waffenschrank im Westen. Über den freien nördlichen Querweg kommst du zum Leitstand im Osten. In der Mitte steht der Funkkern. Im Rücken der Stationen verläuft ein durchgehender Wehrgang.
+Du startest auf dem Dach des höchsten begehbaren Hauses. Die **26 × 22 m grosse Wehrplattform** hat einen umlaufenden Gittergang. Durch die Gitter siehst du den Bereich vor den Eingängen. Im Westen kaufst du am Waffenschrank ein, in der Mitte verteidigst du den Funkkern und im Osten steuerst du AC-130 und Predator. Die kurzen Wege zwischen den Stationen bleiben frei.
 
-| Ebene | Zugänge und Aufgabe |
+| Ebene | Verteidigung |
 | --- | --- |
-| Wehrplattform · 12,26 m | Beide Treppenaustritte im Blick behalten. Schiess über die niedrigen Brüstungen oder wechsle am Leitstand zur Luftunterstützung. |
-| 2. OG · 8,26 m | Im Funkstock wechseln die Angreifer über die Podeste die Treppenseite. An den Schaltwänden kannst du sie abfangen. |
-| 1. OG · 4,26 m | Auf der Brückenebene treffen die beiden Aussentreppen und die Stege von Halle und Lager zusammen. |
-| Erdgeschoss | Die drei Eingänge und zehn Fenster führen in den ersten Verteidigungsbereich. Die Saboteure müssen bis zum Funkkern hinauf. |
+| Dach · 12,26 m | Beide Treppenaustritte sichern. Vom Rand aus die Eingänge beobachten. |
+| 2. OG · 8,26 m | Die letzte Deckung zwischen Servern und Schaltwänden nutzen. |
+| 1. OG · 4,26 m | Die Brücken von Halle und Lager sowie beide Aussentreppen überwachen. |
+| Erdgeschoss | Am Empfang die drei Zugänge im Blick behalten. Bei einem Durchbruch über das Treppenhaus zurückfallen. |
 
-**L → HQ-Detail → Bauen** öffnet während der Vorbereitung und zwischen den Wellen den Bauplan. Wähle die Etage und einen Rasterpunkt. Die Vorschau zeigt die Reichweite und Kosten oder den Grund für eine gesperrte Position. Du kannst bis zu acht Posten setzen, darunter höchstens drei MG. Stacheldraht kostet 165 Cr, ein Blitzsensor 310 Cr und ein Dreibein-MG 640 Cr. Du kannst die Posten nachversorgen oder kostenlos abbauen. Der Reparaturautomat unter **Versorgung → HQ-Ausbau** kostet 720 Cr und stellt nach jeder überstandenen Welle bis zu 60 HQ-Punkte wieder her.
+### Funkkern ausbauen
+
+Öffne am Waffenschrank mit **F → Versorgung → HQ-Ausbau** die nächste Stufe. Der Preis gilt jeweils für diesen Schritt. Die alten Verstärkungsrahmen zählen zum Ausbau. Auf dem Dach und an der Fassade siehst du die neuen Bauteile beim Einbau.
+
+| Stufe | Kosten | HQ-Punkte | Posten | Davon Dreibein-MG | Neu |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1 · Werkhof | – | 1’000 | 12 | 3 | Drei Eingänge, zwei Treppenhäuser und vier Stege |
+| 2 · Gesicherter Stützpunkt | 1’000 Cr | 1’300 | 14 | 3 | Panzerplatten und Sandsäcke |
+| 3 · Befestigtes HQ | 1’650 Cr | 1’700 | 16 | 4 | Verstärkte Fenster |
+| 4 · Festung | 2’450 Cr | 2’200 | 18 | 4 | Vier Brückenpoller mit je 60 Halt |
+| 5 · Kommandozentrum | 3’600 Cr | 3’000 | 20 | 5 | Radar, Notstrom und Poller mit je 96 Halt |
+
+Die Poller fahren zu jeder Welle wieder aus. Pioniere räumen sie dreimal so schnell wie andere Fusstrupps. Der Reparaturautomat kostet 720 Cr und stellt nach jeder überstandenen Welle bis zu 60 HQ-Punkte wieder her.
+
+### Verteidigungen bauen
+
+Mit **L → Bauen** wählst du in der Vorbereitung oder Wellenpause eine Etage, einen Posten und einen Standort. Die Vorschau zeigt Preis, Reichweite und gesperrte Stellen. Im **Ego-Bau** drehst du mit **R**, setzt mit **Feuer** und verlässt die Vorschau mit **F**. Das schwere M2 bedienst du vor Ort mit **F**. Mit derselben Taste steigst du wieder aus.
+
+| Aufgabe | Posten und Kaufpreis in Cr |
+| --- | --- |
+| Wege sperren | Sandsackwand 150 · Stacheldraht 165 · Stahlbarriere 250 |
+| Aufklären | Blitzsensor 310 · Kamera 350 · Suchscheinwerfer 400 · Bewegungsmelder 500 |
+| Versorgen | Munitionskiste 450 · Sanitätsstation 750 · Feldgenerator 2’000 |
+| Feuerschutz | Dreibein-MG 640 · Schweres MG 1’200 · Automatischer Granatwerfer 1’800 · Flugabwehrgeschütz 2’500 |
+
+Drehe, versetze oder versorge gebaute Posten auf der Karte. Beim Verkauf erhältst du bis zur Hälfte des Kaufpreises, abhängig vom Restvorrat. Leere Posten lassen sich abbauen. Die Kamera braucht Sichtkontakt. Der Bewegungsmelder erkennt Eindringlinge durch Wände auf seiner Etage.
+
+### Einsatzkarte und Aussenaufträge
+
+**L** zeigt die Gefahr je Stockwerk, Annäherungswege und die letzte Wellenbilanz. Du kannst einen eigenen Zielpunkt setzen, die Kameras durchschalten und die Leistungsmessung einblenden. Am Leitstand lassen sich ein kleines HQ-Livebild und eine kurze Wiederholung des letzten gelenkten Predator-Einschlags zuschalten.
+
+Mit den optionalen Aussenaufträgen erhältst du ein zusätzliches Ziel je Welle. Gehe zur Markierung, drücke **F** und bleibe 1,6 Sekunden in Reichweite. Wer den Bereich verlässt, kann die Bergung neu anfangen. Je nach Ziel rettest du einen Mechaniker, sicherst Strom, Munition, einen Werfer, Geld, Radarkontakt oder Reserveminen.
+
+### Vier Aussenbezirke
+
+| Richtung | Neue Wege und Deckung |
+| --- | --- |
+| Nord | Stellwerk, Lok und Güterwagen. Die Verbindung zwischen den Waggons lässt sich zerstören. |
+| West | Durch die Busse oder an der Werkstattgrube vorbei ins Depot. |
+| Ost | Generatorhalle, Leitungen und ein zusätzlicher Einstieg in den Kabelkanal unter der Strasse. |
+| Süd | Im Trockendock durch den Frachter vorrücken. Am Kran mit **F** den Container zwischen zwei Positionen verfahren. Bei blockiertem Schwenkbereich wartet der Kran. |
+
+Beschuss verändert einzelne Bauteile, etwa Fenster, Leuchten und Schotten. Brennende Lagerkisten erzeugen Rauch. Halte bei brennenden Fahrzeugen und Schaltkästen Abstand. Nach 1,8 Sekunden kann eine zweite Explosion folgen. Bis zu sechs Motorblöcke bleiben als niedrige Deckung zurück. Beim Laden bleiben diese Reste, die Stellung des Krans und die Gebäudeschäden erhalten. Laufende Brände, Rauch und fliegende Trümmer enden.
 
 ### Spezialwellen und Wetter
 
@@ -26,12 +68,17 @@ Auf der **20,8 × 16,8 m grossen Plattform** des höchsten begehbaren Hauses lie
 | 12 | Panzerkeil | Panzer und Vorhut treten gemeinsam an. |
 | 14 | Luftlandung | Der Transportheli setzt vor der Fahrzeughalle Verstärkung ab. |
 | 16 | Gewitterfront | Angreifer stossen über die Brücken ins Haus vor. |
+| 17 | Scharfschützen | Fernwachen übernehmen die hohen Flanken. |
+| 18 | Untergrund | Trupps rücken aus zwei Tunnelarmen vor. |
+| 19 | Blackout | Gegner mit Nachtsicht und Störsendern nutzen die Dunkelheit. |
+| 20 | Luftbrücke | Zwei Helikopter setzen Verstärkung ab. |
+| 21 | Stahlkolonne | Gepanzerte Fahrzeuge kommen aus Nord und Süd. |
+| 22 | Dachsturm | Angreifer kommen über die vier Stege und aus der Luft. |
+| 23 | Sabotage | Techniker stören Posten, Pioniere räumen Sperren. |
+| 24 | Nebelwand | Flammentrupps nutzen die kurze Sicht. |
+| 25 | Letzte Bastion | In der dritten Angriffsetappe erscheint der Bastionschef. |
 
-Die Lagen wiederholen sich im Abstand von zehn Wellen. Die Einsatzkarte zeigt Uhrzeit und Wetter. Ein kompletter Tag dauert 16 Minuten Spielzeit. Regen, Schnee, Dunst und Gewitter wechseln mit der Welle. Die vier Leuchten im Hof fallen einzeln aus, wenn ihre Masten zerstört werden. Bei Stromausfall bleibt der Funkkern am Notstrom.
-
-Am Rangierbahnhof kannst du zwei Güterwagen von innen durchqueren oder über die verbundenen Dächer gehen. Die Schaltwarte im Osten besitzt drei Eingänge. Die **52 m lange Unterführung** verläuft dort 3,2 m unter der Strasse. Die Fahrbahn schützt vor Einschlägen von oben. Die offenen Treppenschächte lassen Geschosse durch.
-
-Betonsperren, Hofmasten und zwei Schaltkästen nehmen stufenweise Schaden. Ausgebrannte Fahrzeuge hinterlassen Trümmer. Halte bei brennenden Wracks und Schaltkästen Abstand. Nach 1,8 Sekunden kann eine zweite Explosion folgen. Auf der Karte erkennst du Gefahrenstellen am farbigen Kreuz. Der Pausenstand hält Baufortschritt, Gebäudeschäden, Tageszeit und Optikeinstellungen fest. Beim Laden sind lose Trümmer, Brände und Wracks geräumt.
+Ab Welle 26 variiert die Reihenfolge je Partie. Alle 25 Wellen kommt die Letzte Bastion zurück. Ab Welle 50 können zwei Lagen zusammenfallen. Auf der Einsatzkarte stehen Uhrzeit und Wetter. Ein Tag dauert 16 Minuten Spielzeit. Regen, Schnee, Dunst und Gewitter wechseln mit der Welle.
 
 ## Angriffsrichtungen seit 8.1
 
@@ -45,7 +92,7 @@ Betonsperren, Hofmasten und zwei Schaltkästen nehmen stufenweise Schaden. Ausge
 | 4 | Süd | Spedition und gedeckter Versorgungsgang zur Waschstrasse |
 | 5 | Zwei | Beide Richtungen vor Wellenbeginn auf der Karte prüfen |
 | 6 bis 9 | Zwei oder drei | Die Auswahl wechselt mit dem Einsatz und der Welle |
-| Ab 10 | Alle vier | Auf Dachschützen, Fahrzeuge und Saboteure achten |
+| Ab 10 | Drei oder vier | Auf Dachschützen, Fahrzeuge und Saboteure achten |
 
 | Teil | Was sich im Spiel ändert |
 | --- | --- |
@@ -75,13 +122,13 @@ Der Pausenstand merkt sich zerbrochene Scheiben und beschädigte Holzbauteile. B
 
 ### Aufträge und Abrechnung
 
-In fünf Wellen wechseln sich Bodenabschüsse, eine Serie ohne erlittenen Schaden, Luftunterstützung, Saboteure und unterschiedliche Waffen ab. Jeder erfüllte Auftrag gibt einmalig 100 bis 325 Cr. Ab Welle 10 erscheint der Korrektor alle fünf Wellen. In jeder zehnten Welle hat er zusätzliche Lebenspunkte und fordert bei halber Gesundheit einmal Verstärkung aus dem gemeinsamen Kontingent an.
+In fünf Wellen wechseln sich Bodenabschüsse, eine Serie ohne erlittenen Schaden, Luftunterstützung, Saboteure und unterschiedliche Waffen ab. Jeder erfüllte Auftrag gibt einmalig 100 bis 325 Cr. Ab Welle 10 erscheint alle fünf Wellen ein Boss. Je nach Welle führen Korrektor, Panzerwart, Funkmeister oder Bastionschef den Angriff.
 
 Die ersten 1’000 Cr zählen zum Startguthaben. Abschüsse, Prämien und Verkäufe erhöhen die Einnahmen. Der Saldo ist Startguthaben plus Einnahmen abzüglich Ausgaben. Mit der Feldmontage **U** gelten dieselben Teilepreise wie im Schrank. Die Abbuchung erfolgt beim Einbau. Standardteile und Bediengriffe wie Zoom oder Feuerwahl kosten nichts. Beim Verkauf erhältst du einmalig die Hälfte des bezahlten Grundpreises, abgerundet auf ganze Credits. Dienstpistole, Gratisfund und Umbauten haben keinen Rückkaufswert.
 
 ### Fortsetzen
 
-Der direkte Start bleibt auf Normal. Im **Einsatzplan** lassen sich beide Zusatzregeln kombinieren. Ein neuer Lauf ersetzt die vorige Sicherung mit seiner ersten abgeschlossenen Welle. Während der Pause aktualisieren Einkäufe und das Sparziel die Sicherung. Nach einer Niederlage kannst du zur Sicherung zurückkehren oder mit den gewählten Regeln neu starten.
+Der direkte Start bleibt auf Normal. Im **Einsatzplan** lassen sich beide Zusatzregeln kombinieren. Du wählst dort ausserdem einen von drei Speicherplätzen. Bisherige Spielstände bleiben auf Platz 1. Ein neuer Lauf ersetzt nur die Sicherung des gewählten Platzes mit seiner ersten abgeschlossenen Welle. Während der Pause aktualisieren Einkäufe und das Sparziel die Sicherung. Nach einer Niederlage kannst du zur Sicherung zurückkehren oder mit den gewählten Regeln neu starten.
 
 Beim Laden beginnt eine volle Pause am HQ. Erhalten bleiben Ausrüstung, Munitionsvorräte, Guthaben, Schutz, HQ-Ausbau, Stellungen, Flare-Bestand, Sensorwahl und die Waffenuhren der Fluggeräte. Flugkameras schliessen, mobile Geräte sind wieder im Gepäck, laufende Geschosse und Gegner der letzten Welle entfallen. Der Einsatzbericht nennt die Abschüsse pro Waffe und schlüsselt die Kasse auf. Bestleistungen gelten pro Schwierigkeitsgrad über alle Zusatzregeln.
 
@@ -114,7 +161,7 @@ AC-130 und Predator stehen schon vor der ersten Welle zur Verfügung. Du kannst 
 | 105 mm Haubitze | 1’050 | 25 m | 4 s |
 | Predator | 900 | 19 m | 2 s ab Abschuss |
 
-Am Leitstand wählst du weisse oder schwarze Wärmequellen und schaltest bei Bedarf die Radiusvorschau aus. Der gestrichelte Ring zeigt die Reichweite auf Höhe des Zielpunkts. Feste Deckung schirmt Teile dieses Bereichs ab. Der Schaden sinkt zum Rand hin. Direkte 25-mm-Treffer prallen weiterhin an Kampfpanzern ab. Die Missionswerte in SWISSMAN bleiben unverändert.
+Am Leitstand wählst du weisse oder schwarze Wärmequellen. Für die Predator kannst du einen gestrichelten Ring für den Wirkungsradius einblenden. Bei der AC-130 bleibt das Fadenkreuz in allen drei Kalibern frei von diesem Ring. Feste Deckung schirmt Teile dieses Bereichs ab. Der Schaden sinkt zum Rand hin. Direkte 25-mm-Treffer prallen weiterhin an Kampfpanzern ab. Die Missionswerte in SWISSMAN bleiben unverändert.
 
 ## Waffen auf der Werkbank
 
@@ -124,19 +171,19 @@ Im Arsenal führen die Aktionen direkt zur 3D-Werkstatt und zum Schiessstand. Im
 
 ## Sprint und Bodenkontakt
 
-Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie Fuss folgt während der Flugphase der Körperbewegung. Nur der belastete Schuh bleibt am Boden verankert. Die Landung wird mit der Geländeprüfung gesetzt. Beim Abbremsen und auf Treppen übernimmt wieder die Schrittplanung für kurze Wege. Der Anmarsch bleibt bei 7,65 m/s im äusseren Ring und 5,1 m/s auf den Zufahrten. `tests/werkhof-sprint.mjs` vergleicht die gezeichneten Sohlen mit den gesetzten Fusspositionen bei 30, 60 und 120 Hz.
+Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie Fuss folgt während der Flugphase der Körperbewegung. Nur der belastete Schuh bleibt am Boden verankert. Die Landung wird mit der Geländeprüfung gesetzt. Beim Abbremsen und auf Treppen übernimmt wieder die Schrittplanung für kurze Wege. Läufer an der Spitze erreichen im äusseren Ring bis zu 7,65 m/s und wechseln auf den Zufahrten zu 5,1 m/s. Die Sicherung folgt gestaffelt. Schildträger und schwere Schützen bleiben weiter zurück. `tests/werkhof-sprint.mjs` vergleicht die gezeichneten Sohlen mit den gesetzten Fusspositionen bei 30, 60 und 120 Hz.
 
 ## Wege durch den erweiterten Hof
 
 **T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
 
-Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’758 m² ebener Boden erreichbar. Bei 12,5 cm sind es rund 39’627 m². Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
+Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’000 m² und im 12,5-cm-Raster 38’864 m² ebener Boden erreichbar. Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
 
 Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Vor dem Nordausgang führt rechts ein Steg zur abgerückten Dachtreppe. Die zweite Treppe steht zwischen der westlichen Hälfte des HQ und dem Waschplatz. Folge den gelben Bodenmarkierungen **DACH**.
 
-- Vom ersten Stock des HQ führen zwei Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.
+- Vom ersten Stock des HQ führen vier Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.
 - In der Nordhälfte bieten die Containergassen Deckung. Im Südwesten liegt die Spedition 04. Der überdeckte Versorgungsgang unter dem Verlad führt vom Zufahrtsweg der Spedition zum Waschplatz. An der südöstlichen Kanalwache 06 gelangst du über die Aussentreppe auf die Plattform.
-- Ab der fünften Welle können die Angreifer vier Bodenwege je Front wählen. Ab Welle zehn kommen Bodentrupps aus allen vier Richtungen. Fahrzeuge können im Norden oder Süden einbiegen. Die Schiffe patrouillieren im Kanal hinter der Südwand.
+- Ab der fünften Welle können die Angreifer vier Bodenwege je Front wählen. Ab Welle zehn kommen Bodentrupps aus drei oder vier Richtungen. Fahrzeuge können im Norden oder Süden einbiegen. Die Schiffe patrouillieren im Kanal hinter der Südwand.
 - Fernschützen können die drei zentralen Dächer und die erhöhten Aussenposten besetzen. Auch Begleitschutz folgt dir nach oben. Saboteure wechseln über die beiden Treppenhäuser auf die Wehrplattform.
 
 ## Navigation und Zustand
@@ -148,11 +195,13 @@ Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im
 
 ## Gegner und Rotation
 
-`werkhof-wellen.js` bei `verzeichnis`, `plan` und `platz` ist die Quelle der Tabelle. **37 Rollen** umfassen 15 Dienstprofile, neun weitere Infanterie-, Führungs- und Spezialrollen einschliesslich Korrektor sowie 13 Fahrzeugaufgaben auf zwölf Fahrzeugarten. Angriffs- und Transportheli teilen sich ein Modell. Missionsgebundene Funktionen sind an den Hof angepasst. Zum Beispiel stört die Flugabwehr die Zielmarken, Transporte rufen begrenzten Nachschub und der Korrektor kämpft ohne Storyphasen. Figuren in Fahrzeugen werden nicht noch einmal als frei laufende Gegner gezählt.
+Der Werkhof kennt **48 Rollen**. Auf den Fusswegen sind 15 Dienstprofile und 20 weitere Rollen einschliesslich Boss, Spezialisten und Seilkommando unterwegs. Hinzu kommen 13 Fahrzeugaufgaben auf zwölf Fahrzeugarten. Der Angriffs- und der Transportheli verwenden dasselbe Modell. Der Korrektor führt den ersten Grossangriff. Der Panzerwart trägt zusätzliche Panzerung, der Funkmeister stört den Datenlink und der Bastionschef vereint Schutz und Funkstörung.
 
-Die Abnahme vergleicht die Rollen mit `feldposten` in `dienst.js` sowie `posten`, `ersatz`, `luftposten` und `luftbesetzung` in `swiss-dienstplan.js`. Die zusätzlichen Rollen sind in `tests/werkhof.mjs` einzeln aufgeführt. Eine wiederkehrende Namensvariante, ein ziviles Fahrzeug oder eine Kulisse vergrössert die Liste nicht.
+Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und bis zu zwei zusätzliche Verstärkungen. Bei der Luftbrücke können es vier sein. Die Zahl gleichzeitig aktiver Gegner steigt von sechs auf 18. Darunter sind höchstens ein Boss und zwei Fernangreifer. Bis Welle 10 fährt maximal ein Fahrzeug zur gleichen Zeit, ab Welle 11 sind es zwei und ab Welle 20 bis zu vier. Die Kolonnen nutzen getrennte Haltepunkte. Die Helikopter wechseln sich in zwei Flugkorridoren ab. Im Kanal fährt ein Boot.
 
-Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und höchstens zwei zusätzliche Verstärkungen. Die gleichzeitig aktive Anzahl steigt von sechs auf 18. Es gibt höchstens einen Boss, ein Fahrzeug und zwei Fernangreifer gleichzeitig. Alle fünf Wellen kommt ein Schwerpunkt, alle zehn ein Grossangriff. **Ab** nennt den ersten garantierten Einsatz und **Takt** den garantierten Abstand in Wellen. Dazwischen können zusätzliche Rollen aus dem jeweiligen Budget erscheinen. **Hof** bezeichnet die wechselnden geschützten Fusswege aus Nord, West, Ost und Süd. Die Fahrzeuge folgen den getrennten Wegen aus `werkhof-fahrzeuge.js`.
+**Ab** nennt den ersten möglichen Einsatz, **Takt** das Intervall fester Einsätze in Wellen. Zusätzliche Spezialisten hängen von der Angriffslage ab. Das Seilkommando kommt nur mit einem schwebenden Transportheli bei freier Landezone. Bei blockiertem Absetzplatz rückt eine Bodenpatrouille nach. **Hof** steht für die geschützten Zugänge aus Nord, West, Ost und Süd.
+
+Die Tabelle folgt `werkhof-wellen.js`. Die Tests in `tests/werkhof.mjs` vergleichen die Rollen mit dem Dienstplan und dem Fahrzeugbestand von SWISSMAN. `tests/werkhof-angriff83.mjs` prüft ausserdem die Spezialaktionen, das gleichzeitige Abseilen, die alternativen Aufstiege und einen verkürzten Lauf über 100 Wellen.
 
 | ID | Ab | Takt | Cr | Zugang | Verhalten | Gegenmittel |
 | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -178,7 +227,7 @@ Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und höchstens zwei zusätzlich
 | `villa` | 8 | 5 | 150 | Hof | Flankenschutz der Villa | Trupp trennen |
 | `leader` | 9 | 5 | 150 | Hof | Wachleitung mit Visier und Schutzplatten | Visier brechen |
 | `kommandant` | 9 | 5 | 150 | Hof | Kommandant fordert Hilfe an | Funk unterbrechen |
-| `boss` | 10 | 5 | 350 | Hof | Korrektor, Schild und schwerer Nahkampf | Scharnier, seitlich ausweichen |
+| `boss` | 10 | 5 | 350 | Hof | Vier Bossvarianten mit Schild und Verstärkung | Scharnier, seitlich ausweichen |
 | `car` | 10 | 6 | 350 | Nord oder Süd | Bewaffneter Verfolger | Motor |
 | `van` | 11 | 6 | 350 | Nord oder Süd | Truppentransport | Vor dem Halt stoppen |
 | `apc` | 11 | 5 | 350 | Nord oder Süd | Schützenpanzer mit Salven | Werfer am Heck |
@@ -186,13 +235,24 @@ Pro Welle gibt es 6 + 2 × (Welle − 1) Plätze und höchstens zwei zusätzlich
 | `boat` | 12 | 6 | 350 | Kanal | Patrouille am Kanal | Distanzfeuer |
 | `heli` | 13 | 5 | 350 | Luft | Angriffsheli im Überflug | MG oder Werfer |
 | `snow` | 13 | 6 | 350 | Nord oder Süd | Raupe der Winterdienste | Sprengschaden |
-| `bus` | 13 | 6 | 350 | Nord oder Süd | Mannschaftsbus | Vor der Landung stoppen |
+| `bus` | 13 | 6 | 350 | Nord oder Süd | Mannschaftsbus | Vor dem Halt stoppen |
 | `transportheli` | 14 | 6 | 350 | Luft | Luftlandung | Vor dem Absetzen treffen |
 | `ferry` | 14 | 6 | 350 | Kanal | Truppenfähre | Ufer sichern |
 | `tractor` | 14 | 6 | 350 | Nord oder Süd | Flugfeldschlepper mit Sicherung | Motor |
 | `truck` | 15 | 6 | 350 | Nord oder Süd | Nachschublaster ruft eine Sicherung | Vor der Entladung stoppen |
 | `tow` | 15 | 6 | 350 | Nord oder Süd | Bergungswagen mit schwerer Eskorte | Werfer |
 | `flak` | 15 | 5 | 150 | Hof | Erfasst die Luftoptik und stört die Zielmarkierungen | Vom Boden ausschalten |
+| `pionier` | 6 | 7 | 150 | Hof | Räumt Sperren, Sandsäcke und Stahlplatten | Eingang beobachten |
+| `sanitaeter` | 7 | 6 | 150 | Hof | Stellt bis zu 32 Punkte pro Behandlung wieder her | Behandlung unterbrechen |
+| `nachtsicht` | 8 | 9 | 150 | Hof | Sieht auch bei Ausfall der Beleuchtung | Deckung |
+| `stoersender` | 9 | 8 | 150 | Hof | Stört den Datenlink am Leitstand | Sender ausschalten |
+| `drohne` | 11 | 7 | 150 | Hof | Startet einen bewaffneten Quadrokopter | Operator unterbrechen |
+| `sturmtrupp` | 12 | 9 | 150 | Hof | Schild, Visier und Schutzweste | Flankieren |
+| `mgtrupp` | 13 | 8 | 150 | Hof | Baut ein MG für eine längere Salve auf | Sichtlinie verlassen |
+| `flammen` | 14 | 8 | 150 | Hof | Kurze Feuerstösse mit Nachbrand | Abstand gewinnen |
+| `techniker` | 15 | 7 | 150 | Hof | Schaltet elektronische Posten für acht Sekunden aus | Eingriff unterbrechen |
+| `fallschirm` | 16 | 8 | 150 | Luft oder Hof | Springt über dem Innenhof ab | Flugabwehr |
+| `abseiler` | 20 | bei Absetzen | 150 | Luft | Seilt sich vom Transportheli ab | Anflug unterbrechen |
 
 ## FAMAS F1
 
@@ -222,6 +282,8 @@ Im Verzeichnis `fehldruck/` ausführen. Das Spiel wird statisch ausgeliefert. F�
 ```powershell
 node tests/werkhof.mjs
 node tests/werkhof-sprint.mjs
+node tests/werkhof-anmarsch.mjs
+node tests/dienst-vorstoss.mjs
 node tests/werkhof-stand.mjs
 node tests/werkhof-hud80.mjs
 node tests/werkhof-versorgung.mjs
@@ -243,6 +305,15 @@ node tests/werkhof-haus82.mjs
 node tests/werkhof-sturm82.mjs
 node tests/werkhof-basis82.mjs
 node tests/werkhof-wirkung82.mjs
+node tests/werkhof-festung83.mjs
+node tests/werkhof-abwehr83.mjs
+node tests/werkhof-angriff83.mjs
+node tests/werkhof-einsatz83.mjs
+node tests/werkhof-ton83.mjs
+node tests/werkhof-gefecht.mjs --lang
+python -B -X utf8 tests/werkhof-abwehr83.py --bilder "$env:TEMP/werkhof-bau"
+python -B -X utf8 tests/werkhof-abwehr83.py --touch
+python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof-hq" --bilder --festung
 python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --bilder --wetter
 node tests/arsenal142-bild.mjs
 node tests/werkstatt-bank.mjs
@@ -262,7 +333,7 @@ python -B -X utf8 tests/famas-profil.py "$env:TEMP/famas"
 python -B -X utf8 tests/browser.py --gpu --mode both --shots "$env:TEMP/fehldruck"
 ```
 
-Mit `--vergleich` simuliert der Test alle 30 Wellen bei 30 Hz mit demselben Verteidiger und Seed 31. In der Abnahme von 8.2 traten 1’075 Gegner einschliesslich Verstärkungen auf. Höchstens 18 waren gleichzeitig aktiv. Die Wellen dauerten im Mittel 66,75 Sekunden. Der erste gewertete Infanterietreffer fiel im Mittel nach 17,96 Sekunden. Die längste Pause zwischen zwei solchen Treffern lag bei 20,4 Sekunden. Das sind Zeiten innerhalb der Simulation. Die separate Prüfung ohne diesen Schalter berechnet elf ausgewählte Wellen bei 120 Hz.
+Mit `--vergleich` simuliert der Test alle 30 Wellen bei 30 Hz mit demselben Verteidiger und Seed 31. In der Abnahme von 8.3 traten 1’074 Gegner einschliesslich 24 Verstärkungen auf. Höchstens 18 waren gleichzeitig aktiv. Die Wellen dauerten im Mittel 96,73 Sekunden. Der erste gewertete Infanterietreffer fiel im Mittel nach 20,89 Sekunden. Die längste Pause zwischen zwei solchen Treffern lag bei 20,00 Sekunden. Mit `--lang` dauerte Welle 50 bei 106 Eintritten 205,67 Sekunden und Welle 100 bei 205 Eintritten 384,67 Sekunden. Das sind Zeiten innerhalb der Simulation. Die separate Prüfung ohne diesen Schalter berechnet elf ausgewählte Wellen bei 120 Hz.
 
 Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` ohne WebGL-Ausgabe starten. `--bilder` prüft getrennt davon den Kontrast der gerenderten 3D-Szene und speichert sieben Ansichten. Die Werkbank unterstützt `--nur-ui` für das Menü und `--handel` für isolierte Käufe. Nach Modelländerungen erzeugt `node tests/werkstatt-bank-bilder.mjs` die transparenten Seitenansichten neu. Einzelne Modell-IDs als Argumente begrenzen den Lauf.
 
@@ -270,7 +341,14 @@ Die Prüfung `werkhof-bau81.mjs` misst den freien Streifen um das HQ im 25-cm-Ra
 
 Die Prüfung `werkhof-dach.mjs` kontrolliert alle Treppen und Stege mit Spielerbewegung und KI in beiden Richtungen. Sie prüft ausserdem den Aufstieg und Abstieg von sechs Fernschützen, die Deckung unter den Dächern und die Fahrzeugspuren im Norden und Süden.
 
-### Abnahme der Erweiterung
+### Abnahme von 8.3
+
+- **8.3a und 8.3b** · Sicht auf alle drei Eingänge vom Dach, Aufgänge, Innenräume, Licht und zerstörbare Bauteile in allen fünf Ausbaustufen.
+- **8.3c und 8.3d** · Ausbaukosten und Limits, Wirkung der 14 Verteidigungen, Wartung, Verkauf, Steuerung im Ego-Bau und Bedienung des M2.
+- **8.3e und 8.3f** · Aussenbezirke, Kran, persistente Trümmer, 48 Rollen, vier Bossvarianten, Wellenablauf und Zufahrten. Der verkürzte Test über 100 Wellen prüft die Reihenfolge der Eintritte. Der Gefechtstest simuliert die Bewegung bis zum Treffer separat.
+- **8.3g und 8.3h** · 15 Klangfolgen aus vorhandenen Aufnahmen und erzeugten Geräuschen, Zielmarkierungen, Luftbild, Kameras, Einsatzkarte, Aussenaufträge, drei getrennte Spielstände und Übernahme älterer Sicherungen.
+
+### Frühere Abnahmen
 
 - **Steinwächter** · Beim Wechsel zum Sender bleiben Lauf, Licht, Laser und Anbauten ausgeblendet. Die Modellprüfung vergleicht die sichtbaren Geometrien für beide Handseiten bei 390 × 844, 844 × 390 und 1280 × 720.
 - **Leitstand** · Beide Stationen bleiben beim Wellenwechsel aktiv. Die Prüfung misst die Predator-Freigabe bei 15, 30, 60 und 144 Hz. Sie testet auch zwei gleichzeitig fliegende Raketen, einen Wechsel zum Bordgeschütz und die sofortige Rückkehr zum Sensor.

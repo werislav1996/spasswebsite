@@ -33,6 +33,7 @@ uniform float infrarot,lampe,luftsicht;
 uniform float tick,blackout,halt,details;
 uniform vec3 weather;
 uniform vec4 hofLicht,hofMasten,hofHimmel;
+uniform vec3 hofEtagen;
 uniform vec2 circuits,staff;
 uniform vec4 fixture[${lamps.length}],searchBeam;
 varying vec3 world,norm;
@@ -237,6 +238,10 @@ void main(){
       float an=world.z<0.?(world.x<0.?hofMasten.x:hofMasten.y):(world.x<0.?hofMasten.z:hofMasten.w);
       float kreis=an*(1.-smoothstep(2.,13.,length(world.xz-pol)))*(1.-smoothstep(6.9,8.,world.y));
       float basis=1.-smoothstep(8.,17.,length(world.xz-vec2(0.,7.)));
+      // Pro Stock zwei separat schaltbare Leuchten, Bit 0 West und Bit 1 Ost.
+      float schalter=world.y<4.26?hofEtagen.x:(world.y<8.26?hofEtagen.y:hofEtagen.z);
+      float innen=mix(mod(schalter,2.),floor(schalter*.5),smoothstep(-1.35,1.35,world.x));
+      if(abs(world.x)<8. && abs(world.z-7.)<6. && world.y<12.26)basis=.32+(1.31 * innen);
       float kegel=kreis+basis*.45;
       c*=mix(vec3(1.),vec3(.32,.43,.62)+vec3(.79,.62,.37)*kegel,nacht);
       c+=vec3(.085,.062,.034)*nacht*kegel;
@@ -261,7 +266,7 @@ void main(){
   c*=light;
   // Aus der Luft liegt der Boden jenseits der normalen Nebelgrenze.
   float fog=smoothstep(10.,82.,d);
-  if(hofHimmel.w>.5)c=mix(c,hofHimmel.rgb,smoothstep(75.-hofLicht.z*50.,180.-hofLicht.z*84.,d*luftsicht));
+  if(hofHimmel.w>.5)c=mix(c,hofHimmel.rgb,smoothstep(max(5.,75.-hofLicht.z*50.),180.-hofLicht.z*84.,d*luftsicht));
   else if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(75.,180.,d*luftsicht));
   else c=mix(c,vec3(.57,.578,.565),fog*.82);
   gl_FragColor=vec4(c,alpha);
@@ -280,7 +285,7 @@ export function pressKit(scene) {
   const tiles=new Map(),zusatz=new WeakMap();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={hofHimmel:{value:new T.Vector4(0,0,0,0)},hofLicht:{value:new T.Vector4()},hofMasten:{value:new T.Vector4()},luftsicht:{value:1},lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+  const uniforms={hofHimmel:{value:new T.Vector4(0,0,0,0)},hofLicht:{value:new T.Vector4()},hofMasten:{value:new T.Vector4()},hofEtagen:{value:new T.Vector3()},luftsicht:{value:1},lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:fragmentShader(),uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;

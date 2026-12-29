@@ -1,0 +1,215 @@
+// Alle stationären Aktionen werden in der Spielsimulation ausgeführt,
+// unabhängig von Sichtweite, Luftkamera und rendernden Bildern.
+import {deckungNeu,module82} from './werkhof-basis82.js'
+import {aussenOrt} from './werkhof-aussen83.js'
+import {wetterlage} from './werkhof-wetter82.js'
+import {active,injure} from './combat.js'
+import {wagenTreffer} from './werkhof-fahrzeuge.js'
+import {blastDamage} from './environment.js'
+import {clear,dist,len,angle,face,eyes,sound,wall,smokeFree} from './space.js'
+import {maxReserve,current,variantFor} from './weapons.js'
+import {capacity} from './ausruestung.js'
+import {reserveOf,addReserve} from './munition.js'
+
+const mitte=e=>({x:e.x,y:e.y+1.06-(e.duck||0),z:e.z})
+const ort=(b,h)=>({x:b.x,y:b.y+h,z:b.z})
+function melden(h,text){
+ if(h.warnBis>h.zeit)return
+ h.meldung=text;h.warnBis=h.zeit+1.65
+}
+function ausrichten(b,pos,end){
+ b.yaw=face(pos,end)
+ b.pitch=Math.atan2(end.y-pos.y,dist(pos,end))
+}
+
+// Physische Deckung wirkt auch bei Stromausfall. Bei Kontakt halten
+// Angreifer an, bis der letzte Sandsack oder die Stahlplatte nachgibt.
+export function deckungAngriff(s,e,dt,emit){
+ for(const q of s.hof.deckung83||[]){
+  if(Math.abs(e.y-q.low)>.56||e.x<q.left-.56||e.x>q.right+.56||e.z<q.back-.56||e.z>q.front+.56)continue
+  const b=q.b,halt=b.rest
+  e.yaw=face(e,b);e.walk=e.wind=e.sabotage=e.erfasst=0
+  e.raise=s.t;e.visible=false
+  b.rest=Math.max(0,b.rest-(e.typ==='pionier'?75:e.kind==='boss'?48:24)*dt)
+  if(!b.rest||Math.ceil(halt/24)!==Math.ceil(b.rest/24)){
+   const pos=ort(b,.82)
+   sound(emit,b.art==='sack'?'wood':'metal',pos)
+   emit({type:'impact',pos,mat:q.mat,force:6})
+   melden(s.hof,module82[b.art].name+(b.rest?' unter Beschuss':' durchbrochen'))
+  }
+  if(!b.rest)deckungNeu(s.hof)
+  return true
+ }
+ return false
+}
+
+function nachschub(s,b,emit){
+ const p=s.p
+ if(Math.abs(p.y-b.y)>.6||dist(p,b)>module82[b.art].radius||!clear(s,ort(b,.74),eyes(p)))return
+ if(b.art==='sani'){
+  const n=Math.min(10,100-p.hp,b.rest)
+  if(n<=0)return
+  p.hp+=n;b.rest-=n;b.zeit=1
+  sound(emit,'hofSanitaet',b)
+  melden(s.hof,'Station · +'+n+' Gesundheit')
+ }else{
+  const w=s.w,g=current(w)
+  if(!g||w.reload||w.install||w.outgoing||g.under?.active||s.hof.mg83)return
+  const n=Math.min(maxReserve(g.id)-reserveOf(g),capacity(g,variantFor(w,g)))
+  if(!Number.isInteger(n)||n<=0)return
+  addReserve(g,g.selected??'normal',n)
+  b.rest--;b.zeit=3
+  sound(emit,'latch',b)
+  melden(s.hof,'Vorrat · +'+n+' Reserve')
+ }
+}
+
+function aufklären(s,b,emit){
+ const h=s.hof,licht=b.art==='licht',radar=b.art==='melder'
+ if(licht&&wetterlage(h).nacht<.4)return
+ const pos=ort(b,radar?.85:1.7),richtung=b.grundwinkel||0
+ let anzahl=0,ziel,nah=Infinity
+ for(const e of s.enemies){
+  if(!active(s,e))continue
+  const d=len(b,e)
+  if(d>module82[b.art].radius)continue
+  if(radar){
+   if(Math.abs(b.y-e.y)>1.85||!(e.walk>.15))continue
+  }else{
+   const end=mitte(e)
+   if(Math.abs(angle(face(b,e)-richtung))>(licht?Math.PI/2:Math.PI/3)||!clear(s,pos,end)||!smokeFree(s,pos,end))continue
+  }
+  if(d<nah){nah=d;ziel=e}
+  anzahl++
+  if(!licht)e.markiert83=h.zeit+3
+ }
+ if(!ziel){
+  b.yaw=b.art==='kamera'?angle(richtung+.44*Math.sin(h.zeit*1.55)):richtung
+  b.pitch=0
+  return
+ }
+ b.rest--
+ b.zeit=radar?2.5:licht?1.35:1
+ if(!radar)ausrichten(b,pos,mitte(ziel))
+ if(licht){
+  ziel.markiert83=h.zeit+2
+  if(ziel.typ!=='nachtsicht'&&ziel.kind!=='boss')ziel.stun=Math.max(ziel.stun,s.t+.28)
+  emit({type:'flash',pos:mitte(ziel),mark:true})
+ }else if(radar){
+  sound(emit,'hofRadar',pos)
+  melden(h,'Bewegung · '+anzahl+' · '+(b.x<0?'West':'Ost')+' / '+Math.round(b.y)+' m')
+ }
+}
+
+function flak(s,b,emit){
+ const pos=ort(b,1.44)
+ let ziel,end,abstand=module82.flak.radius
+ function prüfe(e,p){
+  const d=len(pos,p)
+  if(d>abstand||!clear(s,pos,p,.03,false,e.box?e.id:null)||!smokeFree(s,pos,p))return
+  ziel=e;end=p;abstand=d
+ }
+ for(const v of s.hof.wagen)if(v.hp>0&&v.front==='Luft')prüfe(v,ort(v,1.1))
+ if(!ziel)for(const e of s.enemies)if(e.hang83&&active(s,e))prüfe(e,mitte(e))
+ if(!ziel)return
+ ausrichten(b,pos,end)
+ b.rest--;b.zeit=.24
+ sound(emit,'hofFlak',pos)
+ emit({type:'hostile',id:'steinwaechter',pos,end,time:s.t})
+ if(ziel.box)wagenTreffer(s,ziel.id,48,'m2',end,emit)
+ else injure(s,ziel,54,end,'m2',emit,{owner:'player',direct:true,source:pos,hofWaffe:'m2'})
+}
+
+function granate(s,b,emit){
+ const pos=ort(b,1.18)
+ let ziel,abstand=module82.granat.radius
+ for(const e of s.enemies){
+  if(!active(s,e)||e.hang83)continue
+  const end=mitte(e),d=len(pos,end)
+  if(d<7||d>abstand||!clear(s,pos,end)||!smokeFree(s,pos,end))continue
+  ziel=e;abstand=d
+ }
+ if(!ziel)return
+ const end=mitte(ziel),t=abstand/38
+ // Parabel, die am anvisierten Punkt auf Brusthöhe endet. Die
+ // Geschossbahn kann vorher an Unterzügen oder Decken anschlagen.
+ const v={x:(end.x-pos.x)/t,y:(end.y-pos.y)/t+4.905*t,z:(end.z-pos.z)/t}
+ b.yaw=face(pos,end);b.pitch=Math.atan2(v.y,Math.hypot(v.x,v.z))
+ b.rest--;b.zeit=2.2
+ const flug=s.hof.granaten83??=[]
+ flug.push({pos,v,rest:t})
+ sound(emit,'hofGranate',pos)
+}
+
+function einschlag(s,pos,emit){
+ emit({type:'boom',pos,klasse:3,id:'grenade',ball:2.7})
+ sound(emit,'explode',pos)
+ for(const e of s.enemies){
+  if(!active(s,e))continue
+  const at=mitte(e),d=len(pos,at)
+  if(d>=4||!clear(s,pos,at))continue
+  const druck=Math.ceil(175*(1-d/4))
+  injure(s,e,druck,at,'grenade',emit,{owner:'player',source:pos,environment:true,explosive:true,druck,impuls:druck/220,hofWaffe:'grenade'})
+ }
+ blastDamage(s,pos,emit,4)
+}
+
+function fliegen(s,dt,emit){
+ const g=s.hof.granaten83
+ if(!g||!dt)return
+ for(let i=g.length-1;i>=0;i--){
+  const a=g[i],t=Math.min(dt,a.rest),v=a.v,y=v.y-4.905*t,m=Math.hypot(v.x,y,v.z)
+  const q=wall(s,a.pos,{x:v.x/m,y:y/m,z:v.z/m},m*t)
+  a.pos=q.at;a.rest-=t;v.y-=9.81*t
+  if(a.rest<=0||q.body){
+   g.splice(i,1)
+   if(q.body?.fahrzeug)wagenTreffer(s,q.body.fahrzeug,92,'grenade',a.pos,emit)
+   einschlag(s,a.pos,emit)
+  }
+ }
+}
+
+// Pulszeiten begrenzen alle Zielprüfungen unabhängig von der Bildrate.
+// Ein leeres Zielgebiet kostet weder Stromladungen noch Munition.
+export function modulAktion(s,b,emit){
+ b.zeit=.23
+ switch(b.art){
+  case 'munition':case 'sani':nachschub(s,b,emit);break
+  case 'kamera':case 'melder':case 'licht':aufklären(s,b,emit);break
+  case 'flak':flak(s,b,emit);break
+  case 'granat':granate(s,b,emit);break
+ }
+}
+
+const strombedarf=new Set(['kamera','licht','melder','granat','flak','wache'])
+export function ausserBetrieb(h,b){
+ return b.ausBis83>h.zeit||h.dunkel83&&strombedarf.has(b.art)
+}
+export function netzSchritt(s,dt,emit){
+ const h=s.hof,v=h.versorgung
+ if(h.montage83&&!h.montage83.gespielt){
+  sound(emit,'hofAufbau')
+  h.montage83.gespielt=true
+ }
+ if(h.phase!=='welle'){
+  if(h.granaten83)h.granaten83.length=0
+ }else fliegen(s,dt,emit)
+ const ausfall=[h.plan.spezial,h.plan.zweite].some(name=>name==='Stromausfall'||name==='Blackout')
+ const zentral=h.maxHp>=3000
+ const netz=ausfall&&h.gesichert83===h.welle&&aussenOrt(h).typ==='strom'
+ const generator=ausfall&&!zentral&&!netz&&v.bauten?.find(b=>b.art==='generator'&&b.rest>0&&!(b.ausBis83>h.zeit))
+ const vorher=h.generator83
+ h.generator83=h.phase==='welle'&&generator||null
+ h.strom83=!!(zentral||netz||generator)
+ h.dunkel83=ausfall&&!h.strom83
+ if(h.phase!=='welle')return
+ if(generator){
+  const rest=generator.rest
+  generator.rest=Math.max(0,rest-dt)
+  if(generator!==vorher||Math.ceil(rest/6)!==Math.ceil(generator.rest/6))sound(emit,'hofGenerator',generator)
+ }
+ if(zentral&&!(h.radar83>h.zeit)){
+  h.radar83=h.zeit+4
+  for(const e of s.enemies)if(active(s,e)&&dist(e,{x:0,z:7})<=55)e.markiert83=h.zeit+2
+ }
+}

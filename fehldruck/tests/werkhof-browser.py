@@ -188,6 +188,86 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('l');wait('document.getElementById("hofKarte80").open')
             shot('Einsatzkarte')
             click('hofKarteZu')
+            if '--festung' in argv:
+                # Aufbau über echte UI und Kasse. Nur die Einnahmen und die
+                # Blickpunkte für den Vergleich aller fünf Stufen sind vorgegeben.
+                press('l')
+                click('hofAuftrag83')
+                click('hofZielpunkt83')
+                p.locator('#hofKarte80 canvas').click(position={'x':205,'y':180})
+                assert p.evaluate('!!zustand().hof.marke83 && zustand().hof.aussen83')
+                click('hofZoom81')
+                click('hofBauen')
+                p.select_option('#hofWerkzeug select','kamera')
+                click('hofEgo83')
+                wait('zustand().mode==="play"&&!!zustand().hof.ego83')
+                p.evaluate("""()=>{
+                  const s=zustand()
+                  probe.step(s,{},1/120,probe.emit)
+                  probe.step(s,{reload:true},1/120,probe.emit)
+                  probe.render(0)
+                }""")
+                shot('Ego-Bau')
+                assert p.evaluate("""()=>{
+                  const s=zustand(),h=s.hof
+                  probe.step(s,{pressed:true},1/120,probe.emit)
+                  probe.step(s,{},1/120,probe.emit)
+                  return !h.ego83&&h.geld===650&&h.versorgung.bauten[0].grundwinkel===Math.PI/2
+                }""")
+                press('l')
+                click('hofMonitorTaste83')
+                click('hofKarteZu')
+                p.evaluate("""async()=>{
+                  const s=zustand(),h=s.hof
+                  const {bedarfKaufen}=await import('./werkhof-bedarf.js')
+                  const {buche}=await import('./werkhof-kasse.js')
+                  buche(h,10000,'Probekonto','welle')
+                  window.aussicht=(x,z,y,yaw,pitch)=>{
+                   Object.assign(s.p,{x,z,y,yaw,pitch,ground:true})
+                   probe.render(0)
+                  }
+                  window.ausbau=stufe=>{
+                   if(stufe>1){
+                    Object.assign(s.p,{x:-5.18,y:12.26,z:2.32,yaw:-1.57})
+                    h.shop='schrank'
+                    if(!bedarfKaufen(s,'ausbau','stufe'))throw Error('Kauf fehlgeschlagen')
+                    h.shop=null
+                   }
+                   aussicht(-8,-27,0,2.87,.21)
+                   h.zeit+=2
+                   probe.render(0)
+                  }
+                }""")
+                for level,hp in enumerate([1000,1300,1700,2200,3000],1):
+                    p.evaluate('i=>ausbau(i)',level)
+                    assert p.evaluate('zustand().hof.maxHp')==hp
+                    assert p.locator('#hofMonitor83').is_visible()
+                    shot('Stufe-'+str(level))
+                p.evaluate("aussicht(-10,-2,12.26,2.27,-.08)")
+                shot('Kommandozentrum')
+                p.evaluate("aussicht(1,2.7,0,2.85,-.1)")
+                shot('Empfang')
+                p.evaluate("aussicht(85,64,0,Math.PI,.16)")
+                shot('Kran')
+                p.evaluate("aussicht(13,7,0,-1.6,.18)")
+                shot('Osttor')
+                p.evaluate("""async()=>{
+                  const {startLuft}=await import('./werkhof-luft.js')
+                  const s=zustand(),h=s.hof
+                  h.kamera83=0;h.monitor83=h.wieder83=true
+                  Object.assign(s.p,{x:5.35,y:12.26,z:4,yaw:1.57})
+                  if(!startLuft(s,'predator',probe.emit))throw Error('Pult')
+                  for(let i=0;i<540;i++){
+                   probe.step(s,i?{}:{pressed:true,fire:true},1/120,probe.emit)
+                   if(i>=320&&i%25===0)probe.render(0)
+                  }
+                  probe.render(0)
+                }""")
+                shot('Wiederholung')
+                assert 'WIEDERHOLUNG' in p.locator('#hofMonitor83').inner_text()
+                assert p.evaluate('zustand().hof.einschlaege83.length>0')
+                assert not errors, errors[:2]
+                raise SystemExit(0)
             if '--wetter' in argv:
                 p.evaluate('''async()=>{
                   const s=zustand(),h=s.hof
@@ -307,10 +387,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             }''')
             for name,art,keys,n in [
                 ('AC-IR','ac',{},55),('AC-Tag','ac',{'reload':True,'alt':True},30),
-                ('AC-Flares','ac',{'reload':True,'flare':True,'optik':True},38),
+                ('AC-Flares','ac',{'reload':True,'alt':True,'flare':True,'optik':True},38),
                 ('Predator-West','predator',{},48),('Predator-Ost','predator',{'alt':True,'reload':True},45),
                 ('Predator-Flug','predator',{'pressed':True,'fire':True,'guide':True},127)]:
                 p.evaluate('([art,i,n])=>bild(art,i,n)',[art,keys,n])
+                if art=='ac':
+                    assert p.evaluate('zustand().hof.luft.waffe')=={
+                        'AC-IR':'minigun','AC-Tag':'spreng','AC-Flares':'schwer'}[name]
                 shot(name)
             assert p.evaluate('zustand().hof.luft.flug.ende===null')
             p.evaluate("bild('ac',{},1200)")

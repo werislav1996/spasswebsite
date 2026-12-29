@@ -1,0 +1,116 @@
+import {kranBild} from './werkhof-kran83.js'
+import {aussenZiel} from './werkhof-aussen83.js'
+
+// Der Boden trägt eine flache, auf die Einschlagfläche begrenzte Brandspur.
+// Frei explodierende Geschosse hinterlassen nur ihren Staub in der Luft.
+export function spur83(h,q,treffer){
+ const {body,at}=treffer
+ if(q.waffe==='minigun'&&q.nr%4)return
+ const liste=h.einschlaege83??=[]
+ if(liste.length>=36)liste.shift()
+ const boden=!!body?.floor&&(Math.abs(at.y)<.04||Math.abs(at.y-body.high)<.05)
+ const r=q.predator?2.25:q.waffe==='schwer'?3.25:q.waffe==='spreng'?1.42:.38
+ liste.push({...at,boden,r,ab:h.zeit})
+}
+export function flugspur83(h,q){
+ if(!q.predator||h.zeit<(q.rauchAb||0))return
+ q.rauchAb=h.zeit+.058
+ const spuren=h.schweif83??=[]
+ if(spuren.length>=65)spuren.shift()
+ spuren.push({...q.pos,ab:h.zeit})
+}
+
+export function effektbild83(root){
+ const T=globalThis.THREE,obj=new T.Object3D(),farbe=new T.Color()
+ function feld(geo,limit,name,weich=false){
+  const mat=new T.MeshBasicMaterial({transparent:weich,opacity:weich?.58:1,depthWrite:!weich})
+  const m=new T.InstancedMesh(geo,mat,limit)
+  m.frustumCulled=false;m.name='Werkhof · '+name;m.count=0
+  m.setColorAt(0,farbe);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor.setUsage(T.DynamicDrawUsage)
+  root.add(m)
+  return m
+ }
+ const scheiben=feld(new T.CylinderGeometry(.5,.5,1,13),128,'Brandspuren')
+ const staub=feld(new T.IcosahedronGeometry(.5),320,'Asche und Flugspur',true)
+ const ding=feld(new T.BoxGeometry(),220,'Bergung und Splitter')
+ const box=(...args)=>bau(ding,...args)
+ const alles=[scheiben,staub,ding]
+ function bau(m,x,y,z,w,h,d,c,a=0,r=0){
+  if(m.count>=m.instanceMatrix.count||w<.001)return
+  obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(0,a,r,'YXZ');obj.updateMatrix()
+  m.setMatrixAt(m.count,obj.matrix);m.setColorAt(m.count++,farbe.setHex(c))
+ }
+ function kiste(h,t){
+  const q=aussenZiel(h)||h.bergungBild83
+  if(!q||q.ab!=null&&t-q.ab>1.2)return
+  const {x,y,z}=q,fort=q.ab!=null?1:h.bergung83?Math.min(1,(t-h.bergung83.start)/1.6):0
+  const gruen=0x75f8d0,gelb=0xffc243,schwarz=0x172830
+  const f=q.ab!=null?1-(t-q.ab)/1.2:1
+  const box=(dx,dy,dz,w,h,d,c,rz=0)=>bau(ding,x+dx*f,y+dy*f,z+dz*f,w*f,h*f,d*f,c,0,rz)
+  if(q.typ==='rettung'){
+   // Mechaniker in Warnweste. Er stützt sich beim Aufstehen am Knie ab.
+   for(const a of [-1,1]){
+    box(.15*a,.19+fort*.14,.15-.14*fort,.19,.4+fort*.29,.23,0x374655,(1-fort)*.26)
+    box(.31*a,.67+fort*.27,.035,.12,.43,.19,gelb,(.32+fort*.24)*a)
+   }
+   box(0,.68+fort*.28,0,.5,.61,.31,0xec6a27)
+   box(0,.66+fort*.28,0,.52,.09,.34,0xffefb6)
+   box(0,1.13+fort*.28,.04,.33,.33,.33,0xad765a)
+   box(0,1.26+fort*.28,.04,.41,.14,.46,gelb)
+  }else{
+   box(0,.38,0,1.38,.68,.85,schwarz)
+   box(0,.77+fort*.33,0,1.44,.14,.9,0x536c63)
+   for(const a of [-1,1])box(a*.49,.4,0,.09,.78,.89,gelb)
+   for(const a of [-1,1]){
+    box(0,.45,a*.44,.32,.082,.04,gruen)
+    box(0,.45,a*.44,.082,.32,.04,gruen)
+   }
+  }
+  box(0,1.82+.05*Math.sin(t*3),0,.34,.34,.34,fort?gruen:gelb,.78)
+  if(fort)box(0,1.51,0,fort*1.44,.09,.14,gruen)
+ }
+ return (s,auge,opt)=>{
+  const h=s.hof,t=h.zeit,ir=h.luft?.waerme
+  for(const m of alles)m.count=0
+  kiste(h,t)
+  kranBild(h,box)
+  for(const b of h.blech83||[]){
+   const x=(b.right+b.left)*.5,z=(b.back+b.front)*.5
+   box(x,.28,z,2.22,.56,2.92,0x25232a)
+   box(x,.68,z,1.96,.38,2.01,0x373539,.08,.08)
+   for(const a of [-1,1]){
+    box(x+a*.96,.42,z,.24,.42,2.52,0x714832,a*.19)
+    box(x+.42,.51,z+a*1.31,1.59,.24,.24,0x5d5757)
+   }
+  }
+  for(const p of h.schweif83||[]){
+   const u=(t-p.ab)/1.5,w=.32+u*.64
+   if(u<0||u>=1||opt.low&&u>.55)continue
+   bau(staub,p.x+u*u,p.y+.5*u,p.z,w,w,w,ir?0xc1c1c1:0xe0d8c6,u,.72)
+  }
+  for(const b of h.einschlaege83||[]){
+   const {x,y,z,r}=b,u=t-b.ab
+   if(u<0||u>25)continue
+   if(b.boden){
+    const a=Math.min(1,(25-u)/3)*r,glut=Math.max(0,1-u/9)
+    bau(scheiben,x,y+.015,z,2.38*a,.023,1.95*a,ir?0x545454:0x58483d,b.ab)
+    bau(scheiben,x,y+.032,z,1.84*a,.025,1.65*a,ir?0x202020+0x010101*Math.floor(211*glut):0x282324,b.ab)
+    if(glut)bau(scheiben,x,y+.049,z,1.28*a*glut,.019,1.01*a*glut,ir?0xfafafa:0xb54725,b.ab)
+   }
+   if(r<1||u>3.6)continue
+   const f=1-u/3.6
+   for(let j=0;j<(opt.low?4:11);j++){
+    const a=j*2.4+b.ab,dx=Math.sin(a),dz=Math.cos(a)
+    const dist=r*(.36+Math.sqrt(u)*.88),v=(1+u*.75)*f*r
+    bau(staub,x+dx*dist+u*.6,y+.48+u*(.6+j%3*.47),z+dz*dist,
+     v,v*1.18,v,ir?0x797979:u<.19?0xffce6f:j%2?0x927965:0x454445,a,u)
+    const dy=u*(3+j%5-5*u)
+    if(dy>0&&!opt.motion)bau(ding,x+r*dx*u*1.95,y+.1+dy,z+r*dz*u*1.95,.17,.31,.15,0x443932,a+u*7,u*9)
+   }
+  }
+  for(const m of alles){
+   m.visible=m.count>0
+   if(m.visible)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+  }
+ }
+}

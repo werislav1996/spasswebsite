@@ -11,7 +11,7 @@ export function bruchbild(k){
  let anzahl=0
  // Alle Metall- und Betonteile teilen denselben Instanzpuffer wie die
  // Bretter. Nur ein geänderter Zustand lädt die Matrizen neu hoch.
- for(const b of werkhof.bruch)if(b.hofBruch){
+ for(const b of werkhof.bruch)if(b.hofBruch&&!b.neu83){
   const {x,z,w,d,h,art}=b,beginn=anzahl
   function teil(u,y,v,l,a,t,c,dreh=0,m=6){
    k.box(x+u,y,z+v,l,a,t,c,m,0,0,dreh);anzahl++

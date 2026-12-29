@@ -217,6 +217,7 @@ export function machineBoxes(s){
  return boxes
 }
 export function obstacle(s,b){
+ if(b.abAusbau&&!(s.hof?.maxHp>=b.abAusbau))return null
  if(b.technikersteg&&!s.sw?.technikersteg)return null
  if(b.kind==='planke142')return s.holz142?.[b.planke142]>=120?null:holzreste53(s,b)
  if(b.kind==='installation142'&&s.installation142?.[b.art]!=null)return null
@@ -302,6 +303,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   if(overlaps(b,x,y,z,r,h)&&(!b.test||b.test(x,y,z,r,h))&&!pass?.(b))return false
  }
  if(s.command&&overlaps(tacticSolid(s),x,y,z,r,h))return false
+ if(s.hof?.last83&&overlaps(s.hof.last83,x,y,z,r,h))return false
  if(s.hof)return !s.hof.wagen.some(v=>v.hp>0&&v.box&&overlaps(v.box,x,y,z,r,h))
  if(s.op||s.schwer142||trainingsplatz(s))return true
  if(z>18&&z<23||z>48&&z<52){
@@ -334,7 +336,11 @@ export function move(s,p,dx,dz,r=.33,canFall=false){
   // In der Kampagne je Achse bis zum Landeboden prüfen. Auch beim
   // Absteigen von einer Ablage muss der ganze Körper am Ziel Platz haben.
   const fuss=canFall&&p===s.p&&s.sw?Math.min(y,p.y):p.y
-  if(s.hof&&p===s.p&&ausserhalbHof(x,z))continue
+  if(s.hof&&p===s.p){
+   if(ausserhalbHof(x,z))continue
+   // Wenn unter dem Spieler gebaut wird, muss er hinauslaufen können.
+   if(s.hof.deckung83?.some(b=>overlaps(b,x,fuss,z,r,h)&&!overlaps(b,p.x,p.y,p.z,r,h)))continue
+  }
   if(!stand(s,x,fuss,z,r,h+(p.y-fuss))||!canFall&&y<p.y-.59)continue
   if(p!==s.p&&s.sw?.seat==='tank'&&eigeneWanne(s,p,x,z,r))continue
   p.x=x;p.z=z
@@ -415,6 +421,9 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  }
  if(s.platten55)for(const b of s.platten55)if(!s.damage[b.damageId]?.level&&!(durchGlas&&b.mat==='glass'))check(b)
  if(s.schwer142)for(const b of s.schwer142.boxen)if(!skipVehicle||skipVehicle!==b.fahrzeug)check(b)
+ if(s.hof?.last83)check(s.hof.last83)
+ if(s.hof?.blech83)for(const b of s.hof.blech83)check(b)
+ if(s.hof?.deckung83)for(const b of s.hof.deckung83)check(b)
  if(s.schaum142)for(const b of s.schaum142)check(b)
  if(s.stege53?.length)for(const a of s.stege53)if(a.bis>s.t)for(const b of a.teile)check(b)
  // Derselbe gedrehte Schild blockiert Geschosse, Sicht und Laufwege.

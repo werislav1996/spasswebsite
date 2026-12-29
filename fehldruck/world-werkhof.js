@@ -1,3 +1,5 @@
+import {festungsbild,festungsteil} from './werkhof-festungsbild83.js'
+import {bezirke,bezirksteil} from './werkhof-bezirke83.js'
 import {unterfuehrung,ringraeume} from './werkhof-hausbild82.js'
 import {bruchbild} from './werkhof-bruchbild81.js'
 import {stellungsbild} from './werkhof-stellungsbild.js'
@@ -122,6 +124,7 @@ export function baueWerkhof(scene){
  const schild=(wort,x,y,z,w,h,a=0,bg=black,fg=paper)=>sign(wort,x,y,z,w,h,a,fg,bg,0,0,54)
  unterfuehrung(k)
  ringraeume(k)
+ bezirke(k)
  box(-92,-.21,104,108,.4,16,0x525960,4)
  flat(55,-.18,kanalZ,190,16,0x315466,4)
  flat(0,-.23,kanalZ+24,305,32,0x736e64,5)
@@ -206,7 +209,7 @@ export function baueWerkhof(scene){
   if(art==='wange'||b.hofHolz||b.hofBruch)continue
   if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
   if(y>=0&&(b.low<.25||y===h/2))shade(x+.28,.015,z+.21,w+.71,d+.59)
-  if(ringteil(k,b))continue
+  if(festungsteil(k,b)||bezirksteil(k,b)||ringteil(k,b))continue
   if(c){
    box(x,y,z,w,h,d,c,6)
    if(art==='geschoss'){
@@ -365,21 +368,20 @@ export function baueWerkhof(scene){
    const z=7+a*4.7
    if(oben){
     sign('↓  TREPPE',-a*3.25,y+.035,z,2.2,.62,a<0?P:0,black,gelb,0,-R)
-    sign('HQ',0,y+.035,7+a*6.67,3.8,1.86,a<0?0:P,white,red,0,-R)
+    sign('HQ',0,y+.035,7+a*5.3,3.8,1.43,a<0?0:P,white,red,0,-R)
     sign(a<0?'WAFFENSHOP':'LUFTLEITUNG',a*7.32,y+.035,5.76,2.9,.62,a*R,white,a<0?gruen:blau,0,-R)
     for(const j of [-1,1]){
      const x=a*3.25+j*1.4
      flat(x,y+.03,7,.12,7.2,gelb,12)
      box(a*8.82,y-.69,7+j*5.83,.36,.84,.34,steel,6)
     }
-    flat(a*9.75,y+.031,7,.1,14.6,gelb,12)
-    flat(0,y+.031,7+a*7.32,19.58,.1,gelb,12)
+    flat(a*8.15,y+.031,7,.1,12.3,gelb,12)
+    flat(0,y+.031,7+a*6.23,16.32,.1,gelb,12)
     schild('HQ   /   KOMMANDO',0,y-.66,7+a*6.18,8.06,.74,a>0?0:P,red)
    }else{
     const titel=['01   ↑','02   ↑','HQ   ↑'][i]
     sign(titel,a*3.25,y+.036,z,2.12,.82,a<0?P:0,white,c,0,-R)
     schild(['EG   /   HALLE','01   /   BRÜCKEN','02   /   FUNK'][i],a*1.958,y+1.65,7,3.47,.68,-a*R,c,i?white:black)
-    box(a*1.27,y+3.45,7,.13,.1,5.25,white,12)
     if(i)box(a*6.15,y+3.45,7,.18,.12,4.5,white,12)
    }
   }
@@ -477,7 +479,7 @@ export function baueWerkhof(scene){
   }
  }
  box(59,20,-119,12,40,10,blau,6)
- const kulisse=umgebung(k),einbauten=stellungsbild(k),bruch=bruchbild(k)
+ const festung=festungsbild(k),kulisse=umgebung(k),einbauten=stellungsbild(k),bruch=bruchbild(k)
  k.finish()
  const modelle=new Map(),spuren=[],achse=new T.Vector3(0,0,1),richtung=new T.Vector3()
  let abwehr
@@ -512,24 +514,29 @@ export function baueWerkhof(scene){
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
   luftbild(s)
-  einbauten(s);bruch(s)
+  einbauten(s);bruch(s);festung(s,opt)
   k.uniforms.luftsicht.value=s.hof.luft?.art==='ac' ? .24 : s.hof.luft ? .64 : 1
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
-  for(const q of modelle.values())q.root.visible=false
+  for(const pool of modelle.values())for(const q of pool){q.root.visible=false;q.belegt=false}
   for(const v of s.hof.wagen){
    if(v.abgerechnet&&s.t-v.aus>=2.5)continue
-   if(!modelle.has(v.typ)){
-    const bild=modell(k,v,{})
+   // Zwei Fahrzeuge desselben Typs brauchen auch im IR-Bild unabhängige
+   // Posen. Die freien Exemplare werden bei späteren Wellen weiterverwendet.
+   if(!modelle.has(v.typ))modelle.set(v.typ,[])
+   const pool=modelle.get(v.typ)
+   let bild=pool.find(q=>!q.belegt)
+   if(!bild){
+    bild=modell(k,v,{})
     bild.ir=waermeWagen(bild.root,fahrzeugMasse(v.kind))
-    modelle.set(v.typ,bild);k.finish()
+    pool.push(bild);k.finish()
    }
-   const bild=modelle.get(v.typ)
+   bild.belegt=true
    bild.update(v,s,opt)
    const sichtbar=bild.root.visible&&!!k.uniforms.infrarot.value
    bild.ir.zeige(v,s,sichtbar&&(!auge||smokeFree(s,auge,v.box)&&gasClear(s,auge,v.box)))
   }
  },dispose(){
-  for(const bild of modelle.values())bild.ir.dispose()
+  for(const pool of modelle.values())for(const bild of pool)bild.ir.dispose()
   root.removeFromParent();scene.background=himmel
   const mats=new Set()
   root.traverse(o=>{if(o.geometry){o.dispose?.();o.geometry.dispose();mats.add(o.material)}})

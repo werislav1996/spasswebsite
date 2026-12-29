@@ -135,6 +135,7 @@ export function impact(s,hit,a,emit,cosmetic=true){
  if(tear){
   const from=roll?damageScale(s,b):1
   const h=s.damage[id]={level,at:s.t,from}
+  if(s.hof&&b.art==='kiste'&&(a.staerke>=2||a.id==='flamer'||a.id==='grenade'||a.load==='brand'))h.brand83=true
   if(kind==='chair')h.slide=gleitweg(s,b)
   if(kind==='can')anrollen(s,b,a.src||{x:b.x+normal.x,z:b.z+normal.z},heavy?5.2:3.8)
   if(kind==='flask')h.level=2

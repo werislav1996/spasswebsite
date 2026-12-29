@@ -109,11 +109,13 @@ function angriff(s){
  for(let x=0;x<12;x+=4)assert(bauen(s,'wache',punkt(x,-6)))
  assert(!bauen(s,'wache',punkt(12,-6)))
  assert(bauen(s,'draht',punkt(12,-6)))
+ // Das Grundlimit von zwölf Posten gilt auch bei der ersten Sicherung.
+ for(const x of [-12,-8,-4,0])assert(bauen(s,'sensor',punkt(x,-11)))
  assert.equal(h.versorgung.bauten.length,bauLimit)
  assert(!bauen(s,'sensor',punkt(16,-6)))
  h.versorgung.bauten[0].rest=3
  h.versorgung.bauten[4].rest=10
- h.versorgung.bauten.at(-1).rest=1.37
+ h.versorgung.bauten[7].rest=1.37
  assert.equal(sichern(s),'gespeichert')
  const q=fortsetzen()
  assert.deepEqual(q.hof.versorgung,h.versorgung)

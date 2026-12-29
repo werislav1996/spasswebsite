@@ -42,6 +42,7 @@ import {flugwarnung} from './swiss-flugabwehr.js'
 import {installUmwelt} from './audio/umwelt.js'
 import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
+import {werkhofKlang} from './audio/werkhof83.js'
 import {stimmen} from './audio/stimmen.js'
 import {floorGain,noiseAt} from './soundscape.js'
 import {wagenKlang} from './gueterzug.js'
@@ -648,6 +649,14 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(Object.hasOwn(werkhofKlang,name)){
+      const a=pos?spatial(pos,32):{volume:1,pan:0,lp:14000}
+      const now=ctx.currentTime
+      for(const [id,ab,rate,vol,dauer=1] of werkhofKlang[name]){
+        sound(id,pos?'effects':'ui',a.volume*vol,pos?5:8,now+ab,rate,a.pan,a.lp,dauer)
+      }
+      return true
+    }
     if(name==='explode'&&detail?.kaliber&&state?.hof?.luft){
       // Gefilterter Ton am Leitstand, auch wenn das Ohr am HQ weit vom
       // Einschlag entfernt ist. Die Minigun teilt sich einen kurzen Hall.

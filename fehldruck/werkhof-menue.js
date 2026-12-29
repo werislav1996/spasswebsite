@@ -1,7 +1,7 @@
 import {stufen,waffenname} from './werkhof-erfolg.js'
 import {bestwelle} from './werkhof.js'
 import {credits,gutschriften} from './werkhof-kasse.js'
-import {sichern,fortsetzen,rekorde,werten} from './werkhof-stand.js'
+import {sichern,fortsetzen,rekorde,werten,spielplatz,platzWaehlen} from './werkhof-stand.js'
 
 const $=id=>document.getElementById(id)
 const titel={abschuss:'Gegner',welle:'Wellenprämien',aufgabe:'Aufträge',verkauf:'Verkäufe',waffe:'Waffenkäufe',
@@ -32,10 +32,27 @@ export function hofMenue(begin,start){
   }else root.textContent='Noch kein Einsatz auf dieser Stufe.'
  }
  for(const taste of tasten)taste.onclick=()=>wählen(taste.dataset.stufe)
- $('hofOptionen').onclick=()=>{wählen(stufe);dlg.showModal();dlg.querySelector('[aria-pressed=true]').focus()}
+ const platz=$('hofPlatz83'),laden=$('hofLaden83')
+ function dateien(){
+  const auswahl=spielplatz()
+  platz.replaceChildren()
+  for(let i=1;i<=3;i++){
+   const h=fortsetzen(i)?.hof
+   platz.add(new Option(i+' · '+(h?stufen[h.stufe]+' · Welle '+h.welle+' · '+credits(h.geld):'Frei'),i))
+  }
+  platz.value=String(auswahl);platz.onchange()
+ }
+ platz.onchange=()=>{laden.disabled=!fortsetzen(+platz.value)}
+ laden.onclick=()=>{
+  const n=+platz.value,s=fortsetzen(n)
+  if(!s)return
+  platzWaehlen(n);dlg.close();begin(s)
+ }
+ $('hofOptionen').onclick=()=>{wählen(stufe);dateien();dlg.showModal();dlg.querySelector('[aria-pressed=true]').focus()}
  $('hofPlanZu').onclick=()=>dlg.close()
  $('hofLos').onclick=()=>{
   dlg.close()
+  platzWaehlen(+platz.value)
   start({stufe,tempo:$('hofTempo').checked,ohneHeilung:$('hofOhne').checked})
  }
  function aktuell(){
@@ -62,8 +79,9 @@ export function hofMenue(begin,start){
   // die automatische Reparatur nach Wellenende gehören zum Pausenstand.
   const anzahl=h.versorgung.bauten?.length||0
   if(zuletzt?.h===h&&zuletzt.nr===h.konto.nr&&zuletzt.ziel===h.sparziel&&
-   zuletzt.anzahl===anzahl&&zuletzt.hp===h.hp&&zuletzt.schwarz===h.schwarz&&zuletzt.radiusAus===h.radiusAus)return
-  zuletzt={h,nr:h.konto.nr,ziel:h.sparziel,anzahl,hp:h.hp,schwarz:h.schwarz,radiusAus:h.radiusAus}
+   zuletzt.schrott===h.schrott83&&zuletzt.ost===h.kranOst83&&zuletzt.bauNr===h.bauNr&&zuletzt.monitor===h.monitor83&&zuletzt.wieder===h.wieder83&&
+   zuletzt.aussen===h.aussen83&&zuletzt.anzahl===anzahl&&zuletzt.hp===h.hp&&zuletzt.schwarz===h.schwarz&&zuletzt.radiusAus===h.radiusAus)return
+  zuletzt={h,schrott:h.schrott83,ost:h.kranOst83,bauNr:h.bauNr,monitor:h.monitor83,wieder:h.wieder83,aussen:h.aussen83,nr:h.konto.nr,ziel:h.sparziel,anzahl,hp:h.hp,schwarz:h.schwarz,radiusAus:h.radiusAus}
   const v=sichern(s)
   h.standHinweis=!v?'Speichern fehlgeschlagen':v==='nur Sitzung'?'Spielstand nur in dieser Sitzung':''
  }
@@ -82,6 +100,7 @@ export function hofMenue(begin,start){
   zeile(root,'Startguthaben',credits(1000))
   for(const [art,n] of Object.entries(k.summen))if(n)zeile(root,titel[art],(gutschriften.includes(art)?'+':'−')+credits(n))
   zeile(root,'Guthaben',credits(h.geld))
+  zeile(root,'Aussenaufträge',h.auftraege83||0)
   zeile(root,'Fahrzeuge / Bosse',b.fahrzeuge+' / '+b.bosse)
   for(const [id,n] of Object.entries(b.waffen).sort((a,b)=>b[1]-a[1]))zeile(root,waffenname(id),String(n))
   zuletzt=null

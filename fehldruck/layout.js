@@ -125,7 +125,7 @@ export function floorAt(x,z,y=0,s) {
 }
 function unterbau53(x,z,y,s) {
   if(s?.schwer142)return x>=0&&x<=104&&z>=0&&z<=170?0:-50
-  if(s?.hof)return hofBoden(x,z,y)
+  if(s?.hof)return hofBoden(x,z,y,s.damage)
   if(s?.sw)return untergrund(karte(s.op),x,z,y,false,s)
   if(s?.op){
     const map=editions[s.op];

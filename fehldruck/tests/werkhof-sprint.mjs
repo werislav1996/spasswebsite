@@ -66,3 +66,24 @@ for(let k=0;k<240;k++){
  }
 }
 console.log('OK · Sprint 30/60/120 Hz', {bilder,abstand,abweichung,tief})
+
+// Auch ohne festen Boden behalten die beiden Beinketten ihre Längen.
+for(const seil of [true,false]){
+ e.hang83={seil,start:s.t}
+ e.y=8;e.yaw=0;e.walk=0
+ delete e.gang
+ for(let i=0;i<35;i++){
+  s.t+=1/60;modell.update(s,1/60,{})
+  assert(!rig.shadow?.visible&&!rig.weapon.visible)
+  rig.root.updateMatrixWorld(true)
+  for(const j of rig.limbs){
+   const knie=punkt(j.knee),hüfte=punkt(j.leg),knöchel=punkt(j.fuss)
+   assert(Math.abs(hüfte.distanceTo(knie)-.39)<1e-6)
+   assert(Math.abs(knöchel.distanceTo(knie)-.35)<1e-6)
+   assert(knie.z<hüfte.z&&knie.y>knöchel.y)
+   if(!seil)assert(punkt(j.wrist).y>e.y+1.53)
+  }
+ }
+ delete e.hang83
+}
+console.log('Abseilen und Fallschirm · Hände, Knie, Knöchel und Schatten geprüft')

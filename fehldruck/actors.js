@@ -1111,6 +1111,29 @@ function pose(r,e,t,drop,patient,ende,turn=0,s=null,optionen={}){
  hilfepose(r,e,s,t,optionen,reach)
  bindenFarbe52(r,e,t,optionen)
  if(gang)gehpose(r,e,gang)
+ if(e.hang83&&e.hp>0&&!e.hang83.fall){
+  // In der Luft hängen die Beine am Gurt. Kein Standbein und kein
+  // Bodenschatten auf der Höhe des Schirms. Vor dem Aufsetzen strecken.
+  const seil=e.hang83.seil,u=smooth(e.y/1.2)
+  const pendel=optionen.motion?0:Math.sin((t-e.hang83.start)*3.5)
+  weapon.visible=false
+  if(r.shadow)r.shadow.visible=false
+  body.rotation.set(-.18*u,0,.056*pendel*u)
+  head.rotation.x+=.41*u
+  for(const j of limbs){
+   const {side,leg,knee,fuss}=j
+   const schritt=side*pendel*.16*u
+   leg.rotation.set(-.12-(seil?.92:.55)*u+schritt,0,side*(.08+.12*u))
+   knee.rotation.set(.21+(seil?1.04:.64)*u-schritt,0,0)
+   fuss.rotation.set(-.09-.12*u,0,0)
+   if(seil)reach(r,j,e.x+.14,e.y+(side<0?1.03:1.76),e.z,1)
+   else reach(r,j,side*.34,.91+.07*pendel*side,.16,1,false)
+  }
+ }else if(e.hilfe83&&e.hp>0&&!e.burn){
+  const u=Math.sin(Math.PI*clamp((e.hilfe83.bis-t)/1.1))
+  weapon.visible=false;body.rotation.x+=.27*u;head.rotation.x+=.2*u
+  for(const j of limbs)reach(r,j,.17*j.side,.26+u*.07*j.side,.45,u,false)
+ }
 }
 function cat(scene,images){
  const root=joint(scene),head=joint(root,0,.38,.296),tail=joint(root,0,.28,-.308),paws=[]

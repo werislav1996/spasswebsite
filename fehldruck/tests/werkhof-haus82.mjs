@@ -25,7 +25,7 @@ assert.equal(s.p.y,hqHoehe)
 assert(stand(s,s.p.x,s.p.y,s.p.z,.46))
 assert.equal(station(s)?.key,'schrank')
 for(const b of werkhof.solids){
- if(b.y+b.h/2>hqHoehe+.0001)assert(Math.abs(b.x)<10.5&&Math.abs(b.z-7)<8.5,JSON.stringify(b))
+ if(b.y+b.h/2>hqHoehe+.0001)assert(Math.abs(b.x)<13&&Math.abs(b.z-7)<11,JSON.stringify(b))
 }
 for(const p of plaetze)assert(stand(s,p.x,p.y,p.z,.46),JSON.stringify(p))
 for(const [x,z,key] of [[-4.98,4,'schrank'],[5.33,4,'pult'],[0,6.5,'reparatur']]){
@@ -51,12 +51,12 @@ for(const a of [-1,1]){
 strecke([[-9,-.2],[9,-.2],[9,14.2],[-9,14.2],[-9,-.2]].map(([x,z])=>[x,z,hqHoehe]))
 for(const dx of [-1,0,1])for(const dz of [-1,0,1]){
  if(!dx&&!dz)continue
- const p={x:9.78*dx,z:7+7.78*dz,y:hqHoehe}
- const d=dx?(dz>0&&dx<0?27:22):35
+ const p={x:12.38*dx,z:7+10.38*dz,y:hqHoehe}
+ const d=dx?27:35
  const q=dz?{x:dx*d,z:7+dz*d,y:1.6}:dx<0?{x:-25,z:7,y:7.9}:{x:28,z:7,y:9.7}
  assert(clear(s,{...p,y:p.y+1.64},q),JSON.stringify({p,q}))
  move(s,p,dx*2,dz*2,.32,true)
- assert(Math.abs(p.x)<10.4&&Math.abs(p.z-7)<8.4,JSON.stringify(p))
+ assert(Math.abs(p.x)<13&&Math.abs(p.z-7)<11,JSON.stringify(p))
 }
 // Zwei voneinander getrennte Wege durch die Wagen und über ihre Dächer.
 for(const x of [-76,-97])strecke([[x-3,-72],[x,-72],[x+3,-72]])

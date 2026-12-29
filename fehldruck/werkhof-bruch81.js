@@ -6,6 +6,10 @@ export function bruchbau(solids,teil){
   Object.assign(b,{kind:'sglass',damageId:'hof-glas-'+b.x+'_'+b.z,farbe:0x92c4d5})
   teile.push(b)
  }
+ for(const b of solids)if(b.neu83){
+  Object.assign(b,{hofBruch:true,damageId:'hof-'+b.art+'-'+b.x+'_'+b.z+'_'+Math.round(100*b.y)})
+  teile.push(b)
+ }
  // Die vier Hofleuchten, zwei Schaltkästen und Betonriegel waren
  // schon vor dem Umbau Deckung. Alle Fahrgassen bleiben gleich breit.
  for(const b of solids){

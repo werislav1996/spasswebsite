@@ -1,5 +1,6 @@
-import {hqHoehe,hqEtagen,hausbau,unterbau,ringbau,tunnelboden} from './werkhof-haus82.js'
+import {hqHoehe,hqEtagen,hausbau,unterbau,ringbau,tunnelboden,imKeller} from './werkhof-haus82.js'
 export {hqHoehe,hqEtagen,hqAufstieg} from './werkhof-haus82.js'
+import {ausstattung} from './werkhof-festung83.js'
 import {bruchbau} from './werkhof-bruch81.js'
 // Werkhof West. Norden ist -Z, alle Bauteile in Metern. Dieselben Quader
 // verwenden die Zeicheninstanzen, die Laufwege, die Sicht- und Flugstrahlen.
@@ -72,14 +73,14 @@ for(const x of [-23,11,68])wand(x,65.4,17,.48,1.35)
 
 // 07 · Zwei Güterzüge mit offenen Übergängen, freie mittlere Fahrzeugspur.
 for(const z of [-89,-72])for(const x of [-97,-76,-41,-24,30,48,92])
- if(z!==-72||x!==-97&&x!==-76)teil('gueterwagen',x,z,15,3.4,3.68,0,'metal')
+ if(z!==-72||x!==-97&&x!==-76&&x!==30)teil('gueterwagen',x,z,15,3.4,3.68,0,'metal')
 for(const x of [-63,11,68,108])for(const z of [-87,-73])teil('prellbock',x,z,3,1.5,1.17,0,'metal')
 for(const x of [-109,-52,20,78])teil('mast',x,-68,.48,.48,7.25,0,'metal')
 
 // 08 · Werkstatt mit zwei durchgehenden Busspuren. Das Dach trägt
 // einen Beobachtungsposten und bleibt von zwei Seiten zugänglich.
 for(const z of [-44,-30,-5,6,35,48])for(const x of [-106,-94])
- teil('linienbus',x,z,10.5,3.4,3.26,0,'metal')
+ if(z!==-30)teil('linienbus',x,z,10.5,3.4,3.26,0,'metal')
 for(const x of [-110,-98,-86])for(const z of [-50,-35,-24])teil('tor',x,z,.68,.68,5.12,0,'metal')
 for(const z of [-50,-24])wand(-98,z,23.8,.38,5)
 dach('depot',-98,-37,26,28,5)
@@ -94,7 +95,7 @@ for(const z of [-47,-31,-3,9,36,52])for(const x of [89,102,110]){
 }
 for(const x of [83,96,111])for(const z of [33,39])teil('tor',x,z,.57,.57,4.26,0,'metal')
 dach('schaltsteg',97,36,30,8,4)
-for(const x of [82,96,110])for(const z of [-57,-23,61])teil('kasten',x,z,4,1.6,1.93,0,'metal')
+for(const x of [82,96,110])for(const z of [-23,61])teil('kasten',x,z,4,1.6,1.93,0,'metal')
 
 // 10 · Die Kanalwache ist über eine gedeckte Verladerampe mit dem
 // Kai verbunden. Zwischen den Ladungen bleibt eine freie Uferpromenade.
@@ -281,6 +282,7 @@ export const aussenposten={
 }
 unterbau({teil,ramps,rails})
 ringbau({teil,dach,ramps,rails})
+ausstattung({teil,dach,ramps,rails})
 const dachplatten=solids.filter(q=>q.floor&&q.y>0).sort((a,b)=>(b.y+b.h/2)-(a.y+a.h/2))
 ramps.push([-102,-99,-64,-51,'z',0,depot,32],[-85,-72,-39,-36,'x',depot,0,32],
  [83,86,22,32,'z',0,steg,26],[108,111,40,50,'z',steg,0,26],
@@ -349,7 +351,7 @@ for(const t of ramps){
   for(let z=Math.floor(a/16);z<=Math.floor(b/16);z++)
    (treppenFelder[feld(x,z)]??=[]).push(t)
 }
-export function hofBoden(x,z,y){
+export function hofBoden(x,z,y,damage){
  if(Math.abs(x)>randX+10||Math.abs(z)>randZ+17)return -50
  // Unter der auskragenden Plattform enden zwei Podeste und zwei
  // Brücken. Zuerst die höchste erreichbare, geschlossene Platte suchen.
@@ -357,10 +359,13 @@ export function hofBoden(x,z,y){
  if(y>=3.43){
   for(const q of dachplatten){
    const h=q.y+q.h/2
-   if(y>=h-.57&&Math.abs(x-q.x)<=q.w/2&&Math.abs(z-q.z)<=q.d/2){boden=h;break}
+   if(y>=h-.57&&!(q.damageId&&damage?.[q.damageId]?.level)&&Math.abs(x-q.x)<=q.w/2&&Math.abs(z-q.z)<=q.d/2){boden=h;break}
   }
   if(!boden&&x>=galerietreppe&&x<=36&&z>=-10&&z<=-5)boden=4
- }else if(y<-.57&&x>=65&&x<=69&&z>=-34&&z<=2)boden=tunnelboden
+ }else if(y<-.57){
+  if(imKeller(x,z))boden=tunnelboden
+  else if(x>=-106&&x<=-103&&z>=-38.5&&z<=-35.5)boden=-1.25
+ }
  const treppen=treppenFelder[feld(Math.floor(x/16),Math.floor(z/16))]
  // In gestapelten Fluchten kann derselbe Grundriss drei Stufenhöhen
  // haben. Die höchste erreichbare Stufe muss über der Platte liegen.

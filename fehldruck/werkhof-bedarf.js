@@ -3,6 +3,7 @@ import {capacity,config} from './ausruestung.js'
 import {loadTypes,loadName,effectOf,addReserve,reserveOf,validAmmo} from './munition.js'
 import {buche,credits} from './werkhof-kasse.js'
 import {station,grundpreis} from './werkhof-handel.js'
+import {hqStufe,stufen83,platzLimit,preisAlle,alleAuffüllen} from './werkhof-basis82.js'
 import {posten,ladungen} from './werkhof-schutz.js'
 
 export const bereiche={munition:'Munition',medizin:'Medizin',schutz:'Schutz',sprengmittel:'Sprengmittel',
@@ -88,7 +89,7 @@ function sortiment(s,art,seite){
  }
  if(art==='abwehr'&&q){
   const fehlt=60-q.schuss,halt=Math.floor(q.halt)
-  text='Bauen auf der Karte · Sperre '+halt+' / 120 · Geschütz '+q.schuss+' / 60'
+  text='L · Bauen   /   Sperre '+halt+' / 120 · MG '+q.schuss+' / 60'
   artikel('sperre',halt?'Sperre reparieren':'Barrikade',Math.ceil((120-q.halt)*1.5),'+'+(120-halt)+' Halt',
    'Stoppt Fusstrupps an der Tür. Für einen Angreifer hält die Sperre fünf Sekunden. Du kannst passieren.',
    q.halt===120&&'Sperre intakt',()=>()=>{q.halt=120},true)
@@ -96,15 +97,25 @@ function sortiment(s,art,seite){
    q.geschütz&&'Installiert',()=>()=>{q.geschütz=true;q.schuss=60},true)
   artikel('gurt','Geschützgurt',4*fehlt,'+'+fehlt+' Schuss','Füllt den Steinwächter am gewählten Eingang auf.',
    !q.geschütz?'Kein Geschütz':!fehlt?'Gurt voll':'',()=>()=>{q.schuss=60},true)
+  const service=preisAlle(v)
+  artikel('alle','Alle Posten versorgen',service,'Alle Etagen','Füllt alle mobilen Posten und Türgeschütze auf. Repariert auch zerstörte mobile Deckungen.',
+   !service&&'Alle versorgt',()=>()=>alleAuffüllen(h),true)
  }
  if(art==='ausbau'){
-  text='Funkaggregat · '+h.hp+' / '+h.maxHp+' HQ'
+  const stufe=hqStufe(h)
+  text='Stufe '+stufe+' · '+stufen83[stufe-1].name+' · '+h.hp+' / '+h.maxHp+' HQ'
+  const nächste=stufen83[stufe]
+  if(nächste){
+   const plus=nächste.hp-h.maxHp,preis=nächste.preis-(h.maxHp===1150?500:0)
+   artikel('stufe','Stufe '+(stufe+1)+' · '+nächste.name,preis,'+'+plus+' HQ · '+(platzLimit(h)+2)+' Posten',
+    nächste.info+' Das Maximum steigt auf '+nächste.hp+' HQ.',false,()=>()=>{h.maxHp=nächste.hp;h.hp+=plus},true)
+  }
   artikel('wartung','Reparaturautomat',720,'+60 HQ pro Welle','Stellt zu Beginn jeder neuen Baupause bis zu 60 Punkte am HQ-Kern wieder her.',
    v.wartung!==undefined&&'Installiert',()=>()=>{v.wartung=h.fertig},true)
   artikel('gehäuse','Verstärktes Gehäuse',620,'−30 Schaden','Senkt den Schaden pro gegnerischer Sabotage von 85 auf 55.',
    v.panzer&&'Installiert',()=>()=>{v.panzer=true},true)
-  artikel('ausbau','Zusatzrahmen',500,'+150 HQ','Verstärkt das Aggregat um 150 Punkte und erhöht sein Maximum. Zwei Ausbaustufen bis 1’300 HQ.',
-   h.maxHp>=1300&&'Voll ausgebaut',()=>()=>{h.maxHp+=150;h.hp+=150},true)
+  if(stufe===1)artikel('ausbau','Zusatzrahmen',500,'+150 HQ','Teilzahlung für Stufe 2. Zwei Zusatzrahmen ergeben den gesicherten Stützpunkt.',
+   false,()=>()=>{h.maxHp+=150;h.hp+=150},true)
  }
  if(art==='luft'){
   const f=h.systeme.ac?.flugschutz,n=8-(f?.vorrat??8)
@@ -130,7 +141,7 @@ export function bedarfKaufen(s,art,key,seite='Nord'){
  const a=sortiment(s,art,seite).liste.find(e=>e.key===key)
  if(!a||a.sperre||!(a.preis>0))return false
  const abschliessen=a.plan()
- if(!abschliessen||!buche(h,-a.preis,a.name+(art==='abwehr'?' · '+seite:''),art,a.id))return false
+ if(!abschliessen||!buche(h,-a.preis,a.name+(art==='abwehr'&&key!=='alle'?' · '+seite:''),art,a.id))return false
  abschliessen()
  h.kasse=h.zeit+.42
  return true

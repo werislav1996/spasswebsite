@@ -1,3 +1,4 @@
+import {flugspur83,spur83} from './werkhof-effekte83.js'
 import {blastDamage} from './environment.js'
 import {flugtempo,kamerarauch} from './swiss-adlerauge-drohnen.js'
 import {bordmeldung,bordwirkung} from './swiss-trefferbild.js'
@@ -27,7 +28,7 @@ export const hofLadung={
 export function system(art,t){
  const ac=art==='ac'
  // Auch aus dem südlichen Orbit liegt die erste Marke vor dem HQ-Dach.
- const a={art,kind:art,x:0,y:0,z:ac?-17:-10,waerme:ac,schuss:0,zoom:false,state:'fahrt',wahl:0,stoerung:0}
+ const a={art,kind:art,x:0,y:0,z:ac?-21:-10,waerme:ac,schuss:0,zoom:false,state:'fahrt',wahl:0,stoerung:0}
  if(ac){
   anlegen(a);a.pull=0;a.optik=orbit(t);a.flugschutz=schutzStart()
  }else ausrichten(a,t)
@@ -104,6 +105,7 @@ function einschlag(s,hit,q,emit){
  const {at,body,victim}=hit,h=s.hof,hofWaffe=q.predator?'predator':'ac_'+q.waffe
  if(q.predator&&victim&&!fussgegner(s,victim))return 'Person geschützt'
  const src=add(at,q.v,-.13)
+ spur83(h,q,hit)
  if(q.radius){
   const klein=q.id==='gatling',ball=q.radius*.47,kaliber=q.predator?'predator':q.waffe
   sound(emit,'explode',at,{klasse:klein?1:3,ball,kaliber})
@@ -205,7 +207,7 @@ function weiter(s,q,dt,emit){
  const hit=aimHit(s,q.pos,q.v,dauer*q.speed,spuren.get(q))
  const verloren=q.predator&&kamerarauch(s,q.pos,hit.at)
  q.pos=hit.at
- if(q.predator)q.ort=q.pos
+ if(q.predator){q.ort=q.pos;flugspur83(h,q)}
  q.rest=Math.max(0,q.rest-hit.d)
  if(!verloren&&!hit.body&&!hit.victim&&q.rest>1e-8){
   vormerken(s,q)

@@ -1,3 +1,5 @@
+import {bauHinweis83} from './werkhof-ego83.js'
+import {aussenZiel,inReichweite} from './werkhof-aussen83.js'
 import {predatorAnzeige} from './swiss-adlerauge-anzeige.js'
 import {bordRahmen,bordRadius,bordVisier,bordInfo} from './swiss-fernstand.js'
 import {treffersignal} from './swiss-trefferbild.js'
@@ -35,9 +37,9 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
  const schrank=waffenschrank($('sortiment'),state,kauf,schliessen)
  const instrumente=hofAnzeige80(state,controls,emit,karte)
  const bedarf=versorgung($('hofBedarf'),state,emit)
- let nachschub=false,nr=0,ton=0
+ let nachschub=false,nr=0,ton=0,ausbau
  function start(s){
-  nr=s.hof.konto.nr;ton=0
+  nr=s.hof.konto.nr;ton=0;ausbau=s.hof.maxHp
   schrank.start();instrumente.start(s);anzeigen(s)
  }
  function ende(){schliessen(false);instrumente.ende()}
@@ -82,6 +84,8 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(key==='pult'){
    $('hofSchwarz').checked=!!h.schwarz
    $('hofRadius').checked=!h.radiusAus
+   $('hofKamera83').checked=!!h.monitor83
+   $('hofWieder83').checked=!!h.wieder83
   }
   $('hofReparatur').hidden=key!=='reparatur'
   shop.classList.toggle('waffenbank',key==='schrank')
@@ -99,6 +103,8 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(k==='reparatur'){text('quittung','Aggregat instand gesetzt');anzeigen(s)}
   return true
  }
+ $('hofKamera83').onchange=e=>{state().hof.monitor83=e.target.checked}
+ $('hofWieder83').onchange=e=>{state().hof.wieder83=e.target.checked}
  $('hofSchwarz').onchange=e=>{state().hof.schwarz=e.target.checked}
  $('hofRadius').onchange=e=>{state().hof.radiusAus=!e.target.checked}
  $('hofReparatur').onclick=()=>kauf('reparatur')
@@ -115,6 +121,11 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   const h=s.hof,a=h.luft,kampf=h.phase==='welle'
   if(shop.open&&!h.shop)schliessen()
   instrumente.anzeigen(s);kassenton(h)
+  $('game').classList.toggle('hofBaut83',!!(h.ego83||h.mg83))
+  if(h.maxHp!==ausbau){
+   emit({type:'sound',name:'hofAusbau'})
+   ausbau=h.maxHp
+  }
   $('game').classList.toggle('hofLuft',!!a)
   const sensor=a?.art==='predator'
   $('game').classList.toggle('hofPredator',sensor)
@@ -154,7 +165,25 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
 }
 export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  const u=s.hof,a=u.luft,x=w/2,y=h/2,hell='#a9ffed',gelb='#ffd070'
+ if(u.marke83){
+  const m=u.marke83,t=project({...m,y:.9})
+  if(t.visible)text('◎ '+Math.round(dist(s.p,m))+' m',t.x,t.y,15,hell)
+ }
  if(!a){
+  const bau=bauHinweis83(s)
+  if(bau&&!u.shop)text(bau,x,h*.69,mobile?13:17,u.ego83?.sperre?'#ffac86':gelb,0,w*.78)
+  if(u.mg83||u.ego83){
+   c.save();c.strokeStyle=hell;c.lineWidth=2
+   c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.moveTo(x-3,y);c.lineTo(x+3,y);c.moveTo(x,y-3);c.lineTo(x,y+3);c.stroke();c.restore()
+   return
+  }
+  const q=aussenZiel(u)
+  if(q&&!u.shop&&s.w.aim<.5){
+   if(inReichweite(s,q)){
+    const v=u.bergung83
+    if(v)text('Sichern · '+Math.floor(clamp((u.zeit-v.start)/1.6)*100)+' %',x,h*.63,17,gelb)
+   }else marker({...q,y:q.y+2},true,q.ort+' · '+Math.round(dist(q,s.p))+' m')
+  }
   if(dist(s.p,aggregat)>10||s.p.y<hqHoehe-1)marker({...aggregat,y:hqHoehe+2.65},true,'HQ ↑')
   if(!u.shop&&s.p.y>hqHoehe-.5&&s.w.aim<.35&&dist(s.p,aggregat)<10)for(const [k,q] of Object.entries(stationen)){
    if(k==='reparatur'&&u.hp>=u.maxHp||dist(s.p,q)<2.6)continue
@@ -174,10 +203,9 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  const b=blick(u)
  c.save()
  c.textAlign='center';c.textBaseline='middle'
- // Bodenprojektion in Weltmetern. Eine Wand kann einen Teil des
- // Kreises abschirmen. Die Flugkamera hat ein eigenes Zielfadenkreuz.
- if(!a.flug&&!u.radiusAus&&u.stoerung<=u.zeit){
-  const {radius}=hofLadung[a.waffe||'predator']
+ // Nur die Predator-Übersicht zeigt die optionale Bodenprojektion.
+ if(a.art==='predator'&&!a.flug&&!u.radiusAus&&u.stoerung<=u.zeit){
+  const {radius}=hofLadung.predator
   c.save()
   c.strokeStyle='#ffd77bad';c.lineWidth=klein?1:1.6;c.setLineDash([5,5]);c.beginPath()
   for(let j=0;j<=48;j++){
@@ -229,9 +257,18 @@ function gegnerzeichen(s,c,h,project,klein){
    for(let j=0;j<4;j++){
     c.moveTo(-2*r,-r);c.lineTo(-2*r,-2*r);c.lineTo(-r,-2*r);c.rotate(Math.PI/2)
    }
+  }else if(e.typ==='boss'){
+   c.moveTo(-2*r,-1.75*r);c.lineTo(-r,0);c.lineTo(r,0);c.lineTo(2*r,-1.75*r)
+   c.lineTo(.7*r,-r);c.lineTo(0,-2.4*r);c.lineTo(-.7*r,-r);c.closePath()
   }else{c.moveTo(-r,-r*.7);c.lineTo(0,r*.55);c.lineTo(r,-r*.7)}
   c.strokeStyle='#091416eb';c.lineWidth=4;c.stroke()
-  c.strokeStyle='#ff8068';c.lineWidth=2;c.stroke();c.restore()
+  c.strokeStyle=e.typ==='boss'||e.markiert83>u.zeit?'#ffd070':'#ff8068';c.lineWidth=2;c.stroke()
+  if(!klein&&(e.typ==='boss'||wagen)){
+   c.font='bold 13px monospace';c.fillStyle=c.strokeStyle;c.strokeStyle='#091416';c.lineWidth=3
+   const t=e.typ==='boss'?'BOSS':e.typ.toUpperCase()
+   c.strokeText(t,0,-18);c.fillText(t,0,-18)
+  }
+  c.restore()
  }
  c.restore()
 }

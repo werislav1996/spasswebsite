@@ -1,0 +1,51 @@
+// Aus denselben PCM-Daten wie der Mixer kurze Monosignale summieren.
+// Prüft die Quellnamen, die Abspielgeschwindigkeit und die Hüllkurven
+// auch für Signale, die im ersten Gefecht noch nicht auftreten.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {werkhofKlang} from '../audio/werkhof83.js'
+import {werk} from '../audio/werk.js'
+import {handgriffe} from '../audio/handgriffe.js'
+import {installNight} from '../audio/nachtsatz.js'
+import {installArsenal} from '../arsenalklang.js'
+
+const clips=new Map(),hz=32000
+const ctx={createBuffer(_,size,sampleRate){
+ const v=new Float32Array(size)
+ return {sampleRate,getChannelData:()=>v}
+}}
+for(const install of [handgriffe,installNight,installArsenal])install(ctx,clips)
+const wav=readFileSync(new URL('../audio/werk.wav',import.meta.url))
+const start=wav.indexOf('data')+8
+assert(start>=44)
+assert.equal(wav.readUInt32LE(24),hz)
+assert.equal(wav.readUInt16LE(34),16)
+const ausgabe=new Map()
+for(const [name,teile] of Object.entries(werkhofKlang)){
+ const mix=new Float32Array(hz*4)
+ for(const [id,ab,rate,pegel,anteil=1] of teile){
+  if(!clips.has(id)){
+   assert(werk[id],id)
+   const [pos,n]=werk[id],b=ctx.createBuffer(1,n,hz),v=b.getChannelData(0)
+   for(let j=0;j<n;j++)v[j]=wav.readInt16LE(start+2*(pos+j))/32768
+   clips.set(id,b)
+  }
+  const b=clips.get(id),v=b.getChannelData(0)
+  assert(rate>0&&pegel>0&&anteil>0&&anteil<=1&&ab>=0)
+  const k=b.sampleRate/hz*rate,abSample=Math.round(ab*hz)
+  const n=Math.ceil(v.length*anteil/k)
+  assert(Number.isFinite(n)&&abSample+n<=mix.length,name+' · '+id)
+  let energie=0
+  for(let j=0;j<n;j++){
+   const a=v[Math.floor(j*k)]*pegel
+   mix[abSample+j]+=a
+   energie+=a*a
+  }
+  assert(energie>.001,name+' · '+id)
+ }
+ assert(mix.every(Number.isFinite)&&mix.some(x=>Math.abs(x)>.01),name)
+ for(const [alt,spur] of ausgabe)assert(!spur.every((v,i)=>v===mix[i]),alt+' = '+name)
+ ausgabe.set(name,mix)
+}
+assert.equal(ausgabe.size,15)
+console.log('Werkhof 8.3 ·',ausgabe.size,'verschiedene Signale mit allen Tonquellen geprüft')

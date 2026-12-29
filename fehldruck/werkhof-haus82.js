@@ -2,6 +2,7 @@
 // Treppen wechseln über die Podeste die Seite und münden aufs freie Deck.
 export const hqEtagen=[0,4.26,8.26,12.26]
 export const hqHoehe=hqEtagen.at(-1)
+export const dachX=13,dachZ=11
 export function hqAufstieg(seite){
  const weg=[]
  let a=seite==='West'||seite===-1?-1:1
@@ -15,15 +16,17 @@ export function hqAufstieg(seite){
 // Platte aus fünf Teilen. Durch die zwei echten Aussparungen passen auch
 // grosse Gegner. Der massive Schacht trennt den Mittelgang vom Treppenlauf.
 export function hausbau({teil,dach,ramps,rails}){
- function platte(l,r,a,b,y){
-  const q=dach('geschoss',(l+r)/2,(a+b)/2,r-l,b-a,y-.26)
+ function platte(l,r,a,b,y,rost=false){
+  const q=dach(rost?'gitter':'geschoss',(l+r)/2,(a+b)/2,r-l,b-a,y-.26)
   q.floor=true
+  // Laufroste tragen Körper, die grossen Sehfelder lassen Schüsse durch.
+  if(rost)q.nurKoerper=true
  }
  for(let i=1;i<hqEtagen.length;i++){
   const y=hqEtagen[i],unten=hqEtagen[i-1],oben=y===hqHoehe
-  const rand=oben?10.4:8.3
-  platte(-rand,rand,oben?-1.4:.7,3.5,y)
-  platte(-rand,rand,10.5,oben?15.4:13.3,y)
+  const rand=8.3
+  platte(-rand,rand,.7,3.5,y)
+  platte(-rand,rand,10.5,13.3,y)
   platte(-2.05,2.05,3.5,10.5,y)
   for(const a of [-1,1]){
    const x=3.25*a
@@ -38,10 +41,19 @@ export function hausbau({teil,dach,ramps,rails}){
     // Rückwärtsschritt im Feuerkampf mit einem Querholm gesichert.
     const z=7+a*3.5
     rails.push([x-1.2,z,x+1.2,z,y],[x-1.2,3.5,x-1.2,10.5,y],[x+1.2,3.5,x+1.2,10.5,y])
-    rails.push([a*rand,-1.4,a*rand,15.4,y],[-rand,7+a*8.4,rand,7+a*8.4,y])
+    // Die vier massiven Ausleger nehmen die Geschützstellungen auf.
+    // Dazwischen gibt es begehbare Sichtfelder direkt vor den Fassaden.
+    const randZ=7+a*dachZ,randX=a*dachX
+    rails.push([randX,-4,randX,18,y],[-13,randZ,13,randZ,y])
+    platte(a<0?-13:8.3,a<0?-8.3:13,-1.55,15.55,y,true)
+    platte(-4,4,a<0?-4:13.3,a<0?.7:18,y,true)
     for(const j of [-1,1]){
-     teil('bruestung',a*10.23,7+j*4.6,.27,3.8,.78,y,'metal')
-     teil('bruestung',a*5.4,7+j*8.23,4,.27,.78,y,'metal')
+     platte(j<0?-8.3:4,j<0?-4:8.3,a<0?-4:13.3,a<0?.7:18,y)
+     platte(j<0?-13:8.3,j<0?-8.3:13,a<0?-4:15.55,a<0?-1.55:18,y)
+    }
+    for(const j of [-1,1]){
+     teil('bruestung',a*12.83,7+j*6.5,.27,3.8,.78,y,'metal')
+     teil('bruestung',a*7.4,7+j*10.83,4,.27,.78,y,'metal')
     }
     continue
    }
@@ -74,8 +86,9 @@ export function hausbau({teil,dach,ramps,rails}){
 // durchbrechen den durchgehenden Boden für Projektile und Sichtstrahlen.
 export const tunnelboden=-3.2
 export const unterquerung=[[67,-43.5],[67,-33,tunnelboden],[67,1,tunnelboden],[67,11.5]]
-export const fahrbahnflaechen=(l,r,a,b)=>[[l,65,a,b],[69,r,a,b],[65,69,a,-42],[65,69,10,b]]
-export const schachtOffen=(x,z)=>x>65&&x<69&&(z>-42&&z<-34||z>2&&z<10)
+export const fahrbahnflaechen=(l,r,a,b)=>[[l,-109,a,b],[-109,-100,a,-38.5],[-109,-100,-35.5,b],[-100,25,a,b],[25,33,a,-21],[25,33,-17,b],[33,65,a,b],[69,r,a,b],[65,69,a,-42],[65,69,10,b]]
+export const schachtOffen=(x,z)=>x>-109&&x< -100&&z>-38.5&&z< -35.5||x>65&&x<69&&(z>-42&&z<-34||z>2&&z<10)||x>25&&x<33&&z>-21&&z< -17
+export const imKeller=(x,z)=>x>=65&&x<=69&&z>=-34&&z<=2||x>=33&&x<=65&&z>=-21&&z<=-17
 export function unterbau({teil,ramps,rails}){
  ramps.push([65,69,-42,-34,'z',0,tunnelboden,20],[65,69,2,10,'z',tunnelboden,0,20])
  for(const [a,b] of [[-42,-34],[2,10]]){
@@ -83,7 +96,19 @@ export function unterbau({teil,ramps,rails}){
   const z=a<0?b:a
   rails.push([65,z,69,z,0])
  }
- for(const x of [64.91,69.09])teil('keller',x,-16,.18,52,3.2,-3.2)
+ // Dritter Ausgang in der Trafogasse. Die beiden Durchgänge teilen
+ // sich genau eine offene T-Verzweigung und keinen doppelten Fussboden.
+ ramps.push([25,33,-21,-17,'x',0,tunnelboden,20])
+ for(const z of [-21,-17]){
+  rails.push([25,z,33,z,0])
+  teil('keller',45,z+(z===-21?-.09:.09),40,.18,3.2,-3.2)
+ }
+ rails.push([33,-21,33,-17,0])
+ teil('keller',49,-19,32,4,.25,-.25).floor=true
+ teil('keller',49,-19,32,4,.24,-3.44).floor=true
+ teil('keller',64.91,-31.5,.18,21,3.2,-3.2)
+ teil('keller',64.91,-3.5,.18,27,3.2,-3.2)
+ teil('keller',69.09,-16,.18,52,3.2,-3.2)
  teil('keller',67,-16,4,36,.25,-.25).floor=true
  teil('keller',67,-16,4,36,.24,-3.44).floor=true
  for(const a of [-1,1]){
@@ -110,8 +135,7 @@ export function ringbau({teil,dach,ramps,rails}){
   const rand=x+(nord?7.5:-7.5)
   rails.push([rand,-73.7,rand,-70.3,3.68])
  }
- dach('zugdach',-86.5,-72,6,3.4,3.42).floor=true
- for(const z of [-73.7,-70.3])rails.push([-89.5,z,-83.5,z,3.68])
+ Object.assign(dach('trennsteg',-86.5,-72,6,3.4,3.42),{floor:true,neu83:true,feste:260})
  ramps.push([-77.5,-74.5,-82.7,-73.7,'z',0,3.68,22],[-98.5,-95.5,-70.3,-61.3,'z',3.68,0,22])
  for(const x of [86.6,104.4]){
   for(const a of [-1,1])teil('schacht',x,36+a*2.28,.24,1.84,4)

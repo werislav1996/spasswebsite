@@ -429,7 +429,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   }
   if(s.hof){
    hofZeichen(s,c,w,h,project,text,marker,mobile,opt)
-   if(s.hof.luft)return
+   if(s.hof.luft||s.hof.mg83||s.hof.ego83)return
   }
   if(amPult(s)){adlerAnzeige(c,s,w,h,project,mobile,pad,opt);return}
   if(currentFocus?.key==='call'||f.call)paperDown=true

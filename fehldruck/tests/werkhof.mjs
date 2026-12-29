@@ -14,7 +14,7 @@ import {plan,platz,typen,verzeichnis,fern} from '../werkhof-wellen.js'
 import {punkt,tore,routen,plaetze,aggregat,hqHoehe,hqAufstieg,hqEtagen} from '../werkhof-plan.js'
 import {katalog,angebot,buchen,station} from '../werkhof-handel.js'
 import {startLuft,endeLuft,blick,prognose} from '../werkhof-luft.js'
-import {fahrzeug,fahrdienst,wagenTreffer} from '../werkhof-fahrzeuge.js'
+import {fahrzeug,fahrdienst,wagenTreffer,wagenLimit} from '../werkhof-fahrzeuge.js'
 import {checkpoint} from '../progress.js'
 
 const dt=1/120,stumm=()=>{},neu=(n=1,seed=31)=>{
@@ -240,7 +240,7 @@ console.log('OK · Zeitgrenzen, Abbruch, Treffer, Handel, Niederlagen, Kollision
 for(const art of ['predator','ac'])for(const dach of [false,true]){
  const s=neu();pult(s);starten(s);hofSchritt(s,dt,stumm)
  const e=s.enemies[0],h=s.hof
- Object.assign(e,{x:0,y:0,z:dach?4:-17});assert(startLuft(s,art));ausrichten(h,e.x,e.z)
+ Object.assign(e,{x:0,y:0,z:dach?4:-21});assert(startLuft(s,art));ausrichten(h,e.x,e.z)
  if(art==='ac')tick(s,dt,{alt:true})
  for(let i=0;i<450;i++)tick(s,dt,{pressed:!i,fire:!i})
  assert.equal(e.hp>0,dach)
@@ -272,7 +272,7 @@ for(const seed of [1,1979,753911]){
    const da=[...s.enemies.filter(e=>active(s,e)),...h.wagen.filter(v=>v.hp)]
    max=Math.max(max,da.length)
    assert(da.length<=p.limit&&da.filter(e=>e.typ==='boss').length<=1&&da.filter(e=>fern(e.typ)).length<=2)
-   assert(s.enemies.length<=p.limit+5&&h.wagen.length<=1)
+   assert(s.enemies.length<=p.limit+5&&h.wagen.length<=wagenLimit(n))
    if(h.phase!=='welle')break
    assert.equal(rest(s),p.menge-ist.length+da.length)
    // Verdichteter Durchlauf. Hier werden ausgegebene Gegner gezielt entfernt.
@@ -283,10 +283,14 @@ for(const seed of [1,1979,753911]){
    }
   }
   assert.equal(h.phase,'pause',JSON.stringify([seed,n,h.lauf,h.nach,ist]))
-  assert.equal(h.fertig,n);assert.equal(h.verdient,200+n*25+soll.reduce((a,id)=>a+verzeichnis[id][2],0))
+  // Dicht aufeinanderfolgende Fahrzeugwracks können mit dem Nachbrand
+  // weitere Angreifer treffen und dadurch den Wellenauftrag erfüllen.
+  const abschuss=soll.reduce((a,id)=>a+verzeichnis[id][2],0)
+  assert.equal(h.fertig,n);assert.equal(h.konto.summen.abschuss,abschuss)
+  assert.equal(h.verdient,200+n*25+abschuss+h.statistik.aufgaben*(75+25*Math.min(n,10)))
   assert.deepEqual([...ist].sort(),[...soll].sort())
   for(const id of ist)erschienen.add(id)
-  if(n===15)assert.deepEqual(erschienen,new Set(typen))
+  if(n===16)assert.deepEqual(erschienen,new Set(typen.filter(typ=>typ!=='abseiler')))
   assert.equal(uebrig,0)
   console.log(JSON.stringify({seed,n,soll,ist,max,rest:uebrig,slots:s.enemies.length}))
  }
@@ -294,17 +298,17 @@ for(const seed of [1,1979,753911]){
 assert.equal(bestwelle(),30)
 assert.deepEqual([...speicher.keys()],['nassfutter.fehldruck.v2','nassfutter.fehldruck.werkhof.v1'])
 assert.equal(speicher.get('nassfutter.fehldruck.v2'),'unberührt')
-console.log('OK · 3 × 30 Wellen, Rotation bis Welle 15 ·',typen.length,'Typen')
+console.log('OK · 3 × 30 Wellen, Rotation bis Welle 16 und separate Seilkommandos ·',typen.length,'Typen')
 // Kurzer 25-mm-Stoss nahe am Einschlag und am Rand der Druckwelle,
 // danach ein schwerer Direkttreffer auf eine volle Panzerung.
 for(const [schwer,x] of [[false,1.1],[false,2.8],[true,26]]){
  const s=neu(),h=s.hof
  pult(s);starten(s);hofSchritt(s,dt,stumm)
  const e=s.enemies[0],hp=e.hp,panzer=fahrzeug('tank',72)
- Object.assign(e,{x,y:0,z:-17})
+ Object.assign(e,{x,y:0,z:-21})
  assert(startLuft(s,'ac'))
  if(schwer){
-  h.wagen.push(panzer);Object.assign(panzer,{x:0,z:-17})
+  h.wagen.push(panzer);Object.assign(panzer,{x:0,z:-21})
   fahrdienst(s,panzer,.001,stumm,stumm,stumm)
   tick(s,dt,{alt:true});tick(s,dt,{alt:true})
   assert.equal(h.luft.waffe,'schwer')

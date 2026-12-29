@@ -44,7 +44,7 @@ export function ringraeume({box,flat,cyl,sign}){
   }
   sign('DACH   ↑',x,.034,nord?-83.85:-60.15,2.85,.81,nord?P:0,black,gelb,0,-R)
  }
- for(let i=0;i<9;i++)flat(-98.5+3*i,3.76,-72,1.4,.14,gelb,12)
+ for(const x of [-98.5,-95.5,-92.5,-80.5,-77.5,-74.5])flat(x,3.76,-72,1.4,.14,gelb,12)
  for(const x of [86.6,104.4]){
   const a=x>90?1:-1
   sign('SCHALTWARTE',x+a*.132,2.83,36,2.51,.43,a*R,paper,petrol)

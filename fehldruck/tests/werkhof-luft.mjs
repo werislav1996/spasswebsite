@@ -42,7 +42,7 @@ for(const [art,id,kraft,radius,versatz] of [
   const {s,h,tick,emit,ereignisse}=probe(art)
   assert(starten(s));hofSchritt(s,.01,emit)
   const e=s.enemies[0],hp=e.hp
-  Object.assign(e,{x,y:0,z:art==='ac'?-17:-10})
+  Object.assign(e,{x,y:0,z:art==='ac'?-21:-10})
   tick(feuer)
   for(let j=0;j<15&&!h.ladungen.length;j++)tick()
   const [q]=h.ladungen
@@ -153,7 +153,7 @@ for(const fahrend of [false,true]){
  const {s,h,tick}=probe('ac')
  for(let t=0;t<240;t+=.5){
   const b=blick(h)
-  assert(clear(s,b,{x:0,y:0,z:-17}));assert(clear(s,b,{x:0,y:hqHoehe,z:4}))
+  assert(clear(s,b,{x:0,y:0,z:-21}));assert(clear(s,b,{x:0,y:hqHoehe,z:4}))
   assert(kanalZ+3+(b.z-kanalZ-3)*32/b.y<116.88)
   assert(-randZ+(b.z+randZ)*40/b.y> -114)
   assert(randX+(Math.abs(b.x)-randX)*28/b.y<133.9)
@@ -179,10 +179,10 @@ for(const art of ['treffer','zerstoert','abpraller']){
  const {s,h,tick,emit,ereignisse}=probe('ac')
  if(art==='treffer'){
   starten(s);hofSchritt(s,.01,emit)
-  Object.assign(s.enemies[0],{x:0,y:0,z:-17})
+  Object.assign(s.enemies[0],{x:0,y:0,z:-21})
  }else{
   const v=fahrzeug('tank',44)
-  h.wagen.push(v);Object.assign(v,{x:0,z:-17});fahrdienst(s,v,.001,emit,emit,emit)
+  h.wagen.push(v);Object.assign(v,{x:0,z:-21});fahrdienst(s,v,.001,emit,emit,emit)
   if(art==='zerstoert'){tick({alt:true});tick({alt:true})}
  }
  tick(feuer)
@@ -209,7 +209,7 @@ for(const abwehr of [true,false]){
  const {s,h,a,tick,emit,ereignisse}=probe('ac')
  starten(s);hofSchritt(s,.01,emit)
  const e=s.enemies[0]
- Object.assign(e,{typ:'flak',posten:'Hof/flak',x:0,y:0,z:-17})
+ Object.assign(e,{typ:'flak',posten:'Hof/flak',x:0,y:0,z:-21})
  function pruefen(){hofAuftrag(s,e,.01,emit);return hofFlugwarnung(s)}
  assert.equal(pruefen().lock,1)
  e.stun=s.t+1;assert.equal(pruefen().lock,0);delete e.stun

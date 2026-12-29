@@ -1,3 +1,5 @@
+import {brueckenAbwehr} from './werkhof-bruecken83.js'
+import {deckungAngriff,netzSchritt,ausserBetrieb,modulAktion} from './werkhof-module83.js'
 import {module82} from './werkhof-basis82.js'
 import {blastDamage} from './environment.js'
 import {posten,ladungen} from './werkhof-schutz.js'
@@ -5,6 +7,7 @@ import {active,injure} from './combat.js'
 import {wagenTreffer} from './werkhof-fahrzeuge.js'
 import {clear,smokeFree,dist,face,sound} from './space.js'
 
+const passiv=new Set(['sack','stahl','generator','mg','draht'])
 const türen=Object.entries(posten),zufahrten=Object.entries(ladungen)
 const vor=(p,d,y)=>({x:p.x+d*p.dx,y,z:p.z+d*p.dz})
 const mitte=e=>({x:e.x,y:e.y+1.1-(e.duck||0),z:e.z})
@@ -15,19 +18,20 @@ function meldung(h,text){
 }
 
 // Einziehbare Sperre im Türrahmen. Eigene Leute passieren, feindliche
-// Fusstrupps müssen sie erst durchbrechen. Der Dachweg bleibt offen.
+// Fusstrupps müssen sie erst durchbrechen. Die Schutzpoller auf der Brückenebene sind unabhängig davon.
 export function barriere(s,e,dt,emit){
  const v=s.hof.versorgung
  if(!v)return false
  e.draht82=1
+ if(s.hof.deckung83?.length&&deckungAngriff(s,e,dt,emit))return true
  if(v.bauten?.length)for(const b of v.bauten){
-  if(b.art!=='draht'||!b.rest||Math.abs(b.y-e.y)>.5||dist(b,e)>module82.draht.radius||
+  if(b.art!=='draht'||!b.rest||b.ausBis83>s.hof.zeit||Math.abs(b.y-e.y)>.5||dist(b,e)>module82.draht.radius||
     !clear(s,{x:b.x,y:b.y+.4,z:b.z},mitte(e)))continue
   e.draht82=.4;b.rest=Math.max(0,b.rest-dt)
   if(!b.rest){sound(emit,'metal',b);meldung(s.hof,'Stacheldraht durchbrochen')}
   break
  }
- if(e.y>.4)return false
+ if(e.y>.4)return brueckenAbwehr(s,e,dt,emit)
  for(const [seite,p] of türen){
   const q=s.hof.versorgung.posten[seite]
   if(!q.halt)continue
@@ -36,7 +40,7 @@ export function barriere(s,e,dt,emit){
   e.yaw=Math.atan2(-p.dx,p.dz);e.walk=e.wind=e.sabotage=e.erfasst=0
   e.raise=s.t;e.visible=false
   const vorher=q.halt
-  q.halt=Math.max(0,q.halt-24*dt)
+  q.halt=Math.max(0,q.halt-(e.typ==='pionier'?72:24)*dt)
   if(!q.halt||Math.ceil(vorher/24)!==Math.ceil(q.halt/24)){
    const pos={x:e.x-a*p.dx,y:.86,z:e.z-a*p.dz}
    sound(emit,'metal',pos);emit({type:'impact',pos,mat:'metal',force:7})
@@ -114,6 +118,7 @@ function fahrbahn(s,seite,p,emit){
 export function versorgungSchritt(s,dt,emit){
  const h=s.hof,v=h.versorgung
  if(!v)return
+ netzSchritt(s,dt,emit)
  const flares=h.systeme.ac?.flugschutz
  if(v.kühler&&flares)flares.kuehlung=Math.max(0,flares.kuehlung-.5*dt)
  if(v.funk)for(const a of Object.values(h.systeme)){
@@ -134,15 +139,16 @@ export function versorgungSchritt(s,dt,emit){
  if(h.phase!=='welle')return
  if(v.bauten?.length)for(const b of v.bauten){
   b.zeit=Math.max(0,b.zeit-dt)
-  if(!b.rest||b.zeit)continue
+  if(!b.rest||b.zeit||ausserBetrieb(h,b))continue
   if(b.art==='sensor')blitz(s,b,emit)
-  if(b.art==='wache')wache(s,b,b,null,emit)
+  else if(b.art==='wache')wache(s,b,b,null,emit)
+  else if(!passiv.has(b.art))modulAktion(s,b,emit)
  }
  for(const [seite,p] of türen){
   const q=v.posten[seite]
   if(q.mine)mine(s,p,q,seite,emit)
   q.zeit=Math.max(0,q.zeit-dt)
-  if(q.schuss&&!q.zeit)wache(s,p,q,seite,emit)
+  if(q.schuss&&!q.zeit&&!h.dunkel83)wache(s,p,q,seite,emit)
  }
  for(const [seite,p] of zufahrten)if(v.ladungen[seite])fahrbahn(s,seite,p,emit)
 }
