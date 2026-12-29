@@ -1,3 +1,5 @@
+import {griff96} from './werkstatt-96.js'
+import {griffbau96} from './arms-umbau96.js'
 import {belag} from './werkstatt-belag.js'
 import {praegung} from './arms-belag.js'
 import {holzgriff,hals} from './arms-schafthals.js'
@@ -212,6 +214,7 @@ function formgriff(p,id){
  band(p,brass,h+2,z(h)+13,b+14,d+16,2);
 }
 function handgriff(p,id,k){
+ if(Object.hasOwn(griff96,k))return griffbau96(p,k,form);
  if(k==='factory'&&eigenerGriff(id))return kurzgriff(p,id,form);
  if(k==='target')return formgriff(p,id);
  if(k==='skeleton')return skelett(p,id);
@@ -460,7 +463,7 @@ export function griffreihe(a,liste){
    if(schafthalsIDs.has(a.id))schafthals(alt,a.id,k);
    else handgriff(alt,a.id,k);
   }
-  else if(['skeleton','steep','target','funnel','struktur'].includes(k))p.userData.aufAbruf=true;
+  else if(Object.hasOwn(griff96,k)||['skeleton','steep','target','funnel','struktur'].includes(k))p.userData.aufAbruf=true;
   else if(schafthalsIDs.has(a.id))schafthals(p,a.id,k);
   else if(a.id==='bar')hebel(p,k);
   else handgriff(p,a.id,k==='carry'?'factory':k);

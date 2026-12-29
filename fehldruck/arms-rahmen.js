@@ -401,9 +401,15 @@ function werfer(g,a,kurz){
   if(!kurz)rippen(g,v+8,-107,125,26,67,12,coal,-.23)
  }else if(id==='quad'){
   const w=kurz?185:215
-  for(const x of [-47,47])for(const y of [27,119])barrel(g,oliv,y,-156,46,703,x)
-  huelse(g,oliv,kurz?-319:-452,159,73,w,kurz?173:191,17)
-  for(const z of [-308,46,135])huelse(g,iron,z-7,z+7,73,w+9,190,16)
+  // Die Kassette fährt quer ein. Die beiden Varianten brauchen einen
+  // festen hinteren Anschlag, auch wenn der Block zum Laden abgenommen ist.
+  for(const x of [-47,47])for(const y of [27,119])barrel(g,oliv,y,-226,46,563,x)
+  huelse(g,oliv,kurz?-319:-452,52,73,w,kurz?173:191,17)
+  for(const z of [-308,-135,46])huelse(g,iron,z-7,z+7,73,w+9,190,16)
+  huelse(g,iron,28,54,165,151,29,6)
+  huelse(g,blau,33,282,181,137,18,5)
+  huelse(g,iron,258,296,73,w,204,16)
+  huelse(g,coal,292,311,73,w-15,186,14)
   huelse(g,coal,-310,-261,-48,53,105)
   if(!kurz)rippen(g,-439,-47,w,73,109,11)
  }else{

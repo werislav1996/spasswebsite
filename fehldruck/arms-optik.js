@@ -2,7 +2,7 @@ import {doppel128} from './arms-128-daten.js'
 import {detailAnker} from './arms-kit32.js'
 import {kitIds,kitStufe} from './werkstatt-kits.js'
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
-import {g28Sitz,laserOffset,seitenSitz,suppressorLength,suppressorSize} from './arms-punkte.js';
+import {brueckenSitz93,g28Sitz,laserOffset,seitenSitz,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {ist29a} from './werkstatt-29a.js'
 import {baueZubehoer29,zeigeZubehoer29} from './arms-zubehoer29.js'
 import {mitLaser,mitLicht} from './werkstatt-teile.js';
@@ -605,6 +605,19 @@ export function railsOn(a){
    // Die Kartusche des Tasers wird links entnommen, die Leuchte sitzt
    // rechts. Der Steg reicht jeweils von der Leuchte nach innen.
    box(laser,iron,-(2+breite/2)*Math.sign(v.right),1,32,breite,22,32);
+   // Die Distanzstücke greifen um den bestehenden Steg. Der geriffelte
+   // Spannschuh bleibt auf der Aussenseite, auch am linken Paarmodell.
+   if(['mp9','aa12','rotation','g36c'].includes(id)){
+    const fuss=a.bruecke93=group(laser)
+    fuss.name='Schienenbrücke'
+    const seite=-Math.sign(v.right),l=id==='mp9'?32:43
+    bevel(fuss,coal,seite*l/2,1,33,l,26,29,4)
+    for(const y of [-11,13]){
+     bevel(fuss,steel,seite*(l-12),y,33,23,6,39,3)
+     for(let j=-1;j<=1;j++)box(fuss,iron,seite*(l-12),y*1.25,33+j*10,18,3,5)
+    }
+    for(const z of [21,45])screw(fuss,seite*13,0,z,3)
+   }
   }
   else if(id==='gyrojet'){
    bevel(laser,iron,0,24,25,22,31,42,5)
@@ -687,6 +700,7 @@ export function einrichten(a,g,variant,view){
   if(id==='g28')a.laser.position.z=-a.front+g28Sitz(g);
   if(a.laser.visible){
    const v=laserOffset(g,a.side<0?'L':'R',variant);
+   if(a.bruecke93)a.bruecke93.visible=!!brueckenSitz93(g);
    a.laser.position.x=v.right*1000;
    a.laser.position.y=a.height+v.up*1000;
   }

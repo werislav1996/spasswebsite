@@ -12,10 +12,12 @@ import {rahmen84} from '../werkstatt-84.js'
 import {ids85,magazine85} from '../werkstatt-85.js'
 import {ids90,magazine90} from '../werkstatt-90.js'
 
-const aktuell=process.argv.includes('--90')
-const ids=aktuell?ids90:[...Object.keys(rahmen84),...ids85]
-const muster=aktuell?/90$/:/8[45]$/
-const neueTeile={gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
+import {ids96} from '../werkstatt-96.js'
+
+const spezial=process.argv.includes('--96'),aktuell=process.argv.includes('--90')
+const ids=spezial?ids96:aktuell?ids90:[...Object.keys(rahmen84),...ids85]
+const muster=spezial?/96$/:aktuell?/90$/:/8[45]$/
+const neueTeile=spezial?{gehaeuse:0,schaft:0,grip:0}:{gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
 let kaeufe=0
 for(const id of ids){
  const grund=angebot(werkhofStart(newGame(),31),id).gun
@@ -47,6 +49,6 @@ for(const id of ids){
   kaeufe++
  }
 }
-assert.equal(ids.length,aktuell?14:15)
-assert.deepEqual(neueTeile,aktuell?{gehaeuse:8,schaft:6,vorderschaft:0,magazine:6}:{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
+assert.equal(ids.length,spezial?6:aktuell?14:15)
+assert.deepEqual(neueTeile,spezial?{gehaeuse:6,schaft:4,grip:3}:aktuell?{gehaeuse:8,schaft:6,vorderschaft:0,magazine:6}:{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
 console.log({modelle:ids.length,kaeufe,neueTeile})

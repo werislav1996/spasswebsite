@@ -206,6 +206,7 @@ function griffe66(id){
  return griff?[...serienGriffe(id),griff]:serienGriffe(id)
 }
 const grips=erweitere('grip',griffe66,{
+ bogen96:'flamer',keil96:'shield',steggriff96:'shield',
  // Geschlossene Schalen um das Magazin, offene Streben nur bei freiem Griff.
  funnel:'pistol compact eagle g18 b93 uzi mp7 fmg9 mp9 shield m1911 m92',
  steep:'pistol compact eagle g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lmg scar aug famas g36c m60 mg42 pump rotation spas aa12 nail rivet harpoon shield xm25 fmg9 mp9 ksg g11 pkm benelli six12 fal g3 sg553',

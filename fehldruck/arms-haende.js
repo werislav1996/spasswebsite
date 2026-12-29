@@ -1,3 +1,4 @@
+import {finger94} from './arms-magazin94.js'
 import {griff91} from './arms-griff91.js'
 import {nachgriff86,druck86} from './arms-nachgriff86.js'
 import {einschiebbar} from './werkstatt-teile.js'
@@ -317,6 +318,7 @@ export function handarbeit(a,v,main,off,freieHand,track){
   if(!view.menu&&!view.install&&!view.strike)druck86(a,v,off)
  }
  griff91(a,v,main,off,m)
+ if(v.griff94)finger94(v,main,off)
 }
 
 const ende=new globalThis.THREE.Vector3()

@@ -60,7 +60,7 @@ def paket87(p, klick, fehler):
         print(id, wert, 'OK', flush=True)
 
 
-def paket92(p, klick, fehler):
+def neue_proben(p, klick, fehler, aktuell=False):
     for wort, n in [('8.8', 5), ('8.9', 4), ('9.0', 14), ('9.1', 136), ('9.2', 142),
                     ('Sonderprobe Schlitten zwischen den Querspanten', 1),
                     ('Sonderprobe P226 im Rücklauf', 1),
@@ -70,20 +70,40 @@ def paket92(p, klick, fehler):
 
     def zeige(id, teile, probe, kamera):
         p.select_option('#benchGun', id)
+        if id == 'shield':
+            klick('#benchViews [data-view=pistol]')
         for k, wert in teile.items():
             feld = f'#benchParts [data-part={k}]'
             p.select_option(feld, wert)
             assert p.input_value(feld) == wert, (id, k, wert, fehler)
+        if id == 'shield':
+            klick('#benchViews [data-view=all]')
         klick(f'#benchProben [data-probe{probe}]')
         p.locator('#benchTime').press('Home')
         klick('#benchNachher')
         assert p.get_attribute('#benchCanvas', 'data-kamera') == kamera, (id, probe, fehler)
         assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1'), (id, probe)
         klick('#benchClips [data-clip=model]')
+        if id == 'shield':
+            klick('#benchViews [data-view=pistol]')
         for k, wert in teile.items():
             assert p.input_value(f'#benchParts [data-part={k}]') == wert, (id, k, wert, fehler)
         assert not fehler, fehler
         print(id, probe, kamera, 'OK', flush=True)
+
+    if aktuell:
+        for wort, n in [('9.3', 4), ('9.4', 27), ('9.5', 43), ('9.6', 6), ('9.7', 142),
+                        ('Sonderprobe Schienenwiege', 1), ('Sonderprobe Die lange Sichtkassette von oben einschieben', 1),
+                        ('', 142)]:
+            p.fill('#benchSearch', wort)
+            assert p.locator('#benchGun option').count() == n, (wort, fehler)
+        zeige('mp5', {'magazine': 'clear'}, '94=clear', 'detail')
+        zeige('mp5', {'akimbo': 'true', 'magazine': 'twin'}, '95=twin', 'paar')
+        zeige('flamer', {'gehaeuse': 'kurz96', 'grip': 'bogen96'}, '96=kurz96', 'detail')
+        zeige('shield', {'gehaeuse': 'aufnahme96', 'grip': 'steggriff96'}, '96=aufnahme96', 'detail')
+        zeige('judge', {'gehaeuse': 'strebe96', 'schaft': 'gitter96'}, '96=strebe96', 'detail')
+        zeige('judge', {'gehaeuse': 'strebe96', 'akimbo': 'true'}, '95=strebe96', 'paar')
+        return
 
     zeige('pistol', {}, '91=serie', 'detail')
     zeige('pump', {'magazine': 'fenster90'}, '91=fenster90', 'detail')
@@ -153,9 +173,9 @@ def pruefen(browser, url, mobil):
         else:
             p.set_viewport_size(dict(width=1280, height=840))
         if '--aktuell' in argv:
-            paket92(p, klick, fehler)
+            neue_proben(p, klick, fehler, aktuell=True)
             assert not fehler, fehler
-            print(geraet, 'Werkstatt 8.8 bis 9.2 OK', flush=True)
+            print(geraet, 'Werkstatt 9.3 bis 9.7 OK', flush=True)
             return
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
@@ -349,7 +369,8 @@ def pruefen(browser, url, mobil):
             assert 0 < s['pixel'] <= 1024 and s['starr'] > 0, s
             print(geraet, 'WebGL', s, flush=True)
         paket87(p, klick, fehler)
-        paket92(p, klick, fehler)
+        neue_proben(p, klick, fehler)
+        neue_proben(p, klick, fehler, aktuell=True)
         assert not fehler, fehler
         print(geraet, 'OK', flush=True)
     finally:

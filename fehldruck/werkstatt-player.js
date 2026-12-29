@@ -69,6 +69,9 @@ export function player(el,{arms,audio,options},repaint){
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
    if(probe.fahrt76)b.dataset.probe76=g.id
+   if(probe.teil96)b.dataset.probe96=probe.teil96
+   if(probe.teil95)b.dataset.probe95=probe.teil95
+   if(probe.teil94)b.dataset.probe94=probe.teil94
    if(probe.teil92)b.dataset.probe92=probe.teil92
    if(probe.teil90)b.dataset.probe90=probe.teil90
    if(probe.teil91)b.dataset.probe91=probe.teil91
@@ -81,7 +84,7 @@ export function player(el,{arms,audio,options},repaint){
  }
  function reset(){
   blick=ansicht==='paar'?{yaw:-2.52,pitch:.26}:startwinkel(g.id,ansicht==='detail',art)
-  if(sonder?.kamera===ansicht&&(ansicht==='detail'||sonder.teil92)){
+  if(sonder?.kamera===ansicht&&(ansicht==='detail'||sonder.teil92||sonder.teil95)){
    blick={yaw:sonder.yaw,pitch:sonder.pitch,probe:sonder}
   }
   zoom.value='100';repaint()

@@ -9,6 +9,7 @@ import {schiessstand} from '../progress.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {vorfuehrproben} from '../werkstatt-sonderprobe.js'
 import {abstand92} from '../werkstatt-92.js'
+import {rahmen96} from '../werkstatt-96.js'
 import {rahmen90} from '../werkstatt-90.js'
 import {paarpruefung} from './werkstatt-paargeometrie.mjs'
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
@@ -100,12 +101,12 @@ for(const id of modelle.filter(canPair)){
   paare++
  }
 }
-for(const [id,[wert]] of Object.entries(rahmen90)){
+for(const [id,[wert]] of Object.entries({...rahmen90,...rahmen96})){
  const c=waehleTeil({id,...config({id})},'gehaeuse',wert)
- const o=vorfuehrproben({id,...c}).find(q=>q.teil90===wert)
+ const o=vorfuehrproben({id,...c}).find(q=>(q.teil90??q.teil96)===wert)
  assert(o,id)
  film(id,c,o)
 }
 console.log({paare,einzel,schuss,laden,pruefen,bilder,achsen:test.achsen,fehler:fehler.size})
 assert.deepEqual([...fehler].slice(0,24),[])
-assert.deepEqual([paare,einzel,schuss,laden,pruefen],[350,8,43,33,16])
+assert.deepEqual([paare,einzel,schuss,laden,pruefen],[351,14,43,33,16])

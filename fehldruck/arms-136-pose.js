@@ -94,8 +94,16 @@ function rakete(a,g,v){
  const aus=ramp(p,.08,.38),ein=1-ramp(p,.42,.865),weg=p<.4?aus:ein
  const frei=p<.4?ramp(p,.21,.39):1-ramp(p,.42,.68)
  const rasten=hub(p,.014,.079,.865,.93)
- f.traeger.position.set(-270*weg,86*weg-357*frei,66*frei)
- f.traeger.rotation.set(.32*frei,.26*frei,.11*weg)
+ if(g.gehaeuse==='fachwerk96'){
+  // Das Rohr erst über die beiden Objektive heben und seitlich ganz
+  // freiziehen. Die Stützhand folgt demselben Rohrschlitten.
+  const hoch=ramp(weg,0,.44),quer=ramp(weg,.26,.76),ab=ramp(weg,.69,1)
+  f.traeger.position.set(-285*quer,132*hoch-403*ab,66*ab)
+  f.traeger.rotation.set(.32*ab,.26*ab,.11*quer)
+ }else{
+  f.traeger.position.set(-270*weg,86*weg-357*frei,66*frei)
+  f.traeger.rotation.set(.32*frei,.26*frei,.11*weg)
+ }
  f.traeger.visible=p<.385||p>=.416
  const offen=p>=.4?0:!g.mag?ramp(v.age,0,.086):.83*v.test
  f.kappe.rotation.y=-2.14*offen

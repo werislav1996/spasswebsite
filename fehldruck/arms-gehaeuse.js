@@ -1,3 +1,5 @@
+import {rahmen96} from './werkstatt-96.js'
+import {bau96} from './arms-umbau96.js'
 import {rahmen90,heck90} from './werkstatt-90.js'
 import {bau90} from './arms-umbau90.js'
 import {rahmen84} from './werkstatt-84.js'
@@ -226,7 +228,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(rahmen90[id]?.[0]===key)bau90(gruppe,a)
+  if(rahmen96[id]?.[0]===key)bau96(gruppe,a)
+  else if(rahmen90[id]?.[0]===key)bau90(gruppe,a)
   else if(rahmen85[id]?.[0]===key)rahmenModell85(gruppe,a)
   else if(rahmen84[id]?.[0]===key)karabiner84(gruppe,a)
   else if(rahmen80[id]?.[0]===key)bau80(gruppe,a)

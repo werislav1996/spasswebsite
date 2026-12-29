@@ -6,10 +6,18 @@ import {teil,klarsicht,klarsichtRohr} from './arms-serie.js'
 export function dreifachblock(f,top,n,h,d){
  const reihe=teil(f,'Sichtpatronen')
  const schritt=(h-19)/(n/3)
+ const block=teil(f,'Dreifachzubringer')
+ block.userData={schritt,h}
  for(let i=0;i<3;i++){
   const x=(i-1)*25
   klarsicht(f,x,-h/2,0,24,h-8,d)
-  barrel(top,brass,0,0,5,59,x)
+  const lippe=teil(top,'Zuführung '+(i+1),x,0,0)
+  barrel(lippe,brass,0,0,5,59)
+  const platte=teil(block,'Schiene '+(i+1),x,-9,0)
+  bevel(platte,steel,0,-2,0,18,4,d-12,1.5)
+  // Die drei Federn enden getrennt an derselben Bodenleiste.
+  const feder=teil(platte,'Druckfeder',0,-4,0)
+  for(let j=0;j<8;j++)rod(feder,iron,[0,-j*16,j%2?19:-19],[0,-(j+1)*16,j%2?-19:19],1.4)
  }
  for(const x of [-38,-12.5,12.5,38])for(const s of [-1,1])
   bevel(f,iron,x,-h/2,s*(d/2-2),5,h,7,2)

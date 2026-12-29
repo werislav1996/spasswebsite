@@ -3,12 +3,16 @@
 const T=globalThis.THREE
 export const ansichten=[
  {value:'all',label:'Gesamtansicht',hint:'T stellt den Schild auf freier Fläche ab und nimmt ihn in der Nähe wieder auf. Pistole oder Schild zum Bearbeiten wählen.'},
- {value:'pistol',label:'Pistole',hint:'Lauf, Schlitten und Schaft gehören zur Pistole.'},
+ {value:'pistol',label:'Pistole',hint:'Lauf, Schlitten, Schaft und Schienenwiege gehören zur Pistole. Das Gehäuse gilt für den gesamten Aufbau.'},
  {value:'shield',label:'Schild',hint:'Träger und Ausbau bleiben an der Schutzplatte. T stellt den Schild ab und nimmt ihn wieder auf.'}
 ]
 export function sichtbareTeile(rows,ansicht){
  if(!ansicht)return rows
- return rows.filter(r=>ansicht!=='all'&&(['carrier','gehaeuse','detail','extra','laser','zubehoer','beschlag'].includes(r.key)===(ansicht==='shield')))
+ if(ansicht==='all')return []
+ // Die Schienenwiege sitzt an der Pistole, die anderen Gehäuse am Schild.
+ // Beide Ansichten bearbeiten dieselbe Auswahl, auch bei der Feldmontage.
+ return rows.filter(r=>r.key==='gehaeuse'||
+  ['carrier','detail','extra','laser','zubehoer','beschlag'].includes(r.key)===(ansicht==='shield'))
 }
 export function trenneSchild(model,ansicht,gun,links=false){
  const platte=model.getObjectByName('Schutzplatte')

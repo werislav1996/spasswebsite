@@ -1,3 +1,6 @@
+import {vorfuehrung96} from './werkstatt-proben96.js'
+import {zusatzproben94} from './werkstatt-94.js'
+import {zusatzproben95} from './werkstatt-95.js'
 import {paarprobe92} from './werkstatt-92.js'
 import {vorfuehrung90} from './werkstatt-proben90.js'
 import {zusatzproben91} from './werkstatt-91.js'
@@ -236,6 +239,11 @@ export function sonderproben(g){
 // Auf der Waffenbank stehen daneben die unabhängigen Detailproben.
 export function vorfuehrproben(g){
  const liste=sonderproben(g)
- const film=zusatzprobe76(g),neu=paarprobe92(g)??vorfuehrung90(g)
- return [...liste,...(film?[film]:[]),...zusatzproben81(g),...zusatzproben86(g),...zusatzproben91(g),...(neu?[neu]:[])]
+ if(g.akimbo){
+  const paar=paarprobe92(g)
+  const bisher=paar?[...liste,paar]:liste
+  return [...bisher,...zusatzproben95(g)]
+ }
+ const film=zusatzprobe76(g),neu=vorfuehrung96(g)??vorfuehrung90(g)
+ return [...liste,...(film?[film]:[]),...zusatzproben81(g),...zusatzproben86(g),...zusatzproben91(g),...zusatzproben94(g),...(neu?[neu]:[])]
 }

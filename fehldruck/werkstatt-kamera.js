@@ -1,7 +1,7 @@
 import {kamerafahrt91} from './werkstatt-fahrt91.js'
 import {handansicht76} from './werkstatt-76.js'
 import {werkstattFlug} from './werkstatt-flug136.js'
-import {ladeindex} from './arms-zeit.js'
+import {ladeindex,ladephase,wechselzeit} from './arms-zeit.js'
 import {feldbild55} from './werkstatt-feld55.js'
 import {rundumwinkel} from './werkstatt-winkel.js'
 import {gyroWeg} from './arsenal112-mechanik.js'
@@ -136,10 +136,50 @@ export function werkstattkamera(arms,options){
  // Die zwei lokalen Hüllen werden nur beim Filmstart neu vermessen.
  const paarfeld=new T.Box3(),teilfeld=new T.Box3(),ruhefeld=new T.Box3()
  const richtung=new T.Matrix4(),lage=new T.Matrix4()
- function paarbild(teile,blick,art,t){
+ const fokus95=V(),wechsel95=V()
+ function paarbild(teile,blick,art,t,s,hand){
+  let nah=0,zug=0,aktiv=hand,wechsel=0
   const p=blick.probe
   let yaw=blick.yaw,pitch=blick.pitch
-  if(p?.teil92&&!options?.motion){
+  if(p?.teil95&&!options?.motion){
+   // Beide Hände haben eine eigene Ladestrecke. Der Übergang läuft
+   // durch die gemeinsame Ruheansicht, auch bei ungleicher Dauer.
+   const r=s.w.reload,pruefung=s.w.inspect
+   if(r&&art==='reload'){
+    const i=ladeindex(r,s.t),erste=wechselzeit(r)
+    const dauer=r.dauern?.[i]??erste
+    const u=(s.t-r.start-i*erste)/dauer
+    if(teile[hand].spare?.visible){
+     // Beim Abwurf und beim Umschalten der beiden Magazinmodelle
+     // ist der Schacht wieder der ruhende Bezugspunkt.
+     const rp=ladephase(r,teile[hand].id,s.t-r.start,hand?'L':'R',i*erste,dauer)
+     wechsel=zwischen(rp,.38,.49)*(1-zwischen(rp,.55,.68))
+    }
+    const hub=zwischen(u,.06,.32)*(1-zwischen(u,.67,.94))
+    // Im Holster hat die Gegenseite Platz gemacht. Seitlich auf die
+    // aktive Aufnahme blicken, auch wenn die Waffe eingedreht wird.
+    // Der eingestellte manuelle Drehwinkel bleibt als Versatz erhalten.
+    const achse=teile[hand].body.matrixWorld.elements
+    const flanke=Math.atan2(achse[8],achse[10])+Math.sign(p.yaw)*1.68
+    yaw+=.8*hub*(flanke-p.yaw)
+    zug=(hand?1:-1)*.38*hub
+    nah=hub*(p.naehe??.33)
+    pitch+=hub*(p.pitch>.5?.14:-.055)
+   }else if(pruefung&&art==='inspect'){
+    const u=(s.t-pruefung.start)/pruefung.duration
+    const rechts=zwischen(u,.08,.24)*(1-zwischen(u,.35,.49))
+    const links=zwischen(u,.39,.55)*(1-zwischen(u,.71,.84))
+    zug=links-rechts
+    aktiv=zug>0?1:0
+    nah=.13*Math.abs(zug)
+    pitch+=.13*(rechts+links)
+   }else if(art==='shot'){
+    const u=t/(blick.dauer||1.5)
+    zug=zwischen(u,.07,.33)-2*zwischen(u,.33,.72)+zwischen(u,.76,1)
+    pitch+=.09*zug
+   }
+   yaw+=p.bogen*zug
+  }else if(p?.teil92&&!options?.motion){
    const u=Math.min(1,t/(blick.dauer||1.5))
    // Bei der Ablösung die beiden Griffe in einem Zug umfahren.
    // Vor dem ersten Abzug und beim Verriegeln steht die Kamera still.
@@ -173,7 +213,21 @@ export function werkstattkamera(arms,options){
   paarfeld.min.y-=art==='reload'?127:43
   paarfeld.getCenter(ziel).applyQuaternion(kamera.quaternion)
   paarfeld.getSize(punkt)
-  return .56*Math.max(punkt.x/stand,punkt.y,315)
+  const hoehe=.56*Math.max(punkt.x/stand,punkt.y,315)
+  if(nah){
+   const a=teile[aktiv]
+   // Schacht des montierten Rahmens statt des Serienmagazins. Den
+   // Ausschnitt beim Wechsel nur einen Teil des Wegs mitführen, damit
+   // ein abgeworfener Kasten die Kamera nicht zum Boden zieht.
+   const anker=art==='inspect'?a.body:a.points.magazine??a.body
+   fokus95.setFromMatrixPosition(anker.matrixWorld)
+   if(wechsel){
+    wechsel95.setFromMatrixPosition(a.spare.matrixWorld).sub(fokus95).clampLength(0,160)
+    fokus95.addScaledVector(wechsel95,.39*wechsel)
+   }
+   ziel.lerp(fokus95,nah)
+  }
+  return hoehe*(1-.43*nah)
  }
  function leeren(){
   wurf.leeren()
@@ -501,7 +555,7 @@ export function werkstattkamera(arms,options){
    const anschlag=probe?.wechsel==='zielbild'?s.w.aim:0
    const mitHand=detail&&handansicht76(art,s.w.slots[0].akimbo)
    const laden=mitHand&&art==='reload'
-   if(paar)rahmenhoehe=paarbild(teile,blick,art,t)
+   if(paar)rahmenhoehe=paarbild(teile,blick,art,t,s,hand)
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
    if(!paar){
     const profil=weg91||spur||nah||hub

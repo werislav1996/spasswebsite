@@ -68,4 +68,4 @@ try{
 }finally{proto.updateMatrixWorld=original}
 console.log({modelle:ids.length,aufbauten,bilder,stand87,aktiv,fehler:fehler.length})
 assert.deepEqual(fehler.slice(0,20),[])
-if(process.argv.length===2)assert(ids.length===142&&aufbauten>=1121&&stand87>aktiv)
+if(process.argv.length===2)assert(ids.length===142&&aufbauten>=1127&&stand87>aktiv)

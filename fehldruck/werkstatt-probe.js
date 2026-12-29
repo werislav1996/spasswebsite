@@ -1,3 +1,4 @@
+import {abstand95} from './werkstatt-95.js'
 import {abstand92} from './werkstatt-92.js'
 import {zug136} from './arsenal136.js'
 import {ladeDauer138} from './arsenal138.js'
@@ -88,7 +89,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  // Die Sonderproben verändern nur die Kopie im Vorführraum. Die C96
  // braucht das feste Magazin schon vor dem Berechnen der Ladekapazität.
  const probe=current(w)
- const takt=wechsel==='folge92'&&probe.akimbo?abstand92(id):0
+ const takt=!probe.akimbo?0:wechsel==='folge92'?abstand92(id):wechsel==='folge95'?abstand95(probe):0
  const paar=(wechsel==='wechselpaar'||takt)&&probe.akimbo
  const koppel=wechsel==='koppeln'&&probe.magazine==='coupled'
  if(wirbel||vierfach||paar)probe.handwahl=true

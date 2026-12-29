@@ -142,6 +142,17 @@ export function aufsatzLaenge(g,variant=g.variant){
  if(g.muzzle==='linear')return Math.round(l*.57);
  return g.muzzle==='brake'?Math.round(l*.38):(g.muzzle?gedaempft(g.muzzle):g.silencer)?l:0;
 }
+export function brueckenSitz93({id,gehaeuse,barrel}){
+ // Der verlängerte Lauf legt die Frontbänder vor die Lichtaustritte.
+ // Seitlich genug Platz für den ganzen Reflektor am Kombimodul lassen.
+ if(barrel==='long'){
+  if(id==='mp9'&&(gehaeuse==='langrahmen'||gehaeuse==='frei29'))return 49
+  if(gehaeuse==='kitmodern'&&(id==='aa12'||id==='rotation'))return 64
+  // Beim Kastenwechsel des G36C reicht die Kante bis zur Lasermitte.
+  if(gehaeuse==='kitmodern'&&id==='g36c')return 61
+ }
+ return 0
+}
 // Lichte Weite bis zur optischen Achse des Seitenmoduls. Der freie
 // Dämpfermantel der 870 steht über die serienmässige Schiene hinaus.
 function schienenabstand({id,gehaeuse,muzzle,detail,support,barrel}){
@@ -200,7 +211,7 @@ export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
   return {right:hand==='L'?.043:-.043,up:-.021,back:(z+end)/1000};
  // Die neuen Schalen haben bis zu 15 mm hohe Bänder bzw. Griffwangen.
  const rand=schale?schale[2]+(Object.hasOwn(vorderteile79,g.vorderschaft)?17:11):0;
- const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,rand,schienenabstand(g));
+ const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,rand,schienenabstand(g),brueckenSitz93(g));
  const unten=g.id==='pistol'&&g.gehaeuse==='langrahmen'&&g.barrel==='long'?11:kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
  const abstand=g.id==='g28'?g28Sitz(g):z;
  return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(abstand+end)/1000};

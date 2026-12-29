@@ -8,7 +8,7 @@ import {vorfuehrproben} from '../werkstatt-sonderprobe.js'
 
 const optionen=(g,key)=>groups(g).find(q=>q.key===key)?.options.filter(o=>!o.disabled)??[]
 const magazine=new Set(),zugeordnet=new Set(),neu=new Set()
-let serie=0,wechsel=0
+let serie=0,wechsel=0,kombinationen=0
 for(const id of modelle){
  const g={id,...config({id})}
  for(const {value} of optionen(g,'gehaeuse')){
@@ -25,14 +25,15 @@ for(const id of modelle){
    if(c.magazine!==m||c.gehaeuse!==value||!validConfig(g,null,c))continue
    const k=id+'/'+m
    magazine.add(k)
-   for(const p of vorfuehrproben({id,...c})){
-    if(!basis.some(q=>q.name===p.name))zugeordnet.add(k)
-    if(p.teil91)neu.add(p.name)
-   }
+   const filme=vorfuehrproben({id,...c})
+   assert(filme.some(p=>!basis.some(q=>q.name===p.name)),k+'/'+value)
+   zugeordnet.add(k)
+   kombinationen++
+   for(const p of filme)if(p.teil91)neu.add(p.name)
   }
  }
 }
-console.log({serie,wechsel,magazine:magazine.size,zugeordnet:zugeordnet.size,neueEinzelfilme:neu.size})
+console.log({serie,wechsel,kombinationen,magazine:magazine.size,zugeordnet:zugeordnet.size,neueEinzelfilme:neu.size})
 assert.deepEqual([...magazine].filter(k=>!zugeordnet.has(k)),[])
-assert.deepEqual([serie,wechsel,magazine.size,neu.size],[142,979,395,376])
+assert.deepEqual([serie,wechsel,magazine.size,neu.size,kombinationen],[142,985,395,376,3273])
 for(const [v,n] of [['8.8',5],['8.9',4],['9.0',14],['9.1',136],['9.2',142]])assert.equal(treffer(v).length,n,v)

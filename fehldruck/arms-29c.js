@@ -246,8 +246,8 @@ function vierling(q,a,f){
  // wird über zwei aussen liegende Holme getragen.
  const stock=mit(f,a.schulter.pad,'M202 · Schulterholme')
  for(const s of seiten){
-  rod(stock,blau,[s*88,9,-176],[s*28,-41,2],12)
-  rod(stock,iron,[s*88,133,-176],[s*28,-9,5],10)
+  rod(stock,blau,[s*80,9,-38],[s*28,-41,2],12)
+  rod(stock,iron,[s*80,133,-38],[s*28,-9,5],10)
  }
  bevel(p,coal,-7,0,-72,14,139,144,6)
  for(let i=0;i<4;i++){

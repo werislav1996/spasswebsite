@@ -1,3 +1,5 @@
+import {magazin94} from './arms-magazin94.js'
+import {griff95} from './arms-paar95.js'
 import {paarabstand78,paarablage78} from './arms-paar78.js'
 import {ziehzeit,ablegen77,bildrand77} from './wechsel77.js'
 import {vorschub71} from './arms-zufuhr71.js'
@@ -1037,6 +1039,7 @@ function mount(rig,s,a,view){
   feldpose138(a,g,anim);
   poseFeld53(a,g,w,aim,front,t);
   if(a.mechanik89)pose89(a,bild,anim);
+  magazin94(a,bild,anim);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   if(dual)paarabstand78(a,g,view,front,loading,check?.hold||0);
   ablegen77(a,view,loading);
@@ -1198,7 +1201,10 @@ function mount(rig,s,a,view){
   }
   if(main.glieder){
     handarbeit(a,anim,main,off,!dual||partner,track);
-    if(g.akimbo) paargriff92(main,anim,side,masse);
+    if(g.akimbo){
+      paargriff92(main,anim,side,masse);
+      griff95(a,g,anim,main,off);
+    }
   }
   if(drop>0&&!reload){
     const absetzen=ramp(drop,.04,.57)*view.amount;
@@ -1218,7 +1224,15 @@ function mount(rig,s,a,view){
 function optionaleBaugruppe(force){
   if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,force);
 }
+// Beim Griff zur Tasche braucht die Stützhand die aktuelle Lage des
+// unsichtbaren Ersatzmagazins. Seine Patronen und Gehäuse können bis
+// zum Einblenden warten. mount aktualisiert dann alle Kinder mit force.
+function ersatzmagazin97(force){
+  if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,force);
+  else this.updateWorldMatrix(false,false);
+}
 function begrenzeAufbau(a){
+  if(a.spare)a.spare.updateMatrixWorld=ersatzmagazin97;
   for(const typ of [a.feeder,a.spareFeeder]){
     if(typ)for(const {mag} of Object.values(typ))mag.updateMatrixWorld=optionaleBaugruppe;
   }

@@ -39,7 +39,7 @@ export function sichtreihe(g,n,h,d,b,oben=false){
   for(let i=0;i<8;i++)rod(feder,steel,[x,i*h/8,(i%2?z:-z)],[x,(i+1)*h/8,(i%2?-z:z)],1.15)
  }
  feder.position.y=-h-5
- schacht.userData={h,n}
+ schacht.userData={h,n,oben}
  zubringer62(schacht,n)
  for(let i=0;i<n;i++){
   const pos=(i+.5)*h/n,r=.405*h/n;
@@ -48,8 +48,14 @@ export function sichtreihe(g,n,h,d,b,oben=false){
    cyl(q,nickel,-b*.5,1,h*.5-pos,r*1.08,2,0,0,PI/2);
    oval(q,wood,b*.5,1,h*.5-pos,4,r*.9,r*.9);
   }else{
-   barrel(q,brass,-pos-5,0,r,d-9);barrel(q,nickel,-pos-5,d*.5-4,r*1.06,2);
-   oval(q,wood,0,-pos-5,-d*.5+4,r*.91,r*.91,6);
+   // Zwei versetzte Reihen, zur Lippe hin zusammengeführt. Hülsen,
+   // Bodenränder und Spitzen bleiben im selben Zeichenbereich.
+   const doppelt=n>=12&&b>=r*4.5
+   const x=doppelt?(i%2?1:-1)*Math.min(b*.21,r*1.04)*Math.min(1,i*.55):0
+   const radius=doppelt?r*1.32:r,spitze=Math.min(13,d*.19)
+   barrel(q,brass,-pos-5,spitze*.5-1,radius,d-spitze-5,x)
+   barrel(q,nickel,-pos-5,d*.5-3,radius*1.06,2,x)
+   oval(q,wood,x,-pos-5,-d*.5+spitze*.91,radius*.85,radius*.85,spitze*.83)
   }
   if(!i)q.userData.indices=q.userData.build.i.length;
  }

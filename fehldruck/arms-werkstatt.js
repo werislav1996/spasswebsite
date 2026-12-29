@@ -1,3 +1,5 @@
+import {schulter96} from './werkstatt-96.js'
+import {anschlag96,ziele96} from './arms-umbau96.js'
 import {schulter90} from './werkstatt-90.js'
 import {anschlag90} from './arms-umbau90.js'
 import {schulter84} from './werkstatt-84.js'
@@ -32,7 +34,7 @@ const anschlag={chronos:206,alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,
 // Die XM25 tauscht bei der Schubstütze das gesamte abnehmbare Heck aus.
 const basisZ=(id,k)=>id==='xm25'&&k==='telescopic'?184:abstand[id]??43
 const ziele90={draht90:204,joch90:253,brett90:231,kappe90:252,spange90:364,flach90:401}
-const zielZ=(id,k)=>Object.hasOwn(ziele90,k)?ziele90[k]:k==='kurz84'?153:k==='skelett84'?248:k==='sporn79'?abstand[id]+(id==='m95'?110:94):id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
+const zielZ=(id,k)=>Object.hasOwn(ziele96,k)?ziele96[k]:Object.hasOwn(ziele90,k)?ziele90[k]:k==='kurz84'?153:k==='skelett84'?248:k==='sporn79'?abstand[id]+(id==='m95'?110:94):id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=basisZ(id,k),ende=zielZ(id,k);
  const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','sw500','g18','b93','nail','shield','eagle'].includes(id);
@@ -42,6 +44,10 @@ function schaft(a,k){
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
+ if(Object.hasOwn(schulter96,k)){
+  anschlag96(p,k,ende-z)
+  return p
+ }
  if(Object.hasOwn(schulter90,k)){
   anschlag90(p,k,ende-z)
   return p
@@ -71,9 +77,11 @@ function schaft(a,k){
   // auf einer flachen Schulterauflage.
   const l=id==='javelin'?137:ende-z
   if(id==='javelin'){
-   bevel(p,iron,0,-14,l*.46,90,27,l+26,9)
-   bevel(p,k==='pad'?dunkel:coal,0,-31,l*.48,97,k==='pad'?28:16,l+17,7)
-   for(let j=0;j<6;j++)box(p,iron,0,-36,j*21+11,99,7,9)
+   // Der hintere Schutzring des Rohres liegt tiefer als der Mantel.
+   bevel(p,iron,0,-26,23,90,28,90,9)
+   bevel(p,iron,0,-39,l*.46,89,16,l+26,6)
+   bevel(p,k==='pad'?dunkel:coal,0,-52,l*.48,97,k==='pad'?28:16,l+17,7)
+   for(let j=0;j<6;j++)box(p,iron,0,k==='pad'?-64:-58,j*21+11,99,7,9)
   }else if(id==='m2'){
    bevel(p,iron,0,4,14,87,62,38,9)
    bevel(p,coal,0,1,40,66,49,27,6)
@@ -353,14 +361,19 @@ function schaft(a,k){
  if(fest){
   const d=gehtBis?3:l;
   if(id==='quad'&&k==='pad'){
-   for(const i of s)rod(p,iron,[22*i,-5,-148],[22*i,-39,7],10);
-   // Hintere Auflage der Backe am kürzeren Rohrbündel.
-   for(const i of s)rod(p,iron,[i*17,101,-137],[i*17,126,-43],7);
+   // Kassette und Blockpatronen schieben sich quer zwischen die
+   // beiden Holme. Die Backe ist ausschliesslich am Heck befestigt.
+   for(const i of s){
+    rod(p,iron,[22*i,-41,-148],[22*i,-39,7],10)
+    rod(p,iron,[22*i,-41,-148],[22*i,-24,-28],7)
+    rod(p,iron,[i*17,185,-137],[i*17,186,-36],7)
+    cyl(p,steel,i*17,175,-37,7,46)
+   }
   }
   if(k==='pad'||k==='heavy')bevel(p,coal,0,-33,d+13,67,124,42,12);
   if(k==='pad'||k==='heavy')for(let j=0;j<9;j++)box(p,j===2?minze:iron,0,13-j*11,d+35,59,5,5);
-  const y=id==='m82'?61:id==='quad'?169:id==='rocket'?67:id==='p90'?19:32;
-  for(const i of s)for(const j of [46,119])cyl(p,steel,i*17,y-25,d-j,5,50);
+  const y=id==='m82'?61:id==='quad'?201:id==='rocket'?67:id==='p90'?19:32;
+  if(id!=='quad')for(const i of s)for(const j of [46,119])cyl(p,steel,i*17,y-25,d-j,5,50);
   bevel(p,k==='precision'?leather:coal,0,y,d-84,k==='heavy'?77:64,24,153,7);
   if(k==='brace'||k==='precision'){
    for(const i of s)for(const j of [51,118])screw(p,i*32,y-2,d-j,5);
@@ -369,7 +382,7 @@ function schaft(a,k){
  }
  return p;
 }
-const spaeter=k=>Object.hasOwn(schulter90,k)||Object.hasOwn(schulter35,k)||Object.hasOwn(schulter79,k)||Object.hasOwn(schulter84,k)
+const spaeter=k=>Object.hasOwn(schulter96,k)||Object.hasOwn(schulter90,k)||Object.hasOwn(schulter35,k)||Object.hasOwn(schulter79,k)||Object.hasOwn(schulter84,k)
 export function anlegen(a){
  const {id}=a;
  if(id==='bow'||id==='harpoon')bevel(a.body,iron,0,-7,36,36,33,32,5);

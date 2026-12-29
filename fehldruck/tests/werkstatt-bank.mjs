@@ -37,7 +37,7 @@ assert.deepEqual(bankTreffer('FAMAS','pistolen'),['famas'])
 assert.deepEqual(bankTreffer('MP 44','pistolen'),['stg44'])
 assert.deepEqual(bankTreffer('XM25 Trommelmagazin','mp'),['xm25'])
 assert.deepEqual(bankTreffer('Nr. 142','mp'),[modelle[141]])
-for(const text of ['Kapitel 5','550','Laser Unterschall','Sonderprobe','Kampfdrohne','Akimbo','Feldausrüstung','Feinschrot','7.8','7.9','8.0','8.1','8.2','8.3','8.4','8.5','8.6','8.7','8.8','8.9','9.0','9.1','9.2','Korbtrommel','Sonderprobe Laufaufnahme beim Wechsel']){
+for(const text of ['Kapitel 5','550','Laser Unterschall','Sonderprobe','Kampfdrohne','Akimbo','Feldausrüstung','Feinschrot','7.8','7.9','8.0','8.1','8.2','8.3','8.4','8.5','8.6','8.7','8.8','8.9','9.0','9.1','9.2','9.3','9.4','9.5','9.6','9.7','Korbtrommel','Sonderprobe Laufaufnahme beim Wechsel']){
  assert.deepEqual(bankTreffer(text,'mp').sort(),treffer(text).sort())
 }
 for(const [wort,id] of [['Korbtrommel · 12','striker'],['Wabenkassette · 6','six12'],
