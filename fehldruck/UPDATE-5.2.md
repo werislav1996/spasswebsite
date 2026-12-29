@@ -31,13 +31,14 @@ Spuren und Zustände an der Figur werden beim Laden geprüft. Die zusätzlichen 
 Im Verzeichnis `fehldruck` ausführen.
 
 ```sh
-for test in arsenal51 impact50 zonen52 spuren52 spritzer52 sturz52 versorgung52 versorgung52-bild klang51; do
+for test in arsenal51 impact50 zonen52 spuren52 spritzer52 sturz52 versorgung52 versorgung52-bild klang51 audio-bank arsenal142-bild arsenal142-klang; do
   node "tests/$test.mjs" || exit 1
 done
 python -B tests/klang52.py /tmp/fehldruck-rufe.wav
+python -B tests/audio.browser.py
 python -B tests/optionen51.py
 python -B tests/impact.py --mode beide --szene naehe spuren arm strahl spreng --shots /tmp/fehldruck-bilder
 node --expose-gc tests/impact50-last.mjs
 ```
 
-Die Bildtests verwenden Chromium mit Maus und emulierter Touch-Eingabe. Die Lastprobe misst die CPU-Zeit der Simulations- und Modellschritte. Die tatsächliche Bildrate eines Telefons hängt zusätzlich von dessen Grafikchip ab.
+Der Klangvergleich erfasst vier Varianten für jedes der 142 Modelle und vier weitere für den vorhandenen Akimbo-Eintrag. Die Bildtests verwenden Chromium mit Maus und emulierter Touch-Eingabe. Die Lastprobe misst die CPU-Zeit der Simulations- und Modellschritte. Die tatsächliche Bildrate eines Telefons hängt zusätzlich von dessen Grafikchip ab.

@@ -1,4 +1,4 @@
-"""Isolierte Web-Audio-Probe. python -B fehldruck/tests/audio.browser.py [--gpu] [--munition] [ROOT]"""
+"""Isolierte Web-Audio-Probe. python -B fehldruck/tests/audio.browser.py [--gpu] [--munition] [--mix stereo|mono|beide] [ROOT]"""
 from pathlib import Path
 from shutil import which
 from contextlib import ExitStack
@@ -13,6 +13,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('root',type=Path,nargs='?',default=GAME.parent)
 parser.add_argument('--gpu',action='store_true')
 parser.add_argument('--munition',action='store_true',help='Nur die drei Ladungsprofile in Stereo und Mono prüfen')
+parser.add_argument('--mix', choices=['mono','stereo','beide'], default='beide')
 args=parser.parse_args()
 ROOT=args.root.resolve()
 
@@ -72,7 +73,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
     cleanup.callback(host.shutdown)
     browser=pw.chromium.launch(executable_path=which('google-chrome') or which('chromium'),headless=True,
         args=['--enable-gpu','--use-angle=d3d11'] if args.gpu else [])
-    for mono in [False,True]:
+    for mono in ([False,True] if args.mix=="beide" else [args.mix=="mono"]):
         page=browser.new_page(viewport={'width':740 if mono else 1366,'height':360 if mono else 768},
                               is_mobile=mono,has_touch=mono)
         errors=[]
@@ -279,8 +280,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           s.dispatchLift=1
           const gateUp=checkSound('metal',[66,1.55,54.5])
           ok(gateDown.low<gateUp.low*.25,'Versandtor dämpft nicht')
-          const nearHit=checkSound('tile',[63,1.55,54.5]),farHit=checkSound('tile',[86,1.55,54.5])
-          ok(farHit.gain<nearHit.gain*.4&&farHit.length<nearHit.length&&farHit.when-farHit.now>.056,'Distanz des Einschlags')
+          const nearHit=checkSound('tile',[63,1.55,54.5])
+          // Die Laufzeit beginnt mit dem Kontakt. Beim Verbinden der
+          // Audioknoten kann der Mixer schon weitere Blöcke abspielen.
+          const kontakt=meter.context.currentTime,farHit=checkSound('tile',[86,1.55,54.5])
+          const laufzeit=farHit.when-kontakt
+          ok(farHit.gain<nearHit.gain*.4&&farHit.length<nearHit.length&&laufzeit>.056,
+            'Distanz des Einschlags '+[nearHit.gain,farHit.gain,nearHit.length,farHit.length,laufzeit])
           const downstairs=checkSound('step',[62,0,55.8],'metal')
           const overhead=checkSound('step',[62,5,53.2],'grate')
           ok(downstairs.pan>0&&overhead.pan<0&&overhead.src.buffer.duration>downstairs.src.buffer.duration,'Schritte auf dem Steg')
@@ -882,7 +888,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
           return {mono,overtime,power,backing,wallSide,files:a.stats().files,voices:checkedLines.size,replies,reports,returns,assignments,returnsExtra,finales,peaks:[Math.min(...peaks),Math.max(...peaks)],
             cadence:paired.at(-1)-paired.at(-2),collar,gate:[shut.low,open.low],belt:[high,beltLow],
             pane:[windowClosed.low,windowOpen.low],dispatch:[gateDown.low,gateUp.low],cues:cues.length,
-            hitDelayMs:Math.round(1000*(farHit.when-farHit.now)),reading:true,
+            hitDelayMs:Math.round(1000*laufzeit),reading:true,
             ownShots:loaded.ownShots,active:loaded.active,stolen:loaded.stolen,loops}
         }""",args.munition)
         print(metrics)
