@@ -160,14 +160,17 @@ export function werkstattkamera(arms,options){
    const a=teile[hand],b=raum[hand]||raum[0],detail=ansicht==='detail'
    const {mass,mitte,basis}=b
    const breit=Math.max(mass.x,mass.z)
-   if(detail)nahpunkt(a,art,ziel)
+   const probe=detail&&blick.probe
+   if(probe?.ort)a.body.localToWorld(ziel.fromArray(probe.ort))
+   else if(probe&&a.points?.detail)a.points.detail.getWorldPosition(ziel)
+   else if(detail)nahpunkt(a,art,ziel)
    else a.body.localToWorld(ziel.copy(mitte))
    const gross=['sechser','flare','gl'].includes(a.id)
    const hoehe=detail?Math.max(gross?143:105,(gross?210:164)/stand):.57*Math.max(breit/stand,mass.y,breit*.42)
    // Der Ausschnitt reicht vom Magazinschacht bis zur freien Bodenplatte.
    // Auch bei einem direkten Sprung dieselbe Kamerafahrt rekonstruieren.
-   let rahmenhoehe=hoehe
-   if(detail)for(const f of faelle){
+   let rahmenhoehe=probe?.hoehe?Math.max(probe.hoehe,probe.hoehe*1.45/stand):hoehe
+   if(detail&&!probe)for(const f of faelle){
     if(f.hand!==hand)continue
     const u=t-f.zeit
     const k=Math.max(0,Math.min(1,(u+.15)/.15,(.265-u)/.15))

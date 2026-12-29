@@ -163,7 +163,7 @@ assert.equal(treffer('Wechselglas').length,40)
 assert.equal(treffer('Panoramavisier').length,63)
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-assert.equal(sichtlinien,49*4+48*2+49*2) // Alle bisherigen Panoramamodelle erhalten zwei Kit-Schalen.
+assert.equal(sichtlinien,49*4+48*2+49*2+1) // Zwei Kit-Schalen pro Modell und die freie MP-43.
 // Die neuen Modelle haben auch eigene Leitern, Zielrahmen und Tragebügel.
 for(const [id,[form]] of Object.entries(rahmen26)){
  const optik=groups(W.makeGun(id)).find(r=>r.key==='optic')

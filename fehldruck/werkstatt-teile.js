@@ -1,4 +1,5 @@
 import {rahmen112} from './werkstatt-112.js'
+import {frei32} from './werkstatt-32a.js'
 import {kits,kitIds,kitTraeger} from './werkstatt-kits.js'
 import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
 import {auswahl29a} from './werkstatt-29a.js'
@@ -125,6 +126,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
  const r=ids29b.includes(id)?'29b':'29c'
  gehaeuse[id]={...gehaeuse[id],['modern'+r]:[modern.name,modern.text],['frei'+r]:[frei.name,frei.text]}
 }
+for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,text]
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?'Schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']

@@ -1,4 +1,4 @@
-"""Stereo-Hörprobe der Kits. Optional --29e oder --29fgh, WAV-Datei und --zeiten DATEI angeben."""
+"""Stereo-Hörprobe der Kits. Optional --29e, --29fgh oder --32a, WAV-Datei und --zeiten DATEI angeben."""
 import argparse
 import base64
 import json
@@ -13,8 +13,8 @@ from playwright.sync_api import sync_playwright
 from browser import GAME, Handler
 
 
-def probe(page, ausgabe, neu=False, fgh=False):
-    return page.evaluate("""async ({ausgabe,neu,fgh})=>{
+def probe(page, ausgabe, neu=False, fgh=False, details=False):
+    return page.evaluate("""async ({ausgabe,neu,fgh,details})=>{
       const {createAudio}=await import('./audio.js')
       const {current,updateWeapons}=await import('./weapons.js')
       const {setRounds}=await import('./munition.js')
@@ -22,6 +22,7 @@ def probe(page, ausgabe, neu=False, fgh=False):
       const {schiessstand}=await import('./progress.js')
       const {entwurf}=await import('./werkstatt-vorschlag.js')
       const {ids29d,ids29e,ids29f,ids29g,ids29h,kitStufe}=await import('./werkstatt-kits.js')
+      const {ids32a,frei32,hatDetail}=await import('./werkstatt-32a.js')
       const ok=(test,grund)=>{if(!test)throw Error(grund)}
       const hz=32000,plan=new Map(),namen=new WeakMap(),quellen=[],schuesse=[],modelle=new Set()
       let ctx,audio
@@ -40,10 +41,12 @@ def probe(page, ausgabe, neu=False, fgh=False):
         plan.get(n).push(fn)
       }
       function film(id,ab,art='shot',stufe='kittaktik'){
-        const p=entwurf(id,null,stufe),g=current(schiessstand(id,{[id]:p}).w)
+        const p=entwurf(id,null,stufe)
+        if(!details&&stufe==='kittaktik'&&hatDetail(id))p.config.detail='standard'
+        const g=current(schiessstand(id,{[id]:p}).w)
         if(art==='shot')modelle.add(id)
-        if(id==='garand')setRounds(g,['normal'])
-        const f=vorfuehrung(g,p,art)
+        if(!details&&id==='garand')setRounds(g,['normal'])
+        const f=vorfuehrung(g,p,art,details&&id==='garand'&&art==='shot'?'letzte':'leer')
         const muster=art==='under'?{...g,under:{...g.under,active:true}}:g
         function ton(e){
           const vorher=audio.stats().ownShots
@@ -51,7 +54,8 @@ def probe(page, ausgabe, neu=False, fgh=False):
           audio.waffenton(e,undefined,muster)
           if(e.type!=='shot'||id==='flamer'&&audio.stats().ownShots===vorher)return
           const q=audio.stats().lastShot
-          ok(q.name.startsWith('29d_'+id+'_'+kitStufe(g)+'_'),id+' ohne Kitklang')
+          const prefix=details?'32a_'+id+'_':'29d_'+id+'_'+kitStufe(g)+'_'
+          ok(q.name.startsWith(prefix),id+' ohne Wunschklang: '+q.name)
           if(art==='under')ok(!e.silencer&&q.name.includes(e.id),id+' falsches Modul')
           schuesse.push({...q,id,hand:e.hand})
         }
@@ -65,9 +69,9 @@ def probe(page, ausgabe, neu=False, fgh=False):
             else ok(audio.stats().flame===Number.isFinite(s.w.ignite),'Brenner')
           })
           bei(ab+f.dauer,()=>audio.probeton(null))
-        }else if(art==='inspect'||art==='install'){
+        }else if(art==='inspect'||art==='install'||details&&['rivet','harpoon'].includes(id)){
           // Der Riegel und der erste Gehäusekontakt folgen wie im Player den Posen.
-          for(let dt=0;dt<f.dauer;dt+=.04)bei(ab+dt,()=>{
+          for(let dt=0;dt<f.dauer;dt+=details?.01:.04)bei(ab+dt,()=>{
             const s=f.zeige(dt,ton)
             audio.probeton(s)
           })
@@ -75,7 +79,7 @@ def probe(page, ausgabe, neu=False, fgh=False):
         }else{
           const marke=e=>bei(ab+e.time-4,()=>ton(e))
           const s=f.zeige(f.dauer,marke)
-          if(id==='w1887'&&art==='shot'){
+          if(g.akimbo&&id==='w1887'&&art==='shot'){
             for(let j=0;j<122;j++){
               s.t+=1/120
               updateWeapons(s,j?{}:{fire:true,pressed:true},1/120,marke)
@@ -86,7 +90,18 @@ def probe(page, ausgabe, neu=False, fgh=False):
       }
       const zeiten={}
       let t
-      if(fgh){
+      if(details){
+        t=.06
+        for(const id of ids32a){
+          zeiten[id]=Math.round((t-.06)*1000)/1000
+          const stufe=Object.hasOwn(frei32,id)?'frei':'kittaktik'
+          const dauer=film(id,t,'shot',stufe)
+          t+=['gatling','flamer','bow','harpoon','rivet'].includes(id)?dauer+.12:1.15
+          const art=['mg34','double','harpoon'].includes(id)?'reload':
+            ['bar','shield','carbine','stg44','rivet','rocket','flamer'].includes(id)?'install':'inspect'
+          t+=film(id,t,art,stufe)+.14
+        }
+      }else if(fgh){
         t=.06
         for(const id of [...ids29f,...ids29g,...ids29h]){
           zeiten[id]=Math.round((t-.06)*1000)/1000
@@ -157,13 +172,26 @@ def probe(page, ausgabe, neu=False, fgh=False):
       }
       const b=await fertig,stats=audio.stats()
       ok(stats.room==='werkstatt'&&!stats.dropped&&!stats.loops,'Raum und Stimmen')
-      ok(modelle.size===(fgh?47:neu?18:35)&&stats.ownShots===schuesse.length,'Modell- oder Schusszahl')
+      ok(modelle.size===(details?24:fgh?47:neu?18:35)&&stats.ownShots===schuesse.length,'Modell- oder Schusszahl')
       const einmal=key=>{
         const treffer=quellen.filter(a=>a.key===key)
         ok(treffer.length===1,key+' × '+treffer.length)
         return treffer[0].t
       }
-      if(fgh){
+      if(details){
+        for(const id of modelle)ok(schuesse.some(q=>q.id===id),id+' fehlt')
+        const ab=id=>schuesse.find(q=>q.id===id).at
+        ok(Math.abs(einmal('garand_ping')-ab('garand')-.062)<.005,'Garand-Clip')
+        ok(Math.abs(einmal('32a_rivet_plus_druck')-ab('rivet')-.095)<.016,'Manometer')
+        for(const k of ['ablauf','aufrollen']){
+          const impulse=quellen.filter(q=>q.key==='32a_harpoon_plus_'+k)
+          ok(impulse.length===8,'Harpune '+k+' × '+impulse.length)
+          if(k==='ablauf')impulse.forEach((q,i)=>ok(Math.abs(q.t-ab('harpoon')-.74*i/8)<.016,'Seilrolle'))
+        }
+        ok(einmal('32a_bar_plus_loesen')<einmal('32a_bar_plus_sitz'),'Gummikappe')
+        ok(einmal('32a_g28_plus_vor')<einmal('32a_g28_plus_zurueck'),'G28')
+        ok(einmal('32a_hs10_frei_tick_hs10_tick')<einmal('32a_hs10_frei_latch_hs10_lock'),'Lichtprobe')
+      }else if(fgh){
         for(const id of modelle)ok(schuesse.some(q=>q.id===id),id+' fehlt')
         ok(einmal('29d_gl_2_ansetzen')<einmal('29d_gl_2_einrasten_combo'),'M79-Licht')
         einmal('29d_sg550_2_underPump_repetier')
@@ -219,7 +247,7 @@ def probe(page, ausgabe, neu=False, fgh=False):
         for(let i=0;i<raw.length;i+=16384)bytes+=String.fromCharCode(...raw.subarray(i,i+16384))
       }
       return {hz,peak,zeiten,sek:b.duration,schuesse:stats.ownShots,pcm:btoa(bytes)}
-    }""", dict(ausgabe=bool(ausgabe),neu=neu,fgh=fgh))
+    }""", dict(ausgabe=bool(ausgabe),neu=neu,fgh=fgh,details=details))
 
 
 if __name__ == '__main__':
@@ -227,21 +255,22 @@ if __name__ == '__main__':
     auswahl = parser.add_mutually_exclusive_group()
     auswahl.add_argument('--29e', action='store_true', dest='neu')
     auswahl.add_argument('--29fgh', action='store_true', dest='fgh')
+    auswahl.add_argument('--32a', action='store_true', dest='details')
     parser.add_argument('ausgabe', nargs='?')
     parser.add_argument('--zeiten', type=Path)
     args = parser.parse_args()
-    if args.zeiten and not args.fgh:
-        parser.error('--zeiten braucht --29fgh')
+    if args.zeiten and not (args.fgh or args.details):
+        parser.error('--zeiten braucht --29fgh oder --32a')
     ausgabe = args.ausgabe
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'))
         page = browser.new_page()
         page.goto(f'http://127.0.0.1:{host.server_port}/fehldruck/WAFFENWERKSTATT-2.9.md')
-        data = probe(page, ausgabe, args.neu, args.fgh)
+        data = probe(page, ausgabe, args.neu, args.fgh, args.details)
         if args.zeiten:
             args.zeiten.write_text(json.dumps(data['zeiten'], indent=2) + '\n', encoding='utf-8')
-        gruppe = '47 Kits, 2.9f–h' if args.fgh else '18 Kits, 2.9e' if args.neu else '35 Kits, 2.9d'
+        gruppe = '24 Modelle, 3.2a' if args.details else '47 Kits, 2.9f–h' if args.fgh else '18 Kits, 2.9e' if args.neu else '35 Kits, 2.9d'
         print(data['schuesse'], 'Impulse,', gruppe, 'Stereo,',
               round(data['sek'], 2), 's, Spitze', round(data['peak'], 3))
         if ausgabe:

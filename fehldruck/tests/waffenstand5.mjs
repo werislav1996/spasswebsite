@@ -73,11 +73,11 @@ try{
    s.t+=dt;alt.updateWeapons(s,{},dt)
    if(![10,75,120,230,318].includes(n))continue
    const v=upgrade(s),a=v.w.install||v.w.reload,b=s.w.install||s.w.reload
-   assert.deepEqual(current(v.w).stock,{...g.stock,fire:0,explosive:0})
+   assert.deepEqual(current(v.w).stock,{...g.stock,fire:0,explosive:0,subsonic:0})
    assert.deepEqual(current(v.w).rounds,g.rounds)
    assert.deepEqual(current(v.w).leftRounds,g.leftRounds)
    if(b?.ammo){
-    assert.deepEqual(a.ammo.stock,{...b.ammo.stock,fire:0,explosive:0})
+    assert.deepEqual(a.ammo.stock,{...b.ammo.stock,fire:0,explosive:0,subsonic:0})
     kaputt(v,x=>delete (x.w.install||x.w.reload).ammo.stock.explosive)
     kaputt(s,x=>(x.w.install||x.w.reload).ammo.stock.fire=4)
    }

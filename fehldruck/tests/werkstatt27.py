@@ -34,7 +34,7 @@ def pruefen(browser, url, mobil, pfad):
         klick("#archiveButton")
         klick("#benchOpen")
         p.set_viewport_size({"width":breite,"height":hoehe})
-        klick("[data-katalog='28']")
+        p.fill('#benchSearch','2.8')
         assert p.locator("#benchGun option").count()==8
         vorher=stand()
         for modell,licht,munition in [
@@ -62,10 +62,10 @@ def pruefen(browser, url, mobil, pfad):
                 klick("#benchVorschau")
                 assert stand()==vorher
         assert stand()!=vorher
-        klick("[data-katalog=neu]")
+        p.fill('#benchSearch','Neuzugang')
         assert p.locator("#benchGun option").count()==37
         for suche,n in [("Laser Leuchtspur",18),("Feinschrot",7),("Schalldämpfer",29),("Laser Unterschall",6)]:
-            p.fill("#benchSearch",suche)
+            p.fill("#benchSearch",'Neuzugang '+suche)
             assert p.locator("#benchGun option").count()==n,suche
         p.select_option("#benchGun","m92")
         wahl={"magazine":"stick","laser":"combo","optic":"dot","muzzle":"suppressor","barrel":"long"}

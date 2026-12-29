@@ -135,6 +135,7 @@ function sehne(f){
   box(b,i?mint:gelb,0,-1,0,3,17,9)
   bolzen.push(b)
  }
+ f.fenster=fenster
  const licht=teil(q,'Bogen · Lichtpunkte')
  for(const s of seiten){
   bevel(q,coal,s*23,17,-42,10,37,19,4)
@@ -164,6 +165,7 @@ function kontakt(f){
  }
  const einsatz=teil(q,'X26 · Kartusche')
  for(const s of seiten)barrel(einsatz,gelb,0,37,4,5,s*9)
+ f.kartusche=einsatz
  const balken=[]
  for(let i=0;i<4;i++){
   const led=teil(q,'X26 · Ladung '+(i+1))
@@ -198,6 +200,7 @@ function rotor(f){
  const panel=teil(q,'M134 · Konsole',0,12,117)
  bevel(q,c,0,9,104,144,68,42,10)
  bevel(panel,K,0,0,9,126,51,12,6)
+ f.konsole=panel
  const antrieb=[],hitze=[]
  for(let j=0;j<10;j++){
   const x=-49.5+j*11
@@ -258,6 +261,7 @@ function werfer(f){
  barrel(kopf,coal,25,-429,54,5)
  const deckel=beweglich(f,a.hatch,'RPG · Luke')
  for(const s of seiten)box(deckel,c,-70+s*52,9,0,19,6,224)
+ f.kopf=kopf
  const lampe=teil(q,'RPG · Visierkontrolle')
  for(const s of seiten)box(lampe,t?mint:brass,s*31,97,-12,12,9,5)
  return (g,v,druck,blick)=>{
@@ -325,9 +329,9 @@ function vierling(f){
  for(const z of [-453,-348,-239])bevel(q,c,0,73,z,201,195,12,13)
  // Die Stirnflächen zwischen den Mündungen lassen alle vier Rohre frei.
  for(const s of seiten)box(q,iron,s*97,73,-482,14,178,59)
- const fach=teil(q,'M202 · Prüfklappe',-101,149,-161)
+ const fach=f.fach=teil(q,'M202 · Prüfklappe',-101,149,-161)
  bevel(fach,c,-6,-67,0,15,134,90,7)
- const zeichen=[]
+ const zeichen=f.fahnen=[]
  for(let j=0;j<4;j++){
   const y=j<2?-34:-92,z=j%2?19:-19
   box(fach,K,-15,y,z,6,46,32)
@@ -357,6 +361,7 @@ function messglas(f){
  for(const s of seiten)bevel(haube,c,46*s,0,-47,9,52,107,4)
  const anzeige=teil(haube,'XM25 · Kontrastanzeige',-49,19,76)
  bevel(anzeige,K,-4,-18,-38,12,43,91,6)
+ f.anzeige=anzeige
  const modus=teil(anzeige,'XM25 · Luftmodus',-12,-16,-40)
  box(modus,t?mint:gelb,0,0,0,4,5,38)
  box(modus,t?mint:gelb,0,0,0,4,24,5)
@@ -382,6 +387,7 @@ function nagler(f){
  const kragen=beweglich(f,a.nose,'Nagler · Sicherungsring')
  for(const z of [-335,-326])barrel(kragen,c,10,z,23,6)
  const schiene=beweglich(f,a.rail,'Nagler · Vorschubskala')
+ f.skala=schiene
  const schieber=teil(schiene,'Nagler · Restnägel',-27,-48,0)
  for(const s of seiten)box(schiene,c,s*21,-58,0,8,23,85)
  for(let i=0;i<6;i++)box(schiene,K,-26,-59,-32+i*13,4,10,5)
@@ -408,6 +414,7 @@ function treiber(f){
  const sicht=teil(q,'Setzgerät · Skalenfenster',-41,14,-110)
  bevel(sicht,coal,-4,2,22,13,19,146,5)
  for(let j=0;j<8;j++)box(sicht,j%2?steel:gelb,-11,1,-31+j*16,3,j%2?7:13,4)
+ f.sicht=sicht
  const zeiger=teil(sicht,'Setzgerät · Stempelweg',-13,0,-30)
  box(zeiger,mint,0,0,0,4,19,7)
  return (g,v,druck,blick)=>{
@@ -432,6 +439,7 @@ function tank(f){
  const p=teil(q,'Tank · Kontrolltafel',-42,24,-110)
  bevel(p,c,0,0,0,26,49,133,7)
  bevel(p,K,-14,1,1,8,41,126,3)
+ f.tafel=p
  const stand=teil(p,'Tank · Füllstand',-20,-6,49)
  box(stand,mint,0,0,-48,5,9,96)
  for(let i=0;i<9;i++)box(p,white,-20,-14,49-i*12,4,i%2?4:7,3)
@@ -471,6 +479,7 @@ function eisen(f){
  box(schnalle,akzent,0,0,9,18,5,3)
  barrel(q,iron,-63,106,19,4)
  const kappe=teil(q,'Bauhof · Gummikappe',0,-66,135)
+ Object.assign(f,{kappe,schlaufe,schnalle})
  bevel(kappe,K,0,-2,28,54,37,68,8)
  for(let j=0;j<4;j++)bevel(kappe,j===1?gelb:iron,0,-2,6+j*13,58,41,5,8)
  for(const s of seiten)rod(kappe,coal,[s*18,-4,-5],[s*21,2,-32],3)
@@ -489,6 +498,7 @@ function platte(f){
  // Auch der Werkstattklon trennt Schild und Begleitpistole. Die
  // gesamte Schale mit Riegel bleibt deshalb unter der Schutzplatte.
  a.guard.add(q)
+ f.kanten=[]
  for(const s of seiten){
   for(const z of [-31,31]){
    bevel(q,c,144*s,-71,z,60,240,13,9)
@@ -496,6 +506,7 @@ function platte(f){
    for(const y of [31,-176])barrel(q,steel,y,z*1.23,7,6,144*s)
   }
   const kante=beweglich(f,a.bars[s<0?0:1],'Schild · Fensterrahmen')
+  f.kanten.push(kante)
   for(const z of [-19,19]){
    bevel(kante,c,0,0,z,384,27,9,6)
    for(const x of [-139,-98,98,139])box(kante,t?mint:akzent,x,0,z*1.27,34,7,4)
@@ -511,6 +522,7 @@ function platte(f){
   barrel(leiste,white,0,-13,11,5,x)
   ring(leiste,nickel,x,0,-15,12,2)
  }
+ f.leiste=leiste
  const pruefer=teil(q,'Schild · Prüflampe',-138,6,39)
  box(pruefer,mint,0,0,0,25,10,6)
  return (g,v,druck,blick)=>{
@@ -534,6 +546,7 @@ function spule(f){
   const u=j*PI/5
   box(segmente,j===0?gelb:mint,-27,36*Math.cos(u),36*Math.sin(u),5,6,j===0?17:8,u)
  }
+ f.rand=rand
  if(t){
   rod(q,steel,[-40,-5,-192],[-37,-2,-461],5)
   for(const z of [-202,-443])box(q,c,-31,-5,z,22,21,21)

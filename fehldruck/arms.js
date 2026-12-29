@@ -1,4 +1,5 @@
 import {kitSchale,kitPose,kitHand} from './arms-kitpose29d.js'
+import {poseFrei32,handFrei32} from './arms-frei32.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {fuehren} from './arms-fuehrung.js'
 import {hauptgriff100} from './arms-100-pose.js'
@@ -589,7 +590,9 @@ function mount(rig,s,a,view){
     rig.flash=Math.max(rig.flash,(view.reduced?.025:.7)*licht);
   }
   if(mostRecent)a.seen=mostRecent.serial;
-  rahmenWahl(a,kitSchale(g,view.install));
+  const umbau=view.install;
+  const freiEinbau=umbau?.after.gehaeuse==='frei32'&&umbau.before.gehaeuse!=='frei32';
+  rahmenWahl(a,freiEinbau&&umbau.phase>=.38?'frei32':kitSchale(g,umbau));
   const front=laufBild(a,g,variant,view.install,suppressor,ramp);
   ausstatten(a,g,w);
   a.rush.visible=tuning==='rush';a.weight.visible=tuning==='weight';
@@ -873,7 +876,8 @@ function mount(rig,s,a,view){
   else if(a.b29)pose29b(a,g,anim,w,s);
   else if(a.werk29c)pose29c(a,g,anim,w,s);
   else if(a.mg29)poseMG29(a,g,anim,w,s);
-  kitPose(a,g,anim,w.pulses);
+  kitPose(a,g,anim,w.pulses,w.einholZeit);
+  if(a.rahmenAktiv?.userData.frei32)poseFrei32(a,g,anim);
   if(a.pumplicht){
     const {teil,start,z}=a.pumplicht;
     a.laser.position.z=z+((g.gehaeuse==='modern29c'||g.gehaeuse==='frei29c'||kitStufe(g))?teil.position.z-start:0);
@@ -986,6 +990,7 @@ function mount(rig,s,a,view){
   unterHand(a,g,anim,main,off,track);
   if(a.mp29&&(ist29a(g.gehaeuse)||a.id==='mp7'&&a.rahmenAktiv?.userData.kit))handMP29(a,g,anim,main,off,track);
   kitHand(a,g,anim,main,off,track);
+  if(anim.freiKontakt)handFrei32(a,anim,main,off,track);
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
   if(reload){
     // Vor dem Entriegeln aus dem Bügel, erst nach dem Verschliessen zurück.

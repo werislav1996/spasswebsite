@@ -5,6 +5,7 @@ import {griff42} from './audio/waffen42.js'
 import {ladeKlang100,griff100} from './audio/arsenal100.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {griff29d,schuss29d,bewegung29d} from './audio/werkstatt29d.js'
+import {griff32,schuss32,bewegung32} from './audio/werkstatt32.js'
 import {ausbau29a,griff29a,ladeC96,schuss29a} from './audio/werkstatt29a.js'
 import {ausbau29bc,griff29bc,ladeLeise29bc,schuss29bc,bewegung29bc,abkuehlen29bc} from './audio/werkstatt29bc.js'
 import {auftaktTon,swissRoom,swissSound} from './swiss-kulisse-ton.js'
@@ -111,7 +112,12 @@ export function createAudio() {
   let ownShots=0,dropped=0,stolen=0,voiceCount=0,stepCount=0,lastShot,highWater=0
   let speech=null,oldZone='',lastBed=0,serial=0
   const eigen=new Map(),clocks=new Map(),running=new Map(),volleys=new WeakMap()
-  const bewegung=bewegung29bc(),kitBewegung=bewegung29d()
+  const bewegung=bewegung29bc(),kitBewegung=bewegung29d(),detailBewegung=bewegung32()
+  function kontaktmarken(s,g){
+    bewegung(s,g,mechanic)
+    kitBewegung(s,g,mechanic)
+    detailBewegung(s,g,mechanic)
+  }
   let earlyPan=0,earlyGain=1,roomMix=presets.street,departed=false,loadedCopies=0,readAt=null,gateMotor=null
   let finale=false
   const Ctx=globalThis.AudioContext||globalThis.webkitAudioContext
@@ -200,7 +206,7 @@ export function createAudio() {
     live.delete(v)
   }
   function reset(variantenBehalten=false) {
-    bewegung(null,null);kitBewegung(null,null);zuendung=undefined
+    kontaktmarken(null,null);zuendung=undefined
     for(const v of live)free(v,true)
     for(const v of beds.values())stopLoop(v)
     clocks.clear();running.clear();earlyPan=0;earlyGain=1;departed=false;loadedCopies=0;roomMix=presets.street;readAt=null
@@ -331,8 +337,9 @@ export function createAudio() {
     // Beide Ausbauten teilen sich Direktweg und Zeitstempel mit der Serie.
     // Der kurze Eigenklang wird vor dem Abspielen ins PCM eingemischt.
     mischeEigenklang(clips.get(quelle),base,damped)
-    const take=!own?quelle:kitStufe(teile)?schuss29d(ctx,clips,quelle,teile,damped):
+    const basis=!own?quelle:kitStufe(teile)?schuss29d(ctx,clips,quelle,teile,damped):
       ausbau29bc(teile)?schuss29bc(ctx,clips,quelle,teile,damped):schuss29a(ctx,clips,quelle,teile,damped)
+    const take=own?schuss32(ctx,clips,basis,teile,damped):basis
     const roomSend=raumAnteil(base)*(damped?(courier?.21:heavy?.32:long?.245:.18):(softShots[key]??1)*(light?.38:1))
     const a=spatial(pos,15),level=own?(damped?(heavy?.715:long?.606:.54):light?.58:.91):.76*a.volume
     // Jede Wache hat eine eigene Schussuhr. Gleichzeitiges Feuer darf die
@@ -697,9 +704,11 @@ export function createAudio() {
     const gun=probe??(aktiv?.support===event.id?aktiv:
       w?.outgoing?.gun&&w.outgoing.gun.id===event.id&&action==='senken'?w.outgoing.gun:w?.slots?.find(g=>g?.id===event.id))
     const klappt=action==='lock'&&w?.install&&w.install.id===event.id&&w.install.before?.geklappt!==w.install.after?.geklappt
-    const umbau=griff29d(ctx,clips,event,gun,w?.install)||griff29a(ctx,clips,event,gun)||
+    const basis=event.phase32?null:griff29d(ctx,clips,event,gun,w?.install)||griff29a(ctx,clips,event,gun)||
       griff29bc(ctx,clips,klappt?{...event,action:'schaft'}:event,gun)
-    const kontakt=umbau||griff100(ctx,clips,event)||!ersatz&&griff42(event)
+    const serie=basis||griff100(ctx,clips,event)||!ersatz&&griff42(event)
+    const umbau=griff32(ctx,clips,event,gun,serie,w?.install)||basis
+    const kontakt=umbau||serie
     // Der Clip der Garand folgt auch bei mehreren Impulsen im selben
     // Bild erst nach dem Knall der letzten Patrone.
     const folge=umbau?.folge||umbau&&!event.inspection&&empty===undefined&&
@@ -1058,8 +1067,7 @@ export function createAudio() {
   }
   function werkstattMechanik(s){
     const g=s.mode==='play'&&!s.montage&&s.p.hp>0?s.w?.slots?.[s.w.slot]:null
-    bewegung(s,g,mechanic)
-    kitBewegung(s,g,mechanic)
+    kontaktmarken(s,g)
     const hitze=g?.id==='mg42'&&(ausbau29bc(g)||kitStufe(g))?heatAt(g,s.t):0
     if(hitze>.61)loop(abkuehlen29bc(ctx,clips),.55*(hitze-.61),.17,.067,9800,.9+.13*hitze,'laufhitze','foley')
     else stopHitze()
@@ -1068,7 +1076,7 @@ export function createAudio() {
   // Ventilstellung. Beim Anhalten oder Springen läuft keine Schleife nach.
   function probeton(s){
     if(!ctx||!ready||paused)return
-    if(!s){endFlame(false);stopRotor();stopHitze();bewegung(null,null);kitBewegung(null,null);return}
+    if(!s){endFlame(false);stopRotor();stopHitze();kontaktmarken(null,null);return}
     werkstattraum()
     const probe={...s,mode:'play'}
     brenner(probe);antrieb(probe);werkstattMechanik(probe)

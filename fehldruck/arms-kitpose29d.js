@@ -43,7 +43,7 @@ const fuehrung={
  dp27:[-.34,.21],bren:[-.38,.23],lewis:[-.36,.19],rpd:[-.28,.17],pkm:[-.30,.15],chauchat:[.27,.14],
  m1911:[.18,.09],p08:[-.26,.12],c96:[-.23,.18],saa:[.21,-.16],p210:[.16,.11],revolver:[.23,-.14]
 }
-export function kitPose(a,g,v,impulse){
+export function kitPose(a,g,v,impulse,einholZeit){
  const {body,rahmenAktiv:q,side,id}=a
  if(!q?.userData.kit)return
  const {view,u,rp,unten,weight}=v,{install:m}=view
@@ -104,6 +104,7 @@ export function kitPose(a,g,v,impulse){
  if(q.bewegungFG)anzeige29fg(a,g,v,pruefen,vorzeigen,impulse)
  else if(q.kitAnzeige)anzeige29h(a,g,v,pruefen,vorzeigen,impulse)
  else anzeige29e(a,g,v,pruefen,vorzeigen,impulse)
+ q.detail32?.(g,v,pruefen,vorzeigen,einholZeit)
 }
 
 export function kitHand(a,g,v,main,off,track){
@@ -113,6 +114,7 @@ export function kitHand(a,g,v,main,off,track){
   main.thumb.rotation.z+=a.side*.31*v.kitDruck
   return
  }
+ if(v.detailHand)v.detailHand(off,track)
  if(!k)return
  track(off.g,v.kitRiegel,-23,-24,3,.16,.31,.92,k)
  off.thumb.rotation.x-=.44*v.kitDruck

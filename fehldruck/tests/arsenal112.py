@@ -20,7 +20,7 @@ def check(browser, url, touch):
         page.goto(url,wait_until="domcontentloaded")
         click('#archiveButton')
         click('#benchOpen')
-        click('[data-katalog="112"]')
+        page.fill('#benchSearch','Best of 12')
         assert sorted(page.locator('#benchGun option').evaluate_all('os=>os.map(o=>o.value)'))==sorted(IDS)
         for nr,key in enumerate(IDS,101):
             print(w,key,flush=True)

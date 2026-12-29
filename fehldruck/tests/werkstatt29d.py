@@ -34,7 +34,7 @@ def pruefen(browser, url, mobil, pfad):
         klick("#archiveButton")
         klick("#benchOpen")
         p.set_viewport_size({"width":breite,"height":hoehe})
-        klick("[data-katalog='29d']")
+        p.fill('#benchSearch','2.9d')
         assert p.locator("#benchGun option").count()==35
         vorher=stand()
         def vorlagen(anzahl):
@@ -65,14 +65,14 @@ def pruefen(browser, url, mobil, pfad):
         def teil(k):
             return "#benchParts [data-part="+k+"]"
         for code,anzahl in [('29f',16),('29g',18),('29h',13)]:
-            klick(f"[data-katalog='{code}']")
+            p.fill('#benchSearch',code)
             assert p.locator("#benchGun option").count()==anzahl
             if not mobil:
                 vorlagen(anzahl)
             if code=='29h':
                 p.select_option('#benchGun','shield')
                 klick('[data-kit=kittaktik]')
-                assert '2.9h' in p.text_content('#benchKitName')
+                assert 'Sichtschutz' in p.text_content('#benchKitName')
                 bild('Sichtschutz')
                 klick('#benchVorschau')
             if code=='29f':
@@ -81,7 +81,7 @@ def pruefen(browser, url, mobil, pfad):
                 assert p.input_value('#benchLoad')=='match'
                 bild('Birkensteg')
                 klick('#benchVorschau')
-        klick("[data-katalog='29e']")
+        p.fill('#benchSearch','2.9e')
         assert p.locator("#benchGun option").count()==18
         if not mobil:
             vorlagen(18)
@@ -89,7 +89,7 @@ def pruefen(browser, url, mobil, pfad):
             p.select_option('#benchGun',id)
             klick('[data-kit=kittaktik]')
             assert p.input_value('#benchLoad')==sorte
-            assert '2.9e' in p.text_content('#benchKitName')
+            assert 'Modernisierungskit' in p.text_content('#benchKitName')
             klick('#benchVorschau')
         p.select_option('#benchGun','aug')
         klick('[data-kit=kitmodern]')
@@ -107,7 +107,7 @@ def pruefen(browser, url, mobil, pfad):
         klick("#backToBench")
         assert p.input_value(teil('support'))=='werfer' and stand()==vorher
         klick('#benchVorschau')
-        klick("[data-katalog='29d']")
+        p.fill('#benchSearch','2.9d')
         p.select_option('#benchGun','stgw57')
         klick('[data-kit=serie]')
         assert not p.locator(teil('laser')).count()

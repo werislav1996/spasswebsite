@@ -50,7 +50,7 @@ for(const id of Object.keys(GUNS).filter(id=>alt47.includes(id))){
 const dateien=new Map(),schluessel='nassfutter.fehldruck.werkstatt.v1'
 globalThis.localStorage={getItem:k=>dateien.get(k)??null,setItem:(k,v)=>dateien.set(k,v)}
 function frueher(id,daempfer){
- const {muzzle,barrel,slide,carrier,gehaeuse,vorderschaft,...c}=config({id})
+ const {muzzle,barrel,slide,carrier,gehaeuse,vorderschaft,detail,...c}=config({id})
  if(id==='shield')c.schaft=carrier
  return {...c,silencer:true,daempfer}
 }

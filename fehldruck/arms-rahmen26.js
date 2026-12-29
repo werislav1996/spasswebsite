@@ -65,6 +65,9 @@ function traeger(g,id,m,c,key){
  if(hinten>48){
   huelse(g,iron,57,hinten,32,w+4,13)
   rippen(g,70,hinten-27,w,0,27,7,iron,-.45)
+  // Beim WA 2000 liegt die Brücke des Werksglases zwei Millimeter
+  // über dem niedrigen Chassis. Die Auflage verbindet beide Querstege.
+  if(id==='wa2000')huelse(g,iron,-start,15,36,38,4,1)
  }
  if(id==='garand'||id==='mosin')huelse(g,wood,-start-38,43,-23,w+3,29)
  huelse(g,iron,-ende,-start+21,unten,w-3,12)

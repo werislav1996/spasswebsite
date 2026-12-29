@@ -142,7 +142,7 @@ for(const id of ids)for(const v of varianten(id)){
  for(const key of Object.keys(basis)){
   ablehnen({...basis,[key]:'fremd'})
   const fehlt={...basis};delete fehlt[key]
-  if(key==='gehaeuse'||key==='vorderschaft'){
+  if(key==='gehaeuse'||key==='vorderschaft'||key==='detail'){
    // Das frühere Format enthielt diesen Schlüssel noch nicht.
    assert(!validConfig(g,v,fehlt)&&!planGun(g,v,fehlt).ok&&!saveProfiles(vorgabe(fehlt)))
    assert.deepEqual(decodeProfiles({version:8,mods:vorgabe(fehlt)}),vorgabe(basis))
@@ -212,7 +212,7 @@ for(const [version,c] of [[2,vorher],[3,zehn],[4,zehn],[5,zehn],[6,{...zwoelf,da
 }
 for(const [id,v] of [['pistol','match'],['carbine','sturm'],['mp','kurier'],['vss',null]]){
  const b=config({id},v)
- const {muzzle,barrel,slide,carrier,gehaeuse,vorderschaft,...c}=b
+ const {muzzle,barrel,slide,carrier,gehaeuse,vorderschaft,detail,...c}=b
  for(const silencer of [false,true]){
   const mods={[id]:{variant:v??'',config:{...c,silencer}}}
   assert.deepEqual(decodeProfiles({version:7,mods})[id].config,b)
@@ -220,7 +220,7 @@ for(const [id,v] of [['pistol','match'],['carbine','sturm'],['mp','kurier'],['vs
 }
 for(const carrier of ['factory','strap']){
  const b=config({id:'shield'})
- const {barrel,slide,muzzle,carrier:alt,gehaeuse,vorderschaft,...c}=b
+ const {barrel,slide,muzzle,carrier:alt,gehaeuse,vorderschaft,detail,...c}=b
  const mods={shield:{config:{...c,schaft:carrier,silencer:true}}}
  assert.deepEqual(decodeProfiles({version:7,mods}).shield.config,{...b,carrier,muzzle:'suppressor'})
 }

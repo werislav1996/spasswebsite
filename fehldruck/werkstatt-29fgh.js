@@ -1,3 +1,4 @@
+import {details32} from './werkstatt-32a.js'
 // Zwei Ausbaustufen pro bestehender Modellnummer. Optionales Zubehör bleibt
 // separat wählbar. Unterlaufwaffen der sechs Seriengewehre bleiben frei.
 function paar(name,text,modern,taktik){
@@ -158,6 +159,11 @@ const h={
 }
 export const ids29f=Object.keys(f),ids29g=Object.keys(g),ids29h=Object.keys(h)
 export const kits29fgh={...f,...g,...h}
+for(const [id,detail] of Object.entries(details32)){
+ const kit=kits29fgh[id].kittaktik
+ kit.teile.detail='plus'
+ kit.text+=' '+detail.options.at(-1).hint
+}
 export const arbeitslicht=id=>['bow','taser','flare','xm25','rivet','shield','harpoon'].includes(id)
 const front={svd:'angled',m14ebr:'kurz',sechser:'angled',sg550:'bipod',mag58:'kurz',m60:'kurz',bizon:'angled',ksg:'kurz',aa12:'angled',mp7:'kurz',mp9:'angled kurz',carbine:'bipod'}
 const schulter={aa12:'fold',lmg:'telescopic',g18:'fold'}

@@ -27,7 +27,7 @@ export const wechselwahl=g=>usesMagazine(g.id)&&capacity(g)>1
 function ladeprobe(w,art){
  const g=current(w),n=capacity(g)
  entladen(w)
- if(!wechselwahl(g))return
+ if(!wechselwahl(g)&&!(g.id==='garand'&&art==='teil'))return
  // Auch zwei grosse Trommeln müssen aus dem reinen Vorführvorrat
  // vollständig bestückt werden können.
  const k=g.selected??'normal'
@@ -63,6 +63,14 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   if(paar.ok)w.slots[0]=paar.gun
  }
  if(art==='reload')ladeprobe(w,wechsel)
+ // Die Sonderproben verändern nur die Kopie im Vorführraum.
+ const probe=current(w)
+ if(wechsel==='letzte'&&id==='garand')setRounds(probe,[probe.selected??'normal'])
+ if(wechsel==='rest'&&id==='flamer')setRounds(probe,Array(3).fill('normal'))
+ if(wechsel==='kammer'&&id==='double'){
+  setRounds(probe,[probe.selected??'normal'])
+  probe.spent=1
+ }
  const schnell=art==='reload'&&wechsel==='schnell'&&wechselwahl(current(w))
  const s={t:start,practice:true,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
  const anfang=structuredClone(w)
@@ -79,6 +87,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   }
   const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
+   art==='aim'?{aim:schritt>=20&&schritt<159,alt:id==='shield'&&(schritt===15||schritt===175)}:
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
@@ -91,7 +100,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   while(schritt<54)tick()
   abzug=schritt+Math.ceil(w.reload.duration*hz)+20
  }
- const dauer=modul?abzug/hz+1.25:art==='shot'?(id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
+ const dauer=art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?(id==='gatling'?1.65:1.5):(w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
   if(ziel<schritt){

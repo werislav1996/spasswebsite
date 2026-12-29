@@ -1,3 +1,4 @@
+import {baueDetails} from './arms-kit32.js'
 import {schale29fg} from './arms-kit29fg.js'
 import {schale29h} from './arms-kit29h.js'
 import {kits29fgh,ids29h} from './werkstatt-29fgh.js'
@@ -34,6 +35,7 @@ export function baueKit(q,a,key){
   bauen(f)
  }
  if(a.can&&suppressorLength(a.id)&&a.id!=='double')mantel(f)
+ if(t)baueDetails(f)
  for(const p of teile)bake(p)
 }
 

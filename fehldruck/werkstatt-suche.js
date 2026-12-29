@@ -1,3 +1,5 @@
+import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
+import {ids32a,frei32} from './werkstatt-32a.js'
 import {kitIds,kits,kitRunden,kitVersion} from './werkstatt-kits.js'
 // Modellnummern bleiben auch bei wechselnder Treffermenge stabil.
 import {ids29b,ids29c} from './werkstatt-29bc.js'
@@ -23,11 +25,13 @@ const suchnamen={
  mac10:['Ingram M10'],ppsh:['PPsch-41'],m92:['Beretta M9'],stg44:['MP 44'],g3:['G3'],
  m1918:['Browning Automatic Rifle'],mag58:['MAG 58','M240'],dp27:['Degtjarjow','DP-28'],six12:['Prototyp']
 }
-const dmr=new Set(['svd','m14ebr','g28','sg550sn'])
 const index=new Map(),teile=new Map()
-const baugruppen=new Set(['grip','support','optic','magazine','gehaeuse','vorderschaft','barrel','schaft','muzzle','slide','fireMode','laser'])
+const baugruppen=new Set(['detail','grip','support','optic','magazine','gehaeuse','vorderschaft','barrel','schaft','muzzle','slide','fireMode','laser'])
 const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1')
  .normalize('NFD').replace(/[^a-z0-9]/g,'')
+// Ein ausgeschriebener Filter liefert auch im Suchfeld genau seine Klasse.
+// In längeren Eingaben bleiben Modellnamen wie «SG 550-1 Sniper» suchbar.
+const klassenwort=new Map(waffenklassen.flatMap(k=>[k.label,k.name].map(w=>[norm(w),k.key])))
 for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='dual')continue
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
@@ -36,10 +40,14 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(kit)namen.push(kitVersion(id),'Modernisierungskit',kits[id].kitmodern.name)
  if(traeger(id))namen.push('Unterlaufmodul')
  if(modernisiert[id])namen.push('Modernisiert')
- if(freieUmbauten[id])namen.push(neu112.includes(id)?'Arsenal 112':frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c','Freier Umbau')
+ if(freieUmbauten[id])namen.push('Freier Umbau')
+ if(!frei32[id]&&!neu112.includes(id))namen.push(frei29a[id]?'2.9a':ids29b.includes(id)?'2.9b':'2.9c')
+ if(ids32a.includes(id))namen.push('3.2a')
  if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar')
- if(dmr.has(id))namen.push('DMRs','Designated Marksman Rifle')
+ const kategorie=klasseVon.get(id)
+ namen.push(kategorie.label,kategorie.name)
+ if(neu100.includes(id))namen.push('Neuzugang','Arsenal 100')
  const g={id,...config({id})}
  if(kit)g.gehaeuse='kittaktik'
  const reihen=groups(g).filter(r=>baugruppen.has(r.key)||r.key==='extra')
@@ -75,12 +83,14 @@ const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>
  w.length>=3&&/[a-z]/.test(w)&&teile.get(id).some(name=>name.includes(w))))
 export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
- const worte=suchworte(suche)
+ const klasse=klassenwort.get(norm(suche))
+ const worte=klasse?[]:suchworte(suche)
  return modelle.filter(id=>{
   if(filter==='112'&&!neu112.includes(id))return false
   if(Object.hasOwn(kitRunden,filter)&&!kitRunden[filter].includes(id))return false
+  if(!passtKlasse(id,filter)||klasse&&!passtKlasse(id,klasse))return false
   if(filter==='28'&&!runde28.includes(id)||filter==='29b'&&!ids29b.includes(id)||filter==='29c'&&!ids29c.includes(id))return false
-  if(filter==='29a'&&!frei29a[id]||filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='dmr'&&!dmr.has(id)||filter==='akimbo'&&!canPair(id))return false
+  if(filter==='29a'&&!frei29a[id]||filter==='modern'&&!modernisiert[id]||filter==='neu'&&!neu100.includes(id)||filter==='akimbo'&&!canPair(id))return false
   if(status==='gefunden'&&!funde.has(id)||status==='offen'&&funde.has(id))return false
   return passend(id,worte)
  })
@@ -104,7 +114,7 @@ export function modellsuche(box,wechsel,stop,sammlung,ortWechsel){
   anzahl.textContent=liste.length+' von '+modelle.length
   for(const b of knoepfe)b.setAttribute('aria-pressed',b.dataset.katalog===filter||b.dataset.katalog===status)
   const gruppen=[]
-  for(const [label,ids] of klassen){
+  for(const {label,ids} of waffenklassen){
    const group=document.createElement('optgroup')
    group.label=label
    for(const id of ids)if(liste.includes(id))group.append(new Option(GUNS[id].name,id))

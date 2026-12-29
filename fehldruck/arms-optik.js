@@ -1,3 +1,4 @@
+import {detailAnker} from './arms-kit32.js'
 import {kitIds,kitStufe} from './werkstatt-kits.js'
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
 import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
@@ -568,6 +569,7 @@ export function railsOn(a){
  for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau',gehaeuse:'Gehäuse',vorderschaft:'Vorderschaft'})){
   const punkt=a.points[name]=group(b);punkt.name='Anker · '+key;punkt.userData.teil=name;
  }
+ detailAnker(a)
  for(const [name,key] of Object.entries({muzzle:'Mündungsaufsatz',slide:'Schlitten',barrel:'Lauf',carrier:'Träger'})){
   const punkt=a.points[name]=group(name==='carrier'&&a.guard?a.guard:b);punkt.name='Anker · '+key;punkt.userData.teil=name;
  }

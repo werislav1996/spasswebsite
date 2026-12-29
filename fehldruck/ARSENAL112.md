@@ -1,6 +1,6 @@
 # FEHLDRUCK · Best of 12
 
-Unter **Archiv → 3D-Werkstatt öffnen → Best of 12** stehen die Modelle 101 bis 112. Wähle eine Waffe und vergleiche die Serie mit **Klassisch**, **Modernisieren** und **Freier Umbau**. Mit **Übernehmen** lädst du den Vorschlag in die Werkstatt. Danach kannst du die Teile einzeln ändern oder **Am Schiessstand testen** wählen.
+Öffne **Archiv → 3D-Werkstatt** und suche nach **Best of 12**, um die Modelle 101 bis 112 zu sehen. Wähle eine Waffe und vergleiche die Serie mit **Klassisch**, **Modern** und **Freier Umbau**. Mit **Übernehmen** lädst du den Vorschlag in die Werkstatt. Danach kannst du die Teile einzeln ändern oder **Am Schiessstand testen** wählen.
 
 ## Modelle und Fundorte
 
@@ -33,7 +33,7 @@ Jedes Modell hat drei Wechselgehäuse, mehrere Läufe, Visieroptionen sowie Lich
 
 Die Modelle 101 bis 112 verwenden dafür die drei eigenen Vorlagen. Die beiden Kit-Stufen aus [2.9d](WAFFENWERKSTATT-2.9d.md) bis [2.9h](WAFFENWERKSTATT-2.9fgh.md) bleiben den Modellen 1 bis 100 zugeordnet.
 
-Die zwölf Waffen sind in der Übung, der Materialausgabe, im Werkhof und bei den Meisterschaften enthalten. Der Filter **Arsenal 100** zeigt weiterhin die früheren 37 Neuzugänge. Die bisherigen Modellnummern bleiben erhalten. Beim Fortsetzen eines älteren SWISSMAN-Spielstands ergänzt das Spiel einmalig die fehlenden Kisten. Bereits getauschte Waffen und ihre Restmunition bleiben erhalten.
+Die zwölf Waffen sind in der Übung, der Materialausgabe, im Werkhof und bei den Meisterschaften enthalten. Mit dem Suchbegriff **Neuzugang** findest du die vorherigen 37 Modelle. Die bisherigen Modellnummern bleiben erhalten. Beim Fortsetzen eines älteren SWISSMAN-Spielstands ergänzt das Spiel einmalig die fehlenden Kisten. Bereits getauschte Waffen und ihre Restmunition bleiben erhalten.
 
 ## Prüfungen
 

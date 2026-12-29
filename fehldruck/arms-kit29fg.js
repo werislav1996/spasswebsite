@@ -63,7 +63,13 @@ export function schale29fg(f,helfer){
  const [anfang,ende,b,u,o]=aufnahmen[id]
  // Den Auszug des Obermagazins und die Schnecke unten frei lassen.
  const oben=id==='p90'?12:Math.min(o+2,30),unten=id==='bizon'?-13:u-1
- helfer.bruestung(f,-ende+(t?0:kurz),-anfang-4,b+1,oben,unten,t?n:Math.max(n-2,3),t?form2:form1)
+ if(id==='carbine'&&t){
+  f.lang=gelenk(q,'M4A1 · Langer Mantel')
+  f.kuerzung=kurz
+  f.vorne=ende-anfang
+  helfer.bruestung({...f,q:f.lang},-ende,-anfang-4,b+1,oben,unten,n,form2)
+  f.kurz=p=>helfer.bruestung({...f,q:p},-ende+kurz,-anfang-4,b+1,oben,unten,n-3,'rippe',blau)
+ }else helfer.bruestung(f,-ende+(t?0:kurz),-anfang-4,b+1,oben,unten,t?n:Math.max(n-2,3),t?form2:form1)
  if(kitSitz[id]&&id!=='bizon')helfer.schiene(f)
  // Das seitliche Fenster folgt dem Verschluss, der Handhebel bleibt frei.
  const v=mit(a.slide,'Verschlussfenster')
@@ -113,8 +119,9 @@ function sorten(f,x,y,z){
 }
 function wange(f){
  const {a,c,pose,t}=f
+ f.polster={}
  if(a.id==='scar'){
-  const p=f.mit(a.schulter.fold.getObjectByName('Scharnier'),'Flache Schaftauflage',0,13,163)
+  const p=f.polster.fold=f.mit(a.schulter.fold.getObjectByName('Scharnier'),'Flache Schaftauflage',0,13,163)
   bevel(p,c,0,0,0,52,14,134,5)
   for(const s of seiten){
    bevel(p,iron,s*24,-7,0,7,17,123,4)
@@ -124,7 +131,7 @@ function wange(f){
  for(const k of ['precision','brace']){
   if(!a.schulter[k])continue
   const z=a.id==='scar'?182:139
-  const p=f.mit(a.schulter[k],'Wangenpolster',0,39,z)
+  const p=f.polster[k]=f.mit(a.schulter[k],'Wangenpolster',0,39,z)
   bevel(p,t?c:leather,0,4,0,70,15,135,6)
   for(const s of seiten){
    for(const dz of [-43,43])bevel(p,iron,s*29,-14,dz,8,39,12,3)
