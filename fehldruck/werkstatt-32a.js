@@ -24,7 +24,7 @@ export const frei32={
 
 // Ein zusätzlicher Beschlag je Kit-II-Modell. Das erste Element bewahrt
 // die bisherige Darstellung. Das Fach bleibt unabhängig von «Ausbau».
-function wahl(label,standard,plus,hint){
+export function wahl(label,standard,plus,hint){
  return {label,options:[
   {value:'standard',label:standard,hint:'Ursprüngliche Ausführung des taktischen Kits.'},
   {value:'plus',label:plus,hint}

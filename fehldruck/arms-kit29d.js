@@ -1,3 +1,4 @@
+import {schale32b} from './arms-kit32b.js'
 import {baueDetails} from './arms-kit32.js'
 import {schale29fg} from './arms-kit29fg.js'
 import {schale29h} from './arms-kit29h.js'
@@ -25,7 +26,8 @@ export function baueKit(q,a,key){
  q.userData.kit=key
  const f={a,q,t,teile}
  const teilebau={riegel,schiene,bruestung,stoss,beweglich}
- if(Object.hasOwn(kits29e,a.id))schale29e(f,teilebau)
+ if(a.neu?.neu112)schale32b(f,teilebau)
+ else if(Object.hasOwn(kits29e,a.id))schale29e(f,teilebau)
  else if(ids29h.includes(a.id)||a.id==='gl'||a.id==='sechser')schale29h(f,teilebau)
  else if(Object.hasOwn(kits29fgh,a.id))schale29fg(f,teilebau)
  else{

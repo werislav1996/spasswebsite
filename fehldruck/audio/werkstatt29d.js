@@ -1,4 +1,4 @@
-// 2.9d–h · Resonanzen der Wechselgehäuse. Die Bank liefert den ursprünglichen
+// 2.9d–3.2b · Resonanzen der Wechselgehäuse. Die Bank liefert den ursprünglichen
 // Impuls und die Spieluhr den Kontakt. Zusätzliche Stimmen sind nicht nötig.
 import {stimmen29fgh,antwort29fgh,grundgriff29fgh,kitBeschlag,beschlag29fgh} from './werkstatt29fgh.js'
 import {kitStufe} from '../werkstatt-kits.js'
@@ -9,6 +9,10 @@ import {griff42} from './waffen42.js'
 // gehört nur zur ersten Stufe. Die Griffschale bleibt separat hörbar.
 const stimmen={
  ...stimmen29fgh,
+ cop357:[632,3127,12],martini:[184,1523,47,1],tkb059:[292,2097,22,1],
+ lemat:[319,2276,35,1],gyrojet:[681,3461,18],gm94:[127,1220,39],
+ fg42:[271,1831,29,1],ash12:[118,974,32],piat:[148,1146,54],
+ calico:[574,2582,19],f2000:[355,1674,24],neostead:[263,1269,27],
  rifle:[253,1867,31,1],fern:[194,1682,36],m82:[124,1207,44],m95:[152,1501,32],
  vss:[211,1143,21,1],wa2000:[294,1967,25,1],sg550sn:[328,2110,17],s18:[137,951,49],
  aug:[311,1626,15],famas:[370,1980,16],an94:[413,2182,13],g11:[498,2489,12],
@@ -72,6 +76,14 @@ export function schuss29d(ctx,clips,take,g,leise){
   stoss(y,.023,seed+19,.25,.006,.36)
  }else if(Object.hasOwn(stimmen29fgh,id)){
   antwort29fgh(y,id,{f,h,seed,metall},leise)
+ }else if(id==='gyrojet'){
+  // Kurzer Luftstoss, dann das aufsteigende Pfeifen der Düse.
+  stoss(y,.013,seed+14,a*2,.061,.82,.024)
+  for(let i=0;i<9;i++)schwingung(y,.014+.014*i,f*(1.31+i*.31),a*.43,.016)
+ }else if(id==='tkb059'){
+  for(let i=0;i<3;i++)stoss(y,.022+.013*i,seed+19*i,a*2,.006,.74)
+ }else if(id==='piat'){
+  for(let i=0;i<5;i++)schwingung(y,.019+.009*i,f*(2.8-.31*i),a*.81,.062)
  }else if(teller.has(id)){
   stoss(y,.041,seed+43,a*2,.016,.46,.004)
   schwingung(y,.049,h*.78,a,.019)
@@ -196,6 +208,24 @@ export function griff29d(ctx,clips,e,g,einbau){
   puffer(ctx,clips,clip,zeit,x=>{
    const material=farbe(g.id,stufe)
    kontakt(x,k,teil,material,beschlag||teil)
+   // Die bewegten Teile antworten an ihren eigenen Spielmarken.
+   const {f,h,seed}=material
+   if(id==='cop357'&&k==='open')for(let j=0;j<4;j++)schwingung(x,.016+.007*j,h*(.68+j*.08),.32,.012)
+   if(id==='martini'&&k==='open'||id==='ash12'&&k==='lock'){
+    stoss(x,.019,seed,.95,.028,.31)
+    schwingung(x,.057,f*.68,.65,.041)
+   }
+   if(id==='lemat'&&k==='mode'||id==='neostead'&&k==='shell'){
+    schwingung(x,.018,h,.58,.011)
+    stoss(x,.036,seed,.96,.008,.83)
+   }
+   if(id==='gm94'&&k==='shell'||id==='fg42'&&k==='insert'){
+    stoss(x,.004,seed,.71,.04,.48)
+    schwingung(x,.062,f,.62,.029)
+   }
+   if(id==='calico'&&k==='insert')for(let i=0;i<6;i++)schwingung(x,.008+i*.012,f*(1.3+i*.13),.38,.014)
+   if(id==='piat'&&k==='open')for(let i=0;i<7;i++)schwingung(x,.016*i,f*(2.1+i*.21),.36,.04)
+   if(id==='f2000'&&k==='slide')stoss(x,.028,seed,.93,.031,.63)
    if(beschlag&&k!=='einrasten')beschlag29fgh(x,beschlag,k,material)
    if(teil==='schlaufe'){
     stoss(x,.028,12657,.89,.035,.21,.014)

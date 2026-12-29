@@ -36,19 +36,22 @@ assert.deepEqual(treffer('Zeigermanometer'),['rivet'])
 assert.deepEqual(treffer('Sattelleder'),['w1887'])
 let vorlagen=0,staende=0,proben=0,teile=0
 for(const id of modelle){
- const formen=['serie',false,true,'frei']
- if(!neu12.includes(id))formen.push('kitmodern','kittaktik')
+ const formen=['serie',false,true,'frei','kitmodern','kittaktik']
+ const varianten=new Set()
  for(const art of formen){
   const p=entwurf(id,null,art),g=makeGun(id),mods={[id]:p}
   assert(validConfig(g,null,p.config),id+' '+art)
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
-  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||kit.includes(id)&&art==='kittaktik')
+  assert.equal(!!sonderproben(g).length,acht.includes(id)&&art==='frei'||kit.includes(id)&&art==='kittaktik'||neu12.includes(id)&&['kitmodern','kittaktik'].includes(art))
+  varianten.add(JSON.stringify(p))
   vorlagen++
  }
+ assert.equal(varianten.size,6,id)
 }
-for(const id of ids){
+assert.equal(vorlagen,672)
+for(const id of [...ids,...neu12]){
  const frei=acht.includes(id),p=entwurf(id,null,frei?'frei':'kittaktik')
  const s=newGame(false,'tower'),w=s.w
  s.t=5;w.slot=fitsSlot(id,1)?1:0
@@ -155,4 +158,5 @@ for(const id of ids){
  assert(!groups(g).some(r=>r.key==='detail'))
  wechsel(config({id}))
 }
+assert.equal(proben,44)
 console.log({modelle:modelle.length,vorlagen,proben,teile,staende})

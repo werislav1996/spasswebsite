@@ -1,3 +1,4 @@
+import {anker32b} from './arms-kit32b.js'
 // 3.2a · Austauschbare Beschläge der zweiten Modernisierungsstufe.
 // Die bewegten Aufnahmen gehören weiterhin dem Grundmodell. Insbesondere
 // drehen Schild, Seilrolle, Vorratsleiste und Optik ihre neuen Teile mit.
@@ -14,6 +15,7 @@ const teil=(p,name,...ort)=>{const q=group(p,...ort);q.name=name;return q}
 const modelle={carbine,sg550,scar,g28,bow,taser,gatling,rocket,quad,xm25,nail,rivet,flamer,bar,shield,harpoon}
 
 const sitz={
+ ...anker32b,
  carbine:[-44,0,-273],sg550:[0,72,31],scar:[-40,43,225],g28:[-40,32,180],
  bow:[-42,-83,-185],taser:[0,6,47],gatling:[0,12,149],rocket:[-80,22,150],
  quad:[-130,82,-161],xm25:[-70,72,6],nail:[-36,-139,-167],rivet:[-72,18,-83],
@@ -30,9 +32,13 @@ export function detailAnker(a){
 
 function nachfuehren(f,g,k){
  const {a}=f,anker=a.points.detail,p=anker.position
- let bezug=f.q
+ let bezug=f.detailBezug??f.q
  p.fromArray(sitz[a.id])
  switch(a.id){
+  // Bei diesen drei Beschlägen liegt der Ursprung am bewegten Teil.
+  case 'lemat':p.set(-16,0,-10);break
+  case 'gm94':p.set(-19,19,8);break
+  case 'calico':p.set(-8,0,0);break
   case 'scar':case 'g28':{
    const sattel=f.polster[g.schaft]
    if(sattel){bezug=sattel;p.set(-39,0,0)}
@@ -105,7 +111,7 @@ function handlage(a,v,p,b){
 }
 
 export function baueDetails(f){
- const {a,q}=f,bauen=modelle[a.id]
+ const {a,q}=f,bauen=f.detailBau??modelle[a.id]
  if(!bauen)return
  const teile=[]
  function neu(parent,name,...ort){

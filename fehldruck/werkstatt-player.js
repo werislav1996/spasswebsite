@@ -15,7 +15,7 @@ const namen={
  pumpForward:'Vorschieben',boltBack:'Verschluss zurück',boltForward:'Verschluss vor',
  boltLift:'Entriegeln',boltClose:'Verriegeln',slide:'Schlitten',belt:'Gurt',index:'Trommel',
  valve:'Ventil',spring:'Feder',lever:'Hebel',string:'Sehne',tick:'Prüfen',grip2:'Umgreifen',
- ping:'Laderahmen springt heraus',cock:'Hahn spannen',lid:'Deckel öffnen',unlatch:'Entriegeln',spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
+ mode:'Umschalten',ping:'Laderahmen springt heraus',cock:'Hahn spannen',lid:'Deckel öffnen',unlatch:'Entriegeln',spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
 }
 const sek=t=>t.toFixed(3).replace('.',',')+' s'
 const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':namen[m.art]||'Handgriff')+
@@ -31,7 +31,7 @@ export function player(el,{arms,audio,options},repaint){
  const kameras={hand:el('Hand'),rundum:el('Rundum'),detail:el('Detail')}
  let g,profil,film,ablauf,art,kamera,laeuft=false,stumm=false,rate=1,t=0,letztes=null
  const varianten={leer:el('Leer'),taktisch:el('Taktisch'),schnell:el('Schnell')}
- let ansicht='hand',blick,modellZoom,sonder
+ let ansicht='hand',blick,modellZoom,sonder,vorherigesTempo
  const proben=el('Proben')
  function probenwahl(){
   if(!proben?.replaceChildren)return
@@ -109,6 +109,8 @@ export function player(el,{arms,audio,options},repaint){
   if(m)phase.textContent=name(m,g)
  }
  function auswahl(key,still=false,wechsel='leer',probe=null){
+  if(sonder?.tempo)rate=vorherigesTempo
+  if(probe?.tempo){vorherigesTempo=rate;rate=probe.tempo}
   sonder=probe
   canvas.dataset.licht=probe?.dunkel?'nacht':'tag'
   for(const b of proben?.children??[])b.setAttribute('aria-pressed',String(b.textContent===probe?.name))
@@ -119,9 +121,9 @@ export function player(el,{arms,audio,options},repaint){
   film=key==='model'?null:vorfuehrung(g,profil,key,wechsel)
   kamera?.leeren()
   ablauf=film?.ablauf()
-  if(film&&key==='shot'&&werkzeug(g.id)){
+  if(film&&key==='shot'&&(werkzeug(g.id)||probe?.muendung)){
    const i=ablauf.marken.findIndex(m=>m.art==='shot')
-   if(i>=0)ablauf.marken.splice(i+1,0,{art:'abflug',zeit:ablauf.marken[i].zeit+(g.id==='nail'?.002:.004)})
+   if(i>=0)ablauf.marken.splice(i+1,0,{art:'abflug',zeit:ablauf.marken[i].zeit+(probe?.muendung ? .009 : g.id==='nail'?.002:.004)})
   }
   if(film&&liste.replaceChildren){
    liste.replaceChildren(new Option('Anfang','0'),...ablauf.marken.map(m=>new Option(sek(m.zeit)+'  /  '+name(m,g),String(m.zeit))))

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {W,probe,nah,nearMatrix,lokal,hand,rig} from './animationsprobe.mjs'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {config,groups,canLaser,canLight} from '../ausruestung.js'
-import {details32} from '../werkstatt-32a.js'
+import {kitDetails as details32} from '../werkstatt-kits.js'
 import {setRounds} from '../munition.js'
 const {benchModel}=await import('../arms.js')
 const {trenneSchild}=await import('../werkstatt-schild.js')
@@ -72,7 +72,7 @@ function sichtlinien(id){
 }
 
 const ids=Object.keys(details32)
-assert.equal(ids.length,16)
+assert.equal(ids.length,28)
 for(const id of ids){
  const p=muster(id,{detail:'standard'})
  assert.deepEqual(details(p.b),[])

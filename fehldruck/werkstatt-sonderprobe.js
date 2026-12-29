@@ -36,7 +36,24 @@ const kit={
  shield:[nah('Fensterrahmen','inspect',3,.18,202),hand('Schild heben')],
  harpoon:[nah('Seilrolle','shot',-1.52,.12,102)]
 }
+// Die beiden neuen Kitstufen nutzen dieselben Kameras. Die Spielzeit
+// bleibt auch bei der Dreiersalve unverändert, nur der Player läuft langsamer.
+const nachwuchs={
+ cop357:nah('Vier Kammern prüfen','inspect',-.39,.99,74,[0,36,-56],'vier'),
+ martini:nah('Fallblock öffnen','reload',-1.19,.73,111,[-15,2,-77]),
+ tkb059:{...nah('Dreiersalve in Zeitlupe','shot',1.07,-.22,140,[108,57,117],'salve'),tempo:.125},
+ lemat:nah('Zum Schrotlauf wechseln','shot',-1.28,.25,103,[-22,18,-22],'zentral'),
+ gyrojet:{...nah('Raketenstart','shot',-1.45,.08,95,undefined,'strahl'),tempo:.125,muendung:true},
+ gm94:nah('Von oben nachladen','reload',-1.12,.75,160,[0,85,-103]),
+ fg42:nah('Seitenmagazin wechseln','reload',-.74,1.01,178,[-107,3,-129],'taktisch'),
+ ash12:nah('Schweres Magazin prüfen','inspect',-1.28,-.29,158,[-26,-101,119]),
+ piat:nah('Feder spannen','reload',-1.47,.01,129,[-27,11,-249]),
+ calico:nah('Wendel und Füllstand','reload',-1.36,.38,139,[-28,77,29],'taktisch'),
+ f2000:{...nah('Vier Hülsen vorn auswerfen','shot',1.45,.21,154,[49,21,-324],'kanal'),tempo:.125},
+ neostead:nah('Beide Röhren laden','reload',-.34,.97,133,[0,93,53],'roehren')
+}
 export function sonderproben(g){
+ if((g.gehaeuse==='kitmodern'||g.gehaeuse==='kittaktik')&&Object.hasOwn(nachwuchs,g.id))return [nachwuchs[g.id]]
  if(g.gehaeuse==='frei32')return frei[g.id]??[]
  if(g.gehaeuse==='kittaktik')return kit[g.id]??[]
  return []

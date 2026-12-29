@@ -32,8 +32,8 @@ for(const k of ['2.9d','Modernisierungskit','Laser','Kombimodul']){
 assert.equal(treffer('Laser').length,100)
 assert.equal(treffer('Automatikschrot').length,14)
 assert.deepEqual(treffer('Unterlaufmodul','29d').sort(),traeger.slice().sort())
-const alle=[...neu29d,...neu29e,...neu29f,...neu29g,...neu29h]
-assert.deepEqual([...alle,...neu12].sort(),[...modelle].sort())
+const alle=[...neu29d,...neu29e,...neu29f,...neu29g,...neu29h,...neu12]
+assert.deepEqual([...alle].sort(),[...modelle].sort())
 for(const [code,liste] of [['29f',neu29f],['29g',neu29g],['29h',neu29h]]){
  for(const k of ['2.'+code.slice(1),'Modernisierungskit'])
   assert.deepEqual(treffer(k,code).sort(),liste.slice().sort(),k)
@@ -41,7 +41,7 @@ for(const [code,liste] of [['29f',neu29f],['29g',neu29g],['29h',neu29h]]){
 for(const k of ['Dreiersalve','Einzelfeuer','Dauerfeuer'])
  assert.deepEqual(treffer(k),modelle.filter(id=>groups({id}).find(r=>r.key==='fireMode')?.options.some(o=>o.label===k)))
 assert.deepEqual(kitIds,alle)
-assert.equal(new Set(alle.map(id=>kits[id].kitmodern.name)).size,100)
+assert.equal(new Set(alle.map(id=>kits[id].kitmodern.name)).size,112)
 assert.deepEqual(alle.filter(kitTraeger),[...traeger,'aug','famas'])
 for(const k of ['2.9e','Modernisierungskit','Laser','Kombimodul'])
  assert.deepEqual(treffer(k,'29e').sort(),neu29e.slice().sort(),k)
@@ -84,16 +84,14 @@ function spiel(id){
 for(const id of modelle){
  const grund=config({id})
  assert.deepEqual(entwurf(id,null,'serie').config,grund)
- // Die Modelle 101–112 haben eigene Gehäuse und jeweils drei Vorlagen.
+ // Die Modelle 101–112 haben eigene Gehäuse und weiterhin ihre bisherigen Vorlagen.
  if(neu12.includes(id)){
-  assert(!kits[id])
   for(const [art,key] of [[false,'klassik112'],[true,'modern112'],['frei','frei112']]){
    const profil=entwurf(id,null,art),mods={[id]:profil}
    assert.equal(profil.config.gehaeuse,key)
    assert.deepEqual(decodeProfiles({version:9,mods}),mods)
    assert.deepEqual(config(current(schiessstand(id,mods).w)),profil.config)
   }
-  continue
  }
  for(const art of ['kitmodern','kittaktik']){
   const profil=entwurf(id,null,art),mods={[id]:profil},c=profil.config

@@ -19,6 +19,9 @@ export function kitSchale(g,m){
 // Prüfseite und Ladebewegung je nach Schacht, Bügel oder Gurtdeckel.
 // Die Werte geben die Drehung zum Riegel und zur Ladeöffnung an.
 const fuehrung={
+ cop357:[-.24,.17],martini:[.29,-.14],tkb059:[-.32,.18],lemat:[.33,.12],
+ gyrojet:[-.19,.1],gm94:[.24,-.21],fg42:[-.29,-.24],ash12:[.34,.23],
+ piat:[-.23,.19],calico:[.27,-.16],f2000:[-.34,-.12],neostead:[.26,.17],
  svd:[-.32,.16],m14ebr:[.28,-.19],gl:[.37,-.19],sechser:[-.36,.21],
  akm:[.22,-.14],sg550:[-.21,.16],mag58:[-.34,.19],m60:[-.36,.22],
  lmg:[-.28,.19],mp5:[.23,-.15],uzi:[.18,.1],bizon:[-.26,.2],
@@ -104,6 +107,7 @@ export function kitPose(a,g,v,impulse,einholZeit){
  if(q.bewegungFG)anzeige29fg(a,g,v,pruefen,vorzeigen,impulse)
  else if(q.kitAnzeige)anzeige29h(a,g,v,pruefen,vorzeigen,impulse)
  else anzeige29e(a,g,v,pruefen,vorzeigen,impulse)
+ q.anzeige32b?.(g,v)
  q.detail32?.(g,v,pruefen,vorzeigen,einholZeit)
 }
 

@@ -195,7 +195,8 @@ export function rahmenWahl(a,key='none'){
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
   if(a.neu?.neu112){
    schale100(gruppe,a,'none')
-   umbau112(gruppe,a,key)
+   if(key==='kitmodern'||key==='kittaktik')baueKit(gruppe,a,key)
+   else umbau112(gruppe,a,key)
   }else if(key==='kitmodern'||key==='kittaktik'){
    grundform(gruppe,a,kitBasis(id))
    baueKit(gruppe,a,key)
