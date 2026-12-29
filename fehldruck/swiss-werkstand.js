@@ -2,7 +2,38 @@
 // intakter Boden sowie ein laufender Ein-/Ausstieg behalten ihre Position.
 import {untergrund} from './swiss-karte.js'
 import {stand,dist} from './space.js'
-import {achse} from './swiss-fahrzeugrahmen.js'
+import {achse,fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
+
+// Nur beim Wechsel auf Kartenstand 1. Am Ostring verschob sich die
+// Vorderkante der Mauer um zwei Meter. Der Holzzaun bleibt überfahrbar.
+export function werkMauer(s,m){
+ if(!s.sw.werk||s.sw.seat!=='tank'||s.damage?.['werk-559']?.level)return
+ const v=s.sw.ride.flotte.find(q=>q.id==='tank')
+ if(v.state!=='fahrt'||v.y!==6||Math.abs(v.x-559)>4.3||Math.abs(v.z+239)>5)return
+ const b=m.sperren.find(q=>q.damageId==='werk-559'),kante=b.z+b.d/2
+ // Dieselben drei Rumpfproben und vier Kettenenden wie im Fahrwerk.
+ const {w,d,h}=fahrzeugMasse(v.kind),r=w*.49,ende=d*.5-r
+ const proben=[-ende,0,ende].map(z=>[achse(v,0,z),r,h-.12])
+ for(const x of [-1,1])for(const z of [-1,1]){
+  proben.push([achse(v,x*(w/2-.21),z*(d/2-.26)),.195,h-.18])
+ }
+ let hub=0
+ for(const [p,r] of proben){
+  if(Math.abs(p.x-b.x)>=b.w/2+r||p.z+r<=b.z-b.d/2-2)continue
+  if(p.z-r<kante-2)return // Die alte Mauer war hier bereits geschlossen.
+  hub=Math.max(hub,kante-(p.z-r))
+ }
+ if(!hub)return
+ // Nur entlang der Verschiebung bis zur ersten freien Position rücken.
+ // Auf dem Weg dorthin dürfen keine anderen Hindernisse überquert werden.
+ const schritte=Math.ceil(hub*10)
+ for(let i=0;i<=schritte;i++)for(const [p,r,h] of proben){
+  const z=p.z+(hub+.01)*i/schritte
+  if(untergrund(m,p.x,z,6)!==6||!stand(s,p.x,6,z,r,h,q=>
+   q.fahrzeug===v.id||q.panzerwrack||i<schritte&&q.damageId===b.damageId))return
+ }
+ v.z+=hub+.01;s.p.z+=hub+.01
+}
 
 function projektion(p,a,b){
  const x=b.x-a.x,z=b.z-a.z

@@ -36,7 +36,7 @@ import {LIFT} from './assignments.js'
 import {alterZug} from './zug-bestand.js'
 import {maxAblagen142} from './ablage142.js'
 import {bahn} from './gueterzug.js'
-import {alterSeefluegel} from './schicht-bestand.js'
+import {alterSeefluegel,alteStandorte} from './schicht-bestand.js'
 import {schichtFortschritt} from './schicht-weg.js'
 import {leitstandId} from './swiss-adlerauge-funde.js'
 import {GUNS,resetTrigger,VARIANTS,loads} from './weapons.js'
@@ -433,6 +433,9 @@ function restoreCopy(raw,op){
   let s
   try{s=JSON.parse(raw)}catch{return null}
   if(!record(s)||s.probe53!==undefined||s.sw!==undefined||s.conversation!=null||s.reply!=null||(s.op??null)!==op||op!==null&&!Object.hasOwn(editions,op))return null
+  const vorUmbau=s.kartenstand===undefined
+  if(vorUmbau)s.kartenstand=1
+  if(s.kartenstand!==1)return null
   // Abgebrochene manuelle Bedienung vor dem Umbau. Der Ort des alten
   // Pults bleibt als begehbarer Teil der Kranbrücke erhalten. Die neue
   // Zwischensequenz selbst erzeugt grundsätzlich keinen Zwischenstand.
@@ -535,6 +538,7 @@ function restoreCopy(raw,op){
     if(Math.hypot(s.p.x-m.x-m.dx*u,s.p.z-m.z-m.dz*u,s.p.y-m.y-2.64*u*(1-u))>.002)return null
    }else if(m.kind!=='slide'||m.duration!==.6||!between(m.initial,4.6,5.82)||!finite(m.a))return null
   }
+  if(vorUmbau&&!alteStandorte(s))return null
   if(s.transit){
     if(!xyz(s.transit.to)||!xyz(s.transit.from)||!finite(s.transit.start)||
       !between(s.transit.duration,.1,2)||!['vault','hook','ladder'].includes(s.transit.kind))return null

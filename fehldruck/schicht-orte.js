@@ -28,10 +28,20 @@ export const fluchtwegeHB=[
  [15.34,15.28,13.5,17.64],[14.67,70.27,11.9,69.04]
 ]
 export const folge=['bahnhof','hotel','server','zug','sturm','villa']
+export const archivRollen={tore:[34,51],z:22.7}
 // Die Druckfreigabe hält den Alarmzustand fest. Ein späterer Schuss
 // zieht einen bereits ausgeworfenen Bogen nicht wieder in die Maschine.
 export function druckVerzug(s){
  return !s.flags.druckAlarm?0:s.difficulty==='easy'?1.5:s.difficulty==='hard'?4.5:3
+}
+// Auf dem Kai spannt sich die Plane 1,2 s vor dem ersten Schub. Erst
+// stoss bewegt den Spieler. Dieses Zeitfenster gilt auch auf dem Steg.
+export function kaiWind(t){
+ const phase=(t+2)%8.6
+ const stoss=phase>=1.7&&phase<3.96?Math.sin(Math.PI*(phase-1.7)/2.26)**2:0
+ const warnung=phase>.5&&phase<1.7
+ const spannung=warnung?(phase-.5)/1.2:phase>=1.7&&phase<2.83?1:stoss
+ return {stoss,warnung,spannung}
 }
 function ort(plan,id,name,title,zone,width,depth,spawn,guns,sections,lead,result,patrols,jobs){
  const steps=jobs.map(part=>part.map(group=>group.map(([key])=>key)))
@@ -54,6 +64,21 @@ function werk(m,wiring,valve,cart,lights,paper,resources,display){
  m.desk(display[0],display[1],display[2],3.8,1.62)
  ausbau(m)
  seitenbau(m)
+ // Bewegte Kleinteile stehen auf diesen festen Möbeln. Die Markierung
+ // erlaubt ein einmaliges Ausweichen beim Laden eines alten Spielstands.
+ const neu=(detail,x,y,z,w,h,d,mat='metal')=>m.block('detail',x,y,z,w,h,d,mat,{detail,mobiliar:true})
+ if(m.id==='bahnhof')neu('etiketten',49.5,0,39.6,4.3,1.06,1.54)
+ if(m.id==='hotel'){
+  neu('fruehstueck',48,10,13,2.46,.81,1.31,'wood')
+  for(const z of [9.5,16.5])neu('mast',43.5,10,z,.13,2.76,.13)
+  // Durch den herabhängenden Stoff kann man gehen und feuern.
+  m.sichtstoff=[{x:43.5,y:11.52,z:13,w:.05,h:2.04,d:7}]
+ }
+ if(m.id==='server')neu('druckstand',52.8,0,11.6,2.46,2.36,.62)
+ if(m.id==='sturm'){
+  neu('decklast',34.6,0,51.7,4.2,1.47,3.16,'wood')
+  neu('poller',40.15,0,52.4,.84,1.03,.84)
+ }
  m.breakables=m.solids.filter(b=>b.damageId)
  m.lamps=m.breakables.filter(b=>b.kind==='lamp')
  return m
@@ -129,6 +154,7 @@ function server(plan){
  m.block('notschott',57.5,3.7,31,5.7,3.45,.25,'metal',{dynamic:'schicht',schott:true})
  for(const x of [54.49,60.51])m.block('pier',x,0,31,.26,7.21,.38)
  m.sign('ENTLASTUNG   /   SEITENGANG  →',57.5,4.28,31.36,5.98,.5)
+ m.sign('SERVICEBRÜCKE    +5 m  →',63.77,3.22,32,5.64,.56,-R)
  m.decks.push([4,61,3,11,5],[4,18,11,20,5])
  m.rails.push([4,3,61,3,5],[4,3,4,20,5],[4,20,18,20,5],[18,20,18,11,5],[18,11,55,11,5],[61,3,61,5,5],[61,10,61,11,5])
  for(const x of [20,37,52])m.cover(x,5,x===37?9:5,4,2)

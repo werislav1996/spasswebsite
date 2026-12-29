@@ -2,7 +2,7 @@
 // Die Dachplatten und vier Treppen erzeugt die allgemeine Geschossdarstellung.
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {bahn,wagen,luken} from './gueterzug.js'
-import {tunnelBand} from './soundscape.js'
+import {tunnelBand,tunnelVorlauf} from './soundscape.js'
 const P=Math.PI,R=P/2,gold=0xe8b747,blau=0x214559,gruen=0x285249,holz=0x845132
 export function zugTeil(k,b){
  const {kind,x,y,z,w,h,d}=b,{box,sign,wire,cyl,halo}=k
@@ -81,6 +81,12 @@ export function zugBild(k,moving,lauf){
  for(const [i,name] of wagen.entries()){
   const a=i*24,b=a+24,farbe=[blau,gruen,ox,blau,holz,ox,gruen,blau][i]
   untergestell(a,b,farbe)
+  // Stempel und Innenbeschriftung verwenden dieselbe Wagennummer. Neben
+  // den offenen Luken liegt die Schablone auf dem linken Laufblech.
+  const nr='0'+(i+1)
+  sign(nr,1.18,y+.033,b-2.4,1.54,1.28,0,paper,farbe,0,-R)
+  sign(name,1.18,y+.033,b-1.48,1.75,.367,0,paper,farbe,0,-R)
+  if(i===7)sign(nr+'  /  '+name,x,2.677,b-.17,3.17,.42,P,paper,farbe)
   for(const j of [-1,1]){
    const X=x+j*(x-.23)
    for(let u=1;u<=4;u++){
@@ -106,12 +112,21 @@ export function zugBild(k,moving,lauf){
   const oben=hin?a:b,j=hin?-1:1
   flat(3.5,y+.023,oben+j*.43,1.93,.53,gold,11)
   sign('↓  INNEN',3.5,y+.038,oben+j*.79,1.72,.44,hin?P:0,black,gold,0,-R)
+  // Stationärer Hinweis am Rand der Luke. Im Tunnel bleibt das Signal
+  // an. Es richtet sich wie das Profil nach der reduzierten Bewegung.
+  const warn=begin()
+  for(const dir of [-1,1])box(3.51+dir*.895,y+.05,oben+j*.84,.082,.037,1.6,gold,12)
+  sign('TUNNEL',3.5,y+.041,oben+j*1.313,1.61,.38,hin?P:0,white,ox,0,-R)
+  end()
+  moving.push((s,_,u,o)=>warn.visible=tunnelVorlauf(o.motion?s.t*.16:s.t,oben)<1.8)
  }
  // Der hintere Wagen bewegt Dach, Seiten, Radsätze und die zweite Hälfte
  // der Übergänge in derselben Gruppe. Postnetze folgen derselben Fahrkurve.
  const post=begin(x,0,ab+5)
  untergestell(ab,d,gruen)
  box(x,3.08,ab+5,w,.24,10,gruen,6)
+ sign('09',1.18,y+.033,ab+5,1.54,1.28,0,paper,gruen,0,-R)
+ sign('POST',1.18,y+.033,ab+5.92,1.75,.367,0,paper,gruen,0,-R)
  box(x,1.48,d,w,2.96,.22,blau,6)
  for(const a of [0,w]){
   box(a,.57,ab+5,.22,1.14,10,gruen,6)

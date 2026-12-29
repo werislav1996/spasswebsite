@@ -405,7 +405,7 @@ export function schichtFortschritt(s,m){
   }
   s.schichtWeg=2
  }
- if(s.schichtWeg!==2||op!=='server'&&op!=='villa'&&f[ziel[op]]||f.probe)return false
+ if(![2,3].includes(s.schichtWeg)||op!=='server'&&op!=='villa'&&f[ziel[op]]||f.probe)return false
  // Die Folge prüft dieselben Alternativen wie die Eingabe. Ein gültiger
  // Stand besteht nur aus vollständig abgeschlossenen Vorgängergruppen.
  let offen=false
@@ -430,5 +430,7 @@ export function schichtFortschritt(s,m){
  if(f.notnetz&&(op!=='server'||s.leckAt==null)||f.rueckleitung&&!f.bankrot)return false
  if(op==='hotel'&&(!!f.cabinRide!==!!f.hotelLift||!!f.hotelLift!==(stage>=2)))return false
  if(f.bandBereit&&(op!=='server'||stage!==4))return false
- return alterGrundriss(s)
+ if(!alterGrundriss(s))return false
+ s.schichtWeg=3
+ return true
 }

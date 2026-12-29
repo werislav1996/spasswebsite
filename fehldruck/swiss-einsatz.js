@@ -1,4 +1,5 @@
 import {aufziehen,klingeln,uhrGriff} from './swiss-villa-wache.js'
+import {schichtSchritt} from './swiss-schichtdienst.js'
 import {notice} from './combat.js'
 import {lieferzeichen,r17Lesen} from './swiss-zuerich-r17.js'
 import {nachtspur} from './swiss-nachtspur.js'
@@ -216,6 +217,7 @@ export function verlauf(s,vor,i,dt,emit){
   if(r.ankunft!=null&&!row.arrived.includes(r.id))row.arrived.push(r.id)
  }
  if(unbewaffnet(s))return
+ schichtSchritt(s,emit,clear)
  if(m.n===13)return bahnhof(s,m,emit,abschnitt)
  if(m.n===4)klingeln(s,m,emit,notice)
  if(m.n<=4)nachtspur(s,m,emit)
@@ -231,7 +233,7 @@ export function verlauf(s,vor,i,dt,emit){
   }
  }
  if(m.n===1&&sw.tram>.86&&Math.hypot(p.x-20.5,p.z-167)<36)sw.ansageAb??=s.t
- const zone=untergrund(m,p.x,p.z,p.y,true)
+ const zone=untergrund(m,p.x,p.z,p.y,true,s)
  if(!sw.seat&&zone&&Math.abs(zone.y-p.y)<1.25){
   const ph=zone.phase
   if(!(m.n===10&&ph>=4&&!sw.passed.ac)&&!(m.n===9&&ph>=5&&!sw.passed.heli)&&

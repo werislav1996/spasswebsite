@@ -1,6 +1,7 @@
 import {einsatzbereit as mobil} from './impact-pose.js'
 import {mitfuehren} from './impact-gelenke.js'
 import {ausklinken} from './kran-szene.js'
+import {endhalt,postSignal} from './einsatzorte.js'
 import {fahrbetrieb} from './fahrbetrieb.js'
 import {alarmStreife} from './dienst-wege.js'
 import {deliveryPose} from './world-maps.js'
@@ -9,7 +10,7 @@ import {face,sound,angle,clamp,obstacle,overlaps,move,eyes,clear,smokeFree} from
 import {maxReserve,reserveOf,resetTrigger,cancelReload,nachtrag} from './weapons.js'
 import {schichtPending,schichtZiel,schichtAktion,schichtEvents,schichtOrt} from './schicht-weg.js'
 
-const endhalt=46/.78,langsam=.65
+const langsam=.65
 function bankFahrt(m,s){
  const t=s.lineTime,{von,bis}=m.uebergabe
  const rest=m.delivery.duration-t
@@ -341,11 +342,13 @@ function roll(s,dt,bodies,end){
  if(tram)mitfuehren(s,'z',dz,p=>p.y<3.5&&Math.abs(p.x-54)<1.31&&p.z>centre-10&&p.z<centre+21.64)
 }
 const vehicles=editions.depot.solids.filter(b=>b.track===10||b.track===84)
-export function shunt(s,dt){
+export function shunt(s,dt,emit){
  // Bei den beiden Werkzeugquerungen gilt Langsamfahrt. lineTime bleibt
  // dieselbe Positionsuhr wie in bestehenden Kontrollpunkten.
  const tempo=s.lineTime>10&&s.lineTime<28?langsam:1
+ const naht=s.lineTime<endhalt
  if(!s.duel&&!s.flags.signal)roll(s,dt*tempo,line,endhalt)
+ if(emit&&naht&&s.lineTime>=endhalt)sound(emit,'bell',[54,2,8])
  const prev=s.shuntTime??s.t-dt
  s.shuntTime=prev+dt;s.shuntHeld=false
  for(const p of [s.p,...s.enemies]){
@@ -381,7 +384,7 @@ export function extraEvents(s,emit){
   alarmStreife(s,emit,[[86,0,76],[91,0,81],[82,0,79]],e=>e.group===2||e.group===4)
  }
  if(s.op==='tower')towerEvents(s,emit)
- const {p,op,flags:f}=s,m=editions[op]
+ const {p,op,flags:f}=s,m=editions[op],vorher=s.lineTime??0
  if(op==='depot'){
   const cab=tramPose(s,54)
   // Der Begleitschutz fährt am Heck mit und kann dem Spieler bis in den
@@ -427,6 +430,7 @@ export function extraEvents(s,emit){
   reached(s,step,emit)
   if(op==='tunnel'&&s.stage===4&&!f.kapselGemeldet)funk(s,emit)
  }
+ if(op==='tunnel')postSignal(m,s,vorher,emit)
 }
 
 // Die Zeitmarken werden mit der Kabine gespeichert. Die Glocke liegt vor dem

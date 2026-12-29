@@ -83,6 +83,7 @@ for(const id of [6,7]){
  assert(gesperrt(q,id)&&!oeffnen(q,id))
  schauen(q,t.x-(id===6?.94:0),t.z-(id===7?.96:0),t)
  assert.equal(focus(q)?.extra,id)
+ assert.match(focus(q).text,/Koffer.*Schlafzimmer/)
  schritt(q,{use:true},e=>ereignisse.push(e))
  assert(ereignisse.some(e=>e.type==='hint'&&e.text===zieltext))
  assert.equal(q.sw.doors[id].ziel,0)

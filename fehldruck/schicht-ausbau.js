@@ -1,10 +1,11 @@
 // Fussabdrücke, Lesepunkte und Bodenbelag in Weltmetern. Die Möbel werden
 // wie die historischen Bauteile vom Raumraster und von Schüssen ausgewertet.
+import {matten} from './einsatzorte.js'
 export const laeufer={
  hotel:[[24,0,12.5,3.46,18],[29,0,25,2.48,10],[19,0,25,2.48,10],[24,0,31,12,2],[24,5,30.5,31.84,2.4]],
  villa:[[15,0,17,20,30]],
  tower:[[29,0,36.4,6.5,23],[10,10,17,10,7.1]],
- vault:[[59,0,56,8,6]]
+ vault:[[59,0,56,8,6],...matten]
 }
 export function teppich(s,p){
  const a=laeufer[s?.op]

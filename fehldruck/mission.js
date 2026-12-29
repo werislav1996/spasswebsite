@@ -31,7 +31,7 @@ import {spielorte as editions} from './extras.js'
 import {fall} from './kran-szene.js'
 import {assignment,assignmentPoint,perform,pending,extraEvents,liftTravel,shunt,reached} from './assignments.js'
 import {documents,found} from './spuren.js'
-import {spots,floorAt,SALVO,tedPosition,machineProgress,machineClock,printedCopy,DEPART_AT} from './layout.js'
+import {spots,floorAt,SALVO,tedPosition,machineProgress,doppelanschlag,botenZeit,gateLift,printedCopy,DEPART_AT} from './layout.js'
 import {clamp,dist,len,face,vec,angle,eyes,add,point,clear,stand,move,wall,ground,sound,smokeFree,machineBoxes,overlaps,truck} from './space.js'
 import {redaktionBetreten,amFalzwerk} from './werksausbau.js'
 import {schutzplan} from './dienstplan.js'
@@ -69,14 +69,14 @@ export function newGame(practice=false,op=null,plan,carry=[],difficulty){
  const w=createWeapons(),foes=swissID(op)?[]:enemies(plan<3&&map?.altePosten||map?.patrols),items={}
  for(const [key,id] of Object.entries({dual:'dual',mp:'mp',bow:'bow',revolver:'revolver',rifle:'rifle',shotgun:'pump',carbine:'carbine'}))items[key]=makeGun(id)
  for(const id of additions)items[id]=makeGun(id)
- const s={version:2,armory:5,waffenstand:9,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
+ const s={version:2,kartenstand:1,armory:5,waffenstand:9,t:0,energy:FOKUS.max,focusUsed:false,p:{x:17,y:0,z:75,yaw:.035,pitch:.015,eye:1.65,lean:0,hp:100,armor:30,vy:0,ground:true,speed:0,step:0,crouch:false,hurt:-10},
  w,items,damage:{},marks:[],enemies:foes,stage:1,checkpoint:1,mode:'play',flags:{},stats:{shots:0,hits:0,kills:0,ko:0,heads:0,alarms:0,seconds:[0,0,0,0,0]},
  vanAt:1e6,printAt:1e6,tedAt:1e6,clouds:[],projectiles:[],bolts:[],alert:0,nextBark:0,hit:-4,pose:null,held:null,mask:0,practice:!!practice}
  if(swissID(op))return vorbereiten(s,op,carry)
  if(op){
   if(op==='depot')s.shuntTime=0
   const m=editions[op],[x,y,z,yaw]=m.spawn
-  if(m.chronik)s.schichtWeg=2
+  if(m.chronik)s.schichtWeg=3
   else {s.einsatzWeg=1;s.auftragsplan=1;s.lineTime=0}
   s.op=op;s.items={bonus5:makeGun(specials[op][0])};s.flags.shot=true
   Object.assign(s.p,{x,y,z,yaw})
@@ -156,6 +156,8 @@ export function objective(s){
  if(!f.started)return ['▲ Presse starten','start']
  const run=s.t-s.printAt
  if(p.z<66&&p.x>34){
+  if(p.x>=100&&p.x<104&&p.z>46&&gateLift(s,'staff')>.99)
+   return ['Durch Dianas Personalausgang',[102.25,1,67]]
   if(run<DEPART_AT&&p.z<63){
    const q=printedCopy(run,0)
    return [run<2.64?'Erste Ausgabe am Band':q.loaded?'Diana hat die Ladung':'Zur Ladeluke von Diana',[q.x,q.y+.39,q.z]]
@@ -457,7 +459,7 @@ function machinery(s,emit){
   }
  }
 }
-function events(s,emit){
+function events(s,emit,dt){
  const {p,flags:f,t}=s
  const pose=s.pose
  if(pose?.id==='punch'&&!pose.struck&&pose.force&&t-pose.start>=pose.duration*.34){
@@ -469,6 +471,8 @@ function events(s,emit){
  if(s.practice||s.duel||s.sw||s.hof)return
  tickRadio(s,emit,notice)
  if(s.op){extraEvents(s,emit);return}
+ const wechsel=botenZeit(s)
+ if(wechsel>=0&&wechsel<dt)sound(emit,'paper',[72,1.2,81.2])
  staffTick(s,emit,notice,hurt)
  updateWays(s,emit)
  machinery(s,emit)
@@ -606,8 +610,8 @@ export function locomotion(s,i,dt,emit){
  if(p.ground)p.step+=dl
  if(p.step>(i.sprint?1.94:1.48)){
   p.step=0
-  const surface=ground(p,s),phase=machineClock(s)%1.25
-  const masked=!s.hof&&!s.op&&p.z<32&&p.x<64&&!s.flags.stopped&&(phase<.29||phase>=.46875&&phase<.82)
+  const surface=ground(p,s)
+  const masked=!s.hof&&!s.op&&p.z<32&&p.x<64&&doppelanschlag(s)
   const noise=s.op?noiseAt(s,p):0
   const quiet=p.crouch||masked&&!i.sprint||noise>.67
   sound(emit,'step',p,{surface,quiet,own:true,sprint:!!i.sprint})
@@ -776,7 +780,7 @@ function tick(s,i,dt,emit){
   supplies(w,true);w.grenades=2
  }
  if(s.pose&&s.pose.id!=='plate'&&t>=s.pose.start+s.pose.duration)s.pose=null
- if(s.op==='depot')shunt(s,dt)
+ if(s.op==='depot')shunt(s,dt,emit)
  if(s.op&&s.cartTarget!=null)driveCart(s,editions[s.op].cart,dt,emit)
  if(!s.schwer142&&!s.sw&&!s.hof)updateEinrichtung(s,dt,emit)
  if(s.bolts.length)moveBolts(s)
@@ -808,7 +812,7 @@ function tick(s,i,dt,emit){
  if(s.fahrt138)i=bewegung138(s,i,takt.move,emit)
  else locomotion(s,i,takt.move,emit)
  if(!s.hof&&!s.practice&&!s.sw)advanceGate(s,dt,emit)
- if(!s.papier)events(s,emit)
+ if(!s.papier)events(s,emit,dt)
  if(s.pose?.id==='plate'&&(i.cancel||i.pressed||i.use)){s.pose=null;hint(emit,'Plattenwechsel abgebrochen');return}
  // In der geschlossenen Kabine Zeit zum Nachladen und Wechseln lassen.
  if(s.transit?.kind==='lift')i={reload:i.reload,slot:i.slot,wheel:i.wheel}

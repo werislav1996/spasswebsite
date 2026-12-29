@@ -54,5 +54,8 @@ for(let n=1;n<=13;n++){
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(daten,null,1))
 console.log('Zugangsproben',daten.length,fehler)
 // Vollständige aktuelle Karten einschliesslich der 33 Adlerauge-Räume.
-assert.equal(daten.length,428)
+// Die 29 zusätzlichen Einträge der Seitenflügel sind Teil der Prüfung.
+// Pro Karte zählen, damit ein neuer Raum keinen entfallenen Zugang verdeckt.
+assert.deepEqual(Array.from({length:13},(_,i)=>daten.filter(q=>q.n===i+1).length),
+ [57,54,23,53,28,25,24,37,33,25,36,29,33])
 assert.equal(fehler.length,0)

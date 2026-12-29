@@ -12,7 +12,7 @@ export function raumbelag(m,r){
  if(/^(Waldtor|Waldrand|Rosenbeet|Liegewiese|Rosengarten|Gästeplatz)$/.test(name))return 'earth'
  if(/^(Gangway|Gittersteg|Wartungsbrücke|Hallensteg|Seitensteg|Kabelgang|Kabelzugang|Oststeg|Prüfbühne|Schaltgang)$/.test(name))return 'grate'
  if(/^(Abgang|Kellerflur|Doppelgarage|Vorrat|Keller|Haustechnik|Steinbrücke|Verbindungsgang|Materialgang|Personalgang|Felsgang|Lieferflur|Fahrspur|Prüfspur)$/.test(name))return 'concrete'
- if(/^(Flughalle|Helideck|Fahrzeuglift|Lastenlift|Lift oben|Kranstand|Flugstand|Talperron|Bergperron|Glasbrücke|Rang)$/.test(name))return 'metal'
+ if(/^(Flughalle|Helideck|Technikerbrücke|Fahrzeuglift|Lastenlift|Lift oben|Kranstand|Flugstand|Talperron|Bergperron|Glasbrücke|Rang)$/.test(name))return 'metal'
  if(/küche|Café|^Bad$|Familienbad|Wasch|WC|Bar|Sanität|Schalter|Abflug|Foyer|Empfang|Briefkästen|Windfang|Kantine|Ankunftshalle|Galerie (Nord|Süd)|Einkaufshalle|Pausenraum Crew|Personalkontrolle|Check-in|Liftpassage/i.test(name))return 'tile'
  if(/^(Bootssteg|Anleger|Bootsanleger|Badesteg|Bootshaus|Badehaus|Gartenhaus|Pergola|Wohnzimmer|Schlafraum|Korrekturplatz|Diele|Nachbarwohnung|Bibliothek|Regie|Schnitt|Schnittplatz|Aufnahmeraum|Wintergarten|Bühne|Suite|Dachflur|Gastraum|Gasthaus|Terrasse|Balkon|Loggia|Dachatelier|Zimmerflur|Gästezimmer|Schlaftrakt|Elternzimmer|Esszimmer|Hausgalerie)$/.test(name))return 'wood'
  if(/Strasse|strasse|Werkring|Busbucht|Vorfahrt|Versandhof|Messstrecke|Parkfelder|Service B14|Vorfeld|Startfeld|Rollweg|Werkallee|Landepiste|Fahrweg/.test(name))return 'asphalt'

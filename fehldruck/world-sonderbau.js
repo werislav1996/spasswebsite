@@ -1,3 +1,4 @@
+import {beratungstisch} from './world-einsatzorte.js'
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {anschrift,ordner,schirm,tischlicht} from './world-arbeitsplatz.js'
 import {unterbau} from './arbeitsplatz.js'
@@ -66,6 +67,8 @@ export function sonderbauteil(k,b,id){
    cyl(x,hi+.28,z,.436,.13,.436,steel)
    for(let i=0;i<6;i++)cyl(x+Math.cos(i*P/3)*.158,hi+.356,z+Math.sin(i*P/3)*.158,.065,.062,.065,black)
    box(x-.684,hi+.056,z,.291,.118,.606,red,6)
+  }else if(art==='beratung'){
+   beratungstisch(k,x,hi,z)
   }else if(art==='zaehlen'){
    for(let i=0;i<6;i++){
     const a=x-.534+.37*(i%3),v=z-.193+.393*(i>=3?1:0)

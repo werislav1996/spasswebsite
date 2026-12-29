@@ -1,3 +1,5 @@
+import {dienstBau} from './swiss-schichtdienst.js'
+import {alltagBau} from './swiss-alltag.js'
 // Sämtliche Koordinaten in Metern, Y nach oben. Sicht, Dienst und Spieler teilen
 // denselben Plan. Der Atlas beschreibt die Innenkerne, der Ortsplan die Anschlüsse.
 import * as stadt54 from './swiss-stadt54.js'
@@ -93,12 +95,13 @@ function ausbau(m){
  m.near=indexiere(m.points,q=>[q.x-12,q.x+12,q.z-12,q.z+12],16)
  m.bounds=['x','y','z'].map(k=>[Math.min(...m.points.map(p=>p[k]))-80,Math.max(...m.points.map(p=>p[k]))+80])
 }
-export function untergrund(m,x,z,y,details=false){
+export function untergrund(m,x,z,y,details=false,s){
  let floor=-50,zone=null,fahrbahn=null,abstand=Infinity
  const material=details==='belag'
  for(const o of m.boden(x,z)){
   if(x<o.l||x>o.u||z<o.t||z>o.f)continue
   if(o.r){
+   if(o.r===m.technikersteg&&!s?.sw?.technikersteg)continue
    if(o.r.anschluss!=null&&m.treppenkanten.get(o.r.anschluss)?.some(q=>imLauf(q,x,z)))continue
    if(o.r.y>floor&&o.r.y<=y+.235){floor=o.r.y;zone=material?o.r.belag:o.r}
   }else{
@@ -368,6 +371,8 @@ function bauen(info){
  stadt54.bauStadt54(m)
  see54.bauSee54(m)
  berge54.bauBerge54(m)
+ alltagBau(m,solid)
+ dienstBau(m,solid)
  ausbau(m)
  verglasen(m)
  marktstaende(m)

@@ -1,5 +1,7 @@
 # FEHLDRUCK · Martin stirbt um fünf
 
+**[Wege und Ortsdetails](KARTENPFLEGE.md)** · Orientierung, Deckung und alternative Wege in allen 25 Einsätzen und im Werkhof West.
+
 **[SWISSMAN 5.4 · Alle 13 Kapitel und ihre Nebenwege](SWISSMAN-5.4.md)** · Im Einsatzplan zeigt **Nebenwege** den neuen Zugang und eine passende Ausrüstung.
 
 **[Akimbo · 43 Waffenpaare](WAFFEN.md#akimbo)** · Alle Pistolen, Revolver und MPs sowie fünf Flinten lassen sich paarweise führen. Wähle **U → Führung → Akimbo**. **M** wechselt zwischen automatischem Handwechsel und getrennten Abzügen.

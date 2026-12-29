@@ -304,17 +304,13 @@ function haslital(k){
 function schattenried(k,m){
  const {box:B,sign:S}=k
  const platz=m.nodes.Flugplatzrand,reserve=m.nodes.Landepiste
- for(const {x,y,z} of [reserve,platz]){
+ for(const {x,y,z,w} of [reserve,platz]){
   // Die Mitte ist der vorhandene physische Landefleck. Der Belag liegt
   // bündig knapp darunter und ragt nur an den beiden Enden hervor.
   B(x,y/2-.67,z,197,y+1.04,28,slate,17)
   B(x,y-.092,z,196,.15,26,0x565e66,4)
-  for(let j=0;j<16;j++)for(const s of [-1,1]){
-   const X=x-88+j*11.6
-   B(X,y+.068,z+s*11.62,.34,.25,.41,j%4?0x91cfea:licht,12)
-  }
-  for(let j=-5;j<=5;j++)if(j)B(x+j*16.9,y+.013,z,7.61,.018,.25,paper)
-  for(const s of [-1,1])B(x,y+.01,z+s*9.46,179,.014,.29,paper)
+  for(let j=-1;j<=1;j++)if(j)B(x+j*w*.218,y+.013,z,w*.12,.018,.25,paper)
+  for(const s of [-1,1])B(x,y+.01,z+s*9.46,w-1,.014,.29,paper)
  }
  B(2932,-.32,32,83,.58,48,0x69727b,4)
  // Die Nummer hängt an der tatsächlichen Hallenfront. Die Halle liegt

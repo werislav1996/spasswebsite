@@ -1,3 +1,4 @@
+import {einsatzOrte} from './einsatzorte.js'
 import {verlag,montage} from './sonderbau.js'
 import {fracht} from './kran.js'
 import {hafenbau} from './kai.js'
@@ -473,7 +474,7 @@ function fittings(id,m){
  return m
 }
 export const editions={tower:tower(),depot:depot(),port:port(),tunnel:tunnel(plan),vault:vault(plan)}
-for(const [id,m] of Object.entries(editions)){fittings(id,m);outfit(id,m)}
+for(const [id,m] of Object.entries(editions)){fittings(id,m);outfit(id,m);einsatzOrte(id,m)}
 const schicht=zweiteOrte(plan)
 for(const [id,m] of Object.entries(schicht)){
  if(id==='hotel'||id==='server'){

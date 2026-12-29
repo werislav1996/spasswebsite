@@ -20,6 +20,8 @@ Beide Systeme bleiben bis zum Verlassen oder Wellenende aktiv. Danach muss das v
 
 ## Wege durch den erweiterten Hof
 
+**T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
+
 Der Werkhof misst jetzt 150 × 130 m. Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Auf der Nordseite des HQ führt die Treppe rechts der Eingangstür aufs Dach, wenn du aus dem HQ trittst. Die zweite Treppe liegt hinter der Westhälfte des HQ. Folge den gelben Bodenmarkierungen **DACH**.
 
 - Vom HQ-Dach führen zwei Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.

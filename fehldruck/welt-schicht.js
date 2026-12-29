@@ -2,7 +2,7 @@
 // ausschliesslich an der Spieluhr und laufen nach dem Laden im selben Takt.
 import {black,charcoal,slate,steel,light,paper,white,red,ox,petrol} from './world-ink.js'
 import {lens,ease,progress} from './world-night.js'
-import {gepaeckZ,pendelZ,fluchtwegeHB,druckVerzug} from './schicht-orte.js'
+import {gepaeckZ,pendelZ,fluchtwegeHB,druckVerzug,kaiWind} from './schicht-orte.js'
 import {moebel,ortsbild} from './schicht-bild.js'
 import {ausruestung,neueRaeume,klavier} from './welt-anbauten.js'
 import {brandbild} from './welt-brand.js'
@@ -10,8 +10,9 @@ import {seehotel,seeMoebel} from './welt-seefluegel.js'
 import {laeufer} from './schicht-ausbau.js'
 import {gast} from './publikum.js'
 import {gateLift} from './layout.js'
-import {bahnfahrt} from './soundscape.js'
+import {bahnfahrt,nebengleis} from './soundscape.js'
 import {zugBild,zugTeil} from './welt-gueterzug.js'
+import {schichtDetail,hallenweg,sonnensegel,abzug,druckStand,windanzeige} from './welt-schichtdetails.js'
 const P=Math.PI,R=P/2,gold=0xe1ad52,blue=0x124573,brass=0xbc8242,sea=0x205769,green=0x234b42,walnut=0x75412e
 const palette={bahnhof:[0xb6afa0,blue],hotel:[0xdfcb9e,0x5f292a],server:[0x485763,0x1696a1],zug:[0x455054,0xe2ab43],sturm:[0x516065,gold],villa:[0xb6a383,green]}
 const cap=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -24,6 +25,7 @@ function licht(k,x,y,z,w){
  k.box(x,y-.12,z,w-.18,.05,.42,0xffedc7,12)
 }
 export function shiftPiece(k,b,moving,m){
+ if(b.kind==='detail'){schichtDetail(k,b,moving);return true}
  if(m.id==='zug'&&zugTeil(k,b))return true
  if(b.kind==='klavierbein'||moebel(k,b,moving,m))return true
  const {x,y,z,w,d,h,kind}=b,{box,cyl,halo,sign,wire,begin,end,shade,flat,ell}=k
@@ -33,15 +35,19 @@ export function shiftPiece(k,b,moving,m){
   for(const a of [-1,1])box(x+a*(w/2-.12),lo+.47,z,.15,.94,d-.13,green)
   sign('ERSTER   ABZUG',x,hi-.12,z+d/2+.022,2.02,.21,0,black,gold)
   for(const a of [-1,1])wire(39.9,2.06,33.8+a*.31,x,hi+.022,z+a*.32,.081,steel)
+  const stapel=begin(x,hi,z)
+  for(let i=0;i<15;i++)box(x,hi+(i+.5)*.026,z,1.34+i%2*.032,.025,.92,i%3?paper:light)
+  end()
   const probe=begin(x,hi+.032,z)
   box(x,hi+.032,z,1.36,.048,.93,paper)
   sign('GEGENDARSTELLUNG',x,hi+.061,z-.29,1.22,.17,0,ox,paper,0,-R)
   for(let j=0;j<5;j++)box(x,hi+.062,z-.084+j*.076,1.16,.014,.023,black)
   end()
   moving.push(s=>{
-   const q=ease((s.t-(s.druckStart??s.t)-druckVerzug(s)-.84)/1.41)
+   const q=ease((s.t-(s.druckStart??s.t)-druckVerzug(s)-.84)/1.41),lagen=druckStand(s)-1
+   stapel.visible=lagen>0;stapel.scale.y=Math.max(1,lagen)/15
    probe.visible=!!s.flags.druckLaeuft&&!s.flags.probe&&q>0
-   probe.position.set(39.9+(x-39.9)*q,hi+.032+1.04*(1-q),33.8+(z-33.8)*q)
+   probe.position.set(39.9+(x-39.9)*q,hi+.032+1.04*(1-q)+.026*Math.max(0,lagen),33.8+(z-33.8)*q)
    probe.rotation.z=-.21*(1-q)
   })
  }else if(kind==='laufsteg'||kind==='reling'){
@@ -262,6 +268,7 @@ function see(k,z,level){
  }
 }
 function bahnhof(k,m,moving){
+ hallenweg(k,moving)
  const {box,wire,begin,end,flat,sign,cyl,ell,halo}=k
  const [x,y,z]=m.spots.billet
  box(x,y,z,1.04,1.33,.14,blue,6)
@@ -333,7 +340,7 @@ function bahnhof(k,m,moving){
   sign('↑  GLEIS  2',x,Math.max(lo,hi)+1.57,(c+d)*.5,4,.74,0,white,blue)
  }
  for(const side of [-1,1]){
-  const X=side===1?58:-4
+  const X=nebengleis(side)
   box(X,-.68,38,8,.42,190,slate,7);for(const j of [-1,1])box(X+j*.98,-.41,38,.1,.21,195,steel)
   const train=begin(X,0,0)
   for(let i=0;i<4;i++){
@@ -352,7 +359,7 @@ function bahnhof(k,m,moving){
   end()
   moving.push((s,_,u)=>{train.position.z=bahnfahrt(s.t,side,s.p).head+u*12})
   // Reisende auf dem Parallelperron hinter der Gleissperre.
-  const behind=side===1?64:-10
+  const behind=X+side*6
   box(behind,-.17,38,6,.36,112,light,3)
   for(let g=0;g<3;g++){
    const people=begin(behind,0,0)
@@ -377,6 +384,7 @@ function bahnhof(k,m,moving){
  }
 }
 function hotel(k,m,moving){
+ sonnensegel(k,m)
  see(k,95,.2)
  seehotel(k,m,moving,licht,progress)
  return (camera,s,u,o)=>lauf(k,camera,[16,14,6],[11,12.4,1.7],[6,11.6,8],u,o)
@@ -470,6 +478,7 @@ function server(k,m,moving){
 }
 function zug(k,m,moving){return zugBild(k,moving,lauf)}
 function sturm(k,m,moving){
+ windanzeige(k,moving)
  const {box,cyl,wire,flat,sign,begin,end}=k
  box(20.5,-.27,36,41,.54,72,0x485763,3)
  box(50,-.9,45,260,.54,220,sea,4)
@@ -518,9 +527,9 @@ function sturm(k,m,moving){
  end()
  box(33,6.59,9.28,.12,2.69,.12,steel)
  moving.push((s,_,u,o)=>{
-  const kraft=Math.sin(P*cap(((s.t+2)%8.6-1.7)/2.26,0,1))**2
+  const {stoss:kraft}=kaiWind(s.t)
   fahne.rotation.z=-.73+kraft*.64
-  fahne.rotation.y=-.8+(o.motion?0:.17*Math.sin(7*s.t))
+  fahne.rotation.y=-R+(o.motion?0:.17*Math.sin(7*s.t))
  })
  const on=begin()
  for(const x of [7,26,40])for(const z of [9,31,55]){
@@ -541,6 +550,7 @@ function sturm(k,m,moving){
   lauf(k,camera,[59.36,7.63,36.75],[60.53,7.45,36.56],[61,6.31,35],u,o)
 }
 function villa(k,m,moving){
+ abzug(k)
  const {box,wire,cyl,flat,sign,begin,end,ell,halo}=k
  box(32,-.18,39.5,64,.36,79,0xac9777,3)
  for(const [x,z,w,d] of [[15,17,30,34],[47,24,34,48]]){
@@ -575,19 +585,20 @@ function villa(k,m,moving){
   flat(x,.031,z,w,d,petrol,12)
  sign('BIBLIOTHEK  →',16,3.19,35.34,4.49,.53,0,paper,green)
  sign('PRIVATDRUCK  ↑',51,3.48,23.65,4.3,.54,P,paper,green)
- const door=begin(56,2,6)
- box(56,2,6,5,4,.53,green,6)
- for(const r of [2.6,1.86,.53])halo(56,2,6.33,r,r,.57,brass)
- for(let i=0;i<8;i++)box(56,2,6.36,.14,2.61,.21,steel,0,0,0,P*i/4)
- end();moving.push(s=>door.rotation.z=progress(s,'tresor',1.11)*P*.68)
+ // Die ehemalige Tresorfront sitzt bündig in der Archivwand. Die
+ // Wache am Seiteneingang kann den ganzen Vorplatz durchqueren.
+ box(59.6,2,.178,5,4,.14,green,6)
+ for(const r of [2.6,1.86,.53])halo(59.6,2,.254,r,r,.57,brass)
+ for(let i=0;i<4;i++)box(59.6,2,.29,.14,2.61,.084,steel,0,0,0,P*i/4)
  sign('S A T Z   /   P R I V A T',52,3.4,24.39,9,.79,0,gold,green)
- for(let i=0;i<4;i++){
-  const sheet=begin(39,2.01,34.46)
-  box(39,2.01,34.46,2,.036,1.34,paper)
-  sign('GEGENDARSTELLUNG',39,2.039,34.09,1.84,.27,0,ox,paper,0,-R)
-  for(let n=0;n<4;n++)box(39,2.039,34.41+n*.14,1.76,.018,.037,slate)
-  end();moving.push((s,_,u)=>{const v=((s.t-(s.druckStart??s.t))*.62+i*.25)%1;sheet.visible=!!s.flags.druckLaeuft;sheet.position.z=34.32+v*3.59;sheet.position.y=2.18+.58*v-2.31*v*v;sheet.rotation.x=.74*v})
- }
+ const sheet=begin(39.9,2.14,33.8)
+ box(39.9,2.14,33.8,1.34,.024,.93,paper)
+ sign('GEGENDARSTELLUNG',39.9,2.164,33.6,1.21,.147,0,ox,paper,0,-R)
+ end();moving.push(s=>{
+  const n=druckStand(s),v=(s.t-(s.druckStart??s.t)-druckVerzug(s)-2.25)*2.48%1
+  sheet.visible=n>0&&n<16&&!s.flags.probe
+  sheet.position.set(39.9+2.72*v,2.14-(1.05-n*.026)*v,33.8+2.35*v)
+ })
  return (camera,s,u,o)=>lauf(k,camera,[36,3.66,39],[40,2.95,37],[39,1.62,34.72],u,o)
 }
 export function shiftSet(k,m,moving){

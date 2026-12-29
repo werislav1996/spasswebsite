@@ -3,7 +3,7 @@ import {editions,tramPose,boatPose,tubePose} from '../extras.js'
 import {fracht} from '../kran.js'
 import {deliveryPose} from '../world-maps.js'
 import {postBahnX,POST_ENDE} from '../einsatz-ereignis.js'
-import {gepaeckZ} from '../schicht-orte.js'
+import {gepaeckZ,kaiWind,archivRollen} from '../schicht-orte.js'
 import {darkAt,cartAt} from '../revier.js'
 import {cycles,pulse,railSpeed,liftLevel,counterPosition,steamAge,bahnfahrt,imTunnel} from '../soundscape.js'
 
@@ -93,6 +93,7 @@ export function soundscape(s,history,at,bed){
  bed('lamp',fixture&&[fixture.x,fixture.y-.17,fixture.z],fixture?.092:0,10,1,.107)
  if(op==='bahnhof'){
   const z=gepaeckZ(s)
+  periodic('etikett',2.4,.36,()=>at('roller',[50.75,1.38,39.9],.21,10,1.51))
   bed('railRun',[9.65,.25,z],!s.gepaeckHalt&&z>6&&z<51&&!final?.21:0,12,1.6,.089,'koffer')
   edge('gepaeckAmGleis',z<=6,arrived=>{if(arrived)at('lineBell',[9.65,1,z],.52,36,1.4)})
   for(const side of [-1,1]){
@@ -128,13 +129,32 @@ export function soundscape(s,history,at,bed){
   const shelter=p.y>4&&p.z>51&&p.z<67&&p.x>46&&p.x<65
   bed('rain',null,shelter?.079:.285,1,.94,.16,'gewitter')
   bed('quayWater',[41,1,p.z],.49,43,1.33)
-  bed('roofWind',null,.22+.12*Math.cos(t*.55),1,.97+Math.cos(t*.47)*.17,.13)
+  const wind=kaiWind(t)
+  bed('roofWind',null,(shelter?.07:.16)+wind.stoss*(shelter?.06:.31),1,.91+wind.spannung*.28,.13)
+  edge('leine',wind.warnung,spannen=>{
+   if(!spannen||shelter)return
+   at('pulleyPair',[40.15,.9,52.4],.46,32,.71)
+   at('paper0',[34.6,1.5,52.4],.36,27,.56,3,.22)
+   at('pulleyPair',[33,7.5,9.28],.32,22,1.14)
+  })
   bed('boatEngine',[59,3,44],.31,49,.67)
   periodic('pegel',13,3.24,()=>{at('contactArc',[16,11,14],.49,91,.63);at('crash',[11,12,11],.67,111,.38,7,.12);at('blowdown',[7,8,7],.71,95,.43,7,.23)})
   periodic('boje',17,10.83,()=>at('shipHorn',[75,4,50],.43,79,.84))
  }
  if(op==='villa'){
   bed('belt',[47,2,35],f.satz?.42:.095,27,f.satz?1:.59)
+  // Die kleinen Bodenrollen schlagen nur bei tatsächlichem Zulauf aus
+  // dem Archiv an. Eine stehende oder ausgeschaltete Reserve bleibt still.
+  if(f.druckLaeuft&&!final)for(const e of s.enemies){
+   const id='anlauf/'+e.id,vorher=history.get(id),{z,tore}=archivRollen
+   if(e.hp<=0||e.ko||e.resigned||e.escaped||e.stun>t||e.assisting!=null||e.rescuedBy!=null||
+      e.y>.3||e.z<z-2||e.z>=24){
+    history.delete(id);continue
+   }
+   history.set(id,e.z)
+   if(vorher<z&&e.z>=z)for(const x of tore)
+    if(Math.abs(e.x-x)<1.82)at('roller',[x,.12,z],.37,25,.73,5)
+  }
   periodic('uhr',1,.34,n=>at('tick',[19,3,23],.22,23,n%2?1.01:.84))
   if(f.fluegel)periodic('walze',1.26,.01,n=>at('piano',[9,1,9],.21,28,[1,1.5,1.335,1.25][n%4]))
   if(final)periodic('auslauf',.59,0,()=>at('roller',[39,1,32],.36,29,1.16))

@@ -1,3 +1,4 @@
+import {arbeitsinsel,dachspur,saalschwellen} from './world-einsatzorte.js'
 import {waermeVisier} from './swiss-waerme.js'
 import {sonderbauteil,sonderfluegel} from './world-sonderbau.js'
 import {einbau,auslage,betrieb} from './world-betrieb.js'
@@ -52,6 +53,7 @@ export function buildEdition(scene,id,images){
  }
  function structure(b){
   const {x,y,z,w,h,d,kind,key}=b,lo=y-h/2,hi=y+h/2,wide=w>d,L=Math.max(w,d)
+  if(kind==='ortsdetail')return arbeitsinsel(k,b,m,moving)
   if(kind==='courier'||b.nurKoerper)return
   if(b.track||key==='tram'||kind==='freight'||kind==='gantry')return
   if(m.chronik&&shiftPiece(k,b,moving,m))return
@@ -414,6 +416,8 @@ export function buildEdition(scene,id,images){
    proof.visible=!s.flags[key]
   })
  }
+ if(tower)dachspur(k,moving)
+ if(vault)saalschwellen(k)
  const dock=port?harbour(root,k,m,moving,images):null
  const cameraWork=m.chronik?shiftSet(k,m,moving):tower?rooftop(k,moving):port?dock.finale:depot?tramway(k,m,moving):tunnel?post(k,moving):bank(k,moving)
  k.finish()

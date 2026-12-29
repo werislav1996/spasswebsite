@@ -1,6 +1,6 @@
 import {headline,editionOf,caption,evidencePrint} from './satzspiegel.js'
 import {labPose} from './labor.js'
-import {COPIES} from './layout.js'
+import {COPIES,botenZeit} from './layout.js'
 const ink='#141517',red='#bf241f',white='#f4f0df',gray='#a7a699'
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function label(ctx,str,x,y,size,color=ink,max=2000,font='Block'){
@@ -145,6 +145,8 @@ export function paperScene(scene,pages,photo,images){
   if(pack)pack.add(sheet(pages[1],0,.095,0,.672,.807))
  }
  // Auf der letzten Fahrt ersetzt die Redaktion auch die Schauauslage am Kiosk.
+ const schaukasten=sheet(pages[0],72.98,1.45,81.083,.77,.99)
+ schaukasten.rotation.set(0,Math.PI,0)
  const prints=[]
  for(let i=0;i<11;i++){
   const o=sheet(pages[1],15.749,1.29,72.52+i*.38,.323,.435)
@@ -164,6 +166,7 @@ export function paperScene(scene,pages,photo,images){
    maps.get(pages[1]).needsUpdate=true
    printed=key
   }
+  schaukasten.material.map=maps.get(pages[botenZeit(s)>=0?1:0])
   const cover=maps.get(pages[s.flags.started?1:0])
   for(const o of prints)o.material.map=cover
   const pose=labPose(s)

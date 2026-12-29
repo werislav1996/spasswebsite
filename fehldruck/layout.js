@@ -44,6 +44,12 @@ export const SALVO = [
   {x:63.81,y:6.884,z:15.16,delay:2.19},
 ];
 export const DEPART_AT = 6.65;
+// Der Bote wechselt den Titel nach der ersten vollständigen Übergabe.
+export const botenZeit=s=>s.flags.started?s.t-s.printAt-DEPART_AT:-1;
+export function doppelanschlag(s){
+ const phase=machineClock(s)%1.25
+ return !s.flags.stopped&&(phase<.29||phase>=.46875&&phase<.82)
+}
 const movementTime={roll:1.21,conveyor:1.1,bundle:.51};
 export function machineProgress(s,name) {
   if(!s.flags[name])return 0;
@@ -120,7 +126,7 @@ export function floorAt(x,z,y=0,s) {
 function unterbau53(x,z,y,s) {
   if(s?.schwer142)return x>=0&&x<=104&&z>=0&&z<=170?0:-50
   if(s?.hof)return hofBoden(x,z,y)
-  if(s?.sw)return untergrund(karte(s.op),x,z,y)
+  if(s?.sw)return untergrund(karte(s.op),x,z,y,false,s)
   if(s?.op){
     const map=editions[s.op];
     if(s.op==='zug'&&s.flags?.wagenAb&&z>bahn.kupplung){
@@ -219,6 +225,8 @@ east(64,72,66,1.1,4.2,'glass'); windowRun('rampe',72,80,66,true,1.1,4.2,3); east
 east(83.46,89,66,1.1,4.2,'glass'); windowRun('ost',89,97,66,true,1.1,4.2,3); east(97,100,66,1.1,4.2,'glass');
 east(81.34,83.46,66,1.1,2.1,'glass'); east(81.34,83.46,66,4.34,.96,'glass'); east(64,100,66,5.3,4.7,'plaster');
 east(100,101,66,0,3.5,'plaster');door(east,101,103.5,66,0,2.61,3.5,'staff');east(103.5,115,66,0,3.5,'plaster');
+// Tour 17 steht hinter den Tramgleisen ausserhalb von Dianas Fahrkurve.
+prop('botenstand','metal',72,82,3.4,2.42,1.8)
 // Alte Botenkammer mit niedriger Aktenrutsche. Die zweite Öffnung ist
 // auch aus dem Hof nur geduckt begehbar. Beide Wege bleiben freiwillig.
 south(4,42.6,4);south(42.6,44.5,4,1.34,8.66,'lintel');south(44.5,59.9,4)

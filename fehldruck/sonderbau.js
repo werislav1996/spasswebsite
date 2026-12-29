@@ -1,3 +1,4 @@
+import {beratung} from './einsatzorte.js'
 // Ortsmasse in Metern. Jede Laibung ist die Lücke zwischen zwei tragenden
 // Wangen. Sturz und Wand haben getrennte Höhen für Schüsse und Durchgänge.
 function ausbau(m){
@@ -140,7 +141,7 @@ export function banktrakt(m){
  lang(0,112,24,86,[[32,'KONTEN'],[44,'PERSONAL'],[55,'PERSONAL'],[66,'PERSONAL'],[77,'PERSONAL']],12)
  lang(0,101,24,86,[[32,'BERATUNG 1',1.48],[44,'BERATUNG 2',1.48],[55,'BERATUNG 3',1.48],[66,'BERATUNG 4',1.48],[77,'BERATUNG 5',1.48]],12)
  for(const z of [38,50,61,72])quer(0,z,101,112,[],12)
- for(const z of [32,44,55,66,77]){
+ for(const z of beratung){
   arbeitsplatz(106,0,z-1,'beratung')
   sitz(106,0,z+1.44)
   block('planter',109.55,0,z+2,.89,1.21,.91)

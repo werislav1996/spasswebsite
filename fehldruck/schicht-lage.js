@@ -1,8 +1,8 @@
 // Alle laufenden Ereignisse verwenden Weltzeit. Die grafische Auflösung
 // ändert weder den Zeitpunkt eines Lecks noch einen Fahrweg.
 import {mitfuehren} from './impact-gelenke.js'
-import {sound,move,clamp} from './space.js'
-import {pendelZ} from './schicht-orte.js'
+import {sound,move} from './space.js'
+import {pendelZ,kaiWind} from './schicht-orte.js'
 import {editions} from './extras.js'
 import {impact} from './environment.js'
 
@@ -136,8 +136,7 @@ export function trennung(s,emit){
 // Auf dem schwimmenden Steg bewegen sich Boden und beide Bordwände
 // mit den Fusssohlen. In der Mitte bleibt immer ein freier Durchgang.
 export function boee(s,emit){
- const {p,t}=s,phase=(t+2)%8.6
- const stoss=Math.sin(Math.PI*clamp((phase-1.7)/2.26))**2
+ const {p,t}=s,{stoss}=kaiWind(t)
  const alt=s.stegVersatz??0,z=.52*Math.sin(t*1.41)+.36*stoss
  const anBord=q=>q.y>4.69&&q.x>33&&q.x<42
  const klemme=q=>q.hp>0&&q.y>4.5&&q.x>32.53&&q.x<42.47&&Math.abs(q.z-12)<3.48&&

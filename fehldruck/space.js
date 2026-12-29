@@ -24,7 +24,7 @@ import {bewegteBauten} from './swiss-requisiten.js'
 import {fuhrparkSperre,tunnelprofil,eigeneWanne,aufFahrzeug} from './swiss-fuhrpark.js'
 export function ground(p,s){
  if(s?.hof)return p.y>.25||p.z>25&&Math.abs(p.x)<4?'metal':Math.abs(p.x)<8&&p.z>1&&p.z<13||Math.abs(p.x)>20&&Math.abs(p.z)<11?'concrete':'wet'
- if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,'belag')||(s.sw.n===9?'snow':'concrete')
+ if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,'belag',s)||(s.sw.n===9?'snow':'concrete')
  const belag=schichtBoden(p,s)
  if(belag)return belag
  if(!s?.op&&p.x>100&&p.z<66)return p.z<51?'metal':p.z<55?'tile':p.z<60?'wood':'paper'
@@ -213,6 +213,7 @@ export function machineBoxes(s){
  return boxes
 }
 export function obstacle(s,b){
+ if(b.technikersteg&&!s.sw?.technikersteg)return null
  if(b.kind==='planke142')return s.holz142?.[b.planke142]>=120?null:holzreste53(s,b)
  if(b.kind==='installation142'&&s.installation142?.[b.art]!=null)return null
  if(b.werkTeil&&!s.sw?.werk)return null
@@ -487,6 +488,12 @@ export function clear(s,a,b,tol=.03,durchGlas=false,skipVehicle=null){
  return !wall(s,a,v,d-tol,undefined,durchGlas,null,null,skipVehicle).body
 }
 export function smokeFree(s,a,b){
+ // Dünner Stoff zählt nur für die Sichtprobe, nie für Schüsse oder Bewegung.
+ const stoff=s.op&&(s.sw?karte(s.op):editions[s.op])?.sichtstoff
+ if(stoff?.length){
+  const v={x:1/(b.x-a.x||1e-10),y:1/(b.y-a.y||1e-10),z:1/(b.z-a.z||1e-10)}
+  for(const q of stoff)if(slab(a,v,box(q.x,q.y,q.z,q.w,q.h,q.d),1)<1)return false
+ }
  for(const q of s.clouds){
   if(q.until<=s.t)continue
   if(q.rauch){

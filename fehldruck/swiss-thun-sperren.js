@@ -2,8 +2,8 @@
 // einen Körper für Standprobe, Geschoss, Modell und gespeicherten Bruch.
 const teile=[
  ['Sperre',160,32,4],['Zaun',187,12,5],['Mauer',350,-34,4],
- ['Sperre',498,-31,4],['Zaun',341,201,5],['Wagen',383,176,4.6],
- ['Mauer',559,-242,4],['Sperre',844,-243,4],['Wagen',893,-244,4.6],
+ ['Sperre',498,-31,4],['Zaun',341,204,5],['Wagen',383,176,4.6],
+ ['Mauer',559,-240,4],['Sperre',844,-243,4],['Wagen',893,-244,4.6],
  ['Mauer',840,126,4],['Zaun',998,111,5],['Sperre',1166,4,4]
 ]
 const masse={Sperre:[.72,1.12,'wood'],Zaun:[.22,1.54,'wood'],Mauer:[.51,1.23,'concrete'],Wagen:[1.93,1.72,'metal']}
@@ -31,6 +31,13 @@ export function sperrenBild(k,b,bewegt){
  const {x,z,w,d,h,werkTeil:art}=b,holz=0xa87a4d,rost=0x8a402c,schwarz=0x202526
  const auf=k.begin(),{box,cyl}=k
  auf.position.set(x,6,z)
+ // Reflektoren begrenzen die tatsächliche Bruchkante und verschwinden
+ // zusammen mit der Sperre. Beide Anfahrtrichtungen bleiben ablesbar.
+ for(const j of [-1,1])for(const r of [-1,1]){
+  const X=j*(art==='Wagen'?.916:art==='Sperre'?.121:w/2+.011)
+  const Z=r*(d/2-(art==='Zaun'?.08:.13)),Y=art==='Wagen'?.95:art==='Sperre'?1.06:h-.18
+  for(let i=0;i<3;i++)box(X,Y-i*.08,Z,.033,.08,art==='Zaun'?.138:.224,i%2?schwarz:0xffd366,11)
+ }
  if(art==='Mauer'){
   for(let j=0;j<3;j++)for(let i=0;i<4;i++)
    box(0,.205+j*.41,(i-1.5)*d/4,w,.401,d/4-.014,(i+j)%2?0x837c6e:0x938c81,17)

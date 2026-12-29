@@ -36,18 +36,19 @@ export function railSpeed(s){
 }
 // Die Schallposition sitzt am nächsten Wagen. Das Tunnelband umfasst zehn
 // Joche von 8,71 m und wiederholt sich nach jeweils 180 m freier Strecke und Tunnel.
+// Der Ostflügel reicht bis x=68. Zug und Schall bleiben jenseits des Perrons.
+export const nebengleis=side=>side>0?74:-4
 export function bahnfahrt(t,side,p){
  const phase=(t+(side>0?11:0))%24,inbound=cut(phase/8),out=cut((phase-17)/7)
  const smooth=v=>v*v*(3-2*v)
  const head=-77+141*smooth(inbound)+117*smooth(out)
  const speed=4*(inbound*(1-inbound)+out*(1-out))
- return {x:side>0?58:-4,z:Math.max(head-58,Math.min(head+8,p.z)),head,speed}
+ return {x:nebengleis(side),z:Math.max(head-58,Math.min(head+8,p.z)),head,speed}
 }
 export const tunnelBand=(t,n)=>(t*19+180*n+136)%540-180
-export function imTunnel(s,p=s.p){
- const at=((p.z-tunnelBand(s.t,0)+4.355)%180+180)%180
- return windowAt(at,87.1,3.6,3.6)
-}
+const tunnelOrt=(t,z)=>((z-tunnelBand(t,0)+4.355)%180+180)%180
+export const imTunnel=(s,p=s.p)=>windowAt(tunnelOrt(s.t,p.z),87.1,3.6,3.6)
+export const tunnelVorlauf=(t,z)=>Math.max(0,(tunnelOrt(t,z)-87.1)/19)
 export function floorGain(s,p=s.p){
  if(teppich(s,p))return .64
  return s.op==='vault'&&p.y<.4&&(p.z>60||p.x>51&&p.z>24)?1.48:1

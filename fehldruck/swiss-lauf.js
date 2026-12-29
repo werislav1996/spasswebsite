@@ -3,8 +3,9 @@ import {stand53,laden53} from './spritzer-bestand53.js'
 // Eigener Speicherbereich. Alte Kontrollpunkte, Archiv und Bestenlisten sind
 // weder Freischaltbedingung noch Schreibziel. Sortierte, geprüfte Generationen
 // erlauben Wiederherstellung auch nach einem unterbrochenen Speichervorgang.
+import {alteStandorte} from './schicht-bestand.js'
 import {ortsstand} from './swiss-ortsstand.js'
-import {werkstand} from './swiss-werkstand.js'
+import {werkstand,werkMauer} from './swiss-werkstand.js'
 import {frueherDienst} from './swiss-altdienst.js'
 import {alteStationen,neueStrasse,fahrpause} from './swiss-mittelland-stand.js'
 import {vorUmbau,vorKai,vorEinrichtung,alterFussradius} from './swiss-altbau.js'
@@ -28,6 +29,7 @@ import {pruefeFahrt} from './swiss-fahrt.js'
 import {ladePave} from './swiss-pave-waffen.js'
 import {uebergang,planGueltig} from './startauswahl.js'
 import {ladeEtappe} from './swiss-auftrag.js'
+import {dienstStand} from './swiss-schichtdienst.js'
 import {belegstand} from './swiss-bildbeweis.js'
 import {bergungGueltig} from './swiss-abschleppdienst.js'
 import {auftaktLaden} from './swiss-auftakt.js'
@@ -54,7 +56,9 @@ function messung(q,m){
 export function lesen(raw){
  try{
   if(typeof raw!=='string'||raw.length>1350000)return null
-  const s=JSON.parse(raw),q=s.sw
+  const s=JSON.parse(raw),q=s.sw,alteKarte=s.kartenstand===undefined
+  if(alteKarte)s.kartenstand=1
+  if(s.kartenstand!==1)return null
   if(!swissID(s.op)||!q||s.probe53!==undefined||s.mode!=='play'||s.practice!==false||s.version!==2||s.armory!==5||![5,6,7,8,9].includes(s.waffenstand)||
     q.bau!==undefined&&q.bau!==2||q.v!==1||q.probe!==undefined&&typeof q.probe!=='boolean'||q.done!==false||!rangVon(q.n)||atlas[q.n-1].id!==s.op||!index(q.phase,6)||!index(q.reached,6)||
     s.stage!==q.phase||!index(s.checkpoint,5)||s.checkpoint>s.stage||!level.includes(s.difficulty)||
@@ -110,10 +114,12 @@ export function lesen(raw){
   for(const v of q.konvoi)bereitstellung(s,v)
   if(!oberalpLaden(s)||!vorEinrichtung(s,m)||!pruefeVorrat(s)||!pruefeAdlerauge(s))return null
   if(alteKante)alterFussradius(s,m)
+  if(alteKarte&&q.n===11)werkMauer(s,m)
   if(q.ortsplan===undefined&&(q.n===10||q.n===11))werkstand(s,m)
   if(!ortsstand(s,m))return null
   if(!nachtplan(s,m)||!ladeEtappe(s,m)||!planGueltig(s))return null
-  if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y)<0&&!s.transit&&!s.p.motion)return null
+  if(!dienstStand(s)||alteKarte&&!alteStandorte(s))return null
+  if(!q.seat&&untergrund(m,s.p.x,s.p.z,s.p.y,false,s)<0&&!s.transit&&!s.p.motion)return null
   if(alt)for(const e of s.enemies)e.route=[]
   delete q.griff;q.breach=0
   resetTrigger(s.w)

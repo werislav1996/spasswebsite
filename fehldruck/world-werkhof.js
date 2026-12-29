@@ -45,7 +45,7 @@ function ersatzteile({box,cyl},x,y,z){
   }
  }
 }
-function einfahrt({box,flat,sign},{x,z,w,quer,a}){
+function einfahrt({box,flat,cyl,sign},{x,z,w,quer,a}){
  // u entlang der Einfahrt, t zum Hof. Licht statt einer festen Schranke,
  // damit der Anmarsch und die Schusslinie durch das Tor offen bleiben.
  const winkel=quer?(a>0?0:P):a*R
@@ -63,13 +63,47 @@ function einfahrt({box,flat,sign},{x,z,w,quer,a}){
   B(u,1.65,.088,.085,1.37,.05,red,12)
   B(v,1.93,-.11,1.85,.52,.18,charcoal)
   sign('KEIN AUSGANG',x+(quer?v:0),1.93,z+(quer?0:v),1.76,.43,winkel,white,red)
+  // Beidseits der Lichtschranke, hoch genug für den Blick über die
+  // erste Angriffsreihe. Der weisse Balken bleibt auch ohne Farbe klar.
+  cyl(x+(quer?v:a*.08),3.04,z+(quer?a*.08:v),1.54,.09,1.54,red,12,quer?R:0,0,quer?0:R)
+  B(v,3.04,.145,1.17,.31,.06,white,12)
+  const spur=i*(w/2-1.07)
+  F(spur,.03,2.37,.29,2.06,white,12)
+  for(let j=1;j<=6;j++)F(spur,.03,3.23+j*.149,1.57-.24*j,.16,white,12)
  }
  for(const y of [.31,.91]){
   B(0,y,0,w+.05,.026,.026,0xff4534,12)
   B(0,y,0,w+.05,.091,.054,red,13)
  }
- for(const u of quer?[-4,4]:[0])
+ for(const u of quer?[-3.6,3.6]:[0]){
   sign('SPERRZONE',x+(quer?u:a*1.83),.024,z+(quer?a*1.83:u),4.5,.89,winkel,paper,red,0,-R)
+  cyl(x+(quer?u:a*3.63),.029,z+(quer?a*3.63:u),2.19,.013,2.19,red,12)
+  F(u,.041,3.63,1.64,.41,white,12)
+ }
+}
+// Die Tore sind offen. Eine echte Bewegung an der Schwelle schaltet
+// die Kontrollleiste ein, unabhängig von der Seite des Durchgangs.
+export function torlicht(k,tore){
+ const {box,sign,begin,end}=k
+ const leuchten=tore.map(({x,z,h,w,quer,tief},i)=>{
+  const nr='T'+String(i+1).padStart(2,'0')
+  const B=(u,v,y,b,d,H,c,stil)=>box(x+(quer?u:v),y,z+(quer?v:u),quer?b:d,H,quer?d:b,c,stil)
+  const hoehe=h||3.68
+  for(const j of [-1,1]){
+   const abstand=j*(tief*.7+.132),winkel=quer?(j>0?0:P):j*R
+   sign(nr+'   ↑',x+(quer?0:j*.86),.056,z+(quer?j*.86:0),Math.min(w*.56,2.4),.61,winkel,white,gruen,0,-R)
+   // Bündig unter dem bestehenden Sturz, bei der Wäsche am oberen Portal.
+   B(0,abstand,hoehe+.181,1.38,.085,.34,charcoal,6)
+   sign(nr,x+(quer?0:abstand+j*.048),hoehe+.185,z+(quer?abstand+j*.048:0),.84,.298,winkel,white,gruen)
+   for(const seite of [-1,1])B(seite*.568,abstand+j*.055,hoehe+.188,.155,.059,.157,petrol,12)
+  }
+  const licht=begin()
+  for(const j of [-1,1])B(0,j*(tief*.7+.182),hoehe+.036,Math.min(w*.81,3.32),.093,.071,petrol,12)
+  end()
+  const anTor=p=>p.hp>0&&p.y<hoehe&&Math.abs(quer?p.x-x:p.z-z)<w/2&&Math.abs(quer?p.z-z:p.x-x)<2
+  return s=>{licht.visible=anTor(s.p)||s.enemies.some(anTor)}
+ })
+ return s=>{for(const schalten of leuchten)schalten(s)}
 }
 export function baueWerkhof(scene){
  const T=globalThis.THREE,root=new T.Group(),himmel=scene.background
@@ -258,6 +292,7 @@ export function baueWerkhof(scene){
   }
  }
  torbild(k,werkhof)
+ const pruefeTore=torlicht(k,werkhof.hallentore)
  for(const grenze of werkhof.sperrlinien)einfahrt(k,grenze)
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
  stairwork(k,werkhof.ramps,werkhof.rails,true)
@@ -345,6 +380,7 @@ export function baueWerkhof(scene){
  k.finish()
  const modelle=new Map()
  return {root,update(s,opt){
+  pruefeTore(s)
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
   for(const q of modelle.values())q.root.visible=false
   for(const v of s.hof.wagen){

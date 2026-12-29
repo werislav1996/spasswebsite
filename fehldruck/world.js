@@ -1,5 +1,6 @@
 import {waermeVisier} from './swiss-waerme.js'
 import {einrichtungBild} from './world-einrichtung.js';
+import {nachtschicht} from './world-nachtschicht.js'
 import {annahme} from './world-annahme.js'
 import {staffWing} from './world-personal.js'
 import {serviceWing} from './world-nebenwege.js';
@@ -130,7 +131,7 @@ export function buildWorld(scene){
   annahme(k,solids,scene,moving);
   lightFittings(k,moving);
   for(const o of solids) {
-    if(einrichtungBild(k,o,moving)||windowPiece(k,o,moving))continue;
+    if(o.kind==='botenstand'||einrichtungBild(k,o,moving)||windowPiece(k,o,moving))continue;
     if(o.h>1.0&&o.y-o.h/2<5.05&&o.kind!=='gate'&&!o.gate&&!o.requires&&o.kind!=='skew')
       shade(o.x,o.y-o.h/2,o.z,o.w+.96,o.d+.91);
     wall(o);
@@ -159,6 +160,7 @@ export function buildWorld(scene){
   street(k,prints,moving,fadeGroup,scene);
   furnish(k,prints,moving,fadeGroup);
   serviceWing(k,moving);
+  nachtschicht(k,moving);
   const surveillance=staffWing(k,moving,scene)
   finish();
   return {surveillance,update(s,dt=0,options={}) {

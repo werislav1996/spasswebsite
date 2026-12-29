@@ -40,6 +40,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 ### 07 · Zürich HB
 
+- Bei geschlossenem **Dienstweg** weist das Personal zur öffentlichen Halle. Beim offenen Koffer rattert der Etikettendrucker. Dort zeigen die Schilder nach links zur Galerie und nach rechts zur Unterführung.
 - In der **Westhalle** wiegt die Gepäckannahme einen braunen Koffer. Neben dem Billettschalter führen der Hallenplan und die Uhr zum Durchgang. Der Hallenfunk beobachtet den Zugang.
 - Hinter den **Schliessfächern** führt Emils Dienstweg an den wartenden Reisenden vorbei zur Gepäckspur. Die fünf Wege zur Deckung bleiben auch mit dem Prellbock frei.
 - Oben an der **Rolltreppe** sortiert die Ausgabe ihre Abholscheine. Von der Galerie kann man die Ankunft des Pendelzugs beobachten und über beide Rolltreppen weitergehen oder umkehren.
@@ -48,6 +49,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 ### 08 · Seehotel
 
+- Im **Dachgarten** führt die rote Leitung direkt zur Antenne. Wer sich beim verlassenen Frühstückstisch im Nordosten hinter das grüne Sonnensegel zurückzieht, entgeht dort den Blicken der Wachen. Der Stoff lässt Personen und Schüsse durch.
 [Die drei Spielfahrten in der Egoansicht](previews/grundrisse/hotel-wege/index.html) zeigen den Weg über die Ostgalerie, Laras Personalweg und den Durchgang durch Zimmer 107.
 
 - Der **Windfang** führt zur Réception. Hinter dem Tresen liegen das Dépôt und das Büro. Die Sitzgruppe blickt über die Fensterfront zur Uferpromenade. Neben dem Frühstücksraum geht es auf die Terrasse. Das Personal gelangt von der Anlieferung über Küche und Spülküche zum Glaslift.
@@ -58,6 +60,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 ### 09 · Rechenzentrum
 
+- Am **Druckstand** links neben der Rampe zeigen zwei Manometer den gewählten Ring an. A läuft mit sechs Bar, B mit drei. Die Steigleitung führt den Blick zur Servicebrücke auf fünf Metern Höhe.
 - Am **Netzersatz** zeigt der Anschlussplan die Verzweigung der Kühlringe. Am Nordtank kontrolliert eine Streife das Manometer und geht anschliessend zur undichten Südleitung.
 - Im **Bandarchiv** steht der Posten bei den Laufwerken. Die älteren Bänder liegen in den Fächern 01 bis 03. Die rote Markierung führt zu 04 und anschliessend zum Schott.
 - Östlich der **Schleuse** liegen die Pumpen und die alten Rohre unter der Wartungsgalerie. Vom verglasten Leitstand sieht man in die Halle. Die beiden Aufgänge des Pumpenhauses führen über eine Servicebrücke auf die Ladeseite.
@@ -65,6 +68,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 ### 10 · Güterzug 40
 
+- Die **Wagennummern** von innen stehen auch auf dem Dach. An allen vier Luken kündigen Leuchtstreifen den nächsten Tunnel an. In den Gepäck-, Werkstatt- und Postwagen hört man beim Laufen die Verschlüsse, Federn oder das raschelnde Papier.
 - Im **Postwagen** halten Netze und Gurte die Sendungen. Neben den beiden Ventilen weisen gelbe Übergänge zu den Gepäckregalen. Das Warnsignal kündigt die Trennung an.
 - Im **Güterwagen** treffen Sortierdienst und Ladungskontrolle an der Wagentür aufeinander. Zwischen den verzurrten Kisten und den Seitenfenstern bleibt der Durchgang frei.
 - Auf dem **Dach** sichern drei Wachen die Strecke zwischen den Luken. Im Tunnel ziehen die Lampen und die quer liegenden Träger vorbei. Die zweite Rampe mündet im Vorderwagen wieder in den Innenweg.
@@ -72,6 +76,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 ### 11 · Industriehafen
 
+- Die **Windanzeige** am Kran und oben an der Rampe warnt 1,2 Sekunden vor der nächsten Böe. Dann strafft sich die Leine am Poller und die lose Persenning hebt sich. Wer die Windpause abpasst und geduckt zur Möwe geht, wird weniger versetzt.
 - Am **Kai** hängen Fahrplan und Rettungsring unter dem Windschutz. Hinter den Containern führt die gelbe Linie zur Runde des Hafenpostens und zum Kran.
 - Vom **Kranaufgang** sieht man die nasse Gangway im Wind auslenken. Das feste Geländer endet am Anleger. Auf der anderen Seite führt der Weg aufs Deck der Möwe.
 - Auf der **Möwe** geht es hinter dem vorderen Container versetzt durch den Windfang und an der Kombüse vorbei in die Messe. Der gedeckte Quergang führt zum Notgriff am Einzug.
@@ -79,6 +84,7 @@ Der Zielpfeil am HB berücksichtigt Emils Dienstweg, die öffentlichen Rolltrepp
 
 ### 12 · Villa am Zürichberg
 
+- Auf der **Korrekturfahne** und dem Handabzug am Satzkasten ist derselbe Name eingetragen. Während der Ausgabestapel wächst, verraten die Bodenrollen, aus welchem Archivgang eine Wache zur Druckerei läuft.
 - An der **Gartenloge** führt das Lieferbuch zu den Trittplatten und zur Küche unter der Dunsthaube. Die Gartenwache prüft die Loge. Ein zweiter Posten kontrolliert den Personalzugang.
 - Die **Speisekammer** liegt 3,5 m über dem Lieferhof. Ein Lauf führt von der Küche hinauf, der zweite zum Lastwagen und zu den Papierballen hinunter. Vom Hof aus bleibt der Drucksaal hinter der Archivmauer geschützt.
 - Hinter dem Eingang liegen **Salon, Essplatz, Garderobe und Gäste-WC**. Im Musikzimmer steht vor den hohen Fenstern ein 1,50 × 2,30 m grosser Flügel. Auf dem Schreibtisch neben der Bibliothek liegen Korrekturfahnen. Zwischen Lesesessel und Flügel bleibt Platz für den Weg zur Bücherwand. Unter dem Resonanzboden können Geschosse zwischen den Beinen hindurchfliegen.
@@ -140,6 +146,7 @@ node tests/schicht-akte.mjs
 node tests/schicht-rauten.mjs
 node tests/schicht-ereignisse.mjs
 node tests/schicht-raeume.mjs
+node tests/schicht-details.mjs
 node tests/sondermissionen.mjs
 node tests/zweite-schicht.mjs
 node tests/zweite-schicht.mjs --sicht

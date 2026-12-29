@@ -42,6 +42,7 @@ import {installNight,phrase,leaderPulse} from './audio/nachtsatz.js'
 import {werk} from './audio/werk.js'
 import {stimmen} from './audio/stimmen.js'
 import {floorGain,noiseAt} from './soundscape.js'
+import {wagenKlang} from './gueterzug.js'
 import {wall, eyes, ground, truck, truckBox} from './space.js'
 import {workshop, machineProgress, machineClock, tedPosition, DEPART_AT, COPIES, printedCopy, lamps} from './layout.js'
 import {orchestrate, measure} from './audio/partitur.js'
@@ -872,6 +873,10 @@ export function createAudio() {
       const marble=name==='marbleStep',vol=level*a.volume*(marble?1.28:weich?.64:1)
       const farbe=name==='woodStep'?.88:name==='tileStep'?1.11:name==='metalStep'?.94:1
       const footstep=sound(key,'foley',vol,detail?.own?4:2,0,rate*farbe*(1+.072*rise),pan,low)
+      if(footstep&&state?.op==='zug'&&source&&live.size<21){
+        const ladung=wagenKlang(source.z)
+        if(ladung)sound(ladung,'foley',vol*.39,1,footstep.start+.046,rate*.88,pan,Math.min(low,source.y>3?2200:4900))
+      }
       if(footstep&&detail?.own&&!detail.quiet&&live.size<21){
         if(detail.sprint)sound('gear'+sohle%3,'foley',.157,2,footstep.start+.049,rate,-pan,7400,.71)
         if(detail.surface==='tile')sound('tile'+stepCount%4,'foley',.09,1,footstep.start+.008,1.29,pan,3800,.27)

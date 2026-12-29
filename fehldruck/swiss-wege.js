@@ -176,7 +176,7 @@ export function türziel(s){
   if(d>=min||dy<.4||dy>2.3||d>1&&Math.abs(angle(face(s.p,q)-s.p.yaw))>1.12||!clear(s,eyes(s.p),q,.24))continue
   const aktiv=s.sw.doors[q.id].ziel,siegel=versiegelt(s,q.id)
   min=d
-  best={key:'tuer',pos:q,extra:q.id,text:siegel?'Versiegelt · '+Math.ceil(siegel.bis-s.t)+' s':ausgang(s,q)?'Erst Waffen holen':aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise'}
+  best={key:'tuer',pos:q,extra:q.id,text:siegel?'Versiegelt · '+Math.ceil(siegel.bis-s.t)+' s':ausgang(s,q)?'Erst den Koffer im Schlafzimmer holen':aktiv?'Tür schliessen':s.sw.n!==4?'Tür öffnen':q.storm?'Öffnen · halten leise · Sprint + F stürmen':'Öffnen · halten leise'}
  }
  return best
 }

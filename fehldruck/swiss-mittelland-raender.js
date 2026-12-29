@@ -15,7 +15,8 @@ function luecken(name,a,seite){
  case 'land':return seite===1?[[0,54],[km('Bäckerei')-5,km('Bäckerei')+60],[km('Dorfende')-49,km('Dorfende')+6],[d-57,d]]:[]
  case 'obst':return seite===-1?[[0,54],[km('Obstweide')-10,km('Obstweide')+66],
   [km('Hofausfahrt Ost')-48,km('Hofausfahrt Ost')+5],[d-57,d]]:[]
- case 'schluss':return seite===1?[[km('Forstweg')-14,km('Forstweg')+26],[d-17,d]]:[[d-17,d]]
+ // Die rechte Randlinie und die Leitpfosten enden vor der Holzverladebucht.
+ case 'schluss':return seite===1?[[km('Forstweg')-39,km('Forstweg')+26],[d-17,d]]:[[d-17,d]]
  case 'spange':case 'hof':return [[0,42],[d-41,d]]
  default:return []
  }

@@ -3,16 +3,19 @@
 import {stand} from './space.js'
 import {floorAt} from './layout.js'
 
-function ausweichen(s,q,r,h){
+function ausweichen(s,q,r,h,neu){
  if(stand(s,q.x,q.y,q.z,r,h))return true
  // Bewegte Wagen liefern für jeden Kollisionsaufruf einen neuen Quader.
  const schluessel=b=>b.nachlauf&&b.ausbau||b
  const alt=new Set()
+ const erstumbau=!neu&&s.schutzplan===1&&!s.umgestellt
  const ursprung=stand(s,q.x,q.y,q.z,r,h,b=>{
-  if(!b.mobiliar)return false
+  const neuHier=neu?neu(b):b.mobiliar&&(erstumbau||b.kind==='detail')
+  if(!neuHier)return false
   alt.add(schluessel(b))
   return true
  })
+ if(!alt.size&&!erstumbau)return true
  if(!ursprung||!alt.size)return q!==s.p
  if(q.motion?.kind==='dive'&&q===s.p)return false
  const {x,y,z}=q
@@ -42,15 +45,29 @@ function ausweichen(s,q,r,h){
  }
  return false
 }
-export function alterGrundriss(s){
- if(s.umgestellt!=null)return s.schutzplan===1&&s.umgestellt===true
- if(s.schutzplan!==1)return true
- if(!s.transit&&!ausweichen(s,s.p,.308,s.p.crouch?1.1:1.74))return false
+// Vor Kartenstand 1 konnte am heutigen Botenstand, in der neuen
+// Deckung und am versetzten Rand der Thuner Werkspur gespeichert werden.
+// Für die Zweite Schicht bleibt schichtWeg für die Migration zuständig.
+const ortsdetail=b=>b.kind==='botenstand'||b.kind==='ortsdetail'||b.alltag||
+ b.id==='Tunnelnische'||b.damageId==='werk-341'||b.damageId==='werk-559'
+export function alteStandorte(s){
+ if(s.schichtWeg||s.sw&&s.sw.n>7&&s.sw.n!==11)return true
+ return platzSchaffen(s,ortsdetail)
+}
+function platzSchaffen(s,neu){
+ if(!s.transit&&!s.sw?.seat&&!ausweichen(s,s.p,neu?.33:.308,s.p.crouch?1.1:1.74,neu))return false
  for(const e of s.enemies){
-  if(!ausweichen(s,e,.32,e.hp<=0?.51:1.71))return false
-  for(const q of [e.drop,e.sideDrop,...Object.values(e.parts||{})])if(q&&!ausweichen(s,q,.16,.36))return false
+  if(!ausweichen(s,e,.32,e.hp<=0?.51:1.71,neu))return false
+  for(const q of [e.drop,e.sideDrop,...Object.values(e.parts||{})])if(q&&!ausweichen(s,q,.16,.36,neu))return false
  }
- s.umgestellt=true
+ return true
+}
+
+export function alterGrundriss(s){
+ if(s.umgestellt!=null&&(s.schutzplan!==1||s.umgestellt!==true))return false
+ if(s.schichtWeg!==2&&(s.schutzplan!==1||s.umgestellt))return true
+ if(!platzSchaffen(s))return false
+ if(s.schutzplan===1)s.umgestellt=true
  return true
 }
 

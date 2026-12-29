@@ -4,6 +4,14 @@ export const bahn={breite:4.6,mitte:2.3,dach:3.2,kupplung:192,ende:202,tunnel:5.
  leitung:19,bremse:81,werkstatt:151,ausstieg:174,abstieg:32}
 export const wagen=['ZUGLEITUNG','BREMSSTAND','EXPRESSGUT','GEPÄCK','PAPIER','MASCHINEN','WERKSTATT','BAHNPOST']
 export const luken=[[24,32,false],[78,86,true],[120,128,false],[166,174,true]]
+// Mitschwingende Ladung färbt den Tritt, auch über dem Abteil. Belag
+// und Hörweite der Gegner bleiben von dieser zweiten Tonspur unabhängig.
+export function wagenKlang(z){
+ const nr=Math.floor(z/24)+1
+ if(nr===4)return 'latch'
+ if(nr===7)return 'spring'
+ if(nr===8||nr===9)return 'paper0'
+}
 export function gueterzug(plan,ort){
  const {breite:w,mitte:x,dach:y,kupplung:k,ende:d}=bahn
  const m=ort(plan,'zug','Güterzug 40','Fahrt ohne Halt','Zimmerbergtunnel',w,d,[x,0,d-3,-.18],['pump','compact'],

@@ -132,7 +132,6 @@ export function bauBerge54(m){
   for(const x of [201.43,202.93]){
    teil('Kameraschirm',x,20,1.2,.83,.29,anthrazit,1)
    B(x,13.436,19.84,1.09,.65,.038,0x497170,6)
-   for(let j=0;j<5;j++)B(x,13.17+j*.121,19.818,.91,.017,.013,0x77b9aa,12)
   }
   schild('04   /   VERLAD',180,22.12,3.31,0,gruen,4.14)
   schild('PFÖRTNER',205.1,22.12,3.42,0,blau,4.14)
@@ -328,8 +327,8 @@ export function bauBerge54(m){
   for(const x of [562,603,644]){
    const z=linie('Bahnquerung','Unterführung',x)
    for(const s of [-1,1]){
-    teil('Tunnelnische',x,z+s*9.4,2.2,1.21,1.14,0x808780,0,'concrete',17)
-    B(x,7.36,z+s*9.4,.73,.31,.38,gelb,12)
+    teil('Tunnelnische',x,z+s*10.4,2.2,1.21,1.14,0x808780,0,'concrete',17)
+    B(x,7.36,z+s*10.4,.73,.31,.38,gelb,12)
    }
   }
  }
@@ -416,7 +415,6 @@ export function bildBerge54(k,m,bewegt){
   for(const frei of [false,true]){
    const bild=k.begin()
    for(const z of [77.81,84.19])k.box(148,2.27,z,.28,.51,.19,frei?0x6fe597:0xe73625,12)
-   k.sign(frei?'P2   /   TOR FREI':'P2   /   WEITER  →',144.95,2.96,70.854,4.65,.52,Math.PI,weiss,frei?gruen:rot)
    k.end()
    bewegt.push(s=>{bild.visible=frachtFrei54(s)===frei})
   }

@@ -94,7 +94,11 @@ export function serviceWing(k,moving){
    for(let i=0;i<6;i++)for(let j=0;j<3;j++){
     const xx=x-.664+i*.266,y=1.105+.243*j
     box(xx,y,z-.337,.253,.222,.04,(j+i)%5===0?ox:wood,17)
-    if((j+2*i)%4)box(xx,y+.018,z-.303,.204,.12,.033,paper,0,.19,0,.05*Math.sin(i*j))
+    if(i===3&&j===2){
+     // Der letzte Brief für Tour 17 ragt über den Fachrand.
+     box(xx,y+.045,z-.195,.218,.164,.017,paper,0,.83)
+     box(xx+.074,y+.091,z-.139,.042,.052,.019,ox,0,.83)
+    }else if((j+2*i)%4)box(xx,y+.018,z-.303,.204,.12,.033,paper,0,.19,0,.05*Math.sin(i*j))
     box(xx,y-.057,z-.262,.253,.067,.087,charcoal)
     box(xx,y-.057,z-.213,.128,.035,.012,honey)
    }
