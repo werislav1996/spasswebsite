@@ -167,7 +167,7 @@ for(const id of ids)for(const v of varianten(id)){
   if(sdLauf(barrel)&&muzzle!=='standard'||geklappt&&!stellung||akimbo&&!canPair(id)||slide==='extended'&&barrel!=='long'){ablehnen(c);continue}
   if(id==='double'&&akimbo&&(barrel!=='short'||schaft!=='none')){
    assert(!validConfig(g,v,c))
-   assert.deepEqual(config(planGun(g,v,c).gun),{...c,barrel:'short',schaft:'none'})
+   assert.deepEqual(config(planGun(g,v,c).gun),{...c,barrel:'short',schaft:'none',geklappt:false})
    assert.equal(decodeProfiles({version:8,mods:vorgabe(c)}),null)
    assert(!saveProfiles(vorgabe(c)))
    gesperrt++

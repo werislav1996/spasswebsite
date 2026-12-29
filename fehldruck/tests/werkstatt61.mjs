@@ -170,5 +170,40 @@ for(const id of auswahl){
  }
  belegung(voll,n,0)
 }
+// Die Baikal wechselt als Paar auf den vorgesehenen Kurzlauf und
+// löst auch eingeschobene Schäfte. Die gewählte Kippgabel bleibt dran.
+for(const id of ['double','mp7','mp9'])if(auswahl.includes(id)){
+ const teil=(c,key,v)=>waehleTeil({id,...c},key,v)
+ const form=teil(config({id}),'gehaeuse',rahmen61[id][0])
+ for(const schaft of id==='double'?['draht','telescopic']:[null]){
+  const einzel=schaft?teil(teil(teil(form,'barrel','compact61'),'schaft',schaft),'geklappt',true):teil(form,'magazine','curve')
+  const paar=teil(einzel,'akimbo',true)
+  assert(paar.akimbo&&validConfig({id},null,paar),id)
+  assert.equal(paar.gehaeuse,form.gehaeuse)
+  if(schaft){
+   assert.equal(paar.barrel,'short')
+   assert.equal(paar.schaft,'none')
+   assert.equal(paar.geklappt,false)
+   assert.equal(teil(paar,'barrel','compact61').akimbo,false)
+  }else assert.equal(paar.magazine,'curve')
+  const p={config:paar},s=schiessstand(id,{[id]:p}),g=current(s.w)
+  assert(g.akimbo,id)
+  const film=vorfuehrung(g,p,'reload')
+  const haende=new Set()
+  for(const t of [.23,.71,1,.23]){
+   const bild=film.zeige(t*film.dauer)
+   // Beim Laden steckt die andere Waffe im Holster. Nach dem letzten
+   // Handgriff kommen beide mit ihrem zugehörigen Gehäuse zurück.
+   const teile=rig.probe(renderer,bild,{}).filter(a=>a.body.visible)
+   assert.equal(teile.length,t===1?2:1,id+' '+t)
+   for(const a of teile){
+    if(t<1)haende.add(a.side)
+    assert.equal(a.rahmenAktiv.name,'Gehäuse · '+rahmen61[id][1])
+    if(!schaft)assert.equal(a.magHold,a.holds.curve)
+   }
+  }
+  assert.equal(haende.size,2,id)
+ }
+}
 console.log({modelle:auswahl.length,profile,bilder,achsen,wechsel,mix})
 assert.deepEqual(fehler,[])

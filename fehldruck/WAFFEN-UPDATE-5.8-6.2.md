@@ -34,6 +34,8 @@ Die Suche `5.9` zeigt 68 Modelle. 96 zuvor deckungsgleiche Gehäusepaare und dre
 
 Die fünf Kompaktläufe erlauben schnelleres Anlegen und haben weniger Reichweite und mehr Rückstoss. Bei Metal Storm lassen sich über **Feldteile** die vier Reihen mit je acht Plätzen einzeln belegen. Jede Reihe zeigt ihren eigenen Restbestand.
 
+Bei der Baikal MP-43 bleibt die offene Kippgabel auch als Akimbo-Paar erhalten. Das Paar verwendet den regulären Kurzlauf und nimmt den Schaft ab. Wählst du den Kompaktlauf oder einen Schaft, kehrst du zur Einzelwaffe zurück. MP7 und MP9 können ihre neuen Bogenmagazine auch paarweise tragen.
+
 ## 6.2 · Magazinmechanik und Kontrolle
 
 Bei 59 Waffen mit transparenten Magazinen folgt die Zubringerplatte der letzten sichtbaren Patrone. Bei der Bren läuft die Platte von oben, bei der Solothurn von der Seite und bei der P90 längs durch die Zuführung. Die Feder dehnt sich aus, wenn sich das Magazin leert. Vergleiche in Zeitlupe ein teilgefülltes Magazin mit dem neuen in der zweiten Hand. Beim schnellen Abwurf behält das fallende Magazin seinen Füllstand.
