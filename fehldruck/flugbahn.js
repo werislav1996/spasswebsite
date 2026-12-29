@@ -87,17 +87,20 @@ const bool=x=>typeof x==='boolean'
 const axis=n=>point(n)&&[n.x,n.y,n.z].every(a=>[0,1,-1].includes(a))&&size(n)===1
 
 export function launchBolt(s,a,origin,target){
- const {speed,lift}=profilImFlug({item:a.id,load:a.load,zug:a.zug})
+ // Neue Schüsse und geladene Projektile müssen dasselbe Flugprofil verwenden.
+ // Nur alte Spielstände enthalten Harpunen ohne Versionsfeld.
+ const start={item:a.id,load:a.load??'normal'}
+ if(a.id==='harpoon')start.harpunenflug=2
+ if(a.id==='compound')start.zug=a.zug??1
+ const {speed,lift}=profilImFlug(start)
  const len=distance(origin,target)
  if(!(len>1e-7))return false
  const v={x:(target.x-origin.x)/len,y:(target.y-origin.y)/len,z:(target.z-origin.z)/len}
  const {x,y,z}=origin,quad=a.id==='quad'
- s.projectiles.push({item:a.id,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
+ s.projectiles.push({...start,x,y,z,origin:{x,y,z},vx:v.x*speed,vy:v.y*speed+lift,vz:v.z*speed,
    born:s.t,age:0,damage:a.damage,owner:'player',alt:!!a.alt,range:a.range,
-   flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,...traeger(a),setup:config(a),variant:a.variant??null,load:a.load??'normal',
-   ...(a.id==='compound'?{zug:a.zug??1}:{}),
+   flight:quad?3:1,serial:a.serial??0,hand:a.hand||'R',direction:v,...traeger(a),setup:config(a),variant:a.variant??null,
    ...(a.id==='xm25'&&a.zuendweg!=null?{zuendweg:a.zuendweg}:{}),
-   ...(a.id==='harpoon'?{harpunenflug:2}:{}),
    ...(quad?{tube:a.tube??0,guided:!!a.target,target:a.target?{id:a.target.id,generation:a.target.generation??0}:null,lost:0}:{})})
  return true
 }
