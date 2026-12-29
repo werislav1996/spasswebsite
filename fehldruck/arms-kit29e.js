@@ -35,6 +35,7 @@ export function schale29e(f,{riegel,schiene,bruestung,stoss,beweglich}){
   // Verlängerte Heckteile reichen bis zur modellabhängigen Schulterkappe.
   const endeHeck={aug:280,famas:347,g11:224,wa2000:230,m95:258}[id]
   if(endeHeck){
+   if(id==='aug'||id==='famas')q.schaftaufnahme=endeHeck
    const start=id==='famas'?194:162,z=(start+endeHeck)/2
    bevel(q,c,0,-12,z,64,71,endeHeck-start+6,12)
    bevel(q,coal,0,-23,endeHeck-5,69,91,15,6)

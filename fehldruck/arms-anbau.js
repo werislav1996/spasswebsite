@@ -1,3 +1,4 @@
+import {rohrwahl90} from './arms-rohr90.js'
 import {magazin71} from './arms-zufuhr71.js'
 import {nietklaue} from './arms-zufuhr66.js'
 import {anker41,ausstatten41} from './arms-teile41.js'
@@ -314,6 +315,7 @@ export function ausstatten(a,g,w){
  if(a.holds)a.magHold=a.holds[magazine]||a.holds.standard;
  if(a.holzschaft)a.holzschaft.visible=support!=='light';
  if(a.tubeEnd)a.tubeEnd.visible=magazine==='long';
+ rohrwahl90(a,g);
  if(a.quick)a.quick.visible=extra==='speedloader';
  const kurz=griffSitz(id,g.gehaeuse),kit=kitStufe(g)&&kitSitz[id];
  for(const k in a.supports){
@@ -368,6 +370,10 @@ export function ausstatten(a,g,w){
   gl:[-28,6,-128],pump:[-24,-31,-161],lever:[-16,-11,-103],revolver:[-37,7,-94]};
  if(ladung[id])p.load.position.set(...ladung[id]);
  else p.load.position.copy(p.magazine.position);
+ if(a.rohr90?.p.visible){
+  const {position,scale}=a.rohr90.p;
+  p.magazine.position.set(-20*scale.x,position.y,position.z);
+ }
  if(id==='tomahawk')return;
  const pad=['pad','light','brace'].includes(support)||support==='none'&&ende[id];
  p.support.position.set(-21,pad?-29:support==='bipod'?-32:-65,pad?ende[id]-46:support==='bipod'?a.bipod[0].position.z:z);

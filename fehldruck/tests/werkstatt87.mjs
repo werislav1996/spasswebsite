@@ -38,11 +38,11 @@ for(const id of ids){
     if(next.akimbo&&next.gehaeuse===key&&next[k]===value&&validConfig(basis,null,next)){c=next;break}
    }
   }
-  teil('schaft','klapp84','kurz84','skelett84','falt79','fold','wire','draht','telescopic')
+  teil('schaft','draht90','joch90','brett90','kappe90','klapp84','kurz84','skelett84','falt79','fold','wire','draht','telescopic')
   teil('geklappt',true)
   teil('barrel','long','kanal79','sdHeavy','sdLong','heavy','sleeve','flach79')
   teil('muzzle','suppressor','linear','brake')
-  teil('magazine','bruecke85','twin','compactDrum','drum','coupled','long')
+  teil('magazine','steg90','kurz90','bruecke85','twin','compactDrum','drum','coupled','long')
   teil('laser','combo','on','light')
   for(const k of ['vorderschaft','slide','detail','grip','beschlag','zubehoer','support','extra'])teil(k)
   const profil={config:c},g=current(schiessstand(id,{[id]:profil}).w)
@@ -71,5 +71,5 @@ for(const id of ids){
  }
 }
 console.log({paare:ids.length,aufbauten,bank,bilder,achsen:test.achsen,fehler:fehler.size})
-if(process.argv.length===2)assert(ids.length===43&&aufbauten>=345&&bank===aufbauten*2&&bilder>19000)
+if(process.argv.length===2)assert(ids.length===43&&aufbauten>=350&&bank===aufbauten*2&&bilder>19000)
 assert.deepEqual([...fehler].slice(0,30),[])

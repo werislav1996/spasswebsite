@@ -4,6 +4,7 @@ import {vorschub71} from './arms-zufuhr71.js'
 import {nachsetzen66} from './arms-zufuhr66.js'
 import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
 import {spritzBild52} from './spritzer-modell52.js'
+import {pose89} from './arms-mechanik89.js'
 import {poseFeld53} from './arms-feld53.js'
 import {gurtzug142} from './arms-142-pose.js'
 import {ladebild57} from './arms-ladestand57.js'
@@ -500,6 +501,29 @@ function interact(rig,s,fit,free){
   left.thumb.rotation.x-=.52*weight*press;
 }
 const cycleHand=u=>Math.sin(Math.PI*ramp(u,.127,.898));
+// Beide Griffe bleiben an ihren Ankern. Die Finger folgen dem letzten
+// Impuls dieser Hand, auch wenn die Gegenseite bereits wieder feuert.
+function paargriff92(h,v,seite,masse){
+  if(v.view.install||v.view.menu||v.view.strike)return;
+  const links=seite<0, pruefen=v.pruefen;
+  const sitz=v.reload&&!v.reload.fromCase?pulse(v.rp,.37,.58,.67,.84):0;
+  const t=v.age/(.87+.46*masse);
+  if(!pruefen&&!sitz&&t>.21)return;
+  const kraft=(.69+.56*masse)*v.view.amount;
+  const zug=pulse(t,0,.017,.044,.13)*kraft;
+  const rueckweg=pulse(t,.03,.074,.097,.19)*kraft;
+  h.daumen.rotation.x-=.21*zug+.13*pruefen-.12*sitz;
+  h.druck.rotation.y+=.17*sitz-.16*rueckweg;
+  for(let j=0;j<3;j++){
+    // Rechts beginnt der Mittelfinger, links beginnt der kleine Finger.
+    const versatz=(links?2-j:j)*.012;
+    const druck=pulse(t-versatz,.001,.026,.064,.16)*kraft;
+    const abrollen=(links?j:2-j)*.08*pruefen;
+    h.glieder[j].mitte.rotation.y+=.08*druck-.62*abrollen;
+    h.glieder[j].ende.rotation.y+=(.14+.04*j)*druck+.16*sitz-abrollen;
+  }
+}
+
 function mount(rig,s,a,view){
   const {side,body}=a,hand=side<0?'L':'R',main=rig[hand],off=rig[side<0?'R':'L'];
   const {t,w,p}=s,g=current(w),spec=weaponSpec(w,g,hand),id=g.id;
@@ -1012,6 +1036,7 @@ function mount(rig,s,a,view){
   }
   feldpose138(a,g,anim);
   poseFeld53(a,g,w,aim,front,t);
+  if(a.mechanik89)pose89(a,bild,anim);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   if(dual)paarabstand78(a,g,view,front,loading,check?.hold||0);
   ablegen77(a,view,loading);
@@ -1036,13 +1061,17 @@ function mount(rig,s,a,view){
     const korrektur=new T.Quaternion().setFromUnitVectors(vorher,v);
     body.quaternion.premultiply(new T.Quaternion().slerp(korrektur,1-ramp(aim,.12,.85)));
   }
-  // Wechselgehäuse und Vorderschäfte entstehen beim ersten Einbau,
+  // Wechselgehäuse, Vorderschäfte und Beschläge entstehen beim ersten Einbau,
   // nach dem anfänglichen Aufruf von begrenzeAufbau.
   if(!view.ablage){
     if(a.rahmenAktiv&&a.rahmenAktiv.updateMatrixWorld!==optionaleBaugruppe)
       a.rahmenAktiv.updateMatrixWorld=optionaleBaugruppe;
     if(a.vorn&&a.vorn.updateMatrixWorld!==optionaleBaugruppe)
       a.vorn.updateMatrixWorld=optionaleBaugruppe;
+    if(a.beschlagAktiv&&a.beschlagAktiv.updateMatrixWorld!==optionaleBaugruppe)
+      a.beschlagAktiv.updateMatrixWorld=optionaleBaugruppe;
+    if(a.zubehoerAktiv&&a.zubehoerAktiv.updateMatrixWorld!==optionaleBaugruppe)
+      a.zubehoerAktiv.updateMatrixWorld=optionaleBaugruppe;
   }
   body.updateMatrixWorld(true);
   bildrand77(body,view);
@@ -1167,7 +1196,10 @@ function mount(rig,s,a,view){
     track(main.g,a.neu.funk,5,-61,14,-.13,0,0,anim.umstieg142)
     track(off.g,a.neu.funk,-36,-72,7,.12,.19,.21,anim.umstieg142)
   }
-  if(main.glieder)handarbeit(a,anim,main,off,!dual||partner,track);
+  if(main.glieder){
+    handarbeit(a,anim,main,off,!dual||partner,track);
+    if(g.akimbo) paargriff92(main,anim,side,masse);
+  }
   if(drop>0&&!reload){
     const absetzen=ramp(drop,.04,.57)*view.amount;
     main.finger.rotation.y-=.59*absetzen;

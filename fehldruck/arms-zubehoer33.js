@@ -103,8 +103,9 @@ function bau(a,key,k){
   barrel(p,coal,0,0,22,28)
   ring(p,steel,0,0,-14,22,3)
  }else if(k==='bremse'){
-  for(const x of seiten)rod(p,coal,[35*x,0,0],[45*x,67,-24],6)
-  bevel(p,orange,0,63,-24,112,26,17,5)
+  // Den Handschutz nach vorn neigen. Die Griffseite bleibt abgeschirmt.
+  for(const x of seiten)rod(p,coal,[35*x,0,0],[45*x,44,-45],6)
+  bevel(p,orange,0,39,-42,112,25,17,5,-.46)
  }else if(visiere.has(k)){
   optik(p,k)
   if(id==='g36c'&&k==='bruecke')bevel(p,iron,0,-35,0,34,17,39,3)
@@ -187,6 +188,8 @@ export function zubehoerBild(a,g,w,v){
    const versatz=id==='lewis'?-43:k==='lupe'||k==='muschel'?38:k==='kimme'?-25:k==='nacht'?-48:0
    p.position.set(x,(a.sight||y+50)-10,z+versatz)
    if(id==='lewis'&&k==='punkt')p.position.y-=9
+   // Links neben dem Obermagazin liegen bereits Kimme und Korn.
+   if(id==='bren'&&k==='punkt')p.position.y=a.ironY-32
    if(p.scharnier){
     const auf=k==='lupe'?lupe33(g)&&g.zoom:!g.akimbo
     p.scharnier.rotation.z=auf?0:1.72

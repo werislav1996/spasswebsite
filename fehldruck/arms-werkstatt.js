@@ -1,3 +1,5 @@
+import {schulter90} from './werkstatt-90.js'
+import {anschlag90} from './arms-umbau90.js'
 import {schulter84} from './werkstatt-84.js'
 import {anschlag84} from './arms-umbau84.js'
 import {schulter79} from './werkstatt-79.js'
@@ -29,7 +31,8 @@ const anschlag={chronos:206,alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
 // Die XM25 tauscht bei der Schubstütze das gesamte abnehmbare Heck aus.
 const basisZ=(id,k)=>id==='xm25'&&k==='telescopic'?184:abstand[id]??43
-const zielZ=(id,k)=>k==='kurz84'?153:k==='skelett84'?248:k==='sporn79'?abstand[id]+(id==='m95'?110:94):id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
+const ziele90={draht90:204,joch90:253,brett90:231,kappe90:252,spange90:364,flach90:401}
+const zielZ=(id,k)=>Object.hasOwn(ziele90,k)?ziele90[k]:k==='kurz84'?153:k==='skelett84'?248:k==='sporn79'?abstand[id]+(id==='m95'?110:94):id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
 function schaft(a,k){
  const {id,body}=a,alt=a.serieSchaft,start=basisZ(id,k),ende=zielZ(id,k);
  const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','sw500','g18','b93','nail','shield','eagle'].includes(id);
@@ -39,6 +42,10 @@ function schaft(a,k){
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
+ if(Object.hasOwn(schulter90,k)){
+  anschlag90(p,k,ende-z)
+  return p
+ }
  if(Object.hasOwn(schulter79,k)&&k!=='falt79'){
   anschlag79(p,id,k,ende-z)
   return p
@@ -362,7 +369,7 @@ function schaft(a,k){
  }
  return p;
 }
-const spaeter=k=>Object.hasOwn(schulter35,k)||Object.hasOwn(schulter79,k)||Object.hasOwn(schulter84,k)
+const spaeter=k=>Object.hasOwn(schulter90,k)||Object.hasOwn(schulter35,k)||Object.hasOwn(schulter79,k)||Object.hasOwn(schulter84,k)
 export function anlegen(a){
  const {id}=a;
  if(id==='bow'||id==='harpoon')bevel(a.body,iron,0,-7,36,36,33,32,5);
@@ -412,7 +419,10 @@ export function auflegen(a,g,w,v){
  const sitz=bullpupEnde(id),heck=imHeck(id,g.gehaeuse)?sitz:0;
  const faktor=heck ? .36 : 1;
  const ziel=id==='mp'&&k==='factory'?umpAnschlag:zielZ(id,k);
- const basis=basisZ(id,k),z=heck||basis,l=(ziel-basis)*faktor;
+ // Bei integrierten Schalen folgt das Schulterstück der tatsächlichen
+ // Hinterkante, einschliesslich der verlängerten Kit-Gehäuse.
+ const aufnahme=Object.hasOwn(schulter90,k)&&a.rahmenAktiv?.schaftaufnahme;
+ const basis=basisZ(id,k),z=heck||aufnahme||basis,l=(ziel-basis)*faktor;
  if(sitz&&a.heck!==heck){
   schaftsitz(a,heck,faktor,basis);
   a.heck=heck;

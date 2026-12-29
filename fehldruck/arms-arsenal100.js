@@ -1,3 +1,4 @@
+import {heck90} from './werkstatt-90.js'
 import {magazine85} from './werkstatt-85.js'
 import {magazin85} from './arms-magazin85.js'
 import {magazine80,heck80} from './werkstatt-80.js'
@@ -439,7 +440,7 @@ function schacht(a){
   raste(a,body,-w/2-1,-16,-14)
   return
  }
- const b=(heck80[id]||rahmen26[id]?.[0]==='bullpup')?(a.schacht26=teil(body,'Magazinschacht')):body
+ const b=(heck90[id]||heck80[id]||rahmen26[id]?.[0]==='bullpup')?(a.schacht26=teil(body,'Magazinschacht')):body
  const oben=my>0,gurt=art==='belt',mp=arsenal100[id].klasse==='Maschinenpistolen'
  const breite=gurt?w+7:Math.min(w,id==='m95'?70:mp?45:53)
  const tiefe=id==='m95'?131:gurt?147:mp?57:87

@@ -1,3 +1,4 @@
+import {kamerafahrt91} from './werkstatt-fahrt91.js'
 import {handansicht76} from './werkstatt-76.js'
 import {werkstattFlug} from './werkstatt-flug136.js'
 import {ladeindex} from './arms-zeit.js'
@@ -122,7 +123,7 @@ function rakete(){
 }
 export function werkstattkamera(arms,options){
  const kamera=new T.OrthographicCamera(-1,1,1,-1,.1,9000)
- const szene=new T.Scene(),huelsen=huelsenbild(szene,34),ziel=V(),punkt=V()
+ const szene=new T.Scene(),huelsen=huelsenbild(szene,34),ziel=V(),punkt=V(),sitz91=V()
  const ladehand=arms.scene.getObjectByName('Hand-L')
  const bolzen=stiftbild(szene,1)
  const drehung=new T.Quaternion(),winkel=new T.Euler()
@@ -135,8 +136,18 @@ export function werkstattkamera(arms,options){
  // Die zwei lokalen Hüllen werden nur beim Filmstart neu vermessen.
  const paarfeld=new T.Box3(),teilfeld=new T.Box3(),ruhefeld=new T.Box3()
  const richtung=new T.Matrix4(),lage=new T.Matrix4()
- function paarbild(teile,blick,art){
-  kamera.quaternion.setFromEuler(winkel.set(-blick.pitch,blick.yaw,0,'YXZ'))
+ function paarbild(teile,blick,art,t){
+  const p=blick.probe
+  let yaw=blick.yaw,pitch=blick.pitch
+  if(p?.teil92&&!options?.motion){
+   const u=Math.min(1,t/(blick.dauer||1.5))
+   // Bei der Ablösung die beiden Griffe in einem Zug umfahren.
+   // Vor dem ersten Abzug und beim Verriegeln steht die Kamera still.
+   const zug=art==='shot'?zwischen(u,.11,.71):zwischen(u,.21,.78)
+   yaw+=p.bogen*(2*zug-1)
+   pitch+=(art==='reload'?-.18:.13)*Math.sin(Math.PI*zug)
+  }
+  kamera.quaternion.setFromEuler(winkel.set(-pitch,yaw,0,'YXZ'))
   richtung.makeRotationFromQuaternion(kamera.quaternion).transpose()
   paarfeld.makeEmpty()
   for(let i=0;i<2;i++){
@@ -305,8 +316,8 @@ export function werkstattkamera(arms,options){
    const probe=detail&&blick.probe
    // Dieselbe Fahrt beim Spulen, in Zeitlupe und nach einem Wechsel
    // der Kameraseite. Zeiten stammen aus der laufenden Prüfung.
-   const nah=probe?.fahrt76,hub=probe?.fahrt81,spur=probe?.fahrt86
-   const pruefung=(probe?.fahrt60||nah||spur)&&s.w.inspect
+   const nah=probe?.fahrt76,hub=probe?.fahrt81,spur=probe?.fahrt86,weg91=probe?.fahrt91
+   const pruefung=(probe?.fahrt60||nah||spur||weg91)&&s.w.inspect
    const u=pruefung?(s.t-pruefung.start)/pruefung.duration:0
    const fahrt=zwischen(u,.16,.56)*(1-zwischen(u,.71,.98))
    // Für die Magazinfilme den echten Ladehub bzw. den Abstand zwischen
@@ -324,7 +335,9 @@ export function werkstattkamera(arms,options){
    const flug=probe?.muendung&&schuss?Math.max(0,t-schuss.zeit):0
    const rueckweg=Math.min(1,Math.max(0,(flug-.06)/.17))
    const weg=Math.min(450,gyroWeg(flug)*500)*(1-rueckweg*rueckweg*(3-2*rueckweg))
-   if(spur){
+   if(weg91){
+    folgen=kamerafahrt91(a,probe,r,s.t,u,t-(schuss?.zeit??0),options?.motion,ziel,punkt,sitz91)
+   }else if(spur){
     // Ein Vorgriff vor der Zeitmarke und ein ruhiger Auslauf danach.
     // Die Kamera lässt die Waffe beim Abwurf nicht aus dem Bild gleiten.
     const p=r?(s.t-r.start)/r.duration:0
@@ -470,6 +483,7 @@ export function werkstattkamera(arms,options){
    // Der Ausschnitt reicht vom Magazinschacht bis zur freien Bodenplatte.
    // Auch bei einem direkten Sprung dieselbe Kamerafahrt rekonstruieren.
    let rahmenhoehe=probe?.hoehe?Math.max(probe.hoehe,probe.hoehe*1.45/stand):hoehe
+   if(weg91&&weg91.anker==='fenster90')rahmenhoehe*=1+.05*folgen
    if(weg>78)rahmenhoehe=Math.max(rahmenhoehe,(weg+67)/stand)
    if(detail&&(!probe||probe.schacht&&probe.wechsel==='schnell'))for(const f of faelle){
     if(f.hand!==hand)continue
@@ -487,12 +501,12 @@ export function werkstattkamera(arms,options){
    const anschlag=probe?.wechsel==='zielbild'?s.w.aim:0
    const mitHand=detail&&handansicht76(art,s.w.slots[0].akimbo)
    const laden=mitHand&&art==='reload'
-   if(paar)rahmenhoehe=paarbild(teile,blick,art)
+   if(paar)rahmenhoehe=paarbild(teile,blick,art,t)
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
    if(!paar){
-    const profil=spur||nah||hub
+    const profil=weg91||spur||nah||hub
     const schwenk=profil?(options?.motion?0:folgen*profil.schwenk):-.27*fahrt
-    const neigung=profil?(options?.motion?0:folgen*(spur&&art==='reload'?-.13:.07)):.13*fahrt
+    const neigung=profil?(options?.motion?0:folgen*(weg91?.neigung??(spur&&art==='reload'?-.13:.07))):.13*fahrt
     drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+neigung,blick.yaw+1.1*anschlag+schwenk,0,'YXZ'))
     if(detail){
      a.body.getWorldQuaternion(kamera.quaternion)
@@ -506,15 +520,18 @@ export function werkstattkamera(arms,options){
    // Bei einer engen Nahaufnahme etwas Platz für den greifenden Ballen
    // lassen. Schacht und Hand bleiben beim Umschalten deckungsgleich.
    // Die Führung zum Gürtel und der Abwurf behalten ihre eigene Fahrt.
-   if(laden&&probe&&r&&!probe.schacht60&&!r.fast&&!options?.motion){
+   if(laden&&probe&&r&&weg91?.anker!=='fenster90'&&!probe.schacht60&&!r.fast&&!options?.motion){
     const u=(s.t-r.start)/r.duration
     const hub=zwischen(u,.085,.23)*(1-zwischen(u,.74,.93))
     ladehand.getWorldPosition(punkt).sub(ziel).applyQuaternion(drehung.copy(kamera.quaternion).invert())
     const rand=Math.max(Math.abs(punkt.y),Math.abs(punkt.x)/stand)
     const anteil=hub*zwischen(rand,rahmenhoehe*.47,rahmenhoehe*1.04)
     punkt.z=0
-    ziel.addScaledVector(punkt.clampLength(0,rahmenhoehe*1.4).applyQuaternion(kamera.quaternion),.31*anteil)
-    rahmenhoehe*=1+.34*anteil
+    // Bei einer Fahrt am bewegten Magazin folgt der Zielpunkt schon
+    // dessen Hub. Etwas weiter öffnen, ohne den Schacht oben abzuschneiden.
+    const mitMagazin=weg91?.anker==='schacht'
+    ziel.addScaledVector(punkt.clampLength(0,rahmenhoehe*1.4).applyQuaternion(kamera.quaternion),(mitMagazin?.17:.31)*anteil)
+    rahmenhoehe*=1+(mitMagazin?.49:.34)*anteil
    }
    const top=rahmenhoehe*(1-.42*anschlag)*100/blick.zoom
    Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})

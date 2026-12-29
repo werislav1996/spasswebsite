@@ -1,3 +1,4 @@
+import {heck90} from './werkstatt-90.js'
 import {heck80} from './werkstatt-80.js'
 // Starre Wechselgehäuse im lokalen Koordinatensystem der Spielmodelle.
 // z wächst zur Schulter hin. Alle Formen enden vor der kürzesten Mündung.
@@ -8,8 +9,9 @@ import {K,coal,iron,steel,wood,leather,brass,orange,box,bevel,rod,barrel,screw,g
 
 const seiten=[-1,1],blau=0x384854,oliv=0x62704a,sand=0xb49b71,gruen=0x365a4f,rot=0xa63832
 const neueHeckschaechte={mp40:135,fal:151,an94:148,stg44:149,g3:153,sg553:148,mp:140,mp5:142,scar:155,g36c:151,aa12:155,m14ebr:155,g28:155}
-export const heckschacht={...neueHeckschaechte,...heck56,...heck61,...heck80,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156,snake:156,svd:151}
+export const heckschacht={...neueHeckschaechte,...heck56,...heck61,...heck80,...heck90,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156,snake:156,svd:151}
 export const imHeck=(id,key)=>{
+ if(heck90[id])return key==='heck90'
  if(heck80[id])return key==='heck80'
  if(heck61[id])return key==='heck61'
  if(heck56[id])return key==='heck56'
@@ -18,7 +20,7 @@ export const imHeck=(id,key)=>{
  return id==='snake'?key==='frei112':id==='mp'&&key==='frei29'||(id==='fal'||id==='g3')&&key==='frei29b'||key===(neueHeckschaechte[id]?'bullpup':'langrahmen')&&!!bullpupEnde(id)
 }
 export const pumpVersatz=262
-export const bullpupEnde=id=>heckschacht[id]?213:id==='pump'?207:0
+export const bullpupEnde=id=>id==='chauchat'?330:heckschacht[id]?213:id==='pump'?207:0
 
 // Die schrägen Kanten sind Teil des Profils. Die grossen Fenster zwischen
 // den Holmen bleiben in beiden Blickrichtungen tatsächlich durchsichtig.
@@ -294,6 +296,7 @@ function integriert(g,a,kurz){
  const {id}=a
  if(id==='p90'){
   const h=kurz?172:228
+  g.schaftaufnahme=h+6
   rumpf(g,oliv,-245,h,62,35,-25,kurz)
   bogen(g,oliv,-222,-12,-18,89,57,kurz?49:27)
   if(!kurz)bogen(g,oliv,36,205,-15,69,55,34)
@@ -321,6 +324,7 @@ function integriert(g,a,kurz){
   rippen(g,-149,-35,76,10,23,5)
  }else{
   const aug=id==='aug',farbe=aug?oliv:blau,h=kurz?206:265
+  g.schaftaufnahme=h+6
   rumpf(g,farbe,aug?-194:-218,h,67,38,-31,kurz)
   huelse(g,coal,h-8,h+11,-16,73,103)
   huelse(g,farbe,71,182,-31,63,22)

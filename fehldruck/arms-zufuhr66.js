@@ -91,6 +91,9 @@ export function nachsetzen66(antrieb,reihe,rest,versatz=0){
  const stand=Math.max(0,Math.min(rest+versatz,n))
  if(art==='rolle'){
   antrieb.rotation.z=-stand*2*PI/n
+ }else if(art==='paar'){
+  antrieb.children[0].rotation.z=-stand*2*PI/n
+  antrieb.children[1].rotation.z= stand*2*PI/n
  }else if(art==='schnecke'){
   antrieb.rotation.z=-stand*PI/3
   if(klar)antrieb.children[0].position.z=(l-42)*(.5-stand/(n-1))-l/2-13

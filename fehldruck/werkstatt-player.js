@@ -69,7 +69,10 @@ export function player(el,{arms,audio,options},repaint){
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
    if(probe.fahrt76)b.dataset.probe76=g.id
-   if(probe.fahrt86)b.dataset.probe86=probe.teil86
+   if(probe.teil92)b.dataset.probe92=probe.teil92
+   if(probe.teil90)b.dataset.probe90=probe.teil90
+   if(probe.teil91)b.dataset.probe91=probe.teil91
+   if(probe.teil86)b.dataset.probe86=probe.teil86
    if(probe.fahrt81)b.dataset.probe81=probe.montage81??g.id
    b.textContent=probe.name
    b.onclick=()=>auswahl(probe.art,false,probe.wechsel,probe)
@@ -78,7 +81,7 @@ export function player(el,{arms,audio,options},repaint){
  }
  function reset(){
   blick=ansicht==='paar'?{yaw:-2.52,pitch:.26}:startwinkel(g.id,ansicht==='detail',art)
-  if(sonder?.kamera==='detail'&&ansicht==='detail'){
+  if(sonder?.kamera===ansicht&&(ansicht==='detail'||sonder.teil92)){
    blick={yaw:sonder.yaw,pitch:sonder.pitch,probe:sonder}
   }
   zoom.value='100';repaint()
@@ -269,7 +272,7 @@ export function player(el,{arms,audio,options},repaint){
    renderer.clear()
    if(arms.probe){
     kamera??=werkstattkamera(arms,options)
-    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,zoom:+zoom.value,haende:!griff.hidden&&haende},laeuft&&!stumm?aufprall:null)
+    kamera.bild(renderer,s,dt,ablauf,t,art,ansicht,{...blick,dauer:film.dauer,zoom:+zoom.value,haende:!griff.hidden&&haende},laeuft&&!stumm?aufprall:null)
    }else arms.render(renderer,s,dt,options)
    if(t>=film.dauer)laeuft=false
    status()

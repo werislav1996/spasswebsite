@@ -10,13 +10,17 @@ import {sichern,fortsetzen} from '../werkhof-stand.js'
 import {config,groups,waehleTeil,capacity} from '../ausruestung.js'
 import {rahmen84} from '../werkstatt-84.js'
 import {ids85,magazine85} from '../werkstatt-85.js'
+import {ids90,magazine90} from '../werkstatt-90.js'
 
-const ids=[...Object.keys(rahmen84),...ids85],neueTeile={gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
+const aktuell=process.argv.includes('--90')
+const ids=aktuell?ids90:[...Object.keys(rahmen84),...ids85]
+const muster=aktuell?/90$/:/8[45]$/
+const neueTeile={gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
 let kaeufe=0
 for(const id of ids){
  const grund=angebot(werkhofStart(newGame(),31),id).gun
  const teile=groups(grund).flatMap(({key,options})=>options
-  .filter(o=>/8[45]$/.test(o.value)&&!o.disabled).map(o=>[key,o.value]))
+  .filter(o=>muster.test(o.value)&&!o.disabled).map(o=>[key,o.value]))
  assert(teile.length,id)
  for(const [key,value] of teile){
   const s=werkhofStart(newGame(),31),h=s.hof
@@ -36,13 +40,13 @@ for(const id of ids){
   assert(sichern(s),name)
   const r=fortsetzen(),g=r.w.slots[q.slot]
   assert.deepEqual(config(g),c,name)
-  if(key==='magazine')assert.equal(capacity(g),magazine85[id][1],name)
+  if(key==='magazine')assert.equal(capacity(g),(aktuell?magazine90:magazine85)[id][1],name)
   assert.equal(r.hof.geld,h.geld,name)
   assert.equal(angebot(r,id,q.slot,c).kosten,0,name+' doppelt berechnet')
   neueTeile[key]++
   kaeufe++
  }
 }
-assert.equal(ids.length,15)
-assert.deepEqual(neueTeile,{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
+assert.equal(ids.length,aktuell?14:15)
+assert.deepEqual(neueTeile,aktuell?{gehaeuse:8,schaft:6,vorderschaft:0,magazine:6}:{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
 console.log({modelle:ids.length,kaeufe,neueTeile})

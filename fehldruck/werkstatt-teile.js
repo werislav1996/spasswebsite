@@ -1,3 +1,4 @@
+import {rahmen90,schaefte90,schulter90} from './werkstatt-90.js'
 import {schaefte84,schulter84,rahmen84} from './werkstatt-84.js'
 import {rahmen85} from './werkstatt-85.js'
 import {rahmen80} from './werkstatt-80.js'
@@ -52,7 +53,7 @@ for(const [teil,ids] of Object.entries(schaefte26))
 for(const id of Object.keys(umbau35))schaefte[id]=[...schaefte[id],...Object.keys(schulter35)]
 for(const [teil,ids] of Object.entries(schaefte56))
  for(const id of ids)schaefte[id]=[...schaefte[id],teil]
-for(const katalog of [schaefte61,schaefte75,schaefte79,schaefte84])for(const [teil,ids] of Object.entries(katalog))
+for(const katalog of [schaefte61,schaefte75,schaefte79,schaefte84,schaefte90])for(const [teil,ids] of Object.entries(katalog))
  for(const id of ids)schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
 export const schalldaempfer=[...Object.keys(daempferStufe),...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
@@ -158,7 +159,7 @@ for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,t
 for(const [id,key] of Object.entries(umbau35))gehaeuse[id][key]=schalen35[key]
 for(const [id,formen] of Object.entries(rahmen46))Object.assign(gehaeuse[id],formen)
 for(const [id,[k,titel,text]] of Object.entries(rahmen56))gehaeuse[id][k]=[titel,text]
-for(const [id,[k,titel,text]] of [...Object.entries(rahmen61),...Object.entries(rahmen70),...Object.entries(rahmen80),...Object.entries(rahmen84),...Object.entries(rahmen85)])gehaeuse[id][k]=[titel,text]
+for(const [id,[k,titel,text]] of [...Object.entries(rahmen61),...Object.entries(rahmen70),...Object.entries(rahmen80),...Object.entries(rahmen84),...Object.entries(rahmen85),...Object.entries(rahmen90)])gehaeuse[id][k]=[titel,text]
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']
@@ -174,11 +175,14 @@ export const einschiebbar=k=>k==='telescopic'||k==='draht'
 export const seitlichKlappbar=k=>k==='klapp84'||k==='falt79'||k==='fold'||k==='wire'
 export const klappbar=k=>seitlichKlappbar(k)||einschiebbar(k)
 export const wirksamerSchaft=g=>g.geklappt&&klappbar(g.schaft)?'folded':
+ g.schaft==='draht90'?'light':g.schaft==='joch90'||g.schaft==='spange90'?'skeleton':
+ g.schaft==='brett90'?'wood':g.schaft==='kappe90'?'pad':g.schaft==='flach90'?'brace':
  g.schaft==='klapp84'?'fold':g.schaft==='kurz84'?'light':g.schaft==='skelett84'?'skeleton':
  g.schaft==='wange79'?'pad':g.schaft==='sporn79'?'precision':g.schaft==='gitter79'?'skeleton':g.schaft==='falt79'?'fold':
  g.schaft==='bogen75'?'skeleton':g.schaft==='bruecke75'?'brace':
  g.schaft==='gabel'?'skeleton':g.schaft==='keil'?'brace':g.schaft??schaefte[g.id]?.[0]??'none'
 export const schaftText={
+ ...schulter90,
  ...schulter84,
  ...schulter79,
  ...schulter75,

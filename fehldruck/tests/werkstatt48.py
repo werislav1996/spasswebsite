@@ -60,6 +60,39 @@ def paket87(p, klick, fehler):
         print(id, wert, 'OK', flush=True)
 
 
+def paket92(p, klick, fehler):
+    for wort, n in [('8.8', 5), ('8.9', 4), ('9.0', 14), ('9.1', 136), ('9.2', 142),
+                    ('Sonderprobe Schlitten zwischen den Querspanten', 1),
+                    ('Sonderprobe P226 im Rücklauf', 1),
+                    ('Sonderprobe Beide Spantenschalen', 1), ('', 142)]:
+        p.fill('#benchSearch', wort)
+        assert p.locator('#benchGun option').count() == n, (wort, fehler)
+
+    def zeige(id, teile, probe, kamera):
+        p.select_option('#benchGun', id)
+        for k, wert in teile.items():
+            feld = f'#benchParts [data-part={k}]'
+            p.select_option(feld, wert)
+            assert p.input_value(feld) == wert, (id, k, wert, fehler)
+        klick(f'#benchProben [data-probe{probe}]')
+        p.locator('#benchTime').press('Home')
+        klick('#benchNachher')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == kamera, (id, probe, fehler)
+        assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1'), (id, probe)
+        klick('#benchClips [data-clip=model]')
+        for k, wert in teile.items():
+            assert p.input_value(f'#benchParts [data-part={k}]') == wert, (id, k, wert, fehler)
+        assert not fehler, fehler
+        print(id, probe, kamera, 'OK', flush=True)
+
+    zeige('pistol', {}, '91=serie', 'detail')
+    zeige('pump', {'magazine': 'fenster90'}, '91=fenster90', 'detail')
+    zeige('ppsh', {'gehaeuse': 'heck90'}, '90=heck90', 'detail')
+    zeige('compact', {'gehaeuse': 'spant90', 'akimbo': 'true'}, '92=spant90', 'paar')
+    zeige('compact', {'gehaeuse': 'none', 'akimbo': 'true'}, '92=none', 'paar')
+    zeige('compact', {'gehaeuse': 'kittaktik', 'akimbo': 'true'}, '92=kittaktik', 'paar')
+
+
 def pruefen(browser, url, mobil):
     geraet = 'Touch' if mobil else 'Desktop'
     ctx = browser.new_context(viewport=dict(width=760, height=510),
@@ -120,9 +153,9 @@ def pruefen(browser, url, mobil):
         else:
             p.set_viewport_size(dict(width=1280, height=840))
         if '--aktuell' in argv:
-            paket87(p, klick, fehler)
+            paket92(p, klick, fehler)
             assert not fehler, fehler
-            print(geraet, 'Werkstatt 8.3 bis 8.7 OK', flush=True)
+            print(geraet, 'Werkstatt 8.8 bis 9.2 OK', flush=True)
             return
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
@@ -316,6 +349,7 @@ def pruefen(browser, url, mobil):
             assert 0 < s['pixel'] <= 1024 and s['starr'] > 0, s
             print(geraet, 'WebGL', s, flush=True)
         paket87(p, klick, fehler)
+        paket92(p, klick, fehler)
         assert not fehler, fehler
         print(geraet, 'OK', flush=True)
     finally:

@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 8.8 bis 9.2 · Freie Visierlinien, 20 Teile und 468 Vorführungen](WAFFEN-UPDATE-8.8-9.2.md)
+
 [Waffenwerkstatt 8.3 bis 8.7 · Akimbo-Korrekturen, 28 Teileoptionen und 102 neue Filmtitel](WAFFEN-UPDATE-8.3-8.7.md)
 
 [Waffenwerkstatt 7.8 bis 8.2 · Akimbo, 41 Teileoptionen und Montageproben](WAFFEN-UPDATE-7.8-8.2.md)

@@ -129,8 +129,12 @@ export function schale32b(f,{riegel,beweglich,schiene}){
    for(let j=-2;j<=2;j++)box(p,ak,0,7,6*j,40,2,3)
    wangen(mit(n.pumpe,'Pumpenbacken'),37,-3,0,126,37)
    plus(p,d=>{
-    for(const s of seiten)rod(d,iron,[s*23,0,0],[s*23,19,8],5)
-    bevel(d,ak,0,19,8,53,9,10,4)
+    // Die Flanken stehen zum Greifen hoch, der Steg läuft unter dem Korn durch.
+    for(const s of seiten){
+     rod(d,iron,[s*23,0,0],[s*23,19,8],5)
+     rod(d,ak,[s*23,19,8],[s*12,10,12],4)
+    }
+    bevel(d,ak,0,10,12,28,6,9,3)
    })
    break
   }

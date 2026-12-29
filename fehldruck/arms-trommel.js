@@ -1,3 +1,4 @@
+import {wickelring89} from './arms-mechanik89.js'
 import {wickelrad} from './arms-zufuhr66.js'
 // Der Magazinursprung bleibt am Schacht. Auch zwei gekoppelte Rollen
 // haben einen gemeinsamen Zubringer und nur eine Anzeige für den Bestand.
@@ -75,6 +76,7 @@ export function querrolle(g,a,n){
  if(!laengs)f.rotation.y=-side*PI/2;
  barrel(f,c,0,0,r,d);
  grundplatte(f,r,b,c,gurt?steel:akzent);
+ wickelring89(f,id,r,b,n)
  const noppen=gurt?12:id==='m82'?10:hand?6:8;
  for(let j=0;j<noppen;j++){
   const phi=PI*2*j/noppen,dx=Math.sin(phi),dy=Math.cos(phi);
@@ -217,6 +219,7 @@ export function trommel(g,a,n){
  const panel=group(g);panel.name='Sichtpatronen';panel.userData.felder=10;
  const links=paar?-(r+2):0;
  g.userData.unten=[0,y-r-7,0];
+ if(paar)wickelring89(g,id,r,d/2,n,y)
  for(const x of paar?[links,-links]:[0]){
   const f=group(g,x,y,0);f.name=paar?'Doppeltrommel · '+(x<0?'links':'rechts'):'Trommel · '+id;
   const deckel=d*.5;

@@ -1,3 +1,4 @@
+import {abstand92} from './werkstatt-92.js'
 import {zug136} from './arsenal136.js'
 import {ladeDauer138} from './arsenal138.js'
 import {bestuecken128} from './mechanik128.js'
@@ -87,7 +88,8 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  // Die Sonderproben verändern nur die Kopie im Vorführraum. Die C96
  // braucht das feste Magazin schon vor dem Berechnen der Ladekapazität.
  const probe=current(w)
- const paar=wechsel==='wechselpaar'&&probe.akimbo
+ const takt=wechsel==='folge92'&&probe.akimbo?abstand92(id):0
+ const paar=(wechsel==='wechselpaar'||takt)&&probe.akimbo
  const koppel=wechsel==='koppeln'&&probe.magazine==='coupled'
  if(wirbel||vierfach||paar)probe.handwahl=true
  else if(art==='shot'&&probe.handwahl)probe.handwahl=false
@@ -241,7 +243,10 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    const ziel={...config(exemplar),geklappt:schritt===13?!exemplar.geklappt:!!exemplar.geklappt}
    commitConfig(s.w,ziel,s.t,ausgabeTon)
   }
-  const rechts=schritt===18,links=vierfach?rechts:schritt===77
+  // Die echte Handsteuerung löst beide Schüsse aus. Beim Spulen
+  // reproduzieren die festen Simulationsschritte auch kurze Doppeltakte.
+  const rechts=schritt===18+Math.max(0,-takt)
+  const links=vierfach?rechts:schritt===(takt?18+Math.max(0,takt):77)
   // Die Vorführung bedient die normale Waffe. Der Schiessstand der
   // Werkstatt hat keine KI und erzeugt keine künstlichen Fokusziele.
   const impuls136=schritt===18||schritt===49||schritt===80

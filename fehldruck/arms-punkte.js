@@ -1,3 +1,4 @@
+import {rahmen90} from './werkstatt-90.js'
 import {rahmen84} from './werkstatt-84.js'
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {laenge50} from './teile50.js'
@@ -180,7 +181,8 @@ export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
  const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
  // Am Karabiner sitzt die Leuchte neben dem Vordergriff. Die
  // Gegenseite bleibt für die Finger der Stützhand frei.
- if(rahmen84[g.id]&&(g.gehaeuse==='wiege80'||rahmen84[g.id][0]===g.gehaeuse))
+ if(rahmen84[g.id]&&(g.gehaeuse==='wiege80'||rahmen84[g.id][0]===g.gehaeuse)||
+  (g.id==='compact'||g.id==='p08')&&rahmen90[g.id][0]===g.gehaeuse)
   return {right:hand==='L'?-.043:.043,up:y/1000,back:(z+end)/1000}
  if(zweit&&g.id==='af2011'){
   const mass=modell100[g.id]
