@@ -1,3 +1,4 @@
+import {schneckentrieb} from './arms-zufuhr66.js'
 // Die Schale ist austauschbar. Bewegte Baugruppen und die festen
 // Aufnahmen bleiben am Griff, auch beim Umbau in der Werkstatt.
 import {PI,K,coal,iron,steel,nickel,leather,brass,box,cyl,barrel,ring,rod,bevel,screw,streak} from './arms-mesh.js'
@@ -372,10 +373,14 @@ export function magazin112(p,a,n,witness,k,patrone){
    barrel(f,coal,0,z+8*s,25,9)
    ring(f,steel,0,0,z+11*s,18,2)
   }
+  schneckentrieb(f,n,l,k==='clear')
   // Spiralnut statt gerader Kastensicken.
   const punkt=i=>[29*Math.sin(i*.33),29*Math.cos(i*.33),l*(i/80-.5)]
   for(let j=0;j<80;j++)rod(f,blau,punkt(j),punkt(j+1),2.8)
-  for(let i=-3;i<=3;i++)barrel(f,iron,0,i*l/8,32,6)
+  for(let i=-3;i<=3;i++){
+   if(k==='clear')ring(f,iron,0,0,i*l/8,30.5,2.3)
+   else barrel(f,iron,0,i*l/8,32,6)
+  }
   bevel(f,blau,0,-24,-65,27,24,32,6)
   top.position.set(0,-35,-65)
   patrone(top,5,32)

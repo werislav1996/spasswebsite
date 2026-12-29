@@ -2,7 +2,7 @@ import {sdLauf} from './werkstatt-sd.js'
 import {imHeck} from './arms-rahmen.js'
 import {visierTeil,visierSitz} from './arms-optik.js';
 import {usasTrommel,istTrommel} from './ausruestung.js'
-import {ladephase,wechselMarken} from './arms-zeit.js';
+import {ladephase,wechselMarken,ladeindex,wechselzeit} from './arms-zeit.js';
 import {schwerePose,schwereHand} from './arms-schwer.js';
 import {flamePressure} from './weapons.js';
 import {kastenHand} from './arms-work.js';
@@ -85,8 +85,8 @@ export function ladespur(w,g,t,hand){
  }
  if(!r||r.kind==='under')return {hand:null,u:0,r:null,prog:0};
  const prog=clamp((t-r.start)/r.duration),n=r.hands?.length||1;
- const sekunden=t-r.start,wechsel=r.dauern?.[0]??r.duration/n;
- const k=n>1&&sekunden+1e-7>=wechsel?1:0;
+ const sekunden=t-r.start,wechsel=wechselzeit(r);
+ const k=ladeindex(r,t);
  const active=r.hands?.[k]||'R',start=k*wechsel,dauer=r.dauern?.[k]??r.duration/n;
  const elapsed=Math.max(0,sekunden-start),part=clamp(elapsed/dauer);
  if(active!==hand)return {hand:active,u:0,prog,part,r:null};

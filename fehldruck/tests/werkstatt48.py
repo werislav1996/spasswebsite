@@ -68,12 +68,30 @@ def pruefen(browser, url, mobil):
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
                              ('5.3', 74), ('5.4', 82), ('Sonderprobe 5.5', 142), ('5.6', 71),
                              ('5.7', 142), ('5.8', 71), ('5.9', 68), ('Sonderprobe 6.0', 101),
-                             ('6.1', 10), ('6.2', 142), ('Feldteile', 71), ('Kantenstütze', 56),
+                             ('6.1', 10), ('6.2', 142), ('6.3', 14), ('6.4', 63), ('6.5', 88),
+                             ('6.6', 5), ('6.7', 43), ('Feldteile', 71), ('Kantenstütze', 56),
                              ('Sonderprobe Drucknadel', 1), ('', 142)]:
             p.fill('#benchSearch', wort)
             treffer = p.locator('#benchGun option').count()
             assert treffer == anzahl, (wort, treffer, fehler)
         print(geraet, 'Suche OK', flush=True)
+        p.select_option('#benchGun', 'mp9')
+        p.select_option('#benchParts [data-part=akimbo]', 'true')
+        klick('#benchClips [data-clip=reload]')
+        klick('#benchPaar')
+        p.locator('#benchTime').press('Home')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'paar'
+        assert p.get_attribute('#benchPaar', 'aria-pressed') == 'true'
+        assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1')
+        klick('#benchNachher')
+        klick('#benchDetail')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'detail'
+        klick('#benchClips [data-clip=model]')
+        p.select_option('#benchParts [data-part=akimbo]', 'false')
+        klick('#benchClips [data-clip=reload]')
+        assert p.is_hidden('#benchPaar')
+        klick('#benchClips [data-clip=model]')
+        print(geraet, 'Paarkamera OK', flush=True)
         p.select_option('#benchGun', 'sg550')
         klick('#benchFeld summary')
         for teil in ('bauStativ', 'bauMess'):

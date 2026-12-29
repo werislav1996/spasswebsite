@@ -4,6 +4,7 @@ import {usasTrommel,istTrommel} from './ausruestung.js'
 import {wechselMarken} from './arms-zeit.js'
 import {finger136} from './arms-136-pose.js'
 import {finger142} from './arms-142-pose.js'
+import {finger65} from './arms-handlauf65.js'
 import {rahmenhand60} from './arms-rahmenpose60.js'
 
 const ramp=(t,a,b)=>{
@@ -62,7 +63,7 @@ export function handarbeit(a,v,main,off,freieHand,track){
   main.glieder[1].ende.rotation.y+=.28*buegel
   main.glieder[2].mitte.rotation.y+=.19*buegel
  }
- if(!freieHand)return
+ if(!freieHand){finger65(v,main,off);return}
  let los=Math.max(pruefen*.34,(v.umgriff||0)*.71),press=0
  if(v.schaftgriff){
   const phase=view.install.phase
@@ -151,6 +152,7 @@ export function handarbeit(a,v,main,off,freieHand,track){
  if(a.neu?.serie136)finger136(a,v,main,off)
  if(a.neu?.serie142)finger142(a,v,main,off)
  if(v.fassen60||v.tasten60)rahmenhand60(a,v,off,track)
+ finger65(v,main,off)
 }
 
 const ende=new globalThis.THREE.Vector3()

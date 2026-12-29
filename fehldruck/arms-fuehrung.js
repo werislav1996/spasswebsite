@@ -1,6 +1,7 @@
 import {arsenal120} from './arsenal120.js'
 import {doppeltrommel,usasTrommel} from './ausruestung.js'
-import {wechselMarken} from './arms-zeit.js'
+import {wechselMarken,wechselzeit} from './arms-zeit.js'
+import {handlauf65} from './arms-handlauf65.js'
 import {rahmenpose60} from './arms-rahmenpose60.js'
 
 // Die Hände führen den Körper vor dem Anlegen an die beweglichen Teile.
@@ -86,12 +87,16 @@ const anschlag={shell:1,insert:.42,lock:1,latch:.76,slide:.51,boltForward:.64,
 // dürfen eine zweite Bewegung auslösen.
 function kontakt(a,v){
  const r=v.reload,h=a.side<0?'L':'R'
- const t=v.elapsed+(r.hands?.indexOf(h)>0?r.duration/2:0)
+ const t=v.elapsed+(r.hands?.indexOf(h)>0?wechselzeit(r):0)
  let kraft=0
  for(const [zeit,aktion,seite='R'] of r.marks){
   if(seite!==h||!anschlag[aktion])continue
   const d=t-zeit
   if(d<-.076||d>.168)continue
+  if(aktion==='shell'||aktion==='insert'||aktion==='belt'||aktion==='string'||aktion==='lock'){
+   v.andruck65=Math.max(v.andruck65||0,hub(d,-.076,-.008,.006,.068))
+   v.freigabe65=Math.max(v.freigabe65||0,hub(d,.018,.064,.088,.165))
+  }
   const last=anschlag[aktion]*(hub(d,-.076,0,.009,.105)-.28*hub(d,.033,.102,.112,.168))
   // Schnelllader haben mehrere gleichzeitige Marken.
   if(Math.abs(last)>Math.abs(kraft))kraft=last
@@ -164,11 +169,13 @@ const anschlagSchaft={none:1,draht:.67,gabel:.55,skeleton:.46,stumpf:.63,pad:.08
 export function ausbalancieren(a,g,v,pruefung,impuls,druck,nachlauf){
  const {id,side,body}=a,{view,reload,rp}=v
  rahmenpose60(a,g,v,pruefung,impuls,druck,nachlauf)
- if(view.menu||view.install||view.strike||arsenal120[id]||(!pruefung&&!reload&&!druck&&!nachlauf&&!impuls))return
+ if(view.menu||view.install||view.strike||(!pruefung&&!reload&&!druck&&!nachlauf&&!impuls))return
  const lang=Math.min(1,(a.front||0)/780)
  const lose=g.geklappt?1:anschlagSchaft[g.schaft]??.29
  const rund=id==='rotation'&&usasTrommel(g.magazine)
  const typ=doppeltrommel(id,g.magazine)?'twin':rund?'drum':g.magazine
+ handlauf65(a,g,v,pruefung,typ,impuls,druck,nachlauf)
+ if(arsenal120[id])return
  const [weite,platz,neigung]=form[typ]??form.standard
  const heck=a.magHome?.[2]>80,quer=seitlich.has(id),vonOben=oben.has(id)
  const hoch=vonOben?-1:quer?.35:1

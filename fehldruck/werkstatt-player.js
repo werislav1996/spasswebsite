@@ -35,7 +35,7 @@ export function player(el,{arms,audio,options},repaint){
  const pause=el('Play'),zeit=el('Time'),tempo=el('Speed'),ton=el('Sound')
  const canvas=el('Canvas'),winkel=el('Angle')
  const zoom=el('Zoom'),zeitlupe=el('ExtraLangsam'),liste=el('Marken'),phase=el('Phase')
- const kameras={hand:el('Hand'),rundum:el('Rundum'),detail:el('Detail')}
+ const kameras={hand:el('Hand'),rundum:el('Rundum'),detail:el('Detail'),paar:el('Paar')}
  let g,profil,film,ablauf,art,kamera,laeuft=false,stumm=false,rate=1,t=0,letztes=null
  const varianten={leer:el('Leer'),taktisch:el('Taktisch'),schnell:el('Schnell')}
  let ansicht='hand',blick,modellZoom,sonder,vorherigesTempo
@@ -63,7 +63,7 @@ export function player(el,{arms,audio,options},repaint){
   }))
  }
  function reset(){
-  blick=startwinkel(g.id,ansicht==='detail',art)
+  blick=ansicht==='paar'?{yaw:-2.52,pitch:.26}:startwinkel(g.id,ansicht==='detail',art)
   if(sonder?.kamera==='detail'&&ansicht==='detail'){
    blick={yaw:sonder.yaw,pitch:sonder.pitch,probe:sonder}
   }
@@ -163,7 +163,9 @@ export function player(el,{arms,audio,options},repaint){
   for(const b of knoepfe)b.setAttribute('aria-pressed',String(b.dataset.clip===key))
   el('Transport').hidden=!film
   canvas.dataset.clip=key
-  sicht(probe?.kamera??(film?ansicht:'hand'))
+  const paar=!!ablauf?.anfang.w.slots[0].akimbo
+  kameras.paar.hidden=!paar
+  sicht(probe?.kamera??(film&&(ansicht!=='paar'||paar)?ansicht:'hand'))
   t=0
   if(film)zeit.max=String(film.dauer)
   lauf(!!film&&!still)

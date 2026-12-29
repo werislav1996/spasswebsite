@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 6.3 bis 6.7 · Gehäuse, Handgriffe, Spezialwaffen und Paarkamera](WAFFEN-UPDATE-6.3-6.7.md)
+
 [Waffenwerkstatt 5.8 bis 6.2 · Visiere, Stützen, Gehäuse, Sonderproben und Magazinmechanik](WAFFEN-UPDATE-5.8-6.2.md)
 
 [Waffenwerkstatt 5.3 bis 5.7 · Feldteile, Gehäuse, Schäfte, Magazine und Sonderproben](WAFFEN-UPDATE-5.3-5.7.md)

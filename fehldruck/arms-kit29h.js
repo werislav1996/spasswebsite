@@ -235,6 +235,10 @@ function werfer(f){
  barrel(q,coal,25,-171,32,347)
  barrel(q,c,25,-199,38,t?161:196)
  for(const z of [-342,-292,-101,-25])barrel(q,iron,25,z,43,14)
+ // Den Kornträger auf dem festen Hals abstützen. Der Ladekopf
+ // verschwindet nach dem Schuss, der Ausleger bleibt über seiner Bahn.
+ bevel(q,iron,0,89,-386,20,11,101,3)
+ for(const s of seiten)rod(q,c,[s*9,85,-368],[s*11,56,-338],6)
  for(const s of seiten){
   bevel(q,iron,s*41,21,-61,19,57,115,8)
   for(let j=0;j<7;j++)box(q,t?iron:leather,s*37,25,-255+21*j,6,40,9,t?.25:0)

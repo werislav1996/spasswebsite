@@ -1,3 +1,4 @@
+import {wickelrad} from './arms-zufuhr66.js'
 // Der Magazinursprung bleibt am Schacht. Auch zwei gekoppelte Rollen
 // haben einen gemeinsamen Zubringer und nur eine Anzeige für den Bestand.
 import {doppeltrommel} from './ausruestung.js';
@@ -174,6 +175,7 @@ export function nagelrolle(g,a,n){
   const t=PI*j/6
   box(f,iron,r*Math.sin(t),r*Math.cos(t),0,9,5,2*b-10,0,0,-t)
  }
+ wickelrad(f,r,b,n)
  const ringe=group(f);ringe.name='Sichtpatronen'
  for(let j=0;j<n;j++){
   const t=PI*2*j/n,x=Math.sin(t)*r*.72,h=Math.cos(t)*r*.72

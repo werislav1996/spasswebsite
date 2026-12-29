@@ -6,7 +6,7 @@ import {rahmen61} from './werkstatt-61.js'
 export const proben60={}
 function film(id,gehaeuse,probe){
  const formen=proben60[id]??={}
- if(rahmen56[id]?.[0]===gehaeuse||rahmen61[id]?.[0]===gehaeuse)probe.haende60=true
+ if(probe.art==='reload'||rahmen56[id]?.[0]===gehaeuse||rahmen61[id]?.[0]===gehaeuse)probe.haende60=true
  formen[gehaeuse]=probe
 }
 const nah=(name,art,ort,hoehe,yaw,pitch,wechsel,tempo)=>({name,art,ort,hoehe,yaw,pitch,wechsel,tempo,kamera:'detail'})

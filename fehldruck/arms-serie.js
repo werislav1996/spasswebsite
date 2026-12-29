@@ -91,6 +91,8 @@ function schloss(a,x,y,z,d){
   box(p,nickel,s*(x+1),y+3,z,2,2,d-17);
  }
  const k=a.charger=teil(a.body,'Spannhebel');
+ // Beim offenen Verschluss sitzt der Mitnehmer in der seitlichen Nut.
+ if(a.id==='g36c')bevel(k,iron,-x+3,y,z-12,13,13,22,3);
  rod(k,steel,[-x,y,z-12],[-x-21,y+2,z-12],4.5);
  oval(k,coal,-x-22,y+3,z-12,7,9,13);
  a.spannpunkt=[-x-22,y+3,z-12];
@@ -212,7 +214,8 @@ function pistole(a,{ironSights,witness}){
    bevel(p,iron,i*17,7,-107,9,28,146,3)
    box(p,steel,i*17,22,-107,8,4,147)
   }
-  barrel(a.body,K,10,-113,12,140)
+  // Das Innenrohr bleibt auch beim Wechsel der äusseren Schale stehen.
+  barrel(teil(g,'93R · Innenrohr'),K,10,-113,12,140)
   const f=a.serienVordergriff=teil(g,'93R · Eingeklappter Griff',0,-34,-110)
   f.userData.sitzZ=-110
   cyl(f,iron,0,0,0,12,39,0,0,PI/2)

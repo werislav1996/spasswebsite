@@ -9,6 +9,7 @@ import {hatDetail,kitDetails,kitIds,kitStufe,kitTeile,kitTraeger} from './werkst
 import {magazine26} from './werkstatt-26.js'
 import {magazine56,brauchtSchaft56} from './werkstatt-56.js'
 import {klasseVon} from './werkstatt-klassen.js'
+import {teile66} from './werkstatt-66.js'
 import {magazine61} from './werkstatt-61.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
@@ -141,6 +142,7 @@ for(const [key,liste] of Object.entries(magazine56))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
 for(const [key,liste] of Object.entries(magazine61))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
+magazin.xm25={...magazin.xm25,[teile66.xm25.magazine]:7}
 // Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
 magazin.uzi.clear=magazin.uzi.standard
 magazin.rotation.clear=magazin.rotation.box
@@ -191,7 +193,11 @@ const optics=erweitere('optic',serienOptiken,{
  variable:'martini fg42 tkb059 f2000 ash12 neostead carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
  thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine sg553'
 })
-const grips=erweitere('grip',serienGriffe,{
+function griffe66(id){
+ const griff=teile66[id]?.grip
+ return griff?[...serienGriffe(id),griff]:serienGriffe(id)
+}
+const grips=erweitere('grip',griffe66,{
  // Geschlossene Schalen um das Magazin, offene Streben nur bei freiem Griff.
  funnel:'pistol compact eagle g18 b93 uzi mp7 fmg9 mp9 shield m1911 m92',
  steep:'pistol compact eagle g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lmg scar aug famas g36c m60 mg42 pump rotation spas aa12 nail rivet harpoon shield xm25 fmg9 mp9 ksg g11 pkm benelli six12 fal g3 sg553',

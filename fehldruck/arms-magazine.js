@@ -27,6 +27,7 @@ const klar={
 }
 // Höhe, Tiefe, halbe Breite, Richtung der gebogenen Unterkante.
 const kurve={
+ xm25:[171,93,31,.56],
  mp9:[188,42,15,.68],mp7:[228,41,15,.79],
  fg42:[188,82,17.5,.57],ash12:[179,89,20.5,.54],f2000:[192,71,20.5,.68],
  ppsh:[201,45,17,.91],thompson:[196,45,18,.59],mp40:[205,42,16,.71],vz61:[149,36,15,.92],
@@ -90,8 +91,9 @@ function kasten(g,a,n,k,witness){
  satz.name=rund?'Bogenmagazin':'Überlanges Magazin'
  const lippe=group(satz,0,3,0)
  lippe.name='Zubringerpatrone'
- barrel(lippe,brass,0,0,5,d-6)
- barrel(lippe,nickel,0,d/2-3,5.6,3)
+ const r=id==='xm25'?9:5
+ barrel(lippe,brass,0,0,r,d-6)
+ barrel(lippe,nickel,0,d/2-3,r+.6,3)
  // Ein gerader Hals bleibt im Magazinschacht. Unterhalb folgt der
  // Querschnitt einem Kreisbogen. Rippen und Boden drehen entlang der Tangente.
  const hals=id==='mp7'?108:Math.min(48,h*.28),radius=rund?(h-hals)/winkel:0
@@ -148,7 +150,7 @@ const ramp=(x,l,r)=>{const t=Math.max(0,Math.min(1,(x-l)/(r-l)));return t*t*(3-2
 export function ladebogen(a,g,r,t){
  if(!r||r.fromCase||r.kind==='koppeln')return
  const k=g.magazine,versetzt=a.magHinten&&a.magHome===a.magHinten
- if(!versetzt&&!['curve','stick','twin'].includes(k))return
+ if(g.id==='xm25'||!versetzt&&!['curve','stick','twin'].includes(k))return
  const hinten=versetzt||['ash12','f2000','tkb059'].includes(g.id)
  const {mag,spare,side}=a
  const {out,lock}=wechselMarken(g.id)

@@ -1,3 +1,4 @@
+import {xmBogen} from './arms-zufuhr66.js'
 import {bewegungen100,pose100,hand100,wechsel100} from './arms-100-pose.js'
 // Rein darstellend. Die Marken der aktiven Hand werden in ladespur
 // umgerechnet, Einzelpatronen folgen direkt ihren Buchungszeiten.
@@ -47,7 +48,12 @@ export function wechsel63(a,g,r,p,zeigen){
  // aufbewahrte Magazine folgen der Hand bis zur Gürteltasche.
  bahn(a,mag,p<lock?weit:0,p<lock&&fest?weg:0)
  if(!fest&&p<lock&&id==='g11')mag.position.x-=78*weit
- bahn(a,spare,1-ramp(p,holen,ein),1-ramp(p,holen,ein-.058))
+ const zufuhr=1-ramp(p,holen,ein),bogen=1-ramp(p,holen,ein-.058)
+ bahn(a,spare,zufuhr,bogen)
+ if(id==='xm25'){
+  if(p<lock)xmBogen(a,g,mag,weit,fest?weg:0)
+  if(spare.visible)xmBogen(a,g,spare,zufuhr,bogen)
+ }
  zeigen(a.feeder,p<lock?alt:n,g)
  if(spare.visible)zeigen(a.spareFeeder,Math.min(capacity(g),(r.fast?0:behalten(r,left))+menge(g)),g)
 }
@@ -185,7 +191,7 @@ export function pose63(a,g,v){
 export function hand63(a,g,v,main,off,track){
  if(a.neu.hundert)return hand100(a,g,v,main,off,track)
  const {id,neu:f}=a,{age,rp:p,reload:r,elapsed:t}=v
- const greifen=(teil,x,y,z,wert)=>{track(off.g,teil,x,y,z,.05,.26,.67,wert);off.finger.rotation.x+=.14*hub(wert,.1,.46,.65,.99)}
+ const greifen=(teil,x,y,z,wert)=>{track(off.g,teil,x,y,z,.05,a.side*.26,a.side*.67,wert);off.finger.rotation.x+=.14*hub(wert,.1,.46,.65,.99)}
  if(id==='mp9'&&!g.akimbo&&f.griff.visible&&!v.view.install)track(off.g,f.griff,-12,-8,0,-.07,.12,.08)
  if(a.mag&&r){
   const {lock,out,insert}=wechselMarken(id)
@@ -194,7 +200,7 @@ export function hand63(a,g,v,main,off,track){
   const vor=id==='pkm'?out-.097:.052,holen=id==='pkm'?.41:out+.103
   const weg=hub(p,vor,Math.min(out-.02,vor+.095),out+(halten?.025:-.035),holen)
   const ein=hub(p,out+.034,holen+.043,id==='pkm'?insert:lock+.021,id==='pkm'?.587:lock+.139)
-  const [x,y,z]=a.magHold
+  const [rand,y,z]=a.magHold,x=a.side<0?Math.abs(rand):rand
   if(!wechselgriff(a,r,p,lock,holen,track,off)){
    greifen(a.mag,x,y,z,weg)
    greifen(p<lock?a.spare:a.mag,x,y,z,ein)

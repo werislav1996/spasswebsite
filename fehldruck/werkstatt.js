@@ -79,6 +79,7 @@ const html=`
    </div>
    <div id="benchKameras" role="group" aria-label="Kamera der Animation" hidden>
     <button id="benchHand">Hand</button><button id="benchRundum">Rundum</button><button id="benchDetail">Detail</button>
+    <button id="benchPaar" title="Beide Waffen und Hände gemeinsam verfolgen" hidden>Paar</button>
    </div>
    <div id="benchTransport" hidden>
     <button id="benchPlay">Pause</button>

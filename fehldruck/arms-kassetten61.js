@@ -1,3 +1,4 @@
+import {stiftschiene} from './arms-zufuhr66.js'
 // Die beiden Werkzeugkästen legen echte Stifte an die Schiene. Die
 // Vierfachkassette führt die Ladungen getrennt bis zu den Kontaktköpfen.
 import {PI,coal,iron,steel,nickel,brass,barrel,box,bevel,cyl} from './arms-mesh.js'
@@ -25,6 +26,7 @@ export function werkzeugkasten61(p,n,niet){
  }
  bevel(p,steel,0,oben-h-4,0,45,9,d+7,3)
  const reihe=fuellung(p,n,(q,j)=>stift(q,oben-9-(j+.5)*(h-18)/n,niet))
+ stiftschiene(p,oben-9,h-18,n,niet)
  if(!niet)return reihe
  stift(teil(p,'Zubringerpatrone'),4,true)
  p.userData.plakette=[-23,oben-h+3,0,-PI/2]

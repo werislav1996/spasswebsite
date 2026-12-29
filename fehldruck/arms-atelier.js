@@ -256,6 +256,8 @@ function nail(a,{ironSights,witness}){
   a.nails=a.nailsSerie=witness(blech,22,-19,53,0,96,53,true);
   a.schiene61=hinge(rail,'Magazin · clear');
   a.naegel61=werkzeugkasten61(a.schiene61,capacity({id:a.id,magazine:'clear'}),false);
+  a.rollenantrieb=rolle.getObjectByName('Vorschubantrieb');
+  a.schienenantrieb=a.schiene61.getObjectByName('Vorschubantrieb');
   const catchPart=a.catch=hinge(rail,'Vorschub',-24,-48,34);
   bevel(catchPart,orange,0,0,0,16,17,14,3);
   const dial=hinge(g,'Manometer',-30,20,36);

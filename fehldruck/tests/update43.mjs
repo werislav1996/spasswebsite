@@ -92,6 +92,7 @@ console.log(anzahl,'Vorschauen mit Spulen, Wiederholung und Tonmarken, 100 Model
 
 // Nur die Werkstatt ist offen. Der Regler darf weder verdeckte Ereignisse
 // auslösen noch bei jeder Bewegung den Audiokontext neu starten.
+await import('./swiss-three.mjs')
 const {player}=await import('../werkstatt-player.js')
 const schalter=['model','shot','reload','inspect'].map(clip=>({dataset:{clip},setAttribute(){}}))
 const elemente={Clips:{querySelectorAll:()=>schalter},Gun:{selectedOptions:[{textContent:'G11'}]}}

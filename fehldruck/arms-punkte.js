@@ -10,7 +10,8 @@ import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
  steinwaechter:[-58,-8,431],gletscher:[-53,-10,221],metalstorm:[-68,-11,244],alpenblick:[55,-11,78],
- murmeltier:[-66,-74,117],gotthard:[-56,-20,463],
+ // Seitlich ausserhalb der Raupen, auch beim Absetzen der Drohne.
+ murmeltier:[-104,-74,117],gotthard:[-56,-20,463],
  chronos:[0,-42,47],gaemse:[-53,-16,128],javelin:[-98,-6,258],intervention:[-48,-4,398],tomahawk:[0,-42,39],billard:[-49,-11,150],hornisse:[-63,-57,146],m2:[-71,-5,1133],
  luchs:[-52,-29,236],nitro:[-47,-22,284],rsh12:[-39,-10,69],judge:[0,-42,57],alien:[0,-38,34],axe:[-40,-23,156],af2011:[0,-42,45],snake:[-62,-11,185],
  corner:[-49,-8,145],tvrocket:[-69,-6,226],sticky:[-56,6,118],mortar:[-62,-4,124],blade:[0,-41,205],
@@ -19,7 +20,7 @@ const schienen={
  cop357:[-44,-7,28],lemat:[-40,-12,71],gyrojet:[0,-52,67],calico:[-49,-10,78],
  martini:[-49,-8,318],fg42:[-54,-9,205],tkb059:[-66,-7,157],ash12:[-57,-5,153],
  gm94:[-63,40,142],neostead:[-63,39,130],piat:[-71,-10,312],f2000:[-62,-7,165],
- gl:[-49,-4,122],sechser:[-55,1,92],flare:[-35,-8,57],taser:[-36,-4,41],
+ gl:[-49,-4,122],sechser:[-55,1,92],flare:[-35,-8,57],taser:[36,-4,41],
  rivet:[-45,-9,144],xm25:[-52,-10,135],bow:[-37,-54,167],
  rifle:[-40,-10,283],fern:[-48,-13,351],m82:[-52,-11,456],m95:[-55,-9,383],
  wa2000:[-48,-9,291],sg550sn:[-43,-12,292],s18:[-75,-9,1449],g11:[-51,-10,145],
@@ -138,7 +139,7 @@ function schienenabstand({id,gehaeuse,muzzle,detail,support}){
  if(id==='pump'&&gehaeuse==='frei29c'&&muzzle==='suppressor')return 48
  if(id==='benelli'&&gehaeuse==='frei29c'&&muzzle==='suppressor')return 46
  if(id==='mp5'&&gehaeuse==='frei29')return 49
- if(id==='mp5'&&gehaeuse==='modern29')return 43
+ if(gehaeuse==='modern29'&&['mp','mp5','mp9'].includes(id))return 43
  if(id==='svd'&&(gehaeuse==='skelettbau'||gehaeuse==='frei29b'))return 49
  if(id==='sg553'&&gehaeuse==='bullpup')return 48
  if(id==='ksg'&&gehaeuse==='langrahmen')return 56

@@ -72,6 +72,9 @@ function rivet(a,{ironSights,stock,feed}){
   cyl(sled,iron,-39,35,-119,6,41,0,0,PI/2);cyl(sled,K,-61,35,-119,12,19,0,0,PI/2);
   const pin=a.rivet=part(g,'Setzbolzen',0,12,-350);
   barrel(pin,brass,0,0,10,78);barrel(pin,nickel,0,30,14,12);
+  // Die beiden festen Führungen halten auch die leere Kassette.
+  // Die oberste Niete verschwindet beim letzten Schuss.
+  for(const s of [-1,1])bevel(g,coal,21*s,-31,-135,9,24,83,3);
   const mag=a.mag=group(g,0,-36,-135);
   bevel(mag,iron,0,-47,0,36,109,82,5);
   bevel(mag,honey,0,-95,0,43,20,87);
