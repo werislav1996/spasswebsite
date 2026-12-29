@@ -4,6 +4,7 @@ import {group,bake,box,bevel,barrel,ring,rod,screw,PI,K,iron,steel,coal,nickel,b
 import {faecher33,teile33,lupe33} from './werkstatt-zubehoer.js'
 import {capacity} from './ausruestung.js'
 import {modell100} from './arms-100-daten.js'
+import {etui33} from './arms-etuis.js'
 import {form33} from './arms-zubehoer-form.js'
 import {sortenanzeige} from './arms-sorten33.js'
 const gruen=0x8ae8be,orange=0xf6ae48,glas=0x447785,stoff=0x526044
@@ -123,17 +124,7 @@ function bau(a,key,k){
   }
   bevel(p,coal,0,-4,0,42,17,80,5)
  }else if(k==='etui'||k==='tasche'){
-  const tasche=k==='tasche'
-  bevel(p,tasche?stoff:leather,0,0,0,32,tasche?73:38,tasche?94:78,6)
-  if(tasche){
-   bevel(p,coal,-16,15,0,6,42,86,2)
-   for(let i=-3;i<=3;i++)box(p,brass,-19,16,10*i,4,31,6)
-  }else for(let i=-2;i<=2;i++){
-   // Patronenschlaufen, jeweils über die Naht und die Hülse geführt.
-   rod(p,brass,[-15,-21,i*14],[-15,21,i*14],5)
-   box(p,stoff,-20,0,i*14,5,20,13)
-  }
-  for(const s of seiten)box(p,K,-17,0,s*35,7,tasche?75:41,7)
+  p.vorrat33=etui33(p,id,k)
  }else if(k==='stuetze'||k==='fuss'){
   bevel(p,iron,0,0,0,37,16,29,3)
   p.stuetzen=[]
@@ -245,6 +236,7 @@ export function zubehoerBild(a,g,w,v){
    else if(k==='bremse')p.position.set(0,26,-196)
    else if(k==='schutz')p.position.set(0,y,-front+75)
   }
+  p.vorrat33?.(g,v,inspektion)
   if(p.stuetzen)for(const q of p.stuetzen)q.rotation.x=-1.28*(1-(w.brace||inspektion))
   if(m&&m.before[key]!==m.after[key]){
    const weg=Math.max(0,1-Math.abs(m.phase-.69)*4)

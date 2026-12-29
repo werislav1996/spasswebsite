@@ -359,6 +359,7 @@ export function modellnummer(w,g){
    g.id==='six12'&&g.zubehoer==='marke'||g.id==='gm94'&&g.beschlag==='marke'?[g.spent,g.rounds].join('/'):''
  return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.muzzle,g.barrel,g.slide,g.schaft,g.geklappt,g.carrier,
   g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,g.gehaeuse,g.detail,g.vorderschaft,g.zubehoer,g.beschlag,
+  g.zubehoer==='etui'||g.beschlag==='etui'||g.zubehoer==='halter'||g.beschlag==='halter'?Math.min(10,reserveOf(g,g.selected??'normal')):0,
   g.extra==='quiver'||g.extra==='holder'?Math.min(g.id==='lever'?5:3,halterVorrat(g)):0,g.chamber,g.chambers?.join(','),
   g.schrot,g.zweitMag,!!g.reserve,g.ksg?.aktiv,g.ksg?.rohre.map(r=>r.length).join(','),
   g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot,sorten].join('|')

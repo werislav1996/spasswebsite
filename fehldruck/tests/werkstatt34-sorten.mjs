@@ -50,9 +50,10 @@ for(const [id,name] of Object.entries(namen)){
   const archiv=W.applyDefault(w,W.makeGun(id))
   const bild=benchModel(id,w.mods[id],false,false,archiv)
   assert.equal(sorte(bild,name),load,id+' Archiv')
-  const vor=modellnummer(w,g)
   if(g.ksg)g.ksg.wahl[0]=load
   g.selected=load
+  setRounds(g,Array(p.cap).fill('normal'))
+  const vor=modellnummer(w,g)
   setRounds(g,Array(p.cap).fill(load))
   if(load!=='normal')assert.notEqual(modellnummer(w,g),vor)
   const kopie=structuredClone(g)
@@ -102,6 +103,22 @@ for(const [id,name] of Object.entries(namen)){
  assert.equal(p.shots()[0].load,'signal')
  assert.equal(sorte(p.b,'GM-94 · Platz 1'),'gas')
  assert.equal(sorte(p.b,'GM-94 · Platz 4'),null)
+}
+{
+ // Die schon eingelagerte Granate behält ihre sichtbare Sorte bei
+ // einem Abbruch, auch wenn bereits eine andere zum Laden gewählt ist.
+ const p=probe('gm94',60,zusammen('gm94')),{g,w}=p
+ setRounds(g,['smoke'])
+ assert(W.commitConfig(w,config(g),p.s.t,()=>{},'flash'))
+ const r=w.reload
+ const erste=r.marks.find(([t,k])=>k==='shell')[0]
+ p.step({},erste-.01)
+ assert.equal(sorte(p.b,'GM-94 · Platz 1'),'smoke')
+ p.step({},.02)
+ W.cancelReload(w);p.draw()
+ assert.equal(sorte(p.b,'GM-94 · Platz 1'),'flash')
+ assert.equal(sorte(p.b,'GM-94 · Platz 2'),'smoke')
+ assert.equal(sorte(p.b,'GM-94 · Platz 3'),null)
 }
 for(const [id,load] of [['six12','bird'],['rocket','emp']]){
  const p=probe(id,60,zusammen(id)),{g,w}=p

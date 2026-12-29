@@ -6,12 +6,18 @@ import {teile33} from '../werkstatt-zubehoer.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {config,groups,validConfig} from '../ausruestung.js'
 const {benchModel}=await import('../arms.js')
+const {modellnummer}=await import('../actors.js')
 
 function sichtbar(b,name){
  let knoten
  b.traverseVisible(o=>{if(o.name===name)knoten=o})
  assert(knoten,b.name+' · '+name)
  return knoten
+}
+function anzahl(b,name){
+ let n=0
+ b.traverseVisible(o=>{if(o.name===name)n++})
+ return n
 }
 let faltungen=0,wechsel=0,kombis=0
 for(const art of ['frei','kitmodern','kittaktik'])for(const barrel of ['standard','sdShort']){
@@ -51,17 +57,60 @@ for(const [id,key,name] of [['g18','auflage','G18 · Handauflage'],['revolver','
  p.phase(r,1.1)
  nah(arm.rotation.z,0)
  if(key==='halter'&&id!=='nail'){
-  const anzahl=()=>{
-   let n=0
-   p.b.traverseVisible(o=>{if(o.name==='Schnelllader · Patrone')n++})
-   return n
-  }
   for(const n of [6,2,0]){
    p.g.reserve=n
    p.draw()
-   assert.equal(anzahl(),n,id)
+   assert.equal(anzahl(p.b,'Schnelllader · Patrone'),n,id)
   }
  }
+}
+{
+ const p=probe('k31',60,{beschlag:'etui'})
+ p.draw()
+ const streifen=sichtbar(p.b,'Etui · Ladestreifen')
+ p.step({inspect:true})
+ const r=p.w.inspect
+ p.phase(r,.5)
+ assert(streifen.position.y>5)
+ p.phase(r,1.1)
+ nah(streifen.position.y,0)
+ let vorher
+ for(const n of [6,2,0]){
+  p.g.reserve=n
+  p.draw()
+  const key=modellnummer(p.w,p.g)
+  assert.notEqual(key,vorher)
+  vorher=key
+  assert.equal(anzahl(p.b,'Etui · Reserve'),n)
+ }
+}
+for(const [id,belegt] of [['lever',5],['bow',3],['taser',1],['flare',1],['gl',1],['rocket',1]]){
+ const feld=teile33[id].zubehoer.value==='etui'?'zubehoer':'beschlag'
+ const p=probe(id,60,{[feld]:'etui',extra:id==='bow'?'quiver':'holder'})
+ for(const n of [belegt,belegt+1]){
+  p.g.reserve=n
+  p.draw()
+  assert.equal(anzahl(p.b,'Etui · Reserve'),n-belegt,id)
+ }
+}
+for(const id of ['m60','shield']){
+ const gurt=id==='m60'
+ const p=probe(id,60,gurt?{zubehoer:'tasche'}:{beschlag:'etui'})
+ p.draw()
+ const winkel=sichtbar(p.b,gurt?'Gurttasche · Deckel':'Schild · Haltelasche').rotation
+ const achse=gurt?'z':'x'
+ nah(winkel[achse],0)
+ if(gurt)assert.equal(anzahl(p.b,'Gurttasche · Sichtstreifen'),7)
+ p.fill(0)
+ p.draw()
+ if(gurt)assert.equal(anzahl(p.b,'Gurttasche · Sichtstreifen'),0)
+ p.step({reload:true})
+ const r=p.w.reload
+ assert(r,id)
+ p.phase(r,.37)
+ assert(winkel[achse]<-.6,id)
+ p.phase(r,1.1)
+ nah(winkel[achse],0)
 }
 for(const id of ['compact','rotation']){
  const optionen=groups({id,...config({id})}).find(o=>o.key==='magazine')
@@ -84,13 +133,14 @@ for(const id of ['compact','rotation']){
  }
 }
 for(const [id,teile] of Object.entries(teile33))for(const [k,{value,label}] of Object.entries(teile)){
- if(!['griff','boden','kappe','auflage','halter','trichter','oese'].includes(value)&&id!=='fmg9')continue
+ if(!['griff','boden','kappe','auflage','halter','trichter','oese','etui','tasche'].includes(value)&&id!=='fmg9')continue
  for(const gehaeuse of ['none','kittaktik']){
+  const n=id==='shield'?getrennt(benchModel(id,{config:{...config({id}),gehaeuse}})).length:1
   const za={...config({id}),gehaeuse,[k]:value}
   for(const c of [za,{...za,zubehoer:teile.zubehoer.value,beschlag:teile.beschlag.value}]){
    assert(validConfig({id},null,c))
    const b=benchModel(id,{config:c}),p=sichtbar(b,'Zubehör · '+label)
-   assert.equal(getrennt(b).length,1,id+' '+gehaeuse+' '+label)
+   assert.equal(getrennt(b).length,n,id+' '+gehaeuse+' '+label)
    assert(!new THREE.Box3().setFromObject(p).isEmpty(),id+' '+label)
    kombis++
   }
