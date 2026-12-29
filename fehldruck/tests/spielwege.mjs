@@ -1,7 +1,8 @@
 // Reproduktion der Stopps aus den Spielproben, jeweils mit Laufphysik.
 import assert from 'node:assert/strict'
-import {newGame,locomotion,objective} from '../mission.js'
-import {stand,face,dist} from '../space.js'
+import {newGame,locomotion,objective,focus} from '../mission.js'
+import {stand,face,dist,eyes,point} from '../space.js'
+import {spots} from '../layout.js'
 import {editions} from '../extras.js'
 import {extraEvents} from '../assignments.js'
 import {deliveryPose} from '../world-maps.js'
@@ -107,3 +108,55 @@ for(const [x,z] of [[113,23.5],[106,23.5],[105,16]]){
  assert.match(objective(bank)[0],/Nordtor/)
 }
 console.log('Treppen an Archiv und Mast, Nordkai, R 17 und Zählraum geprüft')
+
+// Unterschiedliche Anläufe auf den Rufknopf, die Rollenannahme und den
+// Wartungshaken im Druckhaus. Die Raute muss zu einem echten Griff führen.
+const haus=newGame()
+for(const [key,x,z] of [['call',16.2,65.2],['entrance',20.7,34],['hook',28.2,27]]){
+ const q=point(spots[key])
+ for(const dx of [-.17,0,.17]){
+  start(haus,x+dx,0,z)
+  const p=haus.p
+  p.yaw=face(p,q);p.pitch=Math.atan2(q.y-eyes(p).y,dist(p,q))
+  assert.equal(objective(haus)[1],key)
+  assert.equal(focus(haus)?.key,key,'Druckhaus '+key+' '+dx)
+ }
+ if(key==='call'){haus.flags.call=true;haus.vanAt=-4}
+ if(key==='entrance'){haus.flags.entry=true;haus.stage=2}
+}
+
+// Im normalen Schritttempo und im Sprint die wechselnde Raute verfolgen.
+// Der Spieler berührt nie einen Pfosten und erreicht die Gegenseite.
+function folge(s,x,z,angekommen,sprint){
+ start(s,x,0,z)
+ const p=s.p
+ for(let i=0;i<1200&&!angekommen(p);i++){
+  const [titel,ort]=objective(s),q=point(ort)
+  const a=p.x,b=p.z
+  p.yaw=face(p,q)
+  locomotion(s,{z:1,sprint},dt,still)
+  assert(Math.hypot(p.x-a,p.z-b)>.0001,JSON.stringify([s.op,x,z,titel,p.x,p.z,q]))
+ }
+ assert(angekommen(p),JSON.stringify([s.op,x,z,p.x,p.z,objective(s)]))
+}
+const service=newGame(false,'vault')
+Object.assign(service.flags,{funkGetrennt:true,eingang:true,konto:true})
+service.enemies=[]
+const pumpe=newGame(false,'tunnel')
+pumpe.flags.funkGetrennt=true
+pumpe.enemies=[]
+for(const sprint of [true,false]){
+ for(const x of [113,114.5,116])for(const z of [25,28,35])folge(service,x,z,p=>p.z<23.4,sprint)
+ for(const z of [62,63.5,64,64.5,66]){
+  for(const x of [49.7,52])folge(pumpe,x,z,p=>p.x<46.3,sprint)
+ }
+}
+Object.assign(service.flags,{schliessfach:true,duplicate:true})
+Object.assign(pumpe.flags,{laufzettel:true,weichenplan:true})
+for(const sprint of [true,false]){
+ for(const x of [113,114.5,116])for(const z of [19,21,23])folge(service,x,z,p=>p.z>24.7,sprint)
+ for(const z of [62,63.5,64,64.5,66]){
+  for(const x of [43,45])folge(pumpe,x,z,p=>p.x>47.7,sprint)
+ }
+}
+console.log('Druckhaus und 76 Anläufe an den neuen Durchgängen geprüft')

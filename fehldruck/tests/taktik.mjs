@@ -165,8 +165,19 @@ for(const t of [3.6,6.5]){
  assert(light<0&&strong>-light*1.8);assert(r.head.rotation.z>0)
  b.pose(r,e,s.t+.22);assert(r.limbs.some(j=>j.knee.rotation.x>.16))
  b.pose(r,e,s.t+.58);assert.equal(r.body.position.x,0)
- hit(13,250);b.pose(r,e,s.t+.53)
+ hit(13,250)
+ // Beim alten Format dreht die Pose allein die Figur über die Fallachse.
+ b.pose(r,{...e,bodyFall:null},s.t+.53)
  const tip=r.root.localToWorld(new THREE.Vector3(0,1,0))
  assert(tip.x>e.x+.95&&tip.y<.29&&Math.abs(tip.z-e.z)<.01)
+ // Heute liefert die Körperphysik den tatsächlichen Winkel. Der
+ // Anfangsimpuls geht nach Osten, beim Aufprall dreht sich der Körper.
+ assert(e.bodyFall&&Math.abs(e.bodyFall.yaw-Math.PI/2)<.01)
+ run(s,160)
+ b.pose(r,e,s.t)
+ const ende=r.root.localToWorld(new THREE.Vector3(0,1,0))
+ const richtung=vec(e.bodyFall.yaw)
+ assert(ende.x>e.x&&ende.y<.29)
+ assert(Math.hypot(ende.x-e.x-richtung.x,ende.z-e.z-richtung.z)<.01)
 }
 console.log('Taktik OK · Licht, Meldungen, Suche, Lärmfenster, Rückzug, Treffer und Fallrichtung')

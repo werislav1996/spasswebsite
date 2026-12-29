@@ -190,6 +190,8 @@ export function assignment(s){
  const seite=s.op==='vault'&&bankSeitenraum(p)
  if(s.op==='vault'&&s.flags.funkGetrennt&&p.x>112&&p.z>23.4&&p.z<50&&target[2]<24)
   return ['Personalgang · Zum Zählraum',[114.5,1.24,p.z>25.5?25.2:22.2]]
+ if(s.op==='vault'&&s.flags.funkGetrennt&&p.x>112&&p.z>18&&p.z<24.7&&target[2]>24)
+  return ['Zählraum · Zum Personalgang',[114.5,1.24,p.z<22.5?22.8:26]]
  // Den Wegpunkt hinter die Tür setzen, damit die Raute auch bei einem
  // schrägen Anlauf erst nach dem letzten Türpfosten zum Nordtor springt.
  if(s.op==='vault'&&p.x>103.5&&p.z>14&&p.z<24&&target[0]<104)

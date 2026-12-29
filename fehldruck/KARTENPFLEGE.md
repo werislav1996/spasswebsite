@@ -22,6 +22,8 @@ Die Reihenfolge entspricht dem Einsatzplan.
 | 12 · Stahlgewitter | Im Tunnel sind die Nischen zurückgesetzt. Am Waschplatz führt die gelbe Spur zur Druckplatte. Der Dampf nimmt beiden Seiten für sechs Sekunden die Sicht. Unter dem Glasdach kannst du aussteigen und über die Wiese in den Kulissenbau gehen oder seitlich durch die Requisite einsteigen. |
 | 13 · Eidgenosse | Nach der Sendung öffnet die Technikerbrücke, sobald die Besatzung von R3 den Weg geräumt hat. Vom Fernsehwagen kommst du so direkt zum Ladehof. Am Schaltraum bleibt die Kabeltrasse die kürzere, gedeckte Route. Den Terrassenaufgang musst du auf beiden Wegen sichern. |
 
+Am Luzerner Velohof siehst du die gedeckten Tische des schwimmenden Cafés jenseits der Reling. Der Weg auf dem Kai bleibt frei. Auf der Oberalp führen Schuhabdrücke zur Bergrettung. In Schattenried zeigt die Tafel der Bodencrew die aktuelle Freigabe von P2. In Thun kannst du die beiden markierten Aufnahmepunkte auf der Kulissenwiese vergleichen.
+
 ## Erstausgabe und Einzeleinsätze
 
 | Einsatz | Weg und Signal |
@@ -33,6 +35,20 @@ Die Reihenfolge entspricht dem Einsatzplan.
 | Unter der Sihl | Vor Abzweig, Bogen und letzter Querung melden zwei Schläge den Wagen R 17 jeweils zehn Meter vorher. Am Prüfstand führt die gelbe Spur um den Druckbehälter zur letzten Querung. Nach der Übergabe geht es über die Westtreppe zum Verdichter. |
 | Das zweite Buch | Vor den fünf Beratungsplätzen passen die Farben der Schilder zu den Filzstreifen. Auf dem Filz werden deine Schritte leiser. Vom Personalgang aus siehst du den Transport. Aus dem Zählraum führt die Seitentür zum Nordtor. |
 
+### Die roten Sicherungen
+
+Suche nach der Nummer 07 und der roten Grifffläche. Mit der Benutzen-Taste kannst du den Einsatz leise ziehen. Ein Treffer auf den roten Teil bricht die Sicherung heraus. Wer den Knall hört, kann den Kasten überprüfen. Der Zustand bleibt beim Laden erhalten.
+
+| Sicherung | Ausgeschalteter Lichtkreis | Was sich zusätzlich ändert |
+| --- | --- | --- |
+| Poststelle im Sendeturm | Technik | Neue Funkrufe holen die Studioreserve nicht mehr herbei. |
+| Werk II im Depot | Werkstatt | Der Hinweis führt zum Taser am oberen Prüfstand. Du kannst ihn auch direkt holen. |
+| Nordsteg im Güterhafen | Pier | Die Sicherung sitzt auf dem mitfahrenden Container. Du kannst der Patrouille über das Deck ausweichen. |
+| Pumpen im Posttunnel | Bahnpost | Die direkte Verbindung zwischen Sortierung und Pumpengang wird frei. |
+| Personal in der Bank | Register | Die Personaltür in den Zählraum öffnet sich in beide Richtungen. |
+
+Die Funkleitung bleibt getrennt, auch wenn du das Licht am normalen Schalter wieder einschaltest. Bereits alarmierte Wachen bleiben aktiv. Wer dich sieht, kann Kollegen in Rufweite warnen. Eine Streife kann eine offene Tür entdecken und die andere Seite kontrollieren. Ein zusätzlicher Fluchtweg kann so auch zur Flanke der Gegenseite werden.
+
 ## Zweite Schicht und Werkhof West
 
 [Zweite Schicht](ZWEITE-SCHICHT.md) beschreibt die sechs Einsätze im Detail. Am HB siehst du vom Zeitungskiosk aus Gleis 2. Auf dem Hoteldach kommst du am Sonnensegel vorbei zur Frühstücksterrasse. Im Rechenzentrum kannst du das Schott links und rechts umgehen. Beide Wege führen hinter die Stützen.
@@ -41,9 +57,26 @@ Auf dem Güterzug geht es zu beiden Seiten des Postsacks über gelbe Brücken we
 
 Im [Werkhof West](WERKHOF.md) kannst du die elf nummerierten Hallentore von beiden Seiten passieren. Vom HQ weist die gelbe Linie zwischen der Galerietreppe und dem mittleren Lagertor den Weg zur Materialhalle. Die sechs rot markierten Zufahrten bilden die Grenze des Verteidigungsbereichs.
 
+### Vier freiwillige Handgriffe
+
+* **Seehotel** Mehr Fokus bekommst du nach dem Fotografieren an der Espressomaschine auf der Dachterrasse, wenn du bereits Fokus verbraucht hast. Die Vorhänge bewegen sich mit deiner Annäherung und beeinflussen die Sicht der Wachen.
+* **Industriehafen** Trenne nach dem Einschalten des Kaistroms den Deckruf an der Nordseite der Ladung, bevor du die Kette löst. So entfallen die beiden Streifenrufe an Kran und Steg. Im Steuerhaus findest du bei beschädigter Rüstung Ersatzplatten in der Bordweste.
+* **Villa** Zeichne nach der Loge die Korrektur am Lesetisch vor dem Setzkasten ab. Bei Alarm entfällt die zusätzliche Wartezeit an der Presse.
+
 ## Tests im Verzeichnis fehldruck
 
 Die Skripte für die Einsatzläufe steuern die Spielfigur über die Spielsimulation. Die kürzeren Ortsproben prüfen zusätzlich gezielt vorbereitete Situationen, etwa eine blockierte Lichtschranke oder einen früheren Speicherstand.
+
+`node tests/alle-spielweisen.mjs` startet nacheinander alle 75 Kombinationen in der Reihenfolge des Einsatzplans. Mit `--liste` siehst du die einzelnen Aufrufe. Für einen Lauf wie Adlerauge kannst du `--mission=8 --stil=leise` anhängen. Die drei Spielweisen heissen `offensiv`, `leise` und `nebenweg`. Leise lässt Gegenwehr und verpflichtende Fahrzeuggefechte zu. In Stille Nacht muss dieser Weg ohne Entdeckung, Alarm und Schuss gelingen.
+
+```sh
+node tests/swiss-orientierung.mjs
+node tests/swiss-ortsleben.mjs
+node tests/nachtleitung.mjs
+node tests/spielwege.mjs
+node tests/schicht-rauten.mjs
+node tests/schicht-umwege.mjs
+```
 
 ```sh
 node tests/swiss-nebenwege54.mjs 1 2 3 4 8 9 10 11 12

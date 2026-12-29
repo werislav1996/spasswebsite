@@ -200,6 +200,12 @@ export function buildEdition(scene,id,images){
   case 'shutter':{
    const g=begin(x,lo,z)
    box(x,y,z,w,h,d,steel,6);panel(b,y,.32,red,11);panel(b,lo+.089,.17,black)
+   if(b.dynamic==='diensttor')for(const a of [-1,1]){
+    const u=x+(tunnel?a*(w/2+.08):0),v=z+(vault?a*(d/2+.08):0)
+    const winkel=tunnel?a*R:a===1?0:P
+    sign('NOTÖFFNUNG   /   07',u,1.79,v,1.35,.22,winkel,black,gold)
+    sign(tunnel?'Sicherung im Pumpenraum':'Sicherung im Personalgang',u,1.58,v,1.35,.2,winkel,paper,black)
+   }
    end()
    moving.push(s=>{
     const {dy,gone}=extraPose(s,b)

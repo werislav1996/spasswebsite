@@ -15,12 +15,12 @@ export function schaltkasten(k,id,moving){
   end()
   return g
  }
- function teil(u,y,v,w,h,d,farbe,stil=6){
+ function teil(u,y,v,w,h,d,farbe,stil=0){
   box(x+u,y,z+v,w,h,d,farbe,stil)
  }
  const schild=(text,u,y,v,w,h,fg,bg)=>sign(text,x+u,y,z+v,w,h,0,fg,bg)
  const platte=schicht(()=>{
-  teil(0,1.4,.04,1.04,1.33,.08,grau)
+  teil(0,1.4,.04,1.04,1.33,.08,grau,6)
   teil(0,1.4,.086,.95,1.23,.028,slate)
   teil(0,1.36,.114,.58,.55,.032,charcoal)
   for(const u of [-.415,.415]){
