@@ -130,12 +130,18 @@ for(const [key,x,z] of [['call',16.2,65.2],['entrance',20.7,34],['hook',28.2,27]
 function folge(s,x,z,angekommen,sprint){
  start(s,x,0,z)
  const p=s.p
+ // Nach dem Abbremsen erst den erneuten Waffenanschlag abwarten.
+ s.t+=1
  for(let i=0;i<1200&&!angekommen(p);i++){
+  s.t+=dt
   const [titel,ort]=objective(s),q=point(ort)
   const a=p.x,b=p.z
   p.yaw=face(p,q)
   locomotion(s,{z:1,sprint},dt,still)
-  assert(Math.hypot(p.x-a,p.z-b)>.0001,JSON.stringify([s.op,x,z,titel,p.x,p.z,q]))
+  assert.equal(p.sprinting,sprint)
+  const schritt=(sprint?5.82:3.45)*dt
+  assert(Math.hypot(p.x-a-schritt*Math.sin(p.yaw),p.z-b+schritt*Math.cos(p.yaw))<.0001,
+   'Wandkontakt '+JSON.stringify([s.op,x,z,titel,p.x,p.z,q]))
  }
  assert(angekommen(p),JSON.stringify([s.op,x,z,p.x,p.z,objective(s)]))
 }
