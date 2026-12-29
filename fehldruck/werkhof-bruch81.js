@@ -6,6 +6,16 @@ export function bruchbau(solids,teil){
   Object.assign(b,{kind:'sglass',damageId:'hof-glas-'+b.x+'_'+b.z,farbe:0x92c4d5})
   teile.push(b)
  }
+ // Die vier Hofleuchten, zwei Schaltkästen und Betonriegel waren
+ // schon vor dem Umbau Deckung. Alle Fahrgassen bleiben gleich breit.
+ for(const b of solids){
+  const {art,x,z}=b
+  if(art==='sperre'||art==='mast'&&Math.abs(z)<30||art==='trafo'&&x===110&&(z===9||z===-31)){
+   const feste=art==='mast'?150:art==='trafo'?260:320
+   Object.assign(b,{hofBruch:true,feste,damageId:'hof-'+art+'-'+x+'_'+z})
+   teile.push(b)
+  }
+ }
  function holz(art,id,x,z,w,d,h,feste){
   const b=teil(art,x,z,w,d,h,0,'wood')
   Object.assign(b,{kind:'hofHolz',hofHolz:true,feste,damageId:'hof-'+id})
@@ -26,11 +36,11 @@ export function bruchbau(solids,teil){
 
 // Kleine Treffer brechen zuerst die Bretter an. Für den endgültigen Bruch
 // übernimmt impact() den gemeinsamen Auswurf, lose Bolzen und Treffermarken.
-export function haeltHolz(s,b,a){
+export function haeltBauteil(s,b,a){
  const bisher=s.damage[b.damageId]?.verschleiss||0
  const kraft=a.staerke>=2||a.id==='grenade'?b.feste:
   a.staerke===1?45:Math.max(1,Math.round(a.damage??(a.id==='bar'?65:28)))
- const verschleiss=bisher+kraft
+ const verschleiss=bisher+(b.hofBruch&&a.staerke===2?125:kraft)
  if(verschleiss>=b.feste)return false
  s.damage[b.damageId]={level:0,at:s.t,from:1,verschleiss}
  return true

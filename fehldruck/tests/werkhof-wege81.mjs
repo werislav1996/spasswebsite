@@ -6,7 +6,7 @@ import {clear,dist,eyes} from '../space.js'
 import {gangStart,gangSchritt} from '../gang.js'
 import {werkhofStart,starten,hofAuftrag,hofSchritt} from '../werkhof.js'
 import {plan,platz,richtungen} from '../werkhof-wellen.js'
-import {tore,dachflanken} from '../werkhof-plan.js'
+import {tore,dachflanken,hqHoehe,hqEtagen} from '../werkhof-plan.js'
 import {routen,vorschau} from '../werkhof-wege81.js'
 
 const dt=1/30,still=()=>{}
@@ -35,7 +35,7 @@ for(const seed of [0,31,342718,4294967295])for(let n=1;n<=30;n++){
 }
 for(const [n,x,z] of [[1,-7,-95],[2,-120,-16],[2,-120,1],[3,120,18],[3,120,1],[4,-45,95]]){
  const s=neu(n)
- Object.assign(s.p,{x,z})
+ Object.assign(s.p,{x,y:0,z})
  hofSchritt(s,dt,still)
  const e=s.enemies[0]
  assert(e&&e.front===richtungen[n-1]&&dist(e,s.p)>=10,[n,x,z])
@@ -66,7 +66,9 @@ function laufen(front,weg,sperre,tuer){
  const {s,h,e}=trupp(front,weg),posten=h.versorgung.posten
  assert.equal(vorschau(s,front,weg),routen[front][weg])
  let passiert=false
- for(let i=0;i<75/dt&&h.hp===1000;i++){
+ const etagen=new Set()
+ // Zum 8.1-Anmarsch kommen jetzt drei Treppen und zwei Podestquerungen.
+ for(let i=0;i<94/dt&&h.hp===1000;i++){
   if(i===30){
    if(sperre==='alle')for(const q of Object.values(posten))q.halt=100
    else if(sperre)posten[sperre].halt=100
@@ -77,11 +79,14 @@ function laufen(front,weg,sperre,tuer){
   }
   s.t+=dt;h.zeit=s.t
   hofAuftrag(s,e,dt,still)
+  for(const y of hqEtagen)if(Math.abs(y-e.y)<1e-6)etagen.add(y)
   if(tuer)passiert||=tuer==='lager'?Math.abs(e.x-38)<.2&&e.z>4&&e.z<7:
     Math.abs(e.z-43)<.2&&Math.abs(e.x-(tuer.endsWith('links')?-59.5:-56.5))<1.5
   assert(!e.fest&&!e.escaped,[front,weg,sperre,tuer,e.x,e.z])
  }
  assert.equal(h.hp,915,[front,weg,sperre,tuer,e.etappe,e.x,e.z])
+ assert.deepEqual([...etagen],hqEtagen)
+ assert(Math.abs(e.y-hqHoehe)<1e-6)
  if(sperre==='alle')assert(Object.values(posten).some(q=>q.halt===0))
  else if(sperre)assert(e.flanke&&posten[sperre].halt===100)
  if(tuer)assert(passiert,tuer)

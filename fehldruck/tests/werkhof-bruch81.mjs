@@ -43,7 +43,7 @@ for(const b of glas){
 // Ein echter Dienstpistolenschuss vom HQ durch das südliche Fenster.
 {
  const s=neu(),events=[],emit=e=>events.push(e)
- Object.assign(s.p,{x:2,z:10,yaw:Math.PI,pitch:0})
+ Object.assign(s.p,{x:2,y:0,z:11.5,yaw:Math.PI,pitch:0})
  for(let i=0;i<45;i++)step(s,{pressed:!i,fire:!i},1/120,emit)
  assert.equal(events.filter(e=>e.name==='glass').length,1)
  assert(s.damage['hof-glas-2_13']?.level)
@@ -72,7 +72,7 @@ for(const b of holz){
  const s=neu(),v=fahrzeug('car',1),ereignisse=[],emit=e=>ereignisse.push(e)
  s.hof.wagen.push(v)
  Object.assign(v,{x:2,z:20})
- Object.assign(s.p,{x:2,z:10})
+ Object.assign(s.p,{x:2,y:0,z:11.5})
  const tick=()=>fahrdienst(s,v,.001,emit,still,still)
  tick()
  assert(v.zielt);assert.deepEqual(s.damage,{})
@@ -84,7 +84,7 @@ for(const b of holz){
 // daneben schirmt dieselbe Ladung auf der Innenseite weiterhin ab.
 {
  const s=neu(),h=s.hof
- Object.assign(s.p,{x:5.33,y:0,z:4})
+ Object.assign(s.p,{x:5.33,z:4})
  assert(startLuft(s,'ac'))
  hofEingabe(s,{alt:true},1/60,still)
  hofEingabe(s,{alt:true},1/60,still)

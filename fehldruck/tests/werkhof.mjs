@@ -11,7 +11,7 @@ import {move,path,dist,eyes,clear,stand,face} from '../space.js'
 import {werkhofStart,hofEingabe,hofSchritt,hofAuftrag,starten,rest,bestwelle} from '../werkhof.js'
 import {wellenziel} from '../werkhof-erfolg.js'
 import {plan,platz,typen,verzeichnis,fern} from '../werkhof-wellen.js'
-import {punkt,tore,routen,plaetze,aggregat} from '../werkhof-plan.js'
+import {punkt,tore,routen,plaetze,aggregat,hqHoehe,hqAufstieg,hqEtagen} from '../werkhof-plan.js'
 import {katalog,angebot,buchen,station} from '../werkhof-handel.js'
 import {startLuft,endeLuft,blick,prognose} from '../werkhof-luft.js'
 import {fahrzeug,fahrdienst,wagenTreffer} from '../werkhof-fahrzeuge.js'
@@ -24,7 +24,7 @@ const dt=1/120,stumm=()=>{},neu=(n=1,seed=31)=>{
  return s
 }
 const ort=(s,x,z,y=0)=>Object.assign(s.p,{x,y,z,ground:true,vy:0,yaw:0})
-const pult=s=>{ort(s,5.33,4);assert.equal(station(s).key,'pult')}
+const pult=s=>{ort(s,5.33,4,hqHoehe);assert.equal(station(s).key,'pult')}
 const tick=(s,zeit,i={})=>hofEingabe(s,i,zeit,stumm)
 const speicher=new Map([['nassfutter.fehldruck.v2','unberührt']])
 globalThis.localStorage={getItem:k=>speicher.get(k)??null,setItem:(k,v)=>speicher.set(k,v)}
@@ -137,7 +137,7 @@ for(const id of modelle){
  const platz=angebot(s,'rocket',1);assert(platz.alt!=='frei')
  assert(buchen(s,'rocket',1));assert.equal(s.w.slots[platz.slot].id,'rocket')
  hurt(s,4,{x:0,z:0,y:1},stumm);hofSchritt(s,dt,stumm);assert(!h.shop)
- h.zeit++;ort(s,1.9,8);assert.equal(station(s).key,'reparatur');h.shop='reparatur'
+ h.zeit++;ort(s,1.55,8,hqHoehe);assert.equal(station(s).key,'reparatur');h.shop='reparatur'
  h.geld=600;assert(!buchen(s,'reparatur'));h.hp=802
  assert(buchen(s,'reparatur'));assert.equal(h.hp,952);assert(!buchen(s,'reparatur'))
  h.zeit++;assert(buchen(s,'reparatur'));assert.equal(h.hp,1000);assert.equal(h.geld,204)
@@ -149,12 +149,14 @@ for(const id of modelle){
  h.shop='schrank';const vorher=h.geld;assert(buchen(s,'rocket'));assert.equal(h.geld,vorher)
  assert(!h.fund);h.zeit++;assert(!angebot(s,'rocket').fund)
 }
-// Verteidiger läuft bis zur Reparaturposition, einschliesslich der Kurve am Tresen.
+// Von jeder Seite durchs Haus zum Kern. Auf halber Höhe die Seite wechseln.
+const west=[[-6,7],[-6,2.3],...hqAufstieg('West'),[0,11.7],[0,10]]
+const ost=[[6,7],[6,11.7],...hqAufstieg('Ost'),[0,2.3],[0,6.2]]
 for(const [name,weg] of Object.entries({
- Nord:[[-4,-37],[-4,-15],[0,-3],[0,3],[-3.3,4],[-3.3,8],[-2,8]],
- West:[[-43,-16],[-14,-16],[-14,7],[-2,7.6]],
- Ost:[[43,20],[13,20],[13,7],[2,7.6]],
- Südwest:[[-40,32],[-40,18],[-13,18],[-13,7],[-2,7.6]]
+ Nord:[[-4,-37],[-4,-15],[0,-3],[0,2.3],...west.slice(2)],
+ West:[[-43,-16],[-14,-16],[-14,7],...west],
+ Ost:[[43,20],[13,20],[13,7],...ost],
+ Südwest:[[-40,32],[-40,18],[-13,18],[-13,7],...west]
 })){
  const s=neu(),p=ort(s,...weg[0])
  for(const q of weg.slice(1).map(punkt)){
@@ -163,6 +165,7 @@ for(const [name,weg] of Object.entries({
   }
   assert(dist(p,q)<.18,JSON.stringify([name,q,p.x,p.z]))
  }
+ nah(p.y,hqHoehe)
  assert.equal(station(s)?.key,'reparatur')
  console.log('Sprint',name,s.t.toFixed(2),'s')
 }
@@ -198,7 +201,11 @@ for(const radius of [.32,.34,.46]){
  for(const [front,wege] of Object.entries(routen))for(const weg of wege){
   for(const tor of tore[front])strecke(punkt(tor),punkt(weg[0]))
   for(let i=1;i<weg.length;i++)strecke(punkt(weg[i-1]),punkt(weg[i]))
-  for(const p of plaetze)strecke(punkt(weg.at(-1)),p)
+  const x=weg.at(-1)[0]
+  const treppe=hqAufstieg(x>0?'Ost':'West')
+  const haus=[weg.at(-1),[x,treppe[0][1]],...treppe,[0,treppe.at(-1)[1]],[0,x>0?6:10]].map(punkt)
+  for(let i=1;i<haus.length;i++)strecke(haus[i-1],haus[i])
+  for(const p of plaetze)assert(stand(s,p.x,p.y,p.z,radius))
  }
  const ring=[[-14,-16],[14,-16],[14,18],[-14,18],[-14,-16]].map(punkt)
  for(let j=1;j<ring.length;j++)strecke(ring[j-1],ring[j])
@@ -207,7 +214,12 @@ for(const radius of [.32,.34,.46]){
  const s=neu();starten(s);hofSchritt(s,dt,stumm)
  const e=s.enemies[0],h=s.hof
  assert(!clear(s,eyes(e),aggregat))
- Object.assign(e,{x:-2,z:8,yaw:Math.PI/2,auftrag:true})
+ for(const y of hqEtagen.slice(0,-1)){
+  Object.assign(e,{x:-1.55,z:8,y,yaw:Math.PI/2,auftrag:true})
+  hofAuftrag(s,e,dt,stumm)
+  assert(!e.sabotage&&h.hp===1000)
+ }
+ Object.assign(e,{x:-1.55,y:hqHoehe,z:8,yaw:Math.PI/2,auftrag:true})
  for(let i=0;i<280;i++)hofAuftrag(s,e,dt,stumm)
  assert(h.gefahr>0&&h.hp===1000)
  e.stun=s.t+1;hofAuftrag(s,e,dt,stumm);assert.equal(e.sabotage,0)
@@ -228,7 +240,7 @@ console.log('OK · Zeitgrenzen, Abbruch, Treffer, Handel, Niederlagen, Kollision
 for(const art of ['predator','ac'])for(const dach of [false,true]){
  const s=neu();pult(s);starten(s);hofSchritt(s,dt,stumm)
  const e=s.enemies[0],h=s.hof
- Object.assign(e,{x:0,y:0,z:dach?4:-10});assert(startLuft(s,art));ausrichten(h,e.x,e.z)
+ Object.assign(e,{x:0,y:0,z:dach?4:-17});assert(startLuft(s,art));ausrichten(h,e.x,e.z)
  if(art==='ac')tick(s,dt,{alt:true})
  for(let i=0;i<450;i++)tick(s,dt,{pressed:!i,fire:!i})
  assert.equal(e.hp>0,dach)
@@ -285,14 +297,14 @@ assert.equal(speicher.get('nassfutter.fehldruck.v2'),'unberührt')
 console.log('OK · 3 × 30 Wellen, Rotation bis Welle 15 ·',typen.length,'Typen')
 // Kurzer 25-mm-Stoss nahe am Einschlag und am Rand der Druckwelle,
 // danach ein schwerer Direkttreffer auf eine volle Panzerung.
-for(const [schwer,x] of [[false,1.1],[false,2.8],[true,20]]){
+for(const [schwer,x] of [[false,1.1],[false,2.8],[true,26]]){
  const s=neu(),h=s.hof
  pult(s);starten(s);hofSchritt(s,dt,stumm)
  const e=s.enemies[0],hp=e.hp,panzer=fahrzeug('tank',72)
- Object.assign(e,{x,y:0,z:-10})
+ Object.assign(e,{x,y:0,z:-17})
  assert(startLuft(s,'ac'))
  if(schwer){
-  h.wagen.push(panzer);Object.assign(panzer,{x:0,z:-10})
+  h.wagen.push(panzer);Object.assign(panzer,{x:0,z:-17})
   fahrdienst(s,panzer,.001,stumm,stumm,stumm)
   tick(s,dt,{alt:true});tick(s,dt,{alt:true})
   assert.equal(h.luft.waffe,'schwer')

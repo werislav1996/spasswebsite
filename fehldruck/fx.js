@@ -387,13 +387,14 @@ export function createFX(scene,flugmodelle){
     return a;
   }
   function lay(s,p,c,scale,st,life=5) {
-    const floor=floorAt(p.x,p.z,p.y+.1,s);if(floor<-.5)return;
+    const floor=floorAt(p.x,p.z,p.y+.1,s);if(floor<(s.hof?werkhof.tunnelboden:-.5))return;
     mark({x:p.x,y:floor+.01+random()*.005,z:p.z},c,scale,st,-R,0,life);
   }
   function scar(s,p,c,size,st,life) {
     // Nur die berührte Seite der Wand wird bedruckt.
     let best=.092,rx=-R,ry=0,off={x:0,y:1,z:0};
-    for(const b of s.op?editions[s.op].solids:solids){
+    for(const b of s.hof?werkhof.solids:s.op?editions[s.op].solids:solids){
+      if(s.hof&&(b.nurKoerper||s.damage?.[b.damageId]?.level))continue
       if((b.gate&&s.flags[b.gate])||(b.requires&&!s.flags[b.requires]))continue;
       if(Math.abs(b.x-p.x)>b.w*.5+.06||Math.abs(b.y-p.y)>b.h*.5+.06||Math.abs(b.z-p.z)>b.d*.5+.06)continue;
       for(const [axis,width] of [['x',b.w],['y',b.h],['z',b.d]]){
@@ -540,7 +541,7 @@ export function createFX(scene,flugmodelle){
       spot.wagen=wagen
     }else if(b.floor){
       const y=floorAt(p.x,p.z,p.y+.07,s);
-      if(y<0||Math.abs(y-level)>.32||Math.abs(y-p.y)>.08)return;
+      if(y<(s.hof?werkhof.tunnelboden:0)||Math.abs(y-level)>.32||Math.abs(y-p.y)>.08)return;
       // Auch der Rand der Lache muss auf derselben Ebene aufliegen.
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
         if(Math.abs(floorAt(p.x+dx*size*.46,p.z+dz*size*.46,y,s)-y)>.035)return;
@@ -861,7 +862,7 @@ export function createFX(scene,flugmodelle){
       }
       if(e.id==='s18'&&e.origin&&!options.motion){
         const p={...e.origin,y:floorAt(e.origin.x,e.origin.z,e.origin.y,s)}
-        if(e.origin.y-p.y<1.9&&p.y>-.5&&['concrete','sand','gravel','dirt','snow'].includes(ground(p,s))){
+        if(e.origin.y-p.y<1.9&&(s.hof?p.y>=werkhof.tunnelboden:p.y>-.5)&&['concrete','sand','gravel','dirt','snow'].includes(ground(p,s))){
           const side=vec(e.yaw+R)
           for(let k=0;k<(options.low?4:10);k++){
             const v=(k%2?1:-1)*(1.8+random()*2.7)
@@ -1013,7 +1014,7 @@ export function createFX(scene,flugmodelle){
       // In der Fernoptik verdeckt eine lange stehende Wolke die folgenden
       // Einschläge. Die Druckwelle und der Schaden behalten ihre Reichweite.
       const bug=e.version===4&&e.pave==='rakete'
-      const dauer=bug?.76:(s.sw?.seat==='ac'?[0,.22,.34,.58]:[0,.40,.85,2.2])[klasse]
+      const dauer=e.kaliber?({minigun:.2,spreng:.38,schwer:.72,predator:.92}[e.kaliber]||.5):bug?.76:(s.sw?.seat==='ac'?[0,.22,.34,.58]:[0,.40,.85,2.2])[klasse]
       wellen.push({p:{...e.pos},start:s.t,ball,klasse,normal,dauer})
       if(!options.motion)aufwirbeln55(s,e.pos,ball,[casings,magazines,inkDrops])
       if(klasse===3&&!low&&!options.flash){flashAt=s.t;light.position.set(e.pos.x,e.pos.y,e.pos.z)}
@@ -1201,7 +1202,7 @@ export function createFX(scene,flugmodelle){
       const boden=a.bounces>=3?angle*.6:null;
       ausgabe.zeige(a.waffe,a,a.basis||rotEinheit,a.drall,a.age,a.mass,boden,a.ladung);
       const y0=floorAt(x,z,y+.11,s);
-      if(y0>=0&&y-y0<.38)put(shadow,x,y0+.006,z,size*.55,size*1.1,1,black,-R,0,boden??angle*.6);
+      if(y0>=(s.hof?werkhof.tunnelboden:0)&&y-y0<.38)put(shadow,x,y0+.006,z,size*.55,size*1.1,1,black,-R,0,boden??angle*.6);
     }else if(kind==='radio'){
       const tilt=a.bounces?-R:angle,sn=Math.sin(tilt),cs=Math.cos(tilt),size=sizeNow;
       put(bits,x,y,z,.59*size,size,.36*size,black,tilt);
@@ -1438,7 +1439,7 @@ export function createFX(scene,flugmodelle){
       put(bits,x,y+.155,z,.16,.054,.09,steelColor,0,theta);
       put(spots,x,y+.51,z,.45,.45,1,hue,s.p.pitch,-s.p.yaw,0,5);
       const y0=floorAt(x,z,y+.08,s);
-      if(y0>=0){
+      if(y0>=(s.hof?werkhof.tunnelboden:0)){
         const r=1.25+clamp(age/2.12)*6.4;
         put(bands,x,y0+.034,z,r,r,1,hue,-R);
         put(bands,x,y0+.031,z,r*.96,r*.96,1,black,-R);

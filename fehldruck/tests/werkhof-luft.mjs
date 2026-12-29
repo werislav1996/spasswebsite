@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
 import {werkhofStart,hofEingabe,hofSchritt,hofAuftrag,starten} from '../werkhof.js'
 import {startLuft,endeLuft,blick,hofFlugwarnung,ladezeit} from '../werkhof-luft.js'
-import {kanalZ,randX,randZ} from '../werkhof-plan.js'
+import {kanalZ,randX,randZ,hqHoehe} from '../werkhof-plan.js'
 import {clear,dist,len,vec,face,angle,add} from '../space.js'
 import {getrennt} from '../handwahl.js'
 import {waffenAktion} from '../aktionen.js'
@@ -18,7 +18,7 @@ const feuer={pressed:true,fire:true},nah=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' / 
 assert.equal(ladezeit,2);assert.equal(mission,10)
 function probe(art,fps=60){
  const s=werkhofStart(newGame(),31),h=s.hof,dt=1/fps,ereignisse=[],emit=e=>ereignisse.push(e)
- Object.assign(s.p,{x:5.33,y:0,z:4})
+ Object.assign(s.p,{x:5.33,z:4})
  assert(startLuft(s,art,emit))
  const a=h.luft,tick=(i={},d=dt)=>hofEingabe(s,i,d,emit)
  function bis(t,i={}){
@@ -36,13 +36,13 @@ function probe(art,fps=60){
 // das bereits abgefeuerte Geschoss fliegt bis zum Einschlag weiter.
 for(const [art,id,kraft,radius,versatz] of [
  ['ac','gatling',96,3.6,[0,3,4]],
- ['predator','rocket',900,14,[0,11,16]]
+ ['predator','rocket',900,19,[0,11,16,21]]
 ]){
  for(const x of versatz){
   const {s,h,tick,emit,ereignisse}=probe(art)
   assert(starten(s));hofSchritt(s,.01,emit)
   const e=s.enemies[0],hp=e.hp
-  Object.assign(e,{x,y:0,z:-10})
+  Object.assign(e,{x,y:0,z:art==='ac'?-17:-10})
   tick(feuer)
   for(let j=0;j<15&&!h.ladungen.length;j++)tick()
   const [q]=h.ladungen
@@ -118,7 +118,7 @@ for(const fps of [15,30,60,144]){
 // Dach und Fahrzeugdach werden tatsächlich auf Höhe gehalten.
 for(const fahrend of [false,true]){
  const {s,h,a,tick,emit}=probe('ac')
- const b=blick(h),p={x:0,y:0,z:fahrend?-11:4}
+ const b=blick(h),p={x:0,y:0,z:fahrend?-19:4}
  if(fahrend){
   const v=fahrzeug('car',44)
   h.wagen.push(v);Object.assign(v,p);fahrdienst(s,v,.001,emit,emit,emit)
@@ -153,7 +153,7 @@ for(const fahrend of [false,true]){
  const {s,h,tick}=probe('ac')
  for(let t=0;t<240;t+=.5){
   const b=blick(h)
-  assert(clear(s,b,{x:0,y:0,z:-10}));assert(clear(s,b,{x:0,y:4.26,z:7}))
+  assert(clear(s,b,{x:0,y:0,z:-17}));assert(clear(s,b,{x:0,y:hqHoehe,z:4}))
   assert(kanalZ+3+(b.z-kanalZ-3)*32/b.y<116.88)
   assert(-randZ+(b.z+randZ)*40/b.y> -114)
   assert(randX+(Math.abs(b.x)-randX)*28/b.y<133.9)
@@ -179,10 +179,10 @@ for(const art of ['treffer','zerstoert','abpraller']){
  const {s,h,tick,emit,ereignisse}=probe('ac')
  if(art==='treffer'){
   starten(s);hofSchritt(s,.01,emit)
-  Object.assign(s.enemies[0],{x:0,y:0,z:-10})
+  Object.assign(s.enemies[0],{x:0,y:0,z:-17})
  }else{
   const v=fahrzeug('tank',44)
-  h.wagen.push(v);Object.assign(v,{x:0,z:-10});fahrdienst(s,v,.001,emit,emit,emit)
+  h.wagen.push(v);Object.assign(v,{x:0,z:-17});fahrdienst(s,v,.001,emit,emit,emit)
   if(art==='zerstoert'){tick({alt:true});tick({alt:true})}
  }
  tick(feuer)
@@ -209,7 +209,7 @@ for(const abwehr of [true,false]){
  const {s,h,a,tick,emit,ereignisse}=probe('ac')
  starten(s);hofSchritt(s,.01,emit)
  const e=s.enemies[0]
- Object.assign(e,{typ:'flak',posten:'Hof/flak',x:0,y:0,z:-10})
+ Object.assign(e,{typ:'flak',posten:'Hof/flak',x:0,y:0,z:-17})
  function pruefen(){hofAuftrag(s,e,.01,emit);return hofFlugwarnung(s)}
  assert.equal(pruefen().lock,1)
  e.stun=s.t+1;assert.equal(pruefen().lock,0);delete e.stun

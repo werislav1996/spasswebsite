@@ -32,6 +32,7 @@ uniform sampler2D sheet;
 uniform float infrarot,lampe,luftsicht;
 uniform float tick,blackout,halt,details;
 uniform vec3 weather;
+uniform vec4 hofLicht,hofMasten,hofHimmel;
 uniform vec2 circuits,staff;
 uniform vec4 fixture[${lamps.length}],searchBeam;
 varying vec3 world,norm;
@@ -226,6 +227,27 @@ void main(){
    }
   // Der Lichtkegel folgt der gerenderten Blickachse. Nur sichtbare
   // Flächen nehmen Licht an, auch wenn beide Hände eine Lampe tragen.
+  // Im Werkhof erreichen Notstrom und die vier Hofleuchten auch die
+  // Hauswände. Andere Karten setzen hofHimmel.w nicht.
+  if(hofHimmel.w>.5){
+    float nacht=hofLicht.x;
+    if(mode!=12.&&mode!=1.){
+      vec2 pol=world.z<0.?(world.x<0.?vec2(-17.9,-21.):vec2(18.1,-19.)):
+                            (world.x<0.?vec2(-17.8,24.):vec2(20.,26.));
+      float an=world.z<0.?(world.x<0.?hofMasten.x:hofMasten.y):(world.x<0.?hofMasten.z:hofMasten.w);
+      float kreis=an*(1.-smoothstep(2.,13.,length(world.xz-pol)))*(1.-smoothstep(6.9,8.,world.y));
+      float basis=1.-smoothstep(8.,17.,length(world.xz-vec2(0.,7.)));
+      float kegel=kreis+basis*.45;
+      c*=mix(vec3(1.),vec3(.32,.43,.62)+vec3(.79,.62,.37)*kegel,nacht);
+      c+=vec3(.085,.062,.034)*nacht*kegel;
+      light+=hofLicht.w;
+      if(n.y>.82 && (world.y<.4||world.y>12.)){
+        float glanz=max(0.,1.-abs(dot(n,normalize(cameraPosition-world))));
+        c+=vec3(.12,.16,.2)*hofLicht.y*glanz*glanz*(.6+.4*grain);
+        if(hofLicht.y<0.) c=mix(c,vec3(.82,.88,.94),.43*grain);
+      }
+    }
+  }
   if(lampe>.0 && d<19.){
     vec3 blick=(viewMatrix*vec4(world,1.)).xyz;
     float winkel=length(blick.xy)/max(.01,-blick.z);
@@ -239,7 +261,8 @@ void main(){
   c*=light;
   // Aus der Luft liegt der Boden jenseits der normalen Nebelgrenze.
   float fog=smoothstep(10.,82.,d);
-  if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(75.,180.,d*luftsicht));
+  if(hofHimmel.w>.5)c=mix(c,hofHimmel.rgb,smoothstep(75.-hofLicht.z*50.,180.-hofLicht.z*84.,d*luftsicht));
+  else if(weather.x==4.)c=mix(c,vec3(.906,.835,.729),smoothstep(75.,180.,d*luftsicht));
   else c=mix(c,vec3(.57,.578,.565),fog*.82);
   gl_FragColor=vec4(c,alpha);
 }`;
@@ -257,7 +280,7 @@ export function pressKit(scene) {
   const tiles=new Map(),zusatz=new WeakMap();
   const sheet=new T.CanvasTexture(canvas);
   sheet.anisotropy=4;
-  const uniforms={luftsicht:{value:1},lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
+  const uniforms={hofHimmel:{value:new T.Vector4(0,0,0,0)},hofLicht:{value:new T.Vector4()},hofMasten:{value:new T.Vector4()},luftsicht:{value:1},lampe:{value:0},infrarot:{value:0},weather:{value:new T.Vector3()},details:{value:1},staff:{value:new T.Vector2()},circuits:{value:new T.Vector2()},sheet:{value:sheet},tick:{value:0},blackout:{value:0},halt:{value:0},
      fixture:{value:lamps.map(b=>new T.Vector4(b.x,b.y,b.z,b.radius))},searchBeam:{value:new T.Vector4()}};
   const ink=new T.ShaderMaterial({vertexShader:VERTEX,fragmentShader:fragmentShader(),uniforms});
   const glaze=ink.clone();glaze.uniforms=uniforms;glaze.depthWrite=false;glaze.transparent=true;glaze.side=T.DoubleSide;glaze.forceSinglePass=true;

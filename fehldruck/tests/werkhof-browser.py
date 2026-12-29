@@ -68,12 +68,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             else:
                 click('survival')
             wait('zustand().hof?.zeit>0')
-            move(5.35,4,1.57)
+            move(5.35,4,1.57,12.26)
             if touch:
                 p.locator('#touch [data-key=use]').tap()
             else:
                 press('f')
             wait("zustand().hof.shop==='pult'")
+            if not touch:
+                click('hofRadius')
+                click('hofSchwarz')
+                assert p.evaluate('zustand().hof.radiusAus&&zustand().hof.schwarz')
             if touch:
                 p.tap('#predatorTaste')
             else:
@@ -184,6 +188,63 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             press('l');wait('document.getElementById("hofKarte80").open')
             shot('Einsatzkarte')
             click('hofKarteZu')
+            if '--wetter' in argv:
+                p.evaluate('''async()=>{
+                  const s=zustand(),h=s.hof
+                  const {plan}=await import('./werkhof-wellen.js')
+                  const {wetterlage}=await import('./werkhof-wetter82.js')
+                  const {blastDamage}=await import('./environment.js')
+                  const {nachbrand}=await import('./werkhof-brand82.js')
+                  const {startLuft}=await import('./werkhof-luft.js')
+                  const {bauen}=await import('./werkhof-basis82.js')
+                  const {buche}=await import('./werkhof-kasse.js')
+                  const {hqHoehe}=await import('./werkhof-plan.js')
+                  const g=probe.scene.getObjectByName('Werkhof · Wetter, Nachbrand und Druckwellen')
+                  h.seed=31
+                  window.szene=([n,t,x,y,z,yaw,pitch,aktion])=>{
+                    h.zeit=t;h.bis=t+25;h.welle=n;h.plan=plan(h.seed,n)
+                    Object.assign(s.p,{x,y,z,yaw,pitch,ground:true,vy:0})
+                    if(aktion==='Abwehr'){
+                      s.mode='paused'
+                      buche(h,500,'Reserve','welle')
+                      for(const [art,x] of [['draht',-3],['wache',0],['sensor',3]]){
+                        if(!bauen(s,art,{x,y:0,z:-5}))throw Error('Aufbau '+art)
+                      }
+                      s.mode='play'
+                    }
+                    if(aktion==='Brand'){
+                      blastDamage(s,{x:106.8,y:1,z:-31},probe.emit,3,3)
+                      nachbrand(s,probe.emit)
+                      if(!h.wracks?.length)throw Error('Schaltkasten intakt')
+                    }
+                    if(aktion==='IR'){
+                      s.p.y=hqHoehe;h.schwarz=true
+                      if(!startLuft(s,'ac',probe.emit))throw Error('Leitstand nicht erreichbar')
+                    }
+                    probe.render(0)
+                    return [wetterlage(h).himmel,g.count,g.instanceMatrix.count]
+                  }
+                }''')
+                for name,szene in [
+                    ('Leitstand',[1,1,-5.9,12.26,1.2,1.95,-.19]),
+                    ('HQ-Haus',[1,1,1,0,-28,-3.12,.15]),
+                    ('HQ-Treppe',[1,1,-3.25,4.26,2.25,3.14,.26]),
+                    ('Stromausfall',[8,360,1,12.26,.2,.03,-.27]),
+                    ('Gewitter',[16,90,-12,0,-9,.64,-.04]),
+                    ('Untergrund',[16,90,67,-3.2,-30,3.14,-.06]),
+                    ('Abwehr',[1,119,0,0,-10,3.14,-.17,'Abwehr']),
+                    ('Schaltbrand',[1,120,106,0,-37,2.57,-.09,'Brand']),
+                    ('IR-Schwarz',[1,121,5.4,12.26,4,0,-.08,'IR'])]:
+                    himmel,anzahl,limit=p.evaluate('args=>szene(args)',szene)
+                    assert anzahl<=limit
+                    if name=='Gewitter':
+                        assert himmel=='Gewitter' and anzahl>0
+                    if name=='Untergrund':
+                        assert anzahl==0
+                    if name=='IR-Schwarz':
+                        assert 'invert' in p.locator('#view').evaluate('el=>getComputedStyle(el).filter')
+                    shot(name)
+                raise SystemExit(0)
             if '--bau' in argv:
                 # Sicht aus dem HQ und von der Ostseite. Zusätzlich prüfen,
                 # dass die GPU-Chargen nur das getroffene Bauteil ausblenden.
@@ -202,7 +263,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                     probe.render(0)
                   }
                   window.druck=(x,z)=>{blastDamage(s,{x,y:1.4,z},probe.emit,2.1,3);probe.render(0)}
-                  ansicht(1.75,9.8,0,Math.PI)
+                  ansicht(1.75,11.4,0,Math.PI)
                 }''')
                 intakt=p.evaluate('bauten()')
                 assert intakt[0]==10
@@ -218,16 +279,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 shot('Lager-Durchbruch')
                 p.evaluate('ansicht(-54,23,5.26,1.08,-.15)')
                 shot('Spedition-Balkon')
-                p.evaluate('ansicht(-1,4,4.26,0,-.18)')
+                p.evaluate('ansicht(-1,1,12.26,0,-.33)')
                 shot('HQ-Dach')
-                print('OK · Werkhof 8.1 · Sicht, Balkon, zerstörbare Fenster und Lagertor',flush=True)
+                print('OK · Werkhof 8.2 · Sicht, Balkon, zerstörbare Fenster und Lagertor',flush=True)
                 raise SystemExit(0)
             if '--boden' in argv:
                 raise SystemExit(0)
             p.evaluate('''async()=>{
               const {startLuft,endeLuft}=await import('./werkhof-luft.js')
               const s=zustand()
-              Object.assign(s.p,{x:5.35,z:4,y:0,ground:true})
+              Object.assign(s.p,{x:5.35,z:4,y:12.26,ground:true})
               window.bild=(art,i={},n=1)=>{
                 if(art!==s.hof.luft?.art){
                   if(s.hof.luft)endeLuft(s)
@@ -383,7 +444,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         move(24.9,-6.6,-2.08,4);shot('Galerie')
         for name,x,z,yaw in [('Nord',-4,-16,0),('West',-15,-16,-1.57),('Ost',16,20,1.57),('Waschplatz',0,17,3.14)]:
             move(x,z,yaw);shot('Weg-'+name)
-        move(5.35,4,1.57)
+        move(5.35,4,1.57,12.26)
         press('h');wait("zustand().hof.phase==='welle'")
         press('f');wait("zustand().hof.shop==='pult'");click('predatorTaste')
         wait("zustand().hof.luft?.art==='predator'")
@@ -495,7 +556,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         assert p.evaluate('zustand().hof.geld')==400
         p.tap('#hofZu');p.tap('#sofort')
         wait("zustand().hof.phase==='welle'")
-        move(5.35,4,1.57);p.wait_for_timeout(350)
+        move(5.35,4,1.57,12.26);p.wait_for_timeout(350)
         taste('use');p.tap('#acTaste');wait("zustand().hof.luft?.art==='ac'")
         taste('reload');wait('!zustand().hof.luft.waerme')
         p.tap('#abwehr');wait('zustand().hof.luft.flugschutz.vorrat===7')

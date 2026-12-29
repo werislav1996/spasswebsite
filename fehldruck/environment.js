@@ -1,5 +1,5 @@
 import {werkhof} from './werkhof-plan.js'
-import {haeltHolz} from './werkhof-bruch81.js'
+import {haeltBauteil} from './werkhof-bruch81.js'
 import {kleinteil,kleinkoerper,anbruch,kippt,scharnier,bedienbar,klappKoerper,klappZeit,auswurf} from './einrichtung.js'
 import {notice} from './combat.js'
 // Ort und Zeitpunkt des Treffers gelten für Physik, Geräusche und sichtbare Schäden.
@@ -86,10 +86,10 @@ export function impact(s,hit,a,emit,cosmetic=true){
  }
  if(glasbruch(s,hit,emit))return
  const {body:b,at:pos}=hit,{mat,damageId:id}=b,kind=b.bruchgut?'shelf':b.kind,normal=normalAt(b,pos)
- if(b.hofHolz){
+ if(b.hofHolz||b.hofBruch){
   if(s.damage[id]?.level)return
-  if(haeltHolz(s,b,a)){
-   sound(emit,'wood',pos)
+  if(haeltBauteil(s,b,a)){
+   sound(emit,mat,pos)
    emit({type:'impact',id:a.id,kind,pos,mat,force:3,normal,damageId:id})
    return
   }
@@ -172,7 +172,8 @@ export function impact(s,hit,a,emit,cosmetic=true){
   }
   if(furniture||['fuellung','sdoor','shelf','schirm','screen','flask','pane','lamp'].includes(kind)||b.dive)notice(s,{x:pos.x,y:b.low,z:pos.z},s.flags['quiet_'+id]?2:b.dive?19:11,true)
   emit({type:'damage',id,kind:kind==='schirm'?'monitor':kind==='shelf'?'regal':kind,level:h.level,pos,normal})
-  const bruch=b.hofHolz?(b.art==='holztuer'?'doorKick':'furnitureBreak'):sounds[kind]
+  if(b.hofBruch)emit({type:'boom',pos,mat,normal,klasse:2,ball:.82,id:'bruch'})
+  const bruch=b.hofBruch?(mat==='metal'?'metal':'concrete'):b.hofHolz?(b.art==='holztuer'?'doorKick':'furnitureBreak'):sounds[kind]
   sound(emit,s.flags['quiet_'+id]?'latch':b.art==='luefter'?'metal':bruch,pos,kind==='waterLine'?'water':kind==='steamLine'?'steam':level)
  }else if(cosmetic)sound(emit,mat,pos)
  if(tear||cosmetic)emit({type:'impact',id:a.id,alt:!!a.alt,kind,pos,mat,force:heavy?6:3,normal,damageId:id})

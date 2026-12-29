@@ -15,10 +15,19 @@ import {resetFocus} from './fokus.js'
 export {blick}
 export {hofFlugwarnung} from './werkhof-abwehr.js'
 export const ladezeit=2
+// Eigene Ladungen für Überleben. Fluggeschwindigkeit, Verschluss und
+// Magazin stammen weiter aus der gemeinsamen Fernstation.
+export const hofLadung={
+ minigun:{kraft:96,radius:3.6,takt:.03},
+ spreng:{kraft:225,radius:10.5},
+ schwer:{kraft:1050,radius:25},
+ predator:{kraft:900,radius:19}
+}
 
 export function system(art,t){
  const ac=art==='ac'
- const a={art,kind:art,x:0,y:0,z:-10,waerme:ac,schuss:0,zoom:false,state:'fahrt',wahl:0,stoerung:0}
+ // Auch aus dem südlichen Orbit liegt die erste Marke vor dem HQ-Dach.
+ const a={art,kind:art,x:0,y:0,z:ac?-17:-10,waerme:ac,schuss:0,zoom:false,state:'fahrt',wahl:0,stoerung:0}
  if(ac){
   anlegen(a);a.pull=0;a.optik=orbit(t);a.flugschutz=schutzStart()
  }else ausrichten(a,t)
@@ -96,11 +105,16 @@ function einschlag(s,hit,q,emit){
  if(q.predator&&victim&&!fussgegner(s,victim))return 'Person geschützt'
  const src=add(at,q.v,-.13)
  if(q.radius){
-  const klein=q.id==='gatling',ball=q.radius*.47
-  sound(emit,'explode',at,{klasse:klein?1:3,ball})
-  emit({type:'boom',pos:at,klasse:klein||q.id==='gl'?2:3,ball,id:q.id})
+  const klein=q.id==='gatling',ball=q.radius*.47,kaliber=q.predator?'predator':q.waffe
+  sound(emit,'explode',at,{klasse:klein?1:3,ball,kaliber})
+  emit({type:'boom',pos:at,klasse:klein||q.id==='gl'?2:3,ball,id:q.id,kaliber,mat:body?.mat})
+  if(!klein){
+   const wellen=h.wellenbild??=[]
+   if(wellen.length>=8)wellen.shift()
+   wellen.push({ab:h.zeit,radius:q.radius,kaliber,...at})
+  }
  }else emit({type:'impact',pos:at,mat:body?.mat||'metal',force:2})
- let meldung
+ let meldung,abschuesse=0
  function bilanz(art){
   if(art)meldung=bordmeldung(meldung&&{...meldung,alter:0},art)||meldung
  }
@@ -110,6 +124,7 @@ function einschlag(s,hit,q,emit){
   if(!direkt&&(d>=q.radius||!clear(s,src,b)))continue
   const wert=direkt?q.kraft:q.kraft*(1-d/q.radius)
   injure(s,e,wert,direkt?at:b,q.id,emit,{owner:'player',hofWaffe,source:src,environment:true,explosive:!!q.radius,druck:wert,velocity:q.v})
+  if(!e.hp)abschuesse++
   bilanz('treffer')
  }
  for(const v of h.wagen){
@@ -121,10 +136,12 @@ function einschlag(s,hit,q,emit){
   }
   const vorher={hp:v.hp,motor:v.antriebsausfall,turm:v.waffenausfall}
   wagenTreffer(s,v.id,direkt?q.kraft:q.kraft*(1-d/q.radius),q.id,at,emit,null,true,hofWaffe)
+  if(!v.hp)abschuesse++
   bilanz(bordwirkung(v,vorher))
  }
  // Die aktuelle Explosion trifft noch die intakte Deckung.
  if(q.radius)blastDamage(s,src,emit,q.radius,q.id==='gatling'?1:3)
+ if(abschuesse>=2)h.serie={anzahl:abschuesse,bis:h.zeit+1.6}
  if(!meldung)return 'Einschlag'
  if(!q.predator&&h.luft?.art==='ac'){
   const alt=h.quittung,art=meldung.art
@@ -140,13 +157,11 @@ function abschuss(s,a,i,emit){
  const h=s.hof,b=blick(h),{x,y,z,yaw,pitch}=b,v=vec(yaw,pitch),ac=a.art==='ac'
  let q
  if(ac){
-  const [id,,speed,kraft,radius]=bordDaten[a.waffe]
+  const [id,,speed]=bordDaten[a.waffe],{kraft,radius}=hofLadung[a.waffe]
   q={id,speed,kraft,radius,pos:add(b,v,.93),v,rest:b.far,waffe:a.waffe,ab:h.zeit,nr:s.stats.shots+1}
-  // Nur die Werkhof-Ladung verstärken. Die Missionen teilen sich bordDaten.
-  if(a.waffe==='minigun'){q.kraft=96;q.radius=3.6}
  }else{
   const tempo=Math.max(35,a.entfernung)/3.5,pos={x,y,z}
-  q={id:'rocket',predator:true,kraft:900,radius:14,pos,ort:pos,v,art:a.schluessel?.split('/')[0]||'frei',
+  q={id:'rocket',predator:true,...hofLadung.predator,pos,ort:pos,v,art:a.schluessel?.split('/')[0]||'frei',
    ziel:a.ziel,ab:h.zeit,bis:h.zeit+5.4,ende:null,start:pos,kurs:yaw,yaw,pitch,sollYaw:yaw,sollPitch:pitch,
    tempo,speed:tempo,rest:tempo*5.4,losgelassen:!i.fire,boost:false}
   a.flug=q;a.schuss=h.zeit+ladezeit;a.frei=0
@@ -209,10 +224,27 @@ export function luftSchritt(s,i,dt,emit){
  }
  if(ac){
   ac.pull=Math.max(0,ac.pull-3.75*dt)
+  const g=ac.bord.minigun
+  // Den Rest des Schusstakts mitnehmen. Sonst würde 30 ms bei 120 Hz
+  // auf 33,3 ms, bei 144 Hz sogar auf 34,7 ms aufgerundet.
+  const rest=g.takt&&ac.abzug?Math.min(0,g.takt-dt):0
   bordUhren(ac,dt)
   bordSchwenk(s,ac,h.luft===ac?i:{})
   schutzSchritt(h,ac,i,dt,emit)
-  if(h.luft===ac&&bordAbzug(ac,{...i,zoomCycle:i.optik||i.zoomCycle},dt,emit))abschuss(s,ac,i,emit)
+  if(h.luft===ac&&bordAbzug(ac,{...i,zoomCycle:i.optik||i.zoomCycle},dt,emit)){
+   abschuss(s,ac,i,emit)
+   if(ac.waffe==='minigun'){
+    let takt=hofLadung.minigun.takt+rest
+    // Auch ein langsamer Bildtakt darf zwei reguläre Geschosse enthalten.
+    while(takt<=1e-8&&i.fire&&!g.hot){
+     g.takt=0
+     if(!bordAbzug(ac,{fire:true,aim:i.aim},0,emit))break
+     abschuss(s,ac,i,emit)
+     takt+=hofLadung.minigun.takt
+    }
+    g.takt=Math.max(0,takt)
+   }
+  }
  }
  if(h.luft?.art==='predator')predator(s,a,i,emit)
  for(let j=h.ladungen.length-1;j>=0;j--){

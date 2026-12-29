@@ -1,3 +1,4 @@
+import {hqAufstieg,hqHoehe,unterquerung} from './werkhof-haus82.js'
 // Werkhof West, Bodengruppen. Der Treffpunkt vor jeder Tür liegt
 // ausserhalb der Sperre. Die letzte Etappe liegt bereits im Gebäude.
 const nord=[[0,-3],[0,4]],west=[[-12,7],[-6,7]],ost=[[12,7],[6,7]]
@@ -42,7 +43,11 @@ export const routen={
 const lager=[[43,6],[33,6],[27,7],[19,7],...ost]
 const durchfahrt=x=>[[-50,57],[x,57],[x,47],[x,40],[-58,34],[-46,34],[-45,20],[-29,18],[-12,18],...west]
 const links=durchfahrt(-59.5),rechts=durchfahrt(-56.5)
+// Während des Stromausfalls weicht die zweite östliche Angriffsgruppe
+// an der Trafogasse in den tiefliegenden Kabelkanal aus.
+const kabelgang=[[71,-16],[71,-43.5],...unterquerung,[53,15],[32,20],[12,18],...ost]
 export function durchbruch(s,e){
+ if(e.front==='Ost'&&e.weg===2&&e.etappe===2&&s.hof.plan.spezial==='Stromausfall')return kabelgang
  if(e.front==='Ost'&&e.weg===1&&e.etappe===3&&s.damage['hof-lager']?.level===1)return lager
  if(e.front==='Süd'&&e.weg===0&&e.etappe===1){
   if(s.damage['hof-spedition-links']?.level===1)return links
@@ -76,4 +81,26 @@ export function vorschau(s,front,weg){
   if(ab)return [...folge.slice(0,etappe+1),...ab]
  }
  return folge
+}
+
+// Die Aussenrouten enden im Haus oder auf einem der vier Dächer.
+// Im Haus teilen sich die Gruppen auf die beiden Treppen auf. Der
+// Weg zum Kern beginnt erst auf dem letzten Podest, nie senkrecht
+// darunter. Das vermeidet eine Stockwerkssuche in jedem KI-Schritt.
+export function hausroute(e,weg){
+ const anschluss=[],eingang=weg.at(-1)[0]
+ const seite=e.dach?(e.front==='Nord'||e.front==='West'?-1:1):Math.sign(eingang)||(e.generation%2?-1:1)
+ const treppe=hqAufstieg(e.dach?-seite:seite).slice(e.dach?2:0)
+ const [,podest,y]=treppe[0]
+ if(!e.dach)anschluss.push([eingang,podest,y])
+ else if(e.front==='West'||e.front==='Ost'){
+  // Die äusseren Laufstege der Halle und des Lagers münden an
+  // gegenüberliegenden Seiten im 1. Stock.
+  anschluss.push([eingang,7,weg.at(-1)[2]],[seite*6,7,y],[seite*6,podest,y])
+ }
+ const z=treppe.at(-1)[1],vonNord=z<7
+ // Verteilt die Saboteure auf der Breite des Mittelgangs vor dem Kern.
+ const x=((e.platz??0)-2)*.56
+ const route=[...anschluss,...treppe,[x,z,hqHoehe],[x,vonNord?6.32:9.68,hqHoehe]]
+ return {route,treppe:anschluss.length}
 }

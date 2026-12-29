@@ -136,6 +136,30 @@ def prüfen(p, mobil, grössen):
     klick('#hofZoom81')
     assert p.locator('#hofSeiten81 button[aria-pressed=true]').count()==1
     bild('route-hq')
+    # Kauf mit echter Zeigerposition in der eingepassten Karte. Der
+    # Klick allein muss kostenlos sein, erst der zweite bestätigt den Bau.
+    klick('#hofEtagen button:last-child')
+    assert 'Dach' in p.locator('.hofPlan canvas').get_attribute('aria-label')
+    bild('dach')
+    klick('#hofEtagen button:first-child')
+    klick('#hofBauen')
+    p.select_option('#hofWerkzeug select','wache')
+    x,y=p.locator('.hofPlan canvas').evaluate('''e=>{
+      const r=e.getBoundingClientRect(),f=4*Math.min(e.clientWidth/258,e.clientHeight/220)
+      return [r.x+r.width/2,r.y+r.height/2-12*f]
+    }''')
+    if mobil:
+        p.touchscreen.tap(x,y)
+    else:
+        p.mouse.click(x,y)
+    assert p.evaluate('zustand().hof.geld')==1025
+    assert not p.locator('#hofAufstellen').is_disabled()
+    bild('bauplan')
+    klick('#hofAufstellen')
+    assert p.evaluate('zustand().hof.geld')==385
+    assert p.evaluate('zustand().hof.versorgung.bauten.map(b=>[b.art,b.x,b.y,b.z])')==[['wache',0,0,-5]]
+    assert p.locator('#hofAufstellen').is_disabled()
+    klick('#hofBauen')
     for sel in ['[data-karte=gegner]','[data-karte=mini]']:
         klick(sel)
     p.keyboard.press('Escape')
@@ -144,7 +168,7 @@ def prüfen(p, mobil, grössen):
         assert p.evaluate('''async art=>{
           const {startLuft}=await import('./werkhof-luft.js')
           const s=zustand()
-          Object.assign(s.p,{x:5.35,z:4,y:0,yaw:1.57,pitch:-.08,ground:true,vy:0})
+          Object.assign(s.p,{x:5.35,z:4,y:s.p.y,yaw:1.57,pitch:-.08,ground:true,vy:0})
           return startLuft(s,art)
         }''',art)
         warte("game.classList.contains('hofLuft')&&!hofWelle.hidden")

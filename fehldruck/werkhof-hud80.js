@@ -24,9 +24,9 @@ function buchung(g){
  const art=kill?(g.n>1?g.n+' Abschüsse':'Abschuss')+' · ':g.n>1?g.n+' × ':''
  return (g.betrag>0?'+':'−')+credits(Math.abs(g.betrag))+' · '+art+g.text
 }
-function optik(a,mobil){
+function optik(a,mobil,schwarz){
  const art=a.art==='predator'?'Predator':'AC-130'
- return art+' · '+(a.waerme?'IR':'Tag')+(mobil?'':eingabeart==='pad'?' [X]':' [R]')
+ return art+' · '+(a.waerme?(schwarz?'IR−':'IR+'):'Tag')+(mobil?'':eingabeart==='pad'?' [X]':' [R]')
 }
 function licht(h,art){
  const d=(h.systeme[art]?.schuss??0)-h.zeit
@@ -54,7 +54,7 @@ export function hofAnzeige80(state,controls,emit,wechsel){
   </div>
   <div id="hofSystem"></div>
   <div id="hofBerichte">
-   <div id="hofGefahr"></div><div id="hofBoss"></div><div id="hofLetzte"></div>
+   <div id="hofGefahr"></div><div id="hofSpezial"></div><div id="hofBoss"></div><div id="hofLetzte"></div>
    <div id="hofWellenende"></div>
    <div id="hofBuchungen" role="status"><div></div><div></div></div>
    <div id="hofTreffer"></div>
@@ -94,9 +94,10 @@ export function hofAnzeige80(state,controls,emit,wechsel){
    element.hofHpBalken.closest('.hofBasis').classList.toggle('kritisch',h.hp<.35*maxHp)
   }
   const seiten=a&&h.phase!=='welle'?'  /  '+angriffsseiten(h.plan,true):''
-  zeile('hofSystem',a?optik(a,controls.mobile())+seiten:licht(h,'predator')+'   /   '+licht(h,'ac'))
+  zeile('hofSystem',a?optik(a,controls.mobile(),h.schwarz)+seiten:licht(h,'predator')+'   /   '+licht(h,'ac'))
   zeile('hofBoss',b?b.name+' · '+Math.ceil(b.hp)+' / '+b.max:'')
   zeile('hofGefahr',l.warnung)
+  zeile('hofSpezial',!a&&h.phase!=='welle'?h.plan.spezial||'':'')
   zeile('hofLetzte',l.letzte?'Ziel'+(l.aktiv.length>1?'e':'')+' · '+l.letzte:'')
   zeile('hofAuftrag',h.aufgabe?aufgabe80(h.aufgabe):'')
   if(geld!==h.geld||sparziel!==h.sparziel){

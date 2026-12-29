@@ -1,3 +1,4 @@
+import {fahrbahnflaechen} from './werkhof-haus82.js'
 import {ladehalt,kanalZ} from './werkhof-plan.js'
 import {black,charcoal,slate,steel,light,paper,white,red,petrol} from './world-ink.js'
 
@@ -6,7 +7,8 @@ const P=Math.PI,R=P/2,gelb=0xffbf44,rost=0xa65032,blau=0x356e88,gruen=0x376656,g
 // Zwei gemeinsame Zeichenaufrufe hinter den gesperrten Zufahrten.
 export function umgebung({begin,end,box,flat}){
  const kulisse=begin()
- flat(0,-.52,0,1600,1600,0x585e58)
+ // Die beiden Treppenschächte bleiben beim Blick aus der Luft frei.
+ for(const [l,r,a,b] of fahrbahnflaechen(-800,800,-800,800))flat((l+r)/2,-.52,(a+b)/2,r-l,b-a,0x585e58)
  for(let i=-10;i<=10;i++)for(let j=-9;j<=9;j++){
   const x=36*i,z=34*j
   if(Math.abs(x)<162&&Math.abs(z)<162||j===3&&i>0)continue

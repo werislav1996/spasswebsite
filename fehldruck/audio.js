@@ -36,6 +36,7 @@ import {createPulse,intensity,vitals,pressureNotes} from './audio/puls.js'
 import {installSpecial} from './sonderklang.js'
 import {dampedKey,installArsenal} from './arsenalklang.js'
 import {handgriffe,wechselgruppe,fallklang} from './audio/handgriffe.js'
+import {wetterlage} from './werkhof-wetter82.js'
 import {hofFlugwarnung} from './werkhof-abwehr.js'
 import {flugwarnung} from './swiss-flugabwehr.js'
 import {installUmwelt} from './audio/umwelt.js'
@@ -647,6 +648,20 @@ export function createAudio() {
   }
   function play(name,pos=null,detail=null){
     if(!queue(()=>play(name,pos,detail)))return false
+    if(name==='explode'&&detail?.kaliber&&state?.hof?.luft){
+      // Gefilterter Ton am Leitstand, auch wenn das Ohr am HQ weit vom
+      // Einschlag entfernt ist. Die Minigun teilt sich einen kurzen Hall.
+      const id=detail.kaliber,klein=id==='minigun',gross=id==='schwer',rakete=id==='predator'
+      const t=ctx.currentTime
+      if(klein&&t<salveBis)return false
+      if(klein)salveBis=t+.08
+      const pan=spatial(pos,70).pan*.33
+      const rate=klein?2.35:gross?.69:rakete?.83:1.28
+      const v=sound('explode','effects',klein?.14:gross?.76:rakete?.64:.43,klein?3:8,t,rate,pan,klein?2500:5600)
+      if(gross||rakete)sound('afterShock','effects',gross?.6:.44,7,t+.12,gross?.73:.96,-pan,1800)
+      if(!klein)sound('metal1','foley',.18,4,t+.19,rate*.79,pan,3100)
+      return !!v
+    }
     if(name==='hofPlus'||name==='hofMinus'||name==='hofBonus'){
       const minus=name==='hofMinus',bonus=name==='hofBonus',t=ctx.currentTime
       sound(minus?'latch':'click','ui',bonus?.42:.24,7,t,minus?.8:1.25)
@@ -1187,7 +1202,28 @@ export function createAudio() {
     if(pulse>=0&&pulse<6)contact('reversePulse',1+pulse,.41+pulse*.82,.41)
     contact('dockBrake',7,4.9,.89)
   }
+  let salveBis=0
+  const wetterTon=new WeakMap()
   function atmosphere(s,now){
+    if(s.hof){
+      const h=s.hof,l=wetterlage(h),fern=!!h.luft
+      const draussen=!fern&&!wall(s,eyes(s.p),{x:0,y:1,z:0},25).body
+      loop('rain',l.regen*(draussen?.26:.06),.08,.41,draussen?14200:2700)
+      loop('lamp',l.ausfall?0:fern?.075:.027,-.12,.34,3100,.77)
+      const donner=wetterTon.get(h)??-1
+      if(donner>=0&&donner<.85&&l.donner>=.85){
+        sound('explode','space',.34,4,now,.49,-.42,1100)
+        sound('afterShock','space',.4,4,now+.25,.51,.33,660)
+      }
+      wetterTon.set(h,l.donner)
+      let nahe=0,pan=0
+      if(!fern)for(const b of h.wracks||[])if(!b.wasser&&h.zeit-b.ab<9){
+        const a=spatial(b,12)
+        if(a.volume>nahe){nahe=a.volume;pan=a.pan}
+      }
+      loop('furnace',nahe*.21,pan,.19,2100,.63,'hofBrand')
+      return
+    }
     if(s.sw){
       swissSound(s,running,locationSound,locationBed,loop,clips.has('swissRegie'))
       return
@@ -1540,6 +1576,14 @@ export function createAudio() {
   function waffenton(e,t,probe){
     if(probe)werkstattraum()
     if(e.type==='shot'){
+      if(e.air&&state?.hof&&ctx&&e.acWaffe!=='minigun'){
+        const t=ctx.currentTime,schwer=e.acWaffe==='schwer'
+        if(e.predator)sound('airValve','effects',.42,6,t,.81,.08)
+        else{
+          sound('chainLoad','foley',schwer?.51:.28,6,t+.07,schwer?.63:1.32,-.15)
+          if(schwer)sound('stamp','effects',.34,6,t+.12,.65,.14)
+        }
+      }
       if(e.id==='flamer'){
         if(beds.has('furnace')||!probe&&zuendung>=state?.w?.ignite)return
         zuendung=e.time??t

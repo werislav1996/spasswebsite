@@ -1,6 +1,7 @@
 // 8.0e/g · Transaktionen und reale Treffer im laufenden Werkhof.
 import assert from 'node:assert/strict'
 import {alle142} from './arsenal142-liste.mjs'
+import {hqHoehe} from '../werkhof-plan.js'
 import {newGame} from '../mission.js'
 import {werkhofStart,starten,hofSchritt,hofAuftrag,hofEingabe} from '../werkhof.js'
 import {startLuft,endeLuft,ladezeit} from '../werkhof-luft.js'
@@ -135,7 +136,7 @@ let pakete=0
  assert(!bedarfKaufen(s,'ausbau','ausbau'))
  assert.equal(h.maxHp,1300)
  const e=welle(s)
- Object.assign(e,{x:0,y:0,z:10,yaw:0,auftrag:true})
+ Object.assign(e,{x:0,y:hqHoehe,z:10,yaw:0,auftrag:true})
  for(let i=0;i<26;i++)hofAuftrag(s,e,.1,still)
  assert.equal(h.hp,1245)
 }

@@ -11,7 +11,7 @@ assert.equal(ladezeit,2)
 assert.equal(mission,10)
 const s=werkhofStart(newGame(),31),h=s.hof,still=()=>{},schuss={pressed:true,fire:true}
 const tick=(i={},dt=1/60)=>hofEingabe(s,i,dt,still)
-Object.assign(s.p,{x:5.33,y:0,z:4})
+Object.assign(s.p,{x:5.33,z:4})
 const texte=[],farben=[],punkte=[]
 const c=new Proxy({measureText:t=>({width:t.length*7}),fillText:t=>texte.push(t),
  fillRect(...p){punkte.push([this.fillStyle,...p])},
@@ -39,6 +39,7 @@ assert(!h.luft.flug&&h.ladungen.length===1&&texte.includes('PREDATOR · WEST · 
 tick({cancel:true})
 assert(!waermeVisier(s)&&startLuft(s,'ac'))
 assert(waermeVisier(s))
+s.enemies[0].z=-17
 tick();bild()
 assert(farben.includes('#ff8068')&&texte.includes('▶ MINIGUN HE'))
 assert(texte.includes('SPRENG')&&texte.includes('SCHWER'))

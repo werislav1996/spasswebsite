@@ -1,3 +1,4 @@
+import {gueltigeBasis} from './werkhof-basis82.js'
 import {türbreite} from './werkhof-plan.js'
 // Positionen in Weltkoordinaten, (dx,dz) zeigt aus dem HQ.
 export const posten={
@@ -9,7 +10,7 @@ export const ladungen={Nord:{x:-4,z:-28},Süd:{x:-45,z:33}}
 export function versorgungStart(s){
  const h=s.hof
  h.maxHp=1000
- h.versorgung={weste:false,helm:0,panzer:false,funk:false,kühler:false,posten:{},ladungen:{Nord:false,Süd:false}}
+ h.versorgung={bauten:[],weste:false,helm:0,panzer:false,funk:false,kühler:false,posten:{},ladungen:{Nord:false,Süd:false}}
  for(const [key,{dx,dz}] of Object.entries(posten))
   h.versorgung.posten[key]={halt:0,geschütz:false,schuss:0,zeit:0,pitch:-.1,yaw:Math.atan2(dx,-dz),mine:false}
 }
@@ -23,7 +24,7 @@ export function helmschutz(s,amount,src){
 }
 function inBereich(n,max){return Number.isInteger(n)&&n>=0&&n<=max}
 export function gültigeVersorgung(v,maxHp){
- if(!v||![1000,1150,1300].includes(maxHp)||!inBereich(v.helm,25))return false
+ if(!v||!gueltigeBasis(v)||![1000,1150,1300].includes(maxHp)||!inBereich(v.helm,25))return false
  if(!['weste','panzer','funk','kühler'].every(k=>typeof v[k]==='boolean'))return false
  if(!Object.keys(ladungen).every(k=>typeof v.ladungen?.[k]==='boolean'))return false
  return Object.keys(posten).every(k=>{

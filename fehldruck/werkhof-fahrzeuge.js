@@ -13,8 +13,11 @@ const spur=[[20,-105],[3,-105],[0,-104],[-2.5,-102],[-4,-98],[-4,-22],ladehalt.N
 const sued=[[-66,105],[-54,105],[-50,104],[-47,101],[-45,96],[-45,27],ladehalt.Süd,[-39,20],[-15,20]]
 const wasser=[[143,kanalZ],[63,kanalZ],[-29,kanalZ],[98,kanalZ]]
 const flug=[[-184,-25,23],[-32,-22,18],[22,-22,16],[31,20,19],[72,-53,23],[83,57,19],[-26,22,16],[-94,32,22]]
+// Für den Absetzflug nur einmal zum Schwebepunkt vor der Halle hinunter.
+// Die Kufen bleiben über Kopfhöhe. Auch am Boden kann niemand eingeklemmt werden.
+const landung=[...flug.slice(0,2),[-27,-16,10],[-27,-16,2.8],[-27,-16,10],...flug.slice(2)]
 const ps={tank:480,apc:340,heli:210,transportheli:180,car:130,bus:225,boat:140,ferry:220,van:155,snow:195,tow:200,tractor:130,truck:195}
-function kurs(v){return v.front==='Luft'?flug:v.front==='Kanal'?wasser:v.front==='Süd'?sued:spur}
+function kurs(v){return v.typ==='transportheli'?landung:v.front==='Luft'?flug:v.front==='Kanal'?wasser:v.front==='Süd'?sued:spur}
 function kontur(v){
  const {w,d,h}=fahrzeugMasse(v.kind),a=Math.abs(Math.cos(v.yaw)),b=Math.abs(Math.sin(v.yaw))
  const r=(a*w+b*d)/2,t=(b*w+a*d)/2
@@ -53,7 +56,8 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  const weg=kurs(v),[x,z,y=0]=weg[v.index],ziel={x,y,z},d=len(v,ziel),luft=v.front==='Luft'
  const land=v.front==='Nord'||v.front==='Süd'
  const fern=land&&Math.abs(v.z)>46&&dist(v,s.p)>35
- const tempo=luft?15:v.front==='Kanal'?(Math.abs(v.x)>45?12:7):(v.kind==='tank'?4.5:6)*(fern?1.55:1)
+ const transport=v.typ==='transportheli'
+ const tempo=luft?(transport&&[3,4].includes(v.index)?4.5:15):v.front==='Kanal'?(Math.abs(v.x)>45?12:7):(v.kind==='tank'?4.5:6)*(fern?1.55:1)
  // Wer über den Dachsteg läuft, blockiert die Fahrbahn darunter nicht.
  const halten=(e,abstand)=>e.y<v.box.high&&dist(v,e)<abstand&&dist(ziel,e)<dist(ziel,v)
  if(v.haltezeit>0)v.haltezeit-=dt
@@ -61,15 +65,28 @@ export function fahrdienst(s,v,dt,emit,hurt,nachruf){
  if(!luft&&halten(s.p,5.9))v.speed=0
  if(v.speed&&d>.05){
   const k=Math.min(1,v.speed*dt/d)
-  v.yaw+=clamp(angle(face(v,ziel)-v.yaw),-dt*2,dt*2)
-  v.x+=(x-v.x)*k;v.z+=(z-v.z)*k;v.y+=(y-v.y)*k
-  kontur(v)
+  const yaw=dist(v,ziel)>.05?v.yaw+clamp(angle(face(v,ziel)-v.yaw),-dt*2,dt*2):v.yaw
+  const neu={kind:v.kind,id:v.id,yaw,x:v.x+(x-v.x)*k,y:v.y+(y-v.y)*k,z:v.z+(z-v.z)*k}
+  kontur(neu)
+  // Die ausschwenkende hintere Ecke kann auch Personen neben dem
+  // Zielpunkt einklemmen. Vor der Kurve die nächste Hülle prüfen.
+  const q=neu.box
+  const kreuzt=e=>e.y<q.high&&e.x>q.left-.47&&e.x<q.right+.47&&e.z>q.back-.47&&e.z<q.front+.47
+  if(land&&(kreuzt(s.p)||s.enemies.some(e=>e.hp>0&&!e.escaped&&!e.resigned&&kreuzt(e))))v.speed=0
+  else{
+   v.x=neu.x;v.y=neu.y;v.z=neu.z;v.yaw=yaw
+   Object.assign(v.box,q)
+  }
  }else if(d<=.05){
   if(v.index<weg.length-1)v.index++
   else if(land)v.halt=true
-  else v.index=1
+  else v.index=transport?5:1
  }
- if(!v.gelandet&&['van','bus','ferry','transportheli','tow','truck'].includes(v.typ)&&
+ if(transport&&v.index===4&&!v.gelandet){
+  v.gelandet=true
+  nachruf(s,'West',emit,v)
+ }
+ if(!v.gelandet&&['van','bus','ferry','tow','truck'].includes(v.typ)&&
     (land?weg[v.index-1]===ladehalt[v.front]:v.index>=2)){
   v.gelandet=true;nachruf(s,land?v.front:'Süd',emit,land?v:null)
  }

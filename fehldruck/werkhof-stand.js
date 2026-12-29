@@ -61,7 +61,7 @@ function kasse(h){
  return ein===h.verdient&&aus===k.ausgaben
 }
 const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
- 'quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
+ 'schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
  const stand={}
@@ -75,8 +75,8 @@ function bauteile(s,stand={}){
  if(!stand||typeof stand!=='object'||Array.isArray(stand))return false
  for(const [id,n] of Object.entries(stand)){
   const b=werkhof.bruch.find(q=>q.damageId===id)
-  if(!b||!int(n,b.hofHolz?b.feste-1:0))return false
-  s.damage[id]=n?{at:s.t,level:0,from:1,verschleiss:n}:{at:s.t,level:1,from:1}
+  if(!b||!int(n,b.feste?b.feste-1:0))return false
+  s.damage[id]=n?{at:s.t,level:0,from:1,verschleiss:n}:{at:s.t,level:1,from:1,...(b.hofBruch?{geborgen:true}:{})}
  }
  return true
 }
@@ -123,7 +123,7 @@ export function auspacken(text){
   const l=q.letzterKauf,z=q.sparziel
   if(l&&(!grundpreis(l.id)||!fitsSlot(l.id,l.platz)||!validConfig(makeGun(l.id),null,l.teile)))return null
   if(z&&(!grundpreis(z.id)||!int(z.preis)||typeof z.name!=='string'||z.name.length>160))return null
-  if([q.fund,q.fundMoeglich].some(v=>v!==undefined&&typeof v!=='boolean'))return null
+  if([q.fund,q.fundMoeglich,q.schwarz,q.radiusAus].some(v=>v!==undefined&&typeof v!=='boolean'))return null
   for(const [id,n] of Object.entries(q.quittungen80||{}))if(!grundpreis(id)||grundpreis(id)!==n)return null
   Object.assign(h,auswahl(q,felder))
   h.konto={...auswahl(q.konto,['nr','ausgaben','summen']),posten:[]}

@@ -1,3 +1,4 @@
+import {schachtOffen} from './werkhof-haus82.js'
 import {installation142} from './installation142.js'
 import {holzreste53} from './schnitt53.js'
 import {trennwaende142} from './trennwand142.js'
@@ -23,6 +24,7 @@ import {karte,untergrund} from './swiss-karte.js'
 import {bewegteBauten} from './swiss-requisiten.js'
 import {fuhrparkSperre,tunnelprofil,eigeneWanne,aufFahrzeug} from './swiss-fuhrpark.js'
 export function ground(p,s){
+ if(s?.hof&&p.y<0)return schachtOffen(p.x,p.z)?'metal':'concrete'
  if(s?.hof)return p.y>.25||p.z>25&&Math.abs(p.x)<4?'metal':Math.abs(p.x)<8&&p.z>1&&p.z<13||Math.abs(p.x)>20&&Math.abs(p.z)<11?'concrete':'wet'
  if(s?.sw)return untergrund(karte(s.op),p.x,p.z,p.y||0,'belag',s)||(s.sw.n===9?'snow':'concrete')
  const belag=schichtBoden(p,s)
@@ -124,7 +126,7 @@ function strahlindex(all,movingParts){
   return treffer
  }
 }
-function collisionMap({solids,decks,ramps,rails,treppensperren=[],treppenteile=[]},kampagne=false){
+function collisionMap({solids,decks,ramps,rails,stufenkante=0,treppensperren=[],treppenteile=[]},kampagne=false){
  const floors=decks.map(([a,b,c,d,y])=>({x:(a+b)/2,y:y-.12,z:(c+d)/2,w:b-a,h:.23,d:d-c,mat:'metal',floor:true}))
  // Eine grobe Hülle pro Geländer/Treppe. Erst bei Schnitt prüfen wir die
  // einzelnen Stufen, Holme und Pfosten. Körper bleiben vor den Holmen stehen.
@@ -143,7 +145,9 @@ function collisionMap({solids,decks,ramps,rails,treppensperren=[],treppenteile=[
   const dx=xx-x,dz=zz-z,h=axis==='x',n=stufen??Math.round(Math.abs(end-start)*5.6),parts=[]
   for(let j=0;j<n;j++){
    const t=(j+.5)/n,y=start+(end-start)*t
-   parts.push(box(x+dx*(h?t:.5),y-.09,z+dz*(h?.5:t),h?dx/n:dx,.19,h?dz:dz/n))
+   // Im Werkhof ragen die Stufenkanten wie im Bild 7 mm über. Ein
+   // senkrechter Schuss in die Fuge trifft dadurch die obere Stufe.
+   parts.push(box(x+dx*(h?t:.5),y-.09,z+dz*(h?.5:t),h?dx/n+stufenkante:dx,.19,h?dz:dz/n+stufenkante))
    for(const side of [0,1]){
     const cx=x+dx*(h?t:side),cz=z+dz*(h?side:t),w=h?dx/n:.079,d=h?.079:dz/n
     barriers.push({x:cx,y:y+.48,z:cz,w,h:1.16,d,sicherung:true})
@@ -283,7 +287,7 @@ export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
   const dx=x-deckung.x,dz=z-deckung.z,c=Math.cos(deckung.yaw),sn=Math.sin(deckung.yaw)
   if(Math.abs(dx*c+dz*sn)<(deckung.breit142?1.06:.58)+r&&Math.abs(dx*sn-dz*c)<.045+r)return false
  }
- if(f<0||f>y+.39)return false
+ if(f<(s.hof?werkhof.tunnelboden:0)||f>y+.39)return false
  for(const base of grid.get(Math.floor(x/4)+Math.floor(z/4)*1048576)||empty){
   const b=obstacle(s,base)
   // Die Unterkante einer Decke sperrt den Kopf. Ein Podest auf
@@ -472,7 +476,8 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
    if(d<limit){limit=d;body={...bar,high:p.y+d*v.y+.04}}
   }
  }
- if(v.y<0&&-p.y/v.y<limit){
+ // Die Werkhof-Unterführung hat eigene Stufen, Boden und Decke.
+ if(v.y<0&&-p.y/v.y<limit&&!(s.hof&&(p.y<0||schachtOffen(p.x-p.y*v.x/v.y,p.z-p.y*v.z/v.y)))){
   limit=-p.y/v.y
   const material=s.op||s.hof?ground({x:p.x+v.x*limit,y:0,z:p.z+v.z*limit},s):p.z+v.z*limit>66?'wet':'concrete'
   // Die weiche Trefferfläche nutzt dieselbe Faserdekale wie die Papierrollen.

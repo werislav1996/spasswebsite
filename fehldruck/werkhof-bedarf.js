@@ -88,7 +88,7 @@ function sortiment(s,art,seite){
  }
  if(art==='abwehr'&&q){
   const fehlt=60-q.schuss,halt=Math.floor(q.halt)
-  text='Sperre '+halt+' / 120 · Geschütz '+q.schuss+' / 60'
+  text='Bauen auf der Karte · Sperre '+halt+' / 120 · Geschütz '+q.schuss+' / 60'
   artikel('sperre',halt?'Sperre reparieren':'Barrikade',Math.ceil((120-q.halt)*1.5),'+'+(120-halt)+' Halt',
    'Stoppt Fusstrupps an der Tür. Für einen Angreifer hält die Sperre fünf Sekunden. Du kannst passieren.',
    q.halt===120&&'Sperre intakt',()=>()=>{q.halt=120},true)
@@ -99,6 +99,8 @@ function sortiment(s,art,seite){
  }
  if(art==='ausbau'){
   text='Funkaggregat · '+h.hp+' / '+h.maxHp+' HQ'
+  artikel('wartung','Reparaturautomat',720,'+60 HQ pro Welle','Stellt zu Beginn jeder neuen Baupause bis zu 60 Punkte am HQ-Kern wieder her.',
+   v.wartung!==undefined&&'Installiert',()=>()=>{v.wartung=h.fertig},true)
   artikel('gehäuse','Verstärktes Gehäuse',620,'−30 Schaden','Senkt den Schaden pro gegnerischer Sabotage von 85 auf 55.',
    v.panzer&&'Installiert',()=>()=>{v.panzer=true},true)
   artikel('ausbau','Zusatzrahmen',500,'+150 HQ','Verstärkt das Aggregat um 150 Punkte und erhöht sein Maximum. Zwei Ausbaustufen bis 1’300 HQ.',

@@ -18,7 +18,7 @@
   <div id="actions">
    <button id="swissman" class="einstieg red"><span>Kampagne · SWISSMAN</span><b>↗</b><small id="alpenStand"></small></button>
    <button id="sonder" class="einstieg"><span>Sondermissionen</span><b>↗</b><small id="sonderStand"></small></button>
-   <button id="survival" class="einstieg"><span>Überleben</span><b>Einsatz starten →</b><small>Werkhof West · Verteidige das HQ. Die erste Welle kommt aus Norden.</small><small id="bestwelle"></small></button>
+   <button id="survival" class="einstieg"><span>Überleben</span><b>Einsatz starten →</b><small>Werkhof West · Verteidige den Kern auf dem HQ-Dach. Die erste Welle kommt aus Norden.</small><small id="bestwelle"></small></button>
    <div class="pair hofLinks">
     <button id="hofOptionen" aria-haspopup="dialog">Einsatzplan · Rekorde</button>
     <button id="hofFortsetzen" hidden></button>
@@ -369,7 +369,7 @@
  <button id="creditsHome">Zum Hauptmenü →</button><div class="pair"><button id="again" class="red">Noch einmal</button><a href="../index.html#spiele">Zur Spielbibliothek</a></div></div>
 </div>
 <dialog class="dialog" id="hofPlan80" aria-labelledby="hofPlanTitel">
- <small>Überleben · Werkhof West &nbsp; / &nbsp; 8.1</small>
+ <small>Überleben · Werkhof West &nbsp; / &nbsp; 8.2</small>
  <div class="row"><h2 id="hofPlanTitel">Einsatzplan</h2><button id="hofPlanZu">Zurück</button></div>
  <div class="pair" id="hofStufen" role="group" aria-label="Schwierigkeitsgrad">
   <button data-stufe="easy" aria-pressed="false">Leicht</button>
@@ -394,7 +394,11 @@
  <small id="hofZeit"></small>
  <div id="sortiment" hidden></div>
  <div id="hofBedarf" hidden></div>
- <div id="luftwahl"><button id="predatorTaste"></button><button id="acTaste"></button></div>
+ <div id="luftwahl"><button id="predatorTaste"></button><button id="acTaste"></button>
+  <div class="optik82"><label><input type="checkbox" id="hofSchwarz"> Wärmequellen schwarz</label>
+  <label><input type="checkbox" id="hofRadius" checked> Wirkungsradius anzeigen</label></div>
+  <small>R wechselt zwischen Tag- und Wärmebild. B wechselt Kaliber oder Drohne.</small>
+ </div>
  <button id="hofReparatur"></button><strong id="quittung" role="status"></strong>
 </dialog>
 <dialog id="funk" aria-labelledby="funkruf">

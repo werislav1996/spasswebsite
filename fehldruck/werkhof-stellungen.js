@@ -1,3 +1,4 @@
+import {module82} from './werkhof-basis82.js'
 import {blastDamage} from './environment.js'
 import {posten,ladungen} from './werkhof-schutz.js'
 import {active,injure} from './combat.js'
@@ -16,7 +17,17 @@ function meldung(h,text){
 // Einziehbare Sperre im Türrahmen. Eigene Leute passieren, feindliche
 // Fusstrupps müssen sie erst durchbrechen. Der Dachweg bleibt offen.
 export function barriere(s,e,dt,emit){
- if(e.y>.4||!s.hof.versorgung)return false
+ const v=s.hof.versorgung
+ if(!v)return false
+ e.draht82=1
+ if(v.bauten?.length)for(const b of v.bauten){
+  if(b.art!=='draht'||!b.rest||Math.abs(b.y-e.y)>.5||dist(b,e)>module82.draht.radius||
+    !clear(s,{x:b.x,y:b.y+.4,z:b.z},mitte(e)))continue
+  e.draht82=.4;b.rest=Math.max(0,b.rest-dt)
+  if(!b.rest){sound(emit,'metal',b);meldung(s.hof,'Stacheldraht durchbrochen')}
+  break
+ }
+ if(e.y>.4)return false
  for(const [seite,p] of türen){
   const q=s.hof.versorgung.posten[seite]
   if(!q.halt)continue
@@ -37,20 +48,37 @@ export function barriere(s,e,dt,emit){
 }
 
 function wache(s,p,q,seite,emit){
- const pos=vor(p,.45,2.58)
- let ziel,abstand=22
+ const mobil=q.art==='wache'
+ const pos=mobil?{x:q.x,y:q.y+1.18,z:q.z}:vor(p,.45,2.58)
+ let ziel,abstand=mobil?module82.wache.radius:22
  for(const e of s.enemies){
-  if(!active(s,e)||(e.x-pos.x)*p.dx+(e.z-pos.z)*p.dz<=0)continue
+  if(!active(s,e)||!mobil&&(e.x-pos.x)*p.dx+(e.z-pos.z)*p.dz<=0)continue
   const d=dist(pos,e)
-  if(d<abstand&&frei(s,pos,mitte(e))){ziel=e;abstand=d}
+  if(d<abstand&&(!mobil||Math.hypot(d,e.y-q.y)<=module82.wache.radius)&&frei(s,pos,mitte(e))){ziel=e;abstand=d}
  }
  // Auch erfolglose Suchen drosseln, besonders bei drei aktiven Türen.
  if(!ziel){q.zeit=.16;return}
  const end=mitte(ziel)
- q.zeit=.32;q.yaw=face(pos,end);q.pitch=Math.atan2(end.y-pos.y,abstand);q.schuss--
+ q.zeit=.32;q.yaw=face(pos,end);q.pitch=Math.atan2(end.y-pos.y,abstand)
+ if(mobil)q.rest--
+ else q.schuss--
  emit({type:'hostile',id:'steinwaechter',pos,end,time:s.t})
  injure(s,ziel,30,end,'steinwaechter',emit,{owner:'player',source:pos,direct:true,hofWaffe:'steinwaechter'})
- if(!q.schuss)meldung(s.hof,'Steinwächter '+seite+' leer')
+ if(!(mobil?q.rest:q.schuss))meldung(s.hof,mobil?'Dreibein-MG leer':'Steinwächter '+seite+' leer')
+}
+
+function blitz(s,b,emit){
+ const pos={x:b.x,y:b.y+.85,z:b.z}
+ let anzahl=0
+ for(const e of s.enemies){
+  if(!active(s,e)||Math.abs(e.y-b.y)>1.4||dist(e,b)>module82.sensor.radius||!frei(s,pos,mitte(e)))continue
+  e.stun=Math.max(e.stun,s.t+(e.kind==='boss'?.4:1.5));e.sabotage=e.wind=0
+  anzahl++
+ }
+ if(!anzahl){b.zeit=.16;return}
+ b.rest--;b.zeit=5
+ emit({type:'flash',pos,mark:true});sound(emit,'scopeWarn',pos,'rifle')
+ meldung(s.hof,'Blitzsensor · '+anzahl+' geblendet · '+(b.x<0?'West':'Ost')+' / '+Math.round(b.y)+' m')
 }
 
 function mine(s,p,q,seite,emit){
@@ -95,7 +123,21 @@ export function versorgungSchritt(s,dt,emit){
   if(alarm)h.warnBis=a.stoerung
   if(h.luft===a)h.stoerung=a.stoerung
  }
+ if(h.phase==='pause'&&v.wartung!==undefined&&v.wartung<h.fertig){
+  v.wartung=h.fertig
+  const plus=Math.min(h.maxHp-h.hp,60)
+  if(plus>0){
+   h.hp+=plus;meldung(h,'Reparaturautomat · HQ +'+plus)
+   sound(emit,'latch')
+  }
+ }
  if(h.phase!=='welle')return
+ if(v.bauten?.length)for(const b of v.bauten){
+  b.zeit=Math.max(0,b.zeit-dt)
+  if(!b.rest||b.zeit)continue
+  if(b.art==='sensor')blitz(s,b,emit)
+  if(b.art==='wache')wache(s,b,b,null,emit)
+ }
  for(const [seite,p] of türen){
   const q=v.posten[seite]
   if(q.mine)mine(s,p,q,seite,emit)

@@ -7,8 +7,9 @@ import {observe} from './dienst-trupp.js'
 import {gehfaehig,haende} from './impact-pose.js'
 import {stand,clear,eyes,dist,angle,face,move,path,clamp,sound,smokeFree} from './space.js'
 import {resetTrigger} from './weapons.js'
-import {aggregat,plaetze,tore,punkt,routen,dachrouten,dachflanken,aussenposten,ausserhalbHof} from './werkhof-plan.js'
-import {durchbruch,umgehen} from './werkhof-wege81.js'
+import {hqHoehe,aggregat,plaetze,tore,punkt,routen,dachrouten,dachflanken,aussenposten,ausserhalbHof} from './werkhof-plan.js'
+import {nachbrand} from './werkhof-brand82.js'
+import {hausroute,durchbruch,umgehen} from './werkhof-wege81.js'
 import {plan,platz,fern,verzeichnis} from './werkhof-wellen.js'
 import {fahrdienst,fahrzeug,ausstiege} from './werkhof-fahrzeuge.js'
 import {luftSchritt,endeLuft,blick} from './werkhof-luft.js'
@@ -27,7 +28,7 @@ function merken(n){
  try{localStorage.setItem(rekord,String(n))}catch{}
 }
 export function werkhofStart(s,seed=Math.floor(Math.random()*4294967296),optionen={}){
- Object.assign(s.p,{x:-4.98,y:0,z:4.1,yaw:-1.57,pitch:-.06,armor:30})
+ Object.assign(s.p,{x:-5.18,y:hqHoehe,z:2.32,yaw:-1.57,pitch:-.06,armor:30})
  Object.assign(s,{enemies:[],items:{},difficulty:'normal',flags:{},rules:[]})
  s.difficulty=Object.hasOwn(stufen,optionen.stufe)?optionen.stufe:'normal'
  s.hof={seed,maxHp:1000,stufe:s.difficulty,modus:{tempo:!!optionen.tempo,ohneHeilung:!!optionen.ohneHeilung},
@@ -57,7 +58,7 @@ function nachruf(s,front,emit,wagen=null){
   h.naechste=Math.min(h.naechste,ruf.ab)
  }
  h.nach.push(ruf)
- h.meldung='Nachschub · '+front;h.warnBis=h.zeit+3
+ h.meldung=wagen?.typ==='transportheli'?'Luftlandung · Werkhalle':'Nachschub · '+front;h.warnBis=h.zeit+3
  sound(emit,'radio')
 }
 function imBild(s,k,p){
@@ -81,6 +82,7 @@ function verdeckt(s,q){
  return true
 }
 function folge(e){
+ if(e.haus)return e.haus.route
  if(e.dach)return (e.aussen?aussenposten:e.flankendach?dachflanken:dachrouten)[e.front]
  return e.umweg||routen[e.front][e.weg]
 }
@@ -90,17 +92,17 @@ function figur(s,auftrag,q,front,etappe=0){
  const e=enemies([[[q.x,q.y,q.z,kind]]])[0]
  const alt=s.enemies.find(o=>o.abgerechnet&&s.t-o.aus>3)
  const index=alt?.id??s.enemies.length
- // Die Saboteure bleiben auf dem Weg zum Aggregat. Ein Teil der
- // Begleitsicherung verfolgt Spieler oberhalb des Innenhofs über die Stege.
- const dach=!auftrag.sabotage&&(fern(id)||s.p.y>=4&&index%2===0)
- const aussen=!!(dach&&aussenposten[front]&&dist(s.p,punkt(aussenposten[front].at(-1)))<33)
- const flankendach=!!(dach&&!aussen&&dachflanken[front]&&
+ // Die Sicherung kann erhöhte Ziele über die Stege verfolgen. Im
+ // Gewitter nutzt auch ein Teil der Saboteure den seitlichen Einstieg.
+ const dach=auftrag.steg||!auftrag.sabotage&&(fern(id)||s.p.y>=4&&index%3===0)
+ const aussen=!!(dach&&!auftrag.steg&&aussenposten[front]&&dist(s.p,punkt(aussenposten[front].at(-1)))<33)
+ const flankendach=!!(dach&&!auftrag.steg&&!aussen&&dachflanken[front]&&
   (dist(s.p,punkt(dachflanken[front].at(-1)))<30||fern(id)&&auftrag.weg>=2))
  const ziel=punkt(folge({dach,aussen,flankendach,front,weg:auftrag.weg})[etappe])
  const rang={advance:{name:'Vorhut',advance:true},elite:{name:'Werkselite'},villa:{name:'Hausschutz'},leader:{name:'Wachleitung',leader:true},kommandant:{name:'Kommandant',leader:true}}[id]
  const job=feldposten[profil]
  Object.assign(e,{id:index,slot:index,generation:++h.version,posten:'Hof/'+id,typ:id,profil,rang,front,
-  antritt:s.t,dach,aussen,flankendach,weg:auftrag.weg,etappe,platz:auftrag.platz,auftrag:auftrag.sabotage,
+  antritt:s.t,sturm:auftrag.sturm,dach,aussen,flankendach,weg:auftrag.weg,etappe,platz:auftrag.platz,auftrag:auftrag.sabotage,
   yaw:face(q,ziel),state:'combat',goal:ziel,letzterOrt:q,probe:s.t+3,
   ammo:job?.ammo||0,visor:id==='leader'?2:0,vest:rang?.leader?46:rang?23:0})
  if(id==='watch')e.hp=65
@@ -171,16 +173,17 @@ function angriff(s,e,dt,emit){
   else {e.walk=0;h.warnBis=h.zeit+.3;h.meldung='Funkruf · '+e.front;return true}
  }
  if(barriere(s,e,dt,emit))return true
- // Das Gehäuse selbst ist das erste Hindernis. Bereits der Tresen zwischen
- // Blick und Ziel unterbricht den gesamten Sabotagevorgang.
- if(e.auftrag&&dist(e,aggregat)<=2.33&&e.y<.35&&clear(s,eyes(e),aggregat,1.27)){
+ // Der Funkkern ist nur direkt auf der Plattform angreifbar. Sobald
+ // der Blick auf das Gehäuse abreisst, beginnt der Versuch von vorn.
+ if(e.auftrag&&dist(e,aggregat)<=2.33&&Math.abs(e.y-hqHoehe)<.35&&clear(s,eyes(e),aggregat,1.27)){
   e.walk=e.wind=0;e.visible=false
   const diff=angle(face(e,aggregat)-e.yaw)
   e.yaw+=clamp(diff,-dt*4,dt*4)
   if(Math.abs(diff)>.25){e.sabotage=0;return true}
   e.sabotage=(e.sabotage||0)+dt
   h.drohung=e.front;h.gefahr=h.zeit+.22;e.raise=s.t
-  if(e.sabotage>=2.5){
+  const dauer=h.stufe==='easy'?3.25:h.stufe==='hard'?2:2.5
+  if(e.sabotage+1e-8>=dauer){
    h.schadenWert=Math.min(h.hp,sabotageSchaden(h));h.hp-=h.schadenWert;e.sabotage=0;h.schaden=h.zeit+1.5
    sound(emit,'metal',aggregat);emit({type:'impact',pos:aggregat,mat:'metal',force:9})
   }
@@ -206,12 +209,12 @@ function angriff(s,e,dt,emit){
  e.visible=false;e.state='combat';e.wind=0;e.burstLeft=0
  let wege=folge(e)
  let ziel=wege[e.etappe]&&punkt(wege[e.etappe])
- if(ziel&&dist(e,ziel)<1.1&&Math.abs(e.y-ziel.y)<.5){
+ if(ziel&&dist(e,ziel)<(e.haus?.32:1.1)&&Math.abs(e.y-ziel.y)<.5){
   // Nur am Abzweig entscheiden. Keine neue Wegsuche pro Bild und kein
   // Pendeln zwischen zwei Türsperren, die sich im Kampf laufend ändern.
   let neu
-  if(!e.dach){
-   if(e.etappe===wege.length-2&&!e.flanke){
+  if(!e.haus&&!e.dach){
+   if(e.etappe===wege.length-2&&!e.flanke&&!e.sturm){
     neu=umgehen(s,e,wege)
     if(neu)e.flanke=true
    }else if(!e.umweg)neu=durchbruch(s,e)
@@ -222,13 +225,13 @@ function angriff(s,e,dt,emit){
  }
  // Nach dem Aufstieg kurz die Stellung sichern. Ohne Sichtkontakt auf
  // einen Spieler am Boden denselben Aufstieg in Gegenrichtung nehmen.
- if(!ziel&&e.dach&&(p.y<3.5||(e.aussen||e.flankendach)&&dist(e,p)>35)){
+ if(!ziel&&e.dach&&!e.auftrag&&(p.y<3.5||(e.aussen||e.flankendach)&&dist(e,p)>35)){
   e.abstieg??=s.t+(fern(e.typ)?6:1)
   if(s.t<e.abstieg){e.walk=0;return true}
   const rueck=wege.findLast(a=>a.length===2)
   if(e.y>.05)ziel=punkt(rueck)
   else {
-   e.dach=false;e.etappe=routen[e.front][e.weg].length;e.neu=0
+   e.dach=false;e.etappe=routen[e.front][e.weg].length-2;e.neu=0
    // Nach dem Abstieg vom Aussenposten erst in die freie Quergasse
    // zurückkehren. Von dort setzt die Sicherung den normalen Weg fort.
    if(e.aussen){e.weg=e.front==='West'?0:1;e.etappe=2;e.aussen=false}
@@ -239,6 +242,24 @@ function angriff(s,e,dt,emit){
    if(ziel)ziel=punkt(ziel)
   }
  }
+ if(!ziel&&!e.haus&&!e.aussen&&!e.flankendach){
+  // Erst den Steg sichern. Bleibt das Dach ohne Sichtkontakt,
+  // geht die Sicherung der Vorhut bis zum obersten Podest nach.
+  if(e.dach&&fern(e.typ)){
+   e.ausblick??=s.t+4
+   if(s.t<e.ausblick){e.walk=0;return true}
+  }
+  e.haus=hausroute(e,folge(e));e.dach=false;e.etappe=0;e.route=[];e.neu=0
+  ziel=punkt(e.haus.route[0]);e.probe=s.t+3
+  if(e.auftrag&&!(h.warnBis>h.zeit)&&!(h.hauswarnung>h.zeit)){
+   h.meldung=e.y>3?'Saboteur auf der Brücke':'Saboteur im Erdgeschoss'
+   h.warnBis=h.zeit+2;h.hauswarnung=h.zeit+6
+   sound(emit,'radio')
+  }
+ }
+ // Hat die Sicherung den Verteidiger verloren, übernimmt sie am Ziel
+ // selbst die Sabotage. Kein Warten über dem Spieler im Stock darunter.
+ if(!ziel&&e.haus&&!e.auftrag)e.auftrag=true
  if(!ziel)ziel=e.auftrag?plaetze[e.platz]:p
  const abstand=dist(e,ziel)
  // Der Rand eines Sammelplatzes kann noch knapp ausserhalb der
@@ -247,7 +268,7 @@ function angriff(s,e,dt,emit){
  if(s.t>=e.probe){
   if(dist(e,e.letzterOrt)<.72){
    e.fest=(e.fest||0)+1;e.route=[];e.neu=0
-   if(e.fest>=2){
+   if(e.fest>=2&&!e.haus){
     e.dach=e.aussen=e.flankendach=e.flanke=false;delete e.umweg
     e.weg=(e.weg+1)%routen[e.front].length
     const neu=routen[e.front][e.weg]
@@ -266,7 +287,10 @@ function angriff(s,e,dt,emit){
  }
  if(!e.neu||s.t>e.neu||!e.route.length&&e.blockiert>.17){
   e.neu=s.t+(ziel===p?1.1:4)
-  e.route=path(s,e,ziel,Math.abs(ziel.y-e.y)>.5?3400:930,e.kind==='boss'?.46:.34)
+  // Zwischen den Podesten ist der gerade Weg frei. Das Meter-Raster
+  // schneidet dort sonst die Innenecken der schmalen Treppenschächte.
+  const gerade=e.haus&&e.etappe>e.haus.treppe&&!e.fest
+  e.route=gerade?[]:path(s,e,ziel,Math.abs(ziel.y-e.y)>.5?3400:930,e.kind==='boss'?.46:.34)
   e.blockiert=0
  }
  while(e.route.length&&dist(e,e.route[0])<.25)e.route.shift()
@@ -279,7 +303,16 @@ function angriff(s,e,dt,emit){
  const stiege=Math.abs(ziel.y-e.y)>.05||e.gang?.stiege>0
  const zumHof=dist(e,aggregat),anmarsch=!stiege&&zumHof>46&&dist(e,p)>35
  const eilgang=zumHof>64?7.65:5.1
- const u=Math.max(0,Math.cos(d)),tempo=(anmarsch?eilgang:e.kind==='melee'?4.3:e.shield?1.95:e.typ==='nahschutz'?3.65:2.55+Math.min(.54,h.welle*.035))*u
+ const gang=anmarsch?eilgang:e.kind==='melee'?4.3:e.shield?1.95:e.typ==='nahschutz'?3.65:2.55+Math.min(.54,h.welle*.035)
+ // Auf den schmalen Podesten und Stegen den Richtungswechsel auslaufen,
+ // damit der Stützfuss beim Drehen mit dem Körper Schritt hält.
+ const eng=e.haus||stiege||e.dach&&e.y>0
+ let tempo=(eng?Math.min(2.45,gang):gang)*Math.max(0,Math.cos(d))*(e.draht82??1)
+ // Beim Abbiegen kann der freie Fuss noch in der Luft sein. Während
+ // dieser wenigen Takte den verbliebenen Standfuss nicht überstrecken.
+ if(eng&&e.gang&&dt>0)for(const f of e.gang.fuesse){
+  if(f.boden)tempo=Math.min(tempo,Math.max(.35,(.64-dist(e,f))/dt))
+ }
  const x=e.x,z=e.z
  move(s,e,Math.sin(a)*tempo*dt,-Math.cos(a)*tempo*dt,e.kind==='boss'?.46:.32)
  e.walk=Math.hypot(e.x-x,e.z-z)/dt
@@ -314,6 +347,7 @@ export function hofEingabe(s,i,dt,emit){
 }
 export function hofSchritt(s,dt,emit){
  const h=s.hof
+ nachbrand(s,emit)
  if(h.fundMoeglich&&!h.fund&&h.geld<1450&&!s.w.slots.some(g=>['rocket','quad','sechser','gl','gm94','piat'].includes(g?.id)&&(g.mag||g.reserve)))h.fund=true
  if(h.shop&&(s.p.hurt>h.eintritt||station(s)?.key!==h.shop))h.shop=null
  if(h.hp<=0||s.p.hp<=0){

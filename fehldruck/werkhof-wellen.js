@@ -60,6 +60,22 @@ function angriff(seed,n){
  }
  return auswahl.slice(0,anzahl)
 }
+// Die Spezialzüge tauschen reguläre Plätze aus. Die ersten vier Fronten,
+// das Limit gleichzeitig aktiver Gegner und die Gesamtzahl bleiben erhalten.
+const sonderlagen={
+ 5:['Türsturm','Schilde gehen voran. Sichere die Eingänge.',['shield','breach']],
+ 7:['Kreuzfeuer','Beobachter auf den Dächern zuerst ausschalten.',['ausguck','sniper']],
+ 8:['Stromausfall','Nahkämpfer kommen im Dunkeln. Sichere beide Treppen.',['melee','breach']],
+ 10:['Belagerung','Der Korrektor kommt mit einer schweren Eskorte.',['boss','heavy']],
+ 12:['Panzerkeil','Erst die Panzerzufahrt sichern, dann die Begleitung.',['tank','advance']],
+ 14:['Luftlandung','Transportheli vor dem Absetzen nördlich der Halle stoppen.',['transportheli','grenadier']],
+ 16:['Gewitterfront','Schnelle Trupps wechseln über die Brücken ins Haus.',['nahschutz','hunter']]
+}
+function sonderlage(n){
+ if(n<10)return sonderlagen[n]
+ const ende=n%10
+ return sonderlagen[ende===8||ende===7||ende===5?ende:10+ende]
+}
 export function plan(seed,n){
  const pflicht=typen.filter(id=>{
   const [ab,alle]=verzeichnis[id]
@@ -67,11 +83,20 @@ export function plan(seed,n){
  })
  if(n%5===0)pflicht.push('shield',n>=10?'heavy':'breach')
  if(n%10===0)pflicht.push(n>=20?'tank':'escort','riegel')
+ const [spezial='',hinweis='',spitze=[]]=sonderlage(n)||[]
+ // Die erste Paarung zeigt den Charakter des Angriffs. Im Kreuzfeuer
+ // stehen die zwei Beobachter auf verschiedenen Fronten.
+ for(const id of spitze){
+  const k=pflicht.indexOf(id)
+  if(k>=0)pflicht.splice(k,1)
+ }
+ if(spezial==='Kreuzfeuer')pflicht.splice(1,0,spitze[1])
+ pflicht.unshift(...(spezial==='Kreuzfeuer'?spitze.slice(0,1):spitze))
  const menge=6+2*(n-1),fronten=angriff(seed,n),haupt=richtungen.indexOf(fronten[0])
  const normal=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]<=75&&!fern(id)&&id!=='radio')
  const schwer=typen.filter(id=>verzeichnis[id][0]<=n&&verzeichnis[id][2]===150&&!fern(id))
  const budget=Math.max(0,Math.floor(menge/5)-pflicht.filter(id=>verzeichnis[id][2]>=150).length)
- return {seed,n,menge,pflicht,normal,schwer,budget,haupt,fronten,limit:Math.min(18,5+n),richtung:fronten[0],
+ return {seed,n,spezial,hinweis,menge,pflicht,normal,schwer,budget,haupt,fronten,limit:Math.min(18,5+n),richtung:fronten[0],
   titel:n%10===0?'Boss · Korrektor':n%5===0?'Schwerer Vorstoss':pflicht.includes('tank')?'Panzer':pflicht.includes('apc')?'Schützenpanzer':''}
 }
 // Direkter Zugriff auf einen einzelnen Platz. Der Plan bleibt auch bei Welle 100 000 klein.
@@ -84,5 +109,8 @@ export function platz(p,k){
  // die beiden weiteren Gassen. Kein Zustand wächst mit der Wellengrösse.
  const gruppe=Math.floor(paar/fronten.length)
  const weg=n<=4?k%2:(zahl(seed,n,seite+5)+2*gruppe+k%2)%routen[front].length
- return {id,front,weg,sabotage:!fern(id)&&id!=='radio'&&id!=='boss'&&(k%3===0||k===1),platz:(r>>>12)%5}
+ const sturm=p.spezial==='Türsturm'&&['shield','breach'].includes(id)
+ const steg=p.spezial==='Gewitterfront'&&k%3===0
+ const sabotage=!fern(id)&&id!=='radio'&&id!=='boss'&&(sturm||k%3===0||k===1)
+ return {id,front,weg,sabotage,sturm,steg,platz:(r>>>12)%5}
 }

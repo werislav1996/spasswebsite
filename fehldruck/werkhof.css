@@ -72,3 +72,8 @@ body:has(#game.hofLuft.hofPredator:not([hidden])) #view.waermevisier{filter:gray
  #game.hofLuft:not(.hofPredator) #hofHud{max-width:50vw}
  #game.hofLuft #anflug{top:94px}
 }
+
+#view.waermevisier.hofSchwarz,body:has(#game.hofLuft.hofPredator:not([hidden])) #view.waermevisier.hofSchwarz{filter:grayscale(1) invert(1)}
+.optik82{display:flex;flex-wrap:wrap;gap:4px 16px;margin-block:6px;border-block:1px solid currentColor;padding-block:5px}
+.optik82 label{display:flex;align-items:center;gap:8px;min-height:32px}
+.optik82 input{width:18px;height:18px;accent-color:#317662}

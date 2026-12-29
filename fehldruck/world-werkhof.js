@@ -1,10 +1,11 @@
+import {unterfuehrung,ringraeume} from './werkhof-hausbild82.js'
 import {bruchbild} from './werkhof-bruchbild81.js'
 import {stellungsbild} from './werkhof-stellungsbild.js'
 import {smokeFree} from './space.js'
 import {gasClear} from './wirkung.js'
 import {fahrzeugMasse} from './swiss-fahrzeugrahmen.js'
 import {waermeVisier,waermeWagen} from './swiss-waerme.js'
-import {werkhof,kanalZ,galerietreppe} from './werkhof-plan.js'
+import {werkhof,kanalZ,galerietreppe,hqEtagen,hqHoehe} from './werkhof-plan.js'
 import {ringboden,ringteil,umgebung,aussenring} from './werkhof-ringbild.js'
 import {schutzbild} from './swiss-flugschutz-bild.js'
 import {torbild} from './swiss-hallentore.js'
@@ -13,8 +14,7 @@ import {stairwork} from './world.js'
 import {modell} from './swiss-cockpit-modelle.js'
 
 const P=Math.PI,R=P/2,gelb=0xffbf44,rost=0xa65032,blau=0x356e88,gruen=0x376656
-// Die beiden Arbeitsplätze sind von der jeweils gegenüberliegenden
-// HQ-Tür zu erkennen. Alle Aufbauten bleiben über dem vorhandenen Sockel.
+// Kabel und Ersatzteile auf den Wagen und in der Schaltwarte.
 function kabeltrommeln({box,cyl,wire},x,y,z){
  for(const a of [-1,1]){
   const mitte=x+a*.45,achse=y+.43,farbe=a<0?gelb:red
@@ -118,9 +118,10 @@ export function baueWerkhof(scene){
  scene.background=new T.Color(0xe7d5ba)
  const k=pressKit(root),{box,cyl,flat,shade,wire,sign,ell}=k
  k.uniforms.weather.value.set(4,1,0)
- const farbe={zufahrt:slate,halle:blau,hq:red,lager:gelb,steg:steel,wasch:petrol,spedition:rost,kanal:petrol,wartung:petrol,buero:rost,podest:steel,turm:red,depot:blau,schaltsteg:petrol,kaibruecke:rost}
+ const farbe={zufahrt:slate,halle:blau,geschoss:red,lager:gelb,steg:steel,wasch:petrol,spedition:rost,kanal:petrol,wartung:petrol,buero:rost,podest:steel,turm:red,depot:blau,schaltsteg:petrol,kaibruecke:rost,zugdach:petrol}
  const schild=(wort,x,y,z,w,h,a=0,bg=black,fg=paper)=>sign(wort,x,y,z,w,h,a,fg,bg,0,0,54)
- box(0,-.21,-12,295,.4,216,0x525960,4)
+ unterfuehrung(k)
+ ringraeume(k)
  box(-92,-.21,104,108,.4,16,0x525960,4)
  flat(55,-.18,kanalZ,190,16,0x315466,4)
  flat(0,-.23,kanalZ+24,305,32,0x736e64,5)
@@ -202,15 +203,17 @@ export function baueWerkhof(scene){
  }
  for(const b of werkhof.solids){
   const {art,x,y,z,w,h,d}=b,c=farbe[art],lang=w>d
-  if(art==='wange'||b.hofHolz)continue
+  if(art==='wange'||b.hofHolz||b.hofBruch)continue
   if(art==='unterbau'){box(x,y-.1,z,w,h,d,slate,6);continue}
-  if(b.low<.25||y===h/2)shade(x+.28,.015,z+.21,w+.71,d+.59)
+  if(y>=0&&(b.low<.25||y===h/2))shade(x+.28,.015,z+.21,w+.71,d+.59)
   if(ringteil(k,b))continue
   if(c){
    box(x,y,z,w,h,d,c,6)
-   if(art==='hq')box(x,3.99,z,w-.62,.04,d-.63,0x9e9a8c,5)
-   box(x,y+h/2+.03,z,w-.4,.06,d-.4,art==='hq'?0xb04b3e:art==='lager'?0xb99358:0x637b86,7)
-   if(['hq','lager','halle','depot','schaltsteg'].includes(art)){
+   if(art==='geschoss'){
+    box(x,y+h/2+.01,z,w-.016,.02,d-.016,y>10?0x485761:0x918c7d,7)
+    box(x,y-h/2-.01,z,w-.02,.02,d-.02,0xb1ac99,5)
+   }else box(x,y+h/2+.03,z,w-.4,.06,d-.4,art==='lager'?0xb99358:0x637b86,7)
+   if(['lager','halle','depot','schaltsteg'].includes(art)){
     sign(({hq:'HQ',halle:'01',lager:'02',depot:'08',schaltsteg:'09'})[art],x,y+.21,z,6,4,0,white,c,0,-R)
     for(const i of [-1,1]){
      flat(x,y+.201,z+i*(d*.5-.35),w-.72,.1,gelb,12)
@@ -238,6 +241,24 @@ export function baueWerkhof(scene){
   }else if(art==='sturz'){
    // Die unteren 76 cm belegt das gerollte Tor mit Antrieb und Lichtleiste.
    if(h>.76)box(x,y+.38,z,w,h-.76,d,slate,6)
+  }else if(art==='waggon'){
+   box(x,y,z,w,h,d,petrol,6)
+  }else if(art==='keller'){
+   box(x,y,z,w,h,d,b.floor?0x525960:0x8b8b85,4)
+  }else if(art==='kasten82'){
+   if(x<0){
+    box(x,.23,z,w,.46,d,slate,6)
+    kabeltrommeln(k,x,.46,z)
+   }else{
+    box(x,y,z,w,h,d,steel,6)
+    for(const a of [-1,1]){
+     box(x+a*w*.51,y,z,.05,h*.83,d*.86,slate,6)
+     box(x+a*w*.53,y+.35,z,.05,.16,d*.56,gelb,12)
+    }
+   }
+  }else if(art==='schacht'){
+   box(x,y,z,w,h,d,lang?slate:0x476076,6)
+   if(h>1.1)box(x,y-h/2+.4,z,w+.016,.12,d+.016,gelb,12)
   }else if(art==='wand'){
    const innen=Math.abs(x)<9&&z>0&&z<15
    box(x,y,z,w,h,d,innen?0xd8cdb4:h>5?0x81909a:0xb5afa4,5)
@@ -288,38 +309,40 @@ export function baueWerkhof(scene){
    for(const i of [-1,1])box(x+i*.81,h-.21,z,.73,.11,.3,white,12)
    box(x,.54,z,w,1.08,d,gelb,11)
   }else if(art==='schrank'){
-   ersatzteile(k,x,y+h/2,z)
    box(x,y,z,w,h,d,gruen,6)
+   const b=y-h/2
    for(const a of [-1,1]){
-    box(x+.4,1.08,z+a*.61,.06,2.03,1.17,0x2a4740,6)
-    for(let i=0;i<5;i++)box(x+.44,.34+i*.07,z+a*.61,.03,.038,.8,black)
-    box(x+.47,1.09,z+a*.14,.084,.28,.06,gelb)
+    box(x+.4,b+1.08,z+a*.61,.06,2.03,1.17,0x2a4740,6)
+    for(let i=0;i<5;i++)box(x+.44,b+.34+i*.07,z+a*.61,.03,.038,.8,black)
+    box(x+.47,b+1.09,z+a*.14,.084,.28,.06,gelb)
+    schild('WAFFENSHOP',x+a*.46,b+1.76,z,1.87,.35,a*R,gelb,black)
    }
-   schild('WAFFEN',x+.46,1.76,z,1.87,.35,R,gelb,black)
-   schild('01  /  AUSGABE',x+.46,1.44,z,1.84,.16,R)
+   schild('01  /  AUSGABE',x+.46,b+1.44,z,1.84,.16,R)
   }else if(art==='pult'){
    box(x,y,z,w,h,d,slate,6)
+   const b=y-h/2
    for(const a of [-1,1]){
-    box(x,1.44,z+a*.61,.19,.82,1.17,black)
-    schild(a>0?'AC-130':'PREDATOR',x-.11,1.49,z+a*.61,1.05,.32,-R,petrol)
-    box(x-.36,1.068,z+a*.61,.31,.05,.84,black,7)
-    for(let j=0;j<6;j++)box(x-.18,1.23,z+a*.61+j*.13-.33,.18,.045,.064,j===1?red:gelb)
+    box(x,b+1.44,z+a*.61,.19,.82,1.17,black)
+    schild(a>0?'AC-130':'PREDATOR',x-.11,b+1.49,z+a*.61,1.05,.32,-R,petrol)
+    box(x-.36,b+1.068,z+a*.61,.31,.05,.84,black,7)
+    for(let j=0;j<6;j++)box(x-.18,b+1.23,z+a*.61+j*.13-.33,.18,.045,.064,j===1?red:gelb)
+    schild('02  /  LEITSTAND',x+a*.58,b+.68,z,2.24,.39,a*R,blau)
    }
-   schild('02  /  LEITSTAND',7.79,2.34,z,2.5,.39,-R,blau)
   }else if(art==='funk'){
-   kabeltrommeln(k,x,y+h/2,z)
    box(x,y,z,w,h,d,blau,6)
+   const b=y-h/2
    for(const a of [-1,1]){
-    for(let j=0;j<9;j++)box(0,.31+j*.072,z+a*.71,1.7,.04,.04,black)
-    for(let j=0;j<7;j++)box(a*1.01,.54+j*.1,z,.05,.06,1.1,black)
-    schild('HQ  /  NOTSTROM',0,1.42,z+a*.73,1.84,.33,a>0?0:P,red)
-    wire(a*.73,2.16,z,a*1.3,.16,z,.074,a>0?black:red)
+    for(let j=0;j<9;j++)box(0,b+.31+j*.072,z+a*.71,1.7,.04,.04,black)
+    for(let j=0;j<7;j++)box(a*1.01,b+.54+j*.1,z,.05,.06,1.1,black)
+    schild('HQ  /  KERN',0,b+1.42,z+a*.73,1.84,.33,a>0?0:P,red)
+    wire(a*.73,b+1.76,z,a*1.3,b+.16,z,.074,a>0?black:red)
    }
   }else if(['tisch','tresen','werkbank'].includes(art)){
    box(x,y,z,w,h,d,art==='tresen'?0x7a6954:slate,6);box(x,h+.027+(y-h/2),z,w+.04,.066,d+.08,light)
    if(art==='tresen')schild('DISPOSITION',0,.7,4.64,3,.44,P,red)
    if(art==='tisch'){
     const t=y+h/2
+    if(x>85)ersatzteile(k,x-1.39,t,z-1.29)
     for(let j=0;j<3;j++)box(x-.87,t+.08+j*.09,z,.52,.08,.41,j===1?gelb:paper)
     box(x+.5,t+.32,z,.88,.52,.12,black);box(x+.5,t+.32,z-.066,.77,.4,.02,blau)
    }
@@ -334,6 +357,33 @@ export function baueWerkhof(scene){
  for(const grenze of werkhof.sperrlinien)einfahrt(k,grenze)
  for(const [l,r,z,b,y] of werkhof.decks)box((l+r)/2,y-.12,(b+z)/2,r-l,.23,b-z,steel,7)
  stairwork(k,werkhof.ramps,werkhof.rails,true)
+ // Die Markierungen sitzen auf den begehbaren Platten. Auf jeder Etage
+ // führt die eigene Farbe den Blick zum nächsten Aufgang.
+ for(const [i,y] of hqEtagen.entries()){
+  const c=[gelb,blau,petrol,red][i],oben=y===hqHoehe
+  for(const a of [-1,1]){
+   const z=7+a*4.7
+   if(oben){
+    sign('↓  TREPPE',-a*3.25,y+.035,z,2.2,.62,a<0?P:0,black,gelb,0,-R)
+    sign('HQ',0,y+.035,7+a*6.67,3.8,1.86,a<0?0:P,white,red,0,-R)
+    sign(a<0?'WAFFENSHOP':'LUFTLEITUNG',a*7.32,y+.035,5.76,2.9,.62,a*R,white,a<0?gruen:blau,0,-R)
+    for(const j of [-1,1]){
+     const x=a*3.25+j*1.4
+     flat(x,y+.03,7,.12,7.2,gelb,12)
+     box(a*8.82,y-.69,7+j*5.83,.36,.84,.34,steel,6)
+    }
+    flat(a*9.75,y+.031,7,.1,14.6,gelb,12)
+    flat(0,y+.031,7+a*7.32,19.58,.1,gelb,12)
+    schild('HQ   /   KOMMANDO',0,y-.66,7+a*6.18,8.06,.74,a>0?0:P,red)
+   }else{
+    const titel=['01   ↑','02   ↑','HQ   ↑'][i]
+    sign(titel,a*3.25,y+.036,z,2.12,.82,a<0?P:0,white,c,0,-R)
+    schild(['EG   /   HALLE','01   /   BRÜCKEN','02   /   FUNK'][i],a*1.958,y+1.65,7,3.47,.68,-a*R,c,i?white:black)
+    box(a*1.27,y+3.45,7,.13,.1,5.25,white,12)
+    if(i)box(a*6.15,y+3.45,7,.18,.12,4.5,white,12)
+   }
+  }
+ }
  // Wegweisung am Treppenfuss, an der HQ-Innenwand und an jedem Steg.
  for(const [x,z,yaw] of [[6.7,-22.1,P],[-6.5,35.1,0],[-53,57.4,0],[-12.5,53.74,0],[-56,5.5,-R],[58.4,-3.5,R],
   [-100.5,-65,P],[-71,-37.5,R],[84.5,21,P],[109.5,51,0],[41.5,85,0]]){
@@ -357,9 +407,7 @@ export function baueWerkhof(scene){
   for(let j=0;j<5;j++)flat((17.6+j*3.55)*a,.01,20.8,.1,5,paper,12)
   schild('HQ  /  DISPOSITION',0,3.54,1+a*.21,6.7,.69,a>0?0:P,red)
   schild('HQ',8.205*a,3.54,7,2.9,.69,R*a,red)
-  // Von beiden gedeckten Wegen aus ist bereits vor der Tür klar,
-  // auf welcher Seite Schrank und Leitstand stehen.
-  schild(a<0?'01   WAFFEN':'02   LEITSTAND',a*8.21,2.08,2.95,3.54,.65,R*a,a<0?gelb:blau,a<0?black:paper)
+  schild(a<0?'↑  WAFFEN · DACH':'↑  LEITSTAND · DACH',a*8.21,2.08,2.95,3.54,.65,R*a,a<0?gelb:blau,a<0?black:paper)
   for(let j=0;j<3;j++)for(const d of [-1,1])
    flat(a*(9.36+1.17*j),.032,7+d*.33,.86,.13,a<0?gelb:blau,12,-d*a*.92)
   schild(a<0?'01   HALLE':'02   LAGER',a*7.77,3.54,7,2.8,.64,-a*R,a<0?blau:gelb,a<0?paper:black)
@@ -459,7 +507,7 @@ export function baueWerkhof(scene){
   }
   for(;n<spuren.length;n++)spuren[n].visible=false
  }
- return {root,update(s,opt,auge){
+ return {root,uniforms:k.uniforms,update(s,opt,auge){
   randbild(s,opt)
   pruefeTore(s)
   kulisse.visible=!!s.hof.luft
@@ -469,6 +517,7 @@ export function baueWerkhof(scene){
   k.uniforms.lampe.value=waffenlicht(s);k.uniforms.infrarot.value=+waermeVisier(s);k.uniforms.tick.value=s.t;k.uniforms.details.value=opt.low?0:1
   for(const q of modelle.values())q.root.visible=false
   for(const v of s.hof.wagen){
+   if(v.abgerechnet&&s.t-v.aus>=2.5)continue
    if(!modelle.has(v.typ)){
     const bild=modell(k,v,{})
     bild.ir=waermeWagen(bild.root,fahrzeugMasse(v.kind))

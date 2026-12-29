@@ -4,6 +4,7 @@ import {floorAt,ramps} from './layout.js'
 import {karte,abschnitt} from './swiss-karte.js'
 import {spielorte,tramPose} from './extras.js'
 import {stand} from './space.js'
+import {werkhof} from './werkhof-plan.js'
 
 // Auf diesen drei Auflagen nehmen roll(), hafen() und boee() die Wache
 // entlang der Welt-Z-Achse mit. null kennzeichnet den festen Boden.
@@ -50,25 +51,29 @@ function auflage(s,p){
  }else if(s.op!=='bahnhof'){
   // stairwork() in der Druckerei und den weiteren Einsätzen. Die optisch
   // umlaufenden Bänder am HB bewegen die KI nicht mit.
-  for(const [l,r,t,f,achse,lo,hi] of s.op?spielorte[s.op].ramps:ramps){
+  const stiegen=s.hof?werkhof.ramps:s.op?spielorte[s.op].ramps:ramps
+  for(const [l,r,t,f,achse,lo,hi,zahl] of stiegen){
    if(x<l||x>r||z<t||z>f)continue
    const quer=achse==='x',u=quer?(x-l)/(r-l):(z-t)/(f-t)
    if(Math.abs(lo+u*(hi-lo)-y)>1e-6)continue
-   stufe(p,u,quer?r-l:0,quer?0:f-t,lo,hi-lo,Math.round(Math.abs(hi-lo)*5.6),.005)
+   stufe(p,u,quer?r-l:0,quer?0:f-t,lo,hi-lo,s.hof?zahl:Math.round(Math.abs(hi-lo)*5.6),.005)
    return
   }
  }
 }
 
 export function tritt(s,e,x,z,vorY=e.y){
- const vorher=Number.isFinite(vorY)&&vorY>=0
- const h=Number.isFinite(e.y)&&e.y>=0?e.y:vorher?vorY:0
+ // Im Kabelkanal ist der Fussboden unter der Strasse ebenfalls
+ // begehbar. Für alle bisherigen Karten bleibt die Untergrenze bei null.
+ const tief=s.hof?werkhof.tunnelboden:0
+ const vorher=Number.isFinite(vorY)&&vorY>=tief
+ const h=Number.isFinite(e.y)&&e.y>=tief?e.y:vorher?vorY:0
  const p={x,y:h,z,stufe:false}
  // Die Wache darf auf der Rampe bereits etwas unterhalb der Zielstufe
  // stehen. Ein ganzes Geschoss tiefer und -50 sind keine Landeflächen.
  for(let i=0;i<2;i++){
   p.y=floorAt(p.x,p.z,h+.16,s)
-  if(p.y>=0&&Math.abs(p.y-h)<.4){
+  if(p.y>=tief&&Math.abs(p.y-h)<.4){
    auflage(s,p)
    const dx=p.x-e.x,dz=p.z-e.z
    // Bei langen Schritten auch den Weg zum Ziel auf dünne Türblätter

@@ -159,3 +159,22 @@
  #hofKarte80 header{gap:4px}
  #hofKarte80 h2 small{display:none}
 }
+
+/* Etagen und Bauaufträge in der angehaltenen Einsatzkarte. */
+#hofKarte80 .hofPlan section{min-width:0;overflow-wrap:anywhere}
+#hofKarte80 #hofEtagen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+#hofKarte80 #hofEtagen button{text-align:center;font-size:16px;padding:3px 0;min-height:32px}
+#hofKarte80 #hofBauplan :is(button,select){width:100%;font-size:17px;padding:5px;min-height:33px}
+#hofKarte80 #hofBauplan select{color:var(--paper);background:#22363b;border:1px solid var(--linie)}
+#hofKarte80 #hofBauplan button:disabled{background:#32474a;color:#adc1c0}
+#hofKarte80 #hofWerkzeug{display:grid;gap:5px;margin-top:5px}
+#hofKarte80 #hofWerkzeug p,#hofKarte80 #hofWerkzeug output{font-size:.9em;line-height:1.25}
+#hofKarte80 #hofWerkzeug output{color:var(--gold)}
+#hofKarte80 #hofAufstellen{background:var(--gold)}
+#hofKarte80 .bauen{cursor:crosshair;touch-action:manipulation;border-color:var(--mint)}
+#hofKarte80 .bauen:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+#hofSpezial{color:var(--gold)}
+@media(max-height:530px),(max-width:820px){
+ #hofKarte80 #hofEtagen button,#hofKarte80 #hofBauplan :is(button,select){font-size:15px;min-height:31px}
+ #hofKarte80 #hofWerkzeug{gap:3px;margin-top:3px}
+}

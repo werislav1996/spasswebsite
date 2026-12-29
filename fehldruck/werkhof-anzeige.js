@@ -9,8 +9,8 @@ import {versorgung} from './werkhof-versorgung.js'
 import {credits} from './werkhof-kasse.js'
 import {buchen,reparaturPreis} from './werkhof-handel.js'
 import {rest,starten} from './werkhof.js'
-import {startLuft,endeLuft,ladezeit,blick,fussgegner} from './werkhof-luft.js'
-import {aggregat,stationen} from './werkhof-plan.js'
+import {startLuft,endeLuft,ladezeit,blick,fussgegner,hofLadung} from './werkhof-luft.js'
+import {hqHoehe,aggregat,stationen} from './werkhof-plan.js'
 import {dist,face,angle,clear,eyes,clamp,smokeFree} from './space.js'
 import {gasClear} from './wirkung.js'
 import {eingabeart} from './eingabeart.js'
@@ -79,6 +79,10 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   text('hofTitel',stationen[key].text)
   $('hofMehr').hidden=key!=='schrank'
   $('sortiment').hidden=key!=='schrank';$('luftwahl').hidden=key!=='pult'
+  if(key==='pult'){
+   $('hofSchwarz').checked=!!h.schwarz
+   $('hofRadius').checked=!h.radiusAus
+  }
   $('hofReparatur').hidden=key!=='reparatur'
   shop.classList.toggle('waffenbank',key==='schrank')
   text('quittung','');shop.showModal();shop.scrollTop=0
@@ -95,6 +99,8 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
   if(k==='reparatur'){text('quittung','Aggregat instand gesetzt');anzeigen(s)}
   return true
  }
+ $('hofSchwarz').onchange=e=>{state().hof.schwarz=e.target.checked}
+ $('hofRadius').onchange=e=>{state().hof.radiusAus=!e.target.checked}
  $('hofReparatur').onclick=()=>kauf('reparatur')
  $('hofZu').onclick=()=>{if(nachschub||state().hof?.shop!=='schrank'||!schrank.zurück())schliessen()}
  shop.oncancel=e=>{if(!e.defaultPrevented){e.preventDefault();schliessen()}}
@@ -149,11 +155,11 @@ export function werkhofAnzeige(state,controls,pad,emit,karte){
 export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  const u=s.hof,a=u.luft,x=w/2,y=h/2,hell='#a9ffed',gelb='#ffd070'
  if(!a){
-  if(dist(s.p,aggregat)>10)marker({...aggregat,y:4.55},true,'HQ')
-  if(!u.shop&&s.w.aim<.35&&dist(s.p,aggregat)<10)for(const [k,q] of Object.entries(stationen)){
+  if(dist(s.p,aggregat)>10||s.p.y<hqHoehe-1)marker({...aggregat,y:hqHoehe+2.65},true,'HQ ↑')
+  if(!u.shop&&s.p.y>hqHoehe-.5&&s.w.aim<.35&&dist(s.p,aggregat)<10)for(const [k,q] of Object.entries(stationen)){
    if(k==='reparatur'&&u.hp>=u.maxHp||dist(s.p,q)<2.6)continue
-   const b=project({...q,y:2.35})
-   if(b.visible&&clear(s,eyes(s.p),{...q,y:2.35},.18)&&Math.hypot(b.x-x,b.y-y)>48)text(q.text,b.x,b.y,16,hell)
+   const b=project({...q,y:hqHoehe+2.35})
+   if(b.visible&&clear(s,eyes(s.p),{...q,y:hqHoehe+2.35},.18)&&Math.hypot(b.x-x,b.y-y)>48)text(q.text,b.x,b.y,16,hell)
   }
   if(u.phase==='welle'&&rest(s)<=3){
    const ziel=[...s.enemies,...u.wagen].find(e=>e.hp>0&&!e.abgerechnet)
@@ -168,9 +174,21 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  const b=blick(u)
  c.save()
  c.textAlign='center';c.textBaseline='middle'
+ // Bodenprojektion in Weltmetern. Eine Wand kann einen Teil des
+ // Kreises abschirmen. Die Flugkamera hat ein eigenes Zielfadenkreuz.
+ if(!a.flug&&!u.radiusAus&&u.stoerung<=u.zeit){
+  const {radius}=hofLadung[a.waffe||'predator']
+  c.save()
+  c.strokeStyle='#ffd77bad';c.lineWidth=klein?1:1.6;c.setLineDash([5,5]);c.beginPath()
+  for(let j=0;j<=48;j++){
+   const t=j*Math.PI/24,p=project({x:a.x+radius*Math.cos(t),y:a.y,z:a.z+radius*Math.sin(t)})
+   if(!j)c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y)
+  }
+  c.stroke();c.restore()
+ }
  const zielmarken=()=>{
   gegnerzeichen(s,c,h,project,klein)
-  const q=project({...aggregat,y:4.6})
+  const q=project({...aggregat,y:hqHoehe+2.65})
   if(q.visible&&Math.hypot(q.x-x,q.y-y)>54&&q.y>h*.17&&q.y<h*.78)text('HQ',q.x,q.y,klein?14:19,hell)
  }
  if(a.art==='predator'){
@@ -193,6 +211,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
   },basis,w,h)
   if(!mobile)text(pad?'RB Kaliber · Y Zoom':'B Kaliber · M Zoom',x,h-basis*4.25,basis,hell,0,w*.5)
  }
+ if(u.serie?.bis>u.zeit)text(u.serie.anzahl+' × Abschuss',x,h*.365,klein?14:19,gelb)
  c.restore()
 }
 

@@ -11,6 +11,7 @@ import {sensor} from './spezial120.js'
 import {werkhofStart} from './werkhof.js'
 import {hofMenue} from './werkhof-menue.js'
 import {blick as hofBlick} from './werkhof-luft.js'
+import {atmosphaere} from './werkhof-atmosphaere82.js'
 import {baueWerkhof} from './world-werkhof.js'
 import {werkhofAnzeige} from './werkhof-anzeige.js'
 import {sondermenue} from './sondermenue.js'
@@ -132,7 +133,7 @@ async function boot(){
  const regen=spiegelregen(scene,story,renderer,camera)
  scene.background=story.background
  for(const light of story.children.filter(o=>o.isLight))scene.add(light)
- let west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,bahn142=null,flotte=null
+ let hofAnlauf=false,hofWetter=null,west=null,besetzung=-1,edition=null,checkpoint=null,hof=null,bahn142=null,flotte=null
  const effektWelt=new T.Group(),effektFilm=new T.Group()
  scene.add(effektWelt,effektFilm);effektFilm.visible=false
  const finds=createFinds(scene),pickups=createPickups(story,scene),fx=createFX(effektWelt,flugmodelle136),arms=createArms({vorladen:false}),strip=contactStrip(renderer,scene,actors,camera,audio)
@@ -162,8 +163,8 @@ async function boot(){
  }
  function selectMap(){
   const training=trainingsplatz(s)
-  if(west&&!s.hof){west.dispose();west=null}
-  if(s.hof&&!west)west=baueWerkhof(scene)
+  if(west&&!s.hof){west.dispose();west=hofWetter=null}
+  if(s.hof&&!west){west=baueWerkhof(scene);hofWetter=atmosphaere(scene,west)}
   besetzung=-1;$('game').classList.toggle('werkhof',!!s.hof);$('game').classList.remove('hofLuft','hofPredator');$('hofHud').hidden=!s.hof
   if(training&&!hof)hof=baueHof(scene)
   if(hof)hof.root.visible=training
@@ -253,6 +254,7 @@ async function boot(){
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice||s.sw||s.hof)
   labor.start(s)
   if(write&&!s.hof&&!(s.sw?swiss.speichern(s):persist(s,{chapterStart:!s.retries})))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})
+  hofAnlauf=!!s.hof
   if(s.hof){hofUI.start(s);last=performance.now()}
   else if(s.sw){
    // Die erste Zielzeile kommt aus demselben Auftrag wie Hilfe und Pause.
@@ -633,6 +635,9 @@ async function boot(){
     s.hof.format=ratio;camera.fov=q.fov;controls.frame(0,{yaw:0,pitch:0},s.p.pitch)
    }
    west.update(s,options,camera.position)
+   hofWetter(s,camera.position,options)
+   // Kurzer optischer Rückstoss ohne Verstellung der Zielachse.
+   if(q&&!options.motion&&s.hof.luft.pull)camera.fov+=q.fov*.045*s.hof.luft.pull**2*options.impulse
    if(besetzung!==s.hof.version){actors.select(s);besetzung=s.hof.version}
   }
   if(s.sw){
@@ -665,6 +670,7 @@ async function boot(){
   regen(s,options)
   // Partikel, Himmel und der separate Waffenpass teilen dieselbe Palette.
   // HUD und Menüs liegen auf einer eigenen Zeichenfläche.
+  renderer.domElement.classList.toggle('hofSchwarz',!!(s.hof?.luft?.waerme&&s.hof.schwarz))
   renderer.domElement.classList.toggle('waermevisier',waermeVisier(s))
   renderer.domElement.classList.toggle('nachtvisier',nachtVisier(s))
   const wetter=wetterSicht142(s),nebel=scene.fog
@@ -704,6 +710,10 @@ async function boot(){
  }
  function animate(now){
   requestAnimationFrame(animate)
+  // Der Browser kann nach dem Kartenaufbau noch einen Zeitstempel von
+  // vor dem Klick liefern. Erst nach dem ersten sichtbaren Bild beginnt
+  // die Vorbereitung bzw. die gesicherte Wellenpause.
+  if(s.hof&&now<last)return
   const elapsedMs=now-last;last=now
   if(s.mode==='feld53')return
   if(labor.aktiv){
@@ -713,6 +723,10 @@ async function boot(){
   if(!exiting&&!resuming&&!document.hidden)pad.poll(now)
   if(exiting||resuming||document.hidden||s.mode==='paused'||s.mode==='credits'||s.mode==='report'||s.mode==='trial')return
   if(s.mode==='dead'&&$('game').hidden)return
+  if(hofAnlauf&&s.hof&&s.mode==='play'){
+   hofAnlauf=false
+   render(0);last=performance.now();return
+  }
   if(s.mode==='montage'){render(0);return}
   if(s.sw&&s.mode==='play'){
    // Eigene Uhr für die Abnahme. Die Physik begrenzt die Nachholzeit bei

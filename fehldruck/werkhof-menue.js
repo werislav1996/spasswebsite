@@ -58,9 +58,12 @@ export function hofMenue(begin,start){
  function speichern(s){
   const h=s.hof
   if(h.phase!=='pause')return
-  // Nur am Wellenende sowie bei veränderten Einkäufen oder Sparzielen.
-  if(zuletzt?.h===h&&zuletzt.nr===h.konto.nr&&zuletzt.ziel===h.sparziel)return
-  zuletzt={h,nr:h.konto.nr,ziel:h.sparziel}
+  // Auch kostenlose Änderungen am Pult, der Abbau eines Postens und
+  // die automatische Reparatur nach Wellenende gehören zum Pausenstand.
+  const anzahl=h.versorgung.bauten?.length||0
+  if(zuletzt?.h===h&&zuletzt.nr===h.konto.nr&&zuletzt.ziel===h.sparziel&&
+   zuletzt.anzahl===anzahl&&zuletzt.hp===h.hp&&zuletzt.schwarz===h.schwarz&&zuletzt.radiusAus===h.radiusAus)return
+  zuletzt={h,nr:h.konto.nr,ziel:h.sparziel,anzahl,hp:h.hp,schwarz:h.schwarz,radiusAus:h.radiusAus}
   const v=sichern(s)
   h.standHinweis=!v?'Speichern fehlgeschlagen':v==='nur Sitzung'?'Spielstand nur in dieser Sitzung':''
  }

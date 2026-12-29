@@ -2,7 +2,38 @@
 
 [Spiel starten](index.html) · [Titelseite](previews/werkhof/Hauptmenue.png) · [Sondermissionen](previews/werkhof/Sondermissionen.png) · [Hof](previews/werkhof/Hof.png) · [Disposition](previews/werkhof/HQ.png) · [Galerie](previews/werkhof/Galerie.png)
 
-## Werkhof 8.1
+## Werkhof 8.2
+
+Auf der **20,8 × 16,8 m grossen Plattform** des höchsten begehbaren Hauses liegen alle drei Stationen. Du startest beim Waffenschrank im Westen. Über den freien nördlichen Querweg kommst du zum Leitstand im Osten. In der Mitte steht der Funkkern. Im Rücken der Stationen verläuft ein durchgehender Wehrgang.
+
+| Ebene | Zugänge und Aufgabe |
+| --- | --- |
+| Wehrplattform · 12,26 m | Beide Treppenaustritte im Blick behalten. Schiess über die niedrigen Brüstungen oder wechsle am Leitstand zur Luftunterstützung. |
+| 2. OG · 8,26 m | Im Funkstock wechseln die Angreifer über die Podeste die Treppenseite. An den Schaltwänden kannst du sie abfangen. |
+| 1. OG · 4,26 m | Auf der Brückenebene treffen die beiden Aussentreppen und die Stege von Halle und Lager zusammen. |
+| Erdgeschoss | Die drei Eingänge und zehn Fenster führen in den ersten Verteidigungsbereich. Die Saboteure müssen bis zum Funkkern hinauf. |
+
+**L → HQ-Detail → Bauen** öffnet während der Vorbereitung und zwischen den Wellen den Bauplan. Wähle die Etage und einen Rasterpunkt. Die Vorschau zeigt die Reichweite und Kosten oder den Grund für eine gesperrte Position. Du kannst bis zu acht Posten setzen, darunter höchstens drei MG. Stacheldraht kostet 165 Cr, ein Blitzsensor 310 Cr und ein Dreibein-MG 640 Cr. Du kannst die Posten nachversorgen oder kostenlos abbauen. Der Reparaturautomat unter **Versorgung → HQ-Ausbau** kostet 720 Cr und stellt nach jeder überstandenen Welle bis zu 60 HQ-Punkte wieder her.
+
+### Spezialwellen und Wetter
+
+| Erste Welle | Lage | Womit du rechnen musst |
+| --- | --- | --- |
+| 5 | Türsturm | Schildträger und Brecher gehen direkt auf die Zugänge zu. |
+| 7 | Kreuzfeuer | Zwei erhöhte Stellungen decken verschiedene Fronten. |
+| 8 | Stromausfall | Das Hoflicht fällt aus. Aus Osten kann ein Trupp über den Kabelkanal kommen. |
+| 10 | Belagerung | Der Korrektor rückt mit schwerer Eskorte vor. |
+| 12 | Panzerkeil | Panzer und Vorhut treten gemeinsam an. |
+| 14 | Luftlandung | Der Transportheli setzt vor der Fahrzeughalle Verstärkung ab. |
+| 16 | Gewitterfront | Angreifer stossen über die Brücken ins Haus vor. |
+
+Die Lagen wiederholen sich im Abstand von zehn Wellen. Die Einsatzkarte zeigt Uhrzeit und Wetter. Ein kompletter Tag dauert 16 Minuten Spielzeit. Regen, Schnee, Dunst und Gewitter wechseln mit der Welle. Die vier Leuchten im Hof fallen einzeln aus, wenn ihre Masten zerstört werden. Bei Stromausfall bleibt der Funkkern am Notstrom.
+
+Am Rangierbahnhof kannst du zwei Güterwagen von innen durchqueren oder über die verbundenen Dächer gehen. Die Schaltwarte im Osten besitzt drei Eingänge. Die **52 m lange Unterführung** verläuft dort 3,2 m unter der Strasse. Die Fahrbahn schützt vor Einschlägen von oben. Die offenen Treppenschächte lassen Geschosse durch.
+
+Betonsperren, Hofmasten und zwei Schaltkästen nehmen stufenweise Schaden. Ausgebrannte Fahrzeuge hinterlassen Trümmer. Halte bei brennenden Wracks und Schaltkästen Abstand. Nach 1,8 Sekunden kann eine zweite Explosion folgen. Auf der Karte erkennst du Gefahrenstellen am farbigen Kreuz. Der Pausenstand hält Baufortschritt, Gebäudeschäden, Tageszeit und Optikeinstellungen fest. Beim Laden sind lose Trümmer, Brände und Wracks geräumt.
+
+## Angriffsrichtungen seit 8.1
 
 **In den ersten vier Wellen kommen alle Gegner einer Welle von derselben Seite.** Die Trupps teilen sich unterwegs auf. Auch ein Angriff aus Norden kann also an der Osttür ankommen.
 
@@ -19,7 +50,7 @@
 | Teil | Was sich im Spiel ändert |
 | --- | --- |
 | 8.1a · Anmarsch | Die Vorschau nennt alle Angriffsseiten der Bodentrupps. Ist ein Einstieg sichtbar oder belegt, warten Gegner auf einen verdeckten Platz ihrer Seite. |
-| 8.1b · HQ | Zehn Fenster öffnen den Blick in alle vier Richtungen. Vor der Nordtür bleiben 5 m Durchgang, an den Seiten je 4,2 m. Die niedrigen Brüstungen bleiben auch nach einem Glasbruch stehen. Rund ums HQ bleibt am Boden ein 10 m breiter Streifen frei. Die Treppen sind durch ein 11,7 m langes Podest im Norden und ein 10,7 m langes im Süden mit dem Dach verbunden. |
+| 8.1b · HQ | Zehn Fenster öffnen den Blick in alle vier Richtungen. Vor der Nordtür bleiben 5 m Durchgang, an den Seiten je 4,2 m. Die niedrigen Brüstungen bleiben auch nach einem Glasbruch stehen. Rund ums HQ bleibt am Boden ein 10 m breiter Streifen frei. Die Treppen sind durch ein 11,7 m langes Podest im Norden und ein 10,7 m langes im Süden mit der heutigen Brückenebene verbunden. |
 | 8.1c · Wege | Je vier Bodenwege für Nord, West, Ost und Süd. Vom Versorgungsgang führt ein neuer Tunnelarm nach Norden. Über die Waschstrasse erreichst du hinter dem HQ die Ostseite. |
 | 8.1d · Obergeschoss | Geh bei der Spedition die Aussentreppe hoch. Vom Büro und dem Balkon aus siehst du auf die südliche Zufahrt. Den zweiten Balkon erreichst du über die Galerie im Materiallager. |
 | 8.1e · Dächer | Stege verbinden die Spedition über den Wartungstunnel mit der Fahrzeughalle. Auf den neuen erhöhten Stellungen können auch Fernschützen auftauchen. |
@@ -56,11 +87,11 @@ Beim Laden beginnt eine volle Pause am HQ. Erhalten bleiben Ausrüstung, Munitio
 
 ## Die erste Welle
 
-Wähle **Überleben → Einsatz starten**. Im Erdgeschoss der Disposition steht das beschädigte Funkaggregat hinter dem Tresen. Es hat 1’000 Punkte. Du hast eine SIG Sauer P226, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
+Wähle **Überleben → Einsatz starten**. Auf dem HQ-Dach steht das Funkaggregat. Es hat 1’000 Punkte. Du hast eine SIG Sauer P226, Reserve und 1’000 Credits. Die erste Gruppe kommt von Norden. Die Vorbereitung dauert 30 Sekunden. Mit **H**, **LT + ↑** oder der roten Schaltfläche rufst du die nächste Welle früher.
 
-- **Westwand** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung beider Hauptplätze, der Seitenwaffe und des taktischen Geräteplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
-- **Ostwand** · Am Leitstand wählst du jederzeit mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
-- **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Nach 2,5 Sekunden ungestörter Arbeit in Reichweite mit freier Sicht verliert das HQ 85 Punkte. Nach einer Welle hast du 20 Sekunden Zeit. Die Reparatur kostet 2 Credits pro fehlendem Punkt, höchstens 300 Credits für 150 Punkte pro Vorgang. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
+- **Westseite** · Am Waffenschrank öffnet **F** das Angebot für 142 Modelle. Eine MP kostet ab 600 Credits, eine Flinte ab 700, ein Gewehr ab 900. Du kannst die Belegung beider Hauptplätze, der Seitenwaffe und des taktischen Geräteplatzes vor dem Kauf prüfen. Für bereits getragene Waffen zeigt der Schrank den Preis der fehlenden Reserve der gewählten Munitionssorte. Beim Einkauf läuft die Zeit weiter.
+- **Ostseite** · Am Leitstand wählst du jederzeit mit **F** die Luftunterstützung. Der Spieler bleibt am Pult verwundbar. Verlasse die Kamera mit **F**, **Esc**, der Aktionstaste oder **Verlassen**. **P** pausiert das Spiel.
+- **Am Aggregat** · Unterbrich die Sabotage durch einen Treffer auf den Angreifer. Auf Normal verliert das HQ nach 2,5 Sekunden ungestörter Sabotage 85 Punkte. Auf Leicht dauert das 3,25 Sekunden, auf Schwer 2 Sekunden. Nach einer Welle hast du 20 Sekunden Zeit. Die Reparatur kostet 2 Credits pro fehlendem Punkt, höchstens 300 Credits für 150 Punkte pro Vorgang. Du kannst eine offene Reparatur auch in der nächsten Pause nachholen.
 
 Für besiegte Gegner erhältst du je nach Rolle 50, 75, 150 oder 350 Credits. Für jede abgeschlossene Welle gibt es zusätzlich 200 plus 25 mal die Wellennummer. Vor dem ersten Schützenpanzer liegt bei Geldmangel und fehlender geeigneter Bewaffnung einmalig ein kostenloser Werfer am Schrank bereit.
 
@@ -76,7 +107,14 @@ AC-130 und Predator stehen schon vor der ersten Welle zur Verfügung. Du kannst 
 
 **AC-130** startet im Wärmebild und kreist um den Werkhof. Die Zielmarke hält den anvisierten Punkt im Raum. Mit **B** oder **RB** wechselst du zwischen 25, 40 und 105 mm. **M**, das Mausrad oder **Y** wechseln die Sichtwinkel 53°, 15° und 5°. Im Touchlayout gibt es eigene Tasten dafür. Bei einer Raketenwarnung löst du mit **G**, **Steuerkreuz ↓** oder **Flares** die Täuschkörper aus. Pro Partie gibt es acht Ladungen mit je 5,5 Sekunden Abkühlzeit. Das Geschütz bleibt bei gestörtem Datenlink bedienbar.
 
-Im Überlebensmodus verursacht die **25-mm-Minigun** der AC-130 bei einem Volltreffer 96 Schaden pro Geschoss. Ihre Druckwelle reicht 3,6 m weit. Die **Predator-Rakete** verursacht bei einem Volltreffer 900 Schaden und hat einen Explosionsradius von 14 m. Bei beiden sinkt der Schaden mit der Entfernung zum Einschlag. Feste Deckung hält die Druckwelle auf. Direkte 25-mm-Treffer prallen weiterhin an Kampfpanzern ab.
+| Überleben | Direktschaden | Radius | Feuertakt oder Ladezeit |
+| --- | ---: | ---: | --- |
+| 25 mm Minigun | 96 | 3,6 m | 30 ms je Schuss nach dem Hochlaufen, 50 % mehr Schüsse pro Sekunde |
+| 40 mm Bofors | 225 | 10,5 m | 4 Schuss, 1,8 s Nachladen |
+| 105 mm Haubitze | 1’050 | 25 m | 4 s |
+| Predator | 900 | 19 m | 2 s ab Abschuss |
+
+Am Leitstand wählst du weisse oder schwarze Wärmequellen und schaltest bei Bedarf die Radiusvorschau aus. Der gestrichelte Ring zeigt die Reichweite auf Höhe des Zielpunkts. Feste Deckung schirmt Teile dieses Bereichs ab. Der Schaden sinkt zum Rand hin. Direkte 25-mm-Treffer prallen weiterhin an Kampfpanzern ab. Die Missionswerte in SWISSMAN bleiben unverändert.
 
 ## Waffen auf der Werkbank
 
@@ -92,14 +130,14 @@ Auf ebenem Grund wechselt der Lauf oberhalb von 4,45 m/s zum Sprint. Der freie F
 
 **T01 bis T11** markieren offene Durchgänge. Die grünen Leuchten am Rahmen und die Nummern auf dem Boden sind von beiden Seiten sichtbar. Eine zusätzliche Lichtleiste reagiert auf Personen an der Schwelle. An den sechs Zufahrten mit rotem Sperrzeichen zeigen die weissen Pfeile, wo Angreifer hereinkommen. Die Lichtschranken markieren die Grenze des Verteidigungsbereichs. Durch sie hindurch kannst du schiessen.
 
-Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’826 m² ebener Boden erreichbar. Bei 12,5 cm sind es rund 39’708 m². Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
+Der Werkhof misst 240 × 190 m. Der Rangierbahnhof im Norden, das Busdepot im Westen, das Umspannwerk im Osten und der Verladekai im Süden ergänzen den bisherigen Hof. Vom HQ aus sind im 25-cm-Raster rund 39’758 m² ebener Boden erreichbar. Bei 12,5 cm sind es rund 39’627 m². Dächer, Treppen, Kanal und verdeckte Gegnerzugänge zählen separat.
 
 Das HQ steht zwischen der Fahrzeughalle 01 im Westen und dem Materiallager 02 im Osten. Vor dem Nordausgang führt rechts ein Steg zur abgerückten Dachtreppe. Die zweite Treppe steht zwischen der westlichen Hälfte des HQ und dem Waschplatz. Folge den gelben Bodenmarkierungen **DACH**.
 
-- Vom HQ-Dach führen zwei Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.
+- Vom ersten Stock des HQ führen zwei Stahlstege zu den Nachbardächern. Die Lüftungsgeräte bieten Deckung. Von der Westseite der Fahrzeughalle und der Ostseite des Lagers kommst du über Aussentreppen zurück in den Hof. Die bestehende Galerie im Lager bleibt unabhängig erreichbar.
 - In der Nordhälfte bieten die Containergassen Deckung. Im Südwesten liegt die Spedition 04. Der überdeckte Versorgungsgang unter dem Verlad führt vom Zufahrtsweg der Spedition zum Waschplatz. An der südöstlichen Kanalwache 06 gelangst du über die Aussentreppe auf die Plattform.
 - Ab der fünften Welle können die Angreifer vier Bodenwege je Front wählen. Ab Welle zehn kommen Bodentrupps aus allen vier Richtungen. Fahrzeuge können im Norden oder Süden einbiegen. Die Schiffe patrouillieren im Kanal hinter der Südwand.
-- Fernschützen können die drei zentralen Dächer und die erhöhten Aussenposten besetzen. Auch Begleitschutz folgt dir nach oben. Die Saboteure am Boden greifen weiterhin das Aggregat an. Die Treppen sind der schnellste Weg zurück in die Disposition.
+- Fernschützen können die drei zentralen Dächer und die erhöhten Aussenposten besetzen. Auch Begleitschutz folgt dir nach oben. Saboteure wechseln über die beiden Treppenhäuser auf die Wehrplattform.
 
 ## Navigation und Zustand
 
@@ -201,6 +239,11 @@ node tests/werkhof-ring.mjs
 node tests/werkhof-predator.mjs
 node tests/werkhof-luft.mjs
 node tests/werkhof-instrumente.mjs
+node tests/werkhof-haus82.mjs
+node tests/werkhof-sturm82.mjs
+node tests/werkhof-basis82.mjs
+node tests/werkhof-wirkung82.mjs
+python -B -X utf8 tests/werkhof-browser.py "$env:TEMP/werkhof" --bilder --wetter
 node tests/arsenal142-bild.mjs
 node tests/werkstatt-bank.mjs
 python -B -X utf8 tests/werkstatt-bank.py "$env:TEMP/waffenbank"
@@ -219,7 +262,7 @@ python -B -X utf8 tests/famas-profil.py "$env:TEMP/famas"
 python -B -X utf8 tests/browser.py --gpu --mode both --shots "$env:TEMP/fehldruck"
 ```
 
-Mit `--vergleich` simuliert der Test alle 30 Wellen bei 30 Hz mit demselben Verteidiger und Seed 31. In der Abnahme von 8.1 traten 1’073 Gegner einschliesslich Verstärkungen auf. Höchstens 18 waren gleichzeitig aktiv. Die Wellen dauerten im Mittel 64,39 Sekunden. Der erste gewertete Infanterietreffer fiel im Mittel nach 17,80 Sekunden. Die längste Pause zwischen zwei solchen Treffern lag bei 21,4 Sekunden. Das sind Zeiten innerhalb der Simulation. Die separate Prüfung ohne diesen Schalter berechnet elf ausgewählte Wellen bei 120 Hz.
+Mit `--vergleich` simuliert der Test alle 30 Wellen bei 30 Hz mit demselben Verteidiger und Seed 31. In der Abnahme von 8.2 traten 1’075 Gegner einschliesslich Verstärkungen auf. Höchstens 18 waren gleichzeitig aktiv. Die Wellen dauerten im Mittel 66,75 Sekunden. Der erste gewertete Infanterietreffer fiel im Mittel nach 17,96 Sekunden. Die längste Pause zwischen zwei solchen Treffern lag bei 20,4 Sekunden. Das sind Zeiten innerhalb der Simulation. Die separate Prüfung ohne diesen Schalter berechnet elf ausgewählte Wellen bei 120 Hz.
 
 Bei langsamer Softwaregrafik lassen sich die Eingabeprüfungen mit `--eingaben` ohne WebGL-Ausgabe starten. `--bilder` prüft getrennt davon den Kontrast der gerenderten 3D-Szene und speichert sieben Ansichten. Die Werkbank unterstützt `--nur-ui` für das Menü und `--handel` für isolierte Käufe. Nach Modelländerungen erzeugt `node tests/werkstatt-bank-bilder.mjs` die transparenten Seitenansichten neu. Einzelne Modell-IDs als Argumente begrenzen den Lauf.
 

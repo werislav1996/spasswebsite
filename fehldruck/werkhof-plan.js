@@ -1,10 +1,12 @@
+import {hqHoehe,hqEtagen,hausbau,unterbau,ringbau,tunnelboden} from './werkhof-haus82.js'
+export {hqHoehe,hqEtagen,hqAufstieg} from './werkhof-haus82.js'
 import {bruchbau} from './werkhof-bruch81.js'
 // Werkhof West. Norden ist -Z, alle Bauteile in Metern. Dieselben Quader
 // verwenden die Zeicheninstanzen, die Laufwege, die Sicht- und Flugstrahlen.
-export const aggregat={x:0,y:1.1,z:8}
+export const aggregat={x:0,y:hqHoehe+1.1,z:8}
 export const stationen={
- schrank:{x:-7.22,y:1.32,z:3.58,text:'Waffenschrank'},
- pult:{x:6.95,y:1.17,z:3.58,text:'Leitstand'},
+ schrank:{x:-7.22,y:hqHoehe+1.32,z:3.58,text:'Waffenschrank'},
+ pult:{x:6.95,y:hqHoehe+1.17,z:3.58,text:'Leitstand'},
  reparatur:{...aggregat,text:'Aggregat reparieren'}
 }
 export const punkt=([x,z,y=0])=>({x,y,z})
@@ -28,7 +30,7 @@ for(const a of [-1,1]){
   {x:a*randX,z:18.75,w:10.5,quer:false,a:-a})
 }
 export {routen} from './werkhof-wege81.js'
-export const plaetze=[[-2,8],[2,8],[0,6.5],[-1.5,9.5],[1.5,9.5]].map(punkt)
+export const plaetze=[[-1.5,8],[1.5,8],[0,6.5],[-1.5,9.5],[1.5,9.5]].map(([x,z])=>({x,z,y:hqHoehe}))
 // Zwischen äusserer Galerietreppe und Tor 05 bleibt ein Längsgang.
 export const galerietreppe=19
 const solids=[],decks=[[galerietreppe,36,-10,-5,4]],ramps=[
@@ -70,7 +72,7 @@ for(const x of [-23,11,68])wand(x,65.4,17,.48,1.35)
 
 // 07 · Zwei Güterzüge mit offenen Übergängen, freie mittlere Fahrzeugspur.
 for(const z of [-89,-72])for(const x of [-97,-76,-41,-24,30,48,92])
- teil('gueterwagen',x,z,15,3.4,3.68,0,'metal')
+ if(z!==-72||x!==-97&&x!==-76)teil('gueterwagen',x,z,15,3.4,3.68,0,'metal')
 for(const x of [-63,11,68,108])for(const z of [-87,-73])teil('prellbock',x,z,3,1.5,1.17,0,'metal')
 for(const x of [-109,-52,20,78])teil('mast',x,-68,.48,.48,7.25,0,'metal')
 
@@ -87,7 +89,7 @@ for(const x of [-106,-94])teil('palette',x,59,3,2,1.45,0,'wood')
 // 09 · Transformatorfelder mit zwei offenen Quergassen und Wartungssteg.
 // Die letzte Traforeihe lässt Platz für den südlichen Treppenfuss.
 for(const z of [-47,-31,-3,9,36,52])for(const x of [89,102,110]){
- if(x===110&&z===52)continue
+ if(x===110&&z===52||z===36&&(x===89||x===102))continue
  teil('trafo',x,z,4.5,6.5,3.56,0,'metal')
 }
 for(const x of [83,96,111])for(const z of [33,39])teil('tor',x,z,.57,.57,4.26,0,'metal')
@@ -167,11 +169,11 @@ for(const a of [-1,1]){
  const breite=7.75-türbreite.Nord/2
  fenster((7.75-breite/2)*a,1,breite,2)
 }
-wand(0,1,türbreite.Nord,.34,1.24,2.76);dach('hq',0,7,16.6,12.6,4)
-teil('tresen',0,5,5.4,.65,1.15);teil('funk',0,8,2,1.4,1.81,0,'metal')
-teil('schrank',-7.48,stationen.schrank.z,.79,2.52,2.25,0,'metal')
-teil('pult',7.26,stationen.pult.z,1.14,2.52,1.04,0,'metal')
-teil('tisch',4.6,12,3.2,1,.87,0,'wood')
+wand(0,1,türbreite.Nord,.34,1.24,2.76)
+hausbau({teil,dach,ramps,rails})
+teil('funk',0,8,2,1.4,1.81,hqHoehe,'metal')
+teil('schrank',-7.48,stationen.schrank.z,.79,2.52,2.25,hqHoehe,'metal')
+teil('pult',7.26,stationen.pult.z,1.14,2.52,1.04,hqHoehe,'metal')
 // Zwei offene Wartungsbuchten mit Durchfahrt und seitlichem Werkstatttor.
 wand(-30,-11,19,.35,6);wand(-39.5,-6,.38,10,6);wand(-39.5,7,.38,8,6)
 wand(-30,11,19,.35,6)
@@ -220,7 +222,7 @@ const steg=dachweg('schaltsteg',[83,86],[108,111])
 const bruecke=solids.find(q=>q.art==='kaibruecke')
 bruecke.floor=true
 for(const x of [40,43])rails.push([x,44,x,69,turm])
-const hq=dachweg('hq',[5.4,8],[-8,-5],[5.5,8.5],[5.5,8.5])
+const hq=hqEtagen[1]
 const halle=dachweg('halle',null,[-33.5,-30.5],[4,7],[5.5,8.5])
 const lager=dachweg('lager',null,null,[5.5,8.5],[-5,-2])
 // Freie Querung auf Augenhöhe vor allen vier HQ-Fassaden. Die neuen
@@ -277,14 +279,16 @@ export const aussenposten={
  West:[[-124,-16],[-82,-16],[-71,-37.5],[-87,-37.5,depot],[-96,-37.5,depot]],
  Ost:[[124,20],[98,20],[84.5,21],[84.5,34,steg],[92,35,steg]]
 }
-const dachplatten=solids.filter(q=>q.floor)
+unterbau({teil,ramps,rails})
+ringbau({teil,dach,ramps,rails})
+const dachplatten=solids.filter(q=>q.floor&&q.y>0).sort((a,b)=>(b.y+b.h/2)-(a.y+a.h/2))
 ramps.push([-102,-99,-64,-51,'z',0,depot,32],[-85,-72,-39,-36,'x',depot,0,32],
  [83,86,22,32,'z',0,steg,26],[108,111,40,50,'z',steg,0,26],
  [40,43,69,84,'z',turm,0,38],[23,38,38,41,'x',0,turm,38],
  [5.4,8,-21,-11,'z',0,hq,26],[-8,-5,24,34,'z',hq,0,26],
  [-55,-40,4,7,'x',0,halle,38],[38.35,57.35,-5,-2,'x',lager,0,48],
  [-20,-8.3,5.5,8.5,'x',halle,hq,14],[8.3,23.65,5.5,8.5,'x',hq,lager,24])
-for(const [x,z,y,w] of [[-104,-31,depot,4],[-92,-43,depot,4],[97,38,steg,4],[44,41,turm,3],[-5,3.3,hq,2.2],[5,10.6,hq,2.2],[-34,-7,halle,4],[-27,3,halle,4],[31,-6,lager,4],[34,6,lager,3]]){
+for(const [x,z,y,w] of [[-104,-31,depot,4],[-92,-43,depot,4],[97,38,steg,4],[44,41,turm,3],[-34,-7,halle,4],[-27,3,halle,4],[31,-6,lager,4],[34,6,lager,3]]){
  teil('lüftung',x,z,w,1.44,1.18,y,'metal')
 }
 function stufenhoehe([l,r,a,b,achse,von,bis],x,z){
@@ -293,7 +297,7 @@ function stufenhoehe([l,r,a,b,achse,von,bis],x,z){
 for(const treppe of ramps){
  const [l,r,a,b,achse,von,bis,n]=treppe
  // Die Brücken haben beidseits ein Podest und brauchen keinen Unterbau.
- if(von&&bis)continue
+ if(von&&bis||von<0||bis<0)continue
  const q=teil('wange',(l+r)/2,(a+b)/2,r-l,b-a,Math.max(von,bis))
  q.nurKoerper=true;q.strahl=()=>Infinity
  const quer=achse==='x'
@@ -334,7 +338,7 @@ for(const a of [-1,1]){
   {x:0,y:0,z:29+3*a,w:7.36,h:0,a,tief:1,quer:true,art:'last'})
 }
 const bruch=bruchbau(solids,teil)
-export const werkhof={solids,decks,ramps,rails,hallentore,sperrlinien,bruch}
+export const werkhof={solids,decks,ramps,rails,hallentore,sperrlinien,bruch,tunnelboden,stufenkante:.014}
 // Im Aussenring prüfen die KI-Wege sehr viele ebene Bodenpunkte. Nur
 // Treppen im selben 16-m-Feld kommen für eine Höhenänderung infrage.
 const treppenFelder=[]
@@ -347,17 +351,26 @@ for(const t of ramps){
 }
 export function hofBoden(x,z,y){
  if(Math.abs(x)>randX+10||Math.abs(z)>randZ+17)return -50
+ // Unter der auskragenden Plattform enden zwei Podeste und zwei
+ // Brücken. Zuerst die höchste erreichbare, geschlossene Platte suchen.
+ let boden=0
+ if(y>=3.43){
+  for(const q of dachplatten){
+   const h=q.y+q.h/2
+   if(y>=h-.57&&Math.abs(x-q.x)<=q.w/2&&Math.abs(z-q.z)<=q.d/2){boden=h;break}
+  }
+  if(!boden&&x>=galerietreppe&&x<=36&&z>=-10&&z<=-5)boden=4
+ }else if(y<-.57&&x>=65&&x<=69&&z>=-34&&z<=2)boden=tunnelboden
  const treppen=treppenFelder[feld(Math.floor(x/16),Math.floor(z/16))]
- if(treppen)for(const treppe of treppen){
+ // In gestapelten Fluchten kann derselbe Grundriss drei Stufenhöhen
+ // haben. Die höchste erreichbare Stufe muss über der Platte liegen.
+ if(treppen)for(let i=treppen.length-1;i>=0;i--){
+  const treppe=treppen[i]
   const [l,r,a,b,,von,bis]=treppe
   if(x<l||x>r||z<a||z>b)continue
   const h=stufenhoehe(treppe,x,z)
-  if(!von||!bis||y>=h-.57)return h
+  if(von<0||bis<0)return h
+  if(!von||!bis||y>=h-.57)return Math.max(boden,h)
  }
- if(y<3.43)return 0
- for(const q of dachplatten){
-  const h=q.y+q.h/2
-  if(y>=h-.57&&Math.abs(x-q.x)<=q.w/2&&Math.abs(z-q.z)<=q.d/2)return h
- }
- return x>=galerietreppe&&x<=36&&z>=-10&&z<=-5?4:0
+ return boden
 }

@@ -13,7 +13,7 @@ const nah=(x,y)=>assert(Math.abs(x-y)<1e-7,x+' / '+y)
 function probe(fps=60){
  const dt=1/fps,s=werkhofStart(newGame(),31),h=s.hof,ereignisse=[]
  const tick=(i={},d=dt)=>hofEingabe(s,i,d,e=>ereignisse.push(e))
- Object.assign(s.p,{x:5.33,y:0,z:4})
+ Object.assign(s.p,{x:5.33,z:4})
  assert(starten(s))
  hofSchritt(s,dt,still)
  const e=s.enemies[0]
@@ -87,7 +87,7 @@ for(const fps of [15,30,60,144]){
  s.clouds.length=0;tick();assert.equal(a.schluessel,'person/0')
  h.stoerung=h.zeit+.5;tick();assert.equal(a.ziel,null);assert.equal(a.frei,1)
  tick({},.5);assert.equal(a.ziel,0)
- tick(klick);e.x=15
+ tick(klick);e.x=21
  bisEinschlag();assert(e.hp>0);assert.equal(h.quittung.text,'Einschlag')
  tick({},.63);assert.equal(a.ziel,null)
 }

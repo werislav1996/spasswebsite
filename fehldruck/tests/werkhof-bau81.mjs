@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {werkhofStart} from '../werkhof.js'
-import {werkhof,punkt,türbreite} from '../werkhof-plan.js'
+import {werkhof,punkt,türbreite,hqHoehe} from '../werkhof-plan.js'
 import {station} from '../werkhof-handel.js'
 import {posten} from '../werkhof-schutz.js'
 import {clear,move,stand,dist,wall} from '../space.js'
@@ -17,7 +17,7 @@ for(const [seite,p] of Object.entries(posten)){
  assert(tor.w>=(seite==='Nord'?5:4.2))
 }
 for(const [key,x] of [['pult',5.33],['schrank',-4.98]]){
- Object.assign(s.p,{x,y:0,z:4,ground:true})
+ Object.assign(s.p,{x,y:hqHoehe,z:4,ground:true})
  assert.equal(station(s)?.key,key)
 }
 // Der Zehnmetergürtel ist auf Bodenhöhe frei, auch unter den Podesten

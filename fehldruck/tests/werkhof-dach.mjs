@@ -32,7 +32,7 @@ for(const [l,r,a,b,achse,von,bis] of werkhof.ramps){
  }
 }
 // Dächer und Aussenposten schützen einen zweiten, unabhängigen Laufweg.
-for(const [x,z,y] of [[2,9,4.26],[-32,1,6.28],[29,3,8.08],[41,40,6.26],[-99,-37,5.26],[96,36,4.26],[42,60,6.26]]){
+for(const [x,z,y] of [[1,9,4.26],[-32,1,6.28],[29,3,8.08],[41,40,6.26],[-99,-37,5.26],[96,36,4.26],[42,60,6.26]]){
  assert(stand(probe,x,0,z));assert(stand(probe,x,y,z))
  assert(!clear(probe,{x,z,y:y+1},{x,z,y:1.6}))
 }
@@ -49,9 +49,8 @@ for(const wege of [dachrouten,dachflanken])for(const [front,weg] of Object.entri
  starten(s);hofSchritt(s,dt,still)
  const e=s.enemies[0]
  Object.assign(e,punkt(tore[front][0]),{front,dach:true,flankendach:wege===dachflanken,auftrag:false,typ:'sniper'})
- // Die verglaste Rückseite bietet Sicht. Hinter dem Funkgerät bleibt
- // der Spieler für die jeweilige Front bis zum Abstieg verdeckt.
- Object.assign(s.p,punkt(({Nord:[0,9.25],Süd:[0,6.6],West:[2,8],Ost:[-2,8]})[front]))
+ // Der Spieler bleibt am Treppenpodest im Erdgeschoss in Deckung.
+ Object.assign(s.p,punkt(front==='Nord'?[-3,12]:[-7,3]))
  let oben=false
  for(let j=0;j<60/dt&&e.dach;j++){
   s.t+=dt;hofAuftrag(s,e,dt,still)
