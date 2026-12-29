@@ -1,4 +1,5 @@
 import {nachsetzen66} from './arms-zufuhr66.js'
+import {spannen104} from './arms-spirale104.js'
 import {mp43Abstand} from './arms-punkte.js';
 import {einzelhub} from './arms-zeit.js';
 import {behalten,menge} from './arms-ladung.js';
@@ -91,7 +92,14 @@ export function workPose(a,g,w,t,v){
     const fresh=reload&&rp>.389&&rp<.76;
     const max=einbau?capacity({id,magazine:key}):cap;
     const n=einbau?Math.min(max,wechsel.initial):fresh?Math.min(max,behalten(reload)+menge(g)):g.mag;
-    if(rolle)fill(a.rollenStand,n?Math.max(1,Math.floor(a.rollenStand.userData.felder*n/max)):0);
+    if(rolle){
+      // Die Minimi reicht dieselbe Aufhängung unter dem Bildrand weiter.
+      // Die Rolle enthält eine sichtbare Patrone pro Glied.
+      a.gurtrolle.userData.rest=n;
+      fill(a.rollenStand,n);
+      const restweg=!reload&&!einbau&&mostRecent&&n<max?1-ease(age,.003,.092):0;
+      spannen104(a.rolle109,n,max,restweg);
+    }
     else fill(a.links,n);
     a.points.magazine.position.set(rolle?-118:-103,rolle?-98:-85,-125);
     a.points.load.position.copy(a.points.magazine.position);

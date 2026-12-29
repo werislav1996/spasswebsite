@@ -1,4 +1,6 @@
 import {schneckentrieb} from './arms-zufuhr66.js'
+import {spirale104} from './arms-spirale104.js'
+import {fenster109} from './arms-magazin109.js'
 // Die Schale ist austauschbar. Bewegte Baugruppen und die festen
 // Aufnahmen bleiben am Griff, auch beim Umbau in der Werkstatt.
 import {PI,K,coal,iron,steel,nickel,leather,brass,box,cyl,barrel,ring,rod,bevel,screw,streak} from './arms-mesh.js'
@@ -392,7 +394,11 @@ export function magazin112(p,a,n,witness,k,patrone){
   bevel(f,blau,0,-24,-65,27,24,32,6)
   top.position.set(0,-35,-65)
   patrone(top,5,32)
-  if(!sicht)witness(f,10,-31,20,0,40,27).userData.felder=10
+  if(!sicht){
+   fenster109(f,n,-31,11,0,22,l-58)
+   box(f,iron,-30,0,l/2-19,5,18,23)
+   p.userData.plakette=[-32,0,l/2-19,-PI/2]
+  }
   return [-26,9,steg?47:31]
  }
  if(k==='drum'&&(id==='ash12'||id==='f2000')){
@@ -400,13 +406,13 @@ export function magazin112(p,a,n,witness,k,patrone){
   bevel(f,coal,0,-29,0,43,75,76,6)
   for(const z of [-37,37])barrel(f,iron,-r-39,z,r+3,9)
   barrel(f,blau,-r-39,0,r,74)
-  barrel(f,steel,-r-39,41,13,9)
   for(let i=0;i<12;i++){
    const t=i*PI/6
    box(f,coal,r*Math.sin(t),r*Math.cos(t)-r-39,0,7,5,68,0,0,-t)
   }
   patrone(top,6,61)
-  witness(f,9,-r-3,-r,0,68,24).userData.felder=9
+  spirale104(f,n,r,35,-r-39)
+  p.userData.plakette=[-r-2,-r-39,0,-PI/2]
   return [-r,-r-41,4]
  }
  const seitlich=id==='fg42',drei=id==='tkb059',kurz=id==='gyrojet'

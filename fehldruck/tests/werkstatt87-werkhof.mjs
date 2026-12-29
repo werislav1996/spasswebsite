@@ -1,3 +1,4 @@
+import {ids110} from '../werkstatt-110.js'
 import {ids106} from '../werkstatt-106.js'
 import {ids100} from '../werkstatt-100.js'
 import {ids101,magazine101} from '../werkstatt-101.js'
@@ -17,11 +18,12 @@ import {ids90,magazine90} from '../werkstatt-90.js'
 
 import {ids96} from '../werkstatt-96.js'
 
+const spezial110=process.argv.includes('--110')
 const neu=process.argv.includes('--101'),ausbau=process.argv.includes('--106')
 const spezial=process.argv.includes('--96'),aktuell=process.argv.includes('--90')
-const ids=ausbau?ids106:neu?[...new Set([...ids100,...ids101])]:spezial?ids96:aktuell?ids90:[...Object.keys(rahmen84),...ids85]
-const muster=ausbau?/10[56]$/:neu?/10[01]$/:spezial?/96$/:aktuell?/90$/:/8[45]$/
-const neueTeile=ausbau?{gehaeuse:0,barrel:0,schaft:0,vorderschaft:0}:neu?{gehaeuse:0,barrel:0,schaft:0,vorderschaft:0,magazine:0}:spezial?{gehaeuse:0,schaft:0,grip:0}:{gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
+const ids=spezial110?ids110:ausbau?ids106:neu?[...new Set([...ids100,...ids101])]:spezial?ids96:aktuell?ids90:[...Object.keys(rahmen84),...ids85]
+const muster=spezial110?/110$/:ausbau?/10[56]$/:neu?/10[01]$/:spezial?/96$/:aktuell?/90$/:/8[45]$/
+const neueTeile=spezial110?{gehaeuse:0,vorderschaft:0}:ausbau?{gehaeuse:0,barrel:0,schaft:0,vorderschaft:0}:neu?{gehaeuse:0,barrel:0,schaft:0,vorderschaft:0,magazine:0}:spezial?{gehaeuse:0,schaft:0,grip:0}:{gehaeuse:0,schaft:0,vorderschaft:0,magazine:0}
 let kaeufe=0
 for(const id of ids){
  const grund=angebot(werkhofStart(newGame(),31),id).gun
@@ -53,6 +55,6 @@ for(const id of ids){
   kaeufe++
  }
 }
-assert.equal(ids.length,ausbau?11:neu?11:spezial?6:aktuell?14:15)
-assert.deepEqual(neueTeile,ausbau?{gehaeuse:8,barrel:8,schaft:9,vorderschaft:6}:neu?{gehaeuse:5,barrel:6,schaft:8,vorderschaft:10,magazine:6}:spezial?{gehaeuse:6,schaft:4,grip:3}:aktuell?{gehaeuse:8,schaft:6,vorderschaft:0,magazine:6}:{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
+assert.equal(ids.length,spezial110?8:ausbau?11:neu?11:spezial?6:aktuell?14:15)
+assert.deepEqual(neueTeile,spezial110?{gehaeuse:7,vorderschaft:4}:ausbau?{gehaeuse:8,barrel:8,schaft:9,vorderschaft:6}:neu?{gehaeuse:5,barrel:6,schaft:8,vorderschaft:10,magazine:6}:spezial?{gehaeuse:6,schaft:4,grip:3}:aktuell?{gehaeuse:8,schaft:6,vorderschaft:0,magazine:6}:{gehaeuse:6,schaft:3,vorderschaft:14,magazine:5})
 console.log({modelle:ids.length,kaeufe,neueTeile})

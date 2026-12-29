@@ -1,3 +1,4 @@
+import {fenster109} from './arms-magazin109.js'
 import {beil41} from './arms-teile41.js'
 // Die acht Modelle teilen die Griffachse und das Materialsystem des
 // Hauptspiels. Geschosse, Lader und Werkzeuge folgen eigenen Gelenken.
@@ -64,8 +65,10 @@ export function magazin136(parent,a,n,witness,k){
   box(p,a.id==='chronos'?eis:lang?sand:steel,0,5-h,0,w+5,4,d+5)
   barrel(top,brass,1,0,lang?8:5,lang?95:32)
  }
- const felder=Math.min(14,n)
- witness(p,felder,-w/2-1,-6,0,h-11,gross?18:lang?34:14).userData.felder=felder
+ if(gross||n>14){
+  fenster109(p,n,-w/2-1,-6,0,h-13,gross?80:21)
+  parent.userData.plakette=[0,-h+20,d/2+2,0]
+ }else witness(p,n,-w/2-1,-6,0,h-11,lang?34:14)
  return [-w*.47,-h*.64,0]
 }
 

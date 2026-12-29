@@ -231,6 +231,12 @@ export function zubehoerBild(a,g,w,v){
    p.rotation.y=rechts?PI:0
    p.position.set((rechts?1:-1)*(radius+5),y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
    if(id==='c96'&&hinten>121)p.position.set(29*a.side,-79,hinten-84)
+   if(id==='gm94'&&k==='etui'&&g.schaft==='schlaufe106'){
+    // Am linken Draht, im lokalen System des seitlichen Scharniers.
+    const arm=a.schulter[g.schaft]
+    p.position.set(-arm.position.x-30,-4,153).multiply(arm.scale).applyQuaternion(arm.quaternion).add(arm.position)
+    p.quaternion.copy(arm.quaternion)
+   }
   }else if(k==='schlaufe')p.position.set(0,y-32,-front*.54)
   else if(k==='oese')p.position.set(0,-102,36)
   if(a.neu?.spezial){

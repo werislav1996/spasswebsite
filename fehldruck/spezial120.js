@@ -78,6 +78,7 @@ export function zusatz(s,g,emit){
   w.winkel120=((w.winkel120||0)+1)%3
   text=['Gerade','Links · zum Monitor zielen','Rechts · zum Monitor zielen'][w.winkel120]
  }else if(id==='mortar'){
+  w.bogenAb111=t
   w.hoch120=!w.hoch120;text=w.hoch120?'Hoher Bogen':'Flacher Bogen'
  }else if(id==='sticky'){
   if(!w.wahl138&&(g.gruppe53||g.zeit53)){zuenden53(s,g.gruppe53||0,emit);return true}
@@ -100,9 +101,13 @@ export function zusatz(s,g,emit){
 }
 // Die Vorschau und das Geschoss erhalten denselben Abflugwinkel.
 export {wurf}
-export function bogenlinie(s,von,paar=vorschau53(s,von,peilziel142(s))){
+export function abflug120(s,von,paar=vorschau53(s,von,peilziel142(s))){
  const ziel=paar??moerser142(s,von),blick=ziel??naechste(s)[0]
- const v=vec(blick.yaw,ziel?ziel.pitch:wurf(blick.pitch,s.w.hoch120,von.y-s.p.y)),punkte=[von]
+ return ziel??{yaw:blick.yaw,pitch:wurf(blick.pitch,s.w.hoch120,von.y-s.p.y)}
+}
+export function bogenlinie(s,von,paar){
+ const {yaw,pitch}=abflug120(s,von,paar)
+ const v=vec(yaw,pitch),punkte=[von]
  let rest=weg
  for(let j=1;j<=flugzeit*20&&rest>0;j++){
   const t=j*.05,ziel=add(von,v,tempo*t),p=punkte.at(-1)

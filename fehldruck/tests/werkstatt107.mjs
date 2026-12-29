@@ -20,7 +20,8 @@ const griffe=['Hand-R','Hand-L'].map(name=>{
 const renderer={domElement:{width:854,height:480},compile(){},clearDepth(){},render(){}}
 const frei=(id,c,k)=>groups({id,...c}).find(q=>q.key===k)?.options.filter(o=>!o.disabled).map(o=>o.value)??[]
 const paartreffer=new Set(),test=paarpruefung(paartreffer)
-const ids=process.argv.slice(2)
+const alternativ=process.argv.includes('--alternativ')
+const ids=process.argv.slice(2).filter(k=>k!=='--alternativ')
 let paare=0
 let count=0,licht=0,glas=0,fehler=0
 const log=x=>console.log(JSON.stringify(x))
@@ -36,20 +37,22 @@ for(const [j,id] of modelle.entries()){
   const wahl=(k,...prefs)=>{
    const opts=frei(id,c,k).filter(t=>t!==c[k])
    if(!opts.length)return
-   if(!prefs.length)prefs=[opts[(i*11+j*7+k.length)%opts.length],...opts]
+   if(!prefs.length)prefs=[opts[(alternativ?i*17+j*13+5*k.length+7:i*11+j*7+k.length)%opts.length],...opts]
    for(const v of prefs)if(opts.includes(v)){
     const q=waehleTeil({id,...c},k,v)
     if(q[k]===v&&q.gehaeuse===h&&!!q.akimbo===paar&&validConfig(basis,null,q)){c=q;return}
    }
   }
   for(const k of ['barrel','magazine','muzzle','schaft','support','vorderschaft','grip','slide','zubehoer','extra','beschlag','detail'])wahl(k)
-  if(!paar)wahl('optic',...(['panorama','dot','reflex','holo'].slice(farbe?1:0)), 'panorama')
+  const visiere=alternativ?['reflex','holo','dot','panorama']:['panorama','dot','reflex','holo']
+  if(!paar)wahl('optic',...visiere.slice(farbe),visiere[0])
   wahl('laser','combo','light','on')
-  wahl('geklappt',true)
+  if(!alternativ||i%3===2)wahl('geklappt',true)
   if(!validConfig(basis,null,c))throw Error(id)
   setConfig(g,c)
-  setRounds(g,Array(capacity(g)).fill('normal'))
-  if(paar)setRounds(g,Array(capacity(g)).fill('normal'),true)
+  const ladung=alternativ?[]:Array(capacity(g)).fill('normal')
+  setRounds(g,ladung)
+  if(paar)setRounds(g,ladung.slice(),true)
   s.w.aim=paar?0:1
   const data=rig.probe(renderer,s,{low:true,mobile:true})
   count++
@@ -102,4 +105,4 @@ for(const [j,id] of modelle.entries()){
 log({count,paare,licht,glas,fehler,paartreffer:[...paartreffer]})
 assert.equal(fehler,0)
 assert.deepEqual([...paartreffer],[])
-if(!ids.length)assert.deepEqual([modelle.length,count,paare],[142,1492,352])
+if(!ids.length)assert.deepEqual([modelle.length,count,paare],[142,1500,353])

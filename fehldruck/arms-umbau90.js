@@ -193,6 +193,11 @@ export function anschlag90(p,k,l){
  const y=k==='kappe90'?-24:k==='brett90'?-22:k==='draht90'?-7:0
  const breite=kalt?62:39,hoehe=kalt?88:74
  bevel(p,iron,0,y,2,breite,kalt?72:37,23,6)
+ if(k==='joch90'){
+  // Der Zapfen reicht zwischen den Griffschalen bis an den Griffrahmen.
+  bevel(p,blau,0,y+5,-14,32,26,28,5)
+  for(const s of seiten)screw(p,s*17,y+4,-16,3)
+ }
  if(k==='brett90'){
   form(p,wood,[[0,-1,18,18],[39,-2,16,17],[97,-9,14,24],[l-13,-21,19,42]])
   bevel(p,brass,0,-1,13,41,42,15,4)

@@ -404,11 +404,20 @@ export function werkstattkamera(arms,options){
     folgen=options?.motion?.55:laden?ausholen:schiessen?
      zwischen(stoss,-.144,.22)*(1-zwischen(stoss,.52,1.06)):
      zwischen(u,.11,.47)*(1-zwischen(u,.71,.99))
+    if(art==='aim'&&probe.key112&&!options?.motion){
+     folgen=s.w.aim
+     if(probe.wechsel==='bogen111'){
+      const hub=zwischen(s.t-(s.w.bogenAb111??0),0,.18)
+      folgen=s.w.hoch120?hub:1-hub
+     }
+    }
     ziel.fromArray(probe.ort).lerp(punkt.fromArray(spur.ziel),folgen)
     if(schacht&&a.magHome)ziel.add(punkt.fromArray(a.magHome))
-    const teil=probe.teil106??probe.teil101,key=probe.key106??probe.key101
+    const teil=probe.teil110??probe.teil106??probe.teil101,key=probe.key110??probe.key106??probe.key101
     const traeger=key==='barrel'?a.laeufe?.[teil]:key==='schaft'?a.schulter?.[teil]:key==='vorderschaft'?a.vorn:null
-    if(traeger?.visible){
+    const montage=probe.key112&&a.points[probe.key112]
+    if(montage)montage.localToWorld(ziel)
+    else if(traeger?.visible){
      const lager=key==='schaft'?traeger.getObjectByName('Scharnier'):null
      const anker=lager??traeger
      anker.localToWorld(ziel)
@@ -574,6 +583,7 @@ export function werkstattkamera(arms,options){
      // Beim Hieb eine ruhige Referenz im Raum lassen. Sonst wirkt
      // die Brechstange am Höhepunkt der Bewegung unbeweglich.
      if(probe?.wechsel==='hieb81'&&!options?.motion)kamera.quaternion.slerp(basis,.52)
+     if(probe?.wechsel==='bogen111')kamera.quaternion.copy(basis)
     }
     else kamera.quaternion.copy(basis)
     kamera.quaternion.multiply(drehung)

@@ -259,6 +259,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    programm?{alt:schritt===76||schritt===177,pressed:impuls142,fire:impuls142}:
    koppel?{koppeln:schritt===1}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
+   wechsel==='bogen111'?{aim:schritt>=98&&schritt<148,alt:schritt===35||schritt===179}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
    spulenZeit?{pressed:schritt===18,fire:schritt>=18&&schritt<18+spulenZeit}:
    schnellfolge?{pressed:impuls136,fire:impuls136}:
@@ -341,7 +342,10 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    const events=[]
    const hub=s.w.brace||0
    tick(e=>events.push(e))
-   if(art==='aim'&&(schritt===20||schritt===159))marken.push({zeit:schritt/hz,art:schritt===20?'anlegen':'absetzen'})
+   if(art==='aim'){
+    const [an,ab]=wechsel==='bogen111'?[98,148]:[20,159]
+    if(schritt===an||schritt===ab)marken.push({zeit:schritt/hz,art:schritt===an?'anlegen':'absetzen'})
+   }
    if(s.probenKante&&s.w.brace!==hub&&(s.w.brace===1||s.w.brace===0)){
     marken.push({zeit:schritt/hz,art:s.w.brace?'aufgelegt':'eingeklappt'})
    }
@@ -361,6 +365,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
     if(rueckbau&&(schritt===1||schritt===wieder))m.art=schritt===1?'abnehmen81':'einsetzen81'
     if(stativ)m.art=current(s.w).stand142?'aufstellen':'abbauen'
     if(programm&&e.type==='mechanic')m.art='mode'
+    if(wechsel==='bogen111'&&e.action==='mode')m.art=s.w.hoch120?'hoch111':'flach111'
     if(!modul&&e.action==='out'&&wechselwahl(current(s.w))&&s.w.reload?.kind!=='koppeln'){
      m.rest=e.hand==='L'?s.w.reload.initialLeft:s.w.reload.initial
      m.art='halten'

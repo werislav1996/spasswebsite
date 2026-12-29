@@ -1,3 +1,4 @@
+import {bau110} from './arms-rahmen110.js'
 import {rahmen105} from './werkstatt-105.js'
 import {bau105} from './arms-rahmen105.js'
 import {rahmen100} from './werkstatt-100.js'
@@ -232,7 +233,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(rahmen105[id]?.[0]===key)bau105[id](gruppe,a)
+  if(Object.hasOwn(bau110,key))bau110[key](gruppe,a)
+  else if(rahmen105[id]?.[0]===key)bau105[id](gruppe,a)
   else if(rahmen100[id]?.[0]===key){
    if(id==='striker'||id==='m2')schale100(gruppe,a,'kurzrahmen')
    else grundform(gruppe,a,'kurzrahmen')
@@ -301,6 +303,7 @@ export function rahmenWahl(a,key='none'){
  a.rahmenAktiv=rahmen[key]
  a.rahmenAktiv.visible=true
  if(a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=true
+ if(id==='mortar')a.neu.klappe.scale.z=a.rahmenAktiv.klappenLaenge??1
  if(id==='striker')a.neu.aussen46.visible=key!=='freilauf46'
  if(id==='axe')a.neu.serienHebel.visible=!a.rahmenAktiv.gelenkTeil
  if(id==='nitro')a.neu.serienVorderschaft.visible=!a.rahmenAktiv.gelenkTeil

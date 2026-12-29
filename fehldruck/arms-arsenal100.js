@@ -1,4 +1,6 @@
 import {heck90} from './werkstatt-90.js'
+import {spirale104} from './arms-spirale104.js'
+import {fenster109} from './arms-magazin109.js'
 import {magazine85} from './werkstatt-85.js'
 import {magazin85} from './arms-magazin85.js'
 import {magazine80,heck80} from './werkstatt-80.js'
@@ -65,14 +67,14 @@ function hitzeschutz(q,y,von,bis){
  }
  lochung(q,y,-(von+bis)/2,21,bis-von-13,14)
 }
-function trommel(q,r,d,n,shell=false){
+function trommel(q,r,d,n,shell=false,offen=false){
  barrel(q,coal,0,0,r,d)
  for(const s of seiten)barrel(q,iron,0,s*(d/2-3),r+2,5)
- barrel(q,steel,0,d/2,6,7)
+ if(!offen)barrel(q,steel,0,d/2,6,7)
  for(let j=0;j<n;j++){
   const u=2*PI*j/n,x=Math.sin(u),y=Math.cos(u)
   box(q,iron,x*r,y*r,0,9,3,d-16,0,0,-u)
-  barrel(q,K,(r*.69)*y,d/2,shell?12:7,4,(r*.69)*x)
+  if(!offen)barrel(q,K,(r*.69)*y,d/2,shell?12:7,4,(r*.69)*x)
  }
 }
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
@@ -89,20 +91,20 @@ export function magazin100(p,a,n,witness,k){
  if(arsenal112[a.id])return magazin112(p,a,n,witness,k,patrone)
  const {id}=a,{art}=arsenal100[id],kurz=modell100[id].hand<30
  const f=teil(p,'Magazinkörper'),top=teil(f,'Zubringerpatrone')
- const anzeige=(x,y,z,h,d,felder=n)=>{
-  const stand=witness(f,felder,x,y,z,h,d)
-  if(felder!==n)stand.userData.felder=felder
- }
+ const anzeige=(x,y,z,h,d)=>witness(f,n,x,y,z,h,d)
  if(art==='pan'){
   const r=id==='lewis'?119:143,h=n>50?51:31
   cyl(f,coal,0,h/2,0,r,h);cyl(f,iron,0,h-2,0,r+2,5)
-  cyl(f,coal,0,h,0,r-8,7);cyl(f,steel,0,h+4,0,15,8)
+  cyl(f,coal,0,h,0,r-8,7)
   for(let i=0;i<22;i++){
    const u=i*PI/11
-   box(f,iron,.57*r*Math.sin(u),h+5,.57*r*Math.cos(u),5,4,.72*r,0,u)
+   box(f,iron,.96*r*Math.sin(u),h+2,.96*r*Math.cos(u),5,5,.07*r,0,u)
   }
+  const deckel=teil(f,'Tellerdeckel',0,h,0)
+  deckel.rotation.x=-PI/2
+  spirale104(deckel,n,r,-3,0,0,false,'teller')
   top.position.y=-4;patrone(top)
-  anzeige(-r-1,h,0,h,22,7)
+  p.userData.plakette=[-r,h*.5,0,-PI/2]
   return [-r+9,h*.5,0]
  }
  if(art==='cassette'){
@@ -126,12 +128,11 @@ export function magazin100(p,a,n,witness,k){
   const r=id==='rpd'?(k==='light'?66:82):id==='ppsh'?73:63
   f.position.y=-r-14
   bevel(f,iron,0,r,0,41,52,50,5)
-  trommel(f,r,62,12)
+  trommel(f,r,62,12,false,true)
+  spirale104(f,n,r,24)
   top.position.y=r+25;patrone(top,5,30)
-  // Am gewölbten Rand der PPSh trägt eine flache Lasche die
-  // Sortenmarke am unteren Ende des Fensters, auch am Ersatzmagazin.
-  if(id==='ppsh')box(f,iron,-r,-19,0,10,18,23)
-  anzeige(-r-1,28,0,56,26,9)
+  box(f,iron,-r,0,0,6,18,23)
+  p.userData.plakette=[-r-3,-r-14,0,-PI/2]
   return [-r,-r-17,15]
  }
  if(art==='belt'){
@@ -147,7 +148,8 @@ export function magazin100(p,a,n,witness,k){
    for(const y of [-9,9-h])box(f,K,s*w/2,y,0,7,6,151)
   }
   top.position.y=6;patrone(top)
-  anzeige(-w/2,0,0,h-10,35,14)
+  fenster109(f,n,-w/2-(leicht?3:1),-14,0,h-28,leicht?47:82)
+  p.userData.plakette=[0,-h+22,73.5,0]
   return [-w/2,-h*.5,0]
  }
  if(art==='curved'){
@@ -157,9 +159,16 @@ export function magazin100(p,a,n,witness,k){
    const y=-108*Math.sin(u),z=-108*(1-Math.cos(u))
    box(f,iron,0,y,z,39,22,83,u)
    box(f,coal,0,y,z,41,19,62,u)
-   box(f,brass,-21,y,z,2,8,52,u)
   }
-  patrone(top);anzeige(21,-2,0,64,18,8)
+  const q=teil(f,'Sichtpatronen')
+  for(let i=0;i<n;i++){
+   const u=2.23*(i+.5)/n,y=-108*Math.sin(u),z=-108*(1-Math.cos(u))
+   box(q,brass,-21,y,z,2,160/n,48,u)
+   box(q,nickel,-21,y-24*Math.sin(u),z+24*Math.cos(u),2.4,175/n,4,u)
+   if(!i)q.userData.indices=q.userData.build.i.length
+  }
+  patrone(top)
+  p.userData.plakette=[21,-91,-50,PI/2]
   return [-20,-90,-46]
  }
  const clip=id==='garand',mp=arsenal100[id].klasse==='Maschinenpistolen'

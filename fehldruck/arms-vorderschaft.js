@@ -1,3 +1,5 @@
+import {vorderteile110} from './werkstatt-110.js'
+import {vorn110} from './arms-rahmen110.js'
 import {vorderteile106} from './werkstatt-106.js'
 import {vorn106} from './arms-teile106.js'
 import {vorderteile101} from './werkstatt-101.js'
@@ -47,7 +49,8 @@ function bauen(g,k,m,id){
   bevel(p,coal,0,0,z,2*w+4,2*h+2,14,7)
   for(const s of seiten)screw(p,s*(w+2),0,z,4)
  }
- if(vorderteile106[k])vorn106(p,k,w,h,l)
+ if(vorderteile110[k])vorn110(p,k,w,h,l,id)
+ else if(vorderteile106[k])vorn106(p,k,w,h,l)
  else if(vorderteile101[k])vorn101(p,k,w,h,l)
  else if(vorderteile85[k])griff85(p,k,w,h,l,id)
  else if(vorderteile79[k])griff79(p,k,w,h,l,id)

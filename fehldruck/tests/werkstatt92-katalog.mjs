@@ -39,5 +39,5 @@ for(const id of modelle){
 }
 console.log({serie,wechsel,kombinationen,magazine:magazine.size,zugeordnet:zugeordnet.size,neueEinzelfilme:neu.size})
 assert.deepEqual([...magazine].filter(k=>!zugeordnet.has(k)),[])
-assert.deepEqual([serie,wechsel,magazine.size,neu.size,kombinationen],[142,998,401,376,3378])
+assert.deepEqual([serie,wechsel,magazine.size,neu.size,kombinationen],[142,1005,401,376,3396])
 for(const [v,n] of [['8.8',5],['8.9',4],['9.0',14],['9.1',136],['9.2',142]])assert.equal(treffer(v).length,n,v)

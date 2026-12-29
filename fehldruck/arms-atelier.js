@@ -137,6 +137,7 @@ function lmg(a,{stock,ironSights,witness}){
   a.gurtrolle.userData.magazine='drum';
   a.rollenGriff=querrolle(a.gurtrolle,a,capacity({id:'lmg',magazine:'drum'}));
   a.rollenStand=a.gurtrolle.getObjectByName('Sichtpatronen');
+  a.rolle109={mag:a.gurtrolle,rounds:a.rollenStand,links104:a.gurtrolle.getObjectByName('Spannrad 104 · 0')};
   bevel(boxMag,olive,0,0,0,93,126,105,9);
   for(const k of [-49,48])bevel(boxMag,coal,0,k,0,99,12,109,4);
   for(const k of [-36,-14,9,32])box(boxMag,iron,-47,0,k,4,88,8);

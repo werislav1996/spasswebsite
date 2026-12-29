@@ -1,5 +1,6 @@
 import {spannen104} from './arms-spirale104.js'
 import {fuehrung99,griff99} from './arms-bewegung99.js'
+import {bewegung111,nachgreifen111,bogenhaltung111,bogenarm111,ausrichten111} from './arms-bewegung111.js'
 import {magazin94} from './arms-magazin94.js'
 import {griff95} from './arms-paar95.js'
 import {paarabstand78,paarablage78} from './arms-paar78.js'
@@ -380,9 +381,10 @@ function magParts(mag,spare=false){
     return types;
   }
   const rounds=mag.getObjectByName('Sichtpatronen'),reserve=mag.getObjectByName('Sichtpatronen · Reserve');
+  const rechts109=rounds.userData.getrennt&&mag.getObjectByName('Sichtpatronen · rechts');
   // Die beiden Seiten der Tuschekontur teilen ihre Zeichenspanne.
   // Dem zweiten Magazin gehört eine eigene Spanne für die Übergabe.
-  if(spare)for(const teil of [rounds,reserve]){
+  if(spare)for(const teil of [rounds,reserve,rechts109]){
     if(!teil)continue;
     const buffer=ladebereich(teil.children[0].geometry);
     for(const mesh of teil.children)mesh.geometry=buffer;
@@ -393,7 +395,7 @@ function magParts(mag,spare=false){
   const nabe=mag.getObjectByName('Mitnehmer 101')
   const links104=mag.getObjectByName('Spannrad 104 · 0')
   const rechts104=links104&&mag.getObjectByName('Spannrad 104 · 1')
-  return {mag,rounds,reserve,schacht,antrieb,mitnehmer,nabe,links104,rechts104,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
+  return {mag,rounds,reserve,schacht,antrieb,mitnehmer,nabe,links104,rechts104,rechts109,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
 }
 function witnessCount(node,count){
   node.children[0].geometry.setDrawRange(0,count*node.userData.indices);
@@ -406,7 +408,15 @@ function loadedRounds(types,n,g){
   parts.mag.userData.rest=n;
   const felder=parts.rounds.userData.felder;
   const zahl=felder&&n?Math.max(1,Math.floor(felder*n/cap)):n;
-  witnessCount(parts.rounds,zahl);
+  if(parts.rechts109){
+    // Die Snake entnimmt die beiden Magazine einzeln. Nur die aktive
+    // Ladung verwendet die gespeicherte Aufteilung, die Reserve ist voll.
+    const links=n===g.mag&&g.links128!=null?Math.max(n-cap/2,Math.min(n,cap/2,g.links128)):Math.floor(n/2);
+    parts.mag.userData.links109=links;
+    parts.mag.userData.lauf109=['both','dualauto','burst'].includes(g.fireMode)?2:g.next128?0:1;
+    witnessCount(parts.rounds,links);
+    witnessCount(parts.rechts109,n-links);
+  }else witnessCount(parts.rounds,zahl);
   if(parts.links104)spannen104(parts,n,cap)
   if(parts.nabe)parts.nabe.rotation.z=2*PI*(1-n/cap)
   if(parts.mitnehmer)vorschub71(parts.mitnehmer,n)
@@ -545,7 +555,7 @@ function paargriff92(h,v,seite,masse){
 function mount(rig,s,a,view){
   const {side,body}=a,hand=side<0?'L':'R',main=rig[hand],off=rig[side<0?'R':'L'];
   const {t,w,p}=s,g=current(w),spec=weaponSpec(w,g,hand),id=g.id;
-  const {fit,free,amount,aim,shake,run,bob,nod,lag,step,drop,raise,reach}=view;
+  const {fit,free,amount,aim,shake,bob,nod,lag,step,drop,raise,reach}=view;
   const dual=g.akimbo||id==='dual',short=handlich(id)||['pistol','dual','eagle','revolver','compact','flare','shield','taser','uzi','g18','b93','mp7'].includes(id),scope=['scope','prism','thermal','variable'].includes(g.optic)&&!dual;
   const lade=ladespur(w,g,t,hand),reload=lade.r,elapsed=lade.elapsed??0;
   const progress=lade.prog,rp=lade.u;
@@ -554,6 +564,9 @@ function mount(rig,s,a,view){
   const variant=variantFor(w,g),tuning=view.menu?g.grip:profilwert(w,g,'grip');
   einrichten(a,g,variant,view);
   const loading=pulse(rp,0,.19,.76,1);
+  // Der Sprintgriff löst sich beim Laden und Wegstecken. Die
+  // Bewegungen folgen den lokalen Ladezeiten der jeweiligen Hand.
+  const run=view.run*(1-loading)*(1-drop);
   const initial=side<0?reload?.initialLeft:reload?.initial;
   const tactical=initial>0&&!reload?.fast&&a.mag?pulse(rp,.085,.275,.643,.933):0;
   const release=(initial===0||reload?.fast)&&a.mag?pulse(rp,.107,.224,.251,.41):0;
@@ -1057,6 +1070,7 @@ function mount(rig,s,a,view){
   if(a.mechanik89)pose89(a,bild,anim);
   magazin94(a,bild,anim);
   fuehrung99(a,g,anim);
+  bewegung111(a,g,anim);
   if(a.schlittenSerie)a.points.slide.position.z+=a.slide.position.z;
   if(dual)paarabstand78(a,g,view,front,loading,check?.hold||0);
   ablegen77(a,view,loading);
@@ -1068,10 +1082,11 @@ function mount(rig,s,a,view){
     body.position.z+=(7+8*masse)*rest;
     body.rotation.z+=side*(.028+.045*masse)*rest;
   }
-  if(view.laufziel&&!view.menu&&!view.install&&!dual&&!loading&&!drop&&!view.laufziel.zu){
+  const ziel=dual?null:ausrichten111(a,g,anim);
+  if(ziel&&!view.menu&&!view.install&&loading<1&&drop<1&&!ziel.zu){
     // Den Lauf der separaten Handkamera durch denselben Bildpunkt
     // führen. Der Griff bleibt am Schulteranschlag, die Hände folgen.
-    const ziel=view.laufziel,f=Math.tan(view.fov*PI/360),tiefe=1750;
+    const f=Math.tan(view.fov*PI/360),tiefe=1750;
     const modul=g.under?.active&&a.module?.[g.support];
     const mund=modul?V(0,modul.g.position.y+modul.axis,0):laufspitze(a,0);
     if(!modul&&a.module?.[mostRecent?.under])mund.y=a.height;
@@ -1079,20 +1094,16 @@ function mount(rig,s,a,view){
     const v=V().set(ziel.x*f*view.ratio*tiefe,ziel.y*f*tiefe,-tiefe).sub(achse).normalize();
     const vorher=V().set(0,0,-1).applyQuaternion(body.quaternion);
     const korrektur=new T.Quaternion().setFromUnitVectors(vorher,v);
-    body.quaternion.premultiply(new T.Quaternion().slerp(korrektur,1-ramp(aim,.12,.85)));
+    const anteil=(anim.korrektur111??1)*(1-ramp(aim,.12,.85))*(1-ramp(w.sprint,.12,.45))*(1-ramp(drop,0,.46))*(1-loading);
+    body.quaternion.premultiply(new T.Quaternion().slerp(korrektur,anteil));
   }
-  // Wechselgehäuse, Vorderschäfte und Beschläge entstehen beim ersten Einbau,
-  // nach dem anfänglichen Aufruf von begrenzeAufbau.
-  if(!view.ablage){
-    if(a.rahmenAktiv&&a.rahmenAktiv.updateMatrixWorld!==optionaleBaugruppe)
-      a.rahmenAktiv.updateMatrixWorld=optionaleBaugruppe;
-    if(a.vorn&&a.vorn.updateMatrixWorld!==optionaleBaugruppe)
-      a.vorn.updateMatrixWorld=optionaleBaugruppe;
-    if(a.beschlagAktiv&&a.beschlagAktiv.updateMatrixWorld!==optionaleBaugruppe)
-      a.beschlagAktiv.updateMatrixWorld=optionaleBaugruppe;
-    if(a.zubehoerAktiv&&a.zubehoerAktiv.updateMatrixWorld!==optionaleBaugruppe)
-      a.zubehoerAktiv.updateMatrixWorld=optionaleBaugruppe;
-  }
+  if(id==='mortar'&&!view.ablage&&!view.menu&&!view.install&&!view.strike)
+    bogenhaltung111(a,s,anim,muzzle);
+  // Nach dem ersten Einbau können auch diese Baugruppen im Katalog
+  // verbleiben. Beim Wiedereinblenden aktualisiert mount alle Gelenke.
+  optional(a.rahmenAktiv);optional(a.vorn);
+  optional(a.beschlagAktiv);optional(a.zubehoerAktiv);
+  optional(a.schulter?.[g.schaft]);optional(a.laeufe?.[g.barrel]);
   body.updateMatrixWorld(true);
   bildrand77(body,view);
   if(a.messer)track(main.g,body,side*3,a.height,-16,-PI/2,0,0);
@@ -1223,6 +1234,8 @@ function mount(rig,s,a,view){
       paargriff92(main,anim,side,masse);
       griff95(a,g,anim,main,off);
     }
+    if(anim.nachgriff111)nachgreifen111(a,anim,off);
+    if(anim.bogenlast111)bogenarm111(anim,main,off);
   }
   if(drop>0&&!reload){
     const absetzen=ramp(drop,.04,.57)*view.amount;
@@ -1249,6 +1262,9 @@ function ersatzmagazin97(force){
   if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,force);
   else this.updateWorldMatrix(false,false);
 }
+function optional(teil){
+  if(teil?.isObject3D&&teil.updateMatrixWorld!==optionaleBaugruppe)teil.updateMatrixWorld=optionaleBaugruppe;
+}
 function begrenzeAufbau(a){
   if(a.spare)a.spare.updateMatrixWorld=ersatzmagazin97;
   for(const typ of [a.feeder,a.spareFeeder]){
@@ -1258,9 +1274,7 @@ function begrenzeAufbau(a){
   // sichtbare Form wird beim nächsten mount mit force neu berechnet.
   for(const sammlung of [a.supports,a.schulter,a.laeufe,a.koepfe,a.schalen,a.extras,a.schlittenTeile]){
     if(!sammlung)continue;
-    for(const teil of Object.values(sammlung)){
-      if(teil?.isObject3D)teil.updateMatrixWorld=optionaleBaugruppe;
-    }
+    for(const teil of Object.values(sammlung))optional(teil);
   }
   if(a.sights)for(const o of Object.values(a.sights)){
     if(o?.g)o.g.updateMatrixWorld=optionaleBaugruppe;
@@ -1298,7 +1312,7 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   const teile=catalogue.get(id);
   while(teile.length<(pair&&canPair(id)?2:1)){
     const root=group(),a=firearm(root,id,teile.length?-1:1);
-    bake(root);spareClip(a);
+    bake(root);spareClip(a);begrenzeAufbau(a);
     teile.push(a);
   }
   const w=createWeapons(),g=makeGun(id),base=group();
@@ -1347,6 +1361,7 @@ export function aufsetzen142(ding,g){
   ding.mund=group(bild,...bild.userData.mund);
   ding.mund.name='Geschützmündung';
   const gurt=bild.getObjectByName('Sichtpatronen'),oben=bild.getObjectByName('Zubringerpatrone');
+  const trommel={links104:bild.getObjectByName('Spannrad 104 · 0')};
   const zufuhr=bild.getObjectByName('Gurtzuführung');
   const glieder=zufuhr.children.filter(k=>k.name.startsWith('Gurtglied '));
   const src=gurt.children[0].geometry;
@@ -1361,6 +1376,7 @@ export function aufsetzen142(ding,g){
     rest=n;
     const felder=gurt.userData.felder,zahl=felder&&n?Math.max(1,Math.floor(felder*n/kapazitaet)):n;
     ladebild(gurt,src,zahl*gurt.userData.indices);
+    if(trommel.links104)spannen104(trommel,n,kapazitaet);
     gurt.visible=oben.visible=n>0;
     glieder.forEach((o,j)=>{o.visible=j<n;});
   };
@@ -1543,7 +1559,8 @@ export function createArms({vorladen=true}={}){
     // Auch dann bleibt die Höhe am Beginn des Absenkens stetig.
     const ziehen=w.draw>=0?1-ramp(t-w.draw,0,ziehzeit(g)):0;
     const wechsel=menu?0:Math.max(w.outgoing?.drop||0,ziehen);
-    const view={menu,install,wechsel,laufziel:options.laufziel,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run:w.sprint*free,
+    const run=ramp(w.sprint,.025,1)*free;
+    const view={menu,install,wechsel,live:dt>0,laufziel:options.laufziel,airtime:landed<0?-1:move-landed,pair:g.akimbo,ratio:aspect,left:menu?.left??options.leftHanded,width:canvas.width,height:canvas.height,fov:camera.fov,aim,free,amount,strike,heavy:!!w.swing?.alt||!!w.contact?.alt,u,fit,step,bob,raise,reach,run,
       lag:(clamp((yaw-p.yaw)*2+.5)-.5-.12*dive*(p.motion?.side||0))*sway,nod:(clamp((pitch-p.pitch)*2+.5)-.5)*sway,
       shake:pulse(t-(p.hurt??-1),0,.035,.062,.22)*amount,
       drop:Math.max(wechsel,s.hof||s.practice||s.op?0:1-ramp(t,1.64,1.93)),

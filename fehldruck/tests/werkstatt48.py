@@ -94,10 +94,19 @@ def neue_proben(p, klick, fehler, aktuell=False):
     if aktuell:
         for wort, n in [('9.3', 4), ('9.4', 27), ('9.5', 43), ('9.6', 6), ('9.7', 142), ('9.8', 79), ('9.9', 13), ('10.0', 5), ('10.1', 9), ('10.2', 142),
                         ('10.3', 3), ('10.4', 102), ('10.5', 8), ('10.6', 46), ('10.7', 142),
+                        ('10.8', 3), ('10.9', 21), ('11.0', 8), ('11.1', 142), ('11.2', 142),
+                        ('Sonderprobe Vom flachen zum hohen Bogen', 1),
                         ('Sonderprobe Schienenwiege', 1), ('Sonderprobe Die lange Sichtkassette von oben einschieben', 1),
                         ('', 142)]:
             p.fill('#benchSearch', wort)
             assert p.locator('#benchGun option').count() == n, (wort, fehler)
+        zeige('mortar', {'gehaeuse': 'offen110'}, '112=bogen-hoch', 'detail')
+        zeige('af2011', {'gehaeuse': 'zwilling110'}, '110=zwilling110', 'detail')
+        zeige('gm94', {'vorderschaft': 'kufe110'}, '110=kufe110', 'detail')
+        zeige('pistol', {'optic': 'dot', 'grip': 'rubber'}, '112=optic-dot', 'detail')
+        zeige('pistol', {'grip': 'rubber'}, '112=grip-rubber', 'detail')
+        if '--112' in argv:
+            return
         zeige('fg42', {'gehaeuse': 'fachwerk105', 'barrel': 'fenster106'}, '105=fachwerk105', 'detail')
         zeige('gotthard', {'schaft': 'raute106'}, '106=raute106', 'detail')
         zeige('gl', {'vorderschaft': 'kehle106'}, '106=kehle106', 'detail')
@@ -184,10 +193,10 @@ def pruefen(browser, url, mobil):
             ctx.new_cdp_session(p).send('Emulation.setCPUThrottlingRate', {'rate': 4})
         else:
             p.set_viewport_size(dict(width=1280, height=840))
-        if '--aktuell' in argv:
+        if '--aktuell' in argv or '--112' in argv:
             neue_proben(p, klick, fehler, aktuell=True)
             assert not fehler, fehler
-            print(geraet, 'Werkstatt 9.3 bis 10.7 OK', flush=True)
+            print(geraet, 'Werkstatt 10.8 bis 11.2 OK' if '--112' in argv else 'Werkstatt 9.3 bis 11.2 OK', flush=True)
             return
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
@@ -395,7 +404,7 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),
                                      args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         try:
-            for mode in [a for a in argv[1:] if a != '--aktuell'] or ['desktop', 'touch']:
+            for mode in [a for a in argv[1:] if a not in ('--aktuell', '--112')] or ['desktop', 'touch']:
                 assert mode in ('desktop', 'touch')
                 pruefen(browser, f'http://127.0.0.1:{srv.server_port}/fehldruck/', mode == 'touch')
         finally:

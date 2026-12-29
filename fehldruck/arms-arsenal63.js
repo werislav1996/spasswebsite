@@ -1,6 +1,7 @@
 // Lokale Masse in mm. Die Achse des Hauptgriffs ist der Ursprung.
 // Bewegliche Gehäuseteile haben ihre eigenen Anschläge und Kontaktpunkte.
 import {kasten85} from './arms-magazin85.js'
+import {fenster109} from './arms-magazin109.js'
 import {PI,K,coal,iron,steel,nickel,red,brass,wood,leather,box,cyl,barrel,rod,ring,bevel,screw,legend} from './arms-mesh.js'
 import {ladestreifenGewehr,sturmgewehr57,visier57} from './arms-historisch.js'
 import {beschlaege63} from './arms-beschlaege.js'
@@ -84,9 +85,12 @@ export function magazin63(p,a,n,witness,k){
   sichtreihe(f,n,h-13,d,w)
   return [-16,9+f.position.y,lang?-217:-181]
  }
- const sichtbar=belt?12:n
- const stand=witness(f,sichtbar,-w/2-2,-6,kurve?-12:0,h-13,d*.46,oben,id==='xm25'?w+4:0)
- if(belt)stand.userData.felder=sichtbar
+ if(belt){
+  fenster109(f,n,-w/2-2,-18,0,h-38,74)
+  p.userData.plakette=[0,-h+22,d/2,0]
+  return [-w/2,-h*.58,0]
+ }
+ const stand=witness(f,n,-w/2-2,-6,kurve?-12:0,h-13,d*.46,oben,id==='xm25'?w+4:0)
  if(kurve)stand.rotation.x=.21
  if(id==='xm25')return [-3,-h+6,18]
  if(['g28','svd','m14ebr','sg550sn'].includes(id))return [-15,-h+8,kurve?-6:14]

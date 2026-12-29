@@ -1,3 +1,5 @@
+import {titel112} from './werkstatt-proben112.js'
+import {ids110,titel110} from './werkstatt-110.js'
 import {filmIds106,titel106} from './werkstatt-proben106.js'
 import {ids105,titel105} from './werkstatt-105.js'
 import {ids98} from './werkstatt-98.js'
@@ -173,7 +175,11 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(ids105.includes(id))namen.push('Version105')
  if(ids100.includes(id))namen.push('Version100')
  if(ids101.includes(id))namen.push('Version101')
- namen.push('Version107','Version102','Version97','Version72','Version77','Version82','Version87','Version92')
+ if(['sg550sn','gm94','sw500'].includes(id))namen.push('Version108')
+ if(['lmg','pkm','ppsh','thompson','mg34','m1919','lewis','chauchat','dp27','mag58','rpd','ash12',
+    'calico','f2000','alien','af2011','snake','chronos','tomahawk','m2','steinwaechter'].includes(id))namen.push('Version109')
+ if(ids110.includes(id))namen.push('Version110')
+ namen.push('Version111','Version112','Version107','Version102','Version97','Version72','Version77','Version82','Version87','Version92')
  if(neu138.includes(id))namen.push('Prototypen','Arsenal 138','Neu')
  if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
@@ -207,14 +213,10 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(proben76[id])titel.add(norm(proben76[id].name))
  if(titel105(id))titel.add(norm(titel105(id)))
  if(titel100(id))titel.add(norm(titel100(id)))
- for(const name of [...titel99(id),...titel101(id),...titel106(id)])titel.add(norm(name))
+ for(const name of [...titel99(id),...titel101(id),...titel106(id),...titel110(id)])titel.add(norm(name))
  if(titel96(id))titel.add(norm(titel96(id)))
  if(titel90(id))titel.add(norm(titel90(id)))
  for(const name of [...titel81(id),...titel86(id),...titel91(id),...titel92(id),...titel94(id),...titel95(id)])titel.add(norm(name))
- if(titel.size){
-  namen.push('Sonderprobe')
-  probentitel.set(id,[...titel])
- }
  if(runde28.includes(id))namen.push('Version28')
  if(canPair(id))namen.push('Akimbo','Waffenpaar','Paarkamera','Version67','Version78')
  const kategorie=klasseVon.get(id)
@@ -228,6 +230,11 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(id==='double'||id==='nail'){
   const andere=groups({...g,gehaeuse:id==='double'?'frei32':'none'})
   reihen.push(...andere.filter(r=>r.key===(id==='double'?'schaft':'extra')))
+ }
+ for(const name of titel112(id,reihen))titel.add(norm(name))
+ if(titel.size){
+  namen.push('Sonderprobe')
+  probentitel.set(id,[...titel])
  }
  const zubehoer=reihen.flatMap(r=>[r.label,...r.options.map(o=>o.label)])
  const hat=(key,wert)=>reihen.some(r=>r.key===key&&r.options.some(o=>o.value===wert))
@@ -287,7 +294,7 @@ function suchworte(suche){
  // Die Nummer gehört hier zum Modell, auch wenn ein Fundort zufällig
  // dieselbe Kapitelnummer trägt.
  return suche.replace(/\b(mp|pistole)[\s-]+(\d+)\b(?!\.\d)/gi,'$1$2')
-  .replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b([45678])\.(\d)\b/g,'Version$1$2').replace(/\b9\.(\d)\b/g,'Version9$1').replace(/\b10\.([0-7])\b/g,'Version10$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+  .replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b([45678])\.(\d)\b/g,'Version$1$2').replace(/\b9\.(\d)\b/g,'Version9$1').replace(/\b10\.(\d)\b/g,'Version10$1').replace(/\b11\.([0-2])\b/g,'Version11$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))

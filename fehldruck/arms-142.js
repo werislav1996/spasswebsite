@@ -78,7 +78,7 @@ function fenster(p,n,x,y,hoehe,breite,karten=false){
 }
 export function magazin142(parent,a,n,witness,k){
  const p=teil(parent,'Magazinkörper'),top=teil(p,'Zubringerpatrone')
- if(a.id==='steinwaechter')return gurttrommel50(p,top)
+ if(a.id==='steinwaechter')return gurttrommel50(p,top,n)
  if(a.id==='gletscher'){
   if(k==='clear'||k==='pack'||k==='clearPair')return tank50(p,top,k)
   const h=n===50?144:n===35?108:190

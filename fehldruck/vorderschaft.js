@@ -1,3 +1,4 @@
+import {vorne110,vorderteile110} from './werkstatt-110.js'
 import {vorne106,vorderteile106} from './werkstatt-106.js'
 import {vorne101,vorderteile101} from './werkstatt-101.js'
 // Feste Aufnahmen in Modellkoordinaten ab dem Hauptgriff. Die beiden
@@ -62,12 +63,12 @@ for(const [id,m] of Object.entries(vorne74)){
  aufnahmen[id]=[...m.slice(0,5),[...vorher,...m[5]]]
 }
 aufnahmen.nitro=[154,404,35,-30,5,[]]
-for(const [id,teile] of [...Object.entries(vorne79),...Object.entries(vorne85),...Object.entries(vorne101),...Object.entries(vorne106)]){
+for(const [id,teile] of [...Object.entries(vorne79),...Object.entries(vorne85),...Object.entries(vorne101),...Object.entries(vorne106),...Object.entries(vorne110)]){
  const profil=aufnahmen[id]
  profil[5]=[...profil[5],...teile]
 }
 export const vorderteile={
- ...vorderteile106,...vorderteile101,
+ ...vorderteile110,...vorderteile106,...vorderteile101,
  ...vorderteile85,
  ...vorderteile79,
  ...vorderteile74,

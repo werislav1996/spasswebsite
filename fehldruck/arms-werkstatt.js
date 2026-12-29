@@ -465,9 +465,14 @@ export function auflegen(a,g,w,v){
  if(a.sturmschaft)a.sturmschaft.visible=a.brake.visible&&k==='factory';
  if(a.serieSchaft)a.serieSchaft.visible=!a.kurzschaft?.visible&&!a.sturmschaft?.visible&&['factory','brace','pad','precision','heavy'].includes(k);
  let hub=+(klappt&&!!g.geklappt);
+ // Beim Anlegen aus der kurzen Trageposition gleiten nur die Holme.
+ // Kappe, Griffpunkt und Längenbegrenzung lesen denselben Auszug.
  if(install&&install.before.schaft===install.after.schaft&&klappt){
   const alt=+install.before.geklappt,neu=+install.after.geklappt;
   const t=Math.max(0,Math.min(1,(ph-.11)/.58));hub=alt+(neu-alt)*t*t*(3-2*t);
+ }
+ if(einschiebbar(k)&&!v.view.menu&&!v.view.ablage&&l>30){
+  hub+=(1-hub)*v.view.amount*((k==='draht'?.13:.17)*v.free+.21*v.view.run+.11*v.loading)
  }
  for(const key in a.schulter){
   const p=a.schulter[key];if(!p)continue;

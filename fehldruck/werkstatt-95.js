@@ -25,6 +25,7 @@ const modelle={
 // Ansicht und Verlauf beziehen sich auf die Gehäuseform. Die obere Bahn
 // bleibt für Obermagazine frei, Hebel und Abzüge sieht man von unten.
 const rahmen={
+ zwilling110:['beide Karabinerrahmen im Rückstoss','shot',-.44,.19],
  spule105:['beide Wendelspeicher anheben','reload',.36,.21],
  kurzrahmen:['beide Seiten eindrehen','inspect',.43,-.16],
  langrahmen:['vom Heck zur Front','inspect',-.54,.05],

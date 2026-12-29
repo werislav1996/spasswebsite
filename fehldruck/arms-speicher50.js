@@ -2,6 +2,7 @@
 // dieselbe Zeichenreihenfolge für das alte und das neue Magazin.
 import {PI,K,iron,steel,coal,nickel,brass,box,cyl,barrel,bevel,ring,rod,screw} from './arms-mesh.js'
 import {teil,klarsicht,klarsichtRohr} from './arms-serie.js'
+import {spirale104} from './arms-spirale104.js'
 
 const seiten=[-1,1],gruen=0x566652,blau=0x334c5b,ocker=0xf1b13e,eis=0x78f5ef
 function stand(p,n,bauen){
@@ -13,27 +14,24 @@ function stand(p,n,bauen){
  }
  return q
 }
-export function gurttrommel50(p,top){
+export function gurttrommel50(p,top,n){
  const g=teil(p,'Gurttrommel · Steinwächter',-12,-96,0)
  g.rotation.y=-PI/2
  barrel(g,gruen,0,0,82,121)
  for(const s of seiten){
   barrel(g,iron,0,62*s,84,9)
   barrel(g,gruen,0,67*s,77,4)
-  ring(g,steel,0,0,69*s,72,3)
-  barrel(g,coal,0,69*s,26,7)
-  barrel(g,steel,0,74*s,14,5)
+  if(s<0){
+   ring(g,steel,0,0,-69,72,3)
+   barrel(g,coal,0,-69,26,7)
+   barrel(g,steel,0,-74,14,5)
+  }
  }
  for(let j=0;j<12;j++){
   const u=j*PI/6,x=Math.sin(u),y=Math.cos(u)
   box(g,coal,82*x,82*y,0,10,7,121,0,0,-u)
-  barrel(g,K,54*y,70,8,4,54*x)
  }
- stand(g,12,(q,i)=>{
-  const u=i*PI/6,x=Math.sin(u),y=Math.cos(u)
-  barrel(q,brass,54*y,73,6.5,3,54*x)
-  barrel(q,nickel,54*y,75,3,2,54*x)
- })
+ spirale104(g,n,82,62.5)
  bevel(p,coal,0,-11,0,84,43,92,8)
  bevel(p,iron,-59,-9,0,49,38,76,5)
  barrel(top,brass,8,0,6,68,-72)

@@ -159,4 +159,4 @@ for(const [id,[wert]] of Object.entries({...rahmen90,...rahmen96})){
 }
 console.log({paare,einzel,schuss,laden,pruefen,bilder,achsen:test.achsen,fehler:fehler.size})
 assert.deepEqual([...fehler].slice(0,24),[])
-assert.deepEqual([paare,einzel,schuss,laden,pruefen],[352,14,43,33,16])
+assert.deepEqual([paare,einzel,schuss,laden,pruefen],[353,14,43,33,16])

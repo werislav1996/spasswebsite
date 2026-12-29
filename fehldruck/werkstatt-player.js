@@ -21,7 +21,7 @@ const namen={
  pumpForward:'Vorschieben',boltBack:'Verschluss zurück',boltForward:'Verschluss vor',
  boltLift:'Entriegeln',boltClose:'Verriegeln',slide:'Schlitten',belt:'Gurt',index:'Trommel',
  valve:'Ventil',spring:'Feder',lever:'Hebel',string:'Sehne',tick:'Prüfen',grip2:'Umgreifen',
- mode:'Umschalten',fold:'Einklappen',ping:'Laderahmen springt heraus',cock:'Hahn spannen',lid:'Deckel öffnen',unlatch:'Entriegeln',spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
+ hoch111:'Hoher Bogen',flach111:'Flacher Bogen',mode:'Umschalten',fold:'Einklappen',ping:'Laderahmen springt heraus',cock:'Hahn spannen',lid:'Deckel öffnen',unlatch:'Entriegeln',spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
 }
 const sek=t=>t.toFixed(3).replace('.',',')+' s'
 const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':
@@ -69,6 +69,8 @@ export function player(el,{arms,audio,options},repaint){
   proben.replaceChildren(...liste.map(probe=>{
    const b=document.createElement('button')
    if(probe.fahrt76)b.dataset.probe76=g.id
+   if(probe.teil112)b.dataset.probe112=probe.key112+'-'+probe.teil112
+   if(probe.teil110)b.dataset.probe110=probe.teil110
    if(probe.teil106)b.dataset.probe106=probe.teil106
    if(probe.teil105)b.dataset.probe105=probe.teil105
    if(probe.teil101)b.dataset.probe101=probe.teil101

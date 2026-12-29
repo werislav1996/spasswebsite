@@ -1,3 +1,4 @@
+import {rahmen110} from './werkstatt-110.js'
 import {lauf106,schaefte106,schaftText106} from './werkstatt-106.js'
 import {rahmen105} from './werkstatt-105.js'
 import {lauf101,schaefte101,schaftText101} from './werkstatt-101.js'
@@ -165,6 +166,7 @@ for(const [id,key] of Object.entries(umbau35))gehaeuse[id][key]=schalen35[key]
 for(const [id,formen] of Object.entries(rahmen46))Object.assign(gehaeuse[id],formen)
 for(const [id,[k,titel,text]] of Object.entries(rahmen56))gehaeuse[id][k]=[titel,text]
 for(const [id,[k,titel,text]] of [...Object.entries(rahmen61),...Object.entries(rahmen70),...Object.entries(rahmen80),...Object.entries(rahmen84),...Object.entries(rahmen85),...Object.entries(rahmen90),...Object.entries(rahmen96),...Object.entries(rahmen100),...Object.entries(rahmen105)])gehaeuse[id][k]=[titel,text]
+for(const [id,formen] of Object.entries(rahmen110))Object.assign(gehaeuse[id],formen)
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']

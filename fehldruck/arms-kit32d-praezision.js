@@ -94,6 +94,10 @@ function sg550sn(f,neu){
  for(let j=-2;j<=2;j++)box(fuss,iron,j*8,0,-7,4,18,3)
  return (g,v)=>{
   lager.visible=g.schaft!=='none'
+  // Die kurze Kappe trägt das Gelenk direkt unter dem Schaftrücken.
+  const kurz=g.schaft==='stumpf'
+  lager.position.set(0,kurz?-51:-63,kurz?72:192)
+  lager.scale.setScalar(kurz?.78:1)
   const winkel=pruefen(v,.21,.35,.54,.65)
   bein.rotation.x=-1.49*winkel
   fuss.position.z-=pruefen(v,.35,.41,.49,.55)*22

@@ -1,4 +1,6 @@
 import {zufuhr39} from './arms-zufuhr39.js'
+import {spirale104} from './arms-spirale104.js'
+import {fenster109} from './arms-magazin109.js'
 import {rahmen38} from './arms-rahmen38.js'
 // Acht eigene Mechaniken. Der gemeinsame Ursprung von Handkamera und
 // Werkbank bleibt die Griffachse. Nur bewegliche Baugruppen bleiben getrennt.
@@ -59,12 +61,16 @@ export function magazin128(parent,a,n,witness,k){
  bevel(p,coal,0,-h,6,w+7,11,47,4)
  box(p,mint,0,-h+5,6,w+4,3,45)
  if(k==='drum'){
-  barrel(p,coal,-h,6,54,60)
-  ring(p,steel,0,-h,36,46,3)
-  barrel(p,iron,-h,6,22,68)
+  const r=teil(p,'Trommel · alien',0,-h,6)
+  barrel(r,coal,0,0,54,60)
+  ring(r,steel,0,0,-30,46,3)
+  barrel(r,iron,0,-30,22,8)
+  spirale104(r,n,54,23.5)
+  parent.userData.plakette=[-54,-h,6,-PI/2]
+ }else{
+  fenster109(p,n,-w/2-1,-4,6,h-8,19)
+  parent.userData.plakette=[0,-h+10,28,0]
  }
- const count=Math.min(10,Math.ceil(n/2))
- witness(p,count,-w/2-1,-4,6,h-8,14).userData.felder=count
  return [-w/2,-h*.73,6]
 }
 

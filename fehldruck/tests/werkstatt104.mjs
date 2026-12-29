@@ -26,19 +26,26 @@ for(const id of modelle){
    setRounds(g,Array(cap).fill('normal'))
    const [a]=rig.probe(renderer,s,{low:true})
    done.add(v)
-   const f=a.feeder?.[v],r=f?.rounds,geo=r?.children[0]?.geometry
-   if(!f?.links104)continue
+   const f=id==='lmg'?a.rolle109:a.feeder?.[v],r=f?.rounds,geo=r?.children[0]?.geometry
+   assert(f?.links104,id+'/'+v)
    anzahl++
    if(f.rechts104)paare++
-   assert.equal(geo.index.count,cap*r.userData.indices,id)
-   assert.notEqual(geo,a.spareFeeder[v].rounds.children[0].geometry)
+   assert.equal(geo.index.count,(f.rechts109?cap/2:cap)*r.userData.indices,id)
+   if(id!=='lmg')assert.notEqual(geo,a.spareFeeder[v].rounds.children[0].geometry)
    for(const n of [cap,cap-1,Math.floor(cap/2),1,0,cap]){
     setRounds(g,Array(n).fill('normal'))
     rig.probe(renderer,s,{low:true})
-    assert.equal(geo.drawRange.count,n*r.userData.indices,id+'/'+v)
-    assert.equal(r.visible,n>0)
-    assert.equal(f.round.visible,n>0)
-    assert.equal(f.links104.rotation.z===0,n===cap||!!f.rechts104&&n===cap-1&&!(cap%2))
+    const links=f.rechts109?g.links128:n
+    assert.equal(geo.drawRange.count,links*r.userData.indices,id+'/'+v)
+    if(f.rechts109){
+     const q=f.rechts109
+     assert.equal(q.children[0].geometry.drawRange.count,(n-links)*q.userData.indices)
+     assert.equal(q.visible,n>links)
+    }
+    assert.equal(r.visible,links>0)
+    if(id==='lmg')assert.equal(a.belt[0].visible,n>0)
+    else assert.equal(f.round.visible,n>0)
+    assert.equal(f.links104.rotation.z===0,n===cap||!!f.rechts104&&!f.rechts109&&n===cap-1&&!(cap%2),id)
     const feder=f.links104.getObjectByName('Spiralfeder')
     assert(feder.scale.x>=.86&&feder.scale.x<=1.09&&feder.scale.z===1)
     if(!n)assert(feder.scale.x>1)
@@ -48,4 +55,4 @@ for(const id of modelle){
  }
 }
 console.log({anzahl,paare})
-assert.deepEqual([anzahl,paare],[99,42])
+assert.deepEqual([anzahl,paare],[110,45])
