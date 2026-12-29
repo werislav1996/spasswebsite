@@ -128,13 +128,11 @@ for(const id of ['scar','g36c']){
  const reserve=g.reserve
  umbau(s,{magazine:'coupled'})
  assert.deepEqual([g.mag,g.zweitMag,g.reserve],[30,30,reserve])
- assert(g.stock.hard>0)
- const hart=g.stock.hard
- g.stock.hard--;g.reserve++
+ // Auch eine gemischte Ladung wird vollständig zurückgebucht.
  g.zweitRounds=['hard',...Array(29).fill('normal')]
  pruefe(s)
  umbau(s,{magazine:'drum'})
- assert.deepEqual([g.mag,g.reserve,g.stock.hard],[30,reserve+30,hart])
+ assert.deepEqual([g.mag,g.reserve,g.stock.hard],[30,reserve+30,0])
  for(const k of ['zweitMag','zweitAktiv','zweitRounds'])assert(!Object.hasOwn(g,k))
  nachladen(s)
  assert.deepEqual([g.mag,g.reserve],[60,reserve])

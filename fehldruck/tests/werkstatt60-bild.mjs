@@ -34,6 +34,7 @@ const auswahl=process.argv.slice(2)
 for(const id of auswahl.length?auswahl:Object.keys(proben60)){
  for(const [key,o] of Object.entries(proben60[id])){
   label=id+' '+key
+  const mitGriff=o.art==='reload'||key===rahmen[id]?.[0]
   const p={variant:'',config:waehleTeil({id,...config({id})},'gehaeuse',key)}
   const g=current(schiessstand(id,{[id]:p}).w)
   assert.equal(g.gehaeuse,key,label)
@@ -43,14 +44,14 @@ for(const id of auswahl.length?auswahl:Object.keys(proben60)){
    const [b]=rig.probe(renderer,s,opt)
    assert.equal(b.rahmenAktiv,b.rahmen[key],label+' Auswahl')
    kamera.bild(renderer,s,0,a,t,o.art,'detail',{...o,probe:o,zoom:100})
-   assert.equal(mitHand,key===rahmen[id]?.[0],label+' Griffkamera')
+   assert.equal(mitHand,mitGriff,label+' Griffkamera')
    return [matrix.toArray(),hand.position.toArray(),finger.rotation.y,b.spare?.position.toArray()].flat().filter(x=>x!=null).map(x=>Math.round(x*1e6))
   }
   const t=o.art==='shot'?(a.marken.find(q=>q.art==='shot')?.zeit??.15)+.027:o.art==='inspect'?f.dauer*.43:f.dauer*.45
   const start=pose(0),mitte=pose(t)
   pose(f.dauer)
   if(!start.every(Number.isFinite)||!mitte.every(Number.isFinite))fehler.push(label+' Pose')
-  if(key===rahmen[id]?.[0]){
+  if(mitGriff){
    if(JSON.stringify(start)===JSON.stringify(mitte))fehler.push(label+' unbewegt')
    if(JSON.stringify(mitte)!==JSON.stringify(pose(t)))fehler.push(label+' Spulen')
    griffe++
@@ -58,6 +59,6 @@ for(const id of auswahl.length?auswahl:Object.keys(proben60)){
   filme++
  }
 }
-if(!auswahl.length){assert.equal(filme,325);assert.equal(griffe,21)}
+if(!auswahl.length){assert.equal(filme,325);assert.equal(griffe,123)}
 assert.deepEqual(fehler,[])
 console.log({filme,bilder,griffe})

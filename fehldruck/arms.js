@@ -1,3 +1,4 @@
+import {nachsetzen66} from './arms-zufuhr66.js'
 import {pruefpose142,pruefhand142} from './arms-pruefung142.js'
 import {spritzBild52} from './spritzer-modell52.js'
 import {poseFeld53} from './arms-feld53.js'
@@ -340,7 +341,8 @@ function magParts(mag,spare=false){
   }
   if(spare&&reserve){const buf=reserve.children[0].geometry.clone();for(const mesh of reserve.children)mesh.geometry=buf;}
   const schacht=rounds.parent.getObjectByName('Federführung')
-  return {mag,rounds,reserve,schacht,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
+  const antrieb=mag.getObjectByName('Vorschubantrieb')
+  return {mag,rounds,reserve,schacht,antrieb,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
 }
 function witnessCount(node,count){
   node.children[0].geometry.setDrawRange(0,count*node.userData.indices);
@@ -355,6 +357,7 @@ function loadedRounds(types,n,g){
   const zahl=felder&&n?Math.max(1,Math.floor(felder*n/cap)):n;
   witnessCount(parts.rounds,zahl);
   if(parts.schacht)zubringer62(parts.schacht,n)
+  if(parts.antrieb)nachsetzen66(parts.antrieb,parts.rounds,n)
   parts.round.visible=n>0;
   if(g.id==='metalstorm'||g.id==='gletscher')ladebild57(g,parts,n,cap,zahl);
   if(parts.reserve){
@@ -571,6 +574,12 @@ function mount(rig,s,a,view){
     body.position.z-=aim*19+holster*16;
     body.rotation.y+=side*(aim*.14*fit+.09*holster);
     body.rotation.x-=holster*.53;
+    // Auf dem Weg zum Holster am anderen Handgelenk vorbeiführen.
+    // Der Bogen endet vor dem Griff an die aktive Waffe.
+    const bogen=4*holster*(1-holster)*amount;
+    body.position.x+=side*fit*(short?45:67)*bogen;
+    body.position.z-=bogen*(short?21:42);
+    body.rotation.z-=side*.24*bogen;
     if(holster>.92)body.visible=false;
   }
   if(id==='f2000'){
@@ -976,12 +985,12 @@ function mount(rig,s,a,view){
     if(!dual){
       if(!unterGriff(anim,off,track)&&!stuetzhand(a,g,off,track))track(off.g,body,...a.off,short?-.17:.065,short?.06:.27,short?.17:1.33);
     }
-    else track(off.g,body,-side*27,-56,-38,-.1,.22,.31,loading);
+    else track(off.g,body,-side*27,-56,-38,-.1,side*.22,side*.31,loading);
     off.finger.rotation.x=mix(off.finger.rotation.x,-.51,dual?loading:1);
     // Auch nach dem Loslassen des Magazins läuft der Griff zum
     // Verschluss noch weiter. Beide Bewegungen enden unabhängig.
     if((!a.neu||reload?.fromCase)&&a.mag&&reload&&id!=='flamer'&&!a.gurtDeckel&&id!=='p90'&&id!=='bizon'&&reload.kind!=='koppeln'){
-      const [x,y,z]=a.magHold;
+      const [rand,y,z]=a.magHold,x=side<0?Math.abs(rand):rand;
       const behaltenAlt=initial&&!reload.fast,wechsel=trommelgriff(g)&&!reload.fromCase;
       const neu=rp<.69?a.spare:a.mag;
       let griff;
@@ -990,21 +999,24 @@ function mount(rig,s,a,view){
         // Verstauen treffen sich die beiden Kontaktpunkte am Gürtel.
         const frei=reload.fast||!initial&&id==='rotation';
         griff=frei?pulse(rp,.242,.408,.704,.842):pulse(rp,.081,.178,.704,.842);
-        track(off.g,a.mag,x,y,z,.22,side*.29,.77,griff);
-        if(rp<.69)track(off.g,a.spare,x,y,z,.22,side*.29,.77,griff*ramp(rp,frei?.32:.387,.408));
+        track(off.g,a.mag,x,y,z,.22,side*.29,side*.77,griff);
+        if(rp<.69)track(off.g,a.spare,x,y,z,.22,side*.29,side*.77,griff*ramp(rp,frei?.32:.387,.408));
       }else if(behaltenAlt){
         const turn=-.11+.37*Math.sin(ramp(rp,.21,.49)*PI);
         const alt=rp<.69?a.mag:a.spare;
         // Das alte Magazin bleibt in dieser Hand bis zur Tasche. Beim
         // Rollentausch bei lock hat es die identische Weltpose.
         griff=pulse(rp,.015,.183,.827,.99);
-        track(off.g,neu,x,y,z,.04,turn,.11,griff);
-        track(off.g,alt,x,y,z,.04,turn,.11,griff*ramp(rp,.148,.213));
+        track(off.g,neu,x,y,z,.04,side*turn,side*.11,griff);
+        // Der Ballen liegt beim Drehen zwischen beiden Böden. Erst nach
+        // dem Einrasten wandert der Griff wieder ganz zum alten Magazin.
+        const teilen=alt.visible&&neu.visible ? .44*pulse(rp,.18,.273,.674,.728) : 0;
+        track(off.g,alt,x,y,z,.04,side*turn,side*.11,griff*ramp(rp,.148,.213)*(1-teilen));
       }else{
         const los=ramp(rp,id==='mp5'?.232:.19,id==='mp5'?.409:.365);
         griff=magazineSwap;
-        if(los<1)track(off.g,a.mag,x,y,z,.04,.11,.11,griff);
-        if(los>0)track(off.g,neu,x,y,z,.02,-.12,.09,griff*los);
+        if(los<1)track(off.g,a.mag,x,y,z,.04,side*.11,side*.11,griff);
+        if(los>0)track(off.g,neu,x,y,z,.02,-side*.12,side*.09,griff*los);
       }
       // Finger öffnen auf dem freien Weg. Der Daumen am Rahmen entriegelt.
       const kontakt=wechsel||behaltenAlt?griff:pulse(rp,.151,.175,.19,.235)+pulse(rp,.365,.391,.704,.785);
@@ -1509,14 +1521,30 @@ export function createArms({vorladen=true}={}){
     lage.premultiply(welt.quaternion);
     return ort;
   }
+  // Eine seitliche Werkstattkamera sieht weiter als die Handkamera.
+  // Die Griffpunkte bleiben fest. Nur den Stoff hinter dem Bund bis
+  // über den Bildrand führen, auch bei einem schrägen Blick von oben.
+  function werkstattaermel(kamera,mitte){
+    const hoch=tmp.set(0,1,0).applyQuaternion(kamera.quaternion);
+    for(const h of [rig.L,rig.R]){
+      wrist.copy(h.sleeve.bund.position);
+      const hoehe=attach.subVectors(wrist,mitte).dot(hoch);
+      elbow.set((h.side*247-wrist.x)/330,-1,.56);
+      const fall=-elbow.dot(hoch);
+      if(fall<.65)elbow.addScaledVector(hoch,fall-.65);
+      const laenge=Math.max(245,(hoehe+kamera.top+87)/Math.max(.65,fall));
+      elbow.multiplyScalar(laenge).add(wrist);
+      aermel(h,elbow,wrist);
+    }
+  }
   // Eine zum Zeitpunkt der Vorführung gestellte Pose. Die Werkstatt liest
   // die Gelenke, ohne Teile umzuhängen oder ein Spielinventar zu ändern.
   function probe(renderer,s,options){
     poseHands(renderer,s,0,options);
     plateLight(renderer.domElement.width,renderer.domElement.height,0,s.w);
-    const teile=rig.guns[current(s.w).id];
-    for(const a of teile)if(a.body.visible)a.body.updateWorldMatrix(true,true);
-    return teile;
+    // mount aktualisiert bereits die gesamte Waffenhierarchie für die
+    // Handkontakte. Auch der zweite Holstergriff aktualisiert seine Matrix.
+    return rig.guns[current(s.w).id];
   }
   function outlet(renderer,s,dt,options,worldCamera,auswerfen=false){
     posed=null;
@@ -1556,5 +1584,5 @@ export function createArms({vorladen=true}={}){
     }finally{root.visible=sichtbar;renderer.autoClear=auto;}
     plateLight(canvas.width,canvas.height,0);
   }
-  return {scene,camera,render,outlet,austritt,auswurf,probe,anchors:()=>points};
+  return {scene,camera,render,outlet,austritt,auswurf,probe,werkstattaermel,anchors:()=>points};
 }

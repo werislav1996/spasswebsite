@@ -120,7 +120,7 @@ for(const id of ['nail','rivet','bow','gl','sechser','rocket','quad','flare','ha
  assert.deepEqual(g.tubes,[false,true,true,true])
  const alt=reserveOf(g,'smoke')+g.mag
  wechsel('emp',{},true)
- assert.equal(reserveOf(g,'smoke'),alt)
+ assert.equal(reserveOf(g,'smoke')+g.mag,alt)
  assert.deepEqual(roundsOf(g),Array(4).fill('emp'))
  assert.equal(g.tube,0)
  tick(1,{alt:true});assert(g.seek)
@@ -128,7 +128,7 @@ for(const id of ['nail','rivet','bow','gl','sechser','rocket','quad','flare','ha
  feuer();tick(48);lesen()
  wechsel('normal',{},true)
  assert.deepEqual(roundsOf(g),Array(4).fill('normal'))
- assert.equal(g.reserve,4)
+ assert.equal(g.reserve,2)
  const falsch=structuredClone(s)
  current(falsch.w).rounds=['normal','armor','normal','normal']
  assert(!restore(JSON.stringify(falsch),s.op))

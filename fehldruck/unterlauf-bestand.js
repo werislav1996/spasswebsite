@@ -1,12 +1,12 @@
 // Ausgabe 6. Bei der Bilanz gehören fallengelassene Waffen weiterhin zur Welt.
 // w.outgoing ist nur ein Abbild für die Handanimation und kein zweiter Vorrat.
-import {fach,ausgabe,modul,unterTypen,unterKapazität,ladeUnterlauf,unterLaden} from './unterlauf.js'
+import {fach,ausgabe,summeUnterlauf,modul,unterTypen,unterKapazität,ladeUnterlauf,unterLaden} from './unterlauf.js'
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
 const zeit=(x,max)=>Number.isFinite(x)&&x>=0&&x<=max+1e-7
 const gleich=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
 const waffen=s=>[...s.w.slots,...Object.values(s.items),...s.enemies.flatMap(e=>[e.drop?.gun,e.sideDrop?.gun,e.rearm?.gun])].filter(Boolean)
 const passt=(stock,limit)=>obj(stock)&&Object.keys(stock).length===Object.keys(limit).length&&
- Object.entries(limit).every(([k,n])=>Number.isInteger(stock[k])&&stock[k]>=0&&stock[k]<=n)
+ Object.keys(limit).every(k=>Number.isInteger(stock[k])&&stock[k]>=0)&&summeUnterlauf(stock)<=summeUnterlauf(limit)
 export function fruehereModule(s){
  const w=s.w
  if(!obj(w)||!Array.isArray(w.slots)||!obj(s.items)||!Array.isArray(s.enemies))return false
@@ -52,7 +52,7 @@ export function pruefeModule(s){
  const limits=ausgabe()
  for(const q of waffen(s))if(q.under){
   if(!pruefeUnterlauf(q,s.t))return false
-  for(const k of q.under.rounds)limits[fach(q)][k]--
+  limits[fach(q)].normal-=q.under.rounds.length
  }
  for(const k of Object.keys(limits))if(!passt(w.underStock[k],limits[k]))return false
  if(a!==undefined&&(!obj(a)||!g.under||r||w.install||w.outgoing||w.mode||a.duration!==.3||typeof a.to!=='boolean'||

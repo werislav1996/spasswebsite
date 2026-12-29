@@ -29,12 +29,14 @@ export function dreifachblock(f,top,n,h,d){
 export function wendel(f,n,l){
  klarsichtRohr(f,0,0,0,30,l)
  const reihe=teil(f,'Sichtpatronen')
- // Sechs Patronen je Windung um den Kern, vom Auslass nach vorn.
+ // Sechs Patronen je Windung. Vor der nächsten Hülse in gleicher
+ // Winkellage bleiben zwei Millimeter Luft, auch zwischen zwei Rastpunkten.
+ const laenge=6*(l-42)/(n-1)-3
  barrel(f,iron,0,0,13,l)
  for(let i=0;i<n;i++){
   const t=i*PI/3,x=21*Math.sin(t),y=21*Math.cos(t),z=(l-42)*(.5-i/(n-1))
-  barrel(reihe,brass,y,z,5.8,28,x)
-  barrel(reihe,nickel,y,z+14,6,2,x)
+  barrel(reihe,brass,y,z,5.8,laenge,x)
+  barrel(reihe,nickel,y,z+laenge/2,6,2,x)
   if(!i)reihe.userData.indices=reihe.userData.build.i.length
  }
 }

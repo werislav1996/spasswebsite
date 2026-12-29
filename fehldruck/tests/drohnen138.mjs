@@ -76,7 +76,7 @@ for(const load of ['normal','emp','explosive']){
  assert(events.some(e=>e.type==='trace'))
  if(load==='explosive')assert(events.some(e=>e.type==='boom'))
  taste({reload:true});assert(s.boden138.heim);pruefen()
- taste({},40);assert(!s.boden138);assert.equal(g.mag,1);assert.equal(g.reserve,load==='normal'?2:3)
+ taste({},40);assert(!s.boden138);assert.equal(g.mag,1);assert.equal(g.reserve,2)
  assert.equal(g.rounds?.[0]??'normal',load)
  pruefen();taste({},150);taste(feuer)
  assert.equal(s.boden138?.load,load)
@@ -97,11 +97,11 @@ for(const load of ['normal','emp','explosive']){
   schussbahn(feuer);schussbahn({reload:true});schussbahn({},180)
   pruefen()
  }
- assert.deepEqual(g.geraet142.rest,{normal:79,emp:9,explosive:7})
+ assert.equal(g.geraet142.munition,80-1-8-10)
  assert(g.geraet142.verbraucht>.9)
  assert(commitConfig(w,config(g),s.t,()=>{},'normal'))
  schussbahn({},330);schussbahn(feuer)
- assert.equal(s.boden138.vorrat,79)
+ assert.equal(s.boden138.vorrat,61)
  pruefen()
 }
 for(const i of [{cancel:true},{wheel:1},{slot:0}]){
@@ -186,7 +186,7 @@ for(const i of [{cancel:true},{wheel:1},{slot:0}]){
  assert.equal(g.geraet142.antrieb,antrieb);assert.equal(g.geraet142.kamera,kamera)
  assert(g.geraet142.verbraucht>3)
  const kopie=structuredClone(s)
- kopie.w.slots[1].geraet142.rest.normal=81
+ kopie.w.slots[1].geraet142.munition=81
  assert.equal(restore(JSON.stringify(kopie),s.op),null)
  taste(feuer);pruefen()
  assert.equal(s.boden138.kamera,kamera);assert.equal(s.boden138.antrieb,antrieb)

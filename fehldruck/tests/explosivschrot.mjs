@@ -30,7 +30,7 @@ function scene(id,loads=['explosive'],focus=false){
   setConfig(g,{...config(g),support:id,muzzle:'suppressor',fireMode:'burst'})
   g.under={...neuesModul(),active:true,rounds:loads.slice(),selected:loads[0]}
   const bank=w.underStock[id==='werfer'?'granaten':'schrot']
-  for(const k of loads)bank[k]--
+  bank.normal-=loads.length
  }else{
   if(id==='double')setConfig(g,{...config(g),fireMode:loads.length===2?'both':'single'})
   setRounds(g,loads.slice())

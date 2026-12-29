@@ -1,4 +1,5 @@
 import {werkstattFlug} from './werkstatt-flug136.js'
+import {ladeindex} from './arms-zeit.js'
 import {feldbild55} from './werkstatt-feld55.js'
 import {rundumwinkel} from './werkstatt-winkel.js'
 import {gyroWeg} from './arsenal112-mechanik.js'
@@ -27,7 +28,8 @@ function rahmen(a){
   matrix.multiplyMatrices(local,k.matrixWorld)
   b.union(teil.copy(k.geometry.boundingBox).applyMatrix4(matrix))
  })
- return {mitte:b.getCenter(V()),mass:b.getSize(V()),basis:a.body.getWorldQuaternion(new T.Quaternion())}
+ return {mitte:b.getCenter(V()),mass:b.getSize(V()),basis:a.body.getWorldQuaternion(new T.Quaternion()),
+  grenzen:b,ruhe:a.body.matrixWorld.clone()}
 }
 function nahpunkt(a,art,p){
  const id=a.id
@@ -126,6 +128,40 @@ export function werkstattkamera(arms,options){
  const faelle=[]
  let pfeil
  const start=V(),tempo=V()
+ // Den Bildausschnitt in Kamerakoordinaten aus beiden Ruheposen bilden.
+ // Beim Wegstecken der zweiten Waffe bleibt der Bezugspunkt bestehen.
+ // Die zwei lokalen Hüllen werden nur beim Filmstart neu vermessen.
+ const paarfeld=new T.Box3(),teilfeld=new T.Box3(),ruhefeld=new T.Box3()
+ const richtung=new T.Matrix4(),lage=new T.Matrix4()
+ function paarbild(teile,blick,art){
+  kamera.quaternion.setFromEuler(winkel.set(-blick.pitch,blick.yaw,0,'YXZ'))
+  richtung.makeRotationFromQuaternion(kamera.quaternion).transpose()
+  paarfeld.makeEmpty()
+  for(let i=0;i<2;i++){
+   const {grenzen,ruhe}=raum[i]
+   lage.multiplyMatrices(richtung,ruhe)
+   paarfeld.union(teilfeld.copy(grenzen).applyMatrix4(lage))
+   // Die Absenkung zur Hüfte läuft aus dem Bild. Die Kamera folgt nur
+   // dem Handgriff am Schacht und bleibt beim Handwechsel ruhig.
+   const a=teile[i]
+   if(!a.body.visible)continue
+   lage.multiplyMatrices(richtung,a.body.matrixWorld)
+   teilfeld.copy(grenzen).applyMatrix4(lage)
+   const hub=Math.max(0,ruhe.elements[13]-a.body.matrixWorld.elements[13])
+   if(hub>95){
+    const faktor=zwischen(hub,95,360)
+    lage.multiplyMatrices(richtung,ruhe)
+    const fest=ruhefeld.copy(grenzen).applyMatrix4(lage)
+    teilfeld.min.lerp(fest.min,faktor)
+    teilfeld.max.lerp(fest.max,faktor)
+   }
+   paarfeld.union(teilfeld)
+  }
+  paarfeld.min.y-=art==='reload'?127:43
+  paarfeld.getCenter(ziel).applyQuaternion(kamera.quaternion)
+  paarfeld.getSize(punkt)
+  return .56*Math.max(punkt.x/stand,punkt.y,315)
+ }
  function leeren(){
   wurf.leeren()
   feld.leeren()
@@ -240,9 +276,10 @@ export function werkstattkamera(arms,options){
    }
    const teile=arms.probe(renderer,s,options)
    const r=s.w.reload
-   const links=r?.hands?.length&&r.hands[Math.floor((s.t-r.start)*r.hands.length/r.duration)]==='L'
+   const links=r?.hands?.[ladeindex(r,s.t)]==='L'
    const hand=(links||!teile[0].body.visible)&&teile[1]?.body.visible?1:0
    const a=teile[hand],b=raum[hand]||raum[0],detail=ansicht==='detail'
+   const paar=ansicht==='paar'&&raum[1]&&s.w.slots[0].akimbo
    const {mass,mitte,basis}=b
    const breit=Math.max(mass.x,mass.z)
    const probe=detail&&blick.probe
@@ -326,20 +363,22 @@ export function werkstattkamera(arms,options){
    // Die erste Ansicht zeigt die seitliche Montage. Beim tatsächlichen
    // Anlegen entlang der Visierlinie fahren, unabhängig vom Abspieltempo.
    const anschlag=probe?.wechsel==='zielbild'?s.w.aim:0
+   if(paar)rahmenhoehe=paarbild(teile,blick,art)
    const top=rahmenhoehe*(1-.42*anschlag)*100/blick.zoom
    Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})
    kamera.updateProjectionMatrix()
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
-   drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+.13*fahrt,blick.yaw+1.1*anschlag-.27*fahrt,0,'YXZ'))
-   if(detail)a.body.getWorldQuaternion(kamera.quaternion)
-   else kamera.quaternion.copy(basis)
-   kamera.quaternion.multiply(drehung)
+   if(!paar){
+    drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+.13*fahrt,blick.yaw+1.1*anschlag-.27*fahrt,0,'YXZ'))
+    if(detail)a.body.getWorldQuaternion(kamera.quaternion)
+    else kamera.quaternion.copy(basis)
+    kamera.quaternion.multiply(drehung)
+   }
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
-   // In den Griffproben gehören Hände und Ärmel zum Bild. Bei einem
-   // Waffenpaar bleibt wie bisher der gewählte Einzelrahmen im Fokus.
    const griff=probe?.haende60&&!s.w.slots[0].akimbo
-   renderer.render(griff?a.body.parent:a.body,kamera)
-   ausgabe(t,hand,a)
+   if(paar||griff)arms.werkstattaermel(kamera,ziel)
+   renderer.render(paar||griff?a.body.parent:a.body,kamera)
+   ausgabe(t,paar?null:hand,a)
    const effekt=feld.bild(s,a,false)
    if(wurf.bild(t)||effekt||fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)
   }finally{renderer.autoClear=auto}

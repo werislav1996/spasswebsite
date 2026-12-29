@@ -99,6 +99,6 @@ for(const [barrel,muzzle] of [['standard','standard'],['standard','suppressor'],
  laerm++
 }
 assert.equal(matrix,166*6)
-assert.equal(haende,74)
+assert.equal(haende,118)
 assert.equal(welle,166)
 console.log({matrix,haende,laerm,welle})

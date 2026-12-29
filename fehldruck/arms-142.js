@@ -145,6 +145,7 @@ function steinwaechter(a){
  bevel(b,gruen,0,9,-462,67,72,98,10)
  lochblech(b,33,12,-429,6)
  f.zug=teil(a.slide,'Spannhebel',-45,8,-187)
+ bevel(f.zug,steel,4,0,0,16,16,27,4)
  rod(f.zug,iron,[0,0,0],[-26,0,0],6)
  barrel(f.zug,coal,0,3,10,43,-28)
  bevel(a.slide,steel,39,18,-115,12,27,99,3)

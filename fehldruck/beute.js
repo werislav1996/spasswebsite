@@ -60,7 +60,7 @@ export function erstfund(s,e,id,slot,mag,reserve){
  g.mag=capacity(g);g.reserve=fundreserve(s,e,g,slot)
  if(g.akimbo){
   g.left=g.mag;g.leftLoaded=true
-  if(g.id==='lemat'){g.leftSchrot=1;g.schrotReserve--}
+  if(g.id==='lemat'){g.leftSchrot=Math.min(1,g.reserve);g.reserve-=g.leftSchrot}
  }
  if(g.chambers)g.chambers.fill('live')
  // Den zulässigen Ausbau übernehmen, ohne Werkstatt-Sondermunition zu
@@ -71,7 +71,7 @@ export function erstfund(s,e,id,slot,mag,reserve){
  s.sw.beutestand=1
  return g
 }
-export const patronen=g=>g.mag+(g.schrot??0)+(g.leftSchrot??0)+(g.schrotReserve??0)+(g.ksg?.rohre[1-g.ksg.aktiv].length??0)+(g.zweitMag??0)+(g.left??0)+g.reserve+Object.values(g.stock??{}).reduce((a,b)=>a+b,0)
+export const patronen=g=>g.mag+(g.schrot??0)+(g.leftSchrot??0)+(g.ksg?.rohre[1-g.ksg.aktiv].length??0)+(g.zweitMag??0)+(g.left??0)+reserveOf(g)
 export function greifbar(s,q,reichweite=2.46){
  const p=s.p
  return !s.sw?.seat&&!p.motion&&!s.transit&&Math.abs(q.y-p.y)<=1.32&&dist(p,q)<=reichweite&&
@@ -140,7 +140,7 @@ export function take(s,key,index,pos,emit){
    sound(emit,'lootFull',pos)
    emit({type:'hint',text:patronen(g)?'Reserve voll · Rest bleibt liegen':'Keine Patronen mehr'})
   }
-  if(e&&!e[slot].exchanged&&g.id==='pistol'&&!(s.sw?patronen(g):g.mag+g.reserve))e[slot]=null
+  if(e&&!e[slot].exchanged&&g.id==='pistol'&&!(s.sw?patronen(g):g.mag+reserveOf(g)))e[slot]=null
   if(fund)emit({type:'waffenfund',id:g.id})
   return
  }
@@ -171,7 +171,7 @@ export function gather(s,emit){
      dist(s.p,q)>1.48||!compatible(s.w,q.gun)||!patronen(q.gun))continue
   if(s.sw?!greifbar(s,q,1.48):!clear(s,eyes(s.p),q,.065)||q.y-s.p.y<.55&&!clear(s,{...s.p,y:s.p.y+.32},q,.065))continue
   if(transfer(s,q.gun,emit,q)){
-   if(q.gun.id==='pistol'&&!(s.sw?patronen(q.gun):q.gun.mag+q.gun.reserve))e[slot]=null
+   if(q.gun.id==='pistol'&&!(s.sw?patronen(q.gun):q.gun.mag+reserveOf(q.gun)))e[slot]=null
    return
   }
  }

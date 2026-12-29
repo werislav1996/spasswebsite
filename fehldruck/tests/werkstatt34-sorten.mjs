@@ -136,7 +136,8 @@ for(const [id,load] of [['six12','bird'],['rocket','emp']]){
  p.phase(r,1.1)
  assert.equal(sorte(p.b,namen[id]),load)
  if(id==='rocket'){
-  g.stock.emp=0;p.draw()
+  assert.equal(sorte(p.b,'RPG-7 · Reserve'),load)
+  g.reserve=0;p.draw()
   assert.equal(sorte(p.b,'RPG-7 · Reserve'),null)
  }else{
   p.step({pressed:true})

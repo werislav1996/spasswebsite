@@ -1,10 +1,10 @@
 // Echte Montagen und Ladephasen bei 120 Hz, einschliesslich Speicherprüfung
-// nach der Übergabe. Die Bilanz zählt jede Sorte und beide Hände getrennt.
+// nach der Übergabe. Die Bilanz zählt beide Hände und die gemeinsame Reserve.
 import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {config,capacity,fitsSlot,canPair} from '../ausruestung.js'
-import {loadTypes,reserveOf,roundsOf,setRounds,limit} from '../munition.js'
+import {reserveOf,roundsOf,setRounds} from '../munition.js'
 import {makeGun,current,updateWeapons,weaponSpec,ladezeit,planConfig,commitConfig,cancelReload,
         maxReserve,usesMagazine,applyDefault,transfer,supplies} from '../weapons.js'
 
@@ -14,7 +14,7 @@ const dt=1/120,gurte=['lmg','m60','mg42']
 let sicherungen=0,schuesse=0
 function bilanz(g){
  const list=[...roundsOf(g),...roundsOf(g,true),...(g.zweitRounds??Array(g.zweitMag??0).fill('normal'))]
- return Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)+list.filter(v=>v===k).length]))
+ return reserveOf(g)+list.length
 }
 function stand(id){
  const s=newGame(false,'tower'),w=s.w,j=fitsSlot(id,1)?1:0
@@ -115,15 +115,14 @@ for(const [id,cap] of Object.entries(neu)){
   assert.equal(r.duration,spec.tactical*(abwurf?.68:1))
   const verloren=p.events.filter(a=>a.type==='spentMag')
   assert.deepEqual(verloren.map(e=>[e.magazine,e.hand,e.remaining]),abwurf?[['drum','R',3]]:[])
-  if(abwurf)vor.normal-=3
-  assert.deepEqual(bilanz(p.g),vor)
+  assert.deepEqual(bilanz(p.g),vor-(abwurf?3:0))
   assert.equal(p.g.mag,cap)
   p.wechseln({magazine:'standard'})
   assert.equal(p.g.mag,standard.cap)
-  assert.deepEqual(bilanz(p.g),vor)
+  assert.deepEqual(bilanz(p.g),vor-(abwurf?3:0))
  }
 
- // Auch voll bestückte Spezialtrommeln lassen sich pro Sorte genau einmal bergen.
+ // Auch voll bestückte Spezialtrommeln lassen sich genau einmal bergen.
  const quelle=makeGun(id),ziel=makeGun(id)
  quelle.magazine='drum';quelle.reserve=0;ziel.reserve=0
  for(const k in quelle.stock){quelle.stock[k]=0;ziel.stock[k]=0}
@@ -156,12 +155,15 @@ for(const id of ['g18','b93','mp7','pistol','compact','eagle','mp','mp5','uzi'])
   wechseln({magazine:'drum',akimbo:true})
   g.selected='hard';g.reserve=0
   setRounds(g,['hard','hard']);setRounds(g,['hard'],true)
-  g.stock.hard=cap+(knapp?0:1)
+  g.reserve=cap+(knapp?0:1)
   const vor=bilanz(g)
+  let zugang=0
   const r=laden(true,!knapp,(aktion,hand,v)=>{
    if(aktion==='lock'&&hand==='R'){
-    // Nachschub für Standardpatronen darf die Wahl der zweiten Hand nicht ändern.
+    // Die zweite Hand darf den neuen Nachschub für Hartkern verwenden.
+    const rest=g.reserve
     supplies(w,false,.4)
+    zugang=g.reserve-rest
     assert.equal(current(v.w).mag,cap)
    }
    if(aktion==='out'&&hand==='L'){
@@ -172,8 +174,9 @@ for(const id of ['g18','b93','mp7','pistol','compact','eagle','mp','mp5','uzi'])
   })
   assert.deepEqual(r.hands,['R','L'])
   assert.deepEqual(events.filter(e=>e.type==='spentMag').map(e=>[e.hand,e.remaining]),knapp?[]:[['R',2],['L',1]])
-  assert.equal(bilanz(g).hard,vor.hard-(knapp?0:3))
-  assert.deepEqual([g.mag,g.left],[cap,knapp?3:1])
+  assert.equal(bilanz(g),vor+zugang-(knapp?0:3))
+  assert.deepEqual([g.mag,g.left],[cap,Math.min(cap,(knapp?3:1)+zugang)])
+  assert(roundsOf(g,true).every(k=>k==='hard'))
   assert.equal(g.stock.hard,0)
  }
 }
@@ -214,15 +217,15 @@ for(const id of ['g18','b93','mp7','pistol','compact','eagle','mp','mp5','uzi'])
  const {w,g,wechseln,laden,probe,tick,bis}=stand('g36c')
  wechseln({magazine:'coupled'})
  assert.deepEqual([g.mag,g.zweitMag,g.reserve],[30,30,60])
- g.zweitRounds=Array(30).fill('hard');g.stock.hard=limit(g.id,'hard')-30
+ g.zweitRounds=Array(30).fill('hard')
  const vor=bilanz(g)
  wechseln({magazine:'drum'})
- assert.deepEqual([g.mag,g.reserve],[30,60]);assert.equal(g.stock.hard,limit(g.id,'hard'))
+ assert.deepEqual([g.mag,g.reserve],[30,90]);assert.equal(g.stock.hard,0)
  for(const key of ['zweitMag','zweitAktiv','zweitRounds'])assert.equal(g[key],undefined)
  laden()
- assert.deepEqual([g.mag,g.reserve],[60,30])
+ assert.deepEqual([g.mag,g.reserve],[60,60])
  wechseln({magazine:'coupled'})
- assert.deepEqual([g.mag,g.zweitMag,g.reserve],[30,30,30])
+ assert.deepEqual([g.mag,g.zweitMag,g.reserve],[30,30,60])
  tick({koppeln:true});probe();bis(()=>!w.reload)
  assert(g.zweitAktiv)
  wechseln({magazine:'drum'})

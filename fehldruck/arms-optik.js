@@ -590,15 +590,18 @@ export function railsOn(a){
   const achse=id==='cop357'||id==='neostead'?null:a.break??a.hinge;
   const sitz=id==='cop357'?a.neu.block:id==='neostead'?a.neu.rohrlager:achse?group(achse):b;
   if(achse)sitz.position.copy(achse.position).negate();
-  const laser=a.laser=group(sitz);laser.name='Laser';
+  // Am Javelin bleibt das Modul an der Manschette des Wechselrohrs.
+  const laser=a.laser=group(id==='javelin'?a.neu.traeger:sitz);laser.name='Laser';
   const v=laserOffset({id},a.side<0?'L':'R');
   laser.position.set(v.right*1000,a.height+v.up*1000,-a.front+v.back*1000);
   const pumpe=a.pump||a.neu?.pumpe;
   if(pumpe)a.pumplicht={teil:pumpe,start:pumpe.position.z,z:laser.position.z};
   bevel(laser,coal,0,0,29,23,21,52,4);
   if(v.right){
-   const breite=({s18:47,ksg:46,m60:47,cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
-   box(laser,iron,(2+breite/2)*a.side,1,32,breite,22,32);
+   const breite=({murmeltier:66,s18:47,ksg:46,m60:47,cop357:25,martini:34,fg42:30,tkb059:33,ash12:32,gm94:52,neostead:36,piat:38,f2000:32,calico:34,lemat:28})[id]??(kitIds.includes(id)||id==='svd'?34:16);
+   // Die Kartusche des Tasers wird links entnommen, die Leuchte sitzt
+   // rechts. Der Steg reicht jeweils von der Leuchte nach innen.
+   box(laser,iron,-(2+breite/2)*Math.sign(v.right),1,32,breite,22,32);
   }
   else if(id==='gyrojet'){
    bevel(laser,iron,0,24,25,22,31,42,5)
@@ -669,7 +672,11 @@ export function einrichten(a,g,variant,view){
   a.leuchte.visible=mitLicht(g.laser);
   a.laser.visible=a.led.visible||a.leuchte.visible;
   a.kombi.visible=g.laser==='combo';
-  a.leuchte.position.y=a.kombi.visible?-27:0;
+  // Bei diesen Zweibeinen durchläuft der Stützfuss beim Ausschwenken
+  // die untere Lichtachse. Nur die Brücke um die Laserachse wenden.
+  const oben=a.kombi.visible&&g.support==='bipod'&&lichtOben.has(id);
+  a.kombi.rotation.z=oben?PI:0;
+  a.leuchte.position.y=a.kombi.visible?(oben?27:-27):0;
   a.laser.name=a.led.visible?'Laser':'Lichtmodul';
   if(id==='g28')a.laser.position.z=-a.front+g28Sitz(g);
   if(a.laser.visible){
@@ -690,6 +697,7 @@ export function einrichten(a,g,variant,view){
  a.points.fireMode.position.copy(a.selector?.position||{x:-17,y:-17,z:-57});
  a.points.laser.position.copy(a.laser?.position||{x:0,y:0,z:-a.front*.74});
 }
+const lichtOben=new Set(['carbine','sg550','lmg','scar','m60','rifle','vss','svd']);
 export function fernblick(scene){
  const material=new T.ShaderMaterial({depthWrite:false,depthTest:false,transparent:true,
   uniforms:{aspect:{value:1},blend:{value:0},kind:{value:0},zoom:{value:0}},

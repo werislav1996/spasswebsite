@@ -106,7 +106,11 @@ for(const nach of [false,true,'fertig','spezial']){
  }else{
   fertig()
   for(let i=0;i<700&&v.w.reload;i++){v.t+=dt;updateWeapons(v,{},dt)}
-  if(nach==='spezial'){assert.deepEqual(roundsOf(g),['fire','fire','fire']);assert.equal(g.stock.fire,0);assert.equal(g.left,0)}
+  if(nach==='spezial'){
+   assert.deepEqual(roundsOf(g),Array(32).fill('fire'))
+   assert.deepEqual(roundsOf(g,true),Array(11).fill('fire'))
+   assert.equal(g.stock.fire+g.reserve,0)
+  }
   else assert.deepEqual([g.mag,g.left,g.reserve],[32,8,0])
  }
  assert.deepEqual(current(v.w),g)

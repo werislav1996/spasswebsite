@@ -3,6 +3,7 @@ import {kammern128,seiten128} from './mechanik128.js'
 import {handVorrat,zentral} from './arsenal112-mechanik.js'
 import {naechste} from './streuung.js'
 import {rolle} from './waffenrollen.js'
+import {modulVorrat138} from './arsenal138.js'
 import {loadTypes,loadName,effectOf,reserveOf} from './munition.js'
 import {unterTypen,unterVorrat,unterName} from './unterlauf.js'
 import {hauptPatrone as cartridge,changeReason,current,hauptSpec as weaponSpec,variantFor,commitConfig,resetTrigger,planGun,planConfig,capacity,ladezeit} from './weapons.js'
@@ -47,6 +48,7 @@ export function sperre(s){
  const {w,t,p}=s,g=current(w)
  if(s.duel||s.drill||s.rules?.includes('tempo'))return 'Feste Ausrüstung in dieser Prüfung'
  if(s.sw?.seat||s.mode!=='play'||p.hp<=0||s.pose||s.held||s.transit||s.conversation||p.motion||!p.ground)return 'Erst den Handgriff oder die Bewegung abschliessen'
+ if(g.funk142!=null)return 'Murmeltier zuerst mit R zurückrufen'
  if(w.reload||w.queuedReload)return 'Nachladen abschliessen'
  if(w.switchUnder||g.under?.pump!=null||w.inspect||w.contact||w.swing||w.mode||w.install||w.burst||w.outgoing||
     t+1e-7<Math.max(w.ready,g.fireAt,g.leftFireAt,g.nextAt))return 'Waffe noch in Bewegung'
@@ -75,7 +77,7 @@ export function materialausgabe(state,controls,emit,wechsel){
  function teileListe(g){
   const rows=groups(g,serie)
   const keys=loadTypes(g.id,serie)
-  if(keys.length>1)rows.push({key:'load',label:'Hauptmunition',options:keys.map(value=>({
+  if(keys.length>1)rows.push({key:'load',label:g.id==='murmeltier'?'Drohnenmodul':'Hauptmunition',options:keys.map(value=>({
    value,label:loadName(g.id,value),hint:effectOf(g.id,value)
   }))})
   if(g.under&&unterTypen(g).length>1)rows.push({key:'underLoad',label:'Unterlaufmunition',options:unterTypen(g).map(value=>({
@@ -140,7 +142,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   const problem=plan.reason||(g.load!==original.load&&changeReason(ziel,serie,g.load))
   freigabe=!problem
   const stand=x=>(x.akimbo||handVorrat(x,'L')?'L '+handVorrat(x,'L')+' | R ':'')+handVorrat(x,'R')+
-   (x.zweitMag!=null?' + '+x.zweitMag:'')+' / '+(zentral(x)?x.schrotReserve:reserveOf(x,x.selected??'normal'))
+   (x.zweitMag!=null?' + '+x.zweitMag:'')+' / '+reserveOf(x)
   const stammt=stand(aktiv),neuer=ziel?stand(ziel):stammt
   const status=q('output')
   status.innerHTML=(stammt===neuer?'<small>Geladen / Reserve</small>':'<small>'+stammt+' → </small>')+neuer
@@ -149,7 +151,8 @@ export function materialausgabe(state,controls,emit,wechsel){
   q('.wahl').classList.toggle('fehler',!freigabe)
   wahl.innerHTML=row.options.map((o,k)=>{
    const mounted=o.value===original[row.key],on=o===c
-   const info=row.key==='ansicht'?on?'Aktiv':'Anzeigen':unter?unterVorrat(stock,g,o.value)+' frei'+(on?' · Wahl':''):row.key==='load'||fach>=0?reserveOf(aktiv,o.value==='standard'?g.load:o.value)+' frei'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
+   const info=row.key==='load'&&g.id==='murmeltier'?modulVorrat138(aktiv,o.value)+' Schuss'+(on?' · Wahl':''):
+    row.key==='ansicht'?on?'Aktiv':'Anzeigen':unter?unterVorrat(stock,g)+' gemeinsam'+(on?' · Wahl':''):row.key==='load'||fach>=0?reserveOf(aktiv)+' gemeinsam'+(on?' · Wahl':''):mounted?'✓ Montiert':on?'Vorschau':'Wählen'
    return '<button data-option="'+k+'" data-value="'+o.value+'" aria-pressed="'+on+'"'+(o.disabled?' disabled':'')+'>'+
     (istTrommel(o.value)?icon(doppeltrommel(g.id,o.value)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace(/(Automatik|Repetier)schrot/,'$1<wbr>schrot').replace(/(Granat|Flammen)werfer/,'$1<wbr>werfer').replace('Mündungsfeuerdämpfer','Mündungs<wbr>feuerdämpfer').replace('Linearkompensator','Linear<wbr>kompensator')+'</span><small>'+(o.disabled?'Gesperrt':info)+'</small></button>'
   }).join('')

@@ -6,7 +6,7 @@ import {alarmStreife} from './dienst-wege.js'
 import {deliveryPose} from './world-maps.js'
 import {editions,tramPose} from './extras.js'
 import {face,sound,angle,clamp,obstacle,overlaps,move,eyes,clear,smokeFree} from './space.js'
-import {specialSupply,maxReserve,resetTrigger,cancelReload,nachtrag} from './weapons.js'
+import {maxReserve,reserveOf,resetTrigger,cancelReload,nachtrag} from './weapons.js'
 import {schichtPending,schichtZiel,schichtAktion,schichtEvents,schichtOrt} from './schicht-weg.js'
 
 const endhalt=46/.78,langsam=.65
@@ -253,10 +253,9 @@ export function nachschub(s){
  if(!rule('ohne'))s.p.hp=Math.max(easy?78:hard?43:60,s.p.hp)
  s.p.armor=Math.max(easy?20:hard?0:10,s.p.armor)
  if(rule('spar'))return
- for(const g of s.w.slots)if(g)specialSupply(s.w,g,false,hard?.5:1)
  for(const g of s.w.slots)if(g&&!['bar','gl','rocket','sechser','gm94','piat'].includes(g.id)){
   const alt=g.reserve
-  g.reserve=Math.max(alt,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37)))
+  g.reserve+=Math.max(0,Math.ceil(maxReserve(g.id)*(easy?1:hard?.18:.37))-reserveOf(g))
   nachtrag(s.w,g,g.reserve-alt)
  }
 }

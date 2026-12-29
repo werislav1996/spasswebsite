@@ -1,3 +1,4 @@
+import {nietklaue} from './arms-zufuhr66.js'
 import {anker41,ausstatten41} from './arms-teile41.js'
 import {magazin100} from './arms-arsenal100.js'
 import {sonderMagazin} from './arms-magazine.js';
@@ -76,6 +77,10 @@ function magazine(a,witness,types){
   else if(serie[a.id]||k==='clear'||k==='coupled')a.holds[k]=serienMagazin(part,a,n,witness,k);
   else a.holds[k]=lang(part,a,n,witness);
   part.visible=false;
+ }
+ if(a.id==='rivet')for(const p of g.children){
+  const k=p.userData.magazine;
+  if(k!=='clear'&&k!=='coil')nietklaue(p,capacity({id:a.id,magazine:k}));
  }
 }
 const schiene={steinwaechter:[-28,-364],gletscher:[-27,-273],metalstorm:[-36,-308],gotthard:[-39,-305],gaemse:[-36,-218],javelin:[-28,-257],intervention:[-26,-318],billard:[-22,-237],m2:[-37,-393],luchs:[-24,-309],rsh12:[-19,-171],snake:[-24,-308],martini:[-28,-365],fg42:[-29,-321],tkb059:[-35,-258],ash12:[-36,-237],f2000:[-37,-243],thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-312],ksg:[-58,-273],nail:[-53,-231],b93:[-27,-137],mp7:[-36,-164],aug:[-30,-198],famas:[-37,-179],vector:[-34,-218],scar:[-36,-344],g36c:[-33,-317],aa12:[-35,-314],harpoon:[-19,-308],sechser:[-31,-352],m60:[-39,-389],lmg:[-36,-362],rocket:[-42,-259],flamer:[-36,-291],mp:[-27,-214],mp5:[-32,-240],uzi:[-38,-148],carbine:[-26,-306],sg550:[-33,-332],

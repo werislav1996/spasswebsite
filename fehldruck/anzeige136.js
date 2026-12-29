@@ -1,6 +1,6 @@
 import {add,angle,clear,clamp,eyes,len,smokeFree,vec,wall} from './space.js'
 import {akku142,manuell142} from './drohnendienst142.js'
-import {raupe138} from './arsenal138.js'
+import {raupe138,modulVorrat138} from './arsenal138.js'
 import {absetzen138} from './bodendrohne138.js'
 import {startzeitFPV} from './bewegung44.js'
 import {aimHit} from './combat.js'
@@ -135,7 +135,7 @@ export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause)
   zeile((w.folge136?'FOLGE':'FOKUS')+' · '+liste.length+'/'+markenLimit136(g))
  }else if(id==='murmeltier'&&g.geraet142&&!auto){
   const a=g.geraet142,u=raupe138(g)
-  zeile('Hülle '+Math.max(0,u.panzer-a.schaden)+' · '+a.rest[g.rounds?.[0]||'normal']+' · '+Math.max(0,Math.ceil(u.limit-a.verbraucht))+' s')
+  zeile('Hülle '+Math.max(0,u.panzer-a.schaden)+' · '+modulVorrat138(g,g.rounds?.[0]||'normal')+' Schuss'+' · '+Math.max(0,Math.ceil(u.limit-a.verbraucht))+' s')
   text((mobil?'':'T · ')+'Wartung'+(s.practice?'':' · 1 Reserve'),mitte,hoehe+20,12,gelb)
  }else if(marke&&(id==='mortar'||id==='javelin')&&marke.system===id){
   const von=muzzle(s),weg=len(von,marke.p),ok=id==='javelin'?weg<=148:!!moerser142(s,von)

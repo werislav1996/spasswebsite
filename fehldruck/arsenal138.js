@@ -3,9 +3,23 @@ import {profil} from './waffenprofil.js'
 // Gemeinsame Spielwerte für Simulation, Werkstatt und Vergleich.
 export const ladeDauer138=g=>g.zubehoer==='spule'?.85:1.25
 export const kuehlDauer138=g=>g.beschlag==='kuehler'?1.45:2.3
+// 80 Einheiten reichen für 80 MG-Schüsse, 10 EMP-Impulse oder 8 Granaten.
+// Ein Rest unter einer Granate bleibt für die anderen Module verfügbar.
+export const modulKosten138={normal:1,emp:8,explosive:10}
+export const modulKapazitaet138=80
+export function bordmunition138(g){
+ const a=g.geraet142
+ if(!a?.rest)return a?.munition??modulKapazitaet138
+ // Alte Stände enthalten drei Restzähler. Bereits abgegebene Schüsse
+ // werden einmalig aus dem gemeinsamen Startvorrat abgezogen.
+ let rest=modulKapazitaet138
+ for(const [k,kosten] of Object.entries(modulKosten138))rest-=modulKapazitaet138-a.rest[k]*kosten
+ return Math.max(0,rest)
+}
+export const modulVorrat138=(g,load)=>Math.floor(bordmunition138(g)/modulKosten138[load])
 export function raupe138(g,load='normal'){
  return {limit:g.beschlag==='akku'?105:70,panzer:g.zubehoer==='panzer'?150:100,radius:112,
-  vorrat:load==='normal'?80:load==='emp'?10:8}
+  vorrat:modulKapazitaet138/modulKosten138[load]}
 }
 export const arsenal138={
  murmeltier:{art:'tube',...profil('Bodendrohne Murmeltier',3150,'Werkzeuge',{standard:1},

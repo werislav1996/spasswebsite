@@ -1,3 +1,4 @@
+import {reserveOf} from './munition.js'
 import {dist,len,eyes,wall,vec,face} from './space.js'
 export function serie53(s){
  const q=s.w.salvenziel53
@@ -20,7 +21,7 @@ function zielpunkt(s,peilung){
 }
 export function vorschau53(s,von,peilung){
  const w=s.w,g=w.slots?.[w.slot],q=w.salvenziel53
- if(!g?.paar53||!q&&(g.reserve<=0||(g.selected??'normal')!=='normal'))return
+ if(!g?.paar53||!q&&(reserveOf(g)<=0||(g.selected??'normal')!=='normal'))return
  const ziel=q?.ziel??zielpunkt(s,peilung),b=ziel&&winkel(von,ziel)
  if(b)return {yaw:b.yaw,pitch:q?b.flach:b.hoch}
 }
@@ -34,7 +35,7 @@ export function salve53(s,g,schuss,peilung,emit){
  }
  const ziel=zielpunkt(s,peilung)
  const b=ziel&&winkel(schuss.origin,ziel)
- if(!b||g.reserve<=0||schuss.load!=='normal'){
+ if(!b||reserveOf(g)<=0||schuss.load!=='normal'){
   emit({type:'hint',text:'Einzelwurf · Doppelschlag braucht Standardmunition und ein nahes Bodenziel'})
   return
  }

@@ -159,14 +159,14 @@ for(const id of alle100){
  const next={...c,grip:griffe.at(-1),support:vorn[0]??c.support,optic:neuOptik,zoom:+hatZoom({id,optic:neuOptik})}
  montage(id,next)
 }
-assert.deepEqual(anzahl,{steep:41,funnel:12,skeleton:34,target:31,bridge:16,variable:29,panorama:49,thermal:16})
-assert.equal(modelle,66)
+assert.deepEqual(anzahl,{steep:45,funnel:12,skeleton:36,target:34,bridge:16,variable:29,panorama:49,thermal:16})
+assert.equal(modelle,67)
 // Die ersten 100 und der Ausbau auf 112 behalten ihre eigenen
 // Erwartungen. Bei späteren Ausgaben zählen nur die zusätzlichen Treffer.
 const glas112=['martini','tkb059','fg42','ash12','f2000','neostead']
 for(const [wort,alt,bis112,spaeter] of [
  ['brueckengriff',22,['tkb059','ash12','f2000'],[]],
- ['Wärmebild',23,glas112,['snake','javelin','intervention','m2',...neu138]],
+ ['Wärmebild',23,glas112,['snake','javelin','intervention','m2',...neu138,'steinwaechter','alpenblick']],
  ['Wechselglas',40,glas112,[]],
  ['Panoramavisier',63,neu12,[]]
 ]){
@@ -177,14 +177,13 @@ for(const [wort,alt,bis112,spaeter] of [
 }
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
-// Zu den bisherigen Sichtlinien (inklusive der beiden Kit-Schalen
-// und der freien MP-43) kommen die drei Gehäuse aus 3.5 hinzu.
+// Die drei Gehäuse aus 3.5 zusätzlich zur aktuellen Gesamtzahl einzeln prüfen.
 assert.deepEqual(sicht35,{
  spant:['vector','carbine','sg550','scar','g36c','rotation'],
  stufe:['mp','mp5','mp7','bizon','akm','aa12'],
  mulde:['m14ebr','g28']
 })
-assert.equal(sichtlinien-Object.values(sicht35).flat().length,49*4+48*2+49*2+1)
+assert.equal(sichtlinien,422)
 // Die neuen Modelle haben auch eigene Leitern, Zielrahmen und Tragebügel.
 for(const [id,[form]] of Object.entries(rahmen26)){
  const optik=groups(W.makeGun(id)).find(r=>r.key==='optic')

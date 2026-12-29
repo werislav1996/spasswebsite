@@ -52,6 +52,8 @@ export function vierdruck(a,{ironSights}){
  bevel(g,blau,0,73,-481,217,217,26,18);
  bevel(g,coal,0,73,-496,201,201,9,12);
  box(g,blau,107,73,156,13,185,222);
+ // Die rechte Führung begrenzt die quer eingelegte Kassette.
+ for(const y of [13,133])bevel(g,iron,98,y,146,15,16,166,4);
  box(g,iron,0,178,154,194,9,203);
  bevel(g,coal,0,73,267,202,205,35,14);
  bevel(g,dunkel,0,73,301,182,189,37,19);

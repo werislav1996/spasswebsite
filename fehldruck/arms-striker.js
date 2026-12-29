@@ -1,3 +1,4 @@
+import {rastkranz} from './arms-zufuhr66.js'
 // Die Trommel und ihre zwölf Plätze drehen gemeinsam. Bügel, Ladeklappe
 // und Vordergriff sitzen am Rahmen und bleiben bei einem Gehäusewechsel.
 import {PI,K,coal,iron,steel,nickel,brass,box,barrel,ring,rod,bevel,screw,facette} from './arms-mesh.js'
@@ -20,7 +21,7 @@ function mantel(p){
  }
  for(const z of [-47,47]){
   barrel(p,iron,0,z,62,4)
-  ring(p,coal,0,z,59,3.2)
+  ring(p,coal,0,0,z,59,3.2)
   barrel(p,coal,0,z,22,9)
   barrel(p,steel,0,z,11,12)
  }
@@ -68,6 +69,7 @@ export function striker(a){
   barrel(k,nickel,0,3,3,1)
   return k
  })
+ rastkranz(f,b)
  f.klappe=teil(b,'Ladeklappe',-64,0,-67)
  bevel(f.klappe,graphit,16,0,0,33,40,7,6)
  bevel(f.klappe,iron,23,0,5,11,20,6,3)

@@ -143,6 +143,8 @@ function einzeln(a,g,v){
    const spannen=r?hub(t,.06,.26,.32,.47):hubwinkel
    f.schluessel.rotation.z=-.57*spannen+.09*schuss
    f.klappe.rotation.y=-1.56*offen
+   // Ein Hub pro Zahn. In Raststellung bleibt die Klinke am Zahnfuss.
+   f.klinke66.rotation.z=-.13*(1-Math.cos(12*f.walze.rotation.z))
    a.body.rotation.z+=side*(.21*v.loading-.24*hubwinkel)*v.view.amount
    a.body.rotation.y+=side*.26*hubwinkel*v.view.amount
   }else{

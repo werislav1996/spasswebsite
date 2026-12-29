@@ -2,6 +2,7 @@ import {rahmen45} from './arms-rahmen45.js'
 import {rahmen52} from './arms-rahmen52.js'
 import {rahmen54} from './arms-rahmen54.js'
 import {rahmen59} from './arms-rahmen59.js'
+import {rahmen64} from './arms-rahmen64.js'
 import {istRahmen46} from './werkstatt-46.js'
 import {bau46} from './arms-rahmen46.js'
 import {rahmen56,heck56} from './werkstatt-56.js'
@@ -244,6 +245,7 @@ export function rahmenWahl(a,key='none'){
   rahmen52(gruppe,a,key)
   rahmen54(gruppe,id,key)
   rahmen59(gruppe,id,key)
+  rahmen64(gruppe,id,key)
   if(a.mitnehmer)bake(a.mitnehmer)
   rahmen[key]=bake(gruppe)
  }

@@ -283,9 +283,9 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   if(gun.id==='snake'&&!an){
    const [links,rechts]=seiten128(gun)
    const folge={single:'Ein Lauf',both:'Beide',auto:'Wechsel',dualauto:'Doppelauto',burst:'3 × 2'}
-   const sorte=a=>loadName(gun.id,a.load)+' / '+reserveOf(gun,a.load)
+   const sorte=a=>loadName(gun.id,a.load)
    update('ammo','<small>'+nummer+'Snake · '+folge[gun.fireMode]+'</small>'+
-    '<em>L</em> '+links.n+' | <em>R</em> '+rechts.n+'<small>'+sorte(links)+(links.load===rechts.load?'':' · '+sorte(rechts))+'</small>')
+    '<em>L</em> '+links.n+' | <em>R</em> '+rechts.n+' <span>/ '+remaining+'</span><small>'+sorte(links)+(links.load===rechts.load?'':' · '+sorte(rechts))+'</small>')
   }else if(gun.id==='judge'){
    const reihe=left=>{
     const kuerzel={normal:'N',hard:'H',buck:'G',bird:'F',slug:'S',dragon:'D',explosive:'E',fire:'B'}
@@ -297,8 +297,8 @@ export function createHUD(camera,audio,images,pages,photo,papers){
     '<small>'+(gun.akimbo?'L '+reihe(true)+'　 R ':'')+reihe(false)+'</small>')
   }else if(gun.id==='lemat'){
    const mitte=gun.alt
-   const aktiv=handstand(gun,mitte),reserve=mitte?gun.schrotReserve:remaining
-   const andere=mitte?'Trommel '+ladestand(gun)+' / '+remaining:'Schrotlauf '+ladestand(gun,true)+' / '+gun.schrotReserve
+   const aktiv=handstand(gun,mitte),reserve=remaining
+   const andere=mitte?'Trommel '+ladestand(gun):'Schrotlauf '+ladestand(gun,true)
    update('ammo','<small>'+nummer+'LeMat · '+(mitte?'Schrotlauf':'Trommel'+art)+kammer+'</small>'+
     aktiv+' <span>/ '+reserve+'</span><small>'+andere+'</small>')
   }else if(gun.ksg){

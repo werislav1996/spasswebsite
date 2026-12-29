@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 6.3 bis 6.7 · Gehäuse, Handgriffe, Spezialwaffen und Paarkamera](WAFFEN-UPDATE-6.3-6.7.md)
+
 [Waffenwerkstatt 5.8 bis 6.2 · Visiere, Stützen, Gehäuse, Sonderproben und Magazinmechanik](WAFFEN-UPDATE-5.8-6.2.md)
 
 [Waffenwerkstatt 5.3 bis 5.7 · Feldteile, Gehäuse, Schäfte, Magazine und Sonderproben](WAFFEN-UPDATE-5.3-5.7.md)
@@ -36,7 +38,7 @@
 Beim automatischen Wechsel übernimmt die freie Hand, wenn die andere leer oder verdeckt ist. Bei getrennten Abzügen kannst du beide gleichzeitig drücken. Die Anzeige liest sich **links | rechts**. Die Einzeloptik bleibt gespeichert. Der Wechsel zur Einzelwaffe macht sie wieder verfügbar.
 
 - **Baikal und Shockwave** tragen im Paar keine Schulterstütze. Die Baikal bekommt dabei automatisch den kurzen Lauf. Mit **B** wählst du bei der Baikal einen oder beide Läufe je Hand. Die Shockwave repetiert für jede Seite getrennt.
-- **LeMat** wechselt mit **B** zwischen Trommeln und Schrotläufen. Jede Seite hat eine eigene Schrotpatrone. Die Reserve für die Schrotläufe ist getrennt von der Trommelmunition.
+- **LeMat** wechselt mit **B** zwischen Trommeln und Schrotläufen. Jede Seite hat eine eigene Schrotpatrone. Schrotläufe und Trommeln teilen sich die Reserve.
 - **Chronos** aktiviert mit **B** den Fokus. Halte zum Markieren den Abzug und lass ihn zum Schiessen los. Die Grenze von fünf Markierungen gilt gemeinsam für beide Hände.
 - **Vector** gibt eine Zweiersalve aus derselben Hand ab. Ist dort nur eine Patrone übrig, endet die Salve nach einem Schuss.
 
@@ -93,7 +95,7 @@ Unter **Üben → Pause → Schwere Waffen** liegt die 160 m lange Bahn. Zwei Pa
 
 Wähle im Archiv die **3D-Werkstatt** und den Filter **Prototypen**. Beide Modelle haben sechs Vorlagen. Auf dem Schiessstand kannst du die Ausstattung direkt ausprobieren.
 
-- **Murmeltier** liegt in der Prüfhalle in Kapitel 12. Wähle MG, EMP oder Sprengmodul, setze die Raupe mit Feuer ab und lass den Abzug los. Bewegung und Blick steuern Fahrzeug und Turm. B wechselt Normalbild, Nachtsicht und Wärmebild. R startet die Rückfahrt auf dem Hinweg. Erneut R drücken, um wieder selbst zu fahren. Ein Treffer auf eine Kette macht die Fahrt schwieriger, ein Kameraschaden schränkt die Sicht ein. Martin bleibt verwundbar.
+- **Murmeltier** liegt in der Prüfhalle in Kapitel 12. Wähle unter **U → Drohnenmodul** MG, EMP oder Granatmodul, setze die Raupe mit Feuer ab und lass den Abzug los. Bewegung und Blick steuern Fahrzeug und Turm. B wechselt Normalbild, Nachtsicht und Wärmebild. R startet die Rückfahrt auf dem Hinweg. Erneut R drücken, um wieder selbst zu fahren. Ein Treffer auf eine Kette macht die Fahrt schwieriger, ein Kameraschaden schränkt die Sicht ein. Martin bleibt verwundbar.
 - **Gotthard** liegt im Lieferhof in Kapitel 8. Feuer halten und loslassen. Die Ladezeit beträgt 1,25 Sekunden, mit Spule 0,85 Sekunden. Ab 42 Prozent ist Durchschlag durch geeignete dünne Deckungen möglich. Eine volle Ladung löst 2,3 Sekunden Kühlpause aus, mit Kühler nur 1,45 Sekunden. Bei einem Durchschlag in Bullet Time folgt die Kamera kurz dem Geschoss. B oder eine Blickbewegung beendet die Ansicht.
 
 | Modell | Bedienung im Einsatz |
@@ -138,7 +140,9 @@ python -B -X utf8 tests/startwaffen-menue.py "$env:TEMP/fehldruck-ziel.json" "$e
 
 ## Laden im Einsatz
 
-**U → Munition** zeigt den nächsten Schuss und den Vorrat jeder kompatiblen Sorte. Wähle die Sorte und bestätige mit U oder Eingabe. Eine Vorschau verändert die Waffe nicht. Der Austausch erfolgt beim Einrasten des Magazins, Einlegen eines Bolzens oder Einsetzen einer einzelnen Patrone. Bei einem regulären Tausch gehen entnommene Patronen in ihre eigene Reserve. Ist dort kein Platz, zeigt das Menü den Grund. Ein Schnellabwurf kostet die Restladung.
+**U → Hauptmunition** zeigt die nächste Patrone und den gemeinsamen Vorrat der Waffe. Wähle die Sorte und bestätige mit U oder Eingabe. Standard-, Brand-, Explosiv- und alle anderen passenden Ladungen greifen auf dieselbe Reserve zu. Auch die beiden Hände eines Akimbo-Paars teilen sie. Ein Unterlauf hat seinen eigenen Vorrat pro Kaliber.
+
+Ein reiner Sortenwechsel klappt bei voller Reserve. Die Patrone wechselt beim Einrasten des Magazins, Einlegen des Bolzens oder Einsetzen in die Kammer. Nur zusätzliche Patronen kosten Reserve. Beim Schnellabwurf geht die Restladung verloren.
 
 Bei **Sechserdruck** bleibt die Sorte an der Kammer. Zwei neue Blendgranaten lassen sich vor die verbliebenen Sprengladungen setzen. Schiessen oder Wegstecken beendet den Ladevorgang vorzeitig. Die Kammernummer und die nächste Sorte stehen unten im Bild. **Schlussstrich** gibt in der Einstellung für beide Läufe bei zwei Slugs zwei Geschosse ab. Mit nur einer Patrone bleibt es bei einem. Im Paar führt jede Hand ihre eigenen Patronen.
 
@@ -199,7 +203,7 @@ Ein Fund geht zuerst auf einen freien passenden Platz. Sind alle passenden Plät
 | Raketenwerfer · 1 | 1–2 | Industriehafen, Wagen im offenen Abschnitt | Schulteranschlag, schneller Flug, Wirkung beim Kontakt. |
 | Distanz-Taser · 1 | 3 | Seehotel, Sicherheitsbüro | Zwei Kontakte, höchstens 11 m. Nicht tödlich. |
 
-Normale Kisten geben Werfern keine zusätzliche Sprengreserve. Die Vorräte für Blend und Gas sind getrennt. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Training behalten die bisherigen Modelle ihre Tasten. **Umschalt + 5** zieht den Fernsatz, **Umschalt + 9** den Hitzesatz. **Umschalt + 0** bleibt frei. Das Mausrad erreicht alle 48 Einträge. Auf Touch blätterst du zwischen acht Seiten mit sechs Klassen. Die 8 zieht weiterhin die Doppel-Korrex als direkten Einstieg ins Paar.
+Normale Kisten geben Werfern keine zusätzliche Sprengreserve. Blend-, Gas- und Sprengladungen nutzen dieselbe Werferreserve. Das Startpaket lässt sich im Archiv beliebig kombinieren, solange die Plätze passen und jedes Modell nur einmal vorkommt. Im Training behalten die bisherigen Modelle ihre Tasten. **Umschalt + 5** zieht den Fernsatz, **Umschalt + 9** den Hitzesatz. **Umschalt + 0** bleibt frei. Das Mausrad erreicht alle 48 Einträge. Auf Touch blätterst du zwischen acht Seiten mit sechs Klassen. Die 8 zieht weiterhin die Doppel-Korrex als direkten Einstieg ins Paar.
 
 ## Was passt woran?
 

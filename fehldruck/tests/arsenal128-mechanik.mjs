@@ -53,7 +53,7 @@ function probe(id){
  }
  return {s,g,w,typ,tick,lesen,laden,umbau}
 }
-const belegung=g=>Object.fromEntries(loadTypes(g.id).map(k=>[k,reserveOf(g,k)+[...roundsOf(g),...roundsOf(g,true)].filter(q=>q===k).length]))
+const belegung=g=>reserveOf(g)+g.mag+g.left
 const feuer={pressed:true,fire:true}
 const beide={...feuer,links:true,rechts:true}
 for(const id of neu128){

@@ -9,6 +9,7 @@ import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {schalen35,schulter35,umbau35} from './werkstatt-formen35.js'
 import {rahmen46} from './werkstatt-46.js'
 import {rahmen56,schaefte56} from './werkstatt-56.js'
+import {teile66} from './werkstatt-66.js'
 import {rahmen61,schaefte61,kurz61} from './werkstatt-61.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 export {neu63}
@@ -64,6 +65,10 @@ const laufprofile={...feld63('lauf'),
 }
 const laufart={K:'short',S:'standard',V:'long',H:'heavy',P:'precision'}
 const laufwahl=Object.fromEntries(Object.entries(laufprofile).map(([id,arten])=>[id,Array.from(arten,k=>laufart[k])]))
+for(const [id,{schaft,barrel}] of Object.entries(teile66)){
+ if(schaft)schaefte[id]=[...schaefte[id],schaft]
+ if(barrel)laufwahl[id].push(barrel)
+}
 for(const id of Object.keys(kurz61))laufwahl[id].unshift('compact61')
 for(const id of ['carbine','sg550','akm','scar','g36c','aug','famas','stgw57','svd','m14ebr','g28','sg550sn',
  'sks','k31','rifle','fern','m82','lmg','pkm','m60','mg42','fal','g3','sg553','martini','fg42','ash12','f2000'])laufwahl[id].push('sleeve')

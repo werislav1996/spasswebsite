@@ -1,13 +1,15 @@
-// Die zweite Kammer des LeMat hat eine unabhängige Bilanz. Eine
-// Feuerartenwahl allein darf keine Schrotpatrone erzeugen oder entfernen.
+import {reserveOf} from './munition.js'
+// Der Schrotlauf des LeMat behält seine eigene Kammer. Alte Schrotreserven
+// lassen sich noch verschiessen, neue Ladungen kommen aus dem Waffenpool.
 export const zentral=g=>g.id==='lemat'&&g.alt
 // Vor dem ersten Ziehen eines voreingestellten Paars ist der linke
 // Schrotlauf noch nicht bestückt. Das Waffenrad zeigt ihn bereits an.
 export const handVorrat=(g,hand,schrot=zentral(g))=>schrot?(hand==='L'?g.leftSchrot??0:g.schrot):(hand==='L'?g.left:g.mag)
 export const zentralProfil=Object.freeze({pellets:8,damage:13,spread:.096,range:18,rate:.63,kick:9.5,settle:.31})
 export function zentralPlan(g,t){
+ const vorrat=reserveOf(g)
  if(g.akimbo){
-  const hands=['R','L'].filter(h=>!handVorrat(g,h)).slice(0,g.schrotReserve)
+  const hands=['R','L'].filter(h=>!handVorrat(g,h)).slice(0,vorrat)
   if(!hands.length)return null
   const marks=[]
   hands.forEach((h,j)=>{
@@ -19,7 +21,7 @@ export function zentralPlan(g,t){
    initialSpent:g.spent,initialLeftSpent:g.leftSpent,schrotRechts:g.schrot,schrotLinks:g.leftSchrot,
    start:t,empty:true,closing:false,at:0,duration,hands,marks}
  }
- if(g.schrot||!g.schrotReserve)return null
+ if(g.schrot||!vorrat)return null
  return {id:g.id,kind:'zentral',initial:g.mag,initialLeft:g.left,initialReserve:g.reserve,initialSchrot:g.schrotReserve,
   ...(g.spent?{initialSpent:g.spent}:{}),...(g.leftSpent?{initialLeftSpent:g.leftSpent}:{}),start:t,empty:true,closing:false,at:0,duration:1.45,
   marks:[[.1,'open'],[.27,'grip'],[1.04,'shell'],[1.3,'latch'],[1.45,'ready']]}
@@ -29,13 +31,7 @@ export const wechselrohre=g=>g.id==='neostead'&&g.alt
 // verteilen. Beim Abbruch wurden nur die erreichten Marken abgebucht.
 export function rohrfolge(g,platz,vorrat){
  const a=g.selected,b=a==='normal'?'slug':'normal'
- let n=vorrat(g,a),m=vorrat(g,b)
- const folge=[]
- for(let i=0;i<platz&&(n||m);i++){
-  if(n&&(!m||(g.mag+i)%2===0)){folge.push(a);n--}
-  else {folge.push(b);m--}
- }
- return folge
+ return Array.from({length:Math.min(platz,vorrat(g))},(_,i)=>(g.mag+i)%2?b:a)
 }
 export const salvoLeer=g=>zentral(g)?!g.schrot:g.mag<(g.id==='tkb059'?3:1)
 

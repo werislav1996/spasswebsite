@@ -1,4 +1,8 @@
 import {einzeln100} from './arsenal100-mechanik.js'
+// Handhaltung und Detailkamera wechseln auf demselben Takt. Bei
+// ungleichen Restladungen können die zwei Griffe verschieden lang dauern.
+export const wechselzeit=r=>r.dauern?.[0]??r.duration/(r.hands?.length||1)
+export const ladeindex=(r,t)=>r.hands?.length>1&&t-r.start+1e-7>=wechselzeit(r)?1:0
 // Schlüsselbilder der Modelle. Die Uhr der Spielaktion liefert die Eingangszeit
 // in Sekunden, diese Zahlen sind ausschliesslich Ziele im lokalen Bewegungsablauf.
 const magazin={grip:.1,unlatch:.2,out:.32,insert:.619,lock:.69,slide:.84};

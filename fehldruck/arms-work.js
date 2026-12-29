@@ -1,3 +1,4 @@
+import {nachsetzen66} from './arms-zufuhr66.js'
 import {mp43Abstand} from './arms-punkte.js';
 import {einzelhub} from './arms-zeit.js';
 import {behalten,menge} from './arms-ladung.js';
@@ -16,6 +17,11 @@ const fill=(part,n)=>{
 export function workPose(a,g,w,t,v){
   const {age,elapsed,rp,loading,free,weight,u,reload,mostRecent,view,cap}=v;
   const {body,id}=a;
+  const versatz=(id==='nail'||id==='rivet'||id==='calico')&&mostRecent&&!reload&&!view.install&&g.mag<cap?1-ease(age,.005,id==='calico'?.054:.083):0;
+  if(versatz&&id!=='nail'){
+    const teil=a.feeder[g.magazine];
+    if(teil?.antrieb)nachsetzen66(teil.antrieb,teil.rounds,teil.mag.userData.rest,versatz);
+  }
   const mode=w.mode?(t-w.mode.start)/w.mode.duration:0;
   const select=v.select=pulse(mode,0,.31,.63,1);
   if(a.selector){
@@ -162,9 +168,13 @@ export function workPose(a,g,w,t,v){
     const count=reload&&rp>.4&&rp<.7?Math.min(cap,behalten(reload)+menge(g)):g.mag;
     if(rolle){
       fill(a.rollenNaegel,count);
+      nachsetzen66(a.rollenantrieb,a.rollenNaegel,count,versatz);
       a.ersterNagel.visible=count>0;
-    }else fill(a.nails,count);
-    a.catch.position.y=klar?55-count*110/cap:48-count*96/22;
+    }else{
+      fill(a.nails,count);
+      if(klar)nachsetzen66(a.schienenantrieb,a.naegel61,count,versatz);
+    }
+    a.catch.position.y=klar?55-(count+versatz)*110/cap:48-(count+versatz)*96/22;
     a.nose.position.z=(mostRecent?.alt?26:16)*pulse(age,0,.022,.028,.084);
     const valve=v.valve=Math.max(pulse(rp,.72,.812,.862,.95),weight*pulse(u,.29,.394,.506,.613),select);
     a.valve.rotation.x=1.31*valve+(g.alt?1.57:0);

@@ -160,6 +160,11 @@ function maschine(a){
  barrel(b,iron,-19,-486,13,310)
  for(let j=0;j<8;j++)barrel(b,steel,15,-485-j*12,23,5)
  f.deckel=teil(b,'Gehäusedeckel',0,39,-265)
+ // Das Deckelscharnier trägt auch ohne eingelegten Gurt.
+ for(const s of [-1,1]){
+  bevel(b,iron,s*32,30,-265,13,23,28,4)
+  cyl(f.deckel,steel,s*36,0,0,8,20,0,0,PI/2)
+ }
  bevel(f.deckel,oliv,0,11,128,91,27,272,9)
  for(let j=0;j<7;j++)box(f.deckel,iron,0,25,25+j*31,79,5,12)
  f.gurt=teil(b,'Zuführung rechts',0,34,-138)

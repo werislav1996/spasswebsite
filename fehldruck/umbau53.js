@@ -1,6 +1,6 @@
 // Die Feldteile reisen am jeweiligen Exemplar mit. Munition bleibt in
 // Magazin und Reserve der Waffe, es gibt keinen zweiten Vorrat im Menü.
-import {schrot,bank,loadTypes,loadName,roundsOf,setRounds,addReserve,reserveOf,limit} from './munition.js'
+import {schrot,loadTypes,loadName,roundsOf,setRounds,addReserve,reserveOf} from './munition.js'
 import {capacity} from './ausruestung.js'
 import {arsenal63} from './arsenal63-profile.js'
 import {kitStufe} from './werkstatt-29d.js'
@@ -59,21 +59,8 @@ export function befehle(s,g){
 // Eine neue Wahl tauscht nur die Patronen eines Laufs. Auch nach
 // Teilentleerung bleibt der nächste Schuss am richtigen der vier Rohre.
 function tausche(g,wahl){
- const r=roundsOf(g),saldo={}
- for(let j=0;j<r.length;j++){
-  const k=wahl[(g.count+j)%4],alt=r[j]
-  if(k===alt)continue
-  saldo[alt]=(saldo[alt]||0)+1
-  saldo[k]=(saldo[k]||0)-1
-  r[j]=k
- }
- for(const [k,n] of Object.entries(saldo)){
-  const rest=reserveOf(g,k)+n
-  if(rest<0||rest>(bank(g,k)==='reserve'?120:limit(g.id,k)))return false
- }
- for(const [k,n] of Object.entries(saldo))addReserve(g,k,n)
+ const r=roundsOf(g).map((_,j)=>wahl[(g.count+j)%4])
  setRounds(g,r)
- return true
 }
 // Ein frisches Übungsexemplar übernimmt die Belegung als einen Tausch.
 // Zwischenstufen beim Durchschalten dürfen keinen Vorrat verbrauchen.
@@ -83,7 +70,7 @@ export function uebertrageFeld53(g,feld){
  const b={...feld}
  if(b.rohre){
   b.rohre=b.rohre.slice()
-  if(!tausche(g,b.rohre))return false
+  tausche(g,b.rohre)
  }
  if(!glas(g)||!luft(g)){
   delete b.seite
@@ -139,18 +126,13 @@ export function befehl(s,g,key,emit){
  case 'bauPlus':case 'bauMinus':
   verstelle53(g,key==='bauPlus'?.1:-.1);b.zoom=g.bau53.zoom;break
  case 'bauSerie':
-  if(!tausche(g,Array(4).fill(g.selected))){meldung('Für den Tausch fehlt Platz oder Munition');return false}
+  tausche(g,Array(4).fill(g.selected))
   delete b.rohre;break
  default:{
   const i=Number(key.at(-1)),sorten=loadTypes(g.id)
   const plan=b.rohre?.slice()??Array(4).fill(g.selected),start=sorten.indexOf(plan[i])
-  let gewechselt=false
-  for(let j=1;j<sorten.length;j++){
-   plan[i]=sorten[(j+start)%sorten.length]
-   if(!reserveOf(g,plan[i])||!tausche(g,plan))continue
-   gewechselt=true;break
-  }
-  if(!gewechselt){meldung('Kassette · Reserve oder Lagerplatz fehlt');return false}
+  plan[i]=sorten[(start+1)%sorten.length]
+  tausche(g,plan)
   b.rohre=plan
  }
  }

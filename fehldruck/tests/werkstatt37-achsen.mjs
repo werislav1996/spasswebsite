@@ -19,6 +19,7 @@ import {umbau35} from '../werkstatt-formen35.js'
 import {makeGun,createWeapons} from '../weapons.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
 const {createArms}=await import('../arms.js')
+const {formen64}=await import('../arms-rahmen64.js')
 const {formen45}=await import('../arms-rahmen45.js')
 const rig=createArms({vorladen:false}),okular=rig.scene.getObjectByName('Okular')
 const renderer={domElement:{width:1280,height:720},compile(){},clearDepth(){},render(){}}
@@ -40,6 +41,7 @@ for(const id of auswahl){
   return a
  }
  const neu=neu128.includes(id)||neu136.includes(id)||neu138.includes(id)||neu142.includes(id)||konturen52.includes(id)
+ const schalen64=Object.keys(formen64).filter(key=>formen64[key][id])
  const schalen45=Object.keys(formen45).filter(key=>formen45[key][id])
  const rahmen=neu?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id],...schalen45,...Object.keys(rahmen46[id]??{})].filter(Boolean)
  if(konturen54.includes(id)&&!rahmen.includes('kitmodern'))rahmen.push('kitmodern')
@@ -47,9 +49,9 @@ for(const id of auswahl){
  const neu59=paare59.filter(([waffe])=>waffe===id).map(([, ,form])=>form)
  if(kits59.includes(id))neu59.push('kitmodern','kittaktik')
  if(rahmen61[id])neu59.push(rahmen61[id][0])
- for(const form of neu59)if(!rahmen.includes(form))rahmen.push(form)
+ for(const form of [...neu59,...schalen64])if(!rahmen.includes(form))rahmen.push(form)
  for(const gehaeuse of rahmen){
-  const alleStuetzen=neu||neu59.includes(gehaeuse)||gehaeuse===rahmen56[id]?.[0]||schalen45.includes(gehaeuse)||!!rahmen46[id]?.[gehaeuse]
+  const alleStuetzen=neu||schalen64.includes(gehaeuse)||neu59.includes(gehaeuse)||gehaeuse===rahmen56[id]?.[0]||schalen45.includes(gehaeuse)||!!rahmen46[id]?.[gehaeuse]
   const grund=wahl(config({id}),'gehaeuse',gehaeuse)
   for(const barrel of optionen(grund,'barrel')){
    const b=wahl(grund,'barrel',barrel)

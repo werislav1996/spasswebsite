@@ -159,7 +159,7 @@
 #bench #benchPhase{left:auto;right:9px;top:8px;max-width:65%;padding:4px 7px;color:#102227;background:#88f5de;font:700 12px/1.1 monospace;text-transform:uppercase}
 #benchCanvas[data-kamera="hand"]{cursor:default}
 #benchKameras,#benchSchritte{display:grid;gap:4px;grid-template-columns:repeat(3,1fr)}
-#benchKameras{border:2px solid var(--ink);gap:0}
+#benchKameras{border:2px solid var(--ink);gap:0;grid-template-columns:none;grid-auto-columns:1fr;grid-auto-flow:column}
 #bench #benchKameras button{padding:4px;background:transparent;color:var(--ink);font-size:18px;text-align:center;min-height:33px}
 #bench #benchKameras button[aria-pressed=true]{background:#1d4847!important;color:var(--mint)!important}
 #benchTransport{grid-template-columns:76px minmax(44px,1fr) 44px 44px 66px;gap:4px}

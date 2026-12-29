@@ -117,14 +117,14 @@ for(const hz of [30,60,120])for(const support of module){
  }
  umbauen({support:'repetier'});um()
  tick({reload:true});tick({},88);assert.equal(g.under.rounds.length,0)
- cancelReload(w);assert.equal(unterVorrat(w,g),8)
+ cancelReload(w);assert.equal(unterVorrat(w,g),14)
  tick({reload:true});bis(()=>g.under.rounds.length===1);cancelReload(w)
- assert.equal(unterVorrat(w,g),7)
+ assert.equal(unterVorrat(w,g),13)
  unterWahl(w,'slug');laden()
  assert.deepEqual(g.under.rounds,['slug','slug','normal'])
  assert(unterWahl(w,'dragon'));laden()
  assert.deepEqual(g.under.rounds,['dragon','slug','normal'])
- assert.equal(w.underStock.schrot.slug,1)
+ assert.equal(unterVorrat(w,g,'slug'),11);assert.equal(unterVorrat(w,g,'dragon'),11)
  const abgelegt=pickup(w,makeGun('akm'),s.t);assert.equal(abgelegt,g)
  tick({},140);pickup(w,abgelegt,s.t);tick({},140);lesen()
  assert(g.under.active)
@@ -134,7 +134,7 @@ for(const hz of [30,60,120])for(const support of module){
  assert.equal(g.under.rounds.length,1)
  tick({},90);fertig()
  const x=structuredClone(s)
- for(const f of [q=>q.w.underStock.schrot.normal++,q=>current(q.w).under.rounds.push('fire'),q=>current(q.w).under.ready+=40,
+ for(const f of [q=>q.w.underStock.schrot.normal=14,q=>current(q.w).under.rounds.push('fire'),q=>current(q.w).under.ready+=40,
   q=>delete current(q.w).under,q=>q.w.underStock.schrot.normal=-1,q=>current(q.w).under.active=2]){
   const y=structuredClone(x);f(y);assert.equal(restore(JSON.stringify(y),y.op),null,String(f))
  }
@@ -159,7 +159,7 @@ for(const hz of [30,60,120])for(const support of module){
  const g=current(s.w)
  assert(commitConfig(s.w,{...config(g),optic:'holo',support:'werfer',fireMode:'burst',muzzle:'suppressor',magazine:'drum',laser:'on'},s.t,()=>{},undefined,'fire'))
  tick({},200);tick({under:true});tick({},55);tick({reload:true});tick({},230)
- assert.equal(unterStatus(s.w,g),'Werfer · Brand · 1 / 2')
+ assert.equal(unterStatus(s.w,g),'Werfer · Brand · 1 / 11')
  tick({fire:true,pressed:true});tick({},80)
  assert(g.under.active);assert.equal(g.under.rounds.length,0)
  const v=neuAntreten(newGame(true),s)
@@ -225,11 +225,11 @@ for(const support of module)for(const danach of [false,true]){
  if(danach)tick()
  const v=lesen()
  cancelReload(w);cancelReload(v.w)
- assert.equal(unterVorrat(w,g),menge-(danach?(support==='automatik'?2:1):0))
+ assert.equal(unterVorrat(w,g),menge-(danach?{automatik:4,repetier:1,werfer:0}[support]:0))
  assert.deepEqual(v.w.underStock,w.underStock);assert.deepEqual(current(v.w),g)
  const alt=structuredClone(w.underStock)
  tick({reload:true});tick({},340)
- assert(g.under.active);assert.equal(unterVorrat(w,g),0)
+ assert(g.under.active);assert.equal(unterVorrat(w,g),menge-{automatik:4,repetier:3,werfer:0}[support])
  assert(unterVorrat(w,g)<=unterVorrat({underStock:alt},g));lesen()
  tick({reload:true});assert(!w.reload)
 }

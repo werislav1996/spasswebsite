@@ -130,9 +130,9 @@ function langwaffe(g,a,kurz,umbau){
  }else if(mag&&mag[2]<-61&&!['bizon','s18','pkm'].includes(id)){
   const z=mag[2]
   huelse(g,coal,z-41,z+39,unten+1,w-1,19)
-  // Die Führung der AA-12 greift über den Kastenrand, auch wenn keine
+  // Die Führung greift über den Kastenrand, auch wenn keine
   // Patrone mehr zwischen Magazin und Gehäuse liegt.
-  if(id==='aa12')huelse(g,iron,z-44,z+44,mag[1],w+2,12,4)
+  if(id==='aa12'||id==='scar'||id==='vss')huelse(g,iron,z-44,z+44,mag[1],w+2,12,4)
  }
  const h=-teilung+9,breite=w+6,lang=v-teilung
  const y0=id==='bizon'?y+8:y
@@ -545,7 +545,12 @@ function skelett(g,a,schwer){
   rumpf(g,c,-h,langwaffen[id][0],w,oben,schwer?-39:-29,true)
   schiene(g,-h+2,25,oben-1,35)
   if(id==='m82')huelse(g,c,42,80,0,w,65)
-  if(id==='vss')huelse(g,iron,-108,18,36,36,21)
+  if(id==='vss'){
+   huelse(g,iron,-108,18,36,36,21)
+   const [x,my,mz]=a.magHome
+   // Zwei Flanken lassen den Magazinschacht des Skelettbaus offen.
+   for(const s of seiten)bevel(g,coal,x+17*s,my+7,mz,9,26,69,4)
+  }
  }
  const vorn=-front+(laufMass[id]?.[0]??0)+10
  if(id!=='mg42')rohr(g,y,vorn,-h+15,dick)
