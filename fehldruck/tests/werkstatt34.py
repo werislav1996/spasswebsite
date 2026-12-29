@@ -14,9 +14,9 @@ def pruefen(browser, url, mobil):
     ctx = browser.new_context(viewport=dict(width=760, height=510),
                               is_mobile=mobil, has_touch=mobil)
     p = ctx.new_page()
-    p.set_default_timeout(60000)
+    p.set_default_timeout(90000)
     fehler = []
-    p.on('pageerror', lambda e: fehler.append(str(e)))
+    p.on('pageerror', lambda e: fehler.append(e.stack or str(e)))
     p.on('response', lambda r: fehler.append(r.url) if r.status >= 400 else None)
     klick = p.tap if mobil else p.click
 
@@ -41,7 +41,7 @@ def pruefen(browser, url, mobil):
         klick('#benchOpen')
         p.set_viewport_size(dict(width=360, height=740) if mobil else dict(width=1280, height=800))
         for text, n in [('SD Kurz', 40), ('SD Lang', 31), ('benötigt Kit I', 6),
-                        ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('', 112)]:
+                        ('Benötigt Kit II', 2), ('MP5 SD Kurz', 1), ('Spezial 8', 8), ('', 120)]:
             p.fill('#benchSearch', text)
             assert p.locator('#benchGun option').count() == n, text
             assert p.locator('#benchFund').inner_text(), text
@@ -91,6 +91,10 @@ def pruefen(browser, url, mobil):
         breite()
         assert not fehler, fehler
         print(typ, 'Suche, Modellwechsel, Vorlagen, gemerkter Umbau und Vorschau OK', flush=True)
+    except Exception:
+        if fehler:
+            print(typ, fehler, flush=True)
+        raise
     finally:
         ctx.close()
 

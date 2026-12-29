@@ -209,6 +209,8 @@
 #benchTable th:first-child{width:36%;text-align:left}
 #benchTable thead{background:#ddd9c9}
 #benchTable tr>:nth-child(2){color:#0d493b;background:#51aa9329}
+#benchTable td{text-wrap:pretty}
+#benchTable tbody td{font-size:12px}
 #benchTable .abweichung{background:#f1dea677}
 #benchTable .abweichung th{box-shadow:inset 3px 0 #a42724;padding-left:8px}
 @media(max-width:660px){

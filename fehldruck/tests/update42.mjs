@@ -11,7 +11,7 @@ import {karte} from '../swiss-karte.js'
 import {clear,eyes,face,len,stand} from '../space.js'
 import {notice} from '../combat.js'
 
-assert.equal(modelle.length,112)
+assert.equal(modelle.length,120)
 assert.deepEqual(treffer('').sort(),Object.keys(GUNS).filter(id=>id!=='dual').sort())
 assert.deepEqual(treffer('','neu').sort(),[...neu100].sort())
 const dmr=['svd','m14ebr','g28','sg550sn']
@@ -56,7 +56,7 @@ for(const id of modelle){
  }
 }
 assert.deepEqual(bestand,vorher)
-console.log('112 Modelle, 37 Modelle aus Arsenal 100, vier DMRs, Fundorte, Profile und getrennte Übungsvorräte geprüft.')
+console.log('120 Modelle, 37 Modelle aus Arsenal 100, vier DMRs, Fundorte, Profile und getrennte Übungsvorräte geprüft.')
 
 // Die Glasscheibe bleibt durchsichtig. Das Rollenregal bietet Deckung
 // im Gang, nicht mehr auf der freien Seite derselben Regie.

@@ -8,6 +8,14 @@ Mit **SD Universal** belegt die Dämpfung die Mündung. War dort schon ein Aufsa
 
 Mit **Knall · Serie**, **Knall · Aufsatz** und **Knall · SD Universal** hörst du dieselbe MP5 mit derselben Ladung im Vergleich. Die Werkstatt zeigt die Länge der Front und die Hörweite im Hauptspiel und in der Kampagne. Verschluss und Einschläge bleiben hörbar. Im Werkhof beginnen die Angreifer bereits im Kampf.
 
+## Zwei Umbauten vergleichen
+
+1. Suche nach **MP5 SD Kurz**, wähle **SD Kurz** und die 50er-Trommel.
+2. Öffne **Waffen und Umbauten vergleichen → Zwei Umbauten** und drücke **Aktuellen Umbau als A merken**. Als Alternative stehen sechs Vorlagen von **Original** bis **Kit II** zur Wahl.
+3. Wähle **SD Lang** und das Standardmagazin. Spalte B folgt deiner Auswahl auch in der Vorschau. Die Tabelle hebt die geänderten Teile und Spielwerte hervor.
+
+Die Werkstatt merkt sich pro Modell einen eigenen Vergleichsstand bis zum Neuladen der Seite. **A lösen** entfernt diesen Stand. Merken und Lösen lassen das gespeicherte Waffenprofil unverändert.
+
 ## 166 Laufvarianten für 78 Modelle
 
 | Profil | Modelle | Anlegezeit | Reichweite | Rückstoss | Hörweite des Knalls |
@@ -21,7 +29,7 @@ Anlegezeit, Reichweite und Rückstoss beziehen sich auf den Serienlauf. Die Hör
 
 ## Abnehmbare Dämpfer
 
-Die Suche **Dämpfer abnehmbar** findet 90 Modelle. Bei zwölf davon ist die Option neu.
+Die Suche **Dämpfer abnehmbar** findet mit den [acht Spezialwaffen](ARSENAL120.md) 91 Modelle. Bei den folgenden zwölf kam die Option mit Werkstatt 3.3 hinzu.
 
 | Verfügbar | Modelle |
 |---|---|
@@ -29,11 +37,13 @@ Die Suche **Dämpfer abnehmbar** findet 90 Modelle. Bei zwölf davon ist die Opt
 | Ab Kit I | Colt SAA, Bren, DP-27, M1919A6, Lewis, Chauchat |
 | Mit Kit II | COP .357, TKB-059 |
 
-**Benötigt Kit** zeigt die acht Modelle mit Voraussetzung. **Fest gedämpft** findet VSS und VP9. Sondervarianten mit fester Mündung behalten ihre Einschränkungen.
+**Benötigt Kit** zeigt die acht Modelle mit Voraussetzung. Mit **Benötigt Kit I** oder **Benötigt Kit II** findest du nur die Modelle mit der jeweiligen Mindeststufe. **Fest gedämpft** findet VSS und VP9. Sondervarianten mit fester Mündung behalten ihre Einschränkungen.
 
 ## Zubehör, Beschläge und Magazine
 
-Alle 112 Modelle haben zwei einzeln wählbare Plätze. Beim **Karabiner 31** kannst du die Wange in zwei Höhen montieren und die Streifentasche dazunehmen. Beim **StG 44** lässt sich die Klapplupe mit der kompakten Trommel und einem SD-Lauf kombinieren. Bei der **MP 40** bleibt die Flachschiene einzeln abnehmbar.
+Alle 120 Modelle haben zwei einzeln wählbare Plätze. Beim **Karabiner 31** kannst du die Wange in zwei Höhen montieren und die Streifentasche dazunehmen. Beim **StG 44** lässt sich die Klapplupe mit der kompakten Trommel und einem SD-Lauf kombinieren. Bei der **MP 40** bleibt die Flachschiene einzeln abnehmbar.
+
+Die **KSG** zeigt im Doppelfenster beide Röhren. Silber markiert die gewählte Röhre, Messing die bereits zugeführte Patrone. Beim **SIX12** dreht sich der Sortenring mit der Kassette. Beim **GM-94** kennzeichnet Messing die nächste Patrone. Beim **RPG-7** zeigt der Ring die geladene Sorte und das kleine Fenster die gewählte Reserve.
 
 Die 32 neuen Zuführungen umfassen acht erste Trommeln, neun kompaktere Trommeln, vier Doppeltrommeln und elf weitere Varianten. Suche gezielt nach **Trommelmagazin**, **Gurttrommel** oder **Koppelmagazin**. Beim Verkleinern gehen überschüssige Patronen in die entsprechende Reserve. Reicht der Platz dort nicht, sperrt die Werkstatt den Wechsel.
 
@@ -48,6 +58,8 @@ Im Verzeichnis `fehldruck` lassen sich die Prüfungen für die neuen Teile wiede
 ```sh
 node --test tests/werkstatt-sd*.mjs tests/werkstatt33.mjs tests/werkstatt33-{bestand,bild,einsatz,ladungen}.mjs
 python -B tests/werkstatt33.py
+node --test tests/werkstatt34-*.mjs
+python -B tests/werkstatt34.py
 ```
 
 Die Browserprüfung benötigt Playwright und Chromium. Für den direkten Vergleich mit früheren Vorlagen nimmt `node tests/werkstatt33-bestand.mjs` als optionales Argument den Pfad zum ausgepackten Verzeichnis `fehldruck` aus 3.2b entgegen.

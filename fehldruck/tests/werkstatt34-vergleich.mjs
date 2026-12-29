@@ -3,9 +3,10 @@ import {vergleichsdaten,vergleichsvorlage,teileUnterschiede} from '../werkstatt-
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {config} from '../ausruestung.js'
 import {alle112} from './arsenal112-liste.mjs'
+import {neu120} from '../arsenal120.js'
 
 let anzahl=0
-for(const id of alle112){
+for(const id of [...alle112,...neu120]){
  const serie=vergleichsdaten(id,{mods:{}})
  for(const [name,art] of Object.entries({serie:'serie',klassisch:false,modern:true,frei:'frei',kitmodern:'kitmodern',kittaktik:'kittaktik'})){
   const w={mods:{[id]:entwurf(id,null,art)}},vorher=structuredClone(w)
@@ -33,5 +34,5 @@ assert.notEqual(a.werte['Knall · Kampagne'],b.werte['Knall · Kampagne'])
 const fest=vergleichsdaten('mp',{mods:{},variant:'kurier'})
 assert.equal(fest.teile.muzzle[1],'Schalldämpfer integriert')
 assert(teileUnterschiede(vergleichsvorlage('mp','serie'),fest).some(([k])=>k==='Mündung'))
-assert.equal(anzahl,672)
-console.log('112 Modelle mit 672 Vorlagen, getrennte eigene Umbauten, Sondervariante und reine Sichtteile geprüft.')
+assert.equal(anzahl,720)
+console.log('120 Modelle mit 720 Vorlagen, getrennte eigene Umbauten, Sondervariante und reine Sichtteile geprüft.')

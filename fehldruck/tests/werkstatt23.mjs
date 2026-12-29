@@ -157,10 +157,16 @@ for(const id of alle100){
 }
 assert.deepEqual(anzahl,{steep:41,funnel:12,skeleton:34,target:31,bridge:16,variable:29,panorama:49,thermal:16})
 assert.equal(modelle,66)
-assert.equal(treffer('brueckengriff').length,22)
-assert.equal(treffer('Wärmebild').length,23)
-assert.equal(treffer('Wechselglas').length,40)
-assert.equal(treffer('Panoramavisier').length,63)
+for(const [wort,alt,neu] of [
+ ['brueckengriff',22,['tkb059','ash12','f2000']],
+ ['Wärmebild',23,['martini','tkb059','fg42','ash12','f2000','neostead']],
+ ['Wechselglas',40,['martini','tkb059','fg42','f2000']],
+ ['Panoramavisier',63,['tkb059','gm94','fg42','ash12','calico','f2000','neostead']]
+]){
+ const liste=treffer(wort)
+ assert.equal(liste.filter(id=>alle100.includes(id)).length,alt,wort)
+ assert.deepEqual(liste.filter(id=>!alle100.includes(id)),neu,wort)
+}
 assert.deepEqual(treffer('DMR Kapitel 7 Wechselglas').sort(),['g28','svd'])
 assert.deepEqual(treffer('Glock 18 Trichtergriff'),['g18'])
 assert.equal(sichtlinien,49*4+48*2+49*2+1) // Zwei Kit-Schalen pro Modell und die freie MP-43.
