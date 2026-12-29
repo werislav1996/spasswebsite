@@ -1,4 +1,5 @@
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
+import {modulText} from './werkstatt-33.js'
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
 import {waffenklassen} from './werkstatt-klassen.js'
 import {modernisiert,freieUmbauten,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
@@ -312,7 +313,7 @@ export function attachBench(onclose,testen,vorschau){
     kitDetails[id]&&stufe===2&&!g.under?kitDetails[id].label+' separat wählen und in der Vorschau prüfen.':
     kitDetails[id]&&stufe===1?'Mit Taktisch kannst du «'+kitDetails[id].label+'» separat wählen.':
     kitTraeger(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':
-     'Taktisch schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben separat.':
+     modulText(id)+' Licht und Laser bleiben separat.':
      stufe?'Original, Modernisiert oder Taktisch wählen und die Teile einzeln anpassen.':kit.kitmodern.text
   }
   const ziel=entwurf(id,null,art).config
@@ -388,10 +389,16 @@ export function attachBench(onclose,testen,vorschau){
    const lab=document.createElement('label'),sel=document.createElement('select')
    lab.textContent=row.label;sel.dataset.part=row.key
    if(row.key==='grip')sel.id='benchGrip'
+   let ziel=sel
    for(const o of row.options){
+    if(row.key==='barrel'&&sdLauf(o.value)&&ziel===sel){
+     ziel=document.createElement('optgroup')
+     ziel.label='SD-Läufe'
+     sel.append(ziel)
+    }
     const option=new Option(o.label+(o.disabled?' · '+o.disabled:''),String(o.value))
     option.title=o.disabled||o.hint
-    option.disabled=!!o.disabled;sel.add(option)
+    option.disabled=!!o.disabled;ziel.append(option)
    }
    if(row.key==='muzzle'&&sdLauf(g.barrel))sel.disabled=true
    sel.value=String(g[row.key]);lab.append(sel);el('Parts').append(lab)
@@ -401,7 +408,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft','detail'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
+   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft','detail','zubehoer','beschlag'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }
@@ -527,7 +534,7 @@ export function attachBench(onclose,testen,vorschau){
     spas:g.fireMode==='pump'?'Nach jedem Schuss bewegt sich die Stützhand zurück und nach vorn.':'Die Stützhand bleibt am Vorderschaft.',
     harpoon:'Mit der einholbaren Ladung lässt sich eine freie Harpune bergen.',
     lmg:'Der Gurt führt '+spec.cap+' Patronen zu. In der Hocke lässt sich der Lauf ruhiger führen.'})[id]||''
-  el('Stats').innerHTML=printStats(id,spec,g)
+  el('Stats').innerHTML=printStats(id,spec,{...g,variant:active})
   el('Stats').hidden=schutz
   el('Reset').disabled=!!original||!mods[id]&&!(id==='pistol'&&mods.dual)
   const a=vorschau.blatt

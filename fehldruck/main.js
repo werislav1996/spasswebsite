@@ -1,4 +1,4 @@
-import {waermeVisier} from './swiss-waerme.js'
+import {waermeVisier,nachtVisier} from './swiss-waerme.js'
 import {werkhofStart} from './werkhof.js'
 import {blick as hofBlick} from './werkhof-luft.js'
 import {baueWerkhof} from './world-werkhof.js'
@@ -557,6 +557,7 @@ async function boot(){
   // Partikel, Himmel und der separate Waffenpass teilen dieselbe Palette.
   // HUD und Menüs liegen auf einer eigenen Zeichenfläche.
   renderer.domElement.classList.toggle('waermevisier',waermeVisier(s))
+  renderer.domElement.classList.toggle('nachtvisier',nachtVisier(s))
   renderer.render(scene,camera)
   if(title)return
   if(umbau){

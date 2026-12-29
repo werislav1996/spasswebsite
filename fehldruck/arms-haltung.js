@@ -391,7 +391,7 @@ export function ausgabeHands(a,g,v,main,off,track){
    }else track(off.g,a.body,-25,-49,-Math.min(312,(a.front+(a.frontDelta||0))*.593),.08,.35,1.41,raised);
    if(now){
     const {before,after}=now;
-    const teile=['load','magazine','vorderschaft','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','detail','gehaeuse','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
+    const teile=['load','magazine','vorderschaft','barrel','muzzle','slide','carrier','laser','schaft','geklappt','support','grip','zubehoer','beschlag','detail','gehaeuse','extra','zoom','optic','fireMode'].filter(k=>before[k]!==after[k]);
     const start=teile[0]||'akimbo',end=teile.at(-1)||start;
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);

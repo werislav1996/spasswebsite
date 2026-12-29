@@ -353,8 +353,9 @@ function closeDispatch(r,e,t){
 export function modellnummer(w,g){
  const mod=w.mods?.[g.id]
  return [g.id,variantFor(w,g),mod?.grip,mod?.load,g.mag,g.left,g.alt,g.muzzle,g.barrel,g.slide,g.schaft,g.geklappt,g.carrier,
-  g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,
+  g.optic,g.laser,g.fireMode,g.akimbo,g.zoom,g.magazine,g.grip,g.support,g.extra,g.gehaeuse,g.detail,g.vorderschaft,g.zubehoer,g.beschlag,
   g.extra==='quiver'||g.extra==='holder'?Math.min(g.id==='lever'?5:3,halterVorrat(g)):0,g.chamber,g.chambers?.join(','),
+  g.schrot,g.zweitMag,!!g.reserve,g.ksg?.aktiv,g.ksg?.rohre.map(r=>r.length).join(','),
   g.tubes?.join(','),g.tube,g.seek,Math.ceil((g.temp||0)*10),g.hot].join('|')
 }
 export function abgelegt(w,g){

@@ -19,7 +19,7 @@ export function aktuell(id,g,variant){
  if('carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon'.split(' ').includes(id))alt.detail='standard'
  if(g.id)alt.silencer=muzzle==='suppressor'
  if(id==='gatling'&&typeof g.barrel==='number')alt.rotorIndex=g.barrel
- return {...alt,laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}
+ return {...alt,zubehoer:'none',beschlag:'none',laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}
 }
 export function erwartet(g){
  if(!g)return g

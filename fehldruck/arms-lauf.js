@@ -197,7 +197,7 @@ function befestigen(a,g,variant,gewinde,install,aktion,ramp){
 function sdBau(a,k){
  const {id}=a,profil=sdProfile[k],d=laufDelta({id,barrel:k})
  const {width,height,offsetY}=suppressorSize(id)
- const p=group(a.break||a.returning||a.body)
+ const p=group(a.break||a.returning||a.neu?.rolle||a.body)
  p.name='SD-Lauf · '+profil.name
  const r=Math.min(height*.47,Math.max(11,width*.46))
  const lang=d+Math.min(a.front*.35,r*(k==='sdShort'?2.3:3.4))

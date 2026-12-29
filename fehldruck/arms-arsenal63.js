@@ -25,7 +25,7 @@ export function magazin63(p,a,n,witness,k){
  const id=a.id,belt=id==='pkm',oben=id==='g11',seite=id==='s18',mp=id==='mp9'||id==='fmg9'
  const w=belt?106:seite?56:mp?31:id==='xm25'?63:oben?35:43
  const d=belt?175:seite?137:mp?42:id==='xm25'?93:oben?30:75
- const h=belt?86+n*.55:oben?348:seite?44+n*15:mp?13+n*3:id==='xm25'?37+n*17:53+n*4.2
+ const h=belt?86+n*.55:oben?(k==='light'?259:348):seite?44+n*15:mp?13+n*3:id==='xm25'?37+n*17:53+n*4.2
  const f=teil(p,belt?'Gurtkasten':oben?'Obermagazin':seite?'Seitenmagazin':'Magazinkörper')
  if(seite)f.rotation.z=-PI/2
  if(oben)f.rotation.x=PI/2

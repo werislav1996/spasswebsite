@@ -1,3 +1,4 @@
+import {modul33} from './werkstatt-33.js'
 // Eine gemeinsame Auswahl für Werkstatt, Spiel, Validierung und 3D-Modell.
 import {ids29d,kits29d,traeger29d,kitTeile as teile29d,kitSchaefte as schaefte29d} from './werkstatt-29d.js'
 import {ids29e,kits29e,traeger29e,schaefte29e,teile29e} from './werkstatt-29e.js'
@@ -13,6 +14,10 @@ export const kitIds=Object.keys(kits)
 export const kitRunden={'32b':ids32b,'29h':ids29h,'29g':ids29g,'29f':ids29f,'29e':ids29e,'29d':ids29d}
 const versionen=new Map(Object.entries(kitRunden).flatMap(([k,ids])=>ids.map(id=>[id,k[0]+'.'+k.slice(1)])))
 export const kitVersion=id=>versionen.get(id)
-export const kitTraeger=id=>traeger29d(id)||traeger29e(id)
-export const kitTeile=(id,...args)=>(Object.hasOwn(kits29fgh,id)?teile29fgh:Object.hasOwn(kits29e,id)?teile29e:teile29d)(id,...args)
+export const kitTraeger=id=>traeger29d(id)||traeger29e(id)||Object.hasOwn(modul33,id)
+const bisher=(id,...args)=>(Object.hasOwn(kits29fgh,id)?teile29fgh:Object.hasOwn(kits29e,id)?teile29e:teile29d)(id,...args)
+export function kitTeile(id,fach,teile,stufe){
+ const basis=bisher(id,fach,teile,stufe)
+ return fach==='support'&&stufe===2&&modul33[id]?[...basis,modul33[id]]:basis
+}
 export const kitSchaefte=(id,arten)=>(Object.hasOwn(kits29fgh,id)?schaefte29fgh:Object.hasOwn(kits29e,id)?schaefte29e:schaefte29d)(id,arten)

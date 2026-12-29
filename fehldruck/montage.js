@@ -10,6 +10,8 @@ import {discardInput} from './fokus.js'
 import {eingabeart,benutzt} from './eingabeart.js'
 
 const symbole={
+ zubehoer:'M2 12H22M12 2V22M6 7H18V17H6Z',
+ beschlag:'M3 6H21V18H3ZM7 10H17V14H7Z',
  underLoad:'M3 3H21V7H3ZM6 10H17L21 14V18H3V10ZM7 12V18M12 12V18',
  drum:'M9 7V2H15V7M3 14A9 8 0 1 0 21 14A9 8 0 1 0 3 14M9 14A3 3 0 1 0 15 14A3 3 0 1 0 9 14',
  twinDrum:'M9 10V3H15V10M1 15A5 6 0 1 0 11 15A5 6 0 1 0 1 15M13 15A5 6 0 1 0 23 15A5 6 0 1 0 13 15',
@@ -90,7 +92,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   const row=rows[index],c=selected(row),folge=rows.map(r=>r.key).join('|')
   if(folge!==teilefolge){
    teilefolge=folge
-   const vorne=['barrel','vorderschaft','muzzle','laser','support','extra','underLoad','carrier'],oben=['optic','zoom','slide','gehaeuse','detail','ansicht']
+   const vorne=['barrel','vorderschaft','muzzle','laser','support','extra','underLoad','carrier'],oben=['optic','zoom','slide','gehaeuse','detail','zubehoer','ansicht']
    if(model.ansicht)vorne.push('load')
    else oben.push('load')
    const dock=k=>oben.includes(k)?'oben':vorne.includes(k)?'vorn':'hinten'
@@ -142,6 +144,10 @@ export function materialausgabe(state,controls,emit,wechsel){
     (istTrommel(o.value)?icon(doppeltrommel(g.id,o.value)?'twinDrum':'drum'):unter&&o.value==='fire'?icon('fire'):'')+'<span>'+o.label.replace(/(Automatik|Repetier)schrot/,'$1<wbr>schrot').replace(/(Granat|Flammen)werfer/,'$1<wbr>werfer').replace('Mündungsfeuerdämpfer','Mündungs<wbr>feuerdämpfer').replace('Linearkompensator','Linear<wbr>kompensator')+'</span><small>'+(o.disabled?'Gesperrt':info)+'</small></button>'
   }).join('')
   let hinweis=c.hint
+  if(row.key==='barrel'&&g.barrel?.startsWith('sd')){
+   if(aktiv.muzzle!=='standard')hinweis='Aufsatz entfällt. '+hinweis
+   if(aktiv.slide==='extended')hinweis='Serienschlitten ersetzt Extended. '+hinweis
+  }
   if(g.akimbo&&row.key==='optic')hinweis='Einzeloptik gespeichert · bei Akimbo inaktiv'
   if(g.akimbo&&!g.leftLoaded&&row.key==='akimbo')hinweis='Links aus Reserve laden · '+(ziel?.left??0)+' beim Einrasten. Beide Hände teilen einen Platz.'
   if(row.key==='magazine'){
@@ -152,7 +158,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   }
   const k=cartridge(state().w,aktiv,aktiv.akimbo?naechste(state())[0]?.hand:undefined)
   const aktuell=aktiv.mag||aktiv.akimbo&&aktiv.left?loadName(g.id,k):'leer'
-  const details=['magazine','support','detail','ansicht','slide','barrel','vorderschaft','muzzle','carrier'].includes(row.key)
+  const details=['magazine','support','detail','zubehoer','beschlag','ansicht','slide','barrel','vorderschaft','muzzle','carrier'].includes(row.key)
   const tip=unter?(problem||'Geladen · '+(ziel.under.rounds.length?unterName(g,ziel.under.rounds[0]):'leer')+'   /   Nächste · '+unterName(g,g.underLoad)+'   /   '+hinweis):
    row.key==='load'?'Geladen '+aktuell+' → '+loadName(g.id,g.load)+' · '+(problem||hinweis):
    (problem||hinweis)+(details?'':' · '+(serie==='prisma'?'Remington 700 Prisma · Hartkern, Brand oder Explosiv':rolle[g.akimbo&&g.id==='pistol'?'dual':g.id]))

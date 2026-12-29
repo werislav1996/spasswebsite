@@ -1,0 +1,214 @@
+// Zubehör entsteht nur bei Bedarf und bleibt am jeweiligen Exemplar.
+// Keine Geometrie im Renderpfad neu erzeugen, auch beim Zurückspulen.
+import {group,bake,box,bevel,barrel,ring,rod,screw,PI,K,iron,steel,coal,nickel,brass,leather} from './arms-mesh.js'
+import {faecher33,teile33,lupe33} from './werkstatt-zubehoer.js'
+import {capacity} from './ausruestung.js'
+import {modell100} from './arms-100-daten.js'
+const gruen=0x8ae8be,orange=0xf6ae48,glas=0x447785,stoff=0x526044
+const visiere=new Set(['lupe','punkt','bruecke','haube','glas','nacht','deckel','muschel','kimme','buegel'])
+const anzeigen=new Set(['fenster','salve','rohre','kammer','leuchte','warner','modus','marke'])
+const heck=new Set(['wange','hoch','platte','fuss'])
+const seiten=[-1,1]
+function optik(p,k){
+ const breit=k==='buegel'?34:23
+ // Der Fuss liegt am Gehäuse. Die Mittelachse bleibt auch bei Kimme
+ // und Korn durchgängig, die Lupe schwenkt um den rechten Zapfen.
+ for(const s of seiten){
+  bevel(p,iron,s*breit,k==='buegel'?-5:-15,0,6,k==='buegel'?51:35,33,2)
+  screw(p,s*(breit+3),-9,0,2.2)
+ }
+ bevel(p,coal,0,-25,0,breit*2+6,9,48,3)
+ if(k==='bruecke'||k==='buegel'){
+  for(let j=-2;j<=2;j++)box(p,steel,0,-19,j*10,42,4,6)
+  if(k==='buegel')bevel(p,iron,0,18,0,73,7,53,2)
+ }else if(k==='kimme'){
+  for(const s of seiten){
+   bevel(p,K,11*s,-8,0,12,20,8,3)
+   barrel(p,gruen,-3,5,2,2,11*s)
+  }
+  box(p,steel,0,-16,0,38,8,10)
+ }else if(k==='haube'){
+  bevel(p,iron,0,4,0,52,10,42,3)
+  box(p,coal,0,8,-10,55,4,43)
+ }else{
+  const achse=p.scharnier=group(p,21,-13,0)
+  const q=group(achse,-21,13,0)
+  const r=k==='punkt'?11:18
+  const d=k==='nacht'?73:k==='lupe'?52:k==='muschel'?22:9
+  barrel(p,steel,-13,0,5,28,21)
+  box(q,coal,18,-12,0,15,8,13,0,0,-.52)
+  if(k==='punkt')box(q,iron,0,-17,0,8,16,11)
+  for(const z of [-1,1])ring(q,iron,0,0,z*d*.5,r,3.2)
+  for(let j=0;j<12;j++){
+   const t=PI*j/6
+   box(q,j%2?coal:iron,r*Math.sin(t),r*Math.cos(t),0,r*.56,4,d,0,0,-t)
+  }
+  ring(q,k==='nacht'?gruen:glas,0,0,d*.5+1,r-2,1.3)
+  if(k==='deckel')barrel(q,coal,0,0,r-1,4)
+  if(k==='nacht')bevel(q,stoff,-21,0,0,11,23,d*.71,4)
+  if(k==='muschel')ring(q,K,0,0,14,20,5)
+ }
+}
+function display(p,k){
+ const zwei=k==='rohre'||k==='kammer'
+ const spalten=zwei?2:1
+ bevel(p,iron,0,0,0,17,32,62,4)
+ bevel(p,K,-9,0,0,5,26,54,2)
+ p.felder=[]
+ for(let j=0;j<spalten;j++)for(let i=0;i<6;i++){
+  const q=group(p,-12,zwei?5-j*10:0,i*8-20)
+  box(q,k==='warner'?0xfb5433:j?orange:gruen,0,0,0,3,zwei?7:14,5)
+  p.felder.push(q)
+ }
+ for(const s of seiten)screw(p,-10,s*10,27,2)
+}
+function bau(a,key,k){
+ const {id,body}=a
+ const p=group(id==='shield'?a.guard:body)
+ p.name='Zubehör · '+(k==='hoch'?'Erhöhte Wange':teile33[id][key].label)
+ if(visiere.has(k)){
+  optik(p,k)
+  // Tiefe Visierfüsse für hohe Tragebügel und seitlich versetzte Punkte.
+  if(k==='punkt'||['piat','bren','lewis','chauchat','calico'].includes(id)){
+   const versetzt=k==='punkt'
+   const h=id==='piat'?67:54
+   bevel(p,iron,versetzt?20:0,-h/2-17,0,versetzt?56:27,h,24,4)
+  }
+ }
+ else if(anzeigen.has(k)){
+  display(p,k)
+  if(id==='gatling')bevel(p,steel,12,0,0,24,27,33,3)
+ }
+ else if(k==='wange'||k==='hoch'){
+  const h=k==='hoch'?36:21
+  bevel(p,leather,0,h,0,47,16,93,7)
+  for(const s of seiten){
+   bevel(p,iron,0,h/2,s*29,28,h+12,10,3)
+   screw(p,-15,4,s*29,3)
+  }
+  bevel(p,coal,0,-4,0,42,17,80,5)
+ }else if(k==='etui'||k==='halter'||k==='tasche'){
+  const tasche=k==='tasche'
+  bevel(p,tasche?stoff:leather,0,0,0,32,tasche?73:38,tasche?94:78,6)
+  if(tasche){
+   bevel(p,coal,-16,15,0,6,42,86,2)
+   for(let i=-3;i<=3;i++)box(p,brass,-19,16,10*i,4,31,6)
+  }else for(let i=-2;i<=2;i++){
+   // Patronenschlaufen, jeweils über die Naht und die Hülse geführt.
+   rod(p,brass,[-15,-21,i*14],[-15,21,i*14],5)
+   box(p,stoff,-20,0,i*14,5,20,13)
+  }
+  for(const s of seiten)box(p,K,-17,0,s*35,7,tasche?75:41,7)
+ }else if(k==='stuetze'||k==='fuss'){
+  bevel(p,iron,0,0,0,37,16,29,3)
+  p.stuetzen=[]
+  for(const s of seiten){
+   const q=group(p,s*13,0,0)
+   rod(q,iron,[0,0,0],[24*s,-88,0],6)
+   bevel(q,coal,24*s,-88,0,21,12,25,4)
+   p.stuetzen.push(q)
+  }
+ }else if(k==='licht'||k==='mantel'||k==='steg'||k==='huelle'){
+  const l=k==='steg'?103:73,c=k==='huelle'?stoff:coal
+  bevel(p,c,0,0,0,44,22,l,5)
+  for(const s of seiten)for(let j=-2;j<=2;j++)box(p,iron,21*s,6,j*l*.18,6,25,7)
+  if(k==='licht'){
+   barrel(p,iron,4,0,14,72,-29)
+   barrel(p,steel,4,-32,16,12,-29)
+   barrel(p,0xfde8c4,4,-39,12,3,-29)
+  }
+  if(k==='huelle')for(const i of seiten)ring(p,stoff,0,16,25*i,21,4)
+ }else if(k==='blende'){
+  bevel(p,coal,0,0,0,261,23,48,5)
+  box(p,steel,0,7,-21,233,4,6)
+ }else if(k==='schlaufe'||k==='oese'){
+  const n=k==='oese'?12:35
+  bevel(p,iron,0,0,0,29,16,15,4)
+  ring(p,leather,0,-n,0,n,4,0,PI/2,0)
+ }else if(k==='schaft'||k==='platte'){
+  const l=k==='schaft'?172:34
+  for(const s of seiten)rod(p,iron,[11*s,0,-8],[16*s,-11,l],6)
+  bevel(p,coal,0,-16,l,44,92,21,7)
+  for(let i=-3;i<=3;i++)box(p,K,0,-16+i*10,l+10,39,5,5)
+ }else if(k==='trichter'){
+  for(const s of seiten){
+   bevel(p,iron,19*s,0,0,8,18,58,3)
+   box(p,coal,0,0,s*27,38,17,7)
+  }
+ }else{
+  const band=k==='griff',breite=k==='auflage'?61:39
+  bevel(p,band?leather:coal,0,0,0,breite,band?57:19,52,6)
+  for(let j=-2;j<=2;j++)box(p,iron,0,band?j*10:-8,band?0:j*8,breite+2,4,band?49:4)
+ }
+ return bake(p)
+}
+function stand(g,k,n){
+ if(k==='salve')return [Math.floor(n/3)/Math.floor(capacity(g)/3)]
+ if(k==='modus')return [(g.alt||g.fireMode==='auto'||g.ksg?.aktiv)?1:.33]
+ if(k==='warner')return [n<=capacity(g)*.2?1:0]
+ if(k==='leuchte')return [(g.id==='tkb059'?n>=3:g.reserve)?1:.17]
+ if(k==='marke')return [g.zweitMag!=null?g.zweitMag/30:g.magazine==='standard'?.5:1]
+ if(k==='kammer')return [n/capacity(g),g.id==='lemat'?g.schrot:1-n/capacity(g)]
+ if(k==='rohre'){
+  if(g.ksg)return g.ksg.rohre.map(rohr=>rohr.length/7)
+  const max=capacity(g)/2
+  return [Math.ceil(n/2)/max,Math.floor(n/2)/max]
+ }
+ return [n/capacity(g)]
+}
+export function zubehoerBild(a,g,w,v){
+ const {id,height:y,points,front}=a
+ if(!teile33[id])return
+ const sz=modell100[id]?.w??(front>400?56:39)
+ const radius=Math.min(46,sz*.5),hinten=Math.max(0,a.schaftEnde||0)
+ const inspektion=v.weight*Math.sin(v.u*PI)
+ const m=v.view.install
+ for(const key of faecher33){
+  const k=g[key]??'none',anker=points[key],vorher=a[key+'Aktiv']
+  if(vorher)vorher.visible=false
+  anker.position.set(-radius,0,-Math.min(front*.34,120))
+  if(k==='none')continue
+  const lager=a.lager33??={}
+  const p=a[key+'Aktiv']=lager[k]??=bau(a,key,k)
+  p.visible=true
+  p.rotation.set(0,0,0)
+  if(id==='shield')p.position.set(k==='blende'?0:-107,k==='blende'?166:-72,19)
+  else if(visiere.has(k)){
+   const x=k==='punkt'?-radius-9:0,z=points.optic.position.z||-front*.29
+   const versatz=id==='lewis'?-43:k==='lupe'||k==='muschel'?38:k==='kimme'?-25:k==='nacht'?-48:0
+   p.position.set(x,(a.sight||y+50)-10,z+versatz)
+   if(p.scharnier){
+    const auf=k==='lupe'?lupe33(g)&&g.zoom:!g.akimbo
+    p.scharnier.rotation.z=k==='deckel'?1.85*(1-inspektion):auf?0:1.72
+   }
+  }else if(anzeigen.has(k)){
+   const daneben=key==='beschlag'&&anzeigen.has(g.zubehoer)
+   const z=-Math.min(front*.39,115)
+   p.position.set(id==='gatling'?-91:-radius-1,y-13,z+(daneben?65:0))
+   const anteile=stand(g,k,a.side<0?g.left:g.mag)
+   for(const [i,q] of p.felder.entries())q.visible=i%6<Math.ceil(6*anteile[Math.floor(i/6)])
+  }else if(heck.has(k)){
+   const ende=hinten>65?hinten:47
+   p.position.set(0,k==='platte'?-15:k==='fuss'?-44:-6,k==='platte'?ende-36:Math.max(9,ende-79))
+   if(g.geklappt&&a.schaftlager?.visible){
+    p.position.copy(points.schaft.position)
+    p.quaternion.copy(a.schulter[g.schaft].quaternion)
+   }
+  }else if(k==='schaft')p.position.set(0,-16,Math.max(0,hinten-31))
+  else if(k==='licht'||k==='steg'||k==='mantel'||k==='huelle'){
+   const d=k==='huelle'?front-52:Math.min(front-46,Math.max(45,front*.61))
+   p.position.set(0,y-(k==='huelle'?15:29),-d)
+  }else if(k==='stuetze')p.position.set(0,y-39,-front*.65)
+  else if(k==='etui'||k==='halter'||k==='tasche'){
+   p.position.set(-radius-5,y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
+  }else if(k==='schlaufe')p.position.set(0,y-32,-front*.54)
+  else p.position.set(0,id==='bar'?-43:k==='griff'?-63:-102,id==='bar'?-135:14)
+  if(p.stuetzen)for(const q of p.stuetzen)q.rotation.x=-1.28*(1-(w.brace||inspektion))
+  if(m&&m.before[key]!==m.after[key]){
+   const weg=Math.max(0,1-Math.abs(m.phase-.69)*4)
+   p.position.x-=38*weg
+   p.position.y-=29*weg
+  }
+  anker.position.copy(p.position)
+ }
+}

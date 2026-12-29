@@ -7,6 +7,11 @@ import {behalten,menge} from './arms-ladung.js';
 const beidseits=[-1,1];
 // Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
 const form={
+ p08:[-57,40,46],m1911:[-55,38,45],m92:[-62,43,49],p210:[-53,38,43],
+ mac10:[-83,48,56],vz61:[-74,44,48],bren:[-92,58,73],fg42:[-86,52,71],
+ mp40:[-89,52,54],fal:[-97,52,72],an94:[-93,53,58],stg44:[-98,54,63],
+ g3:[-98,55,74],sg553:[-95,54,58],m1918:[-105,52,73],
+ pkm:[-74,65,90,0x394b35,brass],m1919:[-78,65,96,iron,steel],mag58:[-73,64,89,0x4c553c,brass],
  xm25:[-123,75,93,0xb49b71,0xd8b26d],fmg9:[-105,45,54,0x353d47,0x849099],
  svd:[-113,55,75,0x493729,0xbc8951],m14ebr:[-118,63,76,0x394b58,0x88bfc2],
  g28:[-110,58,75,0x76634b,0xd8b26d],sg550sn:[-111,56,74,0x365a4f,0x75bf93],
@@ -30,6 +35,7 @@ const form={
 // Alle anderen nutzen die Laufachse und ihren eigenen Greifpunkt am Rand.
 const laengsachse=new Set(['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
 const schacht={
+ pkm:[0,0],m1919:[0,0],mag58:[0,0],
  xm25:[62,93],fmg9:[30,42],svd:[42,75],m14ebr:[42,75],
  g28:[42,75],sg550sn:[42,75],stgw57:[42,75],mp9:[30,42],
  g18:[25,35],b93:[26,37],mp7:[29,40],shield:[25,34,94],
@@ -131,6 +137,7 @@ export function querrolle(g,a,n){
 // Zwei Rollen mit gemeinsamem Zubringer. Die Grösse berücksichtigt
 // Griff, Magazinsitz und Stützhand des jeweiligen Modells.
 const haelften={
+ mp9:[-114,39,48],b93:[-149,37,44],ash12:[-125,56,88],f2000:[-111,49,70],
  ppsh:[-90,43,53],thompson:[-87,44,53],mp40:[-93,43,52],
  fal:[-95,50,75],an94:[-97,48,58],stg44:[-102,49,64],
  g3:[-95,51,75],sg553:[-98,48,58],m1918:[-106,50,77],
@@ -174,6 +181,9 @@ export function trommel(g,a,n){
  if(key==='coil')return nagelrolle(g,a,n);
  if(schacht[id]&&key!=='twin')return querrolle(g,a,n);
  const [y,r,d]=key==='twin'?haelften[id]:form[id];
+ if(id==='bren')g.rotation.z=PI;
+ if(id==='fg42')g.rotation.z=-PI/2;
+ if(id==='an94')g.rotation.z=.11;
  const c=form[id]?.[3]??iron,akzent=form[id]?.[4]??steel;
  const paar=doppeltrommel(id,key),anschluss=['pistol','compact','eagle','shield'].includes(id)?94:7;
  const hals=anschluss>10?25:32,tiefe=d*.73;

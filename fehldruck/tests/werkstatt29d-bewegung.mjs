@@ -1,3 +1,4 @@
+import {modul33} from '../werkstatt-33.js'
 // Standbilder aus der echten Handkamera, je nach Aktion auch nach Zeitsprüngen.
 // node tests/werkstatt29d-bewegung.mjs
 import assert from 'node:assert/strict'
@@ -106,6 +107,7 @@ for(const id of kitIds){
  }
  if(!traeger(id))continue
  for(const gehaeuse of kitTraeger(id)?['kittaktik']:['kitmodern','kittaktik'])for(const support of Object.keys(moduleNamen)){
+  if(modul33[id]&&modul33[id]!==support)continue
   const p=probe(id)
   const c={...config(p.g),gehaeuse,support,laser:'combo'}
   assert(W.commitConfig(p.w,c,p.s.t),id)
@@ -164,6 +166,6 @@ for(const id of ['pump','w1897']){
  nah(lokal(sichtbar(p.b,'Laserdiode'),p.b).z,sichtbar(p.b,'Anker · Laser').position.z)
 }
 assert.equal(angebote,224)
-assert.equal(wechsel,80)
+assert.equal(wechsel,84)
 assert.equal(paare,20)
 console.log(angebote,'Kitwechsel, Inspektionen und Ladungen,',paare,'Paare,',wechsel,'Unterlaufabläufe')

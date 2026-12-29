@@ -19,7 +19,7 @@ for(const id of alle100){
 
 for(const id of ids){
  const [key,titel]=rahmen29[id],name='Gehäusebeschlag · '+id
- assert.deepEqual(treffer(titel),[id])
+ assert.deepEqual(treffer(titel),titel==='Sattelrahmen'?[id,'lemat']:[id])
  const p=probe(id,60,{gehaeuse:key})
  p.draw()
  const teil=p.b.getObjectByName(name)

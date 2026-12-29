@@ -37,7 +37,7 @@ export function player(el,{arms,audio,options},repaint){
  const proben=el('Proben')
  function probenwahl(){
   if(!proben?.replaceChildren)return
-  const liste=el('Clips').hidden?[]:sonderproben(g)
+  const liste=el('Clips').hidden?[]:[...sonderproben(g)]
   if(sdLauf(g.barrel)&&!el('Clips').hidden){
    // Der Schiessstand benutzt Kopien desselben Exemplars mit identischer Ladung.
    for(const [name,barrel,muzzle] of [['Knall · Serie','standard','standard'],

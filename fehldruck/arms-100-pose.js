@@ -2,7 +2,7 @@ import {pose112,hand112} from './arms-112-pose.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {wechselMarken} from './arms-zeit.js'
 import {menge,behalten} from './arms-ladung.js'
-import {capacity} from './ausruestung.js'
+import {capacity,istTrommel} from './ausruestung.js'
 import {pruefung63} from './arsenal63-profile.js'
 
 import {modell100} from './arms-100-daten.js'
@@ -49,7 +49,7 @@ export function wechsel100(a,g,r,p,zeigen){
  const frei=behalt?Math.min(out+.082,holen):out
  const kassette=art==='cassette',teller=art==='pan',griff=magHome[1]<-85
  const heck=magHome===a.magHinten||art==='bolt'||art==='bullpup'
- const schwer=gurt||teller||g.magazine==='drum'||g.magazine==='twin'||art==='curved'
+ const schwer=gurt||teller||istTrommel(g.magazine)||art==='curved'
  // Die breite Trommel der Thompson bleibt mit der Hand hinter dem
  // Vordergriff. Das gerade Magazin kann dicht am Gehäuse vorbeigleiten.
  const vorgriff=id==='thompson'&&g.magazine==='drum'&&(g.support==='vertical'&&ist29a(g.gehaeuse)||kitStufe(g)&&g.support!=='none')
@@ -338,7 +338,7 @@ function pruefbewegung(a,g,v,art,ab,bis){
   mag.position.y+=38*test
   mag.rotation.x+=kipp*test*.55
  }else{
-  const schwer=g.magazine==='drum'||g.magazine==='twin'
+  const schwer=istTrommel(g.magazine)
   const hub=griff?26:schwer?29:art==='curved'?21:37
   mag.position.y-=hub*test
   mag.position.z+=kipp*58*test

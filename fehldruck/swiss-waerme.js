@@ -1,10 +1,16 @@
 // Die Fernstation schaltet über das Kamerafeld, das Gewehr über den
 // Anschlag. Auch bei schmalen Bildschirmen bleibt die Zoomstufe unabhängig.
-export function waermeVisier(s){
+function imAnschlag(s){
  const w=s.w,g=w?.slots?.[w.slot]
- return !!(s.mode==='play'&&g?.optic==='thermal'&&w.aim>.74&&!g.akimbo&&
+ return !!(s.mode==='play'&&g&&w.aim>.74&&!g.akimbo&&
   !g.under?.active&&!w.outgoing&&!w.inspect&&!w.install&&!s.montage&&!s.sw?.seat&&
   !s.sw?.adlerauge?.drohnen?.aktiv&&!s.hof?.luft)
+}
+export const waermeVisier=s=>imAnschlag(s)&&s.w.slots[s.w.slot].optic==='thermal'
+export function nachtVisier(s){
+ if(!imAnschlag(s))return false
+ const g=s.w.slots[s.w.slot]
+ return g.zubehoer==='nacht'&&g.optic!=='thermal'
 }
 export const waermeSicht=(s,kamera)=>s.sw?.seat==='tank'?!!s.sw.ride.flotte.find(v=>v.kind==='tank')?.waerme:
  s.sw?.seat==='ac'?kamera?.fov<=53:waermeVisier(s)

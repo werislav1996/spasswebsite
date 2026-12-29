@@ -511,7 +511,17 @@ export function createHUD(camera,audio,images,pages,photo,papers){
   c.save();c.translate(mid,cy)
   if(t-p.hurt<.67){c.save();c.rotate(p.from-p.yaw);c.fillStyle=red;c.beginPath();c.moveTo(0,-76);c.lineTo(-16,-56);c.lineTo(16,-56);c.fill();c.restore()}
   const reticle=!s.w.inspect&&!s.rules?.includes('visier')&&!s.papier
-  if(reticle&&!unbewaffnet(s)&&!s.sw?.seat)fadenkreuz(c,s,camera,h,view.aim)
+  if(reticle&&!unbewaffnet(s)&&!s.sw?.seat){
+   fadenkreuz(c,s,camera,h,view.aim)
+   if(view.aim>.8&&!gun.akimbo&&!gun.under?.active&&(gun.beschlag==='glas'||gun.zubehoer==='glas')){
+    c.fillStyle=mint
+    for(let i=1;i<=4;i++){
+     const d=i*h*.017
+     c.fillRect(-2-i,d,4+2*i,1.5)
+     c.fillRect(d,-2,1.5,4);c.fillRect(-d,-2,1.5,4)
+    }
+   }
+  }
   if(reticle&&t-s.hit<.175){
    c.save();c.rotate(Math.PI/4)
    for(let i=0;i<4;i++){

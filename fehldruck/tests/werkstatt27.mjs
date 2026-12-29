@@ -54,7 +54,7 @@ const sorten={}
 assert.equal(new Set(modelle).size,112)
 assert.deepEqual(treffer('Laser Unterschall','neu'),['m1911','vp9','m92','thompson','mac10','vz61'])
 assert.deepEqual(treffer('Laser Leuchtspur','neu'),['ppsh','mp40','garand','fal','an94','stg44','mosin','g3','sg553','mg34','m1919','lewis','chauchat','bren','dp27','m1918','mag58','rpd'])
-assert.equal(treffer('Schalldaempfer','neu').length,29)
+assert.equal(treffer('Schalldaempfer','neu').length,36)
 for(const id of neu100){
  const g=makeGun(id),c=config(g),optionen=groups(g)
  assert(neu(id).length,id)
@@ -62,7 +62,7 @@ for(const id of neu100){
  migrieren(start(id).s)
  const teile=[c]
  for(const r of optionen.filter(r=>['optic','laser','barrel','muzzle','magazine'].includes(r.key)))
-  for(const {value} of r.options)if(value!==c[r.key])teile.push({...c,[r.key]:value})
+  for(const {value,disabled} of r.options)if(!disabled&&value!==c[r.key])teile.push({...c,[r.key]:value})
  if(canPair(id))teile.push({...c,akimbo:true})
  for(const load of neu(id)){
   sorten[load]=(sorten[load]??0)+1

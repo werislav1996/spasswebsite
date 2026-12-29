@@ -1,3 +1,4 @@
+import {sdLauf} from '../werkstatt-sd.js'
 import {neu12} from './arsenal112-liste.mjs'
 import assert from 'node:assert/strict'
 import {neu16,alle63,alt47} from './arsenal63-liste.mjs'
@@ -56,10 +57,10 @@ for(const [i,id] of neu16.entries()){
  assert.equal(g.support,id==='s18'?'bipod':'none')
  assert.equal(c.optic,optiken[i].split(' ')[0])
  assert.deepEqual(werte('optic'),optiken[i].split(' '))
- const zusaetze={fmg9:[36],svd:[10],m14ebr:[60,20],g28:[10],stgw57:[50],mp9:[40]}
+ const zusaetze={fmg9:[36],svd:[10],m14ebr:[60,20],g28:[10],stgw57:[50],mp9:[40,64],g11:[30],pkm:[75]}
  assert.deepEqual(werte('magazine').map(magazine=>W.capacity({id,magazine})),[...groessen[i],...zusaetze[id]??[]])
  assert.equal(laeufe(id).map(q=>kennung[q]).join(''),lauf[i])
- assert.equal(muendungen(id).map(q=>q==='suppressor'?'d':q[0]).join(''),mund[i])
+ assert.equal(muendungen(id).map(q=>q==='suppressor'?'d':q[0]).join(''),mund[i]+(['g11','sw500'].includes(id)?'d':''))
  for(const row of rows)assert(row.options.length>1,id+' Einzeloption '+row.key)
  const universal=[...automatik,'g11','pkm','c96'].includes(id)
  const zusatz={svd:'match',m14ebr:'match',sg550sn:'match',g28:'match',pkm:'tracer'}[id]
@@ -88,7 +89,7 @@ for(const [i,id] of neu16.entries()){
   const t={...c,[k]:x,[j]:y}
   const ok=validConfig(g,null,t)
   if(!ok){
-   assert(t.geklappt&&!['fold','wire'].includes(t.schaft)||t.zoom&& !['scope','side','thermal','variable'].includes(t.optic),id+' '+JSON.stringify(t))
+   assert(sdLauf(t.barrel)&&t.muzzle!=='standard'||t.akimbo&&t.beschlag==='schlaufe'||t.geklappt&&!['fold','wire'].includes(t.schaft)||t.zoom&& !['scope','side','thermal','variable'].includes(t.optic),id+' '+JSON.stringify(t))
    continue
   }
   w.slots[0]=W.makeGun(id);w.slot=0

@@ -15,7 +15,10 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {benchModel}=await import('../arms.js')
 const neu=['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','pkm']
 const modelle=Object.keys(schaefte)
-assert.equal(modelle.filter(id=>capacity({id,magazine:'drum'})).length,39)
+const neu33='p08 m1911 m92 p210 mac10 vz61 fg42 bren'.split(' ')
+const trommeln=modelle.filter(id=>capacity({id,magazine:'drum'}))
+assert.equal(trommeln.length,39+neu33.length)
+assert(neu33.every(id=>trommeln.includes(id)))
 assert.deepEqual(Object.keys(gehaeuse).sort(),modelle.slice().sort())
 function start(id){
  const s=newGame(false,'tower'),w=s.w

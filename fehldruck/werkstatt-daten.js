@@ -1,3 +1,7 @@
+import {laufDelta,aufsatzLaenge,festerVorsprung} from './arms-punkte.js'
+import {shotNoise,knallFaktor} from './schussknall.js'
+import {schussweite} from './swiss-schall.js'
+import {sdModelle} from './werkstatt-sd.js'
 // Dieselben Werte und Einheiten für das Datenblatt und beide Vergleichsspalten.
 import {GUNS,makeGun,applyDefault,weaponSpec,variantFor} from './weapons.js'
 import {schussbild} from './streuung.js'
@@ -17,6 +21,13 @@ function daten(g,spec){
   werte.Rückstoss=zahl(spec.kick)+'°'
   werte['90 % · Hüfte, 12 m']=zahl(radius)+' cm'
   werte.Anschlag=ms(spec.ads)
+ }
+ if(sdModelle[g.id]){
+  const a={...g,load:g.selected,silent:g.silencer||g.selected==='soft'}
+  const delta=laufDelta(g)+aufsatzLaenge(g)+festerVorsprung(g.variant)
+  werte['Front zur Serie']=(delta>0?'+':'')+zahl(delta/10)+' cm'
+  werte['Knall · Überleben']=zahl(shotNoise(a).report)+' m'
+  werte['Knall · Kampagne']=zahl(schussweite(g.id,a.silent)*knallFaktor(a))+' m'
  }
  werte.Takt=ms(spec.rate)
  return werte

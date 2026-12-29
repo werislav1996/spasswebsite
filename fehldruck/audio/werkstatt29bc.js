@@ -36,11 +36,12 @@ export const ausbau29bc=g=>!!g&&Object.hasOwn(stimmen,g.id)&&ist29bc(g.gehaeuse)
 // Vier zusätzliche gedämpfte Aufnahmen für die früheren Tonbänke.
 // Die 100er-Bank erzeugt ihre eigenen bereits in ladeKlang100.
 const leise={
+ g11:[121,192],sw500:[81,443],
  stgw57:[86,447],pkm:[72,316],sks:[96,398],k31:[81,427],ksg:[78,357]
 }
 export function ladeLeise29bc(ctx,clips,id){
  if(!Object.hasOwn(leise,id)||clips.has(id+'Quiet0'))return
- const [bass,ms]=leise[id],[f,h,,rueck]=stimmen[id]
+ const [bass,ms]=leise[id],[f,h,,rueck]=id==='sw500'?[338,2802,0,0]:stimmen[id]
  for(let i=0;i<4;i++)puffer(ctx,clips,id+'Quiet'+i,ms/1000,x=>{
   const v=[1,.987,1.024,.98][i],a=h*731+i*9709
   stoss(x,0,a,.92,.009,.53)

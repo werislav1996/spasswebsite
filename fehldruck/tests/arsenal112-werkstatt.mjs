@@ -85,10 +85,10 @@ for(const id of neu112){
  assert(werte('grip').includes('struktur'))
  for(const feld of felder){
   assert.equal(new Set(werte(feld.key)).size,feld.options.length)
-  for(const {value,label} of feld.options){
+  for(const {value,label,disabled} of feld.options){
    assert(label&&!label.includes('undefined'),id+' '+feld.key)
    const c=waehleTeil({id,...basis},feld.key,value)
-   assert(validConfig({id},null,c),id+' '+feld.key+' '+value)
+   assert.equal(validConfig({id},null,c),!disabled,id+' '+feld.key+' '+value)
    assert(capacity({id,...c})>0)
    teile++
   }

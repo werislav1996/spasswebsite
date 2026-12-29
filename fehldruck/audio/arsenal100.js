@@ -1,3 +1,4 @@
+import {daempferStufe} from '../werkstatt-33.js'
 // Nahaufnahme des Schusses und Handgriffe. Der Raum kommt erst im Mischer
 // hinzu. Pro Modell entstehen die Puffer beim ersten Zugriff, auch offline.
 import {arsenal100} from '../arsenal100-profile.js'
@@ -192,7 +193,7 @@ function handgriff(x,id,art){
 export function ladeKlang100(ctx,clips,id){
  if(!Object.hasOwn(stimmen,id)||clips.has('frame_'+id))return
  puffer(ctx,clips,'frame_'+id,.145,x=>handgriff(x,id,'grip'))
- const leise=arsenal100[id].mund.includes('suppressor')
+ const leise=arsenal100[id].mund.includes('suppressor')||Object.hasOwn(daempferStufe,id)
  for(let k=0;k<4;k++){
   const dauer=.001*stimmen[id][3]
   puffer(ctx,clips,id+k,dauer,x=>schuss(x,id,k,false))

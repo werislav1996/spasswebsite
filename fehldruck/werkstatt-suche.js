@@ -1,3 +1,4 @@
+import {daempferStufe} from './werkstatt-33.js'
 import {sdModelle} from './werkstatt-sd.js'
 import {waffenklassen,klasseVon,passtKlasse} from './werkstatt-klassen.js'
 import {ids32a,frei32} from './werkstatt-32a.js'
@@ -27,7 +28,7 @@ const suchnamen={
  m1918:['Browning Automatic Rifle'],mag58:['MAG 58','M240'],dp27:['Degtjarjow','DP-28'],six12:['Prototyp']
 }
 const index=new Map(),teile=new Map()
-const baugruppen=new Set(['detail','grip','support','optic','magazine','gehaeuse','vorderschaft','barrel','schaft','muzzle','slide','fireMode','laser'])
+const baugruppen=new Set(['zubehoer','beschlag','detail','grip','support','optic','magazine','gehaeuse','vorderschaft','barrel','schaft','muzzle','slide','fireMode','laser'])
 const norm=text=>text.toLowerCase().replace(/ß/g,'ss').replace(/([aou])e/g,'$1')
  .normalize('NFD').replace(/[^a-z0-9]/g,'')
 // Ein ausgeschriebener Filter liefert auch im Suchfeld genau seine Klasse.
@@ -59,6 +60,12 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(hat('barrel','precision'))zubehoer.push('Präzisionslauf')
  if(canLaser(id,g.gehaeuse))zubehoer.push('Laserpointer','Taschenlampe','Leuchte','Licht','Kombimodul')
  else if(canLight(id,g.gehaeuse))zubehoer.push('Taschenlampe','Leuchte','Licht')
+ if(daempferStufe[id])zubehoer.push('Dämpfer benötigt Kit '+(daempferStufe[id]===1?'I':'II'))
+ if(id==='rotation'||hat('magazine','compactDrum')||hat('magazine','twin')||
+    hat('magazine','drum')&&!['xm25','lewis','m60','mg42','lmg'].includes(id))zubehoer.push('Trommelmagazin')
+ if(hat('magazine','coupled'))zubehoer.push('Koppelmagazin')
+ if(hat('magazine','beltDrum')||['lmg','mg34','rpd','m60','mg42'].includes(id))zubehoer.push('Gurttrommel')
+ if(['dp27','lewis'].includes(id))zubehoer.push('Tellermagazin')
  if(sdModelle[id])zubehoer.push('SD-Lauf','Integrallauf','Schalldämpferlauf','Integrierter Schalldämpfer')
  if(hat('muzzle','suppressor'))zubehoer.push('Dämpfer abnehmbar','Schalldämpfer abnehmbar')
  if(festeMündung(id)==='suppressor')zubehoer.push('Integrierter Schalldämpfer','fest gedämpft')
@@ -87,7 +94,7 @@ const passend=(id,worte)=>index.get(id)?.find(q=>worte.every(w=>
 export const fundTreffer=(id,suche='')=>passend(id,suchworte(suche))
 export function treffer(suche='',filter='alle',funde=new Set(),status=filter){
  const klasse=klassenwort.get(norm(suche))
- const worte=klasse?[]:suchworte(suche)
+ const worte=klasse?[]:suchworte(norm(suche)==='sd'?'SD-Lauf':suche)
  return modelle.filter(id=>{
   if(filter==='112'&&!neu112.includes(id))return false
   if(Object.hasOwn(kitRunden,filter)&&!kitRunden[filter].includes(id))return false

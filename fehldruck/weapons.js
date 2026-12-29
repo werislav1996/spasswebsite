@@ -1,3 +1,4 @@
+import {lupe33} from './werkstatt-zubehoer.js';
 import {sdProfile,sdLauf,sdHinweis} from './werkstatt-sd.js';
 import {zentral,zentralProfil,zentralPlan,wechselrohre,rohrfolge,salvoLeer,laufversatz} from './arsenal112-mechanik.js';
 import {arsenal63,feld63,pruefung63,streifen,wechsel63} from './arsenal63-profile.js';
@@ -276,7 +277,7 @@ export function hauptSpec(w,g=current(w),hand){
   const gross=['long','extra','pack','coupled','stick','curve'].includes(g.magazine),leicht=g.magazine==='light'||g.id==='rotation'&&!usasTrommel(g.magazine);
   if(istTrommel(g.magazine)){
     const kurz=['compact','eagle','pistol','g18','b93','shield'].includes(g.id),mp=['mp','mp5','uzi','mp7','mp9','fmg9'].includes(g.id);
-    const zusatz=g.magazine==='twin'?.085:0;
+    const zusatz=g.magazine==='twin'?.085:g.magazine==='compactDrum'?-.052:g.magazine==='beltDrum'?-.04:0;
     const faktor=(kurz?1.25:mp?1.27:1.30)+zusatz;
     a={...a,ads:a.ads*((kurz?1.12:mp?1.14:1.16)+zusatz),empty:a.empty*faktor,tactical:a.tactical*faktor};
   }
@@ -285,6 +286,8 @@ export function hauptSpec(w,g=current(w),hand){
     const zeit=leicht?.86:trommel?1.18:1.115;
     a={...a,cap:capacity(g,variant),ads:a.ads*ads,tactical:a.tactical*zeit,empty:a.empty*zeit};
   }
+  if(g.zubehoer==='stuetze'||g.zubehoer==='fuss')
+    a={...a,ads:a.ads*1.07,kick:a.kick*.95,settle:a.settle*.92};
   if(g.extra==='lever')a={...a,rate:a.rate*.864};
   const schneller=g.extra==='speedloader'||g.extra==='quiver'||(g.extra==='holder'&&g.reserve>0);
   if(schneller)a={...a,empty:a.empty*.81,tactical:a.tactical*.81};
@@ -428,7 +431,7 @@ export function breath({w,t,p},reduced=w.reducedMotion){
 }
 export function zoom(w){
   const v=weaponView(w),g=current(v),optic=smooth(v.optic??g.zoom);
-  const factor=g.under?.active?1.18:g.akimbo?1:g.optic==='diopter'?1.53:g.optic==='ladder'&&g.id==='c96'?1.45:g.optic==='iron'?1.29:g.optic==='prism'?4:
+  const factor=g.under?.active?1.18:g.akimbo?1:lupe33(g)?1+1.5*optic:g.optic==='diopter'?1.53:g.optic==='ladder'&&g.id==='c96'?1.45:g.optic==='iron'?1.29:g.optic==='prism'?4:
     g.optic==='variable'?1+5*optic:g.optic==='hybrid'?1+2*optic:g.optic==='side'?4-3*optic:g.optic==='thermal'?2+3*optic:g.optic==='carry'?1.65:g.optic!=='scope'?1:arsenal63[g.id]?arsenal63[g.id].zoom[0]+optic*(arsenal63[g.id].zoom[1]-arsenal63[g.id].zoom[0]):g.id==='vss'?2+3*optic:g.id==='rifle'?(variantFor(v,g)==='prisma'?3+3*optic:2.4+2.4*optic):
     g.id==='fern'?5+5*optic:g.id==='m82'?4+4*optic:1.85+1.45*optic;
   return 1+(factor-1)*smooth(v.aim);
@@ -799,7 +802,7 @@ export function installDuration(id,before,after,loadLeft){
   if(before.vorderschaft!==after.vorderschaft&&before.muzzle!==after.muzzle)return 1.36;
   if(before.gehaeuse!==after.gehaeuse)return .93;
   if(before.vorderschaft!==after.vorderschaft)return .81;
-  if(before.detail!==after.detail)return .76;
+  if(before.detail!==after.detail||before.zubehoer!==after.zubehoer||before.beschlag!==after.beschlag)return .76;
   return before.akimbo!==after.akimbo?.49:.425;
 }
 function install(w,g,t,emit,before,after){

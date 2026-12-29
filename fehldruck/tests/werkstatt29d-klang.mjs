@@ -1,3 +1,4 @@
+import {modul33} from '../werkstatt-33.js'
 // node tests/werkstatt29d-klang.mjs
 // Bank, echte Spielereignisse und Kontakte beider Kitstufen, ohne Audiogerät.
 import assert from 'node:assert/strict'
@@ -132,9 +133,10 @@ for(const id of kitIds){
  }
 }
 assert.equal(takes.size,112*2*4)
-assert.equal(gedaempft,80*2*4)
+assert.equal(gedaempft,92*2*4)
 
 for(const id of kitIds.filter(traeger))for(const gehaeuse of ['kitmodern','kittaktik'])for(const support of Object.keys(moduleNamen)){
+  if(modul33[id]&&modul33[id]!==support)continue
  const p={config:config({id,gehaeuse,support})}
  const s=schiessstand(id,{[id]:p}),g=current(s.w),aktionen=[]
  if(gehaeuse==='kitmodern'&&kitTraeger(id)){
@@ -166,7 +168,7 @@ for(const id of kitIds.filter(traeger))for(const gehaeuse of ['kitmodern','kitta
  assert.equal(aktionen.includes('underPump'),support==='repetier')
  assert(aktionen.includes('underOpen')&&aktionen.includes('underClose'),support)
 }
-assert.equal(module.size,(14+6)*4)
+assert.equal(module.size,(14+6)*4+4)
 // Ein Kit mit geänderter Mechanik muss auch aus dem warmen Cache
 // noch die richtige Aufnahme liefern.
 function probe(id,action,teile={},status={}){

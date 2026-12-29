@@ -97,7 +97,7 @@ export function magazin100(p,a,n,witness,k){
   return [-51,-16,12]
  }
  if(k==='drum'||id==='rpd'||id==='mg34'&&k==='standard'){
-  const r=id==='rpd'?82:id==='ppsh'?73:63
+  const r=id==='rpd'?(k==='light'?66:82):id==='ppsh'?73:63
   f.position.y=-r-14
   bevel(f,iron,0,r,0,41,52,50,5)
   trommel(f,r,62,12)

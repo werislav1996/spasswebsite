@@ -1,3 +1,4 @@
+import {zubehoerBild} from './arms-zubehoer33.js'
 import {kitSchale,kitPose,kitHand} from './arms-kitpose29d.js'
 import {poseFrei32,handFrei32} from './arms-frei32.js'
 import {kitStufe} from './werkstatt-kits.js'
@@ -890,6 +891,7 @@ function mount(rig,s,a,view){
   else if(a.werk29c)pose29c(a,g,anim,w,s);
   else if(a.mg29)poseMG29(a,g,anim,w,s);
   kitPose(a,g,anim,w.pulses,w.einholZeit);
+  zubehoerBild(a,g,w,anim);
   if(a.rahmenAktiv?.userData.frei32)poseFrei32(a,g,anim);
   if(a.pumplicht){
     const {teil,start,z}=a.pumplicht;

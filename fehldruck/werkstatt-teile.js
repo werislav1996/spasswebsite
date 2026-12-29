@@ -1,3 +1,4 @@
+import {daempferStufe,modulText} from './werkstatt-33.js'
 import {sdLauf,sdModelle} from './werkstatt-sd.js'
 import {rahmen112} from './werkstatt-112.js'
 import {frei32} from './werkstatt-32a.js'
@@ -37,7 +38,7 @@ for(const [teil,ids] of Object.entries({
 for(const [teil,ids] of Object.entries(schaefte26))
  for(const id of ids.split(' '))schaefte[id]=[...schaefte[id],teil]
 // Eine abnehmbare Mündung pro Modell. Die Bauform bestimmt das Modell.
-export const schalldaempfer=['g11','martini',...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
+export const schalldaempfer=[...Object.keys(daempferStufe),...neu63.filter(id=>arsenal63[id].mund.includes('suppressor')),
  'pistol','compact','revolver','eagle','mp','mp5','uzi','carbine','sg550','akm','lever',
  'lmg','rifle','fern','m82','pump','double','rotation','g18','b93','p90','vector',
  'mp7','bizon','scar','aug','famas','g36c','spas','aa12','m60','mg42','shield'
@@ -70,7 +71,7 @@ export const festeMündung=(id,variant)=>id==='s18'||id==='m95'?'brake':id==='vp
  id==='pistol'&&variant==='match'?'compensator':id==='carbine'&&variant==='sturm'?'brake':null
 export function muendungen(id,variant){
  const fest=festeMündung(id,variant)
- if(id==='g11'||id==='martini')return [...arsenal63[id].mund,'suppressor']
+ if(Object.hasOwn(daempferStufe,id))return [...arsenal63[id].mund,'suppressor']
  return arsenal63[id]?.mund??(fest?integriert[fest]:id==='double'?doppel:id==='shield'?einfach:schalldaempfer.includes(id)?frei:serie)
 }
 const ganz=['standard','match','light','tactical','stainless','extended']
@@ -133,7 +134,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
 for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,text]
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
- gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?'Schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']
+ gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']
 }
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],

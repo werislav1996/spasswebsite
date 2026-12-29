@@ -218,7 +218,10 @@ function inventory(s,initial){
     !between(w.swing.duration,.1,1)||!bool(w.swing.alt)||!bool(w.swing.hit)))return false
   // Die beiden einzeln geladenen Revolver haben bis zu zwölf getrennte
   // Patronenmarken samt je einer Öffnungs- und Auswurffolge.
-  const r=w.reload,einzeln=einzeln100(w.slots[w.slot].id),dauer=einzeln?10:6
+  const r=w.reload,waffe=w.slots[w.slot],einzeln=einzeln100(waffe.id)
+  // Die leere M1919 mit Gurttrommel braucht bis zu 6,08 s. Den exakten
+  // Ablauf validiert pruefeWechsel einschliesslich aller Zeitmarken.
+  const dauer=einzeln?10:waffe.id==='m1919'&&waffe.magazine==='beltDrum'?7:6
   if(r&&(!record(r)||r.id!==w.slots[w.slot].id||!finite(r.start)||!between(r.duration,.1,dauer)||
     !list(r.marks,einzeln?22:20,m=>Array.isArray(m)&&between(m[0],0,dauer)&&typeof m[1]==='string'&&
       (m[2]===undefined||m[2]==='L'||m[2]==='R'))||!integer(r.at,r.marks.length)))return false

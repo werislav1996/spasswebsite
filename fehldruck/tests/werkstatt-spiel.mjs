@@ -1,3 +1,4 @@
+import {sdLauf} from '../werkstatt-sd.js'
 // Die Sollwerte sind absichtlich unabhängig von der Konfigurationstabelle.
 import assert from 'node:assert/strict'
 import {muzzleBlocked,createWeapons,makeGun,planConfig,weaponSpec,werkstattWerte,weaponKick,updateWeapons,
@@ -41,7 +42,7 @@ let n=0
 for(const id of ['pistol','shield','compact','g18','b93','eagle']){
  for(const barrel of laeufe(id))for(const muzzle of muendungen(id))for(const slide of schlitten(id))
  for(const akimbo of canPair(id)?[false,true]:[false])for(const fireMode of fireModes(id)){
-  if(slide==='extended'&&barrel!=='long')continue
+  if(slide==='extended'&&barrel!=='long'||sdLauf(barrel)&&muzzle!=='standard')continue
   const c={barrel,muzzle,akimbo,fireMode},r=probe(id,{...c,slide}),b=probe(id,c),k=soll[slide]
   const ort=id+' '+JSON.stringify({...c,slide})
   const a=weaponSpec(r.w),serie=weaponSpec(b.w)

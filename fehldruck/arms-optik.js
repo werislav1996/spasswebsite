@@ -519,7 +519,7 @@ export function railsOn(a){
   }
  }
  if(suppressorLength(id)){
-  const g=a.can=group(a.break||b),l=suppressorLength(id),mass=suppressorSize(id);
+  const g=a.can=group(id==='cop357'?a.neu.block:a.break||b),l=suppressorLength(id),mass=suppressorSize(id);
   g.name='Schalldämpfer';g.visible=false;
   if(id==='double'){
    doppellauf(g,l,mass);
@@ -527,6 +527,16 @@ export function railsOn(a){
    paar.name='Doppeldämpfer · Farbringe';paar.visible=false;
    farbringe(paar,l);
    a.koepfe={duplex:paar};
+  }
+  else if(id==='cop357'||id==='tkb059'){
+   const vier=id==='cop357'
+   bevel(g,iron,0,0,-2,mass.width-6,mass.height-6,15,4)
+   bevel(g,coal,0,0,-l*.5,mass.width-2,mass.height-3,l-14,6)
+   for(const z of [9,l*.7,l-11])bevel(g,iron,0,0,-z,mass.width,mass.height,5,5)
+   for(const x of vier?[-10,10]:[-25,0,25])for(const y of vier?[-10,10]:[0]){
+    barrel(g,steel,y,-l+4,vier?9:12,8,x)
+    barrel(g,K,y,-l+.5,vier?5:7,1,x)
+   }
   }
   else if(mass.faceted)kantig(g,id,l,mass);
   else rund(g,id,l,mass.width/2);
@@ -571,7 +581,7 @@ export function railsOn(a){
  }
  a.points={};
  baueZubehoer29(a);
- for(const [name,key] of Object.entries({schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau',gehaeuse:'Gehäuse',vorderschaft:'Vorderschaft'})){
+ for(const [name,key] of Object.entries({zubehoer:'Zubehör',beschlag:'Beschlag',schaft:'Schaft',geklappt:'Scharnier',optic:'Visier',silencer:'Mündung',laser:'Laser',fireMode:'Wahlhebel',akimbo:'Führung',zoom:'Optikturm',magazine:'Vorrat',load:'Munition',underLoad:'Unterlaufmunition',grip:'Griff',support:'Stütze',extra:'Ausbau',gehaeuse:'Gehäuse',vorderschaft:'Vorderschaft'})){
   const punkt=a.points[name]=group(b);punkt.name='Anker · '+key;punkt.userData.teil=name;
  }
  detailAnker(a)

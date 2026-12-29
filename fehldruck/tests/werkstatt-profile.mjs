@@ -1,3 +1,4 @@
+import {sdLauf,sdModelle} from '../werkstatt-sd.js'
 import {neu12} from './arsenal112-liste.mjs'
 import {neu37} from './arsenal100-liste.mjs'
 import {neu16} from './arsenal63-liste.mjs'
@@ -95,6 +96,7 @@ for(const id of ids)for(const v of varianten(id)){
  const ort=v??id,g=makeGun(id),basis=config(g,v),menue=groups({...g,...basis},v)
  const werte=k=>menue.find(row=>row.key===k)?.options.map(q=>q.value)
  const laufwahl=laenge==='–'||v==='kurz'||v==='kurier'?['standard']:Array.from(laenge,b=>lauf[b])
+ if(!fest[ort]&&v!=='kurz')laufwahl.push(...(sdModelle[id]??[]))
  const muendung=fest[ort]?[fest[ort]]:anbau==='DB'?['standard','suppressor','brake']:anbau==='D'?['standard','suppressor']:['standard']
  if(id==='double')muendung.push('duplex')
  if(muendung.includes('brake')&&!fest[ort]&&id!=='shield')muendung.push('flash','linear')
@@ -124,7 +126,7 @@ for(const id of ids)for(const v of varianten(id)){
   assert.deepEqual(neu,mods,ort+' lesen')
   const vorher=applyDefault({mods},makeGun(id)),nachher=applyDefault({mods:neu},makeGun(id))
   assert.deepEqual(config(nachher),c,ort+' montiert')
-  assert.equal(nachher.silencer,['suppressor','duplex'].includes(c.muzzle))
+  assert.equal(nachher.silencer,['suppressor','duplex'].includes(c.muzzle)||sdLauf(c.barrel))
   assert.deepEqual(nachher,vorher)
   assert.deepEqual(weaponSpec({mods},vorher),weaponSpec({mods:neu},nachher))
   if(wahl.load)assert.equal(nachher.selected,wahl.load)
@@ -142,7 +144,7 @@ for(const id of ids)for(const v of varianten(id)){
  for(const key of Object.keys(basis)){
   ablehnen({...basis,[key]:'fremd'})
   const fehlt={...basis};delete fehlt[key]
-  if(key==='gehaeuse'||key==='vorderschaft'||key==='detail'){
+  if(key==='gehaeuse'||key==='vorderschaft'||key==='detail'||key==='beschlag'||key==='zubehoer'){
    // Das frühere Format enthielt diesen Schlüssel noch nicht.
    assert(!validConfig(g,v,fehlt)&&!planGun(g,v,fehlt).ok&&!saveProfiles(vorgabe(fehlt)))
    assert.deepEqual(decodeProfiles({version:8,mods:vorgabe(fehlt)}),vorgabe(basis))
@@ -156,7 +158,7 @@ for(const id of ids)for(const v of varianten(id)){
  for(const geklappt of [false,true])for(const akimbo of [false,true])for(const slide of schlittenwahl)for(const carrier of traeger){
   const c={...basis,barrel,muzzle,schaft,geklappt,akimbo,slide,carrier}
   const stellung=['fold','wire','telescopic','draht'].includes(schaft)
-  if(geklappt&&!stellung||akimbo&&!canPair(id)||slide==='extended'&&barrel!=='long'){ablehnen(c);continue}
+  if(sdLauf(barrel)&&muzzle!=='standard'||geklappt&&!stellung||akimbo&&!canPair(id)||slide==='extended'&&barrel!=='long'){ablehnen(c);continue}
   assert.equal(wirksamerSchaft(c),geklappt?'folded':schaft)
   assert.equal(groups({id,...c},v).some(r=>r.key==='geklappt'),stellung)
   pruefen(c)
@@ -168,6 +170,10 @@ for(const id of ids)for(const v of varianten(id)){
  while(wartend.length){
   const start=wartend.shift(),waffe={id,...start}
   for(const {key,options} of groups(waffe,v)){
+   if(key==='muzzle'&&sdLauf(start.barrel)){
+    assert.equal(options.length,1);assert(options[0].disabled);assert.equal(options[0].value,'standard')
+    continue
+   }
    assert(options.length>=2&&options.some(o=>!o.disabled))
    for(const {value,disabled} of options){
     const c=waehleTeil(waffe,key,value,v)
@@ -212,7 +218,7 @@ for(const [version,c] of [[2,vorher],[3,zehn],[4,zehn],[5,zehn],[6,{...zwoelf,da
 }
 for(const [id,v] of [['pistol','match'],['carbine','sturm'],['mp','kurier'],['vss',null]]){
  const b=config({id},v)
- const {muzzle,barrel,slide,carrier,gehaeuse,vorderschaft,detail,...c}=b
+ const {muzzle,barrel,slide,carrier,gehaeuse,vorderschaft,detail,zubehoer,beschlag,...c}=b
  for(const silencer of [false,true]){
   const mods={[id]:{variant:v??'',config:{...c,silencer}}}
   assert.deepEqual(decodeProfiles({version:7,mods})[id].config,b)
@@ -220,7 +226,7 @@ for(const [id,v] of [['pistol','match'],['carbine','sturm'],['mp','kurier'],['vs
 }
 for(const carrier of ['factory','strap']){
  const b=config({id:'shield'})
- const {barrel,slide,muzzle,carrier:alt,gehaeuse,vorderschaft,detail,...c}=b
+ const {barrel,slide,muzzle,carrier:alt,gehaeuse,vorderschaft,detail,zubehoer,beschlag,...c}=b
  const mods={shield:{config:{...c,schaft:carrier,silencer:true}}}
  assert.deepEqual(decodeProfiles({version:7,mods}).shield.config,{...b,carrier,muzzle:'suppressor'})
 }

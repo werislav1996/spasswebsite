@@ -1,3 +1,4 @@
+import {sdLauf} from '../werkstatt-sd.js'
 import {alt47} from './arsenal63-liste.mjs'
 // node tests/werkstatt-modelle.mjs
 // Die lebenden Spielmodelle und ihre unabhängigen Ablagekopien verwenden
@@ -114,6 +115,10 @@ for(const id of ids){
       for(const muzzle of muendungen(id,variant))
        for(const carrier of id==='shield'?['factory','strap']:['factory']){
         const c={...config(g,variant),barrel,muzzle,carrier,akimbo,schaft,geklappt,laser:canLaser(id)?'on':'none'}
+        if(sdLauf(barrel)&&muzzle!=='standard'){
+         assert(!validConfig(g,variant,c))
+         continue
+        }
         assert(validConfig(g,variant,c),id+' '+JSON.stringify(c))
         setConfig(g,c)
         if(akimbo){g.leftLoaded=true;g.left=capacity(g)}

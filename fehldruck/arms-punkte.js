@@ -44,7 +44,8 @@ export function shieldWindow(g,aim=0){
 // Aussenbreite. Bei abgeflachten Gehäusen folgen die freie Höhe über
 // der Laufachse und die Tiefe darunter. Visierlinie und Laser bleiben frei.
 const muendungen={
- g11:[144,39],
+ g11:[144,39],rhino:[154,42,19,23],saa:[155,36,15,21],bren:[198,48],dp27:[196,48],
+ m1919:[199,52],lewis:[179,54],chauchat:[183,42],cop357:[84,52,25,27],tkb059:[135,85,18,22],
  martini:[212,46],fg42:[205,48],ash12:[218,63],calico:[154,41],f2000:[187,52],neostead:[176,57],
  k31:[192,44],wa2000:[189,54,16,38],mosin:[229,45],m1918:[214,48],rpd:[210,54,20,30],
  w1897:[198,50],striker:[162,59],shockwave:[128,57],six12:[154,58],
@@ -122,6 +123,8 @@ export function laserOffset(g,hand='R',variant=g.variant){
 // Zentren der Unterlaufschienen liegen relativ zum Gewehrgriff. Alle beweglichen
 // Teile folgen derselben lokalen Z-Achse. Ballistik und Modell teilen die Lippe.
 export const schienenSitz={
+ an94:{y:-44,z:-210,front:591,axis:15},m14ebr:{y:-40,z:-211,front:614,axis:15},
+ ash12:{y:-49,z:-147,front:489,axis:15},f2000:{y:-44,z:-153,front:492,axis:15},
  aug:{y:-48,z:-139,front:472,axis:8},famas:{y:-48,z:-125,front:393,axis:8},
  stg44:{y:-43,z:-231,front:589,axis:15},garand:{y:-43,z:-242,front:729,axis:15},
  fal:{y:-45,z:-246,front:665,axis:15},g3:{y:-45,z:-237,front:643,axis:16},

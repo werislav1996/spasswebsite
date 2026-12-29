@@ -350,8 +350,9 @@ export function createAudio() {
     const lane=bugseite?'bug/'+base:own?'own':'enemy/'+(attacker??'group'),now=onset(lane,time)
     const pan=bugseite?bugseite*(base==='rocket'?.72:.43):own&&base==='quad'&&tube!=null?(tube%2?.21:-.21):own&&teile?.akimbo?(hand==='L'?-.32:.32):own&&hand==='L'?-.22:own&&hand==='R'?.11:own&&base==='dual'?(counters.get(key)%2?.24:-.24):a.pan
     const sd=own&&daempfer?sdProfile[teile?.barrel]:null
-    const pitch=(sd?.pitch??1)*(unterschall?.93:load==='bird'?1.07:1)*(base==='quad'&&tube>=2?.94:light?.942:1)*tonlage(teile)
-    const v=sound(take,own?'effects':'foley',level*(unterschall?.79:1)*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,pitch,pan,bugseite?(base==='rocket'?6800:3250):own?(damped?(sd?.filter??3670):light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
+    const akustik=own&&base==='rivet'&&teile?.zubehoer==='mantel'
+    const pitch=(akustik?.88:own&&base==='bar'&&teile?.zubehoer==='kappe'?.92:1)*(sd?.pitch??1)*(unterschall?.93:load==='bird'?1.07:1)*(base==='quad'&&tube>=2?.94:light?.942:1)*tonlage(teile)
+    const v=sound(take,own?'effects':'foley',level*(unterschall?.79:1)*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,pitch,pan,bugseite?(base==='rocket'?6800:3250):own?(akustik?3200:damped?(sd?.filter??3670):light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
     if(!v)return false
     // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
     // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
@@ -1235,7 +1236,8 @@ export function createAudio() {
       if(e.lauf!==1||e.serialPair==null)eigenerSchuss(e,e.time??t)
       // Der Fang oder das Gelenk ertönt erst an der Simulationsmarke.
       // Die leere Trommel und der TASER haben keinen Schlittenfang.
-      if(e.last&&e.id!=='garand'&&!ausbau29bc(e)&&
+      if(e.last&&e.id==='quad'&&e.beschlag==='warner')sound('erfassung','ui',.36,8)
+      else if(e.last&&e.id!=='garand'&&!ausbau29bc(e)&&
          (!(ausbau29a(e)||kitStufe(e))||e.carrier||['taser','revolver','rhino','sw500','saa','double'].includes(e.id)))play('last')
     }else if(e.type==='mechanic')mechanic(e,probe)
     else if(e.type==='dry')mechanic({...e,action:'dry'},probe)

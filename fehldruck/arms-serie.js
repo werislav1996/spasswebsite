@@ -96,7 +96,7 @@ function kasten(g,a,n,witness,h,d,w,c,glas=false,zweites=false){
 }
 function linear(g,a,n,witness,oben,glas){
  const p=teil(g,oben?'Deckmagazin':'Schneckenspeicher');
- const l=oben?273:n===64?329:278,r=oben?15:27;
+ const l=oben?(n===35?233:273):n===64?329:n===32?221:278,r=oben?15:27;
  if(oben){
   if(glas){
    klarsicht(p,0,0,0,48,27,l);

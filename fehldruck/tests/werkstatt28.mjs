@@ -1,3 +1,4 @@
+import {sdLauf} from '../werkstatt-sd.js'
 // node tests/werkstatt28.mjs
 // Nicht nur Anker vergleichen. Hier zählen die tatsächlich gezeichneten
 // Flächen der Handkamera, einschliesslich der beweglichen Anbauteile.
@@ -29,6 +30,7 @@ function muendung(p){
 }
 for(const id of ['an94','m95','w1897']){
  for(const barrel of laeufe(id))for(const muzzle of muendungen(id)){
+  if(sdLauf(barrel)&&muzzle!=='standard')continue
   const gehaeuse=id==='w1897'?'langrahmen':'none'
   const p=probe(id,120,{gehaeuse,barrel,muzzle})
   p.draw()
@@ -142,6 +144,6 @@ for(const id of alle100){
   }
  }
 }
-assert.equal(umbauten,117) // Zusätzlich die 13 Magazinformen an den Heckumbauten von FAL und G3.
+assert.equal(umbauten,127) // Einschliesslich der neuen Zuführungen an den Heckumbauten.
 assert.equal(fest,18)
 console.log(umbauten,'Heckumbauten,',fest,'fest eingebaute Varianten,',posen,'Armhaltungen geprüft')
