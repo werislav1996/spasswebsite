@@ -26,7 +26,7 @@ function daten(g,spec){
   const a={...g,load:g.selected,silent:g.silencer||g.selected==='soft'}
   const delta=laufDelta(g)+aufsatzLaenge(g)+festerVorsprung(g.variant)
   werte['Front zur Serie']=(delta>0?'+':'')+zahl(delta/10)+' cm'
-  werte['Knall · Überleben']=zahl(shotNoise(a).report)+' m'
+  werte['Knall · Hauptspiel']=zahl(shotNoise(a).report)+' m'
   werte['Knall · Kampagne']=zahl(schussweite(g.id,a.silent)*knallFaktor(a))+' m'
  }
  werte.Takt=ms(spec.rate)
@@ -44,7 +44,7 @@ export function printStats(id,spec,g){
 export function vergleichsdaten(id,w){
  const g=makeGun(id)
  applyDefault(w,g)
- const spec=weaponSpec(w,g),werte=daten(g,spec)
+ const spec=weaponSpec(w,g),werte=daten({...g,variant:variantFor(w,g)},spec)
  if(id!=='bar'){
   // Erster Simulationstakt der Werkstattprobe, ohne Vor- und Nachlauf.
   const profil={...w.mods[id],variant:variantFor(w,g)||''}

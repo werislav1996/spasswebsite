@@ -145,5 +145,5 @@ for(const id of alle100){
  }
 }
 assert.equal(umbauten,127) // Einschliesslich der neuen Zuführungen an den Heckumbauten.
-assert.equal(fest,18)
+assert.equal(fest,19)
 console.log(umbauten,'Heckumbauten,',fest,'fest eingebaute Varianten,',posen,'Armhaltungen geprüft')

@@ -1,3 +1,4 @@
+import {ladeLeise29bc} from '../audio/werkstatt29bc.js'
 // node tests/werkstatt29a-klang.mjs
 // Alle 56 Entwürfe durch dieselbe Simulation wie in der 3D-Werkstatt führen.
 import assert from 'node:assert/strict'
@@ -47,6 +48,7 @@ const paare=new Set(),quellen=new Set()
 let marken=0,gedaempft=0
 for(const id of Object.keys(auswahl29a)){
  ladeKlang100(ctx,clips,id)
+ ladeLeise29bc(ctx,clips,id)
  assert(!ausbau29a(makeGun(id)))
  for(const stil of [true,'frei']){
   const profil=entwurf(id,null,stil),g=current(schiessstand(id,{[id]:profil}).w)

@@ -172,6 +172,7 @@ function erweitere(fach,serie,teile){
  return (id,gehaeuse)=>auswahl[kitStufe({gehaeuse})][id]??liste[id]??serie(id)
 }
 const optics=erweitere('optic',serienOptiken,{
+ reflex:'mp5',
  panorama:'fg42 ash12 tkb059 f2000 gm94 neostead calico pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96 benelli shockwave six12 fal g3 sg553 mag58',
  variable:'martini fg42 tkb059 f2000 carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
  thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine sg553'
@@ -459,7 +460,7 @@ export function groups(g,variant=g.variant??null){
   if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
  }
  if(sights.length>1)add('optic','Visier',sights.map(v=>
-  o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':v==='reflex'&&id==='p210'?'Reflexvisier · feste Brücke':v==='reflex'&&['w1887','hs10','c96','p08','vp9','m92','rhino','ppsh','thompson','mac10','vz61','sks','striker','m1919','lewis','chauchat','bren','dp27','m1918','rpd'].includes(id)?'Reflexvisier':visor[v][0],
+  o(v,id==='stgw57'&&v==='iron'?'Diopter':v==='dot'&&(nurSeite.includes(id)||id==='mp9'||id==='fmg9')?'Mikro-Rotpunkt':v==='reflex'&&id==='gatling'?'Reflexrahmen mit Hitzering':v==='reflex'&&id==='p210'?'Reflexvisier · feste Brücke':v==='reflex'&&['mp5','w1887','hs10','c96','p08','vp9','m92','rhino','ppsh','thompson','mac10','vz61','sks','striker','m1919','lewis','chauchat','bren','dp27','m1918','rpd'].includes(id)?'Reflexvisier':visor[v][0],
    g.akimbo?'Für die Einzelwaffe gespeichert. Bei Akimbo inaktiv.':v==='reflex'&&id==='gatling'?'Der Ring zeigt die Laufhitze an.':visor[v][1])))
  if(lupe33(g)){
   add('zoom','Klapplupe',[o(0,'Seitlich','Freie Sicht.'),o(1,'Eingeschwenkt · 2,5×','Vergrössert beim Zielen.')])

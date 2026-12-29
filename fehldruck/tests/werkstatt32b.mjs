@@ -82,7 +82,8 @@ for(const id of neu12)for(const stufe of ['kitmodern','kittaktik']){
    break
   case 'fg42':
    assert(marken.some(m=>m.art==='halten'&&m.rest>0))
-   assert(bild(.55).mag.position.x<-44)
+   // Die Seitentrommel ist schwerer und erreicht den Haltepunkt später.
+   assert(bild(marken.find(m=>m.art==='halten').zeit).mag.position.x<-44)
    break
   case 'ash12':
    assert(marken.some(m=>m.art==='lock'))

@@ -396,11 +396,14 @@ export function attachBench(onclose,testen,vorschau){
      ziel.label='SD-Läufe'
      sel.append(ziel)
     }
-    const option=new Option(o.label+(o.disabled?' · '+o.disabled:''),String(o.value))
+    const option=new Option(o.label+(o.disabled&&row.key!=='muzzle'?' · '+o.disabled:''),String(o.value))
     option.title=o.disabled||o.hint
     option.disabled=!!o.disabled;ziel.append(option)
    }
-   if(row.key==='muzzle'&&sdLauf(g.barrel))sel.disabled=true
+   if(row.key==='muzzle'&&sdLauf(g.barrel)){
+    sel.disabled=true
+    lab.className='integriert'
+   }
    sel.value=String(g[row.key]);lab.append(sel);el('Parts').append(lab)
    const wahl=row.options.find(o=>o.value===g[row.key])
    if(row.key==='slide'&&g.slide!=='standard'){

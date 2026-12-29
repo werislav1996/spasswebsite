@@ -138,6 +138,7 @@ export function magazin100(p,a,n,witness,k){
  const h=clip?49:kurz?17+(id==='m1911'&&k==='long'?9:Math.max(0,n-8)*2.45):mp?26+4.3*n:51+4.5*n
  const krumm=['an94','stg44','vz61','ppsh','sg553','bren'].includes(id)
  const c=clip?steel:id==='sg553'?0x595a43:id==='g3'?iron:coal
+ if(id==='wa2000'&&k==='long')p.userData.plakette=[-w/2-1,-h+11,0,-PI/2]
  if(art==='top')f.rotation.z=PI
  if(id==='an94')f.rotation.z=.11
  if(clip)for(let i=0;i<n;i++){

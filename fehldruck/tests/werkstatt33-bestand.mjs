@@ -1,0 +1,53 @@
+// Optional den entpackten fehldruck-Ordner aus 274f6a7 (3.2b) übergeben.
+// Der gespeicherte Entwurf ist massgebend, auch nach Änderungen am Kit.
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+import {decodeProfiles} from '../werkstatt-profil.js'
+import {restore} from '../save.js'
+import {alle112} from './arsenal112-liste.mjs'
+const quelle=process.argv[2]?pathToFileURL(resolve(process.argv[2])+'/'):new URL('../',import.meta.url)
+const {newGame}=await import(new URL('mission.js',quelle))
+const {fitsSlot}=await import(new URL('ausruestung.js',quelle))
+const {entwurf}=await import(new URL('werkstatt-vorschlag.js',quelle))
+const {makeGun,commitConfig,updateWeapons}=await import(new URL('weapons.js',quelle))
+const alt=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='zubehoer'||k==='beschlag'?undefined:v))
+let profile=0,staende=0
+for(const id of alle112){
+ for(const stufe of ['serie',false,true,'frei','kitmodern','kittaktik']){
+  const p=entwurf(id,null,stufe)
+  if(!process.argv[2]&&['kitmodern','kittaktik'].includes(stufe)&&p.config.barrel.startsWith('sd'))continue
+  const eingang=alt({version:9,mods:{[id]:p}}),soll=structuredClone(eingang.mods)
+  Object.assign(soll[id].config,{zubehoer:'none',beschlag:'none'})
+  assert.deepEqual(decodeProfiles(eingang),soll,id+' '+stufe)
+  assert.deepEqual(eingang,alt(eingang))
+  profile++
+ }
+ const s=newGame(false,'tower'),w=s.w
+ w.slot=fitsSlot(id,1)?1:0
+ s.startSide=w.slot?'pistol':id
+ s.startGuns=[w.slot?id:'mp',id==='pump'?'carbine':'pump']
+ w.slots=[s.startSide,...s.startGuns].map(makeGun)
+ s.t=5
+ const p=entwurf(id,null,process.argv[2]?'kittaktik':'frei')
+ w.mods={[id]:p}
+ assert(commitConfig(w,p.config,s.t),id)
+ const t=w.install.duration
+ for(const phase of [.25,.78,1.1]){
+  while(s.t<5+phase*t){
+   s.t+=1/120
+   updateWeapons(s,{},1/120,()=>{})
+  }
+  const vorher=alt(s),nachher=restore(JSON.stringify(vorher),s.op)
+  assert(nachher,id+' '+phase)
+  for(const k of ['slots','mods','install']){
+   if(vorher.w[k]!=null)assert.deepEqual(alt(nachher.w[k]),vorher.w[k],id+' '+k)
+   else assert.equal(nachher.w[k],vorher.w[k])
+  }
+  for(const g of nachher.w.slots)assert(g.zubehoer==='none'&&g.beschlag==='none')
+  staende++
+ }
+}
+if(process.argv[2])assert.equal(profile,672)
+assert.equal(staende,336)
+console.log({profile,staende})

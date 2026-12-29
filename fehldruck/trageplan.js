@@ -36,7 +36,7 @@ export function ausstattung(w,g){
  return [muendungsText(g.id,v),...groups(g,v).map(row=>{
   const o=row.options.find(q=>q.value===c[row.key])
   if(row.key==='geklappt'&&!c.geklappt||row.key==='schaft'&&c.schaft===row.options[0]?.value)return ''
-  if(['support','grip','magazine','extra','barrel','slide','carrier','muzzle'].includes(row.key)&&['standard','none','factory'].includes(c[row.key]))return ''
+  if(['support','grip','magazine','extra','barrel','slide','carrier','muzzle','zubehoer','beschlag'].includes(row.key)&&['standard','none','factory'].includes(c[row.key]))return ''
   if(row.key==='laser'&&c.laser==='on')return 'Laser an'
   if(!o||row.key==='laser'&&c.laser==='none'||row.key==='akimbo'||
      row.key==='optic'&&c.optic==='iron')return ''

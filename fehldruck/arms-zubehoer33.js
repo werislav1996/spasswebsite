@@ -14,7 +14,8 @@ function optik(p,k){
  // Der Fuss liegt am Gehäuse. Die Mittelachse bleibt auch bei Kimme
  // und Korn durchgängig, die Lupe schwenkt um den rechten Zapfen.
  for(const s of seiten){
-  bevel(p,iron,s*breit,k==='buegel'?-5:-15,0,6,k==='buegel'?51:35,33,2)
+  const hoch=k==='buegel'||k==='haube'
+  bevel(p,iron,s*breit,hoch?-5:-15,0,6,hoch?51:35,33,2)
   screw(p,s*(breit+3),-9,0,2.2)
  }
  bevel(p,coal,0,-25,0,breit*2+6,9,48,3)
@@ -28,8 +29,8 @@ function optik(p,k){
   }
   box(p,steel,0,-16,0,38,8,10)
  }else if(k==='haube'){
-  bevel(p,iron,0,4,0,52,10,42,3)
-  box(p,coal,0,8,-10,55,4,43)
+  bevel(p,iron,0,24,0,52,10,42,3)
+  box(p,coal,0,28,-10,55,4,43)
  }else{
   const achse=p.scharnier=group(p,21,-13,0)
   const q=group(achse,-21,13,0)
@@ -200,7 +201,10 @@ export function zubehoerBild(a,g,w,v){
    p.position.set(0,y-(k==='huelle'?15:29),-d)
   }else if(k==='stuetze')p.position.set(0,y-39,-front*.65)
   else if(k==='etui'||k==='halter'||k==='tasche'){
-   p.position.set(-radius-5,y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
+   // An der C96 und am SAA sitzt das Licht vor der linken Griffschale.
+   const rechts=id==='c96'||id==='saa'
+   p.rotation.y=rechts?PI:0
+   p.position.set((rechts?1:-1)*(radius+5),y-21,k==='etui'&&hinten>121?hinten-84:-Math.min(150,front*.42))
   }else if(k==='schlaufe')p.position.set(0,y-32,-front*.54)
   else p.position.set(0,id==='bar'?-43:k==='griff'?-63:-102,id==='bar'?-135:14)
   if(p.stuetzen)for(const q of p.stuetzen)q.rotation.x=-1.28*(1-(w.brace||inspektion))

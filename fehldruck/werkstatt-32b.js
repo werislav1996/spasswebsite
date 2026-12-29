@@ -55,12 +55,8 @@ for(const id of ids32b){
  const {zubehoer,beschlag}=teile33[id]
  for(const stufe of ['kitmodern','kittaktik']){
   const c=kits32b[id][stufe].teile
-  c.zubehoer=zubehoer.value
-  if(stufe==='kittaktik'||!['cop357','tkb059','neostead'].includes(id))c.beschlag=beschlag.value
-  if(id==='neostead'&&stufe==='kitmodern'){
-   c.zubehoer='none'
-   c.beschlag=beschlag.value
-  }
+  if(stufe==='kittaktik'||id!=='neostead')c.zubehoer=zubehoer.value
+  if(stufe==='kittaktik'||!['cop357','tkb059'].includes(id))c.beschlag=beschlag.value
  }
 }
 export const details32b={

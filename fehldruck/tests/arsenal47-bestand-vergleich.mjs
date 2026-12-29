@@ -19,11 +19,8 @@ export function aktuell(id,g,variant){
  if('carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon'.split(' ').includes(id))alt.detail='standard'
  if(g.id)alt.silencer=muzzle==='suppressor'
  if(id==='gatling'&&typeof g.barrel==='number')alt.rotorIndex=g.barrel
- return {...alt,zubehoer:'none',beschlag:'none',laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}
-}
-export function erwartet(g){
- if(!g)return g
- const neu=teile(g.id,g)
+ const neu={...alt,zubehoer:'none',beschlag:'none',laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}
+ if(!g.id)return neu
  if("pump double rotation spas aa12 ksg rifle fern sg550sn g28 sg550 compact mp5 lmg m60 mg42 pkm vss m82".split(" ").includes(g.id))neu.baureihe=5
  if(['svd','m14ebr','scar','pistol','mp'].includes(g.id))neu.baureihe=6
  if(takesLoad(g.id)){
@@ -31,5 +28,9 @@ export function erwartet(g){
   neu.stock=Object.fromEntries(Object.keys(stockFor(g.id,false,g.baseLoad)).map(k=>[k,g.stock?.[k]??0]))
  }
  return neu
+}
+export function erwartet(g){
+ if(!g)return g
+ return teile(g.id,g)
 }
 export const flug=q=>q.setup?{...q,setup:teile(q.carrier??q.item,q.setup,q.carrierVariant??q.variant)}:q
