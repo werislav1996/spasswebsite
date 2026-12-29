@@ -44,7 +44,7 @@ for(const n of [1,3,6]){
  real({fire:true},96)
  for(let j=0;j<96;j++)step(k,{fire:true},1/120,leer)
  assert.equal(g.mag,24-n);assert.equal(current(k.w).mag,g.mag)
- assert.equal(alle.filter(q=>q.type==='shot').length,n);laden()
+ assert.deepEqual(alle.filter(q=>q.type==='shot').map(q=>q.lauf),[0,1,2,3,0,1].slice(0,n));laden()
 }
 {
  const {s,g,tick,laden}=probe('steinwaechter'),e=s.enemies[0]

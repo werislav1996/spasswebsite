@@ -1,4 +1,5 @@
 import {rahmen45} from './arms-rahmen45.js'
+import {rahmen52} from './arms-rahmen52.js'
 import {istRahmen46} from './werkstatt-46.js'
 import {bau46} from './arms-rahmen46.js'
 import {umbau112} from './arms-rahmen112.js'
@@ -231,6 +232,7 @@ export function rahmenWahl(a,key='none'){
    else rahmen29b(gruppe,a,key)
   }else grundform(gruppe,a,key)
   rahmen45(gruppe,a,key)
+  rahmen52(gruppe,a,key)
   if(a.mitnehmer)bake(a.mitnehmer)
   rahmen[key]=bake(gruppe)
  }

@@ -32,9 +32,9 @@ export const wechselwahl=g=>g.id!=='snake'&&usesMagazine(g.id)&&capacity(g)>1
 function ladeprobe(w,art){
  const g=current(w),n=capacity(g)
  entladen(w)
- // Beim GM-94 kann die lange Röhre eine Ladung mehr aufnehmen als
- // der Vorführvorrat an Sondermunition. Nur die Kopie auffüllen.
- if(g.id==='gm94'){
+ // Lange Röhren und Gurttrommeln können mehr Sondermunition fassen
+ // als der Übungsvorrat enthält. Nur die Vorführkopie ergänzen.
+ if(g.id==='gm94'||g.id==='steinwaechter'){
   addReserve(g,g.selected,Math.max(0,n-reserveOf(g,g.selected)))
   return
  }
@@ -119,8 +119,15 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   setConfig(probe,{...config(probe),magazine:'standard',optic:'iron',zoom:0})
  // Modus und Zuführung der Nahaufnahme gehören ausschliesslich zum
  // Vorführstück. Das gespeicherte Profil bleibt auch beim Spulen intakt.
+ const stativ=id==='steinwaechter'&&art==='stativ'
+ const programm=id==='metalstorm'&&wechsel==='takt142'
+ if(programm){
+  probe.salven142=1
+  if(probe.mag<10)setRounds(probe,Array(10).fill(probe.selected??'normal'))
+ }
  if(id==='metalstorm'&&(wechsel==='salve142'||wechsel==='sechs142'))probe.salven142=wechsel==='sechs142'?6:3
  const spulenZeit=art!=='shot'?0:id==='alpenblick'?Math.ceil(1.14*hz):
+  id==='gletscher'&&wechsel==='druck142'?Math.ceil(1.16*hz):
   id==='gletscher'&&wechsel==='schaum142'?Math.ceil(.42*hz):
   id==='gotthard'?Math.ceil(ladeDauer138(probe)*hz*(wechsel==='vollladung'?1.04:.57)):0
  const schnellfolge=wechsel==='schnellfolge'&&id==='chronos'
@@ -185,6 +192,13 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const schnell=art==='reload'&&wechsel==='schnell'&&wechselwahl(current(w))
  const s={t:start,practice:true,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
  if(id==='alpenblick'){s.schaufenster142=true;s.flags={}}
+ if(programm)s.flags={}
+ if(stativ){
+  // Die freie Mittelbahn im Übungshof besteht die gleichen Boden-
+  // und Platzprüfungen wie das Aufstellen im Spiel.
+  s.training='combat';s.flags={};s.enemies=[]
+  s.p.x=18;s.p.z=48
+ }
  if(wahl||salve)s.probenStart=start
  const anfang=structuredClone(w)
  const dt=1/hz
@@ -206,7 +220,10 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   // Die Vorführung bedient die normale Waffe. Der Schiessstand der
   // Werkstatt hat keine KI und erzeugt keine künstlichen Fokusziele.
   const impuls136=schritt===18||schritt===49||schritt===80
-  const input=einbau||schaft?{}:koppel?{koppeln:schritt===1}:modul?{under:schritt===1,reload:schritt===54,
+  const impuls142=schritt===18||schritt===107||schritt===206
+  const input=einbau||schaft?{}:stativ?{under:schritt===18||schritt===156}:
+   programm?{alt:schritt===76||schritt===177,pressed:impuls142,fire:impuls142}:
+   koppel?{koppeln:schritt===1}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
    spulenZeit?{pressed:schritt===18,fire:schritt>=18&&schritt<18+spulenZeit}:
@@ -257,7 +274,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  }
  const kurz=['salve','strahl','kanal','zeitlupe','doppelstoss','drehkammer','sechs142'].includes(wechsel)
  const schusszeit=spulenZeit?spulenZeit/hz+1:lafette?1.85:kurz?.61:stoss?.85:id==='gatling'?1.65:1.5
- const dauer=schaft?1.58:wirbel?1.72:vierfach?.83:art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
+ const dauer=stativ?2.32:programm?2.46:schaft?1.58:wirbel?1.72:vierfach?.83:art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
   (w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)
@@ -265,6 +282,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    s.w=structuredClone(anfang)
    // Der Wurf legt das abgelöste Beil neben dem Waffenstand ab.
    if(id==='tomahawk')delete s.beil136
+   if(stativ)delete s.turm142
    s.t=start
    schritt=0
   }
@@ -293,6 +311,8 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    const e=huelsen[0]||events.find(e=>e.type==='shot')||events.find(e=>e.type==='mechanic')
    if(e){
     const m={zeit,art:e.type==='shot'?'shot':e.action,hand:e.hand,anzahl:huelsen.length}
+    if(stativ)m.art=current(s.w).stand142?'aufstellen':'abbauen'
+    if(programm&&e.type==='mechanic')m.art='mode'
     if(!modul&&e.action==='out'&&wechselwahl(current(s.w))&&s.w.reload?.kind!=='koppeln'){
      m.rest=e.hand==='L'?s.w.reload.initialLeft:s.w.reload.initial
      m.art='halten'

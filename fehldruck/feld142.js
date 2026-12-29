@@ -6,6 +6,7 @@ import {floorAt} from './layout.js'
 import {roundsOf,setRounds} from './munition.js'
 import {aktiv} from './schwer.js'
 import {focusTick} from './fokus.js'
+import {weite50,breite50} from './teile50.js'
 
 export const ort=({x,y,z})=>({x,y,z})
 export const hoch=(p,d)=>({x:p.x,y:p.y+d,z:p.z})
@@ -61,7 +62,7 @@ export function aktion142(s,g,i,emit){
 export const dauer142=g=>g.zubehoer==='ziel'?.65:1
 function lichtziel(s,g){
  if(s.schaufenster142===true)return {...add(eyes(s.p),vec(s.p.yaw,s.p.pitch),55),wagen:null}
- const von=eyes(s.p),r=wall(s,von,vec(s.p.yaw,s.p.pitch),198)
+ const von=eyes(s.p),r=wall(s,von,vec(s.p.yaw,s.p.pitch),weite50(g))
  if(!r.body||r.d<7||r.body.gate||r.body.kind==='deckschirm')return null
  const p=ort(r.side??r.at)
  if(wall(s,hoch(p,.15),{x:0,y:1,z:0},33,undefined,false,null,null,r.body.fahrzeug).body&& !r.body.bahn142)return null
@@ -185,7 +186,7 @@ function geschuetz(s,d,dt,emit,api){
  setRounds(g,liste);d.ab=s.t+.097;d.schuss=s.t;d.feuer=false
  s.stats.shots++
  const a={id:g.id,damage:42,serial:++s.w.serial,origin:von,load,hand:'R'}
- emit({type:'trace',start:von,end:hit.at,id:g.id,load:'tracer',hand:'R'})
+ emit({type:'trace',start:von,end:hit.at,id:g.id,load:'tracer',stand142:true})
  emit({type:'raupenschuss',id:g.id,pos:von})
  api.notice(s,von,29)
  if(hit.body||hit.victim)api.contactHit(s,hit,a,emit,true,v)
@@ -225,7 +226,7 @@ export function loeschen142(s,p,r,emit){
  }
 }
 export function schaum142(s,a,emit,aimHit){
- const g=hand(s),v=vec(a.yaw,a.pitch),start=eyes(s.p),hit=aimHit(s,start,v,g.beschlag==='druck'?23:18)
+ const g=hand(s),v=vec(a.yaw,a.pitch),start=eyes(s.p),hit=aimHit(s,start,v,weite50(g))
  const p=hit.side||hit.at
  s.strahl142={von:ort(a.origin),nach:ort(p),bis:s.t+.116}
  loeschen142(s,p,2.6,emit)
@@ -247,7 +248,7 @@ export function schaum142(s,a,emit,aimHit){
   if(boden<0||p.y-boden>1.86)return
   const mitte={x:p.x,y:boden,z:p.z}
   if(!b.floor&&p.y-boden>.2){mitte.x-=v.x*.38;mitte.z-=v.z*.38}
-  const quer=Math.abs(v.z)>Math.abs(v.x),breite=g.zubehoer==='duese'?1.6:1.2
+  const quer=Math.abs(v.z)>Math.abs(v.x),breite=breite50(g)
   const w=quer?breite:.58,d=quer?.58:breite
   k=liste.find(q=>dist(q,mitte)<.65&&Math.abs(q.low-boden)<.3)
   if(!k){
@@ -358,7 +359,7 @@ export function bestand142(s,xyz){
  if(s.schaum142!==undefined&&(!Array.isArray(s.schaum142)||s.schaum142.length>16||s.schaum142.some(b=>
   !b||!xyz(b)||![b.left,b.right,b.back,b.front,b.low,b.high].every(Number.isFinite)||
   b.kind!=='schaum142'||b.mat!=='paper'||b.dynamic!==true||!wert(b.bis,0,t+22.01)||!wert(b.hp,1,150)||!wert(b.h,.3,1.96)||
-  !(b.w===.58&&[1.2,1.6].includes(b.d)||b.d===.58&&[1.2,1.6].includes(b.w))||
+  !(b.w===.58&&[.85,1.2,1.6,1.95].includes(b.d)||b.d===.58&&[.85,1.2,1.6,1.95].includes(b.w))||
   b.x-b.w/2!==b.left||b.x+b.w/2!==b.right||b.z-b.d/2!==b.back||b.z+b.d/2!==b.front||
   b.y!==b.low+b.h/2||b.high!==b.low+b.h)))return false
  if(p!==undefined&&(!p||p.a===p.b||!wert(p.ab,0,t+.81)||

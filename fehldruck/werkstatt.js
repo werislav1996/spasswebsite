@@ -1,3 +1,4 @@
+import {speicher50,breite50,weite50} from './teile50.js'
 import {modellwinkel,werkstattlage} from './werkstatt-winkel.js'
 import {detailProben,sonderproben} from './werkstatt-sonderprobe.js'
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
@@ -339,6 +340,10 @@ export function attachBench(onclose,testen,vorschau){
   const kit=kits[id],stufe=kitStufe(g)
   const frei=freieUmbauten[id]?.teile
   const filme=frei?sonderproben(g.gehaeuse===frei.gehaeuse?g:{id,...frei}).map(o=>o.name).join(' · '):''
+  const filmTitel=gehaeuse=>speicher50[id]&&sonderproben({id,gehaeuse})[0]?.name
+  const klassik=filmTitel('klassik112'),neu=filmTitel('modern112')
+  el('Vorschau').title=klassik&&!aktiv?'Sonderprobe · '+klassik:''
+  el('Modern').title=neu?'Sonderprobe · '+neu:''
   const art=aktiv?modern:stufe?g.gehaeuse:freieUmbauten[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
   const vorschlag=vorlage(id,art)
   el('Kit').hidden=!kit
@@ -349,7 +354,9 @@ export function attachBench(onclose,testen,vorschau){
     b.disabled=aktiv&&bearbeitet
    }
    const film=detailProben[id],option=kitDetails[id]?.options[1].label
-   el('KitInfo').textContent=filme&&g.gehaeuse===frei.gehaeuse?'Sonderprobe · '+filme:
+   const probeName=g.gehaeuse==='klassik112'?klassik:g.gehaeuse==='modern112'?neu:null
+   el('KitInfo').textContent=probeName?'Sonderprobe · '+probeName:
+    filme&&g.gehaeuse===frei.gehaeuse?'Sonderprobe · '+filme:
     film&&stufe===2?
     (g.detail==='plus'?'Sonderprobe · '+film.name:'Wähle «'+option+'» für die Sonderprobe «'+film.name+'».'):
     aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
@@ -465,7 +472,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft','detail','zubehoer','beschlag'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
+   }else if(speicher50[id]&&['magazine','schaft'].includes(row.key)||['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft','detail','zubehoer','beschlag'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }
@@ -571,10 +578,10 @@ export function attachBench(onclose,testen,vorschau){
    integriert?spec.name+' · '+integriert:id==='g36c'?spec.hint:GUNS[id].hint
   el('Note').hidden=el('Handling').hidden=!pistole
   el('Handling').textContent=g.akimbo?'M schaltet auf getrennte Abzüge. Die linke und rechte Maustaste steuern dann je eine Hand. Am Controller LT und RT, auf Touch Links und Rechts.':
-   id==='steinwaechter'?'T stellt das Geschütz auf oder nimmt es wieder auf. B öffnet die Turmkamera.':
-   id==='gletscher'?'Feuer halten für einen durchgehenden Schaumstrahl. Mit Fächerdüse und Druckstufe erreichst du eine grössere Fläche.':
-   id==='metalstorm'?'B wählt einen, drei oder sechs Schüsse pro Abzug. Jede Patrone verbraucht einen Platz in der Kassette.':
-   id==='alpenblick'?'Feuer halten und nach der Zielerfassung loslassen. M wechselt die Vergrösserung der Optik.':
+   id==='steinwaechter'?speicher50[id][g.magazine]+' mit '+spec.cap+' Schuss. T stellt das Geschütz auf oder nimmt es wieder auf. B öffnet die Turmkamera.':
+   id==='gletscher'?'Feuer halten zum Sprühen. Der Strahl ist '+breite50(g).toLocaleString('de-DE')+' m breit und reicht '+weite50(g).toLocaleString('de-DE')+' m weit.':
+   id==='metalstorm'?speicher50[id][g.magazine]+' mit vier Reihen zu je '+spec.cap/4+' Plätzen. B wählt einen, drei oder sechs Schüsse pro Abzug.':
+   id==='alpenblick'?spec.cap+' Karten für je einen Einsatz. Feuer halten und nach der Zielerfassung loslassen. M wechselt die Vergrösserung der Optik.':
    id==='murmeltier'?'Unter Munition wählst du MG, EMP oder Granaten. B wechselt zwischen Tageslicht, Nachtsicht und Wärmebild. R ruft die Drohne zurück.':
    id==='gotthard'?'Feuer halten und zum Schiessen loslassen. Voll aufgeladen steigt der Durchschlag, danach kühlt das Gewehr ab.':
    id==='chronos'?'Ohne Bullet Time feuert die Chronos Einzelschüsse. Die Fokuszelle spart beim Markieren Bullet Time.':

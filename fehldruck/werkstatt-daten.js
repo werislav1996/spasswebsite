@@ -1,4 +1,5 @@
 import {elektromagnet} from './technik138.js'
+import {breite50} from './teile50.js'
 import {ladeDauer138,kuehlDauer138,raupe138} from './arsenal138.js'
 import {funk136,zug136} from './arsenal136.js'
 import {laufDelta,aufsatzLaenge,festerVorsprung} from './arms-punkte.js'
@@ -45,6 +46,9 @@ function daten(g,spec){
   werte.Erfassung=ms(g.zubehoer==='ziel'?.65:1)
   werte.Kontrast=g.beschlag==='filter'?'Verstärkt':'Normal'
   werte.Einsätze=zahl(spec.cap)
+  werte.Anschlag=ms(spec.ads)
+  const delta=laufDelta(g)
+  werte['Front zur Serie']=(delta>0?'+':'')+zahl(delta/10)+' cm'
   werte.Reichweite=zahl(spec.range)+' m'
   return werte
  }
@@ -56,7 +60,7 @@ function daten(g,spec){
   werte.Salvenpause=ms(g.beschlag==='kuehler'?.23:.35)
   werte.Schussfolge='1 / 3 / 6'
  }
- if(g.id==='gletscher')werte.Strahlbreite=(g.zubehoer==='duese'?'1,6':'1,2')+' m'
+ if(g.id==='gletscher')werte.Strahlbreite=String(breite50(g)).replace('.',',')+' m'
  if(g.id==='murmeltier'){
   const {limit,radius,panzer,vorrat}=raupe138(g,g.selected)
   werte.Takt=ms(werkstattTakt(g,spec))
@@ -88,7 +92,7 @@ function daten(g,spec){
  else werte.Direktschaden=direktschaden(g,spec,sorten)
  if(g.id==='snake'||g.id==='af2011')werte.Kapazität=(g.akimbo?'4 × ':'2 × ')+zahl(spec.cap/2)
  else if(g.id!=='bar')werte.Kapazität=(g.ksg||g.akimbo?'2 × ':'')+zahl(spec.cap)
- werte.Reichweite=zahl(g.id==='gletscher'&&g.beschlag==='druck'?23:spec.range)+' m'
+ werte.Reichweite=zahl(spec.range)+' m'
  if(g.id!=='bar'){
   const probe={t:10,p:{yaw:0,pitch:0,speed:0,ground:true},w:{slots:[g],slot:0,aim:0,last:-10}}
   const radius=Math.tan(schussbild(probe,g,spec).kreis.radius)*1200

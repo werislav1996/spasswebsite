@@ -1,4 +1,5 @@
 import {zubehoer142} from './werkstatt-142.js'
+import {duesen50} from './teile50.js'
 import {zubehoer138} from './werkstatt-138.js'
 import {zubehoer136} from './werkstatt-136.js'
 // Die zwei Fächer werden unabhängig vom Gehäuse und vom alten Ausbau
@@ -140,7 +141,9 @@ export const teile33=Object.fromEntries(Object.entries(teile).map(([id,wahl])=>[
   const i=s.indexOf(' '),value=s.slice(0,i),label=s.slice(i+1)
   return [faecher33[j],{value,label}]
  }))]))
-export const passt33=(id,c)=>faecher33.every(key=>c[key]==='none'||c[key]===teile33[id]?.[key].value||c[key]==='hoch'&&teile33[id]?.[key].value==='wange')
+export const passt33=(id,c)=>faecher33.every(key=>c[key]==='none'||c[key]===teile33[id]?.[key].value||
+ id==='gletscher'&&key==='zubehoer'&&Object.hasOwn(duesen50,c[key])||
+ c[key]==='hoch'&&teile33[id]?.[key].value==='wange')
 export const einzeln33=(id,k)=>k==='schlaufe'&&['uzi','mp9'].includes(id)||k==='auflage'&&id==='g18'
 export const lupe33=g=>(g.zubehoer==='lupe'||g.beschlag==='lupe')&&['iron','holo','reflex','dot','panorama'].includes(g.optic)
 export function hinweis33(k,id){

@@ -1,5 +1,6 @@
 // Zustände, Kollisionswege und Einsatzuhr. Kein Zugriff auf Browserprofile.
 import assert from 'node:assert/strict'
+import {alle142} from './arsenal142-liste.mjs'
 import {newGame,step,locomotion} from '../mission.js'
 import {active,injure,aimHit,hurt} from '../combat.js'
 import {feldposten} from '../dienst.js'
@@ -97,7 +98,8 @@ for(const system of ['shop','predator','ac'])for(const tod of ['p','hof']){
 }
 // Der Katalog umfasst jedes spielbare Einzelmodell einschliesslich der Sonderwaffen.
 const modelle=katalog.flatMap(g=>g[1])
-assert.equal(new Set(modelle).size,112)
+assert.equal(modelle.length,142)
+assert.deepEqual(new Set(modelle),new Set(alle142))
 for(const id of modelle){
  const s=neu(),h=s.hof
  h.shop='schrank';h.geld=0

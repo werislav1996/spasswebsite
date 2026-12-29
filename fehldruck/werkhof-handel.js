@@ -1,4 +1,6 @@
 import {feld63} from './arsenal63-profile.js'
+import {speicher50,rohre50,duesen50} from './teile50.js'
+import {schaftText,griffText} from './werkstatt-teile.js'
 import {klassen,platznamen} from './trageplan.js'
 import {fitsSlot,targetSlot,validConfig,config} from './ausruestung.js'
 import {GUNS,makeGun,maxReserve,pickup,resetTrigger} from './weapons.js'
@@ -33,8 +35,15 @@ export function angebot(s,id,wahl){
  const max=schrot?8:basis?maxReserve(id):limit(id,sorte),fehlt=Math.max(0,max-reserve)
  const fund=h.fund&&id==='rocket'&&(!besitz||!g.mag&&!g.reserve)
  const preis=fund?0:besitz?Math.ceil(preise[id]*.37*fehlt/(max||1)):preise[id]
+ // Im Schrank liegen Serienmodelle. Beim Auffüllen die tatsächlich
+ // montierten Teile anzeigen, auch nach einem Umbau im Einsatz.
+ const teile=speicher50[id]?[rohre50[id][1][g.barrel][0],
+  id==='gletscher'?(duesen50[g.zubehoer]?.[0]??(g.zubehoer==='duese'?'Fächerdüse':'Runddüse')):null,
+  id==='steinwaechter'||id==='metalstorm'?schaftText[g.schaft][0]:null,
+  id==='alpenblick'?griffText[g.grip]?.[0]:null,
+  speicher50[id][g.magazine]].filter(Boolean).join(' · '):'Magazin'
  return {id,slot,waffe:GUNS[id].name,platz:platznamen[slot],alt:alt?GUNS[alt.id].name:'frei',
-  besitz,fund,preis,mag:schrot?g.schrot:g.mag,reserve,max,sorte,schrot,munition:schrot?'Schrotreserve':basis?'Reserve':loadName(id,sorte),kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
+  besitz,fund,preis,teile,mag:schrot?g.schrot:g.mag,reserve,max,sorte,schrot,munition:schrot?'Schrotreserve':basis?'Reserve':loadName(id,sorte),kaufbar:(!besitz||fehlt>0)&&h.geld>=preis}
 }
 export function buchen(s,id,wahl){
  const h=s.hof

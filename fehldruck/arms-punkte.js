@@ -1,4 +1,5 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
+import {laenge50} from './teile50.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {modell100} from './arms-100-daten.js'
 import {afLaser} from './arms-128-daten.js'
@@ -111,6 +112,7 @@ export function laufDelta(g,variant=g.variant){
   return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
+ if(g.id==='gletscher')return (g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:0)+laenge50(g.zubehoer);
  // Für verlängerte und schwere Läufe gilt deren eigene Aussenkontur.
  if(g.gehaeuse==='ultrakurz'&&(!g.barrel||g.barrel==='standard'||g.barrel==='short'))
   return -Math.round(m[0]*(g.barrel==='short'?1.12:.78));
@@ -128,6 +130,9 @@ export function aufsatzLaenge(g,variant=g.variant){
 // Lichte Weite bis zur optischen Achse des Seitenmoduls. Der freie
 // Dämpfermantel der 870 steht über die serienmässige Schiene hinaus.
 function schienenabstand({id,gehaeuse,muzzle,detail,support}){
+ // Die seitlichen Holme und die breite Trommelhaube reichen vor die Diode.
+ if(id==='carbine'&&['langrahmen','spant'].includes(gehaeuse))return 46
+ if(id==='rotation'&&['langrahmen','spant','kittaktik'].includes(gehaeuse))return 57
  if(id==='pump'&&gehaeuse==='frei29c'&&muzzle==='suppressor')return 48
  if(id==='benelli'&&gehaeuse==='frei29c'&&muzzle==='suppressor')return 46
  if(id==='mp5'&&gehaeuse==='frei29')return 49

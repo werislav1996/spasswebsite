@@ -1,4 +1,5 @@
 import {neu142} from './arsenal142.js'
+import {konturen52} from './werkstatt-52.js'
 import {neu138} from './arsenal138.js'
 import {neu136} from './arsenal136.js'
 import {neu128} from './arsenal128.js'
@@ -67,7 +68,9 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  const namen=[id,GUNS[id].name,klasse,...(suchnamen[id]??[])]
  const kit=kitIds.includes(id)
  if(neu136.includes(id))namen.push('Einsatz 8','Arsenal 136','Neu','Version40','Version41','Version42','Version43')
- if(neu142.includes(id))namen.push('Feldausrüstung','Arsenal 142','Neu')
+ if(neu142.includes(id))namen.push('Feldausrüstung','Arsenal 142','Neu','Version49','Version50','Version51')
+ if(id==='neostead'||id==='murmeltier')namen.push('Version50')
+ if(konturen52.includes(id))namen.push('Version52')
  if(neu138.includes(id))namen.push('Prototypen','Arsenal 138','Neu')
  if(neu128.includes(id))namen.push('Doppelspiel','Arsenal 128','Version38','Version39','Neu')
  if(neu120.includes(id))namen.push('Spezial 8','Version34','Neu')
@@ -90,7 +93,7 @@ for(const [klasse,ids] of klassen)for(const id of ids){
  if(proben47[id])namen.push('Version47')
  namen.push('Version48')
  const proben=[...sonderproben({id,gehaeuse:'kittaktik',detail:'plus'})]
- if(neu136.includes(id))for(const gehaeuse of ['klassik112','modern112'])proben.push(...sonderproben({id,gehaeuse}))
+ if(neu136.includes(id)||neu142.includes(id))for(const gehaeuse of ['klassik112','modern112'])proben.push(...sonderproben({id,gehaeuse}))
  if(freieUmbauten[id])proben.push(...sonderproben({id,...freieUmbauten[id].teile}))
  if(proben.length){
   namen.push('Sonderprobe')
@@ -146,7 +149,7 @@ const fachbegriffe=new Map([
  ['benotigtkitii',id=>daempferStufe[id]===2]
 ])
 function suchworte(suche){
- return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b4\.([0-8])\b/g,'Version4$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
+ return suche.replace(/\b(spezial|einsatz)\s+8\b/gi,(_,serie)=>serie+'8').replace(/\b4\.(\d)\b/g,'Version4$1').replace(/\b5\.([0-2])\b/g,'Version5$1').replace(/\b3\.([345689])\b/g,'Version3$1').replace(/\b2\.8\b/g,'Version28').replace(/\b(kapitel|nr\.?)\s*(\d{1,2})\b/gi,(_,k,n)=>k+n.padStart(2,'0'))
   .replace(/\b(?:sd(?:[\s-]*lauf)?|(?:schalld(?:ä|ae?)mpfer|integral)[\s-]*lauf)[\s-]*(kurz|universal|lang|schwer)(?:[\s-]*lauf)?\b/gi,'sd$1')
   .replace(/\b(ben(?:ö|oe?)tigt[\s-]*)?kit(?:[\s-]*(ii?|[12])(?!\.\d))?\b/gi,
    (_,pflicht,n='')=>(pflicht?'benotigtkit':'kit')+(n==='1'?'i':n==='2'?'ii':n))

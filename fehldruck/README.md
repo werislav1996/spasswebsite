@@ -18,6 +18,8 @@ Im Hauptmenü steht **Kampagne · SWISSMAN** an erster Stelle. Unter **Sondermis
 
 **Alle Startwaffen** schaltest du mit dem ersten erfolgreichen Missionsabschluss frei. In der [Materialausgabe](WAFFEN.md#materialausgabe-vor-dem-einsatz) kannst du dann für SWISSMAN, Sondereinsätze und die Zweite Schicht aus 142 tragbaren Modellen wählen. Der Fortschritt gilt in diesem Browser.
 
+[**Waffenwerkstatt 4.9 bis 5.2 · Zwölf Umbauvorschläge, acht Sonderproben und 42 Modelle im Gehäusevergleich**](WAFFEN-UPDATE-4.9-5.2.md)
+
 [**Waffenwerkstatt 4.4 bis 4.8 · 21 überarbeitete Gehäuse, neun weitere Umbauten und Vorführungen für alle 142 Modelle**](WAFFEN-UPDATE-4.4-4.8.md)
 
 [**Waffenwerkstatt 4.0 bis 4.3 · Einsatz 8, Gehäuse, Teile und Animationen**](WAFFEN-UPDATE-4.0-4.3.md)

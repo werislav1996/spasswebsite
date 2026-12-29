@@ -21,7 +21,9 @@ const namen={
  mode:'Umschalten',fold:'Einklappen',ping:'Laderahmen springt heraus',cock:'Hahn spannen',lid:'Deckel öffnen',unlatch:'Entriegeln',spin:'Drehung',mag:'Magazin',check:'Prüfen',click:'Rastpunkt',cover:'Deckel',pin:'Stift'
 }
 const sek=t=>t.toFixed(3).replace('.',',')+' s'
-const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':namen[m.art]||'Handgriff')+
+const name=(m,g)=>(m.art==='shot'&&g.id==='bar'?'Schlag':
+ g.id==='steinwaechter'&&m.art==='aufstellen'?'Stativ aufstellen':
+ g.id==='steinwaechter'&&m.art==='abbauen'?'Stativ aufnehmen':namen[m.art]||'Handgriff')+
  (m.rest!=null?' · '+m.rest+'/'+capacity(g):'')+(m.anzahl>1?' × '+m.anzahl:'')+(g.akimbo&&m.hand?' · '+m.hand:'')
 
 // Die Werkstatt ist nur im Hauptmenü offen. Sie verwendet die vorhandene

@@ -1,5 +1,6 @@
 import {aktion142,erfassen142} from './feld142.js'
 import {werte41} from './teile41.js';
+import {weite50} from './teile50.js';
 import {handgriff136,abbruch136,beilEingabe136,chronos136,haken136,einklappen136} from './mechanik136.js';
 import {handgriff138,aufladen138,impuls138} from './technik138.js';
 import {zusatz136,schussbereit136,moerser142,peilziel142} from './spezial136.js';
@@ -311,7 +312,7 @@ export function hauptSpec(w,g=current(w),hand,ladung){
     a={...a,ads:a.ads*1.09,tactical:a.tactical*1.35,empty:a.empty*1.5,
       hint:'Vier Bolzen · die Stützhand spannt nach jedem Schuss. R wechselt die Kassette.'};
   }
-  const gross=['long','extra','pack','coupled','stick','curve'].includes(g.magazine),leicht=g.magazine==='light'||g.id==='rotation'&&!usasTrommel(g.magazine);
+  const gross=['long','extra','pack','clearPair','coupled','stick','curve'].includes(g.magazine),leicht=g.magazine==='light'||g.id==='rotation'&&!usasTrommel(g.magazine);
   if(istTrommel(g.magazine)){
     const kurz=['compact','eagle','pistol','g18','b93','shield'].includes(g.id),mp=['mp','mp5','uzi','mp7','mp9','fmg9'].includes(g.id);
     const zusatz=g.magazine==='twin'?.085:g.magazine==='compactDrum'?-.052:g.magazine==='beltDrum'?-.04:0;
@@ -339,6 +340,7 @@ export function hauptSpec(w,g=current(w),hand,ladung){
       kick:a.kick*(lauf?.kick??1)*(bremse?.81:1)*(schlitten.kick??1),spread:a.spread*(schlitten.spread??1),
       rate:a.rate*(schlitten.rate??1),tactical:a.tactical*(schlitten.reload??1),empty:a.empty*(schlitten.reload??1)};
   }
+  if(g.id==='gletscher')a={...a,range:weite50(g)};
   return capacity(g,variant)===a.cap?a:{...a,cap:capacity(g,variant)};
 }
 export function kontaktDauer(g,alt=g.alt){
@@ -1482,6 +1484,8 @@ function shoot(s,g,time,emit,hand='R',marke){
   // Garben zusammen auf die Reise, mit je einem eigenen Startpunkt.
   const links=id==='double'&&paired?muzzle(s,hand,false,1):null;
   if(id==='double')teile.lauf=g.mag===1?1:0;
+  // Vor dem Verbrauch festhalten, auch wenn zwei Impulse in dasselbe Bild fallen.
+  if(id==='metalstorm')teile.lauf=(capacity(g)-g.mag)%4;
   if(salve)teile.lauf=salve.length===2?2:salve[0].lauf;
   if(id==='judge')teile.kammer128=hand==='L'?g.chamberLeft128:g.chamber128;
   if(schrot)g.schrot=0;

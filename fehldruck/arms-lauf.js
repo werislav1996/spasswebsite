@@ -1,4 +1,5 @@
 import {doppel128} from './arms-128-daten.js'
+import {laenge50} from './teile50.js'
 import {sdProfile,sdLauf} from './werkstatt-sd.js';
 // Modell, Schraubgewinde und Effekte verwenden dieselbe Achse in Millimetern.
 // Der Serienlauf ist Teil des Originalmodells. Nur seine freiliegenden
@@ -176,7 +177,7 @@ export function laufBau(a){
  if(!laufMass[id])return;
  if(a.lauf)a.lauf.name='Laufgruppe';
  a.laeufe={};
- if(id==='double'||id==='luchs')return;
+ if(id==='double'||id==='luchs'||id==='gletscher'||id==='alpenblick')return;
  for(const k of laeufe(id)){
   const delta=laufDelta({id,barrel:k});
   if(delta<=0||k==='sleeve'||sdLauf(k))continue;
@@ -271,11 +272,32 @@ function sdBild(a,g,install){
  if(a.sdTeile)for(const [key,p] of Object.entries(a.sdTeile))p.visible=key===k
 }
 
+// Die vier Impulsrohre samt Rücklauf liegen auf demselben verkürzbaren
+// Träger. Bei den Objektiven werden nur die Tuben gestreckt. Linsen und
+// Korn behalten ihre Tiefe. Eine Düse verlängert allein den Austritt.
+function rohr50(a,g,d){
+ const {id,neu:f,lauf:l}=a
+ const start=id==='metalstorm'?344:id==='gletscher'?316:-21
+ const delta=id==='gletscher'?d-laenge50(g.zubehoer):d
+ l.scale.z=1+delta/(a.front-start)
+ l.position.z=(l.scale.z-1)*start
+ for(const p of [a.korn,f.fassung50])if(p){
+  p.scale.z=1/l.scale.z
+  p.position.z=(-delta-l.position.z)/l.scale.z
+ }
+ if(f.mund142)f.mund142.position.z=-a.front-d
+ if(f.fassung50){
+  f.fern50.visible=g.barrel==='long'
+  f.kurz50.visible=g.barrel==='short'
+ }
+}
 export function laufBild(a,g,variant,install,aktion,ramp){
  const d=laufDelta(g,variant),kurz=Math.min(d,0),basis=a.front+d;
  const gewinde=basis+festerVorsprung(variant),front=gewinde+aufsatzLaenge(g,variant);
  if(a.lauf){
-  if(a.id==='double'){
+  if(a.neu?.serie142&&a.id!=='steinwaechter'){
+   rohr50(a,g,d);
+  }else if(a.id==='double'){
    // Rohre und Schiene skalieren um das Gelenk, der Holzschaft folgt separat.
    a.lauf.scale.z=1+d/446;
    a.korn.position.z=-d;
@@ -299,7 +321,7 @@ export function laufBild(a,g,variant,install,aktion,ramp){
  if(a.neu){
   // Bei Schlittenpistolen steht nur der lange Lauf über die Front.
   // Das Korn bleibt mit dem Schlitten verbunden und fährt mit ihm zurück.
-  if(a.korn)a.korn.position.z=a.korn.parent===a.slide?0:-Math.max(0,d);
+  if(a.korn&&(!a.neu.serie142||a.id==='steinwaechter'))a.korn.position.z=a.korn.parent===a.slide?0:-Math.max(0,d);
   if(a.id==='billard'&&a.korn){
    // Die Laufgruppe kann beim Kurzblock stark verkürzt werden.
    // Die Abmessungen des Korns und sein Mündungsabstand bleiben gleich.

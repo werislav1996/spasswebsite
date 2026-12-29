@@ -8,6 +8,7 @@ import {modelle} from '../werkstatt-suche.js'
 import {neu136} from '../arsenal136.js'
 import {neu138} from '../arsenal138.js'
 import {neu142} from '../arsenal142.js'
+import {konturen52} from '../werkstatt-52.js'
 import {rahmen46} from '../werkstatt-46.js'
 import {neu128} from '../arsenal128.js'
 import {umbau35} from '../werkstatt-formen35.js'
@@ -34,7 +35,7 @@ for(const id of auswahl){
   rig.camera.updateMatrixWorld()
   return a
  }
- const neu=neu128.includes(id)||neu136.includes(id)||neu138.includes(id)||neu142.includes(id)
+ const neu=neu128.includes(id)||neu136.includes(id)||neu138.includes(id)||neu142.includes(id)||konturen52.includes(id)
  const schalen45=Object.keys(formen45).filter(key=>formen45[key][id])
  const rahmen=neu?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id],...schalen45,...Object.keys(rahmen46[id]??{})].filter(Boolean)
  for(const gehaeuse of rahmen){

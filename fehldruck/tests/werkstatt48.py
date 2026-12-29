@@ -65,11 +65,32 @@ def pruefen(browser, url, mobil):
         else:
             p.set_viewport_size(dict(width=1280, height=840))
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
-                             ('4.8', 142), ('', 142)]:
+                             ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
+                             ('Sonderprobe Drucknadel', 1), ('', 142)]:
             p.fill('#benchSearch', wort)
             treffer = p.locator('#benchGun option').count()
             assert treffer == anzahl, (wort, treffer, fehler)
         print(geraet, 'Suche OK', flush=True)
+        for id, teil, wert, klassik, modern in [
+                ('steinwaechter', 'magazine', 'beltDrum', 'Gurt', 'Stativ'),
+                ('gletscher', 'zubehoer', 'spalt50', 'Tank', 'Drucknadel'),
+                ('metalstorm', 'barrel', 'short', 'Kassette', 'Sechsersalve'),
+                ('alpenblick', 'magazine', 'long', 'Kartensatz', 'scharfstellen')]:
+            p.select_option('#benchGun', id)
+            for form, titel in [('klassik112', klassik), ('modern112', modern)]:
+                p.select_option('#benchParts [data-part=gehaeuse]', form)
+                feld = f'#benchParts [data-part={teil}]'
+                p.select_option(feld, wert)
+                assert titel in p.text_content('#benchProben'), (id, form, p.input_value('#benchParts [data-part=gehaeuse]'), p.text_content('#benchProben'), fehler)
+                klick('#benchProben button:first-child')
+                assert p.is_visible('#benchTransport'), (id, form, fehler)
+                p.locator('#benchTime').press('Home')
+                klick('#benchNachher')
+                assert float(p.input_value('#benchTime')) > 0
+                assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1'), id
+                klick('#benchClips [data-clip=model]')
+                assert p.input_value(feld) == wert, (id, form)
+            print(geraet, id, klassik, modern, 'OK', flush=True)
         for id in ['mp5', 'murmeltier', 'gotthard']:
             p.select_option('#benchGun', id)
             klick('#benchFrei')

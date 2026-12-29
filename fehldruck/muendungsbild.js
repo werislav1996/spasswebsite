@@ -20,7 +20,11 @@ export function flugbild(q,kopf,mund,origin=q.origin){
 }
 
 // Der gemeinsame Anker enthält die Zugaben von Lauf und Aufsatz bereits.
-export function laufspitze(a){
+export function laufspitze(a,lauf){
+ // Rohr und Düse können sich unabhängig vom Blitz bewegen. Den Ursprung
+ // des jeweiligen Bauteils inklusive seiner übergeordneten Laufgruppe lesen.
+ const anker=a.id==='metalstorm'?a.neu.lauefe[lauf]?.p:a.neu?.mund142
+ if(anker)return a.body.worldToLocal(anker.getWorldPosition(a.flash.position.clone()))
  const p=a.flash.position.clone()
  p.z+=4
  if(a.id==='corner')return a.body.worldToLocal(a.flash.parent.localToWorld(p))

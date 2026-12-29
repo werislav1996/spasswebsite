@@ -833,7 +833,7 @@ export function createFX(scene,flugmodelle){
         return
       }
       const spur=e.load==='tracer',hot=e.load==='dragon'||e.load==='fire'||spur
-      trace(e.start,e.end,spur?0xff4029:hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier,lauf:e.lauf,fromChamber:e.fromChamber,alt:e.alt}:null)
+      trace(e.start,e.end,spur?0xff4029:hot?0xff9b30:e.id==='nail'?steelColor:white,hot?.031:.016,hot?.135:.075,e.stand142?{stand142:true}:e.hand?{origin:e.start,hand:e.hand,item:e.id,carrier:e.carrier,lauf:e.lauf,fromChamber:e.fromChamber,alt:e.alt}:null)
       return
     }
     if(e.type==='hostile'){
@@ -1636,9 +1636,10 @@ export function createFX(scene,flugmodelle){
         if(h>.02)put(spots,a.x,a.y-h*.5,a.z,size*f*.54,h,1,ton,0,a.ry,0,a.roll>0?30:31)
       }
     }
+    const geschuetz=turm142(s)
     for(const a of traces)if(a.life>0){
       if(a.schuss){
-        a.a=austritt?.(a.schuss,a.schuss.item==='tkb059'?a.schuss.lauf:false)||a.a;
+        a.a=(a.schuss.stand142?geschuetz:austritt?.(a.schuss,a.schuss.item==='tkb059'?a.schuss.lauf:false))||a.a;
         a.schuss=null;
       }
       line(a.a,a.b,a.w*clamp(a.life/a.full),a.c);a.life-=dt;
@@ -1656,8 +1657,7 @@ export function createFX(scene,flugmodelle){
     bolzen.ende();
     flug136?.update(s,line,austritt,leuchtmarke)
     welt138(s,{line,put,bits,glows,blob})
-    turm142(s)
-    const feld={line,put,bits,glows,blob}
+    const feld={line,put,bits,glows,blob,austritt,geschuetz}
     welt142(s,feld)
     ablageBild142(s,feld)
     if(s.schwer142)weltSchwer142(s,feld)

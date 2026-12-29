@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 4.9 bis 5.2 · Umbauten und Sonderproben der vier Feldgeräte](WAFFEN-UPDATE-4.9-5.2.md)
+
 [Doppelspiel und Waffenwerkstatt 3.8 und 3.9](WAFFEN-UPDATE-3.8-3.9.md)
 
 [Best of 12 und neue Fundorte](ARSENAL112.md) · [Alle 37 Neuzugänge, Fundorte und Akimbo-Steuerung](ARSENAL100.md) · [Neue Filme und Trefferbilder](previews/arsenal/index.html) · [16 neue Fundorte](UPDATE-4.md) · [Bisherige 47 Modelle und Bedienung](ARSENAL47.md) · [Bisherige Fundorte](ARSENAL.md) · [Messwerte aller Modelle](STREUUNG.md)
@@ -21,10 +23,10 @@ Im Archiv führt der Filter **Feldausrüstung** zu vier Modellen mit je sechs Vo
 
 | Modell | Fundort in SWISSMAN | Bedienung und Ausrüstung |
 | --- | --- | --- |
-| 139 · Steinwächter | Kapitel 7, Bauhof | Als MG tragen oder mit T aufstellen. B öffnet die Turmkamera. Weitsensor und verstärktes Stativ ergänzen die Gurtkästen mit 50, 80 oder 120 Patronen. |
-| 140 · Gletscher | Kapitel 2, Motorenprüfung | Feuer halten und Schaum verteilen. Die Fächerdüse verbreitert den Strahl auf 1,6 m. Die Druckstufe erhöht die Reichweite auf 23 m. |
-| 141 · Metal Storm | Kapitel 12, Kulissenbau | B wählt einen, drei oder sechs Schüsse pro Auslösung. Impulsgeber und Kühlung verkürzen Schussabstände und Salvenpause. |
-| 142 · Alpenblick | Kapitel 8, Werkstattfenster | Unter freiem Himmel ein Ziel ab 7 m Entfernung erfassen. Feuer bis zur Bestätigung halten und loslassen. B verlässt das Livebild. Drei Einsätze je Kartensatz. |
+| 139 · Steinwächter | Kapitel 7, Bauhof | Als MG tragen oder mit T aufstellen. B öffnet die Turmkamera. Zur Wahl stehen Gurtkästen mit 50, 80 oder 120 Patronen und die 100er-Gurttrommel. Das aufgestellte Geschütz behält die montierten Teile. |
+| 140 · Gletscher | Kapitel 2, Motorenprüfung | Feuer halten und Schaum verteilen. Düsen für 0,85 bis 1,95 m breite Schichten. Mit Serienrohr und Runddüse erhöht die Druckstufe die Reichweite von 18 auf 23 m. Doppeltanks fassen 90 Einheiten. |
+| 141 · Metal Storm | Kapitel 12, Kulissenbau | B wählt einen, drei oder sechs Schüsse pro Auslösung. Impulsgeber und Kühlung verkürzen Schussabstände und Salvenpause. Die grösste Kassette fasst 48 Schuss. |
+| 142 · Alpenblick | Kapitel 8, Werkstattfenster | Unter freiem Himmel ein Ziel ab 7 m Entfernung erfassen. Feuer bis zur Bestätigung halten und loslassen. B verlässt das Livebild. Je nach Kartensatz zwei, drei oder fünf Einsätze. |
 
 Unter **Üben → Pause → Schwere Waffen** liegt die 160 m lange Bahn. Zwei Panzer und zwei Helikopter bewegen sich quer zur Schussrichtung. Zielschilder reichen von 25 bis 150 m. Die Holz- und Betonwände an der Feuerlinie lassen sich Stück für Stück zerstören. Links und rechts stehen ausserdem zwei begehbare Übungshäuser mit offenen Türen und Fenstern. Wenn zwei tragende Wände ausfallen, stürzt das Dach ein. Die Anzeige meldet Entfernung, Treffer und verbleibende Haltbarkeit. Ersatzfahrzeuge erscheinen nach sechs Sekunden. Die Wände kehren frühestens nach 14 Sekunden zurück, sobald Martin Abstand hält. Über die Pause kommst du zur Werkstatt oder zurück in die anderen Übungsarten.
 

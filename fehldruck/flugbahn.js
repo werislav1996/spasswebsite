@@ -305,7 +305,7 @@ export function salve(s,a,vectors,guard){
  if(a.id==='gotthard')q.energie138=a.energie138??0
  if(reihe)q.reihe=reihe
  if(a.id==='cop357')q.fromChamber=a.fromChamber
- if(!guard&&['nitro','snake','af2011'].includes(a.id))q.lauf=a.lauf
+ if(!guard&&['nitro','snake','af2011','metalstorm'].includes(a.id))q.lauf=a.lauf
  if(a.id==='double'&&!guard){
   if(a.lauf!=null)q.lauf=a.lauf
   if(a.zweiterUrsprung)q.zweiterUrsprung=position(a.zweiterUrsprung)
@@ -356,6 +356,8 @@ function validSalvo(s,q){
  // Historische Flüge ohne Laufnummer behalten ihren gemeinsamen Ursprung.
  if(['nitro','af2011','snake'].includes(id)){
   if(guard||![0,1].includes(q.lauf)||q.zweiterUrsprung!==undefined)return false
+ }else if(id==='metalstorm'&&q.lauf!==undefined){
+  if(guard||![0,1,2,3].includes(q.lauf)||q.zweiterUrsprung!==undefined)return false
  }else if(q.lauf!==undefined||q.zweiterUrsprung!==undefined){
   if(guard||id!=='double'||![0,1].includes(q.lauf)||q.alt!==(q.zweiterUrsprung!==undefined))return false
   if(q.alt){

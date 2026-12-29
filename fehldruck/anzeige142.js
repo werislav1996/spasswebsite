@@ -2,33 +2,49 @@ import {add,clamp,dist,eyes,len,vec} from './space.js'
 import {dauer142,kamera142,strahlpaar142,hoch} from './feld142.js'
 import {karte} from './swiss-karte.js'
 import {holzBild142} from './trennwand142.js'
+import {aufsetzen142} from './arms.js'
+import {config} from './ausruestung.js'
 import {feldgeschuetz142} from './arms-142.js'
 const mint='#7dffdc',ocker='#ffba68'
 export function stellung142(root){
- let ding
+ let ding,teile,stand,gurt
  return function(s){
   const d=s?.turm142
-  if(!d||d.fern){if(ding)ding.visible=false;return}
+  const g=d&&!d.fern&&s.w.slots.find(a=>a?.id==='steinwaechter'&&a.stand142)
+  if(!g){if(ding)ding.visible=false;return}
   if(!ding){ding=feldgeschuetz142();root.add(ding)}
+  if(!teile||teile.some(k=>stand[k]!==g[k])){
+   teile=Object.keys(config(g))
+   stand=Object.fromEntries(teile.map(k=>[k,g[k]]))
+   gurt=aufsetzen142(ding,g)
+  }
+  gurt(g.mag)
   ding.visible=true
   ding.position.copy(d)
   ding.turm.rotation.y=-d.yaw
   ding.rohr.rotation.x=d.hp?d.pitch:-.91
   ding.rohr.position.z=.027*clamp(1-(s.t-d.schuss)/.083)
-  ding.scale.y=s.w.aufbau142?clamp((s.t-s.w.aufbau142.start)/.64,.16,1):1
+  // Nur das Teleskop fährt aus. Gehäuse und Optik bleiben masshaltig.
+  const u=s.w.aufbau142?clamp((s.t-s.w.aufbau142.start)/.64):1
+  const hub=.174*(1-u*u*(3-2*u))
+  ding.hub.position.y=-1000*hub
+  ding.turm.position.y=.83-hub
+  ding.waffe.visible=u>=.48
+  if(d.hp&&d.schuss>=0&&s.t-d.schuss<.135)
+   return ding.mund.getWorldPosition(ding.position.clone())
  }
 }
-export function welt142(s,{line,put,bits,glows,blob}){
+export function welt142(s,{line,put,bits,glows,blob,austritt,geschuetz}){
  if(s.sw)holzBild142(s,karte(s.op),{put,bits})
  const t=s.t,q=s.anflug142,d=s.turm142,paar=strahlpaar142(s)
  if(paar)line(...paar,.014,t<s.laserpaar142.ab?0xd79a29:0xff2525)
- if(d?.hp&&d.schuss>=0&&t-d.schuss<.053){
-  const a=add(hoch(d,.927),vec(d.yaw,d.pitch),.78)
-  put(glows,a.x,a.y,a.z,.22,.18,.2,0xffd580)
- }
+ if(geschuetz&&t-d.schuss<.053)
+  put(glows,geschuetz.x,geschuetz.y,geschuetz.z,.22,.18,.2,0xffd580)
  const ziel=s.w?.punkt142
  if(ziel&&s.w.laser142!=null){
-  line(add(eyes(s.p),vec(s.p.yaw+.36,s.p.pitch-.37),.44),ziel,.012,0xff313c)
+  const origin=add(eyes(s.p),vec(s.p.yaw,s.p.pitch),.44)
+  const quelle=austritt?.({item:'alpenblick',origin,markierung142:true})
+  if(quelle)line(quelle,ziel,.012,0xff313c)
   put(glows,ziel.x,ziel.y,ziel.z,.18,.18,.18,0xff2b1d)
  }
  if(q&&!q.live){
@@ -45,9 +61,13 @@ export function welt142(s,{line,put,bits,glows,blob}){
   }
  }
  const f=s.strahl142
- if(f?.bis>t)for(let i=0;i<17;i++){
-  const u=(i+(t*17%1))/17,v=add(f.von,add(f.nach,f.von,-1),u),r=.054+.13*u
-  put(blob,v.x+.06*u*Math.cos(9*i),v.y+.11*u*Math.sin(5*i),v.z,r,r,r,0xf4f2cc)
+ if(f?.bis>t){
+  const von=austritt?.({item:'gletscher',origin:f.von})||f.von,weg=add(f.nach,von,-1)
+  line(von,add(von,weg,Math.min(1,.9/(len(von,f.nach)||1))),.038,0xf4f2cc)
+  for(let i=0;i<17;i++){
+   const u=i?(i-1+t*17%1)/16:0,v=add(von,weg,u),r=.054+.13*u
+   put(blob,v.x+.06*u*Math.cos(9*i),v.y+.11*u*Math.sin(5*i),v.z,r,r,r,0xf4f2cc)
+  }
  }
  for(const e of s.enemies||[])if(e.schaumBis142>t&&e.hp>0){
   for(let j=0;j<8;j++)put(blob,e.x+.13*Math.cos(j*6),e.y+.16+.124*j,e.z+.1*Math.sin(j*3),.65,.44,.63,0xeee7c6)

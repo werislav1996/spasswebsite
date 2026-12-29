@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {probe,hand,lokal,rig} from './animationsprobe.mjs'
 import {modelle} from '../werkstatt-suche.js'
+import {supplies} from '../weapons.js'
 import {neu142} from '../arsenal142.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 const {feldgeschuetz142}=await import('../arms-142.js')
@@ -45,7 +46,17 @@ for(const id of neu142){
   const p=probe(id,60,k===null?{}:entwurf(id,null,k).config)
   p.w.aim=1;bild(p)
   if(p.g.optic==='iron')achse(p)
-  p.w.aim=0;p.fill(0);p.step({reload:true})
+  p.w.aim=0;p.fill(0)
+  if(id==='alpenblick'&&p.cap===5){
+   // Die Serienreserve reicht nur für drei Karten. Erst Teilfüllung
+   // prüfen, dann mit Nachschub auch den vollen Fünfersatz laden.
+   p.step({reload:true})
+   p.phase(p.w.reload,1.01);bild(p)
+   assert.equal(p.g.mag,3)
+   assert.equal(p.g.reserve,0)
+   p.fill(0);supplies(p.w,true)
+  }
+  p.step({reload:true})
   const r=p.w.reload
   assert(r,id+' Ladung')
   for(const u of [.09,.25,.32,.42,.48,.61,.67,.69,.75,.88,1.01]){p.phase(r,u);bild(p)}

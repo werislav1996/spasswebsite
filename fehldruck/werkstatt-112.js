@@ -3,21 +3,21 @@
 const entwurf=(name,text,teile,load)=>({name,text,teile:{grip:'struktur',...teile},...(load?{load}:{})})
 const formen={
  steinwaechter:[
-  entwurf('Feldwache','Kurzer Gurt und breite Grifffläche.',{grip:'wide',magazine:'light'}),
-  entwurf('Vorfeld','Weitsensor, Rotpunkt und vertikale Stütze.',{grip:'rubber',optic:'dot',support:'vertical',zubehoer:'sensor'},'tracer'),
+  entwurf('Feldwache','Kurzlauf und kleiner Gurtkasten ohne Schulterstütze.',{grip:'wide',magazine:'light',schaft:'none',barrel:'short'}),
+  entwurf('Vorfeld','Gurttrommel, Skelettschaft und Weitsensor für die Stativwache.',{grip:'rubber',optic:'dot',support:'vertical',zubehoer:'sensor',magazine:'beltDrum',schaft:'skeleton'},'tracer'),
   entwurf('Passsperre','Langer Lauf und verstärktes Stativ mit Prismenoptik.',{grip:'contour',barrel:'long',optic:'prism',beschlag:'stand',laser:'on',magazine:'long'},'hard')],
  gletscher:[
-  entwurf('Rettungsdienst','Kurzer Tank und rutschfester Griff.',{grip:'wet',magazine:'light'}),
-  entwurf('Werkfeuerwehr','Mehr Reichweite mit der Druckstufe.',{grip:'contour',optic:'dot',beschlag:'druck',laser:'light'}),
-  entwurf('Schneefächer','Fächerdüse und grosser Tank mit Zusatzgriff.',{grip:'tape',optic:'reflex',zubehoer:'duese',magazine:'long',support:'vertical',laser:'on'})],
+  entwurf('Rettungsdienst','Kurzes Sprührohr mit Bündeldüse und durchsichtigem Einzeltank.',{grip:'wet',magazine:'clear',barrel:'short',zubehoer:'punkt50'}),
+  entwurf('Werkfeuerwehr','Druckstufe, langes Sprührohr und Schlitzdüse am durchsichtigen Doppeltank.',{grip:'contour',optic:'dot',beschlag:'druck',laser:'light',barrel:'long',zubehoer:'spalt50',magazine:'clearPair'}),
+  entwurf('Schneefächer','Fächerdüse und geschlossener Doppeltank mit Zusatzgriff.',{grip:'tape',optic:'reflex',zubehoer:'duese',magazine:'pack',support:'vertical',laser:'on'})],
  metalstorm:[
-  entwurf('Viererkammer','Kurze Kassette mit sechzehn Schuss.',{grip:'rubber',magazine:'light'}),
-  entwurf('Pulsfolge','Skelettschaft, Rotpunkt und Impulsgeber.',{grip:'target',optic:'dot',schaft:'skeleton',zubehoer:'takt'},'tracer'),
-  entwurf('Feuerfront','Gekühlte Zündeinheit mit Brandgeschossen.',{grip:'tape',optic:'holo',beschlag:'kuehler',magazine:'long',laser:'on'},'fire')],
+  entwurf('Viererkammer','Kurzer Rohrblock und Stummelschaft mit durchsichtiger Kassette.',{grip:'rubber',barrel:'short',schaft:'stumpf',magazine:'clear'}),
+  entwurf('Pulsfolge','Schubschaft und Impulsgeber mit 48er-Kassette.',{grip:'target',optic:'dot',schaft:'telescopic',zubehoer:'takt',magazine:'extra'},'tracer'),
+  entwurf('Feuerfront','Schaftloses Gehäuse mit gekühlter Zündeinheit und Brandgeschossen.',{grip:'tape',optic:'holo',beschlag:'kuehler',magazine:'long',laser:'on',schaft:'none'},'fire')],
  alpenblick:[
-  entwurf('Aussichtskanzel','Einfacher Handgriff mit vierfacher Vergrösserung.',{grip:'rubber'}),
-  entwurf('Bergspäher','Achtfache Vergrösserung mit schneller Zielerfassung.',{grip:'contour',optic:'scope',zoom:1,zubehoer:'ziel'}),
-  entwurf('Fernsicht','Kontrastfilter mit Wärmebild und Leuchte.',{grip:'wet',optic:'thermal',beschlag:'filter',laser:'light'})],
+  entwurf('Aussichtskanzel','Kurze Objektive, steiler Griff und Kartensatz für zwei Einsätze.',{grip:'steep',barrel:'short',magazine:'light'}),
+  entwurf('Bergspäher','Lange Objektive mit achtfacher Vergrösserung, Zielhilfe und fünf Karten.',{grip:'target',optic:'scope',zoom:1,zubehoer:'ziel',barrel:'long',magazine:'long'}),
+  entwurf('Fernsicht','Offener Griff, Kontrastfilter, Wärmebild und Leuchte.',{grip:'skeleton',optic:'thermal',beschlag:'filter',laser:'light'})],
  murmeltier:[
   entwurf('Talwache','Griffiges Handgerät mit offener Visierung und MG-Modul.',{grip:'wet'}),
   entwurf('Nachtfahrt','Rumpfpanzerung, Rotpunkt und ein EMP-Störmodul.',{grip:'contour',optic:'dot',zubehoer:'panzer',laser:'light'},'emp'),

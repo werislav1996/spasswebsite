@@ -1,3 +1,4 @@
+import {speicher50} from './teile50.js'
 import {objektiv52} from './spritzer52.js'
 import {seiten128,kammern128} from './mechanik128.js'
 import {anzeige142} from './anzeige142.js'
@@ -567,7 +568,7 @@ export function createHUD(camera,audio,images,pages,photo,papers){
    if(u>.18&&u<.83){
     const cap=weaponSpec(s.w,gun).cap
     const count=gun.id==='lemat'?gun.mag+' / '+cap+' · Schrot '+gun.schrot:gun.akimbo?gun.left+' | '+gun.mag:gun.mag+' / '+cap
-    const stamp=mastered(book,gun.id),title=gun.id==='bar'?GUNS.bar.name.toUpperCase():(istTrommel(gun.magazine)?trommelName(gun.id,gun.magazine).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='compound'?'PFEIL':gun.id==='saw'?'TANK':['throwing','blade'].includes(gun.id)?'KLINGE':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':['revolver','sechser','lemat'].includes(gun.id)?'TROMMEL':gun.id==='cop357'?'KAMMERN':gun.id==='neostead'?'RÖHREN':cap===1?'KAMMER':'MAGAZIN')+'  '+count
+    const stamp=mastered(book,gun.id),title=gun.id==='bar'?GUNS.bar.name.toUpperCase():(speicher50[gun.id]?speicher50[gun.id][gun.magazine].toUpperCase():istTrommel(gun.magazine)?trommelName(gun.id,gun.magazine).toUpperCase():gun.id==='quad'?'ROHRE':gun.id==='gatling'?'GURTKASTEN':gun.id==='compound'?'PFEIL':gun.id==='saw'?'TANK':['throwing','blade'].includes(gun.id)?'KLINGE':gun.id==='bow'?'BOLZEN':gun.id==='flamer'?'TANK':['revolver','sechser','lemat'].includes(gun.id)?'TROMMEL':gun.id==='cop357'?'KAMMERN':gun.id==='neostead'?'RÖHREN':cap===1?'KAMMER':'MAGAZIN')+'  '+count
     text((stamp?'★  ':'')+title,mid,h*.272,Math.min(24,w*.046),stamp?'#ffdc7e':mint)
     // Das Patronenfenster bildet beide Magazine und jede einzelne Gurtposition ab.
     if(gun.id!=='bar'){

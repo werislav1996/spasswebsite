@@ -1093,6 +1093,20 @@ function sichtbareKopie(objekt){
   for(const kind of objekt.children)if(kind.visible)kopie.add(sichtbareKopie(kind));
   return kopie;
 }
+function ladebild(node,src,n){
+  if(!ladestaende.has(src))ladestaende.set(src,new Map());
+  const merker=ladestaende.get(src);
+  if(!merker.has(n)){
+    // Für jeden Füllstand nur den sichtbaren Indexbereich merken.
+    // Positionen, Farben und Indizes bleiben im selben GPU-Puffer.
+    const stand=new T.BufferGeometry();
+    stand.setIndex(src.index);
+    for(const [name,data] of Object.entries(src.attributes))stand.setAttribute(name,data);
+    stand.setDrawRange(0,n);
+    merker.set(n,stand);
+  }
+  for(const mesh of node.children)if(mesh.geometry)mesh.geometry=merker.get(n);
+}
 export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   const pair=id==='dual'||!!(exemplar?.akimbo??mods.config?.akimbo??mods.akimbo);
   if(id==='dual')id='pistol';
@@ -1115,24 +1129,14 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
     if(a.side<0&&!pair)continue;
     mount(rig,{w,t:9,p:{}},a,view);
     const copy=sichtbareKopie(a.body);
+    if(id==='steinwaechter')base.userData.mund=laufspitze(a).toArray();
     copy.rotation.set(0,0,0);copy.position.set(0,0,0);
     // Die Anzahl sichtbarer Patronen gehört diesem Exemplar. Identische
     // Waffen im selben Raum dürfen ihre Zeichenspannen nicht überschreiben.
     copy.traverse(node=>{
       if(node.userData.indices&&node.children.length){
         const src=node.children[0].geometry,n=src.drawRange.count;
-        if(!ladestaende.has(src))ladestaende.set(src,new Map());
-        const merker=ladestaende.get(src);
-        if(!merker.has(n)){
-          // Für jeden Füllstand nur den sichtbaren Indexbereich merken.
-          // Positionen, Farben und Indizes bleiben im selben GPU-Puffer.
-          const stand=new T.BufferGeometry();
-          stand.setIndex(src.index);
-          for(const [name,data] of Object.entries(src.attributes))stand.setAttribute(name,data);
-          stand.setDrawRange(0,n);
-          merker.set(n,stand);
-        }
-        for(const mesh of node.children)if(mesh.geometry)mesh.geometry=merker.get(n);
+        ladebild(node,src,n);
       }
     });
     if(pair)copy.position.set(37*a.side,68*a.side,-65*a.side);
@@ -1145,6 +1149,30 @@ export function benchModel(id,mods={},alt=false,cased=false,exemplar=null){
   }
   if(cased){base.scale.setScalar(.001);base.rotation.z=-PI/2;}
   return base;
+}
+// Ein einziges Modell je Aufbau. Die sichtbare Gurtlänge folgt den
+// Schüssen, ohne ein zweites Exemplar im Archiv oder in der Hand zu kürzen.
+export function aufsetzen142(ding,g){
+  const kapazitaet=capacity(g);
+  const bild=benchModel(g.id,{},false,false,{...g,stand142:false,mag:kapazitaet});
+  const kopf=bild.getObjectByName('Stativkopf');
+  for(const kind of kopf.children)if(kind.name.startsWith('Stativbein'))kind.visible=false;
+  ding.waffe.clear().add(bild);
+  ding.mund=group(bild,...bild.userData.mund);
+  ding.mund.name='Geschützmündung';
+  const gurt=bild.getObjectByName('Sichtpatronen'),oben=bild.getObjectByName('Zubringerpatrone');
+  const zufuhr=bild.getObjectByName('Gurtzuführung');
+  const glieder=zufuhr.children.filter(k=>k.name.startsWith('Gurtglied '));
+  const src=gurt.children[0].geometry;
+  let rest;
+  return n=>{
+    if(rest===n)return;
+    rest=n;
+    const felder=gurt.userData.felder,zahl=felder&&n?Math.max(1,Math.floor(felder*n/kapazitaet)):n;
+    ladebild(gurt,src,zahl*gurt.userData.indices);
+    gurt.visible=oben.visible=n>0;
+    glieder.forEach((o,j)=>{o.visible=j<n;});
+  };
 }
 export function createArms({vorladen=true}={}){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,16/9,4,6000),root=group(scene);
@@ -1392,7 +1420,8 @@ export function createArms({vorladen=true}={}){
     if((q.carrier||q.item)!==g.id||!q.origin)return null;
     const a=rig.guns[g.id][q.hand==='L'?1:0];
     if(!a?.body.visible)return null;
-    const p=laufspitze(a);
+    const p=g.id==='alpenblick'&&q.markierung142?
+      a.body.worldToLocal(a.neu.laser142.getWorldPosition(V())):laufspitze(a,q.lauf);
     if(doppel128[g.id]&&q.lauf!=null)p.x=(q.lauf===0?-1:1)*doppel128[g.id];
     if(g.id==='double'){
       const paar=posed.w.pulses.at(-1);
@@ -1456,7 +1485,8 @@ export function createArms({vorladen=true}={}){
     // Auch ein eingehakter oder zurücklaufender Greifer braucht den
     // projizierten Anfang der Leine nach dem Ende des Schussimpulses.
     const seil=g.id==='gaemse'&&(w.seil136||w.einholen136);
-    if(w.outgoing||!auswerfen&&!jet&&!seil&&!(s.t-w.pulses.at(-1)?.time<.22))return null;
+    const strahl=g.id==='alpenblick'&&w.laser142!=null&&w.punkt142||g.id==='gletscher'&&s.strahl142?.bis>s.t;
+    if(w.outgoing||!auswerfen&&!jet&&!seil&&!strahl&&!(s.t-w.pulses.at(-1)?.time<.22))return null;
     poseHands(renderer,s,dt,options);posed=s;welt=worldCamera;
     camera.updateMatrixWorld();
     if(!jet)return null;

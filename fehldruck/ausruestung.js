@@ -1,6 +1,7 @@
 import {aufnahmen41,stiele41} from './teile41.js'
 import {belegung128,sorten128} from './arsenal128.js'
 import {teile33,faecher33,passt33,einzeln33,lupe33,hinweis33} from './werkstatt-zubehoer.js'
+import {duesen50,rohre50,speicher50} from './teile50.js'
 import {daempferStufe,kitSperre} from './werkstatt-33.js'
 import {sdLauf,sdText,sdHinweis} from './werkstatt-sd.js'
 import {arbeitslicht,ids29h} from './werkstatt-29fgh.js'
@@ -509,11 +510,11 @@ export function groups(g,variant=g.variant??null){
   add('detail',label,options.map(o=>({...o})))
  }
  if(aufnahmen[id])beschlag('vorderschaft','Vorderschaft',['standard',...aufnahmen[id][5]],vorderteile)
- beschlag('barrel',id==='luchs'?'Wurfarme':'Lauf',laeufe(id,variant),id==='luchs'?{
+ beschlag('barrel',rohre50[id]?.[0]??(id==='luchs'?'Wurfarme':'Lauf'),laeufe(id,variant),id==='luchs'?{
   short:['Leicht','Kompakt und schnell im Anschlag, geringere Reichweite.'],
   standard:['Standard','Ausgewogene Sehnenspannung.'],
   heavy:['Verstärkt','Ruhiger beim Schuss, etwas langsamer im Anschlag.']
- }:laufText)
+ }:rohre50[id]?.[1]??laufText)
  const lauf=list.find(r=>r.key==='barrel')
  if(lauf)for(const teil of lauf.options)if(sdLauf(teil.value)){
   if(g.muzzle&&g.muzzle!=='standard')teil.hint+=' Ersetzt '+muendungText[g.muzzle][0]+'.'
@@ -555,6 +556,13 @@ export function groups(g,variant=g.variant??null){
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
   add('magazine',ort,typen.map(key=>{
    const n=magazin[id][key],gross=key==='long',serie=key==='standard'
+   if(speicher50[id])return o(key,speicher50[id][key]+' · '+n,
+    id==='steinwaechter'?(key==='beltDrum'?'Gerollter Gurt für 100 Schuss. Mehr Vorrat, längerer Wechsel.':
+     serie?'Gurtkasten mit Seriengewicht.':gross?'Mehr Vorrat, langsamerer Anschlag und Wechsel.':'Weniger Vorrat, schnellerer Anschlag und Wechsel.'):
+    id==='alpenblick'?n+' Zielkarten. Ein bestätigter Einsatz verbraucht eine Karte.':
+    id==='metalstorm'?'Vier Reihen mit je '+n/4+' Plätzen. Die ganze Kassette wechselt gemeinsam.':
+    key==='pack'||key==='clearPair'?'Zwei verbundene Behälter mit gemeinsamem Ventil.':
+    key==='clear'?'Die Schaumsäule ist durch den Behälter sichtbar.':'Schaumvorrat für '+n+' Sprühimpulse.')
    if(id==='m2')return o(key,(serie?'Gurtkasten':gross?'Grosser Kasten':'Leichter Kasten')+' · '+n,
     serie?'Die Stützhand führt den Gurt von der Seite ein.':gross?'Mehr Platz. Anschlag und Laden dauern länger.':'Weniger Vorrat. Schneller im Anschlag.')
    if(id==='snake'||id==='af2011')return o(key,({standard:'Serie',long:'Lang',stick:'Überlang',clear:'Klarsicht',drum:'Grosse Doppeltrommel',compactDrum:'Kompakt-Doppeltrommel',twin:'Doppeltrommel'})[key]+' · 2 × '+n/2,id==='snake'?'Ein Magazin pro Lauf. Bei Bedarf nur eine Seite wechseln.':'Zwei verbundene Reihen, eine Patrone je Lauf.')
@@ -663,7 +671,11 @@ export function groups(g,variant=g.variant??null){
   if(id==='billard'&&value==='polster'&&g.schaft==='none')option.disabled=polsterHinweis
   const opts=[o('none','Ohne','Serienausführung.'),option]
   if(value==='wange')opts.push(o('hoch','Erhöhte Wange','Zusätzliche Höhe für grosse Zielgläser.'))
-  add(key,key==='zubehoer'?'Zubehör':'Beschlag',opts)
+  if(id==='gletscher'&&key==='zubehoer'){
+   opts[0]=o('none','Runddüse','Seriendüse mit 1,2 m Strahlbreite.')
+   for(const [wert,texte] of Object.entries(duesen50))opts.push(o(wert,...texte))
+   add(key,'Düse',opts)
+  }else add(key,key==='zubehoer'?'Zubehör':'Beschlag',opts)
  }
  if(belegung128[id])for(const [n,key] of belegung128[id].entries()){
   const titel=id==='judge'?'Kammer '+(n+1):'Magazin '+key

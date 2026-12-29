@@ -71,7 +71,7 @@ function trommel(q,r,d,n,shell=false){
 // Alle Varianten besitzen dasselbe Füllstandsprotokoll wie die alten Magazine.
 // Das Ersatzmagazin bekommt beim Backen einen eigenen Zeichenbereich.
 export function magazin100(p,a,n,witness,k){
- if(a.neu?.serie142&&a.id!=='steinwaechter')return magazin142(p,a,n,witness)
+ if(a.neu?.serie142&&(a.id!=='steinwaechter'||k==='beltDrum'))return magazin142(p,a,n,witness,k)
  if(a.neu?.serie138)return zellensatz138(p,n,witness)
  if(a.neu?.serie136)return magazin136(p,a,n,witness,k)
  if(a.neu?.serie128)return magazin128(p,a,n,witness,k)

@@ -102,6 +102,22 @@ const freiesGehäuse={
 // Die Kamera folgt dem gewählten Umbau. Die drei Gehäuse behalten alle
 // frei montierten Teile. Der vierte Film zeigt die Mechanik von Kit II.
 const handgriff=(name,wechsel)=>({name,art:'shot',kamera:'hand',tempo:.5,wechsel})
+// Klassisch zeigt den Wechsel an der Aufnahme, Modern die zweite
+// Gerätefunktion. Freie Gehäuse und beide Kits behalten eigene Proben.
+const feldausruestung={
+ steinwaechter:[
+  nah('Gurt unter den Deckel legen','reload',-1.04,.68,284,[-43,72,-156],'taktisch'),
+  {...nah('Stativ aufstellen und aufnehmen','stativ',-1.32,-.15,527,[0,-164,-298]),tempo:.75}],
+ gletscher:[
+  {...nah('Tank aus der Kupplung drehen','reload',-1.39,-.31,205,[-26,-84,-137],'taktisch'),tempo:.75},
+  {...nah('Drucknadel beim Sprühen','shot',-.43,.21,91,[-47,23,-21],'druck142'),tempo:.75}],
+ metalstorm:[
+  {...nah('Riegel öffnen und Kassette tauschen','reload',-1.26,-.42,197,[-36,-68,-167],'taktisch'),tempo:.75},
+  {...nah('Einzelschuss, Dreier- und Sechsersalve','shot',-1.29,.27,314,[-25,16,-301],'takt142'),tempo:.5}],
+ alpenblick:[
+  {...nah('Kartensatz hinter der Klappe wechseln','reload',-.87,-.58,137,[-23,-51,-104],'taktisch'),tempo:.75},
+  {name:'Mit beiden Händen scharfstellen',art:'shot',kamera:'hand',wechsel:'fokus142',tempo:.5}]
+}
 const einsatz={
  chronos:[
   nah('Griff und Schlitten prüfen','inspect',-1.42,.38,154,[-14,-18,-73]),
@@ -147,6 +163,10 @@ const einsatz={
 export const detailProben={...proben36,...proben32c,...proben32d,
  ...Object.fromEntries(Object.entries(einsatz).map(([id,filme])=>[id,filme[3]]))}
 export function sonderproben(g){
+ if(feldausruestung[g.id]){
+  if(g.gehaeuse==='klassik112')return [feldausruestung[g.id][0]]
+  if(g.gehaeuse==='modern112')return [feldausruestung[g.id][1]]
+ }
  const frei47=proben47[g.id]
  if(frei47&&g.gehaeuse===freieUmbauten[g.id].teile.gehaeuse){
   // Werden Einzelteile einer Vorlage gewechselt, bleiben die tatsächlich

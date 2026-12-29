@@ -584,8 +584,9 @@ async function boot(){
   pickups.update(s,delta)
   options.versteckt51=sicht51(s,options)
   actors.update(s,delta,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
-  const outlet=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'?arms.outlet(renderer,s,delta,options,camera,fx.auswurfOffen()):null
-  fx.update(s,delta,options,outlet,clamp(lag/dt),arms.austritt,arms.auswurf)
+  const inHand=!unbewaffnet(s)&&frei&&!umbau&&!title&&!end&&!final&&!crane&&s.mode==='play'
+  const outlet=inHand?arms.outlet(renderer,s,delta,options,camera,fx.auswurfOffen()):null
+  fx.update(s,delta,options,outlet,clamp(lag/dt),inHand?arms.austritt:null,inHand?arms.auswurf:null)
   if(story.visible)world.surveillance(renderer,scene,s,options)
   regen(s,options)
   // Partikel, Himmel und der separate Waffenpass teilen dieselbe Palette.
