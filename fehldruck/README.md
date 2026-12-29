@@ -12,6 +12,8 @@ Die **goldene SWISSMAN-Raute** zeigt auch in den Sondermissionen die Richtung, E
 
 **[Überleben · Werkhof West](WERKHOF.md)** ist direkt spielbar. Verteidige das Funkaggregat im HQ. Über die Nord- und Südtreppe kommst du auf das HQ-Dach und über zwei Stege weiter zur Fahrzeughalle und zum Lager. Mit **F** öffnest du am Schrank den Einkauf und gegenüber den Leitstand. **H** startet eine Welle vorzeitig. Nur die persönliche Bestwelle bleibt erhalten.
 
+**[Trefferfolgen 5.5 · Uncut und Trefferlabor](UPDATE-5.5.md)** · Wähle unter **Optionen → Comicgewalt** die neue Stufe **Uncut**. Im **Trefferlabor** stehen bis zu 40 Ziele und vier Deckungsmaterialien zur Wahl. Vergleiche zwei Aufnahmen ab dem ersten Schuss und springe direkt zu einzelnen Treffern. Verbände versorgen einzelne Wunden. Gegner reagieren auf mehrere Treffer, Druckwellen und brennende Kleidung.
+
 **[Trefferfolgen 5.4 · Waffenvergleich](UPDATE-5.4.md)** erweitert das Labor unter **Üben → Pause → Trefferlabor**. Vergleiche zwei Waffen oder Ladungen mit bis zu 20 Zielen. Die Wiederholung zeigt beide LP-Verläufe, einzelne Bilder und bis zu 15 Sekunden Zeitlupe. Neu sind auch Wunden an mehreren Stellen, Brandkontakt, nachfedernde Stürze und 60 deutsche Sprachaufnahmen.
 
 **[FEHLDRUCK 5.3 · Trefferlabor](UPDATE-5.3.md)** ergänzt Trefferfolgen, Spuren und Gegnerreaktionen für alle 142 Waffen. Öffne unter **Üben → Pause** das Trefferlabor. Dort kannst du jede Ladung ausprobieren und den letzten Treffer mit Zeitlupe und freier Kamera untersuchen.

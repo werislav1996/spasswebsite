@@ -17,7 +17,7 @@ export function auswurf52(e){
  return clamp(grund*(ladung[l]??(e.explosive?1.28:1))*(e.headBreak?1.17:e.segment52||e.abtrennen?1.07:1),.36,1.7)
 }
 const glas=new WeakMap()
-export const staerke52=o=>o.gore==='extreme'?farbe51(o):0
+export const staerke52=o=>o.gore==='uncut'||o.gore==='extreme'?farbe51(o):0
 function spritz(key,s,menge,x,y,z){
  const alt=auftraege53(key)?.at(-1)
  // Auch zwei Kontakte im selben Bild erhalten eigene, speicherbare Anker.
@@ -57,14 +57,19 @@ export function uebertrag52(s,e,o){
  const a=e.at,v=e.velocity||vec(e.dir||0)
  const tempo=Math.hypot(v.x,v.y??0,v.z)||1
  const stark=clamp((.48+.46*(e.weight??.3)+(e.pellets>1?.26:0))*druck*(stoss?.63:1),.12,1.56)
- const radius=1.48+1.85*stark
+ const uncut=o.gore==='uncut'
+ // Enger Fächer hinter dem Austritt. Nur die Vorwärtsrichtung profitiert
+ // von der zusätzlichen Reichweite, nie der Bildschirm des Schützen.
+ const durch=uncut&&(e.headBreak||e.sever||e.through||profile[e.id]?.grosskaliber)
+ const radius=1.48+1.85*stark,max=radius+(durch?1.45:0)
  function kontakt(key,p,spieler=false,yaw=0){
   const x=a.x-p.x,z=a.z-p.z,y=a.y-p.y,d=Math.hypot(x,y,z)
-  if(d>=radius||d<.001)return
+  if(d>=max||d<.001)return
   const blick=spieler?vec(s.p.yaw,s.p.pitch):v
   const frontal=(x*blick.x+y*(blick.y??0)+z*blick.z)/(spieler?d:d*tempo)
   if(spieler&&frontal<.23)return
-  const menge=(1-d/radius)*stark*(spieler?1.33:1-.48*frontal)
+  const weite=durch&&!spieler?radius+1.45*clamp((-frontal-.56)/.44):radius
+  const menge=(1-d/weite)*stark*(spieler?1.33:1-.48*frontal)
   if(!(menge>=.057)||!clear(s,a,p))return
   // Einfallsrichtung im lokalen Blicksystem. Beim Nachladen oder Drehen
   // der Wache wandern die Flecken mit derselben Oberfläche.
@@ -81,17 +86,24 @@ export function uebertrag52(s,e,o){
  }
  if(!s.sw?.seat)kontakt(s.p,eyes(s.p),true,s.p.yaw)
  if(o.ausruestung52===0)return
- let n=o.low||o.mobile?3:8
+ let n=o.low||o.mobile?3:uncut?12:8
  const nahe=[]
  function kandidat(key,p,yaw){
   const d=(p.x-a.x)**2+(p.y-a.y)**2+(p.z-a.z)**2
-  if(d<radius*radius)nahe.push({key,p,d,yaw})
+  if(d<max*max)nahe.push({key,p,d,yaw})
  }
  for(const e of s.enemies){
   if(e.board||e.escaped||e.drillAbsent||e.verschüttet)continue
   if(e.drop)kandidat(e.drop.gun,e.drop,-e.drop.yaw||0)
   if(e.sideDrop)kandidat(e.sideDrop.gun,e.sideDrop,-e.sideDrop.yaw||0)
-  if(e===ziel||!e.hp||e.ko||Math.abs(e.x-a.x)>radius||Math.abs(e.z-a.z)>radius)continue
+  if(e===ziel||e.ko||Math.abs(e.x-a.x)>max||Math.abs(e.z-a.z)>max||o.versteckt51?.has(e))continue
+  if(!e.hp){
+   if(uncut&&e.bodyFall){
+    const r=e.bodyFall.nodes||e.bodyFall.simple
+    kandidat(e,r?.[2]||{x:e.x,y:e.y+.18,z:e.z},e.yaw)
+   }
+   continue
+  }
   kandidat(e,{x:e.x,y:e.y+Math.min(1.18,eyes(e).y-e.y),z:e.z},e.yaw)
  }
  for(const q of s.abgelegt142||[])kandidat(q.gun,q,-q.yaw)

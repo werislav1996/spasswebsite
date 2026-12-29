@@ -59,6 +59,28 @@ for(int i=0;i<${wundenLimit53};i++){
  float zack=.07*unruhe+.11*sin(11.*uv.x+9.*muster);
  float riss=min(abs(uv.y-(1.86*muster-.93)*uv.x+zack),abs(uv.x+(.87-muster)*uv.y-.65*zack));
  float kern=d-.22*(1.-smoothstep(.0,.111,riss))-.22*wiederholt;
+ // Auf der höchsten Stufe bleiben auch die einzelnen Ränder lesbar,
+ // nachdem die Druckfarbe getrocknet ist. Metall kann ausbrechen.
+ if(extrem>1.){
+  float winkel=atan(uv.y,uv.x+.0001);
+  float splitter=abs(sin(winkel*5.+muster*2.+d*.9));
+  if(art==4.){
+   if(d<.32+.25*wiederholt-.13*splitter&&tiefe>-.035)discard;
+   if(d<1.66&&splitter<.05+.09*wiederholt)diffuseColor.rgb*=.36;
+  }else if(art==2.){
+   vec2 saat=fract(uv*2.2+muster)-.5;
+   if(d<1.57&&length(saat)<.12+.08*unruhe)diffuseColor.rgb*=.18;
+  }else if(art==3.||art==5.||art==1.){
+   kern-=.31*(1.-splitter)*(.6+wiederholt);
+   if(d<1.61&&splitter<.05+.12*wiederholt)diffuseColor.rgb*=.27;
+  }
+  if(art!=4.&&art!=7.&&druckfarbe>0.){
+   float geronnen=smoothstep(.34,.82,1.-frisch);
+   float ring=1.-smoothstep(.01,.17,abs(kern-1.08-.14*fasern));
+   float glanz=pow(max(0.,1.-abs(uv.y+.16*uv.x+.43)),17.)*frisch;
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16+.32*glanz,.019,.012),ring*druckfarbe*(.44+.45*geronnen));
+  }
+ }
  // Eine längliche Kerbe, ein schmaler Kern oder radial gerissene Fasern.
  if(form==1.)kern=length(uv*vec2(1.95,.68))+.12*fasern;
  if(form==2.)kern=1.31*d-.06*wiederholt;
@@ -239,7 +261,7 @@ function spuren(r,e,t,farbe,voll,extrem){
    }
    d.strahl.value[i].set(a.nx,a.ny,a.nz,typ[art]+frisch)
    r.druckbild?.uhr.push({wert:d.strahl.value[i],art:typ[art],zeit:a.zeit,ortswert,radius,plus})
-   d.druckfarbe.value=farbe;d.extrem.value=extrem?1:0
+   d.druckfarbe.value=farbe;d.extrem.value=extrem
   }
   if(a.zone==='head'){
    const helm=a.detail==='helmet'||a.art==='metall'
@@ -247,9 +269,9 @@ function spuren(r,e,t,farbe,voll,extrem){
     const loseKappe=r.extras.get('Lose Teile · helmet')
     if(!e.helmetOff){
      auftrag(r.mimic.helmet,null,'metall')
-     if(a.kopf52==='visier'&&r.visor)auftrag(r.visor,r.visor.position,'metall')
     }
     else if(loseKappe?.visible)auftrag(loseKappe.shell,null,'metall')
+    if(a.kopf52==='visier'&&r.visor&&(!e.helmetOff||r.grade==='laborVisier'))auftrag(r.visor,r.visor.position,'metall')
    }
    if(!helm&&farbe){
     const stoff=a.detail==='face'||a.kopf52?'gesicht':a.art
@@ -285,7 +307,7 @@ export function trefferStoff(r,e,t,options){
   if(r.druckbild||r.aufdruck?.length)stoffFrei(r)
   return
  }
- const extrem=options.gore==='extreme',voll=extrem||options.gore==='full'
+ const extrem=options.gore==='uncut'?1.42:options.gore==='extreme'?1:0,voll=!!extrem||options.gore==='full'
  const stufe=voll?1:options.gore==='reduced'?.46:0
  const farbe=stufe*clamp(options.blutmenge??1)
  // Jede neue Spur ersetzt den letzten Listeneintrag. Dazwischen bleiben
@@ -366,23 +388,28 @@ export function trefferStoff(r,e,t,options){
 
 // Die Druckbinde wird in hilfepose erst nach der Körperpose angelegt.
 export function bindenFarbe52(r,e,t,options){
- const g=r.extras?.get('Druckverband')
- if(!g?.visible||r.root.userData.ir||e.ko||e.verbandAt==null||e.verbandAt>t)return
+ if(!r.extras||r.root.userData.ir||e.ko||e.verbandAt==null||e.verbandAt>t)return
+ binde(r,e,t,options,'Druckverband',e.verbandAt,e.verbandZone)
+ if(e.binden55)for(const [i,q] of e.binden55.entries())binde(r,e,t,options,'Druckverband '+i,q.zeit,q.zone)
+}
+function binde(r,e,t,options,name,zeit,zone){
+ const g=r.extras.get(name)
+ if(!g?.visible||zeit>t)return
  const m=gewebe(g)
  if(!m)return
- const farbe=clamp(options.blutmenge??1)*(options.gore==='extreme'?1:options.gore==='full'?.81:options.gore==='reduced'?.32:0)
+ const farbe=clamp(options.blutmenge??1)*(options.gore==='uncut'||options.gore==='extreme'?1:options.gore==='full'?.81:options.gore==='reduced'?.32:0)
  if(farbe===0){
   const alt=flecken.get(m)
   if(alt)alt.daten.anzahlSpuren.value=0
   return
  }
- const d=ebene(r,m),alter=t-e.verbandAt
- const druck=e.impact?.spuren?.findLast(a=>a.zone===e.verbandZone&&a.zeit<=t&&a.art!=='aus'&&a.art!=='metall')
- const offen=druck?.zeit>e.verbandAt,seit=offen?t-druck.zeit:alter
+ const d=ebene(r,m),alter=t-zeit
+ const druck=e.impact?.spuren?.findLast(a=>a.zone===zone&&a.zeit<=t&&a.art!=='aus'&&a.art!=='metall')
+ const offen=druck?.zeit>zeit,seit=offen?t-druck.zeit:alter
  const wachstum=1-Math.exp(-alter*.56)
  d.anzahlSpuren.value=1
  d.merkmal52.value[0]=offen?4:0
  d.stelle.value[0].set(Math.sign(druck?.x||1)*.047,.012,.098,.016+wachstum*(.054+.009*(druck?.stufe52||1))+(offen?.034:0))
  d.strahl.value[0].set(0,0,1,typ.binde+frische53(seit))
- d.druckfarbe.value=farbe;d.extrem.value=options.gore==='extreme'?1:0
+ d.druckfarbe.value=farbe;d.extrem.value=options.gore==='uncut'?1.42:options.gore==='extreme'?1:0
 }

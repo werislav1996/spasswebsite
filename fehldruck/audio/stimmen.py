@@ -15,8 +15,9 @@ args.add_argument('--ergaenzen', action='store_true', help='Abgenommene Sätze u
 args.add_argument('--rufe52', action='store_true', help='Nur die räumlichen Rufe in rufe52.wav erzeugen')
 args.add_argument('--rufe53', action='store_true', help='Zweite Besetzung und neue Rufe für Werksschutz und Streife')
 args.add_argument('--rufe54', action='store_true', help='Verletzung, Schutz und Brandhilfe')
+args.add_argument('--rufe55', action='store_true', help='Druckwelle, Bergung, Mehrfachtreffer und Hilfe')
 args = args.parse_args()
-if sum((args.rufe54, args.rufe52, args.rufe53, args.ergaenzen)) > 1:
+if sum((args.rufe55, args.rufe54, args.rufe52, args.rufe53, args.ergaenzen)) > 1:
     raise ValueError('Bitte die Rufbank vollständig erzeugen')
 
 lines = json.loads(subprocess.check_output(
@@ -32,12 +33,12 @@ roles = {
     'Korrektor': (args.thorsten, .954, .868)
 }
 rate = 16000
-if args.rufe52 or args.rufe53 or args.rufe54:
+if args.rufe52 or args.rufe53 or args.rufe54 or args.rufe55:
     texte = ['Ich hole ihn hier raus!', 'Halt still, ich verbinde dich!', 'Weg hier!',
              'Nicht schiessen, ich gebe auf!', 'Stellung halten!', 'In Deckung!', 'Mann getroffen!',
              'Ich verbinde mich!', 'Bleib stehen, ich lösch das!', 'Ich brauch Hilfe!',
              'Mein Bein!', 'Mein Arm!', 'Bin getroffen!', 'Ich muss hier weg!', 'Feuer!']
-if args.rufe53 or args.rufe54:
+if args.rufe53 or args.rufe54 or args.rufe55:
     extra = ['Köpfe runter!', 'Knapp vorbei!', 'Ich kann nicht mehr laufen!', 'Ich brauche Deckung!',
              'Meine Hand!', 'Schulter getroffen!', 'Magazin verloren!', 'Bleib bei mir!',
              'Wir müssen hier weg!', 'Er ist in Sicherheit!']
@@ -54,8 +55,16 @@ if args.rufe53 or args.rufe54:
                     'Ich kann kaum stehen!', 'Ich sichere dich!']
         lines = {prefix: [(prefix + role, text) for role in rollen for text in reaktion]
                  for prefix in ('ruf54/', 'ruf54b/')}
+    if args.rufe55:
+        texte55 = json.loads(subprocess.check_output(
+            ['node', '--input-type=module', '-e', "import {texte55} from './audio/rufwahl55.js'; console.log(JSON.stringify(texte55))"],
+            cwd=HERE.parent))
+        assert len(set(texte55)) == len(texte55) == 20
+        lines = {prefix: [(prefix + role, text) for role in rollen for text in texte55]
+                 for prefix in ('ruf55/', 'ruf55b/')}
+    nr = '55' if args.rufe55 else '54' if args.rufe54 else '53'
     roles = {prefix + role: (model, pace * .92, tone)
-             for prefix, bank in ([('ruf54/', roles), ('ruf54b/', zweite)] if args.rufe54 else [('ruf53/', roles), ('ruf53b/', zweite)])
+             for prefix, bank in [('ruf' + nr + '/', roles), ('ruf' + nr + 'b/', zweite)]
              for role, (model, pace, tone) in bank.items()}
 elif args.rufe52:
     lines = {'Hilfe': [('ruf52/' + role, text) for role in ('Wache', 'Streife', 'Wachleiter') for text in texte]}
@@ -127,8 +136,8 @@ def render(model):
 for model in [args.thorsten, args.kerstin]:
     render(model)
 index = {}
-bank = 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'satz'
-name = 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'stimmen'
+bank = 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'satz'
+name = 'rufe55' if args.rufe55 else 'rufe54' if args.rufe54 else 'rufe53' if args.rufe53 else 'rufe52' if args.rufe52 else 'stimmen'
 with wave.open(str(HERE / (bank + '.wav')), 'wb') as wav:
     wav.setparams((1,2,rate,0,'NONE','not compressed'))
     for key, pcm in clips.items():

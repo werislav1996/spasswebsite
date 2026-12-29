@@ -1,3 +1,4 @@
+import {brandstoff55,brandzone55} from './brandstoff55.js'
 import {branddauer142} from './wetter142.js'
 import {zonenRadius,gasRadius} from './dienst-schutz.js'
 import {koerper,ort,zonen,unten,regulaer} from './impact-pose.js'
@@ -134,16 +135,17 @@ export function nachbrand53(s,e,zone,a,at,emit){
  schwaerzen(s,e,anchor,stark?3:Math.min(3,1+(e.russ?.zonen52?.[anchor]||0)))
 }
 function stoffbrand(s,e,b){
- const z=brandOrt(e,b.anchor),alter=s.t-b.since
+ const z=brandOrt(e,b.anchor),alter=s.t-b.since-brandstoff55(e,z).russ
  const strahl=b.id==='flamer'||b.id==='flamme'
  if(alter>=(strahl?.55:.85))schwaerzen(s,e,z,2)
  // Nur noch vorhandener, angrenzender Stoff schwärzt sich mit. Die
  // Wärme läuft weiterhin über genau eine Uhr je Person.
  if(alter>=(strahl?.89:1.19))schwaerzen(s,e,nachbar[z],alter>=1.49?2:1)
  if(alter>=1.79){
-  const seite=e.direction<0?'L':'R'
-  const glied=(nachbar[z]==='chest'?'arm':'leg')+seite
+  const glied=brandzone55(e,z,2)
   if(!e.impact?.missing[glied])schwaerzen(s,e,glied,1)
+  const rand=brandzone55(e,z,3)
+  if(alter>=2.08&&!e.impact?.missing[rand])schwaerzen(s,e,rand,1)
  }
 }
 // Ein einzelner Kontakt pro Brand. Kein Überspringen über Wände, aus

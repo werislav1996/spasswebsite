@@ -1,5 +1,6 @@
 // Freie Probe im vorhandenen Übungshof. Geschosse, Schaden, Dienst und
 // Körper laufen ab Kontakt über die gleichen Funktionen wie im Einsatz.
+import {aufbau55,plaetze55} from './labor-aufbau55.js'
 import {makeGun,MODULE} from './weapons.js'
 import {initialAmmo,loadTypes} from './munition.js'
 import {config,setConfig,targetSlot} from './ausruestung.js'
@@ -32,11 +33,18 @@ export function aufstellung53(s,plan){
  ausgabe53(s.w,id,ladung)
  // Jede Aufstellung hält auch die äusseren Laufbahnen frei von den
  // Kisten und der festen Scheibe bei 15,65 / 64.
- const [mitte,start]=anzahl>9?({3:[18.8,72.6],6:[18,74.2],12:[9.6,60.6],20:[27.6,64.2]})[distanz]:({3:[18,69.1],6:[17.2,68.6],12:[18,65.5],20:[18,67.5]})[distanz]
- Object.assign(s.p,{x:mitte,z:start,yaw:0,pitch:Math.atan2((haltung==='knie'?.946:1.28)-s.p.eye,distanz)})
+ // Vor der Deckungsreihe darf auch der Rand einer Schiessscheibe
+ // keine der drei Platten teilweise verdecken.
+ const reihe=haltung==='deckung'&&anzahl>1
+ const [mitte,start]=reihe?(anzahl>9?
+  {3:[21.6,72.6],6:[21.8,75.6],12:[8.8,60.6],20:[28.2,64.2]}:
+  {3:[18,69],6:[18.8,70],12:[27.6,62.8],20:[28.2,64.2]})[distanz]:anzahl>9?({3:[18.8,72.6],6:[18,74.2],12:[9.6,60.6],20:[27.6,64.2]})[distanz]:({3:[18,69.1],6:[17.2,68.6],12:[18,65.5],20:[18,67.5]})[distanz]
+ // In Deckung zielt «Mitte» unter die Kante. Der Laser braucht oberhalb
+ // seiner Markierung freien Himmel. Die Mindestentfernung gilt weiterhin.
+ const hoehe=haltung==='knie'?.946:haltung==='deckung'?(id==='alpenblick'?1.17:1.02):1.28
+ Object.assign(s.p,{x:mitte,z:start,yaw:0,pitch:Math.atan2(hoehe-s.p.eye,distanz)})
  const posten=s.enemies
- s.enemies=Array.from({length:anzahl},(_,i)=>{
-  const reihe=Math.floor(i/3),x=mitte+[0,-1.42,1.42][i%3]+(reihe%2?.59:0),z=start-distanz-reihe*1.4
+ s.enemies=plaetze55(s,mitte,start-distanz).map(([x,z],i)=>{
   const e=structuredClone(posten[i%3])
   Object.assign(e,{x,z,id:i,home:{x,y:0,z},yaw:face({x,z},s.p),duck:haltung==='knie'?.335:0,
    visor:(plan.visier??schutz)?2:0,vest:(plan.weste??schutz)?46:0,helmetOff:!(plan.helm??schutz),raise:.25})
@@ -47,6 +55,7 @@ export function aufstellung53(s,plan){
   if(haltung==='sprint')e.walk=4.7
   return e
  })
+ aufbau55(s)
  if(haltung==='verletzt'){
   for(const e of s.enemies){
    const p=koerper(e,s.t)
@@ -88,6 +97,8 @@ export function ziel53(s,e){
  return true
 }
 
+// Die Auswertung verwendet den tatsächlichen LP-Stand vor einem K.o.
+const restLp=e=>e.vorKo55??e.hp
 const namen={head:'Kopf',chest:'Brust',vest:'Weste',back:'Rücken',abdomen:'Bauch',face:'Gesicht',helmet:'Helm',
  shoulder:'Schulter',upperarm:'Oberarm',forearm:'Unterarm',hand:'Hand',thigh:'Oberschenkel',knee:'Knie',
  shin:'Schienbein',foot:'Fuss',schlaefe:'Schläfe',wange:'Wange',hinten:'Hinterkopf',kinn:'Kinn',scheitel:'Scheitel',visier:'Visier'}
@@ -102,7 +113,7 @@ export function treffertext53(s,a){
   h?.aktion==='run'&&zone.startsWith('leg')?'Stolpern':h?.aktion==='kneel'?'Im Knien':
   h?.aktion==='cover'?'In Deckung':a.detail==='abdomen'?'Zusammenkrümmen':a.detail==='hand'?'Griffreaktion':
   zone==='chest'?'Zurückweichen':zone.startsWith('arm')?'Arm zurückziehen':'Treffer'
- return teil+seite+' · '+aktion+(e?' · '+Math.max(0,Math.ceil(e.hp))+' LP':'')
+ return teil+seite+' · '+aktion+(e?' · '+Math.max(0,Math.ceil(restLp(e)))+' LP':'')
 }
 
 const filmEreignisse=new Set(['blood','nachstoss','kill','shot','sound','mechanic','impact','boom','kopf',
@@ -111,12 +122,20 @@ const filmEreignisse=new Set(['blood','nachstoss','kill','shot','sound','mechani
 // Beim Abspielen werden keine Eingaben, KI- oder Schadensschritte wiederholt.
 export function aufnahme53(){
  let lauf=[],serie=[],bis=-1,ereignisse=[],text='',fokus=0,letzter=-1,lp=-1
+ let marken=[],summe=0,blut=0
  const salven=new WeakMap()
  function bild(s){
   if(!s.probe53||s.mode!=='play')return
   const e=s.enemies[fokus]
-  if(text&&e&&lp!==e.hp){
-   lp=e.hp
+  const schaden=schaden54(s)
+  // Der Fokus steuert nur die Kamera. Nachbrand oder Blutverlust einer
+  // anderen Wache verlängern den Film ebenfalls.
+  if(schaden!==summe){
+   bis=s.t+3
+   summe=schaden
+  }
+  if(text&&e&&lp!==restLp(e)){
+   lp=restLp(e)
    text=text.replace(/[0-9]+ LP$/,Math.ceil(lp)+' LP')
    bis=s.t+3
   }
@@ -125,14 +144,23 @@ export function aufnahme53(){
   // Ausrüstung, Pose und Treffer an der Figur gehören zum Bild. Die
   // gespeicherte Werkstatt aller anderen Modelle gehört nicht dazu.
   const daten=stand53({...s,w:{...s.w,mods:{},rack:{}},items:{}})
-  const punkt={t:s.t,daten,text,fokus,ereignisse,lp:e.hp,schaden:schaden54(s),treffer:s.stats.hits}
-  ereignisse=[]
+  const verlust=Math.round(s.enemies.reduce((n,q)=>n+(q.blutLp55||0),0)*10)/10
+  if(verlust>blut)marken.push('Blutverlust · '+verlust+' LP gesamt')
+  blut=verlust
+  const ko=s.enemies.filter(q=>q.ko).length
+  const punkt={t:s.t,daten,text,fokus,ereignisse,lp:restLp(e),schaden,blut,ko,marken,treffer:s.stats.hits}
+  ereignisse=[];marken=[]
   lauf.push(punkt)
   while(lauf.length>450||lauf[0].t<s.t-15)lauf.shift()
   if(s.t<=bis)serie=lauf.slice()
  }
  function event(s,a){
   if(!s.probe53)return
+  if(a.type==='shot'){
+   marken.push('Schuss');bis=s.t+3;letzter=-1
+  }
+  if(a.type==='contacts'&&!a.blocked)marken.push('Taser · Kontakt')
+  if(a.type==='damage'&&a.kind==='pane')marken.push('Glasbruch')
   if(filmEreignisse.has(a.type)&&ereignisse.length<128){
    const kopie=structuredClone(a),key=a.detail?.token
    if(key&&typeof key==='object'){
@@ -146,7 +174,9 @@ export function aufnahme53(){
    a={type:'blood',target:e.id,thermal:true,bodyZone:e.burn.anchor}
   }
   if(a.type==='blood'||a.type==='nachstoss'){
-   text=treffertext53(s,a);fokus=a.target;lp=s.enemies[fokus]?.hp
+   if(!s.enemies[a.target])return
+   text=treffertext53(s,a);fokus=a.target;lp=restLp(s.enemies[fokus])
+   marken.push('Ziel '+(fokus+1)+' · '+text)
    bis=s.t+3
    // Immer die neue Serie sichern, selbst bei sofortiger Pause.
    serie=lauf.slice()
@@ -156,7 +186,24 @@ export function aufnahme53(){
  return {bild,event,get text(){return text},get serie(){return serie.length?serie:lauf}}
 }
 export function schaden54(s){
- return Math.round(s.enemies.reduce((n,e)=>n+Math.max(0,(e.startLp54??85)-e.hp),0)*10)/10
+ return Math.round(s.enemies.reduce((n,e)=>n+Math.max(0,(e.startLp54??85)-restLp(e)),0)*10)/10
+}
+// Der erste sichtbare Schuss ist in beiden Filmen der Nullpunkt.
+// Ein Ausschnitt ohne Schuss bleibt ab dem ersten gespeicherten Bild abspielbar.
+export function zeitachse55(reihen){
+ const start=reihe=>reihe.find(q=>q.ereignisse.some(e=>e.type==='shot'))?.t??reihe[0].t
+ const nullpunkt=reihen.map(r=>r?.length?start(r):0)
+ let anfang=0,ende=0,maximum=1
+ reihen.forEach((r,j)=>{
+  if(!r?.length)return
+  anfang=Math.min(anfang,r[0].t-nullpunkt[j])
+  ende=Math.max(ende,r.at(-1).t-nullpunkt[j])
+  for(const f of r)maximum=Math.max(maximum,f.schaden)
+ })
+ const dauer=Math.max(.001,ende-anfang)
+ return {nullpunkt,maximum,anteil:(j,t)=>(t-nullpunkt[j]-anfang)/dauer,
+  zeit:(j,x)=>nullpunkt[j]+anfang+x*dauer,
+  wechseln:(i,j,t)=>t-nullpunkt[i]+nullpunkt[j]}
 }
 export function standbild53(frame){
  const s=JSON.parse(frame.daten)

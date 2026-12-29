@@ -119,7 +119,7 @@ export function spritzBild52(scene,max,mm=1){
    if(at&&root?.visible)malen(root,schichten53(at.gun,s.t,o),o.low||o.mobile?16:39,-at.yaw||0,s.probe53)
   },
   griff(r,g,s,o){
-   if(!g||s.montage||s.mode!=='play'||s.probe53&&o.gore!=='extreme')return
+   if(!g||s.montage||s.mode!=='play'||s.probe53&&(o.gore!=='extreme'&&o.gore!=='uncut'))return
    const hand=schichten53(s.p,s.t,o),waffe=schichten53(g,s.t,o),n=o.low||o.mobile?22:54
    malen(r.R.g,hand,n)
    malen(r.L.g,hand,n)

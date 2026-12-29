@@ -1385,10 +1385,11 @@ export function cast(scene,images,s,stage=scene){
   spritzer.start()
   const {t,flags:f,p}=s
   const infrarot=waermeSicht(s,options.camera)||kombi53(s)
-  const farbe=!infrarot&&options.gore==='extreme'
+  const farbe=!infrarot&&(options.gore==='extreme'||options.gore==='uncut')
   eigeneWaffen(s,farbe&&options)
   const auge=infrarot&&s.sw?.seat!=='ac'?eyes(p):null
-  const kamera=options.spielansicht&&(s.sw||s.hof)&&options.camera
+  const viele=s.probe53&&s.enemies.length>=20
+  const kamera=options.spielansicht&&(s.sw||s.hof||viele)&&options.camera
   if(kamera)bildfeld.setFromProjectionMatrix(projektion.multiplyMatrices(kamera.projectionMatrix,kamera.matrixWorldInverse))
   for(const e of s.enemies){
    const r=rigs[e.id]
@@ -1414,7 +1415,7 @@ export function cast(scene,images,s,stage=scene){
    // Im einzelnen Kampagnenbild ausserhalb des Sichtkegels keine
    // Uniformen und Arme nachführen. Der Welttakt berechnet dort weiter
    // beide Stützpunkte. Lampenkegel und lose Teile können ins Bild ragen.
-   if(kamera&&r.root.visible&&e.gang&&!r.lamp&&!e.parts&&!e.bodyFall&&!e.helmAb){
+   if(kamera&&r.root.visible&&(e.gang||viele&&!e.zeug51?.length&&!e.burn)&&!r.lamp&&!e.parts&&!e.bodyFall&&!e.helmAb){
     umkreis.center.set(e.x,e.y+.9,e.z)
     r.root.visible=bildfeld.intersectsSphere(umkreis)
    }
@@ -1445,7 +1446,7 @@ export function cast(scene,images,s,stage=scene){
       sh.scale.y*=flash?1.22:1
      }
     }
-    if(!infrarot&&options.gore==='extreme'&&d<18)spritzer.figur(r,e,s,options)
+    if(!infrarot&&(options.gore==='extreme'||options.gore==='uncut')&&d<18)spritzer.figur(r,e,s,options)
     if(e.kind==='boss'&&f.crushed&&t-e.dead>.25)r.root.visible=false
    }
   }

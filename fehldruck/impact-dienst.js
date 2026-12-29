@@ -32,8 +32,9 @@ function loeschen(s,e,w,dt,emit){
  }
  if(e.burn.stark===false||t-(e.burn.since??t)<.32||e.burn.until-t<.85||
     !haende(e)||e.vy||imFeuer(s,e))return true
- for(const sign of [1,-1]){
-  const a=e.yaw+sign*Math.PI/2
+ // In schmalen Gängen auch schräg ausweichen, falls beide Seiten blockiert sind.
+ for(const winkel of [.5,-.5,.31,-.31,.69,-.69]){
+  const a=e.yaw+winkel*Math.PI
   if(![0,.32,.69].every(d=>frei(s,e,a,d,.48))||lage(s,e)<.75)continue
   delete w.crawlUntil;delete w.crawlYaw
   w.posture='roll';w.rollUntil=t+.85;w.rollYaw=a

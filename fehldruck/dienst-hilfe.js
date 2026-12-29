@@ -1,3 +1,4 @@
+import {abbinden55} from './wundort54.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {einsatzbereit as mobil,haende,regulaer,unten,zonen} from './impact-pose.js'
 import {reserved,detach} from './dienst-wege.js'
@@ -45,7 +46,12 @@ const frei=(s,e)=>bereit(e)&&e.kind==='guard'&&deployed(s,e)&&e.assisting==null&
  !e.tactic&&!e.fetch&&!e.shield&&!e.vy&&e.state!=='report'&&e.state!=='command'
 
 function verbinden(e,t){
- const last=e.impact?.last&&e.impact.last.at===e.hit?e.impact.last:null,seite=e.direction>0?'R':'L'
+ const last=abbinden55(e,t)??(e.impact?.last&&e.impact.last.at===e.hit?e.impact.last:null),seite=e.direction>0?'R':'L'
+ if(e.verbandAt!=null&&e.verbandZone){
+  const alt={zeit:e.verbandAt,zone:e.verbandZone,detail:e.verbandTeil}
+  const liste=[...(e.binden55||[]),alt]
+  e.binden55=liste.filter(q=>q.zone!==last?.zone||q.detail!==last.detail).slice(-7)
+ }
  e.verbandAt=t
  delete e.wundSeit52;delete e.haltenBis52;delete e.haltenZone52
  e.verbandZone=zonen.includes(last?.zone)?last.zone:e.zone==='arm'||e.zone==='shoulder'?'arm'+seite:
@@ -54,16 +60,26 @@ function verbinden(e,t){
  else delete e.verbandTeil
  for(const k of ['limpUntil','shoulderUntil','armUntil'])if(e[k]>t)e[k]=t
 }
-function refuge(s,b,quelle){
+// Mehrere offene Wunden erhöhen die Dringlichkeit. Ein Verband versorgt
+// nur eine Stelle. In Sicherheit dürfen die anderen nacheinander folgen.
+const mehrfach=(e,t)=>e.impact?.folgen55?.filter(h=>t>=h.at&&t-h.at<2.1&&h.kraft>.31).length>=2
+const nachsorge=(e,t)=>e.verbandAt>=e.hit&&e.blut51?.stellen54?.some(q=>q.bis>t)
+function refuge(s,b,quelle,bergen=false){
  let best=-Infinity,p=null
  const blick=gefahrBlick(s,b),threat=blick||quelle||s.p
- for(const turn of [0,.61,-.61,1.28,-1.28,1.53,-1.53])for(const d of [3.25,2.14]){
+ // Beim Bergen auch seitliche Nischen und den Raum direkt neben
+ // dem Verwundeten absuchen. Beide Personen müssen darunter Platz finden.
+ for(const turn of bergen?[0,.61,-.61,1.28,-1.28,1.53,-1.53,.91,-.91,1.86,-1.86]:
+    [0,.61,-.61,1.28,-1.28,1.53,-1.53])for(const d of bergen?[3.25,2.14,1.35,4.08]:[3.25,2.14]){
   const q=add(b,vec(face(threat,b)+turn),d)
   if(!free(s,q)||reserved(s,b,q)||!clear(s,{...b,y:b.y+.4},{...q,y:q.y+.4}))continue
   const hinter=add(q,vec(face(q,b)),.62)
   if(gefahr(s,q)||gefahr(s,hinter)||!free(s,hinter))continue
   const safe=blick&&geschuetzt(s,blick,q,true)
-  const schutz=safe&&geschuetzt(s,blick,hinter,true)?20:safe?12:0
+  const fest=bergen&&safe&&geschuetzt(s,blick,q)&&geschuetzt(s,blick,hinter)
+  // Sichtschutz durch Rauch kann auf dem Weg ablaufen.
+  const schutz=fest?32:safe&&geschuetzt(s,blick,hinter,true)?20:safe?12:0
+  if(d>3.25&&!fest)continue
   const score=schutz+dist(q,threat)-Math.abs(turn)+(b.cover?-.3*dist(b.cover,q):0)
   if(score>best){best=score;p=q}
  }
@@ -83,7 +99,7 @@ export function startAid(s,b,emit){
   if(score<best){best=score;a=q}
  }
  if(!a)return
- const destination=refuge(s,b)
+ const destination=refuge(s,b,null,true)
  if(!destination)return
  detach(s,a);detach(s,b)
  // Die letzte bestätigte Sichtlinie bleibt bis zum Ende der Bergung gültig.
@@ -95,6 +111,7 @@ export function startAid(s,b,emit){
  a.cover=b.cover=a.flank=b.flank=null
  a.signalAt=s.t;a.visible=false;a.state='combat';a.lastSeen=s.t;a.goal=copy(b.goal||b)
  delete a.support
+ if(unten(b)&&b.hp<17)notruf52(s,b,'Hol mich hier raus!',emit)
  callGuard(a,'Ich hole ihn hier raus!',emit);event(emit,a,'rescue',b)
 }
 export function rescue(s,a,dt,emit,order){
@@ -150,8 +167,9 @@ export function rescue(s,a,dt,emit,order){
 // Eine verletzte Wache ohne Rückhalt kann die Waffe ablegen. Die erste
 // Torwache, die Führung und alle Einsatzträger bleiben am Posten.
 export function morale(s,e,emit,disarm){
- const erschuettert=e.schreckBis>s.t-4
- const allein=erschuettert&&e.panikBis54>s.t
+ const salve=mehrfach(e,s.t)&&!(e.verbandAt>=e.hit)
+ const erschuettert=e.schreckBis>s.t-4||salve
+ const allein=erschuettert&&(e.panikBis54>s.t||salve&&e.hp<=36)
  if(s.sw||s.armory!==5||s.practice||!e.id||e.kind!=='guard'||veteran(s,e)||e.resigned||
    e.hp>(allein?36:erschuettert?28:21)||e.hp<=0||e.wind||e.fetch||e.burn||e.versorgungSeit!=null||
    e.assisting!=null||e.rescuedBy!=null||e.hit<0||s.t-e.hit<.66||!e.visible||e.fleeUntil!=null||s.duel)return false
@@ -160,7 +178,7 @@ export function morale(s,e,emit,disarm){
  if(d>12||!emptyHanded(e)&&d>(erschuettert?8:5.8))return false
  const route=refuge(s,e)
  disarm(s,e,emit);e.wind=0;e.reload=0;e.walk=0;e.aim=null;e.route=[];e.think=0;e.burstLeft=0
- if(route&&e.id%2===0&&d>2.85){
+ if(route&&e.id%2===0&&d>2.85&&mobil(e)&&!(salve&&e.hp<17)){
   e.state='flee';e.fleeUntil=s.t+3.3
   const far=add(e,vec(face(e,route)),7)
   e.escapeGoal=free(s,far)&&clear(s,eyes(e),eyes(far))?far:route
@@ -316,6 +334,11 @@ export function schreck(s,e,info,options,emit,active){
  const verlust=info.sever||letzter?.sever
  if(e.burn&&!e.hp||verlust||options.exposure)abbruchBrandhilfe(s,e)
  if(!regulaer(s,e)||info.ko||info.load==='soft'||info.thermal&&!info.lethal)return
+ if(e.hp>0&&e.kind==='guard'&&letzter&&!e.burn&&!info.thermal&&!info.brand){
+  if(options.druck>=35)notruf52(s,e,'Meine Ohren!',emit)
+  else if(mehrfach(e,s.t)&&letzter.zone.startsWith('arm')&&!verlust&&!e.disarmed)
+   notruf52(s,e,'Ich kann nicht mehr zielen!',emit)
+ }
  if(e.hp>0&&e.kind==='guard'&&letzter&&!info.abgefangen&&!info.thermal&&!info.brand&&
     (letzter.damage>=25||e.hp<=50&&letzter.damage>=13||verlust)){
   e.wundSeit52??=s.t
@@ -478,7 +501,14 @@ export function versorgung(s,e,dt,emit,order){
   return true
  }
  if(e.schreckZiel){delete e.schreckZiel;e.think=0;e.route=[]}
- if(e.hp>28||e.hit<0||e.verbandAt>=e.hit||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
+ if(e.hp>28||e.hit<0||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
+ if(e.verbandAt>=e.hit){
+  if(!nachsorge(e,s.t)||s.t-e.verbandAt<1.35){
+   delete e.versorgungSeit
+   return false
+  }
+  return selbsthilfe(s,e,emit)
+ }
  if(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4){
   e.hilferuf=s.t
   notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.impact?.last?.zone?.startsWith('leg')?'Ich kann kaum stehen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')

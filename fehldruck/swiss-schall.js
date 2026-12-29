@@ -1,6 +1,7 @@
 // Schall entsteht am Ereignis. Die gemischte Lautstärke im Browser ist hier ohne Einfluss.
 import {karte,untergrund} from './swiss-karte.js'
 import {eyes,len,wall,add} from './space.js'
+import {hoerfaktor55} from './nachwirkung55.js'
 import {noiseAt} from './soundscape.js'
 import {spur} from './swiss-verfolgung.js'
 
@@ -100,7 +101,7 @@ export function hoerweite(s,e,wo,radius,leise){
  const villa=s.sw.n===4
  const maske=Math.max(noiseAt(s,e),noiseAt(s,wo))
  const schutz=villa?([1,.68,.55,.69,1,.83][e.sw.phase]??1):1
- return radius*schutz*(1-.64*maske)*(villa&&leise&&s.p.crouch?.41:1)
+ return radius*hoerfaktor55(e,s.t,leise)*schutz*(1-.64*maske)*(villa&&leise&&s.p.crouch?.41:1)
 }
 // Ein kurzer Feuerstoss behält die Dämmung derselben Schallstrecke.
 // Die Distanz bleibt aktuell. Bewegt sich eine Tür im Hörbereich, wird

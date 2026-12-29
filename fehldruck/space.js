@@ -271,6 +271,7 @@ const empty=[]
 export const overlaps=(b,x,y,z,r,h)=>b&&b.high>y+.23&&b.low<y+h&&x>b.left-r&&x<b.right+r&&z>b.back-r&&z<b.front+r
 export function stand(s,x,y,z,r=.33,h=1.77,pass=null){
  const {grid}=geometry(s),f=floorAt(x,z,y,s)
+ if(s.platten55)for(const b of s.platten55)if(!s.damage[b.damageId]?.level&&overlaps(b,x,y,z,r,h))return false
  if(s.schwer142)for(const b of s.schwer142.boxen)if(overlaps(b,x,y,z,r,h))return false
  if(s.stege53?.length)for(const a of s.stege53)if(a.bis>s.t)for(const b of a.teile){
   if(b.high>y+.36&&overlaps(b,x,y,z,r,h))return false
@@ -407,6 +408,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
    if(t<limit){body=teil;limit=t}
   }
  }
+ if(s.platten55)for(const b of s.platten55)if(!s.damage[b.damageId]?.level&&!(durchGlas&&b.mat==='glass'))check(b)
  if(s.schwer142)for(const b of s.schwer142.boxen)if(!skipVehicle||skipVehicle!==b.fahrzeug)check(b)
  if(s.schaum142)for(const b of s.schaum142)check(b)
  if(s.stege53?.length)for(const a of s.stege53)if(a.bis>s.t)for(const b of a.teile)check(b)
@@ -444,7 +446,7 @@ export function wall(s,p,v,range=80,previous,durchGlas=false,skipId=null,skipSup
  if(!s.hof&&!s.schwer142&&!s.op&&!trainingsplatz(s)){
   const boxes=machineBoxes(s),old=previous?.machine
   check(boxes.roll,old?.roll);check(boxes.conveyor,old?.conveyor);if(boxes.bundle)check(boxes.bundle,old?.bundle)
-  check(truckBox(s),previous?.truck)
+  if(skipVehicle!=='lieferwagen55')check(truckBox(s),previous?.truck)
  }
  if(s.sw&&(s.sw.n===1||s.sw.n===2||s.sw.n===8||s.sw.n===13))for(const b of bewegteBauten(s))check(b)
  if(s.sw)for(const b of fuhrparkSperre(s,false)){

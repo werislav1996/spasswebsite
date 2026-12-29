@@ -1,9 +1,9 @@
+import {versorgungsziel55} from './wundort54.js'
 import {koerper,zwischen,seite,entlasten52} from './impact-pose.js'
 
 // Ein Verband folgt dem versorgten Gelenk. Bei einer zweiten Versorgung
 // oder einer neuen Besetzung desselben Slots wird das Modell umgehängt.
-function verband(r,e){
- const z=e.verbandZone||'armL',teil=e.verbandTeil
+function verband(r,e,name='Druckverband',z=e.verbandZone||'armL',teil=e.verbandTeil){
  let parent,dy,b,h,x=0,zoff=0,drehung=0
  if(z==='chest'||z==='abdomen'){
   parent=r.body;dy=z==='chest'?.332:.142;b=2.86;h=2.08
@@ -30,13 +30,13 @@ function verband(r,e){
    b=h=(arm?1.1:1.27)*(distal?.86:1)
   }
  }
- const g=r.extra('Druckverband',parent,'Verband')
+ const g=r.extra(name,parent,'Verband')
  if(g.parent!==parent)parent.add(g)
  g.position.set(x,dy,zoff);g.rotation.z=drehung;g.scale.set(b,1,h)
 }
 
 function ziel(e,t){
- const p=koerper(e,t),h=e.impact?.last,z=h?.zone||'chest'
+ const p=koerper(e,t),h=versorgungsziel55(e,t)??e.impact?.last,z=h?.zone||'chest'
  if(!seite(z))return p[z]
  const arm=z.startsWith('arm'),k=z.at(-1),nah=p[(arm?'shoulder':'thigh')+k],fern=p[(arm?'hand':'foot')+k]
  const schnitt=e.impact.schnitt52?.[z]
@@ -49,7 +49,12 @@ function ziel(e,t){
 }
 
 export function hilfepose(r,e,s,t,optionen,reach){
- if(r.extra&&e.verbandAt!=null&&t>=e.verbandAt)verband(r,e)
+ if(r.extra&&e.verbandAt!=null&&t>=e.verbandAt){
+  verband(r,e)
+  if(e.binden55)for(const [i,q] of e.binden55.entries()){
+   if(q.zeit<=t)verband(r,e,'Druckverband '+i,q.zone,q.detail)
+  }
+ }
  if(e.hp<=0||e.ko||e.resigned||e.escaped||e.board||e.schlaf)return
  const bewegung=optionen?.motion?.32:1
  const kraft=entlasten52(e,t)

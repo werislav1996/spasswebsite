@@ -18,6 +18,7 @@ import {maxReserve as bergLimit} from './weapons.js'
 import {addReserve as bergen} from './munition.js'
 import {gyroWeg,gyroTempo,gyroFaktor} from './arsenal112-mechanik.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
+import {belastung55,hoerfaktor55} from './nachwirkung55.js'
 import {schonung,beweglichkeit52} from './dienst-wunden.js'
 import {arsenal63} from './arsenal63-profile.js'
 import {glasbruch} from './swiss-glas.js'
@@ -156,7 +157,7 @@ export function notice(s,where,radius,quiet=false,art='sound',schuetze=-2){
  for(const e of s.enemies){
   if(!active(s,e)||e.state==='combat'||e.state==='report')continue
   const d=dist(e,where)
-  const weit=radius
+  const weit=radius*hoerfaktor55(e,s.t,quiet)
   if(!weit||d>weit||Math.abs(e.y-where.y)>5.6)continue
   const ear=eyes(e),source={...where,y:where.y+1}
   const open=clear(s,ear,source,.3)
@@ -292,6 +293,9 @@ export function injure(s,e,amount,at,id,emit,options={}){
  }
  // Nur der direkte Kontakt erhält den Zonenbonus, niemals die Druckwelle.
  const zusatz=wasProtected||e.shield?0:1.6*(options.kopfSchaden??0)
+ // Im Labor bleibt der LP-Stand vor der Betäubung erhalten. Die KI
+ // nutzt weiterhin 0 als Kennzeichen für ausser Gefecht.
+ if(s.probe53&&options.ko)e.vorKo55=e.hp
  e.hp=options.ko?0:Math.max(0,e.hp-amount*(head?2.6:1)-zusatz)
  // Der Treffer bleibt spürbar. Ein einzelner Streifer oder ein an der
  // Platte abgefangener Schuss reisst keine schon laufende Salve ab.
@@ -1029,7 +1033,7 @@ export function shot(s,a,emit){
   else emit({type:'hint',text:'Mündung verdeckt',duration:.88})
   return
  }
- const kinetisch=s.sw&&a.id!=='saw'&&instant.has(a.id)&&a.load!=='explosive'
+ const kinetisch=(s.sw||s.platten55)&&a.id!=='saw'&&instant.has(a.id)&&a.load!=='explosive'
  const muendung=freierLauf(s,start,a,kinetisch,streuladung,emit)
  const links=a.zweiterUrsprung
  const zweite=links?freierLauf(s,start,{...a,origin:links},kinetisch,false,emit):muendung
@@ -1609,7 +1613,18 @@ export function fireBack(s,e,src,aim,boss,emit,job){
  const first={x:(aim.x-src.x)/(d||1),y:(aim.y-src.y)/(d||1),z:(aim.z-src.z)/(d||1)}
  if(s.sw)notice(s,src,schussweite(id),false,'shot',e.id)
  const pellet=id==='double'||id==='pump',rays=pellet?(id==='double'?7:5):1
- const scatter=(job?.spread||0)*(angeschlagen(e,'arm')?1.86:1),side=vec(e.yaw+Math.PI/2)
+ const last=belastung55(e,s.t)
+ const scatter=(job?.spread||0)*(angeschlagen(e,'arm')?1.86:1)*(1+.37*last),side=vec(e.yaw+Math.PI/2)
+ // Auch der erste Schuss kann nach einem Handtreffer abweichen. Gleiche
+ // Salven und Spielstände erhalten denselben Versatz ohne Zufallszahl.
+ if(last){
+  const winkel=e.id*1.8+(e.attacks||0)*2.41,versatz=.026*last
+  first.x+=side.x*Math.sin(winkel)*versatz
+  first.z+=side.z*Math.sin(winkel)*versatz
+  first.y-=Math.cos(winkel)*versatz
+  const laenge=Math.hypot(first.x,first.y,first.z)||1
+  first.x/=laenge;first.y/=laenge;first.z/=laenge
+ }
  const visible=smokeFree(s,src,p)&&clear(s,src,p,.03,!!s.sw)
  const limit=job?Math.min(passweite(s,e)||job.range,Math.max(d+6,12)):Math.max(d+6,12)
  const ends=[],raysInFlight=focusTick(s),damage=job?.damage??(boss?22:e.kind==='sniper'?13:7)
@@ -1676,7 +1691,7 @@ function reloadBehindCover(s,e,emit){
   else e.volley=0
   return
  }
- detach(s,e);e.reload=s.t+(job?.reload||2.2);e.volley=0;e.flank=null;e.think=0
+ detach(s,e);e.reload=s.t+(job?.reload||2.2)+.48*belastung55(e,s.t);e.volley=0;e.flank=null;e.think=0
  delete e.deckCheck
  deckungswechsel(s,e,position,emit)
  if(job&&dist(s.p,e)<18&&(s.reloadCall??-10)<s.t-1.45){
@@ -1855,7 +1870,7 @@ function entscheidungen(s,dt,emit,auftrag){
     if(!e.wegGesperrt&&!e.zugang)continue
    }
    if(unarmed&&s.armory===5&&recover(s,e,dt,emit,order))continue
-   if(!s.sw&&!boss&&e.hp<=28&&morale(s,e,emit,disarm))continue
+   if(!s.sw&&!boss&&e.hp<=36&&morale(s,e,emit,disarm))continue
    const holding=guarding(s,e)
    if(!holding&&coordinate(s,e,dt,emit,order))continue
    const entrance=s.op==='tower'&&s.flags.lift&&e.group===3&&e.home.z<16&&t<(s.liftExitAt||0)+2.57
@@ -1969,7 +1984,7 @@ function entscheidungen(s,dt,emit,auftrag){
     }
    }else if(e.visible&&inRange&&t>=e.shot&&count<(s.difficulty==='easy'?2:4)&&Math.abs(angle(face(e,p)-e.yaw))<.21){
     if(!melee&&!boss&&!clearLane(s,e))continue
-    const brace=e.shoulderUntil>t?.24:angeschlagen(e,'arm')?.21:e.armUntil>t?.13:0
+    const brace=.32*belastung55(e,t)+(e.shoulderUntil>t?.24:angeschlagen(e,'arm')?.21:e.armUntil>t?.13:0)
     e.raise=t;e.wind=t+(passweite(s,e)&&d>45?.47:0)+((boss?melee?.78:.89:melee?.52:job?job.ready:e.kind==='sniper'?.66:.35)+brace)*reaction(s)
     // Nur der erste Abzug einer Salve belegt ein Fenster. Die Kadenz der
     // Waffe selbst und der Zeitpunkt des bereits angekündigten Ziels bleiben fest.

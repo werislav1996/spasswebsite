@@ -3,6 +3,7 @@ import {duty} from './dienst.js'
 import {aktion,trefferdetail,gueltigesDetail,kopfkontakt52,trennen53} from './impact-zonen.js'
 import {clear,vec,clamp,len,wall} from './space.js'
 import * as sturz from './dienst-sturz.js'
+import {vormerken55} from './nachwirkung55.js'
 import {folge53} from './reaktion53.js'
 import {profile} from './impact-profile.js'
 import {russVerlust52} from './brand.js'
@@ -130,6 +131,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  const last=w.last={at:t,detail,point:{x:at.x,y:at.y,z:at.z},zone,dir:{x:dir.x,y:dir.y,z:dir.z},
   target:e.id,generation:e.generation||0,owner,id,load,serie,posture:o.contact?.posture||w.posture,
   material:material||(shielded?'shield':'body'),damage:amount,stress,impulse:push,lethal:!e.hp}
+ vormerken55(e,last,o.druck,folgekorn)
  if(zone==='head')last.kopf52=w.kopf52=kopfkontakt52(pose||koerper(e,t),at,dir,material)
  if(o.explosive)last.spreng53=true
  if(zustandBeimTreffer)last.aktion=zustandBeimTreffer

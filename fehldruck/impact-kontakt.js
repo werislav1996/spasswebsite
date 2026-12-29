@@ -57,13 +57,13 @@ function fenster(s,h,v,r,emit){
 
 // Die drei gerichteten Sweeps lassen nur den geblockten Geschwindigkeits-
 // anteil weg. Die Abfrage hat immer mindestens den Kontaktradius Länge.
-export function kontakt(s,a,b,r,stabil=false,emit,anprall){
+export function kontakt(s,a,b,r,stabil=false,emit,anprall,fahrzeug){
  let grund=false
  for(const k of ['x','z','y']){
   const delta=b[k]-a[k]
   if(Math.abs(delta)<1e-7){b[k]=a[k];continue}
   const richtung=Math.sign(delta),v=achsen[k][Number(richtung>0)],weg=Math.abs(delta)+r
-  let h=wall(s,a,v,weg)
+  let h=wall(s,a,v,weg,null,false,null,null,fahrzeug)
   const seitlich=anprall&&k!=='y'&&Math.abs(b['v'+k])
   if(h.body&&seitlich>anprall?.speed){
    const {kind,mat}=h.body
@@ -73,7 +73,7 @@ export function kontakt(s,a,b,r,stabil=false,emit,anprall){
    anprall.surface=['wood','glass','metal'].includes(mat)?mat:'concrete'
    anprall.pos=h.at
   }
-  if(h.body&&emit&&k!=='y'&&Math.abs(b['v'+k])>4.8&&fenster(s,h,v,r,emit))h=wall(s,a,v,weg)
+  if(h.body&&emit&&k!=='y'&&Math.abs(b['v'+k])>4.8&&fenster(s,h,v,r,emit))h=wall(s,a,v,weg,null,false,null,null,fahrzeug)
   if(h.body){
    b[k]=a[k]+richtung*Math.max(0,h.d-r)
    if(k==='y'&&richtung<0)grund=true
@@ -114,6 +114,19 @@ export function tischkontakt52(s,h,p,r,land,prall){
   }
  }
  return true
+}
+
+// Bei einer Auflage der Hüfte über dem Holm kippt das schwerere
+// Rumpfende zuerst. Die Füsse folgen verzögert auf der Gegenseite.
+export function kippen55(n,dt,masse){
+ const [f,h,o]=n
+ const x=(o.x-h.x)*.68+(f.x-h.x)*.32,z=(o.z-h.z)*.68+(f.z-h.z)*.32
+ const d=Math.hypot(x,z)
+ if(d<.033)return
+ const kraft=Math.min(.23,d)*dt*26/masse
+ const hebel=(o.x-h.x)*x+(o.z-h.z)*z>0?1:-1
+ o.vy-=hebel*kraft;f.vy+=hebel*kraft*.74
+ o.vx+=x*kraft/d;o.vz+=z*kraft/d
 }
 
 export function hang(s,p,h,dt){
@@ -176,6 +189,14 @@ export function koerperKontakt53(s,e,n,dt,masse){
     const druck=Math.min(75,(r-d)*154-15*schliessen)
     const k=dt*druck*(beweglich?.54:1)/masse
     p.vx+=k*x;p.vy+=k*y;p.vz+=k*z
+    // Eine asymmetrische Landung leitet den Oberkörper seitlich ab.
+    // Kein zusätzlicher Impuls für ausgerichtete ruhende Kontakte.
+    if(i===2&&y>.31&&schliessen<-.45){
+     const seite=Math.sign(x*(n[0].z-p.z)-z*(n[0].x-p.x))||1
+     const gleiten=Math.min(.18,-schliessen*dt*.9)*seite
+     p.vx+=z*gleiten;p.vz-=x*gleiten
+     n[0].vx-=z*gleiten*.41;n[0].vz+=x*gleiten*.41
+    }
     // Die zweite Figur erhält den Gegenimpuls nur bei Annäherung.
     // Ruhende Körper bleiben stabil. Die Höhenkorrektur wirkt einseitig.
     if(beweglich&&schliessen<0){

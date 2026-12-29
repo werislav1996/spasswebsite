@@ -110,6 +110,8 @@ def serie(page, mobile, kind, folder, baseline, check):
             assert len(set(q['spuren']))>=2, q
             assert other['detail'] and other['gore']=='extreme'
             assert other['spuren']==q['spuren']
+            offen=bild('5c-uncut',gore='uncut')
+            assert all(q[k]==offen[k] for k in ('hp','t','spuren','shots','kills'))
             q=bild('6-tropfen',47)
             assert q['tropfen']>0,q
     elif kind in ('strahl','glut'):
@@ -123,6 +125,8 @@ def serie(page, mobile, kind, folder, baseline, check):
         q=bild('3-feuer', 148)
         bild('4-aus',gore='off')
         bild('5-voll',gore='full')
+        if not baseline:
+            bild('5c-uncut',gore='uncut')
         g=bild('6-glut', 248)
         k=bild('7-russ', 430)
         if check and not baseline:
@@ -134,6 +138,8 @@ def serie(page, mobile, kind, folder, baseline, check):
         if kind == 'arm' and not baseline:
             for name, mode in [('3-reduziert','reduced'),('4-aus','off'),('5-voll','full'),('5b-extrem','extreme')]:
                 bild(name, gore=mode)
+        if not baseline:
+            bild('5c-uncut',gore='uncut')
         bild('6-lage', 95)
         if kind in ('kopf','spreng'):
             q=bild('7-boden', 386)
@@ -225,7 +231,7 @@ def galerie(root):
               'brand':'Brandgeschoss im Fokus', 'spuren':'Spuren an Arm und Brust',
               'spreng':'M82A1 mit Explosivmunition', 'strahl':'Flammenwerfer', 'glut':'Brandgeschoss und Ausglühen'}
     modes = {'desktop':'Desktop · 1152 × 648', 'touch':'Touch-Emulation · 844 × 390 · niedrige Grafikstufe'}
-    labels = {'extreme':'Extrem','full':'Voll','reduced':'Reduziert','off':'Aus'}
+    labels = {'uncut':'Uncut','extreme':'Extrem','full':'Voll','reduced':'Reduziert','off':'Aus'}
     html = ['<!doctype html><html lang="de"><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             '<title>FEHLDRUCK · Spielkameraproben</title>',

@@ -3,17 +3,39 @@
 // die Eingabe- und Waffenlogik. Ein Hilfsgerät muss niemanden verletzen.
 import assert from 'node:assert/strict'
 import {newGame,step} from '../mission.js'
+import {face,eyes} from '../space.js'
 import {modelle} from '../werkstatt-suche.js'
 import {MODULE} from '../weapons.js'
 import {loadTypes} from '../munition.js'
 import {aufstellung53,aufnahme53,standbild53} from '../trefferhof53.js'
 const basis=newGame('combat'),dt=1/120
 const fehlend=[]
+function lp(e){
+ if(e.vorKo55!=null){
+  assert(e.ko&&e.hp===0&&e.vorKo55>0&&e.vorKo55<=e.startLp54)
+  return e.vorKo55
+ }
+ return e.hp
+}
 let erfasst=0,n=0,spaet=0,erfolge=0
 const lang=process.argv.includes('--lang')
+const haltung=process.argv.includes('--lauf')?'lauf':process.argv.includes('--deckung')?'deckung':'stand'
+const schutz=process.argv.includes('--schutz')
 for(const id of [...modelle,...Object.keys(MODULE)])for(const ladung of loadTypes(id)){
- const plan={id,ladung,distanz:6,haltung:'stand',schutz:false,anzahl:1,tempo:1}
+ const plan={id,ladung,distanz:6,haltung,schutz,anzahl:1,tempo:1}
+ if(haltung==='deckung'){
+  plan.material=['wood','concrete','glass','metal'][n%4]
+  // Die Zielkarte braucht mindestens 7 m bis zum markierten Objekt.
+  if(id==='alpenblick')plan.distanz=12
+ }
  const s=aufstellung53(structuredClone(basis),plan),band=aufnahme53()
+ // Der Abzug erfolgt nach 0,1 s, der Lauf startet sofort. Einmal vorhalten,
+ // damit die Wache bei der Schussabgabe nicht schon am Zielpunkt vorbei ist.
+ // Kein Nachführen nach dem Start, auch bei verzögerter Schussabgabe.
+ if(haltung==='lauf'&&!process.argv.includes('--ohne-vorhalt')){
+  const e=s.enemies[0]
+  s.p.yaw=face(eyes(s.p),{x:e.x+1.72*Math.sin((s.t+.114)*2.15),z:e.z})
+ }
  let schuss,erster,aufgezeichnet=false
  const emit=a=>{
   if(a.type==='shot'&&!schuss)schuss={id:a.id,ladung:a.load||'normal',t:s.t}
@@ -44,8 +66,10 @@ for(const id of [...modelle,...Object.keys(MODULE)])for(const ladung of loadType
   erfolge++
   if(erster-schuss.t>.155)spaet++
   const bild=band.serie.at(-1)
-  assert(bild.text.endsWith(Math.ceil(letztes.enemies[bild.fokus].hp)+' LP'),id+' '+ladung+' '+bild.text)
-  assert(band.text.endsWith(Math.ceil(s.enemies[bild.fokus].hp)+' LP'),id+' '+ladung)
+  assert.equal(bild.schaden,Math.round(10*(letztes.enemies[0].startLp54-lp(letztes.enemies[0])))/10,id+' · '+ladung)
+  assert.equal(bild.ko,Number(!!letztes.enemies[0].ko))
+  assert(bild.text.endsWith(Math.ceil(lp(letztes.enemies[bild.fokus]))+' LP'),id+' '+ladung+' '+bild.text)
+  assert(band.text.endsWith(Math.ceil(lp(s.enemies[bild.fokus]))+' LP'),id+' '+ladung)
  }else{
   // Rauch, Kontaktgeräte und ein Schlag ausser Reichweite können ohne
   // Schaden bleiben. Ein gewerteter Treffer darf nie im Film fehlen.
@@ -54,6 +78,6 @@ for(const id of [...modelle,...Object.keys(MODULE)])for(const ladung of loadType
  }
  erfasst++
 }
-console.log({n,erfasst,fehlend,mitMeldung:erfolge,spaeterErstkontakt:spaet,sekunden:lang?8:1.25})
+console.log({haltung,schutz,n,erfasst,fehlend,mitMeldung:erfolge,spaeterErstkontakt:spaet,sekunden:lang?8:1.25})
 assert.deepEqual(fehlend,[])
 assert.equal(erfasst,620)

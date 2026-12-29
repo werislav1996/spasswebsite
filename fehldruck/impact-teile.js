@@ -1,6 +1,6 @@
 import {stuecke53,teilstueck52,endstueck52} from './impact-zonen.js'
 import {abgeben53} from './spritzer-bestand53.js'
-import {koerper,glieder,regulaer,kapsel} from './impact-pose.js'
+import {koerper,glieder,regulaer,kapsel,intakt} from './impact-pose.js'
 import {ort,mitte} from './impact-gelenke.js'
 import {auflage,kontakt} from './impact-kontakt.js'
 import {vec,len,dist,face,add,clamp,sound,wall,clear,ground} from './space.js'
@@ -161,12 +161,15 @@ export function verlust51(s,e,pose,info,pressure=0){
  const richtung=info.velocity||e.impact?.last?.dir||vec(e.yaw)
  const schub=druck?clamp(1+pressure*.032+(info.weight||0)*.5,2,6):.48
  const start=drift(e)
+ const hand=heiss&&e.hp>0?(intakt(e,'armL')?-1:intakt(e,'armR')?1:0):0
  function loesen(art,anker,seite,nummer=0){
   if(freiPlaetze<=0||teile.length>=5||teile.filter(q=>q.art===art).length>nummer)return
   const v=vec(e.yaw+seite*(1.23+nummer*.76))
   const pos=frei(s,pose.chest,add(anker,v,.15),zubehoer[art].r)
   const m=schwung(s,richtung,schub,zubehoer[art].masse,start,seite)
-  const seitlich=art==='splitter'?2.6+nummer:art==='magazin'?1.9:1.28
+  const wirft=hand&&(art==='tasche'||art==='fetzen')
+  const seitlich=art==='splitter'?2.6+nummer:art==='magazin'?1.9:wirft?2.18:1.28
+  if(wirft){m.vy+=art==='tasche'?1.45:.93;m.spin=clamp(m.spin*1.24,-19,19)}
   m.vx=clamp(m.vx+seitlich*v.x,-19,19)
   m.vz=clamp(m.vz+seitlich*v.z,-19,19)
   m.vy+=nummer*.74
@@ -175,7 +178,8 @@ export function verlust51(s,e,pose,info,pressure=0){
   teile.push(q)
   freiPlaetze--
  }
- if(heiss||druck)loesen('tasche',pose.hip,-1)
+ if(heiss||druck)loesen('tasche',hand<0?pose.handL:hand>0?pose.handR:pose.hip,hand||-1)
+ if(info.saum55)loesen('fetzen',pose[e.burn?.anchor]||pose.chest,e.direction||1)
  if(info.lader53)loesen('magazin',pose[info.lader53],info.lader53==='handL'?-1:1)
  else if(druck||heiss&&info.lethal)loesen('magazin',pose.hip,1)
  if(druck&&(e.vest||e.impact?.last?.material==='plate'||info.abgefangen))loesen('platte',pose.chest,-1)
@@ -248,6 +252,10 @@ export function weaponStep(s,e,dt,emit){
   const zeit=s.t-e.burn.since
   if(zeit>=.25&&zeit<.25+dt&&!e.zeug51?.some(q=>q.art==='tasche'))
    verlust51(s,e,koerper(e,s.t),{thermal:true})
+  // Eine zweite, abgelöste Stoffkante trägt Glut, erzeugt aber keinen
+  // zusätzlichen Schadenstakt. Im Wasser oder nach dem Löschen entfällt sie.
+  if(zeit>=.65&&zeit<.65+dt&&e.burn.until>s.t&&!e.zeug51?.some(q=>q.art==='fetzen'))
+   verlust51(s,e,koerper(e,s.t),{thermal:true,saum55:true})
  }
  if(e.zeug51)for(const q of e.zeug51)gegenstand(s,q,null,dt,emit,e)
  if(e.drop)gegenstand(s,e.drop,null,dt,emit)

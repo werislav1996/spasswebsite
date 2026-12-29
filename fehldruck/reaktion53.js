@@ -1,6 +1,7 @@
 // Gemeinsame Weltzeit für Modell, Blick, Mündung und Trefferprüfung.
 // Auch ein sofortiger Richtungswechsel in einer Salve beginnt an der
 // aktuellen Gelenkposition. Gespeichert werden nur kurze lokale Abstände.
+import {gueltigeFolgen55,ueberlagern55} from './nachwirkung55.js'
 import {profil53} from './reaktionsprofil53.js'
 import {brandPanik} from './brand.js'
 
@@ -42,7 +43,7 @@ export function ausgleich53(e,t){
  if(!h?.zone||!Number.isFinite(h.at)||brandPanik(e,t)||e.resigned||e.assisting!=null||e.rescuedBy!=null||e.versorgungSeit!=null||
     h.load==='soft'||h.material==='shield')return
  const zeit=t-h.at
- if(zeit<0||zeit>=2.65)return
+ if(zeit<0||zeit>=3||zeit>=2.65&&!(e.impact.folgen55?.length>1||h.detail==='abdomen'))return
  const links=h.zone.endsWith('L'),seite=links?-1:1
  const kraft=Math.min(1,(e.impactWeight||0)*1.94)
  const art=profil53(h.id,h.load,h.spreng53)
@@ -66,7 +67,7 @@ export function ausgleich53(e,t){
  const benommen=h.zone==='head'?ruhe:0
  const hang=h.zone.startsWith('arm')?ruhe:0
  const hinken=h.zone.startsWith('leg')?ruhe:0
- return {seite,welle,knie,deckung,schulter,hand,bauch,hub,luft,benommen,hang,hinken}
+ return {seite,welle,knie,deckung,schulter,hand,bauch,hub,luft,benommen,hang,hinken,folgen:ueberlagern55(e,t)}
 }
 
 export function reflex53(e,t){
@@ -79,7 +80,7 @@ export function gueltigeReaktion53(s,e){
  const q=e.nachlauf53,n=e.vorbei53,a=e.panik53
  const zeit=x=>Number.isFinite(x)&&x>=0&&x<=s.t+.01
  const h=e.impact?.last
- return (h?.lader53==null||h.lader53===true&&h.aktion==='reload')&&
+ return gueltigeFolgen55(s,e.impact)&&(h?.lader53==null||h.lader53===true&&h.aktion==='reload')&&
   (h?.spreng53==null||h.spreng53===true)&&
   (q==null||zeit(q.at)&&Array.isArray(q.werte)&&q.werte.length===3*gelenke.length&&
   q.werte.every(x=>Number.isFinite(x)&&Math.abs(x)<3.65))&&

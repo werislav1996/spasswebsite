@@ -8,7 +8,9 @@ import {nachwunde52,druckwunde53} from './impact-wunden.js'
 import {nachbrand53} from './wirkung.js'
 import {profile} from './impact-profile.js'
 import {ruhePose,gelenke,radien,mitte,ort,ruhepunkt,ruheWerte,ergaenzen} from './impact-gelenke.js'
-import {auflage,kontakt,hang,tischkontakt52,koerperKontakt53,aufHolm54} from './impact-kontakt.js'
+import {beugen55} from './gelenke55.js'
+import {front55,schieben55} from './fahrkontakt55.js'
+import {auflage,kontakt,hang,kippen55,tischkontakt52,koerperKontakt53,aufHolm54} from './impact-kontakt.js'
 import {verlust51,abtrennen,teileStoss,pruefeTeile,losesTeil52,anstossen52} from './impact-teile.js'
 export {verlust51,abtrennen,dropGun,weaponStep} from './impact-teile.js'
 export {ruhePose} from './impact-gelenke.js'
@@ -320,8 +322,9 @@ export function bodyStep(s,e,dt,emit,allow=true){
  if(!e.bodyFall)fallUebergabe(s,e)
  const b=e.bodyFall
  if(!b)return false
+ const fahrzeug=front55(s,e,b,dt)
  if(!b.nodes&&!b.simple){
-  if(!unterlage(s,e,b))return true
+  if(!fahrzeug&&!unterlage(s,e,b))return true
   wecken(s,e,b)
  }
  if(b.nodes&&(!allow||b.nodes.length===3)){
@@ -347,6 +350,13 @@ export function bodyStep(s,e,dt,emit,allow=true){
  const knick=bewegen52(s,e,b,n,age,dt)
  const [feet,hip,top]=n,was=n.map(ort)
  const masse=gewicht52(s,e)
+ if(fahrzeug){
+  schieben55(n,fahrzeug,masse)
+  if(!b.prall&&emit){
+   b.prall=true
+   sound(emit,'anprall51',ort(fahrzeug.p),{art:'fahrzeug',surface:'metal',speed:fahrzeug.geschw,target:e.id})
+  }
+ }
  if(age<2.2)koerperKontakt53(s,e,n,dt,masse)
  // Geschwindigkeiten längs der Gelenke dämpfen, freie Drehung erhalten.
  // Die vorhandenen Längengrenzen sichern auch den vereinfachten Sturz.
@@ -364,6 +374,7 @@ export function bodyStep(s,e,dt,emit,allow=true){
  }
  const fehlt=e.impact?.missing,schnitt=e.impact?.schnitt52
  begrenzen(n,e.zone==='leg',fehlt,schnitt,knick)
+ beugen55(e,n,was,age)
  const prall=!b.prall&&emit&&age<1.65?{art0:b.art,speed:1.5}:null
  let speed=0,contacts=0,support=0
  for(let i=0;i<n.length;i++){
@@ -377,8 +388,11 @@ export function bodyStep(s,e,dt,emit,allow=true){
    if(!rest||i<10&&(rest==='forearm'||rest==='shin')){p.vx=p.vy=p.vz=0;continue}
   }
   const vorherVy=p.vy
-  let land=kontakt(s,ort(old),p,r,i<=2,i<=5?emit:null,i<=5?prall:null)
-  if(!land&&i<8&&(b.art==='holm'||b.art==='ueberwurf')&&aufHolm54(s,p,old,r))land=true
+  let land=kontakt(s,ort(old),p,r,i<=2,i<=5?emit:null,i<=5?prall:null,fahrzeug?.id)
+  if(!land&&i<8&&(b.art==='holm'||b.art==='ueberwurf')&&aufHolm54(s,p,old,r)){
+   land=true
+   if(i===1&&age<1.6)kippen55(n,dt,masse)
+  }
   if(b.stuetz52?.art==='moebel')
    land=tischkontakt52(s,b.stuetz52,p,r,land,i<=2?prall:null)
   if(land&&i<3){
@@ -405,6 +419,13 @@ export function bodyStep(s,e,dt,emit,allow=true){
    const rueckgabe=(i<3?.085:i===3?.11:.18)*haerte*(feder54.get(s)??1)
    p.vy=Math.max(p.vy,Math.min(i<3?.67:1.36,-vorherVy*rueckgabe/masse))
    if(i<3&&(b.art==='stufe'||b.art==='treppe')){
+    // Das jeweils freie Knie geht dem Aufprall am nächsten Absatz
+    // voraus, die Unterarme bremsen die Drehung um die Körperachse.
+    if(n.length===14){
+     const seite=(Math.round(age*7)+e.id)%2,k=Math.min(.73,-vorherVy*.145)
+     if(!fehlt?.[koerperteil[12+seite]])n[12+seite].vy+=k
+     if(!fehlt?.[koerperteil[7-seite]])n[7-seite].vy-=k*.55
+    }
     // Ein harter Absatz überträgt einen Teil des Drehimpulses zum Oberkörper.
     const d=vec(b.yaw),stoss=Math.min(.46,-vorherVy*.064)*haerte
     top.vx=clamp(top.vx+d.x*stoss,-17,17);top.vz=clamp(top.vz+d.z*stoss,-17,17)
@@ -429,7 +450,7 @@ export function bodyStep(s,e,dt,emit,allow=true){
  e.x=feet.x;e.y=feet.y-radien[0];e.z=feet.z
  b.time=s.t;b.still=contacts>=2&&speed<.23&&b.arc>.92?b.still+dt:0
  b.air=!contacts
- if(b.still>.14||age>2.65&&contacts>=2||age>4.15&&contacts){
+ if(!fahrzeug&&(b.still>.14||age>2.65&&contacts>=2||age>4.15&&contacts)){
   if(support)b.support=support
   bodenspur(s,e,top)
   schlaf(e,b,n)

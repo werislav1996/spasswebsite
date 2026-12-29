@@ -33,8 +33,8 @@ def pruefen(chrome, url, touch, folder):
     assert page.input_value('#gore') == 'full'
     assert not page.is_checked('#blutverlust')
     assert page.locator('#pref-strip option[value=extreme]').count() == 0
-    assert page.locator('#gore option').all_text_contents() == ['Aus', 'Reduziert', 'Voll', 'Extrem']
-    for name, value in [('gore','extreme'), ('koerper','12'), ('physik','einfach')]:
+    assert page.locator('#gore option').all_text_contents() == ['Aus', 'Reduziert', 'Voll', 'Extrem', 'Uncut']
+    for name, value in [('gore','uncut'), ('koerper','12'), ('physik','einfach')]:
         page.select_option('#'+name, value)
     for name, value in [('schmerz', '0'), ('spurdauer','1'), ('blutmenge','0.71'),
                         ('rufe52','0.68'), ('tropfen54','0.42'), ('nachfedern54','0.71'),
@@ -42,7 +42,7 @@ def pruefen(chrome, url, touch, folder):
         page.fill('#'+name, value)
     page.check('#blutverlust')
     oeffnen()
-    for name, value in [('gore','extreme'), ('koerper','12'), ('physik','einfach'),
+    for name, value in [('gore','uncut'), ('koerper','12'), ('physik','einfach'),
                         ('schmerz','0'), ('spurdauer','1'), ('blutmenge','0.71'),
                         ('rufe52','0.68'), ('tropfen54','0.42'), ('nachfedern54','0.71'),
                         ('ausruestung52','0.4'), ('kamera52','0'), ('wand52','0.25')]:

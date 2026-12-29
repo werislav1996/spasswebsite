@@ -58,7 +58,9 @@ export function recover(s,e,dt,emit,order){
  }else{
   e.walk=0
   e.fetch.grab??=t
-  if(t-e.fetch.grab>=.48){
+  // Erst der vollständige Griff übergibt die Beutewaffe und die Restmunition.
+  const greifen=.48+.22*Math.min(1,Math.max(e.impact?.damage?.armL||0,e.impact?.damage?.armR||0)/100)
+  if(t-e.fetch.grab>=greifen){
    if(!available(s,e,q)){delete e.fetch;e.retryAt=t+.68;return false}
    e.rearm={from:q.id,gun:at.gun};q.drop=null;e.rearmAt=t
    e.ammo=(at.gun.dienst??at.gun).mag;e.shot=Math.max(e.shot,t+.68);e.reload=e.volley=e.burstLeft=0

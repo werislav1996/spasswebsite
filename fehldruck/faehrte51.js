@@ -1,8 +1,8 @@
 // Spuren entstehen in Weltzeit. Gehbewegung, Wetter und Sicht sind auch
 // bei ausgeschalteter Druckfarbe dieselben. Der Renderer hat keinen Schreibzugriff.
-import {hinzufuegen54,quelle54,quellenGueltig54} from './wundort54.js'
+import {hinzufuegen54,quelle54,quellenGueltig54,bindenGueltig55} from './wundort54.js'
 import {koerper} from './impact-pose.js'
-import {ablauf53,auswaschen53} from './spritzer-bestand53.js'
+import {ablauf53,auswaschen53,auftragen53,auftraege53} from './spritzer-bestand53.js'
 import {loeschquelle52} from './brandorte52.js'
 import {dist,ground,clear} from './space.js'
 import {floorAt} from './layout.js'
@@ -11,7 +11,7 @@ import {wetterlage,dachfelder,ueberdacht} from './swiss-wetter.js'
 
 // Nur die Spurdauer beeinflusst die Nutzbarkeit. Qualitäts- und Gewaltstufe
 // ändern die Farbe, niemals die Chance, eine Spur aufzuspüren.
-const einstellungen=new WeakMap(),regenprobe=new WeakMap()
+const einstellungen=new WeakMap(),regenprobe=new WeakMap(),kontakt55=new WeakSet()
 export const dauer51=o=>Math.round(5+50*(o.spurdauer??.5))
 // Ein abgelaufener Hinweis darf beim Verlängern der Spurdauer nicht
 // wieder auftauchen. Die Lache bleibt als abgeschlossene Auflage markiert,
@@ -22,6 +22,8 @@ function abgelaufen(s,q,max=Infinity){
  return q.abgelaufen53
 }
 export function spurProfil52(s,o){
+ if(o.gore==='uncut'&&o.blutmenge!==0&&o.ausruestung52!==0)kontakt55.add(s)
+ else kontakt55.delete(s)
  const neu=dauer51(o),alt=einstellungen.get(s)
  if(alt===neu)return
  if(alt==null){einstellungen.set(s,neu);return}
@@ -81,9 +83,11 @@ export function blutbeginn(s,e,info,wert,pose){
  if(!e.impact||e.impact.last?.at!==s.t||info.thermal||info.abgefangen||info.neutral||info.boss||
     e.impact.last?.material!=='body'||info.load==='soft'||e.resigned)return
  const stark=wert>=43||e.hp<=28||info.explosive||Object.keys(e.impact.missing).length>0
- if(!stark&&wert<16)return
+ // Auch einzelne Körner und leichte Serientreffer können eine kleine
+ // Stelle hinterlassen, ohne das optionale LP-Intervall auszulösen.
+ if(!stark&&wert<(info.pellets>1||info.explosive?5:9))return
  const alt=e.blut51
- if(alt&&alt.bis>s.t&&!(e.verbandAt>=alt.seit)){
+ if(alt&&alt.bis>s.t&&!(e.verbandAt>=alt.seit&&e.verbandAt!==alt.versorgt55)){
   alt.bis=Math.max(alt.bis,s.t+(stark?9:4));alt.stark||=stark
   alt.links=info.bodyZone?.endsWith('L')??false
  }else e.blut51={...ort(e),seit:s.t,bis:s.t+(stark?9:4),takt:s.t+1,stark,links:info.bodyZone?.endsWith('L')??false,ab:s.t+.18}
@@ -91,16 +95,27 @@ export function blutbeginn(s,e,info,wert,pose){
 }
 function tropfen(s,e,b){
  const t=s.t
- if(e.verbandAt>=b.seit||!e.hp||e.board||e.ko||e.resigned||e.escaped||e.drillAbsent){
+ if(e.verbandAt>=b.seit&&e.verbandAt!==b.versorgt55||!e.hp||e.board||e.ko||e.resigned||e.escaped||e.drillAbsent){
   delete e.blut51;return
  }
  if(t>=b.takt&&b.takt<=b.bis){
   // Die optionale Erschöpfung kann niemanden selbständig töten.
-  if(s.blutverlust51&&b.stark&&e.hp>1)e.hp=Math.max(1,e.hp-1)
+  // Eine ältere schwere Stelle kann schon geschlossen sein, während
+  // eine leichtere noch sichtbar ist. Das Fälligkeitsdatum zählt.
+  if(s.blutverlust51&&b.stark&&e.hp>1&&(!b.stellen54?.length||
+     b.stellen54.some(q=>q.stark&&q.bis>=b.takt-1e-6))){
+   const vorher=e.hp
+   e.hp=Math.max(1,e.hp-1)
+   if(s.probe53)e.blutLp55=(e.blutLp55||0)+vorher-e.hp
+  }
   b.takt+=1
  }
  if(t>b.bis){delete e.blut51;return}
- if(b.stellen54?.length)b.stellen54=b.stellen54.filter(q=>t<=q.bis)
+ if(b.stellen54?.length){
+  b.stellen54=b.stellen54.filter(q=>t<=q.bis)
+  // Ein älterer Spielstand kann noch eine allgemeine Quelle ohne Orte haben.
+  if(b.stellen54.length)b.stark=b.stellen54.some(q=>q.stark)
+ }
  if(t<b.ab)return
  const zieht=e.rescuedBy!=null||e.impact?.posture==='crawl'
  const d=dist(b,e)
@@ -178,6 +193,19 @@ function schleifen53(s,e,l){
  const x=(q.x+p.x)/2,z=(q.z+p.z)/2,w=Math.atan2(q.vx,-q.vz)
  druck(s,e,'zug',x,z,Math.min(d,.72)+.13,w)
 }
+// Ein Abdruck pro Griff. Der Richtungsvektor liegt in der lokalen
+// Ausrichtung des Helfers und bleibt wie die übrigen Aufträge im Film.
+function griff55(s,e){
+ const a=s.enemies[e.rescuedBy]
+ if(!a||a.assisting!==e.id||a.ko||!a.hp||!(a.behandlung!=null||s.t-e.wasDragged<.22)||
+   Math.abs(a.y-e.y)>.45||dist(a,e)>1.21)return
+ const seed=(Math.trunc(e.blut51.seit*10007)+457*e.id+3251*a.id)>>>0
+ if(auftraege53(a)?.some(q=>q.seed===seed))return
+ const x=e.x-a.x,z=e.z-a.z,y=e.impact?.posture==='ground'?-.65:-.16,d=Math.hypot(x,y,z)
+ const c=Math.cos(a.yaw),b=Math.sin(a.yaw)
+ if(!clear(s,{...a,y:a.y+.84},{...e,y:e.y+.84+y}))return
+ auftragen53(a,{at:s.t,menge:e.blut51.stark?.58:.33,x:(x*c+z*b)/d,y:y/d,z:(z*c-x*b)/d,seed})
+}
 export function spurTakt(s){
  if(s.spurUhr51>s.t)return
  s.spurUhr51=s.t+.075
@@ -195,7 +223,10 @@ export function spurTakt(s){
  const regen=s.sw&&!(regenprobe.get(s)>s.t)
  if(regen)regenprobe.set(s,s.t+.66)
  for(const e of s.enemies){
-  if(e.blut51){tropfen(s,e,e.blut51);braucht=true}
+  if(e.blut51){
+   if(e.rescuedBy!=null&&kontakt55.has(s))griff55(s,e)
+   tropfen(s,e,e.blut51);braucht=true
+  }
   if(e.sohle51)braucht=true
   if(waschen){
    nassreinigen(s,e,e,dauer)
@@ -260,7 +291,7 @@ export function gueltigeSpuren(s){
  return s.enemies.every(e=>{
   const b=e?.blut51,l=e?.impact?.lache
   if(l?.abgelaufen53!==undefined&&l.abgelaufen53!==true||e?.stain?.abgelaufen53!==undefined&&e.stain.abgelaufen53!==true)return false
-  return !!e&&schuh(s,e.sohle51)&&(l?.nass==null||feuchte(l.nass))&&(l?.found==null||typeof l.found==='boolean')&&
+  return !!e&&bindenGueltig55(e)&&schuh(s,e.sohle51)&&(l?.nass==null||feuchte(l.nass))&&(l?.found==null||typeof l.found==='boolean')&&
    (b==null||punkt(b)&&quellenGueltig54(b,s.t)&&zeit(b.seit,s.t)&&zeit(b.takt,s.t+1)&&zeit(b.ab,s.t+.38)&&zeit(b.bis,s.t+9)&&b.bis>=b.seit&&
     typeof b.stark==='boolean'&&typeof b.links==='boolean')
  })

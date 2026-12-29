@@ -1,4 +1,5 @@
 import {gueltigesDetail,teilstueck52,kopfstellen52} from './impact-zonen.js'
+import {gueltigeFolgen55} from './nachwirkung55.js'
 import {gueltigeWunden} from './impact-wunden.js'
 import {brandPanik} from './brand.js'
 import {profile} from './impact-profile.js'
@@ -32,7 +33,7 @@ export function validImpact(s,e){
  if(!record(w)||e.kind==='boss'||!record(w.damage)||!record(w.missing)||![-1,1].includes(w.hand)||
   !tag(w.posture,['stand','fall','ground','roll','crawl'])||typeof w.pistol!=='boolean'||typeof w.sidearm!=='boolean'||
   !zahl(w.clock,s.t+.01)||Object.keys(w.damage).length!==4||!glieder.every(k=>zahl(w.damage[k],180)))return false
- if(!gueltigeWunden(s,e))return false
+ if(!gueltigeWunden(s,e)||!gueltigeFolgen55(s,w))return false
  if(w.bruch53!==undefined&&(!w.missing.head||!tag(w.bruch53,['druck','garbe','gross','punkt'])))return false
  if(w.kopf52!==undefined&&!kopfstellen52.includes(w.kopf52))return false
  if(w.schnitt52!==undefined&&(!record(w.schnitt52)||!Object.entries(w.schnitt52).every(([k,detail])=>

@@ -1,6 +1,8 @@
 import {rank} from './dienst.js'
 import {profil53} from './reaktionsprofil53.js'
 import {bank53,kontakt53,fall53,ruf53} from './audio/reaktion53.js'
+import {bank55,kontakt55,hilfe55,fall55,atem55} from './audio/reaktion55.js'
+import {rufe55} from './audio/rufe55.js'
 import {bank54} from './audio/reaktion54.js'
 import {rufe54} from './audio/rufe54.js'
 import {rufe53} from './audio/rufe53.js'
@@ -157,6 +159,7 @@ export function createAudio() {
   const klang=id=>ersatz?ersatzklang(id):id
   const warm=Ctx?Promise.all([
     loadBank('werk',werk,32000,clips),loadBank('satz',stimmen,16000,clips),
+    loadBank('rufe55',rufe55,16000,clips).catch(err=>console.warn('FEHLDRUCK · Bergungsrufe nur als Text',err.message)),
     loadBank('rufe54',rufe54,16000,clips).catch(err=>console.warn('FEHLDRUCK · Verletzungsrufe nur als Text',err.message)),
     loadBank('rufe53',rufe53,16000,clips).catch(err=>console.warn('FEHLDRUCK · Ersatzbesetzung fehlt',err.message)),
     loadBank('rufe52',rufe52,16000,clips).catch(err=>console.warn('FEHLDRUCK · Hilferufe nur als Text',err.message)),
@@ -200,7 +203,7 @@ export function createAudio() {
       for(const key of ['music','effects','dialog'])bus[key]=gain(EQ.input,mix[key])
       // Die Leseblende und das Ducking für Stimmen haben eigene Regler.
       // So kann das Ende eines Dialogs die eingefrorene Szene nicht aufziehen.
-      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips);trefferBank(ctx,clips);reaktionsbank(ctx,clips);kontaktbank52(ctx,clips);bank53(ctx,clips);bank54(ctx,clips)
+      installSpecial(ctx,clips);installArsenal(ctx,clips);installNight(ctx,clips);installUmwelt(ctx,clips);handgriffe(ctx,clips);trefferBank(ctx,clips);reaktionsbank(ctx,clips);kontaktbank52(ctx,clips);bank53(ctx,clips);bank54(ctx,clips);bank55(ctx,clips)
       bus.ear=ctx.createBiquadFilter();bus.ear.type='lowpass';bus.ear.frequency.value=21000;bus.ear.Q.value=-3
       bus.ear.connect(bus.effects)
       bus.game=gain(bus.ear);bus.instruments=gain(bus.music);bus.ui=gain(bus.effects)
@@ -454,6 +457,13 @@ export function createAudio() {
     counters.set(prefix,n+1)
     return prefix+n%2
   }
+  // Keine weiteren Schichten, wenn die Stimmen schon stark belegt sind.
+  // Die Hauptquelle, Warnungen und der Dialog behalten Vorrang.
+  function detail55(art,a,when,pegel,rate=1){
+    if(!art||a.volume<.19||live.size>=23)return
+    const v=sound(choose(counters,'r55'+art),'foley',pegel*a.volume,1,when+.043,rate,a.pan,a.lp)
+    if(v)v.trigger=when
+  }
   function lageklang(name,pos,d){
     const a=spatial(pos,8)
     if(a.volume<.055)return false
@@ -462,6 +472,7 @@ export function createAudio() {
       return reaktion(a,d,when,true,d.action==='shock'?'schreck':'ruf')
     if(name==='hilfe51'&&['duck','slip','taumeln','abfangen'].includes(d.action))
       return !!sound(variante53(d.action),'foley',.34*a.volume,3,when,1,a.pan,a.lp)
+    if(name==='hilfe51')detail55(hilfe55(d.action),a,when,.27)
     const kontakt=kontakt52(name,d)
     if(kontakt){
       const material={wood:'r51holz',glass:'r52glas',metal:'r52stahl',wet:'r52feucht'}[d.surface]
@@ -522,7 +533,8 @@ export function createAudio() {
        d.lethal||a.volume<.105||speaking()||when<warningUntil||when<rufAb||when<letzterRuf.get(klangfigur(e)))return
     const rate=[.921,1.031,1.116,.978][e.id%4]
     const neuerAtem=['stoss','flach','keuchen'].includes(art)
-    const key=art==='ausatmen'||art==='zittern'?variante54(art):art?variante53(art,neuerAtem?'r53':'r51'):panik?'abwehrRuf':'atemStoss'
+    const atmen=atem55(e,art)
+    const key=atmen?choose(counters,'r55'+atmen):art==='ausatmen'||art==='zittern'?variante54(art):art?variante53(art,neuerAtem?'r53':'r51'):panik?'abwehrRuf':'atemStoss'
     const v=sound(key,'foley',schmerz*a.volume*(panik?.41:neuerAtem||art==='atem'?.17:.29),
       3,when+.065,rate,a.pan,Math.min(a.lp,6700))
     if(v){
@@ -604,6 +616,10 @@ export function createAudio() {
        d.material||d.ladung==='soft'?null:d.explosive||d.weight>.67?'naht':d.weight>.35?'faser':null
       if(k)sound(variante54(k),'foley',a.volume*(d.broken?.26:.135),2,when+.026,rate,a.pan,a.lp)
     }
+    if(hit&&d.ort&&d.id){
+      const art=profil53(d.id,d.ladung,d.explosive)
+      if(art.pegel)detail55(kontakt55(d),a,when,art.pegel*(.096+.099*d.weight),rate*art.ton)
+    }
     if(hit&&d.schmerz)reaktion(a,d,when,false)
     if(d.token)volleys.set(d.token,{hit,body:under,volume:a.volume,akzent})
     return !!hit
@@ -672,6 +688,7 @@ export function createAudio() {
       const v=sound('koerperFall','foley',level,4,when,(1.07-last*.16)/gewicht,a.pan,Math.min(a.lp,weich?1180:3900))
       if(v&&figur)sound(variante53(fall53(mat)),'foley',level*.47,2,when+.019,1/gewicht,a.pan,a.lp)
       if(v&&figur&&gewicht>1&&last>.6&&live.size<24)sound(variante54('last'),'foley',level*.35,2,when+.032,1/gewicht,a.pan,a.lp)
+      if(v&&figur)detail55(fall55(mat),a,when,.21*last,1/gewicht)
       const art=mat==='filz'?'paper':clips.has(mat+'Step0')?mat:'concrete'
       if(v)sound(choose(counters,art+'Step'),'foley',level*(weich?.38:.61),3,
         when+.017,.74,a.pan,Math.min(a.lp,weich?2150:7700),.83)
@@ -995,9 +1012,9 @@ export function createAudio() {
   function voice(role,pos,text='',figur=null){
     if(figur&&role==='Wache'){
       const rolle=state&&rank(figur,state)?.leader?'Wachleiter':figur.id%3===1?'Streife':'Wache'
-      const neu=((figur.slot??figur.id)%5>=2?'ruf54b/':'ruf54/')+rolle+'/'+text
-      const ruf=rufe54[neu]?neu:ruf53(rolle,figur,text,clips)
-      const eintrag=rufe54[ruf]||rufe52[ruf]||rufe53[ruf]||rufe52['ruf52/'+rolle+'/'+text]
+      const suffix=((figur.slot??figur.id)%5>=2?'b/':'/')+rolle+'/'+text
+      const ruf=rufe55['ruf55'+suffix]?'ruf55'+suffix:rufe54['ruf54'+suffix]?'ruf54'+suffix:ruf53(rolle,figur,text,clips)
+      const eintrag=rufe55[ruf]||rufe54[ruf]||rufe52[ruf]||rufe53[ruf]||rufe52['ruf52/'+rolle+'/'+text]
       if(eintrag){
         // Der Untertitel bleibt auch ohne Tonbank, hinter Wänden und bei
         // deaktivierten Hilferufen erhalten. Keine zweite Funkansage.

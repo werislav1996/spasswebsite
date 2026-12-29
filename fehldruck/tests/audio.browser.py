@@ -832,7 +832,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
             const g=test.w.slots[test.w.slot]
             g.id='flamer';g.mag=38;test.w.ignite=test.t
             a.update(test,.016)
-            ok(a.stats().flame&&present('furnace')&&present('flamer0'),'Zündton und Strahl')
+            ok(a.stats().flame&&present('furnace')&&present('flamer0'),'Zündton und Strahl · '+stop+' · '+a.stats().state+' · '+starts.map(q=>q.name).join(','))
             for(let i=0;i<30;i++){a.shot('flamer');test.t+=.1;a.update(test,.1)}
             ok(starts.filter(v=>v.name==='furnace').length===1&&a.stats().ownShots===1,'Zündung pro Tick')
             switch(stop){
@@ -840,13 +840,13 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),Host) as host, sync_playwri
               case 'menu':test.montage={};break
               case 'empty':g.mag=0;break
               case 'switch':g.id='pistol';break
-              case 'pause':a.pause(true);break
+              case 'pause':await pause(true);break
               case 'reset':a.reset();break
             }
             if(stop!=='reset')a.update(test,.016)
             ok(!a.stats().flame,'Hängender Flammenklang '+stop)
             if(stop==='release')ok(present('burnOff'),'Ausklang fehlt')
-            if(stop==='pause'){a.pause(false);await audioWait(40)}
+            if(stop==='pause'){await pause(false);await audioWait(40)}
           }
           a.reset();starts.length=0
           ok(a.shot('m82')&&starts.some(q=>q.name==='m820'&&q.when-starts[0].when>.173),'Später M82-Hall')

@@ -1,3 +1,5 @@
+import {aufwirbeln55} from './druckteile55.js'
+import {brandstoff55,brandzone55,daempfung55} from './brandstoff55.js'
 import {quelle54} from './wundort54.js'
 import {ablageBild142} from './ablage142.js'
 import {welt142,stellung142} from './anzeige142.js'
@@ -571,7 +573,7 @@ export function createFX(scene,flugmodelle){
   function abdruck53(s,e,o){
     const detail=e.detail,wache=s.enemies[detail?.target],stuetze=wache?.bodyFall?.stuetz52
     if(!stuetze||wache.ko||wache.board||o.versteckt51?.has(wache)||!farbe51(o)||
-       !['full','extreme'].includes(o.gore)||wache.impact?.last?.material!=='body')return
+       !['full','extreme','uncut'].includes(o.gore)||wache.impact?.last?.material!=='body')return
     const rutschen=detail.art==='gleiten',wand=rutschen||detail.art==='wand'
     if(wand&&o.wand52===0)return
     const v=wand?{x:stuetze.dx,y:0,z:stuetze.dz}:{x:0,y:-1,z:0}
@@ -604,11 +606,11 @@ export function createFX(scene,flugmodelle){
       const r=(q.stark?.022:.014)*Math.sqrt(anteil)
       const y=n.y-4.905*t*t
       put(bits,n.x,y,n.z,r,Math.min(.083,r*(1.35+6*t)),r,q.stark?0x851321:0x63101a)
-      if(o.low||o.gore!=='extreme')break
+      if(o.low||(o.gore!=='extreme'&&o.gore!=='uncut'))break
     }
   }
   function anlehnen53(s,e,o){
-    if(!e.hp||!e.blut51||e.ko||s.t>e.blut51.bis||o.gore!=='extreme'||!farbe51(o)||o.wand52===0||
+    if(!e.hp||!e.blut51||e.ko||s.t>e.blut51.bis||(o.gore!=='extreme'&&o.gore!=='uncut')||!farbe51(o)||o.wand52===0||
        dist(s.p,e)>(o.low?8:15)||kontakt53.get(e.id)>s.t)return
     kontakt53.set(e.id,s.t+.42)
     const p=koerper(e,s.t)
@@ -677,7 +679,7 @@ export function createFX(scene,flugmodelle){
     }
   }
   function spray(s,e,options){
-    const extrem=options.gore==='extreme',farbe=farbe51(options)
+    const extrem=(options.gore==='extreme'||options.gore==='uncut'),farbe=farbe51(options)
     const full=options.gore==='full'||extrem,low=options.low,hit=e.at;
     const head=full&&e.lethal&&e.headBreak,burst=e.pellets>1&&e.distance<=6;
     const stufe=head?(e.kopfStufe||1):0
@@ -726,7 +728,8 @@ export function createFX(scene,flugmodelle){
         q.bloody=true;q.level=level;q.print=false
       }
     }
-    const lots=Math.round(farbe*(full?.48+.52*art:1)*(extrem?1.48:1)*(full?((6+weight*6+stufe*5+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3));
+    const uncut=options.gore==='uncut'
+    const lots=Math.round(farbe*(full?.48+.52*art:1)*(uncut&&!low?1.86:extrem?1.48:1)*(full?((6+weight*6+stufe*5+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3));
     const angle=Math.atan2(v.x,-v.z),width=full?(head?.53+.17*stufe:e.explosive?1.23:burst?.71:.39):.28;
     for(let i=0;i<lots;i++){
       const a=angle+(i?width*signed():0),speed=(1.27+random()*2.13)*impact;
@@ -737,6 +740,17 @@ export function createFX(scene,flugmodelle){
       q.level=level;q.bloody=true;q.print=full&&(i===0||i%4===2)&&!dark;
     }
     if(!full||!lots)return;
+    // Kurzer Rückspritzer gegen die Flugrichtung. Die Tropfen benutzen
+    // denselben begrenzten Pool und dieselben Wandproben wie der Hauptfächer.
+    if(uncut&&!low&&!options.motion&&farbe>.15&&(burst||head||e.sever||weight>.43)){
+      const n=Math.ceil(farbe*(head?7:burst?5:3))
+      for(let i=0;i<n;i++){
+        const f=.48+random()*.85,a=angle+P+signed()*.65
+        const q=toss('drop',hit,Math.sin(a)*f,.48+random()*.93,-Math.cos(a)*f,
+          .033+.038*weight,ox,.52+random()*.11,1)
+        q.level=level;q.bloody=q.print=true
+      }
+    }
     const reach=art*(head||burst||e.heavy?4.4:2.1)
     transfer(s,wall(s,hit,v,reach),level,impact*(head?.78:.62)*Math.sqrt(farbe)*(extrem?1.24:1),dauer51(options)*(low?.4:extrem?1:.66),head||burst||e.explosive||extrem,v)
 
@@ -960,6 +974,7 @@ export function createFX(scene,flugmodelle){
       const bug=e.version===4&&e.pave==='rakete'
       const dauer=bug?.76:(s.sw?.seat==='ac'?[0,.22,.34,.58]:[0,.40,.85,2.2])[klasse]
       wellen.push({p:{...e.pos},start:s.t,ball,klasse,normal,dauer})
+      if(!options.motion)aufwirbeln55(s,e.pos,ball,[casings,magazines,inkDrops])
       if(klasse===3&&!low&&!options.flash){flashAt=s.t;light.position.set(e.pos.x,e.pos.y,e.pos.z)}
       const n=bug?(low?5:10):[0,3,8,low?13:24][klasse]
       const art={metal:'spark',wood:'chip',paper:'paper',glass:'shard'}[e.mat]||'stone'
@@ -1002,9 +1017,9 @@ export function createFX(scene,flugmodelle){
       return;
     }
     if(e.type==='nachstoss'){
-      if(s.probe53&&!options.film53&&!e.losesTeil52&&options.gore!=='extreme'&&farbe51(options))
+      if(s.probe53&&!options.film53&&!e.losesTeil52&&(options.gore!=='extreme'&&options.gore!=='uncut')&&farbe51(options))
        uebertrag52(s,e,{...options,gore:'extreme',kamera52:0})
-      if(options.gore==='extreme'&&farbe51(options)&&!options.versteckt51?.has(s.enemies[e.target])){
+      if((options.gore==='extreme'||options.gore==='uncut')&&farbe51(options)&&!options.versteckt51?.has(s.enemies[e.target])){
         if(!e.losesTeil52){
           spray(s,{...e,zone:e.bodyZone==='head'?'head':'torso',lethal:true,heavy:e.abtrennen},options)
           return
@@ -1553,6 +1568,13 @@ export function createFX(scene,flugmodelle){
           put(flames,x,y+.05,z,r,r*(options.motion?1.28:1.48+.47*Math.cos(u)),r,0xff6814)
           if(!options.flash)put(haze,x,y+.06,z,r*2,r*2,r*2,0xff4912)
           if(!options.low)put(dust,x+.024*Math.sin(u),y+.09+(s.t*.42)%.19,z,r,r*1.56,r,0x494341)
+          if(teil.motion&&!options.low&&!options.motion){
+            const m=teil.motion
+            for(let i=1;i<=3;i++){
+              const a=i*.028,f=r*(1-i*.183)
+              put(dust,x-a*m.vx,y+.058-a*m.vy+a*.88,z-a*m.vz,f,1.32*f,f,0x514940)
+            }
+          }
         }
       }
       const q=e.burn||e.glow
@@ -1576,11 +1598,11 @@ export function createFX(scene,flugmodelle){
       // Visuell auf den angrenzenden Stoff übergreifen. Die Ausbreitung
       // erzeugt keine Treffer und wird beim Zurückspulen neu berechnet.
       const dauer=s.t-(q.since??e.russ?.seit??s.t)
-      const breit=stark&&!weit?clamp((dauer-.18)*2.3+(!e.hp?.62:0)):0
+      const daempfung=daempfung55(s,e)
+      const breit=stark&&!weit?clamp((dauer-.18-brandstoff55(e,key).russ)*2.3+(!e.hp?.62:0)):0
       const n=breit?(options.low?2:4):1
       for(let i=0;i<n;i++){
-        const zone=i===0?key:i===1?(key==='chest'?'abdomen':'chest'):
-          i===2?(key==='armR'?'armL':'armR'):(key==='legL'?'legR':'legL')
+        const zone=brandzone55(e,key,i),stoff=brandstoff55(e,zone)
         if(e.impact?.missing[zone])continue
         const a=pose[zone]||(zone==='abdomen'?point.lerpVectors(pose.hip,pose.chest,.3):pose.chest)
         const f=i?clamp(breit*1.6-i*.21)*.77:1
@@ -1593,13 +1615,13 @@ export function createFX(scene,flugmodelle){
         // gelben Kern weiter auf. Wind und Pause folgen der Weltzeit.
         const u=phase+3.8*i
         const intens=clamp(rest*3.1),glut=fade*f*(.6+.4*intens)
-        const r=(stark?.288:.186)*glut
+        const r=(stark?.288:.186)*glut*stoff.breite*daempfung
         put(flames,x,y+.032,z,r,r*.72,r,intens>.2?0xf8690d:0xb1320b)
         if(!weit&&!options.flash)put(haze,x,y+.09,z,1.85*r,r*1.53,1.85*r,0xe53809)
         const zahl=weit?1:i?2:options.low?2:4
         for(let j=0;j<zahl&&intens>0;j++){
           const phi=u+2.4*j,wind=.15*Math.sin(phi*.71)
-          const w=r*intens*(.77+.19*Math.sin(phi)),h=w*(stark?2.43:1.97)*(.89+.2*Math.sin(phi*.87))
+          const w=r*intens*(.77+.19*Math.sin(phi)),h=w*stoff.zug*(stark?2.43:1.97)*(.89+.2*Math.sin(phi*.87))
           const px=x+Math.cos(phi*.38)*w*.61,pz=z+Math.sin(phi*.39)*w*.65
           put(flames,px,y+h*.51,pz,w,h,w,j%2?0xf33c0c:0xff850e,.1,0,wind)
           if(weit)continue
@@ -1611,9 +1633,15 @@ export function createFX(scene,flugmodelle){
         for(let j=0;j<rauch;j++){
           const age=(s.t*(options.motion?.64:1.26)+j/rauch+i*.36)%1
           const drift=Math.sin(u*.26+age*3)
-          const d=(.105+.19*age)*fade*f*(1-age**3)
-          put(dust,x+drift*.126*age,y+.12+r*intens+age*.69,z+.16*age*age,
-            d,d*1.43,d,intens>.35?charcoal:grey,u*.15+age)
+          const d=(.105+.19*age)*fade*f*(1-age**3)*stoff.rauch
+          const quer=stoff.seite*age*drift-(e.walk||0)*.063*Math.sin(e.travelYaw??e.yaw)*age
+          const rueck=(e.walk||0)*.063*Math.cos(e.travelYaw??e.yaw)*age
+          put(dust,x+quer,y+.12+r*intens+age*(.69+.26*(1-intens)),z+.16*age*age+rueck,
+            d,d*1.43,d,daempfung<.7?0x8d8884:intens>.35?charcoal:grey,u*.15+age)
+          if(options.gore==='uncut'&&!options.low&&!options.motion&&stark&&j===0){
+            const a=.019*(1-age)*fade*f
+            put(bits,x+quer*1.58,y+.21+age*.94,z+rueck+.19*Math.cos(u*.32+age),a,.36*a,1.6*a,0x362e2b,u,age,u*.77)
+          }
           if(stark&&intens>.15&&!options.motion&&!options.low&&j<2){
             const b=.019*(1-age)*f
             put(bits,x+.169*drift,y+.17+age*.86,z+.11*Math.cos(u*.21+j),b,b*2,b,0xffac23,0,0,u)
@@ -1667,7 +1695,7 @@ export function createFX(scene,flugmodelle){
       const b=e.impact?.lache
       if(b&&!e.verschüttet&&!e.escaped&&!e.drillAbsent&&
          dist(s.p,b)<(options.low?15:28)&&Math.abs(floorAt(b.x,b.z,b.y+.04,s)-b.y)<.06){
-        const age=s.t-b.at,nass=b.nass??1,extrem=options.gore==='extreme',rest=spurRest52(s,b,options)
+        const age=s.t-b.at,nass=b.nass??1,extrem=(options.gore==='extreme'||options.gore==='uncut'),rest=spurRest52(s,b,options)
         if(rest>0&&age>=0){
           const neutral=!optionsGore||options.gore==='reduced'
           const d=b.d*(.18+.82*clamp(age/(extrem?1.15:1.56)))*(neutral?.76:Math.sqrt(farbe51(options)))*clamp(rest/2.1)
@@ -1738,7 +1766,7 @@ export function createFX(scene,flugmodelle){
       const ton=a.bloody&&zeit>3?(zeit>11?0x4d2020:0x790e1d):a.c
       if(a.hand53)put(handspuren,a.x,a.y,a.z,size*f*a.hand53,size,1,ton,a.rx,a.ry,a.roll)
       else put(spots,a.x,a.y,a.z,size*f*(a.material53?.[0]??1),size*(a.material53?.[1]??1),1,ton,a.rx,a.ry,a.roll,a.st)
-      if(a.lauf>0&&!options.low&&options.gore==='extreme'){
+      if(a.lauf>0&&!options.low&&(options.gore==='extreme'||options.gore==='uncut')){
         const h=a.lauf*(options.motion?.76:1-Math.exp(-Math.max(0,a.age-.08)*.92))
         if(h>.02)put(spots,a.x,a.y-h*.5,a.z,size*f*.54,h,1,ton,0,a.ry,0,a.roll>0?30:31)
       }

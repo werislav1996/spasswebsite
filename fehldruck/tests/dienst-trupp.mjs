@@ -22,7 +22,7 @@ function scene(id=0,op='tower'){
 }
 function upstairs(s){
  Object.assign(s,{stage:3,t:10,openAt:1,liftExitAt:1.55})
- s.flags.lift=true
+ Object.assign(s.flags,{ausweis:true,negativ:true,lift:true})
 }
 // Der hörbare Durchbruch führt den zweiten Schützen um den Tisch. Der
 // Laufweg und der angefangene Auftrag überleben einen Kontrollpunkt.

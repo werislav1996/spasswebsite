@@ -19,7 +19,7 @@ export function sicht51(s,o){
  // Bei Extrem bleiben jüngere Stürze mit losen Teilen im gleichen Budget
  // einige Sekunden länger als sonst gleich weit entfernte Figuren.
  const wert=e=>dist(s.p,e)*.45+Math.min(s.t-e.dead,22)-
-  (o.gore==='extreme'&&e.parts&&s.t-e.dead<dauer51(o)?6:0)
+  ((o.gore==='extreme'||o.gore==='uncut')&&e.parts&&s.t-e.dead<dauer51(o)?6:0)
  gefallene.sort((a,b)=>wert(b)-wert(a)||a.id-b.id)
  return new Set(gefallene.slice(0,zahl-n))
 }
@@ -112,7 +112,7 @@ export function handform53(T){
 export function bodenspuren(s,o,put,spots){
  const a=s.faehrte51
  if(!a?.length)return
- const stark=o.gore==='extreme',reduziert=o.gore==='reduced',farbe=farbe51(o)
+ const stark=(o.gore==='extreme'||o.gore==='uncut'),reduziert=o.gore==='reduced',farbe=farbe51(o)
  // Der gemeinsame Ring enthält höchstens 64 Einträge. Keine unsichtbaren alten KI-Hinweise.
  const radius=o.low?14:28
  for(let i=a.length-1;i>=0;i--){
@@ -125,6 +125,15 @@ export function bodenspuren(s,o,put,spots){
   const f=(farbe?.25+.75*Math.sqrt(farbe):.6)*(stark?1.12:reduziert?.64:.98)*clamp(rest/1.3)*(.65+.35*q.nass)
   const w=tritt?q.d*.58:zieht?.265:q.d,h=zieht?q.d:q.d*f
   put(spots,q.x,q.y+.016+.0002*(i%6),q.z,w*f*breite,h*(zieht?1:laenge),1,farbton,-Math.PI/2,0,-q.w,zieht?28:tritt?q.art==='links'?26:27:29)
+  // Kleine Randtropfen sind rein optisch und erzeugen keine KI-Spuren.
+  if(o.gore==='uncut'&&!o.low&&farbe&&!tritt&&alter<6*zeit){
+   const rand=f*.038*clamp((6*zeit-alter)*.8),a=q.at*62+q.w
+   for(let j=0;j<2;j++){
+    const r=rand*(1+j*.49),x=q.x+.078*Math.sin(a+2*j),z=q.z+.081*Math.cos(a+2*j)
+    if(Math.abs(floorAt(x,z,q.y+.055,s)-q.y)<.04)
+     put(spots,x,q.y+.015,z,r,r*1.3,1,farbton,-Math.PI/2,0,a+j,29)
+   }
+  }
  }
 }
 // Die Schweizer Türen fahren zur festen Kante zusammen. Dieselbe lokale

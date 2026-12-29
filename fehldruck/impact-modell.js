@@ -73,10 +73,46 @@ function clothModel(name,shape,bake){
    }
    if(garbe)for(let i=-1;i<=1;i++)shape(g,ink,i*.043,.081,.027*Math.abs(i),.026,.014,.022,5)
    if(gross)shape(g,ink,0,.081,0,.13,.01,.076,5,0,-.59)
+   if(name.includes('Flanke')||name.includes('Nacken')){
+    const hinten=name.includes('Nacken')
+    const tiefe=hinten?.074:.088
+    for(let i=-2;i<=2;i++){
+     const h=(druck?.087:garbe?.131:gross?.113:.152)*(1-.105*i*i)
+     shape(g,i%2?farbe:ink,hinten?i*.041:tiefe,h*.5+.061,hinten?.084:i*.036,
+      .039,h,.041,i%2?4:5,hinten?.26:-.16,i*.24,hinten?i*.073:-.39)
+    }
+    shape(g,russ?ink:stitch,hinten?.025:.069,.097,hinten?.078:.006,.035,.113,.027,4,.32,.14,.42)
+   }
    if(schraeg)shape(g,dark,.075,.097,0,.054,.091,.113,4,-.22,.11,-.49)
    if(russ)for(let j=0;j<5;j++){
     const a=1.257*j
     shape(g,j%2?0x59514a:ink,.07*Math.cos(a),.081,.065*Math.sin(a),.041,.023,.035,4,.35,a,.12)
+   }
+  }else if(name==='Helmbruch'){
+   // Hochstehende Kanten am Ausbruch. Die Öffnung selbst sitzt
+   // im Shader der ursprünglichen Schale, auch nach dem Abwurf.
+   for(let i=0;i<6;i++){
+    const u=i*1.0472
+    shape(g,i%2?0x878575:dark,.04*Math.sin(u),.04*Math.cos(u),.004,.027,.017,.017,4,.36,.37,-u)
+   }
+   shape(g,cloth,-.031,-.023,.013,.018,.051,.021,4,.53,-.34,.41)
+  }else if(name==='Glasstern'){
+   for(let i=0;i<7;i++){
+    const u=i*.8976,d=.018+(i%3)*.004
+    shape(g,0xc2ddda,d*Math.sin(u),d*Math.cos(u),.001,.004,.037,.004,0,0,0,-u)
+    if(i%2)shape(g,0x617574,1.48*d*Math.sin(u),1.48*d*Math.cos(u),.005,.013,.021,.006,4,.47,.51,-u)
+   }
+  }else if(name==='Maskenrand'){
+   shape(g,ink,0,0,0,.074,.047,.013,5)
+   shape(g,0x3a464d,-.031,-.028,.012,.039,.066,.017,4,.54,-.23,-.35)
+   for(let i=0;i<4;i++)shape(g,stitch,.014+i*.006,-.011-i*.004,.018,.004,.027+i*.005,.004,0,.09,.17,-.62)
+  }else if(name==='Splitterfächer'||name==='Garbensaum'){
+   const splitter=name==='Splitterfächer'
+   for(let i=0;i<7;i++){
+    const u=i*.8976,d=.047+(i%3)*.017
+    const x=d*Math.sin(u),y=d*Math.cos(u)
+    shape(g,ink,x,y,.003,splitter?.017:.025,splitter?.083:.025,.014,splitter?4:5,.38,.19,-u)
+    shape(g,i%2?cloth:stitch,x+.008,y,.014,.009,splitter?.046:.019,.01,4,.72,.31,-u)
    }
   }else if(name==='Gehörschutz'){
    shape(g,ink,0,.014,0,.043,.148,.093,5)
@@ -318,7 +354,7 @@ function visierschaden53(r,e,t,ruhig){
 // übrigen Einschläge bleiben im Material, auch bei Wechsel der Stufe.
 function stoffkanten54(r,e,t,o){
  const w=e.impact
- if(!w?.spuren||e.ko||o.low||o.gore!=='extreme')return
+ if(!w?.spuren||e.ko||o.low||o.gore!=='extreme'&&o.gore!=='uncut')return
  const naht=[null,null]
  for(const q of w.spuren){
   if(q.zone!=='chest'&&q.zone!=='abdomen'||q.art==='metall'||Math.abs(q.nz)<.45)continue
@@ -327,8 +363,10 @@ function stoffkanten54(r,e,t,o){
  }
  for(let i=0;i<2;i++){
   const q=naht[i]
-  if(!q||q.r<.085&&!(q.stufe52>=2)||!i&&e.vest>0)continue
-  const g=r.extra('Geöffnete Naht '+i,r.body,'Naht')
+  const uncut=o.gore==='uncut'
+  const art=uncut&&q?.art==='spreng'?'Splitterfächer':uncut&&q?.art==='garbe'?'Garbensaum':'Naht'
+  if(!q||q.r<.085&&!(q.stufe52>=2)&&art==='Naht'||!i&&e.vest>0)continue
+  const g=r.extra('Geöffnete Naht '+i,r.body,art)
   const stufe=q.stufe52||1,seit=Math.max(0,t-q.zeit)
   const a=o.motion?0:.25*Math.exp(-3.8*seit)*Math.sin(23*seit)
   g.position.set(clamp(q.x,-.186,.186),clamp(q.y,.057,.456),i?-.19:.215)
@@ -336,7 +374,43 @@ function stoffkanten54(r,e,t,o){
   g.scale.setScalar(clamp(q.r*10+.11*(stufe-1),.69,1.55))
  }
 }
-function schaden(r,e,full){
+// Nur tatsächlich vorhandener Schutz kann brechen. Die Druckmarke bleibt
+// an der beweglichen Kappe, der Maskensaum sitzt dagegen im Gesicht.
+function schutz55(r,e,t,o){
+ const spuren=e.impact?.spuren
+ if(o.gore!=='uncut'||o.low||e.ko||!spuren||!r.lod)return
+ const lose=r.extras.get('Lose Teile · helmet')
+ const helm=e.helmetOff?(lose?.visible?lose.shell:null):r.mimic.helmet
+ const schale=helm&&spuren.findLast(q=>q.zone==='head'&&q.kopf52!=='visier'&&q.detail==='helmet'&&q.zeit<=t)
+ if(schale){
+  const u=Math.atan2(schale.x,schale.z+.013)
+  const g=r.extra('Schalenkante',helm,'Helmbruch')
+  if(g.parent!==helm)helm.add(g)
+  const h=clamp(schale.y,.09,.207),rundung=clamp((h-.109)*7)
+  g.position.set((.168-.062*rundung)*Math.sin(u),h,(.202-.093*rundung)*Math.cos(u)-.013)
+  g.rotation.set(-.41-.47*rundung,u,u*.34,'YXZ')
+  g.scale.setScalar(.73+.12*(schale.stufe52||1))
+ }
+ const art=Math.floor((r.profile-5)/4),schnee=art===4,eingriff=art===6
+ if(!schnee&&!eingriff&&!(art===5&&(r.profile-5)%4===2))return
+ const auge=helm&&spuren.findLast(q=>q.zone==='head'&&q.zeit<=t&&q.z>.046&&Math.abs(q.y-(schnee?.037:.139))<.098)
+ if(auge){
+  const g=r.extra('Brillenbruch',helm,'Glasstern')
+  if(g.parent!==helm)helm.add(g)
+  const seite=Math.sign(auge.x||1)
+  g.position.set(.073*seite,schnee?.037:.139,schnee?.216:.214)
+  g.rotation.y=.28*seite
+ }
+ const riss=(schnee||eingriff)&&r.head.visible&&spuren.findLast(q=>q.zone==='head'&&q.zeit<=t&&q.y<-.012&&q.z>.035)
+ if(riss){
+  const g=r.extra('Maskenriss',r.head,'Maskenrand')
+  const seite=Math.sign(riss.x||1)
+  g.position.set(seite*.063,clamp(riss.y,-.119,-.05),.187)
+  const lose=o.motion?0:.34*Math.sin(24*(t-riss.zeit))*Math.exp(-3*(t-riss.zeit))
+  g.rotation.set(lose,seite*.55,.23*seite)
+ }
+}
+function schaden(r,e,full,uncut){
  const h=e.impact,cut=e.sever
  r.head.visible=!(full&&h?.missing?.head)
  if(full&&r.head.visible&&h?.spuren){
@@ -367,7 +441,8 @@ function schaden(r,e,full){
    const seitlich=k==='schlaefe'||k==='wange'
    const russ=e.russ?.zonen52
    const brand=russ?.head>=2||russ?.chest===3
-   const typ='Kopfbruch '+(h.bruch53||'punkt')+(seitlich?' seitlich':'')+(brand?' versengt':'')+(r.trocken?' trocken':'')
+   const form=uncut?(seitlich?' Flanke':k==='hinten'?' Nacken':''):''
+   const typ='Kopfbruch '+(h.bruch53||'punkt')+(seitlich?' seitlich':'')+form+(brand?' versengt':'')+(r.trocken?' trocken':'')
    const bruch=r.extra('Kopfbruch',r.body,typ)
    bruch.position.set(seitlich?.029*(e.direction||1):0,.601,k==='hinten'?.043:k==='kinn'?-.041:0)
    // Der Ausriss folgt dem letzten Impuls. Ein schräger Treffer
@@ -406,7 +481,7 @@ function starkVerletzt(e,t){
   t>=h.at&&t<h.at+(ruhe?2.58:.72)&&h.load!=='soft'&&h.material!=='shield'
  const stoss=w&&(w.flinchUntil>t||abfangen(w,t)>0||ausklang)&&
   !(w.last?.zone==='head'&&w.last.damage<9&&e.kopfBis>=w.last.at)
- return abwehr(e,t)||reflex53(e,t)>0||entlasten52(e,t)>0||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
+ return abwehr(e,t)||reflex53(e,t)>0||entlasten52(e,t)>0||w?.folgen55?.some(q=>q.at>t-3)||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
   w.damage?.armL||w.damage?.armR||w.damage?.legL||w.damage?.legR)
 }
 function ausrichten(r,e,p,t,fall){
@@ -536,7 +611,7 @@ function ausruestung(r,e,s,t,p,fall){
 
 export function trefferPose(r,e,s,t,options,fall){
  if(!r.extras)return
- const full=(options.gore==='full'||options.gore==='extreme')&&!e.ko
+ const uncut=options.gore==='uncut',full=(uncut||options.gore==='full'||options.gore==='extreme')&&!e.ko
  r.trocken=(options.blutmenge??1)<=0
  const p=fall?ruhePose(e):e.hp>0&&!e.board&&!e.schlaf&&!e.wecken&&
   e.assisting==null&&(e.rescuedBy==null||e.impact?.posture==='ground')&&starkVerletzt(e,t)?koerper(e,t):null
@@ -546,9 +621,10 @@ export function trefferPose(r,e,s,t,options,fall){
   if(r.griff)r.griff.werk.visible=false
  }
  ausruestung(r,e,s,t,p,fall)
- schaden(r,e,full)
+ schaden(r,e,full,uncut)
  stoffkanten54(r,e,t,options)
  loseTeile(r,e,full,s,options)
+ schutz55(r,e,t,options)
  visierschaden53(r,e,t,options.motion)
  trefferStoff(r,e,t,options)
 }

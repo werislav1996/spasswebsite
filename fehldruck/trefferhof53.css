@@ -69,3 +69,10 @@
  #werte53{font-size:12px}
  #zeit53{width:56px}
 }
+#schutzwand55[hidden]{display:none}
+.filmBilanz55{display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,23%);align-items:center;gap:6px}
+#film53 #marken53{width:100%;font:14px Text,sans-serif;background:#20292b;color:var(--paper);border:1px solid #778483;cursor:pointer}
+@media(max-height:510px),(max-width:460px){
+ #film53 #marken53{font-size:12px;min-height:31px}
+ #werte53{line-height:1.23}
+}

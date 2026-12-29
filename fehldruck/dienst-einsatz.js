@@ -1,3 +1,4 @@
+import {rufwahl55} from './audio/rufwahl55.js'
 import {wundstand} from './dienst-wunden.js'
 import {validImpact} from './impact-bestand.js'
 import {einsatzbereit as mobil} from './impact-pose.js'
@@ -21,7 +22,7 @@ export const commands={
 }
 const cars=allEditions.depot.solids.filter(b=>b.track===69)
 export function callGuard(e,text,emit){
- emit({type:'say',speaker:'Wache',text,ambient:true,actor:e.id,pos:{x:e.x,y:e.y,z:e.z}})
+ emit({type:'say',speaker:'Wache',text:rufwahl55(e,text),ambient:true,actor:e.id,pos:{x:e.x,y:e.y,z:e.z}})
 }
 export function counterTarget(s){
  const c=s.command,a=commands[c?.kind]

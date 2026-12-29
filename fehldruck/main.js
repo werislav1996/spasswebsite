@@ -80,12 +80,12 @@ const options={
  tropfen54:1,nachfedern54:1,blutmenge:1,kamera52:.62,ausruestung52:1,wand52:1,rufe52:1,spurdauer:.5,physik:'auto',koerper:'auto',schmerz:1,blutverlust:false,strip:'full'
 }
 const wahl51={
- gore:[['off','Aus'],['reduced','Reduziert'],['full','Voll'],['extreme','Extrem']],
+ gore:[['off','Aus'],['reduced','Reduziert'],['full','Voll'],['extreme','Extrem'],['uncut','Uncut']],
  physik:[['auto','Automatisch'],['voll','Voll'],['einfach','Einfach']],
  koerper:[['auto','Automatisch'],['6','6'],['12','12'],['alle','Alle']]
 }
 const captions={bulletTime:'Manueller Fokus',quality:'Bildqualität',phoneMix:'Telefonlautsprecher',autoAmmo:'Munition automatisch nehmen',autoCare:'Swissman · Verbände und Schutzplatten automatisch nehmen',master:'Gesamtlautstärke',music:'Musik',effects:'Effekte',dialog:'Dialog',sensitivity:'Freier Blick',aimSensitivity:'Im Visier',fov:'Sichtfeld',dive:'Hechtsprung',impulse:'Kameraimpuls',assist:'Zielhilfe auf Touch',invert:'Y-Achse umkehren',motion:'Bewegungsarm',flash:'Blitze reduzieren',gore:'Comicgewalt',
- tropfen54:'Tropfen an Verletzungen',nachfedern54:'Nachfedern beim Aufprall',blutmenge:'Blutmenge',kamera52:'Extrem · Kameraspritzer',ausruestung52:'Extrem · Hände und Ausrüstung',wand52:'Wandspuren',rufe52:'Gesprochene Hilferufe',
+ tropfen54:'Tropfen an Verletzungen',nachfedern54:'Nachfedern beim Aufprall',blutmenge:'Blutmenge',kamera52:'Extrem / Uncut · Kameraspritzer',ausruestung52:'Extrem / Uncut · Hände und Ausrüstung',wand52:'Wandspuren',rufe52:'Gesprochene Hilferufe',
  spurdauer:'Spurdauer',physik:'Körperphysik',koerper:'Sichtbare Gefallene',
  schmerz:'Schmerzlaute',blutverlust:'Blutverlust bei Gegnern (bis 1 LP)',strip:'Kontaktstreifen'}
 function preferences(audio,qualityChanged){
@@ -152,8 +152,8 @@ async function boot(){
   for(const k of ['labor53','gruppen','erstausgabe','hofEnde','alpenrot','settings','confirm','escape','editions','report','archive','career','rangeResult'])$(k).hidden=k!==id
  }
  function unlock(){controls.unlock()}
- function clear(){
-  labor.ende()
+ function clear(probe=false){
+  labor.ende(probe)
   if(s.hof)hofUI.schliessen(false)
   flushBook();controls.flush();audio.reset();strip.reset();hud.reset();fx.reset();previous=null;lag=0;last=performance.now()
   $('credits').hidden=$('skip').hidden=true;$('game').classList.remove('ending','fernstation','predator');dialog(null)
@@ -246,7 +246,7 @@ async function boot(){
  function begin(next,write=false){
   // Derselbe historische Kontrollpunkt erhält beim Laden dieselbe Nummer.
   if(!next.hof&&!next.practice&&!next.runId)next.runId=['alt',next.op||'story',next.difficulty||'normal',next.plus?1:0,next.checkpoint,Math.round(next.t*120),next.stats.shots].join('-')
-  clear();s=next;bugAbbruch();resetFocus(s);checkpoint=s.hof?null:kopie53(s);selectMap();if(!s.hof)playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
+  clear(next.probe53);s=next;bugAbbruch();resetFocus(s);checkpoint=s.hof?null:kopie53(s);selectMap();if(!s.hof)playtest?.begin(s,write&&!s.retries);resetTrigger(s.w);audio.unlock();audio.pause(false);controls.lock()
   $('menu').hidden=true;$('game').hidden=false;$('radio7').hidden=!!(s.duel||s.practice||s.sw||s.hof)
   labor.start(s)
   if(write&&!s.hof&&!(s.sw?swiss.speichern(s):persist(s,{chapterStart:!s.retries})))hud.event(s,{type:'hint',text:'Speicher gesperrt · Kontrollpunkte gelten in dieser Sitzung.'})

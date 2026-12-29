@@ -213,6 +213,17 @@ function helmet(shell,face,neck,p,id,lod,shape){
    shape(shell,tint(cover,1.17),s*.122,.151,.115,.055,.01,.02,0,0,s*.78,-s*.17)
   }
  }
+ // Ein gefalteter Windschutz für Winterdienst und Eingreiftrupp.
+ // Das Gewebe ist Teil des Gesichtsmeshs und übernimmt dessen Aufdruck.
+ if(art===4||art===6){
+  const maske=art===4?0x445a6a:0x262d31
+  for(const a of [-1,1]){
+   shape(face,maske,a*.066,-.072,.149,.161,.148,.051,6,-.17,a*.55,-a*.12)
+   if(lod)for(let n=0;n<3;n++)shape(face,tint(maske,n===1?.52:1.38),a*.071,-.047-n*.032,.171-n*.006,
+    .151,.009,.008,0,-.1,a*.55,-a*.12)
+  }
+  shape(face,tint(maske,.73),0,-.065,.191,.041,.149,.039,6,-.17)
+ }
  if(muetze){
   shape(shell,edge,0,.099,.179,.287,.023,.197,6,.125)
   shape(shell,cover,0,.109,.181,.283,.014,.193,6,.125)
@@ -321,4 +332,15 @@ export function expression(r,e,t,awake,hit,swing){
  jaw.position.y-=atem*(.007+.005*Math.sin(t*13))
  jaw.rotation.x=kopf==='kinn'?.072*schutz:.076*atem
  jaw.rotation.z=(kopf==='wange'||kopf==='schlaefe')?(e.direction||1)*.074*schutz:0
+ // Zähne zusammenbeissen beim Versorgen, dann nach Luft ringen.
+ // Schreck, Hitze und Hilferuf beeinflussen die bestehenden Gesichtsgelenke.
+ const versorgen=e.versorgungSeit!=null||e.behandlung!=null
+ const flucht=e.panikBis54>t||e.schreckBis>t||e.burn?.until>t
+ const ruf=awake&&t>=e.rufZeit52&&t<e.rufZeit52+1.05?Math.sin((t-e.rufZeit52)*Math.PI/1.05):0
+ const drang=awake*(flucht?.78:versorgen?.36:0)
+ const atmen=drang*(.48+.52*Math.sin(t*(flucht?17:8)+e.id))
+ jaw.position.y-=.011*atmen+.014*ruf*(.57+.43*Math.sin(t*29))
+ jaw.rotation.x+=.106*atmen+.139*ruf
+ pupils.position.x+=drang*.005*Math.sin(t*6.46+e.id)
+ if(versorgen||e.burn)lids.scale.y=pupils.scale.y=Math.max(.018,opening*(1-.72*drang))
 }

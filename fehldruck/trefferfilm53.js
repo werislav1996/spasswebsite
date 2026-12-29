@@ -2,7 +2,7 @@ import {waffenklassen} from './werkstatt-klassen.js'
 import {modelle} from './werkstatt-suche.js'
 import {GUNS,MODULE} from './weapons.js'
 import {loadTypes,loadName} from './munition.js'
-import {aufnahme53,standbild53,aufstellung53} from './trefferhof53.js'
+import {aufnahme53,standbild53,aufstellung53,zeitachse55} from './trefferhof53.js'
 import {clamp} from './space.js'
 import {newGame} from './mission.js'
 const $=id=>document.getElementById(id+'53')
@@ -48,10 +48,12 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
  zweite();$('zweite').onchange=zweite
  $('klasse').onchange=auswahl
  $('waffe').onchange=ladungen
+ $('haltung').onchange=()=>{document.getElementById('schutzwand55').hidden=wert('haltung')!=='deckung'}
+ $('haltung').onchange()
  $('laborStart').onclick=()=>{dialog('labor53');$('klasse').focus()}
  $('laborAbbruch').onclick=zurueck
  $('laborLos').onclick=()=>{
-  plan={id:wert('waffe'),ladung:wert('ladung'),haltung:wert('haltung'),anzahl:+wert('anzahl'),
+  plan={material:wert('material'),id:wert('waffe'),ladung:wert('ladung'),haltung:wert('haltung'),anzahl:+wert('anzahl'),
    helm:$('helm').checked,weste:$('weste').checked,visier:$('visier').checked,rolle:wert('rolle'),
    rang:wert('rang'),ziel:wert('ziel'),distanz:+wert('distanz'),tempo:+wert('tempo')}
   plaene=[plan];aufnahmen=[];wahl=0
@@ -72,49 +74,60 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   kamera.frei=frei
   $('kamera').textContent=frei?'Ziel folgen':'Freie Kamera'
  }
- // Beide Kurven laufen ab Aufnahmestart auf derselben Zeit- und LP-Skala.
+ // Beide Kurven teilen den Nullpunkt am ersten Schuss und die LP-Skala.
  const kurven=$('kurven'),stift=kurven.getContext('2d')
- const laenge=reihe=>reihe.at(-1).t-reihe[0].t
- let dauer=0,maximum=0
+ let achse
  function verlauf(){
   const {width:w,height:h}=kurven
   stift.clearRect(0,0,w,h)
   stift.lineWidth=4
-  const x=t=>t*w/dauer
+  const x=(j,t)=>achse.anteil(j,t)*w
+  stift.fillStyle='#ffffff44'
+  stift.fillRect(x(ansicht,achse.nullpunkt[ansicht]),0,2,h)
   for(const j of [1-ansicht,ansicht]){
    const reihe=aufnahmen[j]?.serie
    if(!reihe?.length)continue
    stift.strokeStyle=j?'#ffd583':'#8deac3'
    stift.setLineDash(j===ansicht?[]:[10,7])
    stift.beginPath()
-   for(const f of reihe)stift.lineTo(x(f.t-reihe[0].t),h-4-(h-8)*f.schaden/maximum)
+   for(const f of reihe)stift.lineTo(x(j,f.t),h-4-(h-8)*f.schaden/achse.maximum)
    stift.stroke()
+   stift.fillStyle=stift.strokeStyle
+   for(const f of reihe)if(f.marken.length)stift.fillRect(x(j,f.t)-2,j?0:h-9,5,9)
   }
   stift.fillStyle='#fff'
-  stift.fillRect(clamp(x(zeit-ab)-2,0,w-4),0,4,h)
+  stift.fillRect(clamp(x(ansicht,zeit)-2,0,w-4),0,4,h)
  }
  kurven.onclick=e=>{
   play(false)
-  setzen(ab+dauer*e.offsetX/kurven.clientWidth)
+  setzen(achse.zeit(ansicht,e.offsetX/kurven.clientWidth))
  }
- function oeffnen(i,position=0){
+ $('marken').onchange=()=>{
+  if(!wert('marken'))return
+  play(false);setzen(film[+wert('marken')].t);$('marken').selectedIndex=0
+ }
+ function oeffnen(i,position){
   if(!aufnahmen[i]?.serie.length)return
   ansicht=i;film=aufnahmen[i].serie
   $('paar').hidden=!aufnahmen[1-i]?.serie.length
   $('paar').textContent=i?'Film A':'Film B'
   ab=film[0].t;bis=film.at(-1).t
   $('zeit').max=film.length-1
-  $('filmGore').value=optionen.gore
-  const reihen=aufnahmen.map(a=>a.serie).filter(r=>r.length)
-  dauer=Math.max(.001,...reihen.map(laenge))
-  maximum=Math.max(1,...reihen.flatMap(r=>r.map(f=>f.schaden)))
-  kamera={winkel:-.24,neigung:.12,abstand:3.3}
-  wechseln(false);setzen(ab+position)
+  achse=zeitachse55(aufnahmen.map(a=>a.serie))
+  const marken=film.flatMap((f,n)=>f.marken.map(m=>[n,(f.t-achse.nullpunkt[i]).toFixed(2)+' s · '+m]))
+  liste('marken',[['','Ereignisse · '+marken.length],...marken],'')
+  $('marken').disabled=!marken.length
+  if(position==null){
+   $('filmGore').value=optionen.gore
+   kamera={winkel:-.24,neigung:.12,abstand:3.3}
+   wechseln(false)
+  }
+  setzen(position??ab)
   dialog(null);$('film').hidden=false;$('filmPlay').focus()
-  play(position?spielt:true)
+  play(position==null||spielt)
  }
  $('filmStart').onclick=()=>oeffnen(wahl)
- $('paar').onclick=()=>oeffnen(1-ansicht,zeit-ab)
+ $('paar').onclick=()=>oeffnen(1-ansicht,achse.wechseln(ansicht,1-ansicht,zeit))
  function einzelbild(d){
   play(false)
   setzen(film[clamp(+(wert('zeit')||0)+d,0,film.length-1)].t)
@@ -188,8 +201,10 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    $('treffer').textContent=(f.text?'Ziel '+(f.fokus+1)+' · '+f.text:'Übungshof')
    const zeilen=plaene.map((_,j)=>{
     const reihe=aufnahmen[j]?.serie,ende=reihe?.at(-1),el=document.createElement('span')
-    const wert=ende&&reihe.findLast(q=>q.t-reihe[0].t<=zeit-ab+.00001)
-    el.textContent=(ansicht===j?'▸ ':'')+titel(j)+' · '+(wert?wert.schaden+' / '+ende.schaden+' LP verloren':'ausstehend')
+    const punkt=ende&&reihe.findLast(q=>q.t<=achse.wechseln(ansicht,j,zeit)+.00001)
+    const stand=punkt?punkt.schaden+' / '+ende.schaden+' LP verloren'+
+     (punkt.blut?' · davon '+punkt.blut+' durch Blutverlust':'')+(punkt.ko?' · '+punkt.ko+' K.o.':''):ende?'Vorlauf':'ausstehend'
+    el.textContent=(ansicht===j?'▸ ':'')+titel(j)+' · '+stand
     return el
    })
    $('werte').replaceChildren(...zeilen)
@@ -214,7 +229,11 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    $('filmStart').hidden=!band||band.serie.length<2
    if(band){band.bild(status());$('befund').hidden=true}
   },
-  ende(){band=null;$('befund').hidden=true},
+  ende(probe){
+   band=null;$('befund').hidden=true
+   // Nur beim Wechsel A/B oder einem Neustart die Vergleichsfilme behalten.
+   if(!probe){aufnahmen=[];plaene=[];film=aufnahme=achse=null}
+  },
   neu:starte,
   event(s,e){band?.event(s,e)},
   bild(s){
