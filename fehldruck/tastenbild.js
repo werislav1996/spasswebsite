@@ -62,9 +62,11 @@ export function tastenbild(s,q,mobile){
  const sprung=!!p.sprinting&&p.speed>=4.6&&p.ground
  const drohne=s.sw?.adlerauge?.drohnen,fern=!!drohne?.aktiv
  const aufFuss=!v&&!lift&&!fern
+ const turm=s.turm142?.fern
+ const funk=aufFuss&&(turm?s.turm142:s.drohne136||(s.boden138?.dienst==='hand'&&s.boden138))
  const wechsel=v?.pave&&!bug&&v.pave.station!=='tuer'
  touch.classList.toggle('paveBug',bug)
- $('stick').hidden=fern||!!v&&!auto&&!bug&&!['gondel','kabine'].includes(v.kind)||!!lift
+ $('stick').hidden=!!turm||fern||!!v&&!auto&&!bug&&!['gondel','kabine'].includes(v.kind)||!!lift
  const tasten={
   fire:aufFuss||schuss&&fahrt&&!wechsel,aim:aufFuss&&g.id!=='bar'||schuss&&fahrt&&!wechsel,reload:!v&&g.id!=='bar'||v?.kind==='tank'&&fahrt,
   jump:aufFuss||auto&&fahrt,crouch:aufFuss,grenade:aufFuss&&!s.papier&&!s.held,
@@ -74,11 +76,17 @@ export function tastenbild(s,q,mobile){
  for(const btn of touch.children){
   const key=btn.dataset.key
   if(!key||key==='slowPress')continue
-  const show=luft?.art==='predator'?['fire','aim','use'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
+  const show=funk?['fire','aim','alt','reload'].includes(key)||s.drohne136&&['jump','crouch'].includes(key):luft?.art==='predator'?['fire','aim','use'].includes(key):fern?(drohne.angriff?['fire','aim','use']:['fire','aim','alt','use']).includes(key):tasten[key]&&(btn.dataset.aus!=='1'||v)
   if(btn.hidden===!!show)btn.hidden=!show
   if(!show)continue
   let a={icon:key},hold='',art=''
-  if(getrennt(s)&&(key==='aim'||key==='fire')){
+  if(funk&&key==='aim')a={icon:'zoom',text:funk.zoom?'Weit':'Zoom'}
+  else if(funk&&key==='fire')a={icon:'fire',text:s.drohne136?s.drohne136.spion?'Markieren':'Auslösen':'Feuer'}
+  else if(funk&&key==='jump')a={icon:'jump',text:'Steigen'}
+  else if(funk&&key==='crouch')a={icon:'crouch',text:'Sinken'}
+  else if(key==='fire'&&w.seil136?.art==='gegner')a={icon:'hook',text:'Ziehen'}
+  else if(key==='melee'&&w.nahzug?.bis>s.t)a={icon:'melee',text:'Umwerfen'}
+  else if(getrennt(s)&&(key==='aim'||key==='fire')){
    const links=key==='aim'
    a={icon:'fire',text:links?'Links':'Rechts'}
    if(!handVorrat(g,links?'L':'R'))art='leer'

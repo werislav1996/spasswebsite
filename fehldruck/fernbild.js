@@ -24,6 +24,7 @@ export function fernbild(s,g,k,c,w,h,project,text,mobil){
  const dist=hit.body||hit.victim?hit.d.toFixed(1)+' M':'— M'
  const warm=flug?0:hitze(d,t),farbe=sperre?rot:gruen
  const status=turm?d.hp+' HP':Math.ceil(akku)+' S'
+ const reichweite=turm?0:len(d,d.start)/d.radius
  const feld=(str,x,y,farbe=gruen,max=w*.35)=>text(str,x,y,fs,farbe,0,max)
  c.save()
  c.fillStyle='#071610aa'
@@ -34,7 +35,8 @@ export function fernbild(s,g,k,c,w,h,project,text,mobil){
  c.strokeRect(pad*.5,oben+10,w-pad,h-2*oben-20)
  feld(optik,w*.17,oben,gruen,w*.26)
  feld(modus+(d.zoom?'  Z'+(d.stufe===2?2:1):''),m,oben,gruen,w*.34)
- feld(status,w*.79,oben,!turm&&akku<6||turm&&d.hp<30?rot:gruen,w*.16)
+ feld(status,w*.79,oben,!turm&&akku<6||turm&&d.hp<30?rot:reichweite>.88?gelb:gruen,w*.16)
+ if(!turm&&!klein)feld(Math.round(reichweite*d.radius)+' / '+d.radius+' M',w*.79,oben+fs+17,reichweite>.88?gelb:gruen)
  const a=grad(d.yaw),b=grad(d.pitch),abstand=Math.min(14,w/48)
  c.beginPath()
  for(let j=-15;j<=15;j++){
@@ -76,7 +78,7 @@ export function fernbild(s,g,k,c,w,h,project,text,mobil){
  const rechts=flug||turm?kurs(a)+'°':({normal:'MG',emp:'EMP',explosive:'SPRENG'}[d.load])+' '+d.vorrat+'   '+d.hp+' HP'
  feld(links,w*.13,unten,gruen,w*.23)
  feld(rechts,w*.85,unten,gruen,w*.27)
- const hilfe=turm?'B zurück · R laden':flug?'B markieren · T kreisen · R zurück':'B Sicht · T Wache · R Rückruf'
+ const hilfe=turm?'B zurück · R laden · RMB Zoom':flug?'B markieren · T kreisen · R zurück':'B Sicht · T Wache · R Rückruf'
  feld(mobil?(turm?'Zoom · Zurück':'Zoom · '+Math.round(len(d,d.start))+'/'+d.radius+' M'):hilfe,m,unten,gruen,w*.42)
  c.restore()
 }

@@ -123,7 +123,7 @@ for(const id of neu136){
  zeit(66);assert(!w.seil136);assert.equal(g.mag,1)
 }
 for(const art of ['gegner','schild','fund']){
- const {s,w,p,g,schritt,zeit,zielen,typ}=probe('gaemse')
+ const {s,w,p,g,schritt,zeit,zielen,typ,lesen}=probe('gaemse')
  const e=s.enemies[0]
  Object.assign(e,{x:29,z:40,y:0})
  if(art==='fund'){
@@ -139,13 +139,13 @@ for(const art of ['gegner','schild','fund']){
   zeit(20);assert.equal(e.z,40)
   for(let n=0;n<22;n++)schritt({fire:true})
   const pause=e.z;assert(pause>40)
-  zeit(30);assert.equal(e.z,pause)
+  zeit(30);assert.equal(e.z,pause);lesen()
   for(let n=0;n<95&&w.seil136;n++)schritt({fire:true})
   assert.equal(w.nahzug.id,e.id)
   assert(gueltig136(s))
   push(s,()=>{})
   assert.equal(e.impact.posture,'roll')
-  assert(!w.nahzug)
+  assert(!w.nahzug);lesen()
  }else zeit(100)
  assert.equal(g.mag,1)
  if(art==='schild')assert.equal(e.shield,null)

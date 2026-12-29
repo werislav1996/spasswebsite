@@ -281,9 +281,11 @@ function seilzug(s,dt,emit,api){
    loesen(s,emit);return
   }
   if(!r.ziehen){delete r.rollt;return}
-  if(!r.rollt){r.rollt=true;schritt(s,'gaemse','winde',emit)}
+  if(!r.rollt||t-r.ton>.48){
+   r.rollt=true;r.ton=t;schritt(s,'gaemse','winde',emit)
+  }
   r.laufzeit=(r.laufzeit||0)+dt
-  tempo=(!e.hp?5:e.kind==='heavy'?1.5:e.armor?3:e.kind==='melee'?8:6)*r.tempo/11
+  tempo=(!e.hp?5:e.kind==='heavy'||e.sw?.rolle==='heavy'?1.5:e.vest>0?3:e.kind==='melee'?8:6)*r.tempo/11
   if(e.hp){
    e.stun=Math.max(e.stun||0,t+.18);e.wind=0;e.aim=null;e.route=[]
   }
@@ -456,7 +458,7 @@ export function bewegung136(s,i,dt,emit){
    if(!w.seil136.ziehen)delete w.seil136.rollt
   }
   const wechsel=i.slot!=null||i.wheel||i.use||s.transit||p.motion
-  if(i.alt||i.cancel||wechsel||i.jump&&schwebt53(w.seil136)){
+  if(i.alt||i.reload&&w.seil136.art==='gegner'||i.cancel||wechsel||i.jump&&schwebt53(w.seil136)){
    loesen(s,emit,!wechsel);i={...i,alt:false}
   }else if(schwebt53(w.seil136)){
    eingabe53(s,w.seil136,i)
@@ -540,7 +542,7 @@ export function gueltig136(s){
  const zeit=n=>Number.isFinite(n)&&n>=0&&n<=t+.01
  const referenz=z=>z&&Number.isInteger(z.id)&&z.id>=0&&s.enemies[z.id]&&Number.isSafeInteger(z.generation)&&z.generation>=0&&z.generation<=(s.enemies[z.id].generation??0)
  if(w.nahzug!==undefined&&(!referenz(w.nahzug)||!Number.isFinite(w.nahzug.bis)||w.nahzug.bis>t+1.36))return false
- if(r?.art==='gegner'&&(r.laufzeit!==undefined&&!zeit(r.laufzeit)||
+ if(r?.art==='gegner'&&(r.ton!==undefined&&!zeit(r.ton)||r.laufzeit!==undefined&&!zeit(r.laufzeit)||
     r.ziehen!==undefined&&typeof r.ziehen!=='boolean'||r.gezogen!==undefined&&typeof r.gezogen!=='boolean'||
     r.zone!==undefined&&!zonen.includes(r.zone)))return false
  if(w.marken136!==undefined){

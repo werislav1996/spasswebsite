@@ -56,10 +56,14 @@ for(const n of [1,3,6]){
  assert(!restore(JSON.stringify(f),f.op))
 }
 {
- const {s,g,real,laden}=probe('steinwaechter')
+ const {s,g,real,laden,alle}=probe('steinwaechter')
  real({under:true});real({},98);real({alt:true});real({},12)
  assert.equal(sensor(s).art,'turm');laden()
- real({fire:true},62);real({alt:true});real({},10)
+ real({aim:true});assert.equal(sensor(s).fov,32)
+ real({fire:true},62)
+ const spur=alle.find(a=>a.type==='trace'&&a.stand142)
+ assert(spur&&len(spur.start,sensor(s))>.5)
+ real({alt:true});real({},10)
  assert(g.mag>0&&g.mag<80);assert(!sensor(s));laden()
  const rest=g.mag
  real({under:true});real({},115)

@@ -976,7 +976,9 @@ function mount(rig,s,a,view){
     // Den Lauf der separaten Handkamera durch denselben Bildpunkt
     // führen. Der Griff bleibt am Schulteranschlag, die Hände folgen.
     const ziel=view.laufziel,f=Math.tan(view.fov*PI/360),tiefe=1750;
-    const mund=laufspitze(a,0);
+    const modul=g.under?.active&&a.module?.[g.support];
+    const mund=modul?V(0,modul.g.position.y+modul.axis,0):laufspitze(a,0);
+    if(!modul&&a.module?.[mostRecent?.under])mund.y=a.height;
     const achse=V().set(mund.x,mund.y,0).applyQuaternion(body.quaternion).add(body.position);
     const v=V().set(ziel.x*f*view.ratio*tiefe,ziel.y*f*tiefe,-tiefe).sub(achse).normalize();
     const vorher=V().set(0,0,-1).applyQuaternion(body.quaternion);

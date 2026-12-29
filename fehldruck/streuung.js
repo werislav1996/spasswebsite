@@ -7,10 +7,12 @@ import {vec} from './space.js'
 import {handVorrat} from './arsenal112-mechanik.js'
 import {breath,weaponKick,weaponSpec,current,muzzleBlocked} from './weapons.js'
 
-export const leiterwaffe=id=>['gl','sechser','gm94','xm25','werfer','billard','mortar'].includes(id)
+export const leiterwaffe=id=>['gl','sechser','gm94','xm25','werfer','billard','mortar','sticky'].includes(id)
 export function laufblick(s,g,id){
- return !!s.flags&&!s.papier&&!g.akimbo&&(leiterwaffe(id)||instant.has(id)&&!handlich(id)&&
-  !['shield','pistol','compact','eagle','revolver','g18','b93','corner','uzi','mp7','gaemse','hornisse','murmeltier'].includes(id))
+ if(!s.flags||s.papier||g.akimbo)return false
+ if(leiterwaffe(id)||['intervention','luchs','piat','rocket','harpoon','rivet','nail'].includes(id))return true
+ return instant.has(id)&&!handlich(id)&&
+  !['shield','pistol','compact','eagle','revolver','g18','b93','corner','uzi','mp7','gaemse','hornisse','murmeltier'].includes(id)
 }
 const q90=Math.sqrt(2*Math.log(10))
 // Gegenüber dem Einzelmodell steigt die Abweichung je Hand. Der enge

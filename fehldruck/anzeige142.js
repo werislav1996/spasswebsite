@@ -1,3 +1,4 @@
+import {ausstoss} from './fernoptik.js'
 import {add,clamp,dist,eyes,len,vec} from './space.js'
 import {schild53} from './platte53.js'
 import {dauer142,kamera142,strahlpaar142,hoch} from './feld142.js'
@@ -33,7 +34,7 @@ export function stellung142(root){
   ding.hub.position.y=-1000*hub
   ding.turm.position.y=.83-hub
   ding.waffe.visible=u>=.48
-  if(d.hp&&d.schuss>=0&&s.t-d.schuss<.135)
+  if(d.hp&&d.schuss>=0&&s.t-d.schuss<.32)
    return ding.mund.getWorldPosition(ding.position.clone())
  }
 }
@@ -42,6 +43,7 @@ export function welt142(s,{line,put,bits,glows,blob,austritt,geschuetz}){
  if(s.sw)holzBild142(s,karte(s.op),{put,bits})
  const t=s.t,q=s.anflug142,d=s.turm142,paar=strahlpaar142(s)
  if(paar)line(...paar,.014,t<s.laserpaar142.ab?0xd79a29:0xff2525)
+ if(geschuetz&&d.schuss>=0)ausstoss(d,t-d.schuss,geschuetz,{line,put,blob},true)
  if(geschuetz&&t-d.schuss<.053)
   put(glows,geschuetz.x,geschuetz.y,geschuetz.z,.22,.18,.2,0xffd580)
  const ziel=s.w?.punkt142

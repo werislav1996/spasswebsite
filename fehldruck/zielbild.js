@@ -64,10 +64,10 @@ export function leiter(c,profil,f,h){
  for(const d of [-1,1]){c.moveTo(d*5,0);c.lineTo(d*20,0)}
  c.moveTo(0,-14);c.lineTo(0,-5);c.fillRect(-1,-1,2,2)
  let last=0
- for(const m of [10,15,20,25,30,35,40,50,60,75,100,125,150]){
+ for(const m of [10,15,20,25,30,35,40,50,60,70,75,100,125,150]){
   const y=f*(gravity*m/(2*speed*speed)-lift/speed)
   if(m>maxRange||y>h*.4)break
-  if(y-last<12)continue
+  if(y-last<(last?12:8))continue
   const b=m%25===0?10:6
   c.moveTo(0,last+3);c.lineTo(0,y)
   c.moveTo(-b,y);c.lineTo(b,y)
@@ -80,15 +80,16 @@ export function leiter(c,profil,f,h){
 // nicht auf den späteren Einschlag des fallenden Geschosses legen.
 export function laufziel(s,camera){
  const w=s.w,g=current(w),id=g.under?.active?g.support:g.id
- if(!leiterwaffe(id)&&w.aim>=.77)return
+ if(w.aim>=.77)return
  if(w.inspect||w.reload||w.outgoing||w.sprint>.45||s.pose)return
  const a=zielhand(s)
  if(!a?.laufblick)return
  const von=muzzle(s,a.hand),richtung=vec(a.yaw,a.pitch)
  const hit=aimHit(s,von,richtung,weaponSpec(w,g,a.hand).range)
  const punkt=camera.position.clone().copy(hit.at).project(camera)
+ if(muzzleBlocked(s,a.hand))return {x:0,y:0,zu:true,id}
  if(!Number.isFinite(punkt.x+punkt.y)||punkt.z>1)return
- return {x:punkt.x,y:punkt.y,zu:muzzleBlocked(s,a.hand),id}
+ return {x:punkt.x,y:punkt.y,zu:false,id}
 }
 export function fadenkreuz(c,s,camera,h,aim){
  const g=current(s.w),modul=g.under?.active,id=modul?g.support:g.id

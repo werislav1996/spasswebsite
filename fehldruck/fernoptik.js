@@ -36,3 +36,18 @@ export function hitze(d,t){
 export function schusswaerme(d,t){
  d.waerme=Math.min(1,hitze(d,t)+.045)
 }
+
+// Kurze Rauchfahne und seitlicher Hülsenauswurf in Weltkoordinaten.
+export function ausstoss(d,t,mund,{line,put,blob},gurt){
+ if(t<0||t>.32)return
+ const v=vec(d.yaw,d.pitch),rechts=vec(d.yaw+Math.PI/2)
+ if(t>.035){
+  const p=add(mund,v,.05+t*.48),r=.018+.032*Math.sin(t*9.8)
+  put(blob,p.x,p.y+t*.39,p.z,r,r*1.3,r,0x909589)
+ }
+ if(gurt){
+  const p=add(add(mund,v,-.31),rechts,.062+t*1.24)
+  p.y+=.018+t*(1.05-t*4.905)
+  line(p,add(p,vec(d.yaw+37*t,t*19),.054),.012,0xc59948)
+ }
+}

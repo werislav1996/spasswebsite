@@ -138,7 +138,7 @@ export function anzeige120(s,g,c,w,h,project,text,muzzle){
   const n=s.haft120?.length||0
   for(let j=0;j<6;j++){
    c.fillStyle=j<n?'#ffad48':'#43505b'
-   c.fillRect(m-29+j*10,y+34,8,4)
+   c.fillRect(m-29+j*10,y-34,8,4)
   }
  }else if(id==='mortar'&&s.w.aim>.4&&!s.w.reload){
   const paar=vorschau53(s,muzzle(s),peilziel142(s))

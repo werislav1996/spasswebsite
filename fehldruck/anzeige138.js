@@ -1,3 +1,4 @@
+import {ausstoss} from './fernoptik.js'
 import {add,clear,eyes,len,vec,clamp} from './space.js'
 import {leistung138,zuender138} from './technik138.js'
 import {kuehlDauer138} from './arsenal138.js'
@@ -71,6 +72,7 @@ export function welt138(s,{line,put,bits,glows,blob}){
    line(add(ende,rohr,-.095),add(ende,rohr,-.036),breite*1.32,0x59635a)
    line(add(ende,rohr,-.029),ende,breite*1.15,0x171c20)
   }
+  if(q.schuss>=0&&q.load!=='emp')ausstoss(q,q.zeit-q.schuss,spitze,{line,put,blob},q.load==='normal')
   if(q.schuss>=0&&q.zeit-q.schuss<.058)put(glows,spitze.x,spitze.y,spitze.z,.128,.115,.149,q.load==='emp'?0x54e9ff:0xff9444)
  }
 }

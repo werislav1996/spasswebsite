@@ -160,5 +160,4 @@ body:has(#game.predator:not([hidden])) #view{filter:saturate(.62) contrast(1.09)
 #game.funkbild #touch>button:is([data-key=aim],[data-key=fire],[data-key=alt],[data-key=reload]){
  border-color:#c8eec8;color:#e7ffe3;background-color:#11241ec9
 }
-#game.funkbild #touch>button[data-key=aim]::after{content:"ZOOM";font:700 10px monospace}
 #game.funkbild #hint{top:22%;max-width:50vw}

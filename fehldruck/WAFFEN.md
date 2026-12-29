@@ -420,3 +420,17 @@ python -B tests/zweite-schicht.py --gpu
 ```
 
 Zusätzlich liefen die Maus-, Fokus- und Einsatzprüfungen in `tests/maus.py`, `tests/fokus.py` und `tests/einsaetze.py`. Die Liftprobe lief auch mit der Umgebungsvariable `STUFE=hard`. Für eine neue Aufnahme denselben Aufruf von `tests/montagefahrt.py` um `--ffmpeg PFAD_ZU_FFMPEG --shots previews/umbau` ergänzen.
+
+## Lauf, Fernoptik und Seilzug
+
+Beim Hüftfeuer mit Langwaffen folgt das Kreuz der Laufachse. Ein rotes X warnt vor einer verdeckten Mündung. Beim Zielen übernimmt das gewählte Visier. Die Zahlen am Leiterabsehen der Werfer sind Entfernungen in Metern für den waagerechten Abschuss. Die Marken zeigen den Geschossabfall. Beim Handmörser kommt je nach Modus der flache oder hohe Abwurfwinkel hinzu.
+
+In der Fernansicht zoomst du mit der rechten Maustaste oder mit **Zoom** auf dem Touchscreen. Das Mausrad schaltet durch zwei Zoomstufen. In der Vergrösserung verschwindet der Lauf. **GESPERRT** bedeutet, dass der Lauf blockiert ist oder das Sprengmodul zu nah am Ziel wäre.
+
+| Gerät | B | T | R |
+|---|---|---|---|
+| Murmeltier | Sichtmodus wechseln | Wache übernehmen lassen | Rückruf |
+| Steinwächter | Zum Spieler zurück | — | Fernansicht verlassen und nachladen |
+| Hornisse | Markieren | Kreisen oder Freiflug | Rückruf bei Aufklärung, sonst Abbruch |
+
+**Gämse**. Feuere auf einen Gegner und halte die Feuertaste zum Einholen gedrückt. Loslassen pausiert die Winde. Erneutes Halten zieht weiter. Mit **B** löst du das Seil. Wenn der Gegner vor dir ankommt, richte dich auf ihn aus und drücke **V** oder **Umwerfen**. Du hast dafür gut eine Sekunde. Schilde lassen sich abreissen, schwere Gegner bewegen sich langsamer und Bosse werden kurz unterbrochen. Die Seilfahrt und das Mitfahren an Fahrzeugen behalten ihre eigene Bedienung.
