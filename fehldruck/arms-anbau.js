@@ -284,7 +284,9 @@ function patronenhalter(a,g){
   else p.position.set(-39,-21,145);
  }else if(a.id==='lever'){
   if(amKasten)p.position.set(-40,-4,-22);
-  else p.position.set(-33,-17,156);
+  // Die erste Schlaufe liegt noch auf dem tieferen Schafthals.
+  // Alle fünf Plätze brauchen auch dort eine durchgehende Auflage.
+  else p.position.set(-33,-39,156);
  }
 }
 export function ausstatten(a,g,w){
