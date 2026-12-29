@@ -277,7 +277,7 @@ export function createAudio() {
     const lp=cutoff/(1+d*.057)*(1-.34*Math.max(0,behind))
     return {pan:clamp(right*.89,-.91,.91),volume,lp:clamp(lp,750,18400),d}
   }
-  function sound(name,channel,level,priority,when=0,rate=1,pan=0,low=18000,cut=1,offset=0) {
+  function sound(name,channel,level,priority,when=0,rate=1,pan=0,low=18000,cut=1,offset=0,raum=0) {
     const buffer=clips.get(name)
     if(!buffer||level<.001||offset>=buffer.duration*cut||!admit(priority))return null
     const src=ctx.createBufferSource(),g=ctx.createGain(),nodes=[src,g]
@@ -291,9 +291,13 @@ export function createAudio() {
     if(Math.abs(pan)>.025&&ctx.createStereoPanner){
       const p=ctx.createStereoPanner();p.pan.value=clamp(pan,-1,1);tail=tail.connect(p);nodes.push(p)
     }
+    g.gain.value=level
+    tail.connect(g);g.connect(channel==='effects'?bus.game:bus[channel])
+    // Beim ersten Schuss im Raum müssen beide Faltungen verbunden sein,
+    // bevor der Audiothread das kurze Einschwinggeräusch abspielt.
+    if(raum)hall.send({g,nodes},place,(earlyGain-1)/.19,raum)
     const start=Math.max(ctx.currentTime,when)
     const duration=(buffer.duration*cut-offset)/rate
-    g.gain.value=level
     if(offset>.012){
       g.gain.setValueAtTime(0,start)
       g.gain.linearRampToValueAtTime(level,start+Math.min(.008,duration*.3))
@@ -302,7 +306,6 @@ export function createAudio() {
       g.gain.setValueAtTime(level,start+duration*.7)
       g.gain.exponentialRampToValueAtTime(.0001,start+duration)
     }
-    tail.connect(g);g.connect(channel==='effects'?bus.game:bus[channel])
     const entry={src,nodes,priority,level,name,start,duration,channel,g}
     live.add(entry);src.onended=()=>free(entry)
     src.start(start,offset,buffer.duration*cut-offset)
@@ -379,11 +382,8 @@ export function createAudio() {
     const sd=own&&daempfer?sdProfile[teile?.barrel]:null
     const akustik=own&&base==='rivet'&&teile?.zubehoer==='mantel'
     const pitch=(akustik?.88:own&&base==='bar'&&teile?.zubehoer==='kappe'?.92:1)*(sd?.pitch??1)*(unterschall?.93:load==='bird'?1.07:1)*(base==='quad'&&tube>=2?.94:light?.942:1)*tonlage(teile)
-    const v=sound(take,own?'effects':'foley',level*(unterschall?.79:1)*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,pitch,pan,bugseite?(base==='rocket'?6800:3250):own?(akustik?3200:damped?(sd?.filter??3670):light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72)
+    const v=sound(take,own?'effects':'foley',level*(unterschall?.79:1)*(bugseite&&base==='lmg'?.58:base==='gatling'?.74:1),own?10:5,now,pitch,pan,bugseite?(base==='rocket'?6800:3250):own?(akustik?3200:damped?(sd?.filter??3670):light?4530:18000):Math.min(a.lp,9100),bugseite&&base==='lmg'?.43:own?1:.72,0,roomSend*(own?1:.69))
     if(!v)return false
-    // Die Faltung wird zwischen allen Schüssen geteilt. Die unmittelbaren,
-    // gerichteten Reflexionen bleiben vom Abstand der Seitenwände abhängig.
-    hall.send(v,place,(earlyGain-1)/.19,roomSend*(own?1:.69))
     if(own){ownShots++;lastShot={name:take,at:v.start}}
     // Der Audio-Thread kann beim Erzeugen der Knoten schon den folgenden
     // Block erreicht haben. Alle Abstände am wirklichen Einsatz verankern.

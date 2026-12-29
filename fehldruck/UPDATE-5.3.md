@@ -34,6 +34,7 @@ Das Labor puffert bis zu 150 Zustände mit rund 30 Bildern je Spielsekunde. Nach
 - Ein abgelaufener Hinweis kehrt nach dem Verlängern der Spurdauer weder für Wachen noch für Schuhabdrücke zurück.
 - Auf niedriger Grafikstufe und Mobilgeräten verbrauchen verdeckte Figuren oder Wachen im falschen Stockwerk keinen Platz im Spritzerlimit.
 - Die Bodenzeichnung kann mehrere zusammenlaufende Lachen und ältere Flecken im selben Bild verarbeiten.
+- Beim ersten Schuss stehen beide Hallanteile bereits beim Start des Schussgeräuschs bereit.
 
 ## Prüfen
 

@@ -18,7 +18,7 @@ def probe(page):
  const {newGame}=await import('./mission.js')
  const hz=32000,dauer=16,namen=new WeakMap(),starts=[]
  const ok=(x,m)=>{if(!x)throw Error(m+' · '+starts)}
- let ctx
+ let ctx,hallBeimStart
  window.AudioContext=class extends OfflineAudioContext{
    constructor(){super(2,hz*dauer,hz);ctx=this}
    get state(){return 'running'}
@@ -30,6 +30,7 @@ def probe(page):
    return set.call(this,k,v)
  }
  AudioBufferSourceNode.prototype.start=function(...args){
+   if(hallBeimStart===null)hallBeimStart=a.stats().hall.fields
    const name=namen.get(this.buffer)
    if(/^(ruf53|r53|r51|flesh|armHit|helmKontakt|plateHit|visorHit|koerperFall|metalStep|wetStep)/.test(name))starts.push(name)
    else this.disconnect()
@@ -38,6 +39,12 @@ def probe(page):
  const a=createAudio()
  a.set({music:0,dialog:1,rufe52:1})
  ok(await a.unlock(),'Tonbank')
+ // Den kalten Start direkt an der Quelle prüfen, unabhängig vom Audiotakt.
+ // Der Probeschuss bleibt wie alle fremden Quellen von der Hörprobe getrennt.
+ a.reset()
+ hallBeimStart=null
+ ok(a.shot('pistol')&&hallBeimStart===2,'Raumklang beim ersten Schuss')
+ a.reset()
  const s=newGame()
  s.mode='play'
  Object.assign(s.p,{x:17,y:0,z:62,yaw:0})
