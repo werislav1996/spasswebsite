@@ -1,3 +1,4 @@
+import {reichweite} from './werkhof-upgrades.js'
 import {amDach,dachplatz,dachtypen,sockel,dachlimit} from './werkhof-dach.js'
 import {bezirke84,zentrum85,rabatt86,anzahl85,kapazitaet85,imBesitz} from './werkhof-felder85.js'
 import {sparten87} from './werkhof-sparten87.js'
@@ -270,7 +271,12 @@ export function baukarte(dialog,state,breite,hoehe,wechsel,schliessen,emit=()=>{
   }
   const blockiert=gesetzt?.ab>hqStufe(h)?'Verfügbar ab HQ-Stufe '+gesetzt.ab+'. ':
    art==='generator'&&h.maxHp>=3000&&!h.netzDefekt84&&!h.plan?.totalausfall85?'Notstrom aktiv. Ersatz nur bei Defekt. ':''
-  el('#hofWerkzeug p').textContent=gesetzt?(gesetzt.kurz?gesetzt.name+' · '+credits(neupreis(h,gesetzt))+' · ':'')+blockiert+(h.rabatt84?'Depot −'+rabatt86(h)+' % · ':'')+gesetzt.info:info[art]
+  let beschreibung=gesetzt?.info
+  if(gesetzt?.dach){
+   const meter=r=>(r*reichweite(h,art)).toLocaleString('de-CH',{maximumFractionDigits:2})+' m'
+   beschreibung=meter(gesetzt.radius)+' AUTO · '+meter(gesetzt.hand)+' von Hand · '+gesetzt.info
+  }
+  el('#hofWerkzeug p').textContent=gesetzt?(gesetzt.kurz?gesetzt.name+' · '+credits(neupreis(h,gesetzt))+' · ':'')+blockiert+(h.rabatt84?'Depot −'+rabatt86(h)+' % · ':'')+beschreibung:info[art]
   const bestand=b&&!module82[art]?q.name+' · Stufe '+(b.stufe86||1)+' · '+Math.ceil(b.rest)+' '+q.einheit+' · ':''
   el('#hofWerkzeug output').textContent=bestand+(meldung||plan.sperre||'Danach '+credits(h.geld-plan.preis))
   const verb=({upgrade:'Aufrüsten',service:'Auffüllen',verkauf:'Verkaufen',versetzen:ursprung?'Versetzen':'Posten wählen',drehen:'Drehen'})[art]||'Aufstellen'

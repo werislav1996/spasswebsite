@@ -1,6 +1,7 @@
 import {gruppen88,grade88,rang88,truppService88} from './werkhof-gruppen88.js'
 import {etagen87,dach87} from './werkhof-hqbau84.js'
 import {bergen88,lager88,feldhilfe88,feldgarage88} from './werkhof-lager88.js'
+import {upgradeKarte} from './werkhof-upgradekarte.js'
 import {amDach,dachplatz} from './werkhof-dach.js'
 import {sammel87} from './werkhof-sammel87.js'
 import {sparten87} from './werkhof-sparten87.js'
@@ -37,16 +38,18 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
  const nav=document.createElement('nav'),start=p.querySelector('.pulte85')
  const posten=document.createElement('section'),versorgung=document.createElement('section')
  const truppe=document.createElement('section')
- const tabs=[start,posten,versorgung,truppe]
+ const upgrades=document.createElement('section')
+ const technik=upgradeKarte(upgrades,state,antwort,emit)
+ const tabs=[start,posten,versorgung,truppe,upgrades]
  let seite=0
  nav.className='tabs86';nav.setAttribute('aria-label','Leitstelle')
- start.before(nav);p.append(posten,versorgung,truppe)
+ start.before(nav);p.append(posten,versorgung,truppe,upgrades)
  function waehlen(i){
   seite=i
   tabs.forEach((t,j)=>{t.hidden=i!==j;nav.children[j].setAttribute('aria-pressed',i===j)})
   p.scrollTop=0
  }
- for(const [i,text] of ['Übersicht','Posten','Versorgung','Truppen'].entries()){
+ for(const [i,text] of ['Übersicht','Posten','Versorgung','Truppen','Upgrades'].entries()){
   const b=befehl(text,true,()=>{waehlen(i);refresh(state())})
   b.id='hofTab'+i+'86';nav.append(b)
  }
@@ -354,6 +357,7 @@ export function installVerwaltung86(p,state,emit,antwort,schliessen,aufKarte){
 
  function refresh(s){
   p.querySelector('#hofKonto88').hidden=seite!==0&&seite!==2
+  if(seite===4)technik()
   if(seite===3)personal(s)
   if(seite===1)bestand(s)
   if(seite===2)nachschub(s)

@@ -1,3 +1,4 @@
+import {feuerrate,reichweite,wirkung} from './werkhof-upgrades.js'
 import {flugliste88,hintergrund88,rueckflug88,zielhilfe88} from './werkhof-flug88.js'
 import {system87,flugSchritt87} from './werkhof-flug87.js'
 import {flotte87,modus87} from './werkhof-flotte87.js'
@@ -207,12 +208,16 @@ function abschuss(s,a,i,emit){
    }
   }
  }else{
-  const tempo=Math.max(35,a.entfernung)/3.5,pos={x,y,z}
+  const faktor=feuerrate(h,'predator'),tempo=Math.max(35,a.entfernung)*faktor/3.5,pos={x,y,z}
   q={id:'rocket',predator:true,...hofLadung.predator,pos,ort:pos,v,art:a.schluessel?.split('/')[0]||'frei',
-   ziel:a.ziel,ab:h.zeit,bis:h.zeit+5.4,ende:null,start:pos,kurs:yaw,yaw,pitch,sollYaw:yaw,sollPitch:pitch,
-   tempo,speed:tempo,rest:tempo*5.4,losgelassen:!i.fire,boost:false}
-  a.flug=q;a.schuss=h.zeit+ladezeit;a.frei=0
+   ziel:a.ziel,ab:h.zeit,bis:h.zeit+5.4/faktor,ende:null,start:pos,kurs:yaw,yaw,pitch,sollYaw:yaw,sollPitch:pitch,
+   tempo,speed:tempo,rest:tempo*5.4/faktor,losgelassen:!i.fire,boost:false}
+  a.flug=q;a.schuss=h.zeit+ladezeit/faktor;a.frei=0
   abmelden(s);sound(emit,'latch')
+ }
+ if(ac||q.predator){
+  q.kraft*=wirkung(h,a.art)
+  q.radius*=reichweite(h,a.art)
  }
  a.abfeuern88=h.zeit
  vormerken(s,q)
@@ -311,16 +316,22 @@ export function luftSchritt(s,i,dt,emit){
   schutzSchritt(h,ac,i,dt,emit)
   if(h.luft===ac&&bordAbzug(ac,{...i,zoomCycle:i.optik||i.zoomCycle},dt,emit)){
    abschuss(s,ac,i,emit)
+   const tempo=feuerrate(h,'ac')
    if(ac.waffe==='minigun'){
-    let takt=hofLadung.minigun.takt+rest
+    const intervall=hofLadung.minigun.takt/tempo
+    let takt=intervall+rest
     // Auch ein langsamer Bildtakt darf zwei reguläre Geschosse enthalten.
     while(takt<=1e-8&&i.fire&&!g.hot){
      g.takt=0
      if(!bordAbzug(ac,{fire:true,aim:i.aim},0,emit))break
      abschuss(s,ac,i,emit)
-     takt+=hofLadung.minigun.takt
+     takt+=intervall
     }
     g.takt=Math.max(0,takt)
+   }else{
+    const fach=ac.bord[ac.waffe]
+    fach.takt/=tempo
+    fach.reload/=tempo
    }
   }
  }

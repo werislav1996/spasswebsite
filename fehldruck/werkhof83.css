@@ -126,6 +126,7 @@
 @media(max-width:650px){
  #hofPult85 .konto88{grid-template-columns:repeat(3,minmax(0,1fr));font-size:11px}
  #hofPult85 .konto88 div{padding:5px 4px}
+}
 
 /* Kerndeck · dieselben sechs Plätze in Karte und Bedienfeld. */
 #hofKarte80 #hofDachBauen,#hofDachShop{border-color:var(--mint);color:var(--mint);background:#183539}
@@ -138,4 +139,23 @@
 @media(max-width:760px){
  #hofShop .row:has(#hofDachShop:not([hidden])){flex-wrap:wrap;gap:4px}
  #hofShop .row:has(#hofDachShop:not([hidden])) button{font-size:14px;padding:5px 7px}
+}
+
+#optionsTitel{touch-action:manipulation;user-select:none}
+#hofBonus{margin:8px 0 14px;border-left:4px solid var(--mint);background:#193339;padding:10px}
+#hofBonus button{color:#092628;background:var(--mint)}
+#hofBonus small{display:block;margin-top:6px;color:var(--paper)}
+#hofPult85 #hofUpgrades{min-width:0}
+#hofPult85 #hofUpgrades select{width:100%;font-size:18px;padding:8px;background:#233b40;color:var(--paper)}
+#hofPult85 #hofUpgrades p{margin:9px 0 13px;color:var(--gold)}
+#hofUpgrades>div>div{display:grid;grid-template-columns:1fr minmax(135px,25%);align-items:center;gap:8px;padding:14px;background:#192f34;border-top:1px solid #3e555b}
+#hofUpgrades strong,#hofUpgrades small{display:block}
+#hofUpgrades strong{font:20px Block;color:var(--mint);margin-bottom:5px}
+#hofPult85 #hofUpgrades small{margin:3px 0 0;color:#c4ddd8;font:600 14px/1.4 Text,sans-serif;letter-spacing:0;text-transform:none}
+#hofKarte80 #hofUpgrades button:enabled{background:var(--gold);color:#122528}
+@media(max-height:550px),(max-width:660px){
+ #hofUpgrades>div>div{padding:7px;font-size:13px;grid-template-columns:1fr minmax(106px,25%)}
+ #hofUpgrades strong{font-size:16px;margin-bottom:1px}
+ #hofPult85 #hofUpgrades small{font-size:12px}
+ #hofKarte80 #hofUpgrades button{font-size:15px;padding:6px 3px}
 }

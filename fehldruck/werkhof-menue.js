@@ -4,9 +4,9 @@ import {credits,gutschriften} from './werkhof-kasse.js'
 import {sichern,fortsetzen,rekorde,werten,spielplatz,platzWaehlen} from './werkhof-stand.js'
 
 const $=id=>document.getElementById(id)
-const titel={abschuss:'Gegner',welle:'Wellenprämien',aufgabe:'Aufträge',verkauf:'Verkäufe',waffe:'Waffenkäufe',
+const titel={bonus:'Bonus-Credits',abschuss:'Gegner',welle:'Wellenprämien',aufgabe:'Aufträge',verkauf:'Verkäufe',waffe:'Waffenkäufe',
  munition:'Munition',umbau:'Umbauten',reparatur:'Reparaturen',medizin:'Medizin',schutz:'Schutz',sprengmittel:'Sprengmittel',
- abwehr:'Verteidigung',ausbau:'HQ-Ausbau',luft:'Luftunterstützung'}
+ abwehr:'Verteidigung',ausbau:'HQ-Ausbau',luft:'Luftunterstützung',technik:'Upgrades'}
 const regeln={easy:'Gegner reagieren langsamer und verursachen 35 % weniger Schaden.',
  normal:'Reguläres Angriffstempo und voller Trefferschaden.',
  hard:'Gegner reagieren schneller und verursachen 28 % mehr Schaden.'}

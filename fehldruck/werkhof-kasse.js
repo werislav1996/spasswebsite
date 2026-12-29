@@ -1,6 +1,6 @@
 // Beträge sind ganze Credits. Bestand und Statistik ändern sich nur gemeinsam.
-export const arten=['abschuss','welle','aufgabe','verkauf','waffe','munition','umbau','reparatur','medizin','schutz','sprengmittel','abwehr','ausbau','luft']
-export const gutschriften=arten.slice(0,4)
+export const gutschriften=['abschuss','welle','aufgabe','verkauf','bonus']
+export const arten=[...gutschriften,'waffe','munition','umbau','reparatur','medizin','schutz','sprengmittel','abwehr','ausbau','luft','technik']
 export const credits=n=>n.toLocaleString('de-CH').replaceAll("'",'’')+' Cr'
 export const neuesKonto=()=>({nr:0,posten:[],summen:{},ausgaben:0})
 export function buche(h,betrag,text,art,id=null,ort=4){

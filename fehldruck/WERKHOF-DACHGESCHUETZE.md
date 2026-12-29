@@ -6,7 +6,7 @@ Kauf vor der ersten Welle für **750 von 1’000 Cr** einen Tacker und setz ihn 
 
 ## Sieben zur Auswahl
 
-Mit dem Startgeld kannst du zwischen Tacker und Aktenwolf wählen. Alle Modelle erreichen Bodenziele. Die Entfernungen gelten von der Mündung bis zum Ziel, einschliesslich der Höhe. Der erste Wert gilt für die Automatik, der zweite für die Handsteuerung.
+Mit dem Startgeld kannst du zwischen Tacker und Aktenwolf wählen. Alle Modelle erreichen Bodenziele. Die Tabelle zeigt die Grundwerte ohne Upgrades. Die Entfernungen gelten von der Mündung bis zum Ziel, einschliesslich der Höhe. Der erste Wert gilt für die Automatik, der zweite für die Handsteuerung.
 
 | Modell | Preis · ab HQ | Reichweite | Automatik auf Stufe 1 | Wenn du übernimmst |
 | --- | ---: | ---: | --- | --- |
@@ -19,6 +19,18 @@ Mit dem Startgeld kannst du zwischen Tacker und Aktenwolf wählen. Alle Modelle 
 | **Feierabend** · schwere Doppelkanone | 6’500 Cr · 5 | 60 / 90 m | 20 Granaten, 480 Direktschaden alle 2,2 s. Splitter bis 4,5 m. Bevorzugt Panzer und dichte Gruppen. | Ein Druck schickt zwei Granaten im Abstand von 0,18 s ins Ziel. Mit einer Restgranate gibt es einen Einzelschuss. |
 
 Die Stärke ist Absicht. Gut platzierte Geschütze dürfen frühe Wellen allein schaffen. Ab Welle 5 greifen mehrere Fronten gleichzeitig an. Gegner unter intakten Stegen, im Gebäude oder im Keller bleiben eine Aufgabe für dich. Für die schwere Kanone gilt ein Mindestabstand von 8 m. Das Visier zeigt einen gesperrten Schuss an, ohne Munition zu verbrauchen.
+
+## Upgrades für Luftunterstützung und Dachgeschütze
+
+Öffne vor oder zwischen den Wellen **L → Leitstelle → Upgrades**. Wähle AC-130, Predator oder ein Geschütz. Vor dem Kauf siehst du den aktuellen Wert, den nächsten Wert und den Preis. Ein Upgrade gilt bis zum Einsatzende für alle Exemplare des Modells, auch für Nachkäufe. Ein Pausenstand enthält alle gekauften Stufen. Die Aufrüstung einzelner Posten bleibt zusätzlich möglich.
+
+| Eigenschaft | Pro Stufe | Bei 3/3 |
+| --- | ---: | --- |
+| Feuerrate | +20 % | +60 % · Beim Predator kürzere Ladezeit und schnellerer Flug, bei der AC-130 alle drei Kaliber |
+| Schaden | +25 % | +75 % · Auch geladene Schüsse, Kettenblitze und Flächenschaden |
+| Reichweite oder Wirkungsradius | +15 % | +45 % · Auf dem Dach für AUTO und HAND, einschliesslich Kleisterfeld, Blitzsprüngen und Splittern |
+
+Die erste Stufe kostet für die AC-130 **1’200 Cr**, für den Predator **850 Cr** und für ein Dachmodell ein Drittel des Listenpreises, auf 25 Cr aufgerundet. Die zweite kostet das Doppelte, die dritte das Dreifache. Mit den 250 Cr nach dem ersten Tacker kannst du sofort einen Wert verbessern.
 
 ## Sechs Plätze am Kerndeck
 
@@ -74,7 +86,7 @@ Ein einzelner Tacker steht im Norden. Bei vier Geschützen kommen Kurzschluss im
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 5 | 1’275 | 6 / 0 / 34 | 6 / 0 / 39 |
 | 5 | 5 | 340 | 5 / 0 / 31 | 12 / 0 / 595 |
-| 8 | 5 | 1’700 | 6 / 1’105 / 37 | 19 / 0 / 1’432 |
+| 8 | 5 | 1’700 | 6 / 1’105 / 37 | 19 / 0 / 1’483 |
 | 10 | 5 | 765¹ | 10 / 1’020 / 62 | 21 / 0 / 1’488 |
 | 12 | 12 | 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | 22 | 13 | 0 | 0 / 0 / 0 | 1 / 0 / 57 |
@@ -87,4 +99,5 @@ Im Ordner `fehldruck` ausführen.
 
 - `node tests/werkhof-dachgeschuetze.mjs` prüft die sieben Modelle, alle sechs Bedienplätze, Einkauf, Vorrat, Sicht, Handbetrieb, Nachschub, Strom, Rückgabe und Pausenstände. Die Rotationspresse läuft bei 30, 60 und 120 Hz.
 - `node tests/werkhof-dachplanung.mjs --welle --vergleich` prüft 108 Kombinationen aus 18 HQ-Stufen und sechs Standorten sowie 612 freie Zielstrahlen. Die Wellenläufe protokollieren zusätzlich die Zeit ohne erfasstes Ziel und den ersten Schuss.
-- `python tests/werkhof-dachgeschuetze.py /tmp/werkhof-bilder --bilder` führt mit Playwright und Chromium durch Waffenschrank, Karte und Visier. Die Probe verwendet Maus, Tastatur, ein simuliertes Gamepad und Touch-Emulation. Für die Bildprobe wird die 3D-Szene nur an den festgelegten Kamerapositionen gerendert.
+- `node tests/werkhof-upgrades.mjs` prüft alle 81 Stufen, Flugladungen, Geschütztreffer, Preise, Kaufgrenzen und Spielstände.
+- `python tests/werkhof-dachgeschuetze.py /tmp/werkhof-bilder --bilder --ausbau` führt mit Playwright und Chromium durch Waffenschrank, Karte und Visier. Die Probe verwendet Maus, Tastatur, ein simuliertes Gamepad und Touch-Emulation. Für die Bildprobe wird die 3D-Szene nur an den festgelegten Kamerapositionen gerendert.

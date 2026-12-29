@@ -11,6 +11,7 @@ import {waermeVisier,nachtVisier} from './swiss-waerme.js'
 import {sensor} from './spezial120.js'
 import {amDach} from './werkhof-dach.js'
 import {loslassen} from './werkhof-dachfeuer.js'
+import {buche,credits} from './werkhof-kasse.js'
 import {werkhofStart} from './werkhof.js'
 import {spielplatz} from './werkhof-stand.js'
 import {hofMenue} from './werkhof-menue.js'
@@ -243,9 +244,12 @@ async function boot(){
   $('report').querySelector('p').textContent=s.op==='depot'&&s.flags.weiterfahrt?'Die Neun hält am Hardturm. Die falschen Zeitungen bleiben im Wagen.':m.result
   $('score').textContent=score(s)+'\n'+fileRun(s)+(s.flags.secret?'\nSonderdruck gesichert':'')
  }
+ let startbonus=false
+ function bonus(h){return buche(h,100000,'Bonus-Credits','bonus')}
  function überleben(optionen){
   const neu=werkhofStart(newGame(),undefined,optionen)
   neu.hof.platz83=spielplatz()
+  if(startbonus&&bonus(neu.hof))startbonus=false
   begin(neu)
  }
  function nochmal(){überleben({stufe:s.hof.stufe,...s.hof.modus})}
@@ -441,7 +445,27 @@ async function boot(){
  }
  on('trainingDamage',()=>{s.trainingDamage=s.trainingDamage===false;trainingLabel()})
  on('again',()=>begin(s.plus?newPlus():fresh(),true))
- function einstellungen(){dialog('settings');$('close').focus()}
+ let tipps=0
+ function einstellungen(){
+  tipps=0;$('hofBonus').hidden=true
+  dialog('settings');$('close').focus()
+ }
+ on('optionsTitel',()=>{
+  if(++tipps!==5||!s.hof&&s.mode!=='title')return
+  const panel=$('hofBonus'),knopf=panel.querySelector('button'),anzeige=panel.querySelector('small')
+  panel.hidden=false
+  function anzeigen(){
+   knopf.textContent=s.hof?'Überleben · +100’000 Cr':startbonus?'Startbonus entfernen':'Nächster Werkhof · +100’000 Cr'
+   anzeige.textContent=s.hof?'Guthaben · '+credits(s.hof.geld):
+    startbonus?'Aktiv für den nächsten neuen Einsatz':'Einmaliger Bonus für einen neuen Einsatz'
+  }
+  knopf.onclick=()=>{
+   if(s.hof)bonus(s.hof)
+   else startbonus=!startbonus
+   anzeigen()
+  }
+  anzeigen()
+ })
  on('options',einstellungen);on('pauseOpt',einstellungen)
  on('close',()=>{const pause=s.mode==='paused';dialog(pause?'escape':null);$(pause?'pauseOpt':'options').focus()})
  on('home',menu);on('pause',pause);on('resume',resume)

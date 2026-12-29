@@ -19,6 +19,7 @@ import {stufen,wellenziel,waffenname} from './werkhof-erfolg.js'
 import {system} from './werkhof-luft.js'
 import {ausrichten} from './werkhof-luftbahn.js'
 import {bordGueltig,optiken} from './swiss-bord.js'
+import {technikGueltig} from './werkhof-upgrades.js'
 import {arten,gutschriften} from './werkhof-kasse.js'
 import {grundpreis} from './werkhof-handel.js'
 import {gültigeVersorgung} from './werkhof-schutz.js'
@@ -71,7 +72,7 @@ function kasse(h){
  }
  return ein===h.verdient&&aus===k.ausgaben
 }
-const felder=['seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
+const felder=['technik','seed','zeit','fertig','stufe','modus','hp','maxHp','geld','verdient','statistik','versorgung',
  'landeanflug88','krater88','lager88','feldmodus88','baureserve88','ersatz88','bilanz87','feldAus86','besetzt86','lokal86','budget85','bauzeit85','nacht85','quartier84','reviere84','dachblick84','profil83','marke83','abschluss','beginn','kranOst83','schrott83','monitor83','wieder83','aussen83','auftraege83','signal83','gesichert83','schwarz','radiusAus','quittungen80','letzterKauf','sparziel','fund','fundMoeglich']
 // Nur bekannte, ortsfeste Bauteile. Ein alter 8.0-Stand beginnt unbeschädigt.
 function bauschaden(s){
@@ -120,7 +121,7 @@ export function auspacken(text){
     q?.signal83!=null&&!zahl(q.signal83,q.zeit+120))return null
   if(version!==1||!zahl(t)||!zahl(q.zeit)||!int(q.fertig,1e6)||q.fertig<1||!int(q.seed,4294967295)||
     !Object.hasOwn(stufen,q.stufe)||typeof q.modus.tempo!=='boolean'||typeof q.modus.ohneHeilung!=='boolean'||
-    !kasse(q)||!gültigeVersorgung(q.versorgung,q.maxHp)||!int(q.hp,q.maxHp)||!q.hp||
+    !kasse(q)||!technikGueltig(q.technik)||!gültigeVersorgung(q.versorgung,q.maxHp)||!int(q.hp,q.maxHp)||!q.hp||
     !zahl(p.hp,100)||!p.hp||!zahl(p.armor,q.versorgung.weste?60:30))return null
   const b=q.statistik
   if(![b.fahrzeuge,b.aufgaben,b.bosse].every(n=>int(n))||b.aufgaben>q.fertig||
@@ -217,7 +218,7 @@ export function werten(s){
  const h=s.hof,r=rekorde(),alt=r[h.stufe]||{}
  // Bestleistungen statt aufsummierter Zähler, damit erneutes Laden
  // dieselben Abschüsse und Einnahmen niemals zweimal gutschreibt.
- const werte={fertig:h.fertig,verdient:h.verdient,kills:s.stats.kills,aufgaben:h.statistik.aufgaben}
+ const werte={fertig:h.fertig,verdient:h.verdient-(h.konto.summen.bonus||0),kills:s.stats.kills,aufgaben:h.statistik.aufgaben}
  for(const k of Object.keys(werte))werte[k]=Math.max(werte[k],alt[k]||0)
  r[h.stufe]=werte
  return schreiben(best,JSON.stringify(r))

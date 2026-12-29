@@ -14,6 +14,8 @@ Am Waffenschrank mit **F → Dachgeschütze** oder direkt mit **L → Dachgesch�
 
 Die Automatik verfolgt sichtbare Ziele unten im Hof. Während einer Welle übernimmst du ein Geschütz direkt am Sockel mit **F** oder über **L → Leitstelle → Posten → Übernehmen**. Mit der Maus zielen, links schiessen, mit **F** zurückgeben. Am Controller nutzt du **A**, rechten Stick und **RT**, auf Touch die Aktionstaste, Wischen und Feuer. Die Figur bleibt am Ausgangsort verwundbar. Die übrigen Geschütze feuern selbstständig weiter.
 
+**L → Leitstelle → Upgrades** öffnet die Auswahl für AC-130, Predator und die sieben Dachgeschütze. Vor und zwischen den Wellen kannst du Feuerrate, Schaden und Reichweite oder Wirkungsradius getrennt ausbauen. Jede der drei Stufen bringt 20 % mehr Feuerrate, 25 % mehr Schaden oder 15 % mehr Reichweite und Radius. Beim Predator verkürzt die Feuerrate die Ladezeit und beschleunigt den Flug. Die Verbesserungen gelten für den laufenden Einsatz, auch für später gekaufte Exemplare und nach dem Laden eines Pausenstands.
+
 [Preise, Schussfelder, Handbetrieb und getestete Aufstellungen](WERKHOF-DACHGESCHUETZE.md)
 
 ### Schnellkauf und Leitstelle

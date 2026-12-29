@@ -105,6 +105,7 @@ export function kleisterbild(k,pool,liste=[]){
    k.end();neu=true
   }
   pool[i].visible=true;pool[i].position.copy(liste[i].p)
+  pool[i].scale.set(liste[i].r/6,1,liste[i].r/6)
  }
  for(let i=liste.length;i<pool.length;i++)pool[i].visible=false
  return neu

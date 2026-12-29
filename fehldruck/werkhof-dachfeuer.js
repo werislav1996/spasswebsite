@@ -1,5 +1,6 @@
 // Pro Sockel nur ein Abzug und eine Uhr. Die Bedienung ersetzt die Zielsuche,
 // nicht die Trefferberechnung. Ziel, Ladezustand und Salven sind wellenlokal.
+import {feuerrate,reichweite,wirkung} from './werkhof-upgrades.js'
 import {dachtypen,muendung,senkung} from './werkhof-dach.js'
 import {rang86} from './werkhof-posten86.js'
 import {schaden86,wagen86} from './werkhof-treffer86.js'
@@ -32,7 +33,7 @@ const fuss=e=>!e.hang83||e.hang83.einstieg84||e.hang83.schwimmen85
 function erreichbar(s,b,p,e){
  if(!e||e.y>=b.y||(e.box?!e.hp||e.front==='Luft':!active(s,e)||!fuss(e)))return false
  const q=mitte(e),d=len(p,q)
- return d<=dachtypen[b.art].radius&&neigung(p,q)>=senkung&&
+ return d<=dachtypen[b.art].radius*reichweite(s.hof,b.art)&&neigung(p,q)>=senkung&&
   clear(s,p,q,.03,false,e.box?e.id:null)&&smokeFree(s,p,q)
 }
 function suche(s,b,p){
@@ -72,7 +73,7 @@ function blitz(s,b,hit,kraft,hand,emit){
  const getroffen=new Set([start])
  while(getroffen.size<(hand?6:4)){
   const p=mitte(start)
-  let ziel,d=5
+  let ziel,d=5*reichweite(s.hof,b.art)
   for(const e of s.enemies){
    if(getroffen.has(e)||!active(s,e)||!fuss(e))continue
    const q=mitte(e),l=len(p,q)
@@ -88,7 +89,7 @@ function blitz(s,b,hit,kraft,hand,emit){
 }
 function flaeche(s,b,hit,v,hand,emit){
  if(!hit.body&&!hit.victim)return
- const h=s.hof,klebt=b.art==='kleister',r=klebt?(hand?6:4):4.5
+ const h=s.hof,klebt=b.art==='kleister',r=(klebt?(hand?6:4):4.5)*reichweite(h,b.art)
  // Der Splitterursprung liegt vor der getroffenen Oberfläche.
  const p=add(hit.at,v,-.045)
  emit({type:'boom',pos:p,id:'grenade',klasse:klebt?1:2,ball:klebt?.72:2.6})
@@ -98,13 +99,13 @@ function flaeche(s,b,hit,v,hand,emit){
   if(d>r||!clear(s,p,q))continue
   if(klebt)e.kleisterBis=h.zeit+3
   if(e===hit.victim)continue
-  const schaden=klebt?95:Math.ceil(345*(1-d/r))
+  const schaden=Math.ceil((klebt?95:345*(1-d/r))*wirkung(h,b.art))
   schaden86(b,s,e,schaden,q,'grenade',emit,{owner:'player',source:p,environment:true,
    explosive:true,druck:schaden,hofWaffe:'posten_'+b.art})
  }
  if(klebt&&hand){
   const boden=wall(s,p,{x:0,y:-1,z:0},2.5)
-  if(boden.body&&!boden.body.fahrzeug)(h.kleisterDach??=[]).push({p:{...boden.at,y:boden.at.y+.04},bis:h.zeit+3})
+  if(boden.body&&!boden.body.fahrzeug)(h.kleisterDach??=[]).push({p:{...boden.at,y:boden.at.y+.04},r,bis:h.zeit+3})
  }
 }
 export function kleisterSchritt(s){
@@ -113,19 +114,19 @@ export function kleisterSchritt(s){
  for(let i=f.length-1;i>=0;i--){
   const {p,bis}=f[i]
   if(h.phase!=='welle'||bis<=h.zeit){f.splice(i,1);continue}
-  for(const e of s.enemies)if(active(s,e)&&Math.abs(e.y-p.y)<1&&dist(p,e)<=6&&clear(s,p,mitte(e)))e.kleisterBis=h.zeit+3
+  for(const e of s.enemies)if(active(s,e)&&Math.abs(e.y-p.y)<1&&dist(p,e)<=f[i].r&&clear(s,p,mitte(e)))e.kleisterBis=h.zeit+3
  }
  if(!f.length)delete h.kleisterDach
 }
 function schuss(s,b,a,p,v,hand,geladen,emit){
- const m=dachtypen[b.art],r=hand?m.hand:m.radius
+ const m=dachtypen[b.art],r=(hand?m.hand:m.radius)*reichweite(s.hof,b.art)
  const hit=aimHit(s,p,v,r)
  if(b.art==='feierabend'&&hit.d<8){a.gesperrt=s.hof.zeit+.35;return false}
  b.rest--
  a.schuss=s.hof.zeit
  if(hand)s.stats.shots++
  sound(emit,m.ton,p)
- const kraft=geladen?620:hand&&b.art==='tacker'?58:m.schaden
+ const kraft=(geladen?620:hand&&b.art==='tacker'?58:m.schaden)*wirkung(s.hof,b.art)
  spur(b,p,hit.at,emit)
  kontakt(s,b,p,hit,kraft,emit)
  if(b.art==='aktenwolf'){
@@ -203,7 +204,7 @@ export function dachSchritt(s,b,delta,aus,emit){
  a.anlauf=0
  const v=vec(b.yaw,b.pitch)
  if(!schuss(s,b,a,p,v,hand,geladen,emit))return
- const takt=hand&&b.art==='tacker'?.12:m.takt
+ const takt=(hand&&b.art==='tacker'?.12:m.takt)/feuerrate(h,b.art)
  b.zeit=Math.max(0,takt+(rest> -delta?rest:0))
  if(b.art==='rotation'&&++a.serie>=(hand?60:36)){
   b.zeit=1;a.serie=0

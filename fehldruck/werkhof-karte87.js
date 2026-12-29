@@ -1,5 +1,6 @@
 import {orte88,trassen88,stege88,verteiler88,schacht88} from './werkhof-stadt88.js'
 import {flugsymbole88} from './werkhof-flugkarte88.js'
+import {reichweite} from './werkhof-upgrades.js'
 import {amDach,dachtypen,muendung,senkung} from './werkhof-dach.js'
 import {vec,wall,stand,clear,smokeFree,len,dist} from './space.js'
 import {module82} from './werkhof-basis82.js'
@@ -14,15 +15,16 @@ import {aktiv85} from './werkhof-posten85.js'
 const felder=new WeakMap()
 export function bodenfeld(c,s,b,nah){
  const h=s.hof,m=dachtypen[b.art],p=muendung(b)
- const key=[h.zeit,h.bauNr,h.maxHp,b.x,b.z,b.art,nah].join('/')
+ const radius=m.radius*reichweite(h,b.art)
+ const key=[h.zeit,h.bauNr,h.maxHp,b.x,b.z,b.art,nah,radius].join('/')
  let cache=felder.get(h)
  if(cache?.key!==key){
   const schritt=nah?1:2,reihe=[]
-  const l=nah?-19:b.x-m.radius,r=nah?19:b.x+m.radius
-  const unten=nah?-9:b.z-m.radius,oben=nah?23:b.z+m.radius
+  const l=nah?-19:b.x-radius,r=nah?19:b.x+radius
+  const unten=nah?-9:b.z-radius,oben=nah?23:b.z+radius
   for(let z=unten;z<=oben;z+=schritt)for(let x=l;x<=r;x+=schritt){
    const q={x,z,y:1.06}
-   if(len(p,q)>m.radius||Math.atan2(q.y-p.y,dist(p,q))<senkung||!stand(s,x,0,z))continue
+   if(len(p,q)>radius||Math.atan2(q.y-p.y,dist(p,q))<senkung||!stand(s,x,0,z))continue
    if(clear(s,p,q)&&smokeFree(s,p,q))reihe.push([x,z])
   }
   cache={key,reihe,schritt}

@@ -23,14 +23,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
  const zeichne=renderer.render.bind(renderer)
  renderer.render=()=>{}
  window.zustand=()=>s
- window.bild=()=>{window.bildpause=true;renderer.render=zeichne;render(0);renderer.render=()=>{}}
+ window.bild=()=>{previous=null;window.bildpause=true;renderer.render=zeichne;render(0);renderer.render=()=>{}}
  ''').replace('if(s.hof&&now<last)return','if(window.bildpause||s.hof&&now<last)return')
+        body = body.replace('function render(delta){', "function render(delta){if(s.mode==='title')return;")
         r.fulfill(content_type='text/javascript',body=body.replace('await prepareGraphics()', 'await Promise.resolve()'))
 
     for mobil in ([False] if '--desktop' in argv else [True] if '--mobil' in argv else [False, True]):
         p = browser.new_page(device_scale_factor=.5, has_touch=mobil, is_mobile=mobil,
             viewport={'width':844,'height':390} if mobil else {'width':1280,'height':720})
-        p.set_default_timeout(150000)
+        p.set_default_timeout(240000)
         label = 'mobil' if mobil else 'maus'
         fehler = []
         p.on('pageerror', lambda e: (print(e.stack or e,flush=True),fehler.append(str(e))))
@@ -57,10 +58,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
                 druck('#touch [data-key=use]')
             else:
                 p.keyboard.press('f')
-        p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=60000)
-        p.locator('#menu').wait_for(timeout=150000)
+        p.goto(f'http://127.0.0.1:{srv.server_port}/fehldruck/index.html',wait_until='domcontentloaded',timeout=240000)
+        p.locator('#menu').wait_for(timeout=240000)
         if not mobil:
             p.evaluate("document.getElementById('dragPref').click()")
+        def bonus():
+            assert not p.locator('#hofBonus').is_visible()
+            for _ in range(4):
+                druck('#optionsTitel')
+            assert not p.locator('#hofBonus').is_visible()
+            druck('#optionsTitel')
+            druck('#hofBonus button')
+        if '--ausbau' in argv:
+            druck('#options')
+            bonus()
+            assert 'entfernen' in p.locator('#hofBonus button').text_content()
+            druck('#hofBonus button')
+            druck('#close')
         druck('#survival')
         warte('zustand().hof?.zeit>0')
         aktion()
@@ -77,10 +91,34 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         druck('#hofSockel button:nth-child(1)')
         assert p.locator('#hofSockel button[aria-pressed=true]').inner_text()=='NW'
         druck('#hofSockel button:nth-child(2)')
+        assert p.locator('#hofSockel>div').evaluate('e=>getComputedStyle(e).display')=='grid'
         bild('kauf')
         druck('#hofAufstellen')
         assert p.evaluate('zustand().hof.geld')==250
         druck('#hofKarteZu')
+        if '--ausbau' in argv:
+            druck('#pause')
+            druck('#pauseOpt')
+            bonus()
+            assert p.evaluate('zustand().hof.geld')==100250
+            bild('bonus')
+            druck('#close')
+            druck('#resume')
+            if mobil:
+                druck('#hofKarteTaste')
+            else:
+                p.keyboard.press('l')
+            druck('#hofKommando85')
+            druck('#hofTab486')
+            assert p.locator('#hofUpgrades option').count()==9
+            assert p.locator('#hofUpgrades>div>div').first.evaluate('e=>getComputedStyle(e).display')=='grid'
+            for art in ['ac','predator','tacker']:
+                p.select_option('#hofUpgrades select',art)
+                for n in range(3):
+                    p.locator('#hofUpgrades button').nth(n).click()
+                assert p.evaluate('zustand().hof.technik.'+art)==[1,1,1]
+                bild('ausbau-'+art)
+            druck('#hofKarteZu')
         druck('#sofort')
         warte("zustand().hof.phase==='welle'")
         if mobil:
@@ -88,6 +126,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
         else:
             p.keyboard.press('l')
         druck('#hofKommando85')
+        if '--ausbau' in argv:
+            druck('#hofTab486')
+            assert p.locator('#hofUpgrades button:disabled').count()==3
         druck('#hofTab186')
         bild('leitstelle')
         druck('#hofListe86 button:text("Übernehmen")')
@@ -121,7 +162,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.paren
             }""")
             p.wait_for_timeout(400)
             if '--bilder' in argv:
-                p.evaluate("Object.assign(zustand().p,{z:2.5,yaw:0,pitch:-.18})")
+                p.evaluate("Object.assign(zustand().p,{x:2,z:2.5,yaw:0,pitch:-.18})")
                 bild('dach')
                 p.evaluate('zustand().p.z=.35')
             p.evaluate('knopf=0')

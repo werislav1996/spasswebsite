@@ -1,4 +1,5 @@
 import {flugrahmen88,luftzeichen88,wolken88} from './werkhof-flugbild88.js'
+import {reichweite,feuerrate} from './werkhof-upgrades.js'
 import {amDach} from './werkhof-dach.js'
 import {dach87} from './werkhof-hqbau84.js'
 import {flugliste88,wartung88,repariere88,zielkarte88} from './werkhof-flug88.js'
@@ -327,7 +328,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  wolken88(c,u,w,h,opt)
  // Nur die Predator-Übersicht zeigt die optionale Bodenprojektion.
  if(a.art==='predator'&&!a.flug&&!u.radiusAus&&u.stoerung<=u.zeit){
-  const {radius}=hofLadung.predator
+  const radius=hofLadung.predator.radius*reichweite(u,'predator')
   c.save()
   c.strokeStyle='#ffd77bad';c.lineWidth=klein?1:1.6;c.setLineDash([5,5]);c.beginPath()
   for(let j=0;j<=48;j++){
@@ -354,7 +355,7 @@ export function hofZeichen(s,c,w,h,project,text,marker,mobile,opt={}){
  else if(a.art==='predator'){
   const rest=Math.max(0,a.schuss-u.zeit-1e-8)
   predatorAnzeige(c,s,w,h,mobile,pad,klein,opt,{
-   drohnen:{aktiv:a,angriff:a.flug,wahl:a.wahl},blick:b,rest,dauer:ladezeit,
+   drohnen:{aktiv:a,angriff:a.flug,wahl:a.wahl},blick:b,rest,dauer:ladezeit/feuerrate(u,'predator'),
    zeit:u.zeit,markierungen:zielmarken
   })
   if(a.flug?.ende===null&&!mobile)text((pad?'RB':'B')+' · Übersicht',x,h*.78,klein?14:18,hell,0,w*.46)
