@@ -5,7 +5,7 @@ import {art100,einzeln100,huelsen100,handgriff100,einzelPlan,zyklus100} from './
 import {abzug,resetHaende,vorgemerkt} from './handwahl.js';
 const kammern=id=>id==='sw500'||id==='sechser';
 import {gedaempft,schaefte,schlittenFaktoren,festerLauf,festeMündung} from './werkstatt-teile.js';
-import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,zusatzSorte,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
+import {takesLoad,loadTypes,validLoad,loadSpec,stockFor,neueSorte29fg,zusatzSorte,reserveOf,addReserve,bank,initialAmmo,roundsOf,setRounds,storeAmmo,limit,validAmmo,loadName} from './munition.js';
 export {loads,takesLoad,validLoad,loadTypes,loadName,reserveOf} from './munition.js';
 import {suchbar,sicherung,kassette,verriegle,werkzeugSchaden,einholen} from './arsenal-ladung.js';
 import {suche,bestätigt,rotor,naechstesRohr} from './schwer.js';
@@ -14,7 +14,7 @@ import {schussbild} from './streuung.js';
 import {wall,eyes,vec,clear} from './space.js';
 import {ausgabe,modul,unterPlan,unterTypen,unterMechanik,unterPause,schalte,übungsVorrat} from './unterlauf.js';
 import {laserOffset,laufDelta,aufsatzLaenge,suppressorSize,unterlaufPunkt} from './arms-punkte.js';
-import {hatZoom,istTrommel,capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft,trommelName} from './ausruestung.js';
+import {hatZoom,usasTrommel,istTrommel,capacity,config,setConfig,validConfig,fireModes,burstSize,targetSlot,canPair,wirksamerSchaft,trommelName} from './ausruestung.js';
 export {capacity} from './ausruestung.js';
 // Zeitbasis ist die Simulationsuhr, auch für Auswurf, Verschluss und Nachladen.
 // Im Inventar liegt die *wirkliche* Waffe. Ein Tausch verändert ihren Ladestand nicht.
@@ -271,7 +271,7 @@ export function hauptSpec(w,g=current(w),hand){
     a={...a,ads:a.ads*1.09,tactical:a.tactical*1.35,empty:a.empty*1.5,
       hint:'Vier Bolzen · die Stützhand spannt nach jedem Schuss. R wechselt die Kassette.'};
   }
-  const gross=['long','extra','pack','coupled','stick','curve'].includes(g.magazine),leicht=g.magazine==='light'||g.magazine==='box';
+  const gross=['long','extra','pack','coupled','stick','curve'].includes(g.magazine),leicht=g.magazine==='light'||g.id==='rotation'&&!usasTrommel(g.magazine);
   if(istTrommel(g.magazine)){
     const kurz=['compact','eagle','pistol','g18','b93','shield'].includes(g.id),mp=['mp','mp5','uzi','mp7','mp9','fmg9'].includes(g.id);
     const zusatz=g.magazine==='twin'?.085:0;
@@ -303,7 +303,7 @@ export function kontaktDauer(g,alt=g.alt){
 const clamp=x=>Math.max(0,Math.min(1,x));
 const eps=1e-7;
 export function baureihe(id){
-  return zusatzSorte(id)?5:art100(id)?4:arsenal63[id]?3:undefined;
+  return neueSorte29fg(id)?6:zusatzSorte(id)?5:art100(id)?4:arsenal63[id]?3:undefined;
 }
 export function makeGun(id) {
   const reihe=baureihe(id);

@@ -52,7 +52,8 @@ def pruefen(browser, url, mobil, pfad):
                     const wert=feld==='underLoad'?'normal':c[feld]
                     if(el.value!==String(wert))throw Error(id+' '+feld+' '+el.value+' statt '+wert)
                   }
-                  if(benchUebernehmen.hidden||bench.scrollWidth>bench.clientWidth)throw Error(id+' Vorschau')
+                  if(benchUebernehmen.hidden)throw Error(id+' Vorschau')
+                  if(bench.scrollWidth>bench.clientWidth)throw Error(id+' Breite '+bench.scrollWidth+' > '+bench.clientWidth)
                   n++
                 }
                 benchVorschau.click()
@@ -63,6 +64,23 @@ def pruefen(browser, url, mobil, pfad):
             vorlagen(35)
         def teil(k):
             return "#benchParts [data-part="+k+"]"
+        for code,anzahl in [('29f',16),('29g',18),('29h',13)]:
+            klick(f"[data-katalog='{code}']")
+            assert p.locator("#benchGun option").count()==anzahl
+            if not mobil:
+                vorlagen(anzahl)
+            if code=='29h':
+                p.select_option('#benchGun','shield')
+                klick('[data-kit=kittaktik]')
+                assert '2.9h' in p.text_content('#benchKitName')
+                bild('Sichtschutz')
+                klick('#benchVorschau')
+            if code=='29f':
+                p.select_option('#benchGun','svd')
+                klick('[data-kit=kittaktik]')
+                assert p.input_value('#benchLoad')=='match'
+                bild('Birkensteg')
+                klick('#benchVorschau')
         klick("[data-katalog='29e']")
         assert p.locator("#benchGun option").count()==18
         if not mobil:

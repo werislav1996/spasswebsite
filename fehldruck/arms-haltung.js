@@ -1,6 +1,6 @@
 import {imHeck} from './arms-rahmen.js'
 import {visierTeil,visierSitz} from './arms-optik.js';
-import {istTrommel} from './ausruestung.js'
+import {usasTrommel,istTrommel} from './ausruestung.js'
 import {ladephase} from './arms-zeit.js';
 import {schwerePose,schwereHand} from './arms-schwer.js';
 import {flamePressure} from './weapons.js';
@@ -133,7 +133,7 @@ export function ausgabePose(a,g,w,t,v){
   body.rotation.y+=.4*loading;body.rotation.z-=.46*loading;
   body.position.y+=58*loading;body.position.z-=104*loading;
  }else if(id==='rotation'){
-  const gross=g.magazine!=='box',schub=pulse(age,0,.029,.05,.121);
+  const gross=usasTrommel(g.magazine),schub=pulse(age,0,.029,.05,.121);
   const offen=empty?1-ramp(rp,.808,.873):g.mag?0:ramp(age,.005,.031);
   a.slide.position.z=Math.max(schub*77,offen*72,24*probe);
   body.position.z-=(gross?121:84)*loading;body.rotation.y+=.227*loading;

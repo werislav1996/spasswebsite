@@ -4,7 +4,7 @@
 // oder beim Wechsel des Magazins am Original nicht mit verändern.
 import assert from 'node:assert/strict'
 import {probe,rig} from './animationsprobe.mjs'
-import {groups} from '../ausruestung.js'
+import {groups,canLight,canLaser} from '../ausruestung.js'
 import {kitIds} from '../werkstatt-kits.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {neuesModul,modul} from '../unterlauf.js'
@@ -34,7 +34,7 @@ function schale(b,key){
  return netz.geometry
 }
 function pruefeGlas(id,gehaeuse,optic){
- const p=probe(id,60,{gehaeuse,optic,laser:'combo'})
+ const p=probe(id,60,{gehaeuse,optic,laser:canLaser(id,gehaeuse)?'combo':canLight(id,gehaeuse)?'light':'none'})
  const name=[id,gehaeuse,optic].join(' ')
  p.w.aim=1
  p.draw()
@@ -102,8 +102,8 @@ for(const id of kitIds){
    schale(rig.scene.getObjectByName(id+'-L'),key)
    paare++
   }
-  for(const {value} of groups({id,gehaeuse:key}).find(q=>q.key==='optic').options){
-   if(['dot','holo','reflex','panorama','hybrid'].includes(value))pruefeGlas(id,key,value)
+  for(const {value} of groups({id,gehaeuse:key}).find(q=>q.key==='optic')?.options??[]){
+   if(['dot','holo','reflex','panorama','hybrid','twin','ring'].includes(value))pruefeGlas(id,key,value)
   }
   const serie=benchModel(id)
   assert.equal(sichtbar(serie,o=>o.name.startsWith('Kit')||o.userData.kit).length,0,id)
@@ -112,7 +112,7 @@ for(const id of kitIds){
  }
 }
 assert.deepEqual(fehler,[])
-assert.equal(modelle,106)
-assert.equal(paare,8)
-assert.equal(linien,286)
-console.log(modelle,'Kitschalen,',paare,'Akimbo-Entwürfe,',linien,'Sichtlinien mit Kombimodul geprüft')
+assert.equal(modelle,200)
+assert.equal(paare,9)
+assert.equal(linien,582)
+console.log(modelle,'Kitschalen,',paare,'Akimbo-Entwürfe,',linien,'Sichtlinien mit jeweils verfügbarem Licht geprüft')

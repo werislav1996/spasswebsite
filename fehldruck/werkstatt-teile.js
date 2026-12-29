@@ -1,5 +1,5 @@
 import {rahmen112} from './werkstatt-112.js'
-import {kitIds,kitTraeger} from './werkstatt-kits.js'
+import {kits,kitIds,kitTraeger} from './werkstatt-kits.js'
 import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
 import {auswahl29a} from './werkstatt-29a.js'
 import {rahmen26,schaefte26} from './werkstatt-26.js'
@@ -126,8 +126,8 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
  gehaeuse[id]={...gehaeuse[id],['modern'+r]:[modern.name,modern.text],['frei'+r]:[frei.name,frei.text]}
 }
 for(const id of kitIds){
- gehaeuse[id].kitmodern=['Kit · Modernisiert','Neue Griffe, Licht und Optiken. Beim Rückbau entfallen nur Teile, die das Kit benötigen.']
- gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?'Schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben unabhängig.':'Alle Kit-Teile und die zweite Spezialoptik. Beim Rückbau entfallen kitgebundene Teile.']
+ gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
+ gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?'Schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']
 }
 export const extras47={...feld63('extra'),
  pistol:[],compact:[],revolver:['speedloader'],eagle:[],taser:['holder','charge'],

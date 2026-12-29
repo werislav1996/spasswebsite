@@ -229,10 +229,6 @@
 #bench #benchVorschlag.drei button{padding-inline:2px;font-size:clamp(16px,4.2vw,18px)}
 #bench .benchSearch label{min-width:min(170px,100%)}
 #bench .benchSearch{flex-wrap:wrap}
-#bench .benchSearch [role=group]{flex-wrap:wrap;order:2;flex-basis:100%;min-width:0}
-#bench .benchSearch button{flex:auto;padding-inline:8px}
-#bench .benchSearch [data-katalog="112"]{border-color:#146049}
-#bench .benchSearch [data-katalog="neu"]{white-space:normal}
 @media(max-width:970px){
  #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-basis:100%}
  #bench .benchSearch label{min-width:0;flex-basis:0}
@@ -270,11 +266,15 @@
 #benchClips [data-clip=install]{grid-column:span 2}
 #benchClips [data-clip=under]{grid-column:span 2}
 #benchClips [data-clip=install]:has(+[hidden]),#benchClips [data-clip=install][hidden]+[data-clip=under]{grid-column:1/-1}
-#bench .benchSearch button:is([data-katalog="29d"],[data-katalog="29e"]){border-color:#146049}
-@media(max-width:1050px){
- #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
- #bench .benchSearch label{min-width:0;flex-basis:0}
- #benchCount{order:1}
+#bench .benchSearch button:is([data-katalog="112"],[data-katalog="29d"],[data-katalog="29e"],[data-katalog="29f"],[data-katalog="29g"],[data-katalog="29h"]){border-color:#146049}
+/* Die erste Reihe enthält Alle, Best of 12 und die fünf Kit-Runden. */
+#bench .benchSearch [role=group]{order:2;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:0;flex-basis:100%;gap:5px}
+#bench .benchSearch button{white-space:normal;font-size:clamp(16px,2.1vw,19px);padding-inline:2px;height:100%}
+#bench .benchSearch label{min-width:0;flex-basis:0}
+#benchCount{order:1}
+@media(max-width:840px){
+ #bench .benchSearch [role=group]{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #bench .benchSearch button:nth-child(-n+2){grid-column:span 2}
 }
 @media(max-width:660px){
  #benchVorschlag:has(#benchKit:not([hidden])) .musterwahl{grid-row:auto}

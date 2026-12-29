@@ -1,5 +1,7 @@
 // Der sichtbare Wechsel der Gehäuseschale ändert die Waffe noch nicht.
 // Erst die Verriegelung der Spielaktion bucht die Teile.
+import {anzeige29fg} from './arms-kit29fg.js'
+import {anzeige29h} from './arms-kit29h.js'
 import {anzeige29e} from './arms-kit29e.js'
 import {kitStufe} from './werkstatt-kits.js'
 const ramp=(t,a,b)=>{const n=Math.max(0,Math.min(1,(t-a)/(b-a)));return n*n*(3-2*n)}
@@ -17,6 +19,17 @@ export function kitSchale(g,m){
 // Prüfseite und Ladebewegung je nach Schacht, Bügel oder Gurtdeckel.
 // Die Werte geben die Drehung zum Riegel und zur Ladeöffnung an.
 const fuehrung={
+ svd:[-.32,.16],m14ebr:[.28,-.19],gl:[.37,-.19],sechser:[-.36,.21],
+ akm:[.22,-.14],sg550:[-.21,.16],mag58:[-.34,.19],m60:[-.36,.22],
+ lmg:[-.28,.19],mp5:[.23,-.15],uzi:[.18,.1],bizon:[-.26,.2],
+ ksg:[.28,-.18],six12:[-.33,.22],rotation:[.32,-.22],aa12:[-.29,.17],
+ pistol:[.19,.1],compact:[.21,.12],eagle:[.26,.15],g18:[-.18,.12],b93:[.24,.13],
+ m92:[-.21,-.12],rhino:[.33,-.2],mp:[.25,.14],p90:[-.3,.18],vector:[.26,-.16],
+ mp7:[-.21,.14],fmg9:[.19,.16],mp9:[.23,.12],carbine:[-.24,.16],scar:[.28,-.14],
+ g36c:[-.21,.15],sg553:[.23,.14],g28:[-.29,.17],
+ bow:[-.25,.1],taser:[.21,.13],gatling:[-.18,.1],rocket:[-.21,.1],flare:[.23,.09],
+ quad:[-.19,.12],xm25:[.24,-.14],nail:[.23,.12],rivet:[-.25,.16],
+ flamer:[-.21,.17],bar:[.27,0],shield:[.08,-.06],harpoon:[-.29,.15],
  rifle:[-.29,.12],fern:[-.33,.16],m82:[.28,.19],m95:[.34,-.19],
  vss:[.22,.13],wa2000:[-.26,-.13],sg550sn:[.37,.12],s18:[-.36,.21],
  aug:[.23,-.19],famas:[-.28,-.18],an94:[.27,.14],g11:[-.24,-.2],
@@ -59,9 +72,10 @@ export function kitPose(a,g,v,impulse){
   const gelenk=griff.parent
   a.points.support.position.multiply(gelenk.scale).applyQuaternion(gelenk.quaternion).add(gelenk.position)
  }
- if(a.break){
+ const kipplauf=a.break??a.hinge
+ if(kipplauf){
   const p=a.points.laser.position
-  p.sub(a.break.position).applyQuaternion(a.break.quaternion).add(a.break.position)
+  p.sub(kipplauf.position).applyQuaternion(kipplauf.quaternion).add(kipplauf.position)
  }
  // Der Riegel sitzt an seinem eigenen Schieber. In Ruhe immer absolut
  // auf Null stellen, auch nach abgebrochener Montage oder Zeitlupe.
@@ -84,9 +98,12 @@ export function kitPose(a,g,v,impulse){
  const pruefen=Math.max(druck,loesen,schwenk*.57,impuls*.27,feder*(v.mostRecent?.under ? .25 : .16))
  riegel.position.set(-side*2*pruefen,0,pruefen*(taktisch?12:9))
  a.points.gehaeuse.position.copy(riegel.parent.position).add(riegel.position).applyQuaternion(q.quaternion).add(q.position)
+ if(id==='shield')a.points.gehaeuse.position.applyQuaternion(a.guard.quaternion).add(a.guard.position)
  v.kitRiegel=riegel
  v.kitDruck=pruefen
- anzeige29e(a,g,v,pruefen,vorzeigen,impulse)
+ if(q.bewegungFG)anzeige29fg(a,g,v,pruefen,vorzeigen,impulse)
+ else if(q.kitAnzeige)anzeige29h(a,g,v,pruefen,vorzeigen,impulse)
+ else anzeige29e(a,g,v,pruefen,vorzeigen,impulse)
 }
 
 export function kitHand(a,g,v,main,off,track){

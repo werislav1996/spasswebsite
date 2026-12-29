@@ -7,4 +7,7 @@ export const neu29b='carbine sg550 akm lever lmg gatling scar aug famas g36c m60
 export const neu29c='pump gl rocket flare sechser rotation quad spas aa12 xm25 ksg nail rivet flamer bar shield harpoon benelli w1897 striker shockwave six12'.split(' ')
 export const neu29d='stg44 garand stgw57 sks k31 mosin fal g3 lever mp40 ppsh thompson mac10 vz61 double w1887 w1897 hs10 pump mg34 mg42 m1919 m1918 dp27 bren lewis rpd pkm chauchat m1911 p08 c96 saa p210 revolver'.split(' ')
 export const neu29e='rifle fern m82 m95 vss wa2000 sg550sn s18 aug famas an94 g11 benelli spas striker shockwave sw500 vp9'.split(' ')
-export const anzahlRahmen=id=>(neu29d.includes(id)||neu29e.includes(id)?2:0)+(['bar','shield'].includes(id)?2:acht.includes(id)&&!['mp40','stg44'].includes(id)?3:5)
+export const neu29f='svd m14ebr gl sechser akm sg550 mag58 m60 lmg mp5 uzi bizon ksg six12 rotation aa12'.split(' ')
+export const neu29g='pistol compact eagle g18 b93 m92 rhino mp p90 vector mp7 fmg9 mp9 carbine scar g36c sg553 g28'.split(' ')
+export const neu29h='bow taser gatling rocket flare quad xm25 nail rivet flamer bar shield harpoon'.split(' ')
+export const anzahlRahmen=id=>2+(['bar','shield'].includes(id)?2:acht.includes(id)&&!['mp40','stg44'].includes(id)?3:5)

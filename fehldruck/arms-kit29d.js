@@ -1,3 +1,6 @@
+import {schale29fg} from './arms-kit29fg.js'
+import {schale29h} from './arms-kit29h.js'
+import {kits29fgh,ids29h} from './werkstatt-29fgh.js'
 import {schale29e} from './arms-kit29e.js'
 import {kits29e} from './werkstatt-29e.js'
 // Bewegte Beschläge der austauschbaren Modernisierungskits.
@@ -6,7 +9,11 @@ import {kitSitz,schienenSitz,suppressorLength,suppressorSize} from './arms-punkt
 import {capacity} from './ausruestung.js'
 
 // Die untere Schale erhält jeweils die richtige Führung für Verschluss und Lauf.
-export const kitBasis=id=>id==='g11'?'oberkanal':id==='fern'?'sportchassis':id==='mac10'?'modern29':['hs10','w1897'].includes(id)?'langrahmen':'kurzrahmen'
+const unterbau={
+ bar:null,shield:null,rocket:null,bow:'sehnenrahmen',ksg:'langrahmen',p90:'langrahmen',
+ g11:'oberkanal',fern:'sportchassis',mac10:'modern29',hs10:'langrahmen',w1897:'langrahmen'
+}
+export const kitBasis=id=>Object.hasOwn(unterbau,id)?unterbau[id]:'kurzrahmen'
 export function wechselKit(a,key){
  if(a.kitHebel)a.kitHebel.visible=!!a.kit29d[key]
  for(const k in a.kit29d)for(const p of a.kit29d[k])p.visible=k===key
@@ -16,7 +23,10 @@ export function baueKit(q,a,key){
  const t=key==='kittaktik'
  q.userData.kit=key
  const f={a,q,t,teile}
- if(Object.hasOwn(kits29e,a.id))schale29e(f,{riegel,schiene,bruestung,stoss,beweglich})
+ const teilebau={riegel,schiene,bruestung,stoss,beweglich}
+ if(Object.hasOwn(kits29e,a.id))schale29e(f,teilebau)
+ else if(ids29h.includes(a.id)||a.id==='gl'||a.id==='sechser')schale29h(f,teilebau)
+ else if(Object.hasOwn(kits29fgh,a.id))schale29fg(f,teilebau)
  else{
   const [bauen,modern,taktik,kennfarbe]=profile[a.id]
   f.c=t?taktik:modern

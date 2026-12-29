@@ -65,10 +65,12 @@ function glas(g,w,h,ringpunkt){
 // Die Visierachse bleibt für alle Gehäuse auf derselben Höhe. Unter
 // niedrigeren Umbauten reicht der Montagesockel bis in die Schiene.
 const sockelTiefe={
- cop357:10,martini:21,tkb059:14,lemat:15,gyrojet:13,gm94:17,fg42:21,
- ash12:16,piat:26,calico:57,f2000:12,neostead:14,saa:14,mg42:14,w1897:19,striker:24,chauchat:28,m1918:31,mosin:24,p08:22,ppsh:20,thompson:23,mac10:23,vz61:16,rhino:23,c96:17,garand:23,mp40:22,stg44:21,w1887:16,wa2000:20,m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:21,
+ gl:35,taser:21,cop357:10,martini:21,tkb059:14,lemat:15,gyrojet:13,gm94:17,fg42:21,
+ ash12:16,piat:26,calico:57,f2000:12,neostead:14,saa:14,mg42:14,w1897:19,striker:24,chauchat:28,m1918:31,mosin:24,p08:22,ppsh:20,thompson:23,mac10:23,vz61:16,rhino:23,c96:17,garand:23,mp40:22,stg44:21,w1887:16,wa2000:20,m95:18,g3:13,sg553:15,g36c:44,famas:27,rotation:25,aa12:23,m82:23,g11:21,harpoon:38,
  lmg:19,akm:19,sg550:19,scar:18,rivet:18,stgw57:18,ksg:18,mp5:16,uzi:16,
  vector:16,bizon:15,mp7:15,nail:14,mp9:14,spas:13,sw500:12}
+const reflexSockel=new Set(['cop357','lemat','gyrojet','calico','gl','sg550','lmg','mp5','ksg','rotation','aa12','b93','vector','mp7','mp9','scar','rifle','w1897','double','pump','lever','mp40','saa','m1911','revolver'])
+const hoherSockel=new Set(['m1919','lewis','chauchat','bren','dp27','m1918','rpd','striker','sks','w1887','hs10','p90','p08','vp9','ppsh','thompson','mac10','vz61','c96','m92','rhino'])
 const seitenversatz={bren:-64,lewis:-43,dp27:-44}
 function sockel(g,a,hoehe,laenge){
  if(!a.id||a.id==='quad')return;
@@ -406,7 +408,8 @@ function sonderoptik(a,k,y,z){
   const kurz=k==='ring'||k==='reflex',sitz=y+(kurz?28:38),radius=kurz?21:28;
   const g=group(a.optik,0,sitz,z);
   g.name=({thermal:'Wärmebild',carry:'Tragegriffoptik',scope:'Zielglas',reflex:'Reflexrahmen',ring:'Ringvisier'})[k];
-  if(k==='thermal'||k==='reflex'&&['cop357','lemat','gyrojet','calico','rifle','w1897','double','pump','lever','mp40','saa','m1911','revolver'].includes(a.id)||['m1919','lewis','chauchat','bren','dp27','m1918','rpd','striker','sks','w1887','hs10','p90','p08','vp9','ppsh','thompson','mac10','vz61','c96','m92','rhino'].includes(a.id))sockel(g,a,sitz-y,kurz?30:76);
+  if(k==='thermal'||k==='ring'&&a.id==='harpoon'||k==='reflex'&&reflexSockel.has(a.id)||hoherSockel.has(a.id))
+   sockel(g,a,sitz-y,kurz?30:76);
   const dicke=kurz?19:k==='carry'?121:98;
   if(k==='carry')tragrohr(g,radius,dicke);
   for(const t of [-1,1]){
@@ -522,10 +525,11 @@ export function railsOn(a){
   else if(mass.faceted)kantig(g,id,l,mass);
   else rund(g,id,l,mass.width/2);
  }
- if(angebot.some(f=>f.key==='laser')){
+ if(id!=='shield'&&angebot.some(f=>f.key==='laser')){
   // Beim Kipplauf bleiben Anbau und Auslässe am selben Gelenk.
-  const sitz=id==='cop357'?a.neu.block:id==='neostead'?a.neu.rohrlager:id==='double'?group(a.break):b;
-  if(id==='double')sitz.position.copy(a.break.position).negate();
+  const achse=id==='cop357'||id==='neostead'?null:a.break??a.hinge;
+  const sitz=id==='cop357'?a.neu.block:id==='neostead'?a.neu.rohrlager:achse?group(achse):b;
+  if(achse)sitz.position.copy(achse.position).negate();
   const laser=a.laser=group(sitz);laser.name='Laser';
   const v=laserOffset({id},a.side<0?'L':'R');
   laser.position.set(v.right*1000,a.height+v.up*1000,-a.front+v.back*1000);

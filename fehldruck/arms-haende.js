@@ -1,6 +1,6 @@
 import {join} from './arms-mesh.js'
 import {imHeck} from './arms-rahmen.js'
-import {istTrommel} from './ausruestung.js'
+import {usasTrommel,istTrommel} from './ausruestung.js'
 import {wechselMarken} from './arms-zeit.js'
 
 const ramp=(t,a,b)=>{
@@ -89,7 +89,7 @@ export function heckhaltung(a,g,view,ellenbogen,gelenk){
   if(von!==nach)anteil=nach?ramp(umbau.phase,.08,.28):1-ramp(umbau.phase,.62,.92)
  }
  if(!anteil)return
- const breit=istTrommel(g.magazine)||id==='rotation'&&g.magazine!=='box'||id==='six12'
+ const breit=istTrommel(g.magazine)||id==='rotation'&&usasTrommel(g.magazine)||id==='six12'
  const eng=id==='wa2000'||id==='m95'
  // Der Handballen bleibt am Abzug. Das Gelenk knickt bei breiten oder
  // sehr nahen Magazinen nach aussen, der Ellenbogen geht nach vorn.

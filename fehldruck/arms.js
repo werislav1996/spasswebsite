@@ -31,7 +31,7 @@ import {einrichten,fernblick,optikWechsel} from './arms-optik.js';
 import {laufBild} from './arms-lauf.js';
 import {schlittenBild} from './arms-schlitten.js';
 import {seitenlage,anker,ladespur,ausgabePose,ausgabeHands} from './arms-haltung.js';
-import {istTrommel,canPair,capacity,traeger} from './ausruestung.js';
+import {usasTrommel,istTrommel,canPair,capacity,traeger} from './ausruestung.js';
 import {ausstatten,stuetzhand} from './arms-anbau.js';
 import {book,mastered} from './bilanz.js';
 import {anschlag,pruefmarke,current,GUNS,muzzle,weaponView,weaponSpec,variantFor,profilwert,heatAt,makeGun,createWeapons} from './weapons.js';
@@ -377,7 +377,7 @@ function wechselTank(a,g,r,rp){
   loadedRounds(a.feeder,rp<.69?r.initial:g.mag,g);
   if(spare.visible)loadedRounds(a.spareFeeder,Math.min(capacity(g),r.initial+g.reserve),g);
 }
-const trommelgriff=g=>istTrommel(g.magazine)||g.id==='rotation'&&g.magazine!=='box';
+const trommelgriff=g=>istTrommel(g.magazine)||g.id==='rotation'&&usasTrommel(g.magazine);
 function exchange(a,g,reload,rp,weight,u){
   const {id,mag,spare,side}=a,[x,y,z]=a.magHome;
   const short=id==='pistol'||id==='dual'||id==='eagle'||id==='compact'||id==='flare'||id==='shield',left=side<0,cap=capacity(g);
@@ -984,7 +984,7 @@ function mount(rig,s,a,view){
   if(!dual||partner)serienHand(a,g,anim,off,track);
   if(a.neu&&(!dual||partner)&&!reload?.fromCase)hand63(a,g,anim,main,off,track);
   unterHand(a,g,anim,main,off,track);
-  if(a.mp29&&ist29a(g.gehaeuse))handMP29(a,g,anim,main,off,track);
+  if(a.mp29&&(ist29a(g.gehaeuse)||a.id==='mp7'&&a.rahmenAktiv?.userData.kit))handMP29(a,g,anim,main,off,track);
   kitHand(a,g,anim,main,off,track);
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
   if(reload){

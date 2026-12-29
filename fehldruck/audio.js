@@ -1030,8 +1030,11 @@ export function createAudio() {
     }
     const g=s.w?.slots?.[s.w.slot]
     if(g?.id!=='gatling'||s.mode!=='play'||s.montage||s.p.hp<=0||!g.spin||
-      (!g.mag||s.w.reload)&&!ausbau29bc(g)){stopRotor();return}
-    loop('gatlingMotor',.32*g.spin,.09,.022,900+5400*g.spin,.22+.78*g.spin,'gatlingMotor','foley')
+      (!g.mag||s.w.reload)&&!ausbau29bc(g)&&!kitStufe(g)){stopRotor();return}
+    // Rotor und Druckventil benutzen auch mit Kit nur die bestehende
+    // Schleife. Klangfarbe und Auslauf folgen der wirklichen Bewegung.
+    const stufe=kitStufe(g),filter=stufe===1?.81:stufe===2?1.27:1
+    loop('gatlingMotor',.32*g.spin,.09,.022,(900+5400*g.spin)*filter,.22+.78*g.spin,'gatlingMotor','foley')
   }
   function brenner(s){
     const g=s.w?.slots?.[s.w.slot]
@@ -1045,8 +1048,9 @@ export function createAudio() {
     const pressure=flamePressure(s.w,s.t),wide=g.alt
     const pan=wide?.065+.21*Math.sin(11*s.t)+.12*Math.sin(19*s.t):.11
     // Der Druck regelt dieselbe Quelle bis zum letzten Weltimpuls.
+    const stufe=kitStufe(g),filter=stufe===1?.77:stufe===2?1.19:1
     loop('furnace',(.12+.56*pressure)*(wide?.94:1),pan,.023,
-      1500+pressure*(wide?11900:2400),(.84+.16*pressure)*(wide?1.11:.94),'furnace','foley')
+      (1500+pressure*(wide?11900:2400))*filter,(.84+.16*pressure)*(wide?1.11:.94),'furnace','foley')
   }
   function stopHitze(){
     const b=beds.get('laufhitze')

@@ -31,6 +31,8 @@ Die Kapitelnummern entsprechen der Reihenfolge im SWISSMAN-Menü. In der Werksta
 
 Jedes Modell hat drei Wechselgehäuse, mehrere Läufe, Visieroptionen sowie Licht, Laser und Kombimodul. Die 52 Munitionsoptionen sind über die zwölf Waffen gezählt, einschliesslich der jeweiligen Standardladung. Acht Modelle bieten mehrere Magazin- oder Röhrengrössen. Die COP, die Martini-Henry, der LeMat und der PIAT behalten ihre fest eingebauten Kammern. Schäfte, Griffe, Stützen und Mündungsaufsätze richten sich nach dem jeweiligen Modell.
 
+Die Modelle 101 bis 112 verwenden dafür die drei eigenen Vorlagen. Die beiden Kit-Stufen aus [2.9d](WAFFENWERKSTATT-2.9d.md) bis [2.9h](WAFFENWERKSTATT-2.9fgh.md) bleiben den Modellen 1 bis 100 zugeordnet.
+
 Die zwölf Waffen sind in der Übung, der Materialausgabe, im Werkhof und bei den Meisterschaften enthalten. Der Filter **Arsenal 100** zeigt weiterhin die früheren 37 Neuzugänge. Die bisherigen Modellnummern bleiben erhalten. Beim Fortsetzen eines älteren SWISSMAN-Spielstands ergänzt das Spiel einmalig die fehlenden Kisten. Bereits getauschte Waffen und ihre Restmunition bleiben erhalten.
 
 ## Prüfungen

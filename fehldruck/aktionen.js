@@ -2,7 +2,7 @@ import {mitLaser,mitLicht,gedaempft} from './werkstatt-teile.js'
 import {art100} from './arsenal100-mechanik.js'
 // Ein Plan für Tasten, Controller, Rad und die Beschriftung der Handgriffe.
 // Nur von realen Eingaben ausführen. Die Anzeige selbst schreibt keinen Spielzustand.
-import {config,fireModes,groups,hatZoom} from './ausruestung.js'
+import {config,canLaser,waehleTeil,fireModes,groups,hatZoom} from './ausruestung.js'
 import {current,variantFor,commitConfig} from './weapons.js'
 import {loadTypes} from './munition.js'
 import {suchbar} from './arsenal-ladung.js'
@@ -127,7 +127,8 @@ export function radAktionen(s){
  if(g.magazine==='coupled'&&!g.under?.active)liste.push(eintrag('koppeln','swap','Schwenken',!frei))
  if(loadTypes(g.id,v).length>1)liste.push(eintrag('load','ammo','Hauptmunition',!frei))
  if(g.under&&!g.under.active&&g.support!=='flamme')liste.push(eintrag('underLoad','scatter','Unterlaufmunition',!frei))
- if(options('laser'))liste.push(eintrag('laser','laser',mitLaser(g.laser)?'Laser abnehmen':'Laser montieren',!frei))
+ if(options('laser')&&!canLaser(g.id,g.gehaeuse))liste.push(eintrag('laser','laser',mitLicht(g.laser)?'Leuchte abnehmen':'Leuchte montieren',!frei))
+ else if(options('laser'))liste.push(eintrag('laser','laser',mitLaser(g.laser)?'Laser abnehmen':'Laser montieren',!frei))
  if(options('muzzle')?.some(o=>o.value==='suppressor'&&!o.disabled)&&(g.muzzle==='standard'||gedaempft(g.muzzle))&&a?.icon!=='can')
   liste.push(eintrag('silencer','can',g.silencer?'Abnehmen':'Dämpfen',!frei))
  liste.push(eintrag('melee','melee','Nahkampf',s.pose||w.install))
@@ -135,7 +136,8 @@ export function radAktionen(s){
 }
 export function radUmbau(s,key,emit){
  const {w,t}=s,g=current(w),c=config(g),grund=sperre(s)
- if(key==='laser')c.laser=mitLicht(c.laser)?(mitLaser(c.laser)?'light':'combo'):(mitLaser(c.laser)?'none':'on')
+ if(key==='laser'&&!canLaser(g.id,g.gehaeuse))Object.assign(c,waehleTeil(g,key,mitLicht(c.laser)?'none':'light'))
+ else if(key==='laser')c.laser=mitLicht(c.laser)?(mitLaser(c.laser)?'light':'combo'):(mitLaser(c.laser)?'none':'on')
  else if(key==='silencer'&&(c.muzzle==='standard'||gedaempft(c.muzzle)))c.muzzle=gedaempft(c.muzzle)?'standard':'suppressor'
  else return false
  if(grund||!commitConfig(w,c,t,emit))emit({type:'hint',text:grund||'Umbau zurzeit gesperrt'})

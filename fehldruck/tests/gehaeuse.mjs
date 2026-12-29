@@ -23,7 +23,7 @@ for(const id of alle100){
  const standard=config(g),heck=neuerSitz.includes(id)?'bullpup':'langrahmen'
  assert(!validConfig(g,null,{...standard,gehaeuse:'fremd'}))
  if(id==='shield'||id==='bar'){
-  assert.equal(wahl.options.length,3,id)
+  assert.equal(wahl.options.length,5,id)
   for(const {value:key} of wahl.options.slice(1)){
    const b=benchModel(id,{gehaeuse:key})
    assert(b.getObjectByName('Gehäuse · '+gehaeuse[id][key][0]),id)
@@ -129,5 +129,5 @@ for(const id of alle100){
   if(sitz26.includes(id))assert.equal(schacht.position.z,0,id+' Schacht zurück')
  }
 }
-assert.equal(rahmen,588)
+assert.equal(rahmen,682)
 console.log({rahmen,wechsel,bilder,stuetzen})

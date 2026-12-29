@@ -40,6 +40,9 @@ export const flightItem=id=>id==='werfer'||typeof id==='string'&&Object.hasOwn(f
 function traeger(a){
  return modul(a.id)?{carrier:a.carrier,carrierVariant:a.carrierVariant??null}:{}
 }
+// Unterlaufmodule haben ihre eigene Reichweite. Nur die Hauptwaffe
+// übernimmt den Reichweitenfaktor des eingebauten Laufs.
+const flugweite=(q,basis)=>modul(q.item)?basis:reichweite(basis,q.setup)
 function schussAusruestung(q){
  if(!modul(q.item))return q.carrier===undefined&&q.carrierVariant===undefined&&validConfig({id:q.item},q.variant,q.setup)
  return modultraeger(q.carrier)&&q.variant===null&&q.alt===false&&q.hand==='R'&&
@@ -158,7 +161,8 @@ function intact(s,q){
  if(Math.abs(q.vx-d.x*p.speed)>.001||Math.abs(q.vz-d.z*p.speed)>.001||
     Math.abs(q.vy-(d.y*p.speed+p.lift-age*p.gravity))>p.gravity/60+.001||
     distance(q.origin,q)>span*(p.speed+p.lift+p.gravity*span/2)+.08)return false
- if(q.range>reichweite(p.maxRange,q.setup)+.001||q.damage>p.maxDamage)return false
+ const grenze=flugweite(q,p.maxRange)
+ if(q.range>grenze+.001||q.damage>p.maxDamage)return false
  if((id==='nail'||id==='rivet')&&q.load!=='normal'){
   const base=id==='nail'?(q.alt?145:68):(q.alt?265:125)
   if(q.damage!==werkzeugSchaden(id,q.load,base)||q.glass||q.sheet||q.through)return false
@@ -167,7 +171,7 @@ function intact(s,q){
   if(q.alt&&id!=='flare'&&id!=='bow')return false
   const spec=loadedSpec(id,q.variant,q.load)
   const schaden=id==='harpoon'&&q.load!=='buoy'?p.maxDamage:spec.damage
-  if(q.damage!==schaden||q.range>reichweite(spec.range,q.setup)+.001||q.glass)return false
+  if(q.damage!==schaden||q.range>flugweite(q,spec.range)+.001||q.glass)return false
  }
  // Seitlicher Versatz ist auch nach einem Durchschuss unzulässig.
  const dx=q.x-q.origin.x,dz=q.z-q.origin.z
@@ -293,7 +297,7 @@ function validSalvo(s,q){
   if(id==='lemat'&&q.alt&&q.load!=='normal')return false
   if(id==='cop357'?(!Number.isInteger(q.fromChamber)||q.fromChamber<0||q.fromChamber>3):q.fromChamber!==undefined)return false
   if(id==='tkb059'?!q.reihe||!finite(q.reihe.x)||!finite(q.reihe.z)||Math.abs(Math.hypot(q.reihe.x,q.reihe.z)-1)>.000001:q.reihe!==undefined)return false
-  if(!spec||q.range>(q.altkorn?72:modul(id)?spec.range:reichweite(spec.range,q.setup))+.001)return false
+  if(!spec||q.range>(q.altkorn?72:flugweite(q,spec.range))+.001)return false
   if(q.legacy4){
    if(!s.flug4Bis||q.born>s.flug4Bis.t||!Number.isSafeInteger(q.serial)||q.serial>s.flug4Bis.serial||
       !(id==='m82'||id==='double'&&q.alt)||!sorte4(id,q.variant,q.load))return false

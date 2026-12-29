@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import {newGame} from '../mission.js'
 import {restore} from '../save.js'
 import {applyDefault,makeGun,current,updateWeapons,commitConfig,specialSupply,cartridge,weaponSpec} from '../weapons.js'
-import {config,canLaser,canPair,groups,validConfig,fitsSlot} from '../ausruestung.js'
-import {loadTypes,validAmmo,roundsOf} from '../munition.js'
+import {config,canLaser,canLight,canPair,groups,validConfig,fitsSlot} from '../ausruestung.js'
+import {loadTypes,validAmmo,roundsOf,neueSorte28} from '../munition.js'
 import {entwurf,modernisiert} from '../werkstatt-vorschlag.js'
 import {modelle,treffer} from '../werkstatt-suche.js'
 import {decodeProfiles} from '../werkstatt-profil.js'
@@ -29,7 +29,8 @@ assert.deepEqual(treffer('Modernisiert'),treffer('','modern'))
 assert.equal(new Set(modelle).size,112)
 assert.equal(modelle.filter(canPair).length,20)
 assert.equal(modelle.filter(canLaser).length,74)
-for(const name of ['Taschenlampe','Kombimodul','Laser'])assert.deepEqual(treffer(name),modelle.filter(id=>canLaser(id,'kittaktik')))
+for(const name of ['Taschenlampe','Licht'])assert.deepEqual(treffer(name),modelle.filter(id=>canLight(id,'kittaktik')))
+for(const name of ['Kombimodul','Laser'])assert.deepEqual(treffer(name),modelle.filter(id=>canLaser(id,'kittaktik')))
 function start(id,profil){
  const s=newGame(false,'tower'),w=s.w
  s.t=3;w.slot=fitsSlot(id,1)?1:0
@@ -50,13 +51,16 @@ function altstand(s,k){
  const alt=structuredClone(s),g=current(alt.w)
  if(['sg550sn','g28','pkm','ksg'].includes(g.id))g.baureihe=3
  else delete g.baureihe
- for(const q of [g,alt.w.install?.ammo,alt.w.reload?.ammo])if(q)delete q.stock[k]
+ for(const q of [g,alt.w.install?.ammo,alt.w.reload?.ammo])if(q){
+  delete q.stock[k]
+  if(g.id==='pistol')delete q.stock.match
+ }
  return alt
 }
 let anzahl=0
 for(const [load,ids] of Object.entries(neu))for(const id of ids){
  const p={config:config({id}),load},mods={[id]:p}
- assert.equal(loadTypes(id).at(-1),load)
+ assert.equal(neueSorte28(id),load)
  assert.equal(loadTypes(id).filter(k=>k===load).length,1)
  assert.deepEqual(decodeProfiles({version:9,mods}),mods)
  const w=schiessstand(id,mods).w
@@ -75,7 +79,7 @@ for(const [load,ids] of Object.entries(neu))for(const id of ids){
  const alt=altstand(b.s,load),q=restore(JSON.stringify(alt),alt.op)
  assert(q,id+' 2.7')
  const g=current(q.w)
- assert.deepEqual(g,{...b.g,stock:{...b.g.stock,[load]:0}})
+ assert.deepEqual(g,{...b.g,stock:{...b.g.stock,[load]:0,...(id==='pistol'?{match:0}:{})}})
  assert.deepEqual(current(restore(JSON.stringify(q),q.op).w),g)
  specialSupply(q.w,g)
  assert(g.stock[load]>0,id)
@@ -87,7 +91,7 @@ for(const [load,ids] of Object.entries(neu))for(const id of ids){
 assert.equal(anzahl,18)
 for(const id of ['pistol','double','sg550','pkm','ksg']){
  const a=start(id),{s,w,g}=a
- const k=loadTypes(id).at(-1),alt=loadTypes(id)[1]
+ const k=neueSorte28(id),alt=loadTypes(id)[1]
  if(g.ksg){g.ksg.rohre[0].pop();g.mag--}
  assert(commitConfig(w,config(g),s.t,undefined,alt))
  assert(w.reload?.ammo,id)

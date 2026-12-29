@@ -1,11 +1,14 @@
 // Eine gemeinsame Auswahl für Werkstatt, Spiel, Validierung und 3D-Modell.
-// Die beiden Katalogfilter behalten ihre ursprünglichen Modelllisten.
 import {ids29d,kits29d,traeger29d,kitTeile as teile29d,kitSchaefte as schaefte29d} from './werkstatt-29d.js'
 import {ids29e,kits29e,traeger29e,schaefte29e,teile29e} from './werkstatt-29e.js'
-export {ids29d,ids29e}
+import {ids29f,ids29g,ids29h,kits29fgh,schaefte29fgh,teile29fgh} from './werkstatt-29fgh.js'
+export {ids29d,ids29e,ids29f,ids29g,ids29h}
 export {kitStufe} from './werkstatt-29d.js'
-export const kits={...kits29d,...kits29e}
+export const kits={...kits29d,...kits29e,...kits29fgh}
 export const kitIds=Object.keys(kits)
+export const kitRunden={'29h':ids29h,'29g':ids29g,'29f':ids29f,'29e':ids29e,'29d':ids29d}
+const versionen=new Map(Object.entries(kitRunden).flatMap(([k,ids])=>ids.map(id=>[id,'2.'+k.slice(1)])))
+export const kitVersion=id=>versionen.get(id)
 export const kitTraeger=id=>traeger29d(id)||traeger29e(id)
-export const kitTeile=(id,...args)=>Object.hasOwn(kits29e,id)?teile29e(id,...args):teile29d(id,...args)
-export const kitSchaefte=(id,arten)=>Object.hasOwn(kits29e,id)?schaefte29e(id,arten):schaefte29d(id,arten)
+export const kitTeile=(id,...args)=>(Object.hasOwn(kits29fgh,id)?teile29fgh:Object.hasOwn(kits29e,id)?teile29e:teile29d)(id,...args)
+export const kitSchaefte=(id,arten)=>(Object.hasOwn(kits29fgh,id)?schaefte29fgh:Object.hasOwn(kits29e,id)?schaefte29e:schaefte29d)(id,arten)
