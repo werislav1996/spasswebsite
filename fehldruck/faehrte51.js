@@ -1,6 +1,7 @@
 // Spuren entstehen in Weltzeit. Gehbewegung, Wetter und Sicht sind auch
 // bei ausgeschalteter Druckfarbe dieselben. Der Renderer hat keinen Schreibzugriff.
-import {hinzufuegen54,quelle54,quellenGueltig54,bindenGueltig55} from './wundort54.js'
+import {stofflauf56} from './fluss56.js'
+import {hinzufuegen54,quellenGueltig54,bindenGueltig55} from './wundort54.js'
 import {koerper} from './impact-pose.js'
 import {ablauf53,auswaschen53,auftragen53,auftraege53} from './spritzer-bestand53.js'
 import {loeschquelle52} from './brandorte52.js'
@@ -127,7 +128,7 @@ function tropfen(s,e,b){
   const p=koerper(e,t)
   for(const q of b.stellen54){
    if(t-q.ab<.18||q.naechste>t)continue
-   const a=quelle54(p,e,q),breite=(q.stark?.193:.114)*(.76+.24*Math.min(1,q.bis-t))
+   const a=stofflauf56(p,e,q,t).b,breite=(q.stark?.193:.114)*(.76+.24*Math.min(1,q.bis-t))
    const ok=clear(s,{x:e.x,y:a.y,z:e.z},a,.01)
    druck(s,e,'tropfen',ok?a.x:e.x,ok?a.z:e.z,breite,e.yaw+t)
    q.naechste=t+(q.stark?.21:.49)

@@ -1,4 +1,4 @@
-import {teileLimit} from './impact-teile.js'
+import {teileLimit,brandrand56} from './impact-teile.js'
 
 // Alle Trümmer teilen sich zwei Instanzpuffer. Deckel, Nähte und Öffnung
 // folgen derselben Drehung wie das jeweilige Teil in der Simulation.
@@ -16,7 +16,7 @@ export function auswurf51(root){
   root.add(darstellung)
   return darstellung
  }
- const kisten=puffer('Lose Ausrüstung',new T.BoxGeometry(),5*teileLimit)
+ const kisten=puffer('Lose Ausrüstung',new T.BoxGeometry(),6*teileLimit)
  const splitter=puffer('Panzerungssplitter',new T.TetrahedronGeometry(.66),teileLimit)
  function stueck(farbton,b,h,t,x=0,y=0,z=0,mesh=kisten){
   dekor.position.set(x,y,z);dekor.scale.set(b,h,t)
@@ -45,16 +45,22 @@ export function auswurf51(root){
     teil.updateMatrix()
     const dunkel=q.verkohlt52,glut=q.glutBis52>s.t
     if(q.art==='fetzen'){
-     const ton=dunkel?0x2c211b:0x665e46
-     stueck(ton,.165,.014,.113)
-     if(!einfach)for(let i=0;i<5;i++)
-      stueck(glut&&i===2?0xdd701e:i%2?0x37312c:ton,.019,.011,.042+.011*(i%3),i*.031-.061,.007,.068)
+     const ton=dunkel?0x2c211b:0x665e46,k=brandrand56(q,s.t)
+     stueck(ton,.165-.023*k,.014,.113-.04*k)
+     if(!einfach)for(let i=0;i<5;i++){
+      const rest=1-k*(i%2?.41:1)
+      if(rest<.075)continue
+      const rand=glut&&i===Math.floor(k*5)
+      stueck(rand?0xdd701e:i%2?0x37312c:ton,.019,.011,(.042+.011*(i%3))*rest,
+       (i*.031-.061)*(1-.14*k),.007,.054-.02*k+.014*rest)
+     }
     }else if(q.art==='tasche'){
      stueck(dunkel?0x2e231d:0x56513d,.16,.084,.19)
      if(einfach)continue
-     stueck(dunkel?0x443325:0x71674f,.164,.016,.106,0,.046,-.047)
-     stueck(0x322f27,.036,.013,.131,0,.057,-.021)
-     stueck(glut?0xd87127:dunkel?0x5c4837:0xa19880,.043,.015,.022,0,.063,.015)
+     const k=brandrand56(q,s.t)
+     stueck(dunkel?0x443325:0x71674f,.164,.016,.106-.045*k,0,.046,-.047-.022*k)
+     stueck(0x322f27,.036,.013,.131-.064*k,0,.057,-.021-.032*k)
+     stueck(glut?0xd87127:dunkel?0x5c4837:0xa19880,.043,.015,.022,0,.063,.015-.064*k)
     }else if(q.art==='magazin'){
      stueck(dunkel?0x242323:0x44494b,.067,.046,.194)
      if(einfach)continue

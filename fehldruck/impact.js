@@ -1,13 +1,14 @@
 import {koerper,seite,glieder,regulaer,hatReserve,gehfaehig,haende,intakt} from './impact-pose.js'
 import {duty} from './dienst.js'
 import {aktion,trefferdetail,gueltigesDetail,kopfkontakt52,trennen53} from './impact-zonen.js'
-import {clear,vec,clamp,len,wall} from './space.js'
+import {vec,clamp,wall} from './space.js'
+import {druckrichtung,exponiert} from './impact-druck.js'
 import * as sturz from './dienst-sturz.js'
 import {vormerken55} from './nachwirkung55.js'
 import {folge53} from './reaktion53.js'
 import {profile} from './impact-profile.js'
 import {russVerlust52} from './brand.js'
-export {profile}
+export {profile,exponiert}
 
 // Lokale Belastung und Bewegung des ganzen Körpers sind getrennt.
 // Ein Beintreffer kann das Knie einknicken lassen, ohne die Wache
@@ -89,7 +90,7 @@ function aussetzen(e,w,h,t){
 export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  if(!regulaer(s,e)||o.ko||!(amount>0)||o.thermal||(!o.direct&&!o.druck&&!o.explosive))return
  const w=zustand(s,e),t=s.t,grade=o.contact?.grade??1
- const dir=o.explosive&&o.source?vec(e.impactYaw):o.velocity||vec(e.impactYaw)
+ const dir=o.explosive&&o.source&&!o.direct?druckrichtung(o.source,at,e.impactYaw):o.velocity||vec(e.impactYaw)
  const load=o.load||'normal',shielded=o.contact?.zone==='shield'
  const profil=profile[load==='slug'?'slug':id==='lemat'&&o.alt||id==='judge'&&['buck','bird','dragon','explosive'].includes(load)?'neostead':id],korn=profil?.schrot
  const serie=[id,o.serial??t,o.hand||'R',o.tube||0].join('/')
@@ -172,7 +173,7 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  if(!e.hp&&!e.visor&&!shielded&&material!=='visor'&&material!=='shield'&&
     (druck||voll&&(o.explosive||profil?.praezision||massiv))){
   w.missing.head=true;last.headBreak=true;russVerlust52(e,'head')
-  if(zone!=='head'&&pose)w.kopf52=kopfkontakt52(pose,pose.head,dir)
+  if(zone!=='head'&&pose)w.kopf52=kopfkontakt52(pose,pose.head,o.source?druckrichtung(o.source,pose.head,e.impactYaw):dir)
   last.kopfStufe=voll&&profil?.grosskaliber&&faktor>=.72||druck?3:
     profil?.praezision||massiv||o.druck>=35?2:1
   w.bruch53=druck||o.explosive?'druck':korn?'garbe':profil?.grosskaliber?'gross':'punkt'
@@ -181,19 +182,4 @@ export function treffer(s,e,zone,at,id,o,raw,amount,material,distance,pose){
  }
  if(e.helmAb===t&&!e.parts?.helmet)sturz.abtrennen(s,e,'helmet',dir,Math.min(6,push+1),pose)
  return last
-}
-
-// Sichtproben vor dem Bruch. Die volle Fläche erhält den bisherigen Schaden,
-// eine einzelne sichtbare Hand nur deren Anteil am Körper.
-export function exponiert(s,e,src,reach,power,kurve){
- const p=koerper(e,s.t),exposure={},body=p.abdomen
- let visible=0,anteilig=0
- for(const [zone,anteil] of [['head',.12],['chest',.34],['abdomen',.22],['legL',.09],['legR',.09],['armL',.07],['armR',.07]]){
-  if(e.impact?.missing[zone]&&!e.impact.schnitt52?.[zone])continue
-  const q=p[zone],d=len(q,src)
-  if(d>=reach||!clear(s,src,q,.001))continue
-  exposure[zone]=Math.max(0,kurve?kurve(d):power*(1-d/reach));visible+=anteil
-  anteilig+=anteil*exposure[zone]
- }
- return {body,exposure,visible:Math.min(1,visible),anteilig}
 }

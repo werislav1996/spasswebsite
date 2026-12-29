@@ -76,3 +76,13 @@
  #film53 #marken53{font-size:12px;min-height:31px}
  #werte53{line-height:1.23}
 }
+.filmKopf>div{min-width:0;flex:1}
+#film53 #folgen53{max-width:114px;background:#20292b;color:var(--mint);border:1px solid #778483;font-size:14px}
+@media(max-height:510px),(max-width:460px){
+ #film53 #folgen53{max-width:94px;padding:6px 2px;font-size:12px}
+ .filmKopf{gap:4px}
+}
+@media(max-width:510px){
+ .filmKopf{flex-wrap:wrap}
+ .filmKopf>div{flex-basis:100%}
+}

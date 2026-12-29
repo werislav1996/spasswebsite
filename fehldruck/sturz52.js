@@ -3,13 +3,17 @@
 import {clamp,ground,sound,vec,wall} from './space.js'
 import {floorAt} from './layout.js'
 import {duty} from './dienst.js'
+import {stuetzlast56} from './gelenke55.js'
 import {ort} from './impact-gelenke.js'
 
 const belag={metal:6.7,wet:4.7,wood:8.1,tile:6.4,snow:11.8,earth:12.2,filz:13.5}
 const unten={x:0,y:-1,z:0}
 const griffe=['sinken','wand','moebel','hand']
 const flaechen=['metal','wood','glass','concrete']
-const frei=(e,i)=>!e.impact?.missing?.[i===6?'armL':'armR']
+const frei=(e,i)=>{
+ const arm=i===6?'armL':'armR'
+ return !e.impact?.missing?.[arm]&&!(e.impact?.damage?.[arm]>=100)
+}
 export function gewicht52(s,e){
  const schwer=e.kind==='heavy'||e.shield||duty(e,s)?.id==='lmg'
  const panzer=e.vest>0||e.impact?.last?.material==='plate'
@@ -155,11 +159,7 @@ export function stuetzen52(s,e,b,n,i,t,land,tempo,emit){
   if(!wall(s,q,{x:h.dx,y:0,z:h.dz},.109).body)return
  }else if(!land||h.art==='moebel'&&Math.abs(q.y-h.y-.087)>.037)return
  h.gegriffen=t
- if(!wand){
-  n[2].vy*=.39
-  n[i-2].vy*=.25
-  q.vx*=.18;q.vz*=.18
- }
+ stuetzlast56(e,n,i,h)
  if(emit)sound(emit,'stuetze52',ort(q),{art:h.art,surface:h.material||ground(q,s),
   speed:Math.max(1.5,tempo),target:e.id})
 }

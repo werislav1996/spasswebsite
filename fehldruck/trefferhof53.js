@@ -1,5 +1,6 @@
 // Freie Probe im vorhandenen Übungshof. Geschosse, Schaden, Dienst und
 // Körper laufen ab Kontakt über die gleichen Funktionen wie im Einsatz.
+import {nachlauf56,hilfemarke56} from './labor-spur56.js'
 import {aufbau55,plaetze55} from './labor-aufbau55.js'
 import {makeGun,MODULE} from './weapons.js'
 import {initialAmmo,loadTypes} from './munition.js'
@@ -99,7 +100,7 @@ export function ziel53(s,e){
 
 // Die Auswertung verwendet den tatsächlichen LP-Stand vor einem K.o.
 const restLp=e=>e.vorKo55??e.hp
-const namen={head:'Kopf',chest:'Brust',vest:'Weste',back:'Rücken',abdomen:'Bauch',face:'Gesicht',helmet:'Helm',
+const namen={stirn:'Stirn',head:'Kopf',chest:'Brust',vest:'Weste',back:'Rücken',abdomen:'Bauch',face:'Gesicht',helmet:'Helm',
  shoulder:'Schulter',upperarm:'Oberarm',forearm:'Unterarm',hand:'Hand',thigh:'Oberschenkel',knee:'Knie',
  shin:'Schienbein',foot:'Fuss',schlaefe:'Schläfe',wange:'Wange',hinten:'Hinterkopf',kinn:'Kinn',scheitel:'Scheitel',visier:'Visier'}
 export function treffertext53(s,a){
@@ -122,7 +123,12 @@ const filmEreignisse=new Set(['blood','nachstoss','kill','shot','sound','mechani
 // Beim Abspielen werden keine Eingaben, KI- oder Schadensschritte wiederholt.
 export function aufnahme53(){
  let lauf=[],serie=[],bis=-1,ereignisse=[],text='',fokus=0,letzter=-1,lp=-1
- let marken=[],summe=0,blut=0
+ let marken=[],ziele=[],summe=0,blut=0
+ const nachlauf=nachlauf56(),zuendungen=new Map()
+ function marke(m,ziel=null){
+  marken.push(ziel==null?m:'Ziel '+(ziel+1)+' · '+m)
+  ziele.push(ziel)
+ }
  const salven=new WeakMap()
  function bild(s){
   if(!s.probe53||s.mode!=='play')return
@@ -143,24 +149,30 @@ export function aufnahme53(){
   letzter=s.t
   // Ausrüstung, Pose und Treffer an der Figur gehören zum Bild. Die
   // gespeicherte Werkstatt aller anderen Modelle gehört nicht dazu.
+  if(nachlauf(s,marke)&&bis>=0)bis=Math.max(bis,s.t+.35)
   const daten=stand53({...s,w:{...s.w,mods:{},rack:{}},items:{}})
   const verlust=Math.round(s.enemies.reduce((n,q)=>n+(q.blutLp55||0),0)*10)/10
-  if(verlust>blut)marken.push('Blutverlust · '+verlust+' LP gesamt')
+  if(verlust>blut)marke('Blutverlust · '+verlust+' LP gesamt')
   blut=verlust
   const ko=s.enemies.filter(q=>q.ko).length
-  const punkt={t:s.t,daten,text,fokus,ereignisse,lp:restLp(e),schaden,blut,ko,marken,treffer:s.stats.hits}
-  ereignisse=[];marken=[]
+  const punkt={t:s.t,daten,text,fokus,ereignisse,lp:restLp(e),schaden,blut,ko,marken,ziele,treffer:s.stats.hits}
+  ereignisse=[];marken=[];ziele=[];zuendungen.clear()
+  // Den Ring erst beim Übergang in die Ruhephase trennen. Nach dem
+  // letzten Effekt bleibt die Serie erhalten, auch wenn man lange wartet.
+  if(s.t>bis&&serie===lauf)lauf=lauf.slice()
   lauf.push(punkt)
   while(lauf.length>450||lauf[0].t<s.t-15)lauf.shift()
-  if(s.t<=bis)serie=lauf.slice()
+  if(s.t<=bis)serie=lauf
  }
  function event(s,a){
   if(!s.probe53)return
   if(a.type==='shot'){
-   marken.push('Schuss');bis=s.t+3;letzter=-1
+   marke('Schuss');bis=s.t+3;letzter=-1
   }
-  if(a.type==='contacts'&&!a.blocked)marken.push('Taser · Kontakt')
-  if(a.type==='damage'&&a.kind==='pane')marken.push('Glasbruch')
+  if(a.type==='contacts'&&!a.blocked)marke('Taser · Kontakt')
+  if(a.type==='damage'&&a.kind==='pane')marke('Glasbruch')
+  const hilfe=hilfemarke56(a)
+  if(hilfe&&s.enemies[hilfe.ziel])marke(hilfe.text,hilfe.ziel)
   if(filmEreignisse.has(a.type)&&ereignisse.length<128){
    const kopie=structuredClone(a),key=a.detail?.token
    if(key&&typeof key==='object'){
@@ -169,17 +181,24 @@ export function aufnahme53(){
    }
    ereignisse.push(kopie)
   }
-  if(a.type==='sound'&&a.name==='igniteBody'&&s.enemies[a.detail?.target]?.burn){
+  const zuendung=a.type==='sound'&&a.name==='igniteBody'&&s.enemies[a.detail?.target]?.burn
+  if(zuendung){
    const e=s.enemies[a.detail.target]
    a={type:'blood',target:e.id,thermal:true,bodyZone:e.burn.anchor}
   }
   if(a.type==='blood'||a.type==='nachstoss'){
    if(!s.enemies[a.target])return
+   // Die Zündung hat ein eigenes Geräusch, aber nur bei indirektem
+   // Feuer eine eigene Marke. Echte Schüsse (auch Akimbo) nie zusammenlegen.
+   const alt=zuendungen.get(a.target)
+   if(zuendung&&alt)return
    text=treffertext53(s,a);fokus=a.target;lp=restLp(s.enemies[fokus])
-   marken.push('Ziel '+(fokus+1)+' · '+text)
+   if(alt?.ersatz)marken[alt.index]='Ziel '+(fokus+1)+' · '+text
+   else marke(text,fokus)
+   zuendungen.set(fokus,{ersatz:!!zuendung,index:marken.length-1})
    bis=s.t+3
    // Immer die neue Serie sichern, selbst bei sofortiger Pause.
-   serie=lauf.slice()
+   serie=lauf
    letzter=-1
   }
  }

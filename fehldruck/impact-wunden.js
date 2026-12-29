@@ -2,6 +2,7 @@
 // Kein Renderer, keine Weltpunkte und kein zweiter Schadenspfad.
 import {zonen,austritt} from './impact-pose.js'
 import {profile} from './impact-profile.js'
+import {druckfeld56,druckrichtung,exponiert} from './impact-druck.js'
 import {russVerlust52} from './brand.js'
 import {gliedkontakt,gueltigesDetail,trefferdetail,kopfkontakt52,trennen53} from './impact-zonen.js'
 
@@ -56,9 +57,21 @@ function lokal(p,zone,at,n,rest){
 // Frühere Kontaktabzüge teilen sich die alten Werte, nie neue Mutationen.
 function koerner(alt,a){
  const k=alt.koerner||[]
- if(k.length===21||alt.unten===a.unten&&Math.hypot(a.x-alt.x,a.y-alt.y,a.z-alt.z)<.045)return alt.koerner
+ if(alt.unten===a.unten&&Math.hypot(a.x-alt.x,a.y-alt.y,a.z-alt.z)<.045)return alt.koerner
  for(let i=0;i<k.length;i+=7)if(k[i]===+a.unten&&Math.hypot(a.x-k[i+1],a.y-k[i+2],a.z-k[i+3])<.045)return alt.koerner
- return [...k,+a.unten,a.x,a.y,a.z,a.nx,a.ny,a.nz]
+ const neu=[...k,+a.unten,a.x,a.y,a.z,a.nx,a.ny,a.nz]
+ if(neu.length<=21)return neu
+ // Auch ein spät eintreffendes Randkorn soll sichtbar bleiben. Bei
+ // voller Liste entfällt das Korn mit der dichtesten Nachbarschaft.
+ let weg=0,max=-1
+ for(let i=0;i<neu.length;i+=7){
+  const dichte=(unten,x,y,z)=>neu[i]===+unten?1/Math.hypot(neu[i+1]-x,neu[i+2]-y,neu[i+3]-z):0
+  let summe=dichte(alt.unten,alt.x,alt.y,alt.z)
+  for(let j=0;j<neu.length;j+=7)if(i!==j)summe+=dichte(neu[j],neu[j+1],neu[j+2],neu[j+3])
+  if(summe>max){weg=i;max=summe}
+ }
+ neu.splice(weg,7)
+ return neu
 }
 // Grosse, mehrfach getroffene Stellen und sichtbare Ausrüstung behalten.
 // Nur unter gleichwertigen Spuren entscheidet das Alter. Die zuletzt
@@ -74,53 +87,72 @@ function platz(liste){
  }
  liste.splice(index,1)
 }
+const eintritt=art=>art==='gross'||art==='loch'
 function merken(liste,a){
  // Eine Garbe teilt sich je Zone ein Muster. Überlappende Stellen
  // verschmelzen auch bei Einzelschüssen, Ein- und Austritt nie.
- const i=liste.findIndex(b=>a.zone===b.zone&&a.art===b.art&&(
+ const i=liste.findIndex(b=>a.zone===b.zone&&(a.art===b.art||eintritt(a.art)&&eintritt(b.art))&&(
   a.garbe&&a.garbe===b.garbe||a.detail===b.detail&&a.unten===b.unten&&
   a.nx*b.nx+a.ny*b.ny+a.nz*b.nz>.51&&Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)<.053))
  if(i>=0){
   const [alt]=liste.splice(i,1)
-  const k=a.art==='garbe'&&alt.garbe===a.garbe?koerner(alt,a):null
   // Ein zweiter Einschlag reisst die alte Stelle erneut auf. Körner
   // derselben Garbe teilen ihre Fläche, aber zählen als ein Treffer.
   const selbe=a.garbe&&a.garbe===alt.garbe
   const stufe52=Math.min(5,(alt.stufe52||1)+(selbe?0:1))
   const plus=selbe?.009:.009+.004*stufe52
-  a={...alt,zeit:a.zeit,garbe:a.garbe,stufe52,r:Math.min(.146,Math.max(alt.r,a.r)+plus)}
+  const k=selbe&&a.art==='garbe'&&koerner(alt,a)
+  // Die neue Richtung gehört zum neuen Treffer. Ein kleineres Geschoss
+  // schliesst aber keinen bereits vorhandenen grossen Ausriss.
+  if(alt.art==='gross'&&a.art==='loch'){a.art='gross';a.form54='ausriss'}
+  a={...(selbe?alt:a),zeit:a.zeit,stufe52,r:Math.min(.146,Math.max(alt.r,a.r)+plus)}
   if(k)a.koerner=k
-  else delete a.koerner
+  if(!selbe)a.alt56=alt.alt56??alt.zeit
  }
  a.r=kurz(a.r)
  if(liste.length>=wundenLimit53)platz(liste)
  liste.push(a)
 }
 
-export function wunde(s,e,h,o,p){
+// Höchstens zwei kleinere Spuren auf weiteren exponierten Stellen.
+// Sie verändern weder Wundversorgung, Lebenspunkte noch Trefferzahl.
+function splitter56(s,e,p,o,feld,zone,liste,dir){
+ let frei=2
+ const werte=o.exposure||o.kornfeld56
+ const minimum=Math.max(6,werte[feld[0]]*.43)
+ for(const k of feld){
+  const druck=werte[k]
+  if(druck<minimum)break
+  // Ein gerade abgelöstes Teil trägt die Spur in seiner lokalen Pose.
+  if(k===zone||e.impact.missing[k]&&!e.impact.schnitt52?.[k]&&!e.parts?.[k])continue
+  const at=p[k],normal=o.source?norm(diff(o.source,at)):{x:-dir.x,y:-dir.y,z:-dir.z}
+  const detail=trefferdetail(e,p,k,at,{x:-normal.x,y:-normal.y,z:-normal.z},null,s.t)
+  const schutz=k==='head'&&(!e.helmetOff||e.visor>0)||k==='chest'&&e.vest>0&&detail!=='back'
+  const spur={...lokal(p,k,at,normal,e.impact.schnitt52?.[k]),art:schutz?'metall':'splitter',
+   detail:schutz?k==='head'?'helmet':'vest':detail,r:Math.min(.073,.037+druck*.00056),zeit:s.t,garbe:''}
+  merken(liste,spur)
+  if(!--frei)break
+ }
+}
+
+export function wunde(s,e,h,o,p,feld){
  if(!h||!p||e.ko||o.ko||o.thermal||h.load==='soft'||h.material==='shield'||o.contact?.zone==='shield'||
    !(o.direct||o.explosive)||!zonen.includes(h.zone))return
- let {zone,point}=h
- // Bei Druck statt Direktkontakt ist der rechnerische Mittelpunkt
- // unter Umständen hinter Deckung. Nur eine erreichte Zone zeichnen.
- if(!o.direct&&o.explosive&&o.exposure){
-  let staerke=0
-  for(const k of zonen)if((!e.impact.missing[k]||e.impact.schnitt52?.[k])&&o.exposure[k]>staerke){
-   staerke=o.exposure[k];zone=k;point=p[k]
-  }
-  if(!staerke)return
- }
- if(e.impact.missing[zone]&&!e.parts?.[zone]&&!(h.detail==='helmet'&&e.parts?.helmet))return
+ const {zone,point}=h
+ if(!o.direct&&feld?.length===0)return
+ if(e.impact.missing[zone]&&!e.impact.schnitt52?.[zone]&&!e.parts?.[zone]&&
+   !(zone==='head'&&(h.headBreak||h.detail==='helmet'&&e.parts?.helmet)))return
  const {id,load}=h
  const w=e.impact,profil=profile[load==='slug'?'slug':id]
  const schrot=h.garbe52||h.serie&&w.shot?.id===h.serie
- const detail=zone===h.zone?h.detail:undefined
+ const detail=h.detail
  const metall=h.material==='plate'&&e.vest>0||h.material==='belt'||h.material==='visor'||detail==='helmet'
  const gross=profil?.grosskaliber&&h.stress>=80||load==='slug'&&h.stress>=92
  const art=metall?'metall':o.explosive?'spreng':schrot?'garbe':gross?'gross':'loch'
  const r=metall?.058:o.explosive?.119:schrot?.063:gross?.111:grenze(.04+(h.stress||0)*.00039,.044,.112)
- const dir=norm(o.velocity||h.dir),ein={x:-dir.x,y:-dir.y,z:-dir.z}
+ const dir=norm(h.dir),ein={x:-dir.x,y:-dir.y,z:-dir.z}
  const liste=w.spuren??=[]
+ if(feld?.length)splitter56(s,e,p,o,feld,zone,liste,dir)
  const rest=h.sever?null:w.schnitt52?.[zone]
  const spur={...lokal(p,zone,point,ein,rest),art,r,zeit:s.t,garbe:schrot?h.serie:''}
  // Das Gewebe behält den Einschlagstyp auch nach dem nächsten Treffer.
@@ -171,13 +203,20 @@ export function nachwunde52(s,e,p,zone,at,v,a,grade=1){
  return antwort
 }
 
-// Genau eine am Ort der Druckwelle sichtbare Stelle. Die Kontakthistorie
-// des letzten lebenden Treffers und die Wertung bleiben dabei unverändert.
-export function druckwunde53(s,e,p,zone,at,v,staerke){
- if(!p||!e.impact||e.hp||e.ko||e.kind==='boss'||s.duel||s.rules?.includes('friedlich')||staerke<=2)return
- const detail=trefferdetail(e,p,zone,at,v,null,s.t)
- const h={id:'druck',zone,detail,point:at,dir:v,stress:staerke*10,material:'body'}
- wunde(s,e,h,{explosive:true,velocity:v},p)
+// Für liegende Körper ersetzt der Hüftknoten die Bauchkapsel.
+// Die Kontakthistorie des lebenden Ziels und die Wertung bleiben erhalten.
+export function druckwunde53(s,e,p,source,reach,power){
+ if(!p||!e.impact||e.hp||e.ko||e.kind==='boss'||s.duel||s.rules?.includes('friedlich'))return
+ const pose={...p,abdomen:p.hip}
+ const {exposure}=exponiert(s,e,source,reach,power*10,null,pose)
+ const o={explosive:true,source,exposure},feld=druckfeld56(e,o),zone=feld[0]
+ if(!zone||exposure[zone]<=20)return
+ const point=pose[zone],dir=druckrichtung(source,point,e.yaw)
+ const material=zone==='head'&&e.visor>0?'visor':'body'
+ const detail=trefferdetail(e,pose,zone,point,dir,material,s.t)
+ const h={id:'druck',zone,detail,point,dir,stress:exposure[zone],material}
+ if(zone==='head')h.kopf52=kopfkontakt52(pose,point,dir,material)
+ wunde(s,e,h,o,pose,feld)
 }
 
 function gueltigeKoerner(a){
@@ -199,7 +238,8 @@ export function gueltigeWunden(s,e){
   typeof a.unten==='boolean'&&(!a.unten||glied(a.zone))&&
   ok(a.x,.224)&&ok(a.y,.52)&&ok(a.z,.224)&&ok(a.nx,1)&&ok(a.ny,1)&&ok(a.nz,1)&&Math.abs(Math.hypot(a.nx,a.ny,a.nz)-1)<.001&&
   (a.stufe52===undefined||Number.isInteger(a.stufe52)&&a.stufe52>=1&&a.stufe52<=5)&&
+  (a.alt56===undefined||a.stufe52>=2&&Number.isFinite(a.alt56)&&a.alt56>=0&&a.alt56<=a.zeit)&&
   (a.form54===undefined||['stern','ausriss','schlitz','brand','hart','rund'].includes(a.form54))&&
-  gueltigesDetail(a)&&gueltigeKoerner(a)&&['loch','metall','spreng','garbe','aus','gross'].includes(a.art)&&ok(a.r,.146)&&a.r>=.04&&
+  gueltigesDetail(a)&&gueltigeKoerner(a)&&['loch','metall','spreng','garbe','aus','gross','splitter'].includes(a.art)&&ok(a.r,.146)&&a.r>=.04&&
   ok(a.zeit,s.t+.001)&&a.zeit>=0&&typeof a.garbe==='string'&&a.garbe.length<=96)
 }

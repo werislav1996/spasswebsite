@@ -104,6 +104,22 @@ window.impactCamera={
   if(s.stats.shots&&probeScene==='redaktion')probeAim(96.81,5.95,18.65)
   if(s.stats.shots&&probeScene==='zimmer')probeAim(21.59,11.17,7.8)
   render(dt);probeLast=s.t
+  // Nach dem Ausweichen liegt die Wache oft hinter der Holzkiste.
+  // Für die Nachbrandprobe die freie Sicht der Laborkamera verwenden.
+  // Spieler, Schussrichtung und Körper bleiben in der Originalwelt.
+  if(probeScene==='strahl'&&!e.hp&&typeof probeKamera==='function'){
+   const p=probeSturz(e)?.chest||e
+   const k={winkel:-.45,neigung:.68,abstand:2.72}
+   const y=p.y+.2
+   probeKamera(s,p,k,y)
+   const d=k.abstand*Math.cos(k.neigung)
+   camera.position.set(p.x-d*Math.sin(k.winkel),y+k.abstand*Math.sin(k.neigung),p.z+d*Math.cos(k.winkel))
+   if(!probeSicht(s,p,camera.position))throw Error('Laborkamera hinter Deckung')
+   camera.rotation.set(-k.neigung,-k.winkel,0,'YXZ')
+   camera.updateMatrixWorld()
+   actors.update(s,0,{...options,camera,spielansicht:true,viewHeight:renderer.domElement.height})
+   renderer.render(scene,camera)
+  }
   const visible=name=>!!r.extras?.get(name)?.visible
   const state={t:+(s.t-probeStart).toFixed(3),hp:e.hp,posture:e.impact?.posture,
    sidearm:visible('Pistole im Holster'),pistol:e.impact?.pistol||false,weapon:r.weapon.visible,

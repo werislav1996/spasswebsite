@@ -12,6 +12,7 @@ import {kabelSchritt53,verbindung53} from './kampf53.js'
 import {kampf136,pariere136,schutz136,deckungsfeuer136} from './mechanik136.js'
 import {startDrohne,flugDrohne,kurs136,abprall136} from './spezial136.js'
 import {wunde} from './impact-wunden.js'
+import {druckfeld56} from './impact-druck.js'
 import {knallFaktor,shotNoise} from './schussknall.js'
 import {werfer120,schnitt120} from './arsenal120.js'
 import {maxReserve as bergLimit} from './weapons.js'
@@ -213,10 +214,15 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const vorher51={wind:e.wind,reload:e.reload,duck:e.duck,walk:e.walk,posture:e.impact?.posture}
  if(s.sw&&e.schlaf)laerm(s,e,20,false)
  const p=s.p,front=Math.abs(angle(face(e,options.source||p)-e.yaw))<1.23
- const height=at.y-e.y+(e.duck||0)
  const pose=regulaer(s,e)?koerper(e,s.t):undefined
- const zone=options.contact?.zone&&options.contact.zone!=='shield'?options.contact.zone:ort(e,at)
- const head=!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','xm25','gm94','piat','sechser','rocket','werfer'].includes(id)
+ const feld=pose&&druckfeld56(e,options)
+ // Zielmitte dient nur zur Schadensberechnung. Kontakt, Ton, Haltung
+ // und Blut folgen der stärksten tatsächlich erreichten Stelle.
+ const druckzone=!options.direct&&feld?.[0]
+ if(druckzone)at=pose[druckzone]
+ const height=at.y-e.y+(e.duck||0)
+ const zone=druckzone||(options.contact?.zone&&options.contact.zone!=='shield'?options.contact.zone:ort(e,at))
+ const head=!druckzone&&!options.thermal&&options.contact?.zone!=='shield'&&!(options.environment&&options.explosive)&&zone==='head'&&!['bar','taser','gl','xm25','gm94','piat','sechser','rocket','werfer'].includes(id)
  const peace=s.rules?.includes('friedlich')
  const heavy=(options.druck??0)>=35||id==='rivet'&&options.alt||profile[id]?.schwer===true||['werfer','grenade','gl','xm25','gm94','piat','sechser','rocket','chair','roll','bundle'].includes(id)||id==='bar'&&options.alt
  const boss=e.kind==='boss',player=options.owner==='player'
@@ -256,8 +262,8 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const previous=options.group?.get(e.id),pellets=1+(previous?.pellets??0)
  const close=(schrot(id)&&(id!=='judge'||['buck','bird','dragon','explosive'].includes(options.load))||id==='lemat'&&options.alt)&&distance<=6
  e.impactWeight=clamp((amount/94+(heavy?.21:.03)+(close?.18:.08)*(pellets-1))*(boss?.44:1),.11,1)
- e.impactYaw=options.velocity&&!options.explosive?Math.atan2(options.velocity.x,-options.velocity.z):face(options.source||p,e)
- const kopf=head||options.kopfkontakt
+ e.impactYaw=options.velocity&&!options.explosive?Math.atan2(options.velocity.x,-options.velocity.z):face(options.source||p,druckzone?at:e)
+ const kopf=head||druckzone==='head'||options.kopfkontakt
  const speziell=kopf&&!boss&&!peace&&!e.shield&&!sanft&&!options.ko&&!options.thermal&&
    (options.explosive||options.brand||heavy)&&!(e.visor>0)
  if(speziell&&s.t>=(e.kopfBis??0)){
@@ -309,7 +315,7 @@ export function injure(s,e,amount,at,id,emit,options={}){
  }
  const result=treffer(s,e,zone,at,id,options,raw,amount,material,distance,pose)
  if(result?.aktion==='reload')ladestopp53(s,e,result,pose,emit,notruf52)
- wunde(s,e,result,options,pose)
+ wunde(s,e,result,options,pose,feld)
  if(!graze||e.state!=='report')e.state='combat'
  const sensed=!options.environment&&!options.thermal&&sightFactor(s,e)>.5&&gasClear(s,eyes(e),eyes(p))&&
   (e.visible||Math.abs(angle(face(e,p)-e.yaw))<1.56)&&(!options.source||dist(options.source,p)<.47||e.visible)&&
@@ -387,15 +393,14 @@ export function injure(s,e,amount,at,id,emit,options={}){
  const ko=!!(options.ko||peace)
  const neutral=ko
  const sever=!e.hp&&!ko?result?.sever||null:null
- // Ein Drucktreffer kann den Kopf oberhalb des Explosionszentrums
- // erreichen. Kamera und Effekte verwenden dieselbe bestätigte Stelle.
- const kontaktpunkt=result?.headBreak&&zone!=='head'?pose.head:at
- const info={id,...(options.carrier?{carrier:options.carrier}:{}),...(options.folge?{folge:true}:{}),head:!!kopf,heavy,ko,boss,ruhig:!!options.ruhig,hand:options.hand,akimbo:!!options.akimbo,at:copy(kontaktpunkt),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
+ const info={id,...(options.carrier?{carrier:options.carrier}:{}),...(options.folge?{folge:true}:{}),head:!!kopf,heavy,ko,boss,ruhig:!!options.ruhig,hand:options.hand,akimbo:!!options.akimbo,at:copy(at),dir:e.impactYaw,target:e.id,press:id==='press'&&!peace,
   bodyZone:zone,detail:result?.detail,kopf52:result?.kopf52,segment52:e.impact?.schnitt52?.[zone],headBreak:!!result?.headBreak,kopfStufe:result?.kopfStufe||0,load:options.load,generation:e.generation||0,
   explosive:!!options.explosive,thermal:!!options.thermal,brand:!!options.brand,
   abgefangen:sanft||material==='visor'||material==='shield'||material==='plate'&&!broken||options.contact?.zone==='shield',
-  weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:options.velocity||vec(e.impactYaw),
+  weight:e.impactWeight,zone:e.zone,side:e.direction,velocity:druckzone&&result?result.dir:options.velocity||vec(e.impactYaw),
   distance,lethal:!e.hp&&!ko,neutral,pellets,sever,visorBroken:wasProtected&&e.visor===0}
+ // Ein zusätzlich betroffener Kopf bekommt einen eigenen Effektort.
+ if(result?.headBreak&&zone!=='head')info.kopfOrt56=copy(pose.head)
  if(e.hp&&pose&&(info.explosive||info.thermal||info.brand||info.visorBroken))verlust51(s,e,pose,info,options.druck||0)
  blutbeginn(s,e,info,amount,pose)
  schreck(s,e,info,options,emit,active)
@@ -760,7 +765,7 @@ function kornTreffer(s,q,kontakte,emit){
  const id=q.item,profil=sprengprofil({id,load:q.load}),k=q.garbe
  const {radius,fläche,impuls,laut,ball}=profil,{pellets:n,bodyDamage}=loadedSpec(id,q.variant,q.load)
  const p=s.p,ziele=new Map(),flanke=point=>Math.max(0,1-point/radius)
- function anteil(e,stelle,wert,direkt){
+ function anteil(e,stelle,wert,direkt,exposure){
   if(!direkt&&wert<=0)return
   const id=e===p?-1:e.id,generation=e===p?0:e.generation??0
   let post=ziele.get(e)
@@ -772,6 +777,15 @@ function kornTreffer(s,q,kontakte,emit){
    }
    post={z,vorher:z.n,bisher:z.druck,stelle,kopf:0}
    ziele.set(e,post)
+  }
+  // Nur für den Ort der gemeinsamen Reaktion. Das Druckbudget bleibt
+  // beim Patronenzähler, es gibt keinen zweiten Gliedmassenschaden.
+  if(exposure){
+   const feld=post.kornfeld56??={}
+   for(const zone in exposure)feld[zone]=(feld[zone]||0)+exposure[zone]*fläche/n
+   if(post.z.n===post.vorher&&wert>(post.sicht||0)){
+    post.stelle=stelle;post.sicht=wert
+   }
   }
   if(direkt){
    if(post.z.n===post.vorher)post.stelle=stelle
@@ -801,14 +815,14 @@ function kornTreffer(s,q,kontakte,emit){
    if(!active(s,e)||e.antritt>q.born||e!==hit.victim&&dist(e,src)>radius+1)continue
    // Bei 42 cm Radius kann eine Hand im Druckfeld sein, obwohl der
    // Rumpf bereits ausserhalb liegt. Jede sichtbare Zone zählt anteilig.
-   const {anteilig}=exponiert(s,e,src,radius,1)
-   anteil(e,stelle,anteilig,e===hit.victim)
+   const {anteilig,exposure}=exponiert(s,e,src,radius,1)
+   anteil(e,stelle,anteilig,e===hit.victim,exposure)
   }
   const body={x:p.x,y:p.y+p.eye*.65,z:p.z},d=len(src,body)
   if(d<radius&&!(s.transit?.kind==='lift'&&(src.y<p.y-.02||src.y>p.y+3))&&clear(s,src,body,.001))
    anteil(p,stelle,.62*flanke(d),false)
  }
- for(const [e,{z,stelle,vorher,bisher,kopf}] of ziele){
+ for(const [e,{z,stelle,vorher,bisher,kopf,kornfeld56}] of ziele){
   const {src,at,hit,velocity}=stelle,direkt=z.n>vorher
   const druck=wellenSchaden(e,s.t,Math.round(z.druck)-Math.round(bisher),fläche)
   const summe=druck+(z.n-vorher)*bodyDamage
@@ -820,7 +834,7 @@ function kornTreffer(s,q,kontakte,emit){
   injure(s,e,summe,wo,id,emit,{
    owner:'player',environment:true,explosive:true,source:src,serial:q.serial,carrier:q.carrier,hand:q.hand,
    velocity:direkt?velocity:vec(face(src,e)),still,druck,impuls:impuls*(z.druck-bisher)/fläche,
-   direct:direkt,contact,load:q.load,distance:len(q.origin,at),salvo:q,kornAnteil:(z.n-vorher)/n,
+   direct:direkt,contact,load:q.load,distance:len(q.origin,at),salvo:q,kornAnteil:(z.n-vorher)/n,kornfeld56,
    folge:vorher>0||Math.round(bisher)>0,kopfkontakt:kopf>0,kopfSchaden:kopf*bodyDamage
   })
  }

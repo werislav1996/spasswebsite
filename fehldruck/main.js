@@ -1,3 +1,4 @@
+import {standbild53} from './trefferhof53.js'
 import {labor53} from './trefferfilm53.js'
 import {kopie53} from './spritzer-bestand53.js'
 import {wetterSicht142} from './wetter142.js'
@@ -359,7 +360,7 @@ async function boot(){
    filmFx.reset()
    audio.reset();audio.pause(false)
   },
-  zeichnen(b,dt,k,o,ereignisse,ton){
+  zeichnen(b,dt,k,o,ereignisse,ton,rueckblick){
    camera.position.set(k.x,k.y,k.z)
    camera.rotation.set(-k.neigung,-k.winkel,0,'YXZ')
    camera.fov=innerWidth<innerHeight?77:54
@@ -367,6 +368,9 @@ async function boot(){
    hof.update(b,o)
    o.film53=true
    o.versteckt51=sicht51(b,o)
+   if(rueckblick)for(const {f,alter,treffer} of rueckblick){
+    filmFx.abdruecke56(standbild53(f),treffer,alter,o,b)
+   }
    if(ton)audio.update(b,dt,k)
    for(const e of ereignisse){
     if(ton){

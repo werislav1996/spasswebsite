@@ -30,6 +30,10 @@ class Site(browser.Handler):
         source = ("import {makeGun as probeGun} from './weapons.js'\n"
                   "import {koerper as probePose} from './impact-pose.js'\n"
                   "import {setRounds as probeRounds} from './munition.js'\n" + source)
+        if (browser.GAME / 'labor-kamera56.js').is_file():
+            source = ("import {ausrichten56 as probeKamera} from './labor-kamera56.js'\n"
+                      "import {ruhePose as probeSturz} from './impact-gelenke.js'\n"
+                      "import {clear as probeSicht} from './space.js'\n" + source)
         data = source.encode('utf8')
         self.send_response(200)
         self.send_header('Content-Type', 'text/javascript; charset=utf-8')

@@ -1,4 +1,4 @@
-import {brandstoff55,brandzone55} from './brandstoff55.js'
+import {brandlauf56,brandzone55} from './brandstoff55.js'
 import {branddauer142} from './wetter142.js'
 import {zonenRadius,gasRadius} from './dienst-schutz.js'
 import {koerper,ort,zonen,unten,regulaer} from './impact-pose.js'
@@ -119,7 +119,6 @@ function schwaerzen(s,e,anchor,stufe){
   alt.zonen52=spuren
  }else e.russ={anchor,stufe,seit:s.t,zonen52:spuren}
 }
-const nachbar={head:'chest',chest:'abdomen',abdomen:'chest',armR:'chest',armL:'chest',legR:'abdomen',legL:'abdomen'}
 // Restwärme und Russ verwenden die bestehende Körperuhr. Hier wird
 // weder Schaden verteilt noch ein zweites Kill-Ereignis ausgelöst.
 function brennbar53(s,e){
@@ -135,17 +134,10 @@ export function nachbrand53(s,e,zone,a,at,emit){
  schwaerzen(s,e,anchor,stark?3:Math.min(3,1+(e.russ?.zonen52?.[anchor]||0)))
 }
 function stoffbrand(s,e,b){
- const z=brandOrt(e,b.anchor),alter=s.t-b.since-brandstoff55(e,z).russ
- const strahl=b.id==='flamer'||b.id==='flamme'
- if(alter>=(strahl?.55:.85))schwaerzen(s,e,z,2)
- // Nur noch vorhandener, angrenzender Stoff schwärzt sich mit. Die
- // Wärme läuft weiterhin über genau eine Uhr je Person.
- if(alter>=(strahl?.89:1.19))schwaerzen(s,e,nachbar[z],alter>=1.49?2:1)
- if(alter>=1.79){
-  const glied=brandzone55(e,z,2)
-  if(!e.impact?.missing[glied])schwaerzen(s,e,glied,1)
-  const rand=brandzone55(e,z,3)
-  if(alter>=2.08&&!e.impact?.missing[rand])schwaerzen(s,e,rand,1)
+ const z=brandOrt(e,b.anchor)
+ for(let i=0;i<4;i++){
+  const zone=brandzone55(e,z,i),stufe=brandlauf56(e,b,zone,i,s.t)
+  if(stufe>(e.russ?.zonen52?.[zone]||0))schwaerzen(s,e,zone,stufe)
  }
 }
 // Ein einzelner Kontakt pro Brand. Kein Überspringen über Wände, aus
@@ -452,10 +444,7 @@ export function advanceEffects(s,dt,emit,active,injure,hurt){
   }
   if(!b){
    const g=e.glow
-   if(kontakt&&g?.stark&&g.bisFlamme>s.t&&g.bisFlamme-s.t<2.25){
-    const k=nachbar[g.anchor]
-    schwaerzen(s,e,k,g.bisFlamme-s.t<1?3:2)
-   }
+   if(kontakt&&g?.stark&&g.bisFlamme>s.t)stoffbrand(s,e,g)
    continue
   }
   if(kontakt&&loeschquelle52(s,e)&&abloeschen(s,e)){

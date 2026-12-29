@@ -139,7 +139,8 @@ for(const visible of [true,false]){
   source:eyes(s.p),exposure:visible?{head:160}:{legR:160},druck:168,impuls:.8})
  assert.equal(!!e.impact.missing.head,visible)
  const at=log.find(q=>q.type==='blood').at
- assert.deepEqual(at,visible?p.head:p.abdomen)
+ assert.deepEqual(at,visible?p.head:p.legR)
+ assert.deepEqual(e.impact.last.point,at)
 }
 console.log('Drei Stärken, Schutz, Sicht, einmaliger Ausbruch, Landung, Speichern und bewegte Auflagen geprüft.')
 

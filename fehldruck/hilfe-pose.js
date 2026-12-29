@@ -1,3 +1,4 @@
+import {angle,clamp,dist} from './space.js'
 import {versorgungsziel55} from './wundort54.js'
 import {koerper,zwischen,seite,entlasten52} from './impact-pose.js'
 
@@ -69,15 +70,34 @@ export function hilfepose(r,e,s,t,optionen,reach){
  if(e.schreckBis>t&&!e.burn){
   const druck=Math.min(1,(e.schreckBis-t)*5)
   r.head.rotation.x+=druck*.21
-  r.head.rotation.y+=druck*.29*Math.sin(t*12)*bewegung
+  const zeuge=e.zeuge56
+  // Die Wache blickt kurz zum Ort des Vorfalls. Die Blickrichtung
+  // bleibt gespeichert, auch wenn der Kamerad anschliessend stürzt.
+  const blick=zeuge?clamp((t-zeuge.at)/.11)*clamp((.72-t+zeuge.at)/.32):0
+  const ziel=zeuge?clamp(angle(zeuge.richtung-e.yaw),-.79,.79):0
+  r.head.rotation.y+=druck*bewegung*(.29*Math.sin(t*12)*(1-blick)-ziel*blick)
  }
  if(e.versorgungSeit!=null||e.hilftBrand!=null)r.head.rotation.x+=.26
  if(e.assisting==null)return
  if(e.behandlung==null){
-  if(!e.bodengriff)return
+  const b=s.enemies[e.assisting]
+  if(!e.bodengriff){
+   const griff=clamp((1.09-dist(e,b))/.41)
+   if(!griff||b.impact?.posture==='ground')return
+   // Beim Rückwärtsgehen zieht der Helfer am Oberarm und stützt
+   // mit der freien Hand den Rücken. Keine zusätzlichen Gelenke.
+   const p=koerper(b,t)
+   for(const j of r.limbs){
+    const k=j.side>0?'R':'L'
+    const q=b.impact?.missing?.['arm'+k]?p.chest:zwischen(p['shoulder'+k],p['arm'+k],j.side>0?.46:.17)
+    reach(r,j,q.x,q.y+.025,q.z,griff)
+   }
+   r.head.rotation.x+=griff*.17
+   return
+  }
   // Bei Bauchlage liegen die Gurte am Becken vor dem Helfer. Die
   // Schultern des Patienten sind von hier aus ausser Reichweite.
-  const b=s.enemies[e.assisting],p=koerper(b,t)
+  const p=koerper(b,t)
   for(const j of r.limbs){
    const z=j.side>0?'R':'L'
    const q=b.impact?.missing?.['leg'+z]?p.hip:zwischen(p['thigh'+z],p['leg'+z],.18)

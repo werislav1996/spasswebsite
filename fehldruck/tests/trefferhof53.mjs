@@ -58,7 +58,10 @@ for(const schutz of [true,false]){
  }
  assert(s.enemies[0].hp<85)
  assert.equal(band.text.includes('Abgefangen'),schutz)
- assert(band.serie.length<=150)
+ // Ein abgefangener Schuss endet nach 3 s. Die offene Wunde wird
+ // während der gesamten 4 s Blutung plus kurzem Ausklang aufgezeichnet.
+ assert(band.serie.length<=(schutz?150:180))
+ assert(Math.abs(band.serie.at(-1).t-(schutz?4.5:5.85))<.06)
  const text=JSON.stringify(s)
  const f=band.serie.find(q=>q.ereignisse.some(e=>e.type==='blood'))
  assert(f&&f.text.includes('LP')&&f.t<1.6)

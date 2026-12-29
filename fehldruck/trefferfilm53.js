@@ -1,3 +1,5 @@
+import {ausrichten56} from './labor-kamera56.js'
+import {spruenge56,befund56,rueckblick56} from './labor-spur56.js'
 import {waffenklassen} from './werkstatt-klassen.js'
 import {modelle} from './werkstatt-suche.js'
 import {GUNS,MODULE} from './weapons.js'
@@ -60,7 +62,8 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   if(wert('zweite'))plaene.push({...plan,id:wert('zweite'),ladung:wert('munition')})
   starte()
  }
- function setzen(t){
+ function setzen(t,marke=null){
+  sprung=marke
   zeit=clamp(t,ab,bis)
   // Die Spur wird nur beim Sprung zurückgesetzt, nie die laufende Welt.
   index=-1;neuerFilm()
@@ -72,11 +75,12 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
  }
  function wechseln(frei){
   kamera.frei=frei
+  if(!frei)kamera.ziel=null
   $('kamera').textContent=frei?'Ziel folgen':'Freie Kamera'
  }
  // Beide Kurven teilen den Nullpunkt am ersten Schuss und die LP-Skala.
  const kurven=$('kurven'),stift=kurven.getContext('2d')
- let achse
+ let achse,fest=null,spruenge,sprung=null
  function verlauf(){
   const {width:w,height:h}=kurven
   stift.clearRect(0,0,w,h)
@@ -104,17 +108,36 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
  }
  $('marken').onchange=()=>{
   if(!wert('marken'))return
-  play(false);setzen(film[+wert('marken')].t);$('marken').selectedIndex=0
+  const q=spruenge.get(wert('marken'))
+  if(!q)return
+  play(false)
+  if(q.ziel!=null){
+   fest=q.ziel;$('folgen').value=String(fest)
+   wechseln(false)
+  }
+  setzen(q.t,q);$('marken').selectedIndex=0
+ }
+ $('folgen').onchange=()=>{
+  sprung=null
+  fest=wert('folgen')===''?null:+wert('folgen')
+  wechseln(false)
+  if(aufnahme&&index>=0)$('treffer').textContent=befund56(film,index,fest,aufnahme)
  }
  function oeffnen(i,position){
   if(!aufnahmen[i]?.serie.length)return
   ansicht=i;film=aufnahmen[i].serie
+  if(kamera)kamera.ziel=null
   $('paar').hidden=!aufnahmen[1-i]?.serie.length
   $('paar').textContent=i?'Film A':'Film B'
   ab=film[0].t;bis=film.at(-1).t
   $('zeit').max=film.length-1
   achse=zeitachse55(aufnahmen.map(a=>a.serie))
-  const marken=film.flatMap((f,n)=>f.marken.map(m=>[n,(f.t-achse.nullpunkt[i]).toFixed(2)+' s · '+m]))
+  if(position==null)fest=null
+  const anzahl=plaene[i].anzahl
+  liste('folgen',[['','Automatik'],...Array.from({length:anzahl},(_,j)=>[j,'Ziel '+(j+1)])],fest??'')
+  $('folgen').hidden=anzahl===1
+  spruenge=new Map(spruenge56(film).map(q=>[q.key,q]))
+  const marken=Array.from(spruenge.values(),q=>[q.key,(q.t-achse.nullpunkt[i]).toFixed(2)+' s · '+q.text])
   liste('marken',[['','Ereignisse · '+marken.length],...marken],'')
   $('marken').disabled=!marken.length
   if(position==null){
@@ -162,7 +185,7 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
  addEventListener('keydown',e=>{
   if(!film&&$('labor').hidden)return
   if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)film?schluss():zurueck()}
-  if(!film||!/^Key[WASDQE]$/.test(e.code))return
+  if(!film||e.target?.tagName==='SELECT'||!/^Key[WASDQE]$/.test(e.code))return
   wechseln(true);tasten.add(e.code)
  },true)
  addEventListener('keyup',e=>tasten.delete(e.code))
@@ -175,11 +198,16 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    const seite=schritt('D','A')
    k.x+=Math.cos(a)*seite;k.z+=Math.sin(a)*seite;k.y+=schritt('E','Q')
   }
-  const e=aufnahme.enemies[film[index].fokus]||aufnahme.enemies[0]
+  const e=aufnahme.enemies[fest??film[index].fokus]||aufnahme.enemies[0]
   if(!k.frei){
+   const y=e.y+(e.hp&&!['ground','crawl'].includes(e.impact?.posture)?1.06:.39)
+   if(k.ziel!==e.id){
+    ausrichten56(aufnahme,e,k,y)
+    k.ziel=e.id
+   }
    const d=k.abstand*Math.cos(k.neigung)
-   k.x=e.x-d*Math.sin(a);k.z=e.z+d*Math.cos(a)
-   k.y=e.y+(e.hp&&!['ground','crawl'].includes(e.impact?.posture)?1.06:.39)+k.abstand*Math.sin(k.neigung)
+   k.x=e.x-d*Math.sin(k.winkel);k.z=e.z+d*Math.cos(k.winkel)
+   k.y=y+k.abstand*Math.sin(k.neigung)
   }
   k.y=clamp(k.y,.12,8);k.x=clamp(k.x,4.3,31.7);k.z=clamp(k.z,34.3,77.7)
  }
@@ -197,8 +225,7 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    index=i
    $('zeit').value=i
    $('uhr').textContent=(zeit-ab).toFixed(2)+' / '+(bis-ab).toFixed(2)+' s'
-   const f=film[i]
-   $('treffer').textContent=(f.text?'Ziel '+(f.fokus+1)+' · '+f.text:'Übungshof')
+   $('treffer').textContent=befund56(film,i,fest,aufnahme,sprung)
    const zeilen=plaene.map((_,j)=>{
     const reihe=aufnahmen[j]?.serie,ende=reihe?.at(-1),el=document.createElement('span')
     const punkt=ende&&reihe.findLast(q=>q.t<=achse.wechseln(ansicht,j,zeit)+.00001)
@@ -211,7 +238,7 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
    verlauf()
   }
   flug(dt)
-  zeichnen(aufnahme,zeit-alt,kamera,o,ereignisse,spielt)
+  zeichnen(aufnahme,zeit-alt,kamera,o,ereignisse,spielt,neu?rueckblick56(film,i,o):null)
   if(zeit>=bis&&spielt)play(false)
  }
  return {
@@ -232,7 +259,7 @@ export function labor53({dialog,begin,status,optionen,stufen,ton,neuerFilm,zeich
   ende(probe){
    band=null;$('befund').hidden=true
    // Nur beim Wechsel A/B oder einem Neustart die Vergleichsfilme behalten.
-   if(!probe){aufnahmen=[];plaene=[];film=aufnahme=achse=null}
+   if(!probe){aufnahmen=[];plaene=[];film=aufnahme=achse=spruenge=null}
   },
   neu:starte,
   event(s,e){band?.event(s,e)},

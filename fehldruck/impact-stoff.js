@@ -5,7 +5,7 @@ import {clamp} from './space.js'
 import {wundenLimit53} from './impact-wunden.js'
 import {endstueck52,kopfstellen52,traeger53} from './impact-zonen.js'
 const T=globalThis.THREE
-const typ={loch:0,aus:1,garbe:2,spreng:3,metall:4,gross:5,gesicht:6,binde:7}
+const typ={loch:0,aus:1,garbe:2,spreng:3,metall:4,gross:5,gesicht:6,binde:7,splitter:8,korn:9}
 const flecken=new WeakMap()
 export const grundstoff=mesh=>flecken.get(mesh)?.grund??mesh.material
 const felder=`
@@ -40,7 +40,8 @@ for(int i=0;i<${wundenLimit53};i++){
  vec2 uv=vec2(dot(quer,seite),dot(cross(n,quer),seite))/r;
  float art=floor(strahl[i].w);
  float frisch=fract(strahl[i].w);
- float form=floor(merkmal52[i]/100.);
+ float alt=floor(merkmal52[i]/1000.);
+ float form=floor(mod(merkmal52[i],1000.)/100.);
  float ort=floor(mod(merkmal52[i],100.)*.1);
  float wiederholt=mod(merkmal52[i],10.)*.25;
  if(art==6.){
@@ -50,15 +51,27 @@ for(int i=0;i<${wundenLimit53};i++){
   if(ort==4.)uv=vec2(uv.x+.47*uv.y,uv.y*.78);
   if(ort==5.)uv*=vec2(1.24,.77);
   if(ort==6.)uv=vec2(uv.x*.81,uv.y-.28*uv.x);
+  if(ort==7.)uv=vec2(uv.x*.79,uv.y*1.28-.27*abs(uv.x));
  }
  float fasern=raster(102.*stoffpunkt);
  float unruhe=raster(44.*stoffpunkt);
  float muster=raster(stelle[i].xyz*87.);
+ // Ein bestätigtes Randkorn bleibt ein kleiner, runder Einstich. Die
+ // Nebentreffer der Druckwelle bilden dagegen schmale Schrägrisse.
+ if(art==9.)uv*=1.31;
+ if(art==8.)uv=vec2(.73*uv.x,1.89*uv.y+(muster-.5)*2.1*uv.x);
  float d=length(uv)+.19*fasern+.24*unruhe;
  float auf=1.-smoothstep(.901,.96,frisch);
  float zack=.07*unruhe+.11*sin(11.*uv.x+9.*muster);
  float riss=min(abs(uv.y-(1.86*muster-.93)*uv.x+zack),abs(uv.x+(.87-muster)*uv.y-.65*zack));
  float kern=d-.22*(1.-smoothstep(.0,.111,riss))-.22*wiederholt;
+ if(alt>0.&&art!=4.){
+  // Bei einem Folgetreffer bleibt der alte Rand unter dem frischen
+  // Kern sichtbar. Das Gewebe reisst an der bestehenden Naht weiter.
+  float rand=(1.-smoothstep(.04,.31,abs(d-1.29-.17*fasern)))*alt/3.;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.073,.023,.014),rand*druckfarbe);
+  if(art!=6.&&d<1.64&&riss<.06+.12*wiederholt)diffuseColor.rgb*=.43;
+ }
  // Auf der höchsten Stufe bleiben auch die einzelnen Ränder lesbar,
  // nachdem die Druckfarbe getrocknet ist. Metall kann ausbrechen.
  if(extrem>1.){
@@ -155,6 +168,7 @@ for(int i=0;i<${wundenLimit53};i++){
   if(ort==3.)schnitt=min(schnitt,abs(uv.y-.21-.25*uv.x+zack));
   if(ort==4.)schnitt=min(schnitt,abs(uv.x+.67*uv.y+.12*unruhe));
   if(ort==6.)schnitt=min(schnitt,abs(uv.y+.17*sin(6.*uv.x)));
+  if(ort==7.)schnitt=min(schnitt,abs(abs(uv.x)-.57*uv.y+zack));
   if(d<1.27&&schnitt<.066)diffuseColor.rgb*=1.-.79*druckfarbe;
   if(kern<.83+.14*extrem){
    vec3 farbe=kern<.42?vec3(.029,.004,.003):mix(vec3(.24,.026,.018),vec3(.051,.013,.009),schraffur);
@@ -248,7 +262,8 @@ function spuren(r,e,t,farbe,voll,extrem){
    const stufe=(a.stufe52||1)-1,ort=kopfstellen52.indexOf(a.kopf52)+1
    const plus=art==='metall'?0:farbe*(.23+.038*stufe)
    const form=art==='metall'||art==='gesicht'||art==='verband'?0:({schlitz:1,hart:2,ausriss:3,stern:4,brand:5})[a.form54]||0
-   d.merkmal52.value[i]=form*100+ort*10+stufe
+   const alt=a.alt56===undefined?0:Math.min(3,Math.floor((a.zeit-a.alt56)*1.25))
+   d.merkmal52.value[i]=alt*1000+form*100+ort*10+stufe
    const ortswert=d.stelle.value[i]
    ortswert.set(a.x-(offset?.x||0),a.y-(offset?.y||0),a.z-(offset?.z||0),radius*(1+plus*(.96-frisch)))
    // Das Visier klappt um sein seitliches Gelenk. Den Einschlag in
@@ -276,7 +291,10 @@ function spuren(r,e,t,farbe,voll,extrem){
    if(!helm&&farbe){
     const stoff=a.detail==='face'||a.kopf52?'gesicht':a.art
     auftrag(node,null,stoff)
-    if(a.detail==='face'||a.kopf52==='kinn'||a.kopf52==='schlaefe')for(const m of [r.mimic.jaw,r.mimic.lids,r.mimic.pupils])auftrag(m,m.position,stoff)
+    if(a.detail==='face'||a.kopf52==='kinn'||a.kopf52==='schlaefe'||a.kopf52==='stirn'){
+     const m=r.mimic
+     for(const teil of [m.jaw,m.lids,m.pupils,m.braueL,m.braueR])if(teil)auftrag(teil,teil.position,stoff)
+    }
    }
   }else{
    auftrag(node)
@@ -294,7 +312,7 @@ function spuren(r,e,t,farbe,voll,extrem){
  for(const a of e.impact.spuren){
   const k=a.koerner
   if(!k||a.zeit>t)continue
-  for(let i=0;i<k.length;i+=7)markieren({zone:a.zone,zeit:a.zeit,art:'loch',r:.041,
+  for(let i=0;i<k.length;i+=7)markieren({zone:a.zone,zeit:a.zeit,art:'korn',r:.041,
    unten:!!k[i],x:k[i+1],y:k[i+2],z:k[i+3],nx:k[i+4],ny:k[i+5],nz:k[i+6]})
  }
 }
@@ -351,7 +369,7 @@ export function trefferStoff(r,e,t,options){
    if(r.plates&&oben)for(const p of r.plates)setze(p,oben*.77)
   }
   if(z.head){
-   for(const m of [r.mimic.face,r.mimic.neck,r.mimic.jaw,r.mimic.lids,r.mimic.pupils])setze(m,pigment(z.head))
+   for(const m of [r.mimic.face,r.mimic.neck,r.mimic.jaw,r.mimic.lids,r.mimic.pupils,r.mimic.braueL,r.mimic.braueR])setze(m,pigment(z.head))
    setze(r.mimic.helmet,pigment(z.head)*.73)
   }
   for(const k of ['armL','armR','legL','legR'])if(z[k]){
@@ -373,6 +391,7 @@ export function trefferStoff(r,e,t,options){
   for(const [mesh] of r.details)ebene(r,mesh).russ.value=dunkel
   faerbe(r.mimic.face,.96);faerbe(r.mimic.jaw,.94);faerbe(r.mimic.neck,.94);faerbe(r.mimic.helmet,.73)
   faerbe(r.mimic.lids,1);faerbe(r.mimic.pupils,1)
+  faerbe(r.mimic.braueL,1);faerbe(r.mimic.braueR,1)
  }else{
   const z=e.impact?.missing?.[b.anchor]?'chest':b.anchor
   const lokal=bereich(r,z,false)
@@ -404,7 +423,7 @@ function binde(r,e,t,options,name,zeit,zone){
   return
  }
  const d=ebene(r,m),alter=t-zeit
- const druck=e.impact?.spuren?.findLast(a=>a.zone===zone&&a.zeit<=t&&a.art!=='aus'&&a.art!=='metall')
+ const druck=e.impact?.spuren?.findLast(a=>a.zone===zone&&a.zeit<=t&&a.art!=='aus'&&a.art!=='metall'&&a.art!=='splitter')
  const offen=druck?.zeit>zeit,seit=offen?t-druck.zeit:alter
  const wachstum=1-Math.exp(-alter*.56)
  d.anzahlSpuren.value=1

@@ -66,7 +66,7 @@ export function schnitt52(w,zone,detail){
  w.damage[zone]=Math.max(100,w.damage[zone])
  if(teilstueck52(zone,detail))(w.schnitt52??={})[zone]=detail
 }
-export const kopfstellen52=['visier','kinn','wange','schlaefe','scheitel','hinten']
+export const kopfstellen52=['visier','kinn','wange','schlaefe','scheitel','hinten','stirn']
 // Die lokale Hochachse und die Ebene durch die Schultern bleiben auch bei
 // einem auf der Seite liegenden Ziel stabil. Bei innen startenden Projektilen
 // dient die Gegenrichtung als Ersatz für den Eintrittspunkt.
@@ -82,7 +82,7 @@ export function kopfkontakt52(p,q,v,material){
  }
  const hoch=(dx*u+dy*w+dz*d)/(Math.hypot(u,w,d)||1)
  const vor=(dx*X+dy*Y+dz*Z)/(Math.hypot(X,Y,Z)||1)
- if(hoch>.062)return 'scheitel'
+ if(hoch>.062)return vor>.085&&hoch<.151?'stirn':'scheitel'
  if(vor<-.075)return 'hinten'
  if(hoch<-.066)return 'kinn'
  return vor>.085?'wange':'schlaefe'

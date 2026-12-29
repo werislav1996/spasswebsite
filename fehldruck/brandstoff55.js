@@ -34,3 +34,18 @@ export function daempfung55(s,e){
   return 1-.76*Math.min(1,Math.max(0,(s.t-a.loeschenSeit)/.41))
  return 1
 }
+
+// Ein Zeitplan für die Wärme am Nachbarstück und den sichtbaren Russ.
+// Die Restflamme hat nach dem Sturz drei Sekunden, danach nur noch Glut.
+export function brandlauf56(e,q,z,i,t){
+ if(e.impact?.missing?.[z])return 0
+ const rest=q.bisFlamme!=null
+ const strahl=q.id==='flamer'||q.id==='flamme'
+ const alter=(rest?t+3-q.bisFlamme:t-q.since)-brandstoff55(e,q.anchor||'chest').russ
+ if(!i)return rest?3:alter>=(strahl?.55:.85)?2:1
+ const zeit=i===1?(rest?.71:strahl?.89:1.19):i===2?1.65:2.08
+ const ankunft=zeit+brandstoff55(e,z).russ*.38
+ if(alter<ankunft)return 0
+ if(i===1&&rest&&alter>=2)return 3
+ return alter>=ankunft+(rest?.16:.59)?2:1
+}

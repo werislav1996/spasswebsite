@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 from browser import GAME, Handler
 
 
-def durchgang(chrome, url, touch, ziel, glas=False):
+def durchgang(chrome, url, touch, ziel, glas=False, druck=False):
     modus = 'touch' if touch else 'desktop'
     w, h = (844, 390) if touch else (1200, 736)
     p = chrome.new_page(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch)
@@ -72,6 +72,43 @@ def durchgang(chrome, url, touch, ziel, glas=False):
             print(modus, 'Glasbruch, verringerter Schaden und Film geprüft.', hp, 'LP', flush=True)
             return
         p.select_option('#haltung53','stand')
+        if druck:
+            p.select_option('#waffe53','m82')
+            p.select_option('#ladung53','explosive')
+            p.select_option('#anzahl53','9')
+            p.select_option('#ziel53','chest')
+            tip('#laborLos53')
+            p.wait_for_selector('#befund53')
+            p.wait_for_timeout(750)
+            if touch:
+                tip('[data-key="fire"]')
+            else:
+                p.mouse.click(w/2,h/2)
+            p.wait_for_function("document.querySelector('#befund53').textContent.includes('LP')")
+            p.wait_for_timeout(1100)
+            pause()
+            tip('#filmStart53')
+            p.wait_for_selector('#marken53:visible')
+            assert p.locator('#folgen53 option').count()==10
+            p.select_option('#filmGore53','uncut')
+            for zielnr in [2,3]:
+                el=p.locator('#marken53 option').filter(has_text=f'Ziel {zielnr} ·').first
+                p.select_option('#marken53',value=el.get_attribute('value'))
+                p.wait_for_function(f"document.querySelector('#treffer53').textContent.startsWith('Ziel {zielnr} ·')")
+                assert p.input_value('#folgen53')==str(zielnr-1)
+                assert p.text_content('#filmPlay53')=='Start'
+                bild(f'ziel-{zielnr}')
+                vorher=int(p.input_value('#zeit53'))
+                tip('#nachher53')
+                p.wait_for_function(f"+document.querySelector('#zeit53').value === {vorher+1}")
+                assert p.text_content('#treffer53').startswith(f'Ziel {zielnr} ·')
+            p.select_option('#folgen53','0')
+            p.wait_for_function("document.querySelector('#treffer53').textContent.startsWith('Ziel 1 ·')")
+            p.select_option('#folgen53','')
+            assert p.locator('.filmKopf').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            assert not fehler,fehler
+            print(modus,'Mehrfachtreffer, Einzelziel und Automatikkamera geprüft.',flush=True)
+            return
         p.select_option('#zweite53', 'm1911')
         p.select_option('#munition53', 'normal')
         p.select_option('#ziel53', 'chest')
@@ -152,6 +189,7 @@ def durchgang(chrome, url, touch, ziel, glas=False):
 if __name__ == '__main__':
     ap = ArgumentParser()
     ap.add_argument('--shots', type=Path)
+    ap.add_argument('--druck', action='store_true', help='Einzelne Ziele bei zeitgleichen Explosionstreffern prüfen')
     ap.add_argument('--glas', action='store_true', help='Deckung mit drei Glasscheiben und Treffer durch die mittlere Scheibe')
     ap.add_argument('--mode', choices=['touch','desktop','beide'],default='beide')
     args = ap.parse_args()
@@ -161,6 +199,6 @@ if __name__ == '__main__':
                                      args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         for touch in (False,True):
             if args.mode in ('beide', 'touch' if touch else 'desktop'):
-                durchgang(chrome, f'http://127.0.0.1:{host.server_port}/fehldruck/',touch,args.shots,args.glas)
+                durchgang(chrome, f'http://127.0.0.1:{host.server_port}/fehldruck/',touch,args.shots,args.glas,args.druck)
         chrome.close()
         host.shutdown()

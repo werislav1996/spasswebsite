@@ -113,9 +113,11 @@ function lethal(s,e,emit){injure(s,e,200,eyes(e),'rifle',emit,{owner:'player',di
  fireBack(s,e,eyes(e),eyes(s.p),false,emit,{id:'mp',damage:7,range:30})
  assert(s.projectiles.length&&focusLeft(s))
  s.p.gasUntil=99;s.fireZones=[{}];s.fireWaves=[{}];s.muzzleFlash={};e.burn={}
+ e.umgriff56=s.t;e.zeuge56={at:s.t,richtung:1}
  Object.assign(e,{state:'combat',wind:s.t+.02,aim:eyes(s.p),hazardGoal:eyes(s.p)})
  tick(1,{guide:true})
  assert(s.papier&&!gefecht(s)&&!s.projectiles.length&&!s.fireZones&&!s.fireWaves)
+ assert(e.umgriff56==null&&!e.zeuge56)
  assert(!s.muzzleFlash&&!s.p.gasUntil&&!e.wind&&!e.burn&&!e.hazardGoal&&!focusLeft(s))
  const stop=structuredClone(s.enemies)
  tick(270,{grenade:true,slowPress:true});assert.deepEqual(s.enemies,stop)

@@ -105,7 +105,11 @@ function features(m,p,id,lod,s){
  // Augenöffnung und die Iris schliessen um die gleiche waagrechte Achse.
  const end=id===3?39:35
  plane(tint(skin,.45),[23,45,164],[69,55,158],[101,40,145],[78,18,149],[42,20,160])
- plane(hair,[19,frown,172],[28,frown+14,172],[79,72+brow*.4,161],[108,57,146],[76,58,162],[36,frown-2,171])
+ const braue=[[19,frown,172],[28,frown+14,172],[79,72+brow*.4,161],[108,57,146],[76,58,162],[36,frown-2,171]]
+ // Nur die Nahansicht hat bewegliche Brauen. Der Drehpunkt bleibt auf
+ // der Augenhöhle. Aus der Distanz bleibt die Braue in der Kopfgeometrie.
+ if(lod===2)draw(s<0?m.braueL:m.braueR,hair,...braue.map(([x,y,z])=>[x-62,y-58,z-162]))
+ else plane(hair,...braue)
  plane(tint(skin,.21),[29,32,164],[56,35,164],[94,end,153],[74,31,158],[50,30,164])
  if(lod){
   draw(lids,ink,[29,-1,165],[54,11,162],[82,11,155],[96,end-33,152],[75,-7,157],[46,-9,162])
@@ -247,10 +251,12 @@ function helmet(shell,face,neck,p,id,lod,shape){
   shape(shell,edge,0,.15,.186,.018,.02,.005,0,-.42)
  }
 }
-const parts=['face','lids','pupils','jaw','helmet','neck']
+const parts=['face','lids','pupils','jaw','helmet','neck','braueL','braueR']
 export function faceRig(head,joint,helm){
  const m={}
  for(const name of parts)m[name]=joint(name==='helmet'?helm:head,0,(name==='pupils'||name==='lids')?.033:0)
+ m.braueL.position.set(-.062,.058,.162)
+ m.braueR.position.set( .062,.058,.162)
  return m
 }
 export function appearance(r,profile,lod,shape,bake){
@@ -324,7 +330,7 @@ export function expression(r,e,t,awake,hit,swing){
  // Kurzes Blinzeln auf der betroffenen Seite und Luft holen nach einem Brustkontakt.
  const stoss=kontakt&&t>=kontakt.at?Math.min(1,(t-kontakt.at)*9)*Math.max(0,1-(t-kontakt.at)/1.45)*awake:0
  const seite=e.direction||1
- const asym=kopf&&kopf!=='scheitel'?stoss*seite:0
+ const asym=kopf&&kopf!=='scheitel'&&kopf!=='stirn'?stoss*seite:0
  lids.rotation.z=asym*.127
  pupils.rotation.z=asym*.058
  pupils.position.x-=asym*.012
@@ -342,5 +348,32 @@ export function expression(r,e,t,awake,hit,swing){
  jaw.position.y-=.011*atmen+.014*ruf*(.57+.43*Math.sin(t*29))
  jaw.rotation.x+=.106*atmen+.139*ruf
  pupils.position.x+=drang*.005*Math.sin(t*6.46+e.id)
- if(versorgen||e.burn)lids.scale.y=pupils.scale.y=Math.max(.018,opening*(1-.72*drang))
+ // Wache und Film verwenden dieselbe Weltzeit. Erschöpfung und Sorge
+ // um die verletzte Seite überdauern den ersten kurzen Schmerzreflex.
+ const neu=e.impact?.folgen55
+ const druck=neu?.findLast(q=>q.druck>0)
+ const alter=t-(druck?.druckAt??druck?.at)
+ const taub=druck&&alter>=0?awake*druck.druck*Math.max(0,1-alter/1.68):0
+ const last=awake*Math.min(1,(e.blut51?.stellen54?.length||0)*.37)
+ const luft=last*(.5+.5*Math.sin(t*7.42+e.id))
+ const rauch=e.burn?.stark?awake*Math.max(0,Math.sin(12*(t-(e.burn.since??t))))**4:0
+ const pflege=versorgen?awake:0
+ const augenblick=Math.max(stoss,taub,pflege*.62,rauch)
+ const senke=pflege*.72+last*.27
+ const blick=kontakt?.zone?.endsWith('L')?-1:kontakt?.zone?.endsWith('R')?1:0
+ if(e.burn||versorgen||last||taub)
+  lids.scale.y=pupils.scale.y=Math.max(.018,opening*(1-Math.max(.72*drang,.29*luft,.76*taub,.81*rauch)))
+ pupils.position.x+=.004*blick*Math.max(pflege,stoss)+.003*taub*Math.sin(19*t)
+ pupils.position.y=.033-.0029*senke+.0014*taub
+ jaw.position.y-=.008*rauch+.005*luft+.007*taub
+ jaw.rotation.x+=.062*rauch+.042*luft+.075*taub
+ if(r.lod===2){
+  const hoch=.009*drang+.007*taub-.006*augenblick-.002*last
+  const zug=.097*drang-.159*augenblick-.056*luft
+  const {braueL:l,braueR:rgt}=r.mimic
+  l.position.y=.058+hoch-.004*asym
+  rgt.position.y=.058+hoch+.004*asym
+  l.rotation.z=zug-.07*asym
+  rgt.rotation.z=-zug-.07*asym
+ }
 }

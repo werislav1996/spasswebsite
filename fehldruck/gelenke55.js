@@ -40,3 +40,30 @@ export function beugen55(e,n,alt,alter){
   if(!w?.missing?.['arm'+k]||w.schnitt52?.['arm'+k]==='hand')falte(n[4+i],n[10+i],n[6+i],alt[10+i],hinten,.039)
  }
 }
+
+// Erst der bestätigte Kontakt überträgt Last. Ein verletzter Arm gibt
+// früher nach. Beim einseitigen Griff bleibt die Gegenschulter in Fahrt
+// und der Rumpf dreht sich um die abstützende Seite.
+export function stuetzlast56(e,n,i,h){
+ const arm=i===6?'armL':'armR',w=e.impact
+ if(w?.missing?.[arm])return
+ const kraft=Math.max(0,1-(w?.damage?.[arm]||0)/100)
+ if(!kraft)return
+ const hand=n[i],schulter=n[i-2],brust=n[2]
+ if(h.art==='wand'){
+  // Nur die Komponente in die Wand abbremsen. Der Körper kann an
+  // der Wand herabgleiten, ohne einen neuen Sprungimpuls zu bekommen.
+  for(const p of [brust,schulter]){
+   const v=Math.max(0,p.vx*h.dx+p.vz*h.dz)*kraft*(p===brust?.28:.63)
+   p.vx-=v*h.dx;p.vz-=v*h.dz
+  }
+  return
+ }
+ for(const p of [brust,schulter]){
+  if(p.vy<0)p.vy*=1-kraft*(p===brust?.61:.75)
+  const reibung=1-kraft*(p===brust?.13:.38)
+  p.vx*=reibung;p.vz*=reibung
+ }
+ hand.vx*=1-.82*kraft
+ hand.vz*=1-.82*kraft
+}

@@ -51,6 +51,16 @@ const rufe=read('rufe52',16000,rufe52)
 const ruftexte=Object.keys(rufe).filter(k=>k.startsWith('ruf52/Wache/')).map(k=>k.split('/')[2])
 assert.equal(ruftexte.length,15)
 assert.deepEqual(new Set(Object.keys(rufe)),new Set(['Wache','Streife','Wachleiter'].flatMap(rolle=>ruftexte.map(text=>'ruf52/'+rolle+'/'+text))))
+import {rufe56} from '../audio/rufe56.js'
+import {texte56} from '../audio/rufwahl56.js'
+const neu56=read('rufe56',16000,rufe56)
+assert.equal(Object.keys(neu56).length,150)
+const segmente=Object.values(neu56)
+for(const [i,pcm] of segmente.entries())for(const alt of segmente.slice(0,i))
+ if(alt.length===pcm.length)assert.notDeepEqual(alt,pcm,'Doppelte Sprachaufnahme')
+assert.equal(new Set(texte56).size,25)
+for(const text of texte56)for(const rolle of ['Wache','Streife','Wachleiter'])
+ for(const bank of ['ruf56','ruf56b'])assert(neu56[bank+'/'+rolle+'/'+text],text)
 import {rufe55} from '../audio/rufe55.js'
 import {texte55} from '../audio/rufwahl55.js'
 const neu55=read('rufe55',16000,rufe55)
@@ -71,7 +81,7 @@ for(const rolle of ['Wache','Streife','Wachleiter']){
   for(const text of [...ruftexte,...zusatz])assert(neu53['ruf53b/'+rolle+'/'+text])
 }
 assert.equal(Object.keys(neu53).length,105)
-for(const [key,pcm] of Object.entries({...spoken,...rufe,...neu53,...neu54,...neu55})){
+for(const [key,pcm] of Object.entries({...spoken,...rufe,...neu53,...neu54,...neu55,...neu56})){
   const rate=16000
   assert(pcm.length>.18*rate&&pcm.length<14*rate,key+' · Dauer')
   assert.equal(pcm[0],0,key+' · Einschwingung')

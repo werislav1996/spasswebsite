@@ -296,7 +296,7 @@ export function druckstoss(s,src,reach,power){
     verlust51(s,e,pose,{explosive:true,velocity},staerke*10)
     // Explosivschrot kann die laufende Garbe bereits vor der Welle
     // gewertet haben. Nur ein späterer, eigener Impuls zählt als Nachtreffer.
-    if(s.t>e.dead+.04)druckwunde53(s,e,pose,mitte.i===1?'abdomen':'chest',q,velocity,staerke)
+    if(s.t>e.dead+.04)druckwunde53(s,e,pose,src,reach,power)
    }
   }
   const n=wecken(s,e,b)

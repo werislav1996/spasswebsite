@@ -1,6 +1,7 @@
 // Gemeinsame Weltzeit für Modell, Blick, Mündung und Trefferprüfung.
 // Auch ein sofortiger Richtungswechsel in einer Salve beginnt an der
 // aktuellen Gelenkposition. Gespeichert werden nur kurze lokale Abstände.
+import {versorgt56} from './haltung56.js'
 import {gueltigeFolgen55,ueberlagern55} from './nachwirkung55.js'
 import {profil53} from './reaktionsprofil53.js'
 import {brandPanik} from './brand.js'
@@ -62,7 +63,7 @@ export function ausgleich53(e,t){
  const bauch=h.detail==='abdomen'?puls(zeit,.295,.72)*kraft:0
  // Eine zweite, langsamere Phase nach dem kurzen Rückstoss. Bei der
  // Versorgung oder einem Sturz übernehmen die eigenen Bewegungen.
- const ruhe=e.hp&&e.impact.posture==='stand'&&!(e.verbandAt>=h.at)?kraft*puls(zeit-.18,.58,2.4):0
+ const ruhe=e.hp&&e.impact.posture==='stand'&&!versorgt56(e,h,t)?kraft*puls(zeit-.18,.58,2.4):0
  const luft=ruhe*(h.detail==='vest'?.79:h.detail==='chest'||h.detail==='back'?1:0)
  const benommen=h.zone==='head'?ruhe:0
  const hang=h.zone.startsWith('arm')?ruhe:0
@@ -77,10 +78,13 @@ export function reflex53(e,t){
 }
 
 export function gueltigeReaktion53(s,e){
- const q=e.nachlauf53,n=e.vorbei53,a=e.panik53
+ const q=e.nachlauf53,n=e.vorbei53,a=e.panik53,b=e.zeuge56
  const zeit=x=>Number.isFinite(x)&&x>=0&&x<=s.t+.01
  const h=e.impact?.last
- return gueltigeFolgen55(s,e.impact)&&(h?.lader53==null||h.lader53===true&&h.aktion==='reload')&&
+ return (e.umgriff56==null||zeit(e.umgriff56)&&e.kind==='guard'&&
+   (h?.zone==='armL'||h?.zone==='armR')&&e.umgriff56>=h.at&&e.umgriff56<=h.at+1.241)&&
+  (b==null||zeit(b.at)&&Number.isFinite(b.richtung)&&Math.abs(b.richtung)<=Math.PI&&e.schreckBis!=null)&&
+  gueltigeFolgen55(s,e.impact)&&(h?.lader53==null||h.lader53===true&&h.aktion==='reload')&&
   (h?.spreng53==null||h.spreng53===true)&&
   (q==null||zeit(q.at)&&Array.isArray(q.werte)&&q.werte.length===3*gelenke.length&&
   q.werte.every(x=>Number.isFinite(x)&&Math.abs(x)<3.65))&&

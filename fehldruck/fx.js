@@ -1,6 +1,6 @@
 import {aufwirbeln55} from './druckteile55.js'
-import {brandstoff55,brandzone55,daempfung55} from './brandstoff55.js'
-import {quelle54} from './wundort54.js'
+import {brandstoff55,brandzone55,brandlauf56,daempfung55} from './brandstoff55.js'
+import {stofflauf56,rinnen56} from './fluss56.js'
 import {ablageBild142} from './ablage142.js'
 import {welt142,stellung142} from './anzeige142.js'
 import {anlagenBild142} from './installation142.js'
@@ -598,8 +598,14 @@ export function createFX(scene,flugmodelle){
        o.gore==='reduced'||o.motion||dist(s.p,e)>(o.low?8:17))return
     const p=koerper(e,s.t)
     for(const q of e.blut51.stellen54){
-      const n=quelle54(p,e,q),h=n.y-e.y
-      if(h<.1||s.t>q.bis||s.t<q.ab)continue
+      if(s.t>q.bis||s.t<q.ab)continue
+      const {a,b:n}=stofflauf56(p,e,q,s.t),h=n.y-e.y
+      if(h<.1||!clear(s,{x:e.x,y:n.y,z:e.z},n,.01))continue
+      if(!o.low&&a.y-n.y>.008&&(o.gore==='uncut'||o.gore==='extreme')){
+        const dicke=(q.stark?.017:.009)*Math.sqrt(anteil)
+        line(a,n,dicke,0x690f17,true)
+        put(bits,n.x,n.y,n.z,dicke*1.4,dicke*1.8,dicke*1.4,0x911b20)
+      }
       const dauer=Math.sqrt(h/4.905)
       const t=(s.t-q.ab)%(dauer+(q.stark?.21:.56))
       if(t>=dauer)continue
@@ -613,13 +619,17 @@ export function createFX(scene,flugmodelle){
     if(!e.hp||!e.blut51||e.ko||s.t>e.blut51.bis||(o.gore!=='extreme'&&o.gore!=='uncut')||!farbe51(o)||o.wand52===0||
        dist(s.p,e)>(o.low?8:15)||kontakt53.get(e.id)>s.t)return
     kontakt53.set(e.id,s.t+.42)
-    const p=koerper(e,s.t)
-    for(const seite of ['L','R']){
-      const schulter=p['shoulder'+seite]
-      const dx=schulter.x-p.chest.x,dz=schulter.z-p.chest.z,d=Math.hypot(dx,dz)||1
+    const p=koerper(e,s.t),stellen=e.blut51.stellen54
+    // Die Höhe des Abdrucks folgt der offenen Stelle, auch im Knien.
+    // Alte Spielstände ohne Ortsangabe benutzen weiterhin die Schultern.
+    for(const q of stellen?.length?stellen:[p.shoulderL,p.shoulderR]){
+      if(q.ort&&(q.ab>s.t||q.bis<s.t))continue
+      const punkt=q.ort?stofflauf56(p,e,q,s.t).b:q
+      const dx=punkt.x-p.chest.x,dz=punkt.z-p.chest.z,d=Math.hypot(dx,dz)
+      if(d<.012)continue
       const v={x:dx/d,y:0,z:dz/d}
-      const hit=wall(s,p.chest,v,d+.143)
-      if(!hit.body)continue
+      const hit=wall(s,{x:p.chest.x,y:punkt.y,z:p.chest.z},v,d+.143)
+      if(!hit.body||hit.body.floor||Math.hypot(hit.at.x-punkt.x,hit.at.z-punkt.z)>.144)continue
       const fleck=transfer(s,hit,e.y,.23*Math.sqrt(farbe51(o)),dauer51(o),true,v)
       if(fleck){
         fleck.st=28;fleck.roll=.05;kontakt53.set(e.id,s.t+1.9)
@@ -678,15 +688,48 @@ export function createFX(scene,flugmodelle){
       put(blob,tail.x,tail.y,tail.z,bow?.047:.043,.044,.047,bow?red:rivet?brass:black)
     }
   }
-  function spray(s,e,options){
+  const nachtreffer56=e=>({...e,zone:e.bodyZone==='head'?'head':'torso',lethal:true,heavy:e.abtrennen})
+  function abdruecke56(s,treffer,alter,o,aktuell=s){
+    if(!farbe51(o)||alter>=dauer51(o))return
+    const alt=seed
+    changeInk(o.gore)
+    const optionen=o.mobile?{...o,low:true}:o
+    for(const e of treffer){
+      if(e.type==='nachstoss'&&o.versteckt51?.has(aktuell.enemies[e.target]))continue
+      spray(s,e.type==='nachstoss'?nachtreffer56(e):e,optionen,alter)
+    }
+    seed=alt
+  }
+  function spray(s,e,options,alter=null){
     const extrem=(options.gore==='extreme'||options.gore==='uncut'),farbe=farbe51(options)
     const full=options.gore==='full'||extrem,low=options.low,hit=e.at;
     const head=full&&e.lethal&&e.headBreak,burst=e.pellets>1&&e.distance<=6;
-    const stufe=head?(e.kopfStufe||1):0
+    const stufe=head?(e.kopfStufe||1):0,kopf=head&&e.kopfOrt56||hit
     const weight=clamp(e.weight??(e.heavy?.9:.3))
     const art=auswurf52(e)
     const impact=full?(1+.43*weight+(burst?.28:0)+stufe*.18+(e.explosive?.12:0))*(.62+.38*art):.63
     const v=e.velocity||vec(e.dir),level=s.enemies[e.target]?.y??floorAt(hit.x,hit.z,hit.y,s);
+    const uncut=options.gore==='uncut'
+    function ablegen(){
+      // Die Ausrichtung eines Abdrucks soll bei jedem Sprung gleich
+      // bleiben, unabhängig vom Zufallszustand der fliegenden Partikel.
+      function abdruck(a){
+        if(!a)return
+        const phi=Math.sin(19*a.x+37*a.y+41*a.z)
+        a.roll=phi*(a.wand?.07:P)
+        if(alter!=null){a.age=alter;a.life-=alter}
+      }
+      if(uncut&&!low&&e.type==='nachstoss'&&!e.losesTeil52&&hit.y>=level&&hit.y-level<.6){
+        const unten={x:0,y:-1,z:0}
+        abdruck(transfer(s,wall(s,hit,unten,.62),level,Math.min(.49,impact*.27)*Math.sqrt(farbe),dauer51(options),false,unten))
+      }
+      const reach=art*(head||burst||e.heavy?4.4:2.1)
+      abdruck(transfer(s,wall(s,hit,v,reach),level,impact*(head?.78:.62)*Math.sqrt(farbe)*(extrem?1.24:1),dauer51(options)*(low?.4:extrem?1:.66),head||burst||e.explosive||extrem,v))
+    }
+    if(alter!=null){
+      if(full&&farbe&&art)ablegen()
+      return
+    }
     if(e.visorBroken&&options.physik!=='einfach')for(let j=0;j<(low?1:2);j++)toss('shard',hit,signed()*2,1+random()*2,signed()*2,.091,grey,.58);
     if(e.ko||e.neutral||e.abgefangen||e.thermal)return
     const actor=s.enemies[e.target]
@@ -712,7 +755,7 @@ export function createFX(scene,flugmodelle){
       const n=low?2+2*stufe:5+4*stufe
       for(let j=0;j<n;j++){
         const phi=(j+signed()*.32)*2*P/n,side=2.38*Math.cos(phi),rise=2.38*Math.sin(phi)
-        const chip=toss('chip',hit,(v.x*2.61+v.z*side)*force,(v.y*2.61+rise+.85)*force,
+        const chip=toss('chip',kopf,(v.x*2.61+v.z*side)*force,(v.y*2.61+rise+.85)*force,
           (v.z*2.61-v.x*side)*force,(j%2?.21:.14)*force,j%3?ox:black,.22+random()*.17)
         chip.bloody=true;chip.level=level;chip.print=false
       }
@@ -723,12 +766,11 @@ export function createFX(scene,flugmodelle){
       const n=low?2:3+stufe
       for(let i=0;i<n;i++){
         const a=i*2.4,speed=.45+random()*.96
-        const q=toss('wolke',hit,v.x*speed+Math.cos(a),v.y*speed+Math.sin(a)+.72,
+        const q=toss('wolke',kopf,v.x*speed+Math.cos(a),v.y*speed+Math.sin(a)+.72,
           v.z*speed-Math.cos(a)*.67,.14+stufe*.052,i%2?0x720619:ox,.13+.05*random())
         q.bloody=true;q.level=level;q.print=false
       }
     }
-    const uncut=options.gore==='uncut'
     const lots=Math.round(farbe*(full?.48+.52*art:1)*(uncut&&!low?1.86:extrem?1.48:1)*(full?((6+weight*6+stufe*5+(burst?5:0)+(focusLeft(s)?3:0))*(low?.52:1)):low?1:3));
     const angle=Math.atan2(v.x,-v.z),width=full?(head?.53+.17*stufe:e.explosive?1.23:burst?.71:.39):.28;
     for(let i=0;i<lots;i++){
@@ -751,9 +793,7 @@ export function createFX(scene,flugmodelle){
         q.level=level;q.bloody=q.print=true
       }
     }
-    const reach=art*(head||burst||e.heavy?4.4:2.1)
-    transfer(s,wall(s,hit,v,reach),level,impact*(head?.78:.62)*Math.sqrt(farbe)*(extrem?1.24:1),dauer51(options)*(low?.4:extrem?1:.66),head||burst||e.explosive||extrem,v)
-
+    ablegen()
   }
   function changeInk(gore){
     if(previousGore&&previousGore!==gore){
@@ -1021,7 +1061,7 @@ export function createFX(scene,flugmodelle){
        uebertrag52(s,e,{...options,gore:'extreme',kamera52:0})
       if((options.gore==='extreme'||options.gore==='uncut')&&farbe51(options)&&!options.versteckt51?.has(s.enemies[e.target])){
         if(!e.losesTeil52){
-          spray(s,{...e,zone:e.bodyZone==='head'?'head':'torso',lethal:true,heavy:e.abtrennen},options)
+          spray(s,nachtreffer56(e),options)
           return
         }
         const v=e.velocity
@@ -1595,18 +1635,17 @@ export function createFX(scene,flugmodelle){
       const weit=dist(s.p,e)>(options.low?11:24)
       const phase=(options.motion?6:13)*s.t+e.id*2.4
       const stark=q.stark??(q.id==='flamer'||q.load==='dragon')
-      // Visuell auf den angrenzenden Stoff übergreifen. Die Ausbreitung
-      // erzeugt keine Treffer und wird beim Zurückspulen neu berechnet.
-      const dauer=s.t-(q.since??e.russ?.seit??s.t)
+      // Nur wirklich erfasster Stoff trägt Flammen. Bereits heisse
+      // Nachbarstücke bleiben beim Übergang in die Restglut sichtbar.
       const daempfung=daempfung55(s,e)
-      const breit=stark&&!weit?clamp((dauer-.18-brandstoff55(e,key).russ)*2.3+(!e.hp?.62:0)):0
-      const n=breit?(options.low?2:4):1
+      const n=stark&&!weit?(options.low?2:4):1
       for(let i=0;i<n;i++){
         const zone=brandzone55(e,key,i),stoff=brandstoff55(e,zone)
-        if(e.impact?.missing[zone])continue
+        if(e.impact?.missing?.[zone])continue
+        const stufe=e.russ?.zonen52?.[zone]
+        if(i&&(!stufe||e.burn&&!brandlauf56(e,q,zone,i,s.t)))continue
         const a=pose[zone]||(zone==='abdomen'?point.lerpVectors(pose.hip,pose.chest,.3):pose.chest)
-        const f=i?clamp(breit*1.6-i*.21)*.77:1
-        if(!f)continue
+        const f=i?.24+.19*stufe:1
         const low=pose.low??Number(!e.hp)
         const radius=zone==='chest'||zone==='abdomen'?.204:zone==='head'?.154:.086
         const x=a.x+Math.sin(e.yaw)*radius*(1-low),y=a.y+radius*low*.78
@@ -1769,6 +1808,13 @@ export function createFX(scene,flugmodelle){
       if(a.lauf>0&&!options.low&&(options.gore==='extreme'||options.gore==='uncut')){
         const h=a.lauf*(options.motion?.76:1-Math.exp(-Math.max(0,a.age-.08)*.92))
         if(h>.02)put(spots,a.x,a.y-h*.5,a.z,size*f*.54,h,1,ton,0,a.ry,0,a.roll>0?30:31)
+        if(options.gore==='uncut'&&!options.motion&&!a.tuer&&!a.wagen){
+          rinnen56(a,(x,y,z,laenge,w,u)=>{
+            const d=w*size/a.scale
+            put(bits,x,y-laenge*.5,z,d,laenge,d,ton)
+            if(u<1)put(bits,x,y-laenge,z,d*1.54,d*2,d*1.54,ton)
+          })
+        }
       }
     }
     const geschuetz=turm142(s)
@@ -1860,5 +1906,5 @@ export function createFX(scene,flugmodelle){
     return {particles:live(particles)+live(inkDrops),detonations:wellen.filter(q=>q.korn).length,decals:live(decals),shells:live(casings)+live(magazines),
       maxParticles:particles.length+inkDrops.length,instances:pools.reduce((n,m)=>n+m.count,0)}
   }
-  return {event,update,reset,prepare,statistics,auswurfOffen:()=>wartend};
+  return {event,update,reset,prepare,statistics,abdruecke56,auswurfOffen:()=>wartend};
 }

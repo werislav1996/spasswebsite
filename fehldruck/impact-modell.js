@@ -83,6 +83,23 @@ function clothModel(name,shape,bake){
     }
     shape(g,russ?ink:stitch,hinten?.025:.069,.097,hinten?.078:.006,.035,.113,.027,4,.32,.14,.42)
    }
+   if(name.includes('Stirn')){
+    // Stirn von vorne: ein hoher, nach hinten aufgefächerter Rand.
+    for(let i=-2;i<=2;i++){
+     const h=.138-.016*i*i
+     shape(g,i%2?farbe:dark,.04*i,.061+h*.5,-.073,.044,h,.052,4,-.39,.19*i,-.08*i)
+    }
+   }else if(name.includes('Kinn')){
+    for(const s of [-1,1]){
+     shape(g,farbe,s*.069,.104,.021,.052,.111,.071,4,-.29,-.23*s,s*.51)
+     shape(g,ink,s*.084,.129,-.018,.039,.062,.068,5,-.41,-.25*s,.27*s)
+    }
+   }else if(name.includes('Scheitel')){
+    for(let i=0;i<7;i++){
+     const u=i*.8976
+     shape(g,i%2?dark:farbe,.071*Math.sin(u),.087,.064*Math.cos(u),.056,.071,.044,4,.87,u,.1)
+    }
+   }
    if(schraeg)shape(g,dark,.075,.097,0,.054,.091,.113,4,-.22,.11,-.49)
    if(russ)for(let j=0;j<5;j++){
     const a=1.257*j
@@ -114,9 +131,27 @@ function clothModel(name,shape,bake){
     shape(g,ink,x,y,.003,splitter?.017:.025,splitter?.083:.025,.014,splitter?4:5,.38,.19,-u)
     shape(g,i%2?cloth:stitch,x+.008,y,.014,.009,splitter?.046:.019,.01,4,.72,.31,-u)
    }
+  }else if(name==='Austrittsfalte'||name==='Eintrittskragen'){
+   // Am Eintritt nach innen gezogene Fasern, auf der Gegenseite
+   // aufgefaltete, unterschiedlich lange dreieckige Stoffbahnen.
+   const aus=name==='Austrittsfalte'
+   for(let i=0;i<8;i++){
+    const u=i*Math.PI/4,x=Math.sin(u),y=Math.cos(u),d=aus?.068:.047
+    shape(g,i%2?cloth:dark,d*x,d*y,aus?.034:.009,.036,aus?.093:.046,.019,4,aus?.81:-.53,.12,-u)
+    shape(g,stitch,d*1.22*x,d*1.22*y,aus?.052:.016,.005,.017+.009*(i%3),.005,0,aus?.95:-.51,.2,-u)
+   }
+  }else if(name==='Risssaum'){
+   for(let i=-2;i<=2;i++){
+    const x=.023*i
+    for(const s of [-1,1]){
+     const y=s*(.029-.003*i*i)
+     shape(g,i%2?cloth:dark,x,y,.012,.026,.049,.018,4,.64*s,.23*i,.17*i)
+     shape(g,stitch,x,y*.79,.026,.004,.023+.008*(i%2),.004,0,.81*s,.2,.19*i)
+    }
+   }
   }else if(name==='Gehörschutz'){
    shape(g,ink,0,.014,0,.043,.148,.093,5)
-   shape(g,gray,0,-.045,.017,.052,.063,.102,5,0,.23)
+   shape(g,0x69736f,0,-.045,.017,.052,.063,.102,5,0,.23)
    shape(g,stitch,0,-.079,.044,.013,.109,.012,0,.37)
   }else if(name==='Glasrand'){
    shape(g,ink,0,.008,0,.132,.013,.014,0,0,0,.17)
@@ -355,24 +390,55 @@ function visierschaden53(r,e,t,ruhig){
 function stoffkanten54(r,e,t,o){
  const w=e.impact
  if(!w?.spuren||e.ko||o.low||o.gore!=='extreme'&&o.gore!=='uncut')return
- const naht=[null,null]
+ const uncut=o.gore==='uncut',naht=[null,null],stoff=[null,null]
  for(const q of w.spuren){
-  if(q.zone!=='chest'&&q.zone!=='abdomen'||q.art==='metall'||Math.abs(q.nz)<.45)continue
+  if(q.zeit>t||q.art==='metall'||q.zone==='head')continue
+  if(q.zone!=='chest'&&q.zone!=='abdomen'){
+   if(!uncut||!r.lod||w.missing[q.zone]||endstueck52(q.detail)||q.r<.085&&!(q.stufe52>=2))continue
+   const i=q.zone.endsWith('R')?0:1
+   if(!stoff[i]||stoff[i].r<=q.r)stoff[i]=q
+   continue
+  }
+  if(Math.abs(q.nz)<.45)continue
   const i=q.nz>0?0:1
   if(!naht[i]||naht[i].r<=q.r)naht[i]=q
  }
  for(let i=0;i<2;i++){
   const q=naht[i]
-  const uncut=o.gore==='uncut'
-  const art=uncut&&q?.art==='spreng'?'Splitterfächer':uncut&&q?.art==='garbe'?'Garbensaum':'Naht'
-  if(!q||q.r<.085&&!(q.stufe52>=2)&&art==='Naht'||!i&&e.vest>0)continue
+  if(!q||!i&&e.vest>0)continue
+  const art=uncut?nahtart56(q):'Naht'
+  if(q.r<.085&&!(q.stufe52>=2)&&art==='Naht')continue
   const g=r.extra('Geöffnete Naht '+i,r.body,art)
   const stufe=q.stufe52||1,seit=Math.max(0,t-q.zeit)
   const a=o.motion?0:.25*Math.exp(-3.8*seit)*Math.sin(23*seit)
-  g.position.set(clamp(q.x,-.186,.186),clamp(q.y,.057,.456),i?-.19:.215)
+  g.position.set(clamp(q.x,-.186,.186),clamp(q.y,.057,.456),i?-.229:.224)
   g.rotation.set(a,i?Math.PI:0,.32*q.nx+q.x*4)
   g.scale.setScalar(clamp(q.r*10+.11*(stufe-1),.69,1.55))
  }
+ // Im Nahbereich je eine Kante links und rechts. Beim Wechsel vom
+ // Oberarm zum Unterarm wandert die Naht auf das richtige Gelenk.
+ for(let i=0;i<2;i++){
+  const q=stoff[i]
+  if(!q)continue
+  const j=r.limbs[i],arm=q.zone.startsWith('arm')
+  const node=arm?(q.unten?j.elbow:j.arm):(q.unten?j.knee:j.leg)
+  const g=r.extra('Stoffkante '+i,node,nahtart56(q))
+  if(g.parent!==node)node.add(g)
+  const stretch=node.children.find(c=>c.isMesh)?.scale.y??1
+  const winkel=Math.hypot(q.x,q.z)>.035?Math.atan2(q.x,q.z):Math.atan2(q.nx,q.nz)
+  const radius=arm?(q.unten?.099:.115):(q.unten?.113:.136)
+  g.position.set(radius*Math.sin(winkel),q.y*stretch,radius*Math.cos(winkel))
+  const flattern=o.motion?0:.37*Math.exp(-4*(t-q.zeit))*Math.sin(28*(t-q.zeit))
+  g.rotation.set(flattern,winkel,.37*q.ny,'YXZ')
+  g.scale.setScalar(clamp(q.r*6.7,.52,.85))
+ }
+}
+function nahtart56(q){
+ if(q.art==='spreng')return 'Splitterfächer'
+ if(q.art==='garbe')return 'Garbensaum'
+ if(q.art==='gross')return 'Eintrittskragen'
+ if(q.art==='aus')return 'Austrittsfalte'
+ return q.stufe52>=2?'Risssaum':'Naht'
 }
 // Nur tatsächlich vorhandener Schutz kann brechen. Die Druckmarke bleibt
 // an der beweglichen Kappe, der Maskensaum sitzt dagegen im Gesicht.
@@ -441,14 +507,17 @@ function schaden(r,e,full,uncut){
    const seitlich=k==='schlaefe'||k==='wange'
    const russ=e.russ?.zonen52
    const brand=russ?.head>=2||russ?.chest===3
-   const form=uncut?(seitlich?' Flanke':k==='hinten'?' Nacken':''):''
+   const form=uncut?(seitlich?' Flanke':k==='hinten'?' Nacken':k==='kinn'?' Kinn':k==='stirn'?' Stirn':k==='scheitel'?' Scheitel':''):''
    const typ='Kopfbruch '+(h.bruch53||'punkt')+(seitlich?' seitlich':'')+form+(brand?' versengt':'')+(r.trocken?' trocken':'')
    const bruch=r.extra('Kopfbruch',r.body,typ)
-   bruch.position.set(seitlich?.029*(e.direction||1):0,.601,k==='hinten'?.043:k==='kinn'?-.041:0)
-   // Der Ausriss folgt dem letzten Impuls. Ein schräger Treffer
-   // hinterlässt die höhere Stoffkante auf der Gegenseite.
-   const delta=(e.impactYaw??e.yaw)-e.yaw,winkel=Math.atan2(Math.sin(delta),Math.cos(delta))
-   bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:.08,winkel*.61+(seitlich&&e.direction<0?Math.PI:0),(seitlich?.29*(e.direction||1):0)+.17*Math.sin(winkel))
+   // Auch beim Nachtreffer am Boden gilt die örtliche Richtung des
+   // Einschlags. Die letzte lebende Reaktion wird nicht überschrieben.
+   const ort=h.spuren?.findLast(q=>q.zone==='head'&&q.kopf52===k&&q.art!=='aus')
+   const seite=Math.sign(ort?.x||ort?.nx||e.direction||1)
+   bruch.position.set(seitlich?.029*seite:0,.601,k==='hinten'?.043:k==='kinn'?-.041:0)
+   const delta=(e.impactYaw??e.yaw)-e.yaw
+   const winkel=ort?Math.atan2(ort.nx,Math.abs(ort.nz)):Math.atan2(Math.sin(delta),Math.cos(delta))
+   bruch.rotation.set(k==='kinn'?-.34:k==='hinten'?.39:k==='stirn'?-.18:.08,winkel*.43+(seitlich&&seite<0?Math.PI:0),(seitlich?.29*seite:0)+.17*Math.sin(winkel))
    bruch.scale.set(k==='kinn'?.78:1,(k==='scheitel'?1.32:1)*(stufe===3?.56:1),k==='hinten'?.66:.96)
   }
  }
@@ -479,9 +548,10 @@ function starkVerletzt(e,t){
  const ruhe=h&&(h.zone==='head'||h.detail==='chest'||h.detail==='vest'||h.detail==='back')
  const ausklang=h&&(ruhe||h.aktion==='cover'||h.detail==='abdomen')&&
   t>=h.at&&t<h.at+(ruhe?2.58:.72)&&h.load!=='soft'&&h.material!=='shield'
- const stoss=w&&(w.flinchUntil>t||abfangen(w,t)>0||ausklang)&&
-  !(w.last?.zone==='head'&&w.last.damage<9&&e.kopfBis>=w.last.at)
- return abwehr(e,t)||reflex53(e,t)>0||entlasten52(e,t)>0||w?.folgen55?.some(q=>q.at>t-3)||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
+ const leicht=h?.zone==='head'&&h.damage<9&&e.kopfBis>=h.at
+ const stoss=w&&!leicht&&(w.flinchUntil>t||abfangen(w,t)>0||ausklang)
+ const nachwirkung=w?.folgen55?.some(q=>q.at>t-3&&(!leicht||q.zone!=='head'))
+ return abwehr(e,t)||reflex53(e,t)>0||entlasten52(e,t)>0||nachwirkung||w&&e.blut51?.stellen54?.some(q=>q.ort!=='head'&&q.bis>t)||w&&(brandPanik(e,t)||w.posture!=='stand'||w.pistol||w.drawUntil>t||stoss||
   w.damage?.armL||w.damage?.armR||w.damage?.legL||w.damage?.legR)
 }
 function ausrichten(r,e,p,t,fall){
@@ -511,6 +581,7 @@ function ausrichten(r,e,p,t,fall){
    else if(art==='wange')head.rotation.y+=.38*seite*druck
    else if(art==='schlaefe')head.rotation.z+=.46*seite*druck
    else if(art==='scheitel')head.rotation.x+=.24*druck
+   else if(art==='stirn')head.rotation.x-=.31*druck
    else if(art==='hinten')head.rotation.x+=.34*druck
   }else if(druck&&w.last.detail==='abdomen')head.rotation.x+=.46*druck
   else if(druck&&w.last.detail==='chest')head.rotation.x-=.23*druck

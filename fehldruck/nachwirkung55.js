@@ -1,5 +1,6 @@
 // Pro Körperzone bleibt eine abklingende Reaktion erhalten. Folgekörner
 // verstärken dieselbe Bewegung nur bis zur Sättigung, ohne neue Uhr.
+import {versorgt56} from './haltung56.js'
 import {gueltigesDetail} from './impact-zonen.js'
 const grenze=3
 const einheit=x=>Math.max(0,Math.min(1,x))
@@ -56,7 +57,7 @@ export function ueberlagern55(e,t){
  const last={armL:0,armR:0,legL:0,legR:0}
  for(const h of q){
   const dt=t-h.at
-  if(dt<0||dt>=grenze||e.verbandAt>=h.at&&e.verbandZone===h.zone)continue
+  if(dt<0||dt>=grenze||versorgt56(e,h,t))continue
   const k=h.kraft,seite=h.zone.endsWith('L')?-1:1
   ohren=Math.max(ohren,h.druck*puls(t-(h.druckAt??h.at),.22,1.35))
   if(h.detail==='vest')atem=Math.max(atem,k*puls(dt,.325,1.92))
@@ -105,7 +106,7 @@ export function belastung55(e,t){
  }
  for(const h of w.folgen55){
   const dt=t-h.at
-  if(dt<0||dt>=grenze||e.verbandAt>=h.at&&e.verbandZone===h.zone)continue
+  if(dt<0||dt>=grenze||versorgt56(e,h,t))continue
   const wirkung=h.detail==='shoulder'?.42:h.zone.startsWith('arm')?.27:h.detail==='vest'?.18:h.detail==='abdomen'?.24:.11
   last+=Math.max(h.druck*.71*weich(einheit(1-(t-(h.druckAt??h.at))/grenze)),h.kraft*wirkung*weich(1-dt/grenze))
  }

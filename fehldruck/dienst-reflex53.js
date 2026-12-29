@@ -1,4 +1,5 @@
 import {regulaer,unten,haende} from './impact-pose.js'
+import {releasePair,abbruchBrandhilfe} from './dienst-hilfe.js'
 import {zustand} from './impact.js'
 import {heldDuty,rank} from './dienst.js'
 import {add,clear,sound} from './space.js'
@@ -19,7 +20,7 @@ export function vorbeiflug53(s,start,v,hit,a,active){
   if(e===hit.victim||e.kind!=='guard'||e.hp<=0||e.vorbei53?.at>s.t-2.28||e.hit>s.t-.54)continue
   const x=e.x-start.x,z=e.z-start.z,u=(x*v.x+z*v.z)/xy
   if(u<0||u>=hit.d)continue
-  const h=e.y+1.51-(e.duck||0),dx=u*v.x-x,dz=u*v.z-z,dy=start.y+v.y*u-h
+  const h=e.y+1.51-(e.duck||0)-Math.max(.479*(e.bodengriff||0),e.behandlung!=null?.194:0),dx=u*v.x-x,dz=u*v.z-z,dy=start.y+v.y*u-h
   if(dx*dx+dz*dz+dy*dy>radius*radius||!active(s,e)||!regulaer(s,e)||unten(e)||
     e.burn||e.schlaf||e.resigned||e.shield||e.hazardGoal||e.stun>s.t||e.schreckBis>s.t||
     !clear(s,add(start,v,u),{x:e.x,y:h,z:e.z},.001))continue
@@ -33,11 +34,13 @@ export function ausweichen53(s,e,emit,ruf){
  const q=e.vorbei53,t=s.t
  if(!q||q.aktiv||t<q.at+.052)return
  if(t>q.at+.2||e.stun>t||e.hit>=q.at||e.schreckBis>t||e.burn||e.resigned||e.fetch||
-   e.tactic||e.versorgungSeit!=null||e.hilftBrand!=null||e.hazardGoal||unten(e)||
-   e.assisting!=null||e.rescuedBy!=null||haende(e)<2||!regulaer(s,e)){
+   e.tactic||e.versorgungSeit!=null||e.hazardGoal||unten(e)||
+   e.rescuedBy!=null||haende(e)<2||!regulaer(s,e)){
   delete e.vorbei53
   return
  }
+ if(e.assisting!=null)releasePair(s,e,true)
+ if(e.hilftBrand!=null)abbruchBrandhilfe(s,s.enemies[e.hilftBrand])
  q.aktiv=true
  const veteran=rank(e,s)
  zustand(s,e).clock=t

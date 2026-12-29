@@ -1,5 +1,6 @@
 // Unterbrechbare Aktionen laufen in der vorhandenen KI-Schleife, ausschliesslich in Weltzeit.
-import {koerper,gehfaehig,haende,unten} from './impact-pose.js'
+import {belastung55} from './nachwirkung55.js'
+import {koerper,gehfaehig,haende,unten,regulaer} from './impact-pose.js'
 import {lage,unterbrechen} from './impact.js'
 import {heldDuty} from './dienst.js'
 import {angle,clamp,face,eyes,clear,dist,len,vec,move,stand,smokeFree,sound} from './space.js'
@@ -98,6 +99,33 @@ function ziehen(s,e,w,dt,emit,ausweichen){
   }
  }
 }
+// Bei einer verletzten, noch funktionsfähigen Schusshand bleibt die
+// Kurzwaffe dieselbe. Der Wechsel braucht beide freien Hände. Der erste
+// Treffer mit vollständigem Griffverlust geht weiterhin über reaktion().
+function umgreifen(s,e,w){
+ const t=s.t,h=w.last
+ if(e.umgriff56==null){
+  if(!h||h.zone!==(w.hand<0?'armL':'armR')||t-h.at<.23||t-h.at>1.24||
+     w.damage[h.zone]<41||w.damage[h.zone]-w.damage[w.hand<0?'armR':'armL']<28||
+     !w.pistol&&!['pistol','compact','revolver'].includes(heldDuty(e,s)?.id))return false
+ }
+ if(e.kind!=='guard'||!regulaer(s,e)||e.einsatz||e.ko||e.shield||e.resigned||e.disarmed&&!w.pistol||
+    e.rearm||e.fetch||e.stun>t||e.state==='flee'||e.state==='report'||e.state==='command'||
+    e.tactic||e.assisting!=null||e.hilftBrand!=null||e.versorgungSeit!=null||e.hazardGoal||
+    e.wind||e.aim||e.burstLeft||e.reload>t||w.drawUntil>t||w.posture!=='stand'||haende(e)!==2||
+    e.umgriff56!=null&&(e.hit>e.umgriff56||t>=e.umgriff56+.44)){
+  delete e.umgriff56
+  return false
+ }
+ if(e.umgriff56==null){
+  e.umgriff56=t
+  e.shot=Math.max(e.shot,t+.56)
+ }
+ if(t>=e.umgriff56+.22)w.hand=w.damage.armR>w.damage.armL?-1:1
+ e.walk=0
+ return true
+}
+
 export function verletzt(s,e,dt,emit,fireBack,aufgabe){
  const w=e.impact,{t,p}=s
  if(!w)return false
@@ -107,6 +135,7 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
  }
  if(e.rescuedBy!=null)return false
  if(loeschen(s,e,w,dt,emit))return true
+ if(umgreifen(s,e,w))return true
  if(w.posture==='stand'&&!w.pistol&&haende(e)===2)return false
  e.walk=0
  if(unten(e))w.space=lage(s,e)
@@ -134,7 +163,7 @@ export function verletzt(s,e,dt,emit,fireBack,aufgabe){
   delete w.reloadUntil;e.shot=t+.33
  }
  if(!w.mag&&w.reserve&&haende(e)===2&&w.posture!=='crawl'){
-  w.reloadUntil=e.reload=t+1.73;sound(emit,'enemyReload',e,heldDuty(e,s).id);return true
+  w.reloadUntil=e.reload=t+1.73+.48*belastung55(e,t);sound(emit,'enemyReload',e,heldDuty(e,s).id);return true
  }
  if(!visible||!w.mag){
   e.wind=0;e.aim=null;return true

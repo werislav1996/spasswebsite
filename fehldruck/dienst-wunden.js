@@ -1,3 +1,4 @@
+import {restwunde56} from './haltung56.js'
 import {gueltigeReaktion53} from './reaktion53.js'
 import {gueltigesDetail} from './impact-zonen.js'
 import {zonen} from './impact-pose.js'
@@ -6,8 +7,11 @@ import {zonen} from './impact-pose.js'
 // Einschränkungen einzelner Glieder bleiben unabhängig davon wirksam.
 export function schonung(e,t){
  if(e.hit==null||e.hit<0||e.hit>t||e.hp<=0||e.hp>28||e.kind!=='guard'||
-    e.verbandAt>=e.hit||e.board||e.escaped||e.resigned||e.ko)return 0
- return Math.min(1,(t-e.hit)*6)*Math.max(0,Math.min(1,(e.hit+8-t)/2))
+    e.board||e.escaped||e.resigned||e.ko)return 0
+ const rest=e.verbandAt>=e.hit&&restwunde56(e,t)
+ if(e.verbandAt>=e.hit&&!rest)return 0
+ const beginn=rest?rest.ab:e.hit
+ return Math.min(1,(t-beginn)*6)*Math.max(0,Math.min(1,rest?rest.bis-t:(beginn+8-t)/2))
 }
 
 // Ältere Speicherstände enthalten keine Behandlungszeit. Auch im Konvoi
@@ -55,8 +59,12 @@ export function wundstand(s){
 // nicht zurück. Eine abgeschlossene Versorgung stoppt die Ermüdung, lässt
 // die bleibenden Gelenkschäden aber unabhängig davon bestehen.
 export function beweglichkeit52(e,t){
- if(e.wundSeit52==null||e.hp<=0||e.verbandAt>=e.wundSeit52||e.ko||e.board||e.einsatz||e.resigned)return 1
- const zeit=Math.max(0,Math.min(1,(t-e.wundSeit52-.65)/6))
+ if(e.hp<=0||e.ko||e.board||e.einsatz||e.resigned)return 1
+ // Auch ein unter 5.5 nach der ersten Binde gespeicherter Stand kann
+ // weitere schwere Verletzungen enthalten, deren Uhr noch läuft.
+ const start=e.wundSeit52==null||e.verbandAt>=e.wundSeit52?restwunde56(e,t)?.ab:e.wundSeit52
+ if(start==null)return 1
+ const zeit=Math.max(0,Math.min(1,(t-start-.65)/6))
  const bein=Math.max(e.impact?.damage.legL||0,e.impact?.damage.legR||0)
  const last=(e.hp<=28?.28:.15)+Math.min(1,bein/100)*.14
  return 1-zeit*last

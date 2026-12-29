@@ -128,6 +128,13 @@ const zubehoer={
  tasche:{r:.047,masse:.67,glut:[3.6,4.8]},magazin:{r:.025,masse:.54,glut:[1.2,1.7]},
  platte:{r:.024,masse:.92,glut:[1.8,2.5]},splitter:{r:.015,masse:.41}
 }
+// Der verbleibende glühende Rand wird auch im Film aus der Uhr
+// abgeleitet. Metall verformt sich nicht, verkohltes Tuch schrumpft.
+export function brandrand56(q,t){
+ const dauer=zubehoer[q.art]?.glut?.[1]
+ if(!dauer||!q.verkohlt52||q.art!=='fetzen'&&q.art!=='tasche')return 0
+ return 1-clamp(((q.glutBis52??t)-t)/dauer,0,1)
+}
 // Eine Stofftasche glimmt länger als die Metallteile. Die Zeit ist eine
 // absolute Weltzeit und läuft weder in der Pause noch beim Fotomodus ab.
 export function entzuendeTeil52(s,q,stark=false){

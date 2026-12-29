@@ -1,4 +1,5 @@
-import {abbinden55} from './wundort54.js'
+import {restwunde56} from './haltung56.js'
+import {abbinden55,versorgungsziel55} from './wundort54.js'
 import {gefahr,geschuetzt,gefahrBlick} from './dienst-schutz.js'
 import {einsatzbereit as mobil,haende,regulaer,unten,zonen} from './impact-pose.js'
 import {reserved,detach} from './dienst-wege.js'
@@ -31,10 +32,17 @@ export function notruf52(s,e,text,emit){
 
 // Ein Paar belegt höchstens zwei Plätze. Bei einem Treffer, Absturz oder
 // an einer zu engen Ecke lösen beide ihren Griff noch im selben Schritt.
-export function releasePair(s,e){
+export function releasePair(s,e,beschuss=false){
  const a=e.rescuedBy==null?e:s.enemies[e.rescuedBy]
  if(a.assisting==null)return
  const b=s.enemies[a.assisting]
+ // Bei einem unterbrochenen Griff kann nach einer kurzen Pause ein
+ // anderer Helfer den liegenden Patienten übernehmen. Kein Wiederholen
+ // an blockierten Wegen, nach Zeitablauf oder nach erfolgreicher Bergung.
+ if((beschuss||e.hit===s.t)&&b.impact?.posture==='ground'&&b.hp>0&&s.t-b.hit<7){
+  delete b.aidAt
+  b.bergungAb=s.t+.32
+ }
  delete b.rescuedBy;delete a.assisting;delete a.aidGoal;delete a.aidUntil;delete a.behandlung;delete a.bodengriff
  a.think=b.think=0;a.route=[];b.route=[]
 }
@@ -53,12 +61,24 @@ function verbinden(e,t){
   e.binden55=liste.filter(q=>q.zone!==last?.zone||q.detail!==last.detail).slice(-7)
  }
  e.verbandAt=t
- delete e.wundSeit52;delete e.haltenBis52;delete e.haltenZone52
+ const rest=restwunde56(e,t)
+ if(rest)e.wundSeit52=rest.ab
+ else delete e.wundSeit52
+ delete e.haltenBis52;delete e.haltenZone52
+ if(rest&&haende(e)&&!unten(e)&&!e.shield){
+  e.haltenZone52=versorgungsziel55(e,t).zone
+  e.haltenBis52=Math.min(rest.bis,t+1.35)
+ }
  e.verbandZone=zonen.includes(last?.zone)?last.zone:e.zone==='arm'||e.zone==='shoulder'?'arm'+seite:
   e.zone==='leg'?'leg'+seite:e.zone==='head'?'head':'chest'
  if(last?.detail)e.verbandTeil=last.detail
  else delete e.verbandTeil
- for(const k of ['limpUntil','shoulderUntil','armUntil'])if(e[k]>t)e[k]=t
+ const art=e.verbandZone.slice(0,3)
+ if(art==='leg'&&e.limpUntil>t&&!e.blut51?.stellen54?.some(q=>q.bis>t&&/^(leg|thigh|foot)/.test(q.ort)))e.limpUntil=t
+ if(art==='arm'&&!e.blut51?.stellen54?.some(q=>q.bis>t&&/^(arm|shoulder|hand)/.test(q.ort))){
+  if(e.shoulderUntil>t)e.shoulderUntil=t
+  if(e.armUntil>t)e.armUntil=t
+ }
 }
 // Mehrere offene Wunden erhöhen die Dringlichkeit. Ein Verband versorgt
 // nur eine Stelle. In Sicherheit dürfen die anderen nacheinander folgen.
@@ -86,16 +106,16 @@ function refuge(s,b,quelle,bergen=false){
  return p
 }
 export function startAid(s,b,emit){
- if(s.armory!==5||s.practice&&!s.probe53||s.duel||b.versorgungSeit!=null||b.verbandAt>=b.hit||!patient(b)||
-   b.kind!=='guard'||b.hp<=0||b.hp>28||b.aidAt!=null||b.shield||dist(b,s.p)<4.2)return
+ if(s.armory!==5||s.practice&&!s.probe53||s.duel||b.versorgungSeit!=null||b.verbandAt>=b.hit&&!restwunde56(b,s.t)||!patient(b)||
+   b.kind!=='guard'||b.hp<=0||b.hp>28||b.aidAt!=null||b.bergungAb>s.t||b.shield||dist(b,s.p)<4.2)return
  // Im Nahkampf ist der Weg zum Verwundeten unsicher. Eine Wache bleibt
  // nach Möglichkeit im Feuerschutz, während eine zweite zu ihm läuft.
  let a=null,best=4.75
  for(const q of s.enemies){
   if(q===b||q.group!==b.group||q.hp<49||q.wind||q.hilftBrand!=null||q.versorgungSeit!=null||q.schreckBis>s.t||
-    q.stun>s.t||q.reload>s.t||!frei(s,q)||!mobil(q)||haende(q)<2||emptyHanded(q)||
+    q.stun>s.t||q.reload>s.t||q.vorbei53?.at>s.t-1.04||q.hit>s.t-.82||!frei(s,q)||!mobil(q)||haende(q)<2||emptyHanded(q)||
     rank(q,s)?.leader||!connect(s,q,b))continue
-  const score=dist(q,b)+(q.support?.until>s.t?.5:0)
+  const score=dist(q,b)+(q.support?.until>s.t?.5:0)+(q.panikBis54>s.t?.84:0)+(q.wundSeit52!=null?.49:0)
   if(score<best){best=score;a=q}
  }
  if(!a)return
@@ -131,12 +151,17 @@ export function rescue(s,a,dt,emit,order){
    releasePair(s,a);return false
   }
   if(t-a.behandlung<1.15)return true
-  // Wundversorgung beendet die Schonhaltung, ersetzt aber weder
-  // Lebenspunkte noch verlorene Glieder oder Munition.
   verbinden(b,t)
+  event(emit,a,'bandaged',b)
+  // Jede Binde hat eine eigene unterbrechbare Wickelbewegung. Für eine
+  // vor dem Ende versiegende Stelle den Helfer nicht unnötig festhalten.
+  if(b.blut51?.stellen54?.some(q=>q.bis>t+1.15)){
+   a.behandlung=t;a.aidUntil=t+1.4
+   event(emit,a,'treat',b)
+   return true
+  }
   // Erst den Patienten aufstehen lassen, bevor der Helfer nachrückt.
   a.stun=Math.max(a.stun,t+.74)
-  event(emit,a,'bandaged',b)
   notruf52(s,a,'Er ist in Sicherheit!',emit)
  }else if(d>.88&&(b.wasDragged==null||d>1.09)){
   order(s,a,b,3.28,dt,emit);return true
@@ -167,13 +192,14 @@ export function rescue(s,a,dt,emit,order){
 // Eine verletzte Wache ohne Rückhalt kann die Waffe ablegen. Die erste
 // Torwache, die Führung und alle Einsatzträger bleiben am Posten.
 export function morale(s,e,emit,disarm){
- const salve=mehrfach(e,s.t)&&!(e.verbandAt>=e.hit)
+ const salve=mehrfach(e,s.t)&&(!(e.verbandAt>=e.hit)||!!restwunde56(e,s.t))
  const erschuettert=e.schreckBis>s.t-4||salve
  const allein=erschuettert&&(e.panikBis54>s.t||salve&&e.hp<=36)
  if(s.sw||s.armory!==5||s.practice||!e.id||e.kind!=='guard'||veteran(s,e)||e.resigned||
    e.hp>(allein?36:erschuettert?28:21)||e.hp<=0||e.wind||e.fetch||e.burn||e.versorgungSeit!=null||
    e.assisting!=null||e.rescuedBy!=null||e.hit<0||s.t-e.hit<.66||!e.visible||e.fleeUntil!=null||s.duel)return false
- if(s.enemies.some(q=>q!==e&&q.group===e.group&&bereit(q)&&mobil(q)&&q.stun<=s.t&&!(q.schreckBis>s.t)&&dist(e,q)<8&&connect(s,e,q)))return false
+ if(s.enemies.some(q=>q!==e&&q.group===e.group&&bereit(q)&&mobil(q)&&q.stun<=s.t&&!(q.schreckBis>s.t)&&
+   q.rescuedBy==null&&q.assisting==null&&q.hilftBrand==null&&q.versorgungSeit==null&&dist(e,q)<8&&connect(s,e,q)))return false
  const d=dist(e,s.p)
  if(d>12||!emptyHanded(e)&&d>(erschuettert?8:5.8))return false
  const route=refuge(s,e)
@@ -298,6 +324,8 @@ export function checkRoom(s,e,dt,emit){
 
 function erschrecken(s,q,emit,zeit,zeuge){
  q.schreckBis=s.t+zeit
+ if(zeuge)q.zeuge56={at:s.t,richtung:face(q,zeuge)}
+ else delete q.zeuge56
  q.stun=Math.max(q.stun,s.t+Math.min(zeuge?.16:.34,zeit))
  q.wind=0;q.burstLeft=0;q.aim=null;q.walk=0
  delete q.schreckZiel
@@ -309,7 +337,7 @@ function erschrecken(s,q,emit,zeit,zeuge){
 // Schützen und seine Bewegungen werden dabei nicht weitergegeben.
 export function schreck(s,e,info,options,emit,active){
  delete e.versorgungSeit
- delete e.panik53;delete e.vorbei53
+ delete e.panik53;delete e.vorbei53;delete e.zeuge56;delete e.umgriff56
  if(!e.hp)delete e.nachlauf53
  if(!e.hp||info.thermal||info.brand||info.ko){
   delete e.haltenBis52;delete e.haltenZone52
@@ -367,7 +395,8 @@ export function schreck(s,e,info,options,emit,active){
  const schlimm=info.headBreak||verlust||info.explosive||info.thermal
  for(const q of zeugen){
   if(rank(q,s)?.leader){if(schlimm&&!q.burn)notruf52(s,q,'Bleib unten!',emit);continue}
-  const ruhig=veteran(s,q),zeit=ruhig?.24:(schlimm?1.21:.73)*(halt?.49:zeugen.length>1?.71:1)
+  const ruhig=veteran(s,q),wiederholt=q.panikBis54>s.t&&!halt
+  const zeit=ruhig?.24:Math.min(1.21,(schlimm?1.21:.73)*(halt?.49:zeugen.length>1?.71:1)*(wiederholt?1.45:1))
   erschrecken(s,q,emit,zeit,e)
   if(q.state==='patrol'&&!s.sw){
    q.state='inspect';q.until=s.t+4.5;q.goal=copy(e);q.route=[];q.think=0
@@ -376,7 +405,7 @@ export function schreck(s,e,info,options,emit,active){
    if(q.panikBis54>s.t)q.panikBis54=s.t+6
    else q.panikBis54=s.t+3.5
   }
-  if(zeit>.8&&!s.sw&&mobil(q)){
+  if((zeit>.8||wiederholt&&!ruhig)&&!s.sw&&mobil(q)){
    const ziel=refuge(s,q,e)
    if(ziel){q.schreckZiel=ziel;q.route=[];q.think=0}
   }
@@ -419,7 +448,7 @@ function endeBrandhilfe(a){
 }
 function loescher(s,a,b){
  return a!==b&&a.group===b.group&&a.hp>=39&&dist(a,b)<1.94&&!a.wind&&a.reload<=s.t&&
-  a.stun<=s.t&&!(a.schreckBis>s.t)&&a.versorgungSeit==null&&!a.hazardGoal&&
+  a.stun<=s.t&&!(a.schreckBis>s.t)&&!(a.vorbei53?.at>s.t-.73)&&a.versorgungSeit==null&&!a.hazardGoal&&
   frei(s,a)&&mobil(a)&&haende(a)===2&&!rank(a,s)?.leader&&
   sightFactor(s,a)>.5&&!gefahr(s,a)&&!gefahr(s,b)&&connect(s,a,b)&&gasClear(s,eyes(a),eyes(b))&&
   clear(s,{...a,y:a.y+.6},{...b,y:b.y+.6})
@@ -478,6 +507,10 @@ function brennt(s,e,dt,emit,order){
 }
 
 export function versorgung(s,e,dt,emit,order){
+ if(e.zeuge56&&(e.schreckBis<=s.t||e.burn||e.resigned))delete e.zeuge56
+ if(e.wundSeit52!=null&&e.verbandAt>=e.wundSeit52&&!restwunde56(e,s.t)){
+  delete e.wundSeit52;delete e.haltenBis52;delete e.haltenZone52
+ }
  // Die unerfahrene Wache reagiert erst mit einem Schutzreflex. Die
  // Rückzugsentscheidung kann ein neuer Treffer oder ein Brand abbrechen.
  if(e.panik53){
@@ -502,23 +535,22 @@ export function versorgung(s,e,dt,emit,order){
  }
  if(e.schreckZiel){delete e.schreckZiel;e.think=0;e.route=[]}
  if(e.hp>28||e.hit<0||e.kind!=='guard'||e.rescuedBy!=null||!regulaer(s,e))return false
- if(e.verbandAt>=e.hit){
+ const verbunden=e.verbandAt>=e.hit
+ if(!verbunden&&(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4)){
+  e.hilferuf=s.t
+  notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.impact?.last?.zone?.startsWith('leg')?'Ich kann kaum stehen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')
+ }
+ if(e.impact?.posture==='ground'&&!e.visible&&e.aidAt==null&&(!verbunden||restwunde56(e,s.t))){
+  // Kameraden können noch mit einer anderen Aufgabe beschäftigt sein.
+  // Deshalb erneut prüfen, aber nicht die ganze Gruppe je Bild absuchen.
+  if(!(e.bergungAb>s.t)){startAid(s,e,emit);e.bergungAb=s.t+.32}
+  return false
+ }
+ if(verbunden){
   if(!nachsorge(e,s.t)||s.t-e.verbandAt<1.35){
    delete e.versorgungSeit
    return false
   }
-  return selbsthilfe(s,e,emit)
- }
- if(e.hilferuf==null||e.hilferuf<e.hit&&e.hilferuf<s.t-4){
-  e.hilferuf=s.t
-  notruf52(s,e,unten(e)?'Ich kann nicht mehr laufen!':e.impact?.last?.zone?.startsWith('leg')?'Ich kann kaum stehen!':e.cover?'Ich brauche Deckung!':'Ich brauch Hilfe!',emit);event(emit,e,'help')
- }
- if(e.impact?.posture==='ground'&&!e.visible&&e.aidAt==null){
-  // Kameraden können noch mit einer anderen Aufgabe beschäftigt sein.
-  // Deshalb erneut prüfen, aber nicht die ganze Gruppe je Bild absuchen.
-  if(!(e.bergungAb>s.t)){e.bergungAb=s.t+.32;startAid(s,e,emit)}
-  return false
- }
- if(s.t-e.hit<1.18||e.aidAt>s.t-4.8)return false
+ }else if(s.t-e.hit<1.18||e.aidAt>s.t-4.8)return false
  return selbsthilfe(s,e,emit)
 }

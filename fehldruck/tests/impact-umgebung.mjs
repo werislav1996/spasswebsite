@@ -20,7 +20,8 @@ const teil=(s,id)=>(s.op?allEditions[s.op].breakables:breakables).find(b=>b.dama
 function hochhaus(){
  const s=newGame(false,'tower')
  s.t=s.uiTime=20;s.stage=s.checkpoint=3
- Object.assign(s.flags,{lift:true,riding:true,warnLeft:true,warnRight:true})
+ // Der Kontrollpunkt nach der Aufzugfahrt setzt Ausweis und Originalband voraus.
+ Object.assign(s.flags,{ausweis:true,negativ:true,lift:true,riding:true,warnLeft:true,warnRight:true})
  Object.assign(s,{openAt:18,liftExitAt:18.55})
  Object.assign(s.p,{x:25.1,y:10,z:5.915})
  assert(stand(s,s.p.x,10,s.p.z))
