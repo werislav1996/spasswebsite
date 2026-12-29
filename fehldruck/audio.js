@@ -135,6 +135,15 @@ export function createAudio() {
   let hilferufe=1,sprecher52=null
   let schmerz=1,naechsterAtem=0,gang51=new WeakMap()
   let rufAb=0,letzterRuf=new WeakMap()
+  // Der Film liest pro Bild neue Objekte. Atem, Schritte und Rufpausen
+  // gehören bis zum nächsten Sprung trotzdem derselben Figur.
+  const filmFiguren=new Map()
+  function klangfigur(e){
+    if(!filmOhr)return e
+    const key=e.id+'/'+(e.generation??0)
+    if(!filmFiguren.has(key))filmFiguren.set(key,{})
+    return filmFiguren.get(key)
+  }
   const bewegung=bewegung29bc(),kitBewegung=bewegung29d(),detailBewegung=bewegung32()
   function kontaktmarken(s,g){
     bewegung(s,g,mechanic)
@@ -234,7 +243,7 @@ export function createAudio() {
     live.delete(v)
   }
   function reset(variantenBehalten=false) {
-    gang51=new WeakMap();naechsterAtem=0
+    gang51=new WeakMap();filmFiguren.clear();naechsterAtem=0
     stoff.aus();rufAb=0;zuendungen.length=0;letzterRuf=new WeakMap()
     kontaktmarken(null,null);zuendung=undefined
     for(const v of live)free(v,true)
@@ -482,10 +491,11 @@ export function createAudio() {
       if(!gang&&!e.burn&&!e.blut51&&e.wundSeit52==null)continue
       const d=(listener.x-e.x)**2+(listener.z-e.z)**2+(listener.y-e.y)**2
       if(d>121)continue
-      let w=gang51.get(e)
+      const figurKey=klangfigur(e)
+      let w=gang51.get(figurKey)
       if(!w||s.t-w.t>.5){
         w={x:e.x,z:e.z,t:s.t,schritt:s.t+.18,atmen:s.t+1.4}
-        gang51.set(e,w)
+        gang51.set(figurKey,w)
       }
       w.t=s.t
       const schritt=gang&&s.t>=w.schritt&&Math.hypot(e.x-w.x,e.z-w.z)>.105
@@ -496,7 +506,7 @@ export function createAudio() {
       nah=d;aktion=key;figur=e
     }
     if(!figur)return
-    const a=spatial(figur,5),w=gang51.get(figur)
+    const a=spatial(figur,5),w=gang51.get(klangfigur(figur))
     if(aktion!=='ziehen'&&aktion!=='knie'){
       w.atmen=s.t+(aktion==='flach'?1.56:2.1)+.24*(figur.id%5)
       reaktion(a,{target:figur.id},now,false,aktion)
@@ -509,15 +519,15 @@ export function createAudio() {
     if(!schmerz)return false
     const e=state?.enemies?.[d.target]
     if(!e||e.kind!=='guard'||!e.hp||e.ko||e.board||e.drillAbsent||e.resigned||e.escaped||
-       d.lethal||a.volume<.105||speaking()||when<warningUntil||when<rufAb||when<letzterRuf.get(e))return
+       d.lethal||a.volume<.105||speaking()||when<warningUntil||when<rufAb||when<letzterRuf.get(klangfigur(e)))return
     const rate=[.921,1.031,1.116,.978][e.id%4]
     const neuerAtem=['stoss','flach','keuchen'].includes(art)
     const key=art==='ausatmen'||art==='zittern'?variante54(art):art?variante53(art,neuerAtem?'r53':'r51'):panik?'abwehrRuf':'atemStoss'
     const v=sound(key,'foley',schmerz*a.volume*(panik?.41:neuerAtem||art==='atem'?.17:.29),
       3,when+.065,rate,a.pan,Math.min(a.lp,6700))
     if(v){
-      v.trigger=v.start;v.figur=e
-      rufAb=when+(panik?.64:.33);letzterRuf.set(e,when+1.45)
+      v.trigger=v.start;v.figur=klangfigur(e)
+      rufAb=when+(panik?.64:.33);letzterRuf.set(v.figur,when+1.45)
       return true
     }
   }
@@ -999,7 +1009,7 @@ export function createAudio() {
         const rate=(verletzt?.923:1)*(.977+.015*(figur.id%4))
         // Den allgemeinen Laut dieser Figur ablösen, sobald der konkrete
         // Satz angenommen ist. Andere Stimmen und Kontakte bleiben hörbar.
-        for(const v of live)if(v.figur===figur)free(v,true)
+        for(const v of live)if(v.figur===klangfigur(figur))free(v,true)
         const ab=jetzt+.074+Math.min(.085,a.d/343)
         speech=sound(ruf,'dialog',hilferufe*a.volume*.77,6,ab,rate,a.pan,Math.min(a.lp,verletzt?4100:5800))
         if(speech){

@@ -46,6 +46,11 @@ for(const id of [...modelle,...Object.keys(MODULE)])for(const ladung of loadType
   const bild=band.serie.at(-1)
   assert(bild.text.endsWith(Math.ceil(letztes.enemies[bild.fokus].hp)+' LP'),id+' '+ladung+' '+bild.text)
   assert(band.text.endsWith(Math.ceil(s.enemies[bild.fokus].hp)+' LP'),id+' '+ladung)
+ }else{
+  // Rauch, Kontaktgeräte und ein Schlag ausser Reichweite können ohne
+  // Schaden bleiben. Ein gewerteter Treffer darf nie im Film fehlen.
+  assert.equal(s.stats.hits,0,id+' '+ladung+' ohne Meldung')
+  assert.equal(s.enemies[0].hp,s.enemies[0].startLp54,id+' '+ladung+' verlorene LP')
  }
  erfasst++
 }

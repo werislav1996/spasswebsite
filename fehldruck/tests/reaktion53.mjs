@@ -130,7 +130,8 @@ for(const id of [...alle142,...Object.keys(MODULE)]){
  }
 }
 assert.equal(anzahl,620);assert.equal(familien.size,12)
-assert(bahnen.size>=15&&toene.size>=15)
+// Eine Rückkehr zur reinen Klassenabstimmung muss trotz gültiger IDs auffallen.
+assert(bahnen.size>=500&&toene.size>=400)
 console.log(alle142.length,'Modelle,',anzahl,'Ladungen,',bahnen.size,'Kurven und',toene.size,'Klangabstimmungen.')
 const clips=new Map(),proben=new Set()
 bank53({createBuffer(n,length,hz){

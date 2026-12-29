@@ -102,7 +102,11 @@ def probe(page):
    await stops[i]
    s.t=8+n/20
    // Gleiche Quelle, andere Blickrichtung, Spieler unverändert.
-   const kamera=n===322||n===340?{x:17,y:1.56,z:62,winkel:n===322?0:Math.PI}:null
+   const kamera=n>=303&&n<=340?{x:17,y:1.56,z:62,winkel:n<340?0:Math.PI}:null
+   // Genau wie im Film hat der verwundete Wachmann in jedem Bild ein
+   // neues Datenobjekt. Sein Atemrhythmus muss dabei erhalten bleiben.
+   if(kamera)s.enemies[2]={...s.enemies[2],...rechts,kind:'guard',hp:10,ko:false,drillAbsent:false,wundSeit52:23}
+   else if(n===341)delete s.enemies[2].wundSeit52
    a.update(s,.05,kamera)
    plan.get(n)?.()
    await OfflineAudioContext.prototype.resume.call(ctx)
@@ -124,6 +128,7 @@ def probe(page):
  const energie=(spur,t,fenster=.29)=>spur.subarray(t*hz,(t+fenster)*hz).reduce((a,v)=>a+v*v,0)
  ok(energie(L,16.1)>energie(R,16.1)&&energie(R,17)>energie(L,17),'Räumlicher Ton der Filmkamera')
  ok(starts.filter(k=>k.startsWith('ruf54')).length===6,'Verletzungsrufe')
+ ok(starts.filter(k=>k.startsWith('r54zittern')).length===1,'Atemrhythmus im Film')
  for(const k of ['visier','naht','schale','gurt','flackern','glimmen'])ok(starts.includes('r54'+k+'0'),k)
  ok(energie(L,.18)>energie(R,.18)&&energie(L,3.35)<energie(R,3.35),'Panorama')
  // Der letzte Ruf beginnt mit einem leisen „Ich“. Bis in den betonten Vokal

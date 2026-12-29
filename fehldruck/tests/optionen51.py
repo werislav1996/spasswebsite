@@ -49,6 +49,8 @@ def pruefen(chrome, url, touch, folder):
         assert page.input_value('#'+name) == value
     assert page.is_checked('#blutverlust')
     assert 'Spurdauer 55 s' in page.inner_text('#prefs')
+    assert 'Tropfen an Verletzungen 42 %' in page.inner_text('#prefs')
+    assert 'Nachfedern beim Aufprall 71 %' in page.inner_text('#prefs')
     page.fill('#spurdauer', '2')
     assert 'Spurdauer 105 s' in page.inner_text('#prefs')
     page.fill('#spurdauer', '3')

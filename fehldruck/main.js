@@ -106,7 +106,7 @@ function preferences(audio,qualityChanged){
    el.value=Number.isFinite(data[key])?data[key]:v
   }else{el.type='checkbox';el.checked=typeof data[key]==='boolean'?data[key]:v}
   function read(){if(key==='fov')row.firstChild.textContent='Sichtfeld '+el.value+'°'
-   if(['schmerz','blutmenge','kamera52','ausruestung52','wand52','rufe52'].includes(key))row.firstChild.textContent=captions[key]+' '+Math.round(el.value*100)+' %'
+   if(['schmerz','tropfen54','nachfedern54','blutmenge','kamera52','ausruestung52','wand52','rufe52'].includes(key))row.firstChild.textContent=captions[key]+' '+Math.round(el.value*100)+' %'
    if(key==='spurdauer')row.firstChild.textContent=captions[key]+' '+dauer51({spurdauer:+el.value})+' s'
    options[key]=typeof v==='string'?el.value:typeof v==='number'?+el.value:el.checked}
   read()

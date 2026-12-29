@@ -1,6 +1,6 @@
 # FEHLDRUCK · Treffer, Verletzungen und Zerstörung
 
-**[5.3 · Trefferlabor](UPDATE-5.3.md)** beschreibt den aktuellen Stand für 142 Grundmodelle und vier Unterläufe. Zum Vergleich sind die Stände [5.2 · Treffer, Feuer und Stürze](UPDATE-5.2.md) und [5.1 · Treffer und Rettung](UPDATE-5.1.md) dokumentiert. Die Fassung 5.1 umfasst 138 Modelle. Sie ergänzt die sieben Schadenszonen um 15 genauere Kontaktstellen, die Bergung am Boden und eine eigene Mischung für Schmerzlaute. Die nachfolgenden Messwerte und Aufnahmen dokumentieren frühere Entwicklungsstände.
+**[5.4 · Trefferfolgen und Waffenvergleich](UPDATE-5.4.md)** beschreibt den aktuellen Stand für 142 Grundmodelle und vier Unterläufe. Das [Trefferlabor 5.3](UPDATE-5.3.md) dokumentiert die erste Fassung. Zum Vergleich sind die Stände [5.2 · Treffer, Feuer und Stürze](UPDATE-5.2.md) und [5.1 · Treffer und Rettung](UPDATE-5.1.md) dokumentiert. Die Fassung 5.1 umfasst 138 Modelle. Sie ergänzt die sieben Schadenszonen um 15 genauere Kontaktstellen, die Bergung am Boden und eine eigene Mischung für Schmerzlaute. Die nachfolgenden Messwerte und Aufnahmen dokumentieren frühere Entwicklungsstände.
 
 [Waffen-Update 3.0](WAFFEN-UPDATE-3.0.md) ergänzt 67 Trefferprofile. Die aktuelle Abstimmung für alle 87 Grundmodelle mit direkter Schussbahn steht in [impact-profile.js](impact-profile.js).
 
