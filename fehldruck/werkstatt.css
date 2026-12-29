@@ -255,3 +255,25 @@
  #bench .benchSearch [role=group]{grid-template-columns:repeat(3,1fr)}
  #bench .benchForm>label:first-child{grid-template-columns:minmax(0,1fr);gap:4px}
 }
+
+/* Aufbauten und Vorlagen bleiben getrennt. Beim Wechsel des Entwurfs
+   steht die Modellauswahl auf dem Telefon direkt neben der Vorschau. */
+#benchKit{display:grid;gap:6px;border-bottom:1px solid #30433d66;padding-bottom:9px}
+#benchKit [role=group]{display:grid;grid-template-columns:1fr 1.32fr 1fr;gap:4px}
+#bench #benchKit button{border:1px solid #30433d80;background:#fffcf1;color:var(--ink);padding:7px 2px;font-size:clamp(16px,4vw,18px)}
+#bench #benchKit button[data-kit][aria-pressed=true]{background:#173a34;box-shadow:inset 0 -3px var(--mint);color:var(--mint)}
+#bench #benchKit button:enabled:is(:hover,:focus-visible){background:var(--red);color:white}
+#bench #benchKitInfo{font-size:13px;line-height:1.35}
+#benchClips [data-clip=install]{grid-column:span 2}
+#benchClips [data-clip=under]{grid-column:span 2}
+#benchClips [data-clip=install]:has(+[hidden]),#benchClips [data-clip=install][hidden]+[data-clip=under]{grid-column:1/-1}
+#bench .benchSearch button[data-katalog="29d"]{border-color:#146049}
+@media(max-width:1050px){
+ #bench .benchSearch [role=group]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:100%}
+ #bench .benchSearch label{min-width:0;flex-basis:auto}
+ #benchCount{order:2}
+}
+@media(max-width:660px){
+ #benchVorschlag:has(#benchKit:not([hidden])) .musterwahl{grid-row:auto}
+ #benchVorschlag.aktiv:has(#benchKit:not([hidden])) .musterwahl{grid-row:2}
+}

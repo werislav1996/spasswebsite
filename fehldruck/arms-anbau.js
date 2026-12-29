@@ -10,7 +10,8 @@ import {griffreihe,vordergriff} from './arms-griffe.js';
 import {tank} from './arms-posten.js';
 import {reserveOf} from './munition.js';
 import {baueUnterlauf} from './arms-unterlauf.js';
-import {modulForm} from './arms-punkte.js';
+import {ids29d,kitStufe} from './werkstatt-29d.js';
+import {modulForm,kitSitz} from './arms-punkte.js';
 import {trommel} from './arms-trommel.js';
 import {drum} from './arms-arsenal.js';
 import {istTrommel,groups,capacity} from './ausruestung.js';
@@ -79,16 +80,26 @@ const schiene={thompson:[-19,-261],sg553:[-25,-259],m14ebr:[-31,-301],g28:[-30,-
 const unterkante={sg553:{steg:-40,sport:-46,rippen:-36},thompson:{holz:-38}};
 const ende={fern:296,m82:299,rifle:257,sechser:260,gl:260,rocket:198,bow:245};
 function stuetze(a,k){
- const {id,body}=a,[y,z]=schiene[id]||[-36,-322];
+ const {id,body}=a,[y,z]=schiene[id]||kitSitz[id]||[-36,-322];
  if(k==='reel'||k==='guard')return sonderGriff(a,k,y,z);
  if(Object.hasOwn(modulForm,k))return baueUnterlauf(a,k);
- if(['bridge','vertical','kurz','fold','angled','schraeg','loop','carrier'].includes(k))return vordergriff(a,k,y,z);
+ if(['bridge','vertical','kurz','fold','angled','schraeg','loop','carrier'].includes(k)){
+  const griff=vordergriff(a,k,y,z);
+  // Der Griff sitzt auf der bewegten Schale. Pumpbewegung und Kippachse
+  // bleiben so in der Aufnahme, im Spiel und beim Laden deckungsgleich.
+  const basis=kitSitz[id]&&(a.pump||a.neu?.pumpe||a.break);
+  if(basis){
+   basis.add(griff);
+   griff.position.sub(basis.position);
+  }
+  return griff;
+ }
  if(k==='bipod'){
   const pos=teil(body,'Zweibein');
   if(a.bipod){for(const foot of a.bipod)pos.add(foot);return pos;}
   a.bipod=[];
   for(const i of seiten){
-   const f=teil(pos,'Stützfuss',26*i,-17,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
+   const f=teil(pos,'Stützfuss',26*i,-17,a.neu?.hundert?a.off[2]-47:a.neu?({s18:-559,svd:-443,m14ebr:-419,g28:-443,sg550sn:-476,stgw57:-505,pkm:-459,k31:-465}[id]):id==='rifle'?-379:id==='fern'?-467:-412);
    rod(f,coal,[0,0,0],[6*i,0,-159],8);rod(f,steel,[6*i,0,-120],[8*i,0,-221],5);
    box(f,coal,8*i,0,-220,23,16,24);screw(f,8*i,0,-3,7);a.bipod.push(f);
   }
@@ -179,7 +190,9 @@ function ausbau(a,k){
  return p;
 }
 export function beschlaege(a,witness){
- const {id,body}=a,choices=groups({id},id==='rifle'?'prisma':null);
+ const {id,body}=a;
+ // Alle freischaltbaren Teile nur einmal pro Modell und Hand bauen.
+ const choices=groups(ids29d.includes(id)?{id,gehaeuse:'kittaktik'}:{id},id==='rifle'?'prisma':null);
  const liste=key=>choices.find(g=>g.key===key)?.options.map(o=>o.value)||[];
  magazine(a,witness,liste('magazine'));
  anlegen(a);markanteTeile(a);
@@ -207,8 +220,11 @@ export function ausstatten(a,g,w){
  for(const k in a.supports){
   const teil=a.supports[k];
   teil.visible=support===k&&(!g.akimbo||k==='fold');
-  if(unterkante[id]&&teil.userData.vordergriff)
-   teil.position.y=teil.userData.sitz[1]=unterkante[id][g.vorderschaft]??schiene[id][0];
+  if(unterkante[id]&&teil.userData.vordergriff){
+   const kit=kitStufe(g)&&kitSitz[id];
+   teil.position.y=teil.userData.sitz[1]=kit?kit[0]:unterkante[id][g.vorderschaft]??schiene[id][0];
+   if(kitSitz[id])teil.position.z=teil.userData.sitz[2]=(kit||schiene[id])[1];
+  }
  }
  for(const k in a.extras)a.extras[k].visible=extra===k;
  if(id==='famas')a.supports.bipod.visible=true;

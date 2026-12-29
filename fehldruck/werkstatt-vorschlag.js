@@ -1,3 +1,4 @@
+import {kits29d} from './werkstatt-29d.js'
 // Jede Auswahl beginnt mit der Serienausstattung des jeweiligen Modells.
 // Sie ist kein weiterer Inventargegenstand und setzt keine Freischaltung voraus.
 import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
@@ -155,10 +156,15 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
 
 // Das Profil startet stets auf der Grundwaffe. Die Munitionswahl bleibt
 // erhalten, sofern sie zur Grundwaffe gehört. Ein Sonderumbau wird nie freigeschaltet.
+export function vorlage(id,art){
+ if(art==='serie')return {name:'Original',text:'Unverändertes Serienmodell. Dein gespeicherter Umbau bleibt bis zur Übernahme erhalten.',teile:{}}
+ if(art==='kitmodern'||art==='kittaktik')return kits29d[id]?.[art]
+ const liste=art==='frei'?freieUmbauten:art?modernisiert:vorschlaege
+ return Object.hasOwn(liste,id)?liste[id]:null
+}
 export function entwurf(id,profil,modern=false){
- const liste=modern==='frei'?freieUmbauten:modern?modernisiert:vorschlaege
- const vorschlag=liste[id]
- if(!Object.hasOwn(liste,id))throw new RangeError('Unbekanntes Modell')
+ const vorschlag=vorlage(id,modern)
+ if(!vorschlag||!Object.hasOwn(vorschlaege,id))throw new RangeError('Unbekanntes Modell oder Kit')
  const c={...config({id}),...vorschlag.teile}
  if(!validConfig({id},null,c))throw Error('Unpassender Vorschlag für '+id)
  const wahl={variant:'',config:c}

@@ -1,3 +1,4 @@
+import {kitStufe} from './werkstatt-29d.js'
 import {wechselMarken} from './arms-zeit.js'
 import {menge,behalten} from './arms-ladung.js'
 import {capacity} from './ausruestung.js'
@@ -50,7 +51,7 @@ export function wechsel100(a,g,r,p,zeigen){
  const schwer=gurt||teller||g.magazine==='drum'||g.magazine==='twin'||art==='curved'
  // Die breite Trommel der Thompson bleibt mit der Hand hinter dem
  // Vordergriff. Das gerade Magazin kann dicht am Gehäuse vorbeigleiten.
- const vorgriff=id==='thompson'&&g.support==='vertical'&&g.magazine==='drum'&&ist29a(g.gehaeuse)
+ const vorgriff=id==='thompson'&&g.magazine==='drum'&&(g.support==='vertical'&&ist29a(g.gehaeuse)||kitStufe(g)&&g.support!=='none')
  // Erst in Schachtrichtung lösen. Die Hand schwenkt erst nach dem
  // Freikommen seitlich aus und richtet den Ersatz vor dem Sitz gerade aus.
  const bewegen=(q,weg,tasche)=>{
@@ -215,7 +216,7 @@ function repetieren(a,g,v,art){
   if(r)slide.position.z=78*hub(p,.03,.18,.74,.82)
   else if(g.mag)slide.position.z=Math.max(slide.position.z,43*test)
   const flug=age-.062
-  f.clip.visible=!!v.mostRecent?.last&&flug>=0&&flug<.7
+  f.clip.visible=!!v.mostRecent?.last&&!v.mostRecent.under&&flug>=0&&flug<.7
   f.clip.position.set(-96*flug,41+1240*flug-1950*flug*flug,-126+203*flug)
   f.clip.rotation.set(flug*9,flug*11,flug*7)
  }else if(art!=='cylinder'){

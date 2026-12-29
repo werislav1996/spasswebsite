@@ -1,3 +1,4 @@
+import {ids29d,kitStufe,kitTeile,traeger29d} from './werkstatt-29d.js'
 import {magazine26} from './werkstatt-26.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
@@ -17,7 +18,8 @@ const lang=['carbine','sg550','akm','lmg','lever','scar','aug','famas','g36c','m
 const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
-export const canLaser=id=>arsenal63[id]?arsenal63[id].laser:paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','double','rotation','nail','spas','aa12'].includes(id)
+const serienLaser=id=>arsenal63[id]?arsenal63[id].laser:paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','double','rotation','nail','spas','aa12'].includes(id)
+export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&ids29d.includes(id)
 export const muendungsText=(id,variant)=>({
  suppressor:'Schalldämpfer integriert',compensator:'Kompensator integriert',brake:'Mündungsbremse integriert'
 })[festeMündung(id,variant)]??''
@@ -116,10 +118,11 @@ function serienGriffe(id){
  if(arsenal63[id])return ['factory',...arsenal63[id].griff,...struktur]
  return [...new Set(['factory','rush','weight',...(paar.includes(id)||id==='taser'?['rubber']:[]),...(griffExtras[id]??[]),...struktur])]
 }
-export const traeger=id=>['sg550','carbine','akm','scar','g36c','sg553'].includes(id)
+const serienTraeger=id=>['sg550','carbine','akm','scar','g36c','sg553'].includes(id)
+export const traeger=id=>serienTraeger(id)||traeger29d(id)
 function serienStuetzen(id){
  if(arsenal63[id])return arsenal63[id].stuetze
- if(traeger(id))return ['none','vertical','angled','schraeg','kurz',...id==='scar'?['bipod']:[],'werfer','repetier','automatik','flamme']
+ if(serienTraeger(id))return ['none','vertical','angled','schraeg','kurz',...id==='scar'?['bipod']:[],'werfer','repetier','automatik','flamme']
  if(['mp','mp5','uzi','rotation'].includes(id))return ['none','vertical','angled',...id==='uzi'?[]:['schraeg'],'kurz']
  if(['rifle','m82','fern','vss'].includes(id))return ['none','bipod']
  if(['rivet','lmg','m60'].includes(id))return ['none','vertical','bipod']
@@ -137,46 +140,51 @@ function serienStuetzen(id){
 // Die Serienauswahl bleibt vorne, auch bei Modellen mit integrierter Optik.
 // Vorab pro Modell zusammenstellen, damit die Prüfung jedes Spielstands
 // und jeder Änderung dieselben Aufnahmen verwendet wie die 3D-Werkstatt.
-function erweitere(serie,teile){
+function erweitere(fach,serie,teile){
  const liste=Object.fromEntries(modelle.map(id=>[id,[...serie(id)]]))
  for(const [teil,ids] of Object.entries(teile))
   for(const id of ids.split(' '))liste[id].push(teil)
- return id=>liste[id]??serie(id)
+ // Vorausberechnen, damit die Validierung auch bei vielen Waffen im Feld
+ // dieselben Listen wie die Materialausgabe ohne weitere Kopien benutzt.
+ const auswahl=[liste,...[1,2].map(stufe=>Object.fromEntries(ids29d.map(id=>[id,kitTeile(id,fach,liste[id],stufe)])))]
+ return (id,gehaeuse)=>auswahl[kitStufe({gehaeuse})][id]??liste[id]??serie(id)
 }
-const optics=erweitere(serienOptiken,{
+const optics=erweitere('optic',serienOptiken,{
  panorama:'pistol compact eagle revolver g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lever lmg scar aug famas g36c m60 pump double rotation spas aa12 nail rivet harpoon fmg9 m14ebr g28 sks stgw57 mp9 ksg g11 sw500 pkm c96 benelli shockwave six12 fal g3 sg553 mag58',
  variable:'carbine sg550 akm lever lmg scar aug famas g36c m60 rifle fern m82 vss svd m14ebr g28 sg550sn sks k31 stgw57 pkm fal g3 sg553 m95 wa2000 mag58 mosin',
  thermal:'rifle vss svd m14ebr sg550sn scar sg550 carbine sg553'
 })
-const grips=erweitere(serienGriffe,{
+const grips=erweitere('grip',serienGriffe,{
  // Geschlossene Schalen um das Magazin, offene Streben nur bei freiem Griff.
  funnel:'pistol compact eagle g18 b93 uzi mp7 fmg9 mp9 shield m1911 m92',
  steep:'pistol compact eagle g18 b93 mp mp5 uzi p90 vector mp7 bizon carbine sg550 akm lmg scar aug famas g36c m60 mg42 pump rotation spas aa12 nail rivet harpoon shield xm25 fmg9 mp9 ksg g11 pkm benelli six12 fal g3 sg553',
  skeleton:'revolver mp mp5 vector bizon carbine sg550 akm lmg scar g36c m60 mg42 rifle fern m82 bow vss pump spas aa12 rotation nail rivet harpoon s18 svd m14ebr g28 sg550sn stgw57 sw500 pkm c96',
  target:'revolver p90 lever aug famas double rifle fern m82 bow vss s18 svd m14ebr g28 sg550sn sks k31 stgw57 ksg g11 sw500 c96 xm25 p08 m1911 m92 rhino p210 wa2000 m95'
 })
-export const supports=erweitere(serienStuetzen,{
+export const supports=erweitere('support',serienStuetzen,{
  bridge:'mp mp5 vector carbine sg550 akm lmg scar g36c m60 rotation aa12 rivet m14ebr g28 sg553'
 })
+const schulterteile=erweitere('schaft',id=>schaefte[id],{})
 function extras(id,variant){
  if(variant==='prisma')return ['none','fine']
  return ['none',...(extras47[id]??[])]
 }
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 export function sperrgrund(id,c){
+ if(kitStufe(c)&&c.akimbo&&c.support!=='none')return 'Stützgriffe sind für die Einzelwaffe vorgesehen.'
  if(arsenal63[id]){
   if(c.akimbo&&!canPair(id))return 'Diese Waffe ist nur einzeln verfügbar.'
-  if(c.laser!=='none'&&!canLaser(id))return 'Keine Schiene für Licht oder Laser an diesem Modell.'
-  if(!supports(id).includes(c.support))return 'Die Stütze passt nicht an diese Front.'
+  if(c.laser!=='none'&&!canLaser(id,c.gehaeuse))return 'Keine Schiene für Licht oder Laser an diesem Modell.'
+  if(!supports(id,c.gehaeuse).includes(c.support))return 'Die Stütze passt nicht an diese Front.'
   if(!muendungen(id).includes(c.muzzle))return 'Diese Mündung passt nicht zum Lauf.'
-  if(!schaefte[id].includes(c.schaft))return 'Dieser Schaft passt nicht zur Aufnahme.'
+  if(!schulterteile(id,c.gehaeuse).includes(c.schaft))return 'Dieser Schaft passt nicht zur Aufnahme.'
   if(!laeufe(id).includes(c.barrel))return 'Diese Lauflänge ist nicht verfügbar.'
   if(!schlitten(id).includes(c.slide))return 'Dieser Schlitten passt nicht zum Modell.'
   if(!Object.hasOwn(magazin[id],c.magazine))return 'Das Magazin passt nicht zur Zuführung.'
-  if(!grips(id).includes(c.grip))return 'Der Griff passt nicht zum Rahmen.'
+  if(!grips(id,c.gehaeuse).includes(c.grip))return 'Der Griff passt nicht zum Rahmen.'
   if(!extras(id).includes(c.extra))return 'Dieser Ausbau ist nicht vorgesehen.'
   if(c.zoom&&c.optic!=='scope'&&!zusatzZoom(c.optic))return 'Das Visier hat keine zweite Zoomstufe.'
-  if(!optics(id).includes(c.optic))return 'Dieses Visier passt nicht auf die Aufnahme.'
+  if(!optics(id,c.gehaeuse).includes(c.optic))return 'Dieses Visier passt nicht auf die Aufnahme.'
  }
  if(c.slide==='extended'&&c.barrel!=='long')return 'Extended braucht den verlängerten Lauf. Erst den Lauf verlängern oder einen anderen Schlitten wählen.'
  if(c.support!=='flamme')return ''
@@ -202,6 +210,19 @@ export function config(g,variant=g.variant??null){
 }
 export function waehleTeil(g,key,value,variant=g.variant??null){
  const c={...config(g,variant),[key]:value}
+ // Beim Abrüsten nur kitgebundene Teile lösen. planGun bucht die
+ // verbliebene Modulladung regulär zurück in den gemeinsamen Vorrat.
+ if(key==='gehaeuse'&&kitStufe(g)>kitStufe(c)){
+  const basis=config({id:g.id},variant)
+  for(const [feld,werte] of Object.entries({optic:optics,support:supports,grip:grips,schaft:schulterteile})){
+   if(werte(g.id,value).includes(c[feld]))continue
+   c[feld]=basis[feld]
+   if(feld==='optic')c.zoom=0
+   if(feld==='schaft')c.geklappt=false
+  }
+  if(!canLaser(g.id,value))c.laser='none'
+ }
+ if(key==='akimbo'&&value&&kitStufe(c))c.support='none'
  if(key==='schaft'&&!klappbar(value))c.geklappt=false
  if(key==='optic'&&!fern.includes(g.id)&&!hatZoom({id:g.id,optic:value}))c.zoom=0
  return c
@@ -212,15 +233,15 @@ export function validConfig(g,variant,c){
  if(!g||!modelle.includes(g.id)||!genau(c,keys)||
     (variant!=null&&(typeof variant!=='string'||!Object.hasOwn(varianten,variant)||varianten[variant]!==g.id)))return false
  return passtVorne(g.id,c.vorderschaft)&&(c.gehaeuse==='none'||typeof c.gehaeuse==='string'&&Object.hasOwn(gehaeuse[g.id]??{},c.gehaeuse))&&
-  optics(g.id).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
-  (c.laser==='none'||canLaser(g.id)&&(mitLaser(c.laser)||mitLicht(c.laser)))&&
+  optics(g.id,c.gehaeuse).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
+  (c.laser==='none'||canLaser(g.id,c.gehaeuse)&&(mitLaser(c.laser)||mitLicht(c.laser)))&&
   laeufe(g.id,variant).includes(c.barrel)&&muendungen(g.id,variant).includes(c.muzzle)&&schlitten(g.id).includes(c.slide)&&
   (c.carrier==='factory'||g.id==='shield'&&c.carrier==='strap')&&
   (c.zoom===0||c.zoom===1&&(fern.includes(g.id)||zusatzZoom(c.optic)||arsenal63[g.id]&&c.optic==='scope'))&&
   (c.akimbo===false||c.akimbo===true&&canPair(g.id))&&
   typeof c.magazine==='string'&&Object.hasOwn(magazin[g.id],c.magazine)&&
-  schaefte[g.id].includes(c.schaft)&&(c.geklappt===false||c.geklappt===true&&klappbar(c.schaft))&&
-  grips(g.id).includes(c.grip)&&supports(g.id).includes(c.support)&&extras(g.id,variant).includes(c.extra)&&!sperrgrund(g.id,c)
+  schulterteile(g.id,c.gehaeuse).includes(c.schaft)&&(c.geklappt===false||c.geklappt===true&&klappbar(c.schaft))&&
+  grips(g.id,c.gehaeuse).includes(c.grip)&&supports(g.id,c.gehaeuse).includes(c.support)&&extras(g.id,variant).includes(c.extra)&&!sperrgrund(g.id,c)
 }
 // Nur die alte Zehn-Felder-Form übernehmen. Kein nachträgliches Freischalten
 // von Neuzugängen via Herabstufen eines Profils oder Kontrollpunkts.
@@ -374,7 +395,7 @@ const schlittenText={
  extended:['Extended','Nur mit verlängertem Lauf. Mehr Reichweite und Rückstoss.']
 }
 export function groups(g,variant=g.variant??null){
- const id=g.id,list=[],sights=optics(id),modes=fireModes(id)
+ const id=g.id,list=[],sights=optics(id,g.gehaeuse),modes=fireModes(id)
  const add=(key,label,options)=>list.push({key,label,options})
  const beschlag=(feld,titel,werte,texte)=>{
   if(werte.length>1)add(feld,titel,werte.map(k=>o(k,...texte[k])))
@@ -398,7 +419,7 @@ export function groups(g,variant=g.variant??null){
  beschlag('barrel','Lauf',laeufe(id,variant),laufText)
  beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
  beschlag('slide','Schlitten',schlitten(id),schlittenText)
- if(canLaser(id))add('laser','Licht & Laser',[
+ if(canLaser(id,g.gehaeuse))add('laser','Licht & Laser',[
   o('none','Ohne Modul','Freie Schiene.'),
   o('on','Laser','Roter Zielpunkt. Weniger Streuung aus der Hüfte.'),
   o('light',id==='hs10'?'Integrierte Leuchte':'Taschenlampe','Beleuchtet die Blickrichtung. Erlischt beim Nachladen und Prüfen.'),
@@ -432,7 +453,7 @@ export function groups(g,variant=g.variant??null){
   }))
  }
  const schlag=id==='bar'
- const schulter=schaefte[id]
+ const schulter=schulterteile(id,g.gehaeuse)
  if(id==='shield')add('carrier','Träger',[
   o('factory','Unterarmstütze','Serienhalterung am Schild.'),
   o('strap',...schaftText.strap)])
@@ -447,7 +468,7 @@ export function groups(g,variant=g.variant??null){
   add('geklappt','Schaftstellung',[o(false,schub?'Ausgezogen':'Ausgeklappt','Volle Schulterauflage.'),
    o(true,schub?'Eingeschoben':'Eingeklappt','Die Stütze bleibt montiert.')])
  }
- beschlag('grip','Hauptgriff',grips(id),{
+ beschlag('grip','Hauptgriff',grips(id,g.gehaeuse),{
   ...griffText,
   struktur:[belag(id)?.name,'Modelltypischer Belag. Die Spielwerte bleiben unverändert.'],
   factory:['Standardgriff','Gewohntes Gewicht und Tempo.'],
@@ -457,7 +478,7 @@ export function groups(g,variant=g.variant??null){
   rubber:['Gummiert','Fängt den Rückstoss ab. Etwas schwerer im Anschlag.']
  })
  const ruht='Bei Akimbo im Holster. Wirkt wieder an der Einzelwaffe.'
- beschlag('support',traeger(id)||mp.includes(id)||id==='rotation'?'Unterlauf':'Stützhand',supports(id),{
+ beschlag('support',serienTraeger(id)||traeger29d(id)&&kitStufe(g)||mp.includes(id)||id==='rotation'?'Unterlauf':'Stützhand',supports(id,g.gehaeuse),{
   none:['Ohne','Unveränderte Haltung.'],
   vertical:[id==='rivet'?'Schwerer Stützgriff':'Senkrecht',g.akimbo?ruht:id==='rivet'?'Ruhigerer Rücklauf, langsameres Anlegen.':'Ruhiger bei langen Folgen, langsamer im Anschlag.'],
   schraeg:['Schräggriff',g.akimbo?ruht:'Schneller im Visier. Weniger Halt bei Dauerfeuer als mit dem senkrechten Griff.'],

@@ -1,3 +1,4 @@
+import {kitSchaefte} from './werkstatt-29d.js';
 // Schaft und Hauptgriff folgen einem eigenen Gelenk. Eine abgelegte Waffe
 // benutzt dieselbe Auswahl wie das animierte Exemplar im Vordergrund.
 import {PI,K,coal,iron,steel,nickel,brass,wood,leather,box,oval,cyl,barrel,rod,ring,bevel,screw} from './arms-mesh.js';
@@ -117,7 +118,7 @@ function schaft(a,k){
  }
  function innen(q){
   const kurz=k==='light'||k==='wire',w=kurz?32:49,h=kurz?66:99;
-  if(['w1887','w1897','garand','mosin','ppsh','dp27','m1918'].includes(id)){
+  if(['wood','pad'].includes(k)&&['w1887','w1897','garand','mosin','ppsh','dp27','m1918'].includes(id)){
    // Durchlaufender Hals und Schaftbacke, der Schaft reicht unter den Handballen.
    const material=k==='pad'?0x754027:wood
    rod(q,material,[0,-27,-10],[0,-46,93],24)
@@ -180,7 +181,7 @@ function schaft(a,k){
 export function anlegen(a){
  const {id}=a;
  a.schulter={};
- const arten=schaefte[id]||[];
+ const arten=kitSchaefte(id,schaefte[id]||[]);
  for(const k of arten)a.schulter[k]=schaft(a,k);
  if(id==='shield')a.trager=schaft(a,'strap');
  if(arten.includes('none')&&arten[0]!=='none'){

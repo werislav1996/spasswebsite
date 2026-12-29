@@ -28,7 +28,7 @@ assert.deepEqual(treffer('Modernisiert'),treffer('','modern'))
 assert.equal(new Set(modelle).size,100)
 assert.equal(modelle.filter(canPair).length,20)
 assert.equal(modelle.filter(canLaser).length,62)
-for(const name of ['Taschenlampe','Kombimodul','Laser'])assert.deepEqual(treffer(name),modelle.filter(canLaser))
+for(const name of ['Taschenlampe','Kombimodul','Laser'])assert.deepEqual(treffer(name),modelle.filter(id=>canLaser(id,'kittaktik')))
 function start(id,profil){
  const s=newGame(false,'tower'),w=s.w
  s.t=3;w.slot=fitsSlot(id,1)?1:0
