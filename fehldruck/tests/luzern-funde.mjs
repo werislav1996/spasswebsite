@@ -59,6 +59,20 @@ for(const [stufe,n,...budget] of [['easy',24,435,174,805],['normal',21,360,150,5
  }
  console.log(stufe,n,'Ablagen, Teilentnahme und Laden. Budget',...budget)
 }
+// Vom Raumzentrum aus muss der erste Griff der Weste gelten, auch wenn
+// die Waffenauslage daneben ebenfalls in Reichweite ist.
+for(const stufe of ['easy','normal']){
+ const s=neu(stufe),p=s.p,{x,y,z}=m.nodes.Materialraum
+ const f=fundorte(s).find(q=>q.id==='swiss05/Materialraum/armor')
+ Object.assign(p,{x,y,z})
+ for(let j=0;j<120&&dist(p,f)>1.5;j++)tick(s,{...blick(p,fundziel(f)),z:1})
+ assert(dist(p,f)<=1.5,'Zugang zur Schutzweste im Materialraum')
+ p.armor=0
+ assert.equal(focus(s)?.extra,f.id)
+ tick(s,{use:true})
+ assert.equal(p.armor,30)
+ assert.equal(menge(wieder(s),f),0)
+}
 {
  const s=neu(),f=fundorte(s).find(q=>q.raum==='Bootssteg'),p=s.p
  for(let j=0;j<1500;j++){

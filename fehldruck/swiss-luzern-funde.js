@@ -19,7 +19,7 @@ const plaetze={
  'Alte Markthalle/armor':['Bäckergasse',5.4,5.29],
  'Brückenkopf/armor':['Brückenkopf',-4.53,-2.65],
  'Kaiweg/armor':['Kaiweg',4.2,.97],
- 'Materialraum/armor':['Materialraum',-3.14,.7],
+ 'Materialraum/armor':['Materialraum',-3.14,-1.55], // Zwischen Fass und Waffenauslage.
  'Kehrplatz/armor':['Kehrplatz',-3.94,-4.04],
  'Bäckergasse/ammo':['Bäckergasse',10,-5.4,'dienst'],
  'Alte Markthalle/ammo':['Laderampe',-3,-2.3,'ausrüstung'],
