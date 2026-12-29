@@ -781,6 +781,7 @@ export function installDuration(id,before,after,loadLeft){
   if(before.vorderschaft!==after.vorderschaft&&before.muzzle!==after.muzzle)return 1.36;
   if(before.gehaeuse!==after.gehaeuse)return .93;
   if(before.vorderschaft!==after.vorderschaft)return .81;
+  if(before.detail!==after.detail)return .76;
   return before.akimbo!==after.akimbo?.49:.425;
 }
 function install(w,g,t,emit,before,after){

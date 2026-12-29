@@ -19,6 +19,7 @@ const symbole={
  grip:'M3 4H19V8H13L15 20H9L6 8H3Z M8 12H13M9 16H14',
  support:'M2 5H22V9H2Z M8 9L4 20H8L12 9L17 20H21L16 9',
  vorderschaft:'M2 6H22V17H2ZM6 9V14M10 9V14M14 9V14M18 9V14',
+ detail:'M4 5H20V19H4ZM8 9H16V15H8ZM12 2V5M12 19V22M1 12H4M20 12H23',
  gehaeuse:'M2 8H7L10 5H20L22 8V15H13L10 18H6V15H2ZM6 11H10M13 11H18',
  extra:'M3 5H20V19H3Z M7 9H16 M7 12H17 M7 15H13',
  optic:'M2 12H7M17 12H22M12 2V7M12 17V22M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12M11 12H13',
@@ -89,7 +90,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   const row=rows[index],c=selected(row),folge=rows.map(r=>r.key).join('|')
   if(folge!==teilefolge){
    teilefolge=folge
-   const vorne=['barrel','vorderschaft','muzzle','laser','support','extra','underLoad','carrier'],oben=['optic','zoom','slide','gehaeuse','ansicht']
+   const vorne=['barrel','vorderschaft','muzzle','laser','support','extra','underLoad','carrier'],oben=['optic','zoom','slide','gehaeuse','detail','ansicht']
    if(model.ansicht)vorne.push('load')
    else oben.push('load')
    const dock=k=>oben.includes(k)?'oben':vorne.includes(k)?'vorn':'hinten'
@@ -151,7 +152,7 @@ export function materialausgabe(state,controls,emit,wechsel){
   }
   const k=cartridge(state().w,aktiv,aktiv.akimbo?naechste(state())[0]?.hand:undefined)
   const aktuell=aktiv.mag||aktiv.akimbo&&aktiv.left?loadName(g.id,k):'leer'
-  const details=['magazine','support','ansicht','slide','barrel','vorderschaft','muzzle','carrier'].includes(row.key)
+  const details=['magazine','support','detail','ansicht','slide','barrel','vorderschaft','muzzle','carrier'].includes(row.key)
   const tip=unter?(problem||'Geladen · '+(ziel.under.rounds.length?unterName(g,ziel.under.rounds[0]):'leer')+'   /   Nächste · '+unterName(g,g.underLoad)+'   /   '+hinweis):
    row.key==='load'?'Geladen '+aktuell+' → '+loadName(g.id,g.load)+' · '+(problem||hinweis):
    (problem||hinweis)+(details?'':' · '+(serie==='prisma'?'Remington 700 Prisma · Hartkern, Brand oder Explosiv':rolle[g.akimbo&&g.id==='pistol'?'dual':g.id]))

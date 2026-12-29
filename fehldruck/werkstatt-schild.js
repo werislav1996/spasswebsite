@@ -8,7 +8,7 @@ export const ansichten=[
 ]
 export function sichtbareTeile(rows,ansicht){
  if(!ansicht)return rows
- return rows.filter(r=>ansicht!=='all'&&(['carrier','gehaeuse','extra','laser'].includes(r.key)===(ansicht==='shield')))
+ return rows.filter(r=>ansicht!=='all'&&(['carrier','gehaeuse','detail','extra','laser'].includes(r.key)===(ansicht==='shield')))
 }
 export function trenneSchild(model,ansicht,gun,links=false){
  const platte=model.getObjectByName('Schutzplatte')

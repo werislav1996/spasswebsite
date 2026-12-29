@@ -267,18 +267,26 @@
 #benchClips [data-clip=install]{grid-column:span 2}
 #benchClips [data-clip=under]{grid-column:span 2}
 #benchClips [data-clip=install]:has(+[hidden]),#benchClips [data-clip=install][hidden]+[data-clip=under]{grid-column:1/-1}
-#bench .benchSearch button:is([data-katalog="29d"],[data-katalog="29e"],[data-katalog="29f"],[data-katalog="29g"],[data-katalog="29h"]){border-color:#146049}
-/* Oben die fünf Kit-Runden mit Alle, darunter die übrigen Filter. */
-#bench .benchSearch [role=group]{order:2;display:flex;flex-wrap:wrap;flex-basis:100%;gap:5px}
-#bench .benchSearch button{flex:1 0 12%;font-size:clamp(16px,2.1vw,19px);padding-inline:2px}
-#bench .benchSearch button:nth-child(-n+6){flex-basis:15%}
+#benchProben:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+#bench #benchProben button{text-align:center;flex:1 1 auto;font-size:16px;padding:4px 7px}
+#bench #benchProben button[aria-pressed=true]{background:#146049;color:white}
+/* Waffenklassen bleiben vom Sammlungsstatus unabhängig. */
+#bench .benchSearch [role=group]{order:2;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex-basis:100%;gap:5px}
+#bench .benchSearch button{text-align:center;font-size:clamp(16px,2.1vw,20px);padding-inline:2px}
 #bench .benchSearch label{min-width:0;flex-basis:auto}
 #benchCount{order:1}
 @media(max-width:780px){
- #bench .benchSearch button:nth-child(-n+9){flex-basis:29%}
- #bench .benchSearch button:nth-child(n+10){flex-basis:21%}
+ #bench .benchSearch [role=group]{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #bench .benchSearch button:nth-last-child(-n+2){grid-column:span 2}
+ #bench .benchSearch button{min-height:36px;font-size:clamp(15px,4.3vw,18px)}
+}
+@media(max-width:385px){
+ #bench .benchSearch [role=group]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #bench .benchSearch button:nth-last-child(2){grid-column:auto}
 }
 @media(max-width:660px){
  #benchVorschlag:has(#benchKit:not([hidden])) .musterwahl{grid-row:auto}
  #benchVorschlag.aktiv:has(#benchKit:not([hidden])) .musterwahl{grid-row:2}
 }
+#bench .benchStage:has(#benchCanvas[data-licht=nacht]){background:radial-gradient(ellipse at 60% 45%,#21313e,#070f18 85%)}
+#benchCanvas[data-licht=nacht]{filter:brightness(.78) contrast(1.14) saturate(.8)}

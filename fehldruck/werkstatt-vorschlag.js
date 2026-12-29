@@ -1,3 +1,4 @@
+import {frei32} from './werkstatt-32a.js'
 import {kits} from './werkstatt-kits.js'
 // Jede Auswahl beginnt mit der Serienausstattung des jeweiligen Modells.
 // Sie ist kein weiterer Inventargegenstand und setzt keine Freischaltung voraus.
@@ -119,23 +120,23 @@ export const vorschlaege={
 
 // Die acht Klassiker werden um die Vorschläge aus 2.9a ergänzt. Alle
 // verwenden die bestehenden Kennungen, Fundorte und Meisterschaften.
-const umbau=(load,text,teile)=>({...v(text,teile),load})
+const umbau=(name,load,text,teile)=>({...v(text,teile),name,load})
 const klassiker={
- double:umbau('bird','Am Kipplauf sitzen die Leuchte und beide farbigen Dämpferringe. Der dunkle Nussbaumschaft bleibt beim Öffnen stehen.',
+ double:umbau('Duplex mit Leuchte','bird','Am Kipplauf sitzen die Leuchte und beide farbigen Dämpferringe. Der dunkle Nussbaumschaft bleibt beim Öffnen stehen.',
   {schaft:'walnut',gehaeuse:'kippsteg',optic:'dot',muzzle:'duplex',laser:'light',extra:'holder'}),
- w1887:umbau('bird','Beide Flinten behalten ihren grossen Hebel. Wechsle auf Einzelwaffe, um das Reflexvisier zu benutzen.',
+ w1887:umbau('Zwei grosse Hebel','bird','Beide Flinten behalten ihren grossen Hebel. Wechsle auf Einzelwaffe, um das Reflexvisier zu benutzen.',
   {akimbo:true,gehaeuse:'langrahmen',vorderschaft:'holz',muzzle:'suppressor',magazine:'long',optic:'reflex',laser:'combo'}),
- hs10:umbau('bird','Die Leuchte steckt in der breiten Front. Das Reflexvisier sitzt bei der Einzelwaffe auf dem Tragebügel.',
+ hs10:umbau('Doppelte Nachtwache','bird','Die Leuchte steckt in der breiten Front. Das Reflexvisier sitzt bei der Einzelwaffe auf dem Tragebügel.',
   {akimbo:true,gehaeuse:'langrahmen',muzzle:'suppressor',magazine:'long',laser:'light',optic:'reflex'}),
- mp40:umbau('tracer','Die Drahtstütze bleibt klappbar. Auf der mattgrauen Hülse sitzen Rotpunkt und Kombimodul.',
+ mp40:umbau('Graue Drahtstütze','tracer','Die Drahtstütze bleibt klappbar. Auf der mattgrauen Hülse sitzen Rotpunkt und Kombimodul.',
   {gehaeuse:'phosphat',optic:'dot',laser:'combo',muzzle:'suppressor',magazine:'clear'}),
- stg44:umbau('tracer','Das Schienengehäuse trägt ein Holovisier. Unter Gehäuse kannst du auch den offenen Versuchsrahmen ausprobieren.',
+ stg44:umbau('Schienendeckel','tracer','Das Schienengehäuse trägt ein Holovisier. Unter Gehäuse kannst du auch den offenen Versuchsrahmen ausprobieren.',
   {gehaeuse:'modern',optic:'holo',barrel:'heavy',laser:'combo',magazine:'curve',muzzle:'brake'}),
- garand:umbau('match','Die Optik sitzt vor dem Laderahmen. Nach dem letzten Schuss hörst du auch mit Dämpfer das helle Ping.',
+ garand:umbau('Prisma vor dem Clip','match','Die Optik sitzt vor dem Laderahmen. Nach dem letzten Schuss hörst du auch mit Dämpfer das helle Ping.',
   {optic:'prism',barrel:'precision',muzzle:'suppressor',laser:'on',vorderschaft:'holz'}),
- mg34:umbau('tracer','Das Prisma schwenkt mit dem Deckel hoch. Der kurze grüne Gurtkasten gibt den Blick auf das Zweibein frei.',
+ mg34:umbau('Kurzer Gurtkasten','tracer','Das Prisma schwenkt mit dem Deckel hoch. Der kurze grüne Gurtkasten gibt den Blick auf das Zweibein frei.',
   {magazine:'light',gehaeuse:'brueckenlauf',muzzle:'suppressor',optic:'prism',barrel:'heavy',laser:'light'}),
- m1911:umbau('subsonic','Der Mikro-Rotpunkt bewegt sich mit dem geriffelten Schlitten. Licht und Laser bleiben am Rahmen.',
+ m1911:umbau('Rotpunkt auf Schlitten','subsonic','Der Mikro-Rotpunkt bewegt sich mit dem geriffelten Schlitten. Licht und Laser bleiben am Rahmen.',
   {optic:'dot',slide:'tactical',laser:'combo',barrel:'long',magazine:'long',muzzle:'suppressor'})
 }
 
@@ -147,7 +148,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29a)){
  frei29a[id]={...frei,teile:{...frei.teile,gehaeuse:'frei29'}}
 }
 
-export const freieUmbauten={...frei29a}
+export const freieUmbauten={...frei29a,...frei32}
 for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
  const r=ids29b.includes(id)?'29b':'29c'
  modernisiert[id]={...modern,teile:{...modern.teile,gehaeuse:'modern'+r}}

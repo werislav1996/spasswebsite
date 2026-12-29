@@ -34,7 +34,7 @@ def pruefen(browser, url, mobil, pfad):
         klick("#archiveButton")
         klick("#benchOpen")
         p.set_viewport_size({"width":breite,"height":hoehe})
-        klick("[data-katalog='29a']")
+        p.fill('#benchSearch','2.9a')
         assert p.locator("#benchGun option").count()==28
         vorher=stand()
         if not mobil:
@@ -44,7 +44,8 @@ def pruefen(browser, url, mobil, pfad):
               const {entwurf}=await import('./werkstatt-vorschlag.js')
               let n=0
               for(const [runde,soll] of [['29a',28],['29b',42],['29c',22]]){
-                document.querySelector('[data-katalog="'+runde+'"]').click()
+                benchSearch.value=runde
+                benchSearch.dispatchEvent(new Event('input'))
                 if(benchGun.options.length!==soll)throw Error(runde)
                 for(const {value:id} of Array.from(benchGun.options)){
                   benchGun.value=id
@@ -69,7 +70,7 @@ def pruefen(browser, url, mobil, pfad):
               return n
             }""")==184
         for runde,modell,form in [('29b','lewis','Frei'),('29c','ksg','Modern'),('29c','shield','Frei')]:
-            klick(f"[data-katalog='{runde}']")
+            p.fill('#benchSearch',runde)
             p.select_option("#benchGun",modell)
             klick("#bench"+form)
             if modell=="shield":
@@ -77,7 +78,7 @@ def pruefen(browser, url, mobil, pfad):
             assert p.input_value("#benchParts [data-part=gehaeuse]")==form.lower()+runde
             bild(modell)
             klick("#benchVorschau")
-        klick("[data-katalog='29a']")
+        p.fill('#benchSearch','2.9a')
         assert stand()==vorher
         p.select_option("#benchGun","ppsh")
         bild("Klassisch")

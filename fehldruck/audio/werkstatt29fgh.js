@@ -70,7 +70,7 @@ export function kitBeschlag(id,g,k,e,stufe){
   if(id==='lmg'&&g.schaft==='telescopic')return 'schub'
   if(id==='b93'&&(g.support==='fold'||g.schaft==='wire'))return 'gelenk'
   if(id==='shield'&&(g.laser==='light'||g.extra==='light'))return 'lampe'
-  if(id==='bar')return 'band'
+  if(id==='bar'&&g.detail!=='kappe')return 'band'
   if(!g.akimbo&&g.optic==='thermal')return 'waerme'
   if(!g.akimbo&&(g.optic==='hybrid'||g.optic==='side'))return 'glas'
  }

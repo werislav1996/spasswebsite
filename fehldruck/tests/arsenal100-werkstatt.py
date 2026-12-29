@@ -36,8 +36,9 @@ def pruefen(browser, url, mobil, pfad):
         klick('#careerClose')
         klick('#archiveButton')
         klick('#benchOpen')
-        klick('[data-katalog="neu"]')
+        p.fill('#benchSearch','Neuzugang')
         assert p.locator('#benchGun option').count()==37
+        p.fill('#benchSearch','')
         klick('[data-katalog="akimbo"]')
         assert p.locator('#benchGun option').count()==20
         p.fill('#benchSearch','Flinten')

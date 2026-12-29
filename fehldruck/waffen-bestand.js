@@ -1,3 +1,4 @@
+import {hatDetail} from './werkstatt-32a.js'
 import {art100,huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
@@ -174,6 +175,7 @@ export function pruefeWaffe(g,s,platz=-1){
     !zahl(g.leftSpent,['revolver','saa'].includes(g.id)?6:0)||!g.leftLoaded&&(g.left||g.leftSpent||g.leftFireAt)||
     !zeit(g.leftFireAt,s.t+4)||!zeit(g.nextAt,s.t+4)||!zeit(g.fireAt,s.t+4)||
     !zahl(g.mag+g.left+g.reserve,2100)||g.heat!=null&&!zeit(g.heat,1)||g.heatedAt!=null&&!zeit(g.heatedAt,s.t+.01))return false
+ if(Object.hasOwn(g,'detail')!==hatDetail(g.id))return false
  if(g.baureihe!==baureihe(g.id))return false
  if(g.id==='xm25'?!bool(g.luft):g.luft!==undefined)return false
  if(g.ksg?.pumpBis!=null&&(!zeit(g.ksg.pumpBis,s.t+.621)||g.ksg.pumpBis>g.fireAt))return false

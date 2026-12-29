@@ -10,4 +10,4 @@ export const neu29e='rifle fern m82 m95 vss wa2000 sg550sn s18 aug famas an94 g1
 export const neu29f='svd m14ebr gl sechser akm sg550 mag58 m60 lmg mp5 uzi bizon ksg six12 rotation aa12'.split(' ')
 export const neu29g='pistol compact eagle g18 b93 m92 rhino mp p90 vector mp7 fmg9 mp9 carbine scar g36c sg553 g28'.split(' ')
 export const neu29h='bow taser gatling rocket flare quad xm25 nail rivet flamer bar shield harpoon'.split(' ')
-export const anzahlRahmen=id=>2+(['bar','shield'].includes(id)?2:acht.includes(id)&&!['mp40','stg44'].includes(id)?3:5)
+export const anzahlRahmen=id=>2+Number(acht.includes(id))+(['bar','shield'].includes(id)?2:acht.includes(id)&&!['mp40','stg44'].includes(id)?3:5)

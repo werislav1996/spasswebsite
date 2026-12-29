@@ -16,6 +16,7 @@ export function aktuell(id,g,variant){
   silencer?'suppressor':'standard'
  const carrier=id==='shield'&&g.schaft==='strap'?'strap':'factory'
  if(id==='shield')alt.schaft='none'
+ if('carbine sg550 scar g28 bow taser gatling rocket quad xm25 nail rivet flamer bar shield harpoon'.split(' ').includes(id))alt.detail='standard'
  if(g.id)alt.silencer=muzzle==='suppressor'
  if(id==='gatling'&&typeof g.barrel==='number')alt.rotorIndex=g.barrel
  return {...alt,laser:g.laser==='off'?'none':g.laser,barrel:'standard',slide:'standard',gehaeuse:'none',vorderschaft:'standard',carrier,muzzle}
@@ -23,7 +24,8 @@ export function aktuell(id,g,variant){
 export function erwartet(g){
  if(!g)return g
  const neu=teile(g.id,g)
- if("pump double rotation spas aa12 rifle fern sg550 pistol compact mp5 lmg m60 mg42".split(" ").includes(g.id))neu.baureihe=5
+ if("pump double rotation spas aa12 ksg rifle fern sg550sn g28 sg550 compact mp5 lmg m60 mg42 pkm vss m82".split(" ").includes(g.id))neu.baureihe=5
+ if(['svd','m14ebr','scar','pistol','mp'].includes(g.id))neu.baureihe=6
  if(takesLoad(g.id)){
   neu.selected=g.selected??'normal'
   neu.stock=Object.fromEntries(Object.keys(stockFor(g.id,false,g.baseLoad)).map(k=>[k,g.stock?.[k]??0]))

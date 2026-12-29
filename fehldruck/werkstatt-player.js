@@ -1,3 +1,4 @@
+import {sonderproben} from './werkstatt-sonderprobe.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {usasTrommel,istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
@@ -30,9 +31,24 @@ export function player(el,{arms,audio,options},repaint){
  const kameras={hand:el('Hand'),rundum:el('Rundum'),detail:el('Detail')}
  let g,profil,film,ablauf,art,kamera,laeuft=false,stumm=false,rate=1,t=0,letztes=null
  const varianten={leer:el('Leer'),taktisch:el('Taktisch'),schnell:el('Schnell')}
- let ansicht='hand',blick,modellZoom
+ let ansicht='hand',blick,modellZoom,sonder
+ const proben=el('Proben')
+ function probenwahl(){
+  if(!proben?.replaceChildren)return
+  const liste=el('Clips').hidden?[]:sonderproben(g)
+  proben.hidden=!liste.length
+  proben.replaceChildren(...liste.map(probe=>{
+   const b=document.createElement('button')
+   b.textContent=probe.name
+   b.onclick=()=>auswahl(probe.art,false,probe.wechsel,probe)
+   return b
+  }))
+ }
  function reset(){
   blick=startwinkel(g.id,ansicht==='detail',art)
+  if(sonder&&ansicht==='detail'){
+   blick={yaw:sonder.yaw,pitch:sonder.pitch,probe:sonder}
+  }
   zoom.value='100';repaint()
  }
  function sicht(key){
@@ -92,7 +108,10 @@ export function player(el,{arms,audio,options},repaint){
   phase.hidden=!m
   if(m)phase.textContent=name(m,g)
  }
- function auswahl(key,still=false,wechsel='leer'){
+ function auswahl(key,still=false,wechsel='leer',probe=null){
+  sonder=probe
+  canvas.dataset.licht=probe?.dunkel?'nacht':'tag'
+  for(const b of proben?.children??[])b.setAttribute('aria-pressed',String(b.textContent===probe?.name))
   if(film)tonAus()
   if(!film)modellZoom=zoom.value
   else zoom.value=modellZoom
@@ -118,7 +137,7 @@ export function player(el,{arms,audio,options},repaint){
   for(const b of knoepfe)b.setAttribute('aria-pressed',String(b.dataset.clip===key))
   el('Transport').hidden=!film
   canvas.dataset.clip=key
-  sicht(film?ansicht:'hand')
+  sicht(probe?.kamera??(film?ansicht:'hand'))
   t=0
   if(film)zeit.max=String(film.dauer)
   lauf(!!film&&!still)
@@ -178,10 +197,11 @@ export function player(el,{arms,audio,options},repaint){
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
    knoepfe[2].disabled=g.id==='bar'
    for(const b of knoepfe){
-    if(b.dataset.clip==='install')b.hidden=!kitStufe(g)
+    if(b.dataset.clip==='install')b.hidden=!kitStufe(g)&&g.gehaeuse!=='frei32'
     if(b.dataset.clip==='under')b.hidden=!g.under
    }
    el('Clips').hidden=!!ansicht&&ansicht!=='all'
+   probenwahl()
    auswahl('model')
   },
   ende(){if(film)auswahl('model')},

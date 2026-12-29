@@ -1,7 +1,7 @@
-import {kitRunden,kitVersion,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
-import {ids29b,ids29c} from './werkstatt-29bc.js'
-import {neu100} from './arsenal100-profile.js'
-import {modernisiert,freieUmbauten,runde28,frei29a,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
+import {details32} from './werkstatt-32a.js'
+import {kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
+import {waffenklassen} from './werkstatt-klassen.js'
+import {modernisiert,freieUmbauten,vorlage,entwurf,geaendert} from './werkstatt-vorschlag.js'
 import {belag} from './werkstatt-belag.js'
 import {fundplaetze} from './swiss-planmarke.js'
 // Die Werkbank läuft nur bei Eingaben im geöffneten Archiv. Die Vorlage
@@ -29,18 +29,12 @@ const html=`
    <div class="benchActions"><button id="benchTry">Am Schiessstand testen</button><button id="benchClose">Zurück</button></div></header>
  <div class="benchSearch">
   <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="6.8"/><path d="M15 15l6 6"/></svg>
-   <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Munition, Fundort" autocomplete="off" spellcheck="false" enterkeyhint="search">
+   <input type="search" id="benchSearch" aria-label="Modell, Teil, Munition, Klasse oder Fundort suchen" placeholder="Modell, Teil, Ort" autocomplete="off" spellcheck="false" enterkeyhint="search">
   </label>
-  <div role="group" aria-label="Modellfilter">
+  <div role="group" aria-label="Waffenklassen">
    <button data-katalog="alle">Alle</button>
-   ${Object.entries(kitRunden).map(([k,ids])=>'<button data-katalog="'+k+'">'+kitVersion(ids[0])+' · '+ids.length+'</button>').join('')}
-   <button data-katalog="28">2.8 · ${runde28.length}</button>
-   <button data-katalog="29a">2.9a · ${Object.keys(frei29a).length}</button>
-   <button data-katalog="29b">2.9b · ${ids29b.length}</button>
-   <button data-katalog="29c">2.9c · ${ids29c.length}</button>
-   <button data-katalog="neu">Neu · ${neu100.length}</button>
-   <button data-katalog="akimbo">Akimbo</button>
-   <button data-katalog="dmr">DMR</button>
+   ${waffenklassen.map(k=>'<button data-katalog="'+k.key+'" title="'+k.name+' · '+k.ids.length+'">'+k.label+'</button>').join('')}
+   <button data-katalog="akimbo" title="Als Waffenpaar nutzbar">Akimbo</button>
   </div>
   <output id="benchCount" aria-live="polite"></output>
  </div>
@@ -65,6 +59,7 @@ const html=`
     <button data-clip="install" hidden>Einbau ansehen</button>
     <button data-clip="under" hidden>Unterlauf testen</button>
    </div>
+   <div id="benchProben" role="group" aria-label="Sonderproben" hidden></div>
    <div id="benchWechsel" role="group" aria-label="Art des Magazinwechsels" hidden>
     <button id="benchLeer" title="Leeres Magazin wechseln">Leer</button>
     <button id="benchTaktisch" title="Restmagazin behalten">Taktisch</button>
@@ -308,12 +303,14 @@ export function attachBench(onclose,testen,vorschau){
   const vorschlag=vorlage(id,art)
   el('Kit').hidden=!kit
   if(kit){
-   el('KitName').textContent=kitVersion(id)+' · Modernisierungskit · '+kit.kitmodern.name
+   el('KitName').textContent='Modernisierungskit · '+kit.kitmodern.name
    for(const b of el('Kit').querySelectorAll('button')){
     b.setAttribute('aria-pressed',String(aktiv&&!bearbeitet?art===b.dataset.kit:montiertAls(b.dataset.kit)))
     b.disabled=aktiv&&bearbeitet
    }
    el('KitInfo').textContent=aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
+    details32[id]&&stufe===2&&!g.under?details32[id].label+' separat wählen und in der Vorschau prüfen.':
+    details32[id]&&stufe===1?'Mit Taktisch kannst du «'+details32[id].label+'» separat wählen.':
     kitTraeger(id)?g.under?'Unterlauf testen zeigt Wechsel, Laden und Schuss. Im Einsatz mit T umschalten.':
      'Taktisch schaltet vier Waffenmodule unter Unterlauf frei. Licht und Laser bleiben separat.':
      stufe?'Original, Modernisiert oder Taktisch wählen und die Teile einzeln anpassen.':kit.kitmodern.text
@@ -335,7 +332,7 @@ export function attachBench(onclose,testen,vorschau){
   el('Vorschau').textContent=aktiv?'Verwerfen':kit||freieUmbauten[id]?'Klassisch':art?'Klassisch ansehen':montiert?'Als Entwurf öffnen':'Umbau ansehen'
   el('Vorschau').setAttribute('aria-pressed',String(aktiv))
   el('Modern').hidden=aktiv||!modernisiert[id]
-  el('Modern').textContent=kit?(runde28.includes(id)?'Modern · 2.8':'Modern · 2.9'):freieUmbauten[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
+  el('Modern').textContent=freieUmbauten[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
   el('Frei').hidden=aktiv||!freieUmbauten[id]
   el('Vorschlag').classList.toggle('drei',!!freieUmbauten[id]&&!aktiv)
   el('Uebernehmen').hidden=!aktiv
@@ -403,7 +400,7 @@ export function attachBench(onclose,testen,vorschau){
     vergleich.className='vergleich'
     vergleich.innerHTML='Standard → '+wahl.label+schlittenVergleich(w,g)
     lab.after(vergleich)
-   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
+   }else if(['barrel','muzzle','carrier','slide','gehaeuse','vorderschaft','detail'].includes(row.key)||['grip','support','optic','laser'].includes(row.key)&&!['factory','none','iron'].includes(wahl.value)){
     const info=document.createElement('small')
     info.className='teilHinweis';info.textContent=wahl.hint;lab.after(info)
    }

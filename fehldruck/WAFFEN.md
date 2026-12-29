@@ -98,17 +98,19 @@ Die [Übersicht](ARSENAL47.md) führt die bisherigen 47 Modelle mit Kapazitäten
 
 Rotpunkt und Holo vergrössern nicht. Beim Paar ruht die gespeicherte Einzeloptik. Beim Zielen führt Martin beide Waffen enger. Beim **Laser** wählst du zwischen «Kein Modul», «Montiert · aus» und «Montiert · ein». Nur der eingeschaltete Laser verringert die Hüftstreuung. Sein Punkt endet am ersten Hindernis. Ein **Dämpfer** verlängert die Waffe und reduziert Blitz, Klang und Hörweite. Einschläge und Glasgeräusche können Wachen weiterhin warnen. Bei 65 Grundmodellen entscheidet **Mündung** über das Anbringen und Abnehmen des passenden Aufsatzes. Kurier 17, VSS und B&T VP9 haben einen integrierten Dämpfer. Die Präzisions-Korrex und die Sturmbremse belegen ihre Mündung ebenfalls.
 
+In der [3D-Werkstatt](WAFFEN-UPDATE-3.2a.md) findest du 100 Grundmodelle in zwölf Waffenklassen. Kombiniere die Klasse mit einem Suchbegriff und **Gefunden** oder **Offen**. Unter **Akimbo** siehst du alle paarweise nutzbaren Modelle. Für jede Waffe gibt es einen **Freien Umbau**.
+
 Die [Werkstatt 2.9b und 2.9c](WAFFENWERKSTATT-2.9bc.md) ergänzt **42 Gewehre, Präzisionsmodelle und Maschinengewehre** sowie **22 Flinten, Werfer und Werkzeuge**. Probiere am SIG SG 550 mit **K** das Koppelmagazin aus. Die Lewis Gun zeigt den Vorrat am Tellerrand. Beim Ballistikschild findest du den neuen Aufbau in der Ansicht **Schild**.
 
-In der [Werkstatt 2.9a](WAFFENWERKSTATT-2.9a.md) findest du unter **2.9a · 28** alle 15 Kurzwaffen und 13 Maschinenpistolen mit den Vorschlägen **Klassisch**, **Modern** und **Freier Umbau**. Du kannst den Entwurf am Schiessstand testen und über die Pause weiterbearbeiten.
+In der [Werkstatt 2.9a](WAFFENWERKSTATT-2.9a.md) findest du über den Suchbegriff **2.9a** alle 15 Kurzwaffen und 13 Maschinenpistolen mit den Vorschlägen **Klassisch**, **Modern** und **Freier Umbau**. Du kannst den Entwurf am Schiessstand testen und über die Pause weiterbearbeiten.
 
 In der [Werkstatt 2.9](WAFFENWERKSTATT-2.9.md) haben 98 Waffen mindestens drei Gehäuse zusätzlich zur Serie. Suche nach „Sattelrahmen“ für die Winchester 1894 oder „Kranrahmen“ für die Milkor MGL. Beim Vorzeigen kannst du die Beschläge an den beweglichen Teilen verfolgen.
 
 Die [Werkstatt 2.8](WAFFENWERKSTATT-2.8.md) verbessert das Nachladen mit hinterem Magazinschacht. Probiere die MP 40 mit Bullpup-Gehäuse und überlangem Magazin oder die AN-94 mit Doppeltrommel. Bei der SIG SG 553, der SIG SG 550-1 Sniper und dem HK G11 siehst du die Patronen jetzt ebenfalls durch die Magazinhülle.
 
-Die [Werkstatt 2.7](WAFFENWERKSTATT-2.7.md) ergänzt die 37 Neuzugänge um weitere Munitionssorten und Zubehör. Suche unter **Neu · 37** nach **Feinschrot**, **Matchpatrone** oder **Laser Leuchtspur**. Unter **Hauptmunition** steht die Wirkung der gewählten Sorte.
+Die [Werkstatt 2.7](WAFFENWERKSTATT-2.7.md) ergänzt die 37 Neuzugänge um weitere Munitionssorten und Zubehör. Kombiniere in der Suche **Neuzugang** mit **Feinschrot**, **Matchpatrone** oder **Laser Leuchtspur**. Unter **Hauptmunition** steht die Wirkung der gewählten Sorte.
 
-Unter **Archiv → 3D-Werkstatt → Umbau ansehen** kannst du einen [Vorschlag für dein Modell](WAFFENWERKSTATT-2.6.md) ausprobieren. Ändere Teile und teste sie am Schiessstand. Erst **Übernehmen** ersetzt das Profil dieses Modells. Mit **Verwerfen** kehrst du zur bisherigen Auswahl zurück. Ausserhalb der Vorschau speichert die Werkstatt wie bisher direkt. **Griff ansehen** und **Gebrauchsspuren** helfen dir, die Details zu vergleichen.
+Unter **Archiv → 3D-Werkstatt → Klassisch** kannst du einen [Vorschlag für dein Modell](WAFFENWERKSTATT-2.6.md) ausprobieren. Ändere Teile und teste sie am Schiessstand. Erst **Übernehmen** ersetzt das Profil dieses Modells. Mit **Verwerfen** kehrst du zur bisherigen Auswahl zurück. Ausserhalb der Vorschau speichert die Werkstatt wie bisher direkt. **Griff ansehen** und **Gebrauchsspuren** helfen dir, die Details zu vergleichen.
 
 In der [Werkstatt 2.6](WAFFENWERKSTATT-2.6-TEILE.md) bekommen die übrigen 53 Modelle neue Teile. Suche zum Beispiel nach **Kipprahmen**, **Fensterlauf** oder **Zweihandgriff**.
 

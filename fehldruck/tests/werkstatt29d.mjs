@@ -169,6 +169,15 @@ for(const id of alle.filter(mitModul))for(const stufe of kitTraeger(id)?['kittak
  const geladen=restore(JSON.stringify(flug),flug.op)
  assert(geladen,id+' im Flug '+support)
  assert.deepEqual(geladen.projectiles,flug.projectiles)
+ if(c.detail&&flug.projectiles.length){
+  // Ältere Geschosse kennen nur den Träger. Sie behalten seine bisherige Ausführung.
+  const alt=structuredClone(flug)
+  for(const p of alt.projectiles)delete p.setup.detail
+  const uebernommen=restore(JSON.stringify(alt),alt.op)
+  assert(uebernommen,id+' alter Flug '+support)
+  for(const p of alt.projectiles)p.setup.detail='standard'
+  assert.deepEqual(uebernommen.projectiles,alt.projectiles)
+ }
  if(support==='werfer'){
   const geschoss=flug.projectiles.find(q=>q.item===support)
   assert.equal(geschoss.carrier,id)

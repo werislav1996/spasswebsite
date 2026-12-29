@@ -1,3 +1,4 @@
+import {hatDetail,details32} from './werkstatt-32a.js'
 import {arbeitslicht,ids29h} from './werkstatt-29fgh.js'
 import {kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
 import {magazine26} from './werkstatt-26.js'
@@ -209,6 +210,7 @@ const altKeys=['optic','silencer','laser','fireMode','zoom','akimbo']
 const alteTeile=[...altKeys,'magazine','grip','support','extra']
 const bisAcht=[...alteTeile,'schaft','geklappt']
 const keys=[...bisAcht.filter(k=>k!=='silencer'),'muzzle','barrel','slide','carrier','gehaeuse','vorderschaft']
+const mitDetail=[...keys,'detail']
 // Das Einzelfeld muzzle ist die gespeicherte Auswahl. An Waffen bleibt
 // silencer als abgeleitetes Signal für bisherige Bild- und Klangpfade.
 export function config(g,variant=g.variant??null){
@@ -219,6 +221,7 @@ export function config(g,variant=g.variant??null){
   magazine:g.magazine??'standard',grip:g.grip??'factory',support:g.support??arsenal63[id]?.stuetze[0]??'none',extra:g.extra??'none',
   schaft:g.schaft??schaefte[id]?.[0]??'none',geklappt:g.geklappt??false,
   muzzle:fest??g.muzzle??(g.silencer?'suppressor':'standard'),barrel,slide:g.slide??'standard',
+  ...(hatDetail(id)||hatDetail(g.carrier)?{detail:g.detail??'standard'}:{}),
   gehaeuse:g.gehaeuse??'none',vorderschaft:g.vorderschaft??'standard',carrier:id==='shield'?g.carrier??g.shieldCarrier??'factory':'factory'}
 }
 export function waehleTeil(g,key,value,variant=g.variant??null){
@@ -233,6 +236,7 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
    if(feld==='optic')c.zoom=0
    if(feld==='schaft')c.geklappt=false
   }
+  if(hatDetail(g.id))c.detail='standard'
   if(!passtLicht(g.id,c))c.laser='none'
   if(!extras(g.id,variant,value).includes(c.extra))c.extra='none'
   if(!kitStufe(c)&&kitKasten(g.id,c.magazine))c.magazine=g.id==='rotation'?'box':'standard'
@@ -253,8 +257,10 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
 const genau=(c,felder)=>c&&typeof c==='object'&&!Array.isArray(c)&&
  Object.keys(c).length===felder.length&&felder.every(k=>Object.hasOwn(c,k))
 export function validConfig(g,variant,c){
- if(!g||!modelle.includes(g.id)||!genau(c,keys)||
+ if(!g||!modelle.includes(g.id)||!genau(c,hatDetail(g.id)?mitDetail:keys)||
     (variant!=null&&(typeof variant!=='string'||!Object.hasOwn(varianten,variant)||varianten[variant]!==g.id)))return false
+ if(hatDetail(g.id)&&c.detail!=='standard'&&
+    (kitStufe(c)!==2||!details32[g.id].options.some(o=>o.value===c.detail)))return false
  return passtVorne(g.id,c.vorderschaft)&&(c.gehaeuse==='none'||typeof c.gehaeuse==='string'&&Object.hasOwn(gehaeuse[g.id]??{},c.gehaeuse))&&
   optics(g.id,c.gehaeuse).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
   passtLicht(g.id,c)&&
@@ -328,6 +334,7 @@ export function migrateConfig(id,variant,c,grip='factory'){
 // Nur auf der geladenen Kopie ergänzen. Alle anderen Teile bleiben prüfbar.
 export function rahmenNachtragen(id,c){
  if(!c||typeof c!=='object')return
+ if(hatDetail(id)&&!Object.hasOwn(c,'detail'))c.detail='standard'
  if(!Object.hasOwn(c,'vorderschaft'))c.vorderschaft='standard'
  if(Object.hasOwn(c,'gehaeuse'))return
  c.gehaeuse='none'
@@ -340,6 +347,7 @@ export function rahmenNachtragen(id,c){
 // alte Bedienelemente und die bisherigen Animationspfade dieselbe Waffe lesen.
 export function setConfig(g,c){
  for(const k of keys)g[k]=c[k]
+ if(hatDetail(g.id))g.detail=c.detail??'standard'
  g.silencer=gedaempft(c.muzzle)
  if(g.id==='pistol')g.alt=g.silencer
  else if(fern.includes(g.id))g.alt=c.optic==='scope'&&!!c.zoom
@@ -439,6 +447,10 @@ export function groups(g,variant=g.variant??null){
  if(gehaeuse[id])beschlag('gehaeuse',id==='bar'?'Werkzeugprofil':id==='shield'?'Schildaufbau':'Gehäuse',['none',...Object.keys(gehaeuse[id])],{
   none:['Seriengehäuse','Ursprüngliche Gehäuseform.'],...gehaeuse[id]
  })
+ if(hatDetail(id)&&kitStufe(g)===2){
+  const {label,options}=details32[id]
+  add('detail',label,options.map(o=>({...o})))
+ }
  if(aufnahmen[id])beschlag('vorderschaft','Vorderschaft',['standard',...aufnahmen[id][5]],vorderteile)
  beschlag('barrel','Lauf',laeufe(id,variant),laufText)
  beschlag('muzzle','Mündung',muendungen(id,variant),muendungText)
@@ -485,6 +497,8 @@ export function groups(g,variant=g.variant??null){
   o('factory','Unterarmstütze','Serienhalterung am Schild.'),
   o('strap',...schaftText.strap)])
  if(schulter.length>1)add('schaft','Schaft',schulter.map(k=>{
+  if(id==='double'&&g.gehaeuse==='frei32'&&k==='walnut')
+   return o(k,'Helle Schaftbacke','Heller Nussbaum mit feiner Maserung und dunkler Kappe.')
   const [name,tipp]=schaftText[k]
   const serie={sg550:'Feste Schulterstütze',akm:'Holzschaft',pump:'Holzschaft',double:'Holzschaft',lever:'Holzschaft',gl:'Holzschaft',rocket:'Schulterauflage'}
   const titel=id==='shield'&&k==='light'?'Leichter Schaft':k==='factory'&&serie[id]||name
