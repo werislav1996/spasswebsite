@@ -1,5 +1,5 @@
 import {modellwinkel,werkstattlage} from './werkstatt-winkel.js'
-import {detailProben} from './werkstatt-sonderprobe.js'
+import {detailProben,sonderproben} from './werkstatt-sonderprobe.js'
 import {kitDetails,kitStufe,kits,kitTraeger} from './werkstatt-kits.js'
 import {modulText} from './werkstatt-33.js'
 import {sdLauf,sdHinweis} from './werkstatt-sd.js'
@@ -63,6 +63,7 @@ const html=`
     <button data-clip="model">Modell</button><button data-clip="shot">Schuss</button>
     <button data-clip="reload">Nachladen</button><button data-clip="inspect">Prüfen</button>
     <button data-clip="install" hidden>Einbau ansehen</button>
+    <button data-clip="schaft" hidden>Schaft bewegen</button>
     <button data-clip="under" hidden>Unterlauf testen</button>
    </div>
    <div id="benchProben" role="group" aria-label="Sonderproben" hidden></div>
@@ -278,6 +279,14 @@ function turntable(el,vorschau){
    model.position.sub(size);pivot.add(model);span=0
    start=modellwinkel(id)
    const neu=canvas.dataset.model!==id
+   // Beim Drehen ändert sich nur der Drehteller. Im Sparmodus die lokalen
+   // Matrizen seiner starren Kopie einmal berechnen. Der Film verwendet
+   // ein eigenes, bewegliches Modell und bleibt davon unabhängig.
+   if(vorschau?.options?.low&&vorschau.options.quality!=='ultra'){
+    model.traverse(n=>{
+     if(n.matrixAutoUpdate){n.updateMatrix();n.matrixAutoUpdate=false}
+    })
+   }
    canvas.dataset.model=id
    if(fresh||neu)reset();else repaint()
   },
@@ -327,6 +336,8 @@ export function attachBench(onclose,testen,vorschau){
    return (!p.load||p.load===g.selected)&&passt(p.config)
   }
   const kit=kits[id],stufe=kitStufe(g)
+  const frei=freieUmbauten[id]?.teile
+  const filme=frei?sonderproben(g.gehaeuse===frei.gehaeuse?g:{id,...frei}).map(o=>o.name).join(' · '):''
   const art=aktiv?modern:stufe?g.gehaeuse:freieUmbauten[id]&&montiertAls('frei')?'frei':!!modernisiert[id]&&montiertAls(true)
   const vorschlag=vorlage(id,art)
   el('Kit').hidden=!kit
@@ -337,7 +348,8 @@ export function attachBench(onclose,testen,vorschau){
     b.disabled=aktiv&&bearbeitet
    }
    const film=detailProben[id],option=kitDetails[id]?.options[1].label
-   el('KitInfo').textContent=film&&stufe===2?
+   el('KitInfo').textContent=filme&&g.gehaeuse===frei.gehaeuse?'Sonderprobe · '+filme:
+    film&&stufe===2?
     (g.detail==='plus'?'Sonderprobe · '+film.name:'Wähle «'+option+'» für die Sonderprobe «'+film.name+'».'):
     aktiv&&bearbeitet?'Eigene Änderungen zuerst übernehmen oder verwerfen.':
     film?'Mit Taktisch siehst du die Sonderprobe «'+film.name+'».':
@@ -375,6 +387,7 @@ export function attachBench(onclose,testen,vorschau){
   el('Modern').hidden=aktiv||!modernisiert[id]
   el('Modern').textContent=freieUmbauten[id]?'Modern':art?'Als Entwurf öffnen':'Modernisieren'
   el('Frei').hidden=aktiv||!freieUmbauten[id]
+  el('Frei').title=filme?'Sonderprobe · '+filme:''
   el('Vorschlag').classList.toggle('drei',!!freieUmbauten[id]&&!aktiv)
   el('Uebernehmen').hidden=!aktiv
  }

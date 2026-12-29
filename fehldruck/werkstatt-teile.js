@@ -7,6 +7,7 @@ import {auswahl29bc,ids29b} from './werkstatt-29bc.js'
 import {auswahl29a} from './werkstatt-29a.js'
 import {rahmen26,schaefte26} from './werkstatt-26.js'
 import {schalen35,schulter35,umbau35} from './werkstatt-formen35.js'
+import {rahmen46} from './werkstatt-46.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
 export {neu63}
 // Profile der 47 spielbaren Modelle. Das erste Teil jedes Schaftprofils
@@ -135,6 +136,7 @@ for(const [id,[modern,frei]] of Object.entries(auswahl29bc)){
 }
 for(const [id,{name,text}] of Object.entries(frei32))gehaeuse[id].frei32=[name,text]
 for(const [id,key] of Object.entries(umbau35))gehaeuse[id][key]=schalen35[key]
+for(const [id,formen] of Object.entries(rahmen46))Object.assign(gehaeuse[id],formen)
 for(const id of kitIds){
  gehaeuse[id].kitmodern=['Kit · Modernisiert',kits[id].kitmodern.text]
  gehaeuse[id].kittaktik=['Kit · Taktisch',kitTraeger(id)?modulText(id)+' Licht und Laser bleiben unabhängig.':kits[id].kittaktik.text+' Beim Rückbau entfallen kitgebundene Teile.']

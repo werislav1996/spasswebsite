@@ -74,7 +74,8 @@ for(const id of ids){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods,id+' · '+key)
   const bleibt=c.gehaeuse==='kittaktik'&&key!=='detail'
   assert.equal(c.detail,bleibt?'plus':'standard')
-  assert.equal(sonderproben({id,...c}).length,Number(bleibt))
+  const frei=c.gehaeuse===entwurf(id,null,'frei').config.gehaeuse
+  assert.equal(sonderproben({id,...c}).length,Number(bleibt||frei))
   wahlen++
  }
  const {start,ende,marken}=probe(id)

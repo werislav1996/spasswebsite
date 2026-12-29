@@ -2,7 +2,7 @@ import {doppel128} from './arms-128-daten.js'
 import {detailAnker} from './arms-kit32.js'
 import {kitIds,kitStufe} from './werkstatt-kits.js'
 import {PI,K,iron,steel,coal,nickel,brass,red,group,box,cyl,ring,barrel,bevel,screw,wear,legend,facette,bake,rod} from './arms-mesh.js';
-import {laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
+import {g28Sitz,laserOffset,suppressorLength,suppressorSize} from './arms-punkte.js';
 import {ist29a} from './werkstatt-29a.js'
 import {baueZubehoer29,zeigeZubehoer29} from './arms-zubehoer29.js'
 import {mitLaser,mitLicht} from './werkstatt-teile.js';
@@ -666,6 +666,7 @@ export function einrichten(a,g,variant,view){
   a.kombi.visible=g.laser==='combo';
   a.leuchte.position.y=a.kombi.visible?-27:0;
   a.laser.name=a.led.visible?'Laser':'Lichtmodul';
+  if(id==='g28')a.laser.position.z=-a.front+g28Sitz(g);
   if(a.laser.visible){
    const v=laserOffset(g,a.side<0?'L':'R',variant);
    a.laser.position.x=v.right*1000;

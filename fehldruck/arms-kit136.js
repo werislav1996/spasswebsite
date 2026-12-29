@@ -2,12 +2,13 @@ import {PI,K,coal,iron,steel,brass,cyl,rod,bevel,box,ring,screw} from './arms-me
 import {teil} from './arms-serie.js'
 import {details138} from './werkstatt-138.js'
 import {details136} from './werkstatt-136.js'
+import {teilung200} from './bewegung44.js'
 
 // Gehäusebreite am Aufnahmepunkt, Höhe, Tiefe und Teilung der Anzeige.
 const lager={
  murmeltier:[150,0,-39,6],gotthard:[40,6,-97,8],
  chronos:[21,10,-59,5],gaemse:[34,11,-54,6],javelin:[114,66,-92,8],
- intervention:[32,6,-153,7],tomahawk:[19,-8,-53,1],billard:[34,19,-95,5],
+ intervention:[32,6,-153,teilung200],tomahawk:[19,-8,-53,1],billard:[34,19,-95,5],
  hornisse:[128,-1,-39,5],m2:[56,8,-239,8]
 }
 export const anker136=Object.fromEntries(Object.entries(lager).map(([id,[x,y,z]])=>[id,[-x-9,y,z]]))
@@ -110,7 +111,7 @@ const mechanik={
   const q=achse(p,0,0,6,'M200 · Rastzeiger')
   rod(q,brass,[-4,2,0],[-4,8,0],1.6)
   for(let j=0;j<4;j++)box(q,steel,0,0,0,6,14,1.6,j*PI/4)
-  return (g,v,d,b)=>{q.rotation.x=PI/3*Math.round((v.waffe.null136||0)*.03)+.72*a.neu.zug.rotation.z+.31*b}
+  return ()=>{q.rotation.x=a.neu.rad.rotation.x}
  },
  tomahawk(p){
   const q=achse(p,1,21,6,'Tomahawk · Fangbügel')

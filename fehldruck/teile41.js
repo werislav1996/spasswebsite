@@ -3,7 +3,9 @@
 export const stiele41={
  none:['Wickelgriff','Kurzer Verbundstiel mit Gummiwindungen.'],
  holm:['Offener Doppelholm','Leichter Metallstiel. Die Pistole ist schneller im Anschlag.'],
- esche:['Eschenstiel','Verlängertes Griffende mit Lederriemen. Die Pistole kommt schneller zur Ruhe.']
+ esche:['Eschenstiel','Verlängertes Griffende mit Lederriemen. Die Pistole kommt schneller zur Ruhe.'],
+ kurzholm:['Kurzholm','Kurzer Griff mit gekröpftem Fuss. Schneller im Anschlag, etwas unruhiger beim Rücklauf.'],
+ langholz:['Langstiel','Langer Stiel mit Knauf und Ledermanschette. Ruhigere Rückkehr nach dem Schuss.']
 }
 
 export const aufnahmen41={
@@ -30,7 +32,9 @@ export const aufnahmen41={
  tomahawk:['Axtkopf',{
   none:['Spitzhacke','Eine Schneide und ein gebogener Dorn auf der Rückseite.'],
   hammerbeil:['Hammerbeil','Stumpfer Hammerkopf als Gegengewicht. Ruhigerer Anschlag, längerer Magazinwechsel.'],
-  doppelbeil:['Doppelbeil','Zweite Schneide am Rücken. Weniger Hochschlag, langsamer im Anschlag.']
+  doppelbeil:['Doppelbeil','Zweite Schneide am Rücken. Weniger Hochschlag, langsamer im Anschlag.'],
+  gabelkopf:['Gabelkopf','Zwei offene Haken am Rücken. Leicht im Anschlag, etwas mehr Hochschlag.'],
+  keilkopf:['Keilkopf','Breiter, abgestufter Gegenschlag. Ruhigerer Rücklauf, langsamer im Anschlag.']
  }],
  billard:['Laufbett',{
   none:['Serienbett','Gerippte Handauflage am Kipplauf.'],
@@ -45,7 +49,8 @@ export const aufnahmen41={
  m2:['Dreibein',{
   none:['Rohrstativ','Runde Stützen mit flachen Füssen.'],
   gitterbein:['Gitterstativ','Breite Gitterbeine mit Spatenfüssen. Aufgestellt ruhiger, etwas langsamer im Anschlag.'],
-  kufe:['Kufenstativ','Schmale Teleskopbeine mit Kufen. Schneller im Anschlag, aufgestellt etwas mehr Rückstoss.']
+  kufe:['Kufenstativ','Schmale Teleskopbeine mit Kufen. Schneller im Anschlag, aufgestellt etwas mehr Rückstoss.'],
+  platte46:['Tellerlafette','Doppelrohre mit breiten Auflagetellern. Stabiler aufgestellt, schwerer im Anschlag.']
  }]
 }
 
@@ -56,6 +61,8 @@ const faktoren={
  eisgriff:{ads:.85},tubus:{ads:.93},rippenblock:{settle:.88},
  mulde:{settle:.91},stegbuegel:{ads:.94},
  hammerbeil:{kick:.92,reload:1.05},doppelbeil:{kick:.88,ads:1.07},
+ gabelkopf:{kick:1.04,ads:.94},keilkopf:{settle:.87,ads:1.06},
+ platte46:{ads:1.09,stand:.78},
  speichen:{ads:.93},block:{settle:.86},
  gitterbein:{ads:1.06,stand:.84},kufe:{ads:.93,stand:1.07}
 }
@@ -63,8 +70,8 @@ export function werte41(g,a,aufgestellt){
  if(!aufnahmen41[g.id])return a
  const f=faktoren[g.extra],stiel=g.id==='tomahawk'&&g.support
  if(!f&&(!stiel||stiel==='none'))return a
- return {...a,ads:a.ads*(f?.ads??1)*(stiel==='holm'?.93:1),
+ return {...a,ads:a.ads*(f?.ads??1)*(stiel==='holm'?.93:stiel==='kurzholm'?.89:1),
   kick:a.kick*(f?.kick??1)*(aufgestellt?f?.stand??1:1),
-  settle:a.settle*(f?.settle??1)*(stiel==='esche'?.89:1),
+  settle:a.settle*(f?.settle??1)*(stiel==='esche'?.89:stiel==='langholz'?.84:stiel==='kurzholm'?1.05:1),
   tactical:a.tactical*(f?.reload??1),empty:a.empty*(f?.reload??1)}
 }

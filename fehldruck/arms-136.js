@@ -350,8 +350,9 @@ function granaten(a){
  const q=f.kippblock
  barrel(q,iron,16,-132,32,90)
  barrel(q,K,16,-86,24,5)
- bevel(q,blau,0,-8,-246,62,44,154,9)
- rippen(q,31,-13,-196,12,26,11)
+ f.wanne=teil(q,'Griffwanne')
+ bevel(f.wanne,blau,0,-8,-246,62,44,154,9)
+ rippen(f.wanne,31,-13,-196,12,26,11)
  f.kammern=[teil(q,'Granatboden',0,16,-86)]
  barrel(f.kammern[0],messing,0,-22,20,45)
  barrel(f.kammern[0],brass,0,1,21,5)

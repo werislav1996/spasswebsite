@@ -32,7 +32,17 @@ function klinge(b,hinten){
 }
 function ruecken(b,k){
  if(k==='doppelbeil')klinge(b,true)
- else if(k==='hammerbeil'){
+ else if(k==='gabelkopf'){
+  bevel(b,iron,0,202,14,31,37,30,6)
+  for(const s of seiten){
+   rod(b,steel,[0,202+10*s,22],[0,202+32*s,49],8)
+   rod(b,nickel,[0,202+32*s,49],[0,202+25*s,79],5)
+   screw(b,15*s,202,15,6)
+  }
+ }else if(k==='keilkopf'){
+  bevel(b,iron,0,202,24,37,46,49,6)
+  for(let j=0;j<4;j++)bevel(b,j===3?nickel:steel,0,203,37+11*j,34-j*8,49+5*j,13,2)
+ }else if(k==='hammerbeil'){
   bevel(b,iron,0,202,18,31,35,41,6)
   bevel(b,blau,0,202,50,44,48,34,5)
   bevel(b,nickel,0,202,68,43,43,6,3)
@@ -43,7 +53,22 @@ function ruecken(b,k){
  }
 }
 function stiel(b,k){
- if(k==='holm'){
+ if(k==='kurzholm'){
+  bevel(b,iron,0,138,-20,23,103,32,5)
+  for(const s of seiten)rod(b,blau,[0,12,s*10-8],[0,102,s*10-17],7)
+  rod(b,coal,[0,-79,4],[0,27,-8],17)
+  for(let i=0;i<6;i++)cyl(b,steel,0,-72+i*17,4-i*2,18,6,-.11)
+  bevel(b,iron,0,-84,9,33,19,47,5)
+  ring(b,steel,0,-94,25,11,3,0,PI/2)
+  return
+ }else if(k==='langholz'){
+  rod(b,wood,[0,-199,15],[0,193,-27],16)
+  for(const y of [-196,-172,-105,30,150,177])cyl(b,iron,0,y,-6-y*.11,18,9,-.11)
+  for(let i=0;i<8;i++)cyl(b,leather,0,-97+i*16,5-i*1.8,18,13,-.11)
+  bevel(b,leather,0,-201,16,36,37,38,8)
+  ring(b,steel,0,-222,18,13,4,0,PI/2)
+  return
+ }else if(k==='holm'){
   for(const s of seiten){
    rod(b,steel,[0,19,s*12-8],[0,180,s*16-26],6)
    rod(b,iron,[0,62,s*13-13],[0,106,-19],4)
@@ -63,13 +88,13 @@ function stiel(b,k){
   rod(b,coal,[0,-121,8],[0,54,-11],17)
   for(let i=0;i<13;i++)cyl(b,0x4b4a46,0,-112+13*i,7-i*1.35,18,6,-.11)
  }
+ ring(b,steel,0,-123,10,14,4,0,PI/2)
 }
 export function beil41(b,g={}){
  for(const [y,r] of [[155,15],[164,18],[174,21]])cyl(b,coal,0,y,-23,r,11,-.11)
  bevel(b,blau,0,202,-29,41,56,72,8)
  for(const s of seiten)screw(b,s*21,203,-21,7)
  klinge(b,false)
- ring(b,steel,0,-123,10,14,4,0,PI/2)
  const kopf=teil(b,'Axtrücken'),griff=teil(b,'Stiel')
  ruecken(kopf,g.extra)
  stiel(griff,g.support)
@@ -113,7 +138,17 @@ export function ausleger41(q,s,t,k){
  }
 }
 function stativ(q,k){
- if(k==='gitterbein'){
+ if(k==='platte46'){
+  for(const s of seiten){
+   rod(q,iron,[0,0,0],[s*13,0,-29],10)
+   barrel(q,oliv,0,-128,10,211,13*s)
+   rod(q,steel,[s*13,0,-229],[0,0,-326],8)
+  }
+  for(const z of [-31,-114,-218])bevel(q,coal,0,0,z,53,26,18,4)
+  barrel(q,iron,0,-330,18,27)
+  barrel(q,coal,0,-352,39,17)
+  ring(q,steel,0,0,-354,37,4)
+ }else if(k==='gitterbein'){
   for(const s of seiten){
    rod(q,oliv,[0,0,0],[s*22,-3,-63],8)
    rod(q,oliv,[s*22,-3,-63],[s*19,-3,-285],8)

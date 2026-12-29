@@ -5,8 +5,12 @@ import {K,coal,iron,steel,wood,leather,brass,orange,box,bevel,rod,barrel,screw,g
 
 const seiten=[-1,1],blau=0x384854,oliv=0x62704a,sand=0xb49b71,gruen=0x365a4f,rot=0xa63832
 const neueHeckschaechte={mp40:135,fal:151,an94:148,stg44:149,g3:153,sg553:148,mp:140,mp5:142,scar:155,g36c:151,aa12:155,m14ebr:155,g28:155}
-export const heckschacht={...neueHeckschaechte,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156,snake:156}
-export const imHeck=(id,key)=>id==='snake'?key==='frei112':id==='mp'&&key==='frei29'||(id==='fal'||id==='g3')&&key==='frei29b'||key===(neueHeckschaechte[id]?'bullpup':'langrahmen')&&!!bullpupEnde(id)
+export const heckschacht={...neueHeckschaechte,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156,snake:156,svd:151}
+export const imHeck=(id,key)=>{
+ if(key==='heck46')return id==='svd'||id==='m14ebr'
+ if(id==='svd')return false
+ return id==='snake'?key==='frei112':id==='mp'&&key==='frei29'||(id==='fal'||id==='g3')&&key==='frei29b'||key===(neueHeckschaechte[id]?'bullpup':'langrahmen')&&!!bullpupEnde(id)
+}
 export const pumpVersatz=262
 export const bullpupEnde=id=>heckschacht[id]?213:id==='pump'?207:0
 

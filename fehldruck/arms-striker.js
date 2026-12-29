@@ -59,7 +59,8 @@ function vordergriff(b){
 export function striker(a){
  const {body:b,neu:f}=a
  f.walze=teil(b,'Trommel',0,0,-126)
- mantel(f.walze)
+ f.aussen46=teil(f.walze,'Trommelmantel')
+ mantel(f.aussen46)
  f.kammern=Array.from({length:12},(_,i)=>{
   const u=i*schritt,k=teil(f.walze,'Kammer '+i,47*Math.sin(u),47*Math.cos(u),50.5)
   barrel(k,brass,0,0,11,4)

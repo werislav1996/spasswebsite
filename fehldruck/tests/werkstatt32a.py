@@ -38,7 +38,7 @@ def pruefen(browser, url, mobil, pfad):
             alle.push(...Array.from(benchGun.options,o=>o.value))
           }
           buttons[0].click()
-          return alle.length===120&&new Set(alle).size===120&&benchGun.options.length===120
+          return alle.length===138&&new Set(alle).size===138&&benchGun.options.length===138
         }""")
         klick('[data-katalog=mp]')
         p.fill('#benchSearch','MP 40')

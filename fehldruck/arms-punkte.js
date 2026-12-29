@@ -89,7 +89,7 @@ export function suppressorSize(id){
 // Diese Tabelle gehört auch zur Schussberechnung und braucht kein Three.js.
 export const laufMass={
  ...Object.fromEntries(Object.entries(modell100).map(([id,m])=>[id,[m.kurz,m.lang,m.r,m.kurz+24]])),
- s18:[0,0,24,168],svd:[0,114,14,149],m14ebr:[0,96,15,134],g28:[0,0,16,135],sg550sn:[0,105,15,154],
+ s18:[0,0,24,168],xm25:[54,83,28,71],svd:[84,114,14,149],m14ebr:[78,96,15,134],g28:[91,0,16,135],sg550sn:[0,105,15,154],
  sks:[0,96,13,134],k31:[0,0,14,105],stgw57:[0,0,17,88],mp9:[25,57,12,48],sw500:[42,68,15,128],
  pkm:[0,0,17,125],c96:[0,55,10,83],
  pistol:[23,44,10,9],compact:[16,32,9,8],shield:[20,41,9,7],b93:[26,43,9,10],g18:[22,42,9,10],
@@ -112,6 +112,8 @@ export function laufDelta(g,variant=g.variant){
  // Für verlängerte und schwere Läufe gilt deren eigene Aussenkontur.
  if(g.gehaeuse==='ultrakurz'&&(!g.barrel||g.barrel==='standard'||g.barrel==='short'))
   return -Math.round(m[0]*(g.barrel==='short'?1.12:.78));
+ if(g.gehaeuse==='block46'&&(!g.barrel||g.barrel==='standard'||g.barrel==='short'))
+  return g.id==='billard'?(g.barrel==='short'?-73:-48):(g.barrel==='short'?-154:-112);
  return g.barrel==='sleeve'?Math.round(m[2]*3.8):g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:g.barrel==='heavy'?12:g.barrel==='precision'?24:0;
 }
 export function aufsatzLaenge(g,variant=g.variant){
@@ -123,23 +125,24 @@ export function aufsatzLaenge(g,variant=g.variant){
 }
 // Lichte Weite bis zur optischen Achse des Seitenmoduls. Der freie
 // Dämpfermantel der 870 steht über die serienmässige Schiene hinaus.
-function schienenabstand(g){
- if(g.gehaeuse==='frei29c'&&g.muzzle==='suppressor'){
-  if(g.id==='pump')return 47
-  if(g.id==='benelli')return 40
- }
- if(g.id==='mp5'&&(g.gehaeuse==='frei29'||g.gehaeuse==='modern29'))return 43
- if(g.id==='svd'&&g.gehaeuse==='frei29b')return 42
- if(g.detail==='plus'){
-  // Die äusseren Kofferverriegelungen und die geschlossene Kühlhaube
-  // reichen weiter seitlich als die Grundschalen der beiden Kits.
-  if(g.id==='fmg9')return 59
-  if(g.id==='vss')return 52
- }
+function schienenabstand({id,gehaeuse,muzzle,detail,support}){
+ if(id==='pump'&&gehaeuse==='frei29c'&&muzzle==='suppressor')return 48
+ if(id==='benelli'&&gehaeuse==='frei29c'&&muzzle==='suppressor')return 46
+ if(id==='mp5'&&gehaeuse==='frei29')return 49
+ if(id==='mp5'&&gehaeuse==='modern29')return 43
+ if(id==='svd'&&(gehaeuse==='skelettbau'||gehaeuse==='frei29b'))return 49
+ if(id==='sg553'&&gehaeuse==='bullpup')return 48
+ if(id==='ksg'&&gehaeuse==='langrahmen')return 56
+ // Kofferverriegelungen und Kühlhauben ragen über die Grundschale.
+ if(id==='fmg9'&&detail==='plus')return 59
+ if(id==='fmg9'&&['frei29','kittaktik','langrahmen'].includes(gehaeuse))return 55
+ if(id==='vss'&&detail==='plus')return gehaeuse==='kittaktik'?55:52
  // Der zusammengelegte Stützfuss liegt vor der unteren Kombileuchte.
- if(g.id==='mag58'&&g.support==='bipod')return 52
+ if(id==='mag58'&&support==='bipod')return 52
  return 0
 }
+// Am kurzen G28 endet die Modulschiene vor der normalen Aufnahme.
+export const g28Sitz=g=>g.gehaeuse==='block46'?325:schienen.g28[2];
 export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
  const [x,y,z]=schienen[g.id]||[0,-42,65];
  const end=festerVorsprung(variant)+laufDelta(g,variant)+aufsatzLaenge(g,variant);
@@ -159,7 +162,8 @@ export function laserOffset(g,hand='R',variant=g.variant,zweit=false){
   return {right:hand==='L'?.043:-.043,up:-.021,back:(z+end)/1000};
  const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,schale?schale[2]+11:0,schienenabstand(g));
  const unten=kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
- return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(z+end)/1000};
+ const abstand=g.id==='g28'?g28Sitz(g):z;
+ return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(abstand+end)/1000};
 }
 
 // Zentren der Unterlaufschienen liegen relativ zum Gewehrgriff. Alle beweglichen

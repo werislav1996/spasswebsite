@@ -279,9 +279,10 @@ export function laufBild(a,g,variant,install,aktion,ramp){
    // Rohre und Schiene skalieren um das Gelenk, der Holzschaft folgt separat.
    a.lauf.scale.z=1+d/446;
    a.korn.position.z=-d;
-  }else if(a.id==='revolver'){
-   a.lauf.scale.z=1+kurz/(a.front-128);
-   a.lauf.position.z=(a.lauf.scale.z-1)*128;
+  }else if(a.id==='revolver'||a.id==='g28'){
+   const anfang=a.id==='g28'?89:128;
+   a.lauf.scale.z=1+kurz/(a.front-anfang);
+   a.lauf.position.z=(a.lauf.scale.z-1)*anfang;
   }else if(a.neu?.neu112||a.neu?.serie128||a.neu?.serie136||a.neu?.serie138){
    // Um die Anschlussebene kürzen. Eine blosse Verschiebung würde beim
    // Öffnen der COP überstehende Rohre hinter den Patronenböden zeigen.
@@ -291,10 +292,20 @@ export function laufBild(a,g,variant,install,aktion,ramp){
   }else a.lauf.position.z=-kurz;
  }
  frontBild(a,sdLauf(g.barrel)?0:d);
+ if(a.id==='billard')for(const q of a.neu.extra41?.aktiv??[]){
+  q.scale.z=a.neu.wanne.scale.z;
+  q.position.z=a.neu.wanne.position.z;
+ }
  if(a.neu){
   // Bei Schlittenpistolen steht nur der lange Lauf über die Front.
   // Das Korn bleibt mit dem Schlitten verbunden und fährt mit ihm zurück.
   if(a.korn)a.korn.position.z=a.korn.parent===a.slide?0:-Math.max(0,d);
+  if(a.id==='billard'&&a.korn){
+   // Die Laufgruppe kann beim Kurzblock stark verkürzt werden.
+   // Die Abmessungen des Korns und sein Mündungsabstand bleiben gleich.
+   a.korn.scale.z=1/a.lauf.scale.z;
+   a.korn.position.z=(-d-a.lauf.position.z)/a.lauf.scale.z;
+  }
   if(a.neu.bremse)a.neu.bremse.position.z=-a.front-d;
   if(a.neu.mantel){
    a.neu.mantel.scale.z=1+d/178;

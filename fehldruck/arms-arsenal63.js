@@ -31,7 +31,7 @@ export function magazin63(p,a,n,witness,k){
  const f=teil(p,belt?'Gurtkasten':oben?'Obermagazin':seite?'Seitenmagazin':'Magazinkörper')
  if(seite)f.rotation.z=-PI/2
  if(oben)f.rotation.x=PI/2
- const glas=oben&&k==='clear'
+ const glas=(oben||id==='xm25')&&k==='clear'
  const c=belt?oliv:id==='g28'?sand:id==='stgw57'?steel:coal
  const kurve=id==='svd'||id==='stgw57'
  if(glas)klarsicht(f,0,-h/2,0,w,h,d)
@@ -58,8 +58,16 @@ export function magazin63(p,a,n,witness,k){
   box(f,sand,0,-h+3,0,w+6,4,d+5)
  }
  const obenauf=teil(f,'Zubringerpatrone')
- patrone(obenauf,4,0,mp||oben?4:7,d*.78)
+ patrone(obenauf,4,0,mp||oben?4:id==='xm25'?9:7,d*.78)
  if(glas){
+  if(id==='xm25'){
+   // Beide Kästen haben dieselbe Stirnplatte, Führung und Handauflage.
+   // In der klaren Variante ersetzt der Inhalt die seitliche Skala.
+   for(const s of [-1,1])bevel(f,iron,0,-h/2,s*(d/2-2),w,h,6,2)
+   sichtreihe(f,n,h-13,d,w)
+   p.userData.plakette=[-a.side*(w/2+3),-h+16,0,-a.side*PI/2]
+   return [-3,-h+6,18]
+  }
   // Die Kassette läuft längs über dem Gehäuse. Ihre lokale -Y-Achse
   // zeigt zur Mündung, auch während des Herausziehens.
   sichtreihe(f,n,h-13,d,w)

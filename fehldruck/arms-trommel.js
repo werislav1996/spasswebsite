@@ -7,6 +7,7 @@ import {behalten,menge} from './arms-ladung.js';
 const beidseits=[-1,1];
 // Mitte unter dem Magazinschacht, Radius, Tiefe, Farbe, Akzent.
 const form={
+ intervention:[-108,58,112,0x394b58,0xb79969],m2:[-104,88,148,0x526048,brass],
  chronos:[-71,39,47,0x384655,0x6ceefa],
  p08:[-57,40,46],m1911:[-55,38,45],m92:[-62,43,49],p210:[-53,38,43],
  mac10:[-83,48,56],vz61:[-74,44,48],bren:[-92,58,73],fg42:[-86,52,71],
@@ -34,8 +35,9 @@ const form={
 };
 // Nur die quer eingebauten Rollen zeigen den Deckel zur freien Hand.
 // Alle anderen nutzen die Laufachse und ihren eigenen Greifpunkt am Rand.
-const laengsachse=new Set(['chronos','fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
+const laengsachse=new Set(['chronos','fern','intervention','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','mp9']);
 const schacht={
+ intervention:[45,116],m2:[0,0],
  chronos:[31,42,4],
  pkm:[0,0],m1919:[0,0],mag58:[0,0],
  xm25:[62,93],fmg9:[30,42],svd:[42,75],m14ebr:[42,75],
@@ -61,7 +63,9 @@ export function querrolle(g,a,n){
  const {id,side}=a,[y,r,d,c,akzent]=form[id],b=d/2;
  const [breite,tiefe,anschluss=7]=schacht[id];
  const gurt=!breite,leicht=id==='lmg',hand=['g18','b93','mp7','shield'].includes(id);
- const x=gurt&&!leicht?-58:0;
+ // Die M2 hat bereits einen seitlich versetzten Magazinanker.
+ const x=gurt&&!leicht&&id!=='m2'?-58:0;
+ const einlauf=id==='m2'?-13:leicht?-8:-95;
  const f=group(g,x,y,0);f.name=(gurt?'Gurttrommel · ':'Trommel · ')+id;
  const laengs=laengsachse.has(id);
  if(!laengs)f.rotation.y=-side*PI/2;
@@ -95,7 +99,8 @@ export function querrolle(g,a,n){
   if(!j)panel.userData.indices=panel.userData.build.i.length;
  }
  if(gurt){
-  const oben=y+r,einlauf=leicht?-8:-95;
+  const oben=y+r;
+  if(id==='m2')bevel(g,iron,23,-10,0,72,55,100,7);
   bevel(g,coal,einlauf,oben-6,0,34,26,84,6);
   bevel(g,iron,einlauf,oben+7,0,38,8,89,3);
   bevel(g,K,einlauf,oben+11,0,25,4,77,2);
@@ -121,9 +126,9 @@ export function querrolle(g,a,n){
   bevel(g,akzent,0,y+r+4,0,breite+9,3,tiefe+8,1);
  }
  if(!leicht){
-  const mund=group(g,gurt?-95:0,gurt?y+r+10:anschluss+1,0);mund.name='Zubringerpatrone';
-  const l=gurt?54:tiefe-7;
-  const kaliber=id==='xm25'?10:5.1;
+  const mund=group(g,gurt?einlauf:0,gurt?y+r+10:anschluss+1,0);mund.name='Zubringerpatrone';
+  const l=id==='m2'?103:gurt?54:tiefe-7;
+  const kaliber=id==='xm25'||id==='m2'?10:5.1;
   barrel(mund,brass,0,0,kaliber,l);barrel(mund,nickel,0,l/2,kaliber+.8,2);
   oval(mund,akzent,0,0,-l/2,kaliber,kaliber,8);
  }
@@ -139,6 +144,7 @@ export function querrolle(g,a,n){
 // Zwei Rollen mit gemeinsamem Zubringer. Die Grösse berücksichtigt
 // Griff, Magazinsitz und Stützhand des jeweiligen Modells.
 const haelften={
+ svd:[-109,48,74],
  mp9:[-114,39,48],b93:[-149,37,44],ash12:[-125,56,88],f2000:[-111,49,70],
  ppsh:[-90,43,53],thompson:[-87,44,53],mp40:[-93,43,52],
  fal:[-95,50,75],an94:[-97,48,58],stg44:[-102,49,64],

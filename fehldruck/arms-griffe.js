@@ -332,8 +332,15 @@ const schafthalsIDs=new Set(['martini','w1887','w1897','garand','mosin','ppsh','
 function schafthals(p,id,k){
  const frei=id==='shockwave',ende=frei?157:id==='w1887'?111:109
  const muster=k==='struktur'?belag(id):null;
- const c=muster?muster.basis:k==='rubber'||frei&&k==='factory'?coal:k==='leather'?leather:k==='wood'?0xb06a3f:wood
- const teile=frei?
+ const kontur=k==='contour'
+ const c=muster?muster.basis:kontur||k==='rubber'||frei&&k==='factory'?coal:k==='leather'?leather:k==='wood'?0xb06a3f:wood
+ // Der vordere und hintere Querschnitt bleiben bündig mit den Anschlüssen.
+ // Die drei Fingermulden sitzen unter dem Hals, der Ballen an den Seiten.
+ const teile=kontur?
+  [[2,-13,23,27],[19,-17,20,23],[30,-23,19,24],[39,-26,20,21],
+   [48,-32,23,25],[57,-34,24,21],[67,-41,25,26],[76,-42,24,22],
+   [87,-47,22,27],[ende-8,-46,23,25],[ende,-46,22,22]]:
+  frei?
   [[2,-13,23,27],[29,-19,22,28],[55,-30,20,24],[79,-37,21,22],[112,-45,23,24],[138,-48,25,27],[150,-46,24,26],[157,-46,21,22]]:
   [[2,-13,23,27],[29,-19,22,28],[55,-30,20,24],[ende-14,-46,22,24],[ende,-46,22,22]]
  let alt
@@ -364,6 +371,11 @@ function schafthals(p,id,k){
    feld(muster.dunkel,.41,0,1,-1,1)
    feld(muster.flaeche,.67,.028,.972,-.91,.91)
    praegung(muster,feld,(farbe,r,h,k,l,o,w)=>feld(farbe,r,h,k,l-w,l+w,o-w,o+w))
+  }
+  if(kontur){
+   bevel(p,iron,s*23,-38,64,6,24,42,3)
+   for(let j=0;j<5;j++)box(p,coal,s*26,-38,51+6*j,3,18,3,-.31)
+   screw(p,s*21,-22,27)
   }
   screw(p,s*(muster&&!frei?25.7:21),-41,ende-19)
   if(k==='leather'||k==='rubber')for(let i=0;i<6;i++)

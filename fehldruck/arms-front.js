@@ -86,6 +86,20 @@ export function frontBild(a,d){
   kontur(a.lauf.parent,83,243,d*.48);
   return;
  }
+ if(id==='striker'||id==='xm25'){
+  const weg=Math.min(0,d)*.86;
+  kontur(a.rahmenAktiv,240,id==='striker'?408:383,weg);
+  if(id==='xm25')kontur(a.body,267,390,weg);
+  return;
+ }
+ if(id==='billard'){
+  // Alle Varianten des Laufbetts enden vor der Mündung. Die hintere
+  // Anschlussebene und die Kippachse bleiben beim Kürzen unverändert.
+  const faktor=1+Math.min(0,d+41)/125;
+  a.neu.wanne.scale.z=faktor;
+  a.neu.wanne.position.z=169*(faktor-1);
+  return;
+ }
  const zone=vorderschaft[id];
  if(!zone)return;
  // Ein Rest des freien Rohrs bleibt wie am Serienmodell sichtbar.

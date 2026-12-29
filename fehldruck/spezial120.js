@@ -1,6 +1,7 @@
 // Eingaben und Kamera benutzen dieselben Punkte wie die Simulation.
 import {linsenbild,linsensteuerung} from './technik138.js'
 import {absetzen138} from './bodendrohne138.js'
+import {startzeitFPV} from './bewegung44.js'
 import {kamera136} from './spezial136.js'
 import {vec,add,eyes,wall,clear,clamp} from './space.js'
 import {schnitt120,masse120,arsenal120} from './arsenal120.js'
@@ -35,7 +36,7 @@ export function rakete(s){
 }
 export function sensor(s){
  if(s.monitor138)return linsenbild(s)
- if(s.boden138?.zeit<absetzen138)return null
+ if(s.boden138?.zeit<absetzen138||s.drohne136?.zeit<startzeitFPV)return null
  const neu=kamera136(s)
  if(neu)return neu
  const q=rakete(s)

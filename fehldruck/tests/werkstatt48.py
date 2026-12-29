@@ -1,0 +1,125 @@
+"""Archiv mit Maus und unter gedrosselter Touch-Emulation in Chromium prüfen."""
+from functools import partial
+from http.server import ThreadingHTTPServer
+from shutil import which
+from sys import argv
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+from browser import GAME, Handler
+
+
+def pruefen(browser, url, mobil):
+    geraet = 'Touch' if mobil else 'Desktop'
+    ctx = browser.new_context(viewport=dict(width=760, height=510),
+                              is_mobile=mobil, has_touch=mobil, device_scale_factor=2 if mobil else 1)
+    p = ctx.new_page()
+    p.set_default_timeout(90000)
+    fehler = []
+    p.on('pageerror', lambda e: fehler.append(e.stack or str(e)))
+    p.on('response', lambda r: fehler.append(r.url) if r.status >= 400 else None)
+    klick = p.tap if mobil else p.click
+    try:
+        if mobil:
+            # Reale Werkstatt im Sparmodus, ohne den Levelaufbau mitzumessen.
+            p.goto(url+'tests/')
+            p.set_content('<!doctype html><html lang="de-CH"><meta name="viewport" '
+                          'content="width=device-width, initial-scale=1"><link href="/fehldruck/style.css" '
+                          'rel="stylesheet"><body><canvas id="view" hidden></canvas><p id="variantInfo"></p></body></html>')
+            p.add_script_tag(url='/assets/cast/three.min.js')
+            p.evaluate("""async()=>{
+              const {attachBench}=await import('/fehldruck/werkstatt.js')
+              const {createArms}=await import('/fehldruck/arms.js')
+              window.stat={frames:0,calls:0,triangles:0,pixel:0,starr:0}
+              const T=window.THREE
+              T.WebGLRenderer=class extends T.WebGLRenderer {
+                constructor(opts){
+                  super(opts)
+                  const draw=this.render.bind(this)
+                  this.render=(...args)=>{
+                    draw(...args)
+                    if(opts?.canvas?.id!=='benchCanvas')return
+                    stat.frames++
+                    for(const k of ['calls','triangles'])stat[k]=Math.max(stat[k],this.info.render[k])
+                    stat.pixel=Math.max(stat.pixel,this.domElement.width,this.domElement.height)
+                    if(opts.canvas.dataset.clip==='model'&&args[0].isScene){
+                      let fest=0
+                      args[0].traverseVisible(n=>{if(n.isMesh&&!n.matrixAutoUpdate)fest++})
+                      stat.starr=Math.max(stat.starr,fest)
+                    }
+                  }
+                }
+              }
+              attachBench(null,null,{arms:createArms({vorladen:false}),options:{low:true,mobile:true},
+                          audio:{unlock(){},reset(){},pause(){},play(){},waffenton(){}}})
+            }""")
+            p.set_viewport_size(dict(width=360, height=740))
+        else:
+            p.goto(url, wait_until='domcontentloaded')
+            p.wait_for_selector('#menu:not([hidden]), #fail:not([hidden])', timeout=300000)
+            assert not p.is_visible('#fail'), (p.inner_text('#fail'), fehler)
+            klick('#archiveButton')
+        klick('#benchOpen')
+        if mobil:
+            ctx.new_cdp_session(p).send('Emulation.setCPUThrottlingRate', {'rate': 4})
+        else:
+            p.set_viewport_size(dict(width=1280, height=840))
+        for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 114),
+                             ('4.8', 138), ('', 138)]:
+            p.fill('#benchSearch', wort)
+            treffer = p.locator('#benchGun option').count()
+            assert treffer == anzahl, (wort, treffer, fehler)
+        print(geraet, 'Suche OK', flush=True)
+        for id in ['mp5', 'murmeltier', 'gotthard']:
+            p.select_option('#benchGun', id)
+            klick('#benchFrei')
+            assert p.is_visible('#benchClips [data-clip=install]'), id
+            klick('#benchProben button:first-child')
+            assert p.is_visible('#benchTransport')
+            p.locator('#benchTime').press('Home')
+            klick('#benchNachher')
+            assert float(p.input_value('#benchTime')) > 0
+            assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1'), id
+            print(geraet, id, p.inner_text('#benchProben'), flush=True)
+            klick('#benchClips [data-clip=model]')
+            klick('#benchClips [data-clip=install]')
+            assert p.is_visible('#benchTransport')
+            klick('#benchClips [data-clip=model]')
+        for id, k in [('striker', 'freilauf46'), ('striker', 'panzer46'), ('xm25', 'gitter46'), ('svd', 'heck46')]:
+            p.select_option('#benchGun', id)
+            feld = '#benchParts [data-part=gehaeuse]'
+            p.select_option(feld, k)
+            assert p.input_value(feld) == k
+            assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1'), id
+        p.select_option('#benchGun', 'scar')
+        p.select_option('#benchParts [data-part=schaft]', 'draht')
+        schalter = '#benchClips [data-clip=schaft]'
+        assert p.text_content(schalter) == 'Schaft schieben', (p.text_content(schalter), fehler)
+        klick(schalter)
+        assert p.is_visible('#benchTransport')
+        p.locator('#benchTime').press('End')
+        klick('#benchClips [data-clip=model]')
+        assert p.input_value('#benchParts [data-part=schaft]') == 'draht'
+        if mobil:
+            s = p.evaluate('stat')
+            assert s['frames'] > 10 and s['calls'] > 0 and s['triangles'] > 0, s
+            assert 0 < s['pixel'] <= 1024 and s['starr'] > 0, s
+            print(geraet, 'WebGL', s, flush=True)
+        assert not fehler, fehler
+        print(geraet, 'OK', flush=True)
+    finally:
+        ctx.close()
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=GAME.parent)) as srv, sync_playwright() as pw:
+        Thread(target=srv.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'),
+                                     args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        try:
+            for mode in argv[1:] or ['desktop', 'touch']:
+                assert mode in ('desktop', 'touch')
+                pruefen(browser, f'http://127.0.0.1:{srv.server_port}/fehldruck/', mode == 'touch')
+        finally:
+            browser.close()
+            srv.shutdown()

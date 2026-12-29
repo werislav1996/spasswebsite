@@ -32,7 +32,7 @@ import {auflegen} from './arms-werkstatt.js';
 import {schildVorschau} from './werkstatt-schild.js';
 import {bewegungen,bewegteSerie,serienHand,sonderWechsel} from './arms-serienpose.js';
 import {einrichten,fernblick,optikWechsel} from './arms-optik.js';
-import {mp43Abstand} from './arms-punkte.js';
+import {mp43Abstand,laufDelta,aufsatzLaenge} from './arms-punkte.js';
 import {laufBild} from './arms-lauf.js';
 import {schlittenBild} from './arms-schlitten.js';
 import {seitenlage,anker,ladespur,ausgabePose,ausgabeHands} from './arms-haltung.js';
@@ -578,12 +578,25 @@ function mount(rig,s,a,view){
     body.rotation.x+=.495*free;body.rotation.y-=.183*free;body.rotation.z-=.51*free;
   }
   if(drop>0){
-    // Beim Ziehen führt das Handgelenk die Mündung nach, beim Ablegen zuerst den Griff.
-    const [x,turn,roll]=carry[id],arc=Math.sin(PI*drop)*view.amount;
-    body.position.x+=side*fit*arc*x*(w.outgoing?1:-.73);
-    body.rotation.y+=side*turn*arc;
-    body.rotation.z+=side*roll*arc*(w.outgoing?1:-1);
-    body.rotation.x-=arc*spec.reach*.27;
+    // An der Schulter zuerst lösen, beim Ziehen die Mündung nachführen.
+    // Das Gewicht liegt bei der Heckzuführung näher am Körper. Trommeln
+    // brauchen Platz am Unterarm, ein Langlauf schwenkt flacher ein.
+    const [x,turn,roll]=carry[id],senken=!!w.outgoing;
+    const kurz=g.geklappt||g.schaft==='none'||g.schaft==='stumpf';
+    const heck=imHeck(id,g.gehaeuse);
+    const breit=g.magazine==='twin'?1:trommelgriff(g)?.65:0;
+    const laenge=a.front+laufDelta(g,variant)+aufsatzLaenge(g,variant);
+    const lastVorn=clamp((laenge-240)/580-(heck?.24:0));
+    const arc=Math.sin(PI*drop)*view.amount;
+    const nachlauf=arc*(2*drop-1)*(senken?1:-1);
+    const loesen=arc*(1-drop)*(kurz?0:1);
+    body.position.z-=loesen*(heck?99:73)+arc*breit*16;
+    body.position.y+=nachlauf*(10+lastVorn*21)-arc*breit*8;
+    body.position.x+=side*fit*(arc*(x*(senken?1:-.73)+breit*27)+nachlauf*(kurz?31:14));
+    body.rotation.y+=side*(turn*arc*(1-.24*lastVorn)+nachlauf*.12);
+    body.rotation.z+=side*(roll*arc*(senken?1:-1)*(kurz?1.12:.86)+nachlauf*(.11+.15*breit));
+    body.rotation.x-=arc*spec.reach*.27+nachlauf*(.05+.13*lastVorn);
+    main.feder+=Math.abs(nachlauf)*(7+11*lastVorn);
   }
   if(view.strike)strikePose(a,view);
   const check=view.strike?null:examine(a,g,w,t,view);
@@ -1044,6 +1057,11 @@ function mount(rig,s,a,view){
   if(anim.freiKontakt)handFrei32(a,anim,main,off,track);
   feldhand138(a,g,anim,off,track);
   if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
+  if(drop>0&&!reload){
+    const absetzen=ramp(drop,.04,.57)*view.amount;
+    main.finger.rotation.y-=.59*absetzen;
+    main.thumb.rotation.x+=.17*absetzen;
+  }
   if(reload){
     // Vor dem Entriegeln aus dem Bügel, erst nach dem Verschliessen zurück.
     const frei=pulse(rp,0,.081,.919,1);

@@ -1,8 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {sonderproben} from './werkstatt-sonderprobe.js'
-import {neu136} from './arsenal136.js'
-import {neu128} from './arsenal128.js'
-import {kitStufe} from './werkstatt-kits.js'
+import {klappbar,einschiebbar} from './werkstatt-teile.js'
 import {config,setConfig,usasTrommel,istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
 import {vorfuehrung,hz,wechselwahl} from './werkstatt-probe.js'
@@ -58,7 +56,7 @@ export function player(el,{arms,audio,options},repaint){
  }
  function reset(){
   blick=startwinkel(g.id,ansicht==='detail',art)
-  if(sonder&&ansicht==='detail'){
+  if(sonder?.kamera==='detail'&&ansicht==='detail'){
    blick={yaw:sonder.yaw,pitch:sonder.pitch,probe:sonder}
   }
   zoom.value='100';repaint()
@@ -162,7 +160,14 @@ export function player(el,{arms,audio,options},repaint){
   if(film)zeit.max=String(film.dauer)
   lauf(!!film&&!still)
  }
- for(const b of knoepfe)b.onclick=()=>auswahl(b.dataset.clip)
+ for(const b of knoepfe)b.onclick=()=>{
+  if(b.dataset.clip==='schaft'){
+   const schub=einschiebbar(g.schaft)
+   return auswahl('schaft',false,undefined,{kamera:'detail',tempo:.5,
+    yaw:-1.35,pitch:schub?.23:1.11,hoehe:schub?196:237})
+  }
+  auswahl(b.dataset.clip)
+ }
  for(const k in varianten)varianten[k].onclick=()=>auswahl('reload',false,k)
  el('Abwurf').onclick=el('Sprung').onclick=()=>{
   if(!ablauf?.magazine.length)auswahl('reload',true,wechselwahl(g)?'schnell':'leer')
@@ -216,9 +221,12 @@ export function player(el,{arms,audio,options},repaint){
    g=exemplar;profil=p
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
    knoepfe[2].disabled=g.id==='bar'
-   const rahmen=(neu128.includes(g.id)||neu136.includes(g.id))&&['klassik112','modern112','frei112'].includes(g.gehaeuse)
    for(const b of knoepfe){
-    if(b.dataset.clip==='install')b.hidden=!rahmen&&!kitStufe(g)&&g.gehaeuse!=='frei32'&&!sdLauf(g.barrel)
+    if(b.dataset.clip==='install')b.hidden=g.gehaeuse==='none'&&!sdLauf(g.barrel)
+    if(b.dataset.clip==='schaft'){
+     b.hidden=!klappbar(g.schaft)
+     b.textContent=einschiebbar(g.schaft)?'Schaft schieben':'Schaft klappen'
+    }
     if(b.dataset.clip==='under')b.hidden=!g.under
    }
    el('Clips').hidden=!!ansicht&&ansicht!=='all'

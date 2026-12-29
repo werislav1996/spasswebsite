@@ -6,11 +6,14 @@ import {config,groups,validConfig,setConfig,waehleTeil} from '../ausruestung.js'
 import {laufDelta,aufsatzLaenge} from '../arms-punkte.js'
 import {modelle} from '../werkstatt-suche.js'
 import {neu136} from '../arsenal136.js'
+import {neu138} from '../arsenal138.js'
+import {rahmen46} from '../werkstatt-46.js'
 import {neu128} from '../arsenal128.js'
 import {umbau35} from '../werkstatt-formen35.js'
 import {makeGun,createWeapons} from '../weapons.js'
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage(){}})})}
 const {createArms}=await import('../arms.js')
+const {formen45}=await import('../arms-rahmen45.js')
 const rig=createArms({vorladen:false}),okular=rig.scene.getObjectByName('Okular')
 const renderer={domElement:{width:1280,height:720},compile(){},clearDepth(){},render(){}}
 const fehler=[]
@@ -28,9 +31,11 @@ for(const id of modelle){
   rig.camera.updateMatrixWorld()
   return a
  }
- const neu=neu128.includes(id)||neu136.includes(id)
- const rahmen=neu?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id]].filter(Boolean)
+ const neu=neu128.includes(id)||neu136.includes(id)||neu138.includes(id)
+ const schalen45=Object.keys(formen45).filter(key=>formen45[key][id])
+ const rahmen=neu?optionen(config({id}),'gehaeuse'):['none','kittaktik',umbau35[id],...schalen45,...Object.keys(rahmen46[id]??{})].filter(Boolean)
  for(const gehaeuse of rahmen){
+  const alleStuetzen=neu||schalen45.includes(gehaeuse)||!!rahmen46[id]?.[gehaeuse]
   const grund=wahl(config({id}),'gehaeuse',gehaeuse)
   for(const barrel of optionen(grund,'barrel')){
    const b=wahl(grund,'barrel',barrel)
@@ -41,10 +46,10 @@ for(const id of modelle){
     if(Math.abs(a.points.muzzle.position.z-z)>.001||Math.abs(a.flash.position.z+4-z)>.001)
      fehler.push([id,gehaeuse,barrel,muzzle,z,a.points.muzzle.position.z,a.flash.position.z])
     lauf++
-    if(!neu&&(barrel!==grund.barrel||muzzle!==grund.muzzle))continue
+    if(!alleStuetzen&&(barrel!==grund.barrel||muzzle!==grund.muzzle))continue
     // Ab der jeweiligen Austrittsfläche darf der Strahl weder den
     // Vordergriff noch den Laufmantel oder den Mündungsaufsatz treffen.
-    for(const support of neu?optionen(c,'support'):[grund.support]){
+    for(const support of alleStuetzen?optionen(c,'support'):[grund.support]){
      const art=optionen(c,'laser')
      const laser=['combo','light','on'].find(k=>art.includes(k))
      if(!laser||id==='shield')continue

@@ -4,11 +4,19 @@ import assert from 'node:assert/strict'
 import {neu16,alle63,alt47} from './arsenal63-liste.mjs'
 import {neu63,arsenal63} from '../arsenal63-profile.js'
 import {alle100,neu37} from './arsenal100-liste.mjs'
-assert.deepEqual(neu63,[...neu16,...neu37,...neu12])
+// Die 16 ursprünglichen Einzelprofile unten bleiben unabhängig von der
+// fortlaufend erweiterten Liste des Archivs und des Übungsstands.
+const ab113=[
+ 'corner','compound','tvrocket','sticky','throwing','blade','saw','mortar',
+ 'luchs','nitro','rsh12','judge','alien','axe','af2011','snake',
+ 'chronos','gaemse','javelin','intervention','tomahawk','billard','hornisse','m2',
+ 'murmeltier','gotthard'
+]
+assert.deepEqual(neu63,[...neu16,...neu37,...neu12,...ab113])
 assert.equal(new Set(alle63).size,63)
 assert.equal(alt47.length,47)
 const preise=[3200,2400,950,1450,1550,1700,1600,1000,1150,1350,900,1500,1750,1000,1850,650]
-const groessen=[[5,10],[4,6,8],[20,30,42],[10,15,24],[20,25,40],[10,20,30,45],[10,20,10,30],[10,20],[6,12],[24,12,36],[15,30,45],[7],[45,45],[5],[100,50,150],[10,20]]
+const groessen=[[5,10],[4,6,8,4],[20,30,42],[10,15,24,36],[20,25,40],[10,20,30,45],[10,20,10,30],[10,20],[6,12],[24,12,36],[15,30,45],[7],[45,45],[5],[100,50,150],[10,20]]
 for(const [i,id] of neu16.entries()){
  const p=arsenal63[id]
  assert.equal(p.preis,preise[i]);assert.deepEqual(Object.values(p.magazine),groessen[i])
@@ -26,12 +34,12 @@ import {werkhofStart} from '../werkhof.js'
 import {angebot,buchen} from '../werkhof-handel.js'
 import {newGame} from '../mission.js'
 
-assert.deepEqual(new Set(Object.keys(W.GUNS)),new Set([...alle100,...neu12,'dual']))
+assert.deepEqual(new Set(Object.keys(W.GUNS)),new Set([...alle100,...neu12,...ab113,'dual']))
 assert(neu47.every(id=>alt47.includes(id)))
-assert.equal(new Set(uebung).size,113)
+assert.equal(new Set(uebung).size,139)
 assert.deepEqual(new Set(klassen.flatMap(k=>k[1])),new Set(uebung))
 const automatik=['fmg9','m14ebr','stgw57','mp9'],kurz=['sw500','c96'],paar=['mp9','fmg9']
-const lauf=['SH','S','S','SVPM','SVHPM','SHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']
+const lauf=['SH','KSV','S','KSVPM','KSVHPM','KSHPM','SVPM','SVM','SPM','SHM','KSV','S','S','KSVH','SHM','SV']
 const kennung={short:'K',standard:'S',long:'V',heavy:'H',precision:'P',sleeve:'M'}
 const optiken=['scope prism thermal','scope thermal','iron dot panorama','scope iron prism side variable thermal',
  'prism iron holo scope side panorama variable thermal','scope prism side thermal panorama variable',

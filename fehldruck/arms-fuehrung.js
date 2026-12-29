@@ -148,7 +148,7 @@ const form={
  coupled:[.65,35,-.088],drum:[.79,33,.081],compactDrum:[.61,25,.06],
  twin:[1,43,.116],coil:[.68,22,-.07],beltDrum:[.84,36,-.096],pack:[.85,31,.071]
 }
-const freiGefuehrt=new Set(['long','extra','light','clear','compactDrum','coil'])
+const freiGefuehrt=new Set(['long','extra','light','clear','compactDrum','drum','coil'])
 const oben=new Set(['bren','lewis','dp27','p90','g11','calico','garand','sks','mosin','k31'])
 const seitlich=new Set(['fg42','s18','six12','pkm','mg42','mg34','mag58','m1919','rpd','m60','lmg','gatling'])
 const anschlagSchaft={none:1,draht:.67,gabel:.55,skeleton:.46,stumpf:.63,pad:.08,wood:.17,walnut:.17,keil:.12}
@@ -192,14 +192,43 @@ export function ausbalancieren(a,g,v,pruefung,impuls,druck,nachlauf){
   body.position.x+=side*view.fit*ablesen*(heck?-34:19+platz)
   body.position.y+=hoch*kippen*(7+platz*.29)
   body.position.z-=kippen*(5+lang*8+platz*.33)
+  // Vom ersten Griff zur zweiten Prüfmarke wandert die Last über
+  // den Handballen. Sichtfenster werden zum Auge gekippt, breite
+  // Trommeln von unten und Obermagazine von oben gefasst.
+  if(a.mag){
+   const greifen=zeigen*hub(u,erste-.085,erste,erste+.025,erste+.115)
+   const loslassen=zeigen*hub(u,letzte-.07,letzte,letzte+.027,letzte+.126)
+   const fenster=typ==='clear'
+   const wippen=greifen-.57*loslassen
+   body.rotation.x+=hoch*wippen*(heck?-.047:.029+.024*weite)
+   body.rotation.z+=side*wippen*(quer?-.085:fenster?.093:neigung*.52)
+   body.position.y+=hoch*wippen*(3+weite*6)
+   v.prueflast=greifen+.59*loslassen
+   v.griffweite=weite*kippen
+  }
  }
  if(!reload||reload.fromCase||!a.mag)return
  const koppel=reload.kind==='koppeln'
- const {out,insert,lock}=wechselMarken(id)
+ const {out,insert,lock}=wechselMarken(koppel?'koppeln':id)
  if(!out||!insert||!lock)return
  const greifen=hub(rp,.08,.17,koppel?.66:lock,koppel?.8:lock+.113)
  v.griffweite=weite*greifen
- if(koppel)return // Der zweite Kasten bleibt an der Kupplung.
+ // Daumen und Zeigefinger führen die Nase ein. Die übrigen Finger
+ // drücken erst am Anschlag nach. Die Kupplung wird quer umgesetzt.
+ const ansetzen=hub(rp,insert-.096,insert,insert+.006,lock+.012)
+ const verriegeln=hub(rp,lock-.053,lock,lock+.012,lock+.088)
+ v.ansetzen=ansetzen*menge
+ v.verriegeln=verriegeln*menge
+ const nachgeben=menge*(verriegeln-.49*ansetzen)
+ body.rotation.z+=side*nachgeben*(koppel?.059:quer?-.041:hoch*.034*weite)
+ body.position.y+=hoch*nachgeben*(2+5*weite)
+ if(koppel){
+  const seitwaerts=menge*hub(rp,out-.028,out+.033,insert-.056,insert+.01)
+  const versatz=reload.initialZweitAktiv?-1:1
+  body.position.x+=side*versatz*view.fit*17*seitwaerts
+  body.rotation.y-=side*versatz*.065*seitwaerts
+  return // Der zweite Kasten bleibt an der Kupplung.
+ }
  // Auf dem freien Weg das Ersatzstück drehen und den Boden ausschwenken.
  // Die Hand wird erst danach an dessen Greifpunkt gesetzt. Abwurf,
  // Teilwechsel mit zwei Kästen in der Hand und Einrastpose bleiben fest.

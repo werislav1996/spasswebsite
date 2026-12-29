@@ -1,5 +1,6 @@
 import {add,angle,clear,clamp,eyes,len,smokeFree,vec,wall} from './space.js'
 import {absetzen138} from './bodendrohne138.js'
+import {startzeitFPV} from './bewegung44.js'
 import {aimHit} from './combat.js'
 import {normalAt} from './environment.js'
 import {flightProfiles} from './flugbahn.js'
@@ -40,7 +41,7 @@ export function vorschau136(s,g,von){
 
 export function anzeige136(s,g,c,breite,h,project,text,muzzle,mobil,hitze,pause){
  const {p,w,t}=s,{id}=g
- if(s.boden138?.zeit<absetzen138)return
+ if(s.boden138?.zeit<absetzen138||s.drohne136?.zeit<startzeitFPV)return
  if(!neu136.includes(id)&&!w.seil136&&id!=='murmeltier')return
  const mitte=breite*.5,y=h*.5,auge=eyes(p),v=vec(p.yaw,p.pitch)
  const remote=kamera136(s),klein=mobil||h<460

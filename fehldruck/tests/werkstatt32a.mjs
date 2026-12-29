@@ -52,8 +52,8 @@ for(const id of modelle){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods)
   applyDefault({mods},g)
   assert.deepEqual(config(g),p.config,id+' '+art)
-  const frei=art==='frei'&&(acht.includes(id)||neu128.includes(id))
-  assert.equal(!!sonderproben(g).length,frei||art==='kittaktik'||(neu12.includes(id)||neu120.includes(id)||neu128.includes(id)||neu136.includes(id)||neu138.includes(id))&&art==='kitmodern',id+' '+art)
+  const aktiv=art==='frei'||art==='kittaktik'||neu136.includes(id)&&typeof art==='boolean'
+  assert.equal(!!sonderproben(g).length,aktiv||(neu12.includes(id)||neu120.includes(id)||neu128.includes(id)||neu136.includes(id)||neu138.includes(id))&&art==='kitmodern',id+' '+art)
   varianten.add(JSON.stringify(p))
   vorlagen++
  }
@@ -175,5 +175,6 @@ for(const id of [...ids,...neu12,...neu120,...neu128,...neu136,...neu138,...ids3
  assert(!groups(g).some(r=>r.key==='detail'))
  wechsel(config({id}))
 }
-assert.equal(proben,121)
+// Die acht Waffen des Arsenals 136 haben je zwei Kit-II-Vorführungen.
+assert.equal(proben,121+neu136.length)
 console.log({modelle:modelle.length,vorlagen,proben,teile,staende})

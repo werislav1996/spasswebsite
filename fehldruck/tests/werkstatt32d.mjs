@@ -93,7 +93,8 @@ for(const id of ids){
   assert.deepEqual(decodeProfiles({version:9,mods}),mods,id+' · '+key)
   const aktiv=c.gehaeuse==='kittaktik'&&key!=='detail'
   assert.equal(c.detail,aktiv?'plus':'standard')
-  assert.equal(sonderproben({id,...c}).length,Number(aktiv))
+  const frei=c.gehaeuse===entwurf(id,null,'frei').config.gehaeuse
+  assert.equal(sonderproben({id,...c}).length,Number(aktiv||frei))
   if(aktiv&&['schaft','fireMode','magazine','support'].includes(key))filmen(id,mods[id])
   n++
  }

@@ -64,7 +64,7 @@ function magazine(a,witness,types){
   const n=capacity({id:a.id,magazine:k});
   const griff=a.neu?.serie128||a.neu?.serie138?magazin100(part,a,n,witness,k):a.neu?.serie136?null:sonderMagazin(part,a,n,k,witness);
   if(griff)a.holds[k]=griff;
-  else if(k==='beltDrum'||k==='compactDrum'||k==='drum'&&['m92','m1911','p08','p210','fg42','mac10','vz61','bren'].includes(a.id))a.holds[k]=trommel(part,a,n);
+  else if(k==='beltDrum'||k==='compactDrum'||k==='drum'&&['intervention','m92','m1911','p08','p210','fg42','mac10','vz61','bren'].includes(a.id))a.holds[k]=trommel(part,a,n);
   else if(a.neu?.hundert&&k!=='twin')a.holds[k]=magazin100(part,a,n,witness,k);
   else if(istTrommel(k))a.holds[k]=trommel(part,a,n);
   else if(a.id==='rotation'&&k==='long'){

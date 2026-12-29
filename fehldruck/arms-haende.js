@@ -43,6 +43,12 @@ export function handarbeit(a,v,main,off,freieHand){
  // auf dem Beschlag und der Zeigefinger ausserhalb des Bügels.
  main.daumen.rotation.x=-.21*druckpunkt
  main.glieder[2].ende.rotation.y+=.13*druckpunkt
+ if(v.prueflast){
+  // Der Daumen gleitet seitlich an der Auflage entlang, während der
+  // kleine Finger die Waffe am unteren Griffende abfängt.
+  main.daumen.rotation.y-=.23*v.prueflast
+  main.glieder[2].mitte.rotation.y+=.13*v.prueflast
+ }
  if(a.id==='axe'){
   const buegel=a.neu.unterhebel.rotation.x
   main.finger.rotation.y-=.44*buegel
@@ -51,8 +57,13 @@ export function handarbeit(a,v,main,off,freieHand){
  }
  if(!freieHand)return
  let los=Math.max(pruefen*.34,(v.umgriff||0)*.71),press=0
+ if(v.schaftgriff){
+  const phase=view.install.phase
+  los=.72*Math.max(puls(phase,.055,.098,.122,.2),puls(phase,.683,.744,.816,.86))
+  press=.92*puls(phase,.124,.216,.61,.758)
+ }
  if(r&&!r.fromCase){
-  const m=wechselMarken(a.id)
+  const m=wechselMarken(r.kind==='koppeln'?'koppeln':a.id)
   if(a.id==='ksg'){
    const hub=a.neu.hub
    los=Math.max(puls(v.elapsed,0,.17,.24,.353),puls(p,.723,.81,.889,.992))
@@ -85,10 +96,24 @@ export function handarbeit(a,v,main,off,freieHand){
  const griff39=v.ladegriff39
  if(griff39){los=griff39.los;press=griff39.druck}
  if(view.strike)los=0
- const schub=Math.max(v.druck||0,druckpunkt,griff39?.druck||0,v.hebelgriff||0)
+ const schub=Math.max(v.druck||0,druckpunkt,griff39?.druck||0,v.hebelgriff||0,v.schaftgriff||0)
  greifen(off,los,schub,Math.max(press,schub),griff39?.weit??v.griffweite,v.fest)
  off.daumen.rotation.x=-.31*schub
  off.glieder[0].ende.rotation.y+=.17*schub
+ if(!griff39&&!view.strike&&(v.prueflast||v.ansetzen||v.verriegeln)){
+  // Beim Ausrichten berührt die Daumenkuppe zuerst den Magazinrand.
+  // Danach schliesst sich der Griff vom Mittel- zum kleinen Finger.
+  const fuehren=(v.ansetzen||0)+(v.prueflast||0)
+  const druck=(v.verriegeln||0)+.54*(v.prueflast||0)
+  off.daumen.rotation.x-=.27*fuehren
+  off.druck.rotation.y+=.17*fuehren
+  for(let j=0;j<off.glieder.length;j++){
+   const {mitte,ende}=off.glieder[j]
+   mitte.rotation.z+=(j-1)*.079*fuehren
+   mitte.rotation.y+=.1*fuehren-.079*j*(v.ansetzen||0)
+   ende.rotation.y+=(.13+.073*j)*druck
+  }
+ }
  if(griff39?.pinzette){
   const halten=v.zugriff*(1-los)
   off.druck.rotation.y+=.24*halten

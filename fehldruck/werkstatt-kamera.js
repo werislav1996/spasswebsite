@@ -247,7 +247,18 @@ export function werkstattkamera(arms,options){
     ziel.copy(laufspitze(a))
     ziel.z-=Math.max(78,weg)
     a.body.localToWorld(ziel)
-   }else if(probe?.ort)a.body.localToWorld(ziel.fromArray(probe.ort))
+   }else if(detail&&art==='schaft'){
+    // Das Gelenk bleibt auch beim Schwenken im Bild. Auf der Längsachse
+    // nur einen Teil des Weges mitfahren, damit die Kappe sichtbar bleibt.
+    const stueck=a.schulter[s.w.slots[0].schaft]
+    ziel.copy(a.points.schaft.position).lerp(stueck.position,.65)
+    a.body.localToWorld(ziel)
+   }else if(probe?.ort){
+    ziel.fromArray(probe.ort)
+    if(probe.austritt)ziel.add(laufspitze(a))
+    if(probe.schacht&&a.magHome)ziel.add(punkt.fromArray(a.magHome))
+    a.body.localToWorld(ziel)
+   }
    else if(probe&&a.points?.detail)a.points.detail.getWorldPosition(ziel)
    else if(detail)nahpunkt(a,art,ziel)
    else a.body.localToWorld(ziel.copy(mitte))
@@ -257,7 +268,7 @@ export function werkstattkamera(arms,options){
    // Auch bei einem direkten Sprung dieselbe Kamerafahrt rekonstruieren.
    let rahmenhoehe=probe?.hoehe?Math.max(probe.hoehe,probe.hoehe*1.45/stand):hoehe
    if(weg>78)rahmenhoehe=Math.max(rahmenhoehe,(weg+67)/stand)
-   if(detail&&!probe)for(const f of faelle){
+   if(detail&&(!probe||probe.schacht&&probe.wechsel==='schnell'))for(const f of faelle){
     if(f.hand!==hand)continue
     const u=t-f.zeit
     const k=Math.max(0,Math.min(1,(u+.15)/.15,(.265-u)/.15))
@@ -266,7 +277,7 @@ export function werkstattkamera(arms,options){
     punkt.copy(f.teil.p).addScaledVector(f.teil.v,weg*1000)
     punkt.y-=7250*weg*weg
     ziel.lerp(punkt,.73*weich)
-    rahmenhoehe+=Math.max(0,Math.max(167,f.teil.breite*.68)-hoehe)*weich
+    rahmenhoehe+=Math.max(0,Math.max(167,f.teil.breite*.68)-rahmenhoehe)*weich
    }
    const top=rahmenhoehe*100/blick.zoom
    Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})

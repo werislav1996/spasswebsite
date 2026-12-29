@@ -466,6 +466,22 @@ export function sonderGriff(a,k,y,z){
 export function spezialteil(a,k){
  const {id,body}=a;
  if(k==='guard'&&id==='shield'||['fine','window','lever','speedloader','quiver'].includes(k)||k==='holder'&&['taser','double','flare'].includes(id))return;
+ if(id==='sechser'&&k==='spare'){
+  // Der Wechselring sitzt auf der hinteren Felge. Die sechs Rastnasen
+  // liegen ausserhalb der Ladeöffnungen und folgen dem Trommelarm.
+  const p=teil(a.trommel,'Ausbau · spare',0,0,65);
+  ring(p,iron,0,0,0,85,5);
+  ring(p,steel,0,0,4,86,2);
+  for(let i=0;i<6;i++){
+   const r=-i*PI/3,x=-87*Math.sin(r),y=87*Math.cos(r);
+   box(p,coal,x,y,2,23,9,13,0,0,r);
+   box(p,steel,x,y,9,16,4,2,0,0,r);
+  }
+  const z=a.wechselmarke=teil(p,'Kammerzeiger');
+  bevel(z,brass,0,88,12,20,10,5,2);
+  box(z,iron,0,88,15,3,7,2);
+  return p;
+ }
  const p=teil(a.guard||body,'Ausbau · '+k);
  if(k==='guard'){
   rod(p,iron,[0,-62,-76],[-31,-117,-123],7);rod(p,coal,[-31,-117,-123],[-31,-114,-252],8);
@@ -511,17 +527,9 @@ export function spezialteil(a,k){
   rod(p,nickel,[-29,0,-96],[-29,0,-569],2);
  }else if(k==='holder'||k==='spare'){
   const lang=id==='rocket'||id==='harpoon',hebel=id==='lever';
-  if(!hebel)p.position.set(id==='rocket'?-79:id==='sechser'?-98:-48,0,-137);
+  if(!hebel)p.position.set(id==='rocket'?-79:-48,0,-137);
   const q=a.tragvorrat=teil(p,'Seitenreserve');
-  if(id==='sechser'){
-   // Der Halter hängt am festen Steg oberhalb der schwenkenden Trommel.
-   // Die Strebe greift zwischen zwei Plätzen, auch bei leerer Reserve.
-   bevel(p,iron,43,57,-22,89,10,12,3);
-   rod(p,steel,[0,38,-22],[0,57,-22],5);
-   screw(p,-5,57,-22,3);
-   ring(p,iron,0,0,0,44,8,0,PI/2);
-   for(let i=0;i<6;i++)cyl(q,brass,0,43*Math.cos(i*PI/3),43*Math.sin(i*PI/3),14,25,0,0,PI/2);
-  }else if(hebel){
+  if(hebel){
    bevel(p,leather,11,0,2,14,27,84,4);
    a.schleifen=[];
    for(let j=0;j<5;j++){

@@ -5,11 +5,7 @@ import {beil41,klaue41} from './arms-teile41.js'
 import {clamp,eyes,vec,add} from './space.js'
 import {current,muzzle} from './weapons.js'
 
-export function hakenweg(zeit,ein,leer){
- if(ein)return 1-clamp(zeit/.14)
- if(leer&&zeit>.12)return 1-clamp((zeit-.12)/.27)
- return clamp((zeit-.02)/.065)
-}
+import {hakenweg} from './bewegung44.js'
 function greifer(g){
  const q=group()
  q.name='Gämse · Flugmodell'
@@ -71,7 +67,7 @@ export function flugmodelle136(root){
   if(d<.001){haken();return}
   richtung.multiplyScalar(1/d)
   // Je 49 cm vor dem Lauf übernimmt das Modell der anderen Kamera.
-  const u=hakenweg(zeit,ein,leer)
+  const u=hakenweg(zeit,ein,leer,r.auszug)
   const weg=Math.min(d,.49)+(d-Math.min(d,.49))*u
   q.position.copy(von).addScaledVector(richtung,weg)
   q.quaternion.setFromUnitVectors(vorne,richtung)

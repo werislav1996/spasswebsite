@@ -1,4 +1,6 @@
 import {proben36} from './werkstatt-36.js'
+import {proben47} from './werkstatt-47.js'
+import {freieUmbauten} from './werkstatt-vorschlag.js'
 import {proben32c} from './werkstatt-32c.js'
 import {proben32d} from './werkstatt-32d.js'
 // Position in Modellkoordinaten oder am bewegten Anker des Kit-II-Teils.
@@ -141,6 +143,21 @@ const einsatz={
 export const detailProben={...proben36,...proben32c,...proben32d,
  ...Object.fromEntries(Object.entries(einsatz).map(([id,filme])=>[id,filme[3]]))}
 export function sonderproben(g){
+ const frei47=proben47[g.id]
+ if(frei47&&g.gehaeuse===freieUmbauten[g.id].teile.gehaeuse){
+  // Werden Einzelteile einer Vorlage gewechselt, bleiben die tatsächlich
+  // ausgewählten Teile montiert. Die Probe folgt der neuen Bestückung.
+  if(frei47.wechsel==='koppeln'&&g.magazine&&g.magazine!=='coupled')
+   return [{...frei47,name:'Einzelmagazin wechseln',wechsel:'taktisch'}]
+  if(frei47.wechsel==='wechselpaar'&&g.akimbo===false)
+   return [{...frei47,name:'Einzelschuss aus der Hand',wechsel:'zeitlupe',tempo:.25}]
+  const {magazine='standard'}=freieUmbauten[g.id].teile
+  if(frei47.schacht&&g.magazine&&g.magazine!==magazine)
+   return [{...frei47,name:'Magazinwechsel am neuen Schacht',hoehe:Math.max(238,frei47.hoehe)}]
+  if(g.id==='vz61'&&(g.geklappt||g.schaft&&g.schaft!=='wire'))
+   return [{...frei47,name:'Paar im Wechsel abziehen'}]
+  return [frei47]
+ }
  const filme=einsatz[g.id]
  if(filme){
   const i=['klassik112','modern112','frei112'].indexOf(g.gehaeuse)

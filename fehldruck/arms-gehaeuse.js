@@ -1,3 +1,6 @@
+import {rahmen45} from './arms-rahmen45.js'
+import {istRahmen46} from './werkstatt-46.js'
+import {bau46} from './arms-rahmen46.js'
 import {umbau112} from './arms-rahmen112.js'
 import {baueKit,kitBasis,wechselKit} from './arms-kit29d.js'
 import {baueFrei32} from './arms-frei32.js'
@@ -141,6 +144,11 @@ export function serienRahmen(a){
    a.sockel.push(p)
   }
  if(heckschacht[id]){
+  if(id==='svd'||id==='m14ebr'){
+   // Der Grundversatz bleibt vom animierten Verschlusshub getrennt.
+   a.heckschlitten=group(body)
+   a.heckschlitten.add(a.slide)
+  }
   if(id==='snake'){
    a.neu.verschlusslager=group(body)
    a.neu.verschlusslager.add(...a.neu.verschluesse)
@@ -198,7 +206,8 @@ export function rahmenWahl(a,key='none'){
  if(!rahmen[key]){
   const gruppe=group(a.body)
   gruppe.name='Gehäuse · '+gehaeuse[id][key][0]
-  if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie138){
+  if(istRahmen46(id,key))bau46(gruppe,a,key)
+  else if(a.neu?.spezial||a.neu?.serie128||a.neu?.serie136||a.neu?.serie138){
    schale100(gruppe,a,key)
    if(key==='kitmodern'||key==='kittaktik')baueKit(gruppe,a,key)
   }
@@ -221,6 +230,7 @@ export function rahmenWahl(a,key='none'){
    else if(mg29b.includes(id))rahmenMG29(gruppe,a,key)
    else rahmen29b(gruppe,a,key)
   }else grundform(gruppe,a,key)
+  rahmen45(gruppe,a,key)
   if(a.mitnehmer)bake(a.mitnehmer)
   rahmen[key]=bake(gruppe)
  }
@@ -244,12 +254,18 @@ export function rahmenWahl(a,key='none'){
  a.rahmenAktiv=rahmen[key]
  a.rahmenAktiv.visible=true
  if(a.rahmenAktiv.gelenkTeil)a.rahmenAktiv.gelenkTeil.visible=true
+ if(id==='striker')a.neu.aussen46.visible=key!=='freilauf46'
  if(id==='axe')a.neu.serienHebel.visible=!a.rahmenAktiv.gelenkTeil
  if(id==='nitro')a.neu.serienVorderschaft.visible=!a.rahmenAktiv.gelenkTeil
  if(a.magHinten){
   a.magHome=imHeck(id,key)?a.magHinten:a.magVorn
   const hub=a.magHome[2]-a.magVorn[2]
   if(a.schacht26)a.schacht26.position.z=hub
+  if(a.heckschlitten){
+   a.heckschlitten.position.z=hub?a.magHome[2]+24:0
+   a.fenster.userData.serieZ??=a.fenster.position.z
+   a.fenster.position.z=a.fenster.userData.serieZ+hub
+  }
   if(id==='snake'){
    // Beide Verschlüsse und der reale Hülsenauswurf folgen dem Schacht.
    a.neu.verschlusslager.position.z=hub

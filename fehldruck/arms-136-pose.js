@@ -1,3 +1,4 @@
+import {hoehenwinkel,startzeitFPV} from './bewegung44.js'
 // Die Animationen lesen nur die Spieluhr und die gebuchten Bewegungen.
 // Auch beim Spulen in der Werkstatt bleibt jede Pose reproduzierbar.
 const ramp=(t,a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
@@ -132,8 +133,8 @@ function granate(a,g,v){
 }
 function hornisse(a,g,v){
  const f=a.neu,{age,t,rp:p,drohne136:d,u,weight}=v
- const laden=!!v.reload,abflug=age<.25&&!laden,weg=laden?1-ramp(p,.34,.82):0
- const aus=abflug?ramp(age,.04,.251):0
+ const laden=!!v.reload,abflug=age<startzeitFPV&&!laden,weg=laden?1-ramp(p,.34,.82):0
+ const aus=abflug?ramp(age,.04,startzeitFPV):0
  const pruefen=weight*hub(u,.448,.539,.627,.756)
  const loesen=laden?1-ramp(p,.82,.905):g.mag?weight*hub(u,.396,.457,.725,.784):ramp(age,0,.044)
  for(const [i,q] of f.klammern.entries())q.rotation.z=(i?-1:1)*1.12*loesen
@@ -164,7 +165,7 @@ function intervention(a,g,v){
  f.zug.rotation.z=1.04*entriegeln
  a.slide.position.z=134*zug
  const turm=v.weight*hub(v.u,.486,.592,.72,.861)
- f.rad.rotation.x=(w.null136||0)*.023+turm*.92
+ f.rad.rotation.x=hoehenwinkel(w.null136)+turm*.92
  // Beim Vorlauf hebt der Zubringer die oberste Patrone ins Fenster.
  // Kein zweites Geschoss und kein Buchungsvorgang bei der Sichtprobe.
  const schieben=v.leer?ramp(p,.846,.916):ramp(u,.47,.68)

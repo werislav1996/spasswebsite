@@ -106,6 +106,13 @@ export function ausgabePose(a,g,w,t,v){
   a.swingArm.rotation.z=2.041*offen;
   a.trommel.position.x=28+55*offen;
   a.trommel.rotation.z=(position-weiter*(1-ramp(age,.058,.153)))*stufe+.29*probe;
+  if(a.wechselmarke)a.wechselmarke.rotation.z=-position*stufe;
+  if(g.extra==='spare'){
+   const punkt=a.points.extra;
+   punkt.position.set(0,88,77).applyQuaternion(a.wechselmarke.quaternion)
+    .applyQuaternion(a.trommel.quaternion).add(a.trommel.position)
+    .applyQuaternion(a.swingArm.quaternion).add(a.swingArm.position);
+  }
   const auszug=pulse(elapsed,.317,.417,.421,.49);
   for(const [i,slot] of a.slots.entries()){
    const state=g.chambers[i];
@@ -396,6 +403,15 @@ export function ausgabeHands(a,g,v,main,off,track){
     const thump=pulse(seq,.018,.24,.46,.618),snap=pulse(seq,.36,.575,.699,.883);
     track(off.g,a.points[start],-19,-12,14,.11,.13,1.21+.22*Math.sin(seq*13),thump);
     track(off.g,a.points[end],-20,2,-4,.12,.19,.55,snap);
+    if(start==='geklappt'&&end===start){
+     // Entriegeln am Gelenk, die bewegliche Kappe führen, loslassen.
+     // Der Anker läuft auch bei verkürzter Schaftlänge bis ans Ende.
+     const klappen=after.schaft==='fold'||after.schaft==='wire';
+     const weg=pulse(seq,.055,.187,.692,.853);
+     const drehen=klappen?(after.geklappt?1:-1)*pulse(seq,.11,.373,.442,.69):0;
+     track(off.g,a.points.schaft,klappen?-13:-4,-13,4,.18,.22+.51*drehen,1.12-.22*drehen,weg);
+     v.schaftgriff=weg;
+    }
     if(a.magHinten&&before.magazine===after.magazine&&
        imHeck(id,before.gehaeuse)!==imHeck(id,after.gehaeuse))
      track(off.g,a.mag,...a.magHold,.18,.21,.67,pulse(seq,.03,.13,.79,.91));

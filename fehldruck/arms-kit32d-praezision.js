@@ -25,6 +25,9 @@ function svd(f,neu){
  for(const s of seiten){
   bevel(basis,iron,31*s,0,0,10,30,24,4)
   screw(basis,36*s,0,0,5)
+  // Die kurzen Schienen überbrücken die Lücke zum Anschluss auch beim
+  // Leichtschaft und verschwinden zusammen mit der abgenommenen Stütze.
+  bevel(sattel,iron,s*30,0,-72,10,13,48,3)
   bevel(sattel,0x3a4532,s*28,1,0,12,19,110,5)
   for(const z of [-42,42]){
    cyl(sattel,coal,s*29,9,z,8,34)

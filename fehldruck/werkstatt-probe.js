@@ -55,7 +55,7 @@ function ladeprobe(w,art){
 export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const {id}=exemplar
  const w=createWeapons()
- const einbau=art==='install',modul=art==='under'
+ const einbau=art==='install',modul=art==='under',schaft=art==='schaft'
  w.slots[0]=einbau?makeGun(id):structuredClone(exemplar)
  // Für das Vorführstück gilt der Übungsbestand. Auch ein im Einsatz
  // teilgeladenes Modul beginnt hier mit der gewählten Patronensorte.
@@ -82,7 +82,9 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  // Die Sonderproben verändern nur die Kopie im Vorführraum. Die C96
  // braucht das feste Magazin schon vor dem Berechnen der Ladekapazität.
  const probe=current(w)
- if(wirbel||vierfach)probe.handwahl=true
+ const paar=wechsel==='wechselpaar'&&probe.akimbo
+ const koppel=wechsel==='koppeln'&&probe.magazine==='coupled'
+ if(wirbel||vierfach||paar)probe.handwahl=true
  else if(art==='shot'&&probe.handwahl)probe.handwahl=false
  const hahn=id==='rsh12'&&wechsel==='hahn'
  if(hahn)probe.alt=false
@@ -123,10 +125,11 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  const lafette=abbau||wechsel==='lafette'&&id==='m2'
  const bergen=wechsel==='bergen'&&id==='tomahawk'
  const seil=id==='gaemse'&&art==='shot'
- const zusatz=wechsel==='aufklaerung'&&id==='hornisse'||bergen||wechsel==='beilwurf'&&id==='tomahawk'||
+ const zusatz=wechsel==='messwahl'&&id==='xm25'||wechsel==='aufklaerung'&&id==='hornisse'||bergen||wechsel==='beilwurf'&&id==='tomahawk'||
   wechsel==='direkt'&&id==='billard'
  const stoss=wechsel==='gurtstoss'&&['mg34','mg42','m1919','dp27','lewis','rpd','pkm','mag58','m60','lmg'].includes(id)
  const impuls=wechsel==='doppelstoss'&&(id==='vector'||id==='an94')||wechsel==='drehkammer'&&id==='g11'
+ if(wechsel==='dreifach'&&id==='b93')setConfig(probe,{...config(probe),fireMode:'burst'})
  if((schnellfolge||lafette)&&probe.mag<3)setRounds(probe,Array(3).fill(probe.selected??'normal'))
  if(impuls||stoss||wechsel==='pumpe'&&id==='spas'){
   setConfig(probe,{...config(probe),fireMode:impuls?'burst':stoss?'auto':'pump'})
@@ -149,7 +152,13 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   if(probe.mag>capacity(probe))setRounds(probe,roundsOf(probe).slice(0,capacity(probe)))
  }
  w.optic=probe.zoom
- if(art==='reload')ladeprobe(w,wechsel)
+ if(koppel){
+  // Ein voller zweiter Kasten wird an der Kupplung seitlich umgesetzt.
+  // Mit der üblichen Leerprobe würden beide Kästen geleert.
+  setRounds(probe,[])
+  probe.zweitMag=capacity(probe)
+  delete probe.zweitRounds
+ }else if(art==='reload')ladeprobe(w,wechsel)
  const zentral=wechsel==='zentral'&&id==='lemat'
  if(zentral){probe.alt=false;probe.schrot=1}
  if(wechsel==='vier'&&id==='cop357'){
@@ -181,15 +190,19 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  function tick(emit){
   schritt++
   s.t=start+schritt/hz
-  const ausgabeTon=einbau&&emit?e=>emit({...e,montage:true}):emit
+  const ausgabeTon=(einbau||schaft)&&emit?e=>emit({...e,montage:true}):emit
   if(einbau&&schritt===1){
    commitConfig(s.w,config(exemplar),s.t,ausgabeTon,undefined,exemplar.under?.selected)
+  }
+  if(schaft&&(schritt===13||schritt===108)){
+   const ziel={...config(exemplar),geklappt:schritt===13?!exemplar.geklappt:!!exemplar.geklappt}
+   commitConfig(s.w,ziel,s.t,ausgabeTon)
   }
   const rechts=schritt===18,links=vierfach?rechts:schritt===77
   // Die Vorführung bedient die normale Waffe. Der Schiessstand der
   // Werkstatt hat keine KI und erzeugt keine künstlichen Fokusziele.
   const impuls136=schritt===18||schritt===49||schritt===80
-  const input=einbau?{}:modul?{under:schritt===1,reload:schritt===54,
+  const input=einbau||schaft?{}:koppel?{koppeln:schritt===1}:modul?{under:schritt===1,reload:schritt===54,
    pressed:schritt===abzug,fire:schritt>=abzug&&schritt<abzug+(exemplar.support==='flamme'?30:1)}:
    art==='aim'?{aim:schritt>=20&&schritt<159,alt:(id==='shield'||id==='corner')&&(schritt===15||schritt===175)}:
    spulenZeit?{pressed:schritt===18,fire:schritt>=18&&schritt<18+spulenZeit}:
@@ -197,7 +210,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    lafette?{alt:schritt===16||abbau&&schritt===167,pressed:schritt===101,fire:schritt>=101&&current(s.w).mag>nachStoss}:
    stoss?{pressed:schritt===18,fire:schritt>=18&&current(s.w).mag>nachStoss}:
    wahl||salve?{alt:wahl&&schritt===30,pressed:schritt===66,fire:schritt===66||wahl&&schritt>66&&schritt<96}:
-   wirbel||vierfach?{fire:links||rechts,pressed:links||rechts,links,linksDruck:links,rechts,rechtsDruck:rechts}:
+   wirbel||vierfach||paar?{fire:links||rechts,pressed:links||rechts,links,linksDruck:links,rechts,rechtsDruck:rechts}:
    zentral||hahn||zusatz?{alt:schritt===30,pressed:schritt===75,fire:schritt===75}:
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='compound'?schritt<110:id==='saw'?schritt<124:id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
@@ -224,7 +237,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    const u=(s.t-w.inspect.start)/w.inspect.duration
    if(wechsel==='fokusreihe')w.marken136=Array(Math.min(5,Math.floor(u*8))).fill(null)
    if(wechsel==='suchlauf')w.sucher136={fortschritt:Math.min(1,u*1.46)}
-   if(wechsel==='nullpunkt')w.null136=Math.min(166,Math.floor(u*8)*33)
+   if(wechsel==='nullpunkt')w.null136=Math.round(188*Math.min(6,Math.floor(u*8))/6)
   }else if(art==='inspect'){
    delete w.marken136
    delete w.sucher136
@@ -240,7 +253,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  }
  const kurz=['salve','strahl','kanal','zeitlupe','doppelstoss','drehkammer'].includes(wechsel)
  const schusszeit=spulenZeit?spulenZeit/hz+1:lafette?1.85:kurz?.61:stoss?.85:id==='gatling'?1.65:1.5
- const dauer=wirbel?1.72:vierfach?.83:art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
+ const dauer=schaft?1.58:wirbel?1.72:vierfach?.83:art==='aim'?1.9:modul?abzug/hz+1.25:art==='shot'?schusszeit:
   (w[art]?.start-start||dt)+(w[art]?.duration??0)+.16
  function zeige(zeit,emit){
   const ziel=Math.floor(Math.min(dauer,Math.max(0,zeit))*hz+1e-6)

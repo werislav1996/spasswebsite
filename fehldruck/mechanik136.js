@@ -1,4 +1,5 @@
 import {zug136} from './arsenal136.js'
+import {hakenweg} from './bewegung44.js'
 import {aufnahmen41,stiele41} from './teile41.js'
 import {add,angle,clear,clamp,dist,eyes,face,len,move,smokeFree,stand,vec,wall} from './space.js'
 import {floorAt} from './layout.js'
@@ -86,7 +87,8 @@ function loesen(s,emit,zurueck=true){
   if(r.art!=='leer'||s.t-r.start<.39){
    const kreis=2*Math.PI
    const phase=(s.t-r.start)*(r.art==='leer'?kreis/.42:r.tempo)%kreis
-   w.einholen136={start:s.t,ziel:ort(r.ziel),slot:r.slot,phase}
+   const auszug=hakenweg(s.t-r.start,false,r.art==='leer')
+   w.einholen136={start:s.t,ziel:ort(r.ziel),slot:r.slot,phase,auszug}
   }
   if(zurueck&&r.art==='zug'&&w.slot===0&&!w.reload&&!w.install&&!s.sw?.seat)select(w,r.slot,s.t)
  }
@@ -408,7 +410,8 @@ export function gueltig136(s){
  const ab=w.m2Abbau136,ein=w.einholen136
  if(ab!==undefined&&(a||!zeit(ab?.start)||!Number.isFinite(ab.anteil)||ab.anteil<0||ab.anteil>1))return false
  if(ein!==undefined&&(r||!zeit(ein?.start)||!ort(ein.ziel)||!Number.isInteger(ein.slot)||ein.slot<0||ein.slot>=w.slots.length||
-    !Number.isFinite(ein.phase)||ein.phase<0||ein.phase>=Math.PI*2))return false
+    !Number.isFinite(ein.phase)||ein.phase<0||ein.phase>=Math.PI*2||
+    ein.auszug!==undefined&&(!Number.isFinite(ein.auszug)||ein.auszug<0||ein.auszug>1)))return false
  if(w.bergen136!==undefined&&!zeit(w.bergen136))return false
  if(r!==undefined){
   if(!r||!ort(r.ziel)||!zeit(r.start)||r.rollt!==undefined&&r.rollt!==true||r.treffer!==undefined&&r.treffer!==true||!Number.isInteger(r.slot)||w.slots[r.slot]?.id!=='gaemse'||w.slots[r.slot].mag||

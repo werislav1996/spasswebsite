@@ -27,7 +27,7 @@ export const arsenal100={
   [.76,.278,12.1,.42,3.43,3.82,19,.072,.97,25,10],'Beim Repetieren fährt der Verschluss sichtbar über den aussenliegenden Hahn.',{...holz,lauf:'KSV',modus:'pump'}),
  striker:modell('cylinder',flinte,'Armsel Striker',1850,12,
   [.39,.295,10.2,.35,5.71,6.35,15,.085,.89,22,9],'Zwölf Kammern, einzeln befüllt. Die grosse Trommel bleibt am Gehäuse.',
-  {lauf:'SV',stock:'fold',griff:'rubber tape',modus:'single'}),
+  {lauf:'KSV',stock:'fold',griff:'rubber tape steep skeleton',modus:'single'}),
  shockwave:modell('pump',flinte,'Mossberg 590 Shockwave',1050,5,
   [.69,.168,14,.38,2.78,3.11,17,.094,.69,18,10],'Kurzer Vorderschaft mit Handschlaufe. Schnell im Anschlag, breite Garbe.',
   {lauf:'SV',stock:'none',griff:'rubber wood',visier:'iron dot',laser:true,modus:'pump'}),

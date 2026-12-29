@@ -1,7 +1,7 @@
 // Im Archiv speichert die Kopie auch die gewählten Zähne, Klingen und
 // Griffstücke. Der Startpunkt liegt fest, ein Rücksprung braucht kein dt.
 import {laufspitze} from './muendungsbild.js'
-import {hakenweg} from './arms-flug136.js'
+import {hakenweg} from './bewegung44.js'
 
 export function werkstattFlug(szene){
  const T=globalThis.THREE
