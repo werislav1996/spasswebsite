@@ -138,6 +138,7 @@ function stuetze(a,k){
 }
 function ausbau(a,k){
  const {id,body}=a;
+ if(id==='six12'&&k==='clear')return teil(body,'Kassettenwahl');
  const neu=spezialteil(a,k);if(neu)return neu;
  if(k==='fine'){
   const p=teil(a.scope,'Feinabsehen',0,75,-97);ring(p,mint,0,0,0,36,3);ring(p,mint,0,0,8,36,2);
@@ -174,7 +175,7 @@ function ausbau(a,k){
  for(let j=0;j<n;j++){
   const round=teil(p,'Reserve '+(j+1),0,0,0);a.rack.push(round);
   if(bow){
-   round.position.y=j*14;barrel(round,nickel,0,0,4,350);oval(round,iron,0,-174,6,6,16);
+   round.position.y=j*14;barrel(round,nickel,0,0,4,350);oval(round,iron,0,0,-174,6,6,16);
    for(let i=0;i<2;i++)box(round,red,0,i?4:-4,148,5,9,36);
    for(const z of [-78,86])box(p,coal,12,9,z,48,61,14);
   }else if(small){
@@ -201,7 +202,10 @@ export function beschlaege(a,witness){
   const teil=a.supports[k]=stuetze(a,k);
   teil.userData.sitz=teil.position.toArray();
  }
- for(const k of liste('extra'))if(k!=='none')a.extras[k]=ausbau(a,k);
+ const ausbauten=liste('extra');
+ // Die alte Arbeitsleuchte bleibt für gespeicherte Serienmodelle vorhanden.
+ if(id==='nail'||id==='shield')ausbauten.push('light');
+ for(const k of ausbauten)if(k!=='none')a.extras[k]=ausbau(a,k);
  griffreihe(a,liste('grip'));
  if(id==='pump'||id==='spas'||id==='lever'){
   const p=a.tubeEnd=teil(body,'Rohrverlängerung');
@@ -227,6 +231,7 @@ export function ausstatten(a,g,w){
   }
  }
  for(const k in a.extras)a.extras[k].visible=extra===k;
+ if(id==='mp9')a.neu.griff.visible=support==='none';
  if(id==='striker')a.neu.serienStuetze.visible=support==='none';
  if(id==='shockwave'){
   a.serienBand??=a.neu.pumpe.getObjectByName('Handschlaufe')

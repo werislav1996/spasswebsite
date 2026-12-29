@@ -1,10 +1,12 @@
-import {kitStufe,kitTraeger} from './werkstatt-kits.js'
+import {kitStufe} from './werkstatt-kits.js'
 import {modell100} from './arms-100-daten.js'
 import {aufnahmen} from './vorderschaft.js';
 import {gedaempft,festerLauf,festeMündung} from './werkstatt-teile.js';
 // Gemeinsame Beschläge der Seiten- und Unterbauschienen in Millimetern.
 // Der Abstand bezieht sich auf die Frontfläche des unveränderten Laufes.
 const schienen={
+ gl:[-49,-4,122],sechser:[-55,1,92],flare:[-35,-8,57],taser:[-36,-4,41],
+ rivet:[-45,-9,144],xm25:[-52,-10,135],bow:[-37,-54,167],
  rifle:[-40,-10,283],fern:[-48,-13,351],m82:[-52,-11,456],m95:[-55,-9,383],
  wa2000:[-48,-9,291],sg550sn:[-43,-12,292],s18:[-56,-9,401],g11:[-51,-10,145],
  striker:[-47,-9,112],sw500:[-36,-7,107],vp9:[0,-50,107],
@@ -101,7 +103,7 @@ export function laserOffset(g,hand='R',variant=g.variant){
  // Bei breiterer Griffschale liegt die Diode ausserhalb des neuen Profils.
  const schale=g.vorderschaft&&g.vorderschaft!=='standard'&&aufnahmen[g.id];
  const kit=kitStufe(g);
- const zusatz=kit?(g.id==='benelli'?17:8):0;
+ const zusatz=kit?(g.id==='benelli'?17:['m14ebr','p90'].includes(g.id)?14:8):0;
  const seite=Math.sign(x)*Math.max(Math.abs(x)+zusatz,schale?schale[2]+11:0);
  const unten=kit&&['m1911','p210'].includes(g.id)?13:kit&&g.id==='p08'?8:0;
  return {right:seite*(hand==='L'?-1:1)/1000,up:(y-unten)/1000,back:(z+end)/1000};
@@ -123,6 +125,7 @@ export const schienenSitz={
 // Montagepunkte in Körperkoordinaten. Die Kit-Unterlaufträger benutzen
 // dieselbe Schiene für Handgriffe und Waffenmodule.
 export const kitSitz={
+ mp9:[-37,-154],svd:[-43,-327],mag58:[-52,-379],bizon:[-63,-288],
  rifle:[-46,-314],fern:[-54,-374],m82:[-54,-412],m95:[-53,-320],
  vss:[-47,-224],wa2000:[-51,-276],sg550sn:[-46,-354],s18:[-53,-405],
  an94:[-44,-300],g11:[-56,-243],benelli:[-57,-316],spas:[-74,-354],
@@ -133,7 +136,7 @@ export const kitSitz={
  mg34:[-45,-372],mg42:[-45,-397],m1919:[-45,-371],m1918:[-45,-348],dp27:[-45,-391],
  bren:[-45,-353],lewis:[-45,-361],rpd:[-45,-333],pkm:[-54,-344],chauchat:[-45,-370]
 };
-for(const [id,{y,z}] of Object.entries(schienenSitz))if(kitTraeger(id))kitSitz[id]=[y,z-90];
+for(const [id,{y,z}] of Object.entries(schienenSitz))kitSitz[id]=[y,z-90];
 export const modulForm={
  werfer:{axis:-46,length:251},
  repetier:{axis:-36,length:268},

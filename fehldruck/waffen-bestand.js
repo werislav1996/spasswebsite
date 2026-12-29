@@ -2,7 +2,7 @@ import {art100,huelsen100} from './arsenal100-mechanik.js'
 // Das Schema der Waffen ist unabhängig von armory (Dienstplan und Fahrzeuge).
 // Es wird ausschliesslich an der frisch geparsten Kopie umgestellt.
 import {pruefeUnterlauf,pruefeModule} from './unterlauf-bestand.js'
-import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes,bisherigeSorten,zusatzSorte} from './munition.js'
+import {retired,initialAmmo,validAmmo,takesLoad,validLoad,storeAmmo,loadTypes,bisherigeSorten,neueSorte28,neueSorte29fg,zusatzSorte} from './munition.js'
 import {GUNS,preference,makeGun,baureihe,variantFor,capacity,maxReserve,installDuration,planGun,drumReload,pruefeWechsel} from './weapons.js'
 import {rahmenNachtragen,canPair,upgradeGun,validConfig,config,fitsSlot,setConfig,migrateConfig} from './ausruestung.js'
 import {migrateMods,alteProfile,bisherigeProfile,profilOhneForm,entferneForm} from './werkstatt-profil.js'
@@ -384,9 +384,12 @@ export function altbestand(s){
 function sortenNachtragen(g,w){
  const neu=zusatzSorte(g.id)
  if(neu){
-  if(g.baureihe!==(neu63.includes(g.id)?3:undefined))return true
+  const vor29fg=g.baureihe===5&&neueSorte28(g.id)&&neueSorte29fg(g.id)
+  if(!vor29fg&&g.baureihe!==(neu63.includes(g.id)?3:undefined))return true
  }else if(!art100(g.id)||g.baureihe!==3)return true
- const alt=neu?loadTypes(g.id).filter(k=>k!==neu):bisherigeSorten(g.id)
+ // Der P226 fehlten vor 2.8 beide Fächer. Ab Baureihe 5 muss
+ // ihr Unterschallvorrat vollständig vorliegen und erhalten bleiben.
+ const alt=neu?loadTypes(g.id).filter(k=>k!==neu&&(g.baureihe===5||k!==neueSorte28(g.id))):bisherigeSorten(g.id)
  const basis=g.baseLoad??'normal'
  if(!alt.includes(basis))return false
  const kopien=[g]
@@ -475,7 +478,7 @@ export function neunteAusgabe(s,quelle){
  // Die ältesten Ausgaben erzeugen mit initialAmmo bereits die heutigen,
  // leeren Reservefächer. Ab Ausgabe 4 stammen sie aus dem alten Spielstand.
  for(const g of exemplare(s))if(g&&zusatzSorte(g.id)){
-  if(quelle===undefined||quelle<=3)g.baureihe=5
+  if(quelle===undefined||quelle<=3)g.baureihe=baureihe(g.id)
   else if(!sortenNachtragen(g,w))return false
  }
  s.waffenstand=9

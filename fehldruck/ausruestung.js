@@ -1,3 +1,4 @@
+import {arbeitslicht,ids29h} from './werkstatt-29fgh.js'
 import {kitIds,kitStufe,kitTeile,kitTraeger} from './werkstatt-kits.js'
 import {magazine26} from './werkstatt-26.js'
 import {belag} from './werkstatt-belag.js'
@@ -19,7 +20,9 @@ const fern=['rifle','m82','bow','fern','vss']
 const modelle=Object.keys(schaefte)
 const varianten={match:'pistol',kurier:'mp',kurz:'mp',prisma:'rifle',sturm:'carbine',sehne:'bow'}
 const serienLaser=id=>arsenal63[id]?arsenal63[id].laser:paar.includes(id)||lang.includes(id)||mp.includes(id)||['pump','double','rotation','nail','spas','aa12'].includes(id)
-export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&kitIds.includes(id)
+export const canLaser=(id,gehaeuse)=>serienLaser(id)||!!kitStufe({gehaeuse})&&kitIds.includes(id)&&!ids29h.includes(id)
+export const canLight=(id,key)=>canLaser(id,key)||!!kitStufe({gehaeuse:key})&&arbeitslicht(id)
+const passtLicht=(id,c)=>c.laser==='none'||(c.laser==='light'?canLight(id,c.gehaeuse):mitLaser(c.laser)&&canLaser(id,c.gehaeuse))
 export const muendungsText=(id,variant)=>({
  suppressor:'Schalldämpfer integriert',compensator:'Kompensator integriert',brake:'Mündungsbremse integriert'
 })[festeMündung(id,variant)]??''
@@ -76,6 +79,7 @@ export const hatZoom=g=>zusatzZoom(g.optic)||g.optic==='scope'&&(fern.includes(g
 // den Verschluss, keine davon verändert den Magazinschacht.
 // Die bisherigen Trommeln bleiben unter ihrem gespeicherten Schlüssel erhalten.
 export const istTrommel=k=>k==='drum'||k==='twin'||k==='coil'
+export const usasTrommel=k=>k!=='box'&&k!=='clear'
 export const doppeltrommel=(id,k='drum')=>k==='twin'||k==='drum'&&(id==='carbine'||id==='g36c')
 export const trommelName=(id,k)=>id==='lewis'?'Tellermagazin':k==='coil'?'Nagelrolle':doppeltrommel(id,k)?'Doppeltrommel':['lmg','m60','mg42'].includes(id)?'Gurttrommel':'Trommel'
 const magazin={...feld63('magazine'),
@@ -109,6 +113,10 @@ for(const [key,liste] of Object.entries(neueMagazine))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
 for(const [key,liste] of Object.entries(magazine26))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
+// Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
+magazin.uzi.clear=magazin.uzi.standard
+magazin.rotation.clear=magazin.rotation.box
+const kitKasten=(id,k)=>k==='clear'&&(id==='uzi'||id==='rotation')
 export function capacity(g,variant=null){
  const m=magazin[g.id],key=g.magazine??'standard'
  return m&&Object.hasOwn(m,key)?m[key]:0
@@ -165,16 +173,21 @@ export const supports=erweitere('support',serienStuetzen,{
  bridge:'mp mp5 vector carbine sg550 akm lmg scar g36c m60 rotation aa12 rivet m14ebr g28 sg553'
 })
 const schulterteile=erweitere('schaft',id=>schaefte[id],{})
-function extras(id,variant){
+function extras(id,variant,form){
+ if(kitStufe({gehaeuse:form})){
+  if(id==='six12')return ['none','clear']
+  if(id==='shield'||id==='nail')return ['none',...extras47[id].filter(k=>k!=='light')]
+ }
  if(variant==='prisma')return ['none','fine']
  return ['none',...(extras47[id]??[])]
 }
 // Freiraum für Tank und Magazin in beiden Wechselrichtungen prüfen.
 export function sperrgrund(id,c){
+ if(kitStufe(c)&&c.extra==='light'&&(id==='shield'||id==='nail'))return 'Das Arbeitslicht hat im Kit ein eigenes Fach.'
  if(kitStufe(c)&&c.akimbo&&c.support!=='none')return 'Stützgriffe sind für die Einzelwaffe vorgesehen.'
  if(arsenal63[id]){
   if(c.akimbo&&!canPair(id))return 'Diese Waffe ist nur einzeln verfügbar.'
-  if(c.laser!=='none'&&!canLaser(id,c.gehaeuse))return 'Keine Schiene für Licht oder Laser an diesem Modell.'
+  if(!passtLicht(id,c))return 'Keine Schiene für Licht oder Laser an diesem Modell.'
   if(!supports(id,c.gehaeuse).includes(c.support))return 'Die Stütze passt nicht an diese Front.'
   if(!muendungen(id).includes(c.muzzle))return 'Diese Mündung passt nicht zum Lauf.'
   if(!schulterteile(id,c.gehaeuse).includes(c.schaft))return 'Dieser Schaft passt nicht zur Aufnahme.'
@@ -182,7 +195,7 @@ export function sperrgrund(id,c){
   if(!schlitten(id).includes(c.slide))return 'Dieser Schlitten passt nicht zum Modell.'
   if(!Object.hasOwn(magazin[id],c.magazine))return 'Das Magazin passt nicht zur Zuführung.'
   if(!grips(id,c.gehaeuse).includes(c.grip))return 'Der Griff passt nicht zum Rahmen.'
-  if(!extras(id).includes(c.extra))return 'Dieser Ausbau ist nicht vorgesehen.'
+  if(!extras(id,null,c.gehaeuse).includes(c.extra))return 'Dieser Ausbau ist nicht vorgesehen.'
   if(c.zoom&&c.optic!=='scope'&&!zusatzZoom(c.optic))return 'Das Visier hat keine zweite Zoomstufe.'
   if(!optics(id,c.gehaeuse).includes(c.optic))return 'Dieses Visier passt nicht auf die Aufnahme.'
  }
@@ -220,9 +233,19 @@ export function waehleTeil(g,key,value,variant=g.variant??null){
    if(feld==='optic')c.zoom=0
    if(feld==='schaft')c.geklappt=false
   }
-  if(!canLaser(g.id,value))c.laser='none'
+  if(!passtLicht(g.id,c))c.laser='none'
+  if(!extras(g.id,variant,value).includes(c.extra))c.extra='none'
+  if(!kitStufe(c)&&kitKasten(g.id,c.magazine))c.magazine=g.id==='rotation'?'box':'standard'
  }
- if(key==='akimbo'&&value&&kitStufe(c))c.support='none'
+ if((key==='akimbo'||key==='gehaeuse')&&c.akimbo&&kitStufe(c))c.support='none'
+ // Schild und Nagler führen das bisherige Arbeitslicht im Kit separat.
+ if(key==='gehaeuse'&&(g.id==='shield'||g.id==='nail')){
+  if(kitStufe(c)&&c.extra==='light'){
+   c.laser=mitLaser(c.laser)?'combo':'light'
+   c.extra='none'
+  }
+  if(!kitStufe(c)&&g.id==='shield'&&g.laser==='light'&&c.extra==='none')c.extra='light'
+ }
  if(key==='schaft'&&!klappbar(value))c.geklappt=false
  if(key==='optic'&&!fern.includes(g.id)&&!hatZoom({id:g.id,optic:value}))c.zoom=0
  return c
@@ -234,14 +257,15 @@ export function validConfig(g,variant,c){
     (variant!=null&&(typeof variant!=='string'||!Object.hasOwn(varianten,variant)||varianten[variant]!==g.id)))return false
  return passtVorne(g.id,c.vorderschaft)&&(c.gehaeuse==='none'||typeof c.gehaeuse==='string'&&Object.hasOwn(gehaeuse[g.id]??{},c.gehaeuse))&&
   optics(g.id,c.gehaeuse).includes(c.optic)&&fireModes(g.id).includes(c.fireMode)&&
-  (c.laser==='none'||canLaser(g.id,c.gehaeuse)&&(mitLaser(c.laser)||mitLicht(c.laser)))&&
+  passtLicht(g.id,c)&&
+  (!kitKasten(g.id,c.magazine)||!!kitStufe(c))&&
   laeufe(g.id,variant).includes(c.barrel)&&muendungen(g.id,variant).includes(c.muzzle)&&schlitten(g.id).includes(c.slide)&&
   (c.carrier==='factory'||g.id==='shield'&&c.carrier==='strap')&&
   (c.zoom===0||c.zoom===1&&(fern.includes(g.id)||zusatzZoom(c.optic)||arsenal63[g.id]&&c.optic==='scope'))&&
   (c.akimbo===false||c.akimbo===true&&canPair(g.id))&&
   typeof c.magazine==='string'&&Object.hasOwn(magazin[g.id],c.magazine)&&
   schulterteile(g.id,c.gehaeuse).includes(c.schaft)&&(c.geklappt===false||c.geklappt===true&&klappbar(c.schaft))&&
-  grips(g.id,c.gehaeuse).includes(c.grip)&&supports(g.id,c.gehaeuse).includes(c.support)&&extras(g.id,variant).includes(c.extra)&&!sperrgrund(g.id,c)
+  grips(g.id,c.gehaeuse).includes(c.grip)&&supports(g.id,c.gehaeuse).includes(c.support)&&extras(g.id,variant,c.gehaeuse).includes(c.extra)&&!sperrgrund(g.id,c)
 }
 // Nur die alte Zehn-Felder-Form übernehmen. Kein nachträgliches Freischalten
 // von Neuzugängen via Herabstufen eines Profils oder Kontrollpunkts.
@@ -424,10 +448,13 @@ export function groups(g,variant=g.variant??null){
   o('on','Laser','Roter Zielpunkt. Weniger Streuung aus der Hüfte.'),
   o('light',id==='hs10'?'Integrierte Leuchte':'Taschenlampe','Beleuchtet die Blickrichtung. Erlischt beim Nachladen und Prüfen.'),
   o('combo','Kombimodul','Licht und Laser in einem Gehäuse. Bei Akimbo bleibt der Lichtkegel gleich hell.')])
+ else if(canLight(id,g.gehaeuse))add('laser','Beleuchtung',[
+  o('none','Ohne Leuchte','Freie Aufnahme.'),
+  o('light','Arbeitsleuchte','Beleuchtet das Sichtfeld. Beim Nachladen und Prüfen erlischt das Licht.')])
  if(modes.length>1)add('fireMode','Feuermodus',modes.map(v=>o(v,modeLabel(id,v),
   v==='burst'?burstSize(id)+' Schüsse pro Impuls.':v==='auto'?'Abzug halten für die Schussfolge.':
   v==='both'?'Zwei Patronen auf einmal, sofern geladen.':v==='pump'?'Nach jedem Schuss von Hand repetieren.':'Ein Schuss pro Impuls.')))
- const typen=Object.keys(magazin[id])
+ const typen=Object.keys(magazin[id]).filter(k=>!kitKasten(id,k)||kitStufe(g))
  if(typen.length>1){
   const ort={mg34:'Gurtkasten',w1887:'Rohr',m1919:'Gurt',mag58:'Gurtkasten',lewis:'Tellermagazin',hs10:'Rohr',benelli:'Rohr',pkm:'Gurtkasten',rotation:'Trommel',flamer:'Tank',nail:'Kassette',rivet:'Kassette',
    lever:'Rohr',pump:'Rohr',spas:'Rohr',lmg:'Gurtkasten',mg42:'Gurt',m60:'Gurt',gatling:'Gurt',bizon:'Schneckenmagazin',p90:'Obermagazin'}[id]||'Magazin'
@@ -496,7 +523,7 @@ export function groups(g,variant=g.variant??null){
   angled:['Handstopp',g.akimbo?ruht:'Schnellere Rückkehr nach kurzen Folgen.'],
   bipod:['Zweibein','Ruhiger bei echter Auflage. Keine Wirkung in Bewegung.']
  })
- if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra','Ausbau',extras(id,variant),{
+ if(variant!=='prisma'||(g.optic??grundOptik(id))==='scope')beschlag('extra',id==='six12'?'Wechselkassette':'Ausbau',extras(id,variant,g.gehaeuse),{
   ...ausbauText,
   none:['Standard','Bisherige Funktion.'],
   holder:[id==='taser'?'Kartuschenhalter':'Patronenhalter','Schnellerer Wechsel aus vorhandener Reserve.'],

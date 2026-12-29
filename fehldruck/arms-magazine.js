@@ -5,6 +5,7 @@ import {klarsichtMagazin} from './arms-serie.js'
 import {wechselMarken} from './arms-zeit.js'
 
 const klar={
+ uzi:[164,36,16],rotation:[144,79,21],
  ppsh:[167,46,17],thompson:[149,43,16],mp40:[170,44,16],mac10:[142,41,15],vz61:[100,37,15],
  fal:[144,76,21],an94:[174,55,18],stg44:[182,58,18],g3:[145,74,21],
  sg553:[141,61,18],sg550sn:[95,75,21],

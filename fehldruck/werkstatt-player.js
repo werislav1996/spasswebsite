@@ -1,5 +1,5 @@
 import {kitStufe} from './werkstatt-kits.js'
-import {istTrommel} from './ausruestung.js'
+import {usasTrommel,istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
 import {vorfuehrung,hz,wechselwahl} from './werkstatt-probe.js'
 import {werkstattkamera,startwinkel} from './werkstatt-kamera.js'
@@ -133,7 +133,7 @@ export function player(el,{arms,audio,options},repaint){
  }
  function aufprall(e){
   audio.play('magazinFall',null,{id:e.id,remaining:e.remaining,surface:'concrete',
-   drum:istTrommel(e.magazine)||e.id==='rotation'&&e.magazine!=='box'})
+   drum:istTrommel(e.magazine)||e.id==='rotation'&&usasTrommel(e.magazine)})
  }
  pause.onclick=()=>{
   if(t>=film.dauer)t=0

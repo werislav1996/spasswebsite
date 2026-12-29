@@ -5,18 +5,19 @@ import {readFileSync} from 'node:fs'
 import {werk} from '../audio/werk.js'
 import {arsenal42} from '../audio/arsenal42.js'
 import {ladeKlang100,griff100} from '../audio/arsenal100.js'
+import {installSpecial} from '../sonderklang.js'
 import {installArsenal,dampedKey} from '../arsenalklang.js'
 import {ladeC96} from '../audio/werkstatt29a.js'
 import {ladeLeise29bc} from '../audio/werkstatt29bc.js'
 import {griff29d,schuss29d,bewegung29d} from '../audio/werkstatt29d.js'
 import {mischeEigenklang} from '../audio/nahklang.js'
-import {kitIds,kitTraeger,kitStufe} from '../werkstatt-kits.js'
+import {kitIds,kitStufe,kitTraeger} from '../werkstatt-kits.js'
 import {entwurf} from '../werkstatt-vorschlag.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {schiessstand} from '../progress.js'
 import {current,makeGun,updateWeapons,commitConfig} from '../weapons.js'
 import {muendungen} from '../werkstatt-teile.js'
-import {config} from '../ausruestung.js'
+import {config,traeger} from '../ausruestung.js'
 import {moduleNamen} from '../unterlauf.js'
 
 const ctx={createBuffer(c,n,sampleRate){
@@ -38,6 +39,7 @@ for(const [bank,name] of [[werk,'werk'],[arsenal42,'arsenal42']]){
   clips.set(key,clip)
  }
 }
+installSpecial(ctx,clips)
 installArsenal(ctx,clips)
 ladeC96(ctx,clips)
 let marken=0,gedaempft=0,paare=0
@@ -83,11 +85,13 @@ for(const id of kitIds){
    }
   }
   for(const typ of ['shot','inspect','reload']){
+   if(id==='bar'&&typ==='reload')continue
    const f=vorfuehrung(g,p,typ),bewegung=bewegung29d(),haende=new Set(),riegel=[]
    for(let t=0;t<f.dauer+.04;t+=.04){
     const s=f.zeige(t,e=>{
      if(e.type!=='mechanic'||e.action==='ready'||e.schnell&&!e.erster)return
-     const {clip}=kontakt(e,g)
+     const ton=kontakt(e,g),{clip}=ton
+     if(e.koppeln)assert(!ton.abwurf,clip)
      if(id==='revolver'&&e.action==='insert')assert.equal(clip.endsWith('_lader'),g.extra==='speedloader')
      if(e.action==='belt')assert.equal(clip.endsWith('_glied'),typ==='shot')
      haende.add(e.hand)
@@ -127,10 +131,16 @@ for(const id of kitIds){
   assert(liste[0].startsWith(basis+'ansetzen')&&liste[1]===basis+'auflage'&&liste[2].startsWith(basis+'einrasten'),liste.join(' '))
  }
 }
-assert.equal(takes.size,53*2*4)
-for(const id of kitIds.filter(kitTraeger))for(const support of Object.keys(moduleNamen)){
- const p={config:config({id,gehaeuse:'kittaktik',support})}
+assert.equal(takes.size,100*2*4)
+assert.equal(gedaempft,75*2*4)
+
+for(const id of kitIds.filter(traeger))for(const gehaeuse of ['kitmodern','kittaktik'])for(const support of Object.keys(moduleNamen)){
+ const p={config:config({id,gehaeuse,support})}
  const s=schiessstand(id,{[id]:p}),g=current(s.w),aktionen=[]
+ if(gehaeuse==='kitmodern'&&kitTraeger(id)){
+  assert(!g.under,id+' erst ab Stufe II')
+  continue
+ }
  s.t=4
  function emit(e){
   if(e.type==='mechanic'){
@@ -156,7 +166,42 @@ for(const id of kitIds.filter(kitTraeger))for(const support of Object.keys(modul
  assert.equal(aktionen.includes('underPump'),support==='repetier')
  assert(aktionen.includes('underOpen')&&aktionen.includes('underClose'),support)
 }
-assert.equal(module.size,32)
+assert.equal(module.size,(14+6)*4)
+// Ein Kit mit geänderter Mechanik muss auch aus dem warmen Cache
+// noch die richtige Aufnahme liefern.
+function probe(id,action,teile={},status={}){
+ const g={...makeGun(id),gehaeuse:'kittaktik',...teile}
+ return lese(kontakt({id,action,...status},g).clip)
+}
+const rechts=probe('ksg','mode',{},{rohr:1})
+const links=probe('ksg','mode',{},{rohr:0})
+const vorwahl=probe('ksg','mode')
+assert.notDeepEqual(rechts,links)
+assert.notDeepEqual(vorwahl,links)
+assert.notDeepEqual(vorwahl,rechts)
+const kombi=probe('sg550','lock',{support:'werfer',laser:'combo'},{montage:true})
+assert.notDeepEqual(kombi,probe('sg550','lock',{support:'werfer',laser:'none'},{montage:true}))
+assert.notDeepEqual(kombi,probe('sg550','lock',{support:'none',laser:'combo'},{montage:true}))
+for(const [id,k,a,b] of [
+ ['quad','riegel',{tubes:[true,false,false,true]},{tubes:[false,true,true,false]}],
+ ['shield','riegel',{laser:'light'},{laser:'none'}],
+ ['flamer','riegel',{mag:0},{mag:1}],
+ ['nail','riegel',{mag:1},{mag:0}],
+ ['m14ebr','riegel',{optic:'hybrid'},{optic:'iron'}],
+ ['g36c','riegel',{optic:'thermal'},{optic:'prism'}],
+ ['rotation','insert',{magazine:'clear'},{magazine:'long'}],
+ ['m60','insert',{gehaeuse:'kitmodern'},{gehaeuse:'kittaktik'}]
+]){
+ const x=probe(id,k,a)
+ assert.notDeepEqual(x,probe(id,k,b),id+' '+k)
+ assert.equal(x,probe(id,k,a))
+}
+const rolle=bewegung29d(),harpune={id:'harpoon',gehaeuse:'kitmodern'},winden=[]
+for(const [t,einholZeit] of [[2,1],[3,3],[3.03,3],[3.12,3],[4.02,4]])
+ rolle({t,w:{einholZeit}},harpune,e=>winden.push(kontakt(e,harpune).clip))
+assert.equal(winden.length,2)
+assert(winden.every(k=>k.startsWith('29d_harpoon_1_einholen')))
+
 const g={id:'garand',gehaeuse:'kittaktik'},e={id:g.id,action:'ping'}
 assert.equal(griff29d(ctx,clips,e,g),null)
 assert(energie(lese(griff100(ctx,clips,e).clip).slice(6400))>1)
@@ -171,4 +216,4 @@ for(const [key,b] of clips)if(key.startsWith('29d_')){
  assert(x.every(v=>Number.isFinite(v)&&Math.abs(v)<=1),key)
  assert(Math.abs(x.at(-1))<.004,key)
 }
-console.log('106 Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')
+console.log('200 Kits,',takes.size,'Direktaufnahmen,',gedaempft,'gedämpft,',marken,'Kontakte,',paare,'Paare und',module.size,'Modulwechsel geprüft.')

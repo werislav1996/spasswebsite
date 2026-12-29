@@ -86,7 +86,7 @@ export function schuss29a(ctx,clips,take,g,leise){
 
 // Eine kurze Kontur je tatsächlichem Kontakt. Der Materialkanal für
 // Griffbelag und der Fall auf den Boden bleiben separat.
-function kontur(e,g){
+function kontur(e,g,frei){
  const {action:k,inspection,empty,id}=e
  if(e.schnell||k==='insert'&&id==='revolver'&&g.extra==='speedloader')return 'lader'
  if(k==='slide'&&!inspection&&empty===undefined)return 'fang'
@@ -101,7 +101,7 @@ function kontur(e,g){
   return 'griff'
  }
  if(id==='fmg9'&&inspection)return k==='fold'?'falten':'entfalten'
- if(id==='g18'&&inspection&&g.gehaeuse==='frei29')return k==='click'?'anzeigeAuf':'anzeigeZu'
+ if(id==='g18'&&inspection&&frei)return k==='click'?'anzeigeAuf':'anzeigeZu'
  if(id==='mp7'&&inspection){
   if(k==='tick'&&g.support==='fold')return 'klappgriff'
   if(k==='lock'&&g.schaft==='telescopic'&&!g.geklappt)return 'stuetze'
@@ -200,9 +200,13 @@ function kontakt(x,id,k,frei,trommel){
 
 export function griff29a(ctx,clips,e,g){
  if(!ausbau29a(g)||g.id!==e.id)return null
- const k=kontur(e,g)
+ return grundgriff29a(ctx,clips,e,g,g.gehaeuse==='frei29')
+}
+export function grundgriff29a(ctx,clips,e,g,frei){
+ if(!Object.hasOwn(stimmen,g.id))return null
+ const k=kontur(e,g,frei)
  if(!k)return null
- const {id}=g,frei=g.gehaeuse==='frei29'
+ const {id}=g
  const trommel=magazin.has(k)&&(g.magazine==='drum'||g.magazine==='twin')
  const clip='29a_'+id+'_'+k+(frei?'_frei':'')+(trommel?'_trommel':'')
  if(!clips.has(clip))puffer(ctx,clips,clip,gleiten.has(k)||trommel?.244:.182,

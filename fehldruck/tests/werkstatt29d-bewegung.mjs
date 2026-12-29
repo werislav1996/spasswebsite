@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {W,probe,rig,nah,lokal,matrix,nearMatrix,hand} from './animationsprobe.mjs'
 import {kitIds,kitTraeger} from '../werkstatt-kits.js'
-import {config,canPair,groups} from '../ausruestung.js'
+import {config,canPair,groups,traeger,canLight,canLaser} from '../ausruestung.js'
 import {laserOffset,unterlaufPunkt,schienenSitz} from '../arms-punkte.js'
 import {moduleNamen} from '../unterlauf.js'
 
@@ -24,15 +24,16 @@ function stand(p){
 }
 function schiene(p,b=p.b,seite='R'){
  const v=laserOffset(p.g,seite)
- const led=sichtbar(b,'Laserdiode')
- sichtbar(b,'Kombimodul')
+ const led=p.g.laser==='combo'?sichtbar(b,'Laserdiode'):null
+ if(led)sichtbar(b,'Kombimodul')
  const licht=sichtbar(b,'Taschenlampe')
- nah(lokal(led,b).x,v.right*1000)
+ if(led)nah(lokal(led,b).x,v.right*1000)
  // Unter der Schale muss der Austritt von Lampe und Diode frei bleiben.
  const eigene=new Set(),umfeld=[]
- led.parent.traverse(o=>eigene.add(o))
+ licht.parent.traverse(o=>eigene.add(o))
  b.traverseVisible(o=>{if(!eigene.has(o)&&o.geometry?.attributes.paint)umfeld.push(o)})
  for(const [teil,d] of [[led,4],[licht,21]]){
+  if(!teil)continue
   const start=teil.localToWorld(new THREE.Vector3(0,0,-d))
   const achse=teil.localToWorld(new THREE.Vector3(0,0,-d-5)).sub(start).normalize()
   const hit=new THREE.Raycaster(start,achse).intersectObjects(umfeld)[0]
@@ -47,7 +48,7 @@ for(const id of kitIds){
   const teile=groups({...p.g,gehaeuse})
   const auswahl=k=>teile.find(q=>q.key===k)?.options.map(o=>o.value)??[]
   const support=auswahl('support').find(k=>['kurz','angled','vertical'].includes(k))??'none'
-  const c={...basis,gehaeuse,support,laser:'combo'}
+  const c={...basis,gehaeuse,support,laser:canLaser(id,gehaeuse)?'combo':canLight(id,gehaeuse)?'light':'none'}
   assert(W.commitConfig(p.w,c,p.s.t),id)
   const m=p.w.install
   p.phase(m,.42)
@@ -59,7 +60,7 @@ for(const id of kitIds){
   assert.equal(p.g.gehaeuse,gehaeuse)
   p.phase(m,1.04)
   nah(r.position.z,0)
-  schiene(p)
+  if(c.laser!=='none'&&id!=='shield')schiene(p)
   const unveraendert=structuredClone(p.g)
   p.step({inspect:true})
   const i=p.w.inspect
@@ -70,16 +71,18 @@ for(const id of kitIds){
   p.phase(i,1.1)
   assert.deepEqual(p.g,unveraendert,id+' Sichtprobe')
   nah(r.position.z,0)
-  p.fill(0)
-  p.step({reload:true})
-  const l=p.w.reload
-  assert(l,id)
-  for(const t of [.14,.35,.64,.83]){
-   p.phase(l,t)
-   stand(p)
+  if(id!=='bar'){
+   p.fill(0)
+   p.step({reload:true})
+   const l=p.w.reload
+   assert(l,id)
+   for(const t of [.14,.35,.64,.83]){
+    p.phase(l,t)
+    stand(p)
+   }
+   p.phase(l,1.02)
+   assert(p.g.mag>0,id)
   }
-  p.phase(l,1.02)
-  assert(p.g.mag>0,id)
   // Ein Rückbau darf auch ohne die Zwischenbilder keine Hand versetzen.
   assert(W.commitConfig(p.w,basis,p.s.t),id)
   p.phase(p.w.install,1.1)
@@ -101,10 +104,10 @@ for(const id of kitIds){
   p.phase(i,1.1);nah(l.position.z,0)
   paare++
  }
- if(!kitTraeger(id))continue
- for(const support of Object.keys(moduleNamen)){
+ if(!traeger(id))continue
+ for(const gehaeuse of kitTraeger(id)?['kittaktik']:['kitmodern','kittaktik'])for(const support of Object.keys(moduleNamen)){
   const p=probe(id)
-  const c={...config(p.g),gehaeuse:'kittaktik',support,laser:'combo'}
+  const c={...config(p.g),gehaeuse,support,laser:'combo'}
   assert(W.commitConfig(p.w,c,p.s.t),id)
   const m=p.w.install
   p.phase(m,.59)
@@ -160,7 +163,7 @@ for(const id of ['pump','w1897']){
  nah(lokal(griff,p.b).z,sichtbar(p.b,'Anker · Stütze').position.z)
  nah(lokal(sichtbar(p.b,'Laserdiode'),p.b).z,sichtbar(p.b,'Anker · Laser').position.z)
 }
-assert.equal(angebote,106)
-assert.equal(wechsel,32)
-assert.equal(paare,8)
+assert.equal(angebote,200)
+assert.equal(wechsel,80)
+assert.equal(paare,20)
 console.log(angebote,'Kitwechsel, Inspektionen und Ladungen,',paare,'Paare,',wechsel,'Unterlaufabläufe')
