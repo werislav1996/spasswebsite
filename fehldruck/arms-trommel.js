@@ -147,6 +147,7 @@ export function querrolle(g,a,n){
 // Zwei Rollen mit gemeinsamem Zubringer. Die Grösse berücksichtigt
 // Griff, Magazinsitz und Stützhand des jeweiligen Modells.
 const haelften={
+ xm25:[-126,59,94],
  fmg9:[-89,37,45],mac10:[-84,41,47],vz61:[-83,37,44],m92:[-75,36,44],
  vss:[-96,43,54],sg550sn:[-107,48,73],rifle:[-83,39,66],fern:[-91,42,71],
  m82:[-109,56,103],intervention:[-115,53,112],
@@ -200,7 +201,7 @@ export function trommel(g,a,n){
  if(id==='an94')g.rotation.z=.11;
  const c=form[id]?.[3]??iron,akzent=form[id]?.[4]??steel;
  const paar=doppeltrommel(id,key),anschluss=['pistol','compact','eagle','shield'].includes(id)?94:7;
- const hals=anschluss>10?25:32,tiefe=d*.73;
+ const [hals,tiefe]=id==='xm25'?schacht.xm25:[anschluss>10?25:32,d*.73];
  const h=anschluss-y-(paar?0:.6*r);
  bevel(g,iron,0,anschluss-h/2,0,hals,h,tiefe,4);
  for(const s of beidseits){
@@ -208,8 +209,9 @@ export function trommel(g,a,n){
   box(g,steel,s*hals*.5,anschluss-6,1,3,11,tiefe*.88);
  }
  const mund=group(g,0,anschluss+2,0);mund.name='Zubringerpatrone';
- barrel(mund,brass,0,2,5.4,tiefe-6);barrel(mund,nickel,0,tiefe/2-1,6,2);
- oval(mund,akzent,0,0,-tiefe/2+3,5,5,9);
+ const kaliber=id==='xm25'?11:5.4;
+ barrel(mund,brass,0,2,kaliber,tiefe-6);barrel(mund,nickel,0,tiefe/2-1,kaliber+.6,2);
+ oval(mund,akzent,0,0,-tiefe/2+3,kaliber-.4,kaliber-.4,9);
  const panel=group(g);panel.name='Sichtpatronen';panel.userData.felder=10;
  const links=paar?-(r+2):0;
  g.userData.unten=[0,y-r-7,0];

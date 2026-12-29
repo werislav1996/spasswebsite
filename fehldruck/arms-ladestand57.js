@@ -4,17 +4,16 @@ import {bake,group,cyl,brass,nickel,iron} from './arms-mesh.js'
 // dürfen unterschiedliche Laufbelegungen und Zeichenspannen zeigen.
 const vorlagen=new Map()
 const sorten={normal:nickel,hard:iron,tracer:0xefa839,fire:0xdb5022,explosive:0x934735}
-function stapel(k,glas){
- const key=k+(glas?'Glas':'Deckel')
+function stapel(k,reihen,schritt){
+ const key=k+reihen
  if(!vorlagen.has(key)){
   const q=group()
   q.name='Ladung · '+k
   const farbe=sorten[k]??nickel
-  if(glas){
-   const schritt=88/6
-   for(let i=0;i<6;i++){
+  if(reihen){
+   for(let i=0;i<reihen;i++){
     const y=(i+.5)*schritt
-    cyl(q,brass,0,y,0,17,schritt-1)
+    cyl(q,brass,0,y,0,17,schritt-(reihen===8?2:1))
     cyl(q,farbe,0,y+schritt*.32,0,18,3)
     if(!i)q.userData.indices=q.userData.build.i.length
    }
@@ -25,7 +24,7 @@ function stapel(k,glas){
   vorlagen.set(key,bake(q))
  }
  const o=vorlagen.get(key).clone()
- if(glas){
+ if(reihen){
   const src=o.children[0].geometry
   // Die Spanne ist pro Lauf unabhängig. Die Vertexdaten bleiben geteilt.
   const b=new THREE.BufferGeometry()
@@ -47,9 +46,10 @@ export function ladebild57(g,parts,n,cap,zahl){
   }
   return
  }
+ const glas=g.magazine==='clear'||g.magazine==='clearPair'
+ const reihen=glas?cap/4:0
  const plan=g.bau53?.rohre
  if(!plan&&!parts.mix)return
- const glas=g.magazine==='clear'
  if(glas&&plan)rounds.visible=false
  if(!parts.mix)parts.mix=Array.from({length:4},()=>({}))
  for(let j=0;j<4;j++){
@@ -57,8 +57,8 @@ export function ladebild57(g,parts,n,cap,zahl){
   if(fach.aktiv&&fach.aktiv!==fach[k])fach.aktiv.visible=false
   if(!k)continue
   if(!fach[k]){
-   const q=fach[k]=stapel(k,glas)
-   q.position.set(j%2?22:-22,glas?-97:0,j<2?-25:25)
+   const q=fach[k]=stapel(k,reihen,rounds.userData.abstand??88/6)
+   q.position.set(j%2?22:-22,glas?boden??-97:0,j<2?-25:25)
    const parent=glas?rounds.parent:round
    parent.add(q)
   }

@@ -4,6 +4,7 @@ import {PI,K,coal,steel,iron,nickel,brass,group,box,cyl,rod,bevel,barrel,ring,sc
 import {teil} from './arms-serie.js'
 import {gurttrommel50,tank50,kassette50,kartensatz50} from './arms-speicher50.js'
 import {rahmen50} from './arms-rahmen50.js'
+import {roehren61} from './arms-kassetten61.js'
 import {laufDelta} from './arms-punkte.js'
 import {duesen50,laenge50} from './teile50.js'
 const gruen=0x566652,blau=0x334c5b,ocker=0xf1b13e,eis=0x78f5ef,glas=0x215863,
@@ -105,6 +106,7 @@ export function magazin142(parent,a,n,witness,k){
   fenster(p,3,-28,-4,29,29,true)
   return [-26,-24,9]
  }
+ if(k==='clearPair')return roehren61(p,top,n)
  if(k==='clear'||k==='extra')return kassette50(p,top,n,k)
  const h=n===24?106:n===16?76:146
  bevel(p,dunkel,0,-h/2,0,81,h,99,9)

@@ -4,6 +4,7 @@ import {usasTrommel,istTrommel} from './ausruestung.js'
 import {wechselMarken} from './arms-zeit.js'
 import {finger136} from './arms-136-pose.js'
 import {finger142} from './arms-142-pose.js'
+import {rahmenhand60} from './arms-rahmenpose60.js'
 
 const ramp=(t,a,b)=>{
  const x=Math.min(1,Math.max(0,(t-a)/(b-a)))
@@ -32,7 +33,7 @@ function greifen(h,offen,druck,daumen,weite=0,fest=0){
  h.thumb.rotation.x+=.12*daumen
 }
 
-export function handarbeit(a,v,main,off,freieHand){
+export function handarbeit(a,v,main,off,freieHand,track){
  const {reload:r,rp:p,pruefen,age,view}=v
  const griff=r&&!r.fromCase?puls(p,0,.079,.91,1):0
  const druck=a.trigger?puls(age,0,.013,.036,.104):0
@@ -149,6 +150,7 @@ export function handarbeit(a,v,main,off,freieHand){
  }
  if(a.neu?.serie136)finger136(a,v,main,off)
  if(a.neu?.serie142)finger142(a,v,main,off)
+ if(v.fassen60||v.tasten60)rahmenhand60(a,v,off,track)
 }
 
 const ende=new globalThis.THREE.Vector3()

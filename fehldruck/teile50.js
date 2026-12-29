@@ -24,6 +24,7 @@ export const rohre50={
   long:['Langrohr','Grössere Reichweite, langsamer im Anschlag.']
  }],
  metalstorm:['Rohrblock',{
+  compact61:['Kurzblock','Vier gekürzte Rohre. Sehr schnell im Anschlag, mit weniger Reichweite und mehr Rückstoss.'],
   short:['Kompaktblock','Kürzeres Rohrbündel mit schnellerem Anschlag und etwas geringerer Reichweite.'],
   standard:['Serienblock','Vier lange Einzelrohre mit getrennten Zündringen.']
  }],
@@ -36,6 +37,6 @@ export const rohre50={
 export const speicher50={
  steinwaechter:{standard:'Gurtkasten',light:'Leichter Gurtkasten',long:'Grosser Gurtkasten',beltDrum:'Gurttrommel'},
  gletscher:{standard:'Drucktank',light:'Kompakttank',long:'Langtank',clear:'Klarsichttank',pack:'Doppeltank',clearPair:'Klarsicht-Doppeltank'},
- metalstorm:{standard:'Vierfachkassette',light:'Kurzkassette',long:'Langkassette',clear:'Klarsichtkassette',extra:'Tiefkassette'},
+ metalstorm:{standard:'Vierfachkassette',light:'Kurzkassette',long:'Langkassette',clear:'Klarsichtkassette',extra:'Tiefkassette',clearPair:'Röhrenkassette'},
  alpenblick:{standard:'Kartensatz',light:'Kurzmodul',long:'Kartenmagazin'}
 }

@@ -86,6 +86,11 @@ export function frontBild(a,d){
   kontur(a.lauf.parent,83,243,d*.48);
   return;
  }
+ if(id==='nail'){
+  // Die feste Druckhülse endet auch unter der eingedrückten Nase.
+  kontur(a.rahmenAktiv,214,284,Math.min(0,d+46)*.84);
+  return;
+ }
  if(id==='striker'||id==='xm25'){
   const weg=Math.min(0,d)*.86;
   kontur(a.rahmenAktiv,240,id==='striker'?408:383,weg);

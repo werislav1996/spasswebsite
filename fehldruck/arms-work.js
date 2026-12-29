@@ -149,6 +149,9 @@ export function workPose(a,g,w,t,v){
   case 'nail':{
     const lift=v.lift=pulse(rp,.187,.375,.404,.681);
     const rolle=g.magazine==='coil';
+    const klar=g.magazine==='clear';
+    a.schiene61.visible=klar;a.schieneSerie.visible=!klar;
+    a.nails=klar?a.naegel61:a.nailsSerie;
     a.nagelrolle.visible=rolle;a.rail.visible=!rolle;
     a.nagelrolle.position.set(-107*lift,-24-193*lift,-167+48*lift);
     a.nagelrolle.rotation.z=-.53*lift;
@@ -161,7 +164,7 @@ export function workPose(a,g,w,t,v){
       fill(a.rollenNaegel,count);
       a.ersterNagel.visible=count>0;
     }else fill(a.nails,count);
-    a.catch.position.y=48-count*96/22;
+    a.catch.position.y=klar?55-count*110/cap:48-count*96/22;
     a.nose.position.z=(mostRecent?.alt?26:16)*pulse(age,0,.022,.028,.084);
     const valve=v.valve=Math.max(pulse(rp,.72,.812,.862,.95),weight*pulse(u,.29,.394,.506,.613),select);
     a.valve.rotation.x=1.31*valve+(g.alt?1.57:0);

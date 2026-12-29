@@ -9,6 +9,7 @@ import {modelle,treffer} from '../werkstatt-suche.js'
 import {entwurf,vorlage} from '../werkstatt-vorschlag.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
 import {sonderproben} from '../werkstatt-sonderprobe.js'
+import {proben60} from '../werkstatt-60.js'
 import {current,capacity} from '../weapons.js'
 import {config,groups,validConfig,waehleTeil} from '../ausruestung.js'
 import {schiessstand} from '../progress.js'
@@ -76,7 +77,9 @@ for(const id of ids){
   const bleibt=c.gehaeuse==='kittaktik'&&key!=='detail'
   assert.equal(c.detail,bleibt?'plus':'standard')
   const frei=c.gehaeuse===entwurf(id,null,'frei').config.gehaeuse
-  const umbau=c.gehaeuse==='kitmodern'||[false,true].some(art=>{
+  const neueProbe=proben60[id]?.[c.gehaeuse]
+  if(neueProbe)assert.deepEqual(sonderproben({id,...c}),[neueProbe],id+' '+c.gehaeuse)
+  const umbau=!!neueProbe||c.gehaeuse==='kitmodern'||[false,true].some(art=>{
    const {teile}=vorlage(id,art)
    return c.gehaeuse===(teile.gehaeuse??'none')&&(c.gehaeuse!=='none'||Object.entries(teile).every(([k,v])=>c[k]===v))
   })

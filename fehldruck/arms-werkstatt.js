@@ -21,8 +21,11 @@ const abstand={chronos:31,alien:36,af2011:36,rsh12:36,cop357:35,martini:47,tkb05
 const anschlag={chronos:206,alien:223,af2011:239,rsh12:246,luchs:298,cop357:161,martini:324,lemat:202,gyrojet:198,gm94:282,fg42:289,calico:230,
  p08:201,m1911:195,m92:209,p210:194,c96:230,compact:176,mp9:203,fmg9:217,mac10:188,vz61:177,mp40:217,fern:290,xm25:221,shield:181,eagle:197,pistol:185,revolver:199,g18:172,b93:212,mp:168,mp5:222,mp7:184,uzi:232,
  nail:169,scar:309,vector:255,bizon:258,spas:306,m60:324,mg42:317,harpoon:261};
+// Die XM25 tauscht bei der Schubstütze das gesamte abnehmbare Heck aus.
+const basisZ=(id,k)=>id==='xm25'&&k==='telescopic'?184:abstand[id]??43
+const zielZ=(id,k)=>id==='xm25'&&k==='telescopic'?328:anschlag[id]??266
 function schaft(a,k){
- const {id,body}=a,alt=a.serieSchaft,start=abstand[id]??43,ende=anschlag[id]??266;
+ const {id,body}=a,alt=a.serieSchaft,start=basisZ(id,k),ende=zielZ(id,k);
  const schmal=['chronos','cop357','lemat','gyrojet','calico','p08','m1911','m92','p210','c96','compact','pistol','revolver','sw500','g18','b93','nail','shield','eagle'].includes(id);
  if(k==='none'||k==='factory'&&(alt||['fern','shield','rocket','m82'].includes(id))||k==='body'&&id!=='vss')return;
  const fest=['pad','precision','heavy','brace'].includes(k);
@@ -30,6 +33,18 @@ function schaft(a,k){
  const z=gehtBis?(alt?ende:start):start;
  const p=teil(k==='strap'?a.guard:body,k==='strap'?'Schildträger':'Schaft · '+k,0,k==='strap'?0:schmal?-32:0,k==='strap'?43:z);
  p.userData.z=z;
+ if(id==='rivet'&&k==='telescopic'){
+  // Die Führung sitzt fest am Nietgerät, auch bei ganz eingefahrenen Holmen.
+  bevel(p,iron,0,-4,-3,56,38,26,5)
+  for(const i of s)barrel(p,steel,0,5,11,23,i*19)
+ }
+ if(id==='xm25'&&k==='telescopic'){
+  bevel(p,iron,0,-5,2,90,92,26,8)
+  for(const i of s){
+   barrel(p,coal,-4,12,14,42,i*18)
+   screw(p,i*44,-7,2,6)
+  }
+ }
  if((k==='factory'||k==='pad')&&['m2','javelin','intervention'].includes(id)){
   // Die Lafette lässt den Spatengriff frei. Beim Werfer ruht das Rohr
   // auf einer flachen Schulterauflage.
@@ -375,8 +390,8 @@ export function auflegen(a,g,w,v){
  const klappt=klappbar(k);
  const sitz=bullpupEnde(id),heck=imHeck(id,g.gehaeuse)?sitz:0;
  const faktor=heck ? .36 : 1;
- const ziel=id==='mp'&&k==='factory'?umpAnschlag:anschlag[id]??266;
- const basis=abstand[id]??43,z=heck||basis,l=(ziel-basis)*faktor;
+ const ziel=id==='mp'&&k==='factory'?umpAnschlag:zielZ(id,k);
+ const basis=basisZ(id,k),z=heck||basis,l=(ziel-basis)*faktor;
  if(sitz&&a.heck!==heck){
   schaftsitz(a,heck,faktor,basis);
   a.heck=heck;
@@ -389,7 +404,7 @@ export function auflegen(a,g,w,v){
   a.abschluss.visible=k==='none';
   if(id==='s18')a.abschluss.position.z=g.gehaeuse==='none'?92:65;
  }
- if(a.schulterstueck)a.schulterstueck.visible=k!=='none';
+ if(a.schulterstueck)a.schulterstueck.visible=k!=='none'&&k!=='telescopic';
  if(a.schaftlager)a.schaftlager.visible=k==='fold'||k==='wire';
  if(a.kurzschaft)a.kurzschaft.visible=a.compact.visible&&k==='factory';
  if(a.sdSchaft)a.sdSchaft.visible=a.print.visible&&k==='factory';
@@ -410,7 +425,7 @@ export function auflegen(a,g,w,v){
   if(schub){
    // Nur der freie Teil der Holme ist sichtbar. Die Schulterkappe
    // bleibt auch beim verkürzten Bullpup-Heck gleich gross.
-   const d=(anschlag[id]??266)-basis,auszug=l*(1-hub)+30*hub;
+   const d=ziel-basis,auszug=l*(1-hub)+30*hub;
    p.position.z=z;
    if(key==='draht'){
     a.drahtholme.scale.z=(auszug-13)/(d-13);

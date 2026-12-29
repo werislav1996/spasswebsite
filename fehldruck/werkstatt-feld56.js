@@ -1,6 +1,6 @@
 // Ein Exemplar pro Auswahl, getrennt von Profilen und Kontrollpunkten.
 // Die Menüpunkte und das Munitionsbudget stammen aus dem normalen Feldmenü.
-import {befehle,befehl,seitlich53,uebertrageFeld53} from './umbau53.js'
+import {befehle,befehl,seitlich53,uebertrageFeld53,zweibein58} from './umbau53.js'
 const schalter={bauMess:'mess',bauHybrid:'waerme',bauStativ:'stativ',bauGurt:'gurt',bauImpuls:'impuls'}
 export function feldprobe(el,refresh){
  const auswahl=new Map(),fach=el('Feld'),liste=el('FeldWahl'),info=el('FeldInfo')
@@ -51,7 +51,7 @@ export function feldprobe(el,refresh){
   }
   for(const [k,text] of optionen){
    const an=k==='bauSeite'?seitlich53(g):schalter[k]?!!g.bau53?.[schalter[k]]:null
-   taste(k,k==='bauStativ'&&g.support==='bipod'?text.replace('Kantenstütze','Zweibein auflegen'):text,an)
+   taste(k,k==='bauStativ'&&zweibein58(g)?text.replace('Kantenstütze','Zweibein auflegen'):text,an)
   }
   if(auswahl.has(id))taste('reset','Feldteile zurücksetzen')
   return g

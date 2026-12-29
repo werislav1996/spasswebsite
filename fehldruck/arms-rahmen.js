@@ -2,12 +2,14 @@
 // z wächst zur Schulter hin. Alle Formen enden vor der kürzesten Mündung.
 import {laufMass} from './arms-punkte.js'
 import {heck56} from './werkstatt-56.js'
+import {heck61} from './werkstatt-61.js'
 import {K,coal,iron,steel,wood,leather,brass,orange,box,bevel,rod,barrel,screw,group,facette} from './arms-mesh.js'
 
 const seiten=[-1,1],blau=0x384854,oliv=0x62704a,sand=0xb49b71,gruen=0x365a4f,rot=0xa63832
 const neueHeckschaechte={mp40:135,fal:151,an94:148,stg44:149,g3:153,sg553:148,mp:140,mp5:142,scar:155,g36c:151,aa12:155,m14ebr:155,g28:155}
-export const heckschacht={...neueHeckschaechte,...heck56,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156,snake:156,svd:151}
+export const heckschacht={...neueHeckschaechte,...heck56,...heck61,carbine:151,sg550:154,akm:157,sg550sn:155,rotation:156,snake:156,svd:151}
 export const imHeck=(id,key)=>{
+ if(heck61[id])return key==='heck61'
  if(heck56[id])return key==='heck56'
  if(key==='heck46')return id==='svd'||id==='m14ebr'
  if(id==='svd')return false

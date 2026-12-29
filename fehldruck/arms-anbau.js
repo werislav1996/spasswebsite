@@ -10,6 +10,7 @@ import {anlegen,markanteTeile,sonderGriff,spezialteil} from './arms-werkstatt.js
 import {griffreihe,vordergriff} from './arms-griffe.js';
 import {tank} from './arms-posten.js';
 import {halterVorrat} from './munition.js';
+import {stuetze53,zweibein58} from './umbau53.js';
 import {baueUnterlauf} from './arms-unterlauf.js';
 import {kitIds,kitStufe} from './werkstatt-kits.js';
 import {modulForm,kitSitz} from './arms-punkte.js';
@@ -279,7 +280,7 @@ export function beschlaege(a,witness){
 // Stützen sitzen sie seitlich am festen Kasten, hinter der Ladeöffnung.
 function patronenhalter(a,g){
  const p=a.extras.holder,k=g.schaft;
- const amKasten=k==='none'||k==='light'||k==='stumpf';
+ const amKasten=k==='none'||k==='light'||k==='stumpf'||k==='telescopic'||k==='draht';
  if(a.id==='double'){
   if(amKasten)p.position.set(-48,-3,-78);
   else p.position.set(-39,-21,145);
@@ -292,7 +293,8 @@ function patronenhalter(a,g){
 }
 export function ausstatten(a,g,w){
  const {id,support='none',extra='none',magazine='standard'}=g;
- if(a.karabinergriff)a.karabinergriff.visible=support!=='fold';
+ if(a.karabinergriff)a.karabinergriff.visible=a.karabinergriff.userData.wechsel61?
+  support==='none'||support==='bipod'||support==='guard':support!=='fold';
  if(a.wechselBuegel)a.wechselBuegel.visible=id!=='f2000'&&g.gehaeuse!=='none';
  if(a.serienVordergriff){
   const f=a.serienVordergriff;
@@ -319,7 +321,7 @@ export function ausstatten(a,g,w){
  if(a.neu?.serie136)ausstatten41(a,extra,support);
  for(const k in a.extras)a.extras[k].visible=extra===k;
  if(a.extras.holder)patronenhalter(a,g);
- if(id==='mp9')a.neu.griff.visible=support==='none';
+ if(id==='mp9')a.neu.griff.visible=support==='none'&&g.gehaeuse!=='karabinerrahmen';
  if(id==='striker')a.neu.serienStuetze.visible=support==='none';
  if(id==='shockwave'){
   a.serienBand??=a.neu.pumpe.getObjectByName('Handschlaufe')
@@ -327,7 +329,7 @@ export function ausstatten(a,g,w){
  }
  if(id==='famas')a.supports.bipod.visible=!kitStufe(g)||support==='bipod';
  // Beim Stgw 57 liegen die Beine in der Serienansicht unter dem
- // Lochmantel. Nur mit gewähltem Zweibein werden sie ausgeklappt.
+ // Lochmantel. Die Kantenauflage nutzt dasselbe Gelenk.
  const stgw=id==='stgw57'&&g.gehaeuse==='none';
  if(stgw&&support==='none')a.supports.bipod.visible=true;
  if(a.rack){
@@ -336,7 +338,7 @@ export function ausstatten(a,g,w){
  }
  if(a.zweibeinLager)a.zweibeinLager.position.z=a.bipod[0].position.z;
  if(a.bipod)for(const f of a.bipod){
-  const f1=id==='famas',amount=(f1||stgw)&&support!=='bipod'?0:w.brace||0;
+  const f1=id==='famas',amount=support==='bipod'||zweibein58(g)&&stuetze53(g)?w.brace||0:0;
   f.rotation.x=(f1?1.26:-1.21)*amount+(stgw?(.11-PI)*(1-amount):0);
   // Nur die FAMAS klappt aus der positiven Z-Richtung aus.
   // Beide Füsse schwenken von ihrer Lagerseite nach aussen.

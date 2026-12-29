@@ -3,7 +3,7 @@
 import {PI,K,coal,iron,steel,brass,box,barrel,rod,ring,bevel,bake} from './arms-mesh.js'
 import {teil} from './arms-serie.js'
 import {mp43Abstand} from './arms-punkte.js'
-import {seitlich53,stuetze53,hybrid53} from './umbau53.js'
+import {seitlich53,stuetze53,hybrid53,zweibein58} from './umbau53.js'
 
 const blau=0x304756,mint=0x58eed9
 function bauen(a,b,key,name,zeichne,traeger=a.body){
@@ -16,11 +16,25 @@ function bauen(a,b,key,name,zeichne,traeger=a.body){
  if(q)q.visible=!!b
  return b?q:null
 }
-function prisma(q){
- const f=teil(q,'Schrägmontage',57,57,-52)
+// Die seitliche Linie muss über Mündungsbremse, Deckel bzw. Teller
+// hinwegführen. Der Kameraversatz folgt demselben Montagepunkt.
+const sitz58={s18:95,m2:78,lewis:122,dp27:119}
+function prisma(q,id){
+ const r=sitz58[id]??57,teller=id==='lewis'||id==='dp27'
+ const z=teller?38:-52
+ const f=teil(q,'Schrägmontage',r,r,z)
  f.rotation.z=-PI/4
- rod(q,iron,[0,25,-52],[29,29,-52],8)
- rod(q,coal,[29,29,-52],[42,42,-52],8)
+ const e=teller?48:29
+ rod(q,iron,[0,25,z],[e,29,z],8)
+ rod(q,coal,[e,29,z],[r-14,r-14,z],8)
+ if(r>57){
+  bevel(q,iron,e,29,z,18,18,23,3)
+  barrel(q,steel,29,z+12,5,3,e)
+  if(teller){
+   bevel(q,coal,12,19,z,30,20,27,4)
+   rod(q,iron,[21,14,z],[e+20,52,z],5)
+  }
+ }
  bevel(f,iron,0,-19,0,51,9,28,4)
  box(f,coal,0,-13,0,38,4,18)
  for(const i of [-1,1])box(f,steel,i*18,1,-4,4,29,8)
@@ -66,23 +80,35 @@ function stuetze(q){
  }
 }
 export function poseFeld53(a,g,w,aim,front,t){
+ // Die Werkstatt schiebt die Aufsätze vor der Tonmarke in ihre Sitze.
+ // Der Profilwechsel selbst erfolgt unverändert erst beim Einrasten.
+ let weg=0
+ if(w.install?.feld58&&!w.install.locked){
+  const phase=(t-w.install.start)/w.install.duration
+  if(phase>=.36){
+   g={...g,...w.install.after,bau53:w.install.feld58}
+   const u=Math.max(0,(.69-phase)/.33)
+   weg=u*u*(3-2*u)
+  }
+ }
  const b=g.bau53
  if(!b&&!a.satz53)return
  a.satz53??={}
  const seit=g.optic!=='side'&&seitlich53(g)
  const q=bauen(a,seit,'seite','Seitenvisier 45°',prisma)
  if(q){
+  q.position.set(weg*16,weg*16,weg*39)
   const t0=Math.max(0,Math.min(1,(t-(w.optikAb??-1))/.185))
   const u=aim*t0*t0*(3-2*t0)
   a.body.rotation.z+=u*PI/4
-  a.body.position.y+=(a.sight-57*Math.SQRT2)*u
+  a.body.position.y+=(a.sight-(sitz58[a.id]??57)*Math.SQRT2)*u
   a.body.position.x+=a.sichtX*u
  }
  const mess=bauen(a,b?.mess||hybrid53(g),'mess','Entfernungsmesser',messung)
- if(mess)mess.position.set(-37,a.height+15,-136)
+ if(mess)mess.position.set(-37-weg*31,a.height+15,-136+weg*38)
  const form=bauen(a,b?.form,'schrot','Schrotformer',spreizer,a.break||a.body)
  if(form){
-  form.position.set(0,a.height,-front)
+  form.position.set(0,a.height,-front-weg*59)
   const winkel=b.form===1?0:PI/2
   if(a.break){
    form.position.sub(a.break.position)
@@ -92,10 +118,10 @@ export function poseFeld53(a,g,w,aim,front,t){
    }
   }else form.rotation.z=winkel
  }
- const f=bauen(a,stuetze53(g)&&g.support!=='bipod','stativ','Kantenstütze',stuetze)
+ const f=bauen(a,stuetze53(g)&&!zweibein58(g),'stativ','Kantenstütze',stuetze)
  if(f){
-  f.position.set(0,a.height-27,-Math.max(124,Math.min(478,front*.73)))
-  const u=w.stand53?w.brace||0:0
+  f.position.set(0,a.height-27-weg*29,-Math.max(124,Math.min(478,front*.73))-weg*42)
+  const u=w.brace||0
   // Zuerst unter dem Lauf nach unten schwenken, dann die Füsse spreizen.
   // So bleiben beide Lichtachsen auch während der Bewegung frei.
   const spreizen=Math.max(0,Math.min(1,(u-.46)/.54))

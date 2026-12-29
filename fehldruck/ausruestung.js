@@ -9,6 +9,7 @@ import {hatDetail,kitDetails,kitIds,kitStufe,kitTeile,kitTraeger} from './werkst
 import {magazine26} from './werkstatt-26.js'
 import {magazine56,brauchtSchaft56} from './werkstatt-56.js'
 import {klasseVon} from './werkstatt-klassen.js'
+import {magazine61} from './werkstatt-61.js'
 import {belag} from './werkstatt-belag.js'
 import {aufnahmen,vorderteile,passtVorne} from './vorderschaft.js'
 import {arsenal63,feld63,neu63} from './arsenal63-profile.js'
@@ -138,6 +139,8 @@ for(const [key,liste] of Object.entries(optionen33))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
 for(const [key,liste] of Object.entries(magazine56))
  for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n??magazin[id].standard}
+for(const [key,liste] of Object.entries(magazine61))
+ for(const [id,n] of Object.entries(liste))magazin[id]={...magazin[id],[key]:n}
 // Die neuen Klarsichtkästen tauschen nur das Gehäuse der Zuführung.
 magazin.uzi.clear=magazin.uzi.standard
 magazin.rotation.clear=magazin.rotation.box
@@ -483,6 +486,7 @@ export function modeLabel(id,mode){
   mode==='auto'?'Dauerfeuer':mode==='both'?'Beide Läufe':id==='double'?'Ein Lauf':'Einzelfeuer'
 }
 const laufText={...sdText,
+ compact61:['Kompaktlauf','Sehr schnell im Anschlag. Weniger Reichweite und mehr Rückstoss als mit dem Kurzlauf.'],
  short:['Kurz','Kompakter und schneller im Anschlag. Etwas weniger Reichweite.'],
  standard:['Standard','Serienlänge und unveränderte Abstimmung.'],
  long:['Verlängert','Mehr Reichweite. Langsamer im Anschlag.'],
@@ -585,7 +589,7 @@ export function groups(g,variant=g.variant??null){
     id==='steinwaechter'?(key==='beltDrum'?'Gerollter Gurt für 100 Schuss. Mehr Vorrat, längerer Wechsel.':
      serie?'Gurtkasten mit Seriengewicht.':gross?'Mehr Vorrat, langsamerer Anschlag und Wechsel.':'Weniger Vorrat, schnellerer Anschlag und Wechsel.'):
     id==='alpenblick'?n+' Zielkarten. Ein bestätigter Einsatz verbraucht eine Karte.':
-    id==='metalstorm'?'Vier Reihen mit je '+n/4+' Plätzen. Die ganze Kassette wechselt gemeinsam.':
+    id==='metalstorm'?(key==='clearPair'?'Vier transparente Ladesäulen mit je acht Plätzen. Die vier Reihen entleeren sich in Schussfolge.':'Vier Reihen mit je '+n/4+' Plätzen. Die ganze Kassette wechselt gemeinsam.'):
     key==='pack'||key==='clearPair'?'Zwei verbundene Behälter mit gemeinsamem Ventil.':
     key==='clear'?'Die Schaumsäule ist durch den Behälter sichtbar.':'Schaumvorrat für '+n+' Sprühimpulse.')
    if(id==='m2')return o(key,(serie?'Gurtkasten':gross?'Grosser Kasten':'Leichter Kasten')+' · '+n,
@@ -599,6 +603,7 @@ export function groups(g,variant=g.variant??null){
    if(id==='saw')return o(key,(serie?'Standardtank':gross?'Grosser Tank':'Kompakttank')+' · '+n,serie?'Standardvorrat.':gross?'Mehr Treibstoff, längerer Tankwechsel.':'Kürzerer Tank, schnellerer Wechsel.')
    if(id==='throwing')return o(key,(serie?'Dreiersatz':gross?'Fünfersatz':'Zweiersatz')+' · '+n,serie?'Drei Messer am Griff.':gross?'Zwei zusätzliche Halter am Griff.':'Ein Messer in der Hand, eines in Reserve.')
    if(key==='clear'){
+    if(id==='nail'||id==='rivet')return o(key,(id==='nail'?'Klarsichtschiene':'Klarsichtkassette')+' · '+n,'Der Vorschub und die einzelnen Stifte bleiben beim Wechsel sichtbar.')
     if(Object.hasOwn(magazine56.clear,id))return o(key,(id==='s18'?'Klarsicht-Seitenmagazin':id==='bren'?'Klarsicht-Obermagazin':'Klarsichtmagazin')+' · '+n,'Die Patronen bleiben im transparenten Kasten sichtbar. Gleiche Kapazität wie beim Serienmagazin.')
     const art={gm94:'Sichtröhre',neostead:'Sichtröhren',calico:'Klarsichtschnecke',tkb059:'Klarsichtblock'}
     return o(key,(art[id]??'Transparent')+' · '+(id==='neostead'?'2 × '+n/2:n),'Füllstand und Ladeweg bleiben sichtbar.')

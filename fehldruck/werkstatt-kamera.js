@@ -14,6 +14,10 @@ import {flightProfiles,bolzenTempo} from './flugbahn.js'
 export const bolzenzeit=g=>.385/bolzenTempo(g,g.rounds?.[0]??g.selected)
 const T=globalThis.THREE
 const V=()=>new T.Vector3()
+function zwischen(x,a,b){
+ const t=Math.max(0,Math.min(1,(x-a)/(b-a)))
+ return t*t*(3-2*t)
+}
 function rahmen(a){
  const b=new T.Box3(),local=a.body.matrixWorld.clone().invert()
  const teil=new T.Box3(),matrix=new T.Matrix4()
@@ -242,6 +246,11 @@ export function werkstattkamera(arms,options){
    const {mass,mitte,basis}=b
    const breit=Math.max(mass.x,mass.z)
    const probe=detail&&blick.probe
+   // Dieselbe Fahrt beim Spulen, in Zeitlupe und nach einem Wechsel
+   // der Kameraseite. Zeiten stammen aus der laufenden Prüfung.
+   const pruefung=probe?.fahrt60&&s.w.inspect
+   const u=pruefung?(s.t-pruefung.start)/pruefung.duration:0
+   const fahrt=zwischen(u,.16,.56)*(1-zwischen(u,.71,.98))
    // Den Start in Nahaufnahme zeigen, dann die beschleunigende
    // Rakete bis zum Rand des Bildes begleiten. Auch beim Spulen absolut.
    const flug=probe?.muendung&&schuss?Math.max(0,t-schuss.zeit):0
@@ -250,6 +259,14 @@ export function werkstattkamera(arms,options){
    if(probe?.muendung){
     ziel.copy(laufspitze(a))
     ziel.z-=Math.max(78,weg)
+    a.body.localToWorld(ziel)
+   }else if(probe?.wechsel==='auflage58'){
+    // Auch beim eingeklappten FAMAS-Zweibein liegt das Scharnier
+    // oben am Gehäuse. Die Füße benötigen Platz unter dem Lager.
+    const lager=a.satz53?.stativ?.visible?a.satz53.stativ:a.bipod[0]
+    ziel.copy(lager.position)
+    ziel.x=0
+    ziel.y-=a.id==='famas'?105:77
     a.body.localToWorld(ziel)
    }else if(detail&&art==='schaft'){
     // Das Gelenk bleibt auch beim Schwenken im Bild. Auf der Längsachse
@@ -266,9 +283,25 @@ export function werkstattkamera(arms,options){
     a.points[probe.anker].getWorldPosition(ziel)
    }else if(probe?.ort){
     ziel.fromArray(probe.ort)
+    if(probe.fahrt60)ziel.lerp(punkt.fromArray(probe.fahrt60),fahrt)
     if(probe.austritt)ziel.add(laufspitze(a))
     if(probe.schacht&&a.magHome)ziel.add(punkt.fromArray(a.magHome))
     a.body.localToWorld(ziel)
+    if(probe.knick60){
+     // Beim Abkippen bleibt die Achse sichtbar. Mit den geöffneten
+     // Läufen nur einen Teil der Strecke mitfahren.
+     ziel.lerp(a.break.localToWorld(punkt.set(0,25,82)),.46)
+    }
+    if(probe.schacht60&&r&&a.mag){
+     // Die Hand übergibt den alten Kasten an den Rand des Bildes.
+     // Beim Zuführen den neuen Kasten bis zum Anschlag begleiten.
+     const teil=a.mag.visible?a.mag:a.spare
+     if(teil?.visible){
+      teil.getWorldPosition(punkt).sub(ziel).clampLength(0,177)
+      const t=(s.t-r.start)/r.duration
+      ziel.addScaledVector(punkt,.48*zwischen(t,.12,.3)*(1-zwischen(t,.58,.78)))
+     }
+    }
    }
    else if(probe&&a.points?.detail)a.points.detail.getWorldPosition(ziel)
    else if(detail)nahpunkt(a,art,ziel)
@@ -297,12 +330,15 @@ export function werkstattkamera(arms,options){
    Object.assign(kamera,{left:-top*stand,right:top*stand,top,bottom:-top})
    kamera.updateProjectionMatrix()
    // Beide Kameras blicken entlang ihrer lokalen negativen Z-Achse.
-   drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag,blick.yaw+1.1*anschlag,0,'YXZ'))
+   drehung.setFromEuler(winkel.set(-blick.pitch+.31*anschlag+.13*fahrt,blick.yaw+1.1*anschlag-.27*fahrt,0,'YXZ'))
    if(detail)a.body.getWorldQuaternion(kamera.quaternion)
    else kamera.quaternion.copy(basis)
    kamera.quaternion.multiply(drehung)
    kamera.position.set(0,0,3700).applyQuaternion(kamera.quaternion).add(ziel)
-   renderer.render(a.body,kamera)
+   // In den Griffproben gehören Hände und Ärmel zum Bild. Bei einem
+   // Waffenpaar bleibt wie bisher der gewählte Einzelrahmen im Fokus.
+   const griff=probe?.haende60&&!s.w.slots[0].akimbo
+   renderer.render(griff?a.body.parent:a.body,kamera)
    ausgabe(t,hand,a)
    const effekt=feld.bild(s,a,false)
    if(wurf.bild(t)||effekt||fluege.length||faelle.length||werkzeug(a.id)||pfeil?.visible||geschoss?.q.visible)renderer.render(szene,kamera)

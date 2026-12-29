@@ -23,6 +23,24 @@ export function klarsicht(g,x,y,z,w,h,d){
 // zeigen denselben tatsächlichen Bestand, einschliesslich leerer Hülsen.
 export function sichtreihe(g,n,h,d,b,oben=false){
  const q=teil(g,'Sichtpatronen');
+ // Eigener lokaler Schacht für die Mechanik. Damit bewegt sich der
+ // Zubringer bei Ober- und Seitenzuführung mit dem ganzen Magazin.
+ const schacht=teil(g,'Federführung',0,oben?1:-5,oben?h/2:0)
+ if(oben)schacht.rotation.x=PI/2
+ const platte=teil(schacht,'Zubringerplatte')
+ const feder=teil(schacht,'Magazinfeder')
+ const breite=b-3,tiefe=oben?20:d-3
+ bevel(platte,iron,0,-2,0,breite,4,tiefe,1.5)
+ for(const s of [-1,1]){
+  box(platte,nickel,s*(breite/2-1),-1.6,0,2,2,tiefe*.66)
+  // Eine zusammenhängende Feder pro Seite, unten an der Bodenplatte
+  // abgestützt. Eine gemeinsame Skalierung ändert die Windungsabstände.
+  const x=s*breite*.27,z=tiefe*.34
+  for(let i=0;i<8;i++)rod(feder,steel,[x,i*h/8,(i%2?z:-z)],[x,(i+1)*h/8,(i%2?-z:z)],1.15)
+ }
+ feder.position.y=-h-5
+ schacht.userData={h,n}
+ zubringer62(schacht,n)
  for(let i=0;i<n;i++){
   const pos=(i+.5)*h/n,r=.405*h/n;
   if(oben){
@@ -36,6 +54,14 @@ export function sichtreihe(g,n,h,d,b,oben=false){
   if(!i)q.userData.indices=q.userData.build.i.length;
  }
  return q;
+}
+export function zubringer62(schacht,rest){
+ const {h,n}=schacht.userData
+ const y=-h*Math.min(n,Math.max(0,rest))/n
+ const [platte,feder]=schacht.children
+ platte.position.y=y
+ feder.scale.y=(y-4-feder.position.y)/h
+ feder.visible=feder.scale.y>.025
 }
 const linksRechts=[-1,1],sand=0xba9866,schiefer=0x364754,olive=0x687051,minze=0x67d1bc,gelb=0xf4ab33;
 export function teil(g,name,...ort){const p=group(g,...ort);p.name=name;return p;}

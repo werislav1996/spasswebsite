@@ -3,6 +3,7 @@ import {spritzBild52} from './spritzer-modell52.js'
 import {poseFeld53} from './arms-feld53.js'
 import {gurtzug142} from './arms-142-pose.js'
 import {ladebild57} from './arms-ladestand57.js'
+import {zubringer62} from './arms-serie.js'
 import {feldpose138,feldhand138} from './arms-feld138.js'
 import {doppel128} from './arms-128-daten.js'
 import {zubehoerBild} from './arms-zubehoer33.js'
@@ -338,7 +339,8 @@ function magParts(mag,spare=false){
     for(const mesh of rounds.children)mesh.geometry=buffer;
   }
   if(spare&&reserve){const buf=reserve.children[0].geometry.clone();for(const mesh of reserve.children)mesh.geometry=buf;}
-  return {mag,rounds,reserve,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
+  const schacht=rounds.parent.getObjectByName('Federführung')
+  return {mag,rounds,reserve,schacht,round:mag.getObjectByName('Zubringerpatrone'),holes:mag.children.filter(g=>g.name.startsWith('Kontrollloch-'))};
 }
 function witnessCount(node,count){
   node.children[0].geometry.setDrawRange(0,count*node.userData.indices);
@@ -352,6 +354,7 @@ function loadedRounds(types,n,g){
   const felder=parts.rounds.userData.felder;
   const zahl=felder&&n?Math.max(1,Math.floor(felder*n/cap)):n;
   witnessCount(parts.rounds,zahl);
+  if(parts.schacht)zubringer62(parts.schacht,n)
   parts.round.visible=n>0;
   if(g.id==='metalstorm'||g.id==='gletscher')ladebild57(g,parts,n,cap,zahl);
   if(parts.reserve){
@@ -1079,7 +1082,7 @@ function mount(rig,s,a,view){
     track(main.g,a.neu.funk,5,-61,14,-.13,0,0,anim.umstieg142)
     track(off.g,a.neu.funk,-36,-72,7,.12,.19,.21,anim.umstieg142)
   }
-  if(main.glieder)handarbeit(a,anim,main,off,!dual||partner);
+  if(main.glieder)handarbeit(a,anim,main,off,!dual||partner,track);
   if(drop>0&&!reload){
     const absetzen=ramp(drop,.04,.57)*view.amount;
     main.finger.rotation.y-=.59*absetzen;

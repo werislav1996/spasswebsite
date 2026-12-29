@@ -1,5 +1,7 @@
 # FEHLDRUCK · Waffen und Werkstatt
 
+[Waffenwerkstatt 5.8 bis 6.2 · Visiere, Stützen, Gehäuse, Sonderproben und Magazinmechanik](WAFFEN-UPDATE-5.8-6.2.md)
+
 [Waffenwerkstatt 5.3 bis 5.7 · Feldteile, Gehäuse, Schäfte, Magazine und Sonderproben](WAFFEN-UPDATE-5.3-5.7.md)
 
 [Waffenwerkstatt 4.9 bis 5.2 · Umbauten und Sonderproben der vier Feldgeräte](WAFFEN-UPDATE-4.9-5.2.md)

@@ -1,5 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {laenge50} from './teile50.js'
+import {kurz61} from './werkstatt-61.js'
 import {kitStufe} from './werkstatt-kits.js'
 import {modell100} from './arms-100-daten.js'
 import {afLaser} from './arms-128-daten.js'
@@ -112,6 +113,7 @@ export function laufDelta(g,variant=g.variant){
   return Math.round(suppressorLength(g.id)*sdProfile[g.barrel].anteil);
  const m=laufMass[g.id];
  if(!m||festerLauf(g.id,variant))return 0;
+ if(g.barrel==='compact61')return -(kurz61[g.id]??0);
  if(g.id==='gletscher')return (g.barrel==='short'?-m[0]:g.barrel==='long'?m[1]:0)+laenge50(g.zubehoer);
  // Für verlängerte und schwere Läufe gilt deren eigene Aussenkontur.
  if(g.gehaeuse==='ultrakurz'&&(!g.barrel||g.barrel==='standard'||g.barrel==='short'))
@@ -144,9 +146,13 @@ function schienenabstand({id,gehaeuse,muzzle,detail,support}){
  if(id==='fmg9'&&detail==='plus')return 59
  if(id==='fmg9'&&['frei29','kittaktik','langrahmen'].includes(gehaeuse))return 55
  if(id==='vss'&&detail==='plus')return gehaeuse==='kittaktik'?55:52
+ // Die vordere Rippe des Gurtzählers steht über die Diode hinaus.
+ if(id==='lmg'&&gehaeuse==='frei29b')return 49
  // Der zusammengelegte Stützfuss liegt vor der unteren Kombileuchte.
- if(id==='mag58'&&support==='bipod')return 52
- if(support==='bipod'&&(id==='m14ebr'&&(gehaeuse==='heck46'||gehaeuse==='ultrakurz')||id==='g28'&&gehaeuse==='block46'))return 55
+ if(support==='bipod'){
+  if(id==='mag58'||id==='fal'||id==='g3')return 52
+  if(id==='m14ebr'||id==='g28')return 55
+ }
  return 0
 }
 // Am kurzen G28 endet die Modulschiene vor der normalen Aufnahme.

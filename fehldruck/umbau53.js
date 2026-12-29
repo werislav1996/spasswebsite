@@ -3,6 +3,7 @@
 import {schrot,bank,loadTypes,loadName,roundsOf,setRounds,addReserve,reserveOf,limit} from './munition.js'
 import {capacity} from './ausruestung.js'
 import {arsenal63} from './arsenal63-profile.js'
+import {kitStufe} from './werkstatt-29d.js'
 import {clamp,eyes,vec,wall,angle} from './space.js'
 
 const gurte=new Set(['m2','lmg','m60','mg34','mg42','pkm','m1919','mag58','rpd'])
@@ -161,9 +162,13 @@ export function befehl(s,g,key,emit){
  return true
 }
 export const stuetze53=g=>!!(g.bau53?.stativ&&luft(g)&&['none','bipod'].includes(g.support))
+export const zweibein58=g=>g.support==='bipod'||g.support==='none'&&(
+ g.id==='famas'&&!kitStufe(g)||g.id==='stgw57'&&g.gehaeuse==='none')
 export function auflage53(s,g){
  const p=s.p
- if(!stuetze53(g)||!s.flags||p.motion||!p.ground||p.speed>.32||Math.abs(p.pitch)>.61)return
+ if(!stuetze53(g)||p.motion||!p.ground||p.speed>.32||Math.abs(p.pitch)>.61)return
+ if(s.practice&&s.probenKante)return s.probenKante
+ if(!s.flags)return
  const a=eyes(p),v=vec(p.yaw)
  const r=wall(s,{...a,y:a.y-(p.crouch?.61:1.02)},v,1.28)
  const b=r.body

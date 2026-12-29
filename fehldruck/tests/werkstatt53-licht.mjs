@@ -30,7 +30,9 @@ for(const id of modelle){
    const [a]=rig.probe(renderer,s,{})
    if(!a.laser?.visible)continue
    const teile=[]
-   for(const feld of Object.values(a.satz53||{}))feld.traverseVisible(m=>{
+   const felder=Object.values(a.satz53||{})
+   if(g.bau53?.stativ&&a.supports?.bipod)felder.push(a.supports.bipod)
+   for(const feld of felder)feld.traverseVisible(m=>{
     if(m.isMesh&&m.geometry.attributes.paint&&!m.material.defines?.INK)teile.push(m)
    })
    for(const [quelle,d] of [[a.leuchte,21],[a.led,4]]){

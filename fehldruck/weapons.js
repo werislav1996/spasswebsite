@@ -218,7 +218,7 @@ export function weaponSpec(w,g=current(w),hand){
   const b=VARIANTS[variantFor(w,g)]||GUNS[g.id];
   return {...a,reach:b.reach-unterlaufPunkt(g).back,ads:a.ads*(istTrommel(g.magazine)?1.16:g.magazine==='long'?1.075:1)};
 }
-const laufwerte={...sdProfile,short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
+const laufwerte={...sdProfile,compact61:{ads:.84,range:.83,kick:1.09},short:{ads:.92,range:.92},long:{ads:1.08,range:1.1},sleeve:{ads:1.07,kick:.9},heavy:{ads:1.11},precision:{ads:1.09}};
 // Dieselbe Grenze gilt für die Simulation und für gespeicherte Geschosse.
 export function reichweite(serie,c){
   return serie*(laufwerte[c?.barrel]?.range??1)*(schlittenFaktoren[c?.slide]?.range??1);
@@ -927,7 +927,7 @@ function sorteWechseln(w,g,load,t){
   if(g.id==='quad')sicherung(w,g);
   if(!g.under?.active)beginReload(w,g,t);
 }
-export function commitConfig(w,c,t,emit=()=>{},load,underLoad){
+export function commitConfig(w,c,t,emit=()=>{},load,underLoad,feldprobe){
   const g=current(w);
   if(!g||g.funk142!=null||w.switchUnder||g.under?.pump!=null||w.install||w.reload||w.outgoing||w.mode||w.contact||w.swing||w.burst||
     !Number.isFinite(t)||t+eps<Math.max(g.fireAt,g.leftFireAt,w.ready,g.nextAt))return false;
@@ -937,12 +937,15 @@ export function commitConfig(w,c,t,emit=()=>{},load,underLoad){
   const swap=load!==undefined&&load!==g.selected;
   if(swap&&(!takesLoad(g.id)||changeReason(plan.gun,variantFor(w,g),load)))return false;
   const before=config(g);
-  if(!Object.keys(before).some(k=>before[k]!==c[k])){
+  // Eine reine Feldmontage auf der Werkbank ändert keine Profilwerte.
+  // Sie benutzt trotzdem die normale Bewegung und die Einrastmarke.
+  if(!feldprobe&&!Object.keys(before).some(k=>before[k]!==c[k])){
     if(underLoad!==undefined)g.under.selected=underLoad;
     if(swap)sorteWechseln(w,g,load,t);
     return true;
   }
   install(w,g,t,emit,before,config(plan.gun));
+  if(feldprobe)w.install.feld58=structuredClone(feldprobe);
   if(underLoad!==undefined)w.install.underLoad=underLoad;
   if(swap)w.install.load=load;
   return true;

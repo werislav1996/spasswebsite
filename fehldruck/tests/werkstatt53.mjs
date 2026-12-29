@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import './swiss-three.mjs'
 import {modelle,treffer} from '../werkstatt-suche.js'
 import {config,groups,validConfig,waehleTeil} from '../ausruestung.js'
-import {befehle,befehl,uebertrageFeld53} from '../umbau53.js'
+import {befehle,befehl,uebertrageFeld53,zweibein58} from '../umbau53.js'
 import {schiessstand} from '../progress.js'
 import {current} from '../weapons.js'
 import {vorfuehrung} from '../werkstatt-probe.js'
@@ -44,7 +44,8 @@ for(const id of modelle){
   count[k]=(count[k]||0)+1
   assert.notEqual(modellnummer(s.w,g),alt,info)
   const b=benchModel(id,{},false,false,g)
-  const vorhanden=k==='bauStativ'&&g.support==='bipod'
+  const vorhanden=k==='bauStativ'&&zweibein58(g)
+  if(vorhanden)assert(!sichtbar(b,name),info)
   const teil=vorhanden?'Zweibein':name
   assert(sichtbar(b,teil),info)
   assert(sichtbar(abgelegt(s.w,g),teil),info)

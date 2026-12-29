@@ -67,7 +67,8 @@ def pruefen(browser, url, mobil):
         for wort, anzahl in [('4.4', 19), ('4.5', 21), ('4.6', 10), ('Sonderprobe 4.7', 118),
                              ('4.8', 142), ('4.9', 4), ('5.0', 6), ('5.1', 4), ('5.2', 42),
                              ('5.3', 74), ('5.4', 82), ('Sonderprobe 5.5', 142), ('5.6', 71),
-                             ('5.7', 142), ('Feldteile', 71), ('Kantenstütze', 56),
+                             ('5.7', 142), ('5.8', 71), ('5.9', 68), ('Sonderprobe 6.0', 101),
+                             ('6.1', 10), ('6.2', 142), ('Feldteile', 71), ('Kantenstütze', 56),
                              ('Sonderprobe Drucknadel', 1), ('', 142)]:
             p.fill('#benchSearch', wort)
             treffer = p.locator('#benchGun option').count()
@@ -79,13 +80,25 @@ def pruefen(browser, url, mobil):
             feld = f'#benchFeldWahl [data-feld={teil}]'
             klick(feld)
             assert p.get_attribute(feld, 'aria-pressed') == 'true', (teil, fehler)
+        klick('#benchProben button:has-text("Kantenstütze ausfahren")')
+        assert 'Aufgelegt' in p.text_content('#benchMarken')
+        assert p.get_attribute('#benchCanvas', 'data-kamera') == 'detail'
+        klick('#benchClips [data-clip=model]')
         p.select_option('#benchGun', 'metalstorm')
+        p.select_option('#benchParts [data-part=gehaeuse]', 'skelett61')
+        p.select_option('#benchParts [data-part=barrel]', 'compact61')
         p.select_option('#benchParts [data-part=magazine]', 'clear')
         vorher = p.evaluate('JSON.stringify(localStorage)')
         klick('#benchFeldWahl [data-feld=bauRohr0]')
         assert p.is_visible('#benchFeldWahl [data-feld=bauSerie]'), (p.text_content('#benchFeldInfo'), fehler)
         assert p.evaluate('JSON.stringify(localStorage)') == vorher
         assert p.evaluate('bench.scrollWidth<=bench.clientWidth+1')
+        klick('#benchClips [data-clip=install]')
+        p.locator('#benchTime').press('End')
+        klick('#benchClips [data-clip=model]')
+        assert p.is_visible('#benchFeldWahl [data-feld=bauSerie]')
+        assert p.input_value('#benchParts [data-part=barrel]') == 'compact61'
+        assert p.evaluate('JSON.stringify(localStorage)') == vorher
         klick('#benchClips [data-clip=shot]')
         assert p.is_visible('#benchTransport')
         klick('#benchClips [data-clip=model]')
@@ -134,7 +147,8 @@ def pruefen(browser, url, mobil):
             klick('#benchClips [data-clip=install]')
             assert p.is_visible('#benchTransport')
             klick('#benchClips [data-clip=model]')
-        for id, k in [('striker', 'freilauf46'), ('striker', 'panzer46'), ('xm25', 'gitter46'), ('svd', 'heck46')]:
+        for id, k in [('striker', 'freilauf46'), ('striker', 'panzer46'), ('xm25', 'gitter46'), ('svd', 'heck46'),
+                      ('rifle', 'heck61'), ('mp9', 'karabinerrahmen'), ('double', 'skelett61')]:
             p.select_option('#benchGun', id)
             feld = '#benchParts [data-part=gehaeuse]'
             p.select_option(feld, k)

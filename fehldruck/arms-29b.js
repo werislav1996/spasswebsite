@@ -2,7 +2,7 @@
 // Einbau der jeweiligen Schale gebacken. Ihre Lager gehören zum echten
 // Schaft, Verschluss oder Magazin, auch an der Werkbank und beim Abwurf.
 import {PI,K,coal,iron,steel,nickel,white,brass,wood,leather,box,barrel,bevel,cyl,rod,ring,screw,legend,wear,bake} from './arms-mesh.js'
-import {teil,klarsicht,sichtreihe} from './arms-serie.js'
+import {teil,klarsicht,sichtreihe,zubringer62} from './arms-serie.js'
 import {visierTeil} from './arms-optik.js'
 import {suppressorLength,suppressorSize} from './arms-punkte.js'
 import {capacity} from './ausruestung.js'
@@ -207,9 +207,11 @@ function doppel(f){
    if(frei){
     klarsicht(p,0,-76,0,35,152,56)
     const innen=sichtreihe(p,n,137,53,34)
+    const schacht=p.getObjectByName('Federführung')
     innen.name='Doppelreihe '+i
     f.bewegt.push(g=>{
      const rest=(i?g.zweitMag:mag.userData.rest)||0
+     zubringer62(schacht,rest)
      innen.visible=rest>0
      innen.children[0].geometry.setDrawRange(0,rest*innen.userData.indices)
     })

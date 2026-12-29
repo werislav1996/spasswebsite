@@ -2,6 +2,7 @@ import {proben36} from './werkstatt-36.js'
 import {proben47} from './werkstatt-47.js'
 import {freieUmbauten,vorlage} from './werkstatt-vorschlag.js'
 import {proben55} from './werkstatt-55.js'
+import {proben60} from './werkstatt-60.js'
 import {klappbar} from './werkstatt-teile.js'
 import {proben32c} from './werkstatt-32c.js'
 import {proben32d} from './werkstatt-32d.js'
@@ -219,5 +220,6 @@ export function sonderproben(g){
  if(g.gehaeuse==='frei32')return frei[g.id]??[]
  if(g.gehaeuse==='kittaktik'&&g.detail==='plus'&&Object.hasOwn(detailProben,g.id))return [detailProben[g.id]]
  if(g.gehaeuse==='kittaktik')return kit[g.id]??[]
- return []
+ const rahmen=proben60[g.id]?.[g.gehaeuse]
+ return rahmen?[rahmen]:[]
 }

@@ -1,6 +1,7 @@
 import {arsenal120} from './arsenal120.js'
 import {doppeltrommel,usasTrommel} from './ausruestung.js'
 import {wechselMarken} from './arms-zeit.js'
+import {rahmenpose60} from './arms-rahmenpose60.js'
 
 // Die Hände führen den Körper vor dem Anlegen an die beweglichen Teile.
 // So bleibt jeder Griff im lokalen Raum fest. Die Kamera bleibt unberührt.
@@ -162,6 +163,7 @@ const anschlagSchaft={none:1,draht:.67,gabel:.55,skeleton:.46,stumpf:.63,pad:.08
 // aus derselben Schussfolge wie das Grundmodell, auch bei schnellen Salven.
 export function ausbalancieren(a,g,v,pruefung,impuls,druck,nachlauf){
  const {id,side,body}=a,{view,reload,rp}=v
+ rahmenpose60(a,g,v,pruefung,impuls,druck,nachlauf)
  if(view.menu||view.install||view.strike||arsenal120[id]||(!pruefung&&!reload&&!druck&&!nachlauf&&!impuls))return
  const lang=Math.min(1,(a.front||0)/780)
  const lose=g.geklappt?1:anschlagSchaft[g.schaft]??.29

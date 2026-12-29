@@ -16,10 +16,12 @@ export const neu29h='bow taser gatling rocket flare quad xm25 nail rivet flamer 
 const dritteForm='mp mp5 mp7 vector bizon g36c carbine sg550 akm scar aa12 rotation m14ebr g28 sg550sn svd rifle m82'.split(' ')
 const spaet=new Set(alle142.slice(100))
 const zusaetze46={striker:2,xm25:1,fern:1,intervention:1,g28:1,billard:1,m14ebr:1,svd:1}
+const zusaetze56='mp mp5 scar g36c aa12 m14ebr stgw57 vss revolver sw500 c96'.split(' ')
+const zusaetze61='rifle m82 nail rivet mp7 mp9 xm25 striker double metalstorm'.split(' ')
 export function anzahlRahmen(id){
- const plus=zusaetze46[id]??0
+ const plus=(zusaetze46[id]??0)+Number(zusaetze56.includes(id))+Number(zusaetze61.includes(id))
  if(spaet.has(id))return 5+plus
  if(id==='bar'||id==='shield')return 4
- if(acht.includes(id))return id==='mp40'||id==='stg44'?8:6
+ if(acht.includes(id))return (id==='mp40'||id==='stg44'?8:6)+plus
  return (dritteForm.includes(id)?8:7)+plus
 }

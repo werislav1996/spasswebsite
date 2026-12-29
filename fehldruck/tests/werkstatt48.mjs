@@ -10,6 +10,8 @@ import {schiessstand} from '../progress.js'
 import {current,muzzle} from '../weapons.js'
 import {laufspitze} from '../muendungsbild.js'
 import {doppel128} from '../arms-128-daten.js'
+import {rahmen56,magazine56} from '../werkstatt-56.js'
+import {rahmen61,magazine61,kurz61,schaefte61} from '../werkstatt-61.js'
 import {getrennt} from './werkstatt-kontakt.mjs'
 
 globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})}
@@ -97,10 +99,14 @@ function einbau(id,plan,art){
   if(inseln.length!==1&&!(id==='shield'&&inseln.length===2))fehler.push([key,'Kontakt',inseln.map(q=>q.name)])
   zahl.haende++
  }
- if(art==='teile'){zahl.zubehoer++;return}
- zahl.vorlagen++
- if(art!=='frei'&&art!=='kittaktik')return
- wechsel(s,key)
+ if(art==='teile'){
+  zahl.zubehoer++
+  if(![rahmen56[id]?.[0],rahmen61[id]?.[0]].includes(g.gehaeuse))return
+ }else{
+  zahl.vorlagen++
+  if(art!=='frei'&&art!=='kittaktik')return
+  wechsel(s,key)
+ }
  if(id==='bar')return // Nahkampf
  const film=vorfuehrung(g,plan,'shot')
  const schuss=film.ablauf().marken.find(m=>m.art==='shot')
@@ -173,6 +179,17 @@ for(const id of auswahl){
    const prio={laser:['combo','light','on'],optic:['holo','dot','reflex'],barrel:['short','standard'],support:['vertical','kurz','angled']}[k]
    const v=prio?prio.find(wert=>w.includes(wert)):w.at(-1)
    if(v!==undefined)c=waehleTeil({id,...c},k,v)
+  }
+  // Auch die neuen Schalen bewegen sich mit ihrem tatsächlichen Aufbau.
+  if(form===rahmen61[id]?.[0]||form===rahmen56[id]?.[0]){
+   const magazin=[...new Set([...Object.keys(magazine61),...Object.keys(magazine56)])].find(k=>
+    (id in (magazine61[k]??{})||id in (magazine56[k]??{}))&&werte(c,'magazine').includes(k))
+   const schaft=Object.keys(schaefte61).find(k=>schaefte61[k].includes(id)&&werte(c,'schaft').includes(k))
+   for(const [k,v] of [['barrel',kurz61[id]&&'compact61'],['magazine',magazin],['schaft',schaft]]){
+    if(!v)continue
+    c=waehleTeil({id,...c},k,v)
+    assert.equal(c[k],v,id)
+   }
   }
   assert(validConfig({id},null,c),id+' '+form)
   einbau(id,{config:c,variant:''},'teile')

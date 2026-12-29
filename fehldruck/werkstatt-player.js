@@ -1,5 +1,6 @@
 import {sdLauf,sdProfile} from './werkstatt-sd.js'
 import {sonderproben} from './werkstatt-sonderprobe.js'
+import {stuetze53,zweibein58} from './umbau53.js'
 import {klappbar,einschiebbar} from './werkstatt-teile.js'
 import {config,setConfig,usasTrommel,istTrommel} from './ausruestung.js'
 import {usesMagazine,capacity} from './weapons.js'
@@ -10,7 +11,7 @@ import {fenster,werkzeug} from './auswurf.js'
 const austritt=id=>werkzeug(id)||id==='luchs'
 const beimLaden=new Set(['rhino','saa','striker','sw500','revolver','flare','gl','sechser','double','rsh12','judge','nitro'])
 const namen={
- anlegen:'Anlegen',absetzen:'Absetzen',
+ anlegen:'Anlegen',absetzen:'Absetzen',aufgelegt:'Aufgelegt',eingeklappt:'Eingeklappt',
  aufstellen:'Lafette aufstellen',abbauen:'Lafette lösen',wurf:'Beil werfen',bergen:'Beil aufnehmen',markieren:'Markieren',loesen:'Haken lösen',haken:'Haken abschiessen',winde:'Einholen',
  suppressor:'Montage',underSwitch:'Unterlauf wählen',underOpen:'Modul öffnen',underInsert:'Patrone einsetzen',
  underMag:'Modul laden',underClose:'Modul schliessen',underPump:'Repetieren',
@@ -42,6 +43,10 @@ export function player(el,{arms,audio,options},repaint){
  function probenwahl(){
   if(!proben?.replaceChildren)return
   const liste=el('Clips').hidden?[]:[...sonderproben(g)]
+  if(!el('Clips').hidden&&stuetze53(g))liste.push({
+   name:zweibein58(g)?'Zweibein auflegen':'Kantenstütze ausfahren',
+   art:'aim',wechsel:'auflage58',kamera:'detail',hoehe:195,yaw:-1.23,pitch:-.18,tempo:.5
+  })
   if(sdLauf(g.barrel)&&!el('Clips').hidden){
    // Der Schiessstand benutzt Kopien desselben Exemplars mit identischer Ladung.
    for(const [name,barrel,muzzle] of [['Knall · Serie','standard','standard'],
@@ -225,7 +230,7 @@ export function player(el,{arms,audio,options},repaint){
    knoepfe[1].textContent=g.id==='bar'?'Schlag':'Schuss'
    knoepfe[2].disabled=g.id==='bar'
    for(const b of knoepfe){
-    if(b.dataset.clip==='install')b.hidden=g.gehaeuse==='none'&&!sdLauf(g.barrel)
+    if(b.dataset.clip==='install')b.hidden=g.gehaeuse==='none'&&!sdLauf(g.barrel)&&!Object.values(g.bau53??{}).some(Boolean)
     if(b.dataset.clip==='schaft'){
      b.hidden=!klappbar(g.schaft)
      b.textContent=einschiebbar(g.schaft)?'Schaft schieben':'Schaft klappen'

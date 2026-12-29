@@ -3,6 +3,7 @@
 import {K,coal,iron,steel,brass,nickel,group,box,bevel,barrel,facette,rod} from './arms-mesh.js'
 import {klarsichtMagazin} from './arms-serie.js'
 import {wechselMarken} from './arms-zeit.js'
+import {werkzeugkasten61} from './arms-kassetten61.js'
 
 const klar={
  // Der vierte Wert ist der Einsteckweg ab Griffboden. Er verlängert
@@ -26,6 +27,7 @@ const klar={
 }
 // Höhe, Tiefe, halbe Breite, Richtung der gebogenen Unterkante.
 const kurve={
+ mp9:[188,42,15,.68],mp7:[228,41,15,.79],
  fg42:[188,82,17.5,.57],ash12:[179,89,20.5,.54],f2000:[192,71,20.5,.68],
  ppsh:[201,45,17,.91],thompson:[196,45,18,.59],mp40:[205,42,16,.71],vz61:[149,36,15,.92],
  fal:[206,75,21,.63],an94:[222,56,18,.93],stg44:[220,59,18,1.13],g3:[197,75,21,.72],
@@ -45,6 +47,7 @@ const lang={
  vector:[219,43,17,0],mp9:[165,42,15,0],fmg9:[152,42,15,0]
 }
 export function sonderMagazin(g,a,n,k,witness){
+ if(a.id==='rivet'&&k==='clear')return werkzeugkasten61(g,n,true)
  if(a.id==='fg42'&&(k==='clear'||k==='curve')){
   // Die Einsteckrichtung und der Greifpunkt drehen gemeinsam nach links.
   const quer=group(g)
@@ -91,7 +94,7 @@ function kasten(g,a,n,k,witness){
  barrel(lippe,nickel,0,d/2-3,5.6,3)
  // Ein gerader Hals bleibt im Magazinschacht. Unterhalb folgt der
  // Querschnitt einem Kreisbogen. Rippen und Boden drehen entlang der Tangente.
- const hals=Math.min(48,h*.28),radius=rund?(h-hals)/winkel:0
+ const hals=id==='mp7'?108:Math.min(48,h*.28),radius=rund?(h-hals)/winkel:0
  function punkt(t,x=0,z=0){
   const l=h*t
   if(l<=hals||!rund)return [x,-l,z]

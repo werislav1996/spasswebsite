@@ -15,7 +15,7 @@ globalThis.document={createElement:()=>({getContext:()=>({fillText(){},drawImage
 const {benchModel}=await import('../arms.js')
 const neu=['fern','xm25','fmg9','svd','m14ebr','g28','sg550sn','stgw57','pkm']
 const modelle=Object.keys(schaefte)
-const trommelModelle='aa12 akm alien ash12 aug b93 bren carbine compact eagle f2000 famas fern fg42 fmg9 g18 g28 g36c intervention lewis lmg m14ebr m1911 m60 m82 m92 mac10 mg42 mp mp5 mp7 mp9 p08 p210 pistol ppsh rifle scar sg550 sg550sn shield snake stgw57 svd thompson uzi vector vss vz61 xm25'.split(' ')
+const trommelModelle='aa12 akm alien ash12 aug b93 bren carbine compact eagle f2000 famas fern fg42 fmg9 g18 g28 g36c gyrojet intervention lewis lmg m14ebr m1911 m60 m82 m92 m95 mac10 mg42 mp mp5 mp7 mp9 p08 p210 pistol ppsh rifle scar sg550 sg550sn shield snake stgw57 svd thompson uzi vector vss vz61 wa2000 xm25'.split(' ')
 const trommeln=modelle.filter(id=>capacity({id,magazine:'drum'}))
 assert.deepEqual(trommeln.sort(),trommelModelle)
 assert.deepEqual(Object.keys(gehaeuse).sort(),modelle.slice().sort())

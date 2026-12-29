@@ -197,6 +197,9 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
  }
  const schnell=art==='reload'&&wechsel==='schnell'&&wechselwahl(current(w))
  const s={t:start,practice:true,w,p:{x:0,y:0,z:0,ground:true,speed:0,eye:1.65,pitch:0,yaw:0,hp:100}}
+ // Nur die Werkbank stellt eine Kante bereit. Auf- und Abbau laufen
+ // wie im Einsatz über die Zeit und den Anschlag der Spielerwaffe.
+ if(art==='aim'&&exemplar.bau53?.stativ)s.probenKante={x:0,y:.86,z:-.73,yaw:0}
  if(id==='alpenblick'){s.schaufenster142=true;s.flags={}}
  if(programm)s.flags={}
  if(stativ){
@@ -216,7 +219,7 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   s.t=start+schritt/hz
   const ausgabeTon=(einbau||schaft)&&emit?e=>emit({...e,montage:true}):emit
   if(einbau&&schritt===1){
-   commitConfig(s.w,config(exemplar),s.t,ausgabeTon,undefined,exemplar.under?.selected)
+   commitConfig(s.w,config(exemplar),s.t,ausgabeTon,undefined,exemplar.under?.selected,exemplar.bau53)
   }
   if(schaft&&(schritt===13||schritt===108)){
    const ziel={...config(exemplar),geklappt:schritt===13?!exemplar.geklappt:!!exemplar.geklappt}
@@ -242,7 +245,14 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
    art==='shot'?{pressed:schritt===18,fire:schritt>=18&&
    (id==='compound'?schritt<110:id==='saw'?schritt<124:id==='gatling'?schritt<86:id==='flamer'?schritt<67:schritt===18)}:
    schritt===1||schnell&&schritt===8?{[art]:true}:{}
+  const verriegelt=s.w.install?.locked
   updateWeapons(s,input,dt,ausgabeTon)
+  // Feldteile und Mischladungen gehören zum Exemplar, nicht zum
+  // gespeicherten Profil. Erst beim Einrasten die Probenkopie einsetzen.
+  if(einbau&&exemplar.bau53&&!verriegelt&&s.w.install?.locked){
+   s.w.slots[0]=structuredClone(exemplar)
+   s.w.optic=exemplar.zoom
+  }
   // Die Werkstatt hat keine Zielobjekte oder begehbare Welt. Nur die
   // Kopie erhält hier die Kontakte für den entsprechenden Bildtakt.
   const w=s.w,g=current(w)
@@ -303,8 +313,12 @@ export function vorfuehrung(exemplar,profil,art,wechsel='leer'){
   const anfang=structuredClone(s),marken=[],auswurf=[],magazine=[]
   while(schritt<Math.floor(dauer*hz+1e-6)){
    const events=[]
+   const hub=s.w.brace||0
    tick(e=>events.push(e))
    if(art==='aim'&&(schritt===20||schritt===159))marken.push({zeit:schritt/hz,art:schritt===20?'anlegen':'absetzen'})
+   if(s.probenKante&&s.w.brace!==hub&&(s.w.brace===1||s.w.brace===0)){
+    marken.push({zeit:schritt/hz,art:s.w.brace?'aufgelegt':'eingeklappt'})
+   }
    if(!events.length)continue
    const zeit=schritt/hz
    const huelsen=events.filter(e=>e.type==='case')

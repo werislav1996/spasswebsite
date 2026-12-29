@@ -34,14 +34,14 @@ const ziel={
  m82:['Barrett M82A1','SHPM','DB',true],
  bow:['Compoundarmbrust','–','–',true],
  pump:['Remington 870','KSV','DB',true],
- double:['Baikal MP-43','KSV','D',true],
+ double:['Baikal MP-43','CKSV','D',true],
  rotation:['USAS-12','KSV','DB',true],
  gl:['M79 Thumper','–','–',true],
  rocket:['RPG-7','–','–',false],
  flare:['Signalpistole','–','–',false],
  sechser:['Milkor MGL','–','–',true],
  quad:['M202 FLASH','–','–',false],
- nail:['Druckluft-Nagelpistole','KS','–',true],
+ nail:['Druckluft-Nagelpistole','CKS','–',true],
  rivet:['Schweres Nagelgewehr','SVH','–',true],
  flamer:['Flammenwerfer','–','–',false],
  bar:['Brechstange','–','–',false],
@@ -72,7 +72,7 @@ const schlitten={
  g18:['match','light','tactical','stainless','extended'],b93:['match','light','stainless'],
  eagle:['heavy','tactical','stainless'],shield:['light','tactical','stainless']
 }
-const lauf={K:'short',S:'standard',V:'long',H:'heavy',P:'precision',M:'sleeve'}
+const lauf={C:'compact61',K:'short',S:'standard',V:'long',H:'heavy',P:'precision',M:'sleeve'}
 const fest={match:'compensator',sturm:'brake',kurier:'suppressor',vss:'suppressor'}
 // Gabel- und Keilschaft werden als eigene Teile gespeichert und verwenden
 // für den Anschlag die Werte von Skelettschaft bzw. Schaftauflage.
